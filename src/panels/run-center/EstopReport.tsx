@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { formatAmount, type Ledger, type Order } from '@katanaview/ledger'
+import { dec, formatAmount, type Ledger, type Order } from '@katanaview/ledger'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAccountNamesVersion } from '../../connections/connect/account-names'
@@ -47,7 +47,7 @@ export function EstopScope() {
       <dt>{t`会做`}</dt>
       <dd>{t`锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户的挂单`}</dd>
       <dt>{t`不会做`}</dt>
-      <dd>{t`不平仓；保护性止损留着。仓位要另外去平`}</dd>
+      <dd>{t`不平仓；护着仓位的止损留着，和止损绑成一项、撤不开的止盈也留着。仓位要另外去平`}</dd>
       <dt>{t`之后`}</dt>
       <dd>{t`解锁不会自动恢复策略，要到运行中心逐个恢复`}</dd>
     </dl>
@@ -77,19 +77,7 @@ export function useEstopAccounts(record: EstopRecord | null, execution: Executio
     if (!result) return []
     let live: EstopLive | null = null
     if (synced) {
-      const wanted = new Set(
-        [...result.failed, ...result.requested, ...result.kept, ...result.canceled].map((order) => order.id),
-      )
-      live = {
-        orders: new Map(
-          wanted.size === 0
-            ? []
-            : (ledger.queryAll({ kind: 'orders' }) as Order[])
-                .filter((order) => wanted.has(order.id))
-                .map((order) => [order.id, order]),
-        ),
-        positions: readPositions(ledger),
-      }
+      live = { orders: ledger.queryAll({ kind: 'orders' }) as Order[], positions: readPositions(ledger) }
     }
     return estopAccounts(result, live)
     // 台账是可变对象，读的输入是它的版本号
@@ -180,12 +168,15 @@ function Headline({ record, accounts }: { record: EstopRecord; accounts: readonl
     )
   const kept = accounts.reduce((sum, group) => sum + group.rows.filter((row) => row.fate === 'kept').length, 0)
   const holding = accounts.reduce((sum, group) => sum + group.positions.length, 0)
+  const naked = accounts.reduce((sum, group) => sum + group.positions.filter((item) => item.naked).length, 0)
+  const bad = open > 0 || naked > 0
   return (
-    <p className="kc-estop-head" data-tone={open > 0 ? 'bad' : 'ok'} role={open > 0 ? 'alert' : 'status'}>
+    <p className="kc-estop-head" data-tone={bad ? 'bad' : 'ok'} role={bad ? 'alert' : 'status'}>
+      {naked > 0 && <strong>{t`${naked} 个仓位没有止损`}</strong>}
       <strong>{open > 0 ? t`急停已执行，还有 ${open} 项没确认` : t`急停已执行，挂单都处理完了`}</strong>
       <span>
         {formatDateTime(record.result?.at ?? record.askedAt)}
-        {holding + kept > 0 && <> · {t`急停时还留着 ${holding} 个仓位、${kept} 张止损`}</>}
+        {holding + kept > 0 && <> · {t`还留着 ${holding} 个仓位、${kept} 张保护单`}</>}
       </span>
     </p>
   )
@@ -238,7 +229,8 @@ function Steps({
       </ul>
     )
   const engine = enginePhase(record)
-  const engineText = {
+  const running = receipt?.running.join(', ') ?? ''
+  const engineReason = {
     unconfirmed: t`未确认`,
     none: t`本机服务没接策略引擎，没有发停止请求。另外在跑的引擎要单独去停`,
     waiting: t`已请求暂停实例并停引擎，未确认：还没收到引擎回执`,
@@ -247,16 +239,19 @@ function Steps({
       : /^no .* acknowledgement/.test(receipt?.message ?? '')
         ? t`未确认停止：引擎没有回执`
         : t`未确认停止：${receipt?.message ?? ''}`,
-    stopped: receipt ? t`引擎确认已停，${formatTime(receipt.at)}` : '',
+    acked: t`未确认停止：引擎收到了停止请求，还没看到它停下`,
+    stopped: receipt?.stoppedAt ? t`引擎已停，没有实例在交易，${formatTime(receipt.stoppedAt)}` : '',
   }[engine]
+  const engineText = engine !== 'stopped' && running ? t`${engineReason}。还在跑的实例：${running}` : engineReason
   const count = (fate: OrderFate) =>
     accounts.reduce((sum, group) => sum + group.rows.filter((row) => row.fate === fate).length, 0)
   const parts = [
     [count('failed'), t`撤失败 ${count('failed')}`],
     [count('pending'), t`待确认 ${count('pending')}`],
+    [count('rejected'), t`被拒 ${count('rejected')}`],
     [count('filled'), t`撤前已成交 ${count('filled')}`],
     [count('canceled'), t`已撤 ${count('canceled')}`],
-    [count('kept'), t`留着的止损 ${count('kept')}`],
+    [count('kept'), t`留着的保护单 ${count('kept')}`],
   ].flatMap(([size, text]) => (size ? [text] : []))
   return (
     <ul className="kc-estop-steps" aria-label={t`急停做到哪一步`}>
@@ -272,9 +267,8 @@ function Steps({
         name={t`策略与引擎`}
         action={
           onOpen &&
-          (engine === 'waiting' || engine === 'failed') && (
-            <Button size="sm" onClick={() => onOpen('runCenter')}>{t`去运行中心核查`}</Button>
-          )
+          engine !== 'none' &&
+          engine !== 'stopped' && <Button size="sm" onClick={() => onOpen('runCenter')}>{t`去运行中心核查`}</Button>
         }
       >
         {engineText}
@@ -333,6 +327,10 @@ function WhereToCheck({ onOpen }: { onOpen: Open }) {
   )
 }
 
+const positionRow = (holding: EstopHolding) => (
+  <PositionRow key={`${holding.position.instrument}|${holding.position.leg}`} holding={holding} />
+)
+
 function AccountGroup({ group, name, open }: { group: EstopAccount; name: string; open: boolean }) {
   const { t } = useLingui()
   return (
@@ -346,12 +344,11 @@ function AccountGroup({ group, name, open }: { group: EstopAccount; name: string
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="kc-estop-rows" aria-label={t`${name} 的单和仓位`}>
+          {group.positions.filter((holding) => holding.naked).map(positionRow)}
           {group.rows.map((row) => (
             <OrderRow key={row.order.id} row={row} />
           ))}
-          {group.positions.map((holding) => (
-            <PositionRow key={`${holding.position.instrument}|${holding.position.leg}`} holding={holding} />
-          ))}
+          {group.positions.filter((holding) => !holding.naked).map(positionRow)}
         </ul>
       </CollapsibleContent>
     </Collapsible>
@@ -364,34 +361,51 @@ function OrderRow({ row }: { row: EstopRow }) {
   const fates: Record<OrderFate, string> = {
     failed: t`撤失败`,
     pending: t`待确认`,
+    rejected: t`被拒`,
     filled: t`撤前已成交`,
     canceled: t`已撤`,
-    kept: t`留着的止损`,
+    gone: t`已不在挂单里`,
+    kept: order.type === 'limit' ? t`留着的止盈` : t`留着的止损`,
   }
   const side = i18n._(SIDE_NAMES[order.side as keyof typeof SIDE_NAMES] ?? order.side)
   const type = i18n._(ORDER_TYPE_NAMES[order.type as keyof typeof ORDER_TYPE_NAMES] ?? order.type)
-  const now = row.now && i18n._(ORDER_STATE_NAMES[row.now])
+  const now = i18n._(ORDER_STATE_NAMES[row.state])
+  const filled = formatAmount(row.filledQty)
+  const rest = formatAmount(dec(row.qty).minus(row.filledQty).toFixed())
+  const partly = /[1-9]/.test(row.filledQty) && row.fate !== 'filled'
+  const amounts = !partly
+    ? null
+    : row.fate === 'canceled' || (row.fate === 'gone' && row.state !== 'filled')
+      ? t`成交了 ${filled}，撤掉 ${rest}`
+      : t`成交了 ${filled}，剩 ${rest}`
   const reason =
     row.fate === 'failed'
       ? t`原因：${row.reason ?? '—'}`
       : row.fate === 'pending'
         ? t`撤单已发给交易所，还没收到结果`
         : row.fate === 'kept'
-          ? now && row.now !== 'working'
-            ? t`保护仓位用，急停不撤；现在：${now}`
+          ? order.type === 'limit'
+            ? t`和止损是同一项，撤它会把止损一起撤掉，两张都留着`
             : t`保护仓位用，急停不撤`
-          : null
+          : row.fate === 'gone'
+            ? t`急停时留着，后来结束了：${now}`
+            : row.fate === 'rejected'
+              ? t`交易所没收下这张单，不是急停撤的`
+              : row.state === 'expired'
+                ? t`到期失效，不是急停撤的`
+                : null
   return (
     <li data-fate={row.fate}>
       <span className="kc-estop-fate">{fates[row.fate]}</span>
       <span className="kc-estop-what" title={order.instrument}>
-        <b>{instrumentCode(order.instrument)}</b> {side} {type} {formatAmount(order.qty)}
+        <b>{instrumentCode(order.instrument)}</b> {side} {type} {formatAmount(row.qty)}
         {order.price ? ` @ ${formatAmount(order.price)}` : ''}
       </span>
       <time dateTime={new Date(row.at).toISOString()} title={formatDateTime(row.at)}>
         {formatTime(row.at)}
       </time>
       <span className="kc-estop-more">
+        {amounts && <span>{amounts}</span>}
         {reason && <span>{reason}</span>}
         <span>
           {t`单号`} <code>{order.id}</code>
@@ -408,12 +422,12 @@ function OrderRow({ row }: { row: EstopRow }) {
 
 function PositionRow({ holding }: { holding: EstopHolding }) {
   const { t } = useLingui()
-  const { position, now } = holding
+  const { position, now, naked } = holding
   const short = position.leg === 'short' || position.qty.startsWith('-')
   const flat = now !== null && Number(now) === 0
   return (
-    <li data-fate="position">
-      <span className="kc-estop-fate">{t`余仓`}</span>
+    <li data-fate={naked ? 'naked' : 'position'}>
+      <span className="kc-estop-fate">{naked ? t`没有止损` : t`余仓`}</span>
       <span className="kc-estop-what" title={position.instrument}>
         <b>{instrumentCode(position.instrument)}</b> {short ? t`空` : t`多`}{' '}
         {formatAmount(position.qty.replace(/^-/, ''))}
@@ -424,7 +438,9 @@ function PositionRow({ holding }: { holding: EstopHolding }) {
           ? t`急停时的数量；现在已平`
           : now !== null && now !== position.qty
             ? t`急停时的数量；现在 ${formatAmount(now)}`
-            : t`急停没有平它`}
+            : holding.late
+              ? t`撤单路上又成交出来的`
+              : t`急停没有平它`}
       </span>
     </li>
   )

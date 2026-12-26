@@ -21,7 +21,7 @@ export type ReplayScope = {
   /** 数据源的能力声明（回放里各类产品的逐笔能取多久，#394）。 */
   sources: { list(): readonly SourceInfo[] }
   /** 外部引擎的桥（有才有）：交易锁锁上时叫它暂停实例、停（#1479）。读的时候才取：范围先建、引擎后挂。 */
-  engine?: { tradeLocked(): Promise<void> }
+  engine?: { tradeLocked(estopId?: string): Promise<void> }
 }
 
 /** 品种 id 是「代码.场所」，场所是最后一个点后面的（决策记录 0044）。 */

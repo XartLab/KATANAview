@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { decodeAlerts, type AlertAction, type AlertBook, type AlertResult, type Message } from '@katanaview/alerts'
+import type { EngineLockStop } from '@katanaview/market/wire/engine'
 import { sharedEndpoint } from '../agent/builtin-chat'
 import type { ServiceEndpoint } from './local-service'
 
@@ -111,7 +112,7 @@ export type MonitorView = {
     state: string | null
     halted: string | null
     receivedAt: number | null
-    lockStop: { at: number; ok: boolean; message?: string } | null
+    lockStop: EngineLockStop | null
   } | null
   components: Component[]
   instances: Instance[]

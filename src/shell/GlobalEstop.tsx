@@ -76,6 +76,10 @@ export function GlobalEstop({
   )
 
   const left = record ? openItems(record, accounts) : 0
+  const naked =
+    record?.outcome === 'done'
+      ? accounts.reduce((sum, group) => sum + group.positions.filter((item) => item.naked).length, 0)
+      : 0
   const asked = record ? formatTime(record.askedAt) : ''
   const toggleLabel = !record
     ? t`急停会停什么`
@@ -83,9 +87,11 @@ export function GlobalEstop({
       ? t`${asked} 的急停：没有执行`
       : left === null
         ? t`${asked} 的急停：未确认`
-        : left > 0
-          ? t`${asked} 的急停：${left} 项没确认`
-          : t`${asked} 的急停结果`
+        : naked > 0
+          ? t`${asked} 的急停：${naked} 个仓位没有止损`
+          : left > 0
+            ? t`${asked} 的急停：${left} 项没确认`
+            : t`${asked} 的急停结果`
   return (
     <div
       ref={root}
@@ -121,7 +127,7 @@ export function GlobalEstop({
         ref={toggle}
         type="button"
         className="kc-estop-toggle"
-        data-open-items={left === 0 ? undefined : 'true'}
+        data-open-items={left === 0 && naked === 0 ? undefined : 'true'}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-label={toggleLabel}

@@ -127,6 +127,10 @@ msgstr "{code} {side} {quantity}（原量）"
 msgid "{count} 笔已平仓"
 msgstr "{count} 笔已平仓"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "{engineReason}。还在跑的实例：{running}"
+msgstr "{engineReason}。还在跑的实例：{running}"
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "{id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）"
 msgstr "{id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）"
@@ -183,6 +187,10 @@ msgstr "{n} 条"
 #: src/panels/run-center/strategy/ActivityTimeline.tsx
 msgid "{n} 条事件"
 msgstr "{n} 条事件"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "{naked} 个仓位没有止损"
+msgstr "{naked} 个仓位没有止损"
 
 #. placeholder {0}: instance.id
 #: src/panels/run-center/InstancesView.tsx
@@ -329,8 +337,8 @@ msgid "不在可选项里"
 msgstr "不在可选项里"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "不平仓；保护性止损留着。仓位要另外去平"
-msgstr "不平仓；保护性止损留着。仓位要另外去平"
+msgid "不平仓；护着仓位的止损留着，和止损绑成一项、撤不开的止盈也留着。仓位要另外去平"
+msgstr "不平仓；护着仓位的止损留着，和止损绑成一项、撤不开的止盈也留着。仓位要另外去平"
 
 #. placeholder {0}: most[1]
 #: src/panels/run-center/run-center-model.ts
@@ -404,6 +412,10 @@ msgstr "交易所单号"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
 msgstr "交易所止损单"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "交易所没收下这张单，不是急停撤的"
+msgstr "交易所没收下这张单，不是急停撤的"
 
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -562,10 +574,6 @@ msgstr "保存额度"
 #: src/panels/run-center/EstopReport.tsx
 msgid "保护仓位用，急停不撤"
 msgstr "保护仓位用，急停不撤"
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "保护仓位用，急停不撤；现在：{now}"
-msgstr "保护仓位用，急停不撤；现在：{now}"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "保护单"
@@ -837,6 +845,10 @@ msgstr "到 {0}"
 msgid "到今天结束"
 msgstr "到今天结束"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "到期失效，不是急停撤的"
+msgstr "到期失效，不是急停撤的"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "动作"
@@ -1075,6 +1087,10 @@ msgstr "告警规则…"
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
 msgstr "命令行"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "和止损是同一项，撤它会把止损一起撤掉，两张都留着"
+msgstr "和止损是同一项，撤它会把止损一起撤掉，两张都留着"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -1391,6 +1407,10 @@ msgstr "工具"
 msgid "已下单（目标 {target}，下单前 {held}）"
 msgstr "已下单（目标 {target}，下单前 {held}）"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "已不在挂单里"
+msgstr "已不在挂单里"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "已了结"
@@ -1664,6 +1684,11 @@ msgstr "引擎只有一个账户"
 msgid "引擎多了参数「{0}」，默认 {value}，回测没有算它"
 msgstr "引擎多了参数「{0}」，默认 {value}，回测没有算它"
 
+#. placeholder {0}: formatTime(receipt.stoppedAt)
+#: src/panels/run-center/EstopReport.tsx
+msgid "引擎已停，没有实例在交易，{0}"
+msgstr "引擎已停，没有实例在交易，{0}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎已确认停止（{at}）。交易所上的止损仍在。"
 msgstr "引擎已确认停止（{at}）。交易所上的止损仍在。"
@@ -1731,11 +1756,6 @@ msgstr "引擎的品种里没有它"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
 msgstr "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
-
-#. placeholder {0}: formatTime(receipt.at)
-#: src/panels/run-center/EstopReport.tsx
-msgid "引擎确认已停，{0}"
-msgstr "引擎确认已停，{0}"
 
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"
@@ -1852,6 +1872,10 @@ msgstr "急停已执行，还有 {open} 项没确认"
 msgid "急停时，本机台账里的账户没有挂单，也没有仓位。"
 msgstr "急停时，本机台账里的账户没有挂单，也没有仓位。"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "急停时留着，后来结束了：{now}"
+msgstr "急停时留着，后来结束了：{now}"
+
 #. placeholder {0}: formatAmount(now)
 #: src/panels/run-center/EstopReport.tsx
 msgid "急停时的数量；现在 {0}"
@@ -1860,10 +1884,6 @@ msgstr "急停时的数量；现在 {0}"
 #: src/panels/run-center/EstopReport.tsx
 msgid "急停时的数量；现在已平"
 msgstr "急停时的数量；现在已平"
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "急停时还留着 {holding} 个仓位、{kept} 张止损"
-msgstr "急停时还留着 {holding} 个仓位、{kept} 张止损"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "急停时锁上了，后来已解锁"
@@ -1914,6 +1934,14 @@ msgstr "成交（原量）"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交与成本"
 msgstr "成交与成本"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "成交了 {filled}，剩 {rest}"
+msgstr "成交了 {filled}，剩 {rest}"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "成交了 {filled}，撤掉 {rest}"
+msgstr "成交了 {filled}，撤掉 {rest}"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交价"
@@ -2138,6 +2166,10 @@ msgstr "撤单"
 #: src/panels/run-center/EstopReport.tsx
 msgid "撤单已发给交易所，还没收到结果"
 msgstr "撤单已发给交易所，还没收到结果"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "撤单路上又成交出来的"
+msgstr "撤单路上又成交出来的"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "撤回放宽申请"
@@ -2457,6 +2489,10 @@ msgid "未确认停止：{0}"
 msgstr "未确认停止：{0}"
 
 #: src/panels/run-center/EstopReport.tsx
+msgid "未确认停止：引擎收到了停止请求，还没看到它停下"
+msgstr "未确认停止：引擎收到了停止请求，还没看到它停下"
+
+#: src/panels/run-center/EstopReport.tsx
 msgid "未确认停止：引擎没开或没连上，停止请求没送到"
 msgstr "未确认停止：引擎没开或没连上，停止请求没送到"
 
@@ -2766,6 +2802,10 @@ msgstr "没有挂单"
 msgid "没有未解除的告警"
 msgstr "没有未解除的告警"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "没有止损"
+msgstr "没有止损"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "没有渠道投递"
 msgstr "没有渠道投递"
@@ -2925,14 +2965,18 @@ msgstr "用途"
 msgid "申请放宽限额"
 msgstr "申请放宽限额"
 
+#. placeholder {0}: count('kept')
+#: src/panels/run-center/EstopReport.tsx
+msgid "留着的保护单 {0}"
+msgstr "留着的保护单 {0}"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "留着的止损"
 msgstr "留着的止损"
 
-#. placeholder {0}: count('kept')
 #: src/panels/run-center/EstopReport.tsx
-msgid "留着的止损 {0}"
-msgstr "留着的止损 {0}"
+msgid "留着的止盈"
+msgstr "留着的止盈"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "盈亏"
@@ -3160,6 +3204,15 @@ msgstr "自定义"
 #: src/panels/run-center/MonitorView.tsx
 msgid "行情"
 msgstr "行情"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "被拒"
+msgstr "被拒"
+
+#. placeholder {0}: count('rejected')
+#: src/panels/run-center/EstopReport.tsx
+msgid "被拒 {0}"
+msgstr "被拒 {0}"
 
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "被拒的下单"
@@ -3521,6 +3574,10 @@ msgstr "还没有触发过"
 #: src/panels/run-center/run-center-model.ts
 msgid "还没评估过 K 线"
 msgstr "还没评估过 K 线"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "还留着 {holding} 个仓位、{kept} 张保护单"
+msgstr "还留着 {holding} 个仓位、{kept} 张保护单"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "这一轮 token"

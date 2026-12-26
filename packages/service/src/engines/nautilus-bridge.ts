@@ -16,6 +16,7 @@ import {
   ENGINE_BRIDGE_VERSION,
   engineAckSchema,
   engineSnapshotSchema,
+  engineTrading,
   stopReason,
   type EngineAttachCatalog,
   type EngineCatalogResult,
@@ -137,6 +138,20 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     null
 
   let lockStop: EngineView['lockStop']
+  // 整台停止的回执不带编号：同时发两条分不清回的是哪一条，所以一条有了结果才发下一条
+  let stopQueue: Promise<unknown> = Promise.resolve()
+  const sendStop = (reason?: string) => {
+    const sent = stopQueue.then(() => send(reason ? { type: 'stop', reason } : { type: 'stop' }, 'stop'))
+    stopQueue = sent
+    return sent
+  }
+  /** 收到停止请求不等于停好了：看之后的快照。锁着的时候一直看，解锁以后实例恢复了也不改这一次的结论。 */
+  const checkStopped = (snapshot: EngineSnapshot) => {
+    if (!lockStop || !(orders ? orders.locked() : lockStop.stoppedAt === null)) return
+    const running = snapshot.instances.filter(engineTrading).map((item) => item.id)
+    const stopped = snapshot.engine.state === 'stopped' && running.length === 0
+    lockStop = { ...lockStop, running, stoppedAt: stopped ? (lockStop.stoppedAt ?? now()) : null }
+  }
   // 引擎的下单意图交给网关（#1490）：入口接线时装上；被拒的留最近 50 条给运行中心看
   let orders: EngineOrderGateway | null = null
   let rejects: EngineOrderRejectRecord[] = []
@@ -456,6 +471,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
         // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停；记着风控暂停却又跑起来的（引擎重启过）再叫一次。
         const { pauses } = budgets.observe(snapshot.data)
+        checkStopped(snapshot.data)
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
         toLedger(snapshot.data)
         for (const { id, drawdown, line } of pauses) {
@@ -497,7 +513,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     stop(reason) {
       // 原因只在有字时带（k-atana #220 的桥收 {"type":"stop","reason":"…"}，不带的记「panel stop (未填)」）。
       const trimmed = stopReason(reason)
-      return send(trimmed ? { type: 'stop', reason: trimmed } : { type: 'stop' }, 'stop')
+      return sendStop(trimmed)
     },
     instance(command, id, reason) {
       // 交易锁锁着时不恢复（ADR 0042 写指令那张表，#1494）：锁在服务里（0029），这道关也在服务里拦，不只靠界面把按钮灰掉。
@@ -557,19 +573,24 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       publish(view)
       return result
     },
-    async tradeLocked() {
-      const trading = (view.snapshot?.instances ?? []).filter(
-        (item) => item.state === 'running' || item.state === 'entries_stopped',
-      )
+    async tradeLocked(estopId) {
+      const trading = (view.snapshot?.instances ?? []).filter(engineTrading)
       lockStop = undefined
       publish(view)
       const [, stopped] = await Promise.all([
         Promise.allSettled(
           trading.map((item) => send({ type: 'instance.pause', id: item.id, reason: TRADE_LOCK_REASON }, 'pause')),
         ),
-        send({ type: 'stop', reason: TRADE_LOCK_REASON }, 'stop'),
+        sendStop(TRADE_LOCK_REASON),
       ])
-      lockStop = stopped.ok ? { at: now(), ok: true } : { at: now(), ok: false, message: stopped.message }
+      lockStop = {
+        at: now(),
+        ok: stopped.ok,
+        ...(stopped.ok ? {} : { message: stopped.message }),
+        ...(estopId === undefined ? {} : { estopId }),
+        stoppedAt: null,
+        running: (view.snapshot?.instances ?? []).filter(engineTrading).map((item) => item.id),
+      }
       publish(view)
     },
     async setParams(id, params): Promise<EngineSetParamsResult> {

@@ -120,10 +120,12 @@
 .kc-estop-fate {
   color: var(--ink-300);
 }
-.kc-estop-rows li[data-fate='failed'] .kc-estop-fate {
+.kc-estop-rows li:is([data-fate='failed'], [data-fate='naked']) .kc-estop-fate {
   color: var(--signal-red);
 }
-.kc-estop-rows li:is([data-fate='pending'], [data-fate='filled'], [data-fate='position']) .kc-estop-fate {
+.kc-estop-rows
+  li:is([data-fate='pending'], [data-fate='rejected'], [data-fate='filled'], [data-fate='position'])
+  .kc-estop-fate {
   color: var(--signal-amber);
 }
 .kc-estop-what {

@@ -848,6 +848,10 @@ msgid "{asked} 的急停：{left} 项没确认"
 msgstr "Emergency stop at {asked}: {left} unconfirmed"
 
 #: src/shell/GlobalEstop.tsx
+msgid "{asked} 的急停：{naked} 个仓位没有止损"
+msgstr "Emergency stop at {asked}: {naked, plural, one {# position has no stop} other {# positions have no stop}}"
+
+#: src/shell/GlobalEstop.tsx
 msgid "{asked} 的急停：未确认"
 msgstr "Emergency stop at {asked}: unconfirmed"
 

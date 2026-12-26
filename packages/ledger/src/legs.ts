@@ -33,3 +33,16 @@ export function bracketEntryOf(order: { exchangeOrderId: string | null; parentId
   const match = /^(bracket|held|emul):(.+)$/.exec(order.exchangeOrderId ?? '')
   return match ? (order.parentId ?? match[2] ?? null) : null
 }
+
+/** 这张单是不是护着这个仓位的止损：止损类、同品种、方向与仓位相反。只看这几样，手动另下的止损、在交易所那边下的也算。 */
+export function stopGuards(
+  order: { instrument: string; side: string; type: string },
+  position: { instrument: string; leg: string; qty: string },
+): boolean {
+  const short = position.leg === 'short' || position.qty.startsWith('-')
+  return (
+    (order.type === 'stop' || order.type === 'stop_limit') &&
+    order.instrument === position.instrument &&
+    order.side === (short ? 'buy' : 'sell')
+  )
+}

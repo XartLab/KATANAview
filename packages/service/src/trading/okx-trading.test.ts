@@ -485,6 +485,73 @@ describe('保护单的数量跟成交量走，不跟原委托量走（#2332）',
   })
 })
 
+describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
+  type Listed = { id: string; type: string; state: string; filledQty: string; qty: string }
+  const estop = (t: Awaited<ReturnType<typeof start>>) =>
+    t.send('risk.estop', {}) as unknown as Promise<
+      Record<'canceled' | 'closed' | 'requested' | 'kept' | 'failed', Listed[]> & { id: string; positions: unknown[] }
+    >
+  const stateOf = (t: Awaited<ReturnType<typeof start>>, id: string) => t.orders().find((item) => item.id === id)?.state
+
+  it('市价买入 0.02 带止盈 65000、止损 58000，成交后急停：两张是交易所的同一项，都留着，不发撤算法单', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
+    const [, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    // 旁边再挂一张普通限价单：它要真的撤掉，证明急停走完了
+    const resting = await t.placeReady({ price: '50000' })
+    await until(() => stateOf(t, resting.id!) === 'working', '限价单挂上')
+    const result = await estop(t)
+    expect(result.kept.map((order) => order.id).sort()).toEqual([tp, sl].sort())
+    await until(() => stateOf(t, resting.id!) === 'canceled', '限价单撤掉')
+    expect([stateOf(t, tp), stateOf(t, sl)]).toEqual(['working', 'working'])
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos')).toHaveLength(0)
+  })
+
+  it('锁着时单独撤那张止盈、撤全部挂单，也不能把止损带走；解锁后照旧能撤', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
+    const [, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    await t.send('lock.set', { locked: true })
+    expect(await t.send('order.cancel', { order: tp })).toMatchObject({ ok: false, code: 'locked' })
+    await t.send('order.cancelAll', { account: t.accountId })
+    expect([stateOf(t, tp), stateOf(t, sl)]).toEqual(['working', 'working'])
+    await t.send('lock.set', { locked: false })
+    expect(await t.send('order.cancel', { order: tp })).toMatchObject({ ok: true })
+    await until(() => stateOf(t, sl) === 'canceled', '成对撤掉')
+  })
+
+  it('仓位上另外手动下的止损单（没有出场标记）也留着', async () => {
+    const t = await start()
+    await t.placeReady({ type: 'market', qty: '0.02' })
+    await until(() => t.trades().length === 1, '开仓成交')
+    const stop = await t.placeReady({ side: 'sell', type: 'stop', stopPrice: '58000', qty: '0.02' })
+    expect(stop).toMatchObject({ ok: true })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    const result = await estop(t)
+    expect(result.kept.map((order) => order.id)).toEqual([stop.id])
+    expect(posts(t.okx, '/api/v5/trade/cancel-algos')).toHaveLength(0)
+  })
+
+  it('限价 0.1 成交 0.04 后急停：剩下的撤掉，护着 0.04 的止损留着；清单带着成交了多少', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000', qty: '0.1', takeProfit: '65000', stopLoss: '48000' })
+    const [entry, tp, sl] = (placed as { ids?: string[] }).ids!
+    const exchangeId = () => t.orders().find((item) => item.id === entry)?.exchangeOrderId
+    await until(() => exchangeId()?.startsWith('FO') === true, '入场单认领')
+    t.okx.account.fill(exchangeId()!, { tradeId: 'PART-1', px: '50000', sz: '4' })
+    t.okx.account.setPosition({ posId: 'P-BTC-USDT-SWAP-net', instId: INST, pos: '4', avgPx: '50000' })
+    await until(() => t.orders().find((item) => item.id === sl)?.qty === '0.04', '保护量跟到 0.04')
+    const result = await estop(t)
+    expect(result.requested).toMatchObject([{ id: entry, qty: '0.1', filledQty: '0.04' }])
+    expect(result.kept.map((order) => order.id).sort()).toEqual([tp, sl].sort())
+    await until(() => stateOf(t, entry) === 'canceled', '剩余撤掉')
+    expect([stateOf(t, tp), stateOf(t, sl)]).toEqual(['working', 'working'])
+    expect(t.okx.account.algoSize(clientOrderIdOf(tp))).toBe('4')
+  })
+})
+
 describe('D：随单挂止盈止损（attachAlgoOrds）进台账', () => {
   it('限价入场还挂着：撤止损只改单，保留原入场单', async () => {
     const t = await start()

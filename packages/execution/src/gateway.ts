@@ -2607,10 +2607,23 @@ export function createGateway(deps: GatewayDeps) {
       const parent = bracketParentOf(order)
       if (parent) return setBrackets(parent.id, { [legKeyOf(order)]: null }, by)
     }
-    // 撤止损是把保护拿掉，锁着时拒；撤入场单、止盈单放行
-    const gated = lockGate(classifyCancel(order))
+    // 撤止损是把保护拿掉，锁着时拒；撤入场单、止盈单放行。止盈和止损绑成一项的，撤止盈会连止损一起撤掉，按撤止损算
+    const gated = lockGate(takesStopAlong(order) ? 'increase' : classifyCancel(order))
     if (gated) return gated
     return cancelOrder(order)
+  }
+
+  /** 交易所把随单的止盈止损挂成同一项（OKX 的 OCO）：撤其中一张就是撤整项。撤这张会不会带走一张还挂着的止损。 */
+  function takesStopAlong(order: Order): boolean {
+    const account = accountOf(order.accountId)
+    if (!account || !venueFor(account)?.nativeBracket || !order.exchangeOrderId?.startsWith('bracket:')) return false
+    return ordersOf(order.accountId).some(
+      (item) =>
+        item.id !== order.id &&
+        item.exchangeOrderId === order.exchangeOrderId &&
+        isLiveOrder(item) &&
+        legKeyOf(item) === 'stopLoss',
+    )
   }
 
   /** 撤一张委托，不看锁和来源：锁拦的是用户发起的操作，结束回放交易、保护单跟着持仓走时的收尾不受它管。 */

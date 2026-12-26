@@ -110,6 +110,22 @@ describe('急停（#1991 M1）', () => {
     expect(await t.net()).toBeCloseTo(1)
   })
 
+  it('随单带止盈止损的仓位急停：止盈能单独撤，止损还在；没成交的入场单连同它的两张一起算已撤，不算留着', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const exits = { takeProfit: String(Math.round(t.last() * 1.1)), stopLoss: String(Math.round(t.last() * 0.8)) }
+    const placed = (await t.place(t.order('buy', '1', exits))) as { ids: string[] }
+    await t.advance()
+    await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow(), ...exits }))
+    const id = cid()
+    const result = (await t.ui.request('risk.estop', { cid: id })) as Record<string, { id: string; state: string }[]>
+    expect(result.id).toBe(id)
+    expect(result.kept).toMatchObject([{ id: placed.ids[2], state: 'working' }])
+    expect(result.canceled).toHaveLength(4)
+    expect(result.failed).toEqual([])
+    expect((await t.working()).map((row) => row.id)).toEqual([placed.ids[2]])
+  })
+
   it('已经锁着再急停：照样撤单，标明之前就锁着', async () => {
     const { port } = await start()
     const t = await trader(port)

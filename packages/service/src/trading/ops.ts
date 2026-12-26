@@ -58,7 +58,15 @@ import {
 } from '@katanaview/market/wire/trading'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { createLedger, messageText, type InstrumentInput, type Ledger, type Order } from '@katanaview/ledger'
+import {
+  bracketEntryOf,
+  createLedger,
+  messageText,
+  stopGuards,
+  type InstrumentInput,
+  type Ledger,
+  type Order,
+} from '@katanaview/ledger'
 import type { ExchangeLedgerSink } from '../exchanges/okx/account/ledger-sink.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
@@ -593,14 +601,16 @@ export function createTrading(options: TradingOptions): Trading {
         }
       : { ok: false, code: result.code, message: result.message }
 
-  function setLock(locked: boolean): TradingResult {
+  function setLock(locked: boolean, estopId?: string): TradingResult {
     const built = gate()
     const wasLocked = built.isLocked()
     built.setLocked(locked)
     // 外部引擎不经我们的网关：锁上时它的实例也要暂停、整台也停（#1479，ADR 0042 第 4 条）。解锁不恢复。
     // 只在从没锁到锁上这一下发：已经锁着时重复点锁不再发（每次锁恰好一次 stop）。
     if (locked && !wasLocked)
-      void scope.engine?.tradeLocked().catch((error: unknown) => log('trade lock could not reach the engine', error))
+      void scope.engine
+        ?.tradeLocked(estopId)
+        .catch((error: unknown) => log('trade lock could not reach the engine', error))
     try {
       store.kv.setItem(LOCK_META_KEY, JSON.stringify({ at: now(), by: 'ui' }))
     } catch {
@@ -612,16 +622,18 @@ export function createTrading(options: TradingOptions): Trading {
   const estopListeners = new Set<(result: Extract<EstopResult, { ok: true }>) => void>()
 
   /**
-   * 急停：先锁（增加敞口的拒，保护性止损在锁下撤不掉所以留着），再撤每个账户的挂单，最后读剩下的挂单与仓位。
+   * 急停：先锁（增加敞口的拒），再撤每个账户的挂单，最后重新读一遍台账，清单按那一刻的状态归类。
+   * 有仓位的账户不能因为急停失去止损：止损不撤，和止损绑成一项的止盈也不撤（都由网关的锁拒掉）；没有出场标记、但护着现有仓位的止损单
+   * （手动另下的、在交易所那边下的）锁不拦，这里跳过。
    * 引擎实例的暂停与整台停止由 setLock 在「从没锁到锁上」时发；已经锁着时这里补发一次（急停要保证引擎也被叫停）。
-   * 不等引擎回执：回执在 engine.watch 的 lockStop 里，界面据此写「引擎未确认停止」。
+   * 不等引擎：停没停下在 engine.watch 的 lockStop 里，按这次的 id 对，界面据此写「未确认停止」。
    */
-  function estop(): EstopResult {
+  function estop(id: string): EstopResult {
     const built = gate()
     const alreadyLocked = built.isLocked()
-    setLock(true)
+    setLock(true, id)
     if (alreadyLocked && scope.engine)
-      void scope.engine.tradeLocked().catch((error: unknown) => log('estop could not reach the engine', error))
+      void scope.engine.tradeLocked(id).catch((error: unknown) => log('estop could not reach the engine', error))
     const live = (order: Order) => order.state === 'working' || order.state === 'partial'
     const accounts = (ledger.queryAll({ kind: 'accounts' }) as { id: string; archivedAt: number | null }[]).filter(
       (account) => account.archivedAt === null,
@@ -633,46 +645,75 @@ export function createTrading(options: TradingOptions): Trading {
       side: order.side,
       type: order.type,
       qty: order.qty,
+      filledQty: order.filledQty,
       price: order.price ?? order.stopPrice,
+      state: order.state,
     })
     const canceled: EstopOrder[] = []
+    const closed: EstopOrder[] = []
     const requested: EstopOrder[] = []
     const kept: EstopOrder[] = []
     const failed: (EstopOrder & { reason: Text })[] = []
     const positions: EstopPosition[] = []
     for (const account of accounts) {
-      // 一张一张撤，才知道每一张的下场：锁着撤不掉的是保护性止损（kept）；发出去了但台账还没变的是等交易所确认（requested）。
-      for (const order of (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(live)) {
-        const outcome = built.cancel(order.id, 'ui')
-        const now = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).find(
-          (item) => item.id === order.id,
-        )
-        if (outcome.ok) (now && live(now) ? requested : canceled).push(view(order))
-        else if (outcome.code === 'locked') kept.push(view(order))
-        else failed.push({ ...view(order), reason: outcome.message })
+      const orders = () => ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]
+      const held = () =>
+        (
+          ledger.queryAll({ kind: 'positions', account: account.id }) as (EstopPosition & { accountId: string })[]
+        ).filter((row) => /[1-9]/.test(row.qty))
+      const before = held()
+      // 先撤入场单：没成交的，随单的止盈止损跟着它作废；成交过的，剩下的止盈止损就是仓位的保护了
+      const batch = orders().filter(live)
+      batch.sort((a, b) => Number(bracketEntryOf(a) !== null) - Number(bracketEntryOf(b) !== null))
+      const refused = new Map<string, Text>()
+      const left = new Set<string>()
+      for (const { id: orderId } of batch) {
+        const all = orders()
+        const order = all.find((item) => item.id === orderId)
+        if (!order || !live(order)) continue
+        const entryId = bracketEntryOf(order)
+        const entry = all.find((item) => item.id === entryId)
+        // 随单挂在交易所的止盈止损，入场单的撤单还没回话：去留跟着入场单，不另外撤
+        const follows = order.exchangeOrderId?.startsWith('bracket:') && entry !== undefined && live(entry)
+        if (follows || before.some((position) => stopGuards(order, position))) {
+          left.add(orderId)
+          continue
+        }
+        const outcome = built.cancel(orderId, 'ui')
+        if (outcome.ok) continue
+        if (outcome.code === 'locked') left.add(orderId)
+        else refused.set(orderId, outcome.message)
       }
-      for (const row of ledger.queryAll({ kind: 'positions', account: account.id }) as {
-        accountId: string
-        instrument: string
-        leg: string
-        qty: string
-        avgPrice: string | null
-      }[])
-        if (/[1-9]/.test(row.qty))
-          positions.push({
-            account: row.accountId,
-            instrument: row.instrument,
-            leg: row.leg,
-            qty: row.qty,
-            avgPrice: row.avgPrice,
-          })
+      // 全部撤完再查一遍：一张单的下场以这时的台账为准，不按撤的那一刻猜（撤一张可能带走另一张）
+      const after = new Map(orders().map((order) => [order.id, order]))
+      for (const { id: orderId } of batch) {
+        const order = after.get(orderId)
+        if (!order) continue
+        const row = view(order)
+        const reason = refused.get(orderId)
+        if (order.state === 'canceled' || order.state === 'expired') canceled.push(row)
+        else if (!live(order)) closed.push(row)
+        else if (left.has(orderId)) kept.push(row)
+        else if (reason !== undefined) failed.push({ ...row, reason })
+        else requested.push(row)
+      }
+      for (const row of held())
+        positions.push({
+          account: row.accountId,
+          instrument: row.instrument,
+          leg: row.leg,
+          qty: row.qty,
+          avgPrice: row.avgPrice,
+        })
     }
     const result: Extract<EstopResult, { ok: true }> = {
       ok: true,
+      id,
       at: now(),
       alreadyLocked,
       engineRequested: scope.engine !== undefined,
       canceled,
+      closed,
       requested,
       kept,
       failed,
@@ -735,7 +776,7 @@ export function createTrading(options: TradingOptions): Trading {
     'pending.accept': (p) => gate().acceptPending(p.id),
     'pending.reject': (p) => gate().rejectPending(p.id, p.reason),
     'lock.set': (p) => setLock(p.locked),
-    'risk.estop': () => estop(),
+    'risk.estop': (p) => estop(p.cid),
     'risk.action': (p) => asRisk(gate().risk.action(p.action as RiskAction)),
     'risk.reset': () => {
       gate().risk.reset()

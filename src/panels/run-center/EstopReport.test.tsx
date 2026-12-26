@@ -14,13 +14,24 @@ afterEach(async () => {
   await activateLocale('zh-CN')
 })
 
-const order = { account: 'acc-1', instrument: 'BTCUSDT-PERP.OKX', side: 'buy', type: 'limit', qty: '1', price: '100' }
+const order = {
+  account: 'acc-1',
+  instrument: 'BTCUSDT-PERP.OKX',
+  side: 'buy',
+  type: 'limit',
+  qty: '1',
+  filledQty: '0',
+  price: '100',
+  state: 'working',
+}
 const result: EstopDone = {
   ok: true,
+  id: 'e1',
   at: 1000,
   alreadyLocked: false,
   engineRequested: true,
-  canceled: [{ ...order, id: 'o-canceled' }],
+  canceled: [{ ...order, id: 'o-canceled', qty: '0.1', filledQty: '0.04', state: 'canceled' }],
+  closed: [{ ...order, id: 'o-rejected', state: 'rejected' }],
   requested: [],
   kept: [],
   failed: [{ ...order, id: 'o-failed', reason: 'venue said no' }],
@@ -30,6 +41,7 @@ async function render(change: Partial<EstopRecord>, locale: 'zh-CN' | 'en' = 'zh
   env = await tradingEnv()
   await activateLocale(locale)
   vi.spyOn(estop, 'get').mockReturnValue({
+    id: 'e1',
     askedAt: 1000,
     outcome: 'done',
     code: null,
@@ -53,11 +65,26 @@ it('有撤失败、引擎没回执：标题写还有 2 项没确认，逐单写�
     'venue said no',
     'o-canceled',
     'acc-1',
+    '1 个仓位没有止损',
+    '成交了 0.04，撤掉 0.06',
+    '被拒 1',
     '急停没有平它',
     '解锁不会自动恢复策略',
   ])
     expect(html).toContain(text)
   expect(html.indexOf('o-failed')).toBeLessThan(html.indexOf('o-canceled'))
+  // 没有止损的仓位排在所有单前面
+  expect(html.indexOf('急停没有平它')).toBeLessThan(html.indexOf('o-failed'))
+})
+
+it('引擎说收到了、实例还在跑：写未确认停止并列出是哪些；停下以后才写已停', async () => {
+  const receipt = { at: 1001, ok: true, estopId: 'e1', stoppedAt: null, running: ['trend-btc', 'trend-sol'] }
+  const html = await render({ receipt })
+  expect(html).toContain('未确认停止')
+  expect(html).toContain('trend-btc, trend-sol')
+  expect(html).not.toContain('引擎已停')
+  env.dispose()
+  expect(await render({ receipt: { ...receipt, running: [], stoppedAt: 1500 } })).toContain('引擎已停')
 })
 
 it('没收到回复：三行都是未确认，写去哪核查，旧清单标明不是这一次的，不出现「已执行」', async () => {
