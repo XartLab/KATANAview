@@ -87,6 +87,11 @@ msgstr "{0} 个实例"
 msgid "{0} 个策略"
 msgstr "{0} 个策略"
 
+#. placeholder {0}: rulers.length
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 个策略没设回撤线"
+msgstr "{0} 个策略没设回撤线"
+
 #. placeholder {0}: minutes.trim() || '—'
 #: src/panels/run-center/AlertRouting.tsx
 msgid "{0} 分钟"
@@ -108,11 +113,6 @@ msgstr "{0} 小时 {1} 分"
 msgid "{0} 小时前"
 msgstr "{0} 小时前"
 
-#. placeholder {0}: first.id
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "{0} 已经碰线"
-msgstr "{0} 已经碰线"
-
 #. placeholder {0}: group.rows.length
 #. placeholder {1}: group.positions.length
 #: src/panels/run-center/EstopReport.tsx
@@ -128,6 +128,17 @@ msgstr "{0} 张可能反向开仓或加仓"
 #: src/panels/run-center/EstopReport.tsx
 msgid "{0} 张没确认撤掉"
 msgstr "{0} 张没确认撤掉"
+
+#. placeholder {0}: signed(move)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时，没有策略碰线"
+msgstr "{0} 时，没有策略碰线"
+
+#. placeholder {0}: signed(move)
+#. placeholder {1}: hits.join(t`、`)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0} 时会碰线：{1}"
+msgstr "{0} 时会碰线：{1}"
 
 #. placeholder {0}: signed(move)
 #. placeholder {1}: money(used)
@@ -191,6 +202,12 @@ msgstr "{0} 笔成交，共 {1}，{2}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "{0}，{1}"
 msgstr "{0}，{1}"
+
+#. placeholder {0}: near.id
+#. placeholder {1}: breachText(near)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{0}，还差 {amount}，{1}"
+msgstr "{0}，还差 {amount}，{1}"
 
 #. placeholder {0}: band.id
 #. placeholder {0}: lineOwner(line.by)
@@ -281,6 +298,10 @@ msgstr "{engineReason}。还在跑的实例：{running}"
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "{from} 至 {to}，{bars} 根"
 msgstr "{from} 至 {to}，{bars} 根"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "{hit} 已经碰线"
+msgstr "{hit} 已经碰线"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{hours} 小时"
@@ -904,6 +925,10 @@ msgstr "余仓"
 msgid "余量算不准：{0}"
 msgstr "余量算不准：{0}"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "余量算不准：{unsure}"
+msgstr "余量算不准：{unsure}"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "你停下了这次运行"
 msgstr "你停下了这次运行"
@@ -948,6 +973,10 @@ msgstr "保证金"
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "保证金上限（1 倍杠杆）"
 msgstr "保证金上限（1 倍杠杆）"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "假如一起涨跌"
+msgstr "假如一起涨跌"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "假如持仓一起涨跌"
@@ -1083,12 +1112,6 @@ msgstr "再跌 {pct}% 碰线"
 msgid "最低"
 msgstr "最低"
 
-#. placeholder {0}: first.id
-#. placeholder {1}: breachText(first)
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "最先碰线：{0}，{1}"
-msgstr "最先碰线：{0}，{1}"
-
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "最后一次读到的仓位和挂单（停止不会平仓）："
 msgstr "最后一次读到的仓位和挂单（停止不会平仓）："
@@ -1144,6 +1167,12 @@ msgstr "最深一段回撤"
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "最近 {0} 条"
 msgstr "最近 {0} 条"
+
+#. placeholder {0}: near.id
+#. placeholder {1}: breachText(near)
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "最近：{0}，还差 {amount}，{1}"
+msgstr "最近：{0}，还差 {amount}，{1}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最近下单 {lastText}"
@@ -1530,6 +1559,10 @@ msgstr "台账成交"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "各实例合计不知道 {0}"
 msgstr "各实例合计不知道 {0}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "各策略的线"
+msgstr "各策略的线"
 
 #. placeholder {0}: item.count
 #: src/panels/run-center/Channels.tsx
@@ -3139,8 +3172,8 @@ msgid "放行"
 msgstr "放行"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "数据旧了，下面是最后一帧"
-msgstr "数据旧了，下面是最后一帧"
+msgid "数据旧了，最后一帧："
+msgstr "数据旧了，最后一帧："
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "数据来源"
@@ -3719,6 +3752,10 @@ msgstr "没有仓位"
 msgid "没有价格"
 msgstr "没有价格"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "没有会碰线的持仓"
+msgstr "没有会碰线的持仓"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有余额"
 msgstr "没有余额"
@@ -4083,6 +4120,10 @@ msgstr "盘前早报（08:30）"
 msgid "看什么"
 msgstr "看什么"
 
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "看名单"
+msgstr "看名单"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "看哪一刻"
 msgstr "看哪一刻"
@@ -4210,6 +4251,10 @@ msgstr "离停手"
 #: src/panels/run-center/watch-model.ts
 msgid "离停手{text}，已用 {usedPct}%"
 msgstr "离停手{text}，已用 {usedPct}%"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "离回撤线"
+msgstr "离回撤线"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "离回撤线还有多远"

@@ -247,3 +247,16 @@ export function moveFor({ line, exposure }: DrawdownRuler, used: number): number
   if (!line || !exposure) return null
   return Math.max(-100, ((Number(line.used) - used) / exposure) * 100)
 }
+
+/** 所有持仓一起涨跌 movePct 后会碰线的实例（已碰线的不算，算不准的不猜）。 */
+export const hitsAt = (rulers: readonly DrawdownRuler[], movePct: number): string[] =>
+  rulers
+    .filter(
+      (row) =>
+        row.state === 'line' &&
+        row.blind.length === 0 &&
+        !!row.exposure &&
+        !!row.line &&
+        usedAfter(row, movePct) >= Number(row.line.stop),
+    )
+    .map((row) => row.id)
