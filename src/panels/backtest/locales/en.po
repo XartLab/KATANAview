@@ -580,8 +580,9 @@ msgid "初始资金 + 已平与未平盈亏，每根 K 线收盘一点"
 msgstr ""
 
 #: src/panels/backtest/OptimizeView.tsx
+msgctxt "column"
 msgid "到"
-msgstr "to"
+msgstr "To"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts

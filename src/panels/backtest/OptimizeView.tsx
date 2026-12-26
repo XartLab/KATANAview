@@ -286,7 +286,7 @@ function Setup({
         <span>{t`调哪些参数`}</span>
         <span>{t`现在`}</span>
         <span>{t`从`}</span>
-        <span>{t`到`}</span>
+        <span>{t({ message: '到', context: 'column' })}</span>
         <span>{t`步长`}</span>
         <span>{t`几档`}</span>
         {inputs.map((input, at) => {
