@@ -37,10 +37,14 @@ import {
   equityPoints,
   focusedTrade,
   overlappingTrades,
-  reportStats,
   reportTitle,
 } from './report-model'
-import { DEFAULT_RISK_FREE_PERCENT, MIN_SAMPLE_HELD_DAYS, MIN_SAMPLE_TRADES } from './risk-model'
+import {
+  DEFAULT_RISK_FREE_PERCENT,
+  MIN_SAMPLE_HELD_DAYS,
+  MIN_SAMPLE_TRADES,
+  reportStats,
+} from '@katanaview/market/backtest-stats'
 import { BacktestRules, PriceBasisNote } from './BacktestRules'
 import { ConstraintsReport } from './ConstraintsReport'
 import { TradingHours } from './TradingHours'
@@ -932,7 +936,7 @@ function BenchmarkNote({ analysis }: { analysis: Analysis }) {
   ) : null
 }
 
-/** 公式口径：每个读数怎么算、用了什么无风险利率、样本多长（口径出处在 risk-model.ts 头注释）。 */
+/** 公式口径：每个读数怎么算、用了什么无风险利率、样本多长（口径出处在市场包 backtest-stats.ts 头注释）。 */
 function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number }) {
   const { t } = useLingui()
   const { perYear, periods } = analysis.strategy

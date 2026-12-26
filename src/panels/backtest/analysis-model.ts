@@ -11,9 +11,9 @@ import {
   sampleSize,
   type RiskStats,
   type SampleSize,
-} from './risk-model'
+} from '@katanaview/market/backtest-stats'
 
-// 策略报告里「策略 / 买入持有 / 沪深 300」三列的读数（#2170）：把 risk-model 的纯函数按一次回测的结果接起来。口径在 risk-model.ts 头注释（R1–R7）。
+// 策略报告里「策略 / 买入持有 / 沪深 300」三列的读数（#2170）：把市场包 backtest-stats 的纯函数按一次回测的结果接起来。口径在 backtest-stats.ts 头注释（R1–R7）。
 
 export type CurveReading = RiskStats & { totalReturn: number | null }
 

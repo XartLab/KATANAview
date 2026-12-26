@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isTradingDay } from '@katanaview/market/rules'
+import { isTradingDay } from './rules'
 
+// 策略报告的读数。原在回测面板里，参数优化（#1105）要在本机服务的线程里算同一套数，所以放市场包，页面和服务共用一份。
 // 策略报告的风险与基准读数（#2170）：年化、夏普、索提诺、对买入持有与沪深 300 的对照。纯函数，口径都写在这里，报告页的说明从这里读。
 // 口径（照 TradingView 策略测试器的 Sharpe / Sortino 帮助页，2026-11-27 读，只取定义，不抄代码）：
 //  R1. 收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1，第一天的前一天是初始资金。TradingView 在已平交易跨两个月以上时用月收益、
@@ -165,5 +166,76 @@ export function sampleSize(
     trades: trades.length,
     heldDays,
     low: trades.length < MIN_SAMPLE_TRADES || heldDays < MIN_SAMPLE_HELD_DAYS,
+  }
+}
+
+/** 读数用到的交易字段（页面的 BacktestTrade、执行包的 StrategyTrade 都满足）。 */
+export type StatsTrade = { pnl: number; commission: number; open: boolean; entryBar: number; exitBar: number | null }
+
+export type ReportStats = {
+  count: number
+  wins: number
+  losses: number
+  netProfit: number
+  grossProfit: number
+  /** ≤ 0。 */
+  grossLoss: number
+  /** 总盈利 / |总亏损|；没有亏损是 null。 */
+  profitFactor: number | null
+  /** 净盈亏 / 初始资金。 */
+  totalReturn: number
+  /** 盈利笔数 / 总笔数，没有交易是 null。 */
+  winRate: number | null
+  /** 每笔平均净盈亏，没有交易是 null。 */
+  avgTrade: number | null
+  largestWin: number
+  largestLoss: number
+  commission: number
+  /** 权益从前高回落的最大金额（≤ 0）与占前高的比例。 */
+  maxDrawdown: number
+  maxDrawdownPct: number
+  openPnl: number
+  finalEquity: number
+}
+
+export function reportStats(
+  trades: readonly StatsTrade[],
+  equity: readonly number[],
+  initialCapital: number,
+): ReportStats {
+  const closed = trades.filter((trade) => !trade.open)
+  const wins = closed.filter((trade) => trade.pnl > 0)
+  const losses = closed.filter((trade) => trade.pnl < 0)
+  const sum = (list: readonly StatsTrade[]) => list.reduce((total, trade) => total + trade.pnl, 0)
+  const grossProfit = sum(wins)
+  const grossLoss = sum(losses)
+  const netProfit = sum(closed)
+  let peak = initialCapital
+  let maxDrawdown = 0
+  let maxDrawdownPct = 0
+  for (const value of equity) {
+    peak = Math.max(peak, value)
+    const drop = value - peak
+    if (drop < maxDrawdown) maxDrawdown = drop
+    if (peak > 0 && drop / peak < maxDrawdownPct) maxDrawdownPct = drop / peak
+  }
+  return {
+    count: closed.length,
+    wins: wins.length,
+    losses: losses.length,
+    netProfit,
+    grossProfit,
+    grossLoss,
+    profitFactor: grossLoss < 0 ? grossProfit / -grossLoss : null,
+    totalReturn: netProfit / initialCapital,
+    winRate: closed.length > 0 ? wins.length / closed.length : null,
+    avgTrade: closed.length > 0 ? netProfit / closed.length : null,
+    largestWin: wins.reduce((best, trade) => Math.max(best, trade.pnl), 0),
+    largestLoss: losses.reduce((worst, trade) => Math.min(worst, trade.pnl), 0),
+    commission: trades.reduce((total, trade) => total + trade.commission, 0),
+    maxDrawdown,
+    maxDrawdownPct,
+    openPnl: sum(trades.filter((trade) => trade.open)),
+    finalEquity: equity.at(-1) ?? initialCapital,
   }
 }
