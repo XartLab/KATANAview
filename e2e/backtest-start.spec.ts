@@ -71,8 +71,8 @@ const test = base.extend<{ engine: FakeEngine & { running: boolean }; engineRunn
   engineUrl: async ({ engine }, use) => use(engine.url),
 })
 
-/** 连上 OKX 行情、开回测面板、跑动量，点「启动」。 */
-async function startFromBacktest(page: Page) {
+/** 连上 OKX 行情、开回测面板、跑动量。 */
+async function runBacktest(page: Page) {
   await openApp(page)
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
@@ -80,7 +80,14 @@ async function startFromBacktest(page: Page) {
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: '连接 OKX 行情' }).click()
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
-  await report.getByRole('button', { name: '启动', exact: true }).click({ timeout: 60_000 })
+  await expect(report.getByRole('button', { name: '启动', exact: true })).toBeVisible({ timeout: 60_000 })
+  return report
+}
+
+/** 跑完动量，点「启动」。 */
+async function startFromBacktest(page: Page) {
+  const report = await runBacktest(page)
+  await report.getByRole('button', { name: '启动', exact: true }).click()
 }
 
 const dialogOf = (page: Page) => page.getByRole('dialog', { name: '启动策略' })
@@ -110,6 +117,51 @@ test('backtest-start：引擎现在的版本能从回测启动，带上回测的
   )
   await expect(page.getByRole('region', { name: /^运行中心/ })).toContainText('ct_btc')
   await shot(page, 'started')
+})
+
+test('backtest-start：参数优化挑出来的参数用回图上，照样过引擎的参数检查再启动（#1105）', async ({
+  page,
+  engine,
+  rig: _rig,
+}) => {
+  test.setTimeout(150_000)
+  const report = await runBacktest(page)
+  await report.getByRole('button', { name: '参数优化' }).click()
+  // 只留一组：回看 3 根、波动窗口 4 根。
+  const ranges = report.getByRole('group', { name: '参数范围' })
+  for (const [name, value] of [
+    ['回看根数', '3'],
+    ['波动窗口', '4'],
+  ] as const)
+    for (const field of ['从', '到']) {
+      const box = ranges.getByRole('spinbutton', { name: `${name} ${field}`, exact: true })
+      await box.fill(value)
+      await box.press('Enter')
+    }
+  await expect(report.getByTestId('optimize-count')).toContainText('1 组')
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('优化完成', { timeout: 60_000 })
+  await report.getByRole('button', { name: '用这组参数' }).click()
+  await expect(report.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
+  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await expect(report.getByText('图上的动量策略是旧版本或改过的脚本')).toHaveCount(0)
+  await report.getByRole('button', { name: '回测参数' }).click()
+  await expect(report.getByText('回看 3 根 · 波动窗口 4 根')).toBeVisible()
+  await expect(report.getByText('逐根对过仓位')).toBeVisible()
+  await shot(page, 'tuned-report')
+  await report.getByRole('button', { name: '启动', exact: true }).click()
+  const dialog = dialogOf(page)
+  await expect(dialog).toContainText(`时间序列动量 · ${VERSION}`)
+  await shot(page, 'tuned-start')
+  await dialog.getByRole('button', { name: '启动', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  // 跟引擎默认一样的（最大杠杆）不送。
+  expect(engine.commands).toContainEqual(
+    expect.objectContaining({
+      type: 'instance.create',
+      params: expect.objectContaining({ lookback: 3, vol_window: 4, vol_target: '0.2' }),
+    }),
+  )
 })
 
 test('backtest-start：引擎只换了代码版本，提一句，不用勾选就能启动', async ({ page, engine, rig: _rig }) => {

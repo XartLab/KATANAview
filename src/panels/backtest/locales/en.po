@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "。"
+msgstr ". "
+
 #. placeholder {0}: textOf(resolved.source.name)
 #. placeholder {1}: resolved.instrument.code
 #: src/panels/backtest/BacktestSetup.tsx
@@ -22,9 +26,13 @@ msgid "{0} · 1 分钟 · {1} 至 {2}（{3}）· 不复权"
 msgstr "{0} · 1 min · {1} to {2} ({3}) · Unadjusted"
 
 #. placeholder {0}: run.initialCapital
+#. placeholder {1}: handoff.params.lookback
+#. placeholder {2}: handoff.params.vol_window
+#. placeholder {3}: percent(Number(handoff.params.vol_target))
+#. placeholder {4}: handoff.params.max_leverage
 #: src/panels/backtest/BacktestBody.tsx
-msgid "{0} USDT · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
-msgstr "{0} USDT · long only · 1-bar lookback · 2-bar volatility window · 20% target volatility · 1x max leverage"
+msgid "{0} USDT · 只做多 · 回看 {1} 根 · 波动窗口 {2} 根 · 目标波动率 {3} · 杠杆上限 {4} 倍"
+msgstr ""
 
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
@@ -47,6 +55,16 @@ msgstr "{0} pp"
 msgid "{0} 元"
 msgstr "CNY {0}"
 
+#. placeholder {0}: Math.round(seconds / 60)
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "{0} 分钟"
+msgstr "{0} min"
+
+#. placeholder {0}: row.inSample.trades
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "{0} 太少"
+msgstr "{0} too few"
+
 #. placeholder {0}: count('limit-down')
 #. placeholder {0}: count('t1')
 #: src/panels/backtest/ConstraintsReport.tsx
@@ -63,6 +81,12 @@ msgstr "{0} trades"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 笔交易 · 持仓 {1} 天"
 msgstr ""
+
+#. placeholder {0}: failed.length
+#. placeholder {1}: failed[0]
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "{0} 组没跑成：{1}"
+msgstr "{0} combinations failed: {1}"
 
 #. placeholder {0}: when(from)
 #. placeholder {1}: when(to)
@@ -93,9 +117,38 @@ msgstr "{0}% (both sides)"
 msgid "{0}%（只收卖出）"
 msgstr "{0}% (sells only)"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "{count} 组，一次最多 {MAX_COMBOS} 组"
+msgstr "{count} combinations, {MAX_COMBOS} at most per run"
+
+#. placeholder {0}: measured.limit
+#: src/panels/backtest/OptimizeView.tsx
+msgid "{count} 组，大约 {spent}，最多 {0} 个线程一起跑"
+msgstr "{count} combinations, about {spent}, up to {0} threads at once"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "{count} 组，超过一次最多 {MAX_COMBOS} 组：把步长放大，或少勾一个参数。"
+msgstr "{count} combinations, over the limit of {MAX_COMBOS} per run. Use a larger step or tick fewer parameters."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "{fee} · {slip} · 没算资金费"
+msgstr "{fee} · {slip} · Funding not counted"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "{from} 到 {to}：{count} 笔"
 msgstr "{from} to {to}: {count, plural, one {# trade} other {# trades}}"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "{heading} · 样本内"
+msgstr "{heading} · In-sample"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "{heading} · 样本外"
+msgstr "{heading} · Out-of-sample"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "{heading}：{combo}"
+msgstr "{heading}: {combo}"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{limitUp} 次"
@@ -105,6 +158,18 @@ msgstr "{limitUp}×"
 msgid "{missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。"
 msgstr "{missing, plural, one {# trade was excluded} other {# trades were excluded}} from this page due to a missing exit time or price. See the Trades list for details."
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "{name} 从"
+msgstr "{name} from"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "{name} 到"
+msgstr "{name} to"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "{name} 步长"
+msgstr "{name} step"
+
 #: src/panels/backtest/use-exit-labels.ts
 msgid "{reason} · 收盘"
 msgstr "{reason} · at close"
@@ -112,6 +177,10 @@ msgstr "{reason} · at close"
 #: src/panels/backtest/use-exit-labels.ts
 msgid "{reason} · 顺延到开盘（{why}）"
 msgstr "{reason} · deferred to open ({why})"
+
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "{seconds} 秒"
+msgstr "{seconds} s"
 
 #. placeholder {0}: cell.trades.length
 #. placeholder {1}: signed(cell.pnl)
@@ -131,10 +200,18 @@ msgstr "{value} trades"
 msgid "{width}（{date} 起）"
 msgstr "{width} (from {date})"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "1 跳 = {tick}"
+msgstr "1 tick = {tick}"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/spec.tsx
 msgid "A 股约束"
 msgstr ""
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "K 线太少，切不出样本内外两段。"
+msgstr "Too few bars to split into in-sample and out-of-sample."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "OKX · 1 分钟 · 不计费用"
@@ -143,6 +220,10 @@ msgstr "OKX · 1 min · Excludes costs"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
 msgstr "Pine strategies are matched in the external WASM engine, which can't apply A-share price limits, T+1, board lots or stamp duty: this report has no A-share constraints and fills by the engine's own rules."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "Pine 策略还不能优化参数：批量回测只跑脚本策略。"
+msgstr "Pine strategies cannot be optimized yet. Batch backtests run script strategies only."
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "T+0：当天买的当天能卖"
@@ -173,13 +254,38 @@ msgstr ""
 msgid "一年的期数 N = {perYear}（有周末的 K 线取 365，没有取 252）。"
 msgstr ""
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "下面只是已经跑完的这些组，没跑到的可能更好。"
+msgstr "These are only the combinations that finished. The ones not reached may be better."
+
+#. placeholder {0}: bars.length
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "下面用的是 {from} 至 {to} 的 {0} 根 K 线。"
+msgstr "The results below use {0} bars, from {from} to {to}."
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不收（ETF 与可转债免收）"
 msgstr "None (ETFs and convertibles are exempt)"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "不算"
+msgstr "None"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不设"
 msgstr "None"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "不调"
+msgstr "Not varied"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "两个参数一起调，这里会画出热力图。"
+msgstr "Vary two parameters together to get a heatmap here."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "中途断了"
+msgstr "Interrupted"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -246,9 +352,33 @@ msgstr ""
 msgid "仅已平仓"
 msgstr "Closed trades only"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "从"
+msgstr "From"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "价格口径"
 msgstr "Price basis"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "优化前的参数 · 样本内"
+msgstr "Before optimizing · In-sample"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "优化前的参数 · 样本外"
+msgstr "Before optimizing · Out-of-sample"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "优化完成"
+msgstr "Optimization finished"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "优化时计入的成本"
+msgstr "Costs counted while optimizing"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "优化结果"
+msgstr "Optimization results"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。"
@@ -267,6 +397,10 @@ msgstr ""
 msgctxt "exit reason"
 msgid "信号"
 msgstr "Signal"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "先改好上面标出的范围。"
+msgstr "Fix the ranges marked above first."
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "全屏"
@@ -307,6 +441,8 @@ msgid "最大亏损"
 msgstr "Largest loss"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/OptimizeResults.tsx
+#: src/panels/backtest/use-optimize-labels.ts
 #: src/panels/backtest/use-report-labels.ts
 msgid "最大回撤"
 msgstr "Max drawdown"
@@ -339,6 +475,18 @@ msgstr "Max favorable excursion (MFE)"
 #: src/panels/backtest/use-report-labels.ts
 msgid "最大盈利"
 msgstr "Largest win"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "最好"
+msgstr "Best"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "最好的一格周围"
+msgstr "Around the best cell"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "最好的一组"
+msgstr "Best combination"
 
 #. placeholder {0}: new Date(date.time).toISOString().slice(0, 10)
 #: src/panels/backtest/BacktestRules.tsx
@@ -395,6 +543,10 @@ msgstr "Net P&L (CNY)"
 msgid "净盈亏曲线与回撤"
 msgstr "Net P&L curve and drawdown"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "几档"
+msgstr "Values"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "出场"
 msgstr "Exit"
@@ -418,6 +570,10 @@ msgstr "Exit reason"
 msgid "出场时间"
 msgstr "Exit time"
 
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "出场突破根数"
+msgstr "Exit breakout bars"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "分标的"
 msgstr ""
@@ -438,6 +594,11 @@ msgstr "Initial capital"
 msgctxt "tooltip"
 msgid "初始资金 + 已平与未平盈亏，每根 K 线收盘一点"
 msgstr ""
+
+#: src/panels/backtest/OptimizeView.tsx
+msgctxt "column"
+msgid "到"
+msgstr "To"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
@@ -484,12 +645,60 @@ msgid "原因"
 msgstr "Reason"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "参数优化"
+msgstr "Optimize"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "参数优化进度"
+msgstr "Optimization progress"
+
+#. placeholder {0}: around.count
+#. placeholder {1}: around.profitable
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "参数各差一档以内的 {0} 组里 {1} 组赚钱，{goal}的中位数 {median}，最差 {worst}。"
+msgstr "Of the {0} combinations within one step, {1} are profitable. {goal}: median {median}, worst {worst}."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "参数热力图（样本内）"
+msgstr "Parameter heatmap (in-sample)"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "参数范围"
+msgstr "Parameter ranges"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "取消"
+msgstr "Cancel"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "口径"
 msgstr "Basis"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "只在优化里算，图上那份报告不变，用回图上的也只有参数。"
+msgstr " Counted only while optimizing: the report on the chart stays the same, and only the parameters go back to the chart."
+
+#. placeholder {0}: input.min
+#. placeholder {1}: input.max
+#: src/panels/backtest/OptimizeView.tsx
+msgid "只能在 {0} 到 {1} 之间"
+msgstr "Must be between {0} and {1}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
 msgstr ""
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数会不一样。"
+msgstr " Adding to or trimming a position is charged only on the difference, and one trade runs from flat to flat, so trade counts differ from the chart report."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓。"
+msgstr " Adding to or trimming a position is charged only on the difference, and one trade runs from flat to flat."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "名次"
+msgstr "Rank"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "名称"
@@ -523,9 +732,21 @@ msgstr "Sat"
 msgid "周四"
 msgstr "Thu"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "周围多数不赚钱，参数稍微一动结果就变，这一组可能只是碰巧。"
+msgstr "Most neighbours lose money. A small change in parameters changes the outcome, so this one may just be luck."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "周围没有跑完的组可以比。"
+msgstr "No finished neighbours to compare with."
+
 #: src/panels/backtest/TradingHours.tsx
 msgid "周日"
 msgstr "Sun"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "周期、回测设置、无风险利率或计入的成本改过了，下面是按改之前算的。重新优化才对得上。"
+msgstr "The interval, backtest settings, risk-free rate or costs have changed since. The results below use the old ones; optimize again to update them."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "周线/月线没有日频指标"
@@ -534,6 +755,10 @@ msgstr "No daily metrics for weekly/monthly bars"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "品种"
 msgstr "Instrument"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "哪一段"
+msgstr "Segment"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "哪个策略"
@@ -584,6 +809,10 @@ msgstr "The backtest uses the bars on the chart: switch the adjustment there and
 msgid "回测设置"
 msgstr ""
 
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "回看根数"
+msgstr "Lookback bars"
+
 #: src/panels/backtest/BacktestRules.tsx
 msgid "因子日期取数中"
 msgstr "loading factor date"
@@ -591,6 +820,26 @@ msgstr "loading factor date"
 #: src/panels/backtest/BacktestRules.tsx
 msgid "因子日期未知"
 msgstr "factor date unknown"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "固定"
+msgstr "Fixed"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "图上正用着这组"
+msgstr "In use on the chart"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "图上现在是 {chartBars} 根，新的没算进来，重新优化才有。"
+msgstr " The chart now has {chartBars} bars. Optimize again to include the change."
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
+msgstr "The momentum strategy on the chart is an older or edited script, so it can't be started. Choose Select strategy to add it again, then delete the old layer. If you edited it yourself, save a copy first."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "图上那份报告不算这里填的成本，用回图上后收益和笔数会不一样。"
+msgstr " The report on the chart leaves out the costs entered here, so returns and trade counts will differ once you use these parameters."
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "图工具"
@@ -605,8 +854,10 @@ msgid "均线交叉"
 msgstr "Moving average crossover"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/OptimizeResults.tsx
+#: src/panels/backtest/use-optimize-labels.ts
 msgid "夏普"
-msgstr ""
+msgstr "Sharpe"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。"
@@ -638,6 +889,10 @@ msgstr ""
 msgid "太少，只供参考"
 msgstr ""
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "孤立"
+msgstr "Isolated"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "对数"
 msgstr "Logarithmic"
@@ -662,6 +917,10 @@ msgstr "Still open"
 #: src/panels/backtest/use-report-labels.ts
 msgid "属性"
 msgstr "Properties"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "已取消"
+msgstr "Cancelled"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "已平交易"
@@ -688,6 +947,18 @@ msgstr "Close"
 #: src/panels/backtest/use-report-labels.ts
 msgid "平仓明细"
 msgstr "Closed trade details"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "平仓笔数"
+msgstr "Closed trades"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "平均"
+msgstr "Avg."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "平均 ÷ 最好"
+msgstr "Mean ÷ best"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "平均亏损"
@@ -722,6 +993,10 @@ msgstr "Periods per year"
 msgid "序号"
 msgstr ""
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "开始优化"
+msgstr "Start"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "当前周期没有进场小时。请切换到日内周期查看交易时段。"
 msgstr "Entry hours require intraday bars. Switch to an intraday interval to see trading hours."
@@ -733,6 +1008,10 @@ msgstr ""
 #: src/panels/backtest/BacktestBody.tsx
 msgid "当前策略、品种或周期不支持启动。"
 msgstr "Cannot start with this strategy, symbol or interval."
+
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "快线长度"
+msgstr "Fast length"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "总亏损"
@@ -755,10 +1034,22 @@ msgstr "Recovered {0}"
 msgid "恢复因子"
 msgstr "Recovery factor"
 
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "慢线长度"
+msgstr "Slow length"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "成交约束"
 msgstr "Fill constraints"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。"
+msgstr " Some costs are missing, so results look better than reality, and more so the more often it trades. Enter your account's rates, then optimize again."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "成本少算了，结果比实际好看，交易越频繁差得越多。"
+msgstr " Some costs are missing, so results look better than reality, and more so the more often it trades."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "截至期末未恢复"
@@ -767,6 +1058,22 @@ msgstr "Not recovered by period end"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "手续费"
 msgstr "Fee"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "手续费，每笔成交额的百分比"
+msgstr "Fee, percent of each fill"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "手续费（每笔成交）"
+msgstr "Fee per fill"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "手续费按 A 股费率"
+msgstr "A-share fee schedule"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "手续费每笔成交 {commission}%"
+msgstr "Fee {commission}% per fill"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "报告页"
@@ -796,9 +1103,17 @@ msgstr "Breakeven trades"
 msgid "指标"
 msgstr "Indicators"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "指着一格看它的参数"
+msgstr "Point at a cell to see its parameters"
+
 #: src/panels/backtest/BacktestRules.tsx
 msgid "按不复权价回测"
 msgstr "Backtested on unadjusted prices"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "按什么挑"
+msgstr "Rank by"
 
 #: src/panels/backtest/BacktestRules.tsx
 msgid "按前复权价回测"
@@ -820,11 +1135,22 @@ msgstr "Script"
 msgid "损益"
 msgstr "P&L"
 
+#. placeholder {0}: percent(row.outSample.returnRate)
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "换到样本外就不赚钱了（{0}）。"
+msgstr "It stops making money out-of-sample ({0})."
+
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "收益回撤比"
+msgstr "Return ÷ drawdown"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/OptimizeResults.tsx
+#: src/panels/backtest/use-optimize-labels.ts
 #: src/panels/backtest/use-report-labels.ts
 msgid "收益率"
 msgstr "Return"
@@ -838,6 +1164,10 @@ msgstr "Qty"
 #: src/panels/backtest/use-report-labels.ts
 msgid "方向"
 msgstr "Side"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "方差"
+msgstr "Variance"
 
 #: src/panels/backtest/TradingHours.tsx
 msgid "无交易"
@@ -914,6 +1244,11 @@ msgstr "Not connected"
 msgid "未选品种"
 msgstr "No instrument"
 
+#. placeholder {0}: job.state.error
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "本机服务断了或出错（{0}），下面只是断之前跑完的这些组。"
+msgstr "The local service stopped or failed ({0}). These are only the combinations finished before that."
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "本金"
 msgstr ""
@@ -938,9 +1273,93 @@ msgstr "Equity curve"
 msgid "权益曲线与回撤"
 msgstr "Equity curve and drawdown"
 
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "杠杆上限"
+msgstr "Max leverage"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "样本交易日数"
 msgstr ""
+
+#. placeholder {0}: names[objective]
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内{0}"
+msgstr "In-sample {0}"
+
+#. placeholder {0}: row.inSample.trades
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，这一组的好坏多半是碰巧。"
+msgstr "Only {0} trades closed in-sample, fewer than {MIN_SAMPLE_TRADES}. This result is mostly luck."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内回撤"
+msgstr "IS drawdown"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内夏普"
+msgstr "IS Sharpe"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内外对比"
+msgstr "In-sample vs out-of-sample"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内收益"
+msgstr "IS return"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内没有一组赚钱。"
+msgstr "No combination made money in sample."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内盈利因子"
+msgstr "IS profit factor"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内笔数"
+msgstr "IS trades"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内约 {inDays} 天、样本外约 {outDays} 天，不到 {MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。图上往左拖，装更长的历史再优化。"
+msgstr "About {inDays} days in-sample and {outDays} out-of-sample. Sharpe over fewer than {MIN_SAMPLE_HELD_DAYS} days can be wildly inflated, so do not rely on it. Drag the chart to load more history and optimize again."
+
+#. placeholder {0}: carried.inSample
+#. placeholder {1}: carried.both
+#. placeholder {2}: carried.unclear
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内赚钱的 {0} 组里，样本外也赚钱的有 {1} 组，笔数太少看不出的有 {2} 组。"
+msgstr "Of the {0} combinations that made money in sample, {1} also did out of sample, and {2} had too few trades to tell."
+
+#. placeholder {0}: carried.inSample
+#. placeholder {1}: carried.both
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本内赚钱的 {0} 组里，样本外也赚钱的有 {1} 组。"
+msgstr "Of the {0} combinations profitable in-sample, {1} are also profitable out-of-sample."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本外一笔都没平仓，看不出好坏。"
+msgstr "No trade closed out of sample, so there is nothing to judge it by."
+
+#. placeholder {0}: row.outSample.trades
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本外只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
+msgstr "Only {0} trades closed out of sample, fewer than {MIN_SAMPLE_TRADES}: too few to tell."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本外只用来核对，不能拿来排序：按它挑，它就不再是没见过的行情了。"
+msgstr "Out-of-sample is for checking only and cannot be sorted. Once you pick by it, it is no longer unseen data."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本外回撤"
+msgstr "OOS drawdown"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本外收益"
+msgstr "OOS return"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本外笔数"
+msgstr "OOS trades"
 
 #. placeholder {0}: sample.trades
 #. placeholder {1}: sample.heldDays
@@ -959,6 +1378,10 @@ msgstr "Overview"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "概览读数"
 msgstr "Overview readouts"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "横轴"
+msgstr "X axis"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "次数 / 金额"
@@ -1000,6 +1423,14 @@ msgstr "Take profit"
 msgid "止盈（持仓成本上方 %）"
 msgstr "Take profit (% above cost)"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "正在优化"
+msgstr "Optimizing"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "正在准备…"
+msgstr "Preparing…"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "正在回测…"
 msgstr ""
@@ -1008,9 +1439,25 @@ msgstr ""
 msgid "正在读取 OKX 品种目录…"
 msgstr ""
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "步长"
+msgstr "Step"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "步长要大于 0"
+msgstr "Step must be above 0"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "每一组的平仓笔数都不到 {MIN_SAMPLE_TRADES} 笔，热力图不画。"
+msgstr "Every combination closed fewer than {MIN_SAMPLE_TRADES} trades, so no heatmap is drawn."
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "每平一笔记录一次累计净盈亏"
 msgstr "Cumulative net P&L is recorded each time a trade closes"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "每种搭配都会跑，不检查参数之间的关系：比如快线比慢线还长的那些组也算在里面。"
+msgstr "Every combination runs, including ones that make no sense together, such as a fast average longer than the slow one."
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "每笔期望"
@@ -1026,6 +1473,18 @@ msgstr "{0} CNY more than planned"
 msgid "比原定价少卖 {0} 元"
 msgstr "{0} CNY less than planned"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "没有一组算得出这个目标，换一个目标试试。"
+msgstr "No combination has a value for this goal. Try another one."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "没有亏损"
+msgstr "No losses"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "没有回撤"
+msgstr "No drawdown"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "没有已平仓交易"
 msgstr "No closed trades"
@@ -1034,9 +1493,25 @@ msgstr "No closed trades"
 msgid "没有成交约束的记录"
 msgstr "No fill constraint records"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "没有结果"
+msgstr "No results"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "没有被涨跌停或 T+1 推迟的出场。"
 msgstr "No exits were deferred by price limits or T+1."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "没算手续费"
+msgstr "Fees not counted"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "没算滑点"
+msgstr "Slippage not counted"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "没跑这一组"
+msgstr "Not run"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300"
@@ -1064,6 +1539,10 @@ msgstr "CSI 300 comparison: this backtest uses weekly or monthly bars, which hav
 msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
 msgstr ""
 
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "波动窗口"
+msgstr "Volatility window"
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "海龟突破"
 msgstr "Turtle breakout"
@@ -1083,10 +1562,16 @@ msgstr "Price limit"
 
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/OptimizeView.tsx
 msgid "滑点"
 msgstr "Slippage"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "滑点 {slippage} 跳"
+msgstr "Slippage {slippage} ticks"
+
 #: src/panels/backtest/BacktestRules.tsx
+#: src/panels/backtest/OptimizeView.tsx
 msgid "滑点（最小价位的跳数）"
 msgstr "Slippage (ticks of the minimum price step)"
 
@@ -1098,14 +1583,38 @@ msgstr "Slippage (ticks)"
 msgid "滑点让成交价变差"
 msgstr "Cost of slippage"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "点一行看那一组的完整报告。名次只看样本内，笔数太少的排在后面。"
+msgstr "Click a row for its full report. Ranking uses in-sample only; combinations with too few trades come last."
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "点选交易可在图表中定位"
 msgstr "Select a trade to locate it on the chart"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "现在"
+msgstr "Now"
+
+#. placeholder {0}: time(0)
+#. placeholder {1}: time(split - 1)
+#. placeholder {2}: time(total - 1)
+#: src/panels/backtest/OptimizeView.tsx
+msgid "用图上这 {total} 根 K 线，按时间切两段：前 70%（{0} 至 {1}）是样本内，用来挑；后 30%（到 {2}）是样本外，只用来核对。"
+msgstr "Uses the {total} bars on the chart, split by time: the first 70% ({0} to {1}) is in sample and picks the winner; the last 30% (to {2}) is out of sample and only checks it."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "用时 {spent}"
+msgstr "Took {spent}"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "用这组参数"
+msgstr "Use these parameters"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "申报单位"
 msgstr "Board lot"
 
+#: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈亏"
 msgstr "P&L"
@@ -1127,6 +1636,11 @@ msgstr "Profit factor"
 msgid "盈利"
 msgstr "Win"
 
+#: src/panels/backtest/OptimizeResults.tsx
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "盈利因子"
+msgstr "Profit factor"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈利笔平均持仓"
 msgstr "Avg. holding time for winning trades"
@@ -1134,6 +1648,26 @@ msgstr "Avg. holding time for winning trades"
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈利笔数"
 msgstr "Winning trades"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "目标"
+msgstr "Goal"
+
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "目标波动率"
+msgstr "Target volatility"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "相邻几格"
+msgstr "Adjacent cells"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "看最好的一组"
+msgstr "Show the best"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "看完整报告"
+msgstr "Full report"
 
 #: src/panels/backtest/BacktestRules.tsx
 msgid "离场与滑点"
@@ -1147,6 +1681,14 @@ msgstr "Exit rules and slippage apply only to backtests. Clear them and rerun th
 #: src/panels/backtest/use-report-labels.ts
 msgid "空"
 msgstr "Short"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "空格是样本内平仓不到 {MIN_SAMPLE_TRADES} 笔，或算不出这个目标的组。"
+msgstr "Blank cells closed fewer than {MIN_SAMPLE_TRADES} trades in-sample, or have no value for this goal."
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "空格是样本内平仓不到 {MIN_SAMPLE_TRADES} 笔、算不出这个目标，或没有亏损、没有回撤（没有上限，画不出深浅）的组，这种看下面的表。"
+msgstr "Blank cells had fewer than {MIN_SAMPLE_TRADES} closed trades in sample, no value for this goal, or no losses or drawdown at all, which has no upper limit to shade. See the table below for those."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "窗口"
@@ -1203,6 +1745,7 @@ msgstr ""
 msgid "索提诺比率"
 msgstr "Sortino ratio"
 
+#: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "纵轴"
 msgstr "Y axis"
@@ -1221,9 +1764,14 @@ msgid "绩效"
 msgstr "Performance"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "胜率"
 msgstr "Win rate"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "至少勾一个参数。"
+msgstr "Tick at least one parameter."
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "行情连接"
@@ -1232,6 +1780,10 @@ msgstr ""
 #: src/panels/backtest/use-report-labels.ts
 msgid "表格视图"
 msgstr "Table view"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "要小心"
+msgstr "Watch out"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "规则与口径"
@@ -1243,6 +1795,10 @@ msgstr "Rules and basis"
 msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，策略说明或参数变了会先列出来等你确认。"
 msgstr "Positions were checked bar by bar against engine strategy {0} (version {1}). Starting uses the engine's current version; changes to its description or parameters are listed for you to confirm first."
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "计入成本"
+msgstr "Include costs"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
 msgstr "Switch to the chart tab or split the chart into a separate pane before backtesting."
@@ -1250,6 +1806,10 @@ msgstr "Switch to the chart tab or split the chart into a separate pane before b
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。"
 msgstr ""
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "调哪些参数"
+msgstr "Parameters to vary"
 
 #. placeholder {0}: windowLabel(drawdown.trough)
 #: src/panels/backtest/BacktestBody.tsx
@@ -1274,6 +1834,10 @@ msgstr "Minimum {0} shares, then in steps of {1}"
 msgid "起点"
 msgstr "Start"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "起点不能大于终点"
+msgstr "From cannot be above To"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "超额"
 msgstr "Excess"
@@ -1296,6 +1860,7 @@ msgid "跌停挡住 {0} 笔"
 msgstr "{0} by limit-down"
 
 #: src/panels/backtest/BacktestRules.tsx
+#: src/panels/backtest/OptimizeView.tsx
 msgctxt "unit"
 msgid "跳"
 msgstr "ticks"
@@ -1303,6 +1868,10 @@ msgstr "ticks"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "过户费"
 msgstr "Transfer fee"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "返回优化结果"
+msgstr "Back to results"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "返回报告"
@@ -1312,9 +1881,42 @@ msgstr ""
 msgid "返回曲线"
 msgstr "Back to curve"
 
+#. placeholder {0}: job.threads
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "还要大约 {left} · {0} 个线程"
+msgstr "About {left} left · {0} threads"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "这一格"
+msgstr "This cell"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "这一组参数"
+msgstr "This combination"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "这一组在样本内也不赚钱。"
+msgstr "This combination loses money in-sample too."
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这一组的报告页"
+msgstr "Report pages for this combination"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "这个参数只能是整数"
+msgstr "Whole numbers only"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
 msgstr "This symbol isn't an A-share (no exchange rule table): no A-share constraints."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "这个策略没有能调的数字参数。在脚本声明的 inputs 里加整数或小数参数，这里就能选范围。"
+msgstr "This strategy has no numeric parameters. Add an int or float to inputs in the script declaration to set a range here."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "这份策略还没跑过，跑完一次才能优化参数。"
+msgstr "This strategy has not run yet. It must run once before optimizing."
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这次"
@@ -1323,6 +1925,16 @@ msgstr "This run"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
 msgstr "This backtest uses weekly or monthly bars, so there are no daily returns. Daily annualised return, Sharpe and Sortino are not provided; period return and the curve are still available."
+
+#. placeholder {0}: finished.length
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "这次试了 {0} 组，打开窗口以来一共试了 {tried} 组。试得越多，最好的那组越可能是碰巧。"
+msgstr "{0} combinations this time, {tried} since the window opened. The more you try, the more likely the best is luck."
+
+#. placeholder {0}: finished.length
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "这次试了 {0} 组。试得越多，最好的那组越可能是碰巧。"
+msgstr "{0} combinations this time. The more you try, the more likely the best is luck."
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradingHours.tsx
@@ -1343,6 +1955,10 @@ msgstr "Entry signal"
 msgid "进场时间"
 msgstr "Entry time"
 
+#: src/panels/backtest/use-optimize-labels.ts
+msgid "进场突破根数"
+msgstr "Entry breakout bars"
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "连接 OKX 行情"
 msgstr ""
@@ -1350,6 +1966,10 @@ msgstr ""
 #: src/panels/backtest/use-report-labels.ts
 msgid "连续盈亏"
 msgstr "Winning and losing streaks"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "选中的一组"
+msgstr "Selected combination"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "选区内没有持仓。"

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { loadPine } from '@katanaview/pine-wasm'
 import { describe, expect, it } from 'vite-plus/test'
-import { reportStats } from '../../panels/backtest/report-model'
+import { reportStats } from '@katanaview/market/backtest-stats'
 import { toBacktest } from './strategy'
 
 // 手算得出的策略：每 6 根（第 2 根收盘后）进多，第 5 根收盘后平；市价单在下一根开盘成交。
