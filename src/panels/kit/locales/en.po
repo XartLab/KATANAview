@@ -314,6 +314,10 @@ msgstr "ETF"
 msgid "K 线取不到，稍后再试"
 msgstr "Bars unavailable; will retry"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "K 线还不够长，这条线算不出值，够了再接着判"
+msgstr "Not enough bars to calculate this line. Checking resumes once there are"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "k-atana 引擎"
 msgstr ""
@@ -400,6 +404,10 @@ msgstr "CFFEX"
 #: src/panels/kit/alerts/alerts.ts
 msgid "中间缺了 K 线，补齐后从缺的地方接着判"
 msgstr "Bars are missing. Checking resumes from the gap once they arrive"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "中间缺了 K 线，补齐后再开始看"
+msgstr "Bars are missing. Watching starts once they arrive"
 
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "中音"
@@ -1306,6 +1314,10 @@ msgstr "Created \"{0}\""
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "已清空收藏"
 msgstr "Favorites cleared"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "已经到期，等后面几根收了把最后一根判完就停"
+msgstr "Expired. Stops after the bars it still needs close and the last one is checked"
 
 #: src/panels/kit/symbol/watchlists.ts
 msgid "已经在列表里"
@@ -2510,6 +2522,10 @@ msgid "蓝旗"
 msgstr "Blue flag"
 
 #: src/panels/kit/alerts/alerts.ts
+msgid "行情断了，接上后从头看起，断开那段不补"
+msgstr "Feed disconnected. Watching starts fresh on reconnect, without backfilling the gap"
+
+#: src/panels/kit/alerts/alerts.ts
 msgid "行情断了，接上后把断开那段补判一遍"
 msgstr "Feed is down; the gap is checked once it is back"
 
@@ -2573,8 +2589,8 @@ msgid "设置页签"
 msgstr "Settings tabs"
 
 #: src/panels/kit/alerts/alerts.ts
-msgid "该来的 K 线没来，一直在重试"
-msgstr "Expected bars haven't arrived. Still retrying"
+msgid "该来的行情没来，一直在重试"
+msgstr "Expected market data has not arrived. Retrying"
 
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
@@ -2725,10 +2741,6 @@ msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the C
 #: src/panels/kit/order/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "This order"
-
-#: src/panels/kit/alerts/alerts.ts
-msgid "这条线算不出值，看看参数和 K 线够不够"
-msgstr "This line has no value; check the inputs and whether there are enough bars"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"

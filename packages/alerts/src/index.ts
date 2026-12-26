@@ -17,6 +17,7 @@ export {
 } from './rules.ts'
 export { applyAlertAction, decodeAlerts, dueAlerts, markSeen, recordAlerts } from './book.ts'
 export {
+  MAX_SKIPPED,
   MAX_WATCH_LABEL,
   checkWatch,
   holdsAt,
@@ -29,6 +30,8 @@ export {
   type AlertSeries,
   type AlertWatch,
   type AlertWatchDraft,
+  type Hole,
+  type Late,
   type LinePoint,
   type Missed,
   type Observed,

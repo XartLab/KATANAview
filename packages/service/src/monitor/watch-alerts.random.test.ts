@@ -4,10 +4,12 @@ import type { Bar } from '@katanaview/market/datafeed'
 import { computeWatchSeries, studyDef } from '@katanaview/market/studies'
 import { expect, it } from 'vite-plus/test'
 import { CLOSE_GRACE_MS, RETRY_MS } from './bar-stream.ts'
-import { bar, MIN, PRICE, rig, T0 } from './test-support.ts'
+import { bar, LIVE, MIN, PRICE, rig, T0 } from './test-support.ts'
 import type { WatchedAlert } from './watch-alerts.ts'
 
-// 同一段行情，随机插进断线、重启、迟到、推错又改正、补数据失败或缺根：收盘判定的提醒最终响的那几根，必须等于拿完整历史一次算出来的，不多不少。
+// 同一段行情，随机插进断线、重启、迟到、推错又改正、补数据失败或缺根，两种判定分开对：
+// - 收盘后：最终响的那几根，必须等于拿完整历史一次算出来的，不多不少。
+// - 盘中实时：必须等于对每一段连续推送单独一次算出来的；断开的地方不补，也不拿断之前的比。
 
 /** 固定种子：红了照着种子就能重跑。 */
 function dice(seed: number) {
@@ -127,12 +129,110 @@ async function play(seed: number, draft: Partial<AlertDraft>) {
 }
 
 for (const { name, draft } of RULES)
-  it(`${name}：怎么断、怎么重启，响的那几根都跟一次算出来的一样`, { timeout: 120_000 }, async () => {
+  it(`收盘后，${name}：怎么断、怎么重启，响的那几根都跟一次算出来的一样`, { timeout: 120_000 }, async () => {
     let total = 0
     for (let seed = 1; seed <= 60; seed++) {
       const { got, want, upTo } = await play(seed, draft)
       expect({ seed, bars: got }).toEqual({ seed, bars: want })
       expect(upTo, `种子 ${seed}`).toBeGreaterThanOrEqual(WARM + LIVE_BARS - 1)
+      total += want.length
+    }
+    expect(total).toBeGreaterThan(100)
+  })
+
+// ---- 盘中实时 ----
+
+/** crossed 是这条规则自己的算法，跟服务用的那份分开写。line 是推来这一笔时那条线的值。 */
+type LiveRule = {
+  name: string
+  draft: Partial<AlertDraft>
+  crossed: (was: number, now: number) => boolean
+  /** 往前看的：窗口靠历史补，接口就不能缺、不能失败，每根最后推一次收盘价。 */
+  line?: (closes: readonly number[], minute: number, price: number) => number
+}
+const live = (left?: AlertWatchDraft['left']): AlertWatchDraft => ({ ...LIVE, ...(left ? { left } : {}) })
+const LIVE_RULES: LiveRule[] = [
+  { name: '价格上穿 70', draft: { watch: live() }, crossed: (was, now) => was < 70 && now >= 70 },
+  {
+    name: '价格进入 65–75',
+    draft: { watch: live(), condition: 'enter', price: 65, upper: 75 },
+    crossed: (was, now) => (was < 65 || was > 75) && now >= 65 && now <= 75,
+  },
+  {
+    name: '价格高于 72',
+    draft: { watch: live(), condition: 'greater', price: 72 },
+    crossed: (was, now) => was <= 72 && now > 72,
+  },
+  {
+    name: 'SMA 3 下穿 70',
+    draft: { watch: live(sma(3)), condition: 'below' },
+    crossed: (was, now) => was > 70 && now <= 70,
+    line: (closes, minute, price) => (closes[minute - 2]! + closes[minute - 1]! + price) / 3,
+  },
+]
+
+async function playLive(seed: number, { draft, crossed, line }: LiveRule) {
+  const { next, chance, pick } = dice(seed)
+  const count = WARM + LIVE_BARS
+  const closes = Array.from({ length: count }, () => Math.round((60 + next() * 20) * 100) / 100)
+  const history = (minute: number) => closes.slice(0, minute + 1).map((close, i) => bar(i, close))
+  let k = rig({ now: T0 + WARM * MIN + 500, history: history(WARM) })
+  await k.create(draft)
+  /** 一段一段连续的推送。 */
+  const runs: { minute: number; value: number }[][] = [[]]
+  const cut = () => runs.push([])
+  let online = true
+  for (let minute = WARM; minute < count; minute++) {
+    if (!line) k.fail(chance(0.2) ? 'HTTP 503' : null)
+    for (let i = 0; i <= minute; i++) k.truth(i, !line && i > WARM && chance(0.05) ? null : closes[i]!)
+    if (chance(0.1)) {
+      online = !online
+      await k.status(online)
+      cut()
+    }
+    if (chance(0.05)) {
+      await k.source(false)
+      await k.source(true)
+      online = true
+      cut()
+    }
+    if (chance(0.05)) {
+      k.judge.close()
+      minute = Math.min(count - 1, minute + pick(4))
+      k = rig({ store: k.saved, now: T0 + minute * MIN + 700, history: history(minute) })
+      online = true
+      cut()
+      k.judge.sync()
+      await k.settled()
+    }
+    for (const second of [2, 9, 17, 26, 33, 41, 50, 59]) {
+      const last = second === 59 && line !== undefined
+      if (online && (last || chance(0.6))) {
+        const price = last ? closes[minute]! : Math.round((60 + next() * 20) * 100) / 100
+        await k.push(bar(minute, price), T0 + minute * MIN + second * 1000)
+        runs.at(-1)!.push({ minute, value: line ? line(closes, minute, price) : price })
+      }
+      if (chance(0.02)) {
+        await k.reset()
+        cut()
+      }
+      await k.clock(minute, second)
+    }
+  }
+  const want: number[] = []
+  for (const run of runs)
+    for (const [i, { minute, value }] of run.entries())
+      if (i > 0 && want.at(-1) !== minute && crossed(run[i - 1]!.value, value)) want.push(minute)
+  expect(k.alert().watch!.seen).toBeNull()
+  return { got: k.log(), want: want.map((minute) => ({ bar: minute, missed: null })) }
+}
+
+for (const rule of LIVE_RULES)
+  it(`盘中实时，${rule.name}：每一段连续推送里响的，跟单独一次算出来的一样`, { timeout: 120_000 }, async () => {
+    let total = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      const { got, want } = await playLive(seed, rule)
+      expect({ seed, bars: got }).toEqual({ seed, bars: want })
       total += want.length
     }
     expect(total).toBeGreaterThan(100)

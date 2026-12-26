@@ -73,6 +73,20 @@ describe('告警镜像：轮询、304、断线', () => {
     expect(reads).toBe(4)
   })
 
+  it('补记的那种（跳过去的 K 线后来又到了）只进记录，不当成触发报出去', async () => {
+    const late = { ...trigger('t-1'), watch: { late: { count: 1, from: 0, to: 0, hits: 1 } } as never }
+    const second = changed('r2', [])
+    if (second?.kind === 'changed') second.view.book = { alerts: [], log: [late] }
+    const answers: AlertsRead[] = [changed('r1', []), second]
+    const mirror = createAlertMirror(async () => answers.shift() ?? null, 1000)
+    const fired = vi.fn()
+    mirror.onFired(fired)
+    await mirror.refresh()
+    await mirror.refresh()
+    expect(mirror.get().book.log).toHaveLength(1)
+    expect(fired).not.toHaveBeenCalled()
+  })
+
   it('读不到标 offline、内容留着最后一次读到的；恢复后标回 online', async () => {
     const answers: AlertsRead[] = [changed('r1', ['t-1']), null, { kind: 'same' }]
     const mirror = createAlertMirror(async () => answers.shift() ?? null, 1000)

@@ -118,7 +118,7 @@ export function monitorRows(
     })
   }
   for (const trigger of triggers) {
-    if (!today(trigger.at)) continue
+    if (!today(trigger.at) || trigger.watch?.late) continue
     const direction = alertDirection(trigger.condition)
     add('alert', {
       kind: 'alert',

@@ -570,6 +570,55 @@ describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
     expect(view.alerts[0]!.status).toBe('expired')
   })
 
+  it('均线往左平移两根的日线，收盘一分钟后到期：等后两根收了、判完才到期', async () => {
+    const { service, setBars, bar, advance } = await build()
+    const DAY = 86_400_000
+    const days = (closes: readonly number[]): Bar[] => bars(closes).map((item, i) => ({ ...item, time: i * DAY }))
+    const closes = [60, 60, 60, 60, 60, 100]
+    advance(95 * 3_600_000 - 1_000_000)
+    setBars(days(closes.slice(0, 4)))
+    const left = { kind: 'study', layer: 'm', study: 'sma', inputs: { length: 2, offset: -2 }, plot: 'sma' }
+    const watch = { interval: 'D', timing: 'close', panel: 'p', left, label: 'SMA 2' }
+    service.act(alert({ price: 70, expiresAt: 4 * DAY + MIN, watch }))
+    await service.settled()
+    for (let hour = 96; hour <= 144; hour++) {
+      setBars(days(closes.slice(0, Math.floor(hour / 24) + 1)))
+      advance(3_600_000)
+      await service.settled()
+      if (hour === 125) {
+        bar({ ...bars([60])[0]!, time: 5 * DAY })
+        const { alerts, faults } = service.alertsView()
+        expect(alerts[0]!.status).toBe('active')
+        expect(Object.values(faults)).toMatchObject([{ code: 'settling' }])
+      }
+    }
+    setBars(days([...closes, 100]))
+    for (let i = 0; i < 40; i++) {
+      advance(1000)
+      await service.settled()
+    }
+    const view = service.alertsView()
+    expect(view.log).toMatchObject([{ watch: { bar: 3 * DAY } }])
+    expect(view.alerts[0]!.status).toBe('expired')
+  })
+
+  it('断了 62 秒又好了：合成一条「断过 62 秒，已恢复」', async () => {
+    const { service, setBars, setSources, advance } = await build()
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    service.act(alert())
+    await service.settled()
+    setSources([])
+    for (let i = 0; i < 62; i++) advance(1000)
+    setBars(bars(Array.from({ length: 18 }, () => 90)))
+    setSources([info])
+    await service.settled()
+    for (let i = 0; i < 6; i++) advance(1000)
+    const events = service.view().events.filter((event) => event.code.startsWith('alert.'))
+    expect(events).toMatchObject([
+      { code: 'alert.watching', detail: expect.stringMatching(/断过 6[12] 秒，已恢复/), resolvedAt: expect.anything() },
+    ])
+  })
+
   it('K 线取不到：列进「没在监控」并写明原因；价格告警不受影响', async () => {
     const { service } = await build()
     service.act(alert())

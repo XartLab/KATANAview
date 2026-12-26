@@ -120,8 +120,6 @@ const priceKey = (id: string) => `alert.price:${id}`
 const MISSED_KEY = 'alert.missed'
 /** 重启、重连以后各品种的 K 线先后补齐，等这么久再一起说（起步值）。 */
 const MISSED_WAIT = 3000
-/** 到期的提醒最多等这么久把最后一根判完：数据源一直不来也得让它到期（起步值）。 */
-const EXPIRE_WAIT = 24 * 3_600_000
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
@@ -230,7 +228,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     store.setPrices(book)
     for (const item of book.log.filter((entry) => !known.has(entry.id)))
       if (item.watch?.missed) tellMissed(item)
-      else announce(item)
+      else if (!item.watch?.late) announce(item)
   }
 
   // ---- 按 K 线判定的提醒 ----
@@ -264,12 +262,12 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     scripts: options.scripts ?? ownScripts!,
     commit: (results: readonly WatchResult[]) => {
       let book = store.prices()
-      for (const { id, armedAt, bar, clear, hits } of results) {
+      for (const { id, armedAt, bar, skipped, hits } of results) {
         const alert = book.alerts.find((item) => item.id === id)
         if (alert?.status !== 'active' || alert.armedAt !== armedAt) continue
         // 进度跟触发记录一起存：中间停机也不会只存了一半，再响一次。
         book = recordAlerts(book, hits, [], newId)
-        book = markSeen(book, [{ id, armedAt, bar, clear }])
+        book = markSeen(book, [{ id, armedAt, bar, ...(skipped ? { skipped } : {}) }])
       }
       const stopped = book.alerts.some((alert, i) => alert.status !== store.prices().alerts[i]?.status)
       save(book)
@@ -359,11 +357,10 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   stops.push(scope.sources.subscribe(syncWatches))
   stops.push(
     clock.every(1000, () => {
-      // 按 K 线判的：到期之前收的最后一根确认、判完了才算到期；跑不起来的不用等。
+      // 按 K 线判的：到期之前收的都判完了才算到期，这期间写「等最后一次判定」。
       const expired = dueAlerts(store.prices().alerts, clock.now()).filter((id) => {
         const alert = store.prices().alerts.find((item) => item.id === id)!
-        if (!isWatched(alert) || clock.now() > alert.expiresAt! + EXPIRE_WAIT) return true
-        return bars.done(alert, alert.expiresAt!) || bars.fault(alert)?.code === 'script'
+        return !isWatched(alert) || bars.done(alert)
       })
       if (expired.length > 0) store.setPrices(recordAlerts(store.prices(), [], expired, newId))
       router.tick()

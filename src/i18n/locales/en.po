@@ -562,8 +562,8 @@ msgstr "No reading on {0}"
 #. placeholder {0}: frameTag(offer.interval)
 #: src/shell/alerts/WatchFields.tsx
 msgctxt "tooltip"
-msgid "{0} 没走完也算，收盘前可能又变回去"
-msgstr "Checked before the {0} bar closes; it may flip back"
+msgid "{0} 没走完也算，可能又变回去；断线期间不补"
+msgstr "{0} counts before it closes and may flip back. Disconnected time is not backfilled"
 
 #. placeholder {0}: testedAt()
 #. placeholder {1}: probe.rows

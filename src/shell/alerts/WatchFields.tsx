@@ -129,7 +129,10 @@ export function WatchFields({
               ? t({ message: `线往左平移了 ${waits} 根，要等后面 ${waits} 根也走完`, context: 'tooltip' })
               : form.timing === 'close'
                 ? t({ message: `${frameTag(offer.interval)} 这根走完才算`, context: 'tooltip' })
-                : t({ message: `${frameTag(offer.interval)} 没走完也算，收盘前可能又变回去`, context: 'tooltip' })}
+                : t({
+                    message: `${frameTag(offer.interval)} 没走完也算，可能又变回去；断线期间不补`,
+                    context: 'tooltip',
+                  })}
           </small>
         </span>
         <Segmented

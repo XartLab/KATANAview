@@ -13,6 +13,30 @@ msgid "{0, plural, other {# 次}}"
 msgstr "{0, plural, other {# 次}}"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "{count, plural, other {# 根}}"
+msgstr "{count, plural, other {# 根}}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{first} 到 {last} 的 {bars}后来才到，按完整数据不应响"
+msgstr "{first} 到 {last} 的 {bars}后来才到，按完整数据不应响"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{first} 到 {last} 的 {bars}后来才到，按完整数据应响 {times}"
+msgstr "{first} 到 {last} 的 {bars}后来才到，按完整数据应响 {times}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{hits, plural, other {# 次}}"
+msgstr "{hits, plural, other {# 次}}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{last} 那根后来才到，按完整数据不应响"
+msgstr "{last} 那根后来才到，按完整数据不应响"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{last} 那根后来才到，按完整数据应响"
+msgstr "{last} 那根后来才到，按完整数据应响"
+
+#: src/panels/alerts/alerts-view.ts
 msgid "{name} · 磁带 {nth}"
 msgstr "{name} · 磁带 {nth}"
 
@@ -285,6 +309,10 @@ msgid "由本机服务判断，页面关着也触发。"
 msgstr "由本机服务判断，页面关着也触发。"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "盘中没在看"
+msgstr "盘中没在看"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "看全部"
 msgstr "看全部"
 
@@ -300,6 +328,10 @@ msgstr "看图 {symbol}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "磁带"
 msgstr "磁带"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "等最后一次判定"
+msgstr "等最后一次判定"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"

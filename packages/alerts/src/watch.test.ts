@@ -136,6 +136,14 @@ describe('已收盘的 K 线', () => {
   })
 })
 
+it('算的时候的误差不算差别：碰到就是碰到，零轴上的一丝抖动不算穿过', () => {
+  const touch = { ...series([60, 70]), lower: [70.00000000000001, 70.00000000000001] }
+  expect(closed(made(), touch, 2)).toEqual([1])
+  expect(closed(made({ condition: 'greater' }), { ...touch, left: [60, 70 * (1 + 1e-12)] }, 2)).toEqual([])
+  const flat = { ...series([-7e-15, 7e-15], 0), close: [60, 60] }
+  expect(closed(made({ price: 0 }), flat, 2)).toEqual([])
+})
+
 describe('收盘判定停在哪', () => {
   const data = series([60, 60, 75, 60, 75])
   it('前面缺 K 线：停在缺口前，写明原因', () => {
@@ -151,29 +159,37 @@ describe('收盘判定停在哪', () => {
 
 describe('实时', () => {
   const live = (patch: Partial<AlertWatch> = {}, now = 0) => made({ watch: { ...rsi, timing: 'live' } }, now, patch)
-  const seen = (bar: number, holds: boolean | null) => ({ bar: bar * STEP, holds })
+  const seen = (bar: number, left: number | null, lower = 70): Observed => ({
+    bar: bar * STEP,
+    left,
+    lower,
+    upper: null,
+  })
   const fire = (alert: PriceAlert & { watch: AlertWatch }, data: WatchData, before: Observed | null) =>
-    judgeLive(alert, data, end, before).fire
+    judgeLive(alert, data, before).fire
 
-  it('同一根里从不成立变成成立才响；没见过之前的样子只记不响', () => {
-    expect(judgeLive(live(), series([60, 75]), end, null)).toEqual({ fire: false, now: seen(1, true) })
-    expect(fire(live(), series([60, 75]), seen(1, false))).toBe(true)
-    expect(fire(live(), series([60, 75]), seen(1, true))).toBe(false)
+  it('这一笔跟上一笔比，穿过才响；第一笔只记不响；前一根收在哪不管', () => {
+    expect(judgeLive(live(), series([60, 75]), null)).toEqual({ fire: false, now: seen(1, 75) })
+    expect(fire(live(), series([60, 75]), seen(1, 60))).toBe(true)
+    expect(fire(live(), series([60, 75]), seen(1, 72))).toBe(false)
+    expect(fire(live(), series([80, 75]), seen(1, 60))).toBe(true)
   })
 
-  it('换了一根：上一个样子得是紧挨着的前一根的', () => {
-    expect(fire(live(), series([60, 65, 75]), seen(1, false))).toBe(true)
-    expect(fire(live(), series([60, 65, 75]), seen(0, false))).toBe(false)
+  it('换了一根、中间隔了几根一样比；一根里最多响一次', () => {
+    expect(fire(live(), series([60, 65, 75]), seen(0, 60))).toBe(true)
+    expect(fire(live({ firedBar: STEP }), series([60, 75]), seen(1, 60))).toBe(false)
+    expect(fire(live({ firedBar: 0 }), series([60, 75]), seen(1, 60))).toBe(true)
   })
 
-  it('一根里最多响一次', () => {
-    expect(fire(live({ firedBar: STEP }), series([60, 75]), seen(1, false))).toBe(false)
-  })
-
-  it('刚生效的那一根收盘时在上面：见过它还没穿过才算', () => {
-    const now = STEP + 1000
-    expect(closed(live({}, now), series([60, 75]), 2)).toEqual([])
-    expect(closed(live({ clear: true }, now), series([60, 75]), 2)).toEqual([1])
+  it('高于是从不高于变成高于；比的线也会动；出现类换了一根是新的一次', () => {
+    const greater = { ...live(), condition: 'greater' as const }
+    expect(fire(greater, series([60, 75]), seen(1, 60))).toBe(true)
+    expect(fire(greater, series([60, 75]), seen(1, 72))).toBe(false)
+    expect(fire(greater, series([60, 75]), seen(1, 75, 80))).toBe(true)
+    const signal = { ...live(), condition: 'signal' as const }
+    expect(fire(signal, series([1, 1]), seen(1, 1))).toBe(false)
+    expect(fire(signal, series([1, 1]), seen(1, null))).toBe(true)
+    expect(fire(signal, series([1, 1]), seen(0, 1))).toBe(true)
   })
 })
 
@@ -221,6 +237,16 @@ describe('记下来', () => {
     expect(after.log[0]).toMatchObject({ alert: id, watch: { missed } })
     expect(after.alerts[0]!.watch!.firedBar).toBe(5 * STEP)
     expect(decodeAlerts(JSON.parse(JSON.stringify(after)))).toEqual(after)
+  })
+  it('补上了的缺口只记一笔：不算触发，仅一次的也不停', () => {
+    const { book } = create({ repeat: 'once' })
+    const id = book.alerts[0]!.id
+    const late = { count: 1, from: STEP, to: STEP, hits: 1 }
+    const after = recordAlerts(book, [{ id, at: 9 * STEP, last: 100, watch: { ...watch, late } }], [], newId)
+    expect(after.alerts).toEqual(book.alerts)
+    expect(after.log).toMatchObject([{ alert: id, watch: { late } }])
+    const skipped = markSeen(after, [{ id, armedAt: 0, bar: null, skipped: [{ after: 0, before: 2 * STEP }] }])
+    expect(decodeAlerts(JSON.parse(JSON.stringify(skipped)))).toEqual(skipped)
   })
   it('看到哪一根只进不退；提醒改过以后旧进度不作数', () => {
     const { book } = create()

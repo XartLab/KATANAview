@@ -314,6 +314,10 @@ msgstr "ETF"
 msgid "K 线取不到，稍后再试"
 msgstr "K 线取不到，稍后再试"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "K 线还不够长，这条线算不出值，够了再接着判"
+msgstr "K 线还不够长，这条线算不出值，够了再接着判"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "k-atana 引擎"
 msgstr "k-atana 引擎"
@@ -400,6 +404,10 @@ msgstr "中金所"
 #: src/panels/kit/alerts/alerts.ts
 msgid "中间缺了 K 线，补齐后从缺的地方接着判"
 msgstr "中间缺了 K 线，补齐后从缺的地方接着判"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "中间缺了 K 线，补齐后再开始看"
+msgstr "中间缺了 K 线，补齐后再开始看"
 
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "中音"
@@ -1306,6 +1314,10 @@ msgstr "已新建「{0}」"
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "已清空收藏"
 msgstr "已清空收藏"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "已经到期，等后面几根收了把最后一根判完就停"
+msgstr "已经到期，等后面几根收了把最后一根判完就停"
 
 #: src/panels/kit/symbol/watchlists.ts
 msgid "已经在列表里"
@@ -2510,6 +2522,10 @@ msgid "蓝旗"
 msgstr "蓝旗"
 
 #: src/panels/kit/alerts/alerts.ts
+msgid "行情断了，接上后从头看起，断开那段不补"
+msgstr "行情断了，接上后从头看起，断开那段不补"
+
+#: src/panels/kit/alerts/alerts.ts
 msgid "行情断了，接上后把断开那段补判一遍"
 msgstr "行情断了，接上后把断开那段补判一遍"
 
@@ -2573,8 +2589,8 @@ msgid "设置页签"
 msgstr "设置页签"
 
 #: src/panels/kit/alerts/alerts.ts
-msgid "该来的 K 线没来，一直在重试"
-msgstr "该来的 K 线没来，一直在重试"
+msgid "该来的行情没来，一直在重试"
+msgstr "该来的行情没来，一直在重试"
 
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
@@ -2725,10 +2741,6 @@ msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗�
 #: src/panels/kit/order/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "这张单"
-
-#: src/panels/kit/alerts/alerts.ts
-msgid "这条线算不出值，看看参数和 K 线够不够"
-msgstr "这条线算不出值，看看参数和 K 线够不够"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"

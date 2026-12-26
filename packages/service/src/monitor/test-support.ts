@@ -44,7 +44,12 @@ export function memoryStore() {
     newId: () => `n${++next}`,
     /** 先响的在前。 */
     log: () =>
-      book.log.toReversed().map((item) => ({ bar: (item.watch!.bar - T0) / MIN, missed: item.watch!.missed ?? null })),
+      book.log
+        .toReversed()
+        .filter((item) => !item.watch!.late)
+        .map((item) => ({ bar: (item.watch!.bar - T0) / MIN, missed: item.watch!.missed ?? null })),
+    /** 放行的缺口后来补上了，补记的那几条。 */
+    late: () => book.log.toReversed().flatMap((item) => item.watch!.late ?? []),
   }
 }
 
@@ -67,6 +72,7 @@ export function rig(options: RigOptions = {}) {
   let status: ((live: boolean, message?: string) => void) | null = null
   let reset: (() => void) | null = null
   let subscriptions = 0
+  let present = true
   const feed = {
     getBars: ({ limit, end = Infinity }: { limit: number; end?: number }) => {
       requests += 1
@@ -88,7 +94,7 @@ export function rig(options: RigOptions = {}) {
   const judge = createWatchAlerts({
     now: () => now,
     alerts: () => saved.get().alerts.filter(isWatched),
-    feedOf: (name) => (name === symbol ? { id: 'feed', feed } : null),
+    feedOf: (name) => (present && name === symbol ? { id: 'feed', feed } : null),
     scripts: options.scripts ?? { run: () => Promise.resolve({ ok: false, error: 'no scripts' }) },
     commit: (results) => {
       for (const { hits, ...seen } of results)
@@ -116,6 +122,7 @@ export function rig(options: RigOptions = {}) {
     judge,
     act,
     log: saved.log,
+    late: saved.late,
     alert: () => saved.get().alerts[0]!,
     create: (patch: Partial<AlertDraft> = {}) =>
       act({
@@ -148,10 +155,10 @@ export function rig(options: RigOptions = {}) {
     },
     settled: () => judge.settled(),
     /** 交易所那边的历史（没推过来）：给 null 是接口里没有这一根。 */
-    truth: (minute: number, close: number | null) => {
+    truth: (minute: number, close: number | null, volume = 1) => {
       const time = T0 + minute * MIN
       if (close === null) history.delete(time)
-      else history.set(time, bar(minute, close))
+      else history.set(time, { ...bar(minute, close), volume })
     },
     history: (bars: Bar[]) => (history = new Map(bars.map((item) => [item.time, item]))),
     status: async (live: boolean, message?: string) => {
@@ -160,6 +167,12 @@ export function rig(options: RigOptions = {}) {
     },
     reset: async () => {
       reset!()
+      await judge.settled()
+    },
+    /** 数据源在不在。 */
+    source: async (value: boolean) => {
+      present = value
+      judge.sync()
       await judge.settled()
     },
     /** 'hang' 是一直不回来。 */

@@ -48,6 +48,7 @@ describe('收盘后判定只看确认过的 K 线', () => {
     k.truth(10, 71)
     await k.clock(11, GRACE)
     expect(k.log()).toEqual([fired(10)])
+    await k.push(bar(11, 71), at(11) + 4000)
     const asked = k.requests()
     await k.clock(11, 30)
     expect(k.requests()).toBe(asked)
@@ -167,7 +168,7 @@ describe('盘中实时只比同一次连续观察', () => {
     expect(k.log()).toHaveLength(1)
   })
 
-  it('断线重连后第一下只记样子，之后再穿才响；断着的时候穿过的收盘时补上', async () => {
+  it('断线重连后第一笔只记样子，之后再穿才响；断着的时候穿过的不补', async () => {
     const k = rig()
     await k.create({ watch: LIVE })
     k.send(10, 60, 5)
@@ -178,7 +179,9 @@ describe('盘中实时只比同一次连续观察', () => {
     await k.settled()
     expect(k.log()).toEqual([])
     await k.clock(11, GRACE)
-    expect(k.log()).toEqual([fired(10)])
+    expect(k.log()).toEqual([])
+    for (const [i, close] of [60, 80].entries()) await k.push(bar(11, close), at(11) + 10_000 + i * 1000)
+    expect(k.log()).toEqual([fired(11)])
   })
 
   it('脚本盘中一下一下按顺序判：65→80→60 来得再快，80 那一下也响', async () => {
@@ -331,6 +334,7 @@ describe('「在监控」要有证据', () => {
     k.fail('hang')
     void k.clock(11, GRACE)
     k.fail(null)
+    await k.push(bar(11, 75), at(11) + 20_000)
     await k.clock(11, GRACE + 30)
     expect(k.fault()).toBeNull()
     expect(k.log()).toEqual([fired(10)])
@@ -400,10 +404,10 @@ describe('改了参数、拖了线；到期', () => {
     const alert = () => k.alert() as Parameters<typeof k.judge.done>[0]
     k.send(16, 80, 50)
     await k.clock(17, 0)
-    expect(k.judge.done(alert(), at(17))).toBe(false)
+    expect(k.judge.done(alert())).toBe(false)
     await k.clock(17, GRACE)
     expect(k.log()).toEqual([fired(16)])
-    expect(k.judge.done(alert(), at(17))).toBe(true)
+    expect(k.judge.done(alert())).toBe(true)
   })
 })
 
@@ -550,6 +554,261 @@ describe('指标、脚本、画线', () => {
     expect(k.fault()).toMatchObject({ code: 'ended' })
     expect(k.log()).toEqual([fired(11)])
   })
+})
+
+describe('盘中只看眼下，跟收盘判定互不相干', () => {
+  const day = (n: number) => Date.UTC(2026, 0, 5 + n)
+
+  it('第 10 根没推到、补取也失败，第 12 根先响：盘中的不记进度，同时那条收盘判定照样补上第 10 根', async () => {
+    const k = rig({ history: Array.from({ length: 10 }, (_, i) => bar(i, 60)), now: at(9) + 1000 })
+    await k.create({ watch: LIVE })
+    await k.create()
+    await k.push(bar(9, 60))
+    await k.clock(10, GRACE)
+    k.fail('HTTP 503')
+    k.truth(10, 80)
+    await k.push(bar(11, 60))
+    await k.push(bar(12, 60))
+    await k.push(bar(12, 80), at(12) + 5000)
+    k.truth(11, 60)
+    k.truth(12, 80)
+    k.fail(null)
+    for (let time = k.now(); time < at(13) + 30_000; time += 1000) await k.at(time)
+    const [live, closed] = k.saved.get().alerts
+    const bars = (id: string) =>
+      k.saved
+        .get()
+        .log.toReversed()
+        .filter((item) => item.alert === id)
+        .map((item) => (item.watch!.bar - T0) / MIN)
+    expect(bars(live!.id)).toEqual([12])
+    expect(bars(closed!.id)).toEqual([10, 12])
+    expect(live!.watch!.seen).toBeNull()
+  })
+
+  it('前复权 100、100、80 改成 50、50、80，当天价没变：刷新当下、收盘确认都不响', async () => {
+    const now = day(2) + 3 * 3_600_000
+    const k = rig({ symbol: '600519.XSHG', now, history: [100, 100, 80].map((close, i) => barAt(day(i), close)) })
+    await k.create({ watch: { ...LIVE, interval: 'D', adjust: 'forward' } })
+    await k.push(barAt(day(2), 80), now + 1000)
+    k.history([50, 50, 80].map((close, i) => barAt(day(i), close)))
+    await k.reset()
+    await k.push(barAt(day(2), 80), now + 2000)
+    await k.at(Date.UTC(2026, 0, 7, 7, 5, 10))
+    expect(k.log()).toEqual([])
+  })
+
+  it('数据源没了 5 秒，回来时历史最新是 80，再落回 60：不拿走之前的样子比', async () => {
+    const k = rig()
+    await k.create({ watch: LIVE })
+    k.send(10, 60, 5)
+    await k.settled()
+    await k.source(false)
+    await k.at(at(10) + 10_000)
+    k.truth(10, 80)
+    await k.source(true)
+    await k.push(bar(10, 80), at(10) + 11_000)
+    await k.push(bar(10, 60), at(10) + 12_000)
+    await k.clock(11, GRACE)
+    expect(k.log()).toEqual([])
+    k.send(11, 80, 20)
+    await k.settled()
+    expect(k.log()).toEqual([fired(11)])
+  })
+
+  it('只有成交量变了也是新的一下：1 到 100 上穿 70', async () => {
+    const k = rig()
+    const left = { kind: 'study', layer: 'v', study: 'volume', inputs: {}, plot: 'volume' } as const
+    await k.create({ watch: { ...LIVE, left, label: '成交量' } })
+    for (const [i, volume] of [1, 100].entries()) await k.push({ ...bar(10, 60), volume }, at(10) + 10_000 + i * 1000)
+    expect(k.log()).toEqual([fired(10)])
+  })
+
+  it('价格类缺了前一根照样判：第 12 根 60→80→60 响一次', async () => {
+    const k = rig()
+    await k.create({ watch: { ...LIVE }, condition: 'greater' })
+    k.truth(11, null)
+    for (const [i, close] of [60, 80, 60].entries()) await k.push(bar(12, close), at(12) + 1000 * (i + 1))
+    expect(k.log()).toEqual([fired(12)])
+    expect(k.fault()).toBeNull()
+  })
+
+  it('指标类缺了前一根先不判，写明；补齐后重新看一次才开始', async () => {
+    const k = rig()
+    await k.create({ watch: { ...sma(2), timing: 'live' } })
+    k.truth(11, null)
+    await k.push(bar(12, 60))
+    await k.push(bar(12, 100), at(12) + 2000)
+    expect(k.fault()).toMatchObject({ code: 'gap' })
+    expect(k.log()).toEqual([])
+    k.truth(11, 60)
+    await k.clock(12, 20)
+    expect(k.fault()).toBeNull()
+    await k.push(bar(12, 101), at(12) + 21_000)
+    expect(k.log()).toEqual([])
+    await k.push(bar(12, 70), at(12) + 22_000)
+    await k.push(bar(12, 90), at(12) + 23_000)
+    expect(k.log()).toEqual([fired(12)])
+  })
+
+  it('接口先取到新价、随后才推来同样的一下：照样算一下', async () => {
+    const k = rig({ history: [bar(0, 60), bar(5, 60), bar(10, 60)] })
+    await k.create({ watch: { ...LIVE, interval: 'M5' } })
+    await k.push(bar(10, 60), at(10) + 5000)
+    k.truth(10, 80)
+    const asked = k.requests()
+    await k.at(at(10) + 5000 + POLL_MS)
+    expect(k.requests()).toBeGreaterThan(asked)
+    await k.push(bar(10, 80), at(10) + 70_000)
+    expect(k.log()).toEqual([fired(10)])
+  })
+})
+
+describe('缺口放行的条件', () => {
+  it('每 15 秒一次成功一次失败：330 秒了也不放行；补回来以后算在第 10 根', async () => {
+    const k = rig({ history: Array.from({ length: 10 }, (_, i) => bar(i, 60)), now: at(9) + 1000 })
+    await k.create()
+    await k.clock(10, GRACE)
+    k.truth(10, null)
+    let asked = k.requests()
+    let broken = false
+    const run = async (until: number) => {
+      for (let time = k.now(); time < until; time += 5000) {
+        const minute = Math.floor((time - T0) / MIN)
+        if (minute > 10) k.truth(minute, 80)
+        if (k.requests() !== asked) broken = !broken
+        asked = k.requests()
+        k.fail(broken ? 'HTTP 503' : null)
+        await k.at(time)
+      }
+    }
+    await run(at(12) + 330_000 + 30_000)
+    expect(k.log()).toEqual([])
+    expect(k.fault()).not.toBeNull()
+    k.fail(null)
+    k.truth(10, 80)
+    for (let i = 0; i < 6; i++) await k.at(k.now() + 5000)
+    expect(k.log().map((item) => item.bar)).toEqual([10])
+  })
+
+  it('放行以后那根又来了：不再响，记一条「按完整数据应响」；重启以后来的也一样', async () => {
+    for (const restart of [false, true]) {
+      let k = rig()
+      await k.create()
+      k.truth(10, null)
+      const run = async (until: number) => {
+        for (let time = k.now(); time < until; time += 5000) {
+          const minute = Math.floor((time - T0) / MIN)
+          if (minute > 10) k.truth(minute, 80)
+          await k.at(time)
+        }
+      }
+      await run(at(12) + ACCEPT_MS + RETRY_MS * 2)
+      expect(k.log().map((item) => item.bar)).toEqual([11])
+      const now = k.now()
+      if (restart) {
+        k.judge.close()
+        const history = Array.from({ length: Math.floor((now - T0) / MIN) + 1 }, (_, i) => bar(i, i < 10 ? 60 : 80))
+        k = rig({ store: k.saved, now, history })
+        k.judge.sync()
+        await k.settled()
+      } else k.truth(10, 80)
+      await run(now + 3 * MIN)
+      expect(k.log().map((item) => item.bar)).toEqual([11])
+      expect(k.late()).toEqual([{ count: 1, from: at(10), to: at(10), hits: 1 }])
+    }
+  })
+
+  it('指标预热不够不放行：六分钟后还停着写明；补来第 8 根以后报出第 10 根', async () => {
+    const k = rig({ history: [bar(9, 60), bar(10, 60)] })
+    await k.create({ watch: sma(2) })
+    k.truth(10, 100)
+    const run = async (until: number) => {
+      for (let time = k.now(); time < until; time += 5000) {
+        const minute = Math.floor((time - T0) / MIN)
+        if (minute > 10) k.truth(minute, 100)
+        await k.at(time)
+      }
+    }
+    await run(at(16) + 30_000)
+    expect(k.fault()).toMatchObject({ code: 'novalue' })
+    expect(k.alert().watch!.seen).toBeNull()
+    k.truth(8, 60)
+    await run(at(17) + 30_000)
+    expect(k.log().map((item) => item.bar)).toEqual([10])
+  })
+})
+
+describe('有没有在监控，看推送', () => {
+  const day = (n: number) => Date.UTC(2026, 0, 5 + n)
+  const daily = (closes: number[]) => closes.map((close, i) => barAt(day(i), close))
+
+  it('BTC 日线开盘后历史只给到昨天、一小时没有推送：没在监控', async () => {
+    const k = rig({ history: daily([60, 60]), now: day(1) + 23 * 3_600_000 })
+    await k.create({ watch: { ...PRICE, interval: 'D' } })
+    for (let time = day(2) - 60_000; time <= day(2) + 3_600_000; time += 30_000) {
+      if (time < day(2)) await k.push(barAt(day(1), 60 + (time % 7)), time)
+      await k.at(time)
+    }
+    expect(k.fault()).toMatchObject({ code: 'stale' })
+  })
+
+  it('接口里价在动、推送没来：没在监控；接口跟最后推来的一样，是真没动静', async () => {
+    const k = rig()
+    await k.create({ watch: LIVE })
+    await k.push(bar(10, 60), at(10) + 2000)
+    const run = async (minutes: number, close: (minute: number) => number, volume: number) => {
+      const until = k.now() + minutes * MIN
+      for (let time = k.now(); time < until; time += 5000) {
+        const minute = Math.floor((time - T0) / MIN)
+        for (let i = 10; i <= minute; i++) k.truth(i, close(i), volume)
+        await k.at(time)
+      }
+    }
+    await run(5, () => 60, 0)
+    expect(k.fault()).toBeNull()
+    await run(5, (minute) => 60 + minute, 1)
+    expect(k.fault()).toMatchObject({ code: 'stale' })
+  })
+})
+
+it('同一个脚本两组参数，一组死循环：另一组照判', { timeout: 60_000 }, async () => {
+  const runner = createScriptRunner({ runTimeout: 300 })
+  const k = rig({ scripts: runner })
+  const head = 'export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void'
+  const source = `${head} { if (input(0) == 0) { while (true) {} } out(0, close) }`
+  const watch = (input: number): AlertWatchDraft => ({
+    ...PRICE,
+    left: { kind: 'script', layer: 's', source, slots: 1, inputs: [input], output: 0 },
+    label: `参数 ${input}`,
+  })
+  await k.create({ watch: watch(0) })
+  await k.create({ watch: watch(1) })
+  const [bad, good] = k.saved.get().alerts as Parameters<typeof k.judge.fault>[0][]
+  expect(k.judge.fault(bad!)).toMatchObject({ code: 'script' })
+  expect(k.judge.fault(good!)).toBeNull()
+  k.send(10, 80, 50)
+  await k.clock(11, GRACE)
+  expect(k.saved.get().log.map((item) => item.watch!.label)).toEqual(['参数 1'])
+  await runner.close()
+})
+
+it('对数轴的水平线 70：收在 70 就是碰到，跟线性轴一样响', async () => {
+  for (const log of [false, true]) {
+    const k = rig()
+    const line: AlertLine = {
+      drawing: 'd',
+      shape: 'level',
+      points: [{ time: T0, price: 70 }],
+      extend: [true, true],
+      coeffs: [],
+      log,
+    }
+    await k.create({ price: 0, watch: { ...PRICE, line, against: '水平线' } })
+    k.send(10, 70, 50)
+    await k.clock(11, GRACE)
+    expect({ log, bars: k.log() }).toEqual({ log, bars: [fired(10)] })
+  }
 })
 
 it('没有这个品种的数据源：写明；停了的不订', async () => {

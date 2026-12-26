@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 通知正文这一版只有中文（同 alerts/webhook.ts 的说明） */
 // 按 K 线判定的提醒「没在监控」时说一声（#1991）：持续超过一个周期（至少一分钟）才说，好了再说一次，同一个原因的合成一条。
+// 够久了、还没来得及说就好了的，断和好合成一条说。
 // 脚本坏了、线走到头这类要人去改的不等，马上说。两样都要推手机：以为有人看着、其实没有，比错过一条提醒更糟。
 
 import type { WatchFault, WatchFaultCode } from '@katanaview/alerts'
@@ -25,6 +26,7 @@ const TEXT: Record<WatchFaultCode, string> = {
   gap: '中间缺了 K 线',
   behind: '盘中来得太快没跟上',
   changing: '图上正在改',
+  settling: '等最后一次判定',
   script: '脚本跑不起来',
   study: '本机服务算不了这个指标',
   novalue: '算不出值',
@@ -32,7 +34,14 @@ const TEXT: Record<WatchFaultCode, string> = {
   ended: '画的线已经走到头',
 }
 
-type State = { alert: WatchedAlert; fault: WatchFault; since: number; told: string | null; backAt: number | null }
+type State = {
+  alert: WatchedAlert
+  fault: WatchFault
+  since: number
+  /** 说过了没有：说的那件事的键。 */
+  told: string | null
+  backAt: number | null
+}
 
 export type WatchNoticesOptions = {
   now: () => number
@@ -79,11 +88,12 @@ export function createWatchNotices({ now, stepOf, append, resolve }: WatchNotice
       for (const alert of alerts) {
         const fault = faultOf(alert)
         const state = states.get(alert.id)
-        // 图上正在改，几秒就好：不算坏，也不算好了。
-        if (fault?.code === 'changing') continue
+        // 图上正在改，几秒就好：不算坏，也不算好了。到期了等最后一次判定的也不用说。
+        if (fault?.code === 'changing' || fault?.code === 'settling') continue
         if (fault && state) Object.assign(state, { alert, fault, backAt: null })
         else if (fault) states.set(alert.id, { alert, fault, since: fault.since ?? at, told: null, backAt: null })
-        else if (state?.told === null) states.delete(alert.id)
+        else if (state?.told === null && state.backAt === null && (BROKEN.has(state.fault.code) || at < readyAt(state)))
+          states.delete(alert.id)
         else if (state) state.backAt ??= at
       }
 
@@ -110,14 +120,24 @@ export function createWatchNotices({ now, stepOf, append, resolve }: WatchNotice
       const back = [...states.values()].filter(({ backAt }) => backAt !== null)
       if (back.length === 0 || back.some(({ backAt }) => at - backAt! < GATHER_MS)) return
       for (const { alert } of back) states.delete(alert.id)
-      for (const key of new Set(back.map(({ told }) => told!))) release(key)
+      for (const key of new Set(back.map(({ told }) => told))) if (key !== null) release(key)
       const done = `alert.watching:${at}`
+      const untold = back.filter(({ told }) => told === null)
+      const spans = untold.map(({ since, backAt }) => backAt! - since)
+      const after = [
+        ...(back.some(({ alert }) => alert.watch.timing === 'close') ? ['收盘后判的把没看着的那段补判'] : []),
+        ...(back.some(({ alert }) => alert.watch.timing === 'live') ? ['盘中实时的从现在看起，断着的不补'] : []),
+      ].join('，')
+      const head =
+        untold.length === back.length
+          ? `${back.length} 条提醒断过 ${Math.round(Math.max(...spans) / 1000)} 秒，已恢复（${[...new Set(untold.map(({ fault }) => TEXT[fault.code]))].join('；')}）`
+          : `${back.length} 条提醒恢复监控`
       append({
         tier: 'action',
         code: 'alert.watching',
         subject: symbols(back),
         key: done,
-        detail: `${back.length} 条提醒恢复监控，没看着的那段已经补判：${listed(back.map(named))}`,
+        detail: `${head}，${after}：${listed(back.map(named))}`,
       })
       // 没什么要处理的：推出去就算完。
       resolve(done)

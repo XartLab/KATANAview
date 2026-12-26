@@ -9,6 +9,7 @@ import {
   expiryText,
   formatLevel,
   logCsv,
+  missedText,
   repeatText,
   symbolCode,
   tapeAlertRows,
@@ -49,6 +50,17 @@ describe('提醒面板的写法', () => {
     expect(line({}, { code: 'offline', since: 0 })).toMatch(/^从 .+ 起 · 行情断了/)
     expect(line({ followed: { at: 1, from: 'RSI 14' } })).toBe('5m 收盘后 · 触发一次 · 跟着图上改了（原来是 RSI 14）')
     expect(line({ orphan: true })).toContain('图上已经删了')
+    expect(line({ timing: 'live' }, { code: 'offline', since: 0 })).toMatch(/断开那段不补$/)
+    expect(line({}, { code: 'settling', since: 0 })).toBe('已经到期，等后面几根收了把最后一根判完就停')
+  })
+
+  it('跳过去的 K 线后来又到了：写哪根、按完整数据该不该响', () => {
+    const base = { label: '价格', interval: 'M1', timing: 'close' as const, bar: 0, value: 80, bound: 70 }
+    const text = (late: object) =>
+      missedText({ watch: { ...base, late: { count: 1, from: 0, to: 0, hits: 1, ...late } } })
+    expect(text({})).toMatch(/那根后来才到，按完整数据应响$/)
+    expect(text({ hits: 0 })).toMatch(/按完整数据不应响$/)
+    expect(text({ count: 3, to: 120_000, hits: 2 })).toMatch(/的 3 根后来才到，按完整数据应响 2 次$/)
   })
 
   it('按状态筛，新建的在前', () => {

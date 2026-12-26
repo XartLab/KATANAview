@@ -69,7 +69,7 @@ export type AlertWatchDraft = {
 }
 
 export type AlertWatch = AlertWatchDraft & {
-  /** 判断到哪一根了（开盘时刻，已收盘的）：重启、断线回来从下一根接着看。null 是还没判断过。 */
+  /** 收盘判定判到哪一根了（开盘时刻）：重启、断线回来从下一根接着看。null 是还没判断过；盘中实时没有进度，一直是 null。 */
   seen: number | null
   /** 最近响的是哪一根（开盘时刻）：同一根不响第二次。 */
   firedBar: number | null
@@ -77,11 +77,19 @@ export type AlertWatch = AlertWatchDraft & {
   followed: { at: number; from: string } | null
   /** 图上的指标或画线删掉了：仍按删之前的样子看。 */
   orphan: boolean
-  /** 盘中的提醒：刚生效的那一根里见过条件还不成立。没见过的，那一根收盘时成立也是建提醒之前的事。 */
-  clear: boolean
+  /** 收盘判定当作没有成交、跳过去了的缺口（最近几处）：后来又补上了，要在记录里补一条。 */
+  skipped: readonly Hole[]
   /** 图上正在改参数、拖线（松手的时刻）：新的送到之前不判；平时是 null。 */
   changing: number | null
 }
+
+/** 一处缺口：缺的在 after 和 before 这两根（开盘时刻）中间。 */
+export type Hole = { after: number; before: number }
+/** 记着的缺口最多这么多处，再多忘掉最早的。 */
+export const MAX_SKIPPED = 20
+
+/** 跳过去的缺口后来补上了：补来几根、头尾是哪根，按完整的数据这几根里应该响几次。 */
+export type Late = { count: number; from: number; to: number; hits: number }
 
 /** 断线、停机期间错过的：一共几次，第一次与最后一次在哪根（开盘时刻）；partial 是更早的 K 线已经取不到。 */
 export type Missed = { count: number; from: number; to: number; partial: boolean }
@@ -96,12 +104,14 @@ export type TriggerWatch = {
   value: number | null
   bound: number | null
   missed?: Missed
+  /** 只记一笔，不是触发：不出声、不推送。 */
+  late?: Late
 }
 
 /**
  * 现在为什么没在看这条提醒：source 没有这个品种的数据源；loading 正在取 K 线；offline 行情断了；history K 线取不到；
  * stale 连着但该来的 K 线没来；gap 中间缺 K 线，停在缺口前；behind 盘中来得太快没跟上；changing 图上正在改；
- * script 脚本跑不起来；study 这个指标服务算不了；novalue 算不出值（K 线不够热身）；anchor 画线的起点比取得到的 K 线还早；
+ * settling 到期了，等往左平移的线要的后几根收了做最后一次判定；script 脚本跑不起来；study 这个指标服务算不了；novalue 算不出值（K 线不够热身）；anchor 画线的起点比取得到的 K 线还早；
  * ended 画的线已经走到头。detail 是原话，不翻。since 是从什么时候起没在看。
  */
 export type WatchFaultCode =
@@ -113,6 +123,7 @@ export type WatchFaultCode =
   | 'gap'
   | 'behind'
   | 'changing'
+  | 'settling'
   | 'script'
   | 'study'
   | 'novalue'
@@ -270,7 +281,7 @@ export const armWatch = (watch: AlertWatchDraft): AlertWatch => ({
   firedBar: null,
   followed: null,
   orphan: false,
-  clear: false,
+  skipped: [],
   changing: null,
 })
 
@@ -284,7 +295,10 @@ export function decodeWatch(value: AlertWatch): AlertWatch {
     firedBar: timeOrNull(value.firedBar),
     followed: followed ? { at: value.followed!.at, from: value.followed!.from } : null,
     orphan: value.orphan === true,
-    clear: value.clear === true,
+    skipped: (Array.isArray(value.skipped) ? value.skipped : [])
+      .filter((hole: unknown): hole is Hole => record(hole) && finite(hole.after) && finite(hole.before))
+      .map(({ after, before }) => ({ after, before }))
+      .slice(-MAX_SKIPPED),
     changing: timeOrNull(value.changing),
   }
 }
@@ -292,7 +306,7 @@ export function decodeWatch(value: AlertWatch): AlertWatch {
 export function decodeTriggerWatch(value: unknown): TriggerWatch | null {
   if (!record(value) || !isText(value.label, MAX_WATCH_LABEL) || !isText(value.interval, 8) || !finite(value.bar))
     return null
-  const { missed } = value
+  const { missed, late } = value
   return {
     label: value.label,
     ...(isText(value.against, MAX_WATCH_LABEL) ? { against: value.against } : {}),
@@ -303,6 +317,9 @@ export function decodeTriggerWatch(value: unknown): TriggerWatch | null {
     bound: timeOrNull(value.bound),
     ...(record(missed) && finite(missed.count) && finite(missed.from) && finite(missed.to)
       ? { missed: { count: missed.count, from: missed.from, to: missed.to, partial: missed.partial === true } }
+      : {}),
+    ...(record(late) && finite(late.count) && finite(late.from) && finite(late.to) && finite(late.hits)
+      ? { late: { count: late.count, from: late.from, to: late.to, hits: late.hits } }
       : {}),
   }
 }
@@ -315,34 +332,46 @@ export type WatchData = {
   left: readonly (number | null)[]
   lower: readonly (number | null)[]
   upper?: readonly (number | null)[]
+  /** 每根的收盘价：拿来估算误差有多大（MACD 在零轴上时两边都是零，看不出是哪个量级的价算出来的）。 */
+  close?: readonly number[]
 }
+
+/** 两个数差得比这点还小，是算的时候的误差（对数轴的线要取对数再换回来，均线要累加），当作相等。 */
+const TOLERANCE = 1e-9
+const CLOSE_TOLERANCE = 1e-13
 
 /** 数据里第 i 根上条件成立不成立（一下子的事是这一根有没有发生）；值不全、判断不了是 null。 */
 export function holdsAt(rule: AlertRule, data: WatchData, i: number): boolean | null {
   const now = data.left[i] ?? null
+  const compare = (a: number, b: number): number => {
+    const noise = Math.max(TOLERANCE * Math.abs(a), TOLERANCE * Math.abs(b), CLOSE_TOLERANCE * (data.close?.[i] ?? 0))
+    return Math.abs(a - b) <= noise ? 0 : a - b
+  }
+  const within = (value: number, a: number, b: number) =>
+    compare(value, Math.min(a, b)) >= 0 && compare(value, Math.max(a, b)) <= 0
   const kind = conditionKind(rule.condition)
   if (kind === 'signal') return now !== null
   const low = data.lower[i] ?? null
   if (now === null || low === null) return null
-  if (rule.condition === 'greater') return now > low
-  if (rule.condition === 'less') return now < low
+  if (rule.condition === 'greater') return compare(now, low) > 0
+  if (rule.condition === 'less') return compare(now, low) < 0
   const was = data.left[i - 1] ?? null
   const lowWas = data.lower[i - 1] ?? null
   if (kind === 'level') {
     if (was === null || lowWas === null) return null
     // 右边也会动（均线、趋势线）：看两者的差有没有过零；碰到也算。
-    const up = was < lowWas && now >= low
-    const down = was > lowWas && now <= low
+    const up = compare(was, lowWas) < 0 && compare(now, low) >= 0
+    const down = compare(was, lowWas) > 0 && compare(now, low) <= 0
     return rule.condition === 'above' ? up : rule.condition === 'below' ? down : up || down
   }
   const high = data.upper?.[i] ?? null
   if (high === null) return null
-  const inNow = now >= Math.min(low, high) && now <= Math.max(low, high)
+  const inNow = within(now, low, high)
   if (rule.condition === 'inside') return inNow
   if (rule.condition === 'outside') return !inNow
   const highWas = data.upper?.[i - 1] ?? null
   if (was === null || lowWas === null || highWas === null) return null
-  const inWas = was >= Math.min(lowWas, highWas) && was <= Math.max(lowWas, highWas)
+  const inWas = within(was, lowWas, highWas)
   return rule.condition === 'enter' ? !inWas && inNow : inWas && !inNow
 }
 
@@ -382,7 +411,7 @@ export function judgeClosed(
   options: { end: (time: number) => number; gapBefore?: (i: number) => boolean; ahead?: number; lead?: number },
 ): ClosedJudged {
   const { end, gapBefore = () => false, ahead = 0, lead = 0 } = options
-  const { seen, firedBar, timing } = alert.watch
+  const { seen, firedBar } = alert.watch
   const out: ClosedJudged = { hits: [], upTo: null, stuck: null }
   const first = STATES.has(alert.condition) || conditionKind(alert.condition) === 'signal' ? lead : lead + 1
   for (let i = 0; i < data.times.length - ahead; i++) {
@@ -394,8 +423,6 @@ export function judgeClosed(
     if (lead > 0 && i < first) return { ...out, stuck: 'warmup' }
     out.upTo = i
     if (firedBar !== null && time <= firedBar) continue
-    // 盘中的提醒刚生效的那一根：没见过它「还没穿过」的样子，穿过就是建提醒之前的事。
-    if (timing === 'live' && time <= alert.armedAt && !alert.watch.clear) continue
     if (!starts(alert, data, i, end)) continue
     out.hits.push(i)
     if (alert.repeat === 'once') break
@@ -403,26 +430,42 @@ export function judgeClosed(
   return out
 }
 
-/** 盘中看见过的上一个样子：哪一根、条件成不成立。 */
-export type Observed = { bar: number; holds: boolean | null }
+/** 盘中上一笔推送的样子：正在走的是哪一根、两边各是多少。 */
+export type Observed = {
+  bar: number
+  left: number | null
+  lower: number | null
+  upper: number | null
+}
 
 /**
- * 正在走的那一根（最后一根）现在响不响，一根最多响一次。before 是同一次连续观察里的上一个样子；刚建、重启、重连、历史被改写、
- * 参数或线变了之后没有（null）：第一次只记下现在的样子，不响。
+ * 盘中实时：只拿这一笔推送跟上一笔比，刚发生就响，一根最多响一次。before 是同一次连续观察里的上一笔；第一笔没有（null），只记下样子。
+ * 中间隔了几根、换了一根都一样比；「出现」类的信号换了一根就是新的一次。
  */
 export function judgeLive(
   alert: Watched,
   data: WatchData,
-  end: (time: number) => number,
   before: Observed | null,
 ): { fire: boolean; now: Observed | null } {
   const i = data.times.length - 1
   const bar = data.times[i]
   if (bar === undefined) return { fire: false, now: null }
-  const now: Observed = { bar, holds: holdsAt(alert, data, i) }
-  const { firedBar, timing } = alert.watch
-  if (timing !== 'live' || (firedBar !== null && bar <= firedBar) || before === null) return { fire: false, now }
-  // 同一根里：从不成立变成成立；换了一根：上一个样子得正好是前一根的，跟前一根比。
-  const follows = before.bar === bar ? before.holds === false : before.bar === data.times[i - 1]
-  return { fire: follows && starts(alert, data, i, end), now }
+  const now: Observed = {
+    bar,
+    left: data.left[i] ?? null,
+    lower: data.lower[i] ?? null,
+    upper: data.upper?.[i] ?? null,
+  }
+  const { firedBar } = alert.watch
+  if (before === null || (firedBar !== null && bar <= firedBar)) return { fire: false, now }
+  const pair: WatchData = {
+    times: [before.bar, bar],
+    left: [before.left, now.left],
+    lower: [before.lower, now.lower],
+    ...(data.upper ? { upper: [before.upper, now.upper] } : {}),
+    ...(data.close ? { close: [data.close[i]!, data.close[i]!] } : {}),
+  }
+  if (holdsAt(alert, pair, 1) !== true) return { fire: false, now }
+  if (conditionKind(alert.condition) === 'signal') return { fire: before.bar !== bar || before.left === null, now }
+  return { fire: !STATES.has(alert.condition) || holdsAt(alert, pair, 0) === false, now }
 }

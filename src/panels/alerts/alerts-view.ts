@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AlertStatus, AlertTrigger, PriceAlert, WatchFault } from '@katanaview/alerts'
+import type { AlertStatus, AlertTrigger, Late, PriceAlert, WatchFault } from '@katanaview/alerts'
 import { msg, plural, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant/format'
@@ -66,11 +66,12 @@ export const repeatText = (alert: PriceAlert) => {
 /** 条件下面那一行：没在看的写原因；指标、画线改过的写明跟着换了；其余是触发方式。 */
 export function detailText(alert: PriceAlert, fault: WatchFault | null): string {
   const { watch } = alert
-  if (fault?.code === 'changing') return faultText(fault)
+  const why = fault && faultText(fault, watch?.timing ?? 'close')
+  if (why && (fault.code === 'changing' || fault.code === 'settling')) return why
   // 刚连上，几秒就好，不写从几点起。
   const since = fault?.since !== undefined && fault.code !== 'loading' ? fault.since : null
-  const parts = fault
-    ? [...(since === null ? [] : [t`从 ${formatDayMinute(since)} 起`]), faultText(fault)]
+  const parts = why
+    ? [...(since === null ? [] : [t`从 ${formatDayMinute(since)} 起`]), why]
     : [...(watch ? [basisText(watch)] : []), repeatText(alert)]
   if (watch?.orphan) parts.push(t`图上已经删了，按最后的样子继续看`)
   else if (watch?.followed) {
@@ -81,8 +82,20 @@ export function detailText(alert: PriceAlert, fault: WatchFault | null): string 
   return parts.join(' · ')
 }
 
-/** 断线、停机期间错过、合并成一条的：发生过几次、最近在哪根；不是这种是空的。 */
+/** 当作没有成交跳过去的 K 线后来又到了：哪根、按完整的数据该不该响。不出声，只写在记录里。 */
+function lateText({ count, from, to, hits }: Late): string {
+  const [first, last] = [formatDayMinute(from), formatDayMinute(to)]
+  if (count === 1) return hits > 0 ? t`${last} 那根后来才到，按完整数据应响` : t`${last} 那根后来才到，按完整数据不应响`
+  const bars = plural(count, { other: '# 根' })
+  const times = plural(hits, { other: '# 次' })
+  return hits > 0
+    ? t`${first} 到 ${last} 的 ${bars}后来才到，按完整数据应响 ${times}`
+    : t`${first} 到 ${last} 的 ${bars}后来才到，按完整数据不应响`
+}
+
+/** 断线、停机期间错过、合并成一条的：发生过几次、最近在哪根；后来才到的写该不该响；都不是是空的。 */
 export function missedText({ watch }: Pick<AlertTrigger, 'watch'>): string {
+  if (watch?.late) return lateText(watch.late)
   const missed = watch?.missed
   if (!missed) return ''
   const times = plural(missed.count, { other: '# 次' })

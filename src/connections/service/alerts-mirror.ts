@@ -84,7 +84,9 @@ export function createAlertMirror(
       link: 'online',
       rev: view.rev,
     }))
-    if (fresh.length > 0) for (const listener of listeners) listener(fresh)
+    // 补记的（跳过去的 K 线后来又到了）只留在记录里：不弹、不出声。
+    const fired = fresh.filter((item) => !item.watch?.late)
+    if (fired.length > 0) for (const listener of listeners) listener(fired)
   }
 
   const refresh = (): Promise<void> => {

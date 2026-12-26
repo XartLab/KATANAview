@@ -29,7 +29,7 @@ import type {
   Message,
   PriceAlert,
 } from './types.ts'
-import { armWatch, checkWatch, decodeTriggerWatch, decodeWatch, watchDraftOf } from './watch.ts'
+import { armWatch, checkWatch, decodeTriggerWatch, decodeWatch, watchDraftOf, type Hole } from './watch.ts'
 
 // 价格告警（#40）：照 OpenMarket（图上右键任意价位：高于 / 低于、一次或每次、可设到期，2026-10-08 读自其图表指南），
 // 告警面板的状态与操作照 TradingView（生效、已触发停止、手动停止、已过期；停止、恢复、编辑、删除，有触发记录）。
@@ -293,7 +293,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         ...alert,
         status: 'active',
         armedAt: rearm(alert, now),
-        ...(alert.watch ? { watch: { ...alert.watch, seen: null, clear: false } } : {}),
+        ...(alert.watch ? { watch: { ...alert.watch, seen: null, skipped: [] } } : {}),
       })
     }
     case 'delete': {
@@ -318,19 +318,23 @@ export function recordAlerts(
   const alerts = book.alerts.map((alert) => {
     if (alert.status !== 'active') return alert
     const mine = fired.filter((item) => item.id === alert.id)
-    const hits = alert.repeat === 'once' ? mine.slice(0, 1) : mine
-    const last = hits.at(-1)
+    // 补上了的缺口（late）只记一笔，不算触发。
+    const fires = mine.filter((hit) => !hit.watch?.late)
+    const last = alert.repeat === 'once' ? fires[0] : fires.at(-1)
+    for (const hit of mine) {
+      const { at, last: price, watch } = hit
+      if (alert.repeat === 'once' && !watch?.late && hit !== last) continue
+      log.unshift({
+        id: newId(),
+        alert: alert.id,
+        symbol: alert.symbol,
+        ...ruleOf(alert),
+        at,
+        last: price,
+        ...(watch ? { watch } : {}),
+      })
+    }
     if (last) {
-      for (const { at, last: price, watch } of hits)
-        log.unshift({
-          id: newId(),
-          alert: alert.id,
-          symbol: alert.symbol,
-          ...ruleOf(alert),
-          at,
-          last: price,
-          ...(watch ? { watch } : {}),
-        })
       const bar = last.watch ? (last.watch.missed?.to ?? last.watch.bar) : null
       return {
         ...alert,
@@ -344,10 +348,10 @@ export function recordAlerts(
   return { alerts, log: log.slice(0, MAX_ALERT_LOG) }
 }
 
-/** 判断到哪一根了：把 seen 往前推（只进不退）；clear 是刚生效那一根里见过条件不成立；改过的提醒（armedAt 换了）不动。 */
+/** 判断到哪一根了：把 seen 往前推（只进不退）；skipped 是跳过去、还没补上的缺口，给了就整份换掉；改过的提醒（armedAt 换了）不动。 */
 export function markSeen(
   book: AlertBook,
-  seen: readonly { id: string; armedAt: number; bar: number | null; clear?: boolean }[],
+  seen: readonly { id: string; armedAt: number; bar: number | null; skipped?: readonly Hole[] }[],
 ): AlertBook {
   let changed = false
   const alerts = book.alerts.map((alert) => {
@@ -355,10 +359,10 @@ export function markSeen(
     if (!mark || !alert.watch) return alert
     const { watch } = alert
     const further = mark.bar !== null && (watch.seen === null || watch.seen < mark.bar) ? mark.bar : watch.seen
-    const clear = watch.clear || mark.clear === true
-    if (further === watch.seen && clear === watch.clear) return alert
+    const skipped = mark.skipped ?? watch.skipped
+    if (further === watch.seen && skipped === watch.skipped) return alert
     changed = true
-    return { ...alert, watch: { ...watch, seen: further, clear } }
+    return { ...alert, watch: { ...watch, seen: further, skipped } }
   })
   return changed ? { ...book, alerts } : book
 }

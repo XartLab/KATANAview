@@ -119,22 +119,25 @@ const brief = (detail: string) => {
 }
 
 /** 为什么没在看这条提醒（本机服务的 WatchFault），面板上写在「没在监控」后面。 */
-export function faultText({ code, detail }: WatchFault): string {
+export function faultText({ code, detail }: WatchFault, timing: WatchTiming): string {
+  const live = timing === 'live'
   switch (code) {
     case 'source':
       return t`这个品种没有连上的数据源`
     case 'loading':
       return t`正在取 K 线`
     case 'offline':
-      return t`行情断了，接上后把断开那段补判一遍`
+      return live ? t`行情断了，接上后从头看起，断开那段不补` : t`行情断了，接上后把断开那段补判一遍`
     case 'stale':
-      return t`该来的 K 线没来，一直在重试`
+      return t`该来的行情没来，一直在重试`
     case 'gap':
-      return t`中间缺了 K 线，补齐后从缺的地方接着判`
+      return live ? t`中间缺了 K 线，补齐后再开始看` : t`中间缺了 K 线，补齐后从缺的地方接着判`
     case 'behind':
       return t`盘中来得太快没跟上，从现在重新看`
     case 'changing':
       return t`图上刚改过，换好前先不判`
+    case 'settling':
+      return t`已经到期，等后面几根收了把最后一根判完就停`
     case 'anchor':
       return t`画线的起点太早，取不到那时的 K 线`
     case 'history':
@@ -144,7 +147,7 @@ export function faultText({ code, detail }: WatchFault): string {
     case 'study':
       return t`这个指标本机服务算不出`
     case 'novalue':
-      return t`这条线算不出值，看看参数和 K 线够不够`
+      return t`K 线还不够长，这条线算不出值，够了再接着判`
     case 'ended':
       return t`画的线已经走到头，向右延长后接着看`
   }

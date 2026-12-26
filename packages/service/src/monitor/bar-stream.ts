@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 判提醒用的一条 K 线流（#1991）：同一「品种 + 周期 + 复权」的提醒共用。分两截：
 // - sure 是确认过的：收盘以后又按历史接口取到过的。收盘判定只看它。
-// - tail 是推来的、还没确认的（正在走的那根，和刚收、还没重取的）。盘中判定看 sure 加 tail。
+// - tail 是推来的、还没确认的（正在走的那根，和刚收、还没重取的）。盘中判定只在推来一笔的时候看 sure 加 tail。
 // 每根收盘以后重取一次；中间缺了、取失败了、该来的没来，都一直重试，并写明现在为什么没在看。
+// 连着没有以推送为准：接口取得到不等于推送还活着。
 
-import type { WatchFault } from '@katanaview/alerts'
+import type { Hole, WatchFault } from '@katanaview/alerts'
 import type { Bar } from '@katanaview/market/datafeed'
 import type { ServedFeed } from '@katanaview/market/wire/source'
 import { barCalendar } from './bar-calendar.ts'
@@ -24,19 +25,21 @@ const SOON_MS = 3000
 const SOON_TRIES = 5
 /** 取失败、缺 K 线：隔这么久再试（起步值）。 */
 export const RETRY_MS = 15_000
-/** 这么久没有推送就主动取一次，问问是没动静还是断了（起步值）。 */
+/** 这么久没有推送就主动取一次，跟接口对一下是真没动静还是推送断了（起步值）。 */
 export const POLL_MS = 60_000
-/** 开市时间里这么久没有一点新数据，就算没在监控（起步值：主动取一次，再加取数的时间）。 */
+/** 开市时间里这么久没有推送、接口也证明不了是真没动静，就算没在监控（起步值：主动取一次，再加取数的时间）。 */
 export const STALE_MS = POLL_MS + 30_000
 /** 收了盘的那一根这么久还确认不了，也算（起步值）。 */
 const OVERDUE_MS = 60_000
 /** 一次取数最多等这么久（起步值）。 */
 const FETCH_TIMEOUT_MS = 30_000
-/** 缺的那根一直取不到：成功取过这么多次、又过了这么久都没有，当作那段时间没有成交，接着往后判（起步值）。 */
+/** 缺的那根一直取不到：连着这么多次都取成功、每次都有缺口两侧的 K 线、就是没有中间那根，又过了这么久，才当作那段时间没有成交，接着往后判（起步值）。 */
 const ACCEPT_TRIES = 5
 export const ACCEPT_MS = 5 * 60_000
 
 export type BarView = { bars: readonly Bar[] }
+
+export type Gap = Hole & { at: number }
 
 export type BarStream = {
   step: number
@@ -47,17 +50,21 @@ export type BarStream = {
   tick(): void
   close(): void
   loaded(): boolean
-  fault(): WatchFault | null
-  /** 第几段连续观察：重连、历史被改写、补进了缺的之后换一段。 */
-  epoch(): number
+  /** K 线拿不拿得到。pushOnly 是只比这一笔和上一笔的盘中判定：推送来过就行，历史取不到不碍事。 */
+  fault(pushOnly: boolean): WatchFault | null
+  /** 拿得到，但该来的没来。 */
+  stale(pushOnly: boolean): WatchFault | null
+  /** 第几段连续观察（不同的流也不会重号）：重连、历史被改写之后换一段。deep 是往前看的，补进了缺的、定下来的跟推来的不一样也换。 */
+  epoch(deep: boolean): string
   sureView(): BarView
   /** 没有推来的就是空的。 */
   liveView(): BarView
   /** 第 i 根前面缺没缺 K 线。deep 是连更早的一起看：指标的值受更早缺的影响。缺的会一直重取。 */
   gapBefore(view: BarView, i: number, deep: boolean): boolean
-  /** 开头不够热身：再往前取；确实没有更早的了，headSettled 变成 true。 */
+  /** 缺在哪几处：第 at 根前面，after、before 是两侧的开盘时刻。 */
+  gaps(view: BarView): readonly Gap[]
+  /** 开头不够热身：一直往前取。 */
   wantHead(): void
-  headSettled(): boolean
   /** sure 之前直到 time 的开盘时刻；还没取到、或者太早取不到是 null。 */
   reach(time: number): readonly number[] | null
 }
@@ -73,7 +80,8 @@ export type BarStreamOptions = {
   from: () => number | null
   track: (work: Promise<unknown>) => void
   onSure: () => void
-  onLive: () => void
+  /** 推来了一笔（liveView 的最后一根）。取回来的不算。 */
+  onPush: () => void
 }
 
 const textOf = (value: unknown): string => {
@@ -84,7 +92,17 @@ const textOf = (value: unknown): string => {
   return ''
 }
 
-const same = (a: Bar, b: Bar) => a.open === b.open && a.high === b.high && a.low === b.low && a.close === b.close
+/** 判定用得到的每一样都一样。主动买的量不是每个接口都给：两边都有才比。 */
+const same = (a: Bar, b: Bar) =>
+  a.open === b.open &&
+  a.high === b.high &&
+  a.low === b.low &&
+  a.close === b.close &&
+  a.volume === b.volume &&
+  (a.buyVolume === undefined || b.buyVolume === undefined || a.buyVolume === b.buyVolume)
+
+/** 每一段连续观察一个号，几条流共用一个计数。 */
+let epochs = 0
 
 /** 认不得的周期是 null。 */
 export function createBarStream(options: BarStreamOptions): BarStream | null {
@@ -99,13 +117,16 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
   let older: number[] = []
   let sureView: BarView = { bars: [] }
   let liveView: BarView = { bars: [] }
-  let epoch = 0
+  let line = ++epochs
+  let past = 0
   let loaded = false
   let online: { live: boolean; message: string | null; at: number } | null = null
   let error: { text: string; at: number } | null = null
-  /** 最近一次拿到「现在的」数据的时刻。 */
+  /** 最近一次知道推送还活着的时刻。 */
   let fresh = now()
   let pushedAt = 0
+  /** 这次连上以后最后推来的那一笔：拿它跟接口对，看推送还活着没有。 */
+  let pushed: Bar | null = null
   let loading: { abort: AbortController; at: number } | null = null
   let nextFetch = 0
   let tries = 0
@@ -113,7 +134,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
   let retryFull = false
   let anchor: number | null = null
   let bottom = false
-  /** 缺口：成功重取过几次、第一次见到是什么时候。 */
+  /** 缺口：连着成功取了几次都没有、从什么时候数起。放行了的一直留着。 */
   const holes = new Map<string, { tries: number; at: number }>()
   let stop = () => {}
   let closed = false
@@ -123,17 +144,29 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     return hole !== undefined && hole.tries >= ACCEPT_TRIES && now() - hole.at >= ACCEPT_MS
   }
   const holeKey = (a: number, b: number) => `${a}>${b}`
+  /** 取失败了：还没放行的重新数。 */
+  const recount = () => {
+    for (const key of holes.keys()) if (!accepted(key)) holes.delete(key)
+  }
+  /** 换一段连续观察：下一笔推送只记样子。 */
+  const cut = () => {
+    line = ++epochs
+    pushed = null
+  }
+  const cutPast = () => {
+    past = ++epochs
+  }
   const headKey = () => `head${older[0] ?? sure[0]?.time ?? 0}`
   const missing = (a: Bar, b: Bar) => calendar.known && end(a.time) < b.time && next(a.time) < b.time
 
   /** 一份 K 线里缺在哪几根前面。 */
-  const holesOf = new WeakMap<BarView, { at: number; key: string }[]>()
+  const holesOf = new WeakMap<BarView, Gap[]>()
   const holesIn = (view: BarView) => {
     let found = holesOf.get(view)
     if (!found) {
       const { bars } = view
       found = bars.flatMap((bar, at) =>
-        at > 0 && missing(bars[at - 1]!, bar) ? [{ at, key: holeKey(bars[at - 1]!.time, bar.time) }] : [],
+        at > 0 && missing(bars[at - 1]!, bar) ? [{ at, after: bars[at - 1]!.time, before: bar.time }] : [],
       )
       holesOf.set(view, found)
     }
@@ -144,8 +177,8 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     if (sureView.bars !== sure) sureView = { bars: sure }
     liveView = { bars: tail.length === 0 ? [] : [...sure, ...tail] }
   }
-  /** 最新的一根还盖得住现在：它正走着，或者下一根还没走完。 */
-  const covers = (time: number) => !calendar.known || now() < end(next(time)) + CLOSE_GRACE_MS
+  /** 这一根现在正走着（刚收的几秒里也算）。 */
+  const running = (time: number) => !calendar.known || now() < end(time) + CLOSE_GRACE_MS
   /** 刚收、还没确认的那一根什么时候收的；没有是 null。 */
   const overdueFrom = (): number | null => {
     const last = sure.at(-1)
@@ -171,7 +204,9 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     const limit = Math.min(MAX_BARS, Math.max(MIN_BARS, wanted))
     let bars = await ask(limit, abort)
     bottom = false
-    const target = Math.min(from, anchor ?? Infinity)
+    // 还没放行的缺口两侧都要取到，才数得了它。
+    const oldest = holesIn({ bars: sure }).find(({ after, before }) => !accepted(holeKey(after, before)))
+    const target = Math.min(from, anchor ?? Infinity, oldest?.after ?? Infinity)
     for (let page = 0; page < MAX_PAGES && bars.length > 0 && bars[0]!.time > target; page++) {
       const first = bars[0]!.time
       const more = (await ask(MAX_BARS, abort, first)).filter((bar) => bar.time < first)
@@ -206,7 +241,8 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     if (!full && (rewritten || inserted || (sure.length > 0 && overlap.length === 0))) return false
 
     let changed = false
-    if (sure.length > 0 && (rewritten || inserted)) epoch++
+    if (sure.length > 0 && rewritten) cut()
+    else if (sure.length > 0 && inserted) cutPast()
     if (rewritten || sure.length === 0) {
       // 复权因子变了这类是整段都换：新旧不能拼在一起。
       changed = settled.length > 0
@@ -222,7 +258,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     }
     const last = sure.at(-1)?.time ?? -Infinity
     // 最后推来的那一下跟定下来的不一样：盘中看见的样子不是它收盘的样子。
-    if (tail.some((bar) => bar.time <= last && known.has(bar.time) && bar.close !== known.get(bar.time)!.close)) epoch++
+    if (tail.some((bar) => bar.time <= last && known.has(bar.time) && !same(bar, known.get(bar.time)!))) cutPast()
     const waiting = tail.filter((bar) => bar.time > last)
     for (const bar of open) {
       const at = waiting.findIndex((item) => item.time === bar.time)
@@ -230,15 +266,19 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       else if (pushedAt < asked) waiting[at] = bar
     }
     tail = waiting.filter((bar) => bar.time > last).sort((a, b) => a.time - b.time)
-    if (full) {
-      const keys = new Set([headKey(), ...holesIn({ bars: sure }).map(({ key }) => key)])
-      for (const key of holes.keys()) if (!keys.has(key)) holes.delete(key)
-      for (const key of keys) {
-        const hole = holes.get(key)
-        if (hole) hole.tries++
-        else holes.set(key, { tries: 1, at: asked })
-      }
+    const got = new Set(settled.map((bar) => bar.time))
+    const count = (key: string, seen: boolean) => {
+      const hole = holes.get(key)
+      if (seen && hole) hole.tries++
+      else if (seen) holes.set(key, { tries: 1, at: asked })
+      // 整段都取了、两侧却没给全：这一次不算数，重新数。
+      else if (full && !accepted(key)) holes.delete(key)
     }
+    const found = holesIn({ bars: sure })
+    for (const { after, before } of found) count(holeKey(after, before), got.has(after) && got.has(before))
+    if (full && sure[0]) count(headKey(), got.has(sure[0].time))
+    const keys = new Set([headKey(), ...found.map(({ after, before }) => holeKey(after, before))])
+    for (const key of holes.keys()) if (!keys.has(key)) holes.delete(key)
     if (sure[0]) older = older.filter((time) => time < sure[0]!.time)
     trim()
     refreshViews()
@@ -246,8 +286,12 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       tries = 0
       nextFetch = 0
     }
-    const newest = Math.max(sure.at(-1)?.time ?? -Infinity, tail.at(-1)?.time ?? -Infinity)
-    if (covers(newest)) fresh = now()
+    // 正走着的那根，接口给的跟最后推来的一样、或者还没有成交：是真没动静，不是推送断了。
+    const current = open.at(-1)
+    // 不知道什么时候开市的，不拿没动静说事。
+    if (!calendar.known) fresh = now()
+    else if (current && running(current.time))
+      if (current.volume === 0 || (pushed?.time === current.time && same(pushed, current))) fresh = now()
     return true
   }
 
@@ -269,6 +313,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
     const whole = full || !loaded || lag > WARMUP_BARS
     if (whole) retryFull = false
     const failed = (text: string) => {
+      recount()
       if (whole) retryFull = true
       error = { text, at: error?.at ?? now() }
       nextFetch = now() + RETRY_MS
@@ -288,7 +333,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
             error = null
             tries++
             nextFetch = now() + (tries <= SOON_TRIES ? SOON_MS : RETRY_MS)
-            const before = { sure, live: liveView.bars.at(-1) }
+            const before = sure
             if (!merge(bars, asked, whole)) {
               load(true)
               return
@@ -296,10 +341,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
             const first = !loaded
             loaded = true
             // 缺口认下来以后 K 线没变，也要接着判。
-            if (first || whole || before.sure !== sure) options.onSure()
-            const live = liveView.bars.at(-1)
-            if (live && (whole || !before.live || before.live.time !== live.time || !same(before.live, live)))
-              options.onLive()
+            if (first || whole || before !== sure) options.onSure()
             if (fullWanted) load(true)
           },
           (reason: unknown) => {
@@ -313,7 +355,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
 
   const take = (bar: Bar) => {
     pushedAt = now()
-    if (covers(bar.time)) fresh = now()
+    if (running(bar.time)) fresh = now()
     const last = tail.at(-1) ?? sure.at(-1)
     const lastSure = sure.at(-1)
     if (loaded && lastSure && bar.time <= lastSure.time) {
@@ -322,23 +364,28 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       if (known?.time !== bar.time || !same(known, bar)) load(true)
       return
     }
-    if (last && missing(last, bar)) epoch++
-    const at = tail.findIndex((item) => item.time === bar.time)
-    if (at === tail.length - 1 && at >= 0) {
-      if (same(tail[at]!, bar)) return
-      tail = [...tail.slice(0, -1), bar]
-    } else tail = [...tail.filter((item) => item.time !== bar.time), bar].sort((a, b) => a.time - b.time)
+    if (last && missing(last, bar)) cutPast()
+    tail = [...tail.filter((item) => item.time !== bar.time), bar].sort((a, b) => a.time - b.time)
     refreshViews()
     // 迟到的更早一根：不是现在的样子。
-    if (loaded && tail.at(-1) === bar) options.onLive()
+    if (tail.at(-1) !== bar) return
+    pushed = bar
+    options.onPush()
   }
+
+  const offline = (): WatchFault | null =>
+    online?.live === false
+      ? { code: 'offline', since: online.at, ...(online.message ? { detail: online.message } : {}) }
+      : null
+  const broken = (): WatchFault | null =>
+    error ? { code: 'history', since: error.at, ...(error.text ? { detail: error.text } : {}) } : null
 
   return {
     step,
     end,
     next,
     loaded: () => loaded,
-    epoch: () => epoch,
+    epoch: (deep) => (deep ? `${line}/${past}` : `${line}`),
     sureView: () => sureView,
     liveView: () => liveView,
     start() {
@@ -350,18 +397,19 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
           (live, message) => {
             if (closed) return
             const back = live && online?.live === false
-            if (!live && online?.live !== false) epoch++
+            if (!live && online?.live !== false) cut()
             online = { live, message: textOf(message) || null, at: online?.live === live ? online.at : now() }
             // 断过又连上：缺的先补齐再判。
             if (!back) return
-            epoch++
+            cut()
+            fresh = now()
             tail = []
             refreshViews()
             load(true)
           },
           () => {
             if (closed) return
-            epoch++
+            cut()
             load(true)
           },
         )
@@ -376,6 +424,7 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
         loading.abort.abort()
         loading = null
         retryFull = true
+        recount()
         error = { text: 'timeout', at: error?.at ?? at }
         nextFetch = at
       }
@@ -390,12 +439,11 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
       loading?.abort.abort()
       stop()
     },
-    fault() {
-      if (online?.live === false)
-        return { code: 'offline', since: online.at, ...(online.message ? { detail: online.message } : {}) }
-      if (error) return { code: 'history', since: error.at, ...(error.text ? { detail: error.text } : {}) }
-      if (!loaded) return { code: 'loading' }
+    fault: (pushOnly) =>
+      offline() ?? (pushOnly && (loaded || pushedAt > 0) ? null : (broken() ?? (loaded ? null : { code: 'loading' }))),
+    stale(pushOnly) {
       if (now() - fresh > STALE_MS) return { code: 'stale', since: fresh }
+      if (pushOnly) return null
       const overdue = overdueFrom()
       return overdue !== null && now() - overdue > OVERDUE_MS ? { code: 'stale', since: overdue } : null
     },
@@ -406,12 +454,12 @@ export function createBarStream(options: BarStreamOptions): BarStream | null {
         return true
       }
       if (i === 0) return stuck(headKey())
-      return holesIn(view).some(({ at, key }) => (deep ? at <= i : at === i) && stuck(key))
+      return holesIn(view).some(({ at, after, before }) => (deep ? at <= i : at === i) && stuck(holeKey(after, before)))
     },
     wantHead() {
-      if (!accepted(headKey())) retryFull = true
+      retryFull = true
     },
-    headSettled: () => accepted(headKey()),
+    gaps: holesIn,
     reach(time) {
       const first = older[0] ?? sure[0]?.time
       if (first === undefined) return null

@@ -255,7 +255,10 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     const unwatched = (alert: PriceAlert) => alert.status === 'active' && mirror.unjudged.includes(alert.id)
     const state = (alert: PriceAlert) => {
       if (!unwatched(alert)) return statusName(alert.status)
-      return mirror.faults[alert.id]?.code === 'changing' ? t`正在换` : t`没在监控`
+      const code = mirror.faults[alert.id]?.code
+      if (code === 'changing') return t`正在换`
+      if (code === 'settling') return t`等最后一次判定`
+      return alert.watch?.timing === 'live' ? t`盘中没在看` : t`没在监控`
     }
     const detail = (alert: PriceAlert) =>
       detailText(alert, unwatched(alert) ? (mirror.faults[alert.id] ?? { code: 'source' }) : null)
