@@ -8,6 +8,7 @@ import {
 } from './engine-budget.ts'
 import { checkParams, parseParamsSchema, type ParamsSchema } from './engine-params.ts'
 import type { EngineGuardMode, EngineOrderGateway, EngineOrderRejectRecord } from './engine-orders.ts'
+import type { EngineHistory } from './engine-history.ts'
 import type { Role } from './trading.ts'
 
 // 外部引擎（Nautilus）这一族 op 与引擎桥的帧（#409；形状见 docs/architecture/trading/engines.md「桥」）。
@@ -34,6 +35,7 @@ export function stopReason(reason: string | undefined): string | undefined {
 }
 
 const instanceId = z.string().min(1).max(128)
+const ms = z.number().int().nonnegative()
 /** 引擎能从界面解的锁（k-atana#3831，快照 engine.locks）。 */
 export const ENGINE_LOCK_KINDS = ['drawdown', 'loss_streak', 'halt', 'daily_loss'] as const
 const lockKind = z.enum(ENGINE_LOCK_KINDS)
@@ -112,6 +114,8 @@ export type EngineCreateInput = z.input<typeof engineCreateSchema>
 export const ENGINE_OPS = {
   // 引擎的现状：先推一次，之后每收到桥的一帧、或服务和桥的连接变了就推。只读。
   'engine.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
+  // 运行记录：[from, to]（UTC 毫秒）里引擎和各实例的状态变化，服务从连上引擎起记（wire/engine-history.ts）。只读。
+  'engine.history': { kind: 'request', roles: UI, params: z.object({ from: ms, to: ms }).strict() },
   // 叫引擎停：只撤未成交的入场单，止损留在交易所（引擎一侧的约定）。回答是桥的回执，桥不在就是失败。
   // reason 是人填的停止原因（#708，可不填：停止永远能发）；引擎记进它的干预日志，没填它记「panel stop (未填)」。
   'engine.stop': {
@@ -234,7 +238,6 @@ const optionalNum = num.nullable()
 // 给人看的话超长就截断：一个字段过长不能让整帧解析失败、整个面板没数据。标识符照旧按上限拒收。
 const prose = (max: number) =>
   z.string().transform((value) => (value.length > max ? `${value.slice(0, max - 1)}…` : value))
-const ms = z.number().int().nonnegative()
 const name = z.string().max(128)
 
 const orderSchema = z
@@ -1042,6 +1045,8 @@ export function checkSetParams(
 
 /** 引擎这一族 op 在服务一侧的处理（ChannelServer 调它；实现在 packages/service/src/engines/）。 */
 export type EngineHost = {
+  /** 运行记录；没有数据目录的服务不记，没有这个方法。 */
+  history?(from: number, to: number): Promise<EngineHistory>
   watch(push: (view: EngineView) => void): () => void
   /** reason：人填的停止原因（已去空白，空的是 undefined）。 */
   stop(reason?: string): Promise<EngineStopResult>

@@ -76,7 +76,15 @@ describe('引擎的开仓与回撤状态', () => {
   })
 
   it('连亏暂停的锁不让整帧作废', () => {
-    const lock = { lock: 'loss_streak', id: 'Trend-a', why: '连亏 3 笔', effect: '', since: 1, token: 't', releasable: true }
+    const lock = {
+      lock: 'loss_streak',
+      id: 'Trend-a',
+      why: '连亏 3 笔',
+      effect: '',
+      since: 1,
+      token: 't',
+      releasable: true,
+    }
     expect(engineSnapshotSchema.parse(frame({ engine: { locks: [lock] } })).engine.locks?.[0].lock).toBe('loss_streak')
   })
 })

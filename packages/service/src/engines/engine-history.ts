@@ -1,0 +1,465 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 引擎运行记录：引擎只给最新一帧，这里把状态变化记到数据目录的 engine-history/，给运行中心的时间带。规则见 wire/engine-history.ts 与它指的合约。
+// 每个服务进程写自己的文件（序号-进程号.jsonl），两个服务同时开着也不抢同一个文件；读的时候按序号合起来，后写的为准。
+// 只听不说：出什么错都只记日志、停一会儿再记，不抛给引擎桥，不影响引擎和下单。
+
+import { appendFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import {
+  conditionKey,
+  isEvidence,
+  joins,
+  keepFiles,
+  type EngineHistory,
+  type HistoryCondition,
+  type HistoryFrame,
+  type HistoryInstance,
+  type HistoryLeg,
+  type HistorySpan,
+} from '@katanaview/market/wire/engine-history'
+
+/** 状态没变时隔多久落一次盘：服务被强行关掉最多少记这么久。 */
+const CHECKPOINT_MS = 10_000
+/** 权益和盈亏多久记一个数。按 5 个实例估，一天连同上面的约 0.7 MB，30 天约 20 MB，落在 32 MB 以内。 */
+const SAMPLE_MS = 60_000
+/** 一份写到多大换下一份；删旧的按整份删。 */
+const FILE_BYTES = 1024 * 1024
+/** 写失败后隔多久再试。 */
+const RETRY_MS = 60_000
+/** 一次最多给界面多少个权益点。 */
+const MAX_POINTS = 1440
+
+type Decision = HistoryInstance['decisions'][number]['decision']
+
+/** 文件里的一行。编号 n 在一次服务运行里不重复，换文件时原样带过去，读的时候认得出是同一段。 */
+type Line =
+  | { h: 1; run: string; at: number }
+  /** 开一段：层 s 服务、e 引擎、i 实例。 */
+  | { o: number; l: 's'; a: number; u: number }
+  | { o: number; l: 'e'; a: number; u: number; engine: string }
+  | { o: number; l: 'i'; a: number; u: number; engine: string; id: string; symbols: string[]; c: HistoryCondition }
+  /** 关一段。 */
+  | { x: number }
+  /** 开着的引擎段、实例段都看到了这一刻；t 同理是服务段。 */
+  | { f: number }
+  | { t: number }
+  | { p: number; engine: string; id: string; legs: HistoryLeg[] }
+  | { d: number; engine: string; id: string; decision: Decision }
+  | { r: number; engine: string; id: string; text: string }
+  | {
+      q: number
+      engine: string
+      equity: string | null
+      currency: string | null
+      pnl: [string, string | null, string | null][]
+    }
+
+type Open = { n: number; line: Extract<Line, { o: number }>; source: string; until: number; key: string }
+
+export type EngineHistoryRecorder = {
+  read(from: number, to: number): Promise<EngineHistory>
+  close(): void
+}
+
+export function createEngineHistory(options: {
+  dir: string
+  watch: (push: (view: EngineView) => void) => () => void
+  now?: () => number
+  log?: ((message: string, error?: unknown) => void) | undefined
+  /** 测试里换小。 */
+  fileBytes?: number
+}): EngineHistoryRecorder {
+  const { dir, log } = options
+  const now = options.now ?? Date.now
+  const fileBytes = options.fileBytes ?? FILE_BYTES
+  const run = `${now()}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`
+  let count = 0
+  let file: { path: string; bytes: number } | null = null
+  let broken: { at: number; message: string } | null = null
+  let pruned = 0
+
+  let service: Open | null = null
+  let engine: Open | null = null
+  const instances = new Map<string, Open>()
+  let connection = 0
+  let linked = false
+  let prior: HistoryFrame | null = null
+  /** 已经落盘到哪一刻。 */
+  let engineSaved = 0
+  let serviceSaved = 0
+  let sampledAt = 0
+  const legsSeen = new Map<string, string>()
+  const decisionSeen = new Map<string, string>()
+  const errorsSeen = new Map<string, readonly string[]>()
+
+  const write = (lines: Line[]) => {
+    if (lines.length === 0) return
+    ensureFile()
+    const text = `${lines.map((line) => JSON.stringify(line)).join('\n')}\n`
+    appendFileSync(file!.path, text)
+    file!.bytes += Buffer.byteLength(text)
+  }
+  /** 没有文件、写满了、或被人删了：开新的一份，把开着的段带过去。 */
+  function ensureFile() {
+    if (file && file.bytes < fileBytes && statSync(file.path, { throwIfNoEntry: false })) return
+    mkdirSync(dir, { recursive: true })
+    const last = listFiles(dir).at(-1)?.seq ?? 0
+    const path = join(dir, `${String(last + 1).padStart(6, '0')}-${process.pid}.jsonl`)
+    const open = [service, engine, ...instances.values()].filter((item) => item !== null)
+    const head: Line[] = [{ h: 1, run, at: now() }, ...open.map((item) => ({ ...item.line, u: item.until }))]
+    const text = `${head.map((line) => JSON.stringify(line)).join('\n')}\n`
+    appendFileSync(path, text, { flag: 'ax' })
+    file = { path, bytes: Buffer.byteLength(text) }
+    // 仓位和决定只在变了时记：新的一份里要有起点。
+    legsSeen.clear()
+    decisionSeen.clear()
+    prune()
+  }
+  const prune = () => {
+    pruned = now()
+    const files = listFiles(dir)
+    const kept = new Set(keepFiles(files, now()))
+    for (const item of files) if (!kept.has(item) && item.path !== file?.path) rmSync(item.path, { force: true })
+  }
+
+  /** 记录这边出错只停记录：开着的段都不要了，过一会儿当新的一段接着记，中间是「没有记录」。 */
+  const guard = (work: () => void) => {
+    if (broken && Math.abs(now() - broken.at) < RETRY_MS) return
+    try {
+      work()
+      if (broken) log?.('引擎运行记录恢复了')
+      broken = null
+    } catch (error) {
+      if (!broken) log?.('引擎运行记录写不进去，先停记录；引擎和下单不受影响', error)
+      broken = { at: now(), message: error instanceof Error ? error.message : String(error) }
+      file = null
+      service = null
+      engine = null
+      prior = null
+      instances.clear()
+      forget()
+    }
+  }
+  const forget = () => {
+    legsSeen.clear()
+    decisionSeen.clear()
+    errorsSeen.clear()
+    sampledAt = 0
+  }
+
+  const beat = () => {
+    const at = now()
+    const last = service
+    if (last && joins(last, { source: run, at })) {
+      last.until = Math.max(last.until, at)
+      if (last.until - serviceSaved >= CHECKPOINT_MS) saveService()
+      if (Math.abs(at - pruned) >= 3_600_000) prune()
+      return
+    }
+    // 第一次，或者电脑睡过、时钟被拨过：另起一段。
+    const lines: Line[] = last ? [{ t: last.until }, { x: last.n }] : []
+    count += 1
+    const line: Line = { o: count, l: 's', a: at, u: at }
+    service = null
+    write([...lines, line])
+    service = { n: count, line, source: run, until: at, key: '' }
+    serviceSaved = at
+  }
+  const saveService = () => {
+    if (!service || service.until === serviceSaved) return
+    write([{ t: service.until }])
+    serviceSaved = service.until
+  }
+  const saveEngine = () => {
+    if (!engine || engine.until === engineSaved) return
+    write([{ f: engine.until }])
+    engineSaved = engine.until
+  }
+  /** 引擎这边断了：开着的段都停在最后一次看到的那一刻。 */
+  const closeEngine = () => {
+    if (!engine) return
+    saveEngine()
+    const open = [engine, ...instances.values()]
+    engine = null
+    instances.clear()
+    write(open.map((item) => ({ x: item.n })))
+    forget()
+  }
+
+  const onFrame = (view: EngineView, snapshot: EngineSnapshot, at: number) => {
+    const source = `${run}:${connection}`
+    const frame: HistoryFrame = { source, beat: snapshot.engine.ts ?? at, at }
+    const evidence = isEvidence(prior, frame)
+    prior = frame
+    if (!evidence) return
+    const { node, exec, venue } = snapshot.engine
+    const name = JSON.stringify([view.url, node, exec, venue])
+    if (engine && (!joins(engine, frame) || engine.key !== name)) closeEngine()
+
+    const rows = new Map(
+      snapshot.instances.map((row) => [row.id, { row, condition: conditionOf(view, snapshot, row) }]),
+    )
+    const gone = [...instances].filter(([id]) => !rows.has(id))
+    if (gone.length > 0) {
+      // 这一帧里没有它了：它停在上一帧，别跟着这一帧延长。
+      saveEngine()
+      for (const [id] of gone) instances.delete(id)
+      write(gone.map(([, item]) => ({ x: item.n })))
+    }
+    const edge = engine ? Math.max(engine.until, at) : at
+    if (!engine) {
+      count += 1
+      const line: Line = { o: count, l: 'e', a: at, u: at, engine: name }
+      write([line])
+      engine = { n: count, line, source, until: at, key: name }
+      engineSaved = at
+    }
+    engine.until = edge
+    for (const item of instances.values()) item.until = edge
+    const changed = [...rows].filter(([id, { condition }]) => instances.get(id)?.key !== conditionKey(condition))
+    if (changed.length > 0) {
+      saveEngine()
+      for (const [id, { row, condition }] of changed) {
+        const old = instances.get(id)
+        count += 1
+        const line: Line = { o: count, l: 'i', a: edge, u: edge, engine: name, id, symbols: row.symbols, c: condition }
+        write([...(old ? [{ x: old.n }] : []), line])
+        instances.set(id, { n: count, line, source, until: edge, key: conditionKey(condition) })
+      }
+    } else if (edge - engineSaved >= CHECKPOINT_MS) saveEngine()
+    values(snapshot, name, edge)
+  }
+
+  /** 仓位、决定、报错变了才记；权益和盈亏一分钟一个数。 */
+  const values = (snapshot: EngineSnapshot, name: string, at: number) => {
+    const lines: Line[] = []
+    for (const { id } of snapshot.instances) {
+      const legs = snapshot.positions
+        .filter((row) => row.strategyId === id && Number(row.quantity) !== 0)
+        .map((row) => ({ instrumentId: row.instrumentId, side: row.positionSide, quantity: row.quantity }))
+      const key = JSON.stringify(legs)
+      if (legsSeen.get(id) !== key) {
+        legsSeen.set(id, key)
+        lines.push({ p: at, engine: name, id, legs })
+      }
+      const strategy = snapshot.strategies.find((row) => row.strategyId === id)
+      const decision = strategy?.decision
+      if (decision && decisionSeen.get(id) !== decision.reason) {
+        decisionSeen.set(id, decision.reason)
+        lines.push({ d: at, engine: name, id, decision })
+      }
+      const before = errorsSeen.get(id)
+      const errors = strategy?.errors ?? []
+      if (before) for (const text of newErrors(before, errors)) lines.push({ r: at, engine: name, id, text })
+      errorsSeen.set(id, errors)
+    }
+    if (Math.abs(at - sampledAt) >= SAMPLE_MS) {
+      sampledAt = at
+      const gate = snapshot.engine.drawdownGate
+      lines.push({
+        q: at,
+        engine: name,
+        equity: gate?.equity ?? null,
+        currency: gate?.currency ?? null,
+        pnl: snapshot.instances.map((row) => [row.id, row.unrealized ?? null, row.pnlToday]),
+      })
+    }
+    write(lines)
+  }
+
+  const stopWatching = options.watch((view) =>
+    guard(() => {
+      const connected = view.link === 'connected'
+      if (connected && !linked) connection += 1
+      linked = connected
+      if (!connected) {
+        prior = null
+        closeEngine()
+      } else if (view.snapshot && view.receivedAt !== null) onFrame(view, view.snapshot, view.receivedAt)
+    }),
+  )
+  guard(beat)
+  const timer = setInterval(() => guard(beat), 1000)
+  timer.unref?.()
+
+  const cache = new Map<string, { size: number; parsed: Parsed }>()
+  const flush = () =>
+    guard(() => {
+      saveService()
+      saveEngine()
+    })
+
+  return {
+    async read(from, to) {
+      flush()
+      const files = listFiles(dir).filter((item) => item.lastAt >= from)
+      for (const path of cache.keys()) if (!files.some((item) => item.path === path)) cache.delete(path)
+      const parsed: Parsed[] = []
+      for (const { path, bytes } of files) {
+        let entry = cache.get(path)
+        if (entry?.size !== bytes) {
+          // 刚好被另一个服务清掉的当作没有。
+          const text = await readFile(path, 'utf8').catch(() => '')
+          entry = { size: bytes, parsed: parseHistoryFile(text) }
+          cache.set(path, entry)
+        }
+        parsed.push(entry.parsed)
+      }
+      return { ...assemble(parsed, from, to), at: now(), broken: broken?.message ?? null }
+    },
+    close() {
+      stopWatching()
+      clearInterval(timer)
+      guard(() => {
+        if (service) service.until = Math.max(service.until, now())
+        saveService()
+        saveEngine()
+      })
+    },
+  }
+}
+
+function conditionOf(
+  view: EngineView,
+  snapshot: EngineSnapshot,
+  row: EngineSnapshot['instances'][number],
+): HistoryCondition {
+  const { account } = row
+  if (snapshot.engine.state !== 'running' || snapshot.engine.halted)
+    return { state: 'engine_stopped', account, canOpen: false, reason: snapshot.engine.halted }
+  const strategy = snapshot.strategies.find((item) => item.strategyId === row.id)
+  return {
+    // 服务因为回撤替人暂停的，引擎那边只写 paused（同界面的 effectiveState）。
+    state: row.state === 'paused' && view.budgets[row.id]?.riskPaused ? 'risk_paused' : row.state,
+    account,
+    canOpen: strategy?.canOpen ?? null,
+    reason: strategy?.blockedReason ?? null,
+  }
+}
+
+/** 引擎只给最近 100 条报错：找出旧的结尾接在哪，后面的是新的。 */
+function newErrors(before: readonly string[], after: readonly string[]): string[] {
+  for (let keep = Math.min(before.length, after.length); keep > 0; keep -= 1)
+    if (before.slice(-keep).every((text, i) => text === after[i])) return after.slice(keep)
+  return [...after]
+}
+
+type HistoryFile = { path: string; seq: number; lastAt: number; bytes: number }
+/** 按写入先后；删到一半没了的跳过。 */
+function listFiles(dir: string): HistoryFile[] {
+  let names: string[]
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return []
+  }
+  return names
+    .flatMap((name) => {
+      const match = /^(\d+)-\d+\.jsonl$/.exec(name)
+      const path = join(dir, name)
+      const stat = match && statSync(path, { throwIfNoEntry: false })
+      return stat ? [{ path, seq: Number(match[1]), lastAt: stat.mtimeMs, bytes: stat.size }] : []
+    })
+    .sort((a, b) => a.seq - b.seq || (a.path < b.path ? -1 : 1))
+}
+
+// ---- 读 ----
+
+type ParsedSpan = HistorySpan & { key: string; line: Extract<Line, { o: number }> }
+export type Parsed = {
+  spans: ParsedSpan[]
+  rows: Extract<Line, { p: number } | { d: number } | { r: number } | { q: number }>[]
+}
+
+/** 读一份。读不出的一行可能正是「关一段」，所以遇到坏行就把开着的段停在那里，不让后面的延长它。 */
+export function parseHistoryFile(text: string): Parsed {
+  const out: Parsed = { spans: [], rows: [] }
+  const open = new Map<number, ParsedSpan>()
+  let run = ''
+  for (const raw of text.split('\n')) {
+    if (raw === '') continue
+    let line: Line
+    try {
+      line = JSON.parse(raw) as Line
+    } catch {
+      open.clear()
+      continue
+    }
+    if (typeof line !== 'object' || line === null) open.clear()
+    else if ('h' in line) run = line.run
+    else if ('o' in line) {
+      const span = { key: `${run}:${line.o}`, line, since: line.a, until: line.u }
+      open.set(line.o, span)
+      out.spans.push(span)
+    } else if ('x' in line) open.delete(line.x)
+    else if ('f' in line || 't' in line) {
+      const at = 'f' in line ? line.f : line.t
+      for (const span of open.values()) if ((span.line.l === 's') === 't' in line) span.until = Math.max(span.until, at)
+    } else out.rows.push(line)
+  }
+  return out
+}
+
+function assemble(files: readonly Parsed[], from: number, to: number): Omit<EngineHistory, 'at' | 'broken'> {
+  // 换文件时带过去的段两份里都有：留后一份的（更长），位置也按后一份。
+  const spans = new Map<string, ParsedSpan>()
+  for (const { spans: list } of files)
+    for (const span of list) {
+      spans.delete(span.key)
+      spans.set(span.key, span)
+    }
+  const ordered = [...spans.values()]
+  const inRange = ordered.filter((span) => span.since <= to && span.until >= from)
+  const layer = (l: 's' | 'e') =>
+    inRange.filter((span) => span.line.l === l).map(({ since, until }) => ({ since, until }))
+  // 换过引擎（回放换成模拟、换了节点）的旧实例跟眼下的同名也不是一回事，只给最近那台的。
+  const last = ordered.findLast((span) => span.line.l === 'e')?.line
+  const engine = last?.l === 'e' ? last.engine : null
+
+  const instances = new Map<string, HistoryInstance>()
+  const of = (id: string) => {
+    let row = instances.get(id)
+    if (!row) {
+      row = { id, symbols: [], spans: [], positions: [], decisions: [], pnl: [], errors: [] }
+      instances.set(id, row)
+    }
+    return row
+  }
+  for (const { line, since, until } of inRange)
+    if (line.l === 'i' && line.engine === engine) {
+      const row = of(line.id)
+      row.symbols = line.symbols
+      row.spans.push({ since, until, ...line.c })
+    }
+  const equity: EngineHistory['equity'] = []
+  const step = Math.max(SAMPLE_MS, (to - from) / MAX_POINTS)
+  let sampled = -Infinity
+  const rows = files.flatMap((item) => item.rows).filter((row) => row.engine === engine)
+  const timeOf = (row: Parsed['rows'][number]) => ('p' in row ? row.p : 'd' in row ? row.d : 'r' in row ? row.r : row.q)
+  rows.sort((a, b) => timeOf(a) - timeOf(b))
+  for (const row of rows) {
+    const at = timeOf(row)
+    if (at > to) break
+    if ('q' in row) {
+      if (at < from || at - sampled < step * 0.9) continue
+      sampled = at
+      equity.push({ at, equity: row.equity, currency: row.currency })
+      for (const [id, unrealized, today] of row.pnl) instances.get(id)?.pnl.push({ at, unrealized, today })
+      continue
+    }
+    const target = instances.get(row.id)
+    if (!target) continue
+    if ('p' in row) keepFrom(target.positions, { at, legs: row.legs }, from)
+    else if ('d' in row) keepFrom(target.decisions, { at, decision: row.decision }, from)
+    else if (at >= from) target.errors.push({ at, text: row.text })
+  }
+  return { service: layer('s'), engine: layer('e'), instances: [...instances.values()], equity }
+}
+
+/** from 之前的只留最后一条，当起点。 */
+function keepFrom<Row extends { at: number }>(list: Row[], row: Row, from: number) {
+  if (list.length === 1 && row.at <= from) list[0] = row
+  else list.push(row)
+}
