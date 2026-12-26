@@ -75,7 +75,9 @@ function scrollInside(el: HTMLElement, root: HTMLElement): void {
     if (box.scrollHeight <= box.clientHeight || getComputedStyle(box).overflowY === 'visible') continue
     const outer = box.getBoundingClientRect()
     const inner = el.getBoundingClientRect()
-    if (inner.top < outer.top || inner.bottom > outer.bottom)
-      box.scrollTop += inner.top - outer.top - (outer.height - inner.height) / 2
+    if (inner.top >= outer.top && inner.bottom <= outer.bottom) continue
+    // 表头粘在顶上的居中，免得被表头盖住；别的放到最上面，上沿不留半行切断的字。
+    const middle = box.querySelector('thead') ? (outer.height - inner.height) / 2 : 0
+    box.scrollTop += inner.top - outer.top - middle
   }
 }

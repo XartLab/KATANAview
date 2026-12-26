@@ -420,6 +420,43 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-focus-today.title', message: '今天看什么' }),
+        'cn-focus-today',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-focus-today.reference',
+            message: 'KATANA 内置分析工具 · 涨停最多的题材和它领头两只票的日 K，「盘前盘中盘后」盘前页的主格',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-prev-today.title', message: '昨天涨停的' }),
+        'cn-prev-today',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-prev-today.reference',
+            message: 'KATANA 内置分析工具 · 昨天涨停的票按几板分档，底色按今天涨跌深浅',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-recap-head.title', message: '收盘一览' }),
+        'cn-recap-head',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-recap-head.reference',
+            message:
+              'KATANA 内置分析工具 · 收盘的一排数带近 20 天小柱，加一天五段各封住几只，「盘前盘中盘后」盘后页的报头',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-desk-pulse.title', message: '全景与情绪' }),
+        'cn-desk-pulse',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-desk-pulse.reference',
+            message: 'KATANA 内置分析工具 · 市场全景条与情绪分并排一条，「盘前盘中盘后」盘中页的报头',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-breadth-distribution.title', message: '涨跌分布' }),
         'cn-breadth-distribution',
         () =>

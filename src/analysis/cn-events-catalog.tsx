@@ -59,6 +59,7 @@ export function createCnEventsComponents(env: AnalysisEnv): ReactComponentImplem
           <CnEventsView
             rows={rows}
             anchor={anchor}
+            today={anchorOf('', props.rows, opened)}
             watchlist={strings(props.watchlist)}
             view={plainText(params.view) === 'list' ? 'list' : 'week'}
             kinds={strings(params.kinds)}

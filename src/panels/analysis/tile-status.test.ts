@@ -9,6 +9,7 @@ const summary = (patch: Partial<FetchSummary>): FetchSummary => ({
   settled: 0,
   rows: 0,
   error: null,
+  preparing: null,
   asOf: {},
   queries: [],
   ...patch,
@@ -28,6 +29,16 @@ describe('tileStatus：看板一格整格没数时是哪一种空（#1801）', (
   it('第一次取：没超时是取数中，超时了是超时', () => {
     expect(tileStatus(summary({ fetching: true, since: 1 }), false)).toBe('fetching')
     expect(tileStatus(summary({ fetching: true, since: 1 }), true)).toBe('timeout')
+  })
+  it('一个查询回了空表、另一个头一次还没回来：还是在取，不说返回为空（#3124）', () => {
+    const query = { lastSuccessAt: null, lastErrorAt: null } as FetchSummary['queries'][number]
+    const queries = [{ ...query, lastSuccessAt: 1 }, query]
+    expect(tileStatus(summary({ fetching: true, since: 1, settled: 1, queries }), false)).toBe('fetching')
+    expect(tileStatus(summary({ fetching: true, since: 1, settled: 1, queries: [queries[0]] }), false)).toBe('empty')
+  })
+  it('服务第一次取还没取完：是准备中，不是报错也不是返回为空（#3124）', () => {
+    expect(tileStatus(summary({ settled: 1, preparing: { done: 743, total: 747 } }), false)).toBe('preparing')
+    expect(tileStatus(summary({ settled: 1, rows: 3, preparing: { done: 1, total: 2 } }), false)).toBe('data')
   })
   it('取完了没有行：有原因是报错，没有是返回为空；定时重取时照最后一次的结果，不在两种之间来回换', () => {
     expect(tileStatus(summary({ settled: 1 }), false)).toBe('empty')

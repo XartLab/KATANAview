@@ -26,7 +26,7 @@ import { buildLayout, type LayoutSpec, type WorkspaceSpec } from '../workspace-s
 export type TemplateGroup = BoardGroup | 'crypto'
 
 /**
- * 「从模板新建」里的分组：A 股六组照复盘吧（analysis/board.ts 的 BOARD_GROUPS），交易所一组在后。
+ * 「从模板新建」里的分组：A 股先是我们自己的「全天看盘」（#3124），其后六组照复盘吧（analysis/board.ts 的 BOARD_GROUPS），交易所一组在后。
  * markets 是这一组对口的市场，跟面板目录的 markets 同一个意思（catalog.ts 的 availableIn），排序用。
  */
 export const TEMPLATE_GROUPS: readonly { id: TemplateGroup; name: () => string; markets?: readonly MarketScope[] }[] = [

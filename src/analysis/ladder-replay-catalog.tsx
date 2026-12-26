@@ -7,7 +7,7 @@ import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
 import { LadderReplayView } from './adapters/LadderReplayView'
-import { plainText } from './format'
+import { isUnavailable, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { dayOf, ladderDay, ladderEnd, replayStocks } from './ladder-replay-model'
 import { tableData } from './table-rows'
@@ -59,6 +59,7 @@ export function createLadderReplayComponents(env: AnalysisEnv): ReactComponentIm
         () => replayStocks(ladder.rows, broken.rows, changes.rows, reasons.rows, day, end),
         [ladder, broken, changes, reasons, day, end],
       )
+      const gone = isUnavailable(props.changes) && props.changes.absent === true
       const exact = changes.rows.some((row) => typeof row.time === 'number' && dayOf(row.time) === day)
       return (
         <LadderReplayView
@@ -78,7 +79,8 @@ export function createLadderReplayComponents(env: AnalysisEnv): ReactComponentIm
           end={end}
           exact={exact}
           loading={props.changes === undefined}
-          reason={changes.reason ? <ReasonText reason={changes.reason} /> : undefined}
+          // 往日本来就没有逐笔的：写件自己那句，不写「只有哪天的」（读不出说的是哪张表）。
+          reason={changes.reason && !gone ? <ReasonText reason={changes.reason} /> : undefined}
           group={plainText(params.group) === 'industry' ? 'industry' : 'theme'}
           onGroup={(group) => write({ group })}
           firsts={params.firsts !== false}

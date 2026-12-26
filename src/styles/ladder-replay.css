@@ -111,15 +111,13 @@
   font-weight: 700;
 }
 
-/* 梯队。 */
+/* 梯队。最后一行露不全就整行不画（use-whole-rows.ts），下面还有几只写在上面一排。 */
 .kc-lr-scroll {
   position: relative;
   flex: 1;
   min-height: 120px;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  /* 下边淡出：还能往下滚，不是切了半行。 */
-  mask-image: linear-gradient(to top, transparent, #000 20px);
 }
 .kc-lr-head,
 .kc-lr-tier {
@@ -139,7 +137,6 @@
 }
 .kc-lr-board {
   position: relative;
-  padding-bottom: 20px;
 }
 .kc-lr-tier {
   padding: 4px 0;
@@ -232,6 +229,12 @@
   overflow: hidden;
   max-width: 100%;
   text-overflow: ellipsis;
+}
+.kc-lr-below {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .kc-lr-rest {
   height: 22px;
