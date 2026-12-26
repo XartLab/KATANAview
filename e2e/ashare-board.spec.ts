@@ -862,3 +862,31 @@ test('「盘前盘中盘后」选了往日：别的日子的数不画，没有�
   await expect(tab('封板盘口')).toHaveAttribute('aria-selected', 'true', { timeout: 40_000 })
   await expect(tile(page, '盘中异动').getByText('模拟科创板').first()).toBeVisible({ timeout: 40_000 })
 })
+
+// 盘中页报头的涨跌分布柱（1600×900，三行高的报头约 90px）：最高那根柱顶的家数、柱下区间档名的第二行都在格子里，不被格子裁掉。
+test('「盘前盘中盘后」盘中页报头里，涨跌分布每档的家数和档名都在格子里，看得全', async ({ page }) => {
+  test.setTimeout(180_000)
+  await openBoard(page, '盘前盘中盘后')
+  await pagesOf(page).getByRole('tab', { name: '盘中', exact: true }).click()
+  const masthead = tile(page, '全景与情绪')
+  await expect(masthead).toContainText('情绪分')
+  await expect(masthead.locator('.k-dist-count').first()).toBeVisible()
+  // 柱升起来有一段动画，等家数的位置稳住再量。
+  await page.waitForTimeout(1500)
+  const outside = await masthead.evaluate((cell) => {
+    const body = cell.querySelector('.kc-board-tile-body')!.getBoundingClientRect()
+    const stray: string[] = []
+    for (const node of cell.querySelectorAll('.k-dist-count, .k-dist-label, .k-dist-label > * > *')) {
+      const rect = node.getBoundingClientRect()
+      if (rect.height === 0) continue
+      if (rect.top < body.top - 0.5 || rect.bottom > body.bottom + 0.5)
+        stray.push(
+          `${(node.textContent ?? '').trim()} ${Math.round(rect.top)}–${Math.round(rect.bottom)}（格子 ${Math.round(body.top)}–${Math.round(body.bottom)}）`,
+        )
+    }
+    return stray
+  })
+  expect(outside).toEqual([])
+  // 11 档的家数都写了（柱再矮也不丢数），档名两行都在。
+  await expect(masthead.locator('.k-dist-count')).toHaveCount(11)
+})

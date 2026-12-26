@@ -13,6 +13,7 @@ import { readHandoff, type Handoff } from '../../packages/service/src/handoff.ts
 import { APP_ORIGIN } from '../local-service-support'
 import { openApp } from '../enter-app'
 import { addPanel, chart } from './app'
+import { closeConnections, openConnections } from './agent-kit'
 
 export type OkxRig = {
   fake: FakeOkx
@@ -151,4 +152,36 @@ export async function pickBtcPerp(page: Page) {
 export async function addPanelInDepthCell(page: Page, name: string) {
   await page.getByRole('tab', { name: /^市场深度/ }).click()
   await addPanel(page, name)
+}
+
+/** 图表空态：OKX 公开行情已自动连着，没选品种时给「打开 BTCUSDT 永续」，点它就看图（不用密钥、不先连模拟行情）。 */
+export async function openDefaultPerp(page: Page) {
+  await chart(page)
+    .getByRole('button', { name: /^打开 BTCUSDT\S* 永续$/ })
+    .click()
+  await expect(chart(page).getByRole('group', { name: 'BTCUSDT.P 图表' })).toBeVisible()
+}
+
+/**
+ * 要模拟行情（SIM1USDT.P）的流程：它不再是首屏的一键连接，走连接窗 › 添加 › 模拟行情卡片，再在图表里搜品种选上。
+ * OKX 公开行情照旧连着，两个数据源并存。
+ */
+export async function connectSim(page: Page) {
+  const connections = await openConnections(page, '连接')
+  await connections.getByRole('button', { name: '添加', exact: true }).click()
+  await connections.getByRole('button', { name: '模拟行情', exact: true }).click()
+  await expect(connections.getByRole('listitem', { name: '模拟行情', exact: true })).toBeVisible()
+  await closeConnections(page)
+  await chart(page)
+    .getByRole('button', { name: /^品种：|^选择品种$/ })
+    .first()
+    .click()
+  await expect(page.getByRole('textbox', { name: '搜索品种' })).toBeFocused()
+  await page.keyboard.type('SIM1USDT')
+  await page
+    .getByRole('dialog', { name: '品种搜索' })
+    .getByRole('button', { name: /^SIM1USDT\.P/ })
+    .first()
+    .click()
+  await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toBeVisible()
 }
