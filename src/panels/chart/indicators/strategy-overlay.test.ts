@@ -195,6 +195,14 @@ describe('回测的重跑指纹（#3039：回测口径跟图上的复权开关�
     expect(runFingerprint(raw, 'forward')).not.toBe(runFingerprint(raw, 'none'))
   })
 
+  it('末根没收盘：只有最低、最高价或成交量变了，也重跑（止损会在这时候碰到）', () => {
+    const last = raw.at(-1)!
+    for (const change of [{ low: last.low - 5 }, { high: last.high + 5 }, { volume: last.volume + 1 }])
+      expect(runFingerprint([...raw.slice(0, -1), { ...last, ...change }], 'none')).not.toBe(
+        runFingerprint(raw, 'none'),
+      )
+  })
+
   it('同一段 K 线、同一个方式：指纹不变，不重跑', () => {
     expect(runFingerprint([...raw], 'none')).toBe(runFingerprint(raw, 'none'))
     expect(runFingerprint([], 'none')).toBe('0')

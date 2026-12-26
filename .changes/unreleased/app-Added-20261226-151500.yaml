@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**See how much cost a strategy can take.** The backtest report now shows the break-even cost per side. Drag the fee and slippage, or the line on the per-trade chart, and net P&L, both equity curves and the cost breakdown move with it. Let go and the backtest reruns with that cost, on every page of the report. If the strategy sets no fee, OKX perpetuals start at the 0.05% taker fee for regular users. Click a bar to list only those trades, include funding for perpetuals, and send the cost to the parameter optimizer. (#1105)'
+time: 2026-12-26T15:15:00.0000000+08:00

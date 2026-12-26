@@ -4,7 +4,9 @@
 //                            → {trades, fills, equity, skipped, blocks, costs, benchmark?}；脚本编译不过、超时 → 422 {error: 'script', message}
 //                            ashare：A 股约束（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、卖出收不收印花税 stampDuty，数值由页面从规则表取来；费率由服务取模拟盘默认值，随结果交回 fees）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
 //                            exits：离场规则 {stopLossPercent, takeProfitPercent, maxHoldDays}（百分数、交易日数，null 是不开；#3039）：服务按北京时间的日历日给每根 K 线编交易日序号，交给 strategy-sim（X1–X5）
+//                            funding：[[结算时刻毫秒, 费率百分数], …] 升序：边撮合边结算（S14）；没盖住持仓时回 funding.kind = 'missing'，一分都不算
 //                            benchmark：{source, symbol, interval} 日线基准（interval 是图表实际周期 id，非时间柱传 null；日线及更粗取当天收盘，日内取上一个交易日收盘）（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
+//   POST /research/break-even  同 backtest 的形状（不要 benchmark）→ {net, funding, commission, exact, fixed}：手续费收到多少，重跑一遍盈亏正好是零（execution 的 backtest-run.ts）。跟成本无关的那部分才变时再问
 //   POST /research/optimize  同 backtest 的形状，去掉 inputs、benchmark，加 {combos: number[][], stats: {split, perYear, riskFreePercent, daily}}（#1105）
 //                            → application/x-ndjson，一行一条：{type: 'start', total, threads, limit}（threads 是这次开了几个线程，limit 是这台机器最多开几个）、每组一条 {type: 'row', index, ms, whole, inSample, outSample} 或 {type: 'row', index, error}
 //                            （先跑完的先到，index 是 combos 里的序号）、{type: 'done'}；断开连接就是取消，线程立刻结束；同时只跑一次，后来的排队
@@ -18,7 +20,9 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { PAPER_DEFAULTS } from '@katanaview/execution/paper-defaults'
+import type { BacktestSettings, FundingRow } from '@katanaview/execution/backtest'
 import type { AshareSettings, ExitSettings, StrategyBar, StrategySettings } from '@katanaview/execution/strategy'
+import { FUNDING_GAP } from '@katanaview/market/backtest-cost'
 import { type Frame, parseFrame } from '@katanaview/market/frames'
 import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import type { Role } from '@katanaview/market/wire/trading'
@@ -29,7 +33,7 @@ import type { SourceHub } from '../sources.ts'
 import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { scanSet, type LimitRuleOf } from './scan-set.ts'
-import type { RunSettings, ScriptRunner, StatsOptions } from './script-runner.ts'
+import type { ScriptRunner, StatsOptions } from './script-runner.ts'
 import { MAX_COMBOS, OPTIMIZE_THREADS, optimize } from './optimize.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
@@ -104,7 +108,7 @@ function readBars(value: unknown): StrategyBar[] | null {
   return bars
 }
 
-function readSettings(body: Record<string, unknown>): RunSettings | null {
+function readSettings(body: Record<string, unknown>): BacktestSettings | null {
   const { strategy, tickSize, qtyStep } = body
   if (!isRecord(strategy) || typeof tickSize !== 'string' || typeof qtyStep !== 'string') return null
   if (!DECIMAL.test(tickSize) || !DECIMAL.test(qtyStep)) return null
@@ -202,6 +206,23 @@ function readExits(value: unknown): Omit<ExitSettings, 'days'> | null | undefine
   return { stopLossPercent, takeProfitPercent, maxHoldDays: maxHoldDays as number | null }
 }
 
+/** 资金费历史最多几期：跟 K 线根数同一个上限，8 小时一期够 18 年。 */
+const MAX_FUNDING = MAX_BACKTEST_BARS
+
+/** 请求里的资金费历史：没写是 undefined，写坏了是 null。 */
+function readFunding(value: unknown): FundingRow[] | null | undefined {
+  if (value === undefined) return undefined
+  if (!Array.isArray(value) || value.length > MAX_FUNDING) return null
+  const rows: FundingRow[] = []
+  for (const row of value) {
+    if (!Array.isArray(row) || row.length !== 2 || !row.every(isFiniteNumber)) return null
+    const [time, rate] = row as [number, number]
+    if (rows.length > 0 && time <= rows.at(-1)!.time) return null
+    rows.push({ time, rate })
+  }
+  return rows
+}
+
 /** 回测与参数优化共用的那一半：K 线、成交设置、A 股约束与离场规则。写坏了交回是哪一项。 */
 function readRun(body: Record<string, unknown>) {
   const bars = readBars(body.bars)
@@ -226,6 +247,9 @@ function readRun(body: Record<string, unknown>) {
   if (body.netRebalance !== undefined && typeof body.netRebalance !== 'boolean')
     return { ok: false, field: 'netRebalance' } as const
   settings.netRebalance = body.netRebalance === true
+  const funding = readFunding(body.funding)
+  if (funding === null) return { ok: false, field: 'funding' } as const
+  if (funding) settings.funding = { rows: funding, gap: FUNDING_GAP }
   if (exits) settings.exits = { ...exits, days: settings.ashare?.days ?? tradingDayIndex(bars) }
   return { ok: true, bars, settings, fees } as const
 }
@@ -383,7 +407,9 @@ export async function routeResearch(
   }
   if (role !== 'ui') return reply(403, { error: 'forbidden' })
   if (!runner) return reply(404, { error: 'not_found' })
-  if (![`backtest`, `optimize`, `scan`, `universe`].some((name) => pathname === `${RESEARCH_PATH}/${name}`))
+  if (
+    ![`backtest`, `break-even`, `optimize`, `scan`, `universe`].some((name) => pathname === `${RESEARCH_PATH}/${name}`)
+  )
     return reply(404, { error: 'not_found' })
   if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
   try {
@@ -447,6 +473,14 @@ export async function routeResearch(
       ])
       if (!run.ok) return reply(422, { error: 'script', message: run.error })
       return reply(200, { ...run.result, ...(fees ? { fees } : {}), ...(aligned ? { benchmark: aligned } : {}) })
+    }
+
+    if (pathname === `${RESEARCH_PATH}/break-even`) {
+      const read = readRun(body)
+      if (!read.ok) return reply(400, { error: 'invalid', field: read.field })
+      const aborted = abortOnDisconnect(response)
+      const run = await runner.breakEven(job.source, pack(read.bars), job.slots, job.inputs, read.settings, aborted)
+      return run.ok ? reply(200, run.breakEven) : reply(422, { error: 'script', message: run.error })
     }
 
     // 扫描：成员的 K 线并发取（scan-set.ts）、同一份脚本挨个跑，交回最后两根的输出与最后一根的行情（条件在页面上判，上穿下穿要前一根）。

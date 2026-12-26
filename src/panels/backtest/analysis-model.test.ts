@@ -98,6 +98,18 @@ describe('策略、买入持有与沪深 300 的读数', () => {
     expect(result.excess).toBeCloseTo(0)
   })
 
+  it('数据不到 2 天：年化、夏普、索提诺不写，区间收益照写；满 2 天就有', () => {
+    const of = (hours: number) => {
+      const times = Array.from({ length: hours + 1 }, (_, index) => Date.UTC(2025, 0, 1) + index * 3_600_000)
+      const equity = times.map((_, index) => 1000 * (1 + 0.02 * Math.sin(index)))
+      return analyze({ ...run, cadence: 'intraday', initialCapital: 1000, times }, { equity }, 2)
+    }
+    expect(of(47)).toMatchObject({ short: true, strategy: { annualReturn: null, sharpe: null, sortino: null } })
+    expect(of(47).strategy.totalReturn).not.toBeNull()
+    expect(of(48)).toMatchObject({ short: false, dailyMetrics: true })
+    expect(of(48).strategy.sharpe).not.toBeNull()
+  })
+
   it('同样的 10% 改成日频观察：日频年化/夏普/索提诺可用，与周线口径不同', () => {
     const dailyTimes = Array.from({ length: 253 }, (_, index) => Date.UTC(2025, 0, 1) + index * DAY)
     const dailyEquity = Array.from(
