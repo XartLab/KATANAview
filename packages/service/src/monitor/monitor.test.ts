@@ -129,6 +129,16 @@ describe('sync', () => {
     expect(btc?.detail).toContain('strategy long, account flat')
   })
 
+  it('多空同时有仓对不上，跟顺序无关；有仓的品种没有策略可对是未知', () => {
+    const base = twins({ A1: { plan: 'long', held: 'LONG' } })
+    const [long] = base.positions
+    const short = { ...long!, positionSide: 'SHORT' }
+    const state = (positions: typeof base.positions) => checkSync({ ...base, positions })[0]?.state
+    expect(state([long!, short])).toBe('unsynced')
+    expect(state([short, long!])).toBe('unsynced')
+    expect(state([long!, { ...short, instrumentId: 'ETH-USDT-SWAP.OKX' }])).toBe('unknown')
+  })
+
   it('同品种的另一个实例、编号前半截一样的实例都不算自己的', () => {
     const states = (rows: Parameters<typeof twins>[0]) => checkSync(twins(rows)).map((item) => item.state)
     expect(states({ A10: { plan: 'long', held: 'LONG' } })).toEqual(['unknown', 'synced'])
@@ -193,6 +203,52 @@ describe('monitor', () => {
     expect(alarm()?.resolvedAt).toBeNull()
     push({ ...lost, instances: lost.instances.map((item) => ({ ...item, state: 'stopped' as const })) })
     expect(alarm()?.resolvedAt).not.toBeNull()
+  })
+
+  it('停了还报着方向、又没仓：不反复告警；实例删了告警跟着解除', () => {
+    const { monitor, push } = rig()
+    const open = () => monitor.snapshot().events.filter((event) => event.needsAction && event.resolvedAt === null)
+    const at = (state: string) => {
+      const next = twins({ A1: { plan: 'long' } })
+      return { ...next, instances: next.instances.map((item) => ({ ...item, state: state as 'running' })) }
+    }
+    push(at('running'))
+    expect(open().map((event) => event.code)).toEqual(['instance.unsynced'])
+    for (let step = 0; step < 4; step += 1) {
+      push(at('stopped'))
+      expect(open()).toEqual([])
+    }
+    push(at('error'))
+    expect(
+      open()
+        .map((event) => event.code)
+        .sort(),
+    ).toEqual(['instance.error', 'instance.error', 'instance.unsynced'])
+    push({ ...at('error'), instances: [] })
+    expect(open()).toEqual([])
+  })
+
+  it('没解除的告警不会被后来的记录挤掉', () => {
+    const log = createEventLog(() => 1)
+    log.append({ tier: 'action', code: 'instance.unsynced', subject: 'A1', detail: '', key: 'k' })
+    for (let step = 0; step < 1000; step += 1) log.append({ tier: 'record', code: 'r', subject: 's', detail: '' })
+    expect(log.open('k')).toBe(true)
+  })
+
+  it('一个实例做两个品种，报过的错只记一次', () => {
+    const { monitor, push } = rig()
+    const base = twins({ A1: { plan: 'long', held: 'LONG' } })
+    const [plan] = base.strategies
+    const next = (errors: string[]) => ({
+      ...base,
+      strategies: [
+        { ...plan!, errors: [] },
+        { ...plan!, instrumentId: 'ETH-USDT-SWAP.OKX', errors },
+      ],
+    })
+    push(next([]))
+    for (let step = 0; step < 3; step += 1) push(next(['e1']))
+    expect(monitor.snapshot().instances[0]?.health?.errors.count).toBe(1)
   })
 
   it('待认领的仓带条数给交班摘要，没有不带这个键', () => {

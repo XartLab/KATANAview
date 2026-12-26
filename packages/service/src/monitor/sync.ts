@@ -20,29 +20,39 @@ export type InstanceSync = {
 export const belongsTo = (instance: Pick<EngineInstance, 'id'>, row: { strategyId: string }): boolean =>
   row.strategyId === instance.id
 
-const heldSide = (snapshot: EngineSnapshot, instrumentId: string, strategyId: string): 'long' | 'short' | 'flat' => {
-  const position = snapshot.positions.find(
-    (item) => item.instrumentId === instrumentId && item.strategyId === strategyId,
+const held = (snapshot: EngineSnapshot, strategyId: string) =>
+  snapshot.positions.filter(
+    (item) => item.strategyId === strategyId && Number(item.quantity) > 0 && item.positionSide.toLowerCase() !== 'flat',
   )
-  if (!position || !(Number(position.quantity) > 0)) return 'flat'
-  const side = position.positionSide.toLowerCase()
+
+/** 这个策略在这个品种上持有的方向；多空两边都有是 both，跟哪个计划方向都对不上。 */
+const heldSide = (snapshot: EngineSnapshot, instrumentId: string, strategyId: string) => {
+  const sides = new Set(
+    held(snapshot, strategyId)
+      .filter((item) => item.instrumentId === instrumentId)
+      .map((item) => item.positionSide.toLowerCase()),
+  )
+  if (sides.size > 1) return 'both'
+  const [side] = sides
   return side === 'long' || side === 'short' ? side : 'flat'
 }
 
-/** 一个实例的同步状态：没有关联到任何策略时是 unknown（不当作对得上）。 */
+/** 一个实例的同步状态：没有关联到任何策略，或名下有仓的品种这一帧没有策略可对，是 unknown（不当作对得上）。 */
 export function checkInstanceSync(snapshot: EngineSnapshot, instance: EngineInstance): InstanceSync {
   const strategies = snapshot.strategies.filter((strategy) => belongsTo(instance, strategy))
   if (strategies.length === 0) return { instanceId: instance.id, state: 'unknown' }
   for (const strategy of strategies) {
-    const held = heldSide(snapshot, strategy.instrumentId, strategy.strategyId)
-    if (strategy.side !== held)
+    const account = heldSide(snapshot, strategy.instrumentId, strategy.strategyId)
+    if (strategy.side !== account)
       return {
         instanceId: instance.id,
         state: 'unsynced',
-        detail: `${strategy.instrumentId}: strategy ${strategy.side}, account ${held}`,
+        detail: `${strategy.instrumentId}: strategy ${strategy.side}, account ${account}`,
       }
   }
-  return { instanceId: instance.id, state: 'synced' }
+  const planned = new Set(strategies.map((strategy) => strategy.instrumentId))
+  const covered = held(snapshot, instance.id).every((item) => planned.has(item.instrumentId))
+  return { instanceId: instance.id, state: covered ? 'synced' : 'unknown' }
 }
 
 export const checkSync = (snapshot: EngineSnapshot): InstanceSync[] =>

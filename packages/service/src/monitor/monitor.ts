@@ -291,7 +291,13 @@ export function createMonitor(
       }
       const sync = syncs.get(instance.id)
       const syncKey = `instance.unsynced:${instance.id}`
-      if (sync?.state === 'unsynced' && !events.open(syncKey))
+      // 只有真的对上了才解除；这一帧认不出策略不等于恢复。已经停了、名下也没仓的除外，它不会再有策略可对。
+      const settled =
+        sync?.state === 'synced' ||
+        (instance.state === 'stopped' &&
+          !snapshot.positions.some((position) => belongsTo(instance, position) && Number(position.quantity) > 0))
+      if (settled) events.resolve(syncKey)
+      else if (sync?.state === 'unsynced' && !events.open(syncKey))
         events.append({
           tier: 'action',
           code: 'instance.unsynced',
@@ -299,17 +305,10 @@ export function createMonitor(
           detail: sync.detail ?? '',
           key: syncKey,
         })
-      // 只有真的对上了才解除；这一帧认不出策略不等于恢复。已经停了、名下也没仓的除外，它不会再有策略可对。
-      else if (
-        sync?.state === 'synced' ||
-        (instance.state === 'stopped' &&
-          !snapshot.positions.some((position) => belongsTo(instance, position) && Number(position.quantity) > 0))
-      )
-        events.resolve(syncKey)
       // 策略报的错：每个策略的错误数涨了几个就记几次（桥的 errors 是累积的列表，最多 100 条；变短当作清空重来）。
       for (const strategy of snapshot.strategies) {
         if (!belongsTo(instance, strategy)) continue
-        const key = `${instance.id}|${strategy.strategyId}`
+        const key = `${strategy.strategyId}|${strategy.instrumentId}`
         const known = errorsSeen.get(key)
         const count = strategy.errors.length
         errorsSeen.set(key, count)
@@ -326,7 +325,12 @@ export function createMonitor(
       }
     }
     for (const component of health.snapshot())
-      if (component.kind === 'instance' && !ids.has(component.id)) health.forget(component.id)
+      if (component.kind === 'instance' && !ids.has(component.id)) {
+        health.forget(component.id)
+        // 实例删了，它的告警没有对象了；留下的仓由运行中心的余仓列表接着提示。
+        for (const code of ['instance.error', 'instance.riskPaused', 'instance.unsynced'])
+          events.resolve(`${code}:${component.name}`)
+      }
   }
 
   if (inputs.engine) {

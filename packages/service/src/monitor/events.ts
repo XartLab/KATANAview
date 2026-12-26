@@ -70,7 +70,11 @@ export function createEventLog(
         resolvedAt: null,
       }
       events.push(event)
-      if (events.length > MAX_EVENTS) events.shift()
+      if (events.length > MAX_EVENTS) {
+        // 还没解除、等人处理的不挤掉：挤掉就再也不提醒了
+        const spare = events.findIndex((item) => !(item.tier === 'action' && item.key && item.resolvedAt === null))
+        events.splice(Math.max(0, spare), 1)
+      }
       for (const listener of listeners) listener(event)
       return event
     },
