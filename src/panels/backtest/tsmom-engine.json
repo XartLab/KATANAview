@@ -1,6 +1,6 @@
 {
-  "source": "k-atana 9b92729f4 backend/app/strategies/crypto_tsmom",
-  "version": "63bb28ef4c0d",
+  "source": "k-atana 49ed53771 backend/app/strategies/crypto_tsmom",
+  "version": "053d75f15417",
   "params": {
     "bar": "1-MINUTE-LAST-INTERNAL",
     "sides": "long",
@@ -186,7 +186,16 @@
     }
   ],
   "versions": {
-    "same": ["241897166feb", "49c32a8ed4d2", "519a76dc25da", "63bb28ef4c0d", "ddace0f26d4f"],
+    "same": [
+      "053d75f15417",
+      "241897166feb",
+      "2500ebd4cf42",
+      "2c4c96ebe00e",
+      "49c32a8ed4d2",
+      "519a76dc25da",
+      "63bb28ef4c0d",
+      "ddace0f26d4f"
+    ],
     "different": [
       "0129d4f3470d",
       "0152161b7e94",

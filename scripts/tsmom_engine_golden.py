@@ -289,7 +289,7 @@ def main() -> int:
         fresh["versions"] = versions(git, args.ref, prices, fresh_runs)
         GOLDEN.write_text(json.dumps(fresh, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
         same, different = (len(fresh["versions"][key]) for key in ("same", "different"))
-        print(f"写好 {GOLDEN}：{fresh['version']}；历史版本规则一样的 {same} 个，不一样的 {different} 个")
+        print(f"写好 {GOLDEN}：{fresh['version']}；历史版本规则一样的 {same} 个，不一样的 {different} 个。再跑 pnpm exec vp check --fix src/panels/backtest/tsmom-engine.json 排版")
         return 0
     saved = json.loads(GOLDEN.read_text(encoding="utf-8"))
     names = {"params": "参数", "declared": "策略说明", "closes": "收盘价", "runs": "仓位"}
