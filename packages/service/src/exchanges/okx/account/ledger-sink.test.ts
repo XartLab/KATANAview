@@ -62,7 +62,7 @@ describe('OKX 账户回报：数量换成基础币', () => {
   it('BTC-USDT-SWAP 面值 0.01：3 张 = 0.03 BTC（持仓、成交、委托都一样；空仓带负号）', () => {
     expect(
       reportedPositions({ positions: [position(), position({ id: 'P-2', side: 'short' })] } as never, metas),
-    ).toMatchObject([{ qty: '0.03' }, { qty: '-0.03' }])
+    ).toMatchObject({ positions: [{ qty: '0.03' }, { qty: '-0.03' }], unsized: [] })
     expect(reportedFill(fill(), metas)).toMatchObject({ qty: '0.03', price: '60000' })
     expect(reportedOrder(order(), metas)).toMatchObject({ qty: '0.03', filledQty: '0.01', price: '60000' })
   })
@@ -76,7 +76,12 @@ describe('OKX 账户回报：数量换成基础币', () => {
   it('目录里没有的品种、反向合约没有价格：换算不了，这一条不报（不猜单位）', () => {
     expect(reportedFill(fill({ ref: 'XYZ.OKX' }), metas)).toBeNull()
     expect(reportedOrder(order({ ref: INVERSE, price: null, avgFillPrice: null }), metas)).toBeNull()
-    expect(reportedPositions({ positions: [position({ ref: 'XYZ.OKX' })] } as never, metas)).toEqual([])
+  })
+
+  it('持仓换算不了数量也要报有仓；连品种都认不出，说明这一份不全', () => {
+    const report = (ref: string | null) => reportedPositions({ positions: [position({ ref })] } as never, metas)
+    expect(report('XYZ.OKX')).toEqual({ positions: [], unsized: ['XYZ.OKX'] })
+    expect(report(null)).toEqual({ positions: [], unsized: [], positionsUnsure: true })
   })
 })
 

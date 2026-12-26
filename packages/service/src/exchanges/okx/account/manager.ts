@@ -856,7 +856,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       const identity = identityOf(config.uid, activeEnv)
       const increment = {
         ...incrementOf(orders, fills, hedge, metas, balances),
-        ...(moved ? { positions: reportedPositions(moved, metas) } : {}),
+        ...(moved ? reportedPositions(moved, metas) : {}),
       }
       // 括号单触发出来的单要先知道触发的是止盈还是止损：推送里没有 actualSide 就先去查（#2341）。
       // 只扣住这几个号的触发单回报；别的委托、成交、余额照常先写，查询慢或挂住也不挡它们。

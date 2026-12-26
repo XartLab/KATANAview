@@ -113,19 +113,31 @@ export function reportedFill(fill: AccountFill, metas: MetaByRef): ReportedFill 
 
 const present = <T>(item: T | null): item is T => item !== null
 
-export function reportedPositions(state: AccountState, metas: MetaByRef): ReportedPosition[] {
-  return state.positions.flatMap((position) => {
-    if (!position.ref) return []
+/** 现在全部的持仓。算不出数量的（缺合约规格）只报品种，认不出品种的只报「有」：漏了它们，台账会当成已经平掉。 */
+export function reportedPositions(
+  state: AccountState,
+  metas: MetaByRef,
+): Required<Pick<VenueSnapshot, 'positions' | 'unsized'>> & Pick<VenueSnapshot, 'positionsUnsure'> {
+  const positions: ReportedPosition[] = []
+  const unsized: string[] = []
+  let unsure = false
+  for (const position of state.positions) {
+    if (!position.ref) {
+      unsure = true
+      continue
+    }
     const size = inBase(metas, position.ref, position.size, position.avgPrice)
-    if (size === null) return []
-    return [
-      {
-        instrument: position.ref,
-        qty: decimalOf(position.side === 'long' ? size : -size),
-        avgPrice: position.avgPrice === null ? null : decimalOf(position.avgPrice),
-      },
-    ]
-  })
+    if (size === null) {
+      unsized.push(position.ref)
+      continue
+    }
+    positions.push({
+      instrument: position.ref,
+      qty: decimalOf(position.side === 'long' ? size : -size),
+      avgPrice: position.avgPrice === null ? null : decimalOf(position.avgPrice),
+    })
+  }
+  return { positions, unsized, ...(unsure ? { positionsUnsure: true } : {}) }
 }
 
 /** 余额与权益（数字写成十进制字符串）；还没读到余额（总权益没有、也没有币种）是 null。 */
@@ -215,7 +227,7 @@ export function snapshotOf(state: AccountState, metas: MetaByRef, at: number, ro
         reportedFill(fill.clientId ? fill : { ...fill, clientId: clientOfOrder.get(fill.orderId) ?? '' }, metas),
       )
       .filter(present),
-    positions: reportedPositions(state, metas),
+    ...reportedPositions(state, metas),
     balances: reportedBalances(state),
     level: state.config?.level ?? null,
     hedge: isHedge(state.config),

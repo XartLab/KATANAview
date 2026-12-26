@@ -558,8 +558,8 @@ export function createGateway(deps: GatewayDeps) {
       return result
     },
     checkedTo: (identity) => reportsOf(identity).checkedTo(identity),
-    exchangeFlat: (accountId, instrument) =>
-      [okxReports, qmtReports].some((item) => item.exchangeFlat(accountId, instrument)),
+    exchangePosition: (accountId, instrument) =>
+      okxReports.exchangePosition(accountId, instrument) ?? qmtReports.exchangePosition(accountId, instrument),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
     cacheSize: () => {
       const sizes = [okxReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())
@@ -1795,14 +1795,15 @@ export function createGateway(deps: GatewayDeps) {
   function isFlat(account: Account, instrument: string, since: number): boolean {
     if (account.positionMode === 'hedge') return false
     const mismatch = account.venue?.mismatch.find((item) => item.instrument === instrument)
-    if (mismatch && !dec(mismatch.theirs).isZero() && !reports.exchangeFlat(account.id, instrument)) return false
+    if (mismatch && !dec(mismatch.theirs).isZero() && reports.exchangePosition(account.id, instrument) !== 'zero')
+      return false
     return ordersOf(account.id).every(
       (order) => order.instrument !== instrument || order.createdAt < since || exits.booked(order),
     )
   }
 
   /**
-   * 台账说仓位没了，能不能据此撤单（#1992）。合约交易所会报仓位：对账时对不上的，或最近一次没核全的，只要它这次连上以后报的也是零就行，跟别的品种没读全无关。
+   * 台账说仓位没了，能不能据此撤单（#1992）。合约交易所会报仓位：对账时对不上的，或最近一次没核全的，只要它这次连上以后报的也是零就行，跟别的品种没读全无关。有仓位但算不出数量的不撤。
    * 现货不报仓位，看成交核对记录。
    */
   function mayClear(account: Account, instrument: string, since: number): boolean {
@@ -1811,7 +1812,8 @@ export function createGateway(deps: GatewayDeps) {
     ).filter((run) => run.layer === 'trades')
     if (ensureSpec(instrument)?.kind === 'spot') return spotFlatIsSure(runs, instrument, since)
     const sure = !runs[0]?.gaps?.length && !account.venue?.mismatch.some((item) => item.instrument === instrument)
-    return sure || reports.exchangeFlat(account.id, instrument)
+    const theirs = reports.exchangePosition(account.id, instrument)
+    return theirs === 'zero' || (sure && theirs !== 'unsure')
   }
 
   /** 平仓前先撤的限价单（数量 @ 价格），抢先成交了的不算。 */

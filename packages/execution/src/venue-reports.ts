@@ -115,6 +115,8 @@ export type VenueSnapshot = {
   positions: ReportedPosition[]
   /** 还有仓、但缺规格算不出数量的品种：不能当成空仓去补齐，只标不符。 */
   unsized?: readonly string[]
+  /** 有认不出品种的仓位：这一份不能用来判断哪个品种是零。 */
+  positionsUnsure?: true
   /** 账户层级的原值（OKX acctLv）；没读到是 null / 不给。 */
   level?: string | null
   /** 交易所报来的余额与权益；这一次没拿到是 null（台账里上一份留着）。 */
@@ -153,8 +155,10 @@ export type VenueIncrement = {
   hedge: boolean
   /** 余额推送：带上现在全部的余额（合并后的），不是只有变了的币种。 */
   balances?: ReportedBalances | null
-  /** 持仓推送：带上现在全部的持仓，没列出来的就是零。 */
+  /** 持仓推送：带上现在全部的持仓，没列出来的就是零。unsized、positionsUnsure 同 VenueSnapshot，跟着它一起给。 */
   positions?: readonly ReportedPosition[]
+  unsized?: readonly string[]
+  positionsUnsure?: true
 }
 
 export type VenueOutcome = {
@@ -414,12 +418,18 @@ export function createVenueReports(deps: VenueReportsDeps) {
     deps.transaction(() => {
       const at = deps.now()
       for (const account of accounts())
-        if (
-          (!provider || account.external?.provider === provider) &&
-          account.venue &&
-          account.venue.link !== 'disconnected'
-        )
-          setVenue(account, { ...account.venue, link: 'disconnected', linkAt: at })
+        if ((!provider || account.external?.provider === provider) && account.venue) {
+          const venue = account.venue
+          const live = venue.link !== 'disconnected'
+          // 趁 linkAt 还没被这次启动盖掉，先把旧账户的起点定下来（只有 OKX 核对成交）
+          const legacy = account.external?.provider === 'okx' && isLegacy(venue)
+          if (live || legacy)
+            setVenue(account, {
+              ...venue,
+              ...(live ? { link: 'disconnected' as const, linkAt: at } : {}),
+              ...(legacy ? { managedFrom: managedSince(account, venue) } : {}),
+            })
+        }
     })
     deps.changed()
   }
@@ -750,13 +760,37 @@ export function createVenueReports(deps: VenueReportsDeps) {
       (run) => run.layer === 'trades',
     )
 
-  /** 交易所现在报着仓位的合约，一个账户一份：连上以后的快照给一整份，之后跟着持仓推送换；断开就没有了。 */
-  const holding = new Map<string, ReadonlySet<string>>()
-  const hold = (account: Account, positions: readonly ReportedPosition[]) =>
-    holding.set(account.id, new Set(positions.filter((item) => !dec(item.qty).isZero()).map((item) => item.instrument)))
-  /** 这次连上以后，交易所报这个合约的仓位是零；没报过不算。 */
-  const exchangeFlat = (accountId: string, instrument: string): boolean =>
-    holding.get(accountId)?.has(instrument) === false
+  /** 交易所现在报着仓位的合约，一个账户一份：连上以后的快照给一整份，之后跟着持仓推送换；断开就没有了。null 是这份里有认不出品种的。 */
+  const holding = new Map<string, { sized: ReadonlySet<string>; unsized: ReadonlySet<string> } | null>()
+  const hold = (account: Account, data: Pick<VenueIncrement, 'positions' | 'unsized' | 'positionsUnsure'>) =>
+    holding.set(
+      account.id,
+      data.positionsUnsure
+        ? null
+        : {
+            sized: new Set(data.positions?.filter((item) => !dec(item.qty).isZero()).map((item) => item.instrument)),
+            unsized: new Set(data.unsized),
+          },
+    )
+  /** 这次连上以后，交易所报的这个合约的仓位：zero 是零；held 有；unsure 说不准（有但算不出数量，或有认不出品种的）；没报过是 null。 */
+  function exchangePosition(accountId: string, instrument: string): 'zero' | 'held' | 'unsure' | null {
+    const now = holding.get(accountId)
+    if (now === undefined) return null
+    if (now === null || now.unsized.has(instrument)) return 'unsure'
+    return now.sized.has(instrument) ? 'held' : 'zero'
+  }
+
+  /**
+   * 旧版同步过、没记「从哪一刻开始管」的账户，缺口从哪里算起：最近一笔从交易所收来的成交；没有就是最近一次断开（上次异常停机没记断开的，
+   * 从连上那一刻算）；都没有就从建账户算。往早里算，宁可多写一段没核。
+   */
+  function managedSince(account: Account, venue: VenueMeta): number {
+    const trades = ledger.queryAll({ kind: 'trades', account: account.id }) as Trade[]
+    const last = trades.reduce((most, item) => (item.kind === 'fill' ? Math.max(most, item.time) : most), 0)
+    return last || venue.linkAt || account.createdAt
+  }
+  const isLegacy = (venue: VenueMeta) =>
+    venue.baselined && venue.managedFrom === undefined && venue.checkedTo === undefined
 
   /** 期初仓位推断在哪一刻：这一刻和更早的成交已经算在里面。第一次同步定下来，以后不变；没有这条界线是 0。 */
   function baseOf(account: Account, venue: VenueMeta, audit: FillAudit | undefined): number | undefined {
@@ -816,7 +850,14 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!ensured) return
       const account = syncMode(ensured, data.hedge)
       const venue = venueOf(account)
-      hold(account, data.positions)
+      const managedFrom =
+        venue.managedFrom ??
+        (!venue.baselined
+          ? (data.audit?.mark ?? data.at)
+          : data.audit && isLegacy(venue)
+            ? managedSince(account, venue)
+            : undefined)
+      hold(account, data)
       // 第一次同步有合约成交读不出来：它可能已经在交易所的仓位里，这时补期初，读出来以后就算了两遍。等读得出那一轮再定
       const deferred = !venue.baselined && data.audit?.openingUnsure === true
       const baseAt = deferred ? undefined : baseOf(account, venue, data.audit)
@@ -849,7 +890,6 @@ export function createVenueReports(deps: VenueReportsDeps) {
         outcome.fills += aligned.fills
         mismatch = aligned.mismatch
       }
-      const managedFrom = venue.managedFrom ?? (venue.baselined ? undefined : (data.audit?.mark ?? data.at))
       const fresh = findAccount(identity) ?? account
       setVenue(fresh, {
         link: 'connected',
@@ -876,7 +916,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
             rejected,
             known: (instrument) => deps.ensureSpec(instrument) !== null,
             hedge: data.hedge,
-            checkedTo: venue.checkedTo ?? venue.managedFrom ?? null,
+            checkedTo: venue.checkedTo ?? (venue.baselined ? managedFrom : venue.managedFrom) ?? null,
             first: !venue.baselined && !deferred,
             baseAt: baseAt ?? 0,
             previous: past[0]?.diffs ?? [],
@@ -948,7 +988,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!account) return
       const orders = writeOrders(account, data.orders)
       writeAlgos(account, data.algos ?? [])
-      if (data.positions) hold(account, data.positions)
+      if (data.positions) hold(account, data)
       outcome.orders = orders.written
       outcome.dropped += orders.dropped
       if (!data.hedge) {
@@ -972,7 +1012,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   /** 认腿缓存里现在有几条（测试看收尾时清没清）。 */
   const cacheSize = () => ({ sides: sides.size, legClaims: legClaims.size })
 
-  return { link, startup, snapshot, update, checkedTo, exchangeFlat, unresolvedSides, cacheSize }
+  return { link, startup, snapshot, update, checkedTo, exchangePosition, unresolvedSides, cacheSize }
 }
 
 export type VenueReports = ReturnType<typeof createVenueReports>
