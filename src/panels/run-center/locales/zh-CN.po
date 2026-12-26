@@ -279,6 +279,15 @@ msgstr "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的�
 msgid "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。"
 msgstr "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。"
 
+#. placeholder {0}: pauseMessage ?? '—'
+#: src/panels/run-center/run-center-model.ts
+msgid "{id} 已经挂上，可能还在跑：回撤线没设上，替你暂停也没成功。请马上在实例列表里停止它。暂停没成功的原因：{0}。没设上的原因：{message}"
+msgstr "{id} 已经挂上，可能还在跑：回撤线没设上，替你暂停也没成功。请马上在实例列表里停止它。暂停没成功的原因：{0}。没设上的原因：{message}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{id} 已经挂上，现在已暂停：回撤线没设上。先修好额度档案，在实例里设好回撤线、核对两项限额，再恢复；不要就停止并删除。原因：{message}"
+msgstr "{id} 已经挂上，现在已暂停：回撤线没设上。先修好额度档案，在实例里设好回撤线、核对两项限额，再恢复；不要就停止并删除。原因：{message}"
+
 #: src/panels/run-center/attention-model.ts
 msgid "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
 msgstr "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
@@ -1362,6 +1371,10 @@ msgstr "启动策略"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "启动预估与限额（两项必填）"
 msgstr "启动预估与限额（两项必填）"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "启动预估与限额（两项必填） · 限额改了，正在重新预估…"
+msgstr "启动预估与限额（两项必填） · 限额改了，正在重新预估…"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -4579,6 +4592,10 @@ msgstr "限额"
 #: src/panels/run-center/InstancesView.tsx
 msgid "限额 {0}"
 msgstr "限额 {0}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "限额和回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：{message}"
+msgstr "限额和回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：{message}"
 
 #: src/panels/run-center/Channels.tsx
 msgid "隐藏"

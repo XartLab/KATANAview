@@ -639,6 +639,7 @@ const interventionSchema = z
     recorded_at: z.union([ms, z.string().max(64)]),
     action: name,
     source: name,
+    instance: name.nullish(),
     reason: prose(ENGINE_PROSE_MAX),
     outcome: name.optional(),
   })
@@ -648,6 +649,7 @@ const interventionSchema = z
       recordedAt: Number.isFinite(at) ? at : null,
       action: i.action,
       source: i.source,
+      ...(i.instance ? { instance: i.instance } : {}),
       reason: i.reason,
       outcome: i.outcome ?? 'succeeded',
     }
@@ -995,15 +997,25 @@ export type EngineCatalogResult = { ok: true; catalog: EngineAttachCatalog } | {
  * 挂策略的结果：成功带新实例的编号；服务自己拦下的带 invalid（没转发给引擎）。
  * limits_unsupported：引擎太旧、不认限额，没有启动。limits_not_applied：实例挂上了，但引擎报的限额跟要的不一样；
  * unanswered：指令发出去了、没等到回执，引擎可能已经挂上，要人去核对。
+ * budget_unavailable：要求的限额存不下，没有启动。budget_not_saved：实例挂上了、回撤线却没存上，message 是没存上的原因，
+ * 没停住时 pauseMessage 是停不住的原因。
  * paused 说服务替人暂停成功没有，applied 是引擎实际报的（一直没报是 null）。
  */
 export type EngineCreateResult =
-  | { ok: true; id: string; budget?: EngineBudgetResult }
+  | { ok: true; id: string; budget?: Extract<EngineBudgetResult, { ok: true }> }
   | {
       ok: false
       message: string
-      error?: 'invalid' | 'limits_unsupported' | 'unanswered'
+      error?: 'invalid' | 'limits_unsupported' | 'unanswered' | 'budget_unavailable'
       fields?: Record<string, string>
+    }
+  | {
+      ok: false
+      message: string
+      error: 'budget_not_saved'
+      id: string
+      paused: boolean
+      pauseMessage?: string
     }
   | {
       ok: false
@@ -1092,8 +1104,13 @@ export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean 
   instance.state === 'running' || instance.state === 'entries_stopped' || instance.state === 'unknown'
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
-/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），不转发给引擎。 */
-export type EngineInstanceResult = EngineStopResult | { ok: false; error: 'trading_locked'; message: string }
+/** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
+export type EngineLimitGap = { field: EngineCapField | 'drawdownStop'; required: string; actual: string | null }
+/** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），启动时要求的限额没到位也拒（limits_missing，missing 是哪几项），存档读不出来、不知道要求过什么也拒（limits_unreadable），都不转发给引擎。 */
+export type EngineInstanceResult =
+  | EngineStopResult
+  | { ok: false; error: 'trading_locked' | 'limits_unreadable'; message: string }
+  | { ok: false; error: 'limits_missing'; message: string; missing: EngineLimitGap[] }
 
 /** setParams 的结果：引擎的回执，或服务自己拦下的（没有转发）。 */
 export type EngineSetParamsResult =
