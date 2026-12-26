@@ -51,6 +51,8 @@ export type BookLeaf = {
   instrument: string
   /** 记账的腿：净持仓账户是 net，对冲账户多头、空头各一行。 */
   leg: Leg
+  /** OKX 的永续：全仓还是逐仓，各一行。 */
+  mode?: 'cross' | 'isolated'
   /** 有仓位（数量不是 0）。只有在途委托、还没成交的品种也有一行，held 是 false。 */
   held: boolean
   /** 有符号数量：多头正、空头负。 */
@@ -244,7 +246,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
     const head = base(
       position.accountId,
       position.instrument,
-      `${position.accountId}\u0000${position.instrument}\u0000${position.leg}`,
+      `${position.accountId}\u0000${position.instrument}\u0000${position.leg}${position.mode ? `\u0000${position.mode}` : ''}`,
       position.leg,
     )
     if (!head) continue
@@ -252,6 +254,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
     const pnl = positionPnlAt(position, spec, common.last)
     leaves.push({
       ...common,
+      ...(position.mode ? { mode: position.mode } : {}),
       held: true,
       qty: position.qty,
       ...sellableFields(input.sellable?.(position) ?? null, position.qty),

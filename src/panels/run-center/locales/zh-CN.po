@@ -17,6 +17,7 @@ msgstr "，触发价 {0}"
 msgid "，限价 {0}"
 msgstr "，限价 {0}"
 
+#: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "、"
@@ -259,6 +260,10 @@ msgstr "{0}填 {value}，{problem}"
 #: src/panels/run-center/MonitorView.tsx
 msgid "{actions} 条告警未解除"
 msgstr "{actions} 条告警未解除"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "{closing, plural, one {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了} other {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了}}"
+msgstr "{closing, plural, one {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了} other {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了}}"
 
 #: src/panels/run-center/InstancePositions.tsx
 msgid "{code} {side} {quantity}（原量）"
@@ -765,6 +770,10 @@ msgstr "交易所：{0}"
 msgid "交易所单号"
 msgstr "交易所单号"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "交易所核对"
+msgstr "交易所核对"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
 msgstr "交易所止损单"
@@ -806,6 +815,7 @@ msgstr "今日盈亏和今日成交：今天成交，不含隔夜仓"
 msgid "从现在起静默"
 msgstr "从现在起静默"
 
+#: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/StopLeftovers.tsx
@@ -1053,6 +1063,10 @@ msgstr "入场"
 msgid "入账"
 msgstr "入账"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "全仓"
+msgstr "全仓"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "全屏"
 msgstr "全屏"
@@ -1226,6 +1240,10 @@ msgstr "写进引擎的干预日志；不填也能停，引擎记「未填」。
 #: src/panels/run-center/InstancesView.tsx
 msgid "写进引擎的干预日志；不填也能发。"
 msgstr "写进引擎的干预日志；不填也能发。"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "冰山委托"
+msgstr "冰山委托"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "冷却已到：可以确认放宽，7 天内不确认就作废"
@@ -1669,6 +1687,10 @@ msgstr "告警规则…"
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
 msgstr "命令行"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话，要重新挂"
+msgstr "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话，要重新挂"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -2317,6 +2339,10 @@ msgstr "平仓 {quantity}，成交价 {price}"
 msgid "平仓均价"
 msgstr "平仓均价"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "平仓方向的单"
+msgstr "平仓方向的单"
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "平仓笔数"
 msgstr "平仓笔数"
@@ -2596,6 +2622,10 @@ msgstr "引擎里的策略跟回测有差别："
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎锁（{lock}）"
 msgstr "引擎锁（{lock}）"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "张"
+msgstr "张"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
@@ -3299,6 +3329,10 @@ msgstr "时间"
 msgid "时间不明"
 msgstr "时间不明"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "时间加权委托"
+msgstr "时间加权委托"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "时间带"
 msgstr "时间带"
@@ -3327,6 +3361,14 @@ msgstr "显示全部 {0} 条"
 #: src/panels/run-center/MonitorView.tsx
 msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 msgstr "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "普通挂单"
+msgstr "普通挂单"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "智能冰山委托"
+msgstr "智能冰山委托"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -3620,6 +3662,10 @@ msgstr "止损限价单"
 msgid "止盈"
 msgstr "止盈"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "止盈止损和 OCO"
+msgstr "止盈止损和 OCO"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "正值为不利滑点，负值为有利滑点"
 msgstr "正值为不利滑点，负值为有利滑点"
@@ -3906,6 +3952,14 @@ msgstr "没等到引擎回话，策略可能已经启动。先到运行中心看
 #: src/panels/run-center/RunLog.tsx
 msgid "没等到页面，没执行"
 msgstr "没等到页面，没执行"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "没能从 OKX 确认，请到交易所看"
+msgstr "没能从 OKX 确认，请到交易所看"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "没能从 OKX 确认：{unread}没读到，请到交易所看"
+msgstr "没能从 OKX 确认：{unread}没读到，请到交易所看"
 
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
@@ -4297,6 +4351,10 @@ msgstr "离回撤线"
 msgid "离回撤线还有多远"
 msgstr "离回撤线还有多远"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "移动止损"
+msgstr "移动止损"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -4590,6 +4648,10 @@ msgstr "触线后暂停"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "计划委托"
+msgstr "计划委托"
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
@@ -5109,6 +5171,10 @@ msgstr "追踪"
 msgid "追踪 {label}"
 msgstr "追踪 {label}"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "追逐限价委托"
+msgstr "追逐限价委托"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "退役"
 msgstr "退役"
@@ -5128,6 +5194,10 @@ msgstr "选择策略"
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "选的渠道都不在了，没有可预览的消息"
 msgstr "选的渠道都不在了，没有可预览的消息"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "逐仓"
+msgstr "逐仓"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "逐单撤单"

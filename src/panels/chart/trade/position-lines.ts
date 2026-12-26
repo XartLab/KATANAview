@@ -127,7 +127,8 @@ export function entryPnlAt(
 }
 
 /** 持仓线的输入：回放账户的是 POSITION_LINE；只读的各自一个 id（对冲账户两条腿各一条）。 */
-export const readOnlyLineId = (row: PositionRow) => `trade:ro:${row.accountId}:${row.leg}`
+export const readOnlyLineId = (row: PositionRow) =>
+  `trade:ro:${row.accountId}:${row.leg}${row.mode ? `:${row.mode}` : ''}`
 
 export function positionInput(
   row: PositionRow,

@@ -35,7 +35,8 @@ class KatanaRestClient extends RestClient {
 export type OkxPlaceParams = {
   instId: string
   tdMode: 'cash' | 'cross' | 'isolated'
-  clOrdId: string
+  /** 台账里有的单才带；急停、没连着时的平仓直接发，台账靠回报认。 */
+  clOrdId?: string
   tag: string
   side: 'buy' | 'sell'
   posSide?: 'long' | 'short'
@@ -76,7 +77,9 @@ export type OkxAttachAlgo = {
  * 那种由网关代管（gateway.ts 的 setBrackets）。
  */
 export type OkxAmendAttachAlgo = {
-  attachAlgoClOrdId: string
+  attachAlgoClOrdId?: string
+  /** 不是我们挂的没有客户端号，用交易所的。 */
+  attachAlgoId?: string
   newTpTriggerPx?: string
   newTpOrdPx?: string
   newTpTriggerPxType?: OkxTriggerPxType
@@ -144,13 +147,14 @@ export type OkxTradeRest = {
   submit(params: OkxPlaceParams): Promise<TradeOutcome<OkxAck>>
   /** 我们下的单按 clOrdId，别的程序下的按 ordId。 */
   cancel(params: { instId: string } & ({ clOrdId: string } | { ordId: string })): Promise<TradeOutcome<OkxAck>>
-  amend(params: {
-    instId: string
-    clOrdId: string
-    newSz?: string
-    newPx?: string
-    attachAlgoOrds?: OkxAmendAttachAlgo[]
-  }): Promise<TradeOutcome<OkxAck>>
+  amend(
+    params: {
+      instId: string
+      newSz?: string
+      newPx?: string
+      attachAlgoOrds?: OkxAmendAttachAlgo[]
+    } & ({ clOrdId: string } | { ordId: string }),
+  ): Promise<TradeOutcome<OkxAck>>
   /** 撤算法单（随单挂的止盈止损）：用 algoId，没有就用我们给的 attachAlgoClOrdId。 */
   cancelAlgo(params: {
     instId: string

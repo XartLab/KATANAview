@@ -585,6 +585,10 @@ msgstr "Select a template first"
 msgid "先选中或新建一个模板"
 msgstr "Select or create a template first"
 
+#: src/panels/kit/order/held-books.ts
+msgid "全仓"
+msgstr "Cross"
+
 #: src/panels/kit/table/CnSegmentNav.tsx
 msgid "全部"
 msgstr "All"
@@ -890,6 +894,11 @@ msgstr "Remove as default for new panels: {name}"
 msgid "另存为新模板…"
 msgstr "Save as new template…"
 
+#. placeholder {0}: each.join('、')
+#: src/panels/kit/order/held-books.ts
+msgid "另有{0}"
+msgstr "also {0}"
+
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "只取一次（不定时刷新）"
 msgstr "Fetched once (no scheduled refresh)"
@@ -1080,6 +1089,10 @@ msgstr "Copy"
 #: src/panels/kit/order/trace/TraceDetail.tsx
 msgid "复制{label}"
 msgstr "Copy {label}"
+
+#: src/panels/kit/order/held-books.ts
+msgid "多 {size}"
+msgstr "Long {size}"
 
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
@@ -1782,6 +1795,10 @@ msgstr "Change symbol…"
 msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 msgstr "{count} stretches of trades are not stored; the latest is {from} to {to}"
 
+#: src/panels/kit/order/position-action.ts
+msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+msgstr "There are cross and isolated positions. Reverse one at a time from the positions table."
+
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"
 msgstr "An account is not in the ledger"
@@ -2282,6 +2299,10 @@ msgstr "STAR Market"
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "移除"
 msgstr "Remove"
+
+#: src/panels/kit/order/held-books.ts
+msgid "空 {size}"
+msgstr "Short {size}"
 
 #: src/panels/kit/order/confirm-rule.ts
 msgid "空着不确认"
@@ -2827,6 +2848,10 @@ msgstr "Select an instrument to see \"{0}\""
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "选择品种"
 msgstr "Select instrument"
+
+#: src/panels/kit/order/held-books.ts
+msgid "逐仓"
+msgstr "Isolated"
 
 #. placeholder {0}: spanText(coverage.at - coverage.from)
 #: src/panels/kit/order/recorded-text.ts

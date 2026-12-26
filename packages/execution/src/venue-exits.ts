@@ -21,6 +21,7 @@ import {
   type LedgerAction,
   type LedgerResult,
   type Logger,
+  type MarginMode,
   type Order,
   type Side,
   type Trade,
@@ -64,6 +65,14 @@ type Task = {
   openId: string | null
   /** free 等现货的卖单撤掉、余额解冻；closing 等平仓单的结果；flat 等旧单撤干净再反向开；settle 是现货没卖掉，把卖单挂回。 */
   phase: 'free' | 'closing' | 'flat' | 'settle'
+  /** 反手的那份仓位押在哪种保证金下。 */
+  marginMode?: MarginMode
+  /** 同一个合约还有另一份仓位（全仓、逐仓各一份）：台账只有净数，归零、残留的单都没法按这一份看，平仓单全部成交就算平了。 */
+  shared?: boolean
+  /** 反向开之前要等它们没了的单；不给是这个品种挂着的全部。 */
+  hanging?: string[]
+  /** 现货：人要卖的数量，和下单那一刻台账的持仓；撤卖单的工夫里它们抢先卖掉的要扣掉。 */
+  sale?: { qty: Dec; held: Dec }
   timer: ReturnType<typeof setTimeout> | null
   expired: boolean
 }
@@ -135,7 +144,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
   }
 
   /** ids 里第一张是发出去的那张；有第二张就是同一项里的另一边。 */
-  function send(ids: readonly string[], qty: string, oco?: VenueOrderIn['oco']): boolean {
+  function send(
+    ids: readonly string[],
+    qty: string,
+    { oco, marginMode }: Pick<VenueOrderIn, 'oco' | 'marginMode'> = {},
+  ): boolean {
     const order = orderOf(ids[0] ?? '')
     const account = order ? deps.accountOf(order.accountId) : undefined
     const target = account ? deps.venueFor(account) : undefined
@@ -158,6 +171,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         tif: 'GTC',
         ...(order.reduceOnly ? { reduceOnly: true } : {}),
         ...(oco ? { oco } : {}),
+        ...(marginMode ? { marginMode } : {}),
       },
       account,
     )
@@ -196,12 +210,18 @@ export function createVenueExits(deps: VenueExitsDeps) {
   }
 
   /** 平仓单已经发出去了：记下成交以后要反向开的那张。 */
-  function reverse(account: Account, target: Venue, closeId: string, comment: string): string | null {
+  function reverse(
+    account: Account,
+    target: Venue,
+    closeId: string,
+    comment: string,
+    book: Pick<Task, 'marginMode' | 'shared' | 'hanging'> = {},
+  ): string | null {
     const close = orderOf(closeId)!
     const { instrument, side, qty } = close
     for (const order of ordersOf(account.id)) if (order.instrument === instrument) failed.delete(order.id)
     const openId = stage(account, target, [{ instrument, side, qty, comment }])?.[0] ?? null
-    if (openId !== null) start({ accountId: account.id, instrument, closeId, openId, phase: 'closing' })
+    if (openId !== null) start({ accountId: account.id, instrument, closeId, openId, phase: 'closing', ...book })
     step()
     return openId
   }
@@ -224,15 +244,23 @@ export function createVenueExits(deps: VenueExitsDeps) {
     target: Venue,
     instrument: string,
     occupying: readonly Order[],
+    size: Dec,
     comment: string,
   ): GatewayResult {
-    const qty = canon(deps.heldOf(account.id, instrument))
+    const qty = canon(size)
     const freed = occupying.map(({ id }) => ({ id }))
     const closeId = stage(account, target, [
       { instrument, side: 'sell', qty, reduceOnly: true, comment, ...(freed.length > 0 ? { freed } : {}) },
     ])?.[0]
     if (!closeId) return reject('ledger', /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' })
-    const task = start({ accountId: account.id, instrument, closeId, openId: null, phase: 'free' })
+    const task = start({
+      accountId: account.id,
+      instrument,
+      closeId,
+      openId: null,
+      phase: 'free',
+      sale: { qty: size, held: deps.heldOf(account.id, instrument) },
+    })
     arm(task)
     for (const order of occupying) failed.delete(order.id)
     for (const order of occupying) {
@@ -298,7 +326,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
     }
     const account = deps.accountOf(task.accountId)
     const target = account ? deps.venueFor(account) : undefined
-    const held = deps.heldOf(task.accountId, task.instrument)
+    const now = deps.heldOf(task.accountId, task.instrument)
+    const held = task.sale ? D.min(task.sale.qty, task.sale.qty.plus(now).minus(task.sale.held)) : now
     if (!account || !target || !held.gt(0)) return give('撤单的时候仓位已经没有了，不用再平', 'canceled')
     const available = availableOf(account, task.instrument)
     if (available?.lt(held) && !task.expired) return
@@ -343,10 +372,13 @@ export function createVenueExits(deps: VenueExitsDeps) {
       finish(task)
     }
     const held = deps.heldOf(task.accountId, task.instrument)
-    if (!held.isZero())
+    if (!task.shared && !held.isZero())
       return halt(`别的单也成交了，现在还有${held.gt(0) ? '多' : '空'} ${canon(held.abs())}`, '平仓单成交了')
     const old = ordersOf(task.accountId).filter(
-      (order) => isLive(order) && order.instrument === task.instrument && order.id !== open.id,
+      (order) =>
+        isLive(order) &&
+        order.id !== open.id &&
+        (task.hanging ? task.hanging.includes(order.id) : !task.shared && order.instrument === task.instrument),
     )
     const stuck = old.find((order) => failed.has(order.id)) ?? (task.expired ? old[0] : undefined)
     if (stuck)
@@ -354,14 +386,14 @@ export function createVenueExits(deps: VenueExitsDeps) {
         `${stuck.side === 'buy' ? '买' : '卖'} ${stuck.qty} @ ${stuck.stopPrice ?? stuck.price ?? '市价'} 还挂着（${failed.get(stuck.id)?.why ?? '交易所没有确认撤掉'}）`,
       )
     if (old.length > 0) return
-    if (!deps.isFlat(task.accountId, task.instrument, close.createdAt)) {
+    if (!task.shared && !deps.isFlat(task.accountId, task.instrument, close.createdAt)) {
       if (task.expired) halt('交易所的仓位跟这里记的对不上，可能还有仓位，去看一眼', '平仓单成交了')
       return
     }
     const blocked = deps.openBlock(account, open, close.filledQty)
     if (blocked && !blocked.ok) return halt(messageText(blocked.message))
     finish(task)
-    send([open.id], close.filledQty)
+    send([open.id], close.filledQty, task.marginMode ? { marginMode: task.marginMode } : {})
   }
 
   /** 交易所报的该币可用余额；没报过余额是 null（按台账持仓来）。 */
@@ -380,8 +412,9 @@ export function createVenueExits(deps: VenueExitsDeps) {
    */
   function settle(task: Task, before: Order) {
     const close = orderOf(before.id) ?? before
-    // 全卖掉了就不用挂回；余额没全解冻、只卖了一部分的（记着 lostStop），剩下的照样要护住
-    if (!close.freed || (close.state === 'filled' && !close.lostStop)) {
+    // 卖成了就不挂回：确认框里写的是撤掉，挂回去的以后还会卖，卖的可能是原来就有的币
+    const sold = close.state === 'filled' && !close.lostStop
+    if (!close.freed || sold) {
       if (close.freed) patch(close.id, { freed: [] })
       return finish(task)
     }
@@ -485,7 +518,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         ? { stopLoss: { id: ids[index]!, stopPrice: old.stopPrice!, ...trigger } }
         : { takeProfit: { id: ids[index]!, price: old.price!, ...trigger } }
     }
-    if (send(ids, qty, native ? Object.assign({}, ...legs.map((_, index) => part(index))) : undefined))
+    if (send(ids, qty, native ? { oco: Object.assign({}, ...legs.map((_, index) => part(index))) } : {}))
       log.warn('execution', `没有卖掉，原来的卖单 ${group.map((order) => order.id).join('、')} 挂回：${ids.join('、')}`)
   }
 
@@ -526,6 +559,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
     stay,
     sell,
     step,
+    /** 有平仓、反手还没走完。 */
+    active: () => tasks.size > 0,
     booked,
     isStaged: (id: string) => staged.has(id),
     /** 还没发出去的单直接在台账里撤掉。 */

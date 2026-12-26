@@ -135,15 +135,16 @@ test('J07 管仓与对账', async ({ page, rig }) => {
         .first(),
     ).toContainText('多 0.04')
 
-    // 平仓：确认框写明按市价平掉这条仓位、同时撤掉这个品种还挂着的 2 张保护单（撤单并平仓就是这一个动作）
+    // 平仓：确认框写明按市价平掉这条仓位、同时撤掉这一份还挂着的保护单（两张记录，OKX 上是一张）（撤单并平仓就是这一个动作）
     await page.getByRole('tab', { name: /^账户/ }).click()
     await account.getByRole('tab', { name: '仓位 1', exact: true }).click()
     await page.keyboard.press('Alt+Enter')
-    await account.getByRole('button', { name: '平仓 BTCUSDT.P 多' }).click()
+    await account.getByRole('button', { name: '平仓 BTCUSDT.P 全仓 多' }).click()
     const close = page.getByRole('dialog', { name: '平仓' })
     await expect(close).toContainText('按市价平掉下面的仓位')
-    await expect(close).toContainText('BTCUSDT.P · 多 0.04 @ 59,000.0')
-    await expect(close).toContainText('同时撤 2 张挂单')
+    await expect(close).toContainText('BTCUSDT.P · 全仓 多 0.04 @ 59,000.0')
+    // 止盈和止损在 OKX 是同一张单，两个触发价都写出来
+    await expect(close.getByRole('list', { name: '会撤的挂单' })).toHaveText(/^卖 0\.04 @ [\d,.]+ \/ [\d,.]+ 止盈止损$/)
     await close.getByRole('button', { name: '平仓', exact: true }).click()
     await expect(close).toHaveCount(0)
     // 结果：一张只减仓的市价卖单成交，仓位没了，两张保护单都成了「已撤」

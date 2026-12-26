@@ -13,10 +13,11 @@ import type {
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
-import type { ReconcileGap } from '@katanaview/ledger'
+import { canon, dec, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
+import type { OkxDirect } from '../trade/direct.ts'
 
 /** 品种 ref → 换算要的东西（面值、是否反向）。 */
 export type MetaByRef = ReadonlyMap<string, OkxMeta>
@@ -26,14 +27,36 @@ export type ExchangeLedgerSink = {
   link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean): void
   snapshot(identity: ExchangeIdentity, data: VenueSnapshot): void
   update(identity: ExchangeIdentity, data: VenueIncrement): void
-  /** 这个账户的成交已核全到哪一刻；没核全过、台账不可用是 null。等台账准备好才答：重启后抢在它前面问，会当成没核全过。 */
-  checkedTo(identity: ExchangeIdentity): Promise<number | null>
+  /**
+   * 读成交以前先问：核全到哪一刻（没核全过是 null）、定没定过期初仓位、还有没有没读回来的、keys 里哪几笔已经入账。台账不可用、还没有这个账户是 null。
+   * 等台账准备好、前面交的都写完才答：重启后抢在它前面问，会当成没核全过。
+   */
+  fillsState(identity: ExchangeIdentity, keys?: readonly string[]): Promise<FillsState | null>
+  /** 连上以后先调：把「从已核全那一刻起没核全」存下来。没存进去是 false，这次不算连好。 */
+  begin(identity: ExchangeIdentity, hedge: boolean, at: number): Promise<boolean>
   /**
    * 这批增量里还没有 actualSide 的括号单算法单客户端号（要去 order-algo 查的）；台账还没准备好或不可用是空。
    * 排在前面已经交出去的写入之后才答（和它们走同一条队），所以答的是它们写完以后的样子（#2341）。
    */
   unresolvedSides(identity: ExchangeIdentity, data: Pick<VenueIncrement, 'orders' | 'fills'>): Promise<string[]>
+  /** 同 unresolvedSides，马上答：先把已经交出去的写完。handOver 里用。 */
+  unresolvedNow(identity: ExchangeIdentity, data: Pick<VenueIncrement, 'orders' | 'fills'>): string[]
+  /** 自己排着回报的账户管理器在这里登记；收到推送就直接交的不用。 */
+  addSource(source: ReportSource): void
 }
+
+export type ReportSource = {
+  /** 台账这边要动手（下单、关服务……）之前叫：手里还排着的回报当场全部交出来，不许等下一轮。返回交出来东西没有。 */
+  handOver(): boolean
+  /** 有回报没写进台账：过一会儿把挂单、仓位和成交重新报一份。 */
+  reread(): void
+  /** 直接问交易所、直接撤单平仓的口子；ref 不是接着的这个账户是 null。连没连着都给。 */
+  direct(ref: string): OkxDirect | null
+  /** 正常下单的路现在通不通：账户通道连着、品种目录也读到了。 */
+  ready(): boolean
+}
+
+export type FillsState = { checkedTo: number | null; baselined: boolean; unread: boolean; booked: string[] }
 
 export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity => ({
   provider: 'okx',
@@ -44,8 +67,13 @@ export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity =>
 })
 
 /** 数字写成不带指数的十进制字符串（台账只认普通十进制写法）。 */
-export const decimalOf = (value: number): string =>
-  value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 })
+export function decimalOf(value: number): string {
+  const text = String(value)
+  // 带指数、小数超过 20 位的才要它来写：toLocaleString 每次都新建格式器，成交成批到时光它就要几百毫秒
+  return /e|\.\d{21}/.test(text)
+    ? value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 })
+    : text
+}
 
 /** 双向持仓模式（long_short_mode）：成交没有方向腿，台账这一版不对齐持仓。 */
 export const isHedge = (config: AccountState['config']): boolean => config?.positionMode === 'long_short_mode'
@@ -90,6 +118,7 @@ export function reportedOrder(order: AccountOrder, metas: MetaByRef): ReportedOr
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
     external: order.external,
+    ...(order.reduceOnly ? { reduceOnly: true } : {}),
   }
 }
 
@@ -117,8 +146,10 @@ const present = <T>(item: T | null): item is T => item !== null
 export function reportedPositions(
   state: AccountState,
   metas: MetaByRef,
-): Required<Pick<VenueSnapshot, 'positions' | 'unsized'>> & Pick<VenueSnapshot, 'positionsUnsure'> {
+): Required<Pick<VenueSnapshot, 'positions' | 'unsized' | 'books'>> & Pick<VenueSnapshot, 'positionsUnsure'> {
   const positions: ReportedPosition[] = []
+  const books: VenuePosition[] = []
+  const hedge = isHedge(state.config)
   const unsized: string[] = []
   let unsure = false
   for (const position of state.positions) {
@@ -131,13 +162,28 @@ export function reportedPositions(
       unsized.push(position.ref)
       continue
     }
-    positions.push({
-      instrument: position.ref,
-      qty: decimalOf(position.side === 'long' ? size : -size),
-      avgPrice: position.avgPrice === null ? null : decimalOf(position.avgPrice),
-    })
+    const qty = decimalOf(position.side === 'long' ? size : -size)
+    const avgPrice = position.avgPrice === null ? null : decimalOf(position.avgPrice)
+    if (size !== 0)
+      books.push({
+        instrument: position.ref,
+        mode: position.marginMode === 'isolated' ? 'isolated' : 'cross',
+        leg: hedge ? position.side : 'net',
+        qty,
+        avgPrice,
+      })
+    // 同一个合约的全仓、逐仓是两份，台账只记净数
+    const same = hedge ? undefined : positions.find((item) => item.instrument === position.ref)
+    if (!same) {
+      positions.push({ instrument: position.ref, qty, avgPrice })
+      continue
+    }
+    if (dec(qty).abs().gt(dec(same.qty).abs())) same.avgPrice = avgPrice
+    same.qty = canon(dec(same.qty).plus(qty))
+    same.split = true
   }
-  return { positions, unsized, ...(unsure ? { positionsUnsure: true } : {}) }
+  books.sort((a, b) => `${a.instrument}|${a.mode}|${a.leg}`.localeCompare(`${b.instrument}|${b.mode}|${b.leg}`))
+  return { positions, books, unsized, ...(unsure ? { positionsUnsure: true } : {}) }
 }
 
 /** 余额与权益（数字写成十进制字符串）；还没读到余额（总权益没有、也没有币种）是 null。 */
@@ -169,6 +215,8 @@ export type FillRound = {
   readAt: number
   /** 怎么停下来的：end 近 3 天的读完了；reached 读过了上次核全的那一刻；capped 到了翻页上限还没读到。 */
   stop: 'end' | 'reached' | 'capped'
+  /** 上次核全以后下的、已经结束的委托。 */
+  orders: AccountOrder[]
 }
 
 /** /trade/fills 给的时段：近 3 天（OKX v5 文档「Get transaction details (last 3 days)」，2026-12-26 核对）。 */
@@ -182,7 +230,7 @@ export const fillsOverlap = (before: number, readAt: number): boolean =>
   readAt - before < FILLS_WINDOW_MS - CLOCK_SLACK_MS
 
 /** 把这一轮的成交换成台账的口径交去核对。换算走和入账同一条路，精度一样，不会比出假差异。 */
-export function auditOf(round: FillRound, metas: MetaByRef): FillAudit {
+export function auditOf(round: FillRound, metas: MetaByRef, heard: readonly string[] = []): FillAudit {
   const fills: FillAudit['fills'][number][] = []
   const unsized: string[] = []
   for (const fill of round.fills) {
@@ -210,10 +258,20 @@ export function auditOf(round: FillRound, metas: MetaByRef): FillAudit {
     ...(round.contractUnreadable ? { openingUnsure: true } : {}),
     fills,
     gaps,
+    heard,
+    orders: round.orders.map((order) => reportedOrder(order, metas)).filter((order) => order !== null),
   }
 }
 
-export function snapshotOf(state: AccountState, metas: MetaByRef, at: number, round?: FillRound): VenueSnapshot {
+/** round 是 unread：挂单、仓位先报，成交还在读。heard 是推送里见过、还没确认入账的成交号。 */
+export function snapshotOf(
+  state: AccountState,
+  metas: MetaByRef,
+  at: number,
+  read?: FillRound | 'unread',
+  heard: readonly string[] = [],
+): VenueSnapshot {
+  const round = read === 'unread' ? undefined : read
   // REST /trade/fills 只有 clOrdId、没有 algoClOrdId：括号单触发出来的单（没有 clOrdId）的成交客户端号是空的，挂不上任何委托。
   // 同一份快照的委托里有这张单的 algoClOrdId（映射进了 clientId），按交易所委托号回填（#2341）。
   const clientOfOrder = new Map(state.orders.flatMap((order) => (order.clientId ? [[order.id, order.clientId]] : [])))
@@ -231,7 +289,7 @@ export function snapshotOf(state: AccountState, metas: MetaByRef, at: number, ro
     balances: reportedBalances(state),
     level: state.config?.level ?? null,
     hedge: isHedge(state.config),
-    ...(round ? { audit: auditOf(round, metas) } : {}),
+    ...(round ? { audit: auditOf(round, metas, heard) } : {}),
     at,
   }
 }

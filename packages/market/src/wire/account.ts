@@ -80,6 +80,8 @@ export type AccountOrder = {
   tag: string
   /** 不是我们（KATANA）的 tag 下的单：别的程序、网页端或手机端下的。检测并告警，不拦截。 */
   external: boolean
+  /** 只减仓；交易所没给是 undefined。 */
+  reduceOnly?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -173,9 +175,17 @@ export const isLiveOrder = (order: Pick<AccountOrder, 'state'>): boolean => LIVE
 /** 同一个键后到的覆盖先到的；保持原来的先后，新键排在后面。 */
 function upsert<T>(current: readonly T[], incoming: readonly T[], key: (item: T) => string): T[] {
   if (incoming.length === 0) return current as T[]
-  const next = new Map(current.map((item) => [key(item), item]))
-  for (const item of incoming) next.set(key(item), item)
-  return [...next.values()]
+  // 只给新来的建索引：一条推送通常只有一项，现有的几百项每次都重建索引，推送成批到时会卡住主线程
+  const fresh = new Map(incoming.map((item) => [key(item), item]))
+  const next = current.map((item) => {
+    const id = key(item)
+    const latest = fresh.get(id)
+    if (latest === undefined) return item
+    fresh.delete(id)
+    return latest
+  })
+  for (const item of fresh.values()) next.push(item)
+  return next
 }
 
 function trimOrders(orders: AccountOrder[]): AccountOrder[] {

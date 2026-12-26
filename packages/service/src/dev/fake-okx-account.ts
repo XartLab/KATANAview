@@ -139,8 +139,10 @@ export type FakeAccount = {
   cancelAlgo(algoClOrdId: string): void
   /** 交易所侧的算法单触发后没下成（order_failed）：推 orders-algo，不下触发单。 */
   failAlgo(algoClOrdId: string): void
-  /** 让发到这个地址的写请求之后都被拒（50011 限流），什么都不做；false 恢复。 */
+  /** 让发到这个地址的请求之后都被拒（写请求回 50011 限流，读请求回 50001），什么都不做；false 恢复。 */
   refuse(path: string, on: boolean): void
+  /** 让这个地址的读请求先不回话（回的是收到时的样子）；返回的函数一调就放行。 */
+  holdRead(path: string): () => void
   /** 服务端所有已知的成交（按 billId 升序），测试拿它当「该有的」标准答案。 */
   allFills(): readonly OkxFillRaw[]
   /** 让 /trade/fills 跟真接口一样只给近 3 天（按 ts）；默认全给，因为这里的钟停在 2026-10。 */
@@ -185,6 +187,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const dropping = new Map<string, { process: boolean }>()
   let interceptor: Parameters<FakeAccount['intercept']>[0] = null
   const refusing = new Set<string>()
+  const heldReads = new Map<string, Promise<void>>()
   type Algo = {
     algoClOrdId: string
     instId: string
@@ -211,6 +214,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   let algoQueriesHeld: Promise<void> | null = null
   /** 算法单现在的数量：随单挂且没带 sz 的是父单的已成交量。 */
   const algoSz = (algo: Algo): string => (algo.followsFill ? (orders.get(algo.parent)?.accFillSz ?? '0') : algo.sz)
+  /** 随单挂的没有单独的算法单号，用 ATT- 加客户端号顶。 */
+  const algoIdOf = (algo: Algo): string => algo.algoId ?? `ATT-${algo.algoClOrdId}`
   let tradeSeq = 0
   /** 条件单的算法单号单独数，不占普通委托的 FO 序号（测试里按 FO<n> 认委托）。 */
   let algoSeq = 0
@@ -304,6 +309,14 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     counts.restOk += 1
     const query = Object.fromEntries(url.searchParams)
     const ok = (data: unknown[]) => ({ status: 200, text: body('0', '', data) })
+    /** 一页最多 100 条；after 是上一页最后那条的号，只给它后面的。 */
+    const page = <T>(rows: T[], idOf: (row: T) => string) => {
+      const from = query.after === undefined ? 0 : rows.findIndex((row) => idOf(row) === query.after) + 1
+      return rows.slice(from, from + 100)
+    }
+    const held = heldReads.get(url.pathname)
+    if (!tradeWrite && refusing.has(url.pathname))
+      return { status: 200, text: body('50001', 'Service temporarily unavailable (fake okx: refuse switch)') }
     if (tradeWrite) {
       let parsed: unknown
       try {
@@ -324,78 +337,125 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       if (asked) return { ...reply, hold: asked.hold }
       return drop ? { ...reply, drop: true } : reply
     }
-    switch (url.pathname) {
-      case '/api/v5/account/config':
-        return ok([config])
-      case '/api/v5/account/balance':
-        return ok([balanceFrame([...balances.values()])])
-      case '/api/v5/account/positions':
-        return ok([...positions.values()].filter((item) => Number(item.pos) !== 0))
-      case '/api/v5/trade/order': {
-        const found = [...orders.values()].find(
-          (item) => (query.clOrdId !== undefined && item.clOrdId === query.clOrdId) || item.ordId === query.ordId,
-        )
-        return found ? ok([found]) : { status: 200, text: body('51603', 'Order does not exist') }
-      }
-      case '/api/v5/trade/order-algo': {
-        algoQueries.push({
-          ...(query.algoClOrdId !== undefined ? { algoClOrdId: query.algoClOrdId } : {}),
-          ...(query.algoId !== undefined ? { algoId: query.algoId } : {}),
-        })
-        if (algoQueriesFail)
-          return { status: 200, text: body('51000', 'Parameter error (fake okx: query failure switch)') }
-        // 随单挂的止盈止损（没有单独的算法单号，用 ATT- 加客户端号顶）也查得到
-        const held = algoQueriesHeld
-        const found = [...algos.values()].find(
-          (item) =>
-            (query.algoClOrdId !== undefined && item.algoClOrdId === query.algoClOrdId) ||
-            (query.algoId !== undefined && (item.algoId ?? `ATT-${item.algoClOrdId}`) === query.algoId),
-        )
-        const reply = found
-          ? ok([
-              {
-                algoId: found.algoId ?? `ATT-${found.algoClOrdId}`,
-                algoClOrdId: found.algoClOrdId,
-                instId: found.instId,
-                state: found.state,
-                ordType: found.algoId === undefined ? 'oco' : 'trigger',
-                triggerPx: found.triggerPx,
-                ordPx: found.orderPx,
-                ...(found.actualSide ? { actualSide: found.actualSide } : {}),
-                ordIdList: [...orders.values()]
-                  .filter((item) => (item as { algoClOrdId?: string }).algoClOrdId === found.algoClOrdId)
-                  .map((item) => item.ordId),
-              },
-            ])
-          : ok([])
-        return held ? { ...reply, hold: held } : reply
-      }
-      case '/api/v5/trade/orders-pending':
-        return ok([...orders.values()].filter(isOpen).reverse())
-      case '/api/v5/trade/orders-history': {
-        const type = query.instType
-        return ok(
-          [...orders.values()]
-            .filter((item) => !isOpen(item) && (type === undefined || typeOf(item.instId) === type))
-            .sort((a, b) => Number(b.uTime) - Number(a.uTime))
-            .slice(0, Math.min(Number(query.limit ?? 100), 100)),
-        )
-      }
-      case '/api/v5/trade/fills': {
-        const after = query.after === undefined ? Number.POSITIVE_INFINITY : Number(query.after)
-        return ok(
-          [...fills]
+    const answer = (): { status: number; text: string; hold?: Promise<void> } => {
+      switch (url.pathname) {
+        case '/api/v5/account/config':
+          return ok([config])
+        case '/api/v5/account/balance':
+          return ok([balanceFrame([...balances.values()])])
+        case '/api/v5/account/positions':
+          return ok([...positions.values()].filter((item) => Number(item.pos) !== 0))
+        case '/api/v5/trade/order': {
+          const found = [...orders.values()].find(
+            (item) => (query.clOrdId !== undefined && item.clOrdId === query.clOrdId) || item.ordId === query.ordId,
+          )
+          return found ? ok([found]) : { status: 200, text: body('51603', 'Order does not exist') }
+        }
+        case '/api/v5/trade/order-algo': {
+          algoQueries.push({
+            ...(query.algoClOrdId !== undefined ? { algoClOrdId: query.algoClOrdId } : {}),
+            ...(query.algoId !== undefined ? { algoId: query.algoId } : {}),
+          })
+          if (algoQueriesFail)
+            return { status: 200, text: body('51000', 'Parameter error (fake okx: query failure switch)') }
+          // 随单挂的止盈止损（没有单独的算法单号，用 ATT- 加客户端号顶）也查得到
+          const held = algoQueriesHeld
+          const found = [...algos.values()].find(
+            (item) =>
+              (query.algoClOrdId !== undefined && item.algoClOrdId === query.algoClOrdId) ||
+              (query.algoId !== undefined && (item.algoId ?? `ATT-${item.algoClOrdId}`) === query.algoId),
+          )
+          const reply = found
+            ? ok([
+                {
+                  algoId: found.algoId ?? `ATT-${found.algoClOrdId}`,
+                  algoClOrdId: found.algoClOrdId,
+                  instId: found.instId,
+                  state: found.state,
+                  ordType: found.algoId === undefined ? 'oco' : 'trigger',
+                  triggerPx: found.triggerPx,
+                  ordPx: found.orderPx,
+                  ...(found.actualSide ? { actualSide: found.actualSide } : {}),
+                  ordIdList: [...orders.values()]
+                    .filter((item) => (item as { algoClOrdId?: string }).algoClOrdId === found.algoClOrdId)
+                    .map((item) => item.ordId),
+                },
+              ])
+            : ok([])
+          return held ? { ...reply, hold: held } : reply
+        }
+        case '/api/v5/trade/orders-pending':
+          return ok(
+            page([...orders.values()].filter(isOpen).reverse(), (item) => item.ordId).map((item) => {
+              const attached = [...algos.values()].filter((algo) => algo.parent === item.ordId && algo.state === 'live')
+              if (attached.length === 0) return item
+              return {
+                ...item,
+                attachAlgoOrds: attached.map((algo) => ({
+                  attachAlgoId: algoIdOf(algo),
+                  attachAlgoClOrdId: algo.algoClOrdId,
+                  tpTriggerPx: algo.tpTriggerPx ?? '',
+                  slTriggerPx: algo.slTriggerPx ?? '',
+                })),
+              }
+            }),
+          )
+        case '/api/v5/trade/orders-algo-pending': {
+          const types = (query.ordType ?? '').split(',')
+          const waiting = [...algos.values()]
+            // 随单挂的：父单结束了才是单独一张
+            .filter((algo) => {
+              const parent = orders.get(algo.parent)
+              const armed = algo.triggerPx || algo.tpTriggerPx || algo.slTriggerPx
+              return algo.state === 'live' && armed && Number(algoSz(algo)) > 0 && !(parent && isOpen(parent))
+            })
+            .map((algo) => ({
+              algoId: algoIdOf(algo),
+              algoClOrdId: algo.algoClOrdId,
+              instId: algo.instId,
+              instType: typeOf(algo.instId),
+              ordType: algo.triggerPx ? 'trigger' : algo.tpTriggerPx && algo.slTriggerPx ? 'oco' : 'conditional',
+              side: algo.side,
+              posSide: algo.posSide,
+              sz: algoSz(algo),
+              reduceOnly: String(algo.reduceOnly === true),
+              triggerPx: algo.triggerPx ?? '',
+              tpTriggerPx: algo.tpTriggerPx ?? '',
+              slTriggerPx: algo.slTriggerPx ?? '',
+            }))
+            .filter((algo) => types.includes(algo.ordType))
             .reverse()
-            .filter(
-              (item) => Number(item.billId) < after && Number(item.ts) >= (fillsNow ? fillsNow() - 3 * DAY_MS : 0),
-            )
-            .slice(0, Math.min(Number(query.limit ?? 100), 100)),
-        )
+          return ok(page(waiting, (item) => item.algoId))
+        }
+        case '/api/v5/trade/orders-history': {
+          const type = query.instType
+          const all = [...orders.values()]
+          const from = all.findIndex((item) => item.ordId === query.after)
+          return ok(
+            (from < 0 ? all : all.slice(0, from))
+              .filter((item) => !isOpen(item) && (type === undefined || typeOf(item.instId) === type))
+              .reverse()
+              .slice(0, Math.min(Number(query.limit ?? 100), 100)),
+          )
+        }
+        case '/api/v5/trade/fills': {
+          const after = query.after === undefined ? Number.POSITIVE_INFINITY : Number(query.after)
+          return ok(
+            [...fills]
+              .reverse()
+              .filter(
+                (item) => Number(item.billId) < after && Number(item.ts) >= (fillsNow ? fillsNow() - 3 * DAY_MS : 0),
+              )
+              .slice(0, Math.min(Number(query.limit ?? 100), 100)),
+          )
+        }
+        default:
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 假上游的回包，模拟交易所的原话
+          return { status: 200, text: body('50404', `fake okx 没有 ${url.pathname}`) }
       }
-      default:
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 假上游的回包，模拟交易所的原话
-        return { status: 200, text: body('50404', `fake okx 没有 ${url.pathname}`) }
     }
+    const reply = answer()
+    return held ? { ...reply, hold: held } : reply
   }
 
   // ---- 状态变化与推送 ----
@@ -415,15 +475,21 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     text: body('0', '', [{ sCode: '0', sMsg: '', ts: String(clock), tag: '', ...data }]),
   })
   const hedgeMode = () => config.posMode === 'long_short_mode'
-  /** 持仓号：净持仓一个品种一条；双向持仓每条腿一条。 */
+  /** 持仓号：净持仓一个品种一条；双向持仓每条腿一条；逐仓跟全仓各是一条。 */
   const posIdOf = (instId: string, posSide: string) => `P-${instId}-${posSide}`
   const held = (instId: string, posSide: string) => Number(positions.get(posIdOf(instId, posSide))?.pos ?? 0)
 
+  /** 这张单动的是哪一条：腿名，逐仓的后面带 -isolated。 */
+  const legOf = (posSide: string, mode: unknown) => (mode === 'isolated' ? `${posSide}-isolated` : posSide)
+
   /** 成交以后更新持仓：净持仓带符号，双向持仓每条腿是正数。 */
-  function applyFillToPosition(order: OkxOrderRaw & { posSide?: string }, px: string, sz: string) {
+  function applyFillToPosition(order: OkxOrderRaw & { posSide?: string; tdMode?: string }, px: string, sz: string) {
+    // 现货成交动的是余额，不是持仓
+    if (!order.instId.endsWith('-SWAP')) return
     const posSide = hedgeMode() ? (order.posSide as string) : 'net'
-    const id = posIdOf(order.instId, posSide)
-    const before = held(order.instId, posSide)
+    const leg = legOf(posSide, order.tdMode)
+    const id = posIdOf(order.instId, leg)
+    const before = held(order.instId, leg)
     const delta =
       posSide === 'net'
         ? (order.side === 'buy' ? 1 : -1) * Number(sz)
@@ -437,7 +503,14 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         : growing
           ? Number(px)
           : Number(previous?.avgPx ?? px)
-    api.setPosition({ posId: id, instId: order.instId, posSide, pos: String(after), avgPx: String(avg) })
+    api.setPosition({
+      posId: id,
+      instId: order.instId,
+      posSide,
+      pos: String(after),
+      avgPx: String(avg),
+      ...(order.tdMode === 'isolated' ? { mgnMode: 'isolated' } : {}),
+    })
   }
 
   let tradeNo = 0
@@ -486,7 +559,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       return failure('51000', 'Parameter posSide error', { clOrdId })
     // 净持仓下的只减仓：会让持仓变大（或没有持仓）就拒
     if (raw.reduceOnly === true && !hedgeMode()) {
-      const net = held(instId, 'net')
+      const net = held(instId, legOf('net', raw.tdMode))
       const closes = (net > 0 && side === 'sell') || (net < 0 && side === 'buy')
       if (!closes || Number(sz) > Math.abs(net))
         return failure('51169', 'Reduce-only order would increase the position', { clOrdId })
@@ -494,7 +567,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     // 双向持仓下平仓的单（买平空、卖平多）超过那条腿的持仓：拒
     if (hedgeMode()) {
       const closing = (posSide === 'long' && side === 'sell') || (posSide === 'short' && side === 'buy')
-      if (closing && Number(sz) > held(instId, posSide as string))
+      if (closing && Number(sz) > held(instId, legOf(posSide as string, raw.tdMode)))
         return failure('51169', 'Insufficient position on this leg', { clOrdId })
     }
     const px = typeof raw.px === 'string' ? raw.px : ''
@@ -512,6 +585,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         sz,
         tag: String(raw.tag ?? ''),
         ...(posSide ? { posSide } : {}),
+        ...(raw.tdMode === 'isolated' ? { tdMode: 'isolated' } : {}),
         ...(raw.reduceOnly === true ? { reduceOnly: 'true' } : {}),
       } as never,
       { push: true },
@@ -530,7 +604,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         state: 'live',
       })
     }
-    if (raw.reduceOnly === true) yieldResting(ordId, instId, side, held(instId, 'net'), Number(sz))
+    if (raw.reduceOnly === true) yieldResting(ordId, instId, side, held(instId, legOf('net', raw.tdMode)), Number(sz))
     if (marketable && ordType !== 'post_only') execute(placed, ordType === 'market' ? lastPrice : lastPrice, sz)
     else if (ordType === 'post_only' && marketable) api.cancel(ordId)
     else if (ordType === 'ioc' || ordType === 'fok') api.cancel(ordId)
@@ -700,7 +774,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       default: {
         // cancel-algos：请求体是数组
         const list = Array.isArray(parsed) ? (parsed as { algoId?: string; algoClOrdId?: string }[]) : []
-        const target = list[0]?.algoClOrdId ?? list[0]?.algoId ?? ''
+        const wanted = list[0]?.algoClOrdId ?? list[0]?.algoId ?? ''
+        const target = [...algos.values()].find((item) => algoIdOf(item) === wanted)?.algoClOrdId ?? wanted
         const algo = algos.get(target)
         if (!algo || algo.state !== 'live') return failure('51000', 'Algo order does not exist', { algoId: target })
         algos.set(target, { ...algo, state: 'canceled' })
@@ -860,6 +935,19 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       if (on) refusing.add(path)
       else refusing.delete(path)
     },
+    holdRead(path) {
+      let release = () => {}
+      heldReads.set(
+        path,
+        new Promise<void>((resolve) => {
+          release = resolve
+        }),
+      )
+      return () => {
+        heldReads.delete(path)
+        release()
+      }
+    },
     failAlgo(id) {
       const algo = algos.get(id)
       if (!algo || algo.state !== 'live') throw new Error(`假 OKX 没有在等的算法单 ${id}`)
@@ -916,6 +1004,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           sz: options?.orderSz ?? sz,
           ...(algo.posSide === 'net' ? {} : { posSide: algo.posSide }),
           algoClOrdId: id,
+          ...(algo.reduceOnly ? { reduceOnly: 'true' } : {}),
         } as never,
         { push },
       ) as OkxOrderRaw & { posSide?: string }
