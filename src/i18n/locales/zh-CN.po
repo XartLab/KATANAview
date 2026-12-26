@@ -7171,6 +7171,10 @@ msgstr "先看看要什么数据，再决定调哪个工具。"
 msgid "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
 msgstr "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
 
+#: src/connections/service/engine.ts
+msgid "先解开顶栏的交易锁"
+msgstr "先解开顶栏的交易锁"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "先问"
 msgstr "先问"

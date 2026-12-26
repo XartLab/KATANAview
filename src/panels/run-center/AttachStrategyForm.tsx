@@ -1,8 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import {
+  ENGINE_CAP_FIELDS,
+  type EngineAttachCatalog,
+  type EngineCatalogResult,
+  type EngineCapField,
+  type EnginePreviewInput,
+  type EnginePreviewResult,
+} from '@katanaview/market/wire/engine'
 import { BUDGET_FIELDS } from '@katanaview/market/wire/engine-budget'
-import type { EngineGuardMode } from '@katanaview/market/wire/engine-orders'
-import type { EngineAttachCatalog, EngineCatalogResult } from '@katanaview/market/wire/engine'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import type { EngineStore } from '../../connections/service/engine'
@@ -11,8 +17,14 @@ import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
+import { CapInputs } from './InstanceLimits'
+import { PreviewEstimate } from './PreviewEstimate'
 import {
   attachFieldError,
+  capDraftOf,
+  parseCapDraft,
+  type CapDraft,
+  type CapValues,
   budgetDraftOf,
   budgetFieldName,
   changedParams,
@@ -21,8 +33,13 @@ import {
   instanceNameOf,
   paramLabel,
   barCountParams,
-  parseOptionalBudget,
-  startGuardHint,
+  barHint,
+  drawdownLineNote,
+  enumLabel,
+  fillSuggested,
+  parseBudgetDraft,
+  refusedParam,
+  startRefusal,
   researchPrefill,
   suggestInstanceName,
   type BudgetDraft,
@@ -30,11 +47,14 @@ import {
   versionLabel,
 } from './run-center-model'
 
-// 挂策略（k-atana attach.py）：从引擎的策略库挑一个，配品种、实例名、参数（默认值与可选值来自引擎给的 schema）、可选的额度，挂上就跑。
+// 挂策略（k-atana attach.py）：从引擎的策略库挑一个，配品种、实例名、参数（默认值与可选值来自引擎给的 schema）、单笔与持仓名义上限（引擎给预估和建议值）和回撤线，挂上就跑。
 // 品种先取联动组里图表的品种（引擎认得的才用），否则用策略的默认品种。参数只发改过的（没改的跟着策略库的默认走）。
 // 服务先查一遍（不过按字段写在字段下），过了转给引擎；引擎再查一遍，然后重建节点，新实例几秒后出现在实例表里。
 
 type Errors = Record<string, string>
+
+/** 停手这么久才问引擎预估（预估要现拉 K 线）。起步值。 */
+const PREVIEW_DELAY_MS = 400
 
 export function AttachStrategyForm({
   open,
@@ -46,7 +66,6 @@ export function AttachStrategyForm({
   live,
   exec,
   research,
-  guard,
   onCreated,
 }: {
   open: boolean
@@ -61,8 +80,6 @@ export function AttachStrategyForm({
   live: boolean
   exec: string
   research: StrategyRunDraft | null
-  /** 这个账户怎么守额度（view.accountGuards）；还没有实例时服务不报。 */
-  guard: EngineGuardMode | undefined
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
   const { t } = useLingui()
@@ -73,6 +90,12 @@ export function AttachStrategyForm({
   const [name, setName] = useState('')
   const [draft, setDraft] = useState<Record<string, ParamDraft>>({})
   const [budget, setBudget] = useState<BudgetDraft>(budgetDraftOf(null))
+  const [caps, setCaps] = useState<CapDraft>(capDraftOf(undefined))
+  // 人改过的项不再被引擎的建议值盖掉
+  const [typedCaps, setTypedCaps] = useState<readonly EngineCapField[]>([])
+  const [preview, setPreview] = useState<{ context: string; result: EnginePreviewResult } | null>(null)
+  // 建议值只在换了策略、品种或参数时填一次
+  const [filledFor, setFilledFor] = useState<string | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -90,18 +113,70 @@ export function AttachStrategyForm({
   const entry = catalog?.strategies.find((item) => item.id === catalogId) ?? null
   // 品种候选只给跟输入对得上的前 50 个（依据：2026-12-18 实测 OKX 主表 1823 个品种整份塞进 datalist，读屏树大到 agent-browser 两分钟取不完；50 个一屏下拉翻两页）
   const typed = instrument.trim().toUpperCase()
-  const ready =
+  const complete =
     !!entry?.attachable &&
     !busy &&
     !blocked &&
     !unverified &&
-    (!entry.instrumentParam || !!venue?.instruments.includes(typed)) &&
-    (differences.length === 0 || accepted)
+    (!entry.instrumentParam || !!venue?.instruments.includes(typed))
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
   const byBar = barCountParams(entry?.id, draft.bar)
   const fields = entry
     ? Object.entries(entry.paramsSchema.properties).filter(([key]) => key !== entry.instrumentParam)
     : []
+
+  // 启动预估：策略、品种、参数齐了就问引擎；上限一起带上，超单笔上限由引擎判。
+  const checkedDraft = entry ? changedParams(entry.paramsSchema, {}, draft) : null
+  const previewable =
+    !!entry?.attachable &&
+    !!checkedDraft &&
+    Object.keys(checkedDraft.errors).length === 0 &&
+    (!entry.instrumentParam || !!venue?.instruments.includes(typed))
+  const context = previewable
+    ? JSON.stringify({
+        catalogId: entry.id,
+        ...(entry.instrumentParam ? { instrument: typed } : {}),
+        params: checkedDraft.values,
+      })
+    : null
+  const parsedCaps = parseCapDraft(caps, [])
+  const request =
+    context === null
+      ? null
+      : JSON.stringify({ ...(JSON.parse(context) as object), ...(parsedCaps.ok ? parsedCaps.values : {}) })
+  const shownPreview = preview && preview.context === context ? preview.result : null
+  // 预估还没回来不让点启动：点之前要看得到
+  const ready = complete && (context === null || shownPreview !== null) && (differences.length === 0 || accepted)
+
+  const askPreview = useEffectEvent(async (asked: string, input: EnginePreviewInput, live: () => boolean) => {
+    const result = await store.preview(input)
+    if (!live()) return
+    setPreview({ context: asked, result })
+    if (filledFor === asked) return
+    setFilledFor(asked)
+    const suggested = result.ok ? result.preview.suggested : null
+    setCaps((old) => fillSuggested(old, typedCaps, suggested))
+  })
+
+  useEffect(() => {
+    if (!open || context === null || request === null) return
+    let live = true
+    const timer = setTimeout(() => {
+      void askPreview(context, JSON.parse(request) as EnginePreviewInput, () => live)
+    }, PREVIEW_DELAY_MS)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [open, context, request])
+
+  const suggestedFields = ENGINE_CAP_FIELDS.filter(
+    (field) =>
+      !typedCaps.includes(field) &&
+      shownPreview?.ok === true &&
+      caps[field] !== '' &&
+      caps[field] === shownPreview.preview.suggested?.[field],
+  )
 
   const pick = (next: EngineAttachCatalog, id: string) => {
     const chosen = next.strategies.find((item) => item.id === id)
@@ -169,6 +244,10 @@ export function AttachStrategyForm({
       setAccepted(false)
       setUnverified(false)
       setBudget(budgetDraftOf(null))
+      setCaps(capDraftOf(undefined))
+      setTypedCaps([])
+      setPreview(null)
+      setFilledFor(null)
     }
   }, [open, store, research, exec])
 
@@ -181,8 +260,13 @@ export function AttachStrategyForm({
     if (!entry || !ready) return
     if (host?.execution.store.state.locked) return setNotice(t`交易已锁定`)
     const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
-    const parsedBudget = parseOptionalBudget(budget)
-    const local: Errors = { ...draftErrors, ...(parsedBudget.ok ? {} : parsedBudget.errors) }
+    const parsedBudget = parseBudgetDraft(budget)
+    const required = parseCapDraft(caps)
+    const local: Errors = {
+      ...draftErrors,
+      ...(parsedBudget.ok ? {} : parsedBudget.errors),
+      ...(required.ok ? {} : (required.errors as Errors)),
+    }
     if (Object.keys(local).length > 0) return setErrors(local)
     setBusy(true)
     const result = await store.create({
@@ -191,7 +275,8 @@ export function AttachStrategyForm({
       ...(entry.instrumentParam ? { instrument: typed } : {}),
       ...(venue?.account ? { account: venue.account } : {}),
       params: values,
-      ...(parsedBudget.ok && parsedBudget.budget ? { budget: parsedBudget.budget } : {}),
+      ...(parsedBudget.ok ? { budget: parsedBudget.budget } : {}),
+      ...(required.ok ? required.values : {}),
     })
     setBusy(false)
     if (result.ok) {
@@ -369,7 +454,9 @@ export function AttachStrategyForm({
                             <Select
                               label={label}
                               value={typeof value === 'string' ? value : null}
-                              options={property.enum.map((option) => [String(option), String(option)] as const)}
+                              options={property.enum.map(
+                                (option) => [String(option), enumLabel(String(option))] as const,
+                              )}
                               onValue={(next) => {
                                 setDraft((old) => ({ ...old, [key]: next }))
                                 clear(key)
@@ -391,6 +478,9 @@ export function AttachStrategyForm({
                         </label>
                       )}
                       {description && <p className="kc-run-field-help">{description}</p>}
+                      {key === 'bar' && typeof value === 'string' && barHint(value) && (
+                        <p className="kc-run-field-help">{barHint(value)}</p>
+                      )}
                       {fieldError(key)}
                     </div>
                   )
@@ -398,7 +488,25 @@ export function AttachStrategyForm({
               </fieldset>
             )}
             <fieldset className="kc-run-fields">
-              <legend>{t`额度（可全部留空，设置时须填满三项）`}</legend>
+              <legend>{t`启动预估与限额（两项必填）`}</legend>
+              <PreviewEstimate result={shownPreview} pending={context !== null && shownPreview === null} />
+              <CapInputs
+                draft={caps}
+                errors={errors as CapValues}
+                suggested={suggestedFields}
+                onChange={(field, value) => {
+                  setCaps((old) => ({ ...old, [field]: value }))
+                  setTypedCaps((old) => (old.includes(field) ? old : [...old, field]))
+                  clear(field)
+                }}
+              />
+            </fieldset>
+            <fieldset className="kc-run-fields">
+              <legend>{t`额度（回撤线必填）`}</legend>
+              <p className="kc-run-field-help">
+                {t`建议值，可改：回撤线取账户权益的 15%。引擎还没给账户权益，这里不代填；填金额，不是百分数。`}
+              </p>
+              <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>
               {BUDGET_FIELDS.map((field) => (
                 <div key={field} className="kc-run-field">
                   <label>
@@ -418,7 +526,6 @@ export function AttachStrategyForm({
                   {fieldError(field)}
                 </div>
               ))}
-              <p className="kc-run-note-inline kc-run-budget-note">{startGuardHint(guard)}</p>
             </fieldset>
             {differences.length > 0 && (
               <div className="kc-run-note-inline is-warn kc-run-differences" role="group" aria-label={t`跟回测的差别`}>
@@ -431,11 +538,29 @@ export function AttachStrategyForm({
                 <Checkbox checked={accepted} onChange={setAccepted}>{t`我知道有差别，仍要启动`}</Checkbox>
               </div>
             )}
-            {notice && (
-              <p className="kc-run-note-inline is-warn" role="alert">
-                {notice}
-              </p>
-            )}
+            {notice &&
+              (() => {
+                const refusal = startRefusal(notice)
+                if (!refusal)
+                  return (
+                    <p className="kc-run-note-inline is-warn" role="alert">
+                      {notice}
+                    </p>
+                  )
+                const param = refusal.reason ? refusedParam(refusal.reason, draft) : null
+                const property = param ? entry.paramsSchema.properties[param] : undefined
+                const label = param && property ? paramLabel(param, property) : null
+                return (
+                  <div className="kc-run-note-inline is-warn" role="alert">
+                    <p>{refusal.reason ? t`引擎没让启动：${refusal.reason}` : t`引擎没让启动，没给出原因。`}</p>
+                    {label && <p>{t`改「${label}」这一项再试。`}</p>}
+                    <details>
+                      <summary>{t`详情`}</summary>
+                      <pre className="kc-run-refusal">{refusal.detail}</pre>
+                    </details>
+                  </div>
+                )
+              })()}
           </>
         )}
       </form>

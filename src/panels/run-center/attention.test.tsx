@@ -284,6 +284,26 @@ describe('实例列表上的要处理与持仓', () => {
   })
 })
 
+describe('停止没做完的说明（引擎的 note）', () => {
+  const NOTE = '撤开仓单超时，仍按停开仓跑着'
+  const stopping = snapshot({ instances: [instance({ state: 'entries_stopped', note: NOTE })] })
+
+  it('进要处理，原样带引擎的话；没有就不进', () => {
+    expect(attentionItems(stopping, {}, []).map((item) => [item.text, item.instanceId])).toEqual([
+      [`${instance({}).id}：${NOTE}`, instance({}).id],
+    ])
+    expect(attentionItems(snapshot({ instances: [instance({})] }), {}, [])).toEqual([])
+  })
+
+  it('这一行整段显示，不按三行折叠', () => {
+    expect(render(stopping, Date.now())).toContain('kc-attention-text is-full')
+  })
+
+  it('实例行上也看得到', () => {
+    expect(render(stopping, Date.now()).split(NOTE).length - 1).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('认不出来源的仓', () => {
   const unclaimed = [
     { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50', avgPrice: '45720.1' },

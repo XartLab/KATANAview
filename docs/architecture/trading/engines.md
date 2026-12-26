@@ -71,6 +71,7 @@
 - **新指令（服务到引擎）：** `{"type":"instance.pause","id":"…","reason":"…"}`，`instance.stop_entries`、`instance.resume`、`instance.stop` 同形（`reason` 可不带，服务去掉首尾空白，空的不带键）；
   `{"type":"instance.set_params","id":"…","params":{…}}`。引擎的回执 `{"v":2,"type":"ack","cmd":"instance.pause","id":"…","ok":true|false,"message":"…"}`：
   `cmd` 是指令的 `type`、`id` 原样带回（服务按两者对回执，等 5 秒；整台 `stop` 的回执没有 `id`），失败写 `message`。
+- **解锁（k-atana#3831）：** 快照 `engine.locks` 列出眼下的锁（`why`、`effect` 原样显示）。op `engine.lock.release {lock, id, token, reason?}` 发 `lock.release`（`halt`、`daily_loss` 不带 `id`），回执不带 `id`，服务一次只等一条；交易锁锁着时服务拒。
 - **线协议 op（只给 `ui`，参数 `.strict()`）：** `engine.instance.pause`、`engine.instance.stopEntries`、`engine.instance.resume`、`engine.instance.stop`（`{id, reason?}`），`engine.instance.setParams`（`{id, params}`）。
   `setParams` 转发前服务做两道检查，拿最后一帧：实例要在 `paused`；`params` 要符合该实例那份策略库条目（`catalog_id` + `catalog_version`）的 `params_schema`。
   不过就不转发、直接回 `{ ok: false, error: 'not_paused' | 'invalid_params', message }`（找不到实例或还没有帧也算 `not_paused`）。引擎的失败回执仍是 `{ ok: false, message }`。
@@ -111,16 +112,16 @@
 
 ### 额度与回撤线（#1479，ADR 0042 第 2、4 条）
 
-- **存哪、谁能改：** 每个实例的额度 `{maxPosition, maxOrderNotional, drawdownStop}`（三个正的十进制字符串）由本机服务存在数据目录的 `engine-budgets.json`（原子写；读不出来不覆盖，改额度一律拒绝，同风险限额的 unreadable），
+- **存哪、谁能改：** 每个实例的额度 `{drawdownStop}`（正的十进制字符串）由本机服务存在数据目录的 `engine-budgets.json`（原子写；读不出来不覆盖，改额度一律拒绝，同风险限额的 unreadable），
   只有 op `engine.instance.setBudget {id, budget}`（`ui` 角色）能改，界面和引擎都不能自己改。
 - **收紧立刻生效，放宽照 0021 走：** 任何一项调高就是放宽（`isLooseningBudget`，更大 = 更宽）。放宽进「待生效」：旧额度继续管用，冷却到点后要再确认一次（op `engine.instance.confirmBudget {id}`）才换，
   7 天不确认作废；收紧或新增立刻生效并作废待生效的放宽。冷却与作废的时间窗就是 0021 的 `relaxWindow`、`relaxPhase`（`packages/execution/src/risk/relax.ts`，限额与实例额度共用，只有一份），
   由 `trading/ops.ts` 传给桥（桥不能自己引 execution）。界面在放宽前弹确认框，行里写「X 分钟后生效」。
 - **回撤线是事后守：** 账户的场所还没接网关时（见下一节「引擎的下单意图进网关」），Nautilus 的单不经网关，服务拦不了下单前。服务按每一帧算每个实例的盈亏高点与当前盈亏之差，碰到 `drawdownStop` 就发 `instance.pause`（原因「回撤到线」）并记风控暂停，
-  界面一直在额度旁边写「事后守：只有回撤线生效，碰线时暂停实例；最大仓位和单笔名义上限不生效，只记录、不拦单」，启动窗口填额度的地方也写。恢复的确认框写明当时的回撤、线和眼下的回撤。恢复后高点从恢复那一帧重新起算。
+  界面一直在额度旁边写「事后守：碰线时暂停，不在下单前拦」。恢复的确认框写明当时的回撤、线和眼下的回撤。恢复后高点从恢复那一帧重新起算。
   已经记了风控暂停、快照里实例却在跑（运行中或只停开仓），服务再发一次暂停：旧引擎不记暂停，重启后会自己跑起来（k-atana#3852）。等上一次有了结果（回执到了、被拒或超时）、再过几秒才判，不重复发。暂停被拒或回执超时，记录都留着：引擎可能已经停住，只是回执没到。同一条连接上见过它停住、又变回运行的，是人在别处恢复的，清掉记录、重新量回撤；断过连接就分不清（干预记录里没有实例名），按没恢复算，再停一次。
 - **实例的盈亏：** 引擎里 `strategy_id` 就是实例 `id`（真引擎联跑核对过，#3198）。帧里 `positions` 只有没平的仓位，所以服务自己累计（`createPnlMeter`）：名下没平的仓位的已实现加浮动，加上量的这段时间里平掉的仓位；平掉的按新成交逐笔算：（成交价减开仓均价）× 数量 × 合约乘数，再减手续费，反手那笔的手续费按数量分；开平都落在两帧之间的也算。没报乘数时退回最后一帧的浮动。成交丢了、对不上帧里的仓位时，留最后一帧和成交算出来的更差的那个，都是赚的算 0，宁可多停。早于开仓时刻的旧成交不算，空仓时早于已见过的最晚一笔的也不算。成交比持仓快照晚到时，先照丢了成交结，补齐后从仓位变之前走起，换成按成交结的数，不重复减仓。引擎重启后开仓时刻会变、均价可能取整：方向和数量一样、均价差不超过一个最小价位（没有价位信息按万分之一）就算同一个仓位，已实现盈亏从 0 重新记的补回来。有仓位浮动盈亏为空时沿用它上一次的，没见过的先按 0 算，照常比回撤线，只是这一帧不抬高高点；量之前就在的仓位，头一个数当起点。取舍：等数的这一小会儿里它亏的不算；等过 10 秒就改成从开仓价起全算，宁可多停，同时写日志，实例行提示「回撤暂时量不全」。累计只在服务内存里，服务重启从第一帧重新量；引擎重启接着量。
-- **单笔名义与最大仓位：** 经网关的账户（见下一节）由网关在下单前拦；没经网关的账户这两项只存、只显示。
+- **单笔名义与持仓名义上限归引擎：** 面板不存也不算。`instance.create` 可带 `max_notional`、`max_position_notional`；`instance.limits` / `.confirm` / `.cancel` 改实例自己的上限（放宽要 `confirmed` 加 `expected`，冷却由引擎记）；快照的 `strategies[].limits` 是生效值、`places_stop` 是挂不挂止损，`instances[]` 的 `needs_setup` 状态、`setup_missing`、`own_limits`、`limits_pending` 原样给界面。`preview` 请求只问引擎启动前的预估与建议值。回执只用来说失败原因和引擎的话，现值看快照。
 
 ### 引擎的下单意图进网关（#1490，ADR 0042 第 1 条）
 
@@ -131,7 +132,7 @@
   同一个 `client_order_id` 重发回同一张单，不重复下单。改单、撤单只许动这个实例自己的单。
 - **检查顺序（`packages/execution/src/gateway.ts` 的 `placeEngine`）：** 交易锁 → 0021 账户限额 → 实例额度 → 保证金。实例额度（`engine-intake.ts`，纯函数）：
   只管**会增加仓位**的单（减仓的单永远放行，除非账户被锁或限额拦）；先看实例状态（不是 `running` 的只许减仓：`paused / risk_paused / entries_stopped / stopped / error`），再看 `reduce_only` 声明，
-  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。
+  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。服务现在不再给网关带 `maxPosition`、`maxOrderNotional`（两项从实例额度里删了，上限归引擎），这两道检查没有输入。
   拒绝的理由写明是哪一道检查，`check` 取 `lock / account_limit / max_position / max_order_notional / instance_state / reduce_only / instance / venue / margin / invalid / unknown`；
   被拒的单在台账里记一条 `rejected` 的意图（`rulesHit` 写检查名，跟 0021 的拒绝一样可追），运行中心列出最近 50 条被拒的引擎单。
 - **场所：** 只有账户自己已有的场所（回放、模拟的接口）。OKX 实盘账户的实例一律拒，理由「这个账户的场所还没接（#407）」；OKX 的场所等 #407，这一步不建。

@@ -55,6 +55,7 @@ import {
 } from './run-center-model'
 import { useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
+import { EngineLocks } from './EngineLocks'
 import { StaleSnapshot } from './StaleSnapshot'
 import { StopLeftovers, Unattended } from './StopLeftovers'
 import { unattended } from './leftovers-model'
@@ -264,6 +265,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       </header>
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
+      {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}
       {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">
           {engineReady
@@ -392,7 +394,6 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
                 : t`${researchBlock}，恢复后才能启动。填好的内容都留着。`
           }
           research={research}
-          guard={state.view?.accountGuards?.[attachTo.account.accountId ?? '']}
           exec={attachTo.engine.exec}
           onCreated={created}
           onOpenChange={(open) => {
