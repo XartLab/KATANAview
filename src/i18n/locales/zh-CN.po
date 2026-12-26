@@ -2661,6 +2661,11 @@ msgstr "{why}，{seconds} 秒后重连"
 msgid "service.binance.retryIn"
 msgstr "{why}，{seconds} 秒后重连"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.closeRefusedCleared"
+msgstr "{why}（平仓前先撤了限价单，没有挂回：{orders}）"
+
 #: src/analysis/ashare-tools.ts
 msgid "{WINDOW_BOARDS}连板"
 msgstr "{WINDOW_BOARDS}连板"

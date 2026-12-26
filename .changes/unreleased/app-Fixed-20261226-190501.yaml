@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: '**Closing on OKX no longer cancels anything first.** A close goes out at once as a reduce-only market order. If the exchange refuses it, every other order is still in place and the reason is shown. Once the position is gone, the remaining orders are canceled; for each one that is still open and could open a new position, a notice stays on screen. A reversal opens the other side only after the position is flat and nothing is left over.'
+body: '**Closing on OKX no longer cancels your stops first.** A close goes out at once as a reduce-only market order. Only plain limit orders on the closing side are canceled just before it, because they could open the opposite position. If the exchange refuses the close, stops and other orders are still in place, and the reason names the limit orders that were canceled. Once the position is gone, the remaining orders are canceled; for each one that is still open and could open a new position, a notice stays on screen. A reversal opens the other side only after the position is flat and nothing is left over.'
 time: 2026-12-26T19:05:01.0000000+08:00

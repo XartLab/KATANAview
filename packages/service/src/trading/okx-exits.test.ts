@@ -138,6 +138,55 @@ describe('平仓、反手有了成交才撤止损', () => {
     expect(t.okx.account.positionSize(INST)).toBe('0')
   })
 
+  for (const [op, end] of [
+    ['position.close', '0'],
+    ['position.reverse', '-1'],
+  ] as const)
+    it(`${op}：反方向的普通限价单先发撤单再平，不会多卖；止损不先撤`, async () => {
+      const t = await start()
+      const sl = await long(t)
+      const limit = await t.place({ side: 'sell', type: 'limit', qty: '0.01', price: '60001' })
+      await until(() => orderOf(t, limit.id)?.exchangeOrderId?.startsWith('FO') === true, '限价单认领')
+      const before = t.okx.account.writes().length
+      expect((await t.send(op, target(t))).ok).toBe(true)
+      await until(() => t.okx.account.positionSize(INST) === end, '成交')
+      await until(() => orderOf(t, sl)?.state === 'canceled', '止损归零后收掉')
+      await quiet()
+      const paths = t.okx.account.writes().slice(before)
+      expect(paths.map((item) => item.path)).toEqual(
+        [CANCEL, ORDER, CANCEL_ALGO, ORDER].slice(0, op === 'position.close' ? 3 : 4),
+      )
+      expect(orderOf(t, limit.id)?.state).toBe('canceled')
+      expect(t.okx.account.positionSize(INST)).toBe(end)
+    })
+
+  it('平仓被拒：先撤掉的限价单不挂回，原因里写明撤了哪张；止损还在', async () => {
+    const t = await start()
+    const sl = await long(t)
+    const limit = await t.place({ side: 'sell', type: 'limit', qty: '0.01', price: '60001' })
+    await until(() => orderOf(t, limit.id)?.exchangeOrderId?.startsWith('FO') === true, '限价单认领')
+    t.okx.account.intercept((path) => (path === ORDER ? { code: '50011', msg: 'Too Many Requests' } : undefined))
+    const closed = await t.send('position.close', target(t))
+    await until(() => orderOf(t, closed.id)?.state === 'rejected', '平仓被拒')
+    await until(() => orderOf(t, limit.id)?.state === 'canceled', '限价单撤掉')
+    await quiet()
+    expect(orderOf(t, closed.id)?.comment).toMatch(/Too Many Requests.*卖 0\.01 @ 60001/)
+    expect(orderOf(t, sl)?.state).toBe('working')
+    expect(posts(t.okx, ORDER)).toHaveLength(3)
+  })
+
+  it('先撤的限价单没撤成：平仓照发，仓位归零后再撤一次，还不行就提醒', async () => {
+    const t = await start()
+    await long(t)
+    const limit = await t.place({ side: 'sell', type: 'limit', qty: '0.01', price: '60001' })
+    await until(() => orderOf(t, limit.id)?.exchangeOrderId?.startsWith('FO') === true, '限价单认领')
+    t.okx.account.intercept((path) => (path === CANCEL ? { code: '50001', msg: 'Unavailable' } : undefined))
+    await t.send('position.close', target(t))
+    await until(() => orderOf(t, limit.id)?.cancelFailed?.includes('Unavailable') === true, '记下原因')
+    expect(t.okx.account.positionSize(INST)).toBe('0')
+    expect(posts(t.okx, CANCEL)).toHaveLength(2)
+  })
+
   it('平仓被限流拒掉（50011）：原来的单一张没动，一个撤单都没发', async () => {
     const t = await start()
     const sl = await long(t)

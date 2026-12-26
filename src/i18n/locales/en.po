@@ -2661,6 +2661,11 @@ msgstr ""
 msgid "service.binance.retryIn"
 msgstr "{why}; reconnecting in {seconds, plural, one {# second} other {# seconds}}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.position.closeRefusedCleared"
+msgstr "{why} (canceled before the close and not placed again: {orders})"
+
 #: src/analysis/ashare-tools.ts
 msgid "{WINDOW_BOARDS}连板"
 msgstr "{WINDOW_BOARDS} in a row"

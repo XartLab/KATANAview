@@ -291,22 +291,26 @@ export function createReplayVenue({
       const key = `${accountId}|${slot.instrument}|${slot.order.side}`
       const room = reduceRoom({ accountId, instrument: slot.instrument, side: slot.order.side })
       if (room === null) return true
-      const left = room.minus(taken.get(key) ?? ZERO)
-      if (left.lte(0)) {
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-        end(slot, 'canceled', time, '只减仓：已经没有可减的仓位')
-        touched.add(slot)
-        return false
-      }
-      if (remaining(slot.order).gt(left)) {
-        slot.order.qty = slot.order.filled.plus(left)
-        slot.capped = true
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-        slot.comment = `只减仓：仓位只剩 ${canon(left)}，数量压到 ${canon(slot.order.qty)}`
-        touched.add(slot)
-      }
-      return true
+      return capTo(slot, room.minus(taken.get(key) ?? ZERO), time, touched)
     })
+  }
+
+  /** 数量压到还能减的量 left；一点也减不了就撤，返回 false。 */
+  function capTo(slot: Slot, left: Dec, time: number, touched: Set<Slot>): boolean {
+    if (left.lte(0)) {
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+      end(slot, 'canceled', time, '只减仓：已经没有可减的仓位')
+      touched.add(slot)
+      return false
+    }
+    if (remaining(slot.order).gt(left)) {
+      slot.order.qty = slot.order.filled.plus(left)
+      slot.capped = true
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+      slot.comment = `只减仓：仓位只剩 ${canon(left)}，数量压到 ${canon(slot.order.qty)}`
+      touched.add(slot)
+    }
+    return true
   }
 
   /** 带 fillCheck 的委托在第一次撮合前补检保证金（下单时没价没法预检的市价单），不够就撤；返回留下的。 */
@@ -410,7 +414,17 @@ export function createReplayVenue({
   /** 这一批行情里集合竞价单已经花掉的钱（成交额 + 费用）与成交了的单，按账户记：台账要等整批结束才写（#3047 评审）。 */
   type BatchSpent = Map<string, { spent: Dec; orders: string[] }>
 
-  function auctionStep(slot: Slot, print: Print, fills: VenueFill[], touched: Set<Slot>, batch: BatchSpent) {
+  /** balances、taken 与连续撮合共用：live 是这个账户全部挂着的单。返回后 balances 里是算上这一笔的净仓。 */
+  function auctionStep(
+    slot: Slot,
+    print: Print,
+    fills: VenueFill[],
+    touched: Set<Slot>,
+    batch: BatchSpent,
+    live: Slot[],
+    balances: Map<string, Dec>,
+    taken: Map<string, Dec>,
+  ) {
     const auction = slot.auction!
     const target = auction.target
     if (!paper || !target) return
@@ -430,6 +444,8 @@ export function createReplayVenue({
     auction.seen = print.time
     const meta = paper.lookup.account(slot.accountId)?.paper
     if (!meta) return
+    const net = netFor(slot.accountId, slot.instrument, live, balances)
+    if (net !== null && exitOnly(slot) && !capTo(slot, paperRoom(live, net)(slot.order), print.time, touched)) return
     const rates = { ...meta, slippageBps: meta.slippageBps ?? '0' }
     const outcome = auctionOutcome(
       { side: slot.order.side, qty: remaining(slot.order), deferrals: auction.deferrals },
@@ -475,13 +491,11 @@ export function createReplayVenue({
       raw: canon(outcome.raw),
       slippageBps: rates.slippageBps,
     })
-    record(
-      slot.accountId,
-      slot.instrument,
-      [{ orderId: slot.order.id, printId: print.id, time: print.time, price: outcome.price, qty, liquidity: 'taker' }],
-      fills,
-      touched,
-    )
+    const hits: EngineFill[] = [
+      { orderId: slot.order.id, printId: print.id, time: print.time, price: outcome.price, qty, liquidity: 'taker' },
+    ]
+    record(slot.accountId, slot.instrument, hits, fills, touched, taken)
+    if (net !== null) balances.set(slot.accountId, netAfter(hits, net))
   }
 
   /**
@@ -584,7 +598,8 @@ export function createReplayVenue({
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
         // 集合竞价单（#3044）不进连续撮合：只认它等的那一次集合竞价的价
-        for (const slot of every) if (slot.auction) auctionStep(slot, print, fills, touched, spent)
+        for (const slot of every)
+          if (slot.auction) auctionStep(slot, print, fills, touched, spent, every, balances, taken)
         const all = yielding(every.filter((slot) => !slot.auction))
         // 模拟盘：封在涨停的买单、封在跌停的卖单只排队，不成交（真实盘面要等封单打开，行情里看不到队列）
         const sealed = paper?.rules.sealed(instrument, Number(raw.price), print.time) ?? null

@@ -110,13 +110,13 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
   })
   /** 一笔行情：先把时钟拨到 time。 */
   /** 同一批推来的几笔。 */
-  const batch = (instrument: string, prices: number[], time: number) => {
+  const batch = (instrument: string, prices: number[], time: number, amount = 9) => {
     clock.now = time
     const raws = prices.map((price, i): RawPrint => ({
       id: `b${time + i}`,
       time: time + i,
       price,
-      amount: 9,
+      amount,
       side: 'unknown',
       bid: price,
       ask: price,
@@ -594,5 +594,96 @@ describe('评审补的三条（#3047 Codex）', () => {
           .positions(account)
           .filter((row) => Number(row.qty) !== 0),
       ).toEqual([])
+  })
+
+  /** 隔日可卖的持仓，成本 10，手挂一张等量的卖出止损。 */
+  async function heldWithStop(instrument: string, qty: string, stopPrice: string, reduceOnly = false) {
+    const env = await setup(cn('2026-12-21T10:00:00'))
+    const account = env.open(instrument === STOCK ? 'ashare' : 'crypto', { slippageBps: '0' })
+    const place = (order: Record<string, unknown>) => {
+      const placed = env.gateway.place({ account, instrument, side: 'sell', type: 'market', qty, ...order }, 'ui')
+      expect(placed.ok, placed.ok ? '' : why(placed)).toBe(true)
+      return placed.ok ? placed.id! : ''
+    }
+    env.print(instrument, 10, cn('2026-12-21T10:00:01'))
+    place({ side: 'buy' })
+    env.print(instrument, 10, cn('2026-12-21T10:00:02'))
+    env.print(instrument, 10, cn('2026-12-22T10:00:00'))
+    const stop = place({ type: 'stop', stopPrice, reduceOnly })
+    const state = (id: string) => env.orders().find((order) => order.id === id)?.state
+    const net = () => env.trades().reduce((sum, row) => sum + (row.side === 'buy' ? 1 : -1) * Number(row.qty), 0)
+    return { env, account, place, stop, state, net }
+  }
+
+  it.each([STOCK, COIN])('%s 平仓不先撤手挂的止损；部分成交后撤掉平仓单，止损护住余仓，不超卖', async (instrument) => {
+    const { env, account, stop, state, net } = await heldWithStop(instrument, '200', '9.5')
+    const closed = env.gateway.close(account, instrument, 'ui')
+    expect(closed.ok, closed.ok ? '' : why(closed)).toBe(true)
+    expect(state(stop)).toBe('working')
+    env.print(instrument, 9.9, cn('2026-12-22T10:00:01'), 100)
+    expect(net()).toBe(100)
+    expect(env.gateway.cancel(closed.ok ? closed.id! : '', 'ui').ok).toBe(true)
+    expect(state(stop)).toBe('working')
+    env.batch(instrument, [9.2, 9.2, 9.2], cn('2026-12-22T10:00:02'), 60)
+    env.print(instrument, 9.2, cn('2026-12-22T10:00:03'))
+    expect(net()).toBe(0)
+    expect(['filled', 'canceled']).toContain(state(stop))
+  })
+
+  it.each([
+    [STOCK, 9.9],
+    [STOCK, 9.2],
+    [COIN, 9.9],
+    [COIN, 9.2],
+  ])('%s 平仓那一笔的价 %s：仓位归零，手挂的止损收掉，同时打到止损价也不超卖', async (instrument, price) => {
+    const { env, account, net } = await heldWithStop(instrument, '200', '9.5')
+    expect(env.gateway.close(account, instrument, 'ui').ok).toBe(true)
+    env.print(instrument, price, cn('2026-12-22T10:00:01'))
+    expect(net()).toBe(0)
+    env.print(instrument, price, cn('2026-12-22T10:00:02'))
+    expect(net()).toBe(0)
+    expect(env.orders().filter((order) => order.state === 'working' || order.state === 'partial')).toEqual([])
+  })
+
+  it('15:00 止损和只减仓的收盘竞价单同时成交：一共只卖 100 股', async () => {
+    const { env, place, net } = await heldWithStop(STOCK, '100', '9.8', true)
+    place({ tif: 'at_close', reduceOnly: true })
+    env.print(STOCK, 10, cn('2026-12-22T14:59:58'))
+    env.print(STOCK, 9.6, cn('2026-12-22T15:00:00'))
+    env.print(STOCK, 9.6, cn('2026-12-22T15:00:01'))
+    expect(net()).toBe(0)
+    expect(env.trades()).toHaveLength(2)
+    expect(env.orders().filter((order) => order.state === 'working' || order.state === 'partial')).toEqual([])
+  })
+
+  it.each([
+    ['早就成交完', false],
+    ['跟收盘那一笔在同一批里先成交', true],
+  ])('止损%s：收盘竞价单没有可减的仓位，撤掉', async (_name, together) => {
+    const { env, place, net, state } = await heldWithStop(STOCK, '100', '9.8', true)
+    const auctionId = place({ tif: 'at_close', reduceOnly: true })
+    if (together) {
+      env.print(STOCK, 10, cn('2026-12-22T14:59:58'))
+      env.batch(STOCK, [9.6, 9.6], cn('2026-12-22T15:00:00') - 1, 100)
+    } else {
+      env.print(STOCK, 9.6, cn('2026-12-22T14:30:00'))
+      env.print(STOCK, 9.6, cn('2026-12-22T14:59:58'))
+      env.print(STOCK, 9.6, cn('2026-12-22T15:00:00'))
+    }
+    expect(net()).toBe(0)
+    expect(env.trades()).toHaveLength(2)
+    expect(state(auctionId)).toBe('canceled')
+  })
+
+  it('止损先卖掉一部分：收盘竞价单只卖剩下的', async () => {
+    const { env, place, net, state } = await heldWithStop(STOCK, '200', '9.8', true)
+    const auctionId = place({ tif: 'at_close', reduceOnly: true })
+    env.print(STOCK, 9.8, cn('2026-12-22T14:30:00'), 100)
+    expect(net()).toBe(100)
+    env.print(STOCK, 9.9, cn('2026-12-22T14:59:58'), 0)
+    env.print(STOCK, 9.6, cn('2026-12-22T15:00:00'))
+    expect(net()).toBe(0)
+    expect(env.orders().find((order) => order.id === auctionId)).toMatchObject({ state: 'filled', filledQty: '100' })
+    expect(state(auctionId)).toBe('filled')
   })
 })
