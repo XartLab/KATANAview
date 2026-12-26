@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { analyze } from './analysis-model'
+import { analyze, periodsPerYear } from './analysis-model'
 
 const DAY = 86_400_000
 const T0 = Date.UTC(2026, 10, 2)
@@ -12,7 +12,16 @@ const run = {
   benchmarkSymbol: '000300.XSHG',
 }
 
+const days = (count: number) => Array.from({ length: count }, (_, index) => T0 + index * DAY)
+
 describe('策略、买入持有与沪深 300 的读数', () => {
+  it('R3：A 股一年的期数按交易日历数（2025 年 243 天：休市日 12 个工作日之外的）；没有周末的 K 线取 252，有周末取 365', () => {
+    // 2025 年：工作日 261 天，休市日历里落在工作日的有 18 个（元旦、春节、清明、劳动节、端午、国庆中秋）。
+    expect(periodsPerYear([Date.UTC(2025, 5, 3)], true)).toBe(261 - 18)
+    expect(periodsPerYear(days(5), false)).toBe(252) // 周一到周五
+    expect(periodsPerYear(days(7), false)).toBe(365)
+  })
+
   it('策略区间收益按权益算；买入持有按第一根开盘折算', () => {
     const result = analyze(run, { equity: [1000, 1050, 1100, 1200] }, 2)
     expect(result.strategy.totalReturn).toBeCloseTo(0.2)

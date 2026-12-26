@@ -5,6 +5,9 @@
 //                            ashare：A 股约束（T+1、涨跌幅与它随日期的变化 limitSchedule、申报单位、卖出收不收印花税 stampDuty，数值由页面从规则表取来；费率由服务取模拟盘默认值，随结果交回 fees）；服务按每根 K 线的前收算涨跌停价与交易日序号，交给 strategy-sim（S8–S12）
 //                            exits：离场规则 {stopLossPercent, takeProfitPercent, maxHoldDays}（百分数、交易日数，null 是不开；#3039）：服务按北京时间的日历日给每根 K 线编交易日序号，交给 strategy-sim（X1–X5）
 //                            benchmark：{source, symbol, interval} 日线基准（interval 是图表实际周期 id，非时间柱传 null；日线及更粗取当天收盘，日内取上一个交易日收盘）（沪深 300）：服务取日线、对齐到每根 K 线，回 {symbol, closes: (number|null)[], mode} 或 {symbol, error}
+//   POST /research/optimize  同 backtest 的形状，去掉 inputs、benchmark，加 {combos: number[][], stats: {split, perYear, riskFreePercent, daily}}（#1105）
+//                            → application/x-ndjson，一行一条：{type: 'start', total, threads}、每组一条 {type: 'row', index, ms, whole, inSample, outSample} 或 {type: 'row', index, error}
+//                            （先跑完的先到，index 是 combos 里的序号）、{type: 'done'}；断开连接就是取消，线程立刻结束；同时只跑一次，后来的排队
 //   POST /research/scan      {source, slots, inputs, symbols: [{source, symbol, name?, asset?}], interval, asOf?}
 //                            → {rows: [{symbol, name, time, values, previous, last, gaps?} | {symbol, name, error, message?}]}；values、previous 是最后一根与前一根每个输出槽的值（没值是 null），
 //                            last 是最后一根的行情（开高低收量、前收、成交额）；日线还带 basics（5、20 日涨幅、5 日量比、RSI14、连板数，#2846）；asOf（'YYYY-MM-DD'，只配日线）是看哪个交易日，取到那天为止、那天没有就是那一行取不到
@@ -26,7 +29,8 @@ import type { SourceHub } from '../sources.ts'
 import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { scanSet, type LimitRuleOf } from './scan-set.ts'
-import type { ScriptRunner } from './script-runner.ts'
+import type { ScriptRunner, StatsOptions } from './script-runner.ts'
+import { MAX_COMBOS, optimize } from './optimize.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
 export const RESEARCH_PATH = '/research'
@@ -68,6 +72,24 @@ function readJob(body: Record<string, unknown>): ScriptJob | null {
   if (!Number.isInteger(slots) || (slots as number) < 0 || (slots as number) > MAX_SLOTS) return null
   if (!Array.isArray(inputs) || inputs.length > MAX_INPUTS || !inputs.every(isFiniteNumber)) return null
   return { source, slots: slots as number, inputs: Float64Array.from(inputs) }
+}
+
+/** 每组参数的个数跟脚本声明的一致；一组都没有或太多是写坏了。 */
+function readCombos(value: unknown): Float64Array[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_COMBOS) return null
+  const size = Array.isArray(value[0]) ? value[0].length : 0
+  if (size === 0 || size > MAX_INPUTS) return null
+  if (!value.every((row) => Array.isArray(row) && row.length === size && row.every(isFiniteNumber))) return null
+  return value.map((row: number[]) => Float64Array.from(row))
+}
+
+function readStats(value: unknown, bars: number): StatsOptions | null {
+  if (!isRecord(value)) return null
+  const { split, perYear, riskFreePercent, daily } = value
+  if (!Number.isInteger(split) || (split as number) < 1 || (split as number) >= bars) return null
+  if (!isFiniteNumber(perYear) || perYear <= 0 || typeof daily !== 'boolean') return null
+  if (!isFiniteNumber(riskFreePercent) || riskFreePercent <= -100) return null
+  return { split: split as number, perYear, riskFreePercent, daily }
 }
 
 function readBars(value: unknown): StrategyBar[] | null {
@@ -178,6 +200,31 @@ function readExits(value: unknown): Omit<ExitSettings, 'days'> | null | undefine
   if (maxHoldDays !== null && (!Number.isInteger(maxHoldDays) || (maxHoldDays as number) < 1)) return null
   if (maxHoldDays !== null && (maxHoldDays as number) > MAX_HOLD_DAYS) return null
   return { stopLossPercent, takeProfitPercent, maxHoldDays: maxHoldDays as number | null }
+}
+
+/** 回测与参数优化共用的那一半：K 线、成交设置、A 股约束与离场规则。写坏了交回是哪一项。 */
+function readRun(body: Record<string, unknown>) {
+  const bars = readBars(body.bars)
+  if (!bars) return { ok: false, field: 'bars' } as const
+  const settings = readSettings(body)
+  if (!settings) return { ok: false, field: 'strategy' } as const
+  const rules = readAshare(body)
+  if (rules === null) return { ok: false, field: 'ashare' } as const
+  const fees = rules ? ashareFees(rules.stampDuty) : undefined
+  if (rules && fees) {
+    const { limits, days } = ashareBarLimits(
+      bars,
+      Number(settings.tickSize),
+      rules.priceLimitPercent,
+      rules.limitSchedule,
+    )
+    settings.ashare = { settlement: rules.settlement, lot: rules.lot, fees, limits, days }
+    settings.qtyStep = String(rules.lot.step)
+  }
+  const exits = readExits(body.exits)
+  if (exits === null) return { ok: false, field: 'exits' } as const
+  if (exits) settings.exits = { ...exits, days: settings.ashare?.days ?? tradingDayIndex(bars) }
+  return { ok: true, bars, settings, fees } as const
 }
 
 /** 每根 K 线属于第几个交易日：北京时间的日历日，有 K 线的日子才数（周末与休市日本来就没有 K 线，最长持有按它数，#3039）。 */
@@ -302,6 +349,15 @@ async function loadBenchmark(
   }
 }
 
+/** 页面取消（或关了页面）连接就断了：响应还没写完就断时中止。 */
+function abortOnDisconnect(response: ServerResponse): AbortSignal {
+  const aborted = new AbortController()
+  response.once('close', () => {
+    if (!response.writableFinished) aborted.abort()
+  })
+  return aborted.signal
+}
+
 export async function routeResearch(
   runner: ScriptRunner | undefined,
   hub: SourceHub | undefined,
@@ -324,7 +380,7 @@ export async function routeResearch(
   }
   if (role !== 'ui') return reply(403, { error: 'forbidden' })
   if (!runner) return reply(404, { error: 'not_found' })
-  if (![`backtest`, `scan`, `universe`].some((name) => pathname === `${RESEARCH_PATH}/${name}`))
+  if (![`backtest`, `optimize`, `scan`, `universe`].some((name) => pathname === `${RESEARCH_PATH}/${name}`))
     return reply(404, { error: 'not_found' })
   if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
   try {
@@ -342,30 +398,43 @@ export async function routeResearch(
       if (!source) return reply(200, { ok: false, error: 'no_source', message: '' })
       return reply(200, await resolveUniverse(source, universe, AbortSignal.timeout(UNIVERSE_TIMEOUT)))
     }
+    if (pathname === `${RESEARCH_PATH}/optimize`) {
+      const combos = readCombos(body.combos)
+      if (!combos) return reply(400, { error: 'invalid', field: 'combos' })
+      const job = readJob({ ...body, inputs: [...combos[0]!] })
+      if (!job) return reply(400, { error: 'invalid', field: 'script' })
+      const read = readRun(body)
+      if (!read.ok) return reply(400, { error: 'invalid', field: read.field })
+      const stats = readStats(body.stats, read.bars.length)
+      if (!stats) return reply(400, { error: 'invalid', field: 'stats' })
+      const aborted = abortOnDisconnect(response)
+      response.writeHead(200, {
+        'content-type': 'application/x-ndjson; charset=utf-8',
+        'cache-control': 'no-store',
+        ...cors,
+      })
+      response.flushHeaders()
+      const line = (value: unknown) => response.write(`${JSON.stringify(value)}\n`)
+      await optimize(
+        { source: job.source, bars: pack(read.bars), slots: job.slots, combos, strategy: read.settings, stats },
+        aborted,
+        {
+          start: (threads) => line({ type: 'start', total: combos.length, threads }),
+          row: (index, run) =>
+            line(run.ok ? { type: 'row', index, ...run.stats } : { type: 'row', index, error: run.error }),
+        },
+      )
+      if (!aborted.aborted) line({ type: 'done' })
+      response.end()
+      return true
+    }
     const job = readJob(body)
     if (!job) return reply(400, { error: 'invalid', field: 'script' })
 
     if (pathname === `${RESEARCH_PATH}/backtest`) {
-      const bars = readBars(body.bars)
-      if (!bars) return reply(400, { error: 'invalid', field: 'bars' })
-      const settings = readSettings(body)
-      if (!settings) return reply(400, { error: 'invalid', field: 'strategy' })
-      const rules = readAshare(body)
-      if (rules === null) return reply(400, { error: 'invalid', field: 'ashare' })
-      const fees = rules ? ashareFees(rules.stampDuty) : undefined
-      if (rules && fees) {
-        const { limits, days } = ashareBarLimits(
-          bars,
-          Number(settings.tickSize),
-          rules.priceLimitPercent,
-          rules.limitSchedule,
-        )
-        settings.ashare = { settlement: rules.settlement, lot: rules.lot, fees, limits, days }
-        settings.qtyStep = String(rules.lot.step)
-      }
-      const exits = readExits(body.exits)
-      if (exits === null) return reply(400, { error: 'invalid', field: 'exits' })
-      if (exits) settings.exits = { ...exits, days: settings.ashare?.days ?? tradingDayIndex(bars) }
+      const read = readRun(body)
+      if (!read.ok) return reply(400, { error: 'invalid', field: read.field })
+      const { bars, settings, fees } = read
       const benchmark = readBenchmark(body.benchmark)
       if (benchmark === null) return reply(400, { error: 'invalid', field: 'benchmark' })
       // 模拟成交也在脚本线程里跑（script-thread.ts），受同一个超时管住，不占服务的主线程。
@@ -414,16 +483,12 @@ export async function routeResearch(
       return loaderFor(source, { interval, asOf, limit: SCAN_BARS })(member, signal)
     }
     // 页面取消（或关了页面）连接就断了：响应还没写完就断，中止还没开始取数的成员，不让这一批接着向上游问。
-    const aborted = new AbortController()
-    response.once('close', () => {
-      if (!response.writableFinished) aborted.abort()
-    })
     const scanned = await scanSet({
       runner,
       job,
       members,
       load,
-      signal: aborted.signal,
+      signal: abortOnDisconnect(response),
       // 日线基础读数（#2846）只对日线算：分钟线上的「5 日涨幅」没有意义，页面写原因。
       ...(interval === 'D' ? { basics: { limitRule: ashareLimitRule() } } : {}),
     })

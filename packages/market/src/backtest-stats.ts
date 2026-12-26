@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isTradingDay } from './rules'
 
 // 策略报告的读数。原在回测面板里，参数优化（#1105）要在本机服务的线程里算同一套数，所以放市场包，页面和服务共用一份。
+// 那个线程由 Node 直接跑源码，这里不引别的文件；要查交易日历的 R3 留在页面的 analysis-model.ts。
 // 策略报告的风险与基准读数（#2170）：年化、夏普、索提诺、对买入持有与沪深 300 的对照。纯函数，口径都写在这里，报告页的说明从这里读。
 // 口径（照 TradingView 策略测试器的 Sharpe / Sortino 帮助页，2026-11-27 读，只取定义，不抄代码）：
 //  R1. 收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1，第一天的前一天是初始资金。TradingView 在已平交易跨两个月以上时用月收益、
@@ -44,18 +44,6 @@ export function dailyReturns(times: readonly number[], equity: readonly number[]
     previous = value
   }
   return returns
-}
-
-/** R3：一年的期数。ashare 时按那一年的交易日数，否则按有没有周末的 K 线。 */
-export function periodsPerYear(times: readonly number[], ashare: boolean): number {
-  if (ashare) {
-    const year = new Date((times.at(-1) ?? 0) + BEIJING).getUTCFullYear()
-    let count = 0
-    for (let at = Date.UTC(year, 0, 1); at < Date.UTC(year + 1, 0, 1); at += DAY)
-      if (isTradingDay(new Date(at).toISOString().slice(0, 10), 'cn')) count++
-    return count
-  }
-  return times.some((time) => [0, 6].includes(new Date(time).getUTCDay())) ? 365 : 252
 }
 
 export type RiskStats = {
@@ -237,5 +225,71 @@ export function reportStats(
     maxDrawdownPct,
     openPnl: sum(trades.filter((trade) => trade.open)),
     finalEquity: equity.at(-1) ?? initialCapital,
+  }
+}
+
+// 参数优化（#1105，决策记录 0065）把一次回测切成样本内、样本外两段。脚本从头连着跑一遍，指标不用在样本外重新预热。
+//  G1. 一段的盈亏 = 段末权益 − 段前权益，含没平的浮动盈亏，所以两段相加正好是整段。
+//  G2. 笔数、胜率、盈利因子只数这一段里平仓的交易；跨过切分点的那笔算在平仓的那一段。
+//  G3. 回撤从段前权益当前高起算，不带上一段的前高。
+
+/** 样本内占多少根（待定：MT5 的前向期可选 1/2、1/3、1/4，这里取 7 比 3，落在 1/3 与 1/4 之间）。 */
+export const IN_SAMPLE_SHARE = 0.7
+
+/** 样本外从第几根开始。 */
+export const splitBar = (bars: number): number => Math.floor(bars * IN_SAMPLE_SHARE)
+
+export type SegmentStats = {
+  /** 权益变化（G1），占段前权益的比例；段前权益不为正时比例是 null。 */
+  profit: number
+  returnRate: number | null
+  /** 都 ≤ 0。 */
+  maxDrawdown: number
+  maxDrawdownRate: number
+  sharpe: number | null
+  profitFactor: number | null
+  winRate: number | null
+  /** 这一段里平仓的笔数。 */
+  trades: number
+}
+
+export type SegmentBasis = {
+  perYear: number
+  riskFreePercent: number
+  /** 有没有日频收益：周线、月线没有，夏普是 null。 */
+  daily: boolean
+}
+
+/** 一次回测里 [from, to) 这几根的读数（G1–G3）。 */
+export function segmentStats(
+  run: { times: readonly number[]; equity: readonly number[]; trades: readonly StatsTrade[]; initialCapital: number },
+  from: number,
+  to: number,
+  basis: SegmentBasis,
+): SegmentStats {
+  const base = from === 0 ? run.initialCapital : run.equity[from - 1]!
+  const equity = run.equity.slice(from, to)
+  const closed = run.trades.filter(
+    (trade) => !trade.open && trade.exitBar !== null && trade.exitBar >= from && trade.exitBar < to,
+  )
+  const stats = reportStats(closed, equity, base)
+  const returnRate = base > 0 ? stats.finalEquity / base - 1 : null
+  const { sharpe } = basis.daily
+    ? riskStats(
+        dailyReturns(run.times.slice(from, to), equity, base),
+        (returnRate ?? -1) + 1,
+        basis.perYear,
+        basis.riskFreePercent,
+      )
+    : { sharpe: null }
+  return {
+    profit: stats.finalEquity - base,
+    returnRate,
+    maxDrawdown: stats.maxDrawdown,
+    maxDrawdownRate: stats.maxDrawdownPct,
+    sharpe,
+    profitFactor: stats.profitFactor,
+    winRate: stats.winRate,
+    trades: stats.count,
   }
 }

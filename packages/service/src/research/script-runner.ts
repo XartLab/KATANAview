@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Worker } from 'node:worker_threads'
 import type { StrategyResult, StrategySettings } from '@katanaview/execution/strategy'
+import type { SegmentBasis, SegmentStats } from '@katanaview/market/backtest-stats'
 import type { StrategyIntent } from '@katanaview/script'
 
 // 服务这一头跑脚本（决策记录 2026-11-15「脚本策略接口」）：一个 Worker 线程（script-thread.ts）挨个跑；编译好开始跑以后超过 RUN_TIMEOUT 没交回，
@@ -14,7 +15,12 @@ export const COMPILE_TIMEOUT = 30_000
 /** 线程的堆上限（起步值，待定，#2017）：编译器碰到病态源码吃内存时只死这个线程；脚本本身的内存另有 4 MiB 上限（0036）。 */
 export const THREAD_HEAP_MB = 512
 
-/** strategy 给了：跑完脚本接着在线程里做模拟成交，交回 result（不交输出）。 */
+/** 参数优化要的读数怎么算（backtest-stats.ts 的 G1–G3）：split 是样本外从第几根开始。 */
+export type StatsOptions = SegmentBasis & { split: number }
+/** ms 是脚本加模拟成交用了多久，页面拿它估剩余时间。 */
+export type RunStats = { ms: number; whole: SegmentStats; inSample: SegmentStats; outSample: SegmentStats }
+
+/** strategy 给了：跑完脚本接着在线程里做模拟成交，交回 result（不交输出）；stats 也给了：只交回读数。 */
 export type ThreadRun = {
   id: number
   source: string
@@ -22,15 +28,19 @@ export type ThreadRun = {
   slots: number
   inputs: Float64Array
   strategy?: StrategySettings
+  stats?: StatsOptions
 }
 export type ThreadReply =
   | { type: 'started'; id: number }
   | { type: 'result'; id: number; outputs: Float64Array[]; intents: StrategyIntent[] }
   | { type: 'backtest'; id: number; result: StrategyResult }
+  | { type: 'stats'; id: number; stats: RunStats }
   | { type: 'error'; id: number; error: string }
 
 export type ScriptRun = { ok: true; outputs: Float64Array[]; intents: StrategyIntent[] } | { ok: false; error: string }
 export type BacktestRun = { ok: true; result: StrategyResult } | { ok: false; error: string }
+
+export type StatsRun = { ok: true; stats: RunStats } | { ok: false; error: string }
 
 export type ScriptRunner = {
   run(source: string, bars: Float64Array, slots: number, inputs: Float64Array): Promise<ScriptRun>
@@ -41,6 +51,15 @@ export type ScriptRunner = {
     inputs: Float64Array,
     strategy: StrategySettings,
   ): Promise<BacktestRun>
+  /** 跟 backtest 同一次运行，只交回读数。 */
+  stats(
+    source: string,
+    bars: Float64Array,
+    slots: number,
+    inputs: Float64Array,
+    strategy: StrategySettings,
+    stats: StatsOptions,
+  ): Promise<StatsRun>
   close(): Promise<void>
 }
 
@@ -112,6 +131,13 @@ export function createScriptRunner(options: { runTimeout?: number; compileTimeou
       if (!settled.ok) return settled
       return settled.reply.type === 'backtest'
         ? { ok: true, result: settled.reply.result }
+        : { ok: false, error: 'unexpected reply' }
+    },
+    stats: async (source, bars, slots, inputs, strategy, stats) => {
+      const settled = await send({ source, bars, slots, inputs, strategy, stats })
+      if (!settled.ok) return settled
+      return settled.reply.type === 'stats'
+        ? { ok: true, stats: settled.reply.stats }
         : { ok: false, error: 'unexpected reply' }
     },
     close: async () => {
