@@ -689,8 +689,8 @@ msgid "同一个工作区里同一个策略（脚本标题相同）在各张图�
 msgstr "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
 
 #: src/panels/backtest/OptimizeView.tsx
-msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数会不一样。"
-msgstr "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数会不一样。"
+msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数可能不一样。"
+msgstr "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数可能不一样。"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓。"
@@ -793,10 +793,6 @@ msgstr "回测参数"
 msgid "回测图表"
 msgstr "回测图表"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
-msgstr "回测按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
-
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测时间序列动量"
 msgstr "回测时间序列动量"
@@ -837,9 +833,13 @@ msgstr "图上现在是 {chartBars} 根，新的没算进来，重新优化才�
 msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
 msgstr "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "图上的报告按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
+msgstr "图上的报告按下一根开盘撮合，同向调仓先平再开，不计手续费、滑点和资金费。启动后按仓位差下单。"
+
 #: src/panels/backtest/OptimizeView.tsx
-msgid "图上那份报告不算这里填的成本，用回图上后收益和笔数会不一样。"
-msgstr "图上那份报告不算这里填的成本，用回图上后收益和笔数会不一样。"
+msgid "图上那份报告不算这里填的成本，用回图上后收益和笔数可能不一样。"
+msgstr "图上那份报告不算这里填的成本，用回图上后收益和笔数可能不一样。"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "图工具"
@@ -1798,10 +1798,6 @@ msgstr "规则与口径"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。"
 msgstr "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。"
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "计入成本"
-msgstr "计入成本"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "计入成本"
