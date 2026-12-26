@@ -102,8 +102,8 @@ msgstr "Orders: {0} · Positions: {1}"
 
 #. placeholder {0}: group.reversible
 #: src/panels/run-center/EstopReport.tsx
-msgid "{0} 张可能反向开仓"
-msgstr "{0} may open the opposite side"
+msgid "{0} 张可能反向开仓或加仓"
+msgstr "{0} may open or add to a position"
 
 #. placeholder {0}: group.unsettled
 #: src/panels/run-center/EstopReport.tsx
@@ -3394,8 +3394,13 @@ msgstr "No silences"
 
 #. placeholder {0}: formatAmount(row.reverse)
 #: src/panels/run-center/EstopReport.tsx
-msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会反向开出 {0}。要不要撤由你定"
-msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} on the opposite side. Cancel it if you do not want that"
+msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 多仓。要不要撤由你定"
+msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} long. Cancel it if you do not want that"
+
+#. placeholder {0}: formatAmount(row.reverse)
+#: src/panels/run-center/EstopReport.tsx
+msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 空仓。要不要撤由你定"
+msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} short. Cancel it if you do not want that"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
@@ -3559,8 +3564,8 @@ msgid "留着没撤 {0}"
 msgstr "kept {0}"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "留着的单里有 {reversible} 张触发后可能反向开仓"
-msgstr "{reversible} of the kept orders may open the opposite side when triggered"
+msgid "留着的单里有 {reversible} 张触发后可能反向开仓或加仓"
+msgstr "{reversible} of the kept orders may open the opposite side or add to a position when triggered"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "留着的平仓单"

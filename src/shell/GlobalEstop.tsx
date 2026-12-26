@@ -91,7 +91,7 @@ export function GlobalEstop({
         : naked > 0
           ? t`${asked} 的急停：${naked} 个仓位没有止损`
           : reversible > 0
-            ? t`${asked} 的急停：${reversible} 张单可能反向开仓`
+            ? t`${asked} 的急停：${reversible} 张单可能反向开仓或加仓`
             : left > 0
               ? t`${asked} 的急停：${left} 项没确认`
               : t`${asked} 的急停结果`

@@ -174,7 +174,7 @@ function Headline({ record, accounts }: { record: EstopRecord; accounts: readonl
   return (
     <p className="kc-estop-head" data-tone={bad ? 'bad' : 'ok'} role={bad ? 'alert' : 'status'}>
       {naked > 0 && <strong>{t`${naked} 个仓位没有止损`}</strong>}
-      {reversible > 0 && <strong>{t`留着的单里有 ${reversible} 张触发后可能反向开仓`}</strong>}
+      {reversible > 0 && <strong>{t`留着的单里有 ${reversible} 张触发后可能反向开仓或加仓`}</strong>}
       <strong>{open > 0 ? t`急停已执行，还有 ${open} 项没确认` : t`急停已执行，该撤的单都撤了`}</strong>
       <span>
         {formatDateTime(record.result?.at ?? record.askedAt)}
@@ -341,7 +341,7 @@ function AccountGroup({ group, name, open }: { group: EstopAccount; name: string
         <strong title={group.account}>{name}</strong>
         <span className="kc-estop-counts">
           {group.unsettled > 0 && <b>{t`${group.unsettled} 张没确认撤掉`}</b>}
-          {group.reversible > 0 && <b>{t`${group.reversible} 张可能反向开仓`}</b>}
+          {group.reversible > 0 && <b>{t`${group.reversible} 张可能反向开仓或加仓`}</b>}
           {t`${group.rows.length} 张单 · ${group.positions.length} 个仓位`}
         </span>
       </CollapsibleTrigger>
@@ -387,7 +387,9 @@ function OrderRow({ row }: { row: EstopRow }) {
       : row.fate === 'pending'
         ? t`撤单已发给交易所，还没收到结果`
         : row.reverse
-          ? t`没确认只减仓：照现在的仓位和挂单，成交后最多会反向开出 ${formatAmount(row.reverse)}。要不要撤由你定`
+          ? order.side === 'sell'
+            ? t`没确认只减仓：照现在的仓位和挂单，成交后最多会开出 ${formatAmount(row.reverse)} 空仓。要不要撤由你定`
+            : t`没确认只减仓：照现在的仓位和挂单，成交后最多会开出 ${formatAmount(row.reverse)} 多仓。要不要撤由你定`
           : row.fate === 'kept'
             ? row.reduceOnly
               ? t`只会减仓，急停不撤`

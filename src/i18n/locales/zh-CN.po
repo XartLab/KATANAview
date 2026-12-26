@@ -895,8 +895,8 @@ msgid "{asked} 的急停：{naked} 个仓位没有止损"
 msgstr "{asked} 的急停：{naked} 个仓位没有止损"
 
 #: src/shell/GlobalEstop.tsx
-msgid "{asked} 的急停：{reversible} 张单可能反向开仓"
-msgstr "{asked} 的急停：{reversible} 张单可能反向开仓"
+msgid "{asked} 的急停：{reversible} 张单可能反向开仓或加仓"
+msgstr "{asked} 的急停：{reversible} 张单可能反向开仓或加仓"
 
 #: src/shell/GlobalEstop.tsx
 msgid "{asked} 的急停：未确认"

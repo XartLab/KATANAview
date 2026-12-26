@@ -895,8 +895,8 @@ msgid "{asked} 的急停：{naked} 个仓位没有止损"
 msgstr "Emergency stop at {asked}: {naked, plural, one {# position has no stop} other {# positions have no stop}}"
 
 #: src/shell/GlobalEstop.tsx
-msgid "{asked} 的急停：{reversible} 张单可能反向开仓"
-msgstr "Emergency stop at {asked}: {reversible} orders may open the opposite side"
+msgid "{asked} 的急停：{reversible} 张单可能反向开仓或加仓"
+msgstr "Emergency stop at {asked}: {reversible} orders may open or add to a position"
 
 #: src/shell/GlobalEstop.tsx
 msgid "{asked} 的急停：未确认"

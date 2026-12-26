@@ -102,8 +102,8 @@ msgstr "{0} 张单 · {1} 个仓位"
 
 #. placeholder {0}: group.reversible
 #: src/panels/run-center/EstopReport.tsx
-msgid "{0} 张可能反向开仓"
-msgstr "{0} 张可能反向开仓"
+msgid "{0} 张可能反向开仓或加仓"
+msgstr "{0} 张可能反向开仓或加仓"
 
 #. placeholder {0}: group.unsettled
 #: src/panels/run-center/EstopReport.tsx
@@ -3394,8 +3394,13 @@ msgstr "没有静默"
 
 #. placeholder {0}: formatAmount(row.reverse)
 #: src/panels/run-center/EstopReport.tsx
-msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会反向开出 {0}。要不要撤由你定"
-msgstr "没确认只减仓：照现在的仓位和挂单，成交后最多会反向开出 {0}。要不要撤由你定"
+msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 多仓。要不要撤由你定"
+msgstr "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 多仓。要不要撤由你定"
+
+#. placeholder {0}: formatAmount(row.reverse)
+#: src/panels/run-center/EstopReport.tsx
+msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 空仓。要不要撤由你定"
+msgstr "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 空仓。要不要撤由你定"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
@@ -3559,8 +3564,8 @@ msgid "留着没撤 {0}"
 msgstr "留着没撤 {0}"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "留着的单里有 {reversible} 张触发后可能反向开仓"
-msgstr "留着的单里有 {reversible} 张触发后可能反向开仓"
+msgid "留着的单里有 {reversible} 张触发后可能反向开仓或加仓"
+msgstr "留着的单里有 {reversible} 张触发后可能反向开仓或加仓"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "留着的平仓单"
