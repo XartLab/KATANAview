@@ -477,16 +477,7 @@ test('backtest-start：改了上限、新预估没回来之前不能启动', asy
 
 test('backtest-start：额度档案坏了，回撤线存不下就不启动，写明怎么办', async ({ page, engine, rig }) => {
   test.setTimeout(150_000)
-  await rig.stopService()
-  await writeFile(join(rig.dataDir, 'engine-budgets.json'), '{ broken')
-  const next = await rig.startService()
-  await page.addInitScript(
-    (endpoint) =>
-      Object.assign(window, {
-        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
-      }),
-    { url: next.url, token: next.token },
-  )
+  await rig.restart(() => writeFile(join(rig.dataDir, 'engine-budgets.json'), '{ broken'))
   await startFromBacktest(page)
   const dialog = dialogOf(page)
   await setDrawdown(page)

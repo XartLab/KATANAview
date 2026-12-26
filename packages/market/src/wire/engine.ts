@@ -639,6 +639,7 @@ const interventionSchema = z
     recorded_at: z.union([ms, z.string().max(64)]),
     action: name,
     source: name,
+    instance: name.nullish(),
     reason: prose(ENGINE_PROSE_MAX),
     outcome: name.optional(),
   })
@@ -648,6 +649,7 @@ const interventionSchema = z
       recordedAt: Number.isFinite(at) ? at : null,
       action: i.action,
       source: i.source,
+      ...(i.instance ? { instance: i.instance } : {}),
       reason: i.reason,
       outcome: i.outcome ?? 'succeeded',
     }

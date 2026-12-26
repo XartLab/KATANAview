@@ -147,6 +147,8 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     name: 'sol',
     instrument: 'SOL-USDT-SWAP.OKX',
     params: { risk: '10', entry_period: 5 },
+    maxNotional: '500',
+    maxPositionNotional: '2000',
     budget: BUDGET,
   }
   const commands = () => fake.commands.map((command) => (command as { type: string }).type)
@@ -193,6 +195,12 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     })
     await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
     expect(latest().budgets['Trend-sol']?.budget ?? null).toBeNull()
+    // 服务重启过也一样：引擎的干预记录里有这次暂停
+    bridge!.close()
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 2000, relax: RELAX_RULES, budgetStorage: storage })
+    let again: EngineView | undefined
+    bridge.watch((view) => (again = view))
+    await until(() => again?.snapshot?.instances.at(-1)?.id === 'Trend-sol')
     // 回撤线补上之前不能恢复
     expect(await bridge!.instance('resume', 'Trend-sol')).toMatchObject({ ok: false, error: 'limits_missing' })
     expect(commands()).not.toContain('instance.resume')

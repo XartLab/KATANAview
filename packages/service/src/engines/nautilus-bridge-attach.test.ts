@@ -224,6 +224,29 @@ describe('挂上以后核对限额', () => {
     await until(() => now()?.snapshot?.instances[0]?.state === 'paused')
   })
 
+  it('回执没到就断线：重连后认出新实例，照样记回撤线，限额不对就暂停、不能恢复', async () => {
+    const { bridge, latest } = await start()
+    await bridge.catalog()
+    fake.ack = { mode: 'silent' }
+    const result = bridge.create({ ...CAPPED, budget: BUDGET })
+    await until(() => types().includes('instance.create'))
+    // 引擎挂上了，单笔上限却是 900
+    const own_limits = { max_notional: '900', max_position_notional: '2000' }
+    const base = { ...defaultInstances()[0]!, catalog_id: 'trend_donchian', own_limits }
+    const added = { ...base, id: 'Trend-sol', symbols: ['SOL-USDT-SWAP.OKX'] }
+    fake.instances = [...defaultInstances(), added]
+    fake.drop()
+    expect(await result).toMatchObject({ error: 'unanswered' })
+    fake.ack = { mode: 'ok' }
+    await until(() => latest().snapshot?.instances.some((item) => item.id === 'Trend-sol') !== true)
+    fake.push(bridgeFrame({ instances: [...defaultInstances(), added] }))
+    const sol = () => latest().snapshot?.instances.find((item) => item.id === 'Trend-sol')
+    await until(() => sol()?.state === 'paused')
+    expect(latest().budgets['Trend-sol']?.budget).toEqual(BUDGET)
+    expect(types().filter((type) => type === 'instance.pause')).toHaveLength(1)
+    expect(await bridge.instance('resume', 'Trend-sol')).toMatchObject({ error: 'limits_missing' })
+  })
+
   it('因为限额没生效被暂停的：补上之前不能恢复', async () => {
     const { bridge, latest } = await start()
     fake.limits = 'ignored'
@@ -356,6 +379,11 @@ describe('启动预估与实例上限', () => {
     await until(() => fake.commands.filter((item) => (item as { type: string }).type === 'preview').length === 2)
     fake.send({ v: 2, type: 'preview', id: null, ok: true })
     expect((await Promise.all(both)).map((item) => item.ok)).toEqual([false, false])
+    // 失败的也一样：「这个策略没有预估」是可以启动的答复，认不出是哪次就不能算
+    const last = bridge.preview(REQUEST)
+    await until(() => fake.commands.filter((item) => (item as { type: string }).type === 'preview').length === 3)
+    fake.send({ v: 2, type: 'preview', id: null, ok: false, message: '这个策略暂不支持预估' })
+    expect(await last).toEqual({ ok: false, message: '这个策略暂不支持预估' })
   })
 
   it('不认识 preview 的旧引擎回 error，预估拿这条原因', async () => {
