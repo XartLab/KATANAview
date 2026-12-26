@@ -9,6 +9,8 @@ import { dirname } from 'node:path'
 import {
   applyBudgetChange,
   compareDecimal,
+  drawdownReached,
+  isWatchedState,
   confirmBudgetChange,
   createPnlMeter,
   EMPTY_BUDGET,
@@ -580,7 +582,7 @@ export function createInstanceBudgets({
           changed = true
         }
         // 状态不认识的实例可能还在交易：照样看回撤、碰线照样叫停，但不当它「又跑起来了」去清风控记录。
-        const watched = trading || instance.state === 'unknown'
+        const watched = isWatchedState(instance.state)
         const step = measure(instance.id, snapshot, at)
         if (step.changed) changed = true
         const { budget } = settled
@@ -596,7 +598,7 @@ export function createInstanceBudgets({
             sent.set(instance.id, null)
             pauses.push({ id: instance.id, drawdown: current.riskPaused.drawdown, line: current.riskPaused.line })
           }
-        } else if (budget && watched && compareDecimal(step.drawdown, budget.drawdownStop) >= 0) {
+        } else if (budget && watched && drawdownReached(step.drawdown, budget.drawdownStop)) {
           instances.set(instance.id, {
             ...current,
             riskPaused: { at, drawdown: step.drawdown, line: budget.drawdownStop },

@@ -53,7 +53,7 @@ export function DrawdownGate({
   if (gate.equity !== null) values.push([t`当前权益`, `${gate.equity} ${currency}`])
   if (at !== null) values.push([t`判定于`, formatTime(at, false, zone)])
   return (
-    <div className={`kc-run-note${tone}`} role="status">
+    <div className={`kc-run-note kc-run-gate${tone}`} role="status">
       <strong>{title}</strong>
       {missing.length > 0 && (
         <ul>
