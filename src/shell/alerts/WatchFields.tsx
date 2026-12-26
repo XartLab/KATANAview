@@ -9,7 +9,15 @@ import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { priceStep } from './alert-form'
-import { chooseLeft, chooseRight, chooseWatchCondition, rightLines, watchKinds, type WatchForm } from './watch-form'
+import {
+  chooseLeft,
+  chooseRight,
+  chooseWatchCondition,
+  rightLines,
+  waitsFor,
+  watchKinds,
+  type WatchForm,
+} from './watch-form'
 
 /** 建提醒窗里看图上指标、画线、策略信号的那几行：看哪条、条件、跟谁比、什么时候判断（#1991）。 */
 export function WatchFields({
@@ -26,6 +34,7 @@ export function WatchFields({
   const kind = conditionKind(form.condition)
   const step = priceStep(null, Math.abs(form.value))
   const other = typeof form.right === 'number' ? offer.lines[form.right]! : null
+  const waits = waitsFor(offer, form)
   const now = (last: number | null) => (last === null ? '' : t`现在 ${watchNumber(last)}`)
   return (
     <>
@@ -116,9 +125,11 @@ export function WatchFields({
         <span className="kc-alert-label">
           {t`判断`}
           <small>
-            {form.timing === 'close'
-              ? t({ message: `${frameTag(offer.interval)} 这根走完才算`, context: 'tooltip' })
-              : t({ message: `${frameTag(offer.interval)} 没走完也算，收盘前可能又变回去`, context: 'tooltip' })}
+            {waits > 0
+              ? t({ message: `线往左平移了 ${waits} 根，要等后面 ${waits} 根也走完`, context: 'tooltip' })
+              : form.timing === 'close'
+                ? t({ message: `${frameTag(offer.interval)} 这根走完才算`, context: 'tooltip' })
+                : t({ message: `${frameTag(offer.interval)} 没走完也算，收盘前可能又变回去`, context: 'tooltip' })}
           </small>
         </span>
         <Segmented
@@ -126,6 +137,7 @@ export function WatchFields({
           label={t`判断`}
           value={form.timing}
           options={textOptions(TIMINGS)}
+          disabled={waits > 0 ? { live: t`这条线往左平移过，走着的这根还没有值` } : undefined}
           onValue={(value) => onForm({ ...form, timing: value as WatchTiming })}
         />
       </div>

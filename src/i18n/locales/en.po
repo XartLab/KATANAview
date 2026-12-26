@@ -21782,6 +21782,11 @@ msgstr "Cumulative"
 msgid "线协议"
 msgstr "Wire protocol"
 
+#: src/shell/alerts/WatchFields.tsx
+msgctxt "tooltip"
+msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
+msgstr "The line is shifted {waits} bars left, so this waits for {waits} more bars to close"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "练习"
 msgstr "Practice"
@@ -25550,6 +25555,10 @@ msgstr "This alert has been removed"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.relaxVoided"
 msgstr "This relaxation has been voided; set it again"
+
+#: src/shell/alerts/WatchFields.tsx
+msgid "这条线往左平移过，走着的这根还没有值"
+msgstr "This line is shifted left, so the bar still forming has no value yet"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts

@@ -27,6 +27,7 @@ const alert = {
     label: 'RSI 14',
     orphan: false,
     followed: null,
+    changing: null,
   },
 } as unknown as PriceAlert
 
@@ -34,6 +35,8 @@ function setup(first: PanelInstance | undefined) {
   let current = first
   let reply: ActionResult = { ok: true }
   const sent: AlertAction[] = []
+  /** 松手那一刻发的「正在换」。 */
+  const told: AlertAction[] = []
   const listeners = new Set<() => void>()
   const store = {
     subscribe: (listener: () => void) => {
@@ -41,12 +44,16 @@ function setup(first: PanelInstance | undefined) {
       return { unsubscribe: () => listeners.delete(listener) }
     },
   }
+  const poke = (next?: PanelInstance) => {
+    if (next) current = next
+    for (const listener of listeners) listener()
+  }
   const stop = followAlerts({
     controller: {
       store,
       ownWidget: () => current,
       alertAction: async (action) => {
-        sent.push(action)
+        ;(action.type === 'changing' ? told : sent).push(action)
         return reply
       },
     },
@@ -55,11 +62,12 @@ function setup(first: PanelInstance | undefined) {
   })
   return {
     sent,
+    told,
     stop,
     fail: (next: ActionResult) => void (reply = next),
+    poke,
     change: async (next?: PanelInstance) => {
-      if (next) current = next
-      for (const listener of listeners) listener()
+      poke(next)
       await vi.advanceTimersByTimeAsync(150)
     },
     listeners,
@@ -84,6 +92,24 @@ describe('提醒跟着图上的改动走', () => {
     expect(app.sent).toHaveLength(2)
     app.stop()
     expect(app.listeners.size).toBe(0)
+  })
+
+  it('松手马上说「正在换」，停手后才送新的；改回去就收回', async () => {
+    const app = setup(widget(14))
+    await vi.advanceTimersByTimeAsync(150)
+    app.poke(widget(21))
+    await vi.advanceTimersByTimeAsync(1)
+    expect(app.told).toEqual([{ type: 'changing', id: 'a1' }])
+    expect(app.sent).toEqual([])
+    alert.watch!.changing = 1
+    try {
+      await app.change(widget(14))
+      expect(app.told).toHaveLength(1)
+      expect(app.sent).toEqual([{ type: 'follow', id: 'a1', orphan: false }])
+    } finally {
+      alert.watch!.changing = null
+      app.stop()
+    }
   })
 
   it('存储里别的东西一直在变，也照样比', async () => {

@@ -3050,6 +3050,10 @@ msgstr "Alert list"
 msgid "提醒工具条"
 msgstr "Alert toolbar"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒恢复监控"
+msgstr "Alerts are being watched again"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
 msgstr "Alert sorting"

@@ -46,6 +46,7 @@ describe('提醒面板的写法', () => {
       detailText(alert('a', { watch: { ...watch, ...more } }), fault)
     expect(line({})).toBe('5m 收盘后 · 触发一次')
     expect(line({}, { code: 'script', detail: 'x is not defined' })).toBe('脚本跑不起来：x is not defined')
+    expect(line({}, { code: 'offline', since: 0 })).toMatch(/^从 .+ 起 · 行情断了/)
     expect(line({ followed: { at: 1, from: 'RSI 14' } })).toBe('5m 收盘后 · 触发一次 · 跟着图上改了（原来是 RSI 14）')
     expect(line({ orphan: true })).toContain('图上已经删了')
   })

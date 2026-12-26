@@ -25,6 +25,7 @@
     "e2e/gate.spec.ts",
     "e2e/headless-datasets.spec.ts",
     "e2e/import-preview.spec.ts",
+    "e2e/indicator-alerts.spec.ts",
     "e2e/journeys/j01-first-open.spec.ts",
     "e2e/journeys/j02-watchlist-chart.spec.ts",
     "e2e/journeys/j03-indicators-drawings.spec.ts",

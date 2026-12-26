@@ -21782,6 +21782,11 @@ msgstr "累计"
 msgid "线协议"
 msgstr "线协议"
 
+#: src/shell/alerts/WatchFields.tsx
+msgctxt "tooltip"
+msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
+msgstr "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
+
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "练习"
 msgstr "练习"
@@ -25550,6 +25555,10 @@ msgstr "这条提醒已经删了"
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.relaxVoided"
 msgstr "这条放宽已经作废，重新设一次"
+
+#: src/shell/alerts/WatchFields.tsx
+msgid "这条线往左平移过，走着的这根还没有值"
+msgstr "这条线往左平移过，走着的这根还没有值"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/ledger-store.ts

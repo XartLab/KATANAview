@@ -127,6 +127,16 @@ export function faultText({ code, detail }: WatchFault): string {
       return t`正在取 K 线`
     case 'offline':
       return t`行情断了，接上后把断开那段补判一遍`
+    case 'stale':
+      return t`该来的 K 线没来，一直在重试`
+    case 'gap':
+      return t`中间缺了 K 线，补齐后从缺的地方接着判`
+    case 'behind':
+      return t`盘中来得太快没跟上，从现在重新看`
+    case 'changing':
+      return t`图上刚改过，换好前先不判`
+    case 'anchor':
+      return t`画线的起点太早，取不到那时的 K 线`
     case 'history':
       return t`K 线取不到，稍后再试`
     case 'script':

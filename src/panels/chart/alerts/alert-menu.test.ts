@@ -10,7 +10,7 @@ beforeAll(() => activateLocale('zh-CN'))
 
 type Item = Extract<MenuEntry, { type: 'item' }>
 const bars: Bar[] = Array.from({ length: 10 }, (_, index) => ({
-  time: index,
+  time: index * 1000,
   open: 100,
   high: 101,
   low: 99,
@@ -30,8 +30,8 @@ const chart = {
     ] as never,
   studyData: () => data,
   priceToCoordinate: (value: number) => 100 - value,
-  timeToCoordinate: (time: number) => time * 10,
-  coordinateToTime: (x: number) => (x < 0 || x > 95 ? null : Math.round(x / 10)),
+  timeToCoordinate: (time: number) => time / 100,
+  coordinateToTime: (x: number) => (x < 0 || x > 95 ? null : Math.round(x / 10) * 1000),
   mainSeries: () => ({ bars: () => bars }) as never,
 }
 const LAYERS: Layer[] = [
@@ -94,7 +94,7 @@ describe('右键指标、画线、策略信号加提醒', () => {
       points: [{ time: 1, price: 90 }],
       style: {},
     } as unknown as Drawing
-    expect(open({ drawing }).offer()).toMatchObject({ line: { label: '水平线', line: { a: { price: 90 } } } })
+    expect(open({ drawing }).offer()).toMatchObject({ line: { label: '水平线', line: { points: [{ price: 90 }] } } })
     expect(open({ legend: 'obv' }).items[0]).toMatchObject({ disabled: true, hint: expect.stringContaining('起点') })
     expect(open({ drawing }, { barType: 'range' }).items[0]).toMatchObject({ disabled: true })
   })
@@ -116,5 +116,13 @@ describe('右键指标、画线、策略信号加提醒', () => {
     })
     expect(open({ drawing: trend({ extendRight: true }) }).items[0]!.disabled).toBeUndefined()
     expect(open({ drawing: trend({}, 20) }).items[0]!.disabled).toBeUndefined()
+    // 两个点在同一根上：图上是竖的，没有价格。
+    expect(open({ drawing: trend({ extendRight: true }, 1) }).items[0]).toMatchObject({ disabled: true })
+  })
+
+  it('一根 K 线上没有唯一价格的画图：灰着写原因', () => {
+    const drawing = { id: 'd', kind: 'fib-retracement', points: [], style: {} } as unknown as Drawing
+    const [item] = open({ drawing }).items
+    expect(item).toMatchObject({ disabled: true, hint: expect.stringContaining('没有唯一的价格') })
   })
 })

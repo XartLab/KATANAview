@@ -58,6 +58,7 @@ function useTitles() {
     'alert.price': t`提醒触发`,
     'alert.missed': t`错过的提醒`,
     'alert.unwatched': t`提醒没在监控`,
+    'alert.watching': t`提醒恢复监控`,
     'alert.health': t`监控告警`,
     'estop.done': t`急停已执行`,
     'channel.failed': t`通知渠道发送失败`,

@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AlertLine, AlertSeries, AlertWatch, AlertWatchDraft, PriceAlert } from '@katanaview/alerts'
+import {
+  isBand,
+  type AlertLine,
+  type AlertSeries,
+  type AlertWatch,
+  type AlertWatchDraft,
+  type PriceAlert,
+} from '@katanaview/alerts'
 import {
   computeStudy,
+  lineShapeOf,
   resolveInputs,
   studyPlotTitle,
   watchBlock,
@@ -147,70 +155,18 @@ export function layerLines(layer: Layer, bars: readonly Bar[] = PROBE): LayerLin
 
 // ---- 画线 ----
 
-const LINES: Partial<Record<Drawing['kind'], readonly [left: boolean, right: boolean]>> = {
-  'trend-line': [false, false],
-  arrow: [false, false],
-  'info-line': [false, false],
-  'trend-angle': [false, false],
-  ray: [false, true],
-  'extended-line': [true, true],
-}
-
-/** 画线 → 判定用的线（时刻换成毫秒）；不是一条线、一条通道的画图是 null。log 是图用对数价格轴。 */
+/** 画线 → 判定用的线；在一根 K 线上说不出唯一价格的画图（文字、斐波那契、竖线……）是 null。log 是图用对数价格轴。 */
 export function drawingLine(drawing: Drawing, log: boolean): AlertLine | null {
-  const [a, b, c] = drawing.points.map(({ time, price }) => ({ time: time * 1000, price }))
-  if (!a) return null
-  const straight = log && drawing.owner === undefined && drawing.points.every(({ price }) => price > 0)
-  const base = { drawing: drawing.id, offset: null, from: null, to: null, log: straight }
-  if (drawing.kind === 'horizontal-line' || drawing.kind === 'cross-line') return { ...base, a, b: null }
-  if (drawing.kind === 'horizontal-ray') return { ...base, a, b: null, from: a.time }
-  if (!b) return null
-  if (drawing.kind === 'rectangle') {
-    const [low, high] = a.price < b.price ? [a, b] : [b, a]
-    if (low.price === high.price) return null
-    const { extendLeft, extendRight } = drawing.style
-    return {
-      ...base,
-      log: false,
-      a: low,
-      b: null,
-      offset: high.price - low.price,
-      from: extendLeft ? null : Math.min(a.time, b.time),
-      to: extendRight ? null : Math.max(a.time, b.time),
-    }
-  }
-  if (a.time === b.time) return null
-  // 向左、向右延长说的是过第一点、过第二点；第二点画在左边时方向是反的。
-  const reach = (past1: boolean, past2: boolean) => {
-    const [left, right] = a.time < b.time ? [past1, past2] : [past2, past1]
-    return {
-      from: left ? null : Math.min(a.time, b.time),
-      to: right ? null : Math.max(a.time, b.time),
-    }
-  }
-  const { extendLeft, extendRight, levels } = drawing.style
-  const line = LINES[drawing.kind]
-  if (line) return { ...base, a, b, ...reach(extendLeft ?? line[0], extendRight ?? line[1]) }
-  if (drawing.kind !== 'parallel-channel' || !c) return null
-  const scale = straight ? Math.log : (value: number) => value
-  const back = straight ? Math.exp : (value: number) => value
-  const part = (c.time - a.time) / (b.time - a.time)
-  const height = scale(c.price) - (scale(a.price) + (scale(b.price) - scale(a.price)) * part)
-  // 通道默认画 0 与 1 两条边；档位改过的取最外面两条。
-  const shown = (levels ?? []).filter((level) => level.visible).map((level) => level.coeff)
-  const [low, high] = shown.length > 1 ? [Math.min(...shown), Math.max(...shown)] : [0, 1]
-  if (height === 0) return null
-  const shift = ({ time, price }: typeof a) => ({ time, price: back(scale(price) + height * low) })
-  return {
-    ...base,
-    a: shift(a),
-    b: shift(b),
-    offset: height * (high - low),
-    ...reach(extendLeft ?? false, extendRight ?? false),
-  }
+  const shape = lineShapeOf(drawing)
+  if (!shape) return null
+  // 画在指标副图里的，那一格不用对数轴。
+  const line = { ...shape, drawing: drawing.id, log: log && drawing.owner === undefined }
+  if (line.log && !line.points.every(({ price }) => price > 0)) return null
+  if (line.shape === 'box' && line.points[0]!.price === line.points[1]!.price) return null
+  return line
 }
 
-const drawingName = (drawing: Drawing): string => {
+export const drawingName = (drawing: Drawing): string => {
   if (drawing.name) return drawing.name
   switch (drawing.kind) {
     case 'horizontal-line':
@@ -221,8 +177,15 @@ const drawingName = (drawing: Drawing): string => {
       return t`矩形`
     case 'parallel-channel':
       return t`平行通道`
-    default:
+    case 'trend-line':
+    case 'ray':
+    case 'extended-line':
+    case 'info-line':
+    case 'trend-angle':
+    case 'arrow':
       return t`趋势线`
+    default:
+      return t`画线`
   }
 }
 
@@ -320,7 +283,7 @@ export function followWatch(
     const now = drawing ? drawingLine(drawing, log) : null
     if (!drawing || !now) return gone
     // 直线改成了通道（或反过来）配不上原来的条件：当作原来的那条没了。
-    if ((now.offset === null) !== (watch.line.offset === null)) return gone
+    if (isBand(now) !== isBand(watch.line)) return gone
     line = now
     against = drawingName(drawing)
   }

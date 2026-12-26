@@ -5,7 +5,7 @@ import type { SegmentBasis, SegmentStats } from '@katanaview/market/backtest-sta
 import { BAR_FIELDS, type StrategyIntent } from '@katanaview/script'
 
 // 服务这一头跑脚本（决策记录 2026-11-15「脚本策略接口」）：一个 Worker 线程（script-thread.ts）挨个跑；编译好开始跑以后超过 RUN_TIMEOUT 没交回，
-// 就整个结束这个线程，在等的都按超时失败，下次用到时重建（同浏览器的 analysis/script/client.ts）。线程里死循环也卡不住服务的主线程。
+// 就整个结束这个线程，这一件按超时失败，排在后面的换个新线程接着跑。线程里死循环也卡不住服务的主线程。
 
 /** 一次运行的上限：同决策记录 0036 浏览器里的 2 秒（10 万根 EMA 实测 19 ms，留足余量）。 */
 export const RUN_TIMEOUT = 2000
@@ -92,29 +92,31 @@ export function packBars(
 }
 
 type Settled = { ok: true; reply: ThreadReply } | { ok: false; error: string }
-type Pending = { resolve: (result: Settled) => void; timer: ReturnType<typeof setTimeout> }
+type Job = { id: number; run: Omit<ThreadRun, 'id'>; resolve: (result: Settled) => void }
 
 type RunnerOptions = { runTimeout?: number; compileTimeout?: number }
 
-/** 一个线程和排着它的活。 */
+/** 一个线程和排着它的活：一次只交给线程一件，超时、出错只算在正跑着的那件上，后面的换个线程接着跑。 */
 function createThread(options: RunnerOptions) {
   const runTimeout = options.runTimeout ?? RUN_TIMEOUT
   const compileTimeout = options.compileTimeout ?? COMPILE_TIMEOUT
   let thread: Worker | null = null
   let next = 1
-  const pending = new Map<number, Pending>()
+  const waiting: Job[] = []
+  let current: { job: Job; timer: ReturnType<typeof setTimeout> } | null = null
 
-  const settle = (id: number, result: Settled) => {
-    const item = pending.get(id)
-    if (!item) return
-    clearTimeout(item.timer)
-    pending.delete(id)
-    item.resolve(result)
+  const settle = (result: Settled) => {
+    if (!current) return
+    const { job, timer } = current
+    clearTimeout(timer)
+    current = null
+    job.resolve(result)
+    pump()
   }
   const kill = (error: string) => {
     void thread?.terminate()
     thread = null
-    for (const id of pending.keys()) settle(id, { ok: false, error })
+    settle({ ok: false, error })
   }
   const ensure = (): Worker => {
     if (thread) return thread
@@ -122,16 +124,17 @@ function createThread(options: RunnerOptions) {
       resourceLimits: { maxOldGenerationSizeMb: THREAD_HEAP_MB },
     })
     created.on('message', (message: ThreadReply) => {
+      if (message.id !== current?.job.id) return
       if (message.type === 'started' || message.type === 'simulating') {
-        const item = pending.get(message.id)
-        if (!item) return
         const limit = message.type === 'started' ? runTimeout : SIMULATE_TIMEOUT
-        clearTimeout(item.timer)
-        item.timer = setTimeout(() => kill(`timeout: ran over ${limit} ms`), limit)
-      } else if (message.type === 'error') settle(message.id, { ok: false, error: message.error })
-      else settle(message.id, { ok: true, reply: message })
+        clearTimeout(current.timer)
+        current.timer = setTimeout(() => kill(`timeout: ran over ${limit} ms`), limit)
+      } else if (message.type === 'error') settle({ ok: false, error: message.error })
+      else settle({ ok: true, reply: message })
     })
-    created.on('error', (error) => kill(error.message || 'script thread failed'))
+    created.on('error', (error) => {
+      if (thread === created) kill(error.message || 'script thread failed')
+    })
     created.on('exit', () => {
       if (thread === created) kill('script thread exited')
     })
@@ -140,23 +143,28 @@ function createThread(options: RunnerOptions) {
     thread = created
     return created
   }
-
-  const send = (job: Omit<ThreadRun, 'id'>) =>
-    new Promise<Settled>((resolve) => {
-      const id = next++
-      const timer = setTimeout(() => kill(`timeout: compile over ${compileTimeout} ms`), compileTimeout)
-      pending.set(id, { resolve, timer })
-      const message: ThreadRun = { id, ...job }
-      ensure().postMessage(message)
-    })
+  const pump = () => {
+    if (current) return
+    const job = waiting.shift()
+    if (!job) return
+    const timer = setTimeout(() => kill(`timeout: compile over ${compileTimeout} ms`), compileTimeout)
+    current = { job, timer }
+    const message: ThreadRun = { id: job.id, ...job.run }
+    ensure().postMessage(message)
+  }
 
   return {
-    send,
+    send: (run: Omit<ThreadRun, 'id'>) =>
+      new Promise<Settled>((resolve) => {
+        waiting.push({ id: next++, run, resolve })
+        pump()
+      }),
     close: async () => {
-      const current = thread
+      const running = thread
       thread = null
-      for (const id of pending.keys()) settle(id, { ok: false, error: 'closed' })
-      await current?.terminate()
+      for (const job of waiting.splice(0)) job.resolve({ ok: false, error: 'closed' })
+      settle({ ok: false, error: 'closed' })
+      await running?.terminate()
     },
   }
 }

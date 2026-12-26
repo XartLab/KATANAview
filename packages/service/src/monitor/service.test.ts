@@ -468,7 +468,6 @@ describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
     expect(hook.received).toEqual([])
     setBars(bars([...Array.from({ length: 16 }, () => 90), 110]))
     advance(MIN)
-    bar({ ...bars([111])[0]!, time: 17 * MIN })
     await flush(service)
     expect(hook.received).toHaveLength(1)
     expect(String(hook.received[0]?.body.text)).toContain('BTCUSDT.OKX 价格 上穿 100（M1，收盘后） 提醒触发')
@@ -510,6 +509,67 @@ describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
     }
   })
 
+  it('数据源没了：过一分钟只推一条，两条提醒合着说；一直不好不再推，好了再说一次', async () => {
+    const { service, setBars, setSources, advance } = await build()
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    const all = bars(Array.from({ length: 200 }, () => 90))
+    setBars(all.slice(0, 17))
+    for (const price of [100, 101]) service.act(alert({ price }))
+    await service.settled()
+    const run = async (seconds: number) => {
+      for (let i = 0; i < seconds; i++) advance(1000)
+      await flush(service)
+    }
+    setSources([])
+    await run(50)
+    expect(hook.received).toEqual([])
+    await run(15)
+    expect(hook.received).toHaveLength(1)
+    expect(hook.received[0]!.body).toMatchObject({ code: 'alert.unwatched' })
+    expect(String(hook.received[0]!.body.text)).toContain('2 条提醒没在监控：没有连上的数据源')
+    await run(3600)
+    expect(hook.received).toHaveLength(1)
+    setBars(all.slice(0, Math.floor((1_000_000 + 3665_000) / MIN) + 1))
+    setSources([info])
+    await service.settled()
+    await run(5)
+    expect(hook.received).toHaveLength(2)
+    expect(hook.received[1]!.body).toMatchObject({ code: 'alert.watching' })
+    expect(service.view().events.filter((event) => event.resolvedAt === null)).toEqual([])
+  })
+
+  it('脚本坏了马上说，不等；删了提醒就算处理掉', async () => {
+    const { service, setBars, advance } = await build()
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    const left = { kind: 'script', layer: 's', source: '不是脚本', slots: 1, inputs: [], output: 0 }
+    service.act(alert({ watch: { interval: 'M1', timing: 'close', panel: 'p', left, label: '脚本' } }))
+    await service.settled()
+    for (let i = 0; i < 5; i++) advance(1000)
+    const open = () => service.view().events.filter((event) => event.resolvedAt === null)
+    expect(open()).toMatchObject([{ code: 'alert.unwatched', detail: expect.stringContaining('脚本跑不起来') }])
+    service.act({ type: 'delete', id: service.alertsView().alerts[0]!.id })
+    advance(1000)
+    expect(open()).toEqual([])
+  })
+
+  it('到期那一刻收的最后一根：先判完再到期', async () => {
+    const { service, setBars, advance } = await build()
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    service.act(alert({ expiresAt: 17 * MIN }))
+    await service.settled()
+    setBars(bars([...Array.from({ length: 16 }, () => 90), 110]))
+    advance(17 * MIN - 1_000_000)
+    await service.settled()
+    expect(service.alertsView().alerts[0]!.status).toBe('active')
+    advance(3000)
+    await service.settled()
+    advance(1000)
+    const view = service.alertsView()
+    expect(view.log).toMatchObject([{ watch: { bar: 16 * MIN } }])
+    expect(view.alerts[0]!.status).toBe('expired')
+  })
+
   it('K 线取不到：列进「没在监控」并写明原因；价格告警不受影响', async () => {
     const { service } = await build()
     service.act(alert())
@@ -518,6 +578,6 @@ describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
     const view = service.alertsView()
     const watched = view.alerts.find((item) => item.watch)!
     expect(view.unjudged).toEqual([watched.id])
-    expect(view.faults).toEqual({ [watched.id]: { code: 'history', detail: 'no bars' } })
+    expect(view.faults).toEqual({ [watched.id]: { code: 'history', detail: 'no bars', since: 1_000_000 } })
   })
 })

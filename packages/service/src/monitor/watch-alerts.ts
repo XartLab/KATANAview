@@ -1,30 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按 K 线判定的提醒（#1991：指标、画线、策略信号）：给每个「品种 + 周期 + 复权」订一条 K 线，算出提醒看的那条线，交给 @katanaview/alerts 判。
 // 页面关着照常跑。几条规矩：
-// - 「已收盘」只认收了的 K 线：后面来了新的一根，或到点以后重新取过一次、确认这一根不再变；正在走的那根只给选了「实时」的看。
-// - 判断到哪一根随提醒存着（seen）：重启、断线回来先把缺的 K 线补齐，再从下一根接着看，不重复也不漏。
+// - 收盘判定只看确认过的 K 线：收盘以后按历史接口重新取到它才算（bar-stream.ts 的 sure）。中间缺根、补取失败、指标还没热身够，就停在那里、
+//   写明没在监控，补齐后从停的地方往后逐根判；进度（seen）随提醒存着，重启、断线回来不重复也不漏。
+// - 盘中判定的「上一个样子」只能来自同一次连续观察：刚建、重启、重连、历史被改写、参数或线变了之后，第一次只记样子不响。
+//   推来的每一下按顺序逐个判，不合并；真忙不过来就写「盘中没跟上」，从头记。
 // - 收盘很久以后才判断到的（停机、断线期间的）不当成刚发生：一条提醒合成一条，记次数和头尾（missed）。
-// - 算不出来（脚本坏了、行情断了、取不到 K 线）不往前推进度，写明现在没在看（fault），好了以后补看。
+// - 判定在服务的主线程上跟下单、急停挤在一起，所以每一小段就让一次路；脚本在另一个线程里跑（research/script-runner.ts）。
 
 import {
   isSignal,
   judgeClosed,
   judgeLive,
-  holdsAt,
-  lineValues,
   type AlertHit,
   type AlertSeries,
   type AlertWatch,
+  type Observed,
   type PriceAlert,
   type WatchData,
   type WatchFault,
 } from '@katanaview/alerts'
 import type { Bar } from '@katanaview/market/datafeed'
 import { frameMs, parseFrame } from '@katanaview/market/frames'
-import { bucketEnd, bucketRule } from '@katanaview/market/resample'
-import { computeWatchSeries, studyDef } from '@katanaview/market/studies'
+import { computeWatchSeries, linePrices, studyDef } from '@katanaview/market/studies'
 import type { ServedFeed } from '@katanaview/market/wire/source'
 import { packBars, type ScriptRun } from '../research/script-runner.ts'
+import { createBarStream, type BarStream, type BarView } from './bar-stream.ts'
 
 export type WatchedAlert = PriceAlert & { watch: AlertWatch }
 export const isWatched = (alert: PriceAlert): alert is WatchedAlert => alert.watch !== undefined
@@ -34,8 +35,8 @@ export type AlertScripts = {
   run(source: string, bars: Float64Array, slots: number, inputs: Float64Array): Promise<ScriptRun>
 }
 
-/** 一条提醒这一轮的结果：判断到哪一根、响了什么。armedAt 对不上（中途改过）的作废。 */
-export type WatchResult = { id: string; armedAt: number; bar: number | null; hits: AlertHit[] }
+/** 一条提醒这一轮的结果：判断到哪一根、响了什么、刚生效那一根里见没见过条件不成立。armedAt 对不上（中途改过）的作废。 */
+export type WatchResult = { id: string; armedAt: number; bar: number | null; clear: boolean; hits: AlertHit[] }
 
 export type WatchAlertsOptions = {
   now: () => number
@@ -44,108 +45,52 @@ export type WatchAlertsOptions = {
   feedOf: (symbol: string) => { id: string; feed: ServedFeed } | null
   scripts: AlertScripts
   commit: (results: readonly WatchResult[]) => void
-  /** 某条提醒看不了了、又能看了：只在变化时叫一次。 */
-  onFault?: (alert: WatchedAlert, fault: WatchFault | null) => void
   log?: (message: string, error?: unknown) => void
 }
 
 export type WatchAlerts = {
   /** 提醒或数据源变了：该订的订、该退的退、改过的重判。 */
   sync(): void
-  /** 每秒一次：到点收盘的、该重试的。 */
+  /** 每秒一次：到点收盘的、该重试的、该来没来的。 */
   tick(): void
   fault(alert: PriceAlert): WatchFault | null
+  /** at 之前收盘的 K 线是不是都判完了：到期要等它。 */
+  done(alert: WatchedAlert, at: number): boolean
   /** 等在飞的取数与脚本都完（测试用）。 */
   settled(): Promise<void>
   close(): void
 }
 
-/** 载入多少根：指标的热身和断线时能往回补的都靠它。起步值；周期小的不少于两天（当日累加的 VWAP 要从 0 点算起），封顶 3000 根。 */
-const MIN_BARS = 1000
-const MAX_BARS = 3000
-const TWO_DAYS = 2 * 86_400_000
-const barsFor = (step: number) => Math.min(MAX_BARS, Math.max(MIN_BARS, Math.ceil(TWO_DAYS / step)))
-/** 到点以后等这么久再去确认最后一根：交易所的最后一笔推送、撮合入库要一点时间（起步值）。 */
-export const CLOSE_GRACE = 3000
-/** 取 K 线失败隔多久再试（起步值）。 */
-export const RETRY_MS = 15_000
 /** 收盘以后超过这么久才判断到的，算错过的，不当成刚发生（起步值：正常几秒内就判完）。 */
 export const LATE_MS = 60_000
+/** 图上说「正在换」以后最多等这么久新的；窗口关了、断了就接着按原来的看（起步值）。 */
+export const CHANGING_MS = 30_000
+/** 盘中排着队的最老一下超过这么久，或者排了这么多下，就是没跟上（起步值）。 */
+export const BEHIND_MS = 5000
+const BEHIND_JOBS = 500
+/** 脚本超时（死循环）以后隔多久再给一次机会（起步值）：不然每根 K 线都要占住脚本线程 2 秒。 */
+export const HUNG_RETRY_MS = 10 * 60_000
+/** 主线程上连着算这么久就让一次路，毫秒：下单、急停、推送都在这个线程上（起步值，一帧的一半）。 */
+const SLICE_MS = 8
 const DAY = 86_400_000
-/** 沪深京 15:00 收盘（各交易所交易规则），北京时间是 UTC+8；多等 5 分钟让数据源把收盘价落定（起步值）。 */
-const CN_CLOSE = 7 * 3_600_000 + 5 * 60_000
-const CN_VENUES = new Set(['SH', 'SZ', 'BJ'])
 
-/** 一根 K 线什么时候收盘。A 股的日线、周线按交易所收盘算，不等到 UTC 换日（北京时间早上 8 点）。 */
-export function closeTimeOf(symbol: string, interval: string): ((time: number) => number) | null {
-  const frame = parseFrame(interval)
-  if (!frame) return null
-  const rule = bucketRule(frame)
-  if (CN_VENUES.has(symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase())) {
-    if (frame.unit === 'D') return (time) => bucketEnd(time, rule) - DAY + CN_CLOSE
-    // 周线到周五收盘。
-    if (frame.unit === 'W') return (time) => bucketEnd(time, rule) - 3 * DAY + CN_CLOSE
-  }
-  return (time) => bucketEnd(time, rule)
-}
+type Computed = { values: (number | null)[]; ahead: number } | WatchFault
+const isFault = (value: object): value is WatchFault => 'code' in value
 
-type Stream = {
-  key: string
-  symbol: string
-  interval: string
-  source: string
-  feed: ServedFeed
-  end: (time: number) => number
-  step: number
-  bars: Bar[]
-  /** 正在取数时推来的 K 线，取回来以后盖上去。 */
-  pushed: Bar[]
-  /** 到这一刻为止收盘的 K 线都确认过了（收盘满 CLOSE_GRACE 以后取过一次）。 */
-  sure: number
-  live: boolean | null
-  loaded: boolean
-  loading: AbortController | null
-  /** 取数途中又断过、又要重取。 */
-  again: boolean
-  retryAt: number
-  error: string | null
-  message: string | null
-  stop: () => void
-}
-
-const textOf = (value: unknown): string => {
-  if (value instanceof Error) return value.message
-  if (typeof value === 'string') return value
-  if (typeof value === 'object' && value !== null && 'message' in value && typeof value.message === 'string')
-    return value.message
-  return ''
-}
-
-/** 把一批 K 线并进去：同一时刻的换成新的，按时间排好，只留最近 max 根。 */
-export function mergeBars(old: readonly Bar[], more: readonly Bar[], max: number): Bar[] {
-  const first = more[0]
-  if (!first) return [...old]
-  const last = old.at(-1)
-  if (!last || first.time > last.time) return [...old, ...more].slice(-max)
-  const all = new Map(old.map((bar) => [bar.time, bar]))
-  for (const bar of more) all.set(bar.time, bar)
-  return [...all.values()].sort((a, b) => a.time - b.time).slice(-max)
-}
-
-/** 判的那一刻的 K 线：跑脚本的工夫里又来的不算进来。 */
-type Moment = Pick<Stream, 'bars' | 'sure' | 'end' | 'step'>
-
-type Computed = (number | null)[] | WatchFault
-const isFault = (value: unknown): value is WatchFault => typeof value === 'object' && value !== null && 'code' in value
+type Job = { kind: 'closed' | 'live'; view: BarView; epoch: number; at: number }
+type Lane = { mark: string; jobs: Job[]; running: boolean }
 
 export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
   const { now } = options
   const log = options.log ?? (() => {})
-  const streams = new Map<string, Stream>()
-  const faults = new Map<string, WatchFault>()
-  /** 提醒（id + armedAt）在它生效的那一根里见过「还没穿过」没有；重启后第一次碰到、以前判过的当见过。 */
-  const calm = new Map<string, boolean>()
-  const busy = new Map<string, 'running' | 'again'>()
+  const streams = new Map<string, BarStream>()
+  /** 每条提醒自己的毛病（数据流的毛病现问现答）。 */
+  const own = new Map<string, WatchFault>()
+  const since = new Map<string, number>()
+  const observed = new Map<string, Observed & { epoch: number }>()
+  const lanes = new Map<string, Lane>()
+  /** 跑过了时限的脚本（源码）：过一阵才再给一次机会，不分是哪条提醒的。 */
+  const hung = new Map<string, { until: number; detail: string }>()
   const inflight = new Set<Promise<unknown>>()
   let closed = false
 
@@ -157,21 +102,23 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
   const keyOf = (alert: WatchedAlert, source: string) =>
     [alert.symbol, alert.watch.interval, alert.watch.adjust ?? '', source].join('|')
   const markOf = (alert: WatchedAlert) => `${alert.id}|${alert.armedAt}`
-
-  const setFault = (alert: WatchedAlert, fault: WatchFault | null) => {
-    const before = faults.get(alert.id) ?? null
-    if (before?.code === fault?.code && before?.detail === fault?.detail) return
-    if (fault) faults.set(alert.id, fault)
-    else faults.delete(alert.id)
-    if (before?.code !== fault?.code) options.onFault?.(alert, fault)
-  }
-
-  const streamOf = (alert: WatchedAlert): Stream | null => {
+  const streamOf = (alert: WatchedAlert): BarStream | null => {
     const found = options.feedOf(alert.symbol)
     return found ? (streams.get(keyOf(alert, found.id)) ?? null) : null
   }
-  const alertsOn = (stream: Stream) =>
-    options.alerts().filter((alert) => alert.status === 'active' && streamOf(alert) === stream)
+  const activeAlerts = () => options.alerts().filter((alert) => alert.status === 'active')
+  const alertsOn = (stream: BarStream) => activeAlerts().filter((alert) => streamOf(alert) === stream)
+  const changing = ({ watch }: WatchedAlert) => watch.changing !== null && now() < watch.changing + CHANGING_MS
+
+  // ---- 让路 ----
+
+  let sliceFrom: number | null = null
+  const yieldIfLong = async () => {
+    if (sliceFrom === null) {
+      sliceFrom = performance.now()
+      setImmediate(() => (sliceFrom = null))
+    } else if (performance.now() - sliceFrom > SLICE_MS) await new Promise((resolve) => setImmediate(resolve))
+  }
 
   // ---- 算线 ----
 
@@ -180,7 +127,7 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
     if (series.kind === 'script') {
       const values = run.outputs[series.output]
       if (!values) return { code: 'script' }
-      return Array.from(values, (value) => (Number.isFinite(value) ? value : null))
+      return { values: Array.from(values, (value) => (Number.isFinite(value) ? value : null)), ahead: 0 }
     }
     const values = Array.from({ length }, (): number | null => null)
     // 有的脚本条件成立期间每根都喊一次：已经在这个方向上的不算新信号，没有仓位时的平仓也不算（跟图上只画成交了的箭头一致）。
@@ -192,46 +139,79 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
       const kind = to === 1 ? 'long' : to === -1 ? 'short' : 'exit'
       if (series.pick === 'any' || series.pick === kind) values[intent.bar] = 1
     }
-    return values
+    return { values, ahead: 0 }
   }
 
-  /** 一条线的值；脚本要等线程，别的当场算完（当场判，不会漏掉两次推送之间的变化）。 */
-  const compute = (series: AlertSeries, bars: readonly Bar[], step: number): Computed | Promise<Computed> => {
-    switch (series.kind) {
-      case 'price':
-        return bars.map((bar) => bar.close)
-      case 'study': {
+  /** 同一份 K 线上同一条线只算一遍：好几条提醒看着同一个指标时共用。 */
+  const memo = new WeakMap<BarView, Map<string, Computed | Promise<Computed>>>()
+  const compute = (series: AlertSeries, view: BarView, step: number): Computed | Promise<Computed> => {
+    const { bars } = view
+    if (series.kind === 'price') return { values: bars.map((bar) => bar.close), ahead: 0 }
+    let known = memo.get(view)
+    if (!known) memo.set(view, (known = new Map()))
+    const { layer: _layer, ...rest } = series
+    const key = JSON.stringify(rest)
+    const found = known.get(key)
+    if (found) return found
+    const made = (): Computed | Promise<Computed> => {
+      if (series.kind === 'study') {
         const def = studyDef(series.study)
-        const values = def ? computeWatchSeries(def, bars, series.inputs, series.plot, step) : null
         // 标记一次都没出现过时也是一整段空的，跟「没有这条线」不同：后者才是算不了。
-        return values ?? { code: 'study' }
+        return (def ? computeWatchSeries(def, bars, series.inputs, series.plot, step) : null) ?? { code: 'study' }
       }
-      case 'script':
-      case 'strategy':
-        return options.scripts
-          .run(series.source, packBars(bars), series.slots, Float64Array.from(series.inputs))
-          .then((run) => scriptSeries(series, run, bars.length))
+      return options.scripts
+        .run(series.source, packBars(bars), series.slots, Float64Array.from(series.inputs))
+        .then((run) => scriptSeries(series, run, bars.length))
     }
+    const value = made()
+    known.set(key, value)
+    return value
   }
+
+  type Ready = { data: WatchData; ahead: number; lead: number; ended: boolean }
+  const firstValue = (values: readonly (number | null)[]) => values.findIndex((value) => value !== null)
 
   const dataOf = (
     alert: WatchedAlert,
-    moment: Moment,
+    stream: BarStream,
+    view: BarView,
     left: Computed,
     right: Computed | null,
-  ): WatchData | WatchFault => {
+  ): Ready | WatchFault => {
     if (isFault(left)) return left
-    if (isFault(right)) return right
-    const times = moment.bars.map((bar) => bar.time)
-    const empty = (values: readonly (number | null)[]) => values.every((value) => value === null)
+    if (right && isFault(right)) return right
     const { line } = alert.watch
-    if (!isSignal(alert.watch.left) && alert.condition !== 'signal' && (empty(left) || (right && empty(right))))
-      return { code: 'novalue' }
-    if (right) return { times, left, lower: right }
-    if (line) return { times, left, ...lineValues(line, times, moment.step) }
+    const times = view.bars.map((bar) => bar.time)
+    const ahead = Math.max(left.ahead, right?.ahead ?? 0)
+    // 信号、标记没出现是平常事；数值线开头没有值是还没热身够。
+    const signal = isSignal(alert.watch.left) || alert.condition === 'signal'
+    const starts = signal ? [0] : [firstValue(left.values), right ? firstValue(right.values) : 0]
+    if (starts.includes(-1)) return { code: 'novalue' }
+    const ready = (more: Omit<WatchData, 'times' | 'left'>, ended = false): Ready => ({
+      data: { times, left: left.values, ...more },
+      ahead,
+      lead: Math.max(...starts),
+      ended,
+    })
+    if (right) return ready({ lower: right.values })
+    if (line) {
+      const older = line.shape === 'line' || line.shape === 'channel' ? stream.reach(anchorOf(alert)!) : []
+      if (older === null) return { code: 'anchor' }
+      const { lower, upper, ended } = linePrices(line, [...older, ...times], line.log)
+      return ready({ lower: lower.slice(older.length), ...(upper ? { upper: upper.slice(older.length) } : {}) }, ended)
+    }
     const fill = (value: number) => Array.from({ length: times.length }, () => value)
-    return { times, left, lower: fill(alert.price), ...(alert.upper === null ? {} : { upper: fill(alert.upper) }) }
+    return ready({ lower: fill(alert.price), ...(alert.upper === null ? {} : { upper: fill(alert.upper) }) })
   }
+
+  /** 斜线最早的那个锚点：它前后有几根 K 线决定线的斜率，得取到那里。 */
+  const anchorOf = ({ watch: { line } }: WatchedAlert): number | null =>
+    line && (line.shape === 'line' || line.shape === 'channel')
+      ? Math.min(...line.points.map((point) => point.time))
+      : null
+  /** 只拿价格跟一个数、一条水平线比：判第 i 根只要前一根，更早缺的不碍事。 */
+  const needsPast = (alert: WatchedAlert) =>
+    alert.watch.left.kind !== 'price' || alert.watch.right !== undefined || anchorOf(alert) !== null
 
   // ---- 判 ----
 
@@ -250,274 +230,248 @@ export function createWatchAlerts(options: WatchAlertsOptions): WatchAlerts {
     },
   })
 
-  const decide = (alert: WatchedAlert, { bars, sure, end }: Moment, data: WatchData): WatchResult => {
-    const last = data.times.length - 1
-    // 收了几根：最后一根以前的都收了；最后一根要到点以后确认过才算。
-    const done = last >= 0 && end(data.times[last]!) <= sure ? last + 1 : last
-    const mark = markOf(alert)
-    const quiet = calm.get(mark) ?? alert.watch.seen !== null
-    const indexes = judgeClosed(alert, data, done, end, quiet)
-    const late = indexes.filter((i) => now() - end(data.times[i]!) > LATE_MS)
-    const hits = indexes.filter((i) => !late.includes(i)).map((i) => hitOf(alert, data, bars, i))
+  const setOwn = (alert: WatchedAlert, fault: WatchFault | null) => {
+    if (fault) own.set(alert.id, fault)
+    else own.delete(alert.id)
+  }
+
+  const finishClosed = (alert: WatchedAlert, stream: BarStream, view: BarView, ready: Ready) => {
+    const { data, ahead, lead, ended } = ready
+    const { hits, upTo, stuck } = judgeClosed(alert, data, {
+      end: stream.end,
+      ahead,
+      // 更早的确实没有了（新上市）：从有值的那根起判。
+      lead: stream.headSettled() ? 0 : lead,
+      gapBefore: (i) => stream.gapBefore(view, i, needsPast(alert)),
+    })
+    if (stuck === 'warmup') stream.wantHead()
+    setOwn(alert, stuck === 'gap' ? { code: 'gap' } : stuck ? { code: 'novalue' } : ended ? { code: 'ended' } : null)
+    const lateness = (i: number) => now() - stream.end(data.times[i + ahead]!)
+    const late = hits.filter((i) => lateness(i) > LATE_MS)
+    const out = hits.filter((i) => !late.includes(i)).map((i) => hitOf(alert, data, view.bars, i))
     if (late.length > 0) {
-      const { seen } = alert.watch
       const start = data.times[0]!
-      const from = data.times[late[0]!]!
-      const to = data.times[late.at(-1)!]!
-      const hit = hitOf(alert, data, bars, late.at(-1)!)
-      const partial = seen === null ? alert.armedAt < start : seen < start
-      hits.unshift({ ...hit, watch: { ...hit.watch!, missed: { count: late.length, from, to, partial } } })
+      const hit = hitOf(alert, data, view.bars, late.at(-1)!)
+      const partial = alert.watch.seen === null ? alert.armedAt < start : alert.watch.seen < start
+      const [from, to] = [data.times[late[0]!]!, data.times[late.at(-1)!]!]
+      out.unshift({ ...hit, watch: { ...hit.watch!, missed: { count: late.length, from, to, partial } } })
     }
-    if (done === last && !(alert.repeat === 'once' && hits.length > 0)) {
-      // 「仅一次」「到期」之外，正在走的这根：实时的当场判。
-      if (alert.expiresAt === null || now() <= alert.expiresAt)
-        if (judgeLive(alert, data, end, quiet)) hits.push(hitOf(alert, data, bars, last))
-    }
-    calm.set(mark, quiet || holdsAt(alert, data, last) === false)
-    return { id: alert.id, armedAt: alert.armedAt, bar: data.times[done - 1] ?? null, hits }
+    const bar = upTo === null ? null : data.times[upTo]!
+    if (out.length > 0 || (bar !== null && bar !== alert.watch.seen))
+      options.commit([{ id: alert.id, armedAt: alert.armedAt, bar, clear: false, hits: out }])
   }
 
-  const finish = (alert: WatchedAlert, stream: Stream, moment: Moment, data: WatchData | WatchFault) => {
-    if (isFault(data)) {
-      setFault(alert, data)
-      return
-    }
-    const to = alert.watch.line?.to ?? null
-    const over = to !== null && (data.times.at(-1) ?? 0) > to
-    setFault(alert, faultOf(stream) ?? (over ? { code: 'ended' } : null))
-    const result = decide(alert, moment, data)
-    if (result.hits.length > 0 || (result.bar !== null && result.bar !== alert.watch.seen)) options.commit([result])
-  }
-
-  const judge = (alert: WatchedAlert, stream: Stream) => {
-    const { watch } = alert
-    const { bars, sure, end, step } = stream
-    const moment: Moment = { bars, sure, end, step }
-    const left = compute(watch.left, bars, stream.step)
-    const right = watch.right ? compute(watch.right, bars, stream.step) : null
-    if (!(left instanceof Promise) && !(right instanceof Promise)) {
-      finish(alert, stream, moment, dataOf(alert, moment, left, right))
-      return
-    }
+  const finishLive = (alert: WatchedAlert, stream: BarStream, job: Job, { data, ended }: Ready) => {
+    if (ended) setOwn(alert, { code: 'ended' })
+    if (alert.expiresAt !== null && now() > alert.expiresAt) return
     const mark = markOf(alert)
-    if (busy.has(mark)) {
-      busy.set(mark, 'again')
-      return
-    }
-    busy.set(mark, 'running')
-    track(
-      Promise.all([left, right])
-        .then(([a, b]) => {
-          // 跑脚本的工夫里提醒可能改了、停了，K 线也可能又来了几根：拿跑的时候那一份判，进度也只推到那里。
-          const current = options.alerts().find((item) => item.id === alert.id)
-          if (closed || !current || markOf(current) !== mark || current.status !== 'active') return
-          finish(current, stream, moment, dataOf(current, moment, a, b))
-        })
-        .finally(() => {
-          const again = busy.get(mark) === 'again'
-          busy.delete(mark)
-          const current = options.alerts().find((item) => item.id === alert.id)
-          if (again && !closed && current?.status === 'active' && streams.get(stream.key) === stream && stream.loaded)
-            judge(current, stream)
-        }),
-    )
+    const last = data.times.length - 1
+    const before = observed.get(mark)
+    // 换过一段观察（重连、历史被改写），或者前一根之后缺了 K 线：手上的样子不算数。
+    const same = before?.epoch === job.epoch && !(last > 0 && stream.next(data.times[last - 1]!) < data.times[last]!)
+    const { fire, now: seen } = judgeLive(alert, data, stream.end, same ? before : null)
+    if (seen) observed.set(mark, { ...seen, epoch: job.epoch })
+    const clear = seen?.holds === false && seen.bar <= alert.armedAt && !alert.watch.clear
+    if (fire || clear)
+      options.commit([
+        {
+          id: alert.id,
+          armedAt: alert.armedAt,
+          bar: null,
+          clear,
+          hits: fire ? [hitOf(alert, data, job.view.bars, last)] : [],
+        },
+      ])
   }
 
-  const judgeAll = (stream: Stream, only: (alert: WatchedAlert) => boolean = () => true) => {
-    if (!stream.loaded || stream.bars.length === 0) return
-    for (const alert of alertsOn(stream)) if (only(alert)) judge(alert, stream)
+  const current = (lane: Lane, id: string): WatchedAlert | null => {
+    const alert = options.alerts().find((item) => item.id === id)
+    return !closed && alert?.status === 'active' && markOf(alert) === lane.mark && !changing(alert) ? alert : null
   }
 
-  // ---- 取 K 线 ----
-
-  const faultOf = (stream: Stream): WatchFault | null => {
-    if (stream.live === false) return { code: 'offline', ...(stream.message ? { detail: stream.message } : {}) }
-    if (stream.error !== null) return { code: 'history', detail: stream.error }
-    if (!stream.loaded) return { code: 'loading' }
-    return null
-  }
-  const showFault = (stream: Stream) => {
-    const fault = faultOf(stream)
-    if (fault) for (const alert of alertsOn(stream)) setFault(alert, fault)
-  }
-
-  const load = (stream: Stream) => {
-    if (stream.loading) {
-      stream.again = true
-      return
-    }
-    const abort = new AbortController()
-    stream.loading = abort
-    stream.pushed = []
-    const asked = now()
-    const limit = barsFor(stream.step)
-    const adjust = stream.key.split('|')[2] as '' | 'forward' | 'backward'
-    track(
-      stream.feed
-        .getBars({
-          symbol: stream.symbol,
-          interval: stream.interval,
-          limit,
-          signal: abort.signal,
-          ...(adjust ? { adjust } : {}),
-        })
-        .then(
-          (bars) => {
-            if (abort.signal.aborted) return
-            // 取回来的够往回补：整个换掉（中间不会剩下补不上的缺口）；途中推来的那几根比取回来的新，盖上去。
-            const last = bars.at(-1)?.time ?? 0
-            const pushed = stream.pushed.filter((bar) => bar.time >= last)
-            stream.bars = mergeBars(bars, pushed, limit)
-            stream.loaded = true
-            stream.error = null
-            stream.sure = Math.max(stream.sure, asked - CLOSE_GRACE)
-          },
-          (error: unknown) => {
-            if (abort.signal.aborted) return
-            stream.error = textOf(error) || 'failed'
-            stream.retryAt = now() + RETRY_MS
-          },
+  /** 一条提醒的活挨个干：盘中推来的一下也不跳过。提醒停了、改了，剩下的作废。 */
+  const drain = async (id: string, lane: Lane, stream: BarStream) => {
+    lane.running = true
+    try {
+      while (lane.jobs.length > 0) {
+        await yieldIfLong()
+        const job = lane.jobs.shift()
+        const alert = current(lane, id)
+        if (!job || !alert) {
+          lane.jobs = []
+          return
+        }
+        const sources = [alert.watch.left, alert.watch.right].flatMap((series) =>
+          series && 'source' in series ? [series.source] : [],
         )
-        .then(() => {
-          if (abort.signal.aborted) return
-          stream.loading = null
-          if (stream.again) {
-            stream.again = false
-            load(stream)
-            return
+        const stuck = sources.map((source) => hung.get(source)).find((item) => item && now() < item.until)
+        if (stuck) {
+          setOwn(alert, { code: 'script', detail: stuck.detail })
+          continue
+        }
+        const { watch } = alert
+        const both = [
+          compute(watch.left, job.view, stream.step),
+          watch.right ? compute(watch.right, job.view, stream.step) : null,
+        ] as const
+        const [left, right] = [await both[0], await both[1]]
+        // 跑脚本的工夫里提醒可能改了、停了；K 线也可能又来了几根，那是后面的活。
+        const fresh = current(lane, id)
+        if (!fresh) continue
+        const ready = dataOf(fresh, stream, job.view, left, right)
+        if (isFault(ready)) {
+          setOwn(fresh, ready)
+          if (ready.code === 'novalue') stream.wantHead()
+          observed.delete(lane.mark)
+          if (ready.code === 'script' && ready.detail?.startsWith('timeout'))
+            for (const source of sources) hung.set(source, { until: now() + HUNG_RETRY_MS, detail: ready.detail })
+        } else {
+          for (const source of sources) hung.delete(source)
+          if (job.kind === 'closed') finishClosed(fresh, stream, job.view, ready)
+          else {
+            if (own.get(id)?.code === 'behind' && !lane.jobs.some((item) => item.kind === 'live')) own.delete(id)
+            finishLive(fresh, stream, job, ready)
           }
-          if (stream.error === null) judgeAll(stream)
-          showFault(stream)
-        }),
-    )
+        }
+      }
+    } finally {
+      lane.running = false
+    }
   }
 
-  const take = (stream: Stream, bar: Bar) => {
-    if (stream.loading) stream.pushed.push(bar)
-    const last = stream.bars.at(-1)
-    stream.bars = mergeBars(stream.bars, [bar], barsFor(stream.step))
-    if (!stream.loaded || stream.loading) return
-    if (last && bar.time > last.time) {
-      // 中间空了：可能是休市、没有成交，也可能是漏推的，取一次才知道。
-      if (stream.end(last.time) < bar.time) load(stream)
-      else judgeAll(stream)
-    } else if (last && bar.time < last.time) judgeAll(stream)
-    else judgeAll(stream, (alert) => alert.watch.timing === 'live')
+  const enqueue = (alert: WatchedAlert, stream: BarStream, kind: Job['kind']) => {
+    if (kind === 'live' && alert.watch.timing !== 'live') return
+    const mark = markOf(alert)
+    let lane = lanes.get(alert.id)
+    if (lane?.mark !== mark) lanes.set(alert.id, (lane = { mark, jobs: [], running: false }))
+    // 收盘的那份后来的包着先来的：还没轮到的换成新的。
+    if (kind === 'closed') lane.jobs = lane.jobs.filter((job) => job.kind !== 'closed')
+    const waiting = lane.jobs.filter((job) => job.kind === 'live')
+    if (kind === 'live' && waiting.length > 0)
+      if (waiting.length >= BEHIND_JOBS || now() - waiting[0]!.at > BEHIND_MS) {
+        lane.jobs = lane.jobs.filter((job) => job.kind !== 'live')
+        observed.delete(mark)
+        setOwn(alert, { code: 'behind' })
+        return
+      }
+    lane.jobs.push({
+      kind,
+      view: kind === 'closed' ? stream.sureView() : stream.liveView(),
+      epoch: stream.epoch(),
+      at: now(),
+    })
+    if (!lane.running) track(drain(alert.id, lane, stream))
   }
 
-  const open = (alert: WatchedAlert, source: { id: string; feed: ServedFeed }): Stream | null => {
+  const judge = (alert: WatchedAlert, stream: BarStream) => {
+    if (!stream.loaded() || changing(alert)) return
+    if (stream.sureView().bars.length > 0) enqueue(alert, stream, 'closed')
+    if (stream.liveView().bars.length > 0) enqueue(alert, stream, 'live')
+  }
+
+  const open = (alert: WatchedAlert, source: { id: string; feed: ServedFeed }): BarStream | null => {
     const { interval, adjust } = alert.watch
-    const end = closeTimeOf(alert.symbol, interval)
-    if (!end) return null
-    const stream: Stream = {
-      key: keyOf(alert, source.id),
+    const stream: BarStream | null = createBarStream({
       symbol: alert.symbol,
       interval,
-      source: source.id,
-      feed: source.feed,
-      end,
-      // 月线没有固定长度；斜线往右延长时按平均月长走（跟图上没有 K 线的那一段一样是估的）。
+      adjust,
+      // 月线没有固定长度，按平均月长。
       step: frameMs(interval) ?? 30.4375 * DAY * (parseFrame(interval)?.n ?? 1),
-      bars: [],
-      pushed: [],
-      sure: 0,
-      live: null,
-      loaded: false,
-      loading: null,
-      again: false,
-      retryAt: 0,
-      error: null,
-      message: null,
-      stop: () => {},
-    }
-    streams.set(stream.key, stream)
-    load(stream)
-    try {
-      stream.stop = source.feed.subscribeBars(
-        { symbol: stream.symbol, interval, ...(adjust ? { adjust } : {}) },
-        (bar) => take(stream, bar),
-        (live, message) => {
-          const back = live && stream.live === false
-          stream.live = live
-          stream.message = live ? null : textOf(message) || null
-          // 断过又连上：缺的先补齐再判。
-          if (back) load(stream)
-          else showFault(stream)
-        },
-        () => load(stream),
-      )
-    } catch (error) {
-      stream.live = false
-      stream.message = textOf(error) || null
-    }
+      feed: source.feed,
+      now,
+      from: () => {
+        const from = alertsOn(stream!).map((item) => item.watch.seen ?? item.armedAt - stream!.step)
+        return from.length === 0 ? null : Math.min(...from)
+      },
+      track,
+      onSure: () => {
+        for (const item of alertsOn(stream!)) if (!changing(item)) enqueue(item, stream!, 'closed')
+      },
+      onLive: () => {
+        for (const item of alertsOn(stream!)) if (!changing(item)) enqueue(item, stream!, 'live')
+      },
+    })
+    if (!stream) return null
+    streams.set(keyOf(alert, source.id), stream)
+    stream.start()
     return stream
   }
 
-  const shut = (stream: Stream) => {
-    stream.loading?.abort()
-    stream.stop()
-    streams.delete(stream.key)
+  /** 上次 sync 时每条提醒的样子：新来的、改过的、换好了的才重判。 */
+  const known = new Set<string>()
+  const stateOf = (alert: WatchedAlert) => `${markOf(alert)}|${changing(alert)}`
+
+  const faultNow = (alert: WatchedAlert): WatchFault | null => {
+    if (changing(alert)) return { code: 'changing' }
+    const found = options.feedOf(alert.symbol)
+    if (!found) return { code: 'source' }
+    const stream = streams.get(keyOf(alert, found.id))
+    if (!stream)
+      return parseFrame(alert.watch.interval) ? { code: 'loading' } : { code: 'history', detail: alert.watch.interval }
+    return stream.fault() ?? own.get(alert.id) ?? null
   }
 
-  /** 上次 sync 时每条提醒的样子：新来的、改过的才重判。 */
-  const known = new Set<string>()
+  const sync = () => {
+    const alerts = activeAlerts()
+    const wanted = new Set<string>()
+    for (const alert of alerts) {
+      const source = options.feedOf(alert.symbol)
+      if (!source) continue
+      const key = keyOf(alert, source.id)
+      wanted.add(key)
+      const fresh = !known.has(stateOf(alert))
+      if (!fresh && streams.has(key)) continue
+      const stream = streams.get(key) ?? open(alert, source)
+      if (stream) judge(alert, stream)
+    }
+    for (const [key, stream] of streams)
+      if (!wanted.has(key)) {
+        stream.close()
+        streams.delete(key)
+      }
+    known.clear()
+    for (const alert of alerts) known.add(stateOf(alert))
+    const marks = new Set(alerts.map(markOf))
+    const ids = new Set(alerts.map((alert) => alert.id))
+    for (const mark of observed.keys()) if (!marks.has(mark)) observed.delete(mark)
+    for (const [source, { until }] of hung) if (now() >= until) hung.delete(source)
+    for (const map of [own, since, lanes]) for (const id of map.keys()) if (!ids.has(id)) map.delete(id)
+  }
 
   return {
-    sync() {
-      const alerts = options.alerts().filter((alert) => alert.status === 'active')
-      const wanted = new Set<string>()
-      for (const alert of alerts) {
-        const source = options.feedOf(alert.symbol)
-        if (!source) {
-          setFault(alert, { code: 'source' })
-          continue
-        }
-        const key = keyOf(alert, source.id)
-        wanted.add(key)
-        const fresh = !known.has(markOf(alert))
-        if (!fresh && streams.has(key)) continue
-        const stream = streams.get(key) ?? open(alert, source)
-        if (!stream) {
-          setFault(alert, { code: 'history', detail: alert.watch.interval })
-          continue
-        }
-        const fault = faultOf(stream)
-        setFault(alert, fault)
-        if (stream.loaded && !stream.loading) judge(alert, stream)
-      }
-      for (const [key, stream] of streams) if (!wanted.has(key)) shut(stream)
-      const marks = new Set(alerts.map(markOf))
-      const ids = new Set(alerts.map((alert) => alert.id))
-      known.clear()
-      for (const mark of marks) known.add(mark)
-      for (const mark of calm.keys()) if (!marks.has(mark)) calm.delete(mark)
-      for (const id of faults.keys()) if (!ids.has(id)) faults.delete(id)
-    },
+    sync,
     tick() {
-      for (const stream of streams.values()) {
-        if (stream.loading) continue
-        if (stream.error !== null) {
-          if (now() >= stream.retryAt) load(stream)
-          continue
-        }
-        const last = stream.bars.at(-1)
-        // 到点了还没有新的一根（没有成交、收市了）：取一次，确认最后一根的收盘价再判。
-        if (
-          stream.live !== false &&
-          last &&
-          stream.end(last.time) > stream.sure &&
-          now() >= stream.end(last.time) + CLOSE_GRACE
-        )
-          load(stream)
-      }
+      sync()
+      for (const stream of streams.values()) stream.tick()
+      for (const alert of activeAlerts())
+        if (!faultNow(alert)) since.delete(alert.id)
+        else if (!since.has(alert.id)) since.set(alert.id, now())
     },
-    fault: (alert) => faults.get(alert.id) ?? null,
+    fault(alert) {
+      if (!isWatched(alert)) return null
+      const fault = faultNow(alert)
+      if (!fault) return null
+      const from = fault.since ?? since.get(alert.id)
+      return from === undefined ? fault : { ...fault, since: from }
+    },
+    done(alert, at) {
+      const stream = streamOf(alert)
+      const lane = lanes.get(alert.id)
+      if (!stream?.loaded() || lane?.running || (lane?.jobs.length ?? 0) > 0) return false
+      const { bars } = stream.sureView()
+      const last = bars.at(-1)
+      if (!last || stream.end(stream.next(last.time)) <= at) return false
+      const index = bars.findLastIndex((bar) => stream.end(bar.time) <= at)
+      const target = bars[index]
+      return !target || stream.end(target.time) <= alert.armedAt || (alert.watch.seen ?? -Infinity) >= target.time
+    },
     async settled() {
       while (inflight.size > 0) await Promise.all(inflight)
     },
     close() {
       closed = true
-      for (const stream of streams.values()) shut(stream)
+      for (const stream of streams.values()) stream.close()
+      streams.clear()
     },
   }
 }

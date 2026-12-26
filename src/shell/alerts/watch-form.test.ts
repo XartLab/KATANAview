@@ -2,7 +2,15 @@
 import { checkWatch, type AlertSeries, type PriceAlert } from '@katanaview/alerts'
 import { describe, expect, it } from 'vite-plus/test'
 import type { WatchLine, WatchOffer } from '../../panels/kit/alerts/watch-offer'
-import { chooseLeft, chooseRight, chooseWatchCondition, initialWatch, offerOf, watchFields } from './watch-form'
+import {
+  chooseLeft,
+  chooseRight,
+  chooseWatchCondition,
+  initialWatch,
+  offerOf,
+  waitsFor,
+  watchFields,
+} from './watch-form'
 
 const study = (plot: string): AlertSeries => ({ kind: 'study', layer: 'l1', study: 'rsi', inputs: {}, plot })
 const line = (series: AlertSeries, label: string, last: number | null, mark = false): WatchLine => ({
@@ -39,19 +47,42 @@ describe('建提醒窗里看图上东西的那几格', () => {
     expect(save(offer({ value: 30 })).condition).toBe('below')
   })
 
+  it('往左平移过的线只能收盘后判', () => {
+    const shifted = {
+      ...rsi,
+      series: { kind: 'study', layer: 'm', study: 'sma', inputs: { offset: -2 }, plot: 'sma' },
+    } as const
+    const chosen = offer({ lines: [shifted], value: 70 })
+    expect(waitsFor(chosen, { left: 0, right: 'value' })).toBe(2)
+    expect(chooseWatchCondition(initialWatch(chosen, null), 'above').timing).toBe('close')
+    expect(chooseRight(chosen, { ...initialWatch(chosen, null), timing: 'live' }, 'value').timing).toBe('close')
+  })
+
   it('价格跟均线、跟画线比是穿越；跟通道比是进入；标记是出现', () => {
     expect(save(offer({ lines: [price, rsi], right: 1, value: null }))).toMatchObject({
       condition: 'cross',
       watch: { right: rsi.series, against: 'RSI 14' },
     })
-    const drawn = { drawing: 'd', a: { time: 1, price: 1 }, b: null, offset: null, from: null, to: null, log: false }
+    const drawn = {
+      drawing: 'd',
+      shape: 'level' as const,
+      points: [{ time: 1, price: 1 }],
+      extend: [true, true] as [boolean, boolean],
+      coeffs: [],
+      log: false,
+    }
     expect(save(offer({ lines: [price], line: { line: drawn, label: '水平线' } }))).toMatchObject({
       condition: 'cross',
       watch: { line: drawn, against: '水平线' },
     })
-    expect(save(offer({ lines: [price], line: { line: { ...drawn, offset: 5 }, label: '矩形' } })).condition).toBe(
-      'enter',
-    )
+    expect(
+      save(
+        offer({
+          lines: [price],
+          line: { line: { ...drawn, shape: 'box', points: [...drawn.points, { time: 2, price: 2 }] }, label: '矩形' },
+        }),
+      ).condition,
+    ).toBe('enter')
     expect(save(offer({ lines: [buy, price] })).condition).toBe('signal')
   })
 

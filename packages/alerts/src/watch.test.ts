@@ -5,7 +5,6 @@ import {
   decodeAlerts,
   judgeClosed,
   judgeLive,
-  lineValues,
   markSeen,
   recordAlerts,
   type AlertBook,
@@ -13,7 +12,9 @@ import {
   type AlertLine,
   type AlertWatch,
   type AlertWatchDraft,
+  type Observed,
   type PriceAlert,
+  type WatchData,
 } from './index.ts'
 
 const STEP = 60_000
@@ -44,6 +45,9 @@ const made = (patch: Partial<AlertDraft> = {}, now = 0, watch: Partial<AlertWatc
   const alert = create(patch, now).book.alerts[0]!
   return { ...alert, watch: { ...alert.watch!, ...watch } } as PriceAlert & { watch: AlertWatch }
 }
+/** 前 count 根已经收盘、确认过，判完响哪几根。 */
+const closed = (alert: PriceAlert & { watch: AlertWatch }, data: WatchData, count: number) =>
+  judgeClosed(alert, { ...data, times: data.times.slice(0, count) }, { end }).hits
 const series = (left: (number | null)[], bound = 70) => ({
   times: left.map((_, index) => index * STEP),
   left,
@@ -61,17 +65,17 @@ describe('建：条件与看的东西要配得上', () => {
   it('通道要两条边，直线只能上穿下穿，策略信号只有「出现」', () => {
     const line: AlertLine = {
       drawing: 'd1',
-      a: { time: 0, price: 10 },
-      b: null,
-      offset: null,
-      from: null,
-      to: null,
+      shape: 'level',
+      points: [{ time: 0, price: 10 }],
+      extend: [true, true],
+      coeffs: [],
       log: false,
     }
+    const channel: AlertLine = { ...line, shape: 'channel', points: Array(3).fill(line.points[0]), coeffs: [0, 1] }
     const onLine = { ...rsi, left: { kind: 'price' as const }, line }
     expect(create({ watch: onLine }).result.ok).toBe(true)
     expect(create({ condition: 'enter', watch: onLine }).result.ok).toBe(false)
-    expect(create({ condition: 'enter', watch: { ...onLine, line: { ...line, offset: 2 } } }).result.ok).toBe(true)
+    expect(create({ condition: 'enter', watch: { ...onLine, line: channel } }).result.ok).toBe(true)
     const signal = {
       ...rsi,
       left: { kind: 'strategy' as const, layer: 's', source: 'x', slots: 1, inputs: [], pick: 'long' as const },
@@ -94,83 +98,82 @@ describe('建：条件与看的东西要配得上', () => {
 describe('已收盘的 K 线', () => {
   it('上穿只在穿过的那一根响，碰到也算；没有值的根不算', () => {
     const data = series([60, 70, 72, 65, 71, null, 80])
-    expect(judgeClosed(made(), data, 7, end)).toEqual([1, 4])
+    expect(closed(made(), data, 7)).toEqual([1, 4])
   })
 
   it('还没收的那根不看：左边已经越过也等收盘', () => {
-    expect(judgeClosed(made(), series([60, 75]), 1, end)).toEqual([])
-    expect(judgeClosed(made(), series([60, 75]), 2, end)).toEqual([1])
+    expect(closed(made(), series([60, 75]), 1)).toEqual([])
+    expect(closed(made(), series([60, 75]), 2)).toEqual([1])
   })
 
   it('建之前就收了的、看过的、响过的都不再响', () => {
     const data = series([60, 75, 60, 75, 60, 75])
-    expect(judgeClosed(made({}, 2 * STEP), data, 6, end)).toEqual([3, 5])
-    expect(judgeClosed(made({}, 0, { seen: 3 * STEP }), data, 6, end)).toEqual([5])
-    expect(judgeClosed(made({}, 0, { firedBar: 5 * STEP }), data, 6, end)).toEqual([])
+    expect(closed(made({}, 2 * STEP), data, 6)).toEqual([3, 5])
+    expect(closed(made({}, 0, { seen: 3 * STEP }), data, 6)).toEqual([5])
+    expect(closed(made({}, 0, { firedBar: 5 * STEP }), data, 6)).toEqual([])
   })
 
   it('仅一次只取第一次；到期以后收的不算', () => {
     const data = series([60, 75, 60, 75])
-    expect(judgeClosed(made({ repeat: 'once' }), data, 4, end)).toEqual([1])
-    expect(judgeClosed({ ...made(), expiresAt: 3 * STEP }, data, 4, end)).toEqual([1])
+    expect(closed(made({ repeat: 'once' }), data, 4)).toEqual([1])
+    expect(closed({ ...made(), expiresAt: 3 * STEP }, data, 4)).toEqual([1])
   })
 
   it('高于一直成立只响一次，掉回去再上来才有第二次；建的时候已经高于也响', () => {
-    expect(judgeClosed(made({ condition: 'greater' }), series([80, 81, 60, 80, 82]), 5, end)).toEqual([0, 3])
+    expect(closed(made({ condition: 'greater' }), series([80, 81, 60, 80, 82]), 5)).toEqual([0, 3])
   })
 
   it('进入、离开通道看两条边', () => {
     const data = { ...series([60, 75, 85, 75, 60]), upper: [80, 80, 80, 80, 80] }
-    expect(judgeClosed(made({ condition: 'enter', upper: 80 }), data, 5, end)).toEqual([1, 3])
-    expect(judgeClosed(made({ condition: 'exit', upper: 80 }), data, 5, end)).toEqual([2, 4])
+    expect(closed(made({ condition: 'enter', upper: 80 }), data, 5)).toEqual([1, 3])
+    expect(closed(made({ condition: 'exit', upper: 80 }), data, 5)).toEqual([2, 4])
   })
 
   it('跟会动的线比：看差有没有过零', () => {
     const watch = { ...rsi, right: { kind: 'price' as const }, against: '价格' }
     const data = { times: [0, STEP, 2 * STEP], left: [10, 11, 12], lower: [12, 11.5, 11.8] }
-    expect(judgeClosed(made({ watch, price: 0 }), data, 3, end)).toEqual([2])
+    expect(closed(made({ watch, price: 0 }), data, 3)).toEqual([2])
+  })
+})
+
+describe('收盘判定停在哪', () => {
+  const data = series([60, 60, 75, 60, 75])
+  it('前面缺 K 线：停在缺口前，写明原因', () => {
+    const judged = judgeClosed(made(), data, { end, gapBefore: (i) => i === 3 })
+    expect(judged).toEqual({ hits: [2], upTo: 2, stuck: 'gap' })
+  })
+  it('还没热身够：一根都不判；往左平移的线要等后面几根', () => {
+    expect(judgeClosed(made(), data, { end, lead: 2 })).toEqual({ hits: [], upTo: null, stuck: 'warmup' })
+    expect(judgeClosed(made(), data, { end, ahead: 2 })).toEqual({ hits: [2], upTo: 2, stuck: null })
+    expect(judgeClosed(made(), data, { end, ahead: 1, gapBefore: (i) => i === 3 }).upTo).toBe(1)
   })
 })
 
 describe('实时', () => {
   const live = (patch: Partial<AlertWatch> = {}, now = 0) => made({ watch: { ...rsi, timing: 'live' } }, now, patch)
+  const seen = (bar: number, holds: boolean | null) => ({ bar: bar * STEP, holds })
+  const fire = (alert: PriceAlert & { watch: AlertWatch }, data: WatchData, before: Observed | null) =>
+    judgeLive(alert, data, end, before).fire
+
+  it('同一根里从不成立变成成立才响；没见过之前的样子只记不响', () => {
+    expect(judgeLive(live(), series([60, 75]), end, null)).toEqual({ fire: false, now: seen(1, true) })
+    expect(fire(live(), series([60, 75]), seen(1, false))).toBe(true)
+    expect(fire(live(), series([60, 75]), seen(1, true))).toBe(false)
+  })
+
+  it('换了一根：上一个样子得是紧挨着的前一根的', () => {
+    expect(fire(live(), series([60, 65, 75]), seen(1, false))).toBe(true)
+    expect(fire(live(), series([60, 65, 75]), seen(0, false))).toBe(false)
+  })
+
   it('一根里最多响一次', () => {
-    expect(judgeLive(live(), series([60, 75]), end, true)).toBe(true)
-    expect(judgeLive(live({ firedBar: STEP }), series([60, 75]), end, true)).toBe(false)
+    expect(fire(live({ firedBar: STEP }), series([60, 75]), seen(1, false))).toBe(false)
   })
 
-  it('建的时候这一根已经穿过了，不算新的一次；下一根再穿才算', () => {
+  it('刚生效的那一根收盘时在上面：见过它还没穿过才算', () => {
     const now = STEP + 1000
-    expect(judgeLive(live({}, now), series([60, 75]), end, false)).toBe(false)
-    expect(judgeClosed(live({}, now), series([60, 75]), 2, end, false)).toEqual([])
-    expect(judgeLive(live({}, now), series([60, 65, 75]), end, false)).toBe(true)
-  })
-})
-
-describe('画线', () => {
-  const line: AlertLine = {
-    drawing: 'd',
-    a: { time: 0, price: 10 },
-    b: { time: 2 * STEP, price: 12 },
-    offset: null,
-    from: 0,
-    to: null,
-    log: false,
-  }
-  it('斜线按根数走，跳过休市的空档；往右延长', () => {
-    const times = [0, STEP, 2 * STEP, 50 * STEP]
-    expect(lineValues(line, times, STEP).lower).toEqual([10, 11, 12, 13])
-  })
-  it('画到头以后没有值；通道有上下两条边；对数轴按比例走', () => {
-    const times = [0, STEP, 2 * STEP, 3 * STEP]
-    expect(lineValues({ ...line, to: 2 * STEP }, times, STEP).lower[3]).toBeNull()
-    expect(lineValues({ ...line, offset: 5 }, times, STEP).upper).toEqual([15, 16, 17, 18])
-    const log = lineValues({ ...line, b: { time: 2 * STEP, price: 1000 }, log: true }, times, STEP).lower
-    expect(log[1]).toBeCloseTo(100, 6)
-  })
-  it('起点在载入的 K 线之前也对得上', () => {
-    const times = [5 * STEP, 6 * STEP]
-    expect(lineValues(line, times, STEP).lower).toEqual([15, 16])
+    expect(closed(live({}, now), series([60, 75]), 2)).toEqual([])
+    expect(closed(live({ clear: true }, now), series([60, 75]), 2)).toEqual([1])
   })
 })
 
@@ -187,6 +190,17 @@ describe('跟着图改', () => {
       armedAt: 90,
       watch: { label: 'RSI 21', seen: null, orphan: false, followed: { at: 90, from: 'RSI 14' } },
     })
+  })
+  it('松手先说「正在换」：换好以后从松手那一刻起按新的看；没换成的收回', () => {
+    const { book } = create()
+    const id = book.alerts[0]!.id
+    const changing = applyAlertAction(book, { type: 'changing', id }, 50, newId).book
+    expect(changing.alerts[0]!.watch!.changing).toBe(50)
+    const watch = { ...rsi, label: 'RSI 21' }
+    const done = applyAlertAction(changing, { type: 'follow', id, watch, orphan: false }, 90, newId).book
+    expect(done.alerts[0]).toMatchObject({ armedAt: 50, watch: { changing: null, seen: null } })
+    const back = applyAlertAction(changing, { type: 'follow', id, orphan: false }, 90, newId).book
+    expect(back).toEqual(book)
   })
   it('图上删了：标出来，条件与进度不动', () => {
     const { book } = create()

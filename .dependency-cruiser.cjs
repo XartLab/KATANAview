@@ -589,9 +589,10 @@ module.exports = {
     {
       name: 'chart-studies-below-model',
       severity: 'error',
-      comment: '指标计算只吃 K 线，只依赖 model 里的类型。',
+      comment:
+        '指标计算只吃 K 线，只依赖 model 里的类型。例外：子路径 ./studies 顺带转出画线的几何（line-geometry.ts，纯函数），服务判画线提醒用（#1991）。',
       from: { path: '^packages/chart/src/studies/', pathNot: '\\.test\\.ts$' },
-      to: { path: '^packages/chart/src/(?!studies/|model/types\\.ts$)' },
+      to: { path: '^packages/chart/src/(?!studies/|model/types\\.ts$|drawings/line-geometry\\.ts$)' },
     },
     {
       name: 'chart-model-is-pure',

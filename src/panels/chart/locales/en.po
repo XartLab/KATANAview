@@ -1682,6 +1682,10 @@ msgstr "Any"
 msgid "不限"
 msgstr "Any"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "两个点落在同一根 K 线上，这条线没有价格"
+msgstr "Both points fall on the same bar, so the line has no price"
+
 #: src/panels/chart/shared.ts
 msgid "两者"
 msgstr "Both"
@@ -10093,6 +10097,10 @@ msgstr "Brush"
 msgid "drawing.section.brush.title"
 msgstr "Brush"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "画线"
+msgstr "Drawing"
+
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
 msgid "留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
@@ -12516,6 +12524,10 @@ msgstr "There are no bars in this range. Pick another one."
 #: src/panels/chart/news/use-news-marks.ts
 msgid "这种柱型不显示新闻标记"
 msgstr "News marks are not shown for this bar type"
+
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "这种画线在一根 K 线上没有唯一的价格，不能加提醒"
+msgstr "This drawing has no single price on a bar, so it can't have an alert"
 
 #: src/panels/chart/drawings/drawing-settings/TextTab.tsx
 msgid "这种绘图没有文字选项。"

@@ -85,6 +85,8 @@ export type AlertAction =
   /** 编辑（照 TradingView：改过的告警重新生效）。 */
   | { type: 'edit'; id: string; patch: Partial<AlertDraft> }
   /** 图上的参数、画线改了，提醒跟着换（不改状态，停着的还停着）；orphan 是图上的已经删了。 */
+  /** 图上松手了、新的还没送到：先不判（换好的 follow 会跟着来）。 */
+  | { type: 'changing'; id: string }
   | { type: 'follow'; id: string; watch?: AlertWatchDraft; orphan: boolean }
   | { type: 'stop'; id: string }
   | { type: 'resume'; id: string }

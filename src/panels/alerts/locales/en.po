@@ -48,6 +48,11 @@ msgstr "Never expires"
 msgid "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 msgstr "You can also right-click a price on the chart, press Alt+A, or use a watchlist row menu."
 
+#. placeholder {0}: formatDayMinute(since)
+#: src/panels/alerts/alerts-view.ts
+msgid "从 {0} 起"
+msgstr "Since {0}"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "价格提醒"
 msgstr "Price alert"
@@ -209,6 +214,10 @@ msgstr "No instrument"
 msgctxt "列头"
 msgid "条件"
 msgstr "Condition"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "正在换"
+msgstr "Switching"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "正在读取提醒…"

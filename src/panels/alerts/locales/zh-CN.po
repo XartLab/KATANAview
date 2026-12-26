@@ -48,6 +48,11 @@ msgstr "不过期"
 msgid "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 msgstr "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 
+#. placeholder {0}: formatDayMinute(since)
+#: src/panels/alerts/alerts-view.ts
+msgid "从 {0} 起"
+msgstr "从 {0} 起"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "价格提醒"
 msgstr "价格提醒"
@@ -209,6 +214,10 @@ msgstr "未选品种"
 msgctxt "列头"
 msgid "条件"
 msgstr "条件"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "正在换"
+msgstr "正在换"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "正在读取提醒…"

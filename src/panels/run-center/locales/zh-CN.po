@@ -3050,6 +3050,10 @@ msgstr "提醒列表"
 msgid "提醒工具条"
 msgstr "提醒工具条"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "提醒恢复监控"
+msgstr "提醒恢复监控"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "提醒排序"
 msgstr "提醒排序"

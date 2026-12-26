@@ -66,7 +66,12 @@ export const repeatText = (alert: PriceAlert) => {
 /** 条件下面那一行：没在看的写原因；指标、画线改过的写明跟着换了；其余是触发方式。 */
 export function detailText(alert: PriceAlert, fault: WatchFault | null): string {
   const { watch } = alert
-  const parts = fault ? [faultText(fault)] : [...(watch ? [basisText(watch)] : []), repeatText(alert)]
+  if (fault?.code === 'changing') return faultText(fault)
+  // 刚连上，几秒就好，不写从几点起。
+  const since = fault?.since !== undefined && fault.code !== 'loading' ? fault.since : null
+  const parts = fault
+    ? [...(since === null ? [] : [t`从 ${formatDayMinute(since)} 起`]), faultText(fault)]
+    : [...(watch ? [basisText(watch)] : []), repeatText(alert)]
   if (watch?.orphan) parts.push(t`图上已经删了，按最后的样子继续看`)
   else if (watch?.followed) {
     const { from } = watch.followed

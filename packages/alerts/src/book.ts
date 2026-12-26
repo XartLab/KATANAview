@@ -169,6 +169,9 @@ const tooMany = () =>
     },
   )
 
+/** 重新生效的时刻总比上一次晚：判定拿它认是不是同一次，同一毫秒里改两次也分得开。 */
+const rearm = (alert: PriceAlert, at: number) => Math.max(at, alert.armedAt + 1)
+
 /** 用户与 Agent 的一次修改。book 不变时原样返回（调用方据此判断要不要存）。 */
 export function applyAlertAction(book: AlertBook, action: AlertAction, now: number, newId: () => string): AlertOutcome {
   const same = (result: AlertResult): AlertOutcome => ({ book, result })
@@ -243,21 +246,28 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         ...(expiresAt !== undefined ? { expiresAt } : {}),
         ...(note !== undefined ? { note: note.trim() } : {}),
         status: 'active',
-        armedAt: now,
+        armedAt: rearm(alert, now),
         ...(next ? { watch: armWatch(next) } : {}),
       })
+    }
+    case 'changing': {
+      const alert = find(action.id)
+      if (!alert?.watch) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
+      return alert.watch.changing === null
+        ? replace({ ...alert, watch: { ...alert.watch, changing: now } })
+        : same(ok())
     }
     case 'follow': {
       const alert = find(action.id)
       if (!alert?.watch) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
-      if (!action.watch) return replace({ ...alert, watch: { ...alert.watch, orphan: action.orphan } })
+      if (!action.watch) return replace({ ...alert, watch: { ...alert.watch, orphan: action.orphan, changing: null } })
       const problem = checkWatch(alert, action.watch)
       if (problem) return same(fail(problem))
       const { label, against } = alert.watch
       return replace({
         ...alert,
-        // 从现在起按新的看：之前的 K 线不拿新参数回头算。
-        armedAt: now,
+        // 从松手那一刻起按新的看：之前的 K 线不拿新参数回头算，正在换的那一小会儿里收盘的也按新的判。
+        armedAt: rearm(alert, alert.watch.changing ?? now),
         watch: {
           ...armWatch(watchDraftOf(action.watch)),
           followed: { at: now, from: against ? `${label} / ${against}` : label },
@@ -282,8 +292,8 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       return replace({
         ...alert,
         status: 'active',
-        armedAt: now,
-        ...(alert.watch ? { watch: { ...alert.watch, seen: null } } : {}),
+        armedAt: rearm(alert, now),
+        ...(alert.watch ? { watch: { ...alert.watch, seen: null, clear: false } } : {}),
       })
     }
     case 'delete': {
@@ -334,14 +344,21 @@ export function recordAlerts(
   return { alerts, log: log.slice(0, MAX_ALERT_LOG) }
 }
 
-/** 判断到哪一根了：把 seen 往前推（只进不退）；改过的提醒（armedAt 换了）不动。 */
-export function markSeen(book: AlertBook, seen: readonly { id: string; armedAt: number; bar: number }[]): AlertBook {
+/** 判断到哪一根了：把 seen 往前推（只进不退）；clear 是刚生效那一根里见过条件不成立；改过的提醒（armedAt 换了）不动。 */
+export function markSeen(
+  book: AlertBook,
+  seen: readonly { id: string; armedAt: number; bar: number | null; clear?: boolean }[],
+): AlertBook {
   let changed = false
   const alerts = book.alerts.map((alert) => {
     const mark = seen.find((item) => item.id === alert.id && item.armedAt === alert.armedAt)
-    if (!mark || !alert.watch || (alert.watch.seen !== null && alert.watch.seen >= mark.bar)) return alert
+    if (!mark || !alert.watch) return alert
+    const { watch } = alert
+    const further = mark.bar !== null && (watch.seen === null || watch.seen < mark.bar) ? mark.bar : watch.seen
+    const clear = watch.clear || mark.clear === true
+    if (further === watch.seen && clear === watch.clear) return alert
     changed = true
-    return { ...alert, watch: { ...alert.watch, seen: mark.bar } }
+    return { ...alert, watch: { ...watch, seen: further, clear } }
   })
   return changed ? { ...book, alerts } : book
 }

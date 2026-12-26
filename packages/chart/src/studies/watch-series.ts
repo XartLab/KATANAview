@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '../model/types'
-import { computeStudy, needsTrades } from './registry'
+import { computeStudy, needsTrades, studyDef } from './registry'
 import type { StudyDef, StudyInputs, StudyOutput } from './types'
 
 // 指标的一条线按根取值，给「指标提醒」用（#1991）：本机服务在自己那份 K 线上算同一个指标，跟图上是同一段代码、同一个数。
@@ -67,6 +67,17 @@ export function watchSeries(output: StudyOutput, key: string, length: number): (
   })
 }
 
+/** 线往左平移了几根（负偏移）：一根上的值要等后面这么多根都收了才定下来。 */
+const watchAhead = (output: StudyOutput, key: string): number =>
+  Math.max(0, -(output.plots.find((plot) => plot.key === key)?.offset ?? 0))
+
+/** 按参数看这条线往左平移几根：不用拿 K 线，一根就够。 */
+export function studyAhead(id: string, inputs: StudyInputs, key: string): number {
+  const def = studyDef(id)
+  const bar: Bar = { time: 0, open: 1, high: 1, low: 1, close: 1, volume: 1 }
+  return def && watchBlock(def, inputs) === null ? watchAhead(computeStudy(def, [bar], inputs), key) : 0
+}
+
 /** 按 K 线算一遍，取这条线；算不了（不能设提醒的指标）或没有这条线是 null。 */
 export function computeWatchSeries(
   def: StudyDef,
@@ -74,7 +85,9 @@ export function computeWatchSeries(
   inputs: StudyInputs,
   key: string,
   intervalMs: number | null,
-): (number | null)[] | null {
+): { values: (number | null)[]; ahead: number } | null {
   if (watchBlock(def, inputs) || late(def, key)) return null
-  return watchSeries(computeStudy(def, bars, inputs, { tick: 0, visible: null, intervalMs }), key, bars.length)
+  const output = computeStudy(def, bars, inputs, { tick: 0, visible: null, intervalMs })
+  const values = watchSeries(output, key, bars.length)
+  return values && { values, ahead: watchAhead(output, key) }
 }

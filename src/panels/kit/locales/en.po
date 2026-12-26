@@ -397,6 +397,10 @@ msgstr "Neutral"
 msgid "中金所"
 msgstr "CFFEX"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "中间缺了 K 线，补齐后从缺的地方接着判"
+msgstr "Bars are missing. Checking resumes from the gap once they arrive"
+
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "中音"
 msgstr "Mid pitch"
@@ -1002,6 +1006,10 @@ msgstr "Drawdown"
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "固定"
 msgstr "Fixed"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "图上刚改过，换好前先不判"
+msgstr "Just changed on the chart. Paused until the new version is in"
 
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
@@ -2180,6 +2188,10 @@ msgstr "Active"
 msgid "画的线已经走到头，向右延长后接着看"
 msgstr "The line has ended; extend it to the right to keep watching"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "画线的起点太早，取不到那时的 K 线"
+msgstr "The drawing starts too far back to load bars for it"
+
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
 msgid "留空用主题色"
@@ -2192,6 +2204,10 @@ msgstr "Intraday"
 #: src/panels/kit/alerts/alerts.ts
 msgid "盘中实时"
 msgstr "Intrabar"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "盘中来得太快没跟上，从现在重新看"
+msgstr "Updates came in too fast to keep up. Watching again from now"
 
 #: src/panels/kit/news/news-data.ts
 msgid "盘前"
@@ -2555,6 +2571,10 @@ msgstr "Settings object: {0}"
 #: src/panels/kit/settings/SettingsRail.tsx
 msgid "设置页签"
 msgstr "Settings tabs"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "该来的 K 线没来，一直在重试"
+msgstr "Expected bars haven't arrived. Still retrying"
 
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx

@@ -25,8 +25,8 @@ import {
   type Tick,
   type Watch,
   type WatchFault,
-  type WatchFaultCode,
 } from '@katanaview/alerts'
+import { frameMs } from '@katanaview/market/frames'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { servesBars } from '@katanaview/market/wire/protocol'
@@ -38,6 +38,7 @@ import { createAlertStore, type AlertStore, type DestinationView, type HealthRul
 import { missedText, noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
 import type { Silence } from '../alerts/router.ts'
 import { createScriptRunner } from '../research/script-runner.ts'
+import { createWatchNotices } from './watch-notices.ts'
 import { createWatchAlerts, isWatched, type AlertScripts, type WatchResult } from './watch-alerts.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
@@ -119,16 +120,8 @@ const priceKey = (id: string) => `alert.price:${id}`
 const MISSED_KEY = 'alert.missed'
 /** 重启、重连以后各品种的 K 线先后补齐，等这么久再一起说（起步值）。 */
 const MISSED_WAIT = 3000
-const faultKey = (id: string) => `alert.unwatched:${id}`
-/** 要人去改的才发通知；断线、取不到 K 线有连接自己的事件，好了会接着看。 */
-const BROKEN = new Set<WatchFaultCode>(['script', 'study', 'novalue', 'ended'])
-
-const FAULT_TEXT: Partial<Record<WatchFaultCode, string>> = {
-  script: '脚本跑不起来，没在监控',
-  study: '本机服务算不了这个指标，没在监控',
-  novalue: '算不出值，没在监控',
-  ended: '画的线已经走到头，没在监控',
-}
+/** 到期的提醒最多等这么久把最后一根判完：数据源一直不来也得让它到期（起步值）。 */
+const EXPIRE_WAIT = 24 * 3_600_000
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
@@ -271,30 +264,25 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     scripts: options.scripts ?? ownScripts!,
     commit: (results: readonly WatchResult[]) => {
       let book = store.prices()
-      for (const { id, armedAt, bar, hits } of results) {
+      for (const { id, armedAt, bar, clear, hits } of results) {
         const alert = book.alerts.find((item) => item.id === id)
         if (alert?.status !== 'active' || alert.armedAt !== armedAt) continue
         // 进度跟触发记录一起存：中间停机也不会只存了一半，再响一次。
         book = recordAlerts(book, hits, [], newId)
-        if (bar !== null) book = markSeen(book, [{ id, armedAt, bar }])
+        book = markSeen(book, [{ id, armedAt, bar, clear }])
       }
       const stopped = book.alerts.some((alert, i) => alert.status !== store.prices().alerts[i]?.status)
       save(book)
       if (stopped) syncWatches()
     },
-    onFault: (alert, fault) => {
-      if (fault?.code === 'loading') return
-      events.resolve(faultKey(alert.id))
-      if (fault && BROKEN.has(fault.code))
-        events.append({
-          tier: 'notice',
-          code: 'alert.unwatched',
-          subject: alert.symbol,
-          key: faultKey(alert.id),
-          detail: `${alert.watch.label}：${FAULT_TEXT[fault.code]}${fault.detail ? `（${fault.detail.slice(0, 200)}）` : ''}`,
-        })
-    },
     log,
+  })
+
+  const notices = createWatchNotices({
+    now: clock.now,
+    stepOf: ({ watch }) => frameMs(watch.interval) ?? 0,
+    append: (event) => events.append(event),
+    resolve: (key) => events.resolve(key),
   })
 
   const announce = (trigger: AlertTrigger) =>
@@ -371,11 +359,23 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   stops.push(scope.sources.subscribe(syncWatches))
   stops.push(
     clock.every(1000, () => {
-      const expired = dueAlerts(store.prices().alerts, clock.now())
+      // 按 K 线判的：到期之前收的最后一根确认、判完了才算到期；跑不起来的不用等。
+      const expired = dueAlerts(store.prices().alerts, clock.now()).filter((id) => {
+        const alert = store.prices().alerts.find((item) => item.id === id)!
+        if (!isWatched(alert) || clock.now() > alert.expiresAt! + EXPIRE_WAIT) return true
+        return bars.done(alert, alert.expiresAt!) || bars.fault(alert)?.code === 'script'
+      })
       if (expired.length > 0) store.setPrices(recordAlerts(store.prices(), [], expired, newId))
       router.tick()
       syncWatches()
       bars.tick()
+      notices.tick(
+        store
+          .prices()
+          .alerts.filter(isWatched)
+          .filter((alert) => alert.status === 'active'),
+        bars.fault,
+      )
     }),
   )
   syncWatches()
@@ -456,7 +456,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         if (symbol !== undefined && !infoFor(symbol)) return { ok: false, message: NO_SOURCE }
       }
       if (outcome.book !== store.prices()) store.setPrices(outcome.book)
-      if (action.type === 'delete') for (const key of [priceKey(action.id), faultKey(action.id)]) events.resolve(key)
+      if (action.type === 'delete') events.resolve(priceKey(action.id))
       if (action.type === 'clearLog') events.resolve(MISSED_KEY)
       if (action.type === 'clearLog')
         for (const event of events.list()) if (event.code === 'alert.price' && event.key) events.resolve(event.key)

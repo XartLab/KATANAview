@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { AlertSeries } from '@katanaview/alerts'
-import type { Bar, ChartApi, Drawing } from '@katanaview/chart'
+import { linePrices, type Bar, type ChartApi, type Drawing } from '@katanaview/chart'
 import type { DataSource } from '../../../connections/sources/sources'
 import { t } from '@lingui/core/macro'
 import type { WatchOffer } from '../../kit/alerts/watch-offer'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { effectiveAdjust } from '../appearance/adjust-mode'
 import { isCompare } from '../appearance/compare'
-import { drawingLine, drawingOffer, layerLines, layerOffer, type OfferBase } from './watch-lines'
+import { drawingLine, drawingName, drawingOffer, layerLines, layerOffer, type OfferBase } from './watch-lines'
 
 // 图上右键 → 「给 RSI 14 加提醒…」「给趋势线加提醒…」（#1991，照 TradingView 右键指标、画线的 Add alert on）。
 
@@ -132,6 +132,7 @@ export function alertItems(
   const items: MenuEntry[] = []
   const { drawing } = point
   const line = drawing && drawingLine(drawing, ctx.settings.priceScale === 'log')
+  if (drawing && !line) items.push(item(drawingName(drawing), t`这种画线在一根 K 线上没有唯一的价格，不能加提醒`))
   if (drawing && line) {
     const owner = drawing.owner === undefined ? undefined : layerOf(drawing.owner)
     const lines = owner && layerLines(owner, bars)
@@ -144,8 +145,20 @@ export function alertItems(
       price,
     )
     // 已经走到头的线，建了也马上是「没在监控」。
-    const over = line.to !== null && (bars.at(-1)?.time ?? 0) * 1000 > line.to
-    const reason = lines && !lines.ok ? lines.reason : over ? t`线已经走到头，向右延长再加` : null
+    const { lower, ended } = linePrices(
+      line,
+      bars.map((bar) => bar.time),
+      line.log,
+    )
+    const upright = lower.at(-1) === null && line.points.every(({ time }) => time <= bars.at(-1)!.time)
+    const reason =
+      lines && !lines.ok
+        ? lines.reason
+        : ended
+          ? t`线已经走到头，向右延长再加`
+          : upright
+            ? t`两个点落在同一根 K 线上，这条线没有价格`
+            : null
     items.push(item(offer.line!.label, reason ?? offer))
   }
   const hit: LayerHit | null =

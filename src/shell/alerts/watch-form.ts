@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   conditionKind,
+  isBand,
   type AlertCondition,
   type AlertRule,
   type AlertWatchDraft,
@@ -9,6 +10,7 @@ import {
   type WatchTiming,
 } from '@katanaview/alerts'
 import type { WatchLine, WatchOffer } from '../../panels/kit/alerts/watch-offer'
+import { studyAhead } from '@katanaview/chart'
 import { autoCondition } from './alert-form'
 
 // 建提醒窗里看图上指标、画线、策略信号的那几格（#1991）：看哪条、什么条件、跟谁比、收盘后还是盘中实时。
@@ -27,7 +29,7 @@ export type WatchForm = {
 /** 选好的两边能用哪几类条件。 */
 export function watchKinds(offer: WatchOffer, form: Pick<WatchForm, 'left' | 'right'>): ConditionKind[] {
   if (offer.lines[form.left]!.mark) return ['signal']
-  if (form.right === 'line') return [offer.line!.line.offset === null ? 'level' : 'channel']
+  if (form.right === 'line') return [isBand(offer.line!.line) ? 'channel' : 'level']
   return form.right === 'value' ? ['level', 'channel'] : ['level']
 }
 
@@ -35,8 +37,17 @@ export function watchKinds(offer: WatchOffer, form: Pick<WatchForm, 'left' | 'ri
 export const rightLines = (offer: WatchOffer, left: number): { line: WatchLine; index: number }[] =>
   offer.lines.flatMap((line, index) => (index === left || line.mark ? [] : [{ line, index }]))
 
+/** 选的线往左平移了几根：这一根的值要等后面几根收了才有，没有盘中的值可判。 */
+export const waitsFor = (offer: WatchOffer, form: Pick<WatchForm, 'left' | 'right'>): number =>
+  Math.max(
+    ...[offer.lines[form.left], typeof form.right === 'number' ? offer.lines[form.right] : undefined].map((line) =>
+      line?.series.kind === 'study' ? studyAhead(line.series.study, line.series.inputs, line.series.plot) : 0,
+    ),
+  )
+
 /** 换了两边之后条件配不上的，换成那一类最常用的：线是穿越，通道是进入，跟数比照现在在哪一边。 */
-function settle(offer: WatchOffer, form: WatchForm): WatchForm {
+function settle(offer: WatchOffer, chosen: WatchForm): WatchForm {
+  const form: WatchForm = waitsFor(offer, chosen) > 0 ? { ...chosen, timing: 'close' } : chosen
   const kinds = watchKinds(offer, form)
   if (kinds.includes(conditionKind(form.condition))) return form
   if (kinds[0] === 'signal') return { ...form, condition: 'signal' }

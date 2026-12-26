@@ -30,18 +30,22 @@ export type AlertSeries =
 
 export type LinePoint = { time: number; price: number }
 /**
- * 图上画的线：a、b 两点定一条直线（b 是 null 就是水平的）；offset 不是 null 时另有一条平移过去的边（平行通道、矩形）。
- * from、to 是线画到哪为止（null 不限）；log 是图用对数价格轴，线在对数坐标里是直的。
+ * 图上画的线：level 水平线，line 过两点，channel 平行通道，box 矩形。只存锚点与样子，每根上的价由图表包的 linePrices 算
+ * （drawings/line-geometry.ts 的 LineShape，跟图上画的是同一份算法）。log 是图用对数价格轴，线在对数坐标里是直的。
  */
 export type AlertLine = {
   drawing: string
-  a: LinePoint
-  b: LinePoint | null
-  offset: number | null
-  from: number | null
-  to: number | null
+  shape: 'level' | 'line' | 'channel' | 'box'
+  points: LinePoint[]
+  /** 过第一点、过第二点以后还延不延长。 */
+  extend: [start: boolean, end: boolean]
+  /** 通道最外面两档的系数；只剩一档时是一条线。 */
+  coeffs: number[]
   log: boolean
 }
+/** 有上下两条边的配「进入、离开」，一条线的配「上穿、下穿」。 */
+export const isBand = ({ shape, coeffs }: AlertLine): boolean =>
+  shape === 'box' || (shape === 'channel' && coeffs.length > 1)
 
 export type WatchTiming = 'close' | 'live'
 
@@ -73,6 +77,10 @@ export type AlertWatch = AlertWatchDraft & {
   followed: { at: number; from: string } | null
   /** 图上的指标或画线删掉了：仍按删之前的样子看。 */
   orphan: boolean
+  /** 盘中的提醒：刚生效的那一根里见过条件还不成立。没见过的，那一根收盘时成立也是建提醒之前的事。 */
+  clear: boolean
+  /** 图上正在改参数、拖线（松手的时刻）：新的送到之前不判；平时是 null。 */
+  changing: number | null
 }
 
 /** 断线、停机期间错过的：一共几次，第一次与最后一次在哪根（开盘时刻）；partial 是更早的 K 线已经取不到。 */
@@ -92,10 +100,25 @@ export type TriggerWatch = {
 
 /**
  * 现在为什么没在看这条提醒：source 没有这个品种的数据源；loading 正在取 K 线；offline 行情断了；history K 线取不到；
- * script 脚本跑不起来；study 这个指标服务算不了；novalue 算出来整段没有值；ended 画的线已经走到头。detail 是原话，不翻。
+ * stale 连着但该来的 K 线没来；gap 中间缺 K 线，停在缺口前；behind 盘中来得太快没跟上；changing 图上正在改；
+ * script 脚本跑不起来；study 这个指标服务算不了；novalue 算不出值（K 线不够热身）；anchor 画线的起点比取得到的 K 线还早；
+ * ended 画的线已经走到头。detail 是原话，不翻。since 是从什么时候起没在看。
  */
-export type WatchFaultCode = 'source' | 'loading' | 'offline' | 'history' | 'script' | 'study' | 'novalue' | 'ended'
-export type WatchFault = { code: WatchFaultCode; detail?: string }
+export type WatchFaultCode =
+  | 'source'
+  | 'loading'
+  | 'offline'
+  | 'history'
+  | 'stale'
+  | 'gap'
+  | 'behind'
+  | 'changing'
+  | 'script'
+  | 'study'
+  | 'novalue'
+  | 'anchor'
+  | 'ended'
+export type WatchFault = { code: WatchFaultCode; detail?: string; since?: number }
 
 export const MAX_WATCH_LABEL = 120
 /** 脚本文本的上限同图上的指标脚本（src/analysis/script/definition.ts 的 MAX_SCRIPT_CHARS），输出与参数各 16 个也照它。 */
@@ -146,13 +169,17 @@ function seriesOk(value: unknown): value is AlertSeries {
 }
 
 const pointOk = (value: unknown): value is LinePoint => record(value) && finite(value.time) && finite(value.price)
-const edgeOk = (value: unknown) => value === null || finite(value)
+const LINE_POINTS = { level: 1, line: 2, channel: 3, box: 2 } as const
 
 function lineOk(value: unknown): value is AlertLine {
-  if (!record(value) || !isText(value.drawing, 128) || !pointOk(value.a)) return false
-  if (value.b !== null && !(pointOk(value.b) && value.b.time !== value.a.time)) return false
-  if (value.log === true && !(value.a.price > 0 && (value.b === null || (value.b as LinePoint).price > 0))) return false
-  return edgeOk(value.offset) && value.offset !== 0 && edgeOk(value.from) && edgeOk(value.to)
+  if (!record(value) || !isText(value.drawing, 128)) return false
+  const { shape, points, extend, coeffs } = value
+  if (typeof shape !== 'string' || !Object.hasOwn(LINE_POINTS, shape)) return false
+  if (!Array.isArray(points) || points.length !== LINE_POINTS[shape as AlertLine['shape']] || !points.every(pointOk))
+    return false
+  if (!Array.isArray(extend) || extend.length !== 2 || !extend.every((item) => typeof item === 'boolean')) return false
+  if (!Array.isArray(coeffs) || !coeffs.every(finite) || typeof value.log !== 'boolean') return false
+  return shape === 'channel' ? coeffs.length === 1 || coeffs.length === 2 : coeffs.length === 0
 }
 
 /** 出现就算的线：策略信号，和指标画的标记。它们只配「出现」这个条件。 */
@@ -185,7 +212,7 @@ export function checkWatch(rule: Partial<AlertRule>, watch: unknown): Message | 
   if (kind === 'signal') return watch.left.kind === 'script' && !watch.right && !watch.line ? null : mismatch
   if (kind === 'move') return mismatch
   if (watch.right) return kind === 'level' && !isSignal(watch.right) ? null : mismatch
-  if (watch.line) return (watch.line.offset === null) === (kind === 'level') ? null : mismatch
+  if (watch.line) return isBand(watch.line) === (kind === 'channel') ? null : mismatch
   if (!finite(rule.price)) return /*i18n*/ { id: 'alerts.watch.valueMissing', message: '要填一个数' }
   if (kind === 'channel' && !(finite(rule.upper) && rule.upper > rule.price))
     return /*i18n*/ { id: 'alerts.rule.upperBelowLower', message: '通道的上沿要高过下沿' }
@@ -215,6 +242,15 @@ const pickSeries = (series: AlertSeries): AlertSeries => {
   }
 }
 
+const pickLine = ({ drawing, shape, points, extend, coeffs, log }: AlertLine): AlertLine => ({
+  drawing,
+  shape,
+  points: points.map(({ time, price }) => ({ time, price })),
+  extend: [extend[0], extend[1]],
+  coeffs: [...coeffs],
+  log,
+})
+
 /** 只留认得的字段（先过 checkWatch）。 */
 export const watchDraftOf = (watch: AlertWatchDraft): AlertWatchDraft => ({
   interval: watch.interval,
@@ -224,7 +260,7 @@ export const watchDraftOf = (watch: AlertWatchDraft): AlertWatchDraft => ({
   left: pickSeries(watch.left),
   label: watch.label.trim(),
   ...(watch.right ? { right: pickSeries(watch.right) } : {}),
-  ...(watch.line ? { line: { ...watch.line } } : {}),
+  ...(watch.line ? { line: pickLine(watch.line) } : {}),
   ...(watch.against ? { against: watch.against } : {}),
 })
 
@@ -234,6 +270,8 @@ export const armWatch = (watch: AlertWatchDraft): AlertWatch => ({
   firedBar: null,
   followed: null,
   orphan: false,
+  clear: false,
+  changing: null,
 })
 
 const timeOrNull = (value: unknown) => (finite(value) ? value : null)
@@ -246,6 +284,8 @@ export function decodeWatch(value: AlertWatch): AlertWatch {
     firedBar: timeOrNull(value.firedBar),
     followed: followed ? { at: value.followed!.at, from: value.followed!.from } : null,
     orphan: value.orphan === true,
+    clear: value.clear === true,
+    changing: timeOrNull(value.changing),
   }
 }
 
@@ -306,11 +346,12 @@ export function holdsAt(rule: AlertRule, data: WatchData, i: number): boolean | 
   return rule.condition === 'enter' ? !inWas && inNow : inWas && !inNow
 }
 
-/** 状态类（高于、低于、在通道内外）一直成立：只在由不成立变成成立的那一根响，刚建时已经成立也响。 */
+/** 状态类（高于、低于、在通道内外）一直成立：只在由不成立变成成立的那一根响。 */
 const STATES = new Set(['greater', 'less', 'inside', 'outside'])
 
 type Watched = PriceAlert & { watch: AlertWatch }
 
+/** 这一根跟前一根比算不算「刚发生」。 */
 function starts(alert: Watched, data: WatchData, i: number, end: (time: number) => number): boolean {
   if (holdsAt(alert, data, i) !== true) return false
   if (!STATES.has(alert.condition)) return true
@@ -318,78 +359,70 @@ function starts(alert: Watched, data: WatchData, i: number, end: (time: number) 
   return before === undefined || end(before) <= alert.armedAt || holdsAt(alert, data, i - 1) !== true
 }
 
+/** 收盘判定停在一根上、不能往后推的原因：gap 它前面缺 K 线；warmup 指标到它为止还算不出值。 */
+export type Stuck = 'gap' | 'warmup'
+export type ClosedJudged = {
+  /** 响了的几根（下标，升序）。 */
+  hits: number[]
+  /** 判到哪一根（下标，含）；这次一根都没往前推是 null。 */
+  upTo: number | null
+  stuck: Stuck | null
+}
+
 /**
- * 收了盘的前 closed 根里，这条提醒还没看过的那几根上响了几次（下标，升序）。end 给出一根的收盘时刻。
+ * 收盘判定：data 里只有确认过的 K 线，从没看过的第一根起逐根判，遇到缺口、算不出值的就停在那里（stuck），补齐后从停的地方接着判。
  * 只看生效之后才收的、比 seen 新的、没响过的；到期以后收的不看；「仅一次」只留第一次。
- * calm 只管 live 提醒刚生效的那一根：没见过它「还没穿过」的样子，穿过就是建提醒之前的事，收盘时不算（见 judgeLive）。
+ * - gapBefore(i)：第 i 根前面缺不缺 K 线；第 0 根问的是「更早的本来有、但没取到」。
+ * - ahead：线往前画了几根（负偏移），这一根的值要等后面 ahead 根也确认了才定得下来。
+ * - lead：指标从第几根起才有值（热身）；跨越类要前一根也有值。画线画不到的根没有值是定的，不算热身。
  */
 export function judgeClosed(
   alert: Watched,
   data: WatchData,
-  closed: number,
-  end: (time: number) => number,
-  calm = true,
-): number[] {
+  options: { end: (time: number) => number; gapBefore?: (i: number) => boolean; ahead?: number; lead?: number },
+): ClosedJudged {
+  const { end, gapBefore = () => false, ahead = 0, lead = 0 } = options
   const { seen, firedBar, timing } = alert.watch
-  const hits: number[] = []
-  for (let i = 0; i < closed; i++) {
+  const out: ClosedJudged = { hits: [], upTo: null, stuck: null }
+  const first = STATES.has(alert.condition) || conditionKind(alert.condition) === 'signal' ? lead : lead + 1
+  for (let i = 0; i < data.times.length - ahead; i++) {
     const time = data.times[i]!
     const over = end(time)
-    if (over <= alert.armedAt || (seen !== null && time <= seen) || (firedBar !== null && time <= firedBar)) continue
+    if (over <= alert.armedAt || (seen !== null && time <= seen)) continue
     if (alert.expiresAt !== null && over > alert.expiresAt) break
-    if (timing === 'live' && time <= alert.armedAt && !calm) continue
+    if (gapBefore(i) || (ahead > 0 && gapBefore(i + ahead))) return { ...out, stuck: 'gap' }
+    if (lead > 0 && i < first) return { ...out, stuck: 'warmup' }
+    out.upTo = i
+    if (firedBar !== null && time <= firedBar) continue
+    // 盘中的提醒刚生效的那一根：没见过它「还没穿过」的样子，穿过就是建提醒之前的事。
+    if (timing === 'live' && time <= alert.armedAt && !alert.watch.clear) continue
     if (!starts(alert, data, i, end)) continue
-    hits.push(i)
+    out.hits.push(i)
     if (alert.repeat === 'once') break
   }
-  return hits
+  return out
 }
+
+/** 盘中看见过的上一个样子：哪一根、条件成不成立。 */
+export type Observed = { bar: number; holds: boolean | null }
 
 /**
- * 正在走的那一根（最后一根）现在响不响。一根最多响一次。calm 是这条提醒在这一根里见过「还没穿过」的样子：
- * 建的时候这一根已经穿过了的不算新的一次。
+ * 正在走的那一根（最后一根）现在响不响，一根最多响一次。before 是同一次连续观察里的上一个样子；刚建、重启、重连、历史被改写、
+ * 参数或线变了之后没有（null）：第一次只记下现在的样子，不响。
  */
-export function judgeLive(alert: Watched, data: WatchData, end: (time: number) => number, calm: boolean): boolean {
+export function judgeLive(
+  alert: Watched,
+  data: WatchData,
+  end: (time: number) => number,
+  before: Observed | null,
+): { fire: boolean; now: Observed | null } {
   const i = data.times.length - 1
-  const time = data.times[i]
-  if (time === undefined || alert.watch.timing !== 'live') return false
-  if (alert.watch.firedBar !== null && time <= alert.watch.firedBar) return false
-  if (!STATES.has(alert.condition) && time <= alert.armedAt && !calm) return false
-  return starts(alert, data, i, end)
-}
-
-/** 时刻在 K 线里的位置（可以是小数，可以在头尾之外）：图上按根数排，休市的空档不占地方，斜线要按根数走。 */
-function positionOf(times: readonly number[], time: number, step: number): number {
-  const last = times.length - 1
-  if (last < 0) return 0
-  if (time >= times[last]!) return last + (time - times[last]!) / step
-  if (time <= times[0]!) return (time - times[0]!) / step
-  let low = 0
-  let high = last
-  while (high - low > 1) {
-    const middle = (low + high) >> 1
-    if (times[middle]! <= time) low = middle
-    else high = middle
-  }
-  return low + (time - times[low]!) / (times[high]! - times[low]!)
-}
-
-/** 画线在每一根上的价（通道、矩形有上下两条边）；画到头以外的根是 null。step 是一根的毫秒数。 */
-export function lineValues(
-  line: AlertLine,
-  times: readonly number[],
-  step: number,
-): { lower: (number | null)[]; upper?: (number | null)[] } {
-  const scale = line.log ? Math.log : (value: number) => value
-  const back = line.log ? Math.exp : (value: number) => value
-  const from = positionOf(times, line.a.time, step)
-  const base = scale(line.a.price)
-  const slope = line.b ? (scale(line.b.price) - base) / (positionOf(times, line.b.time, step) - from) : 0
-  const lower = times.map((time, i) => {
-    if ((line.from !== null && time < line.from) || (line.to !== null && time > line.to)) return null
-    const value = back(base + slope * (i - from))
-    return Number.isFinite(value) ? value : null
-  })
-  const { offset } = line
-  return offset === null ? { lower } : { lower, upper: lower.map((value) => (value === null ? null : value + offset)) }
+  const bar = data.times[i]
+  if (bar === undefined) return { fire: false, now: null }
+  const now: Observed = { bar, holds: holdsAt(alert, data, i) }
+  const { firedBar, timing } = alert.watch
+  if (timing !== 'live' || (firedBar !== null && bar <= firedBar) || before === null) return { fire: false, now }
+  // 同一根里：从不成立变成成立；换了一根：上一个样子得正好是前一根的，跟前一根比。
+  const follows = before.bar === bar ? before.holds === false : before.bar === data.times[i - 1]
+  return { fire: follows && starts(alert, data, i, end), now }
 }

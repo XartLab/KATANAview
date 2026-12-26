@@ -253,7 +253,10 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   } else {
     /** 生效着但服务现在没在看它：不能照常写「生效」。 */
     const unwatched = (alert: PriceAlert) => alert.status === 'active' && mirror.unjudged.includes(alert.id)
-    const state = (alert: PriceAlert) => (unwatched(alert) ? t`没在监控` : statusName(alert.status))
+    const state = (alert: PriceAlert) => {
+      if (!unwatched(alert)) return statusName(alert.status)
+      return mirror.faults[alert.id]?.code === 'changing' ? t`正在换` : t`没在监控`
+    }
     const detail = (alert: PriceAlert) =>
       detailText(alert, unwatched(alert) ? (mirror.faults[alert.id] ?? { code: 'source' }) : null)
     content = (

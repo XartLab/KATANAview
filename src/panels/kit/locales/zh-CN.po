@@ -397,6 +397,10 @@ msgstr "中性"
 msgid "中金所"
 msgstr "中金所"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "中间缺了 K 线，补齐后从缺的地方接着判"
+msgstr "中间缺了 K 线，补齐后从缺的地方接着判"
+
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "中音"
 msgstr "中音"
@@ -1002,6 +1006,10 @@ msgstr "回撤"
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "固定"
 msgstr "固定"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "图上刚改过，换好前先不判"
+msgstr "图上刚改过，换好前先不判"
 
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
@@ -2180,6 +2188,10 @@ msgstr "生效"
 msgid "画的线已经走到头，向右延长后接着看"
 msgstr "画的线已经走到头，向右延长后接着看"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "画线的起点太早，取不到那时的 K 线"
+msgstr "画线的起点太早，取不到那时的 K 线"
+
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
 msgid "留空用主题色"
@@ -2192,6 +2204,10 @@ msgstr "盘中"
 #: src/panels/kit/alerts/alerts.ts
 msgid "盘中实时"
 msgstr "盘中实时"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "盘中来得太快没跟上，从现在重新看"
+msgstr "盘中来得太快没跟上，从现在重新看"
 
 #: src/panels/kit/news/news-data.ts
 msgid "盘前"
@@ -2555,6 +2571,10 @@ msgstr "设置对象：{0}"
 #: src/panels/kit/settings/SettingsRail.tsx
 msgid "设置页签"
 msgstr "设置页签"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "该来的 K 线没来，一直在重试"
+msgstr "该来的 K 线没来，一直在重试"
 
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx

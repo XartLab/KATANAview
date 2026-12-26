@@ -70,50 +70,34 @@ describe('图上的指标能看哪几条线', () => {
 })
 
 describe('画线换成判定用的线', () => {
-  it('时刻是毫秒；趋势线只到两头，射线、延长线往外伸；从右往左画的方向也对', () => {
+  it('存锚点（毫秒）与样子，每根的价由图表包那一份算法出', () => {
     const points: [number, number][] = [
       [100, 10],
       [200, 20],
     ]
-    expect(drawingLine(drawing('trend-line', points), false)).toMatchObject({
-      a: { time: 100_000, price: 10 },
-      b: { time: 200_000, price: 20 },
-      from: 100_000,
-      to: 200_000,
-      offset: null,
+    expect(drawingLine(drawing('ray', points), true)).toEqual({
+      drawing: expect.any(String),
+      shape: 'line',
+      points: [
+        { time: 100_000, price: 10 },
+        { time: 200_000, price: 20 },
+      ],
+      extend: [false, true],
+      coeffs: [],
+      log: true,
     })
-    expect(drawingLine(drawing('trend-line', points, { style: { extendRight: true } }), false)).toMatchObject({
-      from: 100_000,
-      to: null,
-    })
-    expect(drawingLine(drawing('ray', points), false)).toMatchObject({ from: 100_000, to: null })
-    expect(drawingLine(drawing('extended-line', points), false)).toMatchObject({ from: null, to: null })
-    // 第二点在左边的射线往左伸。
-    expect(drawingLine(drawing('ray', [points[1]!, points[0]!]), false)).toMatchObject({ from: null, to: 200_000 })
+    expect(drawingLine(drawing('parallel-channel', [...points, [100, 13]]), false)).toMatchObject({ coeffs: [0, 1] })
   })
 
-  it('水平线、水平射线、矩形、平行通道；不是线的没有', () => {
-    expect(drawingLine(drawing('horizontal-line', [[100, 10]]), true)).toMatchObject({ b: null, from: null, to: null })
-    expect(drawingLine(drawing('horizontal-ray', [[100, 10]]), true)).toMatchObject({ b: null, from: 100_000 })
-    expect(
-      drawingLine(
-        drawing('rectangle', [
-          [200, 20],
-          [100, 10],
-        ]),
-        true,
-      ),
-    ).toMatchObject({ a: { price: 10 }, b: null, offset: 10, from: 100_000, to: 200_000, log: false })
-    const channel = drawingLine(
-      drawing('parallel-channel', [
-        [100, 10],
-        [200, 20],
-        [100, 13],
-      ]),
-      false,
-    )
-    expect(channel).toMatchObject({ a: { price: 10 }, b: { price: 20 }, offset: 3 })
+  it('没有唯一价格的画图、压扁的矩形、对数轴上的负价：不能设', () => {
     expect(drawingLine(drawing('text', [[100, 10]]), false)).toBeNull()
+    expect(drawingLine(drawing('vertical-line', [[100, 10]]), false)).toBeNull()
+    const flat: [number, number][] = [
+      [100, 10],
+      [200, 10],
+    ]
+    expect(drawingLine(drawing('rectangle', flat), false)).toBeNull()
+    expect(drawingLine(drawing('horizontal-line', [[100, -1]]), true)).toBeNull()
   })
 })
 
@@ -177,7 +161,9 @@ describe('图上改了，提醒跟着换', () => {
       [100, 10],
       [200, 25],
     ])
-    expect(followWatch(alert, widget([], [moved]), false)).toMatchObject({ watch: { line: { b: { price: 25 } } } })
+    expect(followWatch(alert, widget([], [moved]), false)).toMatchObject({
+      watch: { line: { points: [{ price: 10 }, { price: 25 }] } },
+    })
     expect(followWatch(alert, widget([], []), false)).toEqual({ orphan: true })
   })
 
