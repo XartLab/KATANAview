@@ -490,11 +490,14 @@ function assemble(files: readonly Parsed[], from: number, to: number, step: numb
     }
   const ordered = [...spans.values()]
   const inRange = ordered.filter((span) => span.since <= to && span.until >= from)
-  const layer = (l: 's' | 'e') =>
-    inRange.filter((span) => span.line.l === l).map(({ since, until }) => ({ since, until }))
-  // 换过引擎（回放换成模拟、换了节点）的旧实例跟眼下的同名也不是一回事，只给最近那台的。
+  // 换过引擎（回放换成模拟、换了节点或账户）的旧实例跟眼下的同名也不是一回事，只给最近那台的。
   const last = ordered.findLast((span) => span.line.l === 'e')?.line
   const engine = last?.l === 'e' ? last.engine : null
+
+  const layer = (l: 's' | 'e') =>
+    inRange
+      .filter(({ line }) => line.l === l && (line.l !== 'e' || line.engine === engine))
+      .map(({ since, until }) => ({ since, until }))
 
   const instances = new Map<string, HistoryInstance>()
   const of = (id: string) => {

@@ -402,6 +402,8 @@ describe('引擎运行记录', () => {
     second.run(5000, { account: 'B', engine: gate('900') })
     const { history, instance } = await read(second.recorder)
     expect(history.equity.map((row) => row.equity)).toEqual(['900'])
+    // 那时连着的是另一台：对这台来说是没连上，不是「引擎在但没有这个实例」。
+    expect(history.engine).toHaveLength(1)
     expect(instance?.spans.every((row) => row.account === 'B' && row.since >= since)).toBe(true)
   })
 
