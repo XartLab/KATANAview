@@ -286,7 +286,6 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       action,
       source: 'panel',
       instance: id,
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 照抄 k-atana bridge.py 记的原文，不是界面文案
       reason: (typeof reason === 'string' ? reason.trim() : '') || `panel ${action} (未填)`,
       ...extra,
     })
@@ -445,7 +444,6 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           recorded_at: new Date().toISOString(),
           action: 'stop',
           source: 'panel',
-          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 照抄 k-atana bridge.py 记的原文，不是界面文案
           reason: reason || 'panel stop (未填)',
           // 照 k-atana bridge.py（#965）：回执 ok 记 requested，不 ok 记 failed；不回执（silent）也算没停成。
           outcome: fake.ack.mode === 'ok' ? 'requested' : 'failed',
