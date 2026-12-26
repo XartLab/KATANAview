@@ -20,7 +20,10 @@ export function tileStatus(summary: FetchSummary | null, timedOut: boolean): Til
   if (summary.rows > 0) return 'data'
   // 取完过的按最后一次的结果算：定时重取时不在「返回为空」与「取数中」之间来回换。
   if (summary.preparing) return 'preparing'
-  if (summary.settled > 0) return summary.error ? 'error' : 'empty'
+  // 一格几个查询：先回来的是空的（没选板块时的成分）、主表头一次还没回来，仍是在取，不说「返回为空」（#3124）。
+  const waiting =
+    summary.fetching && summary.queries.some((query) => query.lastSuccessAt === null && query.lastErrorAt === null)
+  if (summary.settled > 0 && !waiting) return summary.error ? 'error' : 'empty'
   return timedOut ? 'timeout' : 'fetching'
 }
 
