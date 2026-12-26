@@ -264,7 +264,12 @@ describe('逐笔存档：收与补', () => {
     exchange.setLink(false)
     exchange.setLink(true)
     expect(await recording()).toBe(false)
-    expect(await archive.coverage(BTC, exchange.state.at(10), NOON)).toMatchObject({ from: NOON + 1, rest: 'filling' })
+    // 最后一笔到现在这一段写成正在补的缺口：界面先画它前面的，不是整张图空着。
+    expect(await archive.coverage(BTC, exchange.state.at(10), NOON)).toEqual({
+      from: NOON + 1,
+      rest: 'filling',
+      gaps: [{ from: exchange.state.at(20), to: NOON, lost: false }],
+    })
   })
 
   it('重复推来的不再存一遍，存进去的不和已存的重叠', async () => {

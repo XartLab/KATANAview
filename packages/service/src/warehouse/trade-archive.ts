@@ -629,6 +629,9 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     }
     const gaps: TradeCoverage['gaps'] = []
     let at = -1
+    // 断着、或者刚连上还没有新的一笔：最后一笔到现在也是一段还没有的，写出来，界面才知道先画它前面的。
+    if (newest >= 0 && !streaming && runs[newest].to < end)
+      gaps.push({ from: Math.max(start, runs[newest].to), to: end, lost: false })
     for (let i = newest; i >= 0; i--) {
       const until = i === newest && streaming ? Infinity : runs[i].to
       if (runs[i].from <= end && until >= end) at = i

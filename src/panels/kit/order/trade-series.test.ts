@@ -567,9 +567,12 @@ describe('数据源自己存着逐笔', () => {
     expect(events.filter((event) => event.type === 'coverage').at(-1)!.coverage.hole).toBeUndefined()
   })
 
-  it('现在这一根还没补全：也不等，更早的照画，补全后重建', async () => {
+  it.each([
+    ['从前几根缺起', NOW - 62 * 60_000],
+    ['只缺现在这一根里的一截（刚断线重连）', NOW],
+  ])('现在这一根还没补全：也不等，更早的照画，补全后重建（%s）', async (_name, from) => {
     const trades = tape(TODAY, NOW, 5_000)
-    const hole = { from: NOW - 62 * 60_000, to: NOW + 1_000 }
+    const hole = { from, to: NOW + 1_000 }
     const events = await run(holedFeed(trades, hole, 3), 1, RECORDED)
     await rebuiltOnce(events)
     const bars = events.filter((event) => event.type === 'bars').map((event) => event.bars)
@@ -578,6 +581,7 @@ describe('数据源自己存着逐笔', () => {
     // 现在这一根都还不全：不说补到了哪一刻。
     expect(events.find((event) => event.type === 'coverage')!.coverage).toMatchObject({ from: null, filling: true })
     const first = events.findIndex((event) => event.type === 'older')
+    expect(first).toBeGreaterThan(0)
     expect(first).toBeLessThan(events.findLastIndex((event) => event.type === 'bars'))
     expect(bars[1]).toEqual(whole(trades, RECORDED))
   })

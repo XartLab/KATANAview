@@ -397,7 +397,8 @@ function openOnce(
         report(contiguous, found)
         const day = Math.floor(gap.from / DAY) * DAY
         const before = day + Math.floor((gap.from - day) / ms) * ms
-        if (before >= head) break
+        // 相等是只缺现在这一根里的一截：它前面的照样接着取。
+        if (before > head) break
         head = before
         broken = true
       } else if (found.rest === 'filling') {
