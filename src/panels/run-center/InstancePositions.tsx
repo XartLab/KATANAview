@@ -12,12 +12,14 @@ export function InstancePositions({
   instanceId,
   symbols,
   current,
+  now,
 }: {
   snapshot: EngineSnapshot
   instanceId: string
   symbols: readonly string[]
   /** false：快照过期，写明是过期前的。 */
   current: boolean
+  now: number
 }) {
   const { t } = useLingui()
   const held = heldPositions(snapshot, instanceId)
@@ -46,7 +48,7 @@ export function InstancePositions({
                   {position.priceTs === undefined ? (
                     <OldPnl value={position.unrealizedPnl} />
                   ) : (
-                    <EnginePnl value={position.unrealizedPnl} priceTs={position.priceTs} />
+                    <EnginePnl value={position.unrealizedPnl} priceTs={position.priceTs} now={now} />
                   )}
                 </div>
               )}
