@@ -10,6 +10,7 @@ import { createOkxAccountManager } from '../exchanges/okx/account/manager.ts'
 
 import type { OkxFillRaw, OkxOrderRaw, OkxPrivatePush } from '../exchanges/okx/account/types.ts'
 import type { OkxMeta } from '../exchanges/okx/mapping.ts'
+import type { OkxTradeRest } from '../exchanges/okx/trade/rest.ts'
 import { createScope } from '../sources.ts'
 import type { EngineHost } from '@katanaview/market/wire/engine'
 import { createTrading } from '../trading/ops.ts'
@@ -60,6 +61,23 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   const hiddenFills = new Set<string>()
   /** 按先后记：请引擎停下、发撤单请求。 */
   const events: string[] = []
+  /** 读成交：先不回话的、接下来几次失败的。 */
+  let fillsHeld: Promise<void> | null = null
+  let fillsDown = 0
+  /** 对账先读账户配置：先不回话，就一直是「正在重连」。 */
+  let configHeld: Promise<void> | null = null
+  let readsDown = false
+  const readable = () => {
+    if (readsDown) throw new Error('503')
+  }
+  const hold = (set: (held: Promise<void> | null) => void) => {
+    let release = () => {}
+    set(new Promise<void>((resolve) => (release = resolve)))
+    return () => {
+      set(null)
+      release()
+    }
+  }
   const push = (order: OkxOrderRaw) => listener?.({ kind: 'orders', data: [{ ...order }] })
   const live = (order: OkxOrderRaw) => order.state === 'live' || order.state === 'partially_filled'
   const place = (side: 'buy' | 'sell', input: Partial<OkxOrderRaw> = {}) => {
@@ -142,16 +160,31 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     /** 交易所的钟往前拨。 */
     pass: (ms: number) => void (time += ms),
     fills: () => fills.length,
+    /** 成交接口给的原样（改它来装坏数据）。 */
+    rawFills: () => fills,
+    holdFills: () => hold((held) => (fillsHeld = held)),
+    failFills(times: number) {
+      fillsDown = times
+    },
+    /** 读挂单、读仓位都失败。 */
+    failReads(on: boolean) {
+      readsDown = on
+    },
+    holdReconnect: () => hold((held) => (configHeld = held)),
     failDirectory(times: number) {
       directoryDown = times
     },
     directoryReads: () => directoryReads,
   }
   const rest = {
-    config: async () => [{ uid: '1', acctLv: '2', posMode: 'net_mode', perm: 'read_only,trade' }],
+    config: async () => {
+      await configHeld
+      return [{ uid: '1', acctLv: '2', posMode: 'net_mode', perm: 'read_only,trade' }]
+    },
     balance: async () => [{ totalEq: '1000', uTime: String(time), details: [] }],
-    positions: async () =>
-      position === 0
+    positions: async () => {
+      readable()
+      return position === 0
         ? []
         : [
             {
@@ -168,17 +201,61 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
               mgnMode: 'cross',
               uTime: String(time),
             },
-          ],
-    pendingOrders: async () => okx.resting().map((order) => ({ ...order })),
+          ]
+    },
+    pendingOrders: async () => {
+      readable()
+      return okx
+        .resting()
+        .filter((order) => order.ordType !== 'stop')
+        .map((order) => ({ ...order }))
+    },
+    pendingAlgos: async (type: string) =>
+      type !== 'trigger'
+        ? []
+        : okx
+            .resting()
+            .filter((order) => order.ordType === 'stop')
+            .map((order) => ({ ...order, algoId: order.ordId, algoClOrdId: order.clOrdId, ordType: 'trigger' })),
     recentOrders: async (type: 'SPOT' | 'SWAP') =>
       type === 'SPOT' ? [] : [...orders.values()].filter((order) => !live(order)).map((order) => ({ ...order })),
-    fills: async ({ after, limit }: { after?: string; limit: number }) =>
-      fills
-        .filter((fill) => !hiddenFills.has(fill.tradeId as string))
-        .filter((fill) => after === undefined || Number(fill.billId) < Number(after))
-        .toReversed()
-        .slice(0, limit),
+    fills: async ({ after, limit }: { after?: string; limit: number }) => {
+      await fillsHeld
+      if (fillsDown > 0) {
+        fillsDown -= 1
+        throw new Error('503')
+      }
+      const page: OkxFillRaw[] = []
+      const from = after === undefined ? fills.length : fills.findIndex((fill) => fill.billId === after)
+      for (let index = from - 1; index >= 0 && page.length < limit; index -= 1)
+        if (!hiddenFills.has(fills[index]!.tradeId)) page.push({ ...fills[index]! })
+      return page
+    },
   }
+  const outcome = (ordId: string, done: boolean) =>
+    done
+      ? { kind: 'ok' as const, data: { ordId, clOrdId: '', algoId: ordId } }
+      : { kind: 'rejected' as const, code: '51400', message: 'Order does not exist' }
+  const cancelById = async (ordId: string) => {
+    const order = orders.get(ordId)
+    const hanging = order !== undefined && live(order)
+    events.push(`cancel ${ordId}`)
+    okx.cancel(ordId)
+    return outcome(ordId, hanging)
+  }
+  /** 急停、平仓直接打的写接口；别的下单走 venue。 */
+  const trade = {
+    cancel: ({ ordId, clOrdId }: { ordId?: string; clOrdId?: string }) =>
+      cancelById(ordId ?? [...orders.values()].find((order) => order.clOrdId === clOrdId)?.ordId ?? ''),
+    cancelAlgo: ({ algoId }: { algoId: string }) => cancelById(algoId),
+    order: async ({ ordId }: { ordId: string }) => ({ kind: 'ok' as const, data: orders.get(ordId) ?? null }),
+    algoOrder: async () => ({ kind: 'ok' as const, data: null }),
+    submit: async ({ side, sz }: { side: 'buy' | 'sell'; sz: string }) => {
+      const id = place(side, { ordType: 'market', px: '', sz, reduceOnly: 'true' })
+      okx.fill(id, Number(sz))
+      return outcome(id, true)
+    },
+  } as unknown as OkxTradeRest
   const venue = {
     id: 'inline',
     source: 'sim',
@@ -267,7 +344,9 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         for (const item of body as LedgerWatchItem[]) {
           if (item.type !== 'record') continue
           const map = (records as Record<string, Map<string, unknown>>)[item.kind]
-          map?.set((item.record as { id: string }).id, item.record)
+          const { id, deletedAt } = item.record as { id: string; deletedAt?: number | null }
+          if (deletedAt) map?.delete(id)
+          else map?.set(id, item.record)
         }
         const from = performance.now()
         while (performance.now() - from < watchCost);
@@ -280,6 +359,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     const manager = createOkxAccountManager({
       vault,
       makeRest: () => rest,
+      makeTrade: () => trade,
       makeStream: () => ({
         onLink: (on) => {
           up = on

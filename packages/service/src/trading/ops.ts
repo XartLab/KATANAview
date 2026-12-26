@@ -18,12 +18,16 @@ import {
   createEngineFeed,
   createGateway,
   type ExchangeIdentity,
+  clientOrderIdOf,
+  isUnread,
   type ExecutionGateway,
   type MarginChange,
   type PendingExecution,
   relaxPhase,
   relaxWindow,
   type RiskAction,
+  type SeenPosition,
+  type UnreadMark,
   type VenueIncrement,
 } from '@katanaview/execution'
 import type { Venue, VenueFactory } from '@katanaview/execution/venues'
@@ -73,6 +77,8 @@ import {
   type ReconcileRun,
 } from '@katanaview/ledger'
 import type { ExchangeLedgerSink, ReportSource } from '../exchanges/okx/account/ledger-sink.ts'
+import type { DirectClear, DirectOrder, OkxDirect } from '../exchanges/okx/trade/direct.ts'
+import type { TradeOutcome } from '../exchanges/okx/trade/rest.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
@@ -130,12 +136,8 @@ const REPORT_BATCH = 50
 const REPORT_NOTIFY_REST = 4
 /** 清队时通知界面又引来新回报，最多接着写几轮：再多就是停不下来了。 */
 const FLUSH_ROUNDS = 50
-/** 急停撤完已知的单以后，分段写排着的回报最多写多久；到时间剩下的一口气写完。 */
-const ESTOP_DRAIN_MS = 10_000
-/** 急停发出撤单以后，排着的回报先停多久不写：建连接、发请求要好几轮事件循环，跟写库抢就会晚几百毫秒。 */
-const ESTOP_HEADSTART_MS = 100
-/** 急停连着几轮事件循环没有新回报，才算收到的都写完了。 */
-const ESTOP_QUIET_TURNS = 3
+/** 急停等还在路上的下单有结果，最多等多久：它们落到交易所的时候可能已经读过挂单了。 */
+const IN_FLIGHT_MS = 2_000
 
 const reject = (code: Extract<TradingResult, { ok: false }>['code'], message: Message): TradingResult => ({
   ok: false,
@@ -195,7 +197,7 @@ export function createTrading(options: TradingOptions): Trading {
   const publishReports = () => {
     if (closed || flushing || !reportsUnseen) return
     const from = performance.now()
-    const next = Math.max(reportNotifyFrom, heldUntil)
+    const next = reportNotifyFrom
     if (from < next) {
       reportTimer ??= setTimeout(() => {
         reportTimer = undefined
@@ -428,6 +430,7 @@ export function createTrading(options: TradingOptions): Trading {
     const tick = () => {
       if (!gateway || store.status().state !== 'ok') return
       try {
+        settleOwed()
         gateway.tick()
         limitUp?.tick()
         store.intents.prune(now() - INTENT_TTL_MS)
@@ -456,16 +459,13 @@ export function createTrading(options: TradingOptions): Trading {
   })
 
   type ReportUpdate = { identity: ExchangeIdentity; data: VenueIncrement }
-  /** unclear：里面有什么成交说不清（整份快照）。 */
-  type ReportJob = { run: () => void; unclear?: true } | { update: ReportUpdate }
+  type ReportJob = { run: () => void } | { update: ReportUpdate }
   const reportQueue: ReportJob[] = []
   let draining = false
   /** 下一批最多并几条：按上一批的快慢调，台账大、写得慢时一批也不超过 REPORT_SLICE_MS 太多。 */
   let batchLimit = 10
   /** 这一轮事件循环里从什么时候开始写回报的；让出过一轮就清掉。 */
   let sliceFrom: number | null = null
-  /** 急停刚发出撤单：到这个时刻以前不写排着的回报，也不通知界面。 */
-  let heldUntil = 0
   const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve))
   /** 写队头的一件：挨着的、同一个账户的增量并成一批，最多 limit 条。 */
   function writeNext(limit: number) {
@@ -482,16 +482,21 @@ export function createTrading(options: TradingOptions): Trading {
       reportQueue.shift()
     }
     const from = performance.now()
-    if (!writeReport((built) => built.reports.updateAll(identity, batch))) lost.add(refOf(identity))
+    if (!writeReport((built) => built.reports.updateAll(identity, batch))) {
+      const fills = batch.flatMap((item) => item.fills)
+      lose(identity)
+      owe(identity, batch.at(-1)!.hedge, {
+        from: fills.reduce((least, fill) => Math.min(least, fill.time), now()),
+        fills: fills.map((fill) => `${fill.instrument}:${fill.execId}`),
+      })
+    }
     const each = (performance.now() - from) / batch.length
     batchLimit = Math.max(1, Math.min(REPORT_BATCH, limit * 2, Math.floor(REPORT_SLICE_MS / Math.max(each, 0.01))))
   }
   async function drainReports() {
     await ready
     while (reportQueue.length > 0) {
-      const rest = heldUntil - performance.now()
-      if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest))
-      else if (sliceFrom === null) {
+      if (sliceFrom === null) {
         sliceFrom = performance.now()
         setImmediate(() => (sliceFrom = null))
       } else if (performance.now() - sliceFrom > REPORT_SLICE_MS) {
@@ -499,7 +504,7 @@ export function createTrading(options: TradingOptions): Trading {
         await nextTurn()
         continue
       }
-      if (heldUntil <= performance.now()) writeNext(batchLimit)
+      writeNext(batchLimit)
     }
     draining = false
   }
@@ -518,7 +523,7 @@ export function createTrading(options: TradingOptions): Trading {
   const sources = new Set<ReportSource>()
   /**
    * 把已经到了的回报全部写完，不让出主线程。看台账、改单子之前都先走这里：急停、平仓、撤单要照最新的仓位和挂单做，
-   * 不能越过还排着的成交。入口只有四个：request（所有请求）、runWrite（中途等过的请求真正动手前）、引擎下单、关服务。
+   * 不能越过还排着的成交（OKX 账户的急停、平仓直接问交易所，不靠它）。入口只有四个：request（所有请求）、runWrite（中途等过的请求真正动手前）、引擎下单、关服务。
    */
   function flushReports() {
     if (!started || closed || reporting || flushing) return
@@ -533,30 +538,35 @@ export function createTrading(options: TradingOptions): Trading {
         flushing = false
       }
       publishReports()
-      if (!wrote && reportQueue.length === 0) return void (endless = false)
+      if (!wrote && reportQueue.length === 0) return
     }
-    endless = true
-    log(`回报写了 ${FLUSH_ROUNDS} 轮还在来新的，先往下办，账户按没同步算`)
+    log(`回报写了 ${FLUSH_ROUNDS} 轮还在来新的，先往下办`)
   }
-  /** 清队清不到空。 */
-  let endless = false
   /** 有增量或快照没写进台账的账户，下一份快照写进去才算补上。 */
   const lost = new Set<string>()
-  const refOf = (identity: ExchangeIdentity) => `${identity.provider}:${identity.ref}`
-  /** 急停用：排着的一段一段写，中间让出主线程，好让刚发的撤单请求真的出去。写完或到时间就回来，剩下的由 flushReports 收尾。 */
-  async function drained(sent: boolean) {
-    // 队列空着也先停：网络缓冲里可能还有没读到的推送，读进来就要写
-    if (sent) heldUntil = performance.now() + ESTOP_HEADSTART_MS
-    const until = performance.now() + ESTOP_DRAIN_MS
-    let quiet = 0
-    while (!closed && performance.now() < until) {
-      // 连着几轮都空着才算完：每一轮从网络缓冲里再读一段推送进来
-      const waiting = reportQueue.length > 0 || [...sources].some((source) => source.waiting())
-      quiet = waiting ? 0 : quiet + 1
-      if (quiet > ESTOP_QUIET_TURNS) return
-      await new Promise((resolve) => setTimeout(resolve, 1))
-    }
+  /** 「没读全，从哪一刻起」还没写进台账的：写进去以前不写后面的快照，已核全的时刻不会越过它。 */
+  const owed = new Map<string, { identity: ExchangeIdentity; hedge: boolean; mark: UnreadMark }>()
+  function lose(identity: ExchangeIdentity) {
+    lost.add(refOf(identity))
+    if (identity.provider === 'okx') for (const source of sources) source.reread()
   }
+  function owe(identity: ExchangeIdentity, hedge: boolean, mark: UnreadMark) {
+    if (identity.provider !== 'okx') return
+    const before = owed.get(refOf(identity))?.mark
+    owed.set(refOf(identity), {
+      identity,
+      hedge,
+      mark: before
+        ? { from: Math.min(before.from, mark.from), fills: [...before.fills, ...mark.fills] }
+        : { from: mark.from, fills: mark.fills },
+    })
+    settleOwed()
+  }
+  function settleOwed() {
+    for (const [ref, { identity, hedge, mark }] of owed)
+      if (writeReport((built) => built.reports.unread(identity, hedge, mark))) owed.delete(ref)
+  }
+  const refOf = (identity: ExchangeIdentity) => `${identity.provider}:${identity.ref}`
   function writeQueued() {
     // 只写进来时排着的：写的途中又来的归下一轮
     for (let left = reportQueue.length; started && left > 0 && reportQueue.length > 0;) {
@@ -602,21 +612,27 @@ export function createTrading(options: TradingOptions): Trading {
     snapshot: (identity, data) =>
       enqueue({
         run: () => {
-          const write = () => writeReport((built) => built.reports.snapshot(identity, data))
-          if (write() || write()) lost.delete(refOf(identity))
-          else lost.add(refOf(identity))
+          const ref = refOf(identity)
+          settleOwed()
+          const write = () => !owed.has(ref) && writeReport((built) => built.reports.snapshot(identity, data))
+          if (write() || write()) lost.delete(ref)
+          else lose(identity)
         },
-        unclear: true,
       }),
     update: (identity, data) => enqueue({ update: { identity, data } }),
     // 排在前面的回报写完再答：回报会让出主线程，直接答可能答在它们前面
-    checkedTo: (identity) =>
+    fillsState: (identity) =>
       new Promise((resolve) =>
         enqueue({
-          run: () =>
-            resolve(gateway && !closed && store.status().state === 'ok' ? gateway.reports.checkedTo(identity) : null),
+          run: () => {
+            const ok = gateway && !closed && store.status().state === 'ok'
+            const state = ok ? gateway!.reports.fillsState(identity) : null
+            const ref = refOf(identity)
+            resolve(state && { ...state, unread: state.unread || lost.has(ref) || owed.has(ref) })
+          },
         }),
       ),
+    unread: (identity, hedge, mark) => enqueue({ run: () => owe(identity, hedge, mark) }),
     unresolvedSides: (identity, data) =>
       new Promise((resolve) => enqueue({ run: () => resolve(unresolvedNow(identity, data)) })),
     unresolvedNow: (identity, data) => {
@@ -865,46 +881,70 @@ export function createTrading(options: TradingOptions): Trading {
     (ledger.queryAll({ kind: 'positions', account }) as (EstopPosition & { accountId: string })[]).filter((row) =>
       /[1-9]/.test(row.qty),
     )
+  const attempt = <T>(what: string, run: () => T): T | null => {
+    try {
+      return run()
+    } catch (error) {
+      log(what, error)
+      return null
+    }
+  }
+  const NOT_CONFIRMED: Message = /*i18n*/ {
+    id: 'service.trading.okxNotConfirmed',
+    message: '没能从 OKX 确认，请到交易所看',
+  }
+  /** 直接问 OKX 的口子：这个账户的密钥正接着就有，不管推送连没连着。模拟盘、回放、A 股账户没有，照台账办。 */
+  const directOf = (account: Account | undefined): OkxDirect | null => {
+    if (account?.external?.provider !== 'okx') return null
+    for (const source of sources) {
+      const found = source.direct(account.external.ref)
+      if (found) return found
+    }
+    return null
+  }
+  /** 正常下单的路通着：账户通道连着、品种目录读到了。 */
+  const okxReady = () => [...sources].every((source) => source.ready())
+  /** 发给交易所、还没回话的单，等它们有结果：一次急停总共最多等 IN_FLIGHT_MS。返回这一次等没等过。 */
+  function inFlight(account: string): () => Promise<boolean> {
+    let left = IN_FLIGHT_MS
+    const sending = () =>
+      attempt('cannot read in-flight orders', () => {
+        const rows = store.inflight.list().filter((row) => row.accountId === account && row.status === 'sending')
+        if (rows.length === 0) return false
+        // 交易所已经报过的有委托号了（带冒号的是我们自己记的占位），读挂单就看得到
+        const known = new Map(ordersOf(account).map((order) => [order.id, order]))
+        return rows.some(({ orderId }) => {
+          const order = known.get(orderId)
+          const reported = order?.exchangeOrderId && !order.exchangeOrderId.includes(':')
+          return !(order && (reported || !isLive(order))) && !gate().isStaged(orderId)
+        })
+      }) === true
+    return async () => {
+      let waited = false
+      while (!closed && left > 0 && sending()) {
+        waited = true
+        const from = performance.now()
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        left -= performance.now() - from
+      }
+      return waited
+    }
+  }
+
   /** 急停里每张单的判断：kind 是网关说的护不护仓位（null 是确定开仓、加仓，撤）；refused 是没撤成的原因。 */
   type EstopAsked = Map<string, { kind: ReturnType<ExecutionGateway['protection']>; refused?: Text }>
   const isLive = (order: Order) => order.state === 'working' || order.state === 'partial'
-  /** 交易所的账户在前：它们的撤单要先发出去，本机撮合的随时撤得掉。 */
   const estopAccounts = () =>
-    (ledger.queryAll({ kind: 'accounts' }) as Account[])
-      .filter((account) => account.archivedAt === null)
-      .sort((a, b) => Number(b.external !== null) - Number(a.external !== null))
-  /** 排着、还没入账的成交是哪些品种的；说不清是 null。 */
-  function unbookedFills(): ReadonlySet<string> | null {
-    const found = new Set<string>()
-    for (const job of reportQueue) {
-      if ('update' in job) for (const fill of job.update.data.fills) found.add(fill.instrument)
-      else if (job.unclear) return null
-    }
-    for (const source of sources) {
-      const theirs = source.unbooked()
-      if (!theirs) return null
-      for (const instrument of theirs) found.add(instrument)
-    }
-    return found
-  }
-  /**
-   * 撤确定会开仓、加仓的单；已经发过撤单的不重发，没撤成的再试。
-   * 清队前（early）仓位可能是旧的：只撤非只减仓的普通限价单，而且那个品种没有排着的成交；止损类、只减仓、拿不准的留给清队以后，
-   * 那时照新仓位把还活着的全部重新判断。
-   */
-  function cancelOpening(asked: EstopAsked, early: boolean) {
+    (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter((account) => account.archivedAt === null)
+  /** 按台账撤确定会开仓、加仓的单。交易所直接问得到的账户不走这里。 */
+  function cancelOpening(accounts: readonly Account[], asked: EstopAsked) {
     const built = gate()
-    const unbooked = early ? unbookedFills() : new Set<string>()
-    if (!unbooked) return
-    for (const account of estopAccounts()) {
+    for (const account of accounts) {
       // 先全部判完再撤：撤一张不改别的张的结论。随单的止盈止损不另外撤，入场单一手没成交就撤掉的话它们跟着作废
-      const batch = ordersOf(account.id).filter((order) => {
-        const known = asked.get(order.id)
-        if (!isLive(order) || (known && known.refused === undefined)) return false
-        return !early || (order.type === 'limit' && order.reduceOnly !== true && !unbooked.has(order.instrument))
-      })
-      const kinds = batch.map(({ id }) => ({ id, kind: built.protection(id) }))
-      for (const { id, kind } of kinds) if (!early || !kind) asked.set(id, { kind })
+      const kinds = ordersOf(account.id)
+        .filter(isLive)
+        .map(({ id }) => ({ id, kind: built.protection(id) }))
+      for (const { id, kind } of kinds) asked.set(id, { kind })
       for (const { id, kind } of kinds) {
         if (kind) continue
         const outcome = built.cancel(id, 'ui')
@@ -912,71 +952,139 @@ export function createTrading(options: TradingOptions): Trading {
       }
     }
   }
-  /** 最近一次核对成交没读全、有没记进台账的（记在台账里，重启也在）。第一次连上时算进期初的那段有 to，不算。 */
-  const fillsUnread = (account: string) => {
-    const runs = ledger.queryAll({ kind: 'reconcileRuns', account, order: 'desc' }) as ReconcileRun[]
-    const last = runs.find((run) => run.layer === 'trades')
-    return (
-      last?.diffs.some((diff) => diff.kind === 'missing') === true ||
-      last?.gaps?.some(({ kind, to }) => (kind === 'truncated' || kind === 'unreadable') && to === undefined) === true
+
+  type EstopDirect = { account: Account; report: DirectClear | null; fallback: Map<string, Text | null> }
+  /** 台账里的单对得上交易所的哪一行；随单的止盈止损共用一个号，一行对一组。 */
+  const matches = (row: DirectOrder, orders: readonly Order[]): Order[] => {
+    const found = orders.find(
+      (order) =>
+        order.exchangeOrderId === row.id || (row.clientId !== '' && clientOrderIdOf(order.id) === row.clientId),
     )
+    if (!found?.exchangeOrderId?.startsWith('bracket:')) return found ? [found] : []
+    return orders.filter((order) => order.exchangeOrderId === found.exchangeOrderId && isLive(order))
   }
-  /** 有没有清不完的 OKX 回报：账户没连上、品种目录没读到、还在查触发边、有没写进台账的、成交没读全。这时候清单可能不全。 */
-  const okxBehind = () =>
-    endless ||
-    lost.size > 0 ||
-    [...sources].some((source) => !source.caughtUp()) ||
-    estopAccounts().some(
-      (account) =>
-        account.external?.provider === 'okx' && (account.venue?.link !== 'connected' || fillsUnread(account.id)),
+  /** 直接在交易所那边清：读挂单和仓位、撤、再读。读不到就退回台账，只撤明确是开仓的普通单，止损一张不动。 */
+  async function clearAtOkx(account: Account, direct: OkxDirect): Promise<EstopDirect> {
+    const report = await direct.clear(inFlight(account.id)).catch((error: unknown) => {
+      log('急停直接问 OKX 出错', error)
+      return null
+    })
+    const fallback = new Map<string, Text | null>()
+    // 条件单撤掉只有推送会说，对账读不到：推送断着时台账会一直以为它还挂着，这里直接记上
+    const algos = (report?.canceled ?? []).flatMap((row) =>
+      row.algo && row.clientId ? [{ clientId: row.clientId, state: 'canceled' as const, at: now() }] : [],
     )
+    if (algos.length > 0 && store.status().state === 'ok')
+      attempt('estop: canceled algo orders not booked', () =>
+        gate().reports.update(
+          {
+            ...account.external!,
+            provider: 'okx',
+            env: account.source === 'sim' ? 'demo' : 'live',
+            name: account.name,
+            currency: account.currency,
+          },
+          { algos, orders: [], fills: [], hedge: account.positionMode === 'hedge', balances: null },
+        ),
+      )
+    if (report?.confirmed) return { account, report, fallback }
+    const orders = attempt('estop: cannot read orders', () => ordersOf(account.id)) ?? []
+    const asked = new Set(
+      [...(report?.canceled ?? []), ...(report?.requested ?? []), ...(report?.closed ?? [])].flatMap((row) =>
+        matches(row, orders).map((order) => order.id),
+      ),
+    )
+    const opening = orders.filter(
+      (order) =>
+        isLive(order) &&
+        order.type === 'limit' &&
+        !asked.has(order.id) &&
+        !gate().isStaged(order.id) &&
+        attempt('estop: cannot judge an order', () => gate().protection(order.id) === null) === true,
+    )
+    await Promise.all(
+      opening.map(async (order) => {
+        const reason = await direct
+          .cancel({
+            instrument: order.instrument,
+            clientId: clientOrderIdOf(order.id),
+            exchangeId: order.exchangeOrderId ?? null,
+          })
+          .catch((error: unknown) => String(error))
+        fallback.set(order.id, reason)
+      }),
+    )
+    return { account, report, fallback }
+  }
 
   const estops = new Map<string, Promise<unknown>>()
   /**
-   * 急停分两遍：第一遍不等排着的回报，马上落锁、停策略、撤台账里已知的开仓单；让出主线程让请求发出去，同时把排着的写完；
-   * 第二遍（estop）撤清出来的新开仓单，再归类。锁单独落盘：后面哪一步出错都不会把锁退回去。
+   * 急停：马上落锁、停策略，再撤会开仓、加仓的单，护着仓位的留。OKX 账户当场问交易所，照它报的挂单和仓位办
+   * （exchanges/okx/trade/direct.ts）；别的账户按台账。锁单独落盘：后面哪一步出错都不会把锁退回去。
    */
   function startEstop(params: Params): Promise<unknown> {
     const cid = params.cid as string
     const running = estops.get(cid)
     if (running) return running
-    /** 急停那一刻挂着的：随入场单一起撤掉的止盈止损没单独判断过，清单里也要有。 */
-    const seen = new Set<string>()
-    const finish = (asked: EstopAsked, alreadyLocked: boolean) =>
-      runWrite('risk.estop', params, () => estop(cid, asked, alreadyLocked, seen))
-    // 库不可用、这个 cid 已经做过：runWrite 照旧处理
-    if (unavailable() || store.intents.get(cid)) return Promise.resolve(finish(new Map(), true))
+    // 这个 cid 已经做过：runWrite 给第一次的结果
+    if (attempt('cannot read the estop record', () => store.intents.get(cid)))
+      return Promise.resolve(runWrite('risk.estop', params, () => null))
+    if (gateway === null)
+      return Promise.resolve(
+        unavailable() ??
+          reject('ledger', /*i18n*/ { id: 'service.trading.starting', message: '交易模块还在启动，稍后再试' }),
+      )
     const alreadyLocked = gate().isLocked()
     setLock(true, cid)
     if (alreadyLocked && scope.engine)
       void scope.engine.tradeLocked(cid).catch((error: unknown) => log('estop could not reach the engine', error))
+    const accounts = attempt('estop: cannot read accounts', estopAccounts) ?? []
+    // 急停那一刻挂着的：随入场单一起撤掉的止盈止损没单独判断过，清单里也要有
+    const seen = new Set(
+      accounts.flatMap(
+        (account) =>
+          attempt('estop: cannot read open orders', () =>
+            ordersOf(account.id)
+              .filter(isLive)
+              .map((order) => order.id),
+          ) ?? [],
+      ),
+    )
+    const atOkx = accounts.flatMap((account) => {
+      const direct = directOf(account)
+      return direct ? [{ account, done: clearAtOkx(account, direct) }] : []
+    })
     const asked: EstopAsked = new Map()
-    try {
-      for (const account of estopAccounts())
-        for (const order of ordersOf(account.id)) if (isLive(order)) seen.add(order.id)
-      cancelOpening(asked, true)
-    } catch (error) {
-      // 第二遍会再撤
-      log('急停第一遍撤单出错', error)
-    }
-    const done = drained(asked.size > 0)
-      .then(() => finish(asked, alreadyLocked))
+    const viaLedger = accounts.filter((account) => !atOkx.some((item) => item.account === account))
+    for (const { account } of atOkx) attempt('estop: cannot drop unsent orders', () => gate().dropStaged(account.id))
+    attempt('estop: cannot cancel from the ledger', () => cancelOpening(viaLedger, asked))
+    const done = Promise.all(atOkx.map((item) => item.done))
+      .then((cleared) => {
+        const build = () => estop(cid, asked, alreadyLocked, seen, viaLedger, cleared)
+        const saved = runWrite('risk.estop', params, build) as EstopResult
+        // 结果没存下来（库坏了）：撤单已经发出去，照样把办成的告诉人
+        const result = saved.ok ? saved : (attempt('estop: cannot build the result', build) ?? saved)
+        if (result.ok) for (const listener of estopListeners) listener(result)
+        return result
+      })
       .finally(() => estops.delete(cid))
     estops.set(cid, done)
     return done
   }
 
   /**
-   * 急停的第二遍：撤还没撤过的开仓单，重新读一遍台账，清单按那一刻的状态归类。
-   * 只撤确定会开仓、加仓的单；可能护着仓位的一张都不撤、不改数量（网关的 mayProtect，锁着时全撤用的也是它）：行情和成交还在动，
-   * 这时候改保护单永远有时间差。留下的单里没确认只减仓、触发后可能超过仓位的，清单里写最多会反向多少，由人决定。
-   * 引擎实例的暂停与整台停止由 setLock 在「从没锁到锁上」时发；已经锁着时 startEstop 补发一次（急停要保证引擎也被叫停）。
-   * 不等引擎：停没停下在 engine.watch 的 lockStop 里，按这次的 id 对，界面据此写「未确认停止」。
+   * 急停办完以后的清单。按台账办的账户以这时的台账为准；OKX 账户以交易所报的为准，台账里有的单用台账的编号和数量。
+   * 可能护着仓位的一张都不撤、不改数量：行情和成交还在动，这时候改保护单永远有时间差。留下的单里没确认只减仓、触发后可能超过
+   * 仓位的，清单里写最多会反向多少，由人决定。不等引擎：停没停下在 engine.watch 的 lockStop 里，按这次的 id 对。
    */
-  function estop(id: string, asked: EstopAsked, alreadyLocked: boolean, seen: ReadonlySet<string>): EstopResult {
-    // 刚清完队就看：下面撤单会引来新的推送，那不算没同步
-    const behind = okxBehind()
-    cancelOpening(asked, false)
+  function estop(
+    id: string,
+    asked: EstopAsked,
+    alreadyLocked: boolean,
+    seen: ReadonlySet<string>,
+    viaLedger: readonly Account[],
+    atOkx: readonly EstopDirect[],
+  ): EstopResult {
     const live = isLive
     const view = (order: Order): EstopOrder => ({
       account: order.accountId,
@@ -995,7 +1103,17 @@ export function createTrading(options: TradingOptions): Trading {
     const kept: Extract<EstopResult, { ok: true }>['kept'] = []
     const failed: (EstopOrder & { reason: Text })[] = []
     const positions: EstopPosition[] = []
-    for (const account of estopAccounts()) {
+    const addHeld = (rows: ReturnType<typeof heldOf>) => {
+      for (const row of rows)
+        positions.push({
+          account: row.accountId,
+          instrument: row.instrument,
+          leg: row.leg,
+          qty: row.qty,
+          avgPrice: row.avgPrice,
+        })
+    }
+    for (const account of viaLedger) {
       const held = () => heldOf(account.id)
       // 全部撤完再查一遍：一张单的下场以这时的台账为准，不按撤的那一刻猜（撤一张可能带走另一张）
       const all = ordersOf(account.id)
@@ -1024,16 +1142,64 @@ export function createTrading(options: TradingOptions): Trading {
         } else if (reason !== undefined) failed.push({ ...row, reason })
         else requested.push(row)
       }
-      for (const row of held())
-        positions.push({
-          account: row.accountId,
-          instrument: row.instrument,
-          leg: row.leg,
-          qty: row.qty,
-          avgPrice: row.avgPrice,
-        })
+      addHeld(held())
     }
-    const result: Extract<EstopResult, { ok: true }> = {
+    for (const { account, report, fallback } of atOkx) {
+      const all = ordersOf(account.id)
+      const told = new Set<string>()
+      /** 交易所的一行写成清单里的行：台账里有就用台账的，没有就照交易所报的。 */
+      const rows = (row: DirectOrder, state?: string): EstopOrder[] => {
+        const found = matches(row, all)
+        for (const order of found) told.add(order.id)
+        if (found.length > 0) return found.map((order) => ({ ...view(order), ...(state ? { state } : {}) }))
+        const { id: exchangeId, clientId: _, algo: __, ...rest } = row
+        return [{ ...rest, account: account.id, id: exchangeId, state: state ?? 'working' }]
+      }
+      for (const row of report?.canceled ?? []) canceled.push(...rows(row, 'canceled'))
+      for (const row of report?.closed ?? []) closed.push(...rows(row, row.state))
+      for (const row of report?.requested ?? []) requested.push(...rows(row))
+      for (const { reason, ...row } of report?.failed ?? [])
+        failed.push(...rows(row).map((item) => ({ ...item, reason })))
+      for (const { reduceOnly, reverse, ...row } of report?.kept ?? [])
+        for (const item of rows(row)) {
+          const sure = reduceOnly || gate().protection(item.id)?.reduceOnly === true
+          kept.push({ ...item, reduceOnly: sure, ...(!sure && dec(reverse).gt(0) ? { reverse } : {}) })
+        }
+      const gone = new Set(canceled.map((order) => order.id))
+      for (const order of all) {
+        if (told.has(order.id) || !seen.has(order.id)) continue
+        const entry = bracketEntryOf(order)
+        if (entry !== null && gone.has(entry) && live(order)) canceled.push({ ...view(order), state: 'canceled' })
+        else if (order.state === 'canceled' || order.state === 'expired') canceled.push(view(order))
+        else if (!live(order)) closed.push(view(order))
+        else if (report?.confirmed) continue
+        // 交易所没读到：明确开仓的普通单按台账撤过，别的留着
+        else if (fallback.has(order.id)) {
+          const reason = fallback.get(order.id)
+          if (reason) failed.push({ ...view(order), reason })
+          else requested.push(view(order))
+        } else kept.push({ ...view(order), reduceOnly: gate().protection(order.id)?.reduceOnly === true })
+      }
+      const held = heldOf(account.id)
+      if (!report || (!report.confirmed && report.positions.length === 0)) addHeld(held)
+      else {
+        // 现货没有仓位可报，还是台账的
+        addHeld(held.filter((row) => isSpot(row.instrument)))
+        for (const row of report.positions)
+          positions.push({
+            account: account.id,
+            instrument: row.instrument,
+            leg: row.leg,
+            qty: row.qty ?? row.size,
+            avgPrice: row.avgPrice,
+            ...(row.qty === null ? { contracts: true as const } : {}),
+          })
+      }
+    }
+    const unconfirmed =
+      atOkx.some(({ report }) => !report?.confirmed) ||
+      viaLedger.some((account) => account.external?.provider === 'okx' && account.venue?.link !== 'connected')
+    return {
       ok: true,
       id,
       at: now(),
@@ -1045,16 +1211,109 @@ export function createTrading(options: TradingOptions): Trading {
       kept,
       failed,
       positions,
-      ...(behind ? { okxUnsynced: true as const } : {}),
+      ...(unconfirmed ? { okxUnconfirmed: true as const } : {}),
     }
-    for (const listener of estopListeners) listener(result)
-    return result
   }
+
+  // ---- 平仓 ----
+
+  const isSpot = (instrument: string) => !instrument.includes('-PERP.')
+  const closes = new Map<string, Promise<unknown>>()
+  type CloseOp = 'position.close' | 'position.reverse' | 'position.flatten'
+  const closesPosition = (op: TradingRequestOp): op is CloseOp =>
+    op === 'position.close' || op === 'position.reverse' || op === 'position.flatten'
+  const sentDirect = (outcome: TradeOutcome<unknown>): TradingResult => {
+    if (outcome.kind === 'ok') return { ok: true }
+    if (outcome.kind === 'unknown') return reject('unknown', NOT_CONFIRMED)
+    return reject(
+      'venue',
+      /*i18n*/ {
+        id: 'service.trading.okxRefusedClose',
+        message: 'OKX 拒了平仓单：{code} {detail}',
+        values: { code: outcome.code, detail: outcome.message },
+      },
+    )
+  }
+  /**
+   * 平仓、反手、全平：OKX 账户先问交易所现在有多少，照它平，台账说没有仓位也不拦。账户通道没连着、品种目录没读到时直接发给交易所，
+   * 台账等连上以后从回报里认。现货交易所只有余额、分不出哪些是买来的：台账有仓位按台账的数，最多卖到可用余额；
+   * 台账没有、又没核全，才卖可用余额；核全了就是没有。
+   */
+  async function closeOut(op: CloseOp, params: Params): Promise<unknown> {
+    // 这个 cid 已经做过：给第一次的结果，不再发
+    if (attempt('cannot read the close record', () => store.intents.get(params.cid as string)))
+      return runWrite(op, params, () => null)
+    const targets =
+      op === 'position.flatten'
+        ? (params.targets as { accountId: string; instrument: string }[])
+        : [{ accountId: params.account as string, instrument: params.instrument as string }]
+    const keyOf = (account: string, instrument: string) => `${account}|${instrument}`
+    const seen = new Map<string, SeenPosition[]>()
+    const done = new Map<string, TradingResult>()
+    const accounts = unavailable() ? [] : estopAccounts()
+    for (const accountId of new Set(targets.map((target) => target.accountId))) {
+      const account = accounts.find((item) => item.id === accountId)
+      const direct = directOf(account)
+      if (!account || !direct) continue
+      const wanted = [...new Set(targets.filter((item) => item.accountId === accountId).map((item) => item.instrument))]
+      const theirs = wanted.some((instrument) => !isSpot(instrument)) ? await direct.positions() : []
+      for (const instrument of wanted) {
+        const key = keyOf(accountId, instrument)
+        const ours = heldOf(accountId).find((row) => row.instrument === instrument)
+        if (isSpot(instrument)) {
+          const held = ours && dec(ours.qty).gt(0) ? ours.qty : null
+          const sure = account.venue?.link === 'connected' && !fillsUnread(accountId)
+          if (op === 'position.reverse' || (okxReady() && (held !== null || sure))) continue
+          const outcome = await direct.sell(instrument, held)
+          if (outcome !== 'none') done.set(key, outcome ? sentDirect(outcome) : reject('unknown', NOT_CONFIRMED))
+          continue
+        }
+        const rows = theirs?.filter((row) => row.instrument === instrument)
+        if (!rows) {
+          if (!ours || !okxReady()) done.set(key, reject('unknown', NOT_CONFIRMED))
+        } else if (
+          op === 'position.reverse' ||
+          rows.length === 0 ||
+          (okxReady() && rows.every((row) => row.qty !== null))
+        )
+          seen.set(
+            key,
+            rows.flatMap((row) => (row.qty === null ? [] : [{ leg: row.leg, qty: row.qty }])),
+          )
+        else {
+          const sent = await Promise.all(rows.map((row) => direct.close(row).then(sentDirect)))
+          done.set(key, sent.find((item) => !item.ok) ?? { ok: true })
+        }
+      }
+    }
+    const one = (account: string, instrument: string) => {
+      const key = keyOf(account, instrument)
+      const built = gate()
+      return (
+        done.get(key) ??
+        (op === 'position.reverse'
+          ? built.reverse(account, instrument, 'ui', seen.get(key))
+          : built.close(account, instrument, 'ui', seen.get(key)))
+      )
+    }
+    return runWrite(op, params, () =>
+      op === 'position.flatten'
+        ? gate().flatten(targets, 'ui', one as Parameters<ExecutionGateway['flatten']>[2])
+        : one(targets[0]!.accountId, targets[0]!.instrument),
+    )
+  }
+  const fillsUnread = (account: string) =>
+    isUnread(
+      (ledger.queryAll({ kind: 'reconcileRuns', account, order: 'desc' }) as ReconcileRun[]).find(
+        (run) => run.layer === 'trades',
+      ),
+    )
 
   type WriteOp = Exclude<
     TradingRequestOp,
     | 'order.check'
     | 'risk.estop'
+    | CloseOp
     | 'risk.probe'
     | 'margin.setting'
     | 'margin.estimate'
@@ -1073,9 +1332,6 @@ export function createTrading(options: TradingOptions): Trading {
         ...(p.side ? { side: p.side } : {}),
         ...(p.kind ? { kind: p.kind } : {}),
       }),
-    'position.close': (p) => gate().close(p.account, p.instrument, 'ui'),
-    'position.reverse': (p) => gate().reverse(p.account, p.instrument, 'ui'),
-    'position.flatten': (p) => gate().flatten(p.targets, 'ui'),
     'protection.set': ({ account, instrument, cid: _cid, ...protection }) =>
       gate().setProtection(account, instrument, protection, 'ui'),
     'order.brackets': (p) =>
@@ -1156,7 +1412,7 @@ export function createTrading(options: TradingOptions): Trading {
   async function request(op: TradingRequestOp, rawParams: unknown, call: TradingCall): Promise<unknown> {
     if (!roleAllows(call.role, op)) throw new WireError('forbidden', `${call.role} 角色不能调 ${op}`)
     await ready
-    // 急停先落锁、先撤已知的单，再清队（startEstop）；清不清完都不能让这两步等
+    // 急停不清队：排着的再多也不能让落锁、撤单等（startEstop）
     if (op === 'risk.estop') return startEstop(rawParams as Params)
     // 所有别的请求的入口：新加的操作不用自己记得
     flushReports()
@@ -1215,7 +1471,15 @@ export function createTrading(options: TradingOptions): Trading {
       confirming.set(params.cid, running)
       return running
     }
-    const handler = writes[op] as (p: unknown) => unknown
+    if (closesPosition(op)) {
+      const { cid } = rawParams as { cid: string }
+      const known = closes.get(cid)
+      if (known) await known.catch(() => {})
+      const running = closeOut(op, rawParams as Params).finally(() => closes.delete(cid))
+      closes.set(cid, running)
+      return running
+    }
+    const handler = writes[op as WriteOp] as (p: unknown) => unknown
     const result = runWrite(op, rawParams as Params, () => handler(rawParams))
     if (op.startsWith('limitup.') && (result as { ok: boolean }).ok === false) limitUp?.reload()
     return result
@@ -1518,6 +1782,8 @@ export function createTrading(options: TradingOptions): Trading {
       if (closed) return
       // 排着的成交先写完再关：交易所只补得回最近 500 笔，丢了就对不上
       flushReports()
+      for (const source of sources) source.leave()
+      writeQueued()
       closed = true
       limitUp?.close()
       stopTick?.()

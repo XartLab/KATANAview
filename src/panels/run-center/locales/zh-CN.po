@@ -569,10 +569,6 @@ msgstr "cron 表达式（分 时 日 月 周）"
 msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 
-#: src/panels/run-center/EstopReport.tsx
-msgid "OKX 账户没同步，可能还有没看到的成交和挂单，请到交易所确认"
-msgstr "OKX 账户没同步，可能还有没看到的成交和挂单，请到交易所确认"
-
 #. placeholder {0}: milliseconds(ms)
 #: src/panels/run-center/MonitorView.tsx
 msgid "P50 {0} 毫秒"
@@ -730,6 +726,10 @@ msgstr "交易所：{0}"
 #: src/panels/run-center/EstopReport.tsx
 msgid "交易所单号"
 msgstr "交易所单号"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "交易所核对"
+msgstr "交易所核对"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -2551,6 +2551,10 @@ msgstr "引擎里的策略跟回测有差别："
 msgid "引擎锁（{lock}）"
 msgstr "引擎锁（{lock}）"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "张"
+msgstr "张"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
 msgstr "归零"
@@ -3845,6 +3849,10 @@ msgstr "没等到引擎回话，策略可能已经启动。先到运行中心看
 msgid "没等到页面，没执行"
 msgstr "没等到页面，没执行"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "没能从 OKX 确认，请到交易所看"
+msgstr "没能从 OKX 确认，请到交易所看"
+
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
 msgid "没能测试发送（{0}）"
@@ -4650,10 +4658,6 @@ msgstr "账户 {account}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "账户同步"
-msgstr "账户同步"
 
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"

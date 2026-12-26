@@ -47,6 +47,10 @@ function gapText({ kind, count, instruments, from, to }: ReconcileGap): string {
       return i18n._(msg`${plural(count, { other: '# 笔交易所没给手续费' })}`)
     case 'unreadable':
       return i18n._(msg`${plural(count, { other: '# 笔成交缺字段，读不出来' })}`)
+    case 'unread':
+      return count > 0
+        ? i18n._(msg`${plural(count, { other: '# 笔成交还没读回来' })}`)
+        : i18n._(msg`${formatMonthDayMinute(from ?? 0)} 以后的成交还在读`)
     case 'hedge':
       return i18n._(msg`双向持仓模式的成交不核对，持仓以交易所为准`)
   }

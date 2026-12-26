@@ -122,18 +122,18 @@ it('没收到回复：三行都是未确认，写去哪核查，旧清单标明�
   expect(html).not.toContain('已锁上')
 })
 
-it('OKX 账户没同步：写明可能有没看到的成交和挂单，标题不写都撤了', async () => {
+it('没能从 OKX 确认：写明到交易所看，标题不写都撤了', async () => {
   const clean = { ...result, engineRequested: false, canceled: [], closed: [], failed: [], positions: [] }
   expect(await render({ result: clean })).toContain('该撤的单都撤了')
   env.dispose()
-  const html = await render({ result: { ...clean, okxUnsynced: true } })
-  expect(html).toContain('OKX 账户没同步，可能还有没看到的成交和挂单，请到交易所确认')
+  const html = await render({ result: { ...clean, okxUnconfirmed: true } })
+  expect(html).toContain('没能从 OKX 确认，请到交易所看')
   expect(html).toContain('还有 1 项没确认')
   expect(html).not.toContain('该撤的单都撤了')
 })
 
 it('英文界面不漏汉字', async () => {
-  expect(await render({ result: { ...result, okxUnsynced: true } }, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
+  expect(await render({ result: { ...result, okxUnconfirmed: true } }, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
   env.dispose()
   expect(await render({}, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
   env.dispose()

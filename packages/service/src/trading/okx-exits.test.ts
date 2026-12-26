@@ -203,11 +203,17 @@ describe('平仓、反手有了成交才撤止损', () => {
   it('平仓单还在路上时新挂的、没勾只减仓的止损：不冒充保护单，平掉以后记在单上提醒', async () => {
     const t = await start()
     await long(t)
-    const [closed, loose] = await Promise.all([
-      t.send('position.close', target(t)),
-      // 比仓位大：不超过仓位的条件单网关会自己带上只减仓（#1991）
-      t.place({ side: 'sell', type: 'stop', qty: '0.02', stopPrice: '55000', comment: '保护单：止损' }),
-    ])
+    const release = t.okx.holdOrders()
+    const closed = await t.send('position.close', target(t))
+    // 比仓位大：不超过仓位的条件单网关会自己带上只减仓（#1991）
+    const loose = await t.place({
+      side: 'sell',
+      type: 'stop',
+      qty: '0.02',
+      stopPrice: '55000',
+      comment: '保护单：止损',
+    })
+    release()
     expect([closed.ok, loose.ok]).toEqual([true, true])
     await until(() => (orderOf(t, loose.id)?.cancelFailed ?? '') !== '', '记下提醒')
     expect(orderOf(t, loose.id)).toMatchObject({ state: 'working', side: 'sell', qty: '0.02', stopPrice: '55000' })
@@ -623,35 +629,33 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
   }
 
   it('现货：台账净数量是零也不撤，补齐以后仓位和止损都在；真卖掉了再撤', async () => {
-    const t = await start({ fillRounds: 0 })
+    const t = await start()
     const sl = await spotLong(t)
     churn(t, 'BTC-USDT', '0.01', '0.02')
     t.okx.dropSockets()
-    await until(() => t.trades().length === 501, '补回最近 500 笔')
-    await quiet()
-    expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
+    await until(() => t.trades().length >= 501, '补回最近 500 笔')
     expect(orderOf(t, sl)?.state).toBe('working')
-    t.okx.dropSockets()
-    await until(() => t.trades().length === 502, '漏的那笔补回来')
+    await until(() => t.trades().length === 502, '接着读，漏的那笔也补回来')
+    expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
     await quiet()
     expect(orderOf(t, sl)?.state).toBe('working')
     const last = { tradeId: 'X-LAST', px: '59000', sz: '0.01', rest: { ts: String(Date.now()) } }
     t.okx.account.fill('X-S', last, { push: false })
+    // 连上了、成交还没读到：台账还有仓位，止损不动
+    const release = t.okx.holdPath('/api/v5/trade/fills')
     t.okx.dropSockets()
-    // 这 503 笔都在「已核全到」往前留的 30 秒里，要两次才又读全
-    await until(() => t.trades().length === 503, '卖出入账')
     await quiet()
     expect(orderOf(t, sl)?.state).toBe('working')
-    t.okx.dropSockets()
+    release()
     await until(() => orderOf(t, sl)?.state === 'canceled', '真卖掉了，止损撤掉')
   })
 
   it('永续：交易所说仓位还在，不撤', async () => {
-    const t = await start({ fillRounds: 0 })
+    const t = await start()
     const sl = await long(t)
     churn(t, INST, '1', '2')
     t.okx.dropSockets()
-    await until(() => t.trades().length === 501, '补回最近 500 笔')
+    await until(() => t.trades().length === 502, '补齐')
     await quiet()
     expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
     expect(orderOf(t, sl)?.state).toBe('working')
@@ -659,7 +663,7 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
 
   it('永续平掉了：别的品种没读全不耽误撤残留的止损，不会触发成反向仓', async () => {
     for (const bracket of [false, true]) {
-      const t = await start({ fillRounds: 0 })
+      const t = await start()
       const leg = await long(t, bracket)
       const stopId = bracket
         ? leg
@@ -667,7 +671,7 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
       await quiet()
       churn(t, 'BTC-USDT', '0.01', '0.02')
       t.okx.dropSockets()
-      await until(() => t.trades().length === 501, '补回最近 500 笔现货')
+      await until(() => t.trades().length === 502, '补齐现货')
       await quiet()
       expect(orderOf(t, stopId)?.state).toBe('working')
       expect((await t.send('position.close', target(t))).ok).toBe(true)

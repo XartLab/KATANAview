@@ -6,6 +6,7 @@
 import type {
   ExchangeIdentity,
   FillAudit,
+  UnreadMark,
   ReportedBalances,
   ReportedFill,
   ReportedOrder,
@@ -17,6 +18,7 @@ import type { ReconcileGap } from '@katanaview/ledger'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
+import type { OkxDirect } from '../trade/direct.ts'
 
 /** 品种 ref → 换算要的东西（面值、是否反向）。 */
 export type MetaByRef = ReadonlyMap<string, OkxMeta>
@@ -26,8 +28,13 @@ export type ExchangeLedgerSink = {
   link(identity: ExchangeIdentity, state: 'connected' | 'disconnected', hedge: boolean): void
   snapshot(identity: ExchangeIdentity, data: VenueSnapshot): void
   update(identity: ExchangeIdentity, data: VenueIncrement): void
-  /** 这个账户的成交已核全到哪一刻；没核全过、台账不可用是 null。等台账准备好才答：重启后抢在它前面问，会当成没核全过。 */
-  checkedTo(identity: ExchangeIdentity): Promise<number | null>
+  /**
+   * 读成交以前先问：核全到哪一刻（没核全过是 null）、定没定过期初仓位、还有没有没读回来的。台账不可用、还没有这个账户是 null。
+   * 等台账准备好、前面交的都写完才答：重启后抢在它前面问，会当成没核全过。
+   */
+  fillsState(identity: ExchangeIdentity): Promise<FillsState | null>
+  /** 收到过的成交要丢掉以前先调：记下从哪一刻起没读全。写不进去时留着，写进去以前不写后面的快照。 */
+  unread(identity: ExchangeIdentity, hedge: boolean, mark: UnreadMark): void
   /**
    * 这批增量里还没有 actualSide 的括号单算法单客户端号（要去 order-algo 查的）；台账还没准备好或不可用是空。
    * 排在前面已经交出去的写入之后才答（和它们走同一条队），所以答的是它们写完以后的样子（#2341）。
@@ -42,13 +49,17 @@ export type ExchangeLedgerSink = {
 export type ReportSource = {
   /** 台账这边要动手（下单、关服务……）之前叫：手里还排着的回报当场全部交出来，不许等下一轮。返回交出来东西没有。 */
   handOver(): boolean
-  /** 还没交给台账的成交是哪些品种的；说不清（没连着、正在读全量、扣着触发单）是 null。 */
-  unbooked(): ReadonlySet<string> | null
-  /** 还有排着的、自己正往台账交，等一等就有。 */
-  waiting(): boolean
-  /** 连着的账户到这一刻收到的都交了；没连上、读不到品种目录、还在查触发边的是 false。没有接着的账户是 true。 */
-  caughtUp(): boolean
+  /** 要关服务了：交不出去的（品种目录没读到……）先记成没读全。 */
+  leave(): void
+  /** 有回报没写进台账：过一会儿把挂单、仓位和成交重新报一份。 */
+  reread(): void
+  /** 直接问交易所、直接撤单平仓的口子；ref 不是接着的这个账户是 null。连没连着都给。 */
+  direct(ref: string): OkxDirect | null
+  /** 正常下单的路现在通不通：账户通道连着、品种目录也读到了。 */
+  ready(): boolean
 }
+
+export type FillsState = { checkedTo: number | null; baselined: boolean; unread: boolean }
 
 export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity => ({
   provider: 'okx',
@@ -234,7 +245,14 @@ export function auditOf(round: FillRound, metas: MetaByRef): FillAudit {
   }
 }
 
-export function snapshotOf(state: AccountState, metas: MetaByRef, at: number, round?: FillRound): VenueSnapshot {
+/** round 是 unread：挂单、仓位先报，成交还在读。 */
+export function snapshotOf(
+  state: AccountState,
+  metas: MetaByRef,
+  at: number,
+  read?: FillRound | 'unread',
+): VenueSnapshot {
+  const round = read === 'unread' ? undefined : read
   // REST /trade/fills 只有 clOrdId、没有 algoClOrdId：括号单触发出来的单（没有 clOrdId）的成交客户端号是空的，挂不上任何委托。
   // 同一份快照的委托里有这张单的 algoClOrdId（映射进了 clientId），按交易所委托号回填（#2341）。
   const clientOfOrder = new Map(state.orders.flatMap((order) => (order.clientId ? [[order.id, order.clientId]] : [])))
@@ -253,6 +271,7 @@ export function snapshotOf(state: AccountState, metas: MetaByRef, at: number, ro
     level: state.config?.level ?? null,
     hedge: isHedge(state.config),
     ...(round ? { audit: auditOf(round, metas) } : {}),
+    ...(read === 'unread' ? { unread: true } : {}),
     at,
   }
 }

@@ -2220,11 +2220,14 @@ const gapsOk = (gaps: unknown): boolean =>
         isRecord(gap) &&
         RECONCILE_GAP_KINDS.includes(gap.kind as ReconcileGap['kind']) &&
         isCount(gap.count) &&
-        (gap.from === undefined) === (gap.to === undefined) &&
+        (gap.kind === 'unread'
+          ? isTime(gap.from) && gap.to === undefined
+          : (gap.from === undefined) === (gap.to === undefined)) &&
         (gap.kind !== 'window' || gap.to !== undefined) &&
         (gap.to === undefined || (isTime(gap.from) && isTime(gap.to) && gap.from < gap.to)) &&
         (gap.instruments === undefined ||
-          (Array.isArray(gap.instruments) && gap.instruments.every((item) => !!text(item, MAX_ID)))),
+          (Array.isArray(gap.instruments) && gap.instruments.every((item) => !!text(item, MAX_ID)))) &&
+        (gap.fills === undefined || (Array.isArray(gap.fills) && gap.fills.every((item) => !!text(item, MAX_ID)))),
     ))
 
 export function runConsistency(run: RunFields): Message | null {

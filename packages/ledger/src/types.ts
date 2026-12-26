@@ -577,15 +577,16 @@ export type ReconcileTrade = {
 
 /**
  * 没核全的原因：truncated 翻页到上限还没读完；window 断开得比交易所给的时段还久；no_spec 缺合约规格换算不了；
- * no_fee 交易所没给手续费；unreadable 成交缺关键字段读不出来；hedge 双向持仓模式的成交不进台账。
+ * no_fee 交易所没给手续费；unreadable 成交缺关键字段读不出来；unread 还没读完，或收到过又丢掉的还没读回来（from 起）；hedge 双向持仓模式的成交不进台账。
  */
-export type ReconcileGapKind = 'truncated' | 'window' | 'no_spec' | 'no_fee' | 'unreadable' | 'hedge'
+export type ReconcileGapKind = 'truncated' | 'window' | 'no_spec' | 'no_fee' | 'unreadable' | 'unread' | 'hedge'
 export const RECONCILE_GAP_KINDS: readonly ReconcileGapKind[] = [
   'truncated',
   'window',
   'no_spec',
   'no_fee',
   'unreadable',
+  'unread',
   'hedge',
 ]
 /** 一个没核全的原因和它影响的成交笔数（说不出几笔是 0）。 */
@@ -596,6 +597,8 @@ export type ReconcileGap = {
   /** 这一段（毫秒）没核、以后也核不了：window 一定有；truncated 只有第一次连上时有（那段算在期初仓位里），没有就是下次接着读。 */
   from?: number
   to?: number
+  /** unread 才有：收到过、没进台账就丢掉的成交（品种:成交号），一笔一笔读回来才算补齐。 */
+  fills?: string[]
 }
 
 /** 对账记录（#429）：永久，「对过账」本身也要能查。 */

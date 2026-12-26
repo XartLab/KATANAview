@@ -493,7 +493,9 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     const stop = await sellStop(t, '58000', '0.02')
     fillSilently(t, close.exchangeId, '61000', '1', '1')
     const result = await estop(t)
-    expect(result.kept.map((order) => order.id).sort()).toEqual([close.id, stop].sort())
+    // 清单照交易所当场报的：平仓单已经成交，仓位剩 0.01
+    expect(result.kept.map((order) => order.id)).toEqual([stop])
+    expect(result.positions).toMatchObject([{ qty: '0.01' }])
     untouched(t)
     trigger(t, stop)
     expect(t.okx.account.positionSize(INST)).toBe('0')
@@ -507,7 +509,7 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     t.okx.account.refuse('/api/v5/trade/cancel-algos', true)
     fillSilently(t, close.exchangeId, '61000', '1', '1')
     const result = await estop(t)
-    expect(result.kept.map((order) => order.id).sort()).toEqual([close.id, near, far].sort())
+    expect(result.kept.map((order) => order.id).sort()).toEqual([near, far].sort())
     untouched(t)
     for (const id of [near, far]) trigger(t, id)
     expect(t.okx.account.positionSize(INST)).toBe('0')
@@ -562,8 +564,10 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     const stop = await sellStop(t, '58000', '0.02')
     fillSilently(t, entry.exchangeId, '59000', '2', '2')
     const result = await estop(t)
-    expect(result.positions).toEqual([])
-    expect(result.kept).toMatchObject([{ id: stop, reduceOnly: false, reverse: '0.02' }])
+    // 清单照交易所当场报的：已经是多仓 0.02，止损正好护着它
+    expect(result.positions).toMatchObject([{ qty: '0.02' }])
+    expect(result.kept).toMatchObject([{ id: stop, reduceOnly: false }])
+    expect(result.kept[0]).not.toHaveProperty('reverse')
     untouched(t)
     trigger(t, stop)
     expect(t.okx.account.positionSize(INST)).toBe('0')
@@ -649,13 +653,13 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     t.okx.account.refuse('/api/v5/trade/cancel-order', true)
     const result = await estop(t)
     expect(result.canceled).toEqual([])
-    expect(result.requested.map((order) => order.id)).toEqual([entry.id])
-    await received(t.okx, '/api/v5/trade/cancel-order')
+    expect(result.failed.map((order) => order.id)).toEqual([entry.id])
+    const asked = posts(t.okx, '/api/v5/trade/cancel-order').length
     expect(await t.send('order.cancelAll', { account: t.accountId })).toMatchObject({
       ok: true,
       counts: { canceled: 0, requested: 1, failed: 0, kept: 1 },
     })
-    await received(t.okx, '/api/v5/trade/cancel-order', 2)
+    await received(t.okx, '/api/v5/trade/cancel-order', asked + 1)
     expect([stateOf(t, stop), stateOf(t, entry.id)]).toEqual(['working', 'working'])
     untouched(t)
   })

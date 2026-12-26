@@ -4484,6 +4484,11 @@ msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxRefusedClose"
+msgstr "OKX rejected the closing order: {code} {detail}"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthRejected"
 msgstr "OKX rejected the order book subscription: {detail}"
@@ -4511,6 +4516,11 @@ msgstr "OKX demo"
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noDepthHistory"
 msgstr "OKX has no public order book history"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.noAnswer"
+msgstr "OKX did not answer"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -15279,6 +15289,11 @@ msgid "execution.cancelAll.done"
 msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{requested}{failed}{kept}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.stillThere"
+msgstr "New orders kept appearing after several rounds of canceling"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.cancelAll.name"
 msgstr "Cancel all orders"
@@ -19534,6 +19549,11 @@ msgstr "Not created: {0}"
 #: src/shell/settings/BackupSection.tsx
 msgid "没生成：{0}，{1}"
 msgstr "Not created: {0}, {1}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxNotConfirmed"
+msgstr "Could not confirm with OKX. Check on the exchange"
 
 #. placeholder {0}: result.message
 #: src/shell/agents/PendingQueueDialog.tsx

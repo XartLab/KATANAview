@@ -61,8 +61,18 @@ export type EstopOrder = {
   price: string | null
   /** 全部撤完后重新查到的台账状态（working / partial / filled / canceled / rejected / expired）。 */
   state: string
+  /** qty、filledQty 是张数：合约面值没读到，换不成币。 */
+  contracts?: true
 }
-export type EstopPosition = { account: string; instrument: string; leg: string; qty: string; avgPrice: string | null }
+export type EstopPosition = {
+  account: string
+  instrument: string
+  leg: string
+  qty: string
+  avgPrice: string | null
+  /** 同 EstopOrder。 */
+  contracts?: true
+}
 export type EstopResult =
   | {
       ok: true
@@ -74,7 +84,7 @@ export type EstopResult =
       alreadyLocked: boolean
       /** 配了外部引擎：已请它暂停实例并整台停止（停没停下在 engine.watch 的 lockStop 里，按 id 对，不在这里等）。 */
       engineRequested: boolean
-      /** 台账里已经撤掉的（成交过一部分的，看 filledQty）。 */
+      /** 已经撤掉的（成交过一部分的，看 filledQty）：OKX 账户是交易所上已经没有了，别的账户看台账。 */
       canceled: EstopOrder[]
       /** 没等撤就结束了的：已成交，或被交易所拒了（看 state）。 */
       closed: EstopOrder[]
@@ -90,8 +100,8 @@ export type EstopResult =
       failed: (EstopOrder & { reason: Text })[]
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
-      /** OKX 账户没同步（断着、品种目录没读到、回报没写完）：可能还有没看到的成交和挂单，界面不许写成都办妥了。 */
-      okxUnsynced?: true
+      /** 没能从 OKX 读到（或再读一遍确认）挂单和仓位：上面只是已知的，界面要叫人到交易所看。 */
+      okxUnconfirmed?: true
     }
   | Rejected
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected

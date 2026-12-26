@@ -37,6 +37,23 @@ export type FillAudit = {
 
 export const auditKey = (fill: { instrument: string; execId: string }): string => `${fill.instrument}:${fill.execId}`
 
+/** auditKey 拆回来（成交号里没有冒号）。 */
+const splitKey = (key: string): [instrument: string, execId: string] => {
+  const at = key.lastIndexOf(':')
+  return [key.slice(0, at), key.slice(at + 1)]
+}
+
+/** 只写着「还没读完」的记录：后一次核对接着它往下，写了就把它换掉。 */
+export const isUnfinished = (run: Pick<ReconcileRunInput, 'gaps'>): boolean =>
+  !!run.gaps?.length &&
+  run.gaps.every((gap) => gap.kind === 'unread' || (gap.kind === 'truncated' && gap.to === undefined))
+
+/** 这次核对以后还有成交没读到（以后还读得回来的）。 */
+export const isUnread = (run: Pick<ReconcileRunInput, 'gaps'> | undefined): boolean =>
+  run?.gaps?.some(
+    ({ kind, to }) => kind === 'unread' || kind === 'unreadable' || (kind === 'truncated' && to === undefined),
+  ) === true
+
 /** 一笔成交在台账里的手续费（扣费为正、返佣为负）；没记手续费是 null，几个币种混着时币种写在一起、不相加。 */
 function ledgerFee(trade: Readonly<Trade>): { amount: string; currency: string } | null {
   const charged = trade.fees.filter((fee) => !dec(fee.amount).isZero())
@@ -127,6 +144,8 @@ export type AuditContext = {
   baseAt: number
   /** 上一次核对留下的差异：这次没重新读到的那几笔，拿当时报的再比一遍台账，仍对不上就接着留。 */
   previous: readonly ReconcileDiff[]
+  /** 上一次留下的「没读全」：收到过又丢掉的那几笔，这一轮读到了、或台账里有了才算补齐。 */
+  unread?: ReconcileGap | undefined
   added: number
   at: number
 }
@@ -189,7 +208,14 @@ export function auditFills(audit: FillAudit, context: AuditContext): ReconcileRu
     const trade = context.trade(fill.instrument, fill.execId)
     diffs.push(...(trade ? compare(trade, fill) : [missing(fill, reason)]))
   }
+  // 出了交易所给的时段就再也读不到了，算进下面的 window
   const truncated = gaps.some((gap) => gap.kind === 'truncated')
+  const owed = context.unread && (truncated || context.unread.from! >= audit.from - 1) ? context.unread : undefined
+  if (owed) {
+    const read = new Set(audit.fills.map(auditKey))
+    const fills = (owed.fills ?? []).filter((key) => !read.has(key) && !context.trade(...splitKey(key)))
+    if (fills.length > 0) gaps.push({ kind: 'unread', count: fills.length, from: owed.from, fills })
+  }
   if (!truncated && context.checkedTo !== null && context.checkedTo < audit.from)
     gaps.push({ kind: 'window', count: 0, from: context.checkedTo, to: audit.from })
   return {
@@ -233,7 +259,8 @@ export function spotFlatIsSure(
   since: number,
 ): boolean {
   const last = runs[0]
-  if (last?.gaps?.some(({ kind }) => kind === 'truncated' || kind === 'window' || kind === 'unreadable')) return false
+  if (last?.gaps?.some(({ kind }) => kind === 'truncated' || kind === 'window')) return false
+  if (isUnread(last)) return false
   if (
     last?.diffs?.some(({ kind, trade }) => (kind === 'missing' || kind === 'qty') && trade?.instrument === instrument)
   )

@@ -177,6 +177,8 @@ const EMUL_PREFIX = 'emul:'
 /** 全平里每一条（账户，品种）的结果。 */
 export type FlattenLeg = { accountId: string; instrument: string; ok: boolean; message: Message }
 export type FlattenResult = GatewayResult & { legs: FlattenLeg[] }
+/** 交易所当场报的一条仓位，qty 是带符号的基础币数量。 */
+export type SeenPosition = { leg: 'net' | 'long' | 'short'; qty: string }
 
 export type PositionView = {
   accountId: string
@@ -601,7 +603,8 @@ export function createGateway(deps: GatewayDeps) {
     },
     update: (identity, data) => reportsOf(identity).update(identity, data),
     updateAll: (identity, list) => reportsOf(identity).updateAll(identity, list),
-    checkedTo: (identity) => reportsOf(identity).checkedTo(identity),
+    unread: (identity, hedge, mark) => reportsOf(identity).unread(identity, hedge, mark),
+    fillsState: (identity) => reportsOf(identity).fillsState(identity),
     exchangePosition: (accountId, instrument) =>
       okxReports.exchangePosition(accountId, instrument) ?? qmtReports.exchangePosition(accountId, instrument),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
@@ -3205,9 +3208,15 @@ export function createGateway(deps: GatewayDeps) {
 
   /**
    * 平仓（TradingView 的叉号、ATAS 的 Flatten）：用市价单平掉持仓，这个品种的挂单都撤掉（交易所账户等仓位没了才撤）；
-   * 反手是平掉再反向开同样多。
+   * 反手是平掉再反向开同样多。seen 是刚从交易所读到的仓位：给了就按它平，不看台账（台账可能正好是错的）。
    */
-  function close(accountId: string, instrument: string, by: By, reverse = false): GatewayResult {
+  function close(
+    accountId: string,
+    instrument: string,
+    by: By,
+    reverse = false,
+    seen?: readonly SeenPosition[],
+  ): GatewayResult {
     if (!allowedBy(by)) return actorResult()
     // 平仓永远是减少；反手平掉再反向开，反向开的那一半是增加
     if (reverse) {
@@ -3216,8 +3225,9 @@ export function createGateway(deps: GatewayDeps) {
     }
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
-    if (account.positionMode === 'hedge') return closeLegs(account, instrument, reverse)
-    const held = floorToStep(dec(netQty(accountId, instrument)), instrument)
+    if (seen ? seen.some((row) => row.leg !== 'net') : account.positionMode === 'hedge')
+      return closeLegs(account, instrument, reverse, seen)
+    const held = floorToStep(dec(seen ? (seen[0]?.qty ?? '0') : netQty(accountId, instrument)), instrument)
     if (!reverse && remote(account)) {
       const stopped = exits.stay(accountId, instrument)
       if (held.isZero()) {
@@ -3415,7 +3425,12 @@ export function createGateway(deps: GatewayDeps) {
    * 双向持仓账户的平仓（#407 第 5 条）：多、空两条腿各发一张只减仓的市价单，作用在自己那条腿上（平多 = sell + long，平空 = buy + short），
    * 所以平多永远不会开出空仓。双向持仓没有「反手」：平掉一边再另开一边是两个动作，让用户自己下。
    */
-  function closeLegs(account: Account, instrument: string, reverse: boolean): GatewayResult {
+  function closeLegs(
+    account: Account,
+    instrument: string,
+    reverse: boolean,
+    seen?: readonly SeenPosition[],
+  ): GatewayResult {
     if (reverse)
       return reject(
         'invalid',
@@ -3424,10 +3439,14 @@ export function createGateway(deps: GatewayDeps) {
           message: '双向持仓账户没有反手：先平掉这一边，再另开另一边',
         },
       )
-    const held = ledger
-      .derive()
-      .positions(account.id)
-      .filter((row) => row.instrument === instrument && (row.leg === 'long' || row.leg === 'short'))
+    const rows: readonly { leg: string; qty: string }[] =
+      seen ??
+      ledger
+        .derive()
+        .positions(account.id)
+        .filter((row) => row.instrument === instrument)
+    const held = rows
+      .filter((row) => row.leg === 'long' || row.leg === 'short')
       .filter((row) => !floorToStep(dec(row.qty), instrument).isZero())
     if (held.length === 0)
       return reject(
@@ -3463,7 +3482,12 @@ export function createGateway(deps: GatewayDeps) {
    * （撤这个品种的挂单、市价平）。锁和调用方只在最前面查一次；某一条平不掉（没有持仓、回放结束……）不影响别的，
    * 每条的结果都在 legs 里，界面据此告诉用户哪几条没平。同一条重复给只平一次。
    */
-  function flatten(targets: readonly { accountId: string; instrument: string }[], by: By): FlattenResult {
+  function flatten(
+    targets: readonly { accountId: string; instrument: string }[],
+    by: By,
+    /** 平其中一条；不给就按台账平。 */
+    closeOne: (accountId: string, instrument: string) => GatewayResult = (account, item) => close(account, item, by),
+  ): FlattenResult {
     if (!allowedBy(by)) return { ...actorResult(), legs: [] }
     const seen = new Set<string>()
     const unique = targets.filter((target) => {
@@ -3478,7 +3502,7 @@ export function createGateway(deps: GatewayDeps) {
         legs: [],
       }
     const legs = unique.map((target): FlattenLeg => {
-      const result = close(target.accountId, target.instrument, by)
+      const result = closeOne(target.accountId, target.instrument)
       return {
         ...target,
         ok: result.ok,
@@ -5151,8 +5175,19 @@ export function createGateway(deps: GatewayDeps) {
       const order = orderOf(orderId)
       return order && mayProtect(order) ? { reduceOnly: reduceOnlyOf(order) === true } : null
     },
-    close: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by),
-    reverse: (accountId: string, instrument: string, by: By) => close(accountId, instrument, by, true),
+    close: (accountId: string, instrument: string, by: By, seen?: readonly SeenPosition[]) =>
+      close(accountId, instrument, by, false, seen),
+    reverse: (accountId: string, instrument: string, by: By, seen?: readonly SeenPosition[]) =>
+      close(accountId, instrument, by, true, seen),
+    /** 记进台账、还没发给场所的单（平仓以后要挂回的、反手的后一半……）。 */
+    isStaged: (orderId: string) => exits.isStaged(orderId),
+    /** 急停、锁着时：还没发给交易所的开仓单（反手的后一半……）不发了。 */
+    dropStaged(accountId: string) {
+      for (const order of ordersOf(accountId))
+        if (exits.isStaged(order.id) && isLiveOrder(order) && !mayProtect(order))
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+          exits.dropStaged(order.id, '已撤销')
+    },
     flatten,
     submitPending,
     submitPendingMargin,

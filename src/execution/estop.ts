@@ -213,6 +213,8 @@ export type EstopLive = {
     | 'parentId'
   >[]
   positions: readonly { accountId: string; instrument: string; leg: string; qty: string; avgPrice?: string | null }[]
+  /** 台账还没跟上交易所的账户（断着、成交没读全）：它们按急停时从交易所读到的写，不拿台账当现在。 */
+  behind?: ReadonlySet<string>
 }
 
 /** 排法：撤失败、待确认在最前，然后被拒的、撤单前成交的、已撤的、留着的。 */
@@ -221,7 +223,9 @@ const isLive = (state: OrderState) => state === 'working' || state === 'partial'
 const isOpen = (qty: string) => /[1-9]/.test(qty)
 
 /** 清单按账户分好。每张单按现在的状态归类（台账没同步时按急停撤完那一刻的），不按它当时进了哪一列。 */
-export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopAccount[] {
+export function estopAccounts(result: EstopDone, now: EstopLive | null): EstopAccount[] {
+  const caughtUp = (row: { accountId: string }) => !now?.behind?.has(row.accountId)
+  const live = now && { orders: now.orders.filter(caughtUp), positions: now.positions.filter(caughtUp) }
   const accounts = new Map<string, EstopAccount>()
   const of = (account: string) => {
     let found = accounts.get(account)
@@ -247,7 +251,9 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
   }
   const add = (listed: 'failed' | 'pending' | 'kept', order: EstopOrder, reason: string | null) => {
     const now = known.get(order.id)
-    const state = now?.state ?? (order.state as OrderState)
+    // 急停时交易所已经说结束了的，台账晚一步也按结束算
+    const told = order.state as OrderState
+    const state = now && (!isLive(now.state) || isLive(told)) ? now.state : told
     const group = of(order.account)
     const fate: OrderFate = isLive(state)
       ? listed
@@ -278,9 +284,13 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
   for (const order of result.kept) add('kept', order, null)
 
   const listed = [...result.failed, ...result.requested, ...result.canceled, ...result.closed, ...result.kept]
-  const stops = live
-    ? active.map((order) => ({ ...order, account: order.accountId }))
-    : listed.filter((order) => isLive(order.state as OrderState) && !('idle' in order))
+  const stops = [
+    ...active.map((order) => ({ ...order, account: order.accountId })),
+    ...listed.filter(
+      (order) =>
+        (!live || !caughtUp({ accountId: order.account })) && isLive(order.state as OrderState) && !('idle' in order),
+    ),
+  ]
   const guarded = (position: EstopPosition) =>
     stops
       .filter((order) => order.account === position.account && stopGuards(order, position))
@@ -308,7 +318,10 @@ export function estopAccounts(result: EstopDone, live: EstopLive | null): EstopA
       avgPrice: row.avgPrice ?? null,
     }))
   for (const position of [...result.positions, ...later]) {
-    const now = live ? (live.positions.find((row) => same(position, row))?.qty ?? '0') : null
+    const now =
+      live && caughtUp({ accountId: position.account })
+        ? (live.positions.find((row) => same(position, row))?.qty ?? '0')
+        : null
     const present = { ...position, qty: now ?? position.qty }
     const size = dec(present.qty).abs()
     const covered = guarded(present)
@@ -349,13 +362,13 @@ export const enginePhase = (record: EstopRecord): EnginePhase =>
             ? 'acked'
             : 'failed'
 
-/** 还有几件事没确认：没撤掉的单，加上引擎没确认停、OKX 账户没同步。没收到清单时说不出几件，是 null。 */
+/** 还有几件事没确认：没撤掉的单，加上引擎没确认停、没能从 OKX 确认。没收到清单时说不出几件，是 null。 */
 export function openItems(record: EstopRecord, accounts: readonly EstopAccount[]): number | null {
   if (record.outcome !== 'done') return null
   const engine = enginePhase(record)
   return (
     accounts.reduce((sum, item) => sum + item.unsettled, 0) +
     (engine === 'none' || engine === 'stopped' ? 0 : 1) +
-    (record.result?.okxUnsynced ? 1 : 0)
+    (record.result?.okxUnconfirmed ? 1 : 0)
   )
 }

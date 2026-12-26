@@ -54,7 +54,7 @@ export type LiveSourcesOptions = {
   /** 保险箱（桌面外壳经 init 交来的主密钥造的；开发入口是内存保险箱）。给了才有账户这一路，造出来就按已存的密钥连。 */
   vault?: SecretVault
   /** 账户的私有 REST / WebSocket 连哪里：开发入口连假 OKX；不给就是 OKX 官方的模拟盘。sideLookupTimeoutMs 只管括号单认腿前查 order-algo 的那一次请求（见 account/manager.ts），测试里缩短用。 */
-  account?: { baseUrl?: string; wsUrl?: string; sideLookupTimeoutMs?: number; fillRounds?: number; now?: () => number }
+  account?: { baseUrl?: string; wsUrl?: string; sideLookupTimeoutMs?: number; now?: () => number }
   /** 历史行情的块缓存（#394 PR 5），回放用。 */
   historyCache?: HistoryCache
   /** 行情连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
@@ -104,7 +104,6 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
         vault: options.vault,
         metas: loadMetas,
         sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
-        fillRounds: options.account?.fillRounds,
         now: options.account?.now,
         makeRest: (credentials, env) =>
           createOkxPrivateRest({

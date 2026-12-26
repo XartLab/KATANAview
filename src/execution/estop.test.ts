@@ -107,6 +107,21 @@ describe('急停清单归类', () => {
     expect(accounts[0]?.rows[0]?.reason).toBe('断线')
   })
 
+  it('台账还没跟上这个账户：不拿它当现在，按急停时交易所报的写；跟上了的，交易所说撤了就是撤了', () => {
+    const listed = done({
+      canceled: [order('a', 'E1', { state: 'canceled' })],
+      kept: [stop('S1')],
+      positions: [position],
+    })
+    const live: EstopLive = { orders: [row(order('a', 'E1'))], positions: [] }
+    const [behind] = estopAccounts(listed, { ...live, behind: new Set(['a']) })
+    expect(behind!.rows.map((item) => item.fate)).toEqual(['canceled', 'kept'])
+    expect(behind!.positions).toMatchObject([{ now: null, naked: false }])
+    const [current] = estopAccounts(listed, live)
+    expect(current!.rows[0]).toMatchObject({ fate: 'canceled' })
+    expect(current!.positions).toMatchObject([{ now: '0' }])
+  })
+
   it('台账没同步时不拿旧数当现在：待确认还是待确认，余仓不写现在的数量', () => {
     const [a] = estopAccounts({ ...result, failed: [] }, null)
     expect(a?.rows[0]).toMatchObject({ fate: 'pending', state: 'working' })

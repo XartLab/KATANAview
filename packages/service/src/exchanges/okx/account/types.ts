@@ -56,6 +56,9 @@ export type OkxOrderRaw = {
   reduceOnly?: string
   clOrdId: string
   instId: string
+  /** 以下两项只有直接读挂单时用。 */
+  instType?: string
+  posSide?: string
   side: string
   ordType: string
   state: string
@@ -66,6 +69,16 @@ export type OkxOrderRaw = {
   tag: string
   /** 随单挂的止盈止损被触发后的那张单带着算法单的客户端委托号（我们给的 attachAlgoClOrdId），没有是空串（#407，待核对）。 */
   algoClOrdId?: string
+  /** 同上，算法单号；普通下的单是空串。 */
+  algoId?: string
+  /** 挂着的单上随单的止盈止损（只有直接读挂单时用）。 */
+  attachAlgoOrds?: {
+    attachAlgoId?: string
+    attachAlgoClOrdId?: string
+    tpTriggerPx?: string
+    slTriggerPx?: string
+    sz?: string
+  }[]
   cTime: string
   uTime: string
   // 以下只在 orders 频道的推送里有：这一次推送对应的那一笔成交（没有成交时是空串）。
@@ -95,6 +108,26 @@ export type OkxFillRaw = {
   /** 手续费，负数是付出。 */
   fee: string
   ts: string
+}
+
+/**
+ * GET /trade/orders-algo-pending 的一行（只写用到的）。reduceOnly 是字符串 'true' / 'false'；closeFraction 是 '1' 时触发后平掉整个仓位
+ * （字段照 okx-api 的 AlgoOrderListItem，待模拟盘核对）。
+ */
+export type OkxPendingAlgoRaw = {
+  algoId: string
+  algoClOrdId?: string
+  instId: string
+  instType?: string
+  ordType: string
+  side: string
+  posSide?: string
+  sz: string
+  reduceOnly?: string
+  closeFraction?: string
+  triggerPx?: string
+  tpTriggerPx?: string
+  slTriggerPx?: string
 }
 
 /** orders-algo 频道推来的条件单状态（#1702；字段与 state 取值来自 okx-api 的类型，含义待核对）：我们认结束了的（canceled、order_failed）与触发了并说明哪一边的（effective、partially_effective 带 actualSide）。 */

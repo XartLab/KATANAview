@@ -4484,6 +4484,11 @@ msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
 
 #. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxRefusedClose"
+msgstr "OKX 拒了平仓单：{code} {detail}"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthRejected"
 msgstr "OKX 拒绝了订单簿订阅：{detail}"
@@ -4511,6 +4516,11 @@ msgstr "OKX 模拟盘"
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noDepthHistory"
 msgstr "OKX 没有公开的历史订单簿"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.noAnswer"
+msgstr "OKX 没有回话"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -15279,6 +15289,11 @@ msgid "execution.cancelAll.done"
 msgstr "撤了 {canceled} 张{requested}{failed}{kept}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.stillThere"
+msgstr "撤了几轮还有新的挂上来"
+
+#. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.cancelAll.name"
 msgstr "撤全部挂单"
@@ -19534,6 +19549,11 @@ msgstr "没生成：{0}"
 #: src/shell/settings/BackupSection.tsx
 msgid "没生成：{0}，{1}"
 msgstr "没生成：{0}，{1}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxNotConfirmed"
+msgstr "没能从 OKX 确认，请到交易所看"
 
 #. placeholder {0}: result.message
 #: src/shell/agents/PendingQueueDialog.tsx

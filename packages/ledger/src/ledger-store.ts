@@ -619,7 +619,8 @@ export function createLedger(deps: LedgerDeps) {
           ordered(
             [...data.reconcileRuns.values()]
               .filter((r) => byAccount(r.accountId) && inRange(r.at) && wanted(r.batchId))
-              .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)),
+              // 同一毫秒写了两条的按写的先后：「最近一次」不能认错
+              .sort((a, b) => a.at - b.at || a.rev - b.rev || (a.id < b.id ? -1 : 1)),
           ),
         )
       case 'orderProvenance':

@@ -569,10 +569,6 @@ msgstr "cron expression (minute hour day month weekday)"
 msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "Discord: Edit Channel → Integrations → Webhooks → New Webhook, then copy the Webhook URL."
 
-#: src/panels/run-center/EstopReport.tsx
-msgid "OKX 账户没同步，可能还有没看到的成交和挂单，请到交易所确认"
-msgstr "The OKX account is not synced. There may be fills and open orders not shown here. Check on the exchange"
-
 #. placeholder {0}: milliseconds(ms)
 #: src/panels/run-center/MonitorView.tsx
 msgid "P50 {0} 毫秒"
@@ -730,6 +726,10 @@ msgstr "Exchange: {0}"
 #: src/panels/run-center/EstopReport.tsx
 msgid "交易所单号"
 msgstr "Exchange order ID"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "交易所核对"
+msgstr "Exchange check"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "交易所止损单"
@@ -2551,6 +2551,10 @@ msgstr "The engine's strategy differs from the backtest:"
 msgid "引擎锁（{lock}）"
 msgstr "Engine lock ({lock})"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "张"
+msgstr "contracts"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
 msgstr "Reset"
@@ -3845,6 +3849,10 @@ msgstr "The engine did not answer, so the strategy may already be running. Look 
 msgid "没等到页面，没执行"
 msgstr "No page opened; not run"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "没能从 OKX 确认，请到交易所看"
+msgstr "Could not confirm with OKX. Check on the exchange"
+
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
 msgid "没能测试发送（{0}）"
@@ -4650,10 +4658,6 @@ msgstr "Account {account}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on account {account}."
-
-#: src/panels/run-center/EstopReport.tsx
-msgid "账户同步"
-msgstr "Account sync"
 
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"

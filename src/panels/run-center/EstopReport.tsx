@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { dec, formatAmount, type Ledger, type Order } from '@katanaview/ledger'
+import { dec, formatAmount, type Account, type Ledger, type Order, type ReconcileRun } from '@katanaview/ledger'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAccountNamesVersion } from '../../connections/connect/account-names'
@@ -77,7 +77,20 @@ export function useEstopAccounts(record: EstopRecord | null, execution: Executio
     if (!result) return []
     let live: EstopLive | null = null
     if (synced) {
-      live = { orders: ledger.queryAll({ kind: 'orders' }) as Order[], positions: readPositions(ledger) }
+      const runs = ledger.queryAll({ kind: 'reconcileRuns' }) as ReconcileRun[]
+      const unread = (account: string) =>
+        runs
+          .filter((run) => run.accountId === account && run.layer === 'trades')
+          .at(-1)
+          ?.gaps?.some((gap) => gap.kind === 'unread')
+      const accounts = (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
+        ({ id, external, venue }) => external?.provider === 'okx' && (venue?.link !== 'connected' || unread(id)),
+      )
+      live = {
+        orders: ledger.queryAll({ kind: 'orders' }) as Order[],
+        positions: readPositions(ledger),
+        behind: new Set(accounts.map((account) => account.id)),
+      }
     }
     return estopAccounts(result, live)
     // 台账是可变对象，读的输入是它的版本号
@@ -287,9 +300,9 @@ function Steps({
       >
         {parts.length > 0 ? parts.join(' · ') : t`没有挂单`}
       </Step>
-      {result.okxUnsynced && (
-        <Step tone="bad" name={t`账户同步`}>
-          {t`OKX 账户没同步，可能还有没看到的成交和挂单，请到交易所确认`}
+      {result.okxUnconfirmed && (
+        <Step tone="bad" name={t`交易所核对`}>
+          {t`没能从 OKX 确认，请到交易所看`}
         </Step>
       )}
     </ul>
@@ -411,6 +424,7 @@ function OrderRow({ row }: { row: EstopRow }) {
       <span className="kc-estop-fate">{fates[row.fate]}</span>
       <span className="kc-estop-what" title={order.instrument}>
         <b>{instrumentCode(order.instrument)}</b> {side} {type} {formatAmount(row.qty)}
+        {order.contracts && ` ${t`张`}`}
         {order.price ? ` @ ${formatAmount(order.price)}` : ''}
       </span>
       <time dateTime={new Date(row.at).toISOString()} title={formatDateTime(row.at)}>
@@ -443,6 +457,7 @@ function PositionRow({ holding }: { holding: EstopHolding }) {
       <span className="kc-estop-what" title={position.instrument}>
         <b>{instrumentCode(position.instrument)}</b> {short ? t`空` : t`多`}{' '}
         {formatAmount(position.qty.replace(/^-/, ''))}
+        {position.contracts && ` ${t`张`}`}
         {position.avgPrice ? ` @ ${formatAmount(position.avgPrice)}` : ''}
       </span>
       <span className="kc-estop-more">
