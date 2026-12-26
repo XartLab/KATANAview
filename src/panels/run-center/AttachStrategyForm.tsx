@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import {
   ENGINE_CAP_FIELDS,
+  previewAllowsStart,
   type EngineAttachCatalog,
   type EngineCatalogResult,
   type EngineCapField,
@@ -40,6 +41,9 @@ import {
   parseBudgetDraft,
   refusedParam,
   startRefusal,
+  createUnanswered,
+  engineTooOld,
+  limitsNotApplied,
   researchPrefill,
   suggestInstanceName,
   type BudgetDraft,
@@ -95,6 +99,8 @@ export function AttachStrategyForm({
   const [typedCaps, setTypedCaps] = useState<readonly EngineCapField[]>([])
   const [preview, setPreview] = useState<{ context: string; result: EnginePreviewResult } | null>(null)
   // 建议值只在换了策略、品种或参数时填一次
+  /** 人点了几次「重新预估」。 */
+  const [attempt, setAttempt] = useState(0)
   const [filledFor, setFilledFor] = useState<string | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
@@ -104,7 +110,11 @@ export function AttachStrategyForm({
   const [accepted, setAccepted] = useState(false)
   /** 中途断过：引擎可能重启过，策略清单要重读一遍才能启动。 */
   const [unverified, setUnverified] = useState(false)
-  if (open && blocked && !unverified) setUnverified(true)
+  if (open && blocked && !unverified) {
+    setUnverified(true)
+    // 重连上来的可能是另一个引擎，之前的预估不算数
+    setPreview(null)
+  }
   const listId = useId()
 
   const host = useContext(PanelHostContext)
@@ -145,8 +155,9 @@ export function AttachStrategyForm({
       ? null
       : JSON.stringify({ ...(JSON.parse(context) as object), ...(parsedCaps.ok ? parsedCaps.values : {}) })
   const shownPreview = preview && preview.context === context ? preview.result : null
-  // 预估还没回来不让点启动：点之前要看得到
-  const ready = complete && (context === null || shownPreview !== null) && (differences.length === 0 || accepted)
+  // 引擎给出预估才让点启动；没回来、超时、断线、引擎太旧都不行。参数还填错着（context 为空）时留着能点，点了把错写到字段下
+  const estimated = previewAllowsStart(shownPreview)
+  const ready = complete && (context === null || estimated) && (differences.length === 0 || accepted)
 
   const askPreview = useEffectEvent(async (asked: string, input: EnginePreviewInput, live: () => boolean) => {
     const result = await store.preview(input)
@@ -159,7 +170,7 @@ export function AttachStrategyForm({
   })
 
   useEffect(() => {
-    if (!open || context === null || request === null) return
+    if (!open || blocked || unverified || context === null || request === null) return
     let live = true
     const timer = setTimeout(() => {
       void askPreview(context, JSON.parse(request) as EnginePreviewInput, () => live)
@@ -168,7 +179,7 @@ export function AttachStrategyForm({
       live = false
       clearTimeout(timer)
     }
-  }, [open, context, request])
+  }, [open, blocked, unverified, context, request, attempt])
 
   const suggestedFields = ENGINE_CAP_FIELDS.filter(
     (field) =>
@@ -268,6 +279,7 @@ export function AttachStrategyForm({
       ...(required.ok ? {} : (required.errors as Errors)),
     }
     if (Object.keys(local).length > 0) return setErrors(local)
+    if (!estimated) return
     setBusy(true)
     const result = await store.create({
       catalogId: entry.id,
@@ -284,7 +296,10 @@ export function AttachStrategyForm({
       onOpenChange(false)
       return
     }
-    if ('error' in result && result.error === 'invalid' && result.fields) {
+    if (result.error === 'unanswered') return setNotice(createUnanswered())
+    if (result.error === 'limits_unsupported') return setNotice(engineTooOld())
+    if (result.error === 'limits_not_applied') return setNotice(limitsNotApplied(result))
+    if (result.error === 'invalid' && result.fields) {
       setErrors(
         Object.fromEntries(Object.entries(result.fields).map(([key, text]) => [key, attachFieldError(key, text)])),
       )
@@ -489,7 +504,14 @@ export function AttachStrategyForm({
             )}
             <fieldset className="kc-run-fields">
               <legend>{t`启动预估与限额（两项必填）`}</legend>
-              <PreviewEstimate result={shownPreview} pending={context !== null && shownPreview === null} />
+              <PreviewEstimate
+                result={shownPreview}
+                pending={context !== null && shownPreview === null}
+                onRetry={() => {
+                  setPreview(null)
+                  setAttempt((count) => count + 1)
+                }}
+              />
               <CapInputs
                 draft={caps}
                 errors={errors as CapValues}

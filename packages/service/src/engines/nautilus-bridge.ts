@@ -46,7 +46,7 @@ import {
   type EngineOrderIntent,
   type EngineOrderRejectRecord,
 } from '@katanaview/market/wire/engine-orders'
-import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
+import { compareDecimal, type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import type { Trading } from '../trading/ops.ts'
 import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
@@ -66,6 +66,8 @@ export type EngineBridgeOptions = {
   relax: RelaxRules
   /** 额度的存档；不给就只在内存里（测试）。 */
   budgetStorage?: BudgetStorage
+  /** 重新接上引擎后等多久再对齐台账仓位，毫秒（测试改短）。 */
+  realignSettleMs?: number
   now?: () => number
   log?: (message: string, error?: unknown) => void
 }
@@ -100,9 +102,23 @@ const wireCaps = (caps: Caps): Record<string, string> =>
       return value === undefined ? [] : [[ENGINE_CAP_WIRE[field], wireAmount(value)]]
     }),
   )
+/** 引擎报的实例限额跟要的一不一样：只看要了的项，按数值比。 */
+const capsApplied = (own: Record<EngineCapField, string | null> | undefined, asked: Caps): boolean =>
+  ENGINE_CAP_FIELDS.every((field) => {
+    const value = asked[field]
+    if (value === undefined) return true
+    const actual = own?.[field]
+    return actual != null && compareDecimal(actual, value) === 0
+  })
 const wireFields = (fields: readonly EngineCapField[]) => fields.map((field) => ENGINE_CAP_WIRE[field])
 
-type CommandResult = EngineStopResult & { instance?: string; message?: string; loosens?: string[] }
+/** unanswered：指令发出去了，没等到回执（超时或断线），引擎可能已经照做。 */
+type CommandResult = EngineStopResult & {
+  instance?: string
+  message?: string
+  loosens?: string[]
+  unanswered?: true
+}
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
@@ -132,6 +148,13 @@ export function engineFromEnv(
 const TRADE_LOCK_REASON = '交易锁'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（#1479：回撤碰线服务替人暂停），不是界面文案
 const DRAWDOWN_REASON = '回撤到线'
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（挂上后限额对不上，服务替人暂停），不是界面文案
+const LIMITS_REASON = '限额没生效'
+/** k-atana preview.py 说这个策略没有预估的原话；引擎有限额，只是算不出下单量。 */
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 对引擎的原话
+const NO_ESTIMATE = '暂不支持预估'
+/** 重新接上引擎以后等这么久再拿它的仓位改台账：刚起来的引擎前几帧仓位可能还没读全。起步值。 */
+const REALIGN_SETTLE_MS = 5_000
 
 export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const url = options.url ?? ENGINE_BRIDGE_URL
@@ -141,6 +164,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const now = options.now ?? Date.now
   const stopTimeoutMs = options.stopTimeoutMs ?? 5000
   // 依据：k-atana 办一次挂策略最长 10 秒校验 + 8 秒等品种行情 + 10 秒登记启动（snapshot.create_command，本机实测 2~3 秒），这里留 30 秒。
+  const realignSettleMs = options.realignSettleMs ?? REALIGN_SETTLE_MS
   const attachTimeoutMs = options.attachTimeoutMs ?? 30_000
   const listeners = new Set<(view: EngineView) => void>()
   const budgets = createInstanceBudgets({
@@ -193,6 +217,16 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       fillsWaiting = done
     })
   }
+  /** 中间漏过帧（断线、引擎重启、有帧没读成）：漏掉的成交先从引擎的全历史补，还差的再以它的仓位为准对齐台账。 */
+  let realignAt: number | null = null
+  const ledgerGap = () => {
+    realignAt = null
+    gap = true
+    ledgerKey = ''
+    historyReady = false
+    history = null
+  }
+  let gap = true
   const loadHistory = async (): Promise<EngineFill[] | null> => {
     const all = new Map<string, EngineFill>()
     let after = 0
@@ -228,7 +262,12 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const toLedger = (snapshot: EngineSnapshot) => {
     if (!ledger) return
     const key = reportKey(snapshot)
-    if (key === ledgerKey && now() - ledgerAt < LEDGER_REFRESH_MS) return
+    if (gap) {
+      gap = false
+      realignAt = now() + realignSettleMs
+    }
+    const realign = realignAt !== null && now() >= realignAt
+    if (!realign && key === ledgerKey && now() - ledgerAt < LEDGER_REFRESH_MS) return
     if (snapshot.fillsTruncated && !historyReady) {
       if (!historyBusy && now() >= historyRetryAt) void backfill(ledger)
       return
@@ -244,11 +283,12 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     ledgerAt = now()
     ledgerIdentity = report.identity
     ledger.addSpecs(report.specs)
-    ledger.reports.snapshot(report.identity, report.data)
+    ledger.reports.snapshot(report.identity, realign ? { ...report.data, realign: true } : report.data)
+    if (realign) realignAt = null
   }
   const ledgerGone = () => {
     if (ledger && ledgerIdentity) ledger.reports.link(ledgerIdentity, 'disconnected', false)
-    ledgerKey = ''
+    ledgerGap()
   }
   const guards = (next: Pick<EngineView, 'snapshot'>): EngineView['accountGuards'] => {
     if (!orders || !next.snapshot) return undefined
@@ -295,7 +335,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     previewWaiting = previewWaiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
   }
+  /** 超时没等到回执的启动指令（回执只按名字对）：回执还可能晚到，同名的先不许再发。断线后旧回执不会再来，清空。 */
+  const lateCreates = new Set<string>()
   const settle = (result: CommandResult, key?: string) => {
+    if (key === undefined) lateCreates.clear()
+    else lateCreates.delete(key)
     const pending = waiting.filter((item) => key === undefined || item.key === key)
     waiting = waiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
@@ -322,12 +366,32 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       }
       const timer = setTimeout(() => {
         waiting = waiting.filter((other) => other !== item)
+        if (command.type === 'instance.create') lateCreates.add(key)
         resolve({
           ok: false,
           message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
+          unanswered: true,
         })
       }, timeoutMs)
       waiting.push(item)
+    })
+  }
+
+  /** 等快照报出实例的限额：对上了是 true；到点还对不上，返回引擎报的（没报是 null）。 */
+  const limitsSeen = (id: string, asked: Caps): Promise<true | Record<EngineCapField, string | null> | null> => {
+    const own = () => view.snapshot?.instances.find((item) => item.id === id)?.ownLimits
+    if (capsApplied(own(), asked)) return Promise.resolve(true)
+    return new Promise((resolve) => {
+      const done = (result: true | Record<EngineCapField, string | null> | null) => {
+        clearTimeout(timer)
+        listeners.delete(check)
+        resolve(result)
+      }
+      const check = () => {
+        if (capsApplied(own(), asked)) done(true)
+      }
+      const timer = setTimeout(() => done(own() ?? null), stopTimeoutMs)
+      listeners.add(check)
     })
   }
 
@@ -464,7 +528,13 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           }
           const { id, ok, message, preview } = parsed.data
           return settlePreview(
-            ok ? { ok: true, preview } : { ok: false, message: message ?? 'the engine gave no reason' },
+            ok
+              ? { ok: true, preview }
+              : {
+                  ok: false,
+                  message: message ?? 'the engine gave no reason',
+                  ...(message?.includes(NO_ESTIMATE) ? { kind: 'no_estimate' as const } : {}),
+                },
             id ?? undefined,
           )
         }
@@ -499,7 +569,12 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             return settleCatalog({ ok: false, message: reason })
           // 不认识 preview 的旧引擎回 error
           if (previewWaiting.length > 0 && typeof reason === 'string')
-            return settlePreview({ ok: false, message: reason })
+            return settlePreview({
+              ok: false,
+              message: reason,
+              // 「不认识的指令: 'preview'」：引擎没有这条指令，也就没有限额
+              ...(reason.includes('preview') ? { kind: 'too_old' as const } : {}),
+            })
           if (fillsWaiting && typeof reason === 'string') return fillsWaiting({ ok: false, message: reason })
           return options.log?.(`engine bridge replied with an error: ${text.slice(0, 200)}`)
         }
@@ -517,6 +592,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         const snapshot = engineSnapshotSchema.safeParse(frame)
         if (!snapshot.success) {
           options.log?.('engine bridge snapshot has the wrong shape', snapshot.error)
+          ledgerGap()
           return publish({
             ...view,
             message: `engine bridge snapshot has the wrong shape (protocol version mismatch?): ${detail(snapshot.error)}`,
@@ -537,7 +613,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
       },
       close: (info) => {
-        settle({ ok: false, message: 'lost the connection to the engine before the command was acknowledged' })
+        settle({
+          ok: false,
+          message: 'lost the connection to the engine before the command was acknowledged',
+          unanswered: true,
+        })
         settleCatalog({ ok: false, message: 'lost the connection to the engine before it answered' })
         settlePreview({ ok: false, message: 'lost the connection to the engine before it answered' })
         fillsWaiting?.({ ok: false, message: 'lost the connection to the engine' })
@@ -633,9 +713,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     },
     attachLedger(target) {
       ledger = target
-      ledgerKey = ''
-      historyReady = false
-      history = null
+      ledgerGap()
       if (view.snapshot) toLedger(view.snapshot)
     },
     async confirmBudget(id) {
@@ -645,7 +723,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     },
     async tradeLocked() {
       const trading = (view.snapshot?.instances ?? []).filter(
-        (item) => item.state === 'running' || item.state === 'entries_stopped',
+        (item) => item.state === 'running' || item.state === 'entries_stopped' || item.state === 'unknown',
       )
       lockStop = undefined
       publish(view)
@@ -680,6 +758,21 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
       // 目录可能异步返回，在发出创建命令前复核交易锁（与恢复实例相同）。
       if (orders?.locked()) return { ok: false, message: 'trading is locked; unlock before creating an instance' }
+      const capped = input.maxNotional !== undefined || input.maxPositionNotional !== undefined
+      // 不认识限额的旧引擎会照样启动、把限额悄悄丢掉：它的实例都不带 own_limits。
+      const running = view.snapshot?.instances ?? []
+      if (capped && running.length > 0 && running.every((item) => item.ownLimits === undefined))
+        return {
+          ok: false,
+          error: 'limits_unsupported',
+          message: 'this engine does not support instance limits; upgrade it first',
+        }
+      if (lateCreates.has(`instance.create|${input.name}`))
+        return {
+          ok: false,
+          error: 'unanswered',
+          message: 'an earlier request to create this instance is still unanswered; check the run center first',
+        }
       const result = await send(
         {
           type: 'instance.create',
@@ -693,13 +786,32 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         'create',
         attachTimeoutMs,
       )
-      if (!result.ok) return result
+      if (!result.ok) {
+        // 引擎可能已经挂上了：如实说没等到，请人去核对，不在后台猜哪个实例是它
+        return { ok: false, message: result.message, ...(result.unanswered ? { error: 'unanswered' as const } : {}) }
+      }
       const id = result.instance ?? input.name
-      if (!input.budget) return { ok: true, id }
       // 新实例还没出现在帧里（下一帧才带），额度直接记下：新增不是放宽，立刻生效。
-      const budget = budgets.set(id, input.budget)
-      publish(view)
-      return { ok: true, id, budget }
+      const budget = input.budget ? budgets.set(id, input.budget) : undefined
+      if (budget) publish(view)
+      if (capped) {
+        // 回执说好不算数，看快照里引擎真记下的限额；对不上就替人暂停。
+        const applied = await limitsSeen(id, input)
+        if (applied !== true) {
+          const paused = await send({ type: 'instance.pause', id, reason: LIMITS_REASON }, 'pause')
+          return {
+            ok: false,
+            error: 'limits_not_applied',
+            id,
+            applied,
+            paused: paused.ok,
+            message: paused.ok
+              ? 'the engine did not apply the requested limits; the instance was paused'
+              : paused.message,
+          }
+        }
+      }
+      return budget ? { ok: true, id, budget } : { ok: true, id }
     },
     preview(input) {
       const id = `preview-${++previewCount}`

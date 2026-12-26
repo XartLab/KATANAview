@@ -52,6 +52,7 @@ const EXPECTED: Record<
     stopped: null,
     error: null,
     needs_setup: null,
+    unknown: null,
   },
   stop_entries: {
     running: 'entries_stopped',
@@ -61,6 +62,7 @@ const EXPECTED: Record<
     stopped: null,
     error: null,
     needs_setup: null,
+    unknown: null,
   },
   resume: {
     running: null,
@@ -70,6 +72,7 @@ const EXPECTED: Record<
     stopped: null,
     error: null,
     needs_setup: null,
+    unknown: null,
   },
   stop: {
     running: 'stopped',
@@ -79,6 +82,7 @@ const EXPECTED: Record<
     stopped: null,
     error: 'stopped',
     needs_setup: 'stopped',
+    unknown: null,
   },
 }
 
