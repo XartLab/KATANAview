@@ -66,6 +66,8 @@ export type BacktestRequest = {
   exits?: BacktestExits
   /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
   benchmark?: { source: string; symbol: string; interval: string | null }
+  /** 同向调仓按净变化量收费、不算平仓。只有参数优化要；图上的回测不给。 */
+  netRebalance?: boolean
 }
 
 /** 参数优化里的一组（#1105）：整段、样本内、样本外三份读数；ms 是这一组跑了多久。跑不出来的只有 error。 */

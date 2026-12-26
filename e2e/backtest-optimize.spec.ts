@@ -83,6 +83,7 @@ test('backtest-optimize', async ({ page }) => {
   await expect(dearer).not.toHaveText(cheap, { useInnerText: true })
   await table.locator('[data-row]').nth(3).click()
   await expect(report.getByText('手续费每笔成交 0.1% · 没算滑点 · 没算资金费')).toBeVisible()
+  await expect(report.getByText('图上那份报告不算这里填的成本')).toBeVisible()
   await expect(finalEquity(report)).toBeVisible({ timeout: 30_000 })
   await report.getByRole('button', { name: '返回优化结果' }).click()
   await report.getByRole('button', { name: '看最好的一组' }).click()

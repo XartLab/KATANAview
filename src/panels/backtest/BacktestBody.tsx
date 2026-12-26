@@ -221,7 +221,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         ))}
       {outdated && run.status.kind === 'done' && (
         <p className="kc-backtest-note">
-          {t`图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉。`}
+          {t`图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。`}
         </p>
       )}
       {failure && <p role="alert">{failure}</p>}

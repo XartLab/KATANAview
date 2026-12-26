@@ -151,6 +151,39 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
     COMPILE_TIMEOUT,
   )
 
+  it(
+    '同向调仓只按差额收费、不算平仓；看某一组的完整报告是同一个数，不要求时照原样',
+    async () => {
+      // 每根收盘换一次目标：4、6、3 手轮着来，最后清空。
+      const steps = `let index = 0
+let held: f64 = 0
+export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {
+  const target: f64 = index >= 8 ? 0 : index % 3 == 0 ? 4 : index % 3 == 1 ? 6 : 3
+  index++
+  if (target == held) return
+  if (held > 0) strategyClose(0)
+  if (target > 0) strategyEntry(0, 1, target)
+  held = target
+}`
+      const flat = bars.slice(0, 12).map((bar) => [bar[0]!, 100, 100, 100, 100, 1e6])
+      const strategy = { ...base.strategy, commission_percent: 1, slippage_ticks: 0 }
+      const body = { source: steps, slots: 0, bars: flat, strategy, tickSize: '0.1', qtyStep: '0' }
+      const basis = { ...stats, split: 10 }
+      const single = async (extra: object) =>
+        JSON.parse((await post('/research/backtest', { ...body, inputs: [0], ...extra })).body) as StrategyResult
+      const row = lines(
+        (await post('/research/optimize', { ...body, combos: [[0]], stats: basis, netRebalance: true })).body,
+      )[1]!
+      // 仓位 4 6 3 4 6 3 4 6 0：一共变动 4+2+3+1+2+3+1+2+6 = 24 手，价 100，费率 1%。
+      expect(row.whole).toMatchObject({ trades: 1, profit: -24 })
+      const net = await single({ netRebalance: true })
+      expect([net.equity.at(-1), net.trades.length]).toEqual([10_000 - 24, 1])
+      const raw = await single({})
+      expect([raw.equity.at(-1), raw.trades.length]).toEqual([10_000 - 72, 8])
+    },
+    COMPILE_TIMEOUT,
+  )
+
   it('写坏了回 400 并说是哪一项', async () => {
     const field = async (body: object) => {
       const reply = await post('/research/optimize', { ...base, combos, stats, ...body })
@@ -161,6 +194,7 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
     expect(await field({ combos: Array.from({ length: MAX_COMBOS + 1 }, () => [1, 2]) })).toEqual([400, 'combos'])
     expect(await field({ stats: { ...stats, split: bars.length } })).toEqual([400, 'stats'])
     expect(await field({ tickSize: 'x' })).toEqual([400, 'strategy'])
+    expect(await field({ netRebalance: 1 })).toEqual([400, 'netRebalance'])
   })
 
   it('断开就停：后面排队的那次马上轮到', async () => {

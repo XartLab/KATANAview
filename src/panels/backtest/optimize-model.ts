@@ -83,14 +83,18 @@ export function expand(axes: readonly Axis[], current: readonly number[]): numbe
 export const OBJECTIVES = ['profit', 'sharpe', 'profitFactor', 'returnToDrawdown', 'drawdown'] as const
 export type Objective = (typeof OBJECTIVES)[number]
 
-/** 只在优化里算的成本：手续费是每笔成交额的百分比，滑点是跳数。null 是照图上的设置。 */
-export type Costs = { commission: number; slippage: number }
+/** 只在优化里算的成本：手续费是每笔成交额的百分比，滑点是跳数。没填的那项是 null，照图上的设置。 */
+export type Costs = { commission: number | null; slippage: number | null }
 export const withCosts = (request: BacktestRequest, costs: Costs | null): BacktestRequest =>
   costs === null
     ? request
     : {
         ...request,
-        strategy: { ...request.strategy, commission_percent: costs.commission, slippage_ticks: costs.slippage },
+        strategy: {
+          ...request.strategy,
+          commission_percent: costs.commission ?? request.strategy.commission_percent,
+          slippage_ticks: costs.slippage ?? request.strategy.slippage_ticks,
+        },
       }
 
 /** 目标值，一律越大越好（回撤是 ≤ 0 的比例，越接近 0 越好）；没有上限是 Infinity，算不出来是 null（O4）。 */

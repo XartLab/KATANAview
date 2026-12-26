@@ -8,16 +8,8 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/backtest/OptimizeView.tsx
-msgid "。只在优化里算，图上那份报告不变，用回图上的也只有参数。"
-msgstr "。只在优化里算，图上那份报告不变，用回图上的也只有参数。"
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "。成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。"
-msgstr "。成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。"
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "。成本少算了，结果比实际好看，交易越频繁差得越多。"
-msgstr "。成本少算了，结果比实际好看，交易越频繁差得越多。"
+msgid "。"
+msgstr "。"
 
 #. placeholder {0}: textOf(resolved.source.name)
 #. placeholder {1}: resolved.instrument.code
@@ -683,6 +675,10 @@ msgstr "取消"
 msgid "口径"
 msgstr "口径"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "只在优化里算，图上那份报告不变，用回图上的也只有参数。"
+msgstr "只在优化里算，图上那份报告不变，用回图上的也只有参数。"
+
 #. placeholder {0}: input.min
 #. placeholder {1}: input.max
 #: src/panels/backtest/OptimizeView.tsx
@@ -692,6 +688,14 @@ msgstr "只能在 {0} 到 {1} 之间"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
 msgstr "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数会不一样。"
+msgstr "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数会不一样。"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓。"
+msgstr "同向加减仓只按差额收费，从空仓到清空算一笔平仓。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "名次"
@@ -831,8 +835,12 @@ msgid "图上现在是 {chartBars} 根，新的没算进来，重新优化才有
 msgstr "图上现在是 {chartBars} 根，新的没算进来，重新优化才有。"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉。"
-msgstr "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉。"
+msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
+msgstr "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "图上那份报告不算这里填的成本，用回图上后收益和笔数会不一样。"
+msgstr "图上那份报告不算这里填的成本，用回图上后收益和笔数会不一样。"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "图工具"
@@ -1035,6 +1043,14 @@ msgstr "慢线长度"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "成交约束"
 msgstr "成交约束"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。"
+msgstr "成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "成本少算了，结果比实际好看，交易越频繁差得越多。"
+msgstr "成本少算了，结果比实际好看，交易越频繁差得越多。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "截至期末未恢复"

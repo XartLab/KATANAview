@@ -35,8 +35,8 @@ export type OptimizeJob = {
 export type OptimizeEntry = {
   ranges: Record<string, Range>
   objective: Objective
-  /** 只在优化里算的手续费和滑点；null 是照图上的设置。 */
-  costs: Costs | null
+  /** 只在优化里算的手续费和滑点，和是给哪个品种填的；null 是照图上的设置。读用 costsOf。 */
+  costs: (Costs & { symbol: string }) | null
   job: OptimizeJob | null
   /** 试跑一组要多久、这台机器最多开几个线程；没试过是 null。key 是试的哪一份（策略、品种、参数），bars 是当时几根 K 线。 */
   probe: { key: string; ms: number; limit: number; bars: number } | null
@@ -60,6 +60,10 @@ let entries: ReadonlyMap<string, OptimizeEntry> = new Map()
 const listeners = new Set<() => void>()
 const running = new Map<string, AbortController>()
 export const optimizeEntry = (key: string): OptimizeEntry => entries.get(key) ?? EMPTY
+
+/** 这个品种填过的成本。费率和一跳多大都跟着品种，别的品种填的不拿来用。 */
+export const costsOf = ({ costs }: OptimizeEntry, symbol: string): Costs | null =>
+  costs?.symbol === symbol ? costs : null
 
 export function updateOptimize(key: string, change: Partial<OptimizeEntry>) {
   entries = new Map(entries).set(key, { ...optimizeEntry(key), ...change })
@@ -165,7 +169,9 @@ export async function startOptimize(
   running.set(key, abort)
   subjects.set(key, onChart(run.chartId, run.layerId))
   // 拷一份：从头到尾用开始那一刻的行情。
-  const request = withCosts({ ...run.request, bars: run.request.bars.map((bar) => ({ ...bar })) }, costs)
+  const bars = run.request.bars.map((bar) => ({ ...bar }))
+  // 引擎按仓位差下单，成本和笔数也按这个口径算（决策记录 0065）。
+  const request = withCosts({ ...run.request, bars, netRebalance: true }, costs)
   const same = (combo: readonly number[]) => combo.every((value, index) => value === request.inputs[index])
   const at = grid.findIndex(same)
   const combos = at < 0 ? [...grid, [...request.inputs]] : grid

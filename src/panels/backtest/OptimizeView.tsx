@@ -32,6 +32,7 @@ import {
 } from './optimize-model'
 import {
   cancelOptimize,
+  costsOf,
   drift,
   followCharts,
   probe,
@@ -71,6 +72,7 @@ export function OptimizeView({
   const { store } = usePanelHost()
   useEffect(() => followCharts(store), [store])
   const entry = useOptimize(run.key)
+  const costs = costsOf(entry, run.symbol)
   const layer = chart.config.layers.find((item) => item.id === run.layerId)
   const script = layer?.script
   const parsed = script ? parseScript(script) : null
@@ -171,7 +173,12 @@ export function OptimizeView({
           <span className="kc-backtest-title">{comboText(job.combos[preview.index]!)}</span>
           {apply(job.combos[preview.index]!)}
         </div>
-        <p className="kc-backtest-note">{costText(job.request)}</p>
+        <p className="kc-backtest-note">
+          {costText(job.request)}
+          {t`。`}
+          {!job.request.ashare && t`同向加减仓只按差额收费，从空仓到清空算一笔平仓。`}
+          {t`图上那份报告不算这里填的成本，用回图上后收益和笔数会不一样。`}
+        </p>
         {report(preview.run)}
       </>
     )
@@ -194,19 +201,19 @@ export function OptimizeView({
           })
           // 用了哪些范围记下来：之后应用参数，范围不跟着重新居中。
           updateOptimize(run.key, { ranges })
-          void startOptimize(run.key, run, axes, expand(axes, current), riskFree, entry.costs)
+          void startOptimize(run.key, run, axes, expand(axes, current), riskFree, costs)
         }}
       />
       <CostSettings
         request={request}
-        costs={entry.costs}
+        costs={costs}
         disabled={running}
-        onCosts={(costs) => updateOptimize(run.key, { costs })}
+        onCosts={(next) => updateOptimize(run.key, { costs: { ...next, symbol: run.symbol } })}
       />
       {job && (
         <OptimizeResults
           job={job}
-          changed={drift(job, run, { inputs, riskFree, costs: entry.costs })}
+          changed={drift(job, run, { inputs, riskFree, costs })}
           chartBars={request.bars.length}
           tried={entry.tried.count}
           objective={entry.objective}
@@ -387,7 +394,14 @@ function CostSettings({
     slippage !== request.strategy.slippage_ticks
   // 不知道最小价位时滑点加不上。
   const tick = Number(request.tickSize) > 0 ? request.tickSize : null
-  const set = (change: Partial<Costs>) => onCosts({ commission, slippage, ...change })
+  // 填得跟图上一样就是没另填，继续跟着图上走。
+  const set = (change: Partial<Costs>) => {
+    const next = { commission: costs?.commission ?? null, slippage: costs?.slippage ?? null, ...change }
+    onCosts({
+      commission: next.commission === request.strategy.commission_percent ? null : next.commission,
+      slippage: next.slippage === request.strategy.slippage_ticks ? null : next.slippage,
+    })
+  }
   return (
     <>
       <div className="kc-backtest-bar" role="group" aria-label={t`优化时计入的成本`}>
@@ -430,11 +444,13 @@ function CostSettings({
       </div>
       <p className="kc-backtest-note" data-costs={missing ? 'missing' : 'counted'}>
         {costText(withCosts(request, costs))}
+        {t`。`}
         {missing &&
           (request.ashare
-            ? t`。成本少算了，结果比实际好看，交易越频繁差得越多。`
-            : t`。成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。`)}
-        {extra && t`。只在优化里算，图上那份报告不变，用回图上的也只有参数。`}
+            ? t`成本少算了，结果比实际好看，交易越频繁差得越多。`
+            : t`成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。`)}
+        {!request.ashare && t`同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数会不一样。`}
+        {extra && t`只在优化里算，图上那份报告不变，用回图上的也只有参数。`}
       </p>
     </>
   )

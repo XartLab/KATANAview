@@ -29,7 +29,7 @@ import type { SourceHub } from '../sources.ts'
 import type { ResearchSource, ScanAsset, ScanMember } from './market-data.ts'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { scanSet, type LimitRuleOf } from './scan-set.ts'
-import type { ScriptRunner, StatsOptions } from './script-runner.ts'
+import type { RunSettings, ScriptRunner, StatsOptions } from './script-runner.ts'
 import { MAX_COMBOS, OPTIMIZE_THREADS, optimize } from './optimize.ts'
 import { loaderFor, resolveUniverse, type UniverseRequest } from './universe.ts'
 
@@ -104,7 +104,7 @@ function readBars(value: unknown): StrategyBar[] | null {
   return bars
 }
 
-function readSettings(body: Record<string, unknown>): StrategySettings | null {
+function readSettings(body: Record<string, unknown>): RunSettings | null {
   const { strategy, tickSize, qtyStep } = body
   if (!isRecord(strategy) || typeof tickSize !== 'string' || typeof qtyStep !== 'string') return null
   if (!DECIMAL.test(tickSize) || !DECIMAL.test(qtyStep)) return null
@@ -223,6 +223,9 @@ function readRun(body: Record<string, unknown>) {
   }
   const exits = readExits(body.exits)
   if (exits === null) return { ok: false, field: 'exits' } as const
+  if (body.netRebalance !== undefined && typeof body.netRebalance !== 'boolean')
+    return { ok: false, field: 'netRebalance' } as const
+  settings.netRebalance = body.netRebalance === true
   if (exits) settings.exits = { ...exits, days: settings.ashare?.days ?? tradingDayIndex(bars) }
   return { ok: true, bars, settings, fees } as const
 }

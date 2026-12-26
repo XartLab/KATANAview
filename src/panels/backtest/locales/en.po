@@ -8,16 +8,8 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/backtest/OptimizeView.tsx
-msgid "。只在优化里算，图上那份报告不变，用回图上的也只有参数。"
-msgstr ". Counted only while optimizing: the report on the chart stays the same, and only the parameters go back to the chart."
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "。成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。"
-msgstr ". Some costs are missing, so results look better than reality, and more so the more often it trades. Enter your account's rates, then optimize again."
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "。成本少算了，结果比实际好看，交易越频繁差得越多。"
-msgstr ". Costs are understated, so results look better than reality, more so the more often it trades."
+msgid "。"
+msgstr ". "
 
 #. placeholder {0}: textOf(resolved.source.name)
 #. placeholder {1}: resolved.instrument.code
@@ -683,6 +675,10 @@ msgstr "Cancel"
 msgid "口径"
 msgstr "Basis"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "只在优化里算，图上那份报告不变，用回图上的也只有参数。"
+msgstr " Counted only while optimizing: the report on the chart stays the same, and only the parameters go back to the chart."
+
 #. placeholder {0}: input.min
 #. placeholder {1}: input.max
 #: src/panels/backtest/OptimizeView.tsx
@@ -692,6 +688,14 @@ msgstr "Must be between {0} and {1}"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
 msgstr ""
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓，跟图上报告的笔数会不一样。"
+msgstr " Adding to or trimming a position is charged only on the difference, and one trade runs from flat to flat, so trade counts differ from the chart report."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "同向加减仓只按差额收费，从空仓到清空算一笔平仓。"
+msgstr " Adding to or trimming a position is charged only on the difference, and one trade runs from flat to flat."
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "名次"
@@ -831,8 +835,12 @@ msgid "图上现在是 {chartBars} 根，新的没算进来，重新优化才有
 msgstr " The chart now has {chartBars} bars. Optimize again to include the change."
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉。"
-msgstr "The momentum strategy on the chart is an older or edited script, so it can't be started. Choose Select strategy to add it again, then delete the old layer."
+msgid "图上的动量策略是旧版本或改过的脚本，不能启动。点「选择策略」重新选一次，再把旧的那个图层删掉；自己改过的先另存。"
+msgstr "The momentum strategy on the chart is an older or edited script, so it can't be started. Choose Select strategy to add it again, then delete the old layer. If you edited it yourself, save a copy first."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "图上那份报告不算这里填的成本，用回图上后收益和笔数会不一样。"
+msgstr " The report on the chart leaves out the costs entered here, so returns and trade counts will differ once you use these parameters."
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "图工具"
@@ -1035,6 +1043,14 @@ msgstr "Slow length"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "成交约束"
 msgstr "Fill constraints"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "成本少算了，结果比实际好看，交易越频繁差得越多：按你账户的费率填上再优化。"
+msgstr " Some costs are missing, so results look better than reality, and more so the more often it trades. Enter your account's rates, then optimize again."
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "成本少算了，结果比实际好看，交易越频繁差得越多。"
+msgstr " Some costs are missing, so results look better than reality, and more so the more often it trades."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "截至期末未恢复"

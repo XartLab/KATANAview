@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { research, type BacktestRequest } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import { cancelOptimize, drift, followCharts, optimizeEntry as read, startOptimize } from './optimize-store'
+import { cancelOptimize, costsOf, drift, followCharts, optimizeEntry as read, startOptimize } from './optimize-store'
 
 const DAY = 86_400_000
 const bars = Array.from({ length: 10 }, (_, at) => ({ time: at * DAY, open: 1, high: 1, low: 1, close: 1, volume: 1 }))
@@ -114,6 +114,7 @@ describe('参数优化的运行状态', () => {
     expect(sent.bars).toEqual(bars)
     expect(sent.strategy).toMatchObject({ commission_percent: 0.05, slippage_ticks: 2 })
     expect(own.strategy).toEqual({})
+    expect([sent.netRebalance, own.netRebalance]).toEqual([true, undefined])
     expect(stats).toMatchObject({ riskFreePercent: 3.5, split: 7 })
   })
 
@@ -159,6 +160,8 @@ describe('参数优化的运行状态', () => {
         return { unsubscribe: () => {} }
       },
     } as never)
+    // 换到别的工作区：图在另一个工作区里，优化照跑，结果还在。
+    const away = [chart({ id: 'elsewhere' })]
     const cases = [[chart({ symbol: 'Y' })], [chart({}, [{ ...layer, script: 'T' }])], [chart({}, [])], []]
     for (const [at, gone] of cases.entries()) {
       state = board([chart()])
@@ -167,6 +170,8 @@ describe('参数优化的运行状态', () => {
       const started = startOptimize('c:l', own, axes, [[5, 21]], 2, null)
       state = board([chart({}, [{ ...layer, params: { fast: 5 }, hidden: true }])])
       notify()
+      state = { workspace: { workspaces: [...board(away).workspace.workspaces, ...state.workspace.workspaces] } }
+      notify()
       expect(read('c:l').job?.state).toBe('running')
       state = board(gone)
       notify()
@@ -174,6 +179,13 @@ describe('参数优化的运行状态', () => {
       expect(aborted.at(-1)).toBe(`case ${at}`)
       expect(read('c:l').job).toBeNull()
     }
+  })
+
+  it('填过的成本只认当时的品种：换品种就不用，换回来还在', () => {
+    const entry = { ...read('none'), costs: { symbol: 'X', commission: 0.05, slippage: null } }
+    expect(costsOf(entry, 'X')).toMatchObject({ commission: 0.05, slippage: null })
+    expect(costsOf(entry, 'Y')).toBeNull()
+    expect(costsOf(read('none'), 'X')).toBeNull()
   })
 
   it('半路断了：写成出错，已经到的行还在', async () => {

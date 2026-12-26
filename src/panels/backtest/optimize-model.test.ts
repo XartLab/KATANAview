@@ -156,6 +156,11 @@ describe('排名与提醒', () => {
       slippage_ticks: 1,
       qty_value: 1,
     })
+    expect(withCosts(given, { commission: 0.05, slippage: null }).strategy).toMatchObject({ slippage_ticks: 2 })
+    expect(withCosts(given, { commission: null, slippage: 0 }).strategy).toMatchObject({
+      commission_percent: 0,
+      slippage_ticks: 0,
+    })
     expect(request.strategy.commission_percent).toBe(0)
     expect(withCosts(given, null)).toBe(given)
   })

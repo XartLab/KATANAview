@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parentPort } from 'node:worker_threads'
+import { netRebalance } from '@katanaview/execution/net-rebalance'
 import { simulateStrategy, type StrategyBar } from '@katanaview/execution/strategy'
 import { segmentStats } from '@katanaview/market/backtest-stats'
 import { BAR_FIELDS, type StrategyIntent } from '@katanaview/script'
@@ -49,7 +50,8 @@ port.on('message', async (job: ThreadRun) => {
       const [time, open, high, low, close, volume] = job.bars.subarray(at, at + BAR_FIELDS)
       bars.push({ time: time!, open: open!, high: high!, low: low!, close: close!, volume: volume! })
     }
-    const result = simulateStrategy(bars, intents, job.strategy)
+    const simulated = simulateStrategy(bars, intents, job.strategy)
+    const result = job.strategy.netRebalance ? netRebalance(bars, simulated, job.strategy) : simulated
     if (!job.stats) return reply({ type: 'backtest', id: job.id, result })
     const { split, ...basis } = job.stats
     const run = {

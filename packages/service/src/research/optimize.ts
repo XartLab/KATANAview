@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { availableParallelism } from 'node:os'
-import type { StrategySettings } from '@katanaview/execution/strategy'
-import { createScriptRunner, type ScriptRunner, type StatsOptions, type StatsRun } from './script-runner.ts'
+import {
+  createScriptRunner,
+  type RunSettings,
+  type ScriptRunner,
+  type StatsOptions,
+  type StatsRun,
+} from './script-runner.ts'
 
 // 参数优化（#1105，决策记录 0065）：同一段 K 线、同一份脚本，每组参数各跑一次回测。跟单次回测走同一条路
 //（script-thread.ts 里 runScript → simulateStrategy），只是线程里就地算好读数交回，不把每组的权益和成交都传出来。
@@ -20,7 +25,7 @@ export type OptimizeJob = {
   bars: Float64Array
   slots: number
   combos: readonly Float64Array[]
-  strategy: StrategySettings
+  strategy: RunSettings
   stats: StatsOptions
 }
 
