@@ -157,6 +157,19 @@ describe('同向调仓按净变化量算', () => {
     expect(net.costs.commission).toBeCloseTo((10 + 8 + 8) * 0.1, 9)
   })
 
+  it('量小，前一个进场信号没成交就撤了：按后来真正成交的那个进场信号算', () => {
+    // 每根最多成交 4 手，手上 12 手。第 5 根收盘要调到 13 手，第 6 根改成清空（13 手那张还没成交），第 7 根又要 12 手。
+    // 第 6、7 根各卖掉 4 手是真卖；第 7 根下单时还剩 4 手没平，这 4 手不动。
+    const settings = { ...SETTINGS, commissionPercent: 0.1, slippageTicks: 0 }
+    const targets = [12, 12, 12, 12, 12, 13, 0, 12, 12, 12, 12, 12, 12]
+    const bars = targets.map((_, i) => ({ time: i * 60_000, open: 100, high: 100, low: 100, close: 100, volume: 4 }))
+    const intents = intentsOf(targets)
+    const net = netRebalance(bars, simulateStrategy(bars, intents, settings), settings, intents)
+    // 建仓 12 + 卖 8 + 买回 8。
+    expect(net.costs.commission).toBeCloseTo((12 + 8 + 8) * 0.1, 9)
+    expect(net.trades).toHaveLength(1)
+  })
+
   it('最后还拿着的算未平，中途减的那部分盈亏也在里面', () => {
     const { net } = run([100, 100, 120, 130], [10, 4, 4, 4])
     const fee = (10 * 101 + 6 * 119) / 100
