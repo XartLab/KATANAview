@@ -75,6 +75,7 @@ function LockText({ lock }: { lock: EngineLock }) {
   const { t } = useLingui()
   const names: Record<EngineLock['lock'], string> = {
     drawdown: t`实例回撤锁`,
+    loss_streak: t`连亏暂停`,
     halt: t`停止记号`,
     daily_loss: t`当日亏损锁`,
   }

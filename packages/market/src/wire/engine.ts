@@ -35,7 +35,7 @@ export function stopReason(reason: string | undefined): string | undefined {
 
 const instanceId = z.string().min(1).max(128)
 /** 引擎能从界面解的锁（k-atana#3831，快照 engine.locks）。 */
-export const ENGINE_LOCK_KINDS = ['drawdown', 'halt', 'daily_loss'] as const
+export const ENGINE_LOCK_KINDS = ['drawdown', 'loss_streak', 'halt', 'daily_loss'] as const
 const lockKind = z.enum(ENGINE_LOCK_KINDS)
 /** 引擎写给人看的话最长收多少字符：超了截断加省略号，不让整帧、整条回执被丢掉。 */
 export const ENGINE_PROSE_MAX = 2000
@@ -369,6 +369,29 @@ const strategySchema = z
     // 生效的单笔与持仓名义上限（节点级与实例级取紧）和策略挂不挂止损单；旧引擎不带。
     limits: z.object({ max_notional: optionalNum, max_position_notional: optionalNum }).nullable().optional(),
     places_stop: z.boolean().optional(),
+    // 眼下能不能开仓；不能时 blocked_reason 是引擎的原话。旧引擎不带。
+    can_open: z.boolean().optional(),
+    blocked_reason: prose(ENGINE_PROSE_MAX).nullable().optional(),
+    /** 止损价离现价百分之几。 */
+    stop_distance_pct: optionalNum.optional(),
+    data_feeds: z
+      .array(
+        z
+          .object({
+            waiting_for: prose(500),
+            every_secs: z.number().nonnegative().nullable(),
+            last_received_ms: ms.nullable(),
+            ok: z.boolean(),
+          })
+          .transform((f) => ({
+            waitingFor: f.waiting_for,
+            everySecs: f.every_secs,
+            lastReceivedMs: f.last_received_ms,
+            ok: f.ok,
+          })),
+      )
+      .max(100)
+      .optional(),
     // null 是还没评估过；旧引擎不带这个键。
     decision: decisionSchema.nullable().optional(),
   })
@@ -388,6 +411,10 @@ const strategySchema = z
     errors: s.errors,
     ...(s.limits !== undefined ? { limits: s.limits && capsOf(s.limits) } : {}),
     ...(s.places_stop !== undefined ? { placesStop: s.places_stop } : {}),
+    ...(s.can_open !== undefined ? { canOpen: s.can_open } : {}),
+    ...(s.blocked_reason !== undefined ? { blockedReason: s.blocked_reason } : {}),
+    ...(s.stop_distance_pct !== undefined ? { stopDistancePct: s.stop_distance_pct } : {}),
+    ...(s.data_feeds ? { dataFeeds: s.data_feeds } : {}),
   }))
 
 const paramsSchemaField = z.unknown().transform((value, ctx): ParamsSchema => {
@@ -449,6 +476,26 @@ const instanceSchema = z
     // 本实例自己持仓的浮盈（k-atana#3782）："0" 空仓，null 没价；旧引擎不带。
     unrealized: optionalNum.optional(),
     price_ts: ms.nullable().optional(),
+    // 实例自己的回撤线和眼下的盈亏：null 是没设线，pnl 为 null 是引擎算不出（reason 写为什么）；旧引擎不带这个键。
+    drawdown: z
+      .object({
+        stop: optionalNum,
+        currency: name.nullable(),
+        peak_pnl: optionalNum,
+        pnl: optionalNum,
+        tripped: z.boolean(),
+        reason: prose(ENGINE_PROSE_MAX).nullable(),
+      })
+      .transform((d) => ({
+        stop: d.stop,
+        currency: d.currency,
+        peakPnl: d.peak_pnl,
+        pnl: d.pnl,
+        tripped: d.tripped,
+        reason: d.reason,
+      }))
+      .nullable()
+      .optional(),
     // 待设置缺什么、实例自己的上限、等确认的放宽；旧引擎不带。
     setup_missing: z
       .array(
@@ -495,6 +542,7 @@ const instanceSchema = z
     ...pendingCaps(i.limits_pending),
     ...(i.unrealized !== undefined ? { unrealized: i.unrealized, priceTs: i.price_ts ?? null } : {}),
     ...(i.note ? { note: i.note } : {}),
+    ...(i.drawdown !== undefined ? { drawdown: i.drawdown } : {}),
     id: i.id,
     catalogId: i.catalog_id,
     catalogVersion: i.catalog_version,
