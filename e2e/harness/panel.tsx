@@ -594,6 +594,7 @@ const host: PanelHost = {
     shownPanels.push(kind)
     return panels[1]?.kind === kind ? { ok: true, id: panels[1].id } : { ok: true }
   },
+  showAlertOnChart: () => ({ ok: true }),
   askAgent: (text) => {
     askedAgent.push(text)
     return { ok: true }
