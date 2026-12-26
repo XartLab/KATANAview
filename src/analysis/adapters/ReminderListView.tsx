@@ -172,7 +172,7 @@ export function ReminderListView({
       label: (
         <span className="kc-rm-group" data-level={group.kind === 'mine' ? MINE : REMINDER_LEVELS[group.type]}>
           <Icon aria-hidden="true" />
-          {group.kind === 'mine' ? t`我的票` : labels[group.type]}
+          {group.kind === 'mine' ? t`我的个股` : labels[group.type]}
         </span>
       ),
       ...at,
@@ -186,7 +186,7 @@ export function ReminderListView({
       reason ? (
         <ReasonText reason={reason} />
       ) : incomplete ? (
-        t`查到的部分里还没有要提醒的`
+        t`已查到的公告里还没有需要提醒的`
       ) : (
         t`这段时间没有要提醒的公告`
       )
@@ -214,7 +214,7 @@ export function ReminderListView({
     // 件给的是距 feedNow 的整秒数，公告的时刻也是整秒：还原到秒就是原来的时刻。
     ago: (seconds) => rowTime(Math.floor((feedNow - seconds * 1000) / 1000) * 1000),
     absolute: (time) => (isDateOnly(time) ? formatDate(time, zone) : formatDateTime(time, zone)),
-    important: t`要当心`,
+    important: t`需留意`,
     empty,
     sourceCount: (n) => t`共 ${n} 份`,
     alsoFrom: (names) => t`配套文件：${names.join(t`；`)}`,
@@ -241,23 +241,34 @@ export function ReminderListView({
             <>
               <span data-stat="risk">
                 <b data-level={risks > 0 ? 'risk' : undefined}>{count(risks)}</b>
-                {t`件要当心`}
+                {t`条需留意`}
               </span>
               {hasMine && (
                 <span data-stat="mine">
-                  {t`我的票`}
+                  {t`我的个股`}
                   <b>{count(mine)}</b>
-                  {t`件`}
+                  {t`条`}
                 </span>
               )}
               <span data-stat="total">
                 {t`共`}
                 <b>{count(items.length)}</b>
-                {t`件`}
+                {t`条`}
               </span>
             </>
           )}
         </p>
+        {readAt !== null && (
+          <p className="kc-rm-meta">
+            <span>{t`${formatHourMinute(readAt, zone)} 更新`}</span>
+            {/* 选了交易日时是那一整天，从 00:00 起。 */}
+            {coverage !== null && (
+              <span>{isDateOnly(coverage.from) ? t`${from!.slice(0, 5)} 全天` : t`${from} 以来`}</span>
+            )}
+            {coverage !== null && <span>{t`共查 ${coverage.scanned.toLocaleString('en-US')} 条公告`}</span>}
+            {stale && <StaleNote className="is-inline" at={stale.at} reason={renderProblem(stale.reason, i18n)} />}
+          </p>
+        )}
         <Popover>
           <PopoverTrigger asChild>
             <Button size="icon" variant="ghost" aria-label={t`口径`}>
@@ -265,26 +276,15 @@ export function ReminderListView({
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="kc-rm-rule">
-            {t`上次收盘（15:00）以来的公告，按标题归类，会有漏的和错的；没写增减的权益变动不收。要当心的是退市风险、监管、严重异动、减持。读取时刻不是公告的发布时刻。`}
+            {t`收录上次收盘（15:00）以来的公告，按标题归类，难免有遗漏和误判；没有写明增减的权益变动不收录。「需留意」包括退市风险、监管、严重异动、减持。更新时刻是读取的时刻，不是公告的发布时刻。`}
           </PopoverContent>
         </Popover>
       </div>
-      {readAt !== null && (
-        <p className="kc-rm-meta">
-          <span>{t`${formatHourMinute(readAt, zone)} 读取`}</span>
-          {/* 选了交易日时是那一整天，从 00:00 起。 */}
-          {coverage !== null && (
-            <span>{isDateOnly(coverage.from) ? t`${from!.slice(0, 5)} 全天` : t`${from} 以来`}</span>
-          )}
-          {coverage !== null && <span>{t`看了 ${coverage.scanned.toLocaleString('en-US')} 条公告`}</span>}
-          {stale && <StaleNote className="is-inline" at={stale.at} reason={renderProblem(stale.reason, i18n)} />}
-        </p>
-      )}
       {incomplete && (
         <p className="kc-rm-warn" role="status">
           {paging
-            ? t`还在往前查，一分钟更新一次：查到 ${reached}，更早的（到 ${from}）尚不能确认有没有。`
-            : t`没查完：只查到 ${reached}，更早的（到 ${from}）尚不能确认有没有。`}
+            ? t`还在往前查，一分钟更新一次：查到 ${reached}，更早的（到 ${from}）还不能确认有没有。`
+            : t`没有查完：只查到 ${reached}，更早的（到 ${from}）还不能确认有没有。`}
         </p>
       )}
       {items.length === 0 ? (
@@ -318,7 +318,7 @@ export function ReminderListView({
           </div>
           <ChipGroup
             items={[
-              ...(hasMine ? [{ value: MINE, label: t`我的票`, count: mine }] : []),
+              ...(hasMine ? [{ value: MINE, label: t`我的个股`, count: mine }] : []),
               ...REMINDER_TYPES.map((type) => ({
                 value: type,
                 label: labels[type],
@@ -332,7 +332,7 @@ export function ReminderListView({
             label={t`类别`}
             labels={{ clear: t`清除筛选` }}
           />
-          {filtered && <p className="kc-rm-found" role="status">{t`筛出 ${shown.length} / ${items.length} 件`}</p>}
+          {filtered && <p className="kc-rm-found" role="status">{t`筛出 ${shown.length} / ${items.length} 条`}</p>}
           {/* 键盘的入口是每行的代码钮；整行可点只是给鼠标多一块地方。 */}
           {}
           <div className="kc-rm-list" onClick={onRow}>

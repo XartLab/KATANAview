@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「涨停还剩几只」（AuctionHoldView.tsx，#3124）：上面一分钟一根柱（实的到最后都在，淡的后来掉了），能拖；
+/* 「涨停留存」（AuctionHoldView.tsx，#3124）：上面一分钟一根柱（实的到最后都在，淡的后来掉了），能拖；
    下面按昨天几板分开，一只一格。涨色跟「红涨绿跌」设置走，琥珀色只给拖着的那一分钟。 */
 
 /* 宿主那几层跟着格子的高走：件铺满一格（同 board-relay.css 的 .kc-rl-host）。 */

@@ -18,7 +18,7 @@ import { downIndustries, outcomeStocks } from './seal-outcome-model'
 import { tableData } from './table-rows'
 import { laneStocks, themeLanes } from './theme-lanes-model'
 
-// 「盘前盘中盘后」看板的三个件（#3124）：报头 MarketHead、「题材谁带头」ThemeLanes、「打板赚不赚」SealOutcome。点一只票写进联动组的品种。
+// 「盘前盘中盘后」看板的三个件（#3124）：报头 MarketHead、「题材龙头」ThemeLanes、「打板盈亏」SealOutcome。点一只票写进联动组的品种。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这几个件是内置工具用的。
 
 const VALUE = DynamicValueSchema

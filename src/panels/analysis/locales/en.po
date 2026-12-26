@@ -173,8 +173,8 @@ msgstr ""
 
 #. placeholder {0}: item.name
 #: src/panels/analysis/BoardWaiting.tsx
-msgid "「{0}」还没接上"
-msgstr ""
+msgid "「{0}」未接入"
+msgstr "“{0}” is not connected yet"
 
 #: src/panels/analysis/BoardBody.tsx
 msgid "「{name}」的区域降成了次级"
@@ -970,13 +970,17 @@ msgstr ""
 msgid "显示"
 msgstr "Show"
 
-#: src/panels/analysis/TileInfo.tsx
-msgid "有的数据没有"
-msgstr "Some data unavailable"
-
 #: src/panels/analysis/recap-periods-text.ts
 msgid "未到"
 msgstr "Not yet"
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "未接入"
+msgstr "Not connected yet"
+
+#: src/panels/analysis/BoardWaiting.tsx
+msgid "未接入的组件"
+msgstr "Widgets not connected yet"
 
 #: src/panels/analysis/BoardTile.tsx
 msgid "未接到数据"
@@ -1436,14 +1440,6 @@ msgstr ""
 msgid "还没取到"
 msgstr "Not fetched yet"
 
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "还没接上"
-msgstr ""
-
-#: src/panels/analysis/BoardWaiting.tsx
-msgid "还没接上的组件"
-msgstr ""
-
 #: src/panels/analysis/AnalysisToolPicker.tsx
 msgid "还没有：先复制一份内置工具"
 msgstr "None yet: copy a built-in tool first"
@@ -1502,6 +1498,10 @@ msgstr ""
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "通用"
 msgstr "General"
+
+#: src/panels/analysis/TileInfo.tsx
+msgid "部分数据不提供"
+msgstr "Some data is not provided"
 
 #: src/panels/analysis/BriefBody.tsx
 msgid "重写"
