@@ -302,6 +302,7 @@ export function ConnectionForm({
           disabled={busy || cannotStore}
           onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value ?? '' }))}
         />
+        {field.note && <p className="k-help kc-conn-form-wide">{field.note()}</p>}
       </>
     ) : field.pick ? (
       <>

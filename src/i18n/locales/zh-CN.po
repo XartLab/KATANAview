@@ -190,6 +190,16 @@ msgstr "{0, plural, other {# 个合约}}"
 msgid "{0, plural, other {# 个工作区}}"
 msgstr "{0, plural, other {# 个工作区}}"
 
+#. placeholder {0}: abnormal.length
+#: src/shell/agents/handover-model.ts
+msgid "{0, plural, other {# 个异常停止}}"
+msgstr "{0, plural, other {# 个异常停止}}"
+
+#. placeholder {0}: waiting.length
+#: src/shell/agents/handover-model.ts
+msgid "{0, plural, other {# 个有仓位等你认领}}"
+msgstr "{0, plural, other {# 个有仓位等你认领}}"
+
 #. placeholder {0}: counts.off
 #: src/connections/connect/connection-summary.ts
 msgid "{0, plural, other {# 个未连接}}"
@@ -1813,14 +1823,9 @@ msgstr "{refs} 还没有最新价，算不出这张单要押多少保证金：�
 msgid "{rpm} · {0} 只"
 msgstr "{rpm} · {0} 只"
 
-#. placeholder {0}: abnormal.length
 #: src/shell/agents/handover-model.ts
-msgid "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
-msgstr "{running, plural, other {# 个在运行}}，{0, plural, other {# 个异常停止}}"
-
-#: src/shell/agents/handover-model.ts
-msgid "{running, plural, other {# 个在运行}}，没有异常"
-msgstr "{running, plural, other {# 个在运行}}，没有异常"
+msgid "{running, plural, other {# 个在运行}}"
+msgstr "{running, plural, other {# 个在运行}}"
 
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
@@ -14197,8 +14202,12 @@ msgid "按 {0}/6 项算"
 msgstr "按 {0}/6 项算"
 
 #: src/connections/connect/connection.ts
-msgid "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
-msgstr "按 engine.toml（自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘）"
+msgid "按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
+msgstr "按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
+
+#: src/connections/connect/connection.ts
+msgid "按 engine.toml（可能是实盘）"
+msgstr "按 engine.toml（可能是实盘）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -15983,6 +15992,10 @@ msgstr "月"
 msgid "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 msgstr "有 {tooLong, plural, other {# 条译文}}超过 {MAX_OVERRIDE_LENGTH, plural, other {# 个字}}，没存。"
 
+#: src/shell/agents/handover-model.ts
+msgid "有仓位等你认领"
+msgstr "有仓位等你认领"
+
 #. placeholder {0}: props.incomplete
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "有几类没取到，下面不全：{0}"
@@ -16557,8 +16570,8 @@ msgid "本机服务重启过，界面手里的凭据已失效"
 msgstr "本机服务重启过，界面手里的凭据已失效"
 
 #: src/connections/connect/connection.ts
-msgid "本机模拟撮合（公开行情，不连账户、不用密钥）"
-msgstr "本机模拟撮合（公开行情，不连账户、不用密钥）"
+msgid "本机模拟撮合（不连账户）"
+msgstr "本机模拟撮合（不连账户）"
 
 #: src/analysis/web-page.ts
 msgid "本机的 http 页面只在开发时能嵌，正式版只收 https"
@@ -18355,6 +18368,10 @@ msgstr "没有工作区。"
 #: packages/execution/src/gateway.ts
 msgid "execution.position.closeFailed"
 msgstr "没有平掉：{message}"
+
+#: src/shell/agents/handover-model.ts
+msgid "没有异常"
+msgstr "没有异常"
 
 #: src/analysis/brief/resolve.ts
 msgid "没有引用"
