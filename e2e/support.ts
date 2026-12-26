@@ -19,6 +19,11 @@ declare global {
 export const FIXED_TIME = Date.UTC(2026, 9, 8, 3)
 
 export const SIM1 = 'SIM1USDT-PERP.SIM'
+/** 图表设置：图上的策略只回测这一段（kit/order/backtest-setup.ts），断言好按固定的行情算。 */
+export const backtestSpan = (symbol: string, timeframe: string, from: number, to: number) => ({
+  backtest: JSON.stringify({ spans: { [`${symbol}|${timeframe}`]: { from, to } } }),
+})
+
 /** 模拟现货（没有保证金）。 */
 export const SIM3 = 'SIM3USDT.SIM'
 

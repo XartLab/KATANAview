@@ -6,10 +6,8 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { OKX_SERVICE_SOURCE } from '../../connections/connect/okx-account'
-import { textOf } from '../../i18n/text'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { formatDateTime, formatDate, formatMonthDayMinute } from '../../time/format'
-import { zoneLabel } from '../../time/zone'
 import { Button } from '../../ui/Button'
 import { Lcd } from '../../ui/Lcd'
 import { NumberInput } from '../../ui/NumberInput'
@@ -26,6 +24,7 @@ import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/tr
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { PanelContext } from '../kit/types'
 import { BacktestSetup } from './BacktestSetup'
+import { BacktestSpanBar } from './BacktestSpanBar'
 import { hasBacktestRules, isOutdatedTsmom, tsmomHandoff } from './tsmom'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { analyze, type Analysis, type CurveReading } from './analysis-model'
@@ -101,7 +100,6 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const reportPages = useReportPages()
   const [setup, setSetup] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  const zone = useDisplayZone()
   const [failure, setFailure] = useState<string | null>(null)
   const run = (chosen && chosen.latest === newest?.key && runs.find((entry) => entry.key === chosen.key)) || newest
   // 面板设置：A 股约束开关（图上的策略跟着重跑）、无风险利率（年化 %，默认 TradingView 的 2%，A 股口径待定）。
@@ -161,10 +159,6 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   )
   const change = t`算波动率时，回测按 K 线周期年化（1 分钟是 √525600），旧引擎固定用 √365。1 分钟线上旧引擎会把波动算小约 38 倍，仓位比回测大，最多到杠杆上限`
   const title = reportTitle(run, (message) => i18n._(message))
-  const basis =
-    handoff && resolved.state === 'ready'
-      ? t`${textOf(resolved.source.name)} · 1 分钟 · ${formatDateTime(run.times[0]!, zone)} 至 ${formatDateTime(run.times.at(-1)!, zone)}（${zoneLabel(zone)}）· 不复权`
-      : null
   return (
     <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, report))}>
       {tab !== 'optimize' && costed.map((item) => <CostKeeper key={item.key} run={item} />)}
@@ -183,7 +177,6 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           </span>
         )}
         <PriceBasisNote run={run} />
-        {tab !== 'optimize' && basis && <span className="kc-backtest-summary" title={basis}>{t`OKX · 1 分钟`}</span>}
         <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{t`回测参数`}</Button>
         {tab !== 'optimize' && <ExportButton run={report} runs={reports} riskFree={riskFree} />}
         <Button size="sm" onClick={() => setSetup(true)}>{t`选择策略`}</Button>
@@ -201,6 +194,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         )}
       </div>
+      {chart && <BacktestSpanBar key={chart.id} run={run} chart={chart} />}
       {(tab === 'optimize' || shownTab !== 'overview' || report.status.kind !== 'done') && (
         <div className="kc-backtest-bar">{tabs}</div>
       )}
@@ -234,9 +228,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       )}
       {expanded &&
         !restricted &&
-        (handoff && basis ? (
+        (handoff ? (
           <div className="kc-backtest-basis">
-            <p>{basis}</p>
             <p>{t`${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 波动窗口 ${handoff.params.vol_window} 根 · 目标波动率 ${percent(Number(handoff.params.vol_target))} · 杠杆上限 ${handoff.params.max_leverage} 倍`}</p>
             <p>{t`报告按下一根开盘撮合，同向调仓按仓位差收费；手续费、滑点和资金费看「权益与回撤」。启动后按仓位差下单。`}</p>
             <p>{t`规则跟引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。`}</p>

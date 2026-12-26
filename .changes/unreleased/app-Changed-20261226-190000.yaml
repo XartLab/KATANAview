@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Backtests run on a fixed range.** The report states the start, end, bar count and data source. Panning, refreshing or new bars no longer change the result. Pick another length or your own dates, or press Update to now, to rerun. (#1105)'
+time: 2026-12-26T19:00:00.0000000+08:00

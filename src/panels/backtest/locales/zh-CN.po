@@ -23,14 +23,6 @@ msgstr "{0} · {1} · 1 分钟 · 只做多 · 回看 1 根 · 波动窗口 2 �
 msgid "{0} · {1} 跳"
 msgstr "{0} · {1} 跳"
 
-#. placeholder {0}: textOf(resolved.source.name)
-#. placeholder {1}: formatDateTime(run.times[0]!, zone)
-#. placeholder {2}: formatDateTime(run.times.at(-1)!, zone)
-#. placeholder {3}: zoneLabel(zone)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "{0} · 1 分钟 · {1} 至 {2}（{3}）· 不复权"
-msgstr "{0} · 1 分钟 · {1} 至 {2}（{3}）· 不复权"
-
 #. placeholder {0}: run.initialCapital
 #. placeholder {1}: handoff.params.lookback
 #. placeholder {2}: handoff.params.vol_window
@@ -107,6 +99,11 @@ msgstr "{0} 至 {1} · 期间持仓 {2} 笔"
 msgid "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 msgstr "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 
+#. placeholder {0}: label(days)
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "{0}（超过 {limit} 根）"
+msgstr "{0}（超过 {limit} 根）"
+
 #. placeholder {0}: fees.commissionRate * 100
 #. placeholder {1}: fees.commissionMin
 #: src/panels/backtest/ConstraintsReport.tsx
@@ -122,6 +119,10 @@ msgstr "{0}%（买卖都收）"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0}%（只收卖出）"
 msgstr "{0}%（只收卖出）"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "{count} 根"
+msgstr "{count} 根"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "{count} 组，一次最多 {MAX_COMBOS} 组"
@@ -148,6 +149,10 @@ msgstr "{from} 到 {to} bp，{0} 笔"
 #: src/panels/backtest/use-report-labels.ts
 msgid "{from} 到 {to}：{count} 笔"
 msgstr "{from} 到 {to}：{count} 笔"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "{from} 至 {to}"
+msgstr "{from} 至 {to}"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "{heading} · 样本内"
@@ -228,9 +233,9 @@ msgstr "A 股约束"
 msgid "K 线太少，切不出样本内外两段。"
 msgstr "K 线太少，切不出样本内外两段。"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "OKX · 1 分钟"
-msgstr "OKX · 1 分钟"
+#: src/panels/backtest/BacktestRules.tsx
+msgid "K 线按图上的复权方式取：图上切复权，回测跟着重跑"
+msgstr "K 线按图上的复权方式取：图上切复权，回测跟着重跑"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
@@ -277,6 +282,10 @@ msgstr "下面只是已经跑完的这些组，没跑到的可能更好。"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "下面用的是 {from} 至 {to} 的 {0} 根 K 线。"
 msgstr "下面用的是 {from} 至 {to} 的 {0} 根 K 线。"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "下面还是上一段的报告，新的这段算完就换。"
+msgstr "下面还是上一段的报告，新的这段算完就换。"
 
 #: src/panels/backtest/CostBreakdown.tsx
 msgctxt "tooltip"
@@ -441,10 +450,6 @@ msgstr "你在回测设置里关了「A 股约束」：这份报告按没有涨�
 msgid "佣金"
 msgstr "佣金"
 
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "使用图表已加载的历史行情回测，不向交易账户下单。"
-msgstr "使用图表已加载的历史行情回测，不向交易账户下单。"
-
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
 msgctxt "exit reason"
@@ -557,6 +562,15 @@ msgstr "最好的一格周围"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "最好的一组"
 msgstr "最好的一组"
+
+#. placeholder {0}: Math.round(days / 365)
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "最近 {0, plural, other {# 年}}"
+msgstr "最近 {0, plural, other {# 年}}"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "最近 {days, plural, other {# 天}}"
+msgstr "最近 {days, plural, other {# 天}}"
 
 #. placeholder {0}: new Date(date.time).toISOString().slice(0, 10)
 #: src/panels/backtest/BacktestRules.tsx
@@ -696,6 +710,10 @@ msgstr "区间交易 {0}"
 msgid "区间内无除权"
 msgstr "区间内无除权"
 
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "区间太长，只用了后面的 {limit} 根。"
+msgstr "区间太长，只用了后面的 {limit} 根。"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "区间收益"
 msgstr "区间收益"
@@ -742,6 +760,7 @@ msgstr "参数热力图（样本内）"
 msgid "参数范围"
 msgstr "参数范围"
 
+#: src/panels/backtest/BacktestSpanBar.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "取消"
 msgstr "取消"
@@ -861,6 +880,10 @@ msgstr "回撤额"
 msgid "回放这笔"
 msgstr "回放这笔"
 
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "回测区间"
+msgstr "回测区间"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测参数"
 msgstr "回测参数"
@@ -869,17 +892,29 @@ msgstr "回测参数"
 msgid "回测图表"
 msgstr "回测图表"
 
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "回测多长"
+msgstr "回测多长"
+
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测时间序列动量"
 msgstr "回测时间序列动量"
 
-#: src/panels/backtest/BacktestRules.tsx
-msgid "回测用的就是图上这段 K 线：图上切复权，回测跟着重跑"
-msgstr "回测用的就是图上这段 K 线：图上切复权，回测跟着重跑"
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "回测止"
+msgstr "回测止"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "回测用一段固定的历史行情，跑完可以改区间；不向交易账户下单。"
+msgstr "回测用一段固定的历史行情，跑完可以改区间；不向交易账户下单。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测设置"
 msgstr "回测设置"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "回测起"
+msgstr "回测起"
 
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "回看根数"
@@ -1003,10 +1038,6 @@ msgstr "已平仓"
 #: src/panels/backtest/TradingHours.tsx
 msgid "已平仓 · 按进场小时 · {0}"
 msgstr "已平仓 · 按进场小时 · {0}"
-
-#: src/panels/backtest/BacktestSetup.tsx
-msgid "已添加策略，等待图表历史行情。"
-msgstr "已添加策略，等待图表历史行情。"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "已重算"
@@ -1252,6 +1283,10 @@ msgstr "按复权后的前收盘算，跟交易所的会差一点"
 msgid "按脚本"
 msgstr "按脚本"
 
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "按这段回测"
+msgstr "按这段回测"
+
 #: src/panels/backtest/TradingHours.tsx
 msgid "损益"
 msgstr "损益"
@@ -1287,6 +1322,10 @@ msgstr "数据不到 2 天"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "数据不到 2 天，年化收益、夏普和索提诺算出来没有意义，不写；拉长图上的历史再看。"
 msgstr "数据不到 2 天，年化收益、夏普和索提诺算出来没有意义，不写；拉长图上的历史再看。"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "数据源里最早的 K 线是 {from}，更早的没有，回测从这里开始。"
+msgstr "数据源里最早的 K 线是 {from}，更早的没有，回测从这里开始。"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -1338,6 +1377,10 @@ msgstr "时间序列动量"
 #: src/panels/backtest/TradingHours.tsx
 msgid "暂无出场时间和价格完整的已平仓交易。"
 msgstr "暂无出场时间和价格完整的已平仓交易。"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "更新到现在"
+msgstr "更新到现在"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
@@ -1569,6 +1612,12 @@ msgstr "正在优化"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "正在准备…"
 msgstr "正在准备…"
+
+#. placeholder {0}: loaded.toLocaleString('en-US')
+#. placeholder {1}: total.toLocaleString('en-US')
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "正在取 K 线，{0} / 约 {1} 根"
+msgstr "正在取 K 线，{0} / 约 {1} 根"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "正在取资金费历史，净盈亏里还没算。"
@@ -2028,6 +2077,14 @@ msgstr "绩效"
 msgid "胜率"
 msgstr "胜率"
 
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "自己选日期"
+msgstr "自己选日期"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "至"
+msgstr "至"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "至少勾一个参数。"
 msgstr "至少勾一个参数。"
@@ -2069,6 +2126,10 @@ msgstr "计成本"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
 msgstr "请先切到图表标签，或将图表拆到旁边再回测"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "请把起止日期选全。"
+msgstr "请把起止日期选全。"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。"
@@ -2124,6 +2185,10 @@ msgstr "起点"
 #: src/panels/backtest/OptimizeView.tsx
 msgid "起点不能大于终点"
 msgstr "起点不能大于终点"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "起要在止之前，也不能晚于现在。"
+msgstr "起要在止之前，也不能晚于现在。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "超额"
@@ -2239,6 +2304,14 @@ msgstr "这段时间没有资金费历史，净盈亏里没算资金费。"
 msgid "这段行情没有成交，没有成本可算。"
 msgstr "这段行情没有成交，没有成本可算。"
 
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "这段超过 {max} 根，选短一点，或把图表换成更大的周期。"
+msgstr "这段超过 {max} 根，选短一点，或把图表换成更大的周期。"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "这种柱从逐笔成交建，取不到更早的历史，只用了图上已有的 {count} 根。重开图表后这段会变，要比较结果请换成时间周期。"
+msgstr "这种柱从逐笔成交建，取不到更早的历史，只用了图上已有的 {count} 根。重开图表后这段会变，要比较结果请换成时间周期。"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TradingHours.tsx
 msgid "进场"
@@ -2289,6 +2362,11 @@ msgstr "选择回测策略"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "选择策略"
 msgstr "选择策略"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgctxt "tooltip"
+msgid "长度不变，右边挪到最后一根收了盘的 K 线，再重算"
+msgstr "长度不变，右边挪到最后一根收了盘的 K 线，再重算"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "项"

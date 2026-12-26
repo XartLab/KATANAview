@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { EXAMPLE_SCRIPTS } from '../src/analysis/script/examples'
-import { openPanel } from './support'
+import { FIXED_TIME, backtestSpan, openPanel } from './support'
 
 // A 股脚本扫描与策略报告（#2170）。行情是测试车道里的模拟 A 股（5 只加 1 只北交所；ST 模拟主板 004997 涨跌幅 5%，
 // 2026-02-24、02-25 连续两天收在涨停价，下一个交易日开盘就是涨停价；深主板 004998 在 2025-10-09 一字涨停）。
@@ -129,7 +129,7 @@ test('research-ashare-backtest', async ({ page }) => {
     symbol: ST,
     width: 960,
     height: 540,
-    settings: { timeframe: 'D' },
+    settings: { timeframe: 'D', ...backtestSpan(ST, 'D', Date.UTC(2026, 0, 1), FIXED_TIME) },
     layers: [{ id: 'l1', ref: 'script', hidden: false, script: LIMIT_UP, params: { limit: 5 } }],
     peer: { kind: 'backtest', symbol: null },
   })

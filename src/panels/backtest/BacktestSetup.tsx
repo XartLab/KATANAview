@@ -38,7 +38,6 @@ export function BacktestSetup({
   const matches = chart && isMinuteChart(chart)
   const existing = (source: string) =>
     chart?.config.layers.find((layer) => layer.ref === SCRIPT_REF && layer.script === source)
-  const waiting = script && matches && existing(script)?.hidden === false && !onCancel
   const start = (source: string) => {
     if (!chart) return
     const apply = (action: PanelAction) => {
@@ -107,7 +106,7 @@ export function BacktestSetup({
               />
             </span>
             {script && (
-              <Button size="sm" variant="primary" disabled={!!waiting} onClick={() => start(script)}>
+              <Button size="sm" variant="primary" onClick={() => start(script)}>
                 {matches ? t`回测时间序列动量` : t`切换到 BTC 永续 1 分钟并回测`}
               </Button>
             )}
@@ -126,7 +125,6 @@ export function BacktestSetup({
                 ? t`正在读取 OKX 品种目录…`
                 : t`请连接 OKX 行情并确认目录中有 BTC/USDT 永续合约。`}
           </p>
-          {waiting && <p role="status">{t`已添加策略，等待图表历史行情。`}</p>}
           {resolved.state === 'failed' && <p role="alert">{resolved.message}</p>}
           {chart.symbol && (
             <div className="kc-backtest-bar">
@@ -147,7 +145,7 @@ export function BacktestSetup({
           )}
         </>
       )}
-      <p className="kc-backtest-note">{t`使用图表已加载的历史行情回测，不向交易账户下单。`}</p>
+      <p className="kc-backtest-note">{t`回测用一段固定的历史行情，跑完可以改区间；不向交易账户下单。`}</p>
       {failure && <p role="alert">{failure}</p>}
     </div>
   )

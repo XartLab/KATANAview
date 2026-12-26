@@ -71,7 +71,13 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
       })
       const box = thumb.getBoundingClientRect()
       thumb.dispatchEvent(
-        new PointerEvent('pointermove', { bubbles: true, pointerId: 1, clientX: box.x + 20, clientY: box.y + 5 }),
+        new PointerEvent('pointermove', {
+          bubbles: true,
+          pointerId: 1,
+          // 来回拖：拖到头就不变了。
+          clientX: box.x + (i % 2 ? 30 : -14),
+          clientY: box.y + 5,
+        }),
       )
       await Promise.race([changed, new Promise((done) => setTimeout(done, 500))])
       waits.push(performance.now() - start)
@@ -135,7 +141,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   await report.getByRole('button', { name: '权益与回撤' }).click()
 
   // 带去参数优化：那边的手续费就是这里的。
-  const percent = Number(await fee.getAttribute('aria-valuenow')) / 100
+  const percent = Number((Number(await fee.getAttribute('aria-valuenow')) / 100).toPrecision(10))
   await lever.getByRole('button', { name: '带去优化' }).click()
   await expect(report.getByRole('spinbutton', { name: '手续费，每笔成交额的百分比' })).toHaveValue(String(percent))
   await shot(page, 'e2e-optimize')

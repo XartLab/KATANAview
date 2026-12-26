@@ -902,6 +902,11 @@ msgstr "K 线数"
 msgid "study.delta.input.barsDirection"
 msgstr "K 线方向"
 
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/panels/chart/indicators/use-backtest-bars.ts
+msgid "K 线没取到：{0}"
+msgstr "K 线没取到：{0}"
+
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "K 线着色方式"
 msgstr "K 线着色方式"
@@ -10587,6 +10592,10 @@ msgstr "等级相关指数 RCI"
 msgid "策略"
 msgstr "策略"
 
+#: src/panels/chart/spec.tsx
+msgid "策略回测"
+msgstr "策略回测"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.sma.title"
@@ -12400,6 +12409,10 @@ msgstr "这根没有单笔大小"
 #: src/panels/chart/news/NewsRail.tsx
 msgid "这段区间没有新闻"
 msgstr "这段区间没有新闻"
+
+#: src/panels/chart/indicators/use-backtest-bars.ts
+msgid "这段时间没有 K 线，换一段区间再回测。"
+msgstr "这段时间没有 K 线，换一段区间再回测。"
 
 #: src/panels/chart/news/use-news-marks.ts
 msgid "这种柱型不显示新闻标记"

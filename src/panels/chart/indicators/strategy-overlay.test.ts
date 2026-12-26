@@ -5,16 +5,12 @@ import type { BacktestTrade } from '../../../connections/sources/research'
 import type { StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
 import {
-  barSnapshot,
   intervalCadence,
-  runFingerprint,
   setStrategyMarkers,
   showStrategyMarkers,
   strategyTradeLinks,
   strategyTradeSelection,
 } from './strategy-overlay'
-import { adjustBars } from '@katanaview/market/adjust'
-import { simFactors } from '@katanaview/market/sim'
 
 describe('图表周期的粗细', () => {
   it('周、月（含年）是 coarse，日线是 daily，分钟小时与非时间柱按日内', () => {
@@ -172,52 +168,22 @@ describe('策略交易视图', () => {
   })
 })
 
-describe('回测的重跑指纹（#3039：回测口径跟图上的复权开关一致）', () => {
-  // 模拟深主板 004998 在 2026-06-15 除权（10 送 3 派 5）：用模拟的后复权因子把同一段日线换成前复权，头尾时刻不变。
-  const DAY = 86_400_000
-  const start = Date.parse('2026-06-10T00:00:00Z')
-  const raw = Array.from({ length: 6 }, (_, index) => ({
-    time: start + index * DAY,
-    open: 10,
-    high: 10.2,
-    low: 9.8,
-    close: 10,
-    volume: 1000,
-  }))
-  const factors = simFactors('004998.XSHE')
-  const forward = adjustBars(raw, factors, 'forward')
-
-  it('切复权：头尾时刻不变，指纹也变（原来只看根数与头尾时刻，报告不重跑）', () => {
-    expect(forward[0]!.time).toBe(raw[0]!.time)
-    expect(forward[0]!.open).not.toBe(raw[0]!.open)
-    expect(runFingerprint(forward, 'forward')).not.toBe(runFingerprint(raw, 'none'))
-    // 先换方式、K 线还没到：也重跑一次（价没换时结果相同，报告上写的口径跟着变）。
-    expect(runFingerprint(raw, 'forward')).not.toBe(runFingerprint(raw, 'none'))
-  })
-
-  it('末根没收盘：只有最低、最高价或成交量变了，也重跑（止损会在这时候碰到）', () => {
-    const last = raw.at(-1)!
-    for (const change of [{ low: last.low - 5 }, { high: last.high + 5 }, { volume: last.volume + 1 }])
-      expect(runFingerprint([...raw.slice(0, -1), { ...last, ...change }], 'none')).not.toBe(
-        runFingerprint(raw, 'none'),
-      )
-  })
-
-  it('同一段 K 线、同一个方式：指纹不变，不重跑', () => {
-    expect(runFingerprint([...raw], 'none')).toBe(runFingerprint(raw, 'none'))
-    expect(runFingerprint([], 'none')).toBe('0')
-  })
-})
-
-describe('回测用的那段行情', () => {
-  it('新 K 线到了、报告还没重算完：请求里的 K 线、时间和价格仍是发出去那一刻的，根数一样', () => {
-    const bar = (time: number, close: number) => ({ time, open: 1, high: 9, low: 1, close, volume: 1 })
-    const live = [bar(0, 2), bar(60_000, 3)]
-    const taken = barSnapshot(live)
-    live[1]!.close = 7
-    live.push(bar(120_000, 8))
-    expect(taken.bars).toEqual([bar(0, 2), bar(60_000, 3)])
-    expect(taken.times).toEqual([0, 60_000])
-    expect(taken.prices).toEqual({ firstOpen: 1, closes: [2, 3] })
+describe('回放时图只走到一半', () => {
+  it('后面的成交不画：标记和连线都截到图上最后一根', () => {
+    const draw = vi.fn()
+    const api = { setSeriesMarkers: draw } as unknown as ChartApi
+    const at = (time: number): SeriesMarker => ({
+      id: String(time),
+      time,
+      position: 'belowBar',
+      shape: 'arrowUp',
+      color: 'red',
+    })
+    setStrategyMarkers(api, 'script', [at(10), at(20), at(30)])
+    const hide = showStrategyMarkers(api, 20)
+    expect(draw.mock.lastCall![0].map((item: { time: number }) => item.time)).toEqual([10, 20])
+    hide()
+    expect(strategyTradeLinks([closed], null, 'links', closed.exitTime! - 1)).toEqual([])
+    expect(strategyTradeLinks([closed], null, 'links', closed.exitTime!)).toHaveLength(1)
   })
 })

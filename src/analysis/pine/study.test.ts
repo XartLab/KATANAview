@@ -22,7 +22,7 @@ vi.mock('./client', async () => {
 // 不隔离的单测进程里别的文件可能已经载入了接真 Worker 的 study：先清模块缓存，保证这里拿到的是接了上面替身的那份。
 vi.resetModules()
 const { subscribeScripts } = await import('../script/study')
-const { barInterval, guessTick, pineError, pineStudy } = await import('./study')
+const { backtestPine, barInterval, guessTick, pineError, pineStudy } = await import('./study')
 
 const bars = (count: number, start = 0): Bar[] =>
   Array.from({ length: count }, (_, index) => {
@@ -133,5 +133,38 @@ describe('K 线的时长与最小价位', () => {
     expect(guessTick(bars(5), 0.5)).toBe(0.5)
     expect(guessTick([{ ...bars(1)[0], close: 1.2345 }], 0)).toBeCloseTo(0.0001, 10)
     expect(guessTick([{ ...bars(1)[0], close: 90000 }], 0)).toBe(1)
+  })
+})
+
+describe('backtestPine', () => {
+  const CROSS = [
+    '//@version=6',
+    'strategy("交叉", initial_capital = 1000)',
+    'length = input.int(20, "长度")',
+    'avg = ta.sma(close, length)',
+    'if ta.crossover(close, avg)',
+    '    strategy.entry("多", strategy.long)',
+    'if ta.crossunder(close, avg)',
+    '    strategy.close("多")',
+  ].join('\n')
+
+  it('只按交给它的那段 K 线跑：图上那份跑过别的段也不影响，跑几遍都一样', async () => {
+    const span = bars(400)
+    const first = await backtestPine(CROSS, {}, span, 0.01)
+    const study = pineStudy(CROSS)
+    const done = settled(CROSS)
+    study.compute(bars(900), {}, env)
+    await done
+    const again = await backtestPine(CROSS, {}, span, 0.01)
+    expect(first.ok && first.strategy.trades.length).toBeGreaterThan(0)
+    expect(again).toEqual(first)
+  })
+
+  it('图层改过的参数头一次就要用上，那时引擎还没交回参数表', async () => {
+    const fresh = `${CROSS}\n// 没编译过`
+    const span = bars(400)
+    const known = await backtestPine(CROSS, { length: 5 }, span, 0.01)
+    expect(await backtestPine(fresh, { length: 5 }, span, 0.01)).toEqual(known)
+    expect(known).not.toEqual(await backtestPine(CROSS, {}, span, 0.01))
   })
 })

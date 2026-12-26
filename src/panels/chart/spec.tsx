@@ -88,6 +88,7 @@ import {
   shortLabel,
   validIntervalKey,
 } from './timeframe/timeframes'
+import { BACKTEST_SETTING, BACKTEST_SETTING_LENGTH } from '../kit/order/backtest-setup'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
 import { PNL_UNITS } from './trade/position-pnl'
 import { bidAskFields, highLowFields, studyLabelFields } from './appearance/axis-values'
@@ -366,6 +367,16 @@ const fields: FieldSpec[] = [
         '右侧停靠一栏读数：十字线所在那根的开高低收、涨跌、量，以及比较品种和各指标的值；十字线不在图上时读最新一根',
       context: 'tooltip',
     }),
+  },
+  // 图上策略的回测设置（kit/order/backtest-setup.ts，JSON）：回测面板改它，不进设置窗，也不进撤销。
+  {
+    key: BACKTEST_SETTING,
+    label: msg`策略回测`,
+    tab: 'layout',
+    type: 'text',
+    default: '',
+    maxLength: BACKTEST_SETTING_LENGTH,
+    noHistory: true,
   },
   // 最大化的副图（图层 id，空是没有）：图上点按钮存在这里。tab 不在 tabs 里，不进设置窗；折叠存在图层上，先后就是图层的先后。
   { key: 'maximizedPane', label: msg`最大化的窗格`, tab: 'layout', type: 'text', default: '', maxLength: 64 },

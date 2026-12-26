@@ -21987,6 +21987,10 @@ msgstr "Script worker"
 msgid "panel.scriptScreener.title"
 msgstr "Script Screener"
 
+#: src/analysis/pine/study.ts
+msgid "脚本没有交回回测结果"
+msgstr "The script returned no backtest result"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.editor.title"

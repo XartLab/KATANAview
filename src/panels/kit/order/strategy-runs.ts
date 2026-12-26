@@ -2,10 +2,11 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useSyncExternalStore } from 'react'
+import type { BacktestSpan } from './backtest-setup'
 import type { BacktestExits, BacktestRequest, BacktestResult } from '../../../connections/sources/research'
 
 // 图上策略脚本的回测结果（M3，#1993）：图表把每个策略图层的结果登在这里，「回测」面板（策略报告）读它。
-// 面板之间不互相引入（.dependency-cruiser.cjs），所以经 kit 这一层；是同一个窗口里的运行状态，不存档（结果随时可由图上同一段 K 线重算）。
+// 面板之间不互相引入（.dependency-cruiser.cjs），所以经 kit 这一层；是同一个窗口里的运行状态，不存档（区间和设置存着，重跑一遍结果一样）。
 
 export type StrategyRunStatus =
   /** 在服务里跑着。 */
@@ -50,10 +51,16 @@ const sameOptions = (a: StrategyOptions, b: StrategyOptions) =>
   a.exits.maxHoldDays === b.exits.maxHoldDays
 
 /**
- * 回测用的价格口径（#3039）：回测拿的就是图上那段 K 线，adjust 是图上实际的复权方式（数据源不支持、柱从逐笔建时是 none）；
- * source 是那张图的数据源编号，报告按它取最近一次因子的日期。
+ * 回测用的价格口径（#3039）：K 线按图上的复权方式取，adjust 是实际用的（数据源不支持、柱从逐笔建时是 none）；
+ * source 是取 K 线的数据源编号，报告按它取最近一次因子的日期。
  */
 export type PriceBasis = { adjust: 'none' | 'forward' | 'backward'; source: string | null }
+
+/**
+ * 这次回测跑的是哪一段：slot 是图表设置里那段区间的键，from、to 是存着的固定区间，实际头尾看 times。
+ * capped 是区间太长、只留了后面 MAX_SPAN_BARS 根；chart 是柱从逐笔建、取不到历史，只用了图上已有的，重开图表会变。
+ */
+export type RunSpan = BacktestSpan & { slot: string; capped: boolean; chart: boolean }
 
 export type StrategyRun = {
   /** `${图表面板 id}:${图层 id}`。 */
@@ -80,8 +87,9 @@ export type StrategyRun = {
   /** 买入持有的基准要的价格：第一根的开盘、每根的收盘。 */
   prices?: { firstOpen: number; closes: readonly number[] }
   constraints?: RunConstraints
-  /** 回测的价格口径（复权方式与最近一次因子日期）；Pine 路径没有。 */
+  /** 回测的价格口径（复权方式与最近一次因子日期）。 */
   basis?: PriceBasis
+  span?: RunSpan
   /** 这次带进去的离场规则与滑点（跳数、最小价位），报告写明；Pine 路径没有。 */
   exits?: BacktestExits
   slippage?: { ticks: number; tick: string }
@@ -115,6 +123,9 @@ export function publishStrategyRun(run: StrategyRun) {
   runs = next
   emit()
 }
+
+/** 现在登着的那份；没有是 undefined。 */
+export const strategyRun = (key: string): StrategyRun | undefined => runs.get(key)
 
 /** 这张图上不在 keep 里的策略结果都摘掉（图层删了、隐藏了、图关了）。 */
 export function pruneStrategyRuns(chartId: string, origin: StrategyRun['origin'], keep: ReadonlySet<string>) {

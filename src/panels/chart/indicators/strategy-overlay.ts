@@ -2,11 +2,13 @@
 import type { ChartApi, SeriesMarker, TradeLink } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { parseScript, SCRIPT_REF, signalName, type ScriptDefinition } from '../../../analysis/script/definition'
+import { declaresStrategy } from '../../../analysis/pine/declaration'
 import type { BacktestResult, BacktestTrade } from '../../../connections/sources/research'
 import { parseFrame } from '@katanaview/market/frames'
 import type { Layer } from '../../kit/types'
-import type { StrategyRun } from '../../kit/order/strategy-runs'
+import { publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import type { TradeFocus } from '../../kit/order/trade-focus'
+import { pineSource } from './studies'
 
 // 图上脚本策略（StrategyOverlay）的纯逻辑：哪些图层是策略、成交怎么画成序列标记。
 
@@ -20,41 +22,6 @@ export const tickText = (tick: number): string => {
   if (!(tick > 0)) return '0'
   const text = tick.toFixed(12).replace(/0+$/, '').replace(/\.$/, '')
   return text === '' ? '0' : text
-}
-
-type RunBar = { time: number; open: number; high: number; low: number; close: number; volume: number }
-/** 这次回测用的行情。图上的 K 线数组是活的，会接着长、最后一根会接着变，所以整段拷下来，根数、时间、价格都从同一份取。 */
-export function barSnapshot<T extends RunBar>(live: readonly T[]) {
-  const bars = live.map((bar) => ({ ...bar }))
-  return {
-    bars,
-    times: bars.map((bar) => bar.time),
-    prices: { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) },
-  }
-}
-
-/**
- * 什么时候要重跑回测：K 线的根数、头尾时刻、头一根的开盘与最后一根的收盘，最高、最低价和成交量（没收盘时开收不动也会变，止损止盈和能成交多少都看它们），加上图上的复权方式（#3039）。
- * 只看根数与头尾时刻时，切复权（前复权改动早期的价、后复权改动后期的价）指纹不变，报告还是旧价算的；
- * 复权方式先变、K 线后到：先按新方式跑一遍（价还没换时结果相同），新 K 线到了头尾价变了再跑一遍。
- */
-export const runFingerprint = (bars: readonly RunBar[], adjust: 'none' | 'forward' | 'backward'): string => {
-  const first = bars[0]
-  const last = bars[bars.length - 1]
-  return !first || !last
-    ? '0'
-    : [
-        bars.length,
-        first.time,
-        first.open,
-        last.time,
-        last.open,
-        last.high,
-        last.low,
-        last.close,
-        last.volume,
-        adjust,
-      ].join(':')
 }
 
 /** 图表周期的粗细：周、月（及更粗）没有日频收益；日线是 daily；其余（分钟、小时、非时间柱）按日内。 */
@@ -73,6 +40,32 @@ export function strategyLayers(layers: readonly Layer[]): StrategyLayer[] {
       ? [{ layer, definition: check.definition as StrategyLayer['definition'] }]
       : []
   })
+}
+
+/** 没隐藏、声明里写了 strategy() 的 Pine 图层。 */
+export function pineStrategyLayers(layers: readonly Layer[]): { layer: Layer; source: string }[] {
+  return layers.flatMap((layer) => {
+    const source = layer.hidden ? undefined : pineSource(layer)
+    return source !== undefined && declaresStrategy(source) ? [{ layer, source }] : []
+  })
+}
+
+type Waiting = Pick<
+  StrategyRun,
+  'key' | 'origin' | 'chartId' | 'layerId' | 'symbol' | 'symbolName' | 'title' | 'titleMessage'
+>
+/** K 线还没取到（error 是没取成的原因）。同一个品种、周期只是换了区间：旧报告留着，回测面板写在取新的。 */
+export function publishWaiting(items: readonly Waiting[], slot: string, error: string | null) {
+  for (const item of items) {
+    if (error === null && strategyRun(item.key)?.span?.slot === slot) continue
+    publishStrategyRun({
+      ...item,
+      initialCapital: 0,
+      signals: [],
+      times: [],
+      status: error === null ? { kind: 'running' } : { kind: 'error', message: error },
+    })
+  }
 }
 
 /** 一份结果的成交 → 序列标记（id 是 `strategy:<图层>:<第几笔成交>`）。 */
@@ -109,17 +102,25 @@ export function strategyMarkers(
 // 各路把自己的标记交到这里，合起来一次设。
 const owned = new WeakMap<ChartApi, Map<string, SeriesMarker[]>>()
 const visible = new WeakSet<ChartApi>()
+/** 画到哪一刻为止：回放时图只走到一半，后面的成交不能提前露出来。 */
+const edges = new WeakMap<ChartApi, number>()
 export function setStrategyMarkers(api: ChartApi, owner: 'script' | 'pine', markers: SeriesMarker[]) {
   const map = owned.get(api) ?? new Map<string, SeriesMarker[]>()
   owned.set(api, map)
   map.set(owner, markers)
-  if (visible.has(api)) api.setSeriesMarkers([...map.values()].flat())
+  if (visible.has(api)) drawStrategyMarkers(api)
+}
+
+function drawStrategyMarkers(api: ChartApi) {
+  const edge = edges.get(api) ?? Number.POSITIVE_INFINITY
+  api.setSeriesMarkers([...(owned.get(api)?.values() ?? [])].flat().filter((marker) => marker.time <= edge))
 }
 
 // 切换视图不触发重算。两路异步结果继续更新缓存，只有标记视图写入图表。
-export function showStrategyMarkers(api: ChartApi) {
+export function showStrategyMarkers(api: ChartApi, edge = Number.POSITIVE_INFINITY) {
   visible.add(api)
-  api.setSeriesMarkers([...(owned.get(api)?.values() ?? [])].flat())
+  edges.set(api, edge)
+  drawStrategyMarkers(api)
   return () => {
     visible.delete(api)
     api.setSeriesMarkers([])
@@ -155,12 +156,13 @@ export function strategyTradeLinks(
   trades: readonly BacktestTrade[],
   selected: number | null,
   view: 'price' | 'links',
+  edge = Number.POSITIVE_INFINITY,
 ): TradeLink[] {
   const chosen = selected === null ? undefined : trades[selected]
   if (view === 'price' && !chosen) return []
   const links: TradeLink[] = []
   for (const trade of view === 'price' && chosen ? [chosen] : trades) {
-    if (trade.open || trade.exitTime === null || trade.exitPrice === null) continue
+    if (trade.open || trade.exitTime === null || trade.exitPrice === null || trade.exitTime > edge) continue
     const link: TradeLink = {
       id: `strategy:${trade.id}`,
       fromTime: trade.entryTime,

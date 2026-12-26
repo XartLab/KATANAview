@@ -107,7 +107,7 @@ export function PriceBasisNote({ run }: { run: StrategyRun }) {
       className="kc-bt-basis"
       data-adjusted={basis.adjusted}
       data-testid="backtest-price-basis"
-      title={t`回测用的就是图上这段 K 线：图上切复权，回测跟着重跑`}
+      title={t`K 线按图上的复权方式取：图上切复权，回测跟着重跑`}
     >
       {basis.text}
     </span>

@@ -23,6 +23,9 @@ export function declarationArguments(source: string): string | null {
   return null
 }
 
+/** 源码声明的是策略（写了 strategy()），不用等引擎编译。 */
+export const declaresStrategy = (source: string): boolean => /^[ \t]*strategy[ \t]*\(/m.test(source)
+
 export function guessOverlay(source: string): boolean {
   const args = declarationArguments(source)
   return (

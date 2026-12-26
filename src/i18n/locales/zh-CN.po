@@ -21987,6 +21987,10 @@ msgstr "脚本 Worker"
 msgid "panel.scriptScreener.title"
 msgstr "脚本扫描"
 
+#: src/analysis/pine/study.ts
+msgid "脚本没有交回回测结果"
+msgstr "脚本没有交回回测结果"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.editor.title"

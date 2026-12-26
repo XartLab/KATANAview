@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { EXAMPLE_SCRIPTS } from '../src/analysis/script/examples'
-import { openPanel, SIM1 } from './support'
+import { backtestSpan, FIXED_TIME, openPanel, SIM1 } from './support'
 
 // 参数优化（#1105，决策记录 0065）。测试车道里的模拟行情，均线交叉示例策略：
 // 1. 选范围 → 优化 → 热力图点一格换一组 → 点一行看完整报告 → 用这组参数：图上重跑后的期末权益跟刚看的那份报告一字不差；
@@ -24,7 +24,7 @@ async function openOptimizer(page: Page) {
     symbol: SIM1,
     width: 1240,
     height: 700,
-    settings: { timeframe: 'M1' },
+    settings: { timeframe: 'M1', ...backtestSpan(SIM1, 'M1', FIXED_TIME - 500 * 60_000, FIXED_TIME - 60_000) },
     layers: [{ id: 'l1', ref: 'script', hidden: false, script: MA_CROSS, params: {} }],
     peer: { kind: 'backtest', symbol: null },
   })
