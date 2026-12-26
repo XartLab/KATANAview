@@ -81,6 +81,9 @@ function SettledNumber({
   )
 }
 
+/** 要确认的那一行在列表最下面，出来时滚到看得见的地方。 */
+const reveal = (row: HTMLElement | null) => row?.scrollIntoView({ block: 'nearest' })
+
 export function TradeArchiveSettings({ up }: { up: boolean }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -267,7 +270,7 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
         />
       </div>
       {asking && (
-        <div className="kc-alert-row kc-trade-row">
+        <div className="kc-alert-row kc-trade-row" ref={reveal}>
           <p className="kc-okx-note is-error" role="alert">
             {t`${plural(asking.days, { other: '这样改会删掉最早 # 天的逐笔' })}，共 ${bytesText(asking.bytes)}。确认了才改。`}
           </p>

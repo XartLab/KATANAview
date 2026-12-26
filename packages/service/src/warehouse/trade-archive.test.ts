@@ -215,6 +215,9 @@ describe('逐笔存档：收与补', () => {
     await archive.set({ days: 2 })
     expect(await idsOf(archive)).toEqual([51])
     exchange.setLink(true)
+    // 断网那会儿的报错不留在设置页上。
+    const status = await archive.status()
+    expect(status.available && status.items[0].error).toBeUndefined()
     await settled(async () => expect(await idsOf(archive)).toEqual(range(1, 51)))
   })
 

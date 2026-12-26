@@ -79,6 +79,8 @@ test('打开有历史、缺口有标注；改天数不误删', async ({ page, ri
       await days.pressSequentially('2')
       await days.press('Enter')
       await expect(dialog.getByRole('alert')).toContainText(`这样改会删掉最早 ${DAYS - 3} 天的逐笔`)
+      // 这一行在列表最下面：自己滚到看得见的地方，不然像是没反应。
+      await expect(dialog.getByRole('button', { name: '确认删除' })).toBeInViewport({ ratio: 1 })
     }
     await shrink()
     expect(await files()).toHaveLength(DAYS)

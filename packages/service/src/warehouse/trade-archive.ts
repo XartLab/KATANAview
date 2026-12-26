@@ -733,7 +733,10 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
         }
         // 失败多半就是因为断着：不等这一次歇完，从头算起。
         streak = 0
-        for (const tape of tapes.values()) tape.failures = 0
+        for (const tape of tapes.values()) {
+          tape.failures = 0
+          if (tape.ready) tape.error = null
+        }
         relink.abort()
         relink = new AbortController()
         poke()
