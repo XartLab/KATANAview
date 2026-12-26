@@ -350,6 +350,10 @@ msgstr "只填入限价，仍需在票据中点下单。"
 msgid "可减 {0} {baseName}"
 msgstr "可减 {0} {baseName}"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可卖"
+msgstr "可卖"
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可平 {0} {baseName}"

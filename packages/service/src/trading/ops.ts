@@ -51,6 +51,7 @@ import {
   type RiskWatchItem,
   type EstopOrder,
   type EstopPosition,
+  type OkxUnreadPart,
   type EstopResult,
   type TradingCall,
   type TradingEventName,
@@ -988,7 +989,7 @@ export function createTrading(options: TradingOptions): Trading {
           { algos, orders: [], fills: [], hedge: account.positionMode === 'hedge', balances: null },
         ),
       )
-    if (report?.confirmed) return { account, report, fallback }
+    if (report && !report.missed.includes('orders')) return { account, report, fallback }
     const orders = attempt('estop: cannot read orders', () => ordersOf(account.id)) ?? []
     const asked = new Set(
       [...(report?.canceled ?? []), ...(report?.requested ?? []), ...(report?.closed ?? [])].flatMap((row) =>
@@ -1018,6 +1019,7 @@ export function createTrading(options: TradingOptions): Trading {
     return { account, report, fallback }
   }
 
+  const ALL_UNREAD: readonly OkxUnreadPart[] = ['orders', 'positions']
   const estops = new Map<string, Promise<unknown>>()
   /**
    * 急停：马上落锁、停策略，再撤会开仓、加仓的单，护着仓位的留。OKX 账户当场问交易所，照它报的挂单和仓位办
@@ -1173,7 +1175,7 @@ export function createTrading(options: TradingOptions): Trading {
         if (entry !== null && gone.has(entry) && live(order)) canceled.push({ ...view(order), state: 'canceled' })
         else if (order.state === 'canceled' || order.state === 'expired') canceled.push(view(order))
         else if (!live(order)) closed.push(view(order))
-        else if (report?.confirmed) continue
+        else if (report && !report.missed.includes(order.type === 'limit' ? 'orders' : 'trigger')) continue
         // 交易所没读到：明确开仓的普通单按台账撤过，别的留着
         else if (fallback.has(order.id)) {
           const reason = fallback.get(order.id)
@@ -1182,7 +1184,7 @@ export function createTrading(options: TradingOptions): Trading {
         } else kept.push({ ...view(order), reduceOnly: gate().protection(order.id)?.reduceOnly === true })
       }
       const held = heldOf(account.id)
-      if (!report || (!report.confirmed && report.positions.length === 0)) addHeld(held)
+      if (!report || (report.missed.includes('positions') && report.positions.length === 0)) addHeld(held)
       else {
         // 现货没有仓位可报，还是台账的
         addHeld(held.filter((row) => isSpot(row.instrument)))
@@ -1197,8 +1199,21 @@ export function createTrading(options: TradingOptions): Trading {
           })
       }
     }
+    // 撤掉的普通单里跟仓位方向相反的：多半是没勾只减仓的止盈，撤了要点出来
+    for (const list of [canceled, requested])
+      for (const [index, order] of list.entries()) {
+        const against = positions.some(
+          (row) =>
+            row.account === order.account &&
+            row.instrument === order.instrument &&
+            row.leg === 'net' &&
+            dec(row.qty).gt(0) === (order.side === 'sell'),
+        )
+        if (against && order.type === 'limit') list[index] = { ...order, closing: true }
+      }
+    const unread = [...new Set(atOkx.flatMap(({ report }) => report?.missed ?? ALL_UNREAD))]
     const unconfirmed =
-      atOkx.some(({ report }) => !report?.confirmed) ||
+      unread.length > 0 ||
       viaLedger.some((account) => account.external?.provider === 'okx' && account.venue?.link !== 'connected')
     return {
       ok: true,
@@ -1213,6 +1228,7 @@ export function createTrading(options: TradingOptions): Trading {
       failed,
       positions,
       ...(unconfirmed ? { okxUnconfirmed: true as const } : {}),
+      ...(unread.length > 0 ? { okxUnread: unread } : {}),
     }
   }
 
@@ -1237,8 +1253,8 @@ export function createTrading(options: TradingOptions): Trading {
   }
   /**
    * 平仓、反手、全平：OKX 账户先问交易所现在有多少，照它平，台账说没有仓位也不拦。账户通道没连着、品种目录没读到时直接发给交易所，
-   * 台账等连上以后从回报里认。现货交易所只有余额、分不出哪些是买来的：台账有仓位按台账的数，最多卖到可用余额；
-   * 台账没有、又没核全，才卖可用余额；核全了就是没有。
+   * 台账等连上以后从回报里认。现货交易所只有余额、分不出哪些是买来的，成交没核全时不替人猜：台账有仓位就卖台账数和可用数里小的那个，
+   * 写明还剩多少；台账没有就不发单，告诉人可用多少，要卖多少在下单面板自己填。
    */
   async function closeOut(op: CloseOp, params: Params, refused: TradingResult | null): Promise<unknown> {
     if (refused) return runWrite(op, params, () => refused)
@@ -1252,6 +1268,7 @@ export function createTrading(options: TradingOptions): Trading {
     const keyOf = (account: string, instrument: string) => `${account}|${instrument}`
     const seen = new Map<string, SeenPosition[]>()
     const done = new Map<string, TradingResult>()
+    const notices = new Map<string, Message>()
     const accounts = unavailable() ? [] : estopAccounts()
     for (const accountId of new Set(targets.map((target) => target.accountId))) {
       const account = accounts.find((item) => item.id === accountId)
@@ -1265,9 +1282,49 @@ export function createTrading(options: TradingOptions): Trading {
         if (isSpot(instrument)) {
           const held = ours && dec(ours.qty).gt(0) ? ours.qty : null
           const sure = account.venue?.link === 'connected' && !fillsUnread(accountId)
-          if (op === 'position.reverse' || (okxReady() && (held !== null || sure))) continue
-          const outcome = await direct.sell(instrument, held)
-          if (outcome !== 'none') done.set(key, outcome ? sentDirect(outcome) : reject('unknown', NOT_CONFIRMED))
+          const ready = okxReady()
+          if (op === 'position.reverse' || (ready && sure)) continue
+          const spot = await direct.spot(instrument)
+          if (!spot) {
+            done.set(key, reject('unknown', NOT_CONFIRMED))
+            continue
+          }
+          if (held === null) {
+            if (dec(spot.total).gt(0))
+              done.set(
+                key,
+                reject(
+                  'position',
+                  /*i18n*/ {
+                    id: 'service.trading.spotUnknown',
+                    message: '成交还没核全，不知道哪些是这里买的；OKX 上可用 {qty} {ccy}，要卖多少请自己填',
+                    values: { qty: spot.available, ccy: spot.ccy },
+                  },
+                ),
+              )
+            continue
+          }
+          // 连着的时候网关先撤占着币的卖单再卖，撤完能卖的更多
+          const freed = ready
+            ? ordersOf(accountId)
+                .filter((order) => isLive(order) && order.instrument === instrument && order.side === 'sell')
+                .reduce((sum, order) => sum.plus(dec(order.qty).minus(order.filledQty)), dec('0'))
+            : dec('0')
+          const free = freed.plus(spot.available)
+          const least = [dec(held), free, dec(spot.total)].reduce((small, item) => (item.lt(small) ? item : small))
+          const sold = least.div(spot.step).integerValue(1).times(spot.step).toFixed()
+          if (!ready) {
+            const outcome = dec(sold).gt(0) ? await direct.sell(instrument, sold) : null
+            done.set(key, outcome ? sentDirect(outcome) : nothingFree(spot))
+          }
+          notices.set(
+            key,
+            /*i18n*/ {
+              id: 'service.trading.spotLeft',
+              message: '成交还没核全，只按台账卖 {sold} {ccy}；OKX 上还剩 {left} {ccy}，要不要卖请自己填',
+              values: { sold, left: dec(spot.total).minus(sold).toFixed(), ccy: spot.ccy },
+            },
+          )
           continue
         }
         const rows = theirs?.filter((row) => row.instrument === instrument)
@@ -1298,12 +1355,35 @@ export function createTrading(options: TradingOptions): Trading {
           : built.close(account, instrument, 'ui', seen.get(key)))
       )
     }
-    return runWrite(op, params, () =>
-      op === 'position.flatten'
-        ? gate().flatten(targets, 'ui', one as Parameters<ExecutionGateway['flatten']>[2])
-        : one(targets[0]!.accountId, targets[0]!.instrument),
-    )
+    const said: Message[] = []
+    const told = (account: string, instrument: string) => {
+      const result = one(account, instrument)
+      const notice = notices.get(keyOf(account, instrument))
+      if (result.ok && notice) said.push(notice)
+      return result
+    }
+    return runWrite(op, params, () => {
+      const result =
+        op === 'position.flatten'
+          ? gate().flatten(targets, 'ui', told as Parameters<ExecutionGateway['flatten']>[2])
+          : told(targets[0]!.accountId, targets[0]!.instrument)
+      if (said.length === 0) return result
+      const both = (first: Message, second: Message): Message => {
+        return /*i18n*/ { id: 'service.trading.twoNotices', message: '{first}；{second}', values: { first, second } }
+      }
+      const notice = said.reduce(both)
+      return { ...result, notice }
+    })
   }
+  const nothingFree = (spot: { ccy: string; total: string }): TradingResult =>
+    reject(
+      'position',
+      /*i18n*/ {
+        id: 'service.trading.spotNothingFree',
+        message: 'OKX 上没有可用的 {ccy}：一共 {total}，都被挂着的卖单占着',
+        values: { ccy: spot.ccy, total: spot.total },
+      },
+    )
   const fillsUnread = (account: string) =>
     isUnread(
       (ledger.queryAll({ kind: 'reconcileRuns', account, order: 'desc' }) as ReconcileRun[]).find(

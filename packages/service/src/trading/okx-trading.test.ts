@@ -935,6 +935,8 @@ describe('保护单的结束与认腿（#2332 复审）', () => {
     t.okx.account.triggerAlgo(algo, 'tp', { push: false, fillPx: '58100' })
     await until(() => stateOf(t, tp) === 'filled', '重连后的快照里认到止盈')
     await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
+    // 成交在挂单快照后面接着读
+    await until(() => t.trades().length === 2, '成交补上')
     // 快照里触发单的成交客户端号是空的（REST 成交没有 algoClOrdId），靠委托回填才挂得上止盈那张子单
     expect(t.trades()[1]).toMatchObject({ price: '58100', orderId: tp })
     expect(t.okx.account.algoQueries()).toHaveLength(1)

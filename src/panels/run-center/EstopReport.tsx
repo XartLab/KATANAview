@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
+import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { dec, formatAmount, type Account, type Ledger, type Order, type ReconcileRun } from '@katanaview/ledger'
+import type { OkxUnreadPart } from '@katanaview/market/wire/trading'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAccountNamesVersion } from '../../connections/connect/account-names'
@@ -260,6 +262,22 @@ function Steps({
   const engineText = engine !== 'stopped' && running ? t`${engineReason}。还在跑的实例：${running}` : engineReason
   const count = (fate: OrderFate) =>
     accounts.reduce((sum, group) => sum + group.rows.filter((row) => row.fate === fate).length, 0)
+  const closing = accounts.reduce(
+    (sum, group) => sum + group.rows.filter((row) => row.fate === 'canceled' && row.order.closing).length,
+    0,
+  )
+  const partNames: Record<OkxUnreadPart, string> = {
+    orders: t`普通挂单`,
+    'conditional,oco': t`止盈止损和 OCO`,
+    trigger: t`计划委托`,
+    move_order_stop: t`移动止损`,
+    iceberg: t`冰山委托`,
+    smart_iceberg: t`智能冰山委托`,
+    twap: t`时间加权委托`,
+    chase: t`追逐限价委托`,
+    positions: t`仓位`,
+  }
+  const unread = (result.okxUnread ?? []).map((part) => partNames[part]).join(t`、`)
   const parts = [
     [count('failed'), t`撤失败 ${count('failed')}`],
     [count('pending'), t`待确认 ${count('pending')}`],
@@ -300,9 +318,14 @@ function Steps({
       >
         {parts.length > 0 ? parts.join(' · ') : t`没有挂单`}
       </Step>
+      {closing > 0 && (
+        <Step tone="warn" name={t`平仓方向的单`}>
+          {t`${plural(closing, { one: '撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了', other: '撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了' })}`}
+        </Step>
+      )}
       {result.okxUnconfirmed && (
         <Step tone="bad" name={t`交易所核对`}>
-          {t`没能从 OKX 确认，请到交易所看`}
+          {unread ? t`没能从 OKX 确认：${unread}没读到，请到交易所看` : t`没能从 OKX 确认，请到交易所看`}
         </Step>
       )}
     </ul>
@@ -433,6 +456,9 @@ function OrderRow({ row }: { row: EstopRow }) {
       <span className="kc-estop-more">
         {amounts && <span>{amounts}</span>}
         {reason && <span>{reason}</span>}
+        {row.fate === 'canceled' && order.closing && (
+          <span>{t`和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话，要重新挂`}</span>
+        )}
         <span>
           {t`单号`} <code>{order.id}</code>
         </span>

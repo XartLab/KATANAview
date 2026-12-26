@@ -38,7 +38,8 @@ export const REJECT_CODES = [
 export type RejectCode = (typeof REJECT_CODES)[number]
 
 export type TradingResult =
-  | { ok: true; message?: Message; id?: string; ids?: string[] }
+  /** notice：办成了，还有一句人该知道的（例如现货只卖了一部分）。 */
+  | { ok: true; message?: Message; notice?: Message; id?: string; ids?: string[] }
   | { ok: false; code: RejectCode; message: Message }
 
 /** 风险限额命令的结果：生效方式（立即 / 放宽进待生效 / 待生效被取消）或被拒的原因（比 RejectCode 多了确认、冷却、过期、没变化这几种）。 */
@@ -63,7 +64,20 @@ export type EstopOrder = {
   state: string
   /** qty、filledQty 是张数：合约面值没读到，换不成币。 */
   contracts?: true
+  /** 撤掉的这张普通单跟仓位方向相反、没标只减仓：多半是拿来止盈的，撤了要让人知道。 */
+  closing?: true
 }
+/** 急停时没能从 OKX 读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
+export type OkxUnreadPart =
+  | 'orders'
+  | 'conditional,oco'
+  | 'trigger'
+  | 'move_order_stop'
+  | 'iceberg'
+  | 'smart_iceberg'
+  | 'twap'
+  | 'chase'
+  | 'positions'
 export type EstopPosition = {
   account: string
   instrument: string
@@ -102,6 +116,8 @@ export type EstopResult =
       positions: EstopPosition[]
       /** 没能从 OKX 读到（或再读一遍确认）挂单和仓位：上面只是已知的，界面要叫人到交易所看。 */
       okxUnconfirmed?: true
+      /** 没读到的是哪几样；okxUnconfirmed 时才有，账户通道没有交易接口的没有。 */
+      okxUnread?: OkxUnreadPart[]
     }
   | Rejected
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected

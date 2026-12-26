@@ -1269,6 +1269,11 @@ msgstr "{field} 要在 {min} 到 {max} 之间，填的是「{value}」"
 msgid "execution.invalid.badDecimal"
 msgstr "{field} 要是大于 0 的十进制字符串"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.twoNotices"
+msgstr "{first}；{second}"
+
 #: src/shell/agents/AgentInvite.tsx
 msgid "{fresh} 已连上，在下面设置它的权限"
 msgstr "{fresh} 已连上，在下面设置它的权限"
@@ -4474,6 +4479,11 @@ msgstr "MCP 令牌"
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotNothingFree"
+msgstr "OKX 上没有可用的 {ccy}：一共 {total}，都被挂着的卖单占着"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "OKX 公开行情"
@@ -14189,6 +14199,16 @@ msgstr "成交明细"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "成交没取到"
 msgstr "成交没取到"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotUnknown"
+msgstr "成交还没核全，不知道哪些是这里买的；OKX 上可用 {qty} {ccy}，要卖多少请自己填"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotLeft"
+msgstr "成交还没核全，只按台账卖 {sold} {ccy}；OKX 上还剩 {left} {ccy}，要不要卖请自己填"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交量"
@@ -26568,6 +26588,11 @@ msgstr "隐藏全部绘图和指标"
 #: src/agent/ops.ts
 msgid "隐藏工具 {id}"
 msgstr "隐藏工具 {id}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.attachedStays"
+msgstr "随单挂的买入单撤不掉，卖单成交后会再买回来，请到交易所撤"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "随应用分发的字体、图标和借用的开源代码，各自的出处与许可"

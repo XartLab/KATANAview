@@ -12,6 +12,8 @@ import {
   createInlineOkx,
   INLINE_OTHER,
   INLINE_REF,
+  INLINE_SPOT,
+  INLINE_SPOT_REF,
   INLINE_T0,
   type InlineOkx,
   type InlineService,
@@ -595,6 +597,122 @@ describe('台账可能是错的时候', () => {
     expect(okx.resting().map((order) => order.ordId)).toEqual([stop])
     expect(closed).toMatchObject({ ok: false, message: { id: 'service.trading.okxNotConfirmed' } })
   }, 20_000)
+})
+
+// 现货交易所只有余额，分不出哪些是在这里买的：成交没核全时不替人猜要卖多少。
+describe('现货平仓', () => {
+  const account = (s: InlineService) => [...s.records.accounts.values()].find((item) => item.external)!.id
+  const sold = (okx: InlineOkx) => okx.events.filter((event) => event.startsWith('submit '))
+  const close = (s: InlineService) => s.request('position.close', { account: account(s), instrument: INLINE_SPOT_REF })
+  const unread = async (okx: InlineOkx, s: InlineService) => {
+    okx.failFills(Number.POSITIVE_INFINITY)
+    s.link('down')
+    s.link('up')
+    await until(linked(s), '连上')
+  }
+
+  it.each(['连着', '推送断'])(
+    '台账没仓位、成交没核全（%s）：一张不发，说可用多少；自己填数量照样卖得掉',
+    async (link) => {
+      const okx = createInlineOkx(clientOrderIdOf)
+      okx.coins.total = 7
+      const s = await open(okx)
+      await unread(okx, s)
+      if (link === '推送断') s.link('down')
+      const closed = await close(s)
+      expect(closed).toMatchObject({
+        ok: false,
+        message: { id: 'service.trading.spotUnknown', values: { qty: '7', ccy: 'ETH' } },
+      })
+      const flat = await s.request('position.flatten', {
+        targets: [{ accountId: account(s), instrument: INLINE_SPOT_REF }],
+      })
+      expect(flat).toMatchObject({ ok: false, legs: [{ ok: false, message: { id: 'service.trading.spotUnknown' } }] })
+      expect(sold(okx)).toEqual([])
+      if (link === '推送断') return
+      const request = { account: account(s), instrument: INLINE_SPOT_REF, side: 'sell', type: 'market', qty: '3' }
+      expect(await s.request('order.place', { request })).toMatchObject({ ok: true })
+      expect(sold(okx).at(-1)).toBe(`submit ${INLINE_SPOT} sell 3`)
+      expect(okx.coins.total).toBe(4)
+    },
+  )
+
+  it.each([
+    ['连着', 10, 0, 2, 8],
+    ['推送断', 10, 0, 2, 8],
+    ['推送断', 10, 9, 1, 9],
+  ])('台账 2、没核全（%s）：交易所一共 %i、占着 %i，卖 %i，写明还剩 %i', async (link, total, frozen, sells, left) => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    okx.tradeSpot('buy', 2)
+    await settle(okx, s)
+    Object.assign(okx.coins, { total, frozen })
+    await unread(okx, s)
+    if (link === '推送断') s.link('down')
+    const closed = await close(s)
+    expect(sold(okx)).toEqual([`submit ${INLINE_SPOT} sell ${sells}`])
+    expect(closed).toMatchObject({
+      ok: true,
+      notice: { id: 'service.trading.spotLeft', values: { sold: String(sells), left: String(left), ccy: 'ETH' } },
+    })
+  })
+
+  it('核全了：按台账平，没有附加的话；台账没有就是没有仓位', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    okx.coins.total = 8
+    const s = await open(okx)
+    okx.tradeSpot('buy', 2)
+    await settle(okx, s)
+    const closed = await close(s)
+    expect(closed).toMatchObject({ ok: true })
+    expect(closed.notice).toBeUndefined()
+    expect(sold(okx)).toEqual([`submit ${INLINE_SPOT} sell 2`])
+    await settle(okx, s)
+    expect(await close(s)).toMatchObject({ ok: false, message: { id: 'execution.position.none' } })
+  })
+
+  it('急停不卖现货', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    okx.coins.total = 5
+    const s = await open(okx)
+    await unread(okx, s)
+    expect(await s.request('risk.estop')).toMatchObject({ ok: true })
+    expect(sold(okx)).toEqual([])
+  })
+})
+
+describe('急停：漏读一类、撤了止盈都要写明', () => {
+  it.each(['move_order_stop', 'twap'])(
+    '%s 没读到：等于没确认，点名写出来；读得到的照撤',
+    async (kind) => {
+      const okx = createInlineOkx(clientOrderIdOf)
+      const s = await open(okx)
+      const buy = okx.place('buy')
+      await settle(okx, s)
+      okx.algosDown.add(kind)
+      const result = await s.request('risk.estop')
+      expect(result).toMatchObject({ ok: true, okxUnconfirmed: true, okxUnread: [kind], canceled: [{ side: 'buy' }] })
+      expect(okx.events.filter((event) => event.startsWith('cancel '))).toEqual([`cancel ${buy}`])
+    },
+    30_000,
+  )
+
+  it('没勾只减仓的止盈单照撤，逐张列出品种、方向、价、量，并标明是平仓方向的', async () => {
+    const okx = createInlineOkx(clientOrderIdOf)
+    const s = await open(okx)
+    okx.trade('buy', 2)
+    okx.place('sell', { px: '120', sz: '2' })
+    okx.place('sell', { px: '130', sz: '1' })
+    okx.place('buy', { px: '80' })
+    await settle(okx, s)
+    const result = await s.request('risk.estop')
+    const rows = result.canceled as { side: string; price: string; closing?: boolean }[]
+    expect(rows.filter((row) => row.closing).sort((a, b) => Number(a.price) - Number(b.price))).toMatchObject([
+      { instrument: INLINE_REF, side: 'sell', price: '120', qty: '2' },
+      { instrument: INLINE_REF, side: 'sell', price: '130', qty: '1' },
+    ])
+    expect(rows.filter((row) => !row.closing)).toMatchObject([{ side: 'buy', price: '80' }])
+  })
 })
 
 describe('急停：发给 OKX 的撤单正好是会开仓、加仓的', () => {

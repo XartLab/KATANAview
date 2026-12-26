@@ -4,6 +4,7 @@
 import { canon, dec, reverseQty } from '@katanaview/ledger'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
 import type { Text } from '@katanaview/market/wire/message'
+import type { OkxUnreadPart } from '@katanaview/market/wire/trading'
 import { refFromInstId } from '../account/mapping.ts'
 import { decimalOf, type MetaByRef } from '../account/ledger-sink.ts'
 import { OkxApiError, PENDING_PAGE, type OkxPrivateRest } from '../account/rest.ts'
@@ -19,16 +20,34 @@ const RETRY_MS = 200
 const CANCEL_MS = 5_000
 /** 撤完再读还有，最多撤几轮。 */
 const ROUNDS = 3
-/** 撤单限频是每个品种每 2 秒 60 次（OKX v5 文档 Cancel order）：一次发这么多，超过的隔 2 秒再发。 */
+/**
+ * 撤单限频：普通单每个品种每 2 秒 60 次（Cancel order），计划单每个品种每 2 秒 20 张（Cancel algo order），
+ * 两样分开数。一次发这么多，超过的隔 2 秒再发。
+ */
 const BURST = 50
+const ALGO_BURST = 20
 const BURST_MS = 2_000
 /** 交易所收下撤单到挂单列表里没有它，隔一下再读。 */
 const SETTLE_MS = 50
 /** 品种目录只用来把张数写成基础币，读不到就写张数，不为它多等。 */
 const SPECS_MS = 1_000
-/** 一次只能问一类的计划单；前两组是会护着仓位的，读不到就算没读到。后面几类这里不会下，别的程序可能下。 */
-const ALGO_TYPES = ['conditional,oco', 'trigger', 'move_order_stop'] as const
-const RARE_ALGO_TYPES = ['iceberg', 'twap', 'chase'] as const
+/**
+ * GET /trade/orders-algo-pending 的 ordType 一次只能问一类（只有 conditional 和 oco 能写在一起）。这里列全了文档写的八种，
+ * 哪一类没读到都不算确认过。https://www.okx.com/docs-v5/en/#order-book-trading-algo-trading-get-algo-order-list
+ */
+const ALGO_PARTS = [
+  'conditional,oco',
+  'trigger',
+  'move_order_stop',
+  'iceberg',
+  'smart_iceberg',
+  'twap',
+  'chase',
+] as const
+/** 拆成小单慢慢下的：不是等触发的止盈止损，跟普通挂单一样判断。 */
+const SLICED: readonly string[] = ['iceberg', 'smart_iceberg', 'twap', 'chase']
+/** 急停要读全的几样。 */
+export type DirectPart = OkxUnreadPart
 
 export type DirectOrder = {
   /** 交易所的委托号或算法单号。 */
@@ -59,8 +78,8 @@ export type DirectPosition = {
   marginMode: string
 }
 export type DirectClear = {
-  /** 最后一次读成功了。false：没能确认，下面是已知的。 */
-  confirmed: boolean
+  /** 最后一遍没读到的几样；空的才算确认过，不然下面只是已知的。 */
+  missed: DirectPart[]
   /** 交易所上已经没有了的。 */
   canceled: DirectOrder[]
   /** 撤单到的时候已经成交、已经结束的。 */
@@ -82,12 +101,15 @@ export type OkxDirect = {
   positions(): Promise<DirectPosition[] | null>
   /** 不经台账发一张只减仓的市价单：账户通道没连着时平仓用。 */
   close(position: DirectPosition): Promise<TradeOutcome<unknown>>
-  /** 现货：卖掉可用余额，最多 limit。没有可卖的是 none。 */
-  sell(instrument: string, limit: string | null): Promise<TradeOutcome<unknown> | 'none' | null>
+  /** 现货：这个币现在有多少（余额里分不出哪些是买来的）；读不到是 null。 */
+  spot(instrument: string): Promise<{ ccy: string; available: string; total: string; step: string } | null>
+  /** 不经台账发一张现货市价卖单：账户通道没连着时平仓用。 */
+  sell(instrument: string, qty: string): Promise<TradeOutcome<unknown> | null>
 }
 
 type Live = {
   key: string
+  part: DirectPart
   algo: boolean
   raw: OkxOrderRaw | OkxPendingAlgoRaw
   /** 触发了才下的止盈止损、计划单。 */
@@ -95,7 +117,7 @@ type Live = {
   side: 'buy' | 'sell'
   left: ReturnType<typeof dec>
 }
-type Read = { live: Live[]; positions: OkxPositionRaw[] }
+type Read = { live: Live[]; positions: OkxPositionRaw[] | null }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 /** 等 ms 还没有结果就是 null；计时器不留着。 */
@@ -129,7 +151,7 @@ const guardedBy = (order: Live, positions: readonly OkxPositionRaw[]) => {
 }
 
 /** open 会开仓、加仓，撤；keep 护着仓位、只会减仓，留；later 要等反方向的挂单撤干净才说得准，这一轮先不动。 */
-function judge(order: Live, read: Read): 'open' | 'keep' | 'later' {
+function judge(order: Live, live: readonly Live[], positions: readonly OkxPositionRaw[]): 'open' | 'keep' | 'later' {
   const { raw, side, stop } = order
   if (isLeg(raw.posSide)) return closesLeg(raw.posSide, side) ? 'keep' : 'open'
   if (isReduceOnly(raw)) return 'keep'
@@ -139,10 +161,10 @@ function judge(order: Live, read: Read): 'open' | 'keep' | 'later' {
     return side === 'sell' ? 'keep' : 'open'
   }
   if (!stop) return 'open'
-  const guarded = guardedBy(order, read.positions)
+  const guarded = guardedBy(order, positions)
   if (guarded.gt(0)) return 'keep'
   // 反方向的普通单要是抢在撤单前成交，仓位就翻过来，这张正护着它
-  const flipping = read.live
+  const flipping = live
     .filter((item) => !item.algo && item.raw.instId === raw.instId && item.side !== side && !isReduceOnly(item.raw))
     .reduce((sum, item) => sum.plus(item.left), guarded)
   return flipping.gt(0) ? 'later' : 'open'
@@ -161,8 +183,8 @@ export function createOkxDirect(options: {
   const now = () => performance.now()
 
   /** 读到为止，最多 READ_MS；密钥被拒的不再试。 */
-  async function read<T>(run: () => Promise<T>): Promise<T | null> {
-    const until = now() + READ_MS
+  async function read<T>(run: () => Promise<T>, ms = READ_MS): Promise<T | null> {
+    const until = now() + ms
     for (;;) {
       const left = until - now()
       if (left <= 0) return null
@@ -205,59 +227,63 @@ export function createOkxDirect(options: {
       (after) => rest.pendingAlgos(type, after),
       (row) => row.algoId,
     )
-  async function readOrders(): Promise<Live[]> {
-    const [plain, ...algos] = await Promise.all([
-      pages(
+  const readPlain = async (): Promise<Live[]> =>
+    (
+      await pages(
         (after) => rest.pendingOrders(after),
         (row) => row.ordId,
-      ),
-      ...ALGO_TYPES.map(algoPages),
-      ...RARE_ALGO_TYPES.map((type) =>
-        algoPages(type).catch((error: unknown) => {
-          log(`读不到 OKX 的 ${type} 单：${error instanceof Error ? error.message : String(error)}`)
-          return [] as OkxPendingAlgoRaw[]
-        }),
-      ),
-    ])
-    return [
-      ...plain.map((raw) => ({
-        key: `order:${raw.ordId}`,
-        algo: false,
-        raw,
-        // 止损、止盈触发以后剩下没成交完的那张：还是在护着仓位
-        stop: Boolean(raw.algoId || raw.algoClOrdId),
-        side: sideOf(raw.side),
-        left: dec(raw.sz || '0').minus(raw.accFillSz || '0'),
-      })),
-      ...algos.flat().map((raw) => ({
-        key: `algo:${raw.algoId}`,
-        algo: true,
-        raw,
-        stop: !(RARE_ALGO_TYPES as readonly string[]).includes(raw.ordType),
-        side: sideOf(raw.side),
-        left: dec(raw.sz || '0'),
-      })),
-    ]
-  }
+      )
+    ).map((raw) => ({
+      key: `order:${raw.ordId}`,
+      part: 'orders',
+      algo: false,
+      raw,
+      // 止损、止盈触发以后剩下没成交完的那张（带着算法单号），OCO 里先挂出去的限价止盈：都在护着仓位
+      stop: Boolean(raw.algoId || raw.algoClOrdId) || String(raw.isTpLimit) === 'true',
+      side: sideOf(raw.side),
+      left: dec(raw.sz || '0').minus(raw.accFillSz || '0'),
+    }))
+  const readAlgos = async (part: (typeof ALGO_PARTS)[number]): Promise<Live[]> =>
+    (await algoPages(part)).map((raw) => ({
+      key: `algo:${raw.algoId}`,
+      part,
+      algo: true,
+      raw,
+      stop: !SLICED.includes(raw.ordType),
+      side: sideOf(raw.side),
+      left: dec(raw.sz || '0'),
+    }))
 
   const cancelOne = (order: Live): Promise<TradeOutcome<unknown>> =>
     order.algo
       ? trade.cancelAlgo({ instId: order.raw.instId, algoId: (order.raw as OkxPendingAlgoRaw).algoId })
       : trade.cancel({ instId: order.raw.instId, ordId: (order.raw as OkxOrderRaw).ordId })
-  type Asked = { order: Live; outcome: TradeOutcome<unknown> }
+  type Asked = { order: Live; outcome: TradeOutcome<unknown> | { kind: 'rejected'; code: string; message: Text } }
   async function cancelAll(orders: readonly Live[], asked: Map<string, Asked>) {
-    for (let from = 0; from < orders.length; from += BURST) {
-      if (from > 0) await sleep(BURST_MS)
-      await Promise.all(
-        orders.slice(from, from + BURST).map(async (order) => {
-          const outcome = (await within(cancelOne(order), CANCEL_MS)) ?? {
-            kind: 'unknown' as const,
-            message: 'timeout',
-          }
-          asked.set(order.key, { order, outcome })
-        }),
-      )
+    const send = async (list: readonly Live[], burst: number) => {
+      for (let from = 0; from < list.length; from += burst) {
+        if (from > 0) await sleep(BURST_MS)
+        await Promise.all(
+          list.slice(from, from + burst).map(async (order) => {
+            const outcome = (await within(cancelOne(order), CANCEL_MS)) ?? {
+              kind: 'unknown' as const,
+              message: 'timeout',
+            }
+            asked.set(order.key, { order, outcome })
+          }),
+        )
+      }
     }
+    await Promise.all([
+      send(
+        orders.filter((order) => !order.algo),
+        BURST,
+      ),
+      send(
+        orders.filter((order) => order.algo),
+        ALGO_BURST,
+      ),
+    ])
   }
 
   const specs = () =>
@@ -275,9 +301,11 @@ export function createOkxDirect(options: {
     return Number(price) > 0 ? decimalOf(baseAmount(meta, Number(size), Number(price))) : null
   }
   /** 护仓的单照这时的仓位和同方向别的挂单成交后最多反向多少（张），算法同本机账户（ledger 的 reverseQty）。 */
-  function reverseOf(order: Live, { live, positions }: Read): string {
+  function reverseOf(order: Live, live: readonly Live[], positions: readonly OkxPositionRaw[]): string {
     const hanging = (item: Live) => ({
-      id: item.key,
+      id: item.algo ? (item.raw as OkxPendingAlgoRaw).algoId : item.key,
+      // OCO 的限价止盈和它的止损是一组，只会成交一张
+      exchangeOrderId: `oco:${(!item.algo && (item.raw as OkxOrderRaw).linkedAlgoOrd?.algoId) || (item.raw as OkxPendingAlgoRaw).algoId || item.key}`,
       instrument: item.raw.instId,
       side: item.side,
       qty: canon(item.left),
@@ -291,21 +319,25 @@ export function createOkxDirect(options: {
         .map((row) => ({ instrument: row.instId, leg: 'net', qty: row.pos || '0' })),
     )
   }
-  /** 普通单上随单挂着、还有触发价的止盈止损。 */
+  /** 随单挂着的止盈止损；移动止损没有写怎么单独撤，计划单上随单挂的也不替人改，fixed 就是这里撤不掉的。 */
   const attachedOf = (order: Live) =>
-    order.algo
-      ? []
-      : ((order.raw as OkxOrderRaw).attachAlgoOrds ?? [])
-          .filter((item) => Number(item.slTriggerPx) > 0 || Number(item.tpTriggerPx) > 0)
-          .map((item, index) => ({
-            key: `attached:${order.raw.instId}:${item.attachAlgoClOrdId || item.attachAlgoId || index}`,
-            item,
-          }))
+    (order.raw.attachAlgoOrds ?? [])
+      .map((item, index) => {
+        const armed = Number(item.slTriggerPx) > 0 || Number(item.tpTriggerPx) > 0
+        const trailing = Number(item.callbackRatio) > 0 || Number(item.callbackSpread) > 0
+        return {
+          key: `attached:${order.raw.instId}:${item.attachAlgoClOrdId || item.attachAlgoId || index}`,
+          item,
+          armed: armed || trailing,
+          fixed: order.algo || trailing,
+        }
+      })
+      .filter(({ armed }) => armed)
   /** 留着的现货卖单随单挂的止盈止损是买单，卖单成交后会再买回来：改单把触发价清成 0，卖单不动。 */
   async function dropBuyback(order: Live, asked: Map<string, Asked>) {
     const raw = order.raw as OkxOrderRaw
-    const attached = attachedOf(order)
-    for (const { key, item } of attached) {
+    let sent = 0
+    for (const { key, item, fixed } of attachedOf(order)) {
       const request = {
         instId: raw.instId,
         ordId: raw.ordId,
@@ -320,10 +352,17 @@ export function createOkxDirect(options: {
           },
         ],
       }
-      const outcome = (await within(trade.amend(request), CANCEL_MS)) ?? {
-        kind: 'unknown' as const,
-        message: 'timeout',
-      }
+      if (!fixed) sent += 1
+      const outcome = fixed
+        ? {
+            kind: 'rejected' as const,
+            code: '',
+            message: /*i18n*/ {
+              id: 'service.okx.direct.attachedStays',
+              message: '随单挂的买入单撤不掉，卖单成交后会再买回来，请到交易所撤',
+            },
+          }
+        : ((await within(trade.amend(request), CANCEL_MS)) ?? { kind: 'unknown' as const, message: 'timeout' })
       const algo = {
         ...item,
         algoId: item.attachAlgoId || item.attachAlgoClOrdId || '',
@@ -334,19 +373,51 @@ export function createOkxDirect(options: {
         sz: item.sz || raw.sz,
         ordType: 'conditional',
       } as OkxPendingAlgoRaw
-      const leg: Live = { key, algo: true, raw: algo, stop: true, side: sideOf(algo.side), left: dec(algo.sz || '0') }
+      const leg: Live = {
+        key,
+        part: order.part,
+        algo: true,
+        raw: algo,
+        stop: true,
+        side: sideOf(algo.side),
+        left: dec(algo.sz || '0'),
+      }
       asked.set(key, { order: leg, outcome })
     }
-    return attached.length
+    return sent
   }
   const present = (px: string | undefined) => (Number(px) > 0 ? px! : null)
-  function describe(order: Live, metas: MetaByRef | null): DirectOrder {
+  /** 计划单的数量：平掉整个仓位的（closeFraction）没有 sz，按仓位写；按计价币下的（tgtCcy quote_ccy）折成基础币。 */
+  function sizeOf(order: Live, price: string | null, positions: readonly OkxPositionRaw[]): string {
+    if (!order.algo) return order.raw.sz || '0'
+    const raw = order.raw as OkxPendingAlgoRaw
+    if (raw.closeFraction === '1' && !(Number(raw.sz) > 0)) {
+      const held = positions.find(
+        (row) => row.instId === raw.instId && (!isLeg(raw.posSide) || row.posSide === raw.posSide),
+      )
+      return canon(dec(held?.pos || '0').abs())
+    }
+    if (raw.tgtCcy === 'quote_ccy' && price !== null)
+      return canon(
+        dec(
+          dec(raw.sz || '0')
+            .div(price)
+            .toFixed(8),
+        ),
+      )
+    return raw.sz || '0'
+  }
+  function describe(order: Live, metas: MetaByRef | null, positions: readonly OkxPositionRaw[]): DirectOrder {
     const plain = order.algo ? null : (order.raw as OkxOrderRaw)
     const algo = order.algo ? (order.raw as OkxPendingAlgoRaw) : null
     const price = plain
       ? present(plain.px)
-      : (present(algo!.triggerPx) ?? present(algo!.slTriggerPx) ?? present(algo!.tpTriggerPx))
-    const size = order.raw.sz || '0'
+      : (present(algo!.triggerPx) ??
+        present(algo!.slTriggerPx) ??
+        present(algo!.tpTriggerPx) ??
+        present(algo!.moveTriggerPx) ??
+        present(algo!.activePx))
+    const size = sizeOf(order, price, positions)
     const filled = plain?.accFillSz || '0'
     const qty = inBase(metas, order.raw.instId, size, price)
     return {
@@ -384,90 +455,108 @@ export function createOkxDirect(options: {
   async function clear(inFlight: () => Promise<boolean>): Promise<DirectClear> {
     const metas = specs()
     const asked = new Map<string, Asked>()
-    let last: Read | null = null
-    let confirmed = false
+    let last: Read = { live: [], positions: null }
+    let known: OkxPositionRaw[] = []
+    let missed = new Set<DirectPart>(['orders', ...ALGO_PARTS, 'positions'])
+    /** 冰山、时间加权这些单的编号：它们拆出来的小单也带着算法单号，不是触发出来的止损。 */
+    const sliced = new Set<string>()
     const owned = await mine()
     for (let round = 0; owned; round += 1) {
-      confirmed = false
+      const before = missed
+      const gone = new Set<DirectPart>()
+      const sent: Promise<void>[] = []
+      let changed = 0
+      const drop = (orders: readonly Live[]) => {
+        if (round >= ROUNDS || orders.length === 0) return
+        changed += orders.length
+        sent.push(cancelAll(orders, asked))
+      }
+      // 上一轮把时间用完还没读到的，这一轮只再问一次
+      const load = async <T>(part: DirectPart, run: () => Promise<T>): Promise<T | null> => {
+        const got = await read(run, round > 0 && before.has(part) ? ATTEMPT_MS : READ_MS)
+        if (got === null) gone.add(part)
+        return got
+      }
+      const list = async (part: 'orders' | (typeof ALGO_PARTS)[number], run: () => Promise<Live[]>) => {
+        const rows = (await load(part, run)) ?? []
+        // 哪一类先到先撤：开仓的普通单不用等别的几类，也不用等仓位
+        const opening = rows.filter((order) => !order.stop && judge(order, rows, []) === 'open')
+        drop(opening)
+        return rows.map((order) => ({ order, dropped: opening.includes(order) }))
+      }
       // 先读挂单再读仓位：读到仓位以前成交的都在里面，不会把刚护上的止损当成加仓的
-      const live = await read(readOrders)
-      if (!live) break
-      const sending =
-        round < ROUNDS ? live.filter((order) => !order.stop && judge(order, { live, positions: [] }) === 'open') : []
-      const sent = cancelAll(sending, asked)
-      const positions = await read(readPositions)
-      if (!positions) {
-        await sent
-        break
+      const rows = (
+        await Promise.all([list('orders', readPlain), ...ALGO_PARTS.map((part) => list(part, () => readAlgos(part)))])
+      ).flat()
+      for (const { order } of rows) if (order.algo && !order.stop) sliced.add((order.raw as OkxPendingAlgoRaw).algoId)
+      const live = rows.map(({ order }) =>
+        order.algo || !sliced.has((order.raw as OkxOrderRaw).algoId ?? '') ? order : { ...order, stop: false },
+      )
+      const positions = await load('positions', readPositions)
+      if (positions) {
+        known = positions
+        drop(live.filter((order, index) => !rows[index]!.dropped && judge(order, live, positions) === 'open'))
       }
       last = { live, positions }
-      const stops = round < ROUNDS ? live.filter((order) => order.stop && judge(order, last!) === 'open') : []
+      missed = gone
       const buybacks =
         round < ROUNDS
-          ? live.filter(
-              (order) => !order.algo && order.raw.instType !== 'MARGIN' && isSpot(order.raw) && order.side === 'sell',
-            )
+          ? live.filter((order) => isSpot(order.raw) && order.raw.instType !== 'MARGIN' && order.side === 'sell')
           : []
-      const [, , ...cleared] = await Promise.all([
-        sent,
-        cancelAll(stops, asked),
-        ...buybacks.map((order) => dropBuyback(order, asked)),
-      ])
-      confirmed = true
+      const cleared = await Promise.all(buybacks.map((order) => dropBuyback(order, asked)))
+      await Promise.all(sent)
       const pending = await inFlight()
-      const changed = sending.length + stops.length + cleared.reduce((sum, count) => sum + count, 0)
+      changed += cleared.reduce((sum, count) => sum + count, 0)
       if (round >= ROUNDS || (changed === 0 && !pending)) break
       const limited = [...asked.values()].some(({ outcome }) => outcome.kind === 'rejected' && outcome.code === '50011')
       await sleep(limited ? BURST_MS : SETTLE_MS)
     }
     const found = await metas
     const result: DirectClear = {
-      confirmed,
+      missed: [...missed],
       canceled: [],
       closed: [],
       requested: [],
       kept: [],
       failed: [],
-      positions: (last?.positions ?? []).map(describePosition(found)),
+      positions: known.map(describePosition(found)),
     }
-    const hanging = new Set(
-      confirmed ? last!.live.flatMap((order) => [order.key, ...attachedOf(order).map(({ key }) => key)]) : [],
-    )
+    const hanging = new Set(last.live.flatMap((order) => [order.key, ...attachedOf(order).map(({ key }) => key)]))
     await Promise.all(
       [...asked].map(async ([key, { order, outcome }]) => {
-        const row = describe(order, found)
-        if (outcome.kind === 'ok') (confirmed && !hanging.has(key) ? result.canceled : result.requested).push(row)
-        else if (confirmed && !hanging.has(key)) {
+        const row = describe(order, found, known)
+        // 最后一遍里没有它；它那一类没读到的话说不准
+        const ended = !missed.has(order.part) && !hanging.has(key)
+        if (outcome.kind === 'ok') (ended ? result.canceled : result.requested).push(row)
+        else if (ended) {
           const state = order.algo
             ? null
             : await within(trade.order({ instId: order.raw.instId, ordId: row.id }), ATTEMPT_MS)
-          const ended = state?.kind === 'ok' ? state.data?.state : undefined
-          if (ended?.includes('canceled')) result.canceled.push(row)
+          const now = state?.kind === 'ok' ? state.data?.state : undefined
+          if (now?.includes('canceled')) result.canceled.push(row)
           else result.closed.push({ ...row, state: 'filled' })
         } else result.failed.push({ ...row, reason: outcome.message })
       }),
     )
-    if (last)
-      for (const order of last.live) {
-        if (asked.has(order.key)) continue
-        const verdict = judge(order, last)
-        // 三轮下来还没撤到的
-        if (verdict === 'open') {
-          result.failed.push({
-            ...describe(order, found),
-            reason: /*i18n*/ { id: 'service.okx.direct.stillThere', message: '撤了几轮还有新的挂上来' },
-          })
-          continue
-        }
-        const reduceOnly =
-          isReduceOnly(order.raw) || isLeg(order.raw.posSide) || (isSpot(order.raw) && order.raw.instType !== 'MARGIN')
-        const over = reduceOnly ? '0' : reverseOf(order, last)
-        result.kept.push({
-          ...describe(order, found),
-          reduceOnly,
-          reverse: inBase(found, order.raw.instId, over, null) ?? over,
+    for (const order of last.live) {
+      if (asked.has(order.key)) continue
+      // 三轮下来还没撤到的；仓位没读到的判断不了，留着
+      if (last.positions && judge(order, last.live, last.positions) === 'open') {
+        result.failed.push({
+          ...describe(order, found, known),
+          reason: /*i18n*/ { id: 'service.okx.direct.stillThere', message: '撤了几轮还有新的挂上来' },
         })
+        continue
       }
+      const reduceOnly =
+        isReduceOnly(order.raw) || isLeg(order.raw.posSide) || (isSpot(order.raw) && order.raw.instType !== 'MARGIN')
+      const over = reduceOnly || !last.positions ? '0' : reverseOf(order, last.live, last.positions)
+      result.kept.push({
+        ...describe(order, found, known),
+        reduceOnly,
+        reverse: inBase(found, order.raw.instId, over, null) ?? over,
+      })
+    }
     return result
   }
 
@@ -508,18 +597,23 @@ export function createOkxDirect(options: {
         )) ?? { kind: 'unknown', message: 'timeout' }
       )
     },
-    async sell(instrument, limit) {
-      const metas = await specs()
-      const instId = metas?.get(instrument)?.instId ?? instIdOf(instrument)
+    async spot(instrument) {
+      const meta = (await specs())?.get(instrument)
+      const instId = meta?.instId ?? instIdOf(instrument)
+      const rows = instId && (await mine()) ? await read(() => rest.balance()) : null
+      if (!instId || !rows) return null
+      const ccy = instId.split('-')[0]!
+      const held = rows[0]?.details.find((item) => item.ccy === ccy)
+      return {
+        ccy,
+        available: canon(dec(held?.availBal || '0')),
+        total: canon(dec(held?.cashBal || '0')),
+        step: decimalOf(meta?.lotSz ?? 1e-8),
+      }
+    },
+    async sell(instrument, qty) {
+      const instId = (await specs())?.get(instrument)?.instId ?? instIdOf(instrument)
       if (!instId || !(await mine())) return null
-      const rows = await read(() => rest.balance())
-      if (!rows) return null
-      const [base] = instId.split('-')
-      const free = dec(rows[0]?.details.find((item) => item.ccy === base)?.availBal || '0')
-      const wanted = limit !== null && dec(limit).lt(free) ? dec(limit) : free
-      const step = dec(decimalOf(metas?.get(instrument)?.lotSz ?? 1e-8))
-      const size = wanted.div(step).integerValue(1).times(step)
-      if (!size.gt(0)) return 'none'
       return (
         (await within(
           trade.submit({
@@ -528,7 +622,7 @@ export function createOkxDirect(options: {
             tag: KATANA_ORDER_TAG,
             side: 'sell',
             ordType: 'market',
-            sz: canon(size),
+            sz: qty,
             tgtCcy: 'base_ccy',
           }),
           CANCEL_MS,

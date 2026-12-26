@@ -50,6 +50,17 @@ export type OkxPositionRaw = {
   uTime: string
 }
 
+/** 随单挂的止盈止损、移动止损（attachAlgoOrds 的一项，只写用到的）。 */
+export type OkxAttachedRaw = {
+  attachAlgoId?: string
+  attachAlgoClOrdId?: string
+  tpTriggerPx?: string
+  slTriggerPx?: string
+  callbackRatio?: string
+  callbackSpread?: string
+  sz?: string
+}
+
 export type OkxOrderRaw = {
   ordId: string
   /** 'true' / 'false'（文档写的是字符串）。 */
@@ -72,13 +83,10 @@ export type OkxOrderRaw = {
   /** 同上，算法单号；普通下的单是空串。 */
   algoId?: string
   /** 挂着的单上随单的止盈止损（只有直接读挂单时用）。 */
-  attachAlgoOrds?: {
-    attachAlgoId?: string
-    attachAlgoClOrdId?: string
-    tpTriggerPx?: string
-    slTriggerPx?: string
-    sz?: string
-  }[]
+  attachAlgoOrds?: OkxAttachedRaw[]
+  /** OCO 里先挂出去的限价止盈是 'true'，linkedAlgoOrd 指着它那一对的止损。 */
+  isTpLimit?: string
+  linkedAlgoOrd?: { algoId?: string }
   cTime: string
   uTime: string
   // 以下只在 orders 频道的推送里有：这一次推送对应的那一笔成交（没有成交时是空串）。
@@ -112,7 +120,7 @@ export type OkxFillRaw = {
 
 /**
  * GET /trade/orders-algo-pending 的一行（只写用到的）。reduceOnly 是字符串 'true' / 'false'；closeFraction 是 '1' 时触发后平掉整个仓位
- * （字段照 okx-api 的 AlgoOrderListItem，待模拟盘核对）。
+ * （字段 2026-12-27 对过官方文档，逐项写在 trade/direct.test.ts；没在模拟盘上看过真的返回）。
  */
 export type OkxPendingAlgoRaw = {
   algoId: string
@@ -125,6 +133,12 @@ export type OkxPendingAlgoRaw = {
   sz: string
   reduceOnly?: string
   closeFraction?: string
+  /** sz 的单位：现货按计价币下的是 quote_ccy。 */
+  tgtCcy?: string
+  /** 移动止损的触发价、激活价。 */
+  moveTriggerPx?: string
+  activePx?: string
+  attachAlgoOrds?: OkxAttachedRaw[]
   triggerPx?: string
   tpTriggerPx?: string
   slTriggerPx?: string

@@ -132,7 +132,35 @@ it('没能从 OKX 确认：写明到交易所看，标题不写都撤了', async
   expect(html).not.toContain('该撤的单都撤了')
 })
 
+it('没读到的几样逐个点名', async () => {
+  const html = await render({
+    result: { ...result, okxUnconfirmed: true, okxUnread: ['iceberg', 'twap', 'positions'] },
+  })
+  expect(html).toContain('没能从 OKX 确认：冰山委托、时间加权委托、仓位没读到，请到交易所看')
+})
+
+it('撤掉的平仓方向的限价单：总数写在前面，逐张写品种、方向、价、量，并说止盈没有了', async () => {
+  const tp = { ...order, side: 'sell', state: 'canceled', closing: true as const }
+  const canceled = [
+    { ...tp, id: 'tp-1', price: '120', qty: '2' },
+    { ...tp, id: 'tp-2', price: '130' },
+    { ...order, id: 'buy-1', state: 'canceled' },
+  ]
+  const html = await render({ result: { ...result, canceled } })
+  expect(html).toContain('撤掉的单里有 2 张和仓位方向相反')
+  expect(html.match(/当止盈挂的话，要重新挂/g)).toHaveLength(2)
+  const text = html.replace(/<[^>]+>/g, '')
+  expect(text).toMatch(/BTCUSDT\S* 卖\S* 限价\S* 2 @ 120/)
+  expect(text).toMatch(/BTCUSDT\S* 卖\S* 限价\S* 1 @ 130/)
+})
+
 it('英文界面不漏汉字', async () => {
+  const all = { okxUnconfirmed: true as const, okxUnread: ['orders', 'conditional,oco', 'trigger', 'chase'] as const }
+  const canceled = [{ ...order, id: 'tp', state: 'canceled', closing: true as const }]
+  expect(await render({ result: { ...result, ...all, okxUnread: [...all.okxUnread], canceled } }, 'en')).not.toMatch(
+    /[\u4e00-\u9fff]/,
+  )
+  env.dispose()
   expect(await render({ result: { ...result, okxUnconfirmed: true } }, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
   env.dispose()
   expect(await render({}, 'en')).not.toMatch(/[\u4e00-\u9fff]/)

@@ -86,6 +86,7 @@ import { needsConfirm } from '../kit/order/confirm-rule'
 import { Checkbox } from '../../ui/Checkbox'
 import { ExitFields } from './ExitFields'
 import { LeverageDialog } from './LeverageDialog'
+import { coinAvailable } from './coin-available'
 import { PricePicks } from './PricePicks'
 import { SideButton } from './SideButton'
 import { useChartDraft, type DraftField } from './use-chart-draft'
@@ -646,6 +647,8 @@ function OrderTicketForm({
     : margin
       ? (given?.demoAvailable ?? buyMargin.availableBefore ?? sellMargin.availableBefore)
       : spotAvailable(account, summaries.get(account.id))
+  /** 交易所账户的现货：这个币在交易所可用多少，不看台账记了多少仓位。 */
+  const coins = !margin && account.venue && spec?.base ? coinAvailable(account, spec.base) : null
   // 滑块与「可开」按一个中性价算（限价框的价，对手价模式与市价用最新价）
   const neutral: QtyBasis = {
     ...buy.basis,
@@ -1049,6 +1052,12 @@ function OrderTicketForm({
           </div>
           {(closing || ctx.settings.showFunds !== false) && (
             <dl className="kc-ot-reads">
+              {coins !== null && (
+                <div>
+                  <dt>{t`可卖`}</dt>
+                  <dd>{`${formatQty(coins, qtyPlaces)} ${baseName}`}</dd>
+                </div>
+              )}
               <div>
                 <dt>{t`可用`}</dt>
                 <dd>{available ? `${formatMoneyAmount(available, currency)} ${currency}` : '—'}</dd>

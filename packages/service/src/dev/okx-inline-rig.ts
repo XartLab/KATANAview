@@ -24,6 +24,9 @@ const INST = 'BTC-USDT-SWAP'
 /** 第二个品种，只用来挂单。 */
 export const INLINE_OTHER = 'ETH-USDT-SWAP'
 const OTHER_REF = 'ETHUSDT-PERP.OKX'
+/** 现货：成交只动 ETH 余额，不动上面那个永续的仓位。 */
+export const INLINE_SPOT = 'ETH-USDT'
+export const INLINE_SPOT_REF = 'ETHUSDT.OKX'
 const SPEC: InstrumentInput = {
   ref: INLINE_REF,
   kind: 'linear',
@@ -33,6 +36,7 @@ const SPEC: InstrumentInput = {
   contractSize: '1',
   qtyStep: '0',
 }
+const SPOT_SPEC: InstrumentInput = { ...SPEC, ref: INLINE_SPOT_REF, kind: 'spot', base: 'ETH' }
 const META: OkxMeta = {
   instId: INST,
   ref: INLINE_REF,
@@ -54,6 +58,27 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
   let time = INLINE_T0
   let price = 100
   let listener: ((push: OkxPrivatePush) => void) | null = null
+  /** 现货的币：一共多少、其中被占着多少。 */
+  const coins = { total: 0, frozen: 0 }
+  const details = () =>
+    coins.total === 0
+      ? []
+      : [
+          {
+            ccy: 'ETH',
+            eq: String(coins.total),
+            cashBal: String(coins.total),
+            availBal: String(coins.total - coins.frozen),
+            availEq: '',
+            frozenBal: String(coins.frozen),
+            ordFrozen: String(coins.frozen),
+            eqUsd: '0',
+            upl: '',
+            uTime: String(time),
+          },
+        ]
+  /** 读不出来的几类计划单（ordType）。 */
+  const algosDown = new Set<string>()
   /** 接下来几次读品种目录失败。 */
   let directoryDown = 0
   let directoryReads = 0
@@ -119,12 +144,14 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         state: done >= Number(order.sz) ? 'filled' : 'partially_filled',
         uTime: at,
       })
-      position += order.side === 'buy' ? size : -size
+      const signed = order.side === 'buy' ? size : -size
+      if (order.instId === INLINE_SPOT) coins.total += signed
+      else position += signed
       if (position === 0) flatAt = time
       const fill = { tradeId: `T${fills.length + 1}`, fillPx: String(price), fillSz: String(size), execType: 'T' }
       fills.push({
         ...fill,
-        instId: INST,
+        instId: order.instId,
         ordId,
         clOrdId: order.clOrdId,
         billId: String(fills.length + 1),
@@ -148,8 +175,14 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     balance(total: number) {
       listener?.({
         kind: 'balance',
-        data: [{ totalEq: String(total), uTime: String((time += 1)), details: [] }],
+        data: [{ totalEq: String(total), uTime: String((time += 1)), details: details() }],
       })
+    },
+    coins,
+    algosDown,
+    /** 买卖现货。 */
+    tradeSpot(side: 'buy' | 'sell', size: number) {
+      okx.fill(place(side, { instId: INLINE_SPOT, sz: String(size) }), size)
     },
     resting: () => [...orders.values()].filter(live),
     /** 还挂着、会开仓加仓的单。 */
@@ -181,7 +214,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       await configHeld
       return [{ uid: '1', acctLv: '2', posMode: 'net_mode', perm: 'read_only,trade' }]
     },
-    balance: async () => [{ totalEq: '1000', uTime: String(time), details: [] }],
+    balance: async () => [{ totalEq: '1000', uTime: String(time), details: details() }],
     positions: async () => {
       readable()
       return position === 0
@@ -210,13 +243,14 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         .filter((order) => order.ordType !== 'stop')
         .map((order) => ({ ...order }))
     },
-    pendingAlgos: async (type: string) =>
-      type !== 'trigger'
-        ? []
-        : okx
-            .resting()
-            .filter((order) => order.ordType === 'stop')
-            .map((order) => ({ ...order, algoId: order.ordId, algoClOrdId: order.clOrdId, ordType: 'trigger' })),
+    pendingAlgos: async (type: string) => {
+      if (algosDown.has(type)) throw new Error('503')
+      if (type !== 'trigger') return []
+      return okx
+        .resting()
+        .filter((order) => order.ordType === 'stop')
+        .map((order) => ({ ...order, algoId: order.ordId, algoClOrdId: order.clOrdId, ordType: 'trigger' }))
+    },
     recentOrders: async (type: 'SPOT' | 'SWAP') =>
       type === 'SPOT' ? [] : [...orders.values()].filter((order) => !live(order)).map((order) => ({ ...order })),
     fills: async ({ after, limit }: { after?: string; limit: number }) => {
@@ -250,8 +284,9 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     cancelAlgo: ({ algoId }: { algoId: string }) => cancelById(algoId),
     order: async ({ ordId }: { ordId: string }) => ({ kind: 'ok' as const, data: orders.get(ordId) ?? null }),
     algoOrder: async () => ({ kind: 'ok' as const, data: null }),
-    submit: async ({ side, sz }: { side: 'buy' | 'sell'; sz: string }) => {
-      const id = place(side, { ordType: 'market', px: '', sz, reduceOnly: 'true' })
+    submit: async ({ instId, side, sz }: { instId: string; side: 'buy' | 'sell'; sz: string }) => {
+      events.push(`submit ${instId} ${side} ${sz}`)
+      const id = place(side, { instId, ordType: 'market', px: '', sz, reduceOnly: 'true' })
       okx.fill(id, Number(sz))
       return outcome(id, true)
     },
@@ -264,6 +299,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
     configure: () => {},
     submit(order: {
       id: string
+      instrument: string
       side: 'buy' | 'sell'
       type: string
       qty: string
@@ -271,7 +307,10 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       reduceOnly?: boolean
     }) {
       const market = order.type === 'market'
+      const instId = order.instrument === INLINE_SPOT_REF ? INLINE_SPOT : INST
+      events.push(`submit ${instId} ${order.side} ${order.qty}`)
       const id = place(order.side, {
+        instId,
         clOrdId: clientOrderIdOf(order.id),
         ordType: market ? 'market' : order.type.startsWith('stop') ? 'stop' : 'limit',
         px: order.price ?? '',
@@ -327,7 +366,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
       { tradeLocked: async () => void events.push('engine.stop') } as unknown as EngineHost,
     )
     const trading = scope.trading!
-    trading.addSpecs([SPEC, { ...SPEC, ref: OTHER_REF, base: 'ETH' }])
+    trading.addSpecs([SPEC, { ...SPEC, ref: OTHER_REF, base: 'ETH' }, SPOT_SPEC])
     await trading.ready
     const records = {
       accounts: new Map<string, Account>(),
@@ -382,6 +421,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string) {
         return new Map([
           [INLINE_REF, META],
           [OTHER_REF, { ...META, instId: INLINE_OTHER, ref: OTHER_REF, base: 'ETH' }],
+          [INLINE_SPOT_REF, { ...META, instId: INLINE_SPOT, ref: INLINE_SPOT_REF, product: 'spot', base: 'ETH' }],
         ])
       },
       retryMs: () => 1,

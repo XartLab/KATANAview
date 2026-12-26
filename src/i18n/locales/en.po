@@ -1269,6 +1269,11 @@ msgstr ""
 msgid "execution.invalid.badDecimal"
 msgstr "{field} must be a decimal string greater than 0"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.twoNotices"
+msgstr "{first}; {second}"
+
 #: src/shell/agents/AgentInvite.tsx
 msgid "{fresh} 已连上，在下面设置它的权限"
 msgstr "{fresh} connected; set its permissions below"
@@ -4474,6 +4479,11 @@ msgstr ""
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name must be 1 to {MAX_NAME} characters"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotNothingFree"
+msgstr "No {ccy} is available on OKX: you hold {total} in total, all of it tied up in open sell orders"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "OKX 公开行情"
@@ -14189,6 +14199,16 @@ msgstr "Fill details"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "成交没取到"
 msgstr "Turnover unavailable"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotUnknown"
+msgstr "Fills are not fully checked yet, so it is not known how much was bought here. {qty} {ccy} is available on OKX; enter the amount to sell yourself"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.spotLeft"
+msgstr "Fills are not fully checked yet, so only the {sold} {ccy} in your local records is being sold. {left} {ccy} stays on OKX; to sell it, enter the amount yourself"
 
 #: src/analysis/ashare-tools.ts
 msgid "成交量"
@@ -26568,6 +26588,11 @@ msgstr "Hide all drawings and indicators"
 #: src/agent/ops.ts
 msgid "隐藏工具 {id}"
 msgstr "Hide tool {id}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/direct.ts
+msgid "service.okx.direct.attachedStays"
+msgstr "The buy order attached to this sell order can't be canceled here. It buys back after the sell fills; cancel it on the exchange"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "随应用分发的字体、图标和借用的开源代码，各自的出处与许可"

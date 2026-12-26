@@ -96,6 +96,7 @@ function CloseConfirm({
 
   // 命令发给服务、等回答：这期间确认按钮置灰，免得连点发两遍
   const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(false)
   const confirm = async () => {
     if (blocked) return
     const error = beforeConfirm?.()
@@ -106,8 +107,11 @@ function CloseConfirm({
         single && partial
           ? await runPartial(host.execution, single, qty)
           : (await runClose(host.execution, request.action, plans)).result
-      if (result.ok) onClose()
-      else setMessage({ text: result.message, bad: true })
+      if (!result.ok) return setMessage({ text: result.message, bad: true })
+      if (result.notice === undefined) return onClose()
+      // 发出去了，还有一句要看：留着框，不能再点一次
+      setSent(true)
+      setMessage({ text: result.notice, bad: false })
     } finally {
       setBusy(false)
     }
@@ -121,7 +125,8 @@ function CloseConfirm({
       ? t`${plural(sendable.length, { other: '平仓 # 个仓位' })}`
       : t`平仓`
   const label = reverse ? t`反手` : t`平仓`
-  const blocked = busy || !connected || sendable.length === 0 || (single !== null && partial && problem !== null)
+  const blocked =
+    busy || sent || !connected || sendable.length === 0 || (single !== null && partial && problem !== null)
 
   /** 一条仓位的三行摘要。 */
   const summary = (plan: PlannedLeg) => {
@@ -224,7 +229,7 @@ function CloseConfirm({
         {message && <FormMessage text={message.text} bad={message.bad} />}
       </div>
       <footer className="k-dlg-foot">
-        <Button onClick={onClose}>{t`取消`}</Button>
+        <Button onClick={onClose}>{sent ? t`关闭` : t`取消`}</Button>
         <Button variant="primary" disabled={blocked} onClick={confirm}>
           {label}
         </Button>

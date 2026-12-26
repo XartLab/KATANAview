@@ -350,6 +350,10 @@ msgstr "This fills in the price. Submit the order in the ticket."
 msgid "可减 {0} {baseName}"
 msgstr "Can reduce {0} {baseName}"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "可卖"
+msgstr "Can sell"
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "可平 {0} {baseName}"
