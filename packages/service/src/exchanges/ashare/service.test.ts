@@ -190,7 +190,7 @@ describe('K 线', () => {
     const bars = await source.feed!.getBars({ symbol: '600519.XSHG', interval: 'D', limit: 5, signal })
     expect(bars).toHaveLength(5)
     expect(bars.at(-1)!.time).toBe(utc('2026-10-22T00:00:00'))
-    expect(paths('/tencent/')).toEqual(['/tencent/appstock/app/fqkline/get?param=sh600519,day,,,5,'])
+    expect(paths('/tencent/')).toEqual(['/tencent/appstock/app/newfqkline/get?param=sh600519,day,,,5,'])
     expect(bars.every((bar) => bar.volume % 100 === 0)).toBe(true)
   })
 

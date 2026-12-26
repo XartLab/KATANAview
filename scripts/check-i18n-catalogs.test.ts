@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { catalogFiles, check, findConflicts, parseEntries } from './check-i18n-catalogs.mjs'
+import { catalogFiles, check, findConflicts, findUntranslated, parseEntries } from './check-i18n-catalogs.mjs'
 
 const po = (...entries: Array<[string, string] | [string, string, string]>) =>
   `msgid ""\nmsgstr ""\n"Language: en\\n"\n\n` +
@@ -47,6 +47,30 @@ describe('文案目录之间的冲突检查（#1320）', () => {
       { path: 'src/panels/tape/locales/zh-CN.po', text: po(['关闭', '关闭', '开关']) },
     ]
     expect(findConflicts(files)).toEqual([])
+  })
+
+  it('范围内的英文留空列出来；范围外、中文目录、已填的不报', () => {
+    const entry = (source: string, msgstr = '') => `#: ${source}\nmsgid "${source}"\nmsgstr "${msgstr}"\n`
+    const text = [
+      entry('src/shell/connections/ConnectionForm.tsx'),
+      entry('src/connections/connect/connection.ts'),
+      entry('src/shell/TradeLockToggle.tsx'),
+      entry('src/panels/loss-limits/spec.tsx'),
+      entry('src/panels/run-center/spec.tsx', 'Run center'),
+      entry('src/connections/sources/dataset-names.ts'),
+      entry('src/connections/agent/alice-sim.ts'),
+      entry('src/panels/chart/spec.tsx'),
+    ].join('\n')
+    const files = [
+      { path: 'src/i18n/locales/en.po', text },
+      { path: 'src/i18n/locales/zh-CN.po', text },
+    ]
+    expect(findUntranslated(files).map((missing) => missing.msgid)).toEqual([
+      'src/shell/connections/ConnectionForm.tsx',
+      'src/connections/connect/connection.ts',
+      'src/shell/TradeLockToggle.tsx',
+      'src/panels/loss-limits/spec.tsx',
+    ])
   })
 
   it('真实仓库：每个面板目录的 locales 都被扫到，且目前没有冲突', () => {

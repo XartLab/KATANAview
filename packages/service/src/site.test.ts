@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { SUBPROTOCOL } from '@katanaview/market/wire/protocol'
 import { afterAll, afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from './access.ts'
@@ -54,7 +55,15 @@ const askEndpoint = (port: number, cookie: string | null, extra: Record<string, 
   send({
     port,
     path: SITE_ENDPOINT_PATH,
-    headers: { host: host(port), 'sec-fetch-site': 'same-origin', ...(cookie ? { cookie } : {}), ...extra },
+    headers: {
+      host: host(port),
+      // 浏览器页面是 fetch 发的：Sec-Fetch-Mode 是 cors 或 same-origin，不是 navigate（真浏览器里这条才会露馅）。
+      'sec-fetch-site': 'same-origin',
+      'sec-fetch-mode': 'cors',
+      'sec-fetch-dest': 'empty',
+      ...(cookie ? { cookie } : {}),
+      ...extra,
+    },
   })
 
 afterEach(async () => {
@@ -178,5 +187,64 @@ describe('网页版：服务托管界面', () => {
     const socket = await upgrade({ port, origin, protocols: [SUBPROTOCOL, `ticket.${ticket}`] })
     expect(socket.opened).toBe(true)
     if (socket.opened) socket.ws.close()
+  })
+})
+
+/** 服务源码里所有导出的接口路径（`export const XXX_PATH = '/…'`）：新加的接口自动进来，不用在这里登记。 */
+function apiPaths(): string[] {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const found = new Set<string>()
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts')) {
+        for (const match of readFileSync(path, 'utf8').matchAll(/export const \w+_PATH = '(\/[^']*)'/g))
+          found.add(match[1])
+      }
+    }
+  }
+  walk(here)
+  return [...found]
+}
+
+describe('网页版：接口不被首页吞掉', () => {
+  it('源码里每个接口路径：页面 fetch 过来都不是首页；地址栏导航才是首页', async () => {
+    const { port } = await start()
+    const paths = apiPaths()
+    expect(paths.length).toBeGreaterThan(15)
+    expect(paths).toContain('/inbox')
+    expect(paths).toContain('/connection-list')
+    const swallowed: string[] = []
+    for (const path of paths) {
+      const fetched = await send({
+        port,
+        path,
+        headers: {
+          host: host(port),
+          'sec-fetch-site': 'same-origin',
+          'sec-fetch-mode': 'cors',
+          'sec-fetch-dest': 'empty',
+        },
+      })
+      if (fetched.body.includes('<title>KATANA</title>')) swallowed.push(path)
+    }
+    expect(swallowed).toEqual([])
+    const navigated = await send({
+      port,
+      path: '/inbox',
+      headers: { host: host(port), 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' },
+    })
+    expect(navigated.body).toContain('<title>KATANA</title>')
+  })
+
+  it('带令牌的请求（命令行、脚本）不是导航：没登记过的路径也回接口的 401，不回首页', async () => {
+    const { port } = await start()
+    const reply = await send({
+      port,
+      path: '/some-new-endpoint',
+      headers: { host: host(port), authorization: 'Bearer wrong' },
+    })
+    expect(reply.body).not.toContain('<title>KATANA</title>')
   })
 })

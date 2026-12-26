@@ -91,6 +91,8 @@ async function startFromBacktest(page: Page) {
 }
 
 const dialogOf = (page: Page) => page.getByRole('dialog', { name: '启动策略' })
+/** 回撤线必填，表单不代填。 */
+const setDrawdown = (page: Page) => dialogOf(page).getByLabel('回撤线', { exact: false }).fill('100')
 const shot = (page: Page, name: string) =>
   process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : Promise.resolve()
 
@@ -100,6 +102,7 @@ test('backtest-start：引擎现在的版本能从回测启动，带上回测的
   const dialog = dialogOf(page)
   await expect(dialog).toContainText(`时间序列动量 · ${VERSION}`)
   await shot(page, 'start-same-version')
+  await setDrawdown(page)
   await dialog.getByRole('button', { name: '启动', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(engine.commands).toContainEqual(
@@ -153,6 +156,7 @@ test('backtest-start：参数优化挑出来的参数用回图上，照样过引
   const dialog = dialogOf(page)
   await expect(dialog).toContainText(`时间序列动量 · ${VERSION}`)
   await shot(page, 'tuned-start')
+  await setDrawdown(page)
   await dialog.getByRole('button', { name: '启动', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   // 跟引擎默认一样的（最大杠杆）不送。
@@ -185,6 +189,7 @@ for (const [name, version, message] of [
     await differences.scrollIntoViewIfNeeded()
     await shot(page, name)
     await differences.getByRole('checkbox', { name: '我知道有差别，仍要启动' }).click()
+    await setDrawdown(page)
     await start.click()
     await expect(dialog).toHaveCount(0)
     expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: version }])
@@ -205,6 +210,7 @@ test('backtest-start：引擎升版又多了参数，列出差别，勾了才能
   await differences.scrollIntoViewIfNeeded()
   await shot(page, 'differences')
   await differences.getByRole('checkbox', { name: '我知道有差别，仍要启动' }).click()
+  await setDrawdown(page)
   await start.click()
   await expect(dialog).toHaveCount(0)
   expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: '1.1.0' }])
@@ -230,6 +236,7 @@ test('backtest-start：填表时引擎几秒没回音，表单和勾选都留着
   engine.running = true
   await expect(start).toBeEnabled()
   await expect(accept).toBeChecked()
+  await setDrawdown(page)
   await start.click()
   await expect(dialog).toHaveCount(0)
   expect(engine.commands).toContainEqual(expect.objectContaining({ type: 'instance.create', id: 'mine' }))
@@ -355,18 +362,86 @@ test('backtest-start：手动启动时，在品种和参数框按回车不启动
     .click()
   await dialog.getByRole('button', { name: `时间序列动量 · ${VERSION}` }).click()
   const start = dialog.getByRole('button', { name: '启动', exact: true })
-  for (const name of ['品种', '实例名', '本金（USDT）', '最大仓位']) {
+  for (const name of ['品种', '实例名', '本金（USDT）', '最大仓位（金额）']) {
     const box = dialog.getByLabel(name, { exact: true })
     await box.click()
     await box.press('End')
     await box.press('Enter')
     await expect(start).toBeEnabled()
   }
-  // 填额度的地方就写明哪几项管用，不等启动以后才在实例行里看到。
-  await expect(dialog.getByRole('group', { name: /^额度/ })).toContainText('最大仓位和单笔名义上限不生效')
+  // 填额度的地方就写明回撤线靠什么管用，不等启动以后才在实例行里看到。
+  await expect(dialog.getByRole('group', { name: /^额度/ })).toContainText('回撤线需要界面服务开着才生效')
   await shot(page, 'enter-does-not-start')
   // 回车若已发出去，点「启动」会撞上同名实例；只许有这一次。
+  await setDrawdown(page)
   await start.click()
   await expect(dialog).toHaveCount(0)
   expect(engine.commands.filter((item) => (item as { type: string }).type === 'instance.create')).toHaveLength(1)
+})
+
+test('backtest-start：弹窗里的下拉列表看得见、点得到，Esc 只收列表；确认框默认停在取消上', async ({
+  page,
+  engine,
+  rig: _rig,
+}) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  const sides = dialog.getByRole('combobox', { name: /^方向/ })
+  await sides.scrollIntoViewIfNeeded()
+  const anchor = (await sides.boundingBox())!
+  await sides.click()
+  const list = page.getByRole('listbox')
+  await expect(list).toBeVisible()
+  // 每一项的中心点上就是它自己：没被弹窗盖住、没被裁掉。列表开着时 Radix 把 body 设成不收指针，盖在上面的弹窗会测不到，先放开再测。
+  for (const option of await list.getByRole('option').all())
+    expect(
+      await option.evaluate((node) => {
+        const before = document.body.style.pointerEvents
+        document.body.style.pointerEvents = 'auto'
+        const box = node.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        document.body.style.pointerEvents = before
+        return hit !== null && node.contains(hit)
+      }),
+    ).toBe(true)
+  // 贴着触发器：左边对齐，在它上面或下面不远
+  const box = (await list.boundingBox())!
+  expect(Math.abs(box.x - anchor.x)).toBeLessThan(4)
+  expect(Math.min(Math.abs(box.y - anchor.y - anchor.height), Math.abs(anchor.y - box.y - box.height))).toBeLessThan(16)
+  await shot(page, 'select-in-dialog')
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+  for (const [option, code] of [
+    ['只做多', 'long'],
+    ['多空都做', 'both'],
+  ] as const) {
+    await sides.click()
+    await list.getByRole('option', { name: option }).click()
+    await expect(sides).toContainText(option)
+    await expect(dialog, code).toBeVisible()
+  }
+  await setDrawdown(page)
+  await dialog.getByRole('button', { name: '启动', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(engine.instances).toHaveLength(1)
+  const center = page.getByRole('region', { name: /^运行中心/ })
+  await center.getByRole('button', { name: /^停止 Trend-/ }).click()
+  const confirm = page.getByRole('dialog', { name: '停止实例' })
+  await expect(confirm.getByRole('button', { name: '取消', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(confirm).toHaveCount(0)
+  expect(engine.instances).toMatchObject([{ state: 'running' }])
+})
+
+test('backtest-start：引擎不认识预估（没有限额）就不让启动，写明先升级', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  engine.limits = 'old'
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  await expect(dialog.getByRole('alert')).toHaveText('引擎版本太旧，不支持限额，请先升级')
+  await setDrawdown(page)
+  await expect(dialog.getByRole('button', { name: '启动', exact: true })).toBeDisabled()
+  expect(engine.instances).toEqual([])
 })
