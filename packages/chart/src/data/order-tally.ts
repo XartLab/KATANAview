@@ -139,7 +139,10 @@ export function resumeOrders(
     if (last.buy) cell.buys -= 1
     else cell.sells -= 1
     if (cell.buys + cell.sells === 0) sizes.delete(size)
-    const at = big.findIndex((order) => order.time === last.time && order.buy === last.buy && order.size === size)
+    // 同一毫秒可能有两张一样大、一样方向的单：排在后面的才是最后那张。
+    const at = big
+      .map((order) => order.time === last.time && order.buy === last.buy && order.size === size)
+      .lastIndexOf(true)
     if (at >= 0) big.splice(at, 1)
   }
   return orderTally(roundPrice, sizes, big, last && { ...last })
