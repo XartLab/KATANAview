@@ -4758,6 +4758,11 @@ msgid "ledger.backup.badTag"
 msgstr "tags 里有不合法的标签"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdxcli/index.ts
+msgid "service.tdxcli.name"
+msgstr "TDXCLI 本机行情快照"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
 msgstr "tif 是 GTC、IOC、FOK 或 post_only"

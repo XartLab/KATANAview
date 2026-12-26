@@ -5,7 +5,7 @@
 import { ashareKeyNews, type AshareNewsItem } from '@katanaview/data-engine'
 import { CN_KEY_NEWS } from '@katanaview/market/wire/cn/attention'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
-import { gotNews, missingNews, newsFailure, newsItems, type NewsWay } from './news.ts'
+import { gotNews, mergedSource, missingNews, newsFailure, newsItems, type NewsWay } from './news.ts'
 
 export const keyNewsSpec = (provider: string): DatasetSpec =>
   describeDataset(CN_KEY_NEWS, {
@@ -74,17 +74,15 @@ export function keyNewsTable(news: readonly NewsWay[], announcements: Way): Data
     keywords: event.keywords.join(','),
     reasons: event.reasons.join(','),
   }))
-  const incomplete = [
+  const missing = [
     ...missingNews(news),
     ...(announcements.status === 'rejected' ? [`Announcements unavailable: ${errorText(announcements.reason)}`] : []),
-    ...ok.flatMap((table) => table.source.incomplete ?? []),
-  ].join('; ')
-  const provider = ok.map((table) => table.source.provider).join('+')
+  ]
   return {
     dataset: CN_KEY_NEWS.id,
     asOf: Math.max(...ok.map((table) => table.asOf)),
     availableAt: Math.max(...ok.map((table) => table.availableAt)),
-    source: { provider, fallback: false, ...(incomplete ? { incomplete } : {}) },
+    source: mergedSource(ok, missing),
     rows,
   }
 }

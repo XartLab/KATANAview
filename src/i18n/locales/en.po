@@ -4758,6 +4758,11 @@ msgid "ledger.backup.badTag"
 msgstr "tags has an invalid tag"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/tdxcli/index.ts
+msgid "service.tdxcli.name"
+msgstr "TDXCLI local market snapshot"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
 msgstr "tif must be GTC, IOC, FOK or post_only"

@@ -72,6 +72,7 @@ import { limitPrices, rulesFor } from '@katanaview/market/rules'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import {
   createRoutingStore,
+  ashareProviderSet,
   rpmOfGap,
   type AshareProvider,
   type AshareProviderSet,
@@ -155,6 +156,7 @@ import { CLS_NEWS_URL } from './cls.ts'
 import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
 import { JIN10_NEWS_URL } from './jin10.ts'
 import { createKeyNews, keyNewsSpec } from './key-news.ts'
+import { createTdxcli } from '../tdxcli/index.ts'
 import { createQuotes } from './quotes.ts'
 import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
@@ -211,6 +213,7 @@ export type AshareOptions = {
   log?: (message: string, error?: unknown) => void
   /** 内置之外能给 A 股提供能力的数据源（#1614）：开发入口的模拟行情、本地通达信目录、按配置接的行情源；不给就只有内置的。 */
   providers?: AshareProviderSet
+  tdxcliUrl?: string
   /** 能力路由的存取；不给就按 dataDir 建（ashare/routing.json，没有数据目录只在内存里）。 */
   routing?: RoutingStore
   /** 日序列存档（day-series.ts）：情绪走势读它里面存的涨跌分布；不给就没有上涨下跌家数。 */
@@ -407,7 +410,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const thsProvider = createProvider({ ...common, name: '同花顺', gapMs: 1000, jitterMs: 300, headers: THS_HEADERS })
   const reasons = createLimitUpReasons({ ths: createThs(thsProvider, endpoints.thsLimitUp), now: options.now, archive })
   const hot = createThsHot(thsProvider, { url: endpoints.thsHot, now: options.now })
-  const news = createNews({ ...common, endpoints })
+  const news = createNews({ ...common, endpoints, crawlerUrl: process.env.KATANA_HOT_CRAWLER_URL })
   const dragonTiger = createDragonTiger(eastmoneyData, {
     url: endpoints.eastmoneyDatacenter,
     now: options.now,
@@ -1048,13 +1051,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
  */
 export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
   const { provider, query, dailyArchive } = ashareBuiltin(options)
+  const url = options.tdxcliUrl?.trim()
+  const live = url ? createTdxcli(url, options) : null
+  const defaults = live ? { directory: live.id, quotes: live.id, depth5: live.id } : undefined
   return createAshareRouter({
     base: ashareInfo(),
     builtin: provider,
     query,
     dailyArchive,
-    providers: options.providers,
-    store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log }),
+    providers: live ? ashareProviderSet([live], options.providers) : options.providers,
+    defaults,
+    store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log, defaults }),
     ...(options.dataDir ? { dataDir: options.dataDir } : {}),
     ...(options.log ? { log: options.log } : {}),
   })

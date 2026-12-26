@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AdjustFactor } from '@katanaview/market/adjust'
+import type { DatasetOrigin, DatasetTable } from '@katanaview/market/wire/dataset'
 import type { SealQuote } from '@katanaview/market/wire/cn/seals'
 import type { Message, Text } from '@katanaview/market/wire/message'
 import type { Reason, ReasonCode } from '@katanaview/market/wire/protocol'
@@ -61,6 +62,8 @@ export const capabilityOfInterval = (interval: string): 'bars.daily' | 'bars.min
 export type AshareProviderSource = Pick<ServedSource, 'directory' | 'subscribeQuotes'> & {
   /** bars.daily / bars.minute：getBars、subscribeBars；depth5：subscribeDepth（五档以内，盘口的形状同别的数据源）。 */
   feed?: ServedFeed
+  /** 只供五档的源不用声明 K 线。 */
+  subscribeDepth?: ServedFeed['subscribeDepth']
   /** adjustFactors：这个品种的后复权因子，按生效时间从早到晚，比例口径（见市场包 adjust.ts）；没有除权的品种给空表。 */
   factors?: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>
   /**
@@ -77,6 +80,8 @@ export type AshareProvider = {
   name: Text
   /** 声明提供哪些能力：没声明的不进候选，API 也选不上。 */
   provides: readonly AshareCapabilityId[]
+  /** 有全市场快照的报价源可一起接管 cn.snapshot。 */
+  snapshot?: { origin: DatasetOrigin; load: (signal: AbortSignal) => Promise<DatasetTable> }
   /** 日K、分钟K 能给哪些周期；不写就是那一类的全部（DAILY_INTERVALS、MINUTE_INTERVALS）。 */
   intervals?: readonly string[]
   /**
@@ -134,7 +139,7 @@ export type RoutingChoices = Readonly<Partial<Record<AshareCapabilityId, string>
 
 export type RoutingStore = {
   choices(): RoutingChoices
-  /** 选定某项能力的源（选回默认源就是删掉这一项）。写盘失败抛出来，内存里的不变。 */
+  /** 选定某项能力的源（有单独默认源时也要记下显式选择的公开数据）。写盘失败抛出来，内存里的不变。 */
   set(capability: AshareCapabilityId, source: string): Promise<void>
   watch(listener: () => void): () => void
 }
@@ -147,7 +152,7 @@ function decodeChoices(value: unknown): RoutingChoices {
   const out: Partial<Record<AshareCapabilityId, string>> = {}
   for (const [key, source] of Object.entries(value)) {
     if (isAshareCapability(key) && typeof source === 'string' && source.length > 0 && source.length <= MAX_SOURCE_ID)
-      if (source !== DEFAULT_ROUTE) out[key] = source
+      out[key] = source
   }
   return out
 }
@@ -158,6 +163,7 @@ function decodeChoices(value: unknown): RoutingChoices {
  * 不保留兼容层：认不得的键直接丢。
  */
 export function createRoutingStore(options: {
+  defaults?: RoutingChoices
   dataDir?: string
   log?: (message: string, error?: unknown) => void
 }): RoutingStore {
@@ -179,7 +185,7 @@ export function createRoutingStore(options: {
     choices: () => current,
     async set(capability, source) {
       const next: Partial<Record<AshareCapabilityId, string>> = { ...current }
-      if (source === DEFAULT_ROUTE) delete next[capability]
+      if (source === (options.defaults?.[capability] ?? DEFAULT_ROUTE)) delete next[capability]
       else next[capability] = source
       if (file && folder) {
         const run = writing.then(async () => {
@@ -271,9 +277,14 @@ export type RouteRow = {
 }
 
 /** 一次回全部能力：候选、置灰的候选、生效源、usable（同 TSP 的 build_capability_matrix）。 */
-export function routingMatrix(providers: readonly AshareProvider[], choices: RoutingChoices): RouteRow[] {
+export function routingMatrix(
+  providers: readonly AshareProvider[],
+  choices: RoutingChoices,
+  defaults: RoutingChoices = {},
+): RouteRow[] {
   return ASHARE_CAPABILITIES.map((id) => {
-    const resolved = resolveRoute(providers, choices, id)
+    const preferred = defaults[id] ?? DEFAULT_ROUTE
+    const resolved = resolveRoute(providers, { ...defaults, ...choices }, id)
     const candidates: RouteCandidate[] = []
     const pending: RouteRow['pending'] = []
     for (const provider of providers) {
@@ -285,8 +296,8 @@ export function routingMatrix(providers: readonly AshareProvider[], choices: Rou
     return {
       id,
       label: CAPABILITY_LABELS[id],
-      default: DEFAULT_ROUTE,
-      defaultName: providers.find((provider) => provider.id === DEFAULT_ROUTE)?.name ?? DEFAULT_ROUTE,
+      default: preferred,
+      defaultName: providers.find((provider) => provider.id === preferred)?.name ?? preferred,
       effective: resolved.effective,
       effectiveName: resolved.ok ? resolved.provider.name : (resolved.provider?.name ?? resolved.effective),
       usable: resolved.ok,

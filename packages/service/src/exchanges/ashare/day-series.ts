@@ -54,7 +54,12 @@ export const SERIES: readonly SeriesSpec[] = [
   { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }), incomplete: partOf },
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },
   { key: 'cn.fundFlow.industry', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'industry' }) },
-  { key: 'cn.snapshot', dataset: CN_SNAPSHOT.id, params: () => ({}) },
+  {
+    key: 'cn.snapshot',
+    dataset: CN_SNAPSHOT.id,
+    params: () => ({}),
+    incomplete: (table) => table.source.incomplete ?? null,
+  },
   // 每日数据汇总（#2681）的三大指数与温度：上游只给当天，收盘后存一份。只给汇总按日读（daily-digest.ts），不经 seriesKeyOf 改 cn.indices、cn.sentiment 自己的读法。
   { key: 'cn.indices', dataset: CN_INDICES.id, params: () => ({}) },
   {
@@ -354,6 +359,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
             isTradingDay(today, 'cn') &&
             now >= settledAt(today) &&
             describesDay(table, today) &&
+            !(dataset === CN_SNAPSHOT.id && table.source.incomplete) &&
             params.venue === undefined
           ) {
             const stored = await store.get(today, key)
