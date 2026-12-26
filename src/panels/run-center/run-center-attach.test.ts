@@ -11,6 +11,7 @@ import {
   paramLabel,
   barCountParams,
   parseOptionalBudget,
+  startGuardHint,
   suggestInstanceName,
 } from './run-center-model'
 
@@ -20,6 +21,16 @@ import {
 void activateLocale('zh-CN')
 
 const INSTRUMENTS = ['BTC-USDT-SWAP.OKX', 'BTC-USDT.OKX', 'ETH-USDT-SWAP.OKX', 'ETH-USDC.OKX', '1INCH-USDT-SWAP.OKX']
+
+describe('启动前填额度时的说明', () => {
+  it('账户没报守法：两种情况都写明；报了就只写那一种', () => {
+    expect(startGuardHint(undefined)).toBe(
+      '账户没接网关时，最大仓位和单笔名义上限不生效，只记录、不拦单；只有回撤线生效，碰线时暂停实例。',
+    )
+    expect(startGuardHint('after')).toContain('事后守')
+    expect(startGuardHint('before')).toContain('下单前拦')
+  })
+})
 
 describe('图表品种 → 引擎品种', () => {
   it('永续认 -PERP，现货认没有后缀的，只在引擎给的品种里找', () => {
@@ -95,14 +106,15 @@ describe('paramLabel', () => {
 
 describe('研究移交必须和模拟执行端的目录逐项核对', () => {
   const venue = { account: 'OKX-001', exec: 'sandbox', venue: 'OKX', market: 'crypto', instruments: INSTRUMENTS }
+  const [SAME, OLD, UNKNOWN] = ['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'cccccccccccc'] as const
   const strategy = {
     id: 'trend',
     name: '突破',
-    version: '1',
+    version: SAME as string,
     status: 'research',
     markets: ['crypto'],
-    summary: '',
-    paramsSchema: { type: 'object' as const, properties: { bar: { type: 'string' as const } } },
+    summary: '突破就进',
+    paramsSchema: { type: 'object' as const, properties: { bar: { type: 'string' as const, title: 'K 线' } } },
     instrumentParam: 'instrument',
     attachable: true,
     reason: null,
@@ -110,7 +122,12 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
   const catalog = { strategies: [strategy], venues: [venue] }
   const draft = {
     strategyId: strategy.id,
-    version: '1',
+    checked: {
+      version: SAME,
+      declared: { summary: '突破就进', params: { bar: ['K 线', '', ''] } },
+      versions: { same: [SAME], different: [OLD] },
+      change: '年化不同',
+    },
     instrumentId: INSTRUMENTS[0],
     symbol: 'BTCUSDT-PERP.OKX',
     params: { bar: '1-MINUTE-LAST-INTERNAL' },
@@ -120,15 +137,67 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
       ok: true,
       instrument: INSTRUMENTS[0],
       params: draft.params,
+      differences: [],
     })
   })
-  it('执行端不是模拟、合约或版本不符、参数不能传递均不代选', () => {
-    for (const other of [
-      { version: '2' },
-      { strategyId: 'unknown' },
-      { instrumentId: INSTRUMENTS[1] },
-      { params: { unknown: true } },
-    ]) {
+  // 清单里认得出规则的只有版本号（代码指纹）：旧规则、没核对过的都要勾，核对过一样的不打扰。
+  it('按引擎版本认规则：不同的说清差别，没核对过的说认不出，都算差别（#3220）', () => {
+    const of = (version: string) => {
+      const checked = researchPrefill({ ...catalog, strategies: [{ ...strategy, version }] }, draft, 'sandbox')
+      return checked.ok ? checked.differences : null
+    }
+    expect(of(SAME)).toEqual([])
+    expect(of(OLD)).toEqual([`引擎（版本 ${OLD}）的规则跟回测不同。年化不同。`])
+    expect(of('1.0.92')).toEqual(['引擎（版本 1.0.92）的规则跟回测不同。年化不同。'])
+    expect(of(UNKNOWN)).toEqual([
+      `认不出引擎（版本 ${UNKNOWN}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：年化不同。`,
+    ])
+  })
+  it('引擎改了策略说明或参数的含义：算差别，写明现在和核对时各是什么', () => {
+    const changed = {
+      ...strategy,
+      summary: '突破两次才进',
+      paramsSchema: {
+        type: 'object' as const,
+        properties: { bar: { type: 'string' as const, title: '周期', unit: '分' } },
+      },
+    }
+    const checked = researchPrefill({ ...catalog, strategies: [changed] }, draft, 'sandbox')
+    expect(checked.ok && checked.differences).toEqual([
+      '引擎改了策略说明，现在是「突破两次才进」，核对时是「突破就进」',
+      '参数 bar 的说明改了，现在是「周期 · 分」，核对时是「K 线」',
+    ])
+  })
+  it('引擎多了回测没算的参数：列出名字和默认值', () => {
+    const properties = {
+      ...strategy.paramsSchema.properties,
+      signal: { type: 'string' as const, title: '信号', default: 'ewmac' },
+    }
+    const checked = researchPrefill(
+      { ...catalog, strategies: [{ ...strategy, paramsSchema: { type: 'object' as const, properties } }] },
+      draft,
+      'sandbox',
+    )
+    expect(checked.ok && checked.differences).toEqual(['引擎多了参数「信号」，默认 ewmac，回测没有算它'])
+  })
+  it('清单里没有、挂不了、参数不认，各写各的原因和下一步', () => {
+    const messageOf = (patch: object, next: object = {}) => {
+      const result = researchPrefill(
+        { ...catalog, strategies: [{ ...strategy, ...patch }] },
+        { ...draft, ...next },
+        'sandbox',
+      )
+      return result.ok ? '' : result.message
+    }
+    expect(messageOf({ id: 'other' })).toMatch(/清单里没有 trend。更新 k-atana/)
+    expect(messageOf({ attachable: false, reason: '只挂 A 股' })).toMatch(/不能启动 trend：只挂 A 股。换到/)
+    const refused = messageOf({}, { params: { bar: 1, lookback: 2 } })
+    expect(refused).toContain('K 线填 1，要是文字')
+    expect(refused).toContain('lookback填 2，这个策略没有这项参数')
+    expect(refused).toContain('没有启动')
+  })
+  it('执行端不是模拟、合约不符、清单里没有、参数不能传递均不代选', () => {
+    for (const other of [{ strategyId: 'unknown' }, { instrumentId: INSTRUMENTS[1] }, { params: { unknown: true } }]) {
       expect(researchPrefill(catalog, { ...draft, ...other }, 'sandbox').ok).toBe(false)
     }
     expect(researchPrefill(catalog, draft, 'okx-live').ok).toBe(false)

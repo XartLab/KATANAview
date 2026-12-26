@@ -16,6 +16,7 @@ import { staleIn, themeCardsOf, timelineItems, valueOf, windowOfRow } from './cn
 import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
+import { useBoardFocus } from './adapters/board-focus'
 import type { HoverInfo } from './adapters/HoverLayer'
 import { TableLoading } from './views/TableLoading'
 import { PulseView } from './adapters/PulseView'
@@ -323,7 +324,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       const source = sources[0]
         ? `${sources[0].name}${sources[0].provider ? ` · ${sources[0].provider}` : ''}`
         : undefined
-      const cards = themeCardsOf(
+      const focus = useBoardFocus()
+      const all = themeCardsOf(
         themes.rows,
         members.rows,
         { theme: props.themeField, count: props.countField, highest: props.highestField },
@@ -351,12 +353,17 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
               ]),
             )
           : undefined,
-      ).slice(0, props.limit ?? 12)
-      // 绑到数据模型的路径时渲染器给 setValue（同 FilterPills）；没绑就没有，卡脚是普通文字。
+      )
+      // 看板选中的题材排在后面、这一排画不到它时，换到最前面：选中的一定看得见。
+      const at = focus ? all.findIndex((card) => card.key === focus.name) : -1
+      const limit = props.limit ?? 12
+      const cards = (at >= limit ? [all[at], ...all.filter((_, position) => position !== at)] : all).slice(0, limit)
+      // 绑到数据模型的路径时用渲染器给的 setValue（同 FilterPills）。没绑它也在，只是写了没反应，所以看板的选中排在它前面（#3124）。
       const set: unknown = (props as { setValue?: unknown }).setValue
       // 当前选中的题材（绑的路径里的第一个值）：卡上描边高亮。
       const picked: unknown = (props as { value?: unknown }).value
-      const selected = Array.isArray(picked) && typeof picked[0] === 'string' && picked[0] ? picked[0] : undefined
+      const selected =
+        Array.isArray(picked) && typeof picked[0] === 'string' && picked[0] ? picked[0] : focus?.name || undefined
       return (
         <ThemeCardsView
           themes={cards}
@@ -369,11 +376,14 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           onSelect={(code) => env.link('symbol', code)}
           // 点卡头或卡脚选这个题材；再点一下已选中的那张：取消筛选（跟药丸一样点已选的就取消）。
           onPick={
-            typeof set === 'function'
-              ? (key) => (set as (value: string[]) => void)(selected === key ? [] : [key])
-              : undefined
+            focus && !Array.isArray(picked)
+              ? (key) => focus.pick(selected === key ? '' : key)
+              : typeof set === 'function'
+                ? (key) => (set as (value: string[]) => void)(selected === key ? [] : [key])
+                : undefined
           }
           selected={selected}
+          dimmed={focus !== null && cards.some((card) => card.key === selected)}
           reason={themes.reason ?? members.reason}
         />
       )
@@ -468,19 +478,19 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     }),
     // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
     ...createBoardRotationComponents(env),
-    // 钱往哪走（MoneyShift，#3124）：登记与实现在 money-shift-catalog.tsx。
+    // 资金轮动（MoneyShift，#3124）：登记与实现在 money-shift-catalog.tsx。
     ...createMoneyShiftComponents(env),
     // 连板回放（LadderReplay，#3124）：登记与实现在 ladder-replay-catalog.tsx。
     ...createLadderReplayComponents(env),
     // 板块强弱图（BoardQuadrant，#3124）：登记与实现在 board-quadrant-catalog.tsx。
     ...createBoardQuadrantComponents(env),
-    // 明天谁容易接上（NextSeal，#3124）：登记与实现在 next-seal-catalog.tsx。
+    // 明日连板概率（NextSeal，#3124）：登记与实现在 next-seal-catalog.tsx。
     ...createNextSealComponents(env),
-    // 涨停还剩几只（AuctionHold，#3124）：登记与实现在 auction-hold-catalog.tsx。
+    // 涨停留存（AuctionHold，#3124）：登记与实现在 auction-hold-catalog.tsx。
     ...createAuctionHoldComponents(env),
-    // 快要封板的票（NearLimit，#2453）：登记与实现在 near-limit-catalog.tsx。
+    // 临近涨停（NearLimit，#2453）：登记与实现在 near-limit-catalog.tsx。
     ...createNearLimitComponents(env),
-    // 看板报头、题材谁带头、打板赚不赚（#3124）：登记在 board-density-catalog.tsx。
+    // 看板报头、题材龙头、打板盈亏（#3124）：登记在 board-density-catalog.tsx。
     ...createBoardDensityComponents(env),
     // 概念强度（BoardStrength）：登记与实现在 board-strength-catalog.tsx。
     ...createBoardStrengthComponents(env),

@@ -48,7 +48,7 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
   const peak = Math.max(1, ...today, ...past)
 
   return (
-    <div className="kc-mh" data-testid="market-head">
+    <div className="kc-mh" data-testid="market-head" data-counted={head.limitUp.now !== null || undefined}>
       {head.indices.map((index, n) => {
         const reach = Math.max(0.2, ...index.line.map(Math.abs))
         return cell(
@@ -78,7 +78,7 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
           <i>/</i>
           <b data-tone="down">{count(head.falling)}</b>
         </>,
-        total > 0 && head.rising !== null ? <span>{t`${Math.round((head.rising / total) * 100)}% 在涨`}</span> : null,
+        total > 0 && head.rising !== null ? <span>{t`${Math.round((head.rising / total) * 100)}% 上涨`}</span> : null,
         total > 0 && (
           <span className="kc-mh-bar" aria-hidden="true">
             <i data-tone="up" style={{ flexGrow: head.rising ?? 0 }} />
@@ -119,10 +119,10 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
       )}
       {cell(
         'prev',
-        t`昨天涨停的今天`,
+        t`昨天涨停今天表现`,
         <b data-tone={tone(head.prevChange.now)}>{percent(head.prevChange.now)}</b>,
         <>
-          <span>{t`${percent(head.prevRed.now, 0, false)} 赚钱`}</span>
+          <span>{t`${percent(head.prevRed.now, 0, false)} 上涨`}</span>
           {before(percent(head.prevChange.before))}
         </>,
       )}
@@ -132,7 +132,7 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
         <b>{head.amount === null ? '—' : cnAmountText(head.amount)}</b>,
         head.amountChange === null ? null : (
           <span>
-            {t`比昨天同一时刻`} <b>{percent(head.amountChange, 1)}</b>
+            {t`较昨天同时刻`} <b>{percent(head.amountChange, 1)}</b>
           </span>
         ),
         today.length > 1 && (

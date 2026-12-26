@@ -166,7 +166,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
 
   // 点概念板块：梯队只能按行业筛，写原因，不写「这一天没有涨停」。
   await tile(page, '热门板块').getByRole('gridcell', { name: '模拟概念 A' }).click()
-  await expect(ladder.getByText('梯队只能按行业筛，概念板块筛不了')).toBeVisible()
+  await expect(ladder.getByText('这个板块筛不到涨停的票：梯队只能按行业筛，概念板块筛不了')).toBeVisible()
   await expect(ladder.getByText('这一天没有涨停')).toHaveCount(0)
 
   // 点板块：同组的涨停梯队筛到这个板块（行业）。梯队本来有创业板（半导体）与沪主板（机器人）。
@@ -280,34 +280,34 @@ test('从模板新建「盘前盘中盘后」：盘前、盘中、盘后三个�
   const pages = board(page).getByRole('tablist', { name: '看板的页' })
   await expect(pages.getByRole('tab')).toHaveText(['盘前', '盘中', '盘后'])
   await expect(pages.getByRole('tab', { name: '盘前' })).toHaveAttribute('aria-selected', 'true')
-  await expect(tile(page, '明天谁容易接上')).toBeVisible()
+  await expect(tile(page, '明日连板概率')).toBeVisible()
   await expect(tile(page, '连板回放')).toHaveCount(0)
 
   await pages.getByRole('tab', { name: '盘中', exact: true }).click()
   await expect(pages.getByRole('tab', { name: '盘中', exact: true })).toHaveAttribute('aria-selected', 'true')
-  await expect(tile(page, '题材谁带头').getByTestId('theme-lanes')).toBeVisible()
-  await expect(tile(page, '打板赚不赚').getByTestId('seal-outcome')).toBeVisible()
+  await expect(tile(page, '题材龙头').getByTestId('theme-lanes')).toBeVisible({ timeout: 40_000 })
+  await expect(tile(page, '打板盈亏').getByTestId('seal-outcome')).toBeVisible()
   // 时间拖回开盘：换成那一分钟的只数，写出全天几只（键盘走同一条路）。
-  const lanes = tile(page, '题材谁带头')
+  const lanes = tile(page, '题材龙头')
   const lanesSay = lanes.getByTestId('theme-lanes-say')
   await expect(lanesSay).not.toContainText('全天')
   // 报头已有的几个数，没拖时不再写；拖了才写那一刻的。
-  await expect(lanesSay.getByText('封住过')).toBeHidden()
+  await expect(lanesSay.getByText('封过板')).toBeHidden()
   await lanes.getByRole('slider').press('Home')
   await expect(lanesSay).toContainText(/09:30.*全天 \d+ 只/)
   // 框的左边那头往右拖：早盘封的出了框，昨天封的只数跟着变，写出框的是几点到几点。
-  const outcome = tile(page, '打板赚不赚')
+  const outcome = tile(page, '打板盈亏')
   const outcomeSay = outcome.getByTestId('seal-outcome-say')
-  await expect(outcomeSay).toContainText('昨天封的')
-  await expect(outcomeSay.getByText('还封着')).toBeHidden()
+  await expect(outcomeSay).toContainText('昨天涨停')
+  await expect(outcomeSay.getByText('仍封住')).toBeHidden()
   const track = (await outcome.getByTestId('seal-span').boundingBox())!
   await page.mouse.move(track.x + track.width * 0.05, track.y + track.height / 2)
   await page.mouse.down()
   await page.mouse.move(track.x + track.width * 0.9, track.y + track.height / 2, { steps: 6 })
   await page.mouse.up()
-  await expect(outcomeSay).toContainText(/昨天 \d\d:\d\d–\d\d:\d\d 封的/)
-  await expect(outcomeSay).toContainText('今天同一段封的0 只')
-  await expect(outcomeSay.getByText('还封着')).toBeVisible()
+  await expect(outcomeSay).toContainText(/昨天 \d\d:\d\d–\d\d:\d\d 涨停/)
+  await expect(outcomeSay).toContainText('今天同时段0 只')
+  await expect(outcomeSay.getByText('仍封住')).toBeVisible()
   // 报头已有封住、炸着、封板率：连板回放停在最新时不再写一遍，往回拖了才写那一刻的。
   const replaySay = tile(page, '连板回放').getByTestId('ladder-say')
   await expect(replaySay.getByText('封板率')).toBeHidden()
@@ -347,7 +347,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   // 盘中一页：原来的「综合看盘」（#2194 合进「盘前盘中盘后」的页签）。
   await page.getByRole('tab', { name: '盘中', exact: true }).click()
 
-  // 涨停池叠在「打板赚不赚」后面（预选跌停池），跟「回封」同一格：先切过去。
+  // 涨停池叠在「打板盈亏」后面（预选跌停池），跟「回封」同一格：先切过去。
   const pool = board(page).locator('.kc-board-tile', { has: page.getByRole('tab', { name: '回封' }) })
   await pool.getByRole('tab', { name: '涨停池' }).click()
   await expect(pool.locator('[data-row]').first()).toBeVisible({ timeout: 40_000 })
@@ -468,10 +468,10 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await expect(board(page).getByText('未接数据源')).toHaveCount(0)
   await expect(board(page).getByRole('tab', { name: '历史牛股' })).toHaveCount(0)
 
-  const waiting = board(page).getByRole('group', { name: '还没接上的组件' })
-  await expect(waiting).toContainText('还没接上')
+  const waiting = board(page).getByRole('group', { name: '未接入的组件' })
+  await expect(waiting).toContainText('未接入')
   await waiting.getByRole('button', { name: '历史牛股' }).click()
-  const detail = page.getByRole('dialog', { name: '「历史牛股」还没接上' })
+  const detail = page.getByRole('dialog', { name: '「历史牛股」未接入' })
   await expect(detail).toContainText('260 个交易日')
   await expect(detail).toContainText('还没有能给的连接')
   await page.keyboard.press('Escape')
@@ -487,7 +487,7 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
   await expect(tile(page, '恐贪指数')).toContainText(/分位等权合成/)
   await expect(tile(page, '恐贪指数').locator('.kc-an-fg-score')).toHaveText(/^\d{1,3}$/)
-  await expect(board(page).getByRole('group', { name: '还没接上的组件' })).toHaveCount(0)
+  await expect(board(page).getByRole('group', { name: '未接入的组件' })).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -552,7 +552,7 @@ test('复盘总结的四段条：四格各有涨跌、形态与成交占比，�
 })
 
 // 小窗口（#3124）：1257×896 下一格只有 314×341，图和名单都得留得下，不许被说明文字压没。
-test('「盘前盘中盘后」在 1257×896 的窗口里，涨停还剩几只、板块强弱图、连板回放、明天谁容易接上都看得见图和名单', async ({
+test('「盘前盘中盘后」在 1257×896 的窗口里，涨停留存、板块强弱图、连板回放、明日连板概率都看得见图和名单', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -563,7 +563,7 @@ test('「盘前盘中盘后」在 1257×896 的窗口里，涨停还剩几只、
     await expect(part).toBeVisible({ timeout: 40_000 })
     await expect.poll(async () => (await part.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(least)
   }
-  await board(page).getByRole('tab', { name: '涨停还剩几只', exact: true }).click()
+  await board(page).getByRole('tab', { name: '涨停留存', exact: true }).click()
   await tall('.kc-ah-groups', 88)
   await expect(board(page).locator('.kc-ah-cell').first()).toBeInViewport()
   await board(page).getByRole('tablist', { name: '看板的页' }).getByRole('tab', { name: '盘后' }).click()
@@ -576,12 +576,12 @@ test('「盘前盘中盘后」在 1257×896 的窗口里，涨停还剩几只、
   await tall('.kc-ns-chart', 140)
   await expect(board(page).locator('.kc-ns-chart')).toBeInViewport({ ratio: 0.3 })
   // 看板里口径说明收在格头的 ⓘ 里。
-  await board(page).getByRole('button', { name: '「明天谁容易接上」的说明' }).click()
-  await expect(page.locator('.kc-board-info-pop')).toContainText('真去打板多半比这差')
+  await board(page).getByRole('button', { name: '「明日连板概率」的说明' }).click()
+  await expect(page.locator('.kc-board-info-pop')).toContainText('实际打板多半比这差')
 })
 
 // 小窗口（#2453）：格子最小 273×275，时间条、重放和两个开关都要整个留在格子里。
-test('「盘前盘中盘后」在小窗口里，快要封板的票能看见名单、时间条和全部按钮', async ({ page }) => {
+test('「盘前盘中盘后」在小窗口里，临近涨停能看见名单、时间条和全部按钮', async ({ page }) => {
   test.setTimeout(120_000)
   await page.setViewportSize({ width: 1366, height: 768 })
   await openBoard(page, '盘前盘中盘后')
@@ -598,4 +598,101 @@ test('「盘前盘中盘后」在小窗口里，快要封板的票能看见名�
     for (const name of [/重放/, '20%', 'ST'])
       await expect(near.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
   }
+})
+
+// 整屏联动（#3124）：点题材条，它的票亮着排前面、其余变暗，一只都不去掉；点股票右边出股票栏，Esc 先收栏、再取消题材。
+// 车道的模拟涨停原因：「模拟沪主板」带题材 A 与 B，「模拟创业板」只带 A。选 B 亮一只。
+test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边出股票栏，Esc 先收栏再取消', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await openBoard(page, '盘前盘中盘后')
+  const pages = board(page).getByRole('tablist', { name: '看板的页' })
+  await pages.getByRole('tab', { name: '盘中' }).click()
+
+  const strip = board(page).getByRole('group', { name: '题材' })
+  const chips = strip.locator('.kc-theme-strip-list button')
+  await expect(chips).toHaveCount(2, { timeout: 40_000 })
+  // 按涨停只数排：A 两只在前，B 一只在后。
+  await expect(chips.nth(0)).toContainText(/模拟题材 A.*2 只/)
+  await expect(chips.nth(1)).toContainText(/模拟题材 B.*1 只/)
+  // 模拟的板块里没有这两个名字：数字旁边写明是几只涨停票的平均。
+  await expect(chips.nth(0)).toContainText(/\d 只涨停票平均/)
+
+  const replay = tile(page, '连板回放')
+  const latest = tile(page, '涨停明细')
+  const note = (name: string) => tile(page, name).locator('.kc-board-theme')
+  const names = latest.locator('[data-row]')
+  await expect(names).toHaveCount(3, { timeout: 40_000 })
+  await expect(replay.locator('.kc-lr-cell').first()).toBeVisible()
+  const cells = await replay.locator('.kc-lr-cell').count()
+  await expect(board(page).locator('.kc-board-theme')).toHaveCount(0)
+  await expect(board(page).locator('[data-dim]')).toHaveCount(0)
+
+  await chips.nth(1).click()
+  await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  // 别的两只还在，变暗、排到后面；带 B 的排第一、没变暗。
+  await expect(names).toHaveCount(3)
+  await expect(names.nth(0)).toContainText('模拟沪主板')
+  await expect(names.nth(0)).toHaveAttribute('data-related')
+  for (const rest of [1, 2]) await expect(names.nth(rest)).toHaveAttribute('data-dim')
+  await expect(replay.locator('.kc-lr-cell')).toHaveCount(cells)
+  await expect(replay.locator('.kc-lr-cell[data-related]').first()).toContainText('模拟沪主板')
+  await expect(note('涨停明细')).toHaveText('3 只里 1 只是「模拟题材 B」的，亮着；其余变暗')
+  await expect(strip).toContainText(/认出 1 只.*腾讯板块里没有同名的/)
+  // 分不了题材的格子也写了一句，没有一格默默不变。
+  await expect(note('涨跌分布')).toHaveText('这格是全市场的数，不分题材')
+  await expect
+    .poll(async () => {
+      const tiles = await board(page).locator('.kc-board-tile:not(.is-idle)').count()
+      return tiles - (await board(page).locator('.kc-board-tile:not(.is-idle) > .kc-board-theme').count())
+    })
+    .toBe(0)
+
+  // 换页留着选中的题材；这格没有它的票时照常显示，写明没有。
+  await pages.getByRole('tab', { name: '盘后' }).click()
+  await expect(note('龙虎榜')).toBeVisible({ timeout: 40_000 })
+  await expect(tile(page, '龙虎榜').locator('[data-row]').first()).toBeVisible()
+  await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await pages.getByRole('tab', { name: '盘中' }).click()
+
+  // 点股票：右边出栏，盖在格子上，格子的宽不变。
+  // 换回这页时涨停、炸板两张表先后到：等两张都到齐，不然第一行是炸板的票。
+  await expect(names).toHaveCount(3, { timeout: 40_000 })
+  await expect(names.first()).toContainText('模拟沪主板')
+  const before = (await latest.boundingBox())!.width
+  await names.first().click()
+  const rail = board(page).getByRole('complementary', { name: /^股票栏/ })
+  await expect(rail).toBeVisible()
+  await expect(rail).toContainText('模拟沪主板')
+  await expect(rail.getByRole('heading', { name: '封板' })).toBeVisible()
+  await expect(rail.getByRole('button', { name: '模拟题材 B' })).toHaveAttribute('aria-pressed', 'true')
+  expect((await latest.boundingBox())!.width).toBe(before)
+  // 盖着就写明盖着，正好盖住整列，点「收起」露出来。
+  await expect(rail).toContainText('这一栏盖住了右边的格子')
+  expect(Math.abs((await rail.boundingBox())!.x - (await latest.boundingBox())!.x)).toBeLessThanOrEqual(2)
+  await rail.getByRole('button', { name: '收起这一栏' }).click()
+  await expect(rail).toHaveCount(0)
+  // 关掉以后焦点还给原来那一行（表自己拿着焦点，用 aria-activedescendant 指着行），键盘接着往下走。
+  const back = async (row: number) => {
+    const id = (await names.nth(row).getAttribute('id'))!
+    await expect(latest.locator('[role="grid"]:focus')).toHaveAttribute('aria-activedescendant', id)
+  }
+  await back(0)
+  await names.nth(2).click()
+  await expect(rail).toBeVisible()
+  await rail.getByRole('button', { name: '关闭股票栏' }).click()
+  await expect(rail).toHaveCount(0)
+  await back(2)
+  await names.first().click()
+  await expect(rail).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(rail).toHaveCount(0)
+  await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await expect(board(page).locator('.kc-board-theme')).toHaveCount(0)
+  await expect(board(page).locator('[data-dim]')).toHaveCount(0)
+  expect(errors).toEqual([])
 })

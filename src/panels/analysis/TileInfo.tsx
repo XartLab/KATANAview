@@ -10,7 +10,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { providerName } from '../kit/symbol/provider-name'
 import { sourceTrouble, tileSources } from './tile-source'
 
-/** 格头的 ⓘ：点开写这一格怎么算的、数据从哪来；取数失败、用了备用来源时换成警示的图标加两三个字，表不全时只换颜色。 */
+/** 格头的 ⓘ：点开写这一格怎么算的、数据从哪来；取数失败、用了备用来源时换成警示的图标加两三个字，本来就没有、表不全时只换颜色。 */
 export function TileInfo({ name, note, queries }: { name: string; note: string; queries: readonly FetchFreshness[] }) {
   const { t, i18n } = useLingui()
   const zone = useDisplayZone()
@@ -20,6 +20,7 @@ export function TileInfo({ name, note, queries }: { name: string; note: string; 
   const warning = {
     error: t`没取到`,
     fallback: t`备用来源`,
+    absent: t`部分数据不提供`,
     incomplete: t`数据不全`,
   }
   return (
@@ -62,7 +63,13 @@ export function TileInfo({ name, note, queries }: { name: string; note: string; 
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
-                  {source.error ? <em>{t`没取到：${renderProblem(source.error, i18n)}`}</em> : null}
+                  {source.error ? (
+                    <em>
+                      {source.absent
+                        ? renderProblem(source.error, i18n)
+                        : t`没取到：${renderProblem(source.error, i18n)}`}
+                    </em>
+                  ) : null}
                   {source.fallback !== null ? <em>{t`用的是备用来源：${source.fallback}`}</em> : null}
                   {source.incomplete ? <em>{t`数据不全：${source.incomplete}`}</em> : null}
                 </li>

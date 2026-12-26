@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
-import type { EngineView } from '@katanaview/market/wire/engine'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { WebSocket } from 'ws'
+import { ENGINE_STALE_MS, engineFresh, type EngineView } from '@katanaview/market/wire/engine'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
 import { until } from '../dev/binance-test-support.ts'
@@ -16,9 +17,9 @@ afterEach(async () => {
   await fake.close()
 })
 
-async function setup(stopTimeoutMs = 2000) {
+async function setup(stopTimeoutMs = 2000, now = Date.now) {
   fake = await startFakeEngine()
-  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs, relax: RELAX_RULES })
+  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs, now, relax: RELAX_RULES })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
   return views
@@ -65,6 +66,57 @@ describe('引擎桥的客户端', () => {
     await until(() => views.at(-1)?.link === 'connecting')
     expect(views.at(-1)?.snapshot).not.toBeNull()
     await until(() => views.at(-1)?.link === 'connected', '桥回来以后没接上', 8000)
+  })
+
+  it('同址重连只认新连接首帧，上一帧即使仅过去 1 ms 也不能恢复运行数（#3162）', async () => {
+    let now = 1_790_000_000_000
+    const listeners = vi.spyOn(WebSocket.prototype, 'on')
+    const views = await setup(undefined, () => now)
+    const previous = listeners.mock.contexts.find(
+      (ws): ws is WebSocket => ws instanceof WebSocket && ws.url === new URL(fake.url).href,
+    )!
+    listeners.mockRestore()
+    const current = () => views.at(-1)!
+    await until(() => current().link === 'connected')
+    // send 不像 push 那样在重连时自动重放，首帧时刻由测试控制。
+    fake.send(bridgeFrame())
+    await until(() => current().snapshot !== null)
+    const old = current()
+    expect(engineFresh(old, now)).toBe(true)
+    expect(old.snapshot?.instances[0]?.state).toBe('running')
+    now += 1
+    fake.drop()
+    await until(() => current().link === 'connecting')
+    expect(current().snapshot).toBe(old.snapshot)
+    expect(current().message).toBeTruthy()
+    expect(engineFresh(current(), now)).toBe(false)
+    await until(() => current().link === 'connected')
+    expect(engineFresh(current(), now)).toBe(false)
+    expect(current()).toMatchObject({ url: old.url, snapshot: null, receivedAt: null })
+
+    // 旧套接字已断开，直接向它的接收回调投递排队的迟到帧。
+    const late = () => previous.emit('message', Buffer.from(JSON.stringify(bridgeFrame())), false)
+    const waiting = current()
+    expect(late()).toBe(true)
+    expect(current()).toBe(waiting)
+    fake.send({ v: 2, type: 'snapshot' })
+    await until(() => !!current().message)
+    expect(engineFresh(current(), now)).toBe(false)
+    fake.send(bridgeFrame({ instances: [] }))
+    await until(() => current().receivedAt === now)
+    const first = current()
+    expect(first.snapshot?.instances).toEqual([])
+    expect(first.message).toBeUndefined()
+    expect(late()).toBe(true)
+    expect(current()).toBe(first)
+    expect(engineFresh(first, now + ENGINE_STALE_MS)).toBe(true)
+    now += ENGINE_STALE_MS + 1
+    expect(engineFresh(first, now)).toBe(false)
+    fake.send(bridgeFrame())
+    await until(() => current().receivedAt === now)
+    expect(engineFresh(current(), now)).toBe(true)
+    expect(current().snapshot?.instances[0]?.state).toBe('running')
+    expect(fake.commands).toEqual([])
   })
 
   it('停止：发 stop，带回桥的回执', async () => {
@@ -140,6 +192,25 @@ describe('引擎桥的客户端', () => {
     // 非法迁移：引擎回失败，原因带回
     const illegal = await bridge!.instance('pause', 'trend-btc')
     expect(illegal).toMatchObject({ ok: false, message: expect.stringContaining('stopped') })
+  })
+
+  it('认领仓位：positions 原样发给引擎，引擎拒了原话带回、状态不变', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot !== null && views.at(-1)?.link === 'connected')
+    const positions = [{ instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50' }]
+    const sent = [{ instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '-0.50' }]
+    for (const command of ['adopt_position', 'leave_position'] as const) {
+      await expect(bridge!.claim(command, 'trend-btc', positions)).resolves.toEqual({
+        ok: false,
+        message: '实例 trend-btc 没有待认领的仓位',
+      })
+    }
+    expect(fake.commands).toEqual([
+      { type: 'instance.adopt_position', id: 'trend-btc', positions: sent },
+      { type: 'instance.leave_position', id: 'trend-btc', positions: sent },
+    ])
+    expect(views.at(-1)?.snapshot?.instances[0]?.state).toBe('running')
   })
 
   it('实例指令：桥不回执就超时，桥不在就直接失败', async () => {

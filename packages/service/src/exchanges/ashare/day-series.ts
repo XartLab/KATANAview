@@ -4,7 +4,8 @@
 // 涨停原因存了它就能按日取（reasons.ts），也不在这里。
 // - 包在数据源适配器外面（withDaySeries）：不改 ashare/index.ts；真实的 A 股连接与测试车道的模拟 A 股用同一套。
 // - 存什么：上游给的那张表原样（DatasetTable，数值不动），外加取数时间 fetchedAt；来源在表里（source.provider）。放数据目录
-//   ashare/day-series/{日期}/{编号}.json.gz，一个数据集一天一个文件，没给数据目录就只在内存里。先写临时文件再改名。
+//   ashare/day-series/{日期}/{编号}.json.gz，一个数据集一天一个文件，没给数据目录、或者这个进程只读
+//   （archive.ts 文件头），就只在内存里。先写临时文件再改名（replace-file.ts）。
 // - 什么时候取：交易日（isTradingDay，沪深休市日历，没有这一年的日历就只排除周末）北京时间 15:05 之后，每分钟看一次，哪张还没存就取。
 //   取回来的表描述的不是这一天（asOf 不在这一天）就不存、按失败记，不拿别的日子顶替。
 // - 重复取同一天：后取的覆盖先取的。收盘后有人看当天的表时顺手存一次，离上一次存的取数时间不到 10 分钟就不重写
@@ -13,7 +14,7 @@
 //   读那天时把原因写进「没有存档」里。上游不会回头给往日的数，所以补取只在当天里。
 // - 读：按日期取往日的，有存档就原样给，没有抛「这一天没有存档」（不拿别的日子顶，不给空表）；今天和更晚的、不写日期的照旧问上游。
 
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
@@ -29,6 +30,7 @@ import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { settledAt } from './archive.ts'
 import { beijingDate } from './periods.ts'
+import { replaceFile } from './replace-file.ts'
 
 const MINUTE = 60_000
 /** 失败后再试的间隔：同 daily.ts 的 RETRY_MS（#447）。 */
@@ -45,13 +47,21 @@ export type SeriesSpec = {
   incomplete?(table: DatasetTable): string | null
 }
 
+/** 上游没给全的表（source.incomplete 写着缺几个）不存成那天的终值，过会儿再取。 */
+const partOf = (table: DatasetTable) => table.source.incomplete ?? null
+
 export const SERIES: readonly SeriesSpec[] = [
   { key: 'cn.breadth', dataset: CN_BREADTH.id, params: (date) => ({ date }) },
-  { key: 'cn.boards.concept', dataset: CN_BOARDS.id, params: () => ({ type: 'concept' }) },
-  { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }) },
+  { key: 'cn.boards.concept', dataset: CN_BOARDS.id, params: () => ({ type: 'concept' }), incomplete: partOf },
+  { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }), incomplete: partOf },
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },
   { key: 'cn.fundFlow.industry', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'industry' }) },
-  { key: 'cn.snapshot', dataset: CN_SNAPSHOT.id, params: () => ({}) },
+  {
+    key: 'cn.snapshot',
+    dataset: CN_SNAPSHOT.id,
+    params: () => ({}),
+    incomplete: partOf,
+  },
   // 每日数据汇总（#2681）的三大指数与温度：上游只给当天，收盘后存一份。只给汇总按日读（daily-digest.ts），不经 seriesKeyOf 改 cn.indices、cn.sentiment 自己的读法。
   { key: 'cn.indices', dataset: CN_INDICES.id, params: () => ({}) },
   {
@@ -125,6 +135,8 @@ const failureId = (date: string, key: string) => `${date}/${key}`
 
 export function createSeriesStore(options: {
   dataDir?: string
+  /** 这个进程能不能写数据目录；不给就是能。 */
+  writer?: Promise<boolean>
   log?: (message: string, error?: unknown) => void
 }): SeriesStore {
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'day-series') : null
@@ -134,11 +146,7 @@ export function createSeriesStore(options: {
   const fileOf = (date: string, key: string) => join(folder!, date, `${key}.json.gz`)
   const failuresFile = () => join(folder!, 'failures.json')
 
-  async function atomicWrite(file: string, data: string | Buffer) {
-    await mkdir(join(file, '..'), { recursive: true })
-    await writeFile(`${file}.tmp`, data)
-    await rename(`${file}.tmp`, file)
-  }
+  const writable = async () => folder !== null && (await options.writer) !== false
 
   async function loadFailures() {
     if (failuresLoaded || !folder) return
@@ -153,12 +161,13 @@ export function createSeriesStore(options: {
     }
   }
   const saveFailures = async () => {
-    if (folder) await atomicWrite(failuresFile(), JSON.stringify([...failed.values()]))
+    if (await writable()) await replaceFile(failuresFile(), JSON.stringify([...failed.values()]))
   }
 
   return {
     async get(date, key) {
-      if (!folder) return memory.get(`${date}/${key}`) ?? null
+      const own = memory.get(`${date}/${key}`)
+      if (own || !folder) return own ?? null
       let raw: Buffer
       try {
         raw = await readFile(fileOf(date, key))
@@ -176,11 +185,11 @@ export function createSeriesStore(options: {
       return null
     },
     async put(date, key, entry) {
-      if (!folder) {
+      if (!(await writable())) {
         memory.set(`${date}/${key}`, entry)
         return
       }
-      await atomicWrite(fileOf(date, key), gzipSync(JSON.stringify(entry)))
+      await replaceFile(fileOf(date, key), gzipSync(JSON.stringify(entry)))
     },
     async failures() {
       await loadFailures()
@@ -196,11 +205,13 @@ export function createSeriesStore(options: {
       if (failed.delete(failureId(date, key))) await saveFailures()
     },
     async days() {
-      if (!folder) return [...new Set([...memory.keys()].map((id) => id.split('/')[0]!))].toSorted()
+      const own = [...memory.keys()].map((id) => id.split('/')[0]!)
+      if (!folder) return [...new Set(own)].toSorted()
       try {
-        return (await readdir(folder)).filter((name) => /^\d{4}-\d{2}-\d{2}$/.test(name)).toSorted()
+        const kept = (await readdir(folder)).filter((name) => /^\d{4}-\d{2}-\d{2}$/.test(name))
+        return [...new Set([...kept, ...own])].toSorted()
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [...new Set(own)].toSorted()
         throw error
       }
     },
@@ -351,6 +362,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
             isTradingDay(today, 'cn') &&
             now >= settledAt(today) &&
             describesDay(table, today) &&
+            !SERIES.find((spec) => spec.key === key)?.incomplete?.(table) &&
             params.venue === undefined
           ) {
             const stored = await store.get(today, key)

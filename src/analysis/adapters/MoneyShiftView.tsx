@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Segmented'
+import { isLabelBoard } from '@katanaview/market/cn-label-boards'
 import { cnAmountText, formatValue } from '../format'
 import {
   flowLinks,
@@ -9,7 +10,6 @@ import {
   flowSides,
   flowSlots,
   gapsIn,
-  isLabelBoard,
   measured,
   minutesSeen,
   SPAN_PRESETS,
@@ -31,7 +31,7 @@ import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
 import '../../styles/money-shift.css'
 
-// 「钱往哪走」（#3124）：左边是这一段流出的板块，右边是流进的，带子的粗细按钱数来；下面的时间条框哪一段，两边和标题里的答案一起变。
+// 「资金轮动」（#3124）：左边是这一段流出的板块，右边是流进的，带子的粗细按钱数来；下面的时间条框哪一段，两边和标题里的答案一起变。
 // 搬自 XartLab/design-pipeline examples/a-share-board 的「盘中 · 钱往哪走」，数换成 cn.boardFlowTrail；并进来的复盘吧与 TSP 的能力见 money-shift-model.ts。
 // 只在用户拖、点、重放的时候动，每分钟的刷新直接换（行情类的面不加装饰动效，docs/agents/ui-skills.md）。
 
@@ -124,8 +124,8 @@ export function MoneyShiftView(props: MoneyShiftProps) {
       : node.kind === 'rest'
         ? t`其他 ${node.count} 个`
         : left
-          ? t`别处来的`
-          : t`去了别处`
+          ? t`其他来源`
+          : t`其他去向`
   const lost = moves.at(-1)
   const won = moves[0]
   const topOut = lost && lost.value < 0 ? lost : null
@@ -150,7 +150,7 @@ export function MoneyShiftView(props: MoneyShiftProps) {
       />
       <Segmented
         size="sm"
-        label={t`看多长一段`}
+        label={t`时间跨度`}
         value={pulled === null || (pulled.len === minutes && !playing) ? String(minutes) : ''}
         options={SPAN_PRESETS.map((value) => [String(value), value === DAY ? t`全天` : t`${value} 分`] as const)}
         onValue={(value) => {
@@ -163,10 +163,10 @@ export function MoneyShiftView(props: MoneyShiftProps) {
           type="button"
           className="kc-ms-chip"
           aria-pressed={!props.labels}
-          title={t`融资融券、专精特新、股权激励这类不是题材，一只票会带好几个`}
+          title={t`融资融券、专精特新、股权激励这类不算题材，同一只个股往往带好几个`}
           onClick={() => props.onLabels?.(!props.labels)}
         >
-          {props.labels ? t`只看题材` : t`只看题材，藏了 ${hidden} 个`}
+          {props.labels ? t`只看题材` : t`只看题材，已隐藏 ${hidden} 个`}
         </button>
       )}
       <span className="kc-br-spacer" />
@@ -274,21 +274,21 @@ export function MoneyShiftView(props: MoneyShiftProps) {
             )}
             {topIn && (
               <span className="kc-ms-top">
-                {t`流进最多`} <b data-sign="up">{topIn.name}</b> <b data-sign="up">{amount(topIn.value)}</b>
+                {t`流入最多`} <b data-sign="up">{topIn.name}</b> <b data-sign="up">{amount(topIn.value)}</b>
               </span>
             )}
-            {real === null && <span>{t`这一段没取到`}</span>}
+            {real === null && <span>{t`这段时间没取到数据`}</span>}
           </p>
           {moves.length > 0 && (
             <p>
               {whole && (
                 <span>
                   {net >= 0
-                    ? t`${moves.length} 个行业合计流进 ${cnAmountText(net)}`
+                    ? t`${moves.length} 个行业合计流入 ${cnAmountText(net)}`
                     : t`${moves.length} 个行业合计流出 ${cnAmountText(-net)}`}
                 </span>
               )}
-              {cold.length > 0 && <span className="kc-ms-odd">{t`进了钱没涨 ${cold.length} 个`}</span>}
+              {cold.length > 0 && <span className="kc-ms-odd">{t`资金流入但没涨 ${cold.length} 个`}</span>}
             </p>
           )}
         </div>
@@ -347,13 +347,13 @@ export function MoneyShiftView(props: MoneyShiftProps) {
         </div>
         <p className="kc-ms-key">
           <span>{t`流出`}</span>
-          <span>{whole ? t`连线按比例推算` : t`一只票算进好几个概念，不连线、不合计`}</span>
-          <span>{t`流进`}</span>
+          <span>{whole ? t`连线按比例推算` : t`同一只个股会计入多个概念，所以不连线、不合计`}</span>
+          <span>{t`流入`}</span>
         </p>
         <SpanScrub from={from} to={to} end={end} gaps={gaps} lines={lines} onSpan={pull} />
         <div className="kc-ms-foot" data-testid="money-stocks">
           {picked === '' ? (
-            <span>{t`点一个板块，看里面谁在吸钱`}</span>
+            <span>{t`点板块，看资金流入哪些个股`}</span>
           ) : props.stocksReason ? (
             <span>{props.stocksReason}</span>
           ) : props.stocks === undefined ? (
@@ -365,7 +365,7 @@ export function MoneyShiftView(props: MoneyShiftProps) {
                 {pickedMove && <b data-sign={signOf(pickedMove.value)}>{cnAmountText(pickedMove.value, true)}</b>}
               </span>
               {props.stocks.length === 0 ? (
-                <span>{t`没有上榜的票`}</span>
+                <span>{t`没有上榜个股`}</span>
               ) : (
                 <span className="kc-ms-stocks">
                   {props.stocks.map((stock) => (
@@ -383,7 +383,7 @@ export function MoneyShiftView(props: MoneyShiftProps) {
             </>
           )}
         </div>
-        {props.incomplete ? <p className="kc-ms-gaps">{t`有缺的分钟（照实断开，不补）：${props.incomplete}`}</p> : null}
+        {props.incomplete ? <p className="kc-ms-gaps">{t`部分分钟缺数据（留空，不补）：${props.incomplete}`}</p> : null}
       </div>
     </div>
   )

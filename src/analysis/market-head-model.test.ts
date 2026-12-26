@@ -54,6 +54,13 @@ describe('报头的数', () => {
     expect(past.indices[0]!.line).toEqual([])
   })
 
+  it('选了往日、情绪又没取到：照选的那天分，分时还是不混进来', () => {
+    const rows = [point('000001.XSHG', 1, 60, 50), point('399106.XSHE', 1, 60, 50)]
+    const tables = { indices: [], breadth: [], sentiment: [], history: [], intraday: rows }
+    expect(marketHead({ ...tables, date: '2026-12-24' }).amount).toBeNull()
+    expect(marketHead({ ...tables, date: null }).amount).toBe(120)
+  })
+
   it('没取到的是 null，不写 0', () => {
     const empty = marketHead({ indices: [], breadth: [], sentiment: [], history: [], intraday: [] })
     expect(empty).toMatchObject({

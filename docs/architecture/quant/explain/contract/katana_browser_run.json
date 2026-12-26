@@ -21,9 +21,7 @@
         "rules": [
           {
             "title": "断线和未收到回报时，运行数待核对",
-            "sourceKeys": [
-              "fn:currentSnapshot"
-            ],
+            "sourceKeys": ["fn:currentSnapshot"],
             "scenarios": [
               {
                 "title": "刚连上另一台引擎，旧快照只有一毫秒",
@@ -87,9 +85,7 @@
           },
           {
             "title": "实例的身份比表格位置更可靠",
-            "sourceKeys": [
-              "fn:retainFocus"
-            ],
+            "sourceKeys": ["fn:retainFocus"],
             "scenarios": [
               {
                 "title": "同号实例换了执行账户",

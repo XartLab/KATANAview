@@ -110,7 +110,7 @@
   align-items: center;
   gap: 6px;
   height: 24px;
-  padding: 0 4px 0 8px;
+  padding: 0 8px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   white-space: nowrap;
@@ -233,13 +233,20 @@
   flex-shrink: 0;
   max-width: 100%;
 }
-/* 格头的新鲜度徽标（#2720）：靠右、在格头控件前面，一直显示（控件平时藏着，徽标不藏）。 */
+/* 格头的新鲜度徽标（#2720）：贴着右沿、在格头控件后面，一直显示（控件平时藏着，徽标不藏）。 */
 .kc-board-tile-head > [data-slot='freshness-badge'] {
-  margin-left: auto;
+  flex: none;
 }
 /* 格头不到 270px 宽时徽标只留灯（红灯就是停更），读数与状态在悬停卡和无障碍名里，点一下照样重取。
    270 是推导：格头里不让的几样按最宽算——左右内边 8 + 4、格号 14、一个四字页签 68、说明钮 18、整段徽标 70（「10 分钟前」「23 小时前」实测）、
    控件最多三个钮 64、五样之间四个间隔各 6——合起来 270；再窄整段徽标就只能挤掉页签或被右沿裁掉。 */
+/* 「收盘数据」是平常状态：格头放不下几个页签时先收成一盏灯，把字让给页签名；延迟、停更仍写全，到 270px 才收。
+   440 是推导：四个四字页签 4 × 60、编号与说明钮 32、控件 64、整段徽标 70、间隔与内边 34。 */
+@container board-head (width < 440px) {
+  .kc-board-tile-head > [data-slot='freshness-badge'][data-freshness='closed'] .k-fresh-text {
+    display: none;
+  }
+}
 @container board-head (width < 270px) {
   .kc-board-tile-head > [data-slot='freshness-badge'] {
     gap: 0;
@@ -247,9 +254,6 @@
   .kc-board-tile-head > [data-slot='freshness-badge'] .k-fresh-text {
     display: none;
   }
-}
-.kc-board-tile-head > [data-slot='freshness-badge'] + .kc-board-ctls {
-  margin-left: 0;
 }
 /* 格头的控件平时不显示，指到这一格、焦点进来、放大着、编辑布局时才出。 */
 .kc-board-ctls {
@@ -419,6 +423,10 @@
 .kc-board .kc-an {
   gap: var(--space-1);
   padding: 0 var(--space-1) var(--space-1);
+}
+/* 自己排版的几件（不是表格）左右再让 4px：第一个字跟格头的编号、表格的第一列对在一条线上，不贴着格边。 */
+.kc-board :is(.kc-ns, .kc-tl, .kc-so, .kc-lr, .kc-nl, .kc-rm) {
+  padding-inline: var(--space-1);
 }
 .kc-board .kc-an-stack.gap-tight,
 .kc-board .kc-an-stack.gap-normal {
@@ -1057,7 +1065,16 @@
     display: none;
   }
 }
-/* 同屏不重复（决策记录 0059）：报头已写了今天封住、炸着几只和封板率，别的格没拖过时把同一个数（标了 data-now 的）收起来；拖过就是另一个数，才写。 */
-.kc-board:has([data-testid='market-head']) :is(.kc-lr-say, .kc-tl-say, .kc-so-say):not([data-moved]) [data-now] {
+/* 同屏不重复（决策记录 0059）：报头已写了今天封住、炸着几只和封板率，别的格没拖过时把同一个数（标了 data-now 的）收起来；拖过就是另一个数，才写。报头自己没取到（没有 data-counted）时照写。 */
+.kc-board:has([data-testid='market-head'][data-counted])
+  :is(.kc-lr-say, .kc-tl-say, .kc-so-say):not([data-moved])
+  [data-now] {
   display: none;
+}
+/* 今昨对比的总评与缺什么那两段：跟表格第一列的字对齐。 */
+.kc-board .kc-an-compare > :is(p, ul) {
+  padding-inline: 6px;
+}
+.kc-board :is(.kc-an-compare-head, .kc-an-compare-tally) {
+  column-gap: var(--space-2);
 }

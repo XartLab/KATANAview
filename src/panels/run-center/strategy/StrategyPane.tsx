@@ -12,7 +12,7 @@ import { pnlTone, sideName } from '../run-center-model'
 import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
-import { instanceKey } from './selection'
+import { fillKey, instanceKey, matchesOrder, orderKey } from './selection'
 import { averageText, instanceActivity, orderStatus, quantityText } from './activity'
 import { ActivityTimeline } from './ActivityTimeline'
 import { InstanceReturns, type InstanceReview } from './InstanceReturns'
@@ -138,10 +138,10 @@ function Orders({ view }: { view: StrategyView }) {
       label={t`实例订单`}
       rows={view.scope.orders}
       empty={t`该实例暂无订单`}
-      rowId={(r) => r.clientOrderId}
-      onOpen={(r) => view.pickOrder(r.clientOrderId)}
-      restoreRow={view.orderId}
-      isOpened={(r) => r.clientOrderId === view.orderId}
+      rowId={orderKey}
+      onOpen={view.pickOrder}
+      restoreRow={view.order && orderKey(view.order)}
+      isOpened={(r) => !!view.order && matchesOrder(r, view.order)}
       columns={[
         {
           id: 'order',
@@ -213,11 +213,11 @@ function Fills({ view }: { view: StrategyView }) {
       <Grid<BoardFill>
         label={t`实例成交`}
         rows={fills}
-        empty={view.orderId ? t`此订单暂无成交` : t`该实例暂无成交`}
-        rowId={(r) => r.tradeId}
+        empty={view.order ? t`此订单暂无成交` : t`该实例暂无成交`}
+        rowId={fillKey}
         onOpen={view.pickFill}
-        restoreRow={view.fillId}
-        isOpened={(r) => r.tradeId === view.fillId}
+        restoreRow={view.fill ? fillKey(view.fill) : null}
+        isOpened={(r) => r === view.fill}
         columns={[
           {
             id: 'fill',
@@ -292,8 +292,8 @@ function Audit({ view, auditId }: { view: StrategyView; auditId?: string | null 
       restoreRow={auditId}
       isOpened={(r) => r.id === auditId}
       onOpen={(r) => {
-        if (r.clientOrderId && view.scope.orders.some((o) => o.clientOrderId === r.clientOrderId))
-          view.pickOrder(r.clientOrderId)
+        const order = view.scope.orders.find((o) => matchesOrder(r, o))
+        if (order) view.pickOrder(order)
         else if (r.trace) view.trace(r.trace)
       }}
       columns={[
@@ -330,7 +330,8 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
   const zone = useDisplayZone()
   const [tab, setTab] = useState(review?.trips.some((trip) => trip.status === 'closed') ? 'returns' : 'activity')
   const [picked, setPicked] = useState<{ key: string; id: string } | null>(null)
-  const { selected, scope, orderId } = view
+  const { selected, scope } = view
+  const orderId = view.order?.clientOrderId
   const activity = useMemo(() => selected && instanceActivity(selected), [selected])
   if (!selected || !activity)
     return (

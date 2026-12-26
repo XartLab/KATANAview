@@ -19,7 +19,7 @@ import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 
 // 手写一条明日验证（规格 #1802，用户 2026-11-12 定第 5 条：v1 就能从零手写验证条件；#2755 加指数、板块、涨跌分布）。
-// 先选判什么：指数（九个主要指数挑一个）、板块（东方财富的概念 / 行业板块，打字搜名字或代码）、涨跌分布（全市场一行）、
+// 先选判什么：指数（九个主要指数挑一个）、板块（腾讯的概念 / 行业板块，打字搜名字或代码）、涨跌分布（全市场一行）、
 // 其他表（涨停四池、梯队、情绪、龙虎榜，照原来的写法：数据集、行、列）。再选字段、比较、阈值、判哪天；
 // 底下一行写「将写下」的那句话（阈值按单位写好），写下即生效（人写的不用再接受），同样过「事后」判定、同样计战绩，来源记「手写」。
 // 那句话由这里按所选拼出来，阈值的位置留 {n}，由看板按阈值填，跟 Agent 的条件同一种画法。
@@ -54,7 +54,7 @@ const FIELDS: Record<Exclude<Kind, 'table'>, readonly (readonly [string, Message
     ['rank', msg`涨幅排名`],
     ['price', msg`板块指数`],
     ['rising', msg`上涨家数`],
-    ['falling', msg`下跌家数`],
+    ['members', msg`成分股`],
   ],
   breadth: [
     ['rising', msg`上涨家数`],
@@ -98,7 +98,7 @@ export function CheckForm({ date, onDone }: { date: string; onDone: () => void }
   const [target, setTarget] = useState(() => nextTradingDay(date))
   const [problems, setProblems] = useState<readonly Problem[]>([])
 
-  // 板块的候选：此刻的概念、行业两张榜（东方财富板块名，cn.boards）。只在选到「板块」时取一次。
+  // 板块的候选：此刻的概念、行业两张榜（腾讯板块名，cn.boards）。只在选到「板块」时取一次。
   const wantBoards = kind === 'board'
   useEffect(() => {
     if (!wantBoards) return
@@ -161,7 +161,7 @@ export function CheckForm({ date, onDone }: { date: string; onDone: () => void }
       ? t`名`
       : fieldId === 'last' || fieldId === 'price'
         ? t`点`
-        : ['rising', 'falling', 'unchanged', 'limitUp', 'limitDown'].includes(fieldId ?? '')
+        : ['rising', 'members', 'falling', 'unchanged', 'limitUp', 'limitDown'].includes(fieldId ?? '')
           ? t`家`
           : undefined
   /** 存的阈值：金额按亿填、存元；别的照填的存。 */
@@ -260,7 +260,7 @@ export function CheckForm({ date, onDone }: { date: string; onDone: () => void }
               options={boardOptions}
               onValue={setBoard}
               placeholder={t`搜板块名或代码`}
-              searchPlaceholder={t`板块名或代码，如 半导体、BK0917`}
+              searchPlaceholder={t`板块名或代码，如 半导体、pt01801081`}
               empty={t`没有这个板块`}
               width={200}
             />

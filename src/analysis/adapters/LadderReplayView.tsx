@@ -13,6 +13,7 @@ import {
   type LadderGroup,
   type ReplayStock,
 } from '../ladder-replay-model'
+import { useRelated } from './board-focus'
 import { DayScrub } from './DayScrub'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { useFly } from './use-fly'
@@ -60,6 +61,7 @@ const TRY_FEW = 8
 export function LadderReplayView(props: LadderReplayProps) {
   const { t } = useLingui()
   const { stocks, end, group } = props
+  const related = useRelated()
   const [at, setAt] = useState<number | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [allGroups, setAllGroups] = useState(false)
@@ -75,7 +77,14 @@ export function LadderReplayView(props: LadderReplayProps) {
   )
   const moment = useMemo(() => (picked === null ? whole : ladderAt(mine, m, end)), [whole, mine, picked, m, end])
   const curve = useMemo(() => ladderCurve(mine, end), [mine, end])
-  const tiers = props.firsts ? moment.tiers : moment.tiers.filter((row) => row.tier > 1)
+  const tiers = useMemo(() => {
+    const first = (cells: readonly LadderCell[]) => related.first(cells, (cell) => cell.stock.code)
+    return (props.firsts ? moment.tiers : moment.tiers.filter((row) => row.tier > 1)).map((row) => ({
+      ...row,
+      sealed: first(row.sealed),
+      trying: first(row.trying),
+    }))
+  }, [moment, props.firsts, related])
   const board = useFly<HTMLDivElement>(
     tiers
       .map((row) => [row.sealed, row.trying].map((cells) => cells.map((c) => c.stock.code).join()).join('/'))
@@ -121,13 +130,14 @@ export function LadderReplayView(props: LadderReplayProps) {
     const span = days && t`${days.days} 天 ${days.boards} 板`
     // 点着的那个题材每张都有，不重复写。
     const topics = stock.topics.length > 0 ? stock.topics.filter((topic) => topic !== picked) : [stock.industry]
-    const opened = opens > 0 ? t`开过 ${opens} 次` : null
+    const opened = opens > 0 ? t`开板 ${opens} 次` : null
     // 连板封住的是一张两行的卡，别的一行。
     const card = roomy || (state === 'sealed' && stock.tier > 1)
     return (
       <button
         key={stock.code}
         type="button"
+        {...related.mark(stock.code)}
         className="kc-lr-cell"
         data-fly={stock.code}
         data-state={state}
@@ -178,7 +188,7 @@ export function LadderReplayView(props: LadderReplayProps) {
       <div className="kc-br-bar">
         {themed && (
           <Segmented
-            label={t`按什么分`}
+            label={t`分组方式`}
             value={group}
             onValue={(value) => {
               setPicked(null)
@@ -221,33 +231,34 @@ export function LadderReplayView(props: LadderReplayProps) {
         </span>
         {moment.vague === 0 && (
           <span data-now="">
-            {t`炸着`}{' '}
+            {t`炸板`}{' '}
             <strong data-sign="down">
               <PulledNumber text={String(moment.open)} value={moment.open} pulled={at !== null} />
             </strong>{' '}
             {t`只`}
           </span>
         )}
-        {moment.vague > 0 && <span>{t`炸过、说不准开着没有的 ${moment.vague} 只`}</span>}
+        {moment.vague > 0 && <span>{t`炸过板、当时是否封住不明的 ${moment.vague} 只`}</span>}
         {moment.rate !== null && (
           <span data-now="">
             {t`封板率`} <b>{percent(moment.rate)}</b>
           </span>
         )}
         {moment.again.from > 0 && (
-          <span title={t`昨天涨停的，今天又封住几只`}>
-            {t`昨天的接上`} <b>{`${moment.again.done}/${moment.again.from}`}</b>
+          <span title={t`昨天涨停的个股里，今天又封住的只数`}>
+            {t`昨天涨停晋级`} <b>{`${moment.again.done}/${moment.again.from}`}</b>
           </span>
         )}
         {moment.top && moment.top.tier > 1 && (
           <span>
-            {t`最高到`} <b>{t`${moment.top.tier} 板`}</b> {moment.top.names.slice(0, 2).join(t`、`)}
+            {t`最高连板`} <b data-now="">{t`${moment.top.tier} 板`} </b>
+            <b>{moment.top.names.slice(0, 2).join(t`、`)}</b>
             {moment.top.names.length > 2 && t`等 ${moment.top.names.length} 只`}
           </span>
         )}
         {m < end && moment.sealed > 0 && (
           <span className="kc-lr-held">
-            {closed ? t`这时封住的，收盘还封着 ${moment.held} 只` : t`这时封住的，现在还封着 ${moment.held} 只`}
+            {closed ? t`此刻封住的，收盘仍封住 ${moment.held} 只` : t`此刻封住的，现在仍封住 ${moment.held} 只`}
           </span>
         )}
       </p>
@@ -270,7 +281,7 @@ export function LadderReplayView(props: LadderReplayProps) {
               key={row.name}
               type="button"
               aria-pressed={row.name === picked}
-              title={t`${row.name}：封住 ${row.sealed} 只，炸着 ${row.open} 只`}
+              title={t`${row.name}：封住 ${row.sealed} 只，炸板 ${row.open} 只`}
               onClick={() => setPicked(row.name === picked ? null : row.name)}
             >
               {row.name} <b>{row.sealed}</b>
@@ -293,8 +304,8 @@ export function LadderReplayView(props: LadderReplayProps) {
       <div className="kc-lr-scroll">
         <div className="kc-lr-head" aria-hidden="true">
           <span />
-          <span>{t`还没封住`}</span>
-          <span>{t`封住了`}</span>
+          <span>{t`未封住`}</span>
+          <span>{t`已封住`}</span>
         </div>
         <div className="kc-lr-board" ref={board}>
           {tiers.map((row) => (
@@ -306,7 +317,7 @@ export function LadderReplayView(props: LadderReplayProps) {
                 ) : (
                   <>
                     <span>{`${row.sealed.length}/${row.from}`}</span>
-                    <i title={t`${row.tier - 1} 进 ${row.tier}：${row.from} 只接上 ${row.sealed.length} 只`}>
+                    <i title={t`${row.tier - 1} 进 ${row.tier}：${row.from} 只里晋级 ${row.sealed.length} 只`}>
                       <i style={{ width: `${(row.sealed.length / row.from) * 100}%` }} />
                     </i>
                   </>
@@ -334,16 +345,16 @@ export function LadderReplayView(props: LadderReplayProps) {
               </div>
             </div>
           ))}
-          {tiers.length === 0 && <p className="kc-lr-empty">{t`这一分钟还没有封住的`}</p>}
+          {tiers.length === 0 && <p className="kc-lr-empty">{t`此刻还没有封住的个股`}</p>}
         </div>
       </div>
 
       <div className="kc-lr-time">
         <p className="kc-lr-key" aria-hidden="true">
           <span data-line="sealed">{t`封住`}</span>
-          {props.exact && <span data-line="open">{t`炸着`}</span>}
+          {props.exact && <span data-line="open">{t`炸板`}</span>}
         </p>
-        <DayScrub label={t`看哪一分钟`} end={end} at={at} onAt={pull} />
+        <DayScrub label={t`选择时刻`} end={end} at={at} onAt={pull} />
         <svg viewBox={`0 0 ${DAY} ${CURVE_H}`} preserveAspectRatio="none" aria-hidden="true">
           <path className="kc-lr-area" d={`${line(curve.sealed)}V${CURVE_H}H0Z`} />
           <path data-line="sealed" d={line(curve.sealed)} />
@@ -356,7 +367,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         !props.exact && (
           <p className="kc-lr-note">
             {props.reason ?? t`这一天没有逐笔的封、开时刻`}
-            {t`；炸过的票在首封与末封之间哪几分钟开着不知道，标「炸过」，不算封住`}
+            {t`；炸过板的个股无法确定中途哪几分钟打开，标为「炸过」，不计入封住`}
           </p>
         )
       )}

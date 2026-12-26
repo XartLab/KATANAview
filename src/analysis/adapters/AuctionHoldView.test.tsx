@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 「涨停还剩几只」画法：答案、每分钟几只、掉了的写哪一分钟；没有票时写原因。
+// 「涨停留存」画法：答案、每分钟几只、掉了的写哪一分钟；没有票时写原因。
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
@@ -34,12 +34,12 @@ const text = (props: Partial<AuctionHoldProps> = {}) =>
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
 
-describe('涨停还剩几只', () => {
+describe('涨停留存', () => {
   it('答案：最后一分钟几只、走了几只、没撮合的买单；掉了的写几点', () => {
     const say = text()
-    expect(say).toContain('12-25 9:25 挂着')
-    expect(say).toContain('新来 0 只')
-    expect(say).toContain('没撮合的买单 4.00亿')
+    expect(say).toContain('12-25 9:25 留在涨停价')
+    expect(say).toContain('新增 0 只')
+    expect(say).toContain('未撮合买单 4.00亿')
     expect(say).toContain('3 9:15 3 9:16')
     expect(say).toContain('2 9:20')
     expect(say).toContain('昨天 3 板以上 1 / 1 只 甲 2.0%')
@@ -56,19 +56,19 @@ describe('涨停还剩几只', () => {
   })
   it('最后一分钟都掉光了：写 0 只，不停在前一分钟', () => {
     const say = text({ stocks: [stock('甲', 3, 8), stock('乙', 0, 9)] })
-    expect(say).toContain('12-25 9:25 挂着')
+    expect(say).toContain('12-25 9:25 留在涨停价')
     expect(say).toContain('0 9:25')
   })
   it('ST 的昨天几板不知道：单独一组，写明为什么', () => {
     const say = text({ stocks: [stock('*ST景谷', null, 10), stock('甲', 0, 10, false)] })
-    expect(say).toContain('昨天几板不知道 1 / 1 只 *ST景谷')
-    expect(say).toContain('涨停池不收 ST')
-    expect(text()).not.toContain('涨停池不收 ST')
+    expect(say).toContain('昨天连板数未知 1 / 1 只 *ST景谷')
+    expect(say).toContain('涨停池不含 ST')
+    expect(text()).not.toContain('涨停池不含 ST')
   })
   it('只看一种；开盘后知道封住没有才写那一句；没有票写原因', () => {
     expect(text({ show: 'gone' })).not.toContain('甲')
     expect(text({ show: 'on' })).not.toContain('丙')
-    expect(text({ stocks: [stock('甲', 3, 10, true)] })).toContain('实心圆是开盘后封住了')
+    expect(text({ stocks: [stock('甲', 3, 10, true)] })).toContain('实心圆：开盘后封住')
     expect(text({ stocks: [] })).toBe(' 没有存这一天 ')
   })
 })

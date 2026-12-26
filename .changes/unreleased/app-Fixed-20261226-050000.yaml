@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'A-share limit-up pools no longer lose stocks when the upstream repeats some rows: the page is asked again and merged, archived pools with repeated stocks are fetched again, and a pool that is still short says how many are missing'
+time: 2026-12-26T05:00:00.0000000+08:00

@@ -58,6 +58,7 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
     create: async () => ({ ok: false as const, message: 'no create' }),
     tradeLocked: async () => {},
     instance: async () => ({ ok: true }),
+    claim: async () => ({ ok: true }),
     setParams: async () => ({ ok: true }),
   }
   const transport = createMemoryTransport((io) => {

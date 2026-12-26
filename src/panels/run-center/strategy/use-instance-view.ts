@@ -7,16 +7,8 @@ import { useContext, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
 import type { PanelContext } from '../../kit/types'
-import { engineInstances, strategyScope } from './analysis'
-import {
-  engineKey,
-  fillSelection,
-  instanceKey,
-  instanceTrips,
-  selectionFor,
-  tripForFill,
-  type Selection,
-} from './selection'
+import { engineInstances, strategyReview } from './analysis'
+import { engineKey, fillSelection, instanceKey, orderSelection, selectionFor, type Selection } from './selection'
 import type { StrategyInstance, StrategyView } from './types'
 
 // 页签切换会卸载面板。只按宿主和窗格记选择，行情与台账始终从新快照解析。
@@ -47,30 +39,14 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     saved.set(panel, selection)
     selections.set(host, saved)
   }, [host, panel, selection])
-  const { selected, symbol, orderId, fillId, fill } = selectionFor(instances, selection)
+  const { selected, symbol, order, fill } = selectionFor(instances, selection)
+  const fillId = fill?.tradeId
   const key = selected && instanceKey(selected)
   // 第一帧才默认选首行。之后固定实例身份，避免重排、删除、失联时误切别的实例。
   if (!selection.key && key) setSelection({ key })
-  const { scope, trips, trip } = useMemo(() => {
-    const scoped = strategyScope(selected, orderId, data)
-    const matches = instanceTrips(data, selected, symbol, orderId)
-    return { scope: scoped, trips: matches, trip: tripForFill(matches, fill) }
-  }, [data, selected, symbol, orderId, fill])
-  const focus = useMemo(
-    () =>
-      selected
-        ? {
-            symbol,
-            trips,
-            reviewKey: JSON.stringify([key, selected.ledgerAccountId, orderId, fillId]),
-            selected: {
-              ...selected,
-              orders: orderId ? selected.orders.filter((o) => o.clientOrderId === orderId) : selected.orders,
-              fills: scope.fills,
-            },
-          }
-        : null,
-    [selected, symbol, orderId, scope, trips, key, fillId],
+  const { scope, trips, trip, focus } = useMemo(
+    () => strategyReview({ selected, symbol, order, fill }, data),
+    [data, selected, symbol, order, fill],
   )
   usePublishInstanceFocus(ctx, focus)
 
@@ -84,22 +60,22 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const at = fill?.tsEvent ?? null
   useEffect(() => {
     if (symbol) follow(symbol, at)
-  }, [key, symbol, orderId, fillId, at, selection])
+  }, [key, symbol, order, fillId, at, selection])
 
   const view: StrategyView = {
     selected,
     scope,
     symbol,
-    orderId,
-    fillId,
+    order,
+    fill,
     empty: !fresh ? t`引擎快照已过时` : selection.key ? t`该实例已不在当前引擎快照中` : '',
     pickSymbol: (symbol) => setSelection({ key, symbol }),
-    pickOrder: (id) => {
-      const order = selected?.orders.find((row) => row.clientOrderId === id)
-      setSelection({ key, symbol: order?.instrumentId ?? symbol ?? undefined, orderId: order?.clientOrderId })
+    pickOrder: (row) => {
+      if (!row) setSelection({ key, symbol: symbol ?? undefined })
+      else if (key && row.instrumentId && row.clientOrderId) setSelection(orderSelection(key, row))
     },
     pickFill: (fill) => {
-      if (key) setSelection(fillSelection(key, fill))
+      if (key && fill.instrumentId && fill.clientOrderId) setSelection(fillSelection(key, fill))
     },
     trace: (params) => ctx.openPanelDialog('trace', params),
   }

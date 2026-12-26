@@ -7,6 +7,7 @@ import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
 import { StaleNote } from '../ui/StaleNote'
+import { useRelatedName } from './adapters/board-focus'
 import { MarketHeadView } from './adapters/MarketHeadView'
 import { SealOutcomeView } from './adapters/SealOutcomeView'
 import { ThemeLanesView } from './adapters/ThemeLanesView'
@@ -18,14 +19,16 @@ import { downIndustries, outcomeStocks } from './seal-outcome-model'
 import { tableData } from './table-rows'
 import { laneStocks, themeLanes } from './theme-lanes-model'
 
-// 「盘前盘中盘后」看板的三个件（#3124）：报头 MarketHead、「题材谁带头」ThemeLanes、「打板赚不赚」SealOutcome。点一只票写进联动组的品种。
+// 「盘前盘中盘后」看板的三个件（#3124）：报头 MarketHead、「题材龙头」ThemeLanes、「打板盈亏」SealOutcome。点一只票写进联动组的品种。
 // 属性不写说明：给 Agent 的说明有字数上限（agent-guide.test.ts），这几个件是内置工具用的。
 
 const VALUE = DynamicValueSchema
 
 const MarketHeadApi = {
   name: 'MarketHead',
-  schema: z.object({ indices: VALUE, breadth: VALUE, sentiment: VALUE, history: VALUE, intraday: VALUE }).strict(),
+  schema: z
+    .object({ indices: VALUE, breadth: VALUE, sentiment: VALUE, history: VALUE, intraday: VALUE, date: VALUE })
+    .strict(),
 } satisfies ComponentApi
 
 const ThemeLanesApi = {
@@ -52,7 +55,7 @@ const asOfOf = (value: unknown): number | null => {
 export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
     createComponentImplementation(MarketHeadApi, ({ props }) => {
-      const { indices, breadth, sentiment, history, intraday } = props
+      const { indices, breadth, sentiment, history, intraday, date } = props
       const head = useMemo(
         () =>
           marketHead({
@@ -61,8 +64,9 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
             sentiment: tableData(sentiment).rows,
             history: tableData(history).rows,
             intraday: tableData(intraday).rows,
+            date: typeof date === 'string' && date !== '' ? date : null,
           }),
-        [indices, breadth, sentiment, history, intraday],
+        [indices, breadth, sentiment, history, intraday, date],
       )
       return <MarketHeadView head={head} stale={staleNote([indices, breadth, sentiment, history, intraday])} />
     }),
@@ -75,6 +79,7 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
       const lanes = useMemo(() => themeLanes(stocks, matrix.rows), [stocks, matrix])
       const asOf = asOfOf(props.reasons)
       const day = ladderDay(reasons.rows, asOf)
+      const picked = useRelatedName()
       return (
         <ThemeLanesView
           key={day}
@@ -92,6 +97,7 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
           }
           day={day ?? ''}
           end={ladderEnd(day, asOf)}
+          picked={picked}
           onStock={(symbol) => env.link('symbol', symbol)}
         />
       )
