@@ -17,6 +17,7 @@ import { intervals } from './intervals'
 import { MyToolDialog } from './MyToolDialog'
 import { AnalysisSymbolBlock } from './AnalysisSymbolBlock'
 import { FreshnessTool } from './FreshnessTool'
+import { freshnessEntries } from './panel-fetch'
 import { RawToggle } from './RawToggle'
 import { ViewTool, viewToolEntry } from './ViewTool'
 import { lazyBody } from '../kit/lazy-body'
@@ -152,13 +153,14 @@ export const analysisSpec: PanelSpec = {
       render: (ctx) => <ViewTool ctx={ctx} />,
       menu: viewToolEntry,
     },
-    // 新鲜度徽标（#2720）：只读的信息块，放不下就收起来，不进 ⋮（重取在正文的「重试」里也有）。
+    // 新鲜度徽标（#2720）：点一下重新取数；放不下就收起来，⋮ 里留一项「重新取数」。
     {
       id: 'freshness',
       label: msg`新鲜度`,
       side: 'right',
       available: notBoard,
       render: (ctx) => <FreshnessTool ctx={ctx} />,
+      menuItems: freshnessEntries,
     },
     {
       id: 'raw',

@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { catalogFiles, check, findConflicts, findUntranslated, parseEntries } from './check-i18n-catalogs.mjs'
+import {
+  catalogFiles,
+  check,
+  checkStale,
+  explicitMessages,
+  findConflicts,
+  findStale,
+  findUntranslated,
+  parseEntries,
+  sourceFiles,
+} from './check-i18n-catalogs.mjs'
 
 const po = (...entries: Array<[string, string] | [string, string, string]>) =>
   `msgid ""\nmsgstr ""\n"Language: en\\n"\n\n` +
@@ -71,6 +81,36 @@ describe('文案目录之间的冲突检查（#1320）', () => {
       'src/shell/TradeLockToggle.tsx',
       'src/panels/loss-limits/spec.tsx',
     ])
+  })
+
+  it('显式编号的文案：代码改了、中文目录没改就报；一样的、英文目录、目录里没有的不报', () => {
+    const source = {
+      path: 'src/a.ts',
+      text: "t({ id: 'a.title', message: '新名字' }); msg({ id: 'a.same', message: \"it's\" }); t({ id: 'a.gone', message: 'x' })",
+    }
+    const catalogs = [
+      { path: 'src/locales/en.po', text: 'msgid "a.title"\nmsgstr "Name"\n' },
+      { path: 'src/locales/zh-CN.po', text: 'msgid "a.title"\nmsgstr "旧名字"\n\nmsgid "a.same"\nmsgstr "it\'s"\n' },
+    ]
+    expect(findStale([source], catalogs)).toEqual([
+      { id: 'a.title', path: 'src/a.ts', message: '新名字', catalog: 'src/locales/zh-CN.po', msgstr: '旧名字' },
+    ])
+  })
+
+  it('取文案：换行后写的、带转义的都认；带占位的模板串不比', () => {
+    expect(
+      explicitMessages("id: 'a',\n  message:\n    'it\\'s',\n id: 'b', message: `x${n}`, id: 'c', message: 'a\\nb'"),
+    ).toEqual([
+      { id: 'a', message: "it's" },
+      { id: 'c', message: 'a\nb' },
+    ])
+  })
+
+  it('真实仓库：代码与中文目录没有脱节的，面板目录与各个包的源码都扫到', () => {
+    const files = sourceFiles()
+    expect(files).toContain('src/panels/catalog.ts')
+    expect(files).toContain('packages/ledger/src/actions.ts')
+    expect(checkStale()).toEqual([])
   })
 
   it('真实仓库：每个面板目录的 locales 都被扫到，且目前没有冲突', () => {

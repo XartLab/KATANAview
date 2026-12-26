@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test'
 import { fearGreedSeries, type FearGreedInputRow } from '../packages/market/src/cn-fear-greed.ts'
 import { querySimCnHistory, querySimCnPool } from '../packages/market/src/sim/index.ts'
 import { querySimCnDigest as simDigest } from '../packages/service/src/dev/sim-ashare-digest.ts'
 import { querySimCnEmotion, withSimEmotion } from '../packages/service/src/dev/sim-ashare-emotion.ts'
 import { openPanel } from './support'
+
+// 每格要等自己的首次取数，几条测试一起跑、机器忙时常超过默认的 5 秒：整份文件统一等到 30 秒，不逐行补。
+const expect = baseExpect.configure({ timeout: 30_000 })
+// 整条测试的总时限也跟着放宽（默认 30 秒，等一次首次取数就用完了）；自己写了 setTimeout 的照自己的。
+test.describe.configure({ timeout: 90_000 })
 
 // A 股的内置工具（#448）：市场宽度、涨停梯队、涨停池、热门板块、盘中异动、龙虎榜与龙虎榜席位。
 // 数取服务测试车道里的模拟 A 股数据集，2026-09-30（周三，交易日）北京时间 20:00：当天的池子、行情、龙虎榜都有。
