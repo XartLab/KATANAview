@@ -16,7 +16,7 @@ function manual(replay: number, start = T0 + 86_400_000) {
   return {
     clock: {
       now: () => time,
-      settled: () => time,
+      confirmed: () => time,
       every: (_ms: number, tick: () => void) => {
         ticks.add(tick)
         return () => void ticks.delete(tick)
@@ -47,7 +47,7 @@ describe('followTrades', () => {
     const time = manual(T0)
     const out: Trade[] = []
     const through: number[] = []
-    const stop = followTrades(
+    const follower = followTrades(
       {
         feed: {
           getBars: async () => [],
@@ -68,7 +68,7 @@ describe('followTrades', () => {
     await time.go(T0 + 30_000, 60)
     expect(out.map((trade) => trade.id)).toEqual(all.map((trade) => trade.id))
     expect(through.at(-1)).toBe(T0 + 30_000)
-    stop()
+    follower.stop()
   })
 
   it('接着的那一刻数据源已经给不了：说原因，不跳过那一段', async () => {

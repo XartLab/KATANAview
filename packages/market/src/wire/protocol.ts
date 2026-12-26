@@ -258,7 +258,18 @@ type OpDef = { kind: OpKind; capability: CapabilityId | null; roles?: readonly R
 export const OPS = {
   'sources.watch': { kind: 'stream', capability: null, params: z.object({}).strict() },
   'replay.set': { kind: 'request', capability: null, params: replayClockSchema },
-  'replay.end': { kind: 'request', capability: null, params: z.object({ session: z.number().int().min(1) }).strict() },
+  /** 页面播到了 time：回放撮合只走到这里（replay-matching.ts）。只由发起回放的那一页的主线程发。 */
+  'replay.seen': {
+    kind: 'request',
+    capability: null,
+    params: z.object({ session: z.number().int().min(1), time: z.number().finite() }).strict(),
+  },
+  /** time 是退出时页面停在的那一刻。 */
+  'replay.end': {
+    kind: 'request',
+    capability: null,
+    params: z.object({ session: z.number().int().min(1), time: z.number().finite().optional() }).strict(),
+  },
   // 本机服务存的历史（决策记录 0045，取代 0033 的块缓存与它的上限）：看占用、清空（只清本地仓库）。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
   'historyCache.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
   'historyCache.clear': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },

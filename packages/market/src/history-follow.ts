@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Trade } from '@katanaview/chart/datafeed'
 import { frameMs } from './frames'
-import type { ReplaySessionClock } from './wire/clock'
 import { textOf, type Text } from './wire/message'
+import type { MatchClock } from './wire/replay-matching'
 import type { ServedFeed } from './wire/source'
 
-// 回放撮合读行情的唯一一条路（决策记录 0032）：每个回放账户记着「已撮合到哪一刻」（after），这里只交 (after, 当下的回放时刻] 之间的行情，
+// 回放撮合读行情的唯一一条路（决策记录 0032）：每个回放账户记着「已撮合到哪一刻」（after），这里只交 (after, 页面确认播到的那一刻] 之间的行情，
 // 按时间先后、一笔一根不缺，交出去才往前推。所以：
-// - 取数是异步的，交的时候按当下的回放时刻截断：暂停、换周期以后才取回来的，多出来的留着，等回放走到再交；
+// - 取数是异步的，交的时候按当下确认的那一刻截断：暂停、换周期以后才取回来的，多出来的留着，等回放走到再交；
 // - 没取完、取失败，进度不动，下次从这里接着取；
 // - 退出再继续，从存着的那一刻接着交，中间那段补上。
 // 界面看的订阅（history-replay.ts）跳远了只推最近一段，不能拿来撮合。
@@ -25,6 +25,14 @@ export type ClosedBar = {
 
 /** 跟得上没有：loading 第一次取数还没回来（一开始就先报它）；null 跟得上；behind 还在取、落后于回放时刻；failed 取不到，会自己再试。 */
 export type FollowState = null | 'loading' | 'behind' | { failed: Text }
+
+export type Follower = {
+  stop: () => void
+  /** 交到现在该交的那一刻了，也取到过数据源的回答。 */
+  caughtUp: () => boolean
+  /** 见到的最新一笔（一根）的时刻，包括取到了、还没交的；一笔没有是 -Infinity。 */
+  newest: () => number
+}
 
 export type FollowHandlers<T> = {
   /** through：到这一刻为止的行情都交完了（这一批可以是空的）。 */
@@ -60,18 +68,19 @@ type Read<T> = (after: number, to: number, signal: AbortSignal) => Promise<{ ite
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 function follow<T>(
-  clock: ReplaySessionClock,
+  clock: MatchClock,
   wall: () => number,
   after: number,
   read: Read<T>,
   timeOf: (item: T) => number,
   failedText: (reason: string) => Text,
   { onItems, onState }: FollowHandlers<T>,
-): () => void {
+): Follower {
   const abort = new AbortController()
   let cursor = after
   let covered = after
   let buffer: T[] = []
+  let newest = -Infinity
   let busy = false
   let retryAt = 0
   let failures = 0
@@ -84,8 +93,8 @@ function follow<T>(
     state = key
     onState(next)
   }
-  /** 现在能交到哪一刻：每次都现读回放时钟，不用发起取数时的那个。 */
-  const horizon = () => Math.min(Math.floor(clock.settled()), Math.floor(wall()) - SETTLE_MS)
+  /** 现在能交到哪一刻：每次都现读页面确认播到的那一刻，不用发起取数时的那个。 */
+  const horizon = () => Math.min(Math.floor(clock.confirmed()), Math.floor(wall()) - SETTLE_MS)
   const deliver = () => {
     const to = Math.min(horizon(), covered)
     if (to <= cursor) return
@@ -112,6 +121,7 @@ function follow<T>(
           break
         }
         buffer.push(...next.items)
+        if (next.items.length > 0) newest = timeOf(next.items[next.items.length - 1])
         covered = next.covered
         deliver()
         if (abort.signal.aborted) return
@@ -140,15 +150,19 @@ function follow<T>(
   }
   const stop = clock.every(TICK_MS, tick)
   tick()
-  return () => {
-    abort.abort()
-    stop()
+  return {
+    caughtUp: () => probed && cursor >= horizon(),
+    newest: () => newest,
+    stop() {
+      abort.abort()
+      stop()
+    },
   }
 }
 
 export type FollowSource = {
   feed: Pick<ServedFeed, 'getBars' | 'getTrades'>
-  clock: ReplaySessionClock
+  clock: MatchClock
   wall: () => number
   /** 逐笔最早能取到哪一刻和取不到的原因；没有限制是 null。 */
   tradesFrom?: (symbol: string) => { time: number; text: Text } | null
@@ -159,7 +173,7 @@ export function followTrades(
   { feed, clock, wall, tradesFrom }: FollowSource,
   request: { symbol: string; after: number },
   handlers: FollowHandlers<Trade>,
-): () => void {
+): Follower {
   let window = WINDOW_START_MS
   const read: Read<Trade> = async (after, to, signal) => {
     const from = tradesFrom?.(request.symbol)
@@ -206,7 +220,7 @@ export function followBars(
   { feed, clock, wall }: FollowSource,
   request: { symbol: string; interval: string; after: number },
   handlers: FollowHandlers<ClosedBar>,
-): () => void {
+): Follower {
   const span = frameMs(request.interval)
   if (span === null) throw new Error(`不是定长的周期：${request.interval}`)
   const read: Read<ClosedBar> = async (after, to, signal) => {

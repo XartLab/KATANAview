@@ -48,6 +48,7 @@ import {
   type Order,
   type TriggerPxType,
 } from '@katanaview/ledger'
+import { confirmPlayed } from '../connections/sources/replay-confirm'
 import { translateDeep, type Translated } from '../i18n/translate-message'
 import { log } from '../logging/log'
 import type { GuardIntent, OrderGuard } from './order-guard'
@@ -421,7 +422,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       link.wake?.()
       return reject('venue', NOT_CONNECTED)
     }
-    const ask = async () => translateDeep(((await request(link, op, params as never)) as unknown[])[0])
+    const ask = async () => {
+      // 回放中：命令（带 cid 的）带着自己的那一刻（同一条链路先进先出），服务先撮合到这里再执行
+      if ('cid' in params) confirmPlayed(link)
+      return translateDeep(((await request(link, op, params as never)) as unknown[])[0])
+    }
     try {
       return await ask()
     } catch (error) {

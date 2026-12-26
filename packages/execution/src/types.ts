@@ -239,6 +239,8 @@ export type VenueRestoreIn = VenueOrderIn & {
   auctionSince?: number
   /** 从哪一刻之后的行情起撮合它（下单、最后一次改价的时刻）：接回来补退出期间的行情时，早于它的不吃。只有回放给。 */
   activeFrom?: number
+  /** 同价时的先后（见 Order.queue）。只有回放给。 */
+  queue?: number
   /** 已经触发过、还没成交完。 */
   triggered?: true
   /** 接回时判断不了是不是只减仓（顶层的单，找不到下单意图）：false。接回的调用方据此不接、撤掉（#3047 评审）。 */
@@ -277,6 +279,8 @@ export type VenueOrderChange = {
   exchangeOrderId?: string
   /** 改价以后重新排队的时刻（只有回放给，见 Order.activeFrom）。 */
   activeFrom?: number
+  /** 重新排队后的号（只有回放给，见 Order.queue）。 */
+  queue?: number
   /** 触发了、还没成交完。 */
   triggered?: true
   /** 场所把这张单顺延了一次（#3044）：原因，记进委托的过程（deferred）。 */

@@ -162,7 +162,7 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | op | 种类 | 能力 | 参数 | 回答 |
 |---|---|---|---|---|
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
-| `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
+| `replay.set` / `replay.seen` / `replay.end` | 请求 | | 回放时钟参数 / `session`、页面播到的 `time`（回放撮合只走到这里，决策记录 0032）/ `session`、退出时的 `time` | `{ accepted }` / 无 / 无 |
 | `historyCache.get` / `historyCache.clear` | 请求 | | 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes }`：本地数据仓库（决策记录 0045，见下「本地数据仓库」）的占用，设置 › 回放用；K 线不自动淘汰，没有上限（逐笔另有天数与上限，见下一行）；`clear` 清空仓库，连逐笔一起（界面要二次确认）；服务没有数据目录时 `persistent` 为假 |
 | `tradeArchive.get` / `tradeArchive.set` | 请求 | | `set`：`enabled?`、`instruments?`、`days?`（1–89）、`capBytes?`（≥ 1 GB）、`backfill?`（`recent` \| `all`）、`confirm?`；只给 `ui` 角色 | `TradeArchiveStatus`：开没开、录哪些永续、留几天、上限、占用，每个品种补到哪一刻、还在不在补、缺哪几段、占多少、出没出错。`set` 会删掉存着的、又没带 `confirm` 时什么也不改，回 `confirm: { days, bytes }`；设置 › 回放 › 逐笔成交存档用 |
 | `derivatives.watch` | 请求 | | `symbols`（永续品种 id，全量）；只给 `ui` 角色 | `{ watching, requested }`（实际订上几个、列表里有几个永续；界面在没订全时写出来）：服务对这些品种常驻订阅强平流并存档，只认 main 范围的连接，源晚连或换了适配器后自动补订（币安、OKX 都没有强平历史，只能从订阅起累积）；列表变了就增减订阅，界面断开订阅也留着；上限 `WATCH_MAX`，待定（测量票 #2008） |

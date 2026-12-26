@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { createGateway, type OrderRequest } from '@katanaview/execution'
 import { createLedger, createMemoryPort, type Account, type Order, type Trade as Fill } from '@katanaview/ledger'
-import { createReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
+import { createReplayRegistry, replayTime, type ServiceClock } from '@katanaview/market/wire/clock'
 import type { Bar, Trade } from '@katanaview/market/wire/datafeed'
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import type { ServedFeed } from '@katanaview/market/wire/source'
@@ -101,23 +101,44 @@ async function setup(kind: 'tick' | 'bar', market: Market, latency: () => number
   const seenAt = new Map<string, number>()
   let session = 0
   let rev = 0
-  let params = { step: 1000, speed: 1, playing: false, time: 0 }
+  let params = { step: 1000, speed: 1, playing: false, time: 0, wall: 0 }
+  /** 页面自己播到的那一刻。 */
+  const shown = () => Math.floor(replayTime(params, now))
+  /** 页面发给服务的消息：lag 毫秒后到，先发先到。 */
+  const wire = { lag: () => 0 }
+  const mail: { at: number; go: () => void }[] = []
+  const send = (go: () => void) => {
+    const due = Math.max(now + wire.lag(), mail.at(-1)?.at ?? 0)
+    if (due <= now && mail.length === 0) go()
+    else mail.push({ at: due, go })
+  }
+  const seen = () => {
+    const time = shown()
+    const mine = session
+    send(() => replays.seen(mine, time))
+  }
+  let nextSeen = 0
   const fills = () => ledger.query({ kind: 'trades' }) as Fill[]
   const look = () => {
-    const time = replays.current()?.time
-    for (const fill of fills()) if (!seenAt.has(fill.id)) seenAt.set(fill.id, time ?? Infinity)
+    for (const fill of fills()) if (!seenAt.has(fill.id)) seenAt.set(fill.id, shown())
   }
   const set = (patch: Partial<typeof params> & { wall?: number }) => {
     const { wall = now, ...rest } = patch
-    params = { ...params, ...rest }
+    params = { ...params, ...rest, wall }
     rev += 1
-    replays.set({ session, rev, wall, ...params })
+    const message = { session, rev, ...params }
+    send(() => replays.set(message))
   }
   /** 墙钟走 ms 毫秒（100 毫秒一拍）；到点的取数在这一拍之前回来。 */
   const run = async (ms: number) => {
     const until = now + ms
     while (now < until) {
       now = Math.min(until, now + 50)
+      if (params.playing && now >= nextSeen) {
+        nextSeen = now + 150
+        seen()
+      }
+      while (mail.length > 0 && mail[0].at <= now) mail.shift()!.go()
       for (const item of waiting)
         if (item.at <= now) {
           waiting.delete(item)
@@ -158,8 +179,20 @@ async function setup(kind: 'tick' | 'bar', market: Market, latency: () => number
       session += 1
       set({ time, playing: false })
     },
-    end: () => replays.end(session),
-    time: () => replays.current()!.time,
+    end() {
+      const mine = session
+      const time = shown()
+      send(() => replays.end(mine, time))
+    },
+    time: shown,
+    wire,
+    /** 从页面发一个命令：先报播到哪了，再发命令（同一条链路）。撮合没跟上（caughtUp 为假）时不执行，回 null。 */
+    command<T>(run: () => T): Promise<T | null> {
+      if (params.playing) seen()
+      return new Promise((resolve) => {
+        send(() => void replays.matching.turn((caughtUp) => resolve(caughtUp ? run() : null)))
+      })
+    },
     /** 停在 time 这一刻，等撮合跟上。 */
     async goto(time: number, wait = 3000) {
       set({ time, playing: false })
@@ -184,6 +217,7 @@ async function setup(kind: 'tick' | 'bar', market: Market, latency: () => number
         'ui',
       ),
     text: () => fills().map((fill) => `${clockOf(fill.time)} ${fill.side} ${fill.qty}@${fill.price}`),
+    orders: () => ledger.query({ kind: 'orders' }) as Order[],
     states: () => (ledger.query({ kind: 'orders' }) as Order[]).map((order) => order.state),
     feedState: () => gateway.store.state && gatewayFeed(),
     meta: () => (ledger.query({ kind: 'accounts' }) as Account[])[0].replay!,
@@ -191,6 +225,8 @@ async function setup(kind: 'tick' | 'bar', market: Market, latency: () => number
   const gatewayFeed = () => gateway.replayFeed()
   return h
 }
+
+type Env = Awaited<ReturnType<typeof setup>>
 
 const flat = (time: number, price = 100): Bar => ({
   time,
@@ -215,26 +251,102 @@ const crossing = (): Market => ({
 
 const modes = ['tick', 'bar'] as const
 
-describe('成交不晚于停住的那一刻', () => {
-  for (const kind of modes)
-    it(`${kind}：12:00:15 起播，199 毫秒点暂停停在 12:01:15，消息晚到：12:01:40 的行情不成交`, async () => {
-      let ms = 0
-      const env = await setup(kind, crossing(), () => ms)
-      await env.open(at('12:00:15'))
-      ms = 150
-      expect(env.place({ price: '90' })).toMatchObject({ ok: true })
-      const started = env.now()
-      env.set({ playing: true, step: MIN, speed: 10 })
-      await env.run(200)
-      // 界面在 199 毫秒暂停，服务这时已经推算到下一步
-      expect(env.time()).toBeGreaterThan(at('12:01:40'))
-      env.set({ playing: false, time: at('12:01:15'), wall: started + 199 })
+describe('服务只撮合到页面确认已经播到的那一刻', () => {
+  const playing = async (kind: 'tick' | 'bar', qty: string) => {
+    const env = await setup(kind, crossing(), () => 20)
+    await env.open(at('12:00:15'))
+    const placed = env.place({ price: '90', qty })
+    expect(placed).toMatchObject({ ok: true })
+    env.set({ playing: true, step: MIN, speed: 10 })
+    return { env, id: (placed as { id: string }).id }
+  }
+  for (const kind of modes) {
+    it(`${kind}：×10 播到 199 毫秒暂停在 12:01:15，消息 300 毫秒才到：12:01:40 不成交`, async () => {
+      const { env } = await playing(kind, '1')
+      await env.run(199)
+      expect(env.time()).toBe(at('12:01:15'))
+      env.wire.lag = () => 101
+      env.set({ playing: false, time: at('12:01:15') })
       await env.run(3000)
       expect(env.text()).toEqual([])
-      // 接着放：同一笔照样成交
       await env.goto(at('12:04'))
       expect(env.text()).toHaveLength(1)
     })
+
+    it(`${kind}：页面不再报「已播到」就停在原处，服务的墙钟照走也不撮合`, async () => {
+      const { env } = await playing(kind, '1')
+      env.wire.lag = () => 60_000
+      await env.run(5000)
+      expect(env.time()).toBeGreaterThan(at('12:10'))
+      expect(env.text()).toEqual([])
+    })
+
+    for (const [what, act] of [
+      ['改量为 2', (env: Env, id: string) => env.gateway.amend(id, { qty: '2' }, 'ui')],
+      ['撤单', (env: Env, id: string) => env.gateway.cancel(id, 'ui')],
+    ] as const)
+      it(`${kind}：回放已到 12:02:15 才${what}：12:01:40 先按原单成交 1`, async () => {
+        const { env, id } = await playing(kind, '1')
+        await env.run(249)
+        env.set({ playing: true, step: MIN, speed: 10, time: at('12:02:15') })
+        env.wire.lag = () => 80
+        const done = env.command(() => act(env, id))
+        await env.run(3000)
+        expect(await done).toMatchObject({ ok: false })
+        expect(env.fills().map((fill) => fill.qty)).toEqual(['1'])
+      })
+  }
+})
+
+describe('会影响后面撮合的状态跟进度一起存', () => {
+  for (const kind of modes)
+    it(`${kind}：止损限价 12:02:05 触发，12:03:15 服务重启：继续以后从 12:04:05 成交，不提前到触发以前`, async () => {
+      const points = [at('12:01:05'), at('12:02:05'), at('12:04:05')]
+      const prices = [100, 80, 95]
+      const env = await setup(kind, {
+        trades: [tick(at('12:00:05'), 88), ...points.map((time, i) => tick(time, prices[i]))],
+        bars: ['12:00', '12:01', '12:02', '12:03', '12:04', '12:05'].map((time, i) =>
+          flat(at(time), [88, 100, 80, 80, 95, 95][i]),
+        ),
+      })
+      await env.open(at('12:00:15'))
+      expect(env.place({ side: 'sell', type: 'stop_limit', stopPrice: '82', price: '94' })).toMatchObject({ ok: true })
+      await env.goto(at('12:03:15'))
+      expect(env.text()).toEqual([])
+      await env.restart()
+      env.end()
+      env.begin(at('12:03:15'))
+      expect(env.resume()).toMatchObject({ ok: true })
+      await env.goto(at('12:06'))
+      expect(env.fills()).toHaveLength(1)
+      expect(env.fills()[0].time).toBeGreaterThanOrEqual(at('12:04'))
+    })
+})
+
+describe('同价先后按台账里存的排队号', () => {
+  for (const kind of modes)
+    for (const restarted of [false, true])
+      it(`${kind}：暂停着挂 A 70、B 90，A 改到 90 排在 B 后面；退出再继续${restarted ? '（服务重启过）' : ''}还是 B 先成交`, async () => {
+        const env = await setup(kind, {
+          trades: [tick(at('12:00:05'), 100), tick(at('12:02:05'), 80, 1)],
+          bars: [
+            flat(at('12:00')),
+            flat(at('12:01')),
+            { ...flat(at('12:02'), 80), volume: 1 },
+            { ...flat(at('12:03')), volume: 0 },
+          ],
+        })
+        await env.open(at('12:00:15'))
+        const a = env.place({ price: '70' }) as { id: string }
+        const b = env.place({ price: '90' }) as { id: string }
+        expect(env.gateway.amend(a.id, { price: '90' }, 'ui')).toMatchObject({ ok: true })
+        if (restarted) await env.restart()
+        env.end()
+        env.begin(at('12:00:15'))
+        expect(env.resume()).toMatchObject({ ok: true })
+        await env.goto(at('12:03:30'))
+        expect(env.fills().map((fill) => fill.orderId)[0]).toBe(b.id)
+      })
 })
 
 describe('退出、刷新再继续：从已撮合到的那一刻补上', () => {
@@ -360,7 +472,18 @@ describe('页面从前进后退缓存里恢复', () => {
     env.place({ price: '90' })
     await env.goto(at('12:01:30'))
     env.end()
-    env.set({ time: at('12:00:15') })
+    // 中间放过另一段：服务不记得这一段放到哪了
+    env.begin(at('12:10'))
+    env.end()
+    env.replays.set({
+      session: 1,
+      rev: 99,
+      wall: env.now(),
+      step: 1000,
+      speed: 1,
+      playing: false,
+      time: at('12:00:15'),
+    })
     expect(env.gateway.replayAccount()).toBeUndefined()
     expect(env.gateway.pausedReplayAccounts().map((account) => account.id)).toEqual([env.account])
   })
@@ -396,6 +519,18 @@ describe('第一次取数还没回来、没有数据、取失败', () => {
     })
   }
 
+  it('逐笔、K 线都要 200 毫秒才返回、都是空的：开户马上下单被拒，200 毫秒后也不收', async () => {
+    const env = await setup('tick', { bars: [], trades: [] }, () => 200)
+    await env.open(at('12:00:15'), 0)
+    expect(env.place({ price: '90' })).toMatchObject({ ok: false })
+    await env.run(200)
+    expect(env.place({ price: '90' })).toMatchObject({ ok: false })
+    await env.run(3000)
+    expect(env.feedState()).toEqual({ state: 'none' })
+    expect(env.place({ price: '90' })).toMatchObject({ ok: false, message: { id: 'execution.venue.noReplayData' } })
+    expect(env.states()).not.toContain('working')
+  })
+
   it('这里没有 K 线：开头不收，过一会儿也不收，说的是同一句', async () => {
     const env = await setup('bar', { bars: [], trades: [] }, () => 100)
     await env.open(at('12:00:15'), 0)
@@ -404,6 +539,34 @@ describe('第一次取数还没回来、没有数据、取失败', () => {
     expect(env.feedState()).toEqual({ state: 'none' })
     expect(env.place({ price: '90' })).toMatchObject({ ok: false, message: { id: 'execution.venue.noReplayData' } })
     expect(env.states().filter((state) => state === 'working')).toEqual([])
+  })
+})
+
+describe('一次放过几笔行情', () => {
+  it('只减仓的单按每一笔时的仓位压数量，跟一笔一笔放过去一样', async () => {
+    const play = async (stops: string[]) => {
+      const env = await setup('tick', {
+        bars: [flat(at('12:00'))],
+        trades: [
+          ['12:00:05', 100],
+          ['12:00:20', 100],
+          ['12:01:00', 105.5],
+          ['12:02:00', 94],
+          ['12:03:00', 107],
+        ].map(([clock, price]) => tick(at(clock as string), price as number)),
+      })
+      await env.open(at('12:00:15'))
+      env.place({ type: 'market', price: null, qty: '3' })
+      await env.goto(at('12:00:30'))
+      expect(env.place({ side: 'sell', price: '106', qty: '3', reduceOnly: true })).toMatchObject({ ok: true })
+      expect(env.place({ side: 'sell', price: '105', qty: '2' })).toMatchObject({ ok: true })
+      expect(env.place({ price: '95', qty: '2' })).toMatchObject({ ok: true })
+      for (const stop of stops) await env.goto(at(stop))
+      return env.text()
+    }
+    const steps = await play(['12:01:10', '12:02:10', '12:04'])
+    expect(steps).toEqual(['12:00:20 buy 3@100', '12:01:00 sell 2@105', '12:02:00 buy 2@95', '12:03:00 sell 1@106'])
+    expect(await play(['12:04'])).toEqual(steps)
   })
 })
 
@@ -436,57 +599,115 @@ describe('性质：怎么放都一样', () => {
     }
     return { bars, trades }
   }
-  /** 在这几个回放时刻下这几张单：两种放法都停在这里、撮合跟上了才下。 */
-  const plan = [
-    { time: at('12:00:15'), order: { price: '95', qty: '5' } },
-    { time: at('12:07:40'), order: { side: 'sell', price: '106', qty: '4' } },
-    { time: at('12:13:05'), order: { side: 'sell', type: 'stop_limit', stopPrice: '92', price: '93', qty: '3' } },
-    { time: at('12:20:30'), order: { type: 'stop', stopPrice: '110', price: null, qty: '6' } },
-  ] as const
+  type Step = { time: number; ok: boolean; act: (env: Env, ids: string[]) => unknown }
+  /** 随机的一个命令：下单、改量、改价、撤单。 */
+  const pick = (next: () => number, count: number): Step['act'] => {
+    const roll = next()
+    const index = Math.floor(next() * count)
+    const qty = String(1 + Math.floor(next() * 6))
+    const price = 90 + Math.floor(next() * 21)
+    const side = next() < 0.5 ? 'buy' : 'sell'
+    if (count === 0 || roll < 0.4) {
+      const kind = next()
+      const order =
+        kind < 0.6
+          ? { side, qty, price: String(price) }
+          : kind < 0.8
+            ? { side, qty, type: 'stop', price: null, stopPrice: String(price) }
+            : {
+                side,
+                qty,
+                type: 'stop_limit',
+                stopPrice: String(price),
+                price: String(price + (side === 'buy' ? 1 : -1)),
+              }
+      return (env, ids) => {
+        const placed = env.place(order as never)
+        if (placed.ok) ids.push(placed.id!)
+        return placed
+      }
+    }
+    if (roll < 0.6) return (env, ids) => env.gateway.amend(ids[index], { qty }, 'ui')
+    if (roll < 0.8) return (env, ids) => env.gateway.amend(ids[index], { price: String(price) }, 'ui')
+    return (env, ids) => env.gateway.cancel(ids[index], 'ui')
+  }
+  /** 墙钟往前走到这个命令有了结果。 */
+  const settled = async <T>(env: Env, asked: Promise<T>): Promise<T> => {
+    let done = false
+    void asked.then(() => (done = true))
+    for (let i = 0; i < 60 && !done; i += 1) await env.run(500)
+    return asked
+  }
+  const okOf = (value: unknown) => (value as { ok: boolean }).ok
 
   for (const kind of modes)
-    it(`${kind}：连续播放，和随机暂停、换周期、退出继续、取数失败，成交逐笔相同，都不晚于当时的回放时刻`, async () => {
+    it(`${kind}：播放中随机下单、改单、撤单，消息晚到 0–500 毫秒、暂停、换周期、退出、重启、取数失败，和一口气放下来成交逐笔相同`, async () => {
       let total = 0
-      for (let seed = 1; seed <= 8; seed += 1) {
-        const straight = await setup(kind, walk(seed))
-        const shaken = await setup(kind, walk(seed), () => Math.floor(next() * 400))
+      let changed = 0
+      for (let seed = 1; seed <= 5; seed += 1) {
         const next = random(seed * 77)
-        for (const [index, { time, order }] of plan.entries()) {
-          for (const env of [straight, shaken]) {
-            if (index === 0) await env.open(time)
-            else await env.goto(time, 15_000)
-            expect(env.place(order as never)).toMatchObject({ ok: true })
-          }
-          const until = plan[index + 1]?.time ?? at('12:35')
-          shaken.net.fail = () => next() < 0.25
-          while (shaken.time() < until - 2 * MIN) {
-            const roll = next()
-            if (roll < 0.5) {
-              const step = [1000, MIN, 5 * MIN][Math.floor(next() * 3)]
-              shaken.set({ time: shaken.time(), playing: true, step, speed: 1 })
-              await shaken.run(100 + Math.floor(next() * 900))
-              shaken.set({ time: Math.min(shaken.time(), until), playing: false })
-            } else if (roll < 0.75) {
-              shaken.set({ time: Math.min(until, shaken.time() + Math.floor(next() * 90_000)) })
-              await shaken.run(Math.floor(next() * 300))
-            } else {
-              const time = shaken.time()
-              if (next() < 0.3) await shaken.restart()
-              shaken.end()
-              if (next() < 0.3) await shaken.restart()
-              await shaken.run(Math.floor(next() * 300))
-              shaken.begin(time)
-              expect(shaken.resume()).toMatchObject({ ok: true })
+        const shaken = await setup(kind, walk(seed), () => Math.floor(next() * 400))
+        await shaken.open(at('12:00:15'))
+        shaken.wire.lag = () => Math.floor(next() * 500)
+        const script: Step[] = []
+        const ids: string[] = []
+        const until = at('12:33')
+        while (shaken.time() < until) {
+          const roll = next()
+          if (roll < 0.45) {
+            shaken.set({
+              time: shaken.time(),
+              playing: true,
+              step: [1000, 10_000, MIN][Math.floor(next() * 3)],
+              speed: 2,
+            })
+            await shaken.run(100 + Math.floor(next() * 900))
+          } else if (roll < 0.55) {
+            shaken.set({ time: shaken.time(), playing: false })
+            await shaken.run(Math.floor(next() * 300))
+          } else if (roll < 0.65) {
+            shaken.net.fail = () => next() < 0.25
+            shaken.set({ time: shaken.time() + Math.floor(next() * 60_000), playing: false })
+          } else if (roll < 0.72) {
+            const time = shaken.time()
+            shaken.end()
+            if (next() < 0.5) {
+              await shaken.run(6000)
+              await shaken.restart()
             }
+            shaken.begin(time)
+            const resumed = shaken.command(() => shaken.resume())
+            shaken.net.fail = () => false
+            expect(await settled(shaken, resumed)).toMatchObject({ ok: true })
+          } else {
+            const time = shaken.time()
+            const act = pick(next, ids.length)
+            const asked = shaken.command(() => act(shaken, ids))
+            await shaken.run(Math.floor(next() * 400))
+            shaken.set({ time: shaken.time(), playing: false })
+            shaken.net.fail = () => false
+            const result = await settled(shaken, asked)
+            if (result !== null) script.push({ time, ok: okOf(result), act })
           }
-          shaken.net.fail = () => false
         }
-        for (const env of [straight, shaken]) await env.goto(at('12:35'), 20_000)
+        shaken.net.fail = () => false
+        await shaken.goto(at('12:35'), 30_000)
+
+        const straight = await setup(kind, walk(seed))
+        await straight.open(at('12:00:15'))
+        const mine: string[] = []
+        for (const { time, ok, act } of script) {
+          await straight.goto(time, 500)
+          expect(okOf(act(straight, mine)), `种子 ${seed} ${clockOf(time)}`).toBe(ok)
+        }
+        await straight.goto(at('12:35'), 30_000)
         expect(shaken.text(), `种子 ${seed}`).toEqual(straight.text())
         total += straight.text().length
+        changed += script.length
         for (const env of [straight, shaken])
           for (const fill of env.fills()) expect(fill.time).toBeLessThanOrEqual(env.seenAt.get(fill.id)!)
       }
-      expect(total).toBeGreaterThan(20)
-    })
+      expect(total).toBeGreaterThan(40)
+      expect(changed).toBeGreaterThan(60)
+    }, 60_000)
 })

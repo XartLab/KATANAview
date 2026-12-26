@@ -4751,6 +4751,11 @@ msgid "execution.invalid.badQtyStep"
 msgstr "qty 要是大于 0、符合数量步长的十进制字符串"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badQueue"
+msgstr "queue 要是正整数"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badReconcileRun"
 msgstr "reconcileRuns 里有不合法的对账记录：{id}"
@@ -10764,6 +10769,11 @@ msgstr "回放时刻比这个账户记到的最后一刻早（{time}），接不
 #: src/workspace/store.ts
 msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
 msgstr "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.replayBehind"
+msgstr "回放的成交数据还没取到现在这一刻，这次操作没有执行：检查网络，稍后再试"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

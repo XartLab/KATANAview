@@ -380,7 +380,14 @@ export function createGateway(deps: GatewayDeps) {
     const net = dec(rows.find((row) => row.instrument === order.instrument && row.leg === 'net')?.qty ?? '0')
     return order.side === 'sell' ? (net.gt(0) ? net : dec('0')) : net.lt(0) ? net.abs() : dec('0')
   }
-  const venue = createReplayVenue({ port: deps.replay, token, specOf: specOfVenue, fillGuard, reduceRoom })
+  const venue = createReplayVenue({
+    port: deps.replay,
+    token,
+    specOf: specOfVenue,
+    fillGuard,
+    reduceRoom,
+    onQueued: (id, queue) => void write({ type: 'order.update', updates: [{ id, patch: { queue } }] }),
+  })
   const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
   const venues: Venue[] = [decorated]
   const transaction = deps.transaction ?? (<T>(run: () => T): T => run())
@@ -1454,6 +1461,12 @@ export function createGateway(deps: GatewayDeps) {
     })
     if (updates.length > 0) {
       const result = write({ type: 'order.update', updates })
+      // 触发、缩量也会影响后面的撮合：进度跟着一起写，接回来不会拿触发过的单再吃触发以前的行情
+      const moved = new Set(updates.map(({ id }) => known.get(id)!.accountId))
+      for (const accountId of moved) {
+        const account = accountOf(accountId)
+        if (account && !byAccount.has(accountId)) advanceProgress(account, null)
+      }
       if (!result.ok) log.error('execution', `场所的委托状态没能写进台账：${messageText(result.message)}`)
     }
     // 网关代管的括号单腿跟着入场单（或它自己）的成交走
@@ -1913,6 +1926,7 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.exchangeOrderId !== undefined ? { exchangeOrderId: change.exchangeOrderId } : {}),
     ...(change.deferred !== undefined ? { deferred: change.deferred } : {}),
     ...(change.activeFrom !== undefined ? { activeFrom: change.activeFrom } : {}),
+    ...(change.queue !== undefined ? { queue: change.queue } : {}),
     ...(change.triggered ? { triggered: change.triggered } : {}),
   })
   // 交易所场所（#407）：工厂在这里调，场所拿到只读的台账句柄；它们的动静（被拒、待核实、核实结果）同回放场所一样经 persist 写进台账
@@ -4514,6 +4528,7 @@ export function createGateway(deps: GatewayDeps) {
           : {}),
         // 回放：退出期间的行情要补着撮合，每张单只吃它挂上去以后的
         ...(accountOf(accountId)?.source === 'replay' ? { activeFrom: order.activeFrom ?? order.createdAt } : {}),
+        ...(order.queue !== undefined ? { queue: order.queue } : {}),
         ...(order.triggered ? { triggered: true as const } : {}),
       }
     }
@@ -4529,8 +4544,10 @@ export function createGateway(deps: GatewayDeps) {
       }
       entries.set(order.id, entry)
     }
-    // 按排队的先后接回：改过价的排在改价的那一刻
-    return [...entries.values()].sort((a, b) => (a.activeFrom ?? 0) - (b.activeFrom ?? 0))
+    // 按台账记的排队先后接回：改过价的排在改价的那一刻，同一刻的看号
+    return [...entries.values()].sort(
+      (a, b) => (a.activeFrom ?? 0) - (b.activeFrom ?? 0) || (a.queue ?? 0) - (b.queue ?? 0),
+    )
   }
 
   /** 接着上次的回放交易继续：账户绑到现在这一段回放上，挂单接回场所（回放时刻不能比账户记到的最后一刻早）。 */

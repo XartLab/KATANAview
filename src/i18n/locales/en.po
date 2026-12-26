@@ -4751,6 +4751,11 @@ msgid "execution.invalid.badQtyStep"
 msgstr "qty must be a decimal string greater than 0 that fits the quantity step"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.update.badQueue"
+msgstr "queue must be a positive integer"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.badReconcileRun"
 msgstr "reconcileRuns has an invalid reconciliation record: {id}"
@@ -10764,6 +10769,11 @@ msgstr "The replay time is earlier than the last moment recorded for this accoun
 #: src/workspace/store.ts
 msgid "回放模板满了（最多 {limit, plural, other {# 个}}），先删几个"
 msgstr "Replay templates are full (at most {limit, plural, one {# template} other {# templates}}); delete some first"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.replayBehind"
+msgstr "Fill data for the replay has not caught up with the current moment, so this was not carried out. Check your network and try again"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts

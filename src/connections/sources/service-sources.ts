@@ -30,7 +30,8 @@ import { type Link } from '@katanaview/market/wire/link'
 import { type RemoteSource } from '@katanaview/market/wire/source'
 import { textOf as sourceTextOf } from '@katanaview/market/wire/message'
 import type { Datafeed } from '@katanaview/chart'
-import { currentReplay, subscribeReplay, type Replay } from './replay'
+import { currentReplay, replayTime, subscribeReplay, type Replay } from './replay'
+import { confirmPlayed } from './replay-confirm'
 import { feedTraffic, type FeedTraffic } from './feed-traffic'
 import { createServiceLink, type ServiceLink } from '../service/service-link'
 import { sourceHealth, type SourceFailure, type SourceHealth } from './source-health'
@@ -84,6 +85,9 @@ export const clockParams = (replay: Replay) => ({
   wall: replay.wall,
   time: replay.time,
 })
+
+/** 播放时隔多久报一次「已播到」。 */
+const CONFIRM_MS = 150
 
 export type ServiceSources = {
   /** 服务报的数据源（连接窗里列的）。 */
@@ -219,19 +223,22 @@ export function createServiceSources(
 
   // 回放同步：页面上的每一段回放都同步给服务，不只是用服务取数的那几段——回放账户的撮合与风控的日界线都按服务里这一段的时钟走（决策记录 0029），
   // 没有图表取数的回放（只开着账户面板）也要有。服务只留最近几段，不会攒。
-  let sent: { session: number; rev: number } | null = null
+  let sent: { session: number; rev: number; replay: Replay } | null = null
+  // 只有主线程（开着 watch 的那个）说播到哪了：Worker 晚一点才收到退出，按它的钟算会多走一截
+  let main = false
+  const playedTo = (replay: Replay) => (main ? replayTime(replay, now()) : undefined)
   const syncReplay = () => {
     const replay = currentReplay()
     const wanted = replay
     if (sent && sent.session !== wanted?.session) {
-      const ended = sent.session
+      const { session, replay: ended } = sent
       sent = null
       // 退出或换了一段：服务可以丢掉旧的那段。断着时发不出去也无所谓（服务重启后本来就没有了）。
-      endReplay(link, ended).catch(() => {})
+      endReplay(link, session, playedTo(ended)).catch(() => {})
     }
     if (!wanted) return
     if (sent && sent.rev === wanted.rev) return
-    sent = { session: wanted.session, rev: wanted.rev }
+    sent = { session: wanted.session, rev: wanted.rev, replay: wanted }
     // 连不上（还没连上、断着）时请求会失败：连上时 onState 再同步一遍。
     setReplay(link, clockParams(wanted)).catch(() => {
       if (sent?.session === wanted.session && sent.rev === wanted.rev) sent = null
@@ -241,7 +248,7 @@ export function createServiceSources(
   // 刷新、关掉页面：这一段回放再也不会往前走，告诉服务结束它，回放账户就按「退出了回放」暂停着等继续；不说的话单子会挂在一个停住的时钟上。
   globalThis.addEventListener?.('pagehide', () => {
     if (!sent) return
-    endReplay(link, sent.session).catch(() => {})
+    endReplay(link, sent.session, playedTo(sent.replay)).catch(() => {})
     sent = null
   })
   // 从浏览器的前进后退缓存里回来：回放还在，再同步一遍。
@@ -306,6 +313,8 @@ export function createServiceSources(
     set,
     received: () => receivedList,
     watch() {
+      main = true
+      const confirming = setInterval(() => confirmPlayed(link), CONFIRM_MS)
       let channel: { close(): void } | null = null
       const open = () => {
         if (channel || link.state() !== 'up') return
@@ -333,6 +342,7 @@ export function createServiceSources(
       })
       open()
       return () => {
+        clearInterval(confirming)
         stop()
         channel?.close()
         channel = null

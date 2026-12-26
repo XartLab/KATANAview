@@ -37,6 +37,7 @@ export function createFakeReplayPort() {
     },
     fidelity: (_session, instrument): ReplayFidelity => (barOnly.has(instrument) ? 'bar' : 'tick'),
     tape: (session, instrument, onPrints, onState) => {
+      onState?.(null)
       listen(key(session, instrument), onState)
       const set = tapes.get(key(session, instrument)) ?? new Set()
       set.add(onPrints)
@@ -44,6 +45,7 @@ export function createFakeReplayPort() {
       return () => void set.delete(onPrints)
     },
     bars: (session, instrument, onBars, onState) => {
+      onState?.(null)
       listen(key(session, instrument), onState)
       const set = barTapes.get(key(session, instrument)) ?? new Set()
       set.add(onBars)

@@ -158,6 +158,8 @@ export type OrderPatch = {
   endedAt?: number | null
   /** 见 Order.activeFrom。 */
   activeFrom?: number
+  /** 见 Order.queue。 */
+  queue?: number
   /** 见 Order.triggered。 */
   triggered?: true
   comment?: string
@@ -1479,6 +1481,11 @@ function updateOrders(
       if (!isTime(patch.activeFrom))
         return fail(/*i18n*/ { id: 'ledger.update.badActiveFrom', message: 'activeFrom 要是时间' })
       next.activeFrom = patch.activeFrom
+    }
+    if (patch.queue !== undefined) {
+      if (!Number.isSafeInteger(patch.queue) || (patch.queue as number) < 1)
+        return fail(/*i18n*/ { id: 'ledger.update.badQueue', message: 'queue 要是正整数' })
+      next.queue = patch.queue as number
     }
     if (patch.triggered === true) next.triggered = true
     if (patch.lostStop !== undefined) {
