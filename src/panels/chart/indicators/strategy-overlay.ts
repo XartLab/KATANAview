@@ -22,6 +22,17 @@ export const tickText = (tick: number): string => {
   return text === '' ? '0' : text
 }
 
+type RunBar = { time: number; open: number; high: number; low: number; close: number; volume: number }
+/** 这次回测用的行情。图上的 K 线数组是活的，会接着长、最后一根会接着变，所以整段拷下来，根数、时间、价格都从同一份取。 */
+export function barSnapshot<T extends RunBar>(live: readonly T[]) {
+  const bars = live.map((bar) => ({ ...bar }))
+  return {
+    bars,
+    times: bars.map((bar) => bar.time),
+    prices: { firstOpen: bars[0]?.open ?? 0, closes: bars.map((bar) => bar.close) },
+  }
+}
+
 /**
  * 什么时候要重跑回测：K 线的根数、头尾时刻、头一根的开盘与最后一根的收盘，加上图上的复权方式（#3039）。
  * 只看根数与头尾时刻时，切复权（前复权改动早期的价、后复权改动后期的价）指纹不变，报告还是旧价算的；

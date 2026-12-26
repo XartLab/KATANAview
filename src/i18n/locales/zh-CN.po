@@ -36,6 +36,7 @@ msgid "- 这段字是一段一段写出来的；"
 msgstr "- 这段字是一段一段写出来的；"
 
 #: src/analysis/tools.ts
+#: src/shell/agents/handover-model.ts
 #: src/workspace/proposals.ts
 msgid "，"
 msgstr "，"
@@ -13058,6 +13059,11 @@ msgstr "引擎来的单要带实例编号"
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "引擎桥断了，下面是最后一帧"
 
+#. js-lingui-explicit-id
+#: packages/service/src/engines/nautilus-bridge.ts
+msgid "service.engine.manualNoReply"
+msgstr "引擎没回话，不能加仓"
+
 #: src/connections/service/engine.ts
 msgid "引擎没在运行"
 msgstr "引擎没在运行"
@@ -13065,6 +13071,21 @@ msgstr "引擎没在运行"
 #: src/connections/service/engine.ts
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
+
+#. js-lingui-explicit-id
+#: packages/service/src/engines/nautilus-bridge.ts
+msgid "service.engine.manualNoReason"
+msgstr "引擎没给原因"
+
+#. js-lingui-explicit-id
+#: packages/service/src/engines/nautilus-bridge.ts
+msgid "service.engine.manualNotLoaded"
+msgstr "引擎没装 {instrument}，限额算不了；写进 engine.toml 的 universe"
+
+#. js-lingui-explicit-id
+#: packages/service/src/engines/nautilus-bridge.ts
+msgid "service.engine.manualOffline"
+msgstr "引擎没连上，这个账户归引擎管，不能加仓"
 
 #: src/connections/service/engine.ts
 msgid "引擎用的是桥协议 v{theirs}，需要升级到 v{required}（停止仍然有效）"

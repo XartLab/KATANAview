@@ -4,6 +4,7 @@ import {
   ENGINE_LIMIT_FIELDS,
   type EngineLimitField,
   type EngineLimitsResult,
+  type EngineLimitValue,
   type EngineLimitValues,
 } from '@katanaview/market/wire/engine'
 import { useState, useSyncExternalStore } from 'react'
@@ -69,7 +70,7 @@ export function EngineLimits({ now, store = sharedEngine }: { now: number; store
     const expected = { [asked.field]: current[asked.field] ?? null }
     void store.confirmLimits([asked.field], expected).then(report)
   }
-  const line = (field: EngineLimitField, next: unknown) => {
+  const line = (field: EngineLimitField, next: EngineLimitValue | undefined) => {
     const name = engineLimitName(field)
     const from = limitText(current[field]) || t`不查`
     const to = next === null || next === undefined ? t`不查` : String(next)

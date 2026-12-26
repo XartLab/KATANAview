@@ -36,6 +36,7 @@ msgid "- 这段字是一段一段写出来的；"
 msgstr "- This text is written out in pieces;"
 
 #: src/analysis/tools.ts
+#: src/shell/agents/handover-model.ts
 #: src/workspace/proposals.ts
 msgid "，"
 msgstr ", "
@@ -13058,6 +13059,11 @@ msgstr "An order from the engine needs an instance ID"
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "The engine bridge is down; showing the last update"
 
+#. js-lingui-explicit-id
+#: packages/service/src/engines/nautilus-bridge.ts
+msgid "service.engine.manualNoReply"
+msgstr "The engine did not reply, so the position cannot be increased"
+
 #: src/connections/service/engine.ts
 msgid "引擎没在运行"
 msgstr "Engine is not running"
@@ -13065,6 +13071,21 @@ msgstr "Engine is not running"
 #: src/connections/service/engine.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
+
+#. js-lingui-explicit-id
+#: packages/service/src/engines/nautilus-bridge.ts
+msgid "service.engine.manualNoReason"
+msgstr "The engine gave no reason"
+
+#. js-lingui-explicit-id
+#: packages/service/src/engines/nautilus-bridge.ts
+msgid "service.engine.manualNotLoaded"
+msgstr "The engine has not loaded {instrument}, so limits cannot be checked; add it to universe in engine.toml"
+
+#. js-lingui-explicit-id
+#: packages/service/src/engines/nautilus-bridge.ts
+msgid "service.engine.manualOffline"
+msgstr "The engine is not connected. It manages this account, so the position cannot be increased"
 
 #: src/connections/service/engine.ts
 msgid "引擎用的是桥协议 v{theirs}，需要升级到 v{required}（停止仍然有效）"
