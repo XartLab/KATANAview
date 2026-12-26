@@ -93,6 +93,7 @@ import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/paint/flow-client'
 import { createTicketPriceInbox } from '../../src/panels/kit/order/ticket-price'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
+import { waitFor } from '../../src/panels/kit/order/trade-series'
 import { createFlowHost } from '../../src/panels/kit/paint/flow-host'
 import type { FromFlow } from '../../src/panels/kit/paint/flow-protocol'
 import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint/paint-client'
@@ -385,7 +386,11 @@ const flowHost = createFlowHost({
     queueMicrotask(() => {
       for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>)
     }),
-  env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+  env: {
+    clock: () => performance.now(),
+    pause: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    wait: waitFor,
+  },
 })
 const flowPort: FlowPort = {
   postMessage: (message) => flowHost.handle(message),

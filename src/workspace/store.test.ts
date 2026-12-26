@@ -834,11 +834,18 @@ describe('控制台状态', () => {
       return { controller, workspaceId, storage, ids, got }
     }
 
-    it('开了开关，同一工作区、同组、同类的面板收到；别的组、不联动、别种面板、发的人自己收不到', () => {
+    it('开了开关，同一工作区、同组的面板收到，不论哪种（图表和运行中心的时间带对着同一刻）；别的组、不联动、发的人自己收不到', () => {
       const { controller, workspaceId, ids, got } = linked()
       controller.setSync(workspaceId, 'crosshair', true)
       controller.link.publish(ids.a, crosshair)
-      expect(got).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [], e: [], f: [] })
+      expect(got).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [], e: [], f: [crosshair] })
+    })
+
+    it('可见时间范围只给同类面板', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.setSync(workspaceId, 'time', true)
+      controller.link.publish(ids.a, range)
+      expect(got.f).toEqual([])
     })
 
     it('开关关着不发也不收；十字线和时间各有各的开关', () => {

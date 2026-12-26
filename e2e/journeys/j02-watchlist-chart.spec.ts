@@ -36,6 +36,42 @@ test('J02 十字线在历史与最新行情之间来回时图例继续更新', a
   }
 })
 
+test('J02 在图上打字：数字换周期，字母搜品种，回车才生效，Esc 取消', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const panel = chart(page)
+  const plotArea = panel.locator('.kc-chart-plot')
+  await plotArea.click()
+  const interval = page.getByRole('dialog', { name: '改周期' })
+
+  // 快打两个数字：两位都进框（焦点不能落在关闭钮上，第二个键被吞），回车前周期不变。
+  await page.keyboard.type('15')
+  await expect(interval.getByRole('textbox', { name: '周期' })).toHaveValue('15')
+  await expect(interval).toContainText('回车切到 15 分钟')
+  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(interval).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toBeVisible()
+
+  // Esc 取消：周期不动。
+  await plotArea.click()
+  await page.keyboard.type('7')
+  await expect(interval.getByRole('textbox', { name: '周期' })).toHaveValue('7')
+  await page.keyboard.press('Escape')
+  await expect(interval).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toBeVisible()
+
+  // 字母：整串进搜索框，鼠标停在原地不抢选中行，回车开的是第一行。
+  await plotArea.click()
+  await page.keyboard.type('SIM3')
+  const search = page.getByRole('dialog', { name: '品种搜索' })
+  await expect(search.getByRole('textbox', { name: '搜索品种' })).toHaveValue('SIM3')
+  const first = search.getByRole('grid', { name: '资产' }).getByRole('row').first()
+  await expect(first).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Enter')
+  await expect(search).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: /^品种：SIM3/ })).toBeVisible()
+})
+
 test('J02 自选与看图', async ({ page, lane: _lane }) => {
   // 九步的长流程，默认 30 秒不够（第 6 到 9 步加进来后实测约 40 秒），给三倍余量；数值没有别的依据。
   test.setTimeout(90_000)

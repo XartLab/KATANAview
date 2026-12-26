@@ -7,6 +7,16 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: status.gaps
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{0, plural, other {中间缺 # 段，正在补}}"
+msgstr "{0, plural, other {中间缺 # 段，正在补}}"
+
+#. placeholder {0}: status.gaps
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "{0, plural, other {中间缺 # 段}}"
+msgstr "{0, plural, other {中间缺 # 段}}"
+
 #. placeholder {0}: label(column.id)
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "{0}：{sortHint}"
@@ -127,6 +137,14 @@ msgstr "出错"
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "加载中"
 msgstr "加载中"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "只有 {since} 起的，再早的没有存"
+msgstr "只有 {since} 起的，再早的没有存"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "只有 {since} 起的，还在往回补"
+msgstr "只有 {since} 起的，还在往回补"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "填写起止…"

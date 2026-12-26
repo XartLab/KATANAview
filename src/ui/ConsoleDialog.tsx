@@ -10,13 +10,16 @@ import {
 } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { X } from 'lucide-react'
-import type { ReactNode, RefObject } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { closeAutoFocus, useFinalFocus, type FinalFocus } from './focus-return'
 import { Led, type LedState } from './Led'
 
 // 组件卡 Overlays · Dialog：32px 标题栏左侧状态 LED · 正文 · 底部按钮栏（主按钮在右）。Esc 只关最上一层。
 // 外壳是 @katana-ui/react 的 Dialog（0.8.0 沿用 Radix 的焦点接口）：宽 560、圆角 14、标题栏 50 高（照 OpenMarket 高级设置）、升起的入场都在包里；
 // 这里加的是 KATANA 自有的：标题前的状态 LED、标题后的 meta、关闭钮的名字、关闭后焦点回到打开它的控件。
+
+const TEXT_FIELD =
+  'input:not([type=hidden],[type=checkbox],[type=radio],[type=button],[type=submit],[type=file],[type=range],[type=color],:disabled,[readonly]),textarea:not(:disabled,[readonly])'
 
 export function ConsoleDialog({
   open,
@@ -54,19 +57,27 @@ export function ConsoleDialog({
 }) {
   const { t } = useLingui()
   const returnFocus = useFinalFocus()
+  const contentRef = useRef<HTMLDivElement>(null)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        ref={contentRef}
         className={className}
-        onOpenAutoFocus={
-          initialFocus
-            ? (event) => {
-                if (!initialFocus.current) return
-                event.preventDefault()
-                initialFocus.current.focus()
-              }
-            : undefined
-        }
+        onOpenAutoFocus={(event) => {
+          if (initialFocus) {
+            if (!initialFocus.current) return
+            event.preventDefault()
+            initialFocus.current.focus()
+            return
+          }
+          // 正文里有输入框就落到它上面：组件库默认落到第一个能聚焦的元素，也就是标题栏的关闭钮，
+          // 快打的字进不了框，回车还会把框关掉。没有输入框的对话框照旧。
+          const field = contentRef.current?.querySelector<HTMLElement>(TEXT_FIELD)
+          if (field) {
+            event.preventDefault()
+            field.focus()
+          }
+        }}
         onCloseAutoFocus={closeAutoFocus(finalFocus ?? returnFocus)}
         style={{
           ...(width ? { width: `min(${width}px, calc(100vw - 24px))` } : {}),

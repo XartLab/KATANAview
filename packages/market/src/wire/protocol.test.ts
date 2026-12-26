@@ -120,6 +120,10 @@ describe('op 表', () => {
     'account.watch': { source: 'sim' },
     'historyCache.get': {},
     'historyCache.clear': {},
+    'tradeArchive.get': {},
+    'tradeArchive.set': { instruments: ['BTCUSDT-PERP.OKX'], days: 30, capBytes: 2_000_000_000 },
+    'tradeCoverage.get': { source: 'okx', symbol: 'BTCUSDT-PERP.OKX', start: 0, end: 1 },
+    'tradeBars.get': { source: 'okx', symbol: 'BTCUSDT-PERP.OKX', ms: 300_000, tickSize: 0.1, start: 0 },
     'derivatives.watch': { symbols: [] },
   }
 
@@ -145,7 +149,13 @@ describe('op 表', () => {
   })
 
   it('本机存的历史的管理只给界面，Agent 调不了', () => {
-    for (const op of ['historyCache.get', 'historyCache.clear', 'derivatives.watch'] as const) {
+    for (const op of [
+      'historyCache.get',
+      'historyCache.clear',
+      'tradeArchive.get',
+      'tradeArchive.set',
+      'derivatives.watch',
+    ] as const) {
       expect(opAllows('ui', op), op).toBe(true)
       expect(opAllows('agent', op), op).toBe(false)
     }

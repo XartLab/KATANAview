@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Adjust, Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
 import { tradeColumnChunks } from './trade-columns.ts'
+import { encodeRecordedBars } from './recorded-bars.ts'
+import type { TradeArchiveInput, TradeArchiveStatus } from './trade-archive.ts'
 import { compressKindOf, type CompressKind } from './compress.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
@@ -39,6 +41,7 @@ import {
   type EngineOpInput,
   type EngineOpName,
 } from './engine.ts'
+import { HISTORY_MAX_RANGE_MS } from './engine-history.ts'
 import {
   isTradingOp,
   roleAllows,
@@ -101,6 +104,11 @@ export type ChannelServerOptions = {
 export type HistoryCacheControl = {
   status(): Promise<HistoryCacheStatus>
   clear(): Promise<HistoryCacheStatus>
+  /** 逐笔存档（tradeArchive.*，#1786）；没有就回「没有在存」。 */
+  trades?: {
+    status(): Promise<TradeArchiveStatus>
+    set(input: TradeArchiveInput): Promise<TradeArchiveStatus>
+  }
 }
 
 export type ChannelLimits = {
@@ -178,6 +186,13 @@ const WHEN_CONGESTED: Partial<
   'account.watch': 'end',
   // 引擎的现状每一帧都是全量：只留最新。
   'engine.watch': () => 'view',
+}
+
+/** 引擎的运行记录；没有数据目录的服务不记。 */
+function engineHistory(host: EngineHost, { from, to }: EngineOpInput<'engine.history'>) {
+  if (!host.history) throw new WireError('unavailable', '这个服务没有数据目录，不记引擎的运行状态')
+  if (to < from || to - from > HISTORY_MAX_RANGE_MS) throw new WireError('invalid_request', '一次最多看 7 天的运行记录')
+  return host.history(from, to)
 }
 
 /** 数据源上的方法没有（能力声明说有，对象上却没有）：当作不支持，不当作内部错误。 */
@@ -302,6 +317,26 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
   'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => {
     const feed = feedOf(source)
     return { trades: await method(feed.getTrades, 'getTrades').call(feed, { symbol, start, end, limit, signal }) }
+  },
+  'tradeCoverage.get': async ({ source, signal }, { symbol, start, end }) => {
+    const feed = feedOf(source)
+    return {
+      one: await method(feed.getTradeCoverage, 'getTradeCoverage').call(feed, { symbol, start, end, signal }),
+    }
+  },
+  'tradeBars.get': async ({ source, signal }, { symbol, ms, tickSize, start, end }) => {
+    const feed = feedOf(source)
+    const found = await method(feed.getTradeBars, 'getTradeBars').call(feed, {
+      symbol,
+      ms,
+      tickSize,
+      start,
+      ...(end === undefined ? {} : { end }),
+      signal,
+    })
+    if (!found) return { one: null }
+    const { head, bars } = encodeRecordedBars(found, tickSize)
+    return { head, array: bars }
   },
   'liquidations.get': async ({ source, signal }, { symbol, start, end, limit }) => {
     const feed = feedOf(source)
@@ -623,56 +658,58 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         }
         inFlight += 1
         const run =
-          engine === 'engine.stop'
-            ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
-            : engine === 'engine.lock.release'
-              ? host.release(input as EngineOpInput<'engine.lock.release'>)
-              : engine === 'engine.instance.confirmBudget'
-                ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
-                : engine === 'engine.instance.setBudget'
-                  ? host.setBudget(
-                      (input as EngineOpInput<'engine.instance.setBudget'>).id,
-                      (input as EngineOpInput<'engine.instance.setBudget'>).budget,
-                    )
-                  : engine === 'engine.instance.setLimits'
-                    ? host.setLimits(
-                        (input as EngineOpInput<'engine.instance.setLimits'>).id,
-                        input as EngineOpInput<'engine.instance.setLimits'>,
+          engine === 'engine.history'
+            ? engineHistory(host, input as EngineOpInput<'engine.history'>)
+            : engine === 'engine.stop'
+              ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
+              : engine === 'engine.lock.release'
+                ? host.release(input as EngineOpInput<'engine.lock.release'>)
+                : engine === 'engine.instance.confirmBudget'
+                  ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
+                  : engine === 'engine.instance.setBudget'
+                    ? host.setBudget(
+                        (input as EngineOpInput<'engine.instance.setBudget'>).id,
+                        (input as EngineOpInput<'engine.instance.setBudget'>).budget,
                       )
-                    : engine === 'engine.instance.confirmLimits'
-                      ? host.confirmLimits(
-                          (input as EngineOpInput<'engine.instance.confirmLimits'>).id,
-                          (input as EngineOpInput<'engine.instance.confirmLimits'>).fields,
-                          (input as EngineOpInput<'engine.instance.confirmLimits'>).expected,
+                    : engine === 'engine.instance.setLimits'
+                      ? host.setLimits(
+                          (input as EngineOpInput<'engine.instance.setLimits'>).id,
+                          input as EngineOpInput<'engine.instance.setLimits'>,
                         )
-                      : engine === 'engine.instance.cancelLimits'
-                        ? host.cancelLimits(
-                            (input as EngineOpInput<'engine.instance.cancelLimits'>).id,
-                            (input as EngineOpInput<'engine.instance.cancelLimits'>).fields,
+                      : engine === 'engine.instance.confirmLimits'
+                        ? host.confirmLimits(
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).id,
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).fields,
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).expected,
                           )
-                        : engine === 'engine.preview'
-                          ? host.preview(input as EngineOpInput<'engine.preview'>)
-                          : engine === 'engine.catalog'
-                            ? host.catalog()
-                            : engine === 'engine.instance.create'
-                              ? host.create(input as EngineOpInput<'engine.instance.create'>)
-                              : engine === 'engine.instance.setParams'
-                                ? host.setParams(
-                                    (input as EngineOpInput<'engine.instance.setParams'>).id,
-                                    (input as EngineOpInput<'engine.instance.setParams'>).params,
-                                  )
-                                : engine === 'engine.instance.adoptPosition' ||
-                                    engine === 'engine.instance.leavePosition'
-                                  ? host.claim(
-                                      ENGINE_CLAIM_OPS[engine],
-                                      (input as EngineOpInput<typeof engine>).id,
-                                      (input as EngineOpInput<typeof engine>).positions,
+                        : engine === 'engine.instance.cancelLimits'
+                          ? host.cancelLimits(
+                              (input as EngineOpInput<'engine.instance.cancelLimits'>).id,
+                              (input as EngineOpInput<'engine.instance.cancelLimits'>).fields,
+                            )
+                          : engine === 'engine.preview'
+                            ? host.preview(input as EngineOpInput<'engine.preview'>)
+                            : engine === 'engine.catalog'
+                              ? host.catalog()
+                              : engine === 'engine.instance.create'
+                                ? host.create(input as EngineOpInput<'engine.instance.create'>)
+                                : engine === 'engine.instance.setParams'
+                                  ? host.setParams(
+                                      (input as EngineOpInput<'engine.instance.setParams'>).id,
+                                      (input as EngineOpInput<'engine.instance.setParams'>).params,
                                     )
-                                  : host.instance(
-                                      ENGINE_INSTANCE_OPS[engine],
-                                      (input as EngineOpInput<'engine.instance.pause'>).id,
-                                      stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                                    )
+                                  : engine === 'engine.instance.adoptPosition' ||
+                                      engine === 'engine.instance.leavePosition'
+                                    ? host.claim(
+                                        ENGINE_CLAIM_OPS[engine],
+                                        (input as EngineOpInput<typeof engine>).id,
+                                        (input as EngineOpInput<typeof engine>).positions,
+                                      )
+                                    : host.instance(
+                                        ENGINE_INSTANCE_OPS[engine],
+                                        (input as EngineOpInput<'engine.instance.pause'>).id,
+                                        stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                                      )
         run.then(
           (result) => {
             inFlight -= 1
@@ -701,10 +738,23 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         end(id)
         return
       }
-      if (opName === 'historyCache.get' || opName === 'historyCache.clear') {
+      if (
+        opName === 'historyCache.get' ||
+        opName === 'historyCache.clear' ||
+        opName === 'tradeArchive.get' ||
+        opName === 'tradeArchive.set'
+      ) {
         const cache = options.historyCache
         if (!cache) throw new WireError('unavailable', '本机服务没有回放历史缓存')
-        const run = opName === 'historyCache.clear' ? cache.clear() : cache.status()
+        const none: TradeArchiveStatus = { available: false }
+        const run: Promise<HistoryCacheStatus | TradeArchiveStatus> =
+          opName === 'historyCache.clear'
+            ? cache.clear()
+            : opName === 'historyCache.get'
+              ? cache.status()
+              : opName === 'tradeArchive.get'
+                ? (cache.trades?.status() ?? Promise.resolve(none))
+                : (cache.trades?.set(params as OpParams<'tradeArchive.set'>) ?? Promise.resolve(none))
         inFlight += 1
         run.then(
           (result) => {
