@@ -61,6 +61,7 @@
   },
   "dependencies": {
     "@katanaview/chart": "workspace:^",
+    "@katanaview/rfq-core": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {

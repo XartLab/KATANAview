@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Root public entry for @katanaview/rfq-core (zero Node, zero DOM).
+
+export {
+  addDecimal,
+  applySpreadToFixBps,
+  compareDecimal,
+  divDecimal,
+  divRoundHalfEven,
+  formatDecimal,
+  mulDecimal,
+  parseDecimal,
+  signedCostAmount,
+  signedCostBps,
+  subDecimal,
+} from './decimal-math.ts'
+export {
+  compareRfqQuotes,
+  type QuoteRejectionReason,
+  type RankedRfqQuote,
+  type RejectedRfqQuote,
+  type RfqQuoteComparisonResult,
+} from './quote-comparator.ts'
+export {
+  evaluateBasketFixing,
+  evaluateSpreadToFix,
+  selectVisibleFixing,
+  type BasketFixingSummary,
+  type BasketLegFixResult,
+  type SpreadToFixPublishedValuation,
+  type SpreadToFixUnknownValuation,
+  type SpreadToFixValuation,
+} from './spread-to-fix.ts'
+export {
+  prepareRfqAuthorization,
+  verifyPreConfirmInvariants,
+  type LiveAuthorizationState,
+  type PrepareRfqAuthorizationInput,
+} from './authorization-gate.ts'
+export {
+  buildReceiptIdempotencyKey,
+  computeConfirmedOtcPositionSummary,
+  reconcileRfqReceipts,
+  type ConfirmedOtcPositionSummary,
+  type ReconciledLegState,
+  type ReconciledRfqBasket,
+} from './receipt-reconciler.ts'
+export {
+  analyzeRfqTca,
+  type AnalyzeRfqTcaInput,
+  type IneligibleBetterQuoteNote,
+  type RfqLegTcaRow,
+  type RfqTcaBucketValue,
+  type RfqTcaReconcileResidual,
+  type RfqTcaReport,
+} from './rfq-tca.ts'
+export {
+  allocateRfqReceipt,
+  applySettlementUpdate,
+  summarizeCounterpartyCredit,
+  toLedgerCashflowEntries,
+  type AllocatedLegSlice,
+  type CounterpartyCreditExposure,
+  type RfqAllocationResult,
+  type RfqLedgerCashflowProjection,
+} from './allocation-settlement.ts'
+export {
+  fixingPublicationSchema,
+  parseFixingPublication,
+  parseProviderCapabilities,
+  parseRfqExecutionReceipt,
+  parseRfqQuote,
+  parseRfqRequest,
+  rfqExecutionReceiptSchema,
+  rfqLegReceiptSchema,
+  rfqLegSpecSchema,
+  rfqProductKindSchema,
+  rfqProductSupportStatusSchema,
+  rfqProviderCapabilitiesSchema,
+  rfqQuoteLegSchema,
+  rfqQuoteSchema,
+  rfqRequestSchema,
+  spreadToFixSpecSchema,
+} from './schemas.ts'
+export type {
+  AllocationTarget,
+  FixingPublication,
+  OptionGreeksSnapshot,
+  OptionLegDetails,
+  OptionRight,
+  PendingAuthorizationAction,
+  RfqDecision,
+  RfqExecutionReceipt,
+  RfqLegReceipt,
+  RfqLegReceiptStatus,
+  RfqLegSpec,
+  RfqProductKind,
+  RfqProductSupportStatus,
+  RfqProtocolKind,
+  RfqProviderAdapter,
+  RfqProviderCapabilities,
+  RfqProviderCategory,
+  RfqQuote,
+  RfqQuoteLeg,
+  RfqQuoteMode,
+  RfqQuoteStatus,
+  RfqRequest,
+  RfqSettlementStatus,
+  RfqSide,
+  SettlementRecord,
+  SpreadToFixSpec,
+} from './types.ts'

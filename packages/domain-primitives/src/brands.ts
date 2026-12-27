@@ -161,3 +161,60 @@ export function subScaledDecimal8(a: ScaledDecimal8, b: ScaledDecimal8): Result<
   }
   return ok(diff as ScaledDecimal8)
 }
+
+export type RfqRequestId = Brand<string, 'RfqRequestId'>
+export type RfqQuoteId = Brand<string, 'RfqQuoteId'>
+export type LpId = Brand<string, 'LpId'>
+export type BenchmarkId = Brand<string, 'BenchmarkId'>
+export type BasketId = Brand<string, 'BasketId'>
+export type ReceiptId = Brand<string, 'ReceiptId'>
+export type AllocationId = Brand<string, 'AllocationId'>
+export type SettlementId = Brand<string, 'SettlementId'>
+export type BasisPoints = Brand<number, 'BasisPoints'>
+
+export function asRfqRequestId(raw: string): Result<RfqRequestId, TradingError> {
+  const checked = validateNonEmptyId(raw, 'rfqRequestId')
+  return checked.ok ? ok(checked.value as RfqRequestId) : checked
+}
+
+export function asRfqQuoteId(raw: string): Result<RfqQuoteId, TradingError> {
+  const checked = validateNonEmptyId(raw, 'rfqQuoteId')
+  return checked.ok ? ok(checked.value as RfqQuoteId) : checked
+}
+
+export function asLpId(raw: string): Result<LpId, TradingError> {
+  const checked = validateNonEmptyId(raw, 'lpId')
+  return checked.ok ? ok(checked.value as LpId) : checked
+}
+
+export function asBenchmarkId(raw: string): Result<BenchmarkId, TradingError> {
+  const checked = validateNonEmptyId(raw, 'benchmarkId')
+  return checked.ok ? ok(checked.value as BenchmarkId) : checked
+}
+
+export function asBasketId(raw: string): Result<BasketId, TradingError> {
+  const checked = validateNonEmptyId(raw, 'basketId')
+  return checked.ok ? ok(checked.value as BasketId) : checked
+}
+
+export function asReceiptId(raw: string): Result<ReceiptId, TradingError> {
+  const checked = validateNonEmptyId(raw, 'receiptId')
+  return checked.ok ? ok(checked.value as ReceiptId) : checked
+}
+
+export function asAllocationId(raw: string): Result<AllocationId, TradingError> {
+  const checked = validateNonEmptyId(raw, 'allocationId')
+  return checked.ok ? ok(checked.value as AllocationId) : checked
+}
+
+export function asSettlementId(raw: string): Result<SettlementId, TradingError> {
+  const checked = validateNonEmptyId(raw, 'settlementId')
+  return checked.ok ? ok(checked.value as SettlementId) : checked
+}
+
+export function asBasisPoints(value: number): Result<BasisPoints, TradingError> {
+  if (!Number.isFinite(value) || Math.abs(value) > 100_000) {
+    return err(tradingError('INVALID_PRICE', 'Basis points must be finite and within [-100000, 100000]', 'bps'))
+  }
+  return ok(value as BasisPoints)
+}

@@ -15,6 +15,14 @@ export type TradingErrorCode =
   | 'SCHEMA_MISMATCH'
   | 'TRANSPORT_TIMEOUT'
   | 'VENUE_ERROR'
+  | 'RFQ_UNAVAILABLE'
+  | 'QUOTE_EXPIRED'
+  | 'QUOTE_NOT_COMPARABLE'
+  | 'QUOTE_QTY_INSUFFICIENT'
+  | 'PERMISSION_CHANGED'
+  | 'IDEMPOTENCY_CONFLICT'
+  | 'FIXING_NOT_PUBLISHED'
+  | 'INCOMPLETE_BASKET_FIXING'
 
 export interface TradingError {
   readonly code: TradingErrorCode

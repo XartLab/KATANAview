@@ -24,7 +24,9 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@katanaview/domain-primitives": "workspace:*",
     "@katanaview/ledger": "workspace:*",
+    "@katanaview/rfq-core": "workspace:*",
     "@tanstack/store": "0.11.3"
   }
 }

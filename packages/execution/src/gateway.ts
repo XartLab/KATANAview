@@ -60,6 +60,8 @@ import { createOrderSubmit } from './gateway/order-submit.ts'
 import { createOrderCancelClose } from './gateway/order-cancel-close.ts'
 import { createProtectionBrackets } from './gateway/protection-brackets.ts'
 import { createPendingAndAccounts } from './gateway/pending-and-accounts.ts'
+import { createGatewayRfqIntake, type GatewayRfqController } from './gateway/rfq-intake.ts'
+import type { EpochMs } from '@katanaview/domain-primitives'
 
 export {
   TRADE_LOCK_KEY,
@@ -974,6 +976,17 @@ export function createGateway(deps: GatewayDeps) {
     },
     /** 场所回报写入（交易所账户的账户、委托、成交、持仓对齐，#1459）。 */
     reports,
+    /** Institutional OTC RFQ single-entrance authorization and receipt intake (#2629, #2445). */
+    rfq: createGatewayRfqIntake({
+      isTradeLocked: lockEngaged,
+      checkAccountRisk: (accountId: string): string | null => {
+        const account = accountOf(accountId)
+        if (!account) return 'Account not found in execution gateway'
+        const riskView = guard.view(account)
+        return riskView.limits.some((item) => item.status.state === 'breached') ? 'Account risk limit breached' : null
+      },
+      nowMs: () => at(deps) as EpochMs,
+    }),
     dispose() {
       if (poll) clearInterval(poll)
       stopWatchingReplay()
@@ -987,5 +1000,5 @@ export function createGateway(deps: GatewayDeps) {
 
 /** Execution gateway instance type. */
 export type ExecutionGateway = ReturnType<typeof createGateway>
-export type { AccountRiskView, ClosePositionOptions, MaintenanceBracket, MarginRules }
+export type { AccountRiskView, ClosePositionOptions, GatewayRfqController, MaintenanceBracket, MarginRules }
 

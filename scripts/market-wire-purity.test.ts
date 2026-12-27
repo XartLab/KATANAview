@@ -37,7 +37,7 @@ describe('线上约定（market/wire）不带 Node 与 DOM', () => {
     // 引入只有同目录、品种类型（import type）、图表包类型、zod 和把 zod 转成 JSON Schema 的 zod-to-json-schema（数据集的参数，dataset.ts）。
     // 图表包的单笔大小算法 order-tally 也算：它自己不碰 Node 与 DOM，服务和图表共用。
     for (const [, path] of text.matchAll(/from '([^.][^']*)'/g))
-      expect(['zod', 'zod-to-json-schema', '@katanaview/chart/datafeed', '@katanaview/chart/order-tally']).toContain(
+      expect(['zod', 'zod-to-json-schema', '@katanaview/chart/datafeed', '@katanaview/chart/order-tally', '@katanaview/rfq-core']).toContain(
         path,
       )
   })
