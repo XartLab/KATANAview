@@ -56,7 +56,10 @@ export class FootprintGpuHost {
   private readonly stats: FootprintGpuStats = { backend: '', frames: 0, builds: 0, lastBuildMs: 0 }
 
   /** wake：GPU 层准备好了（或失败了），宿主该重画一帧。 */
-  constructor(private readonly wake: () => void) {}
+  private readonly wake: () => void
+  constructor(wake: () => void) {
+    this.wake = wake
+  }
 
   /** 网页字体载完、画法参数全变：图集与实例都作废。 */
   reset() {

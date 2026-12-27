@@ -26,11 +26,7 @@ import {
   type WebGpuComputePipelineLike,
   type WebGpuDeviceLike,
 } from './compute-engine'
-import {
-  CLUSTER_SCAN_WGSL,
-  FOOTPRINT_CULL_WGSL,
-  HEATMAP_NORMALIZE_WGSL,
-} from './shaders/wgsl-sources'
+import { CLUSTER_SCAN_WGSL, FOOTPRINT_CULL_WGSL, HEATMAP_NORMALIZE_WGSL } from './shaders/wgsl-sources'
 
 interface RecordedDispatch {
   readonly label: string
@@ -75,7 +71,10 @@ function createMockGpuHarness(): MockGpuHarness {
   }
 
   let currentLabel = ''
-  const bindGroupEntries = new Map<WebGpuBindGroupLike, readonly { readonly binding: number; readonly resource: { readonly buffer: WebGpuBufferLike } }[]>()
+  const bindGroupEntries = new Map<
+    WebGpuBindGroupLike,
+    readonly { readonly binding: number; readonly resource: { readonly buffer: WebGpuBufferLike } }[]
+  >()
 
   const device: WebGpuDeviceLike = {
     queue: {
@@ -144,7 +143,7 @@ function createMockGpuHarness(): MockGpuHarness {
                 buffers.get(entries[2].resource.buffer)!.set(new Uint8Array(out.buffer))
               } else if (currentLabel === 'cluster_scan_pass') {
                 const u = new DataView(buffers.get(entries[0].resource.buffer)!.buffer)
-                const cells = buffers.get(entries[1].resource.buffer)!.buffer
+                const cells = buffers.get(entries[1].resource.buffer)!.buffer as ArrayBuffer
                 const res = scanClustersCpu(cells, {
                   cellCount: u.getUint32(0, true),
                   maxMatches: u.getUint32(4, true),
@@ -241,11 +240,7 @@ describe('WebGpuComputeEngine mock GPU & CPU fallback parity', () => {
     const harness = createMockGpuHarness()
     const engine = await WebGpuComputeEngine.create({ device: harness.device })
     expect(engine.getBackend()).toBe('webgpu')
-    expect(harness.createdShaders).toEqual([
-      'heatmap_normalize.wgsl',
-      'cluster_scan.wgsl',
-      'footprint_cull.wgsl',
-    ])
+    expect(harness.createdShaders).toEqual(['heatmap_normalize.wgsl', 'cluster_scan.wgsl', 'footprint_cull.wgsl'])
 
     const width = 4
     const height = 4

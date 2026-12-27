@@ -3,11 +3,7 @@
 // Self-contained structural WebGPU types avoid requiring ambient @webgpu/types globals in tsc.
 
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN } from '../model/heat-grid'
-import {
-  CLUSTER_SCAN_WGSL,
-  FOOTPRINT_CULL_WGSL,
-  HEATMAP_NORMALIZE_WGSL,
-} from './shaders/wgsl-sources'
+import { CLUSTER_SCAN_WGSL, FOOTPRINT_CULL_WGSL, HEATMAP_NORMALIZE_WGSL } from './shaders/wgsl-sources'
 
 export const GPU_BUFFER_USAGE = {
   MAP_READ: 0x0001,
@@ -135,7 +131,9 @@ export interface WebGpuAdapterLike {
 }
 
 export interface WebGpuNavigatorLike {
-  requestAdapter(options?: { readonly powerPreference?: 'high-performance' | 'low-power' }): Promise<WebGpuAdapterLike | null>
+  requestAdapter(options?: {
+    readonly powerPreference?: 'high-performance' | 'low-power'
+  }): Promise<WebGpuAdapterLike | null>
 }
 
 export type ComputeBackendKind = 'webgpu' | 'cpu'
@@ -214,15 +212,14 @@ export interface IndirectCullDispatch {
   readonly params: FootprintCullParams
 }
 
-interface NavigatorWithGpu extends Navigator {
-  readonly gpu?: WebGpuNavigatorLike
-}
+/** 只认这里用到的那一小块 WebGPU 接口；TS 自带的 navigator.gpu 类型更大，不能在它上面 extends。 */
+type NavigatorWithGpu = { readonly gpu?: WebGpuNavigatorLike }
 
 function getNavigatorGpu(): WebGpuNavigatorLike | null {
   if (typeof navigator === 'undefined' || navigator === null) {
     return null
   }
-  const maybe = (navigator as NavigatorWithGpu).gpu
+  const maybe = (navigator as unknown as NavigatorWithGpu).gpu
   if (!maybe || typeof maybe.requestAdapter !== 'function') {
     return null
   }
@@ -339,10 +336,7 @@ function normalizeAmountCpu(
 }
 
 /** Deterministic CPU fallback matching heatmap_normalize.wgsl. */
-export function normalizeHeatmapTileCpu(
-  rawTile: Float32Array,
-  params: HeatmapNormalizeParams,
-): Float32Array {
+export function normalizeHeatmapTileCpu(rawTile: Float32Array, params: HeatmapNormalizeParams): Float32Array {
   const width = params.width ?? HEAT_TILE_COLUMNS
   const height = params.height ?? HEAT_ROWS
   const gamma = params.gamma ?? 1.0
@@ -591,10 +585,7 @@ export class WebGpuComputeEngine {
   }
 
   /** Normalizes a 128x256 HeatTile and computes terrain heights + surface normals. */
-  async normalizeHeatmapTile(
-    rawTile: Float32Array,
-    params: HeatmapNormalizeParams,
-  ): Promise<Float32Array> {
+  async normalizeHeatmapTile(rawTile: Float32Array, params: HeatmapNormalizeParams): Promise<Float32Array> {
     if (!this.device || !this.heatmapPipeline) {
       return normalizeHeatmapTileCpu(rawTile, params)
     }
@@ -735,9 +726,7 @@ export class WebGpuComputeEngine {
       const overflowCount = counterView[1] ?? 0
       const kept = Math.min(totalMatches, params.maxMatches)
       const matchIndices =
-        kept > 0
-          ? new Uint32Array(readMatchesBuf.getMappedRange(0, kept * 4).slice(0))
-          : new Uint32Array(0)
+        kept > 0 ? new Uint32Array(readMatchesBuf.getMappedRange(0, kept * 4).slice(0)) : new Uint32Array(0)
       readCounterBuf.unmap()
       readMatchesBuf.unmap()
 
@@ -801,10 +790,7 @@ export class WebGpuComputeEngine {
   }
 
   /** Frustum-culls packed 16-float footprint instances with readback (or CPU fallback). */
-  async cullFootprintInstances(
-    srcInstances: Float32Array,
-    params: FootprintCullParams,
-  ): Promise<FootprintCullResult> {
+  async cullFootprintInstances(srcInstances: Float32Array, params: FootprintCullParams): Promise<FootprintCullResult> {
     if (!this.device || !this.cullPipeline || params.instanceCount === 0) {
       return cullFootprintInstancesCpu(srcInstances, params)
     }
@@ -825,10 +811,7 @@ export class WebGpuComputeEngine {
       label: 'footprint_cull_indirect',
       size: DRAW_INDIRECT_BYTES,
       usage:
-        GPU_BUFFER_USAGE.STORAGE |
-        GPU_BUFFER_USAGE.INDIRECT |
-        GPU_BUFFER_USAGE.COPY_SRC |
-        GPU_BUFFER_USAGE.COPY_DST,
+        GPU_BUFFER_USAGE.STORAGE | GPU_BUFFER_USAGE.INDIRECT | GPU_BUFFER_USAGE.COPY_SRC | GPU_BUFFER_USAGE.COPY_DST,
     })
     const readDstBuf = device.createBuffer({
       label: 'footprint_cull_dst_read',

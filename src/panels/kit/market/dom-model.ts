@@ -122,10 +122,12 @@ export class TradeTally {
    */
   private saved: { byTick: Map<number, Tally>; recent: Recent[]; last: LastTrade | null } | null = null
 
-  constructor(
-    readonly tick: number,
-    readonly retention = 0,
-  ) {}
+  readonly tick: number
+  readonly retention: number
+  constructor(tick: number, retention = 0) {
+    this.tick = tick
+    this.retention = retention
+  }
 
   /**
    * touch 是这批成交到达时盘口的买一卖一。数据源给了成交前的买一卖一（trade.before，撮合顺序里算好的）就用它，

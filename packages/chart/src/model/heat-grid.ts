@@ -37,10 +37,12 @@ export class HeatGrid {
   latest: number | null = null
 
   /** columnMs：一列多长（毫秒）；maxSpans：最多留几段时间（每段 HEAT_TILE_COLUMNS 列），多了丢最老的。 */
-  constructor(
-    readonly columnMs: number,
-    readonly maxSpans: number,
-  ) {}
+  readonly columnMs: number
+  readonly maxSpans: number
+  constructor(columnMs: number, maxSpans: number) {
+    this.columnMs = columnMs
+    this.maxSpans = maxSpans
+  }
 
   columnOf(time: number): number {
     return Math.floor(time / this.columnMs)
