@@ -23,6 +23,7 @@ import {
   parseCapDraft,
   timeLeft,
 } from './run-center-model'
+import { changedExits, exitDraftOf, exitSummary, parseExitDraft, stepRows } from './exit-limits-model'
 
 // 实例的单笔与持仓名义上限、启动预估：模型函数和实例卡各状态的静态渲染。数都来自快照和引擎的回答。
 
@@ -248,5 +249,92 @@ describe('启动预估', () => {
     expect(preview({ ...PREVIEW, estimate: null, reason: '历史 K 线不够 (只有 3 根), 预估不了' })).toContain(
       '历史 K 线不够 (只有 3 根), 预估不了',
     )
+  })
+})
+
+describe('出场设置', () => {
+  const none = {
+    maxNotional: '1000',
+    maxPositionNotional: '2000',
+    drawdownStop: null,
+    maxConsecutiveLosses: null,
+    lossPauseMinutes: null,
+    maxHoldMinutes: null,
+    takeProfitSteps: null,
+  }
+
+  it('百分数和引擎的小数串互换只挪小数点；读不懂的不猜', () => {
+    const rows = [
+      { gain: '5', fraction: '50' },
+      { gain: '12.5', fraction: '100' },
+    ]
+    expect(parseExitDraft({ ...exitDraftOf(undefined), takeProfitSteps: rows }).values.takeProfitSteps).toBe(
+      '0.05:0.5,0.125:1',
+    )
+    expect(stepRows('0.05:0.5,0.125:1')).toEqual(rows)
+    expect(stepRows('1e-2:1')).toBeNull()
+  })
+
+  it('笔数和分钟要一起填；整数项只收正整数', () => {
+    const draft = { ...exitDraftOf(undefined), maxConsecutiveLosses: '3', maxHoldMinutes: '1.5' }
+    expect(Object.keys(parseExitDraft(draft).errors).sort()).toEqual(['lossPauseMinutes', 'maxHoldMinutes'])
+  })
+
+  it('只发改了的；清空是撤掉；旧引擎没有的项不发；写法不同不算改', () => {
+    const own = { ...none, maxHoldMinutes: '240', takeProfitSteps: '0.10:0.50' }
+    expect(changedExits(exitDraftOf(own), own)).toEqual({})
+    expect(changedExits({ ...exitDraftOf(own), maxHoldMinutes: '' }, own)).toEqual({ maxHoldMinutes: null })
+    const legacy = { maxNotional: null, maxPositionNotional: null, drawdownStop: null }
+    expect(changedExits({ ...exitDraftOf(undefined), maxHoldMinutes: '5' }, legacy)).toEqual({})
+  })
+
+  it('实例卡写引擎读回的设置；改限额表单对旧引擎直说不支持', () => {
+    const limits = { ...none, maxConsecutiveLosses: '3', lossPauseMinutes: '60', takeProfitSteps: '0.05:0.5' }
+    expect(exitSummary(limits)).toEqual(['连亏 3 笔暂停开仓 60 分钟', '分批止盈：盈利 5% 卖 50%'])
+    expect(status(instance(), strategy({ limits }))).toContain('连亏 3 笔暂停开仓 60 分钟')
+    const legacy = { maxNotional: null, maxPositionNotional: null, drawdownStop: null }
+    const form = (own: NonNullable<EngineInstance['ownLimits']>) =>
+      render(<InstanceLimitsForm instance={instance({ ownLimits: own })} realMoney store={store} />)
+    expect(form(legacy)).toContain('引擎版本旧，不支持这几项')
+    expect(form(legacy)).not.toContain('aria-label="最长持仓分钟数"')
+    expect(form(none)).toContain('aria-label="最长持仓分钟数"')
+  })
+
+  it('两项一起撤的待生效并成一行', () => {
+    const pending = (field: 'maxConsecutiveLosses' | 'lossPauseMinutes') => ({
+      field,
+      value: null,
+      confirmableAt: 0,
+      expiresAt: 3600_000,
+    })
+    const row = instance({ limitsPending: [pending('maxConsecutiveLosses'), pending('lossPauseMinutes')] })
+    const html = status(row, undefined, 1)
+    expect(html.match(/确认放宽<\/button>/g)).toHaveLength(1)
+    expect(html).toContain('连亏几笔后暂停和连亏暂停分钟数')
+  })
+
+  it('出场实时状态：倒计时、没设与开仓时间不明分开说；旧引擎什么都不写；不支持分批止盈的不给填', () => {
+    const hold = (maxHoldUntil: number | null) => [
+      { instrumentId: 'BTC-USDT-SWAP.OKX', maxHoldUntil, takeProfitDone: 1 },
+    ]
+    const limits = { ...none, maxHoldMinutes: '240', takeProfitSteps: '0.05:0.5,0.1:0.5' }
+    const live = status(instance({ consecutiveLosses: 2, holdings: hold(90 * 60_000) }), strategy({ limits }))
+    expect(live).toContain('现在连亏 2 笔')
+    expect(live).toContain('还有 1 小时 30 分钟 到最长持仓时间')
+    expect(live).toContain('走过 1 档，共 2 档')
+    expect(status(instance({ holdings: hold(null) }), strategy({ limits }))).toContain('开仓时间不明')
+    expect(status(instance({ holdings: hold(null) }), strategy({ limits: none }))).toContain('没设最长持仓时间')
+    const old = status(instance(), strategy({ limits }))
+    expect(old).not.toContain('现在连亏')
+    expect(old).not.toContain('开仓时间不明')
+    const form = render(
+      <InstanceLimitsForm
+        instance={instance({ ownLimits: none, takeProfitSupported: false })}
+        realMoney
+        store={store}
+      />,
+    )
+    expect(form).toContain('这个策略不支持分批止盈')
+    expect(form).not.toContain('第 1 档盈利')
   })
 })

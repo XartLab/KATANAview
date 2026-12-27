@@ -254,6 +254,7 @@ describe('启动时的回测凭据', () => {
 
 describe('挂上以后核对限额', () => {
   const CAPPED = { ...REQUEST, maxNotional: '500', maxPositionNotional: '2000' }
+  const UNSET = { maxConsecutiveLosses: null, lossPauseMinutes: null, maxHoldMinutes: null, takeProfitSteps: null }
   const types = () => fake.commands.map((command) => (command as { type: string }).type)
   const start = async () => {
     fake = await startFakeEngine()
@@ -272,6 +273,7 @@ describe('挂上以后核对限额', () => {
       maxNotional: '500.5',
       maxPositionNotional: '2000',
       drawdownStop: null,
+      ...UNSET,
     })
     expect(types()).not.toContain('instance.pause')
   })
@@ -284,7 +286,7 @@ describe('挂上以后核对限额', () => {
       error: 'limits_not_applied',
       id: 'Trend-sol',
       paused: true,
-      applied: { maxNotional: null, maxPositionNotional: null, drawdownStop: null },
+      applied: { maxNotional: null, maxPositionNotional: null, drawdownStop: null, ...UNSET },
       message: expect.any(String),
     })
     await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
@@ -418,6 +420,113 @@ describe('挂上以后核对限额', () => {
     fake.push(bridgeFrame({ instances: [] }))
     await until(() => latest().snapshot?.instances.length === 0)
     expect(await bridge.create(CAPPED)).toMatchObject({ error: 'limits_not_applied', applied: null, paused: true })
+  })
+})
+
+describe('出场设置（连亏暂停、持仓超时、分批止盈）', () => {
+  const EXITS = {
+    ...REQUEST,
+    maxNotional: '500',
+    maxConsecutiveLosses: '3',
+    lossPauseMinutes: '60',
+    maxHoldMinutes: '240',
+    takeProfitSteps: '0.05:0.5,0.1:0.5',
+  }
+  const types = () => fake.commands.map((command) => (command as { type: string }).type)
+  const old = () =>
+    bridgeFrame({
+      instances: defaultInstances().map((item) => ({
+        ...item,
+        own_limits: { max_notional: null, max_position_notional: null, drawdown_stop: null },
+      })),
+    })
+
+  it('随 instance.create 按引擎的名字发，快照读回一样才算成', async () => {
+    const { bridge, latest } = await setup()
+    expect(await bridge.create(EXITS)).toMatchObject({ ok: true })
+    expect(fake.commands.at(-1)).toMatchObject({
+      max_consecutive_losses: '3',
+      loss_pause_minutes: '60',
+      max_hold_minutes: '240',
+      take_profit_steps: '0.05:0.5,0.1:0.5',
+    })
+    await until(() => latest().snapshot?.instances.at(-1)?.ownLimits?.takeProfitSteps === '0.05:0.5,0.1:0.5')
+  })
+
+  it('快照里的出场实时状态读得出来', async () => {
+    const { latest } = await setup()
+    fake.push(
+      bridgeFrame({
+        instances: [
+          {
+            ...defaultInstances()[0]!,
+            consecutive_losses: 2,
+            take_profit_supported: false,
+            holdings: [{ instrument_id: 'BTC-USDT-SWAP.OKX', max_hold_until: null, take_profit_done: 0 }],
+          },
+        ],
+      }),
+    )
+    await until(() => latest().snapshot?.instances[0]?.consecutiveLosses === 2)
+    expect(latest().snapshot?.instances[0]).toMatchObject({
+      takeProfitSupported: false,
+      holdings: [{ instrumentId: 'BTC-USDT-SWAP.OKX', maxHoldUntil: null, takeProfitDone: 0 }],
+    })
+  })
+
+  it('场上实例不带这几个键的是旧引擎：不发启动指令，点名不支持哪几项', async () => {
+    const { bridge, latest } = await setup()
+    fake.limits = 'old'
+    fake.push(old())
+    await until(() => latest().snapshot?.instances[0]?.ownLimits?.maxHoldMinutes === undefined)
+    expect(await bridge.create(EXITS)).toMatchObject({
+      ok: false,
+      error: 'limits_unsupported',
+      missing: ['maxConsecutiveLosses', 'lossPauseMinutes', 'maxHoldMinutes', 'takeProfitSteps'],
+    })
+    expect(types()).not.toContain('instance.create')
+  })
+
+  it('引擎回执说好、却没记下：暂停它，点名没记下的项', async () => {
+    const { bridge } = await setup()
+    fake.limits = 'ignored'
+    fake.push(bridgeFrame({ instances: [] }))
+    expect(await bridge.create({ ...REQUEST, maxHoldMinutes: '240' })).toMatchObject({
+      error: 'limits_not_applied',
+      missing: ['maxHoldMinutes'],
+      paused: true,
+    })
+  })
+
+  it('改设置：null 是撤掉，放宽带回 loosens，确认带现值；待生效的文字值读得出来', async () => {
+    const { bridge, latest } = await setup()
+    await bridge.create(EXITS)
+    const id = 'Trend-sol'
+    await until(() => latest().snapshot?.instances.some((item) => item.id === id) === true)
+    const values = { maxConsecutiveLosses: null, lossPauseMinutes: null }
+    expect(await bridge.setLimits(id, { values, confirmed: false })).toMatchObject({
+      ok: false,
+      loosens: ['maxConsecutiveLosses', 'lossPauseMinutes'],
+    })
+    const expected = { maxConsecutiveLosses: '3', lossPauseMinutes: '60' }
+    expect(await bridge.setLimits(id, { values, confirmed: true, expected })).toMatchObject({ ok: true })
+    expect(fake.commands.at(-1)).toMatchObject({
+      type: 'instance.limits',
+      values: { max_consecutive_losses: null, loss_pause_minutes: null },
+      expected: { max_consecutive_losses: '3', loss_pause_minutes: '60' },
+    })
+    const at = '2026-12-28T00:00:00+00:00'
+    fake.push(
+      bridgeFrame({
+        instances: [
+          {
+            ...defaultInstances()[0]!,
+            limits_pending: { take_profit_steps: { value: '0.05:1', confirmable_at: at, expires_at: at } },
+          },
+        ],
+      }),
+    )
+    await until(() => latest().snapshot?.instances[0]?.limitsPending?.[0]?.value === '0.05:1')
   })
 })
 

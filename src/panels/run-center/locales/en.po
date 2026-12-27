@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "，"
+msgstr ", "
+
 #. placeholder {0}: order.triggerPrice
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "，触发价 {0}"
@@ -18,7 +22,9 @@ msgid "，限价 {0}"
 msgstr ", limit {0}"
 
 #: src/panels/run-center/EstopReport.tsx
+#: src/panels/run-center/ExitInputs.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "、"
@@ -401,6 +407,26 @@ msgstr "{instrument}: this position has no stop order and no protection."
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · quantity {size} · average price {avgPrice}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：分批止盈走过 {done} 档，共 {total} 档"
+msgstr "{instrumentId}: {done} of {total} take-profit steps taken"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：已过最长持仓时间"
+msgstr "{instrumentId}: maximum holding time has passed"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：开仓时间不明，算不出何时平"
+msgstr "{instrumentId}: open time unknown, so the close time cannot be told"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：没设最长持仓时间"
+msgstr "{instrumentId}: no maximum holding time set"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：还有 {left} 到最长持仓时间"
+msgstr "{instrumentId}: {left} until the maximum holding time"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
@@ -1228,6 +1254,10 @@ msgstr "Recent pushes"
 msgid "最长几秒"
 msgstr "Max seconds"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "最长持仓分钟数"
+msgstr "Maximum holding minutes"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
 msgstr "High"
@@ -1264,6 +1294,10 @@ msgstr "Net P&L {currency}"
 msgid "净盈亏已扣同币种手续费"
 msgstr "Net P&L includes fees in this currency"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "出场设置（可不填）"
+msgstr "Exit rules (optional)"
+
 #. placeholder {0}: entry.sources.join(' | ')
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "出处：{0}"
@@ -1279,6 +1313,14 @@ msgstr "Faulted"
 #: src/panels/run-center/task-runs-model.ts
 msgid "出错：{said}"
 msgstr "Error: {said}"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "分批止盈"
+msgstr "Staged take-profit"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "分批止盈：{steps}"
+msgstr "Staged take-profit: {steps}"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "分组方式"
@@ -1299,6 +1341,14 @@ msgstr "Enter whole minutes"
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "初始资金"
 msgstr "Initial capital"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "删掉"
+msgstr "Remove"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "删掉第 {step} 档"
+msgstr "Remove step {step}"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/Channels.tsx
@@ -1350,6 +1400,10 @@ msgstr "At the stop the engine only allows reducing"
 msgid "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 msgstr "At the stop the engine only allows reducing and cancels unfilled entry orders; unlock it before adding to the position again"
 
+#: src/panels/run-center/ExitInputs.tsx
+msgid "加一档"
+msgstr "Add a step"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "Action"
@@ -1383,6 +1437,10 @@ msgstr "Order and position limits"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "卖"
 msgstr "Sell"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "卖出 %"
+msgstr "Sell %"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "卖单"
@@ -1759,6 +1817,10 @@ msgstr "Alert rules…"
 msgid "命令行"
 msgstr "Command line"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "和"
+msgstr " and "
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话，要重新挂"
 msgstr "Against your position and not reduce-only, so it was canceled too. If it was your take profit, place it again"
@@ -1943,6 +2005,10 @@ msgstr "Working stop {0}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "场上止损 {0}，离现价 {1}%"
 msgstr "Working stop {0}, {1}% from price"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "场上没有实例，没法事先确认引擎认不认这几项；挂上后会核对，没认就暂停它。"
+msgstr "No instance is attached, so engine support for these cannot be checked beforehand. It is checked after attaching, and the instance is paused if the engine did not take them."
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "场上没有止损单"
@@ -2646,6 +2712,10 @@ msgstr "The engine gave no reason"
 msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
 msgstr "The engine has no estimate for this strategy. Fill in both limits yourself, then start."
 
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎没照记下的出场设置：{names}。"
+msgstr "The engine did not record these exit rules: {names}. "
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎没给"
 msgstr "Not reported by the engine"
@@ -2698,6 +2768,14 @@ msgstr "Old engine version, no drawdown stop support"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "引擎版本旧，不支持回撤线：{silent}"
 msgstr "Old engine version, no drawdown stop support: {silent}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎版本旧，不支持这几项：{names}。没有启动：先升级引擎，或清空这几项再启动。"
+msgstr "This engine is too old for: {names}. Nothing was started: upgrade the engine, or clear these and start again."
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "引擎版本旧，不支持这几项：{names}。要用先升级引擎。"
+msgstr "This engine is too old for: {names}. Upgrade the engine to use them."
 
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
@@ -3135,6 +3213,10 @@ msgstr "Positions {0}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "持仓不是 U 本位，或缺合约乘数，算不出还能走多少"
 msgstr "The position is not USDT-margined or its multiplier is missing, so the remaining move cannot be computed"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "持仓超过 {hold} 分钟就平"
+msgstr "Close positions held longer than {hold} minutes"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓量"
@@ -3932,6 +4014,10 @@ msgstr "Every number, change and count must come from a dataset, with [^dataset:
 msgid "每一批都不到 5 笔，先不下结论，可以少分几项再看"
 msgstr "Every group has under 5 fills, no conclusion yet; try fewer split keys"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "每一行两个数都要填大于 0 的数"
+msgstr "Fill both numbers in each row with a number greater than 0"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
 msgstr "Gross P&L"
@@ -4156,8 +4242,8 @@ msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开�
 msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} short. Cancel it if you do not want that"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
-msgstr "The engine did not answer, so the strategy may already be running. Look for it in the run center, check both limits and the drawdown line, stop it if they are wrong, and only then start again."
+msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对限额、回撤线和出场设置，不对就停掉，再决定要不要重新启动。"
+msgstr "No answer from the engine; the strategy may have started. Look for it in the Run Center first, check its limits, drawdown stop and exit rules, stop it if they are wrong, then decide whether to start again."
 
 #: src/panels/run-center/RunLog.tsx
 msgid "没等到页面，没执行"
@@ -4347,6 +4433,10 @@ msgstr "Now"
 msgid "现在是锁着的"
 msgstr "Locked now"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "现在连亏 {losses} 笔"
+msgstr "Current losing streak: {losses}"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"
 msgstr "Active"
@@ -4399,6 +4489,18 @@ msgstr "P&L"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "盈亏构成"
 msgstr "P&L breakdown"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "盈利 {gain}% 卖 {fraction}%"
+msgstr "at {gain}% profit sell {fraction}%"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "盈利 %"
+msgstr "Profit %"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "盈利到这个百分数，卖掉当时持仓的这个比例"
+msgstr "When profit reaches this percentage, sell this share of the position held at that moment"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "监控"
@@ -4582,6 +4684,14 @@ msgstr "Trades"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "第 {index} 笔 {0}"
 msgstr "Trade {index} {0}"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "第 {step} 档卖出当时持仓 %"
+msgstr "Step {step}: share of position to sell %"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "第 {step} 档盈利 %"
+msgstr "Step {step}: profit %"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "等你认领仓位"
@@ -4784,6 +4894,10 @@ msgstr "Enter a number"
 #: src/panels/run-center/run-center-model.ts
 msgid "要填大于 0 的数"
 msgstr "Enter a number greater than 0"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "要填正整数"
+msgstr "Enter a positive integer"
 
 #: src/panels/run-center/AttentionList.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -5288,6 +5402,10 @@ msgstr "This service has no push channels, so saving will not push."
 msgid "这个服务没有推送渠道，推不了"
 msgstr "This service has no push channels, so nothing can be pushed."
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "这个策略不支持分批止盈"
+msgstr "This strategy does not support staged take-profit"
+
 #: src/panels/run-center/instance-alerts.ts
 #: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/PreviewEstimate.tsx
@@ -5393,10 +5511,26 @@ msgstr "Process restarting"
 msgid "连不上 Telegram，稍后再试"
 msgstr "Cannot reach Telegram. Try again later."
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "连亏 {losses} 笔暂停开仓 {pause} 分钟"
+msgstr "After {losses} consecutive losses, pause new entries for {pause} minutes"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "连亏几笔后暂停"
+msgstr "Pause after consecutive losses"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "连亏暂停"
 msgstr "Losing-streak pause"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "连亏暂停分钟数"
+msgstr "Pause minutes after losses"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "连亏笔数和暂停分钟要一起填，或一起留空"
+msgstr "Fill in both the loss count and the pause minutes, or leave both empty"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "连接恢复"

@@ -68,9 +68,54 @@ export const ENGINE_CAP_WIRE = {
 } as const
 export type EngineCapField = keyof typeof ENGINE_CAP_WIRE
 export const ENGINE_CAP_FIELDS = Object.keys(ENGINE_CAP_WIRE) as EngineCapField[]
-const capField = z.enum(['maxNotional', 'maxPositionNotional', 'drawdownStop'])
-const capValues = z
-  .object({ maxNotional: amount.optional(), maxPositionNotional: amount.optional(), drawdownStop: amount.optional() })
+/**
+ * 实例的出场设置（k-atana#3881）：连亏暂停（两项一起设、一起撤）、持仓超时、分批止盈。同样由引擎存、守、判放宽。
+ * 快照里不带这个键的是旧引擎，它会把 instance.create 里不认识的键悄悄丢掉。
+ */
+export const ENGINE_EXIT_WIRE = {
+  maxConsecutiveLosses: 'max_consecutive_losses',
+  lossPauseMinutes: 'loss_pause_minutes',
+  maxHoldMinutes: 'max_hold_minutes',
+  takeProfitSteps: 'take_profit_steps',
+} as const
+export type EngineExitField = keyof typeof ENGINE_EXIT_WIRE
+export const ENGINE_EXIT_FIELDS = Object.keys(ENGINE_EXIT_WIRE) as EngineExitField[]
+export const ENGINE_LIMIT_WIRE = { ...ENGINE_CAP_WIRE, ...ENGINE_EXIT_WIRE }
+export type EngineLimitField = EngineCapField | EngineExitField
+export const ENGINE_LIMIT_FIELDS: readonly EngineLimitField[] = [...ENGINE_CAP_FIELDS, ...ENGINE_EXIT_FIELDS]
+/** 正整数（笔数、分钟）与分批止盈的写法 "盈利比例:卖出比例,…"；大小和顺序对不对由引擎判。 */
+const count = z.string().regex(/^[1-9]\d{0,8}$/, 'must be a positive integer')
+const steps = z.string().min(3).max(512)
+const exitShape = {
+  maxConsecutiveLosses: count.optional(),
+  lossPauseMinutes: count.optional(),
+  maxHoldMinutes: count.optional(),
+  takeProfitSteps: steps.optional(),
+}
+/** 发给 instance.limits 的值：出场设置的 null 是撤掉。 */
+export type EngineLimitValues = Partial<Record<EngineCapField, string>> &
+  Partial<Record<EngineExitField, string | null>>
+/** 快照里实例自己的设置；出场的键缺着是引擎不认识这一项。 */
+export type EngineOwnLimits = Record<EngineCapField, string | null> & Partial<Record<EngineExitField, string | null>>
+const limitField = z.enum([
+  'maxNotional',
+  'maxPositionNotional',
+  'drawdownStop',
+  'maxConsecutiveLosses',
+  'lossPauseMinutes',
+  'maxHoldMinutes',
+  'takeProfitSteps',
+])
+const limitValues = z
+  .object({
+    maxNotional: amount.optional(),
+    maxPositionNotional: amount.optional(),
+    drawdownStop: amount.optional(),
+    maxConsecutiveLosses: count.nullable().optional(),
+    lossPauseMinutes: count.nullable().optional(),
+    maxHoldMinutes: count.nullable().optional(),
+    takeProfitSteps: steps.nullable().optional(),
+  })
   .strict()
   .refine((value) => Object.values(value).some((item) => item !== undefined), 'give at least one limit')
 
@@ -88,9 +133,9 @@ export type EnginePreviewInput = z.input<typeof enginePreviewSchema>
 
 /** 改实例上限（instance.limits）：放宽要 confirmed 加用户看到的现值 expected。 */
 export type EngineLimitsInput = {
-  values: Partial<Record<EngineCapField, string>>
+  values: EngineLimitValues
   confirmed: boolean
-  expected?: Partial<Record<EngineCapField, string>> | undefined
+  expected?: EngineLimitValues | undefined
   reason?: string | undefined
 }
 
@@ -106,6 +151,8 @@ export const engineCreateSchema = z
     maxNotional: amount.optional(),
     maxPositionNotional: amount.optional(),
     drawdownStop: amount.optional(),
+    // 出场设置，同样随 instance.create 交给引擎。
+    ...exitShape,
     // 从回测启动时带着的凭据：服务存，不发给引擎。
     launch: launchRecordSchema.optional(),
   })
@@ -144,9 +191,9 @@ export const ENGINE_OPS = {
     params: z
       .object({
         id: instanceId,
-        values: capValues,
+        values: limitValues,
         confirmed: z.boolean(),
-        expected: capValues.optional(),
+        expected: limitValues.optional(),
         reason: z.string().max(ENGINE_STOP_REASON_MAX).optional(),
       })
       .strict(),
@@ -154,12 +201,12 @@ export const ENGINE_OPS = {
   'engine.instance.confirmLimits': {
     kind: 'request',
     roles: UI,
-    params: z.object({ id: instanceId, fields: z.array(capField).min(1).max(3), expected: capValues }).strict(),
+    params: z.object({ id: instanceId, fields: z.array(limitField).min(1).max(7), expected: limitValues }).strict(),
   },
   'engine.instance.cancelLimits': {
     kind: 'request',
     roles: UI,
-    params: z.object({ id: instanceId, fields: z.array(capField).min(1).max(3).optional() }).strict(),
+    params: z.object({ id: instanceId, fields: z.array(limitField).min(1).max(7).optional() }).strict(),
   },
   'engine.preview': { kind: 'request', roles: UI, params: enginePreviewSchema },
   // 删实例：只删已停止的、从面板挂上的实例（配置文件里的由引擎拒，写明去改配置）。
@@ -340,12 +387,35 @@ type WireCaps = {
   max_notional?: string | null | undefined
   max_position_notional?: string | null | undefined
   drawdown_stop?: string | null | undefined
+  max_consecutive_losses?: string | null | undefined
+  loss_pause_minutes?: string | null | undefined
+  max_hold_minutes?: string | null | undefined
+  take_profit_steps?: string | null | undefined
 }
-const capsOf = (caps: WireCaps) => ({
+const capsOf = (caps: WireCaps): EngineOwnLimits => ({
   maxNotional: caps.max_notional ?? null,
   maxPositionNotional: caps.max_position_notional ?? null,
   drawdownStop: caps.drawdown_stop ?? null,
+  ...Object.fromEntries(
+    ENGINE_EXIT_FIELDS.flatMap((field) => {
+      const value = caps[ENGINE_EXIT_WIRE[field]]
+      return value === undefined ? [] : [[field, value]]
+    }),
+  ),
 })
+
+// 快照里出场设置的写法：引擎给字符串，整数也收。
+const exitValue = z
+  .union([z.number().int(), z.string().max(512)])
+  .transform(String)
+  .nullable()
+  .optional()
+const wireExitShape = {
+  max_consecutive_losses: exitValue,
+  loss_pause_minutes: exitValue,
+  max_hold_minutes: exitValue,
+  take_profit_steps: exitValue,
+}
 
 // 策略对最近一根 K 线的决定（k-atana#3839）：没下单看 reason。后面的数因策略和原因而异，引擎给什么带什么。
 const decisionSchema = z.object({
@@ -382,7 +452,12 @@ const strategySchema = z
     catalog_version: name.nullable().default(null),
     // 生效的单笔与持仓名义上限（节点级与实例级取紧）和策略挂不挂止损单；旧引擎不带。
     limits: z
-      .object({ max_notional: optionalNum, max_position_notional: optionalNum, drawdown_stop: optionalNum.optional() })
+      .object({
+        max_notional: optionalNum,
+        max_position_notional: optionalNum,
+        drawdown_stop: optionalNum.optional(),
+        ...wireExitShape,
+      })
       .nullable()
       .optional(),
     places_stop: z.boolean().optional(),
@@ -473,11 +548,12 @@ function pendingCaps(
   pending: Record<string, { value: string | null; confirmable_at: string; expires_at: string }> | undefined,
 ) {
   const at = (text: string) => (Number.isFinite(Date.parse(text)) ? Date.parse(text) : null)
-  const rows = ENGINE_CAP_FIELDS.flatMap((field) => {
-    const item = pending?.[ENGINE_CAP_WIRE[field]]
-    return item
-      ? [{ field, value: item.value, confirmableAt: at(item.confirmable_at), expiresAt: at(item.expires_at) }]
-      : []
+  const rows = ENGINE_LIMIT_FIELDS.flatMap((field) => {
+    const item = pending?.[ENGINE_LIMIT_WIRE[field]]
+    if (!item) return []
+    const money = (ENGINE_CAP_FIELDS as readonly string[]).includes(field)
+    const value = item.value !== null && money ? plainDecimal(item.value) : item.value
+    return [{ field, value, confirmableAt: at(item.confirmable_at), expiresAt: at(item.expires_at) }]
   })
   return rows.length > 0 ? { limitsPending: rows } : {}
 }
@@ -538,10 +614,32 @@ const instanceSchema = z
         max_notional: optionalNum.optional(),
         max_position_notional: optionalNum.optional(),
         drawdown_stop: optionalNum.optional(),
+        ...wireExitShape,
       })
       .optional(),
+    // 出场的实时状态（k-atana#4071）：连亏笔数、策略支不支持分批止盈、有自己仓位的品种的超时时刻与走到第几档。
+    // 旧引擎和没装进节点的实例不带。
+    consecutive_losses: z.number().int().nonnegative().optional().catch(undefined),
+    take_profit_supported: z.boolean().optional().catch(undefined),
+    holdings: z
+      .array(
+        z
+          .object({
+            instrument_id: name,
+            max_hold_until: ms.nullable(),
+            take_profit_done: z.number().int().nonnegative(),
+          })
+          .transform((h) => ({
+            instrumentId: h.instrument_id,
+            maxHoldUntil: h.max_hold_until,
+            takeProfitDone: h.take_profit_done,
+          })),
+      )
+      .max(100)
+      .optional()
+      .catch(undefined),
     limits_pending: z
-      .record(name, z.object({ value: optionalNum, confirmable_at: name, expires_at: name }))
+      .record(name, z.object({ value: exitValue.unwrap(), confirmable_at: name, expires_at: name }))
       .optional()
       .catch(undefined),
     // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
@@ -571,6 +669,9 @@ const instanceSchema = z
     ...(i.setup_missing?.length ? { setupMissing: i.setup_missing } : {}),
     ...(i.own_limits ? { ownLimits: capsOf(i.own_limits) } : {}),
     ...pendingCaps(i.limits_pending),
+    ...(i.consecutive_losses !== undefined ? { consecutiveLosses: i.consecutive_losses } : {}),
+    ...(i.take_profit_supported !== undefined ? { takeProfitSupported: i.take_profit_supported } : {}),
+    ...(i.holdings ? { holdings: i.holdings } : {}),
     ...(i.unrealized !== undefined ? { unrealized: i.unrealized, priceTs: i.price_ts ?? null } : {}),
     ...(i.note ? { note: i.note } : {}),
     ...(i.drawdown !== undefined ? { drawdown: i.drawdown } : {}),
@@ -922,7 +1023,7 @@ export const previewAllowsStart = (result: EnginePreviewResult | null): boolean 
 /** 改实例上限的回执：message 是引擎的话（待生效、被拒的原因）。现值从快照看，回执不当现值用。 */
 export type EngineLimitsResult =
   | { ok: true; message?: string }
-  | { ok: false; message: string; loosens?: EngineCapField[] }
+  | { ok: false; message: string; loosens?: EngineLimitField[] }
 
 // fills 分页请求 {"type":"fills","after","limit"} 的回答：引擎全部成交按 (ts_event, trade_id) 从旧到新的一页；next 为 null 是到头了。
 export const ENGINE_FILLS_PAGE = 1000
@@ -1012,6 +1113,8 @@ export type EngineCreateResult =
       message: string
       error?: 'invalid' | 'limits_unsupported' | 'unanswered' | 'limits_unsaved'
       fields?: Record<string, string>
+      /** limits_unsupported：引擎不认识的出场设置；没带是限额本身不认识。 */
+      missing?: EngineExitField[]
     }
   | {
       ok: false
@@ -1019,7 +1122,9 @@ export type EngineCreateResult =
       error: 'limits_not_applied'
       id: string
       paused: boolean
-      applied: Record<EngineCapField, string | null> | null
+      applied: EngineOwnLimits | null
+      /** 要了、引擎没照记下的出场设置。 */
+      missing?: EngineExitField[]
     }
 
 /**
@@ -1181,12 +1286,8 @@ export type EngineHost = {
   preview(input: EnginePreviewInput): Promise<EnginePreviewResult>
   /** 改实例自己的单笔与持仓名义上限、确认或取消待生效的放宽；规则全在引擎。 */
   setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>
-  confirmLimits(
-    id: string,
-    fields: EngineCapField[],
-    expected: Partial<Record<EngineCapField, string>>,
-  ): Promise<EngineLimitsResult>
-  cancelLimits(id: string, fields?: EngineCapField[]): Promise<EngineLimitsResult>
+  confirmLimits(id: string, fields: EngineLimitField[], expected: EngineLimitValues): Promise<EngineLimitsResult>
+  cancelLimits(id: string, fields?: EngineLimitField[]): Promise<EngineLimitsResult>
   /** 桥收到引擎的下单意图时交给谁（入口接线时装上，#1490）；没装就回拒。 */
   attachOrders?(gateway: EngineOrderGateway): void
   /**

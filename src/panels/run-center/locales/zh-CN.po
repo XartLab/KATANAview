@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "，"
+msgstr "，"
+
 #. placeholder {0}: order.triggerPrice
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "，触发价 {0}"
@@ -18,7 +22,9 @@ msgid "，限价 {0}"
 msgstr "，限价 {0}"
 
 #: src/panels/run-center/EstopReport.tsx
+#: src/panels/run-center/ExitInputs.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "、"
@@ -401,6 +407,26 @@ msgstr "{instrument} 这个仓位没有止损单，没有任何保护。"
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：分批止盈走过 {done} 档，共 {total} 档"
+msgstr "{instrumentId}：分批止盈走过 {done} 档，共 {total} 档"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：已过最长持仓时间"
+msgstr "{instrumentId}：已过最长持仓时间"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：开仓时间不明，算不出何时平"
+msgstr "{instrumentId}：开仓时间不明，算不出何时平"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：没设最长持仓时间"
+msgstr "{instrumentId}：没设最长持仓时间"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：还有 {left} 到最长持仓时间"
+msgstr "{instrumentId}：还有 {left} 到最长持仓时间"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
@@ -1228,6 +1254,10 @@ msgstr "最近的推送"
 msgid "最长几秒"
 msgstr "最长几秒"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "最长持仓分钟数"
+msgstr "最长持仓分钟数"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
 msgstr "最高"
@@ -1264,6 +1294,10 @@ msgstr "净盈亏 {currency}"
 msgid "净盈亏已扣同币种手续费"
 msgstr "净盈亏已扣同币种手续费"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "出场设置（可不填）"
+msgstr "出场设置（可不填）"
+
 #. placeholder {0}: entry.sources.join(' | ')
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "出处：{0}"
@@ -1279,6 +1313,14 @@ msgstr "出错"
 #: src/panels/run-center/task-runs-model.ts
 msgid "出错：{said}"
 msgstr "出错：{said}"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "分批止盈"
+msgstr "分批止盈"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "分批止盈：{steps}"
+msgstr "分批止盈：{steps}"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "分组方式"
@@ -1299,6 +1341,14 @@ msgstr "分钟数要填整数"
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "初始资金"
 msgstr "初始资金"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "删掉"
+msgstr "删掉"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "删掉第 {step} 档"
+msgstr "删掉第 {step} 档"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/Channels.tsx
@@ -1350,6 +1400,10 @@ msgstr "到线后引擎只许减仓"
 msgid "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 msgstr "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 
+#: src/panels/run-center/ExitInputs.tsx
+msgid "加一档"
+msgstr "加一档"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "动作"
@@ -1383,6 +1437,10 @@ msgstr "单笔和仓位限额"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "卖"
 msgstr "卖"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "卖出 %"
+msgstr "卖出 %"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "卖单"
@@ -1759,6 +1817,10 @@ msgstr "告警规则…"
 msgid "命令行"
 msgstr "命令行"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "和"
+msgstr "和"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话，要重新挂"
 msgstr "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话，要重新挂"
@@ -1943,6 +2005,10 @@ msgstr "场上止损 {0}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "场上止损 {0}，离现价 {1}%"
 msgstr "场上止损 {0}，离现价 {1}%"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "场上没有实例，没法事先确认引擎认不认这几项；挂上后会核对，没认就暂停它。"
+msgstr "场上没有实例，没法事先确认引擎认不认这几项；挂上后会核对，没认就暂停它。"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "场上没有止损单"
@@ -2646,6 +2712,10 @@ msgstr "引擎没有说原因"
 msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
 msgstr "引擎没有这个策略的预估，两项限额自己填好再启动。"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎没照记下的出场设置：{names}。"
+msgstr "引擎没照记下的出场设置：{names}。"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎没给"
 msgstr "引擎没给"
@@ -2698,6 +2768,14 @@ msgstr "引擎版本旧，不支持回撤线"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "引擎版本旧，不支持回撤线：{silent}"
 msgstr "引擎版本旧，不支持回撤线：{silent}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "引擎版本旧，不支持这几项：{names}。没有启动：先升级引擎，或清空这几项再启动。"
+msgstr "引擎版本旧，不支持这几项：{names}。没有启动：先升级引擎，或清空这几项再启动。"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "引擎版本旧，不支持这几项：{names}。要用先升级引擎。"
+msgstr "引擎版本旧，不支持这几项：{names}。要用先升级引擎。"
 
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
@@ -3135,6 +3213,10 @@ msgstr "持仓 {0}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "持仓不是 U 本位，或缺合约乘数，算不出还能走多少"
 msgstr "持仓不是 U 本位，或缺合约乘数，算不出还能走多少"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "持仓超过 {hold} 分钟就平"
+msgstr "持仓超过 {hold} 分钟就平"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "持仓量"
@@ -3932,6 +4014,10 @@ msgstr "每一句话里的数字、涨跌、家数都要来自数据集，句末
 msgid "每一批都不到 5 笔，先不下结论，可以少分几项再看"
 msgstr "每一批都不到 5 笔，先不下结论，可以少分几项再看"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "每一行两个数都要填大于 0 的数"
+msgstr "每一行两个数都要填大于 0 的数"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
 msgstr "毛盈亏"
@@ -4156,8 +4242,8 @@ msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开�
 msgstr "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 空仓。要不要撤由你定"
 
 #: src/panels/run-center/run-center-model.ts
-msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
-msgstr "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
+msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对限额、回撤线和出场设置，不对就停掉，再决定要不要重新启动。"
+msgstr "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对限额、回撤线和出场设置，不对就停掉，再决定要不要重新启动。"
 
 #: src/panels/run-center/RunLog.tsx
 msgid "没等到页面，没执行"
@@ -4347,6 +4433,10 @@ msgstr "现在"
 msgid "现在是锁着的"
 msgstr "现在是锁着的"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "现在连亏 {losses} 笔"
+msgstr "现在连亏 {losses} 笔"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"
 msgstr "生效"
@@ -4399,6 +4489,18 @@ msgstr "盈亏"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "盈亏构成"
 msgstr "盈亏构成"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "盈利 {gain}% 卖 {fraction}%"
+msgstr "盈利 {gain}% 卖 {fraction}%"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "盈利 %"
+msgstr "盈利 %"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "盈利到这个百分数，卖掉当时持仓的这个比例"
+msgstr "盈利到这个百分数，卖掉当时持仓的这个比例"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "监控"
@@ -4582,6 +4684,14 @@ msgstr "笔数"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "第 {index} 笔 {0}"
 msgstr "第 {index} 笔 {0}"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "第 {step} 档卖出当时持仓 %"
+msgstr "第 {step} 档卖出当时持仓 %"
+
+#: src/panels/run-center/ExitInputs.tsx
+msgid "第 {step} 档盈利 %"
+msgstr "第 {step} 档盈利 %"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "等你认领仓位"
@@ -4784,6 +4894,10 @@ msgstr "要填一个数"
 #: src/panels/run-center/run-center-model.ts
 msgid "要填大于 0 的数"
 msgstr "要填大于 0 的数"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "要填正整数"
+msgstr "要填正整数"
 
 #: src/panels/run-center/AttentionList.tsx
 #: src/panels/run-center/MonitorView.tsx
@@ -5288,6 +5402,10 @@ msgstr "这个服务没有推送渠道，存了也不会推"
 msgid "这个服务没有推送渠道，推不了"
 msgstr "这个服务没有推送渠道，推不了"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "这个策略不支持分批止盈"
+msgstr "这个策略不支持分批止盈"
+
 #: src/panels/run-center/instance-alerts.ts
 #: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/PreviewEstimate.tsx
@@ -5393,10 +5511,26 @@ msgstr "进程重启中"
 msgid "连不上 Telegram，稍后再试"
 msgstr "连不上 Telegram，稍后再试"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "连亏 {losses} 笔暂停开仓 {pause} 分钟"
+msgstr "连亏 {losses} 笔暂停开仓 {pause} 分钟"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "连亏几笔后暂停"
+msgstr "连亏几笔后暂停"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "连亏暂停"
 msgstr "连亏暂停"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "连亏暂停分钟数"
+msgstr "连亏暂停分钟数"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "连亏笔数和暂停分钟要一起填，或一起留空"
+msgstr "连亏笔数和暂停分钟要一起填，或一起留空"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "连接恢复"

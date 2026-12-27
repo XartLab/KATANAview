@@ -438,6 +438,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           exec={attachTo.engine.exec}
           linesSupported={attachTo.engine.locks !== undefined}
           accountStop={accountStopOf(attachTo.engine.drawdownGate)}
+          instanceLimits={attachTo.instances.map((item) => item.ownLimits)}
           onCreated={created}
           onOpenChange={(open) => {
             setAttaching(open)

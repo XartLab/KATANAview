@@ -13,6 +13,10 @@ import {
   engineFillsFrameSchema,
   enginePreviewFrameSchema,
   ENGINE_CAP_FIELDS,
+  ENGINE_EXIT_FIELDS,
+  ENGINE_EXIT_WIRE,
+  ENGINE_LIMIT_FIELDS,
+  ENGINE_LIMIT_WIRE,
   ENGINE_CAP_WIRE,
   ENGINE_FILLS_PAGE,
   ENGINE_BRIDGE_URL,
@@ -24,6 +28,9 @@ import {
   stopReason,
   type EngineAttachCatalog,
   type EngineCapField,
+  type EngineExitField,
+  type EngineLimitField,
+  type EngineLimitValues,
   type EngineCatalogResult,
   type EngineLimitGap,
   type EngineLimitsResult,
@@ -102,7 +109,18 @@ const wireCaps = (caps: Caps): Record<string, string> =>
       return value === undefined ? [] : [[ENGINE_CAP_WIRE[field], wireAmount(value)]]
     }),
   )
-const wireFields = (fields: readonly EngineCapField[]) => fields.map((field) => ENGINE_CAP_WIRE[field])
+/** 出场设置原样发（null 是撤掉）。 */
+const wireExits = (values: Partial<Record<EngineExitField, string | null | undefined>>) =>
+  Object.fromEntries(
+    ENGINE_EXIT_FIELDS.flatMap((field) => {
+      const value = values[field]
+      return value === undefined ? [] : [[ENGINE_EXIT_WIRE[field], value]]
+    }),
+  )
+const wireLimits = (values: EngineLimitValues) => ({ ...wireCaps(values), ...wireExits(values) })
+const wireFields = (fields: readonly EngineLimitField[]) => fields.map((field) => ENGINE_LIMIT_WIRE[field])
+const isCapField = (field: EngineLimitField): field is EngineCapField =>
+  (ENGINE_CAP_FIELDS as readonly string[]).includes(field)
 
 /** unanswered：指令发出去了，没等到回执（超时或断线），引擎可能已经照做。 */
 type CommandResult = EngineStopResult & {
@@ -538,7 +556,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   ): Promise<LimitsReply> => {
     const reply = (result: CommandResult): LimitsReply => {
       if (result.ok) return result.message ? { ok: true, message: result.message } : { ok: true }
-      const loosens = ENGINE_CAP_FIELDS.filter((field) => result.loosens?.includes(ENGINE_CAP_WIRE[field]))
+      const loosens = ENGINE_LIMIT_FIELDS.filter((field) => result.loosens?.includes(ENGINE_LIMIT_WIRE[field]))
       return {
         ok: false,
         message: result.message,
@@ -647,6 +665,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         ...(input.account ? { account: input.account } : {}),
         params: input.params,
         ...wireCaps(input),
+        ...wireExits(input),
       },
       'create',
       attachTimeoutMs,
@@ -670,10 +689,13 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     } else await seen(() => records.bound(start) !== undefined)
     const id = records.bound(start) ?? input.name
     // 回执说好不算数，看快照里引擎真记下的限额。
-    if (ENGINE_CAP_FIELDS.some((field) => input[field] !== undefined)) {
+    if (ENGINE_LIMIT_FIELDS.some((field) => input[field] !== undefined)) {
       // 已停止的那行是同名的旧实例，等新的报上来
       await seen(() => (instanceNow(id)?.state ?? 'stopped') !== 'stopped')
-      if (gapsOf(id).length > 0) {
+      // 出场设置引擎照原样记字符串；旧引擎会悄悄丢掉。
+      const own = instanceNow(id)?.ownLimits
+      const missing = ENGINE_EXIT_FIELDS.filter((field) => input[field] !== undefined && own?.[field] !== input[field])
+      if (gapsOf(id).length > 0 || missing.length > 0) {
         const applied = instanceNow(id)?.ownLimits ?? null
         const paused = await holdNew(id)
         return {
@@ -681,6 +703,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           error: 'limits_not_applied',
           id,
           applied,
+          ...(missing.length > 0 ? { missing } : {}),
           paused: paused.ok,
           message: paused.ok
             ? 'the engine did not apply the requested limits; the instance was paused'
@@ -1082,6 +1105,22 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           error: 'limits_unsupported',
           message: 'this engine does not support instance limits; upgrade it first',
         }
+      // 出场设置：看场上实例的 own_limits 带不带这个键；场上没实例时，没有 engine.locks 的一定是旧引擎，别的挂上再核对。
+      const known = running.flatMap((item) => (item.ownLimits ? [item.ownLimits] : []))
+      const missing = ENGINE_EXIT_FIELDS.filter(
+        (field) =>
+          input[field] !== undefined &&
+          (running.length > 0
+            ? known.every((own) => own[field] === undefined)
+            : view.snapshot?.engine.locks === undefined),
+      )
+      if (missing.length > 0)
+        return {
+          ok: false,
+          error: 'limits_unsupported',
+          missing,
+          message: `this engine does not support ${missing.map((field) => ENGINE_EXIT_WIRE[field]).join(', ')}; nothing was started, upgrade it first`,
+        }
       const key = `instance.create|${input.name}`
       const stillOpen = {
         ok: false as const,
@@ -1151,14 +1190,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     },
     setLimits(id, { values, confirmed, expected, reason }) {
       const trimmed = stopReason(reason)
-      return changeDemand(id, ENGINE_CAP_FIELDS, values, confirmed, (onLate) =>
+      const caps = Object.fromEntries(Object.entries(values).filter(([field]) => isCapField(field as EngineLimitField)))
+      return changeDemand(id, ENGINE_CAP_FIELDS, caps as CapChange, confirmed, (onLate) =>
         limitsCommand(
           {
             type: 'instance.limits',
             id,
-            values: wireCaps(values),
+            values: wireLimits(values),
             confirmed,
-            ...(expected ? { expected: wireCaps(expected) } : {}),
+            ...(expected ? { expected: wireLimits(expected) } : {}),
             ...(trimmed ? { reason: trimmed } : {}),
           },
           'set_limits',
@@ -1168,17 +1208,19 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     },
     confirmLimits(id, fields, expected) {
       const waiting = instanceNow(id)?.limitsPending?.filter((item) => fields.includes(item.field)) ?? []
-      const values = Object.fromEntries(waiting.map(({ field, value }) => [field, value]))
-      return changeDemand(id, fields, values, true, (onLate) =>
+      const values = Object.fromEntries(
+        waiting.flatMap(({ field, value }) => (isCapField(field) ? [[field, value]] : [])),
+      )
+      return changeDemand(id, fields.filter(isCapField), values, true, (onLate) =>
         limitsCommand(
-          { type: 'instance.limits.confirm', id, fields: wireFields(fields), expected: wireCaps(expected) },
+          { type: 'instance.limits.confirm', id, fields: wireFields(fields), expected: wireLimits(expected) },
           'confirm_limits',
           onLate,
         ),
       )
     },
     cancelLimits(id, fields) {
-      return changeDemand(id, fields ?? ENGINE_CAP_FIELDS, {}, true, (onLate) =>
+      return changeDemand(id, fields?.filter(isCapField) ?? ENGINE_CAP_FIELDS, {}, true, (onLate) =>
         limitsCommand(
           { type: 'instance.limits.cancel', id, ...(fields ? { fields: wireFields(fields) } : {}) },
           'cancel_limits',

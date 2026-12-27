@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import {
+  ENGINE_EXIT_FIELDS,
+  type EngineExitField,
+  type EngineOwnLimits,
   ENGINE_CAP_FIELDS,
   previewAllowsStart,
   type EngineAttachCatalog,
@@ -45,6 +48,7 @@ import {
   startRefusal,
   createUnanswered,
   engineTooOld,
+  exitsTooOld,
   limitsNotApplied,
   noLineText,
   researchPrefill,
@@ -52,6 +56,8 @@ import {
   type ParamDraft,
   versionLabel,
 } from './run-center-model'
+import { ExitInputs } from './ExitInputs'
+import { exitDraftOf, parseExitDraft, type ExitDraft, type ExitErrors } from './exit-limits-model'
 
 // 挂策略（k-atana attach.py）：从引擎的策略库挑一个，配品种、实例名、参数（默认值与可选值来自引擎给的 schema）、单笔与持仓名义上限（引擎给预估和建议值）和回撤线，挂上就跑。
 // 品种先取联动组里图表的品种（引擎认得的才用），否则用策略的默认品种。参数只发改过的（没改的跟着策略库的默认走）。
@@ -73,6 +79,7 @@ export function AttachStrategyForm({
   exec,
   linesSupported,
   accountStop = null,
+  instanceLimits,
   research,
   onCreated,
 }: {
@@ -91,6 +98,8 @@ export function AttachStrategyForm({
   linesSupported: boolean
   /** 账户总回撤闸的线（百分数）；没有是 null。 */
   accountStop?: string | null
+  /** 场上实例自己的设置：带不带出场的键就是引擎认不认。 */
+  instanceLimits: readonly (EngineOwnLimits | undefined)[]
   research: StrategyRunDraft | null
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
@@ -106,6 +115,11 @@ export function AttachStrategyForm({
   const [caps, setCaps] = useState<CapDraft>(capDraftOf(undefined))
   // 人改过的项不再被引擎的建议值盖掉
   const [typedCaps, setTypedCaps] = useState<readonly EngineCapField[]>([])
+  const [exits, setExits] = useState<ExitDraft>(exitDraftOf(undefined))
+  const exitsUnsupported = ENGINE_EXIT_FIELDS.filter((field) =>
+    instanceLimits.length > 0 ? instanceLimits.every((own) => own?.[field] === undefined) : !linesSupported,
+  )
+  const exitsUnknown = instanceLimits.length === 0
   const [preview, setPreview] = useState<{ context: string; request: string; result: EnginePreviewResult } | null>(null)
   // 建议值只在换了策略、品种或参数时填一次
   /** 人点了几次「重新预估」。 */
@@ -271,6 +285,7 @@ export function AttachStrategyForm({
       setUnverified(false)
       setNoLine(false)
       setCaps(capDraftOf(undefined))
+      setExits(exitDraftOf(undefined))
       setTypedCaps([])
       setPreview(null)
       setFilledFor(null)
@@ -292,8 +307,10 @@ export function AttachStrategyForm({
       withoutLine ? { ...caps, drawdownStop: '' } : caps,
       withoutLine ? SIZE_FIELDS : ENGINE_CAP_FIELDS,
     )
+    const checked = parseExitDraft(exits)
     const local: Errors = {
       ...draftErrors,
+      ...checked.errors,
       ...(required.ok ? {} : (required.errors as Errors)),
       ...(!withoutLine && caps.drawdownStop.trim() === '' ? { drawdownStop: t`填一个金额，或选「不设」` } : {}),
     }
@@ -307,6 +324,12 @@ export function AttachStrategyForm({
       ...(venue?.account ? { account: venue.account } : {}),
       params: values,
       ...(required.ok ? required.values : {}),
+      // 空着的和引擎不认识的不带
+      ...Object.fromEntries(
+        Object.entries(checked.values).filter(
+          ([field, value]) => value !== null && !exitsUnsupported.includes(field as EngineExitField),
+        ),
+      ),
       ...(research ? { launch: launchRecord(entry.paramsSchema, research, draft) } : {}),
     })
     setBusy(false)
@@ -316,7 +339,8 @@ export function AttachStrategyForm({
       return
     }
     if (result.error === 'unanswered') return setNotice(createUnanswered())
-    if (result.error === 'limits_unsupported') return setNotice(engineTooOld())
+    if (result.error === 'limits_unsupported')
+      return setNotice(result.missing ? exitsTooOld(result.missing) : engineTooOld())
     if (result.error === 'limits_unsaved') return setNotice(limitsUnsaved(result.message))
     if (result.error === 'limits_not_applied') return setNotice(limitsNotApplied(result))
     if (result.error === 'invalid' && result.fields) {
@@ -596,6 +620,21 @@ export function AttachStrategyForm({
                   <p className="kc-run-note-inline">{drawdownHelp()}</p>
                 )}
               </div>
+            </fieldset>
+            <fieldset className="kc-run-fields">
+              <legend>{t`出场设置（可不填）`}</legend>
+              <ExitInputs
+                draft={exits}
+                errors={errors as ExitErrors}
+                unsupported={exitsUnsupported}
+                onChange={(field, value) => {
+                  setExits((old) => ({ ...old, [field]: value }))
+                  for (const key of ['maxConsecutiveLosses', 'lossPauseMinutes', field]) clear(key)
+                }}
+              />
+              {exitsUnknown && exitsUnsupported.length === 0 && (
+                <p className="kc-run-note-inline">{t`场上没有实例，没法事先确认引擎认不认这几项；挂上后会核对，没认就暂停它。`}</p>
+              )}
             </fieldset>
             {differences.length > 0 && (
               <div className="kc-run-note-inline is-warn kc-run-differences" role="group" aria-label={t`跟回测的差别`}>

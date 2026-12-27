@@ -1,6 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_CAP_FIELDS, type EngineCapField, type EngineInstance } from '@katanaview/market/wire/engine'
+import {
+  ENGINE_EXIT_FIELDS,
+  type EngineExitField,
+  type EngineLimitField,
+  type EngineLimitValues,
+  ENGINE_CAP_FIELDS,
+  type EngineCapField,
+  type EngineInstance,
+} from '@katanaview/market/wire/engine'
+import { ExitInputs } from './ExitInputs'
+import {
+  changedExits,
+  exitDraftOf,
+  exitSummary,
+  exitValueText,
+  parseExitDraft,
+  type ExitDraft,
+  type ExitErrors,
+} from './exit-limits-model'
 import type { EngineStrategy } from '@katanaview/market/wire/engine'
 import { useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
@@ -12,6 +30,7 @@ import {
   capFieldName,
   SIZE_FIELDS,
   drawdownHelp,
+  exitStateLines,
   noLineText,
   engineTooOld,
   changedCaps,
@@ -23,7 +42,7 @@ import {
   type CapValues,
 } from './run-center-model'
 
-// 实例自己的单笔与持仓名义上限和回撤线（k-atana instance.limits）：引擎存、引擎守、引擎判放宽和冷却；
+// 实例自己的单笔与持仓名义上限、回撤线和出场设置（k-atana instance.limits）：引擎存、引擎守、引擎判放宽和冷却；
 // 这里显示快照里的现值，回执只用来说为什么没成、引擎说了什么。
 
 type Notice = { ok: boolean; text: string } | null
@@ -73,11 +92,17 @@ export function InstanceLimits({
           {instance.drawdown?.stop != null ? t`回撤线 ${amount(instance.drawdown.stop)}` : noLineText(accountStop)}
         </div>
       )}
+      {exitSummary(limits).map((line) => (
+        <div key={line}>{line}</div>
+      ))}
+      {exitStateLines(instance, limits, now).map((line) => (
+        <div key={line}>{line}</div>
+      ))}
       {instance.drawdown?.tripped && <p className="kc-run-note-inline is-warn">{t`回撤到线，只许减仓`}</p>}
       {strategy?.placesStop === false && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}
-      {instance.limitsPending?.map((item) => {
-        const name = capFieldName(item.field)
-        const value = item.value ?? t`不设上限`
+      {pendingRows(instance.limitsPending).map((item) => {
+        const name = item.fields.map(capFieldName).join(t`和`)
+        const value = item.value === null ? t`不设上限` : limitText(item.field, item.value)
         const cooling = item.confirmableAt === null || now < item.confirmableAt
         const until = cooling ? item.confirmableAt : item.expiresAt
         const left = until === null ? '—' : timeLeft(until, now)
@@ -94,7 +119,7 @@ export function InstanceLimits({
               aria-label={t`确认放宽 ${instance.id} ${name}`}
               onClick={() =>
                 void run(() =>
-                  store.confirmLimits(instance.id, [item.field], expectedCaps([item.field], instance.ownLimits)),
+                  store.confirmLimits(instance.id, item.fields, expectedCaps(item.fields, instance.ownLimits)),
                 )
               }
             >
@@ -105,7 +130,7 @@ export function InstanceLimits({
               variant="ghost"
               disabled={busy}
               aria-label={t`取消放宽 ${instance.id} ${name}`}
-              onClick={() => void run(() => store.cancelLimits(instance.id, [item.field]))}
+              onClick={() => void run(() => store.cancelLimits(instance.id, item.fields))}
             >
               {t`取消放宽`}
             </Button>
@@ -120,6 +145,23 @@ export function InstanceLimits({
     </div>
   )
 }
+
+type Pending = NonNullable<EngineInstance['limitsPending']>[number]
+const PAIR: readonly EngineLimitField[] = ['maxConsecutiveLosses', 'lossPauseMinutes']
+
+/** 连亏暂停两项一起撤时引擎要求一起确认：并成一行。 */
+function pendingRows(pending: EngineInstance['limitsPending']): (Pending & { fields: EngineLimitField[] })[] {
+  const all = pending ?? []
+  const removed = all.filter((item) => PAIR.includes(item.field) && item.value === null)
+  return all.flatMap((item) => {
+    if (removed.length < 2 || !removed.includes(item)) return [{ ...item, fields: [item.field] }]
+    return item === removed[0] ? [{ ...item, fields: removed.map((row) => row.field) }] : []
+  })
+}
+
+const isExit = (field: EngineLimitField): field is EngineExitField =>
+  (ENGINE_EXIT_FIELDS as readonly string[]).includes(field)
+const limitText = (field: EngineLimitField, value: string) => (isExit(field) ? exitValueText(field, value) : value)
 
 /** 两项金额输入框（启动表单和改上限的表单共用）。 */
 export function CapInputs({
@@ -182,11 +224,19 @@ export function InstanceLimitsForm({
   const { id, ownLimits } = instance
   const [draft, setDraft] = useState<CapDraft>(() => capDraftOf(ownLimits))
   const [errors, setErrors] = useState<CapValues>({})
+  const [exits, setExits] = useState<ExitDraft>(() => exitDraftOf(ownLimits))
+  const [exitErrors, setExitErrors] = useState<ExitErrors>({})
+  const unsupported = ownLimits ? ENGINE_EXIT_FIELDS.filter((field) => ownLimits[field] === undefined) : []
+  // 引擎认这一项、但这个策略做不了分批止盈
+  const noSteps =
+    instance.takeProfitSupported === false &&
+    ownLimits?.takeProfitSteps === null &&
+    !unsupported.includes('takeProfitSteps')
   const [notice, setNotice] = useState<Notice>(null)
   const [confirming, setConfirming] = useState<{
-    values: CapValues
-    loosens: EngineCapField[]
-    expected: CapValues
+    values: EngineLimitValues
+    loosens: EngineLimitField[]
+    expected: Partial<Record<EngineLimitField, string>>
   } | null>(null)
   const [busy, setBusy] = useState(false)
   // 引擎发回新的上限：草稿换成新值，提示留着。
@@ -195,9 +245,10 @@ export function InstanceLimitsForm({
   if (seen !== ownKey) {
     setSeen(ownKey)
     setDraft(capDraftOf(ownLimits))
+    setExits(exitDraftOf(ownLimits))
   }
 
-  const send = async (values: CapValues, expected?: CapValues) => {
+  const send = async (values: EngineLimitValues, expected?: Partial<Record<EngineLimitField, string>>) => {
     setBusy(true)
     setNotice(null)
     const result = await store.setLimits(id, {
@@ -217,9 +268,12 @@ export function InstanceLimitsForm({
     const required =
       instance.state === 'needs_setup' ? SIZE_FIELDS : ENGINE_CAP_FIELDS.filter((field) => ownLimits?.[field] != null)
     const parsed = parseCapDraft(draft, required)
+    const checked = parseExitDraft(exits)
+    setExitErrors(checked.errors)
     if (!parsed.ok) return setErrors(parsed.errors)
     setErrors({})
-    const values = changedCaps(parsed.values, ownLimits)
+    if (Object.keys(checked.errors).length > 0) return
+    const values = { ...changedCaps(parsed.values, ownLimits), ...changedExits(exits, ownLimits) }
     if (Object.keys(values).length === 0) return setNotice({ ok: false, text: t`没有改动` })
     void send(values)
   }
@@ -247,7 +301,21 @@ export function InstanceLimitsForm({
             setNotice(null)
           }}
         />
+        {ownLimits && (
+          <ExitInputs
+            draft={exits}
+            errors={exitErrors}
+            unsupported={unsupported}
+            hidden={noSteps ? ['takeProfitSteps'] : undefined}
+            onChange={(field, value) => {
+              setExits((old) => ({ ...old, [field]: value }))
+              setExitErrors({})
+              setNotice(null)
+            }}
+          />
+        )}
       </div>
+      {noSteps && <p className="kc-run-note-inline">{t`这个策略不支持分批止盈`}</p>}
       {instance.drawdown !== undefined && <p className="kc-run-note-inline">{drawdownHelp()}</p>}
       {instance.state === 'needs_setup' && (
         <p className="kc-run-note-inline">{t`填好后实例停在暂停，点「恢复」才开始下单。`}</p>
@@ -306,8 +374,10 @@ export function InstanceLimitsForm({
           <ul>
             {confirming?.loosens.map((field) => {
               const label = capFieldName(field)
-              const from = confirming.expected[field] ?? '—'
-              const to = confirming.values[field] ?? '—'
+              const before = confirming.expected[field]
+              const after = confirming.values[field]
+              const from = before === undefined ? '—' : limitText(field, before)
+              const to = after === null ? t`不设上限` : after === undefined ? '—' : limitText(field, after)
               return <li key={field}>{t`${label}：${from} → ${to}`}</li>
             })}
           </ul>

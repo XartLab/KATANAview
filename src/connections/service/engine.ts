@@ -4,8 +4,12 @@
 
 import { t } from '@lingui/core/macro'
 import {
-  ENGINE_CAP_FIELDS,
-  type EngineCapField,
+  ENGINE_EXIT_FIELDS,
+  ENGINE_LIMIT_FIELDS,
+  type EngineExitField,
+  type EngineLimitField,
+  type EngineLimitValues,
+  type EngineOwnLimits,
   type EngineLimitsInput,
   type EngineLimitsResult,
   type EnginePreviewInput,
@@ -83,12 +87,8 @@ export type EngineStore = {
   /** 改实例自己的单笔与持仓名义上限；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
   setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>
   /** 冷却到了的放宽再确认一次；取消还在等的放宽。 */
-  confirmLimits(
-    id: string,
-    fields: EngineCapField[],
-    expected: Partial<Record<EngineCapField, string>>,
-  ): Promise<EngineLimitsResult>
-  cancelLimits(id: string, fields: EngineCapField[]): Promise<EngineLimitsResult>
+  confirmLimits(id: string, fields: EngineLimitField[], expected: EngineLimitValues): Promise<EngineLimitsResult>
+  cancelLimits(id: string, fields: EngineLimitField[]): Promise<EngineLimitsResult>
 }
 
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
@@ -147,17 +147,35 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
   if (value?.error === 'invalid') return { ok: false, error: 'invalid', message, fields }
   if (value?.error === 'unanswered') return { ok: false, error: 'unanswered', message }
   if (value?.error === 'limits_unsaved') return { ok: false, error: 'limits_unsaved', message }
-  if (value?.error === 'limits_unsupported') return { ok: false, error: 'limits_unsupported', message }
+  const missing = Array.isArray((value as { missing?: unknown } | null)?.missing)
+    ? ENGINE_EXIT_FIELDS.filter((field) => (value as { missing: unknown[] }).missing.includes(field))
+    : []
+  const lacking = missing.length > 0 ? { missing } : {}
+  if (value?.error === 'limits_unsupported') return { ok: false, error: 'limits_unsupported', message, ...lacking }
   if (value?.error === 'limits_not_applied' && typeof value.id === 'string') {
     const raw = value.applied as Record<string, unknown> | null | undefined
-    const applied = raw
+    const applied: EngineOwnLimits | null = raw
       ? {
+          ...Object.fromEntries(
+            ENGINE_EXIT_FIELDS.flatMap((field: EngineExitField) => {
+              const got = raw[field]
+              return typeof got === 'string' || got === null ? [[field, got]] : []
+            }),
+          ),
           maxNotional: typeof raw.maxNotional === 'string' ? raw.maxNotional : null,
           maxPositionNotional: typeof raw.maxPositionNotional === 'string' ? raw.maxPositionNotional : null,
           drawdownStop: typeof raw.drawdownStop === 'string' ? raw.drawdownStop : null,
         }
       : null
-    return { ok: false, error: 'limits_not_applied', message, id: value.id, paused: value.paused === true, applied }
+    return {
+      ok: false,
+      error: 'limits_not_applied',
+      message,
+      id: value.id,
+      paused: value.paused === true,
+      applied,
+      ...lacking,
+    }
   }
   return { ok: false, message }
 }
@@ -178,7 +196,7 @@ const asLimitsResult = (body: unknown): EngineLimitsResult => {
   const message = value && typeof value.message === 'string' ? value.message : undefined
   if (value && value.ok === true) return message ? { ok: true, message } : { ok: true }
   const loosens = Array.isArray(value?.loosens)
-    ? ENGINE_CAP_FIELDS.filter((field) => (value.loosens as unknown[]).includes(field))
+    ? ENGINE_LIMIT_FIELDS.filter((field) => (value.loosens as unknown[]).includes(field))
     : []
   return { ok: false, message: message ?? t`引擎没有说原因`, ...(loosens.length > 0 ? { loosens } : {}) }
 }

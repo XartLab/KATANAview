@@ -8,7 +8,14 @@ import type { EngineState } from '../../connections/service/engine'
 import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { compareDecimal, engineAmountSchema } from '@katanaview/market/wire/engine-amount'
-import { ENGINE_CAP_FIELDS, type EngineCapField } from '@katanaview/market/wire/engine'
+import {
+  ENGINE_CAP_FIELDS,
+  type EngineCapField,
+  type EngineExitField,
+  type EngineLimitField,
+  type EngineOwnLimits,
+} from '@katanaview/market/wire/engine'
+import { exitFieldName, stepRows } from './exit-limits-model'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import type { EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type {
@@ -648,7 +655,7 @@ export function engineIdle(state: Pick<EngineState, 'view' | 'code'>): EngineIdl
 
 // ---- 实例的单笔与持仓名义上限（引擎的 instance.limits）和启动预估：引擎算、引擎守，这里只管填和显示 ----
 
-export function capFieldName(field: EngineCapField): string {
+export function capFieldName(field: EngineLimitField): string {
   switch (field) {
     case 'maxNotional':
       return t`单笔名义上限`
@@ -656,6 +663,8 @@ export function capFieldName(field: EngineCapField): string {
       return t`最大仓位（金额）`
     case 'drawdownStop':
       return t`回撤线`
+    default:
+      return exitFieldName(field)
   }
 }
 
@@ -701,7 +710,10 @@ export function changedCaps(values: CapValues, own: EngineInstance['ownLimits'])
 }
 
 /** 放宽确认时带给引擎的现值：用户眼下看到的实例自身上限。 */
-export function expectedCaps(fields: readonly EngineCapField[], own: EngineInstance['ownLimits']): CapValues {
+export function expectedCaps(
+  fields: readonly EngineLimitField[],
+  own: EngineInstance['ownLimits'],
+): Partial<Record<EngineLimitField, string>> {
   return Object.fromEntries(
     fields.flatMap((field) => {
       const value = own?.[field]
@@ -882,18 +894,26 @@ export function lockName(lock: string): string {
 /** 引擎不认识限额（预估、单笔与持仓上限）时的话：不能启动，也改不了限额。 */
 /** 启动指令发出去了、没等到引擎回话。 */
 export const createUnanswered = (): string =>
-  t`没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。`
+  t`没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对限额、回撤线和出场设置，不对就停掉，再决定要不要重新启动。`
 
 export const engineTooOld = (): string => t`引擎版本太旧，不支持限额，请先升级`
+
+export const exitsTooOld = (missing: readonly EngineExitField[]): string => {
+  const names = missing.map(exitFieldName).join(t`、`)
+  return t`引擎版本旧，不支持这几项：${names}。没有启动：先升级引擎，或清空这几项再启动。`
+}
 
 /** 挂上了但引擎没按要的限额执行：写清引擎报的是什么、服务停下它没有、接着做什么。 */
 export function limitsNotApplied(result: {
   id: string
   paused: boolean
   message: string
-  applied: Record<EngineCapField, string | null> | null
+  applied: EngineOwnLimits | null
+  missing?: EngineExitField[] | undefined
 }): string {
   const { id, message } = result
+  const names = result.missing?.map(exitFieldName).join(t`、`)
+  const lost = names ? t`引擎没照记下的出场设置：${names}。` : ''
   const applied = result.applied
     ? ENGINE_CAP_FIELDS.map(
         (field) =>
@@ -901,8 +921,10 @@ export function limitsNotApplied(result: {
       ).join(' · ')
     : t`没有报限额`
   return result.paused
-    ? t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。`
-    : t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}），替你暂停也没成功：${message}。请马上在实例列表里停止它。`
+    ? lost +
+        t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。`
+    : lost +
+        t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}），替你暂停也没成功：${message}。请马上在实例列表里停止它。`
 }
 
 /** 要求的限额存不下，没有启动。 */
@@ -967,4 +989,34 @@ export function refusedParam(reason: string, draft: Record<string, unknown>): st
     ([, value]) => typeof value === 'string' && value.length >= 6 && reason.includes(value),
   )
   return hit?.[0] ?? null
+}
+
+/** 引擎报的出场实时状态（k-atana#4071）；旧引擎不带就什么都不写。倒计时按引擎给的时刻算。 */
+export function exitStateLines(instance: EngineInstance, limits: EngineStrategy['limits'], now: number): string[] {
+  const { consecutiveLosses: losses, holdings = [], takeProfitSupported } = instance
+  const lossSet = limits?.maxConsecutiveLosses != null
+  const holdSet = limits?.maxHoldMinutes
+  const steps = limits?.takeProfitSteps == null ? null : stepRows(limits.takeProfitSteps)
+  const total = steps?.length
+  return [
+    ...(losses !== undefined && (lossSet || losses > 0) ? [t`现在连亏 ${losses} 笔`] : []),
+    ...holdings.flatMap(({ instrumentId, maxHoldUntil, takeProfitDone: done }) => {
+      const left = maxHoldUntil === null ? '' : timeLeft(maxHoldUntil, now)
+      const hold =
+        maxHoldUntil !== null
+          ? maxHoldUntil > now
+            ? t`${instrumentId}：还有 ${left} 到最长持仓时间`
+            : t`${instrumentId}：已过最长持仓时间`
+          : holdSet === null
+            ? t`${instrumentId}：没设最长持仓时间`
+            : holdSet === undefined
+              ? null
+              : t`${instrumentId}：开仓时间不明，算不出何时平`
+      const taken =
+        takeProfitSupported !== false && total !== undefined
+          ? t`${instrumentId}：分批止盈走过 ${done} 档，共 ${total} 档`
+          : null
+      return [hold, taken].filter((line) => line !== null)
+    }),
+  ]
 }
