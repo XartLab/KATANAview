@@ -350,6 +350,8 @@ export type Order = Meta & {
   triggerPxType?: TriggerPxType | null
   /** 只减仓（可选字段、不升格式版本）：止盈止损、平仓单写 true，服务重启后据此接着撮合。不写不等于「不是」，旧单没有这个字段。 */
   reduceOnly?: true
+  /** 本机永续下单时还没有报价，首笔成交前须补检保证金。 */
+  marginDeferred?: true
   /** 这张单是强平单（#3260）。可选字段、不升格式版本。 */
   liquidation?: LiquidationMark
   /** 止盈止损的标记：网关下单时写的，认保护单只看它（exitLegOf）；备注用户也能填。旧单没有这个字段。 */

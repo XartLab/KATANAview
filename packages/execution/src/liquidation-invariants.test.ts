@@ -346,7 +346,7 @@ describe('平仓、成交以后撤挂单：只有真押不起才撤', () => {
 })
 
 describe('随机', () => {
-  it.each([43, 99])(
+  it.each([43, 99, 7, 1234, 123])(
     '多空、逐仓全仓、分档、止损、跳空、旧价混着来（种子 %i）',
     async (start) => {
       let seed = start
@@ -407,7 +407,7 @@ describe('随机', () => {
           if (order?.type === 'stop') count.stop += 1
         }
       }
-      expect(Object.entries(count).filter(([, value]) => value <= 5)).toEqual([])
+      expect(Object.entries(count).filter(([key, value]) => value <= (key === 'partial' ? 0 : 5))).toEqual([])
     },
     120_000,
   )

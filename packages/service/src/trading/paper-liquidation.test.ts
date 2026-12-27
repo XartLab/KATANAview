@@ -161,13 +161,20 @@ async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = fa
     cancel: (id: string) => live.gateway.cancel(id, 'ui'),
     judgedTrade: (name: Name, price: number) => live.judge.traded(refs[name], price, now),
     /** 下完单过 1 毫秒：跟下单同一刻的成交轮不到这张单。 */
-    place: (name: Name, side: 'buy' | 'sell', qty: string, price?: string) => {
+    place: (
+      name: Name,
+      side: 'buy' | 'sell',
+      qty: string,
+      price?: string,
+      extra?: { reduceOnly?: boolean; takeProfit?: string; stopLoss?: string },
+    ) => {
       const type = price ? 'limit' : 'market'
       const order = { account, instrument: refs[name], side, type, qty, ...(price ? { price } : {}) } as const
-      const result = live.gateway.place(order, 'ui')
+      const result = live.gateway.place({ ...order, ...extra }, 'ui')
       now += 1
       return result
     },
+    take: (name: Name, takeProfit: string) => live.gateway.setProtection(account, refs[name], { takeProfit }, 'ui'),
     stop: (name: Name, stopLoss: string, triggerPxType: 'last' | 'mark' = 'last') =>
       live.gateway.setProtection(account, refs[name], { stopLoss, stopLossTrigger: triggerPxType }, 'ui'),
     held: (name: Name) =>
@@ -990,6 +997,65 @@ describe('强平入账', () => {
   })
 })
 
+describe.each([false, true])('逐张成交（中间重启 %s）', (restart) => {
+  const add = async (takeProfit?: string) => {
+    const env = await setup()
+    env.isolate('oBTC')
+    long(env, { oBTC: '10' })
+    expect(env.place('oBTC', 'buy', '9.8', undefined, takeProfit ? { takeProfit } : {}).ok).toBe(true)
+    return env
+  }
+
+  it('拒绝加仓后，只减仓和持仓止盈合计最多卖掉原仓', async () => {
+    const env = await add()
+    expect(env.place('oBTC', 'sell', '10', undefined, { reduceOnly: true }).ok).toBe(true)
+    expect(env.take('oBTC', '1010').ok).toBe(true)
+    if (restart) await env.restart(0)
+    env.wait(1)
+    env.trade('oBTC', 1020)
+    expect(env.trades().map((t) => [t.side, t.qty])).toEqual([
+      ['buy', '10'],
+      ['sell', '10'],
+    ])
+    expect([env.held('oBTC'), env.balance()]).toEqual(['0', 1189.9])
+  })
+
+  it('零成交入场单的随单止盈不能卖掉旧仓', async () => {
+    const env = await add('1030')
+    env.trade('oBTC', 1020)
+    if (restart) await env.restart(0)
+    env.wait(1)
+    env.trade('oBTC', 1040)
+    expect([env.held('oBTC'), env.balance()]).toEqual(['10', 995])
+    expect(env.orders().slice(1)).toMatchObject([
+      { state: 'canceled', filledQty: '0' },
+      { state: 'canceled', filledQty: '0' },
+    ])
+  })
+
+  it('首价补检扣除第一张已付的手续费', async () => {
+    const env = await setup()
+    expect(env.place('oBTC', 'buy', '15').ok).toBe(true)
+    expect(env.place('oBTC', 'buy', '4.9').ok).toBe(true)
+    if (restart) await env.restart(0)
+    env.wait(1)
+    env.trade('oBTC', 1000)
+    expect([env.held('oBTC'), env.balance(), env.view().available]).toEqual(['15', 992.5, '242.5'])
+    expect(env.orders().at(-1)).toMatchObject({ state: 'canceled', filledQty: '0' })
+  })
+
+  it('首价前未预检的卖单撤销，后面的买单仍能成交', async () => {
+    const env = await setup()
+    expect(env.place('oBTC', 'sell', '30').ok).toBe(true)
+    expect(env.place('oBTC', 'buy', '1').ok).toBe(true)
+    if (restart) await env.restart(0)
+    env.wait(1)
+    env.trade('oBTC', 1000)
+    expect([env.held('oBTC'), env.balance()]).toEqual(['1', 999.5])
+    expect(env.orders()[0]).toMatchObject({ state: 'canceled', filledQty: '0' })
+  })
+})
+
 describe('挂单成交使用下单时冻结的保证金', () => {
   it('8-1 重启后先收到逐仓成交，全仓还没有新价也照常入账', async () => {
     for (const restart of [false, true]) {
@@ -1032,6 +1098,70 @@ describe('挂单成交使用下单时冻结的保证金', () => {
 })
 
 describe('随机', () => {
+  it.each([43, 99, 7, 1234, 123])(
+    '无价下单、随单止盈止损、只减仓与任意步骤重启（种子 %i）',
+    async (seed) => {
+      const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+      for (let round = 0; round < 24; round++) {
+        const a = await setup()
+        const b = await setup()
+        const step = async (act: (env: Env) => void) => {
+          if (draw(2)) await b.restart(0)
+          const previous = a.trades().length
+          let net = Number(a.held('oBTC'))
+          for (const env of [a, b]) {
+            env.wait(1)
+            act(env)
+            await env.flush()
+          }
+          expect(b.orders()).toEqual(a.orders())
+          expect(b.trades()).toEqual(a.trades())
+          expect(b.cashflows()).toEqual(a.cashflows())
+          expect(b.balance()).toBe(a.balance())
+          expect(a.balance()).toBeGreaterThanOrEqual(0)
+          if (a.trades().length > previous && Math.abs(Number(a.held('oBTC'))) > Math.abs(net)) {
+            expect(b.view().available).toBe(a.view().available)
+            expect(a.view().available).not.toBeNull()
+            expect(Number(a.view().available)).toBeGreaterThanOrEqual(0)
+          }
+          for (const trade of a.trades().slice(previous)) {
+            const delta = Number(trade.qty) * (trade.side === 'buy' ? 1 : -1)
+            if (a.orders().find((order) => order.id === trade.orderId)!.reduceOnly) {
+              expect(net * delta).toBeLessThan(0)
+              expect(Math.abs(delta)).toBeLessThanOrEqual(Math.abs(net))
+            }
+            net += delta
+          }
+          expect(Number(b.held('oBTC'))).toBe(net)
+        }
+        if (draw(2)) await step((env) => env.isolate('oBTC'))
+        const side = draw(2) ? 'buy' : 'sell'
+        const opposite = side === 'buy' ? 'sell' : 'buy'
+        const sign = side === 'buy' ? 1 : -1
+        const legs = { takeProfit: String(1000 + sign * 10), stopLoss: String(1000 - sign * 10) }
+        const count = 2 + draw(3)
+        for (let i = 0; i < count; i++) {
+          const qty = String(1 + draw(14))
+          const extra = draw(2) ? legs : undefined
+          await step((env) => expect(env.place('oBTC', side, qty, undefined, extra).ok).toBe(true))
+        }
+        const amount = 3 + draw(20)
+        await step((env) => env.trade('oBTC', 1000, 0, amount))
+        await step((env) => env.trade('oBTC', 1000))
+        const size = Math.abs(Number(a.held('oBTC')))
+        const qty = String(1 + draw(size))
+        await step((env) =>
+          expect(env.place('oBTC', opposite, qty, undefined, { reduceOnly: true })).toMatchObject({ ok: true }),
+        )
+        const price = draw(2) ? 1020 : 980
+        const first = 1 + draw(size)
+        await step((env) => env.trade('oBTC', price, 0, first))
+        await step((env) => env.trade('oBTC', 2000 - price))
+      }
+    },
+    120_000,
+  )
+
   it('全仓逐仓混挂，任一步重启后同一笔行情仍按排队顺序分量，冻结逐笔转为持仓保证金', async () => {
     let seed = 83260
     const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max

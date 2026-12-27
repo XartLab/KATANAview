@@ -202,11 +202,6 @@ export type VenueOrderIn = {
   parentId: string | null
   /** bracket：出场额度受入场单已成交量限制，一边成交完另一边撤；oco：二选一，谁成交完另一张撤，额度就是自己的量。 */
   link: 'bracket' | 'oco' | null
-  /**
-   * 下单时没有最新价、保证金没法预检的市价单：场所在第一笔撮合之前问一次 Gateway 给的 fillGuard，
-   * 按那一刻的最新价补检，不够就撤单并写原因（决策记录 0026）。
-   */
-  fillCheck?: boolean
   /** 有效期，不给是 GTC。 */
   tif?: Tif
   /**
@@ -315,6 +310,8 @@ export type VenueOrderChange = {
 export type VenueUpdate = {
   fills: VenueFill[]
   orders: VenueOrderChange[]
+  /** 本机永续已经逐张写入成交，这里合并回报委托变化和成交事件。 */
+  tradesRecorded?: true
   unverified?: string[]
   settled?: string[]
   /** 撤单没成的原因：live 是查过了确实还挂着，不写是不知道还在不在、或者不是我们撤掉的。交易所说已经成交的不算，等它的回报。 */

@@ -133,6 +133,7 @@ export type OrderInput = {
   triggerPxType?: TriggerPxType | null
   /** 只减仓；true 才落字段。 */
   reduceOnly?: boolean
+  marginDeferred?: true
   /** 见 Order.exit。 */
   exit?: ExitMark
   /** 见 Order.liquidation。 */
@@ -1402,6 +1403,7 @@ function parseOrder(
     ...(parentId !== null ? { parentId } : {}),
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
     ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),
+    ...(input.marginDeferred ? { marginDeferred: true as const } : {}),
     ...(exit ? { exit } : {}),
     ...(liquidation ? { liquidation } : {}),
     ...(freed.length > 0 ? { freed } : {}),

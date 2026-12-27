@@ -105,13 +105,14 @@ const floorToStep = (value: Dec, step: Dec): Dec =>
 
 /**
  * 拿一笔逐笔成交去撮合在场的委托（按 seq 从小到大）。room 给出这张委托现在最多还能成交多少（括号单的出场单受入场单
- * 已成交量约束，一张成交了另一张的额度也跟着少）；返回这一笔上的成交。会改 order.filled 与 order.triggered。
+ * 已成交量约束）。有 execute 时逐张交给网关，按返回量扣减。否则返回整笔成交。会改 order.filled 与 order.triggered。
  */
 export function matchPrint(
   orders: readonly EngineOrder[],
   print: Print,
   rules: MatchRules,
   room: (order: EngineOrder) => Dec = remaining,
+  execute?: (fill: EngineFill) => Dec,
 ): EngineFill[] {
   const fills: EngineFill[] = []
   let available = print.amount
@@ -179,9 +180,12 @@ export function matchPrint(
     if (available.lt(qty)) qty = available
     qty = floorToStep(qty, rules.qtyStep)
     if (qty.lte(ZERO)) continue
+    const fill = { orderId: order.id, printId: print.id, time: print.time, price, qty, liquidity }
+    if (execute) qty = execute(fill)
+    else fills.push(fill)
+    if (qty.lte(ZERO)) continue
     order.filled = order.filled.plus(qty)
     available = available.minus(qty)
-    fills.push({ orderId: order.id, printId: print.id, time: print.time, price, qty, liquidity })
   }
   return fills
 }
@@ -249,6 +253,7 @@ type BarHooks = {
   roles?: boolean
   room: (order: EngineOrder) => Dec
   onFill?: (fill: EngineFill, order: EngineOrder) => void
+  execute?: (fill: EngineFill) => Dec
   /** 价格走到 point，这张单就要触发或成交了；返回 false 是这一根到此为止，后面都不再成交。 */
   before?: (point: Dec) => boolean
   /** 这一笔要按 price 成交 qty 了，最多让它成交多少（strategy-sim：剩下的现金、旧仓平完没有）。 */
@@ -285,7 +290,11 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
   }
 
   /** 走第 k 个路径点。 */
-  const step = (k: number, queue: readonly EngineOrder[], { roles, room, onFill, before, clip }: BarHooks): void => {
+  const step = (
+    k: number,
+    queue: readonly EngineOrder[],
+    { roles, room, onFill, before, clip, execute }: BarHooks,
+  ): void => {
     if (queue.length === 0) return
     const leg = at(legs, k)
     const from = k === 0 ? leg.price : at(legs, k - 1).price
@@ -347,13 +356,15 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
       if (qty.lte(ZERO)) continue
       if (before && !before(point)) return
       if (clip) qty = clip(order, qty, price)
+      const fill = { orderId: order.id, printId: `bar:${bar.time}:${leg.leg}`, time: leg.time, price, qty, liquidity }
+      if (execute) {
+        qty = execute(fill)
+        fill.qty = qty
+      }
       if (qty.lte(ZERO)) continue
       order.filled = order.filled.plus(qty)
       available[k] = at(available, k).minus(qty)
-      onFill?.(
-        { orderId: order.id, printId: `bar:${bar.time}:${leg.leg}`, time: leg.time, price, qty, liquidity },
-        order,
-      )
+      onFill?.(fill, order)
     }
   }
 
