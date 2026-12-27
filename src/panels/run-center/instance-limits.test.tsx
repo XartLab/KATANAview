@@ -354,10 +354,18 @@ describe('出场设置', () => {
     expect(form).not.toContain('第 1 档盈利')
   })
 
+  it('本来就不设的写法不同、不标黄；没有另一句「这个策略没有止损」', () => {
+    const noStop = [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '没设回撤线', byDesign: true }]
+    const html = status(instance({ noStop }), strategy({ placesStop: false }))
+    expect(html).toContain('BTC-USDT-SWAP.OKX：这个策略本来就不设场上止损，没设回撤线')
+    expect(html).not.toContain('这个策略没有止损')
+    expect(html).not.toMatch(/is-warn">[^<]*本来就不设/)
+  })
+
   it('没挂保护止损的品种照引擎原因写；空数组和旧引擎什么都不写', () => {
     const reason = '持仓里没有本策略委托号成交的数量'
     const line = `BTC-USDT-SWAP.OKX：没挂场上保护止损，${reason}`
-    const row = instance({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason }] })
+    const row = instance({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason, byDesign: false }] })
     expect(status(row, strategy())).toContain(line)
     for (const quiet of [instance({ noStop: [] }), instance()]) {
       expect(status(quiet, strategy())).not.toContain('止损')

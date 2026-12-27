@@ -996,13 +996,23 @@ export function refusedParam(reason: string, draft: Record<string, unknown>): st
   return hit?.[0] ?? null
 }
 
-/** 引擎说没挂场上保护止损的品种，原因照原样带出。旧引擎不报：什么都不写，也不当作都有止损。 */
-export function noStopLines(instance: EngineInstance): { instrumentId: string; text: string }[] {
-  return (instance.noStop ?? []).map(({ instrumentId, reason }) => ({
+/**
+ * 引擎说没挂场上保护止损的品种，原因照原样带出。byDesign 是引擎明说「本来就不设」的，只算知会；其余要人处理。
+ * 旧引擎不报：什么都不写，也不当作都有止损。
+ */
+export function noStopLines(instance: EngineInstance): { instrumentId: string; byDesign: boolean; text: string }[] {
+  return (instance.noStop ?? []).map(({ instrumentId, reason, byDesign }) => ({
     instrumentId,
-    text: t`${instrumentId}：没挂场上保护止损，${reason}`,
+    byDesign,
+    text: byDesign
+      ? t`${instrumentId}：这个策略本来就不设场上止损，${reason}`
+      : t`${instrumentId}：没挂场上保护止损，${reason}`,
   }))
 }
+
+/** 引擎列了持仓、而且每一个都是「本来就不设」。 */
+export const noStopAllByDesign = (instance: EngineInstance): boolean =>
+  !!instance.noStop?.length && instance.noStop.every((item) => item.byDesign)
 
 /** 引擎报的出场实时状态（k-atana#4071）；旧引擎不带就什么都不写。倒计时按引擎给的时刻算。 */
 export function exitStateLines(instance: EngineInstance, limits: EngineStrategy['limits'], now: number): string[] {

@@ -432,6 +432,10 @@ msgstr "{instrumentId}：没设最长持仓时间"
 msgid "{instrumentId}：还有 {left} 到最长持仓时间"
 msgstr "{instrumentId}：还有 {left} 到最长持仓时间"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：这个策略本来就不设场上止损，{reason}"
+msgstr "{instrumentId}：这个策略本来就不设场上止损，{reason}"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"

@@ -25,7 +25,7 @@ export function useEngineCurrent(store: EngineStore, now: number): boolean {
   return engineCurrent(state, now)
 }
 
-/** 超过这么多件就收起一部分网关拒单，收成一行「还有 N 项」：实例列表第一屏尽量看得到 10 行。要紧的事优先于这 10 行。 */
+/** 超过这么多件就收起一部分知会的事（网关拒单、本来就不设的止损），收成一行「还有 N 项」：实例列表第一屏尽量看得到 10 行。要紧的事优先于这 10 行。 */
 const FOLD_ABOVE = 3
 
 /** 实例列表顶上的「要处理 · N 件」；没有事不画。快照过期时不拿旧事实当现状，只说不知道。 */

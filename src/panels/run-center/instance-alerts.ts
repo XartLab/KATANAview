@@ -3,7 +3,7 @@ import type { EngineInstance, EngineSnapshot, EngineInstanceRecord } from '@kata
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
 import { heldElsewhere, heldPositions } from './attention-model'
-import { capFieldName, instanceNotes, noStopLines, unknownStateNote } from './run-center-model'
+import { capFieldName, instanceNotes, noStopAllByDesign, noStopLines, unknownStateNote } from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 import { runsLoose, type WatchRow } from './watch-model'
 
@@ -45,9 +45,14 @@ export function instanceAlerts(
   const held = heldPositions(snapshot, instance.id).some(({ position }) => Number(position.quantity) !== 0)
   if (!held && heldElsewhere(snapshot, instance.id, instance.symbols)) add('elsewhere', t`有仓位，没记在本实例名下`)
   const { stop, stopMissing } = instanceNotes(snapshot, instance.id)
-  for (const line of noStopLines(instance)) add(`no-stop:${line.instrumentId}`, line.text)
+  const uncovered = noStopLines(instance)
+  for (const line of uncovered.filter((item) => !item.byDesign)) add(`no-stop:${line.instrumentId}`, line.text)
   if (stop && stopMissing && !noStopCoversHeld(snapshot, instance)) add('stop', stop)
-  if (snapshot.strategies.find((item) => item.strategyId === instance.id)?.placesStop === false)
+  // 引擎说了本来就不设的，下面那几行知会已经讲清，不再另报「这个策略没有止损」。
+  if (
+    !noStopAllByDesign(instance) &&
+    snapshot.strategies.find((item) => item.strategyId === instance.id)?.placesStop === false
+  )
     add('no-stop', t`这个策略没有止损`)
   // 有回撤线的，价格旧了、缺了写在「离停手」那一格（余量算不准），这里不再写一遍。
   if (ruler.staleFor !== null && ruler.blind.length === 0) {
@@ -60,5 +65,7 @@ export function instanceAlerts(
     add(`cap:${item.field}`, cooling ? t`${name} 放宽还在冷却` : t`${name} 放宽等你确认`)
   }
   if (row.outdated) add('old', t`跑的是旧版代码，重启引擎后换新版`, oldCodeNotice())
+  // 知会的排在要人处理的后面。
+  for (const line of uncovered.filter((item) => item.byDesign)) add(`no-stop-design:${line.instrumentId}`, line.text)
   return alerts
 }

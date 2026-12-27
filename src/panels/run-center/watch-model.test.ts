@@ -99,7 +99,7 @@ describe('盯着：要人处理的排最前', () => {
 
   it('没挂保护止损：行上写引擎给的原因，不再并排写面板自己看出来的那句', () => {
     const snapshot = {
-      ...snap([instance('a', { noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲' }] })]),
+      ...snap([instance('a', { noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲', byDesign: false }] })]),
       positions: [held('a', NOW)],
     } as unknown as EngineSnapshot
     const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
@@ -111,12 +111,28 @@ describe('盯着：要人处理的排最前', () => {
 
   it('引擎只列了一个品种时，另一个持仓按订单看出来的提醒还在', () => {
     const snapshot = {
-      ...snap([instance('a', { noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲' }] })]),
+      ...snap([instance('a', { noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲', byDesign: false }] })]),
       positions: [held('a', NOW), { ...held('a', NOW), instrumentId: 'ETH-USDT-SWAP.OKX' }],
     } as unknown as EngineSnapshot
     const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
     const keys = instanceAlerts(item!, snapshot, undefined, NOW).map((alert) => alert.key)
     expect(keys).toEqual(expect.arrayContaining(['no-stop:BTC-USDT-SWAP.OKX', 'stop']))
+  })
+
+  it('本来就不设的止损只是知会，排在要处理的后面，也不再另报策略没有止损', () => {
+    const noStop = [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲', byDesign: true }]
+    const snapshot = {
+      ...snap(
+        [instance('a', { note: '说明', noStop })],
+        [{ strategyId: 'a', placesStop: false, errors: [], dataFeeds: [] }],
+      ),
+      positions: [held('a', NOW)],
+    } as unknown as EngineSnapshot
+    const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
+    expect(instanceAlerts(item!, snapshot, undefined, NOW).map((alert) => alert.key)).toEqual([
+      'note',
+      'no-stop-design:BTC-USDT-SWAP.OKX',
+    ])
   })
 
   it('余量算不准的排在正常的前面；停掉的不算', () => {

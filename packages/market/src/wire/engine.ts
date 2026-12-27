@@ -658,8 +658,9 @@ const instanceSchema = z
     no_stop: z
       .array(
         z
-          .object({ instrument_id: name, reason: z.string() })
-          .transform((n) => ({ instrumentId: n.instrument_id, reason: n.reason })),
+          // by_design：策略本来就不设止损、也没有单子失败。缺了或读不懂当作 false。
+          .object({ instrument_id: name, reason: z.string(), by_design: z.boolean().optional().catch(undefined) })
+          .transform((n) => ({ instrumentId: n.instrument_id, reason: n.reason, byDesign: n.by_design === true })),
       )
       .optional()
       .catch(undefined),

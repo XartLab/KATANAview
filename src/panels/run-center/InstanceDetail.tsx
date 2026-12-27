@@ -10,7 +10,7 @@ import { instanceNotes, quoteCurrencyOf, versionLabel, accountStopOf } from './r
 import { blindTexts, drawdownText, type WatchRow } from './watch-model'
 
 /** 下面几块自己会写整句的提醒，上面就不再列一遍。 */
-const SHOWN_BELOW = /^(setup:|cap:|no-stop(:|$)|stop$|elsewhere$)/
+const SHOWN_BELOW = /^(setup:|cap:|no-stop(:|-design:|$)|stop$|elsewhere$)/
 
 /** 点开一行看到的细节：行上放不下的整句提醒、两条回撤线各自的数、限额、持仓和最近的决定。 */
 export function InstanceDetail({
