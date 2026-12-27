@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import type { TrialTrade } from '@katanaview/market/backtest-exit-trial'
 import type { SegmentStats } from '@katanaview/market/backtest-stats'
 import type { ServiceEndpoint } from '../service/local-service'
 import { serviceLink } from './service-sources'
@@ -19,6 +20,7 @@ export type StrategySettingsIn = {
 /** 一笔交易（形状同执行包的 StrategyTrade，字段照 KatanaUI StrategyReport 的 ReportTrade）。 */
 export type BacktestTrade = {
   id: number
+  pine?: TrialTrade['pine']
   side: 'long' | 'short'
   signal: number
   entryComment?: string

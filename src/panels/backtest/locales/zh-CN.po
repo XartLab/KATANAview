@@ -2021,6 +2021,11 @@ msgstr "月度收益（%）"
 msgid "月收益 %"
 msgstr "月收益 %"
 
+#. placeholder {0}: trial.worstCase
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "有 {0} 笔按最坏情况算"
+msgstr "有 {0} 笔按最坏情况算"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
 msgstr "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"

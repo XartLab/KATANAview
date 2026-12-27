@@ -9,6 +9,7 @@ export function trialBars(request: StrategyRun['request'] | StrategyRun['pineMar
     open: Float64Array.from(request.bars, (bar) => bar.open),
     high: Float64Array.from(request.bars, (bar) => bar.high),
     low: Float64Array.from(request.bars, (bar) => bar.low),
+    close: Float64Array.from(request.bars, (bar) => bar.close),
   }
 }
 

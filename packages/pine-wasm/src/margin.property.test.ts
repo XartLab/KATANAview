@@ -81,7 +81,10 @@ const fingerprint = (strategy: PineStrategy) =>
   createHash('sha256')
     .update(
       JSON.stringify({
-        trades: strategy.trades,
+        // 历史基准没有试算的开仓序号与根内位置。原有成交字段和权益仍逐项比对。
+        trades: strategy.trades.map(
+          ({ entry_sequence: _order, entry_point: _in, exit_point: _out, ...trade }) => trade,
+        ),
         closed: strategy.closed,
         equity: strategy.equity,
         open_profit: strategy.open_profit,

@@ -206,6 +206,7 @@ export function ExitTrialView({
       </div>
       <p className="kc-trial-head" data-trial="headline">
         <b>{headline}</b>
+        {trial.worstCase > 0 && <span>{t`有 ${trial.worstCase} 笔按最坏情况算`}</span>}
       </p>
       <p className="kc-backtest-note" data-trial="basis">
         {t`估算：只用持仓期间每根 K 线的开高低，分批买卖按当时的持仓和均价算；同一根里止损止盈都碰到按先止损，但开盘价先于高低价，开盘已越过止盈或止损就按开盘价成交；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 ${trial.untested} 笔不测。`}

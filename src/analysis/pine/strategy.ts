@@ -39,6 +39,7 @@ export function toBacktest(strategy: PineStrategy): PineBacktest {
   }
   const trades: BacktestTrade[] = strategy.trades.map((trade, position) => ({
     id: position,
+    pine: { order: trade.entry_sequence, entry: trade.entry_point, exit: trade.exit_point },
     side: trade.long ? 'long' : 'short',
     signal: index(trade.entry_id),
     exitSignal: exitName(trade.exit_id),

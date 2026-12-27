@@ -193,7 +193,7 @@ describe('exitTrial 性质', () => {
 
 describe('边界', () => {
   it('空交易、空行情、1 笔、全赚、全亏都不崩', () => {
-    expect(exitTrial([], bars([]), pct(1), pct(1))).toEqual({ rows: [], untested: 0 })
+    expect(exitTrial([], bars([]), pct(1), pct(1))).toEqual({ rows: [], untested: 0, worstCase: 0 })
     const empty = trialSummary([])
     expect(empty.actual.net).toBe(0)
     expect(empty.actual.winRate).toBeNull()

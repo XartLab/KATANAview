@@ -126,6 +126,10 @@ export type PineUnrendered = Record<
 export type PineStrategyTrade = {
   id: number
   entry_id: string
+  /** 开仓单序号和不含滑点的路径位置。0 开盘，1–3 盘中，4 收盘。 */
+  entry_sequence: number
+  entry_point: [number, number]
+  exit_point: [number, number] | null
   exit_id: string | null
   entry_comment?: string
   exit_comment?: string

@@ -136,6 +136,8 @@ pub struct BarContext {
     pub bar: Kline,
     pub bar_index: usize,
     pub mintick: f64,
+    // 试算只取持仓区间。0 开盘，1..3 是 price_path 的三段，4 收盘。价格不含滑点。
+    point: (u8, f64),
 }
 
 #[derive(Clone, Debug)]
@@ -549,6 +551,7 @@ impl Broker {
         };
         self.orders.clear();
         let context = BarContext {
+            point: (4, bar.close),
             bar: bar.clone(),
             bar_index,
             mintick,
@@ -624,7 +627,8 @@ impl Broker {
             return;
         }
         let open = bar.open;
-        let context = BarContext {
+        let mut context = BarContext {
+            point: (0, open),
             bar,
             bar_index,
             mintick,
@@ -651,6 +655,11 @@ impl Broker {
                 };
                 fills += 1;
                 let trigger_price = trigger.price;
+                context.point = if index == 0 && trigger_price == open {
+                    (0, open)
+                } else {
+                    (index as u8 + 1, trigger_price)
+                };
                 // The trades open now have been this far; one this trigger opens starts here.
                 self.touch(trigger_price);
                 self.apply(trigger, &context);
@@ -659,6 +668,7 @@ impl Broker {
                 }
                 start = trigger_price;
             }
+            context.point = (index as u8 + 1, end);
             self.touch(end);
             if self.at_vertex(end, &context) {
                 return;
@@ -680,6 +690,7 @@ impl Broker {
     pub fn fill_market_orders_at_close(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
         let close = bar.close;
         let context = BarContext {
+            point: (4, close),
             bar,
             bar_index,
             mintick,
@@ -895,6 +906,8 @@ impl Broker {
         }
         self.open_trades.push(OpenTrade {
             entry_id: order.id.clone(),
+            entry_sequence: order.sequence,
+            entry_point: context.point,
             entry_comment: order.comment.clone(),
             highest_price: price,
             lowest_price: price,
@@ -1057,6 +1070,9 @@ impl Broker {
             self.closed_trades.push(Trade {
                 id: self.closed_trades.len() + 1,
                 entry_id: trade.entry_id.clone(),
+                entry_sequence: trade.entry_sequence,
+                entry_point: trade.entry_point,
+                exit_point: context.point,
                 entry_comment: trade.entry_comment.clone(),
                 exit_comment: exit_comment.to_owned(),
                 max_runup,
