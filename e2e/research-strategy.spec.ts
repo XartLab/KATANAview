@@ -68,10 +68,17 @@ const expected = (page: Page) =>
       })
       const closed = trades.filter((trade) => trade.exit !== null)
       let net = 0
+      let wins = 0
+      let losses = 0
       // 每次买权益的 100%：数量按信号那根的收盘价算，照步长往下取整。
       const lots = trades.map((trade) => {
         const qty = Math.floor((10_000 + net) / bars[trade.entry - 1].close / step + 1e-9) * step
-        if (trade.exit !== null) net += qty * (bars[trade.exit].open - bars[trade.entry].open)
+        if (trade.exit !== null) {
+          const pnl = qty * (bars[trade.exit].open - bars[trade.entry].open)
+          net += pnl
+          if (pnl > 0) wins++
+          if (pnl < 0) losses++
+        }
         return qty
       })
       // 每根的量平分给四个路径点：开盘点的量要够买的数量，成交价才是开盘价。
@@ -88,6 +95,8 @@ const expected = (page: Page) =>
         visible[0]
       return {
         count: closed.length,
+        wins,
+        losses,
         entries: trades.map((trade) => bars[trade.entry].time),
         range: [range.from, range.to, bars.length],
         net: net > 0 ? `+${net.toFixed(2)}` : net.toFixed(2),
@@ -146,7 +155,7 @@ test('切换周期等待新历史，空响应不能沿用上一周期报告', as
   })
   await addStrategy(page)
   const report = page.locator('#pane2')
-  const trades = report.getByRole('button', { name: '交易列表' })
+  const trades = report.getByRole('button', { name: '交易', exact: true })
   await expect(trades).toBeVisible()
   hold = true
   await page.locator('#pane').getByRole('button', { name: '1h', exact: true }).click()
@@ -162,24 +171,26 @@ test('research-strategy-report', async ({ page }) => {
   test.setTimeout(90_000)
   await addStrategy(page)
   const report = page.locator('#pane2')
-  await report.getByRole('button', { name: '已平仓', exact: true }).click({ timeout: 45_000 })
-  // 编译器第一次要下载、服务要编译：给足时间。
-  await expect(report.locator('[data-metric="tradeCount"]')).toBeVisible({ timeout: 45_000 })
+  const stats = report.getByRole('group', { name: '关键指标' })
+  await expect(stats).toBeVisible({ timeout: 45_000 })
   const want = await expected(page)
   expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)
   expect(want.thin, '成交那几根的量要够买的数量').toEqual([])
-  // KatanaUI 报告只统计已平仓交易，未平单独显示，笔数要完整匹配。
-  const kpis = report.locator('[data-slot="strategy-report-kpis"]')
-  await expect(kpis.locator('[data-metric="tradeCount"]')).toHaveText(`交易笔数${want.count}`)
-  await expect(report.getByText(/^未平 \d+ 笔/)).toBeVisible()
-  await expect(report.locator('[data-metric="netProfit"]')).toHaveText(
-    new RegExp(`^净利润${want.net.replace(/[+.]/g, (char) => `\\${char}`)}`),
-  )
+  await expect(stats.locator('[data-stat="net"]').getByText(want.net, { exact: true })).toBeVisible()
+  await expect(stats.locator('[data-stat="winRate"]')).toContainText(`${want.wins} 胜 / ${want.losses} 负`)
+  await expect(stats.locator('[data-stat="trades"] b')).toHaveText(String(want.count))
 
-  // 交易列表：已平的笔数 + 可能有一笔未平。
-  await report.getByRole('button', { name: '交易列表' }).click()
-  const list = report.getByRole('grid', { name: '交易列表' })
-  await expect(list).toHaveAttribute('aria-rowcount', String(want.entries.length + 1))
+  // 已平仓和未平仓分表。没有未平仓时不显示第二张表。
+  const trades = report.getByRole('button', { name: '交易', exact: true })
+  await trades.click()
+  const list = report.getByRole('table', { name: `已平仓 · ${want.count}`, exact: true })
+  await expect(list.getByRole('row')).toHaveCount(want.count + 1)
+  const open = want.entries.length - want.count
+  const positions = report.getByRole('table', { name: /^未平仓 · / })
+  if (open) {
+    await expect(positions).toHaveAccessibleName(`未平仓 · ${open}`)
+    await expect(positions.getByRole('row')).toHaveCount(open + 1)
+  } else await expect(positions).toHaveCount(0)
 
   // 加策略后，成交箭头直接出现在进场柱低点下方。
   expect(want.marked, `可见范围里要有一笔进场：${JSON.stringify(want)}`).not.toBeNull()
@@ -191,6 +202,7 @@ test('research-strategy-report', async ({ page }) => {
   const first = list.getByRole('row').nth(1)
   await first.click()
   await expect(first).toHaveAttribute('aria-selected', 'true')
+  await expect(report.getByText(/^#1 · 多 · /)).toBeVisible()
   await expect
     .poll(() =>
       page.evaluate((time) => {
@@ -205,8 +217,8 @@ test('research-strategy-report', async ({ page }) => {
       }, want.entries[0]),
     )
     .toBe(true)
-  await report.getByRole('button', { name: '已平仓', exact: true }).click()
-  await report.getByRole('button', { name: '交易列表' }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click()
+  await trades.click()
   await expect(first).toHaveAttribute('aria-selected', 'true')
   await report.getByRole('button', { name: '回放这笔' }).click()
   const replay = page.getByRole('region', { name: '单笔回放' })
@@ -216,13 +228,21 @@ test('research-strategy-report', async ({ page }) => {
   await expect(replay).toBeHidden()
 
   // 平仓明细按出场时间倒排。点第一行后，外层列表应选中同一笔，保留原来的展开操作。
-  await report.getByRole('button', { name: '已平仓', exact: true }).click()
+  await report.getByRole('button', { name: '表现', exact: true }).click()
+  await report.locator('details > summary').filter({ hasText: /^已平仓明细$/ }).click()
+  const kpis = report.locator('[data-slot="strategy-report-kpis"]')
+  await expect(kpis.locator('[data-metric="tradeCount"]')).toBeVisible()
+  await expect(kpis.locator('[data-metric="tradeCount"]')).toHaveText(`交易笔数${want.count}`)
+  await expect(report.getByText(new RegExp(`^未平 ${open} 笔`))).toBeVisible()
+  await expect(kpis.locator('[data-metric="netProfit"]')).toHaveText(
+    new RegExp(`^净利润${want.net.replace(/[+.]/g, (char) => `\\${char}`)}`),
+  )
   await report.getByRole('tab', { name: '平仓明细' }).click()
   const lastClosed = report.getByRole('treegrid', { name: '平仓明细' }).getByRole('row').nth(1)
   await lastClosed.click()
   await expect(lastClosed).toHaveAttribute('aria-expanded', 'true')
-  await report.getByRole('button', { name: '交易列表' }).click()
-  await expect(list.getByRole('row', { selected: true }).getByRole('gridcell').first()).toHaveText(String(want.count))
+  await trades.click()
+  await expect(list.getByRole('row', { selected: true }).getByRole('cell').first()).toHaveText(String(want.count))
 })
 
 const SIMS = [SIM1, 'SIM2USDT-PERP.SIM', SIM3]

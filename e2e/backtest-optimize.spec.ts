@@ -17,7 +17,7 @@ async function setNumber(scope: Locator, name: string, value: string) {
   await box.press('Enter')
 }
 
-async function openOptimizer(page: Page) {
+async function openReport(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1500 })
   await openPanel(page, {
     kind: 'chart',
@@ -30,7 +30,18 @@ async function openOptimizer(page: Page) {
   })
   const report = page.locator('#pane2')
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
-  await report.getByRole('button', { name: '参数优化' }).click()
+  return report
+}
+
+async function showOptimizer(report: Locator) {
+  await report.locator('[data-active="true"]').getByRole('button', { name: '策略菜单' }).click()
+  await report.getByRole('menuitem', { name: '参数优化' }).click()
+  await expect(report.getByRole('region', { name: '运行详情' })).toBeHidden()
+}
+
+async function openOptimizer(page: Page) {
+  const report = await openReport(page)
+  await showOptimizer(report)
   return report
 }
 
@@ -103,16 +114,18 @@ test('backtest-optimize', async ({ page }) => {
   await expect(chosen.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
   await chosen.getByRole('button', { name: '返回优化结果' }).click()
   await expect(table.locator('[data-row]')).toHaveCount(9)
-  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click()
   await expect(finalEquity(report)).toHaveText(expected, { useInnerText: true })
 
   // 收费的时候也一样：图上那份报告跟优化里同一组参数的报告一个数。
+  await report.getByRole('button', { name: '运行详情' }).click()
+  await report.getByRole('button', { name: '成本口径' }).click()
   await report.getByRole('button', { name: '回测参数' }).click()
   await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
   await expect(report.locator('[data-costs]')).toContainText('手续费每笔成交 0.1%')
   await expect(finalEquity(report)).not.toHaveText(expected, { useInnerText: true })
   const charged = await finalEquity(report).innerText()
-  await report.getByRole('button', { name: '参数优化' }).click()
+  await showOptimizer(report)
   await report.getByRole('button', { name: '开始优化' }).click()
   await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 36 组', { timeout: 60_000 })
   const same = table
@@ -130,14 +143,14 @@ const netOf = async (report: Locator) =>
 
 test('用这组参数以后跟上一次比，能切回去', async ({ page }) => {
   test.setTimeout(120_000)
-  const report = await openOptimizer(page)
-  await report.getByRole('button', { name: '权益与回撤' }).click()
-  const equity = report.locator('[data-metric="finalEquity"]')
-  await expect(equity).toBeVisible({ timeout: 60_000 })
+  const report = await openReport(page)
+  const equity = finalEquity(report)
+  await report.getByRole('button', { name: '运行详情' }).click()
   const first = await equity.innerText()
+  await expect(report.getByRole('button', { name: '跟上一次比', exact: true })).toHaveCount(0)
   await expect(compareOf(report)).toHaveCount(0)
 
-  await report.getByRole('button', { name: '参数优化' }).click()
+  await showOptimizer(report)
   const ranges = report.getByRole('group', { name: '参数范围' })
   for (const [name, value] of [
     ['快线长度', '3'],
@@ -151,9 +164,9 @@ test('用这组参数以后跟上一次比，能切回去', async ({ page }) => 
   await report.getByRole('button', { name: '开始优化' }).click()
   await report.getByRole('button', { name: '用这组参数' }).click({ timeout: 60_000 })
   await expect(report.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
-  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click()
 
-  // 页头的「跟上一次比」是个短标签，点开才有对照。
+  await report.getByRole('button', { name: '运行详情' }).click()
   await report.getByRole('button', { name: '跟上一次比', exact: true }).click()
   const compare = compareOf(report)
   await expect(compare.locator('[data-changes]')).toHaveText(/快线长度 \d+ → 3 · 慢线长度 \d+ → 8/)
@@ -162,6 +175,7 @@ test('用这组参数以后跟上一次比，能切回去', async ({ page }) => 
   expect(was).not.toBe(now)
   const second = await equity.innerText()
   expect(second).not.toBe(first)
+  await report.getByRole('button', { name: '上一次', exact: true }).click()
   await expect(report.locator('.kc-eq-ref[data-reference="before"]')).toHaveCount(1)
 
   // 切回去：数字跟改之前一字不差，这时对照的是刚才那组。
