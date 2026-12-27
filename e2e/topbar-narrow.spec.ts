@@ -16,3 +16,17 @@ test('320px 顶栏装得下工作区、交易锁和急停', async ({ page }) => 
     expect(box.x + box.width, selector).toBeLessThanOrEqual(320)
   }
 })
+
+test('320px 有待确认操作时入口留着，急停仍在屏内', async ({ page }) => {
+  await openApp(page)
+  // 待确认按钮要 Agent 提交才出现：这里放一个同类名、同长短的占位，只查窄屏样式放不放它
+  await page.locator('.kc-trade-lock').evaluate((lock) => {
+    const queue = document.createElement('button')
+    queue.className = 'kc-pending-queue'
+    queue.textContent = '待确认 9'
+    lock.before(queue)
+  })
+  await expect(page.locator('.kc-pending-queue')).toBeVisible()
+  const box = (await page.locator('.kc-estop-hold button').boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(320)
+})
