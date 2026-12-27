@@ -87,7 +87,7 @@ msgstr "{symbol} 的品种目录还没取到，或它的数据源没连接。"
 msgid "{tifName}单"
 msgstr "{tifName}单"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
 msgid "A 股暂不支持手动交易"
 msgstr "A 股暂不支持手动交易"
 
@@ -319,6 +319,10 @@ msgstr "印花税"
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "即时"
 msgstr "即时"
+
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
+msgid "去打板"
+msgstr "去打板"
 
 #. placeholder {0}: formatPrice(ref.toFixed(), pricePlaces)
 #. placeholder {1}: rates.slippageBps
@@ -579,6 +583,7 @@ msgstr "开加密模拟盘账户"
 msgid "开多"
 msgstr "开多"
 
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "开始回放"
 msgstr "开始回放"
@@ -642,6 +647,10 @@ msgstr "手续费约 {0}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "打开回放交易"
 msgstr "打开回放交易"
+
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
+msgid "打板面板按选票规则出草稿单，你点确认才下到本机模拟账户。"
+msgstr "打板面板按选票规则出草稿单，你点确认才下到本机模拟账户。"
 
 #. placeholder {0}: shares(estimate.qty)
 #. placeholder {1}: formatPrice(ref.toFixed(), pricePlaces)
@@ -1211,6 +1220,7 @@ msgstr "这张单的止盈止损"
 msgid "连接交易账户"
 msgstr "连接交易账户"
 
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "选择品种"
 msgstr "选择品种"

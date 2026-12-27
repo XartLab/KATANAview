@@ -459,6 +459,64 @@ describe('基线图的基准价', () => {
   })
 })
 
+describe('一字板（开高低收同价，A 股涨停、跌停封死）', () => {
+  // 前一根收 100，最后一根一字：105 是涨停一字，95 是跌停一字。
+  const draw = (flatAt: number, patch: DeepPartial<ChartOptions> = {}) => {
+    const flatBars: Bar[] = [
+      { time: 0, open: 98, high: 101, low: 97, close: 100, volume: 10 },
+      { time: MIN, open: flatAt, high: flatAt, low: flatAt, close: flatAt, volume: 30 },
+    ]
+    const base = frame({ maxima: 'off', ...patch })
+    base.time.setCount(flatBars.length)
+    const view = { ...base, bars: flatBars }
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    return { calls, view }
+  }
+  const bodyAt = (calls: Call[], y: number) =>
+    calls.find(
+      (call) =>
+        (call.op === 'rect' || call.op === 'roundRect') &&
+        (call.args[1] as number) <= y + 1 &&
+        (call.args[1] as number) + (call.args[3] as number) >= y - 1 &&
+        (call.args[3] as number) <= 3,
+    )
+
+  it('涨停一字用涨的颜色，跌停一字用跌的颜色：跟前一根收盘比，不跟自己的开盘比', () => {
+    const up = draw(105)
+    const upBody = bodyAt(up.calls, up.view.price.yOf(105))
+    expect(upBody?.fill).toBe(DEFAULT_OPTIONS.colors.up)
+    const down = draw(95)
+    const downBody = bodyAt(down.calls, down.view.price.yOf(95))
+    expect(downBody?.fill).toBe(DEFAULT_OPTIONS.colors.down)
+  })
+
+  it('画成至少 2 个设备像素高、跟别的实体同宽的横条', () => {
+    const { calls, view } = draw(105)
+    const flat = bodyAt(calls, view.price.yOf(105))!
+    expect(flat.args[3] as number).toBeGreaterThanOrEqual(2)
+    const wide = calls.filter((call) => call.op === 'rect' || call.op === 'roundRect').map((call) => call.args[2])
+    expect(wide.filter((width) => width === flat.args[2]).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('空心蜡烛、按前收判涨跌时一字也一样看得见、颜色对', () => {
+    for (const patch of [{ seriesType: 'hollow' }, { candleDirection: 'prevClose' }] as const) {
+      const { calls, view } = draw(95, patch)
+      const body = bodyAt(calls, view.price.yOf(95))
+      expect(body?.fill, JSON.stringify(patch)).toBe(DEFAULT_OPTIONS.colors.down)
+    }
+  })
+
+  it('最后一根正好在现价线上：现价线先画、K 线后画，线盖不住一字板', () => {
+    const { calls, view } = draw(105)
+    const line = calls.findIndex((call) => call.op === 'lineTo' && call.args[0] === 400)
+    const flat = bodyAt(calls, view.price.yOf(105))!
+    const flatFill = calls.findIndex((call, index) => index > calls.indexOf(flat) && call.op === 'fill')
+    expect(line).toBeGreaterThan(-1)
+    expect(flatFill).toBeGreaterThan(line)
+  })
+})
+
 describe('现价线的颜色与线型', () => {
   const draw = (patch: Partial<ChartOptions> = {}, colors: Partial<ChartOptions['colors']> = {}) => {
     const { ctx, calls } = recorder()

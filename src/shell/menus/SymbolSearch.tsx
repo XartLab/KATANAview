@@ -51,6 +51,7 @@ import { CnSegmentNav } from '../../panels/kit/table/CnSegmentNav'
 import { DirectoryFailures } from '../../panels/kit/market/DirectoryFailures'
 import { MenuEntries } from '../../panels/kit/toolbar/MenuEntries'
 import type { SearchMarket } from '../../panels/kit/symbol/search-market'
+import { focusChartPlot } from '../../panels/kit/symbol/hover-guard'
 import type { ShellDialog } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
@@ -211,9 +212,12 @@ export function SymbolSearch({
   }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
   const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
+  // 选中关窗后焦点回到被换品种的那张图上（接着敲下一个代码），不是回到打开搜索的那个按钮。
+  const pickedFor = useRef<string | null>(null)
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'none' ? null : compare)
     if (message) setNote(message)
+    else pickedFor.current = dialog?.widgetId ?? null
   }
   const adding = dialog?.mode === 'watchlist'
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -275,7 +279,12 @@ export function SymbolSearch({
             if (input === document.activeElement) input.setSelectionRange(input.value.length, input.value.length)
           })
         }}
-        onCloseAutoFocus={closeAutoFocus(returnFocus)}
+        onCloseAutoFocus={(event) => {
+          const panel = pickedFor.current
+          pickedFor.current = null
+          if (panel && focusChartPlot(panel)) return event.preventDefault()
+          closeAutoFocus(returnFocus)(event)
+        }}
       >
         <DialogTitle bare className="kc-visually-hidden">
           {dialog?.mode === 'compare' ? t`叠加品种` : adding ? t`加入自选` : t`品种搜索`}

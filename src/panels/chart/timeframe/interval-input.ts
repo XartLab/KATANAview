@@ -57,6 +57,19 @@ export function parseIntervalInput(text: string): IntervalInput {
   return { ok: true, id, label: translateText(frameLabel(id)) }
 }
 
+/**
+ * 图上敲的一串字是周期还是品种代码。参考（凭已知的产品行为，没有逐页重读）：同花顺的键盘精灵（任意界面敲数字或拼音首字母弹出代码窗，
+ * 回车进个股，敲满 6 位代码即定位）；TradingView（字母开 Symbol Search，数字开 Change Interval，数字最大 1440 分钟）。
+ * 我们把两者接起来：敲出的数字不可能是周期时，已敲的字原样交给品种搜索。
+ * 周期是 1–4 位、不以 0 开头、不超过 1440 的数（带单位的写法一直是周期）；其余的纯数字（0 开头、第 5 位数字、超过 1440）
+ * 只可能是代码：A 股代码 6 位，000、002、300 开头，周期没有这种写法。
+ */
+export function typingRoute(text: string): 'interval' | 'search' {
+  if (!/^\d+$/.test(text)) return 'interval'
+  if (text.startsWith('0') || text.length >= 5) return 'search'
+  return Number(text) > MAX_BARE_MINUTES ? 'search' : 'interval'
+}
+
 /** 框还没拿到焦点时到的键怎么改框里的字：数字、字母接在后面，Backspace 去掉最后一个；别的键不管（null）。 */
 export function editIntervalText(text: string, key: string): string | null {
   if (/^[0-9a-zA-Z]$/.test(key)) return text + key

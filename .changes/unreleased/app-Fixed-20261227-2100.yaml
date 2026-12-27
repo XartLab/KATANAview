@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Typing an A-share code on the chart now finds the stock.** Numbers that cannot be an interval (starting with 0, a fifth digit, or above 1440) turn into a symbol search with what you typed, without losing later keys; Enter on a full code switches the chart. When a stock and an index share a code (000001), the stock is listed first.'
+time: 2026-12-27T21:00:00+08:00

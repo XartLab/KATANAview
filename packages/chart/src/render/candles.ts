@@ -10,7 +10,7 @@ import {
 } from './candle-geometry'
 import { candleDetail, drawCandlesLod } from './candles-lod'
 import { px, type Ctx } from './canvas'
-import { barUp, barWidth, type Frame } from './frame'
+import { barUp, barWidth, isFlat, type Frame } from './frame'
 
 // 蜡烛（实心、空心、平均 K、按量变宽）。几何在 candle-geometry.ts。
 
@@ -67,6 +67,11 @@ export function drawCandles(
     const fill = own ?? (hollow ? (trendUp ? colors.up : colors.down) : up ? colors.up : colors.down)
     const border =
       own ?? (hollow ? (trendUp ? colors.upBorder : colors.downBorder) : up ? colors.upBorder : colors.downBorder)
+    // 一字板：整根就是一条实心横条，用涨跌的填充色（2 像素高里没有「描边 + 里面」可分，按描边色画会跟主题的涨跌色对不上）。
+    if (isFlat(bar)) {
+      add(outer, fill, shape.body)
+      continue
+    }
     const hole = insetBody(shape.body, wick)
     add(outer, border, shape.body)
     if (hole && empty) add(outer, border, hole)

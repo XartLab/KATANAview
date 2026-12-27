@@ -56,6 +56,17 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     for (const study of pane.studies) if (study.visible) drawStudyBackground(ctx, view, study.output)
     if (pane.main) drawProfiles(ctx, view, marks, extent)
     if (pane.main) drawRects(ctx, view, marks, extent)
+    // 现价线画在 K 线下面：最新一根正好落在现价上（一字板）时，线不能盖住它。
+    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
+      strokeRow(
+        ctx,
+        dpr,
+        layout.paneWidth,
+        view.price.yOf(view.bars[view.bars.length - 1].close),
+        lastColor(view),
+        1,
+        options.lastPrice.lineStyle,
+      )
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
       drawSeries(ctx, view, extent, marks)
@@ -67,16 +78,6 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     )
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
-    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
-      strokeRow(
-        ctx,
-        dpr,
-        layout.paneWidth,
-        view.price.yOf(view.bars[view.bars.length - 1].close),
-        lastColor(view),
-        1,
-        options.lastPrice.lineStyle,
-      )
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })

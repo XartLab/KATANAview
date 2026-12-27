@@ -64,11 +64,18 @@ export type SeriesView = {
   label: { price: number; text: string; background: string; axis: 'primary' | 'secondary' } | null
 }
 
-/** 这一根算涨还是算跌：按 options.candleDirection 比开收，或比上一根收盘（第一根没有上一根，用开盘）。 */
+/** 一字（开高低收同价，A 股涨停、跌停封死）：开收相同，没有「开盘比收盘」可比。 */
+export const isFlat = (bar: Bar) => bar.open === bar.high && bar.high === bar.low && bar.low === bar.close
+
+/**
+ * 这一根算涨还是算跌：按 options.candleDirection 比开收，或比上一根收盘（第一根没有上一根，用开盘）。
+ * 一字永远比上一根收盘：涨停一字涨色、跌停一字跌色（开收比永远是平的，会一律算涨）；第一根一字没有上一根，算涨。
+ */
 export function barUp(frame: Frame, index: number): boolean {
   const bar = frame.bars[index]
+  const previousClose = frame.bars[index - 1]?.close
   const reference =
-    frame.options.candleDirection === 'prevClose' ? (frame.bars[index - 1]?.close ?? bar.open) : bar.open
+    frame.options.candleDirection === 'prevClose' || isFlat(bar) ? (previousClose ?? bar.open) : bar.open
   return bar.close >= reference
 }
 
@@ -202,7 +209,11 @@ export const barLeft = (frame: Frame, index: number, width: number) =>
 /** 现价线与现价标签的颜色：colors.lastPrice 给了就用它，没给（null）最新一根涨用涨色、跌用跌色。 */
 export const lastPriceColor = (options: ChartOptions, bar: Bar, previous?: Bar) =>
   options.colors.lastPrice ??
-  ((options.candleDirection === 'prevClose' ? bar.close >= (previous?.close ?? bar.open) : bar.close >= bar.open)
+  ((
+    options.candleDirection === 'prevClose' || isFlat(bar)
+      ? bar.close >= (previous?.close ?? bar.open)
+      : bar.close >= bar.open
+  )
     ? options.colors.up
     : options.colors.down)
 

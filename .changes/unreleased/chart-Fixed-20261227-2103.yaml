@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: '**Limit-up and limit-down bars (open = high = low = close) are visible.** They draw as a solid bar at least 2 device pixels tall, in the rising colour when limit-up and the falling colour when limit-down (compared with the previous close), and the last-price line no longer covers them.'
+time: 2026-12-27T21:03:00+08:00
