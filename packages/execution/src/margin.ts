@@ -11,7 +11,7 @@ import type { MaintenanceBracket } from './margin-rules.ts'
 // 下面的式子是从它的定义推出来的同一个等式，已经用原文的官方算例核对过（ETHUSDT 1,153.26、BTCUSDT 26,316.89，见 margin.test.ts）。
 // API 文档「Notional and Leverage Brackets」（档位表）这次仍读不到，默认档位见 margin-rules.ts 的待核对。
 //   定义：初始保证金 = 名义价值 ÷ 杠杆；维持保证金 = 名义价值 × 档位的维持保证金率 − 档位速算额；
-//   保证金余额跌到维持保证金时强平；不含手续费与资金费；逐仓只押这个仓位自己的保证金，全仓用整个账户的钱包余额。
+//   保证金余额跌到维持保证金时强平；不含资金费；本机撮合的账户另把平仓的吃单手续费加进维持保证金（MarginInstrumentIn.closeFee）；逐仓只押这个仓位自己的保证金，全仓用整个账户的钱包余额。
 //   强平价 = 令「保证金余额 = 维持保证金」成立的价格 P，对一个线性合约的仓位（size 是有符号的标的数量 = 合约数 × 合约乘数，E 是开仓均价）：
 //     多头 size > 0：  X + size·(P − E) = M + size·rate·P − cum   →  P = (size·E + M − cum − X) / (size·(1 − rate))
 //     空头 size < 0，a = |size|：X − a·(P − E) = M + a·rate·P − cum  →  P = (X + a·E − M + cum) / (a·(1 + rate))
@@ -59,16 +59,23 @@ export type LiquidationInput = {
   cum: string
   /** 这个仓位能动用的资金 X（逐仓是它自己的保证金；全仓见文件头）。 */
   funds: string
-  /** 其他全仓仓位的维持保证金之和 M（逐仓为 0）。 */
+  /** 其他全仓仓位的维持保证金（和平仓手续费）之和 M（逐仓为 0）。 */
   otherMaintenance: string
+  /** 这份仓位的平仓手续费，跟维持保证金一起扣；不给就不算。 */
+  closeFee?: CloseFee
 }
 
-/** 预估强平价（不含手续费与资金费）；算出来不是正数（价格走不到那里）是 null。 */
+/** 预估强平价（不含资金费）；算出来不是正数（价格走不到那里）是 null。 */
 export function liquidationPriceOf(input: LiquidationInput): string | null {
   const size = dec(input.qty).times(dec(input.contractSize))
   if (size.isZero()) return null
-  const rate = dec(input.rate)
-  const cum = dec(input.cum)
+  // 手续费也是名义价值乘一个率（加每张固定的钱），并进维持保证金率和速算额
+  const rate = dec(input.rate).plus(dec(input.closeFee?.rate ?? '0'))
+  const cum = dec(input.cum).minus(
+    dec(input.qty)
+      .abs()
+      .times(dec(input.closeFee?.perUnit ?? '0')),
+  )
   const funds = dec(input.funds)
   const other = dec(input.otherMaintenance)
   const entry = dec(input.entry)
@@ -117,7 +124,16 @@ export type MarginInstrumentIn = {
   markSource?: MarkSource
   /** 这个价还在走；false 是断线、作废的旧价，不能拿来强平（pick-price.ts）。 */
   live?: boolean
+  /**
+   * 平仓手续费，跟维持保证金加在一起比（OKX 的维持保证金率分母是「维持保证金 + 爆仓手续费」，逐仓、全仓都是）：
+   * https://www.okx.com/zh-hans/help/iii-single-currency-margin-cross-margin-trading
+   * https://www.okx.com/en-us/help/vii-introduction-to-the-isolated-mode-of-single-multi-currency-portfolio-margin
+   * 只有本机撮合的账户给。
+   */
+  closeFee?: CloseFee
 }
+/** 平掉一份仓位的吃单手续费：名义价值 × rate + 数量 × perUnit。 */
+export type CloseFee = { rate: string; perUnit: string }
 /** 现在的价是标记价还是最新价。 */
 export type MarkSource = 'mark' | 'last'
 /** lossPrice：算可用保证金时这份仓位按哪个价估盈亏（pick-price.ts 的 lossPrice）；不给就按 mark。 */
@@ -248,6 +264,9 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     cross: boolean
     im: Dec
     mm: Dec | null
+    /** 维持保证金 + 平仓手续费：权益到这里就强平。 */
+    need: Dec | null
+    closeFee: CloseFee
     pnl: Dec | null
     /** 按亏得多的价估的盈亏：只给可用保证金。 */
     loss: Dec | null
@@ -269,6 +288,11 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     const cross = instrument.mode === 'cross'
     const im = size.abs().times(entry).div(instrument.leverage)
     const mm = notional === null || bracket === null ? null : dec(maintenanceMarginOf(canon(notional), bracket))
+    const closeFee = instrument.closeFee ?? { rate: '0', perUnit: '0' }
+    const need =
+      mm === null || notional === null
+        ? null
+        : mm.plus(notional.times(dec(closeFee.rate))).plus(dec(position.qty).abs().times(dec(closeFee.perUnit)))
     const pnl = mark === null ? null : size.times(mark.minus(entry))
     const worst = position.lossPrice ?? instrument.mark
     const loss = worst === null ? null : size.times(dec(worst).minus(entry))
@@ -291,6 +315,8 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
       cross,
       im,
       mm,
+      need,
+      closeFee,
       pnl,
       loss,
       bracket,
@@ -309,17 +335,17 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
   const crossPnl = sum(crossRows.map((row) => row.pnl))
   const allPnl = sum(rows.map((row) => row.pnl))
 
-  // 强平价：逐仓用自己的保证金；全仓用「当保证金用的钱 − 逐仓保证金 + 其他全仓浮动盈亏」，扣掉其他全仓仓位的维持保证金
+  // 强平价：逐仓用自己的保证金；全仓用「当保证金用的钱 − 逐仓保证金 + 其他全仓浮动盈亏」，扣掉其他全仓仓位的维持保证金和平仓手续费
   const crossFunds = wallet === null || crossPnl === null ? null : wallet.minus(isolatedMargin).plus(crossPnl)
-  const crossMm = sum(crossRows.map((row) => row.mm))
+  const crossNeed = sum(crossRows.map((row) => row.need))
   /** 每份仓位那一池的余量；押着的不是正数是 null。 */
   const pools: (Dec | null)[] = []
   for (const row of rows) {
     const others = row.cross ? crossRows.filter((other) => other !== row) : []
     const otherPnl = sum(others.map((other) => other.pnl))
-    const otherMm = sum(others.map((other) => other.mm))
+    const otherNeed = sum(others.map((other) => other.need))
     row.crossPeers = others.length
-    if (row.bracket === null || otherPnl === null || otherMm === null) {
+    if (row.bracket === null || otherPnl === null || otherNeed === null) {
       row.liquidationReason = 'noPrice'
       continue
     }
@@ -328,7 +354,7 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
       continue
     }
     const funds = row.cross ? crossFunds! : row.im.plus(row.pnl!)
-    const maintenance = row.cross ? crossMm! : row.mm!
+    const maintenance = row.cross ? crossNeed! : row.need!
     row.marginRatio = maintenance.gt(0) ? canon(funds.div(maintenance)) : null
     pools.push(funds.gt(0) ? funds.minus(maintenance).div(funds) : null)
     row.liquidationPrice = solveLiquidation(
@@ -337,7 +363,8 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
         entry: row.entry,
         contractSize: row.contractSize,
         funds: canon(row.cross ? wallet!.minus(isolatedMargin).plus(otherPnl) : row.im),
-        otherMaintenance: canon(otherMm),
+        otherMaintenance: canon(otherNeed),
+        closeFee: row.closeFee,
       },
       row.brackets,
       row.bracket,
@@ -398,6 +425,8 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
         cross: _cross,
         im: _im,
         mm: _mm,
+        need: _need,
+        closeFee: _fee,
         pnl: _pnl,
         loss: _loss,
         bracket: _b,

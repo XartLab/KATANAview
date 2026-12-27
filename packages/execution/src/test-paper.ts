@@ -8,6 +8,7 @@ import {
   type Trade,
 } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
+import { createFreshGate, type FreshGate } from './fresh-price.ts'
 import { createGateway } from './gateway.ts'
 import type { MaintenanceBracket } from './margin-rules.ts'
 import { createFakeReplayPort } from './test-port.ts'
@@ -43,11 +44,18 @@ export async function setupPaper(
   let id = extra.kept ? 100_000 : 0
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
   const states = new Map<string, Set<(up: boolean) => void>>()
+  /** 跟服务里的接线一样：价是不是新的由它定。 */
+  const gates = new Map<string, FreshGate>()
   const feed: PaperFeed = {
     now: () => now,
     tape: (instrument, onPrints, onState) => {
       const set = tapes.get(instrument) ?? new Set()
       tapes.set(instrument, set.add(onPrints))
+      if (!gates.has(instrument))
+        gates.set(
+          instrument,
+          createFreshGate(() => now),
+        )
       const heard = states.get(instrument) ?? new Set()
       if (onState) states.set(instrument, heard.add(onState))
       return () => {
@@ -112,18 +120,25 @@ export async function setupPaper(
       reference?: true
       oldTrades?: true
       markStopped?: true
+      /** 这个价自己的时间；不给就是现在。 */
+      at?: number
     } = {},
   ) => {
     now += 1000
+    const at = more.at ?? now
+    const mark = more.mark ?? book?.mark
+    const stopped = mark === undefined ? more.oldTrades : more.markStopped
+    const fresh = !stopped && gates.get(instrument)?.take(at)
     const raw: RawPrint = {
       id: `p${now}`,
-      time: now,
+      time: at,
+      ...(fresh ? { priceAt: at } : {}),
       price,
       amount: more.amount ?? 1e12,
       side: 'unknown',
       // null：数据源没有买一卖一（OKX 的逐笔就是这样）
       ...(book ? { bid: book.bid ?? price, ask: book.ask ?? price } : {}),
-      ...((more.mark ?? book?.mark) === undefined ? {} : { mark: more.mark ?? book?.mark }),
+      ...(mark === undefined ? {} : { mark }),
       ...(more.oldMark === undefined ? {} : { oldMark: more.oldMark }),
       ...(more.reference ? { reference: true } : {}),
       ...(more.oldTrades ? { oldTrades: true } : {}),
@@ -155,6 +170,7 @@ export async function setupPaper(
   const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
   /** 这个品种的行情断开（false）或恢复（true）；返回现在的时刻。 */
   const feedUp = (instrument: string, up: boolean) => {
+    gates.get(instrument)?.reset()
     for (const listener of states.get(instrument) ?? []) listener(up)
     return now
   }

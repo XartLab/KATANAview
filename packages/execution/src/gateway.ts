@@ -60,6 +60,7 @@ import { restingSameSideQty, type LimitStatus } from './risk/evaluate.ts'
 import type { Limit } from './risk/types.ts'
 import {
   accountMargin,
+  type CloseFee,
   orderReserveOf,
   type AccountMarginIn,
   type AccountMarginOut,
@@ -85,7 +86,16 @@ import { createVenueReports, saved, type ReportedFill, type VenueReportsDeps } f
 import { spotFlatIsSure } from './fill-audit.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
 import { pickArrival } from './arrival.ts'
-import { isDue, liquidationStep, poolsOf } from './liquidation.ts'
+import {
+  affordable,
+  allowanceOf,
+  bookClose,
+  closedCost,
+  isDue,
+  liquidationStep,
+  poolsOf,
+  type PartClose,
+} from './liquidation.ts'
 import { createReplayVenue, type LiquidationHook } from './replay-venue.ts'
 import { createVenueExits } from './venue-exits.ts'
 import { PAPER_DEFAULTS } from './paper-defaults.ts'
@@ -109,6 +119,7 @@ import {
   type VenueLookup,
   type VenueOrderChange,
   type VenueRestoreIn,
+  type VenueFill,
   type VenueUpdate,
 } from './types.ts'
 import { at, splitPair } from './at.ts'
@@ -323,7 +334,7 @@ export type PositionMarginView = {
   /** 按开仓均价算的初始保证金。 */
   initialMargin: string | null
   maintenanceMargin: string | null
-  /** 预估强平价（不含手续费与资金费），按价位往近的一侧取整；价格走不到或缺余额是 null，原因在 liquidationReason。 */
+  /** 预估强平价（不含资金费），按价位往近的一侧取整；价格走不到或缺余额是 null，原因在 liquidationReason。 */
   liquidationPrice: string | null
   liquidationReason: LiquidationReason | null
   /** 现在的价是哪种：标记价，没有就是最新价。 */
@@ -607,11 +618,15 @@ export function createGateway(deps: GatewayDeps) {
           .map((account) => account.id),
       ),
     line: liquidationLine,
-    solvent: (accountId, instrument) => {
+    affords: (accountId, instrument, qty, price) => {
       const account = accountOf(accountId)
       const pool =
         account && poolsOf(marginInput(account)).find((item) => item.rows.some((row) => row.ref === instrument))
-      return pool ? pool.funds.gt(0) : false
+      const row = pool?.rows.find((item) => item.ref === instrument)
+      if (!account || !pool || !row) return false
+      const side = dec(row.qty).gt(0) ? 'sell' : 'buy'
+      const closing = closingOf(account, { instrument, side, qty: canon(qty), price: canon(price), liquidity: 'taker' })
+      return closing !== null && affordable({ ...closing, allowance: allowanceOf(pool, row, closing) })
     },
     run: (accountId, when, emit) => transaction(() => liquidate(accountId, when, emit)),
   }
@@ -631,15 +646,7 @@ export function createGateway(deps: GatewayDeps) {
       const pool = poolsOf(input).find((item) => isDue(item, input))
       if (!pool) return acted
       const cross = pool.mode === 'cross'
-      const opening = ordersOf(accountId).filter(
-        (order) =>
-          isLiveOrder(order) &&
-          reduceOnlyOf(order) !== true &&
-          exitLegOf(order) === null &&
-          (cross
-            ? order.side === 'buy' || hasMargin(specKnown(order.instrument))
-            : order.instrument === pool.rows[0]!.ref),
-      )
+      const opening = openingOrders(accountId, cross ? undefined : pool.rows[0]!.ref)
       for (const order of opening)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
         cancelOrder(order, `强平：${cross ? '全仓' : '逐仓'}已到强平线，先撤开仓的挂单`)
@@ -648,6 +655,7 @@ export function createGateway(deps: GatewayDeps) {
         return {
           tickSize: dec(spec.tickSize),
           qtyStep: dec(spec.qtyStep),
+          cost: (qty) => closedCost(heldRow(accountId, ref)?.lots ?? [], qty),
           takerFee: (side, price, qty) =>
             feeFor(account, spec, canon(price), canon(qty), side, 'taker').reduce(
               (sum, fee) => sum.plus(dec(fee.amount)),
@@ -1141,6 +1149,7 @@ export function createGateway(deps: GatewayDeps) {
         leverage: override?.leverage ?? setting.leverage,
         brackets: rules.brackets,
         ...notionalPrice(target, account, ref),
+        ...(account.source === 'paper' || account.source === 'replay' ? { closeFee: closeFeeOf(account, spec) } : {}),
       })
     }
     const spot = fundsKnown(account) ? spotHolding(account, dropped) : undefined
@@ -1911,6 +1920,176 @@ export function createGateway(deps: GatewayDeps) {
     return amount.gt(0) ? [{ kind: 'commission' as const, amount: canon(amount), currency: account.currency }] : []
   }
 
+  /** 平掉一份仓位的吃单手续费率（feeFor 的同一套费率），给强平线用。 */
+  function closeFeeOf(account: Account, spec: InstrumentSpec): CloseFee {
+    if (account.paper) {
+      const rates = paperRatesFor(account.paper, spec.kind, 'taker')
+      return { rate: canon(dec(rates.commissionRate).plus(dec(rates.transferRate))), perUnit: '0' }
+    }
+    const rule = commissions.get(account.id)
+    return { rate: canon(rule?.rate ?? ZERO), perUnit: canon(rule?.perUnit ?? ZERO) }
+  }
+
+  const heldRow = (accountId: string, instrument: string) =>
+    ledger
+      .derive()
+      .positions(accountId)
+      .find((row) => row.instrument === instrument && row.leg === 'net' && !dec(row.qty).isZero())
+
+  /** 这一笔成交平掉了哪一段永续仓位；没有平仓是 null。allowance 先不管，由调用的地方给。 */
+  function closingOf(
+    account: Account,
+    fill: Pick<VenueFill, 'instrument' | 'side' | 'qty' | 'price' | 'liquidity'>,
+  ): PartClose | null {
+    const spec = ensureSpec(fill.instrument)
+    const held = spec && hasMargin(spec) ? heldRow(account.id, fill.instrument) : undefined
+    if (!spec || !held || dec(held.qty).gt(0) !== (fill.side === 'sell')) return null
+    const qty = D.min(dec(fill.qty), dec(held.qty).abs())
+    return {
+      long: dec(held.qty).gt(0),
+      qty,
+      cost: closedCost(held.lots, qty),
+      contractSize: dec(spec.contractSize),
+      tickSize: dec(spec.tickSize),
+      price: dec(fill.price),
+      allowance: ZERO,
+      fee: (price) =>
+        feeFor(account, spec, canon(price), canon(qty), fill.side, fill.liquidity).reduce(
+          (sum, fee) => sum.plus(dec(fee.amount)),
+          ZERO,
+        ),
+    }
+  }
+
+  /**
+   * 本机撮合的永续平仓都从这里记账（#3260）：逐仓平掉一段，最多拿走这一段的保证金；全仓平掉最后一份，账户不欠钱。会拿过头的就记在破产价上，
+   * 跟强平一样写明；反手的单拆成两笔，新开的那一段还是原来的成交价，平完剩的钱连手续费都不够就不开（dropped）。不用管的原样返回。
+   */
+  function booked(account: Account, fill: VenueFill): { rows: { fill: VenueFill; execId: string }[]; dropped?: Dec } {
+    const execId = `${fill.orderId}:${fill.index}`
+    const spec = ensureSpec(fill.instrument)
+    if (!spec || !hasMargin(spec)) return { rows: [{ fill, execId }] }
+    const { positions, marginFunds, isolatedMargin } = accountMargin(marginInput(account))
+    const row = positions.find((item) => item.ref === fill.instrument)
+    const closing = closingOf(account, fill)
+    /** 扣掉逐仓押着的，账户里还有多少。 */
+    const free = marginFunds === null ? null : dec(marginFunds).minus(dec(isolatedMargin!))
+    const isolated = row?.mode === 'isolated'
+    const peers = positions.filter((item) => item !== row && item.mode === 'cross')
+    let closed: VenueFill | null = null
+    let money = peers.some((item) => item.unrealized === null)
+      ? null
+      : free && peers.reduce<Dec>((sum, item) => sum.plus(dec(item.unrealized!)), free)
+    if (closing && row) {
+      // 全仓里还有别的仓位时盈亏由整个池子担着，等最后一份平掉再算总账。逐仓的保证金也得是账户里真有的钱
+      const last = closing.qty.eq(dec(row.qty).abs()) && peers.length === 0
+      const margin = closing.cost.times(closing.contractSize).div(row.leverage)
+      const allowance = isolated
+        ? marginFunds === null
+          ? margin
+          : D.max(D.min(margin, dec(marginFunds)), ZERO)
+        : last
+          ? free
+          : null
+      const { price, left } = allowance ? bookClose({ ...closing, allowance }) : { price: closing.price, left: null }
+      closed = {
+        ...fill,
+        qty: canon(closing.qty),
+        price: canon(price),
+        ...(price.eq(closing.price)
+          ? {}
+          : { pricing: { basis: 'liquidation', raw: fill.pricing?.raw ?? fill.price, slippageBps: '0' } as const }),
+        ...(fill.liquidationFee && left ? { liquidationFee: canon(D.min(left, dec(fill.liquidationFee))) } : {}),
+      }
+      const taken = closing.cost
+        .minus(price.times(closing.qty))
+        .times(closing.contractSize)
+        .times(closing.long ? 1 : -1)
+        .plus(closing.fee(price))
+      money = money && money.plus(isolated ? dec(row.initialMargin!) : ZERO).minus(taken)
+    } else if (money && row && !isolated) money = row.unrealized === null ? null : money.plus(dec(row.unrealized))
+    const rest = dec(fill.qty).minus(closing?.qty ?? ZERO)
+    if (!rest.gt(0)) return { rows: [{ fill: closed!, execId }] }
+    // 开仓、反手的保证金在下单时查过（决策记录 0026）；成交前钱已经亏光、连手续费都付不起的才不开
+    if (money && money.lt(openCost(account, spec, fill.side, rest, dec(fill.price), null)))
+      return { rows: closed ? [{ fill: closed, execId }] : [], dropped: rest }
+    if (!closed || closed.price === fill.price) return { rows: [{ fill, execId }] }
+    return {
+      rows: [
+        { fill: closed, execId },
+        { fill: { ...fill, qty: canon(rest) }, execId: `${execId}:open` },
+      ],
+    }
+  }
+
+  /** 按这个价开这么多要的钱：保证金加手续费；leverage 是 null 只算手续费。 */
+  const openCost = (
+    account: Account,
+    spec: InstrumentSpec,
+    side: Side,
+    qty: Dec,
+    price: Dec,
+    leverage: number | null,
+  ): Dec =>
+    feeFor(account, spec, canon(price), canon(qty), side, 'taker').reduce(
+      (sum, fee) => sum.plus(dec(fee.amount)),
+      leverage === null ? ZERO : qty.times(price).times(dec(spec.contractSize)).div(leverage),
+    )
+
+  /** 会开永续仓位的挂单：全仓看整个账户（买现货的也占钱），逐仓只看这一个品种。 */
+  const openingOrders = (accountId: string, instrument?: string): Order[] =>
+    ordersOf(accountId).filter(
+      (order) =>
+        isLiveOrder(order) &&
+        reduceOnlyOf(order) !== true &&
+        exitLegOf(order) === null &&
+        (instrument === undefined
+          ? order.side === 'buy' || hasMargin(specKnown(order.instrument))
+          : order.instrument === instrument),
+    )
+
+  /** 平仓亏掉以后，账户里剩的钱（不算浮盈亏）不够挂着的开仓单：撤掉，不让它们以后成交成没有保证金的仓位。 */
+  function dropUnbacked(account: Account) {
+    const opening = openingOrders(account.id).filter((order) => hasMargin(specKnown(order.instrument)))
+    if (opening.length === 0) return
+    const input = marginInput(account)
+    const { marginFunds, isolatedMargin } = accountMargin(input)
+    if (marginFunds === null) return
+    const cost = opening.reduce((sum, order) => {
+      const price = order.price ?? order.stopPrice ?? input.instruments.get(order.instrument)?.mark
+      const held = input.positions.find((item) => item.ref === order.instrument)?.qty ?? '0'
+      const left = dec(order.qty).minus(dec(order.filledQty))
+      // 反向的先平掉手上的，多出来的才是开仓
+      const closes = dec(held).gt(0) === (order.side === 'sell') ? dec(held).abs() : ZERO
+      const opens = D.max(left.minus(closes), ZERO)
+      return price
+        ? sum.plus(
+            openCost(
+              account,
+              specKnown(order.instrument)!,
+              order.side,
+              opens,
+              dec(price),
+              settingOf(account, order.instrument).leverage,
+            ),
+          )
+        : sum
+    }, ZERO)
+    if (cost.isZero() || cost.lte(dec(marginFunds).minus(dec(isolatedMargin!)))) return
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
+    for (const order of opening) cancelOrder(order, '平仓亏掉以后，剩下的钱不够这张单的保证金')
+  }
+
+  /** 这张单的成交均价，按台账里记下的成交算：记在破产价上的那几笔跟场所报的不一样。 */
+  function bookedAverage(order: Order): string | null {
+    const mine = (
+      ledger.queryAll({ kind: 'trades', account: order.accountId, instrument: order.instrument }) as Trade[]
+    ).filter((trade) => trade.orderId === order.id)
+    const qty = mine.reduce((sum, trade) => sum.plus(dec(trade.qty)), ZERO)
+    if (qty.isZero()) return null
+    return canon(mine.reduce((sum, trade) => sum.plus(dec(trade.qty).times(dec(trade.price))), ZERO).div(qty))
+  }
+
   /** 把场所的一批动静写进台账：成交 → trade.add，委托状态 → order.update；成交、委托状态、风控状态在一个事务里。 */
   function persist(update: VenueUpdate) {
     transaction(() => persistNow(update))
@@ -1918,38 +2097,76 @@ export function createGateway(deps: GatewayDeps) {
 
   function persistNow(update: VenueUpdate) {
     const byAccount = new Map<string, VenueUpdate['fills']>()
+    /** 有成交记在破产价上的单。 */
+    const repriced = new Set<string>()
+    /** 成交时没钱再开的：没开的那一段有多少。 */
+    const cut = new Map<string, Dec>()
     for (const fill of update.fills) byAccount.set(fill.accountId, [...(byAccount.get(fill.accountId) ?? []), fill])
     for (const [accountId, fills] of byAccount) {
       const account = accountOf(accountId)
       if (!account) continue
-      const result = write({
-        type: 'trade.add',
-        account: accountId,
-        trades: fills.map((fill) => ({
-          instrument: fill.instrument,
-          side: fill.side,
-          qty: fill.qty,
-          price: fill.price,
-          time: fill.time,
-          execId: `${fill.orderId}:${fill.index}`,
-          orderId: fill.orderId,
-          liquidity: fill.liquidity,
-          fees: [
-            ...feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty, fill.side, fill.liquidity),
-            ...(fill.liquidationFee && dec(fill.liquidationFee).gt(0)
-              ? [{ kind: 'liquidation' as const, amount: fill.liquidationFee, currency: account.currency }]
-              : []),
-          ],
-          ...(fill.pricing ? { pricing: fill.pricing } : {}),
-        })),
-      })
+      const add = (rows: { fill: VenueFill; execId: string }[]) =>
+        write({
+          type: 'trade.add',
+          account: accountId,
+          trades: rows.map(({ fill, execId }) => ({
+            instrument: fill.instrument,
+            side: fill.side,
+            qty: fill.qty,
+            price: fill.price,
+            time: fill.time,
+            execId,
+            orderId: fill.orderId,
+            liquidity: fill.liquidity,
+            fees: [
+              ...feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty, fill.side, fill.liquidity),
+              ...(fill.liquidationFee && dec(fill.liquidationFee).gt(0)
+                ? [{ kind: 'liquidation' as const, amount: fill.liquidationFee, currency: account.currency }]
+                : []),
+            ],
+            ...(fill.pricing ? { pricing: fill.pricing } : {}),
+          })),
+        })
+      // 永续一笔一笔写：后一笔能拿走多少要看前一笔平完剩下的仓位
+      const local = account.source === 'paper' || account.source === 'replay'
+      const perp = local && fills.some((fill) => hasMargin(specKnown(fill.instrument)))
+      let result: ReturnType<typeof write> = { ok: true }
+      if (!perp) result = add(fills.map((fill) => ({ fill, execId: `${fill.orderId}:${fill.index}` })))
+      else
+        for (const fill of fills) {
+          const { rows, dropped } = booked(account, fill)
+          if (rows[0] && rows[0].fill.price !== fill.price) repriced.add(fill.orderId)
+          if (dropped) cut.set(fill.orderId, dropped)
+          if (rows.length === 0) continue
+          const one = add(rows)
+          if (!one.ok) result = one
+        }
       if (!result.ok) log.error('execution', `回放成交没能写进台账：${messageText(result.message)}`)
       else advanceProgress(account, Math.max(...fills.map((fill) => fill.time)))
     }
     const known = new Map(ordersOf().map((order) => [order.id, order]))
     const updates = update.orders.flatMap((change) => {
       const order = known.get(change.orderId)
-      return order && isLiveOrder(order) ? [{ id: change.orderId, patch: withCleared(change) }] : []
+      if (!order || !isLiveOrder(order)) return []
+      const patch = withCleared(change)
+      const missing = cut.get(order.id)
+      return [
+        {
+          id: order.id,
+          patch: {
+            ...patch,
+            ...(repriced.has(order.id) || missing ? { avgPrice: bookedAverage(order) } : {}),
+            ...(missing
+              ? {
+                  state: 'canceled' as const,
+                  filledQty: canon(dec(change.filledQty).minus(missing)),
+                  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
+                  comment: '成交时账户里已经没有钱开仓了',
+                }
+              : {}),
+          },
+        },
+      ]
     })
     if (updates.length > 0) {
       const result = write({ type: 'order.update', updates })
@@ -1971,6 +2188,8 @@ export function createGateway(deps: GatewayDeps) {
     }
     for (const id of entries) syncHeldLegs(id)
     settleReplacements()
+    // 只成交了一部分就没钱了的，场所里剩下的也撤掉
+    for (const id of cut.keys()) venueFor(accountOf(known.get(id)!.accountId)!)?.cancel(id)
     exits.note(update)
     for (const { orderId, why } of update.cancelFailed ?? []) if (sweeping.has(orderId)) markStuck(orderId, why)
     // 异步场所：发出后没回话的标待核实；请求有了结果的清掉在途记录（先标待核实再清：同一批里核实完的不会留着）
@@ -1999,6 +2218,10 @@ export function createGateway(deps: GatewayDeps) {
       const [accountId, instrument] = splitPair(key, '|')
       sweepProtection(accountId, instrument, remainingByEntry)
       sweepClosedExits(accountId, instrument)
+    }
+    for (const accountId of byAccount.keys()) {
+      const account = accountOf(accountId)
+      if (account?.source === 'paper' || account?.source === 'replay') dropUnbacked(account)
     }
     // 成交改了盈亏与敞口：看看有没有限额越线（越线就给这个账户下锁）。
     for (const accountId of new Set(update.fills.map((fill) => fill.accountId))) {

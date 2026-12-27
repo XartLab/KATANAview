@@ -212,7 +212,7 @@ export function createQuotes(
     return changed
   }
 
-  const applyMarks = (items: readonly { s?: unknown; p?: unknown; r?: unknown }[]): Set<string> => {
+  const applyMarks = (items: readonly { E?: unknown; s?: unknown; p?: unknown; r?: unknown }[]): Set<string> => {
     const changed = new Set<string>()
     for (const item of items) {
       if (typeof item.s !== 'string') continue
@@ -223,7 +223,8 @@ export function createQuotes(
       // 还没有这个品种的行情（miniTicker 还没到）就先不建条目，免得出现 last 为 0 的假行情。
       if (!board.has(ref)) continue
       if (funding !== null) merge(ref, { fundingRate: funding })
-      if (mark !== null) merge(ref, { markPrice: mark, markTime: now() })
+      const at = num(item.E)
+      if (mark !== null) merge(ref, { markPrice: mark, ...(at === null ? {} : { markTime: at }) })
       withInterest(item.s)
       changed.add(ref)
     }

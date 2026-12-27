@@ -477,6 +477,21 @@ describe('回放', () => {
     expect(env.orders().filter((order) => order.accountId === account && isLive(order))).toEqual([])
   })
 
+  it.each([true, false])('逐仓止损 980，跳到 950.1：止损成交会穿破产价，按强平处理（K 线 %s）', async (byBar) => {
+    const { env, account, bars, ticks, place } = await start(byBar)
+    env.gateway.setMarginMode(account, BTC, 'isolated', 'ui')
+    place({ side: 'buy', type: 'market', qty: '19' })
+    if (byBar) bars([1000, 1001, 999, 1000])
+    else ticks(1000)
+    const before = balanceOf(env, account)
+    env.gateway.setProtection(account, BTC, { stopLoss: '980' }, 'ui')
+    if (byBar) bars([950.1, 951, 950, 950.5])
+    else ticks(950.1)
+    expect(forced(env, account)).toHaveLength(1)
+    expect(balanceOf(env, account).gte(before.minus(950))).toBe(true)
+    consistent(env, '1000', account)
+  })
+
   it('K 线里开盘就跳过了强平价：按开盘价判断；穿仓不亏成负数', async () => {
     const { env, account, bars, place } = await start(true)
     place({ side: 'buy', type: 'market', qty: '19' })
@@ -567,7 +582,6 @@ describe('随机', () => {
     let seed = 29
     const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
     const count = { forced: 0, gap: 0, shortfall: 0 }
-    let debt = 0
     for (let round = 0; round < 150; round += 1) {
       const env = await setupPaper('3000')
       for (const ref of [BTC, ETH]) env.print(ref, 1000)
@@ -600,11 +614,8 @@ describe('随机', () => {
         // 价都是现在的：不会停在到线状态（到了当场就平），也就没有到了线还留着的加仓挂单
         if (view.positions.every((row) => fresh.has(row.ref))) expect(view.reached).toBe(false)
         if (forced(env).length === 0) continue
-        // 别的品种断着、这份先按市价平了，亏的可能比账户里的钱多：欠着就开不了仓
-        if (balanceOf(env).lt(-1e-9) && view.positions.length === 0) {
-          debt += 1
-          expect(env.gateway.place(env.request(ref, 'buy', '1'), 'ui')).toMatchObject({ ok: false })
-        }
+        // 平光以后不欠钱
+        if (view.positions.length === 0) expect(balanceOf(env).toNumber()).toBeGreaterThanOrEqual(-1e-6)
       }
       consistent(env, '3000')
       for (const order of forced(env)) {
@@ -613,7 +624,6 @@ describe('随机', () => {
         if (order.liquidation!.shortfall) count.shortfall += 1
       }
     }
-    expect(debt).toBeGreaterThan(0)
     for (const value of Object.values(count)) expect(value).toBeGreaterThan(5)
   }, 120_000)
 })

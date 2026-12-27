@@ -23,6 +23,7 @@ const mini = (symbol: string, close: number, open: number, quote: number) => ({
 })
 const mark = (symbol: string, price: number, rate: number) => ({
   e: 'markPriceUpdate',
+  E: 1_790_000_000_000,
   s: symbol,
   p: String(price),
   r: String(rate),
@@ -86,7 +87,8 @@ describe('24 小时行情', () => {
       .findLast((batch) => batch.get('BTCUSDT-PERP.BINANCE')?.fundingRate !== undefined)!
       .get('BTCUSDT-PERP.BINANCE')!
     expect(latest.openInterest).toBeCloseTo(Number(futuresRest.fut_openInterest.openInterest) * 80000, 3)
-    expect(latest.markPrice).toBe(80000)
+    // 时间是币安给的，不是收到的时刻（强平按它认新价，#3260）
+    expect(latest).toMatchObject({ markPrice: 80000, markTime: 1_790_000_000_000 })
     stop()
   })
 

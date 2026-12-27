@@ -44,10 +44,10 @@ describe('一份快照、一个价', () => {
     await vi.waitFor(() => expect(seen).toHaveLength(2))
     stop()
     expect(seen).toEqual([String(early), env.margin(BTC).liquidationPrice])
-    expect(early).toBeCloseTo(1946.7, 0)
-    expect(Number(env.margin(BTC).liquidationPrice)).toBeCloseTo(1014.2, 0)
+    expect(early).toBeCloseTo(1940.8, 0)
+    expect(Number(env.margin(BTC).liquidationPrice)).toBeCloseTo(1009.2, 0)
     const after = await env.estimate(BTC, 'buy', '0.5')
-    expect(Number(after.row!.liquidationPrice)).toBeCloseTo(1031.8, 0)
+    expect(Number(after.row!.liquidationPrice)).toBeCloseTo(1022.3, 0)
   })
 
   it('全仓权益已经不够维持保证金：每个全仓仓位都写已到强平线，不写不会触发', async () => {
@@ -162,16 +162,16 @@ describe('一份快照、一个价', () => {
     expect((await env.estimate(BTC, 'buy', '1')).after.priceStoppedAt).toBe(again)
   })
 
-  it('到没到强平线用没取整的权益比：保证金率 102.3% 不是已到，强平价取整只为显示', async () => {
+  it('到没到强平线用没取整的权益比：保证金率 100.7% 不是已到，强平价取整只为显示', async () => {
     const env = await setupPaper('1000')
     open(env, BTC, 1000)
     env.place(BTC, 'buy', '10')
     env.print(BTC, 1000)
-    env.print(BTC, 904.2)
-    expect(Number(env.snapshot().equity)).toBeCloseTo(37, 6)
+    env.print(BTC, 904.6)
+    expect(Number(env.snapshot().equity)).toBeCloseTo(41, 6)
     const row = env.margin(BTC)
-    expect(Number(row.marginRatio)).toBeCloseTo(1.023, 3)
-    expect(row).toMatchObject({ level: 'danger', liquidationReason: null, liquidationPrice: '904.2' })
+    expect(Number(row.marginRatio)).toBeCloseTo(1.007, 3)
+    expect(row).toMatchObject({ level: 'danger', liquidationReason: null, liquidationPrice: '904.6' })
     expect(Number(row.distanceGap)).toBeGreaterThan(0)
   })
 })
@@ -247,7 +247,7 @@ describe('预估就是在账户副本上撮合一遍', () => {
     const env = await setupPaper('1000', { slippageBps: '100' })
     open(env, BTC, 1000)
     const guess = await env.estimate(BTC, 'buy', '19')
-    expect(Number(guess.row!.liquidationPrice)).toBeCloseTo(961.8, 0)
+    expect(Number(guess.row!.liquidationPrice)).toBeCloseTo(962.2, 0)
     expect(Number(guess.after.available)).toBeCloseTo(-159.095, 3)
   })
 

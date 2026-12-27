@@ -180,9 +180,9 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     let tradeLink: (up: boolean) => void = () => {}
     let trades: (batch: { id: string; time: number; price: number; amount: number; side: 'buy' }[]) => void = () => {}
     const stopped: string[] = []
-    let clock = NOW - 1000
+    let clock = NOW
     const scope = {
-      clock: { now: () => NOW, every: () => () => {} },
+      clock: { now: () => clock, every: () => () => {} },
       sources: { list: () => [{ id: 'binance', venues: ['BINANCE'] }] },
       resolve: () => ({
         subscribeQuotes: (_: string[], onBatch: typeof quotes, onStatus: typeof link) => {
@@ -221,26 +221,32 @@ describe('永续的标记价（#3255）：强平按它算', () => {
       stop,
       stopped,
       asked: () => quotes !== null,
+      now: () => clock,
+      /** 不给时间就是现在的一条。 */
       mark: (markPrice?: number, markTime = (clock += 1)) =>
         quotes!(new Map([[ref, { last: 100, markPrice, markTime } as unknown as Quote24h]])),
       link: (up: boolean) => link(up),
-      trade: (price: number) => trades([{ id: String(price), time: NOW, price, amount: 1, side: 'buy' }]),
+      trade: (price: number) => trades([{ id: String(price), time: (clock += 1), price, amount: 1, side: 'buy' }]),
     }
   }
 
   it('标记价带在逐笔上；没有新成交时标记价动了也推，只当参考价、不撮合；断了先留着，下一笔成交来才退回没有标记价', () => {
     const env = setupMark()
-    env.mark(99) // 一笔成交都没有：没有价可带，先记着
-    expect(env.seen).toEqual([])
+    env.mark(99) // 一笔成交都没有：拿行情里的最新价垫着，刚启动也能判强平
+    expect(env.seen).toEqual([[100, 99, 'reference']])
+    expect(env.raws[0]).toMatchObject({ oldTrades: true, priceAt: env.now() })
     env.trade(100)
     env.mark(98)
-    env.mark(98) // 没变不推
+    env.mark(98) // 价没变、时间是新的：也推，这个价还是现在的
+    env.mark(98, env.now()) // 同一条又来一遍不推
     env.mark(undefined) // 这一批没带标记价：沿用上一个
     env.trade(101)
     env.link(false)
     env.trade(102)
     expect(env.seen).toEqual([
+      [100, 99, 'reference'],
       [100, 99, 'print'],
+      [100, 98, 'reference'],
       [100, 98, 'reference'],
       [101, 98, 'print'],
       [101, 98, 'reference'],
@@ -271,22 +277,23 @@ describe('永续的标记价（#3255）：强平按它算', () => {
   it('断线重连：行情里缓存着的旧标记价不算数，等新的一条到了才用', () => {
     const env = setupMark()
     env.trade(1000)
-    env.mark(1000, NOW - 5)
+    env.mark(1000)
+    const old = env.now()
     env.link(false)
     env.link(true)
-    env.mark(1000, NOW - 5)
+    env.mark(1000, old)
     env.trade(990)
     expect(env.seen.at(-1)).toEqual([990, undefined, 'print'])
-    env.mark(1000, NOW - 5)
+    env.mark(1000, old)
     expect(env.seen.at(-1)).toEqual([990, undefined, 'print'])
-    env.mark(991, NOW - 2)
+    env.mark(991)
     expect(env.seen.at(-1)).toEqual([990, 991, 'reference'])
   })
 
   it('标记价作废以后还带着它（oldMark），新的一条到了才去掉：算可用保证金要看它', () => {
     const env = setupMark()
     env.trade(1000)
-    env.mark(980, NOW - 5)
+    env.mark(980)
     env.link(false)
     env.trade(1000)
     expect(env.raws.at(-1)).toMatchObject({ price: 1000, oldMark: 980 })
@@ -294,7 +301,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     env.link(true)
     env.trade(1001)
     expect(env.raws.at(-1)).toMatchObject({ oldMark: 980 })
-    env.mark(1002, NOW - 2)
+    env.mark(1002)
     expect(env.raws.at(-1)).toMatchObject({ mark: 1002 })
     expect(env.raws.at(-1)!.oldMark).toBeUndefined()
   })
@@ -320,9 +327,11 @@ describe('永续的标记价（#3255）：强平按它算', () => {
 
 describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）：真的行情接线接真的网关', () => {
   const PERP = 'BTCUSDT-PERP.BINANCE'
-  const setupGateway = async () => {
-    let now = NOW
-    let ids = 0
+  /** kept：接着用那份存储，像服务重启。 */
+  const setupGateway = async (cash = '10000', kept?: { port: ReturnType<typeof createMemoryPort>; at: number }) => {
+    let now = kept?.at ?? NOW
+    let ids = kept ? 100_000 : 0
+    const port = kept?.port ?? createMemoryPort()
     let quotes: (batch: Map<string, Quote24h>) => void = () => {}
     let markLink: (up: boolean) => void = () => {}
     let tradeLink: (up: boolean) => void = () => {}
@@ -347,7 +356,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
     } as unknown as ReplayScope
     const paper = createPaper(scope, ['binance'], () => true)
     const ledger = createLedger({
-      open: () => Promise.resolve(createMemoryPort()),
+      open: () => Promise.resolve(port),
       now: () => now,
       newId: () => `l${++ids}`,
     })
@@ -376,12 +385,12 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
       wallNow: () => now,
       riskPollMs: 0,
     })
-    const opened = gateway.openPaperAccount({
-      name: '模拟',
-      market: 'crypto',
-      initialCash: '10000',
-      slippageBps: '0',
-    })
+    const old = (ledger.queryAll({ kind: 'accounts' }) as { id: string; source: string }[]).find(
+      (item) => item.source === 'paper',
+    )
+    const opened = old
+      ? { ok: true as const, id: old.id }
+      : gateway.openPaperAccount({ name: '模拟', market: 'crypto', initialCash: cash, slippageBps: '0' })
     if (!opened.ok) throw new Error(JSON.stringify(opened))
     const account = opened.id!
     const order = (price: string) => ({
@@ -415,16 +424,102 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
         return result
       },
       fills: () => ledger.queryAll({ kind: 'trades' }) as Fill[],
+      port,
+      now: () => now,
+      /** 一批成交：[价, 多少毫秒以前的]。 */
+      batch: (...prints: [price: number, ago: number][]) =>
+        trades(prints.map(([price, ago]) => ({ id: `b${++ids}`, time: now - ago, price, amount: 1e6, side: 'buy' }))),
+      markAt: (markPrice: number, ago: number) =>
+        quotes(new Map([[PERP, { last: 1000, markPrice, markTime: now - ago } as unknown as Quote24h]])),
+      buy: (qty: string) =>
+        expect(gateway.place({ account, instrument: PERP, side: 'buy', type: 'market', qty }, 'ui')).toMatchObject({
+          ok: true,
+        }),
+      held: () => ledger.derive().positions(account)[0]?.qty,
+      forced: () => (ledger.queryAll({ kind: 'orders' }) as { liquidation?: object }[]).filter((o) => o.liquidation),
     }
+    if (kept) return env
     // 挂一张远单，把行情订上；最新价、标记价都是 95
     env.resting = env.place('1')
     env.tradeLink(true)
     env.markLink(true)
     env.trade(95)
-    env.mark(95)
+    // 1000 的账户专测强平：先没有标记价
+    if (cash !== '1000') env.mark(95)
     return env
   }
   type Env = Awaited<ReturnType<typeof setupGateway>>
+
+  /** 1000 USDT、20 倍全仓、1000 买了 19 个，强平价 952 附近。 */
+  /** 台账落盘是异步的：重启前等它写完。 */
+  const saved = () => new Promise((resolve) => setTimeout(resolve, 20))
+  const long = async () => {
+    const env = await setupGateway('1000')
+    env.buy('19')
+    env.trade(1000)
+    expect(env.held()).toBe('19')
+    return env
+  }
+  describe('强平只认新价（#3260）', () => {
+    it('断线重连后补发的旧价不触发，随后的新价没到线：仓位还在', async () => {
+      const env = await long()
+      env.tradeLink(false)
+      env.markLink(false)
+      env.wait(60_000)
+      env.tradeLink(true)
+      env.wait(100)
+      env.batch([940, 45_000], [1000, 0])
+      expect([env.held(), env.forced()]).toEqual(['19', []])
+      env.wait(1000)
+      env.batch([940, 0])
+      expect([env.held(), env.forced()]).toMatchObject(['0', [{ liquidation: { mark: '940' } }]])
+      expect(env.forced()[0]!.liquidation).not.toHaveProperty('gap')
+    })
+    it('连着的时候乱序、迟到的旧价也不触发', async () => {
+      const env = await long()
+      env.wait(3000)
+      env.batch([1000, 0], [940, 500])
+      expect(env.held()).toBe('19')
+      env.wait(60_000)
+      env.batch([940, 6000])
+      expect(env.held()).toBe('19')
+    })
+    it('缓存着的旧标记价不触发；新的标记价才触发，写明断线期间越过', async () => {
+      const env = await long()
+      env.markAt(1000, 0)
+      env.tradeLink(false)
+      env.markLink(false)
+      env.wait(60_000)
+      env.markLink(true)
+      env.wait(100)
+      env.markAt(940, 45_000)
+      env.markAt(940, 100)
+      expect(env.held()).toBe('19')
+      env.markAt(940, 50)
+      expect([env.held(), env.forced()]).toMatchObject(['0', [{ liquidation: { gap: true, source: 'mark' } }]])
+    })
+    it.each([[[940, 930]], [[930, 1000]]])('重启后还没有成交，新标记价 %j 就判', async (marks) => {
+      const before = await long()
+      await saved()
+      const env = await setupGateway('1000', { port: before.port, at: before.now() + 60_000 })
+      env.tradeLink(true)
+      env.markLink(true)
+      for (const price of marks) {
+        env.wait(3000)
+        env.markAt(price, 0)
+      }
+      expect([env.held(), env.forced()]).toMatchObject(['0', [{ liquidation: { mark: String(marks[0]) } }]])
+    })
+    it('重启后补发的旧成交、旧标记价都不触发', async () => {
+      const before = await long()
+      await saved()
+      const env = await setupGateway('1000', { port: before.port, at: before.now() + 60_000 })
+      env.wait(100)
+      env.markAt(940, 45_000)
+      env.batch([940, 45_000], [1000, 0])
+      expect(env.held()).toBe('19')
+    })
+  })
 
   const cases: Record<string, (env: Env) => void> = {
     '两路都断过，只恢复了标记价': (env) => {

@@ -50,6 +50,7 @@ import {
   type VenueOrderIn,
   type VenueUpdate,
 } from './types.ts'
+import { FRESH_PRICE_MS } from './fresh-price.ts'
 
 // 回放场所（决策记录 0016）：一段回放里，用回放到的真实逐笔成交撮合委托；账户定成按 K 线估算的（这一段没有逐笔，#394、决策记录 0032），
 // 改用回放到的已收盘的最细 K 线估算。撮合规则在 matching.ts；这里管在场的委托、
@@ -135,8 +136,8 @@ export type LiquidationHook = {
   holders: (instrument: string) => string[]
   /** 仓位表显示的那个强平价，没取整；always 是解不出价、已经到线。没有仓位、价格走不到是 null。 */
   line: (accountId: string, instrument: string) => { long: boolean; price: Dec | null; always: boolean } | null
-  /** 这份仓位那一池按现在的价平掉还有钱剩。 */
-  solvent: (accountId: string, instrument: string) => boolean
+  /** 按这个价平掉这么多（算上手续费），钱还够：够就让先碰到的止损成交，不够按强平处理。 */
+  affords: (accountId: string, instrument: string, qty: Dec, price: Dec) => boolean
   /** 重算一遍，已经到线、价又是现在的就强平；动过手是 true。 */
   run: (accountId: string, at: { time: number; gap: boolean }, emit: (update: VenueUpdate) => void) => boolean
 }
@@ -200,8 +201,8 @@ export function createReplayVenue({
       at: number
       down: boolean
       oldTrades: boolean
-      /** 标记价是断开前那条。 */
-      markStopped: boolean
+      /** 估值用的那个价自己的时间；不是新价是 null（fresh-price.ts），不拿来强平。 */
+      priceAt: number | null
       /** 收到过真的行情（不是只作参考的价）。 */
       real: boolean
       /** 断过、或者服务刚起来，还没收到第一笔现在的价。 */
@@ -227,7 +228,12 @@ export function createReplayVenue({
   type Tape = NonNullable<ReturnType<typeof tapeOf>>
   /** 估值用的那个价是不是现在的（MarketNow.live）。 */
   const liveNow = (tape: Tape): boolean =>
-    paper ? !tape.down && (tape.book.mark ? !tape.markStopped : !tape.oldTrades) : tape.real
+    paper
+      ? !tape.down &&
+        tape.priceAt !== null &&
+        // 标记价几秒来一条，过了时候就是停了；成交价没有新成交就一直是现在的价，连着就算
+        (!tape.book.mark || port.current()!.time - tape.priceAt <= FRESH_PRICE_MS)
+      : tape.real
   const sessionOf = (account: Account): number | null => {
     if (paper) return account.source === 'paper' ? 1 : null
     const external = account.external
@@ -694,15 +700,16 @@ export function createReplayVenue({
     return long ? D.max(past, to) : D.min(past, to)
   }
 
-  /** 触发价在强平价前面的止损：价格一路走过来先碰到它。 */
-  function stopsAhead(accountId: string, instrument: string): (slot: Slot) => boolean {
+  /** 触发价在强平价前面、按现在的价成交钱还够的止损：价格一路走过来先碰到它。 */
+  function stopsAhead(accountId: string, instrument: string, price: Dec): (slot: Slot) => boolean {
     const line = liquidation?.line(accountId, instrument)
     return ({ order }) =>
       line?.price != null &&
       order.stop !== null &&
       (order.type === 'stop' || order.type === 'stop_limit') &&
       order.side === (line.long ? 'sell' : 'buy') &&
-      (line.long ? order.stop.gt(line.price) : order.stop.lt(line.price))
+      (line.long ? order.stop.gt(line.price) : order.stop.lt(line.price)) &&
+      liquidation!.affords(accountId, instrument, room(order), price)
   }
 
   function onPrints(session: number, instrument: string, owner: string, raws: RawPrint[], through?: number) {
@@ -800,8 +807,8 @@ export function createReplayVenue({
         if (!dealt.has(accountId) && !lineHit(accountId, instrument, seen, seen)) continue
         flush(print.time)
         advance(owner, instrument, print.time)
-        if (first && !raw.reference && liquidation!.solvent(accountId, instrument)) {
-          matchOne(raw, print, accountId, stopsAhead(accountId, instrument))
+        if (first && !raw.reference) {
+          matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
           flush(print.time)
         }
         liquidation!.run(accountId, { time: print.time, gap }, emit)
@@ -814,9 +821,9 @@ export function createReplayVenue({
       tape.at = print.time
       tape.book = { bid: print.bid, ask: print.ask, mark: print.mark ?? null, oldMark: print.oldMark ?? null }
       tape.oldTrades = raw.reference === true && raw.oldTrades === true
-      tape.markStopped = raw.markStopped === true
+      tape.priceAt = raw.priceAt ?? null
       if (!raw.reference) tape.real = true
-      if (paper && !liveNow(tape)) tape.gap = true
+      if (paper && (raw.mark ? raw.markStopped : raw.oldTrades)) tape.gap = true
       liquidate(raw, print, true)
       if (raw.reference) continue
       lastSeen.set(session, print.time)
@@ -891,10 +898,10 @@ export function createReplayVenue({
       /** 没能强平（别的全仓仓位没有现在的价）：这一段不再试。 */
       let skip = false
       for (let turn = 0; turn < 100; turn += 1) {
-        const ahead = skip || !lineHit(accountId, instrument, cursor, cursor) ? null : stopsAhead(accountId, instrument)
-        // 一开盘就两个都越过了：路上先碰到的止损先走；已经亏光的直接强平
+        // 一开盘就两个都越过了：路上先碰到的止损先走；钱不够的直接强平
         tape.last = cursor
-        const pick = ahead && liquidation!.solvent(accountId, instrument) ? ahead : ahead && (() => false)
+        const pick =
+          skip || !lineHit(accountId, instrument, cursor, cursor) ? null : stopsAhead(accountId, instrument, cursor)
         const from = cursor
         let hit: Dec | null = null
         const round = queue
@@ -1007,7 +1014,7 @@ export function createReplayVenue({
       at: 0,
       down: false,
       oldTrades: false,
-      markStopped: false,
+      priceAt: null as number | null,
       real: false,
       gap: paper !== undefined,
       book: NO_BOOK,
@@ -1019,6 +1026,7 @@ export function createReplayVenue({
         // 模拟盘的行情断了还照旧撮合（没有新的成交价就不撮合），只把手上的价标成「停在那一刻」
         if (entry.down === (state !== null)) return
         entry.down = state !== null
+        entry.priceAt = null
         entry.gap = true
         for (const listener of priceListeners) listener(instrument)
         return

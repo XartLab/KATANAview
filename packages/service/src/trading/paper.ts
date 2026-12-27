@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 模拟盘（#1108）在服务一侧的接线：实时行情（逐笔，没有逐笔的品种用实时行情的最新价合成）与 A 股规则。撮合在执行包（复用回放场所的 matching），
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
+import { createFreshGate } from '@katanaview/execution/fresh-price'
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
 import { isPerpRef, sellableOfTrades } from '@katanaview/ledger'
 import { limitPrices, localClock, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
@@ -18,9 +19,6 @@ const ashareInstrument = (ref: string) => {
   const symbol = parseRef(ref)
   return symbol && kindOf(symbol)?.category === 'stocks' ? toInstrument(symbol, '') : null
 }
-
-/** 标记价约 3 秒来一条；收到超过这么久的不拿来开头用。 */
-const MARK_FRESH_MS = 10_000
 
 export function createPaper(
   scope: ReplayScope,
@@ -56,8 +54,12 @@ export function createPaper(
     let mark: number | undefined
     /** 标记价还在走：断了先留着最后的标记价（两样一起断时数不变），下一笔成交来了才不用它。 */
     let marking = false
-    /** 最近一条标记价收到的时刻；断过以后，比它新的才算数。 */
-    let markedAt = -Infinity
+    // 强平只认新价（fresh-price.ts）：标记价、成交价各看各的行情，断开、重连时重新算起。成交和标记价都用数据源自己的时间
+    const markGate = createFreshGate(() => scope.clock.now())
+    const tradeGate = createFreshGate(() => scope.clock.now())
+    /** 手上的标记价、最新成交价自己的时间；不是新价是 undefined。 */
+    let markAt: number | undefined
+    let tradeAt: number | undefined
     let trading = true
     const report = () => onState?.(trading || marking)
     /** 最新价和盘口是不是现在的：只看成交逐笔，断后等到第一笔真成交才算。 */
@@ -67,17 +69,25 @@ export function createPaper(
     let shownAt = 0
     /** 断开前那条，新的一条到之前一直带着：算可用保证金时还要跟最新价比谁亏得多。 */
     let oldMark: number | undefined
-    const marked = (print: RawPrint): RawPrint =>
-      mark !== undefined
-        ? { ...print, mark, ...(marking ? {} : { markStopped: true }) }
-        : oldMark !== undefined
-          ? { ...print, oldMark }
-          : print
-    /** 没有新成交，把上一笔当参考价再推一次。 */
-    const refer = (time: number) => {
-      if (!last) return
+    const marked = (print: RawPrint): RawPrint => {
+      const at = mark !== undefined ? markAt : tradeAt
+      return {
+        ...print,
+        ...(at !== undefined ? { priceAt: at } : {}),
+        ...(mark !== undefined
+          ? { mark, ...(marking ? {} : { markStopped: true as const }) }
+          : oldMark !== undefined
+            ? { oldMark }
+            : {}),
+      }
+    }
+    /** 没有新成交，把上一笔当参考价再推一次；刚启动还没有成交时用行情里的最新价（quoted），标记价照样能判强平。 */
+    const refer = (time: number, quoted?: number) => {
+      const base =
+        last ?? (quoted === undefined ? undefined : { id: 'quoted', price: quoted, amount: 0, side: 'unknown' })
+      if (!base) return
       shownAt = time
-      onPrints([{ ...marked(last), time, reference: true, ...(live ? {} : { oldTrades: true }) }])
+      onPrints([{ ...marked({ ...base, time }), time, reference: true, ...(live ? {} : { oldTrades: true }) }])
     }
     /** 断开前那条标记价作废：改按最新成交价，等新的一条。 */
     const voidMark = () => {
@@ -86,27 +96,34 @@ export function createPaper(
       mark = undefined
       refer(scope.clock.now())
     }
-    const setMark = (next: number, at: number) => {
+    /** 收到的最新一条标记价的时间：同一条会跟着别的行情变化一再推过来。 */
+    let heardAt = -Infinity
+    const setMark = (next: number, at: number | undefined, quoted: number) => {
+      if (at !== undefined && (at < heardAt || (at === heardAt && next === mark))) return
+      const fresh = markGate.take(at)
+      // 刚订上、刚重连时行情先把缓存着的推过来：不是新价就不算数
+      if (!marking && !fresh) return
+      heardAt = at ?? heardAt
+      markAt = fresh ? at : undefined
       if (!marking) {
-        // 刚订上、刚重连时行情先把缓存着的推过来：不比断开前的新、或早就停了的，不算数
-        if (at <= markedAt || scope.clock.now() - at > MARK_FRESH_MS) return
         marking = true
         report()
       }
-      markedAt = Math.max(markedAt, at)
       oldMark = undefined
-      if (next === mark) return
       mark = next
-      refer(scope.clock.now())
+      refer(scope.clock.now(), quoted > 0 ? quoted : next)
     }
     const stopQuotes = isPerpRef(instrument)
       ? source.subscribeQuotes?.(
           [instrument],
           (batch) => {
             const quote = batch.get(instrument)
-            if (quote?.markPrice !== undefined && quote.markPrice > 0) setMark(quote.markPrice, quote.markTime ?? 0)
+            if (quote?.markPrice !== undefined && quote.markPrice > 0)
+              setMark(quote.markPrice, quote.markTime, quote.last)
           },
           (up) => {
+            markGate.reset()
+            markAt = undefined
             if (up && trading) voidMark()
             if (up || !marking) return
             marking = false
@@ -128,10 +145,17 @@ export function createPaper(
           live = true
           shownAt = newest.time
         }
-        onPrints(prints.map(marked))
+        onPrints(
+          prints.map((print) => {
+            tradeAt = tradeGate.take(print.time) ? print.time : undefined
+            return marked(print)
+          }),
+        )
       },
       (up) => {
         trading = up
+        tradeGate.reset()
+        tradeAt = undefined
         if (up) voidMark()
         else if (live) {
           live = false
