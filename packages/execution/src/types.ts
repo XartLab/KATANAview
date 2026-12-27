@@ -157,6 +157,8 @@ export type ReplayPort = {
   subscribe: (listener: () => void) => () => void
   /** 第 session 段回放里某品种在回放到的这一刻有没有逐笔：有是 tick，没有（数据源取不到这么早的）是 bar。 */
   fidelity: (session: number, instrument: string) => ReplayFidelity
+  /** 只给下单前预估的副本：真账户按 K 线估算，限价单提交时不知道现在的价，都是挂单。 */
+  barCopy?: true
   /**
    * 第 session 段回放里某品种的逐笔成交：交 (after, 当下的回放时刻] 之间的，按批推，批内升序，不重不漏。
    * through 是这一批以后已经交到哪一刻（这一批可以是空的）；只有参考价的那一批不给。返回取消订阅函数。

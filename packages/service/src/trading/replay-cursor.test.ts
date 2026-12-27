@@ -451,6 +451,43 @@ describe('退出、刷新再继续：从已撮合到的那一刻补上', () => {
   })
 })
 
+describe('提交那一刻没有价的限价单是挂单：遇到的第一笔价再好，也按限价成交、按挂单收费', () => {
+  const cases = {
+    回放刚打开: async (env: Env) => env.goto(at('12:03')),
+    跳转时间: async (env: Env) => env.goto(at('12:08')),
+    退出再继续: async (env: Env) => {
+      env.end()
+      env.begin(at('12:00:15'))
+      expect(env.resume()).toMatchObject({ ok: true })
+      await env.goto(at('12:03'))
+    },
+    服务重启: async (env: Env) => {
+      await env.restart()
+      env.end()
+      env.begin(at('12:00:15'))
+      expect(env.resume()).toMatchObject({ ok: true })
+      await env.goto(at('12:03'))
+    },
+  }
+  for (const kind of modes)
+    for (const [name, go] of Object.entries(cases))
+      it(`${kind}：${name}`, async () => {
+        const env = await setup(kind, {
+          trades: Array.from({ length: 60 }, (_, i) => tick(at('12:01:05') + i * 10_000, 80)),
+          bars: Array.from({ length: 20 }, (_, i) => flat(at('11:51') + i * MIN, i < 10 ? 100 : 80)).filter(
+            // 有逐笔的：下单前一根 K 线都没有，那一刻手上没有任何价
+            (bar) => kind === 'bar' || bar.time >= at('12:01'),
+          ),
+        })
+        await env.open(at('12:00:15'))
+        expect(env.place({ price: '90' })).toMatchObject({ ok: true })
+        // 身份跟着单子落盘
+        expect(env.orders()[0]).toMatchObject({ state: 'working', crossing: false })
+        await go(env)
+        expect(env.fills()).toMatchObject([{ price: '90', liquidity: 'maker' }])
+      })
+})
+
 describe('页面从前进后退缓存里恢复', () => {
   for (const kind of modes)
     it(`${kind}：离开时服务没了这段回放，同一段回来后账户自动接上，价格打到限价照样成交`, async () => {

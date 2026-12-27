@@ -133,6 +133,33 @@ describe('总敞口按标记价算', () => {
   })
 })
 
+describe('提交、改价那一刻没有现在的价：是挂单', () => {
+  const filled = (env: Env) => env.trades().at(-1)
+  it('还没有任何价：第一笔 99，限价买 100 按 100 成交、收挂单费', async () => {
+    const env = await setupPaper('10000')
+    expect(env.gateway.place(env.request(BTC, 'buy', '1', '100'), 'ui')).toMatchObject({ ok: true })
+    env.print(BTC, 99)
+    expect(filled(env)).toMatchObject({ price: '100', liquidity: 'maker' })
+  })
+
+  it('断线时提交、断线时改价：重连后的第一笔不当吃单；断线前已经挂着的也一样，市价单照旧按第一笔成交', async () => {
+    const env = await setupPaper('10000')
+    open(env, BTC, 110)
+    env.gateway.place(env.request(BTC, 'buy', '1', '100'), 'ui')
+    const amended = env.gateway.place(env.request(BTC, 'buy', '1', '90'), 'ui')
+    env.feedUp(BTC, false)
+    env.gateway.place(env.request(BTC, 'buy', '1', '120'), 'ui')
+    expect(env.gateway.amend(amended.ok ? amended.id! : '', { price: '115' }, 'ui')).toMatchObject({ ok: true })
+    env.gateway.place(env.request(BTC, 'buy', '1'), 'ui')
+    env.feedUp(BTC, true)
+    env.print(BTC, 95)
+    const fills = env.trades().filter((trade) => trade.instrument === BTC)
+    const limits = fills.filter((trade) => trade.liquidity === 'maker').map((trade) => trade.price)
+    expect(limits.sort()).toEqual(['100', '115', '120'])
+    expect(fills.filter((trade) => trade.liquidity === 'taker').map((trade) => trade.price)).toEqual(['95'])
+  })
+})
+
 describe('成交改了仓位', () => {
   it('快照马上推，不等下一个 100 毫秒', async () => {
     const env = await setupPaper('10000')

@@ -39,6 +39,7 @@ export async function copyAccount(from: {
   const account: Account = structuredClone(from.account)
   account.margin = [...(account.margin ?? []).filter((item) => item.instrument !== setting.instrument), setting]
   // 只走一笔行情，都按逐笔撮合（按 K 线估算的账户也一样：当作下一根从现在的价开盘）
+  const bars = account.replay?.fidelity === 'bar'
   if (account.replay) delete account.replay.fidelity
   const records = emptyRecords()
   records.accounts = [account]
@@ -147,10 +148,11 @@ export async function copyAccount(from: {
     ...(book.mark === null ? {} : { mark: Number(book.mark) }),
     ...(book.oldMark ? { oldMark: Number(book.oldMark) } : {}),
   })
-  const tape = (instrument: string, onPrints: (prints: RawPrint[]) => void) => {
+  const tape = (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => {
     tapes.set(instrument, onPrints)
     const now = priceOf(instrument)
     if (now) onPrints([{ ...printOf(now.last, now), reference: true }])
+    if (now?.stoppedAt != null) onState?.(false)
     return () => void tapes.delete(instrument)
   }
   const feed: PaperFeed = { now: () => time, tape }
@@ -158,6 +160,7 @@ export async function copyAccount(from: {
     current: () => (account.source === 'replay' ? { session: 1, time } : null),
     subscribe: () => () => {},
     fidelity: () => 'tick',
+    ...(bars ? { barCopy: true as const } : {}),
     tape: (_session, instrument, onPrints, onState) => {
       const stop = tape(instrument, onPrints)
       onState(null)
