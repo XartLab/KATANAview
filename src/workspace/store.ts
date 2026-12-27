@@ -2018,9 +2018,7 @@ export function createConsoleController(
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       logCreated(created(duplicateWorkspace(store.state.workspace, id, sourceId), id), '克隆'),
     importWorkspaceTab: (id: string, source: ConsoleWorkspace) => {
-      const available = sources()
-      if (source.layout.panes.some((pane) => pane.widgets.some((widget) => !isConfig(widget.config, available))))
-        return null
+      if (source.layout.panes.some((pane) => pane.widgets.some((widget) => !isConfig(widget.config)))) return null
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入')
     },

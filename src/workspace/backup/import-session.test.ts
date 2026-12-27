@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createLedger, createMemoryPort, type Trade } from '@katanaview/ledger'
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { Task, TaskInput } from '../../connections/sources/tasks'
 import type { PackEntry } from '../../connections/service/packs'
 import { createFakeAlertService } from '../../connections/service/test-alert-service'
@@ -9,7 +9,7 @@ import { alertActionResult } from '../../panels/kit/alerts/alert-result'
 import { workspaceName } from '../../panels/kit/workspace-name'
 import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
 import { createConsoleController, PREFS_STORAGE_KEY } from '../store'
-import { applyStep, type BackupServices } from './backup-sources'
+import { applyStep, revertStep, type BackupServices } from './backup-sources'
 import { CATEGORY_IDS } from './backup-format'
 import { loadBatches } from './import-batches'
 import { commitImport, createBackup, previewImport, revertBatch, type Context } from './import-session'
@@ -156,6 +156,73 @@ const liveTrades = (context: Context) =>
 const names = (context: Context) => context.controller.store.state.workspace.workspaces.map(workspaceName)
 
 describe('备份与导入中心', () => {
+  const libraryStep = (scripts: { id: string; name: string; script: string }[]) =>
+    ({
+      op: 'replace',
+      ref: 'library',
+      row: {
+        id: 'prefs:1',
+        category: 'prefs',
+        label: 'library',
+        detail: '',
+        key: 'library',
+        state: { status: 'new' },
+        payload: { group: 'library', values: { scripts: scripts.map((item) => ({ ...item, language: 'pine' })) } },
+      },
+    }) as const
+  const saved = (storage: Parameters<typeof createConsoleController>[0]) =>
+    createConsoleController(storage).store.state.prefs.scripts.map((file) => [file.name, file.script])
+
+  it.each([false, true])('撤回导入：之后新建、改过的脚本都留着（原来有脚本：%s）', async (hadScript) => {
+    const target = await machine()
+    const { controller, storage } = target
+    let original = 'o'
+    if (hadScript) {
+      const made = await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'O', script: 'O' })
+      if (made.ok) original = made.id!
+    }
+    const imported = [
+      { id: 'a', name: 'A', script: 'A' },
+      { id: original, name: 'O2', script: 'O2' },
+    ]
+    const applied = await applyStep(target, libraryStep(imported), 'backup.zip')
+    if (!applied.ok) throw new Error(applied.message)
+    await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'B', script: 'B' })
+    await controller.scriptLibraryAction({ type: 'edit', id: original, previous: 'O2', script: 'O3' })
+    expect(
+      await revertStep(target, {
+        do: applied.entry.op === 'replaced' ? 'restore' : 'remove',
+        entry: applied.entry,
+      } as Parameters<typeof revertStep>[1]),
+    ).toEqual({ ok: true })
+    const rest = [
+      ['O2', 'O3'],
+      ['B', 'B'],
+    ]
+    expect(saved(storage)).toEqual(hadScript ? [['O', 'O'], ...rest] : rest)
+  })
+
+  it('等锁时别处先保存了，撤回导入恢复的是刚保存的那版', async () => {
+    const target = await machine()
+    const { controller, storage } = target
+    const made = await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'O', script: 'O' })
+    if (!made.ok) throw new Error(made.message)
+    // 真浏览器里锁要排队，保存先排上，导入随后。
+    let queue: Promise<unknown> = new Promise((free) => setTimeout(free, 5))
+    const request = (_name: string, run: () => unknown) => (queue = queue.then(run))
+    vi.stubGlobal('navigator', { locks: { request } })
+    const save = controller.scriptLibraryAction({ type: 'edit', id: made.id!, previous: 'O', script: 'S' })
+    const applied = await applyStep(target, libraryStep([{ id: 'a', name: 'A', script: 'A' }]), 'backup.zip')
+    expect((await save).ok).toBe(true)
+    if (!applied.ok) throw new Error(applied.message)
+    await revertStep(target, {
+      do: applied.entry.op === 'replaced' ? 'restore' : 'remove',
+      entry: applied.entry,
+    } as Parameters<typeof revertStep>[1])
+    vi.unstubAllGlobals()
+    expect(saved(storage)).toEqual([['O', 'S']])
+  })
+
   it('偏好拒写时，导入失败保留原脚本库', async () => {
     const target = await machine()
     const { controller, storage } = target

@@ -40,6 +40,23 @@ export function pinnedSources(
   return Object.fromEntries(pinned)
 }
 
+/** 图层正在用、`known` 里却没有的正文（脚本后来改过或删了）。随工作区存档一起写，同一段只存一份。 */
+export function layerSources(configs: Iterable<PanelConfig>, known?: Sources): Sources {
+  const found: Sources = new Map()
+  for (const { layers } of configs) {
+    for (const layer of layers) {
+      if (!layer.scriptId) continue
+      for (const text of [layer.script, layer.before?.script]) {
+        if (text === undefined || !isScriptText(text)) continue
+        const key = version(layer.scriptId, text)
+        // 比引用还短的留在原处，换成引用反而更长。
+        if (text.length > key.length + 'version'.length && !known?.has(key)) found.set(key, text)
+      }
+    }
+  }
+  return found
+}
+
 export function compactConfig(config: PanelConfig, sources: Sources): PanelConfig {
   if (!config.layers.some((layer) => layer.scriptId)) return config
   const layers = config.layers.map((layer) => {

@@ -27,7 +27,7 @@ import {
 } from './pane/split-tree'
 import { DROP_ZONES, zoneFits, type DropZone } from './pane/pane-drop'
 import { accountPane, restoreAccountPanes } from './account-pane'
-import { compactConfig, restoreScripts, type Sources } from './script-archive'
+import { compactConfig, layerSources, restoreScripts, scriptSources, type Sources } from './script-archive'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
 
@@ -1210,19 +1210,24 @@ export function serializeWorkspaceState(state: WorkspaceState): string {
 
 /** 本机存档才引用个人库。导出、模板仍携带可独立打开的源码。 */
 export function localArchive(state: WorkspaceState, sources: Sources, scriptCommit?: string): string {
-  const configs = new Map<PanelConfig, PanelConfig>()
-  for (const workspace of state.workspaces) {
-    for (const pane of workspace.layout.panes) {
-      for (const widget of pane.widgets) {
-        const config = compactConfig(widget.config, sources)
-        if (!isConfig(config)) throw new RangeError('Invalid panel config')
-        configs.set(widget.config, config)
-      }
-    }
-  }
-  return JSON.stringify(scriptCommit ? { scriptCommit, ...state } : state, (key, value) =>
-    key === 'config' ? (configs.get(value) ?? value) : value,
+  const originals = state.workspaces.flatMap((workspace) =>
+    workspace.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.config)),
   )
+  const missing = layerSources(originals, sources)
+  const available = new Map([...missing, ...sources])
+  const configs = new Map<PanelConfig, PanelConfig>()
+  for (const original of originals) {
+    const config = compactConfig(original, available)
+    if (!isConfig(config)) throw new RangeError('Invalid panel config')
+    configs.set(original, config)
+  }
+  // scriptCommit 必须在最前：脚本库按开头认这次提交（script-storage.ts）。
+  const archive = {
+    ...(scriptCommit ? { scriptCommit } : {}),
+    ...(missing.size > 0 ? { scriptTexts: Object.fromEntries(missing) } : {}),
+    ...state,
+  }
+  return JSON.stringify(archive, (key, value) => (key === 'config' ? (configs.get(value) ?? value) : value))
 }
 
 function decodeTree(value: unknown, ids: Set<string>, seen = new Set<string>(), depth = 0): SplitNode | null {
@@ -1257,7 +1262,8 @@ function decodeTree(value: unknown, ids: Set<string>, seen = new Set<string>(), 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
 
-export function isConfig(value: unknown, sources?: Sources): value is PanelConfig {
+/** 体积按本机存档的写法算：脚本正文按版本去重、另外存，不占面板配置的额度。 */
+export function isConfig(value: unknown): value is PanelConfig {
   if (!value || typeof value !== 'object') return false
   const config = value as Partial<PanelConfig>
   const settingsOk =
@@ -1284,11 +1290,12 @@ export function isConfig(value: unknown, sources?: Sources): value is PanelConfi
     toolbarOk &&
     layersOk &&
     (config.template === null || typeof config.template === 'string') &&
-    JSON.stringify(sources ? compactConfig(config as PanelConfig, sources) : config).length <= MAX_CONFIG_BYTES
+    JSON.stringify(compactConfig(config as PanelConfig, layerSources([config as PanelConfig]))).length <=
+      MAX_CONFIG_BYTES
   )
 }
 
-function isInstance(value: unknown, sources?: Sources): value is PanelInstance {
+function isInstance(value: unknown): value is PanelInstance {
   if (!value || typeof value !== 'object') return false
   const widget = value as Partial<PanelInstance>
   return (
@@ -1301,7 +1308,7 @@ function isInstance(value: unknown, sources?: Sources): value is PanelInstance {
     // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
     // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
     (widget.dockWidth === undefined || (Number.isFinite(widget.dockWidth) && (widget.dockWidth as number) > 0)) &&
-    isConfig(widget.config, sources) &&
+    isConfig(widget.config) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
     (widget.board === undefined || isBoard(widget.board)) &&
     isAgentMark(widget)
@@ -1334,7 +1341,7 @@ function decodeLayout(value: unknown, sources?: Sources): WorkspaceLayout | null
       ids.has(pane.id) ||
       !Array.isArray(pane.widgets) ||
       pane.widgets.length > MAX_WIDGETS_PER_PANE ||
-      !pane.widgets.every((widget) => isInstance(widget, sources))
+      !pane.widgets.every((widget) => isInstance(widget))
     )
       return null
     const expected = pane.widgets.length === 0 ? -1 : pane.activeWidgetIndex
@@ -1377,7 +1384,7 @@ function decodeOrigin(value: unknown): WorkspaceOrigin | null {
   return null
 }
 
-export function decodeWorkspaceState(raw: string, sources?: Sources): WorkspaceState | null {
+export function decodeWorkspaceState(raw: string, library?: Sources): WorkspaceState | null {
   let value: unknown
   try {
     value = JSON.parse(raw)
@@ -1385,7 +1392,12 @@ export function decodeWorkspaceState(raw: string, sources?: Sources): WorkspaceS
     return null
   }
   if (!value || typeof value !== 'object') return null
-  const candidate = value as { version?: unknown; activeWorkspaceId?: unknown; workspaces?: unknown }
+  const candidate = value as {
+    version?: unknown
+    activeWorkspaceId?: unknown
+    workspaces?: unknown
+    scriptTexts?: unknown
+  }
   if (
     candidate.version !== WORKSPACE_VERSION ||
     typeof candidate.activeWorkspaceId !== 'string' ||
@@ -1394,6 +1406,7 @@ export function decodeWorkspaceState(raw: string, sources?: Sources): WorkspaceS
     candidate.workspaces.length > MAX_WORKSPACES
   )
     return null
+  const sources = new Map([...scriptSources([], candidate.scriptTexts), ...(library ?? [])])
   const ids = new Set<string>()
   const workspaces: ConsoleWorkspace[] = []
   for (const item of candidate.workspaces as Partial<ConsoleWorkspace>[]) {

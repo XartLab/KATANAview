@@ -240,8 +240,13 @@ describe('控制台状态', () => {
     expect(layers[0].before?.script).toBe(sources[0])
     expect(storage.getItem(WORKSPACE_STORAGE_KEY)).not.toContain('A'.repeat(100))
     const target = setup()
-    expect(target.controller.importWorkspaceTab('ws-copy', reopened.activeWorkspace())).toBeNull()
-    expect(target.controller.store.state.workspace.workspaces).toHaveLength(1)
+    expect(target.controller.importWorkspaceTab('ws-copy', reopened.activeWorkspace())).toBe('ws-copy')
+    const copy = createConsoleController(target.storage).store.state.workspace.workspaces.find(
+      (item) => item.id === 'ws-copy',
+    )!
+    expect(copy.layout.panes[0].widgets[0].config.layers).toEqual(layers)
+    const exported = decodeWorkspaceState(serializeWorkspaceState(reopened.store.state.workspace))!
+    expect(exported.workspaces[0].layout.panes[0].widgets[0].config.layers).toEqual(layers)
     const file = reopened.store.state.prefs.scripts[0]
     expect(
       (await reopened.scriptLibraryAction({ type: 'edit', id: file.id, previous: file.script, script: 'draft' })).ok,
@@ -390,6 +395,30 @@ describe('控制台状态', () => {
     storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ confirmAbove: '5000' }))
     storage.setItem(SCRIPT_STORAGE_KEY, '{}')
     expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('5000')
+  })
+
+  it('改过源码再删光图层，撤销后刷新仍是删之前在跑的版本', async () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const files: { id: string; script: string }[] = []
+    for (const name of ['A', 'B']) {
+      const script = `indicator("${name}")\nx=input.int(1,"x")\n//${name.repeat(28000)}`
+      const saved = await controller.scriptLibraryAction({ type: 'create', language: 'pine', name, script })
+      if (!saved.ok) throw new Error(saved.message)
+      const added = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', scriptId: saved.id, script })
+      if (!added.ok) throw new Error(added.message)
+      controller.panelAction(chart, { type: 'layer', id: added.id!, params: { x: 2 } })
+      files.push({ id: saved.id!, script })
+    }
+    for (const { id, script } of files)
+      await controller.scriptLibraryAction({ type: 'edit', id, previous: script, script: `${script}\n//新稿` })
+    const layers = controller.activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(controller.panelAction(chart, { type: 'clearLayers' }).ok).toBe(true)
+    await controller.scriptLibraryAction({ type: 'rename', id: files[0].id, name: '改名' })
+    expect(controller.panelAction(chart, { type: 'undo' }).ok).toBe(true)
+    expect(controller.store.state.archiveStatus).toBe('saved')
+    const restored = createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(restored).toEqual(layers)
   })
 
   it('独立的短脚本按实际内联长度读取，面板正好十万字可恢复', () => {

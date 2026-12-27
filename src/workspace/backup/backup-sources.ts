@@ -16,7 +16,8 @@ import { workspaceName } from '../../panels/kit/workspace-name'
 import { MAX_WORKSPACES, serializeWorkspaceState, type ConsoleWorkspace, type StoragePort } from '../model'
 import { PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY, type ConsoleController } from '../store'
 import { readLibrary, SCRIPT_STORAGE_KEY, writeLibrary, editLibrary } from '../script-storage'
-import { decodeSavedScripts } from '../../analysis/script/library'
+import { decodeSavedScripts, MAX_SAVED_SCRIPTS, type SavedScript } from '../../analysis/script/library'
+import { textHash } from '../../analysis/text-hash'
 import {
   alertDraft,
   alertEntry,
@@ -117,16 +118,21 @@ function localPrefs(storage: StoragePort): PrefItem[] {
 }
 
 /** 写一组偏好（values 里没有的键删掉）；写完让控制器重读。 */
+const localPref = (storage: StoragePort, group: PrefItem['group']) =>
+  localPrefs(storage).find((item) => item.group === group) ?? null
+
+/** 写一组偏好，回写之前那一刻的内容；写不进去回 null。`merge` 在脚本库的锁里算最终要写的脚本。 */
 async function writePrefs(
   { controller, storage }: Context,
   item: PrefItem,
-  previous: PrefItem | null,
-): Promise<boolean> {
+  merge?: (current: SavedScript[]) => SavedScript[],
+): Promise<{ previous: PrefItem | null } | null> {
+  let previous = localPref(storage, item.group)
   try {
     if (item.group === 'panelTemplates') {
       storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(item.values))
       controller.receiveTemplates()
-      return true
+      return { previous }
     }
     const { scripts, ...values } = item.values
     const savePrefs = () => {
@@ -136,9 +142,13 @@ async function writePrefs(
     }
     if (item.group === 'library') {
       const result = await editLibrary(() => {
+        // 等锁的时候别处可能刚保存过，撤回要用的原稿到这里才读。
+        previous = localPref(storage, item.group)
         const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const next = merge ? merge(library.scripts) : decodeSavedScripts(scripts)
+        if (next.length > MAX_SAVED_SCRIPTS) return { ok: false, message: '' }
         const old = storage.getItem(SCRIPT_STORAGE_KEY) ?? JSON.stringify({ scripts: library.scripts })
-        writeLibrary(storage, library, decodeSavedScripts(scripts))
+        writeLibrary(storage, library, next)
         try {
           savePrefs()
         } catch (error) {
@@ -147,13 +157,28 @@ async function writePrefs(
         }
         return { ok: true }
       })
-      if (!result.ok) return false
+      if (!result.ok) return null
     } else savePrefs()
     controller.receivePrefs()
-    return true
+    return { previous }
   } catch {
-    return false
+    return null
   }
+}
+
+const importedKey = (file: SavedScript) => JSON.stringify([file.id, file.name, textHash(file.script)])
+
+/** 撤回脚本库的导入：只收回这一批带来、之后没动过的；导入后新建或改过的留着，跟原稿撞了标识就另起一份。 */
+function withoutImport(current: SavedScript[], imported: readonly string[], previous: SavedScript[]): SavedScript[] {
+  const kept = current.filter((file) => !imported.includes(importedKey(file)))
+  const old = new Map(previous.map((file) => [file.id, file]))
+  const extra = kept.flatMap((file) => {
+    const original = old.get(file.id)
+    if (!original) return [file]
+    if (original.script === file.script && original.name === file.name) return []
+    return [{ ...file, id: `s-${crypto.randomUUID().slice(0, 8)}` }]
+  })
+  return [...previous, ...extra]
 }
 
 const accounts = (controller: ConsoleController) =>
@@ -500,11 +525,12 @@ function applyLedger(controller: ConsoleController, step: ImportStep, file: stri
 
 async function applyPrefs(context: Context, step: ImportStep): Promise<Applied> {
   const item = step.row.payload as PrefItem
-  const previous = localPrefs(context.storage).find((entry) => entry.group === item.group) ?? null
-  if (!(await writePrefs(context, item, previous))) return failed(t`本机存储写不进去`)
-  return previous
-    ? { ok: true, entry: { category: 'prefs', op: 'replaced', ref: item.group, label: step.row.label, previous } }
-    : { ok: true, entry: { category: 'prefs', op: 'created', ref: item.group, label: step.row.label } }
+  const written = await writePrefs(context, item)
+  if (!written) return failed(t`本机存储写不进去`)
+  const { previous } = written
+  const scripts = item.group === 'library' ? { scripts: decodeSavedScripts(item.values.scripts).map(importedKey) } : {}
+  const entry = { category: 'prefs', ref: item.group, label: step.row.label, ...scripts } as const
+  return { ok: true, entry: previous ? { ...entry, op: 'replaced', previous } : { ...entry, op: 'created' } }
 }
 
 /** 做一步写入。失败不抛，回原因（整批里别的照常写）。 */
@@ -545,10 +571,10 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
   switch (entry.category) {
     case 'prefs': {
       const group = entry.ref as PrefItem['group']
-      const current = localPrefs(context.storage).find((item) => item.group === group) ?? null
-      if (!current) return done
+      if (!localPref(context.storage, group)) return done
       const cleared: PrefItem = { group, values: {} }
-      return (await writePrefs(context, cleared, current)) ? done : notOk(t`本机存储写不进去`)
+      const merge = (current: SavedScript[]) => withoutImport(current, entry.scripts ?? [], [])
+      return (await writePrefs(context, cleared, merge)) ? done : notOk(t`本机存储写不进去`)
     }
     case 'extensions':
       return done
@@ -590,8 +616,9 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
   switch (entry.category) {
     case 'prefs': {
       const previous = entry.previous as PrefItem
-      const current = localPrefs(context.storage).find((item) => item.group === previous.group) ?? null
-      return (await writePrefs(context, previous, current)) ? done : notOk(t`本机存储写不进去`)
+      const merge = (current: SavedScript[]) =>
+        withoutImport(current, entry.scripts ?? [], decodeSavedScripts(previous.values.scripts))
+      return (await writePrefs(context, previous, merge)) ? done : notOk(t`本机存储写不进去`)
     }
     case 'extensions':
       return done
