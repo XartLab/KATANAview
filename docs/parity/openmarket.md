@@ -668,11 +668,11 @@ wrun 首页（https://openmarket.xyz/wrun ）摆出的是它的示例库：89 �
 | W04 | Regime filter (4h trend gate) | 4h 趋势闸：按状态给线着色，高周期同意时标入场 | 没有 | 指标不能读别的周期（#923）；按根涂底色的引擎能力已有（R05、脚本见 S114） | [#923] | https://openmarket.xyz/wrun/cookbook/overview |
 | W05 | Key levels | 关键价位（前日、前周高低与当日开盘） | 有 | 指标 daily-lines「日线价位」：PDH / PDL / PDC / PWH / PWL / DO 六条水平线（默认开 PDH、PDL、DO），线名写在右端、价格轴标价，每条可调颜色与线型，可选画到碰到为止；日按 UTC 日、周从 UTC 周一起 | — | https://openmarket.xyz/wrun/cookbook/overview |
 | W06 | Zone tracker | 供需框，价格回补后熄灭 | 没有 | 引擎有区间框（R03），还没有内置指标用它画供需框并在价格回补后熄灭；脚本能画框（S119），但没有这份示例 | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
-| W07 | Session map | 亚洲、伦敦、纽约三段各一个框住高低的框，带标签 | 没有 | 没有入口（画不出来的条目已从指标库去掉） | [#593] | https://openmarket.xyz/wrun/cookbook/overview |
-| W08 | Volume heat hours | 每个整点一个框，按该小时量对平均小时量着色 | 没有 | 引擎有区间框（R03），还没有内置指标按小时画框着色；脚本能画框（S119），但没有这份示例 | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
-| W09 | Supply and demand zones | 确认的摆动点画框，延伸到被收盘突破，标突破 | 没有 | 引擎有区间框与形状标记（R02、R03），还没有内置的供需区指标 | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
+| W07 | Session map | 亚洲、伦敦、纽约三段各一个框住高低的框，带标签 | 有 | 「时段框」`session-color` 按 UTC 设置，伦敦、纽约自动换夏令时，日内逐根更新。见 `packages/chart/src/studies/time-boxes.ts` | [#593] | https://openmarket.xyz/wrun/cookbook/overview |
+| W08 | Volume heat hours | 每个整点一个框，按该小时量对平均小时量着色 | 有 | 「整点量热」`volume-heat-hours` 在小时以下按此前 24 个完整小时的均量着色，放量标倍数。见 `packages/chart/src/studies/time-boxes.ts` | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
+| W09 | Supply and demand zones | 确认的摆动点画框，延伸到被收盘突破，标突破 | 有 | 「供需区」`supply-demand-zones` 从确认根画起，收盘突破时打点、封框并淡化，价格轴标最近两侧。见 `packages/chart/src/studies/on-price.ts` | [#894] | https://openmarket.xyz/wrun/cookbook/overview |
 | W10 | Trend alignment | 1h、4h EMA 阶梯，三周期一致时涂底，三格状态条 | 没有 | 指标不能读别的周期（#923）；按根涂底色的引擎能力已有（R05） | [#923] | https://openmarket.xyz/wrun/cookbook/overview |
-| W11 | Trend candles | 按收盘对两条均线给 K 线着色，翻转点打点，状态持续计数 | 没有 | `barColors` 能涂 K 线，但没有这个指标 | [#852] | https://openmarket.xyz/wrun/cookbook/overview |
+| W11 | Trend candles | 按收盘对两条均线给 K 线着色，翻转点打点，状态持续计数 | 有 | 「趋势 K 线」`trend-candles` 按两条 EMA 分三色，翻转根外侧打点，右上角显示持续根数。见 `packages/chart/src/studies/on-price.ts` | [#852] | https://openmarket.xyz/wrun/cookbook/overview |
 | W12 | Strike matrix | 四个到期的期权链按行权价停靠价格轴（gamma flip、max pain、put wall） | 等后端 | 差期权链 | [#173] | https://openmarket.xyz/wrun/cookbook/overview |
 | W13 | Session OI levels | 每天一个持仓量剖面，锚在各自时段 | 等后端 | 差持仓量历史 | [#903] | https://openmarket.xyz/wrun/cookbook/overview |
 

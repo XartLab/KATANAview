@@ -1350,6 +1350,11 @@ msgstr "上月"
 msgid "上标签"
 msgstr "上标签"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.up"
+msgstr "上涨 · 已持续 {n} 根"
+
 #: src/panels/chart/spec.tsx
 msgid "上涨实体"
 msgstr "上涨实体"
@@ -1512,6 +1517,11 @@ msgstr "下移窗格"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.marker-arrow-down.title"
 msgstr "下箭头标记"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.down"
+msgstr "下跌 · 已持续 {n} 根"
 
 #: src/panels/chart/spec.tsx
 msgid "下跌实体"
@@ -1908,6 +1918,21 @@ msgstr "买点"
 #: src/panels/chart/spec.tsx
 msgid "事件"
 msgstr "事件"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.asia"
+msgstr "亚洲"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.asiaStart"
+msgstr "亚洲开始（UTC）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.asiaEnd"
+msgstr "亚洲结束（UTC）"
 
 #: src/panels/chart/spec.tsx
 msgctxt "设置页签"
@@ -2402,6 +2427,21 @@ msgstr "会话清零"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.london"
+msgstr "伦敦"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.londonStart"
+msgstr "伦敦开始（冬令时 UTC）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.londonEnd"
+msgstr "伦敦结束（冬令时 UTC）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.bollinger.input.offset"
 msgstr "位移"
 
@@ -2469,6 +2509,16 @@ msgstr "使用下偏差"
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "例如 7、45s、3h、2w、6M"
 msgstr "例如 7、45s、3h、2w、6M"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.short"
+msgstr "供需区"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.supply-demand-zones.title"
+msgstr "供需区"
 
 #: src/panels/chart/drawings/drawing-text.ts
 msgid "便签内容"
@@ -4104,6 +4154,11 @@ msgstr "只在日 K 上标"
 msgid "study.volume-ratio.text.dailyOnly"
 msgstr "只在日 K 上算"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.intraday"
+msgstr "只在日内周期显示"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "只影响画图落点的吸附，十字线不变"
@@ -4271,6 +4326,11 @@ msgstr "右侧停靠一栏读数：十字线所在那根的开高低收、涨跌
 #: src/panels/chart/spec.tsx
 msgid "右侧留白"
 msgstr "右侧留白"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.input.right"
+msgstr "右侧确认根数"
 
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
@@ -5900,6 +5960,11 @@ msgstr "左"
 msgid "drawing.marker-price-left.title"
 msgstr "左侧价格签"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.input.left"
+msgstr "左侧根数"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "左侧绘图栏和底部区间条。自动：这一格小时收起；都收起：一直不画。收起后从标题栏的「绘制对象」进画线工具。"
@@ -6226,6 +6291,11 @@ msgstr "平   {0}   @ {1}"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "平仓"
 msgstr "平仓"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.zero"
+msgstr "平均小时量为零"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -6687,6 +6757,16 @@ msgstr "快线"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.plot.fast"
+msgstr "快线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.input.fast"
+msgstr "快线周期"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.kama.input.fast"
 msgstr "快线长度"
 
@@ -6788,6 +6868,16 @@ msgstr "慢线"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.stochastic-dinapoli.plot.slow"
 msgstr "慢线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.plot.slow"
+msgstr "慢线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.input.slow"
+msgstr "慢线周期"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -7742,6 +7832,16 @@ msgstr "整数"
 msgid "study.key-levels.input.showRound"
 msgstr "整数关口"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.short"
+msgstr "整点量热"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.volume-heat-hours.title"
+msgstr "整点量热"
+
 #: src/panels/chart/shared.ts
 msgid "整行"
 msgstr "整行"
@@ -8169,6 +8269,16 @@ msgstr "时段（日）"
 msgid "时段分隔线"
 msgstr "时段分隔线"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.short"
+msgstr "时段框"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.session-color.title"
+msgstr "时段框"
+
 #: src/panels/chart/hud/data-window.ts
 #: src/panels/chart/shared.ts
 msgid "时间"
@@ -8519,6 +8629,11 @@ msgstr "本周"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.missing"
+msgstr "本小时成交量不全"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.input.period.option.currentMonth"
 msgstr "本月"
 
@@ -8820,6 +8935,11 @@ msgstr "标注"
 #: src/panels/chart/drawings/drawing-text.ts
 msgid "标注内容"
 msgstr "标注内容"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.input.threshold"
+msgstr "标注放量倍数"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -10604,6 +10724,11 @@ msgid "第二足迹 · 配色"
 msgstr "第二足迹 · 配色"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.text.waiting"
+msgstr "等待高低点确认"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.rci.title"
 msgstr "等级相关指数 RCI"
@@ -10722,6 +10847,21 @@ msgstr "纯色"
 #: src/panels/chart/spec.tsx
 msgid "纵横"
 msgstr "纵横"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.ny"
+msgstr "纽约"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.nyStart"
+msgstr "纽约开始（冬令时 UTC）"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.nyEnd"
+msgstr "纽约结束（冬令时 UTC）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -11044,6 +11184,11 @@ msgstr "缺口位"
 #: src/panels/chart/indicators/strategy-overlay.ts
 msgid "缺少盈亏"
 msgstr "缺少盈亏"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.history"
+msgstr "缺少连续 24 小时成交量"
 
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
 #: src/panels/chart/spec.tsx
@@ -11835,6 +11980,11 @@ msgstr "评论"
 msgid "请先选一张图片"
 msgstr "请先选一张图片"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.short"
+msgstr "请切到 1 小时以下"
+
 #: src/panels/chart/timeframe/range-prompt.ts
 msgid "请总结 {symbol} 在 {from} 到 {to} 这段区间里的新闻事件，区间涨跌 {change}（图上 K 线算的，首根开盘到末根收盘）。"
 msgstr "请总结 {symbol} 在 {from} 到 {to} 这段区间里的新闻事件，区间涨跌 {change}（图上 K 线算的，首根开盘到末根收盘）。"
@@ -12085,6 +12235,16 @@ msgstr "超级周期"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.supertrend.title"
 msgstr "超级趋势"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.short"
+msgstr "趋势 K 线"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.trend-candles.title"
+msgstr "趋势 K 线"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
@@ -13221,6 +13381,11 @@ msgstr "需{0} · 当前数据源有"
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "需{need}"
 msgstr "需{need}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.middle"
+msgstr "震荡 · 已持续 {n} 根"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts

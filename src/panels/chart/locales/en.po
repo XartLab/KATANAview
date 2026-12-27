@@ -1350,6 +1350,11 @@ msgstr "Last month"
 msgid "上标签"
 msgstr "Upper label"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.up"
+msgstr "Up · {n} bars"
+
 #: src/panels/chart/spec.tsx
 msgid "上涨实体"
 msgstr "Up body"
@@ -1512,6 +1517,11 @@ msgstr "Move pane down"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.marker-arrow-down.title"
 msgstr "Arrow down marker"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.down"
+msgstr "Down · {n} bars"
 
 #: src/panels/chart/spec.tsx
 msgid "下跌实体"
@@ -1908,6 +1918,21 @@ msgstr "Buy dots"
 #: src/panels/chart/spec.tsx
 msgid "事件"
 msgstr "Event"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.asia"
+msgstr "Asia"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.asiaStart"
+msgstr "Asia start (UTC)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.asiaEnd"
+msgstr "Asia end (UTC)"
 
 #: src/panels/chart/spec.tsx
 msgctxt "设置页签"
@@ -2402,6 +2427,21 @@ msgstr "Session reset"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.london"
+msgstr "London"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.londonStart"
+msgstr "London start (standard UTC)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.londonEnd"
+msgstr "London end (standard UTC)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.bollinger.input.offset"
 msgstr "Offset"
 
@@ -2469,6 +2509,16 @@ msgstr "Use lower deviation"
 #: src/panels/chart/timeframe/interval-input.ts
 msgid "例如 7、45s、3h、2w、6M"
 msgstr "For example 7, 45s, 3h, 2w, 6M"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.short"
+msgstr "Supply and demand"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.supply-demand-zones.title"
+msgstr "Supply and demand zones"
 
 #: src/panels/chart/drawings/drawing-text.ts
 msgid "便签内容"
@@ -4104,6 +4154,11 @@ msgstr "Daily bars only"
 msgid "study.volume-ratio.text.dailyOnly"
 msgstr "Daily bars only"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.intraday"
+msgstr "Intraday bars only"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "只影响画图落点的吸附，十字线不变"
@@ -4271,6 +4326,11 @@ msgstr "Dock a readout column on the right: OHLC, change and volume of the bar u
 #: src/panels/chart/spec.tsx
 msgid "右侧留白"
 msgstr "Right margin"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.input.right"
+msgstr "Bars to confirm"
 
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
@@ -5900,6 +5960,11 @@ msgstr "Left"
 msgid "drawing.marker-price-left.title"
 msgstr "Left price label"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.input.left"
+msgstr "Bars on the left"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "左侧绘图栏和底部区间条。自动：这一格小时收起；都收起：一直不画。收起后从标题栏的「绘制对象」进画线工具。"
@@ -6226,6 +6291,11 @@ msgstr "Exit   {0}   @ {1}"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "平仓"
 msgstr "Close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.zero"
+msgstr "Average hourly volume is zero"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -6687,6 +6757,16 @@ msgstr "Fast"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.plot.fast"
+msgstr "Fast EMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.input.fast"
+msgstr "Fast EMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.kama.input.fast"
 msgstr "Fast length"
 
@@ -6788,6 +6868,16 @@ msgstr "Slow length"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.stochastic-dinapoli.plot.slow"
 msgstr "Slow"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.plot.slow"
+msgstr "Slow EMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.input.slow"
+msgstr "Slow EMA"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -7742,6 +7832,16 @@ msgstr "Integer"
 msgid "study.key-levels.input.showRound"
 msgstr "Round numbers"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.short"
+msgstr "Volume heat hours"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.volume-heat-hours.title"
+msgstr "Volume heat hours"
+
 #: src/panels/chart/shared.ts
 msgid "整行"
 msgstr "Full row"
@@ -8169,6 +8269,16 @@ msgstr "Session (day)"
 msgid "时段分隔线"
 msgstr "Session breaks"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.short"
+msgstr "Session map"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.session-color.title"
+msgstr "Session map"
+
 #: src/panels/chart/hud/data-window.ts
 #: src/panels/chart/shared.ts
 msgid "时间"
@@ -8519,6 +8629,11 @@ msgstr "This week"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.missing"
+msgstr "Incomplete hourly volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.input.period.option.currentMonth"
 msgstr "This month"
 
@@ -8820,6 +8935,11 @@ msgstr "Callout"
 #: src/panels/chart/drawings/drawing-text.ts
 msgid "标注内容"
 msgstr "Callout"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.input.threshold"
+msgstr "Label from (×)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -10604,6 +10724,11 @@ msgid "第二足迹 · 配色"
 msgstr "Second footprint · Colors"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.text.waiting"
+msgstr "Waiting for a confirmed swing"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.rci.title"
 msgstr "Rank Correlation Index (RCI)"
@@ -10722,6 +10847,21 @@ msgstr "Solid"
 #: src/panels/chart/spec.tsx
 msgid "纵横"
 msgstr "Horizontal and vertical"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.ny"
+msgstr "New York"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.nyStart"
+msgstr "New York start (standard UTC)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.nyEnd"
+msgstr "New York end (standard UTC)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -11044,6 +11184,11 @@ msgstr "Gaps"
 #: src/panels/chart/indicators/strategy-overlay.ts
 msgid "缺少盈亏"
 msgstr "P&L unavailable"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.history"
+msgstr "Need 24 complete hours of volume"
 
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
 #: src/panels/chart/spec.tsx
@@ -11835,6 +11980,11 @@ msgstr "Comment"
 msgid "请先选一张图片"
 msgstr "Choose an image first"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.short"
+msgstr "Use bars shorter than 1 hour"
+
 #: src/panels/chart/timeframe/range-prompt.ts
 msgid "请总结 {symbol} 在 {from} 到 {to} 这段区间里的新闻事件，区间涨跌 {change}（图上 K 线算的，首根开盘到末根收盘）。"
 msgstr "Please summarize the news events for {symbol} from {from} to {to}. Range change {change} (computed from the chart's candles, first open to last close)."
@@ -12085,6 +12235,16 @@ msgstr "Supercycle"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.supertrend.title"
 msgstr "Supertrend"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.short"
+msgstr "Trend candles"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.trend-candles.title"
+msgstr "Trend candles"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
@@ -13221,6 +13381,11 @@ msgstr "Needs {0} · the current source has it"
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "需{need}"
 msgstr "Needs {need}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.middle"
+msgstr "Between · {n} bars"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
