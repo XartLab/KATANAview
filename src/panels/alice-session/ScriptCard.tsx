@@ -33,7 +33,9 @@ export function ScriptCard({ source, check }: { source: string; check: ScriptChe
   const added = chart?.config.layers.some((layer) => layer.ref === SCRIPT_REF && layer.script === source) ?? false
   const earlier = chart ? earlierLayer(chart.config.layers, SCRIPT_REF, source) : undefined
   const [error, setError] = useState<string | null>(null)
-  const saved = useSelector(host.store, (state) => state.prefs.scripts.some((item) => item.script === source))
+  const saved = useSelector(host.store, (state) =>
+    state.prefs.scripts.some((item) => !item.language && item.script === source),
+  )
   const title = check.ok ? check.definition.title : t`指标脚本（不合规）`
   const titleId = useId()
   const label = (widget: PanelInstance) =>
@@ -139,8 +141,12 @@ export function ScriptCard({ source, check }: { source: string; check: ScriptChe
           <Button
             size="sm"
             disabled={saved}
-            onClick={() => {
-              const outcome = host.scriptLibraryAction({ type: 'save', name: check.definition.title, script: source })
+            onClick={async () => {
+              const outcome = await host.scriptLibraryAction({
+                type: 'save',
+                name: check.definition.title,
+                script: source,
+              })
               setError(outcome.ok ? null : outcome.message)
             }}
           >

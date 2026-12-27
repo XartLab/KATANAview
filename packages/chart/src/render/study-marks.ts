@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatVolume } from '../model/format'
 import type { MarkBubble, MarkCell, MarkLine, MarkRect, MarkSegment, MarkShape, StudyMarks } from '../studies/types'
-import { fontSize, px, scaleFont, type Ctx } from './canvas'
+import { fontSize, px, scaleFont, withAlpha, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
 import { labelsShown } from './label-collapse'
@@ -56,12 +56,28 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
 
   // 同一根同一边已经排出去多远（CSS 像素）。
   const stacks = new Map<string, number>()
+  const captions: { left: number; right: number; top: number; bottom: number; text: string }[] = []
   for (const marks of list) {
     for (const rect of marks.rects ?? []) {
-      if (rect.below) continue
+      if (rect.below && !rect.textTop) continue
       const end = rect.to ?? Infinity
       if (rect.from > extent.to + 1 || end < extent.from - 1) continue
-      drawRect(ctx, frame, rect)
+      if (!rect.below) drawRect(ctx, frame, rect)
+      if (rect.textTop && rect.text) {
+        const text = (rect.textId && frame.options.localization.labels?.(rect.textId)) || rect.text
+        ctx.font = scaleFont(frame.options.font, dpr)
+        const w = Math.ceil(ctx.measureText(text).width) + 2 * RECT_TEXT_INSET * dpr
+        const h = px(fontSize(frame.options.font) + 4, dpr)
+        const start = px(time.xOf(rect.from) - time.barSpacing / 2, dpr)
+        const stop = rect.to === null ? px(paneWidth, dpr) : px(time.xOf(rect.to) + time.barSpacing / 2, dpr)
+        const left = Math.min(
+          px(paneWidth, dpr) - w,
+          Math.max(0, rect.textAlign === 'left' ? start : (start + stop - w) / 2),
+        )
+        const top = Math.round(Math.min(y(rect.top), y(rect.bottom))) - h
+        if (stop > 0 && start < paneWidth * dpr && top >= 0 && top < frame.layout.paneHeight * dpr)
+          captions.push({ left, top, right: left + w, bottom: top + h, text })
+      }
     }
     for (const shape of marks.shapes ?? []) if (visible(shape.index)) drawShape(ctx, frame, shape, stacks)
     for (const box of marks.boxes ?? []) {
@@ -231,6 +247,20 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       }
     }
   }
+  if (captions.length) {
+    const shown = labelsShown(captions)
+    const background = withAlpha(frame.options.colors.background, 0.86)
+    ctx.font = scaleFont(frame.options.font, dpr)
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    captions.forEach(({ left, top, right, bottom, text }, index) => {
+      if (!shown[index]) return
+      ctx.fillStyle = background
+      ctx.fillRect(left, top, right - left, bottom - top)
+      ctx.fillStyle = frame.options.colors.text
+      ctx.fillText(text, left + RECT_TEXT_INSET * dpr, (top + bottom) / 2)
+    })
+  }
 }
 
 /** 足迹里一格价位的框（CSS 像素，窗格内）：宽跟足迹的格子一样，高至少 4px。 */
@@ -268,7 +298,7 @@ function drawRect(ctx: Ctx, frame: Frame, rect: MarkRect) {
     ctx.strokeRect(left + inset, top + inset, Math.max(0, width - line), Math.max(0, height - line))
     ctx.setLineDash([])
   }
-  if (!rect.text) return
+  if (!rect.text || rect.textTop) return
   const align = rect.textAlign ?? 'center'
   const inset = RECT_TEXT_INSET * dpr
   const size = fitText(ctx, frame.options.font, rect.text, width - inset * 2, height, dpr)

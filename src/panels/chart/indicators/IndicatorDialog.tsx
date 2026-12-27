@@ -12,7 +12,8 @@ import { usePanelHost } from '../../kit/host'
 import { usePanelSource } from '../../kit/symbol/resolve-symbol'
 import type { PanelDialogProps } from '../../kit/types'
 import { searchMarket, type SearchMarket } from '../../kit/symbol/search-market'
-import { PanelState } from '../../kit/PanelState'
+import { ScriptImports, useFileActions } from '../../kit/ScriptImports'
+import { applyFile, checkPine } from '../../kit/run-script'
 import { useLocaleLoaded } from '../../../i18n/use-locale-loaded'
 import { SCRIPT_REF } from '../../../analysis/script/definition'
 import { searchSavedScripts, type SavedScript } from '../../../analysis/script/library'
@@ -67,6 +68,8 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [active, setActive] = useState(0)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const showError = (text: string) => setMessage({ text, bad: true })
+  const files = useFileActions(showError)
 
   // 当前图的品种由哪个数据源供数：常用组合据此判断要的逐笔有没有（#1653）；没选品种或没连上是 null。
   const dataSource = usePanelSource(ctx.instance.symbol, ctx.instance.id)
@@ -128,10 +131,19 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
     )
   }
   const scriptsOnChart = (saved: SavedScript) =>
-    ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === saved.script).length
-  const addScript = (saved: SavedScript) => {
-    const result = ctx.dispatch({ type: 'addLayer', ref: SCRIPT_REF, script: saved.script })
-    setMessage(result.ok ? { text: t`已添加 ${saved.name}`, bad: false } : { text: result.message, bad: true })
+    ctx.instance.config.layers.filter(
+      (layer) =>
+        layer.scriptId === saved.id ||
+        (!layer.scriptId && !saved.language && layer.ref === SCRIPT_REF && layer.script === saved.script),
+    ).length
+  const addScript = async (saved: SavedScript) => {
+    if (saved.language) {
+      const check = await checkPine(saved.script)
+      if (!check.ok) return openBuilder(saved.id)
+    }
+    const result = applyFile(host, ctx.workspaceId, ctx.instance.id, saved)
+    if (result.ok) onClose()
+    else showError(result.message)
   }
 
   const add = (ref: string) => {
@@ -181,7 +193,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
       }
       if (event.key === 'Enter') {
         event.preventDefault()
-        addScript(scripts[Math.min(active, scripts.length - 1)])
+        void addScript(scripts[Math.min(active, scripts.length - 1)])
       }
       return
     }
@@ -201,8 +213,11 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
   }
   const searchInput = useRef<HTMLInputElement>(null)
   const resetActive = () => setActive(0)
-  const openBuilder = () =>
-    ctx.openDialog({ type: 'unbuilt', name: t`脚本编辑器`, reference: t`OpenMarket 构建 · ATAS 自定义指标` })
+  const openBuilder = (fileId?: string) => {
+    const result = host.showScriptPanel(ctx.instance.id, 'editor', fileId)
+    if (result.ok) onClose()
+    else showError(result.message)
+  }
 
   return (
     <Dialog
@@ -248,7 +263,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
             className="kc-ib-tool"
             title={t({ message: '构建', context: 'tooltip' })}
             aria-label={t`构建脚本`}
-            onClick={openBuilder}
+            onClick={() => openBuilder()}
           >
             <Zap />
           </button>
@@ -344,6 +359,12 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
             ))}
           </div>
         )}
+        {(strategies || source === 'scripts') && <ScriptImports open={openBuilder} onError={showError} />}
+        {files.deleted && (
+          <div role="status" className="kc-ib-status">
+            {t`已删除 ${files.deleted.saved.name}`} <Button size="sm" onClick={files.undo}>{t`撤销`}</Button>
+          </div>
+        )}
         <section className="kc-ib-card" aria-label={t`指标`}>
           {source === 'examples' || strategies ? (
             <div className="kc-ib-scroll">
@@ -364,19 +385,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
           ) : source === 'scripts' ? (
             <div className="kc-ib-scroll">
               {prefs.scripts.length === 0 ? (
-                <PanelState
-                  title={t({ message: '还没有脚本', context: 'tooltip' })}
-                  actions={
-                    <Button size="sm" onClick={openBuilder}>
-                      <Zap />
-                      <Trans>构建</Trans>
-                    </Button>
-                  }
-                >
-                  <p>
-                    <Trans>在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。</Trans>
-                  </p>
-                </PanelState>
+                <p className="kc-ib-empty">{t`还没有脚本，拖入 .pine 文件或粘贴代码`}</p>
               ) : (
                 <>
                   <MyScripts
@@ -385,14 +394,16 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
                     onChart={scriptsOnChart}
                     onActive={setActive}
                     onAdd={addScript}
-                    onRename={(saved, name) => {
-                      const result = host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
+                    onRename={async (saved, name) => {
+                      const result = await host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
                       return result.ok ? null : result.message
                     }}
-                    onRemove={(saved) => {
-                      host.scriptLibraryAction({ type: 'remove', id: saved.id })
-                      setMessage({ text: t`已删除 ${saved.name}`, bad: false })
+                    onEdit={(saved) => openBuilder(saved.id)}
+                    onCopy={async (saved) => {
+                      const id = await files.copy(saved)
+                      if (id) setQuery('')
                     }}
+                    onRemove={files.remove}
                   />
                   {scripts.length === 0 && (
                     <p className="kc-ib-empty">

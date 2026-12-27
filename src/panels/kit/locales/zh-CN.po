@@ -88,6 +88,16 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} 副本"
 
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "{0} 笔因本金不够没成交"
+msgstr "{0} 笔因本金不够没成交"
+
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "{0} 笔因涨停没成交"
+msgstr "{0} 笔因涨停没成交"
+
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
 msgctxt "tooltip"
@@ -352,6 +362,10 @@ msgctxt "提示音事件"
 msgid "下单"
 msgstr "下单"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "下单量为零，请调整仓位"
+msgstr "下单量为零，请调整仓位"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "下穿"
 msgstr "下穿"
@@ -478,6 +492,10 @@ msgstr "从图上移除"
 msgid "代码、拼音首字母或名称…"
 msgstr "代码、拼音首字母或名称…"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "代码已改，请先重新运行"
+msgstr "代码已改，请先重新运行"
+
 #. placeholder {0}: label(shown)
 #: src/panels/kit/toolbar/GroupingTool.tsx
 msgctxt "tooltip"
@@ -568,6 +586,10 @@ msgctxt "qty unit"
 msgid "保证金"
 msgstr "保证金"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "修改下单数量"
+msgstr "修改下单数量"
+
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
 msgid "偶数行的底色；留空不分隔行"
@@ -617,6 +639,10 @@ msgstr "其他市场"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "最后一个列表不能删"
 msgstr "最后一个列表不能删"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "最后一根才有信号，延长回测区间"
+msgstr "最后一根才有信号，延长回测区间"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -907,6 +933,10 @@ msgstr "只取一次（不定时刷新）"
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
 msgstr "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
 
+#: src/panels/kit/run-script.ts
+msgid "只有注释，缺少可运行的 Pine 代码"
+msgstr "只有注释，缺少可运行的 Pine 代码"
+
 #: src/panels/kit/order/targets.ts
 msgid "只有目标权重能拖着改"
 msgstr "只有目标权重能拖着改"
@@ -1149,6 +1179,10 @@ msgstr "宽"
 msgid "导入…"
 msgstr "导入…"
 
+#: src/panels/kit/ScriptImports.tsx
+msgid "导入文件"
+msgstr "导入文件"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "导入模板文件"
 msgstr "导入模板文件"
@@ -1324,6 +1358,15 @@ msgstr "已新建 {name}"
 msgid "已新建「{0}」"
 msgstr "已新建「{0}」"
 
+#: src/panels/kit/run-script.ts
+msgid "已更新图层"
+msgstr "已更新图层"
+
+#. placeholder {0}: file.name
+#: src/panels/kit/run-script.ts
+msgid "已添加 {0}"
+msgstr "已添加 {0}"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "已清空收藏"
 msgstr "已清空收藏"
@@ -1477,6 +1520,10 @@ msgstr "成交量"
 msgid "成交量 ({base})"
 msgstr "成交量 ({base})"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "成交量不足，换个回测区间"
+msgstr "成交量不足，换个回测区间"
+
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交额"
 msgstr "成交额"
@@ -1532,6 +1579,7 @@ msgstr "挂单量 ({base})"
 msgid "指数价"
 msgstr "指数价"
 
+#: src/panels/kit/ScriptImports.tsx
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "指标"
 msgstr "指标"
@@ -1547,6 +1595,10 @@ msgstr "按 K 线估算"
 #: src/panels/kit/alerts/sound-events.ts
 msgid "按提醒自己的音高"
 msgstr "按提醒自己的音高"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "按本金的 50% 回测"
+msgstr "按本金的 50% 回测"
 
 #: src/panels/kit/order/confirm-rule.ts
 msgctxt "tooltip"
@@ -1619,6 +1671,10 @@ msgstr "改名"
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "改名：{name}"
 msgstr "改名：{name}"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "改成按本金比例下单"
+msgstr "改成按本金比例下单"
 
 #: src/panels/kit/order/targets.ts
 msgid "数值不对"
@@ -1713,6 +1769,10 @@ msgstr "断开过的本机服务恢复时（第一次连上不响）"
 msgid "新名字：{name}"
 msgstr "新名字：{name}"
 
+#: src/panels/kit/ScriptImports.tsx
+msgid "新建"
+msgstr "新建"
+
 #: src/panels/kit/settings/templates.ts
 msgid "新建面板将默认套用 {name}"
 msgstr "新建面板将默认套用 {name}"
@@ -1753,6 +1813,10 @@ msgstr "无时间"
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "无此品种"
 msgstr "无此品种"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "无法确认策略声明，仓位未改"
+msgstr "无法确认策略声明，仓位未改"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "无设置"
@@ -1812,6 +1876,10 @@ msgstr "服务说：{0}"
 msgctxt "自选视图"
 msgid "未分组"
 msgstr "未分组"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "未命名"
+msgstr "未命名"
 
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "未实装"
@@ -1877,6 +1945,11 @@ msgstr "本机服务的连接里没有这个数据集。"
 #: src/panels/kit/alerts/sound-events.ts
 msgid "本机服务连上"
 msgstr "本机服务连上"
+
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "本金不足 · {0}"
+msgstr "本金不足 · {0}"
 
 #: src/panels/kit/order/targets.ts
 msgid "权重不能超过 100%"
@@ -2022,6 +2095,16 @@ msgstr "每 {0} 秒"
 msgid "每分钟"
 msgstr "每分钟"
 
+#. placeholder {0}: fixed.amount
+#: src/panels/kit/order/use-cost-text.ts
+msgid "每单佣金 {0}"
+msgstr "每单佣金 {0}"
+
+#. placeholder {0}: fixed.amount
+#: src/panels/kit/order/use-cost-text.ts
+msgid "每张佣金 {0}"
+msgstr "每张佣金 {0}"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "每次"
 msgstr "每次"
@@ -2079,6 +2162,10 @@ msgstr "没有模板 {name}"
 #: src/panels/kit/order/trace/TraceDetail.tsx
 msgid "没有结果：这一轮结束时它还没回来。"
 msgstr "没有结果：这一轮结束时它还没回来。"
+
+#: src/panels/kit/run-script.ts
+msgid "没有联动的图表"
+msgstr "没有联动的图表"
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "没有行情"
@@ -2209,9 +2296,17 @@ msgstr "点 × 这次打开页面期间不再出。"
 msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
 msgstr "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
 
+#: src/panels/kit/table/EquityCurve.tsx
+msgid "点一下显示这条线"
+msgstr "点一下显示这条线"
+
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "点一下重新取数"
 msgstr "点一下重新取数"
+
+#: src/panels/kit/table/EquityCurve.tsx
+msgid "点一下隐藏这条线"
+msgstr "点一下隐藏这条线"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"
@@ -2332,6 +2427,10 @@ msgstr "笔记满了（最多 {MAX_NOTES} 个品种），先删几条"
 msgid "等待"
 msgstr "等待"
 
+#: src/panels/kit/ScriptImports.tsx
+msgid "策略"
+msgstr "策略"
+
 #: src/panels/kit/screens.ts
 msgid "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
 msgstr "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
@@ -2353,6 +2452,10 @@ msgstr "粉"
 msgctxt "newdata"
 msgid "粉旗"
 msgstr "粉旗"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "粘贴"
+msgstr "粘贴"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
@@ -2421,6 +2524,10 @@ msgstr "绿旗"
 msgid "编辑"
 msgstr "编辑"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "编辑策略"
+msgstr "编辑策略"
+
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "美元"
 msgstr "美元"
@@ -2477,10 +2584,19 @@ msgstr "股"
 msgid "背景"
 msgstr "背景"
 
+#: src/panels/kit/run-script.ts
+msgid "脚本为空，请粘贴代码"
+msgstr "脚本为空，请粘贴代码"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.scriptTooLong"
 msgstr "脚本太长（最多 {max} 个字）"
+
+#: src/panels/kit/order/FillNotice.tsx
+#: src/panels/kit/ScriptImports.tsx
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "脚本跑不起来"
@@ -2535,6 +2651,10 @@ msgstr "至少比字号高 {ROW_GAP}px"
 #: src/panels/kit/order/targets.ts
 msgid "至少要选一个账户"
 msgstr "至少要选一个账户"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "草稿"
+msgstr "草稿"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
@@ -2616,6 +2736,19 @@ msgstr "设置页签"
 #: src/panels/kit/alerts/alerts.ts
 msgid "该来的行情没来，一直在重试"
 msgstr "该来的行情没来，一直在重试"
+
+#: src/panels/kit/run-script.ts
+msgid "请先选择图表品种"
+msgstr "请先选择图表品种"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "请选择 .pine 文件"
+msgstr "请选择 .pine 文件"
+
+#. placeholder {0}: file.name
+#: src/panels/kit/ScriptImports.tsx
+msgid "读不到文件 {0}"
+msgstr "读不到文件 {0}"
 
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
@@ -2711,6 +2844,10 @@ msgstr "这一轮还没有可画的步骤。"
 msgid "这一项锁着，先解锁"
 msgstr "这一项锁着，先解锁"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "这个品种不能做空，请改入场条件"
+msgstr "这个品种不能做空，请改入场条件"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "这个品种没有连上的数据源"
 msgstr "这个品种没有连上的数据源"
@@ -2766,6 +2903,10 @@ msgstr "这份工具要的数据集 {missing} 由「{0}」提供，在连接窗�
 #: src/panels/kit/order/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "这张单"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "这段时间没有成交，检查入场条件或回测区间"
+msgstr "这段时间没有成交，检查入场条件或回测区间"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"

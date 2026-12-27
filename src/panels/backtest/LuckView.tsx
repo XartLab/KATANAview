@@ -15,15 +15,13 @@ import { TrialPlot } from './TrialPlot'
 import { useMonteCarlo } from './use-monte-carlo'
 import '../../styles/backtest-trial.css'
 
-// 「运气与月度」页。上：照 NinjaTrader 8 的 Monte Carlo Simulation，横轴是分位位置，悬停显示实际比例。
-// 下：照 pyfolio 的 plot_monthly_returns_heatmap（年 × 月，格内百分数一位，以 0 为中心，没有色条）。口径见 packages/market 里两个文件的头注释。
+// 照 NinjaTrader 8 的 Monte Carlo Simulation，横轴是分位位置，悬停显示实际比例。
 // 官方帮助页没写模拟次数默认值，这里 1000（用户指定）。
 
 const DEFAULT_SIMULATIONS = 1000
 
-export function LuckView({ run, result }: { run: StrategyRun; result: BacktestResult }) {
+export function LuckView({ result }: { result: BacktestResult }) {
   const { t } = useLingui()
-  const zone = useDisplayZone()
   const [statistic, setStatistic] = useState<McStatistic>('profit')
   const [filter, setFilter] = useState<McFilter>({ results: 'all', side: 'all', dropWinPct: 0, dropLossPct: 0 })
   const [simulations, setSimulations] = useState(DEFAULT_SIMULATIONS)
@@ -37,18 +35,11 @@ export function LuckView({ run, result }: { run: StrategyRun; result: BacktestRe
   const shown = mc.shown
   const shownStatistic = shown?.statistic ?? statistic
   const percentText = (share: number) => `${(share * 100).toFixed(1)}%`
-  const table = useMemo(() => {
-    const clock = zonedClock(zone)
-    return monthlyReturns(run.times, result.equity, run.initialCapital, (time) => {
-      const { year, month } = clock.parts(time)
-      return { year, month }
-    })
-  }, [run.times, run.initialCapital, result.equity, zone])
   const off = t({ message: '关', context: 'exit rule off' })
   const percentField = (key: 'dropWinPct' | 'dropLossPct', caption: string, label: string) => (
     <NumberInput
       size="sm"
-      width={124}
+      width={158}
       caption={caption}
       unit="%"
       label={label}
@@ -161,6 +152,23 @@ export function LuckView({ run, result }: { run: StrategyRun; result: BacktestRe
           )}
         </>
       )}
+    </div>
+  )
+}
+
+// 照 pyfolio 的月度收益热力图。没有已平仓交易时仍可单独查看逐月权益。
+export function MonthlyReturnsView({ run, result }: { run: StrategyRun; result: BacktestResult }) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  const table = useMemo(() => {
+    const clock = zonedClock(zone)
+    return monthlyReturns(run.times, result.equity, run.initialCapital, (time) => {
+      const { year, month } = clock.parts(time)
+      return { year, month }
+    })
+  }, [run.times, run.initialCapital, result.equity, zone])
+  return (
+    <div className="kc-trial">
       <p className="kc-trial-title">{t`月度收益（%）`}</p>
       {table.rows.length === 0 ? (
         <p className="kc-backtest-note">{t`没有权益数据。`}</p>

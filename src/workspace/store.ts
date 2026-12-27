@@ -102,6 +102,8 @@ import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type PendingItem } from './proposals'
 import { placeWithRoom } from './pane/room-for-panel'
+import { dockBacktest, reportChart } from './pane/backtest-dock'
+import { requestReport } from '../panels/kit/order/report-request'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
 import { decodeVoicePrefs, sameVoicePrefs, type VoicePrefs } from '../panels/kit/alerts/voice-prefs'
@@ -155,9 +157,12 @@ import type {
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
 import { currentSymbol } from './current-symbol'
+import { compactConfig, scriptSources } from './script-archive'
+import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, stageScript, writeLibrary, type Library } from './script-storage'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
+  isConfig,
   recentWorkspaces,
   addPaneWidget,
   defaultLayout,
@@ -188,7 +193,7 @@ import {
   replacePaneWidget,
   selectPaneWidget,
   selectWorkspace,
-  serializeWorkspaceState,
+  localArchive,
   setGroupSymbol,
   setSplitRatio,
   splitPane,
@@ -248,7 +253,7 @@ import {
   type UndoEntry,
 } from './templates/undo'
 import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './templates/layout-history'
-import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
+import { applyScriptLibraryAction, MAX_SCRIPT_NAME, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
 
@@ -342,6 +347,11 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     templateRecents: {},
   }
   try {
+    empty.scripts = readLibrary(storage, PREFS_STORAGE_KEY).scripts
+  } catch {
+    // 独立脚本库损坏不应重置其他偏好。写库时仍严格读取，避免覆盖损坏的原件。
+  }
+  try {
     const parsed: unknown = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}')
     // 读盘的值什么都可能是：每个字段按 unknown 取，再过各自的 decode。
     const value = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Partial<Record<keyof Prefs, unknown>>
@@ -386,7 +396,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       inspect: value.inspect === true,
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
-      scripts: decodeSavedScripts(value.scripts),
+      scripts: empty.scripts,
       myTools: decodeMyTools(value.myTools),
       drawingTools: decodeDrawingTools(value.drawingTools),
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
@@ -461,7 +471,15 @@ export function createConsoleController(
   }: WindowPorts = {},
 ) {
   const ticketPrices = createTicketPriceInbox()
-  const read = loadWorkspaceState(storage)
+  const prefs = loadPrefs(storage, [])
+  const sources = () => {
+    try {
+      return readLibrary(storage, PREFS_STORAGE_KEY).sources
+    } catch {
+      return new Map<string, string>()
+    }
+  }
+  const read = loadWorkspaceState(storage, sources())
   const savedTemplates = loadTemplates(storage)
   // 内置模板设置初始视图，个人默认面板模板优先，交易数量和账户沿用工作台。
   function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
@@ -519,7 +537,6 @@ export function createConsoleController(
           ),
         }
   // 查看选择仅供账户面板共用，不会反过来切换下单目标。旧存档只认当前工作区已明确选择的账户。
-  const prefs = loadPrefs(storage, [])
   const previousAccount = activeWorkspace(loaded.state)
     .layout.panes.flatMap((pane) => pane.widgets)
     .find((widget) => widget.kind === 'accounts')?.config.settings.account
@@ -628,30 +645,55 @@ export function createConsoleController(
     return persist(previous, local) !== null
   }
 
+  type ScriptChange = { library: Library; available: Library['sources']; file?: Library['scripts'][number] }
+
   /**
    * 写存档（决策记录 0028）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
    * 返回写进去的那份；存储写不进去返回 null。
    */
-  const persist = (previous: WorkspaceState, next: WorkspaceState): WorkspaceState | null => {
-    let current: string | null = null
+  const persist = (previous: WorkspaceState, next: WorkspaceState, change?: ScriptChange): WorkspaceState | null => {
     try {
-      current = storage.getItem(WORKSPACE_STORAGE_KEY)
-    } catch {
-      /* 读不到就按没有别的窗口写过算 */
-    }
-    const written =
-      current === null || current === archiveRaw ? next : mergeOutgoing(decodeWorkspaceState(current), previous, next)
-    try {
-      const raw = serializeWorkspaceState(written)
+      const current = storage.getItem(WORKSPACE_STORAGE_KEY)
+      const library = change?.library ?? readLibrary(storage, PREFS_STORAGE_KEY)
+      const written =
+        current === null || current === archiveRaw
+          ? next
+          : mergeOutgoing(decodeWorkspaceState(current, library.sources), previous, next)
+      const file = change?.file
+      const commitId = file ? crypto.randomUUID() : library.commitId
+      let raw = localArchive(written, change?.available ?? library.sources, commitId)
+      if (file && commitId) stageScript(storage, library, file, commitId, raw)
       storage.setItem(WORKSPACE_STORAGE_KEY, raw)
+      if (!change && raw.includes('"scriptVersion":') && storage.getItem(SCRIPT_STORAGE_KEY) !== library.raw) {
+        // 另一窗先保存了脚本。只在本次工作区写入仍是最新时改用实际可恢复的版本。
+        const latest = readLibrary(storage, PREFS_STORAGE_KEY)
+        const checked = localArchive(written, latest.sources, latest.commitId)
+        if (checked !== raw && storage.getItem(WORKSPACE_STORAGE_KEY) === raw) {
+          storage.setItem(WORKSPACE_STORAGE_KEY, checked)
+          raw = checked
+        }
+      }
       archiveRaw = raw
+      if (file) {
+        // 既已提交，立即把候选转为库中当前版本，避免迟到的工作区写入抹掉提交号。
+        try {
+          writeLibrary(
+            storage,
+            library,
+            library.scripts.map((item) => (item.id === file.id ? file : item)),
+            raw,
+          )
+        } catch {
+          // 提交号和候选已持久化，下次库写入会合并它们。
+        }
+      }
+      return written
     } catch {
       return null
     }
-    return written
   }
 
-  const commit = (change: WorkspaceState) => {
+  const commit = (change: WorkspaceState, scriptChange?: ScriptChange) => {
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
@@ -666,13 +708,20 @@ export function createConsoleController(
       return
     }
     const outgoing = archived(next)
-    const written = persist(before, outgoing)
+    const written = persist(before, outgoing, scriptChange)
+    if (!written && scriptChange) return false
     // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
     const workspace =
       written && written !== outgoing
         ? alignAccounts(mergeIncoming(next, written, owned()), previous.prefs.viewAccount)
         : next
-    store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
+    const file = scriptChange?.file
+    const prefs =
+      scriptChange && file
+        ? { ...previous.prefs, scripts: scriptChange.library.scripts.map((s) => (s.id === file.id ? file : s)) }
+        : previous.prefs
+    store.setState((current) => ({ ...current, workspace, prefs, archiveStatus: written ? 'saved' : 'unsaved' }))
+    return true
   }
 
   // 「请切到工作区」的听众（requestWorkspace）：显示着工作区的界面登记进来，不进存档、不跨窗口。
@@ -818,7 +867,7 @@ export function createConsoleController(
    */
   const freshPrefs = (): Prefs => {
     try {
-      if (storage.getItem(PREFS_STORAGE_KEY) !== null) {
+      if (storage.getItem(PREFS_STORAGE_KEY) !== null || storage.getItem(SCRIPT_STORAGE_KEY) !== null) {
         const next = loadPrefs(storage, store.state.prefs.connections)
         next.viewAccount ??= store.state.prefs.viewAccount
         return next
@@ -843,10 +892,12 @@ export function createConsoleController(
   const commitPrefs = (prefs: Prefs) => {
     try {
       // 连接列表在本机服务里，不进浏览器存档（#1688）
-      const { connections: _service, ...persisted } = prefs
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(persisted))
+      const { connections: _service, scripts, ...persisted } = prefs
+      // 首次写入独立库前保留旧稿，之后普通偏好写入不再携带脚本。
+      const legacy = storage.getItem(SCRIPT_STORAGE_KEY) === null && scripts.length ? { scripts } : {}
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, ...legacy }))
     } catch {
-      /* 存储不可用时仍在本次会话内生效 */
+      /* 本次会话仍可使用偏好 */
     }
     applyPrefs(prefs)
   }
@@ -1181,6 +1232,22 @@ export function createConsoleController(
       workspace.id === workspaceId ? { ...workspace, layout } : workspace,
     ),
   })
+  const openBacktest = (workspaceId: string, paneId: PaneId, chartId?: string, layerId?: string): string | null => {
+    const layout = layoutOf(workspaceId)
+    if (!layout) return null
+    const chart = reportChart(layout, paneId, chartId)
+    const existing = layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.kind === 'backtest')
+    if (!chart) return focusOrAddWidget('backtest')
+    const report = existing ?? { ...newInstance('backtest'), group: chart.group, symbol: chart.symbol }
+    const next = dockBacktest(layout, chart, report)
+    if (!next) return null
+    if (next.tree !== layout.tree || !existing)
+      updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, next))
+    else update((current) => withLayout(current, workspaceId, next))
+    const layer = layerId ?? chart.config.layers.filter((item) => specFor(chart.kind).strategyLayer?.(item)).at(-1)?.id
+    if (layer) requestReport(workspaceId, `${chart.id}:${layer}`)
+    return report.id
+  }
   const stepLayoutHistory = (workspaceId: string, direction: 'undo' | 'redo'): ActionResult => {
     const layout = layoutOf(workspaceId)
     if (!layout) return fail(t`工作区不存在`)
@@ -1228,7 +1295,7 @@ export function createConsoleController(
   }
 
   /** 面板动作本体：撤销与重做在这里走历史，其余动作照常执行、改成了就记一笔撤销（#696）。 */
-  const recordedPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
+  const recordedPanelAction = (widgetId: string, action: PanelAction, scriptChange?: ScriptChange): ActionResult => {
     if (action.type === 'undo' || action.type === 'redo') {
       const found = findWidget(store.state.workspace, widgetId)
       if (!found) return fail(t`面板不存在`)
@@ -1239,7 +1306,7 @@ export function createConsoleController(
       return result
     }
     const before = findWidget(store.state.workspace, widgetId)?.widget
-    const result = applyPanelAction(widgetId, action)
+    const result = applyPanelAction(widgetId, action, scriptChange)
     const recorded = before && result.ok ? entryFor(action, before, syncedKeys(before.kind)) : null
     const after = recorded && findWidget(store.state.workspace, widgetId)?.widget
     if (recorded && after && differs(recorded.entry, after))
@@ -1285,21 +1352,26 @@ export function createConsoleController(
               recordedPanelAction(widgetId, action),
             )
 
-  const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
+  const applyPanelAction = (widgetId: string, action: PanelAction, scriptChange?: ScriptChange): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
     if (!found) return fail(t`面板不存在`)
     const { widget } = found
     const spec = specFor(widget.kind)
     const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
       if (typeof result === 'string') return fail(result)
-      if (result !== widget.config)
-        update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
+      const available = scriptChange?.available ?? sources()
+      if (!isConfig(compactConfig(result, available))) return fail(t`图表存档过大，请先移除不用的图层`)
+      if (result !== widget.config) {
+        const changed = updateWidget(store.state.workspace, widgetId, (item) => ({ ...item, config: result }))
+        if (commit(changed, scriptChange) === false) return fail(t`保存失败，请检查浏览器存储空间`)
+      }
       return ok(message)
     }
     switch (action.type) {
       case 'set': {
         const next = setSetting(spec, widget.config, action.key, action.value)
         if (typeof next === 'string') return fail(next)
+        if (!isConfig(compactConfig(next, sources()))) return fail(t`图表存档过大，请先移除不用的图层`)
         if (widget.kind === 'accounts' && action.key === 'account') {
           const viewAccount = String(next.settings.account ?? '')
           const latest = freshPrefs()
@@ -1334,8 +1406,17 @@ export function createConsoleController(
         return withConfig(resetTab(spec, widget.config, action.tab))
       case 'addLayer': {
         const id = `l-${crypto.randomUUID().slice(0, 8)}`
-        const result = withConfig(addLayer(widget.config, action.ref, id, action.params, action.script))
+        const result = withConfig(
+          addLayer(widget.config, action.ref, id, action.params, action.script, action.scriptId),
+        )
         if (!result.ok) return result
+        const added = findWidget(store.state.workspace, widgetId)?.widget.config.layers.find((layer) => layer.id === id)
+        if (
+          added &&
+          spec.strategyLayer?.(added) &&
+          !openBacktest(found.workspace.id, found.workspace.layout.focusedPaneId, widgetId, id)
+        )
+          return { ok: true, id, message: t`策略已添加，关掉一个窗格后可打开报告` }
         if (spec.indicatorLayers?.(action.ref)) {
           const prefs = freshPrefs()
           const recents = [action.ref, ...prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
@@ -1681,7 +1762,7 @@ export function createConsoleController(
    */
   const receiveArchive = (raw: string | null): boolean => {
     if (!raw || store.state.archiveStatus === 'invalid') return false
-    const received = decodeWorkspaceState(raw)
+    const received = decodeWorkspaceState(raw, sources())
     if (!received) return false
     archiveRaw = raw
     const held = owned()
@@ -1691,10 +1772,15 @@ export function createConsoleController(
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {
       try {
-        const settled = serializeWorkspaceState({
-          ...archived(workspace),
-          activeWorkspaceId: received.activeWorkspaceId,
-        })
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const settled = localArchive(
+          {
+            ...archived(workspace),
+            activeWorkspaceId: received.activeWorkspaceId,
+          },
+          library.sources,
+          library.commitId,
+        )
         storage.setItem(WORKSPACE_STORAGE_KEY, settled)
         archiveRaw = settled
       } catch {
@@ -1831,6 +1917,7 @@ export function createConsoleController(
     ticketPrices: { subscribe: ticketPrices.subscribe },
     hasWorkspace,
     panelAction,
+    openBacktest,
     link,
     receiveArchive,
     claimWorkspace,
@@ -1930,9 +2017,11 @@ export function createConsoleController(
     cloneWorkspaceTab: (id: string, sourceId: string) =>
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       logCreated(created(duplicateWorkspace(store.state.workspace, id, sourceId), id), '克隆'),
-    importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
+    importWorkspaceTab: (id: string, source: ConsoleWorkspace) => {
+      if (source.layout.panes.some((pane) => pane.widgets.some((widget) => !isConfig(widget.config)))) return null
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
-      logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入'),
+      return logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入')
+    },
     removeWorkspace: (id: string): string | null => {
       // 别的窗口正开着它：删了那个窗口里的就没了，先在那个窗口里关。
       if (locks.elsewhere().has(id)) {
@@ -2001,13 +2090,44 @@ export function createConsoleController(
       const drawingTools = applyDrawingToolAction(prefs.drawingTools, action)
       if (drawingTools !== prefs.drawingTools) commitPrefs({ ...prefs, drawingTools })
     },
-    scriptLibraryAction: (action: ScriptLibraryAction): ActionResult => {
-      const prefs = freshPrefs()
-      const result = applyScriptLibraryAction(prefs.scripts, action, () => `s-${crypto.randomUUID().slice(0, 8)}`)
-      if (!result.ok) return fail(result.message)
-      commitPrefs({ ...prefs, scripts: result.list })
-      return result.id ? { ok: true, id: result.id } : ok()
-    },
+    saveStrategyLayer: (chart: PanelInstance, id: string, script: string, isCurrent: () => boolean) =>
+      editLibrary(() => {
+        const found = findWidget(store.state.workspace, chart.id)
+        const layer = chart.config.layers.find((item) => item.id === id)
+        if (!found || found.widget !== chart || !layer?.script || layer.hidden || !isCurrent())
+          return fail(t`脚本已在别处修改，请先导出当前内容`)
+        if (store.state.archiveStatus === 'invalid' || store.state.trial?.workspaceId === found.workspace.id)
+          return fail(t`保存失败，请检查浏览器存储空间`)
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const file = library.scripts.find((item) => item.id === layer.scriptId)
+        if (layer.scriptId && file?.script !== layer.script) return fail(t`脚本已在别处修改，请先导出当前内容`)
+        const updated = file && { ...file, script }
+        const available = updated ? new Map([...library.sources, ...scriptSources([updated])]) : library.sources
+        return recordedPanelAction(chart.id, { type: 'layer', id, script }, { library, available, file: updated })
+      }),
+    scriptLibraryAction: (action: ScriptLibraryAction) =>
+      editLibrary(() => {
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const file = action.type === 'edit' && library.scripts.find((item) => item.id === action.id)
+        const conflict =
+          file && action.type === 'edit' && file.script !== action.previous && file.script !== action.script
+        const suffix = t`（冲突副本）`
+        const change: ScriptLibraryAction =
+          conflict && action.type === 'edit'
+            ? {
+                type: 'create',
+                name: file.name.slice(0, MAX_SCRIPT_NAME - suffix.length) + suffix,
+                language: file.language,
+                script: action.script,
+              }
+            : action
+        const result = applyScriptLibraryAction(library.scripts, change, () => `s-${crypto.randomUUID().slice(0, 8)}`)
+        if (!result.ok) return fail(result.message)
+        writeLibrary(storage, library, result.list)
+        applyPrefs({ ...store.state.prefs, scripts: result.list })
+        if (result.removed) return { ok: true, removed: result.removed }
+        return result.id ? { ok: true, id: result.id } : ok()
+      }),
     /** 我的工具（#445）的唯一修改入口：复制自内置工具或另一份我的工具、改名、改参数、删；复制的结果 id 是新工具。 */
     myToolAction: (action: MyToolAction): ActionResult => {
       const prefs = freshPrefs()

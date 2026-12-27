@@ -1457,6 +1457,53 @@ const STUDY_LABELS: Readonly<Record<string, (values?: Values) => string>> = {
   'study.zigzag.input.showVolume': () => i18n._({ id: 'study.zigzag.input.showVolume', message: '显示累计成交量' }),
   'study.zlema.input.length': () => i18n._({ id: 'study.zlema.input.length', message: '长度' }),
   'study.zlema.input.source': () => i18n._({ id: 'study.zlema.input.source', message: '来源' }),
+  'study.trend-candles.short': () => i18n._({ id: 'study.trend-candles.short', message: '趋势 K 线' }),
+  'study.trend-candles.input.fast': () => i18n._({ id: 'study.trend-candles.input.fast', message: '快线周期' }),
+  'study.trend-candles.input.slow': () => i18n._({ id: 'study.trend-candles.input.slow', message: '慢线周期' }),
+  'study.trend-candles.plot.fast': () => i18n._({ id: 'study.trend-candles.plot.fast', message: '快线' }),
+  'study.trend-candles.plot.slow': () => i18n._({ id: 'study.trend-candles.plot.slow', message: '慢线' }),
+  'study.trend-candles.text.up': (values) =>
+    i18n._({ id: 'study.trend-candles.text.up', message: '上涨 · 已持续 {n} 根', values }),
+  'study.trend-candles.text.down': (values) =>
+    i18n._({ id: 'study.trend-candles.text.down', message: '下跌 · 已持续 {n} 根', values }),
+  'study.trend-candles.text.middle': (values) =>
+    i18n._({ id: 'study.trend-candles.text.middle', message: '震荡 · 已持续 {n} 根', values }),
+  'study.session-color.short': () => i18n._({ id: 'study.session-color.short', message: '时段框' }),
+  'study.session-color.text.intraday': () =>
+    i18n._({ id: 'study.session-color.text.intraday', message: '只在日内周期显示' }),
+  'study.session-color.text.asia': () => i18n._({ id: 'study.session-color.text.asia', message: '亚洲' }),
+  'study.session-color.input.asiaStart': () =>
+    i18n._({ id: 'study.session-color.input.asiaStart', message: '亚洲开始（UTC）' }),
+  'study.session-color.input.asiaEnd': () =>
+    i18n._({ id: 'study.session-color.input.asiaEnd', message: '亚洲结束（UTC）' }),
+  'study.session-color.text.london': () => i18n._({ id: 'study.session-color.text.london', message: '伦敦' }),
+  'study.session-color.input.londonStart': () =>
+    i18n._({ id: 'study.session-color.input.londonStart', message: '伦敦开始（冬令时 UTC）' }),
+  'study.session-color.input.londonEnd': () =>
+    i18n._({ id: 'study.session-color.input.londonEnd', message: '伦敦结束（冬令时 UTC）' }),
+  'study.session-color.text.ny': () => i18n._({ id: 'study.session-color.text.ny', message: '纽约' }),
+  'study.session-color.input.nyStart': () =>
+    i18n._({ id: 'study.session-color.input.nyStart', message: '纽约开始（冬令时 UTC）' }),
+  'study.session-color.input.nyEnd': () =>
+    i18n._({ id: 'study.session-color.input.nyEnd', message: '纽约结束（冬令时 UTC）' }),
+  'study.supply-demand-zones.short': () => i18n._({ id: 'study.supply-demand-zones.short', message: '供需区' }),
+  'study.supply-demand-zones.input.left': () =>
+    i18n._({ id: 'study.supply-demand-zones.input.left', message: '左侧根数' }),
+  'study.supply-demand-zones.input.right': () =>
+    i18n._({ id: 'study.supply-demand-zones.input.right', message: '右侧确认根数' }),
+  'study.supply-demand-zones.text.waiting': () =>
+    i18n._({ id: 'study.supply-demand-zones.text.waiting', message: '等待高低点确认' }),
+  'study.volume-heat-hours.short': () => i18n._({ id: 'study.volume-heat-hours.short', message: '整点量热' }),
+  'study.volume-heat-hours.input.threshold': () =>
+    i18n._({ id: 'study.volume-heat-hours.input.threshold', message: '标注放量倍数' }),
+  'study.volume-heat-hours.text.short': () =>
+    i18n._({ id: 'study.volume-heat-hours.text.short', message: '请切到 1 小时以下' }),
+  'study.volume-heat-hours.text.history': () =>
+    i18n._({ id: 'study.volume-heat-hours.text.history', message: '缺少连续 24 小时成交量' }),
+  'study.volume-heat-hours.text.zero': () =>
+    i18n._({ id: 'study.volume-heat-hours.text.zero', message: '平均小时量为零' }),
+  'study.volume-heat-hours.text.missing': () =>
+    i18n._({ id: 'study.volume-heat-hours.text.missing', message: '本小时成交量不全' }),
 }
 
 /** 一条指标文字；这里没有的返回 undefined，图表包用它自带的英文默认。 */

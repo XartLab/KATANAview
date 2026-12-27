@@ -153,6 +153,8 @@ pub struct BarContext {
     pub bar: Kline,
     pub bar_index: usize,
     pub mintick: f64,
+    // 试算只取持仓区间。0 开盘，1..3 是 price_path 的三段，4 收盘。价格不含滑点。
+    point: (u8, f64),
 }
 
 #[derive(Clone, Debug)]
@@ -571,6 +573,7 @@ impl Broker {
         };
         self.orders.clear();
         let context = BarContext {
+            point: (4, bar.close),
             bar: bar.clone(),
             bar_index,
             mintick,
@@ -672,7 +675,8 @@ impl Broker {
             return;
         }
         let open = bar.open;
-        let context = BarContext {
+        let mut context = BarContext {
+            point: (0, open),
             bar,
             bar_index,
             mintick,
@@ -691,9 +695,10 @@ impl Broker {
         let path = Self::price_path(&context.bar);
         for index in 0..path.len().saturating_sub(1) {
             let end = path[index + 1];
-            if self.fill_segment(path[index], end, index == 0, &context) {
+            if self.fill_segment(path[index], end, index as u8 + 1, &mut context) {
                 return;
             }
+            context.point = (index as u8 + 1, end);
             self.touch(end);
             if self.at_vertex(end, &context) {
                 return;
@@ -704,13 +709,19 @@ impl Broker {
 
     /// Each trigger consumes a stop, an entry, or one exit/trade pair. At the open
     /// a stop may have been activated by the previous close before a gap back.
-    fn fill_segment(&mut self, mut start: f64, end: f64, first: bool, context: &BarContext) -> bool {
+    /// `segment` is 1–3 for the bar's path and 4 for the closing tick; it dates each fill.
+    fn fill_segment(&mut self, mut start: f64, end: f64, segment: u8, context: &mut BarContext) -> bool {
         loop {
-            let opening = (first && start == context.bar.open).then_some(context.bar_index);
+            let opening = (segment == 1 && start == context.bar.open).then_some(context.bar_index);
             let Some(trigger) = self.next_trigger(start, end, opening) else {
                 return false;
             };
             start = trigger.price;
+            context.point = if segment == 1 && start == context.bar.open {
+                (0, start)
+            } else {
+                (segment, start)
+            };
             self.touch(start);
             self.apply(trigger, context);
             if self.check_ruin(start, context) {
@@ -731,14 +742,15 @@ impl Broker {
 
     pub fn fill_orders_at_close(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
         let close = bar.close;
-        let context = BarContext {
+        let mut context = BarContext {
+            point: (4, close),
             bar,
             bar_index,
             mintick,
         };
         self.fill_market_orders(close, &context);
         // Orders submitted at the close can see only this tick, not the bar's earlier range.
-        if self.ruin.is_none() && !self.fill_segment(close, close, false, &context) {
+        if self.ruin.is_none() && !self.fill_segment(close, close, 4, &mut context) {
             self.at_vertex(close, &context);
             self.finish_batch();
         }
@@ -903,7 +915,7 @@ impl Broker {
                         quantity = quantity.min((most - held).max(0.0));
                     }
                     if self.can_afford(&order, quantity, price, context) {
-                        filled |= self.open(&order, quantity, price, context);
+                        filled |= self.open(&order, quantity, price, context, !filled);
                     }
                 }
                 if filled {
@@ -933,7 +945,7 @@ impl Broker {
                     }
                 }
                 if self.can_afford(&order, remaining, price, context) {
-                    filled |= self.open(&order, remaining, price, context);
+                    filled |= self.open(&order, remaining, price, context, !filled);
                 }
                 if filled {
                     self.note_fill();
@@ -944,7 +956,15 @@ impl Broker {
         }
     }
 
-    fn open(&mut self, order: &Order, quantity: f64, price: f64, context: &BarContext) -> bool {
+    // A reversal is one order. Its closing leg already paid any per-order fee.
+    fn open(
+        &mut self,
+        order: &Order,
+        quantity: f64,
+        price: f64,
+        context: &BarContext,
+        charges_order: bool,
+    ) -> bool {
         if self.ruin.is_some() || !quantity.is_finite() || quantity <= EPSILON {
             return false;
         }
@@ -962,6 +982,8 @@ impl Broker {
         self.open_trades.push(OpenTrade {
             entry_key: order.entry_key,
             entry_id: order.id.clone(),
+            entry_sequence: order.sequence,
+            entry_point: context.point,
             entry_comment: order.comment.clone(),
             highest_price: price,
             lowest_price: price,
@@ -970,7 +992,7 @@ impl Broker {
             entry_bar: context.bar_index,
             entry_time: context.bar.open_time,
             entry_price: price,
-            entry_commission: self.commission(quantity, price, true),
+            entry_commission: self.commission(quantity, price, charges_order),
         });
         true
     }
@@ -1124,6 +1146,9 @@ impl Broker {
             self.closed_trades.push(Trade {
                 id: self.closed_trades.len() + 1,
                 entry_id: trade.entry_id.clone(),
+                entry_sequence: trade.entry_sequence,
+                entry_point: trade.entry_point,
+                exit_point: context.point,
                 entry_comment: trade.entry_comment.clone(),
                 exit_comment: exit_comment.to_owned(),
                 max_runup,

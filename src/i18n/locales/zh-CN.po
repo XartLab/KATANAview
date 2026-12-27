@@ -151,6 +151,10 @@ msgstr "（一次最多 {MAX_SOURCES} 份）"
 msgid "（之前 {0}）"
 msgstr "（之前 {0}）"
 
+#: src/workspace/store.ts
+msgid "（冲突副本）"
+msgstr "（冲突副本）"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
@@ -4745,6 +4749,10 @@ msgstr "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显�
 msgid "ledger.review.patchNotObject"
 msgstr "patch 要是对象"
 
+#: src/shell/workspace/my-stuff.ts
+msgid "Pine 脚本"
+msgstr "Pine 脚本"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.planBadPrices"
@@ -7334,6 +7342,11 @@ msgstr "保存名字"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.unreadableAfterSave"
 msgstr "保存后读不出来"
+
+#: src/workspace/script-storage.ts
+#: src/workspace/store.ts
+msgid "保存失败，请检查浏览器存储空间"
+msgstr "保存失败，请检查浏览器存储空间"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "保存失败：本机存储不可用"
@@ -11106,6 +11119,10 @@ msgstr "图表与回测同屏，在脚本编辑器里研究策略，不挂载交
 msgid "图表品种已变化，请重新选择价格"
 msgstr "图表品种已变化，请重新选择价格"
 
+#: src/workspace/store.ts
+msgid "图表存档过大，请先移除不用的图层"
+msgstr "图表存档过大，请先移除不用的图层"
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "图表对比"
 msgstr "图表对比"
@@ -12853,10 +12870,9 @@ msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
 msgstr "已开在工作区里，点一下跳过去"
 
-#. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
-msgid "已恢复「{0}」"
-msgstr "已恢复「{0}」"
+msgid "已恢复「{name}」"
+msgstr "已恢复「{name}」"
 
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "已成交"
@@ -15925,6 +15941,10 @@ msgstr "改面板与工作区"
 msgid "放下绘图工具"
 msgstr "放下绘图工具"
 
+#: src/workspace/script-panel.ts
+msgid "放不下，请先关掉一个窗格"
+msgstr "放不下，请先关掉一个窗格"
+
 #: src/workspace/store.ts
 msgid "放不下：格子与这个格子的标签都满了"
 msgstr "放不下：格子与这个格子的标签都满了"
@@ -17116,6 +17136,10 @@ msgstr "期货涨幅"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.title"
 msgstr "期货涨幅"
+
+#: src/analysis/script/library.ts
+msgid "未命名"
+msgstr "未命名"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "未定价"
@@ -19591,6 +19615,11 @@ msgstr "没有组件（components）"
 msgid "没有绘图工具 {tool}"
 msgstr "没有绘图工具 {tool}"
 
+#: src/router.tsx
+#: src/workspace/script-panel.ts
+msgid "没有联动的图表"
+msgstr "没有联动的图表"
+
 #: src/shell/Gate.tsx
 msgid "没有要处理的事"
 msgstr "没有要处理的事"
@@ -20125,6 +20154,10 @@ msgstr "测试连接"
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
 msgstr "浏览全部模板…"
+
+#: src/workspace/script-storage.ts
+msgid "浏览器不支持安全保存，请先导出脚本"
+msgstr "浏览器不支持安全保存，请先导出脚本"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -21959,6 +21992,10 @@ msgstr "等引擎"
 msgid "等待数据"
 msgstr "等待数据"
 
+#: src/workspace/store.ts
+msgid "策略已添加，关掉一个窗格后可打开报告"
+msgstr "策略已添加，关掉一个窗格后可打开报告"
+
 #: src/connections/connect/connection.ts
 msgid "策略引擎"
 msgstr "策略引擎"
@@ -22795,6 +22832,11 @@ msgstr "脚本"
 msgid "脚本 Worker"
 msgstr "脚本 Worker"
 
+#: src/analysis/script/library.ts
+#: src/workspace/store.ts
+msgid "脚本已在别处修改，请先导出当前内容"
+msgstr "脚本已在别处修改，请先导出当前内容"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
@@ -22808,6 +22850,10 @@ msgstr "脚本没有交回回测结果"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
+
+#: src/analysis/script/library.ts
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
@@ -26024,6 +26070,10 @@ msgstr "这次回放交易已经结束了"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.noTicks"
 msgstr "这次回放交易按逐笔撮合，现在这一段回放没有逐笔，只能按 K 线估算，接不上"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删"
+msgstr "这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts

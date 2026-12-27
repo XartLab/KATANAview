@@ -151,6 +151,10 @@ msgstr " (at most {MAX_SOURCES} at a time)"
 msgid "（之前 {0}）"
 msgstr " (was {0})"
 
+#: src/workspace/store.ts
+msgid "（冲突副本）"
+msgstr " (conflict copy)"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
@@ -4745,6 +4749,10 @@ msgstr "The Passphrase is wrong: it is the one you set yourself when creating th
 msgid "ledger.review.patchNotObject"
 msgstr "patch must be an object"
 
+#: src/shell/workspace/my-stuff.ts
+msgid "Pine 脚本"
+msgstr "Pine script"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.planBadPrices"
@@ -7334,6 +7342,11 @@ msgstr "Save name"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.unreadableAfterSave"
 msgstr "Cannot be read back after saving"
+
+#: src/workspace/script-storage.ts
+#: src/workspace/store.ts
+msgid "保存失败，请检查浏览器存储空间"
+msgstr "Save failed. Check browser storage."
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "保存失败：本机存储不可用"
@@ -11106,6 +11119,10 @@ msgstr "Research strategies with the chart, backtest, and script editor. No exec
 msgid "图表品种已变化，请重新选择价格"
 msgstr "Chart symbol changed. Pick a new price."
 
+#: src/workspace/store.ts
+msgid "图表存档过大，请先移除不用的图层"
+msgstr "Chart too large to save. Remove unused layers."
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "图表对比"
 msgstr "Compare"
@@ -11320,7 +11337,7 @@ msgstr "Moving average crossover"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "均线交叉（策略）"
-msgstr ""
+msgstr "Moving average cross (strategy)"
 
 #: src/analysis/financials-model.ts
 msgid "基数为负，不算"
@@ -12853,10 +12870,9 @@ msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
 msgstr "Already open in this workspace; click to go to it"
 
-#. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
-msgid "已恢复「{0}」"
-msgstr "Restored \"{0}\""
+msgid "已恢复「{name}」"
+msgstr ""
 
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "已成交"
@@ -14095,7 +14111,7 @@ msgstr "Badge: muted"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
-msgstr ""
+msgstr "Go long when the fast EMA crosses above the slow EMA. Close on a cross below."
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "快捷区间"
@@ -15760,7 +15776,7 @@ msgstr "Closing data"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
-msgstr ""
+msgstr "Go long on a close above the previous 20-bar high. Exit below the previous 10-bar low."
 
 #: src/analysis/script/strategy-labels.ts
 msgid "收盘连续 3 根高于前收进多，连续 3 根低于前收进空"
@@ -15924,6 +15940,10 @@ msgstr "Change panels and workspace"
 #: src/shell/menus/quick-search-model.ts
 msgid "放下绘图工具"
 msgstr "Cancel drawing tool"
+
+#: src/workspace/script-panel.ts
+msgid "放不下，请先关掉一个窗格"
+msgstr "Close a pane to make room."
 
 #: src/workspace/store.ts
 msgid "放不下：格子与这个格子的标签都满了"
@@ -17116,6 +17136,10 @@ msgstr "Futures gains"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.title"
 msgstr "Futures change"
+
+#: src/analysis/script/library.ts
+msgid "未命名"
+msgstr "Untitled"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "未定价"
@@ -19591,6 +19615,11 @@ msgstr "No components"
 msgid "没有绘图工具 {tool}"
 msgstr "No drawing tool {tool}"
 
+#: src/router.tsx
+#: src/workspace/script-panel.ts
+msgid "没有联动的图表"
+msgstr "No linked chart"
+
 #: src/shell/Gate.tsx
 msgid "没有要处理的事"
 msgstr "Nothing needs you"
@@ -20126,6 +20155,10 @@ msgstr "Test connection"
 msgid "浏览全部模板…"
 msgstr "Browse all templates…"
 
+#: src/workspace/script-storage.ts
+msgid "浏览器不支持安全保存，请先导出脚本"
+msgstr "This browser can't save safely. Export the script first."
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "浏览器不让出声：先在页面上点一下再试"
@@ -20162,7 +20195,7 @@ msgstr "Turtle breakout"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "海龟突破（策略）"
-msgstr ""
+msgstr "Turtle breakout (strategy)"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "消息"
@@ -21959,6 +21992,10 @@ msgstr "Waiting for engine"
 msgid "等待数据"
 msgstr "Waiting for data"
 
+#: src/workspace/store.ts
+msgid "策略已添加，关掉一个窗格后可打开报告"
+msgstr "Strategy added. Close a pane to open the report."
+
 #: src/connections/connect/connection.ts
 msgid "策略引擎"
 msgstr "Strategy engine"
@@ -22795,6 +22832,11 @@ msgstr "Script"
 msgid "脚本 Worker"
 msgstr "Script worker"
 
+#: src/analysis/script/library.ts
+#: src/workspace/store.ts
+msgid "脚本已在别处修改，请先导出当前内容"
+msgstr "Script changed elsewhere. Export your edits first."
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
@@ -22808,6 +22850,10 @@ msgstr "The script returned no backtest result"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "Script editor"
+
+#: src/analysis/script/library.ts
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
 
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
@@ -26024,6 +26070,10 @@ msgstr "This replay trading session has already ended"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.noTicks"
 msgstr "This replay trading session matches trades tick by tick, but the current replay segment has no ticks and can only be estimated from candles, so it cannot be continued"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删"
+msgstr "This older import did not record which scripts it added. All scripts were kept; delete any extras yourself."
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts

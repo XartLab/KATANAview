@@ -119,6 +119,8 @@ export type Layer = {
   collapsed?: boolean
   params?: LayerParams
   script?: string
+  /** 我的脚本的文件身份。script 保留上次运行的快照。 */
+  scriptId?: string
   before?: LayerVersion
 } & AgentMark
 
@@ -209,7 +211,7 @@ export type PanelAction =
   | { type: 'showAllTools' }
   | { type: 'resetTab'; tab: string }
   /** params：只存与默认值不同的项（例：比较图层的品种）。 */
-  | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string }
+  | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string; scriptId?: string }
   /** script：换掉脚本，图层还是那一层；before: null 是不再留着改之前的那份。 */
   | {
       type: 'layer'
@@ -407,6 +409,8 @@ export type PanelSpec = {
   layerCopy?: { show: string; remove: string }
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
+  /** 新增图层时是否同时打开它的回测报告。 */
+  strategyLayer?: (layer: Layer) => boolean
   /** 这类面板认得的绘图工具 id（面板动作 drawingTool 用它校验）；省略是没有绘图工具。 */
   drawingTools?: (id: string) => boolean
   /**
