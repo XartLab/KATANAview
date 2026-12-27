@@ -157,6 +157,7 @@ import type {
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
 import { currentSymbol } from './current-symbol'
+import { compactConfig, scriptSources, pinnedSources } from './script-archive'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
@@ -191,7 +192,7 @@ import {
   replacePaneWidget,
   selectPaneWidget,
   selectWorkspace,
-  serializeWorkspaceState,
+  localArchive,
   setGroupSymbol,
   setSplitRatio,
   splitPane,
@@ -464,7 +465,16 @@ export function createConsoleController(
   }: WindowPorts = {},
 ) {
   const ticketPrices = createTicketPriceInbox()
-  const read = loadWorkspaceState(storage)
+  const prefs = loadPrefs(storage, [])
+  const sources = () => {
+    try {
+      const data = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}')
+      return scriptSources(decodeSavedScripts(data.scripts), data.scriptPins)
+    } catch {
+      return new Map<string, string>()
+    }
+  }
+  const read = loadWorkspaceState(storage, sources())
   const savedTemplates = loadTemplates(storage)
   // 内置模板设置初始视图，个人默认面板模板优先，交易数量和账户沿用工作台。
   function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
@@ -522,7 +532,6 @@ export function createConsoleController(
           ),
         }
   // 查看选择仅供账户面板共用，不会反过来切换下单目标。旧存档只认当前工作区已明确选择的账户。
-  const prefs = loadPrefs(storage, [])
   const previousAccount = activeWorkspace(loaded.state)
     .layout.panes.flatMap((pane) => pane.widgets)
     .find((widget) => widget.kind === 'accounts')?.config.settings.account
@@ -643,9 +652,11 @@ export function createConsoleController(
       /* 读不到就按没有别的窗口写过算 */
     }
     const written =
-      current === null || current === archiveRaw ? next : mergeOutgoing(decodeWorkspaceState(current), previous, next)
+      current === null || current === archiveRaw
+        ? next
+        : mergeOutgoing(decodeWorkspaceState(current, sources()), previous, next)
     try {
-      const raw = serializeWorkspaceState(written)
+      const raw = localArchive(written, sources())
       storage.setItem(WORKSPACE_STORAGE_KEY, raw)
       archiveRaw = raw
     } catch {
@@ -847,7 +858,8 @@ export function createConsoleController(
     try {
       // 连接列表在本机服务里，不进浏览器存档（#1688）
       const { connections: _service, ...persisted } = prefs
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(persisted))
+      const scriptPins = pinnedSources(storage.getItem(WORKSPACE_STORAGE_KEY), sources(), prefs.scripts)
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, scriptPins }))
     } catch {
       if (requireStorage) return false
     }
@@ -1312,8 +1324,7 @@ export function createConsoleController(
     const spec = specFor(widget.kind)
     const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
       if (typeof result === 'string') return fail(result)
-      if ((action.type === 'addLayer' || action.type === 'layer') && action.script !== undefined && !isConfig(result))
-        return fail(t`图表存档过大，请先移除不用的图层`)
+      if (!isConfig(compactConfig(result, sources()))) return fail(t`图表存档过大，请先移除不用的图层`)
       if (result !== widget.config)
         update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
       return ok(message)
@@ -1322,6 +1333,7 @@ export function createConsoleController(
       case 'set': {
         const next = setSetting(spec, widget.config, action.key, action.value)
         if (typeof next === 'string') return fail(next)
+        if (!isConfig(compactConfig(next, sources()))) return fail(t`图表存档过大，请先移除不用的图层`)
         if (widget.kind === 'accounts' && action.key === 'account') {
           const viewAccount = String(next.settings.account ?? '')
           const latest = freshPrefs()
@@ -1712,7 +1724,7 @@ export function createConsoleController(
    */
   const receiveArchive = (raw: string | null): boolean => {
     if (!raw || store.state.archiveStatus === 'invalid') return false
-    const received = decodeWorkspaceState(raw)
+    const received = decodeWorkspaceState(raw, sources())
     if (!received) return false
     archiveRaw = raw
     const held = owned()
@@ -1722,10 +1734,13 @@ export function createConsoleController(
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {
       try {
-        const settled = serializeWorkspaceState({
-          ...archived(workspace),
-          activeWorkspaceId: received.activeWorkspaceId,
-        })
+        const settled = localArchive(
+          {
+            ...archived(workspace),
+            activeWorkspaceId: received.activeWorkspaceId,
+          },
+          sources(),
+        )
         storage.setItem(WORKSPACE_STORAGE_KEY, settled)
         archiveRaw = settled
       } catch {

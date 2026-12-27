@@ -218,6 +218,67 @@ describe('控制台状态', () => {
     expect(other.store.state.workspace.workspaces.find((item) => item.id === otherId)!.autoName).toBeDefined()
   })
 
+  it('三份长策略改参后刷新，图层与改前参数共用库中原文', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const sources = ['A', 'B', 'C'].map((name) => `strategy("${name}")\nx=input.int(1,"x")\n//${name.repeat(28000)}`)
+    const ids = sources.map((script, i) => {
+      const saved = controller.scriptLibraryAction({ type: 'create', language: 'pine', name: String(i), script })
+      if (!saved.ok) throw new Error(saved.message)
+      const added = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', scriptId: saved.id, script })
+      if (!added.ok) throw new Error(added.message)
+      return added.id!
+    })
+    expect(controller.panelAction(chart, { type: 'layer', id: ids[0], params: { x: 2 } }).ok).toBe(true)
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.archiveStatus).toBe('saved')
+    const layers = reopened.activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(layers.map((item) => item.script)).toEqual(sources)
+    expect(layers[0].params).toEqual({ x: 2 })
+    expect(layers[0].before?.script).toBe(sources[0])
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).not.toContain('A'.repeat(100))
+    const file = reopened.store.state.prefs.scripts[0]
+    expect(reopened.scriptLibraryAction({ type: 'edit', id: file.id, previous: file.script, script: 'draft' }).ok).toBe(
+      true,
+    )
+    const restored = createConsoleController(storage)
+    expect(restored.store.state.prefs.scripts[0].script).toBe('draft')
+    expect(restored.activeWorkspace().layout.panes[0].widgets[0].config.layers[0].script).toBe(sources[0])
+    const broken = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    broken.workspaces[0].layout.panes[0].widgets[0].config.layers[0].scriptVersion = 'missing'
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(broken))
+    const healthy = createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(healthy.map((layer) => layer.script)).toEqual(sources.slice(1))
+  })
+
+  it('独立策略改参超过上限时拒绝并保留可恢复的存档', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const add = (name: string) =>
+      controller.panelAction(chart, {
+        type: 'addLayer',
+        ref: 'pine',
+        script: `strategy("${name}")\n//${name.repeat(28000)}`,
+      })
+    const first = add('A')
+    if (!first.ok) throw new Error(first.message)
+    expect(add('B').ok && add('C').ok).toBe(true)
+    const raw = storage.getItem(WORKSPACE_STORAGE_KEY)
+    expect(controller.panelAction(chart, { type: 'layer', id: first.id!, params: { x: 2 } }).ok).toBe(false)
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(raw)
+    expect(createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers).toHaveLength(3)
+  })
+
+  it('旧存档一条策略损坏只忽略该层', () => {
+    const { storage, controller, workspaceId } = setup()
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    const old = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    const good = { id: 'good', hidden: false, ref: 'pine', script: 'strategy("A")' }
+    old.workspaces[0].layout.panes[0].widgets[0].config.layers = [good, { ...good, id: 'bad', script: 7 }]
+    const state = decodeWorkspaceState(JSON.stringify(old))
+    expect(state?.workspaces[0].layout.panes[0].widgets[0].config.layers).toEqual([good])
+  })
+
   it('新增策略在原图下打开报告，复用同一份。关后调参不弹，再加才打开', () => {
     const { controller, workspaceId } = setup()
     const chart = controller.addWidget(workspaceId, 'p1', 'chart')!

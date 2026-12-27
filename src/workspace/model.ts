@@ -27,6 +27,7 @@ import {
 } from './pane/split-tree'
 import { DROP_ZONES, zoneFits, type DropZone } from './pane/pane-drop'
 import { accountPane, restoreAccountPanes } from './account-pane'
+import { compactConfig, restoreScripts, type Sources } from './script-archive'
 
 // 工作区结构照 ATAS X：顶层 Tab（工作区）→ 分割格子 → 格子内 Tab 组 → 面板实例。纯函数，状态不可变。
 
@@ -1207,6 +1208,21 @@ export function serializeWorkspaceState(state: WorkspaceState): string {
   return JSON.stringify(state)
 }
 
+/** 本机存档才引用个人库。导出、模板仍携带可独立打开的源码。 */
+export function localArchive(state: WorkspaceState, sources: Sources): string {
+  const configs = new Map<PanelConfig, PanelConfig>()
+  for (const workspace of state.workspaces) {
+    for (const pane of workspace.layout.panes) {
+      for (const widget of pane.widgets) {
+        const config = compactConfig(widget.config, sources)
+        if (!isConfig(config)) throw new RangeError('Invalid panel config')
+        configs.set(widget.config, config)
+      }
+    }
+  }
+  return JSON.stringify(state, (key, value) => (key === 'config' ? (configs.get(value) ?? value) : value))
+}
+
 function decodeTree(value: unknown, ids: Set<string>, seen = new Set<string>(), depth = 0): SplitNode | null {
   if (!value || typeof value !== 'object' || depth > MAX_PANES) return null
   const node = value as Partial<SplitNode>
@@ -1239,7 +1255,7 @@ function decodeTree(value: unknown, ids: Set<string>, seen = new Set<string>(), 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
 
-export function isConfig(value: unknown): value is PanelConfig {
+export function isConfig(value: unknown, expanded = false): value is PanelConfig {
   if (!value || typeof value !== 'object') return false
   const config = value as Partial<PanelConfig>
   const settingsOk =
@@ -1266,7 +1282,7 @@ export function isConfig(value: unknown): value is PanelConfig {
     toolbarOk &&
     layersOk &&
     (config.template === null || typeof config.template === 'string') &&
-    JSON.stringify(config).length <= MAX_CONFIG_BYTES
+    JSON.stringify(expanded ? compactConfig(config as PanelConfig) : config).length <= MAX_CONFIG_BYTES
   )
 }
 
@@ -1283,7 +1299,7 @@ function isInstance(value: unknown): value is PanelInstance {
     // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
     // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
     (widget.dockWidth === undefined || (Number.isFinite(widget.dockWidth) && (widget.dockWidth as number) > 0)) &&
-    isConfig(widget.config) &&
+    isConfig(widget.config, true) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
     (widget.board === undefined || isBoard(widget.board)) &&
     isAgentMark(widget)
@@ -1300,13 +1316,16 @@ function isDrawingStore(value: unknown): boolean {
   )
 }
 
-function decodeLayout(value: unknown): WorkspaceLayout | null {
+function decodeLayout(value: unknown, sources?: Sources): WorkspaceLayout | null {
   if (!value || typeof value !== 'object') return null
   const candidate = value as Partial<WorkspaceLayout>
   if (!Array.isArray(candidate.panes) || candidate.panes.length < 1 || candidate.panes.length > MAX_PANES) return null
   const ids = new Set<PaneId>()
   const panes: WorkspacePane[] = []
   for (const pane of candidate.panes) {
+    if (Array.isArray(pane?.widgets)) {
+      for (const widget of pane.widgets) restoreScripts(widget?.config, sources, validId)
+    }
     if (
       !pane ||
       !validId(pane.id) ||
@@ -1356,7 +1375,7 @@ function decodeOrigin(value: unknown): WorkspaceOrigin | null {
   return null
 }
 
-export function decodeWorkspaceState(raw: string): WorkspaceState | null {
+export function decodeWorkspaceState(raw: string, sources?: Sources): WorkspaceState | null {
   let value: unknown
   try {
     value = JSON.parse(raw)
@@ -1392,7 +1411,7 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
       new Set(item.pinned).size !== item.pinned.length
     )
       return null
-    const layout = decodeLayout(item.layout)
+    const layout = decodeLayout(item.layout, sources)
     if (!layout) return null
     ids.add(item.id)
     if (item.openedAt !== undefined && (typeof item.openedAt !== 'number' || !Number.isFinite(item.openedAt)))
@@ -1428,7 +1447,10 @@ export function decodeWorkspaceState(raw: string): WorkspaceState | null {
   return { version: WORKSPACE_VERSION, activeWorkspaceId: candidate.activeWorkspaceId, workspaces }
 }
 
-export function loadWorkspaceState(storage: StoragePort): {
+export function loadWorkspaceState(
+  storage: StoragePort,
+  sources?: Sources,
+): {
   state: WorkspaceState
   status: 'fresh' | 'restored' | 'invalid'
 } {
@@ -1439,7 +1461,7 @@ export function loadWorkspaceState(storage: StoragePort): {
     return { state: initialWorkspaceState(), status: 'invalid' }
   }
   if (raw === null) return { state: initialWorkspaceState(), status: 'fresh' }
-  const state = decodeWorkspaceState(raw)
+  const state = decodeWorkspaceState(raw, sources)
   if (!state) return { state: initialWorkspaceState(), status: 'invalid' }
   // 仅在启动时整理读出的副本。模板、导入和窗口间同步仍按各自的布局解码。
   for (const { layout } of state.workspaces) layout.panes = restoreAccountPanes(layout.panes)
