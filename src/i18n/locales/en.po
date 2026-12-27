@@ -93,6 +93,7 @@ msgstr ", "
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/connections/sources/custom-source-state.ts
 #: src/shell/alerts/alert-notify.ts
+#: src/shell/alerts/liquidation-notice.ts
 #: src/shell/connections/CustomVenues.tsx
 #: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
@@ -1120,6 +1121,11 @@ msgstr "{code}: position closed, orders still open"
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "Lists for {code} (in {count})"
 
+#. placeholder {0}: order.qty
+#: src/shell/alerts/liquidation-notice.ts
+msgid "{code} 多 {0}"
+msgstr "{code} long {0}"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 止损没发出去，正在重试"
 msgstr "{code} stop loss not sent, retrying"
@@ -1131,6 +1137,11 @@ msgstr "{code} take profit not sent, retrying"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 现在没有止损"
 msgstr "{code} has no stop loss now"
+
+#. placeholder {0}: order.qty
+#: src/shell/alerts/liquidation-notice.ts
+msgid "{code} 空 {0}"
+msgstr "{code} short {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2335,6 +2346,11 @@ msgstr "{where}: layer is one of {list}"
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
 msgstr "{where}: limit_order only matters with single_page. With a paginator, each page's size is set by page_size"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.order.badLiquidation"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -18193,6 +18209,16 @@ msgstr ""
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "模拟盘市场"
 msgstr "Paper market"
+
+#. placeholder {0}: what(orders[0]!)
+#: src/shell/alerts/liquidation-notice.ts
+msgid "模拟盘强平：{0}"
+msgstr "Paper liquidation: {0}"
+
+#. placeholder {0}: orders.length
+#: src/shell/alerts/liquidation-notice.ts
+msgid "模拟盘强平：同一次平掉 {0} 张单"
+msgstr "Paper liquidation: {0} orders closed at once"
 
 #: src/agent/ops.ts
 msgid "模拟盘持仓已变化或不存在，请重新查询"

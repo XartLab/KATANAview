@@ -23,7 +23,9 @@ import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playEvent } from './panels/kit/alerts/sound-events'
 import { alertMirror } from './connections/service/alerts-mirror'
 import { followAlertLog } from './workspace/monitors/alert-log'
+import { watchLiquidations } from './execution/liquidations'
 import { notifyDesktop } from './shell/alerts/alert-notify'
+import { notifyLiquidation } from './shell/alerts/liquidation-notice'
 import { followAlerts } from './workspace/follow/follow-alerts'
 import { followAppearance } from './workspace/follow/follow-appearance'
 import { followDisplayZone } from './workspace/follow/follow-display-zone'
@@ -144,7 +146,12 @@ const announceAlerts = () => {
     notifyDesktop(controller, fired)
     voice.fired(fired)
   })
+  const stopLiquidations = watchLiquidations(controller.ledger, controller.execution, (notice) => {
+    playEvent('liquidation')
+    notifyLiquidation(controller, controller.ledger, notice)
+  })
   return () => {
+    stopLiquidations()
     stopFired()
     voice.stop()
   }

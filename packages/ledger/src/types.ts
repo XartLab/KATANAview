@@ -258,18 +258,20 @@ export type InstrumentSpec = Meta & {
   allowShort: boolean
 }
 
-export type FeeKind = 'commission' | 'tax' | 'exchange' | 'other'
+/** liquidation 是强平费（只有本机模拟盘、回放会收）。 */
+export type FeeKind = 'commission' | 'tax' | 'exchange' | 'liquidation' | 'other'
+export const FEE_KINDS: readonly FeeKind[] = ['commission', 'tax', 'exchange', 'liquidation', 'other']
 /** 扣费为正，返佣为负。 */
 export type Fee = { kind: FeeKind; amount: string; currency: string }
 export type Money = { currency: string; amount: string }
 
 /**
  * 一笔成交按哪个价成交（#3044，模拟盘写）：basis 是价的来历——open_auction 开盘集合竞价、close_auction 收盘集合竞价、
- * last 盘中最新价（市价、止损触发后）、limit 限价单按限价或更好的价；raw 是加滑点之前的那个价，slippageBps 是当时账户的比例滑点。
+ * last 盘中最新价（市价、止损触发后）、limit 限价单按限价或更好的价、liquidation 强平（raw 是触发时的标记价，没有标记价是最新价）；raw 是加滑点之前的那个价，slippageBps 是当时账户的比例滑点。
  * 成交价 price 已含滑点，raw 与 price 之差就是这一笔每股的滑点（涨跌停价封顶以后的）。
  */
 export type TradePricing = {
-  basis: 'open_auction' | 'close_auction' | 'last' | 'limit'
+  basis: 'open_auction' | 'close_auction' | 'last' | 'limit' | 'liquidation'
   raw: string
   slippageBps: string
 }
@@ -321,6 +323,19 @@ export const INTENT_BYS: readonly IntentBy[] = ['human', 'assistant_approved', '
 export type TriggerPxType = 'last' | 'mark' | 'index'
 export const TRIGGER_PX_TYPES: readonly TriggerPxType[] = ['last', 'mark', 'index']
 
+/** 强平单上记的（#3260，只有本机模拟盘、回放写）。 */
+export type LiquidationMark = {
+  /** 触发时的价；source 说它是标记价还是最新价（数据源没有标记价）。 */
+  mark: string
+  source: 'mark' | 'last'
+  /** 只减了一部分仓位。 */
+  partial?: true
+  /** 行情断开期间越过的强平价，恢复后按第一笔行情处理。 */
+  gap?: true
+  /** 穿仓：按触发价平掉还差多少钱，这部分不算用户的（成交价按破产价记）。 */
+  shortfall?: string
+}
+
 export type Order = Meta & {
   id: string
   accountId: string
@@ -335,6 +350,8 @@ export type Order = Meta & {
   triggerPxType?: TriggerPxType | null
   /** 只减仓（可选字段、不升格式版本）：止盈止损、平仓单写 true，服务重启后据此接着撮合。不写不等于「不是」，旧单没有这个字段。 */
   reduceOnly?: true
+  /** 这张单是强平单（#3260）。可选字段、不升格式版本。 */
+  liquidation?: LiquidationMark
   /** 止盈止损的标记：网关下单时写的，认保护单只看它（exitLegOf）；备注用户也能填。旧单没有这个字段。 */
   exit?: ExitMark
   /**

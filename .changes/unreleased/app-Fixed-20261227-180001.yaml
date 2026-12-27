@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: The paper order ticket's *Close* tab accepts market closes while quotes are disconnected; they fill at the first price after quotes return. For markets without a trade feed, the price from before a reconnect no longer counts as current until a new snapshot arrives.
+time: 2026-12-27T18:00:01Z

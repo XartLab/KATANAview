@@ -1932,6 +1932,15 @@ msgstr "Model call"
 msgid "模式不对"
 msgstr "Invalid mode"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgid "模拟盘强平"
+msgstr "Paper liquidation"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "模拟盘或回放的仓位被强平时"
+msgstr "When a paper or replay position is liquidated"
+
 #: src/panels/kit/symbol/provider-name.ts
 msgid "模拟行情"
 msgstr "Simulated feed"

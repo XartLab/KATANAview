@@ -11,7 +11,7 @@ import {
 } from '@katanaview/ledger'
 import type { DataColumn, Tone } from '../kit/table/DataTable'
 import { t } from '@lingui/core/macro'
-import { instrumentCode } from '../ledger-tables/ledger-view'
+import { instrumentCode, isLiquidation } from '../ledger-tables/ledger-view'
 import { formatDateTimeOrDash, formatDuration, pnlClass } from '../ledger-tables/journal-view'
 import { ExcursionCell } from './ExcursionCell'
 import { playbookLabel } from '../ledger-tables/PlaybookCell'
@@ -226,6 +226,10 @@ export function tripTreeColumns(
       case 'trips-fees':
         return feesText(item.fees)
       case 'trips-instrument':
+        if ((row.kind === 'order' ? row.order.fills : [row.trade]).some(isLiquidation))
+          return row.kind === 'order'
+            ? t`强平 · ${row.order.fills.length} 笔成交`
+            : t({ message: '强平', context: '成交来历' })
         return row.kind === 'order' ? t`委托 · ${row.order.fills.length} 笔成交` : t`成交`
       default:
         return ''

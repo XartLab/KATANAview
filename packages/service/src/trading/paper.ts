@@ -68,7 +68,11 @@ export function createPaper(
     /** 断开前那条，新的一条到之前一直带着：算可用保证金时还要跟最新价比谁亏得多。 */
     let oldMark: number | undefined
     const marked = (print: RawPrint): RawPrint =>
-      mark !== undefined ? { ...print, mark } : oldMark !== undefined ? { ...print, oldMark } : print
+      mark !== undefined
+        ? { ...print, mark, ...(marking ? {} : { markStopped: true }) }
+        : oldMark !== undefined
+          ? { ...print, oldMark }
+          : print
     /** 没有新成交，把上一笔当参考价再推一次。 */
     const refer = (time: number) => {
       if (!last) return
@@ -106,6 +110,8 @@ export function createPaper(
             if (up && trading) voidMark()
             if (up || !marking) return
             marking = false
+            // 手上这条标记价停了：先留着估值，但强平不能再认它
+            refer(shownAt)
             report()
           },
         )
@@ -169,6 +175,10 @@ export function createPaper(
       const subscribe = source.orderQuotes ?? source.subscribeQuotes
       if (!subscribe) return () => {}
       let seq = 0
+      // 断开过，到第一份新快照之前：手上的价不是现在的，只当参考价（跟上面成交逐笔的 oldTrades 同一规则）
+      let last: RawPrint | undefined
+      let quotedAt = 0
+      let stale = false
       return subscribe(
         [instrument],
         (batch) => {
@@ -179,7 +189,10 @@ export function createPaper(
           const now = scope.clock.now()
           // A 股按数据源的时刻撮合：不是当天的、停牌的、没带时刻的只当最新价看（#2453）
           const traded = quote.quoteTime !== undefined && dayOf(quote.quoteTime) === dayOf(now) && !quote.halted
-          const matched = ashareInstrument(instrument) === null || traded
+          // 重连时数据源先把断开前那份再推一遍：时刻没有变新的不算新快照
+          if (stale && (quote.quoteTime === undefined || quote.quoteTime > quotedAt)) stale = false
+          quotedAt = Math.max(quotedAt, quote.quoteTime ?? 0)
+          const matched = !stale && (ashareInstrument(instrument) === null || traded)
           const print: RawPrint = {
             id: `${instrument}:q${seq}`,
             time: ashareInstrument(instrument) === null ? now : (quote.quoteTime ?? now),
@@ -189,10 +202,18 @@ export function createPaper(
             bid: quote.last,
             ask: quote.last,
             ...(matched ? {} : { reference: true }),
+            ...(stale ? { oldTrades: true } : {}),
           }
+          last = print
           onPrints([print])
         },
-        onStatus,
+        (up) => {
+          if (!up && !stale) {
+            stale = true
+            if (last) onPrints([{ ...last, reference: true, oldTrades: true }])
+          }
+          onStatus(up)
+        },
       )
     },
   }

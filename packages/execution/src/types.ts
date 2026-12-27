@@ -115,6 +115,8 @@ export type RawPrint = {
   mark?: number
   /** 断开前最后一条标记价，新的一条还没到：不拿来估值，只在算可用保证金、日亏时比谁亏得多。 */
   oldMark?: number
+  /** 只跟 mark 一起：标记价的行情断了，这是断开前那条。还拿来估值，不拿来强平。 */
+  markStopped?: true
   /** 只跟 reference 一起：成交逐笔断开过、新的一笔还没来，这个最新价和买卖一不是现在的。 */
   oldTrades?: true
   /** 只当最新价看，不撮合：不是当天的、停牌的报价；回放里是订阅那一刻图上看到的价。 */
@@ -274,6 +276,8 @@ export type VenueFill = {
   liquidity: 'maker' | 'taker'
   /** 成交价的来历（模拟盘给，#3044）：按哪个价成交、滑点前的价、当时的比例滑点。 */
   pricing?: TradePricing
+  /** 强平费（强平的成交才有，#3260）。 */
+  liquidationFee?: string
 }
 
 export type VenueOrderChange = {
@@ -331,6 +335,8 @@ export type MarketNow = {
   oldTrades?: boolean
   /** 行情断开了：这个价停在哪一刻；还在走是 null。 */
   stoppedAt?: number | null
+  /** 估值用的那个价（有标记价是标记价）是现在的：行情没断，也不是作废的、只作参考的。强平只认它。 */
+  live: boolean
 }
 
 export type AccountVenueConfig = {

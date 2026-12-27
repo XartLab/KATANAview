@@ -63,6 +63,8 @@ export type TripRow = {
   missingOpen: boolean
   /** 从期初持仓开始：开仓价是对账单给的，不是真实成交。 */
   fromOpening: boolean
+  /** 这一笔（或它的一部分）是被强平掉的。 */
+  liquidated: boolean
 }
 
 /** 什么都不筛：算过滤之前一共有几笔（空态里说清是没有交易，还是被过滤筛掉了）。 */
@@ -127,6 +129,7 @@ export function tripRows(input: {
       tagIds: note?.tagIds ?? [],
       missingOpen: trip.flags.includes('missingOpen'),
       fromOpening: trip.flags.includes('fromOpening'),
+      liquidated: trip.flags.includes('liquidated'),
     })
   }
   return filterBy(
@@ -146,8 +149,11 @@ export function tripRows(input: {
 }
 
 /** 状态列的字：进行中 / 已平；缺开仓的、留下零头的在后面标出来（零头按原值写，不按数量步长舍成 0）。 */
-export function tripStatusText(row: Pick<TripRow, 'status' | 'missingOpen' | 'residue'>): string {
-  if (row.status === 'open') return t`进行中`
+export function tripStatusText(
+  row: Pick<TripRow, 'status' | 'missingOpen' | 'residue'> & { liquidated?: boolean },
+): string {
+  if (row.status === 'open') return row.liquidated ? t`进行中（部分强平）` : t`进行中`
+  if (row.liquidated) return t`已平（强平）`
   if (!row.missingOpen && row.residue !== '0') return t`已平（零头 ${row.residue}）`
   return row.missingOpen ? t`已平（缺开仓）` : t`已平`
 }

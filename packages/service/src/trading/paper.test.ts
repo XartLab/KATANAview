@@ -88,6 +88,56 @@ describe('模拟盘 A 股规则', () => {
   })
 })
 
+describe('没有逐笔、按快照撮合的行情断开过（#3260）', () => {
+  const linked = () => {
+    let push: (batch: Map<string, Quote24h>) => void = () => {}
+    let link: (up: boolean) => void = () => {}
+    const scope = {
+      clock: { now: () => NOW, every: () => () => {} },
+      sources: { list: () => [{ id: 'sim', venues: ['XSHG'] }] },
+      resolve: () => ({
+        subscribeQuotes: (_: string[], onBatch: typeof push, onStatus: typeof link) => {
+          push = onBatch
+          link = onStatus
+          return () => {}
+        },
+      }),
+    } as unknown as ReplayScope
+    const prints: RawPrint[] = []
+    createPaper(scope, ['sim'], () => false).feed.tape(STOCK, (batch) => prints.push(...batch))
+    return {
+      prints,
+      link: (up: boolean) => link(up),
+      quote: (last: number, quoteTime: number) =>
+        push(new Map([[STOCK, { last, prevClose: 20, quoteTime } as unknown as Quote24h]])),
+    }
+  }
+
+  it('断开以后旧价标成不是现在的；重连后推来的还是断开前那份快照也不算，新的一份才算', () => {
+    const env = linked()
+    env.link(true)
+    env.quote(20, NOW - 9000)
+    expect(env.prints.at(-1)).not.toHaveProperty('reference')
+    env.link(false)
+    expect(env.prints.at(-1)).toMatchObject({ price: 20, reference: true, oldTrades: true })
+    env.link(true)
+    env.quote(20, NOW - 9000)
+    expect(env.prints.at(-1)).toMatchObject({ price: 20, reference: true, oldTrades: true })
+    env.quote(21, NOW - 3000)
+    expect(env.prints.at(-1)).toMatchObject({ price: 21, time: NOW - 3000 })
+    expect(env.prints.at(-1)).not.toHaveProperty('oldTrades')
+    // 没断开时同一份快照重复推，照旧
+    env.quote(21, NOW - 3000)
+    expect(env.prints.at(-1)).not.toHaveProperty('reference')
+  })
+
+  it('一份快照都没收到就断开：没有价可推', () => {
+    const env = linked()
+    env.link(false)
+    expect(env.prints).toEqual([])
+  })
+})
+
 describe('下一次集合竞价（#3044）', () => {
   const at = (text: string) => Date.parse(`${text}+08:00`)
   it('开盘取 9:30、收盘取 15:00（规则表的时段），跳过周末与休市日', () => {
@@ -193,6 +243,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
       [100, 99, 'print'],
       [100, 98, 'reference'],
       [101, 98, 'print'],
+      [101, 98, 'reference'],
       [102, undefined, 'print'],
     ])
     env.stop()
@@ -246,6 +297,18 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     env.mark(1002, NOW - 2)
     expect(env.raws.at(-1)).toMatchObject({ mark: 1002 })
     expect(env.raws.at(-1)!.oldMark).toBeUndefined()
+  })
+
+  it('标记价的行情断了、成交还在走：手上那条马上标成停了的（强平不认），下一笔成交才作废', () => {
+    const env = setupMark()
+    env.trade(1000)
+    env.mark(980)
+    env.link(false)
+    expect(env.raws.at(-1)).toMatchObject({ price: 1000, mark: 980, markStopped: true, reference: true })
+    env.link(true)
+    env.mark(981)
+    expect(env.raws.at(-1)).toMatchObject({ mark: 981 })
+    expect(env.raws.at(-1)).not.toHaveProperty('markStopped')
   })
 
   it('现货没有标记价：不订', () => {

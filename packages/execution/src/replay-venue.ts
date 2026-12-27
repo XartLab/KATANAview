@@ -14,6 +14,7 @@ import {
   type TradePricing,
 } from '@katanaview/ledger'
 import {
+  barMatcher,
   matchBar,
   matchPrint,
   remaining,
@@ -126,6 +127,20 @@ function toPrint(raw: RawPrint): Print {
   }
 }
 
+/** 网关给的强平（#3260）：什么时候到线、平哪些、写什么都由网关定，场所只管在价走到的那一刻叫它。 */
+export type LiquidationHook = {
+  /** 这个品种是永续。 */
+  applies: (instrument: string) => boolean
+  /** 有这个品种仓位的模拟盘账户（回放场所只管自己那一个账户，不问）。 */
+  holders: (instrument: string) => string[]
+  /** 仓位表显示的那个强平价，没取整；always 是解不出价、已经到线。没有仓位、价格走不到是 null。 */
+  line: (accountId: string, instrument: string) => { long: boolean; price: Dec | null; always: boolean } | null
+  /** 这份仓位那一池按现在的价平掉还有钱剩。 */
+  solvent: (accountId: string, instrument: string) => boolean
+  /** 重算一遍，已经到线、价又是现在的就强平；动过手是 true。 */
+  run: (accountId: string, at: { time: number; gap: boolean }, emit: (update: VenueUpdate) => void) => boolean
+}
+
 export type ReplayVenueDeps = {
   port: ReplayPort
   /** 品种的最小价位与数量步长（"0" 是不取整）；认不得的品种返回 null。 */
@@ -153,6 +168,8 @@ export type ReplayVenueDeps = {
   /** 模拟盘集合竞价单成交前问（#3044）：这个账户现在的可用资金（不算这张单自己占的）；不知道是 null，不查。 */
   /** orderIds：这几张单自己占的钱不算（这一张，和这一批里已经成交、还没写进台账的），#3047 评审。 */
   paperCash?: (order: { accountId: string; orderIds: readonly string[] }) => Dec | null
+  /** 下单前预估的副本不给。 */
+  liquidation?: LiquidationHook
 }
 
 export function createReplayVenue({
@@ -164,6 +181,7 @@ export function createReplayVenue({
   paper,
   reduceRoom,
   paperCash,
+  liquidation,
 }: ReplayVenueDeps): Venue & {
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
   bindRef: () => string | null
@@ -182,6 +200,12 @@ export function createReplayVenue({
       at: number
       down: boolean
       oldTrades: boolean
+      /** 标记价是断开前那条。 */
+      markStopped: boolean
+      /** 收到过真的行情（不是只作参考的价）。 */
+      real: boolean
+      /** 断过、或者服务刚起来，还没收到第一笔现在的价。 */
+      gap: boolean
       book: Book
       feed: ReplayFeedState
     }
@@ -200,6 +224,10 @@ export function createReplayVenue({
     paper ? `${session}|${instrument}` : `${session}|${instrument}|${accountId}`
   const tapeOf = (session: number, instrument: string, accountId: string) =>
     tapes.get(tapeKey(session, instrument, accountId))
+  type Tape = NonNullable<ReturnType<typeof tapeOf>>
+  /** 估值用的那个价是不是现在的（MarketNow.live）。 */
+  const liveNow = (tape: Tape): boolean =>
+    paper ? !tape.down && (tape.book.mark ? !tape.markStopped : !tape.oldTrades) : tape.real
   const sessionOf = (account: Account): number | null => {
     if (paper) return account.source === 'paper' ? 1 : null
     const external = account.external
@@ -645,6 +673,38 @@ export function createReplayVenue({
     return hits
   }
 
+  /**
+   * 价格从 from 走到 to，路上在哪个价到强平线：起点就到了是起点，走过去的是越过强平价的第一跳（不越过 to）；没到是 null。
+   */
+  function lineHit(accountId: string, instrument: string, from: Dec, to: Dec): Dec | null {
+    const line = liquidation?.line(accountId, instrument)
+    if (!line) return null
+    if (line.always) return from
+    const { long, price } = line
+    if (price === null) return null
+    const reached = (at: Dec) => (long ? at.lte(price) : at.gte(price))
+    if (reached(from)) return from
+    if (!reached(to)) return null
+    const tick = dec(specOf(instrument)?.tickSize ?? '0')
+    if (!tick.gt(0)) return price
+    const past = price
+      .div(tick)
+      .integerValue(long ? D.ROUND_FLOOR : D.ROUND_CEIL)
+      .times(tick)
+    return long ? D.max(past, to) : D.min(past, to)
+  }
+
+  /** 触发价在强平价前面的止损：价格一路走过来先碰到它。 */
+  function stopsAhead(accountId: string, instrument: string): (slot: Slot) => boolean {
+    const line = liquidation?.line(accountId, instrument)
+    return ({ order }) =>
+      line?.price != null &&
+      order.stop !== null &&
+      (order.type === 'stop' || order.type === 'stop_limit') &&
+      order.side === (line.long ? 'sell' : 'buy') &&
+      (line.long ? order.stop.gt(line.price) : order.stop.lt(line.price))
+  }
+
   function onPrints(session: number, instrument: string, owner: string, raws: RawPrint[], through?: number) {
     const tape = tapeOf(session, instrument, owner)
     if (!tape) return
@@ -653,18 +713,23 @@ export function createReplayVenue({
     const touched = new Set<Slot>()
     const balances = new Map<string, Dec>()
     const spent: BatchSpent = new Map()
-    for (const raw of raws) {
-      const print = toPrint(raw)
-      tape.last = print.price
-      tape.at = print.time
-      tape.book = { bid: print.bid, ask: print.ask, mark: print.mark ?? null, oldMark: print.oldMark ?? null }
-      tape.oldTrades = raw.reference === true && raw.oldTrades === true
-      if (raw.reference) continue
-      lastSeen.set(session, print.time)
+    const watched = liquidation?.applies(instrument) === true
+    /** 把这一批到现在为止的动静先写进台账：强平看的是台账里的仓位和余额。 */
+    const flush = (time: number) => {
+      if (touched.size === 0 && fills.length === 0) return
+      advance(owner, instrument, time)
+      const update = { fills: fills.splice(0), orders: [...touched].map((slot) => changeOf(slot)) }
+      touched.clear()
+      balances.clear()
+      emit(update)
+    }
+    /** 撮合这一笔；only 只看这个账户，pick 只看这几张单。 */
+    const matchOne = (raw: RawPrint, print: Print, only?: string, pick?: (slot: Slot) => boolean) => {
       const rounds: Round[] = []
       const since = fills.length
       // 每个账户各自看到完整的一笔成交：模拟账户不是行情里的参与者，不互相抢量。
       for (const [accountId, every] of liveByAccount(session, instrument, owner)) {
+        if (only !== undefined && accountId !== only) continue
         const own = rulesFor(accountId, instrument)
         if (!own) continue
         // 预估的副本只问这一张单成交以后怎样：别的挂单原样冻结，价走到它的限价就算成交
@@ -674,7 +739,9 @@ export function createReplayVenue({
         for (const slot of every)
           if (slot.auction && raw.only === undefined) auctionStep(slot, print, fills, touched, spent, every, balances)
         const all = yielding(
-          every.filter((slot) => !slot.auction && (raw.only === undefined || slot.order.id === raw.only)),
+          every.filter(
+            (slot) => !slot.auction && (raw.only === undefined || slot.order.id === raw.only) && (pick?.(slot) ?? true),
+          ),
         )
         // 模拟盘：封在涨停的买单、封在跌停的卖单只排队，不成交（真实盘面要等封单打开，行情里看不到队列）
         const sealed = paper?.rules.sealed(instrument, Number(raw.price), print.time) ?? null
@@ -720,10 +787,154 @@ export function createReplayVenue({
             touched.add(slot)
           }
     }
+    /**
+     * 到线了就强平。撮合这一笔之前看一次（价先到线再轮到挂单），之后再看一次（刚成交的仓位、刚付的手续费）。dealt 是这一笔有成交的
+     * 账户：这个品种可能刚平光，账户里别的仓位也要重算。
+     */
+    const liquidate = (raw: RawPrint, print: Print, first: boolean, dealt: ReadonlySet<string> = new Set()) => {
+      if (!watched || raw.only !== undefined || !liveNow(tape)) return
+      const seen = tape.book.mark ?? print.price
+      const gap = tape.gap
+      tape.gap = false
+      for (const accountId of new Set([...(paper ? liquidation!.holders(instrument) : [owner]), ...dealt])) {
+        if (!dealt.has(accountId) && !lineHit(accountId, instrument, seen, seen)) continue
+        flush(print.time)
+        advance(owner, instrument, print.time)
+        if (first && !raw.reference && liquidation!.solvent(accountId, instrument)) {
+          matchOne(raw, print, accountId, stopsAhead(accountId, instrument))
+          flush(print.time)
+        }
+        liquidation!.run(accountId, { time: print.time, gap }, emit)
+        balances.clear()
+      }
+    }
+    for (const raw of raws) {
+      const print = toPrint(raw)
+      tape.last = print.price
+      tape.at = print.time
+      tape.book = { bid: print.bid, ask: print.ask, mark: print.mark ?? null, oldMark: print.oldMark ?? null }
+      tape.oldTrades = raw.reference === true && raw.oldTrades === true
+      tape.markStopped = raw.markStopped === true
+      if (!raw.reference) tape.real = true
+      if (paper && !liveNow(tape)) tape.gap = true
+      liquidate(raw, print, true)
+      if (raw.reference) continue
+      lastSeen.set(session, print.time)
+      matchOne(raw, print)
+      const dealt = new Set(fills.map((fill) => fill.accountId))
+      if (watched && fills.length > 0) flush(print.time)
+      liquidate(raw, print, false, dealt)
+    }
     advance(owner, instrument, through ?? raws.filter((raw) => !raw.reference).at(-1)?.time)
     if (touched.size > 0 || fills.length > 0) emit({ fills, orders: [...touched].map((slot) => changeOf(slot)) })
     // 成交先进台账再说价变了：听的人这时算的是成交以后的账户
     if (tape.last !== was.last || tape.book !== was.book) for (const listener of priceListeners) listener(instrument)
+  }
+
+  /**
+   * 永续账户的一根 K 线：撮合还是 matching.ts 那几条规则，多做两件事——一段路上几张单按价格走到的先后成交，走到强平价的那一刻强平
+   * （#3260）。成交一笔写一笔台账：强平价跟着仓位变。
+   */
+  function walkBar(session: number, instrument: string, accountId: string, bar: BarPrint, tape: Tape) {
+    const every = liveByAccount(session, instrument, accountId).get(accountId) ?? []
+    const rules = rulesFor(accountId, instrument)
+    if (!rules || (every.length === 0 && !liquidation!.line(accountId, instrument))) return
+    // 这一根从头到尾同步走完，中间每一次写台账都带上「撮合到这一根收盘」
+    advance(accountId, instrument, bar.end)
+    const fills: VenueFill[] = []
+    const touched = new Set<Slot>()
+    const balances = new Map<string, Dec>()
+    const mine = reduceChecked(
+      accountId,
+      guarded(accountId, instrument, yielding(every), bar.time, touched),
+      balances,
+      bar.time,
+      touched,
+    )
+    const matcher = barMatcher(bar, rules)
+    const queue = matcher.queueOf(
+      mine.map((slot) => slot.order),
+      rivals,
+    )
+    const hits: EngineFill[] = []
+    let net = netFor(accountId, instrument, every, balances)
+    let left = net === null ? room : paperRoom(mine, net)
+    /** 价格现在走到哪儿。 */
+    let cursor = bar.open
+    const flush = (time: number) => {
+      tape.last = cursor
+      if (hits.length > 0) {
+        const before = net
+        if (net !== null) balances.set(accountId, netAfter(hits, net))
+        record(accountId, instrument, hits.splice(0), fills, touched)
+        settle([{ accountId, live: every, net: before }], fills, balances, time, touched)
+      }
+      if (touched.size === 0 && fills.length === 0) return
+      const update = { fills: fills.splice(0), orders: [...touched].map((slot) => changeOf(slot)) }
+      touched.clear()
+      balances.clear()
+      emit(update)
+      net = netFor(accountId, instrument, every, balances)
+      left = net === null ? room : paperRoom(mine, net)
+    }
+    /** 从 from 走到这张单的价有多远；这一段走不到的排最后。 */
+    const distance = (order: EngineOrder, from: Dec, to: Dec): number => {
+      const waiting = (order.type === 'stop' || order.type === 'stop_limit') && !order.triggered
+      const at = waiting ? order.stop! : order.type === 'limit' || order.type === 'stop_limit' ? order.limit! : to
+      const ahead = to.gte(from) ? at.minus(from) : from.minus(at)
+      // 起点就已经越过的（止损在后面、限价在有利的一侧）算立刻
+      return D.max(ahead, ZERO).toNumber()
+    }
+    matcher.legs.forEach((leg, k) => {
+      const to = leg.price
+      if (k === 0) cursor = to
+      /** 没能强平（别的全仓仓位没有现在的价）：这一段不再试。 */
+      let skip = false
+      for (let turn = 0; turn < 100; turn += 1) {
+        const ahead = skip || !lineHit(accountId, instrument, cursor, cursor) ? null : stopsAhead(accountId, instrument)
+        // 一开盘就两个都越过了：路上先碰到的止损先走；已经亏光的直接强平
+        tape.last = cursor
+        const pick = ahead && liquidation!.solvent(accountId, instrument) ? ahead : ahead && (() => false)
+        const from = cursor
+        let hit: Dec | null = null
+        const round = queue
+          .filter((order) => isLive(slots.get(order.id)!) && (pick === null || pick(slots.get(order.id)!)))
+          .map((order) => [distance(order, from, to), order] as const)
+          .sort(([a], [b]) => a - b)
+          .map(([, order]) => order)
+        noting(mine, touched, () =>
+          matcher.step(k, round, {
+            roles: true,
+            room: (order) => (isLive(slots.get(order.id)!) ? left(order) : ZERO),
+            onFill: (fill) => hits.push(fill),
+            before: (point) => {
+              flush(leg.time)
+              hit = skip || pick ? null : lineHit(accountId, instrument, cursor, point)
+              if (hit) return false
+              cursor = point
+              return true
+            },
+          }),
+        )
+        flush(leg.time)
+        hit ??= skip ? null : lineHit(accountId, instrument, cursor, pick ? cursor : to)
+        if (!hit) {
+          if (pick) continue
+          break
+        }
+        cursor = hit
+        tape.last = hit
+        skip = !liquidation!.run(accountId, { time: leg.time, gap: false }, emit)
+        balances.clear()
+        net = netFor(accountId, instrument, every, balances)
+        left = net === null ? room : paperRoom(mine, net)
+      }
+      cursor = to
+    })
+    tape.last = bar.close
+    settle([{ accountId, live: every, net }], [], balances, bar.end - 1, touched)
+    flush(bar.end - 1)
+    tape.last = bar.close
   }
 
   /** 按 K 线估算的账户：每根已收盘的最细 K 线按估算路径撮合（matching.ts 的 matchBar）。 */
@@ -737,7 +948,12 @@ export function createReplayVenue({
       const bar = toBar(raw)
       tape.last = bar.close
       if (raw.reference) continue
+      tape.real = true
       lastSeen.set(session, bar.end - 1)
+      if (liquidation?.applies(instrument)) {
+        walkBar(session, instrument, owner, bar, tape)
+        continue
+      }
       const rounds: Round[] = []
       const since = fills.length
       for (const [accountId, every] of liveByAccount(session, instrument, owner)) {
@@ -777,6 +993,10 @@ export function createReplayVenue({
     for (const listener of listeners) listener(update)
   }
 
+  /** 回放账户的这个品种上次撮合到哪一刻。 */
+  const startOf = (account: Account, instrument: string): number | null =>
+    matched.get(account.id)?.[instrument] ?? account.replay?.matchedTo?.[instrument] ?? account.replay?.lastTime ?? null
+
   /** 开始收 after 之后的行情。没有挂单时从当下起就行：没有单，之前的行情撮合不出什么。 */
   function ensureTape(session: number, account: Account, instrument: string, after: number) {
     const key = tapeKey(session, instrument, account.id)
@@ -787,6 +1007,9 @@ export function createReplayVenue({
       at: 0,
       down: false,
       oldTrades: false,
+      markStopped: false,
+      real: false,
+      gap: paper !== undefined,
       book: NO_BOOK,
       feed: (paper ? null : { state: 'loading' }) as ReplayFeedState,
     }
@@ -796,6 +1019,7 @@ export function createReplayVenue({
         // 模拟盘的行情断了还照旧撮合（没有新的成交价就不撮合），只把手上的价标成「停在那一刻」
         if (entry.down === (state !== null)) return
         entry.down = state !== null
+        entry.gap = true
         for (const listener of priceListeners) listener(instrument)
         return
       }
@@ -1255,15 +1479,7 @@ export function createReplayVenue({
       // 单都接回了才开始收行情：退出期间那一段要拿全部挂单来撮合
       for (const order of orders)
         if (LIVE.includes(order.state))
-          ensureTape(
-            session,
-            account,
-            order.instrument,
-            matched.get(account.id)?.[order.instrument] ??
-              account.replay?.matchedTo?.[order.instrument] ??
-              account.replay?.lastTime ??
-              current.time,
-          )
+          ensureTape(session, account, order.instrument, startOf(account, order.instrument) ?? current.time)
       // 接回的集合竞价单（#3044）：它等的那一刻已经在停机期间过去了，没有那一刻的价，过期并写原因
       const missed = new Set<Slot>()
       for (const order of orders) {
@@ -1289,7 +1505,9 @@ export function createReplayVenue({
     watch(account, instrument) {
       const session = sessionOf(account)
       const now = port.current()?.time
-      if (session !== null && now !== undefined) ensureTape(session, account, instrument, now)
+      // 回放接着继续：有仓位的品种从上次撮合到的那一刻补起，退出那一段也要看有没有到强平线
+      const from = paper || !liquidation?.line(account.id, instrument) ? null : startOf(account, instrument)
+      if (session !== null && now !== undefined) ensureTape(session, account, instrument, from ?? now)
     },
     lastPrice: (account, instrument) => {
       const session = sessionOf(account)
@@ -1311,6 +1529,7 @@ export function createReplayVenue({
         oldMark: text(oldMark),
         oldTrades: tape.oldTrades,
         stoppedAt,
+        live: liveNow(tape),
       }
     },
     onPrice(listener) {

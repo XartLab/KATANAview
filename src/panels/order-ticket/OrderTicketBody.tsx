@@ -1233,7 +1233,7 @@ function OrderTicketForm({
           {blocked !== null && <p className="kc-ot-locked">{blocked}</p>}
           {blocked === null && noPrice !== null && (
             <p className="kc-ot-locked" role="status">
-              {noPrice}
+              {reducing && type === 'market' ? t`行情断开着，市价平仓照样能提交。` : noPrice}
             </p>
           )}
           {account.replay && !message?.bad && <ReplayFeedNote />}

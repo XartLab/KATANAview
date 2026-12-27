@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { BTC, ETH, SPOT, setupPaper } from './test-paper.ts'
 
+/** 断开前的旧价：照样估值、照样写已到强平线，只是不真的强平（强平在 paper-liquidation.test.ts）。 */
+const STALE = { reference: true, oldTrades: true } as const
 type Env = Awaited<ReturnType<typeof setupPaper>>
 const open = (env: Env, ref: string, price: number) => {
   env.gateway.margin.estimate(env.request(ref, 'buy', '1')).catch(() => {})
@@ -186,7 +188,7 @@ describe('保证金余量由快照给', () => {
     env.place(BTC, 'buy', '15')
     env.print(BTC, 1000)
     env.print(SPOT, 1100)
-    env.print(BTC, 938)
+    env.print(BTC, 938, {}, STALE)
     const view = env.snapshot()
     expect(view.reached).toBe(true)
     expect(Number(view.collateral)).toBeLessThan(100)
@@ -201,7 +203,7 @@ describe('保证金余量由快照给', () => {
     env.gateway.setMarginMode(env.account, BTC, 'isolated', 'ui')
     env.place(BTC, 'buy', '10')
     env.print(BTC, 1000)
-    env.print(BTC, 953)
+    env.print(BTC, 953, {}, STALE)
     expect(env.snapshot().reached).toBe(true)
     expect(Number(env.snapshot().buffer)).toBeLessThanOrEqual(0)
   })
@@ -222,7 +224,12 @@ describe('随机行情、随机仓位', () => {
       for (const ref of [SPOT, BTC, ETH]) env.print(ref, 1000)
       for (let step = 0; step < 12; step += 1) {
         const ref = [SPOT, BTC, ETH][random(3)]!
-        env.print(ref, 850 + random(300), {}, ref === SPOT ? {} : { mark: 850 + random(300) })
+        env.print(
+          ref,
+          850 + random(300),
+          {},
+          ref === SPOT ? {} : { ...STALE, mark: 850 + random(300), markStopped: true },
+        )
         const view = env.snapshot()
         if (view.positions.length === 0) continue
         const rows = view.positions.filter((row) => row.liquidationReason === 'reached' || row.level === 'reached')

@@ -93,6 +93,7 @@ msgstr "、"
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/connections/sources/custom-source-state.ts
 #: src/shell/alerts/alert-notify.ts
+#: src/shell/alerts/liquidation-notice.ts
 #: src/shell/connections/CustomVenues.tsx
 #: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
@@ -1120,6 +1121,11 @@ msgstr "{code} 仓位已平，还有挂单"
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "{code} 加进哪些列表（在 {count} 个里）"
 
+#. placeholder {0}: order.qty
+#: src/shell/alerts/liquidation-notice.ts
+msgid "{code} 多 {0}"
+msgstr "{code} 多 {0}"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 止损没发出去，正在重试"
 msgstr "{code} 止损没发出去，正在重试"
@@ -1131,6 +1137,11 @@ msgstr "{code} 止盈没发出去，正在重试"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 现在没有止损"
 msgstr "{code} 现在没有止损"
+
+#. placeholder {0}: order.qty
+#: src/shell/alerts/liquidation-notice.ts
+msgid "{code} 空 {0}"
+msgstr "{code} 空 {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -2338,6 +2349,11 @@ msgstr "{where}：limit_order 只在 single_page 时有意义。配了 paginator
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
+msgid "ledger.order.badLiquidation"
+msgstr "{where}：liquidation 要写明触发价和它是标记价还是最新价"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
 msgid "ledger.trade.badLiquidity"
 msgstr "{where}：liquidity 不合法"
 
@@ -2383,7 +2399,7 @@ msgstr "{where}：price、stopPrice、avgPrice、filledQty 是十进制字符串
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.trade.badPricing"
-msgstr "{where}：pricing 要有 basis（open_auction、close_auction、last、limit）、raw（大于 0）与 slippageBps（不小于 0）"
+msgstr "{where}：pricing 要有 basis（open_auction、close_auction、last、limit、liquidation）、raw（大于 0）与 slippageBps（不小于 0）"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
@@ -18193,6 +18209,16 @@ msgstr "模拟盘「{name}」已重置"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "模拟盘市场"
 msgstr "模拟盘市场"
+
+#. placeholder {0}: what(orders[0]!)
+#: src/shell/alerts/liquidation-notice.ts
+msgid "模拟盘强平：{0}"
+msgstr "模拟盘强平：{0}"
+
+#. placeholder {0}: orders.length
+#: src/shell/alerts/liquidation-notice.ts
+msgid "模拟盘强平：同一次平掉 {0} 张单"
+msgstr "模拟盘强平：同一次平掉 {0} 张单"
 
 #: src/agent/ops.ts
 msgid "模拟盘持仓已变化或不存在，请重新查询"

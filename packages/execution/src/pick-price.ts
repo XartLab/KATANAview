@@ -3,7 +3,8 @@ import { dec, type Account } from '@katanaview/ledger'
 import type { MarkSource } from './margin.ts'
 import type { Venue } from './types.ts'
 
-export type PickedPrice = { mark: string | null; markSource: MarkSource }
+/** live：这个价还在走。断线、作废的旧价是 false，照样估值，但不拿来强平。 */
+export type PickedPrice = { mark: string | null; markSource: MarkSource; live: boolean }
 
 /**
  * 估名义用的价（#3255）：估值、强平、总敞口、集中度。有标记价用标记价，没有用最新成交价。
@@ -11,8 +12,9 @@ export type PickedPrice = { mark: string | null; markSource: MarkSource }
  */
 export function notionalPrice(venue: Venue | undefined, account: Account, ref: string): PickedPrice {
   const now = venue?.marketNow?.(account, ref)
-  if (now?.mark) return { mark: now.mark, markSource: 'mark' }
-  return { mark: venue?.lastPrice(account, ref) ?? null, markSource: venue?.marketNow ? 'last' : 'mark' }
+  const live = now ? now.live : !venue?.marketNow
+  if (now?.mark) return { mark: now.mark, markSource: 'mark', live }
+  return { mark: venue?.lastPrice(account, ref) ?? null, markSource: venue?.marketNow ? 'last' : 'mark', live }
 }
 
 /**

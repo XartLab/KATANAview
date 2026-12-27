@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createLedger, createMemoryPort, type InstrumentInput, type Trade } from '@katanaview/ledger'
+import {
+  createLedger,
+  createMemoryPort,
+  type Account,
+  type InstrumentInput,
+  type Order,
+  type Trade,
+} from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
 import { createGateway } from './gateway.ts'
 import type { MaintenanceBracket } from './margin-rules.ts'
 import { createFakeReplayPort } from './test-port.ts'
-import type { PaperFeed, RawPrint } from './types.ts'
+import type { PaperFeed, RawPrint, VenueFactory } from './types.ts'
 
 // 测试用的加密模拟盘账户：真网关、真台账（在内存里），行情由测试一笔一笔喂。
 
@@ -29,9 +36,11 @@ export async function setupPaper(
   cash = '1000000',
   input: Record<string, unknown> = {},
   brackets?: readonly MaintenanceBracket[],
+  /** kept：接着用这份存储（服务重启），at 是重启的时刻；venues：再装几个场所。 */
+  extra: { kept?: ReturnType<typeof createMemoryPort>; at?: number; venues?: VenueFactory[] } = {},
 ) {
-  let now = Date.UTC(2026, 11, 27)
-  let id = 0
+  let now = extra.at ?? Date.UTC(2026, 11, 27)
+  let id = extra.kept ? 100_000 : 0
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
   const states = new Map<string, Set<(up: boolean) => void>>()
   const feed: PaperFeed = {
@@ -47,17 +56,20 @@ export async function setupPaper(
       }
     },
   }
+  const port = extra.kept ?? createMemoryPort()
   const ledger = createLedger({
-    open: () => Promise.resolve(createMemoryPort()),
+    open: () => Promise.resolve(port),
     now: () => now,
     newId: () => `l${++id}`,
   })
   await ledger.ready
   const memory = new Map<string, string>()
+  const replay = createFakeReplayPort()
   const gateway = createGateway({
     ledger,
+    ...(extra.venues ? { venues: extra.venues } : {}),
     storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
-    replay: createFakeReplayPort().port,
+    replay: replay.port,
     paper: {
       feed,
       rules: {
@@ -76,13 +88,16 @@ export async function setupPaper(
       ? { marginRulesFor: () => ({ maxLeverage: 125, defaultLeverage: 20, defaultMode: 'cross' as const, brackets }) }
       : {}),
   })
-  const opened = gateway.openPaperAccount({
-    name: '模拟',
-    market: 'crypto',
-    initialCash: cash,
-    slippageBps: '0',
-    ...input,
-  })
+  const old = extra.kept && (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.source === 'paper')
+  const opened = old
+    ? { ok: true as const, id: old.id }
+    : gateway.openPaperAccount({
+        name: '模拟',
+        market: 'crypto',
+        initialCash: cash,
+        slippageBps: '0',
+        ...input,
+      })
   if (!opened.ok) throw new Error(why(opened))
   const account = opened.id!
   const print = (
@@ -90,7 +105,14 @@ export async function setupPaper(
     price: number,
     book: { bid?: number; ask?: number; mark?: number } | null = {},
     /** 这一笔的量；reference 是没有新成交、只有标记价变了。 */
-    more: { amount?: number; mark?: number; oldMark?: number; reference?: true } = {},
+    more: {
+      amount?: number
+      mark?: number
+      oldMark?: number
+      reference?: true
+      oldTrades?: true
+      markStopped?: true
+    } = {},
   ) => {
     now += 1000
     const raw: RawPrint = {
@@ -104,6 +126,8 @@ export async function setupPaper(
       ...((more.mark ?? book?.mark) === undefined ? {} : { mark: more.mark ?? book?.mark }),
       ...(more.oldMark === undefined ? {} : { oldMark: more.oldMark }),
       ...(more.reference ? { reference: true } : {}),
+      ...(more.oldTrades ? { oldTrades: true } : {}),
+      ...(more.markStopped ? { markStopped: true } : {}),
     }
     for (const listener of tapes.get(instrument) ?? []) listener([raw])
   }
@@ -128,10 +152,27 @@ export async function setupPaper(
     return { ...result, after, row: after.positions.find((item) => item.ref === args[0]) }
   }
   const trades = () => ledger.queryAll({ kind: 'trades' }) as Trade[]
+  const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
   /** 这个品种的行情断开（false）或恢复（true）；返回现在的时刻。 */
   const feedUp = (instrument: string, up: boolean) => {
     for (const listener of states.get(instrument) ?? []) listener(up)
     return now
   }
-  return { gateway, ledger, account, print, feedUp, request, place, snapshot, margin, estimate, trades }
+  return {
+    gateway,
+    ledger,
+    port,
+    replay,
+    account,
+    print,
+    feedUp,
+    request,
+    place,
+    snapshot,
+    margin,
+    estimate,
+    trades,
+    orders,
+    now: () => now,
+  }
 }

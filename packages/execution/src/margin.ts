@@ -115,6 +115,8 @@ export type MarginInstrumentIn = {
   /** 现在的价：行情里有标记价用标记价，没有用最新价；还没有是 null，不猜。 */
   mark: string | null
   markSource?: MarkSource
+  /** 这个价还在走；false 是断线、作废的旧价，不能拿来强平（pick-price.ts）。 */
+  live?: boolean
 }
 /** 现在的价是标记价还是最新价。 */
 export type MarkSource = 'mark' | 'last'

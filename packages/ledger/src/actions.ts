@@ -4,6 +4,7 @@ import { isMessage, joinMessages } from './message.ts'
 import { isMultiple, normalize, parseDec } from './num.ts'
 import {
   ACCOUNT_SOURCES,
+  FEE_KINDS,
   INSTRUMENT_KINDS,
   INTENT_BYS,
   INTENT_VERDICTS,
@@ -30,6 +31,7 @@ import {
   type Fee,
   type TradePricing,
   type FeeKind,
+  type LiquidationMark,
   type FileMeta,
   type InstrumentKind,
   type InstrumentSpec,
@@ -133,6 +135,8 @@ export type OrderInput = {
   reduceOnly?: boolean
   /** 见 Order.exit。 */
   exit?: ExitMark
+  /** 见 Order.liquidation。 */
+  liquidation?: LiquidationMark
   /** 见 Order.freed；空的不落字段。 */
   freed?: { id: string; gone?: true }[]
   state: OrderState
@@ -795,7 +799,7 @@ function parseFees(value: unknown, where: Message): Fee[] | Message {
     const amount = normalize(entry.amount)
     const currency = text(entry.currency, 16)
     const kind = (entry.kind ?? 'commission') as FeeKind
-    if (amount === null || !currency || !['commission', 'tax', 'exchange', 'other'].includes(kind))
+    if (amount === null || !currency || !FEE_KINDS.includes(kind))
       return /*i18n*/ {
         id: 'ledger.trade.feeInvalid',
         message: '{where}：手续费不合法（amount 是十进制字符串，currency 非空）',
@@ -885,7 +889,7 @@ function parseTrade(
     return /*i18n*/ {
       id: 'ledger.trade.badPricing',
       message:
-        '{where}：pricing 要有 basis（open_auction、close_auction、last、limit）、raw（大于 0）与 slippageBps（不小于 0）',
+        '{where}：pricing 要有 basis（open_auction、close_auction、last、limit、liquidation）、raw（大于 0）与 slippageBps（不小于 0）',
       values: { where },
     }
   if (execId === undefined || orderId === undefined || note === undefined || playbookId === undefined)
@@ -913,7 +917,13 @@ function parseTrade(
   }
 }
 
-const PRICING_BASES: readonly TradePricing['basis'][] = ['open_auction', 'close_auction', 'last', 'limit']
+const PRICING_BASES: readonly TradePricing['basis'][] = [
+  'open_auction',
+  'close_auction',
+  'last',
+  'limit',
+  'liquidation',
+]
 
 /** 成交价的来历（#3044）：不给是 null；给了三项都要对。 */
 function pricingFrom(value: unknown): TradePricing | null | undefined {
@@ -1203,6 +1213,21 @@ function exitOf(value: unknown): ExitMark | undefined {
     : undefined
 }
 
+/** 不是强平单的标记是 undefined。 */
+function liquidationOf(value: unknown): LiquidationMark | undefined {
+  if (!isRecord(value) || (value.source !== 'mark' && value.source !== 'last')) return undefined
+  const mark = normalize(value.mark)
+  const shortfall = value.shortfall === undefined ? null : (normalize(value.shortfall) ?? undefined)
+  if (mark === null || shortfall === undefined) return undefined
+  return {
+    mark,
+    source: value.source,
+    ...(value.partial === true ? { partial: true as const } : {}),
+    ...(value.gap === true ? { gap: true as const } : {}),
+    ...(shortfall === null ? {} : { shortfall }),
+  }
+}
+
 /** 不是委托号的列表就是 null。 */
 function freedOf(value: unknown): NonNullable<Order['freed']> | null {
   if (!Array.isArray(value)) return null
@@ -1317,6 +1342,13 @@ function parseOrder(
       message: '{where}：exit 要写明是止盈还是止损、是不是保护单',
       values: { where },
     }
+  const liquidation = input.liquidation === undefined ? null : liquidationOf(input.liquidation)
+  if (liquidation === undefined)
+    return /*i18n*/ {
+      id: 'ledger.order.badLiquidation',
+      message: '{where}：liquidation 要写明触发价和它是标记价还是最新价',
+      values: { where },
+    }
   const freed = input.freed === undefined ? [] : freedOf(input.freed)
   if (freed === null)
     return /*i18n*/ {
@@ -1338,6 +1370,7 @@ function parseOrder(
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
     ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),
     ...(exit ? { exit } : {}),
+    ...(liquidation ? { liquidation } : {}),
     ...(freed.length > 0 ? { freed } : {}),
     instrument,
     side: input.side,

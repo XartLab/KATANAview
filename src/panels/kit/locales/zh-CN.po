@@ -1932,6 +1932,15 @@ msgstr "模型调用"
 msgid "模式不对"
 msgstr "模式不对"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgid "模拟盘强平"
+msgstr "模拟盘强平"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "模拟盘或回放的仓位被强平时"
+msgstr "模拟盘或回放的仓位被强平时"
+
 #: src/panels/kit/symbol/provider-name.ts
 msgid "模拟行情"
 msgstr "模拟行情"

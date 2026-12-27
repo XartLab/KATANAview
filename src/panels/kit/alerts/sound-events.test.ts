@@ -13,7 +13,7 @@ import {
 // 按事件分的提示音（#744）：事件表、存储读回来的解码、实际响哪个音。
 
 describe('按事件分的提示音', () => {
-  it('事件表：设置里出行的是价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开；订单类登记了但等交易接入', () => {
+  it('事件表：设置里出行的是价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开、模拟盘强平；订单类登记了但等交易接入', () => {
     expect(SOUND_EVENTS.filter((event) => !event.pending).map((event) => event.id)).toEqual([
       'priceAlert',
       'tape',
@@ -21,6 +21,7 @@ describe('按事件分的提示音', () => {
       'sourceDown',
       'serviceUp',
       'serviceDown',
+      'liquidation',
     ])
     expect(SOUND_EVENTS.filter((event) => event.pending).map((event) => event.id)).toEqual([
       'orderPlaced',

@@ -58,7 +58,8 @@ describe('一份快照、一个价', () => {
     env.print(BTC, 1000)
     env.place(ETH, 'buy', '160')
     env.print(ETH, 100)
-    env.print(ETH, 93)
+    // 旧价：照样估值、照样写已到，只是不真的强平（强平在 paper-liquidation.test.ts）
+    env.print(ETH, 93, {}, { reference: true, oldTrades: true })
     expect(Number(env.snapshot().equity)).toBeCloseTo(-128.05, 6)
     for (const row of env.snapshot().positions)
       expect(row).toMatchObject({ level: 'reached', liquidationReason: 'reached', distancePercent: '0' })
@@ -114,7 +115,7 @@ describe('一份快照、一个价', () => {
     env.print(BTC, 1000, { mark: 1000 })
     const seen: (string | null)[] = []
     const stop = env.gateway.margin.watch(env.account, (view) => seen.push(view!.equity))
-    env.print(BTC, 1000, {}, { mark: 900, reference: true })
+    env.print(BTC, 1000, {}, { mark: 900, reference: true, markStopped: true })
     await vi.waitFor(() => expect(seen).toEqual(['995', '-5']))
     stop()
     expect(env.margin(BTC)).toMatchObject({ mark: '900', markSource: 'mark', level: 'reached' })

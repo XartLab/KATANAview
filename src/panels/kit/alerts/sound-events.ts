@@ -17,6 +17,7 @@ export type SoundEventId =
   | 'sourceDown'
   | 'serviceUp'
   | 'serviceDown'
+  | 'liquidation'
   | 'orderPlaced'
   | 'orderFilled'
   | 'orderCancelled'
@@ -73,6 +74,12 @@ export const SOUND_EVENTS: readonly SoundEvent[] = [
     id: 'serviceDown',
     title: msg`本机服务断开`,
     hint: msg({ message: `连着的本机服务断开时`, context: 'tooltip' }),
+    sound: 'urgent',
+  },
+  {
+    id: 'liquidation',
+    title: msg`模拟盘强平`,
+    hint: msg({ message: `模拟盘或回放的仓位被强平时`, context: 'tooltip' }),
     sound: 'urgent',
   },
   {

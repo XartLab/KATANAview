@@ -621,6 +621,10 @@ msgid "已平"
 msgstr "Closed"
 
 #: src/panels/journal/trips-view.ts
+msgid "已平（强平）"
+msgstr "Closed (liquidated)"
+
+#: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "Closed (entry missing)"
 
@@ -698,6 +702,16 @@ msgstr "Create, rename and delete your own mistake types."
 #: src/panels/journal/StatsPage.tsx
 msgid "开仓与平仓两边，占比"
 msgstr "Open and close sides, share"
+
+#: src/panels/journal/trips-columns.tsx
+msgctxt "成交来历"
+msgid "强平"
+msgstr "Liquidation"
+
+#. placeholder {0}: row.order.fills.length
+#: src/panels/journal/trips-columns.tsx
+msgid "强平 · {0} 笔成交"
+msgstr "Liquidation · {0} fills"
 
 #: src/panels/journal/ExportDialog.tsx
 msgid "当前过滤条件下有"
@@ -1334,6 +1348,10 @@ msgstr "Open"
 #: src/panels/journal/trips-columns.tsx
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
 msgstr "Open: covers only the closed part ({0}, P&L minus that part's share of fees in the same currency)"
+
+#: src/panels/journal/trips-view.ts
+msgid "进行中（部分强平）"
+msgstr "Open (partly liquidated)"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
