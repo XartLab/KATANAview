@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PineResult } from '@katanaview/pine-wasm'
 import type { EditorView } from '@codemirror/view'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  MenuItemLabel,
+} from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Check, Copy, Download, Pencil, Save, Trash2, X } from 'lucide-react'
+import { Check, Copy, Download, Ellipsis, FolderOpen, Pencil, Save, Trash2, X } from 'lucide-react'
 import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { pineSymbol } from '../../analysis/pine/client'
 import { MAX_SCRIPT_CHARS, parseScript } from '../../analysis/script/definition'
 import { pineFile, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { Button } from '../../ui/Button'
-import { IconButton } from '../../ui/IconButton'
+import { IconButton, iconButtonClass } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import { ScriptImports, exportScript, scriptDescription, scriptKind, useFileActions } from '../kit/ScriptImports'
@@ -23,6 +30,7 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
   const files = useSelector(host.store, (s) => s.prefs.scripts)
+  const [filesOpen, setFilesOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [note, setNote] = useState('')
   const [tabs, setTabs] = useState<string[]>([])
@@ -35,6 +43,7 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
     (id: string) => {
       if (pending.current && !pending.current()) return
       const result = ctx.dispatch({ type: 'set', key: 'file', value: id })
+      if (result.ok) setFilesOpen(false)
       setNote(result.ok ? '' : result.message)
     },
     [ctx],
@@ -79,7 +88,17 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
   }
   return (
     <div className="kc-editor">
-      <ScriptImports open={open} onError={setNote} />
+      <div className="kc-editor-files">
+        <IconButton
+          className="kc-editor-files-toggle"
+          label={t`我的脚本`}
+          aria-expanded={filesOpen}
+          onClick={() => setFilesOpen(!filesOpen)}
+        >
+          <FolderOpen />
+        </IconButton>
+        <ScriptImports open={open} onError={setNote} />
+      </div>
       {note && <div role="alert">{note}</div>}
       {recovered.map((draft, i) => (
         <Button key={i} size="sm" onClick={() => exportScript(draft)}>
@@ -97,7 +116,7 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
           >{t`撤销`}</Button>
         </div>
       )}
-      <div className="kc-editor-main">
+      <div className="kc-editor-main" data-files-open={filesOpen}>
         <aside aria-label={t`我的脚本`}>
           <TextInput
             size="sm"
@@ -353,10 +372,24 @@ function Document({
           <Trash2 />
         </IconButton>
         {file.language && (
-          <>
-            <Button size="sm" onClick={() => void symbol(false)}>{t`跳转到定义`}</Button>
-            <Button size="sm" onClick={() => void symbol(true)}>{t`重命名…`}</Button>
-          </>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger className={iconButtonClass()} aria-label={t`更多`} title={t`更多`}>
+              <Ellipsis />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              onCloseAutoFocus={(event) => {
+                if (view.current?.hasFocus || renaming) event.preventDefault()
+              }}
+            >
+              <DropdownMenuItem onSelect={() => void symbol(false)}>
+                <MenuItemLabel>{t`跳转到定义`}</MenuItemLabel>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void symbol(true)}>
+                <MenuItemLabel>{t`重命名…`}</MenuItemLabel>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
       {confirm && (

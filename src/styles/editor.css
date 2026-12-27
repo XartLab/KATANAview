@@ -15,8 +15,23 @@
   container-type: inline-size;
   overflow: auto;
 }
-.kc-editor .kc-script-actions {
-  justify-content: start;
+.kc-editor-files,
+.kc-editor .kc-script-actions,
+.kc-editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  flex: none;
+}
+.kc-editor-files button,
+.kc-editor-bar button {
+  flex: none;
+  white-space: nowrap;
+}
+.kc-editor .kc-editor-files-toggle {
+  display: none;
 }
 .kc-editor-main {
   display: grid;
@@ -67,7 +82,6 @@
 }
 .kc-editor-tabs,
 .kc-editor-tabs > div,
-.kc-editor-bar,
 .kc-editor-rename {
   display: flex;
   align-items: center;
@@ -127,26 +141,20 @@
   margin: 0;
 }
 @container (width < 480px) {
+  .kc-editor .kc-editor-files-toggle {
+    display: inline-flex;
+  }
   .kc-editor-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .kc-editor-main[data-files-open='false'] aside {
+    display: none;
+  }
+  .kc-editor-main[data-files-open='true'] {
+    grid-template-rows: fit-content(50%) minmax(0, 1fr);
   }
   .kc-editor aside {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
     border: 0;
-  }
-  .kc-editor aside input {
-    flex: none;
-    width: 100px;
-  }
-  .kc-editor aside section {
-    display: flex;
-    align-items: center;
-    white-space: nowrap;
-  }
-  .kc-editor aside button {
-    width: auto;
   }
 }
