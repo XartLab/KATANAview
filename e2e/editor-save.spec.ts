@@ -54,3 +54,17 @@ test('切换语言后继续写，刷新仍是修改后的完整脚本', async ({
   await page.reload()
   await expect(english).toHaveText('strategy("B") //x')
 })
+
+test('停笔保存前关掉标签页，重新打开原工作区仍有刚输入的文字', async ({ page, context }) => {
+  await openApp(page, '/', { firstScreen: true })
+  const input = await editor(page)
+  await input.fill('strategy("原稿")')
+  await page.getByRole('button', { name: '立即保存' }).click()
+  await expect(page.locator('.kc-editor-status')).toContainText('已保存')
+  const url = page.url()
+  const reopened = await context.newPage()
+  await input.fill('strategy("关页前")')
+  await page.close()
+  await reopened.goto(url)
+  await expect(reopened.getByRole('textbox', { name: 'Pine 脚本' })).toHaveText('strategy("关页前")')
+})

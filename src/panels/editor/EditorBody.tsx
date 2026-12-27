@@ -28,7 +28,7 @@ import '../../styles/editor.css'
 
 function readDraft(key: string) {
   try {
-    const draft = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    const draft = JSON.parse(localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? 'null')
     if (
       typeof draft?.script === 'string' &&
       typeof draft.previous === 'string' &&
@@ -73,13 +73,13 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
         const result = await host.scriptLibraryAction(pineFile(legacy, t`未命名`))
         if (!result.ok) return setNote(result.message)
         if (result.id) {
-          open(result.id)
+          await open(result.id)
           ctx.dispatch({ type: 'set', key: 'source', value: '' })
         }
-      } else if (files.length) open(files[0].id)
+      } else if (files.length) await open(files[0].id)
       else {
         const created = await host.scriptLibraryAction(pineFile('', t`未命名`))
-        if (created.ok && created.id) open(created.id)
+        if (created.ok && created.id) await open(created.id)
         else if (!created.ok) setNote(created.message)
       }
     })
@@ -99,7 +99,7 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
     if (pending.current && !(await pending.current())) return
     const next = opened.filter((file) => file.id !== id)
     setTabs(next.map((file) => file.id))
-    if (selected?.id === id) open(next.at(-1)?.id ?? '')
+    if (selected?.id === id) await open(next.at(-1)?.id ?? '')
   }
   return (
     <div className="kc-editor">
@@ -126,7 +126,7 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
           <Button
             size="sm"
             onClick={async () => {
-              if (await actions.undo()) open(actions.deleted!.saved.id)
+              if (await actions.undo()) await open(actions.deleted!.saved.id)
             }}
           >{t`撤销`}</Button>
         </div>
@@ -176,11 +176,11 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
               pending={pending}
               recover={recover}
               remove={async () => {
-                if (await actions.remove(selected)) close(selected.id)
+                if (await actions.remove(selected)) await close(selected.id)
               }}
               copy={async (file) => {
                 const id = await actions.copy(file)
-                if (id) open(id)
+                if (id) await open(id)
               }}
             />
           ) : (
@@ -233,8 +233,9 @@ function Document({
   const latest = useRef(text)
   const keepDraft = useCallback(() => {
     try {
-      if (saved.current === latest.current) sessionStorage.removeItem(draftKey)
-      else sessionStorage.setItem(draftKey, JSON.stringify({ previous: saved.current, script: latest.current }))
+      if (saved.current === latest.current) localStorage.removeItem(draftKey)
+      else localStorage.setItem(draftKey, JSON.stringify({ previous: saved.current, script: latest.current }))
+      sessionStorage.removeItem(draftKey)
     } catch {
       setNote(t`保存失败，请检查浏览器存储空间`)
     }
@@ -290,7 +291,7 @@ function Document({
     window.addEventListener('pagehide', keepDraft)
     return () => {
       window.removeEventListener('pagehide', keepDraft)
-      flush()
+      void flush()
     }
   }, [save, recover, keepDraft])
   useEffect(() => {
