@@ -63,6 +63,8 @@ import { CostBreakdown } from './CostBreakdown'
 import { CostHead } from './CostHead'
 import { OptimizeView } from './OptimizeView'
 import { TradingHours } from './TradingHours'
+import { ExitTrialView } from './ExitTrialView'
+import { LuckView } from './LuckView'
 import { EXIT_OFF, exitOptions } from './exit-model'
 import { money, percent, ratio, signed } from '../kit/number-text'
 import { bpText as bp } from './cost-model'
@@ -74,7 +76,16 @@ import '../../styles/backtest.css'
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
 // #2997，KatanaUI StrategyReport 由平仓重算。逐 K 权益、基准、成交约束、跨标的和含未平的原始明细保留独立入口。
 type Tab = ReportTab | 'optimize' | 'compare'
-export type ReportTab = 'closed' | 'overview' | 'hours' | 'constraints' | 'symbols' | 'trades' | 'interval'
+export type ReportTab =
+  | 'closed'
+  | 'overview'
+  | 'hours'
+  | 'constraints'
+  | 'symbols'
+  | 'trades'
+  | 'interval'
+  | 'exits'
+  | 'luck'
 
 const tone = (value: number) => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
 const tradeRowId = (trade: BacktestTrade) => `${trade.id}:${trade.entryTime}`
@@ -384,6 +395,8 @@ function useReportPages() {
     ...(hasConstraints(run) ? [['constraints', t`成交约束`] as const] : []),
     ...(symbolRunsOf(run, runs).length > 1 ? [['symbols', t`分标的`] as const] : []),
     ['trades', t`交易列表`],
+    ['exits', t`止损止盈`],
+    ['luck', t`运气与月度`],
   ]
 }
 
@@ -967,6 +980,9 @@ function RunView({
     )
   }
   if (tab === 'constraints') return <ConstraintsReport run={run} result={result} />
+  if (tab === 'exits')
+    return <ExitTrialView key={run.key} run={run} result={result} workspaceId={workspaceId} detached={detached} />
+  if (tab === 'luck') return <LuckView key={run.key} run={run} result={result} />
   if (tab === 'symbols') return <Symbols run={run} runs={runs} />
   // 窄报告区优先展示盈亏，出场原因放在末列。
   if (tab === 'interval' && interval) {
