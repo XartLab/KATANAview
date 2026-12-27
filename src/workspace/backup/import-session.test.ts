@@ -202,6 +202,16 @@ describe('备份与导入中心', () => {
     expect(saved(storage)).toEqual(hadScript ? [['O', 'O'], ...rest] : rest)
   })
 
+  it('早先的导入记录没记脚本：撤回一份不删，并且说清楚', async () => {
+    const target = await machine()
+    const applied = await applyStep(target, libraryStep([{ id: 'a', name: 'A', script: 'A' }]), 'backup.zip')
+    if (!applied.ok || applied.entry.op !== 'created') throw new Error('导入应当新建')
+    const { scripts: _none, ...entry } = applied.entry
+    const undone = await revertStep(target, { do: 'remove', entry })
+    expect(undone).toMatchObject({ ok: false, message: expect.stringContaining('多余的请自己删') })
+    expect(saved(target.storage)).toEqual([['A', 'A']])
+  })
+
   it('等锁时别处先保存了，撤回导入恢复的是刚保存的那版', async () => {
     const target = await machine()
     const { controller, storage } = target

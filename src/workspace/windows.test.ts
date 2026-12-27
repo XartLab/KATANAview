@@ -15,6 +15,10 @@ const widgetsOf = (window: { controller: { store: { state: { workspace: ReturnTy
     .find((item) => item.id === id)!
     .layout.panes.flatMap((pane) => pane.widgets)
 
+/** 重新打开时读到的工作区（脚本正文从库里取回）。 */
+const createWorkspaceReader = (env: ReturnType<typeof createWindowsEnv>) =>
+  env.openWindow().controller.store.state.workspace.workspaces
+
 /** 两个窗口各开一个工作区：a 窗口看 ws-a（原来的那个），b 窗口看新建的 ws-b。 */
 async function twoWindows() {
   const env = createWindowsEnv()
@@ -204,6 +208,38 @@ describe('手动保存与没有 Web Locks 的环境', () => {
     expect(kinds('ws-b')).toEqual([idB])
     expect(stored.workspaces.map((item) => item.id)).toContain(first)
   })
+
+  it.each([false, true])(
+    '两边图上都有长脚本时连着新建工作区：存档停得下来，一个不丢（在脚本库里：%s）',
+    async (listed) => {
+      const { env, a, b, first } = await twoWindows()
+      for (const [window, id] of [
+        [a, first],
+        [b, 'ws-b'],
+      ] as const) {
+        const { controller } = window
+        const chart = controller.addWidget(id, 'p1', 'chart')!
+        const script = `indicator("${id}")\nx=input.int(1,"x")\n//${'x'.repeat(150)}`
+        let scriptId: string | undefined = `gone-${id}`
+        if (listed) {
+          const made = await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: id, script })
+          if (made.ok) scriptId = made.id
+        }
+        const added = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', scriptId, script })
+        if (!added.ok) throw new Error(added.message)
+        controller.panelAction(chart, { type: 'layer', id: added.id!, params: { x: 2 } })
+      }
+      await env.flush()
+      for (const copy of ['c1', 'c2', 'c3']) b.controller.cloneWorkspaceTab(copy, 'ws-b')
+      expect(await env.flush()).toBe(0)
+      const stored = createWorkspaceReader(env)
+      expect(stored.map((item) => item.id).sort()).toEqual([first, 'ws-b', 'c1', 'c2', 'c3'].sort())
+      for (const item of stored) {
+        const [layer] = item.layout.panes[0].widgets[0].config.layers
+        expect([layer.params, layer.script, layer.before?.script]).toEqual([{ x: 2 }, layer.script, layer.script])
+      }
+    },
+  )
 
   it('没有 Web Locks 时两个窗口开着同一个工作区各改各的：不会来回写回去停不下来', async () => {
     const env = createWindowsEnv()

@@ -565,6 +565,8 @@ export async function applyStep(context: Context, step: ImportStep, file: string
 type Reverted = { ok: true } | { ok: false; message: string }
 const done: Reverted = { ok: true }
 const notOk = (message: string): Reverted => ({ ok: false, message })
+/** 早先的导入记录没有脚本指纹，分不出哪些是带来的，宁可留着也不误删。 */
+const UNLISTED_SCRIPTS = () => t`这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删`
 
 async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 'created' }>): Promise<Reverted> {
   const { controller, services } = context
@@ -574,7 +576,8 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
       if (!localPref(context.storage, group)) return done
       const cleared: PrefItem = { group, values: {} }
       const merge = (current: SavedScript[]) => withoutImport(current, entry.scripts ?? [], [])
-      return (await writePrefs(context, cleared, merge)) ? done : notOk(t`本机存储写不进去`)
+      if (!(await writePrefs(context, cleared, merge))) return notOk(t`本机存储写不进去`)
+      return group === 'library' && !entry.scripts ? notOk(UNLISTED_SCRIPTS()) : done
     }
     case 'extensions':
       return done
@@ -618,7 +621,8 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
       const previous = entry.previous as PrefItem
       const merge = (current: SavedScript[]) =>
         withoutImport(current, entry.scripts ?? [], decodeSavedScripts(previous.values.scripts))
-      return (await writePrefs(context, previous, merge)) ? done : notOk(t`本机存储写不进去`)
+      if (!(await writePrefs(context, previous, merge))) return notOk(t`本机存储写不进去`)
+      return previous.group === 'library' && !entry.scripts ? notOk(UNLISTED_SCRIPTS()) : done
     }
     case 'extensions':
       return done

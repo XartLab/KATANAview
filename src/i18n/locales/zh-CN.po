@@ -26071,6 +26071,10 @@ msgstr "这次回放交易已经结束了"
 msgid "execution.venue.noTicks"
 msgstr "这次回放交易按逐笔撮合，现在这一段回放没有逐笔，只能按 K 线估算，接不上"
 
+#: src/workspace/backup/backup-sources.ts
+msgid "这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删"
+msgstr "这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.writeFailedPlace"

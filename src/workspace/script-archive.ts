@@ -57,6 +57,10 @@ export function layerSources(configs: Iterable<PanelConfig>, known?: Sources): S
   return found
 }
 
+// 字段留在原位：两窗合并按 JSON 比内容，顺序变了会当成改动，来回覆盖。
+const swapKey = <T extends object>(item: T, from: string, to: string, value: string) =>
+  Object.fromEntries(Object.entries(item).map((entry) => (entry[0] === from ? [to, value] : entry))) as T
+
 export function compactConfig(config: PanelConfig, sources: Sources): PanelConfig {
   if (!config.layers.some((layer) => layer.scriptId)) return config
   const layers = config.layers.map((layer) => {
@@ -66,8 +70,7 @@ export function compactConfig(config: PanelConfig, sources: Sources): PanelConfi
       if (item.script === undefined) return item
       const scriptVersion = version(id, item.script)
       if (sources.get(scriptVersion) !== item.script) return item
-      const { script: _text, ...rest } = item
-      return { ...rest, scriptVersion }
+      return swapKey(item, 'script', 'scriptVersion', scriptVersion)
     }
     return compact(layer.before ? { ...layer, before: compact(layer.before) } : layer)
   })
@@ -81,20 +84,26 @@ export function restoreScripts(
   validId: (value: unknown) => boolean,
 ) {
   if (!Array.isArray(config?.layers)) return
-  config.layers = config.layers.filter((layer) => {
-    if (layer?.ref !== 'pine' && layer?.ref !== 'script' && !layer?.scriptId) return true
-    if (layer.scriptId !== undefined && typeof layer.scriptId !== 'string') return false
-    const resolve = (item: LayerVersion & { scriptVersion?: unknown }) => {
-      if (item.scriptVersion === undefined) return true
+  config.layers = config.layers.flatMap((saved) => {
+    let layer = saved
+    if (layer?.ref !== 'pine' && layer?.ref !== 'script' && !layer?.scriptId) return [layer]
+    if (layer.scriptId !== undefined && typeof layer.scriptId !== 'string') return []
+    const { scriptId } = layer
+    const resolve = <T extends LayerVersion>(item: T & { scriptVersion?: unknown }): T | null => {
+      if (item.scriptVersion === undefined) return item
       const key = item.scriptVersion
       const text = typeof key === 'string' ? sources?.get(key) : undefined
-      if (text === undefined || !layer.scriptId || version(layer.scriptId, text) !== key) return false
-      delete item.scriptVersion
-      item.script = text
-      return true
+      if (text === undefined || !scriptId || version(scriptId, text) !== key) return null
+      return swapKey<T>(item, 'scriptVersion', 'script', text)
     }
-    if (!resolve(layer) || !validId(layer.id) || (layer.scriptId && layer.script === undefined)) return false
-    if (layer.before && !resolve(layer.before)) delete layer.before
-    return isLayer(layer)
+    const resolved = resolve(layer)
+    if (!resolved || !validId(resolved.id) || (scriptId && resolved.script === undefined)) return []
+    layer = resolved
+    if (layer.before) {
+      const before = resolve(layer.before)
+      if (before) layer = { ...layer, before }
+      else delete layer.before
+    }
+    return isLayer(layer) ? [layer] : []
   })
 }

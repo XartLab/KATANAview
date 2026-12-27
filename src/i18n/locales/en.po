@@ -26071,6 +26071,10 @@ msgstr "This replay trading session has already ended"
 msgid "execution.venue.noTicks"
 msgstr "This replay trading session matches trades tick by tick, but the current replay segment has no ticks and can only be estimated from candles, so it cannot be continued"
 
+#: src/workspace/backup/backup-sources.ts
+msgid "这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删"
+msgstr "This older import did not record which scripts it added. All scripts were kept; delete any extras yourself."
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.writeFailedPlace"
