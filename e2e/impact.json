@@ -18,6 +18,7 @@
     "e2e/backtest-span.spec.ts",
     "e2e/backtest-start.spec.ts",
     "e2e/backup-import.spec.ts",
+    "e2e/compact-account-panel.spec.ts",
     "e2e/connect-from-empty.spec.ts",
     "e2e/data-coverage.spec.ts",
     "e2e/data-health.spec.ts",

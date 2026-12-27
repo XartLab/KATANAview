@@ -77,7 +77,7 @@
   white-space: nowrap;
 }
 /* 实测账户控件、页签最小宽度与内边距共约 490px。再窄时给页签完整的一行。 */
-@container account-panel (width < 490px) {
+@container account-panel (width < 490px) and (height >= 20rem) {
   .kc-account-switch.kc-account-bar {
     flex-wrap: wrap;
     row-gap: 0;
@@ -88,6 +88,16 @@
   .kc-account-bar .k-sel {
     flex: 1 1 0;
     max-width: none;
+  }
+}
+/* 矮又窄：页签与账户控件还是一排（页签自己横滚，当前页签会滚进视野），不为换行多占一行高度。 */
+@container account-panel (width < 490px) and (height < 20rem) {
+  .kc-account-bar > [role='tablist'] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .kc-account-bar .k-sel {
+    max-width: 9ch;
   }
 }
 .kc-account-panel .k-acct {
@@ -126,6 +136,7 @@
 }
 .kc-account-panel > .k-pot > [role='tabpanel']:not([hidden]) {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
   overflow: auto;
@@ -158,6 +169,10 @@
   }
   .kc-account-panel :is(.k-acct-track, .k-acct-scale) {
     display: none;
+  }
+  /* 说明行（暂不可撤单、BIT 只读、持仓不符）一行只占字高，不留上下内边距，把高度让给表里的行 */
+  .kc-account-panel .kc-lt-note {
+    padding-block: var(--space-hair);
   }
 }
 

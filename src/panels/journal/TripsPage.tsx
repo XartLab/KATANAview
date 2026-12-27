@@ -12,7 +12,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { readSpecs } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
-import { TRIPS_SORT, tripsColumnSpecs } from '../ledger-tables/journal-columns'
+import { TRIPS_SORT, tripsColumnSpecsFor } from '../ledger-tables/journal-columns'
 import { cachedExcursionState } from './trip-excursion-view'
 import { showTripOnChart } from './trip-focus'
 import { peekTripPrices, tripEnv, tripPriceLoader } from './use-trip-prices'
@@ -158,7 +158,7 @@ export function TripsPage({
     <DataTable
       ctx={ctx}
       columns={treeColumns}
-      columnSpecs={tripsColumnSpecs}
+      columnSpecs={tripsColumnSpecsFor(accounts.length)}
       sortKey="sortTrips"
       rows={treeRows}
       rowId={(row) => row.id}

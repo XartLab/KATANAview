@@ -10,7 +10,8 @@ import {
 } from '@katana-ui/react/blocks'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useTableDensity } from '../../../analysis/adapters/density'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../../hotkeys/match'
 import { textOf } from '../../../i18n/text'
 import { useDisplayZone } from '../../../time/use-display-zone'
@@ -19,6 +20,7 @@ import { askAgent, isAskAgentKey } from '../ask-agent'
 import { resolveColumns } from '../config'
 import { fitWidth, formatSort, parseSort } from './data-table-model'
 import { useRevealRow } from './reveal-row'
+import { TableFootHintContext } from './table-foot-hint'
 import { downloadText } from '../download'
 import { usePanelHost } from '../host'
 import { MenuEntries } from '../toolbar/MenuEntries'
@@ -241,6 +243,16 @@ export function DataTable<Row extends object>({
     ctx.dispatch({ type: 'set', key: sortKey, value: defaultSort })
   }
 
+  // 矮面板（面板用 TableDensityContext 给 compact）：行用 DataGrid 最紧的一档；底部说明交给面板收成「?」
+  const density = useTableDensity()
+  const hintSink = useContext(TableFootHintContext)
+  const hint = density === 'compact' && hintSink && typeof foot === 'string' ? foot : null
+  useEffect(() => {
+    if (hint === null || !hintSink) return
+    hintSink(hint)
+    return () => hintSink(null)
+  }, [hint, hintSink])
+
   const countTexts = useGridCountTexts()
   const gridHost: DataGridHost = {
     matchKey,
@@ -288,7 +300,8 @@ export function DataTable<Row extends object>({
           askText={askText}
           exportName={exportName}
           onExport={downloadText}
-          foot={foot}
+          foot={hint === null ? foot : undefined}
+          density={density}
           presorted={presorted}
           rowTree={rowTree}
           live={live}
