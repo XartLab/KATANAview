@@ -301,7 +301,7 @@ function ActionsCell({ row, locked, open, onCommand, onToggle }: { row: Instance
           )
         })}
       {closeAgain && (
-        <span style={{ gridColumn: '1 / -1' }}>
+        <span className="kc-ins-close-again">
           <Button size="sm" aria-label={t`平仓并停止 ${id}`} onClick={() => onCommand('close_stop')}>
             {t`平仓并停止…`}
           </Button>

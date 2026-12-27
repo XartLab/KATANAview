@@ -218,6 +218,11 @@
 .kc-ins-actions > span {
   grid-row: 1;
 }
+/* 上次平仓没平完的钮单独占第二行，不挤进上面那排。 */
+.kc-ins-actions > span.kc-ins-close-again {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
 .kc-ins .kc-ins-actions .k-btn {
   width: 100%;
   height: 24px;
