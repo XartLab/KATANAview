@@ -57,9 +57,7 @@ export function TradeReview({
       type: 'showRange',
       symbol,
       from: active.entryTime,
-      to: focus.replay
-        ? (active.exitTime ?? api.mainSeries().bars().at(-1)?.time ?? active.entryTime)
-        : active.entryTime,
+      to: active.exitTime ?? (focus.replay ? api.mainSeries().bars().at(-1)?.time : null) ?? active.entryTime,
     })
   })
   const hasMatch = active !== null
@@ -115,7 +113,11 @@ export function TradeReview({
             <span>→ {formatPrice(active.exitPrice, { precision: api.options().precision })}</span>
           )}
           <PnlText as="strong" value={active.pnl}>
-            {active.pnl.toLocaleString(undefined, { signDisplay: 'exceptZero', maximumFractionDigits: 6 })}
+            {active.pnl.toLocaleString(undefined, {
+              signDisplay: 'exceptZero',
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
           </PnlText>
         </>
       )}

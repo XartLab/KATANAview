@@ -4,14 +4,20 @@ import { useEffect, useMemo, useState } from 'react'
 import type { BacktestResult, BacktestTrade } from '../../connections/sources/research'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { money, percent, signed } from '../kit/number-text'
+import { money, percent, signed, tradeQuantity } from '../kit/number-text'
 import { changeTesterView } from '../kit/order/tester-view'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import { focusChartTrade } from '../kit/order/trade-focus'
 import { tradeBook } from './tester-model'
 import { useExitLabel } from './use-exit-labels'
 
-type Cell = { value: string | number | null; text?: string; pnl?: boolean }
+type Cell = {
+  value: string | number | null
+  text?: string
+  pnl?: boolean
+  title?: string
+  side?: 'up' | 'down' | undefined
+}
 type Row = { cells: Cell[]; trade?: BacktestTrade }
 const collator = new Intl.Collator(undefined, { numeric: true })
 function SortedTable({
@@ -82,9 +88,11 @@ function SortedTable({
                 if (trade && e.key === 'Enter') pick?.(trade)
               }}
             >
-              {cells.map(({ value, text, pnl }, j) => (
+              {cells.map(({ value, text, pnl, title, side }, j) => (
                 <td
                   key={headers[j]}
+                  title={title}
+                  data-side={side}
                   data-pnl={pnl && typeof value === 'number' && value !== 0 ? (value > 0 ? 'up' : 'down') : undefined}
                 >
                   {text ?? value ?? '—'}
@@ -119,7 +127,11 @@ export function TesterTrades({
     result.trades.some((trade) => trade.entryComment || trade.exitComment) || result.pending?.some((o) => o.comment)
   const labels = signal ? [t`信号`] : []
   const comment = (text?: string) => (signal ? [{ value: text || null }] : [])
-  const side = (long?: boolean) => (long === undefined ? null : long ? t`多` : t`空`)
+  const side = (long?: boolean): Cell => ({
+    value: long === undefined ? null : long ? t`多` : t`空`,
+    side: long === undefined ? undefined : long ? 'up' : 'down',
+  })
+  const quantity = (value: number): Cell => ({ value, text: tradeQuantity(value), title: String(value) })
   const actions = detached
     ? {}
     : {
@@ -137,8 +149,8 @@ export function TesterTrades({
   const common = ['#', t`方向`, t`数量`, t`进场`]
   const start = (n: number, tr: BacktestTrade) => [
     { value: n },
-    { value: side(tr.side === 'long') },
-    { value: tr.quantity },
+    side(tr.side === 'long'),
+    quantity(tr.quantity),
     entry(tr.entryTime),
   ]
   return (
@@ -189,9 +201,9 @@ export function TesterTrades({
           rows={result.pending.map((o) => ({
             cells: [
               { value: o.id },
-              { value: side(o.long) },
+              side(o.long),
               { value: o.kind },
-              { value: o.quantity ?? (o.percent == null ? null : `${o.percent}%`) },
+              o.quantity == null ? { value: o.percent == null ? null : `${o.percent}%` } : quantity(o.quantity),
               { value: o.limit ?? null },
               { value: o.stop ?? null },
               { value: `${o.profit ?? '—'} / ${o.loss ?? '—'}` },

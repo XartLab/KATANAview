@@ -335,6 +335,7 @@ function Document({
         setNote(result.error ?? t`请先修正脚本`)
         return
       }
+      current.name = result.declaration.title.trim() || file.name
     }
     if (!chart) return setNote(t`没有联动的图表`)
     const result = applyFile(host, ctx.workspaceId, chart.id, current)

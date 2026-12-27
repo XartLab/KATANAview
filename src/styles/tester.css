@@ -327,6 +327,28 @@
 .kc-tester-grid th {
   color: var(--ink-300);
 }
+.kc-tester-grid th button {
+  width: 100%;
+  padding-inline: 0;
+  text-align: inherit;
+}
+.kc-tester-grid :is(th, td):nth-child(2),
+.kc-tester-grid :is(th, td):nth-child(9) {
+  text-align: left;
+}
+.kc-tester-grid td[data-side]::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+  background: var(--pnl-up);
+}
+.kc-tester-grid td[data-side='down']::before {
+  background: var(--pnl-down);
+}
 .kc-tester-grid tr[tabindex] {
   cursor: pointer;
 }

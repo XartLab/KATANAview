@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { formatBarTime, type ChartApi, type PrimitiveHost, type PrimitiveScope } from '@katanaview/chart'
 import type { BacktestTrade } from '../../../connections/sources/research'
+import { signed, tradeQuantity } from '../../kit/number-text'
 
 export type StripTrade = Pick<
   BacktestTrade,
@@ -28,9 +29,9 @@ export function barIndex(bars: PrimitiveScope['bars'], time: number, hint: numbe
 function detail(scope: PrimitiveScope, segment: Segment, trade: StripTrade) {
   const { ctx, options, format } = scope
   const date = (time: number) => options.timeFormatter?.(time) ?? formatBarTime(time, options)
-  const pnl = trade.pnl.toLocaleString('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 6 })
+  const pnl = signed(trade.pnl)
   const lines = [
-    `#${segment.index + 1}   ${trade.side === 'long' ? t`多` : t`空`} × ${trade.quantity}     ${trade.open ? t`浮动盈亏` : t`盈亏`} ${pnl}`,
+    `#${segment.index + 1}   ${trade.side === 'long' ? t`多` : t`空`} × ${tradeQuantity(trade.quantity)}     ${trade.open ? t`浮动盈亏` : t`盈亏`} ${pnl}`,
     t`开   ${date(trade.entryTime)}   @ ${format(trade.entryPrice)}`,
     trade.exitTime === null || trade.exitPrice === null
       ? t`持仓中`

@@ -95,6 +95,11 @@ export function analyze(
         sortino: null,
         totalReturn: initial > 0 ? final / initial - 1 : null,
       }
+  // 无成交或资金始终没变时，扣无风险利率产生的下行偏差不代表策略风险。
+  if (dailyMetrics && (result.trades?.length === 0 || equity.every((value) => value === initial))) {
+    strategy.sharpe = null
+    strategy.sortino = null
+  }
   let buyHold: Analysis['buyHold'] = null
   if (run.prices && run.prices.closes.length === equity.length && run.prices.firstOpen > 0) {
     const curve = buyAndHold(run.prices.firstOpen, run.prices.closes, initial)

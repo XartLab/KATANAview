@@ -21,6 +21,18 @@ describe('策略、买入持有与沪深 300 的读数', () => {
     expect(periodsPerYear('always', T0)).toBe(365)
   })
 
+  it('无成交或权益全平时不把无风险利率算成策略风险，往返本金仍计入波动', () => {
+    const trades = [{ entryBar: 0, exitBar: 3 }]
+    const equity = [1000, 1050, 950, 1000]
+    const flat = analyze(run, { equity: times.map(() => 1000), trades }, 2)
+    expect(flat.strategy).toMatchObject({ sharpe: null, sortino: null, totalReturn: 0 })
+    expect(flat.buyHold?.reading.sortino).toBeTypeOf('number')
+    expect(analyze(run, { equity, trades: [] }, 2).strategy).toMatchObject({ sharpe: null, sortino: null })
+    const roundTrip = analyze(run, { equity, trades }, 2).strategy
+    expect(roundTrip.sharpe).toBeTypeOf('number')
+    expect(roundTrip.sortino).toBeTypeOf('number')
+  })
+
   it('策略区间收益按权益算；买入持有按第一根开盘折算', () => {
     const result = analyze(run, { equity: [1000, 1050, 1100, 1200] }, 2)
     expect(result.strategy.totalReturn).toBeCloseTo(0.2)

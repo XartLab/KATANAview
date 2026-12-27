@@ -899,9 +899,6 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const chromeRef = useSmallChart(ctx.instance.id, settings.chrome !== 'full' && settings.chrome !== 'bare')
   return (
     <>
-      {live && !ready?.source.replay && !settings.hideIndicators && (
-        <ChartFillNotices chart={instance} workspaceId={ctx.workspaceId} />
-      )}
       <div
         ref={chromeRef}
         className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`}
@@ -910,6 +907,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       >
         {settings.showDrawingRail === true && <ChartDrawingRail ctx={ctx} armed={armed} onArm={arm} />}
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
+          {live && !ready?.source.replay && !settings.hideIndicators && (
+            <ChartFillNotices chart={instance} workspaceId={ctx.workspaceId} />
+          )}
           <ContextMenu>
             <ContextMenuTrigger asChild>
               <div

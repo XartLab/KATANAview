@@ -16,7 +16,9 @@ import '../../../styles/fill-notice.css'
 export function ChartFillNotices({ chart, workspaceId }: { chart: PanelInstance; workspaceId: string }) {
   const runs = useReviewedRuns(workspaceId)
   return (
-    <>{runs.map((run) => run.chartId === chart.id && <FillNotice key={run.key} chart={chart} run={run} onChart />)}</>
+    <div className="kc-chart-fill-notices">
+      {runs.map((run) => run.chartId === chart.id && <FillNotice key={run.key} chart={chart} run={run} onChart />)}
+    </div>
   )
 }
 

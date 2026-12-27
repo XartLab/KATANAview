@@ -96,6 +96,7 @@ const expected = (page: Page) =>
         wins,
         losses,
         entries: trades.map((trade) => bars[trade.entry].time),
+        firstTrade: closed.slice(0, 1).flatMap(({ entry, exit }) => [bars[entry].time, bars[exit!].time]),
         range: [range.from, range.to, bars.length],
         net: net > 0 ? `+${net.toFixed(2)}` : net.toFixed(2),
         thin,
@@ -196,23 +197,23 @@ test('research-strategy-report', async ({ page }) => {
     .poll(async () => buyPixels(page, (await expected(page)).marked!), { timeout: 20_000 })
     .toBeGreaterThan(15)
 
-  // 交易行定位的是实际进场那根 K 线。切换报告页后，仍可回放同一笔。
+  // 交易行定位到进出场两根 K 线。切换报告页后，仍可回放同一笔。
   const first = list.getByRole('row').nth(1)
   await first.click()
   await expect(first).toHaveAttribute('aria-selected', 'true')
   await expect(report.getByText(/^#1 · 多 · /)).toBeVisible()
   await expect
     .poll(() =>
-      page.evaluate((time) => {
-        // 向前补历史会改变下标。用原交易的进场时间检查定位到的仍是同一根。
+      page.evaluate((times) => {
+        // 向前补历史会改变下标，按交易时刻重新找柱。
         const chart = window.panelHarness.chart()!
         const range = chart.visibleLogicalRange()!
-        const index = chart
-          .mainSeries()
-          .bars()
-          .findIndex((bar) => bar.time === time)
-        return index >= 0 && range.from <= index && range.to >= index
-      }, want.entries[0]),
+        const bars = chart.mainSeries().bars()
+        return times.every((time) => {
+          const index = bars.findIndex((bar) => bar.time === time)
+          return index >= 0 && range.from <= index && range.to >= index
+        })
+      }, want.firstTrade),
     )
     .toBe(true)
   await report.getByRole('button', { name: '概览', exact: true }).click()
