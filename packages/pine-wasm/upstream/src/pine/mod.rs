@@ -46,21 +46,12 @@ impl PriceTick {
         if self.units == 0.0 {
             return price;
         }
-        // Only the fractional tick needs six decimals. Scaling all the ticks
-        // together would lose the fraction at high prices or small tick sizes.
         let quotient = price * self.scale / self.units;
         let whole = quotient.floor();
-        let micros = (quotient - whole) * 1_000_000.0;
-        // The sixth decimal rounds up to half a tick at 0.4999995. Resolve
-        // the boundary in quoted units, including negative ties away from zero.
-        let up = if (micros - 499_999.5).abs() < 0.5 {
-            let boundary = (whole * 1_000_000.0 + 499_999.5) * self.units
-                / (self.scale * 1_000_000.0);
-            price > boundary || (price == boundary && price >= 0.0)
-        } else {
-            micros.round() >= 500_000.0
-        };
-        let ticks = if up { whole + 1.0 } else { whole };
+        // 按第四轮回测复核规则补偿十进制半跳的浮点误差。达到半跳的 1/10 时停用补偿。
+        let tolerance = 1e-6_f64.max(quotient.abs() * (4.0 * f64::EPSILON));
+        let threshold = if tolerance < 0.05 { 0.5 - tolerance } else { 0.5 };
+        let ticks = if quotient - whole >= threshold { whole + 1.0 } else { whole };
         ticks * self.units / self.scale
     }
 }

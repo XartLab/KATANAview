@@ -9,9 +9,15 @@ type Close = { kind: 'close'; id: string }
 type Action = Entry | Exit | Close | { kind: 'cancel'; id: string }
 type Step = { price: number; actions: Action[] }
 
+function permutations(actions: Action[]): Action[][] {
+  if (!actions.length) return [[]]
+  return actions.flatMap((first) => permutations(actions.filter((a) => a !== first)).map((rest) => [first, ...rest]))
+}
+
 function scenario(seed: number, exits: boolean): Step[] {
+  const seedIndex = seed
   const pick = (n: number) => Math.floor(((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32) * n)
-  return Array.from({ length: 16 }, () => ({
+  const steps: Step[] = Array.from({ length: 16 }, () => ({
     price: 7 + pick(6),
     actions: Array.from({ length: 1 + pick(3) }, (): Action => {
       const id = pick(2) ? 'A' : 'B'
@@ -28,6 +34,23 @@ function scenario(seed: number, exits: boolean): Step[] {
       }
     }),
   }))
+  if (exits) {
+    // 每 24 个种子走遍四种指令的全部顺序。先持有 A，换仓后再穿过止损价。
+    const stop = 8 + pick(3)
+    const orders = permutations([
+      { kind: 'close', id: '' },
+      { kind: 'close', id: 'A' },
+      { kind: 'exit', id: 'X', from: '', stop, percent: pick(2) ? 50 : 100 },
+      { kind: 'entry', id: 'B', qty: 2 + pick(5), limit: null },
+    ])
+    steps.unshift(
+      { price: stop + 1, actions: [{ kind: 'entry', id: 'A', qty: 2 + pick(5), limit: null }] },
+      { price: stop + 1, actions: orders[(seedIndex - 1) % orders.length]! },
+      { price: stop + 1, actions: [] },
+      { price: stop - 1, actions: [] },
+    )
+  }
+  return steps
 }
 
 function script(steps: Step[], onClose: boolean) {
@@ -45,13 +68,17 @@ function script(steps: Step[], onClose: boolean) {
   }
   return (
     `//@version=6\nstrategy("random", pyramiding=50, process_orders_on_close=${onClose})\n` +
-    steps.map(({ actions }, i) => `if bar_index == ${i}\n    ${actions.map(command).join('\n    ')}\n`).join('')
+    steps
+      .map(({ actions }, i) =>
+        actions.length ? `if bar_index == ${i}\n    ${actions.map(command).join('\n    ')}\n` : '',
+      )
+      .join('')
   )
 }
 
 // 用对象引用表示同一张挂单。挂单成交后原对象转入持仓，改价只改对象里的字段。
 type Lot = Entry & { bar: number; price: number }
-type Protection = Exit & { covered: Set<Lot>; reduced: Set<Lot> }
+type Protection = Exit & { covered: Set<Lot>; reduced: Set<Lot>; fresh: boolean }
 type Fill = [string, number, number, number, string | null, number | null, number | null]
 
 function reference(steps: Step[], onClose: boolean) {
@@ -74,7 +101,7 @@ function reference(steps: Step[], onClose: boolean) {
     pending = pending.filter((o) => o !== old)
     if (action.kind === 'exit') {
       const covered = new Set(active().filter((lot) => !action.from || lot.id === action.from))
-      pending.push({ ...action, covered, reduced: old?.kind === 'exit' ? old.reduced : new Set() })
+      pending.push({ ...action, covered, reduced: old?.kind === 'exit' ? old.reduced : new Set(), fresh: true })
     } else if (action.kind === 'entry') {
       const lot = old?.kind === 'entry' ? old : { ...action, bar: -1, price: 0 }
       pending.push(Object.assign(lot, action))
@@ -82,10 +109,15 @@ function reference(steps: Step[], onClose: boolean) {
   }
 
   function match(bar: number, price: number, prior?: number) {
+    // 记录本批每笔开仓时还持有的前序仓位。成交只记事实，不在这里改变出场指令。
+    const additions = new Map<Lot, Lot[]>()
+    function covers(exit: Protection, lot: Lot): boolean {
+      if (exit.covered.has(lot)) return true
+      const priorLots = additions.get(lot)
+      return !exit.from && !!priorLots && (exit.fresh || priorLots.some((held) => covers(exit, held)))
+    }
     function enter(lot: Lot) {
-      for (const exit of pending) {
-        if (exit.kind === 'exit' && !exit.from && open.some((held) => exit.covered.has(held))) exit.covered.add(lot)
-      }
+      additions.set(lot, open.slice())
       lot.bar = bar
       lot.price = price
       open.push(lot)
@@ -116,7 +148,7 @@ function reference(steps: Step[], onClose: boolean) {
         if (order.kind !== 'exit') continue
         const lot = open.find(
           (l) =>
-            order.covered.has(l) &&
+            covers(order, l) &&
             !order.reduced.has(l) &&
             (price <= order.stop || (prior !== undefined && l.bar < bar && prior <= order.stop)),
         )
@@ -129,7 +161,12 @@ function reference(steps: Step[], onClose: boolean) {
       break
     }
     const live = active()
-    pending = pending.filter((o) => o.kind !== 'exit' || live.some((l) => o.covered.has(l)))
+    pending = pending.filter((order) => {
+      if (order.kind !== 'exit') return true
+      order.covered = new Set(live.filter((lot) => covers(order, lot)))
+      order.fresh = false
+      return order.covered.size > 0
+    })
   }
 
   return steps.map(({ price, actions }, bar) => {

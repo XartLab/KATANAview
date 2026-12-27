@@ -185,6 +185,7 @@ pub struct Broker {
     last_close: f64,
     tick: PriceTick,
     next_sequence: usize,
+    batch_start: usize,
     next_entry: usize,
     pub risk: RiskRules,
     halt: Halt,
@@ -216,6 +217,7 @@ impl Broker {
             last_close: 0.0,
             tick: PriceTick::default(),
             next_sequence: 0,
+            batch_start: 0,
             next_entry: 0,
             risk: RiskRules::default(),
             halt: Halt::Running,
@@ -697,7 +699,7 @@ impl Broker {
                 return;
             }
         }
-        self.cull_exits();
+        self.finish_batch();
     }
 
     /// Each trigger consumes a stop, an entry, or one exit/trade pair. At the open
@@ -738,7 +740,7 @@ impl Broker {
         // Orders submitted at the close can see only this tick, not the bar's earlier range.
         if self.ruin.is_none() && !self.fill_segment(close, close, false, &context) {
             self.at_vertex(close, &context);
-            self.cull_exits();
+            self.finish_batch();
         }
     }
 
@@ -771,7 +773,9 @@ impl Broker {
         }
     }
 
-    fn cull_exits(&mut self) {
+    fn finish_batch(&mut self) {
+        // 市价单和价格单都撮合完，才按仍在持有或挂单的进场判断指令是否失效。
+        self.batch_start = self.next_sequence;
         for i in (0..self.orders.len()).rev() {
             let (before, rest) = self.orders.split_at_mut(i);
             let (order, after) = rest.split_first_mut().unwrap();
@@ -944,15 +948,15 @@ impl Broker {
         if self.ruin.is_some() || !quantity.is_finite() || quantity <= EPSILON {
             return false;
         }
-        // Only an addition inherits a general exit. A fresh position after a close
-        // or reversal needs its own binding, even within the same batch.
-        if !self.open_trades.is_empty() {
-            for exit in &mut self.orders {
-                if exit.kind == OrderKind::Exit && exit.from_entry.is_none()
-                    && exit.bindings.iter().any(|b| self.open_trades.iter().any(|t| t.entry_key == b.entry))
-                {
-                    exit.bind(order.entry_key);
-                }
+        // 本批通用出场覆盖本批实际新开的每一笔。前批指令只向受保护仓位的加仓延伸。
+        for exit in &mut self.orders {
+            if exit.kind != OrderKind::Exit || exit.from_entry.is_some() {
+                continue;
+            }
+            if exit.sequence >= self.batch_start
+                || self.open_trades.iter().any(|t| exit.bindings.iter().any(|b| b.entry == t.entry_key))
+            {
+                exit.bind(order.entry_key);
             }
         }
         self.open_trades.push(OpenTrade {
@@ -1295,7 +1299,7 @@ impl Broker {
             if partial && let Some(binding) = order.bindings.iter_mut().find(|b| b.entry == entry) {
                 binding.reduced = true;
             }
-            // cull_exits also considers pending entries. Trigger priority is by sequence.
+            // 部分成交与挂单都可能继续受保护。撮合优先级由 sequence 决定。
             self.orders.push(order);
         }
     }

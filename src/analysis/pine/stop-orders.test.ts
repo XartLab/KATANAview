@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from 'node:fs'
+import { SIM_INSTRUMENTS } from '@katanaview/market/sim'
 import { loadPine, type PineBar } from '@katanaview/pine-wasm'
 import { expect, it } from 'vite-plus/test'
 
@@ -281,6 +282,20 @@ if bar_index == 1
     expect(result[1]).toMatchObject({ entry_id: 'N', exit_id: 'X', exit_bar: 3, exit_price: 8 })
   })
 
+  it(`平旧仓后先下通用止损再开新仓，收盘撮合=${onClose}`, async () => {
+    const result = await trades(
+      `if bar_index == 0
+    strategy.entry("E", strategy.long)
+if bar_index == 1
+    strategy.close_all()
+    strategy.exit("X", stop=9)
+    strategy.entry("N", strategy.long)`,
+      [10, 10, 10, 8],
+      `process_orders_on_close=${onClose}`,
+    )
+    expect(result[1]).toMatchObject({ entry_id: 'N', exit_id: 'X', exit_bar: 3, exit_price: 8 })
+  })
+
   it(`反手只保留新仓的止损，收盘撮合=${onClose}`, async () => {
     const result = await trades(
       `if bar_index == 0
@@ -330,6 +345,29 @@ for (const [label, orders, expected] of [
     expect(result).toMatchObject({ ok: true, strategy: { trades: [expected] } })
   })
 }
+
+it('半跳 16500.0000065 向上，最高 16500.000006 不触发买入止损', async () => {
+  const pine = await loadPine(wasm)
+  const result = pine.run({
+    source: `//@version=6
+strategy("half")
+if bar_index == 0
+    strategy.entry("N", strategy.long, stop=math.round_to_mintick(16500.0000065))
+`,
+    bars: [16500, 16500.000006, 16500.000007].map((high, i): PineBar => [
+      1.7e12 + i * 60_000,
+      16500,
+      high,
+      16500,
+      16500,
+      10,
+    ]),
+    intervalMs: 60_000,
+    ticker: 'T',
+    tick: 0.000001,
+  })
+  expect(result).toMatchObject({ ok: true, strategy: { trades: [{ entry_bar: 2, entry_price: 16500.000007 }] } })
+})
 
 it('大跳数的十进制半跳仍向上', async () => {
   const pine = await loadPine(wasm)
@@ -397,29 +435,79 @@ it('通用止损平掉最后一笔后仍保护已绑定的限价挂单', async (
   ])
 })
 
-it('math.round_to_mintick 与十进制整数对照，正负半跳均向上', async () => {
+it('math.round_to_mintick 与十进制精确值对照，1 到 2^40 跳的正负半跳及两侧', async () => {
   const pine = await loadPine(wasm)
+  const ticks = new Set([
+    ...SIM_INSTRUMENTS.map((instrument) => instrument.tickSize),
+    1e-9,
+    1e-8,
+    1e-7,
+    1e-6,
+    0.0001,
+    0.0003,
+    0.05,
+    0.2,
+    0.25,
+    0.3,
+    0.5,
+    1,
+    1.25,
+    5,
+  ])
   let seed = 31227
-  for (const units of [1, 3, 100, 500, 1000, 2500, 10000, 12500]) {
+  for (const tick of ticks) {
     const expected: number[] = []
-    const bars = Array.from({ length: 512 }, (_, i): PineBar => {
+    const bars: PineBar[] = []
+    // 用整数表示十亿分之一报价单位，拼十进制字符串后只在 WASM 边界转一次浮点。
+    const units = BigInt(Math.round(tick * 1e9))
+    for (let i = 0; i <= 512; i++) {
       seed = (seed * 1664525 + 1013904223) >>> 0
-      // 商以千万分之一跳表示。整数范围小于 2^53，先舍到百万分之一，再按半跳向上。
-      const fraction = [0, -6, -5, -4, 4, 5, 6, (seed % 10000000) - 5000000][i % 8]!
-      const q = ((seed % 20000) - 10000) * 10000000 + 5000000 + fraction
-      const micros = Math.sign(q) * Math.floor((Math.abs(q) + 5) / 10)
-      expected.push((Math.floor((micros + 500000) / 1000000) * units) / 10000)
-      const p = (q * units) / 100000000000
-      return [1.7e12 + i * 60_000, p, p, p, p, 10]
-    })
+      const exponent = i === 0 || i === 512 ? i : i + seed / 2 ** 32
+      const n = BigInt(Math.floor(2 ** ((40 * exponent) / 512)))
+      // 一格为 0.01 跳，大于 2^40 跳处的容差。负数同样朝正无穷取半跳。
+      for (const whole of [n, -n - 1n]) {
+        for (const fraction of [49n, 50n, 51n]) {
+          const price = Number(`${(whole * 100n + fraction) * units}e-11`)
+          const nearest = fraction < 50n ? whole : whole + 1n
+          expected.push(Number(`${nearest * units}e-9`))
+          bars.push([1.7e12 + bars.length * 60_000, price, price, price, price, 10])
+        }
+      }
+    }
     const result = pine.run({
       source: '//@version=6\nindicator("ticks")\nplot(math.round_to_mintick(close))\n',
       bars,
       intervalMs: 60_000,
       ticker: 'T',
-      tick: units / 10000,
+      tick,
     })
     if (!result.ok) throw new Error(JSON.stringify(result))
-    expect(result.plots[0]!.values).toEqual(expected)
+    expect(result.plots[0]!.values, `tick=${tick}`).toEqual(expected)
   }
+})
+
+it('半跳容差小于 0.05 跳才补偿，超出时按最近整跳取整', async () => {
+  const pine = await loadPine(wasm)
+  const mid = 2 ** 39
+  const small = 2 ** 45
+  const large = 2 ** 46
+  const prices = [
+    1.4999992,
+    1.499998,
+    -1.5000008,
+    mid + 0.5 - 3 / 8192,
+    mid + 0.5 - 5 / 8192,
+    small + 0.484375,
+    large + 0.484375,
+    -(large + 0.515625),
+  ]
+  const result = pine.run({
+    source: '//@version=6\nindicator("ticks")\nplot(math.round_to_mintick(close))\n',
+    bars: prices.map((p, i): PineBar => [1.7e12 + i * 60_000, p, p, p, p, 10]),
+    intervalMs: 60_000,
+    ticker: 'T',
+    tick: 1,
+  })
+  if (!result.ok) throw new Error(JSON.stringify(result))
+  expect(result.plots[0]!.values).toEqual([2, 1, -1, mid + 1, mid, small + 1, large, -large - 1])
 })
