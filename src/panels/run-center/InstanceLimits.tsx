@@ -12,6 +12,7 @@ import {
   capFieldName,
   SIZE_FIELDS,
   drawdownHelp,
+  noLineText,
   engineTooOld,
   changedCaps,
   expectedCaps,
@@ -33,12 +34,14 @@ export function InstanceLimits({
   strategy,
   now,
   store,
+  accountStop = null,
 }: {
   instance: EngineInstance
   /** 快照 strategies 里同一个实例的那一行。 */
   strategy: EngineStrategy | undefined
   now: number
   store: EngineStore
+  accountStop?: string | null
 }) {
   const { t } = useLingui()
   const [notice, setNotice] = useState<Notice>(null)
@@ -66,7 +69,9 @@ export function InstanceLimits({
       {instance.drawdown === undefined ? (
         <p className="kc-run-note-inline is-warn">{t`引擎版本旧，不支持回撤线`}</p>
       ) : (
-        <div>{instance.drawdown?.stop != null ? t`回撤线 ${amount(instance.drawdown.stop)}` : t`没有回撤线`}</div>
+        <div>
+          {instance.drawdown?.stop != null ? t`回撤线 ${amount(instance.drawdown.stop)}` : noLineText(accountStop)}
+        </div>
       )}
       {instance.drawdown?.tripped && <p className="kc-run-note-inline is-warn">{t`回撤到线，只许减仓`}</p>}
       {strategy?.placesStop === false && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}

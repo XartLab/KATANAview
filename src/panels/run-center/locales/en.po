@@ -4045,8 +4045,6 @@ msgstr "No model available"
 msgid "没有可用的模型：{said}"
 msgstr "No model available: {said}"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-#: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/watch-model.ts
 msgid "没有回撤线"
 msgstr "No drawdown stop"
@@ -4058,6 +4056,10 @@ msgstr "No drawdown stop: {bare}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "没有回撤线：{unset}"
 msgstr "No drawdown stop: {unset}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没有回撤线：这个策略亏损再大也不会因回撤而暂停。原来设的线不会带过来，请重新填。"
+msgstr "No drawdown stop: this strategy will not be paused for drawdown however much it loses. A line you set before is not carried over; enter it again."
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "没有回撤闸"
@@ -5026,6 +5028,10 @@ msgstr "Account drawdown hit the stop line; adding positions is stopped, reducin
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到警戒线"
 msgstr "Account drawdown hit the warning line"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "账户总回撤线 {accountStop}% 仍在：碰线只挡加仓，不平仓。"
+msgstr "The account drawdown line of {accountStop}% still applies: at the line it only blocks new entries and closes nothing."
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "账户权益"

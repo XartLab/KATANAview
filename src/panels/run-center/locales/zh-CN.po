@@ -4045,8 +4045,6 @@ msgstr "没有可用的模型"
 msgid "没有可用的模型：{said}"
 msgstr "没有可用的模型：{said}"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-#: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/watch-model.ts
 msgid "没有回撤线"
 msgstr "没有回撤线"
@@ -4058,6 +4056,10 @@ msgstr "没有回撤线：{bare}"
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "没有回撤线：{unset}"
 msgstr "没有回撤线：{unset}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没有回撤线：这个策略亏损再大也不会因回撤而暂停。原来设的线不会带过来，请重新填。"
+msgstr "没有回撤线：这个策略亏损再大也不会因回撤而暂停。原来设的线不会带过来，请重新填。"
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "没有回撤闸"
@@ -5026,6 +5028,10 @@ msgstr "账户回撤到停止线，已停止加仓；减仓和止损照常"
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到警戒线"
 msgstr "账户回撤到警戒线"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "账户总回撤线 {accountStop}% 仍在：碰线只挡加仓，不平仓。"
+msgstr "账户总回撤线 {accountStop}% 仍在：碰线只挡加仓，不平仓。"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "账户权益"

@@ -7,7 +7,7 @@ import { type EngineView } from '@katanaview/market/wire/engine'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { createRecordFileStorage } from './instance-records.ts'
-import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
+import { createEngineBridge, engineFromEnv, type EngineBridge } from './nautilus-bridge.ts'
 
 // 回撤线归引擎以后服务还管的两件事（到线叫停一次、启动时要求的线没到位就拦）和交易锁（ADR 0042 第 4 条）：对着假引擎桥（真的本机 WebSocket）验证。
 
@@ -124,6 +124,36 @@ describe('启动时的回撤线', () => {
     await mkdir(path) // 档案的位置被一个目录占着：改名改不过去
     expect(await bridge!.create(START)).toMatchObject({ ok: false, error: 'limits_unsaved' })
     expect(sentTypes()).not.toContain('instance.create')
+  })
+})
+
+describe('升级', () => {
+  it('主线格式的旧档案（engine-budgets.json）升级后启动时要求的限额仍在：松了的实例照样暂停', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'katana-limits-'))
+    const demand = { maxNotional: '500', maxPositionNotional: null, drawdownStop: null }
+    await writeFile(
+      join(dir, 'engine-budgets.json'),
+      JSON.stringify({
+        format: 1,
+        scope: null,
+        instances: [{ id: 'trend-btc', maxNotional: '500' }],
+        starts: [],
+        demands: [{ id: 'trend-btc', demand, proposed: {}, launch: null }],
+      }),
+    )
+    fake = await startFakeEngine()
+    fake.push(bridgeFrame())
+    const engine = engineFromEnv({ KATANA_ENGINE_URL: fake.url }, () => {}, dir).engine!
+    let view: EngineView | undefined
+    engine.watch((next) => (view = next))
+    try {
+      await until(() => sentTypes().includes('instance.pause'))
+      expect(view?.records?.['trend-btc']?.limitsMissing).toEqual([
+        { field: 'maxNotional', required: '500', actual: null },
+      ])
+    } finally {
+      engine.close()
+    }
   })
 })
 

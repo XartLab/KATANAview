@@ -915,6 +915,16 @@ export function sameLock(seen: EngineLock, latest: readonly EngineLock[] | undef
   return now && now.token === seen.token && now.why === seen.why && now.effect === seen.effect ? now : null
 }
 
+/** 没设回撤线的后果；accountStop 是账户总回撤线（百分数），没有这道闸是 null。 */
+export const noLineText = (accountStop: string | null): string =>
+  t`没有回撤线：这个策略亏损再大也不会因回撤而暂停。原来设的线不会带过来，请重新填。` +
+  (accountStop === null ? '' : t`账户总回撤线 ${accountStop}% 仍在：碰线只挡加仓，不平仓。`)
+
+/** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。 */
+export const accountStopOf = (
+  gate: { stopPct: string | null; missing: readonly string[] } | undefined,
+): string | null => (gate && gate.missing.length === 0 ? gate.stopPct : null)
+
 /** 到线会怎样。引擎只许减仓、撤加仓单；撤单那一步本机服务另外叫一次暂停兜着。 */
 export const drawdownHelp = (): string =>
   t`回撤线填金额，不是百分数。实例盈亏从高点回落到它：引擎只许这个实例减仓、撤掉没成交的加仓单，服务同时叫它暂停。解锁后才能再加仓，暂停的还要点「恢复」。`

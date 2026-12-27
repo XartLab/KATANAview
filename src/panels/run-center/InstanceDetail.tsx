@@ -6,7 +6,7 @@ import type { EngineStore } from '../../connections/service/engine'
 import type { InstanceAlert } from './instance-alerts'
 import { InstanceLimits } from './InstanceLimits'
 import { InstancePositions } from './InstancePositions'
-import { instanceNotes, quoteCurrencyOf, versionLabel } from './run-center-model'
+import { instanceNotes, quoteCurrencyOf, versionLabel, accountStopOf } from './run-center-model'
 import { blindTexts, drawdownText, type WatchRow } from './watch-model'
 
 /** 下面几块自己会写整句的提醒，上面就不再列一遍。 */
@@ -54,7 +54,13 @@ export function InstanceDetail({
       </Block>
       <Block title={t`单笔和仓位限额`}>
         {strategy?.limits === undefined && <small>{t`引擎没报`}</small>}
-        <InstanceLimits instance={instance} strategy={strategy} now={now} store={store} />
+        <InstanceLimits
+          instance={instance}
+          strategy={strategy}
+          now={now}
+          store={store}
+          accountStop={accountStopOf(snapshot.engine.drawdownGate)}
+        />
       </Block>
       <Block title={t`持仓`}>
         <InstancePositions

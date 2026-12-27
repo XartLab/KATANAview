@@ -49,6 +49,7 @@ import {
   scopedTo,
   sideName,
   stateName,
+  accountStopOf,
   workingOrders,
   versionLabel,
 } from './run-center-model'
@@ -436,6 +437,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           research={research}
           exec={attachTo.engine.exec}
           linesSupported={attachTo.engine.locks !== undefined}
+          accountStop={accountStopOf(attachTo.engine.drawdownGate)}
           onCreated={created}
           onOpenChange={(open) => {
             setAttaching(open)

@@ -46,6 +46,7 @@ import {
   createUnanswered,
   engineTooOld,
   limitsNotApplied,
+  noLineText,
   researchPrefill,
   suggestInstanceName,
   type ParamDraft,
@@ -71,6 +72,7 @@ export function AttachStrategyForm({
   live,
   exec,
   linesSupported,
+  accountStop = null,
   research,
   onCreated,
 }: {
@@ -87,6 +89,8 @@ export function AttachStrategyForm({
   exec: string
   /** 引擎认不认回撤线；false 是旧引擎。 */
   linesSupported: boolean
+  /** 账户总回撤闸的线（百分数）；没有是 null。 */
+  accountStop?: string | null
   research: StrategyRunDraft | null
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
@@ -587,7 +591,7 @@ export function AttachStrategyForm({
                     {t`当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。`}
                   </p>
                 ) : noLine ? (
-                  <p className="kc-run-note-inline is-warn">{t`没有回撤线`}</p>
+                  <p className="kc-run-note-inline is-warn">{noLineText(accountStop)}</p>
                 ) : (
                   <p className="kc-run-note-inline">{drawdownHelp()}</p>
                 )}

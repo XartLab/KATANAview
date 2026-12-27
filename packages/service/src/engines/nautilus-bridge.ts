@@ -125,12 +125,12 @@ export function engineUrlFromEnv(env: Record<string, string | undefined>): strin
 export function engineFromEnv(
   env: Record<string, string | undefined>,
   log: EngineBridgeOptions['log'],
-  /** 启动时要求的限额存在数据目录下的 engine-records.json，运行记录在 engine-history/；没有数据目录，要求只在内存里、运行记录不记。 */
+  /** 启动时要求的限额存在数据目录下的 engine-budgets.json，运行记录在 engine-history/；没有数据目录，要求只在内存里、运行记录不记。 */
   dataDir: string | undefined,
 ): { engine?: EngineBridge } {
   const url = engineUrlFromEnv(env)
   if (!url) return {}
-  const recordStorage = dataDir ? createRecordFileStorage(join(dataDir, 'engine-records.json')) : undefined
+  const recordStorage = dataDir ? createRecordFileStorage(join(dataDir, 'engine-budgets.json')) : undefined
   const bridge = createEngineBridge({ url, log, recordStorage })
   if (!dataDir) return { engine: bridge }
   const history = createEngineHistory({ dir: join(dataDir, 'engine-history'), watch: bridge.watch, log })
