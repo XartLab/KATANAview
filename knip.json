@@ -30,7 +30,8 @@
         "scripts/audit-issue-convergence.mjs",
         "src/panels/kit/paint/zero-copy-ring.ts",
         "src/panels/kit/paint/worker-telemetry.ts",
-        "src/panels/kit/paint/worker-accel-bridge.ts"
+        "src/panels/kit/paint/worker-accel-bridge.ts",
+        "src/panels/kit/rfq/index.ts"
       ],
       "ignore": [
         "design/**",

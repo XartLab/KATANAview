@@ -192,6 +192,30 @@ module.exports = {
       to: { path: '^(src|packages/(?!volume-field/))' },
     },
     {
+      name: 'rfq-core-standalone',
+      severity: 'error',
+      comment:
+        '机构 RFQ 纯领域包（packages/rfq-core，#2629）：只可依赖 @katanaview/domain-primitives，不依赖应用、服务、执行或图表包。',
+      from: { path: '^packages/rfq-core/' },
+      to: { path: '^(src|packages/(?!rfq-core/|domain-primitives/))' },
+    },
+    {
+      name: 'options-standalone',
+      severity: 'error',
+      comment:
+        '期权与波动率曲面纯计算包（packages/options，#2448）：零外部包依赖，不依赖应用或任何其他 workspace 包。',
+      from: { path: '^packages/options/' },
+      to: { path: '^(src|packages/(?!options/))' },
+    },
+    {
+      name: 'options-wasm-standalone',
+      severity: 'error',
+      comment:
+        '期权与定量计算 WASM 桥接包（packages/options-wasm，#2442）：零外部包依赖，不依赖应用或任何其他 workspace 包。',
+      from: { path: '^packages/options-wasm/' },
+      to: { path: '^(src|packages/(?!options-wasm/))' },
+    },
+    {
       name: 'data-engine-standalone',
       severity: 'error',
       comment:
@@ -229,6 +253,14 @@ module.exports = {
         '注意力包不引入 Node 内置模块（node:*）：浏览器与本机服务的 Node 进程加载同一份打分代码（决策记录 0057）。测试文件可以。' +
         '（DOM / Node 的全局变量依赖规则看不见，由 scripts/execution-purity.test.ts 扫描。）',
       from: { path: '^packages/attention/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'rfq-options-no-node-builtins',
+      severity: 'error',
+      comment:
+        'RFQ、期权纯计算与 WASM 桥接包不引入 Node 内置模块（node:*），保证浏览器与服务端共享同一套纯域逻辑。测试文件可以。',
+      from: { path: '^packages/(rfq-core|options|options-wasm)/src/', pathNot: '\\.test\\.ts$' },
       to: { dependencyTypes: ['core'] },
     },
     {
