@@ -462,6 +462,7 @@ fn order(kind: OrderKind, id: String) -> Order {
         profit_ticks: None,
         loss_ticks: None,
         sequence: 0,
+        partial_fills: Vec::new(),
         comment: String::new(),
         comment_profit: None,
         comment_loss: None,

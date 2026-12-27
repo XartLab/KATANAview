@@ -31,9 +31,11 @@ Pine Script v6 引擎，编成 WebAssembly。传脚本和 K 线，回诊断或�
 - `upstream/src/pine/debug/expression.rs`：`CALL_SITE_BASE` 原来是 `1 << 40`（`usize`），32 位的 wasm 上溢出编不过，改成按指针宽度取 40 或 30。
 - 保证金与亏光（#3254 的 Pine 一路，规则与出处见 `docs/architecture/adr/0066-pine-margin-and-ruin.md`）：`upstream/src/pine/strategy/broker.rs` 加了入场资金检查、Margin call 强平、权益到 0 就停；`strategy/mod.rs` 的设置加 `margin_long`、`margin_short`，报告加 `ruin`、`rejected`；`compiler/mod.rs` 读这两个参数，并把 `strategy()` 的 12 个设置参数一起在编译期算（字面量、常量、`math.*`、`input.*` 默认值），算不出的给 PINE7010 警告；`check/ignored_features.rs` 去掉「没有保证金模型」的提醒。`strategy.margin_liquidation_price` 还没接。
 - 时钟：`upstream/` 里用 `std::time::Instant`、`SystemTime` 的文件（超时、性能分析、`timenow`）改成 `crate::clock`（`src/clock.rs`，我们写的）。原生目标还是 `std` 的；`wasm32-unknown-unknown` 上由宿主给（`katana.now_ms`、`katana.epoch_ms`）。
-- `ta.macd` 读用户传的三个长度（2026-12-27 改）：`builtins/ta/mod.rs` 加 `evaluate_macd`，`runtime/call_routes.rs` 的 `ta_table_call` 对 `ta.macd` 取 `fast_length`、`slow_length`、`signal_length` 交给它；上游的 `evaluate` 没有地方带三个长度，永远按 12 / 26 / 9 算（`MACD_FAST` 等常量已删）。算法不变（前 N 个值的简单平均作种子），仍是每根从头重算（5000 根约 0.5 秒、10000 根约 2 秒，2026-11-19 量，这次没重量）。
-- `ta.supertrend` 照 Pine 手册重写（同日）：交回 `[supertrend, direction]` 两个值（方向 -1 是上升、线在价格下方；上游只回一个值）；ATR 是 `ta.atr`（真实波幅的 RMA，前 `atrPeriod` 根的简单平均作种子，之前是 na），不是上游的「第一根的真实波幅起算」；第一根有值的 K 线方向算 1（下降）。`src/analysis/pine/ta-reference.test.ts` 对着手册的定义逐根比。
-- `upstream/src/model/pine/bundled/macd.pine`：把 `ta.macd(source, fastLength, slowLength, signalLength)` 换成 `ta.ema` 拼的三行（上游的 `ta.macd` 每根重算是平方的；拼法是线性的）。`ta.macd` 本身的长度问题已修，这里保留是为了速度。
+- `ta.*` 的具名参数按 Pine 形参名绑定（`builtins/ta/call.rs`、`runtime/call_routes.rs`）。例如 `ta.macd(source=close, slowlen=26, fastlen=12, siglen=9)` 与 `ta.macd(close, 12, 26, 9)` 等价。
+- `builtins/ta/mod.rs` 为每个 `ta.macd` 调用保留三条 EMA 的状态。每根只推进一次，前 N 个有效值的简单平均仍作种子。遇到 `na` 时三条输出保持上次的值，信号线不重复计入上一根。自带 MACD 指标也直接用 `ta.macd`。
+- `ta.supertrend` 按根更新真实波幅的 RMA 和上下轨。前 `atrPeriod - 1` 根返回 `[na, 1]`，第 `atrPeriod` 根用简单平均初始化 ATR，方向为 1。方向 −1 表示上升。旧脚本的 `plot(ta.supertrend(...))` 画趋势线，解构时仍返回 `[线, 方向]`。
+- **用户脚本的历史成交可能变化。** `strategy/broker.rs` 按 [Pine 止损及止损限价规则](https://www.tradingview.com/pine-script-docs/concepts/strategies/#stop-and-stop-limit-orders) 处理挂单时已经触价的止损。买入时收盘价大于等于触发价、卖出时小于等于触发价，纯止损单在下一根开盘成交，即使反向跳空也不再等触价。`strategy.entry` 和 `strategy.order` 同时给 `stop`、`limit` 时只激活限价单，未达到限价不成交。`strategy.exit` 的止损与止盈是两个独立条件，已持仓的止损同样在下一根开盘执行，尚未入场的仓位不继承入场前的触发。
+- 同一开盘有多张已触价的止损限价单时，引擎会逐张处理激活和成交。`strategy.exit` 对同名的多笔持仓部分平仓时，按入场单序号分别记录已平的份额。比如两笔各 2 手的持仓设置 `qty_percent=50`，触发后各平 1 手。
 - `src/model/alert.rs` 是替身，不是上游文件：上游的 `model::alert::message` 连着整套告警模型。现在 `alert()` 的消息原样交回，`{{ticker}}` 这类占位符不展开。
 - `src/model/indicators.rs` 是替身：只有自带指标用到的 `Family` 枚举（照上游原样），上游目录的其余部分连着它的内置指标与脚本库。
 - `src/lib.rs`、`src/output.rs`、`src/editor.rs`、`src/model/*.rs` 是我们写的：把上游文件按它的模块路径接成一个 crate，加一层导出（`pine_alloc`、`pine_run`、`pine_bundled`、`pine_free`、`pine_free_result`）；`output.rs` 把上游的输出类型手写映射成 JSON（上游类型没有 serde）。

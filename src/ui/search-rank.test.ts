@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vite-plus/test'
 import { rankOption } from './search-rank'
 
 describe('rankOption', () => {
+  it('保留 cmdk 的连字符、跨字段和别名匹配', () => {
+    expect(rankOption(['BTC-USDT-SWAP'], [], 'BTC USDT')).toBeGreaterThan(0)
+    expect(rankOption(['半导体'], ['pt01801081'], '半导体 pt01801081')).toBeGreaterThan(0)
+    expect(rankOption(['现货'], ['BTC-USDT'], '现货 BTC USDT')).toBeGreaterThan(0)
+  })
+
   it('完全相同 > 开头 > 词开头 > 包含 > 模糊 > 不匹配', () => {
     const exact = rankOption(['RSI'], [], 'rsi')
     const prefix = rankOption(['RSI Strategy'], [], 'rsi')
@@ -19,7 +25,7 @@ describe('rankOption', () => {
 
   it('中英文名各算各的，取高的；空搜索都留着', () => {
     expect(rankOption(['RSI 策略', 'RSI Strategy'], [], 'RSI Strategy')).toBe(1)
-    expect(rankOption(['RSI 策略', 'RSI Strategy'], [], '策略')).toBeGreaterThan(0.5)
+    expect(rankOption(['RSI 策略', 'RSI Strategy'], [], '策略')).toBeGreaterThan(rankOption(['旧策略'], [], '策略'))
     expect(rankOption(['x'], [], '  ')).toBe(1)
   })
 

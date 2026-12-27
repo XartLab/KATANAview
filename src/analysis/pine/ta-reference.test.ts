@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs'
 import { loadPine, type PineBar } from '@katanaview/pine-wasm'
 import { describe, expect, it } from 'vite-plus/test'
 
-// ta.macd 与 ta.supertrend 对着 Pine 官方参考手册的定义，在同一份 K 线上逐根对数。
-// 参考实现是照手册写的另一份（这里的 JS），不是引擎的代码。
+// 用独立的 JS 实现逐根核对引擎的 MACD（SMA 起步）和 Pine 手册中的 Supertrend。
 
 const wasm = readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url))
 
@@ -31,7 +30,7 @@ async function lines(body: string, names: string[]): Promise<Series[]> {
   return names.map((n) => result.plots.find((plot) => plot.title === n)!.values)
 }
 
-/** Pine 的 ta.ema：前 length 个有值的点取简单平均作第一个值，之后 alpha = 2 / (length + 1)。 */
+/** 本引擎的 EMA 用前 length 个有效值的简单平均起步，之后 alpha = 2 / (length + 1)。 */
 function ema(values: Series, length: number): Series {
   const out: Series = values.map(() => null)
   let sum = 0
@@ -69,12 +68,27 @@ function expectSame(got: Series, want: Series, label: string) {
 }
 
 describe('ta.macd', () => {
+  it('连续 na 不重复推进信号线，恢复后与删去缺口一致', async () => {
+    const [m, s, h] = await lines('[m,s,h] = ta.macd(bar_index == 5 or bar_index == 6 ? na : close, 2, 3, 2)', [
+      'm',
+      's',
+      'h',
+    ])
+    const values = BARS.map((bar, i) => (i === 5 || i === 6 ? null : bar[4]))
+    const fast = ema(values, 2)
+    const slow = ema(values, 3)
+    const macd = fast.map((v, i) => (v === null || slow[i] === null || values[i] === null ? null : v - slow[i]!))
+    const signal = ema(macd, 2)
+    for (const line of [m!, s!, h!]) expect(line.slice(5, 7)).toEqual([line[4], line[4]])
+    expectSame(s!.slice(7), signal.slice(7), 'signal')
+  })
+
   const close = BARS.map((bar) => bar[4])
   for (const [fast, slow, signal] of [
     [12, 26, 9],
     [5, 35, 5],
   ] as const)
-    it(`${fast}/${slow}/${signal} 与手册定义逐根一致`, async () => {
+    it(`${fast}/${slow}/${signal} 与 SMA 起步的参考值逐根一致`, async () => {
       const [m, s, h] = await lines(`[m, s, h] = ta.macd(close, ${fast}, ${slow}, ${signal})`, ['m', 's', 'h'])
       const f = ema(close, fast)
       const sl = ema(close, slow)
@@ -112,7 +126,7 @@ function supertrend(factor: number, length: number): { line: Series; direction: 
         ? tr.slice(0, length).reduce((a, b) => a + b, 0) / length
         : (atr[i - 1]! * (length - 1) + tr[i]!) / length
   const line: Series = Array(n).fill(null)
-  const direction: Series = Array(n).fill(null)
+  const direction: Series = Array(n).fill(1)
   let upper = 0
   let lower = 0
   let prevUpper = 0
@@ -143,6 +157,17 @@ function supertrend(factor: number, length: number): { line: Series; direction: 
 }
 
 describe('ta.supertrend', () => {
+  it('预热期方向为 1、线为 na，直接 plot 与解构首项一致', async () => {
+    const [line, direction, scalar] = await lines('[st, dir] = ta.supertrend(3, 3)', [
+      'st',
+      'dir',
+      'ta.supertrend(3, 3)',
+    ])
+    expect(line!.slice(0, 2)).toEqual([null, null])
+    expect(scalar).toEqual(line)
+    expect(direction!.slice(0, 3)).toEqual([1, 1, 1])
+  })
+
   for (const [factor, length] of [
     [3, 10],
     [2, 7],

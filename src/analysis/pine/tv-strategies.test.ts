@@ -96,6 +96,15 @@ describe('TradingView 内置策略：手算第一笔', () => {
     })
   })
 
+  for (const id of ['tv-bollinger-directed', 'tv-bollinger'] as const) {
+    it(`${id}：收盘已穿过买入止损，反向跳空仍在开盘买入`, () => {
+      const bars: Bar[] = [10, 10, 9, 12, 7].map((c) => [c, c + 0.5, c - 0.5, c])
+      expect(run(id, bars, { length: 2, mult: 1 }).result.trades).toContainEqual(
+        expect.objectContaining({ entryBar: 4, entryPrice: 7, side: 'long' }),
+      )
+    })
+  }
+
   it('通道突破（长 2）：最高价越过前两根最高价 + 1 个最小价位才进多，成交价就是止损价；最低价越过下沿 − 1 个最小价位反手', () => {
     // 第 2 根收盘时：前两根（第 1、2 根）最高 12、最低 9.5 → 买入止损 12.01、卖出止损 9.49。
     // 第 3 根最高 12.5 ≥ 12.01（开 10.5 在止损价下，不跳空）→ 按 12.01 成交；
@@ -167,6 +176,25 @@ describe('TradingView 内置策略：手算第一笔', () => {
     })
   })
 
+  it('贪婪：加仓后两笔都按均价 11.93 止盈止损', () => {
+    const bars: Bar[] = [
+      [10, 11, 9, 10],
+      [11.5, 12, 11.2, 11.8],
+      [11.9, 11.98, 11.85, 11.95],
+      [11.96, 11.98, 11.91, 11.96],
+      [11.96, 12.01, 11.88, 11.96],
+    ]
+    for (const target of [12.03, 11.83]) {
+      const last: Bar = [11.96, Math.max(11.96, target + 0.01), Math.min(11.96, target - 0.01), target]
+      const trades = run('tv-greedy', [...bars, last]).result.trades
+      expect(trades.map((trade) => trade.entryPrice)).toEqual([11.9, 11.96])
+      for (const trade of trades) {
+        expect(trade.exitBar).toBe(5)
+        expect(trade.exitPrice).toBeCloseTo(target)
+      }
+    }
+  })
+
   it('MACD（2 / 3 / 2）：柱状图第 4 根起算，第 5 根由 0 转正进多、第 7 根转负反手', () => {
     // 收盘 10,10,10,10,12,14,12：下标 3 MACD = 0、信号 = 0、柱 0；
     // 下标 4：快 10 + 2 × 2/3 = 11.3333、慢 10 + 2 × 1/2 = 11，MACD 0.3333，信号 0.2222，柱 0.1111 > 0 → 进多；
@@ -184,16 +212,22 @@ describe('TradingView 内置策略：手算第一笔', () => {
     })
   })
 
-  it('动量（2）：动量与它的变化同为负才进空，同为正反手', () => {
+  it('动量（2）：低点下一跳进空，高点上一跳反手', () => {
     // 收盘 10,11,12,11,9,7,8,12,15；下标 4：动量 9 − 12 = −3、变化 −3 − 0 → 进空；
     // 下标 7：动量 12 − 7 = 5、变化 5 − (−1) = 6 → 进多。
     expect(first('tv-momentum', fromCloses([10, 11, 12, 11, 9, 7, 8, 12, 15]), { length: 2 })).toMatchObject({
       side: 'short',
       entryBar: 5,
-      entryPrice: 9,
+      entryPrice: 8.49,
       exitBar: 8,
-      exitPrice: 12,
+      exitPrice: 12.51,
     })
+  })
+
+  it('动量：未突破挂价且条件消失就撤单，之后越价也不成交', () => {
+    const bars = fromCloses([10, 10, 10, 12, 11.9, 14])
+    bars[4]![1] = 12.5
+    expect(run('tv-momentum', bars, { length: 2 }, 0.25).result.trades).toEqual([])
   })
 
   it('外包线：高点更高且低点更低，阳线进多、阴线反手进空，内包线不动', () => {

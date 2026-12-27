@@ -62,6 +62,7 @@ impl Default for StrategySettings {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct OpenTrade {
+    pub(super) entry_sequence: usize,
     pub entry_id: String,
     /// The `comment` of the order that opened it.
     pub entry_comment: String,

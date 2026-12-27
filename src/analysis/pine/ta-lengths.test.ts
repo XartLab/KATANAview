@@ -75,6 +75,32 @@ async function series(expr: string): Promise<(number | null)[][]> {
   return result.plots.map((plot) => plot.values)
 }
 
+describe('ta.* 具名参数换序与位置调用一致', () => {
+  for (const [positional, named] of [
+    [
+      '[m,s,h] = ta.macd(close, 2, 3, 2)\nm\ns\nh',
+      '[m,s,h] = ta.macd(source=close, slowlen=3, fastlen=2, siglen=2)\nm\ns\nh',
+    ],
+    ['[s,d] = ta.supertrend(2, 7)\ns\nd', '[s,d] = ta.supertrend(atrPeriod=7, factor=2)\ns\nd'],
+    ['ta.sar(0.01, 0.03, 0.2)', 'ta.sar(max=0.2, start=0.01, inc=0.03)'],
+    ['ta.crossover(close, open) ? 1 : 0', 'ta.crossover(source2=open, source1=close) ? 1 : 0'],
+    ['ta.pivothigh(close, 3, 2)', 'ta.pivothigh(close, rightbars=2, leftbars=3)'],
+    ['ta.sma(close, 5)', 'ta.sma(length=5, source=close)'],
+    ['ta.highest(5)', 'ta.highest(length=5)'],
+    ['ta.stoch(close, high, low, 7)', 'ta.stoch(length=7, low=low, source=close, high=high)'],
+    ['ta.stoch(close, high, low, 7)', 'ta.stoch(length=7, valley=low, source=close, peak=high)'],
+    ['[p,m,a] = ta.dmi(7, 3)\np\nm\na', '[p,m,a] = ta.dmi(adxSmoothing=3, diLength=7)\np\nm\na'],
+    ['[m,u,l] = ta.bb(close, 7, 2)\nm\nu\nl', '[m,u,l] = ta.bb(mult=2, series=close, length=7)\nm\nu\nl'],
+    ['ta.alma(close, 7, 0.5, 6)', 'ta.alma(sigma=6, offset=0.5, length=7, series=close)'],
+  ] as const) {
+    it(named.split('\n')[0]!, async () => {
+      const expected = await series(positional)
+      expect(expected.some((line) => line.some((v) => v !== null))).toBe(true)
+      expect(await series(named)).toEqual(expected)
+    })
+  }
+})
+
 describe('ta.* 读用户传的参数', () => {
   for (const [name, expr] of CASES)
     it(`${name}：长度 5 与 20 的输出不同`, async () => {

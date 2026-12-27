@@ -1,11 +1,8 @@
 //! `ta.*` indicators over the per-call-site history the session keeps, ported from
 //! `Builtins/PineTA.swift`. Pure: everything an indicator needs is in `State`.
 //!
-//! The session calls `evaluate` once per bar per call site. The state remembers every source value
-//! (`inputs`, `na` included) and every result (`results`), so windows are read off the history and
-//! the recursive averages (`ema`, `rma`) continue from the last result. Faithful quirks kept on
-//! purpose: `ta.variance` and `ta.stdev` are population statistics, and a window with any `na` yields
-//! `na`.
+//! Windowed functions keep input history. MACD and Supertrend keep only their running values.
+//! `ta.variance` and `ta.stdev` are population statistics, and a window with any `na` yields `na`.
 
 pub mod call;
 pub mod extra;
@@ -16,13 +13,11 @@ use crate::pine::runtime::value::RuntimeValue;
 /// What one call site remembers between bars.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
-    /// One entry per evaluation. Usually the indicator's value; for `ta.cross*` the
-    /// `[source, second]` pair, for `ta.macd` the `[macd, signal, histogram]` tuple.
+    /// One entry per evaluation for history-based functions. For `ta.cross*` the pair of inputs.
     pub results: Vec<RuntimeValue>,
     /// The source series, one entry per evaluation, `na` included.
     pub inputs: Vec<RuntimeValue>,
-    /// The bar's high, low and close, one entry per evaluation — the history `ta.sar` and
-    /// `ta.supertrend` read.
+    /// The bar history used by `ta.sar` and other price-based functions.
     pub highs: Vec<f64>,
     pub lows: Vec<f64>,
     pub closes: Vec<f64>,
@@ -30,8 +25,8 @@ pub struct State {
     pub seconds: Vec<RuntimeValue>,
     /// `ta.sar` state: `[sar, extreme point, acceleration, 1 when the SAR is below price]`.
     pub sar: Option<[f64; 4]>,
-    /// `ta.supertrend` state.
-    pub supertrend: Option<Supertrend>,
+    macd: [SeededEma; 3],
+    supertrend: Supertrend,
     /// Series a function derives from its inputs, with their own moving averages (`ta.kc`, `ta.tsi`).
     pub derived: Vec<extra::Derived>,
     /// `ta.pivot_point_levels` state: the period since the last anchor and the levels it last set.
@@ -42,6 +37,7 @@ pub struct State {
 /// the RMA of true range, and the previous close.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Supertrend {
+    seen: usize,
     pub upper: f64,
     pub lower: f64,
     pub direction: i8,
@@ -105,11 +101,18 @@ pub fn evaluate_macd(
     signal: i64,
     state: &mut State,
 ) -> RuntimeValue {
-    state.inputs.push(source.clone());
-    let count = |length: i64| usize::try_from(length).unwrap_or(0);
-    let result = macd(state, count(fast), count(slow), count(signal));
-    state.results.push(result.clone());
-    result
+    let [short, long, signal_ema] = &mut state.macd;
+    let sample = source.number();
+    let fast = short.advance(sample, fast);
+    let slow = long.advance(sample, slow);
+    let line = fast.zip(slow).map(|(a, b)| a - b);
+    // A gap holds the last tuple but does not feed that same line into the signal again.
+    let signal = signal_ema.advance(sample.and(line), signal);
+    RuntimeValue::Tuple(vec![
+        optional(line),
+        optional(signal),
+        optional(line.zip(signal).map(|(line, signal)| line - signal)),
+    ])
 }
 
 /// Evaluates `name` for the current bar and records the bar in `state`.
@@ -140,7 +143,6 @@ pub fn evaluate(
         "ta.rising" => trend(inputs, count, true),
         "ta.falling" => trend(inputs, count, false),
         "ta.mom" | "ta.roc" => momentum(inputs, count, name == "ta.roc"),
-        "ta.macd" => macd(state, 12, 26, 9),
         "ta.median" => statistic(inputs, count, median),
         "ta.range" => statistic(inputs, count, |values| {
             let high = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -332,73 +334,41 @@ fn advance_sar(
 /// bars, so `na` before that), bands clamped by the previous band, direction `-1` when the line is
 /// below price (uptrend) and `1` when above.
 fn evaluate_supertrend(state: &mut State, bar: &Kline, factor: f64, period: f64) -> RuntimeValue {
-    let previous_close = state.closes.last().copied();
-    let true_range = true_range(bar, previous_close);
+    let st = &mut state.supertrend;
+    let tr = true_range(bar, (st.seen > 0).then_some(st.close));
     let length = period.max(1.0) as usize;
-    let index = state.highs.len();
-    let atr = if index + 1 < length {
-        None
-    } else if let Some(supertrend) = state.supertrend {
-        Some((supertrend.atr * (length as f64 - 1.0) + true_range) / length as f64)
-    } else {
-        let earlier: f64 = (0..index)
-            .map(|i| {
-                let before = i.checked_sub(1).map(|j| state.closes[j]);
-                (state.highs[i] - state.lows[i])
-                    .max(before.map_or(0.0, |c| (state.highs[i] - c).abs()))
-                    .max(before.map_or(0.0, |c| (state.lows[i] - c).abs()))
-            })
-            .sum();
-        Some((earlier + true_range) / length as f64)
-    };
-    let result = match atr {
-        None => RuntimeValue::Tuple(vec![RuntimeValue::Na, RuntimeValue::Na]),
-        Some(atr) => {
-            let source = (bar.high + bar.low) / 2.0;
-            let basic_upper = source + factor * atr;
-            let basic_lower = source - factor * atr;
-            let (upper, lower) = match state.supertrend {
-                Some(supertrend) => (
-                    if basic_upper < supertrend.upper || supertrend.close > supertrend.upper {
-                        basic_upper
-                    } else {
-                        supertrend.upper
-                    },
-                    if basic_lower > supertrend.lower || supertrend.close < supertrend.lower {
-                        basic_lower
-                    } else {
-                        supertrend.lower
-                    },
-                ),
-                None => (basic_upper, basic_lower),
-            };
-            let direction: i8 = match state.supertrend {
-                None => 1,
-                Some(supertrend) if supertrend.direction == 1 => {
-                    if bar.close > upper { -1 } else { 1 }
-                }
-                Some(_) => {
-                    if bar.close < lower { 1 } else { -1 }
-                }
-            };
-            let value = if direction == -1 { lower } else { upper };
-            state.supertrend = Some(Supertrend {
-                upper,
-                lower,
-                direction,
-                atr,
-                close: bar.close,
-            });
-            RuntimeValue::Tuple(vec![
-                RuntimeValue::Float(value),
-                RuntimeValue::Float(f64::from(direction)),
-            ])
+    let previous_close = st.close;
+    st.close = bar.close;
+    st.seen += 1;
+    if st.seen <= length {
+        st.atr += tr;
+        if st.seen < length {
+            return RuntimeValue::Tuple(vec![RuntimeValue::Na, float(1.0)]);
         }
+        st.atr /= length as f64;
+    } else {
+        st.atr = (st.atr * (length as f64 - 1.0) + tr) / length as f64;
+    }
+    let mid = (bar.high + bar.low) / 2.0;
+    let upper = mid + factor * st.atr;
+    let lower = mid - factor * st.atr;
+    if st.seen == length || upper < st.upper || previous_close > st.upper {
+        st.upper = upper;
+    }
+    if st.seen == length || lower > st.lower || previous_close < st.lower {
+        st.lower = lower;
+    }
+    st.direction = match st.direction {
+        1 if bar.close > st.upper => -1,
+        -1 if bar.close >= st.lower => -1,
+        _ => 1,
     };
-    state.highs.push(bar.high);
-    state.lows.push(bar.low);
-    state.closes.push(bar.close);
-    result
+    let line = if st.direction == -1 {
+        st.lower
+    } else {
+        st.upper
+    };
+    RuntimeValue::Tuple(vec![float(line), float(f64::from(st.direction))])
 }
 
 /// True range: the widest of the bar's range and its gaps from the previous close.
@@ -842,42 +812,32 @@ fn cross(
 
 // MARK: MACD
 
-/// An exponential average seeded from the first `length` values.
-fn exponential_average(values: &[f64], length: usize) -> Option<f64> {
-    if length == 0 || values.len() < length {
-        return None;
-    }
-    let mut average = values[..length].iter().sum::<f64>() / length as f64;
-    for x in &values[length..] {
-        average = (2.0 * x + (length as f64 - 1.0) * average) / (length as f64 + 1.0);
-    }
-    Some(average)
+/// Pine MACD lengths are simple integers. Until seeded, `value` is the running sum.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct SeededEma {
+    seen: i64,
+    value: f64,
 }
 
-fn macd(state: &State, fast_length: usize, slow_length: usize, signal_length: usize) -> RuntimeValue {
-    let values: Vec<f64> = state
-        .inputs
-        .iter()
-        .filter_map(RuntimeValue::number)
-        .collect();
-    let fast = exponential_average(&values, fast_length);
-    let slow = exponential_average(&values, slow_length);
-    let line = fast.zip(slow).map(|(fast, slow)| fast - slow);
-    let mut line_history: Vec<f64> = state
-        .results
-        .iter()
-        .filter_map(|result| match result {
-            RuntimeValue::Tuple(parts) => parts.first().and_then(RuntimeValue::number),
-            _ => None,
-        })
-        .collect();
-    line_history.extend(line);
-    let signal = exponential_average(&line_history, signal_length);
-    RuntimeValue::Tuple(vec![
-        optional(line),
-        optional(signal),
-        optional(line.zip(signal).map(|(line, signal)| line - signal)),
-    ])
+impl SeededEma {
+    fn advance(&mut self, sample: Option<f64>, length: i64) -> Option<f64> {
+        if length <= 0 {
+            return None;
+        }
+        if let Some(x) = sample {
+            if self.seen < length {
+                self.value += x;
+                self.seen += 1;
+                if self.seen == length {
+                    self.value /= length as f64;
+                }
+            } else {
+                let n = length as f64;
+                self.value = (2.0 * x + (n - 1.0) * self.value) / (n + 1.0);
+            }
+        }
+        (self.seen == length).then_some(self.value)
+    }
 }
 
 /// `ta.linreg(source, length, offset)`: the least-squares line through the last `length` values,
@@ -1381,13 +1341,7 @@ mod tests {
         let mut state = State::default();
         let mut results = Vec::new();
         for value in &series {
-            results.push(evaluate(
-                "ta.macd",
-                &float(*value),
-                &RuntimeValue::Na,
-                0,
-                &mut state,
-            ));
+            results.push(evaluate_macd(&float(*value), 12, 26, 9, &mut state));
         }
         let parts = |result: &RuntimeValue| match result {
             RuntimeValue::Tuple(parts) => numbers(parts),
@@ -1625,16 +1579,14 @@ mod tests {
             kline(3, 13.0, 15.0, 15.0),
         ];
         let mut state = State::default();
-        for bar in &bars {
-            let value =
-                evaluate_price("ta.supertrend", &[float(3.0), float(10.0)], bar, &mut state);
-            let RuntimeValue::Float(supertrend) = value else {
+        for (i, bar) in bars.iter().enumerate() {
+            let value = evaluate_price("ta.supertrend", &[float(3.0), float(3.0)], bar, &mut state);
+            let RuntimeValue::Tuple(parts) = value else {
                 panic!("{value:?}");
             };
-            assert!(supertrend.is_finite());
+            assert_eq!(parts[0].number().is_some(), i >= 2);
+            assert_eq!(parts[1].number(), Some(1.0));
         }
-        // A steady uptrend keeps direction up (1), so the value is the lower band.
-        assert_eq!(state.supertrend.unwrap().direction, 1);
     }
 
     fn run_atr(bars: &[Kline], length: i64) -> Vec<Option<f64>> {

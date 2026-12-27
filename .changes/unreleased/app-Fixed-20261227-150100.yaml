@@ -1,4 +1,9 @@
 project: app
 kind: Fixed
-body: "**Pine ta.macd and ta.supertrend now follow their definitions.** ta.macd ignored its fast, slow and signal lengths and always used 12/26/9; it now uses the lengths you pass. ta.supertrend returned a single value; it now returns [supertrend, direction] (direction -1 in an uptrend, as in the Pine reference) and starts after atrPeriod bars like ta.atr does."
+body: >-
+  **Pine backtests can now fill previously missed stops in user scripts.**
+  If the price has reached the stop when the order is placed, a stop entry or an existing position's stop exit fills at the next open even after a gap back across the trigger. A stop-limit entry still respects the limit.
+  The broker processes all stop-limit activations at the open and applies partial exits once per matching entry.
+  Pine binds named ta.* arguments by name. MACD updates incrementally, respects all three lengths and skips missing samples. Supertrend reports direction 1 during warm-up and can again be plotted directly.
+  Switching strategies preserves custom scripts and parameter overrides. Greedy uses the average entry price for exits. Momentum places and cancels breakout stops.
 time: 2026-12-27T15:01:00Z

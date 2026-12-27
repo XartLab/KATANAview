@@ -6,7 +6,7 @@ use crate::pine::builtins::array::{Bound, new_array};
 use crate::pine::runtime::session::Session;
 use crate::pine::runtime::types::RuntimeContext;
 use crate::pine::runtime::value::RuntimeValue;
-use crate::pine::syntax::ast::Argument;
+use crate::pine::syntax::ast::{Argument, Expression};
 use crate::pine::syntax::token::{Diagnostic, DiagnosticCategory, SourceRange};
 
 fn number(bound: &Bound, name: &str, default: f64) -> f64 {
@@ -34,7 +34,7 @@ pub fn parameters(name: &str) -> Option<&'static [&'static str]> {
         "ta.valuewhen" => &["condition", "source", "occurrence"],
         "ta.mfi" => &["series", "length"],
         "ta.vwma" => &["source", "length"],
-        "ta.stoch" => &["source", "high", "low", "length"],
+        "ta.stoch" => &["source", "peak", "valley", "length"],
         "ta.wpr" => &["length"],
         "ta.kc" | "ta.kcw" => &["series", "length", "mult", "useTrueRange"],
         "ta.bbw" => &["series", "length", "mult"],
@@ -43,6 +43,33 @@ pub fn parameters(name: &str) -> Option<&'static [&'static str]> {
         "ta.pivot_point_levels" => &["type", "anchor", "developing"],
         _ => return None,
     })
+}
+
+/// Match all TA arguments to their Pine parameter slots. A named argument never fills
+/// an unrelated positional slot, even when optional parameters have been skipped.
+pub(crate) fn operands<'a>(
+    arguments: &'a [Argument],
+    parameters: &'a [&str],
+) -> impl Iterator<Item = (usize, &'a Expression)> {
+    arguments
+        .iter()
+        .enumerate()
+        .filter_map(move |(i, argument)| {
+            let slot = match argument.name.as_deref() {
+                None if i < parameters.len() => i,
+                None => return None,
+                Some(name) => {
+                    // Earlier scripts named the stochastic range inputs high and low.
+                    let name = match (parameters, name) {
+                        (["source", "peak", "valley", "length"], "high") => "peak",
+                        (["source", "peak", "valley", "length"], "low") => "valley",
+                        _ => name,
+                    };
+                    parameters.iter().position(|&param| param == name)?
+                }
+            };
+            Some((slot, &argument.value))
+        })
 }
 
 impl Session {
@@ -58,7 +85,10 @@ impl Session {
         let Some(parameters) = parameters(name) else {
             return Ok(None);
         };
-        let bound = self.bind_named(arguments, parameters, context)?;
+        let mut bound = Bound::default();
+        for (slot, expression) in operands(arguments, parameters) {
+            bound.insert(parameters[slot], self.eval(expression, context)?);
+        }
         let na = RuntimeValue::Na;
         let source = |key: &str| bound.get(key).unwrap_or(&na).clone();
         let key = self.site_key(site, context);
@@ -97,8 +127,8 @@ impl Session {
             "ta.vwma" => extra::vwma(&source("source"), length(&bound, "length"), &bar, state),
             "ta.stoch" => extra::stoch(
                 &source("source"),
-                &source("high"),
-                &source("low"),
+                &source("peak"),
+                &source("valley"),
                 length(&bound, "length"),
                 state,
             ),

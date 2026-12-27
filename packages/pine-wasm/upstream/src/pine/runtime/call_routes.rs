@@ -6,7 +6,7 @@
 use super::session::Session;
 use super::types::RuntimeContext;
 use super::value::RuntimeValue;
-use crate::pine::syntax::ast::{Argument, Route};
+use crate::pine::syntax::ast::{Argument, Expression, Route};
 use crate::pine::syntax::token::{Diagnostic, DiagnosticCategory, SourceRange};
 use crate::pine::{
     builtins::alert, builtins::math, builtins::strings, builtins::ta, outputs::drawings,
@@ -81,6 +81,20 @@ impl Session {
         strings::call(name, &values, range, self.mintick)
     }
 
+    /// Bind to stack slots in declaration order, evaluating each expression once in source order.
+    fn ta_args<const N: usize>(
+        &mut self,
+        arguments: &[Argument],
+        parameters: [&str; N],
+        context: &mut RuntimeContext,
+    ) -> Result<[RuntimeValue; N], Diagnostic> {
+        let mut values = [const { RuntimeValue::Na }; N];
+        for (slot, expression) in ta::call::operands(arguments, &parameters) {
+            values[slot] = self.eval(expression, context)?;
+        }
+        Ok(values)
+    }
+
     /// The `ta.*` functions `ta::evaluate` computes from one source and a length.
     pub(crate) fn ta_table_call(
         &mut self,
@@ -94,42 +108,38 @@ impl Session {
             "ta.lowest" | "ta.lowestbars" => Some("low"),
             _ => None,
         };
-        let uses_default_source = default_source.is_some()
-            && arguments.len() == 1
-            && !arguments
-                .iter()
-                .any(|argument| argument.name.as_deref() == Some("source"));
-        let (source, second) = if uses_default_source {
-            (
-                self.market(default_source.unwrap_or_default(), context)
-                    .unwrap_or(RuntimeValue::Na),
-                self.arg_value(arguments, 0, Some("length"), context)?,
-            )
-        } else {
-            (
-                self.arg_value(arguments, 0, Some("source"), context)?,
-                self.arg_value(
-                    arguments,
-                    1,
-                    Some(if name == "ta.macd" { "fast_length" } else { "length" }),
-                    context,
-                )?,
-            )
-        };
-        let length = second.int_value().unwrap_or(0);
         let key = self.site_key(site, context);
         if name == "ta.macd" {
-            let slow = self.arg_value(arguments, 2, Some("slow_length"), context)?;
-            let signal = self.arg_value(arguments, 3, Some("signal_length"), context)?;
-            let state = self.working.ta_states.entry(key).or_default();
+            let [source, fast, slow, signal] = self.ta_args(
+                arguments,
+                ["source", "fastlen", "slowlen", "siglen"],
+                context,
+            )?;
             return Ok(ta::evaluate_macd(
                 &source,
-                length,
+                fast.int_value().unwrap_or(0),
                 slow.int_value().unwrap_or(0),
                 signal.int_value().unwrap_or(0),
-                state,
+                self.working.ta_states.entry(key).or_default(),
             ));
         }
+        let [source, second] = if let Some(field) = default_source
+            && arguments.len() == 1
+            && arguments[0].name.as_deref() != Some("source")
+        {
+            let [length] = self.ta_args(arguments, ["length"], context)?;
+            [
+                self.market(field, context).unwrap_or(RuntimeValue::Na),
+                length,
+            ]
+        } else {
+            let params = match name {
+                "ta.cross" | "ta.crossover" | "ta.crossunder" => ["source1", "source2"],
+                _ => ["source", "length"],
+            };
+            self.ta_args(arguments, params, context)?
+        };
+        let length = second.int_value().unwrap_or(0);
         let state = self.working.ta_states.entry(key).or_default();
         Ok(ta::evaluate(name, &source, &second, length, state))
     }
@@ -161,7 +171,18 @@ impl Session {
         range: SourceRange,
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
-        let args = self.eval_args(arguments, context)?;
+        let mut args = self.eval_args(arguments, context)?;
+        // Older scripts plotted the single Supertrend line directly. Keep tuple destructuring intact.
+        if name == "plot" {
+            for (i, arg) in arguments.iter().enumerate() {
+                if (arg.name.as_deref() == Some("series") || (i == 0 && arg.name.is_none()))
+                    && matches!(&arg.value, Expression::Call { name, .. } if name == "ta.supertrend")
+                    && let RuntimeValue::Tuple(parts) = &mut args[i].value
+                {
+                    args[i].value = parts.swap_remove(0);
+                }
+            }
+        }
         let key = self.site_key(site, context);
         visuals::call(name, &args, key, &mut self.working, range)
     }
@@ -261,7 +282,12 @@ impl Session {
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
         if matches!(name, "ta.sar" | "ta.supertrend") {
-            let values = self.eval_all(arguments, context)?;
+            let values = if name == "ta.sar" {
+                self.ta_args(arguments, ["start", "inc", "max"], context)?
+            } else {
+                let [factor, period] = self.ta_args(arguments, ["factor", "atrPeriod"], context)?;
+                [factor, period, RuntimeValue::Na]
+            };
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate_price(name, &values, &context.bar, state));
@@ -290,19 +316,17 @@ impl Session {
             ));
         }
         if name == "ta.barssince" {
-            let condition = self.arg_value(arguments, 0, Some("condition"), context)?;
+            let [condition] = self.ta_args(arguments, ["condition"], context)?;
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate_barssince(&condition, state));
         }
         if name == "ta.vwap" {
-            let bound = self.bind_named(arguments, &["source", "anchor", "stdev_mult"], context)?;
-            let price = bound
-                .get("source")
-                .and_then(RuntimeValue::number)
-                .unwrap_or(context.bar.close);
-            let anchor = bound.get("anchor").and_then(RuntimeValue::bool);
-            let multiplier = bound.get("stdev_mult").and_then(RuntimeValue::number);
+            let [price, anchor, multiplier] =
+                self.ta_args(arguments, ["source", "anchor", "stdev_mult"], context)?;
+            let price = price.number().unwrap_or(context.bar.close);
+            let anchor = anchor.bool();
+            let multiplier = multiplier.number();
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate_vwap(
@@ -314,8 +338,7 @@ impl Session {
             ));
         }
         if name == "ta.dmi" {
-            let di = self.arg_value(arguments, 0, Some("diLength"), context)?;
-            let smoothing = self.arg_value(arguments, 1, Some("adxSmoothing"), context)?;
+            let [di, smoothing] = self.ta_args(arguments, ["diLength", "adxSmoothing"], context)?;
             let key = self.site_key(site, context);
             return Ok(ta::evaluate_dmi(
                 &mut self.working.ta_states,
@@ -326,15 +349,14 @@ impl Session {
             ));
         }
         if name == "ta.cum" {
-            let source = self.arg_value(arguments, 0, Some("source"), context)?;
+            let [source] = self.ta_args(arguments, ["source"], context)?;
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate_cum(&source, state));
         }
         if name == "ta.correlation" {
-            let first = self.arg_value(arguments, 0, Some("source1"), context)?;
-            let second = self.arg_value(arguments, 1, Some("source2"), context)?;
-            let length = self.arg_value(arguments, 2, Some("length"), context)?;
+            let [first, second, length] =
+                self.ta_args(arguments, ["source1", "source2", "length"], context)?;
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate_correlation(
@@ -345,7 +367,7 @@ impl Session {
             ));
         }
         if name == "ta.atr" {
-            let length = self.arg_value(arguments, 0, Some("length"), context)?;
+            let [length] = self.ta_args(arguments, ["length"], context)?;
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate_atr(
@@ -355,9 +377,8 @@ impl Session {
             ));
         }
         if name == "ta.bb" {
-            let source = self.arg_value(arguments, 0, Some("series"), context)?;
-            let length = self.arg_value(arguments, 1, Some("length"), context)?;
-            let multiplier = self.arg_value(arguments, 2, Some("mult"), context)?;
+            let [source, length, multiplier] =
+                self.ta_args(arguments, ["series", "length", "mult"], context)?;
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate_bb(
@@ -371,28 +392,16 @@ impl Session {
             let high = name == "ta.pivothigh";
             // `(source, leftbars, rightbars)`, or `(leftbars, rightbars)` reading the bar's own
             // high or low.
-            let positional = arguments.iter().filter(|a| a.name.is_none()).count();
-            let (source, left, right) = if positional >= 3
-                || arguments
-                    .iter()
-                    .any(|a| a.name.as_deref() == Some("source"))
-            {
-                (
-                    self.arg_value(arguments, 0, Some("source"), context)?,
-                    self.arg_value(arguments, 1, Some("leftbars"), context)?,
-                    self.arg_value(arguments, 2, Some("rightbars"), context)?,
-                )
+            let [source, left, right] = if arguments.len() == 3 {
+                self.ta_args(arguments, ["source", "leftbars", "rightbars"], context)?
             } else {
                 let own = if high {
                     context.bar.high
                 } else {
                     context.bar.low
                 };
-                (
-                    RuntimeValue::Float(own),
-                    self.arg_value(arguments, 0, Some("leftbars"), context)?,
-                    self.arg_value(arguments, 1, Some("rightbars"), context)?,
-                )
+                let [left, right] = self.ta_args(arguments, ["leftbars", "rightbars"], context)?;
+                [RuntimeValue::Float(own), left, right]
             };
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
@@ -405,13 +414,9 @@ impl Session {
             ));
         }
         if name == "ta.linreg" {
-            let bound = self.bind_named(arguments, &["source", "length", "offset"], context)?;
-            let source = bound.get("source").cloned().unwrap_or(RuntimeValue::Na);
-            let length = bound
-                .get("length")
-                .and_then(RuntimeValue::int_value)
-                .unwrap_or(0);
-            let offset = bound.get("offset").cloned().unwrap_or(RuntimeValue::Na);
+            let [source, length, offset] =
+                self.ta_args(arguments, ["source", "length", "offset"], context)?;
+            let length = length.int_value().unwrap_or(0);
             let key = self.site_key(site, context);
             let state = self.working.ta_states.entry(key).or_default();
             return Ok(ta::evaluate(name, &source, &offset, length, state));

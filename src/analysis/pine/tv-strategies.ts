@@ -2,7 +2,7 @@
 
 // TradingView 内置策略（对齐表 2.6）里规则公开、能照着写的那些：按帮助中心每篇「Definition」写的规则与参数自己写成 Pine v6，
 // 跑在 Pine 引擎（packages/pine-wasm，含 strategy.* 撮合：市价、stop、limit、反手、同一根里的成交顺序都是引擎的）上，
-// 不另写撮合。不是 TradingView 的 Pine 源码：帮助页给了代码的，只取规则与参数名；没给代码的（只有文字的），按文字的普通读法写成收盘后判断、下一根开盘市价进场。
+// 不另写撮合。只取公开规则、参数名与默认值，进场方式见各策略的来源说明。
 // 每个策略的出处、规则、默认值与我们的偏差，逐条记在 docs/parity/tradingview-strategies.md；没做的和原因也在那里。
 
 /** 「选择策略」里的四个分组：趋势、反转、突破、形态。 */
@@ -124,7 +124,8 @@ else
     strategy.cancel("Up")
 reversal = strategy.position_size > 0 ? gapDown : (strategy.position_size < 0 ? gapUp : false)
 if strategy.position_size != 0 and not reversal
-    strategy.exit("TPSL", profit=takeProfitTicks, loss=stopLossTicks)
+    tick = strategy.position_size > 0 ? syminfo.mintick : -syminfo.mintick
+    strategy.exit("TPSL", limit=strategy.position_avg_price + takeProfitTicks * tick, stop=strategy.position_avg_price - stopLossTicks * tick)
 else
     strategy.cancel("TPSL")
 `
@@ -142,16 +143,20 @@ if ta.crossunder(histogram, 0)
     strategy.entry("MacdSE", strategy.short)
 `
 
-/** length 根的价格变化为正、且比上一根更大进多；为负、且比上一根更小进空。 */
+/** 动量和变化同向时挂突破止损，每根按新高低点改价，条件失效时撤单。 */
 const MOMENTUM = `//@version=6
 strategy("Momentum Strategy", overlay=true)
 length = input.int(12, "Length")
 momentum = ta.mom(close, length)
 change = ta.mom(momentum, 1)
 if momentum > 0 and change > 0
-    strategy.entry("MomLE", strategy.long)
+    strategy.entry("MomLE", strategy.long, stop=high + syminfo.mintick)
+else
+    strategy.cancel("MomLE")
 if momentum < 0 and change < 0
-    strategy.entry("MomSE", strategy.short)
+    strategy.entry("MomSE", strategy.short, stop=low - syminfo.mintick)
+else
+    strategy.cancel("MomSE")
 `
 
 /** 最高价高于前一根、最低价低于前一根（外包线）：阳线进多，阴线进空。 */
