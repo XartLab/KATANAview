@@ -450,7 +450,7 @@ describe('价格先按最小跳动取整再比较（审查 3）', () => {
         [18.24, high, 18.24],
         [18, 18, 18],
       ])
-      const { rows } = exitTrial([t], b, pct(null), pct(5), { tick: 0.01 })
+      const { rows } = exitTrial([t], b, { unit: 'percent', value: null }, pct(5), { tick: 0.01 })
       expect(rows[0]!.outcome === 'target').toBe(high === 19.57)
     }
   })
