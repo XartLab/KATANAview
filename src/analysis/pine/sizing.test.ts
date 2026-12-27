@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { loadPine } from '@katanaview/pine-wasm'
 import { expect, it } from 'vite-plus/test'
-import { withEquitySizing } from './costs'
+import { verifyEquitySizing, withEquitySizing } from './costs'
 
 const source = `//@version=6
 strategy("Swing (1h)", overlay=true, initial_capital=10000)
@@ -37,4 +37,25 @@ it('只补真实策略声明，跳过多行字符串和注释里的声明', () =
     start + ', default_qty_type = strategy.percent_of_equity, default_qty_value = 50)\nplot(close)',
   )
   expect(withEquitySizing(prefix + 'indicator("A")')).toBeNull()
+})
+
+it('转义换行后的右括号仍是标题的一部分', () => {
+  const start = 'strategy("a\\\n) world",initial_capital=10000'
+  expect(withEquitySizing(start + ')')).toBe(
+    start + ', default_qty_type = strategy.percent_of_equity, default_qty_value = 50)',
+  )
+})
+
+it('引擎确认插入位置和改后的声明，拒绝修改其他参数或正文', async () => {
+  const pine = await loadPine(readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
+  const check = async (code: string) =>
+    pine.run({ source: code, bars: new Float64Array(), intervalMs: 60000, ticker: '', tick: 0.01 })
+  const original =
+    '//@version=6\ns="hello\nstrategy(fake)\nworld"\nstrategy("中\\\n) world",initial_capital=10000)\nplot(close)'
+  const next = withEquitySizing(original)!
+  expect(await verifyEquitySizing(original, next, check)).toBe(true)
+  expect(await verifyEquitySizing(original, next.replace('10000', '10'), check)).toBe(false)
+  expect(await verifyEquitySizing(original, next + ' ', check)).toBe(false)
+  const invalid = source + '\nplot('
+  expect(await verifyEquitySizing(invalid, withEquitySizing(invalid)!, check)).toBe(false)
 })

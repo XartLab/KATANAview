@@ -6,14 +6,29 @@
 
 type Range = { start: number; end: number }
 
-/** 逐个交出有内容的字符，整个字符串算一个；空白和注释跳过。 */
+/** 按引擎的词法跳过注释，把引号到配对引号视为一个词元。偏移保留原始 UTF-16 单位。 */
 function* tokens(source: string, { start, end }: Range): Generator<Range & { text: string }> {
-  const pattern = /\s+|\/\/.*|"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|[\w.]+|[^]/gy
-  pattern.lastIndex = start
-  while (pattern.lastIndex < end) {
-    const at = pattern.lastIndex
-    const text = pattern.exec(source)![0]
-    if (text.trim() !== '' && !text.startsWith('//')) yield { start: at, end: at + text.length, text }
+  let at = start
+  while (at < end) {
+    const from = at
+    const ch = source[at++]
+    if (!ch.trim()) continue
+    if (ch === '/' && source[at] === '/') {
+      const newline = source.indexOf('\n', at)
+      if (newline === -1) return
+      at = newline + 1
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      while (at < end) {
+        const next = source[at++]
+        if (next === ch) break
+        if (next === '\\' && at < end) at++
+      }
+    } else if (/[\w.]/.test(ch)) {
+      while (at < end && /[\w.]/.test(source[at])) at++
+    }
+    yield { start: from, end: at, text: source.slice(from, at) }
   }
 }
 

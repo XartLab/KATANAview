@@ -496,6 +496,10 @@ msgstr "代码、拼音首字母或名称…"
 msgid "代码已改，请先重新运行"
 msgstr "代码已改，请先重新运行"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "无法确认策略声明，仓位未改"
+msgstr "无法确认策略声明，仓位未改"
+
 #. placeholder {0}: label(shown)
 #: src/panels/kit/toolbar/GroupingTool.tsx
 msgctxt "tooltip"

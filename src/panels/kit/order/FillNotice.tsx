@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
-import { withEquitySizing } from '../../../analysis/pine/costs'
+import { verifyEquitySizing, withEquitySizing } from '../../../analysis/pine/costs'
 import { MAX_SCRIPT_CHARS } from '../../../analysis/script/definition'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../host'
-import { hasNewDraft } from '../run-script'
+import { checkPine, hasNewDraft } from '../run-script'
 import type { PanelInstance } from '../types'
 import { reportState } from './current-report'
 import { useReviewedRuns } from './trade-focus'
@@ -37,6 +37,7 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
   const fileId = layer.scriptId
   async function changeSize(script: string) {
     if (script.length > MAX_SCRIPT_CHARS) return t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`
+    if (!source || !(await verifyEquitySizing(source, script, checkPine))) return t`无法确认策略声明，仓位未改`
     if (fileId && source) {
       if (hasNewDraft(fileId, source)) return t`代码已改，请先重新运行`
       const edited = await host.scriptLibraryAction({ type: 'edit', id: fileId, previous: source, script })

@@ -496,6 +496,10 @@ msgstr "Code, pinyin initials or name…"
 msgid "代码已改，请先重新运行"
 msgstr "Code changed. Run it again first."
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "无法确认策略声明，仓位未改"
+msgstr "Could not verify the strategy declaration. Position size unchanged."
+
 #. placeholder {0}: label(shown)
 #: src/panels/kit/toolbar/GroupingTool.tsx
 msgctxt "tooltip"
