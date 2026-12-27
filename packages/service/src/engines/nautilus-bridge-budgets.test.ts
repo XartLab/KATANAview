@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { WebSocket } from 'ws'
 import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
 import type { InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
-import { createBudgetFileStorage, createInstanceBudgets } from './instance-budgets.ts'
+import {
+  createBudgetFileStorage,
+  createInstanceBudgets,
+  parseBudgetData,
+  type BudgetStorage,
+} from './instance-budgets.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 实例的额度与回撤线、交易锁（#1479，ADR 0042 第 2、3、4 条）：对着假引擎桥（真的本机 WebSocket）验证。
@@ -16,7 +22,7 @@ import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 const COOLDOWN = 24 * 3600_000 // 0021 的 COOLDOWN_MS
 const TTL = 7 * COOLDOWN // 0021 的 PENDING_TTL_MS
-const BUDGET: InstanceBudget = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const BUDGET: InstanceBudget = { drawdownStop: '100' }
 const DRAWDOWN_REASON = '回撤到线'
 const LOCK_REASON = '交易锁'
 
@@ -26,12 +32,13 @@ let dir: string | undefined
 afterEach(async () => {
   bridge?.close()
   bridge = undefined
-  await fake.close()
+  // 只读存档的用例不起假引擎
+  await fake?.close()
   if (dir) await rm(dir, { recursive: true, force: true })
   dir = undefined
 })
 
-async function setup(options: { path?: string; stopTimeoutMs?: number } = {}) {
+async function setup(options: { path?: string; storage?: BudgetStorage; stopTimeoutMs?: number } = {}) {
   fake = await startFakeEngine()
   const clock = { now: 1_800_000_000_000 }
   bridge = createEngineBridge({
@@ -40,6 +47,7 @@ async function setup(options: { path?: string; stopTimeoutMs?: number } = {}) {
     relax: RELAX_RULES,
     now: () => clock.now,
     ...(options.path ? { budgetStorage: createBudgetFileStorage(options.path) } : {}),
+    ...(options.storage ? { budgetStorage: options.storage } : {}),
   })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
@@ -64,6 +72,17 @@ const lossFrame = (pnl: string) =>
       },
     ],
   })
+
+describe('早先的存档', () => {
+  it('带最大仓位、单笔名义上限的旧存档照样读得出回撤线，两项丢掉；别的多余键仍当损坏', () => {
+    const file = (budget: object) =>
+      JSON.stringify({ format: 1, instances: { a: { record: { budget, pending: null }, riskPaused: null } } })
+    expect(
+      parseBudgetData(file({ maxPosition: '1', maxOrderNotional: '10', drawdownStop: '100' }))?.instances.a?.record,
+    ).toEqual({ budget: { drawdownStop: '100' }, pending: null })
+    expect(parseBudgetData(file({ drawdownStop: '100', other: '1' }))).toBeNull()
+  })
+})
 
 describe('额度：收紧立刻生效，放宽进冷却', () => {
   it('第一次设立刻生效；收紧立刻生效；放宽进待生效，旧额度继续管用，冷却后要确认，过 7 天作废', async () => {
@@ -105,7 +124,7 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
 
     // 过期作废：再放宽一次，7 天不确认
     const again = clock.now
-    await bridge!.setBudget('trend-btc', { ...loosen, maxPosition: '9' })
+    await bridge!.setBudget('trend-btc', { drawdownStop: '90' })
     clock.now = again + TTL
     expect(await bridge!.confirmBudget('trend-btc')).toMatchObject({
       ok: false,
@@ -123,29 +142,105 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     expect(await bridge!.setBudget('trend-btc', BUDGET)).toMatchObject({ ok: false })
   })
 
-  it('0042 实例已建但额度档案不可读时保留两份结果，不重复创建', async () => {
+  const START = {
+    catalogId: 'trend_donchian',
+    name: 'sol',
+    instrument: 'SOL-USDT-SWAP.OKX',
+    params: { risk: '10', entry_period: 5 },
+    maxNotional: '500',
+    maxPositionNotional: '2000',
+    budget: BUDGET,
+  }
+  const commands = () => fake.commands.map((command) => (command as { type: string }).type)
+
+  it('0042 额度档案读不出来或写不进去：不启动', async () => {
     dir = await mkdtemp(join(tmpdir(), 'katana-budgets-'))
     const path = join(dir, 'engine-budgets.json')
     await writeFile(path, '{ broken')
-    const { latest } = await setup({ path })
-    const result = await bridge!.create({
-      catalogId: 'trend_donchian',
-      name: 'sol',
-      instrument: 'SOL-USDT-SWAP.OKX',
-      params: { risk: '10', entry_period: 5 },
-      budget: BUDGET,
+    await setup({ path })
+    expect(await bridge!.create(START)).toMatchObject({
+      ok: false,
+      error: 'budget_unavailable',
+      message: expect.stringContaining('unreadable'),
     })
-    expect(result).toMatchObject({
-      ok: true,
+    expect(commands()).not.toContain('instance.create')
+    bridge!.close()
+    await fake.close()
+
+    await rm(path)
+    await setup({ path })
+    await mkdir(path) // 档案的位置被一个目录占着：改名改不过去
+    expect(await bridge!.create(START)).toMatchObject({ ok: false, error: 'budget_unavailable' })
+    expect(commands()).not.toContain('instance.create')
+  })
+
+  it('0042 启动以后回撤线才没存上：暂停实例，回报没存上和停住没有', async () => {
+    let saves = 0
+    const storage: BudgetStorage = {
+      load: () => ({ ok: true, data: null }),
+      // 头一次是启动前写要求的限额
+      save: () => {
+        saves += 1
+        if (saves > 1) throw new Error('disk full')
+      },
+    }
+    const { latest } = await setup({ storage })
+    expect(await bridge!.create(START)).toEqual({
+      ok: false,
+      error: 'budget_not_saved',
       id: 'Trend-sol',
-      budget: { ok: false, message: expect.stringContaining('unreadable') },
+      paused: true,
+      message: expect.stringContaining('disk full'),
     })
-    await until(() => latest().snapshot?.instances.some((item) => item.id === 'Trend-sol') === true)
-    expect(fake.commands).toEqual([
-      { type: 'catalog' },
-      expect.objectContaining({ type: 'instance.create', id: 'sol' }),
-    ])
-    expect(latest().budgets['Trend-sol']).toMatchObject({ budget: null, pending: null })
+    await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
+    expect(latest().budgets['Trend-sol']?.budget ?? null).toBeNull()
+  })
+
+  it('0042 回撤线没存上、引擎头一次没让暂停：下一帧再叫，直到停住', async () => {
+    let saves = 0
+    const save = () => {
+      saves += 1
+      if (saves === 2) fake.ack = { mode: 'fail', message: 'not ready' }
+      if (saves > 1) throw new Error('disk full')
+    }
+    const { clock, latest } = await setup({ storage: { load: () => ({ ok: true, data: null }), save } })
+    const created = bridge!.create(START)
+    const pauses = () => commands().filter((type) => type === 'instance.pause').length
+    await until(() => pauses() === 1)
+    fake.ack = { mode: 'ok' }
+    await until(() => {
+      clock.now += 500
+      fake.push(bridgeFrame({ instances: fake.instances }))
+      return pauses() > 1
+    })
+    expect(await created).toMatchObject({ error: 'budget_not_saved', paused: true })
+    await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
+  })
+
+  it('同名旧实例留下的额度不算新实例的：照这次填的记，一样的数也算存上', async () => {
+    const old = {
+      record: { budget: { drawdownStop: '100' }, pending: null },
+      riskPaused: { at: 1, drawdown: '100', line: '100' },
+    }
+    const storage: BudgetStorage = {
+      load: () => ({ ok: true, data: { format: 1, instances: { 'Trend-sol': old } } }),
+      save: () => {},
+    }
+    const { latest } = await setup({ storage })
+    expect(await bridge!.create(START)).toMatchObject({ ok: true, id: 'Trend-sol' })
+    expect(latest().budgets['Trend-sol']).toMatchObject({ budget: BUDGET, riskPaused: null })
+  })
+
+  it('改额度时写不进去：回失败，额度不变', async () => {
+    const save = () => {
+      throw new Error('disk full')
+    }
+    const { latest } = await setup({ storage: { load: () => ({ ok: true, data: null }), save } })
+    expect(await bridge!.setBudget('trend-btc', BUDGET)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('disk full'),
+    })
+    expect(latest().budgets['trend-btc']?.budget ?? null).toBeNull()
   })
 
   it('额度存进数据目录，重启（新建一座桥）还在；存档读不出来就不覆盖、不让改', async () => {
@@ -153,19 +248,21 @@ describe('额度：收紧立刻生效，放宽进冷却', () => {
     const path = join(dir, 'engine-budgets.json')
     const first = await setup({ path })
     await bridge!.setBudget('trend-btc', BUDGET)
-    await bridge!.setBudget('trend-btc', { ...BUDGET, maxPosition: '5' })
+    await bridge!.setBudget('trend-btc', { drawdownStop: '500' })
     expect(first.latest().budgets['trend-btc']?.pending).not.toBeNull()
     bridge!.close()
-    await fake.close()
+    // 只读存档的用例不起假引擎
+    await fake?.close()
 
     const second = await setup({ path })
     expect(second.latest().budgets['trend-btc']).toMatchObject({
       budget: BUDGET,
-      pending: { budget: { maxPosition: '5' } },
+      pending: { budget: { drawdownStop: '500' } },
     })
 
     bridge!.close()
-    await fake.close()
+    // 只读存档的用例不起假引擎
+    await fake?.close()
     await writeFile(path, '{ broken')
     await setup({ path })
     const refused = await bridge!.setBudget('trend-btc', BUDGET)
@@ -195,6 +292,25 @@ describe('回撤碰线：叫引擎暂停并记风控暂停（事后守）', () =
     fake.push({ ...lossFrame('-130'), instances: fake.instances })
     await until(() => latest().budgets['trend-btc']?.drawdown === '130')
     expect(fake.commands).toHaveLength(1)
+  })
+
+  it('先叫停再告诉别人：听的人看到这一帧时，指令已经发出去了', async () => {
+    await setup()
+    await bridge!.setBudget('trend-btc', BUDGET)
+    fake.push(lossFrame('0'))
+    const sent = vi.spyOn(WebSocket.prototype, 'send')
+    const before: number[] = []
+    const stop = bridge!.watch((view) => {
+      if (view.budgets['trend-btc']?.riskPaused)
+        before.push(
+          sent.mock.calls.filter(([text]) => typeof text === 'string' && text.includes('instance.pause')).length,
+        )
+    })
+    fake.push(lossFrame('-120'))
+    await until(() => before.length > 0)
+    stop()
+    sent.mockRestore()
+    expect(before[0]).toBe(1)
   })
 
   it('没设额度的、已经暂停的实例不管', async () => {
@@ -500,9 +616,12 @@ describe('有仓位没有浮动盈亏（引擎还没收到报价）', () => {
       log: (message) => logs.push(message),
     })
     budgets.set('trend-btc', BUDGET)
-    const observe = (...positions: ReturnType<typeof position>[]) =>
-      budgets.observe(engineSnapshotSchema.parse(bridgeFrame({ positions } as never)))
-    return { clock, logs, budgets, observe, state: () => budgets.states()['trend-btc']! }
+    const observe = (...positions: ReturnType<typeof position>[]) => {
+      const snapshot = engineSnapshotSchema.parse(bridgeFrame({ positions } as never))
+      budgets.recognize(snapshot)
+      return budgets.observe(snapshot)
+    }
+    return { clock, logs, budgets, observe, state: () => budgets.states(null)['trend-btc']! }
   }
 
   it('一个仓位没数、另一个亏过线：照样暂停', () => {
@@ -609,9 +728,92 @@ describe('交易锁', () => {
     expect(latest().lockStop).toMatchObject({ ok: true })
   })
 
+  it('回执 ok 不算停好：之后的快照里实例还在跑就不写停了，并列出是哪些；真停下的那一帧才算', async () => {
+    const { latest } = await setup()
+    // idle：回执说成功，状态没变（停机失败、实例仍是 running）
+    fake.ack = { mode: 'idle' }
+    await bridge!.tradeLocked('e1')
+    fake.push(bridgeFrame())
+    await until(() => latest().lockStop?.running.length === 1)
+    expect(latest().lockStop).toMatchObject({ ok: true, estopId: 'e1', stoppedAt: null, running: ['trend-btc'] })
+    // 实例停了、引擎自己还在跑：仍不算
+    const frame = bridgeFrame()
+    frame.instances = (frame.instances as object[]).map((item) => ({ ...item, state: 'paused' }))
+    fake.push(frame)
+    await until(() => latest().lockStop?.running.length === 0)
+    expect(latest().lockStop?.stoppedAt).toBeNull()
+    fake.push({ ...frame, engine: { ...(frame.engine as object), state: 'stopped' } })
+    await until(() => latest().lockStop?.stoppedAt != null)
+  })
+
+  it('连按两次：第二条停止等第一条有了结果才发，各记各的回执，第二条失败不会被第一条的成功盖掉', async () => {
+    const { views } = await setup()
+    fake.ack = { mode: 'silent' }
+    const first = bridge!.tradeLocked('e1')
+    const second = bridge!.tradeLocked('e2')
+    const stops = () => (fake.commands as { type: string }[]).filter((command) => command.type === 'stop').length
+    await until(() => stops() === 1)
+    const reply = (ok: boolean) => fake.send({ v: 2, type: 'ack', cmd: 'stop', ok, ...(ok ? {} : { message: 'no' }) })
+    const pauses = () => fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'trend-btc', ok: true })
+    pauses()
+    reply(true)
+    await first
+    await until(() => stops() === 2)
+    reply(false)
+    await second
+    const seen = views.flatMap((view) => (view.lockStop ? [`${view.lockStop.estopId} ${view.lockStop.ok}`] : []))
+    expect([...new Set(seen)]).toEqual(['e1 true', 'e2 false'])
+  })
+
+  it('第一条超时、回执迟到：不算到第二条头上，第二条自己的失败留得住', async () => {
+    const { latest } = await setup({ stopTimeoutMs: 300 })
+    fake.ack = { mode: 'silent' }
+    await bridge!.tradeLocked('e1')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e1', ok: false })
+    const second = bridge!.tradeLocked('e2')
+    await until(() => (fake.commands as { type: string }[]).filter((command) => command.type === 'stop').length === 2)
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: true })
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: false, message: 'cannot stop' })
+    await second
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, message: 'cannot stop' })
+  })
+
+  it('第二条也超时：等待时只来了第一条的成功，不当成第二条的；第二条的失败晚到也认得回来', async () => {
+    const { latest } = await setup({ stopTimeoutMs: 200 })
+    fake.ack = { mode: 'silent' }
+    await bridge!.tradeLocked('e1')
+    const second = bridge!.tradeLocked('e2')
+    await until(() => (fake.commands as { type: string }[]).filter((command) => command.type === 'stop').length === 2)
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: true })
+    await second
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, stoppedAt: null })
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: false, message: 'cannot stop' })
+    await until(() => latest().lockStop?.message === 'cannot stop')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false })
+  })
+
+  it('停过一次后引擎断开，再急停：请求没发出去，旧快照不能证明这一次停了', async () => {
+    const { latest } = await setup()
+    await bridge!.tradeLocked('e1')
+    await until(() => latest().lockStop?.stoppedAt != null)
+    await fake.close()
+    await until(() => latest().link === 'connecting')
+    await bridge!.tradeLocked('e2')
+    expect(latest().lockStop).toMatchObject({ estopId: 'e2', ok: false, stoppedAt: null })
+    fake = await startFakeEngine()
+  })
+
+  it('回执和已停的快照挤在一起到：不用再等下一帧就认出已停', async () => {
+    const { latest } = await setup()
+    await bridge!.tradeLocked('e1')
+    await until(() => latest().snapshot?.engine.state === 'stopped')
+    expect(latest().lockStop).toMatchObject({ running: [], stoppedAt: expect.any(Number) })
+  })
+
   it('桥不在：不抛错', async () => {
     const { latest } = await setup()
-    await fake.close()
+    // 只读存档的用例不起假引擎
+    await fake?.close()
     await until(() => latest().link === 'connecting')
     await expect(bridge!.tradeLocked()).resolves.toBeUndefined()
     fake = await startFakeEngine()

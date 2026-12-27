@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
 import { expect, openApp, test as base } from './journeys/okx'
@@ -62,8 +64,8 @@ const test = base.extend<{ engine: FakeEngine & { running: boolean }; engineRunn
     const engine = Object.assign(await startFakeEngine(), { running: engineRunning })
     engine.instances = []
     engine.catalog = catalog()
-    // 真引擎每秒推一帧；停推界面就算「没有回音」。
-    const beat = setInterval(() => engine.running && push(engine), 1000)
+    // 真引擎每 0.5 秒推一帧；停推界面就算「没有回音」。
+    const beat = setInterval(() => engine.running && push(engine), 500)
     await use(engine)
     clearInterval(beat)
     await engine.close()
@@ -71,60 +73,300 @@ const test = base.extend<{ engine: FakeEngine & { running: boolean }; engineRunn
   engineUrl: async ({ engine }, use) => use(engine.url),
 })
 
-/** 连上 OKX 行情、开回测面板、跑动量，点「启动」。 */
-async function startFromBacktest(page: Page) {
+/** 开回测面板、跑动量（OKX 公开行情不用先连）。图是模板带的 1 分钟，frame 先换周期。 */
+async function runBacktest(page: Page, frame?: string) {
   await openApp(page)
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
-  await report.getByRole('button', { name: '连接 OKX 行情' }).click()
+  if (frame) await page.getByRole('button', { name: frame, exact: true }).first().click()
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
-  await report.getByRole('button', { name: '启动', exact: true }).click({ timeout: 60_000 })
+  await expect(report.getByRole('button', { name: '启动', exact: true })).toBeEnabled({ timeout: 60_000 })
+  return report
+}
+
+/** 跑完动量，点「启动」。 */
+async function startFromBacktest(page: Page, frame?: string) {
+  const report = await runBacktest(page, frame)
+  await report.getByRole('button', { name: '启动', exact: true }).click()
 }
 
 const dialogOf = (page: Page) => page.getByRole('dialog', { name: '启动策略' })
+/** 回撤线要填数或选「不设」，表单不代填。 */
+const setDrawdown = (page: Page) => dialogOf(page).getByLabel('回撤线', { exact: false }).fill('100')
 const shot = (page: Page, name: string) =>
-  process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : Promise.resolve()
+  process.env.SHOTS
+    ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, animations: 'disabled' })
+    : Promise.resolve()
 
-test('backtest-start：引擎现在的版本能从回测启动，带上回测的本金与参数', async ({ page, engine, rig: _rig }) => {
+for (const [frame, bar] of [
+  [undefined, '1-MINUTE-LAST-EXTERNAL'],
+  // 5 分钟是图表的默认周期，存着的设置里省掉了它。
+  ['5m', '5-MINUTE-LAST-EXTERNAL'],
+  ['1h', '1-HOUR-LAST-EXTERNAL'],
+  // 日线就是引擎的默认值，不送。
+  ['D', undefined],
+] as const)
+  test(`backtest-start：引擎现在的版本能从回测启动，带上回测的本金、周期与参数（${bar ?? '日线'}）`, async ({
+    page,
+    engine,
+    rig: _rig,
+  }) => {
+    test.setTimeout(150_000)
+    await startFromBacktest(page, frame)
+    const dialog = dialogOf(page)
+    await expect(dialog).toContainText(`时间序列动量 · ${VERSION}`)
+    await shot(page, 'start-same-version')
+    await setDrawdown(page)
+    await dialog.getByRole('button', { name: '启动', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(engine.commands).toContainEqual(
+      expect.objectContaining({
+        type: 'instance.create',
+        catalog_id: 'crypto_tsmom',
+        instrument: 'BTC-USDT-SWAP.OKX',
+        params: expect.objectContaining({
+          lookback: 1,
+          vol_window: 2,
+          capital: '1000',
+        }),
+      }),
+    )
+    const sent = (engine.commands as { type: string; params?: { bar?: string } }[]).find(
+      (command) => command.type === 'instance.create',
+    )
+    expect(sent?.params?.bar).toBe(bar)
+    await expect(page.getByRole('region', { name: /^运行中心/ })).toContainText('ct_btc')
+    await shot(page, 'started')
+  })
+
+test('backtest-start：不能启动时按钮灰着、写明差什么，点旁边的按钮就补上，1 小时和 1 分钟带着自己的周期启动', async ({
+  page,
+  engine,
+  rig: _rig,
+}) => {
   test.setTimeout(150_000)
-  await startFromBacktest(page)
-  const dialog = dialogOf(page)
-  await expect(dialog).toContainText(`时间序列动量 · ${VERSION}`)
-  await shot(page, 'start-same-version')
-  await dialog.getByRole('button', { name: '启动', exact: true }).click()
-  await expect(dialog).toHaveCount(0)
+  const report = await runBacktest(page, '1h')
+  const start = report.getByRole('button', { name: '启动', exact: true })
+  const blockers = report.getByRole('list', { name: '还不能启动' })
+  await expect(blockers).toHaveCount(0)
+
+  // 离场规则引擎没有：说明白，一下清掉。填滑点不拦。
+  await report.getByRole('button', { name: '回测参数' }).click()
+  for (const [name, value] of [
+    ['止损（持仓成本下方 %）', '3'],
+    ['滑点（最小价位的跳数）', '2'],
+  ] as const) {
+    const box = report.getByRole('spinbutton', { name })
+    await box.fill(value)
+    await box.press('Enter')
+  }
+  await expect(start).toBeDisabled()
+  await expect(blockers).toContainText('引擎没有止损、止盈和最长持有')
+  await shot(page, 'blocked-exits')
+  await blockers.getByRole('button', { name: '清掉离场规则' }).click()
+  await expect(blockers).toHaveCount(0, { timeout: 30_000 })
+  await expect(start).toBeEnabled()
+  await expect(report.locator('[data-costs]')).toContainText('滑点 2 跳')
+
+  // 参数优化页上也在，灰着，说明用哪组。
+  await report.getByRole('button', { name: '参数优化' }).click()
+  await expect(start).toBeDisabled()
+  await expect(report.getByText('启动用的是图上那组参数')).toBeVisible()
+  await report.getByRole('button', { name: '权益与回撤' }).click()
+
+  // OKX 没有 7 分钟的实时 K 线，引擎跑不了：换成 1 分钟。
+  const area = (await page.locator('canvas').first().boundingBox())!
+  await page.mouse.click(area.x + 300, area.y + 200)
+  await page.keyboard.press('7')
+  const box = page.getByRole('textbox', { name: '周期' })
+  await box.press('Enter')
+  await expect(blockers).toContainText('引擎跑不了图上这个周期')
+  await expect(start).toBeDisabled()
+  await shot(page, 'blocked-timeframe')
+  await blockers.getByRole('button', { name: '1 分钟' }).click()
+  await expect(start).toBeEnabled({ timeout: 60_000 })
+  await start.click()
+  await expect(dialogOf(page)).toContainText(`时间序列动量 · ${VERSION}`)
+  await setDrawdown(page)
+  await dialogOf(page).getByRole('button', { name: '启动', exact: true }).click()
+  await expect(dialogOf(page)).toHaveCount(0)
   expect(engine.commands).toContainEqual(
     expect.objectContaining({
       type: 'instance.create',
-      catalog_id: 'crypto_tsmom',
-      instrument: 'BTC-USDT-SWAP.OKX',
-      params: expect.objectContaining({
-        bar: '1-MINUTE-LAST-INTERNAL',
-        lookback: 1,
-        vol_window: 2,
-        capital: '1000',
-      }),
+      params: expect.objectContaining({ bar: '1-MINUTE-LAST-EXTERNAL' }),
     }),
   )
-  await expect(page.getByRole('region', { name: /^运行中心/ })).toContainText('ct_btc')
-  await shot(page, 'started')
 })
 
-test('backtest-start：引擎只换了代码版本，提一句，不用勾选就能启动', async ({ page, engine, rig: _rig }) => {
+test('backtest-start：选中一笔成交再改成本，重算完之前写着「正在重算」点不了，算完照常能启动', async ({
+  page,
+  rig: _rig,
+}) => {
   test.setTimeout(150_000)
-  engine.catalog = catalog('0123456789ab')
-  await startFromBacktest(page)
+  const report = await runBacktest(page, '1h')
+  await report.getByRole('button', { name: '交易列表', exact: true }).click()
+  await report.getByRole('grid', { name: '交易列表' }).getByRole('row').nth(1).click()
+  await expect(page.getByRole('button', { name: '取消交易定位' })).toBeVisible()
+  let release = () => {}
+  const held = new Promise<void>((done) => (release = done))
+  await page.route('**/research/backtest', async (route) => {
+    await held
+    await route.continue()
+  })
+  await report.getByRole('button', { name: '回测参数' }).click()
+  const slip = report.getByRole('spinbutton', { name: '滑点（最小价位的跳数）' })
+  await slip.fill('2')
+  await slip.press('Enter')
+  await expect(report.getByRole('button', { name: '正在重算', exact: true })).toBeDisabled()
+  release()
+  await expect(report.getByRole('button', { name: '启动', exact: true })).toBeEnabled({ timeout: 30_000 })
+  await expect(report.locator('[data-costs]')).toContainText('滑点 2 跳')
+})
+
+test('backtest-start：参数优化挑出来的参数用回图上，照样过引擎的参数检查再启动（#1105）', async ({
+  page,
+  engine,
+  rig: _rig,
+}) => {
+  test.setTimeout(150_000)
+  const report = await runBacktest(page)
+  await report.getByRole('button', { name: '参数优化' }).click()
+  // 只留一组：回看 3 根、波动窗口 4 根。
+  const ranges = report.getByRole('group', { name: '参数范围' })
+  for (const [name, value] of [
+    ['回看根数', '3'],
+    ['波动窗口', '4'],
+  ] as const)
+    for (const field of ['从', '到']) {
+      const box = ranges.getByRole('spinbutton', { name: `${name} ${field}`, exact: true })
+      await box.fill(value)
+      await box.press('Enter')
+    }
+  await expect(report.getByTestId('optimize-count')).toContainText('1 组')
+  await report.getByRole('button', { name: '开始优化' }).click()
+  await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('优化完成', { timeout: 60_000 })
+  await report.getByRole('button', { name: '用这组参数' }).click()
+  await expect(report.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
+  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await expect(report.getByText('图上的动量策略是旧版本或改过的脚本')).toHaveCount(0)
+  await report.getByRole('button', { name: '回测参数' }).click()
+  await expect(report.getByText('回看 3 根 · 波动窗口 4 根')).toBeVisible()
+  await expect(report.getByText('逐根对过仓位')).toBeVisible()
+  await shot(page, 'tuned-report')
+  await report.getByRole('button', { name: '启动', exact: true }).click()
   const dialog = dialogOf(page)
-  await expect(dialog).toContainText('引擎现在的代码（0123456789ab）还没跟回测逐根对过')
-  await expect(dialog.getByRole('checkbox')).toHaveCount(0)
-  await dialog.getByText('引擎现在的代码').scrollIntoViewIfNeeded()
-  await shot(page, 'version-only')
+  await expect(dialog).toContainText(`时间序列动量 · ${VERSION}`)
+  await shot(page, 'tuned-start')
+  await setDrawdown(page)
   await dialog.getByRole('button', { name: '启动', exact: true }).click()
   await expect(dialog).toHaveCount(0)
-  expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: '0123456789ab' }])
+  // 跟引擎默认一样的（最大杠杆）不送。
+  expect(engine.commands).toContainEqual(
+    expect.objectContaining({
+      type: 'instance.create',
+      params: expect.objectContaining({ lookback: 3, vol_window: 4, vol_target: '0.2' }),
+    }),
+  )
+  // 图改了周期：摘要里写着试过几组、样本怎么切。
+  const running = page.url()
+  await page.goBack()
+  await page.getByRole('button', { name: '1h', exact: true }).first().click()
+  await page.goto(running)
+  await page.getByRole('button', { name: /^启动时的回测：/ }).click()
+  const summary = page.getByRole('dialog', { name: '启动时的回测' })
+  await expect(summary).toContainText('试过 1 组')
+  await expect(summary).toContainText('留着核对的')
+  await shot(page, 'tuned-summary')
 })
+
+test('backtest-start：回撤线要明确选；实例带着那份回测，点它回到报告，图改了就看存下的摘要', async ({
+  page,
+  engine,
+  rig: _rig,
+}) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  await expect(dialog.getByRole('group', { name: /^额度/ })).toContainText(/这份回测的最大回撤：[\d.]+ USDT · [\d.]+%/)
+  await expect(dialog.getByText('触线后暂停')).toHaveCount(1)
+  await expect(dialog.getByText('下单前拦')).toHaveCount(2)
+  await expect(start).toBeEnabled()
+  await start.click()
+  await expect(dialog.getByRole('alert')).toHaveText('填一个金额，或选「不设」')
+  expect(engine.instances).toEqual([])
+  await shot(page, 'line-required')
+  await dialog.getByRole('checkbox', { name: '不设' }).click()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await expect(dialog.getByLabel('回撤线', { exact: true })).toBeDisabled()
+  await shot(page, 'line-none')
+  await start.click()
+  await expect(dialog).toHaveCount(0)
+  const center = page.getByRole('region', { name: /^运行中心/ })
+  const origin = center.getByRole('button', { name: /^启动时的回测：收益 .+%，最大回撤 .+%$/ })
+  await origin.scrollIntoViewIfNeeded()
+  await shot(page, 'origin-row')
+  const running = page.url()
+
+  await origin.click()
+  const report = page.getByRole('region', { name: /^图表脚本回测/ })
+  await expect(report.getByTestId('backtest-span')).toBeVisible({ timeout: 60_000 })
+  await expect(report.getByRole('button', { name: '启动', exact: true })).toBeEnabled({ timeout: 60_000 })
+  expect(page.url()).not.toBe(running)
+  await shot(page, 'origin-report')
+
+  // 图换了周期，已经不是那份回测。
+  await page.getByRole('button', { name: '1h', exact: true }).first().click()
+  await expect(report.getByTestId('backtest-span')).toContainText('1 小时', { timeout: 60_000 })
+  engine.instances.push({ ...engine.instances[0]!, id: 'Trend-manual' })
+  await page.goto(running)
+  await expect(center.getByTitle('启动时的回测：没有回测记录')).toHaveCount(1)
+  await origin.click()
+  const summary = page.getByRole('dialog', { name: '启动时的回测' })
+  await expect(summary).toContainText('BTC-USDT-SWAP.OKX · 1 分钟')
+  await expect(summary).toContainText('手续费')
+  await expect(summary).toContainText('最大回撤')
+  expect(page.url()).toBe(running)
+  await shot(page, 'origin-summary')
+  await page.keyboard.press('Escape')
+
+  // 别处改了参数：那一行写明跟启动时不同。
+  const note = center.getByTitle('参数改过，跟启动时不同')
+  await expect(note).toHaveCount(0)
+  engine.instances[0]!.params = { ...engine.instances[0]!.params, lookback: 5 }
+  await expect(note).toHaveCount(1)
+  await expect(center.getByTitle('启动后没核对参数')).toHaveCount(0)
+  await shot(page, 'params-changed')
+})
+
+for (const [name, version, message] of [
+  ['old-rule', checked.versions.different[0]!, '的规则跟回测不同'],
+  ['unknown-rule', '0123456789ab', '认不出引擎（版本 0123456789ab）用哪套规则'],
+] as const)
+  test(`backtest-start：引擎的规则不同或认不出，说清差别，勾了才能启动（#3220，${name}）`, async ({
+    page,
+    engine,
+    rig: _rig,
+  }) => {
+    test.setTimeout(150_000)
+    engine.catalog = catalog(version)
+    await startFromBacktest(page, '1h')
+    const dialog = dialogOf(page)
+    const differences = dialog.getByRole('group', { name: '跟回测的差别' })
+    await expect(differences).toContainText(message)
+    await expect(differences).toContainText('√8760')
+    const start = dialog.getByRole('button', { name: '启动', exact: true })
+    await expect(start).toBeDisabled()
+    await differences.scrollIntoViewIfNeeded()
+    await shot(page, name)
+    await differences.getByRole('checkbox', { name: '我知道有差别，仍要启动' }).click()
+    await setDrawdown(page)
+    await start.click()
+    await expect(dialog).toHaveCount(0)
+    expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: version }])
+  })
 
 test('backtest-start：引擎升版又多了参数，列出差别，勾了才能启动', async ({ page, engine, rig: _rig }) => {
   test.setTimeout(150_000)
@@ -141,6 +383,7 @@ test('backtest-start：引擎升版又多了参数，列出差别，勾了才能
   await differences.scrollIntoViewIfNeeded()
   await shot(page, 'differences')
   await differences.getByRole('checkbox', { name: '我知道有差别，仍要启动' }).click()
+  await setDrawdown(page)
   await start.click()
   await expect(dialog).toHaveCount(0)
   expect(engine.instances).toMatchObject([{ catalog_id: 'crypto_tsmom', catalog_version: '1.1.0' }])
@@ -166,6 +409,7 @@ test('backtest-start：填表时引擎几秒没回音，表单和勾选都留着
   engine.running = true
   await expect(start).toBeEnabled()
   await expect(accept).toBeChecked()
+  await setDrawdown(page)
   await start.click()
   await expect(dialog).toHaveCount(0)
   expect(engine.commands).toContainEqual(expect.objectContaining({ type: 'instance.create', id: 'mine' }))
@@ -291,18 +535,163 @@ test('backtest-start：手动启动时，在品种和参数框按回车不启动
     .click()
   await dialog.getByRole('button', { name: `时间序列动量 · ${VERSION}` }).click()
   const start = dialog.getByRole('button', { name: '启动', exact: true })
-  for (const name of ['品种', '实例名', '本金（USDT）', '最大仓位']) {
+  for (const name of ['品种', '实例名', '本金（USDT）', '最大仓位（金额）']) {
     const box = dialog.getByLabel(name, { exact: true })
     await box.click()
     await box.press('End')
     await box.press('Enter')
     await expect(start).toBeEnabled()
   }
-  // 填额度的地方就写明哪几项管用，不等启动以后才在实例行里看到。
-  await expect(dialog.getByRole('group', { name: /^额度/ })).toContainText('最大仓位和单笔名义上限不生效')
+  // 填额度的地方就写明回撤线靠什么管用，不等启动以后才在实例行里看到。
+  await expect(dialog.getByRole('group', { name: /^额度/ })).toContainText('回撤线需要界面服务开着才生效')
   await shot(page, 'enter-does-not-start')
   // 回车若已发出去，点「启动」会撞上同名实例；只许有这一次。
+  await setDrawdown(page)
   await start.click()
   await expect(dialog).toHaveCount(0)
   expect(engine.commands.filter((item) => (item as { type: string }).type === 'instance.create')).toHaveLength(1)
+})
+
+test('backtest-start：弹窗里的下拉列表看得见、点得到，Esc 只收列表；确认框默认停在取消上', async ({
+  page,
+  engine,
+  rig: _rig,
+}) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  const sides = dialog.getByRole('combobox', { name: /^方向/ })
+  await sides.scrollIntoViewIfNeeded()
+  const anchor = (await sides.boundingBox())!
+  await sides.click()
+  const list = page.getByRole('listbox')
+  await expect(list).toBeVisible()
+  // 每一项的中心点上就是它自己：没被弹窗盖住、没被裁掉。列表开着时 Radix 把 body 设成不收指针，盖在上面的弹窗会测不到，先放开再测。
+  for (const option of await list.getByRole('option').all())
+    expect(
+      await option.evaluate((node) => {
+        const before = document.body.style.pointerEvents
+        document.body.style.pointerEvents = 'auto'
+        const box = node.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        document.body.style.pointerEvents = before
+        return hit !== null && node.contains(hit)
+      }),
+    ).toBe(true)
+  // 贴着触发器：左边对齐，在它上面或下面不远
+  const box = (await list.boundingBox())!
+  expect(Math.abs(box.x - anchor.x)).toBeLessThan(4)
+  expect(Math.min(Math.abs(box.y - anchor.y - anchor.height), Math.abs(anchor.y - box.y - box.height))).toBeLessThan(16)
+  await shot(page, 'select-in-dialog')
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+  for (const [option, code] of [
+    ['只做多', 'long'],
+    ['多空都做', 'both'],
+  ] as const) {
+    await sides.click()
+    await list.getByRole('option', { name: option }).click()
+    await expect(sides).toContainText(option)
+    await expect(dialog, code).toBeVisible()
+  }
+  await setDrawdown(page)
+  await dialog.getByRole('button', { name: '启动', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(engine.instances).toHaveLength(1)
+  const center = page.getByRole('region', { name: /^运行中心/ })
+  await center.getByRole('button', { name: /^停止 Trend-/ }).click()
+  const confirm = page.getByRole('dialog', { name: '停止实例' })
+  await expect(confirm.getByRole('button', { name: '取消', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(confirm).toHaveCount(0)
+  expect(engine.instances).toMatchObject([{ state: 'running' }])
+})
+
+test('backtest-start：引擎不认识预估（没有限额）就不让启动，写明先升级', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  engine.limits = 'old'
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  await expect(dialog.getByRole('alert')).toHaveText('引擎版本太旧，不支持限额，请先升级')
+  await setDrawdown(page)
+  await expect(dialog.getByRole('button', { name: '启动', exact: true })).toBeDisabled()
+  expect(engine.instances).toEqual([])
+})
+
+const creates = (engine: FakeEngine) =>
+  engine.commands.filter((item) => (item as { type: string }).type === 'instance.create')
+
+test('backtest-start：改了上限、新预估没回来之前不能启动', async ({ page, engine, rig: _rig }) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  await setDrawdown(page)
+  await expect(start).toBeEnabled()
+  // 压着新预估不答
+  engine.ack = { mode: 'silent' }
+  await dialog.getByLabel('单笔名义上限', { exact: true }).fill('100')
+  await expect(dialog.getByRole('group', { name: /正在重新预估…$/ })).toBeVisible()
+  await expect(start).toBeDisabled()
+  await shot(page, 'estimate-pending')
+  await expect
+    .poll(() => engine.commands.at(-1))
+    .toMatchObject({ type: 'preview', max_notional: '100', max_position_notional: '2000' })
+  expect(creates(engine)).toEqual([])
+  // 引擎又能答了，换一个数：新预估回来才能启动
+  engine.ack = { mode: 'ok' }
+  await dialog.getByLabel('单笔名义上限', { exact: true }).fill('150')
+  await expect(dialog.getByText('超过单笔名义上限')).toBeVisible()
+  await expect(start).toBeEnabled()
+})
+
+test('backtest-start：额度档案坏了，回撤线存不下就不启动，写明怎么办', async ({ page, engine, rig }) => {
+  test.setTimeout(150_000)
+  await rig.restart(() => writeFile(join(rig.dataDir, 'engine-budgets.json'), '{ broken'))
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  await setDrawdown(page)
+  await dialog.getByRole('button', { name: '启动', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toContainText('限额和回撤线存不下，策略没有启动')
+  await shot(page, 'budget-unavailable')
+  expect(creates(engine)).toEqual([])
+})
+
+test('backtest-start：启动后回撤线才没存上，实例暂停，表单留着写明状态和下一步', async ({ page, engine, rig }) => {
+  test.setTimeout(150_000)
+  await startFromBacktest(page)
+  const dialog = dialogOf(page)
+  await setDrawdown(page)
+  const start = dialog.getByRole('button', { name: '启动', exact: true })
+  await expect(start).toBeEnabled()
+  engine.ack = { mode: 'silent' }
+  await start.click()
+  await expect.poll(() => creates(engine).length).toBe(1)
+  // 指令发出去以后存档的位置被一个目录占住
+  const path = join(rig.dataDir, 'engine-budgets.json')
+  await rm(path, { force: true })
+  await mkdir(path)
+  const command = creates(engine)[0] as { id: string; max_notional: string; max_position_notional: string }
+  const id = `Trend-${command.id}`
+  engine.instances = [
+    {
+      id,
+      catalog_id: 'crypto_tsmom',
+      catalog_version: VERSION,
+      account: 'OKX-001',
+      symbols: ['BTC-USDT-SWAP.OKX'],
+      params: {},
+      state: 'running',
+      own_limits: { max_notional: command.max_notional, max_position_notional: command.max_position_notional },
+    },
+  ]
+  engine.ack = { mode: 'ok' }
+  engine.send({ v: 2, type: 'ack', cmd: 'instance.create', id: command.id, ok: true, instance: id })
+  const alert = dialog.getByRole('alert')
+  await expect(alert).toContainText(`${id} 已经挂上，现在已暂停：回撤线没设上。先修好额度档案`)
+  await expect(alert).toContainText('再恢复')
+  await alert.scrollIntoViewIfNeeded()
+  await shot(page, 'budget-not-saved')
+  expect(engine.instances).toMatchObject([{ id, state: 'paused' }])
 })

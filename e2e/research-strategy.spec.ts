@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
-import { SIM1, SIM3, openPanel } from './support'
+import { SIM1, SIM3, FIXED_TIME, backtestSpan, openPanel } from './support'
 
 // 研究工作流（M3，#1993）：指标库「示例」里加「均线交叉（策略）」，本机服务跑同一份运行时、回放撮合成交；
 // 断言图上的买入箭头打在成交那一根（信号根的下一根）的低点下方，回测面板的交易笔数与净利润跟页面里按定义另算的一致；
 // 脚本扫描拿同一份脚本扫一张三个品种的自选，结果表只含满足「快线高于慢线」的品种，列是脚本的两个输出。
 // 行情是本机服务测试车道的模拟行情；另算不读脚本与服务的输出，只读图上的 K 线。
+
+/** 回测只跑这一段：最近 300 根收了盘的 1 分钟线，图上头一屏就有，另算用同一段。 */
+const SPAN = { from: FIXED_TIME - 300 * 60_000, to: FIXED_TIME - 60_000 }
 
 const FAST = 9
 const SLOW = 21
@@ -18,6 +21,7 @@ async function addStrategy(page: Page) {
     symbol: SIM1,
     width: 960,
     height: 540,
+    settings: { timeframe: 'M1', ...backtestSpan(SIM1, 'M1', SPAN.from, SPAN.to) },
     peer: { kind: 'backtest', symbol: null },
   })
   await page.waitForFunction(() => (window.panelHarness.chart()?.mainSeries().bars().length ?? 0) > 0, undefined, {
@@ -36,9 +40,11 @@ async function addStrategy(page: Page) {
 /** 按定义另算：EMA 交叉的信号、下一根开盘成交、只做多、一个仓位；最后一根的信号不成交。 */
 const expected = (page: Page) =>
   page.evaluate(
-    ({ fast, slow }) => {
+    ({ fast, slow, from, to, step }) => {
       const chart = window.panelHarness.chart()!
-      const bars = chart.mainSeries().bars()
+      const all = chart.mainSeries().bars()
+      const start = all.findIndex((bar) => bar.time >= from)
+      const bars = all.slice(start).filter((bar) => bar.time <= to)
       const kf = 2 / (fast + 1)
       const ks = 2 / (slow + 1)
       let f = Number.NaN
@@ -62,14 +68,21 @@ const expected = (page: Page) =>
       })
       const closed = trades.filter((trade) => trade.exit !== null)
       let net = 0
-      for (const trade of closed) net += bars[trade.exit!].open - bars[trade.entry].open
-      // 每根的量平分给四个路径点：开盘点的量要够 1 手，成交价才是开盘价。
+      // 每次买权益的 100%：数量按信号那根的收盘价算，照步长往下取整。
+      const lots = trades.map((trade) => {
+        const qty = Math.floor((10_000 + net) / bars[trade.entry - 1].close / step + 1e-9) * step
+        if (trade.exit !== null) net += qty * (bars[trade.exit].open - bars[trade.entry].open)
+        return qty
+      })
+      // 每根的量平分给四个路径点：开盘点的量要够买的数量，成交价才是开盘价。
       const thin = trades
-        .flatMap((trade) => [trade.entry, trade.exit ?? trade.entry])
-        .filter((at) => bars[at].volume / 4 < 1)
+        .flatMap((trade, at) => [trade.entry, trade.exit ?? trade.entry].map((bar) => ({ bar, qty: lots[at] })))
+        .filter(({ bar, qty }) => bars[bar].volume / 4 < qty)
       const range = chart.visibleLogicalRange()!
       // 图上要验的那一根：可见范围里的进场；优先低点比左右两根都低的（邻根的影线不会伸进箭头那一块）。
-      const visible = trades.map((trade) => trade.entry).filter((at) => at > range.from + 2 && at < range.to - 2)
+      const visible = trades
+        .map((trade) => trade.entry)
+        .filter((at) => at + start > range.from + 2 && at + start < range.to - 2)
       const marked =
         visible.find((at) => bars[at].low <= bars[at - 1].low && bars[at].low <= (bars[at + 1]?.low ?? Infinity)) ??
         visible[0]
@@ -83,12 +96,12 @@ const expected = (page: Page) =>
           marked === undefined
             ? null
             : {
-                x: chart.logicalToCoordinate(marked),
+                x: chart.logicalToCoordinate(marked + start),
                 lowY: chart.priceToCoordinate(bars[marked].low)!,
               },
       }
     },
-    { fast: FAST, slow: SLOW },
+    { fast: FAST, slow: SLOW, step: 0.00001, ...SPAN },
   )
 
 /** 买入箭头的颜色（--pnl-up，按画布的写法归一成 rgb）在竖条（x ± 5，低点下 3 到 14px）里的像素数。 */
@@ -154,7 +167,7 @@ test('research-strategy-report', async ({ page }) => {
   await expect(report.locator('[data-metric="tradeCount"]')).toBeVisible({ timeout: 45_000 })
   const want = await expected(page)
   expect(want.count, '样本里要有已平的交易').toBeGreaterThan(0)
-  expect(want.thin, '成交那几根的量要够 1 手').toEqual([])
+  expect(want.thin, '成交那几根的量要够买的数量').toEqual([])
   // KatanaUI 报告只统计已平仓交易，未平单独显示，笔数要完整匹配。
   const kpis = report.locator('[data-slot="strategy-report-kpis"]')
   await expect(kpis.locator('[data-metric="tradeCount"]')).toHaveText(`交易笔数${want.count}`)

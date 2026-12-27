@@ -9,7 +9,6 @@ import {
   flowSlots,
   flowStocks,
   gapsIn,
-  isLabelBoard,
   measured,
   minutesSeen,
   quoteDay,
@@ -18,6 +17,7 @@ import {
   spanOf,
   type FlowBoard,
 } from './money-shift-model'
+import { isLabelBoard } from '@katanaview/market/cn-label-boards'
 
 /** 手里的数都写成亿，好核对。 */
 const YI = 100_000_000

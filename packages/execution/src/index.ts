@@ -20,11 +20,14 @@ export type {
   RawBar,
   RawPrint,
   RejectCode,
+  ReplayFeedState,
   ReplayFidelity,
   ReplayPort,
   VenueQuote,
 } from './types.ts'
 export * from './engine-feed.ts'
 export * from './venue-reports.ts'
+export type { LimitUpApproval } from './limit-up-intake.ts'
 export { clientOrderIdOf } from './client-order-id.ts'
 export { PAPER_DEFAULTS } from './paper-defaults.ts'
+export { isUnread, type FillAudit } from './fill-audit.ts'

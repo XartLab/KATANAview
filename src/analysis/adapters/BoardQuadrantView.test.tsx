@@ -37,6 +37,7 @@ const text = (props: Partial<BoardQuadrantProps> = {}) =>
         labels={false}
         picked=""
         members={[]}
+        total={props.members?.length ?? 0}
         {...props}
       />
     </I18nProvider>,
@@ -59,7 +60,7 @@ describe('板块强弱图', () => {
     expect(text({ picked: '甲', members: undefined })).toContain('甲 正在读取')
     expect(text({ picked: '甲' })).toContain('没有取到成分')
     expect(text({ picked: '甲', members: [{ symbol: '1', name: '某股', change: 0.1, boards: 2 }] })).toContain(
-      '甲 某股 +10.0% 2 板',
+      '甲 1 只 某股 +10.0% 2 板',
     )
   })
 })

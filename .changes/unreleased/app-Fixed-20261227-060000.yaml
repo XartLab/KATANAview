@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Pine strategies now stop when the money runs out.** Once equity reaches zero the strategy closes there, places no more orders, and the report says on which bar it was wiped out; net profit can no longer fall below the whole capital, and the max drawdown stops at 100%'
+time: 2026-12-27T10:00:00+08:00

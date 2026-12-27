@@ -30,7 +30,7 @@ import {
   type BinanceEndpoints,
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
-import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
+import { createServiceHistoryCache, type ServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
 import { createFileChatStore } from '../chat/session-store.ts'
@@ -144,7 +144,7 @@ function binanceFromEnv(
 function ashareFromEnv(
   env: NodeJS.ProcessEnv,
   dataDir: string | undefined,
-  historyCache: HistoryCache,
+  { cache: historyCache, writer }: ServiceHistoryCache,
   extra: readonly AshareProvider[],
   daySeries: SeriesStore,
   polling: PollingSettings,
@@ -155,6 +155,7 @@ function ashareFromEnv(
   if (!value || value === 'real')
     return ashareAdapter({
       dataDir,
+      writer,
       historyCache,
       schedule: dataDir ? systemClock : undefined,
       providers,
@@ -277,7 +278,9 @@ async function main() {
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
     const okx = createLiveSources({
-      ...(fakeUrls ? {} : { historyCache, onReconnect: () => history.reconnected('okx') }),
+      // 逐笔存档连假 OKX 要另外开（KATANA_OKX_TRADES=1，e2e/trade-archive.spec.ts）：假 OKX 的成交号和时间是测试自己造的。
+      ...(fakeUrls && process.env.KATANA_OKX_TRADES === '1' ? { trades: history.trades } : {}),
+      ...(fakeUrls ? {} : { historyCache, trades: history.trades, onReconnect: () => history.reconnected('okx') }),
       ...(fakeUrls
         ? {
             rest: { baseUrl: fakeUrls.url },
@@ -339,12 +342,12 @@ async function main() {
   })
   await tdxSettings.load()
   await tdxLocal.refresh()
-  const daySeries = createSeriesStore({ dataDir })
+  const daySeries = createSeriesStore({ dataDir, writer: history.writer })
   const refresh = createRefreshStore({
     ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
     log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
   })
-  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries, pollingOf(refresh))
+  const ashare = ashareFromEnv(process.env, dataDir, history, [tdxLocal.provider], daySeries, pollingOf(refresh))
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
   // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
   if (ashare)
@@ -505,6 +508,8 @@ async function main() {
   })
   await packAdmin.start()
   const service = createService({
+    // 浏览器测试的几十个页面共用这一个服务：正式的 16 个连接上限会把多出来的页面、刷新后的重连拒在门外，页面停在「行情通道已断开」。
+    tuning: { maxConnections: 256 },
     token,
     allowedOrigins,
     version: await packageVersion(),
@@ -555,6 +560,7 @@ async function main() {
       createMainDataStatus({
         warehouse: history.warehouse,
         sourceOf: history.sourceOf,
+        ...(history.trades ? { trades: history.trades } : {}),
         ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
       }),
       {
@@ -587,6 +593,7 @@ async function main() {
     if (stopping) return
     stopping = true
     await service.close()
+    await history.close()
     await packRegistry.dispose()
     await packRunners.close()
     monitorService?.close()

@@ -317,6 +317,26 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64)
         "closed": report.trades.len(),
         "equity": report.equity.iter().map(|value| number(*value)).collect::<Vec<_>>(),
         "open_profit": number(report.open_profit),
+        "margin": {
+            "long": number(report.settings.margin_long),
+            "short": number(report.settings.margin_short),
+            "declared": report.settings.margin_declared,
+        },
+        "ruin": report.ruin.as_ref().map_or(Value::Null, |ruin| json!({
+            "bar": ruin.bar,
+            "time": ruin.time,
+            "short": number(ruin.short),
+        })),
+        "rejected": report.rejected.iter().map(|entry| json!({
+            "bar": entry.bar,
+            "time": entry.time,
+            "id": entry.id,
+            "long": entry.is_long,
+            "quantity": number(entry.quantity),
+            "price": number(entry.price),
+            "needed": number(entry.needed),
+            "available": number(entry.available),
+        })).collect::<Vec<_>>(),
     })
 }
 

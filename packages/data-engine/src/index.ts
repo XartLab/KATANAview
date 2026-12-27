@@ -86,6 +86,7 @@ type NativeModule = {
   ): AshareMainlineLeader[]
   simAshareLimitLadder(dates: string[], direction: AshareLadderDirection): AshareLadderRow[]
   simAshareBoardRotation(dates: string[], keep: number, kind: AshareMainlineKind): AshareRotationRow[]
+  ashareBoardRotation(days: AshareRotationDay[]): AshareRotationRow[]
   simAshareBoardMembers(dates: string[], member: string): AshareMemberStock[]
   simAshareListing(): AshareListing[]
   simAshareUniverseDay(dates: string[]): AshareUniverseRow[]
@@ -98,6 +99,7 @@ type NativeModule = {
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
   ashareKeyNews(items: AshareNewsItem[]): AshareNewsEvent[]
+  ashareNewsReports(items: AshareNewsItem[]): AshareNewsEvent[]
   ashareEmotionDay(rows: AshareEmotionBar[], lossRatio?: number, gainRatio?: number): AshareEmotionDay
   simAshareEmotion(dates: string[], keep: number): AshareEmotionDay[]
   ashareSumByClock(a: AshareCumPoint[], b: AshareCumPoint[]): AshareCumPoint[]
@@ -347,6 +349,12 @@ export const simAshareBoardRotation = (
   keep: number,
   kind: AshareMainlineKind,
 ): AshareRotationRow[] => native().simAshareBoardRotation([...dates], keep, kind)
+/** 一天里每个板块的涨幅（小数），members 与 changes 一一对应；那天没数的板块不写。 */
+export type AshareRotationDay = { date: string; members: string[]; changes: number[] }
+
+/** 从早到晚的每日板块涨幅 → 每个板块一行的轮动，算法同上，给真实行情用。 */
+export const ashareBoardRotation = (days: readonly AshareRotationDay[]): AshareRotationRow[] =>
+  native().ashareBoardRotation([...days])
 /** dates 最后一天一个概念（行业）的成分股，按涨跌幅排。 */
 export const simAshareBoardMembers = (dates: readonly string[], member: string): AshareMemberStock[] =>
   native().simAshareBoardMembers([...dates], member)
@@ -712,3 +720,7 @@ export type AshareNewsEvent = {
 
 export const ashareKeyNews = (items: readonly AshareNewsItem[]): AshareNewsEvent[] =>
   native().ashareKeyNews(items.map((item) => ({ ...item, symbols: [...item.symbols] })))
+
+/** 大盘直播：只合标题一样、或一条是另一条开头整句的，隔开 30 分钟以上的不合（ashare/news.rs）。 */
+export const ashareNewsReports = (items: readonly AshareNewsItem[]): AshareNewsEvent[] =>
+  native().ashareNewsReports(items.map((item) => ({ ...item, symbols: [...item.symbols] })))

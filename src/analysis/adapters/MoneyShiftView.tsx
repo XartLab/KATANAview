@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Segmented'
+import { isLabelBoard } from '@katanaview/market/cn-label-boards'
 import { cnAmountText, formatValue } from '../format'
 import {
   flowLinks,
@@ -9,7 +10,6 @@ import {
   flowSides,
   flowSlots,
   gapsIn,
-  isLabelBoard,
   measured,
   minutesSeen,
   SPAN_PRESETS,

@@ -43,10 +43,16 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       if (added > 0) view.dataPrepended(added)
       return added
     },
-    update(bar, how) {
+    update(bar, how, back) {
       const previous = view.shownLast()
-      const kind = model.update(bar, how)
+      const kind = model.update(bar, how, back)
       if (kind !== 'ignored') view.dataUpdated(kind === 'update' ? previous : undefined)
+    },
+    pop(count) {
+      if (count <= 0) return
+      if (count >= model.raw.length) return main.setData([])
+      model.pop(count)
+      view.dataUpdated(undefined)
     },
     bars: () => model.raw,
   }
@@ -74,7 +80,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
           })
           return added
         },
-        update: (bar, kind) => live(() => series.update(bar, kind, model.raw)),
+        update: (bar, kind, back) => live(() => series.update(bar, kind, model.raw, back)),
+        pop: (count) => count > 0 && live(() => series.pop(count, model.raw)),
         bars: () => series.raw,
         applyOptions: (patch) => live(() => model.applySeriesOptions(series, patch)),
         options: () => series.options,

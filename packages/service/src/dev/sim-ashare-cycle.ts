@@ -143,6 +143,9 @@ export async function querySimCnCycle(
       }
       case 'cn.themeMembers':
         rows = input.board ? native(definition, () => simAshareBoardMembers(datesUntil(date), input.board!)) : []
+        // 跟真实服务一样：没有这个名字的板块是参数错，不是空表。
+        if (input.board && rows.length === 0)
+          throw new WireError('invalid_request', `模拟板块里没有叫「${input.board}」的`)
         break
       case 'cn.mainline':
         rows = native(definition, () =>

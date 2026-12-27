@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useId } from 'react'
-import { defaultName, needsSecrets, providerInfo, type ConnectionEnv } from '../../connections/connect/connection'
+import {
+  defaultName,
+  needsSecrets,
+  OKX_PUBLIC_ID,
+  providerInfo,
+  type ConnectionEnv,
+} from '../../connections/connect/connection'
 import { CUSTOM_PROVIDER, type ProviderChoice } from '../../connections/connect/connection-list'
 import { Button } from '../../ui/Button'
 
@@ -24,6 +30,8 @@ export function ProviderCards({
   const { t } = useLingui()
   const id = useId()
   const cards: { key: string; id: string; env?: ConnectionEnv; title: string; hint: string }[] = [
+    // 第一张：不填任何东西就能看 OKX 的真行情（BTC 永续等），要下单再回头加下面带密钥的 OKX。
+    { key: OKX_PUBLIC_ID, id: OKX_PUBLIC_ID, title: t`OKX 公开行情`, hint: t`不用密钥，点一下就连` },
     ...providers.flatMap((item) => {
       const { envs, hint, envRequired } = providerInfo(item.id)
       const base = hint?.() ?? (needsSecrets(item.id) ? t`填 API 密钥` : t`点一下就连`)

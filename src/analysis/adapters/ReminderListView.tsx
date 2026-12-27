@@ -38,6 +38,7 @@ import {
   type ReminderGroup,
   type ReminderParams,
 } from '../reminder-model'
+import { useRelated, useRelatedMarks } from './board-focus'
 import '../../styles/reminders.css'
 
 // 今日重要提醒件（#2745，复盘吧 Z98）：头一行先答「几件要当心、有没有我的票」，下面是读取时刻与范围，再下面搜索与类别，最后是 KatanaUI 的
@@ -132,6 +133,8 @@ export function ReminderListView({
   const groups = groupReminders(shown, params, (time) => formatDate(time, zone))
   const groupOf = new Map(groups.flatMap((group) => group.items.map((item) => [item.id, group] as const)))
   const byId = new Map(shown.map((item) => [item.id, item]))
+  const related = useRelated()
+  useRelatedMarks(root, '[data-news-id]', (row) => byId.get(row.dataset.newsId ?? '')?.symbol || undefined)
 
   /** 行首的时刻：当天写钟点，前一天写「昨」加钟点，再早的和只写了日子的写日子（当天的写「今天」）；完整时刻在悬停提示里。按天分组时日子在组头上，行里只写钟点。 */
   const rowTime = (time: number): string => {
@@ -142,23 +145,25 @@ export function ReminderListView({
     return sameDay(time, now - 86_400_000, zone) ? t`昨 ${clock}` : formatDate(time, zone).slice(5)
   }
   const feed: NewsItem[] = groups.flatMap((group) =>
-    group.items.map((item) => ({
-      id: item.id,
-      time: item.time,
-      channel: '',
-      source: item.name.length > NAME_CHARS ? `${item.name.slice(0, NAME_CHARS)}…` : item.name || item.code,
-      title: item.title || '—',
-      href: item.url ?? undefined,
-      // 组头已经写了类别与图标，行里不再重复；自己的票、按时间排的那两种没有，写在标签上。
-      important: group.kind !== 'type' && isRisk(item),
-      tags: [
-        ...(group.kind === 'type' ? [] : [{ label: labels[item.type], tone: TONES[REMINDER_LEVELS[item.type]] }]),
-        ...(item.held ? [{ label: t`持仓` }] : item.watched ? [{ label: t`自选` }] : []),
-      ],
-      symbols: item.symbol ? [{ code: item.code, name: item.name }] : undefined,
-      sourcesCount: item.extra.length > 0 ? item.extra.length + 1 : undefined,
-      alsoFrom: item.extra.length > 0 ? item.extra : undefined,
-    })),
+    related
+      .first(group.items, (item) => item.symbol || {})
+      .map((item) => ({
+        id: item.id,
+        time: item.time,
+        channel: '',
+        source: item.name.length > NAME_CHARS ? `${item.name.slice(0, NAME_CHARS)}…` : item.name || item.code,
+        title: item.title || '—',
+        href: item.url ?? undefined,
+        // 组头已经写了类别与图标，行里不再重复；自己的票、按时间排的那两种没有，写在标签上。
+        important: group.kind !== 'type' && isRisk(item),
+        tags: [
+          ...(group.kind === 'type' ? [] : [{ label: labels[item.type], tone: TONES[REMINDER_LEVELS[item.type]] }]),
+          ...(item.held ? [{ label: t`持仓` }] : item.watched ? [{ label: t`自选` }] : []),
+        ],
+        symbols: item.symbol ? [{ code: item.code, name: item.name }] : undefined,
+        sourcesCount: item.extra.length > 0 ? item.extra.length + 1 : undefined,
+        alsoFrom: item.extra.length > 0 ? item.extra : undefined,
+      })),
   )
   const heading = (group: ReminderGroup): NewsGroup => {
     const at = { count: group.items.length }

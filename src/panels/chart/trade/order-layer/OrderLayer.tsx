@@ -97,6 +97,16 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
   const entries = useRef(new Map<string, TradeLineEntry>())
   const ticket = useRef<TicketLines>(new Map())
   const [outside, setOutside] = useState(0)
+  /**
+   * 图外有几条线：数没变就不进状态。线上的盈亏跟着每笔行情变，每次都会走到这里；setState 就算是同一个数，React 也常要再排一次渲染。
+   * 行情成批补来（回放快进、切回页面）时，每次提交都留着一次没做完的更新，攒过 50 次 React 就当成死循环抛错（#185），错抛在谁身上看运气。
+   */
+  const shownOutside = useRef(0)
+  const showOutside = (count: number) => {
+    if (count === shownOutside.current) return
+    shownOutside.current = count
+    setOutside(count)
+  }
   const ghost = useRef<PriceLine | null>(null)
   /** 已经发出去的把手预览线：等那一边的线画出来再摘（不闪一下空），等太久也摘。 */
   const sent = useRef<{
@@ -463,7 +473,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     if (api && spec) onDrag(api, spec, event)
   })
   const spread = useEffectEvent((chart: ChartApi) => {
-    setOutside(arrangeLines(chart, entries.current, ticket.current).outside)
+    showOutside(arrangeLines(chart, entries.current, ticket.current).outside)
   })
   const ticketLines = useEffectEvent((next: TicketLines) => {
     ticket.current = next
@@ -474,7 +484,7 @@ export function OrderLayer({ api, lines, protection, ports, frozen = false, onEd
     const { range } = arrangeLines(api, entries.current, ticket.current)
     if (range) api.setVisiblePriceRange(range)
     // setVisiblePriceRange 不回发变化，主动按新范围重新排标签。
-    setOutside(arrangeLines(api, entries.current, ticket.current).outside)
+    showOutside(arrangeLines(api, entries.current, ticket.current).outside)
   }
   useImperativeHandle(
     ref,

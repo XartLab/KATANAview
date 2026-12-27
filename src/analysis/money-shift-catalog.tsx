@@ -6,6 +6,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { z } from 'zod'
 import { ReasonText } from '../ui/ReasonText'
+import { useBoardFocus, useFollowFocus } from './adapters/board-focus'
 import { MoneyShiftView } from './adapters/MoneyShiftView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
@@ -50,6 +51,9 @@ export function createMoneyShiftComponents(env: AnalysisEnv): ReactComponentImpl
       const type = plainText(params.type) === 'concept' ? 'concept' : 'industry'
       const flow = useMemo(() => tableData(props.flow), [props.flow])
       const boards = useMemo(() => flowBoards(flow.rows), [flow])
+      const focus = useBoardFocus()
+      const names = useMemo(() => boards.map((board) => board.name), [boards])
+      useFollowFocus(names, plainText(params.board), (board) => write({ board }))
       const members = tableData(props.members)
       const limitUp = tableData(props.limitUp)
       const source = (props.flow as { source?: { incomplete?: unknown } } | null | undefined)?.source
@@ -91,7 +95,7 @@ export function createMoneyShiftComponents(env: AnalysisEnv): ReactComponentImpl
           picked={plainText(params.board)}
           onPick={(name, side) => {
             write({ board: name, side })
-            if (name) env.link('sector', name)
+            if (name || focus) env.link('sector', name)
           }}
           stocks={
             props.members === undefined || props.stocks === undefined || props.limitUp === undefined

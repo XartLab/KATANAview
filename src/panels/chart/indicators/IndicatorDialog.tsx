@@ -4,7 +4,7 @@ import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronRight, Plus, Search, Star, X, Zap } from 'lucide-react'
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { datasetProvider } from '../../../connections/sources/sources'
 import { CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
@@ -60,7 +60,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
   const [active, setActive] = useState(0)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
 
-  // 当前图的品种由哪个数据源供数：常用组合据此判断要的逐笔、L2 有没有（#1653）；没选品种或没连上是 null。
+  // 当前图的品种由哪个数据源供数：常用组合据此判断要的逐笔有没有（#1653）；没选品种或没连上是 null。
   const dataSource = usePanelSource(ctx.instance.symbol, ctx.instance.id)
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const have = dataSource
@@ -185,6 +185,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
       add(hits[Math.min(active, hits.length - 1)].item.ref)
     }
   }
+  const searchInput = useRef<HTMLInputElement>(null)
   const resetActive = () => setActive(0)
   const openBuilder = () =>
     ctx.openDialog({ type: 'unbuilt', name: t`脚本编辑器`, reference: t`OpenMarket 构建 · ATAS 自定义指标` })
@@ -200,6 +201,12 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
         bare
         overlayClassName="kc-ib-backdrop"
         className="kc-ib"
+        onOpenAutoFocus={(event) => {
+          // 收藏、构建两个按钮排在搜索框前面，弹窗默认把焦点给它们，打开后直接敲的字会丢。
+          if (!searchInput.current) return
+          event.preventDefault()
+          searchInput.current.focus()
+        }}
         onCloseAutoFocus={closeAutoFocus(returnFocus)}
       >
         <DialogTitle bare className="kc-visually-hidden">
@@ -235,7 +242,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
         <label className="kc-ib-search">
           <Search />
           <input
-            autoFocus
+            ref={searchInput}
             aria-label={strategies ? t`搜索回测策略` : t`搜索指标`}
             placeholder={
               strategies
@@ -627,7 +634,7 @@ export function Discover({
             onClick={() => setFlowOpen((open) => !open)}
           >
             <ChevronRight aria-hidden />
-            <Trans>订单流组合（要逐笔或 L2）</Trans>
+            <Trans>订单流组合（要逐笔）</Trans>
             <span>{folded.length}</span>
           </button>
           {flowOpen && (

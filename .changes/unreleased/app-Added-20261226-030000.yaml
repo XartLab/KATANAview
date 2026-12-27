@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: Board Quadrant and Board Rank Rotation now have real data. Every Shenwan level-2 industry and every theme concept is ranked by the daily change of its Tencent board index. The first use fetches about three months of history in a few minutes and keeps it on this computer
+time: 2026-12-26T03:00:00+08:00

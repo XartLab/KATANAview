@@ -4,11 +4,11 @@ import { NumberInput } from '../../ui/NumberInput'
 import { useFactorDate, type FactorDate } from '../kit/market/use-factor-date'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelContext } from '../kit/types'
-import { EXIT_OFF, SLIPPAGE_FROM_SCRIPT } from './exit-model'
+import { EXIT_OFF } from './exit-model'
 import '../../styles/backtest-rules.css'
 
-// 回测设置里的离场规则与滑点（#3039）：照 TradingView 策略属性页的思路（止损止盈、滑点是策略的成交属性，改了图上的策略立刻重跑），
-// 但不开对话框，直接放在回测设置那一行：数字框写 0 就是关（框里写「关」），滑点写 -1 是按脚本声明。
+// 回测设置里的离场规则（#3039）：照 TradingView 策略属性页的思路（止损止盈是策略的成交属性，改了图上的策略立刻重跑），
+// 但不开对话框，直接放在回测设置那一行：数字框写 0 就是关（框里写「关」）。成本在 CostLine。
 // 原生 <dialog> 里的下拉点不中选项（KatanaUI #542），这里全用数字框，没有这个问题。
 
 /** 面板设置 → 数字框的值（没存过是默认的「关」）。 */
@@ -19,7 +19,7 @@ export function BacktestRules({ ctx }: { ctx: PanelContext }) {
   const set = (key: string) => (value: number) => ctx.dispatch({ type: 'set', key, value })
   const off = t({ message: '关', context: 'exit rule off' })
   return (
-    <span className="kc-bt-rules" role="group" aria-label={t`离场与滑点`}>
+    <span className="kc-bt-rules" role="group" aria-label={t`离场规则`}>
       <NumberInput
         size="sm"
         width={104}
@@ -62,20 +62,6 @@ export function BacktestRules({ ctx }: { ctx: PanelContext }) {
         autoText={off}
         onValueChange={set('maxHold')}
       />
-      <NumberInput
-        size="sm"
-        width={124}
-        caption={t`滑点`}
-        unit={t({ message: '跳', context: 'unit' })}
-        label={t`滑点（最小价位的跳数）`}
-        value={read(ctx.settings.slippage, SLIPPAGE_FROM_SCRIPT)}
-        min={-1}
-        max={100}
-        step={1}
-        autoValue={SLIPPAGE_FROM_SCRIPT}
-        autoText={t`按脚本`}
-        onValueChange={set('slippage')}
-      />
     </span>
   )
 }
@@ -107,7 +93,7 @@ export function PriceBasisNote({ run }: { run: StrategyRun }) {
       className="kc-bt-basis"
       data-adjusted={basis.adjusted}
       data-testid="backtest-price-basis"
-      title={t`回测用的就是图上这段 K 线：图上切复权，回测跟着重跑`}
+      title={t`K 线按图上的复权方式取：图上切复权，回测跟着重跑`}
     >
       {basis.text}
     </span>

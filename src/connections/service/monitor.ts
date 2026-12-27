@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { decodeAlerts, type AlertAction, type AlertBook, type AlertResult, type Message } from '@katanaview/alerts'
+import {
+  decodeAlerts,
+  type AlertAction,
+  type AlertBook,
+  type AlertResult,
+  type Message,
+  type WatchFault,
+} from '@katanaview/alerts'
+import type { EngineLockStop } from '@katanaview/market/wire/engine'
 import { sharedEndpoint } from '../agent/builtin-chat'
 import type { ServiceEndpoint } from './local-service'
 
@@ -49,8 +57,6 @@ export type Instance = {
   unclaimed?: number
   health: Component | null
   budget: {
-    maxPosition: string | null
-    maxOrderNotional: string | null
     drawdownStop: string | null
     drawdown: string | null
     drawdownUsed: number | null
@@ -111,7 +117,7 @@ export type MonitorView = {
     state: string | null
     halted: string | null
     receivedAt: number | null
-    lockStop: { at: number; ok: boolean; message?: string } | null
+    lockStop: EngineLockStop | null
   } | null
   components: Component[]
   instances: Instance[]
@@ -134,6 +140,8 @@ export type AlertsView = {
   book: AlertBook
   escalated: string[]
   unjudged: string[]
+  /** 看图上指标、画线的提醒现在为什么没在看（没有的就是在看）。 */
+  faults: Record<string, WatchFault>
 }
 
 const strings = (value: unknown): string[] | null =>
@@ -151,6 +159,7 @@ export function parseAlertsView(value: unknown): AlertsView | null {
     book: decodeAlerts({ alerts: value.alerts, log: value.log }),
     escalated,
     unjudged,
+    faults: isRecord(value.faults) ? (value.faults as Record<string, WatchFault>) : {},
   }
 }
 

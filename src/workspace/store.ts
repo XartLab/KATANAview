@@ -3,7 +3,13 @@ import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/sources/data-sources'
-import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connect/connection'
+import {
+  newPublicConnection,
+  openSourceIds,
+  publicConnectionOf,
+  sourceIdOf,
+  type Connection,
+} from '../connections/connect/connection'
 import { applyConnectionAction, type ConnectionAction } from '../connections/connect/connection-actions'
 import { mainInstruments } from '../connections/sources/main-instruments'
 import { sourceHealth } from '../connections/sources/source-health'
@@ -42,7 +48,13 @@ import { alertActionResult } from '../panels/kit/alerts/alert-result'
 import { alertsOffline, runAlertAction } from '../connections/service/alerts-mirror'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/sources/replay'
+import {
+  currentReplay,
+  decodeReplayTemplates,
+  replayFollows,
+  upsertReplayTemplate,
+  type ReplayTemplate,
+} from '../connections/sources/replay'
 import {
   applyIndicatorTemplate,
   decodeIndicatorTemplates,
@@ -66,6 +78,7 @@ import { BOOK_COLORS } from '../panels/kit/market/book-defaults'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
+import { replayGuard } from '../execution/order-guard'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
 import { serviceLink } from '../connections/sources/service-sources'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
@@ -121,6 +134,8 @@ import {
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol/symbol-favorites'
 import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/symbol/recent-symbols'
+import { viewOf } from '../panels/chart/timeframe/go-to'
+import { dropLook, requestLook } from '../panels/chart/timeframe/look-request'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/order/targets'
 import {
   applyWatchlistAction,
@@ -182,6 +197,7 @@ import {
   setWorkspaceReplay,
   setWidgetGroup,
   setWidgetSymbol,
+  setWidgetSymbolSolo,
   setWorkspaceMarket,
   toggleWorkspaceFavorite,
   togglePaneMaximize,
@@ -436,6 +452,7 @@ export function createConsoleController(
     link: serviceLink.link,
     ledger,
     hints: { specFor: appSpecFor, fidelity: appFidelity },
+    guard: replayGuard.guard,
   }),
   {
     locks = createWindowLocks({ manager: null, channel: null }),
@@ -515,6 +532,12 @@ export function createConsoleController(
       const config = setSetting(specFor('accounts'), item.config, 'account', account ?? '')
       return typeof config === 'string' ? item : { ...item, config }
     })
+  replayGuard.bind((panelId) => {
+    for (const workspace of store.state.workspace.workspaces)
+      for (const pane of workspace.layout.panes)
+        for (const widget of pane.widgets) if (widget.id === panelId) return widget.symbol
+    return null
+  })
   const store = createStore<ConsoleState>({
     workspace: alignAccounts(loaded.state, prefs.viewAccount),
     templates: savedTemplates,
@@ -1035,6 +1058,10 @@ export function createConsoleController(
     for (const pane of workspace.layout.panes) {
       const index = pane.widgets.findIndex((widget) => widget.kind === kind)
       if (index < 0) continue
+      // 别的窗格被最大化着：先还原，不然切过去了也看不见。
+      const maximized = workspace.layout.maximizedPaneId
+      if (maximized !== null && maximized !== pane.id)
+        update((current) => togglePaneMaximize(current, workspace.id, maximized))
       update((current) => selectPaneWidget(current, workspace.id, pane.id, index))
       return pane.widgets[index].id
     }
@@ -1317,7 +1344,17 @@ export function createConsoleController(
         return { ...result, id }
       }
       case 'layer':
-        return withConfig(updateLayer(widget.config, action.id, action))
+        // 设置栏开着时一格一格调参数算一轮：改之前的那份取设置栏打开时的。
+        return withConfig(
+          updateLayer(
+            widget.config,
+            action.id,
+            action,
+            action.params && store.state.settingsDock?.widgetId === widgetId
+              ? store.state.settingsDock.snapshot.layers.find((layer) => layer.id === action.id)
+              : undefined,
+          ),
+        )
       case 'moveLayer':
         return withConfig(moveLayer(widget.config, action.id, action.to))
       case 'sync':
@@ -1439,6 +1476,8 @@ export function createConsoleController(
         if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail(t`品种代码长度 1–32`)
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
+        // 这张图等着的「看图」是旧品种的：换了品种就作废
+        dropLook(widgetId)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
         if (symbol !== null) {
           const prefs = freshPrefs()
@@ -2289,14 +2328,16 @@ export function createConsoleController(
       const before = openSourceIds(store.state.prefs.connections)
       if (before.includes(id) === on) return
       const provider = id.slice('service:'.length)
-      const matching = store.state.prefs.connections.filter((item) => sourceIdOf(item) === id)
-      if (matching.length === 0) {
-        // 打开一个还没有连接的数据源：新建一行（默认设置，免 key 的才会走到这里）再连上
-        if (!on) return
-        const added = newConnection({ id: provider, provider })
-        if (!changeConnections({ type: 'add', connection: added }, false).ok) return
-        changeConnections({ type: 'setOn', id: added.id, on: true }, false)
-      } else for (const item of matching) changeConnections({ type: 'setOn', id: item.id, on }, false)
+      if (on) {
+        // 只打开公开行情那一条，没有就新建；同一个数据源下带密钥的账户、手动断开的别的连接都不动。
+        const existing = publicConnectionOf(store.state.prefs.connections, id)
+        const row = existing ?? newPublicConnection(provider)
+        if (!row) return
+        if (!existing && !changeConnections({ type: 'add', connection: row }, false).ok) return
+        if (!changeConnections({ type: 'setOn', id: row.id, on: true }, false).ok) return
+      } else
+        for (const item of store.state.prefs.connections.filter((connection) => sourceIdOf(connection) === id))
+          changeConnections({ type: 'setOn', id: item.id, on: false }, false)
       // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
       if (on) sourceHealth.ok(provider)
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${textOf(sourceById(id)?.name ?? id)}`)
@@ -2391,13 +2432,13 @@ export function createConsoleController(
     },
     /**
      * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；
-     * 过滤清成只看这个账户、日志页。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
+     * 过滤清成只看这个账户、「交易」页并落到这个账户最近开仓的一笔（展开并高亮；focus 也可以给某一笔的 id；一笔从开仓到平完一行；「日志」页是逐条配对，碎）。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
      */
-    openInJournal: (accountId: string): ActionResult => {
+    openInJournal: (accountId: string, focus: string = `last@${Date.now()}`): ActionResult => {
       const target = focusOrAddWidget('journal')
       if (target === null) return fail(t`放不下交易日志：这个窗格的标签满了`)
       const settings: [string, string][] = [
-        ['page', 'journal'],
+        ['page', 'trips'],
         ['account', accountId],
         ['source', ''],
         ['period', 'all'],
@@ -2405,6 +2446,10 @@ export function createConsoleController(
         ['to', ''],
         ['instrument', ''],
         ['playbook', ''],
+        // 按 K 线估算的回放账户默认被「成交精度」筛掉：点「在交易日志里打开」就是要看这个账户，两种都算，免得落到空表
+        ['fills', 'all'],
+        ['trip', ''],
+        ['focus', focus],
       ]
       for (const [key, value] of settings) {
         const result = panelAction(target, { type: 'set', key, value })
@@ -2412,11 +2457,72 @@ export function createConsoleController(
       }
       return ok()
     },
+    /** 本窗口拥有的工作区里的那个面板（别的窗口开着的不算）。 */
+    ownWidget: (id: string): PanelInstance | undefined => {
+      const found = findWidget(store.state.workspace, id)
+      return found && owned().has(found.workspace.id) ? found.widget : undefined
+    },
     /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const id = focusOrAddWidget(kind)
-      return id === null ? fail(t`放不下：这个窗格的标签满了`) : { ok: true, id }
+      return id === null ? fail(t`放不下：这个窗格的标签满了，先关掉一个标签再试`) : { ok: true, id }
+    },
+    /**
+     * 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种、摆到 at 那一刻。
+     * 先找建提醒的那张图（panel，还看着这个品种才算），再找看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
+     */
+    showAlertOnChart: (symbol: string, at: number, panel?: string): ActionResult => {
+      const workspace = activeWorkspace(store.state.workspace)
+      const replay = currentReplay()
+      // 回放中的图（单图回放的那张、全部图表回放时的每一张）显示的是历史行情，提醒是实时的：不拿来看，也不改它的品种。
+      const charts = workspace.layout.panes.flatMap((pane) =>
+        pane.widgets.flatMap((widget, index) =>
+          widget.kind === 'chart' && !replayFollows(replay, widget.id) ? [{ pane, index, widget }] : [],
+        ),
+      )
+      // 先选定一张目标图：同品种的实时图 → 没分组的实时图 → 新开一张不分组的。分了组的图绝不改品种、不改组（它和下单面板等联动着）。
+      // 指标、画线的提醒先认建它的那张图（panel，还看着这个品种才算）。
+      const hit =
+        charts.find((item) => item.widget.id === panel && item.widget.symbol === symbol) ??
+        charts.find((item) => item.widget.symbol === symbol) ??
+        charts.find((item) => item.widget.group === null)
+      let id: string
+      const reveal = (current: WorkspaceState, paneId: PaneId) => {
+        const max = current.workspaces.find((item) => item.id === workspace.id)?.layout.maximizedPaneId
+        return max && max !== paneId ? togglePaneMaximize(current, workspace.id, max) : current
+      }
+      if (hit) {
+        update((current) => selectPaneWidget(reveal(current, hit.pane.id), workspace.id, hit.pane.id, hit.index))
+        id = hit.widget.id
+      } else {
+        if (replay?.scope === 'all') return fail(t`正在回放全部图表：先退出回放，再看这条提醒的图`)
+        // 新开的图不加入任何联动组，所以不会碰含回放图的组
+        const instance = { ...newInstance('chart'), group: null }
+        const paneId = workspace.layout.focusedPaneId
+        const added = update((current) => addPaneWidget(reveal(current, paneId), workspace.id, paneId, instance))
+        if (!added) return fail(t`放不下图表：这个窗格的标签满了`)
+        id = instance.id
+      }
+      // 旧待办作废（换品种之前先清），再只换这一张的品种，最后写新待办：图能画了取走一次。
+      dropLook(id)
+      if (!hit || hit.widget.symbol !== symbol) {
+        const unknown = unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
+        if (unknown) return fail(unknown)
+        update((current) => setWidgetSymbolSolo(current, id, symbol))
+        const prefs = freshPrefs()
+        commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
+      }
+      const widget = findWidget(store.state.workspace, id)?.widget
+      requestLook(id, {
+        symbol,
+        at,
+        view: () => {
+          const now = findWidget(store.state.workspace, id)?.widget
+          return viewOf(now?.config.settings ?? widget?.config.settings ?? {}, symbol)
+        },
+      })
+      return { ok: true, id }
     },
     // TradingView 图表右键选价（2026-12-22 核对）。价格只导入草稿，买卖方向和提交始终由用户决定。
     openOrderTicket: (chartId: string, quote: TicketPrice): ActionResult => {

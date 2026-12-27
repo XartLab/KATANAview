@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import { inSpan, outcomeOf, type OutcomeStock } from '../seal-outcome-model'
+import { useRelated } from './board-focus'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { SpanScrub } from './SpanScrub'
 import { useSize } from './use-size'
@@ -28,6 +29,7 @@ const tone = (value: number) => (value > 0 ? 'up' : value < 0 ? 'down' : undefin
 
 export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOutcomeProps) {
   const { t } = useLingui()
+  const related = useRelated()
   const [span, setSpan] = useState({ from: 0, to: DAY })
   const [plot, size] = useSize<HTMLDivElement>()
   const answer = useMemo(() => outcomeOf(stocks, span.from, span.to), [stocks, span])
@@ -120,11 +122,17 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
               </g>
             ))}
             {[...stocks]
-              .sort((a, b) => Number(a.when === 'prev') - Number(b.when === 'prev'))
+              .sort(
+                (a, b) =>
+                  // 有关的画在最上面，不被别的点盖住。
+                  Number(related.dim(b.code)) - Number(related.dim(a.code)) ||
+                  Number(a.when === 'prev') - Number(b.when === 'prev'),
+              )
               .map((stock) => {
                 const px = x(stock.minute)
                 const py = y(stock.gain)
                 const common = {
+                  ...related.mark(stock.code),
                   'data-tone': tone(stock.gain),
                   'data-out': !inSpan(stock, span.from, span.to) || undefined,
                   onClick: () => onStock?.(stock.code),
@@ -179,16 +187,19 @@ export function SealOutcomeView({ stocks, down, empty, stale, onStock }: SealOut
       <p className="kc-so-line">
         <b>{t`亏损最大`}</b>
         {worst.length === 0 && <span>—</span>}
-        {worst.map((stock) => (
-          <button
-            key={`${stock.when}${stock.code}`}
-            type="button"
-            title={title(stock)}
-            onClick={() => onStock?.(stock.code)}
-          >
-            {stock.name} <strong data-tone="down">{signed(stock.gain)}</strong>
-          </button>
-        ))}
+        {related
+          .first(worst, (stock) => stock.code)
+          .map((stock) => (
+            <button
+              {...related.mark(stock.code)}
+              key={`${stock.when}${stock.code}`}
+              type="button"
+              title={title(stock)}
+              onClick={() => onStock?.(stock.code)}
+            >
+              {stock.name} <strong data-tone="down">{signed(stock.gain)}</strong>
+            </button>
+          ))}
       </p>
       <p className="kc-so-line">
         <b>{t`跌停集中在`}</b>

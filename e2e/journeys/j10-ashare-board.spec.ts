@@ -209,7 +209,9 @@ test('J10 A 股盘面', async ({ page, lane }) => {
       .toBe(true)
     await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
     await page.setViewportSize({ width: 1600, height: 900 })
-    await expect(reading).toBeVisible()
+    // 收盘以后（周末跑也是）格头不到 440px 只留灯，字收起来（board.css）；别的状态写全。
+    const closed = (await badge.getAttribute('data-freshness')) === 'closed'
+    await expect(reading).toBeVisible({ visible: !closed })
     await expect(reading).not.toHaveText('')
   })
 

@@ -12,7 +12,7 @@ export type SimAshareRows = {
   poolRows(dataset: string, date: string): DatasetRow[]
   /** cn.snapshot 的行（只要那个交易所的就给 venue）。 */
   snapshotRows(now: number, venue?: string): DatasetRow[]
-  /** cn.boards 的行（板块按涨跌幅从高到低；行上多带 leaderSymbol）。 */
+  /** cn.boards 的行（板块按涨跌幅从高到低）。 */
   boardRows(type: CnBoardType, date: string): DatasetRow[]
   /** cn.breadth 一行。 */
   breadthRow(date: string): DatasetRow

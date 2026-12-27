@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { loadPine } from '@katanaview/pine-wasm'
 import { describe, expect, it } from 'vite-plus/test'
-import { reportStats } from '../../panels/backtest/report-model'
+import { reportStats } from '@katanaview/market/backtest-stats'
 import { toBacktest } from './strategy'
 
 // 手算得出的策略：每 6 根（第 2 根收盘后）进多，第 5 根收盘后平；市价单在下一根开盘成交。
@@ -45,5 +45,53 @@ describe('Pine 策略回测', () => {
     const stats = reportStats(result.trades, result.equity, 1000)
     expect(stats).toMatchObject({ count: 4, wins: 4, netProfit: 12, finalEquity: 1014.5 })
     expect(stats.openPnl).toBeCloseTo(2.5, 9)
+  })
+  it('保证金与亏光：强平、亏光记成出场原因，没成交的入场记成资金不够，亏光交 ruined', async () => {
+    const pine = await loadPine(readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
+    const list = new Float64Array(8 * 6)
+    const closes = [100, 100, 100, 76, 400, 800, 800, 800]
+    closes.forEach((close, index) => {
+      const open = index === 0 ? 100 : closes[index - 1]!
+      const low = index === 3 ? 75 : Math.min(open, close)
+      list.set([1.7e12 + index * 3_600_000, open, Math.max(open, close), low, close, 10], index * 6)
+    })
+    const source = (margin: string) =>
+      [
+        '//@version=6',
+        `strategy("亏光", initial_capital=1000, default_qty_type=strategy.percent_of_equity, default_qty_value=500${margin})`,
+        'if strategy.position_size == 0',
+        '    strategy.entry("L", strategy.long)',
+        '',
+      ].join('\n')
+    const run = (margin: string) => {
+      const out = pine.run({ source: source(margin), bars: list, intervalMs: 3_600_000, ticker: 'T', tick: 0.01 })
+      if (!out.ok || !out.strategy) throw new Error(JSON.stringify(out))
+      return toBacktest(out.strategy)
+    }
+
+    const ruined = run(', margin_long=0').result
+    expect(ruined.ruined).toEqual({ bar: 3, short: 0 })
+    expect(ruined.trades).toHaveLength(1)
+    expect(ruined.trades[0]).toMatchObject({
+      exitReason: 'ruined',
+      exitPrice: expect.closeTo(80, 6),
+      pnl: expect.closeTo(-1000, 6),
+    })
+    expect(ruined.equity.slice(3).every((value) => Math.abs(value) < 1e-9)).toBe(true)
+    expect(ruined.margin).toEqual({ long: 0, short: 100, declared: true })
+
+    // 默认 100%：500% 的仓位一单都开不了，记成「现金不够」，没有成交也没有亏光。
+    const refused = run('').result
+    expect(refused.trades).toHaveLength(0)
+    expect(refused.skipped.length).toBeGreaterThan(0)
+    expect(refused.skipped.every((skip) => skip.reason === 'no-cash')).toBe(true)
+    expect(refused.ruined).toBeUndefined()
+    expect(refused.margin).toEqual({ long: 100, short: 100, declared: false })
+
+    // 5 倍杠杆跌 2% 以上：强平的那一笔写 Margin call。
+    list.set([1.7e12 + 3 * 3_600_000, 100, 100, 98, 99, 10], 3 * 6)
+    const called = run(', margin_long=20').result
+    expect(called.trades.find((trade) => trade.exitReason === 'margin-call')).toMatchObject({ exitPrice: 98 })
+    expect(called.ruined).toBeUndefined()
   })
 })

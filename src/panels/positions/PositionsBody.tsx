@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { earliest, stoppedText } from '../ledger-tables/position-risk'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -13,7 +14,9 @@ import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { sign } from '../ledger-tables/ledger-view'
+import { readSummaries, sign } from '../ledger-tables/ledger-view'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { useMarginViews } from '../ledger-tables/use-margin-account'
 import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,
@@ -35,7 +38,9 @@ import {
   availability,
   planClose,
   runClose,
+  askedAgain,
   sentText,
+  untouchedText,
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
@@ -52,13 +57,28 @@ import { usePositionBookInput } from '../ledger-tables/use-book-input'
 
 const columnIds = positionColumns.map((column) => column.id)
 
-function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: boolean }) {
+function Foot({
+  totals,
+  view,
+  hint,
+  stopped,
+}: {
+  totals: BookTotals
+  view: string
+  hint: boolean
+  stopped: string | null
+}) {
   const { t } = useLingui()
   // 一个都算不出来写「—」，不写 0
   const money = (list: BookTotals['openPnl']) => moneyText(list.length > 0 ? list : null, true)
   const pnl = totals.openPnl[0]
   return (
     <div className="kc-pb-foot">
+      {stopped && (
+        <span className="kc-lt-strip-stopped" role="status" data-slot="price-stopped">
+          {stopped}
+        </span>
+      )}
       <span>{t`${plural(totals.instruments, { other: '# 品种' })} · ${plural(totals.rows, { other: '# 行' })}`}</span>
       <span>{t`视角 ${view}`}</span>
       <span className="kc-pb-sum">
@@ -103,6 +123,9 @@ function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: 
   )
 }
 
+/** OKX 的永续一份一行（全仓 / 逐仓会抵成零），所在的分组默认就展开。 */
+const listsBooks = (row: BookRow): boolean => row.legs.some((leg) => leg.mode)
+
 export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   const { i18n, t } = useLingui()
   const host = usePanelHost()
@@ -111,7 +134,10 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   useSelector(host.execution.store, (state) => state.version)
   const replayId = host.execution.replayAccount()?.id ?? null
   const view = bookView(ctx.settings.view)
-  const tree = useMemo(() => buildBook(input, view), [input, view])
+  const summaries = useLedgerRead(readSummaries)
+  const margins = useMarginViews(host.execution, input.accounts, summaries)
+  const stopped = stoppedText(earliest([...margins.values()].map((view) => view?.priceStoppedAt ?? null)))
+  const tree = useMemo(() => buildBook(input, view, margins), [input, view, margins])
 
   // 展开状态只记用户点过的分组，换视角就清空（默认值跟着视角走）。由视角推导的状态在渲染时调整。
   const [picked, setPicked] = useState<{ view: string; open: ReadonlyMap<string, boolean> }>({
@@ -120,13 +146,13 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   })
   if (picked.view !== view) setPicked({ view, open: new Map() })
   const open = picked.view === view ? picked.open : new Map<string, boolean>()
-  const isExpanded = (row: BookRow) => open.get(row.id) ?? startsExpanded(view)
+  const isExpanded = (row: BookRow) => open.get(row.id) ?? (startsExpanded(view) || listsBooks(row))
   const setExpanded = (ids: readonly string[], value: boolean) =>
     setPicked({ view, open: new Map([...open, ...ids.map((id) => [id, value] as const)]) })
 
   const sort = parseSort(ctx.settings.sort, columnIds)
   const rows = useMemo(
-    () => withPnlShare(visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view))),
+    () => withPnlShare(visibleRows(tree, sort, isExpanded)),
     // oxlint-disable-next-line react/exhaustive-deps
     [tree, sort?.id, sort?.desc, open, view],
   )
@@ -177,6 +203,8 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
       })
     }
     if (
+      // 现货要人定卖多少，一定要弹
+      !sendable.some((plan) => plan.spot) &&
       !needsConfirm(
         host,
         legsNotional(
@@ -186,20 +214,21 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         ),
       )
     ) {
-      void runClose(host.execution, action, plans).then(({ result, sent }) =>
-        setNotice(
-          result.ok
-            ? {
-                text: sentText(
-                  action,
-                  sent,
-                  plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay'),
-                ),
-                bad: false,
-              }
-            : { text: result.message, bad: true },
-        ),
-      )
+      void runClose(host.execution, action, plans).then(({ result, sent }) => {
+        const again = askedAgain(
+          plans.map((plan) => plan.leg),
+          result,
+        )
+        // 仓位刚变了：没变的已经发了，变了的照新的数量让人确认
+        if (again) return ctx.openPanelDialog('close', { action, legs: again })
+        const exchange = plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay')
+        const text =
+          result.ok && !result.unrecorded && !result.leftover
+            ? sentText(action, sent, exchange)
+            : (result.message ?? '')
+        const untouched = untouchedText(plans)
+        setNotice({ text: untouched ? `${text} · ${untouched}` : text, bad: !result.ok })
+      })
       return
     }
     ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })
@@ -380,7 +409,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               extrasFirst
               menuTail={foldEntries}
               panelMenu={() => blankEntries(ctx)}
-              foot={<Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} />}
+              foot={
+                <Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} stopped={stopped} />
+              }
             />
           </CloseControlsContext.Provider>
         </>

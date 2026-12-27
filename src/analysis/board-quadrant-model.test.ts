@@ -73,6 +73,7 @@ describe('板块强弱图', () => {
     const size = { width: 120, height: 60 }
     expect(placeLabels(dot, size)[0]!.left).toBe(67)
     expect(placeLabels(dot, size, { x: 100, y: 34, half: 8 })[0]!.left).toBe(13)
+    expect(placeLabels(dot, size, undefined, [{ left: 90, top: 30, width: 40 }])[0]!.left).toBe(13)
   })
   it('名字不叠、不出边；放不下的不挂', () => {
     const size = { width: 120, height: 60 }

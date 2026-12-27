@@ -58,14 +58,15 @@ describe('仓位簿的列（中文）', () => {
         holdings: 1,
         qty: '2',
         avgPrice: '100',
-        last: '102.5',
+        last: '102',
+        mark: '102.5',
         mixedLast: false,
         legs: [],
         ...extra,
       }) as unknown as BookRow
     expect(pnlPercentText(row({}))).toBe('+2.50%')
     expect(pnlPercentText(row({ qty: '-2' }))).toBe('−2.50%')
-    expect(pnlPercentText(row({ last: null }))).toBe('—')
+    expect(pnlPercentText(row({ mark: null }))).toBe('—')
     expect(pnlPercentText(row({ holdings: 0 }))).toBe('')
     expect(positionColumnSpecs.find((column) => column.id === 'openPnlPct')?.visible).toBe(false)
   })
@@ -92,8 +93,12 @@ describe('仓位簿的列切到英文', () => {
       'In flight',
       'Avg price',
       'Last',
+      'Liquidation price',
+      'Distance to liquidation',
       'Unrealized P&L',
       'Unrealized P&L %',
+      'Margin / leverage',
+      'Margin ratio',
       'Take profit',
       'Stop loss',
       'Market value',

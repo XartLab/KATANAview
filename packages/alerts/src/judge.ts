@@ -92,7 +92,7 @@ export function findTriggers(
   ticks: readonly Tick[],
 ): { id: string; at: number; last: number }[] {
   const out: { id: string; at: number; last: number }[] = []
-  const mine = alerts.filter((alert) => alert.status === 'active' && alert.symbol === symbol)
+  const mine = alerts.filter((alert) => alert.status === 'active' && alert.symbol === symbol && !alert.watch)
   // 成立与否按「告警 + 生效时刻」记：改过、恢复过的重新算，生效那一刻已经成立的照样触发。
   const key = (alert: PriceAlert) => `${alert.id}@${alert.armedAt}`
   for (const held of watch.held.keys()) if (!mine.some((alert) => key(alert) === held)) watch.held.delete(held)

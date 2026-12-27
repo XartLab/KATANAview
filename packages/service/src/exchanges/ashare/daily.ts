@@ -5,6 +5,7 @@
 // - 09:26–09:30 存一份昨日涨停池的快照：那时的价格是集合竞价的结果（09:25 撮合），开始连续竞价以后就再也拿不到了。
 // - 09:15–09:25 每分钟存一份全市场快照（集合竞价的数只在这段时间给，auction.ts，#2166）；这一份不让位给前台请求，错过那一分钟补不回来。
 // - 补存一次只问一个，前一个回来才问下一个（竞价那几分钟的快照另走一路，不等它）：上游的请求口本来就串行限频（http.ts），一次塞一堆会把用户自己的请求挤到队尾。
+// - 存着的那份有毛病的（lack，比如股票池里有重复行）趁上游还留着重取覆盖，没修好过 30 分钟再试。
 // - 上游说这一天没有数（超出保留期、那天不开市）就不再问；别的失败（超时、熔断）过 30 分钟再试。
 // 定时用服务时钟的 every（ServiceClock），测试可以注入；不在这里另起 setInterval。
 
@@ -34,7 +35,9 @@ export type DailyJob = {
   key: string
   /** 取那一天的表；要经过存档（archive.through），取到就存下了。 */
   load(date: string): Promise<DatasetTable>
-  /** 上游只有最近一个交易日的：往日没存上就不再问；当天存下的不全（source.incomplete），过一会儿再补。 */
+  /** 存着的那份哪里不好（不好才写）：每 30 分钟重取一次，直到好了或者过了上游的保留期。 */
+  lack?: (table: DatasetTable) => string | undefined
+  /** 上游只有最近一个交易日的：往日没存上就不再问。 */
   latestOnly?: boolean
   /**
    * 不让位给前台请求。页面跟存档共用同一次取数的要写：后台的取数排在所有前台请求后面，页面搭上它就一直等
@@ -72,12 +75,17 @@ export function startDailyArchive(options: DailyOptions): () => void {
   const settled = new Map<string, number>()
   const running = new Set<() => Promise<void>>()
 
-  async function attempt(date: string, key: string, run: () => Promise<unknown>, urgent = false, refill = false) {
+  async function attempt(
+    date: string,
+    key: string,
+    run: () => Promise<unknown>,
+    { urgent = false, lack = () => undefined }: Pick<DailyJob, 'urgent' | 'lack'> = {},
+  ) {
     const id = `${date}/${key}`
     if ((settled.get(id) ?? -Infinity) > clock.now()) return
     try {
       const stored = await archive.read(date, key)
-      let left = refill ? stored?.source.incomplete : undefined
+      let left = stored ? lack(stored) : undefined
       if (!stored || left) {
         // 存档是后台的事（priority.ts）：启动时要把最近 30 天补一遍，上百个请求走东方财富、同花顺各自的串行队列。
         // 不标后台的话，用户正在看的池子、板块、涨跌分布得跟它一个一个轮着排（2026-11-11 实测：板块行情从 86 秒拖到 150 秒）。
@@ -86,8 +94,8 @@ export function startDailyArchive(options: DailyOptions): () => void {
         // 取到了不等于存下了（用了收盘前的缓存、写盘失败、表不全）：读回来有才算。
         const saved = await archive.read(date, key)
         if (!saved) throw new Error('取到了，但没有存下')
-        left = refill ? saved.source.incomplete : undefined
-        log?.(`A 股存档：存下了 ${date} 的 ${key}${left ? `，还不全（${left}），过 30 分钟再补` : ''}`)
+        left = lack(saved)
+        log?.(`A 股存档：存下了 ${date} 的 ${key}${left ? `，还不好（${left}），过 30 分钟再取` : ''}`)
       }
       settled.set(id, left ? clock.now() + RETRY_MS : Infinity)
     } catch (error) {
@@ -113,8 +121,7 @@ export function startDailyArchive(options: DailyOptions): () => void {
     const days = recentTradingDays(today).filter((date) => at >= settledAt(date))
     for (const date of days) {
       for (const job of options.jobs)
-        if (!job.latestOnly || date === days.at(-1))
-          await attempt(date, job.key, () => job.load(date), job.urgent, job.latestOnly)
+        if (!job.latestOnly || date === days.at(-1)) await attempt(date, job.key, () => job.load(date), job)
     }
   }
 
@@ -136,7 +143,7 @@ export function startDailyArchive(options: DailyOptions): () => void {
               `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(clockMinute)}`,
               await snapshot(today, clockMinute),
             ),
-          true,
+          { urgent: true },
         )
       }
     }

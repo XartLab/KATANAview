@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { accountsSpec } from '../accounts/spec'
 import { journalSpec } from '../journal/spec'
+import { limitUpOrdersSpec } from '../limit-up-orders/spec'
 import { lossLimitsSpec } from '../loss-limits/spec'
 import { orderTicketSpec } from '../order-ticket/spec'
 import { ordersSpec } from '../orders/spec'
@@ -34,6 +35,7 @@ export const tradingAccountSpec: PanelSpec = {
 
 export const coreTrading = panelPack('core-trading', [
   orderTicketSpec,
+  limitUpOrdersSpec,
   tradingAccountSpec,
   positionsSpec,
   ordersSpec,

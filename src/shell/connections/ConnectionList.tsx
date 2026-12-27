@@ -9,10 +9,13 @@ import {
   type ConnectionEnv,
   defaultName,
   isLocalPathConnection,
+  isOkxPublic,
+  OKX_PUBLIC_ID,
   isProcessConnection,
   needsForm,
-  needsSecrets,
+  needsSecretsFor,
   newConnection,
+  newPublicConnection,
   providerName,
   sourceIdOf,
   type Connection,
@@ -112,10 +115,26 @@ export function ConnectionList({
   }
   // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
   const connectKeyless = (provider: string) => {
+    if (provider === OKX_PUBLIC_ID) return connectOkxPublic()
     const label = providers.find((item) => item.id === provider)?.name
     const existing = connections.find((item) => item.provider === provider)
     const connection =
       existing ?? newConnection({ id: newConnectionId(), provider, name: defaultName(provider, 'live', label) })
+    if (!existing) {
+      const added = controller.connectionAction({ type: 'add', connection })
+      if (!added.ok) return setNotice(added.message)
+    }
+    const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: true })
+    if (!result.ok) return setNotice(result.message)
+    setNotice(null)
+    setAdding(false)
+    succeed(connectionName(connection))
+  }
+
+  // OKX 公开行情：固定一行（id okx-public），已经有就把它连上，没有就加上；不问密钥。
+  const connectOkxPublic = () => {
+    const existing = connections.find(isOkxPublic)
+    const connection: Connection = existing ?? newPublicConnection('okx')!
     if (!existing) {
       const added = controller.connectionAction({ type: 'add', connection })
       if (!added.ok) return setNotice(added.message)
@@ -188,7 +207,7 @@ export function ConnectionList({
     else if (await testSource(connection.provider, () => source.directory())) {
       // 只测了行情请求；要密钥的连接，账户权限在保存密钥时已经验过，这里没有重测（说清测了什么，#1649）。
       const at = testedAt()
-      result = needsSecrets(connection.provider)
+      result = needsSecretsFor(connection)
         ? { ok: true, text: t`${at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。` }
         : { ok: true, text: t`${at} 测试通过：行情请求成功。` }
     } else {
@@ -229,7 +248,7 @@ export function ConnectionList({
       if (!cleared.ok) return cleared.message
       void tdx.refresh()
     }
-    if (needsSecrets(connection.provider)) {
+    if (needsSecretsFor(connection)) {
       const endpoint = localService.endpoint()
       if (!endpoint) return t`连不上本机服务，保存的密钥删不掉，所以连接先留着。`
       const result = await createConnectionVault(endpoint).remove(connection)
@@ -271,7 +290,7 @@ export function ConnectionList({
           onCancel={() => setAdding(false)}
           onPick={(provider, env) => {
             setPickEnv(env)
-            if (provider === CUSTOM_PROVIDER || needsForm(provider)) setPick(provider)
+            if (provider === CUSTOM_PROVIDER || (provider !== OKX_PUBLIC_ID && needsForm(provider))) setPick(provider)
             else connectKeyless(provider)
           }}
         />
@@ -323,7 +342,7 @@ export function ConnectionList({
             const info = infos.find((item) => item.id === connection.provider) ?? null
             const failure = sources.find((item) => item.id === sourceIdOf(connection))?.failure
             const row =
-              needsSecrets(connection.provider) && server.rows
+              needsSecretsFor(connection) && server.rows
                 ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
                 : undefined
             const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined
@@ -388,6 +407,12 @@ export function ConnectionList({
                       vault={vaultState}
                       controller={controller}
                       onCancel={() => setEditing(null)}
+                      onAddAccount={() => {
+                        setEditing(null)
+                        startAdding()
+                        setPickEnv(undefined)
+                        setPick(connection.provider)
+                      }}
                       onDone={(id, newWarnings) => {
                         setEditing(null)
                         setSaved((current) => ({ ...current, [id]: newWarnings }))

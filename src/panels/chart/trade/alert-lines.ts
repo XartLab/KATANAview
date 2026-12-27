@@ -42,7 +42,8 @@ export function syncAlertLines(
   const want = new Map<string, { alert: PriceAlert; edge: AlertEdge; price: number }>()
   for (const alert of alerts) {
     const kind = conditionKind(alert.condition)
-    if (kind === 'move') continue
+    // 看指标、画线的没有固定价位；画线本身就在图上。
+    if (kind === 'move' || alert.watch) continue
     want.set(alert.id, { alert, edge: 'price', price: alert.price })
     if (kind === 'channel') want.set(alertLineKey(alert.id, 'upper'), { alert, edge: 'upper', price: alert.upper! })
   }

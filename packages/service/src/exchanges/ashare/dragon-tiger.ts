@@ -37,7 +37,15 @@ import { dragonTigerDayRows, dragonTigerStockRows, firstRows } from '@katanaview
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
-import { closeOf, outsideDirectory, outsideNote, PoolUnavailableError, stockRef, tradeDate } from './pools.ts'
+import {
+  closeOf,
+  outsideDirectory,
+  outsideNote,
+  PoolUnavailableError,
+  PreparingError,
+  stockRef,
+  tradeDate,
+} from './pools.ts'
 
 export const EASTMONEY_DATACENTER_URL = 'https://datacenter-web.eastmoney.com/api/data/v1/get'
 
@@ -332,18 +340,28 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
     const lost: string[] = []
     const stocks = firstRows(daily.rows)
     count.total = stocks.length
+    let why = ''
     for (const stock of stocks) {
       const symbol = String(stock.symbol)
       try {
         if (!seats.has(symbol)) seats.set(symbol, (await loadSeats(date, symbol)).rows)
-      } catch {
+      } catch (error) {
         lost.push(symbol)
+        // 停了一阵（连续失败熔断）时，后面每只都会立刻失败、报的也是熔断：最早那次失败才说得清是怎么坏的。
+        why ||= error instanceof Error ? error.message : String(error)
+        // 熔断了就停：接着问只是把剩下的几十只在一瞬间全判成没取到。没问的算缺，下一次来只补它们。
+        if (provider.health().state === 'cooling') {
+          lost.push(
+            ...stocks.map((item) => String(item.symbol)).filter((item) => !seats.has(item) && !lost.includes(item)),
+          )
+          break
+        }
       }
       count.done++
     }
     // 一只票的席位都没取到：整张表没有可看的，把原因抛出去（多半是上游整体不通），不回一张空表。
     if (lost.length > 0 && seats.size === 0) {
-      const error = new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只）`, 'error')
+      const error = new UpstreamError(`东方财富龙虎榜席位一只都没取到（${lost.length} 只），先坏在：${why}`, 'error')
       for (const [day, failure] of seatFailures) if (now() >= failure.until) seatFailures.delete(day)
       seatFailures.set(date, { error, until: now() + SEATS_REST })
       throw error
@@ -426,10 +444,10 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
           if (draft) resolve(draft.table)
           else
             reject(
-              new PoolUnavailableError(
-                'not_ready',
-                `席位正在一只一只取，取到 ${job.count.done} / ${job.count.total} 只`,
-              ),
+              new PreparingError(`席位正在一只一只取，取到 ${job.count.done} / ${job.count.total} 只`, {
+                done: job.count.done,
+                total: job.count.total || null,
+              }),
             )
         }, options.patience ?? SEATS_PATIENCE)
       })

@@ -143,7 +143,15 @@ export function createTdxcli(
         return new Map(
           [...rows].map(([ref, row]) => [
             ref,
-            { last: row.price, prevClose: row.prevClose, changePercent: row.changePct, quoteVolume: row.amount },
+            {
+              last: row.price,
+              prevClose: row.prevClose,
+              changePercent: row.changePct,
+              quoteVolume: row.amount,
+              // 采集时刻，不是交易所的：休市时刚采到的也可能是上一交易日的价，所以这个源不声明 exchangeTimed。
+              quoteTime: row.ts,
+              ...(row.suspended_hint ? { halted: true } : {}),
+            },
           ]),
         )
       }).subscribe,

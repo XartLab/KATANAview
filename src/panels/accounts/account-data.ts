@@ -6,6 +6,7 @@ import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import {
   bookLeaves,
   dec,
+  type Dec,
   lastPriceOf,
   type BitSnapshot,
   type BitOrder,
@@ -14,9 +15,11 @@ import {
   type BookInput,
   type Trade,
 } from '@katanaview/ledger'
-import type { CloseLeg } from '../ledger-tables/position-book'
+import { modeName, type CloseLeg } from '../ledger-tables/position-book'
 import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
-import { paperFreeCash } from '../ledger-tables/paper-cash'
+import { cashStripValues } from '../ledger-tables/account-strip'
+import { marginAccountId, positionRisk, type PositionRisk } from '../ledger-tables/position-risk'
+import type { EngineMarks } from './engine-pnl'
 
 export function selectedAccount(accounts: readonly Account[], selectedId: unknown, trading?: Account | null) {
   if (selectedId) return accounts.find((item) => item.id === selectedId)
@@ -25,38 +28,24 @@ export function selectedAccount(accounts: readonly Account[], selectedId: unknow
   return accounts.find((item) => item.source !== 'live')
 }
 
-// 保证金由宿主给，应用不引入网关和场所（ADR 0029）。当前服务只有账户读数，
-// 宿主若另有逐仓位明细才填强平价与保证金，不能从汇总读数反推。
-type MarginSnapshot = AccountMarginView & {
-  positions?: readonly {
-    ref: string
-    initialMargin: string | null
-    liquidationPrice: string | null
-    leverage: number
-  }[]
-}
-
-export function marginAccountId(account?: Account, summary?: AccountSummary) {
-  if (!account || account.venue) return null
-  // 网关创建、恢复回放账户时用 external 绑定回放会话，资金仍在本机。
-  if (account.external && !(account.source === 'replay' && account.external.provider === 'replay')) return null
-  if (account.source !== 'paper' && account.source !== 'replay' && account.source !== 'sim') return null
-  if (account.source === 'replay' && typeof account.replay?.cash !== 'string') return null
-  return summary?.cashflows.some((flow) => flow.currency === account.currency) ? account.id : null
-}
-
 // KatanaUI 0.8.0 的价格、浮盈和权益必填数字，缺值到组件边界才用 NaN，格式化为「—」。
 // 不让 Number(null) 变出 0，也不显示缺项的合计或风险等级。
 const numberOrMissing = (value: string | null | undefined) => (value == null ? Number.NaN : Number(value))
 const nullable = (value: string | null | undefined) => (value == null ? null : Number(value))
 
-type AccountPosition = Position & { instrument: string; closeLeg?: CloseLeg }
+export type AccountPosition = Position & {
+  instrument: string
+  closeLeg?: CloseLeg
+  risk: PositionRisk
+  stoppedAt?: number | null
+}
 
 export function accountDetails(
   input: BookInput,
   account: Account,
   summary: AccountSummary | undefined,
-  snapshot: MarginSnapshot | null = null,
+  snapshot: AccountMarginView | null = null,
+  engine: EngineMarks | null = null,
 ) {
   const bit = account.venue?.bit
   if (bit) {
@@ -74,12 +63,21 @@ export function accountDetails(
       margin: null,
       leverage: null,
       pricePrecision: input.pricePlaces?.(p.symbol) ?? undefined,
+      risk: positionRisk({
+        account,
+        instrument: p.symbol,
+        kind: undefined,
+        leg: 'net',
+        qty: p.qty,
+        pricePlaces: null,
+      }),
     }))
     return {
       positions,
       orders: [],
       estimated: false,
       cashEquity: null,
+      marginFunds: null,
       equity: {
         equity: numberOrMissing(bit.equityUsd),
         available: numberOrMissing(bit.available),
@@ -96,7 +94,9 @@ export function accountDetails(
     positions: input.positions.filter((p) => p.accountId === account.id),
     liveOrders: active,
   }
-  const held = bookLeaves(mine).filter((p) => p.held)
+  const held = bookLeaves(mine)
+    .filter((p) => p.held)
+    .map((p) => (engine ? { ...p, openPnl: engine.pnl(p.instrument) } : p))
   const venue = account.venue?.balances?.items.find((item) => item.ccy === account.currency)
   const margin =
     snapshot?.fundsKnown &&
@@ -104,7 +104,6 @@ export function accountDetails(
     snapshot.currency === account.currency
       ? snapshot
       : null
-  const byRef = new Map(margin?.positions?.map((item) => [item.ref, item]))
   const usedMargin =
     margin && margin.crossMargin !== null && margin.isolatedMargin !== null && margin.reserved !== null
       ? dec(margin.crossMargin).plus(margin.isolatedMargin).plus(margin.reserved).toNumber()
@@ -112,29 +111,51 @@ export function accountDetails(
   // 有账户摘要不等于已收到场所快照。还没有仓位记录时，不能把缺报当作零浮盈。
   const external = account.venue || account.external || account.source === 'live'
   const uncertain = account.venue?.hedge || account.venue?.mismatch.length
-  const pnl =
+  // 引擎账户的合计只取引擎报的，不把各行加起来
+  const engineTotal = engine?.total(account.currency)
+  const summed =
     uncertain ||
     (!held.length && (external ? !venue : !summary)) ||
     held.some((p) => p.openPnl === null || p.currency !== account.currency)
       ? Number.NaN
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()
+  // 有快照的整组（权益、浮盈亏、可用、占用率）照快照：台账先变时整组留着上一份
+  const pnl = engine ? numberOrMissing(engineTotal) : margin ? numberOrMissing(margin.unrealized) : summed
   const positions: AccountPosition[] = held.map((p) => {
-    const estimate = byRef.get(p.instrument)
+    const risk = positionRisk({
+      account,
+      instrument: p.instrument,
+      kind: input.specs.get(p.instrument)?.kind,
+      leg: p.leg,
+      mode: p.mode,
+      qty: p.qty,
+      pricePlaces: p.pricePlaces,
+      // 记过资金、还没读到的是 undefined（写「读取中」），没记过资金的是 null
+      margin: margin ?? (marginAccountId(account, summary) === null ? null : undefined),
+    })
     return {
       // 叶行 ID 含分隔符 NUL，传入 data-row 前编码。联动只使用台账原始品种 ID。
       id: encodeURIComponent(p.id),
-      closeLeg: { accountId: p.account.id, instrument: p.instrument, leg: p.leg, qty: p.qty },
+      closeLeg: {
+        accountId: p.account.id,
+        instrument: p.instrument,
+        leg: p.leg,
+        ...(p.mode ? { mode: p.mode } : {}),
+        qty: p.qty,
+      },
       instrument: p.instrument,
-      symbol: instrumentCode(p.instrument),
+      symbol: p.mode ? `${instrumentCode(p.instrument)} ${modeName(p.mode)}` : instrumentCode(p.instrument),
       side: dec(p.qty).isPositive() ? 'long' : 'short',
       quantity: Math.abs(Number(p.qty)),
       entryPrice: numberOrMissing(p.avgPrice),
-      markPrice: numberOrMissing(p.last),
-      liquidationPrice: nullable(estimate?.liquidationPrice),
+      markPrice: numberOrMissing(p.mark),
+      liquidationPrice: nullable(risk.liquidationPrice),
       unrealizedPnl: numberOrMissing(p.openPnl),
-      margin: nullable(estimate?.initialMargin),
-      leverage: estimate?.leverage ?? null,
+      margin: nullable(risk.margin),
+      leverage: nullable(risk.leverage),
       pricePrecision: p.pricePlaces ?? undefined,
+      risk,
+      stoppedAt: p.stoppedAt,
     }
   })
   const orders: (Order & { instrument: string })[] = active.map((o) => ({
@@ -151,29 +172,16 @@ export function accountDetails(
     time: o.createdAt,
     pricePrecision: input.pricePlaces?.(o.instrument) ?? undefined,
   }))
-  // A 股模拟盘是现金账户（#3044，P12 的盘中估算）：权益 = 记的余额 + 持仓浮动盈亏（按最新价），可用 = 余额 − 持仓成本 − 挂着的买单，
-  // 跟网关撮合时核的可用资金同一个口径（paperAvailable）；保证金视图只算保证金品种，股票的浮盈不在里面。
+  // A 股模拟盘是现金账户（#3044，P12 的盘中估算）：换成现金账户的几项，跟账户条同一份
   const cash = account.source === 'paper' && account.paper?.market === 'ashare' && summary ? cashView() : null
   function cashView() {
-    const cost = held.reduce(
-      (sum, p) => (p.avgPrice === null ? sum : sum.plus(dec(p.qty).times(dec(p.avgPrice)))),
-      dec('0'),
-    )
-    const value = held.some((p) => p.last === null)
-      ? null
-      : held.reduce((sum, p) => sum.plus(dec(p.qty).times(dec(p.last!))), dec('0'))
-    const free = paperFreeCash(
-      summary!.balance,
-      held.map((p) => ({ qty: p.qty, avgPrice: p.avgPrice })),
-      active.filter((o) => o.side === 'buy' && !o.parentId),
-      (ref) => held.find((p) => p.instrument === ref)?.last ?? null,
-    )
+    const values = cashStripValues(margin)
+    const number = (value: Dec | null) => value?.toNumber() ?? Number.NaN
     return {
-      equity: Number.isNaN(pnl) ? Number.NaN : dec(summary!.balance).plus(pnl).toNumber(),
-      /** 现金 = 记的余额 − 持仓成本（买股票花掉的钱）；总权益 = 现金 + 持仓市值。 */
-      cash: dec(summary!.balance).minus(cost).toNumber(),
-      marketValue: value === null ? Number.NaN : value.toNumber(),
-      available: free?.toNumber() ?? Number.NaN,
+      equity: number(values.equity),
+      cash: number(values.cash),
+      marketValue: number(values.marketValue),
+      available: number(values.available),
       unrealizedPnl: pnl,
       currency: account.currency,
     }
@@ -184,13 +192,21 @@ export function accountDetails(
     // 现金账户（A 股模拟盘）没有保证金：不标「保证金估算」，权益读数换成现金账户的几项（cashEquity）
     estimated: margin !== null && cash === null,
     cashEquity: cash,
+    /** 行情断开：账户里的价停在哪一刻。 */
+    priceStoppedAt: margin?.priceStoppedAt ?? null,
+    /** 花在现货上的钱不能当保证金：能当保证金的跟权益不是同一个数时单独写出来（照 OKX 合约模式）。没有现货是 null。 */
+    marginFunds: cash === null && margin && margin.marginFunds !== margin.balance ? margin.marginFunds : null,
     equity: {
       equity: cash ? cash.equity : numberOrMissing(venue?.equity ?? margin?.equity),
       available: cash ? cash.available : numberOrMissing(venue?.available ?? margin?.available),
       usedMargin,
       unrealizedPnl: pnl,
+      // 占用率按合约可抵押权益算，服务给；没有快照的账户由权益块按占用 ÷ 权益算
+      ...(margin && cash === null ? { marginRatio: margin.usage === null ? null : Number(margin.usage) * 100 } : {}),
       currency: account.currency,
     },
+    /** 已经到强平线：权益块的档位写这个，不写「安全」。 */
+    reached: margin?.reached === true,
   }
 }
 
@@ -237,3 +253,62 @@ export function accountFills(trades: readonly Trade[], accountId: string, bit?: 
       trade,
     }))
 }
+
+/** 账户「成交」页的一行：委托行（count 笔成交合成一行）或展开后的逐笔（level 2）。 */
+export type MergedFill = ReturnType<typeof accountFills>[number] & {
+  level: 1 | 2
+  /** 这一行背后有几笔成交。 */
+  count: number
+  expanded: boolean
+}
+
+/**
+ * 按委托合并：同一张委托的成交（一张市价单被撮合拆成几十笔）是一行，数量相加、价格按数量加权、手续费相加；点开才看逐笔。
+ * 没有委托号的、交易所快照里的（没有成交原件）各算一行。组按最新一笔成交的先后排（新的在前），组内逐笔按先后。
+ */
+export function mergeFills(
+  fills: readonly ReturnType<typeof accountFills>[number][],
+): { head: MergedFill; children: MergedFill[] }[] {
+  const groups = new Map<string, (typeof fills)[number][]>()
+  for (const fill of fills) {
+    const key = fill.trade?.orderId ? `o:${fill.trade.accountId}:${fill.trade.orderId}` : `t:${fill.id}`
+    const list = groups.get(key)
+    if (list) list.push(fill)
+    else groups.set(key, [fill])
+  }
+  return [...groups].map(([key, list]) => {
+    const ordered = [...list].sort((a, b) => a.time - b.time)
+    const one = (fill: (typeof fills)[number], level: 1 | 2): MergedFill => ({
+      ...fill,
+      level,
+      count: 1,
+      expanded: false,
+    })
+    if (ordered.length === 1) return { head: one(ordered[0]!, 1), children: [] }
+    const qty = ordered.reduce((acc, fill) => acc.plus(dec(fill.quantity)), dec('0'))
+    const value = ordered.reduce((acc, fill) => acc.plus(dec(fill.quantity).times(dec(fill.price))), dec('0'))
+    const first = ordered[0]!
+    const fees = ordered.flatMap((fill) => fill.trade?.fees ?? [])
+    return {
+      head: {
+        ...first,
+        id: key,
+        price: qty.isZero() ? first.price : value.div(qty).toFixed(),
+        quantity: qty.toFixed(),
+        fees: feeTotalText(fees),
+        feeItems: fees.length > 0 ? feeItemsText(fees) : undefined,
+        pricing: null,
+        trade: null,
+        time: ordered.at(-1)!.time,
+        level: 1,
+        count: ordered.length,
+        expanded: false,
+      },
+      children: ordered.map((fill) => one(fill, 2)),
+    }
+  })
+}
+
+/** 合并后的行数（「成交」页签上的数字）：笔数按委托，不按碎成交。 */
+export const mergedFillCount = (fills: readonly ReturnType<typeof accountFills>[number][]): number =>
+  mergeFills(fills).length

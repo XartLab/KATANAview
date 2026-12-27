@@ -12,6 +12,8 @@ const MAX_SOURCE = 32_000 // 同图层里能存的脚本长度上限（config.ts
 
 const fields = (): FieldSpec[] => [
   { key: 'source', label: t`脚本`, tab: 'view', type: 'text', default: '', maxLength: MAX_SOURCE },
+  // 上次加到图上的是哪一层，再改就更新它。
+  { key: 'layer', label: t`图层`, tab: 'view', type: 'text', default: '', maxLength: 64 },
 ]
 
 export const editorSpec: PanelSpec = {

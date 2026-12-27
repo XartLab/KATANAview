@@ -140,6 +140,7 @@ export const DOJI_SCRIPT = {
 }
 
 // ---- 示例策略（决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy，加到图上即在回放撮合上跑出策略报告，交易画在图上。----
+// 一次买权益的 100%（TradingView 的 percent_of_equity）：写死 1 个的话，本金 1 万买 1 个 BTC 就是几倍杠杆。打板照旧一手。
 // 都是常见的教科书规则，参数全在图层设置里调；这些只是示例，不是推荐的交易方法，也不进固定菜单（能力地图 3.3）。
 
 /** 均线交叉两条线的颜色（单测与 e2e 共用）。 */
@@ -161,7 +162,7 @@ export const MA_CROSS_SCRIPT = {
     { title: 'Fast', kind: 'line', color: MA_FAST_COLOR },
     { title: 'Slow', kind: 'line', color: MA_SLOW_COLOR },
   ],
-  strategy: { initial_capital: 10000, qty_type: 'fixed', qty_value: 1, signals: ['Long'] },
+  strategy: { initial_capital: 10000, qty_type: 'percent_of_equity', qty_value: 100, signals: ['Long'] },
   source: [
     'let fast: f64 = NaN',
     'let slow: f64 = NaN',
@@ -196,7 +197,7 @@ export const TURTLE_SCRIPT = {
     { title: 'Upper', kind: 'step', color: '#00c853' },
     { title: 'Lower', kind: 'step', color: '#ff6d00' },
   ],
-  strategy: { initial_capital: 10000, qty_type: 'fixed', qty_value: 1, signals: ['Breakout'] },
+  strategy: { initial_capital: 10000, qty_type: 'percent_of_equity', qty_value: 100, signals: ['Breakout'] },
   source: [
     // 环形缓冲最多 200 根（参数上限同此）。
     'const MAX: i32 = 200',

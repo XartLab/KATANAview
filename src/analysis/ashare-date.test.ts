@@ -65,19 +65,11 @@ it('J10 内置工具不能新增不跟随工作区交易日的按日查询', () 
   }
   expect(gaps).toEqual({
     'cn-amount': ['cn.snapshot'],
-    'cn-board-rank': ['cn.boards'],
     'cn-board-strength': ['cn.fundFlow'],
-    'cn-breadth-distribution': ['cn.breadth'],
-    'cn-concept-map': ['cn.boards'],
-    'cn-fund-flow': ['cn.fundFlow'],
     'cn-gainers': ['cn.snapshot'],
     'cn-hot-boards': ['cn.boards'],
-    'cn-indices': ['cn.indices'],
     'cn-losers': ['cn.snapshot'],
-    'cn-market-breadth': ['cn.breadth', 'cn.indices', 'cn.sentiment'],
-    'cn-market-pulse': ['cn.breadth'],
     'cn-quotes': ['cn.snapshot'],
-    'cn-sector-map': ['cn.boards'],
     'cn-sina-boards': ['cn.fundFlow'],
     'cn-turnover': ['cn.snapshot'],
   })

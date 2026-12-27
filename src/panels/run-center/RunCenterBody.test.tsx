@@ -123,8 +123,14 @@ const fixed = (state: EngineState): EngineStore => ({
   retry: () => {},
   instance: async () => ({ ok: true }),
   claim: async () => ({ ok: true }),
+  history: () => new Promise(() => {}),
   setParams: async () => ({ ok: true }),
+  preview: async () => ({ ok: false as const, message: 'no preview' }),
+  setLimits: async () => ({ ok: true }),
+  confirmLimits: async () => ({ ok: true }),
+  cancelLimits: async () => ({ ok: true }),
   setBudget: async () => ({ ok: true, effect: 'applied' }),
+  release: async () => ({ ok: true }),
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   backtest: () => () => {},
@@ -151,6 +157,10 @@ describe('运行中心', () => {
     const old = connected()
     expect(render({ ...old, view: { ...old.view!, receivedAt: NOW - 3_600_000 } })).toContain(stale)
     expect(render({ ...old, view: { ...old.view!, link: 'connecting' } })).toContain(stale)
+  })
+
+  it('引擎在线、一个实例都没有：时间带还在，能回看以前的', () => {
+    expect(render(connected())).toContain('正在读运行记录')
   })
 
   it('引擎还在说桥协议 v1：明说要升级到 v2，不是通用的错误或空视图', () => {
@@ -522,6 +532,32 @@ describe('运行中心', () => {
     const html = render(connected(broken))
     expect(html).toContain('is-error')
     expect(html).toContain('modify_order 被拒')
+  })
+
+  it('要处理紧跟引擎状态行，在回撤尺和实例列表之前；没有要处理的不占地方', () => {
+    const instance = (id: string, state: 'running' | 'error'): EngineSnapshot['instances'][number] => ({
+      id,
+      catalogId: 'trend',
+      catalogVersion: '1',
+      account: 'OKX-001',
+      symbols: ['BTC-USDT-SWAP.OKX'],
+      params: {},
+      state,
+      fillsToday: null,
+      pnlToday: null,
+      drawdown: { stop: '100', currency: 'USDT', peakPnl: '0', pnl: '-10', tripped: false, reason: null },
+    })
+    const broken = render(
+      connected({ ...SNAPSHOT, instances: [instance('ok-btc', 'running'), instance('bad-ada', 'error')] }),
+    )
+    const at = (text: string) => broken.indexOf(text)
+    expect(at('引擎：')).toBeGreaterThan(-1)
+    expect(at('要处理 · ')).toBeGreaterThan(at('引擎：'))
+    expect(at('要处理 · ')).toBeLessThan(at('离回撤线还有多远'))
+    expect(at('离回撤线还有多远')).toBeLessThan(at('aria-label="实例"'))
+    expect(broken.match(/要处理 · /g)).toHaveLength(1)
+    const quiet = render(connected({ ...SNAPSHOT, instances: [instance('ok-btc', 'running')] }))
+    expect(quiet).not.toContain('kc-attention')
   })
 
   it('切到英文：标题、执行端、停止按钮都是英文', async () => {

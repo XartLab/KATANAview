@@ -96,3 +96,43 @@ export const placesFor = (spec: InstrumentSpec | undefined, catalogPrecision: nu
   price: catalogPrecision ?? tickPlaces(spec),
   qty: qtyPlaces(spec),
 })
+
+/**
+ * 手续费金额：2 位小数加千分位；小于 0.01 的给 4 位有效数字（0.0024150 写 0.002415，不写成 0.00）；零写 0。
+ * 完整值放悬停提示，表里不拖一长串小数。
+ */
+export function formatFeeAmount(value: string): string {
+  const number = dec(value)
+  if (number.isZero()) return '0'
+  if (number.abs().lt('0.01')) return number.precision(4).toFixed()
+  return number.toFormat(2, D.ROUND_HALF_EVEN)
+}
+
+/**
+ * 毛盈亏 − 手续费 = 净盈亏，在显示的位数上也要对得上：各自按显示规则取整（先算准再取整），
+ * 取整后的毛 − 费若与取整后的净差一档，返回显示出来的三个数和差，调用方写提示，数字以净盈亏为准。对得上是 null。
+ */
+export function reconcileNet(
+  gross: string,
+  fee: string,
+  net: string,
+  currency: string,
+): { gross: string; fee: string; net: string; diff: string } | null {
+  const places = moneyPlaces(currency) ?? 2
+  const step = dec('1').div(dec('10').pow(places))
+  const shownGross = dec(dec(gross).toFixed(places, D.ROUND_HALF_EVEN))
+  const shownNet = dec(dec(net).toFixed(places, D.ROUND_HALF_EVEN))
+  const feeNumber = dec(fee)
+  const shownFee =
+    feeNumber.isZero() || feeNumber.abs().lt('0.01')
+      ? feeNumber.precision(4)
+      : dec(feeNumber.toFixed(places, D.ROUND_HALF_EVEN))
+  const gap = shownGross.minus(shownFee).minus(shownNet).abs()
+  if (gap.lt(step.div(2))) return null
+  return {
+    gross: shownGross.toFixed(places),
+    fee: formatFeeAmount(fee),
+    net: shownNet.toFixed(places),
+    diff: gap.toFixed(places),
+  }
+}

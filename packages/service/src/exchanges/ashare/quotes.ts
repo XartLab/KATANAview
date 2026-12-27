@@ -11,6 +11,7 @@
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createRefreshStore, pollingOf, type PollingSettings } from '../../refresh/settings.ts'
+import { stampTime } from './depth.ts'
 import { marketHours } from './periods.ts'
 import { parseRef, tencentSymbol, type AshareSymbol } from './symbols.ts'
 import { QUOTE_BATCH, type Tencent } from './tencent.ts'
@@ -30,6 +31,8 @@ type Subscription = {
   onStatus?: ServedStatusListener
   missing: Set<string>
   fresh: boolean
+  /** 价没变、交易所时刻往前走了也推：收盘集合竞价时价量不动，模拟撮合靠时刻认行情没断（#2453）。界面不要，免得白刷新。 */
+  ticks: boolean
 }
 
 const sameQuote = (a: Quote24h, b: Quote24h) =>
@@ -38,7 +41,8 @@ const sameQuote = (a: Quote24h, b: Quote24h) =>
   a.quoteVolume === b.quoteVolume &&
   a.prevClose === b.prevClose &&
   a.limitUp === b.limitUp &&
-  a.limitDown === b.limitDown
+  a.limitDown === b.limitDown &&
+  a.halted === b.halted
 
 export function createQuotes(options: PollOptions & { tencent: Tencent }) {
   return pollQuotes(options, async (batch, signal) => {
@@ -56,6 +60,8 @@ export function createQuotes(options: PollOptions & { tencent: Tencent }) {
           quoteVolume: found.quoteVolume,
           prevClose: found.prevClose,
           ...(found.limitUp && found.limitDown ? { limitUp: found.limitUp, limitDown: found.limitDown } : {}),
+          quoteTime: stampTime(found.stamp),
+          ...(found.halted ? { halted: true } : {}),
         })
     }
     return out
@@ -103,6 +109,7 @@ export function pollQuotes(
         if (symbol) wanted.set(ref, symbol)
       }
     const changed = new Set<string>()
+    const ticked = new Set<string>()
     const received = new Set<string>()
     const symbols = [...wanted.entries()]
     for (let index = 0; index < symbols.length; index += QUOTE_BATCH) {
@@ -114,8 +121,9 @@ export function pollQuotes(
           if (!quote) continue
           received.add(ref)
           const before = board.get(ref)
-          if (before && sameQuote(before, quote)) continue
           board.set(ref, quote)
+          if (before?.quoteTime !== quote.quoteTime) ticked.add(ref)
+          if (before && sameQuote(before, quote)) continue
           changed.add(ref)
         }
       } catch (error) {
@@ -135,7 +143,8 @@ export function pollQuotes(
       const picked = new Map<string, Quote24h>()
       for (const ref of subscription.refs) {
         const quote = board.get(ref)
-        if (quote && (subscription.fresh || lost || changed.has(ref))) picked.set(ref, quote)
+        if (quote && (subscription.fresh || lost || changed.has(ref) || (subscription.ticks && ticked.has(ref))))
+          picked.set(ref, quote)
       }
       subscription.fresh = false
       if (picked.size > 0) subscription.onQuotes(picked)
@@ -148,13 +157,17 @@ export function pollQuotes(
     arm()
   }
 
-  return {
-    subscribe(
-      refs: readonly string[],
-      onQuotes: Subscription['onQuotes'],
-      onStatus?: ServedStatusListener,
-    ): () => void {
-      const subscription: Subscription = { refs: new Set(refs), onQuotes, onStatus, missing: new Set(), fresh: true }
+  const subscribeWith =
+    (ticks: boolean) =>
+    (refs: readonly string[], onQuotes: Subscription['onQuotes'], onStatus?: ServedStatusListener): (() => void) => {
+      const subscription: Subscription = {
+        refs: new Set(refs),
+        onQuotes,
+        onStatus,
+        missing: new Set(),
+        fresh: true,
+        ticks,
+      }
       subscriptions.add(subscription)
       void round()
       return () => {
@@ -164,6 +177,6 @@ export function pollQuotes(
           running?.abort()
         }
       }
-    },
-  }
+    }
+  return { subscribe: subscribeWith(false), subscribeTicks: subscribeWith(true) }
 }

@@ -28,6 +28,7 @@ export const ALERT_CONDITIONS: readonly AlertCondition[] = [
   'down',
   'upPct',
   'downPct',
+  'signal',
 ]
 export const ALERT_REPEATS: readonly AlertRepeat[] = ['once', 'every', 'minute']
 /** 移动类的窗口（毫秒）：1 分钟到 1 天。 */
@@ -55,6 +56,7 @@ const KIND: Record<AlertCondition, ConditionKind> = {
   down: 'move',
   upPct: 'move',
   downPct: 'move',
+  signal: 'signal',
 }
 export const conditionKind = (condition: AlertCondition) => KIND[condition]
 /** 一下子的事（穿过、进出通道）；其余是状态，成立期间一直成立。 */
@@ -73,7 +75,7 @@ export const oneOf = <T>(options: readonly T[], value: unknown): value is T =>
 /** 只留这种条件用得上的：不是通道的没有上沿，不是移动类的没有窗口。 */
 export const ruleOf = (rule: AlertRule): AlertRule => ({
   condition: rule.condition,
-  price: rule.price,
+  price: conditionKind(rule.condition) === 'signal' ? 0 : rule.price,
   upper: conditionKind(rule.condition) === 'channel' ? rule.upper : null,
   window: conditionKind(rule.condition) === 'move' ? rule.window : null,
 })

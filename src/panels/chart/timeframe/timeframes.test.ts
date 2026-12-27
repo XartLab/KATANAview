@@ -6,22 +6,19 @@ import { coerce } from '../../kit/config'
 import type { FieldSpec, PanelAction, PanelContext, Settings } from '../../kit/types'
 import { BAR_SIZES, timeframeLabel } from '../shared'
 import { TIMEFRAME_IDS } from '../../kit/timeframe-presets'
+import { BAR_KINDS, currentInterval, intervalKey, isPair, type Interval } from '../../kit/chart-interval'
 import {
-  BAR_KINDS,
   INTERVAL_KEY_PATTERN,
   SECTIONS,
   barInterval,
   chooseInterval,
   compareIntervals,
-  currentInterval,
   defaultValue,
   draftFrame,
   favoriteForDigit,
   favoriteIntervals,
   favoriteKeys,
-  intervalKey,
   intervalLabel,
-  isPair,
   parseInterval,
   presetsOf,
   sectionRows,
@@ -30,7 +27,6 @@ import {
   timeSectionOf,
   toggleFavorite,
   validIntervalKey,
-  type Interval,
 } from './timeframes'
 
 const section = (id: string) => SECTIONS.find((item) => item.id === id)!

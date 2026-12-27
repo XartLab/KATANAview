@@ -33,6 +33,7 @@ const BASELINE: readonly (readonly [string, string])[] = [
   ['news', '新闻'],
   ['editor', '脚本编辑器'],
   ['orderTicket', '下单面板'],
+  ['limitUpOrders', '打板'],
   ['alerts', '提醒'],
   ['orderBook', '订单簿'],
   ['bookDelta', '订单簿 Delta'],
@@ -77,6 +78,7 @@ const PACK_PANELS: Readonly<Record<string, readonly string[]>> = {
   ],
   'core-trading': [
     'orderTicket',
+    'limitUpOrders',
     'accounts',
     'positions',
     'orders',

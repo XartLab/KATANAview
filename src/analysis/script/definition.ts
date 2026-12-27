@@ -116,7 +116,8 @@ export type StrategyQtyType = (typeof STRATEGY_QTY_TYPES)[number]
  */
 export type ScriptStrategy = {
   initial_capital: number
-  commission_percent: number
+  /** null 是没填，跟明写的 0（就是不收）不是一回事：没填的由回测按交易所的公开费率估。 */
+  commission_percent: number | null
   slippage_ticks: number
   qty_type: StrategyQtyType
   qty_value: number
@@ -726,7 +727,7 @@ export const DEFINITION_WORDS: readonly DefinitionWord[] = [
         problems.push(t`strategy.signals 要是最多 ${MAX_SIGNALS} 个名字（每个 1 到 ${MAX_TITLE} 个字）`)
       const value: ScriptStrategy = {
         initial_capital: initial,
-        commission_percent: commission,
+        commission_percent: item.commission_percent === undefined ? null : commission,
         slippage_ticks: slippage,
         qty_type: qtyType as StrategyQtyType,
         qty_value: typeof qtyValue === 'number' ? qtyValue : STRATEGY_DEFAULTS.qty_value,

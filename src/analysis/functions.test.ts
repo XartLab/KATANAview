@@ -16,7 +16,9 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import type { DataSource } from '../connections/sources/sources'
 import { maxDrawdown, simpleReturns, volatility } from './calc'
 import { createFetchRegistry } from './fetching'
+import { isUnavailable, type Unavailable } from './format'
 import { createFunctions, type AnalysisEnv, type QueryResult } from './functions'
+import { createThemeCounter } from './theme-link'
 import { createRawLog, type RawRecorder } from './raw-log'
 import { i18n } from '../i18n/i18n'
 import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
@@ -244,12 +246,14 @@ describe('query：按数据集取表（#442）', () => {
     answer: (params: Record<string, unknown>) => Promise<DatasetTable>,
     refresh: DatasetSpec['refresh'] = spec.refresh,
     record?: RawRecorder,
+    watchRows?: AnalysisEnv['watchRows'],
   ) {
     const calls: { params: Record<string, unknown>; signal: AbortSignal }[] = []
     const env: AnalysisEnv = {
       source: () => null,
       link: () => {},
       record,
+      watchRows,
       dataset: (id) =>
         id === spec.id
           ? {
@@ -283,6 +287,20 @@ describe('query：按数据集取表（#442）', () => {
     expect(result.rows).toHaveLength(2)
     expect(result.rows[0].changePercent).toBeCloseTo((table.rows[0].changePercent as number) / 100, 12)
     expect(result.rows[0].symbol).toBe(table.rows[0].symbol)
+  })
+
+  it('看板数一格里几只有关：给组件的表原样不动，换了题材不重取（#3124）', async () => {
+    const rows = [{ symbol: 'A' }, { symbol: 'B' }] as unknown as DatasetTable['rows']
+    const counter = createThemeCounter({ kind: 'stocks', count: spec.id })
+    const answer = async () => ({ ...(await querySimDataset(clock, spec.id, { count: 1 })), rows })
+    const { calls, fns } = provider(answer, spec.refresh, undefined, counter.open)
+    const out = run<QueryResult>(byName(fns, 'query'), { dataset: spec.id, params: {} }) as Signal<QueryResult>
+    counter.set({ status: 'ready', name: '芯片', basis: 'today', members: new Set(['A']) })
+    await settle()
+    expect(peekValue(out).rows.map((row) => row.symbol)).toEqual(['A', 'B'])
+    expect(counter.count()).toEqual({ total: 2, kept: 1 })
+    counter.set({ status: 'none' })
+    expect(calls).toHaveLength(1)
   })
 
   it('null 的参数当没写：没选交易日（/tradeDate 是 null）时按数据集默认取；空串照传', async () => {
@@ -390,6 +408,31 @@ describe('query：按数据集取表（#442）', () => {
     expect(await absentOf('timeout')).toBe(false)
   })
 
+  it('看板看往日、数据集却给了别的日子的：不画，算这天没有，也不写多少秒后重试（#3124）', async () => {
+    const answerOf = async (pastDay: string | null, params: Record<string, unknown> = {}) => {
+      const fetching = createFetchRegistry()
+      const cn = { ...spec, id: 'cn.changes', refresh: { kind: 'interval', seconds: 60 } } as DatasetSpec
+      const table = { ...(await querySimDataset(clock, spec.id, { count: 1 })), asOf: Date.parse('2026-12-25T07:00Z') }
+      const env: AnalysisEnv = {
+        source: () => null,
+        link: () => {},
+        fetching,
+        pastDay,
+        dataset: () => ({ source: 'service:sim', spec: cn, query: () => Promise.resolve(table) }),
+      }
+      const abort = new AbortController()
+      const out = run(byName(createFunctions(env), 'query'), { dataset: 'cn.changes', params }, abort.signal)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      const value = peekValue(out as Signal<QueryResult | Unavailable>)
+      abort.abort()
+      return isUnavailable(value) ? { ...value.unavailable.values, absent: value.absent } : value.rows.length
+    }
+    expect(await answerOf('2026-12-08')).toEqual({ have: '2026-12-25', day: '2026-12-08', absent: true })
+    expect(await answerOf('2026-12-08', { date: '2026-12-07' })).toMatchObject({ day: '2026-12-07', absent: true })
+    expect(await answerOf('2026-12-25')).toBe(1)
+    expect(await answerOf(null)).toBe(1)
+  })
+
   it('建组件时那一遍立刻中止的求值不发请求', async () => {
     const { calls, fns } = provider(() => new Promise<DatasetTable>(() => {}))
     const abort = new AbortController()
@@ -422,9 +465,18 @@ describe('query：按数据集取表（#442）', () => {
     }
   })
 
-  it('取不到：值里是原因（带重试的秒数）和字段说明，不是空表', async () => {
+  it('这一天本来就没有的：只写原因，不说几秒后重试（#3124）', async () => {
     const { fns } = provider(() =>
       Promise.reject(new WireError('source_error', 'x', { code: 'non_trading_day', text: '2026-10-10 不是交易日' })),
+    )
+    const out = run<{ unavailable: Problem }>(byName(fns, 'query'), { dataset: spec.id })
+    await settle()
+    expect(shown(peekValue(out as Signal<{ unavailable: Problem }>).unavailable)).toBe('2026-10-10 不是交易日')
+  })
+
+  it('取不到：值里是原因（带重试的秒数）和字段说明，不是空表', async () => {
+    const { fns } = provider(() =>
+      Promise.reject(new WireError('source_error', 'x', { code: 'format_changed', text: '上游格式变了' })),
     )
     const out = run<unknown>(byName(fns, 'query'), { dataset: spec.id }) as Signal<{
       unavailable: Problem
@@ -432,9 +484,38 @@ describe('query：按数据集取表（#442）', () => {
     }>
     await settle()
     expect(shown(peekValue(out).unavailable)).toBe(
-      `2026-10-10 不是交易日，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
+      `上游格式变了，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
     )
     expect(peekValue(out).fields).toHaveLength(spec.fields.length)
+  })
+
+  it('服务第一次取还没取完：写进度，几秒后自己再问，取完就出表，不写成取不到（#3124）', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(NOW)
+      let ready = false
+      const { fns } = provider((params) =>
+        ready
+          ? querySimDataset(clock, spec.id, params)
+          : Promise.reject(
+              new WireError('source_error', 'x', {
+                code: 'preparing',
+                text: '正在取',
+                progress: { done: 743, total: 747 },
+              }),
+            ),
+      )
+      const abort = new AbortController()
+      const out = run<unknown>(byName(fns, 'query'), { dataset: spec.id, params: { count: 2 } }, abort.signal)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(shown(peekValue(out as Signal<{ unavailable: Problem }>).unavailable)).toBe('首次准备中，已取 743/747')
+      ready = true
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(peekValue(out as Signal<QueryResult>).rows).toHaveLength(2)
+      abort.abort()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('取到过、这一次取不到：留着最后一次的表，另写停在什么时候和原因；取回来就清掉（决策记录 0037）', async () => {

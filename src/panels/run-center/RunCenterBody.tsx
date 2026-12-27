@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../styles/run-center.css'
+import { AccountPnl } from './AccountPnl'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { createStore, useSelector } from '@tanstack/react-store'
-import { useContext, useEffect, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/service/engine'
 import { engineProcessStore, requestEngineProcess } from '../../connections/service/engine-process'
 import { localService } from '../../connections/service/local-service'
@@ -50,9 +51,14 @@ import {
   sideName,
   stateName,
   workingOrders,
+  versionLabel,
 } from './run-center-model'
-import { useEngineCurrent } from './AttentionList'
+import { orderTypeName } from './strategy/activity'
+import { RunTimeline } from './timeline/RunTimeline'
+import { AttentionList, useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
+import { EngineLocks } from './EngineLocks'
+import { DrawdownRulers } from './risk/DrawdownRulers'
 import { StaleSnapshot } from './StaleSnapshot'
 import { StopLeftovers, Unattended } from './StopLeftovers'
 import { unattended } from './leftovers-model'
@@ -94,6 +100,8 @@ function EngineSuggestion({ ctx }: { ctx: PanelContext }) {
 
 export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext; store?: EngineStore }) {
   const { t } = useLingui()
+  const cancel = useRef<HTMLButtonElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
   const now = useNow()
   const engineCurrent = useEngineCurrent(store, now)
@@ -130,9 +138,36 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const [lastSnapshot, setLastSnapshot] = useState(snapshot)
   if (snapshot && snapshot !== lastSnapshot) setLastSnapshot(snapshot)
   const attachTo = snapshot ?? (attachShown ? lastSnapshot : null)
-  const instances = snapshot && (
+  const linkId = ctx.instance?.group != null && ctx.sync?.crosshair ? ctx.instance.id : null
+  const timeline = {
+    store,
+    instances: snapshot?.instances.map((row) => row.id) ?? [],
+    onSelect: pickInstance,
+    linkId,
+    locate:
+      ctx.instance?.group == null
+        ? undefined
+        : (symbol: string, from: number, to: number) => {
+            if (ctx.instance?.symbol !== symbol) ctx.dispatch({ type: 'symbol', symbol })
+            return ctx.dispatch({ type: 'showRange', symbol, from, to })
+          },
+  }
+  // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
+  const showInstance = (id: string) => {
+    pickInstance(id)
+    root.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
+  const instances = snapshot ? (
     <>
       <Unattended snapshot={snapshot} current={engineCurrent} />
+      <DrawdownRulers
+        snapshot={snapshot}
+        budgets={state.view?.budgets ?? {}}
+        current={engineCurrent}
+        now={now}
+        selected={selected}
+        onSelect={pickInstance}
+      />
       <InstancesView
         snapshot={snapshot}
         store={store}
@@ -143,10 +178,19 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         now={now}
         selected={selected}
         onSelect={pickInstance}
+        linkId={linkId}
       />
-      {(snapshot.instances.length > 0 || hasSelection) && <StrategyPane view={view} />}
+      {snapshot.instances.length > 0 || hasSelection ? (
+        <StrategyPane view={view} timeline={timeline} />
+      ) : (
+        // 实例都删了，以前的记录还能回看。
+        <RunTimeline {...timeline} selected={null} />
+      )}
     </>
-  )
+  ) : state.view && state.view.link !== 'off' && !state.code ? (
+    // 引擎断着的时候正是要回看的时候：没有快照也给时间带。
+    <RunTimeline {...timeline} selected={null} />
+  ) : null
   // 没有引擎的数据、也不是协议不匹配这类真故障：没启动引擎不是故障，头上只写一行灰字，不用警示色，也不摆停止钮（#2355，监控首屏）。
   const idleKind = snapshot || light.led === 'danger' ? null : engineIdle(state)
   const idle = idleKind !== null
@@ -189,7 +233,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   }
 
   return (
-    <div className="kc-run">
+    <div className="kc-run" ref={root}>
       <header className="kc-run-head">
         {idleKind ? (
           <span className="kc-run-light is-idle" title={light.detail}>
@@ -260,8 +304,10 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
       </header>
+      {snapshot && <AttentionList snapshot={snapshot} store={store} current={engineCurrent} onSelect={showInstance} />}
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
+      {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}
       {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">
           {engineReady
@@ -301,6 +347,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             )}
             <StrategyPane
               view={view}
+              timeline={timeline}
               review={{
                 trips,
                 locate:
@@ -362,7 +409,12 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </details>
       )}
       {snapshot ? (
-        <SnapshotView snapshot={snapshot} selected={selected} unavailable={!fresh || (hasSelection && !selected)} />
+        <SnapshotView
+          snapshot={snapshot}
+          now={now}
+          selected={selected}
+          unavailable={!fresh || (hasSelection && !selected)}
+        />
       ) : idle && hosted ? null : (
         // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
         // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
@@ -385,7 +437,6 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
                 : t`${researchBlock}，恢复后才能启动。填好的内容都留着。`
           }
           research={research}
-          guard={state.view?.accountGuards?.[attachTo.account.accountId ?? '']}
           exec={attachTo.engine.exec}
           onCreated={created}
           onOpenChange={(open) => {
@@ -404,11 +455,12 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         onOpenChange={setConfirming}
         title={t`停止引擎`}
         description={t`叫引擎节点停下`}
+        initialFocus={cancel}
         led="warn"
         width={420}
         footer={
           <>
-            <Button onClick={() => setConfirming(false)}>{t`取消`}</Button>
+            <Button ref={cancel} onClick={() => setConfirming(false)}>{t`取消`}</Button>
             <Button variant="danger" onClick={confirmStop}>
               {t`停止`}
             </Button>
@@ -487,10 +539,12 @@ function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) 
 
 function SnapshotView({
   snapshot,
+  now,
   selected,
   unavailable,
 }: {
   snapshot: EngineSnapshot
+  now: number
   selected: string | null
   unavailable: boolean
 }) {
@@ -528,7 +582,7 @@ function SnapshotView({
                     <dd>{strategy.entryPrice ?? DASH}</dd>
                     <dt>{t`止损`}</dt>
                     <dd data-testid="run-stop">{strategy.stopPrice ?? DASH}</dd>
-                    <dt>{strategy.side === 'long' ? t`最高` : t`最低`}</dt>
+                    <dt>{strategy.side === 'long' ? t`最高` : strategy.side === 'unknown' ? t`极值` : t`最低`}</dt>
                     <dd>{strategy.extreme ?? DASH}</dd>
                     <dt>{t`止损已上移`}</dt>
                     <dd>{locked ?? DASH}</dd>
@@ -607,6 +661,7 @@ function SnapshotView({
         <h4 className="kc-run-title">
           {t`账户`} <span>{snapshot.account.accountId ?? DASH}</span>
         </h4>
+        <AccountPnl account={snapshot.account} now={now} />
         {snapshot.account.balances.length === 0 ? (
           <p className="kc-run-empty">{t`没有余额`}</p>
         ) : (
@@ -695,7 +750,9 @@ function CatalogView({ snapshot }: { snapshot: EngineSnapshot }) {
               <details className="kc-run-strategy" data-status={entry.status}>
                 <summary>
                   <strong>{entry.name}</strong>
-                  <span className="kc-run-strategy-id">{`${entry.id} · ${entry.version}`}</span>
+                  <span className="kc-run-strategy-id" title={entry.version}>
+                    {`${entry.id} · ${versionLabel(entry.version, entry.versionDate)}`}
+                  </span>
                   <span className="kc-run-status" data-status={entry.status}>
                     {catalogStatusName(entry.status)}
                   </span>
@@ -756,7 +813,7 @@ function ExecutionTables({ scoped, selected }: { scoped: EngineSnapshot; selecte
             columns={[
               { id: 'role', label: t`用途`, width: 64, text: (order) => (order.role ? roleName(order.role) : DASH) },
               { id: 'side', label: t`方向`, width: 50, text: (order) => sideName(order.orderSide) },
-              { id: 'type', label: t`类型`, width: 100, text: (order) => order.orderType },
+              { id: 'type', label: t`类型`, width: 100, text: (order) => orderTypeName(order.orderType) },
               { id: 'quantity', label: t`数量（原量）`, width: 100, align: 'end', text: (order) => order.quantity },
               { id: 'price', label: t`价格`, width: 100, align: 'end', text: (order) => order.price ?? DASH },
               {

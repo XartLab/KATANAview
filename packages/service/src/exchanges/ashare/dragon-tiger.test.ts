@@ -400,6 +400,45 @@ describe('全日席位取得慢、取不到（#3124）', () => {
     expect(asked).toHaveLength(1)
   })
 
+  it('上游连着失败被停一阵：不把剩下的票接着问成没取到，写明先坏在哪；缓过来再问就补齐', async () => {
+    let at = EVENING
+    let broken = true
+    let asked = 0
+    const listed = Array.from({ length: 20 }, (_, index) => ({ ...DAILY, SECURITY_CODE: String(600000 + index) }))
+    const fetch = (async (input: string | URL) => {
+      const params = new URL(input.toString()).searchParams
+      if (!params.get('reportName')!.startsWith('RPT_BILLBOARD_DAILYDETAILS')) return json(ok(listed))
+      asked++
+      return broken ? new Response('', { status: 502 }) : json(ok([SEAT]))
+    }) as typeof globalThis.fetch
+    const provider = createProvider({
+      name: 'dc',
+      gapMs: 0,
+      failLimit: 3,
+      coolMs: 60_000,
+      fetch,
+      now: () => at,
+      sleep: async () => {},
+    })
+    let tried = 0
+    const counted: typeof provider = {
+      ...provider,
+      request: (url, parse, options) => {
+        if (url.includes('RPT_BILLBOARD_DAILYDETAILS')) tried++
+        return provider.request(url, parse, options)
+      },
+    }
+    const dragon = createDragonTiger(counted, { url: 'https://dc.test/get', now: () => at })
+    await expect(dragon.day('2026-10-22')).rejects.toThrow(/一只都没取到（20 只）.*502/)
+    expect(asked).toBeLessThan(10)
+    // 请求口停了以后，剩下的十几只连试都不试。
+    expect(tried).toBeLessThanOrEqual(3)
+    broken = false
+    at += 60_001
+    const table = await dragon.day('2026-10-22')
+    expect(table.source.incomplete).toBeUndefined()
+  })
+
   it('有一只没取到：不进存档，但留着给下一次；过 5 分钟只补缺的那只，补齐了才存', async () => {
     let at = EVENING
     let broken = true

@@ -6,7 +6,7 @@ import type { CustomSourceSummary } from '../../connections/sources/custom-sourc
 import {
   connectionName,
   customSourceOf,
-  needsSecrets,
+  needsSecretsFor,
   type Connection,
   openSourceIds,
   sourceIdOf,
@@ -41,7 +41,7 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
   const channels = new Map(
     connections.map((connection) => {
       const row =
-        needsSecrets(connection.provider) && server.rows
+        needsSecretsFor(connection) && server.rows
           ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
           : undefined
       const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined

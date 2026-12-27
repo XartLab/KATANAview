@@ -2,9 +2,10 @@
 // 测试车道（#324，只在开发 / 测试入口里有）：一个服务进程跑完整个浏览器测试，用例并行互不干扰——每个用例一条车道，
 // 有自己的 token、自己手动拨的时钟、自己的回放登记；用车道的 token 换的票据、开的连接，数据源都用这条车道的时钟。
 // 控制接口只有一个管理 token 的人够得着（由 playwright.config.ts 随机生成，经环境变量交给服务与测试进程），不是运行的 token：
-//   POST   /__test/lanes              {now?, barsOnly?}   新建车道（barsOnly：模拟行情只给 K 线，能力声明如实写缺逐笔与盘口，#970），回 { lane, token, agentToken }；agentToken 是 agent 角色的凭据（0029 第 3 节，只有这里造得出）
+//   POST   /__test/lanes              {now?, barsOnly?, fullMarket?}   新建车道（fullMarket：模拟 A 股用 Rust 的模拟全市场，不用写死的几只；barsOnly：模拟行情只给 K 线，能力声明如实写缺逐笔与盘口，#970），回 { lane, token, agentToken }；agentToken 是 agent 角色的凭据（0029 第 3 节，只有这里造得出）
 //   POST   /__test/lanes/<lane>/clock {now}    设车道时间；等这条车道上所有连接的出站帧都写出去才回
 //   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
+//   POST   /__test/lanes/<lane>/quote-time {at}  模拟 A 股的行情时刻停在 at（价照走），造「数据源给的是旧报价」；null 恢复（#2453）
 //   POST   /__test/lanes/<lane>/backfill-report {filled, skipped}  这条车道的收件箱收到一次仓库回补的结果（filled: 补了几段、每段几行；skipped: 跳过几个序列）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
 //   POST   /__test/lanes/<lane>/packs {dir}    把行情运行器装到本车道，DELETE 同路径加 /<id> 卸载
@@ -34,6 +35,7 @@ import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status
 import { createLaneHealth, parseHealthFixture, seedDataHealth, type LaneHealth } from './lane-data-health.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
+import { createAshareUniverse } from './sim-ashare-universe.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
 
@@ -156,7 +158,7 @@ export function createLanes({
   const byToken = new Map<string, { lane: Lane; role: 'ui' | 'agent' }>()
   let counter = 0
 
-  function create(now: number, barsOnly: boolean): Lane {
+  function create(now: number, barsOnly: boolean, fullMarket: boolean): Lane {
     const id = `lane-${++counter}`
     const clock = createManualClock(now)
     const connections = new Set<TrackedConnection>()
@@ -168,7 +170,10 @@ export function createLanes({
           adapters.map((adapter) =>
             adapter.info().id === SIM_SOURCE_ID
               ? // 模拟 A 股也走日序列存档（每条车道一份内存里的）：浏览器测试拨时钟存几天、再按日期取回，走的是真路径。
-                withDaySeries(simAdapter({ barsOnly, fault }), { store: createSeriesStore({}) })
+                withDaySeries(
+                  simAdapter({ barsOnly, fault, universe: fullMarket ? createAshareUniverse() : undefined }),
+                  { store: createSeriesStore({}) },
+                )
               : adapter,
           ),
           sources.adapters,
@@ -267,15 +272,17 @@ export function createLanes({
         const body = await readJson(request)
         const now = body?.now
         const barsOnly = body?.barsOnly
+        const fullMarket = body?.fullMarket
         if (
           body === null ||
           (now !== undefined && (typeof now !== 'number' || !Number.isFinite(now))) ||
-          (barsOnly !== undefined && typeof barsOnly !== 'boolean')
+          (barsOnly !== undefined && typeof barsOnly !== 'boolean') ||
+          (fullMarket !== undefined && typeof fullMarket !== 'boolean')
         ) {
           reply(response, 400, { error: 'invalid_request' })
           return true
         }
-        const created = create(typeof now === 'number' ? now : Date.now(), barsOnly === true)
+        const created = create(typeof now === 'number' ? now : Date.now(), barsOnly === true, fullMarket === true)
         reply(response, 200, { lane: created.id, token: created.token, agentToken: created.agentToken })
         return true
       }
@@ -340,6 +347,16 @@ export function createLanes({
           return true
         }
         lane.fault.reason = code === undefined ? null : { code: code as ReasonCode, text: text as string }
+        reply(response, 200, { ok: true })
+        return true
+      }
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'quote-time') {
+        const at = (await readJson(request))?.at
+        if (at !== null && typeof at !== 'number') {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        lane.fault.quoteTime = at
         reply(response, 200, { ok: true })
         return true
       }

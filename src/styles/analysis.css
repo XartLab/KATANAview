@@ -755,6 +755,22 @@
 .kc-an-feed-time {
   color: var(--ink-300);
 }
+/* 写来源的（快讯）：标题后面多一列来源；「重要」没有时不占地方。 */
+.kc-an-feed.has-source > li,
+.kc-board .kc-an-feed.has-source > li {
+  grid-template-columns: 8ch minmax(56px, 1fr) auto auto;
+}
+.kc-an-feed-source {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+.kc-an-feed > li.kc-an-feed-missing,
+.kc-board .kc-an-feed > li.kc-an-feed-missing {
+  display: block;
+  color: var(--ink-300);
+  line-height: 22px;
+}
 .kc-an-feed-name {
   overflow: hidden;
   color: var(--ink-100);

@@ -265,7 +265,7 @@ DSH 的说法：一条缝 = 规范 + 实现 + 使用方，换实现不改使用�
 | `core-chart` | `chart`、`objects`（2） | `src/panels/chart/`（303 个文件）、JS 指标、画图工具、图表类型、覆盖层 | |
 | `market-watch` | `watchlist`、`symbolDetails`、`tickerTape`、`screener`（4） | | `news` |
 | `orderflow` | `dom`、`smartTape`、`bidAskTape`、`allPrices`、`heatmap`、`orderBook`、`bookDelta`、`tradesLiquidations`、`volumeStats`、`liquidityStats`、`marketStats`、`depthChart`（12） | `src/painters.ts` 的 11 个画家（`orderBook` 复用 Delta 和 DOM 画家）、`src/flow-worker.ts` | |
-| `core-trading` | `orderTicket`、`accounts`、`positions`、`orders`、`trades`、`journal`、`riskManager`、`riskBoard`、`rebalanceDesk`、`replayTrading`（10） | `src/panels/ledger-tables/`、`src/execution/`、`src/ledger/`、`packages/execution`、`packages/ledger`、`packages/service/src/trading/`、`secrets/` | `copyTrading` |
+| `core-trading` | `orderTicket`、`limitUpOrders`、`accounts`、`positions`、`orders`、`trades`、`journal`、`riskManager`、`riskBoard`、`rebalanceDesk`、`replayTrading`（11） | `src/panels/ledger-tables/`、`src/execution/`、`src/ledger/`、`packages/execution`、`packages/ledger`、`packages/service/src/trading/`、`secrets/` | `copyTrading` |
 | `alerts` | `alerts`、`inbox`（2） | `packages/alerts`、`packages/service/src/alerts/`、`monitor/`、`inbox/` | |
 | `analysis` | `analysis`、`whiteboard`（2） | `src/analysis/`（除 `script/`、`pine/`、`ashare-tools.ts`）、6 个通用工具 | `fundamentals` |
 | `scripting` | `backtest`、`scriptScreener`（2） | `packages/script`、`src/analysis/script/`、`src/script-worker.ts` | `factorResearch` |

@@ -676,8 +676,34 @@ pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) ->
         "industry" => crate::ashare::mainline::Kind::Industry,
         other => return Err(EngineError::Invalid(format!("不认识的板块维度：{other}")).into()),
     };
+    Ok(rotation_rows(crate::ashare::sim::board_rotation(
+        &dates,
+        keep as usize,
+        kind,
+    )?))
+}
+
+#[napi(object)]
+pub struct NativeRotationDay {
+    pub date: String,
+    pub members: Vec<String>,
+    /// 与 members 一一对应的涨幅（小数）。
+    pub changes: Vec<f64>,
+}
+
+/// 从早到晚的每日板块涨幅 → 每个板块一行，算法同模拟源；当天没数的板块不写进那天。
+#[napi]
+pub fn ashare_board_rotation(days: Vec<NativeRotationDay>) -> Vec<NativeRotationRow> {
+    let columns: Vec<_> = days
+        .into_iter()
+        .map(|day| crate::ashare::rotation::column(day.date, day.members.into_iter().zip(day.changes).collect()))
+        .collect();
+    rotation_rows(crate::ashare::rotation::trends(&columns))
+}
+
+fn rotation_rows(trends: Vec<crate::ashare::rotation::MemberTrend>) -> Vec<NativeRotationRow> {
     let json = |values: Vec<String>| format!("[{}]", values.join(","));
-    Ok(crate::ashare::sim::board_rotation(&dates, keep as usize, kind)?
+    trends
         .into_iter()
         .map(|t| {
             let latest = *t.ranks.last().unwrap_or(&0);
@@ -706,7 +732,7 @@ pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) ->
                 member: t.member,
             }
         })
-        .collect())
+        .collect()
 }
 
 /// `dates` 最后一天一个概念（行业）的成分股。
@@ -1692,6 +1718,16 @@ pub struct NativeNewsEvent {
 /// 快讯与公告归并成一件件的事，新的在前；reasons 是 flagged、regulation、policy 里命中的。
 #[napi]
 pub fn ashare_key_news(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
+    merged_news(items, news::key_news)
+}
+
+/// 大盘直播：几家快讯里说法一样的合成一行，规则比重点资讯严。
+#[napi]
+pub fn ashare_news_reports(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
+    merged_news(items, news::news_reports)
+}
+
+fn merged_news(items: Vec<NativeNewsItem>, merge: fn(&[news::Item]) -> Vec<news::Event>) -> Vec<NativeNewsEvent> {
     let items: Vec<news::Item> = items
         .into_iter()
         .map(|item| news::Item {
@@ -1704,7 +1740,7 @@ pub fn ashare_key_news(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
             source: item.source,
         })
         .collect();
-    news::key_news(&items)
+    merge(&items)
         .into_iter()
         .map(|event| NativeNewsEvent {
             id: event.id,

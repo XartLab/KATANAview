@@ -24,6 +24,10 @@ export {
   type Trade,
   type TradesRequest,
   type VolumeAtPriceRequest,
+  type RecordedBars,
+  type TradeBarsRequest,
+  type TradeCoverage,
+  type TradeCoverageRequest,
 } from './data/datafeed'
 export { attachBidAsk } from './data/attach-bid-ask'
 export { OrderBook } from './data/order-book'
@@ -72,6 +76,8 @@ export {
   DEFAULT_ORDER_FLOW,
   DEFAULT_TIME_FORMAT,
   DEFAULT_TPO,
+  BIG_ORDER,
+  ORDER_SIZE,
   PRICE_VOLUME,
   SPREAD,
   priceVolumeRows,
@@ -235,6 +241,8 @@ export {
 export { limitDays, type LimitDay, type LimitKind } from './studies/limit-board'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
+export { linePrices, lineShapeOf } from './drawings/line-geometry'
+export { studyAhead, watchBlock, watchKeys, watchSeries, type WatchBlock } from './studies/watch-series'
 export { sourceOptions, studyInputList, studyLabelId, studyPlotTitle, studyShortName } from './studies/study-labels'
 export {
   SOURCES,

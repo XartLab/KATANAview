@@ -58,16 +58,12 @@ describe('出场原因汇总', () => {
 })
 
 describe('面板设置 → 离场规则', () => {
-  it('0 是关、滑点 -1 是按脚本；持有天数取整', () => {
-    expect(exitOptions({})).toEqual({
-      exits: { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null },
-      slippageTicks: null,
+  it('0 是关；持有天数取整', () => {
+    expect(exitOptions({})).toEqual({ stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null })
+    expect(exitOptions({ stopLoss: 5, takeProfit: 0, maxHold: 3.4 })).toEqual({
+      stopLossPercent: 5,
+      takeProfitPercent: null,
+      maxHoldDays: 3,
     })
-    expect(exitOptions({ stopLoss: 5, takeProfit: 0, maxHold: 3.4, slippage: 2 })).toEqual({
-      exits: { stopLossPercent: 5, takeProfitPercent: null, maxHoldDays: 3 },
-      slippageTicks: 2,
-    })
-    expect(exitOptions({ slippage: 0 }).slippageTicks).toBe(0)
-    expect(exitOptions({ slippage: -1 }).slippageTicks).toBeNull()
   })
 })

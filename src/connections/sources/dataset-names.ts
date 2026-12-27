@@ -7,6 +7,7 @@ import type { I18n, MessageDescriptor } from '@lingui/core'
 // 服务报了这里没有的数据集（按配置接的、以后新增的）仍用服务报的名字。
 const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.snapshot': msg`A 股行情快照`,
+  'cn.closeCompare': msg`今昨对比`,
   'cn.indices': msg`A 股主要指数`,
   'cn.adjustFactors': msg`A 股复权因子`,
   'cn.limitUp': msg`涨停池`,

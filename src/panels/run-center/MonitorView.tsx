@@ -7,10 +7,9 @@ import {
 } from '@katana-ui/react/blocks'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger, HoldToConfirm } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import type { EstopResult } from '@katanaview/market/wire/trading'
 import { useContext, useState, type ReactNode } from 'react'
 import type { Component, Instance, MonitorView as View } from '../../connections/service/monitor'
-import { textOf } from '../../i18n/text'
+import { estop as estopStore } from '../../execution/estop'
 import { formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button, buttonClass } from '../../ui/Button'
@@ -21,6 +20,7 @@ import { readLiveOrders, readPositions } from '../ledger-tables/ledger-view'
 import { useLedgerRead, useLedgerState } from '../ledger-tables/use-ledger'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { AlertRouting } from './AlertRouting'
+import { EstopReport } from './EstopReport'
 import {
   ageText,
   dimensionLed,
@@ -55,7 +55,10 @@ function useTitles() {
     'instance.riskPaused': t`实例回撤到线，已被暂停`,
     'instance.unsynced': t`实例仓位未同步`,
     'instance.state': t`实例状态变了`,
-    'alert.price': t`价格告警`,
+    'alert.price': t`提醒触发`,
+    'alert.missed': t`错过的提醒`,
+    'alert.unwatched': t`提醒没在监控`,
+    'alert.watching': t`提醒恢复监控`,
     'alert.health': t`监控告警`,
     'estop.done': t`急停已执行`,
     'channel.failed': t`通知渠道发送失败`,
@@ -86,17 +89,11 @@ export function MonitorView({
   const monitor = useMonitor()
   const { view } = monitor
   const host = useContext(PanelHostContext)
-  const [stop, setStop] = useState<{ result: EstopResult | null; failed: string | null } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const estop = async () => {
     if (!host) return
-    const result = await host.execution.risk.estop()
-    setStop(
-      result.ok && 'canceled' in result
-        ? { result, failed: null }
-        : { result: null, failed: result.ok ? t`没有回答` : textOf(result.message) },
-    )
+    await estopStore.run(host.execution.risk.estop)
     monitor.refresh()
   }
 
@@ -109,7 +106,7 @@ export function MonitorView({
           <span className="kc-mon-spacer" />
           {host && <EstopButton instances={null} onConfirm={() => void estop()} />}
         </header>
-        {stop && <EstopOutcome outcome={stop} />}
+        {host && <EstopReport execution={host.execution} ledger={host.ledger} />}
         {children}
         <p className="kc-mon-empty" role="status">
           {monitor.failed ? t`没有连上本机服务：监控与告警跑在本机服务里` : t`正在读监控`}
@@ -130,7 +127,7 @@ export function MonitorView({
         <span className="kc-mon-spacer" />
         {host && <EstopButton instances={view.instances} onConfirm={() => void estop()} />}
       </header>
-      {stop && <EstopOutcome outcome={stop} />}
+      {host && <EstopReport execution={host.execution} ledger={host.ledger} />}
       {children ? (
         <InstanceDiagnostics view={view} failed={monitor.failed} />
       ) : (
@@ -259,7 +256,7 @@ function InstanceDiagnostics({ view, failed }: { view: View; failed: boolean }) 
       </span>
       {stale && <span className="kc-mon-bad">{t`监控快照已过期`}</span>}
       {unsynced > 0 && <span className="kc-mon-bad">{t`未同步 ${unsynced}`}</span>}
-      {!stale && !unsynced && instances.length > 0 && <span>{unknown ? t`同步待核实` : t`已同步`}</span>}
+      {!stale && !unsynced && instances.length > 0 && <span>{unknown ? t`仓位待核实` : t`仓位方向一致`}</span>}
       {errors > 0 && <span className="kc-mon-bad">{t`5 分钟错误 ${errors}`}</span>}
       {instances.length > 0 && <span>{t`实例诊断`}</span>}
     </span>
@@ -316,9 +313,9 @@ function Instances({ instances, engineIdle }: { instances: readonly Instance[]; 
             {t`未同步`}
           </span>
         ) : row.sync.state === 'synced' ? (
-          t`已同步`
+          <span title={t`只核对了这个实例自己的方向，数量没有核对`}>{t`方向一致`}</span>
         ) : (
-          dash
+          <span title={t`这一帧里没有认到这个实例的策略，不能当作对得上`}>{t`待核实`}</span>
         ),
     },
     {
@@ -393,7 +390,8 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
     id: item.id,
     name: item.id === 'engine' ? t`引擎` : item.name,
     state: item.state === 'down' ? 'error' : item.state === 'unknown' ? 'offline' : item.stale ? 'degraded' : 'ok',
-    latencyMs: item.state === 'unknown' ? null : (item.latency?.p50 ?? null),
+    // 引擎这一项量的是前后两帧隔多久，不是延迟：连接那一列不写，下面的指标里叫帧间隔。
+    latencyMs: item.state === 'unknown' || item.id === 'engine' ? null : (item.latency?.p50 ?? null),
     lastBeat: item.state === 'unknown' ? null : item.lastBeatAt,
     detail: item.reason,
   }))
@@ -426,7 +424,7 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
       symbol: t`品种`,
       status: t`状态`,
       position: t`仓位（引擎原量）`,
-      pnl: t`今日盈亏`,
+      pnl: t`今日盈亏（不含隔夜仓）`,
       quota: t`回撤占线`,
       lastTrade: t`最近成交`,
       actions: t`操作`,
@@ -461,7 +459,7 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
                   label: links[index]!.name,
                   value: milliseconds(component.latency?.p95),
                   unit: t`毫秒`,
-                  note: t`延迟 P95`,
+                  note: component.id === 'engine' ? t`帧间隔 P95` : t`延迟 P95`,
                   series: [],
                   sparkLabel: t`没有历史序列`,
                 },
@@ -512,59 +510,5 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
           </div>
         )}
     </>
-  )
-}
-
-function EstopOutcome({ outcome }: { outcome: { result: EstopResult | null; failed: string | null } }) {
-  const { t } = useLingui()
-  const result = outcome.result
-  if (!result || !result.ok)
-    return (
-      <p className="kc-mon-bad" role="alert">
-        {t`急停没有完成：${outcome.failed ?? ''}`}
-      </p>
-    )
-  return (
-    <section className="kc-mon-stop" aria-label={t`急停结果`}>
-      <p role="status">
-        {t`已锁交易${result.engineRequested ? t`、请引擎停下` : ''}。撤了 ${result.canceled.length} 张单，已发撤单待确认 ${result.requested.length} 张，撤失败 ${result.failed.length} 张，留着 ${result.kept.length} 张（保护性止损），还有 ${result.positions.length} 个仓位（急停不平仓）。`}
-      </p>
-      <div className="kc-mon-stop-lists">
-        <OrderList label={t`撤掉的单`} orders={result.canceled} />
-        <OrderList label={t`已发撤单待确认`} orders={result.requested} />
-        <ul aria-label={t`撤失败的单`}>
-          {result.failed.length === 0 ? <li>{t`没有`}</li> : null}
-          {result.failed.map((order) => (
-            <li key={order.id}>
-              {order.instrument} {order.side} {order.qty}: {order.reason}
-            </li>
-          ))}
-        </ul>
-        <OrderList label={t`留着的单`} orders={result.kept} />
-        <ul aria-label={t`留着的仓位`}>
-          {result.positions.length === 0 ? <li>{t`没有仓位`}</li> : null}
-          {result.positions.map((position) => (
-            <li key={`${position.account}|${position.instrument}|${position.leg}`}>
-              {position.instrument} {position.leg} {position.qty}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )
-}
-
-function OrderList({ label, orders }: { label: string; orders: Extract<EstopResult, { ok: true }>['canceled'] }) {
-  const { t } = useLingui()
-  return (
-    <ul aria-label={label}>
-      {orders.length === 0 ? <li>{t`没有`}</li> : null}
-      {orders.map((order) => (
-        <li key={order.id}>
-          {order.instrument} {order.side} {order.type} {order.qty}
-          {order.price ? ` @ ${order.price}` : ''}
-        </li>
-      ))}
-    </ul>
   )
 }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { canon, dec, parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
-import { formatSymbolRef } from '@katanaview/market/catalog'
 import { boardOf } from '@katanaview/market/rules'
 import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
 import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
 import {
   allOrders,
@@ -18,12 +18,6 @@ import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
 // 与 packages/service/src/engines/engine-ledger.ts 一致。镜像的 OKX 和 A 股数量经过合约乘数，
 // 本地网关（engine-feed.ts）推送的本来就是台账数量。没有规格不猜单位。
-const okxSymbol = /^([^-]+)-([^-]+)(-SWAP)?\.OKX$/
-function symbolRef(id: string): string {
-  const match = okxSymbol.exec(id)
-  return match ? formatSymbolRef(match[1] + match[2], 'OKX', match[3] ? 'perp' : 'spot') : id
-}
-
 function multipliers(snapshot: EngineSnapshot) {
   const result = new Map<string, string>()
   for (const { instrumentId, multiplier } of snapshot.instruments) {
@@ -121,7 +115,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
   const { accountId } = snapshot.account
   const live = ['okx-live', 'gateway'].includes(snapshot.engine.exec)
   const ref = `engine:${accountId}:${live ? 'live' : 'demo'}`
-  return instanceRows(snapshot).map(({ instance, name }) => {
+  return instanceRows(snapshot).map(({ instance, name, versionDate }) => {
     const { id, account } = instance
     const rows = scopedTo(snapshot, id)
     // ops.ts 的 accountFor 允许账户编号或名称。本机直连不能回退到同名镜像，反之亦然。
@@ -143,12 +137,20 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
     }
     const raw = new Set<string>()
     const quantityUnits = new Map<string, string>()
+    const costSpecs = new Map<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>()
     const qty = (instrument: string, value: string) => {
       if (direct) return value
       const multiplier = scale.get(instrument)
       if (multiplier) {
-        const base = okxSymbol.exec(instrument)?.[1]
+        const match = okxSymbol.exec(instrument)
+        const base = match?.[1]
         if (base) quantityUnits.set(symbolRef(instrument), base)
+        // 数量已按引擎的乘数换成基础数量，面值就是 1；计价币从品种名来。认不出的（没有乘数、不是 OKX 的名字）不给规格。
+        if (match && ['USDT', 'USDC', 'USD'].includes(match[2]))
+          costSpecs.set(symbolRef(instrument), {
+            kind: match[3] ? (match[2] === 'USD' ? 'inverse' : 'linear') : 'spot',
+            quote: match[2],
+          })
         return canon(dec(value).times(multiplier))
       }
       raw.add(symbolRef(instrument))
@@ -181,6 +183,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       engine: engineKey(view),
       catalogId: instance.catalogId,
       catalogVersion: instance.catalogVersion,
+      ...(versionDate ? { versionDate } : {}),
       name,
       account,
       ledgerAccountId: index?.account,
@@ -192,6 +195,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       fillsTruncated: snapshot.fillsTruncated,
       rawQuantitySymbols: [...raw],
       quantityUnits,
+      costSpecs,
       pricePlaces,
       audit: (view.orderRejects ?? [])
         .filter((reject) => reject.instance === id)

@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**The spot ticket on a crypto paper account no longer offers money that futures margin is holding.** It shows what a buy can really spend, matching the check made when the order is placed; when you already hold the coin, that amount is written above the ticket. Liquidation figures also follow the mark price between trades. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+time: 2026-12-27T15:30:00+08:00

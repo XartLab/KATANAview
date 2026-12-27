@@ -354,6 +354,12 @@
     display: none;
   }
 }
+/* 选中题材时格头下面多一行字，图例两行就放不下了，会切掉半行。 */
+@container board-tile (height < 480px) {
+  .kc-board-theme ~ * .kc-ns-key {
+    display: none;
+  }
+}
 /* 更矮的格子（1366×768 一格约 260px）：先答「哪几只、过去几成接上」，没接上亏多少那两条让给图。放大这一格照旧。 */
 @container board-tile (height < 300px) {
   .kc-ns-gain,

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmphasisProvider, type Emphasis } from '@katana-ui/react'
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
@@ -132,5 +133,29 @@ describe('市场全景条的分布柱档名', () => {
     expect(out).toContain('<span class="kc-an-bin is-fold" title="&gt;7%"><span>&gt;</span><span>7</span></span>')
     expect(out).toContain('<span class="kc-an-bin is-fold"><span>跌</span><span>停</span></span>')
     expect(out).toContain('>平<')
+  })
+})
+
+describe('报头格里的分布柱高（1600×900 下三行高的报头只有约 90px）', () => {
+  const plotHeight = (emphasis: Emphasis | null) => {
+    const pulse = (
+      <PulseView
+        counts={{ rising: 1, falling: 1, limitUp: 1, limitDown: 1, flat: 1 }}
+        readings={{}}
+        buckets={[{ label: '平', count: 3, tone: 'neutral' as const }]}
+      />
+    )
+    const html = renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        {emphasis ? <EmphasisProvider value={emphasis}>{pulse}</EmphasisProvider> : pulse}
+      </I18nProvider>,
+    )
+    return /class="k-dist-plot"[^>]*style="[^"]*height:(\d+)px/.exec(html)?.[1]
+  }
+
+  it('报头（hero）的柱区 36px，不像别处用件默认的 52px：加柱顶家数与两行档名共 82px，装得进格子，最高柱顶的数与档名第二行不被裁', () => {
+    expect(plotHeight('hero')).toBe('36')
+    expect(plotHeight('standard')).toBe('52')
+    expect(plotHeight(null)).toBe('52')
   })
 })

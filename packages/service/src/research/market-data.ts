@@ -52,4 +52,8 @@ export type DailyArchive = {
 }
 
 /** 带存档读口的数据源对象：服务这一侧的约定，不进线上协议（线上约定不动）。 */
-export type ResearchSource = ServedSource & { dailyArchive?: DailyArchive }
+export type ResearchSource = ServedSource & {
+  dailyArchive?: DailyArchive
+  /** 能当委托依据的报价（带交易所时刻），不进线上协议；用的人见 trading/venues.ts 的 OrderSource。 */
+  orderQuotes?: ServedSource['subscribeQuotes']
+}

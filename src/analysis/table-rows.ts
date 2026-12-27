@@ -196,3 +196,13 @@ export function columnScale(rows: readonly TableRow[], key: string): number {
   }
   return max || 1
 }
+
+/** 东方财富涨停池的行业最多给四个汉字（汽车零部件写成「汽车零部」）。2026-12-26 核对：124 个申万二级截到四个字没有重名的。 */
+const INDUSTRY_CUT = 4
+
+/** 只留 field 等于 value 的行；按行业筛时，上游截到四个字的也算同一个。没给字段或值就不筛。 */
+export function matchRows(rows: readonly TableRow[], field: string | undefined, value: string): TableRow[] {
+  if (!field || !value) return [...rows]
+  const cut = field === 'industry' ? value.slice(0, INDUSTRY_CUT) : value
+  return rows.filter((row) => row[field] === value || row[field] === cut)
+}

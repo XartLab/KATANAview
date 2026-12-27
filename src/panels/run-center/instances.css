@@ -1,0 +1,397 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 运行中心的实例列表（InstancesView、InstanceCell、InstanceDetail）。宽时一格一列、每格两行字；窄时几格叠进一格。
+   按列表自己的宽度排，不看窗口。颜色只走 token。 */
+.kc-ins {
+  container: kc-ins / inline-size;
+  min-width: 0;
+}
+.kc-ins .kc-run-cell {
+  align-items: center;
+  padding: 4px 8px;
+  font: var(--text-data) var(--font-sans);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* 展开、收起、重排时下面的行滑过去，不跳。 */
+.kc-ins .k-grid-row,
+.kc-ins .k-grid-subrow {
+  transition: top 140ms ease-out;
+}
+.kc-ins-sub,
+.kc-ins-meta,
+.kc-ins-label,
+.kc-ins-unit,
+.kc-ins-alerts {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.kc-ins-label {
+  margin-inline-end: 4px;
+}
+.kc-ins.is-wide .kc-ins-label {
+  display: none;
+}
+
+/* 状态、策略名、实例名；提醒另起一行，跟名字对齐。 */
+.kc-ins-identity {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  column-gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+.kc-ins-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.kc-ins-state[data-tone='danger'] {
+  color: var(--signal-red);
+}
+.kc-ins-state[data-tone='warn'] {
+  color: var(--signal-amber);
+}
+.kc-ins-state[data-tone='off'] {
+  color: var(--ink-300);
+}
+.kc-ins-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.kc-ins-name > strong {
+  overflow: hidden;
+  color: var(--ink-100);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+/* 实例名比策略名更能认出是哪一个：地方不够先截策略名。 */
+.kc-ins-name > span:nth-child(2) {
+  flex: 0 0 auto;
+  max-width: 60%;
+  overflow: hidden;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-mono);
+  line-height: 16px;
+  text-overflow: ellipsis;
+}
+.kc-ins-alerts,
+.kc-ins-meta {
+  grid-column: 2;
+  min-width: 0;
+}
+.kc-ins-alerts {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--signal-amber);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kc-ins-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kc-ins-symbol,
+.kc-ins-position,
+.kc-ins-today {
+  display: grid;
+  min-width: 0;
+}
+.kc-ins-today {
+  white-space: nowrap;
+}
+.kc-ins-symbol > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 离停手还差多少：一行字，下面一条细的用量条；快到线、碰线换警示色，字里也写着，不只靠颜色。 */
+.kc-ins-gap {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.kc-ins-gap-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kc-ins-gap-text > .kc-ins-sub {
+  white-space: nowrap;
+}
+.kc-ins-gap.is-none {
+  color: var(--ink-300);
+}
+.kc-ins-gap.is-hot,
+.kc-ins-gap.is-hot .kc-ins-sub {
+  color: var(--signal-amber);
+}
+.kc-ins-meter {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line-200);
+}
+.kc-ins-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink-200);
+  transition: inline-size 200ms ease-out;
+}
+.kc-ins-gap.is-hot .kc-ins-meter > i {
+  background: var(--signal-amber);
+}
+
+/* 冻着时冒出来的一句：跟标题同一行、同一个行高，不推动下面的行。 */
+.kc-run-title:has(> .kc-ins-refresh) {
+  gap: 8px;
+  white-space: nowrap;
+}
+.kc-run-title > .kc-ins-refresh {
+  flex: none;
+  margin-inline-end: auto;
+}
+.kc-run-title > .kc-ins-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kc-ins-refresh > .k-btn {
+  height: 16px;
+  padding: 0;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-ins-launch {
+  display: flex;
+  gap: var(--space-2);
+  align-items: end;
+  min-width: 0;
+}
+/* 参数跟启动时对不上：短字排在回测数字右边，不加行高，全话在悬停里。 */
+/* 要写两样时上下各一行，正好跟旁边两行数字一样高。 */
+.kc-ins-launch-notes {
+  display: grid;
+}
+.kc-ins-launch-note {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+.kc-ins-launch-note.is-warn {
+  color: var(--signal-amber);
+}
+.kc-ins .kc-run-launch-link {
+  display: inline-grid;
+  justify-items: start;
+  gap: 0;
+  height: auto;
+  padding: 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* 操作：平时都是安静的字，指着、键盘停在这一行时才显出边框，停止、删除变红。每个指令占固定的格子，状态变了不挪位。 */
+.kc-ins-actions {
+  display: grid;
+  grid-template-columns: 36px 58px 36px 36px 47px 36px;
+  gap: 2px;
+}
+.kc-ins-actions > span {
+  grid-row: 1;
+}
+.kc-ins .kc-ins-actions .k-btn {
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  color: var(--ink-300);
+  transition:
+    color 120ms ease-out,
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+.kc-ins .k-grid-row:is(:hover, :focus-within) .kc-ins-actions .k-btn,
+.kc-ins .k-grid-body:focus-visible .k-grid-row.is-cursor .kc-ins-actions .k-btn {
+  border-color: var(--line-200);
+  color: var(--ink-100);
+}
+.kc-ins
+  .k-grid-row:is(:hover, :focus-within)
+  .kc-ins-actions
+  :is([data-command='stop'], [data-command='remove'])
+  .k-btn,
+.kc-ins
+  .k-grid-body:focus-visible
+  .k-grid-row.is-cursor
+  .kc-ins-actions
+  :is([data-command='stop'], [data-command='remove'])
+  .k-btn {
+  border-color: color-mix(in srgb, var(--signal-red) 45%, transparent);
+  color: var(--signal-red);
+}
+.kc-ins .kc-ins-actions .k-btn:hover,
+.kc-ins .kc-ins-actions .k-btn[aria-expanded='true'] {
+  background: var(--alpha-white-6_5);
+  color: var(--ink-100);
+}
+.kc-ins .kc-ins-actions .k-btn:disabled {
+  border-color: transparent;
+  color: var(--ink-300);
+  opacity: 0.5;
+}
+
+/* 折起来的行。最窄（约 301）五短行：名字、品种仓位、今日和回测收益、离停手、操作。 */
+.kc-ins-fold {
+  display: grid;
+  grid-template:
+    'identity identity' auto
+    'holding holding' auto
+    'today launch' auto
+    'gap gap' auto
+    'actions actions' auto / minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  min-width: 0;
+}
+.kc-ins-fold > .kc-ins-identity {
+  grid-area: identity;
+}
+.kc-ins-fold > .kc-ins-today {
+  grid-area: today;
+}
+.kc-ins-fold > .kc-ins-gap {
+  grid-area: gap;
+}
+.kc-ins-fold > .kc-ins-launch {
+  grid-area: launch;
+}
+.kc-ins-fold > .kc-ins-actions {
+  grid-area: actions;
+}
+.kc-ins .kc-ins-fold .kc-ins-actions .k-btn {
+  height: 22px;
+}
+.kc-ins-holding {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: holding;
+  gap: 0 8px;
+  min-width: 0;
+}
+.kc-ins-fold .kc-ins-symbol > .kc-ins-sub,
+.kc-ins-fold .kc-ins-meta {
+  display: none;
+}
+.kc-ins-fold .kc-run-launch-link {
+  display: inline-flex;
+  gap: 0 8px;
+}
+.kc-ins-fold .kc-ins-position,
+.kc-ins-fold .kc-ins-today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+/* 最窄时回测只留收益，最大回撤在悬停提示和报告里。 */
+@container kc-ins (max-width: 479.98px) {
+  .kc-ins-fold .kc-run-launch-link > :nth-child(2) {
+    display: none;
+  }
+}
+/* 默认栏宽：三行，有提醒再多一行；提醒占满整行宽，不跟今日盈亏抢。 */
+@container kc-ins (min-width: 480px) and (max-width: 759.98px) {
+  .kc-ins-fold {
+    grid-template:
+      'state name today' auto
+      '. alerts alerts' auto
+      'holding holding gap' auto
+      'launch launch actions' auto / 66px minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  .kc-ins-fold > .kc-ins-identity {
+    display: contents;
+  }
+  .kc-ins-fold .kc-ins-state {
+    grid-area: state;
+  }
+  .kc-ins-fold .kc-ins-name {
+    grid-area: name;
+  }
+  .kc-ins-fold .kc-ins-alerts {
+    grid-area: alerts;
+  }
+}
+@container kc-ins (min-width: 760px) {
+  .kc-ins-fold {
+    grid-template:
+      'identity holding gap' auto
+      'launch today actions' auto / minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    column-gap: 20px;
+  }
+}
+
+/* 选中后的细节：几块并排，窄了往下折。 */
+.kc-ins-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 8px 24px;
+  padding: 0 8px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+  animation: kc-ins-detail-in 140ms ease-out;
+}
+.kc-ins-detail h5 {
+  margin: 0 0 2px;
+  color: var(--ink-300);
+  font: inherit;
+}
+.kc-ins-detail p {
+  margin: 0;
+}
+.kc-ins-detail small {
+  margin-inline-start: 6px;
+  color: var(--ink-300);
+  font: inherit;
+}
+.kc-ins-detail p > small:only-child {
+  margin: 0;
+}
+.kc-ins-detail .is-warn {
+  color: var(--signal-amber);
+}
+.kc-ins-detail-alerts {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  color: var(--signal-amber);
+  list-style: none;
+}
+@keyframes kc-ins-detail-in {
+  from {
+    opacity: 0;
+  }
+}

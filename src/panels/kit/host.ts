@@ -6,6 +6,7 @@ import type { Connection } from '../../connections/connect/connection'
 import type { ConnectionAction } from '../../connections/connect/connection-actions'
 import type { AgentPref } from '../../connections/agent/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/sources/replay'
+import type { LaunchBacktest, ReportRef } from '@katanaview/market/wire/engine-launch'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, RiskResult } from '../../execution/client'
 import type { LedgerAction, Ledger } from '@katanaview/ledger'
@@ -160,10 +161,18 @@ export type StrategyRunDraft = {
   symbol: string
   /**
    * 回测规则上次跟引擎哪一版核对过，那一版的策略说明和每个参数的 [标题, 单位, 说明]。
-   * 引擎现在的说明跟它不一样，启动前列出来等人确认；只是版本号不同就提一句。启动的版本以引擎的清单为准。
+   * 引擎现在的说明跟它不一样，启动前列出来等人确认。启动的版本以引擎的清单为准。
+   * versions：核对过的引擎版本，规则跟回测一样的和不一样的；change：不一样在哪，写给人看。
    */
-  checked: { version: string; declared: { summary: string; params: Record<string, readonly string[]> } }
+  checked: {
+    version: string
+    declared: { summary: string; params: Record<string, readonly string[]> }
+    versions: { same: readonly string[]; different: readonly string[] }
+    change: string
+  }
   params: Record<string, string | number | boolean>
+  /** 从哪份回测来的：填启动窗口时给人参考，启动后跟着实例走。 */
+  backtest: LaunchBacktest
 }
 
 export type PanelHost = {
@@ -207,7 +216,11 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  /** 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种并停在 at 那一刻（没有图就开一张）；结果的 id 是那张图。 */
+  showAlertOnChart: (symbol: string, at: number, panel?: string) => ActionResult
   openStrategyRun?: (draft: StrategyRunDraft) => ActionResult
+  /** 回到启动时记下的那份回测报告；图上已经不是那份了回失败，什么都不动。 */
+  openReport?: (report: ReportRef) => ActionResult
   openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
   ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**

@@ -35,6 +35,8 @@ export const LIVE_TTL = 60_000
 export const IDLE_TTL = 600_000
 /** 指数：看板一屏有好几格同一刻各要一次，几秒内给同一张，不各问一遍腾讯。 */
 const INDEX_TTL = 5_000
+/** 往日的指数收盘不会变；没取全的隔这么久再补。九只一只一请求，不缓存的话换一页就重问一遍，自己把腾讯问到限流。 */
+const PAST_INDEX_TTL = 600_000
 
 /** 主要指数（腾讯写法的代码段见 symbols.ts）。 */
 const INDICES: readonly AshareSymbol[] = [
@@ -239,24 +241,41 @@ export function createDatasets(options: DatasetsOptions) {
     const today = beijingDate(now())
     if (date > today) throw new PoolUnavailableError('not_ready', `${date} 的日 K 还没出`)
     if (!isTradingDay(date, 'cn')) throw new PoolUnavailableError('non_trading_day', `${date} 不是交易日`)
+    // 日 K 里没有名字，从现价快照补；快照没取到就空着，不为它丢掉收盘。
+    const names = new Map(
+      (await cachedIndices(CN_INDICES.id, INDEX_TTL, indices).catch(() => null))?.rows.map((row) => [
+        row.symbol,
+        row.name,
+      ]),
+    )
     const rows = []
     const parts: { symbol: string; provider: string; fallback: boolean }[] = []
+    const lost: { symbol: string; error: UpstreamError }[] = []
     // 一只一只取：K 线走腾讯的串行请求口（http.ts），并发也是排队。
     for (const symbol of INDICES) {
       const ref = refOf(symbol)
-      const loaded = await load(ref, date)
-      parts.push({ symbol: ref, provider: loaded.provider, fallback: loaded.fallback })
-      const day = indexDayRow(loaded.bars, date)
+      // 一只没取到不丢整张：北证 50 只有东方财富给，那边断了别的照画，缺的写进来源。
+      const loaded = await load(ref, date).catch((error: unknown) => {
+        if (!(error instanceof UpstreamError)) throw error
+        lost.push({ symbol: ref, error })
+        return null
+      })
+      if (loaded) parts.push({ symbol: ref, provider: loaded.provider, fallback: loaded.fallback })
+      const day = loaded && indexDayRow(loaded.bars, date)
       rows.push({
         symbol: ref,
-        name: null,
+        name: names.get(ref) ?? null,
         last: day?.last ?? null,
         changePercent: day?.changePercent ?? null,
         amount: day?.amount ?? null,
       })
     }
     const asOf = Math.min(now(), Date.parse(`${date}T15:00:00+08:00`))
-    return { dataset: CN_INDICES.id, asOf, availableAt: now(), source: indexDaySource(parts), rows }
+    if (lost.length === INDICES.length) throw lost[0]!.error
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 取不到的原因原文直接给人看（角标弹层），不进界面的翻译
+    const missing = lost.map(({ symbol, error }) => `${symbol} 的日 K 没取到：${error.message}`)
+    const source = { ...indexDaySource(parts), ...(missing.length > 0 ? { incomplete: missing.join('; ') } : {}) }
+    return { dataset: CN_INDICES.id, asOf, availableAt: now(), source, rows }
   }
 
   /** 上游的错误换成带原因的 WireError（取不到不回空表）。 */
@@ -285,7 +304,9 @@ export function createDatasets(options: DatasetsOptions) {
           throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
         const { date } = parsed.data
         return reasoned(
-          date === undefined ? () => cachedIndices(CN_INDICES.id, INDEX_TTL, indices) : () => indexDay(date),
+          date === undefined
+            ? () => cachedIndices(CN_INDICES.id, INDEX_TTL, indices)
+            : () => cachedIndices(date, date < beijingDate(now()) ? PAST_INDEX_TTL : INDEX_TTL, () => indexDay(date)),
         )
       }
       throw new WireError('not_found', `A 股公开数据没有数据集 ${dataset}`)

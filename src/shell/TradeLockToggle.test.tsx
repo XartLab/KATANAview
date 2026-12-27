@@ -84,7 +84,14 @@ describe('顶栏的交易锁', () => {
     await env.settle()
     const engine = (lockStop?: { at: number; ok: boolean; message?: string }): EngineStore => ({
       get: () => ({
-        view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: null, receivedAt: null, budgets: {}, lockStop },
+        view: {
+          link: 'connected',
+          url: 'ws://127.0.0.1:1',
+          snapshot: null,
+          receivedAt: null,
+          budgets: {},
+          ...(lockStop ? { lockStop: { stoppedAt: null, running: [], ...lockStop } } : {}),
+        },
         stop: { status: 'idle' },
       }),
       subscribe: () => () => {},
@@ -92,8 +99,14 @@ describe('顶栏的交易锁', () => {
       retry: () => {},
       instance: async () => ({ ok: true }),
       claim: async () => ({ ok: true }),
+      history: () => new Promise(() => {}),
       setParams: async () => ({ ok: true }),
+      preview: async () => ({ ok: false as const, message: 'no preview' }),
+      setLimits: async () => ({ ok: true }),
+      confirmLimits: async () => ({ ok: true }),
+      cancelLimits: async () => ({ ok: true }),
       setBudget: async () => ({ ok: true, effect: 'applied' }),
+      release: async () => ({ ok: true }),
       confirmBudget: async () => ({ ok: true, effect: 'applied' }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       backtest: () => () => {},

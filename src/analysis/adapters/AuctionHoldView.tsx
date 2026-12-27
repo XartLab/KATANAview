@@ -18,6 +18,7 @@ import {
   type HoldStock,
 } from '../auction-hold-model'
 import { cnAmountText, formatValue } from '../format'
+import { useRelated } from './board-focus'
 import { PulledNumber } from './PulledNumber'
 import { ReplayButton } from './ReplayButton'
 import { useReplay } from './use-replay'
@@ -51,6 +52,7 @@ const EVEN = 0.0005
 export function AuctionHoldView(props: AuctionHoldProps) {
   const { t } = useLingui()
   const { stocks, recorded, show } = props
+  const related = useRelated()
   const [at, setAt] = useState<number | null>(null)
   const dragging = useRef(false)
   const counts = useMemo(() => countsOf(stocks, recorded), [stocks, recorded])
@@ -214,7 +216,10 @@ export function AuctionHoldView(props: AuctionHoldProps) {
           // 到这一分钟挂过的才算进来：后来才挂上的不算掉了。
           const all = stocks.filter((stock) => holdGroupOf(stock.boards) === group && stateAt(stock, minute) !== 'wait')
           const on = all.filter((stock) => stock.points[minute]).length
-          const cells = all.filter((stock) => show === 'all' || show === stateAt(stock, minute))
+          const cells = related.first(
+            all.filter((stock) => show === 'all' || show === stateAt(stock, minute)),
+            (stock) => stock.code,
+          )
           if (cells.length === 0) return null
           return (
             <section key={group}>
@@ -230,6 +235,7 @@ export function AuctionHoldView(props: AuctionHoldProps) {
                     <button
                       key={stock.code}
                       type="button"
+                      {...related.mark(stock.code)}
                       className="kc-ah-cell"
                       data-gone={gone !== null || undefined}
                       data-sell={weightOf(stock, minute) <= -EVEN || undefined}

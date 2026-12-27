@@ -33,3 +33,26 @@ describe('模拟盘费率表单（#3044）', () => {
     expect(ratesFrom({ commissionRate: '', slippageBps: '8' })).toEqual({ ok: true, rates: { slippageBps: '8' } })
   })
 })
+
+describe('加密模拟盘的四档费率（#3255）', () => {
+  const crypto = { ...META, market: 'crypto' as const, commissionRate: '0.001' }
+
+  it('没分档的老账户四档都写成那一个费率；改一档就整张交，别的档照旧', () => {
+    const base = rateForm(crypto)
+    expect(base).toMatchObject({ spotMaker: '10', spotTaker: '10', perpMaker: '10', perpTaker: '10' })
+    expect(ratesFrom({ ...base }, base)).toEqual({ ok: true, rates: {} })
+    expect(ratesFrom({ ...base, perpTaker: '5' }, base)).toEqual({
+      ok: true,
+      rates: { fees: { spot: { maker: '0.001', taker: '0.001' }, perp: { maker: '0.001', taker: '0.0005' } } },
+    })
+  })
+
+  it('开户没填的档用 OKX 普通用户的数；越界点名那一档', () => {
+    expect(ratesFrom({ perpMaker: '1' })).toEqual({
+      ok: true,
+      rates: { fees: { spot: { maker: '0.0008', taker: '0.001' }, perp: { maker: '0.0001', taker: '0.0005' } } },
+    })
+    expect(ratesFrom({})).toEqual({ ok: true, rates: {} })
+    expect(ratesFrom({ perpMaker: '101' })).toEqual({ ok: false, field: 'perpMaker' })
+  })
+})

@@ -10,10 +10,10 @@ import {
   equityPoints,
   focusedTrade,
   overlappingTrades,
-  reportStats,
   reportTitle,
   tradingHours,
 } from './report-model'
+import { reportStats } from '@katanaview/market/backtest-stats'
 
 const trade = (pnl: number, open = false): BacktestTrade => ({
   id: 0,

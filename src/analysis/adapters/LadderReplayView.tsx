@@ -13,12 +13,15 @@ import {
   type LadderGroup,
   type ReplayStock,
 } from '../ladder-replay-model'
+import { useRelated } from './board-focus'
+import { ThemeIcon } from './ThemeIcon'
 import { DayScrub } from './DayScrub'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { useFly } from './use-fly'
 import { PulledNumber } from './PulledNumber'
 import { ReplayButton } from './ReplayButton'
 import { useReplay } from './use-replay'
+import { useWholeRows } from './use-whole-rows'
 import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
 import '../../styles/ladder-replay.css'
@@ -60,6 +63,7 @@ const TRY_FEW = 8
 export function LadderReplayView(props: LadderReplayProps) {
   const { t } = useLingui()
   const { stocks, end, group } = props
+  const related = useRelated()
   const [at, setAt] = useState<number | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
   const [allGroups, setAllGroups] = useState(false)
@@ -75,13 +79,25 @@ export function LadderReplayView(props: LadderReplayProps) {
   )
   const moment = useMemo(() => (picked === null ? whole : ladderAt(mine, m, end)), [whole, mine, picked, m, end])
   const curve = useMemo(() => ladderCurve(mine, end), [mine, end])
-  const tiers = props.firsts ? moment.tiers : moment.tiers.filter((row) => row.tier > 1)
+  const tiers = useMemo(() => {
+    const first = (cells: readonly LadderCell[]) => related.first(cells, (cell) => cell.stock.code)
+    return (props.firsts ? moment.tiers : moment.tiers.filter((row) => row.tier > 1)).map((row) => ({
+      ...row,
+      sealed: first(row.sealed),
+      trying: first(row.trying),
+    }))
+  }, [moment, props.firsts, related])
   const board = useFly<HTMLDivElement>(
     tiers
       .map((row) => [row.sealed, row.trying].map((cells) => cells.map((c) => c.stock.code).join()).join('/'))
       .join('|'),
     // 跟着最新一分钟走时 at 一直是 null：每分钟刷新直接换，不飞。
     `${at}·${picked}·${props.firsts}`,
+  )
+  const [scroll, below] = useWholeRows<HTMLDivElement>(
+    '.kc-lr-cell, .kc-lr-rest, .kc-lr-rung > b',
+    '.kc-lr-cell',
+    tiers,
   )
   const [playing, setPlaying] = useReplay((ratio) => {
     setAt(ratio >= 1 ? null : Math.round(end * ratio))
@@ -128,6 +144,7 @@ export function LadderReplayView(props: LadderReplayProps) {
       <button
         key={stock.code}
         type="button"
+        {...related.mark(stock.code)}
         className="kc-lr-cell"
         data-fly={stock.code}
         data-state={state}
@@ -135,6 +152,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         title={[stock.name, span, topics.join(t`、`), opened, money && t`封单 ${money}`].filter(Boolean).join(' · ')}
         onClick={() => props.onStock?.(stock.code)}
       >
+        <ThemeIcon name={stock.topics[0] ?? stock.industry} size={13} />
         <span className="kc-lr-who">
           <b>{stock.name}</b>
           {!card && days && (
@@ -198,6 +216,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         >
           {t`只看连板`}
         </button>
+        {below > 0 && <span className="kc-lr-below">{t`往下还有 ${below} 只`}</span>}
         <span className="kc-br-spacer" />
         <ReplayButton
           playing={playing}
@@ -240,7 +259,7 @@ export function LadderReplayView(props: LadderReplayProps) {
           </span>
         )}
         {moment.top && moment.top.tier > 1 && (
-          <span>
+          <span className="kc-lr-top">
             {t`最高连板`} <b data-now="">{t`${moment.top.tier} 板`} </b>
             <b>{moment.top.names.slice(0, 2).join(t`、`)}</b>
             {moment.top.names.length > 2 && t`等 ${moment.top.names.length} 只`}
@@ -291,7 +310,7 @@ export function LadderReplayView(props: LadderReplayProps) {
         )}
       </div>
 
-      <div className="kc-lr-scroll">
+      <div className="kc-lr-scroll" ref={scroll}>
         <div className="kc-lr-head" aria-hidden="true">
           <span />
           <span>{t`未封住`}</span>
@@ -313,7 +332,18 @@ export function LadderReplayView(props: LadderReplayProps) {
                   </>
                 )}
               </div>
-              <div className="kc-lr-side" data-side="try">
+              <div className="kc-lr-side" data-side="try" data-open={openTiers.includes(row.tier) || undefined}>
+                {/* 只在笔记本屏的矮格里出现（theme-focus.css）：没封住的先收着。 */}
+                {row.trying.length > 0 && !openTiers.includes(row.tier) && (
+                  <button
+                    type="button"
+                    className="kc-lr-rest kc-lr-fold"
+                    aria-expanded={false}
+                    onClick={() => setOpenTiers((tiers) => [...tiers, row.tier])}
+                  >
+                    {t`没封住 ${row.trying.length} 只`}
+                  </button>
+                )}
                 {(openTiers.includes(row.tier) ? row.trying : row.trying.slice(0, TRY_FEW)).map(cell)}
                 {row.trying.length > TRY_FEW && (
                   <button

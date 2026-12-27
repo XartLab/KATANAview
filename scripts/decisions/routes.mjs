@@ -157,9 +157,9 @@ export const routes = [
   },
   {
     task: /下单|订单|委托|仓位|平仓|止损|止盈|保护单|交易锁|执行网关|风险|风控|成交|对账|J0[67]\b|gateway/i,
-    file: /(?:^(?:packages\/execution|src\/execution)\/|\/(?:trading|order-ticket|orders|positions|loss-limits|risk-board)\/|\/(?:gateway|order-|j0[67]-))/,
+    file: /(?:^(?:packages\/execution|src\/execution)\/|\/(?:trading|order-ticket|orders|positions|loss-limits|limit-up-orders|risk-board)\/|\/(?:gateway|order-|j0[67]-))/,
     ids: '0006 0016 0019 0021 0029',
-    owns: 'packages/execution src/execution packages/service/src/trading src/panels/order-ticket src/panels/orders src/panels/positions src/panels/loss-limits src/panels/risk-board',
+    owns: 'packages/execution src/execution packages/service/src/trading src/panels/order-ticket src/panels/orders src/panels/positions src/panels/loss-limits src/panels/limit-up-orders src/panels/risk-board',
     flows: 'J06 J07',
     docs: [journeys, `${trading}/gateway.md`],
     tests: [pure, 'packages/execution/src/risk-gateway.test.ts', 'packages/execution/src/single-entrance.test.ts'],
@@ -200,9 +200,9 @@ export const routes = [
     tests: ['packages/service/src/exchanges/okx/account/ledger-sink.test.ts'],
   },
   {
-    task: /算法交易|策略实例|挂策略|挂载策略|额度|量化|自动交易|策略回测|策略挂|下单策略|机器人|引擎后端|参考后端|nautilus|qmt/i,
+    task: /算法交易|策略实例|挂策略|挂载策略|额度|量化|自动交易|策略回测|参数优化|策略挂|下单策略|机器人|引擎后端|参考后端|nautilus|qmt/i,
     file: /(?:\/(?:engines|run-center|backtest|research)\/|\/(?:engine[.-]|instance-|nautilus|qmt))/,
-    ids: '0021 0029 0042 0050',
+    ids: '0021 0029 0042 0050 0065',
     owns: 'packages/service/src/engines packages/service/src/research src/panels/run-center src/panels/backtest',
     decisions: ['自动下单照 ATAS', '工具的核心是算法交易的心流', '默认限额与闸门改成用户配置'],
     docs: [`${trading}/engines.md`],
@@ -210,6 +210,7 @@ export const routes = [
       'packages/service/src/engines/nautilus-bridge-attach.test.ts',
       'packages/service/src/engines/nautilus-bridge-budgets.test.ts',
       'packages/execution/src/engine-gateway.test.ts',
+      'packages/service/src/research/optimize.test.ts',
     ],
     probe:
       '0042 第 1 节 区分网关事前校验和专用账户事后监控。模拟创建实例成功、额度失败的部分成功，核对回执、重开与重复创建。',
@@ -284,7 +285,7 @@ export const routes = [
   {
     task: /指标脚本|脚本扫描|WASM|pine\b/i,
     file: /(?:\/(?:script|pine-wasm|editor|script-screener)\/)/,
-    ids: '0036',
+    ids: '0036 0066',
     owns: 'packages/script packages/pine-wasm src/panels/editor src/panels/script-screener src/pine-worker.ts src/script-worker.ts',
     flows: 'J03',
     tests: [pure],

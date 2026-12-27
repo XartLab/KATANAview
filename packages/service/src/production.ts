@@ -91,7 +91,7 @@ export type ProductionOptions = {
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
-  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  /** 把衍生品存档、逐笔存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平、最近几分钟的逐笔才不丢）。 */
   flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
@@ -194,9 +194,10 @@ export function createProductionSources({
     .then(() => tdxLocal.refresh())
     .catch((error: unknown) => log('tdx-local could not be read', error))
   // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
-  const daySeries = createSeriesStore({ dataDir, log })
+  const daySeries = createSeriesStore({ dataDir, writer: history.writer, log })
   const ashare = ashareAdapter({
     dataDir,
+    writer: history.writer,
     daySeries,
     historyCache,
     log,
@@ -212,6 +213,7 @@ export function createProductionSources({
     vault,
     network,
     historyCache,
+    trades: history.trades,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
@@ -329,7 +331,9 @@ export function createProductionSources({
   return {
     sources,
     historyControl,
-    flushDerivatives: () => derivatives.close(),
+    flushDerivatives: async () => {
+      await Promise.all([derivatives.close(), history.trades?.close()])
+    },
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,
@@ -362,10 +366,17 @@ export function createProductionSources({
     chat,
     inbox,
     // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
-    dataStatus: withHealthSources(createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }), {
-      served: (id) => mainScope?.resolve(id, mainScope.clock),
-      ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
-    }),
+    dataStatus: withHealthSources(
+      createMainDataStatus({
+        warehouse: history.warehouse,
+        sourceOf: history.sourceOf,
+        ...(history.trades ? { trades: history.trades } : {}),
+      }),
+      {
+        served: (id) => mainScope?.resolve(id, mainScope.clock),
+        ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
+      },
+    ),
     tasks,
     pageCalls,
     mcp,

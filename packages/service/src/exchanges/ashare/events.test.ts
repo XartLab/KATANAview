@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { UpstreamError, type Provider } from '../http.ts'
 import { createEvents, parseEventsPage, REPORTS } from './events.ts'
+import { PreparingError } from './pools.ts'
 
 // 2026-12-08（周二）北京时间 10:00：窗口 12-07..12-20，停复牌问 12-07、12-08、12-09。
 const NOW = Date.parse('2026-12-08T10:00:00+08:00')
@@ -136,6 +137,73 @@ describe('cn.events 的解析', () => {
     await expect(
       createEvents(fake(Object.values(REPORTS)), { now: () => NOW }).query(undefined),
     ).rejects.toBeInstanceOf(UpstreamError)
+  })
+})
+
+/** 假请求口的变体：每次请求都等 gate 放行；放行前问过的次数记在 asked 里。 */
+function gated(inner: Provider) {
+  let open!: () => void
+  const gate = new Promise<void>((resolve) => (open = resolve))
+  const provider: Provider & { asked: number } = {
+    ...inner,
+    asked: 0,
+    async request(url, parse, options) {
+      provider.asked++
+      await gate
+      return inner.request(url, parse, options)
+    },
+  }
+  return { provider, open }
+}
+
+describe('cn.events 第一次取要排队，等得久就答「还在取」', () => {
+  it('超过等待时间还没取完：答 preparing 带进度，不是失败；取完后同一次的结果直接给', async () => {
+    const { provider, open } = gated(fake())
+    const events = createEvents(provider, { now: () => NOW, waitMs: 20 })
+    const first = await events.query(undefined).catch((error: unknown) => error)
+    expect(first).toBeInstanceOf(PreparingError)
+    expect(first).toMatchObject({ reason: { code: 'preparing', progress: { done: 0, total: 5 } } })
+    // 界面隔几秒再问：还没放行，仍是「还在取」，不再起第二遍上游请求。
+    const asked = provider.asked
+    await expect(events.query(undefined)).rejects.toBeInstanceOf(PreparingError)
+    expect(provider.asked).toBe(asked)
+    open()
+    const table = await events.query(undefined)
+    expect(table.rows.some((row) => row.category === 'unlock')).toBe(true)
+  })
+
+  it('服务启动时先取好：用户第一次问就有，不用等', async () => {
+    const provider = fake()
+    const events = createEvents(provider, { now: () => NOW, waitMs: 20 })
+    events.warm()
+    await expect.poll(() => provider.urls.length).toBeGreaterThan(5)
+    const asked = provider.urls.length
+    const table = await events.query(undefined)
+    expect(table.rows.length).toBeGreaterThan(0)
+    expect(provider.urls).toHaveLength(asked)
+  })
+
+  it('真断了（五类都失败）照实报失败，不写成还在取', async () => {
+    const events = createEvents(fake(Object.values(REPORTS)), { now: () => NOW, waitMs: 1000 })
+    await expect(events.query(undefined)).rejects.not.toBeInstanceOf(PreparingError)
+  })
+
+  it('缓存过期后重取得慢：先给上一次取到的，不回到空态', async () => {
+    let clock = NOW
+    const slow = { hold: null as Promise<void> | null }
+    const inner = fake()
+    const provider: Provider = {
+      ...inner,
+      async request(url, parse, options) {
+        if (slow.hold) await slow.hold
+        return inner.request(url, parse, options)
+      },
+    }
+    const events = createEvents(provider, { now: () => clock, waitMs: 20 })
+    const before = await events.query(undefined)
+    clock += 31 * 60_000
+    slow.hold = new Promise(() => {})
+    expect(await events.query(undefined)).toBe(before)
   })
 })
 

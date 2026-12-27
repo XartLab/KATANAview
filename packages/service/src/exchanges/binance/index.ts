@@ -196,6 +196,7 @@ export function binanceAdapter(
     info: () => info,
     open: () => source,
     replay: (clock) => ({
+      history,
       feed: withHistoryReplay(history, clock, {
         finest: (symbol) => historyOf(symbol)?.finest ?? 'S1',
         tradesFrom: (symbol) => {
