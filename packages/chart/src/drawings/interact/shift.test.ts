@@ -18,7 +18,8 @@ describe('gannFixedIncrement：江恩固定步长越界与非有限防护', () =
 
   it('常规正负柱距对齐到江恩步长表，非有限价格不陷入死循环', () => {
     const up = gannFixedIncrement(coords, { time: 5, price: 105 }, { time: 0, price: 100 })
-    expect(up.time).toBe(9)
+    // 柱距 5 本身就在步长表里（4.5 取整），时间停在 5；价差 5 上取到 9
+    expect(up.time).toBe(5)
     expect(up.price).toBeCloseTo(109, 10)
 
     const nonFinite = gannFixedIncrement(coords, { time: 5, price: Number.POSITIVE_INFINITY }, { time: 0, price: 100 })
