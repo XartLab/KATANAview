@@ -3,8 +3,8 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, openApp, test } from './journeys/okx'
 
 // 回测页「图先行」：1600×900 默认面板高度下，不滚动就能看到关键指标和完整的权益 + 回撤图；
-// 页头一行，「不能启动」「成本口径」是短标签，点开才有全文；纵轴贴着线、不带 0；回撤是实心面积；
-// 点回撤列出期间持仓，点一笔主图定位；「已平仓 › 概览」的净盈亏图在三种窗口下都铺满，不被挤成一条窄带。
+// 页头一行，「运行详情」里点「成本口径」才有全文；纵轴贴着线、不带 0；回撤是实心面积；
+// 点回撤列出期间持仓，点一笔主图定位；「表现 › 已平仓明细」的净盈亏图在三种窗口下都铺满，不被挤成一条窄带。
 
 const shot = (page: Page, name: string) =>
   process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }) : Promise.resolve()
@@ -29,12 +29,14 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
   await expect(report.locator('[data-cost="basis"]')).toHaveText('已重算', { timeout: 60_000 })
 
-  // 1. 首屏：关键指标一行，权益 + 回撤图完整落在面板里，不用滚。
+  // 1. 首屏：关键指标和权益 + 回撤图完整落在面板里，不用滚。
   await shot(page, 'figures-1600')
   const body = report.locator('.kc-backtest')
   const stats = report.getByRole('group', { name: '关键指标' })
   await expect(stats).toBeVisible()
-  for (const name of ['净盈亏', '最大回撤', '胜率', '盈亏比']) await expect(stats).toContainText(name)
+  await expect(stats.locator('[data-stat="net"]')).toContainText('净利润')
+  await expect(stats.locator('[data-stat="winRate"]')).toContainText(/胜率.*\d+ 胜 \/ \d+ 负/)
+  for (const name of ['最大回撤', '盈亏比']) await expect(stats).toContainText(name)
   const svg = report.locator('.kc-eq > svg')
   await expect(svg).toBeVisible()
   await fullyVisibleIn(svg, body)
@@ -42,11 +44,14 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
   expect((await svg.boundingBox())!.height, '图不能被压扁').toBeGreaterThan(130)
   await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(0)
 
-  // 页头一行：策略名、短标签、区间、操作都在第一行（同一高度）。
-  const head = report.locator('.kc-backtest-head')
+  // 页头一行：策略标签和运行详情入口在第一行。
+  const head = report.locator('.kc-tester-head')
   expect((await head.boundingBox())!.height, '页头最多一行半').toBeLessThan(60)
 
   // 成本口径收起时全文不占位，点开才看得见。
+  const details = head.getByRole('button', { name: '运行详情' })
+  await expect(details).toHaveAttribute('aria-expanded', 'false')
+  await details.click()
   const costs = report.getByRole('button', { name: '成本口径', exact: true })
   await expect(report.locator('[data-costs]')).toBeHidden()
   await costs.click()
@@ -55,6 +60,8 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
   await expect(report.locator('[data-costs]')).toBeHidden()
   for (const name of ['回测参数', '存下来比', '导出 CSV', '选择策略'])
     await expect(report.getByRole('button', { name, exact: true })).toBeVisible()
+  await details.click()
+  await expect(report.getByRole('region', { name: '运行详情' })).toBeHidden()
 
   // 2. 纵轴贴着线、不带 0；起始资金一条虚线；回撤是实心面积。
   const axis = await report.locator('.kc-eq-axis text').allTextContents()
@@ -90,8 +97,9 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
   await page.mouse.click(box.x + box.width * 0.4, box.y + 20)
   await expect(page.getByText(/交易 #\d+/).first()).toBeVisible()
 
-  // 4. 「已平仓 › 概览」的图在三种窗口下都铺满，不被挤成一条窄带；每次都量真实宽度。
-  await report.getByRole('button', { name: '已平仓', exact: true }).click()
+  // 4. 「表现 › 已平仓明细」的图在三种窗口下都铺满，不被挤成一条窄带；每次都量真实宽度。
+  await report.getByRole('button', { name: '表现', exact: true }).click()
+  await report.locator('details > summary').filter({ hasText: '已平仓明细' }).click()
   for (const [width, height] of [
     [1600, 900],
     [1100, 800],
