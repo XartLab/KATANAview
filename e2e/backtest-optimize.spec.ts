@@ -175,7 +175,9 @@ test('用这组参数以后跟上一次比，能切回去', async ({ page }) => 
   expect(was).not.toBe(now)
   const second = await equity.innerText()
   expect(second).not.toBe(first)
-  await report.getByRole('button', { name: '上一次', exact: true }).click()
+  await report.getByRole('button', { name: '权益图设置' }).click()
+  await page.getByRole('button', { name: '上一次', exact: true }).click()
+  await page.keyboard.press('Escape')
   await expect(report.locator('.kc-eq-ref[data-reference="before"]')).toHaveCount(1)
 
   // 切回去：数字跟改之前一字不差，这时对照的是刚才那组。

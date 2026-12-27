@@ -87,22 +87,21 @@
   stroke-width: 1.5;
 }
 .kc-eq-dd-note {
-  fill: var(--ink-100);
-  font: var(--text-micro) var(--font-mono);
-  font-weight: 400;
-  paint-order: stroke;
-  stroke: var(--bg-200);
-  stroke-width: 3;
+  max-width: 24ch;
+  white-space: normal;
+  color: var(--ink-100);
+}
+.kc-eq-settings {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 8px;
+  font: var(--text-data) var(--font-sans);
 }
 /* 起始资金：虚线，比网格亮一点。 */
 .kc-eq-grid line.kc-eq-base {
   stroke: var(--ink-300);
   stroke-dasharray: 5 4;
-}
-.kc-eq-base-label {
-  fill: var(--ink-300);
-  font: var(--text-micro) var(--font-mono);
-  font-weight: 400;
 }
 .kc-eq svg {
   display: block;

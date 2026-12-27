@@ -206,7 +206,7 @@
   color: var(--pnl-down);
 }
 .kc-tester-overview .kc-eq > svg {
-  height: clamp(145px, calc(100cqh - 162px), 380px);
+  height: clamp(145px, calc(100cqh - 144px), 380px);
 }
 .kc-tester-overview .kc-eq-legend {
   width: 100%;
@@ -223,7 +223,6 @@
   display: none;
 }
 .kc-tester-overview .kc-eq-legend [data-reference='buyHold'] {
-  order: 5;
   margin-left: auto;
 }
 .kc-tester-overview .kc-eq-toggle[aria-pressed='false'] {
@@ -239,9 +238,21 @@
   border-radius: 2px;
 }
 .kc-tester-overview .kc-eq-readout {
+  min-width: 0;
+  flex: 1;
   white-space: nowrap;
   overflow-x: auto;
   flex-wrap: nowrap;
+}
+@container (max-width: 950px) {
+  .kc-tester-overview .kc-eq-legend .kc-tester-date {
+    display: none;
+  }
+}
+@container (max-width: 810px) {
+  .kc-tester-overview .kc-eq-legend .kc-tester-reference {
+    display: none;
+  }
 }
 .kc-tester-perp {
   justify-content: space-evenly;
@@ -352,7 +363,7 @@
 .kc-tester-grid tr[tabindex] {
   cursor: pointer;
 }
-@container (max-width:1100px) {
+@container (max-width: 940px) {
   .kc-tester-performance {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

@@ -1038,6 +1038,10 @@ msgid "后面一段"
 msgstr "后面一段"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "含未平仓"
+msgstr "含未平仓"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "启动"
 msgstr "启动"
 
@@ -1981,6 +1985,10 @@ msgstr "权益图：点权益线跳到那笔交易，点回撤列出期间持仓
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益图显示区间"
 msgstr "权益图显示区间"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益图设置"
+msgstr "权益图设置"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线"

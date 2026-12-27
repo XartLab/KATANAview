@@ -26,8 +26,12 @@ export function KeyStats({
     <div className="kc-backtest-stats" role="group" aria-label={t`关键指标`}>
       <span data-stat="net">
         <i>{t({ message: '净利润', context: 'strategy tester' })}</i>
-        <PnlText value={stats.netProfit}>{signed(stats.netProfit)}</PnlText>
-        <small>{percent(initialCapital > 0 ? stats.totalReturn : null)}</small>
+        <b>
+          <PnlText value={stats.netProfit}>{signed(stats.netProfit)}</PnlText>
+        </b>
+        <small>
+          <PnlText value={stats.netProfit}>{percent(initialCapital > 0 ? stats.totalReturn : null)}</PnlText>
+        </small>
       </span>
       <span data-stat="winRate">
         <i>{t`胜率`}</i>
@@ -47,8 +51,12 @@ export function KeyStats({
         onClick={onDrawdown}
       >
         <i>{t`最大回撤`}</i>
-        <PnlText value={stats.maxDrawdown}>{percent(initialCapital > 0 ? stats.maxDrawdownPct : null)}</PnlText>
-        <small>{money(stats.maxDrawdown)}</small>
+        <b>
+          <PnlText value={stats.maxDrawdown}>{percent(initialCapital > 0 ? stats.maxDrawdownPct : null)}</PnlText>
+        </b>
+        <small>
+          <PnlText value={stats.maxDrawdown}>{money(stats.maxDrawdown)}</PnlText>
+        </small>
       </button>
       <span data-stat="sharpe">
         <i>{t`夏普`}</i>

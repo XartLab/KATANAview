@@ -77,7 +77,7 @@ import { KeyStats } from './KeyStats'
 import { OptimizeView } from './OptimizeView'
 import { TradingHours } from './TradingHours'
 import { EXIT_OFF, exitOptions } from './exit-model'
-import { money, percent, ratio, signed } from '../kit/number-text'
+import { money, percent, ratio, signed, tradeQuantity } from '../kit/number-text'
 import { bpText as bp } from './cost-model'
 import { CostInputs, CostLine } from './CostLine'
 import { CostKeeper, useCostedReport, useCostLever, type CostLever, type SaveCosts } from './use-cost-lever'
@@ -218,13 +218,13 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const layer = chart?.config.layers.find((item) => item.id === run.layerId)
   // 分标的和导出：选中的这份看它拨杆现在的位置。
   const reports = runs.map((item) => (item === run ? report : item))
-  const pages = reportPages()
   const visible = reports.filter(
     (r) => r.chartId === run.chartId && chart?.config.layers.some((l) => l.id === r.layerId && !l.hidden),
   )
   const comparing = tab === 'live' && visible.length >= 2
   const shownTab: ReportTab = tab === 'performance' || tab === 'trades' || tab === 'interval' ? tab : 'overview'
   const closedCount = report.status.kind === 'done' ? report.status.result.trades.filter((tr) => !tr.open).length : 0
+  const pages = reportPages(report.status.kind === 'done' ? closedCount : null)
   const tabs = (
     <Segmented
       size="sm"
@@ -326,6 +326,9 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
                       : '—'}
             </span>
             {closedCount > CLUSTER_THRESHOLD && <span>{t`标记已聚合 · ${closedCount} 笔`}</span>}
+            {isPerpetual(report.symbol) && report.status.kind === 'done' && (
+              <PerpetualLanes run={report} detached details />
+            )}
           </div>
           <div className="kc-backtest-bar kc-backtest-head">
             <Button
@@ -533,10 +536,10 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
 /** 报告的几页，图上的策略与参数优化里看的某一组共用。 */
 function useReportPages() {
   const { t } = useLingui()
-  return (): (readonly [ReportTab, string])[] => [
+  return (count: number | null): (readonly [ReportTab, string])[] => [
     ['overview', t`概览`],
     ['performance', t`表现`],
-    ['trades', t`交易`],
+    ['trades', count === null ? t`交易` : `${t`交易`} ${count}`],
   ]
 }
 /** 参数优化里某一组的完整报告（#1105）：跟图上那份同一套页。图上画的是另一组参数，所以不能点交易去图上定位。 */
@@ -555,7 +558,9 @@ function PreviewReport({
 }) {
   const { t } = useLingui()
   const [tab, setTab] = useState<ReportTab>('overview')
-  const pages = useReportPages()()
+  const pages = useReportPages()(
+    run.status.kind === 'done' ? run.status.result.trades.filter((tr) => !tr.open).length : null,
+  )
   const tabs = (
     <Segmented
       size="sm"
@@ -734,7 +739,8 @@ function RunView({
       align: 'end',
       type: 'quantity',
       value: (trade) => trade.quantity,
-      format: { size: { abbreviate: false, digits: null } },
+      text: (trade) => tradeQuantity(trade.quantity),
+      title: (trade) => String(trade.quantity),
     },
     {
       id: 'pnl',
@@ -936,7 +942,7 @@ function RunView({
           ]
         : []),
     ]
-    // 最深一段回撤写在图上：数字和起止日期，跟现在显示的这一段走。
+    // 最深回撤的提示跟当前显示的区间走。
     const shown = points.slice(start, end)
     const deep = drawdownWindow(shown)
     const deepest = deep && shown[deep.trough]
@@ -969,44 +975,46 @@ function RunView({
               key={view}
               defaultHidden={['buyHold', 'benchmark', 'gross', 'before']}
               onInspectTime={detached || focus?.replay ? undefined : inspectTime}
-              drawdownLegend={
-                canRate ? (
-                  <Segmented
-                    size="sm"
-                    label={t`回撤口径`}
-                    value={byRate ? 'rate' : 'amount'}
-                    onValue={(value) => setRate(value === 'rate')}
-                    options={[
-                      ['amount', t`回撤额`],
-                      ['rate', t`回撤率`],
-                    ]}
-                  />
-                ) : undefined
-              }
-              actions={
-                <>
-                  {view !== 'all' && from != null && to != null && (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setDetailPeriod({ from, to })
-                        setTab('interval')
-                      }}
-                    >
-                      {t`区间交易 ${overlappingTrades(result.trades, from, to).length}`}
-                    </Button>
-                  )}
-                  {(available.length > 0 || drawdown || brushed) && (
-                    <Segmented
-                      size="sm"
-                      label={t`权益图显示区间`}
-                      value={drawdown || brushed ? null : view}
-                      onValue={setRange}
-                      options={[...available.map(([key]) => [key, key] as const), ['all', t`全部`]]}
-                    />
-                  )}
-                </>
-              }
+              settings={{
+                label: t`权益图设置`,
+                primary: 'buyHold',
+                controls: (
+                  <>
+                    {canRate && (
+                      <Segmented
+                        size="sm"
+                        label={t`回撤口径`}
+                        value={byRate ? 'rate' : 'amount'}
+                        onValue={(value) => setRate(value === 'rate')}
+                        options={[
+                          ['amount', t`回撤额`],
+                          ['rate', t`回撤率`],
+                        ]}
+                      />
+                    )}
+                    {view !== 'all' && from != null && to != null && (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setDetailPeriod({ from, to })
+                          setTab('interval')
+                        }}
+                      >
+                        {t`区间交易 ${overlappingTrades(result.trades, from, to).length}`}
+                      </Button>
+                    )}
+                    {(available.length > 0 || drawdown || brushed) && (
+                      <Segmented
+                        size="sm"
+                        label={t`权益图显示区间`}
+                        value={drawdown || brushed ? null : view}
+                        onValue={setRange}
+                        options={[...available.map(([key]) => [key, key] as const), ['all', t`全部`]]}
+                      />
+                    )}
+                  </>
+                ),
+              }}
               summary={
                 drawdown && (
                   <>
@@ -1034,14 +1042,14 @@ function RunView({
                     : null
                 return (
                   <>
-                    <span>{formatDateTime(point.time, zone)}</span>
+                    <span className="kc-tester-date">{formatDateTime(point.time, zone)}</span>
                     <span>
-                      {view === 'all' ? t`策略` : t`区间策略`} <b>{percent(strategy)}</b>
+                      {view === 'all' ? t`策略` : t`区间策略`} ({t`含未平仓`}) <b>{percent(strategy)}</b>
                     </span>
-                    <span>
+                    <span className="kc-tester-reference">
                       {t`买入持有`} <b>{percent(hold)}</b>
                     </span>
-                    <span>
+                    <span className="kc-tester-reference">
                       {t`超额`}{' '}
                       <b>
                         {strategy !== null && hold !== null ? t`${((strategy - hold) * 100).toFixed(2)} 个百分点` : '—'}
@@ -1050,7 +1058,7 @@ function RunView({
                   </>
                 )
               }}
-              points={points.slice(start, end)}
+              points={shown}
               title={t`权益曲线`}
               hint={t({ message: '初始资金 + 已平与未平盈亏，每根 K 线收盘一点', context: 'tooltip' })}
               baseline={run.initialCapital > 0 ? { value: run.initialCapital, label: t`起始资金` } : undefined}

@@ -72,7 +72,7 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
   await expect.poll(coloredPixels).toBeGreaterThan(hidden + 10)
   await report.getByRole('button', { name: '表现', exact: true }).click()
   await expect(report.locator('.kc-tester-performance')).toContainText(/净利润[+-]?\d+\.\d+/)
-  await report.getByRole('button', { name: '交易', exact: true }).click()
+  await report.getByRole('button', { name: /^交易 \d+$/ }).click()
   await expect(report.locator('.kc-tester-grid tbody tr').first()).toContainText(/\d+\.\d+%/)
   await report.getByRole('button', { name: '概览', exact: true }).click()
   await expect(compareOf(report)).toHaveCount(0)

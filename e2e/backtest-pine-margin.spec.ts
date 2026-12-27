@@ -30,7 +30,7 @@ test('backtest-pine-margin', async ({ page, rig: _rig }) => {
   await expect(ruined).toContainText(/^第 \d+ 根（/)
   await expect(report.locator('[data-metric="finalEquity"]')).toContainText('-100.00%')
   await expect(report.locator('[data-metric="maxDrawdown"]')).toContainText('最大回撤率 -100.00%')
-  const trades = report.getByRole('button', { name: '交易', exact: true })
+  const trades = report.getByRole('button', { name: /^交易 \d+$/ })
   const closed = report.getByRole('table', { name: /^已平仓 · [1-9]\d*$/ })
   await trades.click()
   await expect(closed.getByRole('cell', { name: '本金亏光', exact: true })).toBeVisible()

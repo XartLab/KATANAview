@@ -1038,6 +1038,10 @@ msgid "后面一段"
 msgstr "Later period"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "含未平仓"
+msgstr "incl. open P&L"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "启动"
 msgstr "Start"
 
@@ -1981,6 +1985,10 @@ msgstr "Equity chart: click the line to jump to that trade, click the drawdown t
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益图显示区间"
 msgstr "Equity chart range"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益图设置"
+msgstr "Equity chart settings"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益曲线"

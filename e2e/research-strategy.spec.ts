@@ -154,7 +154,7 @@ test('切换周期等待新历史，空响应不能沿用上一周期报告', as
   })
   await addStrategy(page)
   const report = page.locator('#pane2')
-  const trades = report.getByRole('button', { name: '交易', exact: true })
+  const trades = report.getByRole('button', { name: /^交易 \d+$/ })
   await expect(trades).toBeVisible()
   hold = true
   await page.locator('#pane').getByRole('button', { name: '1h', exact: true }).click()
@@ -180,7 +180,7 @@ test('research-strategy-report', async ({ page }) => {
   await expect(stats.locator('[data-stat="trades"] b')).toHaveText(String(want.count))
 
   // 已平仓和未平仓分表。没有未平仓时不显示第二张表。
-  const trades = report.getByRole('button', { name: '交易', exact: true })
+  const trades = report.getByRole('button', { name: /^交易 \d+$/ })
   await trades.click()
   const list = report.getByRole('table', { name: `已平仓 · ${want.count}`, exact: true })
   await expect(list.getByRole('row')).toHaveCount(want.count + 1)

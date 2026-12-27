@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { PnlText } from '@katana-ui/react/quotes'
+import type { ReactNode } from 'react'
 import { reportStats, type ReportStats } from '@katanaview/market/backtest-stats'
 import type { BacktestResult } from '../../connections/sources/research'
 import type { StrategyRun } from '../kit/order/strategy-runs'
@@ -27,14 +29,29 @@ export function Spark({ values }: { values: readonly number[] }) {
     </svg>
   )
 }
-export function PerpetualLanes({ run, detached }: { run: StrategyRun; detached: boolean }) {
+export function PerpetualLanes({
+  run,
+  detached,
+  details = false,
+}: {
+  run: StrategyRun
+  detached: boolean
+  details?: boolean
+}) {
   const { t } = useLingui()
   const { projection } = useTesterView(run.chartId)
-  const lane = (kind: 'margin' | 'funding', values: number[] | null, missing: string) => {
-    if (!values) return missing
+  const lane = (kind: 'margin' | 'funding', label: string, values: number[] | null, missing: string) => {
+    if (!values)
+      return details ? (
+        <span>
+          {label} · {missing}
+        </span>
+      ) : null
+    if (details) return null
     const active = projection?.key === run.key && projection.kind === kind
     return (
-      <>
+      <span>
+        {label}
         <Spark values={values} />
         {!detached && (
           <button
@@ -43,17 +60,21 @@ export function PerpetualLanes({ run, detached }: { run: StrategyRun; detached: 
             onClick={() => changeTesterView(run.chartId, { projection: active ? undefined : { key: run.key, kind } })}
           >{t`在图上显示`}</button>
         )}
-      </>
+      </span>
     )
   }
-  return (
+  const margin = lane('margin', t`收盘所需保证金`, marginCurve(run), t`缺少逐根保证金`)
+  const funding = lane('funding', t`资金费`, fundingCurve(run), t`缺少资金费结算记录`)
+  if (!margin && !funding) return null
+  return details ? (
+    <>
+      {margin}
+      {funding}
+    </>
+  ) : (
     <div className="kc-tester-perp">
-      <span>
-        {t`收盘所需保证金`} · {lane('margin', marginCurve(run), t`缺少逐根保证金`)}
-      </span>
-      <span>
-        {t`资金费`} · {lane('funding', fundingCurve(run), t`缺少资金费结算记录`)}
-      </span>
+      {margin}
+      {funding}
     </div>
   )
 }
@@ -74,7 +95,10 @@ export function TesterPerformance({
   const dist = distribution(result.trades)
   const payoff = stats.losses && stats.wins ? stats.grossProfit / stats.wins / (-stats.grossLoss / stats.losses) : null
   const max = Math.max(...dist.bins, 1)
-  const group = (title: string, items: [string, string][]) => (
+  const colored = (value: number | null, text: string) =>
+    value === null ? '—' : <PnlText value={value}>{text}</PnlText>
+  const buyHold = analysis.buyHold?.reading.totalReturn ?? null
+  const group = (title: string, items: [string, ReactNode][]) => (
     <section>
       <h4>{title}</h4>
       {items.map(([key, value]) => (
@@ -102,26 +126,51 @@ export function TesterPerformance({
       {group(t`收益`, [
         [
           t({ message: '净利润', context: 'strategy tester' }),
-          `${signed(stats.netProfit)} · ${percent(run.initialCapital > 0 ? stats.totalReturn : null)}`,
+          colored(
+            stats.netProfit,
+            `${signed(stats.netProfit)} · ${percent(run.initialCapital > 0 ? stats.totalReturn : null)}`,
+          ),
         ],
-        [t`总盈 / 总亏`, `${money(stats.grossProfit)} / ${money(stats.grossLoss)}`],
-        [t`买入持有`, percent(analysis.buyHold?.reading.totalReturn ?? null)],
-        [t`夏普 / 索提诺`, `${ratio(analysis.strategy.sharpe)} / ${ratio(analysis.strategy.sortino)}`],
+        [
+          t`总盈 / 总亏`,
+          <>
+            {colored(stats.grossProfit, money(stats.grossProfit))} / {colored(stats.grossLoss, money(stats.grossLoss))}
+          </>,
+        ],
+        [t`买入持有`, colored(buyHold, percent(buyHold))],
+        [
+          t`夏普 / 索提诺`,
+          <>
+            {colored(analysis.strategy.sharpe, ratio(analysis.strategy.sharpe))} /{' '}
+            {colored(analysis.strategy.sortino, ratio(analysis.strategy.sortino))}
+          </>,
+        ],
       ])}
       {group(t`风险`, [
-        [t`最大回撤`, `${percent(run.initialCapital > 0 ? stats.maxDrawdownPct : null)} · ${money(stats.maxDrawdown)}`],
+        [
+          t`最大回撤`,
+          colored(
+            stats.maxDrawdown,
+            `${percent(run.initialCapital > 0 ? stats.maxDrawdownPct : null)} · ${money(stats.maxDrawdown)}`,
+          ),
+        ],
         [t`最大回升`, '—'],
         [t`持仓占比`, percent(exposure(result))],
       ])}
       {group(t`交易`, [
         [t`笔数 / 胜率`, `${stats.count} · ${percent(stats.winRate)}`],
-        [t`每笔 / 平均盈亏比`, `${stats.avgTrade === null ? '—' : money(stats.avgTrade)} / ${ratio(payoff)}`],
+        [
+          t`每笔 / 平均盈亏比`,
+          <>
+            {colored(stats.avgTrade, stats.avgTrade === null ? '—' : money(stats.avgTrade))} / {ratio(payoff)}
+          </>,
+        ],
         [t`手续费`, money(stats.commission)],
         ...(isPerpetual(run.symbol)
           ? ([
               [t`挂单 / 吃单`, split ? `${money(split.maker)} / ${money(split.taker)}` : '— / —'],
-              [t`资金费`, fees === null ? '—' : signed(fees)],
-            ] as [string, string][])
+              [t`资金费`, fees === null ? '—' : colored(fees, signed(fees))],
+            ] as [string, ReactNode][])
           : []),
         [t`模型判定成交`, '—'],
       ])}
@@ -136,7 +185,15 @@ export function TesterPerformance({
           return (
             <div key={side}>
               <span>{side === 'long' ? t`多` : t`空`}</span>
-              <b>{s.count ? `${signed(s.netProfit)} · ${s.count} · ${percent(s.winRate)}` : t`无交易`}</b>
+              <b>
+                {s.count ? (
+                  <>
+                    {colored(s.netProfit, signed(s.netProfit))} · {s.count} · {percent(s.winRate)}
+                  </>
+                ) : (
+                  t`无交易`
+                )}
+              </b>
             </div>
           )
         })}
@@ -158,11 +215,11 @@ export function TesterPerformance({
         </div>
         <div>
           {t`最大盈`}
-          <b>{dist.stats.wins ? signed(dist.stats.largestWin) : '—'}</b>
+          <b>{dist.stats.wins ? colored(dist.stats.largestWin, signed(dist.stats.largestWin)) : '—'}</b>
         </div>
         <div>
           {t`最大亏`}
-          <b>{dist.stats.losses ? signed(dist.stats.largestLoss) : '—'}</b>
+          <b>{dist.stats.losses ? colored(dist.stats.largestLoss, signed(dist.stats.largestLoss)) : '—'}</b>
         </div>
         <div>
           {t`连胜 / 连亏`}

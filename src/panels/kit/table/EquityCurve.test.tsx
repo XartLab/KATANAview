@@ -216,19 +216,4 @@ describe('EquityCurve 纵轴贴着看得见的线', () => {
     expect(render(100)).toContain('起始资金')
     expect(render(5000)).not.toContain('kc-eq-base')
   })
-
-  it('最深的回撤在图上标出数字和起止日期', () => {
-    const html = renderToStaticMarkup(
-      <EquityCurve
-        points={points}
-        title="权益曲线"
-        name="权益"
-        axis={axis}
-        label="曲线"
-        zone="utc"
-        drawdownNote="最深 -5.00 · 10-08 → 10-09"
-      />,
-    )
-    expect(html).toMatch(/class="kc-eq-dd-note"[^>]*>最深 -5\.00 · 10-08 → 10-09</)
-  })
 })

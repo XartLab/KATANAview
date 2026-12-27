@@ -37,10 +37,11 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
 
   // 加密回测不谈 A 股：没有沪深 300，也没有「成交约束」「分标的」「对照绩效」页。
   await expect(report.getByText('沪深 300')).toHaveCount(0)
-  await expect(report.getByLabel('报告页').getByRole('button')).toHaveText(['概览', '表现', '交易'])
-  const gross = report.getByRole('button', { name: '不计成本', exact: true })
+  await report.getByRole('button', { name: '权益图设置' }).click()
+  const gross = page.getByRole('button', { name: '不计成本', exact: true })
   await expect(gross).toHaveAttribute('aria-pressed', 'false')
   await gross.click()
+  await page.keyboard.press('Escape')
 
   let reruns = 0
   page.on('request', (request) => {
@@ -146,7 +147,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   const paidOff = (await row.locator('[data-col="pnl"]').textContent())!
   // 交易页进场时间显示到分钟，按进场列找，避免匹配到上一笔的出场时间。
   const entry = (await row.locator('[data-col="entry"]').innerText()).slice(0, 16)
-  await report.getByRole('button', { name: '交易', exact: true }).click()
+  await report.getByRole('button', { name: /^交易 \d+$/ }).click()
   const closed = report.getByRole('table', { name: /^已平仓 · [1-9]\d*$/ })
   const trade = closed.getByRole('row').filter({ has: page.getByRole('cell').nth(3).filter({ hasText: entry }) })
   await expect(trade).toHaveCount(1)

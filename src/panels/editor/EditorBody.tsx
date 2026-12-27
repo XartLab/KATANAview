@@ -327,6 +327,7 @@ function Document({
   }
   async function run() {
     if (!save()) return
+    let name = file.name
     if (file.language) {
       const result = fresh ?? (await checkPine(text))
       if (!view.current || latest.current !== text) return
@@ -335,10 +336,10 @@ function Document({
         setNote(result.error ?? t`请先修正脚本`)
         return
       }
-      current.name = result.declaration.title.trim() || file.name
+      name = result.declaration.title.trim() || file.name
     }
     if (!chart) return setNote(t`没有联动的图表`)
-    const result = applyFile(host, ctx.workspaceId, chart.id, current)
+    const result = applyFile(host, ctx.workspaceId, chart.id, { ...current, name })
     setNote(result.message ?? '')
   }
   return (

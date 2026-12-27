@@ -76,11 +76,14 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
     .evaluate((node) => getComputedStyle(node).fill)
   expect(fill).not.toMatch(/url\(/)
   expect(fill).not.toBe('none')
-  await expect(report.locator('.kc-eq-dd-note')).toContainText('最深')
 
   // 3. 点回撤区：列出那段持仓，图还在旁边；点一笔，主图定位并标出这笔。
   const plot = report.locator('.kc-eq-hit')
   const box = (await plot.boundingBox())!
+  await plot.hover()
+  await expect(report.getByRole('status').filter({ hasText: /最深.*→/ })).toBeVisible()
+  await head.hover()
+  await expect(report.getByText(/^最深/)).toBeHidden()
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height - 8)
   const listed = report.locator('[data-dd-trades]')
   await expect(listed).toBeVisible()

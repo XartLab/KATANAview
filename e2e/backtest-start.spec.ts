@@ -222,7 +222,7 @@ test('backtest-start：选中一笔成交再改成本，重算完之前写着「
 }) => {
   test.setTimeout(150_000)
   const report = await runBacktest(page, '1h')
-  await report.getByRole('button', { name: '交易', exact: true }).click()
+  await report.getByRole('button', { name: /^交易 \d+$/ }).click()
   await report
     .getByRole('table', { name: /^已平仓 · [1-9]\d*$/ })
     .getByRole('row')

@@ -152,8 +152,7 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-backtest-stats b,
-.kc-backtest-stats [data-stat] > :not(i):not(small) {
+.kc-backtest-stats b {
   color: var(--ink-100);
   font-size: var(--text-title-size);
   font-weight: 600;
