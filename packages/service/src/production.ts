@@ -364,10 +364,17 @@ export function createProductionSources({
     chat,
     inbox,
     // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
-    dataStatus: withHealthSources(createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }), {
-      served: (id) => mainScope?.resolve(id, mainScope.clock),
-      ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
-    }),
+    dataStatus: withHealthSources(
+      createMainDataStatus({
+        warehouse: history.warehouse,
+        sourceOf: history.sourceOf,
+        ...(history.trades ? { trades: history.trades } : {}),
+      }),
+      {
+        served: (id) => mainScope?.resolve(id, mainScope.clock),
+        ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
+      },
+    ),
     tasks,
     pageCalls,
     mcp,

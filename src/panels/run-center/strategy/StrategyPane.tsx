@@ -15,6 +15,8 @@ import { Button } from '../../../ui/Button'
 import { fillKey, instanceKey, matchesOrder, orderKey } from './selection'
 import { averageText, inspectActivity, instanceActivity, orderStatus, orderTypeName, quantityText } from './activity'
 import { RunTimeline, type RunTimelineProps } from '../timeline/RunTimeline'
+import { CostPane, type GrossByCurrency } from './CostPane'
+import { closedReturns } from './closed-returns'
 import { InstanceReturns, type InstanceReview } from './InstanceReturns'
 import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
 import './views.css'
@@ -204,7 +206,11 @@ function Orders({ view }: { view: StrategyView }) {
   )
 }
 
-function Fills({ view }: { view: StrategyView }) {
+function Fills({ view, gross }: { view: StrategyView; gross: GrossByCurrency }) {
+  return <CostPane view={view} gross={gross} fills={<FillTable view={view} />} />
+}
+
+function FillTable({ view }: { view: StrategyView }) {
   const { t } = useLingui()
   const { fills, costs, fees } = view.scope
   const partial = fills.some((fill) => !costs.get(fill)?.fees.length)
@@ -346,6 +352,10 @@ export function StrategyPane({
   const { selected, scope } = view
   const orderId = view.order?.clientOrderId
   const activity = useMemo(() => selected && instanceActivity(selected), [selected])
+  const gross: GrossByCurrency = useMemo(
+    () => new Map(closedReturns(review?.trips ?? []).map((group) => [group.currency, group.gross])),
+    [review?.trips],
+  )
   if (!selected || !activity)
     return (
       <>
@@ -437,7 +447,7 @@ export function StrategyPane({
             {selected.fillsTruncated && id === 'trades' && (
               <span className="kc-run-partial">{t`引擎仅返回部分成交，已合并可核实的台账记录`}</span>
             )}
-            <Pane key={key} view={view} auditId={eventId} />
+            <Pane key={key} view={view} auditId={eventId} gross={gross} />
           </div>
         </TabsContent>
       ))}
