@@ -859,7 +859,7 @@ impl Broker {
                         quantity = quantity.min((most - held).max(0.0));
                     }
                     if self.can_afford(&order, quantity, price, context) {
-                        filled |= self.open(&order, quantity, price, context);
+                        filled |= self.open(&order, quantity, price, context, !filled);
                     }
                 }
                 if filled {
@@ -889,7 +889,7 @@ impl Broker {
                     }
                 }
                 if self.can_afford(&order, remaining, price, context) {
-                    filled |= self.open(&order, remaining, price, context);
+                    filled |= self.open(&order, remaining, price, context, !filled);
                 }
                 if filled {
                     self.note_fill();
@@ -900,7 +900,15 @@ impl Broker {
         }
     }
 
-    fn open(&mut self, order: &Order, quantity: f64, price: f64, context: &BarContext) -> bool {
+    // A reversal is one order. Its closing leg already paid any per-order fee.
+    fn open(
+        &mut self,
+        order: &Order,
+        quantity: f64,
+        price: f64,
+        context: &BarContext,
+        charges_order: bool,
+    ) -> bool {
         if self.ruin.is_some() || !quantity.is_finite() || quantity <= EPSILON {
             return false;
         }
@@ -916,7 +924,7 @@ impl Broker {
             entry_bar: context.bar_index,
             entry_time: context.bar.open_time,
             entry_price: price,
-            entry_commission: self.commission(quantity, price, true),
+            entry_commission: self.commission(quantity, price, charges_order),
         });
         true
     }

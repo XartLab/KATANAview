@@ -24,6 +24,30 @@ const BARS = walk(2000)
 const CLOSE = BARS.map((bar) => bar[4])
 const request = (source: string) => ({ source, bars: BARS, intervalMs: 300_000, ticker: 'SIM1USDT', tick: 0.1 })
 
+it.each([
+  ['order', 'cash_per_order', 5, 15],
+  ['entry', 'cash_per_order', 5, 15],
+  ['order', 'cash_per_contract', 5, 20],
+  ['entry', 'percent', 1, 4],
+] as const)('%s 反手只成交一单，按 %s 计费', async (command, mode, fee, cost) => {
+  const engine = await loadPine(wasm)
+  const source = `//@version=6
+strategy("反手", initial_capital=10000, commission_type=strategy.commission.${mode}, commission_value=${fee})
+if bar_index == 0
+    strategy.order("L", strategy.long, qty=1)
+if bar_index == 1
+    strategy.${command}("S", strategy.short, qty=${command === 'entry' ? 1 : 2})
+if bar_index == 2
+    strategy.close_all()
+`
+  const bars = BARS.slice(0, 4).map(([time]): PineBar => [time, 100, 100, 100, 100, 10])
+  const out = engine.run({ ...request(source), bars })
+  if (!out.ok || !out.strategy) throw new Error(JSON.stringify(out))
+  expect(out.strategy.equity.at(-1)).toBe(10000 - cost)
+  expect(out.strategy.trades.map((trade) => trade.long)).toEqual([true, false])
+  expect(out.strategy.trades.reduce((total, trade) => total + trade.commission, 0)).toBe(cost)
+})
+
 // 对数用的另一份实现，照定义直接写（不调仓库里别的指标代码）。
 function wilderRsi(close: readonly number[], length: number): (number | null)[] {
   const out: (number | null)[] = Array(close.length).fill(null)
