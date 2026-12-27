@@ -16,7 +16,8 @@ it('部分成交也逐笔数本金不足，同一根的两次拒单都算，涨�
   const cash = { bar: 2, reason: 'no-cash' as const }
   const limit = { bar: 3, reason: 'limit-up' as const }
   expect(fillIssue({ fills: [fill], skipped: [cash, cash, limit] })).toEqual({ kind: 'cash', count: 2 })
-  expect(fillIssue({ fills: [], skipped: [limit] })).toEqual({ kind: 'limit', count: 1 })
+  expect(fillIssue({ fills: [], skipped: [limit] })).toEqual({ kind: 'limit-up', count: 1 })
+  expect(fillIssue({ fills: [], skipped: [{ bar: 2, reason: 'unfilled' }] })).toEqual({ kind: 'unfilled', count: 1 })
   expect(fillIssue({ fills: [], skipped: [] })).toEqual({ kind: 'empty' })
   expect(fillIssue({ fills: [fill], skipped: [] })).toBeNull()
 })

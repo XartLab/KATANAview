@@ -21,7 +21,7 @@ test('backtest-pine-margin', async ({ page, rig: _rig }) => {
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   const editor = page.getByRole('textbox', { name: 'Pine 脚本' })
   await editor.fill(pine('margin_long = 0, margin_short = 0', 100_000))
-  await page.getByRole('button', { name: '加到图上' }).click()
+  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
   await expect(report.getByRole('combobox').first()).toContainText('保证金样例', { timeout: 60_000 })
 
   const ruined = report.locator('[data-ruined]')
@@ -33,7 +33,10 @@ test('backtest-pine-margin', async ({ page, rig: _rig }) => {
   await expect(report.getByRole('grid', { name: '交易列表' })).toContainText('本金亏光')
 
   await editor.fill(pine('margin_long = 20, margin_short = 20', 500))
-  await page.getByRole('button', { name: '更新图上的' }).click()
+  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
+  await expect(report.locator('[data-stat="net"]')).toBeVisible({ timeout: 60_000 })
+  await report.getByRole('button', { name: '交易列表' }).click()
+
   await expect(report.getByRole('grid', { name: '交易列表' })).toContainText('Margin call', { timeout: 60_000 })
   await expect(ruined).toHaveCount(0)
   await report.getByRole('button', { name: '成交约束' }).click()

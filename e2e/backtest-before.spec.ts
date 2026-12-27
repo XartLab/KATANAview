@@ -3,7 +3,7 @@ import type { Locator } from '@playwright/test'
 import { expect, openApp, test } from './journeys/okx'
 
 // 改一次脚本或参数不再多叠一层（#1105）：图上还是那一层，报告里留着上一次的结果对照，能切回去。
-// 这里是 Pine 在编辑器里改了点「更新图上的」；改参数的在 backtest-optimize.spec.ts。
+// 这里在编辑器里改完 Pine 再运行，改参数的在 backtest-optimize.spec.ts。
 
 const compareOf = (report: Locator) => report.getByRole('region', { name: '跟上一次比' })
 /** 「净盈亏 a → b」里的两个数。 */
@@ -28,14 +28,14 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   const editor = page.getByRole('textbox', { name: 'Pine 脚本' })
   await editor.fill(pine(2, 5))
-  await page.getByRole('button', { name: '加到图上' }).click()
+  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
   const picker = report.getByRole('combobox').first()
   await expect(picker).toContainText('我的均线', { timeout: 60_000 })
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })
   await expect(compareOf(report)).toHaveCount(0)
 
   await editor.fill(pine(3, 9))
-  await page.getByRole('button', { name: '更新图上的' }).click()
+  await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
   // 页头的「跟上一次比」是个短标签，点开才有对照。
   await report.getByRole('button', { name: '跟上一次比', exact: true }).click()
   const compare = compareOf(report)

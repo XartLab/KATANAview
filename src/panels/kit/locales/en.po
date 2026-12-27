@@ -362,6 +362,10 @@ msgctxt "提示音事件"
 msgid "下单"
 msgstr "Order placed"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "下单量为零，请调整仓位"
+msgstr "Order size is zero. Adjust the position size."
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "下穿"
 msgstr "Crosses below"
@@ -635,6 +639,10 @@ msgstr "Other markets"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "最后一个列表不能删"
 msgstr "The last list can't be deleted"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "最后一根才有信号，延长回测区间"
+msgstr "Signal on the last bar. Extend the date range."
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -1512,6 +1520,10 @@ msgstr "Volume"
 msgid "成交量 ({base})"
 msgstr "Volume ({base})"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "成交量不足，换个回测区间"
+msgstr "Insufficient volume. Try another date range."
+
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交额"
 msgstr "Turnover"
@@ -1962,6 +1974,10 @@ msgstr "Sector boards"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "查看全部 {0, plural, other {# 个合约}}"
 msgstr "View all {0, plural, one {# contract} other {# contracts}}"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "查看回测"
+msgstr "View backtest"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/order/trade-series.ts
@@ -2812,6 +2828,10 @@ msgstr "No steps to draw for this turn yet."
 #: src/panels/kit/order/targets.ts
 msgid "这一项锁着，先解锁"
 msgstr "This row is locked; unlock it first"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "这个品种不能做空，请改入场条件"
+msgstr "Shorting is unavailable. Change the entry conditions."
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "这个品种没有连上的数据源"

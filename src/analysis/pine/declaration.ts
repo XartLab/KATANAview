@@ -32,6 +32,7 @@ function callRange(source: string, start: number): Range | null {
   }
   return null
 }
+
 /** 显式 qty 优先于默认仓位，改声明对这些单无效。跳过注释和字符串中的示例。 */
 export function specifiesOrderSize(source: string): boolean {
   const calls = /\/\/.*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\bstrategy\.(?:entry|order)\s*\(/g

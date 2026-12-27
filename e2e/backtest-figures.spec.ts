@@ -40,13 +40,13 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
   await fullyVisibleIn(svg, body)
   await fullyVisibleIn(stats, body)
   expect((await svg.boundingBox())!.height, '图不能被压扁').toBeGreaterThan(130)
-  expect(await body.evaluate((element) => element.scrollTop)).toBe(0)
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(0)
 
   // 页头一行：策略名、短标签、区间、操作都在第一行（同一高度）。
   const head = report.locator('.kc-backtest-head')
   expect((await head.boundingBox())!.height, '页头最多一行半').toBeLessThan(60)
 
-  // 「不能启动」「成本口径」是短标签：收起时全文不占位，点开才看得见；原有按钮仍在。
+  // 成本口径收起时全文不占位，点开才看得见。
   const costs = report.getByRole('button', { name: '成本口径', exact: true })
   await expect(report.locator('[data-costs]')).toBeHidden()
   await costs.click()

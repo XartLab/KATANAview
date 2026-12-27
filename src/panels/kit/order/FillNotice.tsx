@@ -47,14 +47,28 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
     const opened = host.showScriptPanel(chart.id, 'editor', fileId)
     if (!opened.ok) setFailure({ run, message: opened.message })
   }
+  const reason = () => {
+    switch (issue.kind) {
+      case 'cash':
+        return t`${issue.count} 笔因本金不够没成交`
+      case 'limit-up':
+        return t`${issue.count} 笔因涨停没成交`
+      case 'last-bar':
+        return t`最后一根才有信号，延长回测区间`
+      case 'unfilled':
+        return t`成交量不足，换个回测区间`
+      case 'zero-qty':
+        return t`下单量为零，请调整仓位`
+      case 'no-short':
+        return t`这个品种不能做空，请改入场条件`
+      case 'empty':
+        return t`这段时间没有成交，检查入场条件或回测区间`
+    }
+  }
   return (
     <div className="kc-fill-notice" role="status">
       {onChart && <strong title={run.title}>{run.title}</strong>}
-      {issue.kind === 'cash'
-        ? t`${issue.count} 笔因本金不够没成交`
-        : issue.kind === 'limit'
-          ? t`${issue.count} 笔因涨停没成交`
-          : t`这段时间没有成交，检查入场条件或回测区间`}
+      {reason()}
       {replacement ? (
         <Button
           size="sm"
@@ -68,6 +82,8 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
         <Button size="sm" onClick={edit}>
           {issue.kind === 'cash' ? t`修改下单数量` : t`编辑策略`}
         </Button>
+      ) : onChart ? (
+        <Button size="sm" onClick={() => host.showScriptPanel(chart.id, 'backtest', run.layerId)}>{t`查看回测`}</Button>
       ) : null}
       {failure?.run === run && <span role="alert">{failure.message}</span>}
     </div>
