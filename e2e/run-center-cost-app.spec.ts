@@ -8,7 +8,7 @@ import { chart } from './journeys/app'
 import { addPanelInDepthCell, openDefaultPerp, expect, openApp, test as base } from './journeys/okx'
 
 // 运行中心「成交与成本」整个应用里走一遍（#1992）：引擎策略的成交没有到达价，
-// 页面向本机服务问「下单前最近一笔成交价」（服务存的逐笔成交），算出滑点与手续费；点一笔成交，图真的挪到那一刻。
+// 页面向本机服务问「成交前最近一笔成交价」（服务存的逐笔成交），算出滑点与手续费；点一笔成交，图真的挪到那一刻。
 // 引擎是测试进程里的假桥，逐笔成交是启动服务前写进数据目录的，没有一处是页面里写死的数。
 
 const SYMBOL = 'BTC-USDT-SWAP.OKX'
@@ -141,7 +141,7 @@ test('run-center-cost-app：引擎策略没有到达价，用服务存的成交�
 
   await test.step('引擎的成交没有到达价，页面照样算出数', async () => {
     const pane = center.locator('.kc-cost')
-    await expect(pane.getByText('下单前最近成交价（事后查的）').first()).toBeVisible({ timeout: 30_000 })
+    await expect(pane.getByText('成交前最近的市价（事后查的）').first()).toBeVisible({ timeout: 30_000 })
     await expect(pane.getByText('按成交时刻，只反映盘口跨价，不含等待成本')).toBeVisible()
     // 八笔里六笔（C1、C3）能算；C2 前面 5 秒内没存成交，单独写出来，不猜。
     await expect(pane.getByText(/6\/8 笔能算/)).toBeVisible()

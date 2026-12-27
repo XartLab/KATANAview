@@ -72,7 +72,7 @@ it('当时的成交没存到单独写；还在查时有提示', () => {
 it('事后查的成交价单列一种基准，写明按成交时刻、只反映盘口跨价', () => {
   const bench = { price: '100', basis: 'before_fill' as const, time: 10, dataTime: 4 }
   const page = html([1, 2, 3, 4, 5].map((n) => fill(n, { bench })))
-  expect(page).toContain('下单前最近成交价（事后查的）')
+  expect(page).toContain('成交前最近的市价（事后查的）')
   expect(page).toContain('按成交时刻，只反映盘口跨价，不含等待成本')
 })
 

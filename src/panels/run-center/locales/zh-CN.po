@@ -659,10 +659,6 @@ msgstr "上面是现在的数量，看过再回答。"
 msgid "下单"
 msgstr "下单"
 
-#: src/panels/run-center/strategy/CostPane.tsx
-msgid "下单前最近成交价（事后查的）"
-msgstr "下单前最近成交价（事后查的）"
-
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "下单前拦"
 msgstr "下单前拦"
@@ -3007,6 +3003,10 @@ msgstr "成交了 {filled}，撤掉 {rest}"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交价"
 msgstr "成交价"
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "成交前最近的市价（事后查的）"
+msgstr "成交前最近的市价（事后查的）"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "成交明细"

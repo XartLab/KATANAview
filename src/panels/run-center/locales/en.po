@@ -659,10 +659,6 @@ msgstr "The quantities above are current. Check them before answering."
 msgid "下单"
 msgstr "Order"
 
-#: src/panels/run-center/strategy/CostPane.tsx
-msgid "下单前最近成交价（事后查的）"
-msgstr "Last trade before the order (looked up afterwards)"
-
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "下单前拦"
 msgstr "Blocks before the order"
@@ -3007,6 +3003,10 @@ msgstr "Filled {filled}, canceled {rest}"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "成交价"
 msgstr "Fill price"
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "成交前最近的市价（事后查的）"
+msgstr "Last market trade before the fill (looked up afterwards)"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "成交明细"

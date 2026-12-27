@@ -104,7 +104,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
     mid: t`下单时中间价`,
     last: t`最新成交价`,
     mark: t`标记价`,
-    before_fill: t`下单前最近成交价（事后查的）`,
+    before_fill: t`成交前最近的市价（事后查的）`,
   }
   const basisText = (basis: CostBasis | 'none') => (basis === 'none' ? t`只算手续费` : basisName[basis])
   const dimensionName: Record<Dimension, string> = {
