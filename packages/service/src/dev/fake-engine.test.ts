@@ -84,6 +84,16 @@ const EXPECTED: Record<
     needs_setup: 'stopped',
     unknown: null,
   },
+  close_stop: {
+    running: 'entries_stopped',
+    paused: 'entries_stopped',
+    entries_stopped: 'entries_stopped',
+    risk_paused: 'entries_stopped',
+    stopped: null,
+    error: 'entries_stopped',
+    needs_setup: 'entries_stopped',
+    unknown: null,
+  },
 }
 
 describe('假引擎的实例', () => {
@@ -208,5 +218,60 @@ describe('假引擎的实例', () => {
     fake.ack = { mode: 'fail', message: 'bridge down' }
     expect(await send({ type: 'stop', reason: '收工' })).toMatchObject({ cmd: 'stop', ok: false })
     expect(fake.interventions).toMatchObject([{ action: 'stop', reason: '收工', outcome: 'failed' }])
+  })
+})
+
+describe('假引擎的平仓并停止（k-atana#3764）', () => {
+  const own = [{ instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '0.02' }]
+
+  const run = async (outcome: 'closed' | 'unfinished') => {
+    fake = await startFakeEngine()
+    fake.closeDelayMs = 10
+    fake.closeOutcome = { 'trend-btc': outcome }
+    const instances = defaultInstances()
+    instances[0]!.own_positions = own
+    const mine = { instrument_id: 'BTC-USDT-SWAP.OKX', strategy_id: 'trend-btc', quantity: '0.02' }
+    const manual = { ...mine, strategy_id: 'manual' }
+    fake.push(bridgeFrame({ instances, positions: [mine, manual] }))
+    const socket = new WebSocket(fake.url)
+    const frames: { instances: typeof instances; positions: unknown[] }[] = []
+    const done = new Promise<void>((resolve) =>
+      socket.on('message', (data: Buffer) => {
+        const frame = JSON.parse(data.toString('utf8')) as (typeof frames)[number] & { type: string }
+        if (frame.type !== 'snapshot') return
+        frames.push(frame)
+        const now = frame.instances[0]!
+        if (now.note?.startsWith('60 秒') || now.state === 'stopped') resolve()
+      }),
+    )
+    await new Promise((resolve) => socket.once('open', resolve))
+    socket.send(JSON.stringify({ type: 'instance.close_stop', id: 'trend-btc' }))
+    await done
+    socket.close()
+    return { frames, manual }
+  }
+
+  it('受理后是只停开仓加说明，平完才停；只拿掉本实例的仓', async () => {
+    const { frames, manual } = await run('closed')
+    expect(frames.map((frame) => frame.instances[0]!.state)).toContain('entries_stopped')
+    expect(frames.at(-1)!.instances[0]).toMatchObject({ state: 'stopped', own_positions: [] })
+    expect(frames.at(-1)!.positions).toEqual([manual])
+  })
+
+  it('没平完：留在只停开仓，note 写还剩多少', async () => {
+    const { frames } = await run('unfinished')
+    expect(frames.at(-1)!.instances[0]).toMatchObject({
+      state: 'entries_stopped',
+      own_positions: [{ ...own[0], quantity: '0.01' }],
+      note: '60 秒没平完，还剩 BTC-USDT-SWAP.OKX 0.01，实例没停，止损保留',
+    })
+  })
+
+  it('不能平时回中文原因，什么都不改', async () => {
+    fake = await startFakeEngine()
+    fake.instances[0]!.state = 'stopped'
+    const ack = await send({ type: 'instance.close_stop', id: 'trend-btc' })
+    expect(ack).toMatchObject({ ok: false, message: '实例 trend-btc 现在是 stopped，不能平仓并停止' })
+    expect(fake.instances[0]!.state).toBe('stopped')
   })
 })

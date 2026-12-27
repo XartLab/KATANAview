@@ -21,6 +21,7 @@ import { InstanceParamsForm } from './InstanceParamsForm'
 import { RunCenterBody } from './RunCenterBody'
 import {
   changedParams,
+  closeStopOffer,
   initialDraft,
   instanceActions,
   instanceLed,
@@ -577,5 +578,22 @@ describe('引擎锁 (engine.locks)', () => {
       expect(sameLock(lock, [{ ...lock, ...patch }])).toBeNull()
     expect(sameLock(lock, [])).toBeNull()
     expect(sameLock(lock, undefined)).toBeNull()
+  })
+})
+
+describe('平仓并停止', () => {
+  const own = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '0.02' }]
+
+  it('列得出要平什么、快照是眼下的才给', () => {
+    expect(closeStopOffer(instance({ ownPositions: own }), true)).toEqual({ kind: 'ready', positions: own })
+    expect(closeStopOffer(instance({ ownPositions: own }), false)).toEqual({ kind: 'stale' })
+    expect(closeStopOffer(instance({ ownPositions: [] }), true)).toEqual({ kind: 'none' })
+    expect(closeStopOffer(instance({}), true)).toEqual({ kind: 'unsupported' })
+    expect(closeStopOffer(instance({ state: 'stopped', ownPositions: own }), true)).toBeNull()
+    expect(closeStopOffer(undefined, true)).toBeNull()
+  })
+
+  it('只从停止框进，实例行不多一个按钮', () => {
+    expect(instanceActions('running')).not.toContain('close_stop')
   })
 })

@@ -275,6 +275,7 @@ msgid "{closing, plural, one {撤掉的单里有 # 张和仓位方向相反、�
 msgstr "{closing, plural, one {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了} other {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了}}"
 
 #: src/panels/run-center/InstancePositions.tsx
+#: src/panels/run-center/InstancesView.tsx
 msgid "{code} {side} {quantity}（原量）"
 msgstr "{code} {side} {quantity}（原量）"
 
@@ -1570,6 +1571,10 @@ msgstr "只含手续费"
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "只平本实例名下的这些；手工开的仓和别的策略的仓位不动。"
+msgstr "只平本实例名下的这些；手工开的仓和别的策略的仓位不动。"
+
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
@@ -2091,6 +2096,10 @@ msgid "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止�
 msgstr "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "实例 {id} 不再开仓，用只减仓的市价单平掉下面这些仓位；平完、挂单撤干净后停下。平不掉时不停，止损保留。"
+msgstr "实例 {id} 不再开仓，用只减仓的市价单平掉下面这些仓位；平完、挂单撤干净后停下。平不掉时不停，止损保留。"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
 msgstr "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
 
@@ -2162,6 +2171,10 @@ msgstr "实例状态"
 msgid "实例状态变了"
 msgstr "实例状态变了"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例状态已经变了，现在不能平仓并停止。"
+msgstr "实例状态已经变了，现在不能平仓并停止。"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "实例订单"
 msgstr "实例订单"
@@ -2179,6 +2192,10 @@ msgstr "实盘"
 #: src/panels/run-center/InstancesView.tsx
 msgid "实盘账户 {account} 恢复后将重新下单。"
 msgstr "实盘账户 {account} 恢复后将重新下单。"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "实盘账户 {account}，确认后会真的平仓。"
+msgstr "实盘账户 {account}，确认后会真的平仓。"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "审计"
@@ -2452,6 +2469,22 @@ msgstr "平仓 {quantity}，成交价 {price}"
 msgid "平仓均价"
 msgstr "平仓均价"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "平仓并停止"
+msgstr "平仓并停止"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "平仓并停止 {id} 没受理，什么都没改：{message}"
+msgstr "平仓并停止 {id} 没受理，什么都没改：{message}"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "平仓并停止 {id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（{message}）"
+msgstr "平仓并停止 {id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（{message}）"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "平仓并停止…"
+msgstr "平仓并停止…"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "平仓方向的单"
 msgstr "平仓方向的单"
@@ -2595,6 +2628,10 @@ msgstr "引擎快照已过时"
 msgid "引擎成交"
 msgstr "引擎成交"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "引擎报告本实例名下没有要平的仓位。"
+msgstr "引擎报告本实例名下没有要平的仓位。"
+
 #. placeholder {0}: instance.stateRaw ?? '—'
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎报的状态「{0}」这个版本不认识，按不能开仓处理。"
@@ -2629,6 +2666,10 @@ msgstr "引擎没报"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库"
 msgstr "引擎没有发来策略库"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "引擎没有报告本实例要平哪些仓位（旧版引擎），这里不给「平仓并停止」。升级引擎后可用；要平现在的仓请到交易所操作。"
+msgstr "引擎没有报告本实例要平哪些仓位（旧版引擎），这里不给「平仓并停止」。升级引擎后可用；要平现在的仓请到交易所操作。"
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "引擎没有报回撤闸当前状态，不能确认有没有触发"
@@ -2840,6 +2881,10 @@ msgstr "快照过期，核对不了仓位，现在不能发"
 #: src/panels/run-center/AttentionList.tsx
 msgid "快照过期，现在有没有要处理的事不知道"
 msgstr "快照过期，现在有没有要处理的事不知道"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "快照过期或读不到，不知道现在要平哪些仓位，「平仓并停止」暂时不能用。"
+msgstr "快照过期或读不到，不知道现在要平哪些仓位，「平仓并停止」暂时不能用。"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
@@ -4798,6 +4843,10 @@ msgstr "要处理 · {count} 件"
 msgid "要大于 0"
 msgstr "要大于 0"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "要平的仓位"
+msgstr "要平的仓位"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "要是数"
 msgstr "要是数"
@@ -5020,6 +5069,10 @@ msgstr "账户 {account}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "账户 {account}。"
+msgstr "账户 {account}。"
 
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"

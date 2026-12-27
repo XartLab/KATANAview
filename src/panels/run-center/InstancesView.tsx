@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_STOP_REASON_MAX, type EngineInstanceRecord, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import {
+  ENGINE_STOP_REASON_MAX,
+  type EngineInstanceCommand,
+  type EngineInstanceRecord,
+  type EngineSnapshot,
+} from '@katanaview/market/wire/engine'
 import { type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { useMemo, useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
@@ -10,6 +15,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { useEngineCurrent } from './AttentionList'
 import { useWidthOf } from '../kit/use-width-of'
+import { instrumentCode } from '../ledger-tables/ledger-view'
 import { instanceAlerts } from './instance-alerts'
 import { InstanceCell, type InstanceCellId, type InstancePane } from './InstanceCell'
 import { InstanceDetail } from './InstanceDetail'
@@ -17,14 +23,16 @@ import { InstanceLimitsForm } from './InstanceLimits'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { RejectedOrders } from './RejectedOrders'
 import {
+  closeStopOffer,
   instanceActionName,
   instanceCommandHint,
   instanceRows,
   instanceStatsDay,
   isLiveExec,
   isRealMoney,
+  sideName,
   versionLabel,
-  type InstanceAction,
+  type CloseStopOffer,
   type InstanceRow,
 } from './run-center-model'
 import { StopLeftovers } from './StopLeftovers'
@@ -51,7 +59,7 @@ const rowText = (row: InstanceRow) =>
     ...row.instance.symbols,
   ].join(' · ')
 
-type Dialog = { command: InstanceAction; row: InstanceRow }
+type Dialog = { command: EngineInstanceCommand; row: InstanceRow }
 
 export function InstancesView({
   snapshot,
@@ -262,13 +270,20 @@ export function InstancesView({
         dialog={dialog}
         live={live}
         onClose={() => setDialog(null)}
+        onCloseStop={() => setDialog((open) => open && { ...open, command: 'close_stop' })}
         onSend={async (command, id, reason) => {
           setDialog(null)
           const result = await store.instance(command, id, reason)
           if (!result.ok) {
             const name = instanceActionName(command)
             const message = result.message
-            setNotice(t`${name} ${id} 没成功：${message}`)
+            setNotice(
+              command !== 'close_stop'
+                ? t`${name} ${id} 没成功：${message}`
+                : result.unanswered
+                  ? t`平仓并停止 ${id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（${message}）`
+                  : t`平仓并停止 ${id} 没受理，什么都没改：${message}`,
+            )
           }
         }}
       />
@@ -282,6 +297,7 @@ function CommandDialog({
   dialog,
   live,
   onClose,
+  onCloseStop,
   onSend,
 }: {
   snapshot: EngineSnapshot
@@ -290,7 +306,9 @@ function CommandDialog({
   dialog: Dialog | null
   live: boolean
   onClose: () => void
-  onSend: (command: InstanceAction, id: string, reason: string) => void
+  /** 停止框里点「平仓并停止」：换成确认框，列出要平什么。 */
+  onCloseStop: () => void
+  onSend: (command: EngineInstanceCommand, id: string, reason: string) => void
 }) {
   const { t } = useLingui()
   const cancel = useRef<HTMLButtonElement>(null)
@@ -308,6 +326,13 @@ function CommandDialog({
   const name = instanceActionName(command)
   const send = () => onSend(command, id, reason)
   const account = row.instance.account
+  // 要平哪些仓看眼下这一帧，不看点开时的那一行。
+  const offer = closeStopOffer(
+    snapshot.instances.find((item) => item.id === id),
+    fresh,
+  )
+  const closing = command === 'close_stop'
+  const blocked = closing && offer?.kind !== 'ready'
   return (
     <ConsoleDialog
       open={dialog !== null}
@@ -320,7 +345,12 @@ function CommandDialog({
       footer={
         <>
           <Button ref={cancel} onClick={onClose}>{t`取消`}</Button>
-          <Button variant={command === 'resume' ? 'primary' : command === 'stop' ? 'danger' : undefined} onClick={send}>
+          {command === 'stop' && offer?.kind === 'ready' && <Button onClick={onCloseStop}>{t`平仓并停止…`}</Button>}
+          <Button
+            variant={command === 'resume' ? 'primary' : command === 'stop' || closing ? 'danger' : undefined}
+            disabled={blocked}
+            onClick={send}
+          >
             {name}
           </Button>
         </>
@@ -329,6 +359,30 @@ function CommandDialog({
       <div className="kc-run-confirm">
         <p>{instanceCommandHint(command, id)}</p>
         {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
+        {command === 'stop' && <CloseStopNote offer={offer} />}
+        {closing &&
+          (offer?.kind === 'ready' ? (
+            <>
+              <ul className="kc-run-left-items" aria-label={t`要平的仓位`}>
+                {offer.positions.map((position) => {
+                  const code = instrumentCode(position.instrumentId)
+                  const side = sideName(position.side)
+                  const { quantity } = position
+                  return (
+                    <li key={`${position.instrumentId}:${position.side}`}>{t`${code} ${side} ${quantity}（原量）`}</li>
+                  )
+                })}
+              </ul>
+              <p>{t`只平本实例名下的这些；手工开的仓和别的策略的仓位不动。`}</p>
+              <p className="kc-run-warn">
+                {live ? <Trans>实盘账户 {account}，确认后会真的平仓。</Trans> : <Trans>账户 {account}。</Trans>}
+              </p>
+            </>
+          ) : offer ? (
+            <CloseStopNote offer={offer} />
+          ) : (
+            <p className="kc-run-warn" role="alert">{t`实例状态已经变了，现在不能平仓并停止。`}</p>
+          ))}
         {command === 'resume' && (
           <p className="kc-run-warn">
             {live ? (
@@ -353,7 +407,8 @@ function CommandDialog({
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                 event.preventDefault()
-                send()
+                // 平仓撤不回：只认点按钮。
+                if (!closing) send()
               }
             }}
           />
@@ -362,4 +417,16 @@ function CommandDialog({
       </div>
     </ConsoleDialog>
   )
+}
+
+/** 不给「平仓并停止」时说明原因；给的时候什么都不写。 */
+function CloseStopNote({ offer }: { offer: CloseStopOffer }) {
+  const { t } = useLingui()
+  if (!offer || offer.kind === 'ready') return null
+  const text = {
+    unsupported: t`引擎没有报告本实例要平哪些仓位（旧版引擎），这里不给「平仓并停止」。升级引擎后可用；要平现在的仓请到交易所操作。`,
+    stale: t`快照过期或读不到，不知道现在要平哪些仓位，「平仓并停止」暂时不能用。`,
+    none: t`引擎报告本实例名下没有要平的仓位。`,
+  }[offer.kind]
+  return <p className="kc-run-reason-hint">{text}</p>
 }

@@ -305,6 +305,8 @@ export function interventionActionName(action: string): string {
       return t`挂载实例`
     case 'instance.stop':
       return t`停止实例`
+    case 'instance.close_stop':
+      return t`平仓并停止`
     case 'stop':
       return t`停止`
     case 'resume':
@@ -391,18 +393,19 @@ export const instanceLed = (state: EngineInstanceState): LedState =>
         ? 'off'
         : 'danger'
 
-/** 实例菜单里的指令；认领仓位的两条只回答引擎问的那笔仓，不进菜单。 */
-export type InstanceAction = EngineInstanceCommand
+/** 实例菜单里的指令；认领仓位的两条只回答引擎问的那笔仓，不进菜单；「平仓并停止」从停止确认框里进。 */
+export type InstanceAction = Exclude<EngineInstanceCommand, 'close_stop'>
 
 /**
  * 每个状态下能发哪些指令（docs/architecture/trading/engines.md 桥 v2 的迁移表，界面只给合法的；
  * 引擎自己也会拒非法迁移）。风控暂停只由服务切进去，指令切不进，但能从它恢复或停止。
  */
-const LEGAL: Record<InstanceAction, readonly EngineInstanceState[]> = {
+const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
   pause: ['running', 'entries_stopped', 'unknown'],
   stop_entries: ['running'],
   resume: ['paused', 'entries_stopped', 'risk_paused'],
   stop: ['running', 'paused', 'entries_stopped', 'needs_setup', 'risk_paused', 'error', 'unknown'],
+  close_stop: ['running', 'paused', 'entries_stopped', 'needs_setup', 'risk_paused', 'error', 'unknown'],
   // 删：只删停了的（从面板挂上的；配置文件里的由引擎拒并写明去改配置）
   remove: ['stopped', 'error'],
 }
@@ -411,7 +414,27 @@ const ORDER: readonly InstanceAction[] = ['pause', 'stop_entries', 'resume', 'st
 export const instanceActions = (state: EngineInstanceState): InstanceAction[] =>
   ORDER.filter((command) => LEGAL[command].includes(state))
 
-export function instanceActionName(command: InstanceAction): string {
+/**
+ * 「平仓并停止」眼下给不给：列得出要平哪些仓才给。unsupported 是引擎没报 own_positions（旧引擎），不猜；
+ * stale 是快照过期，清单可能已经不对；这个状态停不了的是 null。
+ */
+export type CloseStopOffer =
+  | { kind: 'ready'; positions: NonNullable<EngineInstance['ownPositions']> }
+  | { kind: 'unsupported' | 'stale' | 'none' }
+  | null
+
+export function closeStopOffer(
+  instance: Pick<EngineInstance, 'state' | 'ownPositions'> | undefined,
+  current: boolean,
+): CloseStopOffer {
+  if (!instance) return null
+  if (!LEGAL.close_stop.includes(instance.state)) return null
+  if (!instance.ownPositions) return { kind: 'unsupported' }
+  if (!current) return { kind: 'stale' }
+  return instance.ownPositions.length > 0 ? { kind: 'ready', positions: instance.ownPositions } : { kind: 'none' }
+}
+
+export function instanceActionName(command: EngineInstanceCommand): string {
   switch (command) {
     case 'pause':
       return t`暂停`
@@ -423,6 +446,8 @@ export function instanceActionName(command: InstanceAction): string {
       return t`停止`
     case 'remove':
       return t`删除`
+    case 'close_stop':
+      return t`平仓并停止`
   }
 }
 
@@ -548,7 +573,7 @@ function paramErrorText(text: string): string {
 }
 
 /** 指令对话框里的一句话：这个指令会让实例怎样。 */
-export function instanceCommandHint(command: InstanceAction, id: string): string {
+export function instanceCommandHint(command: EngineInstanceCommand, id: string): string {
   switch (command) {
     case 'pause':
       return t`实例 ${id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。`
@@ -560,6 +585,8 @@ export function instanceCommandHint(command: InstanceAction, id: string): string
       return t`实例 ${id} 停下来，之后不能从这里恢复。`
     case 'remove':
       return t`实例 ${id} 从引擎里删掉，重启后也不再装；它的成交记录留在台账里。`
+    case 'close_stop':
+      return t`实例 ${id} 不再开仓，用只减仓的市价单平掉下面这些仓位；平完、挂单撤干净后停下。平不掉时不停，止损保留。`
   }
 }
 

@@ -516,18 +516,18 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
 })
 
 describe('实例的 op', () => {
-  it('八个 op 只给 ui；每个都是 request', () => {
+  it('九个 op 只给 ui；每个都是 request', () => {
     const ops = Object.keys({ ...ENGINE_INSTANCE_OPS, ...ENGINE_CLAIM_OPS }).concat(
       'engine.instance.setParams',
     ) as (keyof typeof ENGINE_OPS)[]
-    expect(ops).toHaveLength(8)
+    expect(ops).toHaveLength(9)
     for (const op of ops) {
       expect(ENGINE_OPS[op].kind).toBe('request')
       expect(ENGINE_OPS[op].roles).toEqual(['ui'])
     }
     const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
     for (const [index, op] of ops.entries()) open(`a${index}`, op, { id: 'i-1', params: {} })
-    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(8).fill('forbidden'))
+    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(9).fill('forbidden'))
   })
 
   it('pause / stopEntries / resume / stop：原因去空白，指令名对得上；参数 .strict()', async () => {
@@ -1051,5 +1051,45 @@ describe('实例上限与启动预估的帧', () => {
     expect(params.safeParse({ ...base, values: { maxNotional: '10' } }).success).toBe(true)
     for (const values of [{}, { maxNotional: '0' }, { max_daily_loss: '1' }])
       expect(params.safeParse({ ...base, values }).success).toBe(false)
+  })
+})
+
+describe('平仓并停止（k-atana#3764）', () => {
+  const row = {
+    id: 'trend-btc',
+    catalog_id: 'trend_donchian',
+    catalog_version: '1.0.0',
+    account: 'OKX-001',
+    symbols: ['BTC-USDT-SWAP.OKX'],
+    params: {},
+    state: 'entries_stopped',
+  }
+  const parse = (extra: Record<string, unknown>) =>
+    engineSnapshotSchema.parse({
+      v: 2,
+      type: 'snapshot',
+      engine: { node: 'n', exec: 'sandbox', venue: 'OKX', state: 'running', ts: 1 },
+      account: { account_id: null, balances: [] },
+      strategies: [],
+      instances: [{ ...row, ...extra }],
+      orders: [],
+      fills: [],
+      positions: [],
+    }).instances[0]!
+
+  it('own_positions 原样带出；没带、有一行读不懂都当没带', () => {
+    const own = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '2E-2' }
+    expect(parse({ own_positions: [own] }).ownPositions).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '0.02' },
+    ])
+    expect(parse({ own_positions: [] }).ownPositions).toEqual([])
+    expect(parse({}).ownPositions).toBeUndefined()
+    expect(parse({ own_positions: [own, { instrument_id: 'x' }] }).ownPositions).toBeUndefined()
+  })
+
+  it('指令名与回执', () => {
+    expect(ENGINE_INSTANCE_OPS['engine.instance.closeStop']).toBe('close_stop')
+    const ack = { v: 2, type: 'ack', cmd: 'instance.close_stop', id: 'trend-btc', ok: false, message: '读不到持仓' }
+    expect(engineAckSchema.parse(ack)).toMatchObject({ ok: false, message: '读不到持仓' })
   })
 })
