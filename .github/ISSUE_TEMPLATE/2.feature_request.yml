@@ -19,6 +19,23 @@ body:
         - None (a KATANA feature)
     validations:
       required: true
+  - type: dropdown
+    id: release_scope
+    attributes:
+      label: Release scope & journey alignment
+      description: Helps keep the active release-gate backlog convergent instead of creating unowned intake.
+      options:
+        - Release-gate journey (J01/J02/J04/J09/J10)
+        - Core stability / architecture debt
+        - Extended backlog (post-preview / icebox)
+    validations:
+      required: true
+  - type: input
+    id: umbrella
+    attributes:
+      label: Parent umbrella issue or milestone (optional)
+      description: Link an existing tracking issue (e.g. #158, #2031) or milestone if known.
+      placeholder: '#2031'
   - type: textarea
     id: what
     attributes:

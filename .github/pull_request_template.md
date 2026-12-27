@@ -8,7 +8,11 @@ one refactor, or one documentation update. If the title needs the word "and", sp
 
 ## Background
 
-<!-- Why is this change needed? Link the issue or the reference product behaviour. -->
+<!--
+Why is this change needed? Link the issue or the reference product behaviour.
+- Closing issue (required unless pure maintenance/infra): Closes #<issue-number>
+- Release-gate journey / scope (if applicable): J01 / J02 / J04 / J09 / J10 / infra
+-->
 
 ## Summary
 
@@ -24,6 +28,7 @@ browser, at which display scaling, and what you saw. Unit tests belong in the ch
 ## Checklist
 
 - [ ] This PR does one thing
+- [ ] Linked to an issue via `Closes #NNN` (or explicitly justified as maintenance/infra in Background)
 - [ ] Every commit is signed off (DCO: `git commit -s`, see CONTRIBUTING.md)
 - [ ] `pnpm test`, `pnpm typecheck` and `pnpm build` pass (and `pnpm test:e2e` if the chart changed)
 - [ ] Tests were added or updated, and they fail with the change reverted

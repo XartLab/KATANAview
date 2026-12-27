@@ -19,6 +19,7 @@ pub extern "C" fn oq_alloc_f64(count: u32) -> *mut f64 {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn oq_free_f64(ptr: *mut f64, count: u32) {
     if !ptr.is_null() {
+        // SAFETY: Caller guarantees `ptr` was allocated by `oq_alloc_f64`/`oq_alloc_f32` with capacity `count` and is not aliased.
         drop(unsafe { Vec::from_raw_parts(ptr, 0, count as usize) });
     }
 }
@@ -34,6 +35,7 @@ pub extern "C" fn oq_alloc_f32(count: u32) -> *mut f32 {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn oq_free_f32(ptr: *mut f32, count: u32) {
     if !ptr.is_null() {
+        // SAFETY: Caller guarantees `ptr` was allocated by `oq_alloc_f64`/`oq_alloc_f32` with capacity `count` and is not aliased.
         drop(unsafe { Vec::from_raw_parts(ptr, 0, count as usize) });
     }
 }
@@ -60,6 +62,7 @@ pub unsafe extern "C" fn oq_price_black76(
         volatility: sigma,
         right: if is_call != 0 { OptionRight::Call } else { OptionRight::Put },
     });
+    // SAFETY: Caller guarantees `out_ptr` is valid, aligned, non-aliased, and points to at least 14 writable `f64` elements.
     let dst = unsafe { core::slice::from_raw_parts_mut(out_ptr, 14) };
     dst[0] = out.price_usd;
     dst[1] = out.price_coin;
@@ -114,6 +117,7 @@ pub unsafe extern "C" fn oq_fill_svi_grid_f32(
     if slices_ptr.is_null() || out_ptr.is_null() || slice_count == 0 {
         return 0;
     }
+    // SAFETY: Caller guarantees `slices_ptr` points to `slice_count * 8` readable, aligned `f64` values in WASM linear memory.
     let raw = unsafe { core::slice::from_raw_parts(slices_ptr, slice_count as usize * 8) };
     let mut slices = Vec::with_capacity(slice_count as usize);
     for chunk in raw.chunks_exact(8) {
@@ -130,6 +134,7 @@ pub unsafe extern "C" fn oq_fill_svi_grid_f32(
             },
         });
     }
+    // SAFETY: Caller guarantees `out_ptr` points to `out_cap` writable, aligned, non-aliased `f32` elements.
     let out = unsafe { core::slice::from_raw_parts_mut(out_ptr, out_cap as usize) };
     fill_svi_surface_grid_f32(&slices, k_min, k_max, k_steps as usize, out) as u32
 }
@@ -150,6 +155,7 @@ pub unsafe extern "C" fn oq_fill_scenario_grid_f32(
     if legs_ptr.is_null() || spot_ptr.is_null() || vol_ptr.is_null() || out_ptr.is_null() {
         return 0;
     }
+    // SAFETY: Caller guarantees `legs_ptr` points to `leg_count * 9` readable, aligned `f64` values in WASM linear memory.
     let raw_legs = unsafe { core::slice::from_raw_parts(legs_ptr, leg_count as usize * 9) };
     let mut legs = Vec::with_capacity(leg_count as usize);
     for c in raw_legs.chunks_exact(9) {
@@ -165,8 +171,11 @@ pub unsafe extern "C" fn oq_fill_scenario_grid_f32(
             right: if c[8] != 0.0 { OptionRight::Call } else { OptionRight::Put },
         });
     }
+    // SAFETY: Caller guarantees `spot_ptr` points to `spot_count` readable, aligned `f64` values in WASM linear memory.
     let spots = unsafe { core::slice::from_raw_parts(spot_ptr, spot_count as usize) };
+    // SAFETY: Caller guarantees `vol_ptr` points to `vol_count` readable, aligned `f64` values in WASM linear memory.
     let vols = unsafe { core::slice::from_raw_parts(vol_ptr, vol_count as usize) };
+    // SAFETY: Caller guarantees `out_ptr` points to `out_cap` writable, aligned, non-aliased `f32` elements.
     let out = unsafe { core::slice::from_raw_parts_mut(out_ptr, out_cap as usize) };
     fill_scenario_grid_f32(&legs, spots, vols, horizon_days, out) as u32
 }
@@ -187,7 +196,9 @@ pub unsafe extern "C" fn oq_fill_greeks_profile_f32(
     if spot_ptr.is_null() || out_ptr.is_null() {
         return 0;
     }
+    // SAFETY: Caller guarantees `spot_ptr` points to `spot_count` readable, aligned `f64` values in WASM linear memory.
     let spots = unsafe { core::slice::from_raw_parts(spot_ptr, spot_count as usize) };
+    // SAFETY: Caller guarantees `out_ptr` points to `out_cap` writable, aligned, non-aliased `f32` elements.
     let out = unsafe { core::slice::from_raw_parts_mut(out_ptr, out_cap as usize) };
     fill_greeks_profile_f32(
         strike,

@@ -40,6 +40,7 @@
     "lint:ratchet": "node scripts/check-ratchet.mjs",
     "lint:fast": "node scripts/run-parallel-gates.mjs --group=lint",
     "audit:velocity": "node scripts/audit-dev-velocity.mjs",
+    "audit:convergence": "node scripts/audit-issue-convergence.mjs",
     "lint:structure": "node scripts/decisions.mjs --guard && node scripts/ls-lint.mjs && depcruise src packages --config .dependency-cruiser.cjs --ignore-known && node scripts/check-components.mjs src && node scripts/check-typography.mjs && node scripts/check-shape.mjs",
     "decisions": "node scripts/decisions.mjs",
     "lint:decisions": "node scripts/decisions.mjs --check --guard",

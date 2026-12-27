@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "baselineStage": "post-08-stack",
+  "baselineStage": "post-unified-convergence-stack",
   "measuredOn": "2026-12-27",
   "newFileMaxLoc": 450,
   "ceilings": {
     "explicitAny": 5,
-    "asUnknownAs": 105,
+    "asUnknownAs": 103,
     "lintDisable": 508,
-    "rawJsonParse": 157,
-    "filesOver500Loc": 163,
+    "rawJsonParse": 158,
+    "filesOver500Loc": 162,
     "tsIgnoreOrNoCheck": 0
   },
-  "notes": "Calibrated to live main 8e2c024d + 13-patch stack."
+  "notes": "Calibrated to unified convergence stack (main 8e2c024d + 13-patch execution/TS/Rust frontier + chart ablation 01-04 + RFQ/options/WASM 13-22). Tightens asUnknownAs (105->103) and filesOver500Loc (163->162) while aligning rawJsonParse (158)."
 }

@@ -261,6 +261,9 @@ importers:
       '@katanaview/chart':
         specifier: workspace:*
         version: link:packages/chart
+      '@katanaview/domain-primitives':
+        specifier: workspace:*
+        version: link:packages/domain-primitives
       '@katanaview/execution':
         specifier: workspace:*
         version: link:packages/execution
@@ -270,9 +273,18 @@ importers:
       '@katanaview/market':
         specifier: workspace:*
         version: link:packages/market
+      '@katanaview/options':
+        specifier: workspace:*
+        version: link:packages/options
+      '@katanaview/options-wasm':
+        specifier: workspace:*
+        version: link:packages/options-wasm
       '@katanaview/pine-wasm':
         specifier: workspace:*
         version: link:packages/pine-wasm
+      '@katanaview/rfq-core':
+        specifier: workspace:*
+        version: link:packages/rfq-core
       '@katanaview/script':
         specifier: workspace:*
         version: link:packages/script
@@ -544,13 +556,18 @@ importers:
 
   packages/execution:
     dependencies:
+      '@katanaview/domain-primitives':
+        specifier: workspace:*
+        version: link:../domain-primitives
       '@katanaview/ledger':
         specifier: workspace:*
         version: link:../ledger
+      '@katanaview/rfq-core':
+        specifier: workspace:*
+        version: link:../rfq-core
       '@tanstack/store':
         specifier: 0.11.3
         version: 0.11.3
-
   packages/ledger:
     dependencies:
       '@tanstack/store':
@@ -565,6 +582,9 @@ importers:
       '@katanaview/chart':
         specifier: workspace:^
         version: link:../chart
+      '@katanaview/rfq-core':
+        specifier: workspace:*
+        version: link:../rfq-core
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -589,6 +609,15 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  packages/rfq-core:
+    dependencies:
+      '@katanaview/domain-primitives':
+        specifier: workspace:*
+        version: link:../domain-primitives
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/script:
     dependencies:
       assemblyscript:
@@ -609,6 +638,9 @@ importers:
       '@katanaview/data-engine':
         specifier: workspace:*
         version: link:../data-engine
+      '@katanaview/domain-primitives':
+        specifier: workspace:*
+        version: link:../domain-primitives
       '@katanaview/execution':
         specifier: workspace:*
         version: link:../execution
@@ -618,6 +650,12 @@ importers:
       '@katanaview/market':
         specifier: workspace:*
         version: link:../market
+      '@katanaview/options':
+        specifier: workspace:*
+        version: link:../options
+      '@katanaview/rfq-core':
+        specifier: workspace:*
+        version: link:../rfq-core
       '@katanaview/script':
         specifier: workspace:*
         version: link:../script
