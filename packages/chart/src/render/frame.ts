@@ -78,7 +78,8 @@ const cents = (price: number) => Math.round(price * 100 + 1e-9) / 100
  * 纯本地规则，不联网、不等数据：P 是上一根收盘（分钟线是上一个交易日最后一根收盘；没有就中性）。
  * 日线、日内线：收盘等于 P 的某一档涨停价（四舍五入到分，容差 options.limitTolerance）是涨，等于跌停价是跌，其余中性。
  * 周线、月线（一根跨好几天）不判涨跌停，收盘跟 P 比。
- * 除权除息日交易所的参考价不是上一根收盘，那天的一字板多半落在涨跌停价之外，是中性色，不会画反；这是有意的，不是缺陷。
+ * 除权除息日交易所的参考价不是上一根收盘，那天的一字板多半落在涨跌停价之外，是中性色；这是有意的，不是缺陷。
+ * 只有送转派现恰好让新涨停价等于原收盘的跌停价时才会画反（如前收 11、参考价 9、涨停 9.90），极少见，接受。
  * bar 给了就用它代替 bars[index]（实时补间时的真实最新一根）。
  */
 export function flatTrend(
@@ -97,8 +98,9 @@ export function flatTrend(
   const tolerance = options.limitTolerance + 1e-9
   const hits = (sign: 1 | -1) =>
     LIMIT_RATES.some((rate) => Math.abs(bar.close - cents(previous * (1 + sign * rate))) <= tolerance)
-  if (hits(1)) return 'up'
-  return hits(-1) ? 'down' : 'neutral'
+  // 几分钱的价，一分钱的容差会同时碰上两边：方向以收盘比昨收为准。
+  if (bar.close > previous && hits(1)) return 'up'
+  return bar.close < previous && hits(-1) ? 'down' : 'neutral'
 }
 
 /**

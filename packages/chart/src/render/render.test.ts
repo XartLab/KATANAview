@@ -537,6 +537,14 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
     expect(colorOf(20, 11, { intervalMs: MIN })).toBe(NEUTRAL)
   })
 
+  it('低价股、复权后只剩几分钱：一分钱就跨过两边的容差，方向仍以收盘比昨收为准，跌停不会画成涨', () => {
+    expect(colorOf(0.09, 0.08)).toBe(DOWN)
+    expect(colorOf(0.09, 0.1)).toBe(UP)
+    expect(colorOf(0.1, 0.09, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(DOWN)
+    expect(colorOf(0.1, 0.11, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(UP)
+    expect(colorOf(0.09, 0.09)).toBe(NEUTRAL)
+  })
+
   it('各档涨跌幅：ST 5%、创业板与科创板 20%、北交所 30%，四舍五入到分', () => {
     expect(colorOf(10, 10.5)).toBe(UP)
     expect(colorOf(10, 9.5)).toBe(DOWN)
@@ -1384,6 +1392,21 @@ describe('加上的序列', () => {
     ])
     expect(moves[1].args[1]).toBeCloseTo(base.price.yOf(104))
   })
+
+  it.each(['candles', 'bars'] as const)(
+    'A 股主图上叠加别的品种（%s）：缺柱、一字都照平常画，不套一字板规则',
+    (type) => {
+      const own = (limitBoard: boolean) => {
+        const { ctx, calls } = recorder()
+        const base = frame({ maxima: 'off', intervalMs: MIN, limitBoard })
+        const flat = { index: 2, bar: { time: 2 * MIN, open: 91, high: 91, low: 91, close: 91, volume: 1 } }
+        drawAddedSeries(ctx, base, [series({ type, points: [point(1, 92), flat] }, base)])
+        return calls
+      }
+      expect(own(true)).toEqual(own(false))
+      expect(own(true).length).toBeGreaterThan(0)
+    },
+  )
 
   it('叠加轴上的序列按它自己的价格轴算 y', () => {
     const { ctx, calls } = recorder()
