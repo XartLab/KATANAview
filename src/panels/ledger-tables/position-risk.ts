@@ -280,9 +280,11 @@ export function liquidationHint(risk: PositionRisk): string {
   const parts = [
     risk.mode === 'isolated'
       ? t`逐仓：只赔这份保证金`
-      : risk.peers > 0
-        ? t`全仓：按整个账户的钱算，其他 ${risk.peers} 个仓位价格不变时`
-        : t`全仓：按整个账户的钱算`,
+      : !risk.paper
+        ? t`全仓：按整个账户的钱算`
+        : risk.peers > 0
+          ? t`全仓：扣除逐仓保证金，其他 ${risk.peers} 个仓位价格不变时`
+          : t`全仓：扣除逐仓保证金`,
     t`维持保证金率跌到 100% 就到强平线`,
   ]
   const stopped = stoppedText(risk.stoppedAt)

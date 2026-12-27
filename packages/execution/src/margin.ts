@@ -11,11 +11,11 @@ import type { MaintenanceBracket } from './margin-rules.ts'
 // 下面的式子是从它的定义推出来的同一个等式，已经用原文的官方算例核对过（ETHUSDT 1,153.26、BTCUSDT 26,316.89，见 margin.test.ts）。
 // API 文档「Notional and Leverage Brackets」（档位表）这次仍读不到，默认档位见 margin-rules.ts 的待核对。
 //   定义：初始保证金 = 名义价值 ÷ 杠杆；维持保证金 = 名义价值 × 档位的维持保证金率 − 档位速算额；
-//   保证金余额跌到维持保证金时强平；不含资金费；本机撮合的账户另把平仓的吃单手续费加进维持保证金（MarginInstrumentIn.closeFee）；逐仓只押这个仓位自己的保证金，全仓用整个账户的钱包余额。
+//   保证金余额跌到维持保证金时强平；不含资金费；本机撮合的账户另把平仓的吃单手续费加进维持保证金（MarginInstrumentIn.closeFee）。
 //   强平价 = 令「保证金余额 = 维持保证金」成立的价格 P，对一个线性合约的仓位（size 是有符号的标的数量 = 合约数 × 合约乘数，E 是开仓均价）：
 //     多头 size > 0：  X + size·(P − E) = M + size·rate·P − cum   →  P = (size·E + M − cum − X) / (size·(1 − rate))
 //     空头 size < 0，a = |size|：X − a·(P − E) = M + a·rate·P − cum  →  P = (X + a·E − M + cum) / (a·(1 + rate))
-//   其中 X 是这个仓位能动用的资金：逐仓是它自己的保证金；全仓是「钱包余额 − 逐仓仓位占的保证金 + 其他全仓仓位的浮动盈亏」；
+//   其中 X 是这个仓位能动用的资金：逐仓是它自己的保证金；全仓是「合约钱包 − 逐仓锁额 + 其他全仓仓位的浮动盈亏」；
 //   M 是其他全仓仓位的维持保证金之和（逐仓为 0）。对照币安原文：X = WB + UPNL1，M = TMM1，cum = cumB；逐仓时 WB 是这个仓位的逐仓余额，
 //   TMM1 = UPNL1 = 0。
 // 查过的现成库：ccxt（Binance 适配器里的强平价字段来自接口返回，没有可单独调用的公式；它也是整库依赖，只为这几行不值得）、
@@ -261,6 +261,10 @@ export function orderReserveOf(
   return canon(worst)
 }
 
+/** 逐仓从合约钱包划出。锁额随台账里的剩余仓位和杠杆变化，不随行情变化。 */
+export const crossCash = (wallet: Dec | string | null, locked: Dec | string): Dec | null =>
+  wallet === null ? null : (typeof wallet === 'string' ? dec(wallet) : wallet).minus(locked)
+
 /** 账户的保证金：每个仓位的名义价值、保证金、强平价，以及可用保证金。 */
 export function accountMargin(input: AccountMarginIn): AccountMarginOut {
   const balance = input.balance === null ? null : dec(input.balance)
@@ -342,8 +346,8 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
   const crossPnl = sum(crossRows.map((row) => row.pnl))
   const allPnl = sum(rows.map((row) => row.pnl))
 
-  // 强平价：逐仓用自己的保证金；全仓用「当保证金用的钱 − 逐仓保证金 + 其他全仓浮动盈亏」，扣掉其他全仓仓位的维持保证金和平仓手续费
-  const crossFunds = wallet === null || crossPnl === null ? null : wallet.minus(isolatedMargin).plus(crossPnl)
+  const cash = crossCash(wallet, isolatedMargin)
+  const crossFunds = cash === null || crossPnl === null ? null : cash.plus(crossPnl)
   const crossNeed = sum(crossRows.map((row) => row.need))
   /** 每份仓位那一池的余量；押着的不是正数是 null。 */
   const pools: (Dec | null)[] = []
@@ -369,7 +373,7 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
         qty: row.qty,
         entry: row.entry,
         contractSize: row.contractSize,
-        funds: canon(row.cross ? wallet!.minus(isolatedMargin).plus(otherPnl) : row.im),
+        funds: canon(row.cross ? cash!.plus(otherPnl) : row.im),
         otherMaintenance: canon(otherNeed),
         closeFee: row.closeFee,
       },
@@ -405,9 +409,9 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
 
   const crossLoss = sum(crossRows.map((row) => row.loss))
   const available =
-    wallet === null || crossLoss === null || reserved === null
+    cash === null || crossLoss === null || reserved === null
       ? null
-      : wallet.plus(crossLoss).minus(crossMargin).minus(isolatedMargin).minus(reserved)
+      : cash.plus(crossLoss).minus(crossMargin).minus(reserved)
   const collateral = wallet === null || allPnl === null ? null : wallet.plus(allPnl)
   const used = reserved === null ? null : crossMargin.plus(isolatedMargin).plus(reserved)
   // 缺价、没记过资金的仓位没有池：合计不拿部分的冒充

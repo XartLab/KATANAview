@@ -13426,6 +13426,11 @@ msgstr "The close did not fill. The {side} {qty} position is still open and its 
 msgid "平台函数出错"
 msgstr "Platform function failed"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.invalidCover"
+msgstr "Platform cover must be positive and accompany a single paper or replay fill."
+
 #: src/analysis/cycle-tools.ts
 msgid "平均主线分"
 msgstr ""

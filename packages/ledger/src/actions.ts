@@ -319,7 +319,7 @@ export type LedgerAction =
   /** 模拟盘重置（只由适配器做，只在模拟盘账户上）：成交、委托、资金流水清掉，账户设置里的重置次数加一；重新入初始资金由网关紧跟着记（同一个事务）。 */
   | { type: 'account.reset'; account: string }
   | { type: 'instrument.upsert'; spec: InstrumentInput }
-  | { type: 'trade.add'; account: string; trades: TradeInput[] }
+  | { type: 'trade.add'; account: string; trades: TradeInput[]; platformCover?: string }
   | { type: 'trade.update'; id: string; patch: Partial<Omit<TradeInput, 'instrument'>> }
   | { type: 'trade.annotate'; id: string; note?: string; playbookId?: string | null }
   | { type: 'trade.delete'; ids: string[] }
@@ -1056,6 +1056,7 @@ function addTrades(
   data: LedgerData,
   action: { account: string; trades: TradeInput[] } & {
     type: string
+    platformCover?: string
     file?: FileMeta
     instruments?: InstrumentInput[]
   },
@@ -1171,38 +1172,70 @@ function addTrades(
     action.file ?? null,
   )
   batchRecord.id = batch
+  // 只有最后一笔本机全仓成交能带补款。去重和落盘共用成交批次。
+  const changes: Changes = { instruments: newSpecs, trades, batches: [batchRecord] }
+  if (action.platformCover !== undefined) {
+    const amount = normalize(action.platformCover)
+    if (
+      ctx.origin !== 'adapter:replay' ||
+      (account.source !== 'paper' && account.source !== 'replay') ||
+      trades.length !== 1 ||
+      !amount ||
+      !parseDec(amount)!.gt(0)
+    )
+      return fail(
+        /*i18n*/ { id: 'ledger.fail.invalidCover', message: '平台补款只随一笔模拟盘或回放成交写入，金额必须大于 0' },
+      )
+    const { time, instrument } = at(trades, 0)
+    const id = `c-${ctx.newId()}`
+    batchRecord.ids.cashflows.push(id)
+    changes.cashflows = [
+      {
+        id,
+        time,
+        instrument,
+        accountId: account.id,
+        batchId: batch,
+        origin: ctx.origin,
+        rev: 0,
+        deletedAt: null,
+        kind: 'platform_cover',
+        currency: account.currency,
+        amount,
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 资金流水的备注是存档文字，不随界面语言变
+        note: '穿仓由平台承担',
+      },
+    ]
+  }
   const pending = batchRecord.state === 'pending'
-  return done(
-    { instruments: newSpecs, trades, batches: [batchRecord] },
-    {
-      batchId: batch,
-      added: trades.length,
-      skipped,
-      conflicts,
-      message: /*i18n*/ {
-        id: 'ledger.import.added',
-        message: '{pending}新增 {added} 笔{skipped}{conflicts}',
-        values: {
-          pending: pendingPrefix(pending),
-          added: trades.length,
-          skipped: skipped
-            ? /*i18n*/ {
-                id: 'ledger.import.skippedDuplicates',
-                message: '，跳过重复 {skipped} 笔',
-                values: { skipped },
-              }
-            : '',
-          conflicts: conflicts
-            ? /*i18n*/ {
-                id: 'ledger.import.conflictsNotWritten',
-                message: '，{conflicts} 笔冲突未写入',
-                values: { conflicts },
-              }
-            : '',
-        },
+  return done(changes, {
+    batchId: batch,
+    added: trades.length,
+    skipped,
+    conflicts,
+    message: /*i18n*/ {
+      id: 'ledger.import.added',
+      message: '{pending}新增 {added} 笔{skipped}{conflicts}',
+      values: {
+        pending: pendingPrefix(pending),
+        added: trades.length,
+        skipped: skipped
+          ? /*i18n*/ {
+              id: 'ledger.import.skippedDuplicates',
+              message: '，跳过重复 {skipped} 笔',
+              values: { skipped },
+            }
+          : '',
+        conflicts: conflicts
+          ? /*i18n*/ {
+              id: 'ledger.import.conflictsNotWritten',
+              message: '，{conflicts} 笔冲突未写入',
+              values: { conflicts },
+            }
+          : '',
       },
     },
-  )
+  })
 }
 
 /** 不是出场单的标记是 undefined。 */

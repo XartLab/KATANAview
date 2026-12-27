@@ -60,6 +60,7 @@ import { restingSameSideQty, type LimitStatus } from './risk/evaluate.ts'
 import type { Limit } from './risk/types.ts'
 import {
   accountMargin,
+  crossCash,
   type CloseFee,
   orderReserveOf,
   type AccountMarginIn,
@@ -95,6 +96,7 @@ import {
   isDue,
   liquidationStep,
   poolsOf,
+  takenBy,
   type PartClose,
 } from './liquidation.ts'
 import { createReplayVenue, type LiquidationHook } from './replay-venue.ts'
@@ -521,8 +523,6 @@ const CLOSE_COMMENT = '平仓'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
 const REVERSE_COMMENT = '反手'
 /** 平台补穿仓差额的那笔资金流水的备注。 */
-// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 资金流水的备注是存档文字，不随界面语言变
-const PLATFORM_COVER_NOTE = '穿仓由平台承担'
 /** 强平单的备注：为什么平、按哪个价、断线没有、穿仓差多少。 */
 const liquidationComment = (mark: LiquidationMark, currency: string, cross: boolean): string =>
   [
@@ -649,9 +649,6 @@ export function createGateway(deps: GatewayDeps) {
       }
     },
   }
-  // 逐仓强平退回的余款不抵当时已有的全仓亏损。两所行情可能先后到达，不能按时间戳分组。
-  // 全仓结清、账户另有资金变动或重新开仓时结束这次结算。
-  const refunds = new Map<string, { balance: string; amount: Dec }>()
   const liquidationDeps = deps.copy ? {} : { liquidation }
 
   function liquidate(
@@ -665,8 +662,6 @@ export function createGateway(deps: GatewayDeps) {
     // 每一轮先撤这一池会开仓的挂单再重算；还在线上就平一步，再从头算
     for (let i = 0; i < 1000; i += 1) {
       const input = judgedInput(account)
-      const pending = refunds.get(accountId)
-      if (pending && pending.balance !== input.balance) refunds.delete(accountId)
       const pool = poolsOf(input).find(isDue)
       if (!pool) return acted
       const cross = pool.mode === 'cross'
@@ -677,8 +672,6 @@ export function createGateway(deps: GatewayDeps) {
         if (cancelOrder(order, `强平：${cross ? '全仓' : '逐仓'}已到强平线，先撤开仓的挂单`).ok) canceled = true
       }
       if (canceled) continue
-      const refund = refunds.get(accountId)
-      if (cross && refund) pool.funds = pool.funds.minus(refund.amount)
       const step = liquidationStep(pool, input, (ref) => {
         const spec = ensureSpec(ref)!
         return {
@@ -755,16 +748,6 @@ export function createGateway(deps: GatewayDeps) {
         })),
         orders: [{ orderId: id, state: 'filled', filledQty: qty, avgPrice: price, endedAt: time }],
       })
-      if (
-        !cross &&
-        input.balance !== null &&
-        input.positions.some((p) => input.instruments.get(p.ref)?.mode === 'cross')
-      ) {
-        const balance = ledger.derive().summary(accountId)!.balance!
-        const returned = step.released.plus(balance).minus(input.balance)
-        const amount = returned.plus(refund?.amount ?? ZERO)
-        if (amount.gt(0)) refunds.set(accountId, { balance, amount })
-      }
       acted = true
       log.warn(
         'execution',
@@ -1307,8 +1290,9 @@ export function createGateway(deps: GatewayDeps) {
       .minus(held)
       .minus(resting)
     // 永续押着的保证金、浮亏不能拿去买现货；浮盈也还不是现金
-    const { available } = accountMargin(marginInput(account, { dropOrder: [...dropped] }))
-    return available === null ? cash : D.min(cash, dec(available))
+    const { available, isolatedMargin } = accountMargin(marginInput(account, { dropOrder: [...dropped] }))
+    const unlocked = crossCash(cash, isolatedMargin!)!
+    return available === null ? unlocked : D.min(unlocked, dec(available))
   }
 
   function marginBlock(
@@ -2022,29 +2006,33 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /**
-   * 本机撮合的永续平仓都从这里记账（#3260）：逐仓平掉一段，最多拿走这一段的保证金，会拿过头的就记在破产价上，跟强平一样写明；
-   * 全仓照原价记，平光以后欠的由 coverDebt 补（closedCross）。反手的单拆成两笔，新开的那一段还是原来的成交价，平完剩的钱连手续费都不够
-   * 就不开（dropped）。不用管的原样返回。
+   * 本机永续按成交逐笔结算。逐仓只限入账价，保留委托的成交来源。全仓平光时与成交同批补足缺口。
+   * 反手时若平仓改价，新开的部分仍按原价记账。付不起开仓费用的部分撤掉。
    */
   function booked(
     account: Account,
     fill: VenueFill,
-  ): { rows: { fill: VenueFill; execId: string }[]; dropped?: Dec; closedCross?: boolean } {
+  ): { rows: { fill: VenueFill; execId: string }[]; dropped?: Dec; cover?: string } {
     const execId = `${fill.orderId}:${fill.index}`
     const spec = ensureSpec(fill.instrument)
     if (!spec || !hasMargin(spec)) return { rows: [{ fill, execId }] }
-    const { positions, marginFunds, isolatedMargin } = accountMargin(marginInput(account))
-    const row = positions.find((item) => item.ref === fill.instrument)
+    const view = accountMargin(marginInput(account, { dropOrder: fill.orderId }))
+    const row = view.positions.find((item) => item.ref === fill.instrument)
     const closing = closingOf(account, fill)
-    /** 扣掉逐仓押着的，账户里还有多少。 */
-    const free = marginFunds === null ? null : dec(marginFunds).minus(dec(isolatedMargin!))
-    const isolated = row?.mode === 'isolated'
-    const peers = positions.filter((item) => item !== row && item.mode === 'cross')
+    const free = crossCash(view.marginFunds, view.isolatedMargin!)
+    const setting = settingOf(account, fill.instrument)
+    const isolated = setting.mode === 'isolated'
+    const peers = view.positions.filter((item) => item !== row && item.mode === 'cross')
+    let cover: string | undefined
     let closed: VenueFill | null = null
     let split: { fill: VenueFill; execId: string }[] | undefined
-    let money = peers.some((item) => item.unrealized === null)
-      ? null
-      : free && peers.reduce<Dec>((sum, item) => sum.plus(dec(item.unrealized!)), free)
+    let money = isolated
+      ? view.available === null
+        ? null
+        : dec(view.available)
+      : peers.some((item) => item.unrealized === null)
+        ? null
+        : free && peers.reduce<Dec>((sum, item) => sum.plus(item.unrealized!), free)
     if (closing && row) {
       const { price, left } = isolated
         ? bookClose({ ...closing, allowance: closing.cost.times(closing.contractSize).div(row.leverage) })
@@ -2053,16 +2041,9 @@ export function createGateway(deps: GatewayDeps) {
         ...fill,
         qty: canon(closing.qty),
         price: canon(price),
-        ...(price.eq(closing.price)
-          ? {}
-          : { pricing: { basis: 'liquidation', raw: fill.pricing?.raw ?? fill.price, slippageBps: '0' } as const }),
         ...(fill.liquidationFee && left ? { liquidationFee: canon(D.min(left, dec(fill.liquidationFee))) } : {}),
       }
-      let taken = closing.cost
-        .minus(price.times(closing.qty))
-        .times(closing.contractSize)
-        .times(closing.long ? 1 : -1)
-        .plus(closing.fee(price))
+      let taken = takenBy(closing, price).plus(closed.liquidationFee ?? '0')
       if (isolated && !price.eq(closing.price) && taken.lt(0)) {
         // 手动或止损平仓也会穿仓。取整到一跳反而赚钱时，和强平单一样分批记账。
         const parts = atCost(heldRow(account.id, fill.instrument)!.lots, closing.qty)
@@ -2076,24 +2057,28 @@ export function createGateway(deps: GatewayDeps) {
         })
       }
       money = money && money.plus(isolated ? dec(row.initialMargin!) : ZERO).minus(taken)
+      if (!isolated && !peers.length && closing.qty.eq(dec(row.qty).abs()) && view.balance !== null) {
+        const left = crossCash(view.balance, view.isolatedMargin!)!.minus(taken)
+        if (left.lt(0)) cover = canon(left.negated())
+      }
     } else if (money && row && !isolated) money = row.unrealized === null ? null : money.plus(dec(row.unrealized))
-    const closedCross = closed !== null && !isolated
     const rest = dec(fill.qty).minus(closing?.qty ?? ZERO)
     const rows = split ?? (closed ? [{ fill: closed, execId }] : [])
-    if (!rest.gt(0)) return { rows, closedCross }
-    // 开仓、反手的保证金在下单时查过（决策记录 0026）；成交前钱已经亏光、连手续费都付不起的才不开
-    if (money && money.lt(openFee(account, spec, fill.side, rest, dec(fill.price))))
-      return { rows, dropped: rest, closedCross }
-    if (!closed || closed.price === fill.price) return { rows: [{ fill, execId }], closedCross }
+    if (!rest.gt(0)) return { rows, cover }
+    const fee = feeFor(account, spec, fill.price, canon(rest), fill.side, fill.liquidity).reduce(
+      (sum, item) => sum.plus(item.amount),
+      ZERO,
+    )
+    if (isolated && view.balance !== null) {
+      const lock = rest.times(fill.price).times(spec.contractSize).div(setting.leverage)
+      if (!money || money.lt(lock.plus(fee))) return { rows, dropped: rest }
+    }
+    if (money && money.lt(fee)) return { rows, dropped: rest, cover }
+    if (!closed || closed.price === fill.price) return { rows: [{ fill, execId }] }
     return {
-      closedCross,
       rows: [...rows, { fill: { ...fill, qty: canon(rest) }, execId: `${execId}:open` }],
     }
   }
-
-  /** 按这个价开这么多的吃单手续费。 */
-  const openFee = (account: Account, spec: InstrumentSpec, side: Side, qty: Dec, price: Dec): Dec =>
-    feeFor(account, spec, canon(price), canon(qty), side, 'taker').reduce((sum, fee) => sum.plus(dec(fee.amount)), ZERO)
 
   /** 会开永续仓位的挂单：全仓看整个账户（买现货的也占钱），逐仓只看这一个品种。 */
   const openingOrders = (accountId: string, instrument?: string): Order[] =>
@@ -2141,43 +2126,7 @@ export function createGateway(deps: GatewayDeps) {
   const roomOf = (out: AccountMarginOut): Dec | null =>
     out.marginFunds === null || out.reserved === null
       ? null
-      : dec(out.marginFunds).minus(dec(out.crossMargin!)).minus(dec(out.isolatedMargin!)).minus(dec(out.reserved))
-
-  /**
-   * 最后一份全仓仓位平掉以后账户还欠钱：平台补到 0，单独记一笔资金流水（#3260），不改成交价，也不算入金。强平、止损、手动平都从这里过。
-   * 还有别的全仓仓位时不补：权益不够就接着强平，平完再补。逐仓押着的、花在现货上的不算能赔的钱。
-   */
-  function coverDebt(account: Account, fill: VenueFill, closedCross: boolean) {
-    const { positions, balance, marginFunds, isolatedMargin } = accountMargin(marginInput(account))
-    if (balance === null || marginFunds === null || positions.some((row) => row.mode === 'cross')) return
-    const refund = refunds.get(account.id)?.amount
-    if (closedCross) refunds.delete(account.id)
-    const left = closedCross
-      ? D.min(
-          dec(balance),
-          dec(marginFunds)
-            .minus(dec(isolatedMargin!))
-            .minus(refund ?? ZERO),
-        )
-      : dec(balance)
-    if (left.gte(0)) return
-    const result = write({
-      type: 'cashflow.add',
-      account: account.id,
-      cashflows: [
-        {
-          time: fill.time,
-          kind: 'platform_cover',
-          currency: account.currency,
-          amount: canon(left.negated()),
-          instrument: fill.instrument,
-          note: PLATFORM_COVER_NOTE,
-        },
-      ],
-    })
-    if (!result.ok) log.error('execution', `穿仓补的钱没能写进台账：${messageText(result.message)}`)
-    else log.warn('execution', `${account.name} 穿仓 ${canon(left.negated())} ${account.currency}，由平台承担`)
-  }
+      : crossCash(out.marginFunds, out.isolatedMargin!)!.minus(out.crossMargin!).minus(out.reserved)
 
   /** 这张单的成交均价，按台账里记下的成交算：记在破产价上的那几笔跟场所报的不一样。 */
   function bookedAverage(order: Order): string | null {
@@ -2214,10 +2163,11 @@ export function createGateway(deps: GatewayDeps) {
     for (const [accountId, fills] of byAccount) {
       const account = accountOf(accountId)
       if (!account) continue
-      const add = (rows: { fill: VenueFill; execId: string }[]) =>
+      const add = (rows: { fill: VenueFill; execId: string }[], cover?: string) =>
         write({
           type: 'trade.add',
           account: accountId,
+          ...(cover ? { platformCover: cover } : {}),
           trades: rows.map(({ fill, execId }) => ({
             instrument: fill.instrument,
             side: fill.side,
@@ -2243,19 +2193,12 @@ export function createGateway(deps: GatewayDeps) {
       if (!perp) result = add(fills.map((fill) => ({ fill, execId: `${fill.orderId}:${fill.index}` })))
       else
         for (const fill of fills) {
-          const pending = refunds.get(accountId)
-          if (pending && ledger.derive().summary(accountId)?.balance !== pending.balance) refunds.delete(accountId)
-          const { rows, dropped, closedCross } = booked(account, fill)
+          const { rows, dropped, cover } = booked(account, fill)
           if (rows.length > 1 || (rows[0] && rows[0].fill.price !== fill.price)) repriced.add(fill.orderId)
           if (dropped) cut.set(fill.orderId, dropped)
           if (rows.length === 0) continue
-          const one = add(rows)
+          const one = add(rows, cover)
           if (!one.ok) result = one
-          else if (hasMargin(specKnown(fill.instrument))) {
-            if (!closedCross && !liquidating.has(accountId)) refunds.delete(accountId)
-            coverDebt(account, fill, closedCross === true)
-            if (pending && refunds.has(accountId)) pending.balance = ledger.derive().summary(accountId)!.balance!
-          }
         }
       if (!result.ok) log.error('execution', `回放成交没能写进台账：${messageText(result.message)}`)
       else {

@@ -633,13 +633,17 @@ msgid "全仓"
 msgstr "Cross"
 
 #: src/panels/ledger-tables/position-risk.ts
-msgid "全仓：按整个账户的钱算"
-msgstr "Cross: uses the funds of the whole account"
+msgid "全仓：扣除逐仓保证金"
+msgstr "Cross margin excludes isolated margin"
 
 #. placeholder {0}: risk.peers
 #: src/panels/ledger-tables/position-risk.ts
-msgid "全仓：按整个账户的钱算，其他 {0} 个仓位价格不变时"
-msgstr "Cross: uses the funds of the whole account, if the prices of the other {0} positions stay the same"
+msgid "全仓：扣除逐仓保证金，其他 {0} 个仓位价格不变时"
+msgstr "Cross margin excludes isolated margin and assumes unchanged prices for the other {0} positions"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "全仓：按整个账户的钱算"
+msgstr "Cross: uses the funds of the whole account"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "全屏"
@@ -2912,6 +2916,10 @@ msgstr "Isolated"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "逐仓：只赔这份保证金"
 msgstr "Isolated: only this margin is at risk"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "逐仓限损前的参考价为 {raw}，按 {price} 入账；{fees}"
+msgstr "The reference price was {raw}. The isolated margin loss cap set the booked price to {price}. {fees}"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "逐笔成交"

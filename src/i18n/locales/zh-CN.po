@@ -13426,6 +13426,11 @@ msgstr "平仓没有成交，{side} {qty} 的仓位还开着，原来的止盈�
 msgid "平台函数出错"
 msgstr "平台函数出错"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions.ts
+msgid "ledger.fail.invalidCover"
+msgstr "平台补款只随一笔模拟盘或回放成交写入，金额必须大于 0"
+
 #: src/analysis/cycle-tools.ts
 msgid "平均主线分"
 msgstr "平均主线分"

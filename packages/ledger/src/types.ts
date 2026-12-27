@@ -268,7 +268,7 @@ export type Money = { currency: string; amount: string }
 /**
  * 一笔成交按哪个价成交（#3044，模拟盘写）：basis 是价的来历——open_auction 开盘集合竞价、close_auction 收盘集合竞价、
  * last 盘中最新价（市价、止损触发后）、limit 限价单按限价或更好的价、liquidation 强平（raw 是触发时的标记价，没有标记价是最新价）；raw 是加滑点之前的那个价，slippageBps 是当时账户的比例滑点。
- * 成交价 price 已含滑点，raw 与 price 之差就是这一笔每股的滑点（涨跌停价封顶以后的）。
+ * 逐仓限损时 price 是封顶后的入账价，原始来历不变。只有强平委托的成交用 liquidation。
  */
 export type TradePricing = {
   basis: 'open_auction' | 'close_auction' | 'last' | 'limit' | 'liquidation'
@@ -424,7 +424,7 @@ export type OrderEvent = {
   note: string
 }
 
-/** platform_cover：模拟盘、回放的全仓穿仓，平台补到 0 的那一笔（#3260）；算进余额和收益，不算入金。 */
+/** platform_cover：模拟盘、回放全仓平光时补齐余额与逐仓锁额的缺口（#3260），算进余额和收益，不算入金。 */
 export type CashflowKind =
   | 'deposit'
   | 'withdraw'

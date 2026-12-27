@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { canon, D, dec, ZERO, type Dec, type Lot, type Side } from '@katanaview/ledger'
-import { accountMargin, bracketFor, type AccountMarginIn, type MarkSource, type PositionMarginOut } from './margin.ts'
+import {
+  accountMargin,
+  bracketFor,
+  crossCash,
+  type AccountMarginIn,
+  type MarkSource,
+  type PositionMarginOut,
+} from './margin.ts'
 
 // 模拟盘、回放的强平：下一步平哪一份、平多少、按什么价、收多少费（纯函数，#3260、决策记录 0026）。
 // 该不该强平只问 accountMargin 的「已到强平线」，这里不另算。
@@ -16,7 +23,7 @@ import { accountMargin, bracketFor, type AccountMarginIn, type MarkSource, type 
 // - 部分减仓的强平费按减掉的那一份摊（OKX 只写「按档位收一部分」）；
 // - 一份逐仓平掉时最多拿走它的保证金（亏损、手续费、强平费合计），几次平也一样；止损、手动平也守这条（bookClose）；
 // - 逐仓穿仓：成交价改记成破产价（正好亏完保证金的价），触发时的标记价留在成交的来历里，差额写在强平单上；
-// - 全仓穿仓：成交照原价记，最后一份平掉以后余额补到 0，补的钱单独记一笔资金流水「穿仓由平台承担」（gateway.ts 的 coverDebt）。
+// - 全仓穿仓：成交照原价记，平光时平台补齐余额与逐仓锁额之间的缺口，资金流水与成交同批写入。
 //   余额 = 本金 + 已实现 − 费用 + 平台承担的；
 // - 只减仓的单都留到仓位平掉再撤（OKX 全仓连止盈止损一起撤）：止损和强平谁先到谁先，撤早了止损就没了。
 
@@ -24,8 +31,6 @@ export type LiquidationStep = {
   ref: string
   side: Side
   qty: Dec
-  /** 本次减仓释放的逐仓保证金，尚未扣除损益和费用。 */
-  released: Dec
   /** 单一价位无法同时限损和避免获利时，同一张强平单按开仓批次成交，price 是加权均价。 */
   parts?: { price: Dec; qty: Dec }[]
   price: Dec
@@ -81,7 +86,7 @@ export type PartClose = {
 }
 
 /** 这一段按 price 平掉，从余额里拿走多少（亏损 + 手续费）。 */
-const takenBy = (closing: PartClose, price: Dec): Dec =>
+export const takenBy = (closing: PartClose, price: Dec): Dec =>
   closing.cost
     .minus(price.times(closing.qty))
     .times(closing.contractSize)
@@ -142,14 +147,12 @@ export function poolsOf(input: AccountMarginIn): LiquidationPool[] {
   const pools: LiquidationPool[] = out.positions
     .filter((row) => row.mode === 'isolated' && row.unrealized !== null)
     .map((row) => ({ mode: 'isolated', rows: [row], funds: dec(row.initialMargin!).plus(dec(row.unrealized!)) }))
-  if (cross.length > 0 && out.marginFunds !== null && cross.every((row) => row.unrealized !== null))
+  const cash = crossCash(out.marginFunds, out.isolatedMargin!)
+  if (cross.length > 0 && cash !== null && cross.every((row) => row.unrealized !== null))
     pools.push({
       mode: 'cross',
       rows: cross,
-      funds: cross.reduce(
-        (sum, row) => sum.plus(dec(row.unrealized!)),
-        dec(out.marginFunds).minus(dec(out.isolatedMargin!)),
-      ),
+      funds: cross.reduce((sum, row) => sum.plus(dec(row.unrealized!)), cash),
     })
   return pools
 }
@@ -222,7 +225,6 @@ export function liquidationStep(
     ref: row.ref,
     side,
     qty,
-    released: pool.mode === 'isolated' ? allowance : ZERO,
     price,
     parts,
     mark: canon(mark),
@@ -230,7 +232,7 @@ export function liquidationStep(
     fee,
     shortfall: (pool.mode === 'cross'
       ? last
-        ? D.max(over, ZERO)
+        ? D.max(over.minus(input.spot?.cost ?? '0'), ZERO)
         : ZERO
       : D.max(
           price

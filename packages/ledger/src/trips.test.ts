@@ -31,11 +31,10 @@ const trips = (fills: TripFill[], spec: SpecIn = PERP, method: CostMethod = 'fif
 
 describe('一笔交易：空仓到空仓', () => {
   it('被强平掉的标出来；自己平的不标', () => {
-    const pricing = { basis: 'liquidation' as const, raw: '90', slippageBps: '0' }
     const open = fill('f1', 'buy', '2', '100', 0)
-    expect(trips([open, { ...fill('f2', 'sell', '2', '90', 5), pricing }])[0]!.flags).toEqual(['liquidated'])
+    expect(trips([open, { ...fill('f2', 'sell', '2', '90', 5), liquidated: true }])[0]!.flags).toEqual(['liquidated'])
     expect(trips([open, fill('f2', 'sell', '2', '90', 5)])[0]!.flags).toEqual([])
-    expect(trips([open, { ...fill('f2', 'sell', '1', '90', 5), pricing }])[0]).toMatchObject({
+    expect(trips([open, { ...fill('f2', 'sell', '1', '90', 5), liquidated: true }])[0]).toMatchObject({
       status: 'open',
       flags: ['liquidated'],
     })

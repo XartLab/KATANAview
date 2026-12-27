@@ -650,6 +650,8 @@ export function pricingTitle(
     return move.isZero()
       ? t`到强平线，按 ${raw} 强平；${fees}`
       : t`到强平线时价格是 ${raw}，已经穿仓，按破产价 ${price} 成交，差额不算在账户上；${fees}`
+  if (!move.isZero() && (row.side === 'sell' ? move.gt(0) : move.lt(0)))
+    return t`逐仓限损前的参考价为 ${raw}，按 ${price} 入账；${fees}`
   return move.isZero()
     ? t`按${name} ${raw} 成交，没有滑点；${fees}`
     : t`按${name} ${raw} 成交，滑点 ${pricing.slippageBps} bp 挪到 ${price}（每股 ${signed}）；${fees}`

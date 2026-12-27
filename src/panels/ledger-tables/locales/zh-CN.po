@@ -633,13 +633,17 @@ msgid "全仓"
 msgstr "全仓"
 
 #: src/panels/ledger-tables/position-risk.ts
-msgid "全仓：按整个账户的钱算"
-msgstr "全仓：按整个账户的钱算"
+msgid "全仓：扣除逐仓保证金"
+msgstr "全仓：扣除逐仓保证金"
 
 #. placeholder {0}: risk.peers
 #: src/panels/ledger-tables/position-risk.ts
-msgid "全仓：按整个账户的钱算，其他 {0} 个仓位价格不变时"
-msgstr "全仓：按整个账户的钱算，其他 {0} 个仓位价格不变时"
+msgid "全仓：扣除逐仓保证金，其他 {0} 个仓位价格不变时"
+msgstr "全仓：扣除逐仓保证金，其他 {0} 个仓位价格不变时"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "全仓：按整个账户的钱算"
+msgstr "全仓：按整个账户的钱算"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "全屏"
@@ -2912,6 +2916,10 @@ msgstr "逐仓"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "逐仓：只赔这份保证金"
 msgstr "逐仓：只赔这份保证金"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "逐仓限损前的参考价为 {raw}，按 {price} 入账；{fees}"
+msgstr "逐仓限损前的参考价为 {raw}，按 {price} 入账；{fees}"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "逐笔成交"

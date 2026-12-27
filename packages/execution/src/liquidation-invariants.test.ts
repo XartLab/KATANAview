@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { dec, type Cashflow, type Dec, type Order } from '@katanaview/ledger'
 import type { MaintenanceBracket } from './margin-rules.ts'
-import { BTC, ETH, setupPaper } from './test-paper.ts'
+import { BTC, ETH, SPOT, setupPaper } from './test-paper.ts'
 
 // 平仓从余额里最多拿走多少（#3260）：不管是止损、手动还是强平平的，一份逐仓合计不超过它的保证金，全仓平光不欠钱。
 
@@ -99,14 +99,14 @@ describe('一份逐仓拿走的钱不超过它的保证金', () => {
     expect(balanceOf(env).toNumber()).toBeCloseTo(990.5 - 19 * 30 - 19 * 970 * 0.0005, 6)
   })
 
-  it('标记价没到线、最新价穿了破产价：手动平仓记在破产价，成交写明是强平价', async () => {
+  it('标记价没到线、最新价穿了破产价：手动平仓记在破产价，保留原成交来源', async () => {
     const env = await open('buy')
     env.place(BTC, 'sell', '19')
     env.print(BTC, 930, {}, { mark: 1000 })
     expect(netOf(env, BTC)).toBe('0')
     expect(forced(env)).toEqual([])
     const trade = env.trades().at(-1)!
-    expect(trade).toMatchObject({ pricing: { basis: 'liquidation', raw: '930' } })
+    expect(trade).toMatchObject({ price: '950.5', pricing: { basis: 'last', raw: '930' } })
     expect(env.orders().find((order) => order.id === trade.orderId)).toMatchObject({ avgPrice: trade.price })
     expect(balanceOf(env).toNumber()).toBeGreaterThanOrEqual(40.5)
     audit(env, '1000', [BTC])
@@ -190,6 +190,29 @@ describe('全仓', () => {
 describe('全仓平光还欠钱：平台补到 0，单独记一笔', () => {
   const covered = (env: Env) =>
     (env.ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).filter((row) => row.note === '穿仓由平台承担')
+  it('现货成本影响判线，补款只看台账余额扣除逐仓锁额后的缺口', async () => {
+    const env = await setupPaper('1000')
+    env.place(SPOT, 'buy', '1')
+    env.print(SPOT, 200)
+    env.place(BTC, 'buy', '15')
+    env.print(BTC, 1000)
+    env.print(BTC, 940)
+    expect(forced(env)).toHaveLength(1)
+    expect(forced(env)[0]!.liquidation!.shortfall).toBeUndefined()
+    expect(covered(env)).toEqual([])
+    expect(balanceOf(env).toNumber()).toBeCloseTo(85.25, 8)
+  })
+
+  it('逐仓开仓扣费后锁不住保证金就不成交', async () => {
+    const env = await setupPaper('1000')
+    env.gateway.setMarginMode(env.account, BTC, 'isolated', 'ui')
+    env.place(BTC, 'buy', '20')
+    env.print(BTC, 1000)
+    expect(netOf(env, BTC)).toBe('0')
+    expect(balanceOf(env).toNumber()).toBe(1000)
+    expect(covered(env)).toEqual([])
+  })
+
   /** BTC 多 19、ETH 空 0.01，都开在 1000；BTC 标记价 955、成交价 940。 */
   const setup = async () => {
     const env = await setupPaper('1000')
@@ -318,7 +341,8 @@ describe('随机', () => {
       }
       for (const trade of env.trades()) {
         const order = env.orders().find((item) => item.id === trade.orderId)
-        if (trade.pricing?.basis === 'liquidation' && !order?.liquidation) count.capped += 1
+        expect(trade.pricing?.basis === 'liquidation').toBe(!!order?.liquidation)
+        if (trade.pricing?.basis === 'last' && trade.price !== trade.pricing.raw) count.capped += 1
         if (order?.type === 'stop') count.stop += 1
       }
     }
