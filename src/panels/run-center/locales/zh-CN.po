@@ -4148,6 +4148,10 @@ msgstr "毛盈亏 {gross}，开平手续费共 {0}"
 msgid "毫秒"
 msgstr "毫秒"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。"
+msgstr "沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "没下单：K 线不够，有 {closes} 根收盘，要 {needed} 根"
 msgstr "没下单：K 线不够，有 {closes} 根收盘，要 {needed} 根"
@@ -4516,6 +4520,10 @@ msgstr "滑点算不出，下面只算手续费"
 #: src/panels/run-center/DrawdownGateSettings.tsx
 msgid "点保存才写入引擎工作区，下一次账户快照起生效，不用重启。放宽要再确认一次，且不解除已经开着的停止单。"
 msgstr "点保存才写入引擎工作区，下一次账户快照起生效，不用重启。放宽要再确认一次，且不解除已经开着的停止单。"
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "点保存才写入引擎工作区的 katana.toml。沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。放宽要再确认一次，且不解除已经开着的停止单。"
+msgstr "点保存才写入引擎工作区的 katana.toml。沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。放宽要再确认一次，且不解除已经开着的停止单。"
 
 #: src/panels/run-center/InstanceCell.tsx
 msgid "版本 {version}"
