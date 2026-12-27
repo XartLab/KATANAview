@@ -584,13 +584,13 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | S142 | Order API | 下单：long / short / exit（止盈止损、追踪、OCO）、closeAll；读持仓与权益 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/writing-strategies |
 | S143 | Fill simulation | 成交模拟：下一根开盘成交、一根内先碰哪个（悲观模型） | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/fill-simulation |
 | S144 | Perps mode | 永续：逐仓保证金、强平、maker / taker、资金费 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/perps |
-| S145 | Tester dock / strip | 回测器停靠图表下方；折叠时一条：名字、权益迷你图、Net、Win、DD、Trades | 部分 | 量化研究默认停靠在主图下，支持折叠回测参数。收成带迷你权益的摘要条仍缺（#3136） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-overview.png |
-| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 部分 | 回测有权益、买入持有、回撤额与回撤率、峰谷恢复区间和区间交易，悬停对准来源图同一根 K 线。胜率、笔数等在已平仓和对照绩效中（#3136、#3146、#3149） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 部分 | 对照绩效比较策略与基准，已平仓报告和交易时段展示交易结果。分组与连胜连亏未逐项核对 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
-| S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 部分 | 回测保留交易列表、已平仓报告和未平盈亏，区间交易可定位到图表。挂单与成交徽标未逐项核对 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
-| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 图表有价格、持仓区间、开平连线和买卖标记，支持单笔回放（#3142）。大量标记聚合仍缺（#719） | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S150 | Run details / Compare | 运行详情（周期、根数、成交精度、耗时）；多策略对比（归一权益、对比表、合并列、相关） | 没有 | 无 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S151 | Stats reference | 每个统计数的精确公式（收益、交易、风险、成本、永续、多空、模拟质量） | 没有 | 指标口径以引擎结果包为准，前端不重算（#637） | [#637] | https://openmarket.xyz/wrun/strategies/stats-reference |
+| S145 | Tester dock / strip | 回测器停靠图表下方；折叠时一条：名字、权益迷你图、Net、Win、DD、Trades | 有 | 加策略时复用图下报告，收起条显示策略名、权益线、净收益率、胜率、最大回撤率和已平笔数，点条展开。 | — | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-overview.png |
+| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 有 | 六项读数与权益、回撤并排。买入持有默认关闭，打开后一起缩放。永续可把收盘所需保证金或累计资金费投到主图。前者用 Pine 的持仓、收盘价和保证金比例，后者用服务返回的结算记录，缺数据时标明缺项。 | — | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 部分 | 表现页列三组指标、多空对比和交易时段。分布、最大盈亏和连胜连亏只看最近一万笔已平交易。普通脚本按实际成交拆分挂单、吃单费用，Pine 缺此分类。报告未提供全程最大回升和模型判定笔数。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
+| S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 部分 | 表头可排序，悬停高亮，点击定位进场。累计按平仓顺序，超过一万笔只列最近一万笔，统计仍用全量。Pine 透传备注与期末挂单，可识别指定入场单的平仓、强平和亏光，未报告的原因显示 —。没有同根止盈止损双触标识，故不标 ±。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
+| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 回测标记可选空心箭头、圆点或方块，超过 150 笔已平交易按柱分组显示成交数。保护轨只画结果中实际触发的价位，缺双轨和自定颜色、尺寸。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S150 | Run details / Compare | 运行详情（周期、根数、成交精度、耗时）；多策略对比（归一权益、对比表、合并列、相关） | 部分 | 详情列固定区间、周期、实际根数、往返耗时、成交模型与成本来源。精度只能报 K 线级。同图同段可见策略对比归一权益、等本金合并六项和两两收益率相关，对比时隐藏回测标记。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S151 | Stats reference | 每个统计数的精确公式（收益、交易、风险、成本、永续、多空、模拟质量） | 部分 | 净利润、胜率和盈亏比按已平扣费计算，期末权益另含浮盈。总亏损和回撤带负号，回撤额和回撤率各取极值，回撤率最低 −100%。夏普和索提诺按日收益、无风险利率和交易日历计算，买入持有从首根开盘起。本图可改本金和成本并恢复，Pine 三种佣金互斥，永续只可设统一费率，滑点按跳。缺双触统计与逐根实缴保证金。 | [#637] | https://openmarket.xyz/wrun/strategies/stats-reference |
 
 ### 9.9 发布与分享
 
