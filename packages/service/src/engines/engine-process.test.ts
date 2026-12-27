@@ -520,6 +520,40 @@ describe('策略引擎连接的管理接口', () => {
     expect(engines.admin.get('e1')).toMatchObject({ connected: true, link: 'starting' })
   })
 
+  it('只有自己起的进程真就绪过才算面板管的引擎：被引擎锁拒掉的不算，推送归看护进程（k-atana#3881）', async () => {
+    const folder = katanaFolder()
+    const h = harness()
+    const engines = createEngineConnections({
+      dataDir: katanaFolder(),
+      supervisor: (options) =>
+        createEngineSupervisor({
+          timers: h.timers,
+          now: h.now,
+          hasUv: () => true,
+          spawn: () => {
+            const child = new FakeChild(200 + h.children.length)
+            h.children.push(child)
+            return child
+          },
+          killTree: () => {},
+          ...(options.onChange ? { onChange: options.onChange } : {}),
+        }),
+    })
+    await engines.admin.put('e1', { provider: 'engine', folder })
+    engines.channel.connect('e1')
+    h.children[0]!.say('KATANA-ENGINE-FAILED 已经有引擎在跑')
+    h.children[0]!.exit(2)
+    await flush()
+    expect(engines.managed()).toBe(false)
+    engines.channel.disconnect('e1')
+    engines.channel.connect('e1')
+    await flush()
+    h.children.at(-1)!.ready()
+    expect([engines.managed(), engines.running()]).toEqual([true, true])
+    engines.channel.disconnect('e1')
+    expect(engines.managed()).toBe(false)
+  })
+
   it('删掉连接：停进程、删设置', async () => {
     const folder = katanaFolder()
     const fake = fakeSupervisor()

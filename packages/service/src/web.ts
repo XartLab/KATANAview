@@ -193,7 +193,7 @@ export async function runWeb(options: WebOptions): Promise<void> {
         await flushDerivatives()
         network.close()
         tasks.close()
-        closeMonitor()
+        await closeMonitor()
         await closePacks()
       })
       .finally(() => process.exit(0))

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { createRouter } from '../alerts/router.ts'
 import { createEventLog } from './events.ts'
+import { redactReason } from './service.ts'
 
 describe('引擎提醒推不推', () => {
   const run = async (managed: boolean) => {
@@ -38,6 +39,13 @@ describe('引擎提醒推不推', () => {
     const sent = await run(true)
     expect(sent).toHaveLength(1)
     expect(sent[0]).toContain('成交 BTC')
+  })
+  it('重启原因里的账户号、UUID、密钥形状先抹掉', () => {
+    const key = 'Ab3dEf6hIj9lMn2pQr5tUv8x'
+    const out = redactReason(
+      `uid 281474976710655 key ${key} id 1f2e3d4c-aaaa-bbbb-cccc-0123456789ab: connection refused`,
+    )
+    expect(out).toBe('uid *** key *** id ***: connection refused')
   })
   it('外部引擎一条不推', async () => {
     expect(await run(false)).toEqual([])

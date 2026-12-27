@@ -551,8 +551,13 @@ export type EngineConnectionsOptions = {
 }
 
 export type EngineConnections = {
-  /** 现在有没有由面板起、面板看护的引擎（手机推送只由看护方发，k-atana#3881）。 */
+  /**
+   * 有没有面板自己起、真就绪过的引擎（手机推送只由看护方发，k-atana#3881）。只点了「连接」不算：
+   * 命令行看护的引擎已在跑时，这边起的进程会被引擎锁拒掉，那一台归看护进程推。
+   */
   managed(): boolean
+  /** 上面那种引擎现在还活着（没有放弃拉起）。 */
+  running(): boolean
   /** 面板看护的引擎换了状态（重启中、起不来了……）就告诉订阅者；返回取消订阅。 */
   watch(listener: (state: EngineState) => void): () => void
   admin: ConnectionAdmin
@@ -572,6 +577,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const wanted = new Set<string>()
   const supervisors = new Map<string, EngineSupervisor>()
   const listeners = new Set<(state: EngineState) => void>()
+  const cameUp = new Set<string>()
   function load(): Stored {
     if (!file) return {}
     try {
@@ -608,6 +614,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
         log,
         bundle,
         onChange: (state) => {
+          if (state.link === 'running') cameUp.add(id)
           for (const listener of listeners) listener(state)
         },
         ...(options.dataDir ? { sandboxDir: join(options.dataDir, 'engine') } : {}),
@@ -648,6 +655,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     const supervisor = supervisorOf(id)
     const { link } = supervisor.state()
     if (!wasWanted || link === 'idle' || link === 'stopped' || link === 'failed') {
+      cameUp.delete(id)
       supervisor.start(settings)
     }
     return row(id)
@@ -655,6 +663,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const disconnect = (id: string) => {
     if (!stored[id]) return null
     wanted.delete(id)
+    cameUp.delete(id)
     supervisors
       .get(id)
       ?.stop()
@@ -679,6 +688,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     async delete(id) {
       if (stored[id]) {
         wanted.delete(id)
+        cameUp.delete(id)
         await supervisors.get(id)?.stop()
         supervisors.delete(id)
         delete stored[id]
@@ -716,7 +726,9 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   }
 
   return {
-    managed: () => wanted.size > 0,
+    managed: () => cameUp.size > 0,
+    running: () =>
+      [...cameUp].some((id) => ['starting', 'running', 'restarting'].includes(supervisors.get(id)?.state().link ?? '')),
     watch(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
@@ -725,6 +737,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     channel,
     async close() {
       wanted.clear()
+      cameUp.clear()
       await Promise.all([...supervisors.values()].map((item) => item.stop()))
     },
   }

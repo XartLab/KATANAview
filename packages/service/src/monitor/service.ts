@@ -135,6 +135,13 @@ const unwatched = (fault: WatchFault | null | undefined) => fault != null && fau
 
 const NO_SOURCE: Message = /*i18n*/ { id: 'service.alerts.noSource', message: '本机服务没有这个品种的行情源，没法判断' }
 
+/** stderr 要出这台机器到手机上：账户号、UUID 和长串（密钥、签名、令牌的形状）先抹掉。 */
+export const redactReason = (text: string): string =>
+  text.replace(
+    /(?<![\w-])\d{12,}(?![\w-])|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<![A-Za-z0-9+_=-])(?=[A-Za-z0-9+_=-]*\d)[A-Za-z0-9+_=-]{24,}/gi,
+    '***',
+  )
+
 export function createMonitorService(options: MonitorServiceOptions): MonitorService {
   const { scope, inbox } = options
   const clock = scope.clock
@@ -193,12 +200,17 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     let link = ''
     stops.push(
       options.managedEngine.watch((state) => {
-        if (state.link !== link && (state.link === 'restarting' || state.link === 'failed'))
+        // 没就绪过的起不来（含被引擎锁拒掉）不推：人就在屏幕前，或者那台引擎归看护进程
+        if (
+          options.managedEngine?.managed() &&
+          state.link !== link &&
+          (state.link === 'restarting' || state.link === 'failed')
+        )
           events.append({
             tier: 'notice',
             code: 'engine.restart',
             subject: state.link === 'failed' ? '引擎停了，没能重新拉起' : '引擎异常退出，正在重新拉起',
-            detail: (state.reason ?? '').slice(-300),
+            detail: redactReason(state.reason ?? '').slice(-300),
           })
         link = state.link
       }),

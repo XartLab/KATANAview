@@ -272,7 +272,7 @@ export function createProductionSources({
   const closeSources = sources.close
   let farewell: Promise<void> | undefined
   sources.close = () => {
-    if (engineProcess.managed()) farewell = monitor?.engineClosing()
+    if (engineProcess.running()) farewell = monitor?.engineClosing()
     bitMarket.dispose()
     bit.close()
     qmt.close()
