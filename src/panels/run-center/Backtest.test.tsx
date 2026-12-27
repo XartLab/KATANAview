@@ -144,7 +144,7 @@ describe('参数扫描', () => {
     for (const piece of ['g1', '数据第一天', '2025-02-03', 'kc-run-runs-bad']) expect(out).toContain(piece)
   })
 
-  it('失败的组只写原因；两种资金费写法各带单位；带样本外', () => {
+  it('失败的组只写原因；资金费按计价币；带样本外', () => {
     const out = renderToStaticMarkup(
       <GridDetail
         doc={{
@@ -156,8 +156,7 @@ describe('参数扫描', () => {
               trial_id: 'b',
               status: 'ok',
               params: { n: 10 },
-              metrics: { total_return: 0.1 },
-              costs: { turnover: 4, fees_and_slippage: 0.003, funding: -0.005 },
+              metrics: { total_return: 0.1, turnover: 4, fees_and_slippage: 0.003 },
             },
             {
               trial_id: 'c',
@@ -172,7 +171,15 @@ describe('参数扫描', () => {
         }}
       />,
     )
-    for (const piece of ['跑失败：至少 2', '4.00 倍', '0.30%', '本金的 -0.50%', '-3.5（计价币）', '10000', '-0.70%'])
+    for (const piece of [
+      '跑失败：至少 2',
+      '4.00 倍',
+      '0.30%',
+      '-3.5（计价币）',
+      '样本外合计只用来检验',
+      '10000',
+      '-0.70%',
+    ])
       expect(out).toContain(piece)
     expect(out).not.toContain('90.00%')
   })

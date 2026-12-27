@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 参数扫描记录：`katana backtest grid list / get`（k-atana#4060，契约 contracts/backtest/grid.v1.schema.json）。
+// 参数扫描记录：`katana backtest grid list / get`（k-atana#4060/#4061，契约 contracts/backtest/grid.v1.schema.json）。
 // 只看不起扫描；这里只排版，数字全是引擎给的。
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
@@ -85,7 +85,7 @@ export function GridDetail({ doc }: { doc: Obj }) {
   const to = text(doc.to)
   const taker = percent(typeof costs.taker === 'string' ? Number(costs.taker) : null)
   const slippage = text(costs.slippage_bps)
-  // 本金只有新版引擎（k-atana#4061）逐组给
+  // k-atana#4061 之前存下的网格没有逐组本金
   const hasCapital = trials.some((trial) => trial.capital !== undefined)
   const columns = hasCapital ? 10 : 9
   const walk = doc.walk_forward === undefined ? null : obj(doc.walk_forward)
@@ -93,17 +93,12 @@ export function GridDetail({ doc }: { doc: Obj }) {
     const count = ratio(value)
     return typeof value === 'number' ? t`${count} 倍` : '—'
   }
-  /** 两种写法：#4061 起是单次回测同款的 funding（计价币）；之前是 costs.funding（占本金的小数）。 */
+  /** 和单次回测同款：funding.total，计价币，正数是收到。 */
   const funding = (trial: Obj) => {
     const total = obj(trial.funding).total
-    if (typeof total === 'number') {
-      const amount = num(total)
-      return t`${amount}（计价币）`
-    }
-    const share = obj(trial.costs).funding
-    if (typeof share !== 'number') return '—'
-    const part = percent(share)
-    return t`本金的 ${part}`
+    if (typeof total !== 'number') return '—'
+    const amount = num(total)
+    return t`${amount}（计价币）`
   }
   return (
     <>
@@ -116,7 +111,7 @@ export function GridDetail({ doc }: { doc: Obj }) {
         {walk === null ? (
           <Trans>历史回测结果。没有跑滚动样本外，从这些组里挑最好的会高估。</Trans>
         ) : (
-          <Trans>历史回测结果。逐组的数是样本内的，挑参数看下面的样本外合计。</Trans>
+          <Trans>历史回测结果。参数按样本内挑，样本外合计只用来检验。</Trans>
         )}
       </p>
       <table className="kc-run-runs" aria-label={t`逐组结果`}>
@@ -148,14 +143,13 @@ export function GridDetail({ doc }: { doc: Obj }) {
               )
             }
             const metrics = obj(trial.metrics)
-            const paid = obj(trial.costs)
             return (
               <tr key={text(trial.trial_id)}>
                 <td>{paramsText(trial.params)}</td>
                 <td>{percent(metrics.total_return)}</td>
                 <td>{percent(metrics.cagr)}</td>
-                <td>{times(metrics.turnover ?? paid.turnover)}</td>
-                <td>{percent(metrics.fees_and_slippage ?? paid.fees_and_slippage)}</td>
+                <td>{times(metrics.turnover)}</td>
+                <td>{percent(metrics.fees_and_slippage)}</td>
                 <td>{funding(trial)}</td>
                 {hasCapital && <td>{text(trial.capital)}</td>}
                 <td>{percent(metrics.max_drawdown)}</td>

@@ -1503,12 +1503,12 @@ msgid "历史回测结果，不是预期收益。横线是引擎没给这一项�
 msgstr "Historical backtest results, not expected returns. A dash means the engine did not report that value."
 
 #: src/panels/run-center/BacktestGrids.tsx
-msgid "历史回测结果。没有跑滚动样本外，从这些组里挑最好的会高估。"
-msgstr "Historical backtest results. No walk-forward test was run, so picking the best of these overstates performance."
+msgid "历史回测结果。参数按样本内挑，样本外合计只用来检验。"
+msgstr "Historical backtest results. Parameters are picked in-sample; the out-of-sample total is only a check."
 
 #: src/panels/run-center/BacktestGrids.tsx
-msgid "历史回测结果。逐组的数是样本内的，挑参数看下面的样本外合计。"
-msgstr "Historical backtest results. Per-combination numbers are in-sample; judge by the out-of-sample total below."
+msgid "历史回测结果。没有跑滚动样本外，从这些组里挑最好的会高估。"
+msgstr "Historical backtest results. No walk-forward test was run, so picking the best of these overstates performance."
 
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -3948,10 +3948,6 @@ msgstr "Local service drawdown line"
 #: src/panels/run-center/watch-model.ts
 msgid "本机的额度档案读不出来"
 msgstr "the local budget file cannot be read"
-
-#: src/panels/run-center/BacktestGrids.tsx
-msgid "本金的 {part}"
-msgstr "{part} of capital"
 
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
