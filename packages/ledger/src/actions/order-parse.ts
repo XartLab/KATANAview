@@ -14,12 +14,7 @@ import {
   type OrderType,
 } from '../types.ts'
 import { MAX_NOTE, MAX_ID, type ActionContext } from './types.ts'
-import {
-  isRecord,
-  text,
-  optText,
-  isAdapter,
-} from './helpers.ts'
+import { isRecord, text, optText, isAdapter } from './helpers.ts'
 
 export function exitOf(value: unknown): ExitMark | undefined {
   const mark = value as ExitMark | null
@@ -148,8 +143,7 @@ export function parseOrder(
       message: '{where}：exit 要写明是止盈还是止损、是不是保护单',
       values: { where },
     }
-  const ocoGroupId =
-    input.ocoGroupId === undefined || input.ocoGroupId === null ? null : text(input.ocoGroupId, MAX_ID)
+  const ocoGroupId = input.ocoGroupId === undefined || input.ocoGroupId === null ? null : text(input.ocoGroupId, MAX_ID)
   if (ocoGroupId === null && input.ocoGroupId !== undefined && input.ocoGroupId !== null)
     return /*i18n*/ {
       id: 'ledger.order.badOcoGroupId',
@@ -202,4 +196,3 @@ export function parseOrder(
     comment: comment ?? '',
   }
 }
-

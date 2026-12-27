@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { at } from '../at.ts'
 import { type ExitMark } from '../legs.ts'
 import {
   type AccountSnapshot,
@@ -43,8 +42,6 @@ import {
 export const MAX_ROWS = 100_000
 export const MAX_ACCOUNTS = 100
 export const MAX_NAME = 64
-/** 标签（错误类型）名字的字数上限（界面的输入框用同一个数）。 */
-export const MAX_TAG_NAME = MAX_NAME
 export const MAX_NOTE = 500
 export const MAX_PLAYBOOKS = 200
 export const MAX_TAGS = 200

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isMessage } from '../message.ts'
 import { normalize, parseDec } from '../num.ts'
-import { at } from '../at.ts'
 import {
   MARGIN_MODES,
   type BitSnapshot,
@@ -17,12 +16,7 @@ import {
   type PaperMeta,
   type ReplayMeta,
 } from '../types.ts'
-import {
-  MAX_ROWS,
-  MAX_ID,
-  MAX_MARGIN_SETTINGS,
-  MAX_LEVERAGE,
-} from './types.ts'
+import { MAX_ROWS, MAX_ID, MAX_MARGIN_SETTINGS, MAX_LEVERAGE } from './types.ts'
 import { isTime, isRecord, text } from './helpers.ts'
 
 export function bitSnapshotFrom(value: unknown): BitSnapshot | null {
@@ -349,4 +343,3 @@ export function paperMetaFrom(value: unknown): PaperMeta | Message {
     lastResetAt,
   }
 }
-
