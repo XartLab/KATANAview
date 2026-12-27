@@ -236,7 +236,10 @@ describe('手动保存与没有 Web Locks 的环境', () => {
       expect(stored.map((item) => item.id).sort()).toEqual([first, 'ws-b', 'c1', 'c2', 'c3'].sort())
       for (const item of stored) {
         const [layer] = item.layout.panes[0].widgets[0].config.layers
-        expect([layer.params, layer.script, layer.before?.script]).toEqual([{ x: 2 }, layer.script, layer.script])
+        const script = expect.stringMatching(
+          item.id === first ? `^indicator\\("${first}"\\)[^]*x{150}$` : /^indicator\("ws-b"\)[^]*x{150}$/,
+        )
+        expect(layer).toMatchObject({ params: { x: 2 }, script, before: { script } })
       }
     },
   )
