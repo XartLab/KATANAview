@@ -173,6 +173,9 @@ pub struct Broker {
     consecutive_loss_days: usize,
     /// The time zone the trading days are counted in (the exchange's).
     pub zone: Option<&'static str>,
+    /// The market price the strategy is being run at (not a fill's price, which slippage moves): what
+    /// the open trades are valued at when the account is checked for ruin.
+    mark: f64,
     /// Set once the equity reached zero: nothing is opened after it.
     ruin: Option<Ruin>,
     rejected: Vec<RejectedEntry>,
@@ -198,6 +201,7 @@ impl Broker {
             day: None,
             consecutive_loss_days: 0,
             zone: None,
+            mark: 0.0,
             ruin: None,
             rejected: Vec::new(),
             quantity_step: DEFAULT_QUANTITY_STEP,
@@ -260,6 +264,20 @@ impl Broker {
         let equity = self.equity(close);
         self.equity_curve.push(equity);
         self.extremes.include(equity);
+    }
+
+    /// Ends the bar: its equity is recorded after every fill, and a risk rule's close made at the bar's
+    /// end counts too, so when one fired the bar's point (and the extremes) are recorded again.
+    pub fn finish_bar(&mut self, bar: &Kline, bar_index: usize, mintick: f64) {
+        let before = self.extremes;
+        self.record_equity(bar.close);
+        let trades = self.closed_trades.len();
+        self.check_risk(bar, bar_index, mintick);
+        if self.closed_trades.len() != trades {
+            self.extremes = before;
+            self.equity_curve.pop();
+            self.record_equity(bar.close);
+        }
     }
 
     /// The equity curve's extremes up to the bar being run, whose equity at `price` is not recorded
@@ -395,6 +413,7 @@ impl Broker {
     /// Stops the strategy when the equity at `price` is zero or less: everything closes there and
     /// nothing opens afterwards. Returns whether the strategy has stopped.
     fn check_ruin(&mut self, price: f64, context: &BarContext) -> bool {
+        self.mark = price;
         if self.ruin.is_some() {
             return true;
         }
@@ -432,6 +451,7 @@ impl Broker {
 
     /// The checks at a price the bar's path passes through: ruin first, then a margin call.
     fn at_vertex(&mut self, price: f64, context: &BarContext) -> bool {
+        self.mark = price;
         if self.check_ruin(price, context) {
             return true;
         }
@@ -490,6 +510,7 @@ impl Broker {
         if self.ruin.is_some() {
             return;
         }
+        self.mark = bar.close;
         let equity = self.equity(bar.close);
         let Some(day) = self.day.as_mut() else {
             return;
@@ -668,6 +689,7 @@ impl Broker {
     }
 
     fn fill_market_orders(&mut self, price: f64, context: &BarContext) {
+        self.mark = price;
         let mut market: Vec<Order> = self
             .orders
             .iter()
@@ -982,7 +1004,9 @@ impl Broker {
         context: &BarContext,
     ) -> bool {
         let closed = self.settle(selects, quantity, price, exit_id, exit_comment, context);
-        self.check_ruin(price, context);
+        // What is left is worth the market price, not the (slipped) price this part filled at.
+        let mark = if self.mark > 0.0 { self.mark } else { price };
+        self.check_ruin(mark, context);
         closed
     }
 
@@ -1130,6 +1154,7 @@ impl Broker {
     }
 
     fn apply(&mut self, trigger: Trigger, context: &BarContext) {
+        self.mark = trigger.price;
         match trigger.action {
             TriggerAction::Activate(order) => {
                 if let Some(index) = self

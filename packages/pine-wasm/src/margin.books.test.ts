@@ -165,6 +165,88 @@ describe('审查的五个原例', () => {
   })
 })
 
+describe('第二轮审查的三条原例', () => {
+  it('1 部分平仓带滑点：剩下的仓位按行情价估，不按带滑点的成交价估，不会误判亏光', async () => {
+    const strategy = await run(
+      [
+        '//@version=6',
+        'strategy("t", initial_capital=1000, margin_long=0, margin_short=0, slippage=10)',
+        'if bar_index == 0',
+        '    strategy.entry("L", strategy.long, 50)',
+        'if bar_index == 1',
+        '    strategy.close("L", qty=1)',
+        '',
+      ].join('\n'),
+      [100, 100, 80.15, 100],
+    )
+    expect(strategy.ruin).toBeNull()
+    expect(last(strategy)).toBeCloseTo(975.05, 1)
+  })
+
+  it('2 风控平仓在记权益之后：这一根的权益点要重记，扣掉平仓手续费', async () => {
+    const strategy = await run(
+      [
+        '//@version=6',
+        'strategy("t", initial_capital=1000, margin_long=20, commission_type=strategy.commission.percent, commission_value=0.1)',
+        'strategy.risk.max_intraday_filled_orders(2)',
+        'if bar_index == 0',
+        '    strategy.entry("L", strategy.long, 50)',
+        '',
+      ].join('\n'),
+      [100, [100, 103, 98, 102]],
+    )
+    expect(strategy.open_profit).toBe(0)
+    expect(last(strategy)).toBeCloseTo(1000 + net(strategy), 6)
+  })
+
+  it('2 风控平仓亏穿本金的那一根：权益点是 0，不是平仓前的 2.5', async () => {
+    const strategy = await run(
+      [
+        '//@version=6',
+        'strategy("t", initial_capital=1000, margin_long=0, margin_short=0, commission_type=strategy.commission.percent, commission_value=0.1)',
+        'strategy.risk.max_drawdown(20, strategy.percent_of_equity)',
+        'if bar_index == 0',
+        '    strategy.entry("L", strategy.long, 50)',
+        '',
+      ].join('\n'),
+      [100, 100, 80.15, 105],
+    )
+    expect(strategy.ruin?.bar).toBe(2)
+    expect(strategy.equity[2]).toBeCloseTo(0, 9)
+  })
+
+  it('3 math.* 的具名参数按名字对位，不按写的顺序；认不出的名字警告，不硬套', async () => {
+    const script = (margin: string) =>
+      `//@version=6\nstrategy("t", initial_capital=1000, margin_long=${margin})\nif bar_index == 0\n    strategy.entry("L", strategy.long, 5)\n`
+    for (const [margin, want] of [
+      ['math.round(precision=1, number=20.04)', 20],
+      ['math.round(20.04, precision=1)', 20],
+      ['math.pow(exponent=2, base=3)', 9],
+      ['math.max(number1=5, number0=20)', 20],
+      ['math.abs(number=-20)', 20],
+    ] as const) {
+      const result = await execute(script(margin), [100, 100, 101])
+      expect(result.strategy!.margin.long, margin).toBe(want)
+      expect(
+        result.warnings.filter((item) => item.code === 'PINE7010'),
+        margin,
+      ).toHaveLength(0)
+    }
+    for (const margin of [
+      'math.round(num=20.04)',
+      'math.round(number=20, number=30)',
+      'math.max(number0=1, number2=5)',
+    ]) {
+      const result = await execute(script(margin), [100, 100, 101])
+      expect(result.strategy!.margin.long, margin).toBe(100)
+      expect(
+        result.warnings.some((item) => item.code === 'PINE7010' && item.message.includes("'margin_long'")),
+        margin,
+      ).toBe(true)
+    }
+  })
+})
+
 function generator(seed: number) {
   let state = seed >>> 0
   return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -198,11 +280,13 @@ describe('账本不变量：风控平仓、反手、手续费、margin 0/20/100 
         ', margin_long=20, margin_short=20',
         ', margin_long=100, margin_short=100',
       ])
-      const commission = pick([
-        '',
-        ', commission_type=strategy.commission.percent, commission_value=0.1',
-        ', commission_type=strategy.commission.cash_per_order, commission_value=3',
-      ])
+      const commissionKind = pick(['none', 'percent', 'order'] as const)
+      const commission = {
+        none: '',
+        percent: ', commission_type=strategy.commission.percent, commission_value=0.1',
+        order: ', commission_type=strategy.commission.cash_per_order, commission_value=3',
+      }[commissionKind]
+      const slippage = pick(['', ', slippage=8'])
       const quantity = pick([
         'default_qty_type=strategy.percent_of_equity, default_qty_value=' + pick([30, 100, 300, 900]),
         'default_qty_type=strategy.fixed, default_qty_value=' + pick([1, 6, 40]),
@@ -215,7 +299,7 @@ describe('账本不变量：风控平仓、反手、手续费、margin 0/20/100 
       ])
       const source = [
         '//@version=6',
-        `strategy("r", initial_capital=1000, ${quantity}, pyramiding=${pick([1, 3])}${commission}${margin})`,
+        `strategy("r", initial_capital=1000, ${quantity}, pyramiding=${pick([1, 3])}${commission}${slippage}${margin})`,
         risk,
         `var acts = array.from(${actions.join(', ')})`,
         'act = array.get(acts, bar_index)',
@@ -258,6 +342,25 @@ describe('账本不变量：风控平仓、反手、手续费、margin 0/20/100 
           where,
         ).toBe(true)
         expect(total, where).toBeCloseTo(-1000, 5)
+      }
+      // 每一根的权益点 = 本金 + 到这一根为止已平的盈亏 + 这一根收盘还开着的仓位的浮盈（扣进场手续费）。
+      // 按每笔进场手续费能从交易行算出来的（没手续费、按比例）逐根断言，按单收费的只在空仓的根断言。
+      for (let at = 0; at < count; at++) {
+        const realized = strategy.trades
+          .filter((trade) => trade.exit_bar !== null && trade.exit_bar <= at)
+          .reduce((sum, trade) => sum + trade.profit, 0)
+        const open = strategy.trades.filter(
+          (trade) => trade.entry_bar <= at && (trade.exit_bar === null || trade.exit_bar > at),
+        )
+        if (commissionKind === 'order' && open.length > 0) continue
+        const floating = open.reduce((sum, trade) => {
+          const entryFee = commissionKind === 'percent' ? (trade.quantity * trade.entry_price * 0.1) / 100 : 0
+          return sum + (list[at]![3] - trade.entry_price) * (trade.long ? 1 : -1) * trade.quantity - entryFee
+        }, 0)
+        expect(equity[at], `${where} bar ${at}`).toBeCloseTo(
+          strategy.ruin && at >= strategy.ruin.bar ? 0 : 1000 + realized + floating,
+          5,
+        )
       }
       // 每笔交易的最大浮盈浮亏只算到它离场：浮盈不超过「最好价 - 进场价」的量，浮亏同理，且都是正数。
       for (const trade of closed(strategy)) {

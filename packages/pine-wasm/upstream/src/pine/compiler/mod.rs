@@ -627,11 +627,8 @@ pub(super) fn constant_value(
         Expression::Call {
             name, arguments, ..
         } if is_constant_math(name) => {
-            let values: Option<Vec<RuntimeValue>> = arguments
-                .iter()
-                .map(|argument| constant_value(&argument.value, environment))
-                .collect();
-            match builtins::math::call(name, &values?, 0.0) {
+            let values = math_arguments(name, arguments, environment)?;
+            match builtins::math::call(name, &values, 0.0) {
                 RuntimeValue::Na => None,
                 value => Some(value),
             }
@@ -653,6 +650,57 @@ fn is_constant_math(name: &str) -> bool {
     name.starts_with("math.")
         && !matches!(name, "math.random" | "math.round_to_mintick" | "math.sum")
         && builtins::math::SUPPORTED.contains(&name)
+}
+
+/// The parameter names of a `math.*` function, in order. `None` for the ones that take any number
+/// of arguments named `number0`, `number1`, ...
+fn math_parameters(name: &str) -> Option<&'static [&'static str]> {
+    Some(match name {
+        "math.round" => &["number", "precision"],
+        "math.pow" => &["base", "exponent"],
+        "math.todegrees" => &["radians"],
+        "math.toradians" => &["degrees"],
+        "math.max" | "math.min" | "math.avg" => return None,
+        _ => &["number"],
+    })
+}
+
+/// A `math.*` call's arguments in parameter order: a named one goes where its name says (not where it
+/// is written). An unknown or repeated name, or a gap, gives `None`: the call is not computed.
+fn math_arguments(
+    name: &str,
+    arguments: &[Argument],
+    environment: &HashMap<String, RuntimeValue>,
+) -> Option<Vec<RuntimeValue>> {
+    let parameters = math_parameters(name);
+    let mut slots: Vec<Option<RuntimeValue>> = Vec::new();
+    let mut next = 0;
+    for argument in arguments {
+        let value = constant_value(&argument.value, environment)?;
+        let index = match argument.name.as_deref() {
+            None => {
+                next += 1;
+                next - 1
+            }
+            Some(given) => match parameters {
+                Some(list) => list.iter().position(|parameter| *parameter == given)?,
+                None => given.strip_prefix("number")?.parse().ok()?,
+            },
+        };
+        if index >= 16 {
+            return None;
+        }
+        if slots.len() <= index {
+            slots.resize(index + 1, None);
+        }
+        if slots[index].replace(value).is_some() {
+            return None;
+        }
+    }
+    if parameters.is_some_and(|list| slots.len() > list.len()) {
+        return None;
+    }
+    slots.into_iter().collect()
 }
 
 fn constant_timestamp(

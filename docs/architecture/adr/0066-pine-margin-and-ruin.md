@@ -31,6 +31,9 @@ Pine 策略在 `packages/pine-wasm` 的引擎里撮合。引擎没有保证金�
 8. **`strategy()` 的参数在编译期算**（第 4 条）：`initial_capital`、`default_qty_type`、`default_qty_value`、`commission_type`、`commission_value`、`slippage`、`pyramiding`、`margin_long`、`margin_short`、`currency`、`process_orders_on_close`、`calc_on_every_tick` 都走同一条路：字面量、脚本里不重新赋值的常量、`math.*`（纯函数，不含 `random`、`round_to_mintick`、`sum`）、`input.*` 的默认值（只在编译时读一次，之后在界面上改这个输入不会改这些设置）及它们算出来的表达式。算不出、类型不对或超出范围的，给 PINE7010 警告，写明用默认值，不再静默。以前 `initial_capital`、`commission_value` 等也是静默忽略，现在一起纳入。
 9. **Margin call 的成交算进日内成交次数**（第 5 条）：`max_intraday_filled_orders` 把强平那一单算作一次成交。
 
+10. **判亏光按行情价估剩余仓位**（第二轮审查 1）：`Broker` 记着当前的行情价（`mark`，端点价、触发价、K 线收盘），`close` 记完账后用它判亏光；成交价带的滑点只进成交那一部分的盈亏，不用来给剩下的仓位估值。
+11. **每根 K 线的权益点在这一根所有成交和风控平仓之后记**（第二轮审查 2）：`Broker::finish_bar` 先记权益、再查风控，风控平了仓就把这一根的权益点和极值重记。随机测试对每一根断言「权益 = 本金 + 到这一根已平盈亏 + 这一根收盘还开着的仓位的浮盈」（含风控平仓、手续费、滑点）。
+12. **编译期求值的具名参数按名字对位**（第二轮审查 3）：`math.*` 的参数名表在 `compiler/mod.rs`（`round(number, precision)`、`pow(base, exponent)`、`max/min/avg(number0, number1, …)`、其余 `number`、`todegrees(radians)`、`toradians(degrees)`）；认不出的名字、重复、缺位都不算，`strategy()` 的参数给 PINE7010 警告。直接内联 `input.int(20, "M")` 当参数仍算不出（求值覆盖不足），会警告并用默认值。
 ## 查不到官方确定说法、我们自己定的
 
 | 事 | 我们怎么定 | 为什么 |
