@@ -19,7 +19,7 @@ const MARGIN_CALL = 'Margin call'
 const RUINED = 'Ruined'
 
 const exitReason = (id: string | null): BacktestExitReason | undefined =>
-  id === MARGIN_CALL ? 'margin-call' : id === RUINED ? 'ruined' : undefined
+  id === MARGIN_CALL ? 'margin-call' : id === RUINED ? 'ruined' : id?.startsWith(CLOSE_ENTRY) ? 'signal' : undefined
 
 export type PineBacktest = { result: BacktestResult; signals: string[] }
 
@@ -42,6 +42,8 @@ export function toBacktest(strategy: PineStrategy): PineBacktest {
     side: trade.long ? 'long' : 'short',
     signal: index(trade.entry_id),
     exitSignal: exitName(trade.exit_id),
+    ...(trade.entry_comment ? { entryComment: trade.entry_comment } : {}),
+    ...(trade.exit_comment ? { exitComment: trade.exit_comment } : {}),
     ...(exitReason(trade.exit_id) ? { exitReason: exitReason(trade.exit_id)! } : {}),
     entryBar: trade.entry_bar,
     entryTime: trade.entry_time,
@@ -92,6 +94,7 @@ export function toBacktest(strategy: PineStrategy): PineBacktest {
   return {
     result: {
       trades,
+      ...(strategy.pending?.length ? { pending: strategy.pending } : {}),
       fills,
       equity,
       skipped,

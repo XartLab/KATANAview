@@ -7,7 +7,7 @@ import { backtestPine } from '../../../analysis/pine/study'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { pineCosts } from '../../../analysis/pine/costs'
 import { isPerpetual, resolveCosts } from '../../kit/order/backtest-costs'
-import type { BacktestCosts } from '../../kit/order/backtest-setup'
+import { backtestSetup, pineCostKey } from '../../kit/order/backtest-setup'
 import { askedFor } from '../../kit/order/current-report'
 import {
   calendarOf,
@@ -31,7 +31,6 @@ export function PineStrategyOverlay({
   symbol,
   tick,
   feed,
-  costs: saved,
 }: {
   api: ChartApi | null
   ctx: PanelContext
@@ -39,8 +38,6 @@ export function PineStrategyOverlay({
   /** 最小价位；不知道是 0。 */
   tick: number
   feed: BacktestFeed
-  /** 用户给这个品种改过的成本。 */
-  costs: BacktestCosts | undefined
 }) {
   const chartId = ctx.instance.id
   const resolved = useResolvedSymbol(symbol, chartId)
@@ -48,9 +45,10 @@ export function PineStrategyOverlay({
   const calendar = calendarOf(resolved.state === 'ready' ? resolved.instrument : null)
   const cadence = intervalCadence(chartFrame(ctx.settings))
   const layers = ctx.instance.config.layers
-  const wanted = useMemo(() => pineStrategyLayers(layers), [layers])
+  const wanted = useMemo(() => pineStrategyLayers(layers, true), [layers])
   const { data, error } = feed
-  const costsKey = JSON.stringify([saved?.commission, saved?.slippage])
+  const edits = backtestSetup(ctx.settings).costs
+  const costsKey = JSON.stringify(wanted.map(({ layer }) => edits[pineCostKey(symbol, layer.id)]))
 
   useEffect(() => {
     pruneStrategyRuns(chartId, 'pine', new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
@@ -72,14 +70,21 @@ export function PineStrategyOverlay({
     const { bars } = data
     void Promise.all(
       wanted.map(async (item) => {
+        const saved = edits[pineCostKey(symbol, item.layer.id)]
         const settingsKey = JSON.stringify([item.source, item.layer.params, data.key])
         const costs = resolveCosts(symbol, pineCosts(item.source), saved)
         const base: Omit<StrategyRun, 'status'> = {
           ...identity(item),
           settingsKey,
-          configKey: JSON.stringify([settingsKey, costsKey]),
+          configKey: JSON.stringify([settingsKey, saved]),
           asked: askedFor(item.layer, saved, 'pine'),
-          costs: { ...costs, funding: isPerpetual(symbol) ? 'engine' : 'none' },
+          costs: {
+            ...costs,
+            ...(saved?.mode && saved.commission !== undefined
+              ? { commission: null, fixed: { mode: saved.mode, amount: saved.commission } }
+              : {}),
+            funding: isPerpetual(symbol) ? 'engine' : 'none',
+          },
           ...(costs.slippage === null ? {} : { slippage: { ticks: costs.slippage, tick: tickText(tick) } }),
           calendar,
           cadence,
@@ -95,9 +100,12 @@ export function PineStrategyOverlay({
         startStrategyRun(base)
         // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
         const change = {
+          capital: saved?.capital,
+          mode: saved?.mode,
           ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
           ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
         }
+        const started = performance.now()
         const reply = await backtestPine(item.source, item.layer.params, bars, tick, change)
         if (stopped) return
         if (!reply.ok) {
@@ -108,6 +116,7 @@ export function PineStrategyOverlay({
         const { result, signals } = toBacktest(strategy)
         const done: StrategyRun = {
           ...base,
+          elapsedMs: performance.now() - started,
           title,
           initialCapital: strategy.initial_capital,
           signals,
@@ -118,6 +127,8 @@ export function PineStrategyOverlay({
         // 改之前的那份按现在的成本跑，差别只来自改动。脚本里用变量写的成本读不出数，照它自己的。
         if (before?.script && declaresStrategy(before.script))
           void backtestPine(before.script, before.params, bars, tick, {
+            capital: saved?.capital,
+            mode: saved?.mode,
             ...(costs.commission === null ? {} : { commission: costs.commission }),
             ...(costs.slippage === null ? {} : { slippage: costs.slippage }),
           }).then((earlier) => {

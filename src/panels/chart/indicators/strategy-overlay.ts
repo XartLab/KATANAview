@@ -8,6 +8,7 @@ import { parseFrame } from '@katanaview/market/frames'
 import type { Layer } from '../../kit/types'
 import { publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import type { TradeFocus } from '../../kit/order/trade-focus'
+import { CLUSTER_THRESHOLD, type MarkerStyle } from '../../kit/order/tester-view'
 import { pineSource } from './studies'
 
 // 图上脚本策略（StrategyOverlay）的纯逻辑：哪些图层是策略、成交怎么画成序列标记。
@@ -31,10 +32,10 @@ export function intervalCadence(timeFrame: string | null): 'intraday' | 'daily' 
   return frame.unit === 'W' || frame.unit === 'MN' ? 'coarse' : frame.unit === 'D' ? 'daily' : 'intraday'
 }
 
-/** 没隐藏、声明里写了 strategy 的脚本图层。 */
-export function strategyLayers(layers: readonly Layer[]): StrategyLayer[] {
+/** 报告保留隐藏的策略页签；回放与绘图只看可见层。 */
+export function strategyLayers(layers: readonly Layer[], includeHidden = false): StrategyLayer[] {
   return layers.flatMap((layer) => {
-    if (layer.ref !== SCRIPT_REF || layer.hidden || !layer.script) return []
+    if (layer.ref !== SCRIPT_REF || (!includeHidden && layer.hidden) || !layer.script) return []
     const check = parseScript(layer.script)
     return check.ok && check.definition.strategy
       ? [{ layer, definition: check.definition as StrategyLayer['definition'] }]
@@ -42,10 +43,12 @@ export function strategyLayers(layers: readonly Layer[]): StrategyLayer[] {
   })
 }
 
-/** 没隐藏、声明里写了 strategy() 的 Pine 图层。 */
-export function pineStrategyLayers(layers: readonly Layer[]): { layer: Layer; source: string }[] {
+export function pineStrategyLayers(
+  layers: readonly Layer[],
+  includeHidden = false,
+): { layer: Layer; source: string }[] {
   return layers.flatMap((layer) => {
-    const source = layer.hidden ? undefined : pineSource(layer)
+    const source = !includeHidden && layer.hidden ? undefined : pineSource(layer)
     return source !== undefined && declaresStrategy(source) ? [{ layer, source }] : []
   })
 }
@@ -95,9 +98,6 @@ export function backtestArrow(
   }
 }
 
-// OpenMarket Reading the Tester「On the chart」（#637，2026-12-27）：超过 150 笔已平交易才聚合。
-const CLUSTER_THRESHOLD = 150
-
 const closedBy = (trade: BacktestTrade, until: number) =>
   !trade.open && trade.exitTime !== null && trade.exitTime <= until
 
@@ -126,7 +126,7 @@ export function strategyMarkers(
   trades: readonly BacktestTrade[],
   colors: { up: string; down: string },
   until = Number.POSITIVE_INFINITY,
-  style: 'arrow' | 'bubble' | 'badge' = 'arrow',
+  style: MarkerStyle = 'arrow',
 ): SeriesMarker[] {
   const markers: SeriesMarker[] = []
   const clusters = markerClusters(trades, until)

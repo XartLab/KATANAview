@@ -1942,6 +1942,11 @@ msgstr "本机服务的连接里没有这个数据集。"
 msgid "本机服务连上"
 msgstr "本机服务连上"
 
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "本金不足 · {0}"
+msgstr "本金不足 · {0}"
+
 #: src/panels/kit/order/targets.ts
 msgid "权重不能超过 100%"
 msgstr "权重不能超过 100%"
@@ -1974,10 +1979,6 @@ msgstr "板块"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "查看全部 {0, plural, other {# 个合约}}"
 msgstr "查看全部 {0, plural, other {# 个合约}}"
-
-#: src/panels/kit/order/FillNotice.tsx
-msgid "查看回测"
-msgstr "查看回测"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/order/trade-series.ts
@@ -2089,6 +2090,16 @@ msgstr "每 {0} 秒"
 #: src/panels/kit/alerts/alerts.ts
 msgid "每分钟"
 msgstr "每分钟"
+
+#. placeholder {0}: fixed.amount
+#: src/panels/kit/order/use-cost-text.ts
+msgid "每单佣金 {0}"
+msgstr "每单佣金 {0}"
+
+#. placeholder {0}: fixed.amount
+#: src/panels/kit/order/use-cost-text.ts
+msgid "每张佣金 {0}"
+msgstr "每张佣金 {0}"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "每次"

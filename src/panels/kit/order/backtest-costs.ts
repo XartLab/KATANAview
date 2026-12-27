@@ -10,6 +10,7 @@ export type RunCosts = {
   /** 每笔成交额的百分比；null 是脚本自己算的（写成变量，或按张、按笔收），读不出是多少。 */
   commission: number | null
   commissionFrom: From
+  fixed?: { mode: NonNullable<BacktestCosts['mode']>; amount: number }
   /** 跳数；null 同上。 */
   slippage: number | null
   slippageFrom: From

@@ -1942,6 +1942,11 @@ msgstr "No local service connection provides this dataset."
 msgid "本机服务连上"
 msgstr "Local service connected"
 
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "本金不足 · {0}"
+msgstr "Insufficient capital · {0}"
+
 #: src/panels/kit/order/targets.ts
 msgid "权重不能超过 100%"
 msgstr "Weights can't exceed 100%"
@@ -1974,10 +1979,6 @@ msgstr "Sector boards"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "查看全部 {0, plural, other {# 个合约}}"
 msgstr "View all {0, plural, one {# contract} other {# contracts}}"
-
-#: src/panels/kit/order/FillNotice.tsx
-msgid "查看回测"
-msgstr "View backtest"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/order/trade-series.ts
@@ -2089,6 +2090,16 @@ msgstr "Every {0} s"
 #: src/panels/kit/alerts/alerts.ts
 msgid "每分钟"
 msgstr "Every minute"
+
+#. placeholder {0}: fixed.amount
+#: src/panels/kit/order/use-cost-text.ts
+msgid "每单佣金 {0}"
+msgstr "Commission per order {0}"
+
+#. placeholder {0}: fixed.amount
+#: src/panels/kit/order/use-cost-text.ts
+msgid "每张佣金 {0}"
+msgstr "Commission per contract {0}"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "每次"

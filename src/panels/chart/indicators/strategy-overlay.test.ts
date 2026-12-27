@@ -99,7 +99,13 @@ describe('回测成交标记', () => {
   ] as const)('%s 保留空心、开下平上和原成交方向', (style, entryShape, exitShape) => {
     const marks = strategyMarkers('s', [entry, exit], [closed], colors, undefined, style)
     expect(marks).toMatchObject([
-      { shape: entryShape, hollow: true, position: 'belowBar', color: 'green', tooltip: expect.stringContaining('开空') },
+      {
+        shape: entryShape,
+        hollow: true,
+        position: 'belowBar',
+        color: 'green',
+        tooltip: expect.stringContaining('开空'),
+      },
       { shape: exitShape, hollow: true, position: 'aboveBar', color: 'red', tooltip: expect.stringContaining('平空') },
     ])
   })

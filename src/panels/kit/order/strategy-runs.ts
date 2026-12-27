@@ -64,6 +64,7 @@ export type RunSpan = BacktestSpan & { slot: string; capped: boolean; chart: boo
 export type StrategyRun = {
   /** `${图表面板 id}:${图层 id}`。 */
   key: string
+  elapsedMs?: number
   /** 复盘定位允许图表补历史，但必须保持策略和计价设置一致。 */
   configKey?: string
   /** configKey 去掉成本。只换了成本时它不变，报告留着旧的等新的。 */

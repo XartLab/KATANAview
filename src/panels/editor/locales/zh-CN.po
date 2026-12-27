@@ -100,6 +100,10 @@ msgid "新建或选择脚本"
 msgstr "新建或选择脚本"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "更多"
+msgstr "更多"
+
+#: src/panels/editor/EditorBody.tsx
 msgid "未保存"
 msgstr "未保存"
 

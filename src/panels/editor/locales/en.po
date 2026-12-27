@@ -100,6 +100,10 @@ msgid "新建或选择脚本"
 msgstr "Create or select a script"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "更多"
+msgstr "More"
+
+#: src/panels/editor/EditorBody.tsx
 msgid "未保存"
 msgstr "Unsaved"
 

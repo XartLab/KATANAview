@@ -65,9 +65,19 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
         return t`这段时间没有成交，检查入场条件或回测区间`
     }
   }
+  if (onChart)
+    return (
+      <button
+        type="button"
+        className="kc-fill-notice"
+        title={reason()}
+        onClick={() => host.showScriptPanel(chart.id, 'backtest', run.layerId)}
+      >
+        {issue.kind === 'cash' ? t`本金不足 · ${issue.count}` : reason()}
+      </button>
+    )
   return (
     <div className="kc-fill-notice" role="status">
-      {onChart && <strong title={run.title}>{run.title}</strong>}
       {reason()}
       {replacement ? (
         <Button
@@ -82,8 +92,6 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
         <Button size="sm" onClick={edit}>
           {issue.kind === 'cash' ? t`修改下单数量` : t`编辑策略`}
         </Button>
-      ) : onChart ? (
-        <Button size="sm" onClick={() => host.showScriptPanel(chart.id, 'backtest', run.layerId)}>{t`查看回测`}</Button>
       ) : null}
       {failure?.run === run && <span role="alert">{failure.message}</span>}
     </div>

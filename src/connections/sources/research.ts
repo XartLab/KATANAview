@@ -21,6 +21,8 @@ export type BacktestTrade = {
   id: number
   side: 'long' | 'short'
   signal: number
+  entryComment?: string
+  exitComment?: string
   exitSignal: number | null
   entryBar: number
   entryTime: number
@@ -148,6 +150,19 @@ export type BacktestFees = { commissionRate: number; commissionMin: number; stam
 
 export type BacktestResult = {
   trades: BacktestTrade[]
+  pending?: {
+    id: string
+    kind: string
+    long?: boolean
+    quantity?: number
+    limit?: number
+    stop?: number
+    comment?: string
+    from?: string
+    profit?: number
+    loss?: number
+    percent?: number
+  }[]
   fills: BacktestFill[]
   equity: number[]
   skipped: BacktestSkip[]

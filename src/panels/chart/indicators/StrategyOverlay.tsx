@@ -36,7 +36,12 @@ const exampleTitle = (script: string | undefined) => {
 }
 
 /** 改之前的脚本和参数，用现在这份请求重跑：行情、成本、离场规则都一样，差别只来自改动。 */
-async function runBefore({ script = '', params }: LayerVersion, run: StrategyRun, signal: AbortSignal) {
+async function runBefore(
+  { script = '', params }: LayerVersion,
+  run: StrategyRun,
+  signal: AbortSignal,
+  capital?: number,
+) {
   const check = parseScript(script)
   const def = scriptStudy(script)
   if (!check.ok || !check.definition.strategy || !def || !run.request) return
@@ -50,6 +55,7 @@ async function runBefore({ script = '', params }: LayerVersion, run: StrategyRun
       inputs: [...inputValues(definition, resolveInputs(def, params))],
       strategy: {
         ...check.definition.strategy,
+        initial_capital: capital ?? check.definition.strategy.initial_capital,
         commission_percent: strategy.commission_percent,
         slippage_ticks: strategy.slippage_ticks,
       },
@@ -60,7 +66,7 @@ async function runBefore({ script = '', params }: LayerVersion, run: StrategyRun
   publishStrategyRun({
     ...run,
     before: {
-      initialCapital: check.definition.strategy.initial_capital,
+      initialCapital: capital ?? check.definition.strategy.initial_capital,
       status: reply.ok ? { kind: 'done', result: reply.value } : { kind: 'error', message: reply.message },
     },
   })
@@ -86,7 +92,7 @@ export function StrategyOverlay({
 }) {
   const chartId = ctx.instance.id
   const layers = ctx.instance.config.layers
-  const wanted = useMemo(() => strategyLayers(layers), [layers])
+  const wanted = useMemo(() => strategyLayers(layers, true), [layers])
   const tick = tickText(grid ? tickSizeOf(grid) : 0)
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
@@ -128,6 +134,7 @@ export function StrategyOverlay({
           bars,
           strategy: {
             ...definition.strategy,
+            initial_capital: saved?.capital ?? definition.strategy.initial_capital,
             // A 股的费率是交易所规则定的，走 ashare。
             commission_percent: ashare ? 0 : (costs.commission ?? 0),
             slippage_ticks: costs.slippage ?? 0,
@@ -155,7 +162,7 @@ export function StrategyOverlay({
           title: definition.title,
           // 内置示例（脚本没被改过）用指标库里的中文名；用户改过的脚本用它声明的标题。
           titleMessage: exampleTitle(layer.script),
-          initialCapital: definition.strategy.initial_capital,
+          initialCapital: request.strategy.initial_capital,
           signals: definition.strategy.signals,
           times,
           prices,
@@ -170,6 +177,7 @@ export function StrategyOverlay({
           request,
         }
         startStrategyRun(base)
+        const started = performance.now()
         const reply = await research.backtest(request, signal)
         if (signal.aborted) return
         if (!reply.ok) {
@@ -180,9 +188,13 @@ export function StrategyOverlay({
           })
           return
         }
-        const done: StrategyRun = { ...base, status: { kind: 'done', result: reply.value } }
+        const done: StrategyRun = {
+          ...base,
+          elapsedMs: performance.now() - started,
+          status: { kind: 'done', result: reply.value },
+        }
         publishStrategyRun(done)
-        if (layer.before) void runBefore(layer.before, done, signal)
+        if (layer.before) void runBefore(layer.before, done, signal, saved?.capital)
       }),
     )
     return ok

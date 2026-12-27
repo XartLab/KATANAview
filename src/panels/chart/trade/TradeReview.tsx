@@ -57,7 +57,9 @@ export function TradeReview({
       type: 'showRange',
       symbol,
       from: active.entryTime,
-      to: active.exitTime ?? api.mainSeries().bars().at(-1)?.time ?? active.entryTime,
+      to: focus.replay
+        ? (active.exitTime ?? api.mainSeries().bars().at(-1)?.time ?? active.entryTime)
+        : active.entryTime,
     })
   })
   const hasMatch = active !== null

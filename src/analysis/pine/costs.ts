@@ -6,6 +6,7 @@ import { declarationRange, specifiesOrderSize, topLevelArguments, type Argument 
 
 /** strategy() 里这几个参数按位置写时排第几（Pine v5、v6 参考手册的参数顺序，从 0 数）。 */
 const POSITION = {
+  initial_capital: 13,
   default_qty_type: 11,
   default_qty_value: 12,
   slippage: 15,
@@ -40,12 +41,16 @@ export function pineCosts(source: string): { commission: number | 'own' | null; 
 }
 
 /** 换成这几个数；没给的照脚本写的。 */
-export function withPineCosts(source: string, costs: { commission?: number; slippage?: number }): string {
+export function withPineCosts(
+  source: string,
+  costs: { capital?: number; mode?: 'cash_per_order' | 'cash_per_contract'; commission?: number; slippage?: number },
+): string {
   return rewriteStrategy(source, [
+    ...(costs.capital === undefined ? [] : ([['initial_capital', String(costs.capital)]] as [Name, string][])),
     ...(costs.commission === undefined
       ? []
       : ([
-          ['commission_type', PERCENT],
+          ['commission_type', costs.mode ? `strategy.commission.${costs.mode}` : PERCENT],
           ['commission_value', String(costs.commission)],
         ] as [Name, string][])),
     ...(costs.slippage === undefined ? [] : ([['slippage', String(costs.slippage)]] as [Name, string][])),
@@ -73,7 +78,8 @@ function rewriteStrategy(source: string, wanted: [Name, string][], { range, list
   const added: string[] = []
   for (const [name, text] of wanted) {
     const item = find(name)
-    if (item) edits.push({ start: item.start, end: item.end, text })
+    // pine-wasm 只解析具名设置。未命名的位置参数原样保留，在末尾补具名覆盖。
+    if (item?.name) edits.push({ start: item.start, end: item.end, text })
     else added.push(`${name} = ${text}`)
   }
   if (added.length > 0) {
