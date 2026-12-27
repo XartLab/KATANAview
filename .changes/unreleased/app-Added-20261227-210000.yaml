@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Backtest report gets stop-loss/take-profit what-if, Monte Carlo and a monthly heatmap.** The "Stop/take-profit" tab replays the closed trades on their own candles with a stop and a target you type (percent of entry or money per trade) and shows what changed, helped and hurt, an actual-vs-test table, a cumulative P&L curve and a grid of other stop/target pairs; with both off it equals the report. The "Luck and monthly" tab resamples the closed trades with replacement (fixed seed, 1000 runs by default) and plots the distribution of cumulative P&L or max drawdown, then shows year-by-month returns.'
+time: 2026-12-27T21:00:00+08:00

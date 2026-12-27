@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// 蒙特卡洛（回测面板「是本事还是运气」页）。照 NinjaTrader 8 的 Monte Carlo Simulation：
+// https://ninjatrader.com/support/helpguides/nt8/running_a_monte_carlo_simulati.htm（2026-12-27 读）。
+//   M1 有放回随机抽样：把已平仓交易的盈亏随机组合成若干次模拟，每次抽「每次模拟的笔数」笔；
+//   M2 参数：统计量、只看赢/亏/都要、只看多/空/都要、去掉盈利极端值 %、去掉亏损极端值 %、模拟次数、每次的笔数；
+//   M3 图：横轴是「低于纵轴值的模拟占百分之几」，纵轴是统计量，所以是累计分布曲线，不是净值带。
+// 官方页没写模拟次数的默认值；这里默认 1000（用户指定，TradeStation 的 Monte Carlo 默认也是 1000）。
+// 极端值怎么去：官方页只写「去掉盈利（亏损）的极端值百分之几」，我们按金额排序，盈利去最大的、亏损去最亏的，个数向下取整。
+
+/** 固定种子：同一份交易每次出同一张图（用户要求可复现）。数值本身没有含义。 */
+export const MC_SEED = 20260101
+
+export type McTrade = { pnl: number; side: 'long' | 'short' }
+export type McStatistic = 'profit' | 'drawdown'
+export type McFilter = {
+  results: 'all' | 'wins' | 'losses'
+  side: 'all' | 'long' | 'short'
+  dropWinPct: number
+  dropLossPct: number
+}
+
+export function mcPool(trades: readonly McTrade[], filter: McFilter): number[] {
+  const kept = trades.filter(
+    (trade) =>
+      (filter.side === 'all' || trade.side === filter.side) &&
+      (filter.results === 'all' || (filter.results === 'wins' ? trade.pnl > 0 : trade.pnl < 0)),
+  )
+  const drop = (sign: 1 | -1, percent: number) => {
+    const ranked = kept.filter((trade) => trade.pnl * sign > 0).sort((a, b) => b.pnl * sign - a.pnl * sign)
+    const count = Math.floor((Math.max(0, Math.min(100, percent)) / 100) * ranked.length)
+    return new Set(ranked.slice(0, count))
+  }
+  const gone = new Set([...drop(1, filter.dropWinPct), ...drop(-1, filter.dropLossPct)])
+  return kept.filter((trade) => !gone.has(trade)).map((trade) => trade.pnl)
+}
+
+export function sequenceStat(pnls: ArrayLike<number>, statistic: McStatistic): number {
+  let total = 0
+  let peak = 0
+  let drawdown = 0
+  for (let i = 0; i < pnls.length; i += 1) {
+    total += pnls[i]!
+    peak = Math.max(peak, total)
+    drawdown = Math.min(drawdown, total - peak)
+  }
+  return statistic === 'profit' ? total : drawdown
+}
+
+/** mulberry32：小而快的种子随机数。 */
+function random(seed: number) {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** 一片的模拟次数：固定值，所以一口气算和分片算（每片之间让出主线程）结果逐位相同。 */
+export const MC_SLICE = 50
+
+/** 第 index 片（从 0 起）：每片自己的种子由总种子和片号定，片与片互不依赖。 */
+export function mcSlice(
+  pool: readonly number[],
+  options: { simulations: number; trades: number; seed: number; statistic: McStatistic },
+  index: number,
+): Float64Array {
+  const from = index * MC_SLICE
+  const count = Math.max(0, Math.min(MC_SLICE, Math.floor(options.simulations) - from))
+  const out = new Float64Array(count)
+  if (pool.length === 0 || count === 0) return out
+  const next = random(options.seed + Math.imul(index, 0x9e3779b1))
+  const length = Math.max(0, Math.floor(options.trades))
+  const draw = new Float64Array(length)
+  for (let run = 0; run < count; run += 1) {
+    for (let i = 0; i < length; i += 1) draw[i] = pool[Math.floor(next() * pool.length)]!
+    out[run] = sequenceStat(draw, options.statistic)
+  }
+  return out
+}
+
+export const mcSlices = (simulations: number) => Math.max(0, Math.ceil(Math.floor(simulations) / MC_SLICE))
+
+/** 合并各片并升序；池子是空的给空。 */
+export function mcMerge(parts: readonly Float64Array[]): Float64Array {
+  const out = new Float64Array(parts.reduce((total, part) => total + part.length, 0))
+  let at = 0
+  for (const part of parts) {
+    out.set(part, at)
+    at += part.length
+  }
+  return out.sort()
+}
+
+/** 返回升序的统计量，长度是模拟次数；池子是空的给空。 */
+export function mcRun(
+  pool: readonly number[],
+  options: { simulations: number; trades: number; seed: number; statistic: McStatistic },
+): Float64Array {
+  if (pool.length === 0) return new Float64Array()
+  return mcMerge(Array.from({ length: mcSlices(options.simulations) }, (_, index) => mcSlice(pool, options, index)))
+}
+
+/** 升序数组的分位：p 是 0 到 1，返回「有 p 成模拟不高于它」的那个值。 */
+export function mcQuantile(sorted: ArrayLike<number>, p: number): number {
+  if (sorted.length === 0) return 0
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * sorted.length)))]!
+}
+
+/** 图上的点：横轴 0 到 100（低于该值的模拟占百分之几），每 1% 一点。 */
+export function mcCurve(sorted: ArrayLike<number>): { percent: number; value: number }[] {
+  if (sorted.length === 0) return []
+  return Array.from({ length: 101 }, (_, percent) => ({ percent, value: mcQuantile(sorted, percent / 100) }))
+}

@@ -134,6 +134,12 @@ msgstr "{0} ticks × {1}, capped at price limits"
 msgid "{0}（超过 {limit} 根）"
 msgstr "{0} (over {limit} bars)"
 
+#. placeholder {0}: sim.curve[index]!.percent
+#. placeholder {1}: signed(sim.curve[index]!.value)
+#: src/panels/backtest/LuckView.tsx
+msgid "{0}% 的模拟低于 {1}"
+msgstr ""
+
 #. placeholder {0}: fees.commissionRate * 100
 #. placeholder {1}: fees.commissionMin
 #: src/panels/backtest/ConstraintsReport.tsx
@@ -427,6 +433,7 @@ msgstr "Buy and hold: buy in full at the first open and hold to the last close, 
 msgid "亏光"
 msgstr "Wiped out"
 
+#: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/TradingHours.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "亏损"
@@ -519,6 +526,11 @@ msgstr "Est."
 msgid "估算 · 正在重算"
 msgstr "Estimate · rerunning"
 
+#. placeholder {0}: trial.untested
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "估算：只用持仓期间每根 K 线的开高低；同一根里止损止盈都碰到按先止损；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 {0} 笔不测。"
+msgstr ""
+
 #: src/panels/backtest/CostHead.tsx
 msgctxt "tooltip"
 msgid "估算按原来的成交数量换成本。松手后带新成本重跑一遍，数量会跟着权益变，所以可能差一点。"
@@ -555,6 +567,7 @@ msgid "全期收益"
 msgstr "Total return"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "全部"
 msgstr "All"
@@ -577,6 +590,8 @@ msgid "关"
 msgstr "Off"
 
 #: src/panels/backtest/BacktestRules.tsx
+#: src/panels/backtest/ExitTrialView.tsx
+#: src/panels/backtest/LuckView.tsx
 msgctxt "exit rule off"
 msgid "关"
 msgstr "Off"
@@ -597,9 +612,15 @@ msgstr "Max run-up"
 msgid "最大亏损"
 msgstr "Largest loss"
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "最大单笔亏损"
+msgstr "Max single loss"
+
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/BeforeCompare.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/KeptCompare.tsx
+#: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/ProofView.tsx
 #: src/panels/backtest/use-optimize-labels.ts
@@ -619,6 +640,10 @@ msgstr "Max drawdown %"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "最大回撤率 {0}"
 msgstr "Max relative drawdown {0}"
+
+#: src/panels/backtest/LuckView.tsx
+msgid "最大回撤的模拟分布"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "最大回撤额"
@@ -701,6 +726,7 @@ msgstr "Net income"
 #: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/KeptCompare.tsx
 #: src/panels/backtest/TradingHours.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -794,6 +820,14 @@ msgstr "Remove"
 msgid "删掉存的 {0} {1}"
 msgstr "Remove saved {0} {1}"
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "别的止损止盈"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "别的止损止盈（格内是相对实际离场的合计变化，点一格整页换成那一组）"
+msgstr ""
+
 #: src/panels/backtest/OptimizeView.tsx
 msgctxt "column"
 msgid "到"
@@ -855,6 +889,22 @@ msgstr "Stamp duty"
 msgid "原因"
 msgstr "Reason"
 
+#: src/panels/backtest/LuckView.tsx
+msgid "去亏损极端值"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "去掉亏损极端值 %"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "去掉盈利极端值 %"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "去盈利极端值"
+msgstr ""
+
 #: src/panels/backtest/ProofView.tsx
 msgctxt "tooltip"
 msgid "参数不动，拿没参与挑选的一段历史再跑一次"
@@ -887,6 +937,22 @@ msgstr "Parameter ranges"
 msgid "取消"
 msgstr "Cancel"
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "变了什么"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "变化"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "变好"
+msgstr "Better"
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "变差"
+msgstr "Worse"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "口径"
 msgstr "Basis"
@@ -894,6 +960,22 @@ msgstr "Basis"
 #: src/panels/backtest/KeptCompare.tsx
 msgid "只按信号"
 msgstr "Signals only"
+
+#: src/panels/backtest/LuckView.tsx
+msgid "只看亏"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "只看多"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "只看空"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "只看赢"
+msgstr ""
 
 #. placeholder {0}: input.min
 #. placeholder {1}: input.max
@@ -981,6 +1063,10 @@ msgstr "Segment"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "哪个策略"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "回到你的设置"
 msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
@@ -1120,6 +1206,7 @@ msgid "夏普比率"
 msgstr "Sharpe ratio"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/TradingHours.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "多"
@@ -1131,6 +1218,11 @@ msgstr "Long"
 msgid "多 {0} · 空 {1}（{source}）"
 msgstr "Long {0} · Short {1} ({source})"
 
+#: src/panels/backtest/LuckView.tsx
+msgid "多和空"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "多空"
 msgstr "Trade direction"
@@ -1150,6 +1242,18 @@ msgstr "Save to compare"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "孤立"
 msgstr "Isolated"
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "实际"
+msgstr "Actual"
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "实际离场 与 试算"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "害了"
+msgstr ""
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "对数"
@@ -1211,6 +1315,10 @@ msgstr "Closed trades by entry hour · {0}"
 msgid "已重算"
 msgstr "Rerun"
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "帮了"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "平仓"
 msgstr "Close"
@@ -1234,6 +1342,7 @@ msgstr "Avg."
 msgid "平均 ÷ 最好"
 msgstr "Mean ÷ best"
 
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "平均亏损"
 msgstr "Avg. loss"
@@ -1260,6 +1369,7 @@ msgstr "Per day"
 msgid "平均每笔（元）"
 msgstr "Avg per trade (CNY)"
 
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "平均盈利"
 msgstr "Avg. win"
@@ -1271,6 +1381,10 @@ msgstr "Break-even"
 #: src/panels/backtest/CostHead.tsx
 msgid "平衡点没算出来。"
 msgstr "The break-even point could not be computed."
+
+#: src/panels/backtest/LuckView.tsx
+msgid "年 / 月"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -1600,6 +1714,7 @@ msgid "新的一段只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看�
 msgstr "Only {0} trades closed in the new period, fewer than {MIN_SAMPLE_TRADES}, so it says nothing either way."
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "方向"
 msgstr "Side"
@@ -1652,6 +1767,18 @@ msgstr "No closed trades with both an exit time and price."
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "更新到现在"
 msgstr "Update to now"
+
+#: src/panels/backtest/LuckView.tsx
+msgid "月度收益"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "月度收益（%）"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "月收益 %"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
@@ -1845,9 +1972,18 @@ msgstr "Overview"
 msgid "概览读数"
 msgstr "Overview readouts"
 
+#: src/panels/backtest/LuckView.tsx
+msgid "模拟次数"
+msgstr ""
+
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "横轴"
 msgstr "X axis"
+
+#. placeholder {0}: sim.pool
+#: src/panels/backtest/LuckView.tsx
+msgid "横轴：低于纵轴值的模拟占几成。有放回抽样，{0} 笔里每次抽 {drawn} 笔，共 {simulations} 次。"
+msgstr ""
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "次数 / 金额"
@@ -1855,6 +1991,7 @@ msgstr "Count / amount"
 
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/spec.tsx
 msgid "止损"
 msgstr "Stop"
@@ -1865,21 +2002,61 @@ msgctxt "exit reason"
 msgid "止损"
 msgstr "Stop loss"
 
+#. placeholder {0}: cell.stopped
+#. placeholder {1}: cell.targeted
+#. placeholder {2}: cell.kept
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止损 {0} 笔 · 止盈 {1} 笔 · 没碰到 {2} 笔"
+msgstr ""
+
 #. placeholder {0}: exits.stopLossPercent
 #: src/panels/backtest/KeptCompare.tsx
 msgid "止损 {0}%"
 msgstr "Stop loss {0}%"
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止损 / 止盈"
+msgstr ""
+
 #: src/panels/backtest/BacktestRules.tsx
 msgid "止损（持仓成本下方 %）"
 msgstr "Stop loss (% below cost)"
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止损（每笔金额）"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止损（进场价下方 %）"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止损平掉"
+msgstr ""
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "止损止盈"
+msgstr ""
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "止损止盈按持仓成本的百分比：盘中到线按线价，开盘就越过按开盘价（取更差的那个）；同一根两条线都到，止损先走。日线策略在收盘出信号、下一根开盘成交。"
 msgstr "Stop loss and take profit are a percentage of the position cost: touched intraday they fill at the line, gapped through at the open they fill at the open (whichever is worse); if a bar touches both, the stop goes first. Daily strategies signal at the close and fill at the next open."
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止损止盈的单位"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止损止盈试算"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止损止盈逐笔"
+msgstr ""
+
 #: src/panels/backtest/BacktestRules.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/spec.tsx
 msgid "止盈"
 msgstr "Take profit"
@@ -1898,6 +2075,18 @@ msgstr "Take profit {0}%"
 #: src/panels/backtest/BacktestRules.tsx
 msgid "止盈（持仓成本上方 %）"
 msgstr "Take profit (% above cost)"
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止盈（每笔金额）"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止盈（进场价上方 %）"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "止盈平掉"
+msgstr ""
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "正在优化"
@@ -1929,6 +2118,11 @@ msgstr "Recalculating with costs: {0}"
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "正在用同一段行情重跑上一次的…"
 msgstr "Rerunning the previous version on the same bars…"
+
+#. placeholder {0}: pairText(picked)
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "正在看格子里的 {0}"
+msgstr ""
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "正在读取 OKX 品种目录…"
@@ -1968,6 +2162,14 @@ msgstr "Each symbol uses its own commission, slippage and funding. Net P&L and r
 msgid "每平一笔记录一次累计净盈亏"
 msgstr "Cumulative net P&L is recorded each time a trade closes"
 
+#: src/panels/backtest/LuckView.tsx
+msgid "每次模拟的笔数"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "每次笔数"
+msgstr ""
+
 #: src/panels/backtest/CostBreakdown.tsx
 msgctxt "tooltip"
 msgid "每次结算时的持仓 × 当时的价 × 费率，费率为正时多头付；数据来自 OKX"
@@ -1999,6 +2201,10 @@ msgstr "Distribution of gross per trade"
 msgctxt "tooltip"
 msgid "每笔的盈亏除以它的成交额，不扣手续费和滑点；格子近 0 处密、远处疏。未平仓的不在里面。"
 msgstr "Each trade's P&L divided by its turnover, before fees and slippage. Bins are narrow near 0 and wide further out. Open trades are not included."
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "每笔金额"
+msgstr ""
 
 #: src/panels/backtest/CostBreakdown.tsx
 msgid "每边成本（bp），拖动改手续费"
@@ -2081,6 +2287,10 @@ msgstr "No closed trades"
 msgid "没有成交约束的记录"
 msgstr "No fill constraint records"
 
+#: src/panels/backtest/LuckView.tsx
+msgid "没有权益数据。"
+msgstr ""
+
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没有结果"
 msgstr "No results"
@@ -2093,6 +2303,11 @@ msgstr "No exits were deferred by price limits or T+1."
 #: src/panels/backtest/BacktestBody.tsx
 msgid "没算出来，不在表里：{0}"
 msgstr "Could not be computed, not in the table: {0}"
+
+#. placeholder {0}: signed(summary.actual.net)
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "没设止损止盈：这 {count} 笔的净盈亏 {0}，跟报告的已平仓净盈亏一样。"
+msgstr ""
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没跑这一组"
@@ -2127,6 +2342,10 @@ msgstr "CSI 300 comparison: this backtest uses weekly or monthly bars, which hav
 #. placeholder {1}: benchmark.message ?? benchmark.error
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "沿用实际"
 msgstr ""
 
 #: src/panels/backtest/use-optimize-labels.ts
@@ -2237,10 +2456,12 @@ msgstr "P&L distribution (trades)"
 msgid "盈亏因子"
 msgstr "Profit factor"
 
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈亏比"
 msgstr "Profit factor"
 
+#: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/TradingHours.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈利"
@@ -2267,6 +2488,10 @@ msgstr "Goal"
 msgid "目标波动率"
 msgstr "Target volatility"
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "相对实际的变化"
+msgstr ""
+
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "相邻几格"
 msgstr "Adjacent cells"
@@ -2289,6 +2514,7 @@ msgid "离场规则"
 msgstr "Exit rules"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "空"
 msgstr "Short"
@@ -2320,6 +2546,7 @@ msgid "窗口起点"
 msgstr "Window start"
 
 #: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 msgid "笔数"
 msgstr "Trades"
 
@@ -2334,6 +2561,13 @@ msgstr "Bar {0} ({1}): wiped out, liquidated at the price where equity reached 0
 #: src/panels/backtest/BacktestBody.tsx
 msgid "第 {0} 根（{1}）亏光强平，之后没再开仓。亏过本金的部分按 0 记。"
 msgstr "Bar {0} ({1}): wiped out and liquidated, no trades after that. What was lost beyond the capital is recorded as 0."
+
+#. placeholder {0}: line.trade.id + 1
+#. placeholder {1}: signed(summary.curve.actual[index]!)
+#. placeholder {2}: signed(summary.curve.test[index]!)
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "第 {0} 笔 · 实际累计 {1} · 试算累计 {2}"
+msgstr ""
 
 #. placeholder {0}: picked.id + 1
 #. placeholder {1}: bp(edge)
@@ -2374,6 +2608,10 @@ msgstr "Strategy report"
 msgid "策略没跑成"
 msgstr ""
 
+#: src/panels/backtest/LuckView.tsx
+msgid "筛完没有交易可抽。"
+msgstr ""
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样"
 msgstr "The backtest annualises volatility by bar length, while older engines always use √365. They agree on daily bars and differ on other timeframes"
@@ -2404,13 +2642,31 @@ msgstr "Sortino ratio"
 msgid "纵轴"
 msgstr "Y axis"
 
+#: src/panels/backtest/ExitTrialView.tsx
+#: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "累计盈亏"
 msgstr "Cumulative P&L"
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "累计盈亏（按进场顺序）"
+msgstr ""
+
+#: src/panels/backtest/LuckView.tsx
+msgid "累计盈亏的模拟分布"
+msgstr ""
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "线性"
 msgstr "Linear"
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "结果"
+msgstr "Results"
+
+#: src/panels/backtest/LuckView.tsx
+msgid "统计量"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -2418,6 +2674,7 @@ msgid "绩效"
 msgstr "Performance"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "胜率"
@@ -2447,6 +2704,10 @@ msgstr "to"
 #: src/panels/backtest/OptimizeView.tsx
 msgid "至少勾一个参数。"
 msgstr "Tick at least one parameter."
+
+#: src/panels/backtest/LuckView.tsx
+msgid "蒙特卡洛参数"
+msgstr ""
 
 #: src/panels/backtest/proof-store.ts
 msgid "行情源没连上，取不到这一段。"
@@ -2490,6 +2751,10 @@ msgstr "Include funding"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "计成本"
 msgstr "After costs"
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "试算"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
@@ -2583,6 +2848,10 @@ msgstr "Sells blocked at limit-down open (deferred)"
 msgid "跌停挡住 {0} 笔"
 msgstr "{0} by limit-down"
 
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "距进场价 %"
+msgstr ""
+
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "跟上一次比"
 msgstr "Compared with last time"
@@ -2596,9 +2865,17 @@ msgctxt "unit"
 msgid "跳"
 msgstr "ticks"
 
+#: src/panels/backtest/LuckView.tsx
+msgid "输赢"
+msgstr ""
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "过户费"
 msgstr "Transfer fee"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "运气与月度"
+msgstr ""
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "返回优化结果"
@@ -2628,6 +2905,14 @@ msgstr "Revert"
 msgid "还原成本"
 msgstr "Reset costs"
 
+#: src/panels/backtest/LuckView.tsx
+msgid "还没有已平仓的交易可抽样。"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "还没有已平仓的交易可试算。"
+msgstr ""
+
 #: src/panels/backtest/CostBreakdown.tsx
 msgid "还没有平仓的交易"
 msgstr "No closed trades yet"
@@ -2640,6 +2925,20 @@ msgstr "No backtests to compare yet."
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "还要大约 {left} · {0} 个线程"
 msgstr "About {left} left · {0} threads"
+
+#. placeholder {0}: signed(summary.test.net)
+#. placeholder {1}: signed(summary.actual.net)
+#. placeholder {2}: signed(diff)
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "这 {count} 笔上，试算净盈亏 {0}，实际 {1}，好 {2}。"
+msgstr ""
+
+#. placeholder {0}: signed(summary.test.net)
+#. placeholder {1}: signed(summary.actual.net)
+#. placeholder {2}: signed(-diff)
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "这 {count} 笔上，试算净盈亏 {0}，实际 {1}，差 {2}。"
+msgstr ""
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "这一格"
@@ -2668,6 +2967,10 @@ msgstr "This symbol isn't an A-share (no exchange rule table): no A-share constr
 #: src/panels/backtest/OptimizeView.tsx
 msgid "这个策略没有能调的数字参数。在脚本声明的 inputs 里加整数或小数参数，这里就能选范围。"
 msgstr "This strategy has no numeric parameters. Add an int or float to inputs in the script declaration to set a range here."
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "这份回测没有保留 K 线，做不了止损止盈试算。"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这份回测的记录不全，请重新回测再启动"
@@ -2734,6 +3037,7 @@ msgid "这种柱从逐笔成交建，取不到更早的历史，只用了图上�
 msgstr "These bars are built from trades, so older history is not available. Only the {count} bars on the chart were used, and they change when the chart reopens. Use a time-based timeframe to compare results."
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/TradingHours.tsx
 msgid "进场"
 msgstr "Entry"
@@ -2783,6 +3087,14 @@ msgstr "Choose a strategy to backtest"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "选择策略"
 msgstr "Select strategy"
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "都没碰到"
+msgstr ""
+
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "金额"
+msgstr "Amount"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgctxt "tooltip"
