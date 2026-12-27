@@ -10,7 +10,12 @@ import { Select } from '../../ui/Select'
 import { DataTable } from '../kit/table/DataTable'
 import { useShortPanel } from '../kit/use-short-panel'
 import type { PanelContext } from '../kit/types'
-import { RfqSettlementCreditPanel, type RfqSettlementCreditPanelProps } from '../kit/rfq'
+import {
+  RfqAccountRailCard,
+  RfqSettlementCreditPanel,
+  type RfqAccountRailCardProps,
+  type RfqSettlementCreditPanelProps,
+} from '../kit/rfq'
 import { AccountBadge } from '../ledger-tables/AccountBadge'
 import { LedgerFrame } from '../ledger-tables/LedgerFrame'
 import { NoAccounts } from '../ledger-tables/NoAccounts'
@@ -27,11 +32,13 @@ export function AccountsBody({
   ctx,
   journal,
   risk,
+  accountRail,
   settlementCredit,
 }: {
   ctx: PanelContext
   journal?: (accountId: string) => ReactNode
   risk?: (accountId: string) => ReactNode
+  accountRail?: RfqAccountRailCardProps | null
   settlementCredit?: RfqSettlementCreditPanelProps | null
 }) {
   const { t } = useLingui()
@@ -150,6 +157,7 @@ export function AccountsBody({
           </div>
         </TableDensityContext>
       )}
+      {accountRail && <RfqAccountRailCard {...accountRail} />}
       {settlementCredit && <RfqSettlementCreditPanel {...settlementCredit} />}
     </LedgerFrame>
   )

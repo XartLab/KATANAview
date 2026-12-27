@@ -40,10 +40,12 @@ export function OrdersBody({
   ctx,
   rfqController,
   mandateWhatIf,
+  showMandateChart,
 }: {
   ctx: PanelContext
   rfqController?: RfqViewController | null
   mandateWhatIf?: MandateWhatIfResult | null
+  showMandateChart?: boolean
 }) {
   const { t } = useLingui()
   const { accounts, orders, rejected, intentStrategy } = useLedgerRead(readBundle)
@@ -114,7 +116,7 @@ export function OrdersBody({
           />
         </OrderControlsContext.Provider>
       )}
-      {mandateWhatIf && <RfqMandateWhatIfCard result={mandateWhatIf} />}
+      {mandateWhatIf && <RfqMandateWhatIfCard result={mandateWhatIf} showChart={showMandateChart} />}
       {rfqController && <RfqWorkbenchSection controller={rfqController} />}
     </LedgerFrame>
   )

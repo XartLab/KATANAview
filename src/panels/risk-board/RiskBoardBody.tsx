@@ -14,10 +14,12 @@ import { RiskCellBox } from './RiskCellBox'
 import { riskBoard } from './risk-board-model'
 import type { MandateWhatIfResult } from '@katanaview/rfq-core'
 import {
+  RfqAccountRailCard,
   RfqMandateWhatIfCard,
   RfqOptionsGreeksStrip,
   RfqPnlAttributionCard,
   RfqSettlementCreditPanel,
+  type RfqAccountRailCardProps,
   type RfqOptionsGreeksStripProps,
   type RfqPnlAttributionCardProps,
   type RfqSettlementCreditPanelProps,
@@ -33,6 +35,7 @@ export function RiskBoardBody({
   optionsGreeks,
   pnlAttribution,
   settlementCredit,
+  accountRail,
 }: {
   ctx: PanelContext
   mandateWhatIf?: MandateWhatIfResult | null
@@ -40,6 +43,7 @@ export function RiskBoardBody({
   optionsGreeks?: RfqOptionsGreeksStripProps | null
   pnlAttribution?: RfqPnlAttributionCardProps | null
   settlementCredit?: RfqSettlementCreditPanelProps | null
+  accountRail?: RfqAccountRailCardProps | null
 }) {
   return (
     <LedgerFrame ctx={ctx}>
@@ -48,6 +52,7 @@ export function RiskBoardBody({
       {optionsGreeks && <RfqOptionsGreeksStrip {...optionsGreeks} />}
       {pnlAttribution && <RfqPnlAttributionCard {...pnlAttribution} />}
       {settlementCredit && <RfqSettlementCreditPanel {...settlementCredit} />}
+      {accountRail && <RfqAccountRailCard {...accountRail} />}
     </LedgerFrame>
   )
 }

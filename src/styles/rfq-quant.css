@@ -283,3 +283,19 @@
   border-color: var(--line-200);
   background: var(--bg-200);
 }
+
+.kc-rfq-rail-venue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.kc-rfq-rail-note {
+  margin: var(--space-1) 0;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+
+.kc-rfq-rail-note.is-warn {
+  color: var(--signal-amber);
+}

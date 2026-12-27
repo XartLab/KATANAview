@@ -19,6 +19,7 @@ import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { ExecutionsPage } from './ExecutionsPage'
+import type { RfqLegAndTcaDrawerProps, RfqSettlementCreditPanelProps } from '../kit/rfq'
 import { readJournalData } from './journal-data'
 import { JournalFilterBar } from './JournalFilterBar'
 import { JournalTable } from './JournalTable'
@@ -37,15 +38,17 @@ import { NO_FILTER, tripRows } from './trips-view'
 // 过滤和当前页是面板自己的设置（经 ctx.dispatch，跟着面板存、Agent 也能改）。不同币种的盈亏分开算，统计页、剧本页一次看一种币种。
 // 不画假数据：台账里没有成交就是空态。
 
-export function JournalBody({ ctx }: { ctx: PanelContext }) {
+type JournalRfqProps = { rfqTca?: RfqLegAndTcaDrawerProps | null; settlementCredit?: RfqSettlementCreditPanelProps | null }
+
+export function JournalBody({ ctx, rfqTca, settlementCredit }: { ctx: PanelContext } & JournalRfqProps) {
   return (
     <LedgerFrame ctx={ctx}>
-      <JournalContent ctx={ctx} />
+      <JournalContent ctx={ctx} rfqTca={rfqTca} settlementCredit={settlementCredit} />
     </LedgerFrame>
   )
 }
 
-function JournalContent({ ctx }: { ctx: PanelContext }) {
+function JournalContent({ ctx, rfqTca, settlementCredit }: { ctx: PanelContext } & JournalRfqProps) {
   const host = usePanelHost()
   const { t } = useLingui()
   const { ledger } = host
@@ -412,7 +415,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       <NavPage ctx={ctx} accounts={data.accounts} trades={data.trades} now={now} filteredAccount={filter.account} />
     )
   else if (page === 'orders') content = <OrdersPage ctx={ctx} orders={shownOrders} accounts={data.accounts} />
-  else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />
+  else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} rfqTca={rfqTca} settlementCredit={settlementCredit} />
 
   return (
     <TableDensityContext value={short ? 'compact' : 'default'}>

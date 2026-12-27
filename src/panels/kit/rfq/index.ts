@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+export { RfqAccountRailCard, type RfqAccountRailCardProps } from './RfqAccountRailCard.tsx'
 export { RfqCapabilityBanner, type RfqCapabilityBannerProps } from './RfqCapabilityBanner.tsx'
 export { RfqExtendedOtcBookCard, type RfqExtendedOtcBookCardProps } from './RfqExtendedOtcBookCard.tsx'
 export { RfqLegAndTcaDrawer, type RfqLegAndTcaDrawerProps } from './RfqLegAndTcaDrawer.tsx'
@@ -35,6 +36,13 @@ export {
   type PnlAttributionSummary,
   type SettlementCreditSummary,
 } from './state/rfq-component-models.ts'
+export {
+  summarizeAccountRail,
+  type AccountRailHealth,
+  type AccountRailSnapshot,
+  type AccountRailSummary,
+  type AccountRailVenueRow,
+} from './state/rfq-account-rail.ts'
 export {
   createRfqViewController,
   type RfqViewController,
