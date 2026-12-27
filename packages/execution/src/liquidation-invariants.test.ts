@@ -422,16 +422,17 @@ describe('随机', () => {
         const side = (name: 'buy' | 'sell') => {
           const mine = orders.filter((order) => order.instrument === ref && order.side === name)
           const total = mine.reduce((all, order) => all + Number(order.qty) - Number(order.filledQty), 0)
-          const cost = mine.reduce(
-            (all, order) =>
-              all +
-              (Number(order.qty) - Number(order.filledQty)) *
-                Number(order.price ?? price[ref]) *
-                (1 / LEVERAGE + (order.price === null ? 0.0005 : 0.0002)),
-            0,
-          )
-          const added = Math.abs(held + (name === 'buy' ? total : -total)) - Math.abs(held)
-          return total > 0 && added > 0 ? (cost * added) / total : 0
+          const after = held + (name === 'buy' ? total : -total)
+          const added = Math.abs(after) - Math.abs(held)
+          if (!total || (added <= 0 && after * held >= 0)) return 0
+          let cost = 0
+          let fees = 0
+          for (const order of mine) {
+            const value = (Number(order.qty) - Number(order.filledQty)) * Number(order.price ?? price[ref])
+            cost += value
+            fees += value * (order.price === null ? 0.0005 : 0.0002)
+          }
+          return Math.max(0, (cost * added) / total / LEVERAGE + fees)
         }
         return sum + Math.max(side('buy'), side('sell'))
       }, 0)

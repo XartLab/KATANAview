@@ -36,6 +36,35 @@ function manual(replay: number, start = T0 + 86_400_000) {
 }
 
 describe('followTrades', () => {
+  it('撮合事务失败后仍从原进度交付这一批，成功后不重送', async () => {
+    const time = manual(T0)
+    const trade: Trade = { id: 'x', time: T0 + 1, price: 995, amount: 1, side: 'buy' }
+    const out: Trade[] = []
+    let fail = true
+    const follower = followTrades(
+      {
+        feed: { getBars: async () => [], getTrades: async ({ start = 0 }) => (start <= trade.time ? [trade] : []) },
+        ...time,
+      },
+      { symbol: SYMBOL, after: T0 },
+      {
+        onItems(items) {
+          if (fail) throw new Error('撮合失败')
+          out.push(...items)
+        },
+        onState: () => {},
+      },
+    )
+    await time.go(T0, 1)
+    await expect(time.go(T0 + 2, 1)).rejects.toThrow('撮合失败')
+    expect(follower.caughtUp()).toBe(false)
+    fail = false
+    await time.go(T0 + 3)
+    expect(out).toEqual([trade])
+    expect(follower.caughtUp()).toBe(true)
+    follower.stop()
+  })
+
   it('一窗的笔数到了上限（只给最近的那些）就缩窗重取，一笔不少、不重', async () => {
     const all = Array.from({ length: 23_000 }, (_, i): Trade => ({
       id: String(i),

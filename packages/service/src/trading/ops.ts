@@ -235,9 +235,12 @@ export function createTrading(options: TradingOptions): Trading {
     const done = performance.now()
     reportNotifyFrom = done + (done - from) * REPORT_NOTIFY_REST
   }
-  /** 台账或网关的状态变了：回报写到一半时先记着，别的（下单、撤单、模拟撮合）马上通知。 */
+  // 撮合会逐张入账。只在整批提交后公布一次台账变化和这批成交，回滚时两者都不发。
+  type MatchingBatch = { changed: boolean; fills: Record<string, unknown>[] }
+  let batch: MatchingBatch | null = null
   const changed = () => {
-    if (reporting) reportsUnseen = true
+    if (batch) batch.changed = true
+    else if (reporting) reportsUnseen = true
     else publish()
   }
   const paper = createPaper(
@@ -299,8 +302,8 @@ export function createTrading(options: TradingOptions): Trading {
       onUpdate: (listener) =>
         inner.onUpdate((update) => {
           listener(update)
-          for (const fill of update.fills)
-            emit('fill', {
+          for (const fill of update.fills) {
+            const data = {
               account: fill.accountId,
               order: fill.orderId,
               instrument: fill.instrument,
@@ -308,7 +311,10 @@ export function createTrading(options: TradingOptions): Trading {
               price: fill.price,
               qty: fill.qty,
               time: fill.time,
-            })
+            }
+            if (batch) batch.fills.push(data)
+            else emit('fill', data)
+          }
         }),
     }
   }
@@ -351,7 +357,24 @@ export function createTrading(options: TradingOptions): Trading {
       riskPollMs: 0,
       decorateVenue: decorate,
       ...(options.venues ? { venues: options.venues } : {}),
-      transaction: (run) => store.transaction(run),
+      transaction: <T>(run: () => T, kind?: 'matching') => {
+        if (kind !== 'matching' || batch) return store.transaction(run)
+        const current: MatchingBatch = { changed: false, fills: [] }
+        batch = current
+        let result: T
+        try {
+          result = store.transaction(run)
+        } finally {
+          batch = null
+        }
+        try {
+          if (current.changed) changed()
+          for (const data of current.fills) emit('fill', data)
+        } catch (error) {
+          log('撮合已提交，通知界面出错', error)
+        }
+        return result
+      },
       inflight: {
         before: (orders) => {
           store.inflight.begin(
@@ -359,7 +382,7 @@ export function createTrading(options: TradingOptions): Trading {
             now(),
           )
           // 订单先落盘：到这里台账里的委托、在途记录、风控状态已经在库里，再发给场所
-          store.commitPoint()
+          if (!batch) store.commitPoint()
         },
         after: (ids) => {
           store.inflight.end(ids)

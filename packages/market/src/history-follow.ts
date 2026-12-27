@@ -99,9 +99,16 @@ function follow<T>(
     const to = Math.min(horizon(), covered)
     if (to <= cursor) return
     const ready = buffer.filter((item) => timeOf(item) <= to)
-    buffer = buffer.filter((item) => timeOf(item) > to)
+    // 回调里会问 caughtUp。撮合回滚时撤回进度，保留原批等下一拍。
+    const previous = cursor
     cursor = to
-    onItems(ready, to)
+    try {
+      onItems(ready, to)
+    } catch (error) {
+      cursor = previous
+      throw error
+    }
+    buffer = buffer.filter((item) => timeOf(item) > to)
   }
   async function fetch() {
     busy = true

@@ -231,7 +231,7 @@ export type AccountMarginOut = {
  * 一个品种挂单要冻结的保证金（币安的做法是「买卖两边取大」，待核对）：
  * 把这一边的单全成交后持仓的绝对值比现在多出来的那部分，按挂单价算名义价值、除以杠杆；买卖两边取较大的一边。
  * 所以减仓的单冻结 0，括号单的止盈止损（和入场单反方向）不额外冻结，反手只冻结反向多出来的部分。
- * 给了手续费的，开仓那部分的手续费也算进去。缺价（市价单又没有最新价）返回 null。
+ * 反手只按净增量押保证金，手续费按整张收；缩仓释放的钱可以抵手续费。缺价（市价单又没有最新价）返回 null。
  */
 export function orderReserveOf(
   instrument: MarginInstrumentIn,
@@ -246,7 +246,7 @@ export function orderReserveOf(
     if (total.isZero()) continue
     const after = side === 'buy' ? h.plus(total) : h.minus(total)
     const added = after.abs().minus(h.abs())
-    if (added.lte(0)) continue
+    if (added.lte(0) && (after.times(h).gte(0) || !mine.some((order) => order.fee !== undefined))) continue
     let cost = ZERO
     let fees = ZERO
     for (const order of mine) {
@@ -256,7 +256,7 @@ export function orderReserveOf(
       fees = fees.plus(dec(order.fee ?? '0'))
     }
     const margin = cost.times(dec(instrument.contractSize)).div(instrument.leverage)
-    worst = D.max(worst, margin.plus(fees).times(added).div(total))
+    worst = D.max(worst, margin.times(added).div(total).plus(fees))
   }
   return canon(worst)
 }

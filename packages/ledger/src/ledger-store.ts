@@ -732,6 +732,8 @@ export function createLedger(deps: LedgerDeps) {
     query,
     queryAll,
     ordersView,
+    /** 撮合逐张核对委托，不必为每张单筛选并排序整个账户。 */
+    orderById: (id: string): Readonly<Order> | undefined => data.orders.get(id),
     tradeByExec,
     journalRows,
     reset,

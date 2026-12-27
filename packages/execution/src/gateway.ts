@@ -38,6 +38,7 @@ import {
   type Side,
   type ReconcileRun,
   type Trade,
+  type TradeInput,
   type TriggerPxType,
   TRIGGER_PX_TYPES,
   BRACKET_TAG,
@@ -479,7 +480,7 @@ export type GatewayDeps = {
    * 把一组写入放进一个事务（服务里是 SQLite 的 BEGIN IMMEDIATE）；已经在事务里就直接跑。场所的一批动静写进台账、
    * 一次命令的所有写入都经它，要么全有要么全无。不给就直接跑。
    */
-  transaction?: <T>(run: () => T) => T
+  transaction?: <T>(run: () => T, scope?: 'matching') => T
   /**
    * 订单先落盘，再发给场所（决策记录 0029 第 7 节）：before 在场所 submit 之前调，实现里把「在途」记下来并提交事务；
    * after 在场所回话以后调（成功、被拒都调），清掉在途记录。发出去以后没有回话的（崩溃、断线）留在库里，重启后标「待核实」，不自动重发。
@@ -543,7 +544,14 @@ export function createGateway(deps: GatewayDeps) {
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const token = newId().slice(0, 8)
   // 台账里这些记录只有这个写入口写得了（占不到第二次）。
-  const write = ledger.claimAdapter('replay')
+  const record = ledger.claimAdapter('replay')
+  let matching = false
+  const write: typeof record = (action) => {
+    const result = record(action)
+    // 同步落盘异常由台账转成失败结果。撮合中任何一笔失败，必须让最外层事务回滚。
+    if (matching && !result.ok) throw new Error(messageText(result.message))
+    return result
+  }
   const specCache = new Map<string, InstrumentSpec>()
   const commissions = new Map<string, { rate: Dec; perUnit: Dec }>()
   const specOfVenue = (instrument: string) => {
@@ -609,7 +617,16 @@ export function createGateway(deps: GatewayDeps) {
   const liquidating = new Set<string>()
   const liquidation: LiquidationHook = {
     applies: (instrument) => fact(`applies|${instrument}`, () => hasMargin(specKnown(instrument))),
-    transaction,
+    transaction(run) {
+      if (matching) return run()
+      matching = true
+      try {
+        transaction(run, 'matching')
+      } finally {
+        matching = false
+      }
+    },
+    reload: (accountId) => ({ account: accountOf(accountId)!, orders: restoreEntries(accountId) }),
     execute,
     bracketRoom(parentId) {
       const parent = orderOf(parentId)!
@@ -675,11 +692,7 @@ export function createGateway(deps: GatewayDeps) {
           tickSize: dec(spec.tickSize),
           qtyStep: dec(spec.qtyStep),
           lots: heldRow(accountId, ref)!.lots,
-          takerFee: (side, price, qty) =>
-            feeFor(account, spec, canon(price), canon(qty), side, 'taker').reduce(
-              (sum, fee) => sum.plus(dec(fee.amount)),
-              ZERO,
-            ),
+          takerFee: (side, price, qty) => feeTotal(feeFor(account, spec, canon(price), canon(qty), side, 'taker')),
         }
       })
       if (!step.partial)
@@ -1129,8 +1142,7 @@ export function createGateway(deps: GatewayDeps) {
     const at = price ?? venueFor(account)?.lastPrice(account, order.instrument) ?? null
     if (!fees || at === null) return row
     const role = order.type === 'limit' && order.crossing !== true ? 'maker' : 'taker'
-    const fee = feeFor(account, specKnown(order.instrument)!, at, qty, order.side, role)
-    return { ...row, fee: canon(fee.reduce((sum, item) => sum.plus(dec(item.amount)), ZERO)) }
+    return { ...row, fee: canon(feeTotal(feeFor(account, specKnown(order.instrument)!, at, qty, order.side, role))) }
   }
 
   /** 场所还没回报委托终态时，按台账实成量计算冻结和随单出场额度。 */
@@ -1222,15 +1234,16 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
-  /** 这张单会不会让持仓的绝对值变大（用 1 当价、1 倍杠杆，只比有没有冻结，跟价格无关）。 */
+  /** 反手即使不多押也可能要多付手续费。其余委托用 1 当价、1 倍杠杆，只比冻结量。 */
   function increases(input: AccountMarginIn, order: MarginOrderIn): boolean {
     const instrument = input.instruments.get(order.ref)
     if (!instrument) return false
     const held = input.positions
       .filter((item) => item.ref === order.ref)
       .reduce((sum, item) => sum.plus(dec(item.qty)), ZERO)
+    if (!held.isZero() && held.gt(0) === (order.side === 'sell') && dec(order.qty).gt(held.abs())) return true
     const flat = { ...instrument, mark: '1', leverage: 1 }
-    const unit = (item: MarginOrderIn): MarginOrderIn => ({ ...item, price: '1' })
+    const unit = ({ ref, side, qty }: MarginOrderIn): MarginOrderIn => ({ ref, side, qty, price: '1' })
     // 无价市价单还没有冻结保证金，不能拿它的数量抵掉反向委托的新增额度。
     const resting = input.orders
       .filter((item) => item.ref === order.ref && (item.price !== null || instrument.mark !== null))
@@ -1315,16 +1328,23 @@ export function createGateway(deps: GatewayDeps) {
   function marginBlock(
     account: Account,
     spec: InstrumentSpec,
-    order: { side: Side; qty: string; price: string | null },
+    order: { side: Side; qty: string; price: string | null; limit?: boolean },
     options: { dropOrder?: string; dropOrdersOn?: string } = {},
   ): GatewayResult | null {
     if (deps.copy) return null
     if (account.paper && !hasMargin(spec))
       return order.side === 'buy' ? paperCashBlock(account, spec, order, options) : null
     if (!hasMargin(spec) || !fundsKnown(account)) return null
-    const before = marginInput(account, { extra: spec.ref, ...options })
+    const before = marginInput(account, { extra: spec.ref, fees: true, ...options })
     const incoming: MarginOrderIn = { ref: spec.ref, side: order.side, qty: order.qty, price: order.price }
-    return increases(before, incoming) ? checkMargin(account, spec, before, incoming) : null
+    if (!increases(before, incoming)) return null
+    const local = account.paper ? paperMade : venue
+    const at = order.price ?? local?.lastPrice(account, spec.ref)
+    if (at && local) {
+      const role = order.limit ? local.limitRole(account.id, spec.ref, order.side, dec(at)) : 'taker'
+      incoming.fee = canon(feeTotal(feeFor(account, spec, at, order.qty, order.side, role)))
+    }
+    return checkMargin(account, spec, before, incoming)
   }
 
   function checkMargin(account: Account, spec: InstrumentSpec, before: AccountMarginIn, incoming: MarginOrderIn) {
@@ -1341,7 +1361,7 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
     }
-    if (dec(end.available).gte(0)) return null
+    if (dec(end.available).gte(0) || dec(end.available).gte(start.available)) return null
     const setting = settingOf(account, spec.ref)
     const need = dec(start.available).minus(dec(end.available))
     return reject(
@@ -1380,6 +1400,7 @@ export function createGateway(deps: GatewayDeps) {
       side,
       qty,
       price: prepared.price ?? prepared.stopPrice ?? null,
+      limit: prepared.price !== null && prepared.stopPrice === null,
     })
 
   /** 强平价按价位往近的一侧取整（多头向上、空头向下，偏保守）。 */
@@ -2017,20 +2038,31 @@ export function createGateway(deps: GatewayDeps) {
       tickSize: dec(spec.tickSize),
       price: dec(fill.price),
       allowance: ZERO,
-      fee: (price) =>
-        feeFor(account, spec, canon(price), canon(qty), fill.side, fill.liquidity).reduce(
-          (sum, fee) => sum.plus(dec(fee.amount)),
-          ZERO,
-        ),
+      fee: (price) => feeTotal(feeFor(account, spec, canon(price), canon(qty), fill.side, fill.liquidity)),
     }
   }
 
-  /** 按这笔成交的价新开 qty 要付的手续费。 */
-  const openFee = (account: Account, fill: VenueFill, qty: Dec): Dec =>
-    feeFor(account, specKnown(fill.instrument)!, fill.price, canon(qty), fill.side, fill.liquidity).reduce(
-      (sum, item) => sum.plus(item.amount),
-      ZERO,
-    )
+  const feeTotal = (fees: Fee[]) => fees.reduce((sum, item) => sum.plus(item.amount), ZERO)
+
+  /** 校验和落盘共用一份成交明细。反手同价只收一次，破产价拆行则各按自己的价量计费。 */
+  function tradeRow(account: Account, fill: VenueFill, execId: string) {
+    const fees: Fee[] = feeFor(account, specKnown(fill.instrument)!, fill.price, fill.qty, fill.side, fill.liquidity)
+    if (fill.liquidationFee && dec(fill.liquidationFee).gt(0))
+      fees.push({ kind: 'liquidation', amount: fill.liquidationFee, currency: account.currency })
+    return {
+      instrument: fill.instrument,
+      side: fill.side,
+      qty: fill.qty,
+      price: fill.price,
+      time: fill.time,
+      execId,
+      orderId: fill.orderId,
+      liquidity: fill.liquidity,
+      fees,
+      ...(fill.pricing ? { pricing: fill.pricing } : {}),
+    }
+  }
+  type TradeRow = TradeInput & { fees: Fee[] }
 
   /** 核定本机永续的实成量，入账后才让场所分配下一张。委托均价按实际入账成本累计。 */
   function execute(fill: VenueFill) {
@@ -2040,23 +2072,29 @@ export function createGateway(deps: GatewayDeps) {
     const qty = dec(fill.qty)
     const closing = closingOf(account, fill)
     const opening = qty.minus(closing?.qty ?? ZERO)
-    const save = (rows: { fill: VenueFill; execId: string }[], cover?: string, reason?: string) => {
+    const save = (rows: TradeRow[], cover?: string, reason?: string) => {
       const result = addTrades(account, rows, cover)
       if (!result.ok) throw new Error(messageText(result.message))
-      const cost = rows.reduce((sum, row) => sum.plus(dec(row.fill.qty).times(row.fill.price)), ZERO)
+      const cost = rows.reduce((sum, row) => sum.plus(dec(row.qty).times(row.price)), ZERO)
       return { qty: reason ? closing!.qty : qty, cost, reason }
     }
-    const whole = [{ fill, execId }]
+    const whole = tradeRow(account, fill, execId)
     if (fill.index === 1 && fill.liquidationFee === undefined) {
-      const order = ledger.ordersView(account.id).find((row) => row.id === fill.orderId)!
+      const order = ledger.orderById(fill.orderId)!
       if (order.marginDeferred && order.filledQty === '0') {
-        const before = marginInput(account, { extra: spec.ref, matching: spec.ref })
+        const before = marginInput(account, { extra: spec.ref, matching: spec.ref, fees: true })
         const incoming = {
           ref: spec.ref,
           side: fill.side,
           qty: order.qty,
           price: fill.price,
-          fee: canon(openFee(account, fill, dec(order.qty))),
+          fee: canon(
+            feeTotal(
+              order.qty === fill.qty
+                ? whole.fees
+                : feeFor(account, spec, fill.price, order.qty, fill.side, fill.liquidity),
+            ),
+          ),
         }
         const blocked = increases(before, incoming) ? checkMargin(account, spec, before, incoming) : null
         if (blocked && !blocked.ok) {
@@ -2066,17 +2104,24 @@ export function createGateway(deps: GatewayDeps) {
       }
     }
     const { mode, leverage } = settingOf(account, fill.instrument)
-    if (!closing && mode === 'cross') return save(whole)
+    if (!closing && mode === 'cross' && !whole.fees.length) return save([whole])
     const view = accountMargin(marginInput(account, { positionsOnly: true }))
     const cash = view.isolatedMargin === null ? null : crossCash(view.marginFunds, view.isolatedMargin)
-    const fee = opening.gt(0) ? openFee(account, fill, opening) : ZERO
-    const lockable = (money: Dec | null) =>
-      mode !== 'isolated' ||
-      money === null ||
-      money.gte(opening.times(fill.price).times(spec.contractSize).div(leverage).plus(fee))
+    const lockable = (money: Dec | null, fee: Dec, releasedCross = ZERO) => {
+      if (money === null) return true
+      const need = opening.times(fill.price).times(spec.contractSize).div(leverage).plus(fee)
+      const free = money.minus(view.crossMargin!).plus(releasedCross)
+      // 行情本身造成的浮亏不撤已冻结的单。全仓可用其他仓位的浮盈，逐仓还必须实际锁得住现金。
+      const profit = view.positions.reduce(
+        (sum, item) =>
+          item.mode === 'cross' && !(closing && item.ref === fill.instrument) ? sum.plus(item.unrealized ?? '0') : sum,
+        ZERO,
+      )
+      return (mode !== 'isolated' || money.gte(need)) && free.plus(D.max(profit, ZERO)).gte(need)
+    }
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注
     const reason = '成交时账户里已经没有钱开仓了'
-    if (!closing) return lockable(cash) ? save(whole) : { qty: ZERO, cost: ZERO, reason }
+    if (!closing) return lockable(cash, feeTotal(whole.fees)) ? save([whole]) : { qty: ZERO, cost: ZERO, reason }
     const row = view.positions.find((item) => item.ref === fill.instrument)!
     const isolated = row.mode === 'isolated'
     const { price, left } = isolated
@@ -2089,7 +2134,11 @@ export function createGateway(deps: GatewayDeps) {
       ...(fill.liquidationFee && left ? { liquidationFee: canon(D.min(left, dec(fill.liquidationFee))) } : {}),
     }
     let taken = takenBy(closing, price).plus(closed.liquidationFee ?? '0')
-    let rows = [{ fill: closed, execId }]
+    let rows = [
+      opening.isZero() && closed.price === fill.price && closed.liquidationFee === fill.liquidationFee
+        ? whole
+        : tradeRow(account, closed, execId),
+    ]
     if (isolated && !price.eq(closing.price) && taken.lt(0)) {
       // 手动或止损平仓也会穿仓。取整到一跳反而赚钱时，和强平单一样分批记账。
       const parts = atCost(heldRow(account.id, fill.instrument)!.lots, closing.qty)
@@ -2097,9 +2146,9 @@ export function createGateway(deps: GatewayDeps) {
       rows = parts.map((part, index) => {
         const lotPrice = canon(part.price)
         const qty = canon(part.qty)
-        for (const fee of feeFor(account, specKnown(fill.instrument)!, lotPrice, qty, fill.side, fill.liquidity))
-          taken = taken.plus(fee.amount)
-        return { fill: { ...closed, price: lotPrice, qty }, execId: `${execId}:${index}` }
+        const row = tradeRow(account, { ...closed, price: lotPrice, qty }, `${execId}:${index}`)
+        taken = taken.plus(feeTotal(row.fees))
+        return row
       })
     }
     const peers = view.positions.filter((item) => item !== row && item.mode === 'cross')
@@ -2111,15 +2160,19 @@ export function createGateway(deps: GatewayDeps) {
     if (opening.isZero()) return save(rows, cover)
     const released = isolated ? dec(row.initialMargin!) : ZERO
     const money = cash && cash.minus(taken).plus(released)
+    const split = closed.price !== fill.price
+    const opened = split ? tradeRow(account, { ...fill, qty: canon(opening) }, `${execId}:open`) : whole
+    // taken 已含平旧仓的手续费。同价整张入账时只再扣差额，避免最低佣金算两次。
+    const fee = feeTotal(opened.fees).minus(split ? ZERO : feeTotal(rows[0]!.fees))
+    const releasedCross = isolated ? ZERO : dec(row.initialMargin!)
     if (
-      !lockable(money) ||
+      ((isolated || whole.fees.length > 0) && !lockable(money, fee, releasedCross)) ||
       (money &&
         peers.every((item) => item.unrealized !== null) &&
         peers.reduce((sum, item) => sum.plus(item.unrealized!), money).lt(fee))
     )
       return save(rows, cover, reason)
-    if (closed.price === fill.price) return save(whole)
-    return save([...rows, { fill: { ...fill, qty: canon(opening) }, execId: `${execId}:open` }])
+    return save(split ? [...rows, opened] : [whole])
   }
 
   /** 会开永续仓位的挂单：全仓看整个账户（买现货的也占钱），逐仓只看这一个品种。 */
@@ -2180,28 +2233,12 @@ export function createGateway(deps: GatewayDeps) {
     liquidation.run(accountId, { time, gap: false }, persist)
   }
 
-  const addTrades = (account: Account, rows: { fill: VenueFill; execId: string }[], cover?: string) =>
+  const addTrades = (account: Account, trades: TradeRow[], cover?: string) =>
     write({
       type: 'trade.add',
       account: account.id,
       ...(cover ? { platformCover: cover } : {}),
-      trades: rows.map(({ fill, execId }) => ({
-        instrument: fill.instrument,
-        side: fill.side,
-        qty: fill.qty,
-        price: fill.price,
-        time: fill.time,
-        execId,
-        orderId: fill.orderId,
-        liquidity: fill.liquidity,
-        fees: [
-          ...feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty, fill.side, fill.liquidity),
-          ...(fill.liquidationFee && dec(fill.liquidationFee).gt(0)
-            ? [{ kind: 'liquidation' as const, amount: fill.liquidationFee, currency: account.currency }]
-            : []),
-        ],
-        ...(fill.pricing ? { pricing: fill.pricing } : {}),
-      })),
+      trades,
     })
 
   /** 回报委托终态、风控和撮合进度。本机永续的实成量已在同一事务内逐张入账。 */
@@ -2225,7 +2262,7 @@ export function createGateway(deps: GatewayDeps) {
       if (!local || !update.tradesRecorded) {
         const result = addTrades(
           account,
-          fills.map((fill) => ({ fill, execId: `${fill.orderId}:${fill.index}` })),
+          fills.map((fill) => tradeRow(account, fill, `${fill.orderId}:${fill.index}`)),
         )
         if (!result.ok) {
           log.error('execution', `回放成交没能写进台账：${messageText(result.message)}`)
@@ -3780,6 +3817,7 @@ export function createGateway(deps: GatewayDeps) {
           side: order.side,
           qty: canon(dec(clean.qty ?? order.qty).minus(dec(order.filledQty))),
           price: clean.price ?? clean.stopPrice ?? order.price ?? order.stopPrice,
+          limit: order.type === 'limit',
         },
         { dropOrder: order.id },
       )
@@ -4111,7 +4149,7 @@ export function createGateway(deps: GatewayDeps) {
       prepared,
       [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }],
       false,
-      false,
+      reverse && marginDeferred(prepared, side),
       undefined,
       reverse ? undefined : { leg: null },
       reverse,

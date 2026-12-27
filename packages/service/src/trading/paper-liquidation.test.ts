@@ -1033,6 +1033,62 @@ describe.each([false, true])('逐张成交（中间重启 %s）', (restart) => {
     ])
   })
 
+  it.each(['buy', 'sell'] as const)('首价反手补检收整张单的手续费（先 %s）', async (side) => {
+    const env = await setup()
+    expect(env.place('oBTC', side, '10').ok).toBe(true)
+    expect(env.place('oBTC', side === 'buy' ? 'sell' : 'buy', '29.7').ok).toBe(true)
+    if (restart) await env.restart(0)
+    env.wait(1)
+    env.trade('oBTC', 1000)
+    expect([env.held('oBTC'), env.balance(), env.view().available]).toEqual([side === 'buy' ? '10' : '-10', 995, '495'])
+    expect(env.orders().at(-1)).toMatchObject({ state: 'canceled', filledQty: '0' })
+  })
+
+  it.each(['39.5', '39.2'])('首价缩量反手卖 %s：释放的保证金也能抵手续费', async (qty) => {
+    const env = await setup()
+    expect(env.place('oBTC', 'buy', '19.8').ok).toBe(true)
+    expect(env.place('oBTC', 'sell', qty).ok).toBe(true)
+    if (restart) await env.restart(0)
+    env.wait(1)
+    env.trade('oBTC', 1000)
+    expect([env.held('oBTC'), env.view().available]).toEqual(qty === '39.5' ? ['19.8', '0.1'] : ['-19.4', '0.5'])
+  })
+
+  it('有价反手预检和首价补检都按整张收费', async () => {
+    const env = await setup()
+    expect(env.place('oBTC', 'buy', '10').ok).toBe(true)
+    env.trade('oBTC', 1000)
+    if (restart) {
+      await env.restart(0)
+      env.wait(1)
+      env.trade('oBTC', 1000)
+    }
+    expect(env.place('oBTC', 'sell', '29.7')).toMatchObject({ ok: false, code: 'margin' })
+    expect(env.place('oBTC', 'sell', '29.6').ok).toBe(true)
+    env.trade('oBTC', 1000)
+    expect([env.held('oBTC'), env.view().available]).toEqual(['-19.6', '0.2'])
+  })
+
+  it('先挂 1000 再挂 1020，995 同时成交时先回报 1020', async () => {
+    const env = await setup()
+    expect(env.place('oBTC', 'buy', '1', '1000').ok).toBe(true)
+    env.trade('oBTC', 1010)
+    expect(env.place('oBTC', 'buy', '1', '1020').ok).toBe(true)
+    if (restart) await env.restart(0)
+    env.wait(1)
+    env.trade('oBTC', 995)
+    await env.flush()
+    expect(
+      env
+        .orders()
+        .sort((a, b) => a.rev - b.rev)
+        .map((order) => [order.price, order.state]),
+    ).toEqual([
+      ['1020', 'filled'],
+      ['1000', 'filled'],
+    ])
+  })
+
   it('首价补检扣除第一张已付的手续费', async () => {
     const env = await setup()
     expect(env.place('oBTC', 'buy', '15').ok).toBe(true)
@@ -1098,6 +1154,43 @@ describe('挂单成交使用下单时冻结的保证金', () => {
 })
 
 describe('随机', () => {
+  it.each(['cross', 'isolated'] as const)('%s 有价和无价反手，逐笔扣实际手续费后新仓押得起', async (mode) => {
+    let seed = 3260
+    const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    for (const quoted of [false, true]) {
+      let reversals = 0
+      for (let i = 0; i < 48; i++) {
+        const env = await setup()
+        if (mode === 'isolated') expect(env.isolate('oBTC').ok).toBe(true)
+        const side = draw(2) ? 'buy' : 'sell'
+        const first = (1 + draw(19800)) / 1000
+        const next = i % 2 ? (19400 + draw(500)) / 1000 : (1 + draw(20000)) / 1000
+        expect(env.place('oBTC', side, String(first)).ok).toBe(true)
+        if (quoted) env.trade('oBTC', 1000)
+        const placed = env.place('oBTC', side === 'buy' ? 'sell' : 'buy', (first + next).toFixed(3))
+        if (!placed.ok) expect(placed.code).toBe('margin')
+        if (draw(2)) await env.restart(0)
+        env.wait(1)
+        env.trade('oBTC', 1000)
+        // 价格始终是 1000，没有浮盈亏。逐笔用台账实扣费用和净仓核对，不让下一笔掩盖透支。
+        let cash = 1000
+        let net = 0
+        for (const trade of env.trades()) {
+          const before = net
+          net += Number(trade.qty) * (trade.side === 'buy' ? 1 : -1)
+          cash -= trade.fees.reduce((sum, item) => sum + Number(item.amount), 0)
+          if (net * before < 0) reversals++
+          if (net * before < 0 || Math.abs(net) > Math.abs(before))
+            expect(cash - Math.abs(net) * 50, JSON.stringify({ quoted, first, next, side })).toBeGreaterThanOrEqual(
+              -1e-9,
+            )
+        }
+        expect(env.forced()).toEqual([])
+      }
+      expect(reversals).toBeGreaterThan(0)
+    }
+  })
+
   it.each([43, 99, 7, 1234, 123])(
     '无价下单、随单止盈止损、只减仓与任意步骤重启（种子 %i）',
     async (seed) => {
