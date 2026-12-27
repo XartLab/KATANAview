@@ -408,7 +408,8 @@ describe('启动时的回撤线', () => {
   it('写明建议值合多少、总线开没开', () => {
     expect(notes()).toContain('建议值，可改：1500 USDT，账户权益的 15%')
     expect(notes()).toContain('10% 警戒、15% 停止加仓')
-    expect(notes({ gate: gate({ missing: ['没配'] }) })).toContain('账户没有总回撤线')
+    expect(notes({ gate: gate({ stopPct: null, missing: ['没配'] }) })).toContain('账户没有总回撤线')
+    expect(notes({ gate: gate({ missing: ['执行模式 replay 没有实时回撤闸'] }) })).not.toContain('katana.toml')
     expect(notes({ gate: undefined })).toContain('不能确认账户有没有总回撤线')
   })
 

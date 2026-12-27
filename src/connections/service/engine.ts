@@ -27,6 +27,8 @@ import {
   type EngineInstanceResult,
   type EngineLimitGap,
   type EngineLockRelease,
+  type EngineDrawdownGateInput,
+  type EngineDrawdownGateResult,
   type EngineSetParamsResult,
   type EngineStopResult,
   type EngineView,
@@ -72,6 +74,8 @@ export type EngineStore = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
   /** 解锁一把锁（token 是人看到的那一版）。回执的原话原样带回。 */
   release(input: EngineLockRelease): Promise<EngineStopResult>
+  /** 改账户回撤闸；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
+  setDrawdownGate(input: EngineDrawdownGateInput): Promise<EngineDrawdownGateResult>
   /** 回答认不出来源的仓（k-atana #3848）；positions 是用户看到的那一份。 */
   claim(command: EngineClaimCommand, id: string, positions: readonly EngineClaimPosition[]): Promise<EngineStopResult>
   /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
@@ -304,6 +308,18 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         if (refused?.error === 'limits_unreadable')
           return { ok: false, message: t`额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复` }
         return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async setDrawdownGate(input) {
+      try {
+        const [body] = await request(link, 'engine.drawdownGate.set', input)
+        const value = body as { ok?: unknown; message?: unknown; loosens?: unknown } | null
+        const ok = value?.ok === true
+        const message = typeof value?.message === 'string' ? value.message : ok ? undefined : t`引擎没有说原因`
+        const loosens = Array.isArray(value?.loosens) ? value.loosens.filter((item) => typeof item === 'string') : []
+        return { ok, ...(message ? { message } : {}), ...(loosens.length > 0 ? { loosens } : {}) }
       } catch (error) {
         return failure(error)
       }

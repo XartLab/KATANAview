@@ -1001,6 +1001,10 @@ msgstr "e.g. checking positions"
 msgid "保存"
 msgstr "Save"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "保存回撤线"
+msgstr "Save drawdown lines"
+
 #: src/panels/run-center/Channels.tsx
 msgid "保存并发测试消息"
 msgstr "Save and send test message"
@@ -1072,6 +1076,14 @@ msgstr "Stop instance"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "停止引擎"
 msgstr "Stop engine"
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "停止线：{oldStop}% → {stop}%"
+msgstr "Stop line: {oldStop}% → {stop}%"
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "停止线（%）"
+msgstr "Stop line (%)"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "停止记号"
@@ -1588,6 +1600,7 @@ msgstr "Quote was {age} ms old when priced"
 #: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/ClaimConfirm.tsx
+#: src/panels/run-center/DrawdownGateSettings.tsx
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceLimits.tsx
@@ -1789,6 +1802,10 @@ msgstr "Parameters not checked since the start"
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "启动引擎"
 msgstr "Start engine"
+
+#: src/panels/run-center/gate-reasons.ts
+msgid "启动引擎时用 KATANA_WORKSPACE 指向工作区目录。"
+msgstr "Start the engine with KATANA_WORKSPACE pointing at the workspace directory."
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "启动时存下的条件和结果"
@@ -2278,6 +2295,10 @@ msgstr "Instance diagnostics"
 msgid "实盘"
 msgstr "Live"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "实盘必须有回撤线，不能关；可以改线。"
+msgstr "A live account must have drawdown lines and the gate cannot be turned off; the lines can be changed."
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "实盘账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on live account {account}."
@@ -2310,6 +2331,14 @@ msgstr "Still open"
 msgid "就绪"
 msgstr "Ready"
 
+#: src/panels/run-center/gate-reasons.ts
+msgid "工作区 katana.toml 里的回撤线读不出来，改正后重启引擎。"
+msgstr "The drawdown lines in the workspace katana.toml cannot be read. Fix the file, then restart the engine."
+
+#: src/panels/run-center/gate-reasons.ts
+msgid "工作区 katana.toml 里的回撤线读不出来。改正文件，或在运行页的回撤闸下面重新保存。"
+msgstr "The drawdown lines in the workspace katana.toml cannot be read. Fix the file, or save them again below the drawdown gate on the run page."
+
 #: src/panels/run-center/RunLog.tsx
 msgid "工具"
 msgstr "Tool"
@@ -2330,6 +2359,10 @@ msgstr "Closed"
 #: src/panels/run-center/Channels.tsx
 msgid "已保存，但测试消息没发出去（{0}）。检查一下地址对不对"
 msgstr "Saved, but the test message failed ({0}). Check the address."
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "已保存，引擎快照读回一致。"
+msgstr "Saved. The engine snapshot shows the same values."
 
 #: src/panels/run-center/Channels.tsx
 msgid "已保存，测试消息已发出，去看看有没有收到"
@@ -2600,6 +2633,14 @@ msgstr "Avg open price"
 msgid "开关：{0}"
 msgstr "Toggle: {0}"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "开关：原来的配置读不出（程序不加仓），改成 {warn}% / {stop}%"
+msgstr "Switch: the old configuration cannot be read (programs add nothing); changes to {warn}% / {stop}%"
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "开关：开 → 关"
+msgstr "Switch: on → off"
+
 #. placeholder {0}: formatDateTime(time, zone)
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "开始 {0}"
@@ -2612,6 +2653,10 @@ msgstr "Run once when the service starts"
 #: src/panels/run-center/Channels.tsx
 msgid "开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用逐条再配。"
 msgstr "Enabled channels automatically receive every alert that needs action (price, monitoring, disconnects, emergency stop); no per-alert setup."
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "开账户回撤闸"
+msgstr "Turn on the account drawdown gate"
 
 #. placeholder {0}: feeList(stats.otherFees)
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -2705,6 +2750,10 @@ msgstr "Engine fill"
 msgid "引擎报的状态「{0}」这个版本不认识，按不能开仓处理。"
 msgstr "This version does not know the state “{0}” the engine reported and treats the instance as not allowed to open positions."
 
+#: src/panels/run-center/gate-reasons.ts
+msgid "引擎拿不到账户总权益，所以判不出回撤。查网关是否还在上报、版本是否带总权益，不用改配置。"
+msgstr "The engine has no total account equity, so it cannot judge the drawdown. Check that the gateway is still reporting and that its version sends total equity. No configuration change is needed."
+
 #. placeholder {0}: entry.summary
 #. placeholder {1}: declared.summary
 #: src/panels/run-center/run-center-model.ts
@@ -2743,6 +2792,7 @@ msgstr "The engine reports no current gate status, so whether it has been hit is
 msgid "引擎没有报回撤闸状态，不能确认有没有闸。"
 msgstr "The engine reports no drawdown gate status, so whether there is a gate is unknown."
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
@@ -3407,6 +3457,14 @@ msgstr "Alert not watching"
 msgid "提醒视图"
 msgstr "Alert views"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "提醒线：{oldWarn}% → {warn}%"
+msgstr "Warning line: {oldWarn}% → {warn}%"
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "提醒线（%）"
+msgstr "Warning line (%)"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "提醒触发"
 msgstr "Alert triggered"
@@ -3511,6 +3569,10 @@ msgstr "Parameters changed"
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
 msgstr "Config changed"
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "放宽账户回撤闸"
+msgstr "Loosen the account drawdown gate"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "放宽限额"
@@ -3973,6 +4035,7 @@ msgstr "take profit, stop loss and OCO orders"
 msgid "正值为不利滑点，负值为有利滑点"
 msgstr "Positive means adverse slippage, negative means favorable"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "正在保存…"
 msgstr "Saving…"
@@ -4445,6 +4508,10 @@ msgstr "Slippage not computable · fees {0} {currency}"
 msgid "滑点算不出，下面只算手续费"
 msgstr "Slippage not computable; fees only below"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "点保存才写入引擎工作区，下一次账户快照起生效，不用重启。放宽要再确认一次，且不解除已经开着的停止单。"
+msgstr "Nothing is written to the engine workspace until you save. It applies from the next account snapshot, without a restart. Loosening asks for a second confirmation and does not lift a stop already raised."
+
 #: src/panels/run-center/InstanceCell.tsx
 msgid "版本 {version}"
 msgstr "Version {version}"
@@ -4635,6 +4702,7 @@ msgstr "Confirm shutting down the engine process"
 msgid "确认接管"
 msgstr "Confirm adoption"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "确认放宽"
 msgstr "Confirm loosening"
@@ -4647,6 +4715,10 @@ msgstr "Confirm loosening {0} {name}"
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "确认放宽实例的限额"
 msgstr "Confirm loosening the instance's limits"
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "确认放宽账户回撤闸"
+msgstr "Confirm loosening the account drawdown gate"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "确认放宽限额"
@@ -5095,6 +5167,10 @@ msgstr "record cannot be read right now"
 msgid "记录没存上（不影响引擎和下单）：{0}"
 msgstr "History was not saved (engine and orders unaffected): {0}"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "设置账户回撤线"
+msgstr "Set account drawdown lines"
+
 #. placeholder {0}: names[preset]
 #: src/panels/run-center/Channels.tsx
 msgid "识别为：{0}"
@@ -5186,6 +5262,10 @@ msgstr "Account drawdown hit the stop line; adding positions is stopped, reducin
 msgid "账户回撤到警戒线"
 msgstr "Account drawdown hit the warning line"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "账户回撤线"
+msgstr "Account drawdown lines"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "账户总回撤线 {accountStop}% 仍在：碰线只挡加仓，不平仓。"
 msgstr "The account drawdown line of {accountStop}% still applies: at the line it only blocks new entries and closes nothing."
@@ -5198,13 +5278,17 @@ msgstr "Account drawdown line (overall cap): stops adding at {stopAt}%. The inst
 msgid "账户总回撤线（总上限）：回撤 {warnAt}% 警戒、{stopAt}% 停止加仓。实例的线是第二道。"
 msgstr "Account drawdown line (overall cap): warns at {warnAt}%, stops adding at {stopAt}%. The instance line is the second guard."
 
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "账户总回撤线设了，但眼下没在起作用。引擎给的原因："
+msgstr "Account drawdown lines are set but not working right now. The engine says:"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "账户权益"
 msgstr "Account equity"
 
 #: src/panels/run-center/AccountLineNotes.tsx
-msgid "账户没有总回撤线。面板里没有开启入口：这条线写在引擎工作区 katana.toml 的 [risk.drawdown]（warn_pct、stop_pct），改完重启引擎。引擎给的原因："
-msgstr "The account has no total drawdown line. The panel has no switch for it: it is set in [risk.drawdown] (warn_pct, stop_pct) in katana.toml in the engine workspace; restart the engine afterwards. Reason from the engine:"
+msgid "账户没有总回撤线。引擎给的原因："
+msgstr "The account has no total drawdown line. The engine says:"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
@@ -5339,6 +5423,10 @@ msgstr "{left} {unit} left"
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
 msgstr "Unfilled entry orders are still working. After stopping, check that they were cancelled:"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "还没从引擎快照读回，先别当作已经改好。"
+msgstr "Not yet read back from the engine snapshot; do not treat it as changed."
+
 #. placeholder {0}: research.strategyId
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没启动 {0}：{researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。"
@@ -5413,6 +5501,10 @@ msgstr "No rules yet"
 msgid "还没有触发过"
 msgstr "Never triggered"
 
+#: src/panels/run-center/gate-reasons.ts
+msgid "还没设线。在运行页的回撤闸下面设置。"
+msgstr "No lines set yet. Set them below the drawdown gate on the run page."
+
 #: src/panels/run-center/run-center-model.ts
 msgid "还没评估过 K 线"
 msgstr "No bar evaluated yet"
@@ -5452,6 +5544,10 @@ msgstr "This task has not written a report yet: run it once to preview and test.
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明。"
 msgstr "The catalog entry for this instance has no parameter description."
+
+#: src/panels/run-center/gate-reasons.ts
+msgid "这个执行模式不做实时回撤判断，改线或改配置都不会让它起作用。"
+msgstr "This execution mode does not judge drawdown live; changing the lines or the configuration will not make it work."
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "这个服务没有推送渠道，存了也不会推"
@@ -5503,9 +5599,17 @@ msgstr "This is simulated matching inside the engine; neither the account panel 
 msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓。"
 msgstr "This is simulated matching inside the engine; neither the account panel nor this page can close it."
 
+#: src/panels/run-center/gate-reasons.ts
+msgid "这条线写在引擎工作区 katana.toml 的 [risk.drawdown]（warn_pct、stop_pct），改完重启引擎。"
+msgstr "The lines are in [risk.drawdown] (warn_pct, stop_pct) of the engine workspace katana.toml. Restart the engine after changing them."
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "这次启动带回撤线 {ownLine} {ownUnit}。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。"
 msgstr "This start carries a drawdown line of {ownLine} {ownUnit}. When it is hit, the engine only lets this instance reduce and cancels unfilled add orders, and the local service pauses the instance."
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "这次改动是放宽。放宽不解除已经开着的停止单，那张单要人处理。"
+msgstr "This change loosens the gate. It does not lift a stop already raised; that one has to be handled by a person."
 
 #. placeholder {0}: live.taskName
 #. placeholder {1}: formatDateTime(live.startedAt)
