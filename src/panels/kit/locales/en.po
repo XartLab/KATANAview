@@ -88,6 +88,16 @@ msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
 
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "{0} 笔因本金不够没成交"
+msgstr "{0} orders rejected for insufficient capital"
+
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "{0} 笔因涨停没成交"
+msgstr "{0} orders blocked at the upper price limit"
+
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
 msgctxt "tooltip"
@@ -478,6 +488,10 @@ msgstr "Remove from chart"
 msgid "代码、拼音首字母或名称…"
 msgstr "Code, pinyin initials or name…"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "代码已改，请先重新运行"
+msgstr "Code changed. Run it again first."
+
 #. placeholder {0}: label(shown)
 #: src/panels/kit/toolbar/GroupingTool.tsx
 msgctxt "tooltip"
@@ -567,6 +581,10 @@ msgstr "Save changes"
 msgctxt "qty unit"
 msgid "保证金"
 msgstr "Margin"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "修改下单数量"
+msgstr "Edit order size"
 
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
@@ -1566,6 +1584,10 @@ msgstr "Estimated from bars"
 msgid "按提醒自己的音高"
 msgstr "The reminder's own pitch"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "按本金的 50% 回测"
+msgstr "Backtest with 50% of equity"
+
 #: src/panels/kit/order/confirm-rule.ts
 msgctxt "tooltip"
 msgid "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
@@ -1637,6 +1659,10 @@ msgstr "Rename"
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "改名：{name}"
 msgstr "Rename: {name}"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "改成按本金比例下单"
+msgstr "Size orders by equity"
 
 #: src/panels/kit/order/targets.ts
 msgid "数值不对"
@@ -2467,6 +2493,10 @@ msgstr "Green flag"
 msgid "编辑"
 msgstr "Edit"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "编辑策略"
+msgstr "Edit strategy"
+
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "美元"
 msgstr "USD"
@@ -2532,6 +2562,7 @@ msgstr "Empty script. Paste code."
 msgid "config.scriptTooLong"
 msgstr "Script too long (up to {max} characters)"
 
+#: src/panels/kit/order/FillNotice.tsx
 #: src/panels/kit/ScriptImports.tsx
 msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
@@ -2837,6 +2868,10 @@ msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the C
 #: src/panels/kit/order/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "This order"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "这段时间没有成交，检查入场条件或回测区间"
+msgstr "No fills. Check the entry conditions or date range."
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"

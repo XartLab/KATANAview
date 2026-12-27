@@ -13,7 +13,7 @@ import { IconButton } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import { ScriptImports, exportScript, scriptDescription, scriptKind, useFileActions } from '../kit/ScriptImports'
-import { applyFile, checkPine } from '../kit/run-script'
+import { applyFile, checkPine, registerScriptDraft } from '../kit/run-script'
 import type { PanelContext } from '../kit/types'
 import { CodeEditor } from './CodeEditor'
 import { diagnosticRange, lineColumn } from './editor-model'
@@ -195,6 +195,12 @@ function Document({
   const [check, setCheck] = useState<{ source: string; result: PineResult } | null>(null)
   const saved = useRef(file.script)
   const latest = useRef(file.script)
+  useEffect(() => registerScriptDraft(file.id, () => latest.current), [file.id])
+  useEffect(() => {
+    if (file.script === saved.current || latest.current !== saved.current || !view.current) return
+    saved.current = file.script
+    view.current.dispatch({ changes: { from: 0, to: view.current.state.doc.length, insert: file.script } })
+  }, [file.script])
   const save = useCallback(() => {
     if (saved.current === latest.current) return true
     const result = host.scriptLibraryAction({

@@ -126,6 +126,12 @@ msgstr "{0} 至 {1} · 期间持仓 {2} 笔"
 #. placeholder {0}: run.slippage.ticks
 #. placeholder {1}: run.slippage.tick
 #: src/panels/backtest/ConstraintsReport.tsx
+msgid "{0} 跳 × {1}"
+msgstr "{0} 跳 × {1}"
+
+#. placeholder {0}: run.slippage.ticks
+#. placeholder {1}: run.slippage.tick
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 msgstr "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 
@@ -708,6 +714,7 @@ msgstr "净利润"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/BeforeCompare.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
 #: src/panels/backtest/KeptCompare.tsx
@@ -1267,6 +1274,10 @@ msgid "平均每天"
 msgstr "平均每天"
 
 #: src/panels/backtest/ConstraintsReport.tsx
+msgid "平均每笔"
+msgstr "平均每笔"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "平均每笔（元）"
 msgstr "平均每笔（元）"
 
@@ -1306,10 +1317,6 @@ msgstr "引擎没有止损、止盈和最长持有，带着它们回测的结果
 #: src/panels/backtest/LaunchBlockers.tsx
 msgid "引擎跑不了图上这个周期：OKX 实时 K 线只有 1 到 30 分钟、1 到 12 小时和日线。换成"
 msgstr "引擎跑不了图上这个周期：OKX 实时 K 线只有 1 到 30 分钟、1 到 12 小时和日线。换成"
-
-#: src/panels/backtest/LaunchBlockers.tsx
-msgid "引擎里没有图上这个策略：它只跑自己的策略，脚本搬不过去。现在跟回测对过仓位的是时间序列动量。"
-msgstr "引擎里没有图上这个策略：它只跑自己的策略，脚本搬不过去。现在跟回测对过仓位的是时间序列动量。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "当前周期没有进场小时。请切换到日内周期查看交易时段。"
@@ -2305,6 +2312,11 @@ msgstr "盈利笔平均持仓"
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈利笔数"
 msgstr "盈利笔数"
+
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "目前只能回测"
+msgstr "目前只能回测"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "目标"

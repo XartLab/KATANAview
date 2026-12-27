@@ -126,6 +126,12 @@ msgstr "{0} to {1} · Trades held during this period: {2}"
 #. placeholder {0}: run.slippage.ticks
 #. placeholder {1}: run.slippage.tick
 #: src/panels/backtest/ConstraintsReport.tsx
+msgid "{0} 跳 × {1}"
+msgstr "{0} ticks × {1}"
+
+#. placeholder {0}: run.slippage.ticks
+#. placeholder {1}: run.slippage.tick
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 msgstr "{0} ticks × {1}, capped at price limits"
 
@@ -708,6 +714,7 @@ msgstr "Net income"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/BeforeCompare.tsx
+#: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
 #: src/panels/backtest/KeptCompare.tsx
@@ -1267,6 +1274,10 @@ msgid "平均每天"
 msgstr "Per day"
 
 #: src/panels/backtest/ConstraintsReport.tsx
+msgid "平均每笔"
+msgstr "Average per trade"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "平均每笔（元）"
 msgstr "Avg per trade (CNY)"
 
@@ -1306,10 +1317,6 @@ msgstr "The engine has no stop loss, take profit or max holding time, so a backt
 #: src/panels/backtest/LaunchBlockers.tsx
 msgid "引擎跑不了图上这个周期：OKX 实时 K 线只有 1 到 30 分钟、1 到 12 小时和日线。换成"
 msgstr "The engine cannot run this timeframe: OKX live bars come in 1 to 30 minutes, 1 to 12 hours and daily. Switch to"
-
-#: src/panels/backtest/LaunchBlockers.tsx
-msgid "引擎里没有图上这个策略：它只跑自己的策略，脚本搬不过去。现在跟回测对过仓位的是时间序列动量。"
-msgstr "The engine does not have this strategy: it only runs its own, and scripts cannot be moved over. The one checked against the backtest is time-series momentum."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "当前周期没有进场小时。请切换到日内周期查看交易时段。"
@@ -2305,6 +2312,11 @@ msgstr "Avg. holding time for winning trades"
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈利笔数"
 msgstr "Winning trades"
+
+#: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "目前只能回测"
+msgstr "Backtesting only"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "目标"

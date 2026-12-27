@@ -9,6 +9,20 @@ import type { PanelHost } from './host'
 import { requestReport } from './order/report-request'
 import type { ActionResult, PanelAction, PanelInstance } from './types'
 
+// 编辑器停笔后才保存。改仓位前还要核对尚未落盘的文本，不能用旧报告覆盖新稿。
+const drafts = new Map<() => string, string>()
+export function registerScriptDraft(id: string, read: () => string) {
+  drafts.set(read, id)
+  return () => {
+    drafts.delete(read)
+  }
+}
+
+export function hasNewDraft(id: string, source: string) {
+  for (const [read, file] of drafts) if (file === id && read() !== source) return true
+  return false
+}
+
 export async function checkPine(source: string): Promise<PineResult> {
   if (!source.trim()) return { ok: false, error: t`脚本为空，请粘贴代码` } as const
   if (!source.split('\n').some((line) => line.trim() && !line.trimStart().startsWith('//')))

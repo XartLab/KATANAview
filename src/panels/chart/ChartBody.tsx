@@ -3,6 +3,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { openSourceIds } from '../../connections/connect/connection'
+import { ChartFillNotices } from '../kit/order/FillNotice'
 import { Info, Newspaper, Settings2, StickyNote } from 'lucide-react'
 import {
   useCallback,
@@ -898,6 +899,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const chromeRef = useSmallChart(ctx.instance.id, settings.chrome !== 'full' && settings.chrome !== 'bare')
   return (
     <>
+      {live && !ready?.source.replay && !settings.hideIndicators && (
+        <ChartFillNotices chart={instance} workspaceId={ctx.workspaceId} />
+      )}
       <div
         ref={chromeRef}
         className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`}

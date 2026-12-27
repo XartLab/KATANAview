@@ -21,13 +21,28 @@ function* tokens(source: string, { start, end }: Range): Generator<Range & { tex
 export function declarationRange(source: string): Range | null {
   const match = /^[ \t]*(?:indicator|strategy)[ \t]*\(/m.exec(source)
   if (!match) return null
-  const start = match.index + match[0].length
+  return callRange(source, match.index + match[0].length)
+}
+
+function callRange(source: string, start: number): Range | null {
   let depth = 1
   for (const token of tokens(source, { start, end: source.length })) {
     if (token.text === '(') depth++
     else if (token.text === ')' && --depth === 0) return { start, end: token.start }
   }
   return null
+}
+/** 显式 qty 优先于默认仓位，改声明对这些单无效。跳过注释和字符串中的示例。 */
+export function specifiesOrderSize(source: string): boolean {
+  const calls = /\/\/.*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\bstrategy\.(?:entry|order)\s*\(/g
+  for (const match of source.matchAll(calls)) {
+    if (!match[0].startsWith('strategy.')) continue
+    const range = callRange(source, match.index + match[0].length)
+    if (!range) continue
+    const args = topLevelArguments(source, range)
+    if (args.some((arg, i) => (arg.name === 'qty' || (i === 2 && !arg.name)) && arg.value !== 'na')) return true
+  }
+  return false
 }
 
 /** 声明调用的括号里的文本（不含括号）；找不到声明是 null。 */

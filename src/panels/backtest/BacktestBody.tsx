@@ -24,6 +24,7 @@ import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { PanelState } from '../kit/PanelState'
 import { BACKTEST_SETTING, withCosts } from '../kit/order/backtest-setup'
 import { reportState } from '../kit/order/current-report'
+import { FillNotice } from '../kit/order/FillNotice'
 import { clearReportRequest, useReportRequest } from '../kit/order/report-request'
 import { setStrategyOptions, type StrategyRun } from '../kit/order/strategy-runs'
 import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../kit/order/trade-focus'
@@ -127,6 +128,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       setChosen(null)
       setTab('overview')
       setSetup(false)
+      setFold(null)
+      setExpanded(false)
     }
   }
   const choose = (next: { key: string; latest: string }) => {
@@ -185,6 +188,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   }
   const okx = resolved.state === 'ready' && resolved.source.id === OKX_SERVICE_SOURCE ? resolved.instrument : null
   const launch = chart && resolved.state !== 'loading' ? checkLaunch(run, chart, okx, exits) : null
+  const backtestOnly = launch?.blockers?.[0]?.kind === 'strategy'
   const handoff = launch?.ready ?? null
   const layer = chart?.config.layers.find((item) => item.id === run.layerId)
   // 分标的和导出：选中的这份看它拨杆现在的位置。
@@ -228,6 +232,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   return (
     <div className="kc-backtest" {...(tab === 'closed' && closedTradeActions(ctx.workspaceId, report))}>
       <CostKeeper run={run} />
+      {chart && <FillNotice key={run.key} chart={chart} run={run} />}
       <div className="kc-backtest-bar kc-backtest-head">
         {runs.length > 1 && (
           <Select
@@ -242,7 +247,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             {title}
           </span>
         )}
-        {host.openStrategyRun && chart && launch?.blockers && (
+        {backtestOnly && <span>{t`目前只能回测`}</span>}
+        {!backtestOnly && host.openStrategyRun && chart && launch?.blockers && (
           <FoldTag
             id="blockers"
             tone="warn"
@@ -283,8 +289,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           <IconButton label={t`选择策略`} onClick={() => setSetup(true)}>
             <Replace size={14} aria-hidden="true" />
           </IconButton>
-          {/* 一直在，不能点就灰着，点「不能启动」标签看差什么。参数优化页上看的是别的参数，这时启动用的却是图上那组，容易弄错。 */}
-          {host.openStrategyRun && (
+          {!backtestOnly && host.openStrategyRun && (
             <Button
               size="sm"
               variant="primary"
@@ -307,7 +312,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         </span>
       </div>
       {/* 标签点开的全文：收起时仍在页面里（hidden），原有的提示和按钮一个不少。 */}
-      {host.openStrategyRun && chart && launch?.blockers && (
+      {!backtestOnly && host.openStrategyRun && chart && launch?.blockers && (
         <div className="kc-backtest-fold" hidden={fold !== 'blockers'}>
           <LaunchBlockers
             blockers={launch.blockers}
@@ -366,7 +371,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
               onValue={(value) => ctx.dispatch({ type: 'set', key: 'riskFree', value })}
             />
           </span>
-          <BacktestRules ctx={ctx} />
+          {run.origin !== 'pine' && <BacktestRules ctx={ctx} />}
           {tab !== 'optimize' && <CostInputs run={run} save={saveCosts} />}
         </div>
       )}
