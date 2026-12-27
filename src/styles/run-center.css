@@ -1385,3 +1385,7 @@ label.kc-run-field {
   text-align: left;
   white-space: normal;
 }
+.kc-run-runs-unknown {
+  margin-left: 6px;
+  color: var(--ink-300);
+}

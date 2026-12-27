@@ -1373,6 +1373,10 @@ msgstr "Faulted"
 msgid "出错：{said}"
 msgstr "Error: {said}"
 
+#: src/panels/run-center/BacktestRuns.tsx
+msgid "出错记录 —"
+msgstr "Error log —"
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "分组方式"
 msgstr "Group by"
@@ -1692,10 +1696,6 @@ msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
 msgstr "Only {0} fills computable, under 5, no conclusion yet"
 
-#: src/panels/run-center/BacktestRuns.tsx
-msgid "只查了最新 {CHECKED_ROWS} 条有没有出错记录。"
-msgstr "Only the newest {CHECKED_ROWS} runs were checked for errors."
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "只核对了这个实例自己的方向，数量没有核对"
 msgstr "Only this instance's own direction was checked, not the size"
@@ -1879,6 +1879,10 @@ msgstr "Alert rules"
 #: src/panels/run-center/MonitorView.tsx
 msgid "告警规则…"
 msgstr "Alert rules…"
+
+#: src/panels/run-center/BacktestGrids.tsx
+msgid "周期"
+msgstr "Interval"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
@@ -3912,6 +3916,10 @@ msgstr "Not running"
 #: src/panels/run-center/MonitorView.tsx
 msgid "未连接"
 msgstr "Not connected"
+
+#: src/panels/run-center/BacktestGrids.tsx
+msgid "末日"
+msgstr "Last day"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "本机服务执行"

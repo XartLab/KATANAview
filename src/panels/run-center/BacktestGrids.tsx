@@ -87,7 +87,7 @@ export function GridDetail({ doc }: { doc: Obj }) {
   const slippage = text(costs.slippage_bps)
   // k-atana#4061 之前存下的网格没有逐组本金
   const hasCapital = trials.some((trial) => trial.capital !== undefined)
-  const columns = hasCapital ? 10 : 9
+  const columns = hasCapital ? 13 : 12
   const walk = doc.walk_forward === undefined ? null : obj(doc.walk_forward)
   const times = (value: unknown) => {
     const count = ratio(value)
@@ -118,6 +118,9 @@ export function GridDetail({ doc }: { doc: Obj }) {
         <thead>
           <tr>
             <th>{t`参数`}</th>
+            <th>{t`品种`}</th>
+            <th>{t`周期`}</th>
+            <th>{t`末日`}</th>
             <th>{t`总收益`}</th>
             <th>{t`年化`}</th>
             <th>{t`换手`}</th>
@@ -131,12 +134,21 @@ export function GridDetail({ doc }: { doc: Obj }) {
         </thead>
         <tbody>
           {trials.map((trial) => {
+            // 每组自己的品种、周期和末日（k-atana#4085）；之前存下的网格没有
+            const feed = (
+              <>
+                <td>{text(trial.symbol)}</td>
+                <td>{text(trial.interval)}</td>
+                <td>{text(trial.to)}</td>
+              </>
+            )
             if (trial.status === 'error') {
               const why = text(trial.error)
               return (
                 <tr key={text(trial.trial_id)} data-errors>
                   <td>{paramsText(trial.params)}</td>
-                  <td className="kc-run-runs-bad kc-run-runs-why" colSpan={columns - 1}>
+                  {feed}
+                  <td className="kc-run-runs-bad kc-run-runs-why" colSpan={columns - 4}>
                     <Trans>跑失败：{why}</Trans>
                   </td>
                 </tr>
@@ -146,6 +158,7 @@ export function GridDetail({ doc }: { doc: Obj }) {
             return (
               <tr key={text(trial.trial_id)}>
                 <td>{paramsText(trial.params)}</td>
+                {feed}
                 <td>{percent(metrics.total_return)}</td>
                 <td>{percent(metrics.cagr)}</td>
                 <td>{times(metrics.turnover)}</td>

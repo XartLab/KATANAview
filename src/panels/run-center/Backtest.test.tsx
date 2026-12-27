@@ -115,11 +115,16 @@ describe('没有成交与出错记录', () => {
     expect(show({ metrics: { trades: 0 }, trades: [{ open: true }] })).not.toContain('没有成交')
   })
 
-  it('列表里出错的行标出来', () => {
-    const rows = [{ run_id: 'a' }, { run_id: 'b' }]
-    const out = renderToStaticMarkup(<RunList rows={rows} onPick={() => {}} found={new Map([['b', '拒单']])} />)
-    expect(out.split('有出错记录')).toHaveLength(2)
-    expect(out).toContain('title="拒单"')
+  it('列表按行里的 errors 标记：有的标出来，空表不标，null 或没这一项显示没记', () => {
+    const row = (errors: unknown) =>
+      renderToStaticMarkup(<RunList rows={[{ run_id: 'a', errors }]} onPick={() => {}} />)
+    expect(row(['拒单'])).toContain('有出错记录')
+    expect(row(['拒单'])).toContain('title="拒单"')
+    expect(row([])).not.toContain('出错记录')
+    for (const old of [row(null), row(undefined)]) {
+      expect(old).toContain('出错记录 —')
+      expect(old).not.toContain('有出错记录')
+    }
   })
 })
 
@@ -182,5 +187,15 @@ describe('参数扫描', () => {
     ])
       expect(out).toContain(piece)
     expect(out).not.toContain('90.00%')
+  })
+})
+
+describe('参数扫描每组的品种、周期和末日', () => {
+  it('跑成和跑失败的组都显示，旧网格没有就是横线', () => {
+    const show = (more: Record<string, unknown>) =>
+      renderToStaticMarkup(<GridDetail doc={{ trials: [{ trial_id: 'a', status: 'error', ...more }] }} />)
+    const full = show({ symbol: 'ETHUSDT', interval: '4h', to: '2025-01-31' })
+    for (const piece of ['ETHUSDT', '>4h<', '2025-01-31']) expect(full).toContain(piece)
+    expect(show({}).split('<td>—</td>')).toHaveLength(4)
   })
 })

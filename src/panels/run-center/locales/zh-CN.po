@@ -1373,6 +1373,10 @@ msgstr "出错"
 msgid "出错：{said}"
 msgstr "出错：{said}"
 
+#: src/panels/run-center/BacktestRuns.tsx
+msgid "出错记录 —"
+msgstr "出错记录 —"
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "分组方式"
 msgstr "分组方式"
@@ -1692,10 +1696,6 @@ msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
 msgstr "只有 {0} 笔能算，不到 5 笔，先不下结论"
 
-#: src/panels/run-center/BacktestRuns.tsx
-msgid "只查了最新 {CHECKED_ROWS} 条有没有出错记录。"
-msgstr "只查了最新 {CHECKED_ROWS} 条有没有出错记录。"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "只核对了这个实例自己的方向，数量没有核对"
 msgstr "只核对了这个实例自己的方向，数量没有核对"
@@ -1879,6 +1879,10 @@ msgstr "告警规则"
 #: src/panels/run-center/MonitorView.tsx
 msgid "告警规则…"
 msgstr "告警规则…"
+
+#: src/panels/run-center/BacktestGrids.tsx
+msgid "周期"
+msgstr "周期"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "命令行"
@@ -3912,6 +3916,10 @@ msgstr "未运行"
 #: src/panels/run-center/MonitorView.tsx
 msgid "未连接"
 msgstr "未连接"
+
+#: src/panels/run-center/BacktestGrids.tsx
+msgid "末日"
+msgstr "末日"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "本机服务执行"
