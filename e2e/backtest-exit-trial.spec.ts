@@ -48,9 +48,8 @@ test('backtest-exit-trial', async ({ page }) => {
 
   const compare = view.locator('[data-trial=compare]')
   // 第 0 格是行名。
-  const actual = await cells(compare, '净盈亏').nth(1).textContent()
-  const test0 = await cells(compare, '净盈亏').nth(2).textContent()
-  expect(test0).toBe(actual)
+  const actual = await cells(compare, '净盈亏').nth(1).innerText()
+  await expect(cells(compare, '净盈亏').nth(2)).toHaveText(actual)
   expect(Number(actual)).toBe(total)
   const changed = view.locator('[data-trial=changed]')
   await expect(cells(changed, '止损平掉').nth(1)).toHaveText('0')
@@ -62,7 +61,7 @@ test('backtest-exit-trial', async ({ page }) => {
   await stop.press('Enter')
   await expect(view.locator('[data-trial=headline]')).toContainText('试算净盈亏')
   await expect(cells(changed, '止损平掉').nth(1)).not.toHaveText('0')
-  expect(await cells(compare, '净盈亏').nth(2).textContent()).not.toBe(actual)
+  await expect(cells(compare, '净盈亏').nth(2)).not.toHaveText(actual)
 
   // 点格子：换成那一组；回到你的设置。
   await view.locator('[data-trial=grid] [role=gridcell]').first().click()

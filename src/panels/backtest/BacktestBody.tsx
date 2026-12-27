@@ -77,7 +77,7 @@ import { KeyStats } from './KeyStats'
 import { OptimizeView } from './OptimizeView'
 import { TradingHours } from './TradingHours'
 import { ExitTrialView } from './ExitTrialView'
-import { MonteCarloView, MonthlyReturnsView } from './LuckView'
+import { LuckView, MonthlyReturnsView } from './LuckView'
 import { EXIT_OFF, exitOptions } from './exit-model'
 import { money, percent, ratio, signed, tradeQuantity } from '../kit/number-text'
 import { bpText as bp } from './cost-model'
@@ -675,7 +675,7 @@ function RunView({
   if (!result || !stats || !analysis) return null
   if (tab === 'exits')
     return <ExitTrialView key={run.key} run={run} result={result} workspaceId={workspaceId} detached={detached} />
-  if (tab === 'monteCarlo') return <MonteCarloView key={run.key} result={result} />
+  if (tab === 'monteCarlo') return <LuckView key={run.key} result={result} />
   if (tab === 'monthly') return <MonthlyReturnsView run={run} result={result} />
   const replay = (selected: BacktestTrade | undefined) =>
     selected && (

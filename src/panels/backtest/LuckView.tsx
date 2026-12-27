@@ -20,7 +20,7 @@ import '../../styles/backtest-trial.css'
 
 const DEFAULT_SIMULATIONS = 1000
 
-export function MonteCarloView({ result }: { result: BacktestResult }) {
+export function LuckView({ result }: { result: BacktestResult }) {
   const { t } = useLingui()
   const [statistic, setStatistic] = useState<McStatistic>('profit')
   const [filter, setFilter] = useState<McFilter>({ results: 'all', side: 'all', dropWinPct: 0, dropLossPct: 0 })
@@ -39,7 +39,7 @@ export function MonteCarloView({ result }: { result: BacktestResult }) {
   const percentField = (key: 'dropWinPct' | 'dropLossPct', caption: string, label: string) => (
     <NumberInput
       size="sm"
-      width={124}
+      width={158}
       caption={caption}
       unit="%"
       label={label}
