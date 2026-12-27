@@ -421,6 +421,10 @@ msgid "{instrumentId}：开仓时间不明，算不出何时平"
 msgstr "{instrumentId}: open time unknown, so the close time cannot be told"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：没挂场上保护止损，{reason}"
+msgstr "{instrumentId}: no protective stop at the venue, {reason}"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "{instrumentId}：没设最长持仓时间"
 msgstr "{instrumentId}: no maximum holding time set"
 
@@ -3475,6 +3479,7 @@ msgstr "After-close review (15:30)"
 msgid "收紧限额"
 msgstr "Limits tightened"
 
+#: src/panels/run-center/AttentionList.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "Less"
@@ -5346,6 +5351,10 @@ msgstr "{left} {unit} left"
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
 msgstr "Unfilled entry orders are still working. After stopping, check that they were cancelled:"
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "还有 {folded} 项"
+msgstr "{folded} more"
 
 #. placeholder {0}: research.strategyId
 #: src/panels/run-center/RunCenterBody.tsx

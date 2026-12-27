@@ -10,7 +10,13 @@ import {
 } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, type EngineState, type EngineStore } from '../../connections/service/engine'
-import { interventionActionName, interventionSourceName, orderCheckName, recentInterventions } from './run-center-model'
+import {
+  interventionActionName,
+  interventionSourceName,
+  noStopLines,
+  orderCheckName,
+  recentInterventions,
+} from './run-center-model'
 import { runsLoose } from './watch-model'
 
 // 运行中心实例列表顶上的「要处理」与实例行里的持仓。只摆引擎和服务已经给出的事实，
@@ -37,6 +43,21 @@ export interface AttentionItem {
   instanceId: string | null
   /** 整段显示、不按三行折叠：引擎给的说明里「下一步怎么办」可能在后面。 */
   full?: boolean
+}
+
+/**
+ * 只有网关拒单可以收起。其余一律算要紧的，认不得的新类型也算：引擎说明、计划报错里会带「撤单超时没停成」这类话。
+ * 引擎列出的「没挂场上保护止损」也是要紧的：自带止损的计划策略和不设兜底止损的策略引擎本来就不列；
+ * 其余策略里哪个是本来就不打算设止损的（如定投），引擎数据里看不出来，不按名字猜。
+ */
+const FOLDABLE = /^reject:/
+
+/** 要紧的排前面，各自保持原顺序；收起时只收能收的，要紧的一件不收。 */
+export function bySeverity(items: readonly AttentionItem[]): { severe: AttentionItem[]; info: AttentionItem[] } {
+  return {
+    severe: items.filter((item) => !FOLDABLE.test(item.key)),
+    info: items.filter((item) => FOLDABLE.test(item.key)),
+  }
 }
 
 /** 一件事一行；同一实例的多次拒单、同一动作的多次失败并成一行，写次数和最近一次。 */
@@ -80,6 +101,14 @@ export function attentionItems(
       const what = drawdown?.tripped ? t`${id} 回撤到线，只许减仓` : t`${id} 只许减仓`
       items.push({ key: `drawdown:${id}`, text: why ? t`${what}：${why}` : what, at: null, instanceId: id, full: true })
     }
+    for (const { instrumentId, text: note } of noStopLines(instance))
+      items.push({
+        key: `no-stop:${id}:${instrumentId}`,
+        text: t`${id}：${note}`,
+        at: null,
+        instanceId: id,
+        full: true,
+      })
     // 引擎给的话原样带上，前面只加实例名。
     const note = instance.note
     if (note) items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })

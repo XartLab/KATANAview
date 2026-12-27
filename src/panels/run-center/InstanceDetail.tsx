@@ -3,14 +3,14 @@ import { useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import type { ReactNode } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
-import type { InstanceAlert } from './instance-alerts'
+import { noStopCoversHeld, type InstanceAlert } from './instance-alerts'
 import { InstanceLimits } from './InstanceLimits'
 import { InstancePositions } from './InstancePositions'
 import { instanceNotes, quoteCurrencyOf, versionLabel, accountStopOf } from './run-center-model'
 import { blindTexts, drawdownText, type WatchRow } from './watch-model'
 
 /** 下面几块自己会写整句的提醒，上面就不再列一遍。 */
-const SHOWN_BELOW = /^(setup:|cap:|no-stop$|stop$|elsewhere$)/
+const SHOWN_BELOW = /^(setup:|cap:|no-stop(:|$)|stop$|elsewhere$)/
 
 /** 点开一行看到的细节：行上放不下的整句提醒、两条回撤线各自的数、限额、持仓和最近的决定。 */
 export function InstanceDetail({
@@ -31,7 +31,9 @@ export function InstanceDetail({
   const { t } = useLingui()
   const { row } = item
   const { instance } = row
-  const { stop, why } = instanceNotes(snapshot, instance.id)
+  const { stop, stopMissing, why } = instanceNotes(snapshot, instance.id)
+  // 持着的品种引擎都说了为什么没挂（限额那一块里写着），持仓下面不再重复「没有止损单」。
+  const stopSaid = stopMissing && noStopCoversHeld(snapshot, instance)
   const line = drawdownText(instance, quoteCurrencyOf(instance.symbols[0]))
   const strategy = snapshot.strategies.find((entry) => entry.strategyId === instance.id)
   const notes = alerts.filter((alert) => !SHOWN_BELOW.test(alert.key))
@@ -70,7 +72,7 @@ export function InstanceDetail({
           symbols={instance.symbols}
           current={current}
         />
-        {stop && <p>{stop}</p>}
+        {stop && !stopSaid && <p>{stop}</p>}
       </Block>
       <Block title={t`策略`}>
         <p>
