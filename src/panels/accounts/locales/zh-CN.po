@@ -231,10 +231,6 @@ msgstr "全部订单"
 msgid "关闭"
 msgstr "关闭"
 
-#: src/panels/accounts/account-labels.ts
-msgid "最新价"
-msgstr "最新价"
-
 #: src/panels/accounts/AccountsBody.tsx
 msgid "切换账户"
 msgstr "切换账户"
@@ -365,6 +361,10 @@ msgstr "展开账户权益"
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "差多少"
 msgstr "差多少"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "已到强平线"
+msgstr "已到强平线"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "已平净盈亏"
@@ -749,6 +749,10 @@ msgstr "漏记 {qty}"
 msgid "状态"
 msgstr "状态"
 
+#: src/panels/accounts/account-labels.ts
+msgid "现价"
+msgstr "现价"
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/CashEquity.tsx
 msgid "现金"
@@ -780,6 +784,10 @@ msgstr "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
 #: src/panels/accounts/AccountPanel.tsx
 msgid "能当保证金 {0} {1}：权益按市值算进了现货，但现货不当合约的保证金"
 msgstr "能当保证金 {0} {1}：权益按市值算进了现货，但现货不当合约的保证金"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "行情断了，算不准"
+msgstr "行情断了，算不准"
 
 #. placeholder {0}: run.added
 #: src/panels/accounts/fill-check.ts

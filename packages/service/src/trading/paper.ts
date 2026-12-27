@@ -19,6 +19,9 @@ const ashareInstrument = (ref: string) => {
   return symbol && kindOf(symbol)?.category === 'stocks' ? toInstrument(symbol, '') : null
 }
 
+/** 标记价约 3 秒来一条；收到超过这么久的不拿来开头用。 */
+const MARK_FRESH_MS = 10_000
+
 export function createPaper(
   scope: ReplayScope,
   allowed: readonly string[],
@@ -46,35 +49,64 @@ export function createPaper(
   const markedTape = (
     instrument: string,
     source: NonNullable<ReturnType<ReplayScope['resolve']>>,
-    subscribe: (onTrades: (prints: RawPrint[]) => void) => (() => void) | null,
+    subscribe: (onTrades: (prints: RawPrint[]) => void, onStatus: (up: boolean) => void) => (() => void) | null,
     onPrints: (prints: RawPrint[]) => void,
+    onState?: (up: boolean) => void,
   ): (() => void) => {
     let mark: number | undefined
+    /** 标记价还在走：断了先留着最后的标记价（两样一起断时数不变），下一笔成交来了才不用它。 */
+    let marking = false
+    /** 最近一条标记价收到的时刻；断过以后，比它新的才算数。 */
+    let markedAt = -Infinity
+    let trading = true
+    const report = () => onState?.(trading || marking)
     let last: RawPrint | undefined
     const marked = (print: RawPrint): RawPrint => (mark === undefined ? print : { ...print, mark })
-    const setMark = (next: number | undefined) => {
+    /** 断开前那条标记价作废：改按最新成交价，等新的一条。 */
+    const voidMark = () => {
+      if (marking || mark === undefined) return
+      mark = undefined
+      if (last) onPrints([{ ...last, time: scope.clock.now(), reference: true }])
+    }
+    const setMark = (next: number, at: number) => {
+      if (!marking) {
+        // 刚订上、刚重连时行情先把缓存着的推过来：不比断开前的新、或早就停了的，不算数
+        if (at <= markedAt || scope.clock.now() - at > MARK_FRESH_MS) return
+        marking = true
+        report()
+      }
+      markedAt = Math.max(markedAt, at)
       if (next === mark) return
       mark = next
-      if (last)
-        // 断了标记价：退回上一笔成交，时刻也是那一笔的
-        onPrints([{ ...marked(last), ...(next === undefined ? {} : { time: scope.clock.now() }), reference: true }])
+      if (last) onPrints([{ ...marked(last), time: scope.clock.now(), reference: true }])
     }
     const stopQuotes = isPerpRef(instrument)
       ? source.subscribeQuotes?.(
           [instrument],
           (batch) => {
-            const next = batch.get(instrument)?.markPrice
-            if (next !== undefined && next > 0) setMark(next)
+            const quote = batch.get(instrument)
+            if (quote?.markPrice !== undefined && quote.markPrice > 0) setMark(quote.markPrice, quote.markTime ?? 0)
           },
           (up) => {
-            if (!up) setMark(undefined)
+            if (up && trading) voidMark()
+            if (up || !marking) return
+            marking = false
+            report()
           },
         )
       : undefined
-    const stop = subscribe((prints) => {
-      last = prints.at(-1) ?? last
-      onPrints(prints.map(marked))
-    })
+    const stop = subscribe(
+      (prints) => {
+        if (!marking) mark = undefined
+        last = prints.at(-1) ?? last
+        onPrints(prints.map(marked))
+      },
+      (up) => {
+        trading = up
+        if (up) voidMark()
+        report()
+      },
+    )
     return () => {
       stop?.()
       stopQuotes?.()
@@ -95,9 +127,17 @@ export function createPaper(
         return markedTape(
           instrument,
           source,
-          (onTrades) =>
-            source.feed!.subscribeTrades!({ symbol: instrument }, (trades) => onTrades(trades.map(toRaw)), onStatus),
+          (onTrades, onStatus) =>
+            source.feed!.subscribeTrades!(
+              { symbol: instrument },
+              (trades) => onTrades(trades.map(toRaw)),
+              (up) => {
+                setDown(instrument, !up)
+                onStatus(up)
+              },
+            ),
           onPrints,
+          onState,
         )
       const subscribe = source.orderQuotes ?? source.subscribeQuotes
       if (!subscribe) return () => {}

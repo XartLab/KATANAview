@@ -5,6 +5,7 @@ import type { Account, VenuePositionRisk } from '@katanaview/ledger'
 import type { AccountMarginView, AccountPositionMargin } from '@katanaview/market/wire/trading'
 import {
   distanceText,
+  estimateLiquidation,
   leverageText,
   liquidationHint,
   liquidationText,
@@ -65,7 +66,9 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
 
   it('距离和等级照服务给的写，界面不拿别的价再算；到了写「已到强平线」，绝不写「不会触发」', () => {
     expect(
-      distanceText(of({ qty: '-0.5' }, { liquidationPrice: '70400', distancePercent: '10', distanceGap: '6400' })),
+      distanceText(
+        of({ qty: '-0.5' }, { qty: '-0.5', liquidationPrice: '70400', distancePercent: '10', distanceGap: '6400' }),
+      ),
     ).toBe('10.00% · 6,400.0')
     const over = {
       distancePercent: '0',
@@ -85,6 +88,29 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
     expect(liquidationHint(of({}, { markSource: 'mark' }))).toContain('按标记价 64,000.0 算')
   })
 
+  it('行情断了：强平价留着最后的数并写停在几点；「不会触发」和预估不再下结论', () => {
+    const at = Date.now()
+    expect(liquidationText(of({}, { priceStoppedAt: at }))).toBe(liquidationText(of()))
+    expect(liquidationHint(of({}, { priceStoppedAt: at }))).toContain('价格停在')
+    const never = { liquidationPrice: null, liquidationReason: 'never', distancePercent: null } as const
+    expect(liquidationText(of({}, { ...never, priceStoppedAt: at }))).toBe('行情断了，算不准')
+    const estimate = (priceStoppedAt: number | null, over = {}) =>
+      liquidationText(
+        estimateLiquidation(
+          { after: { positions: [row(over)], priceStoppedAt } as unknown as AccountMarginView },
+          REF,
+          1,
+        ),
+      )
+    expect(estimate(null, never)).toBe('不会触发')
+    expect(estimate(at, never)).toBe('行情断了，算不准')
+    expect(estimate(at)).toBe('行情断了，算不准')
+  })
+
+  it('刚反手、快照算的还是旧仓位：不拿旧仓位的强平价冒充', () => {
+    expect(of({ qty: '-0.5' })).toMatchObject({ liquidationPrice: null, why: 'reading' })
+  })
+
   it('不会触发、远得没边：不写假的近数', () => {
     const never = of(
       {},
@@ -93,7 +119,10 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
     expect([liquidationText(never), distanceText(never), riskWord(never.level)]).toEqual(['不会触发', '不会触发', null])
     expect(
       distanceText(
-        of({ qty: '-0.01' }, { liquidationPrice: '99000000', distancePercent: '154587.5', distanceGap: '98936000' }),
+        of(
+          { qty: '-0.01' },
+          { qty: '-0.01', liquidationPrice: '99000000', distancePercent: '154587.5', distanceGap: '98936000' },
+        ),
       ),
     ).toBe('>999%')
   })

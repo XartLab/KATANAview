@@ -649,7 +649,7 @@ function OrderTicketForm({
   const paperMargin = margin && account.source === 'paper' && account.paper?.market === 'crypto'
   useSelector(host.execution.store, (state) => state.version)
   useSelector(host.execution.store, (state) => state.quoteVersion)
-  const snapshot = useMarginAccount(host.execution, paperMargin && trading.connected ? account.id : null)
+  const snapshot = useMarginAccount(host.execution, paperMargin ? account.id : null)
   const available = paperMargin
     ? paperMarginAvailable(account, snapshot)
     : margin

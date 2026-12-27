@@ -744,6 +744,12 @@ export type AccountMarginView = {
   balance: string | null
   /** 余额加全部仓位的浮动盈亏，现货按市值算在内。 */
   equity: string | null
+  /** 合约可抵押权益：当保证金用的钱 + 合约浮动盈亏；现货的浮盈只算进 equity。 */
+  collateral: string | null
+  /** 保证金占用率、余量（1 是 100%）与到没到强平线：都由服务给，界面只显示。余量是 null 而 reached 为真：押着的已经亏光。 */
+  usage: string | null
+  buffer: string | null
+  reached: boolean
   /** 当保证金用的钱：余额减去花在现货上的（别的币不当保证金，照 OKX 合约模式）。 */
   marginFunds: string | null
   crossMargin: string | null
@@ -768,7 +774,9 @@ export type AccountMarginView = {
 
 export type AccountHolding = {
   ref: string
+  /** 这一行算的是哪一笔仓位（有符号数量、均价）：跟台账对不上（刚反手、刚加减仓）时不能照抄盈亏。 */
   qty: string
+  avgPrice: string | null
   /** 算浮动盈亏用的价；还没有价是 null。 */
   mark: string | null
   markSource: 'mark' | 'last' | null

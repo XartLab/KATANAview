@@ -1068,6 +1068,10 @@ msgstr "Shares"
 msgid "行情从 {0} 起断开，现在没有最新价。恢复后才能下单。"
 msgstr "Market data has been disconnected since {0}, so there is no current price. You can place orders once it is back."
 
+#: src/panels/order-ticket/LiquidationAfter.tsx
+msgid "行情断了，算不准"
+msgstr "Quotes are down, no reliable figure"
+
 #. placeholder {0}: filled(stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0} 后市价"

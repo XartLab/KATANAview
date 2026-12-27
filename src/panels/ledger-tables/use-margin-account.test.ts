@@ -23,3 +23,24 @@ it('几处看同一个账户只有一份快照；杠杆变了服务自己重推�
   second()
   expect(seen()).toBeUndefined()
 })
+
+it('服务断开：最后一份快照留着，写明停在哪一刻；换个面板再看也还在；从来没收到过才是空的', async () => {
+  env = await tradingEnv()
+  const account = await env.openReplay({ initialCash: '100000' })
+  const seen = () => env.client.store.state.margins[account]
+  const stop = env.client.margin.watch(account)
+  await env.settle()
+  expect(seen()).toMatchObject({ equity: '100000', priceStoppedAt: null })
+  const before = Date.now()
+  env.wire.drop()
+  await vi.waitFor(() => expect(seen()?.priceStoppedAt).toBeGreaterThanOrEqual(before))
+  const at = seen()!.priceStoppedAt
+  expect(seen()).toMatchObject({ equity: '100000', balance: '100000' })
+  stop()
+  const again = env.client.margin.watch(account)
+  expect(seen()).toMatchObject({ equity: '100000', priceStoppedAt: at })
+  again()
+  const never = env.client.margin.watch('never-seen')
+  expect(env.client.store.state.margins['never-seen']).toBeUndefined()
+  never()
+})

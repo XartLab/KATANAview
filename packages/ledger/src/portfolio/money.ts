@@ -16,7 +16,30 @@ export type Prices = ReadonlyMap<string, string>
 export type OwnQuote = (accountId: string, instrument: string) => string | null | undefined
 
 /** 别处已经算好的一份持仓：按哪个价、浮动盈亏多少；算不出是 null。 */
-export type Valuation = { mark: string | null; unrealized: Money | null }
+export type Valuation = {
+  /** 估的是哪一笔仓位；没有这份持仓是 null。 */
+  qty: string | null
+  avgPrice: string | null
+  mark: string | null
+  unrealized: Money | null
+  /** 价停在哪一刻（行情或服务断了）；还在走是 null。 */
+  priceStoppedAt: number | null
+}
+/**
+ * 一份仓位的现价与浮动盈亏：有现成估值照抄；估值算的不是手上这一笔（刚反手、刚加减仓，快照还没跟上）时，
+ * 用手上的仓位 × 估值里的价现算，不显示旧仓位的数。没有估值的按最新价算。
+ */
+export function valuePosition(
+  position: PositionRow,
+  spec: InstrumentSpec | undefined,
+  known: Valuation | undefined,
+  last: string | null,
+): { mark: string | null; unrealized: Money | null } {
+  if (!known) return { mark: last, unrealized: positionPnlAt(position, spec, last) }
+  const same = known.qty === position.qty && known.avgPrice === position.avgPrice
+  return { mark: known.mark, unrealized: same ? known.unrealized : positionPnlAt(position, spec, known.mark) }
+}
+
 /** 有现成估值的账户（服务推来的保证金快照）返回它；没有的返回 undefined，按最新价算。 */
 export type ValuationOf = (accountId: string, instrument: string) => Valuation | undefined
 

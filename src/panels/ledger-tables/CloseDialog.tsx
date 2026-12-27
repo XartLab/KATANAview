@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { stoppedText } from './position-risk'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -214,6 +215,7 @@ function CloseConfirm({
         {pnl && pnlNumber && (
           <span className="kc-pb-plan-sub">
             {t`约 ${pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''}${formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)} ${pnl.currency}（估算）`}
+            {position?.stoppedAt != null && ` · ${stoppedText(position.stoppedAt)}`}
           </span>
         )}
         {!partial && cancels(plan)}

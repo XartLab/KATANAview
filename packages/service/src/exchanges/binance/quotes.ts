@@ -223,7 +223,7 @@ export function createQuotes(
       // 还没有这个品种的行情（miniTicker 还没到）就先不建条目，免得出现 last 为 0 的假行情。
       if (!board.has(ref)) continue
       if (funding !== null) merge(ref, { fundingRate: funding })
-      if (mark !== null) merge(ref, { markPrice: mark })
+      if (mark !== null) merge(ref, { markPrice: mark, markTime: now() })
       withInterest(item.s)
       changed.add(ref)
     }

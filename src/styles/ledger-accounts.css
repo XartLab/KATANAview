@@ -97,6 +97,7 @@
 }
 .kc-account-panel .k-acct-readouts {
   display: flex;
+  flex-wrap: wrap;
 }
 .kc-account-panel .k-acct-readouts > div {
   flex: 1 0 max-content;

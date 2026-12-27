@@ -2,6 +2,7 @@
 // 2026-12-27 改编自 KatanaUI 0.8.0 的 blocks/positions-table/positions-table.tsx。Copyright (c) 2026 Curry，许可见 design/account-board/LICENSE-katanaui。
 // 不直接用 PositionsTable：它没有强平价时只能写「—」，没有价差和保证金率两项，也没处写「其他仓位价格不变时」和没有读数的原因。
 // 类名与 data-slot 照旧，样式还用 KatanaUI 的 k-pos。
+import { Stale } from '../ledger-tables/Stale'
 import { useState } from 'react'
 import { Button } from '@katana-ui/react'
 import { PnlText } from '@katana-ui/react/quotes'
@@ -22,6 +23,7 @@ import {
   distanceText,
   leverageText,
   liquidationHint,
+  markHint,
   liquidationText,
   marginText,
   ratioHint,
@@ -119,7 +121,8 @@ export function AccountPositionsTable({
       type: 'custom',
       text: (row) => price(row.markPrice, row),
       sort: (row) => row.markPrice,
-      cell: (row) => price(row.markPrice, row),
+      title: (row) => markHint(row.risk),
+      cell: (row) => <Stale at={row.stoppedAt ?? null}>{price(row.markPrice, row)}</Stale>,
     },
     {
       id: 'liquidation',
@@ -128,7 +131,11 @@ export function AccountPositionsTable({
       text: (row) => liquidationText(row.risk),
       sort: (row) => row.liquidationPrice ?? undefined,
       title: (row) => liquidationHint(row.risk),
-      cell: (row) => <span data-slot="position-liquidation">{liquidationText(row.risk)}</span>,
+      cell: (row) => (
+        <Stale at={row.risk.stoppedAt}>
+          <span data-slot="position-liquidation">{liquidationText(row.risk)}</span>
+        </Stale>
+      ),
     },
     {
       id: 'distance',
@@ -147,10 +154,12 @@ export function AccountPositionsTable({
       text: (row) => [signed(row.unrealizedPnl), percentOf(row)].filter(Boolean).join(' '),
       sort: (row) => row.unrealizedPnl,
       cell: (row) => (
-        <PnlText className="k-pos-pnl" value={row.unrealizedPnl}>
-          {signed(row.unrealizedPnl)}
-          {percentOf(row) && <span className="k-pos-pct">{percentOf(row)}</span>}
-        </PnlText>
+        <Stale at={row.stoppedAt ?? null}>
+          <PnlText className="k-pos-pnl" value={row.unrealizedPnl}>
+            {signed(row.unrealizedPnl)}
+            {percentOf(row) && <span className="k-pos-pct">{percentOf(row)}</span>}
+          </PnlText>
+        </Stale>
       ),
     },
     {
@@ -278,7 +287,11 @@ export function AccountPositionsTable({
               <span>{labels.totals.count(totals.count)}</span>
               <span>
                 {labels.totals.pnl}{' '}
-                <PnlText value={totals.unrealizedPnl} data-slot="positions-total-pnl">
+                <PnlText
+                  value={totals.unrealizedPnl}
+                  data-slot="positions-total-pnl"
+                  className={positions.some((row) => row.stoppedAt != null) ? 'kc-stopped' : undefined}
+                >
                   {signed(totals.unrealizedPnl)}
                 </PnlText>
               </span>

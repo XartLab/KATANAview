@@ -4,8 +4,15 @@ import { useLingui } from '@lingui/react/macro'
 import { dec, formatSignedPercent, type Side } from '@katanaview/ledger'
 import type { MarginEstimate, MarginSettingView } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, OrderRequest } from '../../execution/client'
-import { distanceText, estimateLiquidation, liquidationHint, liquidationText } from '../ledger-tables/position-risk'
+import {
+  distanceText,
+  estimateLiquidation,
+  liquidationHint,
+  liquidationText,
+  stoppedText,
+} from '../ledger-tables/position-risk'
 import type { readPaperFields } from './use-paper-chart'
+import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { useMarginEstimate } from './use-margin-read'
 
 type Sizing = Omit<Parameters<typeof computeSizing>[0], 'side' | 'price' | 'mode' | 'amount' | 'leverage'>
@@ -73,8 +80,12 @@ export function LiquidationAfter({
   const scope = { account, instrument }
   const buy = useMarginEstimate(execution, requestOf('buy'), last, setting, scope).estimate
   const sell = useMarginEstimate(execution, requestOf('sell'), last, setting, scope).estimate
+  // 断线时预估问不到新的，留着的快照写明停在哪一刻
+  const stoppedAt = useMarginAccount(execution, account)?.priceStoppedAt ?? null
   if (!fields) return null
   const cell = (side: Side, estimate: MarginEstimate | null) => {
+    if (stoppedAt !== null)
+      return <dd data-side={side} title={stoppedText(stoppedAt) ?? undefined}>{t`行情断了，算不准`}</dd>
     if (!estimate) return <dd data-side={side}>—</dd>
     const risk = estimateLiquidation(estimate, instrument, places)
     // 多仓的强平价在现价下面、空仓在上面

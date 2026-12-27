@@ -102,6 +102,14 @@ export type CloseWhat = { books?: CloseBook[]; spot?: SpotSale }
 export type FlattenResult = ExecutionResult & { legs?: FlattenLeg[] }
 
 /** 一个账户在一个品种上的持仓，连最新价和浮动盈亏；从台账（本机与镜像）和账户自己的行情算出来，保证金读数不在这里（见 margin.setting）。 */
+/** 一份快照停在 at：已经停着的照它原来停的那一刻。 */
+const stoppedView = (view: AccountMarginView, at: number): AccountMarginView => ({
+  ...view,
+  priceStoppedAt: view.priceStoppedAt ?? at,
+  positions: view.positions.map((row) => ({ ...row, priceStoppedAt: row.priceStoppedAt ?? at })),
+  holdings: view.holdings.map((row) => ({ ...row, priceStoppedAt: row.priceStoppedAt ?? at })),
+})
+
 export type PositionView = {
   accountId: string
   instrument: string
@@ -116,6 +124,8 @@ export type PositionView = {
   /** 回放到的最新价；没有就是 null，浮动盈亏也是 null（不猜）。 */
   last: string | null
   unrealized: Money | null
+  /** 浮动盈亏按的价停在哪一刻；还在走是 null。 */
+  stoppedAt: number | null
 }
 
 export type ExecutionState = {
@@ -564,6 +574,12 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       const { [accountId]: _old, ...rest } = state.margins
       return { ...state, margins: view === undefined ? rest : { ...rest, [accountId]: view } }
     })
+  /** 服务断开、没人看了以后留着的最后一份：写明停在哪一刻。从来没收到过的没有。 */
+  const lastMargins = new Map<string, AccountMarginView | null>()
+  const keepLast = (accountId: string) => {
+    const view = store.state.margins[accountId]
+    if (view !== undefined) lastMargins.set(accountId, view && stoppedView(view, Date.now()))
+  }
   function watchMargin(accountId: string): () => void {
     const entry = marginStreams.get(accountId) ?? {
       users: 0,
@@ -571,11 +587,16 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         'margin.watch',
         () => ({ account: accountId }),
         (items) => setMargin(accountId, (items as MarginWatchItem[]).at(-1)!.view),
-        // 断了：旧数不能当现在的看
-        () => setMargin(accountId),
+        // 断了：最后的数留着，写明停在哪一刻
+        () => {
+          keepLast(accountId)
+          setMargin(accountId, lastMargins.get(accountId))
+        },
       ),
     }
     entry.users += 1
+    // 断着的时候又打开一处：先给留着的那一份
+    if (entry.users === 1 && link.state() !== 'up') setMargin(accountId, lastMargins.get(accountId))
     marginStreams.set(accountId, entry)
     let left = false
     return () => {
@@ -585,6 +606,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       if (entry.users > 0) return
       entry.stream.stop()
       marginStreams.delete(accountId)
+      keepLast(accountId)
       setMargin(accountId)
     }
   }
@@ -645,6 +667,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       const last = ownQuote(row.accountId, row.instrument) ?? null
       // 正在看快照的账户照快照写，跟账户条、仓位表同一个数；没在看的才按自己的行情算
       const view = store.state.margins[row.accountId]
+      const held = view?.holdings.find((item) => item.ref === row.instrument)
       return {
         accountId: row.accountId,
         instrument: row.instrument,
@@ -655,8 +678,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         realizedPnl: row.realizedPnl,
         fees: row.fees,
         last,
+        stoppedAt: held?.priceStoppedAt ?? null,
         unrealized: view
-          ? (view.holdings.find((item) => item.ref === row.instrument)?.unrealized ?? null)
+          ? held && held.qty === row.qty && held.avgPrice === row.avgPrice
+            ? held.unrealized
+            : ledger.derive().unrealized(row.accountId, row.instrument, held?.mark ?? null)
           : ledger.derive().unrealized(row.accountId, row.instrument, last),
       }
     })

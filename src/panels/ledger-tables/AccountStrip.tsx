@@ -13,6 +13,7 @@ import { IntradayMark } from './IntradayMark'
 import { accountRows, readAccounts, readPositions, readSpecs, readSummaries } from './ledger-view'
 import { useLedgerRead, useLedgerState, useOwnQuote, usePrices } from './use-ledger'
 import { stoppedText } from './position-risk'
+import { Stale } from './Stale'
 import { snapshotValuation } from './snapshot-valuation'
 import { useMarginViews } from './use-margin-account'
 
@@ -87,12 +88,18 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
     buffer: {
       id: 'buffer',
       label: t`保证金余量`,
-      value: values.buffer === null ? '—' : `${(values.buffer * 100).toFixed(1)}%`,
+      value: values.buffer === null ? (values.reached ? t`已到强平线` : '—') : `${(values.buffer * 100).toFixed(1)}%`,
     },
     cash: { id: 'cash', label: t`现金`, value: money(cash?.cash ?? null) },
     marketValue: { id: 'marketValue', label: t`持仓市值`, value: money(cash?.marketValue ?? null) },
   }
-  const items = STRIP_ITEMS[cash ? 'cash' : 'margin'].map((id) => all[id]!)
+  // 已平盈亏、现金不跟着价走；别的停住了就变淡
+  const items = STRIP_ITEMS[cash ? 'cash' : 'margin'].map((id) => {
+    const item = all[id]!
+    return id === 'realized' || id === 'cash'
+      ? item
+      : { ...item, value: <Stale at={view?.priceStoppedAt ?? null}>{item.value}</Stale> }
+  })
   return (
     <div className="kc-lt-strip" role="group" aria-label={t`账户读数`}>
       {choices.length > 1 ? (

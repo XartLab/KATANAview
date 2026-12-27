@@ -124,8 +124,10 @@ describe('永续的标记价（#3255）：强平按它算', () => {
   const setupMark = (ref = PERP) => {
     let quotes: ((batch: Map<string, Quote24h>) => void) | null = null
     let link: (up: boolean) => void = () => {}
+    let tradeLink: (up: boolean) => void = () => {}
     let trades: (batch: { id: string; time: number; price: number; amount: number; side: 'buy' }[]) => void = () => {}
     const stopped: string[] = []
+    let clock = NOW - 1000
     const scope = {
       clock: { now: () => NOW, every: () => () => {} },
       sources: { list: () => [{ id: 'binance', venues: ['BINANCE'] }] },
@@ -136,32 +138,40 @@ describe('永续的标记价（#3255）：强平按它算', () => {
           return () => stopped.push('quotes')
         },
         feed: {
-          subscribeTrades: (_: unknown, onTrades: typeof trades) => {
+          subscribeTrades: (_: unknown, onTrades: typeof trades, onStatus: typeof link) => {
             trades = onTrades
+            tradeLink = onStatus
             return () => stopped.push('trades')
           },
         },
       }),
     } as unknown as ReplayScope
     const paper = createPaper(scope, ['binance'], () => true)
+    const states: boolean[] = []
     const seen: [price: number, mark: number | undefined, kind: 'print' | 'reference'][] = []
-    const stop = paper.feed.tape(ref, (batch) =>
-      seen.push(
-        ...batch.map((raw) => [raw.price, raw.mark, raw.reference ? 'reference' : 'print'] as (typeof seen)[0]),
-      ),
+    const stop = paper.feed.tape(
+      ref,
+      (batch) =>
+        seen.push(
+          ...batch.map((raw) => [raw.price, raw.mark, raw.reference ? 'reference' : 'print'] as (typeof seen)[0]),
+        ),
+      (up) => states.push(up),
     )
     return {
       seen,
+      states,
+      tradeLink: (up: boolean) => tradeLink(up),
       stop,
       stopped,
       asked: () => quotes !== null,
-      mark: (markPrice?: number) => quotes!(new Map([[ref, { last: 100, markPrice } as unknown as Quote24h]])),
+      mark: (markPrice?: number, markTime = (clock += 1)) =>
+        quotes!(new Map([[ref, { last: 100, markPrice, markTime } as unknown as Quote24h]])),
       link: (up: boolean) => link(up),
       trade: (price: number) => trades([{ id: String(price), time: NOW, price, amount: 1, side: 'buy' }]),
     }
   }
 
-  it('标记价带在逐笔上；没有新成交时标记价动了也推，只当参考价、不撮合；断了退回没有标记价', () => {
+  it('标记价带在逐笔上；没有新成交时标记价动了也推，只当参考价、不撮合；断了先留着，下一笔成交来才退回没有标记价', () => {
     const env = setupMark()
     env.mark(99) // 一笔成交都没有：没有价可带，先记着
     expect(env.seen).toEqual([])
@@ -176,11 +186,43 @@ describe('永续的标记价（#3255）：强平按它算', () => {
       [100, 99, 'print'],
       [100, 98, 'reference'],
       [101, 98, 'print'],
-      [101, undefined, 'reference'],
       [102, undefined, 'print'],
     ])
     env.stop()
     expect(env.stopped.sort()).toEqual(['quotes', 'trades'])
+  })
+
+  it('成交和标记价都断了才算价停住，留着断开前的标记价；有一样还在走就没停', () => {
+    const env = setupMark()
+    env.tradeLink(true)
+    env.trade(100)
+    env.mark(98)
+    env.tradeLink(false)
+    expect(env.states.at(-1)).toBe(true)
+    env.link(false)
+    expect(env.states.at(-1)).toBe(false)
+    expect(env.seen.at(-1)).toEqual([100, 98, 'reference'])
+    env.link(true)
+    env.mark(98)
+    expect(env.states.at(-1)).toBe(true)
+    env.link(false)
+    env.tradeLink(true)
+    expect(env.states.at(-1)).toBe(true)
+  })
+
+  it('断线重连：行情里缓存着的旧标记价不算数，等新的一条到了才用', () => {
+    const env = setupMark()
+    env.trade(1000)
+    env.mark(1000, NOW - 5)
+    env.link(false)
+    env.link(true)
+    env.mark(1000, NOW - 5)
+    env.trade(990)
+    expect(env.seen.at(-1)).toEqual([990, undefined, 'print'])
+    env.mark(1000, NOW - 5)
+    expect(env.seen.at(-1)).toEqual([990, undefined, 'print'])
+    env.mark(991, NOW - 2)
+    expect(env.seen.at(-1)).toEqual([990, 991, 'reference'])
   })
 
   it('现货没有标记价：不订', () => {

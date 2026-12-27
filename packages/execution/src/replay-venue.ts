@@ -1273,8 +1273,7 @@ export function createReplayVenue({
       if (!tape?.last) return null
       const text = (value: Dec | null) => (value === null ? null : canon(value))
       const { bid, ask, mark } = tape.book
-      // 还有标记价在走，价就没停
-      const stoppedAt = tape.down && mark === null ? tape.at : null
+      const stoppedAt = tape.down ? tape.at : null
       return { last: canon(tape.last), bid: text(bid), ask: text(ask), mark: text(mark), stoppedAt }
     },
     onPrice(listener) {

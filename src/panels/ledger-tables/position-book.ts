@@ -21,7 +21,7 @@ import {
 } from '@katanaview/ledger'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
-import { nearestRisk, positionRisk, type PositionRisk } from './position-risk'
+import { nearestRisk, earliest, positionRisk, type PositionRisk } from './position-risk'
 import type { MarginViews } from './use-margin-account'
 import type { SortSpec } from '../kit/table/data-table-model'
 
@@ -124,6 +124,8 @@ export type BookRow = {
   last: string | null
   /** 浮动盈亏按哪个价算（有快照的账户是标记价）；分组行里几个价不一样是 null。 */
   mark: string | null
+  /** 浮动盈亏的价停在哪一刻（分组行取最早的）；都在走是 null。 */
+  stoppedAt: number | null
   /** 价格写几位小数；不知道是 null。 */
   pricePlaces: number | null
   /** 数量写几位小数（品种的数量步长）；不知道是 null。 */
@@ -252,6 +254,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
     avgPrice,
     last: sameInstrument && !mixedLast ? (lasts[0] ?? null) : null,
     mixedLast: sameInstrument && mixedLast,
+    stoppedAt: earliest(leaves.map((leaf) => leaf.stoppedAt)),
     mark: sameInstrument && marks.length === 1 ? marks[0]! : null,
     pricePlaces: sameInstrument ? (leaves[0]?.pricePlaces ?? null) : null,
     qtyPlaces: sameInstrument ? (leaves[0]?.qtyPlaces ?? null) : null,
@@ -313,6 +316,7 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: 
     avgPrice: leaf.avgPrice,
     last: leaf.last,
     mark: leaf.mark,
+    stoppedAt: leaf.stoppedAt,
     mixedLast: false,
     pricePlaces: leaf.pricePlaces,
     qtyPlaces: leaf.qtyPlaces,

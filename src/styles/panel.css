@@ -5392,6 +5392,10 @@ button.kc-object-name:hover {
 .kc-pb-tag.is-sim.is-live {
   color: var(--signal-amber);
 }
+/* 断线后留着的最后一个数：变淡，旁边写停在几点 */
+.kc-stopped {
+  opacity: 0.6;
+}
 /* 强平距离（仓位簿、账户页、图上仓位线的悬停共用）：近了先写字，颜色是补充；色取 KatanaUI 的状态色 */
 .kc-liq {
   display: inline-flex;

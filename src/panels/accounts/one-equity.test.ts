@@ -48,6 +48,10 @@ async function account(qty: string, mark: string | null, last: string) {
     isolatedMargin: '0',
     reserved: '0',
     available: equity,
+    collateral: equity,
+    usage: '0.001',
+    buffer: '0.999',
+    reached: false,
     maintenance: '1',
     unrealized: pnl,
     missingPrice: mark === null ? [ref] : [],
@@ -58,6 +62,7 @@ async function account(qty: string, mark: string | null, last: string) {
       {
         ref,
         qty,
+        avgPrice: '1000',
         mark,
         markSource: mark === null ? null : 'mark',
         unrealized: pnl === null ? null : { amount: pnl, currency: 'USDT' },
@@ -88,16 +93,26 @@ async function account(qty: string, mark: string | null, last: string) {
         strip.unrealized?.toNumber() ?? null,
         row!.openPnl === null ? null : Number(row!.openPnl),
         Number.isNaN(page.equity.unrealizedPnl) ? null : page.equity.unrealizedPnl,
-        Number.isNaN(page.positions[0]!.unrealizedPnl) ? null : page.positions[0]!.unrealizedPnl,
+        numberOf(page.positions[0]?.unrealizedPnl),
         book.totals.openPnl[0] ? Number(book.totals.openPnl[0].amount) : null,
       ],
       equity: [strip.equity?.toNumber() ?? null, Number.isNaN(page.equity.equity) ? null : page.equity.equity],
-      mark: page.positions[0]!.markPrice,
+      mark: page.positions[0]?.markPrice,
+      stopped: [row!.stoppedAt, page.positions[0]?.stoppedAt, page.priceStoppedAt, book.groups[0]?.row.stoppedAt],
     }
   }
-  return { view, shown, pnl: pnl === null ? null : Number(pnl), equity: equity === null ? null : Number(equity) }
+  const reverse = (size: string, price: string) =>
+    apply({ type: 'trade.add', account: id, trades: [trade(2, 'sell', size, price)] })
+  return {
+    view,
+    shown,
+    reverse,
+    pnl: pnl === null ? null : Number(pnl),
+    equity: equity === null ? null : Number(equity),
+  }
 }
 
+const numberOf = (value: number | undefined) => (value === undefined || Number.isNaN(value) ? null : value)
 const only = (values: unknown[]) => [...new Set(values)]
 
 describe('权益与浮动盈亏只有一份：账户条、账户列表、资产页、仓位行、仓位合计', () => {
@@ -109,7 +124,19 @@ describe('权益与浮动盈亏只有一份：账户条、账户列表、资产�
     expect(all.mark).toBe(900)
   })
 
-  it('快照还没到（或断线）：处处写不出，不拿最新价先顶一个数', async () => {
+  it('断线：处处留着最后那个数，带着停在哪一刻', async () => {
+    const { view, shown } = await account('10', '900', '1000')
+    const all = shown({
+      ...view,
+      priceStoppedAt: 5,
+      holdings: view.holdings.map((row) => ({ ...row, priceStoppedAt: 5 })),
+    })
+    expect(only(all.pnl)).toEqual([-1000])
+    expect(only(all.equity)).toEqual([0])
+    expect(only(all.stopped)).toEqual([5])
+  })
+
+  it('快照从来没到过：处处写不出，不拿最新价先顶一个数', async () => {
     const { shown } = await account('10', '900', '1000')
     const all = shown(undefined)
     expect(only(all.pnl)).toEqual([null])
@@ -126,6 +153,22 @@ describe('权益与浮动盈亏只有一份：账户条、账户列表、资产�
       expect(only(all.pnl), `第 ${round} 轮`).toEqual([one.pnl])
       expect(only(all.equity), `第 ${round} 轮`).toEqual([one.equity])
     }
+  })
+})
+
+describe('台账先变、快照还没跟上', () => {
+  it('多 10 反手成空 10：仓位行、合计按新仓位 × 快照里的标记价算 +100，不显示旧仓位的 −100', async () => {
+    const { view, shown, reverse } = await account('10', '990', '1000')
+    expect(only(shown(view).pnl)).toEqual([-100])
+    reverse('20', '1000')
+    expect(only(shown(view).pnl)).toEqual([100])
+  })
+
+  it('刚平光：快照里还有那一笔，合计已经是 0', async () => {
+    const { view, shown, reverse } = await account('10', '990', '1000')
+    reverse('10', '1000')
+    const { pnl } = shown(view)
+    expect(only(pnl.slice(0, 3))).toEqual([0])
   })
 })
 

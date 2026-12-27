@@ -88,6 +88,7 @@ import { createReplayVenue } from './replay-venue.ts'
 import { createVenueExits } from './venue-exits.ts'
 import { PAPER_DEFAULTS } from './paper-defaults.ts'
 import { isAuctionTif } from './paper-orders.ts'
+import { pickPrice } from './pick-price.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
 import {
   DEFAULT_VENUE_CONFIG,
@@ -345,7 +346,9 @@ export type AccountPositionMargin = PositionMarginView & {
 /** 账户手里的每一样（永续、现货、股票）现在值多少：各张表的浮动盈亏都写这里的，不各拿一个价再算。 */
 export type AccountHolding = {
   ref: string
+  /** 算的是哪一笔仓位（有符号数量、均价）：台账先变、快照还没跟上时，界面靠它认出来。 */
   qty: string
+  avgPrice: string | null
   /** 算浮动盈亏用的价和它是哪种；还没有价是 null。 */
   mark: string | null
   markSource: MarkSource | null
@@ -816,7 +819,7 @@ export function createGateway(deps: GatewayDeps) {
       return cancelled
     },
     onChange: () => bump(),
-    markOf: (account, ref) => markOf(venueFor(account), account, ref).mark,
+    priceOf: (account, ref, side) => pickPrice(venueFor(account), account, ref, side).mark,
   })
   const pollMs = deps.riskPollMs ?? 1000
   const poll = pollMs > 0 ? setInterval(() => guard.syncAll(), pollMs) : null
@@ -867,18 +870,6 @@ export function createGateway(deps: GatewayDeps) {
 
   type MarginOverride = { ref: string; mode?: MarginMode; leverage?: number }
 
-  /** 仓位风险用的现价：行情里有标记价用标记价，没有用最新价（交易所场所的 lastPrice 就是标记价）。 */
-  function markOf(
-    target: Venue | undefined,
-    account: Account,
-    ref: string,
-  ): { mark: string | null; markSource: MarkSource } {
-    const now = target?.marketNow?.(account, ref)
-    if (now?.mark) return { mark: now.mark, markSource: 'mark' }
-    const mark = target?.lastPrice(account, ref) ?? null
-    return { mark, markSource: target?.marketNow ? 'last' : 'mark' }
-  }
-
   /** 账户里的现货：成本、挂着的买单占的钱、浮盈亏（只算账户币种计价的）。没有现货是 undefined。 */
   function spotHolding(account: Account, dropped: readonly string[]): SpotHoldingIn | undefined {
     const target = venueFor(account)
@@ -896,7 +887,7 @@ export function createGateway(deps: GatewayDeps) {
       any = true
       const paid: Dec = dec(row.qty).times(dec(row.avgPrice)).times(dec(spec.contractSize))
       if (paid.gt(0)) cost = cost.plus(paid)
-      const { mark } = markOf(target, account, row.instrument)
+      const { mark } = pickPrice(target, account, row.instrument, 'value')
       const worth = mark === null ? null : dec(row.qty).times(dec(mark)).times(dec(spec.contractSize))
       unrealized = unrealized === null || worth === null ? null : unrealized.plus(worth).minus(paid)
     }
@@ -964,7 +955,7 @@ export function createGateway(deps: GatewayDeps) {
         mode: override?.mode ?? setting.mode,
         leverage: override?.leverage ?? setting.leverage,
         brackets: rules.brackets,
-        ...markOf(target, account, ref),
+        ...pickPrice(target, account, ref, 'value'),
       })
     }
     const spot = fundsKnown(account) ? spotHolding(account, dropped) : undefined
@@ -5365,7 +5356,11 @@ export function createGateway(deps: GatewayDeps) {
           last,
           unrealized: ledger
             .derive()
-            .unrealized(row.accountId, row.instrument, account ? markOf(target, account, row.instrument).mark : null),
+            .unrealized(
+              row.accountId,
+              row.instrument,
+              account ? pickPrice(target, account, row.instrument, 'value').mark : null,
+            ),
           margin: account && target ? marginOf(account, row) : null,
         }
       })
@@ -5412,10 +5407,11 @@ export function createGateway(deps: GatewayDeps) {
       .positions(account.id)
       .filter((row) => row.leg === 'net' && !dec(row.qty).isZero())
       .map((row): AccountHolding => {
-        const { mark, markSource } = markOf(target, account, row.instrument)
+        const { mark, markSource } = pickPrice(target, account, row.instrument, 'value')
         return {
           ref: row.instrument,
           qty: row.qty,
+          avgPrice: row.avgPrice,
           mark,
           markSource: mark === null ? null : markSource,
           unrealized: ledger.derive().unrealized(account.id, row.instrument, mark),
@@ -5589,12 +5585,14 @@ export function createGateway(deps: GatewayDeps) {
       const fees = new Map<string, Dec>()
       for (const fee of fills.flatMap((fill) => fill.fees))
         fees.set(fee.currency, (fees.get(fee.currency) ?? ZERO).plus(dec(fee.amount)))
+      // 副本里的价不会走：真账户里有价停住（或这个品种停了），预估就不能当现在的看
+      const stops = [before?.priceStoppedAt ?? [], target.marketNow?.(account, spec.ref)?.stoppedAt ?? []].flat()
       return {
         notional: canon(notional),
         initialMargin: canon(notional.div(leverage)),
         fees: [...fees].map(([currency, amount]) => ({ currency, amount: canon(amount) })),
         availableBefore: before?.available ?? null,
-        after: twin.margin.account(account.id)!,
+        after: { ...twin.margin.account(account.id)!, priceStoppedAt: stops.length === 0 ? null : Math.min(...stops) },
       }
     } finally {
       twin.dispose()

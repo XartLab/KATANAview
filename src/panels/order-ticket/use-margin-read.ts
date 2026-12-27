@@ -21,7 +21,8 @@ export function useMarginSetting(
 ): { setting: MarginSettingView | null; reload: () => void } {
   const [read, setRead] = useState<{ key: string; setting: MarginSettingView | null }>({ key: '', setting: null })
   const [nonce, setNonce] = useState(0)
-  const key = JSON.stringify([account, instrument, connected])
+  // 断线时留着读到的设置（重连再读一次）：票据照样写得出是哪个杠杆，不退回读取中
+  const key = JSON.stringify([account, instrument])
   const fetchSetting = useEffectEvent(async () => {
     const asked = await execution.margin.setting(account, instrument)
     return asked.ok && 'setting' in asked ? asked.setting : null

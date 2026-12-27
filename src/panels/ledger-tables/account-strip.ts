@@ -7,7 +7,7 @@ import type { AccountRow } from './ledger-view'
 // 台账面板顶上的账户条（照 TradingView 新版账户管理器的那一排，2026-12-17 截图）：浮动盈亏、已平盈亏、权益、占用保证金、可用资金、保证金余量。
 // 盈亏与余额跟账户表同一份（accountRows：台账的成交 + 界面的实时价，和仓位表的浮盈一致）；占用、可用、维持保证金是网关算的（margin.watch 推来的快照，
 // 跟下单前的保证金预估同一份），现货没有保证金，这几项按网关给的写。读不到的项是 null，界面写「—」，不拿别的数顶。
-// 权益 = 余额 + 浮动盈亏。保证金余量 = (能当保证金的权益 − 维持保证金) ÷ 能当保证金的权益（现货不算在内）：离强平还有多少（没有仓位是 100%）。TradingView 的 Margin buffer 口径帮助中心没写：待核对。
+// 权益 = 余额 + 浮动盈亏。保证金余量、到没到强平线照服务给的写，这里不算（口径见 packages/execution/src/margin.ts 的 buffer）。
 
 export type StripValues = {
   unrealized: Dec | null
@@ -15,8 +15,10 @@ export type StripValues = {
   equity: Dec | null
   margin: Dec | null
   available: Dec | null
-  /** 0–1 的比例；权益不是正数、缺维持保证金是 null。 */
+  /** 保证金余量，1 是 100%；服务算好的，读不到是 null。 */
   buffer: number | null
+  /** 已经到强平线：跟余量出自同一份快照，两个不会矛盾。 */
+  reached: boolean
 }
 
 const read = (value: string | null | undefined): Dec | null => (value == null ? null : parseDec(value))
@@ -42,23 +44,20 @@ export function stripValues(
   row: Pick<AccountRow, 'balance' | 'closedPnl' | 'openPnl'> | undefined,
 ): StripValues {
   // 有快照照快照写；没有快照的账户（交易所）按账户表那一行。快照还没到时那一行的浮动盈亏也是空的
-  const unrealized = read(view ? view.unrealized : row?.openPnl)
+  // 账户表那一行已经按快照估过；台账刚变、快照还没跟上时它按新仓位算
+  const unrealized = read(row ? row.openPnl : view?.unrealized)
   const balance = read(row?.balance)
   const equity = view ? read(view.equity) : balance && unrealized ? balance.plus(unrealized) : null
-  const maintenance = read(view?.maintenance)
   const cross = read(view?.crossMargin)
   const isolated = read(view?.isolatedMargin)
-  const funds = read(view?.marginFunds)
-  // 花在现货上的钱不当保证金：余量按能当保证金的那部分算
-  const collateral = funds && unrealized ? funds.plus(unrealized) : equity
   return {
     unrealized,
     realized: read(row?.closedPnl),
     equity,
     margin: cross && isolated ? cross.plus(isolated) : null,
     available: read(view?.available),
-    buffer:
-      collateral && maintenance && collateral.gt(0) ? collateral.minus(maintenance).div(collateral).toNumber() : null,
+    buffer: view?.buffer == null ? null : Number(view.buffer),
+    reached: view?.reached === true,
   }
 }
 

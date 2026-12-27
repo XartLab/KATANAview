@@ -5,6 +5,7 @@ import {
   paperRatesFor,
   parseDec,
   positionOpenPnl,
+  valuePosition,
   type Account,
   type InstrumentSpec,
   type Money,
@@ -150,6 +151,8 @@ export function positionInput(
   /** 服务算好的价与浮动盈亏；这个账户没有快照是 undefined，按 last 算。 */
   known?: Valuation,
 ): PositionInput {
-  const pnl = known ? pnlOf(unit, row, spec, known.mark, known.unrealized) : pnlAt(unit, row, spec, last)
-  return { qty: row.qty, avgPrice: row.avgPrice, pnl }
+  const { mark, unrealized } = valuePosition(row, spec, known, last)
+  const pnl = pnlOf(unit, row, spec, mark, unrealized)
+  // 价停住了：数留着，不上涨跌色
+  return { qty: row.qty, avgPrice: row.avgPrice, pnl: known?.priceStoppedAt != null ? { ...pnl, tone: null } : pnl }
 }

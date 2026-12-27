@@ -713,6 +713,10 @@ msgstr "最小价位"
 msgid "最新价"
 msgstr "最新价"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "最新价（行情没给标记价），浮动盈亏和强平距离都按它算"
+msgstr "最新价（行情没给标记价），浮动盈亏和强平距离都按它算"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "最新成交"
 msgstr "最新成交"
@@ -1297,6 +1301,7 @@ msgstr "导出全部回合为 CSV（全部列，不管表里收起了几列）"
 msgid "导出整库…"
 msgstr "导出整库…"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
 #: src/panels/ledger-tables/position-risk.ts
 msgid "已到强平线"
 msgstr "已到强平线"
@@ -2051,6 +2056,10 @@ msgstr "查看…"
 msgid "标记价"
 msgstr "标记价"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "标记价，浮动盈亏和强平距离都按它算"
+msgstr "标记价，浮动盈亏和强平距离都按它算"
+
 #. placeholder {0}: summary.settledDays
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "样本不足 {0} 个交易日"
@@ -2539,9 +2548,17 @@ msgstr "自动识别"
 msgid "自动识别（{0}）"
 msgstr "自动识别（{0}）"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "行情回来以后再算"
+msgstr "行情回来以后再算"
+
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "行情断了"
 msgstr "行情断了"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "行情断了，算不准"
+msgstr "行情断了，算不准"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "补录"

@@ -33,7 +33,12 @@ export function selectedAccount(accounts: readonly Account[], selectedId: unknow
 const numberOrMissing = (value: string | null | undefined) => (value == null ? Number.NaN : Number(value))
 const nullable = (value: string | null | undefined) => (value == null ? null : Number(value))
 
-export type AccountPosition = Position & { instrument: string; closeLeg?: CloseLeg; risk: PositionRisk }
+export type AccountPosition = Position & {
+  instrument: string
+  closeLeg?: CloseLeg
+  risk: PositionRisk
+  stoppedAt?: number | null
+}
 
 export function accountDetails(
   input: BookInput,
@@ -114,7 +119,11 @@ export function accountDetails(
     held.some((p) => p.openPnl === null || p.currency !== account.currency)
       ? Number.NaN
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()
-  const pnl = engine ? numberOrMissing(engineTotal) : margin ? numberOrMissing(margin.unrealized) : summed
+  // 台账刚变、快照还没跟上：各行已经按新仓位算，合计也跟着各行
+  const same = (row: { ref: string; qty: string; avgPrice: string | null }) =>
+    held.some((p) => p.instrument === row.ref && p.qty === row.qty && p.avgPrice === row.avgPrice)
+  const behind = margin !== null && (margin.holdings.length !== held.length || !margin.holdings.every(same))
+  const pnl = engine ? numberOrMissing(engineTotal) : margin && !behind ? numberOrMissing(margin.unrealized) : summed
   const positions: AccountPosition[] = held.map((p) => {
     const risk = positionRisk({
       account,
@@ -149,6 +158,7 @@ export function accountDetails(
       leverage: nullable(risk.leverage),
       pricePrecision: p.pricePlaces ?? undefined,
       risk,
+      stoppedAt: p.stoppedAt,
     }
   })
   const orders: (Order & { instrument: string })[] = active.map((o) => ({
@@ -194,8 +204,12 @@ export function accountDetails(
       available: cash ? cash.available : numberOrMissing(venue?.available ?? margin?.available),
       usedMargin,
       unrealizedPnl: pnl,
+      // 占用率按合约可抵押权益算，服务给；没有快照的账户由权益块按占用 ÷ 权益算
+      ...(margin && cash === null ? { marginRatio: margin.usage === null ? null : Number(margin.usage) * 100 } : {}),
       currency: account.currency,
     },
+    /** 已经到强平线：权益块的档位写这个，不写「安全」。 */
+    reached: margin?.reached === true,
   }
 }
 

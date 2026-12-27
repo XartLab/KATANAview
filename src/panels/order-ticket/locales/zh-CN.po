@@ -1068,6 +1068,10 @@ msgstr "股"
 msgid "行情从 {0} 起断开，现在没有最新价。恢复后才能下单。"
 msgstr "行情从 {0} 起断开，现在没有最新价。恢复后才能下单。"
 
+#: src/panels/order-ticket/LiquidationAfter.tsx
+msgid "行情断了，算不准"
+msgstr "行情断了，算不准"
+
 #. placeholder {0}: filled(stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "触发 {0} 后市价"

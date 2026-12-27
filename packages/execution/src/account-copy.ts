@@ -179,7 +179,13 @@ export async function copyAccount(from: {
     // 走到别的价时盘口是什么样不知道，不编；有标记价的当它一起走到
     const reach = (price: string) => step(printOf(price, { bid: null, ask: null, mark: now?.mark ? price : null }))
     if (order?.stopPrice) reach(order.stopPrice)
-    else if (now && (order?.type === 'market' || order?.crossing)) step(printOf(now.last, now))
+    else if (now && order?.type === 'market') step(printOf(now.last, now))
+    else if (now && order?.crossing) {
+      // 吃单还是挂着，副本的场所按这份盘口定过了（roleOf）。最新价已经超出限价时，吃的是对手的报价
+      const beyond = order.side === 'buy' ? dec(now.last).gt(order.price!) : dec(now.last).lt(order.price!)
+      const quote = order.side === 'buy' ? now.ask : now.bid
+      step(printOf(beyond && quote !== null ? quote : now.last, now))
+    }
     if (order?.price) reach(order.price)
     return (ledger.queryAll({ kind: 'trades', account: id }) as Trade[]).filter((trade) => trade.orderId === orderId)
   }

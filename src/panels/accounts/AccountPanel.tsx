@@ -285,11 +285,18 @@ export function AccountPanel({
       {t`${stopped}：行情断了，权益、浮动盈亏、强平价还是那时的`}
     </p>
   )
+  // 行情断了不下「安全」这类结论
+  const unsure = t`行情断了，算不准`
+  const verdict = stopped ? unsure : details.reached ? t`已到强平线` : null
+  const equityLabels =
+    verdict === null
+      ? labels.EQUITY_LABELS
+      : { ...labels.EQUITY_LABELS, level: { safe: verdict, warn: verdict, danger: verdict } }
   const readouts = details.cashEquity ? (
     <CashEquity values={details.cashEquity} formatAmount={amount} mark={mark} />
   ) : (
     <>
-      <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
+      <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={equityLabels} />
       {bit && (
         <p className="kc-lt-note">
           {t`现金`} {formatMoneyAmount(bit.cash, account.currency)} {account.currency}
@@ -341,7 +348,9 @@ export function AccountPanel({
           {uta && tab === 'history' && <> · {t`UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全`}</>}
         </p>
       )}
-      {tab !== 'assets' && equityExpanded === true && readouts}
+      {tab !== 'assets' && equityExpanded === true && (
+        <div className={stopped ? 'kc-stopped' : undefined}>{readouts}</div>
+      )}
       <TabsContent value="positions" {...rowActions(positions, openChart)}>
         <OldFeesNote account={account} />
         {stoppedNote}
@@ -440,7 +449,7 @@ export function AccountPanel({
       {!bit && journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
       <TabsContent value="assets">
         {tab === 'assets' && stoppedNote}
-        {tab === 'assets' && readouts}
+        {tab === 'assets' && <div className={stopped ? 'kc-stopped' : undefined}>{readouts}</div>}
       </TabsContent>
       {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
     </Tabs>

@@ -98,7 +98,7 @@ export function PaperOrderTicket({
   const crypto = account.paper?.market === 'crypto'
   const margin = spec.margin && crypto
   const { setting } = useMarginSetting(execution, account.id, instrument, !!margin && trading.connected && !blocked)
-  const snapshot = useMarginAccount(execution, trading.connected && !blocked ? account.id : null)
+  const snapshot = useMarginAccount(execution, blocked ? null : account.id)
   const balance = summaries.get(account.id)?.balance ?? null
   const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
   const spot = crypto && !margin ? paperSpotFunds(balance, snapshot?.spotAvailable ?? null, !!held) : null

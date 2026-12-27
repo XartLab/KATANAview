@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Stale } from '../ledger-tables/Stale'
 import { i18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import {
@@ -330,6 +331,7 @@ export const positionColumns: DataColumn<BookRow>[] = [
     text: (row) => riskCell(row, liquidationText, t`展开看`),
     sort: (row) => sortValue(row, 'liquidation'),
     title: (row) => riskTitle(row, liquidationHint),
+    render: (row) => <Stale at={row.risk?.stoppedAt ?? null}>{riskCell(row, liquidationText, t`展开看`)}</Stale>,
   },
   {
     id: 'liqDistance',
@@ -364,7 +366,9 @@ export const positionColumns: DataColumn<BookRow>[] = [
               <i style={{ width: `${Math.abs(row.pnlShare) * 50}%` }} />
             </span>
           )}
-          <PnlFillsButton row={row}>{moneyText(row.openPnl, row.showCurrency)}</PnlFillsButton>
+          <Stale at={row.stoppedAt}>
+            <PnlFillsButton row={row}>{moneyText(row.openPnl, row.showCurrency)}</PnlFillsButton>
+          </Stale>
           {row.openPnl && missing(row)}
           {row.openPnl && estimate(row)}
         </>

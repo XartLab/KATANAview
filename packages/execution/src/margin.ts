@@ -187,6 +187,17 @@ export type AccountMarginOut = {
   reserved: string | null
   /** 可用保证金 = 当保证金用的钱 + 全仓浮动盈亏 − 全仓初始保证金 − 逐仓保证金 − 挂单冻结；缺价或没记过资金是 null。 */
   available: string | null
+  /** 合约可抵押权益 = 当保证金用的钱 + 合约浮动盈亏；现货的浮盈不在内，跟总权益（equity）是两回事。 */
+  collateral: string | null
+  /** 保证金占用率 =（全仓 + 逐仓 + 挂单冻结）÷ 合约可抵押权益；可抵押权益不是正数是 null。 */
+  usage: string | null
+  /**
+   * 保证金余量 =（押着的 − 维持保证金）÷ 押着的：全仓一池、每份逐仓各一池，取最紧的那个。没有合约仓位是 1；到了强平线不大于 0。
+   * 押着的已经不是正数时是 null（reached 必为真）。
+   */
+  buffer: string | null
+  /** 有合约仓位已经到强平线。跟 buffer 出自同一次比较。 */
+  reached: boolean
   positions: PositionMarginOut[]
   /** 算可用保证金缺最新价的品种。 */
   missingPrice: string[]
@@ -293,6 +304,8 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
   // 强平价：逐仓用自己的保证金；全仓用「当保证金用的钱 − 逐仓保证金 + 其他全仓浮动盈亏」，扣掉其他全仓仓位的维持保证金
   const crossFunds = wallet === null || crossPnl === null ? null : wallet.minus(isolatedMargin).plus(crossPnl)
   const crossMm = sum(crossRows.map((row) => row.mm))
+  /** 每份仓位那一池的余量；押着的不是正数是 null。 */
+  const pools: (Dec | null)[] = []
   for (const row of rows) {
     const others = row.cross ? crossRows.filter((other) => other !== row) : []
     const otherPnl = sum(others.map((other) => other.pnl))
@@ -309,6 +322,7 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     const funds = row.cross ? crossFunds! : row.im.plus(row.pnl!)
     const maintenance = row.cross ? crossMm! : row.mm!
     row.marginRatio = maintenance.gt(0) ? canon(funds.div(maintenance)) : null
+    pools.push(funds.gt(0) ? funds.minus(maintenance).div(funds) : null)
     row.liquidationPrice = solveLiquidation(
       {
         qty: row.qty,
@@ -351,6 +365,13 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     wallet === null || crossPnl === null || reserved === null
       ? null
       : wallet.plus(crossPnl).minus(crossMargin).minus(isolatedMargin).minus(reserved)
+  const collateral = wallet === null || allPnl === null ? null : wallet.plus(allPnl)
+  const used = reserved === null ? null : crossMargin.plus(isolatedMargin).plus(reserved)
+  // 缺价、没记过资金的仓位没有池：合计不拿部分的冒充
+  const buffer =
+    pools.length < rows.length || wallet === null
+      ? null
+      : pools.reduce<Dec | null>((least, pool) => (least && pool ? (pool.lt(least) ? pool : least) : null), dec('1'))
   return {
     balance: balance === null ? null : canon(balance),
     equity: balance === null || allPnl === null || spotPnl === null ? null : canon(balance.plus(allPnl).plus(spotPnl)),
@@ -359,6 +380,10 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     isolatedMargin: canon(isolatedMargin),
     reserved: reserved === null ? null : canon(reserved),
     available: available === null ? null : canon(available),
+    collateral: collateral === null ? null : canon(collateral),
+    usage: collateral === null || used === null || !collateral.gt(0) ? null : canon(used.div(collateral)),
+    buffer: buffer === null ? null : canon(buffer),
+    reached: rows.some((row) => row.liquidationReason === 'reached'),
     positions: rows.map(
       ({ cross: _cross, im: _im, mm: _mm, pnl: _pnl, bracket: _b, brackets: _bs, contractSize: _cs, ...out }) => out,
     ),

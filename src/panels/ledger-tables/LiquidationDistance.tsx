@@ -5,7 +5,12 @@ import { distanceHint, distanceText, riskWord, type PositionRisk } from './posit
 export function LiquidationDistance({ risk }: { risk: PositionRisk }) {
   const word = riskWord(risk.level)
   return (
-    <span className="kc-liq" data-slot="position-distance" data-risk={risk.level} title={distanceHint(risk)}>
+    <span
+      className={risk.stoppedAt === null ? 'kc-liq' : 'kc-liq kc-stopped'}
+      data-slot="position-distance"
+      data-risk={risk.level}
+      title={distanceHint(risk)}
+    >
       {word && <b className="kc-liq-word">{word}</b>}
       <span>{distanceText(risk)}</span>
     </span>

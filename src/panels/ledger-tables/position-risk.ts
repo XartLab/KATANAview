@@ -43,6 +43,7 @@ type Missing =
   | 'engine'
   | 'account'
   | 'flat'
+  | 'stale'
 
 export type PositionRisk = {
   long: boolean
@@ -107,23 +108,38 @@ const EMPTY: PositionRisk = {
 /** 策略引擎的仓位：引擎的快照没有强平价和保证金（wire/engine.ts 的 positions），照实写没报。 */
 export const ENGINE_RISK: PositionRisk = { ...EMPTY, why: 'engine' }
 
-/** 服务快照里的一行，照写。 */
-const fromRow = (base: PositionRisk, row: AccountPositionMargin): PositionRisk => ({
-  ...base,
-  mode: row.mode,
-  liquidationPrice: row.liquidationPrice,
-  why: row.liquidationPrice === null ? (row.liquidationReason ?? 'noPrice') : null,
-  percent: row.distancePercent === null ? null : Number(row.distancePercent),
-  gap: row.distanceGap,
-  level: row.level,
-  mark: row.mark,
-  markSource: row.markSource,
-  stoppedAt: row.priceStoppedAt,
-  margin: row.initialMargin,
-  leverage: String(row.leverage),
-  ratio: row.marginRatio,
-  peers: row.mode === 'cross' ? row.crossPeers : 0,
-})
+/** 几个停住的时刻里最早的；都在走是 null。 */
+export const earliest = (list: readonly (number | null)[]): number | null => {
+  const stops = list.flatMap((at) => at ?? [])
+  return stops.length === 0 ? null : Math.min(...stops)
+}
+
+/** 服务快照里的一行，照写。全仓跟别的仓位的价有关：任何一个停了都算停。 */
+const fromRow = (base: PositionRisk, row: AccountPositionMargin, view: AccountMarginView): PositionRisk => {
+  const stoppedAt = row.priceStoppedAt ?? (row.mode === 'cross' ? (view.priceStoppedAt ?? null) : null)
+  return {
+    ...base,
+    mode: row.mode,
+    liquidationPrice: row.liquidationPrice,
+    // 行情断了不下「不会触发」的结论
+    why:
+      row.liquidationPrice !== null
+        ? null
+        : stoppedAt !== null && row.liquidationReason === 'never'
+          ? 'stale'
+          : (row.liquidationReason ?? 'noPrice'),
+    percent: row.distancePercent === null ? null : Number(row.distancePercent),
+    gap: row.distanceGap,
+    level: row.level,
+    mark: row.mark,
+    markSource: row.markSource,
+    stoppedAt,
+    margin: row.initialMargin,
+    leverage: String(row.leverage),
+    ratio: row.marginRatio,
+    peers: row.mode === 'cross' ? row.crossPeers : 0,
+  }
+}
 
 /** 下单前的预估（margin.estimate 的 after）：成交以后这个品种的那一行，跟仓位表同一套字。 */
 export function estimateLiquidation(
@@ -133,8 +149,9 @@ export function estimateLiquidation(
 ): PositionRisk {
   const base = { ...EMPTY, pricePlaces }
   if (estimate.after === null) return { ...base, why: 'venueEstimate' }
+  if (estimate.after.priceStoppedAt !== null) return { ...base, why: 'stale', stoppedAt: estimate.after.priceStoppedAt }
   const row = estimate.after.positions.find((item) => item.ref === instrument)
-  return row ? fromRow({ ...base, long: dec(row.qty).isPositive() }, row) : { ...base, why: 'flat' }
+  return row ? fromRow({ ...base, long: dec(row.qty).isPositive() }, row, estimate.after) : { ...base, why: 'flat' }
 }
 
 export function positionRisk(at: PositionOf): PositionRisk {
@@ -168,12 +185,15 @@ export function positionRisk(at: PositionOf): PositionRisk {
       margin: risk?.margin ?? null,
       leverage: risk?.leverage ?? null,
       ratio: risk?.marginRatio ?? null,
+      stoppedAt: at.account.venue.link === 'disconnected' ? at.account.venue.linkAt : null,
     }
   }
   if (at.account && !['paper', 'replay', 'sim'].includes(at.account.source)) return { ...base, why: 'account' }
   if (at.margin === undefined) return { ...base, why: 'reading' }
   const row = at.margin?.positions.find((item) => item.ref === at.instrument)
-  return row ? fromRow(base, row) : { ...base, why: at.margin ? 'account' : 'noFunds' }
+  // 快照算的还是上一笔仓位（刚反手、刚加减仓）：强平价不是手上这一笔的
+  if (row && row.qty !== at.qty) return { ...base, why: 'reading' }
+  return row ? fromRow(base, row, at.margin!) : { ...base, why: at.margin ? 'account' : 'noFunds' }
 }
 
 /** 几份仓位里离强平最近的一份；一份有强平价的都没有时取第一份（写它的原因）。 */
@@ -215,6 +235,8 @@ export function liquidationText(risk: PositionRisk): string {
       return t`没有读数`
     case 'flat':
       return t`成交后空仓`
+    case 'stale':
+      return t`行情断了，算不准`
     default:
       return t`读取中`
   }
@@ -250,6 +272,8 @@ export function liquidationHint(risk: PositionRisk): string {
       return t`这个账户没有保证金读数`
     case 'flat':
       return t`这张单把仓位平光了`
+    case 'stale':
+      return [stoppedText(risk.stoppedAt), t`行情回来以后再算`].filter(Boolean).join(t`；`)
     case 'reading':
       return t`正在向服务读保证金`
   }
@@ -270,6 +294,14 @@ export function liquidationHint(risk: PositionRisk): string {
   }
   return parts.join(t`；`)
 }
+
+/** 现价那一格用的是哪种价；不知道就不写。 */
+export const markHint = (risk: PositionRisk): string | undefined =>
+  risk.markSource === null
+    ? undefined
+    : risk.markSource === 'mark'
+      ? t`标记价，浮动盈亏和强平距离都按它算`
+      : t`最新价（行情没给标记价），浮动盈亏和强平距离都按它算`
 
 /** 到强平还有多远：「8.21% · 5,254.3」；超过 999% 只写大于号，价差照写在悬停里。 */
 export function distanceText(risk: PositionRisk): string {

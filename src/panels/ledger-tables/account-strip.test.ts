@@ -14,6 +14,10 @@ const view = (over: Partial<AccountMarginView> = {}): AccountMarginView => ({
   isolatedMargin: '0',
   reserved: '0',
   available: '9100',
+  collateral: '9850',
+  usage: '0.0761',
+  buffer: '0.9925',
+  reached: false,
   maintenance: '74.25',
   unrealized: '-150',
   missingPrice: [],
@@ -35,11 +39,12 @@ describe('账户条', () => {
     expect(values.available?.toFixed()).toBe('9100')
   })
 
-  it('保证金余量 = (权益 − 维持保证金) ÷ 权益；没有仓位是 100%', () => {
-    expect(stripValues(view(), row).buffer).toBeCloseTo((9850 - 74.25) / 9850, 10)
-    expect(stripValues(view({ maintenance: '0', unrealized: '0' }), row).buffer).toBe(1)
-    // 花 5,000 买了现货：权益不变，能当保证金的只剩 5,000 − 150
-    expect(stripValues(view({ marginFunds: '5000' }), row).buffer).toBeCloseTo((4850 - 74.25) / 4850, 10)
+  it('保证金余量和到没到强平线照服务给的写，不拿别的数重算', () => {
+    expect(stripValues(view(), row)).toMatchObject({ buffer: 0.9925, reached: false })
+    expect(stripValues(view({ buffer: '-0.052', reached: true, marginFunds: '9000' }), row)).toMatchObject({
+      buffer: -0.052,
+      reached: true,
+    })
   })
 
   it('读不到的项是 null，不拿别的数顶：没有读数、缺行情、权益不是正数', () => {
@@ -50,13 +55,17 @@ describe('账户条', () => {
       margin: null,
       available: null,
       buffer: null,
+      reached: false,
     })
-    expect(stripValues(view({ maintenance: null, unrealized: null, equity: null }), row)).toMatchObject({
+    expect(
+      stripValues(view({ buffer: null, maintenance: null, unrealized: null, equity: null }), { ...row, openPnl: null }),
+    ).toMatchObject({
       unrealized: null,
       equity: null,
       buffer: null,
     })
-    expect(stripValues(view({ marginFunds: '100' }), { ...row, balance: '100' }).buffer).toBeNull()
+    // 押着的已经亏光：没有比例可写，但到强平线是真的
+    expect(stripValues(view({ buffer: null, reached: true }), row)).toMatchObject({ buffer: null, reached: true })
   })
 })
 

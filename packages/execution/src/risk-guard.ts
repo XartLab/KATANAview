@@ -56,8 +56,8 @@ export type GuardDeps = {
   log: Logger
   accountOf: (id: string) => Account | undefined
   venueFor: (account: Account) => Venue | undefined
-  /** 估仓位用的价：标记价优先，没有用最新价（跟账户快照同一个）。 */
-  markOf: (account: Account, instrument: string) => string | null
+  /** 拦单时估仓位用的价：标记价和最新价里亏得多的那个（pickPrice）。side 是仓位的方向。 */
+  priceOf: (account: Account, instrument: string, side: 'long' | 'short') => string | null
   /** 撤掉这个账户还在场上、会加仓的挂单（出场单留着）；返回撤了几张。 */
   cancelIncreasing: (accountId: string, why: string) => number
   onChange: () => void
@@ -111,7 +111,10 @@ export function createRiskGuard(deps: GuardDeps) {
     const instruments = new Set(positions.map((row) => row.instrument))
     if (extra.instrument) instruments.add(extra.instrument)
     for (const instrument of instruments) {
-      const last = extra.prices?.get(instrument) ?? deps.markOf(account, instrument)
+      // 拦单看亏得多的那个价；没有仓位的品种方向无所谓
+      const held = positions.find((row) => row.instrument === instrument)
+      const side = held && dec(held.qty).isNegative() ? 'short' : 'long'
+      const last = extra.prices?.get(instrument) ?? deps.priceOf(account, instrument, side)
       if (last !== null && last !== undefined) prices.set(instrument, last)
     }
     const live = orders.filter((order) => order.state === 'working' || order.state === 'partial')

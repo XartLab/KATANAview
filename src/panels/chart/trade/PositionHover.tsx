@@ -4,6 +4,7 @@ import type { ChartApi } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { LiquidationDistance } from '../../ledger-tables/LiquidationDistance'
+import { Stale } from '../../ledger-tables/Stale'
 import {
   leverageText,
   liquidationHint,
@@ -58,7 +59,9 @@ export function PositionHover({ api, lines }: { api: ChartApi | null; lines: Rea
     >
       <dl>
         <dt>{t`强平价`}</dt>
-        <dd>{liquidationText(risk)}</dd>
+        <dd>
+          <Stale at={risk.stoppedAt}>{liquidationText(risk)}</Stale>
+        </dd>
         <dt>{t`强平距离`}</dt>
         <dd>
           <LiquidationDistance risk={risk} />

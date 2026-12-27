@@ -140,6 +140,27 @@ describe('一份快照、一个价', () => {
     stop()
   })
 
+  it('行情断开：数留着；预估写明价停了（没有仓位的品种也算）；平仓照收，行情回来就成交', async () => {
+    const env = await setupPaper('100000')
+    open(env, BTC, 1000)
+    open(env, ETH, 1000)
+    expect((await env.estimate(BTC, 'buy', '1')).after.priceStoppedAt).toBeNull()
+    env.place(BTC, 'buy', '1')
+    env.print(BTC, 1100)
+    const live = env.snapshot()
+    const at = env.feedUp(BTC, false)
+    expect(env.snapshot()).toMatchObject({ equity: live.equity, unrealized: live.unrealized })
+    expect((await env.estimate(BTC, 'buy', '1')).after.priceStoppedAt).toBe(at)
+    // 别的品种还在走，但全仓的强平价要按 BTC 的旧价算
+    expect((await env.estimate(ETH, 'buy', '1')).after.priceStoppedAt).toBe(at)
+    expect(env.gateway.close(env.account, BTC, 'ui')).toMatchObject({ ok: true })
+    env.feedUp(BTC, true)
+    env.print(BTC, 1100)
+    expect(env.snapshot().holdings).toEqual([])
+    const again = env.feedUp(BTC, false)
+    expect((await env.estimate(BTC, 'buy', '1')).after.priceStoppedAt).toBe(again)
+  })
+
   it('到没到强平线用没取整的权益比：保证金率 102.3% 不是已到，强平价取整只为显示', async () => {
     const env = await setupPaper('1000')
     open(env, BTC, 1000)
