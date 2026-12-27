@@ -297,3 +297,41 @@ describe('monitor', () => {
     })
   })
 })
+
+describe('引擎提醒进事件流 (k-atana#3881)', () => {
+  const notice = (id: string, at: number, kind: string, severity = 'info') => ({
+    id,
+    at,
+    kind,
+    severity,
+    title: `t-${id}`,
+    body: `b-${id}`,
+  })
+  const withNotices = (rows: ReturnType<typeof notice>[]) => {
+    const raw = JSON.parse(JSON.stringify(bridgeFrame())) as { engine: object }
+    return engineSnapshotSchema.parse({ ...raw, engine: { ...raw.engine, notices: rows } })
+  }
+
+  it('服务起来之后的每条记一次，旧的不补记；一律 notice，路由不会再推一遍', () => {
+    const { monitor, push } = rig()
+    const rows = [
+      notice('old', 1, 'engine.fill'),
+      notice('fill', 1_000_000, 'engine.fill'),
+      notice('stop', 1_000_001, 'engine.fill', 'alert'),
+      notice('exit', 1_000_002, 'engine.engine_exited', 'alert'),
+      notice('daily', 1_000_003, 'engine.daily_report'),
+    ]
+    push(withNotices(rows))
+    push(withNotices(rows))
+    const recorded = monitor
+      .snapshot()
+      .events.filter((event) => event.code.startsWith('engine.'))
+      .map((event) => `${event.ref}:${event.code}:${event.tier}`)
+    expect(recorded.sort()).toEqual([
+      'daily:engine.report:notice',
+      'exit:engine.restart:notice',
+      'fill:engine.fill:notice',
+      'stop:engine.stop:notice',
+    ])
+  })
+})

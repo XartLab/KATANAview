@@ -791,6 +791,16 @@ const lockRow = z.unknown().transform((row): z.output<typeof lockSchema> => {
   }
 })
 
+/** 引擎最近的提醒（k-atana#3881）：成交、止损、策略被停、引擎被重新拉起……title、body 是引擎的原话。 */
+const noticeSchema = z.object({
+  id: z.string().min(1).max(64),
+  at: z.number().int(),
+  kind: name,
+  severity: z.string().max(16),
+  title: prose(500),
+  body: z.string().max(4000),
+})
+
 /** 引擎桥的一帧快照（校验过、换成驼峰）。 */
 export const engineSnapshotSchema = z
   .object({
@@ -807,6 +817,8 @@ export const engineSnapshotSchema = z
         // 眼下锁着的锁（k-atana#3831）；老引擎不带。why、effect 是引擎的原话。
         locks: z.array(lockRow).max(500).optional(),
         ts: ms.nullable(),
+        // 最近的提醒，服务照着推手机；老引擎不带。读不懂的那条丢掉，不连累整帧。
+        notices: goodRows(noticeSchema, 100).optional(),
         // 执行端动的是不是真钱；现在的引擎不带，界面按真钱处理。
         real_money: z.boolean().optional(),
         // 回撤闸（k-atana#3763）：两条线是账户回撤的百分数；missing 非空就是没有闸。老引擎不带。
@@ -858,6 +870,7 @@ export const engineSnapshotSchema = z
       state: s.engine.state,
       halted: s.engine.halted ?? null,
       ...(s.engine.locks ? { locks: s.engine.locks } : {}),
+      ...(s.engine.notices ? { notices: s.engine.notices } : {}),
       ts: s.engine.ts,
       ...(s.engine.real_money !== undefined ? { realMoney: s.engine.real_money } : {}),
       ...(s.engine.drawdown_gate

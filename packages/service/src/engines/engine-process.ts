@@ -551,6 +551,10 @@ export type EngineConnectionsOptions = {
 }
 
 export type EngineConnections = {
+  /** 现在有没有由面板起、面板看护的引擎（手机推送只由看护方发，k-atana#3881）。 */
+  managed(): boolean
+  /** 面板看护的引擎换了状态（重启中、起不来了……）就告诉订阅者；返回取消订阅。 */
+  watch(listener: (state: EngineState) => void): () => void
   admin: ConnectionAdmin
   channel: AccountChannel
   close(): Promise<void>
@@ -567,6 +571,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const stored: Stored = load()
   const wanted = new Set<string>()
   const supervisors = new Map<string, EngineSupervisor>()
+  const listeners = new Set<(state: EngineState) => void>()
   function load(): Stored {
     if (!file) return {}
     try {
@@ -602,6 +607,9 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       found = makeSupervisor({
         log,
         bundle,
+        onChange: (state) => {
+          for (const listener of listeners) listener(state)
+        },
         ...(options.dataDir ? { sandboxDir: join(options.dataDir, 'engine') } : {}),
         credentials: (env, settings) => credentialsReply(env, options.okxSecrets?.() ?? [], settings.account),
       })
@@ -708,6 +716,11 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   }
 
   return {
+    managed: () => wanted.size > 0,
+    watch(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
     admin,
     channel,
     async close() {

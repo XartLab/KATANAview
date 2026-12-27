@@ -36,7 +36,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
   let flushDerivatives: (() => Promise<void>) | null = null
   let network: Network | null = null
   let tasks: TasksService | null = null
-  let closeMonitor: (() => void) | null = null
+  let closeMonitor: (() => Promise<void>) | null = null
   let closePacks: (() => Promise<void>) | null = null
 
   const handle = async (data: unknown) => {
@@ -96,7 +96,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
     await flushDerivatives?.()
     network?.close()
     tasks?.close()
-    closeMonitor?.()
+    await closeMonitor?.()
     await closePacks?.()
     exit(0)
   }

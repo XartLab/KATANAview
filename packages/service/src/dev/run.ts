@@ -484,6 +484,7 @@ async function main() {
         vault: devVault,
         ...(dataDir ? { dataDir } : {}),
         accounts: accountsOf(okxAccount, qmt),
+        managedEngine: engineProcess,
         // 同上：合并窗口也可缩短（正式默认 GROUP_WAIT_MS 10 秒）。
         ...(Number(process.env.KATANA_GROUP_WAIT_MS) > 0
           ? { groupWaitMs: Number(process.env.KATANA_GROUP_WAIT_MS) }

@@ -3002,6 +3002,22 @@ msgstr "急停已发出，等本机服务回复"
 msgid "急停已执行"
 msgstr "急停已执行"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "止损触发"
+msgstr "止损触发"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎退出，看护进程处理中"
+msgstr "引擎退出，看护进程处理中"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎告警"
+msgstr "引擎告警"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎通知"
+msgstr "引擎通知"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "急停已执行，该撤的单都撤了"
 msgstr "急停已执行，该撤的单都撤了"
@@ -3061,6 +3077,7 @@ msgstr "恢复"
 msgid "成 {0}"
 msgstr "成 {0}"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts

@@ -124,7 +124,7 @@ export type ProductionSources = {
   /** 备份里的密钥（#2925）：口令信封导出导入，撤回用的旧值存在保险箱里。 */
   backup: BackupAdmin
   /** 收尾（关掉判定与定时器）。 */
-  closeMonitor(): void
+  closeMonitor(): Promise<void>
   closePacks(): Promise<void>
   /** A 股数据源的管理接口：能力路由（#1614）与本地通达信的路径（#1616）。 */
   ashareRouting: AshareRoutingAdmin
@@ -270,7 +270,9 @@ export function createProductionSources({
     okxSecrets: okxSecretsFrom(okxConnections),
   })
   const closeSources = sources.close
+  let farewell: Promise<void> | undefined
   sources.close = () => {
+    if (engineProcess.managed()) farewell = monitor?.engineClosing()
     bitMarket.dispose()
     bit.close()
     qmt.close()
@@ -304,6 +306,7 @@ export function createProductionSources({
         vault,
         ...(dataDir ? { dataDir } : {}),
         accounts: accountsOf(account, qmt),
+        managedEngine: engineProcess,
         log,
       })
     : null
@@ -381,7 +384,8 @@ export function createProductionSources({
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),
-    closeMonitor: () => {
+    closeMonitor: async () => {
+      await farewell
       cnWatch?.close()
       monitor?.close()
     },

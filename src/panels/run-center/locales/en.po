@@ -3002,6 +3002,22 @@ msgstr "Emergency stop sent, waiting for the local service"
 msgid "急停已执行"
 msgstr "Emergency stop executed"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "止损触发"
+msgstr "Stop triggered"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎退出，看护进程处理中"
+msgstr "Engine exited, supervisor handling it"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎告警"
+msgstr "Engine alert"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎通知"
+msgstr "Engine notice"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "急停已执行，该撤的单都撤了"
 msgstr "Emergency stop done, all orders due for cancellation are canceled"
@@ -3061,6 +3077,7 @@ msgstr "Resume"
 msgid "成 {0}"
 msgstr "Filled {0}"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts

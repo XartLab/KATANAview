@@ -59,6 +59,11 @@ const TITLES: Record<string, string> = {
   'alert.watching': '提醒恢复监控',
   'alert.health': '监控告警',
   'estop.done': '急停已执行',
+  'engine.fill': '成交',
+  'engine.stop': '止损触发',
+  'engine.restart': '引擎退出，看护进程处理中',
+  'engine.alert': '引擎告警',
+  'engine.report': '引擎通知',
   'channel.failed': '通知渠道发送失败',
   'task.report': '任务报告',
 }
@@ -129,6 +134,8 @@ export type RouterOptions = {
   isOpen: (key: string) => boolean
   /** 这个事件只发给哪几个渠道（渠道 id，监控规则里选的）；返回 undefined 是所有开着的渠道。 */
   routeOf?: (event: MonitorEvent) => readonly string[] | undefined
+  /** notice 级里哪些也要推手机（引擎的成交、止损等）；不给就只推 action。 */
+  pushes?: (event: MonitorEvent) => boolean
   send?: (destination: WebhookDestination, text: string, data: Record<string, unknown>) => Promise<SendResult>
   /** 点名发送用：发一个排好的请求体；默认 sendWebhookBody。 */
   sendBody?: (destination: WebhookDestination, body: object) => Promise<SendResult>
@@ -268,13 +275,13 @@ export function createRouter(options: RouterOptions): Router {
     },
     handle(event) {
       if (event.tier === 'record') return
-      const quiet = event.tier === 'action' ? silenced(event) : undefined
-      const status =
-        event.tier !== 'action'
-          ? '只记录，不推送'
-          : quiet
-            ? `静默中，没有推送（${quiet.note || '无备注'}）`
-            : `将推送（同类事件 ${groupWait / 1000} 秒内合并成一条）`
+      const pushed = event.tier === 'action' || options.pushes?.(event) === true
+      const quiet = pushed ? silenced(event) : undefined
+      const status = !pushed
+        ? '只记录，不推送'
+        : quiet
+          ? `静默中，没有推送（${quiet.note || '无备注'}）`
+          : `将推送（同类事件 ${groupWait / 1000} 秒内合并成一条）`
       options.publish({
         source: 'alerts',
         title: `${eventTitle(event.code)}：${event.subject}`,
@@ -289,7 +296,7 @@ export function createRouter(options: RouterOptions): Router {
         key: event.id,
         ts: event.at,
       })
-      if (event.tier !== 'action' || quiet) return
+      if (!pushed || quiet) return
       // 同一个事件码、同一批渠道的合并成一条；规则选了不同渠道的各发各的。
       const route = options.routeOf?.(event)
       const groupKey = route === undefined ? event.code : `${event.code}|${[...route].sort().join(',')}`

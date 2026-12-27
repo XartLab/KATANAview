@@ -40,6 +40,7 @@ import type { Silence } from '../alerts/router.ts'
 import { createScriptRunner } from '../research/script-runner.ts'
 import { createWatchNotices } from './watch-notices.ts'
 import { createWatchAlerts, isWatched, type AlertScripts, type WatchResult } from './watch-alerts.ts'
+import type { EngineConnections } from '../engines/engine-process.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
 export type MonitorServiceOptions = {
@@ -49,6 +50,8 @@ export type MonitorServiceOptions = {
   /** 存档放在 <dataDir>/alerts.json；不给只在内存。 */
   dataDir?: string
   accounts?: { list(): readonly AccountConnectionInfo[]; watch(listener: () => void): () => void }
+  /** 面板起的引擎（engines/engine-process.ts）。只有它起的引擎，成交、止损这些由面板推手机；接外部引擎时不推。 */
+  managedEngine?: Pick<EngineConnections, 'managed' | 'watch'>
   /** 测试里换成假的 fetch、短的超时。 */
   sendOptions?: SendOptions
   /** 定时器（路由合并窗口用）；默认 setTimeout。 */
@@ -87,6 +90,8 @@ export type AlertsView = {
 }
 
 export type MonitorService = {
+  /** 面板要退出、引擎跟着停时发一条。 */
+  engineClosing(): Promise<void>
   view(): MonitorView
   alertsView(): AlertsView
   monitor: Monitor
@@ -159,6 +164,8 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   const router: Router = createRouter({
     now: clock.now,
     after,
+    pushes: (event) =>
+      event.code.startsWith('engine.') && event.code !== 'engine.report' && options.managedEngine?.managed() === true,
     destinations: () => store.resolved(),
     silences: () => store.silences(),
     publish: (input) => {
@@ -181,6 +188,22 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     ...(options.escalateAfterMs === undefined ? {} : { escalateAfterMs: options.escalateAfterMs }),
   })
   const stops: (() => void)[] = [events.subscribe((event) => router.handle(event))]
+  // 面板起的引擎没有看护进程，重启与放弃由面板自己记（引擎已经死了，发不出这条）。
+  if (options.managedEngine) {
+    let link = ''
+    stops.push(
+      options.managedEngine.watch((state) => {
+        if (state.link !== link && (state.link === 'restarting' || state.link === 'failed'))
+          events.append({
+            tier: 'notice',
+            code: 'engine.restart',
+            subject: state.link === 'failed' ? '引擎停了，没能重新拉起' : '引擎异常退出，正在重新拉起',
+            detail: (state.reason ?? '').slice(-300),
+          })
+        link = state.link
+      }),
+    )
+  }
   // 急停执行了（交易模块的 risk.estop）：记一条 notice——是人自己按的，进事件流与通知中心，不推手机。
   if (scope.trading)
     stops.push(
@@ -497,6 +520,23 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     },
     telegramChats: (token) => findTelegramChats(token, options.sendOptions?.fetch),
     reports: { list: () => store.destinations(), push: (message) => router.push(message) },
+    // 关面板会连引擎一起停：退出前直接发（不走 10 秒合并窗口），最多等 3 秒，发不出也照常退出。
+    async engineClosing() {
+      const sends = store
+        .resolved()
+        .filter((destination) => destination.enabled)
+        .map((destination) =>
+          sendWebhookText(
+            destination,
+            '[通知] 引擎随面板停了：策略不再运行，已挂在交易所的止损还在。',
+            { code: 'engine.restart', at: clock.now() },
+            options.sendOptions,
+          ).catch(() => {}),
+        )
+      let timer: ReturnType<typeof setTimeout> | undefined
+      await Promise.race([Promise.all(sends), new Promise((done) => (timer = setTimeout(done, 3000)))])
+      clearTimeout(timer)
+    },
     async settled() {
       await bars.settled()
       await router.settled()
