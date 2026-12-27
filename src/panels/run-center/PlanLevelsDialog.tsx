@@ -6,7 +6,7 @@ import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
-import { instanceNotes } from './run-center-model'
+import { instanceNotes, planLevelsOf } from './run-center-model'
 
 // 改计划持仓的止损、止盈价（k-atana instance.set_plan_levels，接口暂定 k-atana#4104）。
 // 面板不算价、不判放宽：只把改过的项发给引擎，成没成、要不要确认都照回执说。
@@ -64,36 +64,36 @@ export function PlanLevelsDialog({
   const [takeProfit, setTakeProfit] = useState(opened.takeProfit ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // 引擎说这次是放宽：原话摆出来，再点一次才带 confirmed 发。
-  const [loosens, setLoosens] = useState<string[] | null>(null)
+  // 引擎说这次是放宽（回执带 loosens，里面是什么都算）：引擎的话和改哪项摆出来，再点一次才带 confirmed 发。
+  const [confirming, setConfirming] = useState<{ fields: string[]; message: string } | null>(null)
   const { id } = opened
   const instance = snapshot.instances.find((item) => item.id === id)
-  const levels = instance?.planLevels
+  const levels = planLevelsOf(snapshot, id)
   const change = planLevelsChange(opened, stop, takeProfit)
   const onExchange = instanceNotes(snapshot, id).stop
   const account = instance?.account ?? ''
   const edit = (set: (value: string) => void) => (value: string) => {
     set(value)
-    setLoosens(null)
+    setConfirming(null)
     setError(null)
   }
   const send = async () => {
     if (!change) return
     setBusy(true)
     setError(null)
-    const result = await store.setPlanLevels(id, { ...change, confirmed: loosens !== null })
+    const result = await store.setPlanLevels(id, { ...change, confirmed: confirming !== null })
     setBusy(false)
     if (result.ok) {
       const message = result.message
       return onDone(message ? t`改价 ${id}：引擎已受理。${message}` : t`改价 ${id}：引擎已受理。`)
     }
     const message = result.message
-    if (result.loosens) return setLoosens(result.loosens)
-    setLoosens(null)
+    if (result.loosens) return setConfirming({ fields: result.loosens, message })
+    setConfirming(null)
     setError(
       result.unanswered
         ? t`没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（${message}）`
-        : t`没改成：${message}。原来的单还在。`,
+        : t`引擎没确认改成：${message}。现在生效的价看上面，以它为准。`,
     )
   }
   const nowStop = levels?.stop ?? t`无`
@@ -111,11 +111,11 @@ export function PlanLevelsDialog({
         <>
           <Button ref={cancel} onClick={onClose}>{t`取消`}</Button>
           <Button
-            variant={loosens ? 'danger' : 'primary'}
+            variant={confirming ? 'danger' : 'primary'}
             disabled={busy || !change || !levels || !current}
             onClick={() => void send()}
           >
-            {loosens ? t`确认放宽` : t`改价`}
+            {confirming ? t`确认放宽` : t`改价`}
           </Button>
         </>
       }
@@ -159,13 +159,17 @@ export function PlanLevelsDialog({
             <Trans>实盘账户 {account}，改价会动场上的真实挂单。</Trans>
           </p>
         )}
-        {loosens && (
+        {confirming && (
           <div role="alert">
-            {loosens.map((line) => (
-              <p key={line} className="kc-run-warn">
-                {line}
-              </p>
-            ))}
+            <p className="kc-run-warn">{confirming.message}</p>
+            <ul>
+              {confirming.fields.map((field) => {
+                const from = levels?.stop ?? '—'
+                const to = change?.stop ?? '—'
+                // 认不得的项原样列出：引擎说它放宽，就照样要确认。
+                return <li key={field}>{field === 'stop' ? t`放宽止损价：${from} → ${to}` : field}</li>
+              })}
+            </ul>
           </div>
         )}
         {error && (

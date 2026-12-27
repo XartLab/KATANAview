@@ -105,7 +105,7 @@ export type EnginePlanLevelsInput = {
 }
 
 /**
- * ok 只认引擎的回执。loosens 是引擎对放宽的原话（要用户确认后带 confirmed 再发）；
+ * ok 只认引擎的回执。loosens 是会放宽的字段（带了它就要用户确认后带 confirmed 再发，认不认得出都一样）；
  * unanswered：发出去了没等到回执，改没改成不知道。
  */
 export type EnginePlanLevelsResult =
@@ -409,6 +409,12 @@ const strategySchema = z
     state: name,
     done: z.boolean(),
     entry_price: optionalNum,
+    // 计划持仓眼下的止损、止盈价（k-atana#4104）：只有带仓位的计划实例非 null；旧引擎不带，读不懂当没带。
+    plan_levels: z
+      .object({ stop: optionalNum.optional(), take_profit: optionalNum.optional() })
+      .nullable()
+      .optional()
+      .catch(undefined),
     stop_price: optionalNum,
     extreme: optionalNum,
     errors: z.array(prose(2000)).max(100),
@@ -456,6 +462,9 @@ const strategySchema = z
     done: s.done,
     entryPrice: s.entry_price,
     stopPrice: s.stop_price,
+    ...(s.plan_levels
+      ? { planLevels: { stop: s.plan_levels.stop ?? null, takeProfit: s.plan_levels.take_profit ?? null } }
+      : {}),
     extreme: s.extreme,
     errors: s.errors,
     ...(s.limits !== undefined ? { limits: s.limits && capsOf(s.limits) } : {}),
@@ -551,12 +560,6 @@ const instanceSchema = z
       }))
       .nullable()
       .optional(),
-    // 计划持仓眼下的止损、止盈价（k-atana#4104）：只有带仓位的计划实例非 null；旧引擎不带，读不懂当没带。
-    plan_levels: z
-      .object({ stop: optionalNum.optional(), take_profit: optionalNum.optional() })
-      .nullable()
-      .optional()
-      .catch(undefined),
     // 待设置缺什么、实例自己的上限、等确认的放宽；旧引擎不带。
     setup_missing: z
       .array(
@@ -608,9 +611,6 @@ const instanceSchema = z
     ...(i.unrealized !== undefined ? { unrealized: i.unrealized, priceTs: i.price_ts ?? null } : {}),
     ...(i.note ? { note: i.note } : {}),
     ...(i.drawdown !== undefined ? { drawdown: i.drawdown } : {}),
-    ...(i.plan_levels
-      ? { planLevels: { stop: i.plan_levels.stop ?? null, takeProfit: i.plan_levels.take_profit ?? null } }
-      : {}),
     id: i.id,
     catalogId: i.catalog_id,
     catalogVersion: i.catalog_version,
@@ -870,10 +870,8 @@ export const engineAckSchema = z.object({
   instance: name.optional(),
   ok: z.boolean(),
   message: prose(ENGINE_PROSE_MAX).optional(),
-  /** 因为没确认被拒时：instance.limits 是会放宽的字段，instance.set_plan_levels 是引擎的一句话或几句话。 */
-  loosens: z
-    .union([z.array(prose(ENGINE_PROSE_MAX)).max(20), prose(ENGINE_PROSE_MAX).transform((text) => [text])])
-    .optional(),
+  /** instance.limits、instance.set_plan_levels 因为没确认被拒时：这次改动会放宽的字段（改价是 "stop"）。 */
+  loosens: z.array(name).max(20).optional(),
 })
 
 // 启动预估的回答（k-atana preview.py）：金额是十进制字符串；ok=false 只带原因。引擎算的数原样给界面。

@@ -26,6 +26,7 @@ import {
   instanceStatsDay,
   isLiveExec,
   isRealMoney,
+  planLevelsOf,
   versionLabel,
   type InstanceAction,
   type InstanceRow,
@@ -137,7 +138,7 @@ export function InstancesView({
         }}
         onEditLevels={() => {
           setNotice(null)
-          const levels = row.instance.planLevels
+          const levels = planLevelsOf(snapshot, id)
           if (levels) setEditing({ id, ...levels })
         }}
         onToggle={(kind) => toggle(id, kind)}

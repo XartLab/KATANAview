@@ -1204,7 +1204,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           ...(confirmed && !locked ? { confirmed: true } : {}),
         },
         'price change',
-        stopTimeoutMs,
+        // 引擎要等场所回报才回执（节点线程 3 秒加场所 5 秒，k-atana#4132），比别的指令等得久。
+        options.stopTimeoutMs ?? 10_000,
         () => {},
       ).then(({ instance: _instance, ...result }) =>
         locked && !result.ok && result.loosens

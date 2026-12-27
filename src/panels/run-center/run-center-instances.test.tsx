@@ -148,7 +148,12 @@ const buttons = (html: string, id: string): string[] =>
 describe('改止损、止盈价的入口', () => {
   const levels = { stop: '68000', takeProfit: null }
   it('引擎报了计划价：仓位格写出来并给「改」', () => {
-    const html = render(snapshot([instance({ planLevels: levels })]))
+    const row = {
+      strategyId: 'trend-btc',
+      planLevels: levels,
+      errors: [] as string[],
+    } as EngineSnapshot['strategies'][number]
+    const html = render({ ...snapshot([instance({})]), strategies: [row] })
     expect(html).toContain('止损 68000')
     expect(html).toContain('止盈 无')
     expect(html).toContain('aria-label="改 trend-btc 的止损、止盈价"')

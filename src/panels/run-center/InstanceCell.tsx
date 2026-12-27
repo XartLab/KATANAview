@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
-import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { useState } from 'react'
 import { formatTimeOrDateTime } from '../../time/format'
@@ -12,6 +12,8 @@ import { heldElsewhere, heldPositions } from './attention-model'
 import { instanceAlerts, type InstanceAlert } from './instance-alerts'
 import { LaunchBacktest } from './LaunchBacktest'
 import {
+  planLevelsOf,
+  type PlanLevels,
   effectiveState,
   instanceActionName,
   instanceActions,
@@ -143,6 +145,7 @@ function PositionCell({
   const { t } = useLingui()
   const zone = useDisplayZone()
   const { instance } = row
+  const levels = planLevelsOf(snapshot, instance.id)
   const held = heldPositions(snapshot, instance.id).filter(({ position }) => Number(position.quantity) !== 0)
   const several = held.length > 1
   const [first] = held
@@ -178,22 +181,14 @@ function PositionCell({
           </span>
         </>
       )}
-      {instance.planLevels && <PlanLevelsLine id={instance.id} levels={instance.planLevels} onEdit={onEditLevels} />}
+      {levels && <PlanLevelsLine id={instance.id} levels={levels} onEdit={onEditLevels} />}
       {!current && <span className="kc-attention-stale">{t`过期前的持仓`}</span>}
     </div>
   )
 }
 
 /** 计划持仓的止损、止盈价和「改」：引擎报了 plan_levels 才有。 */
-function PlanLevelsLine({
-  id,
-  levels,
-  onEdit,
-}: {
-  id: string
-  levels: NonNullable<EngineInstance['planLevels']>
-  onEdit: () => void
-}) {
+function PlanLevelsLine({ id, levels, onEdit }: { id: string; levels: PlanLevels; onEdit: () => void }) {
   const { t } = useLingui()
   const stop = levels.stop ?? t`无`
   const takeProfit = levels.takeProfit ?? t`无`

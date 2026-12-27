@@ -2696,6 +2696,10 @@ msgstr "The engine gave no reason"
 msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
 msgstr "The engine has no estimate for this strategy. Fill in both limits yourself, then start."
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "引擎没确认改成：{message}。现在生效的价看上面，以它为准。"
+msgstr "The engine did not confirm the change: {message}. The prices shown above are the ones in force."
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎没给"
 msgstr "Not reported by the engine"
@@ -3477,6 +3481,10 @@ msgstr "Loosening is in effect"
 msgid "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧的回撤线继续管用"
 msgstr "Looser line pending: effective in {0} min and needs a second confirmation then; the old line stays in force"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "放宽止损价：{from} → {to}"
+msgstr "Loosen stop price: {from} → {to}"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "放宽要冷却 24 小时：期间旧的回撤线继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
 msgstr "Loosening has a 24-hour cooldown: the old drawdown line stays in force meanwhile, a second confirmation is needed afterwards, and it lapses if not confirmed within 7 days."
@@ -4131,10 +4139,6 @@ msgstr "No response: waiting for {silentFor}"
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
 msgstr "No reply from the engine, so it is unknown whether the change took effect. Check the stop on the exchange and your open orders. ({message})"
-
-#: src/panels/run-center/PlanLevelsDialog.tsx
-msgid "没改成：{message}。原来的单还在。"
-msgstr "Not changed: {message}. The old order is still there."
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"

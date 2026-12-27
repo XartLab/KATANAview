@@ -2696,6 +2696,10 @@ msgstr "引擎没有说原因"
 msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
 msgstr "引擎没有这个策略的预估，两项限额自己填好再启动。"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "引擎没确认改成：{message}。现在生效的价看上面，以它为准。"
+msgstr "引擎没确认改成：{message}。现在生效的价看上面，以它为准。"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎没给"
 msgstr "引擎没给"
@@ -3477,6 +3481,10 @@ msgstr "放宽已生效"
 msgid "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧的回撤线继续管用"
 msgstr "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧的回撤线继续管用"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "放宽止损价：{from} → {to}"
+msgstr "放宽止损价：{from} → {to}"
+
 #: src/panels/run-center/InstanceBudgetForm.tsx
 msgid "放宽要冷却 24 小时：期间旧的回撤线继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
 msgstr "放宽要冷却 24 小时：期间旧的回撤线继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
@@ -4131,10 +4139,6 @@ msgstr "没回音：在等 {silentFor}"
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
 msgstr "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
-
-#: src/panels/run-center/PlanLevelsDialog.tsx
-msgid "没改成：{message}。原来的单还在。"
-msgstr "没改成：{message}。原来的单还在。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"

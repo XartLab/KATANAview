@@ -3,7 +3,7 @@ import type { EngineView } from '@katanaview/market/wire/engine'
 import type { EngineOrderGateway } from '@katanaview/market/wire/engine-orders'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { until } from '../dev/binance-test-support.ts'
-import { bridgeFrame, defaultInstances, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
+import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { RELAX_RULES } from '../trading/ops.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
@@ -20,12 +20,14 @@ afterEach(async () => {
 
 async function setup({ locked = false, old = false } = {}) {
   fake = await startFakeEngine()
-  const instances = defaultInstances().map((item) =>
-    item.id === ID && !old ? { ...item, plan_levels: { stop: '68000', take_profit: '75000' } } : item,
-  )
   const frame = bridgeFrame()
-  const strategies = (frame.strategies as object[]).map((row) => ({ ...row, strategy_id: ID, side: 'long' }))
-  fake.push({ ...frame, instances, strategies })
+  const strategies = (frame.strategies as object[]).slice(0, 1).map((row) => ({
+    ...row,
+    strategy_id: ID,
+    side: 'long',
+    ...(old ? {} : { plan_levels: { stop: '68000', take_profit: '75000' } }),
+  }))
+  fake.push({ ...frame, strategies })
   const orders: EngineOrderGateway = {
     gated: () => false,
     locked: () => locked,
@@ -40,7 +42,7 @@ async function setup({ locked = false, old = false } = {}) {
   let view: EngineView | undefined
   bridge.watch((next) => (view = next))
   await until(() => view?.link === 'connected' && view.snapshot != null)
-  const levels = () => view!.snapshot!.instances.find((item) => item.id === ID)!.planLevels
+  const levels = () => view!.snapshot!.strategies.find((item) => item.strategyId === ID)?.planLevels
   return { bridge, levels }
 }
 const sent = () => fake.commands.filter((command) => (command as { type: string }).type === 'instance.set_plan_levels')
@@ -59,8 +61,8 @@ describe('改止损、止盈价', () => {
     const first = await bridge.setPlanLevels(ID, { stop: '67000', confirmed: false })
     expect(first).toMatchObject({
       ok: false,
-      message: '放宽要确认',
-      loosens: ['止损从 68000 放到 67000，离现价更远，打到时亏得更多'],
+      loosens: ['stop'],
+      message: expect.stringContaining('68000 放宽到 67000'),
     })
     expect(levels()?.stop).toBe('68000')
     expect(await bridge.setPlanLevels(ID, { stop: '67000', confirmed: true })).toEqual({ ok: true })
@@ -106,8 +108,18 @@ describe('改止损、止盈价', () => {
     expect(sent()).toHaveLength(1)
   })
 
-  it('旧引擎不带 plan_levels：实例上没有这一项', async () => {
+  it('旧引擎不带 plan_levels：没有这一项', async () => {
     const { levels } = await setup({ old: true })
     expect(levels()).toBeUndefined()
+  })
+
+  // 引擎说放宽就要确认：认不得的项、空数组都原样带回，不能当成没放宽。
+  it.each([[['leverage']], [['stop', 'margin']], [[]]])('loosens 是 %j：原样带回', async (loosens) => {
+    const { bridge } = await setup()
+    fake.ack = { mode: 'silent' }
+    const answer = bridge.setPlanLevels(ID, { stop: '67000', confirmed: false })
+    await until(() => sent().length === 1)
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.set_plan_levels', id: ID, ok: false, loosens, message: '要确认' })
+    expect(await answer).toEqual({ ok: false, message: '要确认', loosens })
   })
 })
