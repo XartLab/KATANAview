@@ -39,6 +39,7 @@ const snapshot = (patch: Partial<EngineSnapshot>, exec = 'sandbox') =>
     strategies: [],
     positions: [],
     orders: [],
+    instruments: [],
     ...patch,
   }) as unknown as EngineSnapshot
 const html = (node: React.ReactNode) =>

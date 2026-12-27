@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
+import { HeldSize } from './HeldSize'
 import { instanceAlerts, type InstanceAlert } from './instance-alerts'
 import { LaunchBacktest } from './LaunchBacktest'
 import {
@@ -144,9 +145,14 @@ function PositionCell({
       ) : (
         <>
           {held.map(({ position }) => (
-            <span key={`${position.instrumentId}:${position.positionSide}`} title={t`数量照引擎报的，没有折算`}>
+            <span key={`${position.instrumentId}:${position.positionSide}`}>
               {several && `${instrumentCode(position.instrumentId)} `}
-              {sideName(position.positionSide)} {position.quantity}
+              {sideName(position.positionSide)}{' '}
+              <HeldSize
+                instruments={snapshot.instruments}
+                instrumentId={position.instrumentId}
+                quantity={position.quantity}
+              />
             </span>
           ))}
           <span className="kc-ins-sub" title={time === null ? undefined : t`按 ${time} 的价算的`}>

@@ -219,6 +219,11 @@ msgstr "{0} fills · {1} orders"
 msgid "{0} 笔成交，共 {1}，{2}"
 msgstr "{0} fills, {1} in total, {2}"
 
+#. placeholder {0}: size ?? quantity
+#: src/panels/run-center/held-size.ts
+msgid "{0} 股"
+msgstr "{0} sh"
+
 #. placeholder {0}: near.id
 #. placeholder {1}: breachText(near)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -273,11 +278,6 @@ msgstr "Unresolved alerts: {actions}"
 #: src/panels/run-center/EstopReport.tsx
 msgid "{closing, plural, one {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了} other {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了}}"
 msgstr "{closing, plural, one {# canceled order was against your position and not reduce-only. If it was your take profit, it is gone now} other {# canceled orders were against your position and not reduce-only. If they were your take profits, they are gone now}}"
-
-#: src/panels/run-center/InstancePositions.tsx
-#: src/panels/run-center/InstancesView.tsx
-msgid "{code} {side} {quantity}（原量）"
-msgstr "{code} {side} {quantity} (raw)"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "{count} 分钟"
@@ -392,8 +392,8 @@ msgid "{id}：{note}"
 msgstr "{id}: {note}"
 
 #: src/panels/run-center/StopLeftovers.tsx
-msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
-msgstr "{instrument}: stop orders are too small; {left} is unprotected."
+msgid "{instrument} 止损单不够：还有 {bare} 没有保护。"
+msgstr "{instrument}: stop orders are too small; {bare} is unprotected."
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
@@ -473,6 +473,14 @@ msgstr "{name} instance"
 msgid "{names} 没有价格"
 msgstr "no price for {names}"
 
+#: src/panels/run-center/held-size.ts
+msgid "{quantity} 原量"
+msgstr "{quantity} (raw quantity)"
+
+#: src/panels/run-center/held-size.ts
+msgid "{quantity} 张"
+msgstr "{quantity} contracts"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{researchBlock}，恢复后才能启动。填好的内容都留着。"
 msgstr "{researchBlock}. You can start once it recovers; everything you filled in is kept."
@@ -545,8 +553,8 @@ msgid "{what}（当前回撤 {pct}%）"
 msgstr "{what} (drawdown {pct}%)"
 
 #: src/panels/run-center/InstancesView.tsx
-msgid "{why}：{code} {side} {quantity}（原量）"
-msgstr "{why}: {code} {side} {quantity} (raw quantity)"
+msgid "{why}：{code} {side} {text}"
+msgstr "{why}: {code} {side} {text}"
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
@@ -824,15 +832,12 @@ msgstr "Silence from now"
 
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "仓位"
 msgstr "Positions"
-
-#: src/panels/run-center/MonitorView.tsx
-msgid "仓位（引擎原量）"
-msgstr "Position (engine units)"
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "仓位变了，没有发送。上面是现在的数量，看过再回答。"
@@ -3473,12 +3478,12 @@ msgid "数据源"
 msgstr "Data source"
 
 #: src/panels/run-center/RunCenterBody.tsx
+msgid "数量"
+msgstr "Qty"
+
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "数量（原量）"
 msgstr "Quantity (raw)"
-
-#: src/panels/run-center/InstanceCell.tsx
-msgid "数量照引擎报的，没有折算"
-msgstr "Quantity as reported by the engine, not converted"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "断了"
@@ -4771,10 +4776,6 @@ msgstr "Cumulative net P&L and drawdown"
 msgid "结果"
 msgstr "Results"
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
-msgid "缺合约乘数，显示引擎原始单位"
-msgstr "No contract multiplier; showing raw engine units"
-
 #. placeholder {0}: skipped.no_spec
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "缺合约规格 {0}"
@@ -5069,6 +5070,10 @@ msgstr "Notice"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "请选择策略实例"
 msgstr "Select a strategy instance"
+
+#: src/panels/run-center/held-size.ts
+msgid "读不到合约乘数，没有折成币数"
+msgstr "Contract multiplier unavailable; not converted to coin quantity"
 
 #. placeholder {0}: result.message
 #: src/panels/run-center/AttachStrategyForm.tsx

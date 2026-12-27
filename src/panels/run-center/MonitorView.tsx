@@ -37,6 +37,9 @@ import {
 } from './monitor-model'
 import type { EngineIdle } from './run-center-model'
 import { ENGINE_CREATE_URL } from './engine-guide'
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import { heldSize } from './held-size'
+import { HeldSize } from './HeldSize'
 import { useMonitor } from './use-monitor'
 import './monitor.css'
 
@@ -73,7 +76,10 @@ export function MonitorView({
   unattended = 0,
   onOpenChannels,
   onNewAlert,
+  instruments = [],
 }: {
+  /** 引擎快照里的品种规格，仓位按它折成币数。 */
+  instruments?: EngineSnapshot['instruments']
   engineIdle?: EngineIdle | null
   /** 没有在跑的策略管着的仓位与挂单数；大于 0 时监控头不能说没事。 */
   unattended?: number
@@ -129,12 +135,12 @@ export function MonitorView({
       </header>
       {host && <EstopReport execution={host.execution} ledger={host.ledger} />}
       {children ? (
-        <InstanceDiagnostics view={view} failed={monitor.failed} />
+        <InstanceDiagnostics view={view} failed={monitor.failed} instruments={instruments} />
       ) : (
-        <Instances instances={view.instances} engineIdle={engineIdle} />
+        <Instances instances={view.instances} engineIdle={engineIdle} instruments={instruments} />
       )}
       {children}
-      <Overview view={view} showInstances={!children} />
+      <Overview view={view} showInstances={!children} instruments={instruments} />
       {/* 渠道在「设置 › 推送渠道」；价格提醒、监控规则、静默的表单不摆在正文里：一行一个入口（#2355）。 */}
       <p className="kc-mon-line">
         <span>
@@ -241,7 +247,15 @@ function ConnectionDetails({ component }: { component: Component }) {
   )
 }
 
-function InstanceDiagnostics({ view, failed }: { view: View; failed: boolean }) {
+function InstanceDiagnostics({
+  view,
+  failed,
+  instruments,
+}: {
+  view: View
+  failed: boolean
+  instruments: EngineSnapshot['instruments']
+}) {
   const { t } = useLingui()
   const { engine, instances } = view
   const at = engine?.receivedAt
@@ -268,13 +282,21 @@ function InstanceDiagnostics({ view, failed }: { view: View; failed: boolean }) 
         {summary}
       </CollapsibleTrigger>
       <CollapsibleContent bare>
-        <Instances instances={instances} engineIdle={null} />
+        <Instances instances={instances} engineIdle={null} instruments={instruments} />
       </CollapsibleContent>
     </Collapsible>
   )
 }
 
-function Instances({ instances, engineIdle }: { instances: readonly Instance[]; engineIdle: EngineIdle | null }) {
+function Instances({
+  instances,
+  engineIdle,
+  instruments,
+}: {
+  instances: readonly Instance[]
+  engineIdle: EngineIdle | null
+  instruments: EngineSnapshot['instruments']
+}) {
   const { t } = useLingui()
   if (instances.length === 0) {
     // 无引擎快照时保留启动说明。能挂载时由运行中心提供操作入口。
@@ -320,10 +342,15 @@ function Instances({ instances, engineIdle }: { instances: readonly Instance[]; 
     },
     {
       id: 'position',
-      label: t`仓位（引擎原量）`,
+      label: t`仓位`,
       width: 120,
       align: 'end',
-      cell: (row) => (row.symbols.length === 1 ? (row.position ?? dash) : dash),
+      cell: (row) =>
+        row.symbols.length === 1 && row.position !== null ? (
+          <HeldSize instruments={instruments} instrumentId={row.symbols[0]!} quantity={row.position} />
+        ) : (
+          dash
+        ),
     },
     {
       id: 'errors',
@@ -355,7 +382,7 @@ function Instances({ instances, engineIdle }: { instances: readonly Instance[]; 
 }
 
 // 引擎还会报告 entries_stopped、risk_paused 等状态。四态表无法表达时只在下面的实例明细显示原值。
-function strategyRow(instance: Instance): MonitorStrategy[] {
+function strategyRow(instance: Instance, instruments: EngineSnapshot['instruments']): MonitorStrategy[] {
   const { state, id, account, symbols, position, budget } = instance
   if (state !== 'running' && state !== 'paused' && state !== 'stopped' && state !== 'error') return []
   return [
@@ -364,14 +391,22 @@ function strategyRow(instance: Instance): MonitorStrategy[] {
       name: id,
       account,
       symbol: symbols.join(' · '),
-      position: symbols.length === 1 ? position : null,
+      position: symbols.length === 1 && position !== null ? heldSize(instruments, symbols[0]!, position).text : null,
       status: state,
       quota: budget.drawdownUsed,
     },
   ]
 }
 
-function Overview({ view, showInstances }: { view: View; showInstances: boolean }) {
+function Overview({
+  view,
+  showInstances,
+  instruments,
+}: {
+  view: View
+  showInstances: boolean
+  instruments: EngineSnapshot['instruments']
+}) {
   const { t } = useLingui()
   const title = useTitles()
   const [all, setAll] = useState(false)
@@ -385,7 +420,7 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
     ),
   )
   const details = components.filter((item) => item.kind === 'connection' || (item.state !== 'up' && item.reason))
-  const strategies = showInstances ? view.instances.flatMap(strategyRow) : []
+  const strategies = showInstances ? view.instances.flatMap((instance) => strategyRow(instance, instruments)) : []
   const links: MonitorLink[] = components.map((item) => ({
     id: item.id,
     name: item.id === 'engine' ? t`引擎` : item.name,
@@ -423,7 +458,7 @@ function Overview({ view, showInstances }: { view: View; showInstances: boolean 
       account: t`账户`,
       symbol: t`品种`,
       status: t`状态`,
-      position: t`仓位（引擎原量）`,
+      position: t`仓位`,
       pnl: t`今日盈亏（不含隔夜仓）`,
       quota: t`回撤占线`,
       lastTrade: t`最近成交`,

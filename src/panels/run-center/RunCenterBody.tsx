@@ -26,6 +26,7 @@ import type { PanelContext } from '../kit/types'
 import { AttachStrategyForm } from './AttachStrategyForm'
 import { EngineProcessControl } from './EngineProcessControl'
 import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
+import { heldSize } from './held-size'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
@@ -388,6 +389,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {hosted ? (
         <MonitorView
           engineIdle={idleKind}
+          instruments={snapshot?.instruments}
           unattended={snapshot ? Object.values(unattended(snapshot)).reduce((sum, list) => sum + list.length, 0) : 0}
           onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
           onNewAlert={() =>
@@ -623,10 +625,11 @@ function SnapshotView({
                 { id: 'side', label: t`方向`, width: 70, text: (position) => sideName(position.positionSide) },
                 {
                   id: 'quantity',
-                  label: t`数量（原量）`,
+                  label: t`数量`,
                   width: 100,
                   align: 'end',
-                  text: (position) => position.quantity,
+                  text: (position) => heldSize(snapshot.instruments, position.instrumentId, position.quantity).text,
+                  title: (position) => heldSize(snapshot.instruments, position.instrumentId, position.quantity).hint,
                 },
                 {
                   id: 'open',

@@ -64,6 +64,7 @@ export function AttentionList({
           seen={answer.seen}
           latest={instance ? claimView(instance) : null}
           current={current}
+          instruments={snapshot.instruments}
           onCancel={() => claims.cancel(id)}
           onRenew={(view) => claims.acknowledge(id, view)}
           onConfirm={() => void claims.answer('adopt_position', id)}
@@ -102,6 +103,7 @@ export function AttentionList({
           view={claimView(instance)}
           answer={answers.get(instance.id)}
           claims={claims}
+          instruments={snapshot.instruments}
         />
       ))}
       {gone.map(([id, answer]) => (
@@ -153,7 +155,9 @@ function UnclaimedGroup({
   view,
   answer,
   claims,
+  instruments,
 }: {
+  instruments: EngineSnapshot['instruments']
   instance: EngineInstance
   view: ClaimView
   answer: ClaimAnswer | undefined
@@ -169,7 +173,7 @@ function UnclaimedGroup({
   return (
     <div className="kc-attention-claim" role="group" aria-labelledby={titleId}>
       <p id={titleId}>{t`${id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）`}</p>
-      <ClaimFacts view={view} />
+      <ClaimFacts view={view} instruments={instruments} />
       {view.claimable ? (
         <>
           <p>{t`接管：这些仓记到策略名下，之后策略可能会平掉这些仓。`}</p>

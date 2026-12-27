@@ -2,12 +2,13 @@
 import { useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { heldSize } from './held-size'
 import { heldElsewhere, heldPositions } from './attention-model'
 import { EnginePnl } from './EnginePnl'
 import { ENGINE_RISK, liquidationHint, liquidationText } from '../ledger-tables/position-risk'
 import { pnlTone, sideName } from './run-center-model'
 
-/** 实例行里这个实例的持仓：一条持仓一行，数量和浮动盈亏照引擎给的原样写，不相加。 */
+/** 实例行里这个实例的持仓：一条持仓一行，数量按合约乘数折算（见 held-size），浮动盈亏照引擎给的原样写，不相加。 */
 export function InstancePositions({
   snapshot,
   instanceId,
@@ -38,10 +39,10 @@ export function InstancePositions({
         held.map(({ position, sharedInstrument }) => {
           const code = instrumentCode(position.instrumentId)
           const side = sideName(position.positionSide)
-          const quantity = position.quantity
+          const { text: quantity, hint } = heldSize(snapshot.instruments, position.instrumentId, position.quantity)
           return (
             <div key={`${position.instrumentId}:${position.positionSide}`}>
-              <div>{t`${code} ${side} ${quantity}（原量）`}</div>
+              <div title={hint}>{`${code} ${side} ${quantity}`}</div>
               {sharedInstrument && position.priceTs === undefined ? (
                 <div className="kc-run-note-inline">{t`浮盈不分策略：引擎只给了品种合计`}</div>
               ) : (

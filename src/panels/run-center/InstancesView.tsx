@@ -16,6 +16,7 @@ import { TextInput } from '../../ui/TextInput'
 import { useEngineCurrent } from './AttentionList'
 import { useWidthOf } from '../kit/use-width-of'
 import { instrumentCode } from '../ledger-tables/ledger-view'
+import { heldSize } from './held-size'
 import { instanceAlerts } from './instance-alerts'
 import { InstanceCell, type InstanceCellId, type InstancePane } from './InstanceCell'
 import { InstanceDetail } from './InstanceDetail'
@@ -359,7 +360,7 @@ function CommandDialog({
       <div className="kc-run-confirm">
         <p>{instanceCommandHint(command, id)}</p>
         {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
-        {command === 'stop' && <CloseStopNote offer={offer} />}
+        {command === 'stop' && <CloseStopNote offer={offer} instruments={snapshot.instruments} />}
         {closing &&
           (offer?.kind === 'ready' ? (
             <>
@@ -367,9 +368,9 @@ function CommandDialog({
                 {offer.positions.map((position) => {
                   const code = instrumentCode(position.instrumentId)
                   const side = sideName(position.side)
-                  const { quantity } = position
+                  const { text, hint } = heldSize(snapshot.instruments, position.instrumentId, position.quantity)
                   return (
-                    <li key={`${position.instrumentId}:${position.side}`}>{t`${code} ${side} ${quantity}（原量）`}</li>
+                    <li key={`${position.instrumentId}:${position.side}`} title={hint}>{`${code} ${side} ${text}`}</li>
                   )
                 })}
               </ul>
@@ -379,7 +380,7 @@ function CommandDialog({
               </p>
             </>
           ) : offer ? (
-            <CloseStopNote offer={offer} />
+            <CloseStopNote offer={offer} instruments={snapshot.instruments} />
           ) : (
             <p className="kc-run-warn" role="alert">{t`实例状态已经变了，现在不能平仓并停止。`}</p>
           ))}
@@ -420,7 +421,7 @@ function CommandDialog({
 }
 
 /** 不给「平仓并停止」时说明原因；给的时候什么都不写。 */
-function CloseStopNote({ offer }: { offer: CloseStopOffer }) {
+function CloseStopNote({ offer, instruments }: { offer: CloseStopOffer; instruments: EngineSnapshot['instruments'] }) {
   const { t } = useLingui()
   if (!offer || offer.kind === 'ready') return null
   if (offer.kind === 'unconfirmed') {
@@ -441,9 +442,12 @@ function CloseStopNote({ offer }: { offer: CloseStopOffer }) {
           {rows.map((row) => {
             const code = instrumentCode(row.instrumentId)
             const side = sideName(row.side)
-            const { quantity, why } = row
+            const { why } = row
+            const { text, hint } = heldSize(instruments, row.instrumentId, row.quantity)
             return (
-              <li key={`${why}:${row.instrumentId}:${row.side}`}>{t`${why}：${code} ${side} ${quantity}（原量）`}</li>
+              <li key={`${why}:${row.instrumentId}:${row.side}`} title={hint}>
+                {t`${why}：${code} ${side} ${text}`}
+              </li>
             )
           })}
         </ul>
