@@ -78,6 +78,8 @@ export type CatalogItem = {
    * kind 写 analysis；选中它加一个分析组件、设好这个工具。不能固定到工具栏（工具栏按面板种类存）。
    */
   tool?: string
+  /** 名字以外还该搜到它的说法，现读当前界面语言，用顿号或逗号隔开。 */
+  keywords?: () => string
   /** 扩展包登记的项（#2058）：来源写在这里（内置包也是）；面板目录自己的项没有。 */
   pack?: { id: string; version: string | null; builtin: boolean }
 }
@@ -124,6 +126,14 @@ const single = (entry: CatalogEntry): CatalogEntry => {
   if (entry.type === 'item') entry.item.singleton = true
   return entry
 }
+
+/** 给一项补上搜索别名（CatalogItem.keywords）。 */
+const searchable = (entry: CatalogEntry, keywords: () => string): CatalogEntry => {
+  if (entry.type === 'item') entry.item.keywords = keywords
+  return entry
+}
+/** 一项的搜索别名（目录与命令搜索共用）。 */
+export const catalogKeywords = (item: CatalogItem): string[] => item.keywords?.().split(/\s*[、,，]\s*/) ?? []
 
 // 参照是 ATAS 菜单里的路径，菜单项用 ATAS 的英文名（第三个参数），不跟界面语言。
 const atas = (kind: string, title: () => string, atasName: string) =>
@@ -1196,10 +1206,17 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.factorResearch.title', message: '因子研究' }),
         () => i18n._({ id: 'panel.factorResearch.reference', message: 'KATANA 量化' }),
       ),
-      ours(
-        'runCenter',
-        () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }),
-        () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
+      searchable(
+        ours(
+          'runCenter',
+          () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }),
+          () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
+        ),
+        () =>
+          i18n._({
+            id: 'panel.runCenter.keywords',
+            message: '策略运行、运行策略、挂策略、启动策略、停止策略、自动交易、实盘、模拟盘',
+          }),
       ),
       ours(
         'whiteboard',

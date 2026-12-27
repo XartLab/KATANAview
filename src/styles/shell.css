@@ -868,6 +868,12 @@
 .kc-day-board:disabled {
   opacity: 0.45;
 }
+/* 手机宽度顶栏放不下两个带字的按钮：只留图标，不把「全局急停」挤出屏幕。 */
+@media (max-width: 600px) {
+  .kc-day-board span {
+    display: none;
+  }
+}
 .kc-pinned-tool:hover {
   background: rgba(255, 255, 255, 0.05);
   color: var(--ink-100);

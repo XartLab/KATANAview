@@ -75,6 +75,7 @@ import { maximizeKeyApplies } from './workspace/maximize-key'
 import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
 import { QuickSearch } from './menus/QuickSearch'
+import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
 import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
@@ -595,6 +596,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           />
         </nav>
         <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
+        <RunCenterButton controller={controller} workspaceId={workspaceId} onGo={go} />
         <PinnedTools
           pinned={workspace.pinned}
           onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
