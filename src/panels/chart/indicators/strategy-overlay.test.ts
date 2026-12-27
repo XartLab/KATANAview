@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { BacktestTrade } from '../../../connections/sources/research'
+import type { BacktestFill, BacktestTrade } from '../../../connections/sources/research'
 import { pruneStrategyRuns, publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
 import { protectionRails, showProtection } from './protection-rails'
@@ -75,6 +75,92 @@ describe('K 线还没到', () => {
     publishWaiting([run], 'A|M5', null)
     expect(strategyRun(run.key)?.status).toEqual({ kind: 'running' })
     pruneStrategyRuns(run.chartId, 'script', new Set())
+  })
+})
+
+describe('回测成交标记', () => {
+  const colors = { up: 'green', down: 'red' }
+  const entry: BacktestFill = {
+    bar: 0,
+    time: 10,
+    trade: 0,
+    side: 'sell',
+    role: 'entry',
+    qty: 1,
+    price: 100,
+    commission: 0,
+  }
+  const exit: BacktestFill = { ...entry, bar: 1, time: 20, side: 'buy', role: 'exit', price: 101 }
+
+  it.each([
+    ['arrow', 'arrowUp', 'arrowDown'],
+    ['bubble', 'circle', 'circle'],
+    ['badge', 'square', 'square'],
+  ] as const)('%s 保留空心、开下平上和原成交方向', (style, entryShape, exitShape) => {
+    const marks = strategyMarkers('s', [entry, exit], [closed], colors, undefined, style)
+    expect(marks).toMatchObject([
+      { shape: entryShape, hollow: true, position: 'belowBar', color: 'green', tooltip: expect.stringContaining('开空') },
+      { shape: exitShape, hollow: true, position: 'aboveBar', color: 'red', tooltip: expect.stringContaining('平空') },
+    ])
+  })
+
+  it('150 笔逐笔显示，151 笔按柱分开平计成交数，未平仍逐笔显示', () => {
+    const trades = Array.from({ length: 152 }, (_, id) => ({
+      ...closed,
+      id,
+      entryBar: id * 2,
+      entryTime: id * 20 + 10,
+      exitBar: id * 2 + 1,
+      exitTime: id * 20 + 20,
+    }))
+    const fills = trades.flatMap(({ id, entryBar, entryTime, exitBar, exitTime }) => [
+      { ...entry, trade: id, bar: entryBar, time: entryTime },
+      { ...exit, trade: id, bar: exitBar, time: exitTime },
+    ])
+    // 第一笔分两次开仓，最后一笔还没有平仓。
+    fills[0]!.qty = 0.5
+    fills.splice(1, 0, { ...entry, qty: 0.5 })
+    const open = { ...trades[151]!, open: true, exitTime: null, exitPrice: null, exitBar: null, pnl: 8 }
+    fills.pop()
+    const visible = [...trades.slice(0, 151), open]
+    const at150 = strategyMarkers('s', fills, visible, colors, 3000)
+    expect(at150).toHaveLength(301)
+    expect(at150.every((mark) => mark.text === undefined && mark.time <= 3000)).toBe(true)
+
+    const marks = strategyMarkers('s', fills, visible, colors, undefined, 'bubble')
+    const blocks = marks.filter((mark) => mark.text !== undefined)
+    expect(blocks.length).toBeLessThanOrEqual(150)
+    expect(blocks.every((mark) => mark.shape === 'square' && mark.compact === undefined)).toBe(true)
+    const total = (position: string) =>
+      blocks.filter((mark) => mark.position === position).reduce((sum, mark) => sum + Number(mark.text), 0)
+    expect(total('belowBar')).toBe(152)
+    expect(total('aboveBar')).toBe(151)
+    expect(marks.filter((mark) => mark.text === undefined)).toMatchObject([
+      { id: 'strategy:s:303', time: 3030, shape: 'circle', tooltip: expect.stringContaining('+8') },
+    ])
+  })
+
+  it('回放未到平仓时不显示最终盈亏，未来交易不参与分段', () => {
+    const marks = strategyMarkers('s', [entry, exit], [{ ...closed, pnl: 12345 }], colors, 10)
+    expect(marks).toHaveLength(1)
+    expect(marks[0]!.tooltip).not.toContain('12345')
+    const trades = Array.from({ length: 151 }, (_, id) => ({ ...closed, id }))
+    const fills = trades.flatMap(({ id }) => [
+      { ...entry, trade: id },
+      { ...exit, trade: id },
+    ])
+    const future = { ...closed, id: 152, entryBar: 20000, exitBar: 20001, entryTime: 200010, exitTime: 200020 }
+    const current = strategyMarkers('s', fills, trades, colors, 20)
+    expect(current).toMatchObject([
+      { position: 'belowBar', text: '151', tooltip: expect.stringContaining('151') },
+      { position: 'aboveBar', text: '151', tooltip: expect.stringContaining('151') },
+    ])
+    const later = { ...closed, id: 151, entryBar: 100, exitBar: 101, entryTime: 1010, exitTime: 1020 }
+    const all = [...trades, later]
+    fills.push({ ...entry, trade: 151, bar: 100, time: 1010 }, { ...exit, trade: 151, bar: 101, time: 1020 })
+    const at1020 = strategyMarkers('s', fills, all, colors, 1020)
+    expect(at1020).toHaveLength(4)
+    expect(strategyMarkers('s', fills, [...all, future], colors, 1020)).toEqual(at1020)
   })
 })
 
