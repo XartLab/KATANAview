@@ -151,6 +151,11 @@ test('backtest-start：不能启动时按钮灰着、写明差什么，点旁边
   const start = report.getByRole('button', { name: '启动', exact: true })
   const blockers = report.getByRole('list', { name: '还不能启动' })
   await expect(blockers).toHaveCount(0)
+  // 页头的「不能启动」是个短标签：点开才看得到全文和能补的按钮（已经开着就不再点）。
+  const openBlockers = async () => {
+    const tag = report.getByRole('button', { name: /^不能启动/ })
+    if ((await tag.getAttribute('aria-expanded')) !== 'true') await tag.click()
+  }
 
   // 离场规则引擎没有：说明白，一下清掉。填滑点不拦。
   await report.getByRole('button', { name: '回测参数' }).click()
@@ -163,6 +168,7 @@ test('backtest-start：不能启动时按钮灰着、写明差什么，点旁边
     await box.press('Enter')
   }
   await expect(start).toBeDisabled()
+  await openBlockers()
   await expect(blockers).toContainText('引擎没有止损、止盈和最长持有')
   await shot(page, 'blocked-exits')
   await blockers.getByRole('button', { name: '清掉离场规则' }).click()
@@ -182,6 +188,7 @@ test('backtest-start：不能启动时按钮灰着、写明差什么，点旁边
   await page.keyboard.press('7')
   const box = page.getByRole('textbox', { name: '周期' })
   await box.press('Enter')
+  await openBlockers()
   await expect(blockers).toContainText('引擎跑不了图上这个周期')
   await expect(start).toBeDisabled()
   await shot(page, 'blocked-timeframe')

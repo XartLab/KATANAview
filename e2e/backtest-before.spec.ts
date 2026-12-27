@@ -36,6 +36,8 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
 
   await editor.fill(pine(3, 9))
   await page.getByRole('button', { name: '更新图上的' }).click()
+  // 页头的「跟上一次比」是个短标签，点开才有对照。
+  await report.getByRole('button', { name: '跟上一次比', exact: true }).click()
   const compare = compareOf(report)
   await expect(compare.locator('[data-figure="net"]')).toBeVisible({ timeout: 60_000 })
   await expect(compare.locator('[data-changes]')).toHaveText('脚本改过')

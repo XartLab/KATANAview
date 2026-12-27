@@ -87,7 +87,7 @@ test('backtest-exits-etf', async ({ page }) => {
     peer: { kind: 'backtest', symbol: null, settings: { stopLoss: 3 } },
   })
   const report = page.locator('#pane2')
-  await expect(report.getByTestId('backtest-price-basis')).toBeVisible({ timeout: 60_000 })
+  await expect(report.getByTestId('backtest-price-basis')).toBeAttached({ timeout: 60_000 })
   await report.getByRole('button', { name: '回测参数' }).click()
   await setNumber(report, '滑点（最小价位的跳数）', '1')
   await report.getByRole('button', { name: '成交约束' }).click()

@@ -1,26 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TimeMarks, type TimeZoneMode } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { intlLocale } from '../../../i18n/intl-locale'
-import { DotMatrix } from '../../../ui/DotMatrix'
 import '../../../styles/equity-curve.css'
 
 // 组件卡 EquityCurve（design/katana-console 的 components/EquityCurve，2026-10-17 读）：净值曲线 + 镜像回撤，上下两个区、不是两个轴。
-// 上区：权益线 2px series-1；下区：0 线以下的回撤面，点阵纹理填充（DotMatrix，不用实色）；末点 signal-orange + 发光，旁边只标最终值；
+// 上区：权益线 2px series-1；下区：0 线以下的回撤面，实心填充（pnl-down-area），最深处标数字和起止日期；末点 signal-orange + 发光，旁边只标最终值；
 // 网格 chart-grid，轴文字 chart-axis；没有外边框；十字线 + LCD 式提示窗（序号时刻 / 权益 / 回撤）。
 // 横轴是时间（照 TradingView Strategy Tester 的权益曲线，#725）：点按自己的时刻摆，间隔不同间距就不同；刻度用图表包的时间轴刻度（TimeMarks），
 // 按调用方给的显示时区写。图表包只有一条价格轴，画不了两个区，所以这里自己画 SVG。
 // 基准线（#2170）：points 之外可以再给几条对照曲线（买入持有、沪深 300），每条一个值数组、与 points 一一对应，null 是这一点没有值（起点之前），
 // 线在 null 处断开；颜色走 series-2、series-3（--eq-ref-n），提示窗里按名字各写一行。
 // 选一段（select）：点一个点选它所在的那段回撤，在图上拖一下框一段时间，Esc 清除；←→ 走点、Enter 选。选中的时间段用一条淡色带标出。
+// 类名一律 kc-eq：组件库（@katana-ui/react）也有一套 k-eq，同名会互相改样式（策略报告的净盈亏图曾因此被挤成一条窄带）。
+// 纵轴贴着看得见的线（fitRange），不强行带 0；图例里每条对照线是个开关，关掉的不画、不撑大纵轴；baseline 是起始资金那条虚线。
 // 组件卡里这几样还没做：多策略、对数轴、首次出现的画线动效。
 
 /** 图上选一段：range 是现在选着的时间段（含两头），null 是没选。点、框、清除都由宿主决定怎么算。 */
 export type EquityCurveSelect = {
   range: { from: number; to: number } | null
   label: string
-  onPick: (index: number) => void
+  /** zone：点在上面的权益区还是下面的回撤区。 */
+  onPick: (index: number, zone: 'equity' | 'drawdown') => void
   onBrush: (from: number, to: number) => void
   onClear: () => void
 }
@@ -47,7 +49,10 @@ export type EquityReference = {
 }
 
 const HEIGHT = 208
-const TOP = 10
+const TOP = 6
+// 权益区与回撤区之间、底下时间刻度各留多少（矮面板里图要一屏放下，不多留空）。
+const GAP = 12
+const AXIS = 22
 const CHAR = 5.6
 const DEFAULT_WIDTH = 560
 
@@ -58,6 +63,14 @@ const SAMPLE_STEPS = [1, 5, 15, 60, 300, 900, 3600, 3 * 3600, 6 * 3600, 12 * 360
   (seconds) => seconds * 1000,
 )
 const SAMPLE_PX = 4
+
+/** 纵轴范围：只包住这些数，上下各留一成；一条平线上下各留一格。 */
+export function fitRange(values: readonly number[]): { low: number; high: number } {
+  const lowest = Math.min(...values)
+  const highest = Math.max(...values)
+  const pad = highest === lowest ? Math.max(Math.abs(highest) * 0.001, 1) : (highest - lowest) * 0.1
+  return { low: lowest - pad, high: highest + pad }
+}
 
 /** 第 time 时刻在横轴上的 x：起点到终点线性铺满 [left, left + plot]；只有一个时刻时放中间。 */
 export function timeX(time: number, start: number, end: number, left: number, plot: number): number {
@@ -112,7 +125,16 @@ export function EquityCurve({
   summary,
   actions,
   select,
+  baseline,
+  drawdownNote,
+  defaultHidden = [],
 }: {
+  /** 起始资金这类参考值：在纵轴范围里才画一条虚线，不撑大范围。 */
+  baseline?: { value: number; label: string }
+  /** 最深回撤的说明（数字和起止日期），画在最深那一点旁边。 */
+  drawdownNote?: string
+  /** 一开始就关掉的对照线 id。 */
+  defaultHidden?: readonly string[]
   select?: EquityCurveSelect
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
@@ -143,7 +165,7 @@ export function EquityCurve({
   const [height, setHeight] = useState(HEIGHT)
   const [hover, setHover] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
-  const patternId = `eq-dots-${useId().replaceAll(':', '')}`
+  const [hidden, setHidden] = useState<readonly string[]>(defaultHidden)
 
   const count = points.length
   const empty = count === 0
@@ -171,24 +193,20 @@ export function EquityCurve({
   }, [empty])
 
   if (empty) return null
-  const referenceValues = references.flatMap((reference) =>
-    reference.values.filter((value): value is number => value !== null),
+  const shownReferences = references.filter((reference) => !hidden.includes(reference.id))
+  const referenceValues = shownReferences.flatMap((reference) =>
+    reference.values.slice(0, count).filter((value): value is number => value !== null && Number.isFinite(value)),
   )
-  const equities = [...points.map((point) => point.equity), ...referenceValues]
-  const lowest = Math.min(...equities)
-  const highest = Math.max(...equities)
-  // 一条平线（还没有盈亏）：上下各留一格，线画在中间
-  const pad = highest === lowest ? Math.max(Math.abs(highest) * 0.001, 1) : (highest - lowest) * 0.1
-  const low = lowest - pad
-  const high = highest + pad
-  // 小窗留出顶部标签、两区间隔和时间刻度，按原图 112:40 分给权益和回撤，不压扁刻度文字。
-  const available = height - TOP - 16 - 30
-  const drawdownHeight = Math.max(16, Math.round((available * 40) / (112 + 40)))
+  const { low, high } = fitRange([...points.map((point) => point.equity), ...referenceValues])
+  // 小窗留出顶部标签、两区间隔和时间刻度，三分之一给回撤、其余给权益，不压扁刻度文字。
+  const available = height - TOP - GAP - AXIS
+  const drawdownHeight = Math.max(16, Math.round(available * 0.34))
   const equityHeight = available - drawdownHeight
   const allTicks = valueTicks(low, high)
   const ticks = allTicks.filter((_, i) => i % Math.max(1, Math.ceil(((allTicks.length - 1) * 16) / equityHeight)) === 0)
   const deepest = Math.min(...points.map((point) => point.drawdown))
-  const deepestPoint = points.find((point) => point.drawdown === deepest)!
+  const deepestIndex = points.findIndex((point) => point.drawdown === deepest)
+  const deepestPoint = points[deepestIndex]!
   const last = points[count - 1]
 
   const left = Math.max(
@@ -202,7 +220,7 @@ export function EquityCurve({
   const x = (index: number) => timeX(points[index].time, start, end, left, plot)
   const ticksX = timeTicks(start, end, plot, zone)
   const yEquity = (value: number) => TOP + (1 - (value - low) / (high - low)) * equityHeight
-  const zero = TOP + equityHeight + 16
+  const zero = TOP + equityHeight + GAP
   const yDrawdown = (value: number) => (deepest === 0 ? zero : zero + (value / deepest) * drawdownHeight)
   const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(index)} ${yEquity(point.equity)}`).join(' ')
   // 对照线在 null 处断开：每一段从 M 起笔。
@@ -248,7 +266,9 @@ export function EquityCurve({
     if (!drag || !select) return
     const at = plotX(event)
     setDrag(null)
-    if (Math.abs(at - drag.from) < BRUSH_PX) select.onPick(nearestTo(at))
+    const top = host.current?.getBoundingClientRect().top ?? 0
+    if (Math.abs(at - drag.from) < BRUSH_PX)
+      select.onPick(nearestTo(at), event.clientY - top > zero - 8 ? 'drawdown' : 'equity')
     else select.onBrush(timeAt(Math.min(drag.from, at)), timeAt(Math.max(drag.from, at)))
   }
   const key = (event: React.KeyboardEvent<SVGRectElement>) => {
@@ -264,7 +284,7 @@ export function EquityCurve({
     else if (event.key === 'End') to(count - 1)
     else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      select.onPick(at)
+      select.onPick(at, 'equity')
     } else if (event.key === 'Escape') select.onClear()
   }
   const band = drag
@@ -278,42 +298,62 @@ export function EquityCurve({
   const shownX = hover === null ? 0 : x(index)
 
   return (
-    <div className="k-eq" data-eq-width={width}>
-      <div className="k-eq-legend">
-        <h4 className="k-eq-title" title={hint}>
+    <div className="kc-eq" data-eq-width={width}>
+      <div className="kc-eq-legend">
+        <h4 className="kc-eq-title" title={hint}>
           {title}
         </h4>
         <span aria-hidden="true">
-          <i className="k-eq-key-line" />
+          <i className="kc-eq-key-line" />
           {name}
         </span>
         {drawdownLegend ?? (
           <span aria-hidden="true">
-            <i className="k-eq-key-dots" />
+            <i className="kc-eq-key-dots" />
             {t`回撤`}
           </span>
         )}
-        {references.map((reference, index) => (
-          <span key={reference.id} data-reference={reference.id}>
-            <i className={`k-eq-key-line k-eq-ref-${(index % 2) + 1}`} />
-            {reference.name}
-          </span>
-        ))}
+        {references.map((reference, index) => {
+          const shownNow = !hidden.includes(reference.id)
+          return (
+            <span key={reference.id} data-reference={reference.id} data-hidden={shownNow ? undefined : 'true'}>
+              <button
+                type="button"
+                className="kc-eq-toggle"
+                data-reference-toggle={reference.id}
+                aria-pressed={shownNow}
+                title={shownNow ? t`点一下隐藏这条线` : t`点一下显示这条线`}
+                onClick={() =>
+                  setHidden(shownNow ? [...hidden, reference.id] : hidden.filter((id) => id !== reference.id))
+                }
+              >
+                <i className={`kc-eq-key-line kc-eq-ref-${(index % 2) + 1}`} />
+                {reference.name}
+              </button>
+            </span>
+          )
+        })}
         {actions}
       </div>
-      {readout && <div className="k-eq-readout">{!shown && summary ? summary : readout(points[index], index)}</div>}
+      {readout && <div className="kc-eq-readout">{!shown && summary ? summary : readout(points[index], index)}</div>}
       <svg ref={host} width="100%" height={HEIGHT} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
-        <defs>
-          <DotMatrix id={patternId} />
-        </defs>
-        <g className="k-eq-grid">
+        <g className="kc-eq-grid">
           {ticks.map((tick) => (
             <line key={tick} x1={left} x2={left + plot} y1={yEquity(tick)} y2={yEquity(tick)} />
           ))}
           <line x1={left} x2={left + plot} y1={zero} y2={zero} />
+          {baseline && baseline.value > low && baseline.value < high && (
+            <line
+              className="kc-eq-base"
+              x1={left}
+              x2={left + plot}
+              y1={yEquity(baseline.value)}
+              y2={yEquity(baseline.value)}
+            />
+          )}
           {deepest !== 0 && <line x1={left} x2={left + plot} y1={zero + drawdownHeight} y2={zero + drawdownHeight} />}
         </g>
-        <g className="k-eq-axis">
+        <g className="kc-eq-axis">
           {ticks.map((tick) => (
             <text key={tick} x={left - 6} y={yEquity(tick) + 3} textAnchor="end">
               {axis(tick)}
@@ -335,35 +375,53 @@ export function EquityCurve({
         </g>
         {band && (
           <rect
-            className="k-eq-range"
+            className="kc-eq-range"
             x={band.x1}
             y={TOP}
             width={Math.max(2, band.x2 - band.x1)}
             height={zero + drawdownHeight - TOP}
           />
         )}
-        {area && <path className="k-eq-dd" d={area} fill={`url(#${patternId})`} />}
-        {references.map((reference, index) => (
+        {area && <path className="kc-eq-dd" d={area} />}
+        {shownReferences.map((reference) => (
           <path
             key={reference.id}
-            className={`k-eq-ref k-eq-ref-${(index % 2) + 1}`}
+            className={`kc-eq-ref kc-eq-ref-${(references.indexOf(reference) % 2) + 1}`}
             data-reference={reference.id}
             d={referencePath(reference.values)}
           />
         ))}
-        <path className="k-eq-line" d={line} />
-        {shown && (
+        {baseline && baseline.value > low && baseline.value < high && (
+          <text className="kc-eq-base-label" x={left + 4} y={yEquity(baseline.value) - 3}>
+            {baseline.label}
+          </text>
+        )}
+        {drawdownNote && deepest !== 0 && (
           <>
-            <line className="k-eq-cross" x1={shownX} x2={shownX} y1={TOP} y2={zero + drawdownHeight} />
-            <circle className="k-eq-dot" cx={shownX} cy={yEquity(shown.equity)} r={4} />
+            <circle className="kc-eq-dd-dot" cx={x(deepestIndex)} cy={yDrawdown(deepest)} r={3} />
+            <text
+              className="kc-eq-dd-note"
+              x={x(deepestIndex) > left + plot * 0.6 ? x(deepestIndex) - 6 : x(deepestIndex) + 6}
+              y={yDrawdown(deepest) - 5}
+              textAnchor={x(deepestIndex) > left + plot * 0.6 ? 'end' : 'start'}
+            >
+              {drawdownNote}
+            </text>
           </>
         )}
-        <circle className="k-eq-end" cx={x(count - 1)} cy={yEquity(last.equity)} r={4} />
-        <text className="k-eq-end-label" x={x(count - 1) + 10} y={yEquity(last.equity) + 3}>
+        <path className="kc-eq-line" d={line} />
+        {shown && (
+          <>
+            <line className="kc-eq-cross" x1={shownX} x2={shownX} y1={TOP} y2={zero + drawdownHeight} />
+            <circle className="kc-eq-dot" cx={shownX} cy={yEquity(shown.equity)} r={4} />
+          </>
+        )}
+        <circle className="kc-eq-end" cx={x(count - 1)} cy={yEquity(last.equity)} r={4} />
+        <text className="kc-eq-end-label" x={x(count - 1) + 10} y={yEquity(last.equity) + 3}>
           {last.equityText}
         </text>
         <rect
-          className="k-eq-hit"
+          className="kc-eq-hit"
           x={left}
           y={TOP}
           width={plot}
@@ -400,18 +458,18 @@ export function EquityCurve({
       </svg>
       {shown && (
         <div
-          className="k-eq-tip"
+          className="kc-eq-tip"
           role="status"
           style={shownX > width * 0.6 ? { right: width - shownX + 12 } : { left: shownX + 12 }}
         >
-          <div className="k-eq-tip-title">{shown.title}</div>
+          <div className="kc-eq-tip-title">{shown.title}</div>
           <div>
             {name} <b>{shown.equityText}</b>
           </div>
           <div>
-            {t`回撤`} <b className="k-eq-tip-dd">{shown.drawdownText}</b>
+            {t`回撤`} <b className="kc-eq-tip-dd">{shown.drawdownText}</b>
           </div>
-          {references.map((reference) => (
+          {shownReferences.map((reference) => (
             <div key={reference.id}>
               {reference.name} <b>{reference.texts[index] ?? '—'}</b>
             </div>

@@ -114,3 +114,44 @@ export function drawdownWindow(points: readonly { drawdown: number }[]) {
   }
   return worst
 }
+
+/** 包着第 index 根的那一段回撤：最近前高、最早谷底、首次收复。这一根就在前高上（回撤为 0）时不属于任何一段。 */
+export function drawdownAt(points: readonly { drawdown: number }[], index: number) {
+  if (!points[index] || points[index].drawdown === 0) return null
+  let peak: number | null = null
+  for (let at = index - 1; at >= 0; at--) {
+    if (points[at]!.drawdown === 0) {
+      peak = at
+      break
+    }
+  }
+  let recovered: number | null = null
+  for (let at = index + 1; at < points.length; at++) {
+    if (points[at]!.drawdown === 0) {
+      recovered = at
+      break
+    }
+  }
+  let trough = (peak ?? -1) + 1
+  for (let at = trough; at < (recovered ?? points.length); at++)
+    if (points[at]!.drawdown < points[trough]!.drawdown) trough = at
+  return { peak, trough, recovered }
+}
+
+/** 点权益图上的某个时刻：取那时持有的那笔（几笔同时持有取最后进场的）；空仓时取离它最近的一笔。 */
+export function tradeAtTime(trades: readonly BacktestTrade[], time: number): BacktestTrade | null {
+  const held = trades.filter(
+    (trade) => trade.entryTime <= time && (trade.open || (trade.exitTime ?? -Infinity) >= time),
+  )
+  if (held.length) return held.reduce((latest, trade) => (trade.entryTime >= latest.entryTime ? trade : latest))
+  let nearest: BacktestTrade | null = null
+  let gap = Infinity
+  for (const trade of trades) {
+    const away = Math.min(Math.abs(trade.entryTime - time), Math.abs((trade.exitTime ?? trade.entryTime) - time))
+    if (away < gap) {
+      gap = away
+      nearest = trade
+    }
+  }
+  return nearest
+}

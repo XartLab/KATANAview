@@ -153,6 +153,8 @@ test('用这组参数以后跟上一次比，能切回去', async ({ page }) => 
   await expect(report.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
   await report.getByRole('button', { name: '权益与回撤' }).click()
 
+  // 页头的「跟上一次比」是个短标签，点开才有对照。
+  await report.getByRole('button', { name: '跟上一次比', exact: true }).click()
   const compare = compareOf(report)
   await expect(compare.locator('[data-changes]')).toHaveText(/快线长度 \d+ → 3 · 慢线长度 \d+ → 8/)
   await expect(compare.locator('[data-figure="net"]')).toBeVisible({ timeout: 30_000 })
@@ -160,7 +162,7 @@ test('用这组参数以后跟上一次比，能切回去', async ({ page }) => 
   expect(was).not.toBe(now)
   const second = await equity.innerText()
   expect(second).not.toBe(first)
-  await expect(report.locator('.k-eq-ref[data-reference="before"]')).toHaveCount(1)
+  await expect(report.locator('.kc-eq-ref[data-reference="before"]')).toHaveCount(1)
 
   // 切回去：数字跟改之前一字不差，这时对照的是刚才那组。
   await compare.getByRole('button', { name: '切回上一次' }).click()
@@ -168,7 +170,7 @@ test('用这组参数以后跟上一次比，能切回去', async ({ page }) => 
   await expect.poll(() => netOf(report), { timeout: 30_000 }).toEqual([now, was])
   await compare.getByRole('button', { name: '不比了' }).click()
   await expect(compare).toHaveCount(0)
-  await expect(report.locator('.k-eq-ref[data-reference="before"]')).toHaveCount(0)
+  await expect(report.locator('.kc-eq-ref[data-reference="before"]')).toHaveCount(0)
   await expect(equity).toHaveText(first, { useInnerText: true })
 })
 

@@ -378,6 +378,11 @@ msgstr "Breaks even before costs, so any cost makes it lose."
 msgid "不算成本就已经亏 {loss}，费率再低也回不了本。"
 msgstr "Loses {loss} before costs. No fee is low enough to break even."
 
+#. placeholder {0}: launch.blockers.length
+#: src/panels/backtest/BacktestBody.tsx
+msgid "不能启动 {0}"
+msgstr "Can't start {0}"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "不计成本"
 msgstr "Before costs"
@@ -551,10 +556,6 @@ msgid "全屏"
 msgstr "Full screen"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "全期收益"
-msgstr "Total return"
-
-#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "全部"
 msgstr "All"
@@ -581,6 +582,10 @@ msgctxt "exit rule off"
 msgid "关"
 msgstr "Off"
 
+#: src/panels/backtest/KeyStats.tsx
+msgid "关键指标"
+msgstr "Key stats"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "其中已平仓"
 msgstr "of which closed"
@@ -600,6 +605,7 @@ msgstr "Largest loss"
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/KeptCompare.tsx
+#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/ProofView.tsx
 #: src/panels/backtest/use-optimize-labels.ts
@@ -610,10 +616,6 @@ msgstr "Max drawdown"
 #: src/panels/backtest/use-report-labels.ts
 msgid "最大回撤比例"
 msgstr "Max relative drawdown"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "最大回撤率"
-msgstr "Max drawdown %"
 
 #. placeholder {0}: percent(stats.maxDrawdownPct)
 #: src/panels/backtest/BacktestBody.tsx
@@ -647,6 +649,13 @@ msgstr "Around the best cell"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "最好的一组"
 msgstr "Best combination"
+
+#. placeholder {0}: deepest.drawdownText
+#. placeholder {1}: deep.peak === null ? t`初始资金` : windowLabel(start + deep.peak)
+#. placeholder {2}: deep.recovered === null ? t`期末未恢复` : windowLabel(start + deep.recovered)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "最深 {0} · {1} → {2}"
+msgstr "Deepest {0} · {1} → {2}"
 
 #. placeholder {0}: Math.round(days / 365)
 #: src/panels/backtest/BacktestSpanBar.tsx
@@ -702,6 +711,7 @@ msgstr "Net income"
 #: src/panels/backtest/CostBreakdown.tsx
 #: src/panels/backtest/CostHead.tsx
 #: src/panels/backtest/KeptCompare.tsx
+#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/TradingHours.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "净盈亏"
@@ -1360,6 +1370,10 @@ msgstr "Turnover {turnover} × {0}, limit-order fills excluded"
 msgid "成本"
 msgstr "Costs"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "成本口径"
+msgstr "Cost basis"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "成本少算了，结果比实际好看，交易越频繁差得越多。"
 msgstr " Some costs are missing, so results look better than reality, and more so the more often it trades."
@@ -1686,6 +1700,10 @@ msgid "有的组资金费历史不够长，这批全部不算资金费，互相�
 msgstr "Funding history is too short for some combinations, so funding is left out of the whole batch to keep them comparable. On the chart, a combination with enough history does include it, so numbers will differ slightly."
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "期末未恢复"
+msgstr "Not recovered by the end"
+
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "期末权益"
 msgstr "Final equity"
@@ -1734,6 +1752,10 @@ msgstr "Equity"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益与回撤"
 msgstr "Equity and drawdown"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "权益图：点权益线跳到那笔交易，点回撤列出期间持仓，拖一段看区间"
+msgstr "Equity chart: click the line to jump to that trade, click the drawdown to list trades held, drag to pick a range"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益图显示区间"
@@ -1838,6 +1860,10 @@ msgstr "OOS return"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "样本外笔数"
 msgstr "OOS trades"
+
+#: src/panels/backtest/KeyStats.tsx
+msgid "样本太少"
+msgstr "Too few cases"
 
 #. placeholder {0}: sample.trades
 #. placeholder {1}: sample.heldDays
@@ -2204,6 +2230,10 @@ msgstr "Cost of slippage"
 msgid "点「存下来比」留住这次结果，改完参数或脚本再跑，回这里并排看。"
 msgstr "Use “Save to compare” to keep this result, change the parameters or script, then come back to see them side by side."
 
+#: src/panels/backtest/KeyStats.tsx
+msgid "点一下，权益图选中最深的那段回撤，并列出期间持仓的交易"
+msgstr "Select the deepest drawdown on the chart and list the trades held during it"
+
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "点一行看那一组的完整报告。名次只看样本内，笔数太少的排在后面。"
 msgstr "Click a row for its full report. Ranking uses in-sample only; combinations with too few trades come last."
@@ -2253,6 +2283,7 @@ msgstr "P&L distribution (trades)"
 msgid "盈亏因子"
 msgstr "Profit factor"
 
+#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈亏比"
 msgstr "Profit factor"
@@ -2434,6 +2465,7 @@ msgid "绩效"
 msgstr "Performance"
 
 #: src/panels/backtest/BacktestBody.tsx
+#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "胜率"
@@ -2566,6 +2598,10 @@ msgstr "Winners"
 msgid "起买 {0} 股，之后按 {1} 股递增"
 msgstr "Minimum {0} shares, then in steps of {1}"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "起始资金"
+msgstr "Initial capital"
+
 #: src/panels/backtest/use-report-labels.ts
 msgid "起点"
 msgstr "Start"
@@ -2599,6 +2635,7 @@ msgstr "Sells blocked at limit-down open (deferred)"
 msgid "跌停挡住 {0} 笔"
 msgstr "{0} by limit-down"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "跟上一次比"
 msgstr "Compared with last time"
@@ -2631,6 +2668,10 @@ msgstr "Back to curve"
 #: src/panels/backtest/LaunchBlockers.tsx
 msgid "还不能启动"
 msgstr "Cannot start yet"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "还不能启动，点开看差什么、怎么补"
+msgstr "Can't start yet: open to see what is missing and how to fix it"
 
 #: src/panels/backtest/LaunchBlockers.tsx
 msgid "还不能启动：{text}"
@@ -2686,6 +2727,10 @@ msgid "这个策略没有能调的数字参数。在脚本声明的 inputs 里�
 msgstr "This strategy has no numeric parameters. Add an int or float to inputs in the script declaration to set a range here."
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "这份回测按什么成本算的"
+msgstr "How costs were counted in this backtest"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "这份回测的记录不全，请重新回测再启动"
 msgstr "This backtest is incomplete. Run it again before starting"
 
@@ -2714,6 +2759,15 @@ msgstr "{0} combinations this time, {tried} since the window opened. The more yo
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "这次试了 {0} 组。试得越多，最好的那组越可能是碰巧。"
 msgstr "{0} combinations this time. The more you try, the more likely the best is luck."
+
+#. placeholder {0}: overlappingTrades(result.trades, from, to).length
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这段回撤里持仓 {0} 笔，点一笔，主图跳到它的开仓"
+msgstr "{0} trades held in this drawdown. Click one and the main chart jumps to its entry"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "这段回撤里没有持仓。"
+msgstr "No trades held in this drawdown."
 
 #: src/panels/backtest/ProofView.tsx
 msgid "这段已经验过 {seen} 组参数，照它来挑就不算没见过的行情了。"

@@ -41,7 +41,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   })
   const fee = lever.getByRole('slider', { name: '每边手续费（bp）' })
   const line = report.getByRole('slider', { name: '每边成本（bp），拖动改手续费' })
-  const equity = report.locator('.k-eq > svg path').first()
+  const equity = report.locator('.kc-eq > svg path').first()
   const step = (id: string) => report.locator(`[data-step="${id}"] .kc-cost-amount`)
 
   // 拖滑块：按住不放时都是估算，没有请求。

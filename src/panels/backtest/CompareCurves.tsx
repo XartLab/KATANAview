@@ -55,13 +55,13 @@ export function CompareCurves({ lines, label }: { lines: readonly CompareLine[];
   const x = (time: number) => timeX(time, start, end, LEFT, plot)
   const y = (value: number) => TOP + (1 - (value - low) / (high - low)) * (floor - TOP)
   return (
-    <div className="k-eq kc-bt-curves">
-      <div className="k-eq-legend">
+    <div className="kc-eq kc-bt-curves">
+      <div className="kc-eq-legend">
         {lines.map((line, at) => {
           const value = hover === null ? line.points.at(-1)!.value : valueAtTime(line.points, hover)
           return (
             <span key={line.id} data-line={line.id}>
-              <i className={`k-eq-key-line kc-bt-line-${at + 1}`} />
+              <i className={`kc-eq-key-line kc-bt-line-${at + 1}`} />
               {line.name} <b>{percent(value)}</b>
             </span>
           )
@@ -82,12 +82,12 @@ export function CompareCurves({ lines, label }: { lines: readonly CompareLine[];
           setHover(start + place * (end - start))
         }}
       >
-        <g className="k-eq-grid">
+        <g className="kc-eq-grid">
           {valueTicks(low, high).map((tick) => (
             <line key={tick} x1={LEFT} x2={LEFT + plot} y1={y(tick)} y2={y(tick)} />
           ))}
         </g>
-        <g className="k-eq-axis">
+        <g className="kc-eq-axis">
           {valueTicks(low, high).map((tick) => (
             <text key={tick} x={LEFT - 6} y={y(tick) + 3} textAnchor="end">
               {percent(tick)}
@@ -102,12 +102,12 @@ export function CompareCurves({ lines, label }: { lines: readonly CompareLine[];
         {lines.map((line, at) => (
           <path
             key={line.id}
-            className={`k-eq-ref kc-bt-line-${at + 1}`}
+            className={`kc-eq-ref kc-bt-line-${at + 1}`}
             data-line={line.id}
             d={line.points.map((point, index) => `${index ? 'L' : 'M'}${x(point.time)} ${y(point.value)}`).join(' ')}
           />
         ))}
-        {hover !== null && <line className="k-eq-cross" x1={x(hover)} x2={x(hover)} y1={TOP} y2={floor} />}
+        {hover !== null && <line className="kc-eq-cross" x1={x(hover)} x2={x(hover)} y1={TOP} y2={floor} />}
       </svg>
     </div>
   )

@@ -2239,9 +2239,17 @@ msgstr ""
 msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
 msgstr ""
 
+#: src/panels/kit/table/EquityCurve.tsx
+msgid "点一下显示这条线"
+msgstr "Click to show this line"
+
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "点一下重新取数"
 msgstr "Click to fetch again"
+
+#: src/panels/kit/table/EquityCurve.tsx
+msgid "点一下隐藏这条线"
+msgstr "Click to hide this line"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
 import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../../i18n/i18n'
-import { EquityCurve, timeTicks, timeX, valueTicks, type EquityCurvePoint } from './EquityCurve'
+import { EquityCurve, fitRange, timeTicks, timeX, valueTicks, type EquityCurvePoint } from './EquityCurve'
 
 const T0 = Date.UTC(2026, 9, 8, 3)
 const point = (equity: number, drawdown: number, index: number): EquityCurvePoint => ({
@@ -55,31 +56,28 @@ describe('EquityCurve 的刻度', () => {
 describe('EquityCurve 的画法（组件卡 EquityCurve）', () => {
   const points = [point(100, 0, 0), point(110, 0, 1), point(104, -6, 2), point(120, 0, 3)]
 
-  it('回撤面是点阵纹理（pattern），不是实色；权益线单独一条；末点橙色并标最终值', () => {
+  it('回撤是从 0 线往下的实心面积（不是点阵）；权益线单独一条；末点橙色并标最终值', () => {
     const html = render(points)
-    const pattern = html.match(/<pattern id="([^"]+)"/)?.[1]
-    expect(pattern).toBeTruthy()
-    expect(html).toContain(`class="k-eq-dd"`)
-    expect(html).toMatch(
-      new RegExp(`class="k-eq-dd"[^>]*fill="url\\(#${pattern}\\)"|fill="url\\(#${pattern}\\)"[^>]*class="k-eq-dd"`),
-    )
-    expect(html.match(/class="k-eq-line"/g)).toHaveLength(1)
-    expect(html.match(/class="k-eq-end"/g)).toHaveLength(1)
+    expect(html).not.toContain('<pattern')
+    expect(html).toContain(`class="kc-eq-dd"`)
+    expect(html).not.toMatch(/class="kc-eq-dd"[^>]*fill=/)
+    expect(html.match(/class="kc-eq-line"/g)).toHaveLength(1)
+    expect(html.match(/class="kc-eq-end"/g)).toHaveLength(1)
     // 其余不标数值：只有末点那一个标签（轴上的刻度不算）
-    expect(html.match(/class="k-eq-end-label"[^>]*>([^<]*)</)?.[1]).toBe('120.00')
-    expect(html.match(/k-eq-end-label/g)).toHaveLength(1)
+    expect(html.match(/class="kc-eq-end-label"[^>]*>([^<]*)</)?.[1]).toBe('120.00')
+    expect(html.match(/kc-eq-end-label/g)).toHaveLength(1)
   })
 
   it('标题一行只写名字，后面是图例；口径放在悬停提示里，不占一行', () => {
     const html = render(points)
-    expect(html).toContain('<h4 class="k-eq-title" title="口径">权益曲线</h4>')
-    expect(html.match(/class="k-eq-legend"[\s\S]*?<\/div>/)![0]).not.toMatch(/初始资金|横轴/)
+    expect(html).toContain('<h4 class="kc-eq-title" title="口径">权益曲线</h4>')
+    expect(html.match(/class="kc-eq-legend"[\s\S]*?<\/div>/)![0]).not.toMatch(/初始资金|横轴/)
   })
 
   it('没有回撤（一直在创新高）：没有回撤面，只留 0 线', () => {
     const html = render([point(100, 0, 0), point(110, 0, 1)])
-    expect(html).not.toContain('k-eq-dd')
-    expect(html).toContain('k-eq-line')
+    expect(html).not.toContain('kc-eq-dd')
+    expect(html).toContain('kc-eq-line')
   })
 
   it('一条平线（还没有盈亏）也画得出，不除以 0', () => {
@@ -136,5 +134,101 @@ describe('EquityCurve 的对照曲线（#2170）', () => {
       )
     expect(html(references)).toContain('120.00')
     expect(html([])).not.toContain('120.00')
+  })
+})
+
+describe('EquityCurve 不跟组件库抢类名', () => {
+  it('画出来的类名没有一个是 @katana-ui/react 的 equity-curve.css 里定义的（同名会让策略报告里的净盈亏图被挤成一条窄带）', () => {
+    const theme = readFileSync('node_modules/@katana-ui/react/src/theme/equity-curve.css', 'utf8')
+    const theirs = new Set((theme.match(/\.k-[a-z0-9-]+/g) ?? []).map((name) => name.slice(1)))
+    expect(theirs.size).toBeGreaterThan(5)
+    const html = renderToStaticMarkup(
+      <EquityCurve
+        points={[point(100, 0, 0), point(90, -10, 1), point(120, 0, 2)]}
+        title="权益曲线"
+        name="权益"
+        axis={axis}
+        label="曲线"
+        zone="utc"
+        references={[{ id: 'buyHold', name: '买入持有', values: [100, 95, 110], texts: ['', '', ''] }]}
+        baseline={{ value: 100, label: '起始资金' }}
+        readout={() => <span>读数</span>}
+        select={{ range: null, label: '选一段', onPick: () => {}, onBrush: () => {}, onClear: () => {} }}
+      />,
+    )
+    const ours = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap((match) => match[1].split(' ')))
+    expect([...ours].filter((name) => theirs.has(name))).toEqual([])
+    expect(ours.has('kc-eq')).toBe(true)
+  })
+})
+
+describe('EquityCurve 纵轴贴着看得见的线', () => {
+  it('范围只包住数值本身，不强行带 0；一条平线上下各留一格', () => {
+    const { low, high } = fitRange([9900, 10100])
+    expect(low).toBeGreaterThan(9500)
+    expect(high).toBeLessThan(10500)
+    const flat = fitRange([100, 100])
+    expect(flat.low).toBeLessThan(100)
+    expect(flat.high).toBeGreaterThan(100)
+  })
+
+  const points = [point(100, 0, 0), point(110, 0, 1), point(105, -5, 2)]
+  const zero = { id: 'zero', name: '亏光那条', values: [0, 0, 0], texts: ['0', '0', '0'] }
+  const draw = (hidden: string[]) =>
+    renderToStaticMarkup(
+      <EquityCurve
+        points={points}
+        title="权益曲线"
+        name="权益"
+        axis={axis}
+        label="曲线"
+        zone="utc"
+        references={[zero]}
+        defaultHidden={hidden}
+      />,
+    )
+
+  it('图例里每条对照线是一个开关；关掉的不画，也不撑大纵轴', () => {
+    const on = draw([])
+    expect(on).toContain('data-reference="zero"')
+    expect(on).toMatch(/<button[^>]*data-reference-toggle="zero"[^>]*aria-pressed="true"/)
+    expect(on).toContain('>0.00<')
+    const off = draw(['zero'])
+    expect(off).not.toContain('<path class="kc-eq-ref kc-eq-ref-1" data-reference="zero"')
+    expect(off).toMatch(/<button[^>]*data-reference-toggle="zero"[^>]*aria-pressed="false"/)
+    expect(off).not.toContain('>0.00<')
+  })
+
+  it('起始资金画一条虚的参考线，在范围外就不画', () => {
+    const render = (value: number) =>
+      renderToStaticMarkup(
+        <EquityCurve
+          points={points}
+          title="权益曲线"
+          name="权益"
+          axis={axis}
+          label="曲线"
+          zone="utc"
+          baseline={{ value, label: '起始资金' }}
+        />,
+      )
+    expect(render(100)).toContain('kc-eq-base')
+    expect(render(100)).toContain('起始资金')
+    expect(render(5000)).not.toContain('kc-eq-base')
+  })
+
+  it('最深的回撤在图上标出数字和起止日期', () => {
+    const html = renderToStaticMarkup(
+      <EquityCurve
+        points={points}
+        title="权益曲线"
+        name="权益"
+        axis={axis}
+        label="曲线"
+        zone="utc"
+        drawdownNote="最深 -5.00 · 10-08 → 10-09"
+      />,
+    )
+    expect(html).toMatch(/class="kc-eq-dd-note"[^>]*>最深 -5\.00 · 10-08 → 10-09</)
   })
 })

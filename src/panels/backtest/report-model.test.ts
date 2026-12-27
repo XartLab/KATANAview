@@ -6,11 +6,13 @@ import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
 import { exampleReportName } from '../../analysis/script/strategy-labels'
 import {
   closedTrades,
+  drawdownAt,
   drawdownWindow,
   equityPoints,
   focusedTrade,
   overlappingTrades,
   reportTitle,
+  tradeAtTime,
   tradingHours,
 } from './report-model'
 import { reportStats } from '@katanaview/market/backtest-stats'
@@ -229,5 +231,36 @@ describe('报告标题：策略显示名 · 品种名称（#2271）', () => {
   it('三个内置策略示例都有报告用的名字，形态示例没有', () => {
     const named = EXAMPLE_SCRIPTS.filter((example) => exampleReportName(example.id) !== undefined).map((e) => e.id)
     expect(named).toEqual(['ma-cross', 'turtle', 'limit-up'])
+  })
+})
+
+describe('点图找回撤和交易（权益图联动）', () => {
+  const equity = [100, 80, 100, 200, 170, 150, 190, 201]
+  const points = equityPoints(
+    equity.map((_, i) => i),
+    equity,
+    100,
+  )
+
+  it('点到哪一根，就是包着它的那一段回撤：前高、谷底、收复；在前高上的点不属于任何一段', () => {
+    expect(drawdownAt(points, 1)).toEqual({ peak: 0, trough: 1, recovered: 2 })
+    expect(drawdownAt(points, 4)).toEqual({ peak: 3, trough: 5, recovered: 7 })
+    expect(drawdownAt(points, 5)).toEqual({ peak: 3, trough: 5, recovered: 7 })
+    expect(drawdownAt(points, 3)).toBeNull()
+    // 期末还没收复：recovered 是 null；一开始就亏时没有前高。
+    expect(drawdownAt(equityPoints([0, 1, 2], [100, 90, 95], 100), 2)).toEqual({ peak: 0, trough: 1, recovered: null })
+    expect(drawdownAt(equityPoints([0, 1], [80, 85], 100), 1)).toEqual({ peak: null, trough: 0, recovered: null })
+  })
+
+  it('点哪个时刻，就是那时持有的那笔；空仓时取离得最近的一笔；没有交易是空', () => {
+    const a = { ...trade(5), id: 0, entryTime: 10, exitTime: 20 }
+    const b = { ...trade(-3), id: 1, entryTime: 40, exitTime: 60 }
+    const c = { ...trade(1, true), id: 2, entryTime: 80 }
+    expect(tradeAtTime([a, b, c], 15)).toBe(a)
+    expect(tradeAtTime([a, b, c], 50)).toBe(b)
+    expect(tradeAtTime([a, b, c], 200)).toBe(c)
+    expect(tradeAtTime([a, b, c], 28)).toBe(a)
+    expect(tradeAtTime([a, b, c], 33)).toBe(b)
+    expect(tradeAtTime([], 5)).toBeNull()
   })
 })
