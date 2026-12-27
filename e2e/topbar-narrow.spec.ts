@@ -17,6 +17,13 @@ async function sweep(page: Page, extra: string[] = []) {
       const box = await page.locator(selector).boundingBox()
       if (!box || box.width <= 24 || box.x < 0 || box.x + box.width > width) bad.push(`${width} ${selector}`)
     }
+    // boundingBox 不扣滚动区的裁切：当前标签要在滚动区里露出至少 64px（或整个标签）
+    const clipped = await page.locator('.kc-tab-shell.active').evaluate((tab) => {
+      const strip = tab.closest('.kc-workspace-strip')!.getBoundingClientRect()
+      const own = tab.getBoundingClientRect()
+      return Math.min(own.right, strip.right) - Math.max(own.left, strip.left) < Math.min(own.width, 64) - 1
+    })
+    if (clipped) bad.push(`${width} 当前标签被裁`)
   }
   return bad
 }
@@ -26,7 +33,7 @@ const addPendingQueue = (page: Page) =>
   page.locator('.kc-trade-lock').evaluate((lock) => {
     const queue = document.createElement('button')
     queue.className = 'kc-pending-queue'
-    queue.textContent = '待确认 9'
+    queue.innerHTML = '<svg></svg>待确认 9'
     lock.before(queue)
   })
 
