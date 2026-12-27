@@ -1,5 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Account, Ledger, LedgerQuery, Order, Playbook, Tag, Trade, Trip, TripReview } from '@katanaview/ledger'
+import type {
+  Account,
+  Cashflow,
+  Ledger,
+  LedgerQuery,
+  Order,
+  Playbook,
+  Tag,
+  Trade,
+  Trip,
+  TripReview,
+} from '@katanaview/ledger'
 
 // 账户页把范围定在读台账时：单笔复盘、统计总数和净值会绕过列表过滤。独立日志仍可看全部账户。
 // 空字符串在台账查询里代表全部，账户页未选中或已删除的账户要返回空集。
@@ -17,6 +28,7 @@ export function readJournalData(ledger: Ledger, fixedAccount?: string) {
     trades,
     orders,
     trips: read('trips') as Trip[],
+    cashflows: read('cashflows') as Cashflow[],
     reviews: read('tripReviews') as TripReview[],
     instruments:
       fixedAccount === undefined

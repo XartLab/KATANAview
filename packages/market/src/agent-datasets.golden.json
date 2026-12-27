@@ -1124,6 +1124,9 @@
       "Financials",
       "LimitDesk",
       "SealBook",
+      "DeskFocus",
+      "PrevSealed",
+      "RecapHead",
       "ThemePool"
     ],
     "series": [
@@ -1627,6 +1630,9 @@
             "Financials",
             "LimitDesk",
             "SealBook",
+            "DeskFocus",
+            "PrevSealed",
+            "RecapHead",
             "ThemePool"
           ]
         },
@@ -1957,6 +1963,9 @@
             "Financials",
             "LimitDesk",
             "SealBook",
+            "DeskFocus",
+            "PrevSealed",
+            "RecapHead",
             "ThemePool"
           ]
         },
@@ -2367,6 +2376,9 @@
             "Financials",
             "LimitDesk",
             "SealBook",
+            "DeskFocus",
+            "PrevSealed",
+            "RecapHead",
             "ThemePool"
           ]
         },
@@ -2508,6 +2520,9 @@
             "Financials",
             "LimitDesk",
             "SealBook",
+            "DeskFocus",
+            "PrevSealed",
+            "RecapHead",
             "ThemePool"
           ]
         }

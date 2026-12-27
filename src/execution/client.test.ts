@@ -2,6 +2,8 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import type { Account, Order, Trade } from '@katanaview/ledger'
+import { WireError } from '@katanaview/market/wire/protocol'
+import { playReplay, setReplay, startReplay } from '../connections/sources/replay'
 import { PERP, START, tradingEnv, type TradingEnv } from './test-env'
 
 let env: TradingEnv
@@ -9,6 +11,28 @@ afterEach(() => env?.dispose())
 
 const orders = () => env.ledger.queryAll({ kind: 'orders' }) as Order[]
 const trades = () => env.ledger.queryAll({ kind: 'trades' }) as Trade[]
+
+describe('币本位合约：回放和模拟盘盈亏还算不准，不让开单', () => {
+  const INV = 'INV@t'
+  const specs = {
+    [PERP]: { ref: PERP, kind: 'linear', base: 'P', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' },
+    [INV]: { ref: INV, kind: 'inverse', base: 'B', quote: 'USD', tickSize: '1', contractSize: '100', qtyStep: '0' },
+  } as const
+  it('回放账户对 inverse 合约下单被拒并写明原因；线性合约照常；平仓不拦', async () => {
+    env = await tradingEnv({ specs: specs as never })
+    const account = await env.openReplay({ initialCash: '10000', instrument: INV, currency: 'USD' })
+    const refused = await env.client.place({ account, instrument: INV, side: 'buy', type: 'market', qty: '1' })
+    expect(refused).toMatchObject({ ok: false })
+    expect(refused.ok === false && refused.message).toContain('币本位合约的盈亏还算不准')
+    expect(await env.client.check({ account, instrument: INV, side: 'buy', type: 'market', qty: '1' })).toMatchObject({
+      ok: false,
+    })
+    env.fake.feed(PERP, [rawPrint(START + 1, 100, 1)])
+    expect(await env.client.place({ account, instrument: PERP, side: 'buy', type: 'market', qty: '1' })).toMatchObject({
+      ok: true,
+    })
+  })
+})
 
 describe('执行客户端：命令经线路到服务，结果和台账镜像回到前端', () => {
   it('下单：服务里的网关接下，委托和成交经 ledger.watch 进前端台账的镜像', async () => {
@@ -26,6 +50,23 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(env.ledger.action({ type: 'account.delete', account, withRecords: true }, 'ui')).toMatchObject({ ok: false })
   })
 
+  it('回放播着的时候，每个命令前面先报页面播到了哪一刻（同一条链路，先进先出）', async () => {
+    env = await tradingEnv()
+    const account = await env.openReplay()
+    const wall = Date.now()
+    const replay = startReplay({ session: 1, scope: 'all', owner: 'p1', start: START, step: 1000, speed: 1 }, wall)
+    try {
+      setReplay(playReplay(replay, true, wall))
+      await env.client.place({ account, instrument: PERP, side: 'buy', type: 'limit', price: '90', qty: '1' })
+      const ops = env.wire.frames.up.map((text) => JSON.parse(text)).filter((frame) => frame.op)
+      const placed = ops.findIndex((frame) => frame.op === 'order.place')
+      expect(ops[placed - 1]).toMatchObject({ op: 'replay.seen', params: { session: 1 } })
+      expect(ops[placed - 1].params.time).toBeGreaterThanOrEqual(START)
+    } finally {
+      setReplay(null)
+    }
+  })
+
   it('交易锁在服务里：锁上以后开仓被拒（code locked），平仓放行；锁状态经 trading.watch 回到 store', async () => {
     env = await tradingEnv()
     const account = await env.openReplay({ initialCash: '10000' })
@@ -41,6 +82,27 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
       code: 'locked',
     })
     expect(await env.client.close(account, PERP)).toMatchObject({ ok: true })
+  })
+
+  it('打板的确认发出后断线：不补发，回错误让人自己去看（#2453，同 #3123 的一次确认）', async () => {
+    const sent: string[] = []
+    let fail: (error: Error) => void = () => {}
+    env = await tradingEnv()
+    const { open } = env.wire.link
+    env.wire.link.open = (op, params, handlers) => {
+      if (op !== 'limitup.confirm') return open(op, params, handlers)
+      sent.push(op)
+      fail = (error) => handlers.error(error as never)
+      return { close() {} } as never
+    }
+    const answer = env.client.limitUp.confirm('p1', [{ draft: 'd1', version: 1 }])
+    await env.settle()
+    fail(new WireError('disconnected', '本机服务已断开'))
+    expect(await answer).toMatchObject({ ok: false })
+    env.wire.drop()
+    env.wire.connect()
+    await env.settle()
+    expect(sent).toEqual(['limitup.confirm'])
   })
 
   it('链路没连上：命令不发出去，回「未连接本机服务」，台账不变', async () => {

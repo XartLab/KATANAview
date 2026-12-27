@@ -148,6 +148,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
     size,
     undefined,
     corners,
+    dots,
   )
   const withName = new Set(labels.map((label) => label.index))
   const trail = (index: number, days: number) =>

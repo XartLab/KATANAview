@@ -130,9 +130,15 @@ afterEach(async () => {
   fake = bridge = live = abort = null
 })
 
+const bridgeLink = () => {
+  let link = ''
+  bridge?.watch((view) => (link = view.link))()
+  return link
+}
+
 async function connectLedger() {
   fake = await startFakeEngine()
-  const engine = createEngineBridge({ url: fake.url, relax: RELAX_RULES })
+  const engine = createEngineBridge({ url: fake.url, relax: RELAX_RULES, realignSettleMs: 50 })
   bridge = engine
   live = createLiveSources({
     vault: createMemoryVault(),
@@ -250,4 +256,51 @@ it('长跑引擎的快照只带最近的成交：新台账先分页取全历史�
   )
   expect(trades().some((item) => item.execId?.startsWith('reconcile:'))).toBe(false)
   expect(account()!.venue).toMatchObject({ baselined: true, mismatch: [] })
+})
+
+it('漏收了平仓成交、引擎重启后又不再报它：以引擎的仓位为准补平，不再标不符', async () => {
+  const { ui } = await connectLedger()
+  const engine = fake as FakeEngine
+  const account = () =>
+    (ui.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.external?.provider === 'engine')
+  const trades = () => (account() ? (ui.queryAll({ kind: 'trades', account: account()!.id }) as Trade[]) : [])
+  engine.push(frame(1))
+  await until(() => trades().length === 1)
+  engine.drop()
+  // 重启后的引擎：空仓，成交历史也清了
+  await until(() => bridgeLink() === 'connecting')
+  engine.push({ ...frame(2), orders: [], fills: [], positions: [] })
+  await until(() => bridgeLink() === 'connected')
+  const beat = setInterval(() => engine.push({ ...frame(2), orders: [], fills: [], positions: [] }), 20)
+  await until(() => trades().length === 2)
+  await until(() => account()!.venue!.mismatch.length === 0)
+  clearInterval(beat)
+  expect(trades().map((item) => [item.side, item.qty, item.execId?.startsWith('reconcile:')])).toEqual([
+    ['buy', '0.2', false],
+    ['sell', '0.2', true],
+  ])
+  expect(trades()[1]!.note).toContain('漏收了引擎的成交')
+})
+
+it('实例删了、仓还在，引擎不再给这个品种的规格：不当成空仓补平，标不符', async () => {
+  const { ui } = await connectLedger()
+  const engine = fake as FakeEngine
+  const account = () =>
+    (ui.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.external?.provider === 'engine')
+  const trades = () => (account() ? (ui.queryAll({ kind: 'trades', account: account()!.id }) as Trade[]) : [])
+  engine.push(frame(1))
+  await until(() => trades().length === 1)
+  engine.drop()
+  await until(() => bridgeLink() === 'connecting')
+  const orphan = { ...frame(1), instruments: [] }
+  engine.push(orphan)
+  await until(() => bridgeLink() === 'connected')
+  // 重连后的补齐要等 50 毫秒：推够十几帧，确认补齐那一轮真的跑过
+  for (let step = 0; step < 15; step += 1) {
+    engine.push(orphan)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+  await until(() => account()!.venue!.mismatch.length === 1)
+  expect(account()!.venue!.mismatch[0]).toMatchObject({ instrument: 'ETHUSDT-PERP.OKX', ours: '0.2' })
+  expect(trades().map((item) => item.execId)).toEqual(['T-O1'])
 })

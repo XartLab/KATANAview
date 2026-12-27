@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import type { LaunchRecord } from './engine-launch.ts'
+import type { EngineLimitGap } from './engine.ts'
 
-// 下单策略实例的额度（#1479，ADR 0042 第 2、3 条）：最大仓位、单笔名义上限、回撤线，由本机服务存和校验，前端和引擎都不能自己改。
+// 下单策略实例的额度（#1479，ADR 0042 第 2、3 条）：回撤线，由本机服务存和校验（单笔与持仓名义上限归引擎，见 engine.ts 的 instance.limits），前端和引擎都不能自己改。
 // 这里是纯函数（界面和服务共用，不碰 Node 与 DOM）：额度的形状、放宽的判定、改额度的结果（收紧立刻生效，放宽进冷却）、回撤的算法。
-// 放宽与冷却完全照 0021（packages/execution/src/risk/relax.ts、actions.ts）：任何一项调高就是放宽（更大 = 更宽），收紧和新增立即生效；
+// 放宽与冷却完全照 0021（packages/execution/src/risk/relax.ts、actions.ts）：任何一项调高或去掉就是放宽（更大 = 更宽），收紧和新增立即生效；
 // 放宽进待生效，旧额度继续管用，冷却后要用户再确认一次才换，过期作废；收紧时待生效的放宽作废，同一条再放宽时旧的作废、冷却重新计时。
 // 冷却与作废的时间窗不在这里写：用 execution 的 relaxWindow、relaxPhase（0021 的那一份），由服务传进来（RelaxRules），只有一个出处。
 
@@ -17,17 +19,13 @@ const positive = z
 
 export const instanceBudgetSchema = z
   .object({
-    /** 最大仓位（数量）。 */
-    maxPosition: positive,
-    /** 单笔名义上限（账户币种）。 */
-    maxOrderNotional: positive,
     /** 回撤线（账户币种）：实例的回撤（盈亏从高点回落了多少）碰到它就暂停。 */
     drawdownStop: positive,
   })
   .strict()
 
 export type InstanceBudget = z.output<typeof instanceBudgetSchema>
-export const BUDGET_FIELDS = ['maxPosition', 'maxOrderNotional', 'drawdownStop'] as const
+export const BUDGET_FIELDS = ['drawdownStop'] as const
 
 // ---- 十进制算术（BigInt 放大，不经浮点；桥上的数是 Nautilus 写的十进制，形如 -12.30） ----
 
@@ -63,7 +61,7 @@ function combine(a: string, b: string, sign: 1n | -1n): string {
 export const addDecimal = (a: string, b: string): string => combine(a, b, 1n)
 export const subtractDecimal = (a: string, b: string): string => combine(a, b, -1n)
 
-const multiply = (a: string, b: string): string =>
+export const multiplyDecimal = (a: string, b: string): string =>
   written(scaled(a, places(a)) * scaled(b, places(b)), places(a) + places(b))
 /** 除法留 18 位小数，后面的截掉；除数是 0 得 0。 */
 const RATIO_SCALE = 18
@@ -73,14 +71,20 @@ function divide(a: string, b: string): string {
   return by === 0n ? '0' : written((scaled(a, scale) * 10n ** BigInt(RATIO_SCALE)) / by, RATIO_SCALE)
 }
 
+/** 没设就是没有上限：两边都没设算一样，从有到没有算调高，从没有到有算收紧。 */
+function compareLimit(next: string | undefined, old: string | undefined): -1 | 0 | 1 {
+  if (next === undefined) return old === undefined ? 0 : 1
+  return old === undefined ? -1 : compareDecimal(next, old)
+}
+
 /** 额度是否一样。 */
 export const sameBudget = (a: InstanceBudget, b: InstanceBudget): boolean =>
-  BUDGET_FIELDS.every((field) => compareDecimal(a[field], b[field]) === 0)
+  BUDGET_FIELDS.every((field) => compareLimit(a[field], b[field]) === 0)
 
-/** 从 old 改成 next 是不是放宽：old 为 null 是新增，不算放宽；任何一项调高就是放宽（照 0021 的 isLoosening：只有「更大 = 更宽」一种方向）。 */
+/** 从 old 改成 next 是不是放宽：old 为 null 是新增，不算放宽；任何一项调高或去掉就是放宽（照 0021 的 isLoosening：只有「更大 = 更宽」一种方向）。 */
 export function isLooseningBudget(old: InstanceBudget | null, next: InstanceBudget): boolean {
   if (old === null) return false
-  return BUDGET_FIELDS.some((field) => compareDecimal(next[field], old[field]) > 0)
+  return BUDGET_FIELDS.some((field) => compareLimit(next[field], old[field]) > 0)
 }
 
 // ---- 改额度 ----
@@ -141,6 +145,13 @@ export function confirmBudgetChange(
 }
 
 // ---- 回撤 ----
+
+/** 服务判回撤碰线的唯一一处：回撤不小于线（十进制精确比较）。服务暂停实例、界面的当前判断和滑杆假设都走它。 */
+export const drawdownReached = (drawdown: string, stop: string): boolean => compareDecimal(drawdown, stop) >= 0
+
+/** 服务看回撤线、碰线就叫停的实例状态：在交易的，和状态不认识的（可能还在交易）。别的状态下单不了。 */
+export const isWatchedState = (state: string): boolean =>
+  state === 'running' || state === 'entries_stopped' || state === 'unknown'
 
 /** 实例的盈亏高点；null 是还没见过（下一帧起算：从恢复或服务启动那一刻起量，不追溯）。 */
 export type DrawdownTrack = { peak: string }
@@ -218,15 +229,15 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
     if (leg && leg.long !== long) {
       const all: boolean = compareDecimal(rest, leg.quantity) >= 0
       const closing: string = all ? leg.quantity : rest
-      const share = divide(multiply(leg.floating, closing), leg.quantity)
+      const share = divide(multiplyDecimal(leg.floating, closing), leg.quantity)
       const move: string | null = leg.average && subtractDecimal(fill.lastPx, leg.average)
       // 没有均价或乘数就算不出价差，退回最后一帧的浮动。
       const gain =
         move && multiplier
-          ? multiply(multiply(leg.long ? move : subtractDecimal('0', move), closing), multiplier)
+          ? multiplyDecimal(multiplyDecimal(leg.long ? move : subtractDecimal('0', move), closing), multiplier)
           : share
       // 一笔成交先平后反手：手续费按数量分给两边。
-      const closingFee = all ? divide(multiply(fee, closing), rest) : fee
+      const closingFee = all ? divide(multiplyDecimal(fee, closing), rest) : fee
       leg.realized = subtractDecimal(addDecimal(leg.realized, gain), closingFee)
       leg.floating = subtractDecimal(leg.floating, share)
       leg.quantity = subtractDecimal(leg.quantity, closing)
@@ -254,7 +265,8 @@ function replayFills(before: Leg | null, fills: readonly PnlFill[], multiplier: 
     }
     const quantity: string = addDecimal(leg.quantity, rest)
     leg.average =
-      leg.average && divide(addDecimal(multiply(leg.average, leg.quantity), multiply(fill.lastPx, rest)), quantity)
+      leg.average &&
+      divide(addDecimal(multiplyDecimal(leg.average, leg.quantity), multiplyDecimal(fill.lastPx, rest)), quantity)
     leg.quantity = quantity
     leg.realized = subtractDecimal(leg.realized, restFee)
   }
@@ -267,7 +279,7 @@ type FramePosition = PnlFrame['positions'][number]
 function sameAverage(a: string | null, b: string | null, tick: string | undefined): boolean {
   if (a === null || b === null) return false
   const gap = subtractDecimal(a, b)
-  return compareDecimal(gap.replace('-', ''), tick ?? multiply(a, '0.0001')) <= 0
+  return compareDecimal(gap.replace('-', ''), tick ?? multiplyDecimal(a, '0.0001')) <= 0
 }
 
 /** 帧里的仓位还是 leg 这一个吗：开仓时刻没变；或者引擎重启改了开仓时刻，但方向、数量和均价没变。 */
@@ -304,7 +316,7 @@ function sameRealized(
 ): boolean {
   if (!leg || !position || turned || !spec || position.realizedPnl === null) return true
   const quantity = fills.reduce((sum, fill) => addDecimal(sum, fill.lastQty), '0')
-  const allowed = multiply(multiply(spec.priceIncrement, quantity), spec.multiplier)
+  const allowed = multiplyDecimal(multiplyDecimal(spec.priceIncrement, quantity), spec.multiplier)
   return compareDecimal(subtractDecimal(leg.realized, position.realizedPnl).replace('-', ''), allowed) <= 0
 }
 
@@ -443,6 +455,13 @@ export function createPnlMeter(
 
 /** 一个实例的额度状态（engine.watch 的 view.budgets 里，按实例 id）。 */
 export type EngineBudgetState = {
+  /**
+   * 不知道这个实例该用哪份记录，下面几项是空的不等于没设：account 这条连接上引擎还没报过账户编号（记录按账户分开存），
+   * archive 存档读不出来。界面写不知道，不写「没设」。
+   */
+  unknown?: 'account' | 'archive'
+  /** 启动时要求的限额眼下没到位的几项；都到位、没要求过的不带。 */
+  limitsMissing?: EngineLimitGap[]
   /** 生效的额度；没设过是 null。 */
   budget: InstanceBudget | null
   /** 待生效的放宽（冷却中）。 */
@@ -453,6 +472,8 @@ export type EngineBudgetState = {
   riskPaused: { at: number; drawdown: string; line: string } | null
   /** 超过十秒没有浮动盈亏的品种：回撤先按 0 或上一次的数算，暂时量不全。都有数时是空的。 */
   unpriced: string[]
+  /** 启动时的回测凭据；null 是没有（不是从回测启动的）。存档读不出来时不带，不知道有没有。 */
+  launch?: LaunchRecord | null
 }
 
 /** 改额度的结果。 */

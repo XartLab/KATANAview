@@ -19,6 +19,7 @@ import {
   type RangePreset,
 } from './go-to-date'
 import { liveCharts } from '../live-charts'
+import { dropLook, peekLook, setLookFlusher } from './look-request'
 import { chooseTimeframe } from '../shared'
 import type { ChartStatus } from '../trade/trade-feed'
 
@@ -133,8 +134,11 @@ export function connectChart(
     if (status.state !== 'ready') return
     ready = true
     readySymbols.set(id, symbol)
+    // 等着的看图是别的品种的：这张图已经换了品种，旧待办作废
+    if (peekLook(id) && peekLook(id)?.symbol !== symbol) dropLook(id)
     run()
     flushFocus(id)
+    flushLook(id)
   })
   const connected: Attached = attached
   const history = connected.loadUntil ? { loadUntil: connected.loadUntil } : null
@@ -167,6 +171,17 @@ export function showSymbolRange(id: string, symbol: string, from: number, to: nu
   focusing.set(id, { symbol, from, to, view, timer })
   flushFocus(id)
 }
+
+/** 提醒的「看图」待办（look-request.ts）：图连着这个品种、数据到了就取走一次，停在触发的那一根（十字线落在上面）。 */
+function flushLook(id: string) {
+  const look = peekLook(id)
+  if (!look || !liveCharts.get(id) || readySymbols.get(id) !== look.symbol) return
+  dropLook(id)
+  void goToTime(id, look.at, look.view()).then((result) => {
+    if (!result.ok && result.message !== superseded()) setViewNote(id, result.message)
+  })
+}
+setLookFlusher(flushLook)
 
 function flushFocus(id: string) {
   const focus = focusing.get(id)

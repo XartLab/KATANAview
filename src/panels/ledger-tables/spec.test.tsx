@@ -15,7 +15,7 @@ import { isBuilt, specFor } from '../registry'
 import { tradesSpec } from '../trades/spec'
 import { tradeColumns } from './trades-columns'
 import { LEDGER_DIALOGS } from './ledger-dialogs'
-import { DASH, accountRows, orderRows, tradeRows } from './ledger-view'
+import { DASH, accountRows, markOrderRows, orderRows, tradeRows } from './ledger-view'
 
 const SPECS: [string, PanelSpec][] = [
   ['accounts', tradingAccountSpec],
@@ -54,7 +54,7 @@ describe('交易表四个面板的契约', () => {
   it('切换账户只重置与账户相关的日志筛选，保留页签、时段和排序', () => {
     const keys = tradingAccountSpec.fields.map((field) => field.key)
     expect(new Set(keys).size).toBe(keys.length)
-    const base = { account: 'A', accountTab: 'journal', page: 'trips', period: 'today', sort: 'account:asc' }
+    const base = { account: 'A', accountTab: 'journal', page: 'stats', period: 'today', sort: 'account:asc' }
     const config = {
       ...emptyConfig(),
       settings: { ...base, trip: 'A-1', currency: 'USD', instrument: 'AAA', playbook: 'breakout' },
@@ -206,6 +206,22 @@ describe('列里的文字（用固定的行）', () => {
       const column = accountColumns.find((item) => item.id === id)!
       expect(column.title?.(hidden)).toBeUndefined()
     }
+  })
+
+  it('撮合行情断着的模拟盘挂单：状态与备注写明，恢复以后照旧', () => {
+    const [row] = orderRows(
+      [
+        { id: 'o1', accountId: 'a1', instrument: 'X', state: 'working', side: 'buy', type: 'limit', comment: '备' },
+      ] as never,
+      [account],
+      () => ({ price: 2, qty: 0 }),
+    )
+    const cells = (stalled: string[]) => {
+      const [marked] = markOrderRows([row], { unverified: [], stalled })
+      return ['state', 'comment'].map((id) => orderColumns.find((item) => item.id === id)!.text(marked))
+    }
+    expect(cells(['o1'])).toEqual(['行情断了', '撮合行情断了，恢复后再撮合'])
+    expect(cells([])).toEqual(['挂单', '备'])
   })
 
   it('订单与交易表：排序键是数值 / 时间，不是显示出来的字', () => {

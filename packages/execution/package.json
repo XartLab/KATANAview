@@ -15,7 +15,7 @@
     ".": "./src/index.ts",
     "./venues": "./src/venues.ts",
     "./strategy": "./src/strategy-sim.ts",
-    "./net-rebalance": "./src/net-rebalance.ts",
+    "./backtest": "./src/backtest-run.ts",
     "./paper-defaults": "./src/paper-defaults.ts",
     "./testing": "./src/test-port.ts"
   },

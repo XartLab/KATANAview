@@ -248,6 +248,18 @@ export const CATALOG: readonly CatalogEntry[] = [
           () => i18n._({ id: 'panel.orderTicket.reference', message: 'OpenMarket Trade 面板' }),
         ),
       ),
+      single(
+        ours(
+          'limitUpOrders',
+          () => i18n._({ id: 'panel.limitUpOrders.title', message: '打板' }),
+          () =>
+            i18n._({
+              id: 'panel.limitUpOrders.reference',
+              message: 'KATANA · 按规则选票、写草稿单，点确认才下到本机 A 股模拟账户（#2453）',
+            }),
+          ['cn'],
+        ),
+      ),
       om('alerts', () => i18n._({ id: 'panel.alerts.title', message: '提醒' }), 'OpenMarket Terminal › Alerts'),
       om('orderBook', () => i18n._({ id: 'panel.orderBook.title', message: '订单簿' }), 'OpenMarket Orderbook'),
       om(
@@ -417,6 +429,43 @@ export const CATALOG: readonly CatalogEntry[] = [
             id: 'panel.analysis-tool.cn-market-pulse.reference',
             message:
               'KATANA 内置分析工具 · 涨跌家数、涨停炸板跌停、最高板、成交额与涨跌分布合成一条（信息结构参照复盘吧看盘工作台首屏）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-focus-today.title', message: '今天看什么' }),
+        'cn-focus-today',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-focus-today.reference',
+            message: 'KATANA 内置分析工具 · 涨停最多的题材和它领头两只票的日 K，「盘前盘中盘后」盘前页的主格',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-prev-today.title', message: '昨天涨停的' }),
+        'cn-prev-today',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-prev-today.reference',
+            message: 'KATANA 内置分析工具 · 昨天涨停的票按几板分档，底色按今天涨跌深浅',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-recap-head.title', message: '收盘一览' }),
+        'cn-recap-head',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-recap-head.reference',
+            message:
+              'KATANA 内置分析工具 · 收盘的一排数带近 20 天小柱，加一天五段各封住几只，「盘前盘中盘后」盘后页的报头',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-desk-pulse.title', message: '全景与情绪' }),
+        'cn-desk-pulse',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-desk-pulse.reference',
+            message: 'KATANA 内置分析工具 · 市场全景条与情绪分并排一条，「盘前盘中盘后」盘中页的报头',
           }),
       ),
       cnTool(

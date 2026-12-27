@@ -1,27 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
-import { paperMarketFor, ticketLot, ticketReadOnly } from './paper-instrument'
+import { paperMarketFor, ticketReadOnly } from './paper-instrument'
 import { nextAuction, sessionOf } from '@katanaview/market/rules'
-import { openSourceIds } from '../../connections/connect/connection'
-import { useLiveQuotes } from '../../connections/sources/data-sources'
+import { useTradeQuote } from '../../connections/sources/trade-quote'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { OrderRequest, Tif } from '../../execution/client'
-import { appDefaultQty, appQtyStep } from '../../execution/replay-hints'
-import { rememberedQty, rememberQty } from '../kit/order/last-qty'
+import { appQtyStep } from '../../execution/replay-hints'
+import { bookTag, heldBooks, otherBooks } from '../kit/order/held-books'
+import { rememberQty } from '../kit/order/last-qty'
+import { defaultQty } from '../kit/order/order-qty'
+import { catalogTicketSpec, type TicketSpec } from './ticket-spec'
 import {
   dec,
   formatMoneyAmount,
   formatPrice,
   formatQty,
   paperFeeTotal,
+  paperRatesFor,
   parseDec,
   type Account,
   type Dec,
-  type InstrumentSpec,
   type OrderType,
   type Side,
   type TriggerPxType,
@@ -38,8 +41,10 @@ import { AccountModeTag } from './AccountModeTag'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { useTrading, type TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
+import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { instrumentCode, readAccounts, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
+import { estimateLiquidation, liquidationText } from '../ledger-tables/position-risk'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import {
   describeRequest,
@@ -60,7 +65,6 @@ import {
 import { textOf, textOptions } from '../../i18n/text'
 import {
   contractsForPct,
-  faceValueOf,
   floorToStep,
   fromContracts,
   requestText,
@@ -78,12 +82,14 @@ import {
   type QtyUnit,
 } from '../kit/order/order-ticket-qty'
 import '../../styles/replay-trading.css'
-import { EstimateBadge } from '../kit/EstimateBadge'
+import { currentReplay, subscribeReplay, type Replay } from '../../connections/sources/replay'
+import { FillBasisBadge, ReplayFeedNote } from '../kit/EstimateBadge'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { needsConfirm } from '../kit/order/confirm-rule'
 import { Checkbox } from '../../ui/Checkbox'
 import { ExitFields } from './ExitFields'
 import { LeverageDialog } from './LeverageDialog'
+import { coinAvailable } from './coin-available'
 import { PricePicks } from './PricePicks'
 import { SideButton } from './SideButton'
 import { useChartDraft, type DraftField } from './use-chart-draft'
@@ -143,17 +149,6 @@ function spotAvailable(account: Account, summary: { balance: string } | undefine
 type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss'>
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 
-/** 面板上这张单要的品种规格里用得到的几项（回放账户从台账读，交易所账户从品种目录读）。 */
-type TicketSpec = Pick<InstrumentSpec, 'tickSize' | 'contractSize' | 'qtyStep' | 'base'> & {
-  /** 最小下单量（基础币）：默认数量取它，不是 1。 */
-  minQty?: string
-  /** 一张合约折多少基础币（品种目录的合约乘数）；没有就不能按「张」下单。 */
-  faceValue?: string
-  /** 永续 / 期货（有杠杆和保证金）：数量单位多「张」和「保证金」两个（交易所账户由品种目录的 product 判，回放账户由台账里的品种类别判）。 */
-  margin?: boolean
-  demoAvailable?: string | null
-}
-
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
@@ -183,14 +178,13 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
     const instrument = account.replay?.instrument ?? null
     if (!instrument) return null
     return (
-      <OrderTicketForm
+      <ReplayTicket
         key={ticketKey(account.id, instrument)}
         ctx={ctx}
         trading={trading}
         account={account}
         choices={choices}
         instrument={instrument}
-        last={trading.last}
       />
     )
   }
@@ -252,26 +246,34 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   )
 }
 
+/** 没有现价时写什么：断了的写从什么时候断的，刚打开的是在等第一笔。 */
+const noPriceText = (lostAt: number | null): string =>
+  lostAt === null ? t`等待最新价` : t`行情从 ${formatDateTimeOrDash(lostAt)} 起断开，现在没有最新价。恢复后才能下单。`
+
+type TicketProps = { ctx: PanelContext; trading: TradingState; account: Account; choices: Account[] }
+
+/** 回放账户的单：品种是账户的品种，规格跟交易所账户一样来自品种目录；目录还没到时不给「张」。 */
+function ReplayTicket({ instrument, ...rest }: TicketProps & { instrument: string }) {
+  const now = useNow(60_000, clockNow)
+  const resolved = useResolvedSymbol(instrument)
+  return (
+    <OrderTicketForm
+      {...rest}
+      instrument={instrument}
+      last={rest.trading.last}
+      spec={resolved.state === 'ready' ? catalogTicketSpec(resolved.instrument, now) : undefined}
+    />
+  )
+}
+
 /** 交易所账户的单：品种是面板自己的品种（联动组里换），规格与最新价来自它的数据源（品种目录、实时行情）。 */
-function ExchangeTicket({
-  ctx,
-  trading,
-  account,
-  choices,
-}: {
-  ctx: PanelContext
-  trading: TradingState
-  account: Account
-  choices: Account[]
-}) {
+function ExchangeTicket({ ctx, trading, account, choices }: TicketProps) {
   const { t } = useLingui()
-  const host = usePanelHost()
   const symbol = ctx.instance.symbol
-  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   // 交易规则按当地交易日切换，按分钟刷新以跨日更新申报单位。
   const now = useNow(60_000, clockNow)
   const resolved = useResolvedSymbol(symbol)
-  const quotes = useLiveQuotes(symbol ? [symbol] : [], resolved.state === 'ready' ? [resolved.source.id] : connections)
+  const traded = useTradeQuote(symbol, resolved.state === 'ready' ? resolved.source : null)
   const book = useTopOfBook(resolved.state === 'ready' ? resolved.feed : null, symbol)
   if (!symbol || resolved.state !== 'ready')
     return (
@@ -285,16 +287,9 @@ function ExchangeTicket({
       </PanelState>
     )
   const instrument = resolved.instrument
-  const faceValue = faceValueOf(instrument)
   const spec: TicketSpec = {
-    tickSize: String(instrument.tickSize),
-    // 数量按基础币记（决策记录 #1659），永续的面值已经换算进数量步长
-    contractSize: '1',
-    ...ticketLot(instrument, now),
-    base: instrument.kind === 'fund' ? t`份` : instrument.category === 'stocks' ? t`股` : instrument.base,
-    margin: instrument.product !== 'spot',
+    ...catalogTicketSpec(instrument, now),
     demoAvailable: demoMarginAvailable(account, instrument),
-    ...(faceValue === null ? {} : { faceValue }),
   }
   // 现货模式的账户（OKX acctLv 1）下不了合约单：先说明原因与怎么改，不等交易所拒（51010）
   const paperMarket = paperMarketFor(instrument)
@@ -308,7 +303,10 @@ function ExchangeTicket({
     : instrument.product !== 'spot' && account.venue?.level === '1'
       ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
       : null
-  const live = quotes.get(symbol) ?? resolved.quote
+  // 现价只认实时推来的：断流后不回头用品种目录里那份旧价
+  const live = traded.quote
+  const last = live ? String(live.last) : null
+  const noPrice = last === null ? noPriceText(traded.lostAt) : null
   // A 股模拟盘（#3044）：次日开盘、今日收盘要的下一次集合竞价与现在的时段（规则表算，跟服务撮合用的同一个函数）
   const ashare =
     account.source === 'paper' && account.paper?.market === 'ashare' && paperMarket === 'ashare'
@@ -326,7 +324,8 @@ function ExchangeTicket({
         account={account}
         choices={choices}
         instrument={symbol}
-        last={live ? String(live.last) : null}
+        last={last}
+        noPrice={noPrice}
         spec={spec}
         blocked={blocked}
         openMarket={
@@ -347,7 +346,8 @@ function ExchangeTicket({
       account={account}
       choices={choices}
       instrument={symbol}
-      last={live ? String(live.last) : null}
+      last={last}
+      noPrice={noPrice}
       spec={spec}
       blocked={blocked}
       openMarket={
@@ -369,6 +369,7 @@ function OrderTicketForm({
   choices,
   instrument,
   last,
+  noPrice = null,
   spec: given,
   openMarket = null,
   blocked = null,
@@ -380,6 +381,8 @@ function OrderTicketForm({
   choices: Account[]
   instrument: string
   last: string | null
+  /** 没有现价的原因（交易所账户）；有它就不能下单，只减仓的市价单除外。 */
+  noPrice?: string | null
   spec?: TicketSpec
   /** 不能下单的原因（交易所账户的账户模式不对）；有它提交钮置灰并把原因写出来。 */
   openMarket?: 'crypto' | null
@@ -399,6 +402,10 @@ function OrderTicketForm({
       active.current = false
     }
   }, [])
+  const noPriceNow = useRef(noPrice)
+  useLayoutEffect(() => {
+    noPriceNow.current = noPrice
+  }, [noPrice])
   const [action, setAction] = useState<TicketAction>('open')
   const [prices, setPrices] = useState<Prices>(BLANK)
   const [exitsOn, setExitsOn] = useState(false)
@@ -418,7 +425,8 @@ function OrderTicketForm({
   const [reduceChecked, setReduceChecked] = useState(false)
   const confirmAbove = useSelector(host.store, (state) => state.prefs.confirmAbove)
   const nativeBracketAttach = useSelector(host.store, (state) => state.prefs.nativeBracketAttach)
-  const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const [message, setMessage] = useState<{ text: string; bad: boolean; paused?: Replay | null } | null>(null)
+  const replayNow = useSyncExternalStore(subscribeReplay, currentReplay)
   // 确认框里写的就是要发的那一张：点下单那一刻把请求定住（对手价模式的价跟着盘口走，不能确认时再重算）
   const [confirming, setConfirming] = useState<{ side: Side; request: OrderRequest; lines: string[] } | null>(null)
   const [levering, setLevering] = useState(false)
@@ -426,14 +434,20 @@ function OrderTicketForm({
   // 命令发给服务、等回答：这期间两颗按钮置灰，免得连点下两张单
   const [busy, setBusy] = useState(false)
   // 照 OKX：开面板、换品种时价格框先填上最新价（看得见的真值，不是占位字），可用、可开、保证金当场就算得出；上一个品种的价、止盈止损清掉
-  const [seeded, setSeeded] = useState<string | null>(null)
+  // price 是自动填进去的那个价，null 是断流时撤掉了、等恢复再填
+  const [seeded, setSeeded] = useState<{ instrument: string; price: string | null } | null>(null)
   // 刚下出去的那张：图上它已经是一颗挂单药丸，草稿先收起，改了价、量或类型再出来
   const [placedDraft, setPlacedDraft] = useState<string | null>(null)
-  if (last !== null && seeded !== instrument) {
-    setSeeded(instrument)
+  if (last !== null && seeded?.instrument !== instrument) {
+    setSeeded({ instrument, price: last })
     setPrices({ ...BLANK, price: last })
     setByTicks({})
     setBbo(null)
+  } else if (seeded?.instrument === instrument && (last === null) !== (seeded.price === null)) {
+    // 断流：自动填的那个价跟着撤掉（人改过的留着）；恢复后框还空着就填新的最新价
+    const mine = prices.price === (seeded.price ?? '')
+    setSeeded({ instrument, price: last })
+    if (mine && !byTicks.price && !bbo) setPrices((current) => ({ ...current, price: last ?? '' }))
   }
   const spec: TicketSpec | undefined = given ?? specs.get(instrument)
   const { price: pricePlaces, qty: qtyPlaces } = places(instrument)
@@ -441,10 +455,7 @@ function OrderTicketForm({
   const currency = account.currency
   const type: OrderType = isOrderType(ctx.settings.type) ? ctx.settings.type : 'limit'
   const typed = typeof ctx.settings.qty === 'string' ? ctx.settings.qty : ''
-  // 默认数量：这个品种上次用的数量，没用过就是它的最小下单量（交易所账户），都没有才是应用的默认值（1 BTC 对模拟盘太大）
-  const fallbackQty = given
-    ? (rememberedQty(instrument) ?? given.minQty ?? appDefaultQty(instrument))
-    : appDefaultQty(instrument)
+  const fallbackQty = defaultQty(instrument, given?.minQty)
   const tick = spec?.tickSize ?? '0'
   const exitsOk = exitsAllowed(type)
   const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
@@ -453,8 +464,8 @@ function OrderTicketForm({
   const mode: TicketAction = layout === 'tabs' ? action : 'open'
   const closing = mode === 'close'
   const reducing = closing || (layout === 'reduce' && reduceChecked)
-  // 回放账户的请求数量就是张（台账规格的合约面值）；交易所账户的请求数量是基础币，一张折多少看品种目录
-  const faceValue = given ? (given.faceValue ?? null) : (spec?.contractSize ?? null)
+  // 请求数量是基础币（回放、交易所账户都是），一张折多少只看品种目录；台账规格的 contractSize 不是一张的面值
+  const faceValue = given?.faceValue ?? null
   const riskQty = ctx.settings.riskQty === true
   const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null, riskQty)
   // 平仓按仓位的量填：金额单位换成币
@@ -470,8 +481,7 @@ function OrderTicketForm({
   const tif: Tif = tifs.includes(pickedTif) ? pickedTif : 'GTC'
   const baseName = spec?.base ?? (specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`)
 
-  const position =
-    host.execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero()) ?? null
+  const [position = null, ...others] = heldBooks(host.execution, account.id, instrument)
   const held = position ? dec(position.qty) : null
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
 
@@ -487,6 +497,10 @@ function OrderTicketForm({
     `${value.gt(0) ? '+' : value.lt(0) ? '−' : ''}${formatMoneyAmount(value.abs().toFixed(), currency)} ${currency}`
   const priceText = (value: string) => (parseDec(value.trim()) ? formatPrice(value.trim(), pricePlaces) : value)
   const filled = (value: string) => (value.trim() === '' ? '—' : priceText(value))
+
+  /** 限价没碰到现价：挂在盘口上，按挂单收费。 */
+  const rests = (side: Side, entry: Dec | null) =>
+    type === 'limit' && entry !== null && last !== null && (side === 'buy' ? entry.lt(last) : entry.gt(last))
 
   /** 一颗按钮那一边的整张单：请求、数量、估算、计划、下不了的原因。 */
   const legOf = (side: Side) => {
@@ -540,7 +554,11 @@ function OrderTicketForm({
       notional && quantity && replay
         ? feeOf(notional, quantity, replay.commissionRate, replay.commissionPerUnit)
         : notional && account.paper
-          ? paperFeeTotal(account.paper, side, notional)
+          ? paperFeeTotal(
+              paperRatesFor(account.paper, margin ? 'linear' : 'spot', rests(side, entry) ? 'maker' : 'taker'),
+              side,
+              notional,
+            )
           : null
     const plan = planOf({
       side,
@@ -571,19 +589,21 @@ function OrderTicketForm({
             : null
     const short = reducing ? reduceBlock(canClose, quantity) : null
     const blockedBy = reducing
-      ? short === 'none'
-        ? closing
-          ? side === 'sell'
-            ? t`没有多仓可平`
-            : t`没有空仓可平`
-          : side === 'sell'
-            ? t`没有多仓可减`
-            : t`没有空仓可减`
-        : short === 'over'
+      ? others.length > 0
+        ? t`有全仓、逐仓几份仓位，到仓位表里选一份平`
+        : short === 'none'
           ? closing
-            ? t`超过可平 ${formatQty(canClose.toFixed(), qtyPlaces)}`
-            : t`超过可减 ${formatQty(canClose.toFixed(), qtyPlaces)}`
-          : null
+            ? side === 'sell'
+              ? t`没有多仓可平`
+              : t`没有空仓可平`
+            : side === 'sell'
+              ? t`没有多仓可减`
+              : t`没有空仓可减`
+          : short === 'over'
+            ? closing
+              ? t`超过可平 ${formatQty(canClose.toFixed(), qtyPlaces)}`
+              : t`超过可减 ${formatQty(canClose.toFixed(), qtyPlaces)}`
+            : null
       : wrong
     const coins = quantity ? quantity.times(dec(contractSize)) : null
     return {
@@ -627,18 +647,16 @@ function OrderTicketForm({
   const summaries = useLedgerRead(readSummaries)
   // 本机加密模拟盘按账户直接读可用保证金。数量为零或持续跳价时，按单估算可能根本没有回包。
   const paperMargin = margin && account.source === 'paper' && account.paper?.market === 'crypto'
-  const version = useSelector(host.execution.store, (state) => state.version)
-  const quoteVersion = useSelector(host.execution.store, (state) => state.quoteVersion)
-  const trigger = useMemo(
-    () => ({ version, quoteVersion, summaries, setting }),
-    [version, quoteVersion, summaries, setting],
-  )
-  const snapshot = useMarginAccount(host.execution, paperMargin && trading.connected ? account.id : null, trigger)
+  useSelector(host.execution.store, (state) => state.version)
+  useSelector(host.execution.store, (state) => state.quoteVersion)
+  const snapshot = useMarginAccount(host.execution, paperMargin ? account.id : null)
   const available = paperMargin
     ? paperMarginAvailable(account, snapshot)
     : margin
       ? (given?.demoAvailable ?? buyMargin.availableBefore ?? sellMargin.availableBefore)
       : spotAvailable(account, summaries.get(account.id))
+  /** 交易所账户的现货：这个币在交易所可用多少，不看台账记了多少仓位。 */
+  const coins = !margin && account.venue && spec?.base ? coinAvailable(account, spec.base) : null
   // 滑块与「可开」按一个中性价算（限价框的价，对手价模式与市价用最新价）
   const neutral: QtyBasis = {
     ...buy.basis,
@@ -789,7 +807,9 @@ function OrderTicketForm({
         : [t`金额 ${money(leg.notional) ?? '—'}`]),
       t`可开 ${most ? formatQty(most.times(dec(contractSize)).toFixed(), qtyPlaces) : '—'}`,
       ...(setting
-        ? [t`强平 ${read.estimate?.liquidationPrice ? formatPrice(read.estimate.liquidationPrice, pricePlaces) : '—'}`]
+        ? [
+            t`强平 ${read.estimate ? liquidationText(estimateLiquidation(read.estimate, instrument, pricePlaces)) : '—'}`,
+          ]
         : []),
     ]
     return parts.join(' · ')
@@ -819,16 +839,28 @@ function OrderTicketForm({
     return shown.map((leg) => `${sideName(leg.side)} ${signed(value(leg)!)}`).join(' · ')
   }
 
+  // 没有现价就不发单；只减仓的市价单不靠价，断流时也要能平。预检、确认框等着的时候断了，发之前再看一眼。
+  const priceBlock = (request: Pick<OrderRequest, 'type' | 'reduceOnly'>): string | null =>
+    request.reduceOnly && request.type === 'market' ? null : noPriceNow.current
   const send = async (side: Side, request: OrderRequest) => {
     if (!active.current) return
+    const gone = priceBlock(request)
+    if (gone) return setMessage({ text: gone, bad: true })
     setBusy(true)
     try {
       const result = await host.execution.place(request)
-      if (result.ok && given && !closing) rememberQty(instrument, legs[side].qty)
+      // 回放里练的量不带到实盘的默认数量
+      if (result.ok && account.source !== 'replay' && !closing) rememberQty(instrument, legs[side].qty)
       if (result.ok) setPlacedDraft(draftKey)
+      // 回放暂停着没有新成交，单子等着是正常的：说清要等什么，回放一动就不再说（TradingView 的回放交易暂停时干脆不让下单）
+      const replay = account?.source === 'replay' ? currentReplay() : null
       setMessage(
         result.ok
-          ? { text: t`已提交：${sideName(side)} ${describeRequest(request)}`, bad: false }
+          ? {
+              text: t`已提交：${sideName(side)} ${describeRequest(request)}`,
+              bad: false,
+              paused: replay?.playing === false ? replay : null,
+            }
           : { text: result.message, bad: true },
       )
     } finally {
@@ -839,6 +871,8 @@ function OrderTicketForm({
     const leg = legs[side]
     if (typeof leg.request === 'string') return setMessage({ text: leg.request, bad: true })
     if (leg.blockedBy) return setMessage({ text: leg.blockedBy, bad: true })
+    const gone = priceBlock(leg.request)
+    if (gone) return setMessage({ text: gone, bad: true })
     // 先预检：被拒（锁、风控、保证金、价位、只减仓）就把原因写在按钮上方，不弹确认框
     setBusy(true)
     let checked
@@ -932,7 +966,7 @@ function OrderTicketForm({
   const plans = planLines()
   // OpenMarket 的市价、限价、高级三项；高级仍只提供已有的计划委托，不改变请求类型。
   const [limitTab, marketTab] = textOptions(ENTRY_TABS)
-  const disabled = !trading.connected || blocked !== null
+  const disabled = !trading.connected || blocked !== null || (noPrice !== null && !(reducing && type === 'market'))
   const fee = buy.fee ?? sell.fee
 
   return (
@@ -944,10 +978,10 @@ function OrderTicketForm({
           </span>
           <span className="kc-ot-account">
             {account.name}
-            {account.replay?.fidelity === 'bar' && (
+            {account.replay && (
               <>
                 {' '}
-                <EstimateBadge />
+                <FillBasisBadge estimated={account.replay.fidelity === 'bar'} />
               </>
             )}
           </span>
@@ -1028,6 +1062,12 @@ function OrderTicketForm({
           </div>
           {(closing || ctx.settings.showFunds !== false) && (
             <dl className="kc-ot-reads">
+              {coins !== null && (
+                <div>
+                  <dt>{t`可卖`}</dt>
+                  <dd>{`${formatQty(coins, qtyPlaces)} ${baseName}`}</dd>
+                </div>
+              )}
               <div>
                 <dt>{t`可用`}</dt>
                 <dd>{available ? `${formatMoneyAmount(available, currency)} ${currency}` : '—'}</dd>
@@ -1191,9 +1231,20 @@ function OrderTicketForm({
             <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
           )}
           {blocked !== null && <p className="kc-ot-locked">{blocked}</p>}
+          {blocked === null && noPrice !== null && (
+            <p className="kc-ot-locked" role="status">
+              {noPrice}
+            </p>
+          )}
+          {account.replay && !message?.bad && <ReplayFeedNote />}
           {message && (
             <div className="kc-ot-feedback">
-              <FormMessage text={message.text} bad={message.bad} />
+              <FormMessage
+                text={
+                  message.paused && message.paused === replayNow ? t`${message.text}。回放往前走才会成交` : message.text
+                }
+                bad={message.bad}
+              />
               {!message.bad && <Button size="sm" onClick={showOrders}>{t`查看委托`}</Button>}
             </div>
           )}
@@ -1217,9 +1268,15 @@ function OrderTicketForm({
           </p>
           {position && held && (
             <p className="kc-ot-position">
-              <span className="kc-ot-label">{t`仓位`}</span> {held.gt(0) ? t`多` : t`空`}{' '}
-              {formatQty(held.abs().times(dec(contractSize)).toFixed(), qtyPlaces)} {baseName}
+              <span className="kc-ot-label">{t`仓位`}</span> {bookTag(position, others.length > 0)}{' '}
+              {held.gt(0) ? t`多` : t`空`} {formatQty(held.abs().times(dec(contractSize)).toFixed(), qtyPlaces)}{' '}
+              {baseName}
               {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
+              {others.length > 0 &&
+                ` · ${otherBooks(
+                  others.map((row) => ({ ...row, qty: dec(row.qty).times(dec(contractSize)).toFixed() })),
+                  qtyPlaces,
+                )}`}
               {pnl && <span className={pnl.gte(0) ? 'is-up' : 'is-down'}> {signed(pnl)}</span>}
             </p>
           )}

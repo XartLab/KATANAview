@@ -102,8 +102,9 @@ export const LINK_FLAG: Record<LinkMessage['type'], SyncFlag | null> = {
   orderEditDecide: null,
 }
 
-/** 发给同组所有面板、不只同类的（下单面板与图表之间的草稿与改单）；其余只发给同组同类的面板。 */
+/** 发给同组所有面板、不只同类的（下单面板与图表之间的草稿与改单，图表与运行中心时间带的十字线）；其余只发给同组同类的面板。 */
 export const ACROSS_KINDS: ReadonlySet<LinkMessage['type']> = new Set([
+  'crosshair',
   'priceRangeEnd',
   'priceRangeAsk',
   'priceRange',

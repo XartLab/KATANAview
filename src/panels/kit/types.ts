@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/sources/replay'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from '@katanaview/alerts'
+import type { WatchOffer } from './alerts/watch-offer'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './order/position-accounts'
 import type { Text } from '../../i18n/text'
@@ -118,7 +119,11 @@ export type Layer = {
   collapsed?: boolean
   params?: LayerParams
   script?: string
+  before?: LayerVersion
 } & AgentMark
+
+/** 脚本图层改之前的样子：换脚本、改参数时留一份，回测面板拿它对照，也能切回去。 */
+export type LayerVersion = Pick<Layer, 'script' | 'params'>
 
 /**
  * 由 Agent 做的东西（#712）：面板、图层、分析工具的定义带上是哪个 Agent、什么时候做或最后改的。
@@ -205,7 +210,17 @@ export type PanelAction =
   | { type: 'resetTab'; tab: string }
   /** params：只存与默认值不同的项（例：比较图层的品种）。 */
   | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string }
-  | { type: 'layer'; id: string; hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams }
+  /** script：换掉脚本，图层还是那一层；before: null 是不再留着改之前的那份。 */
+  | {
+      type: 'layer'
+      id: string
+      hidden?: boolean
+      collapsed?: boolean
+      remove?: boolean
+      params?: LayerParams
+      script?: string
+      before?: null
+    }
   /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
   | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
@@ -301,8 +316,8 @@ export type ShellDialog =
       placeChart?: boolean
     }
   | { type: 'unbuilt'; name: string; reference: string }
-  /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */
-  | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string }
+  /** 建提醒（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条；watch 是图上的指标、画线、策略信号（#1991）。 */
+  | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string; watch?: WatchOffer }
 
 /** 面板对话框拿到的属性：params 是 ctx.openPanelDialog(name, params) 传的，每个对话框自己认它要的形状。 */
 export type PanelDialogProps = { ctx: PanelContext; open: boolean; onClose: () => void; params?: unknown }

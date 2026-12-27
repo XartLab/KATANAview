@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Fee } from '@katanaview/ledger'
 import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market/wire/engine'
+import type { CostFill } from './execution-cost'
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
 export type BoardOrder = EngineOrder & { ledgerId?: string }
@@ -14,7 +15,12 @@ export type AuditRow = {
   detail: string
   clientOrderId?: string
   instrumentId?: string
+  /** 台账里是哪个账户、哪个实例的单；单号在别的账户、品种下可能重复。 */
+  accountId?: string
+  instanceId?: string
   trace?: TraceParams
+  /** 订单追踪里的哪一步（下单意图、网关、场所、成交、入账）；引擎自己的记录没有。 */
+  stage?: 'intent' | 'gate' | 'venue' | 'fill' | 'ledger'
 }
 
 // 每次只读一个来源。实例的持仓不随订单聚焦变化。
@@ -22,6 +28,7 @@ export type StrategyInstance = {
   engine: string
   catalogId: string
   catalogVersion: string
+  versionDate?: string
   id: string
   name: string
   account: string
@@ -34,6 +41,8 @@ export type StrategyInstance = {
   fillsTruncated?: boolean
   rawQuantitySymbols?: string[]
   quantityUnits?: ReadonlyMap<string, string>
+  /** 镜像品种的计价币与种类（数量已换成基础数量）：成交没链到台账时算成本用。 */
+  costSpecs?: ReadonlyMap<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>
   pricePlaces?: ReadonlyMap<string, number>
   audit: AuditRow[]
 }
@@ -56,6 +65,10 @@ export type StrategyScope = {
 export type StrategyView = {
   selected: StrategyInstance | null
   scope: StrategyScope
+  /** 成本分析的逐笔输入：整个实例的成交，不随订单筛选缩小。 */
+  costFills: CostFill[]
+  /** 还在事后查下单前的成交价。 */
+  costPending?: boolean
   order: OrderRef | null
   fill: BoardFill | undefined
   symbol: string | null

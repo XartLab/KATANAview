@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { EXAMPLE_SCRIPTS } from '../src/analysis/script/examples'
-import { openPanel } from './support'
+import { FIXED_TIME, backtestSpan, openPanel } from './support'
 
 // A 股脚本扫描与策略报告（#2170）。行情是测试车道里的模拟 A 股（5 只加 1 只北交所；ST 模拟主板 004997 涨跌幅 5%，
 // 2026-02-24、02-25 连续两天收在涨停价，下一个交易日开盘就是涨停价；深主板 004998 在 2025-10-09 一字涨停）。
@@ -129,7 +129,7 @@ test('research-ashare-backtest', async ({ page }) => {
     symbol: ST,
     width: 960,
     height: 540,
-    settings: { timeframe: 'D' },
+    settings: { timeframe: 'D', ...backtestSpan(ST, 'D', Date.UTC(2026, 0, 1), FIXED_TIME) },
     layers: [{ id: 'l1', ref: 'script', hidden: false, script: LIMIT_UP, params: { limit: 5 } }],
     peer: { kind: 'backtest', symbol: null },
   })
@@ -167,15 +167,14 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±10%')
   await expect(rules.getByRole('row', { name: /交收/ })).toContainText('T+1')
 
-  // 绩效页：夏普、买入持有有数；沪深 300 在测试车道里没有这个指数，写明原因、不编数。
-  await report.getByRole('button', { name: '绩效' }).click()
+  // 权益与回撤页下面的指标表：夏普、买入持有有数；沪深 300 在测试车道里没有这个指数，写明原因、不编数。
+  await report.getByRole('button', { name: '权益与回撤' }).click()
   const performance = report.getByRole('table', { name: '绩效' })
   const sharpe = performance.getByRole('row', { name: /^夏普/ })
   await expect(sharpe.getByRole('cell').nth(1)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(2)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(3)).toHaveText('—')
   await expect(report.locator('[data-benchmark="error"]')).toContainText('沪深 300 对照没有出来')
-  await report.getByRole('button', { name: '权益与回撤' }).click()
   await expect(metric(page, 'sharpe')).toHaveText(/\d\.\d{2}/)
   await expect(report.locator('path[data-reference="buyHold"]')).toHaveAttribute('d', /^M[\d.]+ [\d.]+ L/)
   await expect(report.getByRole('group', { name: '概览读数' })).toContainText('年化收益')

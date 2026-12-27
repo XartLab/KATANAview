@@ -93,6 +93,7 @@ import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/paint/flow-client'
 import { createTicketPriceInbox } from '../../src/panels/kit/order/ticket-price'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
+import { waitFor } from '../../src/panels/kit/order/trade-series'
 import { createFlowHost } from '../../src/panels/kit/paint/flow-host'
 import type { FromFlow } from '../../src/panels/kit/paint/flow-protocol'
 import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint/paint-client'
@@ -385,7 +386,11 @@ const flowHost = createFlowHost({
     queueMicrotask(() => {
       for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>)
     }),
-  env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+  env: {
+    clock: () => performance.now(),
+    pause: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    wait: waitFor,
+  },
 })
 const flowPort: FlowPort = {
   postMessage: (message) => flowHost.handle(message),
@@ -589,6 +594,7 @@ const host: PanelHost = {
     shownPanels.push(kind)
     return panels[1]?.kind === kind ? { ok: true, id: panels[1].id } : { ok: true }
   },
+  showAlertOnChart: () => ({ ok: true }),
   askAgent: (text) => {
     askedAgent.push(text)
     return { ok: true }
@@ -967,7 +973,9 @@ function Harness({ init }: { init: PanelInit }) {
       const next = setDrawingSync(drawingStore.state, 'harness', action.mode)
       if (next) drawingStore.setState(() => next)
     }
-    applyOwn(action)
+    // 改设置、换品种也写进工作区存着的那份：别的面板（回测）从那儿读图表的设置，跟应用一样。
+    if (action.type === 'set' || action.type === 'symbol') host.panelAction(init.id, action)
+    else applyOwn(action)
     // 联动组的换品种与 showRange：跟应用的控制器一样，同组别的面板跟着换品种，同组的图收到「摆到这一段」。
     if (action.type === 'symbol' && init.group !== null)
       for (const other of panels)

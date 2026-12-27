@@ -2,6 +2,7 @@
 import type {
   Account,
   AccountSource,
+  MarginMode,
   Order,
   OrderState,
   OrderType,
@@ -84,8 +85,16 @@ export type Message = {
 }
 
 export type GatewayResult =
-  | { ok: true; message?: Message; id?: string; ids?: string[] }
-  | { ok: false; message: Message; code: RejectCode; rule?: string }
+  | {
+      ok: true
+      message?: Message
+      id?: string
+      ids?: string[]
+      /** 全撤（order.cancelAll）：已撤、发给交易所还没确认、没撤成、锁着时留下的保护单，各几张。 */
+      counts?: { canceled: number; requested: number; failed: number; kept: number }
+    }
+  /** ids：几份仓位只办成一部分时，已经发出去的那几张。 */
+  | { ok: false; message: Message; code: RejectCode; rule?: string; ids?: string[] }
 
 export const reject = (code: RejectCode, message: Message, rule?: string): GatewayResult =>
   rule === undefined ? { ok: false, code, message } : { ok: false, code, message, rule }
@@ -104,10 +113,20 @@ export type RawPrint = {
   ask?: number
   /** 这笔成交时的标记价（数据源有才给）；止盈止损选标记价触发时用，没有就按最新价。 */
   mark?: number
+  /** 断开前最后一条标记价，新的一条还没到：不拿来估值，只在算可用保证金、日亏时比谁亏得多。 */
+  oldMark?: number
+  /** 只跟 reference 一起：成交逐笔断开过、新的一笔还没来，这个最新价和买卖一不是现在的。 */
+  oldTrades?: true
+  /** 只当最新价看，不撮合：不是当天的、停牌的报价；回放里是订阅那一刻图上看到的价。 */
+  reference?: true
+  /** 只给下单前预估的副本（account-copy.ts）用：这一笔只撮合这一张单。 */
+  only?: string
 }
 
 /** 回放到的一根已收盘的最细 K 线（按 K 线估算时撮合用，#394）：time 开盘时刻，end 收盘时刻（不含）。 */
 export type RawBar = {
+  /** 只当最新价看，不撮合：订阅那一刻图上看到的价。 */
+  reference?: true
   time: number
   end: number
   open: number
@@ -124,6 +143,12 @@ export type RawBar = {
 export type ReplayFidelity = 'tick' | 'bar'
 
 /**
+ * 撮合用的行情现在怎么样（null 是跟得上）：loading 第一次取数还没回来、不知道有没有；none 回放时刻这里没有成交数据；
+ * failed 取不到，detail 是原因；behind 还在取、落后于回放时刻。
+ */
+export type ReplayFeedState = { state: 'loading' | 'none' | 'behind' } | { state: 'failed'; detail: string } | null
+
+/**
  * 回放场所向外要的东西：现在回放到哪一刻、回放变了通知我、某品种这一段回放能按什么撮合、回放到的逐笔成交或已收盘的 K 线。
  * 不认回放的界面与时钟的实现（#251 会改它们）；应用里的接法在 replay-port.ts。
  */
@@ -134,13 +159,27 @@ export type ReplayPort = {
   subscribe: (listener: () => void) => () => void
   /** 第 session 段回放里某品种在回放到的这一刻有没有逐笔：有是 tick，没有（数据源取不到这么早的）是 bar。 */
   fidelity: (session: number, instrument: string) => ReplayFidelity
-  /** 第 session 段回放里某品种回放到的逐笔成交：按批推，批内升序，从订阅那一刻起不重不漏。返回取消订阅函数。 */
-  tape: (session: number, instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+  /** 只给下单前预估的副本：真账户按 K 线估算，限价单提交时不知道现在的价，都是挂单。 */
+  barCopy?: true
   /**
-   * 第 session 段回放里某品种回放到的已收盘的最细 K 线（按 K 线估算用）：只推收盘不晚于回放时刻的，按批推，批内升序，
-   * 从订阅那一刻起不重不漏。返回取消订阅函数。
+   * 第 session 段回放里某品种的逐笔成交：交 (after, 当下的回放时刻] 之间的，按批推，批内升序，不重不漏。
+   * through 是这一批以后已经交到哪一刻（这一批可以是空的）；只有参考价的那一批不给。返回取消订阅函数。
    */
-  bars: (session: number, instrument: string, onBars: (bars: RawBar[]) => void) => () => void
+  tape: (
+    session: number,
+    instrument: string,
+    onPrints: (prints: RawPrint[], through?: number) => void,
+    onState: (state: ReplayFeedState) => void,
+    after: number,
+  ) => () => void
+  /** 同 tape，交的是已收盘的最细 K 线（按 K 线估算用）：收盘时刻在 (after, 当下的回放时刻] 之间的。 */
+  bars: (
+    session: number,
+    instrument: string,
+    onBars: (bars: RawBar[], through?: number) => void,
+    onState: (state: ReplayFeedState) => void,
+    after: number,
+  ) => () => void
 }
 
 // ---- 场所 ----
@@ -174,10 +213,21 @@ export type VenueOrderIn = {
    */
   reduceOnly?: boolean
   /**
+   * 反手的市价单（模拟盘、回放）：它还在成交时，原来的止盈止损不参与撮合。两边挤在同一笔里都成交的话会多开一份反向仓；
+   * 反手被撤掉以后止盈止损接着生效。
+   */
+  flips?: boolean
+  /**
+   * 交易所现货把撤掉的止盈止损按原样挂回：这张单不单独下，和里面写的一起是一项条件单（两边都有就是二选一）。这张单自己是其中一边。
+   */
+  oco?: NonNullable<VenueOrderIn['bracket']>
+  /**
    * 双向持仓账户里这张单作用在哪条腿上（开多 = buy + long，平多 = sell + long，开空 = sell + short，平空 = buy + short）。
    * 净持仓账户和回放账户是 null / 不给。
    */
   posSide?: 'long' | 'short' | null
+  /** 平仓、反手：这份仓位押在哪种保证金下（同一个合约的全仓、逐仓是两份）。不给就照账户记着的设置。 */
+  marginMode?: MarginMode
   /**
    * 括号单的止盈止损随入场单一起发给交易所（OKX 的 attachAlgoOrds，#407 第 6 条），只在场所声明 nativeBracket 时给：
    * 出场两张单的台账委托号在这里，场所不再对它们单独 submit。
@@ -199,6 +249,14 @@ export type VenueRestoreIn = VenueOrderIn & {
   /** 集合竞价单（#3044）：已经顺延了几次（过程里 deferred 的条数），从哪一刻起算它等的下一次（最后一次顺延或下单的时刻）。 */
   deferrals?: number
   auctionSince?: number
+  /** 从哪一刻之后的行情起撮合它（下单、最后一次改价的时刻）：接回来补退出期间的行情时，早于它的不吃。只有回放给。 */
+  activeFrom?: number
+  /** 同价时的先后（见 Order.queue）。只有回放给。 */
+  queue?: number
+  /** 已经触发过、还没成交完。 */
+  triggered?: true
+  /** 限价单是吃单还是挂着，提交（或改价）时定的（见 Order.crossing）；没有是还没定。 */
+  crossing?: boolean
   /** 接回时判断不了是不是只减仓（顶层的单，找不到下单意图）：false。接回的调用方据此不接、撤掉（#3047 评审）。 */
   reduceOnlyKnown?: boolean
 }
@@ -233,6 +291,14 @@ export type VenueOrderChange = {
   triggerPxType?: TriggerPxType
   /** 交易所给的委托号（场所收到交易所的回执时带上）。 */
   exchangeOrderId?: string
+  /** 改价以后重新排队的时刻（只有回放给，见 Order.activeFrom）。 */
+  activeFrom?: number
+  /** 重新排队后的号（只有回放给，见 Order.queue）。 */
+  queue?: number
+  /** 触发了、还没成交完。 */
+  triggered?: true
+  /** 限价单现在是吃单还是挂着（见 Order.crossing）；null 是改了价、还没定。回放、模拟盘的限价单才有。 */
+  crossing?: boolean | null
   /** 场所把这张单顺延了一次（#3044）：原因，记进委托的过程（deferred）。 */
   deferred?: string
 }
@@ -242,7 +308,30 @@ export type VenueOrderChange = {
  * 异步场所（交易所，网络请求）另有两项：unverified 这些委托发出后没有收到回话，标「待核实」（不自动重发）；
  * settled 这些委托的请求有了结果（回执、被拒、核实完），在途记录可以清了。回放场所不用这两项。
  */
-export type VenueUpdate = { fills: VenueFill[]; orders: VenueOrderChange[]; unverified?: string[]; settled?: string[] }
+export type VenueUpdate = {
+  fills: VenueFill[]
+  orders: VenueOrderChange[]
+  unverified?: string[]
+  settled?: string[]
+  /** 撤单没成的原因：live 是查过了确实还挂着，不写是不知道还在不在、或者不是我们撤掉的。交易所说已经成交的不算，等它的回报。 */
+  cancelFailed?: { orderId: string; why: string; live?: boolean }[]
+  /** 我们发的撤单成了，又查过一次：交易所说这些单确实撤掉了，没有触发、一点没成交。 */
+  cancelConfirmed?: string[]
+}
+
+/** 场所手上一个品种现在的价：最新价、最近一笔带的买一卖一与标记价；没有的是 null。 */
+export type MarketNow = {
+  last: string
+  bid: string | null
+  ask: string | null
+  mark: string | null
+  /** 断线后作废的标记价（RawPrint.oldMark）。 */
+  oldMark?: string | null
+  /** 最新价和买卖一不是现在的（RawPrint.oldTrades）。 */
+  oldTrades?: boolean
+  /** 行情断开了：这个价停在哪一刻；还在走是 null。 */
+  stoppedAt?: number | null
+}
 
 export type AccountVenueConfig = {
   /** 市价单与止损单成交价上加的跳数（买加卖减），第一版默认 0。 */
@@ -269,8 +358,8 @@ export type VenueResult = { ok: true; pending?: true } | { ok: false; code: Reje
  */
 export type PaperFeed = {
   now: () => number
-  /** 按批推，批内升序，从订阅那一刻起不重不漏；返回取消订阅函数。 */
-  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+  /** 按批推，批内升序，从订阅那一刻起不重不漏；行情断开、恢复时 onState 说一声；返回取消订阅函数。 */
+  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => () => void
 }
 
 /**
@@ -373,6 +462,8 @@ export type Venue = {
   readonly amendInPlace?: boolean
   /** 括号单的止盈止损由交易所侧挂（随入场单的 bracket 一起发），网关不对出场单单独 submit。回放场所自己模拟，不声明。 */
   readonly nativeBracket?: boolean
+  /** 单上的 reduceOnly 这个场所真的会执行（触发时最多平到没有仓位）。不声明的，急停不能说它的单只减仓（#1991）。 */
+  readonly reduceOnly?: boolean
   /**
    * 挂着的入场单后挂止盈止损（setBrackets）这个场所怎么接：不给是场所自己认 parentId + link: 'bracket'（回放、模拟盘），
    * 或声明了 nativeBracket 的走 amendBracket；emulate 由网关代管（腿先留在台账，入场单成交才按成交量发只减仓单，二选一由网关收）；
@@ -413,6 +504,8 @@ export type Venue = {
     instrument: string,
     /** 下单的有效期：at_open 的单按它要成交的那一刻（下一个开盘）判时段与 T+1 可卖（#3044）。 */
     tif?: Tif,
+    /** 不算进可卖占用的挂单：平仓时仓位自己的止盈止损（平掉以后才撤）。 */
+    exempt?: ReadonlySet<string>,
   ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
   submit: (order: VenueOrderIn, account: Account) => VenueResult
@@ -431,6 +524,10 @@ export type Venue = {
   watch: (account: Account, instrument: string) => void
   /** 最新价（来自回放到的逐笔）；还没收到逐笔就是 null，不猜。 */
   lastPrice: (account: Account, instrument: string) => string | null
+  /** 手上现在的价（回放、模拟盘给）：标记价有就给，仓位风险先用标记价；交易所场所的 lastPrice 已经是标记价，不给这个。 */
+  marketNow?: (account: Account, instrument: string) => MarketNow | null
+  /** 有品种的价变了（这一批成交已经报过以后才通知）；返回取消订阅函数。 */
+  onPrice?: (listener: (instrument: string) => void) => () => void
   /**
    * 到达价用的行情快照（#1992）：每一种价各带自己的数据时间戳（收到的时刻，毫秒）；没有的是 null。
    * 与 lastPrice 分开：lastPrice 是风控与保证金估算用的参考价（交易所场所可以是标记价），到达价要如实说是哪一种价。

@@ -242,6 +242,8 @@ export function createTencentBoards({
     throw new WireError(
       'invalid_request',
       `腾讯的板块里没有叫「${input}」的（板块名或编号请从 cn.boards 里选，那里不收昨日涨停这类不是题材的）`,
+      // 名字不在它的表里是本来就没有，不是取坏了：格子只写一句，不标红（#3124）。
+      { code: 'source_unsupported', text: `腾讯的板块里没有「${input}」` },
     )
   }
 

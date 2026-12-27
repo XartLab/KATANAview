@@ -117,12 +117,18 @@ export class AddedSeries {
   }
 
   /** 实时更新，规则同主序列；返回有没有收下。 */
-  update(bar: Bar, kind: UpdateKind | undefined, main: readonly Bar[]): boolean {
-    const result = applyBarUpdate(this.raw, bar, kind)
+  update(bar: Bar, kind: UpdateKind | undefined, main: readonly Bar[], back?: number): boolean {
+    const result = applyBarUpdate(this.raw, bar, kind, back)
     if (result.kind === 'ignored') return false
     this.raw = result.bars
     this.realign(main)
     return true
+  }
+
+  /** 拿掉最右边 count 根。 */
+  pop(count: number, main: readonly Bar[]) {
+    this.raw = this.raw.slice(0, -count)
+    this.realign(main)
   }
 
   /** 主序列或自己的数据变了：重新对齐、重推精度。 */

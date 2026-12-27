@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { candleShapes, IntradaySeries } from '@katana-ui/react/cn'
+import { IntradaySeries, MiniKline } from '@katana-ui/react/cn'
 import { Pill } from '@katana-ui/react'
 import type { Bar } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
@@ -7,6 +7,7 @@ import { useSelector } from '@tanstack/react-store'
 import { X } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { loadCardBars } from '../../analysis/adapters/RpsHoverCard'
+import { cnLabelsFor } from '../../analysis/adapters/cn-labels'
 import { cnAmountText } from '../../analysis/format'
 import { barsUpTo, cardCandles } from '../../analysis/rps-card'
 import {
@@ -15,7 +16,10 @@ import {
   intradayPoints,
   peersOf,
   reasonsOf,
+  industryPeers,
+  tradeFacts,
   sealFacts,
+  type DefaultStock,
   type SealFacts,
 } from '../../analysis/stock-rail-model'
 import { sameTheme } from '@katanaview/market/cn-themes'
@@ -30,8 +34,6 @@ import type { BoardThemes } from './use-theme-focus'
 
 // 看板右边的股票栏（#3124）：点了哪只票，这里换成它的日 K、分时、封板、涨停原因和同题材。取不到的写缺什么，不画样本。
 
-const K_W = 296
-const K_H = 104
 /** 分时图的高（像素）：两条线叠着看得开，又能让下面的封板不用滚就看见；起步值，照 1366×768 下看的图定。 */
 const MINUTE_HEIGHT = 96
 const NO_PARAMS = {}
@@ -71,6 +73,7 @@ const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).to
 
 export function StockRail({
   symbol,
+  suggested,
   themes,
   tradeDate,
   overlay,
@@ -82,13 +85,15 @@ export function StockRail({
   themes: BoardThemes
   /** 工具条上选的交易日；没选是空串，看最近一天。 */
   tradeDate: string
+  /** 没点过票、自己带出来的：为什么是它；点过的是 null。 */
+  suggested: DefaultStock | null
   /** 盖在格子上（窗口窄），还是把格子推窄。 */
   overlay: boolean
   onStock: (symbol: string) => void
   onTheme: (name: string) => void
   onClose: () => void
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const { day, tables, tencent, board, focus } = themes
   const own = useMemo(() => ({ symbol }), [symbol])
   const minutes = useBoardDataset('cn.intraday', own)
@@ -97,6 +102,12 @@ export function StockRail({
   const peers = useMemo(() => peersOf(symbol, tables, [tencent, board], focus), [symbol, tables, tencent, board, focus])
   const reasons = useMemo(() => reasonsOf(symbol, tables), [symbol, tables])
   const facts = useMemo(() => sealFacts(symbol, tables.pools), [symbol, tables])
+  const trade = useMemo(() => tradeFacts(symbol, tables.pools), [symbol, tables])
+  // 题材里只有它一只时，列同行业里当天和前一天涨停、炸板、跌停的。
+  const alike = useMemo(
+    () => (peers && peers.list.length > 0 ? null : industryPeers(symbol, tables.pools)),
+    [peers, symbol, tables],
+  )
   const picked = focus.status === 'none' ? '' : focus.name
   // 没取到的各段正文里写了原因，这里补「缺几只」「停在几点」。
   const gaps = (...list: Parameters<typeof gapTexts>[0]) =>
@@ -120,7 +131,6 @@ export function StockRail({
   const move = moveOf(last)
 
   const candles = bars.status === 'ready' ? cardCandles(barsUpTo(bars.daily, day)) : []
-  const shapes = candleShapes(candles, K_W, K_H)
   const barsWhy =
     bars.status === 'loading'
       ? t`正在读取`
@@ -140,6 +150,14 @@ export function StockRail({
           <X aria-hidden="true" />
         </button>
       </header>
+      {suggested && (
+        <p className="kc-stock-rail-why">
+          <b>{suggested.theme ? t`「${suggested.theme}」里最高板` : t`当天最高板`}</b>
+          {suggested.ties > 1
+            ? t`${suggested.streak} 板的有 ${suggested.ties} 只，这只封得最早`
+            : t`${suggested.streak} 板，只有它一只`}
+        </p>
+      )}
       {overlay && (
         <p className="kc-stock-rail-over">
           {t`窗口窄，这一栏盖住了右边的格子`}
@@ -148,21 +166,10 @@ export function StockRail({
       )}
       <div className="kc-stock-rail-body">
         <Part title={candles.length > 0 ? t`日 K · 近 ${candles.length} 根` : t`日 K`}>
-          {shapes ? (
-            <svg
-              className="kc-stock-rail-k"
-              viewBox={`0 0 ${K_W} ${K_H}`}
-              preserveAspectRatio="none"
-              role="img"
-              aria-label={t`${name} 近 ${candles.length} 根日 K`}
-            >
-              {shapes.shapes.map((shape, at) => (
-                <g key={at} className="k-mink-candle" data-tone={shape.tone}>
-                  <line x1={shape.wickX} x2={shape.wickX} y1={shape.wickTop} y2={shape.wickBottom} />
-                  <rect x={shape.bodyX} y={shape.bodyTop} width={shape.bodyWidth} height={shape.bodyHeight} />
-                </g>
-              ))}
-            </svg>
+          {candles.length > 0 ? (
+            <div className="kc-stock-rail-k">
+              <MiniKline candles={candles} movingAverages volume inline labels={cnLabelsFor(i18n.locale).miniK} />
+            </div>
           ) : (
             <Lack>{barsWhy ?? t`这一天和之前都没有日 K`}</Lack>
           )}
@@ -237,10 +244,28 @@ export function StockRail({
           )}
           {gaps([t`涨停原因`, tables.today], [t`前一个交易日的涨停原因`, tables.previous])}
         </Part>
-        <Part title={peers ? t`同题材「${peers.theme}」· 另外 ${peers.list.length} 只` : t`同题材`}>
-          {peers && peers.list.length > 0 ? (
+        {trade && (
+          <Part title={t`成交`}>
+            <dl className="kc-stock-rail-facts">
+              <Fact label={t`行业`} value={trade.industry} />
+              <Fact label={t`成交额`} value={trade.amount === null ? null : cnAmountText(trade.amount)} />
+              <Fact label={t`换手`} value={trade.turnover === null ? null : `${trade.turnover.toFixed(1)}%`} />
+              <Fact label={t`流通市值`} value={trade.float === null ? null : cnAmountText(trade.float)} />
+            </dl>
+          </Part>
+        )}
+        <Part
+          title={
+            alike
+              ? t`同行业「${alike.theme}」· 另外 ${alike.list.length} 只`
+              : peers
+                ? t`同题材「${peers.theme}」· 另外 ${peers.list.length} 只`
+                : t`同题材`
+          }
+        >
+          {(alike ?? peers)?.list.length ? (
             <ul className="kc-stock-rail-peers">
-              {peers.list.map((peer) => {
+              {(alike ?? peers)!.list.map((peer) => {
                 const own = moveOf(peer.change)
                 return (
                   <li key={peer.symbol}>
@@ -276,6 +301,13 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 const Lack = ({ children }: { children: ReactNode }) => <p className="kc-stock-rail-lack">{children}</p>
 
+const Fact = ({ label, value }: { label: string; value: string | null }) => (
+  <div>
+    <dt>{label}</dt>
+    <dd>{value ?? '—'}</dd>
+  </div>
+)
+
 /** 封单、首封、开板、几板：没有的写「—」，下面一句说为什么没有。 */
 function Seal({ facts }: { facts: SealFacts }) {
   const { t } = useLingui()
@@ -289,13 +321,12 @@ function Seal({ facts }: { facts: SealFacts }) {
         ? t`连 ${streak} 个跌停`
         : state === 'missed'
           ? t`昨天 ${streak} 板`
-          : window
-            ? t`${streak} 板（${window.days} 天 ${window.boards} 板）`
-            : streak === 1
-              ? t`首板`
-              : t`${streak} 连板`
+          : streak === 1
+            ? t`首板`
+            : t`${streak} 连板`
   const items: [string, string | null][] = [
     [t`几板`, boards],
+    ...(window ? [[t`几天几板`, t`${window.days} 天 ${window.boards} 板`] as [string, string]] : []),
     [down ? t`跌停封单` : t`封单`, sealAmount === null ? null : cnAmountText(sealAmount)],
     [t`首封`, firstSealedAt === null ? null : beijingClock(firstSealedAt)],
     [t`开板`, opens === null ? null : t`${opens} 次`],
@@ -310,10 +341,7 @@ function Seal({ facts }: { facts: SealFacts }) {
     <>
       <dl className="kc-stock-rail-facts">
         {items.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value ?? '—'}</dd>
-          </div>
+          <Fact key={label} label={label} value={value} />
         ))}
       </dl>
       {why && <Lack>{why}</Lack>}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTradingDay } from '@katanaview/market/rules'
 import type { BacktestResult } from '../../connections/sources/research'
-import type { StrategyRun } from '../kit/order/strategy-runs'
+import type { RunCalendar, StrategyRun } from '../kit/order/strategy-runs'
 import {
   benchmarkCurve,
   buyAndHold,
@@ -32,8 +32,10 @@ export type BenchmarkReading =
 export type Analysis = {
   /** 按 A 股交易日历数一年的期数（R3）。 */
   ashare: boolean
-  /** 是否有日频收益可算日频年化、夏普、索提诺；周线/月线为 false。 */
+  /** 能不能算年化、夏普、索提诺；周线/月线没有日频收益，数据太短（short）放大出来的数没有意义，都是 false。 */
   dailyMetrics: boolean
+  /** 数据不到 2 天。 */
+  short: boolean
   strategy: CurveReading
   buyHold: { curve: number[]; reading: CurveReading } | null
   benchmark: BenchmarkReading
@@ -44,30 +46,34 @@ export type Analysis = {
 }
 
 const DAY = 86_400_000
+/** 不到 2 天的数据不写年化、夏普、索提诺：两天一算年化就能到百分之几百。 */
+const MIN_SPAN = 2 * DAY
 const BEIJING = 8 * 3_600_000
 
-/** R3：一年的期数。ashare 时按那一年的交易日数，否则按有没有周末的 K 线。 */
-export function periodsPerYear(times: readonly number[], ashare: boolean): number {
-  if (ashare) {
-    const year = new Date((times.at(-1) ?? 0) + BEIJING).getUTCFullYear()
+/** R3：一年的期数，按品种的交易日历，不从 K 线猜：A 股数 end 那一年的交易日。 */
+export function periodsPerYear(calendar: RunCalendar, end: number): number {
+  if (calendar === 'cn') {
+    const year = new Date(end + BEIJING).getUTCFullYear()
     let count = 0
     for (let at = Date.UTC(year, 0, 1); at < Date.UTC(year + 1, 0, 1); at += DAY)
       if (isTradingDay(new Date(at).toISOString().slice(0, 10), 'cn')) count++
     return count
   }
-  return times.some((time) => [0, 6].includes(new Date(time).getUTCDay())) ? 365 : 252
+  return calendar === 'always' ? 365 : 252
 }
 
 export function analyze(
-  run: Pick<StrategyRun, 'times' | 'initialCapital' | 'prices' | 'benchmarkSymbol' | 'cadence'>,
+  run: Pick<StrategyRun, 'times' | 'initialCapital' | 'prices' | 'benchmarkSymbol' | 'calendar' | 'cadence'>,
   result: Pick<BacktestResult, 'equity' | 'benchmark'> & {
     trades?: Pick<BacktestResult['trades'][number], 'entryBar' | 'exitBar'>[]
   },
   riskFreePercent: number,
 ): Analysis {
   const ashare = run.benchmarkSymbol !== undefined
-  const dailyMetrics = run.cadence !== 'coarse'
-  const perYear = periodsPerYear(run.times, ashare)
+  const coarse = run.cadence === 'coarse'
+  const short = !coarse && (run.times.at(-1) ?? 0) - (run.times[0] ?? 0) < MIN_SPAN
+  const dailyMetrics = !coarse && !short
+  const perYear = periodsPerYear(run.calendar, run.times.at(-1) ?? 0)
   const initial = run.initialCapital
   const equity = result.equity
   const final = equity.at(-1) ?? initial
@@ -123,6 +129,7 @@ export function analyze(
   return {
     ashare,
     dailyMetrics,
+    short,
     strategy,
     buyHold,
     benchmark,

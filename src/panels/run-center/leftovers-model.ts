@@ -26,7 +26,7 @@ export function leftovers(snapshot: EngineSnapshot, instanceId?: string): Leftov
   return { positions, orders, others }
 }
 
-const ATTENDING = new Set(['running', 'paused', 'entries_stopped'])
+const ATTENDING = new Set(['running', 'paused', 'entries_stopped', 'needs_setup'])
 
 /** 这张单是不是这个仓位的止损：同一实例、同一品种、反方向的止损类挂单。 */
 const protects = (order: EngineOrder, position: EnginePosition) =>

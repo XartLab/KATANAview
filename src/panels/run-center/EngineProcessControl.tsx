@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { engineProcessStore, requestEngineProcess, engineStageText } from '../../connections/service/engine-process'
 import { localService } from '../../connections/service/local-service'
 import { Button } from '../../ui/Button'
@@ -79,6 +79,7 @@ export function EngineProcessView({
   onRetry: () => void
 }) {
   const { t } = useLingui()
+  const cancel = useRef<HTMLButtonElement>(null)
   const [confirming, setConfirming] = useState(false)
   const words: Record<EngineProcessPhase, string> = {
     off: t`进程已关`,
@@ -116,11 +117,12 @@ export function EngineProcessView({
         onOpenChange={setConfirming}
         title={t`关闭引擎进程`}
         description={t`确认关闭引擎进程`}
+        initialFocus={cancel}
         led="warn"
         width={420}
         footer={
           <>
-            <Button onClick={() => setConfirming(false)}>{t`取消`}</Button>
+            <Button ref={cancel} onClick={() => setConfirming(false)}>{t`取消`}</Button>
             <Button
               variant="danger"
               onClick={() => {

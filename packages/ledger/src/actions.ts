@@ -9,6 +9,7 @@ import {
   INTENT_VERDICTS,
   MARGIN_MODES,
   RECONCILE_DIFF_KINDS,
+  RECONCILE_GAP_KINDS,
   RECONCILE_LAYERS,
   RECONCILE_STATUSES,
   SNAPSHOT_REASONS,
@@ -52,10 +53,14 @@ import {
   type VenueBalance,
   type VenueBalances,
   type VenueMeta,
+  type VenuePosition,
+  type VenuePositionRisk,
   type ReconcileDiff,
+  type ReconcileGap,
   type ReconcileLayer,
   type ReconcileRun,
   type ReconcileStatus,
+  type PaperFeeTable,
   type PaperMeta,
   type ReplayMeta,
   type Side,
@@ -68,6 +73,7 @@ import {
   type TripReview,
 } from './types.ts'
 import { at } from './at.ts'
+import type { ExitMark } from './legs.ts'
 
 // 台账的任何修改都是一个 LedgerAction，经 controller.ledgerAction 进来（决策记录 0014，照 0010 的做法）：界面、Agent、导入器、适配器
 // 用同一个入口，校验只写在这里。applyLedgerAction 是纯函数：吃当前快照和动作，吐出要落的记录和结果，不碰存储、不改快照。
@@ -123,6 +129,12 @@ export type OrderInput = {
   stopPrice?: string | null
   /** 止盈止损腿的触发价看哪种价；不给是最新价（不落字段）。 */
   triggerPxType?: TriggerPxType | null
+  /** 只减仓；true 才落字段。 */
+  reduceOnly?: boolean
+  /** 见 Order.exit。 */
+  exit?: ExitMark
+  /** 见 Order.freed；空的不落字段。 */
+  freed?: { id: string; gone?: true }[]
   state: OrderState
   filledQty?: string
   avgPrice?: string | null
@@ -149,6 +161,14 @@ export type OrderPatch = {
   /** 改触发价看哪种价；null 回到最新价。 */
   triggerPxType?: TriggerPxType | null
   endedAt?: number | null
+  /** 见 Order.activeFrom。 */
+  activeFrom?: number
+  /** 见 Order.queue。 */
+  queue?: number
+  /** 见 Order.triggered。 */
+  triggered?: true
+  /** 见 Order.crossing；null 是改了价、要重新定。 */
+  crossing?: boolean | null
   comment?: string
   /** 挂上父单（括号单的出场单、算法单的子单，#1992）：下单时子单先于父单的编号落台账，之后补上；只写一次。 */
   parentId?: string
@@ -156,6 +176,12 @@ export type OrderPatch = {
   exchangeOrderId?: string | null
   /** 场所把这张单顺延了一次（#3044）：写原因，过程里记一步 deferred；不改别的字段。 */
   deferred?: string
+  /** 见 Order.cancelFailed。 */
+  cancelFailed?: string
+  /** 见 Order.freed；空的是处理完了。 */
+  freed?: { id: string; gone?: true }[]
+  /** 见 Order.lostStop。 */
+  lostStop?: string
 }
 
 export type CashflowInput = {
@@ -239,6 +265,8 @@ export type ReconcileRunInput = {
   status: ReconcileStatus
   counts: { ours: number; theirs: number; matched: number }
   diffs?: ReconcileDiff[]
+  gaps?: ReconcileGap[]
+  added?: number
   at: number
   endpoint: string
 }
@@ -269,7 +297,7 @@ export type LedgerAction =
         archived?: boolean
         /** 重新绑定到另一段回放、推进记到的最后一刻、标结束（只由适配器改）。 */
         external?: { provider: string; ref: string }
-        replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'endedAt'>>
+        replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'matchedTo' | 'endedAt'>>
         /** 记（或改）一个品种的保证金模式与杠杆（只由适配器改，决策记录 0026）；一次一个品种，整条替换。 */
         margin?: MarginSetting
         /** 交易所账户的通道状态与对账结果（只由适配器改，只在模拟、实盘账户上；整条替换）。 */
@@ -277,7 +305,10 @@ export type LedgerAction =
         /** 模拟盘的费率与滑点（只由适配器改，只在模拟盘账户上；#3044）：给了的项替换，只影响之后的成交。 */
         paper?: Partial<
           Pick<PaperMeta, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate' | 'slippageBps'>
-        >
+        > & {
+          /** 整张替换；null 是去掉分档，回到单一的 commissionRate。 */
+          fees?: PaperFeeTable | null
+        }
       }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
@@ -511,6 +542,8 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
   }
   const balances = value.balances === undefined || value.balances === null ? null : venueBalancesFrom(value.balances)
   if (balances !== null && isMessage(balances)) return balances
+  const positions = value.positions === undefined ? null : venuePositionsFrom(value.positions)
+  if (value.positions !== undefined && !positions) return bad
   const bit = value.bit === undefined ? null : bitSnapshotFrom(value.bit)
   if (value.bit !== undefined && !bit) return bad
   return {
@@ -520,11 +553,57 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
     hedge: value.hedge,
     mismatch,
     ...(balances ? { balances } : {}),
+    ...(positions ? { positions } : {}),
     ...(bit ? { bit } : {}),
     ...(typeof value.level === 'string' && value.level !== '' && value.level.length <= 16
       ? { level: value.level }
       : {}),
+    ...(isTime(value.checkedTo) ? { checkedTo: value.checkedTo } : {}),
+    ...(value.baseAt === 0 || isTime(value.baseAt) ? { baseAt: value.baseAt } : {}),
+    ...(isTime(value.managedFrom) ? { managedFrom: value.managedFrom } : {}),
   }
+}
+
+/** 交易所给的强平与保证金读数；形状不对是 null。 */
+function venueRiskFrom(value: unknown): VenuePositionRisk | null {
+  if (!isRecord(value)) return null
+  const out = {} as VenuePositionRisk
+  for (const key of ['liquidationPrice', 'marginRatio', 'margin', 'leverage'] as const) {
+    const raw = value[key]
+    const number = typeof raw === 'string' ? normalize(raw) : null
+    if (number === null && raw !== null) return null
+    out[key] = number
+  }
+  for (const key of ['mark', 'distancePercent', 'distanceGap'] as const) {
+    const raw = value[key]
+    if (raw === undefined) continue
+    const number = typeof raw === 'string' ? normalize(raw) : null
+    if (number === null && raw !== null) return null
+    out[key] = number
+  }
+  const level = (['none', 'warn', 'danger', 'reached'] as const).find((item) => item === value.level)
+  if (value.level !== undefined && level === undefined) return null
+  if (level !== undefined) out.level = level
+  return out
+}
+
+/** 交易所报的合约仓位；形状不对是 null。 */
+function venuePositionsFrom(value: unknown): VenuePosition[] | null {
+  if (!Array.isArray(value) || value.length > MAX_ROWS) return null
+  const rows: VenuePosition[] = []
+  for (const entry of value) {
+    if (!isRecord(entry)) return null
+    const instrument = text(entry.instrument, MAX_ID)
+    const qty = normalize(entry.qty)
+    const avgPrice = entry.avgPrice === null ? null : normalize(entry.avgPrice)
+    const { mode, leg } = entry
+    if (!instrument || qty === null || (avgPrice === null && entry.avgPrice !== null)) return null
+    if ((mode !== 'cross' && mode !== 'isolated') || (leg !== 'net' && leg !== 'long' && leg !== 'short')) return null
+    const risk = entry.risk === undefined ? undefined : venueRiskFrom(entry.risk)
+    if (risk === null) return null
+    rows.push({ instrument, mode, leg, qty, avgPrice, ...(risk ? { risk } : {}) })
+  }
+  return rows
 }
 
 /** 交易所余额快照：形状不对返回原因。币种数有上限（一个账户不会有几百个币种）。 */
@@ -587,6 +666,8 @@ function replayMetaFrom(value: unknown): ReplayMeta | Message {
     return /*i18n*/ { id: 'ledger.replay.badTimes', message: 'replay 的起点、最后一刻要是时间' }
   if (value.endedAt !== null && !isTime(value.endedAt))
     return /*i18n*/ { id: 'ledger.replay.badEndedAt', message: 'replay.endedAt 要是时间或 null' }
+  if (value.matchedTo !== undefined && !(isRecord(value.matchedTo) && Object.values(value.matchedTo).every(isTime)))
+    return /*i18n*/ { id: 'ledger.replay.badMatchedTo', message: 'replay.matchedTo 要是品种到时间的表' }
   const slippage = value.slippageTicks
   if (typeof slippage !== 'number' || !Number.isInteger(slippage) || slippage < 0 || slippage > 100)
     return /*i18n*/ { id: 'ledger.replay.badSlippage', message: 'replay.slippageTicks 是 0 到 100 的整数' }
@@ -600,8 +681,22 @@ function replayMetaFrom(value: unknown): ReplayMeta | Message {
     limitTouchFills: value.limitTouchFills === true,
     ...(value.fidelity === 'bar' ? { fidelity: 'bar' as const } : {}),
     lastTime: value.lastTime,
+    ...(value.matchedTo === undefined ? {} : { matchedTo: { ...(value.matchedTo as Record<string, number>) } }),
     endedAt: value.endedAt === null ? null : (value.endedAt as number),
   }
+}
+
+/** 四档佣金率；形状不对、是负数返回 null。 */
+function paperFeesFrom(value: unknown): PaperFeeTable | null {
+  if (!isRecord(value)) return null
+  const pair = (input: unknown) => {
+    if (!isRecord(input)) return null
+    const [maker, taker] = [input.maker, input.taker].map((x) => (typeof x === 'string' ? normalize(x) : null))
+    return maker && taker && Number(maker) >= 0 && Number(taker) >= 0 ? { maker, taker } : null
+  }
+  const spot = pair(value.spot)
+  const perp = pair(value.perp)
+  return spot && perp ? { spot, perp } : null
 }
 
 /** 模拟盘账户的设置：形状不对返回原因。 */
@@ -626,6 +721,8 @@ function paperMetaFrom(value: unknown): PaperMeta | Message {
     return bad
   if (!(Number(initialCash) > 0) || [commissionRate, commissionMin, stampRate, transferRate].some((x) => Number(x) < 0))
     return bad
+  const fees = value.fees === undefined || value.fees === null ? undefined : paperFeesFrom(value.fees)
+  if (fees === null) return bad
   const resets = value.resets === undefined ? 0 : value.resets
   if (typeof resets !== 'number' || !Number.isInteger(resets) || resets < 0) return bad
   const lastResetAt = value.lastResetAt === undefined || value.lastResetAt === null ? null : value.lastResetAt
@@ -638,6 +735,7 @@ function paperMetaFrom(value: unknown): PaperMeta | Message {
     stampRate,
     transferRate,
     ...(slippageBps !== undefined ? { slippageBps } : {}),
+    ...(fees ? { fees } : {}),
     resets,
     lastResetAt,
   }
@@ -1097,6 +1195,24 @@ function addTrades(
   )
 }
 
+/** 不是出场单的标记是 undefined。 */
+function exitOf(value: unknown): ExitMark | undefined {
+  const mark = value as ExitMark | null
+  return (mark?.leg === 'takeProfit' || mark?.leg === 'stopLoss') && typeof mark.protection === 'boolean'
+    ? { leg: mark.leg, protection: mark.protection }
+    : undefined
+}
+
+/** 不是委托号的列表就是 null。 */
+function freedOf(value: unknown): NonNullable<Order['freed']> | null {
+  if (!Array.isArray(value)) return null
+  const items = (value as ({ id?: unknown; gone?: unknown } | null)[]).map((item) => {
+    const id = text(item?.id, MAX_ID)
+    return id === null ? null : { id, ...(item?.gone === true ? { gone: true as const } : {}) }
+  })
+  return items.every((item) => item !== null) ? items : null
+}
+
 function parseOrder(
   input: unknown,
   where: Message,
@@ -1188,6 +1304,26 @@ function parseOrder(
       message: '{where}：triggerPxType 是 {list}',
       values: { where, list: TRIGGER_PX_TYPES.join(', ') },
     }
+  if (input.reduceOnly !== undefined && typeof input.reduceOnly !== 'boolean')
+    return /*i18n*/ {
+      id: 'ledger.order.badReduceOnly',
+      message: '{where}：reduceOnly 是 true 或 false',
+      values: { where },
+    }
+  const exit = input.exit === undefined ? null : exitOf(input.exit)
+  if (exit === undefined)
+    return /*i18n*/ {
+      id: 'ledger.order.badExit',
+      message: '{where}：exit 要写明是止盈还是止损、是不是保护单',
+      values: { where },
+    }
+  const freed = input.freed === undefined ? [] : freedOf(input.freed)
+  if (freed === null)
+    return /*i18n*/ {
+      id: 'ledger.order.badFreed',
+      message: '{where}：freed 是委托号的列表',
+      values: { where },
+    }
   if (intentId !== null && !data.intents.has(intentId))
     return /*i18n*/ {
       id: 'ledger.order.unknownIntent',
@@ -1200,6 +1336,9 @@ function parseOrder(
     ...(clientId !== null ? { clientId } : {}),
     ...(parentId !== null ? { parentId } : {}),
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
+    ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),
+    ...(exit ? { exit } : {}),
+    ...(freed.length > 0 ? { freed } : {}),
     instrument,
     side: input.side,
     type: input.type as OrderType,
@@ -1342,7 +1481,9 @@ function updateOrders(
     if (!account) return fail(/*i18n*/ { id: 'ledger.order.accountMissing', message: '订单所属的账户不存在' })
     const denied = writeDenied(account, ctx.origin)
     if (denied) return fail(denied)
-    if (TERMINAL_ORDER_STATES.includes(order.state))
+    // 现货平仓单结束以后才处理当时撤掉的止盈止损：只许记这两项
+    const aftermath = Object.keys(entry.patch).every((key) => key === 'freed' || key === 'lostStop')
+    if (TERMINAL_ORDER_STATES.includes(order.state) && !aftermath)
       return fail(
         /*i18n*/ {
           id: 'ledger.order.alreadyEnded',
@@ -1405,6 +1546,37 @@ function updateOrders(
       if (comment === undefined)
         return fail(/*i18n*/ { id: 'ledger.update.commentTooLong', message: 'comment 不超过 500 字' })
       next.comment = comment ?? ''
+    }
+    if (patch.cancelFailed !== undefined) {
+      const why = optText(patch.cancelFailed, MAX_NOTE)
+      if (why == null)
+        return fail(/*i18n*/ { id: 'ledger.update.badCancelFailed', message: 'cancelFailed 是不超过 500 字的原因' })
+      next.cancelFailed = why
+    }
+    if (patch.activeFrom !== undefined) {
+      if (!isTime(patch.activeFrom))
+        return fail(/*i18n*/ { id: 'ledger.update.badActiveFrom', message: 'activeFrom 要是时间' })
+      next.activeFrom = patch.activeFrom
+    }
+    if (patch.queue !== undefined) {
+      if (!Number.isSafeInteger(patch.queue) || (patch.queue as number) < 1)
+        return fail(/*i18n*/ { id: 'ledger.update.badQueue', message: 'queue 要是正整数' })
+      next.queue = patch.queue as number
+    }
+    if (patch.triggered === true) next.triggered = true
+    if (typeof patch.crossing === 'boolean') next.crossing = patch.crossing
+    else if (patch.crossing === null) delete next.crossing
+    if (patch.lostStop !== undefined) {
+      const why = optText(patch.lostStop, MAX_NOTE)
+      if (why == null)
+        return fail(/*i18n*/ { id: 'ledger.update.badLostStop', message: 'lostStop 是不超过 500 字的原因' })
+      next.lostStop = why
+    }
+    if (patch.freed !== undefined) {
+      const freed = freedOf(patch.freed)
+      if (freed === null) return fail(/*i18n*/ { id: 'ledger.update.badFreed', message: 'freed 是委托号的列表' })
+      if (freed.length > 0) next.freed = freed
+      else delete next.freed
     }
     if (patch.exchangeOrderId !== undefined) {
       const ref = patch.exchangeOrderId === null ? null : text(patch.exchangeOrderId, MAX_ID + 8)
@@ -2100,12 +2272,54 @@ function runFrom(input: unknown, where: Message, now: number): RunFields | Messa
     status: input.status as ReconcileStatus,
     counts: input.counts as RunFields['counts'],
     diffs: (input.diffs === undefined ? [] : input.diffs) as ReconcileDiff[],
+    ...(input.gaps === undefined ? {} : { gaps: input.gaps as ReconcileGap[] }),
+    ...(input.added === undefined ? {} : { added: input.added as number }),
     at: input.at,
     endpoint,
   }
   const bad = runConsistency(run)
   return bad ? within(where, bad) : run
 }
+
+const textOrNull = (value: unknown) => value === null || (typeof value === 'string' && value.length <= MAX_NOTE)
+
+/** 差异的可选明细（成交、币种、原因）：没有就算对。 */
+function diffDetailOk({ trade, currency, reason }: ReconcileDiff): boolean {
+  const tradeOk =
+    trade === undefined ||
+    (isRecord(trade) &&
+      !!text(trade.instrument, MAX_ID) &&
+      (trade.side === 'buy' || trade.side === 'sell') &&
+      normalize(trade.qty) !== null &&
+      normalize(trade.price) !== null &&
+      isTime(trade.time) &&
+      textOrNull(trade.orderId) &&
+      (trade.fee === undefined ||
+        trade.fee === null ||
+        (isRecord(trade.fee) && normalize(trade.fee.amount) !== null && !!text(trade.fee.currency, MAX_ID))))
+  const currencyOk =
+    currency === undefined || (isRecord(currency) && textOrNull(currency.ours) && textOrNull(currency.theirs))
+  return tradeOk && currencyOk && (reason === undefined || isMessage(reason))
+}
+
+const gapsOk = (gaps: unknown): boolean =>
+  gaps === undefined ||
+  (Array.isArray(gaps) &&
+    gaps.length <= RECONCILE_GAP_KINDS.length &&
+    gaps.every(
+      (gap) =>
+        isRecord(gap) &&
+        RECONCILE_GAP_KINDS.includes(gap.kind as ReconcileGap['kind']) &&
+        isCount(gap.count) &&
+        (gap.kind === 'unread'
+          ? isTime(gap.from) && gap.to === undefined
+          : (gap.from === undefined) === (gap.to === undefined)) &&
+        (gap.kind !== 'window' || gap.to !== undefined) &&
+        (gap.to === undefined || (isTime(gap.from) && isTime(gap.to) && gap.from < gap.to)) &&
+        (gap.instruments === undefined ||
+          (Array.isArray(gap.instruments) && gap.instruments.every((item) => !!text(item, MAX_ID)))) &&
+        (gap.fills === undefined || (Array.isArray(gap.fills) && gap.fills.every((item) => !!text(item, MAX_ID)))),
+    ))
 
 export function runConsistency(run: RunFields): Message | null {
   if (!RECONCILE_STATUSES.includes(run.status))
@@ -2139,7 +2353,13 @@ export function runConsistency(run: RunFields): Message | null {
           message: '差异的 {key} 要是字符串或 null',
           values: { key },
         }
+    if (!diffDetailOk(diff))
+      return /*i18n*/ { id: 'ledger.reconcile.badDiffDetail', message: '差异里的成交、币种或原因不合法' }
   }
+  if (!gapsOk(run.gaps) || (run.added !== undefined && !isCount(run.added)))
+    return /*i18n*/ { id: 'ledger.reconcile.badGaps', message: 'gaps 要写没核全的原因和笔数，added 是非负整数' }
+  if (run.status !== 'incomplete' && run.gaps?.length)
+    return /*i18n*/ { id: 'ledger.reconcile.gapsNeedIncomplete', message: '有没核全的原因时 status 是 incomplete' }
   // 窗口超出保留期时记 incomplete，不记 ok：ok 必须真的对上，diff 必须有差异可查
   if (run.status === 'ok' && run.diffs.length > 0)
     return /*i18n*/ { id: 'ledger.reconcile.okHasDiffs', message: 'status 是 ok 就不该有差异' }
@@ -2623,7 +2843,7 @@ export function applyLedgerAction(
           return fail(
             /*i18n*/ { id: 'ledger.account.paperByAdapter', message: '模拟盘的设置只由适配器记在模拟盘账户上' },
           )
-        const { commissionRate, commissionMin, stampRate, transferRate, slippageBps } = patch.paper
+        const { commissionRate, commissionMin, stampRate, transferRate, slippageBps, fees } = patch.paper
         const merged = paperMetaFrom({
           ...account.paper,
           ...(commissionRate !== undefined ? { commissionRate } : {}),
@@ -2631,6 +2851,7 @@ export function applyLedgerAction(
           ...(stampRate !== undefined ? { stampRate } : {}),
           ...(transferRate !== undefined ? { transferRate } : {}),
           ...(slippageBps !== undefined ? { slippageBps } : {}),
+          ...(fees !== undefined ? { fees } : {}),
         })
         if (isMessage(merged)) return fail(merged)
         next.paper = merged

@@ -37,7 +37,15 @@ import { dragonTigerDayRows, dragonTigerStockRows, firstRows } from '@katanaview
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { createArchive, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
-import { closeOf, outsideDirectory, outsideNote, PoolUnavailableError, stockRef, tradeDate } from './pools.ts'
+import {
+  closeOf,
+  outsideDirectory,
+  outsideNote,
+  PoolUnavailableError,
+  PreparingError,
+  stockRef,
+  tradeDate,
+} from './pools.ts'
 
 export const EASTMONEY_DATACENTER_URL = 'https://datacenter-web.eastmoney.com/api/data/v1/get'
 
@@ -436,10 +444,10 @@ export function createDragonTiger(provider: Provider, options: DragonTigerOption
           if (draft) resolve(draft.table)
           else
             reject(
-              new PoolUnavailableError(
-                'not_ready',
-                `席位正在一只一只取，取到 ${job.count.done} / ${job.count.total} 只`,
-              ),
+              new PreparingError(`席位正在一只一只取，取到 ${job.count.done} / ${job.count.total} 只`, {
+                done: job.count.done,
+                total: job.count.total || null,
+              }),
             )
         }, options.patience ?? SEATS_PATIENCE)
       })

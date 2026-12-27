@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { chart, setConfirmAbove } from './app'
-import { addPanelInDepthCell, connectOkx, expect, openApp, pickBtcPerp, test } from './okx'
+import { addPanelInDepthCell, connectOkx, expect, openApp, openDefaultPerp, test } from './okx'
 
 // J07 管仓与对账（docs/product/journeys.md，产品稿场景 3、4、5）：参考 ATAS、OKX。
 // 整个应用连一个真的服务进程（KATANA_OKX=fake、带数据目录）和测试进程里的假 OKX，装配见 ./okx.ts。
@@ -45,10 +45,8 @@ test('J07 管仓与对账', async ({ page, rig }) => {
 
   await test.step('1. 买 10 个单位、成交 4 个：持仓 +4、在途 6，各个面板显示一致（场景 3）。', async () => {
     await openApp(page)
-    await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    await openDefaultPerp(page)
     await connectOkx(page)
-    await pickBtcPerp(page)
     await addPanelInDepthCell(page, '下单面板')
     // 限价 59,000 买 10 张，随单带止损 58,000 与止盈 62,000
     await setConfirmAbove(page, '100')
@@ -137,15 +135,16 @@ test('J07 管仓与对账', async ({ page, rig }) => {
         .first(),
     ).toContainText('多 0.04')
 
-    // 平仓：确认框写明按市价平掉这条仓位、同时撤掉这个品种还挂着的 2 张保护单（撤单并平仓就是这一个动作）
+    // 平仓：确认框写明按市价平掉这条仓位、同时撤掉这一份还挂着的保护单（两张记录，OKX 上是一张）（撤单并平仓就是这一个动作）
     await page.getByRole('tab', { name: /^账户/ }).click()
     await account.getByRole('tab', { name: '仓位 1', exact: true }).click()
     await page.keyboard.press('Alt+Enter')
-    await account.getByRole('button', { name: '平仓 BTCUSDT.P 多' }).click()
+    await account.getByRole('button', { name: '平仓 BTCUSDT.P 全仓 多' }).click()
     const close = page.getByRole('dialog', { name: '平仓' })
     await expect(close).toContainText('按市价平掉下面的仓位')
-    await expect(close).toContainText('BTCUSDT.P · 多 0.04 @ 59,000.0')
-    await expect(close).toContainText('同时撤 2 张挂单')
+    await expect(close).toContainText('BTCUSDT.P · 全仓 多 0.04 @ 59,000.0')
+    // 止盈和止损在 OKX 是同一张单，两个触发价都写出来
+    await expect(close.getByRole('list', { name: '会撤的挂单' })).toHaveText(/^卖 0\.04 @ [\d,.]+ \/ [\d,.]+ 止盈止损$/)
     await close.getByRole('button', { name: '平仓', exact: true }).click()
     await expect(close).toHaveCount(0)
     // 结果：一张只减仓的市价卖单成交，仓位没了，两张保护单都成了「已撤」
@@ -190,6 +189,36 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     // 两张单的数量在表里各只有一行
     await expect(orderRows().filter({ hasText: '59,500.0' })).toHaveCount(1)
     await expect(orderRows().filter({ hasText: '59,400.0' })).toHaveCount(1)
+  })
+
+  await test.step('5. 重连后核对成交和手续费：一致只占一行；一笔错费、一笔漏记正好两条差异，点得回原委托。', async () => {
+    const line = account.getByRole('status').filter({ hasText: '重连核对' })
+    await expect(line).toContainText('成交和手续费与交易所一致')
+    await expect(line.getByRole('button')).toHaveCount(0)
+
+    // 一张 2 张的买单：成交 1 张，推送说手续费 0.1、成交接口说 0.25；断线时又成交 1 张，价格不在最小价位上，台账不收
+    const okx = rig.fake.account
+    okx.placeOrder({ ordId: 'O-CHECK', instId: 'BTC-USDT-SWAP', px: '59600', sz: '2' })
+    okx.fill('O-CHECK', { tradeId: 'CHECK-FEE', px: '59600', sz: '1', rest: { fee: '-0.25' } })
+    await expect(orderRows().filter({ hasText: '59,600.0' })).toContainText('部分成交')
+    okx.fill('O-CHECK', { tradeId: 'CHECK-LOST', px: '59600.05', sz: '1' }, { push: false })
+    rig.fake.dropSockets()
+    await expect(line).toContainText('2 处和交易所对不上')
+    await line.getByRole('button', { name: '看差异' }).click()
+    const check = page.getByRole('dialog', { name: '成交核对' })
+    const rows = check.getByRole('table', { name: '成交差异' }).getByRole('row').filter({ hasText: 'BTCUSDT.P' })
+    await expect(rows).toHaveCount(2)
+    const fee = rows.filter({ hasText: '手续费' })
+    for (const text of ['0.1 USDT', '0.25 USDT', '少记 0.15 USDT']) await expect(fee).toContainText(text)
+    await expect(rows.filter({ hasText: '漏记 0.01' })).toContainText('买入 0.01 @ 59,600.05')
+    await expect(check).toContainText('价格 59600.05 不是最小价位 0.1 的整数倍')
+    await fee.getByRole('button', { name: '查看 BTCUSDT.P 的原委托' }).click()
+    const trace = page.getByRole('dialog', { name: '订单追踪' })
+    await expect(trace).toContainText('买入限价 0.02')
+    await trace.getByRole('button', { name: '关闭', exact: true }).last().click()
+    await expect(trace).toHaveCount(0)
+    await expect(rows).toHaveCount(2)
+    await check.getByRole('button', { name: '关闭', exact: true }).last().click()
   })
 })
 

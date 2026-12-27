@@ -64,7 +64,12 @@ export function usePaperChart(
 ) {
   const root = useRef<HTMLDivElement>(null)
   const [limit, setLimit] = useState(last)
-  if (limit === null && last !== null) setLimit(last)
+  // 自动填进去的那个价：断流时跟着撤掉（人改过的留着），恢复后填新的
+  const [seed, setSeed] = useState(last)
+  if (limit === null && last !== null) {
+    setLimit(last)
+    setSeed(last)
+  } else if (last === null && limit !== null && limit === seed) setLimit(null)
   const price = limit ?? ''
   const [fields, setFields] = useState<ReturnType<typeof readPaperFields>>(null)
   const refresh = useEffectEvent(() => {
@@ -123,7 +128,7 @@ export function usePaperChart(
     setSent(null)
     setLimit(value)
   }
-  return { root, price, conflict, onPriceChange: setLimit, quoteLimit, edit, decide, submitted: dismiss }
+  return { root, fields, price, conflict, onPriceChange: setLimit, quoteLimit, edit, decide, submitted: dismiss }
 }
 
 /** 只约束新开单的提交，拖动可继续。持仓保护按触发参考价校验，与开仓成本无关。 */

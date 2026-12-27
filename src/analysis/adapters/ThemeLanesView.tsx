@@ -141,7 +141,7 @@ export function ThemeLanesView({ lanes, total, empty, stale, day, end, onStock, 
         <p className="kc-tl-say" data-moved={at !== null || undefined} data-testid="theme-lanes-say">
           <b>{clockOfPull(m)}</b>
           <span data-now="">
-            {t`封过板`}{' '}
+            {t`封住`}{' '}
             <strong>
               <PulledNumber text={String(sealed)} value={sealed} pulled={at !== null} />
             </strong>{' '}

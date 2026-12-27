@@ -22,8 +22,14 @@ import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { Tooltip } from '../ui/Tooltip'
 import { tabLabels, useWorkspaceStrip } from './workspace/workspace-strip'
 import { matchHotkey } from '../hotkeys/match'
-import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './settings/keyboard-wizard'
-import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
+import {
+  alertChartTarget,
+  focusedPanelOwnsTyping,
+  openSymbolDetails,
+  wizardKey,
+  wizardTarget,
+} from './settings/keyboard-wizard'
+import { agentReady, askAgent, focusAgentInput, isAskAgentKey, isTextEntry } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import { createCatalogHostStore } from '../panels/catalog-host'
@@ -49,6 +55,7 @@ import { AlertToasts } from './alerts/AlertToasts'
 import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
+import { ReplayOrderDialog } from './ReplayOrderDialog'
 import { SaveTemplateDialog } from './workspace/SaveTemplateDialog'
 import { TemplateLibraryDialog } from './workspace/TemplateLibraryDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
@@ -56,6 +63,7 @@ import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
 import { WorkspaceTour } from './workspace/WorkspaceTour'
 import { InspectContextMenu } from './menus/InspectContextMenu'
+import { DayBoardButton } from './menus/DayBoardButton'
 import { PinnedTools } from './menus/PinnedTools'
 import { LocalServiceStatus } from './connections/LocalServiceStatus'
 import { PreferredVenues } from '../connections/connect/connection-capabilities'
@@ -72,6 +80,7 @@ import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
 import { usePendingExpiry } from './agents/use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
+import { GlobalEstop } from './GlobalEstop'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
@@ -183,6 +192,31 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         event.preventDefault()
         askAgent(controller, showDialog, null)
         return
+      }
+      // Alt+A 在现价添加提醒：焦点在图里时图自己办过了（preventDefault）；刚打开页面、没点过图时落到这里，对当前这张图生效。
+      // 输入框、对话框、菜单里不抢键。
+      if (
+        !event.defaultPrevented &&
+        workspace &&
+        dialog === null &&
+        !quickSearch &&
+        !quickMenu &&
+        !managerOpen &&
+        matchHotkey(event, ['chart']) === 'chart.addAlert' &&
+        !isTextEntry(event.target) &&
+        !(event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+      ) {
+        const chart = alertChartTarget(workspace)
+        if (chart?.symbol) {
+          event.preventDefault()
+          const { id, symbol } = chart
+          // 图表那一包是懒加载的：用到才取，现价从图上最后一根读
+          void import('../panels/chart/LiveChart').then(({ chartLastPrice }) => {
+            const price = chartLastPrice(id)
+            showDialog({ type: 'alert', symbol, ...(price != null ? { price } : {}) })
+          })
+          return
+        }
       }
       // 布局的撤销、重做（#2278）：焦点不在图表、输入框、菜单、对话框里时，撤的是当前工作区的布局（见 layout-keys.ts）。
       const layoutStep = layoutKeyStep(event)
@@ -560,6 +594,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             opener={quickOpener}
           />
         </nav>
+        <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
         <PinnedTools
           pinned={workspace.pinned}
           onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
@@ -575,6 +610,10 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
+        <GlobalEstop
+          controller={controller}
+          onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
+        />
       </header>
       <TrialBar controller={controller} />
       <WatchlistSubscriptions controller={controller} workspace={workspace} />
@@ -654,6 +693,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         }}
       />
       <AlertToasts controller={controller} />
+      <ReplayOrderDialog controller={controller} />
       <ReplayResultDialog
         execution={controller.execution}
         ledger={controller.ledger}

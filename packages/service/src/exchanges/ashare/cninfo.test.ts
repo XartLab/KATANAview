@@ -239,6 +239,6 @@ describe('巨潮公告的取数', () => {
   it('重点资讯等不到第一页：报没取到，不当成没有公告', async () => {
     const { provider } = stub(minutes(40, NOW), ['12-04:1'])
     const cninfo = createCninfo(provider, { now: () => NOW, firstWaitMs: 10 })
-    await expect(cninfo.latest()).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+    await expect(cninfo.latest()).rejects.toMatchObject({ reason: { code: 'preparing' } })
   })
 })

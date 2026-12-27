@@ -166,7 +166,7 @@ export function createAshareUniverse(): AshareUniverse {
     const row = day(date)[index]!
     const count = minuteCount(date, now)
     const live = partial(ref, date, count)
-    return quoteOf(row, count === 0, live)
+    return { ...quoteOf(row, count === 0, live), quoteTime: Math.min(now, beijing(date, '15:00')) }
   }
 
   function quoteOf(

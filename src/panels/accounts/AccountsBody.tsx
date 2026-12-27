@@ -1,19 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { ReactNode } from 'react'
-import type { Account } from '@katanaview/ledger'
+import { useCallback, useState, type ReactNode } from 'react'
+import type { Account, Ledger } from '@katanaview/ledger'
 import { Tag } from '@katana-ui/react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
+import { TableDensityContext } from '../../analysis/adapters/density'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import { DataTable } from '../kit/table/DataTable'
+import { useShortPanel } from '../kit/use-short-panel'
 import type { PanelContext } from '../kit/types'
 import { AccountBadge } from '../ledger-tables/AccountBadge'
 import { LedgerFrame } from '../ledger-tables/LedgerFrame'
 import { NoAccounts } from '../ledger-tables/NoAccounts'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { accountColumns } from './accounts-columns'
 import { AccountPanel } from './AccountPanel'
+import { FillCheckLine } from './FillCheckLine'
+import { latestCheck } from './fill-check'
 import { useAccountData } from './use-account-data'
 import '../../styles/ledger-accounts.css'
 
@@ -27,9 +32,16 @@ export function AccountsBody({
   risk?: (accountId: string) => ReactNode
 }) {
   const { t } = useLingui()
+  // 矮面板（默认布局里图表下面约 230px）：表用最紧的一档行高，说明行收窄；样式的容器查询同一条界线
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
+  const short = useShortPanel(panel)
   const privacy = ctx.settings.privacy === true
   const list = ctx.settings.accountList === true
-  const { account, accounts, rows, details, fills, follow } = useAccountData(ctx.settings.account, list, privacy)
+  const { account, accounts, rows, details, fills, engine, follow } = useAccountData(
+    ctx.settings.account,
+    list,
+    privacy,
+  )
   const showList = (value: boolean) => ctx.dispatch({ type: 'set', key: 'accountList', value })
   const names = new Set(accounts.map((item) => item.name))
   // Radix 的空串代表未选择。跟随项只清除本面板的固定账户，不能切换交易目标。
@@ -66,7 +78,13 @@ export function AccountsBody({
       <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
     </>
   )
-  const warnings = list ? rows.filter((row) => row.hedge && !row.archived) : account?.venue?.hedge ? [account] : []
+  const accountId = account?.id
+  const check = useLedgerRead(
+    useCallback((ledger: Ledger) => (accountId ? latestCheck(ledger, accountId) : null), [accountId]),
+  )
+  // 核对那一行已经说了双向持仓不核对，就不再重复一行
+  const hedged = account?.venue?.hedge && !(details && check) ? [account] : []
+  const warnings = list ? rows.filter((row) => row.hedge && !row.archived) : hedged
   return (
     <LedgerFrame
       ctx={ctx}
@@ -98,32 +116,36 @@ export function AccountsBody({
           />
         </>
       ) : (
-        <div className="kc-account-panel">
-          {!details && <div className="kc-account-switch">{controls}</div>}
-          {!!account?.venue?.mismatch.length && (
-            <p className="kc-lt-note is-warn" role="status">{t`持仓与交易所不符，以交易所为准`}</p>
-          )}
-          {!account ? (
-            <p role="status" className="k-pos-empty">
-              {ctx.settings.account ? t`所选账户暂不可用，请切换账户` : t`请选择要查看的账户`}
-            </p>
-          ) : details ? (
-            <AccountPanel
-              key={account.id}
-              account={account}
-              controls={controls}
-              ctx={ctx}
-              details={details}
-              fills={fills}
-              journal={journal && (() => journal(account.id))}
-              risk={risk && (() => risk(account.id))}
-            />
-          ) : (
-            <p role="status" className="k-pos-empty">
-              {t`隐私模式`} · ••••
-            </p>
-          )}
-        </div>
+        <TableDensityContext value={short ? 'compact' : 'default'}>
+          <div className="kc-account-panel" ref={setPanel}>
+            {!details && <div className="kc-account-switch">{controls}</div>}
+            {details && check && <FillCheckLine ctx={ctx} run={check} />}
+            {!!account?.venue?.mismatch.length && (
+              <p className="kc-lt-note is-warn" role="status">{t`持仓与交易所不符，以交易所为准`}</p>
+            )}
+            {!account ? (
+              <p role="status" className="k-pos-empty">
+                {ctx.settings.account ? t`所选账户暂不可用，请切换账户` : t`请选择要查看的账户`}
+              </p>
+            ) : details ? (
+              <AccountPanel
+                engine={engine}
+                key={account.id}
+                account={account}
+                controls={controls}
+                ctx={ctx}
+                details={details}
+                fills={fills}
+                journal={journal && (() => journal(account.id))}
+                risk={risk && (() => risk(account.id))}
+              />
+            ) : (
+              <p role="status" className="k-pos-empty">
+                {t`隐私模式`} · ••••
+              </p>
+            )}
+          </div>
+        </TableDensityContext>
       )}
     </LedgerFrame>
   )

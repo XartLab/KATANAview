@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**The Trade Journal now fits a short account panel.** When the panel is short, the page tabs and a single Filter button share one row (the filters open in a popover, with a count of active ones and a one-click clear), rows use the tight density, and the footer hint collapses into a "?" hover. The Trips table puts money first (symbol, side, quantity, net P&L, then times and prices), and hides the Account column when there is only one account. The Fills, Orders and Stats pages of the account panel tighten the same way'
+time: 2026-12-27T09:15:00+08:00

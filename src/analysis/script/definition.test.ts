@@ -593,7 +593,7 @@ describe('策略设置（决策记录 2026-11-15「脚本策略接口」）', ()
     const check = parseScript(JSON.stringify({ ...ok, strategy: {} }))
     expect(check.ok && check.definition.strategy).toEqual({
       initial_capital: 1_000_000,
-      commission_percent: 0,
+      commission_percent: null,
       slippage_ticks: 0,
       qty_type: 'fixed',
       qty_value: 1,

@@ -29,6 +29,8 @@ Pine Script v6 引擎，编成 WebAssembly。传脚本和 K 线，回诊断或�
 对着上游升级时重做这几处，别的保持原样：
 
 - `upstream/src/pine/debug/expression.rs`：`CALL_SITE_BASE` 原来是 `1 << 40`（`usize`），32 位的 wasm 上溢出编不过，改成按指针宽度取 40 或 30。
+- 保证金与亏光（#3254 的 Pine 一路，规则与出处见 `docs/architecture/adr/0066-pine-margin-and-ruin.md`）：`upstream/src/pine/strategy/broker.rs` 加了入场资金检查、Margin call 强平、权益到 0 就停；`strategy/mod.rs` 的设置加 `margin_long`、`margin_short`，报告加 `ruin`、`rejected`；`compiler/mod.rs` 读这两个参数，并把 `strategy()` 的 12 个设置参数一起在编译期算（字面量、常量、`math.*`、`input.*` 默认值），算不出的给 PINE7010 警告；`check/ignored_features.rs` 去掉「没有保证金模型」的提醒。`strategy.margin_liquidation_price` 还没接。
+- 时钟：`upstream/` 里用 `std::time::Instant`、`SystemTime` 的文件（超时、性能分析、`timenow`）改成 `crate::clock`（`src/clock.rs`，我们写的）。原生目标还是 `std` 的；`wasm32-unknown-unknown` 上由宿主给（`katana.now_ms`、`katana.epoch_ms`）。
 - `upstream/src/model/pine/bundled/macd.pine`：把 `ta.macd(source, fastLength, slowLength, signalLength)` 换成 `ta.ema` 拼的三行。引擎里的 `ta.macd` 忽略三个长度、永远按 12 / 26 / 9 算（`builtins/ta/mod.rs` 的 `MACD_FAST` 等常量），还每根都从头重算（5000 根 0.5 秒、10000 根 2 秒，是平方的）；用户自己的脚本里写 `ta.macd(...)` 照样有这个问题（2026-11-19 量，未修）。
 - `src/model/alert.rs` 是替身，不是上游文件：上游的 `model::alert::message` 连着整套告警模型。现在 `alert()` 的消息原样交回，`{{ticker}}` 这类占位符不展开。
 - `src/model/indicators.rs` 是替身：只有自带指标用到的 `Family` 枚举（照上游原样），上游目录的其余部分连着它的内置指标与脚本库。
@@ -57,12 +59,12 @@ plot（逐根的值与颜色，`offset` 不套：往后挪出最后一根的部�
 `wasm/pine.wasm` 提交在仓库里（跑测试的机器不一定有 Rust）。改了 `upstream/` 或 `src/*.rs` 以后：
 
 ```bash
-rustup target add wasm32-wasip1   # 一次
+rustup target add wasm32-unknown-unknown   # 一次
 pnpm --filter @katanaview/pine-wasm build:wasm
 ```
 
-用 WASI 目标而不是裸的 `wasm32-unknown-unknown`：引擎用系统时钟给脚本计超时，裸目标上一调时钟就崩（2026-11-19 试过）。
-WASI 版只向宿主要六个函数（时钟、随机数、两个环境变量、标准输出、退出），`src/index.ts` 里给了。
+目标是 `wasm32-unknown-unknown`（2026-12-27 起；原来是 `wasm32-wasip1`，换掉是因为那天的构建机没有这个目标，换回去要同时改 `src/clock.rs` 和加载器）。裸目标的 `std` 没有时钟，一调就崩（2026-11-19 试过），所以引擎读的时钟改走 `src/clock.rs`，宿主在 `src/index.ts` 里给两个函数（单调时钟、墙上时钟）。
+除此以外不向宿主要任何东西（之前的 WASI 版要六个：时钟、随机数、环境变量、标准输出、退出）；随机数没了以后哈希表的遍历次序固定。
 
 ## 量出来的数（2026-11-19，云端 2 核，Node 22，rustc 1.97.0）
 

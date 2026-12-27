@@ -109,6 +109,25 @@ describe('日序列存档', () => {
     expect(second.table.rows[0]!.serial).not.toBe(first.table.rows[0]!.serial)
   })
 
+  it('读往日的涨跌分布：涨平跌家数按存下的十一档重算，早先存的三个综指成分只数不再露出来', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    const bins = { limitUp: 1, upOver7: 2, up5To7: 3, up3To5: 4, up0To3: 5, flat: 6, down0To3: 7 }
+    const rest = { down3To5: 8, down5To7: 9, downOver7: 10, limitDown: 11 }
+    await run.store.put(THU, 'cn.breadth', {
+      fetchedAt: 1,
+      table: {
+        dataset: 'cn.breadth',
+        asOf: 1,
+        availableAt: 1,
+        source: { provider: 'fake', fallback: false },
+        rows: [{ date: THU, ...bins, ...rest, rising: 999, unchanged: 99, falling: 9999, amount: 5 }],
+      },
+    })
+    run.set(at('2026-10-23T09:00:00'))
+    const table = await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect(table.rows[0]).toMatchObject({ rising: 15, unchanged: 6, falling: 45, amount: 5 })
+  })
+
   it('取数失败留下记录，30 分钟后补取成功，记录清掉', async () => {
     const run = setup(`${THU}T15:05:00`)
     run.state.fail = true
@@ -159,6 +178,22 @@ describe('日序列存档', () => {
     await run.source.query!('cn.snapshot', {}, signal)
     expect(await run.store.get(THU, 'cn.boards.concept')).not.toBeNull()
     expect(await run.store.get(THU, 'cn.snapshot')).not.toBeNull()
+  })
+
+  it('涨跌家数缺成交额的那张（breadth.ts）：定时取的、收盘后顺手看的都不存，取全了再存', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.partial = '没有成交额'
+    await run.tick()
+    expect(await run.store.get(THU, 'cn.breadth')).toBeNull()
+    const failure = (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.breadth')
+    expect(failure?.reason).toContain('没有成交额')
+    run.set(at(`${THU}T15:20:00`))
+    await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect(await run.store.get(THU, 'cn.breadth')).toBeNull()
+    run.state.partial = ''
+    await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect((await run.store.get(THU, 'cn.breadth'))?.table.source.incomplete).toBeUndefined()
+    expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
   })
 
   it('板块排行、全市场快照缺了几个：不存成那天的，按失败记写明缺几个；30 分钟后取全了再存', async () => {

@@ -167,6 +167,14 @@ msgstr "Protect position (take profit, stop loss)"
 msgid "保本（止损移到开仓价）"
 msgstr "Breakeven (move stop to entry price)"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "保证金 / 杠杆"
+msgstr "Margin / leverage"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "保证金率"
+msgstr "Margin ratio"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
 msgstr "Link first"
@@ -179,6 +187,11 @@ msgstr "Close"
 msgctxt "tooltip"
 msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
 msgstr "At the last reconciliation the exchange's position size differed from the one derived from fills. It is not changed automatically; check it on the exchange"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "几个仓位的强平价和保证金合计不了：展开看每个仓位的"
+msgstr "Liquidation price and margin of several positions cannot be combined. Expand to see each one."
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -280,6 +293,10 @@ msgstr "Expand"
 msgid "展开全部"
 msgstr "Expand all"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "展开看"
+msgstr "Expand"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "已平的分笔"
 msgstr "Closed round trips"
@@ -301,6 +318,19 @@ msgstr "Close"
 msgctxt "tooltip"
 msgid "平仓"
 msgstr "Close position"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "底下几个仓位里离强平最近的那个"
+msgstr "The position below that is closest to liquidation"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "强平价"
+msgstr "Liquidation price"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "强平距离"
+msgstr "Distance to liquidation"
 
 #: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx

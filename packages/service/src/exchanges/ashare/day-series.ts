@@ -19,6 +19,7 @@ import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
+import { recountBreadth } from './breadth.ts'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
 import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
@@ -51,7 +52,13 @@ export type SeriesSpec = {
 const partOf = (table: DatasetTable) => table.source.incomplete ?? null
 
 export const SERIES: readonly SeriesSpec[] = [
-  { key: 'cn.breadth', dataset: CN_BREADTH.id, params: (date) => ({ date }) },
+  {
+    key: 'cn.breadth',
+    dataset: CN_BREADTH.id,
+    params: (date) => ({ date }),
+    // 成交额那一半没取到的（breadth.ts）先不存：存过的那天不再取，成交额就补不上了。
+    incomplete: (table) => table.source.incomplete ?? null,
+  },
   { key: 'cn.boards.concept', dataset: CN_BOARDS.id, params: () => ({ type: 'concept' }), incomplete: partOf },
   { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }), incomplete: partOf },
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },
@@ -346,6 +353,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
             const entry = await store.get(requested, key)
             if (!entry) return missing(requested, key)
             const venue = dataset === CN_SNAPSHOT.id ? params.venue : undefined
+            if (dataset === CN_BREADTH.id) return recountBreadth(entry.table)
             return typeof venue === 'string'
               ? { ...entry.table, rows: entry.table.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) }
               : entry.table

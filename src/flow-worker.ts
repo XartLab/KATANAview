@@ -5,6 +5,7 @@ import { reportFeedTraffic } from './connections/sources/feed-traffic'
 import { applyServiceMessage, type ServiceMessage } from './connections/sources/service-feeds'
 import { sourceById } from './connections/sources/sources'
 import { reportWorkerErrors } from './logging/worker-errors'
+import { waitFor } from './panels/kit/order/trade-series'
 import { createFlowHost } from './panels/kit/paint/flow-host'
 import type { FromFlow, ToFlow } from './panels/kit/paint/flow-protocol'
 
@@ -25,7 +26,11 @@ const host = createFlowHost({
     return source && { feed: source.feed(), now: source.now }
   },
   post: (message) => scope.postMessage(message),
-  env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+  env: {
+    clock: () => performance.now(),
+    pause: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    wait: waitFor,
+  },
 })
 
 // 回放变了（main.tsx 发来）：同画图 Worker。

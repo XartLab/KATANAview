@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
+import { EnginePnl } from './EnginePnl'
+import { ENGINE_RISK, liquidationHint, liquidationText } from '../ledger-tables/position-risk'
 import { pnlTone, sideName } from './run-center-model'
 
 /** 实例行里这个实例的持仓：一条持仓一行，数量和浮动盈亏照引擎给的原样写，不相加。 */
@@ -11,15 +13,18 @@ export function InstancePositions({
   instanceId,
   symbols,
   current,
+  now,
 }: {
   snapshot: EngineSnapshot
   instanceId: string
   symbols: readonly string[]
   /** false：快照过期，写明是过期前的。 */
   current: boolean
+  now: number
 }) {
   const { t } = useLingui()
   const held = heldPositions(snapshot, instanceId)
+  const liquidation = liquidationText(ENGINE_RISK)
   return (
     <div className="kc-run-holding">
       {!current && <div className="kc-attention-stale">{t`过期前的持仓`}</div>}
@@ -34,22 +39,34 @@ export function InstancePositions({
           const code = instrumentCode(position.instrumentId)
           const side = sideName(position.positionSide)
           const quantity = position.quantity
-          const tone = pnlTone(position.unrealizedPnl)
           return (
             <div key={`${position.instrumentId}:${position.positionSide}`}>
               <div>{t`${code} ${side} ${quantity}（原量）`}</div>
-              {sharedInstrument ? (
+              {sharedInstrument && position.priceTs === undefined ? (
                 <div className="kc-run-note-inline">{t`浮盈不分策略：引擎只给了品种合计`}</div>
               ) : (
                 <div>
                   {t`浮动盈亏`}{' '}
-                  <span className={`kc-run-pnl${tone ? ` is-${tone}` : ''}`}>{position.unrealizedPnl ?? '—'}</span>
+                  {position.priceTs === undefined ? (
+                    <OldPnl value={position.unrealizedPnl} />
+                  ) : (
+                    <EnginePnl value={position.unrealizedPnl} priceTs={position.priceTs} now={now} />
+                  )}
                 </div>
               )}
+              <div className="kc-run-note-inline" title={liquidationHint(ENGINE_RISK)}>
+                {t`强平价 ${liquidation}`}
+              </div>
             </div>
           )
         })
       )}
     </div>
   )
+}
+
+/** 旧引擎：照原样写。 */
+function OldPnl({ value }: { value: string | null }) {
+  const tone = pnlTone(value)
+  return <span className={`kc-run-pnl${tone ? ` is-${tone}` : ''}`}>{value ?? '—'}</span>
 }

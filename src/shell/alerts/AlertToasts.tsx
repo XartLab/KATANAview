@@ -19,13 +19,24 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { AlertTrigger } from '@katanaview/alerts'
+import type { Ledger, Order } from '@katanaview/ledger'
 import { alertMirror } from '../../connections/service/alerts-mirror'
+import type { ExecutionClient } from '../../execution/client'
+import {
+  watchLostStops,
+  watchStuckStops,
+  watchUnsentStops,
+  type LostStop,
+  type UnsentStop,
+} from '../../execution/lost-stops'
+import { watchOrderFailures } from '../../execution/order-failures'
+import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
 import { panelName } from '../../panels/registry'
 import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { Tooltip } from '../../ui/Tooltip'
 import type { ConsoleController } from '../../workspace/store'
-import { alertText, alertTitle } from './alert-notify'
+import { alertNotices } from './alert-notify'
 import { onConnected } from '../connections/connected-notice'
 import { foldMerge, onVoiceNotice, type MergeToast, type VoiceNotice } from '../../workspace/monitors/voice-notice'
 import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from '../workspace/pane-full-notice'
@@ -157,6 +168,10 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
     sweep()
     return id
   }
+  const close = (id: string) => {
+    queue.current = queue.current.filter((toast) => toast.id !== id)
+    manager.close(id)
+  }
   const retouch: Retouch = {
     mark: (key, voice) => manager.update((toast) => toast.key === key && !toast.closing, { voice }),
     // 队列里没有了就是已经收起（到时、超条数、被关掉）。
@@ -173,9 +188,12 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   }, [])
   return (
     <>
-      <AlertFeed show={show} sticky={!prefs.autoHide} />
+      <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
+      <OrderFailureFeed show={show} ledger={controller.ledger} />
+      <LostStopFeed show={show} ledger={controller.ledger} />
+      <UnsentStopFeed show={show} close={close} execution={controller.execution} />
       <VoiceFeed show={show} retouch={retouch} sticky={!prefs.autoHide} />
       <PaneFullFeed controller={controller} show={show} />
       {createPortal(
@@ -203,13 +221,30 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   )
 }
 
-function AlertFeed({ show, sticky }: { show: Show; sticky: boolean }) {
+function AlertFeed({ controller, show, sticky }: { controller: ConsoleController; show: Show; sticky: boolean }) {
+  const { t } = useLingui()
   // 弹提示时读最新的告警簿（拿备注）；新触发由镜像报来（按记录 id 去重，第一次读到的旧记录不报）。
   const announce = useEffectEvent((fired: readonly AlertTrigger[]) => {
     const { alerts } = alertMirror.get().book
-    for (const item of fired) {
-      const note = alerts.find((alert) => alert.id === item.alert)?.note
-      show({ title: alertTitle(item), description: alertText(item, note), key: item.id }, sticky)
+    for (const { title, text, item } of alertNotices(fired)) {
+      // 「看图」：切到这个品种的图，停在触发的那一根；没有图就开一张。放不下时说原因，不静默。
+      const look = () => {
+        const result = controller.showAlertOnChart(
+          item.symbol,
+          item.watch?.bar ?? item.at,
+          alerts.find((alert) => alert.id === item.alert)?.watch?.panel,
+        )
+        if (!result.ok) show({ title: t`打不开图`, description: result.message, status: 'warning' }, false)
+      }
+      show(
+        {
+          title,
+          description: text,
+          key: item.id,
+          actions: [{ label: t`看图`, run: look }],
+        },
+        sticky,
+      )
     }
   })
   useEffect(() => {
@@ -244,6 +279,91 @@ function ExternalOrderFeed({ show }: { show: Show }) {
       announce(alert.message)
     }
   }, [alerts])
+  return null
+}
+
+// 市价单提交以后又被撤掉或拒掉：说清是哪张单、为什么没成交（order-failures.ts）。
+function OrderFailureFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent((order: Order) => {
+    const side = order.side === 'buy' ? t`买` : t`卖`
+    show(
+      {
+        title: t`这张单没有成交完`,
+        description: `${instrumentCode(order.instrument)} · ${side} ${order.qty} · ${order.comment}`,
+        status: 'warning',
+      },
+      false,
+    )
+  })
+  useEffect(() => watchOrderFailures(ledger, announce), [ledger])
+  return null
+}
+
+// 仓位还开着却没有止损了，或者仓位没了止损却撤不掉：一直留在屏上，不按时长收（lost-stops.ts）。
+function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent(({ order, position, cause, why }: LostStop) => {
+    const code = instrumentCode(position.instrument)
+    const side = Number(position.qty) > 0 ? t`多` : t`空`
+    const qty = position.qty.replace('-', '')
+    const price = order.stopPrice ?? order.price ?? '—'
+    show(
+      {
+        title: t`${code} 现在没有止损`,
+        description:
+          cause === 'restart'
+            ? t`${side} ${qty} 的仓位还开着，原来 ${price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。`
+            : t`平仓没有成交，${side} ${qty} 的仓位还开着，原来的止盈止损没有挂回：${why}。这笔没有止损，去看一眼。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  const stuck = useEffectEvent((order: Order) => {
+    const code = instrumentCode(order.instrument)
+    const price = order.stopPrice ?? order.price ?? '—'
+    const reason = order.cancelFailed ?? ''
+    const side = order.side === 'buy' ? t`买` : t`卖`
+    const qty = order.qty
+    show(
+      {
+        title: t`${code} 仓位已平，还有挂单`,
+        description: t`${side} ${qty} 还挂在交易所，到 ${price} 就触发，可能开出新的仓位：${reason}。请撤掉它。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  useEffect(() => watchLostStops(ledger, announce), [ledger])
+  useEffect(() => watchStuckStops(ledger, stuck), [ledger])
+  return null
+}
+
+// 入场单成交了、该发给交易所的止盈止损没发出去：一直留在屏上，网关重试发出去以后自己收起。
+function UnsentStopFeed({
+  show,
+  close,
+  execution,
+}: {
+  show: Show
+  close: (id: string) => void
+  execution: ExecutionClient
+}) {
+  const { t } = useLingui()
+  const announce = useEffectEvent(({ instrument, leg }: UnsentStop) => {
+    const code = instrumentCode(instrument)
+    return show(
+      {
+        title: leg === 'stopLoss' ? t`${code} 止损没发出去，正在重试` : t`${code} 止盈没发出去，正在重试`,
+        description: t`入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  const settled = useEffectEvent((id: string) => close(id))
+  useEffect(() => watchUnsentStops(execution, announce, settled), [execution])
   return null
 }
 

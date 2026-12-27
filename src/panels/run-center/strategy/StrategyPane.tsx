@@ -8,13 +8,15 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { PanelState } from '../../kit/PanelState'
 import type { ListColumn } from '../../kit/table/ListTable'
 import { instrumentCode } from '../../ledger-tables/ledger-view'
-import { pnlTone, sideName } from '../run-center-model'
+import { pnlTone, sideName, versionLabel } from '../run-center-model'
 import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { fillKey, instanceKey, matchesOrder, orderKey } from './selection'
-import { averageText, instanceActivity, orderStatus, quantityText } from './activity'
-import { ActivityTimeline } from './ActivityTimeline'
+import { averageText, inspectActivity, instanceActivity, orderStatus, orderTypeName, quantityText } from './activity'
+import { RunTimeline, type RunTimelineProps } from '../timeline/RunTimeline'
+import { CostPane, type GrossByCurrency } from './CostPane'
+import { closedReturns } from './closed-returns'
 import { InstanceReturns, type InstanceReview } from './InstanceReturns'
 import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
 import './views.css'
@@ -182,11 +184,11 @@ function Orders({ view }: { view: StrategyView }) {
           label: t`委托价`,
           width: 65,
           align: 'end',
-          text: (r) => r.price ?? r.orderType,
-          title: (r) => t`${r.orderType} · 成交均价 ${r.avgPx ?? dash}`,
+          text: (r) => r.price ?? orderTypeName(r.orderType),
+          title: (r) => t`${orderTypeName(r.orderType)} · 成交均价 ${r.avgPx ?? dash}`,
           cell: (r) => (
             <Pair
-              main={r.price ?? (r.orderType === 'MARKET' ? t`市价` : r.orderType)}
+              main={r.price ?? orderTypeName(r.orderType)}
               sub={averageText(view.selected, r.instrumentId, r.avgPx)}
             />
           ),
@@ -204,7 +206,11 @@ function Orders({ view }: { view: StrategyView }) {
   )
 }
 
-function Fills({ view }: { view: StrategyView }) {
+function Fills({ view, gross }: { view: StrategyView; gross: GrossByCurrency }) {
+  return <CostPane view={view} gross={gross} fills={<FillTable view={view} />} />
+}
+
+function FillTable({ view }: { view: StrategyView }) {
   const { t } = useLingui()
   const { fills, costs, fees } = view.scope
   const partial = fills.some((fill) => !costs.get(fill)?.fees.length)
@@ -246,20 +252,25 @@ function Fills({ view }: { view: StrategyView }) {
               />
             ),
           },
-          {
-            id: 'slip',
-            label: t`滑点 bp`,
-            width: 60,
-            align: 'end',
-            text: (r) => costs.get(r)?.bps ?? t`缺基准价`,
-            tone: (r) => costs.get(r)?.tone,
-            title: (r) => {
-              const cost = costs.get(r)
-              if (cost?.bps == null) return t`没有可核实的订单到达价，无法计算滑点`
-              const hint = t`正值为不利滑点，负值为有利滑点`
-              return cost.rawBps == null ? hint : `${cost.rawBps} bp · ${hint}`
-            },
-          },
+          // 引擎的单没有到达价，算不出滑点；一笔都没有时不摆这一列。
+          ...(fills.some((fill) => costs.get(fill)?.bps != null)
+            ? [
+                {
+                  id: 'slip',
+                  label: t`滑点 bp`,
+                  width: 60,
+                  align: 'end',
+                  text: (r) => costs.get(r)?.bps ?? t`缺基准价`,
+                  tone: (r) => costs.get(r)?.tone,
+                  title: (r) => {
+                    const cost = costs.get(r)
+                    if (cost?.bps == null) return t`没有可核实的订单到达价，无法计算滑点`
+                    const hint = t`正值为不利滑点，负值为有利滑点`
+                    return cost.rawBps == null ? hint : `${cost.rawBps} bp · ${hint}`
+                  },
+                } satisfies ListColumn<BoardFill>,
+              ]
+            : []),
           {
             id: 'fees',
             label: t`费用`,
@@ -325,7 +336,15 @@ function Audit({ view, auditId }: { view: StrategyView; auditId?: string | null 
   )
 }
 
-export function StrategyPane({ view, review }: { view: StrategyView; review?: InstanceReview }) {
+export function StrategyPane({
+  view,
+  review,
+  timeline,
+}: {
+  view: StrategyView
+  review?: InstanceReview
+  timeline: Omit<RunTimelineProps, 'selected'>
+}) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const [tab, setTab] = useState(review?.trips.some((trip) => trip.status === 'closed') ? 'returns' : 'activity')
@@ -333,11 +352,18 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
   const { selected, scope } = view
   const orderId = view.order?.clientOrderId
   const activity = useMemo(() => selected && instanceActivity(selected), [selected])
+  const gross: GrossByCurrency = useMemo(
+    () => new Map(closedReturns(review?.trips ?? []).map((group) => [group.currency, group.gross])),
+    [review?.trips],
+  )
   if (!selected || !activity)
     return (
-      <p className="kc-run-empty" role="status">
-        {view.empty || t`请选择策略实例`}
-      </p>
+      <>
+        <p className="kc-run-empty" role="status">
+          {view.empty || t`请选择策略实例`}
+        </p>
+        <RunTimeline {...timeline} selected={null} />
+      </>
     )
   const key = instanceKey(selected)
   const eventId = picked?.key === key ? picked.id : null
@@ -353,7 +379,9 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
     <Tabs value={tab} onValueChange={setTab} className="kc-run-tabs">
       <div className="kc-run-context">
         <span>
-          {selected.id} · {selected.account} · {selected.catalogVersion} · {selected.state}
+          {selected.id} · {selected.account} ·{' '}
+          <span title={selected.catalogVersion}>{versionLabel(selected.catalogVersion, selected.versionDate)}</span> ·{' '}
+          {selected.state}
         </span>
         {orderId && <Button size="sm" onClick={() => view.pickOrder(null)}>{t`清除订单筛选`}</Button>}
       </div>
@@ -385,7 +413,7 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
       )}
       <TabsList variant="line" aria-label={t`实例明细`}>
         {review && <TabsTrigger value="returns">{t`盈亏`}</TabsTrigger>}
-        <TabsTrigger value="activity">{t`事件`}</TabsTrigger>
+        <TabsTrigger value="activity">{t`时间带`}</TabsTrigger>
         {panes.map(({ id, label }) => (
           <TabsTrigger key={id} value={id}>
             {label}
@@ -398,14 +426,19 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
         </TabsContent>
       )}
       <TabsContent value="activity">
-        <ActivityTimeline
-          key={key}
-          events={activity.events}
-          missing={activity.missing}
-          picked={eventId}
-          pick={(id) => setPicked({ key, id })}
-          view={view}
-          open={setTab}
+        <RunTimeline
+          {...timeline}
+          selected={selected.id}
+          timeline={{
+            events: activity.events,
+            missing: activity.missing,
+            picked: eventId,
+            pick: (id) => setPicked({ key, id }),
+            inspect: (event) => {
+              setPicked({ key, id: event.id })
+              setTab(inspectActivity(event, view))
+            },
+          }}
         />
       </TabsContent>
       {panes.map(({ id, Pane }) => (
@@ -414,7 +447,7 @@ export function StrategyPane({ view, review }: { view: StrategyView; review?: In
             {selected.fillsTruncated && id === 'trades' && (
               <span className="kc-run-partial">{t`引擎仅返回部分成交，已合并可核实的台账记录`}</span>
             )}
-            <Pane key={key} view={view} auditId={eventId} />
+            <Pane key={key} view={view} auditId={eventId} gross={gross} />
           </div>
         </TabsContent>
       ))}

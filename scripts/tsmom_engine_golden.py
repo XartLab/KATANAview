@@ -36,9 +36,9 @@ SOURCE = "backend/app/strategies/crypto_tsmom"
 CATALOG, WARMUP = "backend/app/catalog/__init__.py", "backend/app/engine/warmup.py"
 # 版本号从这个提交起是代码指纹（k-atana#3775）。
 FINGERPRINTS_SINCE = "ae7765753"
-# 同 tsmom.ts 的 TSMOM.params（单测查两边相等）。
+# 同 tsmom.ts 的 TSMOM.params 加周期（单测查两边相等）。
 PARAMS = {
-    "bar": "1-MINUTE-LAST-INTERNAL", "sides": "long", "lookback": 1, "vol_window": 2,
+    "bar": "1-MINUTE-LAST-EXTERNAL", "sides": "long", "lookback": 1, "vol_window": 2,
     "vol_target": "0.2", "max_leverage": "1", "capital": "1000",
 }
 # 参数优化能调的四项，另对几组调过的（#1105）：窗口比回看长、回看比窗口长、最小窗口、杠杆封顶与不封顶。
@@ -49,7 +49,7 @@ TUNED = [
     {"lookback": 1, "vol_window": 60, "vol_target": "0.6", "max_leverage": "10"},
 ]
 # 年化跟 K 线周期走（k-atana#3895），所以每组参数在三个周期上都对。
-BARS = ["1-MINUTE-LAST-INTERNAL", "1-HOUR-LAST-INTERNAL", "1-DAY-LAST-EXTERNAL"]
+BARS = ["1-MINUTE-LAST-EXTERNAL", "1-HOUR-LAST-EXTERNAL", "1-DAY-LAST-EXTERNAL"]
 # OKX BTC-USDT-SWAP：一张 0.01 BTC，最小 0.01 张，步长 0.01 张。
 MULTIPLIER, STEP = Decimal("0.01"), Decimal("0.01")
 

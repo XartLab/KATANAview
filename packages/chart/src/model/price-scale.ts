@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { fromLog, toLog } from '../drawings/line-geometry'
 import { approach, MOTION } from '../motion/motion'
 import type { PriceScaleMode } from './types'
 import { formatAxisPrice } from './format'
@@ -100,14 +101,14 @@ export class PriceScale {
   }
 
   toT(price: number): number {
-    if (this.mode === 'log') return Math.log10(Math.max(price, TINY))
+    if (this.mode === 'log') return toLog(price)
     if (this.mode === 'percent') return ((price - this.base) / (Math.abs(this.base) || 1)) * 100
     if (this.mode === 'indexed') return 100 + ((price - this.base) / (Math.abs(this.base) || 1)) * 100
     return price
   }
 
   fromT(value: number): number {
-    if (this.mode === 'log') return 10 ** value
+    if (this.mode === 'log') return fromLog(value)
     if (this.mode === 'percent') return this.base + (value / 100) * (Math.abs(this.base) || 1)
     if (this.mode === 'indexed') return this.base + ((value - 100) / 100) * (Math.abs(this.base) || 1)
     return value

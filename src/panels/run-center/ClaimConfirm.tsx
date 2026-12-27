@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
+import { useRef } from 'react'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { sameClaim, type ClaimView } from './attention-model'
 
@@ -53,6 +54,7 @@ export function ClaimConfirm({
   onConfirm: () => void
 }) {
   const { t } = useLingui()
+  const cancel = useRef<HTMLButtonElement>(null)
   const changed = latest !== null && !sameClaim(seen, latest)
   return (
     <ConsoleDialog
@@ -61,10 +63,11 @@ export function ClaimConfirm({
       onOpenChange={(next) => !next && onCancel()}
       title={t`接管仓位`}
       description={t`把 ${id} 上认不出来源的仓记到策略名下`}
+      initialFocus={cancel}
       width={420}
       footer={
         <>
-          <Button onClick={onCancel}>{t`取消`}</Button>
+          <Button ref={cancel} onClick={onCancel}>{t`取消`}</Button>
           {latest !== null &&
             (changed ? (
               <Button key="renew" disabled={!current} onClick={() => onRenew(latest)}>

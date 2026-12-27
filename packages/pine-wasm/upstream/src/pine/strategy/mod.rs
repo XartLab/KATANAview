@@ -32,6 +32,12 @@ pub struct StrategySettings {
     pub currency: Option<String>,
     pub process_orders_on_close: bool,
     pub calc_on_every_tick: bool,
+    /// `margin_long` and `margin_short`: the percentage of a position's value the account must hold
+    /// to open and keep a long or a short position. 0 turns the checks off. Pine v6's default is 100.
+    pub margin_long: f64,
+    pub margin_short: f64,
+    /// Whether the script wrote either of them.
+    pub margin_declared: bool,
 }
 
 impl Default for StrategySettings {
@@ -47,6 +53,9 @@ impl Default for StrategySettings {
             currency: None,
             process_orders_on_close: false,
             calc_on_every_tick: false,
+            margin_long: 100.0,
+            margin_short: 100.0,
+            margin_declared: false,
         }
     }
 }
@@ -201,6 +210,34 @@ pub struct StrategyReport {
     /// The chart the strategy ran on. On a price-based chart its orders filled at that chart's
     /// constructed prices, which are not prices anyone traded at.
     pub chart: crate::model::ChartKind,
+    /// Set when the equity reached zero: the bar it happened on. Nothing is opened after that.
+    pub ruin: Option<Ruin>,
+    /// Entry orders that did not fill because the account could not hold the margin they needed.
+    pub rejected: Vec<RejectedEntry>,
+}
+
+/// The equity reached zero (or below): everything was closed there and the strategy stopped trading.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ruin {
+    pub bar: usize,
+    pub time: i64,
+    /// What the account would have owed beyond its capital (a gap, or commission at the closing
+    /// price); it is not charged, so the net profit never falls below the capital lost entirely.
+    pub short: f64,
+}
+
+/// An entry the margin check turned down.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RejectedEntry {
+    pub bar: usize,
+    pub time: i64,
+    pub id: String,
+    pub is_long: bool,
+    pub quantity: f64,
+    pub price: f64,
+    /// The margin the position would have needed, and the equity there was.
+    pub needed: f64,
+    pub available: f64,
 }
 
 impl StrategyReport {

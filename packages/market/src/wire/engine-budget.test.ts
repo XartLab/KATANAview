@@ -16,7 +16,7 @@ import {
   type RelaxRules,
 } from './engine-budget.ts'
 
-const BUDGET: InstanceBudget = { maxPosition: '1', maxOrderNotional: '1000', drawdownStop: '100' }
+const BUDGET: InstanceBudget = { drawdownStop: '100' }
 const COOLDOWN = 24 * 3600_000
 const TTL = 7 * COOLDOWN
 // 这里的规则是测试用的替身；真入口用 execution 的 relaxWindow、relaxPhase（服务的测试里对着真的验）
@@ -26,15 +26,19 @@ const RULES: RelaxRules = {
 }
 
 describe('额度的形状', () => {
-  it('三项都是正的十进制字符串，多一个键、负数、0、不是数都拒', () => {
+  it('只有回撤线，是正的十进制字符串；多一个键（含已删掉的最大仓位、单笔名义）、负数、0、不是数都拒', () => {
     expect(instanceBudgetSchema.safeParse(BUDGET).success).toBe(true)
-    expect(instanceBudgetSchema.safeParse({ ...BUDGET, extra: '1' }).success).toBe(false)
-    expect(instanceBudgetSchema.safeParse({ ...BUDGET, maxPosition: '0' }).success).toBe(false)
-    expect(instanceBudgetSchema.safeParse({ ...BUDGET, maxPosition: '0.0' }).success).toBe(false)
-    expect(instanceBudgetSchema.safeParse({ ...BUDGET, drawdownStop: '-5' }).success).toBe(false)
-    expect(instanceBudgetSchema.safeParse({ ...BUDGET, maxOrderNotional: '1e3' }).success).toBe(false)
-    expect(instanceBudgetSchema.safeParse({ ...BUDGET, maxOrderNotional: 1000 }).success).toBe(false)
-    expect(instanceBudgetSchema.safeParse({ maxPosition: '1' }).success).toBe(false)
+    for (const bad of [
+      { ...BUDGET, maxPosition: '1' },
+      { ...BUDGET, maxOrderNotional: '1000' },
+      { drawdownStop: '0' },
+      { drawdownStop: '0.0' },
+      { drawdownStop: '-5' },
+      { drawdownStop: '1e3' },
+      { drawdownStop: 1000 },
+      {},
+    ])
+      expect(instanceBudgetSchema.safeParse(bad).success).toBe(false)
   })
 })
 
@@ -52,8 +56,11 @@ describe('十进制', () => {
 
 describe('改额度（照 0021：收紧立刻生效，放宽冷却后再确认，过期作废）', () => {
   const none = { budget: null, pending: null }
-  const loose = (record = { budget: BUDGET, pending: null } as BudgetRecord, at = 1000, extra = { maxPosition: '2' }) =>
-    applyBudgetChange(record, { ...BUDGET, ...extra }, at, RULES)
+  const loose = (
+    record = { budget: BUDGET, pending: null } as BudgetRecord,
+    at = 1000,
+    extra = { drawdownStop: '200' },
+  ) => applyBudgetChange(record, { ...BUDGET, ...extra }, at, RULES)
 
   it('第一次设：立刻生效', () => {
     expect(applyBudgetChange(none, BUDGET, 1000, RULES)).toMatchObject({
@@ -66,11 +73,11 @@ describe('改额度（照 0021：收紧立刻生效，放宽冷却后再确认�
   it('收紧（有降没升）立刻生效', () => {
     const result = applyBudgetChange({ budget: BUDGET, pending: null }, { ...BUDGET, drawdownStop: '50' }, 1000, RULES)
     expect(result).toMatchObject({ ok: true, effect: 'applied', record: { budget: { drawdownStop: '50' } } })
-    expect(isLooseningBudget(BUDGET, { ...BUDGET, maxPosition: '0.5', maxOrderNotional: '500' })).toBe(false)
+    expect(isLooseningBudget(BUDGET, { drawdownStop: '50' })).toBe(false)
   })
 
-  it('放宽（任何一项调高，哪怕别的项收紧了）进待生效：旧额度继续管用，到点也不自动换', () => {
-    const mixed = { ...BUDGET, maxPosition: '2', drawdownStop: '50' }
+  it('放宽（回撤线调高）进待生效：旧额度继续管用，到点也不自动换', () => {
+    const mixed = { drawdownStop: '200' }
     expect(isLooseningBudget(BUDGET, mixed)).toBe(true)
     const result = applyBudgetChange({ budget: BUDGET, pending: null }, mixed, 1000, RULES)
     expect(result).toMatchObject({
@@ -92,7 +99,7 @@ describe('改额度（照 0021：收紧立刻生效，放宽冷却后再确认�
     })
     expect(confirmBudgetChange(result.record, 1000 + COOLDOWN, RULES)).toEqual({
       ok: true,
-      record: { budget: { ...BUDGET, maxPosition: '2' }, pending: null },
+      record: { budget: { drawdownStop: '200' }, pending: null },
     })
     expect(confirmBudgetChange(result.record, 1000 + TTL, RULES)).toMatchObject({
       ok: false,
@@ -105,11 +112,11 @@ describe('改额度（照 0021：收紧立刻生效，放宽冷却后再确认�
   it('收紧时待生效的放宽作废；再放宽一次，旧的作废、冷却重新计时；一样的不算改动', () => {
     const first = loose()
     if (!first.ok) throw new Error('unreachable')
-    const tighten = applyBudgetChange(first.record, { ...BUDGET, maxPosition: '0.5' }, 2000, RULES)
+    const tighten = applyBudgetChange(first.record, { drawdownStop: '50' }, 2000, RULES)
     expect(tighten).toMatchObject({ ok: true, effect: 'applied', record: { pending: null } })
-    const again = loose(first.record, 5000, { maxPosition: '3' })
+    const again = loose(first.record, 5000, { drawdownStop: '300' })
     expect(again).toMatchObject({ ok: true, effect: 'pending', pending: { confirmableAt: 5000 + COOLDOWN } })
-    expect(loose({ budget: BUDGET, pending: null }, 1, { maxPosition: '1.0' }).ok).toBe(false)
+    expect(loose({ budget: BUDGET, pending: null }, 1, { drawdownStop: '100.0' }).ok).toBe(false)
   })
 })
 

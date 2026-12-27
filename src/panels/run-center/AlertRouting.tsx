@@ -116,7 +116,7 @@ function PriceAlerts({ view, run, onNewAlert }: { view: MonitorView; run: Run; o
   // 连不上服务时不拿最后一次读到的旧列表冒充现在的（跟告警面板一样）。
   const online = mirror.link === 'online'
   const alerts = online ? mirror.book.alerts : []
-  const log = online ? mirror.book.log : []
+  const log = online ? mirror.book.log.filter((item) => !item.watch?.late) : []
   const escalated = online ? mirror.escalated : []
   const send = (action: AlertAction) => reply(host.alertAction(action))
   const format = (value: number) => String(value)
@@ -320,7 +320,7 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
             return (
               <li key={rule.id}>
                 <span>
-                  {ruleName(targetLabel(rule.target, targets), rule.metric, rule.threshold)}
+                  {ruleName(rule.target, targetLabel(rule.target, targets), rule.metric, rule.threshold)}
                   {to.length > 0 && ` · ${t`只发给 ${joinNames(to.map(nameOf))}`}`}
                 </span>
                 <Button size="sm" variant="danger" onClick={() => void run(monitorClient.removeRule(rule.id))}>
@@ -339,7 +339,7 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
           if (!parsed.ok) return
           void run(
             monitorClient.addRule({
-              name: ruleName(label, metric, parsed.value),
+              name: ruleName(target, label, metric, parsed.value),
               target,
               metric,
               threshold: parsed.value,
@@ -365,8 +365,8 @@ function Rules({ view, run }: { view: MonitorView; run: Run }) {
           />
           <PickRow
             label={t`看什么`}
-            value={metricName(metric)}
-            options={(['errors', 'latencyP95'] as const).map((id) => ({ id, label: metricName(id) }))}
+            value={metricName(metric, target)}
+            options={(['errors', 'latencyP95'] as const).map((id) => ({ id, label: metricName(id, target) }))}
             selected={[metric]}
             onPick={(next) => {
               const value = next as Metric

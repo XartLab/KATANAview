@@ -45,11 +45,17 @@ export const isStaleValue = (value: unknown): value is StaleValue =>
  * 取不到的值（#442）：平台函数把原因放进值里（例如上游超时、非交易日、没有连接），读数与表格照原样显示原因，不写「—」。
  * 取表的函数还带上字段说明，表格取不到时表头照样在。
  */
-export type Unavailable = { unavailable: Problem; fields?: readonly DatasetField[] }
-export const unavailable = (reason: Problem | string, fields?: readonly DatasetField[]): Unavailable => {
-  const problem = typeof reason === 'string' ? serverProblem(reason) : reason
-  return fields ? { unavailable: problem, fields } : { unavailable: problem }
-}
+/** absent：不是取坏了，是本来就没有（那天没存过、非交易日）。 */
+export type Unavailable = { unavailable: Problem; fields?: readonly DatasetField[]; absent?: true }
+export const unavailable = (
+  reason: Problem | string,
+  fields?: readonly DatasetField[],
+  absent = false,
+): Unavailable => ({
+  unavailable: typeof reason === 'string' ? serverProblem(reason) : reason,
+  ...(fields ? { fields } : {}),
+  ...(absent ? { absent: true as const } : {}),
+})
 export const isUnavailable = (value: unknown): value is Unavailable =>
   typeof value === 'object' &&
   value !== null &&

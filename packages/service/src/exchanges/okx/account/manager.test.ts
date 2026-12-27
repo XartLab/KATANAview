@@ -98,7 +98,7 @@ describe('连上模拟盘账户', () => {
     expect(state.config).toMatchObject({ positionMode: 'net_mode', demo: true, permissions: ['read_only'] })
     expect(state.balances.map((item) => item.ccy).sort()).toEqual(['BTC', 'USDT'])
     expect(state.equityUsd).toBeGreaterThan(10_000)
-    expect(state.positions).toMatchObject([{ id: 'P1', ref: 'BTCUSDT-PERP.OKX', side: 'long', size: 2 }])
+    expect(state.positions).toMatchObject([{ id: 'P1', ref: 'BTCUSDT-PERP.OKX', qty: 2 }])
     expect(state.orders).toMatchObject([{ id: 'O1', ref: 'BTCUSDT.OKX', external: false, clientId: 'mine1' }])
     expect(state.syncedAt).not.toBeNull()
     expect(watch.statuses.at(-1)).toEqual({ live: true })
@@ -130,7 +130,7 @@ describe('连上模拟盘账户', () => {
 
     const state = watch.state()
     expect(state.balances.find((item) => item.ccy === 'USDT')?.equity).toBe(12345.5)
-    expect(state.positions.find((item) => item.id === 'P2')).toMatchObject({ side: 'short', size: 3 })
+    expect(state.positions.find((item) => item.id === 'P2')).toMatchObject({ qty: -3 })
     expect(state.orders.find((item) => item.id === 'O2')).toMatchObject({ state: 'partially_filled', filled: 0.4 })
     expect(state.fills).toMatchObject([{ id: 'BTC-USDT:T1', price: 59000, size: 0.4, external: false }])
   })

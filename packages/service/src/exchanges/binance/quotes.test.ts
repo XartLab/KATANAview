@@ -146,6 +146,149 @@ describe('24 小时行情', () => {
     }
   })
 
+  it('断流要报；断着的时候标记价、持仓量也不把旧价推出去，重订也拿不到；连回来用 REST 重取', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 20 })
+    const REF = 'BTCUSDT-PERP.BINANCE'
+    const seen: (number | boolean)[] = []
+    const stop = quotes.subscribe(
+      [REF],
+      (batch) => seen.push(batch.get(REF)!.last),
+      (live) => seen.push(live),
+    )
+    const live = () => fake.sockets('market').find((socket) => socket.streams.has('!miniTicker@arr'))
+    await until(() => live() !== undefined && seen.includes(true))
+    live()!.push('!miniTicker@arr', [mini('BTCUSDT', 110, 100, 1)])
+    await until(() => seen.at(-1) === 110)
+    // 断开，行情的 REST 也取不到；持仓量的 REST 还通着，照样在轮询
+    fake.on('perp', '/fapi/v1/ticker/24hr', { status: 500, body: {} })
+    fake.on('spot', '/api/v3/ticker/24hr', { status: 500, body: {} })
+    live()!.drop()
+    await until(() => seen.includes(false))
+    const lost = seen.lastIndexOf(false)
+    await wait(120)
+    expect(seen.slice(lost).filter((item) => typeof item === 'number')).toEqual([])
+    stop()
+    const again: number[] = []
+    const stopAgain = quotes.subscribe([REF], (batch) => again.push(batch.get(REF)!.last))
+    await wait(120)
+    expect(again).toEqual([])
+    stopAgain()
+  })
+
+  it('断了又连上：没有新成交的冷门品种也用 REST 重取到现在的价', async () => {
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const REF = 'BTCUSDT.BINANCE'
+    const seen: (number | boolean)[] = []
+    const stop = quotes.subscribe(
+      [REF],
+      (batch) => seen.push(batch.get(REF)!.last),
+      (live) => seen.push(live),
+    )
+    await until(() => seen.includes(true) && seen.some((item) => typeof item === 'number'))
+    fake.on('spot', '/api/v3/ticker/24hr', { body: [{ ...spotRest.spot_ticker24hr, lastPrice: '70000' }] })
+    fake.sockets('spot')[0].drop()
+    await until(() => seen.at(-1) === 70000)
+    expect(seen.slice(seen.indexOf(false))).toEqual([false, true, 70000])
+    stop()
+  })
+
+  it('挂了很久才回来的 REST 不盖掉流已经推过的新价，换品种再换回来也一样', async () => {
+    fake = await sampleExchange()
+    let release: () => void = () => {}
+    const hung = new Promise<void>((resolve) => (release = resolve))
+    const old = [{ ...spotRest.spot_ticker24hr, lastPrice: '100' }]
+    fake.on('spot', '/api/v3/ticker/24hr', async (_request, count) => {
+      if (count === 1) await hung
+      // 换回来以后重取失败：只剩挂着的那一趟
+      return count === 1 ? { body: old } : { status: 500, body: {} }
+    })
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const REF = 'BTCUSDT.BINANCE'
+    const seen: number[] = []
+    const watch = (ref: string) => quotes.subscribe([ref], (batch) => seen.push(batch.get(ref)!.last))
+    const streaming = () => fake.sockets('spot').find((socket) => socket.streams.has('!miniTicker@arr'))
+    const stop = watch(REF)
+    await until(() => streaming() !== undefined)
+    await wait(30)
+    streaming()!.push('!miniTicker@arr', [mini('BTCUSDT', 111, 100, 1)])
+    await until(() => seen.at(-1) === 111)
+    stop()
+    const stopOther = watch('ETHUSDT.BINANCE')
+    await wait(30)
+    stopOther()
+    seen.length = 0
+    const stopAgain = watch(REF)
+    await wait(50)
+    release()
+    await wait(100)
+    expect(seen).toEqual([])
+    expect(quotes.snapshot().get(REF)!.last).toBe(111)
+    stopAgain()
+  })
+
+  /** 流推 E=T+firstE 的 108，断开重连，REST 回 closeTime=T+rest 的 111。 */
+  async function reconnect(firstE: number, rest: number) {
+    const T = 1_792_234_000_000
+    fake = await sampleExchange()
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000 })
+    const REF = 'BTCUSDT.BINANCE'
+    const seen: (number | boolean)[] = []
+    const stop = quotes.subscribe(
+      [REF],
+      (batch) => seen.push(batch.get(REF)!.last),
+      (live) => seen.push(live),
+    )
+    await until(() => seen.includes(true) && seen.some((item) => typeof item === 'number'))
+    const push = (after: number, price: number) =>
+      fake
+        .sockets('spot')
+        .at(-1)!
+        .push('!miniTicker@arr', [{ ...mini('BTCUSDT', price, 100, 1), E: T + after }])
+    push(firstE, 108)
+    await until(() => seen.at(-1) === 108)
+    fake.on('spot', '/api/v3/ticker/24hr', {
+      body: [{ ...spotRest.spot_ticker24hr, lastPrice: '111', closeTime: T + rest }],
+    })
+    fake.sockets('spot')[0].drop()
+    await until(() => seen.includes(false) && typeof seen.at(-1) === 'number')
+    return { seen, push, stop }
+  }
+
+  it('重连后 REST 给了更新的价：迟到的旧 miniTicker 按交易所时间比，不盖回去；更新的照推', async () => {
+    const { seen, push, stop } = await reconnect(6800, 7400)
+    expect(seen.at(-1)).toBe(111)
+    push(6900, 109)
+    await wait(50)
+    expect(seen.at(-1)).toBe(111)
+    push(7500, 112)
+    await until(() => seen.at(-1) === 112)
+    expect(seen).not.toContain(109)
+    stop()
+  })
+
+  it('重连后 REST 的交易所时间比手上的还早：留着手上较新的价，照样恢复现价', async () => {
+    const { seen, stop } = await reconnect(7400, 6900)
+    expect(seen.slice(seen.indexOf(false))).toEqual([false, true, 108])
+    stop()
+  })
+
+  it('刷新时永续取到了、现货没取到：现货的旧价不跟着算新的', async () => {
+    fake = await sampleExchange()
+    let time = 1_000_000
+    const quotes = createQuotes(marketsOn(fake), { pollMs: 60_000, now: () => time })
+    await quotes.load()
+    time += 90_000
+    fake.on('spot', '/api/v3/ticker/24hr', { status: 500, body: {} })
+    await quotes.load()
+    const seen: number[] = []
+    const stop = quotes.subscribe(['BTCUSDT.BINANCE'], (batch) => seen.push(batch.get('BTCUSDT.BINANCE')!.last))
+    await wait(150)
+    expect(seen).toEqual([])
+    stop()
+  })
+
   it('持仓量轮询碰到限频就收手，不继续顶着发', async () => {
     fake = await sampleExchange()
     fake.on('perp', '/fapi/v1/openInterest', { status: 429, headers: { 'retry-after': '1' }, body: {} })

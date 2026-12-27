@@ -10,16 +10,15 @@ const run = {
   initialCapital: 1000,
   prices: { firstOpen: 10, closes: [11, 12, 11, 12] },
   benchmarkSymbol: '000300.XSHG',
+  calendar: 'cn' as const,
 }
 
-const days = (count: number) => Array.from({ length: count }, (_, index) => T0 + index * DAY)
-
 describe('策略、买入持有与沪深 300 的读数', () => {
-  it('R3：A 股一年的期数按交易日历数（2025 年 243 天：休市日 12 个工作日之外的）；没有周末的 K 线取 252，有周末取 365', () => {
+  it('R3：A 股一年的期数按交易日历数（2025 年 243 天：休市日 12 个工作日之外的）；全天候的取 365，其余 252，都不看 K 线落在星期几', () => {
     // 2025 年：工作日 261 天，休市日历里落在工作日的有 18 个（元旦、春节、清明、劳动节、端午、国庆中秋）。
-    expect(periodsPerYear([Date.UTC(2025, 5, 3)], true)).toBe(261 - 18)
-    expect(periodsPerYear(days(5), false)).toBe(252) // 周一到周五
-    expect(periodsPerYear(days(7), false)).toBe(365)
+    expect(periodsPerYear('cn', Date.UTC(2025, 5, 3))).toBe(261 - 18)
+    expect(periodsPerYear('weekdays', T0)).toBe(252)
+    expect(periodsPerYear('always', T0)).toBe(365)
   })
 
   it('策略区间收益按权益算；买入持有按第一根开盘折算', () => {
@@ -96,6 +95,18 @@ describe('策略、买入持有与沪深 300 的读数', () => {
     expect(result.benchmark.reading.totalReturn).toBeCloseTo(0.1)
     expect(result.benchmark.curve).toHaveLength(52)
     expect(result.excess).toBeCloseTo(0)
+  })
+
+  it('数据不到 2 天：年化、夏普、索提诺不写，区间收益照写；满 2 天就有', () => {
+    const of = (hours: number) => {
+      const times = Array.from({ length: hours + 1 }, (_, index) => Date.UTC(2025, 0, 1) + index * 3_600_000)
+      const equity = times.map((_, index) => 1000 * (1 + 0.02 * Math.sin(index)))
+      return analyze({ ...run, cadence: 'intraday', initialCapital: 1000, times }, { equity }, 2)
+    }
+    expect(of(47)).toMatchObject({ short: true, strategy: { annualReturn: null, sharpe: null, sortino: null } })
+    expect(of(47).strategy.totalReturn).not.toBeNull()
+    expect(of(48)).toMatchObject({ short: false, dailyMetrics: true })
+    expect(of(48).strategy.sharpe).not.toBeNull()
   })
 
   it('同样的 10% 改成日频观察：日频年化/夏普/索提诺可用，与周线口径不同', () => {

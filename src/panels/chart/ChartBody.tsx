@@ -33,6 +33,7 @@ import { Badges } from '../../ui/Badges'
 import { Led } from '../../ui/Led'
 import { usePanelHost } from '../kit/host'
 import { askAgent } from '../kit/ask-agent'
+import { recordedNotes } from '../kit/order/recorded-text'
 import { useFlow } from '../kit/paint/flow-client'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import { PanelState } from '../kit/PanelState'
@@ -59,7 +60,7 @@ import { useCornerClearance } from './hud/use-hud-inset'
 import { DataWindow } from './hud/DataWindow'
 import { NewsRail } from './news/NewsRail'
 import { newsNoteCompact, useNewsNote } from './news/news-rail'
-import { useWidthOf } from './use-width-of'
+import { useWidthOf } from '../kit/use-width-of'
 import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './trade/ChartAccountStrip'
 import { ChartTradeBar } from './trade/ChartTradeBar'
@@ -123,6 +124,7 @@ import { historyEdgeNotes } from './history-edge'
 import { useFirstBarX } from './use-first-bar-x'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { ZoomBox } from './ZoomBox'
+import { alertItems } from './alerts/alert-menu'
 import { contextEntries } from './context-menu'
 import { copyText } from './copy-price'
 import { RangeBar } from './timeframe/RangeBar'
@@ -478,6 +480,27 @@ const addAlert = (ctx: PanelContext, price?: number | null) =>
   ctx.instance.symbol &&
   ctx.openDialog({ type: 'alert', symbol: ctx.instance.symbol, ...(price != null ? { price } : {}) })
 
+/** 右键那一处（图、图例的一行、一条画线）能加的提醒。 */
+function alertEntriesAt(
+  ctx: PanelContext,
+  source: Pick<DataSource, 'adjust'> | null,
+  event: MouseEvent,
+  drawing: string | null,
+): MenuEntry[] {
+  const { id } = ctx.instance
+  const chart = liveCharts.get(id)
+  if (!chart) return []
+  const box = chart.element.getBoundingClientRect()
+  const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-hover-layer]') : null
+  return alertItems(ctx, source, chart, {
+    x: event.clientX - box.left,
+    y: event.clientY - box.top,
+    hit: chartHitAt(id, event.clientX, event.clientY),
+    legend: row?.dataset.hoverLayer ?? null,
+    drawing: liveDrawings(id).find((item) => item.id === drawing) ?? null,
+  })
+}
+
 /** 复制价格：剪贴板拒绝时在图右上角的说明牌上写原因（go-to.ts 的说明牌），不静默失败。 */
 function copyToClipboard(ctx: PanelContext, text: string) {
   void copyText(text).then((result) => {
@@ -541,6 +564,8 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [menuAsk, setMenuAsk] = useState<string | null>(null)
   /** 右键压在标记（脚本标记、序列标记）上时：它的说明与价，菜单最前面多一项「对这个条件挂告警」。 */
   const [menuMark, setMenuMark] = useState<{ tooltip: string | null; value: number } | null>(null)
+  /** 右键那一处的指标、画线能加的提醒（alerts/alert-menu.ts）。 */
+  const [menuAlerts, setMenuAlerts] = useState<MenuEntry[]>([])
   const [menuRescaled, setMenuRescaled] = useState(false)
   /** 右键落在哪个绘图上（没落在绘图上是 null）：图表菜单最前面多出画图那一节。 */
   const [menuDrawing, setMenuDrawing] = useState<string | null>(null)
@@ -693,7 +718,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     if (!event.currentTarget.contains(event.target as Node)) return
     if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable],[role="menu"]')) return
     // 小框开着、焦点还没落进输入框时到的键，接在框里的字后面（见 use-interval-input.ts）。
-    if (typing.open) return typing.earlyKey(event)
+    if (typing.isOpen()) return typing.earlyKey(event)
     const action = matchHotkey(event, ['chart', 'panel'])
     const run = (task: () => void) => {
       event.preventDefault()
@@ -920,6 +945,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                   setMenuDrawing(drawingId)
                   const price = live ? chartPriceAt(instance.id, event.clientY) : null
                   setMenuPricePending(live && price === null && chartPricePending(instance.id) ? event.clientY : null)
+                  setMenuAlerts(live ? alertEntriesAt(ctx, ready?.source ?? null, event.nativeEvent, drawingId) : [])
                   const rescaled = rescaledNow(host, ctx)
                   setMenuRescaled(rescaled)
                   setMenuFills(live ? fillOrdersAt(host, ctx, chartBarSpanAt(instance.id, event.clientX)) : [])
@@ -1097,6 +1123,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                                 exportData: () => exportChartData(ctx),
                                 drawing: clickedDrawing,
                                 mark: menuMark,
+                                alerts: menuAlerts,
                               })),
                           ]
                 }
@@ -1162,6 +1189,7 @@ function ChartBadges({
   if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
   if (status?.history) notes.push(status.history)
+  if (status?.recorded) notes.push(...recordedNotes(status.recorded))
   // A 股公开数据的分钟线往回翻到头（#3031）：写明是东方财富到哪天、更早的怎么补，两行一块，只在看得到最早那根时出，排在这一摞的最前面。
   // 图上始终只有一摞状态牌：往回拖到头时最早那根常在右边、左边是空的，左边空出来够宽就把整摞挪到最早那根左边的空白里（不压 K 线），
   // 不够宽就留在右上角。

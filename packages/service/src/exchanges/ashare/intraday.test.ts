@@ -174,9 +174,15 @@ describe.skipIf(!hasNativeEngine())('腾讯分时 → 两市预测成交 cn.turn
     expect(() => turnoverProjectionTable([fetched[0]!, lagging], '2026-11-13', Date.now())).toThrow(/两市还没对齐/)
   })
 
-  it('选往日只用更早的几天；不足 3 天不估；不在这 5 天里就失败', () => {
+  it('选往日只用更早的几天；不足 3 天不估；不在这 5 天里是本来就没有，不是取坏了', () => {
     const rows = turnoverProjectionTable(fetched, '2026-11-11', Date.now()).rows
     expect(rows.at(-1)).toMatchObject({ clock: '15:00', status: 'few_days', profileDays: 2, projected: null })
-    expect(() => turnoverProjectionTable(fetched, '2026-10-01', Date.now())).toThrow(UpstreamError)
+    let code: string | undefined
+    try {
+      turnoverProjectionTable(fetched, '2026-10-01', Date.now())
+    } catch (error) {
+      code = (error as { reason?: { code?: string } }).reason?.code
+    }
+    expect(code).toBe('source_unsupported')
   })
 })

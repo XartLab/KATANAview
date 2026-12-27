@@ -23,7 +23,7 @@ const request = {
   qtyStep: '0',
   benchmark: { source: 'x', symbol: 'y', interval: null },
 } as unknown as BacktestRequest
-const stats = { split: 1, perYear: 365, riskFreePercent: 2, daily: true }
+const stats = { split: 1, perYear: { inSample: 365, whole: 365 }, riskFreePercent: 2, daily: true }
 
 /** 把内容按给定的几段发出去，模拟网络把一行切成两半。 */
 async function run(chunks: string[]) {

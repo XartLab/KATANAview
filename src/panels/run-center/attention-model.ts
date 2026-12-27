@@ -9,7 +9,7 @@ import {
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
-import type { EngineState, EngineStore } from '../../connections/service/engine'
+import { limitGapText, type EngineState, type EngineStore } from '../../connections/service/engine'
 import { formatTime } from '../../time/format'
 import {
   effectiveState,
@@ -18,6 +18,8 @@ import {
   orderCheckName,
   recentInterventions,
 } from './run-center-model'
+import { drawdownRulers, runsPastLine } from './risk/drawdown-ruler'
+import { runsLoose } from './watch-model'
 
 // 运行中心实例列表顶上的「要处理」与实例行里的持仓。只摆引擎和服务已经给出的事实，
 // 前端不另算盈亏、仓位（累计、账户合计由引擎给，见 2233admin/k-atana#3744）。
@@ -69,6 +71,8 @@ export interface AttentionItem {
   at: number | null
   /** 能定位到的实例；实例列表里没有这个实例时是 null，不给「查看」。 */
   instanceId: string | null
+  /** 整段显示、不按三行折叠：引擎给的说明里「下一步怎么办」可能在后面。 */
+  full?: boolean
 }
 
 /** 一件事一行；同一实例的多次拒单、同一动作的多次失败并成一行，写次数和最近一次。 */
@@ -76,6 +80,7 @@ export function attentionItems(
   snapshot: EngineSnapshot,
   budgets: Record<string, EngineBudgetState>,
   rejects: readonly EngineOrderRejectRecord[],
+  now: number = Date.now(),
 ): AttentionItem[] {
   const known = new Set(snapshot.instances.map((item) => item.id))
   const locate = (id: string) => (known.has(id) ? id : null)
@@ -96,12 +101,26 @@ export function attentionItems(
     })
   }
 
+  const running = new Set(
+    drawdownRulers(snapshot, budgets, now)
+      .filter(runsPastLine)
+      .map((ruler) => ruler.id),
+  )
   for (const instance of snapshot.instances) {
     const id = instance.id
+    if (running.has(id))
+      items.push({ key: `past:${id}`, text: t`${id} 碰线了，还没停下，仍可能下单`, at: null, instanceId: id })
     const state = effectiveState(instance, budgets[id])
+    if (runsLoose(instance, budgets[id])) {
+      const what = budgets[id]!.limitsMissing!.map(limitGapText).join(t`；`)
+      items.push({ key: `limits:${id}`, text: t`${id} 限额没落实，还没停下：${what}`, at: null, instanceId: id })
+    }
     if (state === 'error') items.push({ key: `state:${id}`, text: t`${id} 出错了`, at: null, instanceId: id })
     if (state === 'risk_paused')
       items.push({ key: `state:${id}`, text: t`${id} 回撤到线，已暂停`, at: null, instanceId: id })
+    // 引擎给的话原样带上，前面只加实例名。
+    const note = instance.note
+    if (note) items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })
   }
 
   snapshot.strategies.forEach((strategy, index) => {

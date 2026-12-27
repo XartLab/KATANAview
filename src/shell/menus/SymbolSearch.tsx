@@ -12,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@katana-ui/react'
+import { DialogOverlay, raiseInDialog, useDialogOverlay } from '../../ui/DialogOverlay'
 import { Select } from '../../ui/Select'
 import { ChangeText, formatPrice } from '@katana-ui/react/quant'
 import { msg, plural } from '@lingui/core/macro'
@@ -470,6 +471,9 @@ export function SymbolSearch({
             <div className="kc-ss-list">
               <AssetList
                 directory={directory}
+                native={
+                  parsed.native ?? (parsed.pair && !parsed.ratio ? `${parsed.pair.base}_${parsed.pair.quote}` : null)
+                }
                 unavailable={
                   !cn && directory?.status === 'ready' && shown.category !== 'all' && !counts.has(shown.category)
                 }
@@ -681,26 +685,36 @@ function VenueFilter({
 function QuoteFilter({ value, onValue }: { value: Quote | null; onValue: (quote: Quote | null) => void }) {
   const { t } = useLingui()
   const label = value ?? t`任意计价货币`
+  const overlay = useDialogOverlay()
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className="kc-ss-refine" aria-label={t`计价货币：${label}`}>
+    <DropdownMenu modal={false} onOpenChange={overlay.locate}>
+      <DropdownMenuTrigger ref={overlay.trigger} className="kc-ss-refine" aria-label={t`计价货币：${label}`}>
         <Coins />
         <span>{label}</span>
         <ChevronDown className="kc-ss-chevron" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="start" sideOffset={4} className="kc-quote-pop" aria-label={t`计价货币`}>
-        <MenuEntries
-          entries={[
-            { type: 'item', label: t`任意计价货币`, checked: value === null, onSelect: () => onValue(null) },
-            ...QUOTES.map((quote) => ({
-              type: 'item' as const,
-              label: quote,
-              checked: value === quote,
-              onSelect: () => onValue(quote),
-            })),
-          ]}
-        />
-      </DropdownMenuContent>
+      <DialogOverlay dialog={overlay.dialog}>
+        <DropdownMenuContent
+          ref={raiseInDialog}
+          side="bottom"
+          align="start"
+          sideOffset={4}
+          className="kc-quote-pop"
+          aria-label={t`计价货币`}
+        >
+          <MenuEntries
+            entries={[
+              { type: 'item', label: t`任意计价货币`, checked: value === null, onSelect: () => onValue(null) },
+              ...QUOTES.map((quote) => ({
+                type: 'item' as const,
+                label: quote,
+                checked: value === quote,
+                onSelect: () => onValue(quote),
+              })),
+            ]}
+          />
+        </DropdownMenuContent>
+      </DialogOverlay>
     </DropdownMenu>
   )
 }
@@ -709,6 +723,7 @@ const priceText = (value: number, precision: number) => formatPrice(value, { pre
 
 function AssetList({
   directory,
+  native,
   rows,
   unavailable,
   active,
@@ -723,6 +738,8 @@ function AssetList({
   onOtherMarkets,
 }: {
   directory: DirectoryState | null
+  /** 搜的是原生代码（BTC-USDT-SWAP）：目录里没有就明说，不退到别的品种。 */
+  native: string | null
   rows: AssetRow[]
   unavailable: boolean
   active: number
@@ -762,6 +779,12 @@ function AssetList({
       // 每个源的原因、重试和「去连接修」在窗口顶上那条横幅里（DirectoryFailures），这里只说结果。
       <PanelState title={t`品种目录没取到`}>
         <p>{t`已连的数据源都没取到，原因在上面。修好连接后点「重试」。`}</p>
+      </PanelState>
+    )
+  if (rows.length === 0 && native && directory.status === 'ready')
+    return (
+      <PanelState title={t`没有这个品种`}>
+        <p>{t({ message: '目录里没有这个原生代码：不会换成别的币或别的产品。' })}</p>
       </PanelState>
     )
   if (rows.length === 0 && unavailable)
@@ -813,7 +836,10 @@ function AssetList({
             role="row"
             aria-selected={index === active}
             className="kc-ss-asset"
-            onMouseEnter={() => onActive(index)}
+            // 鼠标真动了才换选中行：结果在静止的鼠标底下出现时浏览器会补发 mouseenter，用它会把回车要选的第一行抢走（打 ETH 回车开出 ETHFI）。
+            onMouseMove={(event) => {
+              if (event.movementX !== 0 || event.movementY !== 0) onActive(index)
+            }}
             onClick={() => onPick(lead.instrument.ref)}
           >
             <span role="gridcell" className="kc-ss-star-cell">

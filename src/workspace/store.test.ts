@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../connections/connect/connection'
+import { newConnection, newPublicConnection, openSourceIds } from '../connections/connect/connection'
 import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
-import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
 import { currentDirectory, loadDirectory } from '../connections/sources/data-sources'
@@ -35,6 +35,8 @@ import { withServiceConnections } from './monitors/test-connections'
 import { activeTool, builtInTool } from '../analysis/tools'
 import type { CatalogItem } from '../panels/catalog'
 import { catalogSettings } from '../panels/catalog-settings'
+import { setReplay, startReplay } from '../connections/sources/replay'
+import { peekLook } from '../panels/chart/timeframe/look-request'
 
 // 品种目录经本机服务：服务那头在内存里搭（线上约定的内存传输 + 模拟市场），全局的 serviceSources 换成接着它的一份。
 vi.mock('../connections/sources/service-sources', async (importOriginal) => {
@@ -268,15 +270,130 @@ describe('控制台状态', () => {
     expect(controller.openInJournal('acc-1')).toEqual({ ok: true })
     const journals = widgets().filter((widget) => widget.kind === 'journal')
     expect(journals).toHaveLength(1)
-    expect(journals[0].config.settings).toMatchObject({ page: 'journal', account: 'acc-1' })
+    // 「交易」页是默认页（设置里不写默认值）；focus 让它落到这个账户最近开仓的一笔
+    expect(journals[0].config.settings).toMatchObject({
+      account: 'acc-1',
+      fills: 'all',
+      focus: expect.stringMatching(/^last@/),
+    })
+    expect(journals[0].config.settings.page).toBeUndefined()
     // 再开一次：不新增面板，过滤改成新账户；别的过滤被清掉
     controller.panelAction(journals[0].id, { type: 'set', key: 'instrument', value: 'X' })
     controller.addWidget(workspaceId, 'p1', 'chart')
     expect(controller.openInJournal('acc-2')).toEqual({ ok: true })
     const after = widgets().filter((widget) => widget.kind === 'journal')
     expect(after).toHaveLength(1)
-    expect(after[0].config.settings).toMatchObject({ account: 'acc-2', page: 'journal' })
+    expect(after[0].config.settings).toMatchObject({ account: 'acc-2', focus: expect.stringMatching(/^last@/) })
     expect(after[0].config.settings.instrument).toBeUndefined()
+  })
+
+  describe('提醒「看图」只动一张目标图', () => {
+    const at = Date.UTC(2026, 11, 27, 3, 30)
+    const all = (controller: ReturnType<typeof setup>['controller']) =>
+      controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
+    const find = (controller: ReturnType<typeof setup>['controller'], id: string) =>
+      all(controller).find((widget) => widget.id === id)!
+    const replaySingle = (owner: string) =>
+      setReplay(startReplay({ session: 1, scope: 'single', owner, start: 1, step: 60_000, speed: 1 }, 1))
+    afterEach(() => setReplay(null))
+
+    it('没有图就开一张（不进任何联动组）、品种换成提醒的、待办写在这张图上；已有同品种的图就用它', () => {
+      const { controller } = setup()
+      const opened = controller.showAlertOnChart('BTCUSDT.BINANCE', at)
+      expect(opened).toMatchObject({ ok: true })
+      const id = opened.ok ? opened.id! : ''
+      expect(find(controller, id)).toMatchObject({ kind: 'chart', symbol: 'BTCUSDT.BINANCE', group: null })
+      expect(peekLook(id)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', at })
+      expect(controller.showAlertOnChart('BTCUSDT.BINANCE', at + 1)).toMatchObject({ ok: true, id })
+      expect(all(controller).filter((widget) => widget.kind === 'chart')).toHaveLength(1)
+      expect(peekLook(id)?.at).toBe(at + 1)
+    })
+
+    it('回放图、同组的实时图、同组的下单面板：只有目标图换品种，别的一个都不动', () => {
+      const { controller, workspaceId } = setup()
+      const replaying = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const live = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const ticket = controller.addWidget(workspaceId, 'p1', 'orderTicket')!
+      for (const id of [replaying, live, ticket]) {
+        controller.panelAction(id, { type: 'group', group: 'A' })
+      }
+      controller.panelAction(replaying, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+      expect(find(controller, live).symbol).toBe('BTCUSDT.BINANCE')
+      replaySingle(replaying)
+      const result = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      expect(result.ok && result.id).not.toBe(live)
+      expect(find(controller, live)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
+      expect(find(controller, replaying)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
+      expect(find(controller, ticket)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
+      expect(peekLook(replaying)).toBeUndefined()
+    })
+
+    it('只有一张图且在回放：新开一张，回放图和同组下单面板不动；全部图表回放时说明原因', () => {
+      const { controller, workspaceId } = setup()
+      const replaying = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const ticket = controller.addWidget(workspaceId, 'p1', 'orderTicket')!
+      for (const id of [replaying, ticket]) controller.panelAction(id, { type: 'group', group: 'A' })
+      controller.panelAction(replaying, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+      replaySingle(replaying)
+      const opened = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      const id = opened.ok ? opened.id! : ''
+      expect(id).not.toBe(replaying)
+      expect(find(controller, id)).toMatchObject({ symbol: 'ETHUSDT.BINANCE', group: null })
+      expect(find(controller, replaying).symbol).toBe('BTCUSDT.BINANCE')
+      expect(find(controller, ticket).symbol).toBe('BTCUSDT.BINANCE')
+      setReplay(startReplay({ session: 2, scope: 'all', owner: replaying, start: 1, step: 60_000, speed: 1 }, 1))
+      expect(controller.showAlertOnChart('SOLUSDT.BINANCE', at).ok).toBe(false)
+      expect(all(controller).filter((widget) => widget.kind === 'chart')).toHaveLength(2)
+    })
+
+    it('主图和下单面板同组、提醒是别的品种：两个都不变，新开一张不分组的；再点别的品种还是那张新图', () => {
+      const { controller, workspaceId } = setup()
+      const main = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const ticket = controller.addWidget(workspaceId, 'p1', 'orderTicket')!
+      for (const id of [main, ticket]) controller.panelAction(id, { type: 'group', group: 'A' })
+      controller.panelAction(main, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+      const first = controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      const id = first.ok ? first.id! : ''
+      expect(id).not.toBe(main)
+      expect(find(controller, id)).toMatchObject({ symbol: 'ETHUSDT.BINANCE', group: null })
+      const second = controller.showAlertOnChart('SOLUSDT.BINANCE', at)
+      expect(second).toMatchObject({ ok: true, id })
+      expect(find(controller, id).symbol).toBe('SOLUSDT.BINANCE')
+      for (const widget of [find(controller, main), find(controller, ticket)])
+        expect(widget).toMatchObject({ symbol: 'BTCUSDT.BINANCE', group: 'A' })
+      expect(all(controller).filter((widget) => widget.kind === 'chart')).toHaveLength(2)
+      // 同品种的实时图（哪怕分了组）直接用，不改它
+      expect(controller.showAlertOnChart('BTCUSDT.BINANCE', at)).toMatchObject({ ok: true, id: main })
+      expect(find(controller, main).group).toBe('A')
+    })
+
+    it('待办：这张图换了品种就作废；又来新的看图，旧的被取代', () => {
+      const { controller } = setup()
+      const opened = controller.showAlertOnChart('BTCUSDT.BINANCE', at)
+      const id = opened.ok ? opened.id! : ''
+      controller.panelAction(id, { type: 'symbol', symbol: 'SOLUSDT.BINANCE' })
+      expect(peekLook(id)).toBeUndefined()
+      controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      controller.showAlertOnChart('BTCUSDT.BINANCE', at + 5)
+      expect(peekLook(id)).toMatchObject({ symbol: 'BTCUSDT.BINANCE', at: at + 5 })
+    })
+
+    it('有窗格最大化：目标图在别的窗格时，取消最大化让它显示出来；目标图就在最大化的窗格里则保持', () => {
+      const { controller, workspaceId } = setup()
+      const btc = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const eth = controller.addWidget(workspaceId, 'p2', 'chart')!
+      controller.panelAction(btc, { type: 'symbol', symbol: 'BTCUSDT.BINANCE' })
+      controller.panelAction(eth, { type: 'symbol', symbol: 'ETHUSDT.BINANCE' })
+      const layout = () => controller.activeWorkspace().layout
+      controller.maximizePane(workspaceId, 'p1')
+      expect(layout().maximizedPaneId).toBe('p1')
+      expect(controller.showAlertOnChart('ETHUSDT.BINANCE', at)).toMatchObject({ ok: true, id: eth })
+      expect(layout().maximizedPaneId).toBeNull()
+      expect(layout().focusedPaneId).toBe('p2')
+      controller.maximizePane(workspaceId, 'p2')
+      controller.showAlertOnChart('ETHUSDT.BINANCE', at)
+      expect(layout().maximizedPaneId).toBe('p2')
+    })
   })
 
   it('在一个面板旁边开新面板：切开它的格子放在右边，设置先过校验，跟着存档；不合法的设置不开', () => {
@@ -834,11 +951,18 @@ describe('控制台状态', () => {
       return { controller, workspaceId, storage, ids, got }
     }
 
-    it('开了开关，同一工作区、同组、同类的面板收到；别的组、不联动、别种面板、发的人自己收不到', () => {
+    it('开了开关，同一工作区、同组的面板收到，不论哪种（图表和运行中心的时间带对着同一刻）；别的组、不联动、发的人自己收不到', () => {
       const { controller, workspaceId, ids, got } = linked()
       controller.setSync(workspaceId, 'crosshair', true)
       controller.link.publish(ids.a, crosshair)
-      expect(got).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [], e: [], f: [] })
+      expect(got).toEqual({ a: [], b: [crosshair], c: [crosshair], d: [], e: [], f: [crosshair] })
+    })
+
+    it('可见时间范围只给同类面板', () => {
+      const { controller, workspaceId, ids, got } = linked()
+      controller.setSync(workspaceId, 'time', true)
+      controller.link.publish(ids.a, range)
+      expect(got.f).toEqual([])
     })
 
     it('开关关着不发也不收；十字线和时间各有各的开关', () => {
@@ -1177,6 +1301,33 @@ describe('控制台状态', () => {
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual(['service:sim'])
     controller.setConnection('service:sim', false)
     expect(openSourceIds(controller.store.state.prefs.connections)).toEqual([])
+  })
+
+  it('连接行情只打开公开行情那一条：断开的实盘账户、手动断开的标记、选中的账户都不动', () => {
+    const { controller } = setup()
+    const sent: string[] = []
+    const off = { on: false, manual: true }
+    const live = { ...newConnection({ id: 'c1', provider: 'okx', env: 'live' }), ...off }
+    controller.receiveConnections([{ ...newPublicConnection('okx')!, ...off }, live])
+    controller.setTradeAccount('paper-1')
+    controller.setConnectionSender((action) => sent.push(`${action.type}:${action.type === 'add' ? '' : action.id}`))
+    controller.setConnection('service:okx', true)
+    expect(sent).toEqual(['setOn:okx-public'])
+    expect(controller.store.state.prefs.connections.find((item) => item.id === 'c1')).toEqual(live)
+    expect(controller.store.state.prefs.tradeAccount).toBe('paper-1')
+
+    // 只存着账户、没有公开行情那一条：新建公开的，账户照样不碰
+    controller.receiveConnections([live])
+    controller.setConnection('service:okx', true)
+    expect(controller.store.state.prefs.connections).toEqual([
+      live,
+      expect.objectContaining({ id: 'okx-public', on: true }),
+    ])
+
+    // 只能靠密钥连的提供方：不建空壳
+    const count = controller.store.state.prefs.connections.length
+    controller.setConnection('service:alpaca', true)
+    expect(controller.store.state.prefs.connections).toHaveLength(count)
   })
 
   // #1688：连接列表在本机服务里；没连上服务时不改（不在浏览器里另存一份），改的动作交给发送口，浏览器存档里没有连接。

@@ -128,7 +128,8 @@
   height: 16px;
   padding: 0;
   border: 0;
-  background: transparent;
+  /* 底下有点时字也读得清。 */
+  background: color-mix(in srgb, var(--k-container-primary-background) 78%, transparent);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   line-height: 16px;
@@ -146,6 +147,9 @@
 }
 .kc-bq-corner {
   position: absolute;
+  z-index: 1;
+  padding: 0 2px;
+  background: var(--k-container-primary-background);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;

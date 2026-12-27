@@ -5,6 +5,7 @@ import { DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
 import { z } from 'zod'
+import { now as clockNow } from '../connections/clock'
 import { ReasonText } from '../ui/ReasonText'
 import { StaleNote } from '../ui/StaleNote'
 import { useRelatedName } from './adapters/board-focus'
@@ -14,6 +15,7 @@ import { ThemeLanesView } from './adapters/ThemeLanesView'
 import { staleIn } from './cn-pieces'
 import type { AnalysisEnv } from './functions'
 import { ladderDay, ladderEnd } from './ladder-replay-model'
+import { latestDataDay } from './board-clock'
 import { marketHead } from './market-head-model'
 import { downIndustries, outcomeStocks } from './seal-outcome-model'
 import { tableData } from './table-rows'
@@ -65,6 +67,8 @@ export function createBoardDensityComponents(env: AnalysisEnv): ReactComponentIm
             history: tableData(history).rows,
             intraday: tableData(intraday).rows,
             date: typeof date === 'string' && date !== '' ? date : null,
+            latest: latestDataDay(clockNow()),
+            breadthAsOf: asOfOf(breadth),
           }),
         [indices, breadth, sentiment, history, intraday, date],
       )

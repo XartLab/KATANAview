@@ -167,6 +167,14 @@ msgstr "保护仓位（止盈、止损）"
 msgid "保本（止损移到开仓价）"
 msgstr "保本（止损移到开仓价）"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "保证金 / 杠杆"
+msgstr "保证金 / 杠杆"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "保证金率"
+msgstr "保证金率"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
 msgstr "先联动"
@@ -179,6 +187,11 @@ msgstr "关闭"
 msgctxt "tooltip"
 msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
 msgstr "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "几个仓位的强平价和保证金合计不了：展开看每个仓位的"
+msgstr "几个仓位的强平价和保证金合计不了：展开看每个仓位的"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -280,6 +293,10 @@ msgstr "展开"
 msgid "展开全部"
 msgstr "展开全部"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "展开看"
+msgstr "展开看"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "已平的分笔"
 msgstr "已平的分笔"
@@ -301,6 +318,19 @@ msgstr "平仓"
 msgctxt "tooltip"
 msgid "平仓"
 msgstr "平仓"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "底下几个仓位里离强平最近的那个"
+msgstr "底下几个仓位里离强平最近的那个"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "强平价"
+msgstr "强平价"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "强平距离"
+msgstr "强平距离"
 
 #: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx
