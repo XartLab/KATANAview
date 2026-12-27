@@ -3,6 +3,8 @@ import { defineConfig } from 'vite-plus'
 
 // 网页版的可执行文件入口打成一个 CommonJS 文件（vp pack，rolldown）：Node 的单个可执行文件只认 CommonJS 的单文件，依赖全部打进去。
 export default defineConfig({
+  // 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
+  test: { env: { KATANA_ENGINE_URL: '' } },
   pack: [
     {
       entry: { 'katana-web': 'src/web-main.ts' },

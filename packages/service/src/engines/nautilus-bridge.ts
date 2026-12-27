@@ -141,7 +141,11 @@ export function engineUrlFromEnv(env: Record<string, string | undefined>): strin
   const raw = env.KATANA_ENGINE_URL?.trim()
   if (raw === 'off') return null
   if (raw) return raw
-  return TEST_RUNNER_MARKS.some((mark) => env[mark] !== undefined) ? null : ENGINE_BRIDGE_URL
+  return testRunnerMark(env) ? null : ENGINE_BRIDGE_URL
+}
+
+function testRunnerMark(env: Record<string, string | undefined>): string | undefined {
+  return TEST_RUNNER_MARKS.find((mark) => env[mark] !== undefined)
 }
 
 /** 按环境变量造桥的客户端（正式与开发入口共用）；关掉时返回空对象。 */
@@ -150,9 +154,16 @@ export function engineFromEnv(
   log: EngineBridgeOptions['log'],
   /** 启动时要求的限额存在数据目录下的 engine-budgets.json，运行记录在 engine-history/；没有数据目录，要求只在内存里、运行记录不记。 */
   dataDir: string | undefined,
-): { engine?: EngineBridge } {
+): { engine?: EngineBridge; engineOff?: string } {
   const url = engineUrlFromEnv(env)
-  if (!url) return {}
+  if (!url) {
+    const mark = testRunnerMark(env)
+    if (!mark || env.KATANA_ENGINE_URL?.trim()) return {}
+    // 正式运行时环境里碰巧带了这个变量，也得说得出为什么没有引擎。
+    const engineOff = `本机服务没有接引擎：环境变量 ${mark} 表示在跑测试。要连就设 KATANA_ENGINE_URL，或去掉 ${mark}`
+    log(engineOff)
+    return { engineOff }
+  }
   const recordStorage = dataDir ? createRecordFileStorage(join(dataDir, 'engine-budgets.json')) : undefined
   const bridge = createEngineBridge({ url, log, recordStorage })
   if (!dataDir) return { engine: bridge }

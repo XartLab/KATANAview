@@ -94,6 +94,8 @@ export type ChannelServerOptions = {
   trading?: TradingHost
   /** 外部引擎这一族 op 的处理（engine.ts，#409）；没有就回 unavailable。 */
   engine?: EngineHost
+  /** 没有引擎时说给界面的原因；不给用通用的那句。 */
+  engineOff?: string
   /** 本机服务存的历史的管理（historyCache.*，决策记录 0045）；没有就回 unavailable。 */
   historyCache?: HistoryCacheControl
   /** 强平常驻订阅（derivatives.watch，#1995）：把要盯的永续品种换成这一批，回 { watching: 实际订上几个, requested: 列表里的永续几个 }；没有（比如非 main 范围的连接）就回 unavailable。 */
@@ -655,7 +657,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       }
       if (engine) {
         const host = options.engine
-        if (!host) throw new WireError('unavailable', '本机服务没有配外部引擎')
+        if (!host) throw new WireError('unavailable', options.engineOff ?? '本机服务没有配外部引擎')
         // 参数已按 ENGINE_OPS[engine] 校验过；OpParams 只覆盖 OPS，引擎 op 的形状按 op 名取
         const input: unknown = params
         if (engine === 'engine.watch') {
