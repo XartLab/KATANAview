@@ -370,12 +370,29 @@ describe('要处理太多时只收网关拒单', () => {
     const noStop = ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX', 'SOL-USDT-SWAP.OKX'].map((instrumentId) => ({
       instrumentId,
       reason: '原因甲',
+      byDesign: false,
     }))
     const html = text(snapshot({ instances: [instance({ id: 'n', noStop })] }), ['a', 'b'])
     for (const { instrumentId } of noStop) expect(html).toContain(`n：${instrumentId}：没挂场上保护止损，原因甲`)
     expect(html).toContain('还有 2 项')
     for (const quiet of [instance({ noStop: [] }), instance({})])
       expect(attentionItems(snapshot({ instances: [quiet] }), {}, [])).toEqual([])
+  })
+
+  it('本来就不设的止损可以收起，排在要紧的后面', () => {
+    const noStop = ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX', 'SOL-USDT-SWAP.OKX'].map((instrumentId) => ({
+      instrumentId,
+      reason: '原因甲',
+      byDesign: true,
+    }))
+    const items = attentionItems(snapshot({ instances: [instance({ id: 'n', noStop })] }), {}, [])
+    expect(bySeverity(items).severe).toEqual([])
+    const html = text(
+      snapshot({ instances: [instance({ id: 'n', noStop }), instance({ id: 'x', state: 'error' })] }),
+      [],
+    )
+    expect(html.indexOf('x 出错了')).toBeLessThan(html.indexOf('本来就不设场上止损'))
+    expect(html).toContain('还有 2 项')
   })
 
   it('未知类型不会被收起', () => {

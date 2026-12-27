@@ -432,6 +432,10 @@ msgstr "{instrumentId}: no maximum holding time set"
 msgid "{instrumentId}：还有 {left} 到最长持仓时间"
 msgstr "{instrumentId}: {left} until the maximum holding time"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：这个策略本来就不设场上止损，{reason}"
+msgstr "{instrumentId}: this strategy never sets a venue stop, {reason}"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}: {from} → {to}"

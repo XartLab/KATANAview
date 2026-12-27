@@ -105,7 +105,7 @@ describe('选中一行后的细节', () => {
     const held = { instrumentId: 'BTC-USDT-SWAP.OKX', strategyId: 'x', quantity: '2' }
     const positions = [held] as unknown as EngineSnapshot['positions']
     expect(detail({}, positions)).toContain('场上没有止损单')
-    const text = detail({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason }] }, positions)
+    const text = detail({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason, byDesign: false }] }, positions)
     expect(text.split(reason)).toHaveLength(2)
     expect(text).not.toContain('场上没有止损单')
   })

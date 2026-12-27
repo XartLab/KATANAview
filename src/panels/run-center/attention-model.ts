@@ -47,10 +47,9 @@ export interface AttentionItem {
 
 /**
  * 只有网关拒单可以收起。其余一律算要紧的，认不得的新类型也算：引擎说明、计划报错里会带「撤单超时没停成」这类话。
- * 引擎列出的「没挂场上保护止损」也是要紧的：自带止损的计划策略和不设兜底止损的策略引擎本来就不列；
- * 其余策略里哪个是本来就不打算设止损的（如定投），引擎数据里看不出来，不按名字猜。
+ * 「没挂场上保护止损」看引擎的 by_design：明说本来就不设的（如定投、一篮子）可以收起，其余连同缺这个字段的都要紧。
  */
-const FOLDABLE = /^reject:/
+const FOLDABLE = /^(reject|no-stop-design):/
 
 /** 要紧的排前面，各自保持原顺序；收起时只收能收的，要紧的一件不收。 */
 export function bySeverity(items: readonly AttentionItem[]): { severe: AttentionItem[]; info: AttentionItem[] } {
@@ -101,9 +100,9 @@ export function attentionItems(
       const what = drawdown?.tripped ? t`${id} 回撤到线，只许减仓` : t`${id} 只许减仓`
       items.push({ key: `drawdown:${id}`, text: why ? t`${what}：${why}` : what, at: null, instanceId: id, full: true })
     }
-    for (const { instrumentId, text: note } of noStopLines(instance))
+    for (const { instrumentId, byDesign, text: note } of noStopLines(instance))
       items.push({
-        key: `no-stop:${id}:${instrumentId}`,
+        key: `${byDesign ? 'no-stop-design' : 'no-stop'}:${id}:${instrumentId}`,
         text: t`${id}：${note}`,
         at: null,
         instanceId: id,

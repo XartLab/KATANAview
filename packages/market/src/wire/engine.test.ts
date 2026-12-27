@@ -522,8 +522,16 @@ describe('没挂保护止损的品种', () => {
       engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...base, ...patch }] }).instances[0]!.noStop
     const reason = '币本位反向合约的盈亏口径不同, 不支持'
     expect(noStop({ no_stop: [{ instrument_id: 'BTC-USD-SWAP.OKX', reason }] })).toEqual([
-      { instrumentId: 'BTC-USD-SWAP.OKX', reason },
+      { instrumentId: 'BTC-USD-SWAP.OKX', reason, byDesign: false },
     ])
+    for (const [given, byDesign] of [
+      [true, true],
+      [false, false],
+      ['yes', false],
+    ] as const)
+      expect(noStop({ no_stop: [{ instrument_id: 'X.OKX', reason, by_design: given }] })).toEqual([
+        { instrumentId: 'X.OKX', reason, byDesign },
+      ])
     expect(noStop({ no_stop: [] })).toEqual([])
     expect(noStop({})).toBeUndefined()
   })
