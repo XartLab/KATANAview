@@ -395,10 +395,13 @@ export function createReplayVenue({
    */
   function reduceChecked(accountId: string, all: Slot[], balances: Map<string, Dec>, time: number, touched: Set<Slot>) {
     return all.filter((slot) => {
-      if (!slot.reduceOnly || !reduceRoom) return true
+      if (!(slot.reduceOnly || slot.closeOnTrigger) || !reduceRoom) return true
       const net = netFor(accountId, slot.instrument, [slot], balances)
       if (net === null) return true
-      return capTo(slot, slot.order.side === 'sell' ? net : net.negated(), time, touched)
+      const left = slot.order.side === 'sell' ? net : net.negated()
+      // 触发即平（#843）跟只减仓一样把数量压到仓位；眼下没有可平的仓时留着等，成交仍由 exitOnly 卡住
+      if (!slot.reduceOnly && left.lte(0)) return true
+      return capTo(slot, left, time, touched)
     })
   }
 
