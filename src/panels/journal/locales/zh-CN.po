@@ -1037,6 +1037,10 @@ msgstr "活跃周期（天）"
 msgid "添加"
 msgstr "添加"
 
+#: src/panels/journal/JournalFilterBar.tsx
+msgid "清除筛选"
+msgstr "清除筛选"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "点一笔展开它的委托，再点一张委托看逐笔成交；右键「打开复盘页」写复盘。"
 msgstr "点一笔展开它的委托，再点一张委托看逐笔成交；右键「打开复盘页」写复盘。"
@@ -1123,6 +1127,10 @@ msgstr "第 {0} 周"
 msgctxt "tooltip"
 msgid "第一个到最后一个交易日之间的日历天数，含两头"
 msgstr "第一个到最后一个交易日之间的日历天数，含两头"
+
+#: src/panels/journal/JournalFilterBar.tsx
+msgid "筛选"
+msgstr "筛选"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "管理错误类型…"

@@ -38,26 +38,34 @@ export const executionsColumns = prefixColumns('executions', tradeColumns)
 // 「交易」页的列配置在这里（和另三张表的一起）；列的取值在 trips-columns.tsx。
 export const TRIPS_SORT = 'trips-open:desc'
 
+// 列序先看钱（净盈亏排在品种、方向、数量之后，宽 1120 时落在第一屏内），再是时间与价格，手续费、复盘这些排后面；
+// 账户放最后：只有一个账户时不显示（tripsColumnSpecsFor）。存过列设置的面板按存的来，不动。
 export const tripsColumnSpecs: ColumnSpec[] = [
-  { id: 'trips-account', label: msg`账户`, width: 110, fixed: true },
-  { id: 'trips-instrument', label: msg`品种`, width: 120 },
+  { id: 'trips-instrument', label: msg`品种`, width: 120, fixed: true },
   { id: 'trips-direction', label: msg`方向`, width: 60 },
   { id: 'trips-qty', label: msg`数量`, width: 90, align: 'right' },
+  { id: 'trips-net', label: msg`净盈亏`, width: 120, align: 'right' },
   { id: 'trips-open', label: msg`进场时间`, width: 160 },
-  { id: 'trips-entry', label: msg`进场均价`, width: 100, align: 'right' },
   { id: 'trips-close', label: msg`出场时间`, width: 160 },
+  { id: 'trips-entry', label: msg`进场均价`, width: 100, align: 'right' },
   { id: 'trips-exit', label: msg`出场均价`, width: 100, align: 'right' },
   { id: 'trips-hold', label: msg`持仓时长`, width: 110, align: 'right' },
   { id: 'trips-gross', label: msg`毛盈亏`, width: 120, align: 'right' },
   { id: 'trips-fees', label: msg`手续费`, width: 130, align: 'right' },
-  { id: 'trips-net', label: msg`净盈亏`, width: 120, align: 'right' },
   { id: 'trips-mfe', label: msg`最大浮盈`, width: 130, align: 'right' },
   { id: 'trips-mae', label: msg`最大浮亏`, width: 130, align: 'right' },
   { id: 'trips-status', label: msg`状态`, width: 110 },
   { id: 'trips-reviewed', label: msg`复盘`, width: 70 },
   { id: 'trips-playbook', label: msg`剧本`, width: 130 },
   { id: 'trips-mistakes', label: msg`错误类型`, width: 160 },
+  { id: 'trips-account', label: msg`账户`, width: 110 },
 ]
+
+/** 台账里只有一个账户时，账户列没有信息：默认不显示（用户在列设置里手动打开的照旧）。 */
+export const tripsColumnSpecsFor = (accountCount: number): ColumnSpec[] =>
+  accountCount > 1
+    ? tripsColumnSpecs
+    : tripsColumnSpecs.map((spec) => (spec.id === 'trips-account' ? { ...spec, visible: false } : spec))
 
 export const JOURNAL_SORT = 'journal-open:desc'
 export const ORDERS_SORT = 'orders-time:desc'

@@ -60,17 +60,17 @@ export function tripsColumns(input: {
     },
   })
   return [
+    // 缺开仓、期初开始这两句说明挂在品种格上（账户列默认只有多账户时才显示，第一格不能没有它）
     {
-      id: 'trips-account',
-      text: (row) => accountName(row.accountId),
+      id: 'trips-instrument',
+      text: (row) => instrumentCode(row.instrument),
       title: (row) =>
         row.missingOpen
           ? t`缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。补上缺的开仓成交就会配上。`
           : row.fromOpening
             ? t`从期初仓位开始：开仓价是对账单给的，不是真实成交。`
-            : undefined,
+            : row.instrument,
     },
-    { id: 'trips-instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
     {
       id: 'trips-direction',
       text: (row) => (row.direction === 'long' ? t`多` : t`空`),
@@ -84,17 +84,27 @@ export function tripsColumns(input: {
       title: () => t`这一笔持仓量最大的时候（分批开、加仓的看总量）`,
     },
     {
+      id: 'trips-net',
+      kind: 'number',
+      text: (row) => formatSignedMoney(row.net, row.pnlCurrency),
+      sort: (row) => row.net,
+      tone: (row) => toneOf(row.net),
+      title: (row) => {
+        const base =
+          row.status === 'open'
+            ? t`进行中：只含已经平掉的部分（${row.pnlCurrency}，盈亏减这部分分摊的同币种手续费）`
+            : t`盈亏减同币种手续费（${row.pnlCurrency}）`
+        const off = netRounding(row)
+        return off
+          ? `${base}\n${t`显示的毛盈亏 ${off.gross} − 手续费 ${off.fee} 与净盈亏 ${off.net} 差 ${off.diff}：各数先按完整值算再取整，以净盈亏为准。`}`
+          : base
+      },
+    },
+    {
       id: 'trips-open',
       kind: 'time',
       text: (row) => formatDateTimeOrDash(row.openTime),
       sort: (row) => row.openTime,
-    },
-    {
-      id: 'trips-entry',
-      kind: 'number',
-      text: (row) => formatAvgPrice(row.avgEntry, places(row.instrument).price),
-      sort: (row) => row.avgEntry,
-      title: () => t`全部开仓、加仓的加权均价`,
     },
     {
       id: 'trips-close',
@@ -102,6 +112,13 @@ export function tripsColumns(input: {
       text: (row) => (row.status === 'open' ? t`进行中` : formatDateTimeOrDash(row.closeTime)),
       // 进行中的还没有出场时间，排在最后
       sort: (row) => row.closeTime ?? undefined,
+    },
+    {
+      id: 'trips-entry',
+      kind: 'number',
+      text: (row) => formatAvgPrice(row.avgEntry, places(row.instrument).price),
+      sort: (row) => row.avgEntry,
+      title: () => t`全部开仓、加仓的加权均价`,
     },
     {
       id: 'trips-exit',
@@ -132,23 +149,6 @@ export function tripsColumns(input: {
           ? t`到现在一共花的手续费 ${feesFullText(row.fees)}，其中已平部分分摊 ${feesFullText(row.closedFees)}`
           : feesFullText(row.fees),
     },
-    {
-      id: 'trips-net',
-      kind: 'number',
-      text: (row) => formatSignedMoney(row.net, row.pnlCurrency),
-      sort: (row) => row.net,
-      tone: (row) => toneOf(row.net),
-      title: (row) => {
-        const base =
-          row.status === 'open'
-            ? t`进行中：只含已经平掉的部分（${row.pnlCurrency}，盈亏减这部分分摊的同币种手续费）`
-            : t`盈亏减同币种手续费（${row.pnlCurrency}）`
-        const off = netRounding(row)
-        return off
-          ? `${base}\n${t`显示的毛盈亏 ${off.gross} − 手续费 ${off.fee} 与净盈亏 ${off.net} 差 ${off.diff}：各数先按完整值算再取整，以净盈亏为准。`}`
-          : base
-      },
-    },
     excursionColumn('mfe'),
     excursionColumn('mae'),
     { id: 'trips-status', text: tripStatusText, tone: (row) => (row.status === 'open' ? 'muted' : undefined) },
@@ -165,6 +165,10 @@ export function tripsColumns(input: {
       },
     },
     { id: 'trips-mistakes', text: (row) => tripMistakeNames(row, tags) },
+    {
+      id: 'trips-account',
+      text: (row) => accountName(row.accountId),
+    },
   ]
 }
 
@@ -221,7 +225,7 @@ export function tripTreeColumns(
         return item.opening ? '' : formatAvgPrice(item.price, price)
       case 'trips-fees':
         return feesText(item.fees)
-      case 'trips-account':
+      case 'trips-instrument':
         return row.kind === 'order' ? t`委托 · ${row.order.fills.length} 笔成交` : t`成交`
       default:
         return ''
