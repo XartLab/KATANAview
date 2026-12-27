@@ -465,6 +465,8 @@ importers:
 
   packages/attention: {}
 
+  packages/book-wasm: {}
+
   packages/chart:
     dependencies:
       '@ixjb94/indicators':
@@ -538,6 +540,8 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
 
+  packages/domain-primitives: {}
+
   packages/execution:
     dependencies:
       '@katanaview/ledger':
@@ -572,7 +576,18 @@ importers:
         specifier: 0.3.25
         version: 0.3.25
 
+  packages/orderflow-wasm: {}
+
   packages/pine-wasm: {}
+
+  packages/replay-engine:
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
 
   packages/script:
     dependencies:

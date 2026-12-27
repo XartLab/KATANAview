@@ -3,7 +3,6 @@
 // Self-contained structural WebGPU types avoid requiring ambient @webgpu/types globals in tsc.
 
 import { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN } from '../model/heat-grid'
-import { INSTANCE_FLOATS } from './footprint-layer'
 import {
   CLUSTER_SCAN_WGSL,
   FOOTPRINT_CULL_WGSL,
@@ -32,6 +31,8 @@ export const HEATMAP_PARAMS_BYTES = 32
 export const CLUSTER_SCAN_PARAMS_BYTES = 48
 export const FOOTPRINT_CULL_PARAMS_BYTES = 48
 export const FOOTPRINT_CELL_BYTES = 32
+/** Matches footprint-layer.ts 4x vec4 (16-float) packed GPU instance layout without creating a runtime module cycle. */
+const INSTANCE_FLOATS = 16
 export const NORMALIZED_CELL_FLOATS = 4
 export const DRAW_INDIRECT_BYTES = 20
 

@@ -5089,9 +5089,9 @@ msgid "service.tdxcli.name"
 msgstr "TDXCLI 本机行情快照"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/gateway/order-validator.ts
 msgid "execution.invalid.badTif"
-msgstr "tif 是 GTC、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）"
+msgstr "tif 是 GTC、DAY、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -27860,3 +27860,38 @@ msgstr "龙虎榜成交占比"
 #: src/connections/sources/dataset-names.ts
 msgid "龙虎榜成交额"
 msgstr "龙虎榜成交额"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/order-validator.ts
+msgid "execution.invalid.dayNeedsResting"
+msgstr "市价单不能选 DAY 有效期"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/order-validator.ts
+msgid "execution.invalid.badOcoGroupId"
+msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/order-validator.ts
+msgid "execution.invalid.badCloseOnTrigger"
+msgstr "closeOnTrigger 是 true 或 false"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/order-validator.ts
+msgid "execution.invalid.closeOnTriggerNeedsResting"
+msgstr "触发即平仓（closeOnTrigger）只能用于限价单或条件单，不能用于市价单"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/protection-brackets.ts
+msgid "execution.invalid.badWatchMode"
+msgstr "watchMode 是 last、mark 或 bid_ask"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badOcoGroupId"
+msgstr "{where}：ocoGroupId 要是不超过 {MAX_ID} 字的字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badCloseOnTrigger"
+msgstr "{where}：closeOnTrigger 是 true 或 false"

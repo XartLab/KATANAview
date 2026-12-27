@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import * as THREE from 'three/webgpu'
-import { isWebGpuAvailable } from './compute-engine'
 
 // 画图 Worker 里唯一的 GPU 上下文（决策记录 0006）：一个 three.js 渲染器画在一块不显示的画布上，每一层（一个热力面板）
 // 画完马上把这块拷进面板自己的画布（three.js 手册 Multiple Canvases, Multiple Scenes 的另一种做法：离屏渲染再 drawImage）。
@@ -29,10 +28,17 @@ export interface StageOptions {
   readonly directSurface?: HTMLCanvasElement | OffscreenCanvas
 }
 
+/** Local WebGPU availability check (kept inline so stage.ts stays acyclic and does not pull compute-engine into main-thread footprint chunks). */
+function hasWebGpuAdapterApi(): boolean {
+  if (typeof navigator !== 'object' || navigator === null || !('gpu' in navigator)) return false
+  const gpu: unknown = Reflect.get(navigator, 'gpu')
+  return typeof gpu === 'object' && gpu !== null && typeof Reflect.get(gpu, 'requestAdapter') === 'function'
+}
+
 function resolveForceWebGL(backend: StageBackend): boolean {
   if (backend === 'webgl2') return true
   if (backend === 'webgpu') return false
-  return !isWebGpuAvailable()
+  return !hasWebGpuAdapterApi()
 }
 
 export class GpuStage {

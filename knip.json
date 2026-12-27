@@ -26,6 +26,7 @@
         "e2e/fixtures/extensions/*/src/*.{ts,tsx}",
         "scripts/check-ratchet.mjs",
         "scripts/run-parallel-gates.mjs",
+    "scripts/audit-dev-velocity.mjs",
         "src/panels/kit/paint/zero-copy-ring.ts",
         "src/panels/kit/paint/worker-telemetry.ts",
         "src/panels/kit/paint/worker-accel-bridge.ts"

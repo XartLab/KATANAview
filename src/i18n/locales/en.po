@@ -5089,9 +5089,9 @@ msgid "service.tdxcli.name"
 msgstr "TDXCLI local market snapshot"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/gateway/order-validator.ts
 msgid "execution.invalid.badTif"
-msgstr "tif must be GTC, IOC, FOK, post_only, at_open (next open) or at_close (today’s close)"
+msgstr "tif must be GTC, DAY, IOC, FOK, post_only, at_open (next open) or at_close (today’s close)"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -27860,3 +27860,38 @@ msgstr ""
 #: src/connections/sources/dataset-names.ts
 msgid "龙虎榜成交额"
 msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/order-validator.ts
+msgid "execution.invalid.dayNeedsResting"
+msgstr "Market orders cannot use DAY time-in-force"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/order-validator.ts
+msgid "execution.invalid.badOcoGroupId"
+msgstr "ocoGroupId must be a non-empty string of at most 64 characters"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/order-validator.ts
+msgid "execution.invalid.badCloseOnTrigger"
+msgstr "closeOnTrigger must be true or false"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/order-validator.ts
+msgid "execution.invalid.closeOnTriggerNeedsResting"
+msgstr "closeOnTrigger can only be used on limit or conditional orders, not market orders"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway/protection-brackets.ts
+msgid "execution.invalid.badWatchMode"
+msgstr "watchMode must be last, mark, or bid_ask"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badOcoGroupId"
+msgstr "{where}: ocoGroupId must be a string of at most {MAX_ID} characters"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badCloseOnTrigger"
+msgstr "{where}: closeOnTrigger must be true or false"

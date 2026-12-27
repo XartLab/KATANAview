@@ -12,7 +12,7 @@ import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { pnpmCommand } from './quick-related.mjs'
 
-const TSCONFIG_TARGETS = [
+export const TSCONFIG_TARGETS = [
   ['root', 'tsconfig.json'],
   ['alerts', 'packages/alerts/tsconfig.json'],
   ['attention', 'packages/attention/tsconfig.json'],
@@ -32,7 +32,7 @@ const TSCONFIG_TARGETS = [
   ['desktop', 'packages/desktop/tsconfig.json'],
 ]
 
-const TSC_FILTER_TARGETS = [
+export const TSC_FILTER_TARGETS = [
   ['alerts', '@katanaview/alerts'],
   ['attention', '@katanaview/attention'],
   ['widget-sdk', '@katana/widget-sdk'],
@@ -48,7 +48,7 @@ const TSC_FILTER_TARGETS = [
   ['desktop', '@katanaview/desktop'],
 ]
 
-function buildTasks(group, pnpm) {
+export function buildTasks(group, pnpm) {
   const viaPnpm = (...args) => ({ cmd: pnpm[0], args: [...pnpm.slice(1), ...args] })
   if (group === 'typecheck') {
     return TSCONFIG_TARGETS.map(([name, cfg]) => ({
@@ -89,7 +89,7 @@ function buildTasks(group, pnpm) {
   throw new Error(`Unknown --group=${group}. Expected one of: typecheck, typecheck-tsc, lint, dev`)
 }
 
-function parseCli(argv) {
+export function parseCli(argv) {
   let group = 'typecheck'
   let concurrency = Math.max(2, Math.min(availableParallelism(), 8))
   let failFast = false
