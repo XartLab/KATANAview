@@ -15942,9 +15942,12 @@ msgid "放下绘图工具"
 msgstr "Cancel drawing tool"
 
 #: src/workspace/script-panel.ts
-#: src/workspace/store.ts
 msgid "放不下，请先关掉一个窗格"
 msgstr "Close a pane to make room."
+
+#: src/workspace/store.ts
+msgid "策略已添加，关掉一个窗格后可打开报告"
+msgstr "Strategy added. Close a pane to open the report."
 
 #: src/workspace/store.ts
 msgid "放不下：格子与这个格子的标签都满了"

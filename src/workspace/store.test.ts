@@ -350,6 +350,22 @@ describe('控制台状态', () => {
     expect(state?.workspaces[0].layout.panes[0].widgets[0].config.layers).toEqual([good])
   })
 
+  it('16 格放不下报告，仍可添加策略并一次撤销', () => {
+    const { controller, workspaceId, storage } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    for (let i = 2; i < 16; i++) expect(controller.splitPane(workspaceId, 'p2', 'right')).toBe(true)
+    const script = 'strategy("满格")'
+    const result = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script })
+    expect(result.ok).toBe(true)
+    expect(result.message).toBeTruthy()
+    const layout = controller.activeWorkspace().layout
+    expect(layout.panes).toHaveLength(16)
+    expect(layout.panes.flatMap((pane) => pane.widgets.map((w) => w.kind))).toEqual(['chart'])
+    expect(layout.panes[0].widgets[0].config.layers[0].script).toBe(script)
+    expect(controller.panelAction(chart, { type: 'undo' }).ok).toBe(true)
+    expect(createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers).toEqual([])
+  })
+
   it('新增策略在原图下打开报告，复用同一份。关后调参不弹，再加才打开', () => {
     const { controller, workspaceId } = setup()
     const chart = controller.addWidget(workspaceId, 'p1', 'chart')!

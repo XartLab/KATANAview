@@ -1389,7 +1389,7 @@ export function createConsoleController(
           spec.strategyLayer?.(added) &&
           !openBacktest(found.workspace.id, found.workspace.layout.focusedPaneId, widgetId, id)
         )
-          return fail(t`放不下，请先关掉一个窗格`)
+          return { ok: true, id, message: t`策略已添加，关掉一个窗格后可打开报告` }
         if (spec.indicatorLayers?.(action.ref)) {
           const prefs = freshPrefs()
           const recents = [action.ref, ...prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)

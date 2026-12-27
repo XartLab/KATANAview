@@ -55,10 +55,10 @@ export function applyFile(host: PanelHost, workspaceId: string, chartId: string,
   const strategy = parsed ? !!parsed.definition.strategy : declaresStrategy(file.script)
   const action = scriptAction(chart, file)
   const result = host.panelAction(chartId, action)
-  if (!result.ok) return result
+  if (!result.ok || result.message) return result
   if (strategy && action.type === 'layer') {
     const shown = host.showScriptPanel(chartId, 'backtest', action.id)
-    if (!shown.ok) return shown
+    if (!shown.ok) return { ok: true, message: `${t`已更新图层`} · ${shown.message}` }
   }
   return {
     ok: true,
