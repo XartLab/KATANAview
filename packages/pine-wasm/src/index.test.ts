@@ -109,6 +109,58 @@ describe('Pine 引擎（wasm）', () => {
     expect(indicator.ok && indicator.strategy).toBeNull()
   })
 
+  it('策略保留已平和未平交易的注释，空注释和没有挂单的 pending 不输出', async () => {
+    const pine = await loadPine(wasm)
+    const source = [
+      '//@version=6',
+      'strategy("成交注释", initial_capital=1000000)',
+      'if bar_index == 0',
+      '    strategy.entry("L", strategy.long, comment="突破")',
+      'if bar_index == 1',
+      '    strategy.close("L", comment="止盈")',
+      'if bar_index == 2',
+      '    strategy.entry("S", strategy.short)',
+      'if bar_index == 3',
+      '    strategy.close("S", comment="")',
+      'if bar_index == 4',
+      '    strategy.entry("L2", strategy.long, comment="再入场")',
+      '',
+    ].join('\n')
+    const result = pine.run({ ...request(source), bars: BARS.slice(0, 6) })
+    if (!result.ok || !result.strategy) throw new Error(JSON.stringify(result))
+    expect(result.strategy).not.toHaveProperty('pending')
+    expect(result.strategy.closed).toBe(2)
+    const [first, second, open] = result.strategy.trades
+    expect(first).toMatchObject({ entry_id: 'L', entry_comment: '突破', exit_comment: '止盈' })
+    expect(second).not.toHaveProperty('entry_comment')
+    expect(second).not.toHaveProperty('exit_comment')
+    expect(open).toMatchObject({ entry_id: 'L2', entry_comment: '再入场', exit_id: null })
+    expect(open).not.toHaveProperty('exit_comment')
+  })
+
+  it('只列期末仍挂着的限价单和保护单，方向只给入场单', async () => {
+    const pine = await loadPine(wasm)
+    const source = [
+      '//@version=6',
+      'strategy("挂单", initial_capital=10000)',
+      'if bar_index == 0',
+      '    strategy.entry("L", strategy.long, qty=4)',
+      'if bar_index == 1',
+      '    strategy.entry("S", strategy.short, qty=2, limit=130, comment="等反弹")',
+      '    strategy.order("B", strategy.long, stop=120)',
+      '    strategy.exit("X", from_entry="L", profit=20, loss=10, qty_percent=25)',
+      '',
+    ].join('\n')
+    const bars: PineBar[] = BARS.slice(0, 3).map(([time]) => [time, 100, 100, 100, 100, 100])
+    const result = pine.run({ ...request(source), bars })
+    if (!result.ok || !result.strategy) throw new Error(JSON.stringify(result))
+    expect(result.strategy.pending).toStrictEqual([
+      { id: 'S', kind: 'entry', long: false, quantity: 2, limit: 130, comment: '等反弹' },
+      { id: 'B', kind: 'order', long: true, stop: 120 },
+      { id: 'X', kind: 'exit', from: 'L', profit: 20, loss: 10, percent: 25 },
+    ])
+  })
+
   it('写错的脚本回诊断，不抛错；引擎接着还能用', async () => {
     const pine = await loadPine(wasm)
     const bad = pine.run(request('//@version=6\nindicator("x")\nplot(ta.nope(close))\n'))
