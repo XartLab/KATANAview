@@ -13,9 +13,10 @@ export function ExceptionFacts({ row }: { row: EngineException }) {
   const next = pct(row.next_stop_pct)
   const market = row.market === '*' ? t`全部市场` : row.market
   // 别的种类的代号对用户没意义，发生了什么看引擎那句 why。
-  // 快照行眼下只有市场，没有策略号和账户名（引擎以后补上时接在标题这里）：读不到就说读不到，不猜。
+  // 标题写引擎给的实例和账户；两个都没给才写市场，市场也读不到就照实说，不猜。
   const title = isDrawdownStop(row) ? t`账户回撤停止` : t`挡住开仓`
-  const where = market || t`读不到是哪个市场`
+  const account = isDrawdownStop(row) && row.account === 'daily' ? t`日终账户回撤闸` : row.account
+  const where = [row.strategy_id, account].filter(Boolean).join(' · ') || market || t`读不到是哪个市场`
   // 还差什么写着时就写它（回撤停止单解不了时它和确认文字是同一句，只写一次）。
   const said = row.missing ?? row.releases
   const todo = row.todo

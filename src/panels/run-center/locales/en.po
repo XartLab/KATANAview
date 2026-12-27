@@ -3718,6 +3718,10 @@ msgstr "Log toolbar"
 msgid "日志更多操作"
 msgstr "More log actions"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "日终账户回撤闸"
+msgstr "End-of-day account drawdown gate"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
 msgstr "Time zone"

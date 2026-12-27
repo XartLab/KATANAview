@@ -849,6 +849,10 @@ const exceptionSchema = z.object({
   id: name,
   kind: name,
   market: name,
+  /** 开单的实例；账户级、引擎级的单子是 null。 */
+  strategy_id: name.nullable().catch(null),
+  /** 账户回撤停止单是闸上的账户名（如 crypto_okx-live、daily）；别的是节点的账户号，还不知道是 null。 */
+  account: name.nullable().catch(null),
   why: prose(ENGINE_PROSE_MAX),
   since: z.number().int().nullable(),
   /** confirm 人点一下；venue 先去交易所处理；auto 引擎自己关；none 面板不处理。不认识的当 none。 */
@@ -873,6 +877,8 @@ const exceptionRow = z.unknown().transform((row): z.output<typeof exceptionSchem
     id: text(raw.id, 128),
     kind: text(raw.kind, 128) || 'unknown',
     market: text(raw.market, 128),
+    strategy_id: text(raw.strategy_id, 128) || null,
+    account: text(raw.account, 128) || null,
     why: text(raw.why, ENGINE_PROSE_MAX),
     since: null,
     action: 'none',

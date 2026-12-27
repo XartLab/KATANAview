@@ -135,6 +135,8 @@ const stopRow = (id: string, over: Record<string, unknown> = {}) => ({
   id,
   kind: 'account_drawdown_stop',
   market: 'OKX',
+  strategy_id: null,
+  account: 'crypto_okx-live',
   why: '账户回撤到停止线',
   since: 1,
   action: 'confirm',

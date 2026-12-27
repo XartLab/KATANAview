@@ -74,7 +74,7 @@
   `cmd` 是指令的 `type`、`id` 原样带回（服务按两者对回执，等 5 秒；整台 `stop` 的回执没有 `id`），失败写 `message`。
 - **解锁（k-atana#3831）：** 快照 `engine.locks` 列出眼下的锁（`why`、`effect` 原样显示）。op `engine.lock.release {lock, id, token, reason?}` 发 `lock.release`（`halt`、`daily_loss` 不带 `id`），回执不带 `id`，服务一次只等一条；交易锁锁着时服务拒。不认识的锁照样列出、照样算锁着，缺字段的当成解不了。
 - **账户回撤停止单（k-atana#4117）：** 快照 `engine.exceptions` 是挡着开仓的例外单，一张一行。运行中心在「要处理」里画这些行；`kind="account_drawdown_stop"` 的行带 `drawdown_pct`、`stop_pct`、`next_stop_pct`（百分数字符串，读不到是 null）；按钮叫「恢复」，确认框写 `releases`；`missing` 非空不给按钮、原样显示。op `engine.exception.resolve {id, token, reason?}` 发 `exception.resolve`，回执不带 `id`，服务一次只等一条，交易锁锁着时服务拒；回执的 `message` 原样显示。旧引擎没有这个字段。
-- **要处理里的例外单：** `engine.exceptions` 每一行都列在运行页「要处理」里，不折叠。`action` 为 `confirm`、`venue` 且 `missing` 是 null 才给按钮，`auto`、`none` 只显示；快照行没有策略号，只写 `market`。回撤停止单只在这里恢复，回撤闸下面只有一句指过来的话。
+- **要处理里的例外单：** `engine.exceptions` 每一行都列在运行页「要处理」里，不折叠。`action` 为 `confirm`、`venue` 且 `missing` 是 null 才给按钮，`auto`、`none` 只显示；标题写行里的 `strategy_id`、`account`，两个都是 null 才写 `market`。回撤停止单只在这里恢复，回撤闸下面只有一句指过来的话。
 - **账户回撤闸（k-atana#4097）：** 快照 `engine.drawdown_gate` 带 `enabled`、`since` 的引擎才能从面板改线。op `engine.drawdownGate.set {enabled, warnPct?, stopPct?, confirmed, reason?}` 发 `account.set_drawdown_gate`；放宽没确认时引擎回拒带 `loosens`。交易锁锁着时服务不带 `confirmed` 发给引擎，引擎判为放宽（含关闸、一紧一松）的就以 `trading_locked` 拒掉；收紧和开启照常。回执不带 `id`，服务一次只等一条。面板回执 `ok` 后还要从快照读回才算保存。
 - **引擎先出了新词：** 帧里的新取值只降级那一处，不丢整帧，而且只往保守降：不认识的实例状态写 `unknown`（原词在 `stateRaw`），不许开仓、不给恢复，回撤照样看；不认识的方向写 `unknown`，不当空仓；读不懂的回撤闸当成没有闸；读不懂的干预记录丢那一行。
 - **线协议 op（只给 `ui`，参数 `.strict()`）：** `engine.instance.pause`、`engine.instance.stopEntries`、`engine.instance.resume`、`engine.instance.stop`（`{id, reason?}`），`engine.instance.setParams`（`{id, params}`）。

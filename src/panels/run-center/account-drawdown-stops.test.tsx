@@ -12,6 +12,8 @@ const row: EngineException = {
   id: 'ex-1',
   kind: 'account_drawdown_stop',
   market: 'OKX',
+  strategy_id: null,
+  account: null,
   why: '账户回撤到停止线',
   since: 1,
   action: 'confirm',

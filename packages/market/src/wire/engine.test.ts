@@ -194,6 +194,49 @@ describe('桥的帧', () => {
     ).toMatchObject({ side: 'unknown' })
   })
 
+  it('例外单行带实例号和账户；没带或读不懂的当 null，不丢整帧', () => {
+    const row = {
+      id: 'ex-1',
+      kind: 'fill_throttle',
+      market: 'OKX',
+      why: '超频成交',
+      since: 1,
+      action: 'confirm',
+      todo: '确认超频成交已经停了',
+      releases: '放开这个市场的加仓单',
+      missing: null,
+      releasable: true,
+      token: 'k1',
+    }
+    const parse = (patch: object) =>
+      engineSnapshotSchema.parse({
+        v: 2,
+        type: 'snapshot',
+        engine: {
+          node: 'katana-engine',
+          exec: 'okx-demo',
+          venue: 'OKX',
+          state: 'running',
+          ts: START,
+          exceptions: [{ ...row, ...patch }],
+        },
+        account: { account_id: null, balances: [] },
+        strategies: [],
+        orders: [],
+        fills: [],
+        positions: [],
+        instances: [],
+      }).engine.exceptions![0]!
+    expect(parse({ strategy_id: 'trend-btc', account: 'OKX-001' })).toMatchObject({
+      strategy_id: 'trend-btc',
+      account: 'OKX-001',
+      releasable: true,
+    })
+    expect(parse({ strategy_id: null, account: null })).toMatchObject({ strategy_id: null, account: null })
+    expect(parse({})).toMatchObject({ strategy_id: null, account: null, releasable: true })
+    expect(parse({ strategy_id: 7 })).toMatchObject({ strategy_id: null, releasable: true })
+  })
+
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
     const frame = {
       v: 2,

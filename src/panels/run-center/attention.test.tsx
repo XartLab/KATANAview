@@ -616,6 +616,8 @@ describe('要处理里的例外单', () => {
     id: 'ex-1',
     kind: 'fill_throttle',
     market: 'OKX',
+    strategy_id: null,
+    account: null,
     why: '超频成交',
     since: 1,
     action: 'confirm',
@@ -669,6 +671,17 @@ describe('要处理里的例外单', () => {
     expect(buttons(html([ticket({ action: 'none' })]))).toEqual([])
     expect(html([ticket({ market: '' })])).toContain('读不到是哪个市场')
     expect(html([ticket({ market: '*' })])).toContain('全部市场')
+  })
+
+  it('给了实例和账户就写它们，没给才写市场', () => {
+    const both = html([ticket({ strategy_id: 'trend-btc', account: 'OKX-001' })])
+    expect(both).toContain('挡住开仓 · trend-btc · OKX-001')
+    expect(both).not.toContain('挡住开仓 · OKX<')
+    expect(html([ticket({ account: 'OKX-001' })])).toContain('挡住开仓 · OKX-001')
+    expect(html([ticket({})])).toContain('挡住开仓 · OKX<')
+    const stop = { kind: 'account_drawdown_stop' }
+    expect(html([ticket({ ...stop, account: 'crypto_okx-live' })])).toContain('账户回撤停止 · crypto_okx-live')
+    expect(html([ticket({ ...stop, account: 'daily' })])).toContain('账户回撤停止 · 日终账户回撤闸')
   })
 
   it('回撤停止单写百分数，读不到的不猜；还差什么时不给按钮、原话只写一次', () => {
