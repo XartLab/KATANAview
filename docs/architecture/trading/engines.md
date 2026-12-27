@@ -73,8 +73,9 @@
   `{"type":"instance.set_params","id":"…","params":{…}}`。引擎的回执 `{"v":2,"type":"ack","cmd":"instance.pause","id":"…","ok":true|false,"message":"…"}`：
   `cmd` 是指令的 `type`、`id` 原样带回（服务按两者对回执，等 5 秒；整台 `stop` 的回执没有 `id`），失败写 `message`。
 - **平仓并停止（k-atana#3764，在分支 `claudemaster/close-stop`，还没进 dev）：** `{"type":"instance.close_stop","id","reason"?}`，回执 `{"type":"ack","cmd":"instance.close_stop","id","ok","message"?}`；`ok: true` 只是受理，`ok: false` 时 `message` 是中文原因、什么都没改。op 是 `engine.instance.closeStop`。
-  没有专门的状态：平仓中是 `entries_stopped`、`note` 为「正在平仓, 平完并撤掉挂单后停止」，平完 `stopped`；60 秒没平完仍是 `entries_stopped`、`note` 写还剩多少，引擎开 warning 级例外单；不支持的策略（眼下是 A 股黄金动量）回执之后在 `note` 里说。界面原样显示 `note`，不从文字里推状态。
+  没有专门的状态：平仓中是 `entries_stopped`、`note` 为「正在平仓, 平完并撤掉挂单后停止」，平完 `stopped`；60 秒没平完仍是 `entries_stopped`、`note` 写还剩多少，引擎开 warning 级例外单。界面原样显示 `note`，不从文字里推状态。
   实例行的 `own_positions: [{instrument_id, side, quantity}]` 是按下去会平掉的仓（不含手工仓），界面原样列出、不另算；不带这个字段（旧引擎）或有一行读不懂，停止框里不给按钮并写明原因。
+  `unconfirmed_positions`（同样的行）是有仓但归属没确认、不会自动平的：停止框单独列出、实例行提醒；它或 `unclaimed` 非空时引擎整条拒，界面不给按钮。黄金动量、尾盘扫描等不支持平仓的策略回执 `ok: false`，`message` 原样显示。
 - **解锁（k-atana#3831）：** 快照 `engine.locks` 列出眼下的锁（`why`、`effect` 原样显示）。op `engine.lock.release {lock, id, token, reason?}` 发 `lock.release`（`halt`、`daily_loss` 不带 `id`），回执不带 `id`，服务一次只等一条；交易锁锁着时服务拒。不认识的锁照样列出、照样算锁着，缺字段的当成解不了。
 - **引擎先出了新词：** 帧里的新取值只降级那一处，不丢整帧，而且只往保守降：不认识的实例状态写 `unknown`（原词在 `stateRaw`），不许开仓、不给恢复，回撤照样看；不认识的方向写 `unknown`，不当空仓；读不懂的回撤闸当成没有闸；读不懂的干预记录丢那一行。
 - **线协议 op（只给 `ui`，参数 `.strict()`）：** `engine.instance.pause`、`engine.instance.stopEntries`、`engine.instance.resume`、`engine.instance.stop`（`{id, reason?}`），`engine.instance.setParams`（`{id, params}`）。

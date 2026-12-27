@@ -544,6 +544,10 @@ msgstr "{what}: {why}"
 msgid "{what}（当前回撤 {pct}%）"
 msgstr "{what} (drawdown {pct}%)"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "{why}：{code} {side} {quantity}（原量）"
+msgstr "{why}: {code} {side} {quantity} (raw quantity)"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "1 小时"
@@ -655,6 +659,10 @@ msgstr "The list below is from the previous emergency stop ({0}), not this one."
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "下面是发出去的原文，渠道里会按格式显示。"
 msgstr "This is the text as sent; the channel renders the formatting."
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "下面的仓位不会被自动平掉，所以现在不能「平仓并停止」。先认领或到交易所核对。"
+msgstr "The positions below will not be closed automatically, so \"Close positions and stop\" is unavailable. Claim them or check the exchange first."
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "不会下单"
@@ -2668,8 +2676,8 @@ msgid "引擎没有发来策略库"
 msgstr "The engine sent no strategy library"
 
 #: src/panels/run-center/InstancesView.tsx
-msgid "引擎没有报告本实例要平哪些仓位（旧版引擎），这里不给「平仓并停止」。升级引擎后可用；要平现在的仓请到交易所操作。"
-msgstr "The engine does not report which positions this instance would close (older engine), so \"Close positions and stop\" is not offered. Upgrade the engine to use it; to close positions now, do it on the exchange."
+msgid "引擎没有报告本实例要平哪些仓位，或报的读不懂（多半是旧版引擎），这里不给「平仓并停止」。要平现在的仓请到交易所操作。"
+msgstr "The engine does not report which positions this instance would close, or the report is unreadable (likely an older engine), so \"Close positions and stop\" is not offered. To close positions now, do it on the exchange."
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "引擎没有报回撤闸当前状态，不能确认有没有触发"
@@ -2795,6 +2803,10 @@ msgstr "contracts"
 #: src/panels/run-center/InstancePositions.tsx
 msgid "强平价 {liquidation}"
 msgstr "Liquidation price {liquidation}"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "归属未确认"
+msgstr "Ownership unconfirmed"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
@@ -3639,6 +3651,14 @@ msgstr "{waitingUp} need attention, click to move to top"
 #: src/panels/run-center/InstancePositions.tsx
 msgid "有仓位，没记在本实例名下"
 msgstr "There is a position, not booked under this instance"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "有仓位归属未确认，不会自动平"
+msgstr "A position has unconfirmed ownership and will not be closed automatically"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "有仓位归属未确认，不会自动平：{what}"
+msgstr "A position has unconfirmed ownership and will not be closed automatically: {what}"
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "有挂单没有在跑的策略管。"
@@ -4627,6 +4647,10 @@ msgstr "Trades"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "第 {index} 笔 {0}"
 msgstr "Trade {index} {0}"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "等你认领"
+msgstr "Waiting for you to claim"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "等你认领仓位"

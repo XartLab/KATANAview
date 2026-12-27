@@ -1087,6 +1087,16 @@ describe('平仓并停止（k-atana#3764）', () => {
     expect(parse({ own_positions: [own, { instrument_id: 'x' }] }).ownPositions).toBeUndefined()
   })
 
+  it('unconfirmed_positions 单独带出；读不懂时连 own_positions 也不认', () => {
+    const row = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'SHORT', quantity: '1' }
+    expect(parse({ own_positions: [], unconfirmed_positions: [row] })).toMatchObject({
+      ownPositions: [],
+      unconfirmedPositions: [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'SHORT', quantity: '1' }],
+    })
+    expect(parse({ own_positions: [], unconfirmed_positions: [] })).not.toHaveProperty('unconfirmedPositions')
+    expect(parse({ own_positions: [row], unconfirmed_positions: [{ side: 'LONG' }] }).ownPositions).toBeUndefined()
+  })
+
   it('指令名与回执', () => {
     expect(ENGINE_INSTANCE_OPS['engine.instance.closeStop']).toBe('close_stop')
     const ack = { v: 2, type: 'ack', cmd: 'instance.close_stop', id: 'trend-btc', ok: false, message: '读不到持仓' }

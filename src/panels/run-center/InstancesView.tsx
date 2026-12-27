@@ -423,8 +423,35 @@ function CommandDialog({
 function CloseStopNote({ offer }: { offer: CloseStopOffer }) {
   const { t } = useLingui()
   if (!offer || offer.kind === 'ready') return null
+  if (offer.kind === 'unconfirmed') {
+    const rows = [
+      ...offer.unconfirmed.map((p) => ({ ...p, why: t`归属未确认` })),
+      // 待认领的数量带方向，空头为负。
+      ...offer.unclaimed.map((p) => ({
+        instrumentId: p.instrumentId,
+        side: p.quantity.startsWith('-') ? 'SHORT' : 'LONG',
+        quantity: p.quantity.replace(/^-/, ''),
+        why: t`等你认领`,
+      })),
+    ]
+    return (
+      <div role="alert">
+        <p className="kc-run-warn">{t`下面的仓位不会被自动平掉，所以现在不能「平仓并停止」。先认领或到交易所核对。`}</p>
+        <ul className="kc-run-left-items">
+          {rows.map((row) => {
+            const code = instrumentCode(row.instrumentId)
+            const side = sideName(row.side)
+            const { quantity, why } = row
+            return (
+              <li key={`${why}:${row.instrumentId}:${row.side}`}>{t`${why}：${code} ${side} ${quantity}（原量）`}</li>
+            )
+          })}
+        </ul>
+      </div>
+    )
+  }
   const text = {
-    unsupported: t`引擎没有报告本实例要平哪些仓位（旧版引擎），这里不给「平仓并停止」。升级引擎后可用；要平现在的仓请到交易所操作。`,
+    unsupported: t`引擎没有报告本实例要平哪些仓位，或报的读不懂（多半是旧版引擎），这里不给「平仓并停止」。要平现在的仓请到交易所操作。`,
     stale: t`快照过期或读不到，不知道现在要平哪些仓位，「平仓并停止」暂时不能用。`,
     none: t`引擎报告本实例名下没有要平的仓位。`,
   }[offer.kind]

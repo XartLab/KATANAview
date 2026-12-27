@@ -420,17 +420,26 @@ export const instanceActions = (state: EngineInstanceState): InstanceAction[] =>
  */
 export type CloseStopOffer =
   | { kind: 'ready'; positions: NonNullable<EngineInstance['ownPositions']> }
+  | {
+      kind: 'unconfirmed'
+      unconfirmed: NonNullable<EngineInstance['unconfirmedPositions']>
+      unclaimed: NonNullable<EngineInstance['unclaimed']>
+    }
   | { kind: 'unsupported' | 'stale' | 'none' }
   | null
 
 export function closeStopOffer(
-  instance: Pick<EngineInstance, 'state' | 'ownPositions'> | undefined,
+  instance: Pick<EngineInstance, 'state' | 'ownPositions' | 'unconfirmedPositions' | 'unclaimed'> | undefined,
   current: boolean,
 ): CloseStopOffer {
   if (!instance) return null
   if (!LEGAL.close_stop.includes(instance.state)) return null
   if (!instance.ownPositions) return { kind: 'unsupported' }
   if (!current) return { kind: 'stale' }
+  // 归属没认清、或等着认领的仓在，引擎整条拒（k-atana _begin_close）。
+  const unconfirmed = instance.unconfirmedPositions ?? []
+  const unclaimed = instance.unclaimed ?? []
+  if (unconfirmed.length > 0 || unclaimed.length > 0) return { kind: 'unconfirmed', unconfirmed, unclaimed }
   return instance.ownPositions.length > 0 ? { kind: 'ready', positions: instance.ownPositions } : { kind: 'none' }
 }
 

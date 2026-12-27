@@ -486,6 +486,10 @@ function pendingCaps(
   return rows.length > 0 ? { limitsPending: rows } : {}
 }
 
+const bookedRows = z.array(z.object({ instrument_id: name, side: name, quantity: num })).max(100)
+const booked = (rows: z.output<typeof bookedRows>) =>
+  rows.map((p) => ({ instrumentId: p.instrument_id, side: p.side, quantity: p.quantity }))
+
 const instanceSchema = z
   .object({
     id: instanceId,
@@ -549,11 +553,9 @@ const instanceSchema = z
       .optional()
       .catch(undefined),
     // 「平仓并停止」会平掉的仓（k-atana#3764），不含手工仓。旧引擎不带；有一行读不懂就当没带，不拿半张清单给人确认。
-    own_positions: z
-      .array(z.object({ instrument_id: name, side: name, quantity: num }))
-      .max(100)
-      .optional()
-      .catch(undefined),
+    own_positions: bookedRows.optional().catch(undefined),
+    // 有仓但归属没确认、引擎不会自动平的。读不懂是 null：这时连 own_positions 也不认，免得把「有仓没认清」当成没有。
+    unconfirmed_positions: z.union([bookedRows, z.unknown().transform(() => null)]).optional(),
     // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
     unclaimed: z
       .array(
@@ -594,15 +596,8 @@ const instanceSchema = z
     fillsToday: i.fills_today,
     pnlToday: i.pnl_today,
     ...(i.unclaimed ? { unclaimed: i.unclaimed } : {}),
-    ...(i.own_positions
-      ? {
-          ownPositions: i.own_positions.map((p) => ({
-            instrumentId: p.instrument_id,
-            side: p.side,
-            quantity: p.quantity,
-          })),
-        }
-      : {}),
+    ...(i.own_positions && i.unconfirmed_positions !== null ? { ownPositions: booked(i.own_positions) } : {}),
+    ...(i.unconfirmed_positions?.length ? { unconfirmedPositions: booked(i.unconfirmed_positions) } : {}),
   }))
 
 // 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。

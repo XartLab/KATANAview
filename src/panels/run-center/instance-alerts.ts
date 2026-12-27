@@ -2,8 +2,9 @@
 import type { EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
+import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
-import { capFieldName, instanceNotes, unknownStateNote } from './run-center-model'
+import { capFieldName, instanceNotes, sideName, unknownStateNote } from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 import { runsLoose, type WatchRow } from './watch-model'
 
@@ -31,6 +32,12 @@ export function instanceAlerts(
   const unknown = unknownStateNote(instance)
   if (unknown) add('unknown', t`不认识引擎报的「${instance.stateRaw ?? '—'}」，按不能开仓处理`, unknown)
   if (instance.note) add('note', instance.note)
+  if (instance.unconfirmedPositions) {
+    const what = instance.unconfirmedPositions
+      .map((p) => `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${p.quantity}`)
+      .join(t`；`)
+    add('unconfirmed', t`有仓位归属未确认，不会自动平`, t`有仓位归属未确认，不会自动平：${what}`)
+  }
   for (const item of instance.setupMissing ?? []) add(`setup:${item.code}`, item.message)
   const held = heldPositions(snapshot, instance.id).some(({ position }) => Number(position.quantity) !== 0)
   if (!held && heldElsewhere(snapshot, instance.id, instance.symbols)) add('elsewhere', t`有仓位，没记在本实例名下`)

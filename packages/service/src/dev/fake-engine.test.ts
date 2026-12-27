@@ -267,6 +267,15 @@ describe('假引擎的平仓并停止（k-atana#3764）', () => {
     })
   })
 
+  it('有归属未确认的仓：整条拒，什么都不改', async () => {
+    fake = await startFakeEngine()
+    fake.instances[0]!.unconfirmed_positions = own
+    const ack = await send({ type: 'instance.close_stop', id: 'trend-btc' })
+    expect(ack).toMatchObject({ ok: false })
+    expect(ack.message).toContain('归属未确认')
+    expect(fake.instances[0]!.state).toBe('running')
+  })
+
   it('不能平时回中文原因，什么都不改', async () => {
     fake = await startFakeEngine()
     fake.instances[0]!.state = 'stopped'

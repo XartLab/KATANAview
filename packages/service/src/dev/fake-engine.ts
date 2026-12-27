@@ -118,6 +118,8 @@ export type FakeInstance = {
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
   /** 「平仓并停止」会平掉的仓（k-atana#3764）；旧引擎不带。 */
   own_positions?: { instrument_id: string; side: string; quantity: string }[]
+  /** 有仓但归属没确认、不会自动平的。 */
+  unconfirmed_positions?: { instrument_id: string; side: string; quantity: string }[]
   note?: string
 }
 
@@ -453,6 +455,13 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       instance.params = { ...before, ...checked.params }
       record('instance.set_params', id, undefined, { before: { params: before }, after: { params: instance.params } })
       return { ok: true }
+    }
+    if (name === 'close_stop') {
+      const waiting = [...(instance.unclaimed ?? []), ...(instance.unconfirmed_positions ?? [])]
+      if (waiting.length > 0) {
+        const which = waiting.map((item) => item.instrument_id).join(', ')
+        return { ok: false, message: `实例 ${id} 有仓但归属未确认 (${which}), 不自动平; 认领或核对后再点` }
+      }
     }
     const next = INSTANCE_TRANSITIONS[name as EngineInstanceCommand]?.[instance.state]
     if (!next)
