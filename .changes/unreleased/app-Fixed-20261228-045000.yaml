@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**The emergency stop and the workspace tabs stay on screen on phones.** Below 600px the top bar now keeps only the menu, the workspaces, the trade lock and the emergency stop; the other buttons had pushed the stop off the screen. ([#3289](https://github.com/XartLab/KATANAview/issues/3289))'
+time: 2026-12-28T04:50:00+08:00
