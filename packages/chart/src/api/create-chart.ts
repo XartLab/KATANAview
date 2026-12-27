@@ -31,8 +31,9 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   // 成交箭头同理：创建时挂上，标记从 setFillMarkers 来。
   // 价格线的标签条是成交箭头文字要躲开的地方：箭头问当前挂着的线要这一帧的位置。
   const lines = new Set<ReturnType<typeof priceLine>>()
-  const fills = fillMarkersPrimitive((scope) => [...lines].flatMap((line) => line.tagRect(scope) ?? []))
+  const fills = fillMarkersPrimitive((scope) => [...lines].flatMap((line) => line.tagRect(scope) ?? []), seriesMarks)
   view.attachPrimitive(fills.primitive)
+  view.attachPrimitive(fills.tip)
   const main: SeriesDataApi = {
     setData(bars) {
       model.setData(bars)

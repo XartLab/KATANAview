@@ -3,6 +3,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { openSourceIds } from '../../connections/connect/connection'
+import { ChartFillNotices } from '../kit/order/FillNotice'
 import { Info, Newspaper, Settings2, StickyNote } from 'lucide-react'
 import {
   useCallback,
@@ -147,6 +148,7 @@ import type { ReadoutMove } from './hud/readout-mode'
 import { useBookHeatNote } from './hud/book-heat'
 import { legendItems, legendTitle } from './hud/status-line'
 import { layerDef, scriptTexts, studySpecs } from './indicators/studies'
+import { useThemeRevision } from '../../styles/appearance'
 import { LegendFeed } from './hud/LegendFeed'
 import { LegendInterval } from './timeframe/LegendInterval'
 import { ChartSummary } from './hud/ChartSummary'
@@ -638,7 +640,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const [plotRoot, setPlotRoot] = useState<HTMLDivElement | null>(null)
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
-  const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators])
+  const theme = useThemeRevision()
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- 均线彩带从当前主题读取正文和涨跌色。
+  const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators, theme])
   const scripts = useMemo(() => scriptTexts(layers), [layers])
   const timeBars = settings.barType === 'time'
   // 有持仓量、资金费率、强平指标时，数据源的柱上带衍生品数据（derivatives-feed.ts）
@@ -903,6 +907,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       >
         {settings.showDrawingRail === true && <ChartDrawingRail ctx={ctx} armed={armed} onArm={arm} />}
         <div className={`kc-chart-main${live ? ' is-live' : ''}`}>
+          {live && !ready?.source.replay && !settings.hideIndicators && (
+            <ChartFillNotices chart={instance} workspaceId={ctx.workspaceId} />
+          )}
           <ContextMenu>
             <ContextMenuTrigger asChild>
               <div

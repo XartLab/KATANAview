@@ -23,6 +23,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
   const constraints = run.constraints
   const basis = useBasisText(run)
   if (!constraints) return <PanelState title={t`没有成交约束的记录`} />
+  const pine = run.origin === 'pine'
   const summary = exitSummary(result.trades)
   const names: Record<ExitRowId, string> = {
     signal: t({ message: '信号', context: 'exit reason' }),
@@ -32,10 +33,10 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
     ruined: t({ message: '本金亏光', context: 'exit reason' }),
     'margin-call': t({ message: 'Margin call', context: 'exit reason' }),
     open: t`未平`,
+    unknown: '—',
   }
   const exits = run.exits
-  // 没开的离场规则、没有交易的原因不占行：信号与未平总在（零笔也写，说明这次没有）。
-  const rows = summary.rows.filter((row) => row.trades > 0 || row.id === 'signal')
+  const rows = summary.rows.filter((row) => row.trades > 0 || (!pine && row.id === 'signal'))
   const count = (reason: string) => result.blocks?.filter((block) => block.reason === reason).length ?? 0
   const limitUp = result.skipped.filter((skip) => skip.reason === 'limit-up').length
   const noCash = result.skipped.filter((skip) => skip.reason === 'no-cash').length
@@ -67,16 +68,29 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
           },
         ]
       : []),
-    {
-      id: 'slippage',
-      label: t`滑点让成交价变差`,
-      value: result.costs?.slippage === undefined ? '—' : t`${money(result.costs.slippage)} 元`,
-    },
-    {
-      id: 'fees',
-      label: t`费用合计`,
-      value: result.costs ? t`${money(result.costs.commission + result.costs.stamp + result.costs.transfer)} 元` : '—',
-    },
+    ...(pine
+      ? []
+      : [
+          {
+            id: 'slippage',
+            label: t`滑点让成交价变差`,
+            value:
+              result.costs?.slippage === undefined
+                ? '—'
+                : run.calendar === 'cn'
+                  ? t`${money(result.costs.slippage)} 元`
+                  : money(result.costs.slippage),
+          },
+          {
+            id: 'fees',
+            label: t`费用合计`,
+            value: result.costs
+              ? run.calendar === 'cn'
+                ? t`${money(result.costs.commission + result.costs.stamp + result.costs.transfer)} 元`
+                : money(result.costs.commission)
+              : '—',
+          },
+        ]),
   ]
   const fees = result.fees
   const rules: Line[] = [
@@ -134,17 +148,25 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
           },
         ]
       : []),
-    { id: 'stopLoss', label: t`止损`, value: percentOff(exits?.stopLossPercent) },
-    { id: 'takeProfit', label: t`止盈`, value: percentOff(exits?.takeProfitPercent) },
-    {
-      id: 'maxHold',
-      label: t`最长持有`,
-      value: exits?.maxHoldDays == null ? t`关` : t`${exits.maxHoldDays} 个交易日，到期按收盘价卖`,
-    },
+    ...(pine
+      ? []
+      : [
+          { id: 'stopLoss', label: t`止损`, value: percentOff(exits?.stopLossPercent) },
+          { id: 'takeProfit', label: t`止盈`, value: percentOff(exits?.takeProfitPercent) },
+          {
+            id: 'maxHold',
+            label: t`最长持有`,
+            value: exits?.maxHoldDays == null ? t`关` : t`${exits.maxHoldDays} 个交易日，到期按收盘价卖`,
+          },
+        ]),
     {
       id: 'slippageRule',
       label: t`滑点`,
-      value: run.slippage ? t`${run.slippage.ticks} 跳 × ${run.slippage.tick}（买加卖减，涨跌停价封顶）` : '—',
+      value: !run.slippage
+        ? '—'
+        : constraints.kind !== 'applied'
+          ? t`${run.slippage.ticks} 跳 × ${run.slippage.tick}`
+          : t`${run.slippage.ticks} 跳 × ${run.slippage.tick}（买加卖减，涨跌停价封顶）`,
     },
     ...(basis ? [{ id: 'prices', label: t`价格口径`, value: basis.text }] : []),
     ...(basis?.adjusted && constraints.kind === 'applied'
@@ -158,7 +180,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
     ] as const
   return (
     <div className="kc-bt-constraints" data-constraint-kind={constraints.kind}>
-      {constraints.kind === 'off' && (
+      {constraints.kind === 'off' && run.calendar === 'cn' && (
         <p className="kc-backtest-note" data-constraints="off">
           {constraints.reason === 'user'
             ? t`你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。`
@@ -186,7 +208,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
               },
               {
                 id: 'pnl',
-                label: t`净盈亏（元）`,
+                label: constraints.kind !== 'applied' ? t`净盈亏` : t`净盈亏（元）`,
                 width: 110,
                 align: 'end',
                 text: (row) => (row.trades === 0 ? '—' : signed(row.pnl)),
@@ -194,7 +216,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
               },
               {
                 id: 'average',
-                label: t`平均每笔（元）`,
+                label: constraints.kind !== 'applied' ? t`平均每笔` : t`平均每笔（元）`,
                 width: 100,
                 align: 'end',
                 text: (row) => (row.trades === 0 ? '—' : signed(row.pnl / row.trades)),
@@ -222,7 +244,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
               </span>
             </p>
           ) : (
-            <p className="kc-backtest-note">{t`没有被涨跌停或 T+1 推迟的出场。`}</p>
+            constraints.kind === 'applied' && <p className="kc-backtest-note">{t`没有被涨跌停或 T+1 推迟的出场。`}</p>
           )}
         </section>
         <section className="kc-bt-block" aria-label={t`约束挡下的`}>
@@ -241,9 +263,11 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
       <section className="kc-bt-block kc-bt-rules-block" aria-label={t`规则与口径`}>
         <h3 className="kc-bt-heading">{t`规则与口径`}</h3>
         <ListTable label={t`成交约束`} rows={rules} rowId={(row) => row.id} columns={lineColumns(t`项`)} />
-        <p className="kc-backtest-note">
-          {t`止损止盈按持仓成本的百分比：盘中到线按线价，开盘就越过按开盘价（取更差的那个）；同一根两条线都到，止损先走。日线策略在收盘出信号、下一根开盘成交。`}
-        </p>
+        {!pine && (
+          <p className="kc-backtest-note">
+            {t`止损止盈按持仓成本的百分比：盘中到线按线价，开盘就越过按开盘价（取更差的那个）；同一根两条线都到，止损先走。日线策略在收盘出信号、下一根开盘成交。`}
+          </p>
+        )}
       </section>
     </div>
   )

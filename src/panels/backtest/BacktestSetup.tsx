@@ -3,19 +3,29 @@ import { useLingui } from '@lingui/react/macro'
 import { frameLabel } from '@katanaview/market/frames'
 import { useState } from 'react'
 import { MAX_CAPITAL, SCRIPT_REF } from '../../analysis/script/definition'
-import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
+import { EXAMPLE_SCRIPTS, PINE_STRATEGY_EXAMPLES } from '../../analysis/script/examples'
 import { OKX_SERVICE_SOURCE } from '../../connections/connect/okx-account'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { textOf } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
 import { Select } from '../../ui/Select'
+import { SearchSelect } from '../../ui/SearchSelect'
+import {
+  exampleName,
+  exampleReportName,
+  STRATEGY_GROUP_NAMES,
+  STRATEGY_GROUP_OF,
+  TV_LABELS,
+} from '../../analysis/script/strategy-labels'
 import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import type { PanelAction, PanelContext, PanelInstance } from '../kit/types'
+import type { LayerVersion, PanelAction, PanelContext, PanelInstance } from '../kit/types'
 import { engineBar, isTsmomSymbol, TSMOM, tsmomScript } from './tsmom'
+
+const strategies = [...EXAMPLE_SCRIPTS, ...PINE_STRATEGY_EXAMPLES].filter((item) => exampleReportName(item.id))
 
 /** 图上的周期引擎跑不了时换成日线：引擎里这个策略默认就是日线。 */
 const FALLBACK_FRAME = 'D'
@@ -29,12 +39,12 @@ export function BacktestSetup({
 }: {
   ctx: PanelContext
   charts: PanelInstance[]
-  /** 正在看的那份：换策略就换掉它那一层，不再叠一层。 */
+  /** 只允许替换正在看的原样内置策略。 */
   replace?: Pick<StrategyRun, 'chartId' | 'layerId'>
   onRun: (key: string) => void
   onCancel?: () => void
 }) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const host = usePanelHost()
   const [chartId, setChartId] = useState<string | null>(null)
   const [capital, setCapital] = useState(Number(TSMOM.params.capital))
@@ -50,9 +60,11 @@ export function BacktestSetup({
   const script = ready ? tsmomScript(capital, resolved.instrument) : null
   const code = resolved.state === 'ready' ? resolved.instrument.code : symbol
   const matches = chart && symbol === chart.symbol && !!engineBar(chart.config.settings)
-  const existing = (source: string) =>
-    chart?.config.layers.find((layer) => layer.ref === SCRIPT_REF && layer.script === source)
-  const start = (source: string) => {
+  const existing = (source: string, ref: string = SCRIPT_REF) =>
+    chart?.config.layers.find(
+      (layer) => layer.ref === ref && layer.script === source && !Object.keys(layer.params ?? {}).length,
+    )
+  const start = (source: string, ref: string = SCRIPT_REF) => {
     if (!chart) return
     const apply = (action: PanelAction) => {
       const result = host.panelAction(chart.id, action)
@@ -67,18 +79,31 @@ export function BacktestSetup({
       ]
       if (!changes.every((action) => apply(action).ok)) return
     }
-    const layer = existing(source)
+    const layer = existing(source, ref)
     if (layer) {
       if (layer.hidden && !apply({ type: 'layer', id: layer.id, hidden: false }).ok) return
       onRun(`${chart.id}:${layer.id}`)
       return
     }
-    if (replace && replace.chartId === chart.id) {
-      if (apply({ type: 'layer', id: replace.layerId, script: source, params: {} }).ok)
-        onRun(`${chart.id}:${replace.layerId}`)
+    // 换同类脚本会覆盖 before，跨类则会删除整层。两份都必须是原样示例。
+    const target =
+      replace && replace.chartId === chart.id
+        ? chart.config.layers.find((item) => item.id === replace.layerId)
+        : undefined
+    const pristine = (version: LayerVersion) =>
+      !Object.keys(version.params ?? {}).length &&
+      (strategies.some((item) => (item.ref ?? SCRIPT_REF) === target?.ref && item.script === version.script) ||
+        (target?.ref === SCRIPT_REF &&
+          resolved.state === 'ready' &&
+          version.script === tsmomScript(Number(TSMOM.params.capital), resolved.instrument)))
+    const replaced = target && pristine(target) && (!target.before || pristine(target.before)) ? target : undefined
+    if (replaced?.ref === ref) {
+      if (apply({ type: 'layer', id: replaced.id, script: source, params: {} }).ok) onRun(`${chart.id}:${replaced.id}`)
       return
     }
-    const added = apply({ type: 'addLayer', ref: SCRIPT_REF, script: source })
+    // 换的是另一种脚本（脚本图层与 Pine 图层不能互相换源码）：先收掉看着的那一层，再加新的。
+    if (replaced && !apply({ type: 'layer', id: replaced.id, remove: true }).ok) return
+    const added = apply({ type: 'addLayer', ref, script: source })
     if (added.ok) onRun(`${chart.id}:${added.id}`)
   }
   return (
@@ -158,6 +183,30 @@ export function BacktestSetup({
                   </Button>
                 ),
               )}
+              <SearchSelect
+                value={null}
+                label={t`更多回测策略`}
+                placeholder={t`更多策略（含 TradingView 内置）`}
+                searchPlaceholder={t`搜索策略，中英文名都行`}
+                empty={t`没有匹配的策略`}
+                width={260}
+                options={strategies.map((item) => {
+                  const group = STRATEGY_GROUP_OF[item.id]
+                  const note =
+                    item.id in TV_LABELS ? i18n._(TV_LABELS[item.id as keyof typeof TV_LABELS].note) : undefined
+                  return {
+                    id: item.id,
+                    text: i18n._(exampleName(item.id)),
+                    description: note,
+                    keywords: [item.id],
+                    group: group ? i18n._(STRATEGY_GROUP_NAMES[group]) : undefined,
+                  }
+                })}
+                onValue={(id) => {
+                  const picked = strategies.find((item) => item.id === id)
+                  if (picked) start(picked.script, picked.ref ?? SCRIPT_REF)
+                }}
+              />
             </div>
           )}
         </>

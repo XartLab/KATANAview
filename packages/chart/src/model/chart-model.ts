@@ -754,12 +754,15 @@ export class ChartModel {
       const format = state.def.overlay
         ? (value: number) => value.toFixed(digits)
         : (value: number) => formatValue(value, digits) + unit
+      const hud = state.spec.visible === false ? null : (output.hud?.[at] ?? null)
       return {
         id: state.spec.id,
         pane: this.studyOwnsPane(state) ? state.spec.id : 'main',
         missing:
           needsTrades(state.def, state.spec.inputs) && this.raw.length > 0 && !hasSides(this.raw) ? 'trades' : null,
-        hud: state.spec.visible === false ? null : (output.hud?.[at] ?? null),
+        hud: hud?.titleId
+          ? { ...hud, title: this.options.localization.labels?.(hud.titleId, hud.titleValues) ?? hud.title }
+          : hud,
         note:
           state.spec.visible === false
             ? null

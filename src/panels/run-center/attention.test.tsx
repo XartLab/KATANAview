@@ -113,21 +113,29 @@ describe('要处理', () => {
     expect(attentionItems(snapshot(), {}, [])).toEqual([])
   })
 
-  it('停机、实例出错与风控暂停、计划报错、拒单、失败干预各成一行，能定位的带实例', () => {
+  it('停机、实例出错与回撤到线、计划报错、拒单、失败干预各成一行，能定位的带实例', () => {
     const items = attentionItems(
       snapshot({
         engine: { ...snapshot().engine, halted: '停止记号在' },
-        instances: [instance({}), instance({ id: 'a', state: 'error' }), instance({ id: 'b', state: 'paused' })],
+        instances: [
+          instance({}),
+          instance({ id: 'a', state: 'error' }),
+          instance({
+            id: 'b',
+            state: 'paused',
+            drawdown: { stop: '30', currency: 'USDT', peakPnl: '0', pnl: '-40', tripped: true, reason: null },
+          }),
+        ],
         strategies: [plan('trend-btc', ['旧的', '下单价不合精度']), plan('manual', ['没有行情'])],
         interventions: [failedStop(1), failedStop(2), { ...failedStop(3), outcome: 'succeeded' }],
       }),
-      { b: { riskPaused: { drawdown: '40', line: '30' } } as never },
+      {},
       [reject(20, '超过最大仓位'), reject(10, '更早的')],
     )
     expect(items.map((item) => [item.text, item.instanceId])).toEqual([
       ['引擎停住了：停止记号在', null],
       ['a 出错了', 'a'],
-      ['b 回撤到线，已暂停', 'b'],
+      ['b 回撤到线，只许减仓', 'b'],
       ['trend-btc 的计划报错 2 条：下单价不合精度', 'trend-btc'],
       ['manual 的计划报错 1 条：没有行情', null],
       ['trend-btc 有 2 笔下单被网关拒，最近拦在最大仓位：超过最大仓位', 'trend-btc'],
@@ -237,7 +245,7 @@ describe('实例的持仓', () => {
 })
 
 const fakeStore = (shot: EngineSnapshot, receivedAt: number, claimCall?: EngineStore['claim']) => {
-  const view: EngineView = { link: 'connected', url: 'ws://x', snapshot: shot, budgets: {}, receivedAt }
+  const view: EngineView = { link: 'connected', url: 'ws://x', snapshot: shot, records: {}, receivedAt }
   const state = { view }
   const retry = vi.fn()
   return {
@@ -261,8 +269,7 @@ const render = (shot: EngineSnapshot, receivedAt: number, store = fakeStore(shot
         snapshot={shot}
         store={store}
         locked={false}
-        budgets={{}}
-        guards={{}}
+        records={{}}
         rejects={[]}
         now={now}
         selected={null}

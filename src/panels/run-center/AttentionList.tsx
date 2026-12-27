@@ -85,7 +85,7 @@ export function AttentionList({
         {dialogs}
       </>
     )
-  const items = attentionItems(snapshot, view?.budgets ?? {}, view?.orderRejects ?? [])
+  const items = attentionItems(snapshot, view?.records ?? {}, view?.orderRejects ?? [])
   // 被拒之后仓已经不在待认领里（比如场上数量归零）：引擎的原话还要摆着，看过才收。
   const gone = [...answers].filter(
     ([id, answer]) => answer.error !== null && !unclaimed.some((instance) => instance.id === id),

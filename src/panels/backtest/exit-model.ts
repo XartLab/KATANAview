@@ -19,7 +19,7 @@ export function exitOptions(settings: Settings): BacktestExits {
   }
 }
 
-export type ExitRowId = BacktestExitReason | 'open'
+export type ExitRowId = BacktestExitReason | 'open' | 'unknown'
 
 export type ExitRow = {
   id: ExitRowId
@@ -30,19 +30,28 @@ export type ExitRow = {
 }
 
 export type ExitSummary = {
-  /** 信号、止损、止盈、到期、本金亏光与 Margin call（有才列）、未平，次序固定；没有原因字段的（Pine 路径）算信号。 */
+  /** 不把未报告原因的平仓归入信号。 */
   rows: ExitRow[]
   /** 出场被推迟过的：笔数、各原因几笔，以及比原定价多卖（正）或少卖（负）的金额（多头：(成交价 − 原定价) × 数量）。 */
   deferred: { trades: number; limitDown: number; t1: number; impact: number }
 }
 
-const ORDER: readonly ExitRowId[] = ['signal', 'stop-loss', 'take-profit', 'max-hold', 'ruined', 'margin-call', 'open']
+const ORDER: readonly ExitRowId[] = [
+  'signal',
+  'stop-loss',
+  'take-profit',
+  'max-hold',
+  'ruined',
+  'margin-call',
+  'unknown',
+  'open',
+]
 
 export function exitSummary(trades: readonly BacktestTrade[]): ExitSummary {
   const rows = new Map<ExitRowId, ExitRow>(ORDER.map((id) => [id, { id, trades: 0, wins: 0, pnl: 0 }]))
   const deferred = { trades: 0, limitDown: 0, t1: 0, impact: 0 }
   for (const trade of trades) {
-    const id: ExitRowId = trade.open ? 'open' : (trade.exitReason ?? 'signal')
+    const id: ExitRowId = trade.open ? 'open' : (trade.exitReason ?? 'unknown')
     const row = rows.get(id)!
     row.trades += 1
     row.pnl += trade.pnl
@@ -57,7 +66,7 @@ export function exitSummary(trades: readonly BacktestTrade[]): ExitSummary {
     }
   }
   return {
-    rows: [...rows.values()].filter((row) => (row.id !== 'ruined' && row.id !== 'margin-call') || row.trades > 0),
+    rows: [...rows.values()].filter((row) => row.trades > 0 || !['ruined', 'margin-call', 'unknown'].includes(row.id)),
     deferred,
   }
 }

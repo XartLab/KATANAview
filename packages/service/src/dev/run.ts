@@ -92,7 +92,7 @@ import { builtinPacksDir } from '../packs/builtin-dir.ts'
 import { mainOnlyPacks } from '../packs/route.ts'
 import { mainOnlyBackup } from '../backup/route.ts'
 import { createSecretsBackup } from '../backup/service.ts'
-import { createTrading, RELAX_RULES } from '../trading/ops.ts'
+import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createEngineConnections } from '../engines/engine-process.ts'
 import { createDefaultDetection } from '../detectors.ts'
@@ -435,10 +435,7 @@ async function main() {
     // 装了 OKX 数据源才有密钥可给（开发入口的保险箱在内存里）。
     ...(okxVault ? { okxSecrets: okxSecretsFrom(createConnectionStore(okxVault)) } : {}),
   })
-  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
-    dataDir,
-    relax: RELAX_RULES,
-  })
+  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), dataDir)
   if (engine) engine.backtest = engineProcess.backtest
   // 有测试车道时主范围由这里建，交给车道；没有就由 createMainHub 建（它自己接上引擎的下单口）。两处不能各建一份：交易库一个进程只让一份占着。
   // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。

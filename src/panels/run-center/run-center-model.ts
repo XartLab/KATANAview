@@ -7,11 +7,18 @@ import { checkParams } from '@katanaview/market/wire/engine-params'
 import type { EngineState } from '../../connections/service/engine'
 import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
-import { BUDGET_FIELDS, compareDecimal, instanceBudgetSchema } from '@katanaview/market/wire/engine-budget'
-import { ENGINE_CAP_FIELDS, type EngineCapField } from '@katanaview/market/wire/engine'
+import { compareDecimal, engineAmountSchema } from '@katanaview/market/wire/engine-amount'
+import {
+  ENGINE_CAP_FIELDS,
+  type EngineCapField,
+  type EngineExitField,
+  type EngineLimitField,
+  type EngineOwnLimits,
+  UNREADABLE_GATE,
+} from '@katanaview/market/wire/engine'
+import { exitFieldName, stepRows } from './exit-limits-model'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
-import type { EngineGuardMode, EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
-import type { EngineBudgetState, InstanceBudget } from '@katanaview/market/wire/engine-budget'
+import type { EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type {
   EngineAttachCatalog,
   EngineCatalogEntry,
@@ -21,6 +28,7 @@ import type {
   EngineFill,
   EngineIntervention,
   EngineOrder,
+  EnginePreview,
   EngineSnapshot,
   EngineLock,
   EngineDecision,
@@ -564,17 +572,6 @@ export function instanceCommandHint(command: InstanceAction, id: string): string
   }
 }
 
-// ---- 实例的额度（#1479，ADR 0042 第 2、3 条）：额度由服务存和校验；这里只管显示的算法 ----
-
-type BudgetField = (typeof BUDGET_FIELDS)[number]
-
-export function budgetFieldName(field: BudgetField): string {
-  switch (field) {
-    case 'drawdownStop':
-      return t`回撤线`
-  }
-}
-
 /** 引擎下单被拦在哪一道检查（EngineOrderCheck，#1490）。 */
 export function orderCheckName(check: EngineOrderCheck): string {
   switch (check) {
@@ -601,41 +598,6 @@ export function orderCheckName(check: EngineOrderCheck): string {
     case 'unknown':
       return t`其他`
   }
-}
-
-/** 账户专用时写明事后守；经网关的账户不写「下单前拦」：引擎现在不把订单交给本机服务，没有这道拦截（k-atana#3842 进主线后按实际行为加回）。 */
-export function guardHint(mode: EngineGuardMode | undefined): string {
-  return mode === 'before' ? '' : t`事后守：碰线时暂停，不在下单前拦`
-}
-
-/**
- * 界面显示的状态：服务因为回撤碰线把实例暂停了（budgets[id].riskPaused），引擎那边只是 paused，这里显示成「风控暂停」；
- * 恢复或停止以后服务清掉记录，自然变回引擎说的状态。
- */
-export function effectiveState(instance: EngineInstance, budget: EngineBudgetState | undefined): EngineInstanceState {
-  return instance.state === 'paused' && budget?.riskPaused ? 'risk_paused' : instance.state
-}
-
-export type BudgetDraft = Record<BudgetField, string>
-
-export const budgetDraftOf = (budget: InstanceBudget | null): BudgetDraft => ({
-  drawdownStop: budget?.drawdownStop ?? '',
-})
-
-/** 草稿转成额度；不合格的字段按字段给出一句话（服务也会校验，这里先挡一道省一次往返）。 */
-export function parseBudgetDraft(
-  draft: BudgetDraft,
-): { ok: true; budget: InstanceBudget } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
-  // 没填的项整个不带上：没设就不存。
-  const trimmed = Object.fromEntries(
-    BUDGET_FIELDS.map((field) => [field, draft[field].trim()] as const).filter(([, value]) => value !== ''),
-  )
-  const parsed = instanceBudgetSchema.safeParse(trimmed)
-  if (parsed.success) return { ok: true, budget: parsed.data }
-  const errors: Partial<Record<BudgetField, string>> = {}
-  for (const field of BUDGET_FIELDS)
-    if (!instanceBudgetSchema.shape[field].safeParse(trimmed[field]).success) errors[field] = t`要填大于 0 的数`
-  return { ok: false, errors }
 }
 
 /** 从回测启动的带着那份回测：什么策略、品种、参数，启动窗口里又改了哪几项。 */
@@ -675,16 +637,6 @@ export function launchParams(
 export const launchVersion = ({ version }: LaunchRecord, now: string): 'same' | 'changed' | 'unknown' =>
   version === undefined ? 'unknown' : version === now ? 'same' : 'changed'
 
-/** 启动窗口的回撤线必须明确选：填了就是那个数，说了不设是 null，都没有就不让启动。 */
-export function chosenBudget(
-  draft: BudgetDraft,
-  none: boolean,
-): { ok: true; budget: InstanceBudget | null } | { ok: false; errors: Partial<Record<BudgetField, string>> } {
-  if (none) return { ok: true, budget: null }
-  if (draft.drawdownStop.trim() === '') return { ok: false, errors: { drawdownStop: t`填一个金额，或选「不设」` } }
-  return parseBudgetDraft(draft)
-}
-
 /** 还有几分钟冷却到点（至少 1）。 */
 export const minutesUntil = (at: number, now: number): number => Math.max(1, Math.ceil((at - now) / 60_000))
 
@@ -705,8 +657,17 @@ export function engineIdle(state: Pick<EngineState, 'view' | 'code'>): EngineIdl
 
 // ---- 实例的单笔与持仓名义上限（引擎的 instance.limits）和启动预估：引擎算、引擎守，这里只管填和显示 ----
 
-export function capFieldName(field: EngineCapField): string {
-  return field === 'maxNotional' ? t`单笔名义上限` : t`最大仓位（金额）`
+export function capFieldName(field: EngineLimitField): string {
+  switch (field) {
+    case 'maxNotional':
+      return t`单笔名义上限`
+    case 'maxPositionNotional':
+      return t`最大仓位（金额）`
+    case 'drawdownStop':
+      return t`回撤线`
+    default:
+      return exitFieldName(field)
+  }
 }
 
 export type CapDraft = Record<EngineCapField, string>
@@ -715,14 +676,18 @@ export type CapValues = Partial<Record<EngineCapField, string>>
 export const capDraftOf = (caps: Partial<Record<EngineCapField, string | null>> | undefined): CapDraft => ({
   maxNotional: caps?.maxNotional ?? '',
   maxPositionNotional: caps?.maxPositionNotional ?? '',
+  drawdownStop: caps?.drawdownStop ?? '',
 })
 
-const isAmount = (text: string) => instanceBudgetSchema.shape.drawdownStop.safeParse(text).success
+const isAmount = (text: string) => engineAmountSchema.safeParse(text).success
+
+/** 启动和待设置时必填的两项名义上限；回撤线可以不设。 */
+export const SIZE_FIELDS: readonly EngineCapField[] = ['maxNotional', 'maxPositionNotional']
 
 /** required 里的项必须填；别的项空着就不带。填了的都要是大于 0 的数。 */
 export function parseCapDraft(
   draft: CapDraft,
-  required: readonly EngineCapField[] = ENGINE_CAP_FIELDS,
+  required: readonly EngineCapField[] = SIZE_FIELDS,
 ): { ok: true; values: CapValues } | { ok: false; errors: CapValues } {
   const values: CapValues = {}
   const errors: CapValues = {}
@@ -747,7 +712,10 @@ export function changedCaps(values: CapValues, own: EngineInstance['ownLimits'])
 }
 
 /** 放宽确认时带给引擎的现值：用户眼下看到的实例自身上限。 */
-export function expectedCaps(fields: readonly EngineCapField[], own: EngineInstance['ownLimits']): CapValues {
+export function expectedCaps(
+  fields: readonly EngineLimitField[],
+  own: EngineInstance['ownLimits'],
+): Partial<Record<EngineLimitField, string>> {
   return Object.fromEntries(
     fields.flatMap((field) => {
       const value = own?.[field]
@@ -928,42 +896,42 @@ export function lockName(lock: string): string {
 /** 引擎不认识限额（预估、单笔与持仓上限）时的话：不能启动，也改不了限额。 */
 /** 启动指令发出去了、没等到引擎回话。 */
 export const createUnanswered = (): string =>
-  t`没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。`
+  t`没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对限额、回撤线和出场设置，不对就停掉，再决定要不要重新启动。`
 
 export const engineTooOld = (): string => t`引擎版本太旧，不支持限额，请先升级`
+
+export const exitsTooOld = (missing: readonly EngineExitField[]): string => {
+  const names = missing.map(exitFieldName).join(t`、`)
+  return t`引擎版本旧，不支持这几项：${names}。没有启动：先升级引擎，或清空这几项再启动。`
+}
 
 /** 挂上了但引擎没按要的限额执行：写清引擎报的是什么、服务停下它没有、接着做什么。 */
 export function limitsNotApplied(result: {
   id: string
   paused: boolean
   message: string
-  applied: Record<EngineCapField, string | null> | null
+  applied: EngineOwnLimits | null
+  missing?: EngineExitField[] | undefined
 }): string {
   const { id, message } = result
+  const names = result.missing?.map(exitFieldName).join(t`、`)
+  const lost = names ? t`引擎没照记下的出场设置：${names}。` : ''
   const applied = result.applied
-    ? ENGINE_CAP_FIELDS.map((field) => `${capFieldName(field)} ${result.applied?.[field] ?? t`不设上限`}`).join(' · ')
+    ? ENGINE_CAP_FIELDS.map(
+        (field) =>
+          `${capFieldName(field)} ${result.applied?.[field] ?? (field === 'drawdownStop' ? t`没设` : t`不设上限`)}`,
+      ).join(' · ')
     : t`没有报限额`
   return result.paused
-    ? t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。`
-    : t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}），替你暂停也没成功：${message}。请马上在实例列表里停止它。`
+    ? lost +
+        t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。`
+    : lost +
+        t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}），替你暂停也没成功：${message}。请马上在实例列表里停止它。`
 }
 
 /** 要求的限额存不下，没有启动。 */
-export const budgetUnavailable = (message: string): string =>
+export const limitsUnsaved = (message: string): string =>
   t`限额和回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：${message}`
-
-/** 挂上了但回撤线没存上：在跑还是停了、少了什么、接着做什么。 */
-export function budgetNotSaved(result: {
-  id: string
-  paused: boolean
-  message: string
-  pauseMessage?: string
-}): string {
-  const { id, message, pauseMessage } = result
-  return result.paused
-    ? t`${id} 已经挂上，现在已暂停：回撤线没设上。先修好额度档案，在实例里设好回撤线、核对两项限额，再恢复；不要就停止并删除。原因：${message}`
-    : t`${id} 已经挂上，可能还在跑：回撤线没设上，替你暂停也没成功。请马上在实例列表里停止它。暂停没成功的原因：${pauseMessage ?? '—'}。没设上的原因：${message}`
-}
 
 /** 最新一帧里还是不是人看到的那把锁：token、why、effect 有一个变了就不是了。变了回 null。 */
 export function sameLock(seen: EngineLock, latest: readonly EngineLock[] | undefined): EngineLock | null {
@@ -971,8 +939,22 @@ export function sameLock(seen: EngineLock, latest: readonly EngineLock[] | undef
   return now && now.token === seen.token && now.why === seen.why && now.effect === seen.effect ? now : null
 }
 
-/** 回撤线现在只有本机服务在看（引擎里还没有），界面上凡是提到它的地方都要说清。 */
-export const drawdownLineNote = (): string => t`回撤线需要界面服务开着才生效，不保证一定停得住。`
+/** 没设回撤线的后果；accountStop 是账户总回撤线（百分数），没有这道闸是 null。 */
+export const noLineText = (accountStop: string | null): string =>
+  t`没有回撤线：这个策略亏损再大也不会因回撤而暂停。原来设的线不会带过来，请重新填。` +
+  (accountStop === null ? '' : t`账户总回撤线 ${accountStop}% 仍在：碰线只挡加仓，不平仓。`)
+
+/** 改限额时选「不设」回撤线的后果。 */
+export const noLineDropText = (): string => t`不设回撤线：这个策略亏损再大也不会因回撤而暂停。`
+
+/** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。 */
+export const accountStopOf = (
+  gate: { stopPct: string | null; missing: readonly string[] } | undefined,
+): string | null => (gate && gate.missing.length === 0 ? gate.stopPct : null)
+
+/** 到线会怎样。引擎只许减仓、撤加仓单；撤单那一步本机服务另外叫一次暂停兜着。 */
+export const drawdownHelp = (): string =>
+  t`回撤线填金额，不是百分数。实例盈亏从高点回落到它：引擎只许这个实例减仓、撤掉没成交的加仓单，服务同时叫它暂停。解锁后才能再加仓，暂停的还要点「恢复」。`
 
 /** 策略参数里的方向值写成人话；不认识的照原样。 */
 export function enumLabel(option: string): string {
@@ -1013,3 +995,90 @@ export function refusedParam(reason: string, draft: Record<string, unknown>): st
   )
   return hit?.[0] ?? null
 }
+
+/** 引擎报的出场实时状态（k-atana#4071）；旧引擎不带就什么都不写。倒计时按引擎给的时刻算。 */
+export function exitStateLines(instance: EngineInstance, limits: EngineStrategy['limits'], now: number): string[] {
+  const { consecutiveLosses: losses, holdings = [], takeProfitSupported } = instance
+  const lossSet = limits?.maxConsecutiveLosses != null
+  const holdSet = limits?.maxHoldMinutes
+  const steps = limits?.takeProfitSteps == null ? null : stepRows(limits.takeProfitSteps)
+  const total = steps?.length
+  return [
+    ...(losses !== undefined && (lossSet || losses > 0) ? [t`现在连亏 ${losses} 笔`] : []),
+    ...holdings.flatMap(({ instrumentId, maxHoldUntil, takeProfitDone: done }) => {
+      const left = maxHoldUntil === null ? '' : timeLeft(maxHoldUntil, now)
+      const hold =
+        maxHoldUntil !== null
+          ? maxHoldUntil > now
+            ? t`${instrumentId}：还有 ${left} 到最长持仓时间`
+            : t`${instrumentId}：已过最长持仓时间`
+          : holdSet === null
+            ? t`${instrumentId}：没设最长持仓时间`
+            : holdSet === undefined
+              ? null
+              : t`${instrumentId}：开仓时间不明，算不出何时平`
+      const taken =
+        takeProfitSupported !== false && total !== undefined
+          ? t`${instrumentId}：分批止盈走过 ${done} 档，共 ${total} 档`
+          : null
+      return [hold, taken].filter((line) => line !== null)
+    }),
+  ]
+}
+
+/** 启动预估里拿来预填的建议值。账户权益读不到时不预填回撤线：要人自己填数或选「不设」。 */
+export const suggestedCaps = (preview: Pick<EnginePreview, 'equity' | 'suggested'> | null): CapValues | null => {
+  const suggested = preview?.suggested ?? null
+  if (!suggested || preview?.equity != null) return suggested
+  const { drawdownStop: _, ...sizes } = suggested
+  return sizes
+}
+
+/** 账户总回撤闸眼下在不在：它是总上限，实例的回撤线是第二道。线的数只用引擎报的。 */
+export type AccountLine =
+  | { kind: 'on'; warnPct: string | null; stopPct: string; stopped: boolean }
+  /** 线配了，眼下没在起作用（拿不到账户权益等）。 */
+  | { kind: 'idle'; stopPct: string; reasons: readonly string[] }
+  | { kind: 'off'; reasons: readonly string[] }
+  | { kind: 'unknown' }
+
+export function accountLine(gate: EngineSnapshot['engine']['drawdownGate']): AccountLine {
+  if (!gate || gate.missing.includes(UNREADABLE_GATE)) return { kind: 'unknown' }
+  // 已停止加仓最要紧：到线后权益又读不到，引擎会同时报 stopped 和 missing。
+  if (gate.stopPct !== null && gate.status === 'stopped')
+    return { kind: 'on', warnPct: gate.warnPct, stopPct: gate.stopPct, stopped: true }
+  if (gate.missing.length > 0)
+    return gate.stopPct === null
+      ? { kind: 'off', reasons: gate.missing }
+      : { kind: 'idle', stopPct: gate.stopPct, reasons: gate.missing }
+  // 引擎没报当前状态、或自己说判不出：不能当成开着。
+  if (gate.stopPct === null || !['ok', 'warn'].includes(gate.status ?? '')) return { kind: 'unknown' }
+  return { kind: 'on', warnPct: gate.warnPct, stopPct: gate.stopPct, stopped: false }
+}
+
+/** 金额占账户权益的百分之几（一位小数，只用来显示和提醒）；算不出是 null。 */
+export function equityShare(amount: string, equity: string | null): number | null {
+  const share = (Number(amount) / Number(equity ?? Number.NaN)) * 100
+  return amount.trim() !== '' && Number.isFinite(share) && share >= 0 ? Math.round(share * 10) / 10 : null
+}
+
+/**
+ * 别的实例已带的回撤线加上这一条。没有别的线是 null；有一条币种不同或不知道、或有一个数读不成金额，就不加（total 为 null）。
+ */
+export function lineSum(
+  instances: readonly Pick<EngineInstance, 'state' | 'drawdown' | 'ownLimits'>[],
+  own: string,
+  currency: string | null,
+): { total: string | null } | null {
+  const others = instances.flatMap((item) => {
+    const stop = item.state === 'stopped' ? null : (item.drawdown?.stop ?? item.ownLimits?.drawdownStop ?? null)
+    return stop === null ? [] : [{ stop, currency: item.drawdown?.currency ?? null }]
+  })
+  if (others.length === 0) return null
+  const amounts = [...others.map((item) => item.stop), ...(own.trim() === '' ? [] : [own.trim()])]
+  const addable =
+    currency !== null && others.every((item) => item.currency === currency) && amounts.every((a) => DECIMAL.test(a))
+  return { total: addable ? amounts.reduce((sum, a) => subtract(sum, subtract('0', a)), '0') : null }
+}
+
+const DECIMAL = /^\d+(\.\d+)?$/

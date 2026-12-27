@@ -4,6 +4,7 @@ import { loadPine } from '@katanaview/pine-wasm'
 import { describe, expect, it } from 'vite-plus/test'
 import { reportStats } from '@katanaview/market/backtest-stats'
 import { toBacktest } from './strategy'
+import { withPineCosts } from './costs'
 
 // 手算得出的策略：每 6 根（第 2 根收盘后）进多，第 5 根收盘后平；市价单在下一根开盘成交。
 // 开盘价 100 + i，收盘 = 开盘 + 0.5，一共 30 根（序号 0..29）。进场成交在 3、9、15、21、27，出场成交在 6、12、18、24；
@@ -24,6 +25,18 @@ for (let index = 0; index < 30; index++)
   bars.set([1.7e12 + index * 60_000, 100 + index, 101 + index, 99 + index, 100.5 + index, 10], index * 6)
 
 describe('Pine 策略回测', () => {
+  it('回测副本单独覆盖本金和每单费用，脚本原值不变', async () => {
+    const pine = await loadPine(readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
+    const run = (source: string) => {
+      const out = pine.run({ source, bars, intervalMs: 60_000, ticker: 'T', tick: 0.01 })
+      if (!out.ok || !out.strategy) throw new Error(JSON.stringify(out))
+      return out.strategy
+    }
+    const edited = run(withPineCosts(SOURCE, { capital: 2000, commission: 12, mode: 'cash_per_order' }))
+    expect(edited.initial_capital).toBe(2000)
+    expect(edited.trades[0]).toMatchObject({ commission: 24, profit: -21 })
+    expect(run(SOURCE).initial_capital).toBe(1000)
+  })
   it('引擎的成交与权益对得上手算的数，并译成策略报告的形状', async () => {
     const pine = await loadPine(readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url)))
     const run = pine.run({ source: SOURCE, bars, intervalMs: 60_000, ticker: 'T', tick: 0.01 })
@@ -33,6 +46,7 @@ describe('Pine 策略回测', () => {
     expect(result.trades.filter((trade) => !trade.open)).toHaveLength(4)
     expect(result.trades.filter((trade) => trade.open)).toHaveLength(1)
     expect(result.trades.slice(0, 4).map((trade) => trade.pnl)).toEqual([3, 3, 3, 3])
+    expect(result.trades[0]?.exitReason).toBe('signal')
     expect(result.trades.slice(0, 4).map((trade) => trade.entryBar)).toEqual([3, 9, 15, 21])
     expect(result.trades[4]).toMatchObject({ open: true, entryBar: 27, entryPrice: 127, exitBar: null, pnl: 2.5 })
     expect(signals).toEqual(['L'])

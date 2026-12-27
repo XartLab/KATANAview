@@ -122,11 +122,17 @@ export type PineUnrendered = Record<
   number
 >
 
-/** 回测里的一笔交易：已平的（exit_* 有值）在前，没平的（exit_* 是 null，profit 按最后一根收盘估）在后；max_runup、max_drawdown 是正数（金额）。 */
+/** 已平的交易在前，没平的在后（出场编号、时间、位置和价格是 null，profit 按最后一根收盘估）。max_runup、max_drawdown 是正数（金额）。 */
 export type PineStrategyTrade = {
   id: number
   entry_id: string
+  /** 开仓单序号和不含滑点的路径位置。0 开盘，1–3 盘中，4 收盘。 */
+  entry_sequence: number
+  entry_point: [number, number]
+  exit_point: [number, number] | null
   exit_id: string | null
+  entry_comment?: string
+  exit_comment?: string
   long: boolean
   quantity: number
   entry_bar: number
@@ -146,6 +152,22 @@ export type PineStrategyTrade = {
 export type PineStrategy = {
   initial_capital: number
   trades: PineStrategyTrade[]
+  /** 最后一根结束时仍在挂的订单。kind 是 Pine 的函数名，long 只用于 entry 和 order。 */
+  pending?: {
+    id: string
+    kind: string
+    long?: boolean
+    quantity?: number
+    limit?: number
+    stop?: number
+    comment?: string
+    from?: string
+    /** 止盈、止损距离以最小价格变动的跳数计。 */
+    profit?: number
+    loss?: number
+    /** 平仓数量占仓位的百分比。 */
+    percent?: number
+  }[]
   /** trades 里前几笔是已平的。 */
   closed: number
   /** 每根收盘后的权益，跟 K 线一一对应。 */

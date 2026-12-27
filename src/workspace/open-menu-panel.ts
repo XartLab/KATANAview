@@ -13,6 +13,8 @@ export function openMenuPanel(
   kind: PanelKind,
   settings?: Settings,
 ): string | null {
+  if (kind === 'backtest' && (!settings || !Object.keys(settings).length))
+    return controller.openBacktest(workspaceId, paneId)
   const tab = accountTabs[kind]
   if ((kind !== 'accounts' && typeof tab !== 'string') || (settings && Object.keys(settings).length > 0))
     return controller.addWidget(workspaceId, paneId, kind, settings)

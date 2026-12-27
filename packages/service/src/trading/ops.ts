@@ -23,8 +23,6 @@ import {
   type ExecutionGateway,
   type MarginChange,
   type PendingExecution,
-  relaxPhase,
-  relaxWindow,
   type RiskAction,
   type SeenPosition,
   closedEach,
@@ -39,7 +37,6 @@ import {
   type EngineOrderIntent,
   type EngineOrderReply,
 } from '@katanaview/market/wire/engine-orders'
-import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import {
   roleAllows,
   type LedgerWatchItem,
@@ -100,10 +97,6 @@ import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
-
-/** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
-/** 放宽的时间窗规则（0021 的那一份，实例额度共用；桥不能自己引 execution，由入口传进去）。 */
-export const RELAX_RULES: RelaxRules = { span: relaxWindow, phase: relaxPhase }
 
 export type TradingOptions = {
   scope: ReplayScope

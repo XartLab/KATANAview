@@ -9,7 +9,7 @@ import type { BacktestTrade } from '../../connections/sources/research'
 export function useExitLabel(): (trade: BacktestTrade) => string {
   const { t } = useLingui()
   return (trade) => {
-    if (trade.open) return '—'
+    if (trade.open || !trade.exitReason) return '—'
     const reason =
       trade.exitReason === 'stop-loss'
         ? t({ message: '止损', context: 'exit reason' })

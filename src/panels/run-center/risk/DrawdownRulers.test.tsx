@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineInstance, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -8,13 +7,6 @@ import { activateLocale, i18n } from '../../../i18n/i18n'
 import { DrawdownRulers } from './DrawdownRulers'
 import { stopGap } from '../watch-model'
 import { attentionItems } from '../attention-model'
-import {
-  addDecimal,
-  drawdownReached,
-  multiplyDecimal,
-  stepDrawdown,
-  subtractDecimal,
-} from '@katanaview/market/wire/engine-budget'
 import { drawdownRulers, hitsAt } from './drawdown-ruler'
 import { readRulerOpen, writeRulerOpen } from './ruler-open'
 
@@ -80,13 +72,12 @@ const fleet = snapshot(
   [position('far'), position('near')],
 )
 
-const render = (shot = fleet, current = true, budgets: Record<string, EngineBudgetState> = {}, initialMove = 0) =>
+const render = (shot = fleet, current = true, initialMove = 0) =>
   renderToString(
     <I18nProvider i18n={i18n}>
       <DrawdownRulers
         initialMove={initialMove}
         snapshot={shot}
-        budgets={budgets}
         current={current}
         now={NOW}
         selected={null}
@@ -116,7 +107,7 @@ describe('离回撤线还有多远', () => {
     expect(html).not.toContain('role="slider"')
     expect(html).not.toContain('怎么算的')
     expect(html).not.toContain('kc-ruler-row')
-    expect(html).not.toContain('没设回撤线')
+    expect(html).not.toContain('没有回撤线')
     // 一行里只有最近的那个策略，远的不列。
     expect(html).not.toContain('far')
   })
@@ -142,7 +133,7 @@ describe('离回撤线还有多远', () => {
     expect(render()).toContain('余量算不准：blind')
   })
 
-  it('展开：滑杆、各策略的线、怎么算的、算不准的提示、没设回撤线的名单都在', () => {
+  it('展开：滑杆、各策略的线、怎么算的、算不准的提示、没有回撤线的名单都在', () => {
     storage('1')
     const html = render()
     expect(html).toMatch(/<button[^>]*aria-expanded="true"/)
@@ -150,7 +141,7 @@ describe('离回撤线还有多远', () => {
     expect(html.match(/kc-ruler-row/g)).toHaveLength(3)
     expect(html).toContain('怎么算的')
     expect(html).toContain('余量算不准：')
-    expect(html).toContain('没设回撤线：bare')
+    expect(html).toContain('没有回撤线：bare')
     expect(html).toContain('所有持仓同一个幅度')
   })
 
@@ -183,14 +174,14 @@ describe('离回撤线还有多远', () => {
   it('没有任何有线的策略：一行写几个没设线，展开才列名单', () => {
     const none = snapshot([instance('a'), instance('b')], [])
     const closed = render(none)
-    expect(closed).toContain('2 个策略没设回撤线')
-    expect(closed).not.toContain('没设回撤线：a')
+    expect(closed).toContain('2 个策略没有回撤线')
+    expect(closed).not.toContain('没有回撤线：a')
     storage('1')
-    expect(render(none)).toContain('没设回撤线：a、b')
+    expect(render(none)).toContain('没有回撤线：a、b')
   })
 
   it('拖动滑杆会碰线的策略：按涨跌幅数出来，算不准的不算进去', () => {
-    const rows = drawdownRulers(fleet, {}, NOW)
+    const rows = drawdownRulers(fleet, NOW)
     expect(hitsAt(rows, 0)).toEqual([])
     // near 已用 62、线 100、净持仓 1240：再跌 3.1% 碰线；far 线 500 离得远。
     expect(hitsAt(rows, -2)).toEqual([])
@@ -198,63 +189,32 @@ describe('离回撤线还有多远', () => {
     expect(hitsAt(rows, -10)).toEqual(['near'])
   })
 
-  const budget = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
-    budget: null,
-    pending: null,
-    drawdown: null,
-    riskPaused: null,
-    unpriced: [],
-    ...patch,
-  })
-
-  it('碰线了但引擎还没停下：收起行写明，并进要处理', () => {
-    const shot = snapshot([instance('a')], [position('a')])
-    const budgets = {
-      a: budget({
-        budget: { drawdownStop: '100' },
-        drawdown: '120',
-        riskPaused: { at: 1, drawdown: '120', line: '100' },
-      }),
-    }
-    const html = render(shot, true, budgets)
-    expect(html).toContain('a 已经碰线')
-    expect(html).toContain('还没停下，仍可能下单')
-    const items = attentionItems(shot, budgets, [], NOW)
-    expect(items.map((item) => item.text).join('\n')).toContain('a 碰线了，还没停下')
-    // 已暂停的不重复报。
-    const paused = snapshot([instance('a', { state: 'paused' })], [position('a')])
-    expect(render(paused, true, budgets)).not.toContain('还没停下')
-    expect(
-      attentionItems(paused, budgets, [], NOW)
-        .map((item) => item.text)
-        .join('\n'),
-    ).not.toContain('还没停下')
-  })
-
-  it('有持仓却没设回撤线：收起行点名，不说「没有会碰线的持仓」', () => {
+  it('有持仓却没有回撤线：收起行点名，不说「没有会碰线的持仓」', () => {
     const shot = snapshot(
       [instance('flat', { drawdown: drawdown('100', '0', '0') }), instance('held')],
       [position('held')],
     )
     const html = render(shot)
-    expect(html).toContain('没设线：held')
+    expect(html).toContain('没有回撤线：held')
     expect(html).not.toContain('没有会碰线的持仓')
-    expect(html).not.toContain('没设线：flat')
+    expect(html).not.toContain('没有回撤线：flat')
   })
 
-  it('当前回撤到了线，没有暂停记录也算碰线：不再当最近的，实例行同一个说法', () => {
+  it('引擎说碰过线：价格回来了也还是碰线，不再当最近的，实例行同一个说法', () => {
     const shot = snapshot(
-      [instance('a', { state: 'paused' }), instance('b', { drawdown: drawdown('100', '50', '-12') })],
+      [
+        instance('a', { state: 'paused', drawdown: drawdown('100', '0', '-10', true) }),
+        instance('b', { drawdown: drawdown('100', '50', '-12') }),
+      ],
       [position('a'), position('b')],
     )
-    const budgets = { a: budget({ budget: { drawdownStop: '100' }, drawdown: '120' }) }
-    const rows = drawdownRulers(shot, budgets, NOW)
+    const rows = drawdownRulers(shot, NOW)
     expect(rows[0]).toMatchObject({ id: 'a', state: 'tripped' })
-    const html = render(shot, true, budgets)
+    const html = render(shot)
     expect(html).toContain('a 已经碰线')
     expect(html).toContain('最近：b')
     expect(html).not.toContain('最近：a')
-    expect(stopGap(rows[0]!, null).text).toBe('已碰回撤线，已暂停')
+    expect(stopGap(rows[0]!, null).text).toBe('已碰回撤线，只许减仓')
   })
 
   /** 一个仓：数量 × 乘数 1 × 开仓价 = 敞口，浮盈 0，价是新的。 */
@@ -276,7 +236,6 @@ describe('离回撤线还有多远', () => {
       hitsAt(
         drawdownRulers(
           unit(snapshot([instance('a', { drawdown: drawdown(stop, '0', '0') })], [held('a', value)])),
-          {},
           NOW,
         ),
         move,
@@ -287,28 +246,7 @@ describe('离回撤线还有多远', () => {
     expect(at('0.006', '6', -0.1)).toEqual(['a'])
     // 线 100，已用 80.82，多仓价值 1370：−1.4% 恰好到线。
     const shot = unit(snapshot([instance('b', { drawdown: drawdown('100', '80.82', '0') })], [held('b', '1370')]))
-    expect(hitsAt(drawdownRulers(shot, {}, NOW), -1.4)).toEqual(['b'])
-  })
-
-  it('等设置、出错这类下不了单的状态：碰线只写已碰线，不说还没停下、不说叫它暂停了', () => {
-    const shot = snapshot([instance('a', { state: 'needs_setup' })], [held('a', '1000', { unrealizedPnl: '-120' })])
-    const budgets = { a: budget({ budget: { drawdownStop: '100' }, drawdown: '120' }) }
-    for (const state of ['needs_setup', 'error', 'stopped'] as const) {
-      const one = { ...shot, instances: [instance('a', { state })] }
-      const html = render(one, true, budgets)
-      expect(html).toContain('a 已经碰线')
-      expect(html).not.toContain('还没停下')
-      expect(
-        attentionItems(one, budgets, [], NOW)
-          .map((item) => item.text)
-          .join('\n'),
-      ).not.toContain('还没停下')
-      expect(stopGap(drawdownRulers(one, budgets, NOW)[0]!, null).text).not.toContain('还没停下')
-    }
-    const running = { ...shot, instances: [instance('a', { state: 'running' })] }
-    expect(render(running, true, budgets)).toContain('还没停下')
-    const unknown = { ...shot, instances: [instance('a', { state: 'unknown' })] }
-    expect(render(unknown, true, budgets)).toContain('还没停下')
+    expect(hitsAt(drawdownRulers(shot, NOW), -1.4)).toEqual(['b'])
   })
 
   it('滑杆摘要：有报价过期、算不准、没设线的持仓时，不断言没有策略碰线', () => {
@@ -323,7 +261,7 @@ describe('离回撤线还有多远', () => {
       ),
     )
     storage('1')
-    const html = render(shot, true, {}, -1)
+    const html = render(shot, true, -1)
     expect(html).toContain('算得准的里没有碰线')
     expect(html).toContain('eth')
     expect(html).toContain('held')
@@ -331,31 +269,7 @@ describe('离回撤线还有多远', () => {
     expect(html).not.toContain('没有策略碰线')
     // 都算得准时才这么说。
     const sure = unit(snapshot([instance('link', { drawdown: drawdown('100', '0', '0') })], [held('link', '10')]))
-    expect(render(sure, true, {}, -1)).toContain('-1.00% 时，没有策略碰线')
-  })
-
-  it('随机对比：同样的输入，界面的碰线结论等于服务端那个函数的结论', () => {
-    let seed = 11
-    const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648
-    const int = (max: number) => Math.floor(rand() * max)
-    const pickOne = <T,>(items: T[]) => items[int(items.length)]!
-    const decimal = (digits: number) => `${int(1000)}.${String(int(10 ** digits)).padStart(digits, '0')}`
-    for (let round = 0; round < 400; round++) {
-      const stop = pickOne([decimal(3), '0.004', '0.01', '0.315', '100'])
-      const peak = decimal(2)
-      const pnl = subtractDecimal(peak, pickOne(['0', '0.5', decimal(2)]))
-      const value = pickOne([decimal(0), '45', '6', '10', '1370', decimal(2)])
-      const move = pickOne([-0.7, -0.1, 1, -1.4, 0, -10, 10, Number((rand() * 20 - 10).toFixed(1))])
-      const shot = unit(snapshot([instance('a', { drawdown: drawdown(stop, peak, pnl) })], [held('a', value)]))
-      const [ruler] = drawdownRulers(shot, {}, NOW)
-      // 服务：盈亏变成 pnl + 敞口×涨跌幅，回撤 = 高点 − 盈亏（不小于 0），不小于线就叫停。
-      const gain = multiplyDecimal(multiplyDecimal(value, move.toFixed(4)), '0.01')
-      const step = stepDrawdown({ peak }, addDecimal(pnl, gain))
-      const expected = drawdownReached(step.drawdown, stop)
-      // 已经在线上的，界面本来就写已碰线，不进滑杆的名单。
-      if (ruler!.state !== 'line') continue
-      expect(hitsAt([ruler!], move).length === 1, `${stop} ${peak} ${pnl} ${value} ${move}`).toBe(expected)
-    }
+    expect(render(sure, true, -1)).toContain('-1.00% 时，没有策略碰线')
   })
 
   it('随机的实例状态：收起行点名的风险，包含实例行和展开行里的全部风险', () => {
@@ -364,7 +278,6 @@ describe('离回撤线还有多远', () => {
     const pick = <T,>(items: T[]) => items[Math.floor(rand() * items.length)]!
     for (let round = 0; round < 150; round++) {
       const count = 2 + Math.floor(rand() * 6)
-      const budgets: Record<string, EngineBudgetState> = {}
       const rows = Array.from({ length: count }, (_, index) => {
         const id = `r${String(index).padStart(2, '0')}`
         const line = pick<[string, string, string | null] | null>([
@@ -376,25 +289,19 @@ describe('离回撤线还有多远', () => {
           ['100', '0', null],
         ])
         const state = pick<EngineInstance['state']>(['running', 'running', 'paused', 'stopped', 'error'])
-        if (rand() < 0.2)
-          budgets[id] = budget({
-            budget: { drawdownStop: '100' },
-            drawdown: pick(['10', '100', '130']),
-            ...(rand() < 0.5 ? { riskPaused: { at: 1, drawdown: '130', line: '100' } } : {}),
-          })
         return instance(id, { state, drawdown: line && drawdown(line[0], line[1], line[2], rand() < 0.1) })
       })
       const held = rows.filter(() => rand() < 0.6).map((row) => position(row.id))
       const shot = snapshot(rows, held)
-      const html = render(shot, true, budgets)
-      const text = attentionItems(shot, budgets, [], NOW)
+      const html = render(shot)
+      const text = attentionItems(shot, {}, [])
         .map((item) => item.text)
         .join('\n')
-      for (const ruler of drawdownRulers(shot, budgets, NOW)) {
+      for (const ruler of drawdownRulers(shot, NOW)) {
         const gap = ruler.state === 'no-line' || ruler.state === 'not-given' ? null : stopGap(ruler, null).text
         const risky = gap !== null ? /已碰|算不准/.test(gap) : ruler.legs.length > 0
         if (risky) expect(html, `${ruler.id} ${gap}`).toContain(ruler.id)
-        if (gap?.includes('还没停下')) expect(text, ruler.id).toContain(ruler.id)
+        if (rows.find((row) => row.id === ruler.id)?.drawdown?.tripped) expect(text, ruler.id).toContain(ruler.id)
       }
     }
   })

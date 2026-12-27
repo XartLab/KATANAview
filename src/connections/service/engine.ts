@@ -4,8 +4,12 @@
 
 import { t } from '@lingui/core/macro'
 import {
-  ENGINE_CAP_FIELDS,
-  type EngineCapField,
+  ENGINE_EXIT_FIELDS,
+  ENGINE_LIMIT_FIELDS,
+  type EngineExitField,
+  type EngineLimitField,
+  type EngineLimitValues,
+  type EngineOwnLimits,
   type EngineLimitsInput,
   type EngineLimitsResult,
   type EnginePreviewInput,
@@ -32,7 +36,6 @@ import {
 import { joinHistory, type EngineHistory } from '@katanaview/market/wire/engine-history'
 import { request } from '@katanaview/market/wire/remote'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { type EngineBudgetResult, type InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import { type Link } from '@katanaview/market/wire/link'
 import { serviceLink } from '../sources/service-sources'
 
@@ -75,10 +78,6 @@ export type EngineStore = {
   claim(command: EngineClaimCommand, id: string, positions: readonly EngineClaimPosition[]): Promise<EngineStopResult>
   /** 改参数。服务先查「在暂停」与参数 schema，不过就不转发，回 `error`（not_paused / invalid_params）和说明。 */
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
-  /** 改实例的额度（#1479）：收紧立刻生效，放宽进冷却（结果里带可确认和作废的时刻）。额度由服务存和校验。 */
-  setBudget(id: string, budget: InstanceBudget): Promise<EngineBudgetResult>
-  /** 确认冷却到了的放宽（0021 的第二次确认）；服务查冷却与作废。 */
-  confirmBudget(id: string): Promise<EngineBudgetResult>
   /** 挂策略的表单数据：引擎能挂哪些策略、参数 schema、账户与品种。 */
   catalog(): Promise<EngineCatalogResult>
   /** 启动前回测：跑完回一次；返回取消函数。 */
@@ -92,12 +91,8 @@ export type EngineStore = {
   /** 改实例自己的单笔与持仓名义上限；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
   setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>
   /** 冷却到了的放宽再确认一次；取消还在等的放宽。 */
-  confirmLimits(
-    id: string,
-    fields: EngineCapField[],
-    expected: Partial<Record<EngineCapField, string>>,
-  ): Promise<EngineLimitsResult>
-  cancelLimits(id: string, fields: EngineCapField[]): Promise<EngineLimitsResult>
+  confirmLimits(id: string, fields: EngineLimitField[], expected: EngineLimitValues): Promise<EngineLimitsResult>
+  cancelLimits(id: string, fields: EngineLimitField[]): Promise<EngineLimitsResult>
 }
 
 const INITIAL: EngineState = { view: null, stop: { status: 'idle' } }
@@ -130,24 +125,6 @@ const asSetParamsResult = (body: unknown): EngineSetParamsResult => {
   return { ok: false, message }
 }
 
-const asBudgetResult = (body: unknown): EngineBudgetResult => {
-  const value = body as {
-    ok?: unknown
-    message?: unknown
-    effect?: unknown
-    confirmableAt?: unknown
-    expiresAt?: unknown
-  }
-  if (value && value.ok === true) {
-    const timed =
-      typeof value.confirmableAt === 'number' && typeof value.expiresAt === 'number'
-        ? { confirmableAt: value.confirmableAt, expiresAt: value.expiresAt }
-        : {}
-    return { ok: true, effect: value.effect === 'pending' ? 'pending' : 'applied', ...timed }
-  }
-  return { ok: false, message: value && typeof value.message === 'string' ? value.message : t`服务没有说原因` }
-}
-
 const asCreateResult = (body: unknown): EngineCreateResult => {
   const value = body as {
     ok?: unknown
@@ -155,14 +132,12 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
     message?: unknown
     error?: unknown
     fields?: unknown
-    budget?: unknown
     paused?: unknown
     pauseMessage?: unknown
     applied?: unknown
   } | null
   if (value && value.ok === true && typeof value.id === 'string') {
-    const budget = value.budget ? asBudgetResult(value.budget) : null
-    return { ok: true, id: value.id, ...(budget?.ok ? { budget } : {}) }
+    return { ok: true, id: value.id }
   }
   const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
   const fields =
@@ -175,39 +150,68 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
       : undefined
   if (value?.error === 'invalid') return { ok: false, error: 'invalid', message, fields }
   if (value?.error === 'unanswered') return { ok: false, error: 'unanswered', message }
-  if (value?.error === 'budget_unavailable') return { ok: false, error: 'budget_unavailable', message }
-  if (value?.error === 'budget_not_saved' && typeof value.id === 'string')
+  if (value?.error === 'limits_unsaved') return { ok: false, error: 'limits_unsaved', message }
+  const missing = Array.isArray((value as { missing?: unknown } | null)?.missing)
+    ? ENGINE_EXIT_FIELDS.filter((field) => (value as { missing: unknown[] }).missing.includes(field))
+    : []
+  const lacking = missing.length > 0 ? { missing } : {}
+  if (value?.error === 'limits_unsupported') return { ok: false, error: 'limits_unsupported', message, ...lacking }
+  if (value?.error === 'limits_not_applied' && typeof value.id === 'string') {
+    const raw = value.applied as Record<string, unknown> | null | undefined
+    const applied: EngineOwnLimits | null = raw
+      ? {
+          ...Object.fromEntries(
+            ENGINE_EXIT_FIELDS.flatMap((field: EngineExitField) => {
+              const got = raw[field]
+              return typeof got === 'string' || got === null ? [[field, got]] : []
+            }),
+          ),
+          maxNotional: typeof raw.maxNotional === 'string' ? raw.maxNotional : null,
+          maxPositionNotional: typeof raw.maxPositionNotional === 'string' ? raw.maxPositionNotional : null,
+          drawdownStop: typeof raw.drawdownStop === 'string' ? raw.drawdownStop : null,
+        }
+      : null
     return {
       ok: false,
-      error: 'budget_not_saved',
+      error: 'limits_not_applied',
       message,
       id: value.id,
       paused: value.paused === true,
-      ...(typeof value.pauseMessage === 'string' ? { pauseMessage: value.pauseMessage } : {}),
+      applied,
+      ...lacking,
     }
-  if (value?.error === 'limits_unsupported') return { ok: false, error: 'limits_unsupported', message }
-  if (value?.error === 'limits_not_applied' && typeof value.id === 'string') {
-    const raw = value.applied as Record<string, unknown> | null | undefined
-    const applied = raw
-      ? {
-          maxNotional: typeof raw.maxNotional === 'string' ? raw.maxNotional : null,
-          maxPositionNotional: typeof raw.maxPositionNotional === 'string' ? raw.maxPositionNotional : null,
-        }
-      : null
-    return { ok: false, error: 'limits_not_applied', message, id: value.id, paused: value.paused === true, applied }
   }
   return { ok: false, message }
 }
 
+function gapFieldName(field: EngineLimitField): string {
+  switch (field) {
+    case 'maxNotional':
+      return t`单笔名义上限`
+    case 'maxPositionNotional':
+      return t`最大仓位（金额）`
+    case 'drawdownStop':
+      return t`回撤线`
+    case 'maxConsecutiveLosses':
+      return t`连亏几笔后暂停`
+    case 'lossPauseMinutes':
+      return t`连亏暂停分钟数`
+    case 'maxHoldMinutes':
+      return t`最长持仓分钟数`
+    case 'takeProfitSteps':
+      return t`分批止盈`
+  }
+}
+
 /** 启动时要求的一项限额差在哪：「单笔名义上限没设上（要 500）」。 */
 export const limitGapText = ({ field, required, actual }: EngineLimitGap) => {
-  const name = field === 'drawdownStop' ? t`回撤线` : field === 'maxNotional' ? t`单笔名义上限` : t`最大仓位（金额）`
+  const name = gapFieldName(field)
   return actual === null ? t`${name}没设上（要 ${required}）` : t`${name}是 ${actual}，比要求的 ${required} 松`
 }
 /** 不让恢复的原因：缺哪几项、去哪补。 */
 const limitsMissing = (missing: readonly EngineLimitGap[]) => {
   const items = missing.map(limitGapText).join('; ')
-  return t`${items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复`
+  return t`${items}。先点「限额」补齐再恢复`
 }
 
 const asLimitsResult = (body: unknown): EngineLimitsResult => {
@@ -215,7 +219,7 @@ const asLimitsResult = (body: unknown): EngineLimitsResult => {
   const message = value && typeof value.message === 'string' ? value.message : undefined
   if (value && value.ok === true) return message ? { ok: true, message } : { ok: true }
   const loosens = Array.isArray(value?.loosens)
-    ? ENGINE_CAP_FIELDS.filter((field) => (value.loosens as unknown[]).includes(field))
+    ? ENGINE_LIMIT_FIELDS.filter((field) => (value.loosens as unknown[]).includes(field))
     : []
   return { ok: false, message: message ?? t`引擎没有说原因`, ...(loosens.length > 0 ? { loosens } : {}) }
 }
@@ -335,14 +339,6 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         return failure(error)
       }
     },
-    async setBudget(id, budget) {
-      try {
-        const [body] = await request(link, 'engine.instance.setBudget', { id, budget })
-        return asBudgetResult(body)
-      } catch (error) {
-        return failure(error)
-      }
-    },
     backtest(input, done) {
       let settled = false
       const settle = (outcome: EngineBacktestOutcome) => {
@@ -428,14 +424,6 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       try {
         const [body] = await request(link, 'engine.instance.cancelLimits', { id, fields })
         return asLimitsResult(body)
-      } catch (error) {
-        return failure(error)
-      }
-    },
-    async confirmBudget(id) {
-      try {
-        const [body] = await request(link, 'engine.instance.confirmBudget', { id })
-        return asBudgetResult(body)
       } catch (error) {
         return failure(error)
       }

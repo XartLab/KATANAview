@@ -62,7 +62,10 @@ impl Default for StrategySettings {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct OpenTrade {
+    entry_key: broker::EntryKey,
     pub entry_id: String,
+    pub entry_sequence: usize,
+    pub entry_point: (u8, f64),
     /// The `comment` of the order that opened it.
     pub entry_comment: String,
     pub is_long: bool,
@@ -130,6 +133,9 @@ pub fn excursions(
 pub struct Trade {
     pub id: usize,
     pub entry_id: String,
+    pub entry_sequence: usize,
+    pub entry_point: (u8, f64),
+    pub exit_point: (u8, f64),
     /// The `comment` of the order that opened it, and of the one that closed it.
     pub entry_comment: String,
     pub exit_comment: String,

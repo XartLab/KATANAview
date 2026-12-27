@@ -11,7 +11,6 @@ import {
 import { type EngineView } from '@katanaview/market/wire/engine'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
-import { RELAX_RULES } from '../trading/ops.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 引擎发来的下单帧（#1490）：对着假引擎桥验证服务的桥怎么收、怎么回、怎么记被拒的单。网关本身是桩，真网关的检查在 execution 与 trading/engine-orders.test.ts。
@@ -26,7 +25,7 @@ afterEach(async () => {
 
 async function setup(gateway?: EngineOrderGateway) {
   fake = await startFakeEngine()
-  bridge = createEngineBridge({ url: fake.url, relax: RELAX_RULES, now: () => 1_800_000_000_000 })
+  bridge = createEngineBridge({ url: fake.url, now: () => 1_800_000_000_000 })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
   if (gateway) bridge.attachOrders?.(gateway)

@@ -70,6 +70,8 @@ export const placementName = (placement: Placement) => PLACEMENT_NAME[placement]
 // 中文写在这里是搜索数据，不是界面文案，所以这一段豁免 katana-i18n/no-cjk-literal（原因：别名按 ref 查，不走文案目录；名字本身仍走 i18n._）。
 // oxlint-disable katana-i18n/no-cjk-literal
 const SEARCH_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'session-color': ['时段着色', 'Session Color'],
+  'trend-candles': ['趋势K线'],
   stochastic: ['KD', 'KDJ', '随机指标 KD'],
   'kd-fast': ['KD', '快速 KD'],
   'kd-slow': ['KD', '慢速 KD'],
@@ -602,6 +604,34 @@ export const INDICATORS: readonly IndicatorDef[] = [
     'technical',
     'overlay',
     'TradingView',
+  ),
+  def(
+    'trend-candles',
+    () => i18n._({ id: 'study.trend-candles.title', message: '趋势 K 线' }),
+    'technical',
+    'overlay',
+    'OpenMarket',
+  ),
+  def(
+    'session-color',
+    () => i18n._({ id: 'study.session-color.title', message: '时段框' }),
+    'technical',
+    'overlay',
+    'OpenMarket',
+  ),
+  def(
+    'supply-demand-zones',
+    () => i18n._({ id: 'study.supply-demand-zones.title', message: '供需区' }),
+    'technical',
+    'overlay',
+    'OpenMarket',
+  ),
+  def(
+    'volume-heat-hours',
+    () => i18n._({ id: 'study.volume-heat-hours.title', message: '整点量热' }),
+    'technical',
+    'overlay',
+    'OpenMarket',
   ),
   def('daily-lines', () => i18n._({ id: 'study.daily-lines.title', message: '日线价位' }), 'technical', 'overlay'),
   def('gaps', () => i18n._({ id: 'study.gaps.title', message: '缺口' }), 'technical', 'overlay', 'ATAS · TradingView'),

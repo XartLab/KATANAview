@@ -503,6 +503,8 @@ export function planTradeLinks(trips: readonly Trip[], instrument: string, focus
   })
 }
 
+const mergedFills = (count: number) => t`合并了 ${count} 笔成交`
+
 /**
  * 成交箭头：这个账户这个品种的成交，同一张委托的几笔成交并成一个箭头（一张市价单常常吃好几笔逐笔，一笔一个箭头会叠成一摞字）：
  * 画在第一笔成交的那根柱上，数量是几笔之和，价是按量加权的均价（小数位不超过几笔成交价里最长的那个，不凭空多出精度）。
@@ -517,10 +519,10 @@ export function planFillMarkers(
   instrument: string,
   qtyPlaces: number | null = null,
   /** 成交标签（TradingView 的 Execution labels）：false 只画箭头，不写字。 */
-  labels = true,
+  labels = false,
   trips: readonly Trip[] = [],
 ) {
-  type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number }
+  type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number; count: number }
   const groups = new Map<string, Group>()
   for (const trade of trades) {
     if (trade.instrument !== instrument || trade.kind !== 'fill') continue
@@ -531,23 +533,36 @@ export function planFillMarkers(
     const group = groups.get(key)
     const places = price.decimalPlaces() ?? 0
     if (group) {
+      group.count++
       group.qty = group.qty.plus(qty)
       group.cost = group.cost.plus(price.times(qty))
       group.places = Math.max(group.places, places)
-    } else groups.set(key, { id: trade.id, time: trade.time, side: trade.side, qty, cost: price.times(qty), places })
+    } else
+      groups.set(key, {
+        id: trade.id,
+        time: trade.time,
+        side: trade.side,
+        qty,
+        cost: price.times(qty),
+        places,
+        count: 1,
+      })
   }
   return [...groups.values()].flatMap((group) => {
     if (!group.qty.gt(0)) return []
     const average = group.cost.div(group.qty).decimalPlaces(group.places, D.ROUND_HALF_EVEN)
+    const label = `${fillRole(group.id, group.side, trips).text} ${formatQty(group.qty.toFixed(), qtyPlaces)}`
+    const detail = `${label} @ ${average.toFixed()}`
     return [
       {
         id: group.id,
         time: group.time,
         price: average.toNumber(),
         side: group.side,
-        text: labels
-          ? `${fillRole(group.id, group.side, trips).text} ${formatQty(group.qty.toFixed(), qtyPlaces)}`
-          : '',
+        text: labels ? label : '',
+        tooltip: `${t`成交`} · ${detail}`,
+        count: group.count,
+        compact: mergedFills,
       },
     ]
   })

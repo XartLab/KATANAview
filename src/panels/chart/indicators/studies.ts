@@ -19,6 +19,7 @@ import type { Layer, LayerInput, LayerParams } from '../../kit/types'
 import { chartLabel } from '../chart-labels'
 import { compareViews, isCompare } from '../appearance/compare'
 import { bundledPineSource } from './pine-bundled'
+import { maExample, withMaRibbon } from './ma-ribbon'
 
 // 图表面板的图层（指标实例）与 @katanaview/chart 指标引擎之间的映射：哪些能算、参数表、图例上的名字。
 
@@ -80,7 +81,9 @@ export function studySpecs(layers: readonly Layer[]): StudySpec[] {
         type: layer.ref,
         inputs: layer.params,
         visible: !layer.hidden,
-        ...(layer.ref === SCRIPT_REF || isPineLayer(layer) ? { def } : {}),
+        ...(layer.ref === SCRIPT_REF || isPineLayer(layer)
+          ? { def: layer.script === maExample ? withMaRibbon(def) : def }
+          : {}),
       },
     ]
   })

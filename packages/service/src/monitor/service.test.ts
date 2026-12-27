@@ -102,7 +102,7 @@ function rig() {
           // 引擎里策略号就是实例号；样例帧用的是手工计划的名字
           JSON.parse(JSON.stringify(bridgeFrame(frame)).replaceAll('Plan-demo', 'trend-btc')),
         ),
-        budgets: {},
+        records: {},
         receivedAt: now,
       }),
   }

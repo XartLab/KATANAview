@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineSnapshot } from '@katanaview/market/wire/engine'
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import type { EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
 import { heldElsewhere, heldPositions } from './attention-model'
-import { capFieldName, instanceNotes, minutesUntil, unknownStateNote } from './run-center-model'
+import { capFieldName, instanceNotes, unknownStateNote } from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 import { runsLoose, type WatchRow } from './watch-model'
 
@@ -15,14 +14,14 @@ export type InstanceAlert = { key: string; text: string; full: string }
 export function instanceAlerts(
   { row, ruler, silentFor }: WatchRow,
   snapshot: EngineSnapshot,
-  budget: EngineBudgetState | undefined,
+  record: EngineInstanceRecord | undefined,
   now: number,
 ): InstanceAlert[] {
   const { instance } = row
   const alerts: InstanceAlert[] = []
   const add = (key: string, text: string, full = text) => alerts.push({ key, text, full })
-  const missing = budget?.limitsMissing ?? []
-  const loose = runsLoose(instance, budget)
+  const missing = record?.limitsMissing ?? []
+  const loose = runsLoose(instance, record)
   if (missing.length > 0 && (loose || instance.state === 'paused')) {
     const what = missing.map(limitGapText).join(t`；`)
     const text = loose ? t`限额没落实，还没停下` : t`限额没落实，已暂停`
@@ -44,13 +43,6 @@ export function instanceAlerts(
     const age = durationText(ruler.staleFor)
     add('stale', t`价格 ${age}没更新`, t`价格 ${age}没更新，浮盈和回撤可能不准`)
   }
-  if (budget?.pending)
-    add(
-      'pending',
-      now < budget.pending.confirmableAt
-        ? t`回撤线放宽待生效：${minutesUntil(budget.pending.confirmableAt, now)} 分钟后生效`
-        : t`回撤线放宽冷却已到，等你确认`,
-    )
   for (const item of instance.limitsPending ?? []) {
     const name = capFieldName(item.field)
     const cooling = item.confirmableAt === null || now < item.confirmableAt
