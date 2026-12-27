@@ -19,7 +19,7 @@ import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../../i18n/translate-message'
 import { Check, ChevronDown, Coins, Globe, Plus, Search, SquareFunction, Star, X } from 'lucide-react'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   CN_VENUES,
@@ -51,12 +51,14 @@ import { CnSegmentNav } from '../../panels/kit/table/CnSegmentNav'
 import { DirectoryFailures } from '../../panels/kit/market/DirectoryFailures'
 import { MenuEntries } from '../../panels/kit/toolbar/MenuEntries'
 import type { SearchMarket } from '../../panels/kit/symbol/search-market'
+import { focusChartPlot } from '../../panels/kit/symbol/hover-guard'
 import type { ShellDialog } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
 import { effectiveFilter, providerForView, viewDirectoryState, visibleViews } from '../workspace/saved-views'
 import { SavedViewOption } from '../workspace/SavedViewOption'
+import { autoEnterTarget } from './auto-enter'
 import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
@@ -211,10 +213,33 @@ export function SymbolSearch({
   }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
   const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
+  // 选中关窗后焦点回到被换品种的那张图上（接着敲下一个代码），不是回到打开搜索的那个按钮。
+  const pickedFor = useRef<string | null>(null)
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'none' ? null : compare)
     if (message) setNote(message)
+    else pickedFor.current = dialog?.widgetId ?? null
   }
+  // 在图上敲完代码又敲了回车（dialog.enter）：结果出来再选，判断见 auto-enter.ts（只认现在框里的词、词再改过就作废）。
+  const autoEntered = useRef<typeof dialog>(null)
+  const editedFor = useRef<typeof dialog>(null)
+  const editQuery = (value: string) => {
+    editedFor.current = dialog
+    setQuery(value)
+  }
+  useEffect(() => {
+    if (!dialog?.enter || autoEntered.current === dialog || directory?.status !== 'ready') return
+    const target = autoEnterTarget({
+      typed: dialog.query ?? '',
+      query,
+      edited: editedFor.current === dialog,
+      first: rows[0]?.instruments[0]?.instrument ?? null,
+    })
+    if (target === 'wait') return
+    autoEntered.current = dialog
+    if (target) pick(target.ref)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dialog, directory?.status, rows, query])
   const adding = dialog?.mode === 'watchlist'
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (rows.length === 0) return
@@ -275,7 +300,12 @@ export function SymbolSearch({
             if (input === document.activeElement) input.setSelectionRange(input.value.length, input.value.length)
           })
         }}
-        onCloseAutoFocus={closeAutoFocus(returnFocus)}
+        onCloseAutoFocus={(event) => {
+          const panel = pickedFor.current
+          pickedFor.current = null
+          if (panel && focusChartPlot(panel)) return event.preventDefault()
+          closeAutoFocus(returnFocus)(event)
+        }}
       >
         <DialogTitle bare className="kc-visually-hidden">
           {dialog?.mode === 'compare' ? t`叠加品种` : adding ? t`加入自选` : t`品种搜索`}
@@ -307,13 +337,13 @@ export function SymbolSearch({
               }
               value={query}
               onChange={(event) => {
-                setQuery(event.target.value)
+                editQuery(event.target.value)
                 setActive(0)
               }}
               onKeyDown={onKeyDown}
             />
             {query && (
-              <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => setQuery('')}>
+              <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => editQuery('')}>
                 <X />
               </button>
             )}

@@ -310,6 +310,8 @@ export type ShellDialog =
       widgetId?: string
       symbol?: string | null
       query?: string
+      /** 搜索词是在图上敲完又敲了回车交过来的：结果出来后第一行的代码正好等于搜索词（6 位精确命中）才选中，不然留着让用户自己挑。 */
+      enter?: boolean
       mode?: 'switch' | 'compare' | 'watchlist'
       list?: string
       /** 键盘精灵（#2235）在没有任何能换品种的面板的工作区里开的：选中后开一张图表放这个品种。 */

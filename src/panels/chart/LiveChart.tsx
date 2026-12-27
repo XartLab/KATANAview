@@ -26,7 +26,7 @@ import {
   type StudySpec,
 } from '@katanaview/chart'
 import { frameMs } from '@katanaview/market/frames'
-import { symbolCode } from '../kit/symbol/symbol-identity'
+import { isAshareRef, symbolCode } from '../kit/symbol/symbol-identity'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { currentReplay } from '../../connections/sources/replay'
 import { useThemeRevision } from '../../styles/appearance'
@@ -180,6 +180,8 @@ export function chartOptions(
   title = '',
   name = '',
   zone: DisplayZone = 'local',
+  limitBoard = false,
+  adjusted = false,
 ): DeepPartial<ChartOptions> {
   const up = token('--pnl-up', '#5bd36b')
   const down = token('--pnl-down', '#ff5a5a')
@@ -255,6 +257,8 @@ export function chartOptions(
     lineWidth: style.lineWidth,
     lineOpacity: style.lineOpacity,
     candleDirection: style.candleDirection,
+    limitBoard,
+    limitTolerance: adjusted ? 0.02 : 0.01,
     ohlcBars: style.ohlcBars,
     volume: { visible: settings.showVolume !== false && !rows, height: Number(settings.volumeHeight ?? 20) / 100 },
     lastPrice: {
@@ -359,6 +363,7 @@ export function LiveChart({
   symbol,
   grid,
   replay,
+  adjusted,
   studies,
   compares,
   legend,
@@ -376,6 +381,8 @@ export function LiveChart({
   grid: PriceGrid
   /** 数据源是回放（不是实时行情）。 */
   replay: boolean
+  /** 主图的价是复权的（涨跌停价对不上整分，一字板判涨跌的容差放到 2 分）。 */
+  adjusted: boolean
   studies: readonly StudySpec[]
   compares: readonly CompareFeed[]
   /** 主图例的根节点：量它占的矩形告诉引擎，图上的标注不压在它上面（见 legend-box.ts）。 */
@@ -405,9 +412,14 @@ export function LiveChart({
   const title = `${code}, ${timeframeLabel(ctx)}`
   // 时间轴与十字线的时区：设置 › 时间轴 › 时区（默认跟随菜单 › 设置 › 时区）；全局的变了这里跟着变。
   const zone = useChartZone(ctx, symbol)
+  // A 股：一字板（涨停、跌停封死）按上一根收盘算出的涨跌停价判涨跌，别的市场照原来的规则。
+  const limitBoard = isAshareRef(symbol)
 
   useEffect(() => {
-    const chart = createChart(host.current!, chartOptions(ctx.settings, grid, replay, title, code, zone))
+    const chart = createChart(
+      host.current!,
+      chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted),
+    )
     liveCharts.set(id, chart)
     setApi(chart)
     return () => {
@@ -424,10 +436,10 @@ export function LiveChart({
   const { i18n } = useLingui()
   useEffect(() => {
     if (!api) return
-    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone))
+    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted))
     // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
     onLegend(readLegend(api, hovered.current, series.current))
-  }, [api, ctx.settings, grid, replay, title, code, zone, onLegend, themeRevision, i18n.locale])
+  }, [api, ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted, onLegend, themeRevision, i18n.locale])
 
   // 换成足迹、Point & figure 或换回来：柱宽回到这种图型的默认（足迹 80、P&F 24、其余 8），不然窄柱下足迹全是蜡烛。挂上时不重置（数据来了自然是默认）；
   // 重置视图会把价格轴改回自动，按设置再放回去。

@@ -1058,6 +1058,10 @@ export function createConsoleController(
     for (const pane of workspace.layout.panes) {
       const index = pane.widgets.findIndex((widget) => widget.kind === kind)
       if (index < 0) continue
+      // 别的窗格被最大化着：先还原，不然切过去了也看不见。
+      const maximized = workspace.layout.maximizedPaneId
+      if (maximized !== null && maximized !== pane.id)
+        update((current) => togglePaneMaximize(current, workspace.id, maximized))
       update((current) => selectPaneWidget(current, workspace.id, pane.id, index))
       return pane.widgets[index].id
     }
@@ -2462,7 +2466,7 @@ export function createConsoleController(
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const id = focusOrAddWidget(kind)
-      return id === null ? fail(t`放不下：这个窗格的标签满了`) : { ok: true, id }
+      return id === null ? fail(t`放不下：这个窗格的标签满了，先关掉一个标签再试`) : { ok: true, id }
     },
     /**
      * 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种、摆到 at 那一刻。

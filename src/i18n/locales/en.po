@@ -15770,6 +15770,10 @@ msgid "放不下：这个窗格的标签满了"
 msgstr "Cannot fit: this pane's tabs are full"
 
 #: src/workspace/store.ts
+msgid "放不下：这个窗格的标签满了，先关掉一个标签再试"
+msgstr "No room: this pane's tab strip is full. Close a tab and try again."
+
+#: src/workspace/store.ts
 msgid "放不下交易日志：这个窗格的标签满了"
 msgstr "Cannot fit the trading journal: this pane's tabs are full"
 
