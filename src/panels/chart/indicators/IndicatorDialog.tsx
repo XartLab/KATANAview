@@ -17,8 +17,15 @@ import { useLocaleLoaded } from '../../../i18n/use-locale-loaded'
 import { SCRIPT_REF } from '../../../analysis/script/definition'
 import { searchSavedScripts, type SavedScript } from '../../../analysis/script/library'
 import { MyScripts } from './MyScripts'
-import { EXAMPLE_SCRIPTS, type ExampleScript } from '../../../analysis/script/examples'
-import { ExampleScripts, exampleName, exampleReportName } from './ExampleScripts'
+import { EXAMPLE_SCRIPTS, PINE_STRATEGY_EXAMPLES, type ExampleScript } from '../../../analysis/script/examples'
+import { ExampleScripts } from './ExampleScripts'
+import {
+  exampleName,
+  exampleReportName,
+  STRATEGY_GROUP_NAMES,
+  STRATEGY_GROUP_OF,
+} from '../../../analysis/script/strategy-labels'
+import { STRATEGY_GROUPS, type StrategyGroup } from '../../../analysis/pine/tv-strategies'
 import { Button } from '../../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../../ui/focus-return'
 import { Led } from '../../../ui/Led'
@@ -54,6 +61,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
   const [source, setSource] = useState<Source>(params === 'strategies' ? 'strategies' : 'builtin')
   const strategies = source === 'strategies'
   const [category, setCategory] = useState<'all' | IndicatorCategory>('all')
+  const [group, setGroup] = useState<'all' | StrategyGroup>('all')
   const [tab, setTab] = useState<Tab>('discover')
   const [query, setQuery] = useState('')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
@@ -94,18 +102,24 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
   const scripts = useMemo(() => searchSavedScripts(prefs.scripts, query), [prefs.scripts, query])
   const examples = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const items = strategies ? EXAMPLE_SCRIPTS.filter((item) => exampleReportName(item.id)) : EXAMPLE_SCRIPTS
+    const items = strategies
+      ? [...EXAMPLE_SCRIPTS, ...PINE_STRATEGY_EXAMPLES].filter(
+          (item) => exampleReportName(item.id) && (group === 'all' || STRATEGY_GROUP_OF[item.id] === group),
+        )
+      : EXAMPLE_SCRIPTS
     return needle
       ? items.filter((item) =>
           [item.id, i18n._(exampleName(item.id))].some((text) => text.toLowerCase().includes(needle)),
         )
       : [...items]
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- 名字随界面语言，换语言要重搜
-  }, [query, i18n.locale, strategies])
+  }, [query, i18n.locale, strategies, group])
   const examplesOnChart = (example: ExampleScript) =>
-    ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === example.script).length
+    ctx.instance.config.layers.filter(
+      (layer) => layer.ref === (example.ref ?? SCRIPT_REF) && layer.script === example.script,
+    ).length
   const addExample = (example: ExampleScript) => {
-    const result = ctx.dispatch({ type: 'addLayer', ref: SCRIPT_REF, script: example.script })
+    const result = ctx.dispatch({ type: 'addLayer', ref: example.ref ?? SCRIPT_REF, script: example.script })
     if (strategies && result.ok) return onClose()
     setMessage(
       result.ok
@@ -309,6 +323,23 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
                 }}
               >
                 {id === 'all' ? t`全部` : categoryName(id)}
+              </button>
+            ))}
+          </div>
+        )}
+        {strategies && (
+          <div className="kc-ib-chips" role="group" aria-label={t`分类`}>
+            {(['all', ...STRATEGY_GROUPS] as const).map((id) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={group === id}
+                onClick={() => {
+                  setGroup(id)
+                  resetActive()
+                }}
+              >
+                {id === 'all' ? t`全部` : i18n._(STRATEGY_GROUP_NAMES[id])}
               </button>
             ))}
           </div>

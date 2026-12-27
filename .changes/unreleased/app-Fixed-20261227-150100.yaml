@@ -1,0 +1,10 @@
+project: app
+kind: Fixed
+body: >-
+  **Pine backtests can now fill previously missed stops in user scripts.**
+  The broker rounds stop and limit levels to the nearest tick before testing them. Stops already triggered at submission fill at the next open by default, even after a gap back across the trigger. A stop-limit entry still respects the limit.
+  With process_orders_on_close enabled, eligible price orders can fill at the closing price. Stops survive pending entry amendments. An exit without an entry ID covers every trade opened in the same batch, even if the script closes the old position and submits the exit before the new entry. It also covers additions to a protected position. Each exit reduces each matching entry at most once.
+  The broker and math.round_to_mintick round half ticks up even at large tick counts. MACD and custom simple parameters accept fixed var lengths.
+  Pine accepts named ta.* arguments, including ta.cmo(series=…). MACD updates incrementally, skips missing samples and rejects lengths that vary by bar. Supertrend reports direction 1 during warm-up and can again be plotted directly.
+  Switching strategies preserves custom scripts and parameter overrides in both the current and previous versions. Greedy uses the average entry price for exits. Momentum places and cancels breakout stops.
+time: 2026-12-27T15:01:00Z

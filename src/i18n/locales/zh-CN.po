@@ -2829,6 +2829,10 @@ msgstr "#"
 msgid "# 模拟复盘报告"
 msgstr "# 模拟复盘报告"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "%K 在 20 下方上穿 %D 进多，在 80 上方下穿进空（14 / 3 / 3）"
+msgstr "%K 在 20 下方上穿 %D 进多，在 80 上方下穿进空（14 / 3 / 3）"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "← 返回列表"
 msgstr "← 返回列表"
@@ -2897,6 +2901,10 @@ msgstr "10 派 {0}"
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "10 送转 {0}"
 msgstr "10 送转 {0}"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "12 根价格变化为正且在增大进多，为负且在减小进空"
+msgstr "12 根价格变化为正且在增大进多，为负且在减小进空"
 
 #: src/analysis/tools.ts
 msgid "15 分钟"
@@ -4474,6 +4482,14 @@ msgstr "kv 读不出来：{detail}"
 msgid "ledger.update.badLostStop"
 msgstr "lostStop 是不超过 500 字的原因"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "MACD 策略"
+msgstr "MACD 策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "MACD 策略 · MACD Strategy"
+msgstr "MACD 策略 · MACD Strategy"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.margin.notObject"
@@ -4923,6 +4939,22 @@ msgstr "RPS 强度、百日新高，与今天的涨幅榜与成交额榜"
 #: src/connections/sources/dataset-names.ts
 msgid "RPS 相对强度"
 msgstr "RPS 相对强度"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "RSI 14 从下往上穿过 30 进多，从上往下穿过 70 进空"
+msgstr "RSI 14 从下往上穿过 30 进多，从上往下穿过 70 进空"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "RSI 策略"
+msgstr "RSI 策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "RSI 策略 · RSI Strategy"
+msgstr "RSI 策略 · RSI Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "SAR 翻到价格下方进多、翻到上方进空（0.02 / 0.02 / 0.2）"
+msgstr "SAR 翻到价格下方进多、翻到上方进空（0.02 / 0.02 / 0.2）"
 
 #: src/connections/service/exchange-errors.ts
 msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
@@ -7148,6 +7180,14 @@ msgstr "价格轴：对数"
 msgid "hotkey.chart.priceScalePercent.name"
 msgstr "价格轴：百分比"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "价格通道策略"
+msgstr "价格通道策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "价格通道策略 · Price Channel Strategy"
+msgstr "价格通道策略 · Price Channel Strategy"
+
 #: src/workspace/store.ts
 msgid "价格须为正数"
 msgstr "价格须为正数"
@@ -8096,6 +8136,14 @@ msgstr "其他题材"
 msgid "典型完成"
 msgstr "典型完成"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "内包线策略"
+msgstr "内包线策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "内包线策略 · InSide Bar Strategy"
+msgstr "内包线策略 · InSide Bar Strategy"
+
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/ui/loading-texts.ts
 msgid "内容"
@@ -8393,6 +8441,14 @@ msgstr "最近错误"
 #: src/analysis/adapters/ThemePoolTable.tsx
 msgid "最高 {0} 板"
 msgstr "最高 {0} 板"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "最高价越过前 20 根最高价一个价位进多，最低价越过前 20 根最低价一个价位进空（止损单进场）"
+msgstr "最高价越过前 20 根最高价一个价位进多，最低价越过前 20 根最低价一个价位进空（止损单进场）"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "最高价越过前 5 根最高价进多，最低价跌破前 5 根最低价进空（止损单进场）"
+msgstr "最高价越过前 5 根最高价进多，最低价跌破前 5 根最低价进空（止损单进场）"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RecapHeadView.tsx
@@ -9186,6 +9242,14 @@ msgstr "动作不合法"
 msgid "ledger.fail.badAction"
 msgstr "动作不合法"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "动量策略"
+msgstr "动量策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "动量策略 · Momentum Strategy"
+msgstr "动量策略 · Momentum Strategy"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "募资额"
 msgstr "募资额"
@@ -9356,6 +9420,10 @@ msgstr "区间里没有板块数据"
 #: src/analysis/cycle-tools.ts
 msgid "区间首日名次"
 msgstr "区间首日名次"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "十字星"
+msgstr "十字星"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -9651,6 +9719,10 @@ msgstr "反手"
 #: src/shell/ReplayOrderDialog.tsx
 msgid "反手会按现在的价成交，不是图上回放到的价。"
 msgstr "反手会按现在的价成交，不是图上回放到的价。"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "反转"
+msgstr "反转"
 
 #: src/shell/connections/SourcesExport.tsx
 msgid "反选"
@@ -10542,6 +10614,10 @@ msgstr "向左滚动 10 根"
 msgid "hotkey.chart.readout.back10.name"
 msgstr "向左翻一屏（读数模式里是向左 10 根）"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "吞没形态"
+msgstr "吞没形态"
+
 #. placeholder {0}: tools.join('、')
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "含 {0}"
@@ -11238,6 +11314,14 @@ msgstr "均涨"
 msgid "均涨幅"
 msgstr "均涨幅"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "均线交叉"
+msgstr "均线交叉"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "均线交叉（策略）"
+msgstr "均线交叉（策略）"
+
 #: src/analysis/financials-model.ts
 msgid "基数为负，不算"
 msgstr "基数为负，不算"
@@ -11442,6 +11526,14 @@ msgstr "复盘要写明是哪一笔交易（id）和它的账户"
 msgctxt "外部来源的点阵标，一个字"
 msgid "外"
 msgstr "外"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "外包线策略"
+msgstr "外包线策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "外包线策略 · OutSide Bar Strategy"
+msgstr "外包线策略 · OutSide Bar Strategy"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -11771,6 +11863,14 @@ msgstr "定位到 {label} {symbol}"
 #: src/workspace/pane/FloatingPane.tsx
 msgid "定位浮窗"
 msgstr "定位浮窗"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "定向布林带策略"
+msgstr "定向布林带策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "定向布林带策略 · Bollinger Bands Strategy Directed"
+msgstr "定向布林带策略 · Bollinger Bands Strategy Directed"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -13308,6 +13408,14 @@ msgstr "布局不合规：要跟导出的工作区同一个格式（panes、tree
 msgid "布局与添加面板"
 msgstr "布局与添加面板"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "布林带策略"
+msgstr "布林带策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "布林带策略 · Bollinger Bands Strategy"
+msgstr "布林带策略 · Bollinger Bands Strategy"
+
 #: src/analysis/ashare-tools.ts
 msgid "席位"
 msgstr "席位"
@@ -13556,6 +13664,10 @@ msgstr "开始日期"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "开户费率"
 msgstr "开户费率"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
+msgstr "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -13900,6 +14012,10 @@ msgstr "当第一天数"
 msgid "录逐笔成交"
 msgstr "录逐笔成交"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "形态"
+msgstr "形态"
+
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "往下还有 {below} 只"
 msgstr "往下还有 {below} 只"
@@ -13976,6 +14092,10 @@ msgstr "徽标：{what}"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "徽标：静音"
 msgstr "徽标：静音"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
+msgstr "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "快捷区间"
@@ -14217,6 +14337,14 @@ msgstr "想再看一遍：菜单 › 帮助 › 工作区教程。"
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.intents"
 msgstr "意图"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "慢速随机策略"
+msgstr "慢速随机策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "慢速随机策略 · Stochastic Slow Strategy"
+msgstr "慢速随机策略 · Stochastic Slow Strategy"
 
 #: src/analysis/adapters/ThemePoolTable.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
@@ -14534,6 +14662,14 @@ msgstr "打开连接"
 msgid "panel.limitUpOrders.title"
 msgstr "打板"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "打板 · 涨停次日"
+msgstr "打板 · 涨停次日"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "打板 · 涨停次日（策略）"
+msgstr "打板 · 涨停次日（策略）"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/limit-up-intake.ts
 msgid "execution.limitUp.buyLimitOnly"
@@ -14708,6 +14844,14 @@ msgstr "投资活动现金流净额"
 #: src/analysis/ashare-tools.ts
 msgid "抗跌"
 msgstr "抗跌"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "抛物线转向策略"
+msgstr "抛物线转向策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "抛物线转向策略 · Parabolic SAR Strategy"
+msgstr "抛物线转向策略 · Parabolic SAR Strategy"
 
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
@@ -15577,6 +15721,18 @@ msgstr "收盘一览"
 msgid "panel.analysis-tool.cn-recap-head.title"
 msgstr "收盘一览"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘上穿上轨后在该根高点 +1 个价位挂买入止损，回到均线内侧就撤；下轨对称（20，EMA，2 倍 ATR）"
+msgstr "收盘上穿上轨后在该根高点 +1 个价位挂买入止损，回到均线内侧就撤；下轨对称（20，EMA，2 倍 ATR）"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）"
+msgstr "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）；可限只多、只空"
+msgstr "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）；可限只多、只空"
+
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
 msgid "收盘价"
@@ -15601,6 +15757,14 @@ msgstr "收盘封住"
 #: src/connections/sources/freshness.ts
 msgid "收盘数据"
 msgstr "收盘数据"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
+msgstr "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘连续 3 根高于前收进多，连续 3 根低于前收进空"
+msgstr "收盘连续 3 根高于前收进多，连续 3 根低于前收进空"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -16367,6 +16531,10 @@ msgstr "日盈上限"
 #: src/connections/agent/alice-sim.ts
 msgid "日线"
 msgstr "日线"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
+msgstr "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -17758,6 +17926,22 @@ msgstr "板型"
 msgid "板数"
 msgstr "板数"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "枢轴反转策略"
+msgstr "枢轴反转策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "枢轴反转策略 · Pivot Reversal Strategy"
+msgstr "枢轴反转策略 · Pivot Reversal Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "枢轴延伸策略"
+msgstr "枢轴延伸策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "枢轴延伸策略 · Pivot Extension Strategy"
+msgstr "枢轴延伸策略 · Pivot Extension Strategy"
+
 #: src/analysis/ashare-tools.ts
 msgid "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
 msgstr "某个交易日上榜的股票：上榜数、机构与北向净买，一只票一行带连板、题材与一排席位，可按封板、营业部净买净卖、合力、机构筛，点一行联动"
@@ -17794,6 +17978,10 @@ msgstr "查看时间线"
 #: src/shell/trade-review/TradeReview.tsx
 msgid "查看明细"
 msgstr "查看明细"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "柱状图由负转正进多、由正转负进空（12 / 26 / 9）"
+msgstr "柱状图由负转正进多、由正转负进空（12 / 26 / 9）"
 
 #: src/ui/AgentMark.tsx
 msgid "标为已核对"
@@ -18723,6 +18911,10 @@ msgstr "每根收益的分布"
 #: src/analysis/tools.ts
 msgid "每根收益的波动"
 msgstr "每根收益的波动"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "每根收盘在收盘价上下各 0.75 倍平均真实波幅（5 根）挂止损单进场"
+msgstr "每根收盘在收盘价上下各 0.75 倍平均真实波幅（5 根）挂止损单进场"
 
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
@@ -19844,6 +20036,14 @@ msgstr "波动也最大"
 msgid "波动最大"
 msgstr "波动最大"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "波动扩张收盘策略"
+msgstr "波动扩张收盘策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "波动扩张收盘策略 · Volty Expan Close Strategy"
+msgstr "波动扩张收盘策略 · Volty Expan Close Strategy"
+
 #: src/analysis/premarket-tools.ts
 msgid "波动率"
 msgstr "波动率"
@@ -19955,6 +20155,14 @@ msgstr "浮窗被拦截，请允许此站点打开弹窗"
 #: src/analysis/tool-groups.ts
 msgid "海外"
 msgstr "海外"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "海龟突破"
+msgstr "海龟突破"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "海龟突破（策略）"
+msgstr "海龟突破（策略）"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "消息"
@@ -21278,6 +21486,10 @@ msgstr "看板模板"
 msgid "看法"
 msgstr "看法"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
+msgstr "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
+
 #: src/analysis/ashare-tools.ts
 msgid "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
 msgstr "看的是联动组当前的品种：在「龙虎榜」里点一行，或在工具条上选品种。同一天几条上榜原因就有几组席位。机构专用席位上游不给具体机构。数据来自东方财富的公开网页接口，不是官方 API。"
@@ -21595,6 +21807,10 @@ msgstr "空着的项用默认（开好以后在账户那一行的「费率」里
 #: src/workspace/pane/DockBook.tsx
 msgid "空间不足，请选择其他方向或页签"
 msgstr "空间不足，请选择其他方向或页签"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "突破"
+msgstr "突破"
 
 #: src/analysis/pine/session-stats.ts
 msgid "突破前一日最高价"
@@ -22542,6 +22758,14 @@ msgstr "股票"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "股票"
 msgstr "股票"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "肯特纳通道策略"
+msgstr "肯特纳通道策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "肯特纳通道策略 · Keltner Channels Strategy"
+msgstr "肯特纳通道策略 · Keltner Channels Strategy"
 
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "胜率"
@@ -23962,6 +24186,14 @@ msgstr "货币资金"
 msgid "贪婪"
 msgstr "贪婪"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "贪婪策略"
+msgstr "贪婪策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "贪婪策略 · Greedy Strategy"
+msgstr "贪婪策略 · Greedy Strategy"
+
 #: src/analysis/financials-model.ts
 msgid "购建长期资产支付的现金"
 msgstr "购建长期资产支付的现金"
@@ -24102,6 +24334,18 @@ msgstr "起止时间要是数，起不晚于止"
 msgid "service.network.test.timeout"
 msgstr "超时：代理没有在限定时间内连通 OKX"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "超级趋势策略"
+msgstr "超级趋势策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "超级趋势策略 · Supertrend Strategy"
+msgstr "超级趋势策略 · Supertrend Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "超级趋势线（ATR 10、倍数 3）翻到价格下方进多、翻到上方进空"
+msgstr "超级趋势线（ATR 10、倍数 3）翻到价格下方进多、翻到上方进空"
+
 #: src/workspace/store.ts
 msgid "超过 {minutes} 分钟没人处理，已自动撤回"
 msgstr "超过 {minutes} 分钟没人处理，已自动撤回"
@@ -24120,6 +24364,10 @@ msgstr "超过实例的单笔名义上限 {limit}：这张单名义价值 {value
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.dayCash"
 msgstr "超过打板当天总额 {cap} 元：今天已经下了 {used} 元，这张要 {cash} 元"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "趋势"
+msgstr "趋势"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -24342,6 +24590,10 @@ msgstr "跳到已开的{0}"
 #: src/analysis/ashare-tools.ts
 msgid "跳水与新低"
 msgstr "跳水与新低"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "跳空顺势进场，同色 K 线加仓，止盈止损各 10 个最小价位，每天最多成交 5 笔"
+msgstr "跳空顺势进场，同色 K 线加仓，止盈止损各 10 个最小价位，每天最多成交 5 笔"
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "跳过"
@@ -26091,6 +26343,14 @@ msgstr "连板梯队、风口题材、涨停池与回封、涨停时间流带原
 msgid "连板高度"
 msgstr "连板高度"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "连涨/连跌策略"
+msgstr "连涨/连跌策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "连涨/连跌策略 · Consecutive Up/Down Strategy"
+msgstr "连涨/连跌策略 · Consecutive Up/Down Strategy"
+
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "连着领够几分钟算接棒"
 msgstr "连着领够几分钟算接棒"
@@ -26440,6 +26700,14 @@ msgstr "通过"
 msgid "alerts.rule.upperBelowLower"
 msgstr "通道的上沿要高过下沿"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "通道突破策略"
+msgstr "通道突破策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "通道突破策略 · Channel BreakOut Strategy"
+msgstr "通道突破策略 · Channel BreakOut Strategy"
+
 #: src/analysis/brief/book.ts
 #: src/analysis/brief/judge.ts
 msgid "那一列不是数，比不了"
@@ -26743,9 +27011,17 @@ msgstr "错误类型有重复"
 msgid "hotkey.chart.draw.anchored-vwap.name"
 msgstr "锚定 VWAP"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "锤子线 · 射击之星"
+msgstr "锤子线 · 射击之星"
+
 #: src/connections/agent/alice-sim.ts
 msgid "长度"
 msgstr "长度"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "长影线、小实体，且前几根是下跌（锤子线）或上涨（射击之星）"
+msgstr "长影线、小实体，且前几根是下跌（锤子线）或上涨（射击之星）"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -26771,6 +27047,18 @@ msgstr "阈值引的不是数"
 #: src/analysis/brief/book.ts
 msgid "阈值要是一个数"
 msgstr "阈值要是一个数"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "阳线/阴线策略"
+msgstr "阳线/阴线策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "阳线/阴线策略 · BarUpDn Strategy"
+msgstr "阳线/阴线策略 · BarUpDn Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "阳线且开盘高于前收进多，阴线且开盘低于前收进空；仓位权益的 10%，单日亏 1% 全平"
+msgstr "阳线且开盘高于前收进多，阴线且开盘低于前收进空；仓位权益的 10%，单日亏 1% 全平"
 
 #: src/analysis/cycle-tools.ts
 msgid "阶段"
@@ -27372,9 +27660,25 @@ msgstr "高开家数"
 msgid "高潮"
 msgstr "高潮"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "高点低于前高、低点高于前低的内包线：收阳进多，收阴进空"
+msgstr "高点低于前高、低点高于前低的内包线：收阳进多，收阴进空"
+
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "高点回撤"
 msgstr "高点回撤"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "高点更高且低点更低的外包线，阳线进多、阴线进空"
+msgstr "高点更高且低点更低的外包线，阳线进多、阴线进空"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "高点枢轴确认后在其上 +1 个价位挂买入止损，被突破就失效；低点枢轴对称（左 4 右 2）"
+msgstr "高点枢轴确认后在其上 +1 个价位挂买入止损，被突破就失效；低点枢轴对称（左 4 右 2）"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "高点枢轴进空、低点枢轴进多，右边 2 根走完才确认（左 4 右 2）"
+msgstr "高点枢轴进空、低点枢轴进多，右边 2 根走完才确认（左 4 右 2）"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "高级"

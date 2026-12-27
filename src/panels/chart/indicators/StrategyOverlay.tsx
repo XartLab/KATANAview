@@ -20,7 +20,7 @@ import {
   useStrategyOptions,
   type StrategyRun,
 } from '../../kit/order/strategy-runs'
-import { exampleReportName } from './ExampleScripts'
+import { exampleReportName } from '../../../analysis/script/strategy-labels'
 import type { LayerVersion, PanelContext } from '../../kit/types'
 import { token } from '../appearance/css-token'
 import type { PriceGrid } from '../shared'

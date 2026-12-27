@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { BacktestTrade } from '../../connections/sources/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
-import { exampleReportName } from '../chart/indicators/ExampleScripts'
+import { exampleReportName } from '../../analysis/script/strategy-labels'
 import {
   closedTrades,
   drawdownWindow,

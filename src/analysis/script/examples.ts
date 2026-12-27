@@ -8,6 +8,8 @@
 // 全部做成参数放在图层设置里调，核对结果落在 #2015。
 // 同一根可以同时被两个示例标出：开收相等的蜻蜓 / 墓碑十字（实体为 0）既满足锤子线 / 射击之星，也是十字星。
 
+import { TV_STRATEGIES, type TvStrategyId } from '../pine/tv-strategies'
+
 const SIGNATURE = 'export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {'
 
 /** 吞没形态的两个标记色（单测与 e2e 共用）。 */
@@ -267,8 +269,10 @@ export const LIMIT_UP_SCRIPT = {
 }
 
 export type ExampleScript = {
-  id: 'engulfing' | 'hammer' | 'doji' | 'ma-cross' | 'turtle' | 'limit-up'
+  id: 'engulfing' | 'hammer' | 'doji' | 'ma-cross' | 'turtle' | 'limit-up' | TvStrategyId
   script: string
+  /** 没写是脚本图层（SCRIPT_REF）；'pine' 是 Pine 源码，加成 Pine 图层，跑在 Pine 引擎上。 */
+  ref?: 'pine'
 }
 
 /** 指标库「示例」里的脚本：script 是存在图层上的那份定义文本；名字与说明在界面里（跟界面语言走）。 */
@@ -280,3 +284,10 @@ export const EXAMPLE_SCRIPTS: readonly ExampleScript[] = [
   { id: 'turtle', script: JSON.stringify(TURTLE_SCRIPT) },
   { id: 'limit-up', script: JSON.stringify(LIMIT_UP_SCRIPT) },
 ]
+
+/** TradingView 内置策略（对齐表 2.6）里规则公开的那些：Pine 源码，只在「选择策略」里出现，不进指标库的「示例」。 */
+export const PINE_STRATEGY_EXAMPLES: readonly ExampleScript[] = TV_STRATEGIES.map(({ id, source }) => ({
+  id,
+  script: source,
+  ref: 'pine',
+}))

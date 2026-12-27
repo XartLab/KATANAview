@@ -2150,6 +2150,11 @@
   cursor: pointer;
   outline: 0;
 }
+/* 示例与策略的行没有收藏星：名字占第一栏，不留 28px 的星位（不然名字被挤成一个字宽）。 */
+.kc-ib-row-plain {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: 8px;
+}
 .kc-ib-row[aria-selected='true'] {
   background: rgba(255, 255, 255, 0.05);
 }
