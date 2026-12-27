@@ -165,11 +165,11 @@ msgstr "\"{name}\" needs {fields}, which this data source does not provide."
 
 #: src/panels/watchlist/watchlist-order.ts
 msgid "「全部」「未分组」是几个列表合起来的，不能手动排顺序：切到一个列表里排"
-msgstr "“All” and “Ungrouped” combine several lists and can't be reordered by hand: switch to a list to reorder"
+msgstr "\"All\" and \"Ungrouped\" combine several lists and can't be reordered by hand: switch to a list to reorder"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "「全部」把所有列表的品种去重合在一起看。"
-msgstr "“All” shows the instruments of every list together, without duplicates."
+msgstr "\"All\" shows the instruments of every list together, without duplicates."
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "← → 换列 · ↑ ↓ 换行 · Esc 关"
@@ -739,7 +739,7 @@ msgstr "Expand"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "展开分组「{name}」"
-msgstr "Expand section “{name}”"
+msgstr "Expand section \"{name}\""
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "已从「{listName}」移除 {count, plural, other {# 个}}"
@@ -895,7 +895,7 @@ msgstr "Collapse"
 
 #: src/panels/watchlist/WatchlistSectionRow.tsx
 msgid "折叠分组「{name}」"
-msgstr "Collapse section “{name}”"
+msgstr "Collapse section \"{name}\""
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "报告期"
@@ -1177,7 +1177,7 @@ msgstr "Filling the past year of daily bars (background priority, behind live qu
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "每个品种都归进了某个列表里的分组。「未分组」列出在任何列表里都没归进分组的品种。"
-msgstr "Every instrument is in a section of some list. “Ungrouped” lists instruments that aren't in a section in any list."
+msgstr "Every instrument is in a section of some list. \"Ungrouped\" lists instruments that aren't in a section in any list."
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "每股"

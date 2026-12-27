@@ -3,9 +3,14 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   catalogFiles,
   check,
+  checkCurlyQuotes,
+  checkPlaceholders,
   checkStale,
   explicitMessages,
+  extractIcuVariables,
   findConflicts,
+  findCurlyQuotes,
+  findPlaceholderMismatches,
   findStale,
   findUntranslated,
   parseEntries,
@@ -113,10 +118,34 @@ describe('文案目录之间的冲突检查（#1320）', () => {
     expect(checkStale()).toEqual([])
   })
 
-  it('真实仓库：每个面板目录的 locales 都被扫到，且目前没有冲突', () => {
+  it('ICU 占位符提取：嵌套 plural 正确识别，忽略 JSON 示例与单字复数分支体，残缺花括号返回 null', () => {
+    expect(
+      extractIcuVariables('{pending}Added {length, plural, one {# {label} record} other {# {label} records}}'),
+    ).toEqual([
+      'label',
+      'length',
+      'pending',
+    ])
+    expect(extractIcuVariables('{bells, plural, one {alert} other {alerts}}')).toEqual(['bells'])
+    expect(extractIcuVariables('{at}: write { "name": "x" }')).toEqual(['at'])
+    expect(extractIcuVariables('{date} broken {0')).toBeNull()
+  })
+
+  it('英文占位符错配、残缺花括号与弯引号都能拦截', () => {
+    const files = [
+      { path: 'src/panels/a/locales/zh-CN.po', text: po(['{date} 后判', '{date} 后判'], ['提示', '提示']) },
+      { path: 'src/panels/a/locales/en.po', text: po(['{date} 后判', '{0} mismatch'], ['提示', 'Don’t use curly']) },
+    ]
+    expect(findPlaceholderMismatches(files).map((m) => m.reason)).toEqual(['placeholder-mismatch'])
+    expect(findCurlyQuotes(files).map((m) => m.msgid)).toEqual(['提示'])
+  })
+
+  it('真实仓库：每个面板目录的 locales 都被扫到，且目前没有冲突、占位符错配或弯引号', () => {
     const files = catalogFiles()
     expect(files).toContain('src/i18n/locales/en.po')
     expect(files).toContain('src/panels/dom/locales/zh-CN.po')
     expect(check()).toEqual([])
+    expect(checkPlaceholders()).toEqual([])
+    expect(checkCurlyQuotes()).toEqual([])
   })
 })

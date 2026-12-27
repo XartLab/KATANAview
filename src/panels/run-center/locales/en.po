@@ -525,7 +525,7 @@ msgstr "{side} {quantity}, {type}"
 
 #: src/panels/run-center/attention-model.ts
 msgid "{source}发的「{action}」失败 {count} 次，见干预记录"
-msgstr "“{action}” from {source} failed {count} times, see interventions"
+msgstr "\"{action}\" from {source} failed {count} times, see interventions"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "{span}一根，引擎用成交价合成"
@@ -739,7 +739,7 @@ msgstr "Fills that cannot be computed paid another {0}, not included"
 #. placeholder {0}: instance.stateRaw ?? '—'
 #: src/panels/run-center/instance-alerts.ts
 msgid "不认识引擎报的「{0}」，按不能开仓处理"
-msgstr "Unknown engine state “{0}”, treated as unable to open"
+msgstr "Unknown engine state \"{0}\", treated as unable to open"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "不设"
@@ -1528,7 +1528,7 @@ msgstr "Parameters {id}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "参数 {key} 的说明改了，现在是「{now}」，核对时是「{then}」"
-msgstr "The description of parameter {key} changed. Now: “{now}”. When checked: “{then}”"
+msgstr "The description of parameter {key} changed. Now: \"{now}\". When checked: \"{then}\""
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "参数优化"
@@ -2089,7 +2089,7 @@ msgstr "Enter a number"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "填一个金额，或选「不设」"
-msgstr "Enter an amount, or choose “None”"
+msgstr "Enter an amount, or choose \"None\""
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "填好后实例停在暂停，点「恢复」才开始下单。"
@@ -2703,13 +2703,13 @@ msgstr "Engine fill"
 #. placeholder {0}: instance.stateRaw ?? '—'
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎报的状态「{0}」这个版本不认识，按不能开仓处理。"
-msgstr "This version does not know the state “{0}” the engine reported and treats the instance as not allowed to open positions."
+msgstr "This version does not know the state \"{0}\" the engine reported and treats the instance as not allowed to open positions."
 
 #. placeholder {0}: entry.summary
 #. placeholder {1}: declared.summary
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎改了策略说明，现在是「{0}」，核对时是「{1}」"
-msgstr "The engine changed the strategy description. Now: “{0}”. When checked: “{1}”"
+msgstr "The engine changed the strategy description. Now: \"{0}\". When checked: \"{1}\""
 
 #: src/panels/run-center/StaleSnapshot.tsx
 msgid "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
@@ -5731,11 +5731,11 @@ msgstr "DingTalk"
 
 #: src/panels/run-center/Channels.tsx
 msgid "钉钉：群设置 → 机器人 → 添加机器人 → 自定义，安全设置选「加签」，复制 Webhook 地址和以 SEC 开头的密钥。"
-msgstr "DingTalk: Group settings → Bots → Add bot → Custom, choose “Sign” under security settings, then copy the Webhook address and the key that starts with SEC."
+msgstr "DingTalk: Group settings → Bots → Add bot → Custom, choose \"Sign\" under security settings, then copy the Webhook address and the key that starts with SEC."
 
 #: src/panels/run-center/Channels.tsx
 msgid "钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。"
-msgstr "If the bot's security setting is “Sign”, put the key that starts with SEC here; otherwise leave it empty."
+msgstr "If the bot's security setting is \"Sign\", put the key that starts with SEC here; otherwise leave it empty."
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "锁上交易（只许减仓）、暂停策略实例并停引擎、撤掉所有账户里会开仓、加仓的挂单"
@@ -5860,8 +5860,8 @@ msgstr "Feishu"
 
 #: src/panels/run-center/Channels.tsx
 msgid "飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。安全设置里选了「签名校验」的话，把密钥填到下面。"
-msgstr "Feishu: Group settings → Group bots → Add bot → Custom bot, then copy the Webhook address. If you chose “Signature verification” in its security settings, put the key below."
+msgstr "Feishu: Group settings → Group bots → Add bot → Custom bot, then copy the Webhook address. If you chose \"Signature verification\" in its security settings, put the key below."
 
 #: src/panels/run-center/Channels.tsx
 msgid "飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。"
-msgstr "If the bot's security setting is “Signature verification”, put its key here; otherwise leave it empty."
+msgstr "If the bot's security setting is \"Signature verification\", put its key here; otherwise leave it empty."

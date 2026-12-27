@@ -446,7 +446,7 @@ msgstr "The notional value is above the confirmation threshold in settings ({con
 
 #: src/panels/order-ticket/LiquidationAfter.tsx
 msgid "含已有仓位和这张单的手续费，由服务按整个账户算；跟成交后仓位表里的强平价是同一个数"
-msgstr "Includes the current position and this order’s fee. The service calculates it for the whole account, the same way as the positions table after the fill."
+msgstr "Includes the current position and this order's fee. The service calculates it for the whole account, the same way as the positions table after the fill."
 
 #: src/panels/order-ticket/paper-draft.ts
 msgid "品种规格不完整"
@@ -462,11 +462,11 @@ msgstr "Replay account: filled against historical data, not live"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "图上预览"
-msgstr ""
+msgstr "Chart preview"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "图上预览方向"
-msgstr ""
+msgstr "Chart preview side"
 
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "在同品种图上右键或点价格轴「＋」，选「在 … 下单」。"
@@ -479,7 +479,7 @@ msgstr "The price you dragged to on the chart. Confirm amends the order through 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "填写止盈或止损价"
-msgstr ""
+msgstr "Enter take-profit or stop-loss price"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "填法"
@@ -525,7 +525,7 @@ msgstr "Submitted {0}"
 #. placeholder {1}: describeRequest(request)
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "已提交：{0} {1}"
-msgstr ""
+msgstr "Submitted: {0} {1}"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "币"
@@ -544,7 +544,7 @@ msgstr "Market ≈ {0}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/use-paper-chart.ts
 msgid "市价参考"
-msgstr ""
+msgstr "Market ref"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -865,7 +865,7 @@ msgstr "Leverage slider"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "查看委托"
-msgstr ""
+msgstr "View orders"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "标记价格"
@@ -874,7 +874,7 @@ msgstr "Mark"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "检查止盈止损价格或跳数"
-msgstr ""
+msgstr "Check take-profit/stop-loss price or ticks"
 
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgctxt "paper"
@@ -887,7 +887,7 @@ msgstr "Demo account: orders go to the exchange demo environment, not live"
 
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "模拟盘账户：用实时行情在本机撮合，不是实盘"
-msgstr ""
+msgstr "Paper account: matched locally against live quotes, not live trading"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx

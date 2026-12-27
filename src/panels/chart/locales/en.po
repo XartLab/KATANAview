@@ -1472,7 +1472,7 @@ msgstr "Order ticket draft: {0} {1} @ {2} (drag it to change the price)"
 #. placeholder {1}: draft.price
 #: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
 msgid "下单面板的草稿：市价参考 {0} @ {1}（可拖出止盈止损）"
-msgstr ""
+msgstr "Order ticket draft: market ref {0} @ {1} (drag to add TP/SL)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -2014,7 +2014,7 @@ msgstr "Start from the beginning"
 #. placeholder {0}: template.name
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "从头开始「{0}」"
-msgstr "Start “{0}” from the beginning"
+msgstr "Start \"{0}\" from the beginning"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -3470,7 +3470,7 @@ msgstr "Delete: {0}"
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
-msgstr "Delete “{0}”"
+msgstr "Delete \"{0}\""
 
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 msgid "删除全部指标"
@@ -4959,7 +4959,7 @@ msgstr "Shows buy and sell buttons directly on the chart (the strip under the le
 
 #: src/panels/chart/trade/use-trade-bar.ts
 msgid "图上还没有价格"
-msgstr ""
+msgstr "No price data on chart yet"
 
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 msgid "图上还没有指标"
@@ -5666,7 +5666,7 @@ msgstr "Apply"
 #. placeholder {0}: template.name
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 msgid "套用「{0}」"
-msgstr "Apply “{0}”"
+msgstr "Apply \"{0}\""
 
 #: src/panels/chart/drawings/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
@@ -5765,7 +5765,7 @@ msgstr "Done"
 
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "定位图外交易线（{outside}）"
-msgstr ""
+msgstr "Locate off-screen order lines ({outside})"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -6020,7 +6020,7 @@ msgstr "Saved"
 
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
-msgstr "Saved as “{trimmed}”"
+msgstr "Saved as \"{trimmed}\""
 
 #: src/panels/chart/hud/chart-summary.ts
 msgid "已是最新一根"
@@ -6036,7 +6036,7 @@ msgstr "Paused"
 
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
-msgstr "Replaced “{trimmed}”"
+msgstr "Replaced \"{trimmed}\""
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "已有叫「{trimmed}」的模板。"
@@ -6095,7 +6095,7 @@ msgstr "Sell {qty} at market (trading locked: reduce-only)"
 
 #: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
 msgid "市价参考"
-msgstr ""
+msgstr "Market ref"
 
 #: src/panels/chart/hud/ChartStats.tsx
 #: src/panels/chart/spec.tsx
@@ -7751,7 +7751,7 @@ msgstr "Data starts at {first}. Trades are available throughout, so replay tradi
 
 #: src/panels/chart/replay/replay-coverage.ts
 msgid "数据从 {first} 起。本机还没存下这个品种的逐笔，回放交易按 {finest} K 线估算；想按逐笔撮合，在「设置 › 回放 › 逐笔成交存档」里看补到哪了，没有它就加上。"
-msgstr "Data starts at {first}. This symbol’s trades are not stored on this computer yet, so replay trading estimates fills from {finest} bars. To fill from trades, see how far they have been filled in under \"Settings › Replay › Trade archive\", or add the symbol there."
+msgstr "Data starts at {first}. This symbol's trades are not stored on this computer yet, so replay trading estimates fills from {finest} bars. To fill from trades, see how far they have been filled in under \"Settings › Replay › Trade archive\", or add the symbol there."
 
 #: src/panels/chart/replay/replay-coverage.ts
 msgid "数据从 {first} 起。能撮合的逐笔从 {trades} 起；更早的起点图照常回放，回放交易按 {finest} K 线估算。"
@@ -7814,7 +7814,7 @@ msgstr "Qty"
 #: src/panels/chart/trade/trade-bar/TradeQty.tsx
 msgctxt "tooltip"
 msgid "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
-msgstr "Quantity: click to edit, wheel or ↑ ↓ to step; leave empty for the symbol’s default"
+msgstr "Quantity: click to edit, wheel or ↑ ↓ to step; leave empty for the symbol's default"
 
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "数量精度"
@@ -9032,7 +9032,7 @@ msgstr "Marker"
 
 #: src/panels/chart/alerts/watch-lines.ts
 msgid "标记「{text}」"
-msgstr "Mark “{text}”"
+msgstr "Mark \"{text}\""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -9176,7 +9176,7 @@ msgstr "Ghost feed"
 
 #: src/panels/chart/trade/use-trade-bar.ts
 msgid "模拟盘下单"
-msgstr ""
+msgstr "Paper order"
 
 #: src/panels/chart/appearance/TemplatesMenu.tsx
 #: src/panels/chart/context-menu.ts
@@ -11108,7 +11108,7 @@ msgstr "Drawing settings…"
 
 #: src/panels/chart/alerts/alert-menu.ts
 msgid "给「{name}」加提醒…"
-msgstr "Add alert on “{name}”…"
+msgstr "Add alert on \"{name}\"…"
 
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
@@ -11164,7 +11164,7 @@ msgstr "Zoom: the wheel zooms the time axis. Pan: the wheel pans sideways; hold 
 
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "缩放价格轴以显示全部交易线，双击价格轴恢复自动缩放"
-msgstr ""
+msgstr "Scale price axis to show all order lines; double-click price axis to restore auto-scale"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
