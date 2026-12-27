@@ -3,7 +3,7 @@ import type { EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wi
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
 import { heldElsewhere, heldPositions } from './attention-model'
-import { capFieldName, instanceNotes, unknownStateNote } from './run-center-model'
+import { capFieldName, instanceNotes, noStopLines, unknownStateNote } from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 import { runsLoose, type WatchRow } from './watch-model'
 
@@ -35,7 +35,10 @@ export function instanceAlerts(
   const held = heldPositions(snapshot, instance.id).some(({ position }) => Number(position.quantity) !== 0)
   if (!held && heldElsewhere(snapshot, instance.id, instance.symbols)) add('elsewhere', t`有仓位，没记在本实例名下`)
   const { stop, stopMissing } = instanceNotes(snapshot, instance.id)
-  if (stop && stopMissing) add('stop', stop)
+  // 引擎给了原因就用引擎的，不再并排写面板按订单看出来的那句。
+  const uncovered = noStopLines(instance)
+  for (const line of uncovered) add(`no-stop:${line.instrumentId}`, line.text)
+  if (uncovered.length === 0 && stop && stopMissing) add('stop', stop)
   if (snapshot.strategies.find((item) => item.strategyId === instance.id)?.placesStop === false)
     add('no-stop', t`这个策略没有止损`)
   // 有回撤线的，价格旧了、缺了写在「离停手」那一格（余量算不准），这里不再写一遍。

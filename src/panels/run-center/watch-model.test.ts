@@ -97,6 +97,18 @@ describe('盯着：要人处理的排最前', () => {
     expect(instanceAlerts(held!, snapshot, LOOSE, NOW)[0]?.text).toBe('限额没落实，已暂停')
   })
 
+  it('没挂保护止损：行上写引擎给的原因，不再并排写面板自己看出来的那句', () => {
+    const snapshot = {
+      ...snap([instance('a', { noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲' }] })]),
+      positions: [held('a', NOW)],
+    } as unknown as EngineSnapshot
+    const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
+    const alerts = instanceAlerts(item!, snapshot, undefined, NOW)
+    expect(alerts.filter((alert) => /stop/.test(alert.key)).map((alert) => alert.full)).toEqual([
+      'BTC-USDT-SWAP.OKX：没挂场上保护止损，原因甲',
+    ])
+  })
+
   it('余量算不准的排在正常的前面；停掉的不算', () => {
     const snapshot = snap([instance('ok'), instance('off', { state: 'stopped' }), instance('blind')])
     const lines = { ok: line('100', '50'), blind: line('100', null), off: line('100', null) }

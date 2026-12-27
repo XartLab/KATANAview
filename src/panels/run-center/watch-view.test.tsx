@@ -100,6 +100,12 @@ describe('选中一行后的细节', () => {
     expect(old).toContain('引擎版本旧，不支持回撤线')
     expect(old).not.toContain('到线后')
   })
+  it('没挂保护止损的原因在细节里只写一遍', () => {
+    const reason = '持仓里没有本策略委托号成交的数量'
+    const text = detail({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason }] })
+    expect(text.split(reason)).toHaveLength(2)
+    expect(text).not.toContain('场上没有止损单')
+  })
   it('状态不明的写整句，不藏', () => {
     expect(detail({ state: 'unknown', stateRaw: 'hibernating' })).toContain(
       '引擎报的状态「hibernating」这个版本不认识，按不能开仓处理',
