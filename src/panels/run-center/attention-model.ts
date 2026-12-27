@@ -40,10 +40,11 @@ export interface AttentionItem {
 }
 
 /**
- * 要紧的：引擎停住、账户回撤闸、限额没落实还在跑、实例出错、到线暂停和只许减仓。其余是知会。
+ * 要紧的：引擎停住、账户回撤闸、限额没落实还在跑、实例出错、到线暂停和只许减仓、停止/暂停/平仓没做成（干预失败）。
+ * 其余（网关拒单、引擎说明、计划报错）是知会。
  * 以后「没挂场上止损」进这个列表时算要紧的；策略自带止损、或本来就不设止损（如定投）只是知会，不算。
  */
-const SEVERE = /^(halted$|drawdown(:|$)|limits:|state:)/
+const SEVERE = /^(halted$|drawdown(:|$)|limits:|state:|intervention:)/
 
 /** 要紧的排前面，各自保持原顺序；收起时只收知会的，要紧的一件不收。 */
 export function bySeverity(items: readonly AttentionItem[]): { severe: AttentionItem[]; info: AttentionItem[] } {

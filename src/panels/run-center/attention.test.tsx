@@ -344,9 +344,10 @@ describe('要处理太多时只收知会的事', () => {
 
   it('新冒出来的要紧事不用展开就看得到，排在最前，超过两件也全摆', () => {
     const broken = ['x', 'y', 'z'].map((id) => instance({ id, state: 'error' }))
-    const html = text(snapshot({ instances: [...calm, ...broken] }))
+    const html = text(snapshot({ instances: [...calm, ...broken], interventions: [failedStop(Date.now())] }))
+    expect(html).toMatch(/失败 1 次/)
     for (const id of ['x', 'y', 'z']) expect(html).toContain(`${id} 出错了`)
-    expect(html.indexOf('z 出错了')).toBeLessThan(html.indexOf('还有 4 项'))
+    expect(html.indexOf('失败 1 次')).toBeLessThan(html.indexOf('还有 4 项'))
     expect(html).not.toContain('说明-a')
   })
 })
