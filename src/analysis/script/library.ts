@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { MAX_SCRIPT_CHARS, parseScript } from './definition'
+import { declaresStrategy, guessTitle } from '../pine/declaration'
 
 // 我的脚本（#182 的「我的工具」，脚本这一种；照 TradingView 指标窗口的 My scripts）：存下来的指标脚本跟账户走（个人偏好，同决策记录 0010），
 // 在指标库的「我的脚本」里一点加到图上，能改名、删。存的是脚本的定义文本（跟图层上存的同一份），名字默认是脚本的标题。纯函数。
 
-export type SavedScript = { id: string; name: string; script: string }
+export type SavedScript = { id: string; name: string; script: string; language?: 'pine' }
 
 export type ScriptLibraryAction =
   /** 同一份脚本已经存过就不再存一份（结果的 id 是存着的那份）。 */
   | { type: 'save'; name: string; script: string }
+  | { type: 'create'; name: string; script: string; language?: 'pine' }
+  | { type: 'edit'; id: string; script: string; previous: string }
   | { type: 'rename'; id: string; name: string }
   | { type: 'remove'; id: string }
   /** 撤销删除（#724「我的」的「已删除 · 撤销」）：把删掉的那份原样（同一个 id）放回第 index 位。 */
@@ -20,6 +23,32 @@ export type ScriptLibraryResult = { ok: true; list: SavedScript[]; id?: string }
 export const MAX_SAVED_SCRIPTS = 100
 export const MAX_SCRIPT_NAME = 60
 
+export function pineInfo(script: string) {
+  const version = /^\s*\/\/@version\s*=\s*(\d+)\b/m.exec(script)?.[1]
+  const kind = declaresStrategy(script)
+    ? 'strategy'
+    : /^[ \t]*(?:indicator|study)\s*\(/m.test(script)
+      ? 'indicator'
+      : 'draft'
+  return { kind, version, title: guessTitle(script)?.trim() || null }
+}
+
+export function pineFile(source: string, fileName: string): ScriptLibraryAction {
+  const script = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+  const name = pineInfo(script).title || fileName.replace(/\.pine$/i, '').trim() || t`未命名`
+  return { type: 'create', language: 'pine', name, script }
+}
+
+function availableName(list: readonly SavedScript[], title: string) {
+  const names = new Set(list.map((item) => item.name))
+  let name = title.slice(0, MAX_SCRIPT_NAME).trimEnd()
+  for (let i = 2; names.has(name); i++) {
+    const suffix = ` (${i})`
+    name = title.slice(0, MAX_SCRIPT_NAME - suffix.length).trimEnd() + suffix
+  }
+  return name
+}
+
 const isName = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= MAX_SCRIPT_NAME
 
@@ -29,11 +58,12 @@ export function decodeSavedScripts(value: unknown): SavedScript[] {
   const out: SavedScript[] = []
   for (const item of value.slice(0, MAX_SAVED_SCRIPTS)) {
     if (!item || typeof item !== 'object') continue
-    const { id, name, script } = item as Record<string, unknown>
+    const { id, name, script, language } = item as Record<string, unknown>
+    if (language !== undefined && language !== 'pine') continue
     if (typeof id !== 'string' || id === '' || !isName(name)) continue
     if (typeof script !== 'string' || script.length > MAX_SCRIPT_CHARS) continue
     if (out.some((saved) => saved.id === id)) continue
-    out.push({ id, name: name.trim(), script })
+    out.push({ id, name: name.trim(), script, ...(language === 'pine' ? { language } : {}) })
   }
   return out
 }
@@ -57,13 +87,41 @@ export function applyScriptLibraryAction(
     next.splice(Math.max(0, Math.min(action.index, list.length)), 0, saved)
     return { ok: true, list: next, id: saved.id }
   }
+  if ('script' in action && action.script.length > MAX_SCRIPT_CHARS)
+    return { ok: false, message: t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存` }
+  if (action.type === 'edit') {
+    const file = list.find((item) => item.id === action.id)
+    if (!file) return { ok: false, message: t`没有这个脚本` }
+    if (file.script !== action.previous && file.script !== action.script)
+      return { ok: false, message: t`脚本已在别处修改，请先导出当前内容` }
+    const title = file.language && !file.script.trim() ? pineInfo(action.script).title : null
+    const name = title
+      ? availableName(
+          list.filter((item) => item !== file),
+          title,
+        )
+      : file.name
+    return {
+      ok: true,
+      list: list.map((item) => (item === file ? { ...file, name, script: action.script } : item)),
+      id: file.id,
+    }
+  }
+  if (action.type === 'create') {
+    if (!action.name.trim()) return { ok: false, message: t`名字要是 1 到 ${MAX_SCRIPT_NAME} 个字` }
+    if (list.length >= MAX_SAVED_SCRIPTS)
+      return { ok: false, message: t`我的脚本满了（最多 ${MAX_SAVED_SCRIPTS} 个），先删几个` }
+    const id = newId()
+    const name = availableName(list, action.name.trim())
+    return { ok: true, list: [...list, { id, name, script: action.script, language: action.language }], id }
+  }
   if (!isName(action.name)) return { ok: false, message: t`名字要是 1 到 ${MAX_SCRIPT_NAME} 个字` }
   const name = action.name.trim()
   if (action.type === 'rename') {
     if (!list.some((item) => item.id === action.id)) return { ok: false, message: t`没有这个脚本` }
     return { ok: true, list: list.map((item) => (item.id === action.id ? { ...item, name } : item)) }
   }
-  const same = list.find((item) => item.script === action.script)
+  const same = list.find((item) => !item.language && item.script === action.script)
   if (same) return { ok: true, list: [...list], id: same.id }
   const check = parseScript(action.script)
   if (!check.ok) return { ok: false, message: check.problems[0] }

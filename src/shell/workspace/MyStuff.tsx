@@ -75,7 +75,13 @@ export function MyStuff({
       const saved = scripts.find((item) => item.id === row.key)
       if (saved)
         onChart(
-          (id) => controller.panelAction(id, { type: 'addLayer', ref: SCRIPT_REF, script: saved.script }),
+          (id) =>
+            controller.panelAction(id, {
+              type: 'addLayer',
+              ref: saved.language ?? SCRIPT_REF,
+              script: saved.script,
+              scriptId: saved.id,
+            }),
           t`已把「${row.name}」加到图上`,
         )
     } else if (tab === 'templates')

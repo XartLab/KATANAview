@@ -1239,7 +1239,7 @@ function decodeTree(value: unknown, ids: Set<string>, seen = new Set<string>(), 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
 
-function isConfig(value: unknown): value is PanelConfig {
+export function isConfig(value: unknown): value is PanelConfig {
   if (!value || typeof value !== 'object') return false
   const config = value as Partial<PanelConfig>
   const settingsOk =

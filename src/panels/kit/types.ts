@@ -119,6 +119,8 @@ export type Layer = {
   collapsed?: boolean
   params?: LayerParams
   script?: string
+  /** 我的脚本的文件身份。script 保留上次运行的快照。 */
+  scriptId?: string
   before?: LayerVersion
 } & AgentMark
 
@@ -209,7 +211,7 @@ export type PanelAction =
   | { type: 'showAllTools' }
   | { type: 'resetTab'; tab: string }
   /** params：只存与默认值不同的项（例：比较图层的品种）。 */
-  | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string }
+  | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string; scriptId?: string }
   /** script：换掉脚本，图层还是那一层；before: null 是不再留着改之前的那份。 */
   | {
       type: 'layer'

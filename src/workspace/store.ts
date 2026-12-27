@@ -158,6 +158,7 @@ import { currentSymbol } from './current-symbol'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
+  isConfig,
   recentWorkspaces,
   addPaneWidget,
   defaultLayout,
@@ -840,15 +841,16 @@ export function createConsoleController(
           : alignAccounts(current.workspace, prefs.viewAccount),
     }))
 
-  const commitPrefs = (prefs: Prefs) => {
+  const commitPrefs = (prefs: Prefs, requireStorage = false) => {
     try {
       // 连接列表在本机服务里，不进浏览器存档（#1688）
       const { connections: _service, ...persisted } = prefs
       storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(persisted))
     } catch {
-      /* 存储不可用时仍在本次会话内生效 */
+      if (requireStorage) return false
     }
     applyPrefs(prefs)
+    return true
   }
 
   let connectionSender: ConnectionSender | null = null
@@ -1292,6 +1294,8 @@ export function createConsoleController(
     const spec = specFor(widget.kind)
     const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
       if (typeof result === 'string') return fail(result)
+      if ((action.type === 'addLayer' || action.type === 'layer') && action.script !== undefined && !isConfig(result))
+        return fail(t`图表存档过大，请先移除不用的图层`)
       if (result !== widget.config)
         update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
       return ok(message)
@@ -1334,7 +1338,9 @@ export function createConsoleController(
         return withConfig(resetTab(spec, widget.config, action.tab))
       case 'addLayer': {
         const id = `l-${crypto.randomUUID().slice(0, 8)}`
-        const result = withConfig(addLayer(widget.config, action.ref, id, action.params, action.script))
+        const result = withConfig(
+          addLayer(widget.config, action.ref, id, action.params, action.script, action.scriptId),
+        )
         if (!result.ok) return result
         if (spec.indicatorLayers?.(action.ref)) {
           const prefs = freshPrefs()
@@ -2005,7 +2011,7 @@ export function createConsoleController(
       const prefs = freshPrefs()
       const result = applyScriptLibraryAction(prefs.scripts, action, () => `s-${crypto.randomUUID().slice(0, 8)}`)
       if (!result.ok) return fail(result.message)
-      commitPrefs({ ...prefs, scripts: result.list })
+      if (!commitPrefs({ ...prefs, scripts: result.list }, true)) return fail(t`保存失败，请检查浏览器存储空间`)
       return result.id ? { ok: true, id: result.id } : ok()
     },
     /** 我的工具（#445）的唯一修改入口：复制自内置工具或另一份我的工具、改名、改参数、删；复制的结果 id 是新工具。 */
