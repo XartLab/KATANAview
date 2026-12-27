@@ -664,7 +664,7 @@ msgstr ""
 
 #: src/panels/alice-session/BriefCard.tsx
 msgid "草稿"
-msgstr ""
+msgstr "Draft"
 
 #: src/panels/alice-session/ChatThread.tsx
 msgid "认不出的记录"

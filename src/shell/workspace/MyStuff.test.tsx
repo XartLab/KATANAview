@@ -118,9 +118,9 @@ describe('「我的」', () => {
     expect(html).toMatch(new RegExp(`aria-label="打开：${workspaceName(current)}"[^>]*disabled`))
   })
 
-  it('改名经我的脚本的唯一入口：表跟着存储变', () => {
+  it('改名经我的脚本的唯一入口：表跟着存储变', async () => {
     const app = controller()
-    expect(app.scriptLibraryAction({ type: 'rename', id: 's-1', name: '新名字' }).ok).toBe(true)
+    expect((await app.scriptLibraryAction({ type: 'rename', id: 's-1', name: '新名字' })).ok).toBe(true)
     const rows = myStuffRows('scripts', {
       scripts: app.store.state.prefs.scripts,
       chartTemplates: app.store.state.templates.chart,

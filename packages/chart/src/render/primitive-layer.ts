@@ -114,10 +114,12 @@ export const onPane = (primitive: ChartPrimitive, pane: PaneView) =>
 /** 画这一格、这一层的可画层（画布已平移到窗格并裁剪）。 */
 export function drawPrimitives(ctx: Ctx, frame: Frame, pane: PaneView, layer: PrimitiveLayer) {
   if (frame.bars.length === 0 || pane.collapsed) return
+  let scope: PrimitiveScope | undefined
   for (const primitive of frame.primitives ?? []) {
     if (!primitive.draw || (primitive.layer ?? 'normal') !== layer || !onPane(primitive, pane)) continue
     ctx.save()
-    primitive.draw(primitiveScope(ctx, frame, pane))
+    scope ??= primitiveScope(ctx, frame, pane)
+    primitive.draw(scope)
     ctx.restore()
   }
 }

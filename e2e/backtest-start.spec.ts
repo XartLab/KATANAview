@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
 import { expect, openApp, test as base } from './journeys/okx'
 import checked from '../src/panels/backtest/tsmom-engine.json' with { type: 'json' }
@@ -83,8 +83,15 @@ async function runBacktest(page: Page, frame?: string) {
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   if (frame) await page.getByRole('button', { name: frame, exact: true }).first().click()
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
+  await report.getByRole('button', { name: '运行详情' }).click({ timeout: 60_000 })
   await expect(report.getByRole('button', { name: '启动', exact: true })).toBeEnabled({ timeout: 60_000 })
   return report
+}
+
+async function openOptimization(report: Locator) {
+  await report.locator('.kc-tester-tabs [data-active="true"]').getByRole('button', { name: '策略菜单' }).click()
+  await report.getByRole('menuitem', { name: '参数优化' }).click()
+  await expect(report.getByRole('button', { name: '运行详情' })).toHaveAttribute('aria-expanded', 'false')
 }
 
 /** 跑完动量，点「启动」。 */
@@ -152,6 +159,11 @@ test('backtest-start：不能启动时按钮灰着、写明差什么，点旁边
   const start = report.getByRole('button', { name: '启动', exact: true })
   const blockers = report.getByRole('list', { name: '还不能启动' })
   await expect(blockers).toHaveCount(0)
+  // 页头的「不能启动」是个短标签：点开才看得到全文和能补的按钮（已经开着就不再点）。
+  const openBlockers = async () => {
+    const tag = report.getByRole('button', { name: /^不能启动/ })
+    if ((await tag.getAttribute('aria-expanded')) !== 'true') await tag.click()
+  }
 
   // 离场规则引擎没有：说明白，一下清掉。填滑点不拦。
   await report.getByRole('button', { name: '回测参数' }).click()
@@ -164,18 +176,21 @@ test('backtest-start：不能启动时按钮灰着、写明差什么，点旁边
     await box.press('Enter')
   }
   await expect(start).toBeDisabled()
+  await openBlockers()
   await expect(blockers).toContainText('引擎没有止损、止盈和最长持有')
   await shot(page, 'blocked-exits')
   await blockers.getByRole('button', { name: '清掉离场规则' }).click()
   await expect(blockers).toHaveCount(0, { timeout: 30_000 })
   await expect(start).toBeEnabled()
+  await report.getByRole('button', { name: '成本口径' }).click()
   await expect(report.locator('[data-costs]')).toContainText('滑点 2 跳')
 
-  // 参数优化页上也在，灰着，说明用哪组。
-  await report.getByRole('button', { name: '参数优化' }).click()
+  // 进入参数优化后重新展开详情，启动仍灰着，说明用哪组。
+  await openOptimization(report)
+  await report.getByRole('button', { name: '运行详情' }).click()
   await expect(start).toBeDisabled()
   await expect(report.getByText('启动用的是图上那组参数')).toBeVisible()
-  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click()
 
   // OKX 没有 7 分钟的实时 K 线，引擎跑不了：换成 1 分钟。
   const area = (await page.locator('canvas').first().boundingBox())!
@@ -183,6 +198,7 @@ test('backtest-start：不能启动时按钮灰着、写明差什么，点旁边
   await page.keyboard.press('7')
   const box = page.getByRole('textbox', { name: '周期' })
   await box.press('Enter')
+  await openBlockers()
   await expect(blockers).toContainText('引擎跑不了图上这个周期')
   await expect(start).toBeDisabled()
   await shot(page, 'blocked-timeframe')
@@ -207,8 +223,12 @@ test('backtest-start：选中一笔成交再改成本，重算完之前写着「
 }) => {
   test.setTimeout(150_000)
   const report = await runBacktest(page, '1h')
-  await report.getByRole('button', { name: '交易列表', exact: true }).click()
-  await report.getByRole('grid', { name: '交易列表' }).getByRole('row').nth(1).click()
+  await report.getByRole('button', { name: /^交易 \d+$/ }).click()
+  await report
+    .getByRole('table', { name: /^已平仓 · [1-9]\d*$/ })
+    .getByRole('row')
+    .nth(1)
+    .click()
   await expect(page.getByRole('button', { name: '取消交易定位' })).toBeVisible()
   let release = () => {}
   const held = new Promise<void>((done) => (release = done))
@@ -223,6 +243,7 @@ test('backtest-start：选中一笔成交再改成本，重算完之前写着「
   await expect(report.getByRole('button', { name: '正在重算', exact: true })).toBeDisabled()
   release()
   await expect(report.getByRole('button', { name: '启动', exact: true })).toBeEnabled({ timeout: 30_000 })
+  await report.getByRole('button', { name: '成本口径' }).click()
   await expect(report.locator('[data-costs]')).toContainText('滑点 2 跳')
 })
 
@@ -233,7 +254,7 @@ test('backtest-start：参数优化挑出来的参数用回图上，照样过引
 }) => {
   test.setTimeout(150_000)
   const report = await runBacktest(page)
-  await report.getByRole('button', { name: '参数优化' }).click()
+  await openOptimization(report)
   // 只留一组：回看 3 根、波动窗口 4 根。
   const ranges = report.getByRole('group', { name: '参数范围' })
   for (const [name, value] of [
@@ -250,7 +271,8 @@ test('backtest-start：参数优化挑出来的参数用回图上，照样过引
   await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('优化完成', { timeout: 60_000 })
   await report.getByRole('button', { name: '用这组参数' }).click()
   await expect(report.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
-  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await report.getByRole('button', { name: '概览', exact: true }).click()
+  await report.getByRole('button', { name: '运行详情' }).click()
   await expect(report.getByText('图上的动量策略是旧版本或改过的脚本')).toHaveCount(0)
   await report.getByRole('button', { name: '回测参数' }).click()
   await expect(report.getByText('回看 3 根 · 波动窗口 4 根')).toBeVisible()
@@ -325,6 +347,7 @@ test('backtest-start：回撤线预填建议值，清掉就要自己填或选「
 
   await origin.click()
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
+  await report.getByRole('button', { name: '运行详情' }).click({ timeout: 60_000 })
   await expect(report.getByTestId('backtest-span')).toBeVisible({ timeout: 60_000 })
   await expect(report.getByRole('button', { name: '启动', exact: true })).toBeEnabled({ timeout: 60_000 })
   expect(page.url()).not.toBe(running)

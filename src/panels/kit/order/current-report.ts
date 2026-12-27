@@ -3,7 +3,7 @@ import type { ReportRef } from '@katanaview/market/wire/engine-launch'
 import { textHash } from '../../../analysis/text-hash'
 import { currentInterval, intervalKey } from '../chart-interval'
 import type { Layer, PanelInstance, Settings } from '../types'
-import { backtestSetup, spanKey, type BacktestCosts, type BacktestSpan } from './backtest-setup'
+import { backtestSetup, pineCostKey, spanKey, type BacktestCosts, type BacktestSpan } from './backtest-setup'
 import type { BacktestExits } from '../../../connections/sources/research'
 import { NO_EXITS, type StrategyRun } from './strategy-runs'
 
@@ -18,7 +18,7 @@ export function askedFor(
 ): string {
   // Pine 引擎不算资金费，开关它不重跑。
   const funding = origin === 'script' ? costs?.funding : undefined
-  return JSON.stringify([script, params, costs?.commission, costs?.slippage, funding])
+  return JSON.stringify([script, params, costs?.commission, costs?.slippage, funding, costs?.capital, costs?.mode])
 }
 
 /** 图表设置里存回测区间的键，图表取行情和面板读设置都用它。 */
@@ -44,7 +44,7 @@ function askedNow(
   const wanted = spans[slot]
   // 布局只读时区间存不下来，图表按自己定的那段跑。
   if (report.span?.slot !== slot || (wanted && !coversSpan(report.span, wanted))) return null
-  return askedFor(layer, costs[chart.symbol], origin)
+  return askedFor(layer, costs[origin === 'pine' ? pineCostKey(chart.symbol, report.layerId) : chart.symbol], origin)
 }
 
 /** current 就是图上现在这份；updating 在重算；failed 行情没取到或没跑成，没有报告可用。 */

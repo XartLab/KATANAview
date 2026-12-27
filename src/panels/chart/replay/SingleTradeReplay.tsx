@@ -8,6 +8,9 @@ import { zoneShort } from '../../../time/zone'
 import { Button } from '../../../ui/Button'
 import type { TradeFocus } from '../../kit/order/trade-focus'
 import type { PanelContext } from '../../kit/types'
+import { backtestArrow } from '../indicators/strategy-overlay'
+import { protectionRails, railLayer } from '../indicators/protection-rails'
+import { token } from '../appearance/css-token'
 import { priceText } from '../trade/trade-overlay'
 import { clockText } from './replay'
 import { replayFrame, tradeReplay, STEP_MS, TRADE_SPEEDS, type ReplayTrade } from './trade-replay'
@@ -81,9 +84,30 @@ function Player({ ctx, api, focus, onClose }: Props) {
     if (!view || !frame || !replay) return
     view.mainSeries().setData(frame.bars)
     view.setVisibleLogicalRange(replay.range)
-    view.setFillMarkers(frame.deferBar ? [] : frame.fills)
     view.setTradeLinks(frame.link ? [frame.link] : [])
-  }, [api, frame, replay, zone])
+    const fills = frame.deferBar ? [] : frame.fills
+    if (focus.runKey === 'journal') view.setFillMarkers(fills)
+    else {
+      const colors = { up: token('--pnl-up', '#5bd36b'), down: token('--pnl-down', '#ff5a5a') }
+      view.setSeriesMarkers(
+        fills.map((fill) => {
+          const entry = fill.id === 'entry'
+          const side = entry ? (trade.side === 'long' ? t`开多` : t`开空`) : t`平仓`
+          return backtestArrow(
+            fill.id,
+            fill.time,
+            entry,
+            colors,
+            `${t`回测成交`} · ${side} ${priceText(trade.quantity)} @ ${fill.text}`,
+          )
+        }),
+      )
+      if (frame.link) {
+        const rails = protectionRails([trade], colors, frame.time, 0)
+        if (rails.length) return view.attachPrimitive(railLayer(rails))
+      }
+    }
+  }, [api, frame, replay, zone, focus.runKey, trade, t])
 
   return (
     <section

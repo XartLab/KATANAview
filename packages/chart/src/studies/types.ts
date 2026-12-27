@@ -268,6 +268,9 @@ export type MarkRect = {
   text?: string
   textColor?: string
   textAlign?: 'left' | 'center' | 'right'
+  /** 顶边短标签，独立于框高，窄框也能标出正在走的时段。 */
+  textTop?: boolean
+  textId?: StudyLabelId
   /** 画在 K 线下面（照 TradingView 缺口指标的底色区域）；不给是画在 K 线上面。 */
   below?: boolean
 }
@@ -312,7 +315,13 @@ export type HudColor = 'up' | 'down' | 'accent' | 'warn' | 'neutral'
 /** HUD 卡里的一格：名称与已经排好的值（指标自己格式化，宿主照写）。 */
 export type HudTile = { label: string; text: string; color?: HudColor }
 /** 一张 HUD 读数卡（照 OpenMarket wrun 的 HUD：一张卡几格「名称 + 值」）：title 是卡头，不给就不写。 */
-export type StudyHud = { anchor: HudAnchor; title?: string; tiles: HudTile[] }
+export type StudyHud = {
+  anchor: HudAnchor
+  title?: string
+  titleId?: StudyLabelId
+  titleValues?: MarkText['values']
+  tiles: HudTile[]
+}
 
 /**
  * table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。

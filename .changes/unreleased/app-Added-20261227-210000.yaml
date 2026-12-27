@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: "**Set three exit rules on each strategy instance.** In the Start strategy window or under the instance's limits you can set a pause after consecutive losses, a maximum holding time after which the position is closed, and staged take-profit (rows of profit % and share to sell). The engine enforces them and the instance card shows the values it reports; removing or loosening one follows the engine's confirmation and cooling rules. The card also shows the current losing streak, the time left before a position is closed and how many take-profit steps were taken. An engine that does not support them says so."
-time: 2026-12-27T21:00:00.000000+08:00
+body: '**Backtest reports now include exit trials, Monte Carlo simulations and monthly returns.** Exit trials replay fills in order and apply stops and targets to the remaining position. A gap through either level fills at the open. The simulation chart counts results below, equal to and above the selected value separately. The monthly heatmap leaves months outside the backtest blank.'
+time: 2026-12-27T21:00:00+08:00

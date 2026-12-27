@@ -1,0 +1,97 @@
+/* 回测「止损止盈」「运气与月度」两页的版式：只排版，颜色全用现有 token。 */
+.kc-trial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  min-width: 0;
+}
+.kc-trial-head {
+  margin: 0;
+  color: var(--ink-100);
+  font-size: var(--text-data);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.kc-trial-head b {
+  font-variant-numeric: tabular-nums;
+}
+.kc-trial-table caption {
+  text-align: left;
+  padding: 0 var(--space-2) var(--space-1);
+}
+.kc-trial-title {
+  margin: 0;
+  color: var(--ink-200);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.kc-trial .kc-trial-bar {
+  background: none;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.kc-trial-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+.kc-trial-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-data);
+  font-variant-numeric: tabular-nums;
+}
+.kc-trial-table th,
+.kc-trial-table td {
+  padding: 2px var(--space-2);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ink-100);
+}
+.kc-trial-table th:first-child,
+.kc-trial-table td:first-child {
+  text-align: left;
+  color: var(--ink-200);
+  font-weight: 400;
+}
+.kc-trial-table thead th {
+  color: var(--ink-200);
+  font-weight: 400;
+}
+.kc-trial-plot {
+  display: block;
+  width: 100%;
+  height: 170px;
+}
+.kc-trial-plot .kc-trial-zero {
+  stroke: var(--ink-300);
+  stroke-dasharray: 3 3;
+}
+.kc-trial-plot path.kc-bt-line-1,
+.kc-trial-plot path.kc-bt-line-2 {
+  fill: none;
+  stroke-width: 1.5;
+}
+.kc-trial-plot .kc-trial-dot {
+  fill: var(--series-1);
+}
+.kc-trial-read {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--ink-200);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.kc-trial-grid {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* 窄窗口里 12 个月也要排得下（默认每列最窄 44px 要 600 多像素），不靠横向滚动藏掉最近的月份。 */
+.kc-trial-grid[data-trial='monthly'] .k-mh-grid {
+  --k-mh-cols: minmax(40px, 1.3fr) repeat(12, minmax(28px, 1fr)) !important;
+}

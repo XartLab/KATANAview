@@ -335,6 +335,7 @@ export function isLayer(value: unknown): value is Layer {
     (layer.collapsed === undefined || typeof layer.collapsed === 'boolean') &&
     (layer.params === undefined || isLayerParams(layer.params)) &&
     (layer.script === undefined || isScriptText(layer.script)) &&
+    (layer.scriptId === undefined || typeof layer.scriptId === 'string') &&
     (layer.before === undefined || isVersion(layer.before)) &&
     isAgentMark(layer)
   )
@@ -353,6 +354,7 @@ export function addLayer(
   id: string,
   params?: LayerParams,
   script?: string,
+  scriptId?: string,
 ): PanelConfig | string {
   if (!ref) return i18n._({ id: 'config.noRef', message: '没有指定指标' })
   if (config.layers.length >= MAX_LAYERS)
@@ -365,6 +367,7 @@ export function addLayer(
     hidden: false,
     ...(params && Object.keys(params).length ? { params } : {}),
     ...(script !== undefined ? { script } : {}),
+    ...(scriptId ? { scriptId } : {}),
   }
   return { ...config, layers: [...config.layers, layer] }
 }
