@@ -177,6 +177,9 @@ export const ENGINE_OPS = {
   'engine.instance.stopEntries': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.resume': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.stop': { kind: 'request', roles: UI, params: instanceCommandParams },
+  // 平仓并停止（k-atana#3764）：平掉快照 own_positions 列的仓、撤干净挂单后停实例。回执 ok 只是受理。
+  // 没有专门的状态：平仓中是 entries_stopped，平完 stopped；进度和原因在 note，界面原样显示、不从文字里推状态。
+  'engine.instance.closeStop': { kind: 'request', roles: UI, params: instanceCommandParams },
   // 认不出来源的旧仓（k-atana #3848）：是策略的就接管，是用户自己的就别动。没有待认领的、和场上不一致的由引擎拒，原因原样带回。
   'engine.instance.adoptPosition': { kind: 'request', roles: UI, params: claimParams },
   'engine.instance.leavePosition': { kind: 'request', roles: UI, params: claimParams },
@@ -262,6 +265,7 @@ export const ENGINE_INSTANCE_OPS = {
   'engine.instance.stopEntries': 'stop_entries',
   'engine.instance.resume': 'resume',
   'engine.instance.stop': 'stop',
+  'engine.instance.closeStop': 'close_stop',
   'engine.instance.remove': 'remove',
 } as const
 export type EngineInstanceCommand = (typeof ENGINE_INSTANCE_OPS)[keyof typeof ENGINE_INSTANCE_OPS]
@@ -584,6 +588,10 @@ function pendingCaps(
   return rows.length > 0 ? { limitsPending: rows } : {}
 }
 
+const bookedRows = z.array(z.object({ instrument_id: name, side: name, quantity: num })).max(100)
+const booked = (rows: z.output<typeof bookedRows>) =>
+  rows.map((p) => ({ instrumentId: p.instrument_id, side: p.side, quantity: p.quantity }))
+
 const instanceSchema = z
   .object({
     id: instanceId,
@@ -679,6 +687,10 @@ const instanceSchema = z
       .record(name, z.object({ value: exitValue.unwrap(), confirmable_at: name, expires_at: name }))
       .optional()
       .catch(undefined),
+    // 「平仓并停止」会平掉的仓（k-atana#3764），不含手工仓。旧引擎不带；有一行读不懂就当没带，不拿半张清单给人确认。
+    own_positions: bookedRows.optional().catch(undefined),
+    // 有仓但归属没确认、引擎不会自动平的。读不懂是 null：这时连 own_positions 也不认，免得把「有仓没认清」当成没有。
+    unconfirmed_positions: z.union([bookedRows, z.unknown().transform(() => null)]).optional(),
     // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
     unclaimed: z
       .array(
@@ -723,6 +735,8 @@ const instanceSchema = z
     fillsToday: i.fills_today,
     pnlToday: i.pnl_today,
     ...(i.unclaimed ? { unclaimed: i.unclaimed } : {}),
+    ...(i.own_positions && i.unconfirmed_positions !== null ? { ownPositions: booked(i.own_positions) } : {}),
+    ...(i.unconfirmed_positions?.length ? { unconfirmedPositions: booked(i.unconfirmed_positions) } : {}),
   }))
 
 // 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。
@@ -1041,6 +1055,7 @@ export const engineAckSchema = z.object({
     'instance.stop_entries',
     'instance.resume',
     'instance.stop',
+    'instance.close_stop',
     'instance.set_params',
     'instance.create',
     'instance.remove',
@@ -1329,8 +1344,8 @@ export type EngineLockStop = {
 export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean =>
   instance.state === 'running' || instance.state === 'entries_stopped' || instance.state === 'unknown'
 
-/** message：引擎在成功回执里带的话，只有处理例外单带上来。 */
-export type EngineStopResult = { ok: true; message?: string } | { ok: false; message: string }
+/** message：引擎在成功回执里带的话，只有处理例外单带上来。unanswered：指令可能已经到了引擎、没等到回执（「平仓并停止」要据此别说成「什么都没改」）。 */
+export type EngineStopResult = { ok: true; message?: string } | { ok: false; message: string; unanswered?: boolean }
 /** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
 export type EngineLimitGap = { field: EngineLimitField; required: string; actual: string | null }
 /** unknown：服务眼下不知道这个实例的记录（引擎还没报账户 / 存档读不出来），不是「没有」。 */

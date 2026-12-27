@@ -135,6 +135,23 @@ describe('盯着：要人处理的排最前', () => {
     ])
   })
 
+  it('停了而引擎仍报本实例有仓：写出剩下的，不当成平完；仓空了不写', () => {
+    const own = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'SHORT', quantity: '2' }]
+    const snapshot = snap([
+      instance('left', { state: 'stopped', ownPositions: own }),
+      instance('flat', { state: 'stopped', ownPositions: [] }),
+    ])
+    const alerts = Object.fromEntries(
+      watchRows(instanceRows(snapshot), snapshot, {}, NOW).map((row) => [
+        row.row.instance.id,
+        instanceAlerts(row, snapshot, undefined, NOW),
+      ]),
+    )
+    expect(alerts.left?.find((alert) => alert.key === 'left')?.full).toContain('还有仓位：')
+    expect(alerts.left?.find((alert) => alert.key === 'left')?.full).toContain(' 2')
+    expect(alerts.flat?.some((alert) => alert.key === 'left')).toBe(false)
+  })
+
   it('余量算不准的排在正常的前面；停掉的不算', () => {
     const snapshot = snap([instance('ok'), instance('off', { state: 'stopped' }), instance('blind')])
     const lines = { ok: line('100', '50'), blind: line('100', null), off: line('100', null) }

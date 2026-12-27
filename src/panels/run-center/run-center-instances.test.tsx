@@ -21,6 +21,7 @@ import { InstanceParamsForm } from './InstanceParamsForm'
 import { RunCenterBody } from './RunCenterBody'
 import {
   changedParams,
+  closeStopOffer,
   initialDraft,
   instanceActions,
   instanceLed,
@@ -579,5 +580,33 @@ describe('引擎锁 (engine.locks)', () => {
       expect(sameLock(lock, [{ ...lock, ...patch }])).toBeNull()
     expect(sameLock(lock, [])).toBeNull()
     expect(sameLock(lock, undefined)).toBeNull()
+  })
+})
+
+describe('平仓并停止', () => {
+  const own = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '0.02' }]
+
+  it('列得出要平什么、快照是眼下的才给', () => {
+    expect(closeStopOffer(instance({ ownPositions: own }), true)).toEqual({ kind: 'ready', positions: own })
+    expect(closeStopOffer(instance({ ownPositions: own }), false)).toEqual({ kind: 'stale' })
+    expect(closeStopOffer(instance({ ownPositions: [] }), true)).toEqual({ kind: 'none' })
+    expect(closeStopOffer(instance({}), true)).toEqual({ kind: 'unsupported' })
+    expect(closeStopOffer(instance({ state: 'stopped', ownPositions: own }), true)).toBeNull()
+    expect(closeStopOffer(undefined, true)).toBeNull()
+  })
+
+  it('有归属未确认或待认领的仓：不给按钮，也不说没有要平的', () => {
+    const unconfirmed = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '1' }]
+    const unclaimed = [{ instrumentId: 'ETH-USDT-SWAP.OKX', quantity: '-2', avgPrice: '1' }]
+    expect(closeStopOffer(instance({ ownPositions: [], unconfirmedPositions: unconfirmed }), true)).toEqual({
+      kind: 'unconfirmed',
+      unconfirmed,
+      unclaimed: [],
+    })
+    expect(closeStopOffer(instance({ ownPositions: own, unclaimed }), true)).toMatchObject({ kind: 'unconfirmed' })
+  })
+
+  it('只从停止框进，实例行不多一个按钮', () => {
+    expect(instanceActions('running')).not.toContain('close_stop')
   })
 })
