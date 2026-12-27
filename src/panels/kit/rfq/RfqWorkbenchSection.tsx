@@ -7,6 +7,8 @@ import type { RfqQuoteId } from '@katanaview/domain-primitives'
 import { RfqCapabilityBanner } from './RfqCapabilityBanner.tsx'
 import { RfqLegAndTcaDrawer } from './RfqLegAndTcaDrawer.tsx'
 import { RfqQuoteMatrix } from './RfqQuoteMatrix.tsx'
+import { RfqSettlementCreditPanel } from './RfqSettlementCreditPanel.tsx'
+import { RfqTcaMandateChart } from './RfqTcaMandateChart.tsx'
 import type { RfqViewController } from './state/rfq-view-store.ts'
 
 export interface RfqWorkbenchSectionProps {
@@ -38,6 +40,15 @@ export function RfqWorkbenchSection({ controller, nextActionId }: RfqWorkbenchSe
         confirmedOtcSummary={state.confirmedOtcSummary}
         tcaReport={state.tcaReport}
       />
+      {state.tcaReport && <RfqTcaMandateChart tcaReport={state.tcaReport} />}
+      {(state.settlements.length > 0 || state.allocations.length > 0) && (
+        <RfqSettlementCreditPanel
+          settlements={state.settlements}
+          allocations={state.allocations}
+          creditExposures={state.creditExposures}
+          cashflowProjections={state.cashflowProjections}
+        />
+      )}
     </div>
   )
 }

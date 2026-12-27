@@ -5,17 +5,24 @@
 import { Store } from '@tanstack/react-store'
 import type { EpochMs, RfqQuoteId } from '@katanaview/domain-primitives'
 import {
+  allocateRfqReceipt,
   analyzeRfqTca,
   compareRfqQuotes,
   computeConfirmedOtcPositionSummary,
   evaluateSpreadToFix,
   prepareRfqAuthorization,
   reconcileRfqReceipts,
+  summarizeCounterpartyCredit,
+  toLedgerCashflowEntries,
+  type AllocationTarget,
   type ConfirmedOtcPositionSummary,
+  type CounterpartyCreditExposure,
   type FixingPublication,
   type PendingAuthorizationAction,
   type ReconciledRfqBasket,
+  type RfqAllocationResult,
   type RfqExecutionReceipt,
+  type RfqLedgerCashflowProjection,
   type RfqProviderCapabilities,
   type RfqQuote,
   type RfqQuoteComparisonResult,
@@ -32,6 +39,7 @@ export interface RfqWorkbenchViewState {
   readonly fixings: readonly FixingPublication[]
   readonly receipts: readonly RfqExecutionReceipt[]
   readonly settlements: readonly SettlementRecord[]
+  readonly allocationTargets: readonly AllocationTarget[]
   readonly selectedQuoteId: RfqQuoteId | null
   readonly asOfMs: EpochMs
   readonly comparison: RfqQuoteComparisonResult | null
@@ -39,6 +47,9 @@ export interface RfqWorkbenchViewState {
   readonly reconciledBasket: ReconciledRfqBasket | null
   readonly confirmedOtcSummary: ConfirmedOtcPositionSummary | null
   readonly tcaReport: RfqTcaReport | null
+  readonly allocations: readonly RfqAllocationResult[]
+  readonly creditExposures: readonly CounterpartyCreditExposure[]
+  readonly cashflowProjections: readonly RfqLedgerCashflowProjection[]
   readonly pendingAction: PendingAuthorizationAction | null
   readonly authorizationError: string | null
 }
@@ -53,6 +64,7 @@ export interface RfqViewController {
     readonly fixings?: readonly FixingPublication[]
     readonly receipts?: readonly RfqExecutionReceipt[]
     readonly settlements?: readonly SettlementRecord[]
+    readonly allocationTargets?: readonly AllocationTarget[]
     readonly asOfMs: EpochMs
   }): void
   advanceClock(asOfMs: EpochMs): void
@@ -97,6 +109,16 @@ function recomputeDerived(base: RfqWorkbenchViewState): RfqWorkbenchViewState {
         })
       : null
 
+  const allocations: RfqAllocationResult[] = []
+  if (reqReceipts.length > 0 && base.allocationTargets.length > 0) {
+    for (const receipt of reqReceipts) {
+      const alloc = allocateRfqReceipt(receipt, base.allocationTargets)
+      if (alloc.ok) allocations.push(alloc.value)
+    }
+  }
+  const creditExposures = summarizeCounterpartyCredit(base.settlements)
+  const cashflowProjections = toLedgerCashflowEntries(base.settlements)
+
   return {
     ...base,
     comparison,
@@ -104,6 +126,9 @@ function recomputeDerived(base: RfqWorkbenchViewState): RfqWorkbenchViewState {
     reconciledBasket,
     confirmedOtcSummary,
     tcaReport,
+    allocations,
+    creditExposures,
+    cashflowProjections,
   }
 }
 
@@ -115,6 +140,7 @@ export function createRfqViewController(initialNowMs: EpochMs): RfqViewControlle
     fixings: [],
     receipts: [],
     settlements: [],
+    allocationTargets: [],
     selectedQuoteId: null,
     asOfMs: initialNowMs,
     comparison: null,
@@ -122,6 +148,9 @@ export function createRfqViewController(initialNowMs: EpochMs): RfqViewControlle
     reconciledBasket: null,
     confirmedOtcSummary: null,
     tcaReport: null,
+    allocations: [],
+    creditExposures: [],
+    cashflowProjections: [],
     pendingAction: null,
     authorizationError: null,
   }
@@ -152,6 +181,7 @@ export function createRfqViewController(initialNowMs: EpochMs): RfqViewControlle
           fixings: input.fixings ?? [],
           receipts: input.receipts ?? [],
           settlements: input.settlements ?? [],
+          allocationTargets: input.allocationTargets ?? [],
           asOfMs: input.asOfMs,
           pendingAction: null,
           authorizationError: null,

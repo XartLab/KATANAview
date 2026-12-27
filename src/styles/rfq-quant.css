@@ -250,3 +250,36 @@
 .kc-rfq-pnl-down {
   color: var(--pnl-down);
 }
+
+.kc-rfq-ltv-cell {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 72px;
+}
+
+.kc-rfq-chain-strike-col {
+  text-align: center;
+  background: var(--bg-200);
+  color: var(--ink-100);
+}
+
+.kc-rfq-data-table tr[data-atm='true'] td {
+  background: var(--bg-200);
+  border-top: 1px solid var(--line-200);
+  border-bottom: 1px solid var(--line-200);
+}
+
+.kc-rfq-chain-btn {
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-100);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kc-rfq-chain-btn:hover {
+  border-color: var(--line-200);
+  background: var(--bg-200);
+}
