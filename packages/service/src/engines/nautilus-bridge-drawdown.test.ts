@@ -130,24 +130,31 @@ describe('交易锁锁着时改账户回撤闸', () => {
   })
 })
 
-// 账户回撤停止单（engine.locks 里 lock="account_drawdown"，一个账户一行）：走现成的 lock.release。
+// 账户回撤停止单（engine.exceptions 里 kind="account_drawdown_stop"，k-atana#4117）：走 exception.resolve。
 const stopRow = (id: string, over: Record<string, unknown> = {}) => ({
-  lock: 'account_drawdown',
   id,
+  kind: 'account_drawdown_stop',
+  market: 'OKX',
   why: '账户回撤到停止线',
-  effect: '现在回撤 16.00%, 停止线 15.00%。解除后高点不变',
   since: 1,
-  token: 'k1',
+  action: 'confirm',
+  todo: '看过当前回撤, 决定是否恢复开仓',
+  releases: '现在回撤 16.00%, 停止线 15.00%。解除后高点不变',
+  missing: null,
   releasable: true,
+  token: 'k1',
   drawdown_pct: '16.00',
   stop_pct: '15.00',
   next_stop_pct: '20.00',
   ...over,
 })
 
-describe('解除账户回撤停止单', () => {
-  const unreadable = stopRow('ashare_qmt-demo', {
-    effect: '现在解不了: 读不到当前回撤 (没有状态文件)',
+describe('处理账户回撤停止单', () => {
+  const missing = '现在解不了: 读不到当前回撤 (没有状态文件)'
+  const unreadable = stopRow('ex-2', {
+    market: 'ashare',
+    missing,
+    releases: missing,
     token: 'k2',
     releasable: false,
     drawdown_pct: null,
@@ -161,47 +168,39 @@ describe('解除账户回撤停止单', () => {
     const views: EngineView[] = []
     bridge.watch((view) => views.push(view))
     const frame = bridgeFrame()
-    const locks = [stopRow('crypto_okx-live'), unreadable]
-    fake.push({ ...frame, engine: { ...(frame.engine as Record<string, unknown>), locks } })
+    const exceptions = [stopRow('ex-1'), unreadable]
+    fake.push({ ...frame, engine: { ...(frame.engine as Record<string, unknown>), exceptions } })
     await until(() => views.at(-1)?.snapshot != null)
-    return { bridge, locks: () => views.at(-1)!.snapshot!.engine.locks! }
+    return { bridge, rows: () => views.at(-1)!.snapshot!.engine.exceptions! }
   }
 
-  it('只解这一个账户；回执的话原样带回，锁那一行随下一帧消失；读不到的百分数是 null', async () => {
-    const { bridge, locks } = await stopped()
-    expect(locks()[1]).toMatchObject({ drawdown_pct: null, stop_pct: null, next_stop_pct: null, releasable: false })
-    expect(await bridge.release({ lock: 'account_drawdown', id: 'crypto_okx-live', token: 'k1' })).toEqual({
+  it('只关这一张；回执的话原样带回，那一行随下一帧消失；读不到的百分数是 null', async () => {
+    const { bridge, rows } = await stopped()
+    expect(rows()[1]).toMatchObject({ drawdown_pct: null, stop_pct: null, next_stop_pct: null, missing })
+    expect(await bridge.resolve({ id: 'ex-1', token: 'k1', reason: ' 看过 ' })).toEqual({
       ok: true,
       message: '现在回撤 16.00%, 停止线 15.00%。解除后高点不变',
     })
-    expect(fake.commands).toEqual([
-      { type: 'lock.release', lock: 'account_drawdown', id: 'crypto_okx-live', token: 'k1' },
-    ])
-    await until(() => locks().length === 1)
-    expect(locks()[0]!.id).toBe('ashare_qmt-demo')
+    expect(fake.commands).toEqual([{ type: 'exception.resolve', id: 'ex-1', token: 'k1', reason: '看过' }])
+    await until(() => rows().length === 1)
+    expect(rows()[0]!.id).toBe('ex-2')
   })
 
-  it('解不了的和旧 token 都被引擎拒，原话带回', async () => {
-    const { bridge, locks } = await stopped()
-    expect(await bridge.release({ lock: 'account_drawdown', id: 'ashare_qmt-demo', token: 'k2' })).toEqual({
+  it('还差什么的和旧 token 都被引擎拒，原话带回', async () => {
+    const { bridge, rows } = await stopped()
+    expect(await bridge.resolve({ id: 'ex-2', token: 'k2' })).toEqual({ ok: false, message: missing })
+    expect(await bridge.resolve({ id: 'ex-1', token: 'old' })).toEqual({
       ok: false,
-      message: '现在解不了: 读不到当前回撤 (没有状态文件)',
+      message: '情况变了, 看最新的再确认',
     })
-    expect(await bridge.release({ lock: 'account_drawdown', id: 'crypto_okx-live', token: 'old' })).toEqual({
-      ok: false,
-      message: '锁的状态变了, 看最新的再确认',
-    })
-    expect(locks()).toHaveLength(2)
+    expect(rows()).toHaveLength(2)
   })
 
   it('交易锁锁着时服务拒，不发给引擎', async () => {
     const { bridge } = await stopped()
     bridge.attachOrders!({ locked: () => true, gated: () => true, watch: () => () => {}, backlog: () => [] } as never)
     const sent = fake.commands.length
-    expect(await bridge.release({ lock: 'account_drawdown', id: 'crypto_okx-live', token: 'k1' })).toMatchObject({
-      ok: false,
-      error: 'trading_locked',
-    })
+    expect(await bridge.resolve({ id: 'ex-1', token: 'k1' })).toMatchObject({ ok: false, error: 'trading_locked' })
     expect(fake.commands.length).toBe(sent)
   })
 })

@@ -67,6 +67,7 @@ const noInstance: Pick<
   | 'catalog'
   | 'create'
   | 'release'
+  | 'resolve'
   | 'preview'
   | 'setLimits'
   | 'confirmLimits'
@@ -78,6 +79,7 @@ const noInstance: Pick<
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
   release: async () => ({ ok: true }),
+  resolve: async () => ({ ok: true }),
   setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
@@ -549,6 +551,7 @@ describe('实例的 op', () => {
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),
       release: async () => ({ ok: true }),
+      resolve: async () => ({ ok: true }),
       setDrawdownGate: async () => ({ ok: true }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),

@@ -1098,6 +1098,7 @@ msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮
 msgstr "先在 Telegram 里给这个机器人发一句话，再点下面的按钮。"
 
 #: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "先解开顶栏的交易锁"
 msgstr "先解开顶栏的交易锁"
 
@@ -1126,6 +1127,10 @@ msgstr "全部"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部停止"
 msgstr "全部停止"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "全部市场"
+msgstr "全部市场"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部恢复"
@@ -1452,6 +1457,10 @@ msgstr "升级"
 msgid "单号"
 msgstr "单号"
 
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "单子的内容变了，没有发送。关掉后看最新的再确认。"
+msgstr "单子的内容变了，没有发送。关掉后看最新的再确认。"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "单笔上限 {perOrder} · 仓位上限 {position}"
 msgstr "单笔上限 {perOrder} · 仓位上限 {position}"
@@ -1508,6 +1517,7 @@ msgstr "原因：{0}"
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "原因（可不填）"
 msgstr "原因（可不填）"
 
@@ -1608,6 +1618,7 @@ msgstr "取价时报价已有 {age} 毫秒"
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -2793,7 +2804,7 @@ msgid "引擎没有报回撤闸状态，不能确认有没有闸。"
 msgstr "引擎没有报回撤闸状态，不能确认有没有闸。"
 
 #: src/panels/run-center/DrawdownGateSettings.tsx
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/ExceptionFacts.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
@@ -2939,7 +2950,7 @@ msgstr "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 msgid "当前回撤"
 msgstr "当前回撤"
 
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/ExceptionFacts.tsx
 msgid "当前回撤 {drawdown} · 停止线 {stop} · 下一条停止线 {next}"
 msgstr "当前回撤 {drawdown} · 停止线 {stop} · 下一条停止线 {next}"
 
@@ -3106,9 +3117,9 @@ msgstr "急停那一刻还没有，后来才有的仓位"
 msgid "总额"
 msgstr "总额"
 
-#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "恢复"
 msgstr "恢复"
 
@@ -3669,10 +3680,6 @@ msgstr "日志工具条"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "日志更多操作"
 msgstr "日志更多操作"
-
-#: src/panels/run-center/EngineLocks.tsx
-msgid "日终账户回撤闸"
-msgstr "日终账户回撤闸"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
@@ -4708,7 +4715,7 @@ msgstr "确认全部已升级的提醒"
 msgid "确认关闭引擎进程"
 msgstr "确认关闭引擎进程"
 
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "确认恢复"
 msgstr "确认恢复"
 
@@ -4746,7 +4753,7 @@ msgstr "确认解锁"
 msgid "确认解除引擎的这把锁"
 msgstr "确认解除引擎的这把锁"
 
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "确认解除这个账户的回撤停止"
 msgstr "确认解除这个账户的回撤停止"
 
@@ -5240,7 +5247,7 @@ msgstr "请知悉"
 msgid "请选择策略实例"
 msgstr "请选择策略实例"
 
-#: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/ExceptionFacts.tsx
 msgid "读不到"
 msgstr "读不到"
 
@@ -5276,7 +5283,7 @@ msgstr "账户 {account}"
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
 
-#: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/ExceptionFacts.tsx
 msgid "账户回撤停止"
 msgstr "账户回撤停止"
 

@@ -505,8 +505,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     record(command.type as string, id, command.reason, { before: { state: from }, after: { state: next } })
     return { ok: true }
   }
-  /** 解锁：照 k-atana snapshot._release 查锁在不在、能不能解、token 对不对；返回拒绝原因。
-   *  account_drawdown（账户回撤停止单，一个账户一行）成功时回执带解开前那行的 effect。 */
+  /** 解锁：照 k-atana snapshot._release 查锁在不在、能不能解、token 对不对；返回拒绝原因。 */
   const release = (command: Record<string, unknown>): string | null => {
     const engine = (lastFrame?.engine ?? {}) as Frame
     const locks = (engine.locks ?? []) as {
@@ -522,6 +521,23 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     if (command.token !== row.token) return '锁的状态变了, 看最新的再确认'
     lastFrame = { ...lastFrame, engine: { ...engine, locks: locks.filter((item) => item !== row) } }
     return null
+  }
+  /** 照 k-atana#4117 snapshot._resolve_exception：单子在不在、能不能关、token 对不对。 */
+  const resolve = (command: Record<string, unknown>): { ok: boolean; message: string } => {
+    const engine = (lastFrame?.engine ?? {}) as Frame
+    const rows = (engine.exceptions ?? []) as {
+      id: string
+      missing: string | null
+      releases: string
+      releasable: boolean
+      token: string
+    }[]
+    const row = rows.find((item) => item.id === command.id)
+    if (!row) return { ok: false, message: '这张例外单已经关了, 或不挡开仓' }
+    if (!row.releasable) return { ok: false, message: row.missing ?? '' }
+    if (command.token !== row.token) return { ok: false, message: '情况变了, 看最新的再确认' }
+    lastFrame = { ...lastFrame, engine: { ...engine, exceptions: rows.filter((item) => item !== row) } }
+    return { ok: true, message: row.releases }
   }
   const fake: FakeEngine = {
     url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
@@ -612,21 +628,23 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         if (lastFrame) emit(lastFrame)
         return
       }
+      if (command.type === 'exception.resolve') {
+        if (fake.ack.mode === 'silent') return
+        const reply = fake.ack.mode === 'ok' ? resolve(command) : { ok: false, message: fake.ack.message ?? 'refused' }
+        client.send(JSON.stringify({ v: 2, type: 'ack', cmd: command.type, ...reply }))
+        if (lastFrame) emit(lastFrame)
+        return
+      }
       if (command.type === 'lock.release') {
         if (fake.ack.mode === 'silent') return
-        const before = ((lastFrame?.engine as Frame | undefined)?.locks ?? []) as Frame[]
         const refused = fake.ack.mode === 'ok' ? release(command) : (fake.ack.message ?? 'refused')
-        const said =
-          (command as Frame).lock === 'account_drawdown'
-            ? before.find((row) => row.lock === 'account_drawdown' && row.id === command.id)?.effect
-            : undefined
         client.send(
           JSON.stringify({
             v: 2,
             type: 'ack',
             cmd: 'lock.release',
             ok: refused === null,
-            ...(refused === null ? (said === undefined ? {} : { message: said }) : { message: refused }),
+            ...(refused === null ? {} : { message: refused }),
           }),
         )
         if (lastFrame) emit(lastFrame)

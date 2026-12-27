@@ -888,8 +888,6 @@ export function lockName(lock: string): string {
       return t`当日亏损锁`
     case 'loss_streak':
       return t`连亏暂停`
-    case 'account_drawdown':
-      return t`账户回撤停止`
     default:
       return t`引擎锁（${lock}）`
   }
