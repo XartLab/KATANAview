@@ -17,6 +17,30 @@
 .kc-topbar > * {
   margin-bottom: 4px;
 }
+/* 全局急停在任何宽度都要整个在屏幕里：先收工作区标签，再让工具这一段收缩、横着滚。
+   内边距给焦点框留位置，不被滚动容器裁掉；负外边距抵掉它，间距不变。 */
+.kc-topbar > .kc-workspaces {
+  flex-shrink: 1000;
+  min-width: 28px;
+}
+.kc-topbar > .kc-topbar-tools {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  align-self: stretch;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 -2px;
+  padding: 0 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* 手机宽度连接状态只留灯，文字仍在按钮的无障碍名称和悬停提示里。 */
+@media (width < 600px) {
+  .kc-topbar-tools .kc-service-status > span:not(.kc-service-led) {
+    display: none;
+  }
+}
 /* 主菜单（#397）：版本信息块是灰字、不可点；工作区行右端的「在新窗口打开」只在悬停或键盘走到这一行时出现（外链行的颜色在包的 theme/menu.css）。 */
 .kc-menu-info {
   display: flex;
@@ -867,6 +891,12 @@
 }
 .kc-day-board:disabled {
   opacity: 0.45;
+}
+/* 手机宽度顶栏放不下两个带字的按钮：只留图标，不把「全局急停」挤出屏幕。 */
+@media (max-width: 600px) {
+  .kc-day-board span {
+    display: none;
+  }
 }
 .kc-pinned-tool:hover {
   background: rgba(255, 255, 255, 0.05);

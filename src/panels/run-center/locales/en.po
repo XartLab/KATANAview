@@ -5299,10 +5299,6 @@ msgstr "Account drawdown line (overall cap): stops adding at {stopAt}%. The inst
 msgid "账户总回撤线（总上限）：回撤 {warnAt}% 警戒、{stopAt}% 停止加仓。实例的线是第二道。"
 msgstr "Account drawdown line (overall cap): warns at {warnAt}%, stops adding at {stopAt}%. The instance line is the second guard."
 
-#: src/panels/run-center/AccountLineNotes.tsx
-msgid "账户总回撤线设了，但眼下没在起作用。引擎给的原因："
-msgstr "Account drawdown lines are set but not working right now. The engine says:"
-
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "账户权益"
 msgstr "Account equity"

@@ -5299,10 +5299,6 @@ msgstr "账户总回撤线（总上限）：回撤 {stopAt}% 停止加仓。实�
 msgid "账户总回撤线（总上限）：回撤 {warnAt}% 警戒、{stopAt}% 停止加仓。实例的线是第二道。"
 msgstr "账户总回撤线（总上限）：回撤 {warnAt}% 警戒、{stopAt}% 停止加仓。实例的线是第二道。"
 
-#: src/panels/run-center/AccountLineNotes.tsx
-msgid "账户总回撤线设了，但眼下没在起作用。引擎给的原因："
-msgstr "账户总回撤线设了，但眼下没在起作用。引擎给的原因："
-
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "账户权益"
 msgstr "账户权益"

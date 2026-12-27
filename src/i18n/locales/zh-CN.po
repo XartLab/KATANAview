@@ -10656,6 +10656,10 @@ msgstr "含竞价涨停"
 msgid "启动"
 msgstr "启动"
 
+#: src/shell/menus/RunCenterButton.tsx
+msgid "启动、盯着和停掉自动运行的策略"
+msgstr "启动、盯着和停掉自动运行的策略"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "启动时自动连接"
@@ -22031,6 +22035,11 @@ msgstr "策略编号和版本只属于 strategy 的意图（人工单明写没�
 msgid "策略运行"
 msgstr "策略运行"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.runCenter.keywords"
+msgstr "策略运行、运行策略、挂策略、启动策略、停止策略、自动交易、实盘、模拟盘"
+
 #. placeholder {0}: shown.length
 #. placeholder {1}: props.stocks.length
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -24851,6 +24860,10 @@ msgstr "运行中，有错误"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.runCenter.title"
+msgstr "运行中心"
+
+#: src/shell/menus/RunCenterButton.tsx
+msgid "运行中心"
 msgstr "运行中心"
 
 #: src/workspace/templates/templates.ts
