@@ -254,6 +254,7 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   min-height: min(310px, calc(100cqh - 84px));
+  margin-bottom: 16px;
   flex: none;
 }
 .kc-tester-performance section {
@@ -298,6 +299,12 @@
   flex: none;
   max-height: max(180px, calc(100cqh - 70px));
   scrollbar-width: thin;
+}
+/* 表题一行加 6px，表头按钮至少 24px，行上下留白和分隔线共 9px。 */
+.kc-tester-grid:has(caption) {
+  font: var(--text-data) var(--font-sans);
+  --table-head: calc(1lh + 6px + max(24px, 1lh + 4px) + 9px);
+  max-height: calc(var(--table-head) + round(down, max(125px, 100cqh - 78px - var(--table-head)), 1lh + 9px));
 }
 .kc-tester-grid table {
   border-spacing: 0;
