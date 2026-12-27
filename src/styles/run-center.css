@@ -1371,3 +1371,10 @@ label.kc-run-field {
   width: 100%;
   height: 100px;
 }
+.kc-run-runs tr[data-errors] {
+  box-shadow: inset 2px 0 0 var(--signal-amber);
+}
+.kc-run-runs-error {
+  margin-left: 6px;
+  color: var(--signal-amber);
+}

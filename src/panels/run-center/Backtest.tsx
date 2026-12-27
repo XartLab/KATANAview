@@ -38,7 +38,15 @@ export function Backtest({ state }: { state: BacktestState }) {
   const metrics = obj(result.metrics)
   const data = obj(result.data)
   const costs = obj(result.costs)
-  const notices = [...list(result.holdout).map((item) => obj(item).notice), ...list(result.errors)]
+  // 一笔都没成交（连没平的仓也没有）：一行说清。引擎没有专门的原因字段，拒单和出错记在 errors 里（k-atana#4079 打印的也是它）。
+  const idle =
+    metrics.trades === 0 &&
+    !(typeof metrics.turnover === 'number' && metrics.turnover > 0) &&
+    !(Number(obj(result.funding).settlements) > 0) &&
+    list(result.trades).length === 0
+  const errors = list(result.errors)
+  const why = idle && typeof errors[0] === 'string' ? errors[0] : null
+  const notices = [...list(result.holdout).map((item) => obj(item).notice), ...errors.slice(why === null ? 0 : 1)]
   // 换手是倍数；费用是占起始权益的小数（k-atana#4061）。旧引擎和旧结果包没有这两项。
   const turnover = ratio(metrics.turnover)
   const traded = typeof metrics.turnover === 'number' && typeof metrics.fees_and_slippage === 'number'
@@ -68,6 +76,7 @@ export function Backtest({ state }: { state: BacktestState }) {
           回测 {symbol}，{from} 到 {to}
         </Trans>
       </p>
+      {idle && <p className="kc-run-warn">{why === null ? <Trans>没有成交</Trans> : <Trans>没有成交：{why}</Trans>}</p>}
       <dl className="kc-run-backtest-metrics">
         {rows.map(([name, value]) => (
           <div key={name}>

@@ -1658,6 +1658,10 @@ msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
 msgstr "Only {0} fills computable, under 5, no conclusion yet"
 
+#: src/panels/run-center/BacktestRuns.tsx
+msgid "只查了最新 {CHECKED_ROWS} 条有没有出错记录。"
+msgstr "Only the newest {CHECKED_ROWS} runs were checked for errors."
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "只核对了这个实例自己的方向，数量没有核对"
 msgstr "Only this instance's own direction was checked, not the size"
@@ -3765,6 +3769,10 @@ msgstr "{waitingUp} need attention, click to move to top"
 msgid "有仓位，没记在本实例名下"
 msgstr "There is a position, not booked under this instance"
 
+#: src/panels/run-center/BacktestRuns.tsx
+msgid "有出错记录"
+msgstr "Has errors"
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "有挂单没有在跑的策略管。"
 msgstr "Some orders have no running strategy."
@@ -4252,6 +4260,14 @@ msgstr "No closed gross P&L"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有引擎的数据"
 msgstr "No engine data"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "没有成交"
+msgstr "No executions"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "没有成交：{why}"
+msgstr "No trades: {why}"
 
 #. placeholder {0}: (result as { error: string }).error
 #: src/panels/run-center/AlertRouting.tsx

@@ -100,3 +100,24 @@ describe('回测记录', () => {
     expect(old).toContain('更新 k-atana')
   })
 })
+
+describe('没有成交与出错记录', () => {
+  const show = (result: Record<string, unknown>) =>
+    renderToStaticMarkup(<Backtest state={{ running: false, outcome: { ok: true, result } }} />)
+
+  it('0 笔时一行说原因，引擎没记原因就只说没有成交，还有没平的仓不说', () => {
+    const why = show({ metrics: { trades: 0, turnover: 0 }, errors: ['数量低于最小下单量'] })
+    expect(why).toContain('没有成交：数量低于最小下单量')
+    expect(why.split('数量低于最小下单量')).toHaveLength(2)
+    expect(show({ metrics: { trades: 0 }, errors: [] })).toContain('没有成交')
+    expect(show({ metrics: { trades: 0, turnover: 1 } })).not.toContain('没有成交')
+    expect(show({ metrics: { trades: 0 }, trades: [{ open: true }] })).not.toContain('没有成交')
+  })
+
+  it('列表里出错的行标出来', () => {
+    const rows = [{ run_id: 'a' }, { run_id: 'b' }]
+    const out = renderToStaticMarkup(<RunList rows={rows} onPick={() => {}} found={new Map([['b', '拒单']])} />)
+    expect(out.split('有出错记录')).toHaveLength(2)
+    expect(out).toContain('title="拒单"')
+  })
+})
