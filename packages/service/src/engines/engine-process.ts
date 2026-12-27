@@ -572,6 +572,8 @@ export type EngineConnections = {
   managed(): boolean
   /** 面板起、就绪过、还没放弃拉起的引擎（关面板时要告别的那种）。 */
   running(): boolean
+  /** 眼下有没有任何一个面板起的引擎进程在起、在跑、在重起（关应用前要不要问）。 */
+  live(): boolean
   /** 面板看护的引擎换了状态（重启中、起不来了……）就告诉订阅者；返回取消订阅。 */
   watch(listener: (state: EngineState) => void): () => void
   admin: ConnectionAdmin
@@ -751,6 +753,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     managed: () => up.size > 0,
     running: () =>
       [...cameUp].some((id) => ['starting', 'running', 'restarting'].includes(supervisors.get(id)?.state().link ?? '')),
+    // 断开的那个还没收完时又连了别的：得看全部，不能只看最后一条状态
+    live: () => [...supervisors.values()].some((s) => ['starting', 'running', 'restarting'].includes(s.state().link)),
     watch(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

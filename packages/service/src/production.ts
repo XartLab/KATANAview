@@ -387,7 +387,7 @@ export function createProductionSources({
     runners,
     widgets: createWidgetsService(packAdmin.registry),
     watchEngine: (listener) => {
-      engineProcess.watch((state) => listener(['starting', 'running', 'restarting'].includes(state.link)))
+      engineProcess.watch(() => listener(engineProcess.live()))
     },
     closeMonitor: async () => {
       await farewell

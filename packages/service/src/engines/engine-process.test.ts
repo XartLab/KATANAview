@@ -520,6 +520,42 @@ describe('策略引擎连接的管理接口', () => {
     expect(engines.admin.get('e1')).toMatchObject({ connected: true, link: 'starting' })
   })
 
+  it('断开 A 还没收完就连 B：A 收完发的 stopped 不盖掉 B 在跑（k-atana#3881 关应用前要问）', async () => {
+    const folder = katanaFolder()
+    const h = harness()
+    const engines = createEngineConnections({
+      dataDir: katanaFolder(),
+      supervisor: (options) =>
+        createEngineSupervisor({
+          timers: h.timers,
+          now: h.now,
+          hasUv: () => true,
+          spawn: () => {
+            const child = new FakeChild(400 + h.children.length)
+            h.children.push(child)
+            return child
+          },
+          killTree: () => {},
+          ...(options.onChange ? { onChange: options.onChange } : {}),
+        }),
+    })
+    const seen: boolean[] = []
+    engines.watch(() => seen.push(engines.live()))
+    await engines.admin.put('e1', { provider: 'engine', folder })
+    await engines.admin.put('e2', { provider: 'engine', folder })
+    engines.channel.connect('e1')
+    h.children[0]!.ready()
+    engines.channel.disconnect('e1')
+    engines.channel.connect('e2')
+    h.children[0]!.exit(null, 'SIGTERM')
+    await flush()
+    expect(seen.at(-1)).toBe(true)
+    engines.channel.disconnect('e2')
+    h.children[1]!.exit(null, 'SIGTERM')
+    await flush()
+    expect(seen.at(-1)).toBe(false)
+  })
+
   it('只有自己起的进程真就绪过才算面板管的引擎：被引擎锁拒掉的不算，推送归看护进程（k-atana#3881）', async () => {
     const folder = katanaFolder()
     const h = harness()
