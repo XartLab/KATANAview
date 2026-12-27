@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { CANDLE, flatBarHeight, wickWidth, type Box } from './candle-geometry'
+import { CANDLE, flatBarHeight, wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'
 import { flatTrend, type Frame } from './frame'
 
@@ -26,14 +26,29 @@ export function drawCandlesLod(
   const { colors } = frame.options
   const wick = wickWidth(dpr)
   const columnOf = (index: number) => px(frame.time.xOf(index), dpr)
-  const lines = new Map<string, Box[]>()
+  // 按颜色存扁平三元组 [x, y, height, ...]，免去每列分配 Box 对象；width 恒为 wick。
+  const lines = new Map<string, number[]>()
+  const invWick = 1 / wick
   let index = extent.from
+  let nextCol = index <= extent.to ? columnOf(index) : 0
   while (index <= extent.to) {
-    const column = columnOf(index)
+    const column = nextCol
     // 同一个像素列（影线那么宽的一格）里的几根并成一条线；只画影线的档每根各一条。
-    const cell = Math.floor(column / wick)
+    const cell = Math.floor(column * invWick)
     let end = index
-    if (detail === 'columns') while (end < extent.to && Math.floor(columnOf(end + 1) / wick) === cell) end++
+    if (detail === 'columns') {
+      while (end < extent.to) {
+        const cand = columnOf(end + 1)
+        if (Math.floor(cand * invWick) !== cell) {
+          nextCol = cand
+          break
+        }
+        end++
+      }
+      if (end === extent.to) nextCol = 0
+    } else if (index < extent.to) {
+      nextCol = columnOf(index + 1)
+    }
     let first = -1
     let last = -1
     let high = -Infinity
@@ -43,8 +58,8 @@ export function drawCandlesLod(
       if (!bar) continue
       if (first < 0) first = at
       last = at
-      high = Math.max(high, bar.high)
-      low = Math.min(low, bar.low)
+      if (bar.high > high) high = bar.high
+      if (bar.low < low) low = bar.low
     }
     if (first >= 0) {
       const opening = frame.bars[first]
@@ -68,24 +83,27 @@ export function drawCandlesLod(
             : colors.downWick)
       const a = frame.price.yOf(high) * dpr
       const b = frame.price.yOf(low) * dpr
-      const top = Math.round(Math.min(a, b))
-      const bottom = Math.round(Math.max(a, b))
+      const top = Math.round(a < b ? a : b)
+      const bottom = Math.round(a > b ? a : b)
       const center = wick % 2 === 1 ? column + 0.5 : column
       const x = detail === 'columns' ? cell * wick : center - wick / 2
       // 整列就是一根一字：画成至少 3 个 CSS 像素高的横条，缩得再窄也看得出（影线只有 1 像素高会被当成一个点）。
       const flatBox = first === last && flat !== null
       const height = flatBox ? flatBarHeight(dpr) : Math.max(1, bottom - top)
-      const box = { x, y: flatBox ? Math.round(top - height / 2) : top, width: wick, height }
-      const list = lines.get(color)
-      if (list) list.push(box)
-      else lines.set(color, [box])
+      const y = flatBox ? Math.round(top - height / 2) : top
+      let list = lines.get(color)
+      if (!list) {
+        list = []
+        lines.set(color, list)
+      }
+      list.push(x, y, height)
     }
     index = end + 1
   }
-  for (const [color, boxes] of lines) {
+  for (const [color, coords] of lines) {
     ctx.fillStyle = color
     ctx.beginPath()
-    for (const box of boxes) ctx.rect(box.x, box.y, box.width, box.height)
+    for (let i = 0; i < coords.length; i += 3) ctx.rect(coords[i], coords[i + 1], wick, coords[i + 2])
     ctx.fill()
   }
 }

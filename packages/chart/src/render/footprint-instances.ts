@@ -17,6 +17,65 @@ export const GLYPHS = '0123456789.-+KM×/'
 /** 一个实例几个 float（跟 gpu/footprint-layer.ts 的 INSTANCE_FLOATS 一致）。 */
 export const FLOATS = 16
 
+/** O(1) 字符码到图集索引查表，避免高频 split/map/filter 数组分配。 */
+const GLYPH_LUT = new Int8Array(256).fill(-1)
+for (let i = 0; i < GLYPHS.length; i++) {
+  const code = GLYPHS.charCodeAt(i)
+  if (code < 256) GLYPH_LUT[code] = i
+}
+const GLYPH_SCRATCH = new Int8Array(32)
+const EMPTY_F32 = new Float32Array(0)
+
+/** 可复用 Float32Array 写入器：免去 JS number[] 装箱与 Float32Array.from 迭代复制。 */
+class FloatSink {
+  private buf = new Float32Array(FLOATS * 128)
+  private len = 0
+
+  reset() {
+    this.len = 0
+  }
+
+  push16(
+    v0: number, v1: number, v2: number, v3: number,
+    v4: number, v5: number, v6: number, v7: number,
+    v8: number, v9: number, v10: number, v11: number,
+    v12: number, v13: number, v14: number, v15: number,
+  ) {
+    const need = this.len + FLOATS
+    if (need > this.buf.length) {
+      const next = new Float32Array(Math.max(need, this.buf.length * 2))
+      next.set(this.buf.subarray(0, this.len))
+      this.buf = next
+    }
+    const at = this.len
+    const b = this.buf
+    b[at] = v0
+    b[at + 1] = v1
+    b[at + 2] = v2
+    b[at + 3] = v3
+    b[at + 4] = v4
+    b[at + 5] = v5
+    b[at + 6] = v6
+    b[at + 7] = v7
+    b[at + 8] = v8
+    b[at + 9] = v9
+    b[at + 10] = v10
+    b[at + 11] = v11
+    b[at + 12] = v12
+    b[at + 13] = v13
+    b[at + 14] = v14
+    b[at + 15] = v15
+    this.len = need
+  }
+
+  finish(): Float32Array {
+    return this.len === 0 ? EMPTY_F32 : this.buf.slice(0, this.len)
+  }
+}
+
+const cellSink = new FloatSink()
+const glyphSink = new FloatSink()
+
 export type Chunk = {
   /** 这根柱的格子实例与数字实例；序号槽（第 0 个 float）留空，装进窗口时再填。 */
   cells: Float32Array
@@ -92,10 +151,10 @@ export function buildChunk(
   const { tick, group, base } = config
   const footprint = barFootprint(bar, tick, group, options.imbalance, options.valueArea)
   if (!footprint || footprint.rows.price.length === 0)
-    return { cells: new Float32Array(0), glyphs: new Float32Array(0), plain: true }
+    return { cells: EMPTY_F32, glyphs: EMPTY_F32, plain: true }
   const { rows } = footprint
-  const cells: number[] = []
-  const glyphs: number[] = []
+  cellSink.reset()
+  glyphSink.reset()
   // 参考价：画面上最靠上的那条行边（正常是最高一行的上沿，倒置是最低一行的下沿）。
   const prices = rows.price
   const origin = config.inverted
@@ -115,8 +174,8 @@ export function buildChunk(
     color: string | null,
   ) => {
     if (!color || fraction <= 0) return
-    const [r, g, b, a] = parse(color)
-    cells.push(0, upper, lower, kind, start, reference, fraction, direction, r, g, b, a, origin, 0, 0, 0)
+    const c = parse(color)
+    cellSink.push16(0, upper, lower, kind, start, reference, fraction, direction, c[0], c[1], c[2], c[3], origin, 0, 0, 0)
   }
   const share = (value: number, max: number) => (max > 0 ? Math.min(1, Math.abs(value) / max) : 0)
 
@@ -124,7 +183,9 @@ export function buildChunk(
     const fill = cellFill(colors, layer, footprint)
     const { maxVolume, maxDelta, maxTrades, maxSide } = footprint
     for (let row = 0; row < rows.price.length; row++) {
-      const [upper, lower] = [top(rows.price[row]), bottom(rows.price[row])]
+      const price = rows.price[row]
+      const upper = top(price)
+      const lower = bottom(price)
       const delta = rows.buy[row] - rows.sell[row]
       switch (layer.mode) {
         case 'fullRow':
@@ -172,7 +233,8 @@ export function buildChunk(
       const id = `${start}|${item.side ?? 'full'}|${item.color}`
       if (seen.has(id)) continue
       seen.add(id)
-      const [upper, lower] = [top(start * tick), bottom(start * tick)]
+      const upper = top(start * tick)
+      const lower = bottom(start * tick)
       if (item.side === 'bid') cell(upper, lower, 0, START.left, BASE.floor, 1, 1, item.color)
       else if (item.side === 'ask') cell(upper, lower, 0, START.floor, BASE.restFloor, 1, 1, item.color)
       else cell(upper, lower, 0, START.left, BASE.width, 1, 1, item.color)
@@ -199,11 +261,11 @@ export function buildChunk(
       cell(top(rows.price[row]), bottom(rows.price[row]), 1, START.left, BASE.width, 1, 1, colors.line)
 
   if (config.text) {
-    number(frame, footprint, config, origin, glyphs, options.content, top, bottom)
+    number(frame, footprint, config, origin, glyphSink, options.content, top, bottom)
     if (options.additional && options.additional.content !== 'none')
-      number(frame, footprint, config, origin, glyphs, options.additional.content, top, bottom)
+      number(frame, footprint, config, origin, glyphSink, options.additional.content, top, bottom)
   }
-  return { cells: Float32Array.from(cells), glyphs: Float32Array.from(glyphs), plain: false }
+  return { cells: cellSink.finish(), glyphs: glyphSink.finish(), plain: false }
 }
 
 /** 一层的数字（照 render/footprint.ts 的 paintNumbers）。 */
@@ -212,7 +274,7 @@ function number(
   footprint: BarFootprint,
   config: BuildConfig,
   origin: number,
-  out: number[],
+  out: FloatSink,
   content: FootprintContent,
   top: (price: number) => number,
   bottom: (price: number) => number,
@@ -221,10 +283,13 @@ function number(
   const colors = frame.options.colors
   const strong = frame.options.footprint.imbalance?.bold === true
   const { rows, imbalance } = footprint
+  const advance = config.advance
   const signed = (value: number) => `${value > 0 ? '+' : ''}${formatVolume(value)}`
   const tone = (value: number) => (value > 0 ? colors.up : value < 0 ? colors.down : colors.text)
   for (let row = 0; row < rows.price.length; row++) {
-    const [upper, lower] = [top(rows.price[row]), bottom(rows.price[row])]
+    const price = rows.price[row]
+    const upper = top(price)
+    const lower = bottom(price)
     /** 一串字：anchor 0 柱中线 / 1 右边内缩；shift 是几个 gap；align 决定从哪边算起。 */
     const write = (
       value: string,
@@ -234,16 +299,24 @@ function number(
       color: string,
       heavy = false,
     ) => {
-      const indexes = value
-        .split('')
-        .map((char) => GLYPHS.indexOf(char))
-        .filter((at) => at >= 0)
-      const total = indexes.reduce((sum, at) => sum + config.advance[at], 0)
+      let count = 0
+      let total = 0
+      for (let i = 0; i < value.length && count < GLYPH_SCRATCH.length; i++) {
+        const code = value.charCodeAt(i)
+        const at = code < 256 ? GLYPH_LUT[code] : -1
+        if (at >= 0) {
+          GLYPH_SCRATCH[count++] = at
+          total += advance[at]
+        }
+      }
+      if (count === 0) return
       let offset = align === 'right' ? -total : align === 'center' ? -total / 2 : 0
-      const [r, g, b, a] = parse(color)
-      for (const at of indexes) {
-        out.push(0, upper, lower, at, anchor, shift, offset, heavy ? 1 : 0, r, g, b, a, origin, 0, 0, 0)
-        offset += config.advance[at]
+      const c = parse(color)
+      const bold = heavy ? 1 : 0
+      for (let i = 0; i < count; i++) {
+        const at = GLYPH_SCRATCH[i]
+        out.push16(0, upper, lower, at, anchor, shift, offset, bold, c[0], c[1], c[2], c[3], origin, 0, 0, 0)
+        offset += advance[at]
       }
     }
     const buy = rows.buy[row]

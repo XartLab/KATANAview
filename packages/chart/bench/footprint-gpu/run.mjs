@@ -30,6 +30,7 @@ const cases = (args.cases ?? '500x20,2000x40').split(',').map((name) => {
 const scenarios = (args.scenarios ?? 'pan,zoom,live').split(',')
 const dprs = (args.dprs ?? '1,1.75').split(',').map(Number)
 const rounds = Number(args.rounds ?? 5)
+const interleave = args.interleave !== 'false'
 const label = args.label ?? 'run'
 const capMs = Number(args.cap ?? 900) * 1000
 const port = Number(process.env.CHART_BENCH_PORT ?? 5331)
@@ -149,8 +150,10 @@ try {
     // --from=某次的结果.json：把它里面没出错的轮并进来（中途服务被杀、补跑几轮时用），新跑的轮从 --start-round 起编号。
     const results = args.from ? JSON.parse(readFileSync(args.from, 'utf8')).results.filter((r) => !r.error) : []
     const startRound = Number(args['start-round'] ?? 0)
-    for (let round = startRound; round < startRound + rounds; round++)
-      for (const arm of armNames)
+    for (let round = startRound; round < startRound + rounds; round++) {
+      // 遵循 benchmark-checklist Q5：奇数轮反转臂顺序，对冲热节流与后台抖动偏差。
+      const roundArms = interleave && round % 2 === 1 ? [...armNames].reverse() : armNames
+      for (const arm of roundArms)
         for (const dpr of dprs)
           for (const kase of cases) {
             const record = await runCell(arm, dpr, kase, round)
@@ -158,9 +161,10 @@ try {
             const first = record.rows[0]
             console.log(
               `轮${round} ${arm} dpr${dpr} ${kase.name}`,
-              record.error ? `出错：${record.error}` : `${first?.scenario} JS p50 ${first?.js.p50.toFixed(2)} ms`,
+              record.error ? `出错：${record.error}` : `${first?.scenario} JS p50 ${first?.js.p50.toFixed(2)} ms (max ${first?.js.max.toFixed(2)} ms)`,
             )
           }
+    }
     const table = []
     for (const scenario of scenarios)
       for (const dpr of dprs)
@@ -179,6 +183,7 @@ try {
               有效轮数: rows.length,
               'JS p50': +median(rows.map((r) => r.js.p50)).toFixed(2),
               'JS p95': +median(rows.map((r) => r.js.p95)).toFixed(2),
+              'JS max': +Math.max(...rows.map((r) => r.js.max)).toFixed(2),
               'JS>16.7': median(rows.map((r) => r.js.drops)),
               ...(gpu
                 ? {

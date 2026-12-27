@@ -19,6 +19,10 @@ const MIN_SIZE = 8
 /** 数字的左右间距、右对齐的内缩（CSS 像素）：跟 render/footprint.ts 的 gap、right 一样。 */
 const TEXT_GAP = 3
 const TEXT_INSET = 4
+/** 跨档位 LRU 保留的最近行高档数：来回缩放跨档直接命中缓存，免除 150-250 ms 全量重建。 */
+const MAX_TIER_CACHE = 4
+/** 窗口前后最多同步预构建的额外柱数（避免 2000 柱可视时一次同步建 6000 柱）。 */
+const MAX_SYNC_PAD_BARS = 256
 
 type Atlas = {
   key: string
@@ -27,11 +31,19 @@ type Atlas = {
   advance: number[]
 }
 
+type TierCache = {
+  base: number
+  hasGlyphs: boolean
+  chunks: Map<Bar, { key: string; chunk: Chunk }>
+}
+
 type Window = {
   from: number
   to: number
   bars: Bar[]
   key: string
+  hasGlyphs: boolean
+  cellsRef: ReadonlyMap<number, readonly MarkCell[]> | undefined
   cells: number
   glyphs: number
   tail: [number, number]
@@ -50,6 +62,7 @@ export class FootprintGpuHost {
   private state: 'idle' | 'loading' | 'ready' | 'failed' = 'idle'
   private gpu: FootprintGpu | null = null
   private atlas: Atlas | null = null
+  private tiers = new Map<string, TierCache>()
   private chunks = new Map<Bar, { key: string; chunk: Chunk }>()
   private window: Window | null = null
   private base = 0
@@ -61,6 +74,7 @@ export class FootprintGpuHost {
   /** 网页字体载完、画法参数全变：图集与实例都作废。 */
   reset() {
     this.atlas = null
+    this.tiers.clear()
     this.chunks.clear()
     this.window = null
   }
@@ -129,36 +143,64 @@ export class FootprintGpuHost {
       text: shape.text,
       advance: atlas.advance,
     }
-    const key = JSON.stringify([
+    // 结构缓存键不包含 shape.text：缩小隐藏文字时直接切换 glyphMesh.visible，不销毁已建好的格子实例。
+    const fpOpt = frame.options.footprint
+    const cOpt = frame.options.colors
+    const key = [
       shape.group,
       shape.tick,
-      shape.text,
-      config.inverted,
+      config.inverted ? 1 : 0,
       dpr,
       atlas.key,
-      frame.options.footprint,
-      frame.options.colors.up,
-      frame.options.colors.down,
-      frame.options.colors.text,
-      frame.options.colors.textMuted,
-      frame.options.colors.line,
-    ])
+      fpOpt.mode,
+      fpOpt.content,
+      fpOpt.borders ? 1 : 0,
+      fpOpt.poc ? 1 : 0,
+      fpOpt.valueArea ?? '',
+      fpOpt.imbalance?.ratio ?? '',
+      fpOpt.imbalance?.minVolume ?? '',
+      fpOpt.imbalance?.bold ? 1 : 0,
+      fpOpt.additional ? `${fpOpt.additional.mode}:${fpOpt.additional.content}` : '',
+      cOpt.up,
+      cOpt.down,
+      cOpt.text,
+      cOpt.textMuted,
+      cOpt.line,
+    ].join('|')
     const started = performance.now()
     let built = false
     let win = this.window
-    if (!win || win.key !== key) {
-      this.base = reference
-      config.base = reference
-      this.chunks.clear()
+    // 仅当新窗口需要显示文字、且当前档位缓存此前是在无文字状态构建时才升级该档位缓存。
+    const needGlyphUpgrade = Boolean(win && win.key === key && shape.text && !win.hasGlyphs)
+    if (!win || win.key !== key || needGlyphUpgrade) {
+      let tier = this.tiers.get(key)
+      if (tier && (!shape.text || tier.hasGlyphs)) {
+        // 命中历史档位 LRU 缓存：刷新位置并沿用该档位的 base，避免跨档来回缩放重算全部柱块。
+        this.tiers.delete(key)
+        this.tiers.set(key, tier)
+        this.base = tier.base
+        config.base = tier.base
+        this.chunks = tier.chunks
+      } else {
+        this.base = reference
+        config.base = reference
+        tier = { base: reference, hasGlyphs: shape.text, chunks: new Map() }
+        this.tiers.set(key, tier)
+        while (this.tiers.size > MAX_TIER_CACHE) {
+          const oldest = this.tiers.keys().next().value
+          if (oldest !== undefined) this.tiers.delete(oldest)
+        }
+        this.chunks = tier.chunks
+      }
       win = null
     }
     const last = frame.bars.length - 1
-    // 指标的价位格子按柱序号分、随指标重算变：有的时候每帧重装（柱块按「柱对象 + 格子」缓存，只建变了的）。
-    const marked = cells !== undefined && cells.size > 0
-    if (win && (marked || extent.from < win.from || extent.to > win.to || !this.sameBars(win, frame.bars))) {
+    // 仅当 marks.cells 引用变更（且非空）或从有变无时触发重装，避免静态标记下每帧全窗重算。
+    const markedChanged = cells !== win?.cellsRef && ((cells !== undefined && cells.size > 0) || (win?.cellsRef !== undefined && win.cellsRef.size > 0))
+    if (win && (markedChanged || extent.from < win.from || extent.to > win.to || !this.sameBars(win, frame.bars))) {
       // 只有末尾那根换了（实时）：重写末尾；别的情况整窗重装。
       if (
-        !marked &&
+        !markedChanged &&
         extent.from >= win.from &&
         extent.to <= win.to &&
         win.to === last &&
@@ -172,6 +214,7 @@ export class FootprintGpuHost {
       win = this.assemble(frame, extent, config, cells, key)
       built = true
     }
+    this.gpu.layer.setTextVisible(shape.text)
     if (built) {
       this.stats.builds++
       this.stats.lastBuildMs = performance.now() - started
@@ -243,6 +286,7 @@ export class FootprintGpuHost {
     // 步进量自最大字号，其余字号按比例缩（跟图集里每格的字同一套字体与大小）。
     this.atlas = { key, minSize, levels, advance: advance.map((width) => width / (maxSize * dpr)) }
     // 图集换了，带字的实例（步进）作废。
+    this.tiers.clear()
     this.chunks.clear()
     this.window = null
     return this.atlas
@@ -277,8 +321,9 @@ export class FootprintGpuHost {
     key: string,
   ): Window {
     const span = Math.max(extent.to - extent.from + 1, 16)
-    const from = Math.max(0, extent.from - span)
-    const to = Math.min(frame.bars.length - 1, extent.to + span)
+    const pad = Math.min(span, MAX_SYNC_PAD_BARS)
+    const from = Math.max(0, extent.from - pad)
+    const to = Math.min(frame.bars.length - 1, extent.to + pad)
     const list: Chunk[] = []
     const keep = new Map<Bar, { key: string; chunk: Chunk }>()
     let cellCount = 0
@@ -292,6 +337,11 @@ export class FootprintGpuHost {
       glyphCount += chunk.glyphs.length / FLOATS
     }
     this.chunks = keep
+    const activeTier = this.tiers.get(key)
+    if (activeTier) {
+      activeTier.chunks = keep
+      activeTier.hasGlyphs = activeTier.hasGlyphs || config.text
+    }
     const { layer } = this.gpu!
     const cellBuffer = layer.reserveCells(cellCount)
     const glyphBuffer = layer.reserveGlyphs(glyphCount)
@@ -310,6 +360,8 @@ export class FootprintGpuHost {
       to,
       bars: frame.bars.slice(from, to + 1),
       key,
+      hasGlyphs: activeTier?.hasGlyphs ?? config.text,
+      cellsRef: cells,
       cells: cellAt,
       glyphs: glyphAt,
       tail,
