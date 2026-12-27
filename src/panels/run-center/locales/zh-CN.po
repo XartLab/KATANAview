@@ -1030,6 +1030,10 @@ msgstr "你停下了这次运行"
 msgid "例：核对仓位"
 msgstr "例：核对仓位"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "例外单读不到"
+msgstr "例外单读不到"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "保存"
 msgstr "保存"
@@ -2012,6 +2016,10 @@ msgstr "回撤线算不出，{0}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "回撤线锁着：恢复后仍只许减仓，要加仓先解锁。"
 msgstr "回撤线锁着：恢复后仍只许减仓，要加仓先解锁。"
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：例外单读不到，有没有停着不知道"
+msgstr "回撤闸：例外单读不到，有没有停着不知道"
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "回撤闸：已停止加仓（减仓和止损照常）"
@@ -4687,6 +4695,10 @@ msgstr "现在"
 #: src/panels/run-center/EstopReport.tsx
 msgid "现在是锁着的"
 msgstr "现在是锁着的"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "现在有哪些单子挡着开仓不知道。"
+msgstr "现在有哪些单子挡着开仓不知道。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "现在连亏 {losses} 笔"

@@ -3,6 +3,8 @@ import { useLingui } from '@lingui/react/macro'
 import { type EngineException } from '@katanaview/market/wire/engine'
 
 export const isDrawdownStop = (row: EngineException) => row.kind === 'account_drawdown_stop'
+/** 例外单队列文件读不出时引擎只发这一行：有哪些单子挡着开仓不知道，不是「没有」。 */
+export const isQueueUnreadable = (row: EngineException) => row.kind === 'exception_queue_unreadable'
 
 /** 一张例外单写给人看的部分，话和数照引擎给的写；读不到的百分数照实说，不推算。 */
 export function ExceptionFacts({ row }: { row: EngineException }) {
@@ -28,6 +30,17 @@ export function ExceptionFacts({ row }: { row: EngineException }) {
         : row.action === 'auto'
           ? t`不用点，引擎确认恢复后自己关：${todo}`
           : t`要做：${todo}`
+  // 它的 market 是 "*"、账户是节点的账户号，都说明不了哪张单子，标题里不写。
+  if (isQueueUnreadable(row))
+    return (
+      <>
+        <p className="kc-run-note is-danger" role="alert">
+          <strong>{t`例外单读不到`}</strong> {t`现在有哪些单子挡着开仓不知道。`}
+        </p>
+        <p>{row.why}</p>
+        {todo && <p>{t`要做：${todo}`}</p>}
+      </>
+    )
   return (
     <>
       <strong>{`${title} · ${where}`}</strong>
