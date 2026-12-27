@@ -2096,6 +2096,7 @@ export function createConsoleController(
         if (!result.ok) return fail(result.message)
         writeLibrary(storage, library, result.list)
         applyPrefs({ ...store.state.prefs, scripts: result.list })
+        if (result.removed) return { ok: true, removed: result.removed }
         return result.id ? { ok: true, id: result.id } : ok()
       }),
     /** 我的工具（#445）的唯一修改入口：复制自内置工具或另一份我的工具、改名、改参数、删；复制的结果 id 是新工具。 */

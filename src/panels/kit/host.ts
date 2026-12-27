@@ -32,7 +32,7 @@ import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } 
 import type { TargetAction, TargetPortfolio } from './order/targets'
 import type { Watchlist, WatchlistAction } from './symbol/watchlists'
 import type { Screen, ScreenAction } from './screens'
-import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
+import type { RemovedScript, SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
 import type { LedgerOutcome } from '../../ledger/outcome'
 import type { BriefBook } from '../../analysis/brief/book'
@@ -182,7 +182,7 @@ export type PanelHost = {
   saveReplayTemplate: (template: ReplayTemplate) => ActionResult
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
-  scriptLibraryAction: (action: ScriptLibraryAction) => Promise<ActionResult>
+  scriptLibraryAction: (action: ScriptLibraryAction) => Promise<ActionResult & { removed?: RemovedScript }>
   saveStrategyLayer: (
     chart: PanelInstance,
     id: string,

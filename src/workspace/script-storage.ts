@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { decodeSavedScripts, type SavedScript } from '../analysis/script/library'
+import { decodeSavedScripts, type RemovedScript, type SavedScript } from '../analysis/script/library'
 import type { ActionResult } from '../panels/kit/types'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { pinnedSources, scriptSources, type Sources } from './script-archive'
@@ -55,7 +55,8 @@ export function stageScript(
 }
 
 /** 获取锁后才读取库。测试和非浏览器内存端在同一事件循环内同步完成一次读改写。 */
-export async function editLibrary(write: () => ActionResult): Promise<ActionResult> {
+type LibraryResult = ActionResult & { removed?: RemovedScript }
+export async function editLibrary(write: () => LibraryResult): Promise<LibraryResult> {
   try {
     if (globalThis.navigator?.locks) return await navigator.locks.request(SCRIPT_STORAGE_KEY, async () => write())
     if (typeof window === 'undefined') return await Promise.resolve().then(write)

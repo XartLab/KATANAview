@@ -14,11 +14,14 @@ export type ScriptLibraryAction =
   | { type: 'create'; name: string; script: string; language?: 'pine' }
   | { type: 'edit'; id: string; script: string; previous: string }
   | { type: 'rename'; id: string; name: string }
-  | { type: 'remove'; id: string; previous?: SavedScript }
+  | { type: 'remove'; id: string }
   /** 撤销删除（#724「我的」的「已删除 · 撤销」）：把删掉的那份原样（同一个 id）放回第 index 位。 */
   | { type: 'restore'; saved: SavedScript; index: number }
 
-export type ScriptLibraryResult = { ok: true; list: SavedScript[]; id?: string } | { ok: false; message: string }
+export type RemovedScript = { saved: SavedScript; index: number }
+export type ScriptLibraryResult =
+  | { ok: true; list: SavedScript[]; id?: string; removed?: RemovedScript }
+  | { ok: false; message: string }
 
 export const MAX_SAVED_SCRIPTS = 100
 export const MAX_SCRIPT_NAME = 60
@@ -74,11 +77,9 @@ export function applyScriptLibraryAction(
   newId: () => string,
 ): ScriptLibraryResult {
   if (action.type === 'remove') {
-    const file = list.find((item) => item.id === action.id)
-    if (action.previous && file && (action.previous.script !== file.script || action.previous.name !== file.name))
-      return { ok: false, message: t`脚本已在别处修改，请先导出当前内容` }
-    if (!file) return { ok: false, message: t`没有这个脚本` }
-    return { ok: true, list: list.filter((item) => item.id !== action.id) }
+    const index = list.findIndex((item) => item.id === action.id)
+    if (index === -1) return { ok: false, message: t`没有这个脚本` }
+    return { ok: true, list: list.toSpliced(index, 1), removed: { saved: list[index], index } }
   }
   if (action.type === 'restore') {
     const [saved] = decodeSavedScripts([action.saved])

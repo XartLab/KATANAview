@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Check, Pencil, Play, Trash2, X } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import { SCRIPT_REF } from '../../analysis/script/definition'
-import type { SavedScript } from '../../analysis/script/library'
+import { removeScript } from '../../panels/kit/ScriptImports'
 import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
@@ -115,13 +115,13 @@ export function MyStuff({
 
   const remove = async (row: MyStuffRow) => {
     setEditing(null)
-    const undone = t`已恢复「${row.name}」`
+    let name = row.name
     let undo: (() => ActionResult | Promise<ActionResult>) | null = null
     if (tab === 'scripts') {
-      const index = scripts.findIndex((item) => item.id === row.key)
-      const saved: SavedScript | undefined = scripts[index]
-      if (saved && report(await controller.scriptLibraryAction({ type: 'remove', id: saved.id }), ''))
-        undo = () => controller.scriptLibraryAction({ type: 'restore', saved, index })
+      const deleted = await removeScript(controller, row.key)
+      if (!deleted.ok) return report(deleted, '')
+      name = deleted.saved.name
+      undo = deleted.undo
     } else if (tab === 'templates') {
       const deleted = chartId
         ? deleteChartTemplate(controller, chartId, row.key)
@@ -143,11 +143,11 @@ export function MyStuff({
     const restore = undo
     setNote(null)
     setRemoved({
-      name: row.name,
+      name,
       undo: async () => {
         const result = await restore()
         if (result.ok) setRemoved(null)
-        report(result.ok ? { ok: true } : result, undone)
+        report(result.ok ? { ok: true } : result, t`已恢复「${name}」`)
         return result
       },
     })

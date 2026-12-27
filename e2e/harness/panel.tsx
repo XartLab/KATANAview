@@ -629,6 +629,7 @@ const host: PanelHost = {
     const result = applyScriptLibraryAction(store.state.prefs.scripts, action, () => `s-${++savedScripts}`)
     if (!result.ok) return result
     setPrefs({ scripts: result.list })
+    if (result.removed) return { ok: true, removed: result.removed }
     return result.id ? { ok: true, id: result.id } : { ok: true }
   },
   myToolAction: (action) => {

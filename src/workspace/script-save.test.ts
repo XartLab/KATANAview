@@ -2,6 +2,7 @@
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { removeScript } from '../panels/kit/ScriptImports'
 import type { ActionResult } from '../panels/kit/types'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -41,4 +42,18 @@ it('两窗交错写同一版本，保留原稿和后写者的冲突副本', asyn
   ])
   expect(result?.ok && result.id).toBe(saved[1].id)
   expect(saved[1].id).not.toBe(original.id)
+})
+
+it('另一窗口先保存，撤销删除恢复删除瞬间的版本和名称', async () => {
+  const { load, original } = library()
+  const writer = load()
+  const stale = load()
+  const saved = stale.store.state.prefs.scripts[0]
+  await writer.scriptLibraryAction({ type: 'edit', id: original.id, previous: 'O', script: 'A' })
+  await writer.scriptLibraryAction({ type: 'rename', id: original.id, name: '最新' })
+  const removed = await removeScript(stale, saved.id)
+  if (!removed.ok) throw new Error(removed.message)
+  expect(load().store.state.prefs.scripts).toEqual([])
+  await removed.undo()
+  expect(load().store.state.prefs.scripts).toEqual(writer.store.state.prefs.scripts)
 })
