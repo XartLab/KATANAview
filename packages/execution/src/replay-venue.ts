@@ -159,6 +159,8 @@ export type ReplayVenueDeps = {
     instrument: string
     side: Side
     qty: string
+    /** 同一批里还没轮到补检的、刚被撤的：都没占到钱，补检这一张时不算。 */
+    without: readonly string[]
   }) => string | null
   /**
    * 模拟盘（#1108）：同一套撮合接在实时行情上。没有「段」：账户来源是 paper，服务时钟就是时间；规则（A 股的 T+1、涨跌停、封板排队）由服务交进来。
@@ -382,6 +384,7 @@ export function createReplayVenue({
 
   /** 带 fillCheck 的委托在第一次撮合前补检保证金（下单时没价没法预检的市价单），不够就撤；返回留下的。 */
   function guarded(accountId: string, instrument: string, all: Slot[], time: number, touched: Set<Slot>) {
+    const without = new Set(all.filter((slot) => slot.fillCheck).map((slot) => slot.order.id))
     return all.filter((slot) => {
       if (!slot.fillCheck) return true
       slot.fillCheck = false
@@ -391,8 +394,12 @@ export function createReplayVenue({
         instrument,
         side: slot.order.side,
         qty: canon(remaining(slot.order)),
+        without: [...without],
       })
-      if (!why) return true
+      if (!why) {
+        without.delete(slot.order.id)
+        return true
+      }
       end(slot, 'canceled', time, why)
       touched.add(slot)
       return false

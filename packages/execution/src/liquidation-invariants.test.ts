@@ -223,6 +223,45 @@ describe('全仓平光还欠钱：平台补到 0，单独记一笔', () => {
     expect(balanceOf(env).toNumber()).toBe(100)
   })
 
+  it.each([
+    [
+      ['sell', '30'],
+      ['buy', '1'],
+    ],
+    [
+      ['buy', '1'],
+      ['sell', '30'],
+    ],
+  ] as const)('无报价时一买一卖两张市价单，钱不够的撤，够的照常成交：%j %j', async (first, second) => {
+    const env = await setupPaper('1000')
+    env.place(BTC, first[0], first[1])
+    env.place(BTC, second[0], second[1])
+    env.print(BTC, 1000)
+    expect(netOf(env, BTC)).toBe('1')
+    expect(balanceOf(env).toNumber()).toBe(999.5)
+  })
+
+  it('无报价时两张同向市价单各自够、合起来不够：只成交先下的', async () => {
+    const env = await setupPaper('1000')
+    env.place(BTC, 'buy', '15')
+    env.place(BTC, 'buy', '15')
+    env.print(BTC, 1000)
+    expect(netOf(env, BTC)).toBe('15')
+  })
+
+  it('逐仓反手：平仓亏掉以后锁不住新仓的保证金，只平旧仓', async () => {
+    // 多 30@1000 反手卖 75@960：平仓亏 1200 加手续费 14.4，剩约 1770；新开 45 份要锁 2160
+    const env = await setupPaper('3000')
+    env.gateway.setMarginMode(env.account, BTC, 'isolated', 'ui')
+    env.place(BTC, 'buy', '30')
+    env.print(BTC, 1000)
+    env.place(BTC, 'sell', '75')
+    env.print(BTC, 960)
+    expect(netOf(env, BTC)).toBe('0')
+    expect(env.orders().at(-1)).toMatchObject({ state: 'canceled', filledQty: '30' })
+    expect(balanceOf(env).toNumber()).toBeCloseTo(3000 - 15 - 1200 - 14.4, 8)
+  })
+
   it('反手平空后只剩 0.1098，付不起反开一份的手续费，只平旧仓', async () => {
     const env = await setupPaper('1000')
     env.place(BTC, 'sell', '19')
@@ -307,67 +346,71 @@ describe('平仓、成交以后撤挂单：只有真押不起才撤', () => {
 })
 
 describe('随机', () => {
-  it('多空、逐仓全仓、分档、止损、跳空、旧价混着来', async () => {
-    let seed = 43
-    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
-    const count = { cross: 0, isolated: 0, partial: 0, capped: 0, stop: 0, stale: 0, full: 0 }
-    for (let round = 0; round < 400; round += 1) {
-      const cash = String(4000 + random(8000))
-      const env = await setupPaper(cash, {}, round % 2 ? TIERS : undefined)
-      const isolated = [BTC, ETH].filter((ref) => {
-        const mode = random(2) ? ('isolated' as const) : ('cross' as const)
-        env.gateway.setMarginMode(env.account, ref, mode, 'ui')
-        return mode === 'isolated'
-      })
-      const price = { [BTC]: 1000, [ETH]: 1000 } as Record<string, number>
-      env.gateway.place(env.request(BTC, random(2) ? 'buy' : 'sell', String(45 + random(40))), 'ui')
-      for (const ref of [BTC, ETH]) env.print(ref, 1000)
-      for (let step = 0; step < 40; step += 1) {
-        const ref = [BTC, ETH][random(2)]!
-        const side = random(2) ? ('buy' as const) : ('sell' as const)
-        const held = Number(netOf(env, ref))
-        const action = random(13)
-        if (action < 2) env.gateway.place(env.request(ref, side, String(1 + random(120))), 'ui')
-        else if (action === 2)
-          env.gateway.place(env.request(ref, side, String(1 + random(30)), String(900 + random(200))), 'ui')
-        else if (action === 3 && held !== 0) {
-          const stopLoss = String(Math.round(price[ref]! * (1 - Math.sign(held) * (0.005 + random(60) / 1000))))
-          env.gateway.setProtection(env.account, ref, { stopLoss }, 'ui')
-        } else if (action === 4 && held !== 0)
-          env.gateway.place(
-            env.request(ref, held > 0 ? 'sell' : 'buy', String(Math.max(1, Math.floor(Math.abs(held) / 2)))),
-            'ui',
-          )
-        else if (action === 5) {
-          // 不算数的价，跳得再远也不触发
-          const before = forced(env).length
-          env.print(ref, 700 + random(600), {}, { reference: true, oldTrades: true, unjudged: true })
-          expect(forced(env)).toHaveLength(before)
-          count.stale += 1
-        } else if (action === 6) {
-          // 最新价插一根针，标记价没动
-          env.print(ref, price[ref]! + random(240) - 120, {}, { mark: price[ref]! })
-        } else {
-          price[ref] = random(8) === 0 ? 850 + random(300) : price[ref]! + random(41) - 20
-          env.print(ref, price[ref]!, {}, { mark: price[ref]! + random(7) - 3 })
+  it.each([43, 99])(
+    '多空、逐仓全仓、分档、止损、跳空、旧价混着来（种子 %i）',
+    async (start) => {
+      let seed = start
+      const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+      const count = { cross: 0, isolated: 0, partial: 0, capped: 0, stop: 0, stale: 0, full: 0 }
+      for (let round = 0; round < 400; round += 1) {
+        const cash = String(4000 + random(8000))
+        const env = await setupPaper(cash, {}, round % 2 ? TIERS : undefined)
+        const isolated = [BTC, ETH].filter((ref) => {
+          const mode = random(2) ? ('isolated' as const) : ('cross' as const)
+          env.gateway.setMarginMode(env.account, ref, mode, 'ui')
+          return mode === 'isolated'
+        })
+        const price = { [BTC]: 1000, [ETH]: 1000 } as Record<string, number>
+        env.gateway.place(env.request(BTC, random(2) ? 'buy' : 'sell', String(45 + random(40))), 'ui')
+        for (const ref of [BTC, ETH]) env.print(ref, 1000)
+        for (let step = 0; step < 40; step += 1) {
+          const ref = [BTC, ETH][random(2)]!
+          const side = random(2) ? ('buy' as const) : ('sell' as const)
+          const held = Number(netOf(env, ref))
+          const action = random(13)
+          if (action < 2) env.gateway.place(env.request(ref, side, String(1 + random(120))), 'ui')
+          else if (action === 2)
+            env.gateway.place(env.request(ref, side, String(1 + random(30)), String(900 + random(200))), 'ui')
+          else if (action === 3 && held !== 0) {
+            const stopLoss = String(Math.round(price[ref]! * (1 - Math.sign(held) * (0.005 + random(60) / 1000))))
+            env.gateway.setProtection(env.account, ref, { stopLoss }, 'ui')
+          } else if (action === 4 && held !== 0)
+            env.gateway.place(
+              env.request(ref, held > 0 ? 'sell' : 'buy', String(Math.max(1, Math.floor(Math.abs(held) / 2)))),
+              'ui',
+            )
+          else if (action === 5) {
+            // 不算数的价，跳得再远也不触发
+            const before = forced(env).length
+            env.print(ref, 700 + random(600), {}, { reference: true, oldTrades: true, unjudged: true })
+            expect(forced(env)).toHaveLength(before)
+            count.stale += 1
+          } else if (action === 6) {
+            // 最新价插一根针，标记价没动
+            env.print(ref, price[ref]! + random(240) - 120, {}, { mark: price[ref]! })
+          } else {
+            price[ref] = random(8) === 0 ? 850 + random(300) : price[ref]! + random(41) - 20
+            env.print(ref, price[ref]!, {}, { mark: price[ref]! + random(7) - 3 })
+          }
+          if ([BTC, ETH].every((item) => isolated.includes(item) || netOf(env, item) === '0'))
+            expect(balanceOf(env).toNumber()).toBeGreaterThanOrEqual(-1e-6)
         }
-        if ([BTC, ETH].every((item) => isolated.includes(item) || netOf(env, item) === '0'))
-          expect(balanceOf(env).toNumber()).toBeGreaterThanOrEqual(-1e-6)
+        if (audit(env, cash, isolated) > 0.99) count.full += 1
+        for (const order of forced(env)) {
+          count[isolated.includes(order.instrument) ? 'isolated' : 'cross'] += 1
+          if (order.liquidation!.partial) count.partial += 1
+        }
+        for (const trade of env.trades()) {
+          const order = env.orders().find((item) => item.id === trade.orderId)
+          expect(trade.pricing?.basis === 'liquidation').toBe(!!order?.liquidation)
+          if (trade.pricing?.basis === 'last' && trade.price !== trade.pricing.raw) count.capped += 1
+          if (order?.type === 'stop') count.stop += 1
+        }
       }
-      if (audit(env, cash, isolated) > 0.99) count.full += 1
-      for (const order of forced(env)) {
-        count[isolated.includes(order.instrument) ? 'isolated' : 'cross'] += 1
-        if (order.liquidation!.partial) count.partial += 1
-      }
-      for (const trade of env.trades()) {
-        const order = env.orders().find((item) => item.id === trade.orderId)
-        expect(trade.pricing?.basis === 'liquidation').toBe(!!order?.liquidation)
-        if (trade.pricing?.basis === 'last' && trade.price !== trade.pricing.raw) count.capped += 1
-        if (order?.type === 'stop') count.stop += 1
-      }
-    }
-    expect(Object.entries(count).filter(([, value]) => value <= 5)).toEqual([])
-  }, 120_000)
+      expect(Object.entries(count).filter(([, value]) => value <= 5)).toEqual([])
+    },
+    120_000,
+  )
   it('两个品种两边都挂着单，成交、平仓、跳空混着来：撤掉的都是真押不起的，留着的都押得起，平光不欠钱', async () => {
     let seed = 97
     const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
