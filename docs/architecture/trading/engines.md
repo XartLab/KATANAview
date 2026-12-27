@@ -121,7 +121,7 @@
   - `maxConsecutiveLosses` / `lossPauseMinutes`（`max_consecutive_losses` / `loss_pause_minutes`）：连亏几笔、暂停几分钟，正整数，两项一起设、一起撤。
   - `maxHoldMinutes`（`max_hold_minutes`）：最长持仓分钟数，正整数。
   - `takeProfitSteps`（`take_profit_steps`）：分批止盈，写成 `盈利比例:卖出比例,…`，大小和顺序由引擎判。
-  - 改限额时传 `null` 是撤掉，不带是不改。快照的 `limits` 里没有某个键，就是引擎不认识它：旧引擎会把 `create` 里不认识的键丢掉，所以界面不给填。
+  - 改限额时传 `null` 是撤掉，不带是不改。快照实例的 `own_limits` 里没有某个键，就是引擎不认识它：旧引擎会把 `create` 里不认识的键丢掉，所以界面不给填。
 - **启动时回撤线要明确选：** 填一个数，或者选「不设」（不带 `drawdownStop`）。快照不带 `engine.locks` 的旧引擎不认识回撤线：启动窗口写明这次没有回撤线；服务收到带回撤线的启动也直接拒（`limits_unsupported`），不发指令。
 - **快照：** `instances[].own_limits` 是实例自己的上限，`limits_pending` 是等确认的放宽，`drawdown`（`stop`、`currency`、`peak_pnl`、`pnl`、`tripped`、`reason`）是回撤线现状；界面上的「当前回撤」是 `peak_pnl - pnl`。`strategies[].limits` 是生效值、`places_stop` 是挂不挂止损。`drawdown` 是 `null` 或没有 `stop` 写「没有回撤线」，不带 `drawdown` 这个键的旧引擎写「引擎版本旧，不支持回撤线」。
 - **到线：** 引擎让本实例只许减仓、撤掉没成交的加仓单，实例状态不变；锁记在盘上，引擎重启照样拦，要在 `engine.locks` 里人工解（`lock.release`）。有仓位缺价、算不出盈亏时同样只许减仓（`tripped` 是 false，`reason` 写原因），价格回来自己解。

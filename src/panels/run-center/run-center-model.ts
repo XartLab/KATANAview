@@ -947,10 +947,10 @@ export const noLineText = (accountStop: string | null): string =>
 /** 改限额时选「不设」回撤线的后果。 */
 export const noLineDropText = (): string => t`不设回撤线：这个策略亏损再大也不会因回撤而暂停。`
 
-/** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。 */
+/** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。已停止加仓时闸仍在管，缺项不算。 */
 export const accountStopOf = (
-  gate: { stopPct: string | null; missing: readonly string[] } | undefined,
-): string | null => (gate && gate.missing.length === 0 ? gate.stopPct : null)
+  gate: { stopPct: string | null; missing: readonly string[]; status?: string | undefined } | undefined,
+): string | null => (gate && (gate.missing.length === 0 || gate.status === 'stopped') ? gate.stopPct : null)
 
 /** 到线会怎样。引擎只许减仓、撤加仓单；撤单那一步本机服务另外叫一次暂停兜着。 */
 export const drawdownHelp = (): string =>

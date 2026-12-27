@@ -44,6 +44,7 @@ import {
   type EngineStopResult,
   type EngineSnapshot,
   type EngineView,
+  shownInstanceState,
 } from '@katanaview/market/wire/engine'
 import {
   ENGINE_ORDER_FRAMES,
@@ -617,7 +618,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           account: found.account,
           // 回撤到线的对网关说 risk_paused
           // 账户还没报：不知道它有没有被叫停过，网关只放行减仓和撤单
-          state: !records.known() ? 'no_account' : found.drawdown?.tripped ? 'risk_paused' : found.state,
+          state: !records.known() ? 'no_account' : shownInstanceState(found),
           // 单笔与持仓名义上限和回撤线由引擎自己查（instance.limits）。
           limits: null,
         }

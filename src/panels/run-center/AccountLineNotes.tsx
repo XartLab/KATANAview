@@ -43,24 +43,17 @@ export function AccountLineNotes({
         <p className="kc-run-note-inline is-warn">
           {t`账户总回撤线（${stopAt}%）已经到了：引擎停止加仓，减仓和止损照常。`}
         </p>
-      ) : account.kind === 'idle' ? (
-        <div className="kc-run-note-inline is-warn">
-          <p>{t`账户配了总回撤线（回撤 ${stopAt}% 停止加仓），眼下没在起作用。引擎给的原因：`}</p>
-          {account.reasons.map((reason) => (
-            <p key={reason}>{reason}</p>
-          ))}
-        </div>
       ) : account.kind === 'on' ? (
         <p className="kc-run-note-inline">
           {warnAt === null
             ? t`账户总回撤线（总上限）：回撤 ${stopAt}% 停止加仓。实例的线是第二道。`
             : t`账户总回撤线（总上限）：回撤 ${warnAt}% 警戒、${stopAt}% 停止加仓。实例的线是第二道。`}
         </p>
-      ) : account.kind === 'off' ? (
+      ) : account.kind === 'off' || account.kind === 'idle' ? (
         <div className="kc-run-note-inline is-warn">
           <p>
-            {gate?.stopPct != null
-              ? t`账户总回撤线设了，但眼下没在起作用。引擎给的原因：`
+            {account.kind === 'idle'
+              ? t`账户配了总回撤线（回撤 ${stopAt}% 停止加仓），眼下没在起作用。引擎给的原因：`
               : t`账户没有总回撤线。引擎给的原因：`}
           </p>
           {account.reasons.map((reason) => {

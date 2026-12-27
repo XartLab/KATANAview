@@ -13,6 +13,7 @@ import { PreviewEstimate } from './PreviewEstimate'
 import {
   capDraftOf,
   accountLine,
+  accountStopOf,
   changedCaps,
   equityShare,
   lineSum,
@@ -410,6 +411,8 @@ describe('启动时的回撤线', () => {
     const stopped = { kind: 'on', warnPct: '10', stopPct: '15', stopped: true }
     expect(accountLine(gate({ status: 'stopped' }))).toEqual(stopped)
     expect(accountLine(gate({ status: 'stopped', missing: ['没权益'] }))).toEqual(stopped)
+    expect(accountStopOf(gate({ status: 'stopped', missing: ['没权益'] }))).toBe('15')
+    expect(accountStopOf(gate({ status: 'unknown', missing: ['没权益'] }))).toBeNull()
     expect(accountLine(undefined)).toEqual({ kind: 'unknown' })
     expect(accountLine(gate({ status: 'unknown' }))).toEqual({ kind: 'unknown' })
     expect(accountLine(gate({ status: undefined }))).toEqual({ kind: 'unknown' })
