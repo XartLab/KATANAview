@@ -74,7 +74,7 @@ pnpm --filter @katanaview/pine-wasm build:wasm
 
 ## 量出来的数（2026-11-19，云端 2 核，Node 22，rustc 1.97.0）
 
-- 体积：1,515,837 字节（`opt-level = "s"`、LTO、去符号）；gzip -9 后 498,927 字节。
+- 体积：1,851,930 字节（`opt-level = 3`、LTO、去符号）；gzip -9 后 621,666 字节。比 `"s"` 大约两成，常用脚本快两到四成，结果逐字节相同（2026-12-28 实测）。
 - `ta.rsi(close, 14)` 加 `ta.ema(close, 21)`，5000 根：第一次 118 ms，之后 10 次的中位数 35.9 ms（含把输出译成 JSON 交回）。
 - 自带的 20 个指标，5000 根，10 次的中位数：最快 ATR 37.9 ms，最慢均线带 144 ms，一目均衡表 132 ms，MACD 80 ms，其余在 45 到 126 ms 之间。
 - 均线交叉策略（`strategy.entry` / `strategy.close`），5000 根：65.7 ms（第一版导出时量的）。
