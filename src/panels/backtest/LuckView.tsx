@@ -15,7 +15,7 @@ import { TrialPlot } from './TrialPlot'
 import { useMonteCarlo } from './use-monte-carlo'
 import '../../styles/backtest-trial.css'
 
-// 「运气与月度」页。上：照 NinjaTrader 8 的 Monte Carlo Simulation（有放回抽样，参数、横轴「低于该值的模拟占几成」都照它）。
+// 「运气与月度」页。上：照 NinjaTrader 8 的 Monte Carlo Simulation，横轴是分位位置，悬停显示实际比例。
 // 下：照 pyfolio 的 plot_monthly_returns_heatmap（年 × 月，格内百分数一位，以 0 为中心，没有色条）。口径见 packages/market 里两个文件的头注释。
 // 官方帮助页没写模拟次数默认值，这里 1000（用户指定）。
 

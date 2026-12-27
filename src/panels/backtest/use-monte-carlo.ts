@@ -2,8 +2,7 @@
 import { mcCurve, mcMerge, mcSlice, mcSlices, MC_SEED, type McStatistic } from '@katanaview/market/backtest-monte-carlo'
 import { useEffect, useState } from 'react'
 
-// 一片（mcSliceSize 次，抽样总数不超过 MC_DRAWS，单片约 1ms）之间让出主线程：一帧里最多算这么久再交还，
-// 最坏一次占用是预算加一片，远低于 50ms；笔数极大时一片只剩 1 次模拟，不能再切。
+// 每片后检查预算，超出就把剩余模拟交给下一个任务。界面上限为每次 10 万笔，此时每片只算一次。
 const BUDGET_MS = 8
 
 type Input = { pool: readonly number[]; simulations: number; trades: number; statistic: McStatistic }
@@ -21,13 +20,14 @@ export function useMonteCarlo(pool: readonly number[], simulations: number, trad
     const total = pool.length === 0 ? 0 : mcSlices(simulations, trades)
     const parts: Float64Array[] = []
     const started = performance.now()
+    let timer: ReturnType<typeof setTimeout>
     const step = () => {
       if (cancelled) return
       const frame = performance.now()
       while (parts.length < total && performance.now() - frame < BUDGET_MS)
         parts.push(mcSlice(pool, options, parts.length))
       if (parts.length < total) {
-        setTimeout(step, 0)
+        timer = setTimeout(step, 0)
         return
       }
       const sorted = mcMerge(parts)
@@ -38,7 +38,7 @@ export function useMonteCarlo(pool: readonly number[], simulations: number, trad
         ms: performance.now() - started,
       })
     }
-    const timer = setTimeout(step, 0)
+    timer = setTimeout(step, 0)
     return () => {
       cancelled = true
       clearTimeout(timer)

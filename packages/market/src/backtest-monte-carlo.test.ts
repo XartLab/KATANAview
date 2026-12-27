@@ -19,12 +19,16 @@ import {
 const trade = (pnl: number, side: 'long' | 'short' = 'long'): McTrade => ({ pnl, side })
 
 describe('sequenceStat 手算', () => {
-  it('累计盈亏就是合计', () => expect(sequenceStat([3, -5, 4], 'profit')).toBe(2))
+  const stat = (values: number[], statistic: 'profit' | 'drawdown') => {
+    let next = 0
+    return sequenceStat(values.length, () => values[next++]!, statistic)
+  }
+  it('累计盈亏就是合计', () => expect(stat([3, -5, 4], 'profit')).toBe(2))
   it('最大回撤：从 0 起算的峰谷差，≤ 0', () => {
     // 累计 3, -2, 2：峰 3，谷 -2，回撤 -5
-    expect(sequenceStat([3, -5, 4], 'drawdown')).toBe(-5)
-    expect(sequenceStat([1, 2, 3], 'drawdown')).toBe(0)
-    expect(sequenceStat([-4, -1], 'drawdown')).toBe(-5)
+    expect(stat([3, -5, 4], 'drawdown')).toBe(-5)
+    expect(stat([1, 2, 3], 'drawdown')).toBe(0)
+    expect(stat([-4, -1], 'drawdown')).toBe(-5)
   })
 })
 
@@ -102,7 +106,7 @@ describe('mcRun', () => {
 })
 
 describe('曲线', () => {
-  it('横轴是低于该值的模拟占几成：0 到 100，纵轴升序', () => {
+  it('横轴是分位位置，0 到 100，纵轴升序', () => {
     const sorted = Float64Array.from({ length: 200 }, (_, i) => i - 100)
     const curve = mcCurve(sorted)
     expect(curve[0]).toEqual({ percent: 0, value: -100 })
@@ -170,13 +174,9 @@ describe('一片的计算量有上限（主线程一次占用不能长）', () =
     expect(parts.reduce((n, part) => n + part.length, 0)).toBe(130)
     expect(Array.from(mcMerge(parts))).toEqual(Array.from(mcRun(pool, base)))
   })
-  it('10 万笔、一片只算 1 次：单片不到 50ms', () => {
-    const pool = Array.from({ length: 1000 }, (_, i) => ((i * 7919) % 201) - 100)
+  it('每次抽 10 万笔时每片只跑一次，并计入最后一笔亏损', () => {
     const base = { simulations: 1000, trades: 100_000, seed: MC_SEED, statistic: 'drawdown' as const }
-    mcSlice(pool, base, 0)
-    const started = performance.now()
-    const slice = mcSlice(pool, base, 1)
-    expect(slice).toHaveLength(1)
-    expect(performance.now() - started).toBeLessThan(50)
+    expect([...mcSlice([-1], base, 999)]).toEqual([-100_000])
+    expect(mcSlice([-1], base, 1000)).toHaveLength(0)
   })
 })

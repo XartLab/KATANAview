@@ -63,4 +63,38 @@ test('backtest-exit-trial', async ({ page }) => {
   await expect(view.getByText('回到你的设置')).toBeVisible()
   await view.getByRole('button', { name: '回到你的设置' }).click()
   await expect(view.getByText('回到你的设置')).toHaveCount(0)
+
+  await report.getByRole('button', { name: '运气与月度' }).click()
+  const luck = report.locator('[data-trial=luck]')
+  const mc = luck.locator('[data-trial=mc]')
+  await expect(mc).toHaveAttribute('data-mc-pending', 'false')
+  await expect(luck.locator('[data-trial=monthly] [role=gridcell]').first()).toBeVisible()
+  await mc.getByRole('img').hover()
+  await expect(mc.locator('[data-plot-read]')).toContainText(/% 的模拟低于它，.*% 等于，.*% 高于/)
+
+  // 记录每次可见的标题和曲线，避免只查重算完成后的最后一帧。
+  const changes = await mc.evaluateHandle((panel) => {
+    const read = () => ({
+      title: panel.querySelector('svg')?.getAttribute('aria-label'),
+      curve: panel.querySelector('path[data-line=mc]')?.getAttribute('d'),
+      pending: panel.getAttribute('data-mc-pending'),
+    })
+    const frames = [read()]
+    const observer = new MutationObserver(() => frames.push(read()))
+    observer.observe(panel, { subtree: true, attributes: true, childList: true })
+    return { frames, observer }
+  })
+  await luck.getByText('最大回撤', { exact: true }).click()
+  await expect(mc.getByRole('img', { name: '最大回撤的模拟分布' })).toBeVisible()
+  await expect(mc).toHaveAttribute('data-mc-pending', 'false')
+  const frames = await changes.evaluate(({ frames, observer }) => {
+    observer.disconnect()
+    return frames
+  })
+  const first = frames[0]!
+  const last = frames.at(-1)!
+  expect(first.title).toBe('累计盈亏的模拟分布')
+  expect(last.curve).not.toBe(first.curve)
+  expect(frames.some((frame) => frame.pending === 'true')).toBe(true)
+  for (const frame of frames) expect(frame.title).toBe(frame.curve === first.curve ? first.title : last.title)
 })

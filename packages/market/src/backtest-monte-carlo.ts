@@ -4,7 +4,7 @@
 // https://ninjatrader.com/support/helpguides/nt8/running_a_monte_carlo_simulati.htm（2026-12-27 读）。
 //   M1 有放回随机抽样：把已平仓交易的盈亏随机组合成若干次模拟，每次抽「每次模拟的笔数」笔；
 //   M2 参数：统计量、只看赢/亏/都要、只看多/空/都要、去掉盈利极端值 %、去掉亏损极端值 %、模拟次数、每次的笔数；
-//   M3 图：横轴是「低于纵轴值的模拟占百分之几」，纵轴是统计量，所以是累计分布曲线，不是净值带。
+//   M3 图：横轴是升序排列后的分位位置，纵轴是统计量。并列时按真实笔数分别算低于、等于和高于的比例。
 // 官方页没写模拟次数的默认值；这里默认 1000（用户指定，TradeStation 的 Monte Carlo 默认也是 1000）。
 // 极端值怎么去：官方页只写「去掉盈利（亏损）的极端值百分之几」，我们按金额排序，盈利去最大的、亏损去最亏的，个数向下取整。
 
@@ -26,6 +26,7 @@ export function mcPool(trades: readonly McTrade[], filter: McFilter): number[] {
       (filter.side === 'all' || trade.side === filter.side) &&
       (filter.results === 'all' || (filter.results === 'wins' ? trade.pnl > 0 : trade.pnl < 0)),
   )
+  if (filter.dropWinPct === 0 && filter.dropLossPct === 0) return kept.map((trade) => trade.pnl)
   const drop = (sign: 1 | -1, percent: number) => {
     const ranked = kept.filter((trade) => trade.pnl * sign > 0).sort((a, b) => b.pnl * sign - a.pnl * sign)
     const count = Math.floor((Math.max(0, Math.min(100, percent)) / 100) * ranked.length)
@@ -35,14 +36,16 @@ export function mcPool(trades: readonly McTrade[], filter: McFilter): number[] {
   return kept.filter((trade) => !gone.has(trade)).map((trade) => trade.pnl)
 }
 
-export function sequenceStat(pnls: ArrayLike<number>, statistic: McStatistic): number {
+export function sequenceStat(length: number, draw: () => number, statistic: McStatistic): number {
   let total = 0
   let peak = 0
   let drawdown = 0
-  for (let i = 0; i < pnls.length; i += 1) {
-    total += pnls[i]!
-    peak = Math.max(peak, total)
-    drawdown = Math.min(drawdown, total - peak)
+  for (let i = 0; i < length; i += 1) {
+    total += draw()
+    if (statistic === 'drawdown') {
+      peak = Math.max(peak, total)
+      drawdown = Math.min(drawdown, total - peak)
+    }
   }
   return statistic === 'profit' ? total : drawdown
 }
@@ -58,7 +61,7 @@ function random(seed: number) {
   }
 }
 
-/** 一片最多这么多次抽样（模拟次数 × 每次笔数）：本机约 1ms，主线程一次占用远低于一帧。 */
+/** 每片最多抽样 10 万笔，确保在界面允许的最大笔数下每次模拟后都能检查时间预算。 */
 export const MC_DRAWS = 100_000
 
 /** 一片的模拟次数：只由每次的笔数定（最多 50，笔数多了就少，至少 1），所以一口气算和分片算（每片之间让出主线程）结果逐位相同。 */
@@ -78,11 +81,8 @@ export function mcSlice(
   if (pool.length === 0 || count === 0) return out
   const next = random(options.seed + Math.imul(index, 0x9e3779b1))
   const length = Math.max(0, Math.floor(options.trades))
-  const draw = new Float64Array(length)
-  for (let run = 0; run < count; run += 1) {
-    for (let i = 0; i < length; i += 1) draw[i] = pool[Math.floor(next() * pool.length)]!
-    out[run] = sequenceStat(draw, options.statistic)
-  }
+  const draw = () => pool[Math.floor(next() * pool.length)]!
+  for (let run = 0; run < count; run += 1) out[run] = sequenceStat(length, draw, options.statistic)
   return out
 }
 
@@ -111,13 +111,13 @@ export function mcRun(
   )
 }
 
-/** 升序数组的分位：p 是 0 到 1，返回「有 p 成模拟不高于它」的那个值。 */
+/** 取升序数组在分位位置 p（0 到 1）处的值。 */
 export function mcQuantile(sorted: ArrayLike<number>, p: number): number {
   if (sorted.length === 0) return 0
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * sorted.length)))]!
 }
 
-/** 图上的点：横轴 0 到 100（低于该值的模拟占百分之几），每 1% 一点。 */
+/** 每隔一个百分点取一个分位值。 */
 export function mcCurve(sorted: ArrayLike<number>): { percent: number; value: number }[] {
   if (sorted.length === 0) return []
   return Array.from({ length: 101 }, (_, percent) => ({ percent, value: mcQuantile(sorted, percent / 100) }))

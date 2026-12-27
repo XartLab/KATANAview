@@ -53,15 +53,22 @@ export function ExitTrialView({
   const trades = result.trades
   const shown = picked ?? typed
   const options = useMemo(
-    () => ({ fills: result.fills, tick: Number(run.request?.tickSize) || undefined }),
-    [result.fills, run.request?.tickSize],
+    () => ({
+      fills: result.fills,
+      charges: result.funding?.kind === 'ok' ? result.funding.charges : undefined,
+      tick: Number(run.request?.tickSize) || undefined,
+    }),
+    [result.fills, result.funding, run.request?.tickSize],
   )
   const trial = useMemo(
     () => bars && exitTrial(trades, bars, ruleOf(unit, shown.stop), ruleOf(unit, shown.target), options),
     [bars, trades, unit, shown.stop, shown.target, options],
   )
   const summary = useMemo(() => (trial ? trialSummary(trial.rows) : null), [trial])
-  const axes = useMemo(() => (bars ? trialAxes(trades, bars, unit) : { stops: [], targets: [] }), [bars, trades, unit])
+  const axes = useMemo(
+    () => (bars ? trialAxes(trades, bars, unit, options) : { stops: [], targets: [] }),
+    [bars, trades, unit, options],
+  )
   const grid = useMemo(
     () => (bars ? trialGrid(trades, bars, unit, axes.stops, axes.targets, options) : []),
     [bars, trades, unit, axes, options],
