@@ -25,6 +25,7 @@ const view = (over: Partial<AccountMarginView> = {}): AccountMarginView => ({
   spotAvailable: null,
   holdings: [],
   priceStoppedAt: null,
+  clockOff: false,
   ...over,
 })
 const row = { balance: '10000', closedPnl: '-31413.4', openPnl: '-150' }

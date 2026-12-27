@@ -70,6 +70,7 @@ async function account(qty: string, mark: string | null, last: string) {
       },
     ],
     priceStoppedAt: null,
+    clockOff: false,
   }
   const accounts = readAccounts(ledger)
   const summaries = readSummaries(ledger)

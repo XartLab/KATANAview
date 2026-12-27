@@ -284,6 +284,7 @@ describe('账户面板的单账户投影', () => {
       positions: [],
       holdings: [],
       priceStoppedAt: null,
+      clockOff: false,
     }
     expect(marginAccountId(btc, summary)).toBe(btc.id)
     expect(marginAccountId({ ...btc, source: 'live' }, summary)).toBeNull()

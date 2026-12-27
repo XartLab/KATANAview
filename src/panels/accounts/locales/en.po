@@ -341,6 +341,10 @@ msgstr ""
 msgid "安全"
 msgstr "Safe"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "对不上交易所时间，暂停强平"
+msgstr "Can't match the exchange's clock, liquidation paused"
+
 #: src/panels/accounts/position-action.ts
 msgid "对冲账户的分腿还不能单独平"
 msgstr "Hedged legs cannot be closed separately yet"

@@ -79,6 +79,8 @@ export type SourceOf<Feed, Status> = {
 }
 
 export type ServedSource = SourceOf<ServedFeed, ServedStatusListener> & {
+  /** 交易所服务器现在几点（毫秒）：模拟盘拿它校准本机时钟，行情里的时间才比得出新旧。没有的数据源模拟盘不强平。 */
+  serverTime?: () => Promise<number>
   /** 按时间取历史的数据源在回放里另给一份不按回放时刻截的历史：只给回放撮合读（history-follow.ts 自己截），不给界面。 */
   history?: Pick<ServedFeed, 'getBars' | 'getTrades'>
 }

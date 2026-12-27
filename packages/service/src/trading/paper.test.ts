@@ -11,6 +11,8 @@ import type { ReplayScope } from './venues.ts'
 // 主板 10%：昨收 20 元，涨停 22.00、跌停 18.00（规则见 market 包的 rulesFor / limitPrices）。
 
 const STOCK = '605990.XSHG'
+/** 等校时那一问一答走完。 */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 const NOW = Date.parse('2026-10-08T10:30:00+08:00')
 
 function setup() {
@@ -174,7 +176,7 @@ describe('下一次集合竞价（#3044）', () => {
 
 describe('永续的标记价（#3255）：强平按它算', () => {
   const PERP = 'BTCUSDT-PERP.BINANCE'
-  const setupMark = (ref = PERP) => {
+  const setupMark = async (ref = PERP) => {
     let quotes: ((batch: Map<string, Quote24h>) => void) | null = null
     let link: (up: boolean) => void = () => {}
     let tradeLink: (up: boolean) => void = () => {}
@@ -185,6 +187,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
       clock: { now: () => clock, every: () => () => {} },
       sources: { list: () => [{ id: 'binance', venues: ['BINANCE'] }] },
       resolve: () => ({
+        serverTime: () => Promise.resolve(clock),
         subscribeQuotes: (_: string[], onBatch: typeof quotes, onStatus: typeof link) => {
           quotes = onBatch
           link = onStatus
@@ -213,6 +216,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
       },
       (up) => states.push(up),
     )
+    await settle()
     return {
       seen,
       raws,
@@ -230,8 +234,8 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     }
   }
 
-  it('标记价带在逐笔上；没有新成交时标记价动了也推，只当参考价、不撮合；断了先留着，下一笔成交来才退回没有标记价', () => {
-    const env = setupMark()
+  it('标记价带在逐笔上；没有新成交时标记价动了也推，只当参考价、不撮合；断了先留着，下一笔成交来才退回没有标记价', async () => {
+    const env = await setupMark()
     env.mark(99) // 一笔成交都没有：拿行情里的最新价垫着，刚启动也能判强平
     expect(env.seen).toEqual([[100, 99, 'reference']])
     expect(env.raws[0]).toMatchObject({ oldTrades: true, priceAt: env.now() })
@@ -256,8 +260,8 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     expect(env.stopped.sort()).toEqual(['quotes', 'trades'])
   })
 
-  it('成交和标记价都断了才算价停住，留着断开前的标记价；有一样还在走就没停', () => {
-    const env = setupMark()
+  it('成交和标记价都断了才算价停住，留着断开前的标记价；有一样还在走就没停', async () => {
+    const env = await setupMark()
     env.tradeLink(true)
     env.trade(100)
     env.mark(98)
@@ -274,8 +278,8 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     expect(env.states.at(-1)).toBe(true)
   })
 
-  it('断线重连：行情里缓存着的旧标记价不算数，等新的一条到了才用', () => {
-    const env = setupMark()
+  it('断线重连：行情里缓存着的旧标记价不算数，等新的一条到了才用', async () => {
+    const env = await setupMark()
     env.trade(1000)
     env.mark(1000)
     const old = env.now()
@@ -290,8 +294,8 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     expect(env.seen.at(-1)).toEqual([990, 991, 'reference'])
   })
 
-  it('标记价作废以后还带着它（oldMark），新的一条到了才去掉：算可用保证金要看它', () => {
-    const env = setupMark()
+  it('标记价作废以后还带着它（oldMark），新的一条到了才去掉：算可用保证金要看它', async () => {
+    const env = await setupMark()
     env.trade(1000)
     env.mark(980)
     env.link(false)
@@ -306,8 +310,8 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     expect(env.raws.at(-1)!.oldMark).toBeUndefined()
   })
 
-  it('标记价的行情断了、成交还在走：手上那条马上标成停了的（强平不认），下一笔成交才作废', () => {
-    const env = setupMark()
+  it('标记价的行情断了、成交还在走：手上那条马上标成停了的（强平不认），下一笔成交才作废', async () => {
+    const env = await setupMark()
     env.trade(1000)
     env.mark(980)
     env.link(false)
@@ -318,8 +322,8 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     expect(env.raws.at(-1)).not.toHaveProperty('markStopped')
   })
 
-  it('现货没有标记价：不订', () => {
-    const env = setupMark('BTCUSDT.BINANCE')
+  it('现货没有标记价：不订', async () => {
+    const env = await setupMark('BTCUSDT.BINANCE')
     env.trade(100)
     expect([env.asked(), env.seen]).toEqual([false, [[100, undefined, 'print']]])
   })
@@ -340,6 +344,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
       clock: { now: () => now, every: () => () => {} },
       sources: { list: () => [{ id: 'binance', venues: ['BINANCE'] }] },
       resolve: () => ({
+        serverTime: () => Promise.resolve(now),
         subscribeQuotes: (_: string[], onBatch: typeof quotes, onStatus: typeof markLink) => {
           quotes = onBatch
           markLink = onStatus
@@ -355,6 +360,9 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
       }),
     } as unknown as ReplayScope
     const paper = createPaper(scope, ['binance'], () => true)
+    // 先订一路，把交易所时间校好
+    paper.feed.tape(PERP, () => {})
+    await settle()
     const ledger = createLedger({
       open: () => Promise.resolve(port),
       now: () => now,
@@ -442,6 +450,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
     // 挂一张远单，把行情订上；最新价、标记价都是 95
     env.resting = env.place('1')
     env.tradeLink(true)
+    await settle()
     env.markLink(true)
     env.trade(95)
     // 1000 的账户专测强平：先没有标记价

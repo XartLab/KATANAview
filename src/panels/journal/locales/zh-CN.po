@@ -1114,6 +1114,10 @@ msgstr "离开输入框时保存"
 msgid "空"
 msgstr "空"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "穿仓由平台承担"
+msgstr "穿仓由平台承担"
+
 #: src/panels/journal/ExportDialog.tsx
 msgid "笔成交。"
 msgstr "笔成交。"

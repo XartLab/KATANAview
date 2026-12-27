@@ -51,11 +51,7 @@ export async function setupPaper(
     tape: (instrument, onPrints, onState) => {
       const set = tapes.get(instrument) ?? new Set()
       tapes.set(instrument, set.add(onPrints))
-      if (!gates.has(instrument))
-        gates.set(
-          instrument,
-          createFreshGate(() => now),
-        )
+      if (!gates.has(instrument)) gates.set(instrument, createFreshGate({ local: () => now, offset: () => 0 }))
       const heard = states.get(instrument) ?? new Set()
       if (onState) states.set(instrument, heard.add(onState))
       return () => {

@@ -43,6 +43,9 @@ export type RestPaths = {
   openInterestHist: string | null
 }
 
+/** U 本位的服务器时间，权重 1。 */
+export const SERVER_TIME_PATH = '/fapi/v1/time'
+
 export const REST_PATHS: Record<BinanceProduct, RestPaths> = {
   spot: {
     exchangeInfo: '/api/v3/exchangeInfo',

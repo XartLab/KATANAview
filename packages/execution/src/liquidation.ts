@@ -15,15 +15,16 @@ import { accountMargin, bracketFor, type AccountMarginIn, type MarkSource, type 
 // - 几份全仓仓位先平亏得最多的。OKX 先平对冲的、再按流动性排，我们没有流动性数据；
 // - 部分减仓的强平费按减掉的那一份摊（OKX 只写「按档位收一部分」）；
 // - 一份逐仓平掉时最多拿走它的保证金（亏损、手续费、强平费合计），几次平也一样；止损、手动平也守这条（bookClose）；
-// - 穿仓不另记一笔入账：成交价改记成破产价（平完正好不欠钱的价），触发时的标记价留在成交的来历里，差额写在强平单上。
-//   这样余额 = 本金 + 已实现 − 费用照样成立；
+// - 逐仓穿仓：成交价改记成破产价（正好亏完保证金的价），触发时的标记价留在成交的来历里，差额写在强平单上；
+// - 全仓穿仓：成交照原价记，最后一份平掉以后余额补到 0，补的钱单独记一笔资金流水「穿仓由平台承担」（gateway.ts 的 coverDebt）。
+//   余额 = 本金 + 已实现 − 费用 + 平台承担的；
 // - 只减仓的单都留到仓位平掉再撤（OKX 全仓连止盈止损一起撤）：止损和强平谁先到谁先，撤早了止损就没了。
 
 export type LiquidationStep = {
   ref: string
   side: Side
   qty: Dec
-  /** 记进台账的成交价：标记价按价位往不利的一侧取整；穿仓时是破产价。 */
+  /** 记进台账的成交价：标记价按价位往不利的一侧取整；逐仓穿仓时是破产价。 */
   price: Dec
   mark: string
   source: MarkSource
@@ -75,7 +76,7 @@ const takenBy = (closing: PartClose, price: Dec): Dec =>
 export const affordable = (closing: PartClose): boolean => takenBy(closing, closing.price).lte(closing.allowance)
 
 /**
- * 平仓记在哪个价（#3260）：止损、手动、强平都从这里过。拿走的钱不超过 allowance 就是原来的价；超过了，把价往有利的一侧挪到正好不超过
+ * 逐仓平仓记在哪个价（#3260）：止损、手动、强平都从这里过。拿走的钱不超过 allowance 就是原来的价；超过了，把价往有利的一侧挪到正好不超过
  * （破产价，按价位取整），差额由保险基金出，用户不欠钱。left 是还剩多少可以拿（强平费从这里收）。
  */
 export function bookClose(closing: PartClose): { price: Dec; left: Dec } {
@@ -132,10 +133,14 @@ export function poolsOf(input: AccountMarginIn): LiquidationPool[] {
   return pools
 }
 
-/** 已到强平线、而且每一份的价都是现在的（断线、作废的价不算）。 */
-export const isDue = (pool: LiquidationPool, input: AccountMarginIn): boolean =>
+/**
+ * 已到强平线、每一份都有连上以后收到过的新价（断线、作废的价不算），而且这一池里有刚来的新价（fresh：引起这次判断的品种就在这一池）：
+ * 一个品种一时没有新价，用它最后一个新价估，不拖住整个全仓。
+ */
+export const isDue = (pool: LiquidationPool, input: AccountMarginIn, fresh: boolean): boolean =>
   pool.rows.some((row) => row.liquidationReason === 'reached') &&
-  pool.rows.every((row) => input.instruments.get(row.ref)?.live !== false)
+  pool.rows.every((row) => input.instruments.get(row.ref)?.live !== false) &&
+  (fresh || pool.rows.some((row) => input.instruments.get(row.ref)?.aged !== true))
 
 export type LiquidationRules = {
   tickSize: Dec
@@ -179,7 +184,10 @@ export function liquidationStep(
     allowance: allowanceOf(pool, row, { cost: cost(qty), qty, contractSize: dec(contractSize) }),
     fee: (price) => takerFee(side, price, qty),
   }
-  const { price, left } = bookClose(closing)
+  const over = takenBy(closing, raw).minus(closing.allowance)
+  const { price, left } =
+    pool.mode === 'isolated' ? bookClose(closing) : { price: raw, left: D.max(over.negated(), ZERO) }
+  const last = pool.rows.length === 1 && qty.eq(held)
   return {
     ref: row.ref,
     side,
@@ -188,11 +196,15 @@ export function liquidationStep(
     mark: canon(mark),
     source: row.markSource ?? 'last',
     fee: D.min(left, dec(row.maintenanceMargin!).times(share)).decimalPlaces(8, D.ROUND_DOWN),
-    shortfall: price
-      .minus(mark)
-      .times(size)
-      .times(price.eq(raw) ? 0 : long ? 1 : -1)
-      .decimalPlaces(8, D.ROUND_DOWN),
+    shortfall: (pool.mode === 'cross'
+      ? last
+        ? D.max(over, ZERO)
+        : ZERO
+      : price
+          .minus(mark)
+          .times(size)
+          .times(price.eq(raw) ? 0 : long ? 1 : -1)
+    ).decimalPlaces(8, D.ROUND_DOWN),
     partial: qty.lt(held),
   }
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { at } from './at.ts'
-import { canon, dec, ZERO, type Dec, type MarginMode, type Side } from '@katanaview/ledger'
+import { canon, D, dec, ZERO, type Dec, type MarginMode, type Side } from '@katanaview/ledger'
 import type { MaintenanceBracket } from './margin-rules.ts'
 
 // U 本位（线性）永续合约的保证金计算（纯函数，决策记录 0026）：名义价值、所需初始保证金、维持保证金、可用保证金、预估强平价，
@@ -124,6 +124,8 @@ export type MarginInstrumentIn = {
   markSource?: MarkSource
   /** 这个价还在走；false 是断线、作废的旧价，不能拿来强平（pick-price.ts）。 */
   live?: boolean
+  /** 这个价不是刚来的（MarketNow.aged）。 */
+  aged?: boolean
   /**
    * 平仓手续费，跟维持保证金加在一起比（OKX 的维持保证金率分母是「维持保证金 + 爆仓手续费」，逐仓、全仓都是）：
    * https://www.okx.com/zh-hans/help/iii-single-currency-margin-cross-margin-trading
@@ -139,7 +141,14 @@ export type MarkSource = 'mark' | 'last'
 /** lossPrice：算可用保证金时这份仓位按哪个价估盈亏（pick-price.ts 的 lossPrice）；不给就按 mark。 */
 export type MarginPositionIn = { ref: string; qty: string; entry: string; lossPrice?: string | null }
 /** 还在场上的委托（剩余量）；price 是 null 的（市价）按最新价算。 */
-export type MarginOrderIn = { ref: string; side: Side; qty: string; price: string | null }
+export type MarginOrderIn = {
+  ref: string
+  side: Side
+  qty: string
+  price: string | null
+  /** 全成交的手续费：要看成交得起成交不起时才给，跟保证金一起冻结。 */
+  fee?: string
+}
 
 /**
  * 现货持仓。权益按市值算它（浮盈亏进权益）；能不能当保证金照 OKX「合约模式」（以前叫单币种保证金）：同一个币结算的产品共用这个币的
@@ -226,7 +235,7 @@ export type AccountMarginOut = {
  * 一个品种挂单要冻结的保证金（币安的做法是「买卖两边取大」，待核对）：
  * 把这一边的单全成交后持仓的绝对值比现在多出来的那部分，按挂单价算名义价值、除以杠杆；买卖两边取较大的一边。
  * 所以减仓的单冻结 0，括号单的止盈止损（和入场单反方向）不额外冻结，反手只冻结反向多出来的部分。
- * 缺价（市价单又没有最新价）返回 null。
+ * 给了手续费的，开仓那部分的手续费也算进去。缺价（市价单又没有最新价）返回 null。
  */
 export function orderReserveOf(
   instrument: MarginInstrumentIn,
@@ -243,15 +252,17 @@ export function orderReserveOf(
     const added = after.abs().minus(h.abs())
     if (added.lte(0)) continue
     let cost = ZERO
+    let fees = ZERO
     for (const order of mine) {
       const price = order.price ?? instrument.mark
       if (price === null) return null
       cost = cost.plus(dec(order.qty).times(dec(price)))
+      fees = fees.plus(dec(order.fee ?? '0'))
     }
-    const notional = cost.times(added).div(total).times(dec(instrument.contractSize))
-    if (notional.gt(worst)) worst = notional
+    const margin = cost.times(dec(instrument.contractSize)).div(instrument.leverage)
+    worst = D.max(worst, margin.plus(fees).times(added).div(total))
   }
-  return canon(worst.div(instrument.leverage))
+  return canon(worst)
 }
 
 /** 账户的保证金：每个仓位的名义价值、保证金、强平价，以及可用保证金。 */

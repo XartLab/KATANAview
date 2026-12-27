@@ -191,14 +191,15 @@ export function tripFills(trip: Pick<Trip, 'fillIds' | 'steps'>, trades: readonl
     })
 }
 
-/** 这一笔持有期间收付的资金费，按币种加总（进账为正）。只给人看，不进净盈亏（决策记录 0027）。 */
-export function tripFunding(
+/** 这一笔持有期间收付的资金费、平台承担的穿仓，按币种加总（进账为正）。只给人看，不进净盈亏（决策记录 0027）。 */
+export function tripFlows(
+  kind: 'funding' | 'platform_cover',
   trip: Pick<Trip, 'accountId' | 'instrument' | 'openTime' | 'closeTime'>,
   flows: readonly Cashflow[],
 ): Money[] {
   const sums = new Map<string, ReturnType<typeof dec>>()
   for (const flow of flows) {
-    if (flow.kind !== 'funding' || flow.accountId !== trip.accountId || flow.instrument !== trip.instrument) continue
+    if (flow.kind !== kind || flow.accountId !== trip.accountId || flow.instrument !== trip.instrument) continue
     // 开仓那一刻的归上一笔，平仓那一刻的归这一笔：反手时两笔首尾相接，不重复算
     if (flow.time <= trip.openTime || (trip.closeTime !== null && flow.time > trip.closeTime)) continue
     sums.set(flow.currency, (sums.get(flow.currency) ?? dec('0')).plus(dec(flow.amount)))

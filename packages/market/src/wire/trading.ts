@@ -770,6 +770,8 @@ export type AccountMarginView = {
   holdings: AccountHolding[]
   /** 行情断开、有价停住了：最早停的那一刻；都在走是 null。 */
   priceStoppedAt: number | null
+  /** 对不上交易所时间，分不清价的新旧：暂停强平（模拟盘）。 */
+  clockOff: boolean
 }
 
 export type AccountHolding = {

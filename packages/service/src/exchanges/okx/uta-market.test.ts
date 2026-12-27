@@ -51,6 +51,7 @@ function rig() {
     close() {},
   }
   const rest: OkxRest = {
+    serverTime: async () => Date.now(),
     instruments: async (type) => FAKE_INSTRUMENTS.filter((row) => row.instType === type),
     tickers: async (type) => [...FAKE_TICKERS[type]],
     openInterest: async () => [...FAKE_OPEN_INTEREST],

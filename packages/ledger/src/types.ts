@@ -424,7 +424,16 @@ export type OrderEvent = {
   note: string
 }
 
-export type CashflowKind = 'deposit' | 'withdraw' | 'funding' | 'interest' | 'dividend' | 'fee_adjust' | 'other'
+/** platform_cover：模拟盘、回放的全仓穿仓，平台补到 0 的那一笔（#3260）；算进余额和收益，不算入金。 */
+export type CashflowKind =
+  | 'deposit'
+  | 'withdraw'
+  | 'funding'
+  | 'interest'
+  | 'dividend'
+  | 'fee_adjust'
+  | 'platform_cover'
+  | 'other'
 
 export type Cashflow = Meta & {
   id: string

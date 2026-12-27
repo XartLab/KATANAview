@@ -1114,6 +1114,10 @@ msgstr "saved when you leave the box"
 msgid "空"
 msgstr "Short"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "穿仓由平台承担"
+msgstr "Loss beyond balance, covered by the platform"
+
 #: src/panels/journal/ExportDialog.tsx
 msgid "笔成交。"
 msgstr "executions."

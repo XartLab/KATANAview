@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { createGateway } from '@katanaview/execution'
+import { createLedger, createMemoryPort, type Account, type Order, type Trade } from '@katanaview/ledger'
+import { describe, expect, it } from 'vite-plus/test'
+import type { Quote24h } from '@katanaview/market/instruments'
+import { createPaper } from './paper.ts'
+import type { ReplayScope } from './venues.ts'
+
+// 真的行情接线接真的网关：本机时钟和交易所差多少、价乱着来、只来旧价时，强平该不该动（#3260）。
+
+const BTC = 'BTCUSDT-PERP.OKX'
+const ETH = 'ETHUSDT-PERP.OKX'
+const START = Date.UTC(2026, 11, 27)
+type Status = (up: boolean) => void
+type Print = { id: string; time: number; price: number; amount: number; side: 'buy' }
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+/** skew：本机时钟比交易所快多少毫秒。serverTime 不给就是照实答；答 null 是连不上。 */
+async function setup(
+  options: {
+    skew?: number
+    cash?: string
+    kept?: ReturnType<typeof createMemoryPort>
+    at?: number
+    serverTime?: (now: number) => number | null
+  } = {},
+) {
+  let now = options.at ?? START
+  let skew = options.skew ?? 0
+  let ids = options.kept ? 100_000 : 0
+  let answer = options.serverTime ?? ((at: number): number | null => at)
+  const local = () => now + skew
+  const trades = new Map<string, { push: (batch: Print[]) => void; status: Status }>()
+  const quotes = new Map<string, { push: (batch: Map<string, Quote24h>) => void; status: Status }>()
+  const ticks = new Set<() => void>()
+  const scope = {
+    clock: { now: local, every: (_: number, tick: () => void) => (ticks.add(tick), () => ticks.delete(tick)) },
+    sources: { list: () => [{ id: 'okx', venues: ['OKX'] }] },
+    resolve: () => ({
+      serverTime: () => {
+        const at = answer(now)
+        return at === null ? Promise.reject(new Error('连不上')) : Promise.resolve(at)
+      },
+      subscribeQuotes: ([ref]: string[], push: (batch: Map<string, Quote24h>) => void, status: Status) => {
+        quotes.set(ref!, { push, status })
+        return () => {}
+      },
+      feed: {
+        subscribeTrades: ({ symbol }: { symbol: string }, push: (batch: Print[]) => void, status: Status) => {
+          trades.set(symbol, { push, status })
+          return () => {}
+        },
+      },
+    }),
+  } as unknown as ReplayScope
+  const paper = createPaper(scope, ['okx'], () => true)
+  const port = options.kept ?? createMemoryPort()
+  const ledger = createLedger({ open: () => Promise.resolve(port), now: local, newId: () => `l${++ids}` })
+  await ledger.ready
+  const gateway = createGateway({
+    ledger,
+    storage: { getItem: () => null, setItem: () => {} },
+    replay: {
+      current: () => null,
+      subscribe: () => () => {},
+      fidelity: () => 'tick',
+      tape: () => () => {},
+      bars: () => () => {},
+    },
+    paper: { feed: paper.feed, rules: paper.rules },
+    specFor: (ref) => ({
+      ref,
+      kind: 'linear',
+      base: ref.slice(0, 3),
+      quote: 'USDT',
+      tickSize: '0.1',
+      contractSize: '1',
+      qtyStep: '0.001',
+    }),
+    newId: () => `g${++ids}`,
+    wallNow: local,
+    riskPollMs: 0,
+  })
+  const old = (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((item) => item.source === 'paper')
+  const opened = old
+    ? { ok: true as const, id: old.id }
+    : gateway.openPaperAccount({
+        name: '模拟',
+        market: 'crypto',
+        initialCash: options.cash ?? '1000',
+        slippageBps: '0',
+      })
+  if (!opened.ok) throw new Error(JSON.stringify(opened))
+  const account = opened.id!
+  const env = {
+    gateway,
+    ledger,
+    port,
+    account,
+    now: () => now,
+    /** 过这么久，把定时的事也做了。 */
+    wait: async (ms: number) => {
+      now += ms
+      for (const tick of ticks) tick()
+      await settle()
+    },
+    answer: (next: typeof answer) => (answer = next),
+    setSkew: (next: number) => (skew = next),
+    links: (ref: string, up: boolean) => {
+      trades.get(ref)!.status(up)
+      quotes.get(ref)!.status(up)
+    },
+    /** 一笔成交；ago 是几毫秒以前的（交易所的时间）。 */
+    trade: (ref: string, price: number, ago = 0) => {
+      now += 10
+      trades.get(ref)!.push([{ id: `t${++ids}`, time: now - ago, price, amount: 1e9, side: 'buy' }])
+    },
+    mark: (ref: string, markPrice: number, ago = 0) => {
+      now += 10
+      quotes.get(ref)!.push(new Map([[ref, { last: 1000, markPrice, markTime: now - ago } as unknown as Quote24h]]))
+    },
+    place: (ref: string, side: 'buy' | 'sell', qty: string, price?: string) =>
+      gateway.place(
+        { account, instrument: ref, side, type: price ? 'limit' : 'market', qty, ...(price ? { price } : {}) },
+        'ui',
+      ),
+    held: (ref: string) =>
+      ledger
+        .derive()
+        .positions(account)
+        .find((row) => row.instrument === ref)?.qty,
+    forced: () => (ledger.queryAll({ kind: 'orders' }) as Order[]).filter((order) => order.liquidation),
+    balance: () => Number(ledger.derive().summary(account)!.balance),
+    trades: () => ledger.queryAll({ kind: 'trades' }) as Trade[],
+  }
+  /** 1000 买这么多。 */
+  const long = async (ref: string, qty: string) => {
+    expect(env.place(ref, 'buy', qty)).toMatchObject({ ok: true })
+    await settle()
+    env.trade(ref, 1000)
+    expect(env.held(ref)).toBe(qty)
+  }
+  return { ...env, long }
+}
+
+describe('本机时钟不准：按交易所服务器时间校准', () => {
+  it.each([6000, -6000, 3_600_000])('本机差 %s 毫秒，成交价、标记价越线都照常强平', async (skew) => {
+    for (const kind of ['trade', 'mark'] as const) {
+      const env = await setup({ skew })
+      await env.long(BTC, '19')
+      await env.wait(3000)
+      env[kind](BTC, 940)
+      expect([env.held(BTC), env.forced().length]).toEqual(['0', 1])
+    }
+  })
+
+  it('本机慢 6 秒，重连后补发 3 秒前的 940：不强平', async () => {
+    const env = await setup({ skew: -6000 })
+    await env.long(BTC, '19')
+    env.links(BTC, false)
+    await env.wait(60_000)
+    env.links(BTC, true)
+    await settle()
+    env.trade(BTC, 940, 3000)
+    env.trade(BTC, 1000)
+    expect([env.held(BTC), env.forced()]).toEqual(['19', []])
+  })
+
+  it('校不上：不强平，账户快照写明；校上以后马上按手上的新价判', async () => {
+    const env = await setup({ serverTime: () => null })
+    await env.long(BTC, '19')
+    env.trade(BTC, 940)
+    expect(env.held(BTC)).toBe('19')
+    expect(env.gateway.margin.account(env.account)).toMatchObject({ clockOff: true })
+    env.answer((at) => at)
+    await env.wait(3000)
+    expect(env.gateway.margin.account(env.account)).toMatchObject({ clockOff: false })
+    env.trade(BTC, 940)
+    expect(env.held(BTC)).toBe('0')
+  })
+
+  it('开着的时候本机时钟被往回拨 6 秒：重新校准，补发的旧价不强平，新价照常', async () => {
+    const env = await setup()
+    await env.long(BTC, '19')
+    await env.wait(5000)
+    env.setSkew(-6000)
+    await env.wait(5000)
+    env.trade(BTC, 940, 7000)
+    expect(env.held(BTC)).toBe('19')
+    env.trade(BTC, 940)
+    expect(env.held(BTC)).toBe('0')
+  })
+})
+
+describe('乱序、迟到的价', () => {
+  it('ETH 补来一笔早 500 毫秒的，不拖住整个全仓', async () => {
+    const env = await setup()
+    await env.long(BTC, '10')
+    await env.long(ETH, '9')
+    env.trade(ETH, 999, 500)
+    expect(env.gateway.margin.account(env.account)!.positions.find((row) => row.ref === ETH)).toMatchObject({
+      mark: '1000',
+    })
+    await env.wait(3_600_000)
+    env.trade(BTC, 890)
+    expect([env.held(BTC), env.held(ETH)]).toEqual(['0', '0'])
+  })
+
+  it('一小时后 ETH 只来了一条 10 秒前的旧价：用它最后一个新价', async () => {
+    const env = await setup()
+    await env.long(BTC, '10')
+    await env.long(ETH, '9')
+    await env.wait(3_600_000)
+    env.trade(ETH, 1400, 10_000)
+    env.trade(BTC, 890)
+    expect([env.held(BTC), env.held(ETH)]).toEqual(['0', '0'])
+  })
+
+  it('重启后 ETH 只来过旧价：按缺价处理，不强平；来了新价再判', async () => {
+    const before = await setup()
+    await before.long(BTC, '10')
+    await before.long(ETH, '9')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const env = await setup({ kept: before.port, at: before.now() + 60_000 })
+    env.gateway.margin.account(env.account)
+    await settle()
+    env.trade(ETH, 1000, 45_000)
+    env.trade(BTC, 890)
+    expect([env.held(BTC), env.forced()]).toEqual(['10', []])
+    const view = env.gateway.margin.account(env.account)!
+    expect(view.missingPrice).toEqual([ETH])
+    env.trade(ETH, 1000)
+    expect([env.held(BTC), env.held(ETH)]).toEqual(['0', '0'])
+  })
+
+  it('随机：同一串行情里打乱、插进几条旧价，成交、余额、强平都不变；本机时钟快慢都一样', async () => {
+    let seed = 7
+    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    let forced = 0
+    let filled = 0
+    for (let round = 0; round < 60; round += 1) {
+      const steps = Array.from({ length: 50 }, () => ({
+        ref: random(2) ? BTC : ETH,
+        action: random(12),
+        side: random(2) ? ('buy' as const) : ('sell' as const),
+        qty: String(1 + random(14)),
+        price: 900 + random(200),
+        move: random(61) - 30,
+        old: random(3) === 0 ? { price: 600 + random(900), ago: 11 + random(4000) } : null,
+        late: random(3) === 0,
+      }))
+      const run = async (dirty: boolean) => {
+        const env = await setup({ cash: '2000', skew: dirty ? random(20_000) - 10_000 : 0 })
+        const price: Record<string, number> = { [BTC]: 1000, [ETH]: 1000 }
+        await env.long(BTC, '12')
+        await env.long(ETH, '8')
+        for (const step of steps) {
+          if (step.action === 0) env.place(step.ref, step.side, step.qty)
+          else if (step.action === 1) env.place(step.ref, step.side, step.qty, String(step.price))
+          else {
+            price[step.ref]! += step.action === 2 ? step.move * 4 : step.move
+            env.trade(step.ref, price[step.ref]!)
+            if (dirty && step.old) env.trade(step.ref, step.old.price, step.old.ago)
+          }
+        }
+        return {
+          balance: env.balance(),
+          forced: env.forced().length,
+          held: [env.held(BTC), env.held(ETH)],
+          trades: env.trades().map((trade) => [trade.instrument, trade.side, trade.qty, trade.price]),
+        }
+      }
+      const clean = await run(false)
+      expect(await run(true)).toEqual(clean)
+      forced += clean.forced
+      filled += clean.trades.length
+    }
+    expect([forced > 10, filled > 200]).toEqual([true, true])
+  }, 60_000)
+})

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { dec, type Dec, type Order } from '@katanaview/ledger'
+import { dec, type Cashflow, type Dec, type Order } from '@katanaview/ledger'
 import type { MaintenanceBracket } from './margin-rules.ts'
 import { BTC, ETH, setupPaper } from './test-paper.ts'
 
@@ -50,7 +50,10 @@ function audit(env: Env, cash: string, isolated: readonly string[]) {
       if (!left.isZero()) lots.push({ qty: left, price: dec(trade.price) })
     }
   }
-  expect(balanceOf(env).toNumber()).toBeCloseTo(dec(cash).plus(realized).minus(fees).toNumber(), 5)
+  const platform = (env.ledger.queryAll({ kind: 'cashflows' }) as Cashflow[])
+    .filter((row) => row.kind !== 'deposit')
+    .reduce((sum, row) => sum.plus(row.amount), dec('0'))
+  expect(balanceOf(env).toNumber()).toBeCloseTo(dec(cash).plus(realized).minus(fees).plus(platform).toNumber(), 5)
   return worst
 }
 
@@ -184,6 +187,82 @@ describe('全仓', () => {
   })
 })
 
+describe('全仓平光还欠钱：平台补到 0，单独记一笔', () => {
+  const covered = (env: Env) =>
+    (env.ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).filter((row) => row.note === '穿仓由平台承担')
+  /** BTC 多 19、ETH 空 0.01，都开在 1000；BTC 标记价 955、成交价 940。 */
+  const setup = async () => {
+    const env = await setupPaper('1000')
+    env.place(ETH, 'sell', '0.01')
+    env.print(ETH, 1000)
+    env.place(BTC, 'buy', '19')
+    env.print(BTC, 1000)
+    return env
+  }
+  const jump = (env: Env) => env.print(BTC, 940, {}, { mark: 955 })
+  const cases: Record<string, (env: Env) => void> = {
+    手动全平: (env) => {
+      env.place(BTC, 'sell', '19')
+      jump(env)
+    },
+    '止损 980': (env) => {
+      env.gateway.setProtection(env.account, BTC, { stopLoss: '980' }, 'ui')
+      jump(env)
+    },
+    '手动平 18 份': (env) => {
+      env.place(BTC, 'sell', '18')
+      jump(env)
+    },
+  }
+  it.each(Object.entries(cases))('%s', async (_, act) => {
+    const env = await setup()
+    act(env)
+    expect([netOf(env, BTC), netOf(env, ETH)]).toEqual(['0', '0'])
+    expect(balanceOf(env).toNumber()).toBeCloseTo(0, 9)
+    expect(covered(env)).toHaveLength(1)
+    expect(Number(covered(env)[0]!.amount)).toBeGreaterThan(0)
+    audit(env, '1000', [])
+  })
+})
+
+describe('平仓、成交以后撤挂单：只有真押不起才撤', () => {
+  it('BTC 两边各挂 12 张，只占大的那一边：ETH 成交一笔不撤', async () => {
+    const env = await setupPaper('1000')
+    env.gateway.margin.setting(env.account, BTC)
+    env.place(BTC, 'buy', '12', '900')
+    env.print(BTC, 1000)
+    env.place(BTC, 'sell', '12', '1100')
+    env.place(ETH, 'buy', '1')
+    env.print(ETH, 1000)
+    expect(netOf(env, ETH)).toBe('1')
+    expect(env.orders().filter(isLive)).toHaveLength(2)
+  })
+
+  it('挂单按挂单费算：19.9 张挂着，押得起就不撤，后来照挂单费成交', async () => {
+    const env = await setupPaper('1000')
+    env.place(BTC, 'buy', '0.001', '1')
+    env.print(BTC, 1010)
+    env.place(BTC, 'buy', '19.9', '1000')
+    env.place(ETH, 'buy', '0.01')
+    env.print(ETH, 1000)
+    env.print(BTC, 1000)
+    expect(netOf(env, BTC)).toBe('19.9')
+    expect(env.trades().at(-1)).toMatchObject({ liquidity: 'maker', fees: [{ amount: '3.98' }] })
+  })
+
+  it('真押不起：先撤最后下的，够了就停', async () => {
+    const env = await setupPaper('3000')
+    env.place(BTC, 'buy', '20')
+    env.print(BTC, 1000)
+    env.place(ETH, 'buy', '10', '900')
+    env.place(ETH, 'buy', '10', '890')
+    env.place(BTC, 'sell', '20')
+    env.print(BTC, 880, {}, { mark: 960 })
+    const [first, second] = env.orders().filter((order) => order.instrument === ETH)
+    expect([first!.state, second!.state]).toEqual(['working', 'canceled'])
+  })
+})
+
 describe('随机', () => {
   it('多空、逐仓全仓、分档、止损、跳空、旧价混着来', async () => {
     let seed = 41
@@ -242,6 +321,86 @@ describe('随机', () => {
         if (trade.pricing?.basis === 'liquidation' && !order?.liquidation) count.capped += 1
         if (order?.type === 'stop') count.stop += 1
       }
+    }
+    expect(Object.entries(count).filter(([, value]) => value <= 5)).toEqual([])
+  }, 120_000)
+  it('两个品种两边都挂着单，成交、平仓、跳空混着来：撤掉的都是真押不起的，留着的都押得起，平光不欠钱', async () => {
+    let seed = 97
+    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    const WHY = '账户里剩下的钱不够这张单的保证金和手续费'
+    /** 另算一遍：这些挂单占多少（限价按挂单费，市价按吃单费），买卖两边取大的一边，减仓的部分不占。 */
+    const reserve = (env: Env, orders: Order[], price: Record<string, number>) =>
+      [BTC, ETH].reduce((sum, ref) => {
+        const held = Number(netOf(env, ref))
+        const side = (name: 'buy' | 'sell') => {
+          const mine = orders.filter((order) => order.instrument === ref && order.side === name)
+          const total = mine.reduce((all, order) => all + Number(order.qty) - Number(order.filledQty), 0)
+          const cost = mine.reduce(
+            (all, order) =>
+              all +
+              (Number(order.qty) - Number(order.filledQty)) *
+                Number(order.price ?? price[ref]) *
+                (1 / LEVERAGE + (order.price === null ? 0.0005 : 0.0002)),
+            0,
+          )
+          const added = Math.abs(held + (name === 'buy' ? total : -total)) - Math.abs(held)
+          return total > 0 && added > 0 ? (cost * added) / total : 0
+        }
+        return sum + Math.max(side('buy'), side('sell'))
+      }, 0)
+    const count = { canceled: 0, kept: 0, covered: 0 }
+    for (let round = 0; round < 250; round += 1) {
+      const cash = String(1500 + random(3000))
+      const env = await setupPaper(cash)
+      const price = { [BTC]: 1000, [ETH]: 1000 } as Record<string, number>
+      for (const ref of [BTC, ETH]) env.place(ref, random(2) ? 'buy' : 'sell', String(8 + random(10)))
+      for (const ref of [BTC, ETH]) env.print(ref, 1000)
+      for (let step = 0; step < 40; step += 1) {
+        const ref = [BTC, ETH][random(2)]!
+        const action = random(8)
+        if (action < 3) {
+          const buy = random(2) === 1
+          const limit = String(price[ref]! + (buy ? -1 : 1) * (5 + random(90)))
+          env.gateway.place(env.request(ref, buy ? 'buy' : 'sell', String(1 + random(25)), limit), 'ui')
+          continue
+        }
+        if (action === 3) {
+          env.gateway.place(env.request(ref, random(2) ? 'buy' : 'sell', String(1 + random(25))), 'ui')
+          continue
+        }
+        const [trades, before] = [
+          env.trades().length,
+          new Set(
+            env
+              .orders()
+              .filter(isLive)
+              .map((order) => order.id),
+          ),
+        ]
+        price[ref] = random(8) === 0 ? 850 + random(300) : Math.max(500, price[ref]! + random(41) - 20)
+        env.print(ref, price[ref]!)
+        const view = env.snapshot()
+        if (view.positions.length === 0) expect(balanceOf(env).toNumber()).toBeGreaterThanOrEqual(-1e-6)
+        if (env.trades().length !== trades + 1) continue
+        // 这一笔行情只成交了一次：撤单那一刻的账就是现在的账
+        const live = env.orders().filter(isLive)
+        const margin = view.positions.reduce((sum, row) => sum + Number(row.initialMargin), 0)
+        const money = Number(view.balance) - margin + Math.max(Number(view.unrealized), 0)
+        const dropped = env.orders().filter((order) => before.has(order.id) && order.comment.includes(WHY))
+        for (const order of dropped) {
+          // 早下的都留着时再加上它就押不起
+          const older = live.filter((item) => item.createdAt <= order.createdAt)
+          expect(reserve(env, [...older, order], price)).toBeGreaterThan(money)
+          count.canceled += 1
+        }
+        const used = reserve(env, live, price)
+        if (used > 0) expect(used).toBeLessThanOrEqual(money + 1e-6)
+        if (dropped.length > 0 && live.length > 0) count.kept += 1
+      }
+      count.covered += (env.ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).filter(
+        (row) => row.kind !== 'deposit',
+      ).length
+      audit(env, cash, [])
     }
     expect(Object.entries(count).filter(([, value]) => value <= 5)).toEqual([])
   }, 120_000)

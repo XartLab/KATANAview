@@ -204,6 +204,7 @@ export function simAdapter({
   return {
     info: () => info,
     open: (clock) => ({
+      serverTime: () => Promise.resolve(clock.now()),
       feed: (() => {
         const base = barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock)
         return universe ? routedFeed(base, universe, clock) : base

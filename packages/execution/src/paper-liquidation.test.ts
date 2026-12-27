@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { dec, type Account, type Dec, type Order, type Trade } from '@katanaview/ledger'
+import { dec, type Account, type Cashflow, type Dec, type Order, type Trade } from '@katanaview/ledger'
 import type { MaintenanceBracket } from './margin-rules.ts'
 import { BTC, ETH, setupPaper } from './test-paper.ts'
 import { rawPrint } from './test-port.ts'
@@ -25,7 +25,13 @@ const balanceOf = (env: Env, account = env.account) => dec(env.ledger.derive().s
 const near = (value: { toString(): string }, other: { toString(): string }) =>
   expect(Number(value.toString())).toBeCloseTo(Number(other.toString()), 6)
 
-/** 余额 = 本金 + 已实现 − 费用，三项都从台账的成交逐笔加出来。 */
+/** 平台补的穿仓差额。 */
+const covered = (env: Env, account = env.account) =>
+  (env.ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).filter(
+    (row) => row.accountId === account && row.kind !== 'deposit',
+  )
+
+/** 余额 = 本金 + 已实现 − 费用 + 平台补的，前几项都从台账的成交逐笔加出来。 */
 function consistent(env: Env, cash: string, account = env.account) {
   const rows = env
     .trades()
@@ -50,7 +56,8 @@ function consistent(env: Env, cash: string, account = env.account) {
     }
     if (!left.isZero()) lots.push({ qty: left, price: trade.price })
   }
-  near(balanceOf(env, account), dec(cash).plus(realized).minus(fees))
+  const platform = covered(env, account).reduce((sum, row) => sum.plus(row.amount), dec('0'))
+  near(balanceOf(env, account), dec(cash).plus(realized).minus(fees).plus(platform))
 }
 
 /** 1000 USDT、20 倍全仓、多 19 个 1000 的 BTC。 */
@@ -123,9 +130,11 @@ describe('全仓', () => {
     const [fill] = tradesOf(env, order!)
     expect(balanceOf(env).gte(0)).toBe(true)
     expect(balanceOf(env).lt('0.000001')).toBe(true)
-    // 成交价按破产价记，触发时的价留在 raw 里；差额 = (成交价 − 触发价) × 数量
-    expect(fill!.pricing).toMatchObject({ raw: '800' })
-    near(order!.liquidation!.shortfall!, dec(fill!.price).minus('800').times('19'))
+    // 成交照原价记，平台补的单独记一笔，数就是强平单上写的差额
+    expect(fill).toMatchObject({ price: '800', pricing: { raw: '800' } })
+    const cover = covered(env)
+    expect(cover).toMatchObject([{ kind: 'platform_cover', note: '穿仓由平台承担', instrument: BTC }])
+    near(order!.liquidation!.shortfall!, dec(cover[0]!.amount))
     consistent(env, '1000')
     expect(env.gateway.place(env.request(BTC, 'buy', '1'), 'ui')).toMatchObject({ ok: false, code: 'margin' })
   })
