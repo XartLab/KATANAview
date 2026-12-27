@@ -89,7 +89,7 @@ describe('顶栏的交易锁', () => {
           url: 'ws://127.0.0.1:1',
           snapshot: null,
           receivedAt: null,
-          budgets: {},
+          records: {},
           ...(lockStop ? { lockStop: { stoppedAt: null, running: [], ...lockStop } } : {}),
         },
         stop: { status: 'idle' },
@@ -105,9 +105,7 @@ describe('顶栏的交易锁', () => {
       setLimits: async () => ({ ok: true }),
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),
-      setBudget: async () => ({ ok: true, effect: 'applied' }),
       release: async () => ({ ok: true }),
-      confirmBudget: async () => ({ ok: true, effect: 'applied' }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       backtest: () => () => {},
       backtestRead: () => () => {},
@@ -121,7 +119,7 @@ describe('顶栏的交易锁', () => {
   })
 
   it('点锁只锁，不再自己叫引擎停：停止只由服务发（0029、0042 第 4 条），前端再发就是两次 stop', () => {
-    // 这里没有 DOM 环境点按钮，所以扫源码；服务一侧「每次锁恰好一次 stop」在 nautilus-bridge-budgets.test.ts 与 e2e/run-center.spec.ts 里证。
+    // 这里没有 DOM 环境点按钮，所以扫源码；服务一侧「每次锁恰好一次 stop」在 nautilus-bridge-lock.test.ts 与 e2e/run-center.spec.ts 里证。
     const source = readFileSync(new URL('./TradeLockToggle.tsx', import.meta.url), 'utf8')
     expect(source).not.toMatch(/\.stop\(/)
   })

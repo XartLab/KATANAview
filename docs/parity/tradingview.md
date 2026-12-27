@@ -165,7 +165,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 103 | Supertrend | 超级趋势（趋势/止损） | 有 | 搬自 lightweight-charts-indicators（id `supertrend`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 104 | Technical Ratings | 技术评级（汇总多个均线和振荡指标的买卖评级） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 105 | Time Weighted Average Price | 时间加权均价 TWAP（均价） | 有 | 搬自 lightweight-charts-indicators（id `twap`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 106 | Trading Sessions | 交易时段（在图上标出交易时段） | 没有 | 有入口：指标库「时段着色」（session-color，CATALOG_ONLY） | [#593] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 106 | Trading Sessions | 交易时段（在图上标出交易时段） | 有 | 指标库「时段框」（`session-color`）在日内标出亚洲、伦敦、纽约高低和名称，起止时间可调 | [#593] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 107 | Trend Strength Index | 趋势强度指数（趋势） | 有 | 搬自 lightweight-charts-indicators（id `trend-strength`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 108 | Triple EMA | 三重指数均线 TEMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `tema`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 109 | TRIX | 三重指数平滑振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `trix`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -376,26 +376,26 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 289 | BarUpDn Strategy | 阳线/阴线策略 | 没有 | 没有内置策略，也没有策略回测（Strategy Tester） | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 290 | Bollinger Bands Strategy | 布林带策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 291 | Bollinger Bands Strategy Directed | 定向布林带策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 292 | Channel BreakOut Strategy | 通道突破策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 293 | Consecutive Up/Down Strategy | 连涨/连跌策略 | 没有 | — | [#932] | https://www.tradingview.com/support/solutions/43000599836-consecutive-up-down-strategy/ |
-| 294 | Greedy Strategy | 贪婪策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 295 | InSide Bar Strategy | 内包线策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 296 | Keltner Channels Strategy | 肯特纳通道策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 297 | MACD Strategy | MACD 策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 298 | Momentum Strategy | 动量策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 299 | OutSide Bar Strategy | 外包线策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 300 | Parabolic SAR Strategy | 抛物线转向策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 301 | Pivot Extension Strategy | 枢轴延伸策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 302 | Pivot Reversal Strategy | 枢轴反转策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 303 | Price Channel Strategy | 价格通道策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 304 | RSI Strategy | RSI 策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 305 | Stochastic Slow Strategy | 慢速随机策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 306 | Supertrend Strategy | 超级趋势策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 307 | Technical Ratings Strategy | 技术评级策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
-| 308 | Volty Expan Close Strategy | 波动扩张收盘策略 | 没有 | — | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 289 | BarUpDn Strategy | 阳线/阴线策略 | 有 | 「选择策略」里点一个就加到图上并回测；Pine 引擎跑，阳线/阴线进场，权益 10% 仓位，单日亏损 1% 全平；规则、默认值与偏差见 [内置策略核对](tradingview-strategies.md) | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 290 | Bollinger Bands Strategy | 布林带策略 | 有 | Pine 引擎跑；规则取自公开资料（官方页没写全，见 [内置策略核对](tradingview-strategies.md)）：收盘上穿下轨挂下轨买入止损、下穿上轨挂上轨卖出止损，OCA | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 291 | Bollinger Bands Strategy Directed | 定向布林带策略 | 有 | Pine 引擎跑，止损单进场、OCA 与方向限制照页上规则；默认 20 / 2.0 / 0 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 292 | Channel BreakOut Strategy | 通道突破策略 | 有 | Pine 引擎跑，止损单进场（上沿 +1 最小价位）；默认 5；空头也加了数据够长的判断 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 293 | Consecutive Up/Down Strategy | 连涨/连跌策略 | 有 | Pine 引擎跑，默认 3 / 3 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 294 | Greedy Strategy | 贪婪策略 | 有 | Pine 引擎跑，跳空止损单进场、同色加仓、止盈止损 10 个最小价位、每天最多 5 笔；止盈止损用一张 exit 单，价位规则同页上 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 295 | InSide Bar Strategy | 内包线策略 | 有 | Pine 引擎跑；规则取自公开资料（官方页没写全）：内包线收阳进多、收阴进空，下一根开盘 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 296 | Keltner Channels Strategy | 肯特纳通道策略 | 部分 | Pine 引擎跑；规则取自公开资料（官方页没写全）：上穿上轨后在该根高点 +1 个价位挂买入止损；只做了 ATR 带宽，没有「真实波幅」「高低差」两种；乘数 2、EMA 取 TradingView 指标默认，TradeStation 是 1.5、简单均线 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 297 | MACD Strategy | MACD 策略 | 部分 | Pine 引擎跑，12 / 26 / 9；页只有文字，按「收盘判断、下一根开盘市价」写 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 298 | Momentum Strategy | 动量策略 | 部分 | Pine 引擎跑，长度 12 是沿用的默认值，页没写，待核对 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 299 | OutSide Bar Strategy | 外包线策略 | 部分 | Pine 引擎跑，阳线进多、阴线进空；页只有文字，市价 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 300 | Parabolic SAR Strategy | 抛物线转向策略 | 部分 | Pine 引擎跑，0.02 / 0.02 / 0.2；页只有文字，翻转后下一根开盘市价 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 301 | Pivot Extension Strategy | 枢轴延伸策略 | 部分 | Pine 引擎跑，左 4 右 2 是沿用的默认值，页没写，待核对；页只有文字，市价 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 302 | Pivot Reversal Strategy | 枢轴反转策略 | 部分 | Pine 引擎跑；规则取自公开资料（官方页写的是经典枢轴点，对不上）：左 4 右 2 的摆动点确认后挂 ±1 个价位止损；+1 价位与失效规则只有搜索摘要与 TradeStation 文档两处，没读到完整代码，待核对 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 303 | Price Channel Strategy | 价格通道策略 | 部分 | Pine 引擎跑，止损单进场（价就是沿）；长度 20 沿用、页没写，「碰到」按止损单是依姊妹页推断，待核对 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 304 | RSI Strategy | RSI 策略 | 部分 | Pine 引擎跑，长度 14；超卖 30、超买 70 沿用、页没写数字，待核对；页只有文字，市价 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 305 | Stochastic Slow Strategy | 慢速随机策略 | 有 | Pine 引擎跑；规则取自公开资料（官方页没写全）：%K 在 20 下方上穿 %D 进多，在 80 上方下穿进空，14 / 3 / 3 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 306 | Supertrend Strategy | 超级趋势策略 | 部分 | Pine 引擎跑，按指标页公式自己写；10 / 3.0 沿用、页没写数字，待核对；页只有文字，市价 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 307 | Technical Ratings Strategy | 技术评级策略 | 没有 | 没做：评级指标的 Stochastic RSI 与 Bull Bear Power 依赖页上没定义的「上升 / 下降趋势」，「Rating is based on」默认选项也没写，口径不全 | [#932] | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
+| 308 | Volty Expan Close Strategy | 波动扩张收盘策略 | 部分 | Pine 引擎跑；规则取自公开资料（官方页没写全）：每根收盘在收盘价上下各 0.75 倍（5 根）平均真实波幅挂止损单；没做平仓版 | — | https://www.tradingview.com/support/folders/43000587406-built-in-strategies/ |
 
 ### 2.7 只在 Advanced Charts / Trading Platform 列表出现的指标名（帮助中心没有对应文章）
 

@@ -3,9 +3,9 @@
 
 use super::{OpenTrade, RejectedEntry, Ruin, StrategyReport, StrategySettings, Trade};
 use crate::model::Kline;
+use crate::pine::PriceTick;
 
 pub const EPSILON: f64 = 1e-12;
-const MAX_FILLS_PER_SEGMENT: usize = 64;
 /// TradingView takes four times the quantity that covers the shortfall in one margin call.
 const MARGIN_CALL_MULTIPLE: f64 = 4.0;
 /// The smallest quantity a margin call counts in (it truncates to the instrument's minimum size,
@@ -91,6 +91,16 @@ impl OrderKind {
     }
 }
 
+/// Identifies one entry through amendments and its eventual fill, independent of priority.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(super) struct EntryKey(usize);
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Binding {
+    entry: EntryKey,
+    reduced: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Order {
     pub kind: OrderKind,
@@ -100,11 +110,13 @@ pub struct Order {
     pub quantity_percent: Option<f64>,
     pub limit: Option<f64>,
     pub stop: Option<f64>,
-    /// `strategy.exit`: the entry this exit protects; None protects every open trade.
+    /// `None` also protects additions to a covered position.
     pub from_entry: Option<String>,
     pub profit_ticks: Option<f64>,
     pub loss_ticks: Option<f64>,
     pub sequence: usize,
+    pub(super) entry_key: EntryKey,
+    pub(super) bindings: Vec<Binding>,
     /// `comment`: shown with the order's trade; an exit's `comment_profit` and `comment_loss` take
     /// its place when the profit or the loss level fills it.
     pub comment: String,
@@ -124,9 +136,14 @@ impl Order {
         }
     }
 
-    /// Whether this exit order covers the trade opened by `entry_id`.
-    pub fn protects(&self, entry_id: &str) -> bool {
-        self.from_entry.as_deref().is_none_or(|id| id == entry_id)
+    fn bind(&mut self, entry: EntryKey) {
+        if !self.bindings.iter().any(|b| b.entry == entry) {
+            self.bindings.push(Binding { entry, reduced: false });
+        }
+    }
+
+    fn covers(&self, trade: &OpenTrade) -> bool {
+        self.bindings.iter().any(|b| b.entry == trade.entry_key && !b.reduced)
     }
 }
 
@@ -136,6 +153,8 @@ pub struct BarContext {
     pub bar: Kline,
     pub bar_index: usize,
     pub mintick: f64,
+    // 试算只取持仓区间。0 开盘，1..3 是 price_path 的三段，4 收盘。价格不含滑点。
+    point: (u8, f64),
 }
 
 #[derive(Clone, Debug)]
@@ -143,7 +162,7 @@ pub enum TriggerAction {
     FillEntry(Order, bool),
     /// A stop-limit entry's stop was crossed; it becomes a plain limit order.
     Activate(Order),
-    Exit(Order, usize, bool),
+    Exit(usize, usize, bool),
     /// The price where the equity of the open position reaches zero.
     Ruin,
 }
@@ -166,7 +185,10 @@ pub struct Broker {
     equity_curve: Vec<f64>,
     extremes: super::EquityExtremes,
     last_close: f64,
+    tick: PriceTick,
     next_sequence: usize,
+    batch_start: usize,
+    next_entry: usize,
     pub risk: RiskRules,
     halt: Halt,
     day: Option<Day>,
@@ -195,7 +217,10 @@ impl Broker {
             equity_curve: Vec::new(),
             extremes,
             last_close: 0.0,
+            tick: PriceTick::default(),
             next_sequence: 0,
+            batch_start: 0,
+            next_entry: 0,
             risk: RiskRules::default(),
             halt: Halt::Running,
             day: None,
@@ -404,9 +429,8 @@ impl Broker {
                 direction * trade.entry_price * trade.quantity
             })
             .sum();
-        let base = self.settings.initial_capital + self.net_profit
-            - spent
-            - self.open_entry_commission();
+        let base =
+            self.settings.initial_capital + self.net_profit - spent - self.open_entry_commission();
         Some(-base / size)
     }
 
@@ -549,6 +573,7 @@ impl Broker {
         };
         self.orders.clear();
         let context = BarContext {
+            point: (4, bar.close),
             bar: bar.clone(),
             bar_index,
             mintick,
@@ -581,10 +606,33 @@ impl Broker {
             OrderKind::Entry | OrderKind::Order => {
                 other.kind.is_entry_like() && other.id == order.id
             }
-            OrderKind::Exit | OrderKind::Close => other.kind == order.kind && other.id == order.id,
+            OrderKind::Exit => other.kind == OrderKind::Exit
+                && other.id == order.id && other.from_entry == order.from_entry,
+            OrderKind::Close => other.kind == OrderKind::Close && other.id == order.id,
             OrderKind::CloseAll => other.kind == OrderKind::CloseAll,
         };
-        self.orders.retain(|other| !replaced(other));
+        let previous = self.orders.iter().position(replaced).map(|i| self.orders.remove(i));
+        if order.kind.is_entry_like() {
+            order.entry_key = previous.map_or_else(|| {
+                let key = EntryKey(self.next_entry);
+                self.next_entry += 1;
+                key
+            }, |old| old.entry_key);
+        } else if order.kind == OrderKind::Exit {
+            if let Some(old) = previous {
+                order.bindings = old.bindings;
+            }
+            for trade in &self.open_trades {
+                if order.from_entry.as_ref().is_none_or(|id| id == &trade.entry_id) {
+                    order.bind(trade.entry_key);
+                }
+            }
+            for pending in &self.orders {
+                if pending.kind.is_entry_like() && order.from_entry.as_ref().is_none_or(|id| id == &pending.id) {
+                    order.bind(pending.entry_key);
+                }
+            }
+        }
         // An exit with no level at all cancels the previous one.
         if order.kind == OrderKind::Exit
             && order.stop.is_none()
@@ -617,6 +665,9 @@ impl Broker {
 
     pub fn process(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
         self.roll_day(bar.open_time);
+        if self.tick.size != mintick {
+            self.tick = PriceTick::new(mintick);
+        }
         if self.ruin.is_some() {
             return;
         }
@@ -624,7 +675,8 @@ impl Broker {
             return;
         }
         let open = bar.open;
-        let context = BarContext {
+        let mut context = BarContext {
+            point: (0, open),
             bar,
             bar_index,
             mintick,
@@ -642,29 +694,40 @@ impl Broker {
         }
         let path = Self::price_path(&context.bar);
         for index in 0..path.len().saturating_sub(1) {
-            let mut start = path[index];
             let end = path[index + 1];
-            let mut fills = 0;
-            while fills < MAX_FILLS_PER_SEGMENT {
-                let Some(trigger) = self.next_trigger(start, end, mintick) else {
-                    break;
-                };
-                fills += 1;
-                let trigger_price = trigger.price;
-                // The trades open now have been this far; one this trigger opens starts here.
-                self.touch(trigger_price);
-                self.apply(trigger, &context);
-                if self.check_ruin(trigger_price, &context) {
-                    return;
-                }
-                start = trigger_price;
+            if self.fill_segment(path[index], end, index as u8 + 1, &mut context) {
+                return;
             }
+            context.point = (index as u8 + 1, end);
             self.touch(end);
             if self.at_vertex(end, &context) {
                 return;
             }
         }
-        self.cull_exits();
+        self.finish_batch();
+    }
+
+    /// Each trigger consumes a stop, an entry, or one exit/trade pair. At the open
+    /// a stop may have been activated by the previous close before a gap back.
+    /// `segment` is 1–3 for the bar's path and 4 for the closing tick; it dates each fill.
+    fn fill_segment(&mut self, mut start: f64, end: f64, segment: u8, context: &mut BarContext) -> bool {
+        loop {
+            let opening = (segment == 1 && start == context.bar.open).then_some(context.bar_index);
+            let Some(trigger) = self.next_trigger(start, end, opening) else {
+                return false;
+            };
+            start = trigger.price;
+            context.point = if segment == 1 && start == context.bar.open {
+                (0, start)
+            } else {
+                (segment, start)
+            };
+            self.touch(start);
+            self.apply(trigger, context);
+            if self.check_ruin(start, context) {
+                return true;
+            }
+        }
     }
 
     /// TradingView's intrabar assumption: price goes to the nearer extreme first.
@@ -677,15 +740,20 @@ impl Broker {
         }
     }
 
-    pub fn fill_market_orders_at_close(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
+    pub fn fill_orders_at_close(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
         let close = bar.close;
-        let context = BarContext {
+        let mut context = BarContext {
+            point: (4, close),
             bar,
             bar_index,
             mintick,
         };
         self.fill_market_orders(close, &context);
-        self.at_vertex(close, &context);
+        // Orders submitted at the close can see only this tick, not the bar's earlier range.
+        if self.ruin.is_none() && !self.fill_segment(close, close, 4, &mut context) {
+            self.at_vertex(close, &context);
+            self.finish_batch();
+        }
     }
 
     fn fill_market_orders(&mut self, price: f64, context: &BarContext) {
@@ -715,26 +783,25 @@ impl Broker {
             }
             self.check_ruin(price, context);
         }
-        self.cull_exits();
     }
 
-    fn cull_exits(&mut self) {
-        let pending: Vec<Order> = self
-            .orders
-            .iter()
-            .filter(|order| order.kind.is_entry_like())
-            .cloned()
-            .collect();
-        let trades = self.open_trades.clone();
-        self.orders.retain(|order| {
+    fn finish_batch(&mut self) {
+        // 市价单和价格单都撮合完，才按仍在持有或挂单的进场判断指令是否失效。
+        self.batch_start = self.next_sequence;
+        for i in (0..self.orders.len()).rev() {
+            let (before, rest) = self.orders.split_at_mut(i);
+            let (order, after) = rest.split_first_mut().unwrap();
             if order.kind != OrderKind::Exit {
-                return true;
+                continue;
             }
-            if trades.iter().any(|trade| order.protects(&trade.entry_id)) {
-                return true;
+            order.bindings.retain(|binding| {
+                self.open_trades.iter().any(|t| t.entry_key == binding.entry)
+                    || before.iter().chain(after.iter()).any(|o| o.kind.is_entry_like() && o.entry_key == binding.entry)
+            });
+            if order.bindings.is_empty() {
+                self.orders.remove(i);
             }
-            pending.iter().any(|entry| order.protects(&entry.id))
-        });
+        }
     }
 
     // MARK: Sizing and commission
@@ -848,7 +915,7 @@ impl Broker {
                         quantity = quantity.min((most - held).max(0.0));
                     }
                     if self.can_afford(&order, quantity, price, context) {
-                        filled |= self.open(&order, quantity, price, context);
+                        filled |= self.open(&order, quantity, price, context, !filled);
                     }
                 }
                 if filled {
@@ -878,7 +945,7 @@ impl Broker {
                     }
                 }
                 if self.can_afford(&order, remaining, price, context) {
-                    filled |= self.open(&order, remaining, price, context);
+                    filled |= self.open(&order, remaining, price, context, !filled);
                 }
                 if filled {
                     self.note_fill();
@@ -889,12 +956,34 @@ impl Broker {
         }
     }
 
-    fn open(&mut self, order: &Order, quantity: f64, price: f64, context: &BarContext) -> bool {
+    // A reversal is one order. Its closing leg already paid any per-order fee.
+    fn open(
+        &mut self,
+        order: &Order,
+        quantity: f64,
+        price: f64,
+        context: &BarContext,
+        charges_order: bool,
+    ) -> bool {
         if self.ruin.is_some() || !quantity.is_finite() || quantity <= EPSILON {
             return false;
         }
+        // 本批通用出场覆盖本批实际新开的每一笔。前批指令只向受保护仓位的加仓延伸。
+        for exit in &mut self.orders {
+            if exit.kind != OrderKind::Exit || exit.from_entry.is_some() {
+                continue;
+            }
+            if exit.sequence >= self.batch_start
+                || self.open_trades.iter().any(|t| exit.bindings.iter().any(|b| b.entry == t.entry_key))
+            {
+                exit.bind(order.entry_key);
+            }
+        }
         self.open_trades.push(OpenTrade {
+            entry_key: order.entry_key,
             entry_id: order.id.clone(),
+            entry_sequence: order.sequence,
+            entry_point: context.point,
             entry_comment: order.comment.clone(),
             highest_price: price,
             lowest_price: price,
@@ -903,7 +992,7 @@ impl Broker {
             entry_bar: context.bar_index,
             entry_time: context.bar.open_time,
             entry_price: price,
-            entry_commission: self.commission(quantity, price, true),
+            entry_commission: self.commission(quantity, price, charges_order),
         });
         true
     }
@@ -1057,6 +1146,9 @@ impl Broker {
             self.closed_trades.push(Trade {
                 id: self.closed_trades.len() + 1,
                 entry_id: trade.entry_id.clone(),
+                entry_sequence: trade.entry_sequence,
+                entry_point: trade.entry_point,
+                exit_point: context.point,
                 entry_comment: trade.entry_comment.clone(),
                 exit_comment: exit_comment.to_owned(),
                 max_runup,
@@ -1088,29 +1180,43 @@ impl Broker {
 
     // MARK: Triggers
 
-    pub fn next_trigger(&self, from: f64, to: f64, mintick: f64) -> Option<Trigger> {
+    fn next_trigger(
+        &self,
+        from: f64,
+        to: f64,
+        opening: Option<usize>,
+    ) -> Option<Trigger> {
+        let prior = opening.filter(|&bar| bar > 0).map(|_| self.last_close);
         let mut best: Option<Trigger> = None;
-        for order in &self.orders {
+        for (order_index, order) in self.orders.iter().enumerate() {
             match order.kind {
                 OrderKind::Entry | OrderKind::Order => {
-                    let candidate = entry_trigger(order, from, to);
+                    let candidate = entry_trigger(order, from, to, prior, self.tick);
                     if let Some(candidate) = candidate {
                         consider(&mut best, candidate);
                     }
                 }
                 OrderKind::Exit => {
                     for (index, trade) in self.open_trades.iter().enumerate() {
-                        if !order.protects(&trade.entry_id) {
+                        if !order.covers(trade) {
                             continue;
                         }
-                        let (stop, limit) = exit_levels(order, trade, mintick);
+                        let (stop, limit) = exit_levels(order, trade, self.tick);
                         if let Some(stop) = stop
-                            && let Some(hit) = reach(stop, !trade.is_long, from, to)
+                            && let Some(hit) = stop_hit(
+                                stop,
+                                !trade.is_long,
+                                from,
+                                to,
+                                opening
+                                    .filter(|&bar| trade.entry_bar < bar)
+                                    .map(|_| self.last_close),
+                            )
                         {
                             consider(
                                 &mut best,
                                 Trigger {
-                                    action: TriggerAction::Exit(order.clone(), index, true),
+                                    action: TriggerAction::Exit(order_index, index, true),
                                     price: hit.0,
                                     distance: hit.1,
                                     sequence: order.sequence,
@@ -1123,7 +1229,7 @@ impl Broker {
                             consider(
                                 &mut best,
                                 Trigger {
-                                    action: TriggerAction::Exit(order.clone(), index, false),
+                                    action: TriggerAction::Exit(order_index, index, false),
                                     price: hit.0,
                                     distance: hit.1,
                                     sequence: order.sequence,
@@ -1169,8 +1275,8 @@ impl Broker {
                 self.orders.retain(|o| o.sequence != order.sequence);
                 self.execute_entry(order, trigger.price, via_stop, context);
             }
-            TriggerAction::Exit(order, trade_index, via_stop) => {
-                self.apply_exit(order, trade_index, via_stop, trigger.price, context);
+            TriggerAction::Exit(order_index, trade_index, via_stop) => {
+                self.apply_exit(order_index, trade_index, via_stop, trigger.price, context);
             }
             TriggerAction::Ruin => self.go_broke(trigger.price, context),
         }
@@ -1178,16 +1284,15 @@ impl Broker {
 
     fn apply_exit(
         &mut self,
-        order: Order,
+        order_index: usize,
         trade_index: usize,
         via_stop: bool,
         trigger_price: f64,
         context: &BarContext,
     ) {
-        if trade_index >= self.open_trades.len() {
-            return;
-        }
-        let trade = self.open_trades[trade_index].clone();
+        let mut order = self.orders.remove(order_index);
+        let trade = &self.open_trades[trade_index];
+        let entry = trade.entry_key;
         let requested = order
             .quantity
             .or_else(|| order.quantity_percent.map(|p| trade.quantity * p / 100.0));
@@ -1202,20 +1307,25 @@ impl Broker {
         } else {
             order.comment_profit.as_ref()
         };
-        let comment = specific.unwrap_or(&order.comment).clone();
+        let comment = specific.unwrap_or(&order.comment);
+        let partial = requested.is_some_and(|qty| qty < trade.quantity);
         let closed = self.close(
-            &|t| t.entry_id == trade.entry_id && t.entry_bar == trade.entry_bar,
+            &|t| t.entry_key == entry,
             Some(requested.unwrap_or(trade.quantity).min(trade.quantity)),
             price,
             &order.id,
-            &comment,
+            comment,
             context,
         );
         if closed {
             self.note_fill();
         }
-        if !self.open_trades.iter().any(|t| order.protects(&t.entry_id)) {
-            self.orders.retain(|o| o.sequence != order.sequence);
+        if self.ruin.is_none() {
+            if partial && let Some(binding) = order.bindings.iter_mut().find(|b| b.entry == entry) {
+                binding.reduced = true;
+            }
+            // 部分成交与挂单都可能继续受保护。撮合优先级由 sequence 决定。
+            self.orders.push(order);
         }
     }
 }
@@ -1255,9 +1365,16 @@ fn reach(level: f64, at_or_above: bool, p0: f64, p1: f64) -> Option<(f64, f64)> 
     None
 }
 
-fn entry_trigger(order: &Order, from: f64, to: f64) -> Option<Trigger> {
-    if let Some(stop) = order.stop
-        && let Some(hit) = reach(stop, order.is_long, from, to)
+fn stop_hit(level: f64, buy: bool, from: f64, to: f64, prior: Option<f64>) -> Option<(f64, f64)> {
+    if prior.is_some_and(|close| reach(level, buy, close, close).is_some()) {
+        return Some((from, 0.0));
+    }
+    reach(level, buy, from, to)
+}
+
+fn entry_trigger(order: &Order, from: f64, to: f64, prior: Option<f64>, tick: PriceTick) -> Option<Trigger> {
+    if let Some(stop) = order.stop.map(|price| tick.snap(price))
+        && let Some(hit) = stop_hit(stop, order.is_long, from, to, prior)
     {
         let action = if order.limit.is_none() {
             TriggerAction::FillEntry(order.clone(), true)
@@ -1272,7 +1389,7 @@ fn entry_trigger(order: &Order, from: f64, to: f64) -> Option<Trigger> {
         });
     }
     if order.stop.is_none()
-        && let Some(limit) = order.limit
+        && let Some(limit) = order.limit.map(|price| tick.snap(price))
         && let Some(hit) = reach(limit, !order.is_long, from, to)
     {
         return Some(Trigger {
@@ -1285,19 +1402,20 @@ fn entry_trigger(order: &Order, from: f64, to: f64) -> Option<Trigger> {
     None
 }
 
-fn exit_levels(order: &Order, trade: &OpenTrade, mintick: f64) -> (Option<f64>, Option<f64>) {
+fn exit_levels(order: &Order, trade: &OpenTrade, tick: PriceTick) -> (Option<f64>, Option<f64>) {
     let direction = if trade.is_long { 1.0 } else { -1.0 };
     let limit = order.limit.or_else(|| {
         order
             .profit_ticks
-            .map(|ticks| trade.entry_price + direction * ticks * mintick)
+            .map(|ticks| trade.entry_price + direction * ticks * tick.size)
     });
     let stop = order.stop.or_else(|| {
         order
             .loss_ticks
-            .map(|ticks| trade.entry_price - direction * ticks * mintick)
+            .map(|ticks| trade.entry_price - direction * ticks * tick.size)
     });
-    (stop, limit)
+    let snap = |price| tick.snap(price);
+    (stop.map(snap), limit.map(snap))
 }
 
 #[cfg(test)]
@@ -1329,6 +1447,8 @@ mod tests {
             profit_ticks: None,
             loss_ticks: None,
             sequence: 0,
+            entry_key: EntryKey::default(),
+            bindings: Vec::new(),
             comment: String::new(),
             comment_profit: None,
             comment_loss: None,

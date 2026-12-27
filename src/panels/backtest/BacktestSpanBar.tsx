@@ -11,7 +11,9 @@ import { zonedClock } from '../../time/clock'
 import { formatDate, formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { zoneLabel, type DisplayZone } from '../../time/zone'
+import { RefreshCw } from 'lucide-react'
 import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
 import { DateTimeInput } from '../../ui/DateTimeInput'
 import { Select } from '../../ui/Select'
 import { chartFrame } from '../kit/chart-interval'
@@ -63,7 +65,8 @@ export function BacktestSpanBar({ run, chart }: { run: StrategyRun; chart: Panel
   const timeframe = id ?? 'M1'
   const frame = isTime ? parseFrame(timeframe) : null
   const coarse = frame !== null && barMs(timeframe) >= DAY
-  const when = (time: number) => (coarse ? formatDate(time, zone) : formatDateTime(time, zone))
+  // 一分钟以上的 K 线，秒是噪音：写到分，页头一行放得下。
+  const when = (time: number) => (coarse ? formatDate(time, zone) : formatDateTime(time, zone).replace(/:\d{2}$/, ''))
 
   const apply = (span: BacktestSpan) => {
     const result = host.panelAction(chart.id, {
@@ -109,7 +112,7 @@ export function BacktestSpanBar({ run, chart }: { run: StrategyRun; chart: Panel
         {isTime && (
           <Select
             label={t`回测多长`}
-            width={150}
+            width={112}
             value={custom ? 'custom' : String(wanted.days)}
             options={[...options, ['custom', t`自己选日期`]]}
             disabledOptions={tooLong}
@@ -125,13 +128,13 @@ export function BacktestSpanBar({ run, chart }: { run: StrategyRun; chart: Panel
           {shown && ` · ${t`${count} 根`}`}
           {shown && name && ` · ${name}`}
         </span>
-        <Button
-          size="sm"
+        <IconButton
+          label={t`更新到现在`}
           title={t({ message: '长度不变，右边挪到最后一根收了盘的 K 线，再重算', context: 'tooltip' })}
           onClick={() => apply(isTime ? latestSpan(timeframe, wanted, now()) : { from: 0, to: now(), days: null })}
         >
-          {t`更新到现在`}
-        </Button>
+          <RefreshCw size={14} aria-hidden="true" />
+        </IconButton>
         {loaded !== null && (
           <span role="status">
             {t`正在取 K 线，${loaded.toLocaleString('en-US')} / 约 ${total.toLocaleString('en-US')} 根`}

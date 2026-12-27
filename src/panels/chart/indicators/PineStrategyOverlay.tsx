@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
-import { useLingui } from '@lingui/react/macro'
 import { useEffect, useMemo } from 'react'
 import { declaresStrategy, guessTitle } from '../../../analysis/pine/declaration'
 import { toBacktest } from '../../../analysis/pine/strategy'
 import { backtestPine } from '../../../analysis/pine/study'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
-import { pineCosts } from '../../../analysis/pine/costs'
+import { pineCosts, pineFixedFee } from '../../../analysis/pine/costs'
 import { isPerpetual, resolveCosts } from '../../kit/order/backtest-costs'
-import type { BacktestCosts } from '../../kit/order/backtest-setup'
+import { backtestSetup, pineCostKey } from '../../kit/order/backtest-setup'
 import { askedFor } from '../../kit/order/current-report'
 import {
   calendarOf,
@@ -18,16 +17,8 @@ import {
   type StrategyRun,
 } from '../../kit/order/strategy-runs'
 import type { PanelContext } from '../../kit/types'
-import { token } from '../appearance/css-token'
 import { chartFrame } from '../../kit/chart-interval'
-import {
-  intervalCadence,
-  pineStrategyLayers,
-  publishWaiting,
-  setStrategyMarkers,
-  strategyMarkers,
-  tickText,
-} from './strategy-overlay'
+import { intervalCadence, pineStrategyLayers, publishWaiting, tickText } from './strategy-overlay'
 import type { BacktestFeed } from './use-backtest-bars'
 
 // 图上的 Pine 策略（#2151 第 2 步）：声明里写了 strategy() 的 Pine 图层，拿固定区间的 K 线（use-backtest-bars）在 Worker 里的引擎回测
@@ -40,7 +31,6 @@ export function PineStrategyOverlay({
   symbol,
   tick,
   feed,
-  costs: saved,
 }: {
   api: ChartApi | null
   ctx: PanelContext
@@ -48,28 +38,21 @@ export function PineStrategyOverlay({
   /** 最小价位；不知道是 0。 */
   tick: number
   feed: BacktestFeed
-  /** 用户给这个品种改过的成本。 */
-  costs: BacktestCosts | undefined
 }) {
-  const { t } = useLingui()
   const chartId = ctx.instance.id
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   const calendar = calendarOf(resolved.state === 'ready' ? resolved.instrument : null)
   const cadence = intervalCadence(chartFrame(ctx.settings))
   const layers = ctx.instance.config.layers
-  const wanted = useMemo(() => pineStrategyLayers(layers), [layers])
-  const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
+  const wanted = useMemo(() => pineStrategyLayers(layers, true), [layers])
   const { data, error } = feed
-  const costsKey = JSON.stringify([saved?.commission, saved?.slippage])
+  const edits = backtestSetup(ctx.settings).costs
+  const costsKey = JSON.stringify(wanted.map(({ layer }) => edits[pineCostKey(symbol, layer.id)]))
 
   useEffect(() => {
     pruneStrategyRuns(chartId, 'pine', new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
-    if (!api) return
-    if (wanted.length === 0) {
-      setStrategyMarkers(api, 'pine', [])
-      return
-    }
+    if (!api || wanted.length === 0) return
     const identity = ({ layer, source }: (typeof wanted)[number]) => ({
       key: `${chartId}:${layer.id}`,
       origin: 'pine' as const,
@@ -84,18 +67,28 @@ export function PineStrategyOverlay({
       return
     }
     let stopped = false
-    const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
     const { bars } = data
     void Promise.all(
       wanted.map(async (item) => {
+        const saved = edits[pineCostKey(symbol, item.layer.id)]
         const settingsKey = JSON.stringify([item.source, item.layer.params, data.key])
         const costs = resolveCosts(symbol, pineCosts(item.source), saved)
+        const fixed =
+          saved?.commission === undefined
+            ? pineFixedFee(item.source)
+            : saved.mode
+              ? { mode: saved.mode, amount: saved.commission }
+              : null
         const base: Omit<StrategyRun, 'status'> = {
           ...identity(item),
           settingsKey,
-          configKey: JSON.stringify([settingsKey, costsKey]),
+          configKey: JSON.stringify([settingsKey, saved]),
           asked: askedFor(item.layer, saved, 'pine'),
-          costs: { ...costs, funding: isPerpetual(symbol) ? 'engine' : 'none' },
+          costs: {
+            ...costs,
+            ...(fixed ? { commission: null, fixed } : {}),
+            funding: isPerpetual(symbol) ? 'engine' : 'none',
+          },
           ...(costs.slippage === null ? {} : { slippage: { ticks: costs.slippage, tick: tickText(tick) } }),
           calendar,
           cadence,
@@ -103,6 +96,7 @@ export function PineStrategyOverlay({
           signals: [],
           times: bars.map((bar) => bar.time),
           prices: { firstOpen: bars[0]!.open, closes: bars.map((bar) => bar.close) },
+          pineMarket: { bars, tickSize: tick },
           // Pine 引擎是外部的 WASM，撮合在引擎里，A 股的涨跌停、T+1、整手与费用管不到；报告里写明（#2170）。
           constraints: { kind: 'off', reason: 'engine' },
           basis: { adjust: data.adjust, source: data.source },
@@ -111,19 +105,23 @@ export function PineStrategyOverlay({
         startStrategyRun(base)
         // 脚本写了的照脚本；没写的（公开费率）和用户改的换进去，不悄悄按零算。
         const change = {
+          capital: saved?.capital,
+          mode: saved?.mode,
           ...(costs.commission === null || costs.commissionFrom === 'script' ? {} : { commission: costs.commission }),
           ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
         }
+        const started = performance.now()
         const reply = await backtestPine(item.source, item.layer.params, bars, tick, change)
-        if (stopped) return []
+        if (stopped) return
         if (!reply.ok) {
           publishStrategyRun({ ...base, status: { kind: 'error', message: reply.error } })
-          return []
+          return
         }
         const { title, strategy } = reply
         const { result, signals } = toBacktest(strategy)
         const done: StrategyRun = {
           ...base,
+          elapsedMs: performance.now() - started,
           title,
           initialCapital: strategy.initial_capital,
           signals,
@@ -134,6 +132,8 @@ export function PineStrategyOverlay({
         // 改之前的那份按现在的成本跑，差别只来自改动。脚本里用变量写的成本读不出数，照它自己的。
         if (before?.script && declaresStrategy(before.script))
           void backtestPine(before.script, before.params, bars, tick, {
+            capital: saved?.capital,
+            mode: saved?.mode,
             ...(costs.commission === null ? {} : { commission: costs.commission }),
             ...(costs.slippage === null ? {} : { slippage: costs.slippage }),
           }).then((earlier) => {
@@ -148,16 +148,12 @@ export function PineStrategyOverlay({
                 : { initialCapital: 0, status: { kind: 'error', message: earlier.error } },
             })
           })
-        return strategyMarkers(item.layer.id, { title, strategy: { signals } }, result, colors, words)
       }),
-    ).then((markers) => {
-      if (!stopped) setStrategyMarkers(api, 'pine', markers.flat())
-    })
+    )
     return () => {
       stopped = true
-      setStrategyMarkers(api, 'pine', [])
     }
-    // words 随语言变，品种名只用来显示：都不必重跑。
+    // 品种名只用来显示，不必重跑。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [api, wanted, chartId, symbol, calendar, cadence, tick, costsKey, data, error])
 

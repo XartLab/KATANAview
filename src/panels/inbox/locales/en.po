@@ -143,7 +143,7 @@ msgstr "Brief · {0}"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "草稿"
-msgstr ""
+msgstr "Draft"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "要验证的条件"

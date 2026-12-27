@@ -166,7 +166,7 @@ export function KeptCompare({ current }: { current: KeptRun | null }) {
               <span role="columnheader" />
               {shown.map((run, at) => (
                 <span key={run.id} role="columnheader" title={`${run.title} ${run.params}`}>
-                  <i className={`k-eq-key-line kc-bt-line-${at + 1}`} /> {labelOf(run, at)}
+                  <i className={`kc-eq-key-line kc-bt-line-${at + 1}`} /> {labelOf(run, at)}
                 </span>
               ))}
             </div>

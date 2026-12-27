@@ -8,8 +8,9 @@
   z-index: 2;
   display: flex;
   flex: none;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
   padding-block: var(--space-1);
   background: var(--k-container-primary-background);
   font-variant-numeric: tabular-nums;
@@ -27,7 +28,10 @@
 }
 .kc-cost-net {
   color: var(--ink-100);
-  font-size: var(--text-title-size);
+}
+/* 净盈亏已经在页头的关键指标里，拖动时一起变；这里只留拨杆、平衡点和现在的成本。 */
+.kc-cost-net {
+  display: none;
 }
 .kc-cost-top b {
   color: var(--ink-100);
@@ -37,17 +41,25 @@
   color: var(--ink-300);
 }
 .kc-cost-answer {
+  flex: 1 1 14em;
   margin: 0;
   color: var(--ink-100);
+  order: 3;
+}
+/* 成本拨杆一行：两个滑块各占固定宽度，拖的时候图和读数一起变，不另占一大块。 */
+.kc-cost > .kc-backtest-note {
+  flex-basis: 100%;
+  order: 4;
 }
 .kc-cost-sliders {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0 var(--space-4);
+  order: 2;
 }
 .kc-cost-sliders label {
   display: grid;
-  grid-template-columns: max-content 1fr minmax(5.5em, max-content);
+  grid-template-columns: max-content minmax(72px, 128px) minmax(5.5em, max-content);
   align-items: center;
   gap: var(--space-2);
 }

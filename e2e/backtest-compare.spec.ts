@@ -30,12 +30,20 @@ async function openReport(page: Page, width: number, script = MA_CROSS) {
   return report
 }
 
+async function openCostDetails(report: Locator) {
+  await report.getByRole('button', { name: '运行详情' }).click()
+  const details = report.getByRole('region', { name: '运行详情' })
+  await details.getByRole('button', { name: '成本口径' }).click()
+  return details
+}
+
 const cells = async (row: Locator) => (await row.innerText()).split(/\s*\n\s*/)
 
 test('优化里改了成本，用回图上净收益、回撤、笔数逐项相同；换一段再验', async ({ page }) => {
   test.setTimeout(150_000)
   const report = await openReport(page, 1240)
-  await report.getByRole('button', { name: '参数优化' }).click()
+  await report.locator('[data-active="true"]').getByRole('button', { name: '策略菜单' }).click()
+  await report.getByRole('menuitem', { name: '参数优化' }).click()
   await setNumber(report, '手续费，每笔成交额的百分比', '0.02')
   await setNumber(report, '滑点（最小价位的跳数）', '1')
   const ranges = report.getByRole('group', { name: '参数范围' })
@@ -77,7 +85,8 @@ test('优化里改了成本，用回图上净收益、回撤、笔数逐项相�
 
   await report.getByRole('button', { name: '用这组参数' }).click()
   await expect(report.getByRole('button', { name: '图上正用着这组' })).toBeVisible({ timeout: 30_000 })
-  await report.getByRole('button', { name: '对比', exact: true }).click()
+  await report.getByRole('button', { name: '运行详情' }).click()
+  await report.getByRole('button', { name: '已存对比 0', exact: true }).click()
   const now = report.getByRole('table', { name: '几份回测并排' })
   for (const [id, text] of [
     ['rate', rate],
@@ -92,16 +101,17 @@ test('存下来比：窄栏里两份并排、曲线叠着，成本不同标出�
   test.setTimeout(120_000)
   const report = await openReport(page, 575)
   // 示例策略一次买权益的 100%：一倍，不提醒。
-  const leverage = report.getByTestId('leverage')
+  const details = await openCostDetails(report)
+  const leverage = details.getByTestId('leverage')
   await expect(leverage).toHaveText('平均杠杆 1.0 倍，最高 1.0 倍')
   await expect(leverage).toHaveAttribute('data-borrowed', 'false')
-  const keep = report.getByRole('button', { name: '存下来比' })
+  const keep = details.getByRole('button', { name: '存下来比' })
   await keep.click()
-  await expect(report.getByRole('button', { name: '已存下' })).toBeDisabled()
-  await report.getByRole('button', { name: '回测参数' }).click()
-  await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
+  await expect(details.getByRole('button', { name: '已存下' })).toBeDisabled()
+  await details.getByRole('button', { name: '回测参数' }).click()
+  await setNumber(details, '手续费，每笔成交额的百分比', '0.1')
   await expect(keep).toBeEnabled({ timeout: 30_000 })
-  await report.getByRole('button', { name: '对比 1' }).click()
+  await details.getByRole('button', { name: '已存对比 1', exact: true }).click()
   const sides = report.getByRole('table', { name: '几份回测并排' })
   await expect(sides.getByRole('columnheader')).toHaveCount(3)
   await expect(sides.locator('[data-row="costs"]')).toContainText('成本 · 不同')
@@ -125,11 +135,12 @@ test('杠杆开得大：写明几倍，亏光的日子写出来，回撤停在 1
   const own = JSON.parse(MA_CROSS)
   own.strategy = { ...own.strategy, qty_type: 'fixed', qty_value: 20_000 }
   const report = await openReport(page, 575, JSON.stringify(own))
-  await expect(report.getByTestId('leverage')).toHaveAttribute('data-borrowed', 'true')
+  const details = await openCostDetails(report)
+  await expect(details.getByTestId('leverage')).toHaveAttribute('data-borrowed', 'true')
   await expect(report.locator('[data-ruined]')).toContainText('亏光，按权益到 0 的价强平，之后没再开仓')
   await expect(report.locator('[data-metric="finalEquity"]')).toContainText('-100.00%')
   await expect(report.locator('[data-metric="maxDrawdown"]')).toContainText('最大回撤率 -100.00%')
-  await report.getByRole('button', { name: '对比', exact: true }).click()
+  await details.getByRole('button', { name: '已存对比 0', exact: true }).click()
   const sides = report.getByRole('table', { name: '几份回测并排' })
   await expect(sides.locator('[data-row="ruined"]')).toContainText('亏光，之后没再开仓')
   await expect(sides.locator('[data-row="leverage"] [data-borrowed="true"]')).toBeVisible()

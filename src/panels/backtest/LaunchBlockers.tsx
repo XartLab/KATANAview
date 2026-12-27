@@ -27,10 +27,7 @@ export function LaunchBlockers({ blockers, fixes }: { blockers: readonly LaunchB
   const line = (blocker: LaunchBlocker): [string, ReactNode?] => {
     switch (blocker.kind) {
       case 'strategy':
-        return [
-          t`引擎里没有图上这个策略：它只跑自己的策略，脚本搬不过去。现在跟回测对过仓位的是时间序列动量。`,
-          button(t`改用时间序列动量`, fixes.pickStrategy),
-        ]
+        return [t`目前只能回测`]
       case 'symbol':
         return [t`引擎只能跑 OKX 的 USDT 永续，图上不是。`, button(t`换品种`, fixes.pickStrategy)]
       case 'source':
