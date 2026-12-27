@@ -218,6 +218,23 @@ describe('A 股快捷筛选：沪、深、北、指数、ETF（#2235）', () => 
     expect(first('无此品种')).toEqual([])
   })
 
+  it('沪深同号：输入 6 位代码，股票排在指数前面，两个都列出，不看成交额', () => {
+    // 指数排在目录前面、成交额也更大：排序仍以股票优先。
+    const catalog = [
+      make('000001', 'XSHG', 'indices'),
+      make('000001', 'XSHE', 'stocks'),
+      make('600519', 'XSHG', 'stocks'),
+    ]
+    const turnover = new Map<string, Quote24h>([
+      ['000001.XSHG', { last: 3300, changePercent: 0, quoteVolume: 9e11 }],
+      ['000001.XSHE', { last: 11, changePercent: 0, quoteVolume: 1e9 }],
+    ])
+    const refs = searchInstruments(catalog, turnover, parseSymbolQuery('000001'), emptyFilter(), 5, 'markets').map(
+      (row) => row.instruments[0].instrument.ref,
+    )
+    expect(refs).toEqual(['000001.XSHE', '000001.XSHG'])
+  })
+
   it('港股简繁、短代码和货币对都能直接搜，币种不覆盖外汇', () => {
     const instruments = [
       inst('EURUSDT', 'EUR', 'USDT', 'spot'),
