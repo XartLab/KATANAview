@@ -10,7 +10,13 @@ import {
 } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, type EngineState, type EngineStore } from '../../connections/service/engine'
-import { interventionActionName, interventionSourceName, orderCheckName, recentInterventions } from './run-center-model'
+import {
+  interventionActionName,
+  interventionSourceName,
+  noStopLines,
+  orderCheckName,
+  recentInterventions,
+} from './run-center-model'
 import { runsLoose } from './watch-model'
 
 // 运行中心实例列表顶上的「要处理」与实例行里的持仓。只摆引擎和服务已经给出的事实，
@@ -41,8 +47,8 @@ export interface AttentionItem {
 
 /**
  * 只有网关拒单可以收起。其余一律算要紧的，认不得的新类型也算：引擎说明、计划报错里会带「撤单超时没停成」这类话。
- * 以后「没挂场上止损」进这个列表时照此就是要紧的；策略自带止损、或本来就不设止损（如定投）只是知会，
- * 进列表时要另给可收起的类型。
+ * 引擎列出的「没挂场上保护止损」也是要紧的：自带止损的计划策略和不设兜底止损的策略引擎本来就不列；
+ * 其余策略里哪个是本来就不打算设止损的（如定投），引擎数据里看不出来，不按名字猜。
  */
 const FOLDABLE = /^reject:/
 
@@ -95,6 +101,14 @@ export function attentionItems(
       const what = drawdown?.tripped ? t`${id} 回撤到线，只许减仓` : t`${id} 只许减仓`
       items.push({ key: `drawdown:${id}`, text: why ? t`${what}：${why}` : what, at: null, instanceId: id, full: true })
     }
+    for (const { instrumentId, text: note } of noStopLines(instance))
+      items.push({
+        key: `no-stop:${id}:${instrumentId}`,
+        text: t`${id}：${note}`,
+        at: null,
+        instanceId: id,
+        full: true,
+      })
     // 引擎给的话原样带上，前面只加实例名。
     const note = instance.note
     if (note) items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })

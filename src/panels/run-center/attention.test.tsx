@@ -366,6 +366,18 @@ describe('要处理太多时只收网关拒单', () => {
     expect(html).not.toContain('原因-a')
   })
 
+  it('没挂场上止损逐品种列出、不收起；空数组和旧引擎不写', () => {
+    const noStop = ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX', 'SOL-USDT-SWAP.OKX'].map((instrumentId) => ({
+      instrumentId,
+      reason: '原因甲',
+    }))
+    const html = text(snapshot({ instances: [instance({ id: 'n', noStop })] }), ['a', 'b'])
+    for (const { instrumentId } of noStop) expect(html).toContain(`n：${instrumentId}：没挂场上保护止损，原因甲`)
+    expect(html).toContain('还有 2 项')
+    for (const quiet of [instance({ noStop: [] }), instance({})])
+      expect(attentionItems(snapshot({ instances: [quiet] }), {}, [])).toEqual([])
+  })
+
   it('未知类型不会被收起', () => {
     const items = ['reject:a', 'something-new:b', 'halted'].map((key) => ({
       key,
