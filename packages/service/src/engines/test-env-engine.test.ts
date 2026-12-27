@@ -14,8 +14,8 @@ describe('测试环境的引擎地址', () => {
   it('因为记号关掉时记日志、给界面原因，都带变量名', () => {
     const logged: string[] = []
     const made = engineFromEnv({ VITEST: 'true' }, (message) => logged.push(message), undefined)
-    expect(made).toEqual({ engineOff: expect.stringContaining('VITEST') })
-    expect(logged).toEqual([made.engineOff])
+    expect(made).toEqual({ engineOff: 'VITEST' })
+    expect(logged).toEqual([expect.stringContaining('VITEST')])
     expect(engineFromEnv({ VITEST: 'true', KATANA_ENGINE_URL: 'off' }, () => {}, undefined)).toEqual({})
   })
 

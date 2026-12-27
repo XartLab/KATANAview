@@ -160,9 +160,8 @@ export function engineFromEnv(
     const mark = testRunnerMark(env)
     if (!mark || env.KATANA_ENGINE_URL?.trim()) return {}
     // 正式运行时环境里碰巧带了这个变量，也得说得出为什么没有引擎。
-    const engineOff = `本机服务没有接引擎：环境变量 ${mark} 表示在跑测试。要连就设 KATANA_ENGINE_URL，或去掉 ${mark}`
-    log(engineOff)
-    return { engineOff }
+    log(`strategy engine off: ${mark} marks a test run; set KATANA_ENGINE_URL or unset ${mark}`)
+    return { engineOff: mark }
   }
   const recordStorage = dataDir ? createRecordFileStorage(join(dataDir, 'engine-budgets.json')) : undefined
   const bridge = createEngineBridge({ url, log, recordStorage })

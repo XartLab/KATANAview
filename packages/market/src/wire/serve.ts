@@ -94,7 +94,7 @@ export type ChannelServerOptions = {
   trading?: TradingHost
   /** 外部引擎这一族 op 的处理（engine.ts，#409）；没有就回 unavailable。 */
   engine?: EngineHost
-  /** 没有引擎时说给界面的原因；不给用通用的那句。 */
+  /** 因为环境里有测试记号而没接引擎时的变量名：给界面说清原因。 */
   engineOff?: string
   /** 本机服务存的历史的管理（historyCache.*，决策记录 0045）；没有就回 unavailable。 */
   historyCache?: HistoryCacheControl
@@ -657,7 +657,15 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       }
       if (engine) {
         const host = options.engine
-        if (!host) throw new WireError('unavailable', options.engineOff ?? '本机服务没有配外部引擎')
+        if (!host) {
+          const mark = options.engineOff
+          throw new WireError(
+            'unavailable',
+            mark
+              ? `本机服务没有接引擎：环境变量 ${mark} 表示在跑测试。要连就设 KATANA_ENGINE_URL，或去掉 ${mark}`
+              : '本机服务没有配外部引擎',
+          )
+        }
         // 参数已按 ENGINE_OPS[engine] 校验过；OpParams 只覆盖 OPS，引擎 op 的形状按 op 名取
         const input: unknown = params
         if (engine === 'engine.watch') {

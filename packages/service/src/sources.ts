@@ -35,7 +35,7 @@ export type SourceScope = {
   trading?: Trading
   /** 外部引擎的桥（#409，engines/nautilus-bridge.ts）：没配的入口没有，引擎这一族 op 回 unavailable。 */
   engine?: EngineHost
-  /** 没有引擎时说给界面的原因。 */
+  /** 因为测试记号没接引擎时的变量名。 */
   engineOff?: string
   /** 一条连接建起 / 断开：测试车道用它知道现在有哪些连接要等（正式运行不用）。 */
   connected?(connection: { settled(): Promise<void>; shutdown(): void }): void
