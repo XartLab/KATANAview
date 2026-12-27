@@ -6,18 +6,22 @@ import type { RunCosts } from './backtest-costs'
 export function useCostText() {
   const { t } = useLingui()
   return (
-    { commission, commissionFrom, slippage, slippageFrom, funding }: RunCosts,
+    { commission, commissionFrom, fixed, slippage, slippageFrom, funding }: RunCosts,
     { ashare = false, fundingShort = false }: { ashare?: boolean; fundingShort?: boolean } = {},
   ): { text: string; missing: boolean } => {
     const fee = ashare
       ? t`手续费按 A 股费率`
       : commissionFrom === 'none'
         ? t`没算手续费`
-        : commission === null
-          ? t`手续费按脚本里的写法`
-          : commissionFrom === 'venue'
-            ? t`手续费按 OKX 普通用户吃单费率 ${commission}%`
-            : t`手续费每笔成交 ${commission}%`
+        : fixed
+          ? fixed.mode === 'cash_per_order'
+            ? t`每单佣金 ${fixed.amount}`
+            : t`每张佣金 ${fixed.amount}`
+          : commission === null
+            ? t`手续费按脚本里的写法`
+            : commissionFrom === 'venue'
+              ? t`手续费按 OKX 普通用户吃单费率 ${commission}%`
+              : t`手续费每笔成交 ${commission}%`
     const slip = slippage === null ? t`滑点按脚本里的写法` : slippage > 0 ? t`滑点 ${slippage} 跳` : t`没算滑点`
     const paid =
       funding === 'none'

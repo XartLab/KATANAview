@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartApi, SeriesMarker, TradeLink } from '@katanaview/chart'
+import type { SeriesMarker, TradeLink } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
-import { parseScript, SCRIPT_REF, signalName, type ScriptDefinition } from '../../../analysis/script/definition'
+import { parseScript, SCRIPT_REF, type ScriptDefinition } from '../../../analysis/script/definition'
 import { declaresStrategy } from '../../../analysis/pine/declaration'
 import type { BacktestResult, BacktestTrade } from '../../../connections/sources/research'
 import { parseFrame } from '@katanaview/market/frames'
 import type { Layer } from '../../kit/types'
 import { publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import type { TradeFocus } from '../../kit/order/trade-focus'
+import { CLUSTER_THRESHOLD, type MarkerStyle } from '../../kit/order/tester-view'
 import { pineSource } from './studies'
 
 // 图上脚本策略（StrategyOverlay）的纯逻辑：哪些图层是策略、成交怎么画成序列标记。
@@ -24,17 +25,18 @@ export const tickText = (tick: number): string => {
   return text === '' ? '0' : text
 }
 
-/** 图表周期的粗细：周、月（及更粗）没有日频收益；日线是 daily；其余（分钟、小时、非时间柱）按日内。 */
+/** 超过一天的 K 线没有日频收益。非时间柱仍按日内处理。 */
 export function intervalCadence(timeFrame: string | null): 'intraday' | 'daily' | 'coarse' {
   const frame = timeFrame === null ? null : parseFrame(timeFrame)
   if (!frame) return 'intraday'
-  return frame.unit === 'W' || frame.unit === 'MN' ? 'coarse' : frame.unit === 'D' ? 'daily' : 'intraday'
+  if (frame.unit === 'D') return frame.n === 1 ? 'daily' : 'coarse'
+  return frame.unit === 'W' || frame.unit === 'MN' ? 'coarse' : 'intraday'
 }
 
-/** 没隐藏、声明里写了 strategy 的脚本图层。 */
-export function strategyLayers(layers: readonly Layer[]): StrategyLayer[] {
+/** 报告保留隐藏的策略页签；回放与绘图只看可见层。 */
+export function strategyLayers(layers: readonly Layer[], includeHidden = false): StrategyLayer[] {
   return layers.flatMap((layer) => {
-    if (layer.ref !== SCRIPT_REF || layer.hidden || !layer.script) return []
+    if (layer.ref !== SCRIPT_REF || (!includeHidden && layer.hidden) || !layer.script) return []
     const check = parseScript(layer.script)
     return check.ok && check.definition.strategy
       ? [{ layer, definition: check.definition as StrategyLayer['definition'] }]
@@ -42,10 +44,12 @@ export function strategyLayers(layers: readonly Layer[]): StrategyLayer[] {
   })
 }
 
-/** 没隐藏、声明里写了 strategy() 的 Pine 图层。 */
-export function pineStrategyLayers(layers: readonly Layer[]): { layer: Layer; source: string }[] {
+export function pineStrategyLayers(
+  layers: readonly Layer[],
+  includeHidden = false,
+): { layer: Layer; source: string }[] {
   return layers.flatMap((layer) => {
-    const source = layer.hidden ? undefined : pineSource(layer)
+    const source = !includeHidden && layer.hidden ? undefined : pineSource(layer)
     return source !== undefined && declaresStrategy(source) ? [{ layer, source }] : []
   })
 }
@@ -73,63 +77,101 @@ export function publishWaiting(items: readonly Waiting[], slot: string, error: s
   }
 }
 
-/** 一份结果的成交 → 序列标记（id 是 `strategy:<图层>:<第几笔成交>`）。 */
+const mergedBacktests = (count: number) => t`合并了 ${count} 笔回测成交`
+
+export function backtestArrow(
+  id: string,
+  time: number,
+  entry: boolean,
+  colors: { up: string; down: string },
+  tooltip: string,
+): SeriesMarker {
+  return {
+    id,
+    time,
+    position: entry ? 'belowBar' : 'aboveBar',
+    shape: entry ? 'arrowUp' : 'arrowDown',
+    color: entry ? colors.up : colors.down,
+    compact: mergedBacktests,
+    hollow: true,
+    size: 1.25,
+    tooltip,
+  }
+}
+
+const closedBy = (trade: BacktestTrade, until: number) =>
+  !trade.open && trade.exitTime !== null && trade.exitTime <= until
+
+function markerClusters(trades: readonly BacktestTrade[], until: number) {
+  if (trades.length <= CLUSTER_THRESHOLD) return null
+  let count = 0
+  let first = Infinity
+  let last = -Infinity
+  for (const trade of trades) {
+    // tradesUntil 会保留未来的交易作为序号占位，不能用它们计算阈值和分段范围。
+    if (!closedBy(trade, until)) continue
+    count++
+    first = Math.min(first, trade.entryBar)
+    last = Math.max(last, trade.exitBar ?? trade.entryBar)
+  }
+  if (count <= CLUSTER_THRESHOLD) return null
+  // 每段至多一块开仓、一块平仓，合计不超过阈值。按柱分段，休市时间不占宽度。
+  const span = Math.ceil((last - first + 1) / (CLUSTER_THRESHOLD / 2))
+  return { first, span, groups: new Map<number, { index: number; count: number }>() }
+}
+
+/** 一份结果的回测成交 → 序列标记（id 是 `strategy:<图层>:<第几笔回测成交>`）。 */
 export function strategyMarkers(
   layerId: string,
-  definition: { title: string; strategy: { signals: readonly string[] } },
-  result: BacktestResult,
-  colors: { buy: string; sell: string },
-  words: { buy: string; sell: string; exit: string },
+  fills: BacktestResult['fills'],
+  trades: readonly BacktestTrade[],
+  colors: { up: string; down: string },
+  until = Number.POSITIVE_INFINITY,
+  style: MarkerStyle = 'arrow',
 ): SeriesMarker[] {
-  return result.fills.map((fill, index) => {
-    const trade = result.trades[fill.trade]
-    const buy = fill.side === 'buy'
-    // 进场写进场的信号名；出场写平这笔的信号名，反手或全平写「平仓」。
-    const signal =
-      fill.role === 'entry'
-        ? signalName(definition.strategy, trade?.signal ?? 0)
-        : trade && trade.exitSignal !== null
-          ? signalName(definition.strategy, trade.exitSignal)
-          : words.exit
-    return {
-      id: `strategy:${layerId}:${index}`,
-      time: fill.time,
-      position: buy ? 'belowBar' : 'aboveBar',
-      shape: buy ? 'arrowUp' : 'arrowDown',
-      color: buy ? colors.buy : colors.sell,
-      text: signal,
-      tooltip: `${definition.title} · ${signal} · ${buy ? words.buy : words.sell} ${fill.qty} @ ${fill.price}`,
+  const markers: SeriesMarker[] = []
+  const clusters = markerClusters(trades, until)
+  for (const [index, fill] of fills.entries()) {
+    if (fill.time > until) continue
+    const trade = trades[fill.trade]
+    const entry = fill.role === 'entry'
+    const closed = trade && closedBy(trade, until)
+    if (clusters && closed) {
+      const bucket = Math.floor((fill.bar - clusters.first) / clusters.span)
+      const key = bucket * 2 + Number(entry)
+      const group = clusters.groups.get(key)
+      if (group) group.count++
+      else clusters.groups.set(key, { index, count: 1 })
+      continue
     }
-  })
-}
-
-// 图上的成交标记有两路来源（本机服务跑的脚本策略、Worker 里跑的 Pine 策略），引擎的 setSeriesMarkers 是整份替换：
-// 各路把自己的标记交到这里，合起来一次设。
-const owned = new WeakMap<ChartApi, Map<string, SeriesMarker[]>>()
-const visible = new WeakSet<ChartApi>()
-/** 画到哪一刻为止：回放时图只走到一半，后面的成交不能提前露出来。 */
-const edges = new WeakMap<ChartApi, number>()
-export function setStrategyMarkers(api: ChartApi, owner: 'script' | 'pine', markers: SeriesMarker[]) {
-  const map = owned.get(api) ?? new Map<string, SeriesMarker[]>()
-  owned.set(api, map)
-  map.set(owner, markers)
-  if (visible.has(api)) drawStrategyMarkers(api)
-}
-
-function drawStrategyMarkers(api: ChartApi) {
-  const edge = edges.get(api) ?? Number.POSITIVE_INFINITY
-  api.setSeriesMarkers([...(owned.get(api)?.values() ?? [])].flat().filter((marker) => marker.time <= edge))
-}
-
-// 切换视图不触发重算。两路异步结果继续更新缓存，只有标记视图写入图表。
-export function showStrategyMarkers(api: ChartApi, edge = Number.POSITIVE_INFINITY) {
-  visible.add(api)
-  edges.set(api, edge)
-  drawStrategyMarkers(api)
-  return () => {
-    visible.delete(api)
-    api.setSeriesMarkers([])
+    const direction = entry ? (fill.side === 'buy' ? t`开多` : t`开空`) : fill.side === 'sell' ? t`平多` : t`平空`
+    const pnl =
+      trade && (trade.open || closed)
+        ? `${trade.open ? t`浮动盈亏` : t`净盈亏`} ${trade.pnl > 0 ? '+' : ''}${Number(trade.pnl.toPrecision(7))}`
+        : t`缺少盈亏`
+    const tooltip = `${t`回测成交`} · ${direction}  ${Number(fill.qty.toPrecision(8))} @ ${fill.price}  ·  ${pnl}`
+    const marker = backtestArrow(`strategy:${layerId}:${index}`, fill.time, entry, colors, tooltip)
+    if (style !== 'arrow') marker.shape = style === 'bubble' ? 'circle' : 'square'
+    markers.push(marker)
   }
+  if (clusters) {
+    for (const { index, count } of clusters.groups.values()) {
+      const fill = fills[index]!
+      const entry = fill.role === 'entry'
+      // 沿用段内首笔成交的命中键。计数块不能再交给图表 compact，否则会吞掉相邻块的笔数。
+      markers.push({
+        id: `strategy:${layerId}:${index}`,
+        time: fill.time,
+        position: entry ? 'belowBar' : 'aboveBar',
+        shape: 'square',
+        color: entry ? colors.up : colors.down,
+        hollow: true,
+        text: String(count),
+        tooltip: `${entry ? t`开仓` : t`平仓`} · ${mergedBacktests(count)}`,
+      })
+    }
+  }
+  return markers
 }
 
 export function strategyTradeSelection(
@@ -220,30 +262,18 @@ export function tradesUntil(
 export function strategyTradeLinks(
   trades: readonly BacktestTrade[],
   selected: number | null,
-  view: 'price' | 'links',
   edge = Number.POSITIVE_INFINITY,
 ): TradeLink[] {
-  const chosen = selected === null ? undefined : trades[selected]
-  if (view === 'price' && !chosen) return []
-  const links: TradeLink[] = []
-  for (const trade of view === 'price' && chosen ? [chosen] : trades) {
-    if (trade.open || trade.exitTime === null || trade.exitPrice === null || trade.exitTime > edge) continue
-    const link: TradeLink = {
+  const trade = selected === null ? undefined : trades[selected]
+  if (!trade || trade.open || trade.exitTime === null || trade.exitPrice === null || trade.exitTime > edge) return []
+  return [
+    {
       id: `strategy:${trade.id}`,
       fromTime: trade.entryTime,
       fromPrice: trade.entryPrice,
       toTime: trade.exitTime,
       toPrice: trade.exitPrice,
       profit: trade.pnl >= 0,
-    }
-    if (trade === chosen) {
-      link.focus = {
-        title: trade.side === 'long' ? t`多` : t`空`,
-        body: trade.pnl.toLocaleString('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 6 }),
-        exit: trade.side === 'long' ? 'sell' : 'buy',
-      }
-    }
-    links.push(link)
-  }
-  return links
+    },
+  ]
 }

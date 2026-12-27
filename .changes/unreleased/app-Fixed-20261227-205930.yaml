@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'The chart and backtest now show how many orders lacked capital. Pine scripts without a position size can switch to 50% of equity and rerun. On the trading desk, the editor shares the right column and the report opens beside the account tab below the chart.'
+time: 2026-12-27T20:59:30+08:00

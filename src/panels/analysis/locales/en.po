@@ -1851,7 +1851,7 @@ msgstr "So far {share}"
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/NextDayBody.tsx
 msgid "草稿"
-msgstr ""
+msgstr "Draft"
 
 #. placeholder {0}: draft.agent
 #: src/panels/analysis/BriefBody.tsx

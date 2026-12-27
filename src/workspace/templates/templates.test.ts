@@ -9,7 +9,8 @@ import { emptyConfig } from '../../panels/kit/config'
 import type { PanelInstance } from '../../panels/kit/types'
 import { isBuilt } from '../../panels/registry'
 import { decodeWorkspaceState, emptyWorkspaceState, WORKSPACE_STORAGE_KEY } from '../model'
-import { splitCells, splitLeaves } from '../pane/split-tree'
+import { replaceSplitRatio, splitCells, splitLeaves } from '../pane/split-tree'
+import { dockBacktest, editorRail } from '../pane/backtest-dock'
 import {
   DEFAULT_TEMPLATE,
   FIRST_SCREEN_TEMPLATE,
@@ -87,6 +88,27 @@ describe('监控模板与按任务命名（#2355）', () => {
     expect(layout.panes[2].widgets.map((widget) => widget.kind)).toEqual(['orderBook', 'orderTicket', 'watchlist'])
     const origin = { kind: 'template', template: 'trading-desk' } as const
     expect(isTradingDesk({ ...emptyWorkspaceState().workspaces[0], origin })).toBe(true)
+  })
+
+  it('交易台回测与账户同格，重跑保留拖过的分隔线和已有页签', () => {
+    const layout = buildLayout(byId('trading-desk').spec(), make)
+    const [top, bottom, rail] = layout.panes
+    const chart = top.widgets[0]
+    const report = make('backtest')
+    expect(editorRail(layout, top.id)).toBe(rail)
+    const next = dockBacktest(layout, chart, report)!
+    expect(splitLeaves(next.tree)).toEqual(splitLeaves(layout.tree))
+    expect(next.panes[1].widgets).toEqual([report, ...bottom.widgets])
+    expect(next.panes[1].activeWidgetIndex).toBe(0)
+    expect(splitCells(next.tree)[1].height).toBeGreaterThan(splitCells(layout.tree)[1].height)
+    const tree = replaceSplitRatio(layout.tree, [0], 0.66)
+    const adjusted = dockBacktest({ ...layout, tree }, chart, report)!
+    expect(adjusted.tree).toEqual(tree)
+    expect(dockBacktest(adjusted, chart, report)).toEqual(adjusted)
+    const moved = { ...layout, panes: [top, bottom, { ...rail, widgets: [...rail.widgets, report] }] }
+    const reopened = dockBacktest(moved, chart, report)!
+    expect(reopened.tree).toEqual(layout.tree)
+    expect(reopened.panes[2].widgets[reopened.panes[2].activeWidgetIndex]).toBe(report)
   })
 
   it('交易模板四格：自选与订单簿同格，主图在中间，右侧下单，账户横跨底部', () => {

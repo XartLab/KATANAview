@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
-import type { EngineSnapshot } from '@katanaview/market/wire/engine'
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import type { EngineInstanceRecord, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { useState } from 'react'
 import { formatTimeOrDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -12,7 +11,6 @@ import { heldElsewhere, heldPositions } from './attention-model'
 import { instanceAlerts, type InstanceAlert } from './instance-alerts'
 import { LaunchBacktest } from './LaunchBacktest'
 import {
-  effectiveState,
   instanceActionName,
   instanceActions,
   instanceLed,
@@ -24,7 +22,7 @@ import {
   type InstanceAction,
   type InstanceRow,
 } from './run-center-model'
-import { lineEffect, lineOwner, stopGap, stopGapText, type WatchRow } from './watch-model'
+import { stopGap, stopGapText, type WatchRow } from './watch-model'
 
 // 实例列表一行里的几格。宽的时候一格一列，窄的时候 InstancesView 把它们叠进一格（样式在 instances.css）。
 // 每格最多两行字；放不下的说明在选中后的细节里（InstanceDetail）。
@@ -38,7 +36,7 @@ export function InstanceCell({
   part,
   item,
   snapshot,
-  budget,
+  record,
   live,
   current,
   now,
@@ -47,7 +45,7 @@ export function InstanceCell({
   part: InstanceCellId
   item: WatchRow
   snapshot: EngineSnapshot
-  budget: EngineBudgetState | undefined
+  record: EngineInstanceRecord | undefined
   live: boolean
   /** false：快照过期，持仓写明是过期前的。 */
   current: boolean
@@ -56,7 +54,7 @@ export function InstanceCell({
   const { row } = item
   switch (part) {
     case 'identity':
-      return <IdentityCell row={row} budget={budget} alerts={instanceAlerts(item, snapshot, budget, now)} live={live} />
+      return <IdentityCell row={row} alerts={instanceAlerts(item, snapshot, record, now)} live={live} />
     case 'symbol':
       return <SymbolCell row={row} />
     case 'position':
@@ -66,27 +64,17 @@ export function InstanceCell({
     case 'line':
       return <GapCell item={item} />
     case 'launch':
-      return <LaunchBacktest budget={budget} instance={row.instance} schema={row.schema} />
+      return <LaunchBacktest record={record} instance={row.instance} schema={row.schema} />
     case 'actions':
-      return <ActionsCell row={row} budget={budget} {...actions} />
+      return <ActionsCell row={row} {...actions} />
   }
 }
 
 /** 状态、策略名、实例名；下面一行是要人知道的事，没有事就写版本。 */
-function IdentityCell({
-  row,
-  budget,
-  alerts,
-  live,
-}: {
-  row: InstanceRow
-  budget: EngineBudgetState | undefined
-  alerts: readonly InstanceAlert[]
-  live: boolean
-}) {
+function IdentityCell({ row, alerts, live }: { row: InstanceRow; alerts: readonly InstanceAlert[]; live: boolean }) {
   const { t } = useLingui()
   const { instance } = row
-  const state = effectiveState(instance, budget)
+  const { state } = instance
   const stateText = instanceStateName(state)
   const version = versionLabel(row.version, row.versionDate)
   return (
@@ -222,12 +210,12 @@ function GapCell({ item }: { item: WatchRow }) {
   const { text, usedPct, hot } = stopGap(ruler, currency)
   // 百分数在、又没到 100 的才是「还差多少」；别的几句自己是整句。
   const measured = usedPct !== null && usedPct < 100
-  const by = ruler.state === 'tripped' ? ruler.trippedBy : usedPct === null ? null : ruler.line?.by
+  const lined = ruler.state === 'tripped' || usedPct !== null
   const sentence = stopGapText(ruler, currency)
   return (
     <div
       className={`kc-ins-gap${hot ? ' is-hot' : usedPct === null ? ' is-none' : ''}`}
-      title={by ? t`${sentence}。这是${lineOwner(by)}，${lineEffect(by)}` : sentence}
+      title={lined ? t`${sentence}。引擎的回撤线，到线后只许减仓` : sentence}
     >
       <span className="kc-ins-gap-text">
         <span>
@@ -252,7 +240,7 @@ function GapCell({ item }: { item: WatchRow }) {
   )
 }
 
-export type InstancePane = 'detail' | 'params' | 'budget' | 'limits'
+export type InstancePane = 'detail' | 'params' | 'limits'
 
 /** 每个指令固定一个位置：状态变了，别的按钮不挪窝，「停止」一直在同一格。 */
 const SLOT: Record<InstanceAction, 1 | 2 | 3> = { pause: 1, stop_entries: 2, resume: 1, remove: 2, stop: 3 }
@@ -266,23 +254,14 @@ type ActionProps = {
   onToggle: (pane: InstancePane) => void
 }
 
-function ActionsCell({
-  row,
-  budget,
-  locked,
-  open,
-  onCommand,
-  onToggle,
-}: { row: InstanceRow; budget: EngineBudgetState | undefined } & ActionProps) {
+function ActionsCell({ row, locked, open, onCommand, onToggle }: { row: InstanceRow } & ActionProps) {
   const { t } = useLingui()
-  const { id } = row.instance
-  const state = effectiveState(row.instance, budget)
+  const { id, state } = row.instance
   const commands = instanceActions(state)
   // 只停开仓时暂停和恢复同时在，恢复让到第二格。
   const slotOf = (command: InstanceAction) => (command === 'resume' && commands.includes('pause') ? 2 : SLOT[command])
   const panes: [InstancePane, string, string][] = [
     ['params', t`参数`, t`参数 ${id}`],
-    ['budget', t`回撤线`, t`回撤线 ${id}`],
     ...(state === 'stopped' || state === 'error'
       ? []
       : [['limits', t`限额`, t`限额 ${id}`] satisfies [InstancePane, string, string]]),

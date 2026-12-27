@@ -10,5 +10,6 @@ export function preloadPanels(workspace: ConsoleWorkspace) {
     if (maximizedPaneId && pane.id !== maximizedPaneId) continue
     const widget = pane.widgets[pane.activeWidgetIndex]
     if (widget) void preloadBody(specFor(widget.kind).Body)
+    if (widget?.kind === 'chart') void preloadBody(specFor('editor').Body)
   }
 }

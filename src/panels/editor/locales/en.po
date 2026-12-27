@@ -8,74 +8,84 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "//@version=6\n"
-"indicator(\"我的指标\", overlay = true)\n"
-"plot(ta.sma(close, 20))"
-msgstr "//@version=6\n"
-"indicator(\"My indicator\", overlay = true)\n"
-"plot(ta.sma(close, 20))"
-
-#: src/panels/editor/EditorBody.tsx
 msgid "Pine 脚本"
 msgstr "Pine script"
 
-#. placeholder {0}: rename.message
+#. placeholder {0}: change.message
 #: src/panels/editor/EditorBody.tsx
 msgid "不是合法的名字：{0}"
 msgstr "Not a valid name: {0}"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "保存名字"
+msgstr "Save name"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "保存失败，请检查浏览器存储空间"
+msgstr "Save failed. Check browser storage."
+
+#: src/panels/editor/EditorBody.tsx
 msgid "光标不在一个名字上"
 msgstr "The caret is not on a name"
 
+#. placeholder {0}: f.name
 #: src/panels/editor/EditorBody.tsx
-msgid "写一段 Pine 脚本，检查没问题后加到图上。先在工作区里开一张图。"
-msgstr "Write a Pine script and add it to a chart once the check passes. Open a chart in this workspace first."
+msgid "关闭：{0}"
+msgstr "Close {0}"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "加到哪张图"
-msgstr "Add to which chart"
+msgid "删除"
+msgstr "Delete"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "加到图上"
-msgstr "Add to chart"
-
-#: src/panels/editor/EditorBody.tsx
-msgid "参数"
-msgstr "Parameters"
+msgid "删除文件？图上已有的图层会保留。"
+msgstr "Delete this file? Chart layers will stay."
 
 #: src/panels/editor/EditorBody.tsx
 msgid "取消"
 msgstr "Cancel"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "另加一份"
-msgstr "Add another"
-
-#: src/panels/editor/EditorBody.tsx
-msgid "图上就是这份"
-msgstr "The chart already has this version"
-
-#: src/panels/editor/EditorBody.tsx
-msgid "图上的换成这份了"
-msgstr "Replaced on the chart"
-
-#: src/panels/editor/EditorBody.tsx
-msgid "图上的换成这份了。回测面板里能跟上一次比，也能切回去"
-msgstr "Replaced on the chart. The backtest panel compares it with the previous version, and you can switch back"
+msgid "取消改名"
+msgstr "Cancel rename"
 
 #: src/panels/editor/spec.tsx
-msgid "图层"
-msgstr "Layer"
+msgid "图表"
+msgstr "Chart"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "已加到图上"
-msgstr "Added to chart"
+msgid "复制"
+msgstr "Copy"
 
-#. placeholder {0}: renaming.name
 #: src/panels/editor/EditorBody.tsx
-msgid "把 {0} 改名为"
-msgstr "Rename {0} to"
+msgid "导出"
+msgstr "Export"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "已保存"
+msgstr "Saved"
+
+#. placeholder {0}: actions.deleted.saved.name
+#: src/panels/editor/EditorBody.tsx
+msgid "已删除 {0}"
+msgstr "Deleted {0}"
+
+#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/spec.tsx
+msgid "我的脚本"
+msgstr "My scripts"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "指标"
+msgstr "Indicators"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "搜索脚本"
+msgstr "Search scripts"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "撤销"
+msgstr "Undo"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "改不了名"
@@ -86,30 +96,59 @@ msgid "改名"
 msgstr "Rename"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "更新图上的"
-msgstr "Update on chart"
+msgid "新名字"
+msgstr "New name"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "新建或选择脚本"
+msgstr "Create or select a script"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "更多"
+msgstr "More"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "未保存"
+msgstr "Unsaved"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "未命名"
+msgstr "Untitled"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "检查中…"
 msgstr "Checking…"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "没有问题"
-msgstr "No problems"
+msgid "没有匹配的脚本"
+msgstr "No matching scripts"
 
-#. placeholder {0}: at.line
+#: src/panels/editor/EditorBody.tsx
+msgid "没有联动的图表"
+msgstr "No linked chart"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "确认删除"
+msgstr "Confirm delete"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "立即保存"
+msgstr "Save now"
+
+#. placeholder {0}: lineColumn(text, item.from).line
 #. placeholder {1}: item.message
 #: src/panels/editor/EditorBody.tsx
 msgid "第 {0} 行：{1}"
 msgstr "Line {0}: {1}"
 
+#: src/panels/editor/EditorBody.tsx
+msgid "策略"
+msgstr "Strategy"
+
+#: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx
 msgid "脚本"
 msgstr "Script"
-
-#: src/panels/editor/EditorBody.tsx
-msgid "脚本没有声明参数"
-msgstr "The script declares no inputs"
 
 #: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx
@@ -117,25 +156,33 @@ msgid "脚本编辑器"
 msgstr "Script editor"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "诊断"
-msgstr "Diagnostics"
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
+
+#: src/panels/editor/EditorBody.tsx
+msgid "草稿"
+msgstr "Draft"
+
+#: src/panels/editor/EditorBody.tsx
+msgid "请先修正脚本"
+msgstr "Fix script errors first."
 
 #: src/panels/editor/EditorBody.tsx
 msgid "跳转到定义"
 msgstr "Go to definition"
 
 #: src/panels/editor/EditorBody.tsx
-msgid "还没有脚本"
-msgstr "No script yet"
+msgctxt "run script"
+msgid "运行"
+msgstr "Run"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "这个名字会跟别的名字混，换一个"
 msgstr "That name would clash with another name; pick a different one"
 
-#. placeholder {0}: symbol.name
 #: src/panels/editor/EditorBody.tsx
-msgid "这就是 {0} 的定义"
-msgstr "This is the definition of {0}"
+msgid "这就是 {name} 的定义"
+msgstr "This is the definition of {name}."
 
 #: src/panels/editor/EditorBody.tsx
 msgid "重命名…"

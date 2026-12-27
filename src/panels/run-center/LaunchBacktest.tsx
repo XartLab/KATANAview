@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { frameLabel, parseFrame } from '@katanaview/market/frames'
 import type { EngineInstance } from '@katanaview/market/wire/engine'
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import type { EngineInstanceRecord } from '@katanaview/market/wire/engine'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import type { ParamsSchema } from '@katanaview/market/wire/engine-params'
 import { useLingui } from '@lingui/react/macro'
@@ -20,12 +20,12 @@ import { launchParams, launchVersion, paramLabel, quoteCurrencyOf } from './run-
 
 /** 实例是从哪份回测启动的：点了回到那份报告，图上已经不是那份了就看当时存下的摘要。 */
 export function LaunchBacktest({
-  budget,
+  record,
   instance,
   schema,
 }: {
   /** launch 是 null 就是没有记录；没带是不知道有没有，为什么在 unknown 里。 */
-  budget: EngineBudgetState | undefined
+  record: EngineInstanceRecord | undefined
   /** 引擎现在报的参数、策略版本从这里取。 */
   instance: EngineInstance
   schema: ParamsSchema | null
@@ -33,10 +33,10 @@ export function LaunchBacktest({
   const { t } = useLingui()
   const host = useContext(PanelHostContext)
   const [open, setOpen] = useState(false)
-  const launch = budget?.launch
+  const launch = record?.launch
   if (!launch) {
     const why =
-      launch === null ? t`没有回测记录` : budget?.unknown === 'account' ? t`等引擎报账户` : t`记录暂时读不出来`
+      launch === null ? t`没有回测记录` : record?.unknown === 'account' ? t`等引擎报账户` : t`记录暂时读不出来`
     return (
       <div className="kc-ins-launch kc-ins-sub" title={t`启动时的回测：${why}`}>
         {why}

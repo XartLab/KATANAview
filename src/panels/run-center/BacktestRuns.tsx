@@ -233,7 +233,7 @@ export function RunDetail({ doc }: { doc: Obj }) {
               </Trans>
             )}
           </p>
-          <table className="kc-run-runs" aria-label={t`回测成交`}>
+          <table className="kc-run-runs" aria-label={t`最近的回测成交`}>
             <thead>
               <tr>
                 <th>{t`开仓`}</th>

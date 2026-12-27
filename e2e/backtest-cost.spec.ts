@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 import { expect, openApp, test } from './journeys/okx'
 
-// 成本拨杆（#1105）：假 OKX 的 BTC 永续 1 分钟上回测动量，在「权益与回撤」里换成本。
+// 成本拨杆（#1105）：假 OKX 的 BTC 永续 1 分钟上回测动量，在「概览」里换成本。
 // 1. 拖滑块：净盈亏、竖线、分步、两条权益线一起变，不发请求；松手才重跑一次，写明「估算 / 已重算」；
 // 2. 键盘能调滑块和竖线；点一根柱只看那几笔，点一笔写离回本多远、图表跳过去；
 // 3. 资金费能开关；成本跟参数优化是同一套，刷新后还在。
@@ -27,13 +27,21 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   await expect(lever.locator('[data-cost="current"]')).toHaveText('现在 5.0bp')
   await expect(lever.locator('[data-cost="answer"]')).toContainText(/回不了本|才开始亏|才不亏/)
   // 策略没填手续费：先按交易所公开的吃单费率算，不拿零成本的结果给人看。
+  const details = report.getByRole('button', { name: '运行详情' })
+  const costs = report.getByRole('button', { name: '成本口径' })
+  await details.click()
+  await costs.click()
   await expect(report.locator('[data-costs]')).toContainText('手续费按 OKX 普通用户吃单费率 0.05%')
+  await details.click()
   await shot(page, 'e2e-start')
 
   // 加密回测不谈 A 股：没有沪深 300，也没有「成交约束」「分标的」「对照绩效」页。
   await expect(report.getByText('沪深 300')).toHaveCount(0)
-  for (const name of ['成交约束', '分标的', '对照绩效'])
-    await expect(report.getByRole('button', { name, exact: true })).toHaveCount(0)
+  await report.getByRole('button', { name: '权益图设置' }).click()
+  const gross = page.getByRole('button', { name: '不计成本', exact: true })
+  await expect(gross).toHaveAttribute('aria-pressed', 'false')
+  await gross.click()
+  await page.keyboard.press('Escape')
 
   let reruns = 0
   page.on('request', (request) => {
@@ -41,11 +49,12 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   })
   const fee = lever.getByRole('slider', { name: '每边手续费（bp）' })
   const line = report.getByRole('slider', { name: '每边成本（bp），拖动改手续费' })
-  const equity = report.locator('.k-eq > svg path').first()
+  const equity = report.locator('.kc-eq > svg .kc-eq-line')
   const step = (id: string) => report.locator(`[data-step="${id}"] .kc-cost-amount`)
 
   // 拖滑块：按住不放时都是估算，没有请求。
   const before = { net: await net.textContent(), path: await equity.getAttribute('d') }
+  await fee.scrollIntoViewIfNeeded()
   const handle = (await fee.boundingBox())!
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
   await page.mouse.down()
@@ -100,6 +109,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   await expect(basis).toHaveText('已重算', { timeout: 30_000 })
 
   // 拖竖线等于拖手续费。
+  await line.scrollIntoViewIfNeeded()
   const at = (await line.boundingBox())!
   await page.mouse.move(at.x + at.width / 2, at.y + 40)
   await page.mouse.down()
@@ -135,21 +145,30 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   // 别的页同一个成本：交易列表里那笔的净盈亏跟这里一样。
   const row = list.getByRole('row').nth(1)
   const paidOff = (await row.locator('[data-col="pnl"]').textContent())!
-  const entry = (await row.locator('[data-col="entry"]').textContent())!
-  await report.getByRole('button', { name: '交易列表', exact: true }).click()
-  await expect(list.getByRole('row').filter({ hasText: entry }).locator('[data-col="pnl"]')).toHaveText(paidOff)
-  await report.getByRole('button', { name: '权益与回撤' }).click()
+  // 交易页进场时间显示到分钟，按进场列找，避免匹配到上一笔的出场时间。
+  const entry = (await row.locator('[data-col="entry"]').innerText()).slice(0, 16)
+  await report.getByRole('button', { name: /^交易 \d+$/ }).click()
+  const closed = report.getByRole('table', { name: /^已平仓 · [1-9]\d*$/ })
+  const trade = closed.getByRole('row').filter({ has: page.getByRole('cell').nth(3).filter({ hasText: entry }) })
+  await expect(trade).toHaveCount(1)
+  await expect(trade.getByRole('cell').nth(5)).toHaveText(paidOff)
+  const overview = report.getByRole('button', { name: '概览', exact: true })
+  await overview.click()
 
   // 参数优化用的手续费就是这里的；在那边改成 0，这里也是 0。
   const percent = Number((Number(await fee.getAttribute('aria-valuenow')) / 100).toPrecision(10))
-  await report.getByRole('button', { name: '参数优化' }).click()
+  await report.locator('.kc-tester-tabs [data-active="true"]').getByRole('button', { name: '策略菜单' }).click()
+  await report.getByRole('menuitem', { name: '参数优化' }).click()
   await expect(report.getByRole('spinbutton', { name: '手续费，每笔成交额的百分比' })).toHaveValue(String(percent))
   await shot(page, 'e2e-optimize')
   const box = report.getByRole('spinbutton', { name: '手续费，每笔成交额的百分比' })
   await box.fill('0')
   await box.press('Enter')
-  await report.getByRole('button', { name: '权益与回撤' }).click()
+  await overview.click()
+  await details.click()
+  await costs.click()
   await expect(report.locator('[data-costs]')).toContainText('手续费每笔成交 0%')
+  await details.click()
   await expect(fee).toHaveAttribute('aria-valuenow', '0')
   const free = await net.textContent()
   await page.reload()

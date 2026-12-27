@@ -20,7 +20,7 @@
 
 ## 现有实现与验证断点
 
-- [运行中心](../../../src/panels/run-center/RunCenterBody.tsx) 分开标明引擎状态、执行端和运行实例数。引擎在线时策略可以全部停止。过期或断线快照不能证明实例仍在运行。保留[实例表](../../../src/panels/run-center/InstancesView.tsx)、[挂载表单](../../../src/panels/run-center/AttachStrategyForm.tsx)、[参数](../../../src/panels/run-center/InstanceParamsForm.tsx)与[额度](../../../src/panels/run-center/InstanceBudgetForm.tsx)。
+- [运行中心](../../../src/panels/run-center/RunCenterBody.tsx) 分开标明引擎状态、执行端和运行实例数。引擎在线时策略可以全部停止。过期或断线快照不能证明实例仍在运行。保留[实例表](../../../src/panels/run-center/InstancesView.tsx)、[挂载表单](../../../src/panels/run-center/AttachStrategyForm.tsx)、[参数](../../../src/panels/run-center/InstanceParamsForm.tsx)与[额度](../../../src/panels/run-center/InstanceLimits.tsx)。
 - [策略运行模板](../../../src/workspace/templates/templates.ts) 让图表与账户上下排列，运行中心与下单票据可在右栏切换，系统日志保留。账户表按账户显示，[实例明细](../../../src/panels/run-center/strategy/StrategyPane.tsx)和复盘按所选实例显示。订单末态、成交与拒单用 KatanaUI EventTimeline 按显示时区分日查看。最近事件不代表行情或引擎的心跳。缺失的事件时刻、截断的成交和归属不明的记录都不能推算补齐。
 - 2026-12-24 本机查到工作台服务 9017 连本机撮合 47711，后者连 UTA 47731。它与 47710 的另一台引擎分开。端口是现场观测，不可写成产品默认值。公开行情连通不能证明策略已启动或账户已成交。
 - 2026-12-24 在隔离的本机模拟撮合上验证从研究挂载时间序列动量，收到 2 张模拟委托、4 笔成交，最终无仓位和待成交委托。由此把重复的监控表收进「实例诊断」，将复盘中的引擎原量与换算后的持仓量明确区分。引擎快照只证明本机收到该帧，不能据此推断行情新鲜或策略产生了信号。
