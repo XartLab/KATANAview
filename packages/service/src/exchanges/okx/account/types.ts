@@ -46,6 +46,10 @@ export type OkxPositionRaw = {
   upl: string
   liqPx: string
   lever: string
+  /** 维持保证金率（1 是 100%，跌到 1 开始强平）；全仓的占用保证金 imr；逐仓的 margin。用不上的那项 OKX 给空串。 */
+  mgnRatio?: string
+  imr?: string
+  margin?: string
   mgnMode: string
   uTime: string
 }

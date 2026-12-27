@@ -6,7 +6,7 @@ import { qtyPlaces, tickPlaces } from '../format.ts'
 import { canon, dec, ZERO, type Dec } from '../num.ts'
 import { pnlCurrency, type Leg } from '../pairing.ts'
 import type { Account, AccountSource, InstrumentSpec, Money, Order } from '../types.ts'
-import { lastPriceOf, positionPnlAt, type OwnQuote, type Prices } from './money.ts'
+import { lastPriceOf, type OwnQuote, type Prices, valuePosition, type ValuationOf } from './money.ts'
 import type { SellableBreakdown } from '../sellable.ts'
 
 // 叶行（#338 起从 panels/positions 下沉到这一层，行为没改）：从台账的持仓、在途委托、行情算出叶行（一个账户的一个品种）。
@@ -75,6 +75,10 @@ export type BookLeaf = {
   /** 盈亏、市值的币种。 */
   currency: string
   openPnl: string | null
+  /** 浮动盈亏、市值按哪个价算：有快照的账户是标记价，别的跟 last 一样。 */
+  mark: string | null
+  /** 那个价停在哪一刻；还在走是 null。 */
+  stoppedAt: number | null
   /** 市值（有符号，数量 × 价 × 合约乘数；币本位合约是基础币）；没有行情是 null。 */
   mv: string | null
   /** 期货、永续、反向合约的市值是名义值。 */
@@ -158,6 +162,8 @@ export type BookInput = {
   prices: Prices
   /** 账户自己的行情（回放账户只能用回放到的价，不用 prices 里的实时价，#336）；没给就都用 prices。 */
   ownQuote?: OwnQuote
+  /** 服务算好的价与浮动盈亏；给了就照写，不按最新价算（现价那一列仍是最新价）。 */
+  valuation?: ValuationOf
   /** 品种目录里的资产类别 id；查不到是 null（归「其他」）。 */
   classOf: (instrument: string) => string | null
   /** 哪条策略开的仓；台账现在不记，没给就都归「未归属」。 */
@@ -251,7 +257,8 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
     )
     if (!head) continue
     const { spec, common } = head
-    const pnl = positionPnlAt(position, spec, common.last)
+    const known = input.valuation?.(position.accountId, position.instrument)
+    const { mark, unrealized: pnl } = valuePosition(position, spec, known, common.last)
     leaves.push({
       ...common,
       ...(position.mode ? { mode: position.mode } : {}),
@@ -260,7 +267,9 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       ...sellableFields(input.sellable?.(position) ?? null, position.qty),
       avgPrice: position.avgPrice,
       openPnl: pnl?.amount ?? null,
-      mv: spec && common.last !== null ? marketValue(dec(position.qty), common.last, spec) : null,
+      mark,
+      stoppedAt: known?.priceStoppedAt ?? null,
+      mv: spec && mark !== null ? marketValue(dec(position.qty), mark, spec) : null,
       weight: null,
       closedPnl: position.realizedPnl,
       fees: position.fees,
@@ -282,6 +291,8 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       reserved: '0',
       avgPrice: null,
       openPnl: null,
+      mark: null,
+      stoppedAt: null,
       mv: null,
       weight: null,
       closedPnl: [],

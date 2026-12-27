@@ -54,11 +54,13 @@ import {
   type VenueBalances,
   type VenueMeta,
   type VenuePosition,
+  type VenuePositionRisk,
   type ReconcileDiff,
   type ReconcileGap,
   type ReconcileLayer,
   type ReconcileRun,
   type ReconcileStatus,
+  type PaperFeeTable,
   type PaperMeta,
   type ReplayMeta,
   type Side,
@@ -165,6 +167,8 @@ export type OrderPatch = {
   queue?: number
   /** 见 Order.triggered。 */
   triggered?: true
+  /** 见 Order.crossing；null 是改了价、要重新定。 */
+  crossing?: boolean | null
   comment?: string
   /** 挂上父单（括号单的出场单、算法单的子单，#1992）：下单时子单先于父单的编号落台账，之后补上；只写一次。 */
   parentId?: string
@@ -301,7 +305,10 @@ export type LedgerAction =
         /** 模拟盘的费率与滑点（只由适配器改，只在模拟盘账户上；#3044）：给了的项替换，只影响之后的成交。 */
         paper?: Partial<
           Pick<PaperMeta, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate' | 'slippageBps'>
-        >
+        > & {
+          /** 整张替换；null 是去掉分档，回到单一的 commissionRate。 */
+          fees?: PaperFeeTable | null
+        }
       }
     }
   | { type: 'account.delete'; account: string; withRecords?: boolean }
@@ -557,6 +564,29 @@ function venueMetaFrom(value: unknown): VenueMeta | Message {
   }
 }
 
+/** 交易所给的强平与保证金读数；形状不对是 null。 */
+function venueRiskFrom(value: unknown): VenuePositionRisk | null {
+  if (!isRecord(value)) return null
+  const out = {} as VenuePositionRisk
+  for (const key of ['liquidationPrice', 'marginRatio', 'margin', 'leverage'] as const) {
+    const raw = value[key]
+    const number = typeof raw === 'string' ? normalize(raw) : null
+    if (number === null && raw !== null) return null
+    out[key] = number
+  }
+  for (const key of ['mark', 'distancePercent', 'distanceGap'] as const) {
+    const raw = value[key]
+    if (raw === undefined) continue
+    const number = typeof raw === 'string' ? normalize(raw) : null
+    if (number === null && raw !== null) return null
+    out[key] = number
+  }
+  const level = (['none', 'warn', 'danger', 'reached'] as const).find((item) => item === value.level)
+  if (value.level !== undefined && level === undefined) return null
+  if (level !== undefined) out.level = level
+  return out
+}
+
 /** 交易所报的合约仓位；形状不对是 null。 */
 function venuePositionsFrom(value: unknown): VenuePosition[] | null {
   if (!Array.isArray(value) || value.length > MAX_ROWS) return null
@@ -569,7 +599,9 @@ function venuePositionsFrom(value: unknown): VenuePosition[] | null {
     const { mode, leg } = entry
     if (!instrument || qty === null || (avgPrice === null && entry.avgPrice !== null)) return null
     if ((mode !== 'cross' && mode !== 'isolated') || (leg !== 'net' && leg !== 'long' && leg !== 'short')) return null
-    rows.push({ instrument, mode, leg, qty, avgPrice })
+    const risk = entry.risk === undefined ? undefined : venueRiskFrom(entry.risk)
+    if (risk === null) return null
+    rows.push({ instrument, mode, leg, qty, avgPrice, ...(risk ? { risk } : {}) })
   }
   return rows
 }
@@ -654,6 +686,19 @@ function replayMetaFrom(value: unknown): ReplayMeta | Message {
   }
 }
 
+/** 四档佣金率；形状不对、是负数返回 null。 */
+function paperFeesFrom(value: unknown): PaperFeeTable | null {
+  if (!isRecord(value)) return null
+  const pair = (input: unknown) => {
+    if (!isRecord(input)) return null
+    const [maker, taker] = [input.maker, input.taker].map((x) => (typeof x === 'string' ? normalize(x) : null))
+    return maker && taker && Number(maker) >= 0 && Number(taker) >= 0 ? { maker, taker } : null
+  }
+  const spot = pair(value.spot)
+  const perp = pair(value.perp)
+  return spot && perp ? { spot, perp } : null
+}
+
 /** 模拟盘账户的设置：形状不对返回原因。 */
 function paperMetaFrom(value: unknown): PaperMeta | Message {
   const bad = /*i18n*/ { id: 'ledger.paper.badSetup', message: 'paper 的市场、初始资金、费率不合法' }
@@ -676,6 +721,8 @@ function paperMetaFrom(value: unknown): PaperMeta | Message {
     return bad
   if (!(Number(initialCash) > 0) || [commissionRate, commissionMin, stampRate, transferRate].some((x) => Number(x) < 0))
     return bad
+  const fees = value.fees === undefined || value.fees === null ? undefined : paperFeesFrom(value.fees)
+  if (fees === null) return bad
   const resets = value.resets === undefined ? 0 : value.resets
   if (typeof resets !== 'number' || !Number.isInteger(resets) || resets < 0) return bad
   const lastResetAt = value.lastResetAt === undefined || value.lastResetAt === null ? null : value.lastResetAt
@@ -688,6 +735,7 @@ function paperMetaFrom(value: unknown): PaperMeta | Message {
     stampRate,
     transferRate,
     ...(slippageBps !== undefined ? { slippageBps } : {}),
+    ...(fees ? { fees } : {}),
     resets,
     lastResetAt,
   }
@@ -1516,6 +1564,8 @@ function updateOrders(
       next.queue = patch.queue as number
     }
     if (patch.triggered === true) next.triggered = true
+    if (typeof patch.crossing === 'boolean') next.crossing = patch.crossing
+    else if (patch.crossing === null) delete next.crossing
     if (patch.lostStop !== undefined) {
       const why = optText(patch.lostStop, MAX_NOTE)
       if (why == null)
@@ -2793,7 +2843,7 @@ export function applyLedgerAction(
           return fail(
             /*i18n*/ { id: 'ledger.account.paperByAdapter', message: '模拟盘的设置只由适配器记在模拟盘账户上' },
           )
-        const { commissionRate, commissionMin, stampRate, transferRate, slippageBps } = patch.paper
+        const { commissionRate, commissionMin, stampRate, transferRate, slippageBps, fees } = patch.paper
         const merged = paperMetaFrom({
           ...account.paper,
           ...(commissionRate !== undefined ? { commissionRate } : {}),
@@ -2801,6 +2851,7 @@ export function applyLedgerAction(
           ...(stampRate !== undefined ? { stampRate } : {}),
           ...(transferRate !== undefined ? { transferRate } : {}),
           ...(slippageBps !== undefined ? { slippageBps } : {}),
+          ...(fees !== undefined ? { fees } : {}),
         })
         if (isMessage(merged)) return fail(merged)
         next.paper = merged

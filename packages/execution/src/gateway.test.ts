@@ -110,6 +110,7 @@ describe('下单到成交', () => {
       instrument: PERP,
       commissionRate: '0.001',
     })
+    fake.feed(PERP, [rawPrint(t(1), 101, 1)])
     const placed = gateway.place(limit(account, 'buy', '5', '100'), 'ui')
     expect(placed).toMatchObject({ ok: true })
     expect(orders(ledger)).toMatchObject([{ state: 'working', qty: '5', price: '100', filledQty: '0' }])
@@ -165,6 +166,7 @@ describe('下单到成交', () => {
 
   it('括号单：入场只成交一部分时，出场额度只有已成交的那部分，止盈止损共用这份额度', async () => {
     const { ledger, gateway, fake, account } = await withAccount()
+    fake.feed(PERP, [rawPrint(t(1), 101, 1)])
     gateway.place(limit(account, 'buy', '4', '100', { takeProfit: '110', stopLoss: '95' }), 'ui')
     // t10 价99 量1：入场 1@100（已成交 1）。
     // t20 价111 量9：止盈（限价卖110，111 穿过）额度 = 入场已成交 1 − 出场已成交 0 = 1 → 1@110；止损额度 0，睡着。持仓 0。

@@ -12,7 +12,6 @@ import {
   AccountEquity,
   DataGrid,
   OrdersTable,
-  PositionsTable,
   type GridColumn,
   type GridColumnLayout,
   type SortSpec,
@@ -26,6 +25,8 @@ import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { pricingText, pricingTitle } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
 import { CashEquity } from './CashEquity'
+import { stoppedText } from '../ledger-tables/position-risk'
+import { AccountPositionsTable } from './AccountPositionsTable'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
@@ -34,6 +35,7 @@ import { BitOrders } from './BitOrders'
 import { bitOrders, mergeFills, type MergedFill, type accountDetails, type accountFills } from './account-data'
 import { sortHeads } from '../kit/table/data-table-model'
 import type { EngineMarks } from './engine-pnl'
+import { OldFeesNote } from './OldFeesNote'
 import { EnginePnlNote } from './EnginePnlNote'
 
 // 白板读数和 KatanaUI gallery/pages/account.tsx 的展示阈值。只对模拟保证金占用率标档，不作用于实盘风控。
@@ -41,7 +43,7 @@ const thresholds = { warn: 50, danger: 80 }
 type Fill = ReturnType<typeof accountFills>[number]
 const utc = (time: number) => new Date(time).toISOString().slice(0, 19).replace('T', ' ')
 
-// KatanaUI 0.8.0 的 PositionsTable、OrdersTable 均未透传 DataGrid.onOpen（2026-12-22 核对）。
+// 仓位表与 KatanaUI 0.8.0 的 OrdersTable 均未透传 DataGrid.onOpen（2026-12-22 核对）。
 // 只在这两页接收普通点击和网格内的回车。行号会随排序改变，用 data-row 对到原始记录。
 function rowActions(rows: { id: string; instrument: string }[], open: (row: { instrument: string }) => void) {
   const openRow = (id?: string) => {
@@ -280,14 +282,32 @@ export function AccountPanel({
       <IntradayMark detail instruments={[...new Set(positions.map((row) => row.instrument))]} />
     ) : null
   // A 股模拟盘是现金账户（#3044）：不画保证金口径的几项，换成现金账户的读数
+  const stopped = stoppedText(details.priceStoppedAt ?? null)
+  const stoppedNote = stopped && (
+    <p className="kc-lt-note is-warn" role="status" data-slot="price-stopped">
+      {t`${stopped}：行情断了，权益、浮动盈亏、强平价还是那时的`}
+    </p>
+  )
+  // 行情断了不下「安全」这类结论
+  const unsure = t`行情断了，算不准`
+  const verdict = stopped ? unsure : details.reached ? t`已到强平线` : null
+  const equityLabels =
+    verdict === null
+      ? labels.EQUITY_LABELS
+      : { ...labels.EQUITY_LABELS, level: { safe: verdict, warn: verdict, danger: verdict } }
   const readouts = details.cashEquity ? (
     <CashEquity values={details.cashEquity} formatAmount={amount} mark={mark} />
   ) : (
     <>
-      <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={labels.EQUITY_LABELS} />
+      <AccountEquity {...equity} formatAmount={amount} thresholds={thresholds} labels={equityLabels} />
       {bit && (
         <p className="kc-lt-note">
           {t`现金`} {formatMoneyAmount(bit.cash, account.currency)} {account.currency}
+        </p>
+      )}
+      {typeof details.marginFunds === 'string' && (
+        <p className="kc-lt-note" data-slot="account-margin-funds">
+          {t`能当保证金 ${formatMoneyAmount(details.marginFunds, account.currency)} ${account.currency}：权益按市值算进了现货，但现货不当合约的保证金`}
         </p>
       )}
     </>
@@ -331,15 +351,19 @@ export function AccountPanel({
           {uta && tab === 'history' && <> · {t`UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全`}</>}
         </p>
       )}
-      {tab !== 'assets' && equityExpanded === true && readouts}
+      {tab !== 'assets' && equityExpanded === true && (
+        <div className={stopped ? 'kc-stopped' : undefined}>{readouts}</div>
+      )}
       <TabsContent value="positions" {...rowActions(positions, openChart)}>
+        <OldFeesNote account={account} />
+        {stoppedNote}
         {engine && <EnginePnlNote marks={engine} />}
         {positionFailure && (
           <p role="alert" className="kc-lt-note is-warn">
             {positionFailure}
           </p>
         )}
-        <PositionsTable
+        <AccountPositionsTable
           positions={positions}
           onClose={positionAction('close')}
           onSetTpsl={positionAction('protect')}
@@ -349,26 +373,10 @@ export function AccountPanel({
                   ...labels.POSITIONS_LABELS,
                   columns: { ...labels.POSITIONS_LABELS.columns, quantity: t`持仓 / 可用` },
                 }
-              : showProtection
-                ? {
-                    ...labels.POSITIONS_LABELS,
-                    tpsl:
-                      positions.length === 1
-                        ? (protection.get(positions[0]!.id) ?? labels.POSITIONS_LABELS.tpsl)
-                        : labels.POSITIONS_LABELS.tpsl,
-                    tpslFor: (row) =>
-                      [labels.POSITIONS_LABELS.tpslFor(row), protection.get(row.id)].filter(Boolean).join(' · '),
-                  }
-                : labels.POSITIONS_LABELS
+              : labels.POSITIONS_LABELS
           }
-          // KatanaUI 0.8 的操作文案整表共用，多仓时逐行显示在数量旁。
-          formatQuantity={
-            bit
-              ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}`
-              : showProtection && positions.length > 1
-                ? (value, row) => [value, protection.get(row.id)].filter((item) => item !== undefined).join(' · ')
-                : undefined
-          }
+          protection={protection}
+          formatQuantity={bit ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}` : undefined}
           formatAmount={amount}
           formatPrice={(value, p) =>
             Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
@@ -443,7 +451,10 @@ export function AccountPanel({
         )}
       </TabsContent>
       {!bit && journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
-      <TabsContent value="assets">{tab === 'assets' && readouts}</TabsContent>
+      <TabsContent value="assets">
+        {tab === 'assets' && stoppedNote}
+        {tab === 'assets' && <div className={stopped ? 'kc-stopped' : undefined}>{readouts}</div>}
+      </TabsContent>
       {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
     </Tabs>
   )

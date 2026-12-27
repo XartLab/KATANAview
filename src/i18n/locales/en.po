@@ -14441,8 +14441,8 @@ msgid "手续费按 A 股默认（佣金万 2.5、最低 5 元、卖出印花税
 msgstr "Fees use the A-share defaults (commission 2.5 bp, 5 CNY minimum, stamp duty on sells); change them under \"Set rates\"."
 
 #: src/shell/connections/PaperAccountsPane.tsx
-msgid "手续费按 OKX 普通用户费率，取现货吃单 0.10%（永续吃单是 0.05%）；一个账户一个费率，可在「填费率」里改。"
-msgstr "Fees follow OKX regular-user rates, using spot taker 0.10% (perpetual taker is 0.05%); one rate per account, change it under \"Set rates\"."
+msgid "手续费按 OKX 普通用户费率（挂单 / 吃单）：现货 0.08% / 0.10%，永续 0.02% / 0.05%，可在「填费率」里改。"
+msgstr "Fees follow OKX regular-user rates (maker / taker): spot 0.08% / 0.10%, perps 0.02% / 0.05%. Change them under “Set fees”."
 
 #: src/shell/alerts/AlertToasts.tsx
 msgid "打不开图"
@@ -14849,6 +14849,15 @@ msgstr "Position mode"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "Short"
+
+#. placeholder {0}: rates.spotMaker
+#. placeholder {1}: rates.spotTaker
+#. placeholder {2}: rates.perpMaker
+#. placeholder {3}: rates.perpTaker
+#. placeholder {4}: rates.slippageBps
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
+msgstr "Maker / taker (per 10,000): spot {0} / {1}, perp {2} / {3} · slippage {4} bp"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -18880,6 +18889,14 @@ msgstr "Level {n} color"
 msgid "market.product.perp"
 msgstr "Perpetual"
 
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "永续吃单"
+msgstr "Perp taker"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "永续挂单"
+msgstr "Perp maker"
+
 #: src/analysis/history-tools.ts
 msgid "池回溯"
 msgstr ""
@@ -20824,6 +20841,14 @@ msgstr "Spot is not sold automatically, so it was left alone. Close it on its ow
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.scope"
 msgstr "Spot and USD-M perpetuals"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "现货吃单"
+msgstr "Spot taker"
+
+#: src/shell/connections/PaperAccountsPane.tsx
+msgid "现货挂单"
+msgstr "Spot maker"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts

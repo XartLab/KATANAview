@@ -25,7 +25,7 @@ export function accountLabels() {
       side: t`方向`,
       quantity: t`数量`,
       entry: t`开仓均价`,
-      mark: t`最新价`,
+      mark: t`现价`,
       liquidation: t`强平价`,
       distance: t`强平距离`,
       pnl: t`未实现盈亏`,

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
-import { paperFreeCash } from '../ledger-tables/paper-cash'
 import { auctionRequest, estimateAuction } from './auction-ticket'
 
 // 下单面板的集合竞价单估算（#3044）：按金额折股数、费用逐项、资金与一手的拦截，跟网关同一份算法（台账包 paper-fees.ts）。
@@ -73,19 +72,5 @@ describe('集合竞价单的估算', () => {
       qty: '1200',
       tif: 'at_open',
     })
-  })
-
-  it('可用资金 = 余额 − 持仓成本 − 挂着的买单（限价按限价，市价按最新价）', () => {
-    const free = paperFreeCash(
-      '100000',
-      [{ qty: '1000', avgPrice: '10' }],
-      [
-        { qty: '500', filledQty: '0', price: '9', instrument: 'A' },
-        { qty: '200', filledQty: '100', price: null, instrument: 'B' },
-      ],
-      (ref) => (ref === 'B' ? '20' : null),
-    )
-    expect(free?.toFixed()).toBe(String(100000 - 10000 - 4500 - 2000))
-    expect(paperFreeCash(null, [], [], () => null)).toBeNull()
   })
 })

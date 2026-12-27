@@ -10,7 +10,8 @@ import { accountRows, readSummaries } from '../ledger-tables/ledger-view'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
 import { useLedgerRead, useLedgerState } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
-import { accountDetails, accountFills, marginAccountId, selectedAccount } from './account-data'
+import { marginAccountId } from '../ledger-tables/position-risk'
+import { accountDetails, accountFills, selectedAccount } from './account-data'
 import { engineMarks } from './engine-pnl'
 
 // 不看引擎账户时不订阅：订阅会开引擎通道
@@ -37,11 +38,7 @@ export function useAccountData(selectedId: unknown, list: boolean, privacy: bool
   )
   const current = showList || privacy ? undefined : account
   const summary = current && summaries.get(current.id)
-  const trigger = useMemo(
-    () => ({ summary, prices: input.prices, ownQuote: input.ownQuote }),
-    [summary, input.prices, input.ownQuote],
-  )
-  const snapshot = useMarginAccount(host.execution, marginAccountId(current, summary), trigger)
+  const snapshot = useMarginAccount(host.execution, marginAccountId(current, summary))
   const engineAccount = current?.external?.provider === 'engine'
   const engineState = useSyncExternalStore(
     engineAccount ? engineStore.subscribe : noSubscribe,

@@ -100,21 +100,21 @@ export function toBalances(raw: OkxBalanceRaw): { equityUsd: number | null; bala
 export function toPosition(raw: OkxPositionRaw): AccountPosition | null {
   const pos = num(raw.pos)
   if (!raw.instId || pos === null) return null
-  // 双向持仓有 posSide；净持仓的方向是 pos 的正负。平掉的持仓 pos 是 0。
-  const side: 'long' | 'short' =
-    raw.posSide === 'long' || raw.posSide === 'short' ? raw.posSide : pos < 0 ? 'short' : 'long'
+  // 双向持仓看 posSide（空仓的 pos 也是正数）；单向持仓的方向是 pos 的正负。平掉的持仓 pos 是 0。
+  const qty = pos === 0 ? 0 : raw.posSide === 'long' ? Math.abs(pos) : raw.posSide === 'short' ? -Math.abs(pos) : pos
   return {
     id: raw.posId || `${raw.instId}:${raw.posSide}:${raw.mgnMode}`,
     instId: raw.instId,
     ref: refFromInstId(raw.instId),
     type: raw.instType,
-    side,
-    size: Math.abs(pos),
+    qty,
     avgPrice: num(raw.avgPx),
     markPrice: num(raw.markPx),
     unrealizedPnl: num(raw.upl),
     liquidationPrice: num(raw.liqPx),
     leverage: num(raw.lever),
+    marginRatio: num(raw.mgnRatio),
+    margin: num(raw.mgnMode === 'isolated' ? raw.margin : raw.imr),
     marginMode: raw.mgnMode,
     updatedAt: num(raw.uTime) ?? 0,
   }

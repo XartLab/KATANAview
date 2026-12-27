@@ -5056,6 +5056,11 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
+.kc-lt-strip-stopped {
+  color: var(--k-status-warn-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
 .kc-lt-strip .k-stat-strip {
   flex: 1;
   min-width: 0;
@@ -5386,6 +5391,93 @@ button.kc-object-name:hover {
 /* 实盘牌用警示色：真钱的账户不能和模拟、回放长得一样（#1459） */
 .kc-pb-tag.is-sim.is-live {
   color: var(--signal-amber);
+}
+/* 断线后留着的最后一个数：变淡，旁边写停在几点 */
+.kc-stopped {
+  opacity: 0.6;
+}
+/* 强平距离（仓位簿、账户页、图上仓位线的悬停共用）：近了先写字，颜色是补充；色取 KatanaUI 的状态色 */
+.kc-liq {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kc-liq-word {
+  font-weight: 700;
+}
+.kc-liq[data-risk='warn'] {
+  color: var(--k-status-warn-foreground);
+}
+.kc-liq[data-risk='danger'],
+.kc-liq[data-risk='reached'] {
+  color: var(--k-status-danger-foreground);
+  font-weight: 700;
+}
+/* 下单面板：成交后强平价（多、空各一格）与这个品种的两档费率 */
+.kc-ot-liq {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 2px var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-4);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-ot-liq dt,
+.kc-ot-fees {
+  color: var(--ink-300);
+}
+.kc-ot-liq dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kc-ot-liq dd[data-side='buy'] {
+  color: var(--pnl-up);
+}
+.kc-ot-liq dd[data-side='sell'] {
+  color: var(--pnl-down);
+}
+.kc-ot-liq dd[data-risk='reached'] {
+  color: var(--k-status-danger-foreground);
+  font-weight: 700;
+}
+.kc-ot-fees {
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-4) var(--space-2);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-position-hover {
+  position: absolute;
+  z-index: 6;
+  max-width: 280px;
+  padding: var(--space-2);
+  border: 1px solid var(--k-separable-tertiary-borderColor);
+  background: var(--k-surface-raised-background);
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  pointer-events: none;
+}
+.kc-position-hover dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--space-3);
+  margin: 0;
+}
+.kc-position-hover dt {
+  color: var(--ink-300);
+}
+.kc-position-hover dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kc-position-hover p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-pb-row.is-leaf {
   color: var(--ink-200);

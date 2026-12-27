@@ -181,6 +181,7 @@ const WHEN_CONGESTED: Partial<
     return entry.kind === 'state' ? 'state' : `event:${entry.seq}`
   },
   'risk.watch': (item) => (item as { account: string }).account,
+  'margin.watch': (item) => (item as { account: string }).account,
   'account.quote.watch': (item) => (item as [string, unknown])[0],
   // 打板的状态每次都是全量：只留最新。
   'limitup.watch': () => 'state',

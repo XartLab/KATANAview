@@ -936,7 +936,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
             if (!alive() || link !== 'live') return
             failed = 0
             // 问的时候来过仓位推送的，推送更新，留着它
-            if (state.positions === shown) state = { ...state, positions: positions.filter((item) => item.size > 0) }
+            if (state.positions === shown) state = { ...state, positions: positions.filter((item) => item.qty !== 0) }
             const seen = new Set(state.fills.map((fill) => fill.id))
             const fresh = round.fills.filter((fill) => !seen.has(fill.id))
             if (fresh.length > 0) {

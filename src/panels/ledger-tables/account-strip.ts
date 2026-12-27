@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dec, parseDec, ZERO, type Dec } from '@katanaview/ledger'
+import { parseDec, type Dec } from '@katanaview/ledger'
 import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market/rules'
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import type { AccountRow } from './ledger-view'
 
 // 台账面板顶上的账户条（照 TradingView 新版账户管理器的那一排，2026-12-17 截图）：浮动盈亏、已平盈亏、权益、占用保证金、可用资金、保证金余量。
-// 盈亏与余额跟账户表同一份（accountRows：台账的成交 + 界面的实时价，和仓位表的浮盈一致）；占用、可用、维持保证金是网关算的（margin.account，
+// 盈亏与余额跟账户表同一份（accountRows：台账的成交 + 界面的实时价，和仓位表的浮盈一致）；占用、可用、维持保证金是网关算的（margin.watch 推来的快照，
 // 跟下单前的保证金预估同一份），现货没有保证金，这几项按网关给的写。读不到的项是 null，界面写「—」，不拿别的数顶。
-// 权益 = 余额 + 浮动盈亏。保证金余量 = (权益 − 维持保证金) ÷ 权益：离强平还有多少（没有仓位是 100%）。TradingView 的 Margin buffer 口径帮助中心没写：待核对。
+// 权益 = 余额 + 浮动盈亏。保证金余量、到没到强平线照服务给的写，这里不算（口径见 packages/execution/src/margin.ts 的 buffer）。
 
 export type StripValues = {
   unrealized: Dec | null
@@ -15,8 +15,10 @@ export type StripValues = {
   equity: Dec | null
   margin: Dec | null
   available: Dec | null
-  /** 0–1 的比例；权益不是正数、缺维持保证金是 null。 */
+  /** 保证金余量，1 是 100%；服务算好的，读不到是 null。 */
   buffer: number | null
+  /** 已经到强平线：跟余量出自同一份快照，两个不会矛盾。 */
+  reached: boolean
 }
 
 const read = (value: string | null | undefined): Dec | null => (value == null ? null : parseDec(value))
@@ -28,48 +30,24 @@ export const STRIP_ITEMS = {
 } as const
 
 /**
- * 现金账户（A 股模拟盘）的读数：现金 = 记的余额 − 持仓成本，持仓市值 = Σ 数量 × 最新价，权益 = 现金 + 持仓市值，
- * 可用 = 现金 − 挂着的买单冻结（limit 按限价、市价按最新价；口径同网关的 paperAvailable）。缺价的项是 null。
+ * 现金账户（A 股模拟盘）的读数，都取服务那份快照：现金 = 余额 − 持仓成本，持仓市值 = 权益 − 现金，可用再扣挂着的买单。
+ * 快照没到、缺价的项是 null。
  */
-export function cashStripValues(
-  balance: string | null | undefined,
-  positions: readonly { instrument: string; qty: string; avgPrice: string | null }[],
-  liveBuys: readonly { instrument: string; qty: string; filledQty: string; price: string | null }[],
-  priceOf: (instrument: string) => string | null,
-): { equity: Dec | null; cash: Dec | null; marketValue: Dec | null; available: Dec | null } {
-  if (balance == null) return { equity: null, cash: null, marketValue: null, available: null }
-  const cost = positions.reduce(
-    (sum, row) => (row.avgPrice === null ? sum : sum.plus(dec(row.qty).times(dec(row.avgPrice)))),
-    ZERO,
-  )
-  const cash = dec(balance).minus(cost)
-  let marketValue: Dec | null = ZERO
-  for (const row of positions) {
-    const price = priceOf(row.instrument)
-    marketValue = price === null || marketValue === null ? null : marketValue.plus(dec(row.qty).times(dec(price)))
-  }
-  let frozen: Dec | null = ZERO
-  for (const order of liveBuys) {
-    const at = order.price ?? priceOf(order.instrument)
-    frozen =
-      at === null || frozen === null ? null : frozen.plus(dec(order.qty).minus(dec(order.filledQty)).times(dec(at)))
-  }
-  return {
-    equity: marketValue === null ? null : cash.plus(marketValue),
-    cash,
-    marketValue,
-    available: frozen === null ? null : cash.minus(frozen),
-  }
+export function cashStripValues(view: Pick<AccountMarginView, 'equity' | 'marginFunds' | 'spotAvailable'> | null) {
+  const equity = read(view?.equity)
+  const cash = read(view?.marginFunds)
+  return { equity, cash, marketValue: equity && cash ? equity.minus(cash) : null, available: read(view?.spotAvailable) }
 }
 
 export function stripValues(
   view: AccountMarginView | null,
   row: Pick<AccountRow, 'balance' | 'closedPnl' | 'openPnl'> | undefined,
 ): StripValues {
-  const unrealized = read(row?.openPnl)
+  // 有快照照快照写；没有快照的账户（交易所）按账户表那一行。快照还没到时那一行的浮动盈亏也是空的
+  // 权益、浮盈亏、可用、占用、余量整组出自同一份快照：台账先变时整组留着上一份，不跟新仓位的数混
+  const unrealized = read(view ? view.unrealized : row?.openPnl)
   const balance = read(row?.balance)
-  const equity = balance && unrealized ? balance.plus(unrealized) : null
-  const maintenance = read(view?.maintenance)
+  const equity = view ? read(view.equity) : balance && unrealized ? balance.plus(unrealized) : null
   const cross = read(view?.crossMargin)
   const isolated = read(view?.isolatedMargin)
   return {
@@ -78,7 +56,8 @@ export function stripValues(
     equity,
     margin: cross && isolated ? cross.plus(isolated) : null,
     available: read(view?.available),
-    buffer: equity && maintenance && equity.gt(0) ? equity.minus(maintenance).div(equity).toNumber() : null,
+    buffer: view?.buffer == null ? null : Number(view.buffer),
+    reached: view?.reached === true,
   }
 }
 

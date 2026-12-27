@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**The UTC clock in the bottom bar is no longer cut off in narrow windows.** ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+time: 2026-12-27T12:32:00+08:00

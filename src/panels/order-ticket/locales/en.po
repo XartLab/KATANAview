@@ -141,6 +141,12 @@ msgstr "Mid price"
 msgid "买入"
 msgstr "Buy"
 
+#. placeholder {0}: formatMoneyAmount(spot.capped, account.currency)
+#. placeholder {1}: account.currency
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "买入最多能花 {0} {1}：其余被合约保证金、浮亏、现货和挂单占着"
+msgstr "Buys can spend up to {0} {1}: the rest is held by futures margin, unrealized loss, spot holdings and open orders"
+
 #: src/panels/order-ticket/LeverageDialog.tsx
 msgid "交易已锁定：先在顶栏解锁，再改保证金模式和杠杆。"
 msgstr "Trading is locked: unlock it in the top bar before changing the margin mode or leverage."
@@ -434,6 +440,10 @@ msgstr "Notional exceeds the confirmation threshold of {confirmAbove} {0}. Confi
 msgid "名义价值超过设置里的确认门槛（{confirmAbove} {currency}），确认后经执行网关下单。"
 msgstr "The notional value is above the confirmation threshold in settings ({confirmAbove} {currency}). After you confirm, the order goes through the execution gateway."
 
+#: src/panels/order-ticket/LiquidationAfter.tsx
+msgid "含已有仓位和这张单的手续费，由服务按整个账户算；跟成交后仓位表里的强平价是同一个数"
+msgstr "Includes the current position and this order’s fee. The service calculates it for the whole account, the same way as the positions table after the fill."
+
 #: src/panels/order-ticket/paper-draft.ts
 msgid "品种规格不完整"
 msgstr "Incomplete instrument specifications"
@@ -586,7 +596,7 @@ msgstr "Turn on TP/SL and enter a stop loss to size by risk amount"
 msgid "开空"
 msgstr "Open short"
 
-#. placeholder {0}: read.estimate?.liquidationPrice ? formatPrice(read.estimate.liquidationPrice, pricePlaces) : '—'
+#. placeholder {0}: read.estimate ? liquidationText(estimateLiquidation(read.estimate, instrument, pricePlaces)) : '—'
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "强平 {0}"
 msgstr "Liq. {0}"
@@ -606,6 +616,10 @@ msgstr "Total cost"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "成交后均价"
 msgstr "New average price"
+
+#: src/panels/order-ticket/LiquidationAfter.tsx
+msgid "成交后强平价"
+msgstr "Liquidation price after fill"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
@@ -954,6 +968,10 @@ msgstr "Take-profit must be on the profitable side of the entry price, stop-loss
 msgid "止盈要高于入场价"
 msgstr "Take profit must be above the entry price"
 
+#: src/panels/order-ticket/LiquidationAfter.tsx
+msgid "永续费率：挂单 {makerText} · 吃单 {takerText}"
+msgstr "Perp fees: maker {makerText} · taker {takerText}"
+
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "没有多仓可减"
 msgstr "No long position to reduce"
@@ -977,6 +995,10 @@ msgstr "No account that can place orders"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "涨跌幅"
 msgstr "Change"
+
+#: src/panels/order-ticket/LiquidationAfter.tsx
+msgid "现货费率：挂单 {makerText} · 吃单 {takerText}"
+msgstr "Spot fees: maker {makerText} · taker {takerText}"
 
 #: src/panels/order-ticket/QtyBlock.tsx
 msgid "百分比读数"
@@ -1045,6 +1067,10 @@ msgstr "Shares"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "行情从 {0} 起断开，现在没有最新价。恢复后才能下单。"
 msgstr "Market data has been disconnected since {0}, so there is no current price. You can place orders once it is back."
+
+#: src/panels/order-ticket/LiquidationAfter.tsx
+msgid "行情断了，算不准"
+msgstr "Quotes are down, no reliable figure"
 
 #. placeholder {0}: filled(stopPrice)
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1222,6 +1248,7 @@ msgstr "Limit"
 msgid "限价 {0}"
 msgstr "Limit {0}"
 
+#: src/panels/order-ticket/LiquidationAfter.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "预估"
 msgstr "Estimate"

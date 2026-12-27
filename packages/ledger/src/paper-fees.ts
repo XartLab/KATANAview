@@ -1,11 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { D, dec, normalize, parseDec, ZERO, type Dec } from './num.ts'
-import type { FeeKind, Message, PaperMeta, Side } from './types.ts'
+import { OKX_REGULAR_FEES, okxFeeClass, type OkxFeeRole } from './fee-defaults.ts'
+import type { FeeKind, InstrumentKind, Message, PaperFeeTable, PaperMeta, Side } from './types.ts'
 
 // 模拟盘的费用（#1108）：佣金（有下限）、印花税（只卖出）、过户费，三项分开。网关成交时按它记台账，下单面板按它估手续费，
 // 两边同一份算法，估的就是会记的。
 
 export type PaperFeeRates = Pick<PaperMeta, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate'>
+
+/** 一笔成交真正按哪个佣金率收：账户分了档就按品种和挂单 / 吃单取，没分档的四档都是 commissionRate。 */
+export const paperRatesFor = <T extends PaperFeeRates & Pick<PaperMeta, 'fees'>>(
+  meta: T,
+  kind: InstrumentKind,
+  role: OkxFeeRole,
+): T => (meta.fees ? { ...meta, commissionRate: meta.fees[okxFeeClass(kind)][role] } : meta)
+
+/** 加密账户还停在以前的默认费率（现货吃单价一刀切）：永续比 OKX 贵一倍，界面提示人自己改。自己改过数的账户不算。 */
+export const onOldCryptoFees = (meta: PaperMeta): boolean =>
+  meta.market === 'crypto' && !meta.fees && dec(meta.commissionRate).eq(OKX_REGULAR_FEES.spot.taker)
+
+/** 上面那种账户点「改成 OKX 永续费率」：只换永续两档，现货仍按原数收。 */
+export const withOkxPerpFees = (meta: PaperMeta): PaperFeeTable => ({
+  spot: { maker: meta.commissionRate, taker: meta.commissionRate },
+  perp: { ...OKX_REGULAR_FEES.perp },
+})
 
 /** 按成交额算三项费用；金额为 0 的项也在（调用方自己决定记不记）。 */
 export function paperFeeItems(rates: PaperFeeRates, side: Side, notional: Dec): [FeeKind, Dec][] {
@@ -75,6 +93,20 @@ export function checkPaperRates(input: Partial<Record<PaperRateField, string | u
     rates[field] = value
   }
   return { ok: true, rates }
+}
+
+/** 校验四档佣金率：上下限同 commissionRate。 */
+export function checkPaperFees(
+  input: PaperFeeTable,
+): { ok: true; fees: PaperFeeTable } | { ok: false; message: Message } {
+  const fees: PaperFeeTable = { spot: { maker: '0', taker: '0' }, perp: { maker: '0', taker: '0' } }
+  for (const kind of ['spot', 'perp'] as const)
+    for (const role of ['maker', 'taker'] as const) {
+      const checked = checkPaperRates({ commissionRate: input[kind][role] })
+      if (!checked.ok) return { ok: false, message: checked.message }
+      fees[kind][role] = checked.rates.commissionRate!
+    }
+  return { ok: true, fees }
 }
 
 const BPS = dec('10000')

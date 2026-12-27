@@ -113,8 +113,14 @@ export type RawPrint = {
   ask?: number
   /** 这笔成交时的标记价（数据源有才给）；止盈止损选标记价触发时用，没有就按最新价。 */
   mark?: number
+  /** 断开前最后一条标记价，新的一条还没到：不拿来估值，只在算可用保证金、日亏时比谁亏得多。 */
+  oldMark?: number
+  /** 只跟 reference 一起：成交逐笔断开过、新的一笔还没来，这个最新价和买卖一不是现在的。 */
+  oldTrades?: true
   /** 只当最新价看，不撮合：不是当天的、停牌的报价；回放里是订阅那一刻图上看到的价。 */
   reference?: true
+  /** 只给下单前预估的副本（account-copy.ts）用：这一笔只撮合这一张单。 */
+  only?: string
 }
 
 /** 回放到的一根已收盘的最细 K 线（按 K 线估算时撮合用，#394）：time 开盘时刻，end 收盘时刻（不含）。 */
@@ -153,6 +159,8 @@ export type ReplayPort = {
   subscribe: (listener: () => void) => () => void
   /** 第 session 段回放里某品种在回放到的这一刻有没有逐笔：有是 tick，没有（数据源取不到这么早的）是 bar。 */
   fidelity: (session: number, instrument: string) => ReplayFidelity
+  /** 只给下单前预估的副本：真账户按 K 线估算，限价单提交时不知道现在的价，都是挂单。 */
+  barCopy?: true
   /**
    * 第 session 段回放里某品种的逐笔成交：交 (after, 当下的回放时刻] 之间的，按批推，批内升序，不重不漏。
    * through 是这一批以后已经交到哪一刻（这一批可以是空的）；只有参考价的那一批不给。返回取消订阅函数。
@@ -247,6 +255,8 @@ export type VenueRestoreIn = VenueOrderIn & {
   queue?: number
   /** 已经触发过、还没成交完。 */
   triggered?: true
+  /** 限价单是吃单还是挂着，提交（或改价）时定的（见 Order.crossing）；没有是还没定。 */
+  crossing?: boolean
   /** 接回时判断不了是不是只减仓（顶层的单，找不到下单意图）：false。接回的调用方据此不接、撤掉（#3047 评审）。 */
   reduceOnlyKnown?: boolean
 }
@@ -287,6 +297,8 @@ export type VenueOrderChange = {
   queue?: number
   /** 触发了、还没成交完。 */
   triggered?: true
+  /** 限价单现在是吃单还是挂着（见 Order.crossing）；null 是改了价、还没定。回放、模拟盘的限价单才有。 */
+  crossing?: boolean | null
   /** 场所把这张单顺延了一次（#3044）：原因，记进委托的过程（deferred）。 */
   deferred?: string
 }
@@ -305,6 +317,20 @@ export type VenueUpdate = {
   cancelFailed?: { orderId: string; why: string; live?: boolean }[]
   /** 我们发的撤单成了，又查过一次：交易所说这些单确实撤掉了，没有触发、一点没成交。 */
   cancelConfirmed?: string[]
+}
+
+/** 场所手上一个品种现在的价：最新价、最近一笔带的买一卖一与标记价；没有的是 null。 */
+export type MarketNow = {
+  last: string
+  bid: string | null
+  ask: string | null
+  mark: string | null
+  /** 断线后作废的标记价（RawPrint.oldMark）。 */
+  oldMark?: string | null
+  /** 最新价和买卖一不是现在的（RawPrint.oldTrades）。 */
+  oldTrades?: boolean
+  /** 行情断开了：这个价停在哪一刻；还在走是 null。 */
+  stoppedAt?: number | null
 }
 
 export type AccountVenueConfig = {
@@ -332,8 +358,8 @@ export type VenueResult = { ok: true; pending?: true } | { ok: false; code: Reje
  */
 export type PaperFeed = {
   now: () => number
-  /** 按批推，批内升序，从订阅那一刻起不重不漏；返回取消订阅函数。 */
-  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+  /** 按批推，批内升序，从订阅那一刻起不重不漏；行情断开、恢复时 onState 说一声；返回取消订阅函数。 */
+  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => () => void
 }
 
 /**
@@ -498,6 +524,10 @@ export type Venue = {
   watch: (account: Account, instrument: string) => void
   /** 最新价（来自回放到的逐笔）；还没收到逐笔就是 null，不猜。 */
   lastPrice: (account: Account, instrument: string) => string | null
+  /** 手上现在的价（回放、模拟盘给）：标记价有就给，仓位风险先用标记价；交易所场所的 lastPrice 已经是标记价，不给这个。 */
+  marketNow?: (account: Account, instrument: string) => MarketNow | null
+  /** 有品种的价变了（这一批成交已经报过以后才通知）；返回取消订阅函数。 */
+  onPrice?: (listener: (instrument: string) => void) => () => void
   /**
    * 到达价用的行情快照（#1992）：每一种价各带自己的数据时间戳（收到的时刻，毫秒）；没有的是 null。
    * 与 lastPrice 分开：lastPrice 是风控与保证金估算用的参考价（交易所场所可以是标记价），到达价要如实说是哪一种价。

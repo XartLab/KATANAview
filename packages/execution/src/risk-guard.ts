@@ -56,6 +56,9 @@ export type GuardDeps = {
   log: Logger
   accountOf: (id: string) => Account | undefined
   venueFor: (account: Account) => Venue | undefined
+  /** 估名义（总敞口、集中度）用的价，和估亏损（日亏）用的价：pick-price.ts。 */
+  notionalPriceOf: (account: Account, instrument: string) => string | null
+  lossPriceOf: (account: Account, instrument: string, qty: string) => string | null
   /** 撤掉这个账户还在场上、会加仓的挂单（出场单留着）；返回撤了几张。 */
   cancelIncreasing: (accountId: string, why: string) => number
   onChange: () => void
@@ -105,13 +108,17 @@ export function createRiskGuard(deps: GuardDeps) {
     const specs = specsMap()
     const positions = ledger.derive().positions(account.id)
     const orders = ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]
-    const target = deps.venueFor(account)
     const prices = new Map<string, string>()
+    const lossPrices = new Map<string, string>()
     const instruments = new Set(positions.map((row) => row.instrument))
     if (extra.instrument) instruments.add(extra.instrument)
     for (const instrument of instruments) {
-      const last = extra.prices?.get(instrument) ?? (target ? target.lastPrice(account, instrument) : null)
-      if (last !== null && last !== undefined) prices.set(instrument, last)
+      const price = extra.prices?.get(instrument) ?? deps.notionalPriceOf(account, instrument)
+      if (price !== null) prices.set(instrument, price)
+    }
+    for (const row of positions) {
+      const price = extra.prices?.get(row.instrument) ?? deps.lossPriceOf(account, row.instrument, row.qty)
+      if (price !== null) lossPrices.set(row.instrument, price)
     }
     const live = orders.filter((order) => order.state === 'working' || order.state === 'partial')
     return {
@@ -130,7 +137,7 @@ export function createRiskGuard(deps: GuardDeps) {
         classOf: () => null,
       }),
       specs,
-      prices,
+      lossPrices,
       clock,
       now: nowOf(account),
     }

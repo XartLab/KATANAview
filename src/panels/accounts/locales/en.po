@@ -34,6 +34,11 @@ msgstr "{0} · Follow trading account"
 msgid "{0} {1} 没能记进台账：{2}"
 msgstr "{0} {1} could not be recorded in the ledger: {2}"
 
+#. placeholder {0}: atRisk.reached
+#: src/panels/accounts/AccountPositionsTable.tsx
+msgid "{0} 个已到强平线"
+msgstr "{0} at liquidation"
+
 #. placeholder {0}: formatMonthDayMinute(from ?? 0)
 #: src/panels/accounts/fill-check.ts
 msgid "{0} 以后的成交还在读"
@@ -90,6 +95,10 @@ msgstr "Near liquidation: {count}"
 #: src/panels/accounts/account-labels.ts
 msgid "{count} 张委托"
 msgstr "Orders: {count}"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "{stopped}：行情断了，权益、浮动盈亏、强平价还是那时的"
+msgstr "{stopped}: quotes are disconnected, so equity, unrealized P&L and liquidation prices are from that moment"
 
 #: src/panels/accounts/EnginePnlNote.tsx
 msgid "{symbols}：多个实例持有，见运行页"
@@ -202,6 +211,10 @@ msgstr "Estimated margin"
 msgid "保证金占用率"
 msgstr "Margin utilization"
 
+#: src/panels/accounts/AccountPositionsTable.tsx
+msgid "保证金率"
+msgstr "Margin ratio"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "全部委托"
 msgstr "All orders"
@@ -217,10 +230,6 @@ msgstr "All orders"
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "关闭"
 msgstr "Close"
-
-#: src/panels/accounts/account-labels.ts
-msgid "最新价"
-msgstr "Last"
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "切换账户"
@@ -253,6 +262,10 @@ msgstr ""
 #: src/panels/accounts/fill-check.ts
 msgid "双向持仓模式的成交不核对，持仓以交易所为准"
 msgstr "fills are not checked in hedge mode; positions are as the exchange reports them"
+
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "只影响之后的成交，现货费率不变，已经记下的不重算"
+msgstr "Applies to later fills only. Spot rates stay the same; recorded fills are not recalculated."
 
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
@@ -348,6 +361,10 @@ msgstr "Show account equity"
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "差多少"
 msgstr "Difference"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "已到强平线"
+msgstr "At liquidation"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "已平净盈亏"
@@ -579,6 +596,10 @@ msgstr "Hide account equity"
 msgid "改价 {0} {1}"
 msgstr "Amend price of {0} {1}"
 
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "改成 OKX 永续费率：挂单 {maker}、吃单 {taker}"
+msgstr "Switch to OKX perp rates: maker {maker}, taker {taker}"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "数据可能过期"
 msgstr "Data may be stale"
@@ -680,6 +701,10 @@ msgstr "TP/SL"
 msgid "止盈止损 1 档"
 msgstr "TP/SL · 1 level"
 
+#: src/panels/accounts/OldFeesNote.tsx
+msgid "永续现在按现货费率收：{now}。"
+msgstr "Perps are charged at the spot rate: {now}."
+
 #: src/panels/accounts/fill-check.ts
 msgid "没有"
 msgstr "None"
@@ -724,6 +749,10 @@ msgstr "{qty} missing"
 msgid "状态"
 msgstr "Status"
 
+#: src/panels/accounts/account-labels.ts
+msgid "现价"
+msgstr "Last"
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/CashEquity.tsx
 msgid "现金"
@@ -749,6 +778,16 @@ msgstr "Type"
 #: src/panels/accounts/fill-check.ts
 msgid "缺 {names} 的合约规格，{count, plural, other {# 笔没法比}}"
 msgstr "no contract specs for {names}, {count, plural, one {# fill could not be compared} other {# fills could not be compared}}"
+
+#. placeholder {0}: formatMoneyAmount(details.marginFunds, account.currency)
+#. placeholder {1}: account.currency
+#: src/panels/accounts/AccountPanel.tsx
+msgid "能当保证金 {0} {1}：权益按市值算进了现货，但现货不当合约的保证金"
+msgstr "Usable as margin {0} {1}: equity counts spot at market value, but spot is not futures margin"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "行情断了，算不准"
+msgstr "Quotes are down, no reliable figure"
 
 #. placeholder {0}: run.added
 #: src/panels/accounts/fill-check.ts

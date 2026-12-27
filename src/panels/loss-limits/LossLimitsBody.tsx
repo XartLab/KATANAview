@@ -130,7 +130,7 @@ function LossLimitsContent({ accountId }: { accountId?: string }) {
           <span>{t`${plural(count, { other: '# 条限额' })} · 越限 ${breached} · 接近 ${near}`}</span>
           <span>{t`越限时由本机服务自己拒单、锁账户，这里只显示和改设置`}</span>
           <span>
-            {t`日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值用最新价算，标「估算」`}
+            {t`日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。日亏的浮动按标记价和最新价里亏得多的算，敞口按标记价算，标「估算」`}
           </span>
         </footer>
       )}
