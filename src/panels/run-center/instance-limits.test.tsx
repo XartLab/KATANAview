@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineInstance, EnginePreview, EngineStrategy } from '@katanaview/market/wire/engine'
-import { previewAllowsStart } from '@katanaview/market/wire/engine'
+import { previewAllowsStart, UNREADABLE_GATE } from '@katanaview/market/wire/engine'
 import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
+import { AccountLineNotes } from './AccountLineNotes'
 import { CapInputs, InstanceLimitsForm, InstanceLimits } from './InstanceLimits'
 import { PreviewEstimate } from './PreviewEstimate'
 import {
   capDraftOf,
+  accountLine,
   changedCaps,
+  equityShare,
+  lineSum,
+  suggestedCaps,
   expectedCaps,
   fillSuggested,
   instanceActions,
@@ -347,5 +352,89 @@ describe('出场设置', () => {
     )
     expect(form).toContain('这个策略不支持分批止盈')
     expect(form).not.toContain('第 1 档盈利')
+  })
+})
+
+describe('启动时的回撤线', () => {
+  const caps = { maxNotional: '1', maxPositionNotional: '2', drawdownStop: '1500' }
+  const suggested = { ...caps, maxPositionQuantity: '3', minEquity: null }
+  const gate = (patch: object = {}) => ({
+    warnPct: '10',
+    stopPct: '15',
+    missing: [] as string[],
+    status: 'ok' as const,
+    drawdownPct: null,
+    peakEquity: null,
+    equity: '10000',
+    currency: 'USDT',
+    at: null,
+    ...patch,
+  })
+  const carrying = (stop: string | null, currency = 'USDT', state: EngineInstance['state'] = 'running') =>
+    instance({ state, drawdown: { stop, currency, peakPnl: null, pnl: null, tripped: false, reason: null } })
+
+  it('建议值预填回撤线；权益读不到或没有建议就不填', () => {
+    const empty = { maxNotional: '', maxPositionNotional: '', drawdownStop: '' }
+    const filled = (preview: Parameters<typeof suggestedCaps>[0]) => fillSuggested(empty, [], suggestedCaps(preview))
+    expect(filled({ equity: '10000', suggested }).drawdownStop).toBe('1500')
+    expect(filled({ equity: null, suggested })).toEqual({ ...caps, drawdownStop: '' })
+    expect(filled({ equity: '10000', suggested: null }).drawdownStop).toBe('')
+    expect(filled(null).drawdownStop).toBe('')
+  })
+
+  it('账户总回撤线：开着、没开、读不出分得开', () => {
+    expect(accountLine(gate())).toEqual({ kind: 'on', warnPct: '10', stopPct: '15' })
+    expect(accountLine(gate({ missing: ['没配'] }))).toEqual({ kind: 'off', reasons: ['没配'] })
+    expect(accountLine(undefined)).toEqual({ kind: 'unknown' })
+    expect(accountLine(gate({ status: 'unknown' }))).toEqual({ kind: 'unknown' })
+    expect(accountLine(gate({ status: undefined }))).toEqual({ kind: 'unknown' })
+    expect(accountLine(gate({ stopPct: null, missing: [UNREADABLE_GATE] }))).toEqual({ kind: 'unknown' })
+  })
+
+  it('合计只加同一币种、没停的实例；算不出就不猜', () => {
+    expect(lineSum([carrying(null), carrying('5', 'USDT', 'stopped')], '1', 'USDT')).toBeNull()
+    expect(lineSum([carrying('1000.5'), carrying('200')], '1500', 'USDT')).toEqual({ total: '2700.5' })
+    expect(lineSum([carrying('1000', 'USD')], '1500', 'USDT')).toEqual({ total: null })
+    expect(lineSum([carrying('1000')], '1500', null)).toEqual({ total: null })
+    expect(equityShare('2700', '10000')).toBe(27)
+    expect(equityShare('2700', null)).toBeNull()
+  })
+
+  const notes = (patch: Partial<Parameters<typeof AccountLineNotes>[0]> = {}) =>
+    render(
+      <AccountLineNotes gate={gate()} instances={[]} line="1500" suggested currency="USDT" equity="10000" {...patch} />,
+    ).replaceAll('<!-- -->', '')
+
+  it('写明建议值合多少、总线开没开', () => {
+    expect(notes()).toContain('建议值，可改：1500 USDT，账户权益的 15%')
+    expect(notes()).toContain('10% 警戒、15% 停止加仓')
+    expect(notes({ gate: gate({ missing: ['没配'] }) })).toContain('账户没有总回撤线')
+    expect(notes({ gate: undefined })).toContain('不能确认账户有没有总回撤线')
+  })
+
+  it('合计超过账户总回撤线时提醒，不超过不提', () => {
+    const html = notes({ instances: [carrying('1000')] })
+    expect(html).toContain('各实例回撤线合计 2500 USDT，账户权益的 25%')
+    expect(html).toContain('超过了账户总回撤线')
+    expect(notes({ instances: [carrying('0')], line: '100' })).not.toContain('超过了账户总回撤线')
+    expect(notes({ instances: [carrying('1000', 'USD')] })).toContain('算不出合计')
+  })
+
+  it('「限额」表单不代填回撤线：已有实例没设线，打开是空的', () => {
+    for (const state of ['running', 'needs_setup'] as const) {
+      const html = render(
+        <InstanceLimitsForm
+          instance={instance({
+            state,
+            ownLimits: { maxNotional: '100', maxPositionNotional: '200', drawdownStop: null },
+            drawdown: null,
+          })}
+          realMoney={false}
+          store={store}
+        />,
+      )
+      const input = html.match(/<input[^>]*aria-label="回撤线"[^>]*>/)![0]
+      expect(input).toContain('value=""')
+    }
   })
 })

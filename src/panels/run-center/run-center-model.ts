@@ -14,6 +14,7 @@ import {
   type EngineExitField,
   type EngineLimitField,
   type EngineOwnLimits,
+  UNREADABLE_GATE,
 } from '@katanaview/market/wire/engine'
 import { exitFieldName, stepRows } from './exit-limits-model'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
@@ -27,6 +28,7 @@ import type {
   EngineFill,
   EngineIntervention,
   EngineOrder,
+  EnginePreview,
   EngineSnapshot,
   EngineLock,
   EngineDecision,
@@ -1023,3 +1025,52 @@ export function exitStateLines(instance: EngineInstance, limits: EngineStrategy[
     }),
   ]
 }
+
+/** 启动预估里拿来预填的建议值。账户权益读不到时不预填回撤线：要人自己填数或选「不设」。 */
+export const suggestedCaps = (preview: Pick<EnginePreview, 'equity' | 'suggested'> | null): CapValues | null => {
+  const suggested = preview?.suggested ?? null
+  if (!suggested || preview?.equity != null) return suggested
+  const { drawdownStop: _, ...sizes } = suggested
+  return sizes
+}
+
+/** 账户总回撤闸眼下在不在：它是总上限，实例的回撤线是第二道。线的数只用引擎报的。 */
+export type AccountLine =
+  | { kind: 'on'; warnPct: string | null; stopPct: string }
+  | { kind: 'off'; reasons: readonly string[] }
+  | { kind: 'unknown' }
+
+export function accountLine(gate: EngineSnapshot['engine']['drawdownGate']): AccountLine {
+  if (!gate || gate.missing.includes(UNREADABLE_GATE)) return { kind: 'unknown' }
+  if (gate.missing.length > 0) return { kind: 'off', reasons: gate.missing }
+  // 引擎没报当前状态、或自己说判不出：不能当成开着。
+  if (gate.stopPct === null || !['ok', 'warn', 'stopped'].includes(gate.status ?? '')) return { kind: 'unknown' }
+  return { kind: 'on', warnPct: gate.warnPct, stopPct: gate.stopPct }
+}
+
+/** 金额占账户权益的百分之几（一位小数，只用来显示和提醒）；算不出是 null。 */
+export function equityShare(amount: string, equity: string | null): number | null {
+  const share = (Number(amount) / Number(equity ?? Number.NaN)) * 100
+  return amount.trim() !== '' && Number.isFinite(share) && share >= 0 ? Math.round(share * 10) / 10 : null
+}
+
+/**
+ * 别的实例已带的回撤线加上这一条。没有别的线是 null；有一条币种不同或不知道、或有一个数读不成金额，就不加（total 为 null）。
+ */
+export function lineSum(
+  instances: readonly Pick<EngineInstance, 'state' | 'drawdown' | 'ownLimits'>[],
+  own: string,
+  currency: string | null,
+): { total: string | null } | null {
+  const others = instances.flatMap((item) => {
+    const stop = item.state === 'stopped' ? null : (item.drawdown?.stop ?? item.ownLimits?.drawdownStop ?? null)
+    return stop === null ? [] : [{ stop, currency: item.drawdown?.currency ?? null }]
+  })
+  if (others.length === 0) return null
+  const amounts = [...others.map((item) => item.stop), ...(own.trim() === '' ? [] : [own.trim()])]
+  const addable =
+    currency !== null && others.every((item) => item.currency === currency) && amounts.every((a) => DECIMAL.test(a))
+  return { total: addable ? amounts.reduce((sum, a) => subtract(sum, subtract('0', a)), '0') : null }
+}
+
+const DECIMAL = /^\d+(\.\d+)?$/

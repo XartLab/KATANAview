@@ -11,6 +11,8 @@ import {
   type EngineCapField,
   type EnginePreviewInput,
   type EnginePreviewResult,
+  type EngineInstance,
+  type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
@@ -22,6 +24,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { CapInputs } from './InstanceLimits'
+import { AccountLineNotes } from './AccountLineNotes'
 import { PreviewEstimate } from './PreviewEstimate'
 import {
   attachFieldError,
@@ -42,6 +45,7 @@ import {
   limitsUnsaved,
   enumLabel,
   fillSuggested,
+  suggestedCaps,
   launchRecord,
   quoteCurrencyOf,
   refusedParam,
@@ -79,6 +83,8 @@ export function AttachStrategyForm({
   exec,
   linesSupported,
   accountStop = null,
+  gate,
+  instances = [],
   instanceLimits,
   research,
   onCreated,
@@ -98,6 +104,9 @@ export function AttachStrategyForm({
   linesSupported: boolean
   /** 账户总回撤闸的线（百分数）；没有是 null。 */
   accountStop?: string | null
+  /** 快照里的账户回撤闸和已有实例：回撤线下面的提示照它们写。 */
+  gate?: EngineSnapshot['engine']['drawdownGate']
+  instances?: readonly EngineInstance[]
   /** 场上实例自己的设置：带不带出场的键就是引擎认不认。 */
   instanceLimits: readonly (EngineOwnLimits | undefined)[]
   research: StrategyRunDraft | null
@@ -194,8 +203,8 @@ export function AttachStrategyForm({
     setPreview({ context: asked, request: sent, result })
     if (filledFor === asked) return
     setFilledFor(asked)
-    const suggested = result.ok ? result.preview.suggested : null
-    setCaps((old) => fillSuggested(old, typedCaps, suggested))
+    // 只在这张新实例的启动窗口里预填；在跑的、存着的实例从不代填。
+    setCaps((old) => fillSuggested(old, typedCaps, suggestedCaps(result.ok ? result.preview : null)))
   })
 
   useEffect(() => {
@@ -210,6 +219,8 @@ export function AttachStrategyForm({
     }
   }, [open, blocked, unverified, context, request, attempt])
 
+  const ownLine = caps.drawdownStop.trim()
+  const ownUnit = (shownPreview?.ok && shownPreview.preview.currency) || ''
   const suggestedFields = ENGINE_CAP_FIELDS.filter(
     (field) =>
       !typedCaps.includes(field) &&
@@ -374,6 +385,11 @@ export function AttachStrategyForm({
       width={560}
       footer={
         <>
+          {linesSupported && !noLine && ownLine !== '' && (
+            <p className="kc-run-attach-summary">
+              {t`这次启动带回撤线 ${ownLine} ${ownUnit}。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。`}
+            </p>
+          )}
           <Button onClick={() => onOpenChange(false)}>{t`取消`}</Button>
           <Button variant={live ? 'danger' : 'primary'} disabled={!ready} onClick={() => void submit()}>
             {busy ? t`正在启动…` : live ? t`启动（实盘）` : t`启动`}
@@ -594,9 +610,6 @@ export function AttachStrategyForm({
                     }}
                   />
                 </label>
-                {linesSupported && !noLine && suggestedFields.includes('drawdownStop') && (
-                  <p className="kc-run-field-help">{t`建议值，可改`}</p>
-                )}
                 {fieldError('drawdownStop')}
                 {linesSupported && (
                   <Checkbox
@@ -610,6 +623,16 @@ export function AttachStrategyForm({
               </div>
               <div className="kc-run-line-notes">
                 {tested && <p className="kc-run-note-inline">{t`这份回测的最大回撤：${tested}`}</p>}
+                {linesSupported && (
+                  <AccountLineNotes
+                    gate={gate}
+                    instances={instances}
+                    line={noLine ? '' : caps.drawdownStop}
+                    suggested={suggestedFields.includes('drawdownStop')}
+                    currency={(shownPreview?.ok && shownPreview.preview.currency) || null}
+                    equity={(shownPreview?.ok && shownPreview.preview.equity) || null}
+                  />
+                )}
                 {!linesSupported ? (
                   <p className="kc-run-note-inline is-warn">
                     {t`当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。`}

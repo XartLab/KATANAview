@@ -119,7 +119,7 @@
 - **启动时回撤线要明确选：** 填一个数，或者选「不设」（不带 `drawdownStop`）。快照不带 `engine.locks` 的旧引擎不认识回撤线：启动窗口写明这次没有回撤线；服务收到带回撤线的启动也直接拒（`limits_unsupported`），不发指令。
 - **快照：** `instances[].own_limits` 是实例自己的上限，`limits_pending` 是等确认的放宽，`drawdown`（`stop`、`currency`、`peak_pnl`、`pnl`、`tripped`、`reason`）是回撤线现状；界面上的「当前回撤」是 `peak_pnl - pnl`。`strategies[].limits` 是生效值、`places_stop` 是挂不挂止损。`drawdown` 是 `null` 或没有 `stop` 写「没有回撤线」，不带 `drawdown` 这个键的旧引擎写「引擎版本旧，不支持回撤线」。
 - **到线：** 引擎让本实例只许减仓、撤掉没成交的加仓单，实例状态不变；锁记在盘上，引擎重启照样拦，要在 `engine.locks` 里人工解（`lock.release`）。有仓位缺价、算不出盈亏时同样只许减仓（`tripped` 是 false，`reason` 写原因），价格回来自己解。
-- **服务另叫一次暂停：** 引擎第一次报 `tripped` 时，服务对在跑的实例发一次 `instance.pause`（原因「回撤到线」），停成了就不再叫。引擎侧「到线那一刻撤加仓单」还没有自己的测试，这一次暂停兜着它。
+- **服务另叫一次暂停：** 引擎第一次报 `tripped` 时，服务对在跑的实例发一次 `instance.pause`（原因「回撤到线」），停成了就不再叫。引擎自己撤加仓单、挡加仓、重启后仍锁着（有引擎测试，k-atana#4075）；留这一次暂停，是因为解开引擎的锁会让实例立刻恢复加仓，暂停着就还要人按「恢复」（k-atana#4095）。
 - **提醒：** 监控把 `tripped` 的实例记成风控暂停，发 `instance.riskPaused`；运行中心「要处理」写引擎给的原因。
 - **启动时要求的限额：** 发启动指令之前，服务把要求的单笔、持仓、回撤线（没要求的记 null）写进数据目录的 `engine-budgets.json` 的 `starts`，写不进去就不启动（`limits_unsaved`）；认出实例以后移到 `demands`。每一帧快照拿它跟引擎实报的上限比：松了又在跑的叫暂停，恢复时写进 `limits_missing`。档案读不出来时在跑的都叫暂停、不让恢复（`limits_unreadable`）。记录按引擎加账户分开，删掉实例一起删。要了的出场设置（连亏暂停、最长持仓、分批止盈）同样记进去、同样比：笔数、分钟、止盈的松紧照引擎的放宽规则。要过回撤线而引擎眼下没有的，「限额」里勾「回撤线不设」并确认后删掉这条要求。
 - **启动时的回测凭据：** 从回测启动的，`engine.instance.create` 带 `launch`（`packages/market/src/wire/engine-launch.ts`：参数、区间、数据来源、成本、结果、优化试过几组和样本切分），跟启动要求的限额存在同一行，

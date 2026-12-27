@@ -970,6 +970,13 @@ label.kc-run-field {
   font-size: var(--text-caption-size);
 }
 /* 回撤线旁边的两句：这份回测的最大回撤、碰线靠谁停。跟输入框并排，窄了落到下一行。 */
+.kc-run-attach-summary {
+  flex: 1;
+  margin: 0;
+  text-align: start;
+  color: var(--ink-100);
+}
+
 .kc-run-line-notes {
   display: flex;
   flex-direction: column;

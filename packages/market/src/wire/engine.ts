@@ -763,7 +763,7 @@ const interventionSchema = z
   })
 
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 跟引擎自己的原因（中文）写在同一列里，不随界面语言变
-const UNREADABLE_GATE = '引擎报的回撤闸读不懂'
+export const UNREADABLE_GATE = '引擎报的回撤闸读不懂'
 
 const lockSchema = z.object({
   lock: lockKind,

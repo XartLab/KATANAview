@@ -512,8 +512,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   /** 刚收紧过限额的实例：引擎报的还可能是改之前的帧，等一会儿再比。 */
   const tightened = new Map<string, ReturnType<typeof setTimeout>>()
   /**
-   * 引擎报回撤到线、已经叫停过一次的实例。引擎到线自己只许减仓、撤加仓单；撤单这一步在引擎那边没有回撤线的测试，
-   * 所以服务照旧叫一次暂停（暂停撤加仓单引擎有测试）。解锁后清掉。
+   * 引擎报回撤到线、已经叫停过一次的实例。引擎到线自己只许减仓、撤加仓单（撤、挡、重启有引擎测试，k-atana#4075）；
+   * 服务照旧叫一次暂停，是因为解开引擎的锁会让实例立刻恢复加仓，暂停着就还要人按「恢复」（k-atana#4095）。解锁后清掉。
    */
   const breached = new Set<string>()
   /** 每一帧都拿实报的限额跟要求的比，松了又在跑的叫停；回撤到线的叫停一次；没停住的下一帧再叫。 */

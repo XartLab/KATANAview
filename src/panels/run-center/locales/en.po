@@ -432,6 +432,14 @@ msgstr "{instrumentId}: {left} until the maximum holding time"
 msgid "{label}：{from} → {to}"
 msgstr "{label}: {from} → {to}"
 
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "{line} {unit}"
+msgstr "{line} {unit}"
+
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "{line} {unit}，账户权益的 {share}%"
+msgstr "{line} {unit}, {share}% of account equity"
+
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{minutes} 分"
 msgstr "{minutes} min"
@@ -718,6 +726,10 @@ msgstr "Must not exceed {0}"
 #: src/panels/run-center/run-center-model.ts
 msgid "不能小于 {0}"
 msgstr "Must not be below {0}"
+
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "不能确认账户有没有总回撤线。"
+msgstr "Can't confirm whether the account has a total drawdown line."
 
 #. placeholder {0}: feeList(report.skippedFees)
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -1378,6 +1390,10 @@ msgstr "As of"
 msgid "别动：这些仓记为你自己的，策略不碰它们，照常开仓。"
 msgstr "Leave: these positions are recorded as yours. The strategy does not touch them and keeps opening as usual."
 
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "别的实例也带着回撤线，但引擎给的数不够（币种不同或没报），算不出合计。"
+msgstr "Other instances also carry drawdown lines, but the engine's figures aren't enough to add them up (different or missing currency)."
+
 #. placeholder {0}: formatDateTime(end.to)
 #: src/panels/run-center/AlertRouting.tsx
 msgid "到 {0}"
@@ -1708,6 +1724,14 @@ msgstr "Ledger fill"
 msgid "各实例合计不知道 {0}"
 msgstr "Unknown {0}, all instances added up"
 
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "各实例回撤线合计 {total} {unit}，没有账户权益，算不出占比。"
+msgstr "Instance drawdown lines total {total} {unit}; no account equity, so the share can't be computed."
+
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "各实例回撤线合计 {total} {unit}，账户权益的 {totalShare}%。"
+msgstr "Instance drawdown lines total {total} {unit}, {totalShare}% of account equity."
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "各批的滑点加手续费合计都没有多付"
 msgstr "No group overpaid in slippage plus fees"
@@ -1886,6 +1910,10 @@ msgstr "Drawdown line"
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "回撤线 {0}"
 msgstr "Drawdown stop {0}"
+
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "回撤线 {own}"
+msgstr "Drawdown line {own}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "回撤线（填金额，或选「不设」）"
@@ -2546,10 +2574,13 @@ msgstr "Latency p95"
 msgid "延迟 P95"
 msgstr "Latency P95"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "建议值，可改"
 msgstr "suggested, editable"
+
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "建议值，可改：{own}"
+msgstr "Suggested, editable: {own}"
 
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "开仓"
@@ -5159,9 +5190,21 @@ msgstr "Account drawdown hit the warning line"
 msgid "账户总回撤线 {accountStop}% 仍在：碰线只挡加仓，不平仓。"
 msgstr "The account drawdown line of {accountStop}% still applies: at the line it only blocks new entries and closes nothing."
 
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "账户总回撤线（总上限）：回撤 {stopAt}% 停止加仓。实例的线是第二道。"
+msgstr "Account drawdown line (overall cap): stops adding at {stopAt}%. The instance line is the second guard."
+
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "账户总回撤线（总上限）：回撤 {warnAt}% 警戒、{stopAt}% 停止加仓。实例的线是第二道。"
+msgstr "Account drawdown line (overall cap): warns at {warnAt}%, stops adding at {stopAt}%. The instance line is the second guard."
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "账户权益"
 msgstr "Account equity"
+
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "账户没有总回撤线。面板里没有开启入口：这条线写在引擎工作区 katana.toml 的 [risk.drawdown]（warn_pct、stop_pct），改完重启引擎。引擎给的原因："
+msgstr "The account has no total drawdown line. The panel has no switch for it: it is set in [risk.drawdown] (warn_pct, stop_pct) in katana.toml in the engine workspace; restart the engine afterwards. Reason from the engine:"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "账户限制"
@@ -5179,6 +5222,10 @@ msgstr "Fees"
 #: src/panels/run-center/task-runs-model.ts
 msgid "超过 token 上限（{0}），已停下"
 msgstr "Token limit ({0}) exceeded, stopped"
+
+#: src/panels/run-center/AccountLineNotes.tsx
+msgid "超过了账户总回撤线。"
+msgstr "This exceeds the account drawdown line."
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "超过单笔名义上限"
@@ -5455,6 +5502,10 @@ msgstr "This is simulated matching inside the engine; neither the account panel 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "这是引擎里的模拟撮合，账户面板和这里都不能平仓。"
 msgstr "This is simulated matching inside the engine; neither the account panel nor this page can close it."
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "这次启动带回撤线 {ownLine} {ownUnit}。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。"
+msgstr "This start carries a drawdown line of {ownLine} {ownUnit}. When it is hit, the engine only lets this instance reduce and cancels unfilled add orders, and the local service pauses the instance."
 
 #. placeholder {0}: live.taskName
 #. placeholder {1}: formatDateTime(live.startedAt)

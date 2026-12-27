@@ -94,7 +94,7 @@ async function startFromBacktest(page: Page, frame?: string) {
 }
 
 const dialogOf = (page: Page) => page.getByRole('dialog', { name: '启动策略' })
-/** 回撤线要填数或选「不设」，表单不代填。 */
+/** 表单预填引擎的建议值；这里改成自己的数。 */
 const setDrawdown = (page: Page) => dialogOf(page).getByLabel('回撤线', { exact: true }).fill('100')
 const shot = (page: Page, name: string) =>
   process.env.SHOTS
@@ -282,7 +282,7 @@ test('backtest-start：参数优化挑出来的参数用回图上，照样过引
   await shot(page, 'tuned-summary')
 })
 
-test('backtest-start：回撤线要明确选；实例带着那份回测，点它回到报告，图改了就看存下的摘要', async ({
+test('backtest-start：回撤线预填建议值，清掉就要自己填或选「不设」；实例带着那份回测，点它回到报告，图改了就看存下的摘要', async ({
   page,
   engine,
   rig: _rig,
@@ -296,7 +296,17 @@ test('backtest-start：回撤线要明确选；实例带着那份回测，点它
   )
   await expect(dialog.getByText('到线只许减仓')).toHaveCount(1)
   await expect(dialog.getByText('下单前拦')).toHaveCount(2)
+  // 新实例预填引擎的建议值，写明合多少钱；启动钮旁说清带哪条线、到线会怎样。
+  const input = dialog.getByLabel('回撤线', { exact: true })
+  const carried = '这次启动带回撤线 1500 USDT。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。'
+  await expect(input).toHaveValue('1500')
+  await expect(dialog).toContainText('建议值，可改：1500 USDT，账户权益的 15%')
+  await expect(dialog).toContainText(carried)
+  await expect(dialog).toContainText('不能确认账户有没有总回撤线。')
+  await shot(page, 'line-suggested')
   await expect(start).toBeEnabled()
+  await input.fill('')
+  await expect(dialog).not.toContainText('这次启动带回撤线')
   await start.click()
   await expect(dialog.getByRole('alert')).toHaveText('填一个金额，或选「不设」')
   expect(engine.instances).toEqual([])
