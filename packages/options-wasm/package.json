@@ -1,0 +1,26 @@
+{
+  "name": "@katanaview/options-wasm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zero-dependency Rust WebAssembly Black-76, SVI surface, 2D full-reval scenario grid, and exact i128 RFQ fixed-point engine.",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "wasm",
+    "upstream",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./options.wasm": "./wasm/options.wasm"
+  },
+  "scripts": {
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "test": "vp test run",
+    "test:rust": "cargo test --manifest-path upstream/Cargo.toml",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

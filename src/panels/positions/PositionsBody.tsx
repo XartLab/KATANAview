@@ -48,6 +48,7 @@ import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
+import { RfqOptionsGreeksStrip, type RfqOptionsGreeksStripProps } from '../kit/rfq'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
@@ -126,7 +127,13 @@ function Foot({
 /** OKX 的永续一份一行（全仓 / 逐仓会抵成零），所在的分组默认就展开。 */
 const listsBooks = (row: BookRow): boolean => row.legs.some((leg) => leg.mode)
 
-export function PositionsBody({ ctx }: { ctx: PanelContext }) {
+export function PositionsBody({
+  ctx,
+  optionsGreeks,
+}: {
+  ctx: PanelContext
+  optionsGreeks?: RfqOptionsGreeksStripProps | null
+}) {
   const { i18n, t } = useLingui()
   const host = usePanelHost()
   const input = usePositionBookInput()
@@ -416,6 +423,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
           </CloseControlsContext.Provider>
         </>
       )}
+      {optionsGreeks && <RfqOptionsGreeksStrip {...optionsGreeks} />}
     </LedgerFrame>
   )
 }

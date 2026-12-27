@@ -23,6 +23,8 @@ import { orderColumns } from '../ledger-tables/orders-columns'
 import { OrderControlsContext, type OrderControls } from '../ledger-tables/order-controls'
 import { filterByOwner, readIntentStrategies } from '../ledger-tables/attribution'
 import { StrategyBar } from '../ledger-tables/StrategyBar'
+import type { MandateWhatIfResult } from '@katanaview/rfq-core'
+import { RfqMandateWhatIfCard, RfqWorkbenchSection, type RfqViewController } from '../kit/rfq'
 
 // 订单表（目录「表格」组的「订单」，#237）：台账里的委托。已结束的（已成交、已撤、已拒绝、已过期）整行变灰，挂单照常亮着。
 // 台账只记已经发生的事：成交导入不带委托；委托由 Agent 补录，挂单只由将来接 API 的账户写。
@@ -34,7 +36,15 @@ const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
   intentStrategy: readIntentStrategies(ledger),
 })
 
-export function OrdersBody({ ctx }: { ctx: PanelContext }) {
+export function OrdersBody({
+  ctx,
+  rfqController,
+  mandateWhatIf,
+}: {
+  ctx: PanelContext
+  rfqController?: RfqViewController | null
+  mandateWhatIf?: MandateWhatIfResult | null
+}) {
   const { t } = useLingui()
   const { accounts, orders, rejected, intentStrategy } = useLedgerRead(readBundle)
   const places = useInstrumentPlaces()
@@ -104,6 +114,8 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
           />
         </OrderControlsContext.Provider>
       )}
+      {mandateWhatIf && <RfqMandateWhatIfCard result={mandateWhatIf} />}
+      {rfqController && <RfqWorkbenchSection controller={rfqController} />}
     </LedgerFrame>
   )
 }

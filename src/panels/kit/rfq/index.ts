@@ -1,10 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export { RfqCapabilityBanner, type RfqCapabilityBannerProps } from './RfqCapabilityBanner.tsx'
 export { RfqLegAndTcaDrawer, type RfqLegAndTcaDrawerProps } from './RfqLegAndTcaDrawer.tsx'
+export { RfqMandateWhatIfCard, type RfqMandateWhatIfCardProps } from './RfqMandateWhatIfCard.tsx'
+export { RfqOptionsGreeksStrip, type RfqOptionsGreeksStripProps } from './RfqOptionsGreeksStrip.tsx'
 export { RfqQuoteMatrix, type RfqQuoteMatrixProps } from './RfqQuoteMatrix.tsx'
+export {
+  RfqScenarioHeatmapCanvas,
+  type GreekCurveKind,
+  type RfqScenarioHeatmapCanvasProps,
+  type ScenarioDisplayMode,
+} from './RfqScenarioHeatmapCanvas.tsx'
+export { RfqTcaMandateChart, type RfqTcaMandateChartProps } from './RfqTcaMandateChart.tsx'
+export { RfqVolSurfaceCanvas, type RfqVolSurfaceCanvasProps } from './RfqVolSurfaceCanvas.tsx'
 export { RfqWorkbenchSection, type RfqWorkbenchSectionProps } from './RfqWorkbenchSection.tsx'
 export {
   createRfqViewController,
   type RfqViewController,
   type RfqWorkbenchViewState,
 } from './state/rfq-view-store.ts'
+export {
+  buildScenarioMatrixData,
+  buildSviMatrixData,
+  divergingPnlRgb,
+  hitTestGridCell,
+  readCssToken,
+  readGreeksProfilePoint,
+  readQuantCanvasPalette,
+  readScenarioCell,
+  readSviCell,
+  volSurfaceRgb,
+  type GreeksProfilePointView,
+  type MatrixHeatCellDef,
+  type MatrixHeatColumnDef,
+  type MatrixHeatRowDef,
+  type QuantCanvasPalette,
+  type ScenarioCellView,
+  type SviCellView,
+} from './viz/quant-buffers.ts'

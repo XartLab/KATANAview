@@ -248,26 +248,37 @@
 
 ---
 
-## 补充对照：Talos RFQ Platform 与机构场外执行对齐（读取日期：2026-12-27）
+## 补充对照：Talos RFQ Platform 与机构衍生品/风控对齐（读取日期：2026-12-27）
 
-> **出处与披露限制**：读自官方页面 `https://www.talos.com/our-solutions/rfq-platform`、`https://www.talos.com/our-solutions/trading`、`https://www.talos.com/our-solutions/portfolio-and-risk-management`、`https://www.talos.com/our-solutions/treasury-and-settlement` 与 `https://www.talos.com/provider-network`（2026-12-27 一手读取）。Talos RFQ Platform 页面当前显著标有 **COMING SOON**，多资产/多腿功能注明 ***Not available to all clients***，且 Loans/Repos/Forwards 标为 *(coming soon)*；Treasury & Settlement 注明 Talos 不直接经手客户资金流。下表仅作为机构级接口契约与工程验收参照，**不把厂商路线图视为已普遍交付能力，更不假设 OKX/QMT/UTA 已支持多 LP 场外询价**。
+> **出处与披露限制**：读自官方页面 `https://www.talos.com/our-solutions/rfq-platform`、`https://www.talos.com/our-solutions/trading`、`https://www.talos.com/our-solutions/portfolio-and-risk-management`、`https://www.talos.com/our-solutions/treasury-and-settlement`、`https://www.talos.com/provider-network` 及官方公告（FalconX 电子 OTC 期权、Sniper/Basket RFQ/OTC Loan Booking，2026-12-27 一手读取）。Talos RFQ Platform 页面当前显著标有 **COMING SOON**，多资产/多腿功能注明 ***Not available to all clients***，且 Loans/Repos/Forwards 标为 *(coming soon)*；Treasury & Settlement 注明 Talos 不直接经手客户资金流。下表仅作为机构级接口契约与工程验收参照，**不把厂商路线图视为已普遍交付能力，更不假设 OKX/QMT/UTA 已支持多 LP 场外询价**。
 
-**核心工程边界**：离散多 LP 询价（[#2629]）≠ 交易所连续 L2 盘口 / 合成价差多腿（[#2316]）；LP 报价 ≠ 已成交持仓与希腊值（[#2043]、[#2445]）；Spread-to-Fix 定盘公布前保持 `unknown`，公布后仅追加估值修订不改原报价（[#2629]、[#2627]）；无外部 LP 能力时清晰标示 `unavailable`，不影响普通交易所委托与篮子功能（[#2031]、[#2038]）。
+**核心工程边界**：离散多 LP 询价（[#2629]）≠ 交易所连续 L2 盘口 / 合成价差多腿（[#2316]）；LP 报价 ≠ 已成交持仓与希腊值（[#2043]、[#2445]）；Spread-to-Fix 定盘公布前保持 `unknown`，公布后仅追加估值修订不改原报价（[#2629]、[#2627]）；无外部 LP 能力时清晰标示 `unavailable`，不另开独立 RFQ 平台页，不影响普通交易所委托与篮子功能（[#2031]、[#2038]）；Pre-Trade Mandate 服务端网关强拦截、前端不可绕过（[#2041]、[#2626]），未交收在途资金绝不计入可交易现金（[#2039]）。
 
-| 编号 | Talos 参照能力 | 对应工单 | 里程碑 A（契约/只读/夹具） | 里程碑 B（模拟全链路/对账/归因） | 我们这边（`packages/rfq-core` + `kit/rfq`） | 出处 |
+| # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 | --- | --- | --- | --- | --- | --- | --- |
-| T01 | 多 LP 发起询价、收集离散报价与能力发现 | [#2629] [#2038] | 有 | 部分（待真 LP 接入） | `RfqProviderCapabilities` + `RfqRequest` + `RfqQuote` + `@katanaview/market/wire/rfq` + `dev/sim-rfq-provider.ts` | Talos RFQ / Provider Network · 一手 |
-| T02 | 有效报价可比过滤、排序与 TTL 过期管理 | [#2629] | 有 | 有 | `compareRfqQuotes`（同品种/方向/单位/币种/基准与时窗/足量/未过期；保留淘汰理由） | Talos RFQ · 一手 |
-| T03 | Standardized Spread-to-Fix 相对定盘报价 | [#2629] [#2627] | 有 | 有 | `evaluateSpreadToFix` + `evaluateBasketFixing`（`fix*(1+bps/10000)`、定盘前 `unknown`、追加修订、缺腿标 `incomplete`） | Talos RFQ · 一手 |
-| T04 | 多资产篮子与逐腿执行回执衔接（非原子） | [#2445] [#2316] [#1992] | 有 | 有 | `reconcileRfqReceipts` 幂等去重/乱序收敛/超时保持 `pending_verification`，与 [#2316] 交易所多腿严格隔离 | Talos RFQ · 一手（*限客户） |
-| T05 | 期权/大宗 OTC 成交导入与仅计已确认敞口 | [#2043] | 有 | 有 | `computeConfirmedOtcPositionSummary` 仅汇总已确认腿持仓/希腊值，未确认腿单列残差 | Talos RFQ / FalconX Options · 一手 |
-| T06 | 4 桶 RFQ 后交易 TCA（选择差/执行差/费与资金/未成交） | [#2627] [#1992] | 有 | 有 | `analyzeRfqTca`（含 LP A/B 淘汰解释、正负改善符号、定盘前后重算、差异单列 `residuals`） | Talos RFQ / Analytics · 一手 |
-| T07 | 成交后组合分配与未归属残差隔离 | [#2025] | 有 | 有 | `allocateRfqReceipt`（精确守恒，未分配部分显式归入 `unattributed`） | Talos PMS · 一手 |
-| T08 | 非托管对手方结算批次、信用敞口与台账现金流 | [#2030] [#1992] | 有 | 部分（待实盘账单） | `applySettlementUpdate` + `summarizeCounterpartyCredit` + `toLedgerCashflowEntries` | Talos Treasury & Settlement · 一手 |
-| T09 | 外部 Provider 公开契约与无能力降级呈现 | [#2038] [#2031] | 有 | 部分（参考模拟实现） | `RfqProviderAdapter` + `src/panels/kit/rfq/` 可组合只读视图（不另开独立 RFQ 平台页） | Talos RFQ / Provider Network · 一手 |
-| T10 | 借贷、回购与远期（Loans, Repos, Forwards） | [#2031] | 不做（标 `coming_soon_unsupported`） | 不做 | 官网标注 *(coming soon)*，契约层显式标 `coming_soon_unsupported` | Talos RFQ · 一手 |
+| T01 | 多 LP 发起询价与能力发现 | Talos RFQ：向多家 LP 发起离散询价、收集报价并声明产品与授权能力 | 部分 | `RfqProviderCapabilities` + `RfqRequest` + `RfqQuote` + `@katanaview/market/wire/rfq` + `dev/sim-rfq-provider.ts`；待真实外部 LP 凭证接入 | [#2629]、[#2038] | Talos RFQ / Provider Network · 一手 |
+| T02 | 有效报价可比过滤与 TTL 过期管理 | Talos RFQ：同口径可比报价排序、足量校验与 TTL 过期淘汰并保留淘汰原因 | 有 | `compareRfqQuotes`（同品种/方向/单位/币种/基准与时窗/足量/未过期，显式输出淘汰理由） | [#2629] | Talos RFQ · 一手 |
+| T03 | Standardized Spread-to-Fix 相对定盘报价 | Talos RFQ：以基准定盘价叠加固定基点定价，定盘前不填预测值、公布后追加修订 | 有 | `evaluateSpreadToFix` + `evaluateBasketFixing`（`fix*(1+bps/10000)`、定盘前 `unknown`、追加修订、缺腿标 `incomplete`） | [#2629]、[#2627] | Talos RFQ · 一手 |
+| T04 | 多资产篮子与逐腿执行回执衔接（非原子） | Talos RFQ：支持现货与衍生品篮子逐腿成交回执、部分成交与幂等对账 | 有 | `reconcileRfqReceipts` 幂等去重/乱序收敛/超时保持 `pending_verification`，与 [#2316] 交易所多腿严格隔离 | [#2445]、[#2316]、[#1992] | Talos RFQ · 一手（*限客户） |
+| T05 | 期权与大宗 OTC 成交导入与敞口隔离 | Talos RFQ / FalconX：OTC 期权与大宗成交只将已确认腿计入组合持仓与希腊值 | 有 | `computeConfirmedOtcPositionSummary` 仅汇总已确认腿持仓/希腊值，未确认腿单列残差 | [#2043] | Talos RFQ / FalconX Options · 一手 |
+| T06 | 4 桶 RFQ 成交后 TCA | Talos RFQ / Analytics：拆分 LP 选择差、执行滑点、费用资金成本与未成交/修正残差 | 有 | `analyzeRfqTca`（含 LP A/B 淘汰解释、正负改善符号、定盘前后重算、差异单列 `residuals`） | [#2627]、[#1992] | Talos RFQ / Analytics · 一手 |
+| T07 | 成交后组合分配与未归属残差隔离 | Talos PMS：将成交与费用按目标策略/子账户守恒分配，严禁抹平残差 | 有 | `allocateRfqReceipt`（精确守恒，未分配部分显式归入 `unattributed`） | [#2025] | Talos PMS · 一手 |
+| T08 | 非托管对手方结算批次与信用敞口 | Talos Treasury & Settlement：对手方结算状态跟踪、净敞口聚合与台账现金流映射（不自动划转资金） | 部分 | `applySettlementUpdate` + `summarizeCounterpartyCredit` + `toLedgerCashflowEntries`；待实盘对账单接入 | [#2030]、[#1992] | Talos Treasury & Settlement · 一手 |
+| T09 | 外部 Provider 契约与现有宿主面板只读挂载 | Talos RFQ / Provider Network：在现有订单/持仓/成交/风险看板中按能力门控嵌入只读视图 | 部分 | `RfqProviderAdapter` + `src/panels/kit/rfq/` 组件已按可选只读属性挂载到 `OrdersBody`/`PositionsBody`/`ExecutionsPage`/`RiskBoardBody`（不另开独立页） | [#2038]、[#2031] | Talos RFQ / Provider Network · 一手 |
+| T10 | 借贷、回购与远期（Loans, Repos, Forwards） | Talos RFQ *(coming soon)* / OTC Loan Booking：固定与开放期限借贷、回购抵押率与远期/NDF 估值 | 部分 | `otc-credit-forward.ts` 已落地纯领域模型（`ACT/365` 精确 `bigint` 应计、抵押率/LTV、`coming_soon_unsupported` 能力阻断、零自动划转） | [#2043]、[#2039]、[#2031] | Talos RFQ / OTC Loan Booking · 一手 |
+| T11 | 期权定价、二阶希腊值与 SVI 无套利波动率曲面 | Talos Risk / Cloudwall：线性与币本位反向 Black-76、Vanna/Volga/Charm、SVI 蝶式/日历无套利与 25Δ RR/BF | 有 | `@katanaview/options` 纯计算包（`black76.ts`、`vol-surface.ts`，零外部依赖、零 Node/DOM） | [#2448]、[#2442]、[#2449] | Talos Risk / Cloudwall · 一手 |
+| T12 | 多腿全重估情景矩阵、永续对冲与模拟期权链 | Talos Risk：Spot×Vol 2D 全重估压力网格（非局部泰勒）、永续 Delta 对冲测算、Greek P&L 归因与确定性 BTC 期权链 | 有 | `portfolio-scenario.ts` + `packages/service/src/dev/sim-option-chain.ts`（对齐 #2566 黄金基线 `5713.77` / `0.528569`） | [#2450]、[#2566]、[#2042] | Talos Risk / Cloudwall · 一手 |
+| T13 | 预测市场二元与多结果事件合约 RFQ | Talos RFQ：二元 YES/NO 与互斥多结果事件合约报价、隐含概率与和-to-1 校验 | 部分 | `prediction-market.ts` 已落地纯校验/隐含概率/到期交割估算，未接外部事件市场实盘路由 | [#2043]、[#2031] | Talos RFQ · 一手 |
+| T14 | 四层 Pre-Trade Mandate 合规与 Aladdin 式 What-If | Talos Portfolio & Risk：标的/策略/场所/账户四层限额、冷静期、跨策略自对冲告警、快照版本失效与服务端强制拦截 | 有 | `mandate-compliance.ts` + `gateway/rfq-intake.ts`（`allowFrontendBypass: false`、缺数阻断 `unknown_data_blocked`、排除未交收在途资金）+ `RfqMandateWhatIfCard` | [#2041]、[#2626]、[#2039]、[#2042] | Talos Portfolio & Risk · 一手 |
+| T15 | Rust/WASM 零拷贝定量计算与 4 视图机构可视化 | Talos Risk / Analytics：Rust `i128` 权威预言机 + SVI 曲面热图、2D 全重估与泰勒偏差、8 项希腊值剖面及 4 桶 TCA / Mandate 图表 | 有 | `@katanaview/options-wasm`（零依赖 Rust/WASM + 12 项原生 `cargo test` 预言机）+ `RfqVolSurfaceCanvas` / `RfqScenarioHeatmapCanvas` / `RfqTcaMandateChart` 零拷贝渲染 | [#2442]、[#2450]、[#2627]、[#2041] | Talos Risk / Analytics · 一手 |
 
 [#2031]: https://github.com/XartLab/KATANAview/issues/2031
+[#2442]: https://github.com/XartLab/KATANAview/issues/2442
 [#2445]: https://github.com/XartLab/KATANAview/issues/2445
+[#2448]: https://github.com/XartLab/KATANAview/issues/2448
+[#2449]: https://github.com/XartLab/KATANAview/issues/2449
+[#2450]: https://github.com/XartLab/KATANAview/issues/2450
+[#2566]: https://github.com/XartLab/KATANAview/issues/2566
+[#2626]: https://github.com/XartLab/KATANAview/issues/2626
 [#2627]: https://github.com/XartLab/KATANAview/issues/2627
 [#2629]: https://github.com/XartLab/KATANAview/issues/2629

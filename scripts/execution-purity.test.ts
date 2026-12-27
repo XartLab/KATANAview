@@ -21,8 +21,10 @@ const WINDOW_GLOBAL = /\btypeof\s+window\b|(?<![.\w'"])window\s*\[|(?<![.\w'"])w
 // minFiles：「有源文件可扫」的下限，防止目录搬走后扫了个空。
 const PACKAGES = [
   { name: 'ledger', allowed: ['@tanstack/store', 'bignumber.js'], minFiles: 6 },
-  { name: 'execution', allowed: ['@katanaview/ledger', '@katanaview/ledger/testing', '@katanaview/rfq-core', '@tanstack/store'], minFiles: 6 },
+  { name: 'execution', allowed: ['@katanaview/domain-primitives', '@katanaview/ledger', '@katanaview/ledger/testing', '@katanaview/rfq-core', '@tanstack/store'], minFiles: 6 },
   { name: 'rfq-core', allowed: ['@katanaview/domain-primitives', 'zod'], minFiles: 5 },
+  { name: 'options', allowed: [], minFiles: 3 },
+  { name: 'options-wasm', allowed: [], minFiles: 3 },
   { name: 'alerts', allowed: [], minFiles: 5 },
   { name: 'attention', allowed: [], minFiles: 6 },
   // 脚本运行时（决策记录 0036）：浏览器的脚本 Worker 与服务的 Worker 线程加载同一份；外部依赖只有编译器。

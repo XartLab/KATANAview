@@ -1,0 +1,28 @@
+{
+  "goldenCall": {
+    "forward": 100000,
+    "strike": 100000,
+    "days": 30,
+    "riskFreeRate": 0.0,
+    "volatility": 0.5,
+    "expectedPriceRounded": "5713.77",
+    "expectedDeltaRounded": "0.528569"
+  },
+  "stressShock": {
+    "spotShiftPct": -0.2,
+    "volShiftAbs": 0.2,
+    "expectedFullRevalPnlUsd": -4514.78,
+    "expectedNonlinearityGapUsd": -1776.89
+  },
+  "spreadToFix": {
+    "fixScaled": "10000000000",
+    "spreadBpsScaled": "1200000000",
+    "expectedSettledScaled": "10012000000"
+  },
+  "loanAct365": {
+    "principalScaled": "1000000000000000",
+    "annualRateBps": "730",
+    "days": "30",
+    "expectedAccruedScaled": "6000000000000"
+  }
+}

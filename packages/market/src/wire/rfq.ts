@@ -6,6 +6,9 @@
 import { z } from 'zod'
 import {
   fixingPublicationSchema,
+  otcForwardBookingSchema,
+  otcLoanOrRepoBookingSchema,
+  predictionEventQuoteSchema,
   rfqExecutionReceiptSchema,
   rfqProviderCapabilitiesSchema,
   rfqQuoteSchema,
@@ -37,6 +40,21 @@ export const rfqWireEnvelopeSchema = z.discriminatedUnion('kind', [
     kind: z.literal('rfq.receipt'),
     protocolKind: z.literal('otc_rfq'),
     payload: rfqExecutionReceiptSchema,
+  }),
+  z.object({
+    kind: z.literal('rfq.prediction_quote'),
+    protocolKind: z.literal('otc_rfq'),
+    payload: predictionEventQuoteSchema,
+  }),
+  z.object({
+    kind: z.literal('rfq.forward_booking'),
+    protocolKind: z.literal('otc_rfq'),
+    payload: otcForwardBookingSchema,
+  }),
+  z.object({
+    kind: z.literal('rfq.loan_booking'),
+    protocolKind: z.literal('otc_rfq'),
+    payload: otcLoanOrRepoBookingSchema,
   }),
 ])
 

@@ -110,3 +110,47 @@ export type {
   SettlementRecord,
   SpreadToFixSpec,
 } from './types.ts'
+
+export {
+  evaluatePredictionQuote,
+  predictionEventQuoteSchema,
+  settlePredictionPosition,
+  type PredictionEventQuote,
+  type PredictionOutcomeSide,
+  type PredictionPositionInput,
+  type PredictionQuoteEvaluation,
+  type PredictionResolutionStatus,
+  type PredictionSettlementValuation,
+} from './prediction-market.ts'
+export {
+  evaluateExtendedAssetRfqGate,
+  evaluateOtcLoanOrRepo,
+  otcForwardBookingSchema,
+  otcLoanOrRepoBookingSchema,
+  priceOtcForward,
+  type ExtendedAssetGateDecision,
+  type OtcCollateralHealth,
+  type OtcCreditKind,
+  type OtcForwardBooking,
+  type OtcForwardPricingMode,
+  type OtcForwardValuation,
+  type OtcLoanOrRepoBooking,
+  type OtcLoanOrRepoValuation,
+  type OtcTermKind,
+} from './otc-credit-forward.ts'
+
+export {
+  evaluatePreTradeMandateWhatIf,
+  type MandateCheckResult,
+  type MandateCheckVerdict,
+  type MandateLayer,
+  type MandateMetricKind,
+  type MandateRule,
+  type MandateSeverity,
+  type MandateWhatIfResult,
+  type PreTradeAccountSnapshot,
+  type PreTradeOrderDraft,
+  type SelfOffsetWarning,
+  type StrategyPositionSnapshot,
+  type WhatIfOverallStatus,
+} from './mandate-compliance.ts'
