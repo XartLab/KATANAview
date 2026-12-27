@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wire/engine'
+import type { EngineInstance, EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
 import { heldElsewhere, heldPositions } from './attention-model'
 import { capFieldName, instanceNotes, noStopLines, unknownStateNote } from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 import { runsLoose, type WatchRow } from './watch-model'
+
+/**
+ * 本实例名下持着仓的品种引擎是否都给了「为什么没挂」。都给了才省掉面板按订单看出来的那句；
+ * 引擎的清单不保证盖住账户里的每个仓，有一个没列到就照旧提醒。
+ */
+export function noStopCoversHeld(snapshot: EngineSnapshot, instance: EngineInstance): boolean {
+  const listed = new Set(instance.noStop?.map((item) => item.instrumentId))
+  const held = heldPositions(snapshot, instance.id).filter(({ position }) => Number(position.quantity) !== 0)
+  return held.length > 0 && held.every(({ position }) => listed.has(position.instrumentId))
+}
 
 /** 行上那一句提醒：text 是行里写的，full 是细节和悬停里的整句。 */
 export type InstanceAlert = { key: string; text: string; full: string }
@@ -35,10 +45,8 @@ export function instanceAlerts(
   const held = heldPositions(snapshot, instance.id).some(({ position }) => Number(position.quantity) !== 0)
   if (!held && heldElsewhere(snapshot, instance.id, instance.symbols)) add('elsewhere', t`有仓位，没记在本实例名下`)
   const { stop, stopMissing } = instanceNotes(snapshot, instance.id)
-  // 引擎给了原因就用引擎的，不再并排写面板按订单看出来的那句。
-  const uncovered = noStopLines(instance)
-  for (const line of uncovered) add(`no-stop:${line.instrumentId}`, line.text)
-  if (uncovered.length === 0 && stop && stopMissing) add('stop', stop)
+  for (const line of noStopLines(instance)) add(`no-stop:${line.instrumentId}`, line.text)
+  if (stop && stopMissing && !noStopCoversHeld(snapshot, instance)) add('stop', stop)
   if (snapshot.strategies.find((item) => item.strategyId === instance.id)?.placesStop === false)
     add('no-stop', t`这个策略没有止损`)
   // 有回撤线的，价格旧了、缺了写在「离停手」那一格（余量算不准），这里不再写一遍。

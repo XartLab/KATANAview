@@ -109,6 +109,16 @@ describe('盯着：要人处理的排最前', () => {
     ])
   })
 
+  it('引擎只列了一个品种时，另一个持仓按订单看出来的提醒还在', () => {
+    const snapshot = {
+      ...snap([instance('a', { noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲' }] })]),
+      positions: [held('a', NOW), { ...held('a', NOW), instrumentId: 'ETH-USDT-SWAP.OKX' }],
+    } as unknown as EngineSnapshot
+    const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
+    const keys = instanceAlerts(item!, snapshot, undefined, NOW).map((alert) => alert.key)
+    expect(keys).toEqual(expect.arrayContaining(['no-stop:BTC-USDT-SWAP.OKX', 'stop']))
+  })
+
   it('余量算不准的排在正常的前面；停掉的不算', () => {
     const snapshot = snap([instance('ok'), instance('off', { state: 'stopped' }), instance('blind')])
     const lines = { ok: line('100', '50'), blind: line('100', null), off: line('100', null) }

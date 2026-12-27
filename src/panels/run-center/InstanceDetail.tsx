@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import type { ReactNode } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
-import type { InstanceAlert } from './instance-alerts'
+import { noStopCoversHeld, type InstanceAlert } from './instance-alerts'
 import { InstanceLimits } from './InstanceLimits'
 import { InstancePositions } from './InstancePositions'
 import { instanceNotes, quoteCurrencyOf, versionLabel, accountStopOf } from './run-center-model'
@@ -32,8 +32,8 @@ export function InstanceDetail({
   const { row } = item
   const { instance } = row
   const { stop, stopMissing, why } = instanceNotes(snapshot, instance.id)
-  // 引擎已经说了为什么没挂（限额那一块里写着），持仓下面不再重复「没有止损单」。
-  const stopSaid = stopMissing && (instance.noStop?.length ?? 0) > 0
+  // 持着的品种引擎都说了为什么没挂（限额那一块里写着），持仓下面不再重复「没有止损单」。
+  const stopSaid = stopMissing && noStopCoversHeld(snapshot, instance)
   const line = drawdownText(instance, quoteCurrencyOf(instance.symbols[0]))
   const strategy = snapshot.strategies.find((entry) => entry.strategyId === instance.id)
   const notes = alerts.filter((alert) => !SHOWN_BELOW.test(alert.key))

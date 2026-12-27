@@ -71,8 +71,8 @@ const render = (instances: EngineInstance[], strategies: unknown[] = []) => {
 }
 
 describe('选中一行后的细节', () => {
-  const detail = (patch: Partial<EngineInstance>) => {
-    const snapshot = snapshotOf([instance('x', patch)])
+  const detail = (patch: Partial<EngineInstance>, positions: EngineSnapshot['positions'] = []) => {
+    const snapshot = { ...snapshotOf([instance('x', patch)]), positions }
     const item = watchRows(instanceRows(snapshot), snapshot, {}, Date.now())[0]!
     return renderToString(
       <I18nProvider i18n={i18n}>
@@ -102,7 +102,10 @@ describe('选中一行后的细节', () => {
   })
   it('没挂保护止损的原因在细节里只写一遍', () => {
     const reason = '持仓里没有本策略委托号成交的数量'
-    const text = detail({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason }] })
+    const held = { instrumentId: 'BTC-USDT-SWAP.OKX', strategyId: 'x', quantity: '2' }
+    const positions = [held] as unknown as EngineSnapshot['positions']
+    expect(detail({}, positions)).toContain('场上没有止损单')
+    const text = detail({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason }] }, positions)
     expect(text.split(reason)).toHaveLength(2)
     expect(text).not.toContain('场上没有止损单')
   })
