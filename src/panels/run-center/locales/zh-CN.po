@@ -1362,6 +1362,10 @@ msgstr "出错"
 msgid "出错：{said}"
 msgstr "出错：{said}"
 
+#: src/panels/run-center/BacktestRuns.tsx
+msgid "出错记录 —"
+msgstr "出错记录 —"
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "分组方式"
 msgstr "分组方式"
@@ -1661,10 +1665,6 @@ msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
 msgstr "只有 {0} 笔能算，不到 5 笔，先不下结论"
-
-#: src/panels/run-center/BacktestRuns.tsx
-msgid "只查了最新 {CHECKED_ROWS} 条有没有出错记录。"
-msgstr "只查了最新 {CHECKED_ROWS} 条有没有出错记录。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "只核对了这个实例自己的方向，数量没有核对"

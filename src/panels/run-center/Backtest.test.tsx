@@ -114,11 +114,16 @@ describe('没有成交与出错记录', () => {
     expect(show({ metrics: { trades: 0 }, trades: [{ open: true }] })).not.toContain('没有成交')
   })
 
-  it('列表里出错的行标出来', () => {
-    const rows = [{ run_id: 'a' }, { run_id: 'b' }]
-    const out = renderToStaticMarkup(<RunList rows={rows} onPick={() => {}} found={new Map([['b', '拒单']])} />)
-    expect(out.split('有出错记录')).toHaveLength(2)
-    expect(out).toContain('title="拒单"')
+  it('列表按行里的 errors 标记：有的标出来，空表不标，null 或没这一项显示没记', () => {
+    const row = (errors: unknown) =>
+      renderToStaticMarkup(<RunList rows={[{ run_id: 'a', errors }]} onPick={() => {}} />)
+    expect(row(['拒单'])).toContain('有出错记录')
+    expect(row(['拒单'])).toContain('title="拒单"')
+    expect(row([])).not.toContain('出错记录')
+    for (const old of [row(null), row(undefined)]) {
+      expect(old).toContain('出错记录 —')
+      expect(old).not.toContain('有出错记录')
+    }
   })
 })
 

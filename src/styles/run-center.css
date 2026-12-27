@@ -1378,3 +1378,7 @@ label.kc-run-field {
   margin-left: 6px;
   color: var(--signal-amber);
 }
+.kc-run-runs-unknown {
+  margin-left: 6px;
+  color: var(--ink-300);
+}

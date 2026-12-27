@@ -20,9 +20,6 @@ const ratio = (value: unknown): string => (typeof value === 'number' ? value.toF
 const num = (value: unknown): string => (typeof value === 'number' ? String(Number(value.toPrecision(10))) : '—')
 const day = (value: unknown): string => text(value).slice(0, 10)
 const minute = (value: unknown): string => text(value).slice(0, 16).replace('T', ' ')
-/** 列表行里没有 errors 时（现在的 `backtest list` 不带），最多逐条读这么多条最新的。 */
-const CHECKED_ROWS = 20
-const firstError = (errors: unknown): string | undefined => list(errors).find((item) => typeof item === 'string')
 
 export function BacktestRuns({ store }: { store: EngineStore }) {
   const { t } = useLingui()
@@ -72,44 +69,13 @@ function RunsDialog({ store, onClose }: { store: EngineStore; onClose: () => voi
         ) : !outcome.ok ? (
           <ReadError outcome={outcome} />
         ) : run === undefined ? (
-          <CheckedRunList store={store} rows={list(outcome.result.runs).map(obj)} onPick={setRun} />
+          <RunList rows={list(outcome.result.runs).map(obj)} onPick={setRun} />
         ) : (
           <RunDetail doc={outcome.result} />
         )}
       </div>
     </ConsoleDialog>
   )
-}
-
-/** 列表行没说有没有出错时，一次读一条（`backtest get`）补上标记；离开列表就停。 */
-function CheckedRunList({ store, rows, onPick }: { store: EngineStore; rows: Obj[]; onPick: (run: string) => void }) {
-  const [found, setFound] = useState<ReadonlyMap<string, string>>(new Map())
-  const unknown = rows
-    .filter((row) => row.errors === undefined)
-    .slice(0, CHECKED_ROWS)
-    .map((row) => text(row.run_id))
-    .join()
-  useEffect(() => {
-    const ids = unknown === '' ? [] : unknown.split(',')
-    let alive = true
-    let cancel: (() => void) | undefined
-    const next = (at: number) => {
-      const id = ids[at]
-      if (!alive || id === undefined) return
-      cancel = store.backtestRead(id, (outcome) => {
-        const first = outcome.ok ? firstError(outcome.result.errors) : undefined
-        if (first !== undefined) setFound((old) => new Map(old).set(id, first))
-        next(at + 1)
-      })
-    }
-    next(0)
-    return () => {
-      alive = false
-      cancel?.()
-    }
-  }, [store, unknown])
-  const unchecked = rows.filter((row) => row.errors === undefined).length > CHECKED_ROWS
-  return <RunList rows={rows} onPick={onPick} found={found} unchecked={unchecked} />
 }
 
 export function ReadError({ outcome }: { outcome: Extract<EngineBacktestOutcome, { ok: false }> }) {
@@ -133,18 +99,7 @@ export function ReadError({ outcome }: { outcome: Extract<EngineBacktestOutcome,
   )
 }
 
-export function RunList({
-  rows,
-  onPick,
-  found,
-  unchecked,
-}: {
-  rows: Obj[]
-  onPick: (run: string) => void
-  /** 运行编号 → 第一条出错原文。 */
-  found?: ReadonlyMap<string, string>
-  unchecked?: boolean
-}) {
+export function RunList({ rows, onPick }: { rows: Obj[]; onPick: (run: string) => void }) {
   const { t } = useLingui()
   const turnover = (value: unknown) => {
     const times = ratio(value)
@@ -175,7 +130,9 @@ export function RunList({
         </thead>
         <tbody>
           {rows.map((row) => {
-            const error = firstError(row.errors) ?? found?.get(text(row.run_id))
+            // 引擎给字符串表：空表是没出错；null（旧结果包）或没这一项是没记，不当没出错
+            const errors = Array.isArray(row.errors) ? row.errors : null
+            const error = errors === null || errors.length === 0 ? undefined : String(errors[0])
             return (
               <tr key={text(row.run_id)} data-errors={error === undefined ? undefined : true}>
                 <td>
@@ -183,10 +140,11 @@ export function RunList({
                     {text(row.strategy)}
                   </Button>
                   {error !== undefined && (
-                    <span className="kc-run-runs-error" title={error}>
+                    <span className="kc-run-runs-error" title={errors?.map(String).join('\n')}>
                       {t`有出错记录`}
                     </span>
                   )}
+                  {errors === null && <span className="kc-run-runs-unknown">{t`出错记录 —`}</span>}
                 </td>
                 <td>{text(row.symbol)}</td>
                 <td>
@@ -207,11 +165,6 @@ export function RunList({
       <p className="kc-run-strategy-meta">
         <Trans>历史回测结果，不是预期收益。横线是引擎没给这一项。</Trans>
       </p>
-      {unchecked && (
-        <p className="kc-run-strategy-meta">
-          <Trans>只查了最新 {CHECKED_ROWS} 条有没有出错记录。</Trans>
-        </p>
-      )}
     </>
   )
 }
