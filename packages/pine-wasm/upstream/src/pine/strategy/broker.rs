@@ -359,14 +359,16 @@ impl Broker {
             if size < step {
                 return;
             }
-            self.close(
+            if self.close(
                 &|trade| trade.is_long == is_long,
                 Some(size),
                 price,
                 "Margin call",
                 "",
                 context,
-            );
+            ) {
+                self.note_fill();
+            }
         }
     }
 
@@ -408,7 +410,7 @@ impl Broker {
     /// added back to the last closed trade, so the net profit is at least the capital lost entirely.
     fn go_broke(&mut self, price: f64, context: &BarContext) {
         self.orders.clear();
-        let _ = self.close(&|_| true, None, price, "Ruined", "", context);
+        let _ = self.settle(&|_| true, None, price, "Ruined", "", context);
         let left = self.settings.initial_capital + self.net_profit;
         let mut short = 0.0;
         if left < 0.0 {
@@ -584,12 +586,6 @@ impl Broker {
 
     // MARK: Filling
 
-    /// Lets every open trade see the highest and lowest prices of `bar`.
-    fn touch_bar(&mut self, bar: &Kline) {
-        self.touch(bar.high);
-        self.touch(bar.low);
-    }
-
     /// Records that the market reached `price` for every open trade, for its run-up and drawdown.
     fn touch(&mut self, price: f64) {
         for trade in &mut self.open_trades {
@@ -603,14 +599,8 @@ impl Broker {
         if self.ruin.is_some() {
             return;
         }
-        // With no order pending the trades only see the bar's extremes; the path is still walked for
-        // the equity (ruin) and the margin, but it touches nothing.
-        let tracks = !self.orders.is_empty();
-        if !tracks {
-            if self.open_trades.is_empty() {
-                return;
-            }
-            self.touch_bar(&bar);
+        if self.orders.is_empty() && self.open_trades.is_empty() {
+            return;
         }
         let open = bar.open;
         let context = BarContext {
@@ -622,10 +612,10 @@ impl Broker {
         if self.check_ruin(open, &context) {
             return;
         }
-        if tracks {
-            self.touch(open);
-            self.fill_market_orders(open, &context);
-        }
+        // A trade sees the prices up to the moment it leaves, in the order the path visits them: a
+        // margin call or ruin at one vertex must not credit it with the vertices after it.
+        self.touch(open);
+        self.fill_market_orders(open, &context);
         if self.at_vertex(open, &context) {
             return;
         }
@@ -641,18 +631,14 @@ impl Broker {
                 fills += 1;
                 let trigger_price = trigger.price;
                 // The trades open now have been this far; one this trigger opens starts here.
-                if tracks {
-                    self.touch(trigger_price);
-                }
+                self.touch(trigger_price);
                 self.apply(trigger, &context);
                 if self.check_ruin(trigger_price, &context) {
                     return;
                 }
                 start = trigger_price;
             }
-            if tracks {
-                self.touch(end);
-            }
+            self.touch(end);
             if self.at_vertex(end, &context) {
                 return;
             }
@@ -779,6 +765,9 @@ impl Broker {
         use_slippage: bool,
         context: &BarContext,
     ) {
+        if self.ruin.is_some() {
+            return;
+        }
         let price = if use_slippage {
             self.slipped(raw_price, order.is_long, context.mintick)
         } else {
@@ -808,6 +797,9 @@ impl Broker {
                         &order.comment,
                         context,
                     );
+                    if self.ruin.is_some() {
+                        return;
+                    }
                 } else if !forbidden {
                     let same_side = self
                         .open_trades
@@ -859,6 +851,9 @@ impl Broker {
                         context,
                     );
                     remaining -= reduce;
+                    if self.ruin.is_some() {
+                        return;
+                    }
                 }
                 if self.can_afford(&order, remaining, price, context) {
                     filled |= self.open(&order, remaining, price, context);
@@ -873,7 +868,7 @@ impl Broker {
     }
 
     fn open(&mut self, order: &Order, quantity: f64, price: f64, context: &BarContext) -> bool {
-        if !quantity.is_finite() || quantity <= EPSILON {
+        if self.ruin.is_some() || !quantity.is_finite() || quantity <= EPSILON {
             return false;
         }
         self.open_trades.push(OpenTrade {
@@ -973,8 +968,34 @@ impl Broker {
         }
     }
 
-    /// Closes up to `quantity` (None = everything) of the open trades `selects` chooses.
+    /// Closes up to `quantity` (None = everything) of the open trades `selects` chooses, then checks
+    /// whether the strategy is out of money. Every exit goes through here (a plain close, the closing
+    /// half of a reversal, stop and limit exits, a risk rule's close, a margin call, the fills at the
+    /// bar's close) so none can leave the account below zero unnoticed.
     fn close(
+        &mut self,
+        selects: &impl Fn(&OpenTrade) -> bool,
+        quantity: Option<f64>,
+        price: f64,
+        exit_id: &str,
+        exit_comment: &str,
+        context: &BarContext,
+    ) -> bool {
+        let closed = self.settle(selects, quantity, price, exit_id, exit_comment, context);
+        self.check_ruin(price, context);
+        closed
+    }
+
+    /// The only place realized profit changes (`net_profit`), so the books stay consistent:
+    ///
+    /// - `net_profit` is the sum of the closed trades' profits;
+    /// - once the strategy is ruined (`ruin` is set) nothing opens, so the number of trades never
+    ///   grows after it, and the net profit is not below minus the capital;
+    /// - `close` calls `check_ruin` right after, and `go_broke` is the only caller that does not
+    ///   (it settles the rest at the zero-equity price itself).
+    ///
+    /// Closes up to `quantity` (None = everything) of the open trades `selects` chooses.
+    fn settle(
         &mut self,
         selects: &impl Fn(&OpenTrade) -> bool,
         quantity: Option<f64>,
