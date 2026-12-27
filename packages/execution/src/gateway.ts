@@ -12,7 +12,11 @@ import {
   normalize,
   paperFeeItems,
   buyCashNeed,
+  checkPaperFees,
   checkPaperRates,
+  OKX_REGULAR_FEES,
+  paperRatesFor,
+  type PaperFeeTable,
   parseDec,
   ZERO,
   type Dec,
@@ -46,6 +50,8 @@ import {
   messageText,
   silentLogger,
   type Logger,
+  liquidationDistance,
+  type LiquidationLevel,
 } from '@katanaview/ledger'
 import { checkEngineOrder, type EngineBlock, type EngineCall } from './engine-intake.ts'
 import { limitUpBlock, type LimitUpApproval } from './limit-up-intake.ts'
@@ -53,14 +59,17 @@ import { restingSameSideQty, type LimitStatus } from './risk/evaluate.ts'
 import type { Limit } from './risk/types.ts'
 import {
   accountMargin,
-  afterFill,
   orderReserveOf,
   type AccountMarginIn,
   type AccountMarginOut,
+  type LiquidationReason,
   type MarginInstrumentIn,
   type MarginOrderIn,
+  type MarkSource,
   type PositionMarginOut,
+  type SpotHoldingIn,
 } from './margin.ts'
+import { copyAccount } from './account-copy.ts'
 import { defaultMarginRules, type MaintenanceBracket, type MarginRules } from './margin-rules.ts'
 import {
   classifyAmend,
@@ -79,6 +88,7 @@ import { createReplayVenue } from './replay-venue.ts'
 import { createVenueExits } from './venue-exits.ts'
 import { PAPER_DEFAULTS } from './paper-defaults.ts'
 import { isAuctionTif } from './paper-orders.ts'
+import { lossPrice, notionalPrice } from './pick-price.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
 import {
   DEFAULT_VENUE_CONFIG,
@@ -125,6 +135,7 @@ export const LOCKED_OPERATIONS = [
   'setMarginMode',
 ] as const
 
+const MARGIN_PUSH_MS = 100
 const MAX_PENDING = 50
 const MAX_COMMENT = 400
 
@@ -302,7 +313,7 @@ export type PositionView = {
   margin: PositionMarginView | null
 }
 
-/** 一个永续仓位的保证金读数。价是估算（回放里没有标记价，用回放到的最新价顶）；缺价的项是 null，不猜。 */
+/** 一个永续仓位的保证金与强平读数：全由这里按同一刻的价算好，界面只显示。 */
 export type PositionMarginView = {
   mode: MarginMode
   leverage: number
@@ -310,8 +321,40 @@ export type PositionMarginView = {
   /** 按开仓均价算的初始保证金。 */
   initialMargin: string | null
   maintenanceMargin: string | null
-  /** 预估强平价（不含手续费与资金费），按价位往近的一侧取整；价格走不到或缺余额是 null。 */
+  /** 预估强平价（不含手续费与资金费），按价位往近的一侧取整；价格走不到或缺余额是 null，原因在 liquidationReason。 */
   liquidationPrice: string | null
+  liquidationReason: LiquidationReason | null
+  /** 现在的价是哪种：标记价，没有就是最新价。 */
+  markSource: MarkSource | null
+  /** 离强平价还有百分之几（"8.21"）、差多少钱，和它算不算近。 */
+  distancePercent: string | null
+  distanceGap: string | null
+  level: LiquidationLevel
+  marginRatio: string | null
+  crossPeers: number
+}
+
+/** 账户保证金读数里的一份仓位：账户页、仓位簿、图上的仓位线都读它，不各算各的。 */
+export type AccountPositionMargin = PositionMarginView & {
+  ref: string
+  qty: string
+  mark: string | null
+  /** 行情断开：这份仓位的价停在哪一刻；还在走是 null。 */
+  priceStoppedAt: number | null
+}
+
+/** 账户手里的每一样（永续、现货、股票）现在值多少：各张表的浮动盈亏都写这里的，不各拿一个价再算。 */
+export type AccountHolding = {
+  ref: string
+  /** 算的是哪一笔仓位（有符号数量、均价）：台账先变、快照还没跟上时，界面靠它认出来。 */
+  qty: string
+  avgPrice: string | null
+  /** 算浮动盈亏用的价和它是哪种；还没有价是 null。 */
+  mark: string | null
+  markSource: MarkSource | null
+  /** 浮动盈亏和它的币种（账户币种以外的不进权益）；没有价是 null。 */
+  unrealized: Money | null
+  priceStoppedAt: number | null
 }
 
 /** 一个品种当前的保证金设置与规则（面板的杠杆行读它）。 */
@@ -326,21 +369,30 @@ export type MarginSettingView = {
 
 /** 账户的保证金读数；fundsKnown 为 false（开账户时没填起始资金）时不检查保证金，可用保证金是 null。 */
 export type AccountMarginView = Omit<AccountMarginOut, 'positions'> & {
-  /** 全部仓位的维持保证金之和、浮动盈亏之和；有仓位缺最新价是 null。 */
+  positions: AccountPositionMargin[]
+  /** 手里的每一样；下面的 unrealized 是其中账户币种的合计，权益 = 余额 + 它。 */
+  holdings: AccountHolding[]
+  /** 有价停住了：最早停的那一刻；都在走是 null。 */
+  priceStoppedAt: number | null
+  /** 全部仓位的维持保证金之和；全部持仓（含现货）的浮动盈亏之和。有一样缺价是 null。 */
   maintenance: string | null
   unrealized: string | null
   accountId: string
   currency: string
   fundsKnown: boolean
+  /** 模拟盘买现货真能花的钱，跟下单时核资金同一个数：合约押着的、现货占着的、挂单冻结的都扣了；不是模拟盘是 null。 */
+  spotAvailable: string | null
 }
 
-/** 下单前的预估：这张单的名义价值、要押的初始保证金，成交后的可用保证金和预估强平价。 */
+/** 下单前的预估：在账户副本上把这张单真撮合一遍（marginEstimate），after 就是那之后的快照，跟真下单以后读到的是同一种东西。 */
 export type MarginEstimate = {
+  /** 这张单按撮合出来的价算的名义价值、按杠杆要的保证金。 */
   notional: string
   initialMargin: string
+  fees: Money[]
   availableBefore: string | null
-  availableAfter: string | null
-  liquidationPrice: string | null
+  /** 交易所账户是 null：它的强平由交易所算，本机没有它的撮合，不猜。 */
+  after: AccountMarginView | null
 }
 
 export type ReplayAccountInput = {
@@ -369,11 +421,13 @@ export type PaperAccountInput = {
   transferRate?: string
   /** 比例滑点，基点（#3044）；不给用默认。 */
   slippageBps?: string
+  /** 加密：现货、永续各自的挂单 / 吃单费率（#3255）。都不给用 OKX 普通档；只给 commissionRate 是四档同一个数。 */
+  fees?: PaperFeeTable
 }
 
 /** 改模拟盘的费率与滑点（#3044）：给了的项替换，只影响之后的成交。 */
 export type PaperSettingsInput = Partial<
-  Pick<PaperAccountInput, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate' | 'slippageBps'>
+  Pick<PaperAccountInput, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate' | 'slippageBps' | 'fees'>
 >
 
 export type GatewayDeps = {
@@ -424,6 +478,8 @@ export type GatewayDeps = {
   initialPending?: PendingExecution[]
   /** 待确认订单作废的时长，默认 PENDING_ORDER_TTL_MS。 */
   pendingTtlMs?: number
+  /** 这是预估用的账户副本：不查资金、保证金（要的就是「下了会怎样」），别的规则照旧。 */
+  copy?: true
   /** 这张委托是不是「待核实」（发出后没收到场所的回话）：接着继续回放时不把它接回场所，不自动重发。 */
   isUnverified?: (orderId: string) => boolean
 }
@@ -492,13 +548,15 @@ export function createGateway(deps: GatewayDeps) {
     const net = dec(rows.find((row) => row.instrument === order.instrument && row.leg === 'net')?.qty ?? '0')
     return order.side === 'sell' ? (net.gt(0) ? net : dec('0')) : net.lt(0) ? net.abs() : dec('0')
   }
+  const onAccepted = (id: string, patch: { queue?: number; crossing?: boolean }) =>
+    void write({ type: 'order.update', updates: [{ id, patch }] })
   const venue = createReplayVenue({
     port: deps.replay,
     token,
     specOf: specOfVenue,
     fillGuard,
     reduceRoom,
-    onQueued: (id, queue) => void write({ type: 'order.update', updates: [{ id, patch: { queue } }] }),
+    onAccepted,
   })
   const decorated = deps.decorateVenue ? deps.decorateVenue(venue) : venue
   const venues: Venue[] = [decorated]
@@ -761,6 +819,8 @@ export function createGateway(deps: GatewayDeps) {
       return cancelled
     },
     onChange: () => bump(),
+    notionalPriceOf: (account, ref) => notionalPrice(venueFor(account), account, ref).mark,
+    lossPriceOf: (account, ref, qty) => lossPrice(venueFor(account), account, ref, qty),
   })
   const pollMs = deps.riskPollMs ?? 1000
   const poll = pollMs > 0 ? setInterval(() => guard.syncAll(), pollMs) : null
@@ -811,27 +871,72 @@ export function createGateway(deps: GatewayDeps) {
 
   type MarginOverride = { ref: string; mode?: MarginMode; leverage?: number }
 
+  /** 账户里的现货：成本、挂着的买单占的钱、浮盈亏（只算账户币种计价的）。没有现货是 undefined。 */
+  function spotHolding(account: Account, dropped: readonly string[]): SpotHoldingIn | undefined {
+    const target = venueFor(account)
+    const own = (ref: string) => {
+      const spec = specKnown(ref)
+      return spec && !hasMargin(spec) && spec.quote === account.currency ? spec : undefined
+    }
+    let cost = ZERO
+    let reserved = ZERO
+    let unrealized: Dec | null = ZERO
+    let any = false
+    for (const row of ledger.derive().positions(account.id)) {
+      const spec = own(row.instrument)
+      if (!spec || row.leg !== 'net' || row.avgPrice === null || dec(row.qty).isZero()) continue
+      any = true
+      const paid: Dec = dec(row.qty).times(dec(row.avgPrice)).times(dec(spec.contractSize))
+      if (paid.gt(0)) cost = cost.plus(paid)
+      const { mark } = notionalPrice(target, account, row.instrument)
+      const worth = mark === null ? null : dec(row.qty).times(dec(mark)).times(dec(spec.contractSize))
+      unrealized = unrealized === null || worth === null ? null : unrealized.plus(worth).minus(paid)
+    }
+    for (const order of ordersOf(account.id)) {
+      const spec = own(order.instrument)
+      if (!spec || !isLiveOrder(order) || order.side !== 'buy' || dropped.includes(order.id) || exitLegOf(order))
+        continue
+      const at = order.price ?? order.stopPrice ?? target?.lastPrice(account, order.instrument) ?? null
+      if (at === null) continue
+      any = true
+      reserved = reserved.plus(dec(order.qty).minus(dec(order.filledQty)).times(dec(at)).times(dec(spec.contractSize)))
+    }
+    if (!any) return undefined
+    return { cost: canon(cost), reserved: canon(reserved), unrealized: unrealized === null ? null : canon(unrealized) }
+  }
+
   /**
    * 把账户现在的仓位、挂单、最新价、余额整理成保证金计算的输入。
    * 括号单与保护单的出场单（量受持仓约束的反向单）不占保证金，这里不放进去；extra 里的品种即使没有仓位也带上（下单预估用）。
    */
   function marginInput(
     account: Account,
-    options: { override?: MarginOverride; extra?: string; dropOrder?: string; dropOrdersOn?: string } = {},
+    options: {
+      override?: MarginOverride
+      extra?: string
+      dropOrder?: string | readonly string[]
+      dropOrdersOn?: string
+    } = {},
   ): AccountMarginIn {
     const target = venueFor(account)
+    const dropped = [options.dropOrder ?? []].flat()
     const positions = ledger
       .derive()
       .positions(account.id)
       .filter((row) => row.leg === 'net' && row.avgPrice !== null && !dec(row.qty).isZero())
       .filter((row) => hasMargin(specKnown(row.instrument)))
-      .map((row) => ({ ref: row.instrument, qty: row.qty, entry: row.avgPrice! }))
+      .map((row) => ({
+        ref: row.instrument,
+        qty: row.qty,
+        entry: row.avgPrice!,
+        lossPrice: lossPrice(target, account, row.instrument, row.qty),
+      }))
     const orders: MarginOrderIn[] = ordersOf(account.id)
       .filter(
         (order) =>
           isLiveOrder(order) &&
           exitLegOf(order) === null &&
-          order.id !== options.dropOrder &&
+          !dropped.includes(order.id) &&
           order.instrument !== options.dropOrdersOn &&
           hasMargin(specKnown(order.instrument)),
       )
@@ -856,10 +961,12 @@ export function createGateway(deps: GatewayDeps) {
         mode: override?.mode ?? setting.mode,
         leverage: override?.leverage ?? setting.leverage,
         brackets: rules.brackets,
-        mark: target ? target.lastPrice(account, ref) : null,
+        ...notionalPrice(target, account, ref),
       })
     }
+    const spot = fundsKnown(account) ? spotHolding(account, dropped) : undefined
     return {
+      ...(spot ? { spot } : {}),
       balance: fundsKnown(account) ? (ledger.derive().summary(account.id)?.balance ?? null) : null,
       instruments,
       positions,
@@ -909,7 +1016,8 @@ export function createGateway(deps: GatewayDeps) {
     const available = paperAvailable(account, options.dropOrder)
     // 预检照 TSP create_order（#3044）：成交额按比例滑点往不利方向放大，再加佣金（含每笔最低）与过户费；限价单按限价成交、不加滑点
     const { need } = buyCashNeed(dec(order.qty).times(dec(spec.contractSize)), dec(price), {
-      ...meta,
+      // 限价也可能一挂就成（吃单）：资金按吃单费率预检，不会少算
+      ...paperRatesFor(meta, spec.kind, 'taker'),
       slippageBps: order.price === null ? (meta.slippageBps ?? '0') : '0',
     })
     if (need.lte(available)) return null
@@ -935,13 +1043,25 @@ export function createGateway(deps: GatewayDeps) {
       )
       .reduce((sum, row) => sum.plus(dec(row.qty).times(dec(row.avgPrice!))), ZERO)
     const resting = ordersOf(account.id)
-      .filter((item) => isLiveOrder(item) && item.side === 'buy' && !dropped.has(item.id) && exitLegOf(item) === null)
+      .filter(
+        (item) =>
+          isLiveOrder(item) &&
+          item.side === 'buy' &&
+          !dropped.has(item.id) &&
+          exitLegOf(item) === null &&
+          // 永续的买单只冻结保证金，算在下面的 available 里
+          !hasMargin(specKnown(item.instrument)),
+      )
       .reduce((sum, item) => {
         const at = item.price ?? venueFor(account)?.lastPrice(account, item.instrument) ?? null
         return at === null ? sum : sum.plus(dec(canon(dec(item.qty).minus(dec(item.filledQty)))).times(dec(at)))
       }, ZERO)
-    const balance = dec(ledger.derive().summary(account.id)?.balance ?? '0')
-    return balance.minus(held).minus(resting)
+    const cash = dec(ledger.derive().summary(account.id)?.balance ?? '0')
+      .minus(held)
+      .minus(resting)
+    // 永续押着的保证金、浮亏不能拿去买现货；浮盈也还不是现金
+    const { available } = accountMargin(marginInput(account, { dropOrder: [...dropped] }))
+    return available === null ? cash : D.min(cash, dec(available))
   }
 
   function marginBlock(
@@ -950,6 +1070,7 @@ export function createGateway(deps: GatewayDeps) {
     order: { side: Side; qty: string; price: string | null },
     options: { dropOrder?: string; dropOrdersOn?: string } = {},
   ): GatewayResult | null {
+    if (deps.copy) return null
     if (account.paper && !hasMargin(spec))
       return order.side === 'buy' ? paperCashBlock(account, spec, order, options) : null
     if (!hasMargin(spec) || !fundsKnown(account)) return null
@@ -1020,13 +1141,25 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   function marginViewOf(row: PositionMarginOut, spec: InstrumentSpec): PositionMarginView {
+    const liquidationPrice = roundLiquidation(row.liquidationPrice, spec.tickSize, row.qty)
     return {
       mode: row.mode,
       leverage: row.leverage,
+      markSource: row.markSource,
+      ...liquidationDistance({
+        long: dec(row.qty).gt(0),
+        mark: row.mark,
+        // 比的是没取整的：权益够不够维持保证金由 accountMargin 定，取整过的价只用来显示
+        liquidationPrice: row.liquidationPrice,
+        reached: row.liquidationReason === 'reached',
+      }),
       notional: row.notional,
       initialMargin: row.initialMargin,
       maintenanceMargin: row.maintenanceMargin,
-      liquidationPrice: roundLiquidation(row.liquidationPrice, spec.tickSize, row.qty),
+      liquidationPrice,
+      liquidationReason: row.liquidationReason,
+      marginRatio: row.marginRatio,
+      crossPeers: row.crossPeers,
     }
   }
 
@@ -1566,14 +1699,29 @@ export function createGateway(deps: GatewayDeps) {
   // ---- 写台账 ----
 
   /** 模拟盘的费用（#1108）：佣金（有下限）、印花税（只卖出）、过户费，三项分开记，台账里各是一条。 */
-  function paperFees(meta: PaperMeta, account: Account, side: Side, price: string, qty: string): Fee[] {
-    return paperFeeItems(meta, side, dec(price).times(dec(qty))).flatMap(([kind, amount]) =>
-      amount.gt(0) ? [{ kind, amount: canon(amount), currency: account.currency }] : [],
+  function paperFees(
+    meta: PaperMeta,
+    account: Account,
+    spec: InstrumentSpec,
+    side: Side,
+    price: string,
+    qty: string,
+    role: 'maker' | 'taker',
+  ): Fee[] {
+    return paperFeeItems(paperRatesFor(meta, spec.kind, role), side, dec(price).times(dec(qty))).flatMap(
+      ([kind, amount]) => (amount.gt(0) ? [{ kind, amount: canon(amount), currency: account.currency }] : []),
     )
   }
 
-  function feeFor(account: Account, spec: InstrumentSpec, price: string, qty: string, side: Side) {
-    if (account.paper) return paperFees(account.paper, account, side, price, qty)
+  function feeFor(
+    account: Account,
+    spec: InstrumentSpec,
+    price: string,
+    qty: string,
+    side: Side,
+    role: 'maker' | 'taker',
+  ) {
+    if (account.paper) return paperFees(account.paper, account, spec, side, price, qty, role)
     const rule = commissions.get(account.id)
     if (!rule) return []
     const amount = dec(price)
@@ -1607,7 +1755,7 @@ export function createGateway(deps: GatewayDeps) {
           execId: `${fill.orderId}:${fill.index}`,
           orderId: fill.orderId,
           liquidity: fill.liquidity,
-          fees: feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty, fill.side),
+          fees: feeFor(account, specCache.get(fill.instrument)!, fill.price, fill.qty, fill.side, fill.liquidity),
           ...(fill.pricing ? { pricing: fill.pricing } : {}),
         })),
       })
@@ -2172,6 +2320,7 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.activeFrom !== undefined ? { activeFrom: change.activeFrom } : {}),
     ...(change.queue !== undefined ? { queue: change.queue } : {}),
     ...(change.triggered ? { triggered: change.triggered } : {}),
+    ...(change.crossing !== undefined ? { crossing: change.crossing } : {}),
   })
   // 交易所场所（#407）：工厂在这里调，场所拿到只读的台账句柄；它们的动静（被拒、待核实、核实结果）同回放场所一样经 persist 写进台账
   const lookup: VenueLookup = {
@@ -2203,13 +2352,15 @@ export function createGateway(deps: GatewayDeps) {
           current: () => ({ session: 1, time: deps.paper!.feed.now() }),
           subscribe: () => () => {},
           fidelity: () => 'tick',
-          tape: (_session, instrument, onPrints) => deps.paper!.feed.tape(instrument, onPrints),
+          tape: (_session, instrument, onPrints, onState) =>
+            deps.paper!.feed.tape(instrument, onPrints, (up) => onState(up ? null : { state: 'behind' })),
           bars: () => () => {},
         },
         token: 'paper',
         specOf: specOfVenue,
         fillGuard,
         reduceRoom,
+        onAccepted,
         paper: { rules: deps.paper.rules, lookup },
         paperCash: ({ accountId, orderIds }) => {
           const account = accountOf(accountId)
@@ -4828,6 +4979,7 @@ export function createGateway(deps: GatewayDeps) {
         ...(accountOf(accountId)?.source === 'replay' ? { activeFrom: order.activeFrom ?? order.createdAt } : {}),
         ...(order.queue !== undefined ? { queue: order.queue } : {}),
         ...(order.triggered ? { triggered: true as const } : {}),
+        ...(order.crossing === undefined ? {} : { crossing: order.crossing }),
       }
     }
     // 发出去以后没收到场所回话的（待核实）不接回场所：不自动重发
@@ -5029,6 +5181,10 @@ export function createGateway(deps: GatewayDeps) {
     })
     if (!checked.ok) return reject('invalid', checked.message)
     const rates = checked.rates
+    const wanted =
+      input.market === 'crypto' ? (input.fees ?? (input.commissionRate === undefined ? OKX_REGULAR_FEES : null)) : null
+    const table = wanted && checkPaperFees(wanted)
+    if (table && !table.ok) return reject('invalid', table.message)
     const currency = input.currency ?? defaults.currency
     const created = write({
       type: 'account.create',
@@ -5044,6 +5200,7 @@ export function createGateway(deps: GatewayDeps) {
         stampRate: rates.stampRate!,
         transferRate: rates.transferRate!,
         slippageBps: rates.slippageBps!,
+        ...(table ? { fees: table.fees } : {}),
         resets: 0,
         lastResetAt: null,
       },
@@ -5075,8 +5232,17 @@ export function createGateway(deps: GatewayDeps) {
       return reject('account', /*i18n*/ { id: 'execution.paper.notPaper', message: '这不是模拟盘账户' })
     const checked = checkPaperRates(input)
     if (!checked.ok) return reject('invalid', checked.message)
-    if (Object.keys(checked.rates).length === 0) return { ok: true, id: accountId }
-    const updated = write({ type: 'account.update', account: accountId, patch: { paper: checked.rates } })
+    const table = input.fees && account.paper.market === 'crypto' ? checkPaperFees(input.fees) : null
+    if (table && !table.ok) return reject('invalid', table.message)
+    // 只给单一佣金率：分了档的账户回到四档同一个数，不留一个改了没用的数
+    const fees = table
+      ? { fees: table.fees }
+      : checked.rates.commissionRate !== undefined && account.paper.fees
+        ? { fees: null }
+        : {}
+    const patch = { ...checked.rates, ...fees }
+    if (Object.keys(patch).length === 0) return { ok: true, id: accountId }
+    const updated = write({ type: 'account.update', account: accountId, patch: { paper: patch } })
     if (!updated.ok) return reject('ledger', updated.message)
     bump()
     log.info('execution', `改了模拟盘账户「${account.name}」的费率`)
@@ -5194,7 +5360,13 @@ export function createGateway(deps: GatewayDeps) {
           realizedPnl: row.realizedPnl,
           fees: row.fees,
           last,
-          unrealized: ledger.derive().unrealized(row.accountId, row.instrument, last),
+          unrealized: ledger
+            .derive()
+            .unrealized(
+              row.accountId,
+              row.instrument,
+              account ? notionalPrice(target, account, row.instrument).mark : null,
+            ),
           margin: account && target ? marginOf(account, row) : null,
         }
       })
@@ -5211,6 +5383,16 @@ export function createGateway(deps: GatewayDeps) {
     return { ...settingOf(account, instrument), maxLeverage: rules.maxLeverage, brackets: rules.brackets }
   }
 
+  const heldRefs = (accountId: string): string[] => [
+    ...new Set(
+      ledger
+        .derive()
+        .positions(accountId)
+        .filter((row) => !dec(row.qty).isZero())
+        .map((row) => row.instrument),
+    ),
+  ]
+
   /** 账户的保证金读数（余额、权益、可用保证金、占用）；没有场所的账户（手工、导入）是 null。 */
   function marginAccount(accountId: string): AccountMarginView | null {
     const account = accountOf(accountId)
@@ -5218,28 +5400,138 @@ export function createGateway(deps: GatewayDeps) {
     if (!account || !target) return null
     const input = marginInput(account)
     // 问到这个账户的读数就让场所订上它持仓品种的价（同 prepare 的做法）：服务重启后只有仓位、没有挂单时场所还没订，权益与可用算不出
-    if (target.source !== 'replay') for (const position of input.positions) target.watch(account, position.ref)
+    if (target.source !== 'replay' || deps.copy) for (const ref of heldRefs(account.id)) target.watch(account, ref)
     const { positions, ...rest } = accountMargin(input)
     // 缺一个仓位的读数就整项不给（不拿部分和冒充合计）
     const total = (pick: (row: (typeof positions)[number]) => string | null): string | null =>
       positions.some((row) => pick(row) === null)
         ? null
         : canon(positions.reduce((sum, row) => sum.plus(dec(pick(row)!)), ZERO))
+    const stoppedAt = (ref: string) => target.marketNow?.(account, ref)?.stoppedAt ?? null
+    const holdings = ledger
+      .derive()
+      .positions(account.id)
+      .filter((row) => row.leg === 'net' && !dec(row.qty).isZero())
+      .map((row): AccountHolding => {
+        const { mark, markSource } = notionalPrice(target, account, row.instrument)
+        return {
+          ref: row.instrument,
+          qty: row.qty,
+          avgPrice: row.avgPrice,
+          mark,
+          markSource: mark === null ? null : markSource,
+          unrealized: ledger.derive().unrealized(account.id, row.instrument, mark),
+          priceStoppedAt: stoppedAt(row.instrument),
+        }
+      })
+    const stops = holdings.flatMap((row) => row.priceStoppedAt ?? [])
+    const { equity, balance } = rest
     return {
       ...rest,
+      positions: positions.flatMap((row) => {
+        const spec = specKnown(row.ref)
+        return spec
+          ? [
+              {
+                ref: row.ref,
+                qty: row.qty,
+                mark: row.mark,
+                priceStoppedAt: stoppedAt(row.ref),
+                ...marginViewOf(row, spec),
+              },
+            ]
+          : []
+      }),
+      holdings,
+      priceStoppedAt: stops.length === 0 ? null : Math.min(...stops),
       maintenance: total((row) => row.maintenanceMargin),
-      unrealized: total((row) => row.unrealized),
+      unrealized:
+        equity !== null && balance !== null
+          ? canon(dec(equity).minus(dec(balance)))
+          : holdings.some((row) => row.mark === null)
+            ? null
+            : canon(
+                holdings.reduce(
+                  (sum, row) =>
+                    row.unrealized?.currency === account.currency ? sum.plus(dec(row.unrealized.amount)) : sum,
+                  ZERO,
+                ),
+              ),
       accountId,
       currency: account.currency,
       fundsKnown: fundsKnown(account),
+      spotAvailable: account.paper && fundsKnown(account) ? canon(D.max(paperAvailable(account), ZERO)) : null,
     }
   }
 
   /**
-   * 下单前的预估（面板的估算块读它）：这张单的名义价值、要押的初始保证金，成交后的可用保证金，和成交后这个品种仓位的预估强平价。
-   * 价格用限价 / 触发价，市价单用最新价，都没有就报缺价。不下单、不写任何东西（品种第一次见到时会记进台账，同 check）。
+   * 推账户的保证金快照：先给现在的，之后任何一样变了（账户里任何一个仓位的价、成交、余额、挂单、杠杆）就整份重算再给，
+   * 没变不给。价一秒能跳几十次，至多每 MARGIN_PUSH_MS 给一次，最后一次一定给到。没有这个账户给 null。
    */
-  function marginEstimate(request: OrderRequest): MarginEstimate | GatewayResult {
+  function watchMargin(accountId: string, push: (view: AccountMarginView | null) => void): () => void {
+    let sent = ''
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let dirty = false
+    let stopped = false
+    const held = () =>
+      JSON.stringify(
+        ledger
+          .derive()
+          .positions(accountId)
+          .map((row) => [row.instrument, row.leg, row.qty, row.avgPrice]),
+      )
+    let before = held()
+    const send = () => {
+      const view = marginAccount(accountId)
+      const text = JSON.stringify(view)
+      if (text === sent) return
+      sent = text
+      push(view)
+    }
+    const changed = () => {
+      dirty = true
+      timer ??= setTimeout(() => {
+        timer = undefined
+        if (!dirty) return
+        dirty = false
+        send()
+      }, MARGIN_PUSH_MS)
+    }
+    // 成交改了仓位：马上推，不等下一个 100 毫秒（这一刻台账的别的通知先走完）
+    const traded = () => {
+      changed()
+      const now = held()
+      if (now === before) return
+      before = now
+      queueMicrotask(() => {
+        if (stopped || !dirty) return
+        clearTimeout(timer)
+        timer = undefined
+        dirty = false
+        send()
+      })
+    }
+    send()
+    const stops = venues.flatMap((item) => item.onPrice?.(changed) ?? [])
+    const subscriptions = [store.subscribe(changed), ledger.store.subscribe(traded)]
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+      for (const stop of stops) stop()
+      for (const subscription of subscriptions) subscription.unsubscribe()
+    }
+  }
+
+  /**
+   * 下单前的预估（面板的估算块读它）：把账户抄一份到内存里（account-copy.ts：现在的余额、每一批仓位、挂单、设置、各品种的价），
+   * 在副本上用同一个网关、同一套撮合真下这张单，走一笔让它成交的行情，再读副本的保证金快照。滑点、手续费、释放的保证金、
+   * 跟着撤掉的单都是真代码算的，所以等于真下单以后的快照。真账户、真台账一个字不动。
+   * draft 是票据里选了、还没存进账户的保证金模式与杠杆。
+   */
+  async function marginEstimate(
+    request: OrderRequest,
+    draft?: { mode: MarginMode; leverage: number },
+  ): Promise<MarginEstimate | GatewayResult> {
     const prepared = prepare(request)
     if (!('account' in prepared)) return prepared
     const { account, venue: target, spec } = prepared
@@ -5252,8 +5544,17 @@ export function createGateway(deps: GatewayDeps) {
           values: { ref: spec.ref },
         },
       )
-    const price = prepared.price ?? prepared.stopPrice ?? target.lastPrice(account, spec.ref)
-    if (price === null)
+    if (draft && (!MARGIN_MODES.includes(draft.mode) || !(draft.leverage >= 1)))
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.margin.badMode',
+          message: '保证金模式是 {list}',
+          values: { list: MARGIN_MODES.join(', ') },
+        },
+      )
+    const last = target.lastPrice(account, spec.ref)
+    if ((prepared.price ?? prepared.stopPrice ?? last) === null)
       return reject(
         'margin',
         /*i18n*/ {
@@ -5263,39 +5564,68 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
     const setting = settingOf(account, spec.ref)
-    const notional = dec(prepared.qty).times(dec(price)).times(dec(spec.contractSize))
-    const before = marginInput(account, { extra: spec.ref })
-    const incoming: MarginOrderIn = { ref: spec.ref, side: request.side, qty: prepared.qty, price }
-    const start = accountMargin(before)
-    const end = accountMargin({ ...before, orders: [...before.orders, incoming] })
-    // 成交之后的仓位：同一个品种的仓位换成成交后的数量与均价
-    const held = before.positions.find((item) => item.ref === spec.ref)
-    const filled = afterFill(
-      held?.qty ?? '0',
-      held?.entry ?? null,
-      request.side === 'buy' ? prepared.qty : `-${prepared.qty}`,
-      price,
-    )
-    // 还没有最新价时，强平价档位和浮动盈亏用这张单的价顶（只是预估）
-    const instruments = new Map(before.instruments)
-    const known = instruments.get(spec.ref)
-    if (known && known.mark === null) instruments.set(spec.ref, { ...known, mark: price })
-    const after = accountMargin({
-      ...before,
-      instruments,
-      orders: [],
-      positions: [
-        ...before.positions.filter((item) => item.ref !== spec.ref),
-        ...(dec(filled.qty).isZero() ? [] : [{ ref: spec.ref, qty: filled.qty, entry: filled.entry }]),
-      ],
+    const leverage = Math.min(draft?.leverage ?? setting.leverage, rulesOf(spec.ref).maxLeverage)
+    // 交易所账户的单不在本机撮合：只给按委托价算的名义价值与保证金
+    if (account.source !== 'paper' && account.source !== 'replay') {
+      const price = dec((prepared.price ?? prepared.stopPrice ?? last)!)
+      const notional = price.times(dec(prepared.qty)).times(dec(spec.contractSize))
+      return {
+        notional: canon(notional),
+        initialMargin: canon(notional.div(leverage)),
+        fees: [],
+        availableBefore: null,
+        after: null,
+      }
+    }
+    const before = marginAccount(account.id)
+    const copy = await copyAccount({
+      ledger,
+      account,
+      setting: { instrument: spec.ref, mode: draft?.mode ?? setting.mode, leverage },
+      time: target.now(account) ?? wallNow(),
+      priceOf: (ref) => {
+        const now = target.marketNow?.(account, ref)
+        if (now) return now
+        const price = target.lastPrice(account, ref)
+        return price === null ? null : { last: price, bid: null, ask: null, mark: price }
+      },
     })
-    const row = after.positions.find((item) => item.ref === spec.ref)
-    return {
-      notional: canon(notional),
-      initialMargin: canon(notional.div(setting.leverage)),
-      availableBefore: start.available,
-      availableAfter: end.available,
-      liquidationPrice: row ? roundLiquidation(row.liquidationPrice, spec.tickSize, row.qty) : null,
+    const twin = createGateway({
+      ledger: copy.ledger,
+      storage: { getItem: () => null, setItem: () => {} },
+      replay: copy.replay,
+      ...(deps.paper ? { paper: { feed: copy.feed, rules: deps.paper.rules } } : {}),
+      specFor: deps.specFor,
+      ...(deps.marginRulesFor ? { marginRulesFor: deps.marginRulesFor } : {}),
+      wallNow: copy.now,
+      riskPollMs: 0,
+      copy: true,
+    })
+    try {
+      if (copy.account.source === 'replay') {
+        const resumed = twin.resumeReplayAccount(account.id)
+        if (!resumed.ok) return resumed
+      }
+      twin.margin.account(account.id)
+      const placed = twin.place({ ...request, account: account.id }, 'ui')
+      if (!placed.ok || !placed.id) return placed
+      const fills = copy.fill(placed.id, spec.ref)
+      const value = fills.reduce((sum, fill) => sum.plus(dec(fill.qty).times(dec(fill.price))), ZERO)
+      const notional = value.times(dec(spec.contractSize))
+      const fees = new Map<string, Dec>()
+      for (const fee of fills.flatMap((fill) => fill.fees))
+        fees.set(fee.currency, (fees.get(fee.currency) ?? ZERO).plus(dec(fee.amount)))
+      // 副本里的价不会走：真账户里有价停住（或这个品种停了），预估就不能当现在的看
+      const stops = [before?.priceStoppedAt ?? [], target.marketNow?.(account, spec.ref)?.stoppedAt ?? []].flat()
+      return {
+        notional: canon(notional),
+        initialMargin: canon(notional.div(leverage)),
+        fees: [...fees].map(([currency, amount]) => ({ currency, amount: canon(amount) })),
+        availableBefore: before?.available ?? null,
+        after: { ...twin.margin.account(account.id)!, priceStoppedAt: stops.length === 0 ? null : Math.min(...stops) },
+      }
+    } finally {
+      twin.dispose()
     }
   }
 
@@ -5452,7 +5782,12 @@ export function createGateway(deps: GatewayDeps) {
       return input ? { ref: input.ref, quote: input.quote } : null
     },
     /** 永续合约的杠杆、保证金模式与保证金读数（决策记录 0026）。改动走 setLeverage / setMarginMode。 */
-    margin: { setting: marginSetting, account: marginAccount, estimate: marginEstimate },
+    margin: {
+      setting: marginSetting,
+      account: marginAccount,
+      estimate: marginEstimate,
+      watch: watchMargin,
+    },
     /** 把请求校验一遍但不下单（界面做预检用）。 */
     check: (request: OrderRequest): GatewayResult => {
       const prepared = prepare(request)

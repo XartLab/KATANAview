@@ -2782,6 +2782,10 @@ msgstr "Engine lock ({lock})"
 msgid "张"
 msgstr "contracts"
 
+#: src/panels/run-center/InstancePositions.tsx
+msgid "强平价 {liquidation}"
+msgstr "Liquidation price {liquidation}"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
 msgstr "Reset"

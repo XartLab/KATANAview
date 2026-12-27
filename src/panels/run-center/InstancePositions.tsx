@@ -4,6 +4,7 @@ import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
 import { EnginePnl } from './EnginePnl'
+import { ENGINE_RISK, liquidationHint, liquidationText } from '../ledger-tables/position-risk'
 import { pnlTone, sideName } from './run-center-model'
 
 /** 实例行里这个实例的持仓：一条持仓一行，数量和浮动盈亏照引擎给的原样写，不相加。 */
@@ -23,6 +24,7 @@ export function InstancePositions({
 }) {
   const { t } = useLingui()
   const held = heldPositions(snapshot, instanceId)
+  const liquidation = liquidationText(ENGINE_RISK)
   return (
     <div className="kc-run-holding">
       {!current && <div className="kc-attention-stale">{t`过期前的持仓`}</div>}
@@ -52,6 +54,9 @@ export function InstancePositions({
                   )}
                 </div>
               )}
+              <div className="kc-run-note-inline" title={liquidationHint(ENGINE_RISK)}>
+                {t`强平价 ${liquidation}`}
+              </div>
             </div>
           )
         })

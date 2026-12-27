@@ -531,14 +531,22 @@ describe('前端切到服务以后要读的视图（0029 PR3 补的 op 与字段
     ).toMatchObject({ ok: false, code: 'account' })
   })
 
-  it('margin.account 给账户的保证金读数（余额、权益、可用、维持保证金、浮动盈亏）；没有这个账户是 null', async () => {
+  it('margin.watch 先推账户现在的保证金快照，成交以后整份重推；没有这个账户是 null', async () => {
     const { port } = await start()
     const t = await trader(port)
-    expect(await t.ui.request('margin.account', { account: t.account })).toMatchObject({
-      ok: true,
-      account: { accountId: t.account, maintenance: '0', unrealized: '0' },
+    type Item = { view: { positions: { qty: string; level: string; distancePercent: string | null }[] } | null }
+    const watch = t.ui.watch('margin.watch', { account: t.account })
+    await watch.until(() => watch.items.length > 0)
+    expect(watch.items[0]).toMatchObject({
+      account: t.account,
+      view: { accountId: t.account, maintenance: '0', unrealized: '0', positions: [] },
     })
-    expect(await t.ui.request('margin.account', { account: 'nope' })).toEqual({ ok: true, account: null })
+    await t.fill('buy', '1')
+    await watch.until(() => (watch.items.at(-1) as Item).view!.positions.length === 1)
+    expect((watch.items.at(-1) as Item).view!.positions[0]).toMatchObject({ qty: '1', markSource: 'last' })
+    const none = t.ui.watch('margin.watch', { account: 'nope' })
+    await none.until(() => none.items.length > 0)
+    expect(none.items).toEqual([{ account: 'nope', view: null }])
   })
 
   it('risk.watch 推的视图只有界面要用的字段，每条限额带着使用度', async () => {

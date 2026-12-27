@@ -47,14 +47,16 @@ export type AccountPosition = {
   ref: string | null
   /** OKX 的产品类型：SPOT、MARGIN、SWAP、FUTURES、OPTION。 */
   type: string
-  side: 'long' | 'short'
-  /** 绝对值，永续是张数。 */
-  size: number
+  /** 带方向的数量：多仓正、空仓负，永续是张数。交易所的单向（pos 带正负）和双向（看 posSide）在解析时统一成它，后面不再另看方向。 */
+  qty: number
   avgPrice: number | null
   markPrice: number | null
   unrealizedPnl: number | null
   liquidationPrice: number | null
   leverage: number | null
+  /** 维持保证金率，1 是 100%；占用保证金（全仓 imr、逐仓 margin）。交易所没给是 null。 */
+  marginRatio: number | null
+  margin: number | null
   marginMode: string
   updatedAt: number
 }
@@ -220,7 +222,7 @@ export function applyAccountEvent(state: AccountState, event: AccountEvent): Acc
       // 数量为 0 = 平掉了。
       return {
         ...state,
-        positions: upsert(state.positions, event.positions, (item) => item.id).filter((item) => item.size > 0),
+        positions: upsert(state.positions, event.positions, (item) => item.id).filter((item) => item.qty !== 0),
       }
     case 'orders':
       return { ...state, orders: trimOrders(upsert(state.orders, event.orders, (item) => item.id)) }

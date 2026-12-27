@@ -107,6 +107,7 @@
 }
 .kc-account-panel .k-acct-readouts {
   display: flex;
+  flex-wrap: wrap;
 }
 .kc-account-panel .k-acct-readouts > div {
   flex: 1 0 max-content;
@@ -144,6 +145,43 @@
 .kc-account-panel [role='tabpanel'] > :is(.k-pos, .k-ord) {
   flex: 1;
   min-height: 0;
+}
+/* 窄栏里的仓位：一份一张卡，标签在左、数在右，两格一行 */
+.kc-pos-cards {
+  overflow: auto;
+}
+.kc-pos-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor);
+}
+.kc-pos-card > * {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+.kc-pos-card small {
+  color: var(--ink-300);
+}
+.kc-pos-card > * > span {
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kc-pos-card > .kc-pos-card-head {
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-start;
+}
+.kc-pos-card-head > .k-pos-symbol,
+.kc-pos-card-head > .k-pos-side,
+.kc-pos-card-head > .k-pos-symbol ~ span:not(.k-pos-actions) {
+  margin-left: 0;
 }
 /* 账户内只列一个账户，短底栏让标题、限额与统计随页签一起滚动。 */
 .kc-account-panel [role='tabpanel'] > .kc-ll,

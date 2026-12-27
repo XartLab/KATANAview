@@ -15,13 +15,14 @@ import { at } from './at.ts'
 // 所以下面每一条是我们自己定的，写在这里并逐条有单测（matching.test.ts）：
 //  1. 只有提交时刻**之后**的逐笔参与（同一毫秒的不算：提交的那一刻成交了什么我们不知道先后）。
 //  2. 市价：从下一笔起，按每笔的成交价吃掉每笔的量，直到成交完；买加滑点、卖减滑点。
-//  3. 限价，委托价已经跨过当时的对手价（买单 ≥ 成交前的卖一，卖单 ≤ 成交前的买一，叫「可立即成交」）：
-//     当 taker 成交，价格是这笔的成交价（不会差过委托价；差过就这笔不成，等下一笔）。没有成交前报价就当不可立即成交。
-//  4. 限价，挂着等：成交价**穿过**委托价才成交（买单 < 委托价，卖单 > 委托价），按委托价成交，当 maker。
+//  3. 限价是吃单还是挂单，在提交、改价那一刻定（roleOf，#3255）：委托价到了对手价（买单看卖一，卖单看买一）、没有盘口时越过最新价
+//     是吃单，按下一笔的成交价成交，当 taker；那一刻没有现在的价（还没行情、断线、按 K 线估算）一律是挂单。吃单只管这一刻：那一笔走完还没成交的（跑到委托价外面、量被前面的单吃光、只够一部分）
+//     立即转成挂单，之后按第 4 条，按自己的委托价成交、按挂单收费。
+//  4. 限价，挂着等：成交价**穿过**委托价、或者对手价到了委托价才成交，按委托价成交，当 maker；价格穿得再深也不给更好的价。
 //     刚好成交在委托价上不算（排在队尾的我们不知道排在哪里，保守）；账户可以改成「触价就成交」（limitTouchFills）。
 //  5. 止损（买：成交价 ≥ 触发价；卖：≤）：触发的那一笔起变成市价单，触发那笔本身也参与，按那笔的成交价（跳空会比触发价差）
 //     加滑点吃量。触发以后即使成交价回头也不会撤。
-//  6. 止损限价：同样触发，触发的那一笔起变成限价单，按 3、4 走。
+//  6. 止损限价：同样触发，触发的那一笔起变成限价单，吃单还是挂单在那一刻定，按 3、4 走。
 //  7. 部分成交：每笔最多吃它剩下的量；量按最小数量步长向下取整，取整成 0 就不成。
 //  8. 滑点第一版默认 0 个价位。
 
@@ -37,6 +38,8 @@ export type Print = {
   ask: Dec | null
   /** 这笔成交时的标记价；数据源没给就是 null（看标记价触发的单按最新价）。 */
   mark?: Dec | null
+  /** 断线后作废的标记价（RawPrint.oldMark）；撮合不看。 */
+  oldMark?: Dec | null
 }
 
 /** 场所里一张在场的委托。filled、triggered 由撮合直接改。 */
@@ -49,6 +52,12 @@ export type EngineOrder = {
   limit: Dec | null
   stop: Dec | null
   triggered: boolean
+  /**
+   * 限价单是吃单还是挂单：场所在提交、改价那一刻按对手价定（roleOf），之后价格怎么走都不重判。
+   * taker 刚越过对手价，按市场价成交，只管它参与的第一笔行情；那一笔走完剩下的一律变 maker：挂着，只按自己的限价成交。
+   * 没定过的（提交时还没有价、止损限价刚触发）按第一笔参与的行情定；按 K 线估算的回测（strategy-sim）不定，照 B3。
+   */
+  role?: 'taker' | 'maker'
   /** 触发价看哪种价：mark 看逐笔上的标记价（没有按最新价）；不给是最新价。止损看它判触发，止盈限价看它判「到价才挂出」。 */
   triggerOn?: 'mark'
   /** 严格晚于它的逐笔才参与。 */
@@ -77,6 +86,19 @@ export type MatchRules = {
 }
 
 export const remaining = (order: EngineOrder): Dec => order.qty.minus(order.filled)
+
+/** 限价越没越过对手价：有买一卖一看它们，刚好等于就吃得到；没有盘口看最新价，刚好等于不知道对手在不在，当挂着。 */
+export function roleOf(
+  side: Side,
+  limit: Dec,
+  market: { bid: Dec | null; ask: Dec | null; last: Dec | null },
+): 'taker' | 'maker' | undefined {
+  const quote = side === 'buy' ? market.ask : market.bid
+  const against = quote ?? market.last
+  if (against === null) return undefined
+  const beyond = side === 'buy' ? limit.gt(against) : limit.lt(against)
+  return beyond || (quote !== null && limit.eq(quote)) ? 'taker' : 'maker'
+}
 
 const floorToStep = (value: Dec, step: Dec): Dec =>
   step.isZero() ? value : value.div(step).integerValue(D.ROUND_FLOOR).times(step)
@@ -119,6 +141,16 @@ export function matchPrint(
       order.triggered = true
     }
 
+    // 吃单只管这一笔：不管吃没吃到、吃了多少，剩下的从此挂着（量分完了也算过了这一刻）
+    let taking = false
+    // 还没定过身份、这一笔又没量了：不算它参与的第一笔（入场单刚把量吃完，随单的腿由场所按这一刻的价定）
+    if (!market && (available.gt(0) || order.role !== undefined)) {
+      const l = limit!
+      const role = order.role ?? roleOf(order.side, l, { bid: print.bid, ask: print.ask, last: print.price })
+      taking = role === 'taker' && !(buy ? print.price.gt(l) : print.price.lt(l))
+      order.role = 'maker'
+    }
+
     // 量分完了，触发仍要判（价格到过触发价就是触发了），只是这一笔没有量可吃。
     if (available.lte(0)) continue
 
@@ -129,20 +161,14 @@ export function matchPrint(
       liquidity = 'taker'
     } else {
       const l = limit!
-      const marketable = buy ? print.ask !== null && l.gte(print.ask) : print.bid !== null && l.lte(print.bid)
-      if (marketable) {
-        if (buy ? print.price.gt(l) : print.price.lt(l)) continue
+      const beyond = buy ? print.price.gt(l) : print.price.lt(l)
+      if (beyond) continue
+      if (taking) {
         price = print.price
         liquidity = 'taker'
       } else {
-        const through = buy
-          ? rules.limitTouchFills
-            ? print.price.lte(l)
-            : print.price.lt(l)
-          : rules.limitTouchFills
-            ? print.price.gte(l)
-            : print.price.gt(l)
-        if (!through) continue
+        const quoted = roleOf(order.side, l, { bid: print.bid, ask: print.ask, last: null }) === 'taker'
+        if (!quoted && !rules.limitTouchFills && print.price.eq(l)) continue
         price = l
         liquidity = 'maker'
       }
@@ -171,10 +197,11 @@ export function matchPrint(
 //      回放时刻停在 K 线边界上时，提交那一刻刚开盘的这一根参与：它的开盘价提交时已经看得见。
 //  B2. 市价：从这一根的开盘价起，按路径点的价吃路径点的量；买加滑点、卖减滑点。
 //  B3. 限价：一段路径上价格穿过委托价（买 < 委托价，卖 > 委托价）才成交，按委托价，当 maker；刚好等于最高 / 最低价不算
-//      （账户设了「触价就成交」时算）。没有成交前后的买一卖一，所以不判「可立即成交」，同逐笔里没有报价的情形。
+//      （账户设了「触价就成交」时算）。回放场所（matchBar）的单，参与的第一根一开盘就越过了的
+//      是吃单，按这一段起点的价成交，剩下的从下一个点起挂着（同逐笔的第 3 条）；strategy-sim 不分，都按这一条。
 //  B4. 止损：一段路径上价格到了触发价就触发，按**触发价**成交（加滑点），不按路径点的价——否则触发价 101、最高 105 的止损会算成 105。
 //      这一段一开始就已经越过触发价（开盘跳空，或这张单这一段才有额度）时，按这一段起点的价成交。之后剩下的量按市价走。
-//  B5. 止损限价：触发以后从触发的那个价起按限价走（同 B3）。
+//  B5. 止损限价：触发以后从触发的那个价起按限价走（同 B3，吃单还是挂单按触发的那个价定）。
 //  B6. 同一根里，互斥的止盈（限价）和止损（同一张括号单的两张出场单、同一组保护单）的价位都在这一根的最低到最高之间：
 //      止盈这一根不成交，让止损先走。路径顺序本身只是启发，没有证据说止盈先到；宁可少成交也不高估（同 0016）。没找到哪家文档写了这一条。
 //  B7. 一个路径点上止损单先于别的单（同一段里互斥的两张都到价时止损先成交）；其余按提交次序。
@@ -218,6 +245,8 @@ function limitCrossed(side: Side, limit: Dec, from: Dec, to: Dec, touch: boolean
 }
 
 type BarHooks = {
+  /** 限价单分吃单、挂单（EngineOrder.role）；不给就都按挂单（B3，strategy-sim）。 */
+  roles?: boolean
   room: (order: EngineOrder) => Dec
   onFill?: (fill: EngineFill, order: EngineOrder) => void
   /** 价格走到 point，这张单就要触发或成交了；返回 false 是这一根到此为止，后面都不再成交。 */
@@ -256,7 +285,7 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
   }
 
   /** 走第 k 个路径点。 */
-  const step = (k: number, queue: readonly EngineOrder[], { room, onFill, before, clip }: BarHooks): void => {
+  const step = (k: number, queue: readonly EngineOrder[], { roles, room, onFill, before, clip }: BarHooks): void => {
     if (queue.length === 0) return
     const leg = at(legs, k)
     const from = k === 0 ? leg.price : at(legs, k - 1).price
@@ -284,6 +313,14 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
         triggeredHere = true
       }
 
+      // 提交时就越过现价的：从这一段的起点按市场价吃，只管它参与的第一个点；没成交完的从此挂着（同逐笔的第 3 条）
+      let taking = false
+      if (roles && order.type !== 'market' && order.type !== 'stop') {
+        const role = order.role ?? roleOf(order.side, order.limit!, { bid: null, ask: null, last: start })
+        taking = role === 'taker' && !(buy ? start.gt(order.limit!) : start.lt(order.limit!))
+        order.role = 'maker'
+      }
+
       // 量分完了，触发仍要判，只是这个点没有量可吃。
       if (at(available, k).lte(0)) continue
 
@@ -297,10 +334,10 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
         liquidity = 'taker'
       } else {
         const limit = order.limit!
-        if (!limitCrossed(order.side, limit, start, to, rules.limitTouchFills)) continue
-        price = limit
-        point = (buy ? start.lt(limit) : start.gt(limit)) ? start : limit
-        liquidity = 'maker'
+        if (!taking && !limitCrossed(order.side, limit, start, to, rules.limitTouchFills)) continue
+        price = taking ? start : limit
+        point = taking ? start : (buy ? start.lt(limit) : start.gt(limit)) ? start : limit
+        liquidity = taking ? 'taker' : 'maker'
       }
 
       let qty = left
@@ -344,6 +381,7 @@ export function matchBar(
   const queue = matcher.queueOf(orders, rivals)
   matcher.legs.forEach((_, k) =>
     matcher.step(k, queue, {
+      roles: true,
       room,
       onFill: (fill, order) => {
         fills.push(fill)

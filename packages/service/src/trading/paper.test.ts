@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { createGateway } from '@katanaview/execution'
+import { createLedger, createMemoryPort, type Trade as Fill } from '@katanaview/ledger'
 import type { Quote24h } from '@katanaview/market/instruments'
+import type { RawPrint } from '@katanaview/execution/venues'
 import { createPaper } from './paper.ts'
 import type { ReplayScope } from './venues.ts'
 
@@ -117,4 +120,298 @@ describe('下一次集合竞价（#3044）', () => {
     quote(20, 20)
     expect(paper.rules.limits!(STOCK, NOW)).toEqual({ up: 22, down: 18 })
   })
+})
+
+describe('永续的标记价（#3255）：强平按它算', () => {
+  const PERP = 'BTCUSDT-PERP.BINANCE'
+  const setupMark = (ref = PERP) => {
+    let quotes: ((batch: Map<string, Quote24h>) => void) | null = null
+    let link: (up: boolean) => void = () => {}
+    let tradeLink: (up: boolean) => void = () => {}
+    let trades: (batch: { id: string; time: number; price: number; amount: number; side: 'buy' }[]) => void = () => {}
+    const stopped: string[] = []
+    let clock = NOW - 1000
+    const scope = {
+      clock: { now: () => NOW, every: () => () => {} },
+      sources: { list: () => [{ id: 'binance', venues: ['BINANCE'] }] },
+      resolve: () => ({
+        subscribeQuotes: (_: string[], onBatch: typeof quotes, onStatus: typeof link) => {
+          quotes = onBatch
+          link = onStatus
+          return () => stopped.push('quotes')
+        },
+        feed: {
+          subscribeTrades: (_: unknown, onTrades: typeof trades, onStatus: typeof link) => {
+            trades = onTrades
+            tradeLink = onStatus
+            return () => stopped.push('trades')
+          },
+        },
+      }),
+    } as unknown as ReplayScope
+    const paper = createPaper(scope, ['binance'], () => true)
+    const states: boolean[] = []
+    const seen: [price: number, mark: number | undefined, kind: 'print' | 'reference'][] = []
+    const raws: RawPrint[] = []
+    const stop = paper.feed.tape(
+      ref,
+      (batch) => {
+        raws.push(...batch)
+        seen.push(
+          ...batch.map((raw) => [raw.price, raw.mark, raw.reference ? 'reference' : 'print'] as (typeof seen)[0]),
+        )
+      },
+      (up) => states.push(up),
+    )
+    return {
+      seen,
+      raws,
+      states,
+      tradeLink: (up: boolean) => tradeLink(up),
+      stop,
+      stopped,
+      asked: () => quotes !== null,
+      mark: (markPrice?: number, markTime = (clock += 1)) =>
+        quotes!(new Map([[ref, { last: 100, markPrice, markTime } as unknown as Quote24h]])),
+      link: (up: boolean) => link(up),
+      trade: (price: number) => trades([{ id: String(price), time: NOW, price, amount: 1, side: 'buy' }]),
+    }
+  }
+
+  it('标记价带在逐笔上；没有新成交时标记价动了也推，只当参考价、不撮合；断了先留着，下一笔成交来才退回没有标记价', () => {
+    const env = setupMark()
+    env.mark(99) // 一笔成交都没有：没有价可带，先记着
+    expect(env.seen).toEqual([])
+    env.trade(100)
+    env.mark(98)
+    env.mark(98) // 没变不推
+    env.mark(undefined) // 这一批没带标记价：沿用上一个
+    env.trade(101)
+    env.link(false)
+    env.trade(102)
+    expect(env.seen).toEqual([
+      [100, 99, 'print'],
+      [100, 98, 'reference'],
+      [101, 98, 'print'],
+      [102, undefined, 'print'],
+    ])
+    env.stop()
+    expect(env.stopped.sort()).toEqual(['quotes', 'trades'])
+  })
+
+  it('成交和标记价都断了才算价停住，留着断开前的标记价；有一样还在走就没停', () => {
+    const env = setupMark()
+    env.tradeLink(true)
+    env.trade(100)
+    env.mark(98)
+    env.tradeLink(false)
+    expect(env.states.at(-1)).toBe(true)
+    env.link(false)
+    expect(env.states.at(-1)).toBe(false)
+    expect(env.seen.at(-1)).toEqual([100, 98, 'reference'])
+    env.link(true)
+    env.mark(98)
+    expect(env.states.at(-1)).toBe(true)
+    env.link(false)
+    env.tradeLink(true)
+    expect(env.states.at(-1)).toBe(true)
+  })
+
+  it('断线重连：行情里缓存着的旧标记价不算数，等新的一条到了才用', () => {
+    const env = setupMark()
+    env.trade(1000)
+    env.mark(1000, NOW - 5)
+    env.link(false)
+    env.link(true)
+    env.mark(1000, NOW - 5)
+    env.trade(990)
+    expect(env.seen.at(-1)).toEqual([990, undefined, 'print'])
+    env.mark(1000, NOW - 5)
+    expect(env.seen.at(-1)).toEqual([990, undefined, 'print'])
+    env.mark(991, NOW - 2)
+    expect(env.seen.at(-1)).toEqual([990, 991, 'reference'])
+  })
+
+  it('标记价作废以后还带着它（oldMark），新的一条到了才去掉：算可用保证金要看它', () => {
+    const env = setupMark()
+    env.trade(1000)
+    env.mark(980, NOW - 5)
+    env.link(false)
+    env.trade(1000)
+    expect(env.raws.at(-1)).toMatchObject({ price: 1000, oldMark: 980 })
+    expect(env.raws.at(-1)!.mark).toBeUndefined()
+    env.link(true)
+    env.trade(1001)
+    expect(env.raws.at(-1)).toMatchObject({ oldMark: 980 })
+    env.mark(1002, NOW - 2)
+    expect(env.raws.at(-1)).toMatchObject({ mark: 1002 })
+    expect(env.raws.at(-1)!.oldMark).toBeUndefined()
+  })
+
+  it('现货没有标记价：不订', () => {
+    const env = setupMark('BTCUSDT.BINANCE')
+    env.trade(100)
+    expect([env.asked(), env.seen]).toEqual([false, [[100, undefined, 'print']]])
+  })
+})
+
+describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）：真的行情接线接真的网关', () => {
+  const PERP = 'BTCUSDT-PERP.BINANCE'
+  const setupGateway = async () => {
+    let now = NOW
+    let ids = 0
+    let quotes: (batch: Map<string, Quote24h>) => void = () => {}
+    let markLink: (up: boolean) => void = () => {}
+    let tradeLink: (up: boolean) => void = () => {}
+    let trades: (batch: object[]) => void = () => {}
+    const scope = {
+      clock: { now: () => now, every: () => () => {} },
+      sources: { list: () => [{ id: 'binance', venues: ['BINANCE'] }] },
+      resolve: () => ({
+        subscribeQuotes: (_: string[], onBatch: typeof quotes, onStatus: typeof markLink) => {
+          quotes = onBatch
+          markLink = onStatus
+          return () => {}
+        },
+        feed: {
+          subscribeTrades: (_: unknown, onTrades: typeof trades, onStatus: typeof tradeLink) => {
+            trades = onTrades
+            tradeLink = onStatus
+            return () => {}
+          },
+        },
+      }),
+    } as unknown as ReplayScope
+    const paper = createPaper(scope, ['binance'], () => true)
+    const ledger = createLedger({
+      open: () => Promise.resolve(createMemoryPort()),
+      now: () => now,
+      newId: () => `l${++ids}`,
+    })
+    await ledger.ready
+    const gateway = createGateway({
+      ledger,
+      storage: { getItem: () => null, setItem: () => {} },
+      replay: {
+        current: () => null,
+        subscribe: () => () => {},
+        fidelity: () => 'tick',
+        tape: () => () => {},
+        bars: () => () => {},
+      },
+      paper: { feed: paper.feed, rules: paper.rules },
+      specFor: () => ({
+        ref: PERP,
+        kind: 'linear',
+        base: 'BTC',
+        quote: 'USDT',
+        tickSize: '0.1',
+        contractSize: '1',
+        qtyStep: '0.001',
+      }),
+      newId: () => `g${++ids}`,
+      wallNow: () => now,
+      riskPollMs: 0,
+    })
+    const opened = gateway.openPaperAccount({
+      name: '模拟',
+      market: 'crypto',
+      initialCash: '10000',
+      slippageBps: '0',
+    })
+    if (!opened.ok) throw new Error(JSON.stringify(opened))
+    const account = opened.id!
+    const order = (price: string) => ({
+      account,
+      instrument: PERP,
+      side: 'buy' as const,
+      type: 'limit' as const,
+      qty: '1',
+      price,
+    })
+    const env = {
+      resting: '',
+      wait: (ms: number) => (now += ms),
+      markLink: (up: boolean) => markLink(up),
+      tradeLink: (up: boolean) => tradeLink(up),
+      mark: (markPrice: number) =>
+        quotes(new Map([[PERP, { last: 95, markPrice, markTime: (now += 1) } as unknown as Quote24h]])),
+      trade: (price: number) => {
+        now += 1000
+        trades([{ id: `t${now}`, time: now, price, amount: 100, side: 'buy' }])
+      },
+      place: (price: string) => {
+        const placed = gateway.place(order(price), 'ui')
+        if (!placed.ok) throw new Error(JSON.stringify(placed))
+        return placed.id!
+      },
+      amend: (id: string, price: string) => expect(gateway.amend(id, { price }, 'ui')).toMatchObject({ ok: true }),
+      estimate: async (price: string) => {
+        const result = await gateway.margin.estimate(order(price))
+        if ('ok' in result) throw new Error(JSON.stringify(result))
+        return result
+      },
+      fills: () => ledger.queryAll({ kind: 'trades' }) as Fill[],
+    }
+    // 挂一张远单，把行情订上；最新价、标记价都是 95
+    env.resting = env.place('1')
+    env.tradeLink(true)
+    env.markLink(true)
+    env.trade(95)
+    env.mark(95)
+    return env
+  }
+  type Env = Awaited<ReturnType<typeof setupGateway>>
+
+  const cases: Record<string, (env: Env) => void> = {
+    '两路都断过，只恢复了标记价': (env) => {
+      env.tradeLink(false)
+      env.markLink(false)
+      env.wait(60_000)
+      env.markLink(true)
+      env.mark(105)
+    },
+    '逐笔断着，标记价一直在走': (env) => {
+      env.tradeLink(false)
+      for (const price of [97, 101, 105]) {
+        env.wait(3000)
+        env.mark(price)
+      }
+    },
+    '两路都重连了，第一笔成交还没来': (env) => {
+      env.tradeLink(false)
+      env.markLink(false)
+      env.wait(60_000)
+      env.markLink(true)
+      env.tradeLink(true)
+      env.mark(105)
+    },
+  }
+  for (const [name, cut] of Object.entries(cases)) {
+    it(`${name}：提交的限价单是挂单，首笔 90 按 100 成交、收挂单费，预估跟实单一样`, async () => {
+      const env = await setupGateway()
+      cut(env)
+      const guess = await env.estimate('100')
+      env.place('100')
+      env.tradeLink(true)
+      env.trade(90)
+      expect(env.fills()).toMatchObject([{ price: '100', liquidity: 'maker', fees: [{ amount: '0.02' }] }])
+      expect(guess.notional).toBe('100')
+      expect(guess.fees).toMatchObject([{ amount: '0.02' }])
+    })
+
+    it(`${name}：改价到 100 也是挂单；真成交来过以后再提交才按现在的价判`, async () => {
+      const env = await setupGateway()
+      cut(env)
+      env.amend(env.resting, '100')
+      env.tradeLink(true)
+      env.trade(90)
+      expect(env.fills()).toMatchObject([{ price: '100', liquidity: 'maker', fees: [{ amount: '0.02' }] }])
+      const guess = await env.estimate('100')
+      env.place('100')
+      env.trade(90)
+      expect(env.fills()[1]).toMatchObject({ price: '90', liquidity: 'taker', fees: [{ amount: '0.045' }] })
+      expect(guess.fees).toMatchObject([{ amount: '0.045' }])
+    })
+  }
 })

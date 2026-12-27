@@ -7,7 +7,7 @@ import { ASHARE_FEES, OKX_REGULAR_FEES } from '@katanaview/ledger'
 // （税率 0.05% 来自该公告减半前 0.1% 的惯例说法，公告正文只写减半，2026-11-14 读自 http://m.mof.gov.cn/czxw/202308/t20230827_3904226.htm，正文没写税率数字）。
 // 过户费 0.001%（0.01‰）：中国结算 2022-04-28 通知，2022-04-29 起沪深、北京市场 A 股统一按成交金额 0.01‰ 双向收取，
 // 2026-11-14 读自 https://www.cs.com.cn/gppd/gsyj/202204/t20220429_6265460.html（媒体转述，中国结算原通知没读到）。
-// 加密：OKX 普通用户费率，数值只在台账包 fee-defaults.ts 一份；模拟盘一个账户只有一个佣金率，取现货吃单 0.10%（永续 0.05% 要分品种，账户字段还装不下）。
+// 加密：现货、永续各自的挂单 / 吃单，取台账包 fee-defaults.ts 的 OKX 普通档（#3255，出处写在那里）；commissionRate 是没分档的老账户与没给档位的调用方用的单一费率。
 // A 股的数也在 fee-defaults.ts（ASHARE_FEES），上面的出处照旧。
 // 比例滑点（#3044，基点）：A 股 5 bps 取 tick-stock-panel（MIT）e86be45 backend/app/strategy/paper.py 63 行的 DEFAULT_SLIPPAGE_BPS（2026-12-24 读）；
 // 加密 0：TSP 只有 A 股，没有加密的口径，待定，挂测量票 #2400（量一下主流永续的实际滑点再定）。

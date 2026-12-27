@@ -13,7 +13,7 @@ import type {
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
-import { canon, dec, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
+import { canon, dec, liquidationDistance, type ReconcileGap, type VenuePosition } from '@katanaview/ledger'
 import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
@@ -66,6 +66,9 @@ export const identityOf = (uid: string, env: ConnectionEnv): ExchangeIdentity =>
   currency: 'USDT',
 })
 
+/** 交易所没给的那一项记 null，不编数。 */
+const reported = (value: number | null | undefined) => (value == null ? null : decimalOf(value))
+
 /** 数字写成不带指数的十进制字符串（台账只认普通十进制写法）。 */
 export function decimalOf(value: number): string {
   const text = String(value)
@@ -93,7 +96,7 @@ function inBase(metas: MetaByRef, ref: string, size: number, price: number | nul
   const meta = metas.get(ref)
   if (!meta) return null
   const base = baseAmount(meta, size, price ?? 0)
-  return size > 0 && base <= 0 ? null : base
+  return size !== 0 && !(Math.abs(base) > 0) ? null : base
 }
 
 export function reportedOrder(order: AccountOrder, metas: MetaByRef): ReportedOrder | null {
@@ -157,20 +160,37 @@ export function reportedPositions(
       unsure = true
       continue
     }
-    const size = inBase(metas, position.ref, position.size, position.avgPrice)
+    const size = inBase(metas, position.ref, position.qty, position.avgPrice)
     if (size === null) {
       unsized.push(position.ref)
       continue
     }
-    const qty = decimalOf(position.side === 'long' ? size : -size)
+    const qty = decimalOf(size)
     const avgPrice = position.avgPrice === null ? null : decimalOf(position.avgPrice)
+    const mark = reported(position.markPrice)
+    const liquidationPrice = reported(position.liquidationPrice)
     if (size !== 0)
       books.push({
         instrument: position.ref,
         mode: position.marginMode === 'isolated' ? 'isolated' : 'cross',
-        leg: hedge ? position.side : 'net',
+        leg: hedge ? (size > 0 ? 'long' : 'short') : 'net',
         qty,
         avgPrice,
+        risk: {
+          liquidationPrice,
+          marginRatio: reported(position.marginRatio),
+          margin: reported(position.margin),
+          leverage: reported(position.leverage),
+          mark,
+          // 强平价、标记价、保证金率出自同一条回报：距离在这里算好，界面照写
+          ...liquidationDistance({
+            long: size > 0,
+            mark,
+            liquidationPrice,
+            // 给了保证金率就按它定到没到线，没给才拿两个价比
+            ...(position.marginRatio == null ? {} : { reached: position.marginRatio <= 1 }),
+          }),
+        },
       })
     // 同一个合约的全仓、逐仓是两份，台账只记净数
     const same = hedge ? undefined : positions.find((item) => item.instrument === position.ref)

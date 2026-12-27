@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useEffect } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { useReplay } from '../../../connections/sources/data-sources'
 import { dec, type Dec, type Account } from '@katanaview/ledger'
@@ -40,6 +41,10 @@ export function useTrading(host: PanelHost): TradingState {
     return null
   })
   const account = execution.replayAccount() ?? null
+  // 持仓的浮动盈亏读服务的快照：看着它，推来就重画
+  const accountId = account?.id ?? null
+  useEffect(() => (accountId === null ? undefined : execution.margin.watch(accountId)), [execution, accountId])
+  useSelector(execution.store, (state) => (accountId === null ? null : state.margins[accountId]))
   const instrument = account?.replay?.instrument ?? null
   const position =
     account && instrument

@@ -441,16 +441,16 @@ module.exports = {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
-        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/service/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、模拟盘单测的共用环境（test-paper.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/service/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
       // trade-test-env.ts 是图上交易几份单测共用的测试环境（服务一侧是内存里的交易主机，前端一侧是真的执行客户端，决策记录 0029），不是产品代码，只被 .test.ts 引入；loss-limits/risk-test-env.tsx 同理，给亏损限额与风险看板的单测用。
       // 服务包的 dev/（开发 / 测试入口：场所间谍 venue-spy.ts 包 test-port.ts 的间谍）和 trading/test-support.ts（协议测试的共用工具）是测试一侧的代码；
       // dev/ 本身进不了正式入口（no-sim-in-product）。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
+          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host|test-paper)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
       },
       to: {
-        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$',
+        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host|test-paper)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$',
       },
     },
     {

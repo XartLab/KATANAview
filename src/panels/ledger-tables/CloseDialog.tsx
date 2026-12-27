@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { stoppedText } from './position-risk'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -11,8 +12,9 @@ import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
 import { FormMessage } from './FormMessage'
-import { instrumentCode, readAccounts } from './ledger-view'
+import { instrumentCode, readAccounts, readSummaries } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
+import { useMarginViews } from './use-margin-account'
 import { modeName } from './position-book'
 import { CloseOrders } from './CloseOrders'
 import { SpotSaleFields } from './SpotSaleFields'
@@ -75,6 +77,7 @@ function CloseConfirm({
   const { t } = useLingui()
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
+  const summaries = useLedgerRead(readSummaries)
   const places = useInstrumentPlaces()
   const locked = useSelector(host.execution.store, (state) => state.locked)
   const connected = useSelector(host.execution.store, (state) => state.connected)
@@ -87,6 +90,12 @@ function CloseConfirm({
   const accountMap = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts])
   // 确认的工夫仓位变了：换成现在的数，再让人点一次
   const [legs, setLegs] = useState(request.legs)
+  // 摘要里的浮动盈亏读服务的快照（client.positions）：确认框开着就一直看着
+  useMarginViews(
+    host.execution,
+    accounts.filter((account) => legs.some((leg) => leg.accountId === account.id)),
+    summaries,
+  )
   const plans = useMemo(
     () => planClose(legs, request.action, accountMap, live),
     // 回放账户开着还是结束了是读 Gateway 的现状；跟着台账与 Gateway 的版本重算。
@@ -206,6 +215,7 @@ function CloseConfirm({
         {pnl && pnlNumber && (
           <span className="kc-pb-plan-sub">
             {t`约 ${pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''}${formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)} ${pnl.currency}（估算）`}
+            {position?.stoppedAt != null && ` · ${stoppedText(position.stoppedAt)}`}
           </span>
         )}
         {!partial && cancels(plan)}

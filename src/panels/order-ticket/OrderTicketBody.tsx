@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { now as clockNow } from '../../connections/clock'
 import { useNow } from '../../ui/use-now'
 import { paperMarketFor, ticketReadOnly } from './paper-instrument'
@@ -21,6 +21,7 @@ import {
   formatPrice,
   formatQty,
   paperFeeTotal,
+  paperRatesFor,
   parseDec,
   type Account,
   type Dec,
@@ -43,6 +44,7 @@ import { FormMessage } from '../ledger-tables/FormMessage'
 import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { instrumentCode, readAccounts, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
+import { estimateLiquidation, liquidationText } from '../ledger-tables/position-risk'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import {
   describeRequest,
@@ -496,6 +498,10 @@ function OrderTicketForm({
   const priceText = (value: string) => (parseDec(value.trim()) ? formatPrice(value.trim(), pricePlaces) : value)
   const filled = (value: string) => (value.trim() === '' ? '—' : priceText(value))
 
+  /** 限价没碰到现价：挂在盘口上，按挂单收费。 */
+  const rests = (side: Side, entry: Dec | null) =>
+    type === 'limit' && entry !== null && last !== null && (side === 'buy' ? entry.lt(last) : entry.gt(last))
+
   /** 一颗按钮那一边的整张单：请求、数量、估算、计划、下不了的原因。 */
   const legOf = (side: Side) => {
     const price = entryPriceOf(side)
@@ -548,7 +554,11 @@ function OrderTicketForm({
       notional && quantity && replay
         ? feeOf(notional, quantity, replay.commissionRate, replay.commissionPerUnit)
         : notional && account.paper
-          ? paperFeeTotal(account.paper, side, notional)
+          ? paperFeeTotal(
+              paperRatesFor(account.paper, margin ? 'linear' : 'spot', rests(side, entry) ? 'maker' : 'taker'),
+              side,
+              notional,
+            )
           : null
     const plan = planOf({
       side,
@@ -637,13 +647,9 @@ function OrderTicketForm({
   const summaries = useLedgerRead(readSummaries)
   // 本机加密模拟盘按账户直接读可用保证金。数量为零或持续跳价时，按单估算可能根本没有回包。
   const paperMargin = margin && account.source === 'paper' && account.paper?.market === 'crypto'
-  const version = useSelector(host.execution.store, (state) => state.version)
-  const quoteVersion = useSelector(host.execution.store, (state) => state.quoteVersion)
-  const trigger = useMemo(
-    () => ({ version, quoteVersion, summaries, setting }),
-    [version, quoteVersion, summaries, setting],
-  )
-  const snapshot = useMarginAccount(host.execution, paperMargin && trading.connected ? account.id : null, trigger)
+  useSelector(host.execution.store, (state) => state.version)
+  useSelector(host.execution.store, (state) => state.quoteVersion)
+  const snapshot = useMarginAccount(host.execution, paperMargin ? account.id : null)
   const available = paperMargin
     ? paperMarginAvailable(account, snapshot)
     : margin
@@ -801,7 +807,9 @@ function OrderTicketForm({
         : [t`金额 ${money(leg.notional) ?? '—'}`]),
       t`可开 ${most ? formatQty(most.times(dec(contractSize)).toFixed(), qtyPlaces) : '—'}`,
       ...(setting
-        ? [t`强平 ${read.estimate?.liquidationPrice ? formatPrice(read.estimate.liquidationPrice, pricePlaces) : '—'}`]
+        ? [
+            t`强平 ${read.estimate ? liquidationText(estimateLiquidation(read.estimate, instrument, pricePlaces)) : '—'}`,
+          ]
         : []),
     ]
     return parts.join(' · ')

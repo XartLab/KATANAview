@@ -128,7 +128,7 @@ export function usePaperChart(
     setSent(null)
     setLimit(value)
   }
-  return { root, price, conflict, onPriceChange: setLimit, quoteLimit, edit, decide, submitted: dismiss }
+  return { root, fields, price, conflict, onPriceChange: setLimit, quoteLimit, edit, decide, submitted: dismiss }
 }
 
 /** 只约束新开单的提交，拖动可继续。持仓保护按触发参考价校验，与开仓成本无关。 */

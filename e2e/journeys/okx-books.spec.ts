@@ -97,7 +97,8 @@ test('OKX 全仓多 2、逐仓空 2 逐行平，现货先问卖多少', async ({
     await expect.poll(orders).toHaveLength(1)
     expect(orders()[0]).toMatchObject({ instId: swap.instId, side: 'buy', sz: '2', tdMode: 'isolated' })
     await expect(row('逐仓')).toHaveCount(0)
-    await expect(row('全仓')).toHaveCount(1)
+    // 只剩一份以后品种那一行也写「全仓 3x」（保证金 / 杠杆列）：数账户那一行
+    await expect(row('全仓').filter({ hasText: 'OKX 模拟盘' })).toHaveCount(1)
     await shot('2-isolated-closed')
   })
 

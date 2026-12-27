@@ -184,9 +184,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       ok: true,
       setting: gateway.margin.setting(p.account as string, p.instrument as string),
     }),
-    'margin.account': (p) => ({ ok: true, account: gateway.margin.account(p.account as string) }),
-    'margin.estimate': (p) => {
-      const estimate = gateway.margin.estimate(p.request as never)
+    'margin.estimate': async (p) => {
+      const estimate = await gateway.margin.estimate(p.request as never, p.margin as never)
       return 'ok' in estimate ? estimate : { ok: true, estimate }
     },
   }
@@ -364,6 +363,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
           return watchTrading(call)
         case 'risk.watch':
           return watchRisk(call)
+        case 'margin.watch':
+          return gateway.margin.watch(p.account as string, (view) => call.data([{ account: p.account, view }]))
         case 'account.quote.watch':
           return watchQuotes(p.account as string, p.instruments as string[], call)
         default:

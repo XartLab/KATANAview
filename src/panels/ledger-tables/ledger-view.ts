@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { earliest } from './position-risk'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
@@ -18,10 +19,11 @@ import {
   type PlacesOf,
   dec,
   lastPriceOf,
-  positionPnlAt,
+  valuePosition,
   rowsByBook,
   sumMoney,
   type OwnQuote,
+  type ValuationOf,
   type Prices,
   TERMINAL_ORDER_STATES,
   bracketEntryOf,
@@ -188,6 +190,8 @@ export type AccountRow = {
   closedPnl: string | null
   /** null：有仓位没有行情，算不出。 */
   openPnl: string | null
+  /** 浮动盈亏的价停在哪一刻；还在走是 null。 */
+  stoppedAt: number | null
   fees: string | null
   /** 已平净盈亏：账户币种的已平盈亏减手续费（机器人的单多，手续费常常吃掉毛利，单列一格看得见）。 */
   netPnl: string | null
@@ -214,6 +218,8 @@ export function accountRows(input: {
   prices: Prices
   /** 账户自己的行情：回放账户只能用回放到的价，不用实时价（#336）。 */
   ownQuote?: OwnQuote
+  /** 服务算好的浮动盈亏（snapshot-valuation.ts）。 */
+  valuation?: ValuationOf
   state: LedgerState
   privacy: boolean
 }): AccountRow[] {
@@ -224,7 +230,8 @@ export function accountRows(input: {
     let missing = 0
     for (const position of mine) {
       const last = lastPriceOf(input.prices, input.ownQuote, account.id, position.instrument)
-      const pnl = positionPnlAt(position, input.specs.get(position.instrument), last)
+      const known = input.valuation?.(account.id, position.instrument)
+      const pnl = valuePosition(position, input.specs.get(position.instrument), known, last).unrealized
       if (pnl) open.push(pnl)
       else missing += 1
     }
@@ -271,6 +278,7 @@ export function accountRows(input: {
           : (summary?.balance ?? '0'),
       venueBalances: account.venue?.balances ?? null,
       closedPnl: isBit ? null : inCurrency(closed, account.currency),
+      stoppedAt: earliest(mine.map((row) => input.valuation?.(account.id, row.instrument)?.priceStoppedAt ?? null)),
       openPnl: isBit || missing > 0 ? null : inCurrency(openTotals, account.currency),
       fees: isBit ? null : inCurrency(fees, account.currency),
       netPnl: isBit

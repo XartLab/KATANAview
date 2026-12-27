@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
 import {
   accountMargin,
-  afterFill,
   bracketFor,
   initialMarginOf,
   liquidationPriceOf,
@@ -331,20 +330,5 @@ describe('挂单冻结的保证金（买卖两边取大）', () => {
       orders: [order('buy', '2', '100')],
     })
     expect(out).toMatchObject({ reserved: '20', available: '980' })
-  })
-})
-
-describe('成交之后的仓位', () => {
-  it('同向加仓取加权均价', () => {
-    // (1 × 100 + 3 × 200) ÷ 4 = 175
-    expect(afterFill('1', '100', '3', '200')).toEqual({ qty: '4', entry: '175' })
-    expect(afterFill('0', null, '2', '50')).toEqual({ qty: '2', entry: '50' })
-  })
-
-  it('减仓均价不变；平掉后没有仓位；反向超过原仓位以成交价重新开', () => {
-    expect(afterFill('4', '175', '-1', '300')).toEqual({ qty: '3', entry: '175' })
-    expect(afterFill('4', '175', '-4', '300')).toEqual({ qty: '0', entry: '300' })
-    expect(afterFill('4', '175', '-6', '300')).toEqual({ qty: '-2', entry: '300' })
-    expect(afterFill('-4', '175', '6', '100')).toEqual({ qty: '2', entry: '100' })
   })
 })

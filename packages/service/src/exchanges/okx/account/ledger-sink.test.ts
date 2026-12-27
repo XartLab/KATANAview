@@ -2,6 +2,7 @@
 import type { AccountFill, AccountOrder, AccountPosition } from '@katanaview/market/wire/account'
 import { describe, expect, it } from 'vite-plus/test'
 import type { OkxMeta } from '../mapping.ts'
+import { toPosition } from './mapping.ts'
 import { reportedBalances, reportedFill, reportedOrder, reportedPositions } from './ledger-sink.ts'
 
 // 台账一律存基础币数量（与回放一致）：永续的张数用 mapping.ts 的 baseAmount 换算，不另写一套。
@@ -56,19 +57,38 @@ const fill = (patch: Partial<AccountFill> = {}): AccountFill =>
     ...patch,
   }) as AccountFill
 const position = (patch: Partial<AccountPosition> = {}): AccountPosition =>
-  ({ id: 'P-1', ref: PERP, side: 'long', size: 3, avgPrice: 60000, ...patch }) as AccountPosition
+  ({ id: 'P-1', ref: PERP, qty: 3, avgPrice: 60000, ...patch }) as AccountPosition
 
 describe('OKX 账户回报：数量换成基础币', () => {
   it('BTC-USDT-SWAP 面值 0.01：3 张 = 0.03 BTC（持仓、成交、委托都一样；空仓带负号）', () => {
     const of = (patch: Partial<AccountPosition>) =>
       reportedPositions({ positions: [position(patch)] } as never, metas).positions
-    expect([of({}), of({ side: 'short' })]).toMatchObject([[{ qty: '0.03' }], [{ qty: '-0.03' }]])
+    expect([of({}), of({ qty: -3 })]).toMatchObject([[{ qty: '0.03' }], [{ qty: '-0.03' }]])
     // 同一个合约的全仓、逐仓：台账只记净数，写明是两份
     expect(
-      reportedPositions({ positions: [position({ size: 5 }), position({ id: 'P-2', side: 'short' })] } as never, metas),
+      reportedPositions({ positions: [position({ qty: 5 }), position({ id: 'P-2', qty: -3 })] } as never, metas),
     ).toMatchObject({ positions: [{ qty: '0.02', split: true }], unsized: [] })
     expect(reportedFill(fill(), metas)).toMatchObject({ qty: '0.03', price: '60000' })
     expect(reportedOrder(order(), metas)).toMatchObject({ qty: '0.03', filledQty: '0.01', price: '60000' })
+  })
+
+  it('交易所给的强平价、保证金率、保证金、杠杆原样进台账，没给的是 null', () => {
+    const books = (patch: Partial<AccountPosition>) =>
+      reportedPositions({ positions: [position({ marginMode: 'cross', ...patch })] } as never, metas).books
+    expect(books({ liquidationPrice: 61044.2, marginRatio: 12.5, margin: 32, leverage: 20 })).toMatchObject([
+      { mode: 'cross', risk: { liquidationPrice: '61044.2', marginRatio: '12.5', margin: '32', leverage: '20' } },
+    ])
+    expect(books({ liquidationPrice: null, marginRatio: null, margin: null, leverage: null })).toMatchObject([
+      { risk: { liquidationPrice: null, marginRatio: null, margin: null, leverage: null } },
+    ])
+    // 强平距离按交易所自己的标记价算：100 对 99 差 1%，行情最新价 112 不参与
+    expect(books({ markPrice: 100, liquidationPrice: 99, marginRatio: 1.4 })).toMatchObject([
+      { risk: { mark: '100', distancePercent: '1', distanceGap: '1', level: 'danger' } },
+    ])
+    // 保证金率跌到 100%：就是到线了，没返回强平价也一样
+    expect(books({ markPrice: 100, liquidationPrice: null, marginRatio: 1 })).toMatchObject([
+      { risk: { distancePercent: '0', level: 'reached' } },
+    ])
   })
 
   it('现货数量本来就是基础币，不再乘面值；反向合约 张数 × 面值 ÷ 价格', () => {
@@ -86,6 +106,52 @@ describe('OKX 账户回报：数量换成基础币', () => {
     const report = (ref: string | null) => reportedPositions({ positions: [position({ ref })] } as never, metas)
     expect(report('XYZ.OKX')).toEqual({ positions: [], books: [], unsized: ['XYZ.OKX'] })
     expect(report(null)).toEqual({ positions: [], books: [], unsized: [], positionsUnsure: true })
+  })
+})
+
+describe('OKX 仓位的方向：单向 / 双向 × 多 / 空 × 全仓 / 逐仓', () => {
+  const cases = (['net_mode', 'long_short_mode'] as const).flatMap((mode) =>
+    ([1, -1] as const).flatMap((sign) => (['cross', 'isolated'] as const).map((mgnMode) => ({ mode, sign, mgnMode }))),
+  )
+  it.each(cases)('$mode 方向 $sign $mgnMode：数量带方向，强平距离在对的一侧', ({ mode, sign, mgnMode }) => {
+    const hedge = mode === 'long_short_mode'
+    const side = sign > 0 ? 'long' : 'short'
+    const books = (over: Record<string, string> = {}) =>
+      reportedPositions(
+        {
+          config: { positionMode: mode },
+          positions: [
+            toPosition({
+              posId: 'P-1',
+              instId: 'BTC-USDT-SWAP',
+              instType: 'SWAP',
+              // 双向持仓的空仓 pos 是正数，单向的是负数
+              posSide: hedge ? side : 'net',
+              pos: hedge ? '3' : String(3 * sign),
+              avgPx: '100',
+              markPx: '100',
+              upl: '0',
+              liqPx: sign > 0 ? '80' : '120',
+              mgnRatio: '4',
+              lever: '10',
+              mgnMode,
+              uTime: '1',
+              ...over,
+            }),
+          ],
+        } as never,
+        metas,
+      ).books
+    expect(books()).toMatchObject([
+      {
+        qty: sign > 0 ? '0.03' : '-0.03',
+        leg: hedge ? side : 'net',
+        mode: mgnMode,
+        risk: { distancePercent: '20', distanceGap: '20', level: 'none' },
+      },
+    ])
+    expect(books({ markPx: sign > 0 ? '79' : '121', mgnRatio: '' })).toMatchObject([{ risk: { level: 'reached' } }])
+    expect(books({ mgnRatio: '1' })).toMatchObject([{ risk: { level: 'reached' } }])
   })
 })
 

@@ -304,7 +304,7 @@ describe('比例滑点与改费率', () => {
     expect(env.trades()[0]).toMatchObject({ price: '11', pricing: { basis: 'last', raw: '10.95', slippageBps: '100' } })
     env.gateway.place({ account, instrument: STOCK, side: 'buy', type: 'limit', qty: '100', price: '10.5' }, 'ui')
     env.print(STOCK, 10.4, cn('2026-12-22T10:00:03'))
-    expect(env.trades()[1]).toMatchObject({ price: '10.4', pricing: { basis: 'limit', raw: '10.4' } })
+    expect(env.trades()[1]).toMatchObject({ price: '10.5', pricing: { basis: 'limit', raw: '10.5' } })
 
     expect(env.gateway.updatePaperSettings(account, { slippageBps: '201' }).ok).toBe(false)
     const changed = env.gateway.updatePaperSettings(account, { slippageBps: '0', commissionRate: '0.0003' })

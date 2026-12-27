@@ -18,7 +18,8 @@ import {
   type SpotSale,
   type LedgerWatchItem,
   type MarginChangeInput,
-  type MarginAccountResult as WireMarginAccountResult,
+  type AccountMarginView,
+  type MarginWatchItem,
   type MarginEstimateResult as WireMarginEstimateResult,
   type MarginSettingResult as WireMarginSettingResult,
   type OrderRequestInput,
@@ -78,7 +79,6 @@ export type RiskView = Translated<WireRiskView>
 export type RiskProbeResult = Translated<WireRiskProbeResult>
 export type MarginSettingResult = Translated<WireMarginSettingResult>
 export type MarginEstimateResult = Translated<WireMarginEstimateResult>
-export type MarginAccountResult = Translated<WireMarginAccountResult>
 export type LimitUpState = Translated<WireLimitUpState>
 export type LimitUpReviewResult = Translated<WireLimitUpReviewResult>
 export type LimitUpConfirmResult = Translated<WireLimitUpConfirmResult>
@@ -102,6 +102,14 @@ export type CloseWhat = { books?: CloseBook[]; spot?: SpotSale }
 export type FlattenResult = ExecutionResult & { legs?: FlattenLeg[] }
 
 /** 一个账户在一个品种上的持仓，连最新价和浮动盈亏；从台账（本机与镜像）和账户自己的行情算出来，保证金读数不在这里（见 margin.setting）。 */
+/** 一份快照停在 at：已经停着的照它原来停的那一刻。 */
+const stoppedView = (view: AccountMarginView, at: number): AccountMarginView => ({
+  ...view,
+  priceStoppedAt: view.priceStoppedAt ?? at,
+  positions: view.positions.map((row) => ({ ...row, priceStoppedAt: row.priceStoppedAt ?? at })),
+  holdings: view.holdings.map((row) => ({ ...row, priceStoppedAt: row.priceStoppedAt ?? at })),
+})
+
 export type PositionView = {
   accountId: string
   instrument: string
@@ -116,6 +124,8 @@ export type PositionView = {
   /** 回放到的最新价；没有就是 null，浮动盈亏也是 null（不猜）。 */
   last: string | null
   unrealized: Money | null
+  /** 浮动盈亏按的价停在哪一刻；还在走是 null。 */
+  stoppedAt: number | null
 }
 
 export type ExecutionState = {
@@ -149,6 +159,8 @@ export type ExecutionState = {
   venues: TradingState['venues']
   /** 每个账户的风控读数（risk.watch）。 */
   risks: Record<string, RiskView>
+  /** 有人在看的账户的保证金快照（margin.watch）；null 是服务没有这个账户，没有这一键是还没收到、或断线了。 */
+  margins: Readonly<Record<string, AccountMarginView | null>>
 }
 
 const initial = (): ExecutionState => ({
@@ -171,6 +183,7 @@ const initial = (): ExecutionState => ({
   unsentStops: [],
   venues: [],
   risks: {},
+  margins: {},
 })
 
 export type ExecutionHints = {
@@ -228,7 +241,6 @@ type Written = Exclude<
   | 'risk.probe'
   | 'margin.setting'
   | 'margin.estimate'
-  | 'margin.account'
   | 'limitup.scan'
   | 'limitup.review'
 >
@@ -256,7 +268,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   /** 一条一直开着的订阅：链路在就开，断了等回来再开；服务把它关了（拒绝、出错）就停在那里，等下次链路回来。 */
   function keepOpen(
-    op: 'trading.watch' | 'risk.watch' | 'ledger.watch' | 'account.quote.watch' | 'limitup.watch',
+    op: 'trading.watch' | 'risk.watch' | 'margin.watch' | 'ledger.watch' | 'account.quote.watch' | 'limitup.watch',
     params: () => unknown,
     onData: (items: unknown[]) => void,
     onDown: () => void,
@@ -555,13 +567,60 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       send('risk.probe', { account: accountId, limit }) as Promise<RiskProbeResult | ExecutionResult>,
   }
 
+  // 一个账户只订一条，谁都不看了才退。快照跟着价跳，只写 margins、不加 version，免得每一跳整个面板都重算
+  const marginStreams = new Map<string, { users: number; stream: Stream }>()
+  const setMargin = (accountId: string, view?: AccountMarginView | null) =>
+    store.setState((state) => {
+      const { [accountId]: _old, ...rest } = state.margins
+      return { ...state, margins: view === undefined ? rest : { ...rest, [accountId]: view } }
+    })
+  /** 服务断开、没人看了以后留着的最后一份：写明停在哪一刻。从来没收到过的没有。 */
+  const lastMargins = new Map<string, AccountMarginView | null>()
+  const keepLast = (accountId: string) => {
+    const view = store.state.margins[accountId]
+    if (view !== undefined) lastMargins.set(accountId, view && stoppedView(view, Date.now()))
+  }
+  function watchMargin(accountId: string): () => void {
+    const entry = marginStreams.get(accountId) ?? {
+      users: 0,
+      stream: keepOpen(
+        'margin.watch',
+        () => ({ account: accountId }),
+        (items) => setMargin(accountId, (items as MarginWatchItem[]).at(-1)!.view),
+        // 断了：最后的数留着，写明停在哪一刻
+        () => {
+          keepLast(accountId)
+          setMargin(accountId, lastMargins.get(accountId))
+        },
+      ),
+    }
+    entry.users += 1
+    // 断着的时候又打开一处：先给留着的那一份
+    if (entry.users === 1 && link.state() !== 'up') setMargin(accountId, lastMargins.get(accountId))
+    marginStreams.set(accountId, entry)
+    let left = false
+    return () => {
+      if (left) return
+      left = true
+      entry.users -= 1
+      if (entry.users > 0) return
+      entry.stream.stop()
+      marginStreams.delete(accountId)
+      keepLast(accountId)
+      setMargin(accountId)
+    }
+  }
+
   const margin = {
     setting: (accountId: string, instrument: string) =>
       send('margin.setting', { account: accountId, instrument }) as Promise<MarginSettingResult | ExecutionResult>,
-    estimate: (orderRequest: OrderRequest) =>
-      send('margin.estimate', { request: orderRequest }) as Promise<MarginEstimateResult | ExecutionResult>,
-    account: (accountId: string) =>
-      send('margin.account', { account: accountId }) as Promise<MarginAccountResult | ExecutionResult>,
+    /** draft：票据里选了、还没存进账户的模式与杠杆。 */
+    estimate: (orderRequest: OrderRequest, draft?: { mode: 'cross' | 'isolated'; leverage: number }) =>
+      send('margin.estimate', { request: orderRequest, ...(draft ? { margin: draft } : {}) }) as Promise<
+        MarginEstimateResult | ExecutionResult
+      >,
+    /** 开始看一个账户的快照：推来的在 store 的 margins 里。 */
+    watch: watchMargin,
   }
 
   /** 打板（#2453）：规则选票、写草稿、人确认才下，只进本机 A 股模拟账户。confirm 只由面板确认框里的按钮调。 */
@@ -606,6 +665,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       ledger.derive().positions(accountId),
     ).map((row) => {
       const last = ownQuote(row.accountId, row.instrument) ?? null
+      // 正在看快照的账户照快照写，跟账户条、仓位表同一个数；没在看的才按自己的行情算
+      const view = store.state.margins[row.accountId]
+      const held = view?.holdings.find((item) => item.ref === row.instrument)
       return {
         accountId: row.accountId,
         instrument: row.instrument,
@@ -616,7 +678,12 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         realizedPnl: row.realizedPnl,
         fees: row.fees,
         last,
-        unrealized: ledger.derive().unrealized(row.accountId, row.instrument, last),
+        stoppedAt: held?.priceStoppedAt ?? null,
+        unrealized: view
+          ? held && held.qty === row.qty && held.avgPrice === row.avgPrice
+            ? held.unrealized
+            : ledger.derive().unrealized(row.accountId, row.instrument, held?.mark ?? null)
+          : ledger.derive().unrealized(row.accountId, row.instrument, last),
       }
     })
 

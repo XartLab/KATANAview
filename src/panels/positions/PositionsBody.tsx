@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { earliest, stoppedText } from '../ledger-tables/position-risk'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -13,7 +14,9 @@ import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { sign } from '../ledger-tables/ledger-view'
+import { readSummaries, sign } from '../ledger-tables/ledger-view'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { useMarginViews } from '../ledger-tables/use-margin-account'
 import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,
@@ -54,13 +57,28 @@ import { usePositionBookInput } from '../ledger-tables/use-book-input'
 
 const columnIds = positionColumns.map((column) => column.id)
 
-function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: boolean }) {
+function Foot({
+  totals,
+  view,
+  hint,
+  stopped,
+}: {
+  totals: BookTotals
+  view: string
+  hint: boolean
+  stopped: string | null
+}) {
   const { t } = useLingui()
   // 一个都算不出来写「—」，不写 0
   const money = (list: BookTotals['openPnl']) => moneyText(list.length > 0 ? list : null, true)
   const pnl = totals.openPnl[0]
   return (
     <div className="kc-pb-foot">
+      {stopped && (
+        <span className="kc-lt-strip-stopped" role="status" data-slot="price-stopped">
+          {stopped}
+        </span>
+      )}
       <span>{t`${plural(totals.instruments, { other: '# 品种' })} · ${plural(totals.rows, { other: '# 行' })}`}</span>
       <span>{t`视角 ${view}`}</span>
       <span className="kc-pb-sum">
@@ -116,7 +134,10 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   useSelector(host.execution.store, (state) => state.version)
   const replayId = host.execution.replayAccount()?.id ?? null
   const view = bookView(ctx.settings.view)
-  const tree = useMemo(() => buildBook(input, view), [input, view])
+  const summaries = useLedgerRead(readSummaries)
+  const margins = useMarginViews(host.execution, input.accounts, summaries)
+  const stopped = stoppedText(earliest([...margins.values()].map((view) => view?.priceStoppedAt ?? null)))
+  const tree = useMemo(() => buildBook(input, view, margins), [input, view, margins])
 
   // 展开状态只记用户点过的分组，换视角就清空（默认值跟着视角走）。由视角推导的状态在渲染时调整。
   const [picked, setPicked] = useState<{ view: string; open: ReadonlyMap<string, boolean> }>({
@@ -388,7 +409,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               extrasFirst
               menuTail={foldEntries}
               panelMenu={() => blankEntries(ctx)}
-              foot={<Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} />}
+              foot={
+                <Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} stopped={stopped} />
+              }
             />
           </CloseControlsContext.Provider>
         </>

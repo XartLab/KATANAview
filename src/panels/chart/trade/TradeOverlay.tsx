@@ -7,7 +7,11 @@ import type { ExecutionResult } from '../../../execution/client'
 import type { PanelContext } from '../../kit/types'
 import { useReplay } from '../../../connections/sources/data-sources'
 import { replayFollows } from '../../../connections/sources/replay'
-import { readAccounts, readPositions, readSpecs } from '../../ledger-tables/ledger-view'
+import { positionRisk } from '../../ledger-tables/position-risk'
+import { snapshotValuation } from '../../ledger-tables/snapshot-valuation'
+import { useMarginViews } from '../../ledger-tables/use-margin-account'
+import { PositionHover } from './PositionHover'
+import { readAccounts, readPositions, readSpecs, readSummaries } from '../../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead, usePrices } from '../../ledger-tables/use-ledger'
 import { useRescaled } from '../appearance/adjust-mode'
 import { clearFocusedTrip, useFocusedTrip } from './focused-trip'
@@ -74,6 +78,7 @@ export function TradeOverlay({
   const following = replayFollows(replay, chartId)
   const accounts = useLedgerRead(readAccounts)
   const allSpecs = useLedgerRead(readSpecs)
+  const summaries = useLedgerRead(readSummaries)
   const positionRows = useLedgerRead(readPositions)
   const instrumentSpec = allSpecs.get(symbol)
   const resolved = useResolvedSymbol(symbol, chartId)
@@ -192,11 +197,19 @@ export function TradeOverlay({
     : accountPlan
   // 后复权时图上的坐标不是成交价：委托线、持仓线都不能拖（拖到的价差着一个复权因子，#460 审查）
   const rescaled = useRescaled(ctx)
+  // 仓位线上的浮动盈亏、停在线上写出的强平价与保证金：跟账户页、仓位簿同一份读数
+  const lineRows = scope ? (heldRow ? [heldRow] : []) : readOnly
+  const lineAccounts = accounts.filter((account) => lineRows.some((row) => row.accountId === account.id))
+  const margins = useMarginViews(host.execution, lineAccounts, summaries)
+  const valuation = snapshotValuation(lineAccounts, summaries, margins)
+  const valueOf = (row: (typeof lineRows)[number]) => valuation(row.accountId, row.instrument)
   // 平时：只读持仓线在前，只读委托线压在上面
   const planned: TradeLineSpec[] = scope
     ? planTradeLines(
         orders,
-        showPosition ? heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last) : null,
+        showPosition
+          ? heldRow && positionInput(heldRow, positionUnit, instrumentSpec, trading.last, valueOf(heldRow))
+          : null,
         symbol,
         {
           ...options,
@@ -209,27 +222,45 @@ export function TradeOverlay({
       )
     : [
         ...(showPosition ? readOnly : []).flatMap((row) => {
-          const line = positionLine(positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null), {
-            // 全仓、逐仓各一条线；能点的是第一条，另一条到仓位表里平
-            id: row === liveRow ? POSITION_LINE : readOnlyLineId(row),
-            editable: row === liveRow,
-            dragOut: row === paperRow && canPullPaper(idle?.lines ?? [], row.qty),
-            hasTakeProfit:
-              idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'takeProfit') ?? false,
-            hasStopLoss:
-              idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'stopLoss') ?? false,
-            reverseButton: options.reverseButton,
-            qtyPlaces: places.qty,
-            look,
-            badge:
-              accounts.find((item) => item.id === row.accountId)?.source === 'paper'
-                ? t`模拟`
-                : bookTag(row, readOnly.length > 1) || undefined,
-          })
+          const line = positionLine(
+            positionInput(row, positionUnit, instrumentSpec, livePrices.get(symbol) ?? null, valueOf(row)),
+            {
+              // 全仓、逐仓各一条线；能点的是第一条，另一条到仓位表里平
+              id: row === liveRow ? POSITION_LINE : readOnlyLineId(row),
+              editable: row === liveRow,
+              dragOut: row === paperRow && canPullPaper(idle?.lines ?? [], row.qty),
+              hasTakeProfit:
+                idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'takeProfit') ?? false,
+              hasStopLoss:
+                idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'stopLoss') ?? false,
+              reverseButton: options.reverseButton,
+              qtyPlaces: places.qty,
+              look,
+              badge:
+                accounts.find((item) => item.id === row.accountId)?.source === 'paper'
+                  ? t`模拟`
+                  : bookTag(row, readOnly.length > 1) || undefined,
+            },
+          )
           return line ? [line] : []
         }),
         ...(idle?.lines ?? []),
       ]
+  const lineRisks = new Map(
+    lineRows.map((row) => [
+      scope || row === liveRow ? POSITION_LINE : readOnlyLineId(row),
+      positionRisk({
+        account: accounts.find((account) => account.id === row.accountId),
+        instrument: symbol,
+        kind: instrumentSpec?.kind,
+        leg: row.leg,
+        mode: row.mode,
+        qty: row.qty,
+        pricePlaces: places.price,
+        margin: margins.get(row.accountId),
+      }),
+    ]),
+  )
   const step = tradeStep(resolved.state === 'ready' ? resolved.instrument : null, instrumentSpec?.tickSize)
   const frozen = managed || rescaled || step === undefined
   const specs = pinTradeLines(planned, frozen).map((item) => (step === undefined ? item : { ...item, step }))
@@ -375,6 +406,7 @@ export function TradeOverlay({
   ])
   return (
     <>
+      <PositionHover api={api} lines={lineRisks} />
       {api && <TradeReview api={api} ctx={ctx} trips={tripList} legend={legend} />}
       <OrderLayer
         key={identity}

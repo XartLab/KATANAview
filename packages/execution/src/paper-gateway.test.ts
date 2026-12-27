@@ -262,7 +262,7 @@ describe('模拟盘分档保护', () => {
       expect(env.active().find((o) => o.price === first)).toMatchObject({
         state: 'partial',
         filledQty: '0.4',
-        avgPrice: String(touch),
+        avgPrice: first,
       })
       expect(env.active().find((o) => o.stopPrice === stop)?.qty).toBe('0.6')
       expect(another()).toEqual(untouched)
@@ -886,7 +886,7 @@ describe('加密模拟盘', () => {
     expect(env.trades()).toHaveLength(1)
     env.print(COIN, 111)
     expect(env.trades()).toHaveLength(2)
-    expect(env.trades()[1]).toMatchObject({ side: 'sell', price: '111' })
+    expect(env.trades()[1]).toMatchObject({ side: 'sell', price: '110', liquidity: 'maker' })
 
     expect(
       env.gateway.place({ account: id, instrument: COIN, side: 'buy', type: 'stop', qty: '1', stopPrice: '120' }, 'ui'),
@@ -901,7 +901,7 @@ describe('加密模拟盘', () => {
     })
     env.print(COIN, 131)
     expect(env.trades()).toHaveLength(4)
-    expect(env.trades()[3]).toMatchObject({ side: 'sell', price: '131' })
+    expect(env.trades()[3]).toMatchObject({ side: 'sell', price: '130' })
     expect(env.orders().filter((order) => order.state === 'working')).toHaveLength(0)
   })
 

@@ -198,7 +198,6 @@ export type EstopResult =
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
 export type MarginSettingResult = { ok: true; setting: MarginSettingView | null } | Rejected
 export type MarginEstimateResult = { ok: true; estimate: MarginEstimate } | Rejected
-export type MarginAccountResult = { ok: true; account: AccountMarginView | null } | Rejected
 
 // ---- 参数 ----
 
@@ -290,6 +289,14 @@ export const replayAccountInputSchema = z
 
 export type ReplayAccountInput = z.input<typeof replayAccountInputSchema>
 
+/** 现货 / 永续 × 挂单 / 吃单的佣金率（#3255）。 */
+const paperFees = z
+  .object({
+    spot: z.object({ maker: decimal, taker: decimal }).strict(),
+    perp: z.object({ maker: decimal, taker: decimal }).strict(),
+  })
+  .strict()
+
 /** 开模拟盘账户（#1108）：费率不给用默认（execution 的 PAPER_DEFAULTS）。 */
 export const paperAccountInputSchema = z
   .object({
@@ -303,6 +310,7 @@ export const paperAccountInputSchema = z
     transferRate: decimal.optional(),
     /** 比例滑点，基点（#3044）；上下限由网关按 TSP 口径校验。 */
     slippageBps: decimal.optional(),
+    fees: paperFees.optional(),
   })
   .strict()
 
@@ -316,6 +324,7 @@ export const paperSettingsInputSchema = z
     stampRate: decimal.optional(),
     transferRate: decimal.optional(),
     slippageBps: decimal.optional(),
+    fees: paperFees.optional(),
   })
   .strict()
 
@@ -505,9 +514,21 @@ export const TRADING_OPS = {
   'risk.probe': { kind: 'request', roles: UI, params: z.object({ account, limit: limitSchema }).strict() },
   // 永续合约的杠杆、保证金模式与规则 / 下单前的保证金预估：只读，下单面板的估算块读（0029 没列，PR3 补，见 PR3 落地记录）。
   'margin.setting': { kind: 'request', roles: UI, params: z.object({ account, instrument }).strict() },
-  'margin.estimate': { kind: 'request', roles: UI, params: z.object({ request: orderRequestSchema }).strict() },
+  // margin：票据里选了、还没存进账户的模式与杠杆，照它估
+  'margin.estimate': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        request: orderRequestSchema,
+        margin: z
+          .object({ mode: z.enum(['cross', 'isolated']), leverage: z.number().int().min(1).max(1000) })
+          .strict()
+          .optional(),
+      })
+      .strict(),
+  },
   // 账户的保证金读数（余额、权益、占用、可用、维持保证金）：台账面板顶上的账户条读；没有场所的账户（手工、导入）回 null。
-  'margin.account': { kind: 'request', roles: UI, params: z.object({ account }).strict() },
   'ledger.annotate': {
     kind: 'request',
     roles: UI,
@@ -565,6 +586,7 @@ export const TRADING_OPS = {
   },
   'trading.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
   'risk.watch': { kind: 'stream', roles: UI, params: z.object({}).strict() },
+  'margin.watch': { kind: 'stream', roles: UI, params: z.object({ account }).strict() },
   'account.quote.watch': {
     kind: 'stream',
     roles: UI,
@@ -699,13 +721,20 @@ export type MarginSettingView = {
   brackets: readonly MaintenanceBracketView[]
 }
 
-/** 下单前的保证金预估。 */
+/** 强平价的说明：never 价格跌到 0 也不到线；reached 权益已经不够维持保证金；noPrice 有仓位缺现价；noFunds 账户没记过资金。 */
+export type LiquidationReasonName = 'never' | 'reached' | 'noPrice' | 'noFunds'
+
+/** 离强平线多近：10% 以内 warn、5% 以内 danger、reached 已经到了。 */
+export type LiquidationLevelName = 'none' | 'warn' | 'danger' | 'reached'
+
+/** 下单前的保证金预估：服务在账户副本上真撮合一遍，after 是成交以后的整份快照。 */
 export type MarginEstimate = {
   notional: string
   initialMargin: string
+  fees: { currency: string; amount: string }[]
   availableBefore: string | null
-  availableAfter: string | null
-  liquidationPrice: string | null
+  /** 交易所账户是 null：它的强平由交易所算。 */
+  after: AccountMarginView | null
 }
 
 /** 账户的保证金读数；金额是账户币种的十进制串，算不出（缺最新价、没记过资金）是 null。 */
@@ -713,15 +742,71 @@ export type AccountMarginView = {
   accountId: string
   currency: string
   balance: string | null
+  /** 余额加全部仓位的浮动盈亏，现货按市值算在内。 */
   equity: string | null
+  /** 合约可抵押权益：当保证金用的钱 + 合约浮动盈亏；现货的浮盈只算进 equity。 */
+  collateral: string | null
+  /** 保证金占用率、余量（1 是 100%）与到没到强平线：都由服务给，界面只显示。余量是 null 而 reached 为真：押着的已经亏光。 */
+  usage: string | null
+  buffer: string | null
+  reached: boolean
+  /** 当保证金用的钱：余额减去花在现货上的（别的币不当保证金，照 OKX 合约模式）。 */
+  marginFunds: string | null
   crossMargin: string | null
   isolatedMargin: string | null
   reserved: string | null
   available: string | null
+  /** 全部仓位的维持保证金之和。 */
   maintenance: string | null
+  /** 全部持仓（含现货、股票）的浮动盈亏之和：权益 = 余额 + 它。界面各处的权益、浮动盈亏都读这一份，不自己算。 */
   unrealized: string | null
   missingPrice: string[]
   fundsKnown: boolean
+  /** 模拟盘买现货真能花的钱，跟下单时核资金同一个数：合约押着的、现货占着的、挂单冻结的都扣了；不是模拟盘是 null。 */
+  spotAvailable: string | null
+  /** 逐份仓位的强平价与保证金：账户页、仓位簿、图上的仓位线都读这一份。 */
+  positions: AccountPositionMargin[]
+  /** 手里的每一样（永续、现货、股票）的浮动盈亏。 */
+  holdings: AccountHolding[]
+  /** 行情断开、有价停住了：最早停的那一刻；都在走是 null。 */
+  priceStoppedAt: number | null
+}
+
+export type AccountHolding = {
+  ref: string
+  /** 这一行算的是哪一笔仓位（有符号数量、均价）：跟台账对不上（刚反手、刚加减仓）时不能照抄盈亏。 */
+  qty: string
+  avgPrice: string | null
+  /** 算浮动盈亏用的价；还没有价是 null。 */
+  mark: string | null
+  markSource: 'mark' | 'last' | null
+  unrealized: { amount: string; currency: string } | null
+  priceStoppedAt: number | null
+}
+
+export type AccountPositionMargin = {
+  ref: string
+  qty: string
+  mark: string | null
+  /** 行情断开：这份仓位的价停在哪一刻；还在走是 null。 */
+  priceStoppedAt: number | null
+  mode: MarginModeName
+  leverage: number
+  notional: string | null
+  initialMargin: string | null
+  maintenanceMargin: string | null
+  liquidationPrice: string | null
+  liquidationReason: LiquidationReasonName | null
+  /** mark 是标记价还是最新价（行情里没有标记价）。 */
+  markSource: 'mark' | 'last' | null
+  /** 离强平价还有百分之几（"8.21"）、差多少钱；到了或过了是 0。 */
+  distancePercent: string | null
+  distanceGap: string | null
+  level: LiquidationLevelName
+  /** 能动用的权益 ÷ 维持保证金，1 就是 100%，跌到 1 到强平线（同 OKX mgnRatio）。 */
+  marginRatio: string | null
+  /** 同账户还有几个别的全仓仓位；大于 0 时强平价按它们价格不变算。 */
+  crossPeers: number
 }
 
 /** trading.watch 里「待核实」的订单：发出去以后没收到场所的回话，不自动重发。 */
@@ -776,6 +861,9 @@ export type TradingWatchItem =
 
 /** risk.watch 推的元素：一个账户的风控读数（限额、使用度、越限锁、待生效的放宽、触发历史），由服务算好。 */
 export type RiskWatchItem = { account: string; view: RiskView }
+
+/** margin.watch 推的元素：这个账户整份保证金快照，任何一个仓位的价、成交、余额变了就重推一份；没有这个账户是 null。 */
+export type MarginWatchItem = { account: string; view: AccountMarginView | null }
 
 /** account.quote.watch 推的元素：[品种, 账户自己的最新价]；回放账户只给回放到的最新价，没有是 null。 */
 export type QuoteWatchItem = [instrument: string, price: string | null]

@@ -108,7 +108,7 @@ describe('成交', () => {
 })
 
 describe('仓位与余额', () => {
-  it('净仓位的方向看 pos 的正负，双向持仓看 posSide；大小取绝对值', () => {
+  it('净仓位的方向看 pos 的正负，双向持仓看 posSide；都归成带正负的数量', () => {
     const base = {
       posId: 'p',
       instId: 'BTC-USDT-SWAP',
@@ -122,13 +122,41 @@ describe('仓位与余额', () => {
       uTime: '1',
     }
     expect(toPosition({ ...base, posSide: 'net', pos: '-4' })).toMatchObject({
-      side: 'short',
-      size: 4,
+      qty: -4,
       liquidationPrice: null,
     })
-    expect(toPosition({ ...base, posSide: 'net', pos: '4' })).toMatchObject({ side: 'long', size: 4 })
-    expect(toPosition({ ...base, posSide: 'short', pos: '4' })).toMatchObject({ side: 'short', size: 4 })
+    expect(toPosition({ ...base, posSide: 'net', pos: '4' })).toMatchObject({ qty: 4 })
+    expect(toPosition({ ...base, posSide: 'short', pos: '4' })).toMatchObject({ qty: -4 })
     expect(toPosition({ ...base, posSide: 'net', pos: 'x' })).toBeNull()
+  })
+
+  it('强平价、保证金率、保证金、杠杆照 OKX 给的：全仓取 imr，逐仓取 margin；空串是没给', () => {
+    const raw = {
+      posId: 'p',
+      instId: 'BTC-USDT-SWAP',
+      instType: 'SWAP',
+      posSide: 'net',
+      pos: '4',
+      avgPx: '64000',
+      markPx: '64000',
+      upl: '0',
+      liqPx: '61044.2',
+      lever: '20',
+      mgnRatio: '12.5',
+      uTime: '1',
+    }
+    expect(toPosition({ ...raw, mgnMode: 'cross', imr: '32', margin: '' })).toMatchObject({
+      liquidationPrice: 61044.2,
+      leverage: 20,
+      marginRatio: 12.5,
+      margin: 32,
+    })
+    expect(toPosition({ ...raw, mgnMode: 'isolated', imr: '', margin: '31.5' })).toMatchObject({ margin: 31.5 })
+    expect(toPosition({ ...raw, mgnMode: 'cross', liqPx: '', mgnRatio: '', imr: '' })).toMatchObject({
+      liquidationPrice: null,
+      marginRatio: null,
+      margin: null,
+    })
   })
 
   it('余额按币种，没有数字的币种丢掉', () => {
