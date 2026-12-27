@@ -1036,16 +1036,24 @@ export const suggestedCaps = (preview: Pick<EnginePreview, 'equity' | 'suggested
 
 /** 账户总回撤闸眼下在不在：它是总上限，实例的回撤线是第二道。线的数只用引擎报的。 */
 export type AccountLine =
-  | { kind: 'on'; warnPct: string | null; stopPct: string }
+  | { kind: 'on'; warnPct: string | null; stopPct: string; stopped: boolean }
+  /** 线配了，眼下没在起作用（拿不到账户权益等）。 */
+  | { kind: 'idle'; stopPct: string; reasons: readonly string[] }
   | { kind: 'off'; reasons: readonly string[] }
   | { kind: 'unknown' }
 
 export function accountLine(gate: EngineSnapshot['engine']['drawdownGate']): AccountLine {
   if (!gate || gate.missing.includes(UNREADABLE_GATE)) return { kind: 'unknown' }
-  if (gate.missing.length > 0) return { kind: 'off', reasons: gate.missing }
+  // 已停止加仓最要紧：到线后权益又读不到，引擎会同时报 stopped 和 missing。
+  if (gate.stopPct !== null && gate.status === 'stopped')
+    return { kind: 'on', warnPct: gate.warnPct, stopPct: gate.stopPct, stopped: true }
+  if (gate.missing.length > 0)
+    return gate.stopPct === null
+      ? { kind: 'off', reasons: gate.missing }
+      : { kind: 'idle', stopPct: gate.stopPct, reasons: gate.missing }
   // 引擎没报当前状态、或自己说判不出：不能当成开着。
-  if (gate.stopPct === null || !['ok', 'warn', 'stopped'].includes(gate.status ?? '')) return { kind: 'unknown' }
-  return { kind: 'on', warnPct: gate.warnPct, stopPct: gate.stopPct }
+  if (gate.stopPct === null || !['ok', 'warn'].includes(gate.status ?? '')) return { kind: 'unknown' }
+  return { kind: 'on', warnPct: gate.warnPct, stopPct: gate.stopPct, stopped: false }
 }
 
 /** 金额占账户权益的百分之几（一位小数，只用来显示和提醒）；算不出是 null。 */

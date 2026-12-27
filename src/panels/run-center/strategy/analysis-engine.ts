@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { canon, dec, parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
 import { boardOf } from '@katanaview/market/rules'
-import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
 import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
 import { allOrders, instanceRows, instanceStateName, orderCheckName, scopedTo } from '../run-center-model'
@@ -181,7 +181,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       account,
       ledgerAccountId: index?.account,
       // 回撤线锁着时引擎只许减仓、实例状态不变：分析里按风控暂停写。
-      state: instanceStateName(instance.drawdown?.tripped ? 'risk_paused' : instance.state),
+      state: instanceStateName(shownInstanceState(instance)),
       symbols: instance.symbols.map(symbolRef),
       positions,
       orders,

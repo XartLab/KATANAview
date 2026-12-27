@@ -16,6 +16,7 @@ import {
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   ENGINE_PROSE_MAX,
+  shownInstanceState,
   type EngineHost,
   type EngineView,
 } from './engine.ts'
@@ -1052,4 +1053,14 @@ describe('实例上限与启动预估的帧', () => {
     for (const values of [{}, { maxNotional: '0' }, { max_daily_loss: '1' }])
       expect(params.safeParse({ ...base, values }).success).toBe(false)
   })
+})
+
+it('回撤线锁着写风控暂停，停了、出错的照实写', () => {
+  const drawdown = { stop: '100', currency: 'USDT', peakPnl: '0', pnl: '-120', tripped: true, reason: null }
+  const shown = (state: 'running' | 'paused' | 'stopped' | 'error', tripped = true) =>
+    shownInstanceState({ state, drawdown: { ...drawdown, tripped } })
+  expect([shown('running'), shown('paused')]).toEqual(['risk_paused', 'risk_paused'])
+  expect([shown('stopped'), shown('error')]).toEqual(['stopped', 'error'])
+  expect(shown('running', false)).toBe('running')
+  expect(shownInstanceState({ state: 'running' })).toBe('running')
 })

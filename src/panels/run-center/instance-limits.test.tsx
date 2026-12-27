@@ -383,8 +383,15 @@ describe('启动时的回撤线', () => {
   })
 
   it('账户总回撤线：开着、没开、读不出分得开', () => {
-    expect(accountLine(gate())).toEqual({ kind: 'on', warnPct: '10', stopPct: '15' })
-    expect(accountLine(gate({ missing: ['没配'] }))).toEqual({ kind: 'off', reasons: ['没配'] })
+    expect(accountLine(gate())).toEqual({ kind: 'on', warnPct: '10', stopPct: '15', stopped: false })
+    const unset = { warnPct: null, stopPct: null, status: 'unknown', missing: ['没配'] }
+    expect(accountLine(gate(unset))).toEqual({ kind: 'off', reasons: ['没配'] })
+    const noEquity = { status: 'unknown', missing: ['没权益'] }
+    expect(accountLine(gate(noEquity))).toEqual({ kind: 'idle', stopPct: '15', reasons: ['没权益'] })
+    // 到线之后权益又读不到：仍在拦加仓，不能说成没有这条线
+    const stopped = { kind: 'on', warnPct: '10', stopPct: '15', stopped: true }
+    expect(accountLine(gate({ status: 'stopped' }))).toEqual(stopped)
+    expect(accountLine(gate({ status: 'stopped', missing: ['没权益'] }))).toEqual(stopped)
     expect(accountLine(undefined)).toEqual({ kind: 'unknown' })
     expect(accountLine(gate({ status: 'unknown' }))).toEqual({ kind: 'unknown' })
     expect(accountLine(gate({ status: undefined }))).toEqual({ kind: 'unknown' })
@@ -408,7 +415,11 @@ describe('启动时的回撤线', () => {
   it('写明建议值合多少、总线开没开', () => {
     expect(notes()).toContain('建议值，可改：1500 USDT，账户权益的 15%')
     expect(notes()).toContain('10% 警戒、15% 停止加仓')
-    expect(notes({ gate: gate({ missing: ['没配'] }) })).toContain('账户没有总回撤线')
+    expect(notes({ gate: gate({ stopPct: null, missing: ['没配'] }) })).toContain('账户没有总回撤线')
+    expect(notes({ gate: gate({ status: 'unknown', missing: ['没权益'] }) })).toContain('眼下没在起作用')
+    const stopped = notes({ gate: gate({ status: 'stopped', missing: ['没权益'] }) })
+    expect(stopped).toContain('已经到了：引擎停止加仓')
+    expect(stopped).not.toContain('账户没有总回撤线')
     expect(notes({ gate: undefined })).toContain('不能确认账户有没有总回撤线')
   })
 

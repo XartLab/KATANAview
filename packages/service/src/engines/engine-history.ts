@@ -5,7 +5,7 @@
 
 import { appendFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import {
   conditionKey,
   isEvidence,
@@ -405,8 +405,8 @@ function conditionOf(
   const rows = snapshot.strategies.filter((item) => item.strategyId === row.id)
   const blocked = rows.filter((item) => item.canOpen === false)
   return {
-    // 回撤线锁着的记成风控暂停（引擎里实例状态不变）。
-    state: row.drawdown?.tripped ? 'risk_paused' : row.state,
+    // 回撤线锁着的记成风控暂停（引擎里实例状态不变）；停了、出错的照实记。
+    state: shownInstanceState(row),
     account,
     canOpen: blocked.length > 0 ? false : rows.length > 0 && rows.every((item) => item.canOpen) ? true : null,
     reason: blockedReason(blocked, rows.length),

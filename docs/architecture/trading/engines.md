@@ -102,7 +102,7 @@
   - 桥：`{"type":"catalog"}` 回 `{"v":2,"type":"catalog","strategies":[…],"venues":[…]}`：每个引擎策略 `attachable`（不能挂写 `reason`）、`params_schema`（默认参数加配置类字段的说明和 `Literal` 可选值）、`instrument_param`（单独一栏给的品种参数名，没有是 null）；节点的账户与品种主表里能交易的品种。
     `{"type":"instance.create","id":<实例名>,"catalog_id","instrument"?,"account"?,"params"?}` 回执 `cmd: instance.create`、`id` 是实例名，成功多 `instance`（节点里的编号，如 `Trend-td_btc`）；`{"type":"instance.remove","id"}` 只删已停止的、面板挂上的实例（配置文件里的写明去改 `engine.toml`）。
   - 引擎：Nautilus 的 `LiveNode.add_strategy` 在节点跑着时报错，但同版本带 `Controller`：挂上 = 引擎校验、建好策略、经 Controller 在运行中的节点上登记并启动、成功后才记进配置旁的 `<配置名>.instances.json`；删已停止的实例 = Controller 摘掉策略。节点不重建，别的实例的挂单、编号、模拟账户都不动（旧做法停节点重建，会撤掉真场所上的入场挂单）。挂上的实例重启照装；面板停了的记成停止，重启后列成「已停」，只能删。
-  - op：`engine.catalog`（`{}`）、`engine.instance.create`（`{catalogId, name, instrument?, account?, params, maxNotional?, maxPositionNotional?, drawdownStop?}`）、`engine.instance.remove`（`{id, reason?}`，走实例指令那一路），只给 `ui`。
+  - op：`engine.catalog`（`{}`）、`engine.instance.create`（`{catalogId, name, instrument?, account?, params, maxNotional?, maxPositionNotional?, drawdownStop?, maxConsecutiveLosses?, lossPauseMinutes?, maxHoldMinutes?, takeProfitSteps?}`）、`engine.instance.remove`（`{id, reason?}`，走实例指令那一路），只给 `ui`。
     `create` 转发前服务按最近一次 catalog 查一遍（`checkCreate`：能挂、实例名、品种在节点的品种里、账户、参数合 schema），不过回 `{ ok: false, error: 'invalid', fields, message }`，按字段写在表单里；过了才发给引擎，等回执 15 秒（引擎在节点线程里建策略、读品种主表）。三项上限随指令带给引擎。
   - 界面：品种先取联动组里图表的品种（只在引擎给的 OKX 品种里对，不跨交易所猜），参数只发改过的；新实例的行进场时轻落一下。
   - 从回测启动（#3198）：版本以 catalog 回答为准，界面不写死。清单里没有、挂不了、参数不认，三种都不启动并写下一步；引擎多了参数、改了策略说明或参数的标题、单位、说明，引擎的规则跟回测不同，或这个版本没核对过，都列出差别，勾选后才发 `instance.create`；核对过、规则一样的版本不用勾。
@@ -116,6 +116,11 @@
 ### 回撤线与实例上限（k-atana#3831，ADR 0042）
 
 - **引擎存、引擎守，面板只填和显示：** 单笔名义、持仓名义、回撤线三项是实例上限。`instance.create` 带 `max_notional`、`max_position_notional`、`drawdown_stop`；`instance.limits` / `.confirm` / `.cancel` 改它们（放宽要 `confirmed` 加 `expected`，回撤线抬高和撤掉算放宽，冷却由引擎记）。本机服务不存回撤线、不算盈亏。
+- **出场设置（k-atana#3881）同样由引擎存、守、判放宽：** 四个字段的值都是字符串，随 `instance.create` 或 `instance.limits` 发。
+  - `maxConsecutiveLosses` / `lossPauseMinutes`（`max_consecutive_losses` / `loss_pause_minutes`）：连亏几笔、暂停几分钟，正整数，两项一起设、一起撤。
+  - `maxHoldMinutes`（`max_hold_minutes`）：最长持仓分钟数，正整数。
+  - `takeProfitSteps`（`take_profit_steps`）：分批止盈，写成 `盈利比例:卖出比例,…`，大小和顺序由引擎判。
+  - 改限额时传 `null` 是撤掉，不带是不改。快照的 `limits` 里没有某个键，就是引擎不认识它：旧引擎会把 `create` 里不认识的键丢掉，所以界面不给填。
 - **启动时回撤线要明确选：** 填一个数，或者选「不设」（不带 `drawdownStop`）。快照不带 `engine.locks` 的旧引擎不认识回撤线：启动窗口写明这次没有回撤线；服务收到带回撤线的启动也直接拒（`limits_unsupported`），不发指令。
 - **快照：** `instances[].own_limits` 是实例自己的上限，`limits_pending` 是等确认的放宽，`drawdown`（`stop`、`currency`、`peak_pnl`、`pnl`、`tripped`、`reason`）是回撤线现状；界面上的「当前回撤」是 `peak_pnl - pnl`。`strategies[].limits` 是生效值、`places_stop` 是挂不挂止损。`drawdown` 是 `null` 或没有 `stop` 写「没有回撤线」，不带 `drawdown` 这个键的旧引擎写「引擎版本旧，不支持回撤线」。
 - **到线：** 引擎让本实例只许减仓、撤掉没成交的加仓单，实例状态不变；锁记在盘上，引擎重启照样拦，要在 `engine.locks` 里人工解（`lock.release`）。有仓位缺价、算不出盈亏时同样只许减仓（`tripped` 是 false，`reason` 写原因），价格回来自己解。

@@ -31,14 +31,25 @@ export function AccountLineNotes({
   const totalShare = total === null ? null : equityShare(total, equity)
   const own = share === null ? t`${line} ${unit}` : t`${line} ${unit}，账户权益的 ${share}%`
   const warnAt = account.kind === 'on' ? account.warnPct : null
-  const stopAt = account.kind === 'on' ? account.stopPct : ''
+  const stopAt = account.kind === 'on' || account.kind === 'idle' ? account.stopPct : ''
   const over = account.kind === 'on' && totalShare !== null && totalShare > Number(account.stopPct)
   return (
     <>
       {line.trim() !== '' && (
         <p className="kc-run-note-inline">{suggested ? t`建议值，可改：${own}` : t`回撤线 ${own}`}</p>
       )}
-      {account.kind === 'on' ? (
+      {account.kind === 'on' && account.stopped ? (
+        <p className="kc-run-note-inline is-warn">
+          {t`账户总回撤线（${stopAt}%）已经到了：引擎停止加仓，减仓和止损照常。`}
+        </p>
+      ) : account.kind === 'idle' ? (
+        <div className="kc-run-note-inline is-warn">
+          <p>{t`账户配了总回撤线（回撤 ${stopAt}% 停止加仓），眼下没在起作用。引擎给的原因：`}</p>
+          {account.reasons.map((reason) => (
+            <p key={reason}>{reason}</p>
+          ))}
+        </div>
+      ) : account.kind === 'on' ? (
         <p className="kc-run-note-inline">
           {warnAt === null
             ? t`账户总回撤线（总上限）：回撤 ${stopAt}% 停止加仓。实例的线是第二道。`

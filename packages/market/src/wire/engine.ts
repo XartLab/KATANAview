@@ -904,6 +904,9 @@ export type EnginePosition = EngineSnapshot['positions'][number]
 export type EngineStrategy = EngineSnapshot['strategies'][number]
 export type EngineCatalogEntry = EngineSnapshot['catalog'][number]
 export type EngineInstance = EngineSnapshot['instances'][number]
+/** 界面、历史、监控里写的实例状态：回撤线锁着写「风控暂停」；停了、出错的照实写，不被锁盖住。 */
+export const shownInstanceState = (row: Pick<EngineInstance, 'state' | 'drawdown'>): EngineInstance['state'] =>
+  row.drawdown?.tripped && row.state !== 'error' && row.state !== 'stopped' ? 'risk_paused' : row.state
 export type EngineLock = NonNullable<EngineSnapshot['engine']['locks']>[number]
 export type EngineLockRelease = EngineOpInput<'engine.lock.release'>
 export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]

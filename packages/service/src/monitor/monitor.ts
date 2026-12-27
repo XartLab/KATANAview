@@ -9,7 +9,13 @@
 // - 延迟：只收真测到的——引擎帧间隔（桥每 0.5 秒推一帧，间隔拉长就是桥慢了）与行情到达延迟（由告警盯盘那一侧报，本机时钟减成交时间）。
 //   下单到回报的延迟网关还没有计时点，不报，界面写「无数据」。
 
-import { engineFresh, type EngineHost, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import {
+  engineFresh,
+  shownInstanceState,
+  type EngineHost,
+  type EngineSnapshot,
+  type EngineView,
+} from '@katanaview/market/wire/engine'
 import { hasCapability, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { textOf } from '@katanaview/market/wire/message'
 import { subtractDecimal } from '@katanaview/market/wire/engine-amount'
@@ -250,8 +256,7 @@ export function createMonitor(
       const id = instanceKey(instance.id)
       ids.add(id)
       // 回撤线锁着（引擎只许减仓，实例状态不变）按「风控暂停」记：健康组件报停、发 instance.riskPaused。
-      const tripped = instance.drawdown?.tripped && instance.state !== 'error' && instance.state !== 'stopped'
-      const shown = tripped ? 'risk_paused' : instance.state
+      const shown = shownInstanceState(instance)
       const down = shown === 'error' || shown === 'risk_paused'
       const before = health.get(id)?.detail
       health.observe(id, {
