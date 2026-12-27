@@ -427,6 +427,33 @@ describe('价格先按最小跳动取整再比较（审查 3）', () => {
     const { rows } = exitTrial([t], b, pct(5), pct(5), { tick: 0.01 })
     expect(rows[0]).toMatchObject({ outcome: 'stop', fill: 4.37, test: -23 })
   })
+  it('任意均价和百分比：恰好半跳一律进到上一跳', () => {
+    // 18.24 买 100、18.83 加 200：均价 18.633333…，5% 止盈正好 19.565
+    const average = (18.24 * 100 + 18.83 * 200) / 300
+    for (const [entryPrice, high] of [
+      [average, 19.56],
+      [average, 19.57],
+    ] as const) {
+      const t: TrialTrade = {
+        id: 0,
+        side: 'long',
+        entryBar: 0,
+        exitBar: 1,
+        entryPrice,
+        exitPrice: 18,
+        quantity: 300,
+        commission: 0,
+        pnl: (18 - average) * 300,
+        open: false,
+      }
+      const b = bars([
+        [18.24, high, 18.24],
+        [18, 18, 18],
+      ])
+      const { rows } = exitTrial([t], b, pct(null), pct(5), { tick: 0.01 })
+      expect(rows[0]!.outcome === 'target').toBe(high === 19.57)
+    }
+  })
   it('半跳向上取整，1.00 的 0.5% 止盈须到 1.01 才成交', () => {
     const trade = long({ entryBar: 0, exitBar: 2, entryPrice: 1, exitPrice: 1, quantity: 1, commission: 0, pnl: 0 })
     const path = bars([

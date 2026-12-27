@@ -47,7 +47,8 @@ export function sequenceStat(length: number, draw: () => number, statistic: McSt
       drawdown = Math.min(drawdown, total - peak)
     }
   }
-  return statistic === 'profit' ? total : drawdown
+  // 小数累加的尾差（0.1 − 0.1 …）会把持平数成盈或亏：收到 1e-8。
+  return Math.round((statistic === 'profit' ? total : drawdown) * 1e8) / 1e8 || 0
 }
 
 /** mulberry32：小而快的种子随机数。 */

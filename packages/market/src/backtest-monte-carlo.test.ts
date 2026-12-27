@@ -129,6 +129,12 @@ describe('低于、等于、高于分开算（并列值不能当成分位）', (
     expect(mcQuantile(sorted, 0.5)).toBe(0)
     expect(shares.below).not.toBeCloseTo(0.5, 1)
   })
+  it('池 [0.1, -0.1] 与 [1, -1] 同一种子的三份比例相同：小数尾差不算盈亏', () => {
+    const shares = (unit: number) =>
+      mcShares(mcRun([unit, -unit], { simulations: 1000, trades: 10, seed: MC_SEED, statistic: 'profit' }), 0)
+    expect(shares(0.1)).toEqual(shares(1))
+    expect(shares(0.1)).toEqual({ below: 0.392, equal: 0.226, above: 0.382 })
+  })
   it('手算：[1,2,2,3,5] 对 2 → 低于 1/5、等于 2/5、高于 2/5', () => {
     expect(mcShares(Float64Array.of(1, 2, 2, 3, 5), 2)).toEqual({ below: 0.2, equal: 0.4, above: 0.4 })
   })

@@ -72,8 +72,8 @@ function snapper(tick: number | undefined) {
   const step = Math.round(tick * scale)
   return (price: number) => {
     const ticks = (price * scale) / step
-    // 计算百分比后，恰好半跳可能落在中点下方一个浮点间距。
-    return (Math.round(ticks + Math.abs(ticks) * Number.EPSILON) * step) / scale
+    // 均价和百分比算下来，恰好半跳会差几个浮点间距：先收到百万分之一跳，再取整跳。
+    return (Math.round(Math.round(ticks * 1e6) / 1e6) * step) / scale
   }
 }
 
