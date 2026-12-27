@@ -47,17 +47,18 @@ export function runBacktest(
 }
 
 /**
- * 读回测记录：`katana.py backtest list`，给了 run 就是 `backtest get <run>`（k-atana#4060/#4061）。
+ * 读回测记录：`katana.py backtest list`，给了 run 就是 `backtest get <run>`；grid 时是 `backtest grid list / get`（k-atana#4060/#4061）。
  * 只读结果包，不要引擎在跑，也不带 --config。返回取消函数。
  */
 export function readBacktests(
   base: Pick<BacktestCommand, 'command' | 'args' | 'cwd'>,
   run: string | undefined,
   done: (outcome: EngineBacktestOutcome) => void,
+  grid?: boolean,
 ): () => void {
   return launch(
     base,
-    run === undefined ? ['list'] : ['get', run],
+    [...(grid ? ['grid'] : []), ...(run === undefined ? ['list'] : ['get', run])],
     MAX_READ_OUTPUT,
     (out, err, code) => readStored(run, out, err, code),
     done,
@@ -146,6 +147,7 @@ export function readStored(
   if (code === 0) {
     if (run === undefined && Array.isArray(value)) return { ok: true, result: { runs: value } }
     if (run !== undefined && isRun(value)) return { ok: true, result: trimRun(value) }
+    if (run !== undefined && isGrid(value)) return { ok: true, result: value }
   }
   const tail = (err.trim() || out.trim()).split(/\r?\n/).slice(-8).join('\n')
   const message = tail || `exit ${code}`
@@ -157,6 +159,9 @@ const isRun = (value: unknown): value is Record<string, unknown> =>
   value !== null &&
   typeof (value as Record<string, unknown>).metrics === 'object' &&
   (value as Record<string, unknown>).metrics !== null
+
+const isGrid = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && Array.isArray((value as Record<string, unknown>).trials)
 
 /** 只减量，不算数：权益隔点取（首尾都留）、成交留最近的、资金费逐笔不带（合计在 funding 里）。 */
 function trimRun(doc: Record<string, unknown>): Record<string, unknown> {

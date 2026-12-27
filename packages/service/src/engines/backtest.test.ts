@@ -105,3 +105,18 @@ describe('回测记录', () => {
     expect(await asked('0123456789abcdef')).toEqual({ ok: false, message: 'backtest get 0123456789abcdef' })
   })
 })
+
+describe('参数扫描记录', () => {
+  it('给 katana.py 的是 backtest grid list / get；逐组结果原样带回', async () => {
+    const echo = join(dir, 'echo.cjs')
+    writeFileSync(echo, 'console.error(process.argv.slice(2).join(" ")); process.exit(3)')
+    const asked = (id: string | undefined) =>
+      new Promise<EngineBacktestOutcome>((resolve) =>
+        readBacktests({ command: process.execPath, args: [echo], cwd: dir }, id, resolve, true),
+      )
+    expect(await asked(undefined)).toEqual({ ok: false, message: 'backtest grid list' })
+    expect(await asked('0123456789abcdef')).toEqual({ ok: false, message: 'backtest grid get 0123456789abcdef' })
+    const doc = { trials: [{ status: 'error', error: 'x' }] }
+    expect(readStored('a', JSON.stringify(doc, null, 2), '', 0)).toEqual({ ok: true, result: doc })
+  })
+})

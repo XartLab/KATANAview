@@ -1378,3 +1378,10 @@ label.kc-run-field {
   margin-left: 6px;
   color: var(--signal-amber);
 }
+.kc-run-runs-bad {
+  color: var(--signal-amber);
+}
+.kc-run-runs td.kc-run-runs-why {
+  text-align: left;
+  white-space: normal;
+}

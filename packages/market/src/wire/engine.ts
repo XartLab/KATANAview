@@ -206,7 +206,7 @@ export const ENGINE_OPS = {
       })
       .strict(),
   },
-  // 读回测记录（k-atana#4060/#4061）：不给 run 列出全部，给了读那一次。引擎没开也能读。
+  // 读回测记录（k-atana#4060/#4061）：不给 run 列出全部，给了读那一次；grid 读参数扫描。引擎没开也能读。
   'engine.backtest.read': {
     kind: 'stream',
     roles: UI,
@@ -216,6 +216,7 @@ export const ENGINE_OPS = {
           .string()
           .regex(/^[0-9a-f]{16}$/)
           .optional(),
+        grid: z.literal(true).optional(),
       })
       .strict(),
   },
@@ -1192,8 +1193,8 @@ export function checkSetParams(
 export type EngineHost = {
   /** 启动前回测；返回取消函数。服务没有「策略引擎」进程管理时没有这一项。 */
   backtest?(input: EngineBacktestInput, done: (outcome: EngineBacktestOutcome) => void): () => void
-  /** 读回测记录：列表是 `{ runs }`，单次是结果包。返回取消函数；同样只在有进程管理时有。 */
-  backtestRead?(run: string | undefined, done: (outcome: EngineBacktestOutcome) => void): () => void
+  /** 读回测记录：列表是 `{ runs }`，单次是结果包；grid 是参数扫描。返回取消函数；同样只在有进程管理时有。 */
+  backtestRead?(run: string | undefined, done: (outcome: EngineBacktestOutcome) => void, grid?: boolean): () => void
   /** 运行记录；没有数据目录的服务不记，没有这个方法。 */
   history?(from: number, to: number): Promise<EngineHistory>
   watch(push: (view: EngineView) => void): () => void

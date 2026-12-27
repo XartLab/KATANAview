@@ -8,7 +8,9 @@ import { useEffect, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import { Segmented } from '../../ui/Segmented'
 import { Backtest } from './Backtest'
+import { BacktestGrids } from './BacktestGrids'
 
 type Obj = Record<string, unknown>
 const obj = (value: unknown): Obj => (typeof value === 'object' && value !== null ? (value as Obj) : {})
@@ -36,11 +38,16 @@ export function BacktestRuns({ store }: { store: EngineStore }) {
   )
 }
 
-/** 读一次；run 或 round 变了重读，旧的那次取消。 */
-function useRead(store: EngineStore, run: string | undefined, round: number): EngineBacktestOutcome | null {
+/** 读一次；种类、run 或 round 变了重读，旧的那次取消。 */
+function useRead(
+  store: EngineStore,
+  run: string | undefined,
+  round: number,
+  grid: boolean,
+): EngineBacktestOutcome | null {
   const [got, setGot] = useState<{ key: string; outcome: EngineBacktestOutcome } | null>(null)
-  const key = `${run ?? ''}#${round}`
-  useEffect(() => store.backtestRead(run, (outcome) => setGot({ key, outcome })), [store, run, key])
+  const key = `${grid ? 'grid' : 'run'}:${run ?? ''}#${round}`
+  useEffect(() => store.backtestRead(run, (outcome) => setGot({ key, outcome }), grid), [store, run, key, grid])
   return got?.key === key ? got.outcome : null
 }
 
@@ -48,7 +55,9 @@ function RunsDialog({ store, onClose }: { store: EngineStore; onClose: () => voi
   const { t } = useLingui()
   const [run, setRun] = useState<string | undefined>(undefined)
   const [round, setRound] = useState(0)
-  const outcome = useRead(store, run, round)
+  const [kind, setKind] = useState('runs')
+  const grid = kind === 'grids'
+  const outcome = useRead(store, run, round, grid)
   return (
     <ConsoleDialog
       open
@@ -65,12 +74,26 @@ function RunsDialog({ store, onClose }: { store: EngineStore; onClose: () => voi
       }
     >
       <div className="kc-run-body">
+        {run === undefined && (
+          <Segmented
+            size="sm"
+            label={t`记录种类`}
+            value={kind}
+            options={[
+              ['runs', t`单次回测`],
+              ['grids', t`参数扫描`],
+            ]}
+            onValue={(next) => next && setKind(next)}
+          />
+        )}
         {outcome === null ? (
           <p className="kc-run-note-inline" role="status">
             <Trans>正在读回测记录…</Trans>
           </p>
         ) : !outcome.ok ? (
-          <ReadError outcome={outcome} />
+          <ReadError outcome={outcome} grid={grid} />
+        ) : grid ? (
+          <BacktestGrids result={outcome.result} grid={run} onPick={setRun} />
         ) : run === undefined ? (
           <CheckedRunList store={store} rows={list(outcome.result.runs).map(obj)} onPick={setRun} />
         ) : (
@@ -112,7 +135,13 @@ function CheckedRunList({ store, rows, onPick }: { store: EngineStore; rows: Obj
   return <RunList rows={rows} onPick={onPick} found={found} unchecked={unchecked} />
 }
 
-export function ReadError({ outcome }: { outcome: Extract<EngineBacktestOutcome, { ok: false }> }) {
+export function ReadError({
+  outcome,
+  grid,
+}: {
+  outcome: Extract<EngineBacktestOutcome, { ok: false }>
+  grid?: boolean
+}) {
   if (outcome.code === 'no_connection')
     return (
       <p className="kc-run-note-inline is-warn" role="alert">
@@ -122,7 +151,9 @@ export function ReadError({ outcome }: { outcome: Extract<EngineBacktestOutcome,
   return (
     <div className="kc-run-note-inline is-warn" role="alert">
       <p>
-        {outcome.code === 'unsupported' ? (
+        {outcome.code === 'unsupported' && grid ? (
+          <Trans>这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。</Trans>
+        ) : outcome.code === 'unsupported' ? (
           <Trans>这个版本的 k-atana 还没有回测记录命令，更新 k-atana 后再看。</Trans>
         ) : (
           <Trans>没读到回测记录：</Trans>

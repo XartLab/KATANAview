@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { Backtest } from './Backtest'
+import { GridDetail, GridList } from './BacktestGrids'
 import { ReadError, RunDetail, RunList } from './BacktestRuns'
 
 await activateLocale('zh-CN')
@@ -132,5 +133,47 @@ describe('列表里的换手和费用', () => {
       expect(old).not.toContain('0.00')
       expect(old).not.toContain(' 倍')
     }
+  })
+})
+
+describe('参数扫描', () => {
+  it('列表：没指定开始日写数据第一天', () => {
+    const out = renderToStaticMarkup(
+      <GridList rows={[{ grid_id: 'g1', from: null, to: '2025-02-03', trials: 6, failed: 2 }]} onPick={() => {}} />,
+    )
+    for (const piece of ['g1', '数据第一天', '2025-02-03', 'kc-run-runs-bad']) expect(out).toContain(piece)
+  })
+
+  it('失败的组只写原因；两种资金费写法各带单位；带样本外', () => {
+    const out = renderToStaticMarkup(
+      <GridDetail
+        doc={{
+          strategy: 's@1',
+          from: null,
+          trials: [
+            { trial_id: 'a', status: 'error', error: '至少 2', params: { n: 0 }, metrics: { total_return: 0.9 } },
+            {
+              trial_id: 'b',
+              status: 'ok',
+              params: { n: 10 },
+              metrics: { total_return: 0.1 },
+              costs: { turnover: 4, fees_and_slippage: 0.003, funding: -0.005 },
+            },
+            {
+              trial_id: 'c',
+              status: 'ok',
+              params: { n: 20 },
+              metrics: { turnover: 5, fees_and_slippage: 0.004 },
+              funding: { total: -3.5 },
+              capital: '10000',
+            },
+          ],
+          walk_forward: { out_of_sample: { total_return: -0.007 }, folds: [{ params: { n: 10 } }] },
+        }}
+      />,
+    )
+    for (const piece of ['跑失败：至少 2', '4.00 倍', '0.30%', '本金的 -0.50%', '-3.5（计价币）', '10000', '-0.70%'])
+      expect(out).toContain(piece)
+    expect(out).not.toContain('90.00%')
   })
 })

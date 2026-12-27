@@ -83,8 +83,8 @@ export type EngineStore = {
   catalog(): Promise<EngineCatalogResult>
   /** 启动前回测：跑完回一次；返回取消函数。 */
   backtest(input: EngineBacktestInput, done: (outcome: EngineBacktestOutcome) => void): () => void
-  /** 读回测记录：不给 run 回 `{ runs }`，给了回那一次的结果包；回一次，返回取消函数。 */
-  backtestRead(run: string | undefined, done: (outcome: EngineBacktestOutcome) => void): () => void
+  /** 读回测记录：不给 run 回 `{ runs }`，给了回那一次的结果包；grid 读参数扫描。回一次，返回取消函数。 */
+  backtestRead(run: string | undefined, done: (outcome: EngineBacktestOutcome) => void, grid?: boolean): () => void
   /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；引擎在运行中的节点上登记启动（不重建、别的实例的挂单不动），新实例几秒内出现在帧里。 */
   create(input: EngineCreateInput): Promise<EngineCreateResult>
   /** 运行记录（时间带）：服务记的 [from, to] 里的状态变化。取不到抛 WireError。 */
@@ -375,9 +375,14 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
     },
     backtest: (input, done) =>
       once((handlers) => link.open('engine.backtest', input, handlers), t`回测没有给出结果`, done),
-    backtestRead: (run, done) =>
+    backtestRead: (run, done, grid) =>
       once(
-        (handlers) => link.open('engine.backtest.read', run === undefined ? {} : { run }, handlers),
+        (handlers) =>
+          link.open(
+            'engine.backtest.read',
+            { ...(run === undefined ? {} : { run }), ...(grid ? { grid: true as const } : {}) },
+            handlers,
+          ),
         t`本机服务没有给出回测记录`,
         done,
       ),

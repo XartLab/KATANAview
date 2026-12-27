@@ -741,8 +741,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   }
   const backtest: EngineConnections['backtest'] = (input, done) =>
     inFolder((base, finish) => runBacktest(base, input, finish), done)
-  const backtestRead: EngineConnections['backtestRead'] = (run, done) =>
-    inFolder((base, finish) => readBacktests(base, run, finish), done)
+  const backtestRead: EngineConnections['backtestRead'] = (run, done, grid) =>
+    inFolder((base, finish) => readBacktests(base, run, finish, grid), done)
 
   return {
     admin,

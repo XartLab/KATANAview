@@ -669,8 +669,8 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         }
         if (engine === 'engine.backtest.read') {
           if (!host.backtestRead) throw new WireError('unavailable', '这个本机服务读不了回测记录')
-          const { run } = input as EngineOpInput<'engine.backtest.read'>
-          channel.stop = host.backtestRead(run, (outcome) => data([outcome]))
+          const { run, grid } = input as EngineOpInput<'engine.backtest.read'>
+          channel.stop = host.backtestRead(run, (outcome) => data([outcome]), grid)
           return
         }
         inFlight += 1
