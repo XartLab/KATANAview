@@ -52,8 +52,12 @@ const ERRORED: Row[] = FLEET.map((row) =>
       ? { ...row, line: [row.line[0], row.line[1], '-3'] }
       : row,
 )
-// 六件要处理：停更的两件加出错的两件，超过三件就收起一部分。
-const CROWDED: Row[] = FLEET.map((row) => (row.id.startsWith('bad-') ? { ...row, state: 'error' } : row))
+// 六件要处理，只有 hit-bnb 到线是要紧的，其余是引擎给实例的说明。
+const CROWDED: Row[] = FLEET.map((row) => ({
+  ...row,
+  ...(row.line && row.line[2] === null ? { line: [row.line[0], row.line[1], '-3'] as Row['line'] } : {}),
+  ...(['naked-ton', 'caps-sui', 'bare-sol', 'calm-arb'].includes(row.id) ? { note: '等下一根 K 线' } : {}),
+}))
 const FLEETS = { calm: FLEET, errored: ERRORED, crowded: CROWDED }
 const symbol = (row: Row) => `${row.coin}-USDT-SWAP.OKX`
 
@@ -223,7 +227,7 @@ test('run-center-fleet：1600×900 整屏，要处理的事紧跟引擎状态行
 
 test.describe(() => {
   test.use({ fleet: 'errored' })
-  test('run-center-fleet：有出错实例时，出错的事列在要处理里，整屏仍能看到至少 10 行实例', async ({
+  test('run-center-fleet：有出错实例时，出错的事列在要处理里，要紧的全摆出来，整屏仍能看到 9 行实例', async ({
     page,
     engine: _engine,
     rig: _rig,
@@ -235,18 +239,19 @@ test.describe(() => {
     await expect(center.getByText('要处理 · 4 件')).toBeVisible()
     const attention = page.locator('.kc-attention')
     await expect(attention).toContainText('bad-ada 出错了')
+    await expect(attention).toContainText('bad-dot 出错了')
     await expect(ruler(page)).toBeVisible()
     await page.locator('.kc-run').evaluate((element) => (element.scrollTop = 0))
-    expect(await visibleRows(page)).toBeGreaterThanOrEqual(10)
+    // 三件要紧的不收，加一行「还有 1 项」，第一屏只剩 9 行：要紧的看得到优先于 10 行。
+    await expect(attention.getByRole('button', { name: '还有 1 项' })).toBeVisible()
+    expect(await visibleRows(page)).toBeGreaterThanOrEqual(9)
     await shot(page, 'fleet-errored')
-    await attention.getByRole('button', { name: '还有 2 项' }).click()
-    await expect(attention).toContainText('bad-dot 出错了')
   })
 })
 
 test.describe(() => {
   test.use({ fleet: 'crowded' })
-  test('run-center-fleet：要处理超过三件时收成「还有 N 项」，整屏仍有 10 行实例，点开全列出', async ({
+  test('run-center-fleet：知会的事超过三件时收成「还有 N 项」，整屏仍有 10 行实例，点开全列出', async ({
     page,
     engine: _engine,
     rig: _rig,

@@ -39,6 +39,20 @@ export interface AttentionItem {
   full?: boolean
 }
 
+/**
+ * 要紧的：引擎停住、账户回撤闸、限额没落实还在跑、实例出错、到线暂停和只许减仓。其余是知会。
+ * 以后「没挂场上止损」进这个列表时算要紧的；策略自带止损、或本来就不设止损（如定投）只是知会，不算。
+ */
+const SEVERE = /^(halted$|drawdown(:|$)|limits:|state:)/
+
+/** 要紧的排前面，各自保持原顺序；收起时只收知会的，要紧的一件不收。 */
+export function bySeverity(items: readonly AttentionItem[]): { severe: AttentionItem[]; info: AttentionItem[] } {
+  return {
+    severe: items.filter((item) => SEVERE.test(item.key)),
+    info: items.filter((item) => !SEVERE.test(item.key)),
+  }
+}
+
 /** 一件事一行；同一实例的多次拒单、同一动作的多次失败并成一行，写次数和最近一次。 */
 export function attentionItems(
   snapshot: EngineSnapshot,

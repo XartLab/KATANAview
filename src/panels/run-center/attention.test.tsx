@@ -328,6 +328,29 @@ describe('停止没做完的说明（引擎的 note）', () => {
   })
 })
 
+describe('要处理太多时只收知会的事', () => {
+  const noted = (id: string) => instance({ id, note: `说明-${id}` })
+  // 只看「要处理」那一块：实例行上也写同样的话。
+  const text = (shot: EngineSnapshot) =>
+    /<section class="kc-attention".*?<\/section>/s.exec(render(shot, Date.now()))![0].replaceAll(/<[^>]+>/g, '')
+  const calm = ['a', 'b', 'c', 'd'].map(noted)
+
+  it('知会的事收成一行', () => {
+    const html = text(snapshot({ instances: calm }))
+    expect(html).toContain('要处理 · 4 件')
+    expect(html).toContain('还有 2 项')
+    expect(html).not.toContain('说明-c')
+  })
+
+  it('新冒出来的要紧事不用展开就看得到，排在最前，超过两件也全摆', () => {
+    const broken = ['x', 'y', 'z'].map((id) => instance({ id, state: 'error' }))
+    const html = text(snapshot({ instances: [...calm, ...broken] }))
+    for (const id of ['x', 'y', 'z']) expect(html).toContain(`${id} 出错了`)
+    expect(html.indexOf('z 出错了')).toBeLessThan(html.indexOf('还有 4 项'))
+    expect(html).not.toContain('说明-a')
+  })
+})
+
 describe('认不出来源的仓', () => {
   const unclaimed = [
     { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50', avgPrice: '45720.1' },

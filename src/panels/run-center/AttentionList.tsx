@@ -8,6 +8,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import {
   attentionItems,
+  bySeverity,
   claimsFor,
   claimView,
   engineCurrent,
@@ -24,7 +25,7 @@ export function useEngineCurrent(store: EngineStore, now: number): boolean {
   return engineCurrent(state, now)
 }
 
-/** 超过这么多件就只摆最要紧的几件，其余收成一行「还有 N 项」：实例列表第一屏要看得到 10 行。 */
+/** 超过这么多件就收起一部分知会的事，收成一行「还有 N 项」：实例列表第一屏尽量看得到 10 行。要紧的事优先于这 10 行。 */
 const FOLD_ABOVE = 3
 
 /** 实例列表顶上的「要处理 · N 件」；没有事不画。快照过期时不拿旧事实当现状，只说不知道。 */
@@ -96,9 +97,11 @@ export function AttentionList({
   )
   const count = items.length + unclaimed.length + gone.length
   if (count === 0) return <>{dialogs}</>
-  // 收起时连同「还有 N 项」那一行一共 FOLD_ABOVE 行。
-  const folded = items.length > FOLD_ABOVE ? items.length - (FOLD_ABOVE - 1) : 0
-  const shown = folded > 0 && !open ? items.slice(0, FOLD_ABOVE - 1) : items
+  const { severe, info } = bySeverity(items)
+  // 收起时连同「还有 N 项」那一行尽量是 FOLD_ABOVE 行；要紧的超过了就照样全摆。
+  const room = items.length > FOLD_ABOVE ? Math.max(0, FOLD_ABOVE - 1 - severe.length) : info.length
+  const folded = Math.max(0, info.length - room)
+  const shown = [...severe, ...(open ? info : info.slice(0, room))]
   return (
     <section className="kc-attention" aria-label={t`要处理`}>
       <h4 className="kc-attention-title">{t`要处理 · ${count} 件`}</h4>
