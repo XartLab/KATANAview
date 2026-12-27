@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { pineCosts, withPineCosts } from './costs'
+import { pineCosts, pineFixedFee, withPineCosts } from './costs'
 import { declarationArguments, topLevelArguments } from './declaration'
 
 describe('读脚本写的成本', () => {
@@ -50,4 +50,13 @@ describe('换成别的数', () => {
     expect(withPineCosts('strategy("a")', {})).toBe('strategy("a")')
     expect(withPineCosts('plot(close)', { commission: 1 })).toBe('plot(close)')
   })
+})
+
+it('脚本写死的固定佣金读得出按张还是按单，按比例和变量读不出', () => {
+  const script = (type: string, value: string) =>
+    `//@version=6\nstrategy("A", commission_type=strategy.commission.${type}, commission_value=${value})`
+  expect(pineFixedFee(script('cash_per_contract', '1'))).toEqual({ mode: 'cash_per_contract', amount: 1 })
+  expect(pineFixedFee(script('cash_per_order', '4'))).toEqual({ mode: 'cash_per_order', amount: 4 })
+  expect(pineFixedFee(script('percent', '0.1'))).toBeNull()
+  expect(pineFixedFee(script('cash_per_order', 'fee'))).toBeNull()
 })

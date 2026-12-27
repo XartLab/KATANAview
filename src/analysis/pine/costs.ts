@@ -40,6 +40,15 @@ export function pineCosts(source: string): { commission: number | 'own' | null; 
   }
 }
 
+/** 脚本自己写死的每张、每单佣金；按比例收、没写或写成变量是 null。 */
+export function pineFixedFee(source: string): { mode: 'cash_per_order' | 'cash_per_contract'; amount: number } | null {
+  const mode = /^strategy\.commission\.(cash_per_order|cash_per_contract)$/.exec(
+    strategyArguments(source).find('commission_type')?.value ?? '',
+  )?.[1] as 'cash_per_order' | 'cash_per_contract' | undefined
+  const amount = Number(strategyArguments(source).find('commission_value')?.value)
+  return mode && Number.isFinite(amount) ? { mode, amount } : null
+}
+
 /** 换成这几个数；没给的照脚本写的。 */
 export function withPineCosts(
   source: string,

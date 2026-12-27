@@ -64,7 +64,10 @@ export function walkPine(position: Position, bars: TrialBars, snap: (price: numb
     const high = bars.high[bar]!
     const low = bars.low[bar]!
     let from = bar === entryBar ? position.pine!.entry : undefined
-    if (!from && !(exits![next]?.exitBar === bar && exits![next]!.pine!.exit![0] === 0)) {
+    // 开盘就全平的，离场价本来就是开盘价，照实际算；只平一部分的，余下的仍要过跳空判定。
+    const flatAtOpen =
+      !position.unclosed && exits!.slice(next).every((exit) => exit.exitBar === bar && exit.pine!.exit![0] === 0)
+    if (!from && !flatAtOpen) {
       if (visit(bar, held, entryPrice, realized, snap(open), snap(open), true)) return
     }
     for (;;) {

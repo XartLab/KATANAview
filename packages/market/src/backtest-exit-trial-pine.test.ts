@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { exitTrial, trialAxes, trialGrid, type TrialTrade } from './backtest-exit-trial.ts'
+import { exitTrial, trialAxes, trialGrid, type TrialRule, type TrialTrade } from './backtest-exit-trial.ts'
 
 const stop = { unit: 'percent', value: 5 } as const
 const off = { unit: 'percent', value: null } as const
@@ -24,6 +24,25 @@ describe('Pine 持仓区间', () => {
     const trade = { ...base, pine: { ...base.pine, entry: [4, 100] as const } }
     expect(exitTrial([trade], bars, stop, off).rows[0]).toMatchObject({ outcome: 'kept', test: 10 })
     expect(trialAxes([trade], bars, 'percent').stops).toEqual([])
+  })
+  it('开盘只平一半，余下的仍按跳空的开盘价止盈、止损', () => {
+    const part = (exitBar: number, exitPrice: number, id: number) => ({
+      ...base,
+      id,
+      exitBar,
+      exitPrice,
+      pnl: exitPrice - 100,
+      pine: { ...base.pine, exit: [0, exitPrice] as const },
+    })
+    const total = (open: number, high: number, low: number, sl: TrialRule, tp: TrialRule) =>
+      exitTrial(
+        [part(1, open, 0), part(2, 120, 1)],
+        { open: [100, open, 120], high: [100, high, 120], low: [100, low, 120], close: [100, 100, 120] },
+        sl,
+        tp,
+      ).rows.reduce((sum, row) => sum + row.test, 0)
+    expect(total(106, 110, 90, stop, stop)).toBe(12)
+    expect(total(94, 110, 93, { unit: 'money', value: 10 }, off)).toBe(-12)
   })
   it('盘中突破后只计算剩余行情', () => {
     const trade = { ...base, pine: { ...base.pine, entry: [2, 100] as const } }

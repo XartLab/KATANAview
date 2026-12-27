@@ -68,6 +68,23 @@ it('等本金抵消的尾差不产生夏普，换顺序也一样', () => {
   expect(compareStrategies(runs, 2)?.combined.sharpe).toBeNull()
   expect(compareStrategies(runs.reverse(), 2)?.combined.sharpe).toBeNull()
 })
+it('盘中有起伏、日终合计不变，也不产生夏普', () => {
+  const start = Date.UTC(2026, 9, 1)
+  const runs = [
+    [2, 1],
+    [0, 8],
+    [0, -9],
+  ].map(([noon, close]) => ({
+    ...run(
+      10000,
+      Array.from({ length: 72 }, (_, i) => 10000 + (i === 44 ? noon! : i === 47 ? close! : 0)),
+      0,
+    ),
+    times: Array.from({ length: 72 }, (_, i) => start + i * 3_600_000),
+  }))
+  expect(compareStrategies(runs, 2)?.combined.sharpe).toBeNull()
+  expect(compareStrategies(runs.reverse(), 2)?.combined.sharpe).toBeNull()
+})
 it('亏光后只用同一时段的两组收益，权益缺尾时不比较', () => {
   const a = run(100, [100, 110, 0, 0], -100)
   const b = run(100, [100, 110, 99, 108.9], 8.9)

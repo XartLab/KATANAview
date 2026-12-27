@@ -48,6 +48,7 @@ export type Analysis = {
 const DAY = 86_400_000
 /** 不到 2 天的数据不写年化、夏普、索提诺：两天一算年化就能到百分之几百。 */
 const MIN_SPAN = 2 * DAY
+const FLAT_RETURN = 16 * Number.EPSILON
 const BEIJING = 8 * 3_600_000
 
 /** R3：一年的期数，按品种的交易日历，不从 K 线猜：A 股数 end 那一年的交易日。 */
@@ -77,14 +78,10 @@ export function analyze(
   const initial = run.initialCapital
   const equity = result.equity
   const final = equity.at(-1) ?? initial
+  const returns = dailyMetrics ? dailyReturns(run.times, equity, initial) : []
   const strategy: CurveReading = dailyMetrics
     ? {
-        ...riskStats(
-          dailyReturns(run.times, equity, initial),
-          initial > 0 ? final / initial : 0,
-          perYear,
-          riskFreePercent,
-        ),
+        ...riskStats(returns, initial > 0 ? final / initial : 0, perYear, riskFreePercent),
         totalReturn: initial > 0 ? final / initial - 1 : null,
       }
     : {
@@ -95,12 +92,8 @@ export function analyze(
         sortino: null,
         totalReturn: initial > 0 ? final / initial - 1 : null,
       }
-  // 单列和等本金合并列都以本金为尺度，容忍归一化、累加和还原时的浮点尾差。
-  const tolerance = 8 * Number.EPSILON * Math.abs(initial)
-  if (
-    dailyMetrics &&
-    (result.trades?.length === 0 || equity.every((value) => Math.abs(value - initial) <= tolerance))
-  ) {
+  // 风险比率按日收益算，全平也按日收益判：盘中有起伏、日终没变的同样没有比率。容忍归一化、累加和还原时的浮点尾差。
+  if (dailyMetrics && (result.trades?.length === 0 || returns.every((value) => Math.abs(value) <= FLAT_RETURN))) {
     strategy.sharpe = null
     strategy.sortino = null
   }

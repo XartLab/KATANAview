@@ -5,7 +5,7 @@ import { declaresStrategy, guessTitle } from '../../../analysis/pine/declaration
 import { toBacktest } from '../../../analysis/pine/strategy'
 import { backtestPine } from '../../../analysis/pine/study'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
-import { pineCosts } from '../../../analysis/pine/costs'
+import { pineCosts, pineFixedFee } from '../../../analysis/pine/costs'
 import { isPerpetual, resolveCosts } from '../../kit/order/backtest-costs'
 import { backtestSetup, pineCostKey } from '../../kit/order/backtest-setup'
 import { askedFor } from '../../kit/order/current-report'
@@ -73,6 +73,12 @@ export function PineStrategyOverlay({
         const saved = edits[pineCostKey(symbol, item.layer.id)]
         const settingsKey = JSON.stringify([item.source, item.layer.params, data.key])
         const costs = resolveCosts(symbol, pineCosts(item.source), saved)
+        const fixed =
+          saved?.commission === undefined
+            ? pineFixedFee(item.source)
+            : saved.mode
+              ? { mode: saved.mode, amount: saved.commission }
+              : null
         const base: Omit<StrategyRun, 'status'> = {
           ...identity(item),
           settingsKey,
@@ -80,9 +86,7 @@ export function PineStrategyOverlay({
           asked: askedFor(item.layer, saved, 'pine'),
           costs: {
             ...costs,
-            ...(saved?.mode && saved.commission !== undefined
-              ? { commission: null, fixed: { mode: saved.mode, amount: saved.commission } }
-              : {}),
+            ...(fixed ? { commission: null, fixed } : {}),
             funding: isPerpetual(symbol) ? 'engine' : 'none',
           },
           ...(costs.slippage === null ? {} : { slippage: { ticks: costs.slippage, tick: tickText(tick) } }),
