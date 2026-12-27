@@ -524,6 +524,28 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
   })
 })
 
+describe('没挂保护止损的品种', () => {
+  it('原因原样带出；空数组留着，旧引擎缺这个键就不带', () => {
+    const [base] = INSTANCE_FRAME.instances
+    const noStop = (patch: object) =>
+      engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...base, ...patch }] }).instances[0]!.noStop
+    const reason = '币本位反向合约的盈亏口径不同, 不支持'
+    expect(noStop({ no_stop: [{ instrument_id: 'BTC-USD-SWAP.OKX', reason }] })).toEqual([
+      { instrumentId: 'BTC-USD-SWAP.OKX', reason, byDesign: false },
+    ])
+    for (const [given, byDesign] of [
+      [true, true],
+      [false, false],
+      ['yes', false],
+    ] as const)
+      expect(noStop({ no_stop: [{ instrument_id: 'X.OKX', reason, by_design: given }] })).toEqual([
+        { instrumentId: 'X.OKX', reason, byDesign },
+      ])
+    expect(noStop({ no_stop: [] })).toEqual([])
+    expect(noStop({})).toBeUndefined()
+  })
+})
+
 describe('实例的 op', () => {
   it('八个 op 只给 ui；每个都是 request', () => {
     const ops = Object.keys({ ...ENGINE_INSTANCE_OPS, ...ENGINE_CLAIM_OPS }).concat(

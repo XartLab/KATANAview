@@ -315,9 +315,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       )}
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
-      {snapshot && (
-        <DrawdownStops exceptions={snapshot.engine.exceptions} store={store} current={engineCurrent} locked={locked} />
-      )}
+      {snapshot && <DrawdownStops exceptions={snapshot.engine.exceptions} current={engineCurrent} />}
       {snapshot && (
         <DrawdownGateSettings
           gate={snapshot.engine.drawdownGate}

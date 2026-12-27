@@ -14,7 +14,15 @@ import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { AttentionList } from './AttentionList'
-import { attentionItems, claimsFor, claimView, engineCurrent, heldPositions, type ClaimView } from './attention-model'
+import {
+  attentionItems,
+  bySeverity,
+  claimsFor,
+  claimView,
+  engineCurrent,
+  heldPositions,
+  type ClaimView,
+} from './attention-model'
 import { ClaimConfirm } from './ClaimConfirm'
 import { InstancesView } from './InstancesView'
 import { instanceRows, versionLabel } from './run-center-model'
@@ -329,6 +337,78 @@ describe('停止没做完的说明（引擎的 note）', () => {
   })
 })
 
+describe('要处理太多时只收网关拒单', () => {
+  const rejected = (id: string) => ({ ...reject(Date.now(), `原因-${id}`), instance: id })
+  // 只看「要处理」那一块：实例行上也写同样的话。
+  const text = (shot: EngineSnapshot, ids: string[]) => {
+    const store = fakeStore(shot, Date.now())
+    store.get().view!.orderRejects = ids.map(rejected)
+    const html = render(shot, Date.now(), store)
+    return /<section class="kc-attention".*?<\/section>/s.exec(html)![0].replaceAll(/<[^>]+>/g, '')
+  }
+
+  it('拒单收成一行', () => {
+    const html = text(snapshot(), ['a', 'b', 'c', 'd'])
+    expect(html).toContain('要处理 · 4 件')
+    expect(html).toContain('还有 2 项')
+    expect(html).not.toContain('原因-c')
+  })
+
+  it('引擎说明、计划报错、实例出错、干预失败不用展开就看得到，排在拒单前面', () => {
+    const shot = snapshot({
+      instances: [instance({ id: 'n', note: '撤单超时没停成' }), instance({ id: 'x', state: 'error' })],
+      strategies: [plan('p', ['平仓超时没平完'])],
+      interventions: [failedStop(Date.now())],
+    })
+    const html = text(shot, ['a', 'b', 'c'])
+    for (const urgent of ['撤单超时没停成', 'x 出错了', '平仓超时没平完', '失败 1 次'])
+      expect(html.indexOf(urgent)).toBeGreaterThan(-1)
+    expect(html.indexOf('失败 1 次')).toBeLessThan(html.indexOf('还有 3 项'))
+    expect(html).not.toContain('原因-a')
+  })
+
+  it('没挂场上止损逐品种列出、不收起；空数组和旧引擎不写', () => {
+    const noStop = ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX', 'SOL-USDT-SWAP.OKX'].map((instrumentId) => ({
+      instrumentId,
+      reason: '原因甲',
+      byDesign: false,
+    }))
+    const html = text(snapshot({ instances: [instance({ id: 'n', noStop })] }), ['a', 'b'])
+    for (const { instrumentId } of noStop) expect(html).toContain(`n：${instrumentId}：没挂场上保护止损，原因甲`)
+    expect(html).toContain('还有 2 项')
+    for (const quiet of [instance({ noStop: [] }), instance({})])
+      expect(attentionItems(snapshot({ instances: [quiet] }), {}, [])).toEqual([])
+  })
+
+  it('本来就不设的止损可以收起，排在要紧的后面', () => {
+    const noStop = ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX', 'SOL-USDT-SWAP.OKX'].map((instrumentId) => ({
+      instrumentId,
+      reason: '原因甲',
+      byDesign: true,
+    }))
+    const items = attentionItems(snapshot({ instances: [instance({ id: 'n', noStop })] }), {}, [])
+    expect(bySeverity(items).severe).toEqual([])
+    const html = text(
+      snapshot({ instances: [instance({ id: 'n', noStop }), instance({ id: 'x', state: 'error' })] }),
+      [],
+    )
+    expect(html.indexOf('x 出错了')).toBeLessThan(html.indexOf('本来就不设场上止损'))
+    expect(html).toContain('还有 2 项')
+  })
+
+  it('未知类型不会被收起', () => {
+    const items = ['reject:a', 'something-new:b', 'halted'].map((key) => ({
+      key,
+      text: key,
+      at: null,
+      instanceId: null,
+    }))
+    const { severe, info } = bySeverity(items)
+    expect(severe.map((item) => item.key)).toEqual(['something-new:b', 'halted'])
+    expect(info.map((item) => item.key)).toEqual(['reject:a'])
+  })
+})
+
 describe('认不出来源的仓', () => {
   const unclaimed = [
     { instrumentId: 'BTC-USDT-SWAP.OKX', quantity: '-0.50', avgPrice: '45720.1' },
@@ -591,7 +671,20 @@ describe('要处理里的例外单', () => {
     expect(html([ticket({ market: '*' })])).toContain('全部市场')
   })
 
-  it('每张都摆出来并计数；交易锁锁着时灰掉；回撤停止单用同一个「恢复」', () => {
+  it('回撤停止单写百分数，读不到的不猜；还差什么时不给按钮、原话只写一次', () => {
+    const stop = ticket({ kind: 'account_drawdown_stop', releases: '解除后高点不变', drawdown_pct: '16.00' })
+    const out = html([stop])
+    expect(out).toContain('账户回撤停止 · OKX')
+    expect(out).toContain('当前回撤 16.00% · 停止线 读不到 · 下一条停止线 读不到')
+    expect(out).toContain('data-drawdown-stop')
+    expect(buttons(out)).toContain('恢复')
+    const missing = '现在解不了: 读不到当前回撤'
+    const stuck = html([{ ...stop, missing, releasable: false, releases: missing }])
+    expect(stuck.split(missing)).toHaveLength(2)
+    expect(buttons(stuck)).not.toContain('恢复')
+  })
+
+  it('每张都摆出来并计数；交易锁锁着时灰掉；回撤停止单的按钮是「恢复」', () => {
     const rows = Array.from({ length: 8 }, (_, at) => ticket({ id: `ex-${at}` }))
     expect(buttons(html(rows))).toHaveLength(8)
     expect(html(rows)).toMatch(/要处理 · \d+ 件/)

@@ -2,10 +2,9 @@
 import { I18nProvider } from '@lingui/react'
 import type { EngineException } from '@katanaview/market/wire/engine'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
-import type { EngineStore } from '../../connections/service/engine'
-import { DrawdownStops } from './DrawdownStops'
+import { DrawdownStops, goToDrawdownStop } from './DrawdownStops'
 import { sameException } from './use-exception-resolve'
 
 await activateLocale('zh-CN')
@@ -25,50 +24,34 @@ const row: EngineException = {
   stop_pct: '15.00',
   next_stop_pct: '20.00',
 }
-const store = {} as EngineStore
-const html = (rows: EngineException[] | undefined, locked = false) =>
+const html = (rows: EngineException[] | undefined, current = true) =>
   renderToString(
     <I18nProvider i18n={i18n}>
-      <DrawdownStops exceptions={rows} store={store} current locked={locked} />
+      <DrawdownStops exceptions={rows} current={current} />
     </I18nProvider>,
-  ).replaceAll('<!-- -->', '')
-const button = /<button[^>]*>恢复<\/button>/
+  )
 
-describe('账户回撤停止单', () => {
-  it('一张一行，带原因、确认文字、百分数和「恢复」', () => {
-    const out = html([row, { ...row, id: 'ex-2', market: 'ashare.demo' }])
-    expect(out).toContain('账户回撤停止 · OKX')
-    expect(out).toContain('账户回撤停止 · ashare.demo')
-    expect(out).toContain('解除后高点不变')
-    expect(out).toContain('当前回撤 16.00% · 停止线 15.00% · 下一条停止线 20.00%')
-    expect(out.match(new RegExp(button, 'g'))).toHaveLength(2)
-    expect(out.match(button)![0]).not.toContain('disabled=""')
+describe('回撤闸下面的指路', () => {
+  it('有账户回撤停止单时只说去要处理里恢复，不带恢复按钮和单子内容', () => {
+    const out = html([row, { ...row, id: 'ex-2' }])
+    expect(out.match(/已停，去要处理里恢复/g)).toHaveLength(1)
+    expect(out).not.toContain('解除后高点不变')
+    expect(out).not.toMatch(/>恢复<\/button>/)
   })
 
-  it('还差什么时不给按钮，原话写出来；读不到的百分数不猜', () => {
-    const missing = '现在解不了: 读不到当前回撤'
-    const out = html([
-      {
-        ...row,
-        missing,
-        releasable: false,
-        releases: missing,
-        drawdown_pct: null,
-        stop_pct: null,
-        next_stop_pct: null,
-      },
-    ])
-    expect(out).not.toMatch(button)
-    expect(out.split(missing)).toHaveLength(2)
-    expect(out).toContain('当前回撤 读不到 · 停止线 读不到 · 下一条停止线 读不到')
-  })
-
-  it('交易锁锁着时按钮灰掉并说明；别的例外单和老引擎什么都不画', () => {
-    const out = html([row], true)
-    expect(out.match(button)![0]).toContain('disabled=""')
-    expect(out).toContain('先解开顶栏的交易锁')
+  it('别的例外单、过期快照、老引擎都不画', () => {
     expect(html([{ ...row, kind: 'fill_throttle' }])).toBe('')
+    expect(html([row], false)).toBe('')
     expect(html(undefined)).toBe('')
+  })
+
+  it('点了滚到要处理里那一行并给焦点', () => {
+    const target = { scrollIntoView: vi.fn(), focus: vi.fn() }
+    const querySelector = vi.fn(() => target)
+    goToDrawdownStop({ closest: () => ({ querySelector }) } as unknown as Element)
+    expect(querySelector).toHaveBeenCalledWith('[data-drawdown-stop]')
+    expect(target.scrollIntoView).toHaveBeenCalled()
+    expect(target.focus).toHaveBeenCalled()
   })
 
   it('确认框开着时单子变了、没了、不能点了都不算同一张', () => {

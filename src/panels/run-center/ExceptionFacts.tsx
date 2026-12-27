@@ -12,7 +12,8 @@ export function ExceptionFacts({ row }: { row: EngineException }) {
   const stop = pct(row.stop_pct)
   const next = pct(row.next_stop_pct)
   const market = row.market === '*' ? t`全部市场` : row.market
-  // 别的种类的代号对用户没意义，发生了什么看引擎那句 why。快照行里没有是哪个策略，只有市场：读不到就说读不到，不猜。
+  // 别的种类的代号对用户没意义，发生了什么看引擎那句 why。
+  // 快照行眼下只有市场，没有策略号和账户名（引擎以后补上时接在标题这里）：读不到就说读不到，不猜。
   const title = isDrawdownStop(row) ? t`账户回撤停止` : t`挡住开仓`
   const where = market || t`读不到是哪个市场`
   // 还差什么写着时就写它（回撤停止单解不了时它和确认文字是同一句，只写一次）。

@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wire/engine'
+import type { EngineInstance, EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
 import { heldElsewhere, heldPositions } from './attention-model'
-import { capFieldName, instanceNotes, unknownStateNote } from './run-center-model'
+import { capFieldName, instanceNotes, noStopAllByDesign, noStopLines, unknownStateNote } from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 import { runsLoose, type WatchRow } from './watch-model'
+
+/**
+ * 本实例名下持着仓的品种引擎是否都给了「为什么没挂」。都给了才省掉面板按订单看出来的那句；
+ * 引擎的清单不保证盖住账户里的每个仓，有一个没列到就照旧提醒。
+ */
+export function noStopCoversHeld(snapshot: EngineSnapshot, instance: EngineInstance): boolean {
+  const listed = new Set(instance.noStop?.map((item) => item.instrumentId))
+  const held = heldPositions(snapshot, instance.id).filter(({ position }) => Number(position.quantity) !== 0)
+  return held.length > 0 && held.every(({ position }) => listed.has(position.instrumentId))
+}
 
 /** 行上那一句提醒：text 是行里写的，full 是细节和悬停里的整句。 */
 export type InstanceAlert = { key: string; text: string; full: string }
@@ -35,8 +45,14 @@ export function instanceAlerts(
   const held = heldPositions(snapshot, instance.id).some(({ position }) => Number(position.quantity) !== 0)
   if (!held && heldElsewhere(snapshot, instance.id, instance.symbols)) add('elsewhere', t`有仓位，没记在本实例名下`)
   const { stop, stopMissing } = instanceNotes(snapshot, instance.id)
-  if (stop && stopMissing) add('stop', stop)
-  if (snapshot.strategies.find((item) => item.strategyId === instance.id)?.placesStop === false)
+  const uncovered = noStopLines(instance)
+  for (const line of uncovered.filter((item) => !item.byDesign)) add(`no-stop:${line.instrumentId}`, line.text)
+  if (stop && stopMissing && !noStopCoversHeld(snapshot, instance)) add('stop', stop)
+  // 引擎说了本来就不设的，下面那几行知会已经讲清，不再另报「这个策略没有止损」。
+  if (
+    !noStopAllByDesign(instance) &&
+    snapshot.strategies.find((item) => item.strategyId === instance.id)?.placesStop === false
+  )
     add('no-stop', t`这个策略没有止损`)
   // 有回撤线的，价格旧了、缺了写在「离停手」那一格（余量算不准），这里不再写一遍。
   if (ruler.staleFor !== null && ruler.blind.length === 0) {
@@ -49,5 +65,7 @@ export function instanceAlerts(
     add(`cap:${item.field}`, cooling ? t`${name} 放宽还在冷却` : t`${name} 放宽等你确认`)
   }
   if (row.outdated) add('old', t`跑的是旧版代码，重启引擎后换新版`, oldCodeNotice())
+  // 知会的排在要人处理的后面。
+  for (const line of uncovered.filter((item) => item.byDesign)) add(`no-stop-design:${line.instrumentId}`, line.text)
   return alerts
 }

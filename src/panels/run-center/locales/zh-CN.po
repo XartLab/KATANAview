@@ -421,12 +421,20 @@ msgid "{instrumentId}：开仓时间不明，算不出何时平"
 msgstr "{instrumentId}：开仓时间不明，算不出何时平"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：没挂场上保护止损，{reason}"
+msgstr "{instrumentId}：没挂场上保护止损，{reason}"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "{instrumentId}：没设最长持仓时间"
 msgstr "{instrumentId}：没设最长持仓时间"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "{instrumentId}：还有 {left} 到最长持仓时间"
 msgstr "{instrumentId}：还有 {left} 到最长持仓时间"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：这个策略本来就不设场上止损，{reason}"
+msgstr "{instrumentId}：这个策略本来就不设场上止损，{reason}"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
@@ -2403,6 +2411,10 @@ msgstr "已保存，测试消息已发出，去看看有没有收到"
 msgid "已停"
 msgstr "已停"
 
+#: src/panels/run-center/DrawdownStops.tsx
+msgid "已停，去要处理里恢复"
+msgstr "已停，去要处理里恢复"
+
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "已停止"
@@ -3574,6 +3586,7 @@ msgstr "收盘后复盘（15:30）"
 msgid "收紧限额"
 msgstr "收紧限额"
 
+#: src/panels/run-center/AttentionList.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "收起"
@@ -5495,6 +5508,10 @@ msgstr "还差 {left} {unit}"
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
 msgstr "还挂着没成交的入场单，停下后请核对是否撤掉："
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "还有 {folded} 项"
+msgstr "还有 {folded} 项"
 
 #: src/panels/run-center/DrawdownGateSettings.tsx
 msgid "还没从引擎快照读回，先别当作已经改好。"
