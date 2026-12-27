@@ -96,6 +96,8 @@ export type FakeInstance = {
   params: Record<string, unknown>
   state: EngineInstanceState
   /** 实例自己的上限；不支持限额的旧引擎（limits 为 false）不带。 */
+  /** 计划持仓的止损、止盈价（k-atana#4104，接口暂定）；不带就是旧引擎或不是计划实例。 */
+  plan_levels?: { stop: string; take_profit: string | null } | null
   own_limits?: { max_notional: string | null; max_position_notional: string | null }
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
@@ -127,6 +129,8 @@ export const defaultInstances = (): FakeInstance[] => [
 ]
 
 export type FakeEngine = {
+  /** 非空时改价被场所拒：回这句原因，价不变。 */
+  planRefusal?: string
   url: string
   /** 推一帧快照给所有连着的客户端，并留给之后连上的。 */
   push(frame: Frame): void
@@ -371,7 +375,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
   /** 实例指令：按迁移表改状态，非法迁移回失败原因；成功的记一条干预。 */
   const applyInstance = (
     command: Record<string, unknown>,
-  ): { ok: true } | { ok: false; message: string; loosens?: string[] } => {
+  ): { ok: true } | { ok: false; message: string; loosens?: string[] | string } => {
     const id = String(command.id)
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
@@ -405,6 +409,31 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         return { ok: false, message: `放宽要确认: ${loosens.join(', ')}`, loosens }
       instance.own_limits = next
       record('instance.limits', id, command.reason)
+      return { ok: true }
+    }
+    if (name === 'set_plan_levels') {
+      const levels = instance.plan_levels
+      if (!levels) return { ok: false, message: `实例 ${id} 没有计划持仓` }
+      const side = (lastFrame?.strategies as { strategy_id: string; side?: string }[] | undefined)?.find(
+        (row) => row.strategy_id === id,
+      )?.side
+      const short = side?.toUpperCase() === 'SHORT'
+      const stop = command.stop as string | undefined
+      // 假引擎只按「新止损比现在的远」算放宽
+      const wider =
+        stop !== undefined && (short ? Number(stop) > Number(levels.stop) : Number(stop) < Number(levels.stop))
+      if (wider && command.confirmed !== true)
+        return {
+          ok: false,
+          message: '放宽要确认',
+          loosens: `止损从 ${levels.stop} 放到 ${stop}，离现价更远，打到时亏得更多`,
+        }
+      // 交易所拒掉：旧单原样留着
+      if (fake.planRefusal) return { ok: false, message: fake.planRefusal }
+      instance.plan_levels = {
+        stop: stop ?? levels.stop,
+        take_profit: command.take_profit === undefined ? levels.take_profit : (command.take_profit as string | null),
+      }
       return { ok: true }
     }
     if (name === 'set_params') {
@@ -543,7 +572,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       }
       // v1 的引擎不认实例指令：不改状态也不回执。
       if (isInstance && fake.protocol === 1) return
-      let outcome: { ok: boolean; message?: string; loosens?: string[] } | null = null
+      let outcome: { ok: boolean; message?: string; loosens?: string[] | string } | null = null
       if (isInstance && fake.ack.mode === 'ok') outcome = applyInstance(command)
       if (command.type === 'stop') {
         const reason = typeof command.reason === 'string' ? command.reason.trim() : ''

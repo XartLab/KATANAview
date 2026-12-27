@@ -53,6 +53,7 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
     },
     stop,
     preview: async () => ({ ok: false as const, message: 'no preview' }),
+    setPlanLevels: async () => ({ ok: true }),
     setLimits: async () => ({ ok: true }),
     confirmLimits: async () => ({ ok: true }),
     cancelLimits: async () => ({ ok: true }),

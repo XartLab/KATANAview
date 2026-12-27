@@ -107,6 +107,7 @@ const store = (
   history: () => new Promise(() => {}),
   setParams: async () => ({ ok: true }),
   preview: async () => ({ ok: false as const, message: 'no preview' }),
+  setPlanLevels: async () => ({ ok: true }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
@@ -143,6 +144,21 @@ const render = (
 /** 实例那一行里的按钮名字（aria-label 是「动作 实例号」）。 */
 const buttons = (html: string, id: string): string[] =>
   [...html.matchAll(new RegExp(`aria-label="([^"]+) ${id}"`, 'g'))].map((match) => match[1]!)
+
+describe('改止损、止盈价的入口', () => {
+  const levels = { stop: '68000', takeProfit: null }
+  it('引擎报了计划价：仓位格写出来并给「改」', () => {
+    const html = render(snapshot([instance({ planLevels: levels })]))
+    expect(html).toContain('止损 68000')
+    expect(html).toContain('止盈 无')
+    expect(html).toContain('aria-label="改 trend-btc 的止损、止盈价"')
+  })
+  it('旧引擎或没有计划持仓：什么都不显示', () => {
+    const html = render(snapshot([instance({})]))
+    expect(html).not.toContain('止损、止盈价')
+    expect(html).not.toContain('kc-ins-levels')
+  })
+})
 
 describe('启动策略的入口', () => {
   // 「功能不在就会失败」：去掉头上的「启动策略」或删除动作，这两条红。

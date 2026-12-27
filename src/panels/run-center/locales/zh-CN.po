@@ -823,6 +823,10 @@ msgstr "交易锁"
 msgid "交易锁锁着"
 msgstr "交易锁锁着"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "交易锁锁着：收紧照常，放宽会被拒。"
+msgstr "交易锁锁着：收紧照常，放宽会被拒。"
+
 #: src/panels/run-center/RunPushes.tsx
 msgid "人点的推送不看静默期。"
 msgstr "人点的推送不看静默期。"
@@ -1544,6 +1548,7 @@ msgstr "取价时报价已有 {age} 毫秒"
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/PlanLevelsDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
@@ -1958,6 +1963,10 @@ msgstr "地址等于密码，只存在本机保险箱。"
 msgid "地址读不出来"
 msgstr "地址读不出来"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "场上：{onExchange}"
+msgstr "场上：{onExchange}"
+
 #. placeholder {0}: money(leg.stop.price)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "场上止损 {0}"
@@ -2204,6 +2213,10 @@ msgstr "实盘"
 #: src/panels/run-center/InstancesView.tsx
 msgid "实盘账户 {account} 恢复后将重新下单。"
 msgstr "实盘账户 {account} 恢复后将重新下单。"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "实盘账户 {account}，改价会动场上的真实挂单。"
+msgstr "实盘账户 {account}，改价会动场上的真实挂单。"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "审计"
@@ -2872,6 +2885,10 @@ msgstr "快照过期，现在有没有要处理的事不知道"
 msgid "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
 msgstr "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "快照过期或读不到，现在不能改价。"
+msgstr "快照过期或读不到，现在不能改价。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "怎么启动"
@@ -3277,6 +3294,10 @@ msgstr "推送结果"
 msgid "推送这份报告"
 msgstr "推送这份报告"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "提交后撤掉止盈单。"
+msgstr "提交后撤掉止盈单。"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "提示词"
 msgstr "提示词"
@@ -3385,6 +3406,7 @@ msgstr "收起"
 msgid "收起这次运行的详情"
 msgstr "收起这次运行的详情"
 
+#: src/panels/run-center/InstanceCell.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "改"
 msgstr "改"
@@ -3394,9 +3416,29 @@ msgstr "改"
 msgid "改 {0}"
 msgstr "改 {0}"
 
+#: src/panels/run-center/InstanceCell.tsx
+msgid "改 {id} 的止损、止盈价"
+msgstr "改 {id} 的止损、止盈价"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改 {id} 这笔计划持仓的止损、止盈价"
+msgstr "改 {id} 这笔计划持仓的止损、止盈价"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "改「{label}」这一项再试。"
 msgstr "改「{label}」这一项再试。"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改价"
+msgstr "改价"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改价 {id}：引擎已受理。"
+msgstr "改价 {id}：引擎已受理。"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改价 {id}：引擎已受理。{message}"
+msgstr "改价 {id}：引擎已受理。{message}"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "改任务"
@@ -3409,6 +3451,10 @@ msgstr "改单"
 #: src/panels/run-center/run-center-model.ts
 msgid "改参数"
 msgstr "改参数"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改止损、止盈：{id}"
+msgstr "改止损、止盈：{id}"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
@@ -3504,6 +3550,11 @@ msgstr "方向一致"
 #: src/panels/run-center/run-center-model.ts
 msgid "方向不明"
 msgstr "方向不明"
+
+#: src/panels/run-center/InstanceCell.tsx
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "无"
+msgstr "无"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
@@ -3857,6 +3908,11 @@ msgstr "次"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/run-center/InstanceCell.tsx
+msgid "止损 {stop}"
+msgstr "止损 {stop}"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "止损价"
 msgstr "止损价"
@@ -3895,6 +3951,14 @@ msgstr "止损限价单"
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
 msgstr "止盈"
+
+#: src/panels/run-center/InstanceCell.tsx
+msgid "止盈 {takeProfit}"
+msgstr "止盈 {takeProfit}"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "止盈价"
+msgstr "止盈价"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "止盈止损和 OCO"
@@ -4063,6 +4127,14 @@ msgstr "没发 {held}"
 #: src/panels/run-center/instance-alerts.ts
 msgid "没回音：在等 {silentFor}"
 msgstr "没回音：在等 {silentFor}"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
+msgstr "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "没改成：{message}。原来的单还在。"
+msgstr "没改成：{message}。原来的单还在。"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
@@ -4317,6 +4389,10 @@ msgstr "清单来自本机台账。引擎自己挂的单、在别处下的单，
 msgid "清空"
 msgstr "清空"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "清空止盈价再提交，就是撤掉止盈单。"
+msgstr "清空止盈价再提交，就是撤掉止盈单。"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "清除筛选"
 msgstr "清除筛选"
@@ -4407,6 +4483,10 @@ msgstr "现在"
 #: src/panels/run-center/EstopReport.tsx
 msgid "现在是锁着的"
 msgstr "现在是锁着的"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "现在的计划价：止损 {nowStop}，止盈 {nowTakeProfit}。"
+msgstr "现在的计划价：止损 {nowStop}，止盈 {nowTakeProfit}。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"
@@ -4553,6 +4633,7 @@ msgstr "确认接管"
 
 #: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
+#: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "确认放宽"
 msgstr "确认放宽"
 
@@ -5371,6 +5452,10 @@ msgstr "这个任务还没有写出过报告：跑完一次才能预览和测试
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明。"
 msgstr "这个实例对应的策略库条目没有参数说明。"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "这个实例现在没有计划持仓，不能改价。"
+msgstr "这个实例现在没有计划持仓，不能改价。"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "这个服务没有推送渠道，存了也不会推"

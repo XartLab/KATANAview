@@ -7,6 +7,8 @@ import {
   ENGINE_CAP_FIELDS,
   type EngineCapField,
   type EngineLimitsInput,
+  type EnginePlanLevelsInput,
+  type EnginePlanLevelsResult,
   type EngineLimitsResult,
   type EnginePreviewInput,
   type EnginePreviewResult,
@@ -87,6 +89,8 @@ export type EngineStore = {
   preview(input: EnginePreviewInput): Promise<EnginePreviewResult>
   /** 改实例自己的单笔与持仓名义上限；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
   setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>
+  /** 改计划持仓的止损、止盈价；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
+  setPlanLevels(id: string, input: EnginePlanLevelsInput): Promise<EnginePlanLevelsResult>
   /** 冷却到了的放宽再确认一次；取消还在等的放宽。 */
   confirmLimits(
     id: string,
@@ -367,6 +371,20 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
           : { ok: false, message: t`引擎没有说原因` }
       } catch (error) {
         return failure(error)
+      }
+    },
+    async setPlanLevels(id, input) {
+      try {
+        const [body] = await request(link, 'engine.instance.setPlanLevels', { id, ...input })
+        const value = body as Extract<EnginePlanLevelsResult, { ok: false }> | { ok: true; message?: string } | null
+        if (value?.ok === true) return value
+        // 服务的拒绝是给日志看的英文，换成界面同一句话。
+        if (value?.error === 'trading_locked')
+          return { ok: false, error: 'trading_locked', message: t`先解开顶栏的交易锁` }
+        return value?.ok === false ? value : { ok: false, message: t`引擎没有说原因`, unanswered: true }
+      } catch (error) {
+        // 和服务断了：发没发到引擎不知道。
+        return { ...failure(error), unanswered: true }
       }
     },
     async setLimits(id, input) {

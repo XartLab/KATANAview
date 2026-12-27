@@ -126,6 +126,7 @@ const fixed = (state: EngineState): EngineStore => ({
   history: () => new Promise(() => {}),
   setParams: async () => ({ ok: true }),
   preview: async () => ({ ok: false as const, message: 'no preview' }),
+  setPlanLevels: async () => ({ ok: true }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),

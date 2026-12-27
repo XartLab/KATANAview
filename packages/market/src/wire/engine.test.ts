@@ -70,11 +70,13 @@ const noInstance: Pick<
   | 'create'
   | 'release'
   | 'preview'
+  | 'setPlanLevels'
   | 'setLimits'
   | 'confirmLimits'
   | 'cancelLimits'
 > = {
   preview: async () => ({ ok: false as const, message: 'no preview' }),
+  setPlanLevels: async () => ({ ok: true }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
@@ -542,6 +544,7 @@ describe('实例的 op', () => {
       claim: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
+      setPlanLevels: async () => ({ ok: true }),
       setLimits: async () => ({ ok: true }),
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),

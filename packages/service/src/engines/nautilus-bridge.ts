@@ -808,17 +808,18 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           if (ack.success) {
             // 改上限的回执带回引擎的话（待生效、放宽要确认）；别的指令成功时不带。
             const limits = ack.data.cmd.startsWith('instance.limits')
+            const levels = ack.data.cmd === 'instance.set_plan_levels'
             settle(
               ack.data.ok
                 ? {
                     ok: true,
                     ...(ack.data.instance ? { instance: ack.data.instance } : {}),
-                    ...(limits && ack.data.message ? { message: ack.data.message } : {}),
+                    ...((limits || levels) && ack.data.message ? { message: ack.data.message } : {}),
                   }
                 : {
                     ok: false,
                     message: ack.data.message ?? 'the engine gave no reason',
-                    ...(limits && ack.data.loosens ? { loosens: ack.data.loosens } : {}),
+                    ...((limits || levels) && ack.data.loosens ? { loosens: ack.data.loosens } : {}),
                   },
               ack.data.id == null ? ack.data.cmd : `${ack.data.cmd}|${ack.data.id}`,
             )
@@ -1185,6 +1186,35 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }, attachTimeoutMs)
         previewWaiting.push(item)
       })
+    },
+    setPlanLevels(id, { stop, takeProfit, confirmed }) {
+      const type = 'instance.set_plan_levels'
+      const key = `${type}|${id}`
+      // 上一条还没回执时不发下一条：两条的回执分不开。
+      if (lateAnswers.has(key) || waiting.some((item) => item.key === key))
+        return Promise.resolve({ ok: false, message: 'another price change is still waiting for the engine' })
+      // 交易锁锁着只许收紧。哪样算放宽由引擎判：不带 confirmed 发过去，放宽的它一个字不改。
+      const locked = orders?.locked() === true
+      return send(
+        {
+          type,
+          id,
+          ...(stop === undefined ? {} : { stop }),
+          ...(takeProfit === undefined ? {} : { take_profit: takeProfit }),
+          ...(confirmed && !locked ? { confirmed: true } : {}),
+        },
+        'price change',
+        stopTimeoutMs,
+        () => {},
+      ).then(({ instance: _instance, ...result }) =>
+        locked && !result.ok && result.loosens
+          ? {
+              ok: false as const,
+              error: 'trading_locked' as const,
+              message: 'trading is locked; unlock before loosening the stop or take-profit',
+            }
+          : result,
+      )
     },
     setLimits(id, { values, confirmed, expected, reason }) {
       const trimmed = stopReason(reason)
