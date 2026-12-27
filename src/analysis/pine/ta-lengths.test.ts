@@ -75,6 +75,153 @@ async function series(expr: string): Promise<(number | null)[][]> {
   return result.plots.map((plot) => plot.values)
 }
 
+// Pine v6 参考手册 https://www.tradingview.com/pine-script-reference/v6/ （2026-12-27）。
+// 每行按位置顺序列出形参，具名调用把整行倒过来。元组的每条线都比较。
+const signatures: [string, string, ('bool' | 'pair' | 'triple' | 'array')?][] = [
+  [
+    'sma ema rma wma hma highest lowest highestbars lowestbars median range dev percentrank rsi roc mom cci cog mode vwma rci',
+    'source=open length=7',
+  ],
+  ['stdev variance', 'source=open length=7 biased=true'],
+  ['cmo', 'series=close length=2'],
+  ['cmo', 'source=hlc3 length=7'],
+  ['mfi', 'series=hlc3 length=7'],
+  ['change', 'source=open length=3'],
+  ['change swma max min cum vwap', 'source=open'],
+  ['highest lowest highestbars lowestbars atr wpr', 'length=7'],
+  ['rising falling', 'source=close length=3', 'bool'],
+  ['cross crossover crossunder', 'source1=close source2=open', 'bool'],
+  ['macd', 'source=close fastlen=2 slowlen=5 siglen=3', 'triple'],
+  ['supertrend', 'factor=2 atrPeriod=7', 'pair'],
+  ['sar', 'start=0.01 inc=0.03 max=0.2'],
+  ['pivothigh pivotlow', 'source=close leftbars=3 rightbars=2'],
+  ['pivothigh pivotlow', 'leftbars=3 rightbars=2'],
+  ['stoch', 'source=close high=high low=low length=7'],
+  ['stoch', 'source=close peak=high valley=low length=7'],
+  ['dmi', 'diLength=7 adxSmoothing=3', 'triple'],
+  ['bb', 'series=close length=7 mult=2.5', 'triple'],
+  ['bbw', 'series=close length=7 mult=2.5'],
+  ['kc', 'series=close length=7 mult=2.5 useTrueRange=false', 'triple'],
+  ['kcw', 'series=close length=7 mult=2.5 useTrueRange=false'],
+  ['alma', 'series=close length=7 offset=0.6 sigma=5 floor=true'],
+  ['percentile_nearest_rank percentile_linear_interpolation', 'source=open length=8 percentage=37'],
+  ['valuewhen', 'condition=close>open source=low occurrence=1'],
+  ['barssince', 'condition=close>open'],
+  ['tsi', 'source=close short_length=3 long_length=9'],
+  ['pivot_point_levels', 'type="Classic" anchor=close>open developing=false', 'array'],
+  ['tr', 'handle_na=true'],
+  ['vwap', 'source=open anchor=close>open'],
+  ['vwap', 'source=open anchor=close>open stdev_mult=1.5', 'triple'],
+  ['correlation', 'source1=close source2=low length=7'],
+  ['linreg', 'source=open length=7 offset=2'],
+]
+
+describe('ta.* 具名参数换序与位置调用一致', () => {
+  for (const [names, signature, output] of signatures) {
+    for (const name of names.split(' ')) {
+      const args = signature.split(' ')
+      const expr = (values: string[]) => {
+        const call = `ta.${name}(${values.join(', ')})`
+        if (output === 'bool') return `${call} ? 1 : 0`
+        if (output === 'pair') return `[a,b] = ${call}\na\nb`
+        if (output === 'triple') return `[a,b,c] = ${call}\na\nb\nc`
+        if (output === 'array') return `array.get(${call}, 0)`
+        return call
+      }
+      it(`ta.${name}(${signature})`, async () => {
+        const expected = await series(expr(args.map((arg) => arg.slice(arg.indexOf('=') + 1))))
+        expect(expected.every((line) => line.some((v) => v !== null))).toBe(true)
+        const named = args.reverse()
+        expect(await series(expr(named))).toEqual(expected)
+        if (signature.startsWith('series=') || signature.startsWith('source=')) {
+          const alias = signature.startsWith('series=') ? 'source=' : 'series='
+          expect(await series(expr(named.map((arg) => arg.replace(/^(series|source)=/, alias))))).toEqual(expected)
+        }
+      })
+    }
+  }
+})
+
+it('ta.macd 接受未重赋值的 var 长度', async () => {
+  const pine = await loadPine(wasm)
+  const result = pine.run({
+    source: '//@version=6\nindicator("t")\nvar int n = 2\n[m,s,h] = ta.macd(close,n,3,2)\nplot(m)\n',
+    bars: BARS,
+    intervalMs: 300_000,
+    ticker: 'SIM1',
+    tick: 0.01,
+  })
+  if (!result.ok) throw new Error(JSON.stringify(result))
+  expect(result.plots[0]!.values).toEqual((await series('[m,s,h] = ta.macd(close,2,3,2)\nm'))[0])
+})
+
+for (const [label, init, after, accepted] of [
+  ['局部同名变量单独赋值', 'var int n = 2', 'if bar_index > 0\n    int n = 3\n    n += 1', true],
+  ['保留序列初值', 'var int n = bar_index + 2', '', false],
+  ['保留 if 序列条件', 'var int n = if bar_index == 0\n    2\nelse\n    3', '', false],
+  ['保留 switch 序列条件', 'var int n = switch bar_index\n    0 => 2\n    => 3', '', false],
+  ['调用之后重赋值', 'var n = 2', 'if bar_index > 0\n    n := 3', false],
+  ['调用之后复合赋值', 'var int n = 2', 'n += 1', false],
+] as const) {
+  it(`自定义 simple 参数按声明判断 var：${label}`, async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run({
+      source: `//@version=6\nindicator("t")\nf(simple int length) => length\n${init}\nplot(f(n))\n${after}\n`,
+      bars: BARS,
+      intervalMs: 300_000,
+      ticker: 'SIM1',
+      tick: 0.01,
+    })
+    if (accepted) {
+      if (!result.ok) throw new Error(JSON.stringify(result))
+      expect(result.plots[0]!.values).toEqual(BARS.map(() => 2))
+    } else {
+      expect(result).toMatchObject({
+        ok: false,
+        diagnostics: [{ category: 'semantic', message: expect.stringContaining('simple') }],
+      })
+    }
+  })
+}
+
+it('ta.macd 经自定义函数传入的长度也不能逐根变化', async () => {
+  const pine = await loadPine(wasm)
+  const result = pine.run({
+    source: `//@version=6
+indicator("t")
+line(int n) =>
+    [m,s,h] = ta.macd(close, n, 3, 2)
+    m
+plot(line(bar_index < 3 ? 2 : 3))\n`,
+    bars: BARS,
+    intervalMs: 300_000,
+    ticker: 'T',
+    tick: 0.01,
+  })
+  expect(result).toMatchObject({ ok: false, diagnostics: [{ message: expect.stringContaining('simple int') }] })
+})
+
+for (const [parameter, args] of [
+  ['fastlen', 'close, bar_index < 3 ? 2 : 3, 3, 2'],
+  ['slowlen', 'close, 2, bar_index < 3 ? 3 : 1, 2'],
+  ['siglen', 'siglen=bar_index * 0 + 2, fastlen=2, slowlen=3, source=close'],
+] as const) {
+  it(`ta.macd 拒绝 series int ${parameter} 并指出需要 simple int`, async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run({
+      source: `//@version=6\nindicator("t")\n[m,s,h] = ta.macd(${args})\nplot(m)\n`,
+      bars: [10, 11, 13, 10].map((p, i): PineBar => [1.7e12 + i * 60_000, p, p, p, p, 10]),
+      intervalMs: 60_000,
+      ticker: 'T',
+      tick: 0.01,
+    })
+    expect(result).toMatchObject({
+      ok: false,
+      diagnostics: [{ category: 'semantic', message: expect.stringMatching(new RegExp(`${parameter}.*simple int`)) }],
+    })
+  })
+}
+
 describe('ta.* 读用户传的参数', () => {
   for (const [name, expr] of CASES)
     it(`${name}：长度 5 与 20 的输出不同`, async () => {

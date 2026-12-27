@@ -59,11 +59,11 @@ export function TrialPlot({
   }
   const xTicks = Array.from(new Set([0, 0.25, 0.5, 0.75, 1].map((p) => start + p * (end - start))))
   return (
-    <div className="kc-eq">
-      <div className="kc-eq-legend">
+    <div className="k-eq">
+      <div className="k-eq-legend">
         {lines.map((line) => (
           <span key={line.id} data-line={line.id}>
-            <i className={`kc-eq-key-line ${line.className}`} />
+            <i className={`k-eq-key-line ${line.className}`} />
             {line.name}
           </span>
         ))}
@@ -80,12 +80,12 @@ export function TrialPlot({
         onPointerMove={(event) => setHover(at(event.clientX, event.currentTarget.getBoundingClientRect()))}
         onClick={(event) => onPick?.(at(event.clientX, event.currentTarget.getBoundingClientRect()))}
       >
-        <g className="kc-eq-grid">
+        <g className="k-eq-grid">
           {valueTicks(low, high).map((tick) => (
             <line key={tick} x1={LEFT} x2={LEFT + plot} y1={y(tick)} y2={y(tick)} />
           ))}
         </g>
-        <g className="kc-eq-axis">
+        <g className="k-eq-axis">
           {valueTicks(low, high).map((tick) => (
             <text key={tick} x={LEFT - 6} y={y(tick) + 3} textAnchor="end">
               {yText(tick)}
@@ -103,14 +103,14 @@ export function TrialPlot({
         {lines.map((line) => (
           <path
             key={line.id}
-            className={`kc-eq-ref ${line.className}`}
+            className={`k-eq-ref ${line.className}`}
             data-line={line.id}
             d={line.points.map((point, index) => `${index ? 'L' : 'M'}${x(point.x)} ${y(point.y)}`).join(' ')}
           />
         ))}
         {hover !== null && (
           <>
-            <line className="kc-eq-cross" x1={x(first[hover]!.x)} x2={x(first[hover]!.x)} y1={TOP} y2={floor} />
+            <line className="k-eq-cross" x1={x(first[hover]!.x)} x2={x(first[hover]!.x)} y1={TOP} y2={floor} />
             {lines.map((line) => {
               const point = line.points[hover]
               return point && <circle key={line.id} className="kc-trial-dot" cx={x(point.x)} cy={y(point.y)} r={3} />

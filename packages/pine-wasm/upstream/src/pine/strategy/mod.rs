@@ -62,6 +62,7 @@ impl Default for StrategySettings {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct OpenTrade {
+    entry_key: broker::EntryKey,
     pub entry_id: String,
     pub entry_sequence: usize,
     pub entry_point: (u8, f64),

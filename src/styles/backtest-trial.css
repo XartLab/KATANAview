@@ -1,4 +1,4 @@
-/* 策略菜单中的止损止盈试算、蒙特卡洛和月度收益。 */
+/* 回测「止损止盈」「运气与月度」两页的版式：只排版，颜色全用现有 token。 */
 .kc-trial {
   display: flex;
   flex-direction: column;
