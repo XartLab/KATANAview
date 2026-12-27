@@ -78,6 +78,10 @@ export function eventText(events: readonly MonitorEvent[], escalated = false): s
   const first = events[0]!
   const head = `[${TIER_LABEL[first.tier]}${escalated ? '·升级' : ''}] ${eventTitle(first.code)}`
   if (events.length === 1) return `${head}：${first.subject} ${first.detail}`.trim()
+  if (first.code === 'engine.fill') {
+    const latest = events.at(-1)!
+    return `${head}：这段时间成交 ${events.length} 笔，最近一笔：${latest.subject} ${latest.detail}`.trim()
+  }
   const subjects = [...new Set(events.map((event) => event.subject))]
   const shown = subjects.slice(0, 5).join('、') + (subjects.length > 5 ? ` 等 ${subjects.length} 个` : '')
   const last = events.at(-1)!
@@ -148,6 +152,9 @@ export type RouterOptions = {
 
 type Group = { code: string; route: readonly string[] | undefined; events: MonitorEvent[]; cancel: () => void }
 
+/** 成交两条推送之间至少隔多久：做市成交很密，10 秒一条手机没法用。依据：协调会话定的起始值。第一条照常马上发。 */
+export const FILL_WINDOW_MS = 5 * 60_000
+
 export function createRouter(options: RouterOptions): Router {
   const groupWait = options.groupWaitMs ?? GROUP_WAIT_MS
   const escalateAfter = options.escalateAfterMs ?? ESCALATE_AFTER_MS
@@ -155,6 +162,8 @@ export function createRouter(options: RouterOptions): Router {
     options.send ?? ((destination, text, data) => sendWebhookText(destination, text, data, options.sendOptions))
   const sendBody = options.sendBody ?? ((destination, body) => sendWebhookBody(destination, body, options.sendOptions))
   const groups = new Map<string, Group>()
+  /** 上一条成交推送发出的时刻。 */
+  let fillSentAt = Number.NEGATIVE_INFINITY
   /** 推送过、带键的 action 事件：到点还没解除就升级。 */
   const watching = new Map<string, { event: MonitorEvent; notifiedAt: number; escalated: boolean }>()
   const log: Delivery[] = []
@@ -222,6 +231,7 @@ export function createRouter(options: RouterOptions): Router {
     groups.delete(key)
     deliver(group.events, false, group.route)
     const at = options.now()
+    if (group.code === 'engine.fill') fillSentAt = at
     for (const event of group.events)
       if (event.key && !ONCE.has(event.code)) watching.set(event.key, { event, notifiedAt: at, escalated: false })
   }
@@ -306,7 +316,10 @@ export function createRouter(options: RouterOptions): Router {
         return
       }
       const group: Group = { code: event.code, route, events: [event], cancel: () => {} }
-      group.cancel = options.after(groupWait, () => flush(groupKey))
+      // 只有成交另排：离上一条不到 FILL_WINDOW_MS 就攒到那时一起发；止损、告警各自的组照旧
+      const wait =
+        event.code === 'engine.fill' ? Math.max(groupWait, fillSentAt + FILL_WINDOW_MS - options.now()) : groupWait
+      group.cancel = options.after(wait, () => flush(groupKey))
       groups.set(groupKey, group)
     },
     tick() {

@@ -41,6 +41,7 @@ import { createScriptRunner } from '../research/script-runner.ts'
 import { createWatchNotices } from './watch-notices.ts'
 import { createWatchAlerts, isWatched, type AlertScripts, type WatchResult } from './watch-alerts.ts'
 import type { EngineConnections } from '../engines/engine-process.ts'
+import { engineOutage } from './engine-outage.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
 export type MonitorServiceOptions = {
@@ -172,7 +173,8 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     now: clock.now,
     after,
     pushes: (event) =>
-      event.code.startsWith('engine.') && event.code !== 'engine.report' && options.managedEngine?.managed() === true,
+      event.ref === 'panel' ||
+      (event.code.startsWith('engine.') && event.code !== 'engine.report' && options.managedEngine?.managed() === true),
     destinations: () => store.resolved(),
     silences: () => store.silences(),
     publish: (input) => {
@@ -197,22 +199,19 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   const stops: (() => void)[] = [events.subscribe((event) => router.handle(event))]
   // 面板起的引擎没有看护进程，重启与放弃由面板自己记（引擎已经死了，发不出这条）。
   if (options.managedEngine) {
-    let link = ''
+    const outage = engineOutage()
     stops.push(
       options.managedEngine.watch((state) => {
-        // 没就绪过的起不来（含被引擎锁拒掉）不推：人就在屏幕前，或者那台引擎归看护进程
-        if (
-          options.managedEngine?.managed() &&
-          state.link !== link &&
-          (state.link === 'restarting' || state.link === 'failed')
-        )
+        const told = outage(state)
+        if (told)
           events.append({
             tier: 'notice',
             code: 'engine.restart',
-            subject: state.link === 'failed' ? '引擎停了，没能重新拉起' : '引擎异常退出，正在重新拉起',
-            detail: redactReason(state.reason ?? '').slice(-300),
+            subject: told.subject,
+            detail: redactReason(told.detail).slice(-300),
+            // 这条是面板自己记的：这时引擎进程已经没了，managed() 为假，路由按这个记号照样推
+            ref: 'panel',
           })
-        link = state.link
       }),
     )
   }

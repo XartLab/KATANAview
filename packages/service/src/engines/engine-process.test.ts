@@ -554,6 +554,34 @@ describe('策略引擎连接的管理接口', () => {
     expect(engines.managed()).toBe(false)
   })
 
+  it('就绪过又崩了、重起被引擎锁拒掉：别处接手了，停止重试，不再算面板的', async () => {
+    const h = harness()
+    const seen: { link: string; elsewhere?: boolean }[] = []
+    const supervisor = createEngineSupervisor({
+      timers: h.timers,
+      now: h.now,
+      hasUv: () => true,
+      spawn: () => {
+        const child = new FakeChild(300 + h.children.length)
+        h.children.push(child)
+        return child
+      },
+      killTree: () => {},
+      onChange: (state) => seen.push(state),
+    })
+    supervisor.start(settings)
+    h.children[0]!.ready()
+    h.children[0]!.exit(1)
+    await h.advance(60_000)
+    expect(h.children).toHaveLength(2)
+    h.children[1]!.say('已经有引擎在跑 (进程号 4242), 状态目录 x: 先停掉它, 这个不起')
+    h.children[1]!.exit(2)
+    await h.advance(600_000)
+    expect(h.children).toHaveLength(2)
+    expect(seen.at(-1)).toMatchObject({ link: 'failed', elsewhere: true })
+    expect(supervisor.state().reason).toContain('引擎由别处运行')
+  })
+
   it('删掉连接：停进程、删设置', async () => {
     const folder = katanaFolder()
     const fake = fakeSupervisor()

@@ -40,6 +40,8 @@ const CREDENTIALS_REQUEST = /^KATANA-CREDENTIALS-REQUEST (demo|live)$/
 const ENGINE_READY = 'KATANA-ENGINE-READY'
 const GATEWAY_UP = 'KATANA-GATEWAY-UP'
 const GATEWAY_DOWN = 'KATANA-GATEWAY-DOWN'
+const REFUSED_EXIT = 2
+const ELSEWHERE_LINE = '已经有引擎在跑'
 const STAGE = 'KATANA-STAGE'
 const ENGINE_FAILED = 'KATANA-ENGINE-FAILED'
 const STAGES = ['account', 'load', 'gateway', 'node'] as const
@@ -82,7 +84,14 @@ function sandboxSetup(dir: string): { config: string; stateRoot: string } {
 
 export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | 'stopped'
 
-export type EngineState = { link: EngineLink; reason?: string; pid?: number; stage?: EngineStage }
+export type EngineState = {
+  link: EngineLink
+  reason?: string
+  pid?: number
+  stage?: EngineStage
+  /** 起进程被引擎锁拒掉：这个状态目录的引擎由别处在跑，面板不再重试。 */
+  elsewhere?: boolean
+}
 
 /** 起进程要用到的那一小部分（单测里用假的）。 */
 export type ChildLike = {
@@ -364,6 +373,11 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       child = null
       const why = reason() ?? `exited with ${code ?? signal}`
       log(`engine exited (${code ?? signal})`)
+      // 退出码 2 是「重试也不会好」那一类；其中引擎锁这一种说明别人已经接手（k-atana instance_lock.py 的原话）
+      if (code === REFUSED_EXIT && (tail + partial).includes(ELSEWHERE_LINE)) {
+        publish({ link: 'failed', reason: `引擎由别处运行：${why}`, elsewhere: true })
+        return
+      }
       if (readyAt === null || now() - readyAt < SETTLE_MS) quickExits += 1
       else {
         quickExits = 0
@@ -552,11 +566,11 @@ export type EngineConnectionsOptions = {
 
 export type EngineConnections = {
   /**
-   * 有没有面板自己起、真就绪过的引擎（手机推送只由看护方发，k-atana#3881）。只点了「连接」不算：
+   * 眼下有没有面板自己起、就绪着的引擎（手机推送只由看护方发，k-atana#3881）。只点了「连接」不算：
    * 命令行看护的引擎已在跑时，这边起的进程会被引擎锁拒掉，那一台归看护进程推。
    */
   managed(): boolean
-  /** 上面那种引擎现在还活着（没有放弃拉起）。 */
+  /** 面板起、就绪过、还没放弃拉起的引擎（关面板时要告别的那种）。 */
   running(): boolean
   /** 面板看护的引擎换了状态（重启中、起不来了……）就告诉订阅者；返回取消订阅。 */
   watch(listener: (state: EngineState) => void): () => void
@@ -578,6 +592,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const supervisors = new Map<string, EngineSupervisor>()
   const listeners = new Set<(state: EngineState) => void>()
   const cameUp = new Set<string>()
+  /** 眼下自己起的进程就绪着的（网关断开时进程还在，仍算）。 */
+  const up = new Set<string>()
   function load(): Stored {
     if (!file) return {}
     try {
@@ -614,7 +630,10 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
         log,
         bundle,
         onChange: (state) => {
-          if (state.link === 'running') cameUp.add(id)
+          if (state.link === 'running') {
+            cameUp.add(id)
+            up.add(id)
+          } else if (!(state.link === 'restarting' && state.pid !== undefined)) up.delete(id)
           for (const listener of listeners) listener(state)
         },
         ...(options.dataDir ? { sandboxDir: join(options.dataDir, 'engine') } : {}),
@@ -656,6 +675,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     const { link } = supervisor.state()
     if (!wasWanted || link === 'idle' || link === 'stopped' || link === 'failed') {
       cameUp.delete(id)
+      up.delete(id)
       supervisor.start(settings)
     }
     return row(id)
@@ -664,6 +684,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     if (!stored[id]) return null
     wanted.delete(id)
     cameUp.delete(id)
+    up.delete(id)
     supervisors
       .get(id)
       ?.stop()
@@ -689,6 +710,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       if (stored[id]) {
         wanted.delete(id)
         cameUp.delete(id)
+        up.delete(id)
         await supervisors.get(id)?.stop()
         supervisors.delete(id)
         delete stored[id]
@@ -726,7 +748,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   }
 
   return {
-    managed: () => cameUp.size > 0,
+    managed: () => up.size > 0,
     running: () =>
       [...cameUp].some((id) => ['starting', 'running', 'restarting'].includes(supervisors.get(id)?.state().link ?? '')),
     watch(listener) {
@@ -738,6 +760,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     async close() {
       wanted.clear()
       cameUp.clear()
+      up.clear()
       await Promise.all([...supervisors.values()].map((item) => item.stop()))
     },
   }
