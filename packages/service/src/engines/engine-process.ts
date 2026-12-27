@@ -727,8 +727,17 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       done({ ok: false, code: 'no_connection', message: '' })
       return () => {}
     }
+    // 选了本机撮合，--config 是服务写的那份，不是引擎默认位置的（可能是实盘的限额与费率）。
+    if (settings.matching === 'sandbox' && !options.dataDir) {
+      done({ ok: false, message: '本机服务没有数据目录，起不了本机模拟撮合' })
+      return () => {}
+    }
+    const effective =
+      settings.matching === 'sandbox'
+        ? { ...settings, config: sandboxSetup(join(options.dataDir!, 'engine')).config }
+        : settings
     // 同一个解释器；回测带上起引擎用的同一个 --config，限额和费率跟运行时一致（k-atana#3768）。引擎自己的开关不带过来。
-    const { command, args, config } = katanaLauncher(settings, realHasUv)
+    const { command, args, config } = katanaLauncher(effective, realHasUv)
     const cancel = start({ command, args, tail: config, cwd: settings.folder }, (outcome) => {
       running.delete(cancel)
       done(outcome)
