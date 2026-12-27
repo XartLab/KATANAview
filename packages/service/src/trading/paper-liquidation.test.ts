@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createGateway } from '@katanaview/execution'
 import { createJudgePrices, MAX_AGE_MS, SETTLE_MS } from '@katanaview/execution/judge-price'
-import { createLedger, createMemoryPort, type Account, type Order, type Trade } from '@katanaview/ledger'
+import { createLedger, createMemoryPort, type Account, type Cashflow, type Order, type Trade } from '@katanaview/ledger'
 import { describe, expect, it } from 'vite-plus/test'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createPaper } from './paper.ts'
@@ -106,7 +106,7 @@ async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = fa
         ? { marginRulesFor: () => ({ maxLeverage: 125, defaultLeverage: 20, defaultMode: 'cross', brackets: TIERS }) }
         : {}),
     })
-    return { trades, quotes, ledger, gateway }
+    return { trades, quotes, ledger, gateway, judge, transfer: ledger.claimAdapter('transfer') }
   }
   let live = await boot()
   const opened = live.gateway.openPaperAccount({
@@ -126,8 +126,8 @@ async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = fa
     now: () => now,
     wait: (ms: number) => void (now += ms),
     /** 一笔成交；ago 是几毫秒以前的（交易所的时间）。 */
-    trade: (name: Name, price: number, ago = 0) =>
-      live.trades.get(refs[name])?.push([{ id: `t${++ids}`, time: now - ago, price, amount: 1e9, side: 'buy' }]),
+    trade: (name: Name, price: number, ago = 0, amount = 1e9) =>
+      live.trades.get(refs[name])?.push([{ id: `t${++ids}`, time: now - ago, price, amount, side: 'buy' }]),
     mark: (name: Name, markPrice: number, ago = 0) => {
       boards.set(name, {
         last: 1000,
@@ -151,6 +151,14 @@ async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = fa
       expect((live.ledger.queryAll({ kind: 'accounts' }) as Account[]).map((item) => item.id)).toContain(account)
     },
     isolate: (name: Name) => live.gateway.setMarginMode(account, refs[name], 'isolated', 'ui'),
+    withdraw: (amount: string) =>
+      live.transfer({
+        type: 'cashflow.add',
+        account,
+        cashflows: [{ kind: 'withdraw', time: local(), currency: 'USDT', amount }],
+      }),
+    cancel: (id: string) => live.gateway.cancel(id, 'ui'),
+    judgedTrade: (name: Name, price: number) => live.judge.traded(refs[name], price, now),
     /** 下完单过 1 毫秒：跟下单同一刻的成交轮不到这张单。 */
     place: (name: Name, side: 'buy' | 'sell', qty: string, price?: string) => {
       const type = price ? 'limit' : 'market'
@@ -168,9 +176,11 @@ async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = fa
         .find((row) => row.instrument === refs[name])?.qty ?? '0',
     view,
     row: (name: Name) => view().positions.find((row) => row.ref === refs[name]),
+    cashflows: () => live.ledger.queryAll({ kind: 'cashflows' }) as Cashflow[],
     orders,
     forced: () => orders().filter((order) => order.liquidation),
     trades: () => live.ledger.queryAll({ kind: 'trades' }) as Trade[],
+    trips: () => live.ledger.derive().trips(account),
     balance: () => Number(live.ledger.derive().summary(account)!.balance),
   }
 }
@@ -655,7 +665,348 @@ describe('判强平用哪个价：五轮审查的复现例子', () => {
   })
 })
 
+describe('强平入账', () => {
+  it('全仓余额为负也只亏逐仓自己的保证金，交换平仓顺序结果相同', async () => {
+    const close = async (isolatedFirst: boolean) => {
+      const env = await setup()
+      env.isolate('oBTC')
+      long(env, { bBTC: '10', bETH: '6', oBTC: '3' })
+      env.wait(1)
+      env.mark('bETH', 1050)
+      env.place('bBTC', 'sell', '10')
+      env.trade('bBTC', 900)
+      expect(env.balance()).toBeCloseTo(-14)
+      const isolated = () => {
+        const before = env.balance()
+        env.trade('oBTC', 940)
+        expect(env.balance() - before).toBeCloseTo(-150)
+        expect(env.trades().find((t) => t.pricing?.basis === 'liquidation')?.price).toBe('950.5')
+      }
+      if (isolatedFirst) isolated()
+      env.place('bETH', 'sell', '6')
+      env.trade('bETH', 1050)
+      if (!isolatedFirst) isolated()
+      expect(env.view().positions).toEqual([])
+      return env.balance()
+    }
+    expect(await close(true)).toBeCloseTo(132.85, 8)
+    expect(await close(false)).toBeCloseTo(132.85, 8)
+  })
+
+  it.each([0, 100])('全仓和逐仓先后穿仓，间隔 %d 毫秒，交换顺序保留相同余款', async (delay) => {
+    for (const crossFirst of [true, false]) {
+      const env = await setup()
+      env.isolate('bETH')
+      env.place('bBTC', 'buy', '19')
+      env.trade('bBTC', 1000)
+      env.place('bETH', 'buy', '1')
+      env.trade('bETH', 1)
+      env.place('bETH', 'buy', '4')
+      env.trade('bETH', 1.1)
+      env.wait(SETTLE_MS)
+      env.mark('bBTC', 1000)
+      env.mark('bETH', 1.1)
+      env.wait(1)
+      if (crossFirst) env.mark('bBTC', 900)
+      else env.mark('bETH', 0.9)
+      env.wait(delay)
+      if (crossFirst) env.mark('bETH', 0.9)
+      else env.mark('bBTC', 900)
+      expect(env.view().positions).toEqual([])
+      // 逐仓保证金 0.27，平仓手续费 0.0027，强平费 0.018。
+      expect(env.balance()).toBeCloseTo(0.2493, 8)
+      expect(env.cashflows().filter((flow) => flow.kind === 'platform_cover')).toMatchObject([{ amount: '918.3227' }])
+    }
+  })
+
+  it('逐仓手动穿仓改价不能因价位取整赚钱，委托按拆出的成交加权', async () => {
+    const env = await setup()
+    env.isolate('bBTC')
+    env.place('bBTC', 'buy', '1')
+    env.trade('bBTC', 1)
+    env.place('bBTC', 'buy', '4')
+    env.trade('bBTC', 1.1)
+    env.wait(SETTLE_MS)
+    env.mark('bBTC', 1.1)
+    const before = env.balance()
+    env.place('bBTC', 'sell', '5')
+    env.trade('bBTC', 0.9)
+    expect(before - env.balance()).toBeCloseTo(0.0027, 8)
+    expect(env.orders().at(-1)).toMatchObject({ filledQty: '5', avgPrice: '1.08' })
+    expect(env.trips()[0]!.flags).toContain('liquidated')
+  })
+
+  it('逐仓空单跳空幅度不同，按同一份保证金和实际手续费算破产价', async () => {
+    for (const mark of [1200, 1400, 120_000]) {
+      const env = await setup()
+      expect(env.isolate('bBTC').ok).toBe(true)
+      expect(env.place('bBTC', 'sell', '1').ok).toBe(true)
+      env.trade('bBTC', 1000)
+      steady(env, 'bBTC')
+      const before = env.balance()
+      env.wait(1)
+      env.mark('bBTC', mark)
+      // 买平 1049.4 加吃单费 0.5247 没超 50，再差一跳就超了。
+      expect(env.forced()).toMatchObject([{ avgPrice: '1049.4' }])
+      expect(before - env.balance()).toBeCloseTo(50, 8)
+    }
+  })
+
+  it.each([
+    ['buy', 900, 1150, 954],
+    ['sell', 1100, 850, 1046],
+  ] as const)('逐仓异价加仓后分档强平，先配到盈利批次也不能增加余额（%s）', async (side, first, second, mark) => {
+    const env = await setup({ cash: '20000', tiers: true })
+    expect(env.isolate('bBTC').ok).toBe(true)
+    expect(env.place('bBTC', side, '60').ok).toBe(true)
+    env.trade('bBTC', first)
+    steady(env, 'bBTC')
+    expect(env.place('bBTC', side, '40').ok).toBe(true)
+    env.trade('bBTC', second)
+    expect(Math.abs(Number(env.held('bBTC')))).toBe(100)
+    const before = env.balance()
+    env.wait(1)
+    env.mark('bBTC', mark)
+    expect(env.forced()[0]?.liquidation?.partial).toBe(true)
+    expect(before - env.balance()).toBeGreaterThanOrEqual(4600)
+    expect(before - env.balance()).toBeLessThanOrEqual(5000)
+  })
+
+  it('逐仓均价在两跳之间，单一价位无法兼顾限损和不获利时按批次入账', async () => {
+    const env = await setup()
+    env.isolate('bBTC')
+    env.place('bBTC', 'buy', '1')
+    env.trade('bBTC', 1)
+    env.place('bBTC', 'buy', '4')
+    env.trade('bBTC', 1.1)
+    expect(env.held('bBTC')).toBe('5')
+    env.wait(SETTLE_MS)
+    const before = env.balance()
+    env.mark('bBTC', 0.9)
+    expect(env.held('bBTC')).toBe('0')
+    expect(before - env.balance()).toBeGreaterThanOrEqual(0)
+    expect(before - env.balance()).toBeLessThanOrEqual(0.27)
+    expect(env.forced()).toMatchObject([{ filledQty: '5', avgPrice: '1.08' }])
+  })
+
+  it('重连等待期平掉缺价仓，剩余全仓用现有标记价立即强平', async () => {
+    const env = await setup()
+    long(env, { oBTC: '10', bETH: '9' })
+    reconnect(env, 'oBTC', 100)
+    env.wait(100)
+    env.mark('bETH', 980)
+    env.place('oBTC', 'sell', '10')
+    env.trade('oBTC', 910)
+    expect(env.held('oBTC')).toBe('0')
+    expect(env.held('bETH')).toBe('0')
+    expect(env.forced()).toMatchObject([{ instrument: refs.bETH, avgPrice: '980' }])
+  })
+
+  it.each([['19'], ['10', '9']])('本机慢 6 秒，强平排在最后一次买入之后（首笔 %s）', async (...sizes) => {
+    const env = await setup({ skew: -6000 })
+    for (const qty of sizes) {
+      env.place('bBTC', 'buy', qty)
+      env.wait(6000)
+      env.trade('bBTC', 1000)
+    }
+    env.wait(3000)
+    env.mark('bBTC', 940)
+    expect(env.trades().map((trade) => trade.side)).toEqual([...sizes.map(() => 'buy'), 'sell'])
+    expect(env.trips()).toMatchObject([{ direction: 'long', status: 'closed', maxQty: '19' }])
+  })
+
+  it('逐仓分批平仓按破产价和后续实际入账价加权', async () => {
+    const env = await setup()
+    env.isolate('bBTC')
+    long(env, { bBTC: '19' })
+    env.place('bBTC', 'sell', '19')
+    env.trade('bBTC', 930, 0, 10)
+    env.wait(1)
+    env.trade('bBTC', 990)
+    expect(env.trades().filter((t) => t.side === 'sell')).toMatchObject([
+      { price: '950.5', qty: '10' },
+      { price: '990', qty: '9' },
+    ])
+    expect(Number(env.orders().find((o) => o.side === 'sell')!.avgPrice)).toBeCloseTo((950.5 * 10 + 990 * 9) / 19, 8)
+  })
+
+  it('逐仓部分按破产价入账后撤余单，保留实际均价', async () => {
+    const env = await setup()
+    env.isolate('bBTC')
+    long(env, { bBTC: '19' })
+    const order = env.place('bBTC', 'sell', '19')
+    if (!order.ok) throw new Error(JSON.stringify(order))
+    env.trade('bBTC', 930, 0, 10)
+    expect(env.cancel(order.id!).ok).toBe(true)
+    expect(env.orders().find((o) => o.id === order.id)).toMatchObject({
+      state: 'canceled',
+      filledQty: '10',
+      avgPrice: '950.5',
+    })
+  })
+
+  it('强平成交在交易复盘保留 liquidated 标记', async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    env.wait(1)
+    env.mark('bBTC', 940)
+    expect(env.trades().at(-1)?.pricing?.basis).toBe('liquidation')
+    expect(env.trips()[0]!.flags).toContain('liquidated')
+  })
+
+  it('手动减仓后用已有标记价立即强平余仓', async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    env.place('bBTC', 'sell', '10')
+    env.trade('bBTC', 905)
+    expect(env.held('bBTC')).toBe('0')
+    expect(env.forced()).toMatchObject([{ qty: '9', avgPrice: '1000' }])
+  })
+
+  it('缺价仓只减未平，仍不判全仓', async () => {
+    const env = await setup()
+    long(env, { oBTC: '10', bETH: '9' })
+    reconnect(env, 'oBTC', 100)
+    env.wait(100)
+    env.mark('bETH', 980)
+    env.place('oBTC', 'sell', '9')
+    env.trade('oBTC', 900)
+    expect(env.held('oBTC')).toBe('1')
+    expect(env.held('bETH')).toBe('9')
+    expect(env.forced()).toEqual([])
+  })
+
+  it('转出保证金立即重判，强平撤掉开仓单且只成交一次', async () => {
+    const env = await setup()
+    long(env, { bBTC: '10' })
+    expect(env.place('bBTC', 'buy', '1', '800').ok).toBe(true)
+    env.wait(1)
+    env.mark('bBTC', 960)
+    expect(env.withdraw('-560').ok).toBe(true)
+    expect(env.forced()).toMatchObject([{ instrument: refs.bBTC, avgPrice: '960' }])
+    expect(env.orders().find((order) => order.price === '800')?.state).toBe('canceled')
+    expect(env.held('bBTC')).toBe('0')
+  })
+
+  it('撤单后立即用已收到的有效判断价重判', async () => {
+    const env = await setup()
+    long(env, { oBTC: '10' })
+    const order = env.place('oBTC', 'buy', '1', '800')
+    if (!order.ok) throw new Error(JSON.stringify(order))
+    env.judgedTrade('oBTC', 900)
+    expect(env.cancel(order.id!).ok).toBe(true)
+    expect(env.forced()).toMatchObject([{ instrument: refs.oBTC, avgPrice: '900' }])
+    expect(env.held('oBTC')).toBe('0')
+  })
+})
+
 describe('随机', () => {
+  it('多交易所混合保证金与正负 10 秒偏差，逐笔核对余额、强平损失、方向和委托均价', async () => {
+    let seed = 3260
+    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    const names = Object.keys(refs) as Name[]
+    const counts = { manual: 0, isolated: 0, cross: 0, split: 0, covered: 0, uncovered: 0 }
+    for (let round = 0; round < 80; round += 1) {
+      const skew = round < 2 ? (round ? 10_000 : -10_000) : random(20_001) - 10_000
+      const env = await setup({ skew })
+      const isolated = new Set([names[random(2)]!, names[2 + random(2)]!])
+      const directions = new Map<string, number>()
+      const delay = Math.max(0, skew)
+      for (const name of names) {
+        if (isolated.has(name)) env.isolate(name)
+        const direction = random(2) ? 1 : -1
+        directions.set(refs[name], direction)
+        expect(env.place(name, direction > 0 ? 'buy' : 'sell', '4.9').ok).toBe(true)
+        env.wait(delay)
+        env.trade(name, 1000)
+        expect(Number(env.held(name))).toBe(4.9 * direction)
+      }
+      steady(env, ...names)
+      const seen = new Set<string>()
+      const isolatedRefs = new Set([...isolated].map((name) => refs[name]))
+      let balance = 1000
+      const check = () => {
+        let crossNet = 0
+        const forced = new Set(env.forced().map((order) => order.id))
+        for (const trade of env.trades()) {
+          if (seen.has(trade.id)) continue
+          seen.add(trade.id)
+          const direction = directions.get(trade.instrument)!
+          const qty = Number(trade.qty)
+          const opening = trade.side === (direction > 0 ? 'buy' : 'sell')
+          const fees = trade.fees.reduce((sum, fee) => sum + Number(fee.amount), 0)
+          const net = (opening ? 0 : (Number(trade.price) - 1000) * qty * direction) - fees
+          balance += net
+          if (opening) continue
+          const single = isolatedRefs.has(trade.instrument)
+          if (single) {
+            expect(net).toBeGreaterThanOrEqual(-qty * 50 - 1e-8)
+            if (trade.pricing?.basis === 'liquidation') expect(net).toBeLessThanOrEqual(0)
+          }
+          if (trade.orderId && forced.has(trade.orderId)) {
+            expect(trade.pricing?.basis).toBe('liquidation')
+            counts[single ? 'isolated' : 'cross'] += 1
+            if (!single) crossNet += net
+          } else counts.manual += 1
+        }
+        // 全仓一次可能同时结清亏损仓和盈利仓，合计不能让余额增加。
+        expect(crossNet, `round ${round} skew ${skew}`).toBeLessThanOrEqual(0)
+        const cover = env
+          .cashflows()
+          .filter((flow) => flow.kind === 'platform_cover')
+          .reduce((sum, flow) => sum + Number(flow.amount), 0)
+        counts[cover > 0 ? 'covered' : 'uncovered'] += 1
+        expect(env.balance() - cover, `round ${round} skew ${skew}`).toBeCloseTo(balance, 7)
+      }
+      check()
+      const act = (run: () => void) => {
+        run()
+        check()
+      }
+      // 两种仓位都双向跳价。穿仓由平台另记一笔，不能当成成交赚的钱。
+      for (let step = 0; step < 16; step += 1) {
+        const name = names[random(4)]!
+        const size = Math.abs(Number(env.held(name)))
+        if (!size) continue
+        const direction = directions.get(refs[name])!
+        const price = 1000 - direction * (isolated.has(name) ? random(161) - 50 : random(101) - 25)
+        env.wait(1 + random(900))
+        if (random(4) === 0) {
+          const qty = random(2) ? size : Math.min(size, 2)
+          expect(env.place(name, direction > 0 ? 'sell' : 'buy', String(qty)).ok).toBe(true)
+          env.wait(delay)
+          act(() => env.trade(name, price, 0, 1))
+          env.wait(1)
+          act(() => env.trade(name, 1000 - direction * random(50)))
+        } else act(() => send(env, name, price))
+      }
+      const trades = env.trades()
+      const orders = env.orders()
+      for (const name of names) {
+        const direction = directions.get(refs[name])!
+        let left = 0
+        for (const trade of trades.filter((t) => t.instrument === refs[name])) {
+          const qty = Number(trade.qty)
+          const opening = trade.side === (direction > 0 ? 'buy' : 'sell')
+          left += opening ? qty : -qty
+          expect(left, `round ${round} ${name}`).toBeGreaterThanOrEqual(-1e-9)
+        }
+        expect(Number(env.held(name))).toBeCloseTo(direction * left, 8)
+      }
+      expect(env.trips().some((trip) => trip.flags.includes('reversedOut'))).toBe(false)
+      for (const order of orders) {
+        const fills = trades.filter((trade) => trade.orderId === order.id)
+        const qty = fills.reduce((sum, t) => sum + Number(t.qty), 0)
+        expect(Number(order.filledQty)).toBeCloseTo(qty, 8)
+        if (!qty) continue
+        if (fills.length > 1) counts.split += 1
+        const cost = fills.reduce((sum, t) => sum + Number(t.qty) * Number(t.price), 0)
+        expect(Number(order.avgPrice)).toBeCloseTo(cost / qty, 8)
+      }
+    }
+    for (const count of Object.values(counts)) expect(count).toBeGreaterThan(0)
+  }, 120_000)
+
   it('两家四个品种、全仓逐仓混着、随机断线重连、补发旧价、乱序：只按该认的价平，该平的当条就平，显示和撮合不受影响', async () => {
     let seed = 41
     const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max

@@ -131,6 +131,7 @@ export function createLedger(deps: LedgerDeps) {
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const log = deps.log ?? silentLogger
   const store = createStore<LedgerState>({ status: 'loading', version: 0, formatFound: null, exported: false })
+  const withdrawals = new Set<(accountId: string) => void>()
   let data: LedgerData = emptyData()
   let derivation = createDerivation(data)
   let port: LedgerPort | null = null
@@ -383,16 +384,24 @@ export function createLedger(deps: LedgerDeps) {
           },
         }
       }
-      applyChanges(data, changes)
-      claimSpecs(changes)
-      touch()
-      channel?.postMessage({ rev: data.rev })
-      return result
     }
     applyChanges(data, changes)
     claimSpecs(changes)
     touch()
-    persist(changes)
+    if (port?.commitSync) channel?.postMessage({ rev: data.rev })
+    else persist(changes)
+    if (
+      request.type === 'cashflow.add' &&
+      changes.cashflows?.some(
+        (flow) =>
+          flow.kind === 'withdraw' &&
+          flow.amount.startsWith('-') &&
+          flow.currency === data.accounts.get(flow.accountId)?.currency &&
+          data.batches.get(flow.batchId)?.state === 'applied',
+      )
+    ) {
+      for (const listener of withdrawals) listener(request.account)
+    }
     return result
   }
 
@@ -705,6 +714,11 @@ export function createLedger(deps: LedgerDeps) {
     ready,
     action,
     claimAdapter,
+    /** 本币出金生效后同步通知，加载历史或接收镜像时不触发。 */
+    onWithdrawal(listener: (accountId: string) => void) {
+      withdrawals.add(listener)
+      return () => withdrawals.delete(listener)
+    },
     /**
      * 台账镜像的写入口（决策记录 0029 第 2 节）：服务里的网关拥有的记录（回放 / 模拟 / 实盘账户的账户、品种规格、委托、成交、资金流水、批次）
      * 由前端的 ledger.watch 客户端收进来，放在内存里，只读、不落盘；query / derive 对本地记录和镜像一视同仁。每本台账只能占一次。

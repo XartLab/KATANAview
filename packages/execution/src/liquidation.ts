@@ -24,7 +24,10 @@ export type LiquidationStep = {
   ref: string
   side: Side
   qty: Dec
-  /** 记进台账的成交价：标记价按价位往不利的一侧取整；逐仓穿仓时是破产价。 */
+  /** 本次减仓释放的逐仓保证金，尚未扣除损益和费用。 */
+  released: Dec
+  /** 单一价位无法同时限损和避免获利时，同一张强平单按开仓批次成交，price 是加权均价。 */
+  parts?: { price: Dec; qty: Dec }[]
   price: Dec
   mark: string
   source: MarkSource
@@ -35,6 +38,19 @@ export type LiquidationStep = {
 }
 
 // ---- 平仓记账 ----
+
+/** 单一价位无法同时限损和避免盈利时，按本次实际配对的开仓批次结算。 */
+export function atCost(lots: readonly Pick<Lot, 'qty' | 'price'>[], qty: Dec) {
+  const parts: { price: Dec; qty: Dec }[] = []
+  let left = qty
+  for (const lot of lots) {
+    const amount = D.min(left, dec(lot.qty))
+    parts.push({ price: dec(lot.price), qty: amount })
+    left = left.minus(amount)
+    if (left.isZero()) break
+  }
+  return parts
+}
 
 /** 平掉 qty 用掉的是哪几批，它们的成本（价格 × 数量之和），按台账的配对顺序（先进先出；平均成本法只有一批）。 */
 export function closedCost(lots: readonly Pick<Lot, 'qty' | 'price'>[], qty: Dec): Dec {
@@ -84,17 +100,22 @@ export function bookClose(closing: PartClose): { price: Dec; left: Dec } {
   const size = qty.times(contractSize)
   let price = closing.price
   let left = allowance.minus(takenBy(closing, price))
+  if (!long && left.lt(0)) {
+    // 买平空仓时，价格越低手续费也越低。按跳空价的费用一次倒推会多退钱。
+    // 在不含费用的上界内找扣完实际手续费后还付得起的最高价位。
+    const tick = tickSize.gt(0) ? tickSize : dec('0.000000000000000001')
+    let low = ZERO
+    let high = closing.cost.times(contractSize).plus(allowance).dividedToIntegerBy(size.times(tick)).plus(1)
+    while (high.minus(low).gt(1)) {
+      const mid = high.plus(low).dividedToIntegerBy(2)
+      if (takenBy(closing, mid.times(tick)).lte(allowance)) low = mid
+      else high = mid
+    }
+    price = D.max(low, 1).times(tick)
+    return { price, left: D.max(allowance.minus(takenBy(closing, price)), ZERO) }
+  }
   for (let i = 0; i < 100 && left.lt(0); i += 1) {
-    const next = toStep(
-      price.plus(
-        left
-          .negated()
-          .div(size)
-          .times(long ? 1 : -1),
-      ),
-      tickSize,
-      long ? D.ROUND_CEIL : D.ROUND_FLOOR,
-    )
+    const next = toStep(price.minus(left.div(size)), tickSize, D.ROUND_CEIL)
     if (next.eq(price) || !next.gt(0)) break
     price = next
     left = allowance.minus(takenBy(closing, price))
@@ -139,8 +160,7 @@ export const isDue = (pool: LiquidationPool): boolean => pool.rows.some((row) =>
 export type LiquidationRules = {
   tickSize: Dec
   qtyStep: Dec
-  /** 平掉这么多的成本（closedCost）。 */
-  cost: (qty: Dec) => Dec
+  lots: readonly Pick<Lot, 'qty' | 'price'>[]
   /** 这一笔的吃单手续费。 */
   takerFee: (side: Side, price: Dec, qty: Dec) => Dec
 }
@@ -153,7 +173,7 @@ export function liquidationStep(
 ): LiquidationStep {
   const row = pool.rows.reduce((worst, item) => (dec(item.unrealized!).lt(dec(worst.unrealized!)) ? item : worst))
   const { contractSize, brackets } = input.instruments.get(row.ref)!
-  const { tickSize, qtyStep, cost, takerFee } = rulesOf(row.ref)
+  const { tickSize, qtyStep, lots, takerFee } = rulesOf(row.ref)
   const long = dec(row.qty).gt(0)
   const side: Side = long ? 'sell' : 'buy'
   const held = dec(row.qty).abs()
@@ -168,36 +188,57 @@ export function liquidationStep(
   const share = qty.div(held)
   let raw = toStep(mark, tickSize, long ? D.ROUND_FLOOR : D.ROUND_CEIL)
   if (!raw.gt(0)) raw = tickSize
+  const part = { cost: closedCost(lots, qty), qty, contractSize: dec(contractSize) }
+  const allowance = allowanceOf(pool, row, part)
+  if (pool.mode === 'isolated' && qty.lt(held)) {
+    // FIFO 先配到盈利批次时，余仓可能已经穿仓。整仓仅剩 funds，不能让这一档
+    // 释放的保证金减去已实现损失超过它，否则下一档限损会把差额变成盈利。
+    const loss = D.max(allowance.minus(pool.funds), ZERO)
+    const bound = part.cost
+      .times(contractSize)
+      .plus(loss.times(long ? -1 : 1))
+      .div(size)
+    raw = long ? D.min(raw, toStep(bound, tickSize, D.ROUND_FLOOR)) : D.max(raw, toStep(bound, tickSize, D.ROUND_CEIL))
+  }
   const closing: PartClose = {
     long,
-    qty,
-    cost: cost(qty),
-    contractSize: dec(contractSize),
+    ...part,
     tickSize,
     price: raw,
-    allowance: allowanceOf(pool, row, { cost: cost(qty), qty, contractSize: dec(contractSize) }),
+    allowance,
     fee: (price) => takerFee(side, price, qty),
   }
   const over = takenBy(closing, raw).minus(closing.allowance)
-  const { price, left } =
-    pool.mode === 'isolated' ? bookClose(closing) : { price: raw, left: D.max(over.negated(), ZERO) }
+  const booked = pool.mode === 'isolated' ? bookClose(closing) : { price: raw, left: D.max(over.negated(), ZERO) }
+  const fee = D.min(booked.left, dec(row.maintenanceMargin!).times(share)).decimalPlaces(8, D.ROUND_DOWN)
+  let price = booked.price
+  let parts: LiquidationStep['parts']
+  if (pool.mode === 'isolated' && takenBy(closing, price).plus(fee).lt(0)) {
+    parts = atCost(lots, qty)
+    price = part.cost.div(qty)
+  }
   const last = pool.rows.length === 1 && qty.eq(held)
   return {
     ref: row.ref,
     side,
     qty,
+    released: pool.mode === 'isolated' ? allowance : ZERO,
     price,
+    parts,
     mark: canon(mark),
     source: row.markSource ?? 'last',
-    fee: D.min(left, dec(row.maintenanceMargin!).times(share)).decimalPlaces(8, D.ROUND_DOWN),
+    fee,
     shortfall: (pool.mode === 'cross'
       ? last
         ? D.max(over, ZERO)
         : ZERO
-      : price
-          .minus(mark)
-          .times(size)
-          .times(price.eq(raw) ? 0 : long ? 1 : -1)
+      : D.max(
+          price
+            .minus(mark)
+            .times(size)
+            .times(long ? 1 : -1),
+          ZERO,
+        )
     ).decimalPlaces(8, D.ROUND_DOWN),
     partial: qty.lt(held),
   }

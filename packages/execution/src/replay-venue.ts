@@ -140,11 +140,7 @@ export type LiquidationHook = {
   /** 按这个价平掉这么多（算上手续费），钱还够：够就让先碰到的止损成交，不够按强平处理。 */
   affords: (accountId: string, instrument: string, qty: Dec, price: Dec) => boolean
   /** 重算一遍，已经到线、价又是现在的就强平；动过手是 true。 */
-  run: (
-    accountId: string,
-    at: { instrument: string; time: number; gap: boolean },
-    emit: (update: VenueUpdate) => void,
-  ) => boolean
+  run: (accountId: string, at: { time: number; gap: boolean }, emit: (update: VenueUpdate) => void) => boolean
 }
 
 export type ReplayVenueDeps = {
@@ -717,29 +713,22 @@ export function createReplayVenue({
   }
 
   /** 拿着这个品种的账户，按判断价到线了就强平；before 是平之前先做的（写台账、让先碰到的止损成交）。 */
-  function forceOut(
-    tape: Tape,
-    instrument: string,
-    owner: string,
-    time: number,
-    dealt: ReadonlySet<string>,
-    before: (accountId: string) => void,
-  ) {
+  function forceOut(tape: Tape, instrument: string, owner: string, time: number, before: (accountId: string) => void) {
     const now = judged(tape, instrument)
     if (!now) return
     const gap = tape.gap || now.gap
     tape.gap = false
-    for (const accountId of new Set([...(paper ? liquidation!.holders(instrument) : [owner]), ...dealt])) {
-      if (!dealt.has(accountId) && !lineHit(accountId, instrument, now.price, now.price)) continue
+    for (const accountId of paper ? liquidation!.holders(instrument) : [owner]) {
+      if (!lineHit(accountId, instrument, now.price, now.price)) continue
       before(accountId)
-      liquidation!.run(accountId, { instrument, time, gap }, emit)
+      liquidation!.run(accountId, { time, gap }, emit)
     }
   }
   /** 来了一条新的标记价：不等下一笔成交，当场判。 */
   const stopMarks = paper?.judge?.onMark((instrument) => {
     const now = port.current()
     const tape = now && tapeOf(now.session, instrument, '')
-    if (tape && liquidation?.applies(instrument)) forceOut(tape, instrument, '', now.time, new Set(), () => {})
+    if (tape && liquidation?.applies(instrument)) forceOut(tape, instrument, '', now.time, () => {})
   })
 
   function onPrints(session: number, instrument: string, owner: string, raws: RawPrint[], through?: number) {
@@ -824,19 +813,14 @@ export function createReplayVenue({
             touched.add(slot)
           }
     }
-    /**
-     * 到线了就强平。撮合这一笔之前看一次（价先到线再轮到挂单），之后再看一次（刚成交的仓位、刚付的手续费）。dealt 是这一笔有成交的
-     * 账户：这个品种可能刚平光，账户里别的仓位也要重算。
-     */
-    const liquidate = (raw: RawPrint, print: Print, first: boolean, dealt: ReadonlySet<string> = new Set()) => {
+    // 撮合前先看价是否到线；成交与撤单入账以后由网关按剩余仓位重判。
+    const liquidate = (raw: RawPrint, print: Print) => {
       if (!watched || raw.only !== undefined) return
-      forceOut(tape, instrument, owner, print.time, dealt, (accountId) => {
+      forceOut(tape, instrument, owner, print.time, (accountId) => {
         flush(print.time)
         advance(owner, instrument, print.time)
-        if (first) {
-          matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
-          flush(print.time)
-        }
+        matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
+        flush(print.time)
         balances.clear()
       })
     }
@@ -849,12 +833,10 @@ export function createReplayVenue({
       if (raw.reference) continue
       tape.real = true
       paper?.judge?.traded(instrument, raw.price, raw.time)
-      liquidate(raw, print, true)
+      liquidate(raw, print)
       lastSeen.set(session, print.time)
       matchOne(raw, print)
-      const dealt = new Set(fills.map((fill) => fill.accountId))
       if (watched && fills.length > 0) flush(print.time)
-      liquidate(raw, print, false, dealt)
     }
     advance(owner, instrument, through ?? raws.filter((raw) => !raw.reference).at(-1)?.time)
     if (touched.size > 0 || fills.length > 0) emit({ fills, orders: [...touched].map((slot) => changeOf(slot)) })
@@ -955,7 +937,7 @@ export function createReplayVenue({
         }
         cursor = hit
         tape.last = hit
-        skip = !liquidation!.run(accountId, { instrument, time: leg.time, gap: false }, emit)
+        skip = !liquidation!.run(accountId, { time: leg.time, gap: false }, emit)
         balances.clear()
         net = netFor(accountId, instrument, every, balances)
         left = net === null ? room : paperRoom(mine, net)

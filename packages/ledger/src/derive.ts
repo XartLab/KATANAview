@@ -57,7 +57,7 @@ const asFill = (trade: Trade): FillIn => ({
 })
 
 /** 分笔要交易所成交号（算一笔交易的稳定 id，见 trips.ts）。 */
-const asTripFill = (trade: Trade): TripFill => ({ ...asFill(trade), execId: trade.execId })
+const asTripFill = (trade: Trade): TripFill => ({ ...asFill(trade), execId: trade.execId, pricing: trade.pricing })
 
 export function createDerivation(data: LedgerData) {
   const cache = new Map<string, { key: string; value: GroupResult }>()
