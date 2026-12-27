@@ -16,8 +16,8 @@ const VALID_MS = 100_000
 const MAX_TRIP_MS = 2000
 
 export type ExchangeClock = FreshClock & {
-  /** 试过了、对不上：这时不强平，账户面板写明。刚开始还没问回来的不算。 */
-  off: () => boolean
+  /** 最近一次没问到；刚开始还没问回来的不算。 */
+  failed: () => boolean
   /** 现在就校一次（刚连上、刚重连）。 */
   sync: () => void
   stop: () => void
@@ -26,6 +26,11 @@ export type ExchangeClock = FreshClock & {
 export function createExchangeClock(
   local: ServiceClock,
   serverTime: (() => Promise<number>) | undefined,
+  /**
+   * 校完一次。start 是校完那一刻的交易所时间加上往返的一半：偏差最多错这么多，所以时间晚于它的事一定发生在校完以后。
+   * lost：校完以前对不上时间。
+   */
+  onSync: (start: number, lost: boolean) => void,
   /** 对得上、对不上变了。 */
   onChange: () => void,
 ): ExchangeClock {
@@ -37,9 +42,8 @@ export function createExchangeClock(
   let stopped = false
   let told = ''
   const offsetNow = () => (offset !== null && Math.abs(local.now() - checkedAt) <= VALID_MS ? offset : null)
-  const off = () => failed && offsetNow() === null
   const tell = () => {
-    const state = `${offsetNow() === null}|${off()}`
+    const state = `${offsetNow() === null}|${failed}`
     if (stopped || state === told) return
     told = state
     onChange()
@@ -55,8 +59,10 @@ export function createExchangeClock(
         const back = local.now()
         failed = !Number.isFinite(server) || server <= 0 || back < sent || back - sent > MAX_TRIP_MS
         if (!failed) {
-          offset = Math.round(server - (sent + back) / 2)
+          const lost = offsetNow() === null
+          offset = server - (sent + back) / 2
           checkedAt = back
+          if (!stopped) onSync(server + back - sent, lost)
         }
       } catch {
         // 连不上就过一会儿再试；上一次校成的还在有效期内就先用着
@@ -66,7 +72,7 @@ export function createExchangeClock(
       tell()
     })()
   }
-  told = `${offsetNow() === null}|${off()}`
+  told = `${offsetNow() === null}|${failed}`
   sync()
   let tickedAt = local.now()
   const stop = local.every(RETRY_MS, () => {
@@ -81,7 +87,7 @@ export function createExchangeClock(
   return {
     local: () => local.now(),
     offset: offsetNow,
-    off,
+    failed: () => failed,
     sync,
     stop: () => {
       stopped = true

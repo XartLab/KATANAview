@@ -23,6 +23,8 @@ async function setup(
     kept?: ReturnType<typeof createMemoryPort>
     at?: number
     serverTime?: (now: number) => number | null
+    /** 校时这一趟来回多久、服务器在第几毫秒采样；不给就是马上答。 */
+    trip?: () => { ms: number; sample: number }
   } = {},
 ) {
   let now = options.at ?? START
@@ -30,15 +32,30 @@ async function setup(
   let ids = options.kept ? 100_000 : 0
   let answer = options.serverTime ?? ((at: number): number | null => at)
   const local = () => now + skew
+  let nextTick = now + 3000
   const trades = new Map<string, { push: (batch: Print[]) => void; status: Status }>()
   const quotes = new Map<string, { push: (batch: Map<string, Quote24h>) => void; status: Status }>()
   const ticks = new Set<() => void>()
+  const later: { at: number; run: () => void }[] = []
+  /** 校成的每一次：什么时候校完，起点该是哪一刻（校完那一刻加往返的一半，等于采样值加整个往返）。 */
+  const synced: { done: number; start: number }[] = []
   const scope = {
     clock: { now: local, every: (_: number, tick: () => void) => (ticks.add(tick), () => ticks.delete(tick)) },
     sources: { list: () => [{ id: 'okx', venues: ['OKX'] }] },
     resolve: () => ({
       serverTime: () => {
         const at = answer(now)
+        if (options.trip && at !== null) {
+          const { ms, sample } = options.trip()
+          const sent = now
+          return new Promise<number>((resolve) => {
+            const run = () => {
+              if (ms <= 2000) synced.push({ done: sent + ms, start: at + sample + ms })
+              resolve(at + sample)
+            }
+            later.push({ at: sent + ms, run })
+          })
+        }
         return at === null ? Promise.reject(new Error('连不上')) : Promise.resolve(at)
       },
       subscribeQuotes: ([ref]: string[], push: (batch: Map<string, Quote24h>) => void, status: Status) => {
@@ -104,6 +121,32 @@ async function setup(
       for (const tick of ticks) tick()
       await settle()
     },
+    synced,
+    /** 时间走这么久，校时的回话到点才到；每 3 秒做一次定时的事。 */
+    pass: async (ms: number) => {
+      const end = now + ms
+      while (now < end) {
+        const next = Math.min(end, nextTick, ...later.map((item) => Math.max(item.at, now)))
+        now = next
+        for (const item of later.filter((one) => one.at <= now)) {
+          later.splice(later.indexOf(item), 1)
+          item.run()
+          await settle()
+        }
+        if (now >= nextTick) {
+          nextTick += 3000
+          for (const tick of ticks) tick()
+          await settle()
+        }
+      }
+    },
+    /** 送到一个价，时间照给的，不动现在。 */
+    send: (kind: 'trade' | 'mark', price: number, at: number, ref = BTC) =>
+      kind === 'trade'
+        ? trades.get(ref)!.push([{ id: `t${++ids}`, time: at, price, amount: 1e9, side: 'buy' }])
+        : quotes
+            .get(ref)!
+            .push(new Map([[ref, { last: 1000, markPrice: price, markTime: at } as unknown as Quote24h]])),
     answer: (next: typeof answer) => (answer = next),
     setSkew: (next: number) => (skew = next),
     links: (ref: string, up: boolean) => {
@@ -276,5 +319,133 @@ describe('乱序、迟到的价', () => {
       filled += clean.trades.length
     }
     expect([forced > 10, filled > 200]).toEqual([true, true])
+  }, 60_000)
+})
+
+describe('刚连上、校时还没完：校完那一刻以前的价对强平来说当没来过', () => {
+  /** 拿着 19 份重启；校时一来一回 400 毫秒。 */
+  const restarted = async (trip: () => { ms: number; sample: number }) => {
+    const before = await setup()
+    await before.long(BTC, '19')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const env = await setup({ kept: before.port, at: before.now() + 60_000, trip })
+    env.gateway.margin.account(env.account)
+    await settle()
+    return env
+  }
+
+  it('校时采样偏早、偏差估小了：重连前 100 毫秒的 940 补发过来不强平', async () => {
+    const env = await setup({ trip: () => ({ ms: 400, sample: 40 }) })
+    env.place(BTC, 'buy', '19')
+    await env.pass(1000)
+    env.send('trade', 1000, env.now())
+    expect(env.held(BTC)).toBe('19')
+    env.links(BTC, false)
+    await env.pass(60_000)
+    env.links(BTC, true)
+    const up = env.now()
+    await env.pass(100)
+    env.send('trade', 940, up - 100)
+    env.send('trade', 1000, env.now())
+    await env.pass(5000)
+    env.send('trade', 1000, env.now())
+    expect([env.held(BTC), env.forced()]).toEqual(['19', []])
+  })
+
+  it.each([
+    ['再来一条 940 就平一次', 940, '0', 1],
+    ['只闪一下就回 1000，不平', 1000, '19', 0],
+  ])('重启后校时完成前收到标记价 940：%s', async (_, next, held, times) => {
+    const env = await restarted(() => ({ ms: 400, sample: 200 }))
+    await env.pass(100)
+    env.send('mark', 940, env.now())
+    await env.pass(300)
+    expect(env.forced()).toEqual([])
+    await env.pass(600)
+    env.send('mark', next, env.now())
+    env.send('mark', next, env.now() + 1)
+    expect([env.held(BTC), env.forced().length]).toEqual([held, times])
+  })
+
+  it('校时完成前收到的缓存标记价不挡后来的成交价', async () => {
+    const env = await restarted(() => ({ ms: 400, sample: 200 }))
+    const start = env.now()
+    await env.pass(100)
+    env.send('mark', 1000, start - 200)
+    await env.pass(500)
+    // 起点 = 第 400 毫秒校完 + 往返的一半 = 第 600 毫秒：正好在起点上的不算
+    env.send('trade', 940, env.now())
+    expect(env.held(BTC)).toBe('19')
+    await env.pass(1)
+    env.send('trade', 940, env.now())
+    expect([env.held(BTC), env.forced().length]).toEqual(['0', 1])
+  })
+
+  it('校时失败：上一次校成的还没过期，重连后也不强平，账户快照写明；校上以后按新价平', async () => {
+    const env = await setup()
+    await env.long(BTC, '19')
+    env.links(BTC, false)
+    env.answer(() => null)
+    env.links(BTC, true)
+    await settle()
+    env.trade(BTC, 940)
+    expect(env.held(BTC)).toBe('19')
+    expect(env.gateway.margin.account(env.account)).toMatchObject({ clockOff: true })
+    env.answer((at) => at)
+    await env.wait(3000)
+    expect([env.held(BTC), env.gateway.margin.account(env.account)!.clockOff]).toEqual(['19', false])
+    env.trade(BTC, 940)
+    expect(env.held(BTC)).toBe('0')
+  })
+
+  it('随机：校时往返 0–2500 毫秒、采样点随机、价随时到：起点以前的价永不触发，之后一直越线的触发一次', async () => {
+    let seed = 23
+    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    const trip = () => {
+      const ms = random(2501)
+      return { ms, sample: random(ms + 1) }
+    }
+    const count = { restart: 0, link: 0, early: 0, slow: 0 }
+    for (let round = 0; round < 150; round += 1) {
+      const again = round % 2 === 1
+      const env = again ? await restarted(trip) : await setup({ trip, skew: random(12_000) - 6000 })
+      let from = env.now()
+      if (!again) {
+        env.place(BTC, 'buy', '19')
+        while (env.synced.length === 0) await env.pass(500)
+        await env.pass(2100)
+        env.send('trade', 1000, env.now())
+        expect(env.held(BTC)).toBe('19')
+        env.links(BTC, false)
+        await env.pass(random(60_000))
+        env.links(BTC, true)
+        from = env.now()
+      }
+      count[again ? 'restart' : 'link'] += 1
+      /** 重启、重连以后第一次校完定的起点。 */
+      const start = () => env.synced.find((item) => item.done >= from)?.start ?? Infinity
+      const wanted = random(2) ? ('trade' as const) : ('mark' as const)
+      // 起点以前：两路行情随时来，越线的、没越线的都有，晚到的也有；起点以后只来没越线的
+      for (let step = 0; step < 30; step += 1) {
+        await env.pass(random(300))
+        const at = env.now() - random(random(2) ? 1500 : 30)
+        const early = at <= start()
+        if (early) env.send(random(2) ? 'trade' : 'mark', random(3) ? 940 : 1000, at)
+        else if (at > start()) env.send(wanted, 1000, at)
+        if (early) count.early += 1
+        expect([env.held(BTC), env.forced()]).toEqual(['19', []])
+      }
+      while (start() === Infinity) {
+        await env.pass(500)
+        count.slow += 1
+      }
+      await env.pass(1 + random(4000))
+      for (let step = 0; step < 4; step += 1) {
+        await env.pass(1 + random(1500))
+        env.send(wanted, 940, env.now())
+      }
+      expect([env.held(BTC), env.forced().length]).toEqual(['0', 1])
+    }
+    expect(Object.entries(count).filter(([, value]) => value <= 5)).toEqual([])
   }, 60_000)
 })

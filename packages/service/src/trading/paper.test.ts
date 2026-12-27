@@ -263,6 +263,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
   it('成交和标记价都断了才算价停住，留着断开前的标记价；有一样还在走就没停', async () => {
     const env = await setupMark()
     env.tradeLink(true)
+    await settle()
     env.trade(100)
     env.mark(98)
     env.tradeLink(false)
@@ -271,10 +272,12 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     expect(env.states.at(-1)).toBe(false)
     expect(env.seen.at(-1)).toEqual([100, 98, 'reference'])
     env.link(true)
+    await settle()
     env.mark(98)
     expect(env.states.at(-1)).toBe(true)
     env.link(false)
     env.tradeLink(true)
+    await settle()
     expect(env.states.at(-1)).toBe(true)
   })
 
@@ -285,6 +288,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     const old = env.now()
     env.link(false)
     env.link(true)
+    await settle()
     env.mark(1000, old)
     env.trade(990)
     expect(env.seen.at(-1)).toEqual([990, undefined, 'print'])
@@ -303,6 +307,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     expect(env.raws.at(-1)).toMatchObject({ price: 1000, oldMark: 980 })
     expect(env.raws.at(-1)!.mark).toBeUndefined()
     env.link(true)
+    await settle()
     env.trade(1001)
     expect(env.raws.at(-1)).toMatchObject({ oldMark: 980 })
     env.mark(1002)
@@ -317,6 +322,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     env.link(false)
     expect(env.raws.at(-1)).toMatchObject({ price: 1000, mark: 980, markStopped: true, reference: true })
     env.link(true)
+    await settle()
     env.mark(981)
     expect(env.raws.at(-1)).toMatchObject({ mark: 981 })
     expect(env.raws.at(-1)).not.toHaveProperty('markStopped')
@@ -452,6 +458,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
     env.tradeLink(true)
     await settle()
     env.markLink(true)
+    await settle()
     env.trade(95)
     // 1000 的账户专测强平：先没有标记价
     if (cash !== '1000') env.mark(95)
@@ -476,6 +483,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
       env.markLink(false)
       env.wait(60_000)
       env.tradeLink(true)
+      await settle()
       env.wait(100)
       env.batch([940, 45_000], [1000, 0])
       expect([env.held(), env.forced()]).toEqual(['19', []])
@@ -500,6 +508,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
       env.markLink(false)
       env.wait(60_000)
       env.markLink(true)
+      await settle()
       env.wait(100)
       env.markAt(940, 45_000)
       env.markAt(940, 100)
@@ -513,6 +522,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
       const env = await setupGateway('1000', { port: before.port, at: before.now() + 60_000 })
       env.tradeLink(true)
       env.markLink(true)
+      await settle()
       for (const price of marks) {
         env.wait(3000)
         env.markAt(price, 0)
@@ -530,12 +540,13 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
     })
   })
 
-  const cases: Record<string, (env: Env) => void> = {
-    '两路都断过，只恢复了标记价': (env) => {
+  const cases: Record<string, (env: Env) => void | Promise<void>> = {
+    '两路都断过，只恢复了标记价': async (env) => {
       env.tradeLink(false)
       env.markLink(false)
       env.wait(60_000)
       env.markLink(true)
+      await settle()
       env.mark(105)
     },
     '逐笔断着，标记价一直在走': (env) => {
@@ -545,22 +556,24 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
         env.mark(price)
       }
     },
-    '两路都重连了，第一笔成交还没来': (env) => {
+    '两路都重连了，第一笔成交还没来': async (env) => {
       env.tradeLink(false)
       env.markLink(false)
       env.wait(60_000)
       env.markLink(true)
       env.tradeLink(true)
+      await settle()
       env.mark(105)
     },
   }
   for (const [name, cut] of Object.entries(cases)) {
     it(`${name}：提交的限价单是挂单，首笔 90 按 100 成交、收挂单费，预估跟实单一样`, async () => {
       const env = await setupGateway()
-      cut(env)
+      await cut(env)
       const guess = await env.estimate('100')
       env.place('100')
       env.tradeLink(true)
+      await settle()
       env.trade(90)
       expect(env.fills()).toMatchObject([{ price: '100', liquidity: 'maker', fees: [{ amount: '0.02' }] }])
       expect(guess.notional).toBe('100')
@@ -569,9 +582,10 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
 
     it(`${name}：改价到 100 也是挂单；真成交来过以后再提交才按现在的价判`, async () => {
       const env = await setupGateway()
-      cut(env)
+      await cut(env)
       env.amend(env.resting, '100')
       env.tradeLink(true)
+      await settle()
       env.trade(90)
       expect(env.fills()).toMatchObject([{ price: '100', liquidity: 'maker', fees: [{ amount: '0.02' }] }])
       const guess = await env.estimate('100')

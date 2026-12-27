@@ -51,7 +51,11 @@ export async function setupPaper(
     tape: (instrument, onPrints, onState) => {
       const set = tapes.get(instrument) ?? new Set()
       tapes.set(instrument, set.add(onPrints))
-      if (!gates.has(instrument)) gates.set(instrument, createFreshGate({ local: () => now, offset: () => 0 }))
+      if (!gates.has(instrument)) {
+        const gate = createFreshGate({ local: () => now, offset: () => 0 })
+        gate.open(now)
+        gates.set(instrument, gate)
+      }
       const heard = states.get(instrument) ?? new Set()
       if (onState) states.set(instrument, heard.add(onState))
       return () => {
@@ -167,6 +171,7 @@ export async function setupPaper(
   /** 这个品种的行情断开（false）或恢复（true）；返回现在的时刻。 */
   const feedUp = (instrument: string, up: boolean) => {
     gates.get(instrument)?.reset()
+    gates.get(instrument)?.open(now)
     for (const listener of states.get(instrument) ?? []) listener(up)
     return now
   }
