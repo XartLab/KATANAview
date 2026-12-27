@@ -6,7 +6,7 @@ import { declaresStrategy, guessTitle } from '../pine/declaration'
 // 我的脚本（#182 的「我的工具」，脚本这一种；照 TradingView 指标窗口的 My scripts）：存下来的指标脚本跟账户走（个人偏好，同决策记录 0010），
 // 在指标库的「我的脚本」里一点加到图上，能改名、删。存的是脚本的定义文本（跟图层上存的同一份），名字默认是脚本的标题。纯函数。
 
-export type SavedScript = { id: string; name: string; script: string; language?: 'pine' }
+export type SavedScript = { id: string; name: string; script: string; language?: 'pine'; autoName?: boolean }
 
 export type ScriptLibraryAction =
   /** 同一份脚本已经存过就不再存一份（结果的 id 是存着的那份）。 */
@@ -61,12 +61,18 @@ export function decodeSavedScripts(value: unknown): SavedScript[] {
   const out: SavedScript[] = []
   for (const item of value.slice(0, MAX_SAVED_SCRIPTS)) {
     if (!item || typeof item !== 'object') continue
-    const { id, name, script, language } = item as Record<string, unknown>
+    const { id, name, script, language, autoName } = item as Record<string, unknown>
     if (language !== undefined && language !== 'pine') continue
     if (typeof id !== 'string' || id === '' || !isName(name)) continue
     if (typeof script !== 'string' || script.length > MAX_SCRIPT_CHARS) continue
     if (out.some((saved) => saved.id === id)) continue
-    out.push({ id, name: name.trim(), script, ...(language === 'pine' ? { language } : {}) })
+    out.push({
+      id,
+      name: name.trim(),
+      script,
+      ...(language === 'pine' ? { language } : {}),
+      ...(autoName === true ? { autoName } : {}),
+    })
   }
   return out
 }
@@ -98,7 +104,7 @@ export function applyScriptLibraryAction(
     if (!file) return { ok: false, message: t`没有这个脚本` }
     if (file.script !== action.previous && file.script !== action.script)
       return { ok: false, message: t`脚本已在别处修改，请先导出当前内容` }
-    const title = file.language && !file.script.trim() ? pineInfo(action.script).title : null
+    const title = file.autoName && file.language && !file.script.trim() ? pineInfo(action.script).title : null
     const name = title
       ? availableName(
           list.filter((item) => item !== file),
@@ -117,13 +123,21 @@ export function applyScriptLibraryAction(
       return { ok: false, message: t`我的脚本满了（最多 ${MAX_SAVED_SCRIPTS} 个），先删几个` }
     const id = newId()
     const name = availableName(list, action.name.trim())
-    return { ok: true, list: [...list, { id, name, script: action.script, language: action.language }], id }
+    const file: SavedScript = { id, name, script: action.script, language: action.language }
+    // 老存档无法区分手动命名和默认名，保留原名。只有新建的空白稿允许首次粘贴时改名。
+    if (file.language && !file.script.trim()) file.autoName = true
+    return { ok: true, list: [...list, file], id }
   }
   if (!isName(action.name)) return { ok: false, message: t`名字要是 1 到 ${MAX_SCRIPT_NAME} 个字` }
   const name = action.name.trim()
   if (action.type === 'rename') {
     if (!list.some((item) => item.id === action.id)) return { ok: false, message: t`没有这个脚本` }
-    return { ok: true, list: list.map((item) => (item.id === action.id ? { ...item, name } : item)) }
+    const renamed = list.map((item) => {
+      if (item.id !== action.id) return item
+      const { autoName: _auto, ...file } = item
+      return { ...file, name }
+    })
+    return { ok: true, list: renamed }
   }
   const same = list.find((item) => !item.language && item.script === action.script)
   if (same) return { ok: true, list: [...list], id: same.id }

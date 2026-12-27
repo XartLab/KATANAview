@@ -57,3 +57,16 @@ it('另一窗口先保存，撤销删除恢复删除瞬间的版本和名称', a
   await removed.undo()
   expect(load().store.state.prefs.scripts).toEqual(writer.store.state.prefs.scripts)
 })
+
+it('手动改名的空白稿重开再粘贴仍用自选名，普通空白稿采用标题', async () => {
+  const { load } = library()
+  const app = load()
+  for (const name of ['甲', '乙']) {
+    const created = await app.scriptLibraryAction({ type: 'create', name, language: 'pine', script: '' })
+    if (!created.ok || !created.id) throw Error('create')
+    const id = created.id
+    if (name === '甲') await app.scriptLibraryAction({ type: 'rename', id, name: '自选' })
+    await load().scriptLibraryAction({ type: 'edit', id, previous: '', script: `strategy("${name}标题")` })
+  }
+  expect(load().store.state.prefs.scripts.map((file) => file.name)).toEqual(['策略', '自选', '乙标题'])
+})
