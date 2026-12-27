@@ -70,7 +70,7 @@ const partOf = {
   symbol: (run: KeptRun) => run.symbol,
   span: ({ timeframe, figures: { from, to } }: KeptRun) => [timeframe, from, to],
   costs: ({ costs, ashare, fundingShort }: Pick<KeptRun, 'costs' | 'ashare' | 'fundingShort'>) => [
-    costs?.commission,
+    costs?.fixed ? [costs.fixed.mode, costs.fixed.amount] : costs?.commission,
     costs?.slippage,
     costs?.funding === 'wanted' && !fundingShort,
     ashare,
