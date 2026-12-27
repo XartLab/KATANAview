@@ -28,3 +28,13 @@ it('改默认仓位后同一笔入场按权益一半成交，保留原本金', a
 it.each(['qty=1', '1', 'math.max(1, 2)'])('不覆盖订单数量 %s', (qty) => {
   expect(withEquitySizing(source.replace('strategy.long)', `strategy.long, ${qty})`))).toBeNull()
 })
+
+it('只补真实策略声明，跳过多行字符串和注释里的声明', () => {
+  const prefix = 's="hello\nstrategy(fake)\nworld"\n// strategy("样例")\n'
+  const start = prefix + 'strategy("A",initial_capital=10000'
+  expect(withEquitySizing(start + ',default_qty_type=strategy.fixed)')).toBeNull()
+  expect(withEquitySizing(start + ')\nplot(close)')).toBe(
+    start + ', default_qty_type = strategy.percent_of_equity, default_qty_value = 50)\nplot(close)',
+  )
+  expect(withEquitySizing(prefix + 'indicator("A")')).toBeNull()
+})

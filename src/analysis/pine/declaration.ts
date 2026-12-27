@@ -8,7 +8,7 @@ type Range = { start: number; end: number }
 
 /** 逐个交出有内容的字符，整个字符串算一个；空白和注释跳过。 */
 function* tokens(source: string, { start, end }: Range): Generator<Range & { text: string }> {
-  const pattern = /\s+|\/\/.*|"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|[^]/gy
+  const pattern = /\s+|\/\/.*|"(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|[\w.]+|[^]/gy
   pattern.lastIndex = start
   while (pattern.lastIndex < end) {
     const at = pattern.lastIndex
@@ -17,11 +17,22 @@ function* tokens(source: string, { start, end }: Range): Generator<Range & { tex
   }
 }
 
-/** 声明调用的括号里从哪到哪（不含括号）；找不到声明是 null。 */
-export function declarationRange(source: string): Range | null {
-  const match = /^[ \t]*(?:indicator|strategy)[ \t]*\(/m.exec(source)
-  if (!match) return null
-  return callRange(source, match.index + match[0].length)
+function* calls(source: string) {
+  let previous = ''
+  for (const { text, end } of tokens(source, { start: 0, end: source.length })) {
+    if (text === '(') yield { name: previous, start: end }
+    previous = text
+  }
+}
+
+/** 声明调用的括号里从哪到哪（不含括号）；字符串和注释里出现的调用不算。 */
+export function declarationRange(source: string) {
+  for (const { name, start } of calls(source)) {
+    if (name !== 'strategy' && name !== 'indicator') continue
+    const range = callRange(source, start)
+    return range && { ...range, name }
+  }
+  return null
 }
 
 function callRange(source: string, start: number): Range | null {
@@ -35,10 +46,9 @@ function callRange(source: string, start: number): Range | null {
 
 /** 显式 qty 优先于默认仓位，改声明对这些单无效。跳过注释和字符串中的示例。 */
 export function specifiesOrderSize(source: string): boolean {
-  const calls = /\/\/.*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\bstrategy\.(?:entry|order)\s*\(/g
-  for (const match of source.matchAll(calls)) {
-    if (!match[0].startsWith('strategy.')) continue
-    const range = callRange(source, match.index + match[0].length)
+  for (const { name, start } of calls(source)) {
+    if (name !== 'strategy.entry' && name !== 'strategy.order') continue
+    const range = callRange(source, start)
     if (!range) continue
     const args = topLevelArguments(source, range)
     if (args.some((arg, i) => (arg.name === 'qty' || (i === 2 && !arg.name)) && arg.value !== 'na')) return true
@@ -84,7 +94,7 @@ export function topLevelArguments(source: string, range: Range): Argument[] {
 }
 
 /** 源码声明的是策略（写了 strategy()），不用等引擎编译。 */
-export const declaresStrategy = (source: string): boolean => /^[ \t]*strategy[ \t]*\(/m.test(source)
+export const declaresStrategy = (source: string): boolean => declarationRange(source)?.name === 'strategy'
 
 export function guessOverlay(source: string): boolean {
   const args = declarationArguments(source)

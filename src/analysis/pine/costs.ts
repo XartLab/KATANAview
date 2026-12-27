@@ -60,7 +60,12 @@ export function withPineCosts(
 /** 只在策略未指定仓位时补默认值。比例取自 BTCUSDT 永续回测的对照脚本（2026-12-27）。 */
 export function withEquitySizing(source: string): string | null {
   const args = strategyArguments(source)
-  if (!args.range || args.find('default_qty_type') || args.find('default_qty_value') || specifiesOrderSize(source))
+  if (
+    args.range?.name !== 'strategy' ||
+    args.find('default_qty_type') ||
+    args.find('default_qty_value') ||
+    specifiesOrderSize(source)
+  )
     return null
   return rewriteStrategy(
     source,
