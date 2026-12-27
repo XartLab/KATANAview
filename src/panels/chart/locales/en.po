@@ -7,7 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid " · 常驻"
 msgstr " · Sticky"
 
@@ -24,7 +24,7 @@ msgstr ", "
 msgid "；"
 msgstr "; "
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "· Esc 取消"
 msgstr "· Esc to cancel"
 
@@ -107,7 +107,7 @@ msgid "{0} 条"
 msgstr "{0, plural, one {# item} other {# items}}"
 
 #. placeholder {0}: timeframeLabel(ctx)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "{0} 没建出来"
 msgstr "{0} bars could not be built"
 
@@ -140,7 +140,7 @@ msgid "{0} 至 {1}"
 msgstr "{0} – {1}"
 
 #. placeholder {0}: labelOf(CHART_TYPES, chartType)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "{0} 要逐笔成交，下一步做；先按蜡烛画"
 msgstr "{0} needs tick data, which is coming next; drawn as candles for now"
 
@@ -390,12 +390,12 @@ msgid "{title}（{note}）"
 msgstr "{title} ({note})"
 
 #. placeholder {0}: timeframeLabel(ctx)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "{trades}要逐笔，只到日线（{0} 的柱跨天）；先按 K 线算"
 msgstr "{trades} needs tick data and only works up to daily bars (bars of {0} span several days); calculated on candles for now"
 
 #. placeholder {0}: timeframeLabel(ctx)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "{trades}要逐笔，只到日线（{0} 的柱跨天）；先按蜡烛画"
 msgstr "{trades} needs tick data and only works up to daily bars (bars of {0} span several days); drawn as candles for now"
 
@@ -1828,7 +1828,7 @@ msgstr "Dark Cloud Cover - Bearish"
 msgid "也可以把文件拖到这里"
 msgstr "Or drop a file here"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "也可以直接在图上打字搜索。"
 msgstr "You can also type on the chart to search."
 
@@ -1910,10 +1910,22 @@ msgstr "Buy color"
 msgid "study.big-trades.input.buyColor"
 msgstr "Buy color"
 
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "买止损"
+msgstr "Buy stop"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "买止损限价"
+msgstr "Buy stop-limit"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.vsa-wsd.plot.buy"
 msgstr "Buy dots"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "买限价"
+msgstr "Buy limit"
 
 #: src/panels/chart/spec.tsx
 msgid "事件"
@@ -1953,7 +1965,7 @@ msgid "交易所 logo"
 msgstr "Exchange logo"
 
 #. placeholder {0}: translateText(ref.venue.name)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "交易所：{0}，换品种"
 msgstr "Exchange: {0}, change instrument"
 
@@ -1999,7 +2011,7 @@ msgstr "Today"
 msgid "study.maximum-levels.text.currentDay"
 msgstr "Today"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "今天还没有成交；有成交了柱会接着出来。"
 msgstr "There are no trades yet today; bars will appear once trades arrive."
 
@@ -2349,7 +2361,7 @@ msgctxt "tooltip"
 msgid "价格轴的范围只看主序列的 K 线，不把指标、比较品种和图上的其他东西算进去"
 msgstr "The price range only follows the main series candles; indicators, compared instruments and other objects on the chart are not counted"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "价格轴菜单"
 msgstr "Price scale menu"
 
@@ -2464,7 +2476,7 @@ msgstr "Offset"
 msgid "位置"
 msgstr "Position"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "低"
 msgstr "Low"
 
@@ -3330,11 +3342,11 @@ msgstr "Show levels"
 msgid "study.auto-fib-retracement.input.showLevels"
 msgstr "Show levels"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "写笔记"
 msgstr "Write a note"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgctxt "tooltip"
 msgid "写笔记"
 msgstr "Write a note"
@@ -3358,13 +3370,14 @@ msgctxt "tooltip"
 msgid "几个最小价位并成一档"
 msgstr "How many ticks make up one level"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgctxt "状态"
 msgid "出错"
 msgstr "Error"
 
 #. placeholder {0}: status.message
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "出错：{0}"
 msgstr "Error: {0}"
 
@@ -3931,10 +3944,22 @@ msgstr "Sell color"
 msgid "study.big-trades.input.sellColor"
 msgstr "Sell color"
 
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "卖止损"
+msgstr "Sell stop"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "卖止损限价"
+msgstr "Sell stop-limit"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.vsa-wsd.plot.sell"
 msgstr "Sell dots"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "卖限价"
+msgstr "Sell limit"
 
 #: src/panels/chart/shared.ts
 msgid "卡吉图"
@@ -4710,12 +4735,12 @@ msgstr "The interval must be greater than 0"
 msgid "周线"
 msgstr "Weekly"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种信息"
 msgstr "Instrument info"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgctxt "tooltip"
 msgid "品种信息"
 msgstr "Instrument info"
@@ -4737,7 +4762,7 @@ msgstr "Instrument watermark"
 msgid "品种的数据源未连接，连上后显示品种信息。"
 msgstr "This instrument's data source is not connected. Connect it to see the instrument info."
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/chart-connect-hooks.ts
 msgid "品种目录没取到"
 msgstr "Instrument list could not be loaded"
 
@@ -5025,7 +5050,7 @@ msgstr "Image"
 msgid "图片太大，这个面板的画图存档装不下"
 msgstr "The image is too large for this panel's drawing storage"
 
-#: src/panels/chart/LiveChart.tsx
+#: src/panels/chart/live/live-chart-export.ts
 msgid "图片已复制到剪贴板"
 msgstr "Image copied to clipboard"
 
@@ -5037,7 +5062,7 @@ msgstr "Image file"
 msgid "图片没复制：写剪贴板出错了，请用「下载图片」"
 msgstr "Image not copied: writing to the clipboard failed, use Download image"
 
-#: src/panels/chart/LiveChart.tsx
+#: src/panels/chart/live/live-chart-export.ts
 msgid "图片没复制：截图生成失败"
 msgstr "Image not copied: the snapshot could not be created"
 
@@ -5061,7 +5086,7 @@ msgstr "The image is larger than 2MB"
 msgid "图表"
 msgstr "Chart"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "图表不显示任何价格"
 msgstr "The chart shows no prices"
 
@@ -5114,16 +5139,16 @@ msgstr "Chart script backtest"
 msgid "图表脚本回测…"
 msgstr "Chart script backtest…"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "图表菜单"
 msgstr "Chart menu"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 #: src/panels/chart/spec.tsx
 msgid "图表设置"
 msgstr "Chart settings"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgctxt "tooltip"
 msgid "图表设置"
 msgstr "Chart settings"
@@ -5763,9 +5788,10 @@ msgstr "Quarter"
 msgid "完成"
 msgstr "Done"
 
+#. placeholder {0}: syncState.outside
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
-msgid "定位图外交易线（{outside}）"
-msgstr "Locate off-screen order lines ({outside})"
+msgid "定位图外交易线（{0}）"
+msgstr "Find off-chart trade lines ({0})"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -6510,7 +6536,7 @@ msgstr "Extended line"
 msgid "延长线"
 msgstr "Extend line"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "开"
 msgstr "O"
 
@@ -7399,7 +7425,7 @@ msgstr "Filter by"
 msgid "study.cvd-pro-multi.input.session"
 msgstr "Session reset"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "按住拖一个框放大"
 msgstr "Press and drag a box to zoom in"
 
@@ -7472,7 +7498,7 @@ msgstr "Amp"
 msgid "study.amplitude.title"
 msgstr "Amplitude"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "换个周期试试。"
 msgstr "Try another timeframe."
 
@@ -7488,7 +7514,7 @@ msgstr "Keep left edge when changing interval"
 msgid "描述"
 msgstr "Description"
 
-#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+#: src/panels/chart/trade/order-layer/use-order-drag.ts
 msgid "提交中…"
 msgstr "Sending…"
 
@@ -7572,7 +7598,7 @@ msgctxt "tooltip"
 msgid "播放"
 msgstr "Play"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "收"
 msgstr "C"
 
@@ -7681,9 +7707,9 @@ msgstr "Favorite drawing tools"
 msgid "收起绘图栏"
 msgstr "Collapse drawing bar"
 
-#. placeholder {0}: edit.title
-#. placeholder {1}: edit.from
-#. placeholder {2}: edit.price
+#. placeholder {0}: syncState.edit.title
+#. placeholder {1}: syncState.edit.from
+#. placeholder {2}: syncState.edit.price
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
 msgstr "Price change pending: {0} {1} → {2} (✓ on the line confirms, ⟲ reverts)"
@@ -7697,7 +7723,7 @@ msgstr "Rename: {0}"
 msgid "改周期"
 msgstr "Change interval"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "改回时间柱"
 msgstr "Back to time bars"
 
@@ -7786,7 +7812,7 @@ msgctxt "tooltip"
 msgid "数据源没给成交方向时，按成交价贴近买一还是卖一来推断，平价沿用上一笔。推断的方向不是交易所给的；默认关"
 msgstr "When the source gives no trade side, infer it from whether the price is at the bid or the ask, reusing the previous side at equal price. Inferred sides are not the exchange's. Off by default"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/chart-connect-hooks.ts
 #: src/panels/chart/replay/replay-session.ts
 msgid "数据源没连接"
 msgstr "The data source is not connected"
@@ -8051,7 +8077,7 @@ msgctxt "新闻方向"
 msgid "方向"
 msgstr "Direction"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "方向含推断"
 msgstr "Direction includes inference"
 
@@ -8111,7 +8137,7 @@ msgstr "None"
 msgid "无"
 msgstr "None"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/chart-connect-hooks.ts
 msgid "无此品种"
 msgstr "Unknown instrument"
 
@@ -8215,7 +8241,7 @@ msgstr "Date format"
 msgid "drawing.date-range.title"
 msgstr "Date range"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "日涨跌"
 msgstr "Day change"
 
@@ -8376,7 +8402,7 @@ msgctxt "tooltip"
 msgid "时间轴上方，有新闻的交易日画一个圆，数字是当天条数，点开右侧事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻。"
 msgstr "A circle above the time axis marks each trading day with news; the number is that day's count, and clicking opens the event column. Hidden during replay; only A-share, US and Binance symbols have news."
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "时间轴菜单"
 msgstr "Time scale menu"
 
@@ -8524,7 +8550,7 @@ msgstr "More settings…"
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 msgstr "Earlier: use local TDX 1/5-minute files (Connections › China A-share data sources › Minute bars)"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
 msgstr "Earlier bars didn't load this time ({historyError}); drag back again to retry"
 
@@ -8571,7 +8597,7 @@ msgstr "Moon Phases"
 msgid "月线"
 msgstr "Monthly"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "有图表数据后可绘制"
 msgstr "Available once chart data is loaded"
 
@@ -8613,8 +8639,8 @@ msgstr "Unknown"
 msgid "未连接本机服务"
 msgstr "Not connected to the local service"
 
-#: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/object-rows.ts
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "未选品种"
 msgstr "No instrument"
 
@@ -9355,15 +9381,15 @@ msgstr "Positive delta"
 msgid "study.delta-strength.input.posFilter"
 msgstr "Bar direction for positive Delta"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "正在加载…"
 msgstr "Loading…"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在加载行情…"
 msgstr "Loading quotes…"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/chart-connect-hooks.ts
 msgid "正在取品种目录…"
 msgstr "Fetching the instrument directory…"
 
@@ -9372,11 +9398,11 @@ msgid "正在取新闻…"
 msgstr "Loading news…"
 
 #. placeholder {0}: Math.floor(status.building * 100)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在用逐笔建今天的柱 · {0}%"
 msgstr "Building today's bars from trades · {0}%"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在用逐笔补更早的柱…"
 msgstr "Backfilling earlier bars from trades…"
 
@@ -9393,7 +9419,7 @@ msgstr "Loading earlier days of 1-minute bars…"
 msgid "正在补历史…"
 msgstr "Backfilling history…"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在补更早的 K 线…"
 msgstr "Backfilling earlier candles…"
 
@@ -9746,9 +9772,9 @@ msgctxt "tooltip"
 msgid "涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色、跌停用跌色"
 msgstr "Color of the limit-up and limit-down lines and their price scale labels; leave empty to use the up color for limit-up and the down color for limit-down"
 
-#: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/drawings/drawing-settings/VolumeProfileInputRows.tsx
 #: src/panels/chart/hud/data-window.ts
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "涨跌"
 msgstr "Change"
 
@@ -10015,7 +10041,7 @@ msgid "study.pine-cci.description"
 msgstr "Measures how far the typical price is from its moving average in units of the mean deviation. Readings beyond +100 or -100 mark an unusually strong move."
 
 #. placeholder {0}: frameTag(base)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "由 {0} 合成"
 msgstr "Built from {0}"
 
@@ -10674,7 +10700,7 @@ msgstr "Trade count heatmap"
 msgid "study.cluster-search.input.minTrades"
 msgstr "Trades at least (0 = off)"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "笔记"
 msgstr "Note"
 
@@ -11591,9 +11617,10 @@ msgstr "Draft · {0}"
 msgid "草稿 · {title}"
 msgstr "Draft · {title}"
 
+#. placeholder {0}: exitUndo.draftText
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
-msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
-msgstr "Draft: {draftText} (click ✓ on the draft to place it, ⟲ to discard)"
+msgid "草稿：{0}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
+msgstr "Draft: {0} (click ✓ on the draft to place it, ⟲ to discard)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -11779,7 +11806,7 @@ msgstr "Row layout"
 msgid "study.volume-profile-visible.input.layout"
 msgstr "Row layout"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "行情没取到"
 msgstr "Quotes could not be loaded"
 
@@ -12530,7 +12557,7 @@ msgstr "No indicators used yet."
 msgid "还没有脚本，拖入 .pine 文件或粘贴代码"
 msgstr "Drop .pine files here or paste code."
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "还画不了"
 msgstr "Cannot be drawn yet"
 
@@ -12557,7 +12584,8 @@ msgstr "How much the close of this bar rose or fell against the close of the las
 msgid "这一簇的新闻：{0} 项 · {total} 条"
 msgstr "News in this group: {0} entries · {total, plural, one {# item} other {# items}}"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "这个周期没有数据"
 msgstr "No data for this timeframe"
 
@@ -12745,7 +12773,7 @@ msgstr "Choose an image to place at the centre of the chart."
 msgid "选最早有逐笔的时刻"
 msgstr "Choose the earliest moment with ticks"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "选择一个品种开始看图"
 msgstr "Select an instrument to start charting"
 
@@ -12874,8 +12902,8 @@ msgstr "Reset chart view"
 msgid "重置时间坐标"
 msgstr "Reset time scale"
 
-#: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/news/NewsRail.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 msgid "重试"
 msgstr "Retry"
@@ -12888,7 +12916,7 @@ msgstr "Choose start again"
 msgid "重选起点：点图上一根 K 线"
 msgstr "Choose start again: click a candle on the chart"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "量"
 msgstr "Vol"
 
@@ -13506,7 +13534,7 @@ msgstr "No bars before the first day, so no previous close: the price axis fits 
 msgid "study.limit-board.text.first"
 msgstr "Limit up"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "高"
 msgstr "H"
 
