@@ -1257,7 +1257,7 @@ function decodeTree(value: unknown, ids: Set<string>, seen = new Set<string>(), 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string')
 
-export function isConfig(value: unknown, expanded = false): value is PanelConfig {
+export function isConfig(value: unknown, sources?: Sources): value is PanelConfig {
   if (!value || typeof value !== 'object') return false
   const config = value as Partial<PanelConfig>
   const settingsOk =
@@ -1284,11 +1284,11 @@ export function isConfig(value: unknown, expanded = false): value is PanelConfig
     toolbarOk &&
     layersOk &&
     (config.template === null || typeof config.template === 'string') &&
-    JSON.stringify(expanded ? compactConfig(config as PanelConfig) : config).length <= MAX_CONFIG_BYTES
+    JSON.stringify(sources ? compactConfig(config as PanelConfig, sources) : config).length <= MAX_CONFIG_BYTES
   )
 }
 
-function isInstance(value: unknown): value is PanelInstance {
+function isInstance(value: unknown, sources?: Sources): value is PanelInstance {
   if (!value || typeof value !== 'object') return false
   const widget = value as Partial<PanelInstance>
   return (
@@ -1301,7 +1301,7 @@ function isInstance(value: unknown): value is PanelInstance {
     // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
     // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
     (widget.dockWidth === undefined || (Number.isFinite(widget.dockWidth) && (widget.dockWidth as number) > 0)) &&
-    isConfig(widget.config, true) &&
+    isConfig(widget.config, sources) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
     (widget.board === undefined || isBoard(widget.board)) &&
     isAgentMark(widget)
@@ -1334,7 +1334,7 @@ function decodeLayout(value: unknown, sources?: Sources): WorkspaceLayout | null
       ids.has(pane.id) ||
       !Array.isArray(pane.widgets) ||
       pane.widgets.length > MAX_WIDGETS_PER_PANE ||
-      !pane.widgets.every(isInstance)
+      !pane.widgets.every((widget) => isInstance(widget, sources))
     )
       return null
     const expected = pane.widgets.length === 0 ? -1 : pane.activeWidgetIndex

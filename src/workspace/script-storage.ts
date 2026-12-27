@@ -6,7 +6,7 @@ import { WORKSPACE_STORAGE_KEY, type StoragePort } from './model'
 import { pinnedSources, scriptSources, type Sources } from './script-archive'
 
 export const SCRIPT_STORAGE_KEY = 'katana.scripts.v1'
-export type Library = { scripts: SavedScript[]; sources: Sources; commitId?: string }
+export type Library = { scripts: SavedScript[]; sources: Sources; raw: string | null; commitId?: string }
 
 export function readLibrary(storage: StoragePort, legacyKey: string): Library {
   const raw = storage.getItem(SCRIPT_STORAGE_KEY)
@@ -24,14 +24,19 @@ export function readLibrary(storage: StoragePort, legacyKey: string): Library {
     const index = scripts.findIndex((item) => item.id === file?.id)
     if (index >= 0) {
       scripts[index] = file
-      return { scripts, sources: new Map([...sources, ...scriptSources([file])]), commitId: pending.commitId }
+      return { scripts, sources: new Map([...sources, ...scriptSources([file])]), raw, commitId: pending.commitId }
     }
   }
-  return { scripts, sources }
+  return { scripts, sources, raw }
 }
 
-export function writeLibrary(storage: StoragePort, previous: Library, scripts: SavedScript[]) {
-  const scriptPins = pinnedSources(storage.getItem(WORKSPACE_STORAGE_KEY), previous.sources, scripts)
+export function writeLibrary(
+  storage: StoragePort,
+  previous: Library,
+  scripts: SavedScript[],
+  archive = storage.getItem(WORKSPACE_STORAGE_KEY),
+) {
+  const scriptPins = pinnedSources(archive, previous.sources, scripts, previous.scripts)
   storage.setItem(SCRIPT_STORAGE_KEY, JSON.stringify({ scripts, scriptPins }))
 }
 

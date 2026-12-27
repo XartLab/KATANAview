@@ -4,7 +4,7 @@ import type { SavedScript } from '../analysis/script/library'
 import { isLayer, isScriptText } from '../panels/kit/config'
 import type { LayerVersion, PanelConfig } from '../panels/kit/types'
 
-// 文件保存与运行是两件事。库中只额外留图层（包括改前对照）仍在用的旧版本。
+// 文件保存与运行是两件事。图层及改前对照都按版本读取，不能自动换成新稿。
 export type Sources = Map<string, string>
 const version = (id: string, text: string) => `${id}:${text.length}:${textHash(text)}`
 
@@ -19,9 +19,19 @@ export function scriptSources(files: SavedScript[], pinned?: unknown): Sources {
   return sources
 }
 
-export function pinnedSources(archive: string | null, previous: Sources, files: SavedScript[]) {
+export function pinnedSources(
+  archive: string | null,
+  previous: Sources,
+  files: SavedScript[],
+  replaced: SavedScript[] = [],
+) {
   const current = scriptSources(files)
   const pinned: Sources = new Map()
+  // 另一个窗口可能已用这些正文生成引用、还没写入工作区。留到下一次写库再按存档回收。
+  for (const file of replaced) {
+    const key = version(file.id, file.script)
+    if (!current.has(key)) pinned.set(key, file.script)
+  }
   for (const [key, text] of previous) {
     if (!archive?.includes(`"scriptVersion":${JSON.stringify(key)}`)) continue
     if (!current.has(key)) pinned.set(key, text)
@@ -30,7 +40,7 @@ export function pinnedSources(archive: string | null, previous: Sources, files: 
   return Object.fromEntries(pinned)
 }
 
-export function compactConfig(config: PanelConfig, sources?: Sources): PanelConfig {
+export function compactConfig(config: PanelConfig, sources: Sources): PanelConfig {
   if (!config.layers.some((layer) => layer.scriptId)) return config
   const layers = config.layers.map((layer) => {
     const id = layer.scriptId
@@ -38,7 +48,7 @@ export function compactConfig(config: PanelConfig, sources?: Sources): PanelConf
     const compact = <T extends LayerVersion>(item: T) => {
       if (item.script === undefined) return item
       const scriptVersion = version(id, item.script)
-      if (sources && sources.get(scriptVersion) !== item.script) return item
+      if (sources.get(scriptVersion) !== item.script) return item
       const { script: _text, ...rest } = item
       return { ...rest, scriptVersion }
     }
@@ -56,6 +66,7 @@ export function restoreScripts(
   if (!Array.isArray(config?.layers)) return
   config.layers = config.layers.filter((layer) => {
     if (layer?.ref !== 'pine' && layer?.ref !== 'script' && !layer?.scriptId) return true
+    if (layer.scriptId !== undefined && typeof layer.scriptId !== 'string') return false
     const resolve = (item: LayerVersion & { scriptVersion?: unknown }) => {
       if (item.scriptVersion === undefined) return true
       const key = item.scriptVersion

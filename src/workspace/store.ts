@@ -347,6 +347,11 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     templateRecents: {},
   }
   try {
+    empty.scripts = readLibrary(storage, PREFS_STORAGE_KEY).scripts
+  } catch {
+    // 独立脚本库损坏不应重置其他偏好。写库时仍严格读取，避免覆盖损坏的原件。
+  }
+  try {
     const parsed: unknown = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}')
     // 读盘的值什么都可能是：每个字段按 unknown 取，再过各自的 decode。
     const value = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Partial<Record<keyof Prefs, unknown>>
@@ -391,7 +396,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       inspect: value.inspect === true,
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
-      scripts: readLibrary(storage, PREFS_STORAGE_KEY).scripts,
+      scripts: empty.scripts,
       myTools: decodeMyTools(value.myTools),
       drawingTools: decodeDrawingTools(value.drawingTools),
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
@@ -656,10 +661,32 @@ export function createConsoleController(
           : mergeOutgoing(decodeWorkspaceState(current, library.sources), previous, next)
       const file = change?.file
       const commitId = file ? crypto.randomUUID() : library.commitId
-      const raw = localArchive(written, change?.available ?? library.sources, commitId)
+      let raw = localArchive(written, change?.available ?? library.sources, commitId)
       if (file && commitId) stageScript(storage, library, file, commitId, raw)
       storage.setItem(WORKSPACE_STORAGE_KEY, raw)
+      if (!change && raw.includes('"scriptVersion":') && storage.getItem(SCRIPT_STORAGE_KEY) !== library.raw) {
+        // 另一窗先保存了脚本。只在本次工作区写入仍是最新时改用实际可恢复的版本。
+        const latest = readLibrary(storage, PREFS_STORAGE_KEY)
+        const checked = localArchive(written, latest.sources, latest.commitId)
+        if (checked !== raw && storage.getItem(WORKSPACE_STORAGE_KEY) === raw) {
+          storage.setItem(WORKSPACE_STORAGE_KEY, checked)
+          raw = checked
+        }
+      }
       archiveRaw = raw
+      if (file) {
+        // 既已提交，立即把候选转为库中当前版本，避免迟到的工作区写入抹掉提交号。
+        try {
+          writeLibrary(
+            storage,
+            library,
+            library.scripts.map((item) => (item.id === file.id ? file : item)),
+            raw,
+          )
+        } catch {
+          // 提交号和候选已持久化，下次库写入会合并它们。
+        }
+      }
       return written
     } catch {
       return null
@@ -1990,9 +2017,13 @@ export function createConsoleController(
     cloneWorkspaceTab: (id: string, sourceId: string) =>
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       logCreated(created(duplicateWorkspace(store.state.workspace, id, sourceId), id), '克隆'),
-    importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
+    importWorkspaceTab: (id: string, source: ConsoleWorkspace) => {
+      const available = sources()
+      if (source.layout.panes.some((pane) => pane.widgets.some((widget) => !isConfig(widget.config, available))))
+        return null
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
-      logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入'),
+      return logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入')
+    },
     removeWorkspace: (id: string): string | null => {
       // 别的窗口正开着它：删了那个窗口里的就没了，先在那个窗口里关。
       if (locks.elsewhere().has(id)) {
