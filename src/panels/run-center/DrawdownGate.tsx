@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { gateReasonHint } from './gate-reasons'
 
 /** 运行页上的回撤闸：状态和数值照引擎给的写，不另算；没报的不能和「正常」看着一样。 */
 export function DrawdownGate({
@@ -57,9 +58,15 @@ export function DrawdownGate({
       <strong>{title}</strong>
       {missing.length > 0 && (
         <ul>
-          {missing.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
+          {missing.map((reason) => {
+            const hint = gateReasonHint(reason, gate.enabled !== undefined)
+            return (
+              <li key={reason}>
+                {reason}
+                {hint && <p>{hint}</p>}
+              </li>
+            )
+          })}
         </ul>
       )}
       {values.length > 0 && <p>{values.map(([name, value]) => `${name} ${value}`).join(' · ')}</p>}

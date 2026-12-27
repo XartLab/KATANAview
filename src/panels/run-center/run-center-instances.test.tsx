@@ -113,6 +113,7 @@ const store = (
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
   release: async () => ({ ok: true }),
+  setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
 })

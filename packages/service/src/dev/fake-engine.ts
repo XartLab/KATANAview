@@ -309,6 +309,30 @@ function toV1(frame: Frame): Frame {
 }
 
 export async function startFakeEngine(): Promise<FakeEngine> {
+  /** 照 k-atana drawdown_settings.apply（#4097）：放宽要确认，真钱不能关，写完换进下一帧快照。 */
+  const setDrawdownGate = (engine: Frame, gate: Frame, command: Frame) => {
+    const enabled = command.enabled === true
+    if (!enabled && engine.real_money === true) return { ok: false, message: '实盘必须有回撤线, 不能关; 可以改线' }
+    const loosens = !gate.enabled
+      ? []
+      : !enabled
+        ? ['enabled']
+        : (['warn_pct', 'stop_pct'] as const).filter((key) => Number(command[key]) > Number(gate[key]))
+    if (loosens.length > 0 && command.confirmed !== true)
+      return { ok: false, loosens, message: '这是放宽, 确认后带 confirmed=true 再发一次' }
+    const rest = (gate.missing as string[]).filter((reason) => !reason.startsWith('katana.toml 没配'))
+    const missing = enabled ? rest : ['katana.toml 没配 [risk.drawdown] warn_pct / stop_pct', ...rest]
+    const next = {
+      ...gate,
+      enabled,
+      warn_pct: enabled ? command.warn_pct : null,
+      stop_pct: enabled ? command.stop_pct : null,
+      missing,
+      since: Date.now(),
+    }
+    lastFrame = { ...lastFrame, engine: { ...engine, drawdown_gate: next } }
+    return { ok: true, message: '已写入, 下一次账户快照起生效', ...(loosens.length > 0 ? { loosens } : {}) }
+  }
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
   await new Promise<void>((resolve) => server.once('listening', () => resolve()))
   const clients = new Set<WebSocket>()
@@ -575,6 +599,19 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         return
       }
       const isInstance = typeof command.type === 'string' && command.type.startsWith('instance.')
+      if (command.type === 'account.set_drawdown_gate') {
+        // 老引擎（快照里没有 enabled）不认这条：不回执。
+        const engine = lastFrame?.engine as Frame | undefined
+        const gate = engine?.drawdown_gate as Frame | null | undefined
+        if (fake.ack.mode === 'silent' || !engine || gate?.enabled === undefined) return
+        const reply =
+          fake.ack.mode === 'ok'
+            ? setDrawdownGate(engine, gate, command)
+            : { ok: false, message: fake.ack.message ?? 'refused' }
+        client.send(JSON.stringify({ v: 2, type: 'ack', cmd: command.type, ...reply }))
+        if (lastFrame) emit(lastFrame)
+        return
+      }
       if (command.type === 'lock.release') {
         if (fake.ack.mode === 'silent') return
         const refused = fake.ack.mode === 'ok' ? release(command) : (fake.ack.message ?? 'refused')

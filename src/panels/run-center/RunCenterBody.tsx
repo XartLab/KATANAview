@@ -57,6 +57,7 @@ import { orderTypeName } from './strategy/activity'
 import { RunTimeline } from './timeline/RunTimeline'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
+import { DrawdownGateSettings } from './DrawdownGateSettings'
 import { EngineLocks } from './EngineLocks'
 import { DrawdownRulers } from './risk/DrawdownRulers'
 import { StaleSnapshot } from './StaleSnapshot'
@@ -305,6 +306,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {snapshot && <AttentionList snapshot={snapshot} store={store} current={engineCurrent} onSelect={showInstance} />}
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
+      {snapshot && (
+        <DrawdownGateSettings
+          gate={snapshot.engine.drawdownGate}
+          realMoney={snapshot.engine.realMoney}
+          current={engineCurrent}
+          store={store}
+        />
+      )}
       {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}
       {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">

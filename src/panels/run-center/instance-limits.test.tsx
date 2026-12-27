@@ -430,6 +430,7 @@ describe('启动时的回撤线', () => {
     const stopped = notes({ gate: gate({ status: 'stopped', missing: ['没权益'] }) })
     expect(stopped).toContain('已经到了：引擎停止加仓')
     expect(stopped).not.toContain('账户没有总回撤线')
+    expect(notes({ gate: gate({ missing: ['执行模式 replay 没有实时回撤闸'] }) })).not.toContain('katana.toml')
     expect(notes({ gate: undefined })).toContain('不能确认账户有没有总回撤线')
   })
 

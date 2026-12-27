@@ -72,12 +72,14 @@ const noInstance: Pick<
   | 'setLimits'
   | 'confirmLimits'
   | 'cancelLimits'
+  | 'setDrawdownGate'
 > = {
   preview: async () => ({ ok: false as const, message: 'no preview' }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
   release: async () => ({ ok: true }),
+  setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
   tradeLocked: async () => {},
@@ -224,6 +226,11 @@ describe('桥的帧', () => {
     expect(
       engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: live } }).engine.drawdownGate,
     ).toMatchObject({ status: 'stopped', drawdownPct: '12.00', peakEquity: '1000', equity: '880', at: START })
+    // k-atana#4097：enabled / since 只有新引擎带；不带就没有这两个键
+    const parse = (value: Record<string, unknown>) =>
+      engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: value } }).engine.drawdownGate
+    expect(parse(live)).not.toHaveProperty('enabled')
+    expect(parse({ ...live, enabled: false, since: START })).toMatchObject({ enabled: false, since: START })
   })
 
   it('策略库（k-atana #197）：收整个库，运行中的策略带编号和版本；老引擎不带这两样也收', () => {
@@ -557,6 +564,7 @@ describe('实例的 op', () => {
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),
       release: async () => ({ ok: true }),
+      setDrawdownGate: async () => ({ ok: true }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
       tradeLocked: async () => {},

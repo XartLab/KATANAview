@@ -213,6 +213,20 @@ export const ENGINE_OPS = {
   // 删实例：只删已停止的、从面板挂上的实例（配置文件里的由引擎拒，写明去改配置）。
   'engine.instance.remove': { kind: 'request', roles: UI, params: instanceCommandParams },
   // 解一把锁：token 是人确认时看到的那一版，引擎对不上就拒。halt 与 daily_loss 的 id 是 null。
+  // 账户回撤闸（k-atana#4097）：引擎判放宽、写回工作区配置；面板只转发，现值看快照。百分数原样带，引擎自己校验。
+  'engine.drawdownGate.set': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        enabled: z.boolean(),
+        warnPct: z.string().max(32).optional(),
+        stopPct: z.string().max(32).optional(),
+        confirmed: z.boolean(),
+        reason: z.string().max(ENGINE_STOP_REASON_MAX).optional(),
+      })
+      .strict(),
+  },
   'engine.lock.release': {
     kind: 'request',
     roles: UI,
@@ -776,6 +790,20 @@ const interventionSchema = z
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 跟引擎自己的原因（中文）写在同一列里，不随界面语言变
 export const UNREADABLE_GATE = '引擎报的回撤闸读不懂'
 
+/**
+ * `drawdown_gate.missing` 里的一条是哪一种原因（k-atana node.drawdown_status、drawdown_gate.parse_config 的原话开头）；
+ * 认不出是 null。
+ */
+/* oxlint-disable katana-i18n/no-cjk-literal -- 对的是引擎原话，不是界面文案 */
+export function gateReasonKind(reason: string): 'mode' | 'equity' | 'workspace' | 'unset' | 'broken' | null {
+  if (reason.startsWith('执行模式')) return 'mode'
+  if (reason.startsWith('没拿到账户总权益')) return 'equity'
+  if (reason.startsWith('找不到工作区')) return 'workspace'
+  if (reason.startsWith('katana.toml 没配')) return 'unset'
+  return reason.includes('katana.toml') ? 'broken' : null
+}
+/* oxlint-enable katana-i18n/no-cjk-literal */
+
 const lockSchema = z.object({
   lock: lockKind,
   id: name.nullable(),
@@ -834,6 +862,10 @@ export const engineSnapshotSchema = z
             currency: name.nullable().optional(),
             /** 判定时间，UTC 毫秒。 */
             at: ms.nullable().optional(),
+            /** 线配了没有（k-atana#4097）：true 而 missing 非空是开着但判不出。老引擎不带，也就改不了。 */
+            enabled: z.boolean().optional(),
+            /** 眼下这两条线从什么时候起用，UTC 毫秒。 */
+            since: ms.nullable().optional(),
           })
           .nullable()
           .optional()
@@ -883,6 +915,9 @@ export const engineSnapshotSchema = z
               equity: s.engine.drawdown_gate.equity ?? null,
               currency: s.engine.drawdown_gate.currency ?? null,
               at: s.engine.drawdown_gate.at ?? null,
+              ...(s.engine.drawdown_gate.enabled === undefined
+                ? {}
+                : { enabled: s.engine.drawdown_gate.enabled, since: s.engine.drawdown_gate.since ?? null }),
             },
           }
         : {}),
@@ -920,6 +955,15 @@ export const shownInstanceState = (row: Pick<EngineInstance, 'state' | 'drawdown
   row.drawdown?.tripped && row.state !== 'error' && row.state !== 'stopped' ? 'risk_paused' : row.state
 export type EngineLock = NonNullable<EngineSnapshot['engine']['locks']>[number]
 export type EngineLockRelease = EngineOpInput<'engine.lock.release'>
+export type EngineDrawdownGateInput = EngineOpInput<'engine.drawdownGate.set'>
+/** 回撤闸指令的回执：message 是引擎原话；loosens 是这次放宽了哪几项。 */
+export type EngineDrawdownGateResult = {
+  ok: boolean
+  message?: string
+  loosens?: string[]
+  /** 交易锁锁着时放宽或关闸被服务拒。 */
+  error?: 'trading_locked'
+}
 export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]
 
 /** 桥对指令的回执；实例的指令把 id 原样带回（服务按 cmd 加 id 对回执）。 */
@@ -942,13 +986,14 @@ export const engineAckSchema = z.object({
     'instance.limits.cancel',
     'instance.adopt_position',
     'instance.leave_position',
+    'account.set_drawdown_gate',
   ]),
   id: name.nullish(),
   /** instance.create 成功时：新实例在节点里的编号（如 Trend-td_btc）；id 是请求里的实例名。 */
   instance: name.optional(),
   ok: z.boolean(),
   message: prose(ENGINE_PROSE_MAX).optional(),
-  /** instance.limits 因为没确认被拒时：这次改动会放宽的字段。 */
+  /** instance.limits 和 account.set_drawdown_gate：这次改动会放宽（或放宽了）的字段。 */
   loosens: z.array(name).max(20).optional(),
 })
 
@@ -1285,6 +1330,8 @@ export type EngineHost = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
   /** 解锁（带人看到的 token）；交易锁锁着时服务拒（trading_locked），不发给引擎。 */
   release(input: EngineLockRelease): Promise<EngineInstanceResult>
+  /** 改账户回撤闸：原样转给引擎，回执带引擎的话。 */
+  setDrawdownGate(input: EngineDrawdownGateInput): Promise<EngineDrawdownGateResult>
   /** 回答认不出来源的仓：positions 是用户看到的那一份，原样转给引擎。 */
   claim(
     command: EngineClaimCommand,
