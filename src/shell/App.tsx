@@ -595,21 +595,24 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             opener={quickOpener}
           />
         </nav>
-        <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
-        <RunCenterButton controller={controller} workspaceId={workspaceId} onGo={go} />
-        <PinnedTools
-          pinned={workspace.pinned}
-          onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
-          onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
-        />
-        <DockBook controller={controller} ws={workspaceId} />
-        <DockSync controller={controller} ws={workspaceId} />
-        <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
-        <LocalServiceStatus
-          summary={connectionSummary}
-          onOpen={(connection) => showDialog({ type: 'connections', connection })}
-        />
-        <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
+        {/* 顶栏放不下时只有这一段收缩（超出的横着滚）；后面的待确认、交易锁和全局急停不让位。 */}
+        <div className="kc-topbar-tools">
+          <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
+          <RunCenterButton controller={controller} workspaceId={workspaceId} onGo={go} />
+          <PinnedTools
+            pinned={workspace.pinned}
+            onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
+            onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
+          />
+          <DockBook controller={controller} ws={workspaceId} />
+          <DockSync controller={controller} ws={workspaceId} />
+          <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
+          <LocalServiceStatus
+            summary={connectionSummary}
+            onOpen={(connection) => showDialog({ type: 'connections', connection })}
+          />
+          <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
+        </div>
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
         <GlobalEstop
