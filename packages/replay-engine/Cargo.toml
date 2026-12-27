@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[package]
+name = "katana-replay-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "AGPL-3.0-only"
+publish = false
+description = "Fixed-point (i128) replay matching kernel with NAPI-RS Node bindings for KATANAview"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[features]
+node = ["dep:napi", "dep:napi-derive"]
+
+[dependencies]
+thiserror = "=2.0.21"
+napi = { version = "=3.16.3", default-features = false, features = ["napi8"], optional = true }
+napi-derive = { version = "=3.7.2", optional = true }
+
+[build-dependencies]
+napi-build = "=2.7.0"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+strip = true

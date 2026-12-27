@@ -2,7 +2,59 @@
 // 图表包的 GPU 出口（第二个出口 `@katanaview/chart/gpu`）：用了 three.js，只给画图 Worker 引入，主线程的包里不带它。
 // 决策记录 0006：画图 Worker 里一个渲染器、一块不显示的画布，每层画完拷进面板自己的画布。
 
-export { GpuStage, type StageLayer, type StageTarget } from './stage'
+export {
+  GpuStage,
+  type StageBackend,
+  type StageLayer,
+  type StageOptions,
+  type StageTarget,
+} from './stage'
+export {
+  CLUSTER_SCAN_PARAMS_BYTES,
+  CLUSTER_ZONE_BIT,
+  DRAW_INDIRECT_BYTES,
+  FOOTPRINT_CELL_BYTES,
+  FOOTPRINT_CULL_PARAMS_BYTES,
+  GPU_BUFFER_USAGE,
+  GPU_MAP_MODE,
+  HEATMAP_PARAMS_BYTES,
+  NORMALIZED_CELL_FLOATS,
+  WebGpuComputeEngine,
+  cullFootprintInstancesCpu,
+  isWebGpuAvailable,
+  normalizeHeatmapTileCpu,
+  packClusterScanParams,
+  packFootprintCells,
+  packFootprintCullParams,
+  packHeatmapParams,
+  scanClustersCpu,
+  type ClusterScanParams,
+  type ClusterScanResult,
+  type ComputeBackendKind,
+  type ComputeEngineOptions,
+  type FootprintCellInput,
+  type FootprintCullParams,
+  type FootprintCullResult,
+  type HeatmapNormalizeParams,
+  type IndirectCullDispatch,
+  type WebGpuAdapterLike,
+  type WebGpuBindGroupLayoutLike,
+  type WebGpuBindGroupLike,
+  type WebGpuBufferLike,
+  type WebGpuCommandEncoderLike,
+  type WebGpuComputePassEncoderLike,
+  type WebGpuComputePipelineLike,
+  type WebGpuDeviceLike,
+  type WebGpuDeviceLostInfoLike,
+  type WebGpuNavigatorLike,
+  type WebGpuQueueLike,
+  type WebGpuShaderModuleLike,
+} from './compute-engine'
+export {
+  CLUSTER_SCAN_WGSL,
+  FOOTPRINT_CULL_WGSL,
+  HEATMAP_NORMALIZE_WGSL,
+} from './shaders/wgsl-sources'
 export {
   HeatmapLayer,
   MAX_BUBBLES,

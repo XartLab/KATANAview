@@ -1,0 +1,57 @@
+{
+  "description": "Deterministic L2 orderbook reconciliation and 128x256 HeatGrid tile golden vectors",
+  "tickSize": 0.5,
+  "columnMs": 1000,
+  "maxSpans": 4,
+  "diffs": [
+    [
+      1,
+      100.0,
+      12.5
+    ],
+    [
+      1,
+      99.5,
+      25.0
+    ],
+    [
+      -1,
+      100.5,
+      8.0
+    ],
+    [
+      -1,
+      101.0,
+      15.0
+    ],
+    [
+      1,
+      100.0,
+      18.0
+    ],
+    [
+      -1,
+      100.5,
+      0.0
+    ]
+  ],
+  "expectedBook": {
+    "bestBidTick": 200,
+    "bestAskTick": 202,
+    "bestBidQty": 18.0,
+    "bestAskQty": 15.0,
+    "bidLevels": 2,
+    "askLevels": 1
+  },
+  "columnTimeMs": 5000,
+  "expectedTile": {
+    "spanIndex": 0,
+    "colInTile": 5,
+    "centerTick": 201,
+    "baseTick": 0,
+    "row200Val": 18.0,
+    "row202Val": 15.0,
+    "row201Val": 0.0,
+    "unwrittenSampleVal": -1.0
+  }
+}
