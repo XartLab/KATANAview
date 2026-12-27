@@ -320,6 +320,8 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         const value = body as { ok?: unknown; message?: unknown; loosens?: unknown; error?: unknown } | null
         // 同解锁：服务的拒绝是给日志看的英文，换成界面同一句话。
         if (value?.error === 'trading_locked') return { ok: false, message: t`先解开顶栏的交易锁` }
+        if (value?.error === 'unanswered')
+          return { ok: false, error: 'unanswered', message: t`引擎没在时限内答复，可能已经改了。` }
         const ok = value?.ok === true
         const message = typeof value?.message === 'string' ? value.message : ok ? undefined : t`引擎没有说原因`
         const loosens = Array.isArray(value?.loosens) ? value.loosens.filter((item) => typeof item === 'string') : []

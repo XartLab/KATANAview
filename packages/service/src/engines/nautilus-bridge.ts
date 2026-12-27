@@ -1061,14 +1061,14 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         'drawdown gate change',
         stopTimeoutMs,
         () => {},
-      ).then(({ unanswered: _unanswered, instance: _instance, ...result }) =>
+      ).then(({ unanswered, instance: _instance, ...result }) =>
         locked && !result.ok && result.loosens
           ? {
               ok: false,
               error: 'trading_locked' as const,
               message: 'trading is locked; unlock before loosening or turning off the account drawdown gate',
             }
-          : result,
+          : { ...result, ...(unanswered ? { error: 'unanswered' as const } : {}) },
       )
     },
     claim(command, id, positions) {

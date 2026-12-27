@@ -47,6 +47,7 @@ const SNAPSHOT: EngineSnapshot = {
       errors: [],
       catalogId: null,
       catalogVersion: null,
+      canOpen: true,
     },
   ],
   catalog: [],

@@ -1028,8 +1028,8 @@ export type EngineDrawdownGateResult = {
   ok: boolean
   message?: string
   loosens?: string[]
-  /** 交易锁锁着时放宽或关闸被服务拒。 */
-  error?: 'trading_locked'
+  /** 交易锁锁着时放宽或关闸被服务拒；unanswered 是发出去了没等到回执，引擎可能已经改了。 */
+  error?: 'trading_locked' | 'unanswered'
 }
 export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]
 

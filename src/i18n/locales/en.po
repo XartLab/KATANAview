@@ -13803,6 +13803,10 @@ msgid "引擎桥断了，下面是最后一帧"
 msgstr "The engine bridge is down; showing the last update"
 
 #: src/connections/service/engine.ts
+msgid "引擎没在时限内答复，可能已经改了。"
+msgstr "The engine did not answer in time; the change may already be in place."
+
+#: src/connections/service/engine.ts
 msgid "引擎没在运行"
 msgstr "Engine is not running"
 

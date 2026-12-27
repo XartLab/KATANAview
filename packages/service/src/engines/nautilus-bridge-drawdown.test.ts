@@ -77,7 +77,8 @@ describe('改账户回撤闸', () => {
     })
     fake.ack = { mode: 'silent' }
     const change = { enabled: true, warnPct: '8', stopPct: '12', confirmed: false }
-    expect((await bridge.setDrawdownGate(change)).ok).toBe(false)
+    // 没等到回执不等于没改：标出来，界面等快照读回
+    expect(await bridge.setDrawdownGate(change)).toMatchObject({ ok: false, error: 'unanswered' })
     const sent = fake.commands.length
     expect((await bridge.setDrawdownGate(change)).message).toContain('still waiting')
     expect(fake.commands.length).toBe(sent)
