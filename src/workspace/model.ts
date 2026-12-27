@@ -1209,7 +1209,7 @@ export function serializeWorkspaceState(state: WorkspaceState): string {
 }
 
 /** 本机存档才引用个人库。导出、模板仍携带可独立打开的源码。 */
-export function localArchive(state: WorkspaceState, sources: Sources): string {
+export function localArchive(state: WorkspaceState, sources: Sources, scriptCommit?: string): string {
   const configs = new Map<PanelConfig, PanelConfig>()
   for (const workspace of state.workspaces) {
     for (const pane of workspace.layout.panes) {
@@ -1220,7 +1220,9 @@ export function localArchive(state: WorkspaceState, sources: Sources): string {
       }
     }
   }
-  return JSON.stringify(state, (key, value) => (key === 'config' ? (configs.get(value) ?? value) : value))
+  return JSON.stringify(scriptCommit ? { scriptCommit, ...state } : state, (key, value) =>
+    key === 'config' ? (configs.get(value) ?? value) : value,
+  )
 }
 
 function decodeTree(value: unknown, ids: Set<string>, seen = new Set<string>(), depth = 0): SplitNode | null {

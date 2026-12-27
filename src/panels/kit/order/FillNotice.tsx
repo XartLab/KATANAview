@@ -38,13 +38,9 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
   async function changeSize(script: string) {
     if (script.length > MAX_SCRIPT_CHARS) return t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`
     if (!source || !(await verifyEquitySizing(source, script, checkPine))) return t`无法确认策略声明，仓位未改`
-    if (fileId && source) {
-      if (hasNewDraft(fileId, source)) return t`代码已改，请先重新运行`
-      const edited = await host.scriptLibraryAction({ type: 'edit', id: fileId, previous: source, script })
-      if (edited.ok && edited.id !== fileId) return t`代码已改，请先重新运行`
-      if (!edited.ok) return edited.message
-    }
-    const changed = host.panelAction(chart.id, { type: 'layer', id: run.layerId, script })
+    const current = () => !fileId || !hasNewDraft(fileId, source)
+    if (!current()) return t`代码已改，请先重新运行`
+    const changed = await host.saveStrategyLayer(chart, run.layerId, script, current)
     if (!changed.ok) return changed.message
   }
   const edit = () => {

@@ -157,8 +157,8 @@ import type {
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
 import { currentSymbol } from './current-symbol'
-import { compactConfig } from './script-archive'
-import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, writeLibrary } from './script-storage'
+import { compactConfig, scriptSources } from './script-archive'
+import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, stageScript, writeLibrary, type Library } from './script-storage'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
@@ -640,32 +640,33 @@ export function createConsoleController(
     return persist(previous, local) !== null
   }
 
+  type ScriptChange = { library: Library; available: Library['sources']; file?: Library['scripts'][number] }
+
   /**
    * 写存档（决策记录 0028）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
    * 返回写进去的那份；存储写不进去返回 null。
    */
-  const persist = (previous: WorkspaceState, next: WorkspaceState): WorkspaceState | null => {
-    let current: string | null = null
+  const persist = (previous: WorkspaceState, next: WorkspaceState, change?: ScriptChange): WorkspaceState | null => {
     try {
-      current = storage.getItem(WORKSPACE_STORAGE_KEY)
-    } catch {
-      /* 读不到就按没有别的窗口写过算 */
-    }
-    const written =
-      current === null || current === archiveRaw
-        ? next
-        : mergeOutgoing(decodeWorkspaceState(current, sources()), previous, next)
-    try {
-      const raw = localArchive(written, sources())
+      const current = storage.getItem(WORKSPACE_STORAGE_KEY)
+      const library = change?.library ?? readLibrary(storage, PREFS_STORAGE_KEY)
+      const written =
+        current === null || current === archiveRaw
+          ? next
+          : mergeOutgoing(decodeWorkspaceState(current, library.sources), previous, next)
+      const file = change?.file
+      const commitId = file ? crypto.randomUUID() : library.commitId
+      const raw = localArchive(written, change?.available ?? library.sources, commitId)
+      if (file && commitId) stageScript(storage, library, file, commitId, raw)
       storage.setItem(WORKSPACE_STORAGE_KEY, raw)
       archiveRaw = raw
+      return written
     } catch {
       return null
     }
-    return written
   }
 
-  const commit = (change: WorkspaceState) => {
+  const commit = (change: WorkspaceState, scriptChange?: ScriptChange) => {
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
@@ -680,13 +681,20 @@ export function createConsoleController(
       return
     }
     const outgoing = archived(next)
-    const written = persist(before, outgoing)
+    const written = persist(before, outgoing, scriptChange)
+    if (!written && scriptChange) return false
     // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
     const workspace =
       written && written !== outgoing
         ? alignAccounts(mergeIncoming(next, written, owned()), previous.prefs.viewAccount)
         : next
-    store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
+    const file = scriptChange?.file
+    const prefs =
+      scriptChange && file
+        ? { ...previous.prefs, scripts: scriptChange.library.scripts.map((s) => (s.id === file.id ? file : s)) }
+        : previous.prefs
+    store.setState((current) => ({ ...current, workspace, prefs, archiveStatus: written ? 'saved' : 'unsaved' }))
+    return true
   }
 
   // 「请切到工作区」的听众（requestWorkspace）：显示着工作区的界面登记进来，不进存档、不跨窗口。
@@ -1260,7 +1268,7 @@ export function createConsoleController(
   }
 
   /** 面板动作本体：撤销与重做在这里走历史，其余动作照常执行、改成了就记一笔撤销（#696）。 */
-  const recordedPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
+  const recordedPanelAction = (widgetId: string, action: PanelAction, scriptChange?: ScriptChange): ActionResult => {
     if (action.type === 'undo' || action.type === 'redo') {
       const found = findWidget(store.state.workspace, widgetId)
       if (!found) return fail(t`面板不存在`)
@@ -1271,7 +1279,7 @@ export function createConsoleController(
       return result
     }
     const before = findWidget(store.state.workspace, widgetId)?.widget
-    const result = applyPanelAction(widgetId, action)
+    const result = applyPanelAction(widgetId, action, scriptChange)
     const recorded = before && result.ok ? entryFor(action, before, syncedKeys(before.kind)) : null
     const after = recorded && findWidget(store.state.workspace, widgetId)?.widget
     if (recorded && after && differs(recorded.entry, after))
@@ -1317,16 +1325,19 @@ export function createConsoleController(
               recordedPanelAction(widgetId, action),
             )
 
-  const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
+  const applyPanelAction = (widgetId: string, action: PanelAction, scriptChange?: ScriptChange): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
     if (!found) return fail(t`面板不存在`)
     const { widget } = found
     const spec = specFor(widget.kind)
     const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
       if (typeof result === 'string') return fail(result)
-      if (!isConfig(compactConfig(result, sources()))) return fail(t`图表存档过大，请先移除不用的图层`)
-      if (result !== widget.config)
-        update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
+      const available = scriptChange?.available ?? sources()
+      if (!isConfig(compactConfig(result, available))) return fail(t`图表存档过大，请先移除不用的图层`)
+      if (result !== widget.config) {
+        const changed = updateWidget(store.state.workspace, widgetId, (item) => ({ ...item, config: result }))
+        if (commit(changed, scriptChange) === false) return fail(t`保存失败，请检查浏览器存储空间`)
+      }
       return ok(message)
     }
     switch (action.type) {
@@ -1734,12 +1745,14 @@ export function createConsoleController(
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {
       try {
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
         const settled = localArchive(
           {
             ...archived(workspace),
             activeWorkspaceId: received.activeWorkspaceId,
           },
-          sources(),
+          library.sources,
+          library.commitId,
         )
         storage.setItem(WORKSPACE_STORAGE_KEY, settled)
         archiveRaw = settled
@@ -2048,6 +2061,21 @@ export function createConsoleController(
       const drawingTools = applyDrawingToolAction(prefs.drawingTools, action)
       if (drawingTools !== prefs.drawingTools) commitPrefs({ ...prefs, drawingTools })
     },
+    saveStrategyLayer: (chart: PanelInstance, id: string, script: string, isCurrent: () => boolean) =>
+      editLibrary(() => {
+        const found = findWidget(store.state.workspace, chart.id)
+        const layer = chart.config.layers.find((item) => item.id === id)
+        if (!found || found.widget !== chart || !layer?.script || layer.hidden || !isCurrent())
+          return fail(t`脚本已在别处修改，请先导出当前内容`)
+        if (store.state.archiveStatus === 'invalid' || store.state.trial?.workspaceId === found.workspace.id)
+          return fail(t`保存失败，请检查浏览器存储空间`)
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const file = library.scripts.find((item) => item.id === layer.scriptId)
+        if (layer.scriptId && file?.script !== layer.script) return fail(t`脚本已在别处修改，请先导出当前内容`)
+        const updated = file && { ...file, script }
+        const available = updated ? new Map([...library.sources, ...scriptSources([updated])]) : library.sources
+        return recordedPanelAction(chart.id, { type: 'layer', id, script }, { library, available, file: updated })
+      }),
     scriptLibraryAction: (action: ScriptLibraryAction) =>
       editLibrary(() => {
         const library = readLibrary(storage, PREFS_STORAGE_KEY)

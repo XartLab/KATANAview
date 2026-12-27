@@ -91,7 +91,10 @@ import.meta.hot?.dispose(controller.dispose)
 import.meta.hot?.dispose(() => controller.execution.dispose())
 // 多窗口：另一个窗口改了存档，这里跟着更新。
 const syncWindow = (event: StorageEvent) => {
-  if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
+  if (event.key === WORKSPACE_STORAGE_KEY) {
+    if (event.newValue?.startsWith('{"scriptCommit":')) controller.receivePrefs()
+    controller.receiveArchive(event.newValue)
+  }
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
   if (event.key === PREFS_STORAGE_KEY || event.key === SCRIPT_STORAGE_KEY) controller.receivePrefs()
 }
