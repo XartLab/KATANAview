@@ -1364,8 +1364,8 @@ msgid "execution.position.resultPending"
 msgstr "{instrument} 还有一张市价单没有最终结果，等它成交、被拒或撤掉以后再操作"
 
 #: src/connections/service/engine.ts
-msgid "{items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复"
-msgstr "{items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复"
+msgid "{items}。先点「限额」补齐再恢复"
+msgstr "{items}。先点「限额」补齐再恢复"
 
 #. placeholder {0}: toast.labels.length
 #: src/shell/alerts/AlertToasts.tsx
@@ -16851,7 +16851,6 @@ msgid "服务和界面的版本对不上"
 msgstr "服务和界面的版本对不上"
 
 #: src/connections/connect/connection-state.ts
-#: src/connections/service/engine.ts
 msgid "服务没有说原因"
 msgstr "服务没有说原因"
 

@@ -50,12 +50,11 @@ import {
   type EngineOrderIntent,
   type EngineOrderRejectRecord,
 } from '@katanaview/market/wire/engine-orders'
-import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/reconnecting-socket.ts'
 import type { Trading } from '../trading/ops.ts'
 import { createEngineHistory } from './engine-history.ts'
 import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
-import { createBudgetFileStorage, createInstanceBudgets, type BudgetStorage } from './instance-budgets.ts'
+import { createInstanceRecords, createRecordFileStorage, type RecordStorage } from './instance-records.ts'
 import { isLooser, type CapChange, type StartRow } from './instance-demands.ts'
 
 export type EngineBridgeOptions = {
@@ -65,13 +64,8 @@ export type EngineBridgeOptions = {
   stopTimeoutMs?: number
   /** 等挂策略回执与 catalog 回答最多多久，毫秒（引擎在节点线程里建策略、读品种主表，比别的指令慢）。 */
   attachTimeoutMs?: number
-  /**
-   * 放宽额度的冷却与作废规则。不在这里写默认：0021 的那一份在 execution 里（relaxWindow、relaxPhase），而服务里只有 trading/ops.ts 能引入 execution，
-   * 所以由入口从 ops.ts 的 RELAX_RULES 传进来，只有一个出处。
-   */
-  relax: RelaxRules
-  /** 额度的存档；不给就只在内存里（测试）。 */
-  budgetStorage?: BudgetStorage
+  /** 启动时要求的限额的存档；不给就只在内存里（测试）。 */
+  recordStorage?: RecordStorage
   /** 重新接上引擎后等多久再对齐台账仓位，毫秒（测试改短）。 */
   realignSettleMs?: number
   now?: () => number
@@ -131,17 +125,15 @@ export function engineUrlFromEnv(env: Record<string, string | undefined>): strin
 export function engineFromEnv(
   env: Record<string, string | undefined>,
   log: EngineBridgeOptions['log'],
-  /** 额度存在数据目录下的 engine-budgets.json，运行记录在 engine-history/；没有数据目录，额度只在内存里、运行记录不记。 */
-  budgets: { dataDir: string | undefined; relax: RelaxRules },
+  /** 启动时要求的限额存在数据目录下的 engine-records.json，运行记录在 engine-history/；没有数据目录，要求只在内存里、运行记录不记。 */
+  dataDir: string | undefined,
 ): { engine?: EngineBridge } {
   const url = engineUrlFromEnv(env)
   if (!url) return {}
-  const budgetStorage = budgets.dataDir
-    ? createBudgetFileStorage(join(budgets.dataDir, 'engine-budgets.json'))
-    : undefined
-  const bridge = createEngineBridge({ url, log, relax: budgets.relax, budgetStorage })
-  if (!budgets.dataDir) return { engine: bridge }
-  const history = createEngineHistory({ dir: join(budgets.dataDir, 'engine-history'), watch: bridge.watch, log })
+  const recordStorage = dataDir ? createRecordFileStorage(join(dataDir, 'engine-records.json')) : undefined
+  const bridge = createEngineBridge({ url, log, recordStorage })
+  if (!dataDir) return { engine: bridge }
+  const history = createEngineHistory({ dir: join(dataDir, 'engine-history'), watch: bridge.watch, log })
   return {
     engine: {
       ...bridge,
@@ -157,11 +149,9 @@ export function engineFromEnv(
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（同界面一侧的 TRADE_LOCK_STOP_REASON），不是界面文案
 const TRADE_LOCK_REASON = '交易锁'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（#1479：回撤碰线服务替人暂停），不是界面文案
-const DRAWDOWN_REASON = '回撤到线'
+const BREACH_REASON = '回撤到线'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（限额比启动时要求的松，服务替人暂停），不是界面文案
 const LIMITS_REASON = '限额没生效'
-// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（启动时要求的回撤线没设上，服务替人暂停），不是界面文案
-const BUDGET_REASON = '回撤线没存上'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 引擎干预日志里的原因原文（额度档案读不出来，不知道要求过什么，服务替人暂停），不是界面文案
 const UNREADABLE_REASON = '额度档案读不出来'
 /** k-atana preview.py 说这个策略没有预估的原话；引擎有限额，只是算不出下单量。 */
@@ -169,7 +159,7 @@ const UNREADABLE_REASON = '额度档案读不出来'
 const NO_ESTIMATE = '暂不支持预估'
 /** 重新接上引擎以后等这么久再拿它的仓位改台账：刚起来的引擎前几帧仓位可能还没读全。起步值。 */
 const REALIGN_SETTLE_MS = 5_000
-/** 引擎说停了以后，这么久之内还报在跑不算数（可能是排在回执前的旧帧），过了再叫一次。依据同 instance-budgets.ts 的 PAUSE_SETTLE_MS。 */
+/** 引擎说停了以后，这么久之内还报在跑不算数（可能是排在回执前的旧帧），过了再叫一次。依据同 ENGINE_STALE_MS：桥每 0.5 秒推一帧，回执前排着的旧帧到这时早该过完。 */
 const PAUSE_SETTLE_MS = ENGINE_STALE_MS
 /** 记录按账户分开存，账户还没报就不知道该看哪份。 */
 const NO_ACCOUNT = 'the engine has not reported its account yet; try again in a moment'
@@ -187,13 +177,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   const realignSettleMs = options.realignSettleMs ?? REALIGN_SETTLE_MS
   const attachTimeoutMs = options.attachTimeoutMs ?? 30_000
   const listeners = new Set<(view: EngineView) => void>()
-  const budgets = createInstanceBudgets({
-    storage: options.budgetStorage,
-    now,
-    relax: options.relax,
-    log: options.log,
-  })
-  let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, budgets: budgets.states(null) }
+  const records = createInstanceRecords({ storage: options.recordStorage, now, log: options.log })
+  let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, records: records.states(null) }
   // 等回执的：键是 `指令` 或 `指令|实例 id`（回执带同样的 cmd 和 id）。
   let waiting: { key: string; resolve: (result: CommandResult) => void }[] = []
   // 等 preview 回答的：按发出去的 id 对。
@@ -347,19 +332,19 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     for (const item of next.snapshot.instances) out[item.account] = orders.gated(item.account) ? 'before' : 'after'
     return out
   }
-  /** 断线以后留着的是末帧，额度也留末帧那份：断着时说不清下一台是哪个账户。 */
-  const budgetsOf = ({ link, snapshot }: Pick<EngineView, 'link' | 'snapshot'>) => {
-    if (link !== 'connected') return view.budgets
-    const states = budgets.states(snapshot)
+  /** 断线以后留着的是末帧，记录也留末帧那份：断着时说不清下一台是哪个账户。 */
+  const recordsOf = ({ link, snapshot }: Pick<EngineView, 'link' | 'snapshot'>) => {
+    if (link !== 'connected') return view.records
+    const states = records.states(snapshot)
     // 人刚收紧过的，引擎这几帧报的可能还是旧数，不说没落实
     for (const id of tightened.keys()) delete states[id]?.limitsMissing
     return states
   }
-  const publish = (next: Omit<EngineView, 'budgets' | 'lockStop' | 'orderRejects' | 'accountGuards'>) => {
+  const publish = (next: Omit<EngineView, 'records' | 'lockStop' | 'orderRejects' | 'accountGuards'>) => {
     const accountGuards = guards(next)
     view = {
       ...next,
-      budgets: budgetsOf(next),
+      records: recordsOf(next),
       ...(lockStop ? { lockStop } : {}),
       ...(rejects.length > 0 ? { orderRejects: rejects } : {}),
       ...(accountGuards ? { accountGuards } : {}),
@@ -490,7 +475,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   }
 
   /** 实例眼下的限额比启动时要求的松在哪几项。 */
-  const gapsOf = (id: string): EngineLimitGap[] => budgets.gaps(id, instanceNow(id))
+  const gapsOf = (id: string): EngineLimitGap[] => records.gaps(id, instanceNow(id))
 
   /** 替人暂停的进度：pending 是还在等的那一条，按 id 合用；有结果以后到 at + wait 才再叫。 */
   type Hold = { pending: Promise<CommandResult> | null; at: number; wait: number }
@@ -508,28 +493,41 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     })
     return pending
   }
-  const reasonOf = (gaps: readonly EngineLimitGap[]) =>
-    gaps.some((gap) => gap.field !== 'drawdownStop') ? LIMITS_REASON : BUDGET_REASON
   /** 刚收紧过限额的实例：引擎报的还可能是改之前的帧，等一会儿再比。 */
   const tightened = new Map<string, ReturnType<typeof setTimeout>>()
-  /** 每一帧都拿实报的限额跟要求的比，松了又在跑的叫停；没停住的下一帧再叫。 */
+  /**
+   * 引擎报回撤到线、已经叫停过一次的实例。引擎到线自己只许减仓、撤加仓单；撤单这一步在引擎那边没有回撤线的测试，
+   * 所以服务照旧叫一次暂停（暂停撤加仓单引擎有测试）。解锁后清掉。
+   */
+  const breached = new Set<string>()
+  /** 每一帧都拿实报的限额跟要求的比，松了又在跑的叫停；回撤到线的叫停一次；没停住的下一帧再叫。 */
   const holdLoose = (snapshot: EngineSnapshot) => {
     for (const instance of snapshot.instances) {
       const { id, state } = instance
       const before = holds.get(id)
+      const tripped = instance.drawdown?.tripped === true
+      if (!tripped) breached.delete(id)
       if (state !== 'running' && state !== 'entries_stopped' && state !== 'unknown') {
+        if (tripped) breached.add(id) // 已经停着
         if (!before?.pending) holds.delete(id) // 停住了就算了结，之后再跑起来马上再叫
         continue
       }
-      const unreadable = budgets.unreadable() !== null
-      if (!unreadable && tightened.has(id)) continue
-      const gaps = budgets.gaps(id, instance)
-      if (!unreadable && gaps.length === 0) continue
+      const unreadable = records.unreadable() !== null
+      const breach = tripped && !breached.has(id)
+      if (!unreadable && !breach && tightened.has(id)) continue
+      const gaps = records.gaps(id, instance)
+      if (!unreadable && !breach && gaps.length === 0) continue
       const waited = before ? now() - before.at : 0
       // 时钟往回拨过（差值是负的）算等够了。
       if (before && (before.pending || (waited >= 0 && waited < before.wait))) continue
-      options.log?.(`instance ${id} runs without the limits it was started with; pausing it`)
-      void hold(id, unreadable ? UNREADABLE_REASON : reasonOf(gaps))
+      options.log?.(
+        breach
+          ? `instance ${id} hit its drawdown line; pausing it`
+          : `instance ${id} runs without the limits it was started with; pausing it`,
+      )
+      void hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON).then((result) => {
+        if (breach && result.ok) breached.add(id)
+      })
     }
   }
 
@@ -601,14 +599,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       ? {
           id: found.id,
           account: found.account,
-          // 引擎只知道 paused；服务记了回撤暂停的，对网关说 risk_paused
+          // 回撤到线的对网关说 risk_paused
           // 账户还没报：不知道它有没有被叫停过，网关只放行减仓和撤单
-          state: !budgets.known()
-            ? 'no_account'
-            : found.state === 'paused' && budgets.riskPaused(found.id)
-              ? 'risk_paused'
-              : found.state,
-          // 单笔与持仓名义上限由引擎自己查（instance.limits），服务不再存。
+          state: !records.known() ? 'no_account' : found.drawdown?.tripped ? 'risk_paused' : found.state,
+          // 单笔与持仓名义上限和回撤线由引擎自己查（instance.limits）。
           limits: null,
         }
       : null
@@ -657,8 +651,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       'create',
       attachTimeoutMs,
       (late) => {
-        if (late.ok && late.instance) budgets.bind(start, late.instance)
-        else if (!late.ok && !late.unanswered) budgets.abandon(start)
+        if (late.ok && late.instance) records.bind(start, late.instance)
+        else if (!late.ok && !late.unanswered) records.abandon(start)
         publish(view)
         if (late.ok && view.snapshot) holdLoose(view.snapshot)
       },
@@ -666,26 +660,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     if (!result.ok) {
       // 没等到回执的，引擎可能已经挂上了：要求留着，快照里出现了照样管（recognize）；如实说没等到，请人去核对。
       if (result.unanswered) return { ok: false, message: result.message, error: 'unanswered' }
-      budgets.abandon(start)
+      records.abandon(start)
       return { ok: false, message: result.message }
     }
-    // 新实例还没出现在帧里（下一帧才带），要求和回撤线直接记到它名下，立刻生效。
+    // 新实例还没出现在帧里（下一帧才带），要求直接记到它名下。
     if (result.instance) {
-      budgets.bind(start, result.instance)
+      records.bind(start, result.instance)
       publish(view)
-    } else await seen(() => budgets.bound(start) !== undefined)
-    const { id, error } = budgets.bound(start) ?? { id: input.name }
-    if (error !== undefined) {
-      const paused = await holdNew(id)
-      return {
-        ok: false,
-        error: 'budget_not_saved',
-        id,
-        message: error,
-        paused: paused.ok,
-        ...(paused.ok ? {} : { pauseMessage: paused.message }),
-      }
-    }
+    } else await seen(() => records.bound(start) !== undefined)
+    const id = records.bound(start) ?? input.name
     // 回执说好不算数，看快照里引擎真记下的限额。
     if (ENGINE_CAP_FIELDS.some((field) => input[field] !== undefined)) {
       // 已停止的那行是同名的旧实例，等新的报上来
@@ -705,11 +688,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         }
       }
     }
-    return { ok: true, id, ...(input.budget ? { budget: { ok: true, effect: 'applied' } } : {}) }
+    return { ok: true, id }
   }
   /** 停住刚挂上的实例。引擎可能还没把它跑起来、头一次停不了，之后每一帧会再叫（holdLoose）：等到它停住或等够了。 */
   const holdNew = async (id: string): Promise<CommandResult> => {
-    const first = await hold(id, reasonOf(gapsOf(id)))
+    const first = await hold(id, LIMITS_REASON)
     if (first.ok) return first
     return (await seen(() => instanceNow(id)?.state === 'paused')) ? { ok: true } : first
   }
@@ -728,10 +711,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     confirmed: boolean,
     run: (onLate: (late: LimitsReply) => void) => Promise<LimitsReply>,
   ): Promise<EngineLimitsResult> => {
-    if (!budgets.ready()) return { ok: false, message: NO_ACCOUNT }
+    if (!records.ready()) return { ok: false, message: NO_ACCOUNT }
     if (changingLimits.has(id))
       return { ok: false, message: 'another change of these limits is still waiting for the engine' }
-    const demand = budgets.demandOf(id)
+    const demand = records.demandOf(id)
     const pick = (keep: (field: EngineCapField) => boolean): CapChange =>
       Object.fromEntries(
         fields.filter((field) => values[field] !== undefined && keep(field)).map((field) => [field, values[field]]),
@@ -741,17 +724,17 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     if (loosens.length > 0 && !confirmed)
       return { ok: false, loosens, message: 'looser than the limits this instance was started with; confirm it' }
     const own = instanceNow(id)?.ownLimits
-    const born = budgets.birthOf(id)
-    const unsaved = budgets.propose(id, pick(looser))
+    const born = records.birthOf(id)
+    const unsaved = records.propose(id, pick(looser))
     if (unsaved !== null) return { ok: false, message: unsaved }
     /** 引擎有了答复：说好了的换掉要求，不再等的放宽划掉。存不下回原因。 */
     const finish = (result: EngineLimitsResult): string | null => {
       // 等回执的这段时间里实例删了、同名重建了：这是旧实例的回执，不动新的要求。
-      if (budgets.birthOf(id) !== born) return null
+      if (records.birthOf(id) !== born) return null
       // 成功还带话：放宽的几项要等冷却、再确认一次，现在还是原来的数。
       const applied = (field: EngineCapField) =>
         result.ok && (result.message === undefined || !isLooser(values[field] ?? null, own?.[field] ?? null))
-      const lost = budgets.settleCaps(id, fields, pick(applied))
+      const lost = records.settleCaps(id, fields, pick(applied))
       if (!result.ok) return null
       clearTimeout(tightened.get(id))
       tightened.set(
@@ -906,21 +889,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             message: `engine bridge snapshot has the wrong shape (protocol version mismatch?): ${detail(snapshot.error)}`,
           })
         }
-        // 事后守：算每个实例的回撤，碰线的记风控暂停并叫引擎暂停；记着风控暂停却又跑起来的（引擎重启过）再叫一次。
-        const comparable = budgets.recognize(snapshot.data)
-        const pauses = comparable ? budgets.observe(snapshot.data).pauses : []
+        const comparable = records.recognize(snapshot.data)
         frames += 1
         checkStopped(snapshot.data)
         // 先叫停，再告诉别人：听的人（界面、台账、运行记录）慢了也挡不住这条指令。
-        for (const { id, drawdown, line } of pauses) {
-          options.log?.(`instance ${id} hit its drawdown line (${drawdown} >= ${line}); pausing it`)
-          void send({ type: 'instance.pause', id, reason: DRAWDOWN_REASON }, 'pause').then((result) => {
-            if (result.ok) return budgets.pauseAcked(id)
-            options.log?.(`could not pause instance ${id} at its drawdown line: ${result.message}`)
-            budgets.pauseFailed(id)
-            publish(view)
-          })
-        }
         if (comparable) holdLoose(snapshot.data)
         framesSince ??= now()
         publish({ link: 'connected', url, snapshot: snapshot.data, receivedAt: now() })
@@ -936,8 +908,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         settlePreview({ ok: false, message: 'lost the connection to the engine before it answered' })
         fillsWaiting?.({ ok: false, message: 'lost the connection to the engine' })
         ledgerGone()
-        budgets.disconnected()
+        records.disconnected()
         holds.clear()
+        breached.clear()
         framesSince = null
         // 连接断了：引擎没在跑，之前的版本不匹配不再成立（重连后新来的帧会重新判断）。
         publish({
@@ -974,9 +947,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           message: 'trading is locked; unlock before resuming an instance',
         })
       // 停止照常转发；恢复和删除要动这个账户的记录
-      if ((command === 'resume' || command === 'remove') && !budgets.ready())
+      if ((command === 'resume' || command === 'remove') && !records.ready())
         return Promise.resolve({ ok: false as const, message: NO_ACCOUNT })
-      const unreadable = command === 'resume' ? budgets.unreadable() : null
+      const unreadable = command === 'resume' ? records.unreadable() : null
       if (unreadable !== null)
         return Promise.resolve({
           ok: false as const,
@@ -996,13 +969,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       const trimmed = stopReason(reason)
       return send({ type: `instance.${command}`, id, ...(trimmed ? { reason: trimmed } : {}) }, command).then(
         (result) => {
-          // 恢复了或停了：风控暂停的记录清掉，回撤从这一刻重新量。删了：额度一起删，同名的新实例不继承。
-          if (result.ok && (command === 'resume' || command === 'stop') && budgets.ready()) {
-            budgets.released(id)
-            publish(view)
-          }
+          // 删了：要求的记录一起删，同名的新实例不继承。
           if (result.ok && command === 'remove') {
-            budgets.forget(id)
+            records.forget(id)
             // 最新一帧还列着它：先拿掉，不然马上同名重建会拿旧的那行去核对
             const { snapshot } = view
             publish({
@@ -1037,14 +1006,6 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         result.ok ? { ok: true } : result,
       )
     },
-    async setBudget(id, budget) {
-      if (!view.snapshot?.instances.some((item) => item.id === id))
-        return { ok: false, message: `no instance "${id}" in the latest frame from the engine` }
-      if (!budgets.ready()) return { ok: false, message: NO_ACCOUNT }
-      const result = budgets.set(id, budget)
-      publish(view)
-      return result
-    },
     attachOrders(gateway) {
       unwatchFeed?.()
       orders = gateway
@@ -1057,12 +1018,6 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       ledger = target
       ledgerGap()
       if (view.snapshot) toLedger(view.snapshot)
-    },
-    async confirmBudget(id) {
-      if (!budgets.ready()) return { ok: false, message: NO_ACCOUNT }
-      const result = budgets.confirm(id)
-      publish(view)
-      return result
     },
     async tradeLocked(estopId) {
       const trading = (view.snapshot?.instances ?? []).filter(engineTrading)
@@ -1107,12 +1062,20 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
             .join('; '),
         }
       // 引擎刚说过同名的没挂上，但它可能其实跑起来了：等看清楚（几秒）再发，免得把那次的要求换掉
-      if (budgets.awaiting(input.name) === 'refused') await seen(() => budgets.awaiting(input.name) === null)
+      if (records.awaiting(input.name) === 'refused') await seen(() => records.awaiting(input.name) === null)
       // 目录可能异步返回，在发出创建命令前复核交易锁（与恢复实例相同）。
       if (orders?.locked()) return { ok: false, message: 'trading is locked; unlock before creating an instance' }
-      const capped = input.maxNotional !== undefined || input.maxPositionNotional !== undefined
+      const capped = ENGINE_CAP_FIELDS.some((field) => input[field] !== undefined)
       // 不认识限额的旧引擎会照样启动、把限额悄悄丢掉：它的实例都不带 own_limits。
       const running = view.snapshot?.instances ?? []
+      // 不认识回撤线的旧引擎快照里没有 engine.locks（回撤线和解锁是同一版进的引擎）。
+      const noLine = input.drawdownStop !== undefined && view.snapshot?.engine.locks === undefined
+      if (noLine)
+        return {
+          ok: false,
+          error: 'limits_unsupported',
+          message: 'this engine does not support a drawdown line; nothing was started, upgrade it first',
+        }
       if (capped && running.length > 0 && running.every((item) => item.ownLimits === undefined))
         return {
           ok: false,
@@ -1139,15 +1102,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         demand: {
           maxNotional: input.maxNotional ?? null,
           maxPositionNotional: input.maxPositionNotional ?? null,
-          drawdownStop: input.budget?.drawdownStop ?? null,
+          drawdownStop: input.drawdownStop ?? null,
         },
         launch: input.launch ?? null,
       }
       // 上一次同名的断线前没等到结果：引擎挂一个最长要 attachTimeoutMs，连着看够这么久还没有它，才算没挂上。
       const watched = framesSince === null ? 0 : now() - framesSince
-      if (watched >= 0 && watched <= attachTimeoutMs && budgets.awaiting(input.name)) return stillOpen
-      const unsaved = budgets.begin(start)
-      if (unsaved !== null) return { ok: false, error: 'budget_unavailable', message: unsaved }
+      if (watched >= 0 && watched <= attachTimeoutMs && records.awaiting(input.name)) return stillOpen
+      const unsaved = records.begin(start)
+      if (unsaved !== null) return { ok: false, error: 'limits_unsaved', message: unsaved }
       openCreates.add(key)
       try {
         return await attach(start, input)

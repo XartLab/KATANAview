@@ -212,7 +212,7 @@
 /* 操作：平时都是安静的字，指着、键盘停在这一行时才显出边框，停止、删除变红。每个指令占固定的格子，状态变了不挪位。 */
 .kc-ins-actions {
   display: grid;
-  grid-template-columns: 36px 58px 36px 36px 47px 36px;
+  grid-template-columns: 36px 58px 36px 36px 36px;
   gap: 2px;
 }
 .kc-ins-actions > span {

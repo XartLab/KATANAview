@@ -52,7 +52,7 @@ function useTitles() {
     'link.up': t`连接恢复`,
     'instance.error': t`实例报错`,
     'instance.error.report': t`实例报了一条错误`,
-    'instance.riskPaused': t`实例回撤到线，已被暂停`,
+    'instance.riskPaused': t`实例回撤到线，只许减仓`,
     'instance.unsynced': t`实例仓位未同步`,
     'instance.state': t`实例状态变了`,
     'alert.price': t`提醒触发`,

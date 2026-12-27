@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
-import { type EngineBudgetState } from '@katanaview/market/wire/engine-budget'
-import { type EngineGuardMode, type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
+import { ENGINE_STOP_REASON_MAX, type EngineInstanceRecord, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import { type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { useMemo, useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
@@ -12,7 +11,6 @@ import { TextInput } from '../../ui/TextInput'
 import { useEngineCurrent } from './AttentionList'
 import { useWidthOf } from '../kit/use-width-of'
 import { instanceAlerts } from './instance-alerts'
-import { InstanceBudgetForm } from './InstanceBudgetForm'
 import { InstanceCell, type InstanceCellId, type InstancePane } from './InstanceCell'
 import { InstanceDetail } from './InstanceDetail'
 import { InstanceLimitsForm } from './InstanceLimits'
@@ -39,7 +37,7 @@ import './instances.css'
 // 恢复要确认，框里写明账户和是否实盘，交易锁锁着时按钮灰着。「参数」在行内展开成表单。
 // 今日盈亏与成交笔数是引擎算的（UTC 日，今天的成交；k-atana snapshot._today）。点一行选中这个实例并展开细节，下面的计划、订单、成交、仓位只看它；再点本行收起细节、清除订单筛选。
 
-/** 一格一列时每列至少多宽（像素）：按 11px 字放得下两行短句量的，操作列是六个按钮的宽。 */
+/** 一格一列时每列至少多宽（像素）：按 11px 字放得下两行短句量的，操作列是五个按钮的宽。 */
 const WIDTHS = { identity: 252, symbol: 116, position: 100, today: 96, line: 164, launch: 104, actions: 275 }
 /** 列表比这窄就把一行折起来。 */
 const WIDE = Object.values(WIDTHS).reduce((sum, width) => sum + width, 0)
@@ -59,8 +57,7 @@ export function InstancesView({
   snapshot,
   store,
   locked,
-  budgets,
-  guards,
+  records,
   rejects,
   now,
   selected,
@@ -72,10 +69,8 @@ export function InstancesView({
   /** 选中的实例。null 时没有可核对的实例。 */
   selected: string | null
   onSelect: (id: string) => void
-  /** 服务存的各实例额度、回撤和风控暂停（engine.watch 的 view.budgets）。 */
-  budgets: Record<string, EngineBudgetState>
-  /** 各账户怎么守额度（engine.watch 的 view.accountGuards）。 */
-  guards: Record<string, EngineGuardMode>
+  /** 服务记着的回测凭据和限额没落实项（engine.watch 的 view.records）。 */
+  records: Record<string, EngineInstanceRecord>
   /** 最近被网关拒的引擎下单（view.orderRejects），新的在前。 */
   rejects: EngineOrderRejectRecord[]
   now: number
@@ -86,7 +81,7 @@ export function InstancesView({
 }) {
   const { t } = useLingui()
   // 要人处理的排最前，同类按离停手线的远近排（watch-model）；每行的「离停手还差多少」也从这里取。
-  const watched = watchRows(instanceRows(snapshot), snapshot, budgets, now)
+  const watched = watchRows(instanceRows(snapshot), snapshot, records, now)
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const [area, setArea] = useState<HTMLDivElement | null>(null)
   const idOf = (item: WatchRow) => item.row.instance.id
@@ -113,7 +108,7 @@ export function InstancesView({
   const [initial] = useState(() => new Set(snapshot.instances.map((item) => item.id)))
   const toggle = (id: string, kind: InstancePane) =>
     setOpen(open?.id === id && open.kind === kind ? null : { id, kind })
-  const alertsOf = (item: WatchRow) => instanceAlerts(item, snapshot, budgets[item.row.instance.id], now)
+  const alertsOf = (item: WatchRow) => instanceAlerts(item, snapshot, records[item.row.instance.id], now)
   const cell = (part: InstanceCellId, item: WatchRow) => {
     const { row } = item
     const { id } = row.instance
@@ -122,7 +117,7 @@ export function InstancesView({
         part={part}
         item={item}
         snapshot={snapshot}
-        budget={budgets[id]}
+        record={records[id]}
         live={live}
         current={current}
         now={now}
@@ -178,19 +173,15 @@ export function InstancesView({
       ]
   const pane = (item: WatchRow) => {
     const { row } = item
-    const { id, account, state } = row.instance
+    const { id, state } = row.instance
     const kind = open?.id === id ? open.kind : null
     if (kind === 'params') return <InstanceParamsForm row={row} />
-    if (kind === 'budget')
-      return <InstanceBudgetForm row={row} state={budgets[id]} now={now} store={store} guard={guards[account]} />
     return (
       <>
         {kind === 'detail' && (
           <InstanceDetail
             item={item}
             snapshot={snapshot}
-            budget={budgets[id]}
-            guard={guards[account]}
             alerts={alertsOf(item)}
             current={current}
             now={now}
@@ -270,7 +261,6 @@ export function InstancesView({
         fresh={current}
         dialog={dialog}
         live={live}
-        budgets={budgets}
         onClose={() => setDialog(null)}
         onSend={async (command, id, reason) => {
           setDialog(null)
@@ -291,7 +281,6 @@ function CommandDialog({
   fresh,
   dialog,
   live,
-  budgets,
   onClose,
   onSend,
 }: {
@@ -300,7 +289,6 @@ function CommandDialog({
   fresh: boolean
   dialog: Dialog | null
   live: boolean
-  budgets: Record<string, EngineBudgetState>
   onClose: () => void
   onSend: (command: InstanceAction, id: string, reason: string) => void
 }) {
@@ -350,10 +338,8 @@ function CommandDialog({
             )}
           </p>
         )}
-        {command === 'resume' && budgets[id]?.riskPaused && (
-          <p className="kc-run-warn">
-            {t`风控暂停：回撤 ${budgets[id].riskPaused.drawdown} 碰到了线 ${budgets[id].riskPaused.line}；当前回撤 ${budgets[id].drawdown ?? '—'}。`}
-          </p>
+        {command === 'resume' && row.instance.drawdown?.tripped && (
+          <p className="kc-run-warn">{t`回撤线锁着：恢复后仍只许减仓，要加仓先解锁。`}</p>
         )}
         <label className="kc-run-reason">
           <span>{t`原因（可不填）`}</span>

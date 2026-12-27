@@ -12,6 +12,7 @@
 import { engineFresh, type EngineHost, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import { hasCapability, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { textOf } from '@katanaview/market/wire/message'
+import { subtractDecimal } from '@katanaview/market/wire/engine-amount'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { createEventLog, type EventLog, type MonitorEvent } from './events.ts'
 import {
@@ -248,18 +249,21 @@ export function createMonitor(
     for (const instance of snapshot.instances) {
       const id = instanceKey(instance.id)
       ids.add(id)
-      const down = instance.state === 'error' || instance.state === 'risk_paused'
+      // 回撤线锁着（引擎只许减仓，实例状态不变）按「风控暂停」记：健康组件报停、发 instance.riskPaused。
+      const tripped = instance.drawdown?.tripped && instance.state !== 'error' && instance.state !== 'stopped'
+      const shown = tripped ? 'risk_paused' : instance.state
+      const down = shown === 'error' || shown === 'risk_paused'
       const before = health.get(id)?.detail
       health.observe(id, {
         kind: 'instance',
         name: instance.id,
         state: down ? 'down' : 'up',
-        detail: instance.state,
-        ...(down ? { reason: instance.state } : {}),
+        detail: shown,
+        ...(down ? { reason: shown } : {}),
       })
       health.beat(id)
-      if (before !== instance.state) {
-        if (instance.state === 'error') {
+      if (before !== shown) {
+        if (shown === 'error') {
           health.fail(id, 'instance entered error state')
           events.append({
             tier: 'action',
@@ -268,7 +272,7 @@ export function createMonitor(
             detail: 'instance state: error',
             key: `instance.error:${instance.id}`,
           })
-        } else if (instance.state === 'risk_paused') {
+        } else if (shown === 'risk_paused') {
           events.append({
             tier: 'action',
             code: 'instance.riskPaused',
@@ -280,10 +284,10 @@ export function createMonitor(
           events.resolve(`instance.error:${instance.id}`)
           events.resolve(`instance.riskPaused:${instance.id}`)
           events.append({
-            tier: instance.state === 'stopped' || instance.state === 'paused' ? 'notice' : 'record',
+            tier: shown === 'stopped' || shown === 'paused' ? 'notice' : 'record',
             code: 'instance.state',
             subject: instance.id,
-            detail: `${before} -> ${instance.state}`,
+            detail: `${before} -> ${shown}`,
           })
         }
       }
@@ -372,10 +376,10 @@ export function createMonitor(
       const components = health.snapshot().filter((item) => item.kind !== 'instance')
       const frame = view?.snapshot ?? null
       const instances: InstanceRow[] = (frame?.instances ?? []).map((instance) => {
-        const budgetState = view?.budgets[instance.id]
-        const budget = budgetState?.budget ?? null
-        const drawdown = budgetState?.drawdown ?? null
-        const line = budget ? String(budget.drawdownStop) : null
+        // 回撤线和盈亏都是引擎快照里的；「回撤占线」只为显示，高点减现值。
+        const own = instance.drawdown
+        const line = own?.stop ?? null
+        const drawdown = own?.peakPnl != null && own.pnl != null ? subtractDecimal(own.peakPnl, own.pnl) : null
         const used = line !== null && drawdown !== null && Number(line) > 0 ? Number(drawdown) / Number(line) : null
         const positions = frame!.positions.filter(
           (position) => belongsTo(instance, position) && Number(position.quantity) > 0,
@@ -398,7 +402,7 @@ export function createMonitor(
             drawdownStop: line,
             drawdown,
             drawdownUsed: used !== null && Number.isFinite(used) ? used : null,
-            riskPaused: budgetState?.riskPaused != null,
+            riskPaused: own?.tripped === true,
           },
         }
       })

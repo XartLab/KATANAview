@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineView } from '@katanaview/market/wire/engine'
-import type { InstanceBudget } from '@katanaview/market/wire/engine-budget'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, defaultInstances, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
-import { RELAX_RULES } from '../trading/ops.ts'
-import { parseBudgetData, type BudgetData } from './instance-budgets.ts'
+import { parseRecordData, type RecordData } from './instance-records.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 挂策略（k-atana attach.py）：服务问引擎的 catalog、按它先查再转发 instance.create、存额度；删实例连额度一起删。对着假引擎桥（真的本机 WebSocket）。
 
-const BUDGET: InstanceBudget = { drawdownStop: '100' }
 const REQUEST = {
   catalogId: 'trend_donchian',
   name: 'sol',
@@ -30,7 +27,7 @@ afterEach(async () => {
 
 async function setup(attachTimeoutMs = 2000) {
   fake = await startFakeEngine()
-  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 2000, attachTimeoutMs, relax: RELAX_RULES })
+  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 2000, attachTimeoutMs })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
   fake.push(bridgeFrame())
@@ -51,17 +48,17 @@ describe('挂策略', () => {
 
   it('create：过了服务的检查才转发；成功带新编号，额度立刻生效，新实例随下一帧出现', async () => {
     const { bridge, latest } = await setup()
-    const result = await bridge.create({ ...REQUEST, budget: BUDGET })
-    expect(result).toMatchObject({ ok: true, id: 'Trend-sol', budget: { ok: true, effect: 'applied' } })
+    const result = await bridge.create({ ...REQUEST, drawdownStop: '100' })
+    expect(result).toMatchObject({ ok: true, id: 'Trend-sol' })
     expect(fake.commands.at(-1)).toEqual({
       type: 'instance.create',
       id: 'sol',
       catalog_id: 'trend_donchian',
       instrument: 'SOL-USDT-SWAP.OKX',
       params: REQUEST.params,
+      drawdown_stop: '100',
     })
     await until(() => latest().snapshot?.instances.some((item) => item.id === 'Trend-sol') === true)
-    expect(latest().budgets['Trend-sol']?.budget).toEqual(BUDGET)
   })
 
   it('create：参数、品种不对的服务自己拦下，按字段回原因，不发给引擎', async () => {
@@ -81,9 +78,9 @@ describe('挂策略', () => {
 
   it('create：引擎拒的（品种已归别的实例）原样回原因，不存额度', async () => {
     const { bridge, latest } = await setup()
-    const result = await bridge.create({ ...REQUEST, instrument: 'BTC-USDT-SWAP.OKX', budget: BUDGET })
+    const result = await bridge.create({ ...REQUEST, instrument: 'BTC-USDT-SWAP.OKX', drawdownStop: '100' })
     expect(result).toMatchObject({ ok: false, message: expect.stringContaining('trend-btc') })
-    expect(latest().budgets['Trend-sol']).toBeUndefined()
+    expect(latest().records['Trend-sol']).toBeUndefined()
   })
 
   it('create：引擎不回执就按超时失败', async () => {
@@ -95,11 +92,11 @@ describe('挂策略', () => {
 
   it('remove：停了的才删；删了额度一起删', async () => {
     const { bridge, latest } = await setup()
-    await bridge.create({ ...REQUEST, budget: BUDGET })
+    await bridge.create({ ...REQUEST, drawdownStop: '100' })
     expect(await bridge.instance('remove', 'Trend-sol')).toMatchObject({ ok: false })
     expect(await bridge.instance('stop', 'Trend-sol')).toEqual({ ok: true })
     expect(await bridge.instance('remove', 'Trend-sol')).toEqual({ ok: true })
-    expect(latest().budgets['Trend-sol']).toBeUndefined()
+    expect(latest().records['Trend-sol']).toBeUndefined()
     await until(() => latest().snapshot?.instances.every((item) => item.id !== 'Trend-sol') === true)
   })
 
@@ -128,21 +125,20 @@ describe('启动时的回测凭据', () => {
     view.snapshot?.instances.find((item) => item.id === 'Trend-sol')?.catalogVersion
   const has = (view: EngineView, id = 'Trend-sol') => view.snapshot?.instances.some((item) => item.id === id) === true
   /** 存档放在内存里，重开一座桥就是服务重启。 */
-  const open = async (data: { saved: BudgetData | null }) => {
+  const open = async (data: { saved: RecordData | null }) => {
     bridge?.close()
     bridge = createEngineBridge({
       url: fake.url,
       stopTimeoutMs: 2000,
-      relax: RELAX_RULES,
-      budgetStorage: {
-        load: () => ({ ok: true, data: data.saved && parseBudgetData(JSON.stringify(data.saved)) }),
+      recordStorage: {
+        load: () => ({ ok: true, data: data.saved && parseRecordData(JSON.stringify(data.saved)) }),
         save: (next) => (data.saved = next),
       },
     })
     let view: EngineView | null = null
     bridge.watch((next) => (view = next))
     const latest = () => view as EngineView | null
-    return { bridge, latest, launch: () => latest()?.budgets['Trend-sol']?.launch }
+    return { bridge, latest, launch: () => latest()?.records['Trend-sol']?.launch }
   }
 
   it('记在新实例名下，不发给引擎；服务重启以后还在', async () => {
@@ -185,14 +181,13 @@ describe('启动时的回测凭据', () => {
     const { bridge, latest, launch } = await open({ saved: null })
     fake.push(bridgeFrame())
     await until(() => latest()?.snapshot != null)
-    await bridge.create({ ...REQUEST, launch: LAUNCH, budget: BUDGET })
+    await bridge.create({ ...REQUEST, launch: LAUNCH, drawdownStop: '100' })
     await until(() => has(latest()!))
     fake.push(bridgeFrame({ instances: [] }))
     await until(() => !has(latest()!))
     fake.push(bridgeFrame({ instances: [RUNNING] }))
     await until(() => has(latest()!))
     expect(launch()).toBeNull()
-    expect(latest()?.budgets['Trend-sol']?.budget).toEqual(BUDGET)
   })
 
   it('看到过它停掉，同名又跑起来就是重建的：中间没有空清单、服务重启过也不认', async () => {
@@ -253,7 +248,7 @@ describe('启动时的回测凭据', () => {
       instances: {},
       demands: [{ id: 'Trend-sol', demand, proposed: {}, launch: { nope: 1 } }],
     })
-    expect(parseBudgetData(text)?.demands).toEqual([{ id: 'Trend-sol', demand, proposed: {}, launch: null }])
+    expect(parseRecordData(text)?.demands).toEqual([{ id: 'Trend-sol', demand, proposed: {}, launch: null }])
   })
 })
 
@@ -262,7 +257,7 @@ describe('挂上以后核对限额', () => {
   const types = () => fake.commands.map((command) => (command as { type: string }).type)
   const start = async () => {
     fake = await startFakeEngine()
-    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, relax: RELAX_RULES })
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300 })
     const views: EngineView[] = []
     bridge.watch((view) => views.push(view))
     fake.push(bridgeFrame())
@@ -276,6 +271,7 @@ describe('挂上以后核对限额', () => {
     expect(latest().snapshot?.instances.at(-1)?.ownLimits).toEqual({
       maxNotional: '500.5',
       maxPositionNotional: '2000',
+      drawdownStop: null,
     })
     expect(types()).not.toContain('instance.pause')
   })
@@ -283,16 +279,15 @@ describe('挂上以后核对限额', () => {
   it('回执说好、快照里却没有：暂停它，回报引擎报的数，额度照样看着', async () => {
     const { bridge, latest } = await start()
     fake.limits = 'ignored'
-    expect(await bridge.create({ ...CAPPED, budget: BUDGET })).toEqual({
+    expect(await bridge.create({ ...CAPPED, drawdownStop: '100' })).toEqual({
       ok: false,
       error: 'limits_not_applied',
       id: 'Trend-sol',
       paused: true,
-      applied: { maxNotional: null, maxPositionNotional: null },
+      applied: { maxNotional: null, maxPositionNotional: null, drawdownStop: null },
       message: expect.any(String),
     })
     await until(() => latest().snapshot?.instances.at(-1)?.state === 'paused')
-    expect(latest().budgets['Trend-sol']?.budget).toEqual(BUDGET)
   })
 
   it('暂停也没成：paused 是 false，带原因', async () => {
@@ -318,7 +313,7 @@ describe('挂上以后核对限额', () => {
 
   it('超时以后同名的先不许再启动，免得晚到的回执认错人；别的名字照常', async () => {
     fake = await startFakeEngine()
-    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300, relax: RELAX_RULES })
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300 })
     let link: EngineView | null = null
     bridge.watch((view) => (link = view))
     fake.push(bridgeFrame())
@@ -338,25 +333,24 @@ describe('挂上以后核对限额', () => {
     await bridge.catalog()
     fake.ack = { mode: 'silent' }
     const refused = { ok: false, error: 'unanswered' }
-    const second = () => bridge.create({ ...CAPPED, maxNotional: '900', budget: { drawdownStop: '50' } })
-    const first = bridge.create({ ...CAPPED, budget: BUDGET })
+    const second = () => bridge.create({ ...CAPPED, maxNotional: '900', drawdownStop: '50' })
+    const first = bridge.create({ ...CAPPED, drawdownStop: '100' })
     await until(() => types().includes('instance.create'))
     expect(await second()).toMatchObject(refused)
     // 引擎说好了、快照还没报出限额：第一次仍没有结果
     fake.send({ v: 2, type: 'ack', cmd: 'instance.create', id: 'sol', ok: true, instance: 'Trend-sol' })
-    await until(() => latest().budgets['Trend-sol'] !== undefined)
+    await until(() => latest().records['Trend-sol'] !== undefined)
     expect(await second()).toMatchObject(refused)
-    const own_limits = { max_notional: '500', max_position_notional: '2000' }
+    const own_limits = { max_notional: '500', max_position_notional: '2000', drawdown_stop: '100' }
     fake.push(bridgeFrame({ instances: [{ ...defaultInstances()[0]!, id: 'Trend-sol', own_limits }] }))
     expect(await first).toMatchObject({ ok: true, id: 'Trend-sol' })
-    expect(latest().budgets['Trend-sol']?.budget).toEqual(BUDGET)
     expect(types().filter((type) => type === 'instance.create')).toHaveLength(1)
     expect(types()).not.toContain('instance.pause')
   })
 
   it('回执超时以后才到：照样记回撤线、核对限额，限额没生效就暂停', async () => {
     fake = await startFakeEngine()
-    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300, relax: RELAX_RULES })
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300 })
     let view: EngineView | null = null
     bridge.watch((next) => (view = next))
     const now = () => view as EngineView | null
@@ -364,13 +358,12 @@ describe('挂上以后核对限额', () => {
     await until(() => now()?.snapshot != null)
     await bridge.catalog()
     fake.ack = { mode: 'silent' }
-    expect(await bridge.create({ ...CAPPED, budget: BUDGET })).toMatchObject({ error: 'unanswered' })
+    expect(await bridge.create({ ...CAPPED, drawdownStop: '100' })).toMatchObject({ error: 'unanswered' })
     fake.ack = { mode: 'ok' }
     const own_limits = { max_notional: null, max_position_notional: null }
     fake.push(bridgeFrame({ instances: [{ ...defaultInstances()[0]!, id: 'Trend-sol', own_limits }] }))
     fake.send({ v: 2, type: 'ack', cmd: 'instance.create', id: 'sol', ok: true, instance: 'Trend-sol' })
-    await until(() => now()?.budgets['Trend-sol'] !== undefined)
-    expect(now()?.budgets['Trend-sol']?.budget).toEqual(BUDGET)
+    await until(() => now()?.records['Trend-sol'] !== undefined)
     await until(() => now()?.snapshot?.instances[0]?.state === 'paused')
   })
 
@@ -378,7 +371,7 @@ describe('挂上以后核对限额', () => {
     const { bridge, latest } = await start()
     await bridge.catalog()
     fake.ack = { mode: 'silent' }
-    const result = bridge.create({ ...CAPPED, budget: BUDGET })
+    const result = bridge.create({ ...CAPPED, drawdownStop: '100' })
     await until(() => types().includes('instance.create'))
     // 引擎挂上了，单笔上限却是 900
     const own_limits = { max_notional: '900', max_position_notional: '2000' }
@@ -392,7 +385,6 @@ describe('挂上以后核对限额', () => {
     fake.push(bridgeFrame({ instances: [...defaultInstances(), added] }))
     const sol = () => latest().snapshot?.instances.find((item) => item.id === 'Trend-sol')
     await until(() => sol()?.state === 'paused')
-    expect(latest().budgets['Trend-sol']?.budget).toEqual(BUDGET)
     expect(types().filter((type) => type === 'instance.pause')).toHaveLength(1)
     expect(await bridge.instance('resume', 'Trend-sol')).toMatchObject({ error: 'limits_missing' })
   })
@@ -400,11 +392,11 @@ describe('挂上以后核对限额', () => {
   it('因为限额没生效被暂停的：补上之前不能恢复', async () => {
     const { bridge, latest } = await start()
     fake.limits = 'ignored'
-    expect(await bridge.create({ ...CAPPED, budget: BUDGET })).toMatchObject({ paused: true })
+    expect(await bridge.create({ ...CAPPED, drawdownStop: '100' })).toMatchObject({ paused: true })
     expect(await bridge.instance('resume', 'Trend-sol')).toMatchObject({ ok: false, error: 'limits_missing' })
     expect(types()).not.toContain('instance.resume')
     await bridge.setLimits('Trend-sol', {
-      values: { maxNotional: '500', maxPositionNotional: '2000' },
+      values: { maxNotional: '500', maxPositionNotional: '2000', drawdownStop: '100' },
       confirmed: false,
     })
     await until(() => latest().snapshot?.instances.at(-1)?.ownLimits?.maxNotional === '500')
@@ -438,27 +430,6 @@ describe('状态不认识的实例', () => {
     expect(latest().snapshot?.instances[0]?.stateRaw).toBe('cooling')
     await bridge.tradeLocked()
     expect(fake.commands).toContainEqual(expect.objectContaining({ type: 'instance.pause', id: 'trend-btc' }))
-  })
-
-  it('碰了回撤线照样叫停', async () => {
-    const { bridge, latest } = await setup()
-    await bridge.setBudget('trend-btc', { drawdownStop: '10' })
-    const position = (unrealized: string) => ({
-      instrument_id: 'BTC-USDT-SWAP.OKX',
-      strategy_id: 'trend-btc',
-      position_side: 'LONG',
-      quantity: '1',
-      avg_px_open: '100',
-      realized_pnl: '0',
-      unrealized_pnl: unrealized,
-      ts_opened: 1,
-    })
-    const [first] = defaultInstances()
-    const odd = [{ ...first, state: 'cooling' }]
-    fake.push(bridgeFrame({ instances: odd, fills: [], positions: [position('0')] }))
-    await until(() => latest().snapshot?.instances[0]?.state === 'unknown')
-    fake.push(bridgeFrame({ instances: odd, fills: [], positions: [position('-50')] }))
-    await until(() => fake.commands.some((item) => (item as { type: string }).type === 'instance.pause'))
   })
 })
 

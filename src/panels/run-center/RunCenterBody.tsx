@@ -32,7 +32,6 @@ import { TaskRuns } from './TaskRuns'
 import {
   allOrders,
   catalogRows,
-  effectiveState,
   engineIdle,
   type EngineIdle,
   catalogStatusName,
@@ -126,7 +125,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const running = snapshot?.engine.state === 'running'
   const runningCount =
     snapshot && fresh && running && !snapshot.engine.halted && !state.view?.protocolMismatch
-      ? snapshot.instances.filter((row) => effectiveState(row, state.view?.budgets[row.id]) === 'running').length
+      ? snapshot.instances.filter((row) => row.state === 'running').length
       : null
   const engineReady = running && fresh && !snapshot?.engine.halted
   const canAttach = engineReady && !locked
@@ -162,7 +161,6 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       <Unattended snapshot={snapshot} current={engineCurrent} />
       <DrawdownRulers
         snapshot={snapshot}
-        budgets={state.view?.budgets ?? {}}
         current={engineCurrent}
         now={now}
         selected={selected}
@@ -172,8 +170,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         snapshot={snapshot}
         store={store}
         locked={locked}
-        budgets={state.view?.budgets ?? {}}
-        guards={state.view?.accountGuards ?? {}}
+        records={state.view?.records ?? {}}
         rejects={state.view?.orderRejects ?? []}
         now={now}
         selected={selected}
@@ -438,6 +435,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           }
           research={research}
           exec={attachTo.engine.exec}
+          linesSupported={attachTo.engine.locks !== undefined}
           onCreated={created}
           onOpenChange={(open) => {
             setAttaching(open)

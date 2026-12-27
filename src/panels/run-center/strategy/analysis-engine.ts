@@ -5,14 +5,7 @@ import { boardOf } from '@katanaview/market/rules'
 import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
 import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
-import {
-  allOrders,
-  effectiveState,
-  instanceRows,
-  instanceStateName,
-  orderCheckName,
-  scopedTo,
-} from '../run-center-model'
+import { allOrders, instanceRows, instanceStateName, orderCheckName, scopedTo } from '../run-center-model'
 import { engineKey, fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
@@ -187,7 +180,8 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       name,
       account,
       ledgerAccountId: index?.account,
-      state: instanceStateName(effectiveState(instance, view.budgets[id])),
+      // 回撤线锁着时引擎只许减仓、实例状态不变：分析里按风控暂停写。
+      state: instanceStateName(instance.drawdown?.tripped ? 'risk_paused' : instance.state),
       symbols: instance.symbols.map(symbolRef),
       positions,
       orders,

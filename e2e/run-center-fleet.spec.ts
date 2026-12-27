@@ -216,7 +216,7 @@ test('run-center-fleet：点开才有滑杆，拖动时直接列出会碰线的�
   await expect(slider).toBeVisible()
   // 收起时看不到的东西，展开都在。
   await expect(ruler(page)).toContainText('怎么算的')
-  await expect(ruler(page)).toContainText(/没设回撤线：.*bare-sol/)
+  await expect(ruler(page)).toContainText(/没有回撤线：.*bare-sol/)
   await expect(ruler(page)).toContainText('所有持仓同一个幅度')
   await expect(ruler(page).getByRole('button', { name: 'near-link', exact: true })).toBeVisible()
   await slider.focus()

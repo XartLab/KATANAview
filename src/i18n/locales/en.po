@@ -1364,8 +1364,8 @@ msgid "execution.position.resultPending"
 msgstr "{instrument} still has a market order without a final result. Try again once it is filled, rejected or canceled."
 
 #: src/connections/service/engine.ts
-msgid "{items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复"
-msgstr "{items}. Fill them in under Budget (drawdown line) and Limit (both caps), then resume."
+msgid "{items}。先点「限额」补齐再恢复"
+msgstr "{items}. Click Limits and fill them in before resuming"
 
 #. placeholder {0}: toast.labels.length
 #: src/shell/alerts/AlertToasts.tsx
@@ -16851,7 +16851,6 @@ msgid "服务和界面的版本对不上"
 msgstr "Service and app versions do not match"
 
 #: src/connections/connect/connection-state.ts
-#: src/connections/service/engine.ts
 msgid "服务没有说原因"
 msgstr "The service gave no reason"
 

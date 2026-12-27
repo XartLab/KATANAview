@@ -153,7 +153,7 @@
 | 实例状态与同步 | NinjaTrader「Sync」「Acct. position」：策略仓位与账户仓位是否一致 | 部分：run-center 有实例操作（暂停、只停开仓、恢复、停止、改参数，ADR 0042）；策略仓位与账户仓位对比没有 | 引擎桥回报仓位（`engines/nautilus-bridge.ts`） | P0 |
 | 延迟分布 | Grafana 式直方图与分位线；KatanaUI `SparkTile`、`Ridgeline` 有 | 没有（只有连接延迟的单值设想） | 服务按请求记延迟：下单到回报、行情到达延迟 | P0 |
 | 错误率与拒单 | Hummingbot 的 Error messages；run-center 的 `RejectedOrders` | 部分：拒单有列表；错误率时间序列没有 | 服务记错误计数 | P0 |
-| 额度与风控占用 | ATAS Risk Manager；产品稿「下单策略」：账户风控加策略额度 | 有（`loss-limits`、`risk-board`、`InstanceBudgetForm`、ADR 0042）；总览条没有 | 无 | P0（并入总览） |
+| 额度与风控占用 | ATAS Risk Manager；产品稿「下单策略」：账户风控加策略额度 | 有（`loss-limits`、`risk-board`、`InstanceLimits`、ADR 0042）；总览条没有 | 无 | P0（并入总览） |
 | 对账 | 产品稿「对账与盈亏结构」；Xero 式左右两栏；账户面板顶一句「跟 OKX 对上了」 | 没有面板（#1952 开着；核心逻辑设计已定，`ReconcileRun` 类型在台账）；永续对不上（#1961：缺基础币数量） | 服务要在 `AccountFill` 上带基础币数量或 ctVal | P0 |
 | 告警路由与渠道 | Grafana：联系点加通知策略（按标签路由、分组）；TradingView 告警动作：App、弹窗、邮件、Webhook、声音 | 部分：Webhook 推送有（`service/src/alerts/webhook.ts`：飞书、Discord、Telegram、通用 JSON，5 秒超时重试 2 次）；目的地存取、触发接线、界面在后续票；邮件与微信没有（#1720 模块 A） | 服务端判定（#731–733） | P0 |
 | 通知只在要人处理时打扰 | Grafana 静默与定时静音（Silences、Mute timings）、分组；产品稿 `topics/product-design`：系统吸收多线程，须考虑注意力 | 没有；约定：分三级（要人处理、要人知道、只记录），只有第一级推送，同类合并，延迟未解除再升级 | 事件要带严重度与「是否需要人动作」 | P0 |

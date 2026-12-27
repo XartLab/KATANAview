@@ -95,8 +95,8 @@ msgstr "{0} 个策略"
 
 #. placeholder {0}: rulers.length
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "{0} 个策略没设回撤线"
-msgstr "{0} 个策略没设回撤线"
+msgid "{0} 个策略没有回撤线"
+msgstr "{0} 个策略没有回撤线"
 
 #. placeholder {0}: minutes.trim() || '—'
 #: src/panels/run-center/AlertRouting.tsx
@@ -219,12 +219,6 @@ msgstr "{0} 笔 · {1} 单"
 msgid "{0} 笔成交，共 {1}，{2}"
 msgstr "{0} 笔成交，共 {1}，{2}"
 
-#. placeholder {0}: lineOwner(item.by)
-#. placeholder {1}: lineEffect(item.by)
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "{0}，{1}"
-msgstr "{0}，{1}"
-
 #. placeholder {0}: near.id
 #. placeholder {1}: breachText(near)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -232,10 +226,7 @@ msgid "{0}，还差 {amount}，{1}"
 msgstr "{0}，还差 {amount}，{1}"
 
 #. placeholder {0}: band.id
-#. placeholder {0}: lineOwner(line.by)
-#. placeholder {1}: line.text
 #. placeholder {1}: readingText(readingAt(history, band.history, cursor))
-#: src/panels/run-center/InstanceDetail.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "{0}：{1}"
 msgstr "{0}：{1}"
@@ -356,6 +347,14 @@ msgid "{id} 出错了"
 msgstr "{id} 出错了"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 只许减仓"
+msgstr "{id} 只许减仓"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{id} 回撤到线，只许减仓"
+msgstr "{id} 回撤到线，只许减仓"
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 回撤到线，已暂停"
 msgstr "{id} 回撤到线，已暂停"
 
@@ -367,22 +366,9 @@ msgstr "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的�
 msgid "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。"
 msgstr "{id} 已经挂上，但引擎没按你填的限额执行（引擎报的：{applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。"
 
-#. placeholder {0}: pauseMessage ?? '—'
-#: src/panels/run-center/run-center-model.ts
-msgid "{id} 已经挂上，可能还在跑：回撤线没设上，替你暂停也没成功。请马上在实例列表里停止它。暂停没成功的原因：{0}。没设上的原因：{message}"
-msgstr "{id} 已经挂上，可能还在跑：回撤线没设上，替你暂停也没成功。请马上在实例列表里停止它。暂停没成功的原因：{0}。没设上的原因：{message}"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "{id} 已经挂上，现在已暂停：回撤线没设上。先修好额度档案，在实例里设好回撤线、核对两项限额，再恢复；不要就停止并删除。原因：{message}"
-msgstr "{id} 已经挂上，现在已暂停：回撤线没设上。先修好额度档案，在实例里设好回撤线、核对两项限额，再恢复；不要就停止并删除。原因：{message}"
-
 #: src/panels/run-center/attention-model.ts
 msgid "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
 msgstr "{id} 有 {count} 笔下单被网关拒，最近拦在{check}：{reason}"
-
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "{id} 的回撤线"
-msgstr "{id} 的回撤线"
 
 #: src/panels/run-center/attention-model.ts
 msgid "{id} 的计划报错 {count} 条：{message}"
@@ -395,10 +381,6 @@ msgstr "{id} 的认领没成功：{message}"
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{id} 的限额"
 msgstr "{id} 的限额"
-
-#: src/panels/run-center/attention-model.ts
-msgid "{id} 碰线了，还没停下，仍可能下单"
-msgstr "{id} 碰线了，还没停下，仍可能下单"
 
 #: src/panels/run-center/attention-model.ts
 msgid "{id} 限额没落实，还没停下：{what}"
@@ -420,14 +402,9 @@ msgstr "{instrument} 这个仓位没有止损单，没有任何保护。"
 msgid "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 msgstr "{instrumentId} · {direction} · 数量 {size} · 均价 {avgPrice}"
 
-#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{label}：{from} → {to}"
 msgstr "{label}：{from} → {to}"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "{loose} 还没停下，仍可能下单"
-msgstr "{loose} 还没停下，仍可能下单"
 
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "{minutes} 分"
@@ -495,15 +472,6 @@ msgstr "{name}实例"
 msgid "{names} 没有价格"
 msgstr "{names} 没有价格"
 
-#: src/panels/run-center/watch-model.ts
-msgid "{owner}用了多少没有数"
-msgstr "{owner}用了多少没有数"
-
-#. placeholder {0}: blind.why
-#: src/panels/run-center/watch-model.ts
-msgid "{owner}算不出，{0}"
-msgstr "{owner}算不出，{0}"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{researchBlock}，恢复后才能启动。填好的内容都留着。"
 msgstr "{researchBlock}，恢复后才能启动。填好的内容都留着。"
@@ -513,11 +481,9 @@ msgstr "{researchBlock}，恢复后才能启动。填好的内容都留着。"
 msgid "{seconds} 秒"
 msgstr "{seconds} 秒"
 
-#. placeholder {0}: lineOwner(by)
-#. placeholder {1}: lineEffect(by)
 #: src/panels/run-center/InstanceCell.tsx
-msgid "{sentence}。这是{0}，{1}"
-msgstr "{sentence}。这是{0}，{1}"
+msgid "{sentence}。引擎的回撤线，到线后只许减仓"
+msgstr "{sentence}。引擎的回撤线，到线后只许减仓"
 
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "{side} {quantity}，{type}"
@@ -568,6 +534,10 @@ msgstr "{used}，还差 {0}"
 #: src/panels/run-center/strategy/activity.ts
 msgid "{value} 原量"
 msgstr "{value} 原量"
+
+#: src/panels/run-center/attention-model.ts
+msgid "{what}：{why}"
+msgstr "{what}：{why}"
 
 #: src/panels/run-center/attention-model.ts
 msgid "{what}（当前回撤 {pct}%）"
@@ -772,10 +742,6 @@ msgstr "事件流"
 #: src/panels/run-center/MonitorView.tsx
 msgid "事件类别"
 msgstr "事件类别"
-
-#: src/panels/run-center/run-center-model.ts
-msgid "事后守：碰线时暂停，不在下单前拦"
-msgstr "事后守：碰线时暂停，不在下单前拦"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "交易"
@@ -992,10 +958,6 @@ msgstr "例：核对仓位"
 #: src/panels/run-center/TaskForm.tsx
 msgid "保存"
 msgstr "保存"
-
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "保存回撤线"
-msgstr "保存回撤线"
 
 #: src/panels/run-center/Channels.tsx
 msgid "保存并发测试消息"
@@ -1290,10 +1252,6 @@ msgstr "写进引擎的干预日志；不填也能发。"
 msgid "冰山委托"
 msgstr "冰山委托"
 
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "冷却已到：可以确认放宽，7 天内不确认就作废"
-msgstr "冷却已到：可以确认放宽，7 天内不确认就作废"
-
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "净盈亏"
 msgstr "净盈亏"
@@ -1378,6 +1336,19 @@ msgstr "到今天结束"
 #: src/panels/run-center/EstopReport.tsx
 msgid "到期失效，不是急停撤的"
 msgstr "到期失效，不是急停撤的"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "到线只许减仓"
+msgstr "到线只许减仓"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "到线后引擎只许减仓"
+msgstr "到线后引擎只许减仓"
+
+#: src/panels/run-center/InstanceDetail.tsx
+msgid "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
+msgstr "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
@@ -1541,7 +1512,6 @@ msgstr "取价时报价已有 {age} 毫秒"
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
-#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -1821,6 +1791,10 @@ msgstr "品种要单独给"
 msgid "回到现在"
 msgstr "回到现在"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "回撤到线，只许减仓"
+msgstr "回撤到线，只许减仓"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "回撤占线"
 msgstr "回撤占线"
@@ -1837,39 +1811,40 @@ msgstr "回撤没有数"
 msgid "回撤碰线"
 msgstr "回撤碰线"
 
-#: src/panels/run-center/InstanceCell.tsx
+#: src/panels/run-center/InstanceDetail.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线"
 msgstr "回撤线"
 
-#: src/panels/run-center/InstanceCell.tsx
-msgid "回撤线 {id}"
-msgstr "回撤线 {id}"
+#. placeholder {0}: amount(instance.drawdown.stop)
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "回撤线 {0}"
+msgstr "回撤线 {0}"
 
-#: src/panels/run-center/InstanceDetail.tsx
-msgid "回撤线，先碰到哪条就按哪条停"
-msgstr "回撤线，先碰到哪条就按哪条停"
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "回撤线（填金额，或选「不设」）"
+msgstr "回撤线（填金额，或选「不设」）"
 
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "回撤线已生效"
-msgstr "回撤线已生效"
+#: src/panels/run-center/run-center-model.ts
+msgid "回撤线填金额，不是百分数。实例盈亏从高点回落到它：引擎只许这个实例减仓、撤掉没成交的加仓单，服务同时叫它暂停。解锁后才能再加仓，暂停的还要点「恢复」。"
+msgstr "回撤线填金额，不是百分数。实例盈亏从高点回落到它：引擎只许这个实例减仓、撤掉没成交的加仓单，服务同时叫它暂停。解锁后才能再加仓，暂停的还要点「恢复」。"
 
 #: src/panels/run-center/InstanceCell.tsx
 msgid "回撤线已用"
 msgstr "回撤线已用"
 
-#: src/panels/run-center/instance-alerts.ts
-msgid "回撤线放宽冷却已到，等你确认"
-msgstr "回撤线放宽冷却已到，等你确认"
+#: src/panels/run-center/watch-model.ts
+msgid "回撤线用了多少没有数"
+msgstr "回撤线用了多少没有数"
 
-#. placeholder {0}: minutesUntil(budget.pending.confirmableAt, now)
-#: src/panels/run-center/instance-alerts.ts
-msgid "回撤线放宽待生效：{0} 分钟后生效"
-msgstr "回撤线放宽待生效：{0} 分钟后生效"
+#. placeholder {0}: blind.why
+#: src/panels/run-center/watch-model.ts
+msgid "回撤线算不出，{0}"
+msgstr "回撤线算不出，{0}"
 
-#: src/panels/run-center/run-center-model.ts
-msgid "回撤线需要界面服务开着才生效，不保证一定停得住。"
-msgstr "回撤线需要界面服务开着才生效，不保证一定停得住。"
+#: src/panels/run-center/InstancesView.tsx
+msgid "回撤线锁着：恢复后仍只许减仓，要加仓先解锁。"
+msgstr "回撤线锁着：恢复后仍只许减仓，要加仓先解锁。"
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "回撤闸：已停止加仓（减仓和止损照常）"
@@ -2010,7 +1985,7 @@ msgstr "基点"
 msgid "填一个数"
 msgstr "填一个数"
 
-#: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/AttachStrategyForm.tsx
 msgid "填一个金额，或选「不设」"
 msgstr "填一个金额，或选「不设」"
 
@@ -2140,8 +2115,8 @@ msgid "实例名"
 msgstr "实例名"
 
 #: src/panels/run-center/MonitorView.tsx
-msgid "实例回撤到线，已被暂停"
-msgstr "实例回撤到线，已被暂停"
+msgid "实例回撤到线，只许减仓"
+msgstr "实例回撤到线，只许减仓"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "实例回撤锁"
@@ -2395,20 +2370,8 @@ msgid "已确认"
 msgstr "已确认"
 
 #: src/panels/run-center/watch-model.ts
-msgid "已碰回撤线"
-msgstr "已碰回撤线"
-
-#: src/panels/run-center/watch-model.ts
 msgid "已碰回撤线，只许减仓"
 msgstr "已碰回撤线，只许减仓"
-
-#: src/panels/run-center/watch-model.ts
-msgid "已碰回撤线，已暂停"
-msgstr "已碰回撤线，已暂停"
-
-#: src/panels/run-center/watch-model.ts
-msgid "已碰回撤线，还没停下，仍可能下单"
-msgstr "已碰回撤线，还没停下，仍可能下单"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "已等 {seconds} 秒；收到之前都算未确认"
@@ -2509,6 +2472,7 @@ msgstr "延迟 p95"
 msgid "延迟 P95"
 msgstr "延迟 P95"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "建议值，可改"
 msgstr "建议值，可改"
@@ -2659,7 +2623,6 @@ msgid "引擎没在运行"
 msgstr "引擎没在运行"
 
 #: src/panels/run-center/InstanceDetail.tsx
-#: src/panels/run-center/watch-model.ts
 msgid "引擎没报"
 msgstr "引擎没报"
 
@@ -2726,6 +2689,16 @@ msgstr "引擎没说这是不是真钱账户，分不清：真钱账户要先冷
 msgid "引擎版本太旧，不支持限额，请先升级"
 msgstr "引擎版本太旧，不支持限额，请先升级"
 
+#: src/panels/run-center/InstanceLimits.tsx
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+#: src/panels/run-center/watch-model.ts
+msgid "引擎版本旧，不支持回撤线"
+msgstr "引擎版本旧，不支持回撤线"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "引擎版本旧，不支持回撤线：{silent}"
+msgstr "引擎版本旧，不支持回撤线：{silent}"
+
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
@@ -2734,10 +2707,6 @@ msgstr "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的品种里没有它"
 msgstr "引擎的品种里没有它"
-
-#: src/panels/run-center/watch-model.ts
-msgid "引擎的回撤线"
-msgstr "引擎的回撤线"
 
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
@@ -2797,6 +2766,10 @@ msgstr "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "当前回撤"
 msgstr "当前回撤"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。"
+msgstr "当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。"
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "当前权益"
@@ -3414,27 +3387,6 @@ msgstr "改参数"
 msgid "改配置"
 msgstr "改配置"
 
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "放宽回撤线"
-msgstr "放宽回撤线"
-
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "放宽已提交：{minutes} 分钟后生效，旧的回撤线继续管用"
-msgstr "放宽已提交：{minutes} 分钟后生效，旧的回撤线继续管用"
-
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "放宽已生效"
-msgstr "放宽已生效"
-
-#. placeholder {0}: minutesUntil(pending.confirmableAt, now)
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧的回撤线继续管用"
-msgstr "放宽待生效：{0} 分钟后生效，到时还要再确认一次；旧的回撤线继续管用"
-
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "放宽要冷却 24 小时：期间旧的回撤线继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
-msgstr "放宽要冷却 24 小时：期间旧的回撤线继续管用，到点后还要再确认一次才换，7 天内不确认就作废。"
-
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "放宽限额"
 msgstr "放宽限额"
@@ -3763,14 +3715,6 @@ msgstr "本机服务没连上"
 msgid "本机服务没配外部引擎"
 msgstr "本机服务没配外部引擎"
 
-#: src/panels/run-center/watch-model.ts
-msgid "本机服务的回撤线"
-msgstr "本机服务的回撤线"
-
-#: src/panels/run-center/watch-model.ts
-msgid "本机的额度档案读不出来"
-msgstr "本机的额度档案读不出来"
-
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
 msgstr "机器人开了签名校验才要填"
@@ -3904,7 +3848,6 @@ msgstr "止盈止损和 OCO"
 msgid "正值为不利滑点，负值为有利滑点"
 msgstr "正值为不利滑点，负值为有利滑点"
 
-#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "正在保存…"
 msgstr "正在保存…"
@@ -4102,6 +4045,20 @@ msgstr "没有可用的模型"
 msgid "没有可用的模型：{said}"
 msgstr "没有可用的模型：{said}"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+#: src/panels/run-center/InstanceLimits.tsx
+#: src/panels/run-center/watch-model.ts
+msgid "没有回撤线"
+msgstr "没有回撤线"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "没有回撤线：{bare}"
+msgstr "没有回撤线：{bare}"
+
+#: src/panels/run-center/risk/DrawdownRulers.tsx
+msgid "没有回撤线：{unset}"
+msgstr "没有回撤线：{unset}"
+
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "没有回撤闸"
 msgstr "没有回撤闸"
@@ -4223,29 +4180,9 @@ msgid "没能预览（{0}）"
 msgstr "没能预览（{0}）"
 
 #: src/panels/run-center/InstanceLimits.tsx
-#: src/panels/run-center/watch-model.ts
+#: src/panels/run-center/run-center-model.ts
 msgid "没设"
 msgstr "没设"
-
-#: src/panels/run-center/watch-model.ts
-msgid "没设回撤线"
-msgstr "没设回撤线"
-
-#: src/panels/run-center/watch-model.ts
-msgid "没设回撤线，引擎也没报它自己的"
-msgstr "没设回撤线，引擎也没报它自己的"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "没设回撤线，引擎也没报它自己的：{silent}"
-msgstr "没设回撤线，引擎也没报它自己的：{silent}"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "没设回撤线：{unset}"
-msgstr "没设回撤线：{unset}"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "没设线：{bare}"
-msgstr "没设线：{bare}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "波动率窗口（根）"
@@ -4551,7 +4488,6 @@ msgstr "确认关闭引擎进程"
 msgid "确认接管"
 msgstr "确认接管"
 
-#: src/panels/run-center/InstanceBudgetForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "确认放宽"
 msgstr "确认放宽"
@@ -4560,10 +4496,6 @@ msgstr "确认放宽"
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "确认放宽 {0} {name}"
 msgstr "确认放宽 {0} {name}"
-
-#: src/panels/run-center/InstanceBudgetForm.tsx
-msgid "确认放宽实例的回撤线"
-msgstr "确认放宽实例的回撤线"
 
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "确认放宽实例的限额"
@@ -4585,14 +4517,6 @@ msgstr "确认解除引擎的这把锁"
 msgid "确认账户、品种和参数"
 msgstr "确认账户、品种和参数"
 
-#: src/panels/run-center/watch-model.ts
-msgid "碰了只许减仓"
-msgstr "碰了只许减仓"
-
-#: src/panels/run-center/watch-model.ts
-msgid "碰了暂停实例"
-msgstr "碰了暂停实例"
-
 #. placeholder {0}: Math.abs(row.breachPct).toFixed(2)
 #. placeholder {1}: money(line.remaining)
 #. placeholder {2}: money(Math.abs(row.exposure ?? 0))
@@ -4605,20 +4529,8 @@ msgid "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度�
 msgstr "碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "碰过线"
-msgstr "碰过线"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "碰过线，只许减仓，解锁才恢复"
 msgstr "碰过线，只许减仓，解锁才恢复"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "碰过线，叫它暂停了，引擎还没停下，仍可能下单"
-msgstr "碰过线，叫它暂停了，引擎还没停下，仍可能下单"
-
-#: src/panels/run-center/risk/DrawdownRulers.tsx
-msgid "碰过线，已暂停"
-msgstr "碰过线，已暂停"
 
 #: src/panels/run-center/InstanceCell.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -4678,7 +4590,6 @@ msgid "等信号"
 msgstr "等信号"
 
 #: src/panels/run-center/LaunchBacktest.tsx
-#: src/panels/run-center/watch-model.ts
 msgid "等引擎报账户"
 msgstr "等引擎报账户"
 
@@ -4945,10 +4856,6 @@ msgstr "触发方式"
 msgid "触发日志"
 msgstr "触发日志"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "触线后暂停"
-msgstr "触线后暂停"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
 msgstr "计划"
@@ -5028,11 +4935,6 @@ msgstr "记录暂时读不出来"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "记录没存上（不影响引擎和下单）：{0}"
 msgstr "记录没存上（不影响引擎和下单）：{0}"
-
-#. placeholder {0}: lineMoney(budget.budget.drawdownStop)
-#: src/panels/run-center/watch-model.ts
-msgid "设在 {0}，眼下算不出用了多少"
-msgstr "设在 {0}，眼下算不出用了多少"
 
 #. placeholder {0}: names[preset]
 #: src/panels/run-center/Channels.tsx
@@ -5736,20 +5638,9 @@ msgstr "预计名义金额"
 msgid "预计数量"
 msgstr "预计数量"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "额度（填回撤线，或选「不设」）"
-msgstr "额度（填回撤线，或选「不设」）"
-
 #: src/panels/run-center/run-center-model.ts
 msgid "风控暂停"
 msgstr "风控暂停"
-
-#. placeholder {0}: budgets[id].riskPaused.drawdown
-#. placeholder {1}: budgets[id].riskPaused.line
-#. placeholder {2}: budgets[id].drawdown ?? '—'
-#: src/panels/run-center/InstancesView.tsx
-msgid "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
-msgstr "风控暂停：回撤 {0} 碰到了线 {1}；当前回撤 {2}。"
 
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/task-runs-model.ts

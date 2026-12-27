@@ -10,6 +10,8 @@ import { TextInput } from '../../ui/TextInput'
 import {
   capDraftOf,
   capFieldName,
+  SIZE_FIELDS,
+  drawdownHelp,
   engineTooOld,
   changedCaps,
   expectedCaps,
@@ -20,7 +22,7 @@ import {
   type CapValues,
 } from './run-center-model'
 
-// 实例自己的单笔与持仓名义上限（k-atana instance.limits）：引擎存、引擎守、引擎判放宽和冷却；
+// 实例自己的单笔与持仓名义上限和回撤线（k-atana instance.limits）：引擎存、引擎守、引擎判放宽和冷却；
 // 这里显示快照里的现值，回执只用来说为什么没成、引擎说了什么。
 
 type Notice = { ok: boolean; text: string } | null
@@ -61,6 +63,12 @@ export function InstanceLimits({
         </p>
       ))}
       {limits !== undefined && <div>{t`单笔上限 ${perOrder} · 仓位上限 ${position}`}</div>}
+      {instance.drawdown === undefined ? (
+        <p className="kc-run-note-inline is-warn">{t`引擎版本旧，不支持回撤线`}</p>
+      ) : (
+        <div>{instance.drawdown?.stop != null ? t`回撤线 ${amount(instance.drawdown.stop)}` : t`没有回撤线`}</div>
+      )}
+      {instance.drawdown?.tripped && <p className="kc-run-note-inline is-warn">{t`回撤到线，只许减仓`}</p>}
       {strategy?.placesStop === false && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}
       {instance.limitsPending?.map((item) => {
         const name = capFieldName(item.field)
@@ -113,8 +121,10 @@ export function CapInputs({
   draft,
   errors,
   suggested = [],
+  fields = ENGINE_CAP_FIELDS,
   onChange,
 }: {
+  fields?: readonly EngineCapField[]
   draft: CapDraft
   errors: CapValues
   /** 眼下填的是引擎建议值的项。 */
@@ -122,19 +132,19 @@ export function CapInputs({
   onChange: (field: EngineCapField, value: string) => void
 }) {
   const { t } = useLingui()
-  return ENGINE_CAP_FIELDS.map((field) => {
+  return fields.map((field) => {
     const label = capFieldName(field)
     return (
       <div key={field} className="kc-run-field">
         <label>
           <span>
             {label}
-            <em className="kc-run-range">{t`下单前拦`}</em>
+            <em className="kc-run-range">{field === 'drawdownStop' ? t`到线只许减仓` : t`下单前拦`}</em>
           </span>
           <TextInput
             aria-label={label}
             aria-invalid={errors[field] ? true : undefined}
-            aria-required
+            aria-required={field !== 'drawdownStop'}
             inputMode="decimal"
             value={draft[field]}
             autoComplete="off"
@@ -200,9 +210,7 @@ export function InstanceLimitsForm({
   const submit = () => {
     // 待设置要两项都填；运行中只要求原来有值的项不能清空。
     const required =
-      instance.state === 'needs_setup'
-        ? ENGINE_CAP_FIELDS
-        : ENGINE_CAP_FIELDS.filter((field) => ownLimits?.[field] != null)
+      instance.state === 'needs_setup' ? SIZE_FIELDS : ENGINE_CAP_FIELDS.filter((field) => ownLimits?.[field] != null)
     const parsed = parseCapDraft(draft, required)
     if (!parsed.ok) return setErrors(parsed.errors)
     setErrors({})
@@ -224,6 +232,10 @@ export function InstanceLimitsForm({
         <CapInputs
           draft={draft}
           errors={errors}
+          // 旧引擎会悄悄丢掉回撤线，不给填
+          fields={
+            instance.drawdown === undefined ? ENGINE_CAP_FIELDS.filter((field) => field !== 'drawdownStop') : undefined
+          }
           onChange={(field, value) => {
             setDraft((old) => ({ ...old, [field]: value }))
             setErrors((old) => ({ ...old, [field]: undefined }))
@@ -231,6 +243,7 @@ export function InstanceLimitsForm({
           }}
         />
       </div>
+      {instance.drawdown !== undefined && <p className="kc-run-note-inline">{drawdownHelp()}</p>}
       {instance.state === 'needs_setup' && (
         <p className="kc-run-note-inline">{t`填好后实例停在暂停，点「恢复」才开始下单。`}</p>
       )}

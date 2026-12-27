@@ -55,19 +55,19 @@ describe('模型', () => {
       ok: false,
       errors: { maxNotional: '要填大于 0 的数', maxPositionNotional: '要填大于 0 的数' },
     })
-    expect(parseCapDraft({ maxNotional: ' 10 ', maxPositionNotional: '20' })).toEqual({
+    expect(parseCapDraft({ maxNotional: ' 10 ', maxPositionNotional: '20', drawdownStop: '' })).toEqual({
       ok: true,
       values: { maxNotional: '10', maxPositionNotional: '20' },
     })
-    expect(parseCapDraft({ maxNotional: '', maxPositionNotional: '20' }, [])).toEqual({
+    expect(parseCapDraft({ maxNotional: '', maxPositionNotional: '20', drawdownStop: '' }, [])).toEqual({
       ok: true,
       values: { maxPositionNotional: '20' },
     })
-    expect(parseCapDraft({ maxNotional: '0', maxPositionNotional: '' }, []).ok).toBe(false)
+    expect(parseCapDraft({ maxNotional: '0', maxPositionNotional: '', drawdownStop: '' }, []).ok).toBe(false)
   })
 
   it('只发改了的项；确认放宽的现值取实例自身上限', () => {
-    const own = { maxNotional: '1000', maxPositionNotional: null }
+    const own = { maxNotional: '1000', maxPositionNotional: null, drawdownStop: null }
     expect(changedCaps({ maxNotional: '1000.0', maxPositionNotional: '50' }, own)).toEqual({
       maxPositionNotional: '50',
     })
@@ -75,12 +75,13 @@ describe('模型', () => {
   })
 
   it('建议值只换没改过的项；没有建议就清空', () => {
-    const old = { maxNotional: '7', maxPositionNotional: '8' }
+    const old = { maxNotional: '7', maxPositionNotional: '8', drawdownStop: '' }
     expect(fillSuggested(old, ['maxNotional'], { maxNotional: '1', maxPositionNotional: '2' })).toEqual({
       maxNotional: '7',
       maxPositionNotional: '2',
+      drawdownStop: '',
     })
-    expect(fillSuggested(old, [], null)).toEqual({ maxNotional: '', maxPositionNotional: '' })
+    expect(fillSuggested(old, [], null)).toEqual({ maxNotional: '', maxPositionNotional: '', drawdownStop: '' })
   })
 
   it('是不是真钱：引擎说了照它的；没说按执行模式认；认不出是分不清', () => {
@@ -126,7 +127,7 @@ describe('实例卡', () => {
     expect(html).toContain('单笔上限 没设 · 仓位上限 没设')
     const form = render(<InstanceLimitsForm instance={row} realMoney store={store} />)
     expect(form).toContain('引擎版本太旧，不支持限额，请先升级')
-    const own = { maxNotional: null, maxPositionNotional: null }
+    const own = { maxNotional: null, maxPositionNotional: null, drawdownStop: null }
     expect(render(<InstanceLimitsForm instance={{ ...row, ownLimits: own }} realMoney store={store} />)).not.toContain(
       '版本太旧',
     )
@@ -138,7 +139,7 @@ describe('实例卡', () => {
   it('运行中：生效上限来自快照；不挂止损的策略空仓也写没有止损', () => {
     const html = status(
       instance(),
-      strategy({ limits: { maxNotional: '1000', maxPositionNotional: '5000' }, placesStop: false }),
+      strategy({ limits: { maxNotional: '1000', maxPositionNotional: '5000', drawdownStop: null }, placesStop: false }),
     )
     expect(html).toContain('单笔上限 1000 USDT · 仓位上限 5000 USDT')
     expect(html).toContain('这个策略没有止损')
@@ -161,7 +162,7 @@ describe('实例卡', () => {
   it('建议值的项标「建议值，可改」', () => {
     const html = render(
       <CapInputs
-        draft={{ maxNotional: '100', maxPositionNotional: '' }}
+        draft={{ maxNotional: '100', maxPositionNotional: '', drawdownStop: '' }}
         errors={{}}
         suggested={['maxNotional']}
         onChange={() => {}}
@@ -235,8 +236,12 @@ describe('启动预估', () => {
     const base = { id: 'Trend-sol', message: 'timeout' }
     expect(limitsNotApplied({ ...base, paused: true, applied: null })).toContain('没有报限额）。已替你暂停它')
     expect(
-      limitsNotApplied({ ...base, paused: false, applied: { maxNotional: null, maxPositionNotional: '5' } }),
-    ).toContain('最大仓位（金额） 5），替你暂停也没成功：timeout。请马上')
+      limitsNotApplied({
+        ...base,
+        paused: false,
+        applied: { maxNotional: null, maxPositionNotional: '5', drawdownStop: null },
+      }),
+    ).toContain('最大仓位（金额） 5 · 回撤线 没设），替你暂停也没成功：timeout。请马上')
   })
 
   it('预估不了写原因', () => {

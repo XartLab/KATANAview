@@ -9,7 +9,6 @@ import {
   type EnginePreviewInput,
   type EnginePreviewResult,
 } from '@katanaview/market/wire/engine'
-import { BUDGET_FIELDS } from '@katanaview/market/wire/engine-budget'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import { money, percent } from '../kit/number-text'
@@ -25,12 +24,10 @@ import {
   attachFieldError,
   capDraftOf,
   parseCapDraft,
+  SIZE_FIELDS,
+  capFieldName,
   type CapDraft,
   type CapValues,
-  budgetDraftOf,
-  budgetFieldName,
-  budgetNotSaved,
-  budgetUnavailable,
   changedParams,
   engineInstrumentFor,
   initialDraft,
@@ -38,10 +35,10 @@ import {
   paramLabel,
   barCountParams,
   barHint,
-  drawdownLineNote,
+  drawdownHelp,
+  limitsUnsaved,
   enumLabel,
   fillSuggested,
-  chosenBudget,
   launchRecord,
   quoteCurrencyOf,
   refusedParam,
@@ -51,7 +48,6 @@ import {
   limitsNotApplied,
   researchPrefill,
   suggestInstanceName,
-  type BudgetDraft,
   type ParamDraft,
   versionLabel,
 } from './run-center-model'
@@ -74,6 +70,7 @@ export function AttachStrategyForm({
   taken,
   live,
   exec,
+  linesSupported,
   research,
   onCreated,
 }: {
@@ -88,6 +85,8 @@ export function AttachStrategyForm({
   taken: readonly string[]
   live: boolean
   exec: string
+  /** 引擎认不认回撤线；false 是旧引擎。 */
+  linesSupported: boolean
   research: StrategyRunDraft | null
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
 }) {
@@ -98,7 +97,6 @@ export function AttachStrategyForm({
   const [instrument, setInstrument] = useState('')
   const [name, setName] = useState('')
   const [draft, setDraft] = useState<Record<string, ParamDraft>>({})
-  const [budget, setBudget] = useState<BudgetDraft>(budgetDraftOf(null))
   /** 说了不设回撤线。 */
   const [noLine, setNoLine] = useState(false)
   const [caps, setCaps] = useState<CapDraft>(capDraftOf(undefined))
@@ -159,7 +157,8 @@ export function AttachStrategyForm({
         params: checkedDraft.values,
       })
     : null
-  const parsedCaps = parseCapDraft(caps, [])
+  // 预估只认两项名义上限，回撤线不带
+  const parsedCaps = parseCapDraft({ ...caps, drawdownStop: '' }, [])
   const request =
     context === null
       ? null
@@ -266,7 +265,6 @@ export function AttachStrategyForm({
       setDifferences([])
       setAccepted(false)
       setUnverified(false)
-      setBudget(budgetDraftOf(null))
       setNoLine(false)
       setCaps(capDraftOf(undefined))
       setTypedCaps([])
@@ -284,12 +282,16 @@ export function AttachStrategyForm({
     if (!entry || !ready) return
     if (host?.execution.store.state.locked) return setNotice(t`交易已锁定`)
     const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
-    const parsedBudget = chosenBudget(budget, noLine)
-    const required = parseCapDraft(caps)
+    const withoutLine = noLine || !linesSupported
+    // 回撤线必须明确选：填一个金额，或选「不设」；旧引擎没有线可填。
+    const required = parseCapDraft(
+      withoutLine ? { ...caps, drawdownStop: '' } : caps,
+      withoutLine ? SIZE_FIELDS : ENGINE_CAP_FIELDS,
+    )
     const local: Errors = {
       ...draftErrors,
-      ...(parsedBudget.ok ? {} : parsedBudget.errors),
       ...(required.ok ? {} : (required.errors as Errors)),
+      ...(!withoutLine && caps.drawdownStop.trim() === '' ? { drawdownStop: t`填一个金额，或选「不设」` } : {}),
     }
     if (Object.keys(local).length > 0) return setErrors(local)
     if (!estimated) return
@@ -300,7 +302,6 @@ export function AttachStrategyForm({
       ...(entry.instrumentParam ? { instrument: typed } : {}),
       ...(venue?.account ? { account: venue.account } : {}),
       params: values,
-      ...(parsedBudget.ok && parsedBudget.budget ? { budget: parsedBudget.budget } : {}),
       ...(required.ok ? required.values : {}),
       ...(research ? { launch: launchRecord(entry.paramsSchema, research, draft) } : {}),
     })
@@ -312,8 +313,7 @@ export function AttachStrategyForm({
     }
     if (result.error === 'unanswered') return setNotice(createUnanswered())
     if (result.error === 'limits_unsupported') return setNotice(engineTooOld())
-    if (result.error === 'budget_unavailable') return setNotice(budgetUnavailable(result.message))
-    if (result.error === 'budget_not_saved') return setNotice(budgetNotSaved(result))
+    if (result.error === 'limits_unsaved') return setNotice(limitsUnsaved(result.message))
     if (result.error === 'limits_not_applied') return setNotice(limitsNotApplied(result))
     if (result.error === 'invalid' && result.fields) {
       setErrors(
@@ -534,6 +534,7 @@ export function AttachStrategyForm({
               />
               <CapInputs
                 draft={caps}
+                fields={SIZE_FIELDS}
                 errors={errors as CapValues}
                 suggested={suggestedFields}
                 onChange={(field, value) => {
@@ -544,40 +545,52 @@ export function AttachStrategyForm({
               />
             </fieldset>
             <fieldset className="kc-run-fields">
-              <legend>{t`额度（填回撤线，或选「不设」）`}</legend>
-              {BUDGET_FIELDS.map((field) => (
-                <div key={field} className="kc-run-field">
-                  <label>
-                    <span>
-                      {budgetFieldName(field)}
-                      <em className="kc-run-range">{t`触线后暂停`}</em>
-                    </span>
-                    <TextInput
-                      aria-label={budgetFieldName(field)}
-                      aria-invalid={errors[field] ? true : undefined}
-                      inputMode="decimal"
-                      value={budget[field]}
-                      disabled={noLine}
-                      autoComplete="off"
-                      onChange={(event) => {
-                        setBudget((old) => ({ ...old, [field]: event.target.value }))
-                        clear(field)
-                      }}
-                    />
-                  </label>
-                  {fieldError(field)}
+              <legend>{t`回撤线（填金额，或选「不设」）`}</legend>
+              <div className="kc-run-field">
+                <label>
+                  <span>
+                    {capFieldName('drawdownStop')}
+                    <em className="kc-run-range">{t`到线只许减仓`}</em>
+                  </span>
+                  <TextInput
+                    aria-label={capFieldName('drawdownStop')}
+                    aria-invalid={errors.drawdownStop ? true : undefined}
+                    inputMode="decimal"
+                    value={linesSupported ? caps.drawdownStop : ''}
+                    disabled={noLine || !linesSupported}
+                    autoComplete="off"
+                    onChange={(event) => {
+                      setCaps((old) => ({ ...old, drawdownStop: event.target.value }))
+                      setTypedCaps((old) => (old.includes('drawdownStop') ? old : [...old, 'drawdownStop']))
+                      clear('drawdownStop')
+                    }}
+                  />
+                </label>
+                {linesSupported && !noLine && suggestedFields.includes('drawdownStop') && (
+                  <p className="kc-run-field-help">{t`建议值，可改`}</p>
+                )}
+                {fieldError('drawdownStop')}
+                {linesSupported && (
                   <Checkbox
                     checked={noLine}
                     onChange={(next) => {
                       setNoLine(next)
-                      clear(field)
+                      clear('drawdownStop')
                     }}
                   >{t`不设`}</Checkbox>
-                </div>
-              ))}
+                )}
+              </div>
               <div className="kc-run-line-notes">
                 {tested && <p className="kc-run-note-inline">{t`这份回测的最大回撤：${tested}`}</p>}
-                {!noLine && <p className="kc-run-note-inline is-warn">{drawdownLineNote()}</p>}
+                {!linesSupported ? (
+                  <p className="kc-run-note-inline is-warn">
+                    {t`当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。`}
+                  </p>
+                ) : noLine ? (
+                  <p className="kc-run-note-inline is-warn">{t`没有回撤线`}</p>
+                ) : (
+                  <p className="kc-run-note-inline">{drawdownHelp()}</p>
+                )}
               </div>
             </fieldset>
             {differences.length > 0 && (

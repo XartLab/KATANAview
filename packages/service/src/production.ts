@@ -62,7 +62,7 @@ import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { createRunnerHost, type RunnerHost } from './runners/host.ts'
 import { mergeAdapterSets, systemClock } from './sources.ts'
-import { createTrading, RELAX_RULES } from './trading/ops.ts'
+import { createTrading } from './trading/ops.ts'
 import { accountsOf } from './monitor/accounts.ts'
 import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
 import { createMonitorService, type MonitorService } from './monitor/service.ts'
@@ -243,7 +243,7 @@ export function createProductionSources({
       }),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
-    ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
+    ...engineFromEnv(process.env, log, dataDir),
     trading: dataDir
       ? (scope, venues) => {
           const made = createTrading({

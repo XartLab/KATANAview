@@ -1,15 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import {
-  instanceBudgetSchema,
-  type EngineBudgetResult,
-  type EngineBudgetState,
-  type InstanceBudget,
-} from './engine-budget.ts'
+import { engineAmountSchema } from './engine-amount.ts'
 import { checkParams, parseParamsSchema, type ParamsSchema } from './engine-params.ts'
 import type { EngineGuardMode, EngineOrderGateway, EngineOrderRejectRecord } from './engine-orders.ts'
 import type { EngineHistory } from './engine-history.ts'
-import { launchRecordSchema } from './engine-launch.ts'
+import { launchRecordSchema, type LaunchRecord } from './engine-launch.ts'
 import type { Role } from './trading.ts'
 
 // 外部引擎（Nautilus）这一族 op 与引擎桥的帧（#409；形状见 docs/architecture/trading/engines.md「桥」）。
@@ -63,16 +58,19 @@ const paramValues = z
   .record(z.string().min(1).max(128), z.unknown())
   .refine((value) => Object.keys(value).length <= 100, 'at most 100 parameters')
 
-/** 正的十进制金额（同回撤线的写法）。 */
-const amount = instanceBudgetSchema.shape.drawdownStop
+const amount = engineAmountSchema
 
-/** 实例自己能设的两项上限（k-atana INSTANCE_CAP_FIELDS）：我们的名字 → 桥上的名字。引擎存和查，面板不存。 */
-export const ENGINE_CAP_WIRE = { maxNotional: 'max_notional', maxPositionNotional: 'max_position_notional' } as const
+/** 实例自己能设的三项上限（k-atana INSTANCE_CAP_FIELDS）：我们的名字 → 桥上的名字。引擎存、守、判放宽，面板不存。 */
+export const ENGINE_CAP_WIRE = {
+  maxNotional: 'max_notional',
+  maxPositionNotional: 'max_position_notional',
+  drawdownStop: 'drawdown_stop',
+} as const
 export type EngineCapField = keyof typeof ENGINE_CAP_WIRE
 export const ENGINE_CAP_FIELDS = Object.keys(ENGINE_CAP_WIRE) as EngineCapField[]
-const capField = z.enum(['maxNotional', 'maxPositionNotional'])
+const capField = z.enum(['maxNotional', 'maxPositionNotional', 'drawdownStop'])
 const capValues = z
-  .object({ maxNotional: amount.optional(), maxPositionNotional: amount.optional() })
+  .object({ maxNotional: amount.optional(), maxPositionNotional: amount.optional(), drawdownStop: amount.optional() })
   .strict()
   .refine((value) => Object.values(value).some((item) => item !== undefined), 'give at least one limit')
 
@@ -104,10 +102,10 @@ export const engineCreateSchema = z
     instrument: z.string().min(1).max(128).optional(),
     account: z.string().min(1).max(128).optional(),
     params: paramValues,
-    budget: instanceBudgetSchema.optional(),
-    // 实例自己的单笔与持仓名义上限（账户计价币金额），随 instance.create 交给引擎。
+    // 实例自己的单笔与持仓名义上限、回撤线（账户计价币金额），随 instance.create 交给引擎。
     maxNotional: amount.optional(),
     maxPositionNotional: amount.optional(),
+    drawdownStop: amount.optional(),
     // 从回测启动时带着的凭据：服务存，不发给引擎。
     launch: launchRecordSchema.optional(),
   })
@@ -134,14 +132,6 @@ export const ENGINE_OPS = {
   // 认不出来源的旧仓（k-atana #3848）：是策略的就接管，是用户自己的就别动。没有待认领的、和场上不一致的由引擎拒，原因原样带回。
   'engine.instance.adoptPosition': { kind: 'request', roles: UI, params: claimParams },
   'engine.instance.leavePosition': { kind: 'request', roles: UI, params: claimParams },
-  // 改额度（#1479，ADR 0042）：额度由服务存、服务校验。收紧立刻生效，放宽进冷却（0021）；界面对放宽要先确认。
-  'engine.instance.setBudget': {
-    kind: 'request',
-    roles: UI,
-    params: z.object({ id: instanceId, budget: instanceBudgetSchema }).strict(),
-  },
-  // 确认冷却到了的放宽（0021 的第二次确认）：服务检查冷却与作废。
-  'engine.instance.confirmBudget': { kind: 'request', roles: UI, params: z.object({ id: instanceId }).strict() },
   'engine.instance.setParams': {
     kind: 'request',
     roles: UI,
@@ -164,12 +154,12 @@ export const ENGINE_OPS = {
   'engine.instance.confirmLimits': {
     kind: 'request',
     roles: UI,
-    params: z.object({ id: instanceId, fields: z.array(capField).min(1).max(2), expected: capValues }).strict(),
+    params: z.object({ id: instanceId, fields: z.array(capField).min(1).max(3), expected: capValues }).strict(),
   },
   'engine.instance.cancelLimits': {
     kind: 'request',
     roles: UI,
-    params: z.object({ id: instanceId, fields: z.array(capField).min(1).max(2).optional() }).strict(),
+    params: z.object({ id: instanceId, fields: z.array(capField).min(1).max(3).optional() }).strict(),
   },
   'engine.preview': { kind: 'request', roles: UI, params: enginePreviewSchema },
   // 删实例：只删已停止的、从面板挂上的实例（配置文件里的由引擎拒，写明去改配置）。
@@ -346,10 +336,15 @@ const positionSchema = z
     tsOpened: p.ts_opened,
   }))
 
-type WireCaps = { max_notional?: string | null | undefined; max_position_notional?: string | null | undefined }
+type WireCaps = {
+  max_notional?: string | null | undefined
+  max_position_notional?: string | null | undefined
+  drawdown_stop?: string | null | undefined
+}
 const capsOf = (caps: WireCaps) => ({
   maxNotional: caps.max_notional ?? null,
   maxPositionNotional: caps.max_position_notional ?? null,
+  drawdownStop: caps.drawdown_stop ?? null,
 })
 
 // 策略对最近一根 K 线的决定（k-atana#3839）：没下单看 reason。后面的数因策略和原因而异，引擎给什么带什么。
@@ -386,7 +381,10 @@ const strategySchema = z
     catalog_id: name.nullable().default(null),
     catalog_version: name.nullable().default(null),
     // 生效的单笔与持仓名义上限（节点级与实例级取紧）和策略挂不挂止损单；旧引擎不带。
-    limits: z.object({ max_notional: optionalNum, max_position_notional: optionalNum }).nullable().optional(),
+    limits: z
+      .object({ max_notional: optionalNum, max_position_notional: optionalNum, drawdown_stop: optionalNum.optional() })
+      .nullable()
+      .optional(),
     places_stop: z.boolean().optional(),
     // 眼下能不能开仓；不能时 blocked_reason 是引擎的原话。旧引擎不带。
     can_open: z.boolean().optional(),
@@ -536,7 +534,11 @@ const instanceSchema = z
       .optional()
       .catch(undefined),
     own_limits: z
-      .object({ max_notional: optionalNum.optional(), max_position_notional: optionalNum.optional() })
+      .object({
+        max_notional: optionalNum.optional(),
+        max_position_notional: optionalNum.optional(),
+        drawdown_stop: optionalNum.optional(),
+      })
       .optional(),
     limits_pending: z
       .record(name, z.object({ value: optionalNum, confirmable_at: name, expires_at: name }))
@@ -1000,25 +1002,16 @@ export type EngineCatalogResult = { ok: true; catalog: EngineAttachCatalog } | {
  * 挂策略的结果：成功带新实例的编号；服务自己拦下的带 invalid（没转发给引擎）。
  * limits_unsupported：引擎太旧、不认限额，没有启动。limits_not_applied：实例挂上了，但引擎报的限额跟要的不一样；
  * unanswered：指令发出去了、没等到回执，引擎可能已经挂上，要人去核对。
- * budget_unavailable：要求的限额存不下，没有启动。budget_not_saved：实例挂上了、回撤线却没存上，message 是没存上的原因，
- * 没停住时 pauseMessage 是停不住的原因。
+ * limits_unsaved：要求的限额存不下，没有启动。
  * paused 说服务替人暂停成功没有，applied 是引擎实际报的（一直没报是 null）。
  */
 export type EngineCreateResult =
-  | { ok: true; id: string; budget?: Extract<EngineBudgetResult, { ok: true }> }
+  | { ok: true; id: string }
   | {
       ok: false
       message: string
-      error?: 'invalid' | 'limits_unsupported' | 'unanswered' | 'budget_unavailable'
+      error?: 'invalid' | 'limits_unsupported' | 'unanswered' | 'limits_unsaved'
       fields?: Record<string, string>
-    }
-  | {
-      ok: false
-      message: string
-      error: 'budget_not_saved'
-      id: string
-      paused: boolean
-      pauseMessage?: string
     }
   | {
       ok: false
@@ -1074,8 +1067,8 @@ export type EngineView = {
   protocolMismatch?: { engine: number; required: number }
   /** 最近一帧；从没收到过是 null。断线后保留最后一帧，界面按 receivedAt 标「过时」。 */
   snapshot: EngineSnapshot | null
-  /** 每个实例的额度、待生效的放宽、眼下的回撤、风控暂停（服务存和算的，不是引擎发来的）；按实例 id。 */
-  budgets: Record<string, EngineBudgetState>
+  /** 服务记着、引擎帧里没有的每实例几项（回测凭据、启动时要求的限额眼下没到位的）；按实例 id。 */
+  records: Record<string, EngineInstanceRecord>
   /**
    * 交易锁锁上时服务叫引擎整台停止的结果（ADR 0042 第 4 条；发停止的只有服务，0029）。没有（从没锁过、本机服务没配引擎）时不带；
    * 下一次锁上时先清掉再重发。
@@ -1108,7 +1101,13 @@ export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean 
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
 /** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
-export type EngineLimitGap = { field: EngineCapField | 'drawdownStop'; required: string; actual: string | null }
+export type EngineLimitGap = { field: EngineCapField; required: string; actual: string | null }
+/** unknown：服务眼下不知道这个实例的记录（引擎还没报账户 / 存档读不出来），不是「没有」。 */
+export type EngineInstanceRecord = {
+  launch?: LaunchRecord | null
+  limitsMissing?: EngineLimitGap[]
+  unknown?: 'account' | 'archive'
+}
 /** 实例指令的结果：交易锁锁着时恢复由服务拒（trading_locked，#1494），启动时要求的限额没到位也拒（limits_missing，missing 是哪几项），存档读不出来、不知道要求过什么也拒（limits_unreadable），都不转发给引擎。 */
 export type EngineInstanceResult =
   | EngineStopResult
@@ -1190,10 +1189,6 @@ export type EngineHost = {
   cancelLimits(id: string, fields?: EngineCapField[]): Promise<EngineLimitsResult>
   /** 桥收到引擎的下单意图时交给谁（入口接线时装上，#1490）；没装就回拒。 */
   attachOrders?(gateway: EngineOrderGateway): void
-  /** 改额度：服务自己存和校验，不经引擎。 */
-  setBudget(id: string, budget: InstanceBudget): Promise<EngineBudgetResult>
-  /** 确认待生效的放宽（冷却到了才行）。 */
-  confirmBudget(id: string): Promise<EngineBudgetResult>
   /**
    * 全局交易锁锁上了（交易模块调）：对每个还在交易的实例发 instance.pause，原因写「交易锁」，再发整台 stop（#708 的行为照旧）。
    * 停没停下写进 lockStop；estopId 是急停的编号，原样带进去。解锁不恢复。发不出去的不抛错（引擎不在时界面那边的「引擎未确认停止」牌子照旧说明）。

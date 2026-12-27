@@ -1,23 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import type { EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import {
   engineFresh,
   type EngineClaimCommand,
   type EngineInstance,
+  type EngineInstanceRecord,
   type EnginePosition,
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, type EngineState, type EngineStore } from '../../connections/service/engine'
-import {
-  effectiveState,
-  interventionActionName,
-  interventionSourceName,
-  orderCheckName,
-  recentInterventions,
-} from './run-center-model'
-import { drawdownRulers, runsPastLine } from './risk/drawdown-ruler'
+import { interventionActionName, interventionSourceName, orderCheckName, recentInterventions } from './run-center-model'
 import { runsLoose } from './watch-model'
 
 // 运行中心实例列表顶上的「要处理」与实例行里的持仓。只摆引擎和服务已经给出的事实，
@@ -49,9 +42,8 @@ export interface AttentionItem {
 /** 一件事一行；同一实例的多次拒单、同一动作的多次失败并成一行，写次数和最近一次。 */
 export function attentionItems(
   snapshot: EngineSnapshot,
-  budgets: Record<string, EngineBudgetState>,
+  records: Record<string, EngineInstanceRecord>,
   rejects: readonly EngineOrderRejectRecord[],
-  now: number = Date.now(),
 ): AttentionItem[] {
   const known = new Set(snapshot.instances.map((item) => item.id))
   const locate = (id: string) => (known.has(id) ? id : null)
@@ -72,23 +64,22 @@ export function attentionItems(
     })
   }
 
-  const running = new Set(
-    drawdownRulers(snapshot, budgets, now)
-      .filter(runsPastLine)
-      .map((ruler) => ruler.id),
-  )
   for (const instance of snapshot.instances) {
     const id = instance.id
-    if (running.has(id))
-      items.push({ key: `past:${id}`, text: t`${id} 碰线了，还没停下，仍可能下单`, at: null, instanceId: id })
-    const state = effectiveState(instance, budgets[id])
-    if (runsLoose(instance, budgets[id])) {
-      const what = budgets[id]!.limitsMissing!.map(limitGapText).join(t`；`)
+    const { state, drawdown } = instance
+    if (runsLoose(instance, records[id])) {
+      const what = records[id]!.limitsMissing!.map(limitGapText).join(t`；`)
       items.push({ key: `limits:${id}`, text: t`${id} 限额没落实，还没停下：${what}`, at: null, instanceId: id })
     }
     if (state === 'error') items.push({ key: `state:${id}`, text: t`${id} 出错了`, at: null, instanceId: id })
     if (state === 'risk_paused')
       items.push({ key: `state:${id}`, text: t`${id} 回撤到线，已暂停`, at: null, instanceId: id })
+    // 回撤线：锁着或算不出盈亏时引擎只许减仓，原因照引擎写的给。
+    const why = drawdown?.reason
+    if (drawdown?.tripped || why) {
+      const what = drawdown?.tripped ? t`${id} 回撤到线，只许减仓` : t`${id} 只许减仓`
+      items.push({ key: `drawdown:${id}`, text: why ? t`${what}：${why}` : what, at: null, instanceId: id, full: true })
+    }
     // 引擎给的话原样带上，前面只加实例名。
     const note = instance.note
     if (note) items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })

@@ -89,8 +89,8 @@
 | `stop` | `running`、`paused`、`entries_stopped`、`risk_paused`、`error` | `stopped` |
 | `remove` | `stopped`、`error` | （从帧里消失） |
 
-`risk_paused` 只由服务（回撤线，见下「额度与回撤线」）切进去，指令切不进。表是假引擎的实现，真引擎的细节以 k-atana 那边为准（待核对）。
-引擎那边这时只是 `paused`；服务在 `engine.watch` 的 `budgets[id].riskPaused` 里记着「是回撤线暂停的」，界面据此把 `paused` 显示成「风控暂停」。恢复或停止以后服务清掉记录。
+指令切不进 `risk_paused`。表是假引擎的实现，真引擎的细节以 k-atana 那边为准（待核对）。
+回撤线到线时实例状态不变，引擎对它只许减仓（见下「回撤线」）。
 
 - **今日成交与盈亏、品种规格（2026-12-17）：** 实例多 `fills_today`、`pnl_today`（UTC 日；今天的成交现金流加今天成交累出的净头寸按最新中间价估值、减手续费，计价币，隔夜仓不计；k-atana `snapshot._today`），快照多 `instruments`（`instrument_id`、`multiplier`、`price_increment`、`size_increment`）；旧引擎不带时是 null / 空。引擎的十进制用指数写（`4.572E+4`），线协议这一层换成普通写法（`plainDecimal`）。
 - **引擎的成交进台账（2026-12-17）：** 服务的桥客户端在订单状态或成交变了的那一帧（另外至少每 30 秒一次，带余额）把快照换成场所回报（`engines/engine-ledger.ts`），经交易模块的回报入口写台账，占写入口 `adapter:engine`。
@@ -102,8 +102,8 @@
   - 桥：`{"type":"catalog"}` 回 `{"v":2,"type":"catalog","strategies":[…],"venues":[…]}`：每个引擎策略 `attachable`（不能挂写 `reason`）、`params_schema`（默认参数加配置类字段的说明和 `Literal` 可选值）、`instrument_param`（单独一栏给的品种参数名，没有是 null）；节点的账户与品种主表里能交易的品种。
     `{"type":"instance.create","id":<实例名>,"catalog_id","instrument"?,"account"?,"params"?}` 回执 `cmd: instance.create`、`id` 是实例名，成功多 `instance`（节点里的编号，如 `Trend-td_btc`）；`{"type":"instance.remove","id"}` 只删已停止的、面板挂上的实例（配置文件里的写明去改 `engine.toml`）。
   - 引擎：Nautilus 的 `LiveNode.add_strategy` 在节点跑着时报错，但同版本带 `Controller`：挂上 = 引擎校验、建好策略、经 Controller 在运行中的节点上登记并启动、成功后才记进配置旁的 `<配置名>.instances.json`；删已停止的实例 = Controller 摘掉策略。节点不重建，别的实例的挂单、编号、模拟账户都不动（旧做法停节点重建，会撤掉真场所上的入场挂单）。挂上的实例重启照装；面板停了的记成停止，重启后列成「已停」，只能删。
-  - op：`engine.catalog`（`{}`）、`engine.instance.create`（`{catalogId, name, instrument?, account?, params, budget?}`）、`engine.instance.remove`（`{id, reason?}`，走实例指令那一路），只给 `ui`。
-    `create` 转发前服务按最近一次 catalog 查一遍（`checkCreate`：能挂、实例名、品种在节点的品种里、账户、参数合 schema），不过回 `{ ok: false, error: 'invalid', fields, message }`，按字段写在表单里；过了才发给引擎，等回执 15 秒（引擎在节点线程里建策略、读品种主表）。带了额度就当新增存下（立刻生效）；删实例连额度一起删。
+  - op：`engine.catalog`（`{}`）、`engine.instance.create`（`{catalogId, name, instrument?, account?, params, maxNotional?, maxPositionNotional?, drawdownStop?}`）、`engine.instance.remove`（`{id, reason?}`，走实例指令那一路），只给 `ui`。
+    `create` 转发前服务按最近一次 catalog 查一遍（`checkCreate`：能挂、实例名、品种在节点的品种里、账户、参数合 schema），不过回 `{ ok: false, error: 'invalid', fields, message }`，按字段写在表单里；过了才发给引擎，等回执 15 秒（引擎在节点线程里建策略、读品种主表）。三项上限随指令带给引擎。
   - 界面：品种先取联动组里图表的品种（只在引擎给的 OKX 品种里对，不跨交易所猜），参数只发改过的；新实例的行进场时轻落一下。
   - 从回测启动（#3198）：版本以 catalog 回答为准，界面不写死。清单里没有、挂不了、参数不认，三种都不启动并写下一步；引擎多了参数、改了策略说明或参数的标题、单位、说明，引擎的规则跟回测不同，或这个版本没核对过，都列出差别，勾选后才发 `instance.create`；核对过、规则一样的版本不用勾。
     回测脚本是照引擎规则另写的，一致性靠 `src/panels/backtest/tsmom-engine.json` 守：引擎源码逐根算出的仓位，默认参数和几组调过的，各在 1 分钟、1 小时、日线上跑，单测拿它对界面的脚本。k-atana 改了 `crypto_tsmom` 就跑 `python scripts/tsmom_engine_golden.py --repo <k-atana 目录>`：说「规则没变」就只加 `--write` 更新版本号；说「规则变了」会列出从哪根开始不同，先改脚本再 `--write`；退出码 1 只表示规则变了，2 是没法比（空壳不够用、读不到仓库等），先看报错。
@@ -113,37 +113,34 @@
     取舍：引擎出了新版本，规则没变也要勾选，直到重跑上面这条命令。要自动认出规则没变，得让 k-atana 另报一个只算信号和定仓的规则版本。
   - 限制：品种要有行情才能挂：sandbox 加没订阅过的品种会重起只读行情的 uta（撮合在本机，不碰挂单）；okx-demo / okx-live 的 uta 同时管下单连接，只许挂启动时订阅过的品种（引擎配置 `universe` 预先写上），否则回「写进 universe 再重启一次」。sandbox 的模拟账户把成交记在文件里，重启后经启动对账恢复仓位与余额，台账不再标「与交易所不符」（删 `<state>/engine/sandbox/sim-state.json` 重置）。参数的标签、单位、说明来自引擎配置类字段上的 `param(标题, 单位, 说明)`（schema 的 `title`、`unit`、`description`），没写标题的参数露出键名。
 
-### 额度与回撤线（#1479，ADR 0042 第 2、4 条）
+### 回撤线与实例上限（k-atana#3831，ADR 0042）
 
-- **存哪、谁能改：** 每个实例的额度 `{drawdownStop}`（正的十进制字符串）由本机服务存在数据目录的 `engine-budgets.json`（原子写；读不出来不覆盖，改额度一律拒绝，同风险限额的 unreadable），
-  只有 op `engine.instance.setBudget {id, budget}`（`ui` 角色）能改，界面和引擎都不能自己改。
-- **启动时回撤线要明确选：** 填一个数，或者选「不设」（不带 `budget`），都没有不发指令。窗口里写明各项管到哪一步：单笔名义上限和最大仓位由引擎在开仓单提交前拦；回撤线由本机服务看快照，碰线后发暂停，不在下单前拦。
+- **引擎存、引擎守，面板只填和显示：** 单笔名义、持仓名义、回撤线三项是实例上限。`instance.create` 带 `max_notional`、`max_position_notional`、`drawdown_stop`；`instance.limits` / `.confirm` / `.cancel` 改它们（放宽要 `confirmed` 加 `expected`，回撤线抬高和撤掉算放宽，冷却由引擎记）。本机服务不存回撤线、不算盈亏。
+- **启动时回撤线要明确选：** 填一个数，或者选「不设」（不带 `drawdownStop`）。快照不带 `engine.locks` 的旧引擎不认识回撤线：启动窗口写明这次没有回撤线；服务收到带回撤线的启动也直接拒（`limits_unsupported`），不发指令。
+- **快照：** `instances[].own_limits` 是实例自己的上限，`limits_pending` 是等确认的放宽，`drawdown`（`stop`、`currency`、`peak_pnl`、`pnl`、`tripped`、`reason`）是回撤线现状；界面上的「当前回撤」是 `peak_pnl - pnl`。`strategies[].limits` 是生效值、`places_stop` 是挂不挂止损。`drawdown` 是 `null` 或没有 `stop` 写「没有回撤线」，不带 `drawdown` 这个键的旧引擎写「引擎版本旧，不支持回撤线」。
+- **到线：** 引擎让本实例只许减仓、撤掉没成交的加仓单，实例状态不变；锁记在盘上，引擎重启照样拦，要在 `engine.locks` 里人工解（`lock.release`）。有仓位缺价、算不出盈亏时同样只许减仓（`tripped` 是 false，`reason` 写原因），价格回来自己解。
+- **服务另叫一次暂停：** 引擎第一次报 `tripped` 时，服务对在跑的实例发一次 `instance.pause`（原因「回撤到线」），停成了就不再叫。引擎侧「到线那一刻撤加仓单」还没有自己的测试，这一次暂停兜着它。
+- **提醒：** 监控把 `tripped` 的实例记成风控暂停，发 `instance.riskPaused`；运行中心「要处理」写引擎给的原因。
+- **启动时要求的限额：** 发启动指令之前，服务把要求的单笔、持仓、回撤线（没要求的记 null）写进数据目录的 `engine-budgets.json` 的 `starts`，写不进去就不启动（`limits_unsaved`）；认出实例以后移到 `demands`。每一帧快照拿它跟引擎实报的上限比：松了又在跑的叫暂停，恢复时写进 `limits_missing`。档案读不出来时在跑的都叫暂停、不让恢复（`limits_unreadable`）。记录按引擎加账户分开，删掉实例一起删。
 - **启动时的回测凭据：** 从回测启动的，`engine.instance.create` 带 `launch`（`packages/market/src/wire/engine-launch.ts`：参数、区间、数据来源、成本、结果、优化试过几组和样本切分），跟启动要求的限额存在同一行，
-  随 `view.budgets[id].launch` 发回来；只给人看，不发给引擎。没有是 `null`，存档读不出来时不带这一项。删了重建、策略或品种对不上、在引擎跑着时从清单里消失过、看到过它停掉后同名又跑起来，都不再认旧凭据；
+  随 `view.records[id].launch` 发回来；只给人看，不发给引擎。没有是 `null`，存档读不出来时不带这一项。删了重建、策略或品种对不上、在引擎跑着时从清单里消失过、看到过它停掉后同名又跑起来，都不再认旧凭据；
   界面拿快照里的 `params` 跟启动时比，不同写「参数改过，跟启动时不同」，引擎没报全写「启动后没核对参数」。工作台断线期间在别处删掉又建了同名、同策略、同品种、参数也一样的，认不出来。报告不存：图上还是那份回测（脚本、参数、成本、离场规则、数据来源、品种、周期、区间都一样）就回到图上重算，不是了就看凭据里的摘要。
-- **收紧立刻生效，放宽照 0021 走：** 任何一项调高就是放宽（`isLooseningBudget`，更大 = 更宽）。放宽进「待生效」：旧额度继续管用，冷却到点后要再确认一次（op `engine.instance.confirmBudget {id}`）才换，
-  7 天不确认作废；收紧或新增立刻生效并作废待生效的放宽。冷却与作废的时间窗就是 0021 的 `relaxWindow`、`relaxPhase`（`packages/execution/src/risk/relax.ts`，限额与实例额度共用，只有一份），
-  由 `trading/ops.ts` 传给桥（桥不能自己引 execution）。界面在放宽前弹确认框，行里写「X 分钟后生效」。
-- **回撤线是事后守：** 账户的场所还没接网关时（见下一节「引擎的下单意图进网关」），Nautilus 的单不经网关，服务拦不了下单前。服务按每一帧算每个实例的盈亏高点与当前盈亏之差，碰到 `drawdownStop` 就发 `instance.pause`（原因「回撤到线」）并记风控暂停，
-  界面一直在额度旁边写「事后守：碰线时暂停，不在下单前拦」。恢复的确认框写明当时的回撤、线和眼下的回撤。恢复后高点从恢复那一帧重新起算。
-  已经记了风控暂停、快照里实例却在跑（运行中或只停开仓），服务再发一次暂停：旧引擎不记暂停，重启后会自己跑起来（k-atana#3852）。等上一次有了结果（回执到了、被拒或超时）、再过几秒才判，不重复发。暂停被拒或回执超时，记录都留着：引擎可能已经停住，只是回执没到。同一条连接上见过它停住、又变回运行的，是人在别处恢复的，清掉记录、重新量回撤；断过连接就分不清（干预记录里没有实例名），按没恢复算，再停一次。
-- **实例的盈亏：** 引擎里 `strategy_id` 就是实例 `id`（真引擎联跑核对过，#3198）。帧里 `positions` 只有没平的仓位，所以服务自己累计（`createPnlMeter`）：名下没平的仓位的已实现加浮动，加上量的这段时间里平掉的仓位；平掉的按新成交逐笔算：（成交价减开仓均价）× 数量 × 合约乘数，再减手续费，反手那笔的手续费按数量分；开平都落在两帧之间的也算。没报乘数时退回最后一帧的浮动。成交丢了、对不上帧里的仓位时，留最后一帧和成交算出来的更差的那个，都是赚的算 0，宁可多停。早于开仓时刻的旧成交不算，空仓时早于已见过的最晚一笔的也不算。成交比持仓快照晚到时，先照丢了成交结，补齐后从仓位变之前走起，换成按成交结的数，不重复减仓。引擎重启后开仓时刻会变、均价可能取整：方向和数量一样、均价差不超过一个最小价位（没有价位信息按万分之一）就算同一个仓位，已实现盈亏从 0 重新记的补回来。有仓位浮动盈亏为空时沿用它上一次的，没见过的先按 0 算，照常比回撤线，只是这一帧不抬高高点；量之前就在的仓位，头一个数当起点。取舍：等数的这一小会儿里它亏的不算；等过 10 秒就改成从开仓价起全算，宁可多停，同时写日志，实例行提示「回撤暂时量不全」。累计只在服务内存里，服务重启从第一帧重新量；引擎重启接着量。
-- **单笔名义与持仓名义上限归引擎：** 面板不存也不算。`instance.create` 可带 `max_notional`、`max_position_notional`；`instance.limits` / `.confirm` / `.cancel` 改实例自己的上限（放宽要 `confirmed` 加 `expected`，冷却由引擎记）；快照的 `strategies[].limits` 是生效值、`places_stop` 是挂不挂止损，`instances[]` 的 `needs_setup` 状态、`setup_missing`、`own_limits`、`limits_pending` 原样给界面。`preview` 请求只问引擎启动前的预估与建议值。回执只用来说失败原因和引擎的话，现值看快照。没拿到预估就不能启动（旧引擎不认识 `preview` 也算；只有引擎明说这个策略没有预估时可以）；挂上以后服务拿快照的 `own_limits` 跟要的核对，比要的松就暂停实例并回 `limits_not_applied`。预估要跟当前填的上限对得上，改了上限就等新的一份。发启动指令之前，服务把要求的单笔、持仓、回撤线（没要求的记 null）写进额度档案 `engine-budgets.json` 的 `starts`，写不进去就不启动（`budget_unavailable`）；认出实例（回执或之后的快照，按实例名）以后移到 `demands`，回撤线同时生效，没存上就暂停实例并回 `budget_not_saved`。每一帧快照都拿 `demands` 跟引擎实报的上限、服务在看的回撤线比，断线重连、服务或引擎重启后都一样：松了又在跑的叫暂停，没停住下一帧再叫。恢复也只看这份：松着的项写进 `limits_missing` 的 `missing`，没要求的项不拦，没有记录的老实例不拦。档案读不出来就不知道要求过什么：在跑的都叫暂停、不让恢复（`limits_unreadable`），每一帧再读一次，读得出来就照常。人在界面上改限额、改回撤线成功后，记录跟着改（放宽要人确认；没等到回执或在等冷却的，引擎报出那个数才改）；在别处放宽的不知道，会被暂停，在界面上重设一次限额就能恢复。删掉实例，记录一起删。回撤线和这些记录按引擎加账户分开：换了账户，先前的收进 `parked`，换回来再用。引擎说没挂上，也再看 3 秒快照才删记录（它可能先跑起来、后面哪步才失败）。同名的上一次启动还没结果时，再来一次直接拒绝。
+- **`preview` 请求** 只问引擎启动前的预估与建议值。回执只用来说失败原因和引擎的话，现值看快照。没拿到预估就不能启动（只有引擎明说这个策略没有预估时可以）；挂上以后拿快照的 `own_limits` 跟要的核对，比要的松就暂停实例并回 `limits_not_applied`。
 
 ### 引擎的下单意图进网关（#1490，ADR 0042 第 1 条）
 
 - **通道：** 引擎在同一条桥连接上发 `order.submit {instance_id, client_order_id, instrument, side, order_type, qty, price?, stop_price?, reduce_only}`、`order.amend`、`order.cancel`
   （帧的 `type` 就是帧名，所以委托类型的字段叫 `order_type`）；服务回 `order.ack {client_order_id, venue_order_id}` 或 `order.reject {client_order_id, reason, check}`。
-  帧的形状在 `packages/market/src/wire/engine-orders.ts`（`.strict()`，多余字段整帧拒）。服务只信自己的快照和额度：实例的账户、状态取最近一帧，额度取服务存的，不取帧里自报的。
+  帧的形状在 `packages/market/src/wire/engine-orders.ts`（`.strict()`，多余字段整帧拒）。服务只信自己的快照：实例的账户、状态取最近一帧，不取帧里自报的。
 - **网关里的调用方是 `engine`：** `place / amend / cancel` 多一个调用方，必须带 `instance`；台账的委托记着 `by: strategy`、`clientId`，意图记着实例号（`strategyId`），委托备注写「引擎 <实例号>」，订单表里看得见。
   同一个 `client_order_id` 重发回同一张单，不重复下单。改单、撤单只许动这个实例自己的单。
 - **检查顺序（`packages/execution/src/gateway.ts` 的 `placeEngine`）：** 交易锁 → 0021 账户限额 → 实例额度 → 保证金。实例额度（`engine-intake.ts`，纯函数）：
   只管**会增加仓位**的单（减仓的单永远放行，除非账户被锁或限额拦）；先看实例状态（不是 `running` 的只许减仓：`paused / risk_paused / entries_stopped / stopped / error`），再看 `reduce_only` 声明，
-  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。服务现在不再给网关带 `maxPosition`、`maxOrderNotional`（两项从实例额度里删了，上限归引擎），这两道检查没有输入。
+  然后下单后的最坏仓位（净仓位加在途单）超过 `maxPosition` 就拒，最后单笔名义（数量 × 价格 × 合约乘数，市价单用最新价，拿不到价就拒）超过 `maxOrderNotional` 就拒。服务现在不再给网关带 `maxPosition`、`maxOrderNotional`（上限归引擎），这两道检查没有输入。
   拒绝的理由写明是哪一道检查，`check` 取 `lock / account_limit / max_position / max_order_notional / instance_state / reduce_only / instance / venue / margin / invalid / unknown`；
   被拒的单在台账里记一条 `rejected` 的意图（`rulesHit` 写检查名，跟 0021 的拒绝一样可追），运行中心列出最近 50 条被拒的引擎单。
 - **场所：** 只有账户自己已有的场所（回放、模拟的接口）。OKX 实盘账户的实例一律拒，理由「这个账户的场所还没接（#407）」；OKX 的场所等 #407，这一步不建。
-- **界面：** 额度旁的说明按账户写：账户的场所走网关写「下单前拦」，专用账户（场所没接）写「事后守」。服务在 `engine.watch` 的 `accountGuards` 里给每个账户一个 `before` 或 `after`。
+- **下单路径：** 服务在 `engine.watch` 的 `accountGuards` 里给每个账户一个 `before`（账户的下单经网关）或 `after`（专用账户）。
 - **只挂在主范围：** 测试车道共用一个引擎桥，但不接单；只有主范围的交易模块接上引擎的下单口。
 - **之后的状态推回引擎（#1493）：** 快照是引擎发给服务的，服务没别的路推消息，所以走同一条连接，服务发两种帧：
   `order.update {client_order_id, venue_order_id, status, filled_qty, avg_px, ts}`（`status` 取 Nautilus 的订单状态名：`ACCEPTED / PARTIALLY_FILLED / FILLED / CANCELED / REJECTED / EXPIRED`）和

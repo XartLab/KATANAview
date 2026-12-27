@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 启动时要求的限额（单笔名义、持仓名义、回撤线）：发启动指令之前写进额度存档，认出实例以后记到它名下（instance-budgets.ts 存）。
+// 启动时要求的限额（单笔名义、持仓名义、回撤线）：发启动指令之前写进额度存档，认出实例以后记到它名下（instance-records.ts 存）。
 // 之后每一帧都拿它跟引擎实报的、跟服务在看的回撤线比，松了就不让跑。这里只有形状、读回和比较。
 
 import { z } from 'zod'
-import { compareDecimal, type InstanceBudget } from '@katanaview/market/wire/engine-budget'
+import { compareDecimal } from '@katanaview/market/wire/engine-amount'
 import {
   ENGINE_CAP_FIELDS,
   type EngineCapField,
@@ -33,7 +33,11 @@ const rowSchema = z.object({
   id: z.string(),
   demand: demandSchema,
   /** 人确认过、还没看到引擎照做的放宽：引擎报出这个数才算，在那之前按原来的要求。 */
-  proposed: z.object({ maxNotional: amount.optional(), maxPositionNotional: amount.optional() }),
+  proposed: z.object({
+    maxNotional: amount.optional(),
+    maxPositionNotional: amount.optional(),
+    drawdownStop: amount.optional(),
+  }),
   launch,
   /** 看到过它停掉。停了的实例只能删，同编号再跑起来就是重建的。 */
   ended: z.boolean().optional().catch(undefined),
@@ -87,13 +91,9 @@ export function acceptProposed(row: DemandRow, own: Record<EngineCapField, strin
 export function demandGaps(
   demand: LimitDemand,
   own: Record<EngineCapField, string | null> | undefined,
-  budget: InstanceBudget | null,
 ): EngineLimitGap[] {
-  const rows = [
-    ...ENGINE_CAP_FIELDS.map((field) => ({ field, actual: own?.[field] ?? null })),
-    { field: 'drawdownStop' as const, actual: budget?.drawdownStop ?? null },
-  ]
-  return rows.flatMap(({ field, actual }) => {
+  return ENGINE_CAP_FIELDS.flatMap((field) => {
+    const actual = own?.[field] ?? null
     const required = demand[field]
     return required !== null && isLooser(actual, required) ? [{ field, required, actual }] : []
   })
