@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { type EngineDrawdownGateInput, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import { type EngineDrawdownGateInput, type EngineSnapshot, gateReasonKind } from '@katanaview/market/wire/engine'
 import { useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
@@ -27,6 +27,32 @@ function loosenText(field: string, gate: Gate, draft: Draft): string {
   if (field === 'enabled')
     return draft.enabled ? t`开关：原来的配置读不出（程序不加仓），改成 ${warn}% / ${stop}%` : t`开关：开 → 关`
   return field
+}
+
+/** 这次运行的执行模式没有实时回撤闸（沙盒）：写下的线要换到有闸的模式才起作用。 */
+const noLiveGate = (gate: Gate) => gate.missing.some((reason) => gateReasonKind(reason) === 'mode')
+
+/** 表单里「保存之后什么时候生效」那一段。 */
+export function SaveEffect({ gate }: { gate: Gate }) {
+  return (
+    <p className="kc-run-note-inline">
+      {noLiveGate(gate) ? (
+        <Trans>
+          点保存才写入引擎工作区的
+          katana.toml。沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。放宽要再确认一次，且不解除已经开着的停止单。
+        </Trans>
+      ) : (
+        <Trans>
+          点保存才写入引擎工作区，下一次账户快照起生效，不用重启。放宽要再确认一次，且不解除已经开着的停止单。
+        </Trans>
+      )}
+    </p>
+  )
+}
+
+/** 保存回执后面接的话。引擎原话是「下一次账户快照起生效」，沙盒里不是这样，换成面板自己的说明。 */
+export function ReplyNote({ gate, message }: { gate: Gate; message?: string }) {
+  return noLiveGate(gate) ? <Trans>沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。</Trans> : message
 }
 
 /** 账户回撤线的设置（k-atana#4097）。引擎不报 enabled 就改不了，这里什么都不画。算和判放宽都是引擎的事。 */
@@ -139,11 +165,7 @@ export function DrawdownGateSettings({
               </div>
             ))}
           </div>
-          <p className="kc-run-note-inline">
-            <Trans>
-              点保存才写入引擎工作区，下一次账户快照起生效，不用重启。放宽要再确认一次，且不解除已经开着的停止单。
-            </Trans>
-          </p>
+          <SaveEffect gate={gate} />
           <div className="kc-run-params-foot">
             <Button type="submit" variant="primary" size="sm" disabled={busy || !current}>
               {busy ? t`正在保存…` : t`保存回撤线`}
@@ -159,12 +181,12 @@ export function DrawdownGateSettings({
       )}
       {sent && (
         <p className="kc-run-note-inline is-warn" role="status">
-          {sent.message} <Trans>还没从引擎快照读回，先别当作已经改好。</Trans>
+          <ReplyNote gate={gate} message={sent.message} /> <Trans>还没从引擎快照读回，先别当作已经改好。</Trans>
         </p>
       )}
       {saved && (
         <p className="kc-run-note-inline" role="status">
-          <Trans>已保存，引擎快照读回一致。</Trans> {saved.message}
+          <Trans>已保存，引擎快照读回一致。</Trans> <ReplyNote gate={gate} message={saved.message} />
         </p>
       )}
       <ConsoleDialog

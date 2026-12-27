@@ -4143,6 +4143,10 @@ msgstr "Gross P&L {gross}, fees {0} for open and close"
 msgid "毫秒"
 msgstr "ms"
 
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。"
+msgstr "A sandbox has no live drawdown gate. The lines apply when the same workspace runs demo or live trading."
+
 #: src/panels/run-center/run-center-model.ts
 msgid "没下单：K 线不够，有 {closes} 根收盘，要 {needed} 根"
 msgstr "No order: not enough bars, {closes} closes, need {needed}"
@@ -4511,6 +4515,10 @@ msgstr "Slippage not computable; fees only below"
 #: src/panels/run-center/DrawdownGateSettings.tsx
 msgid "点保存才写入引擎工作区，下一次账户快照起生效，不用重启。放宽要再确认一次，且不解除已经开着的停止单。"
 msgstr "Nothing is written to the engine workspace until you save. It applies from the next account snapshot, without a restart. Loosening asks for a second confirmation and does not lift a stop already raised."
+
+#: src/panels/run-center/DrawdownGateSettings.tsx
+msgid "点保存才写入引擎工作区的 katana.toml。沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。放宽要再确认一次，且不解除已经开着的停止单。"
+msgstr "Nothing is written to katana.toml in the engine workspace until you save. A sandbox has no live drawdown gate; the lines apply when the same workspace runs demo or live trading. Loosening asks for a second confirmation and does not lift a stop already raised."
 
 #: src/panels/run-center/InstanceCell.tsx
 msgid "版本 {version}"

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import type { EngineStore } from '../../connections/service/engine'
 import { DrawdownGate } from './DrawdownGate'
-import { DrawdownGateSettings, gateReadBack } from './DrawdownGateSettings'
+import { DrawdownGateSettings, gateReadBack, ReplyNote, SaveEffect } from './DrawdownGateSettings'
 import { gateReasonHint } from './gate-reasons'
 
 await activateLocale('zh-CN')
@@ -36,6 +36,17 @@ describe('账户回撤线设置', () => {
     expect(entry(old)).toBe('')
     expect(entry(undefined)).toBe('')
     expect(entry(gate)).toContain('设置账户回撤线')
+  })
+
+  it('沙盒不说下一次快照起生效，引擎回执那句也不接', () => {
+    const sandbox = { ...gate, missing: ['执行模式 sandbox 没有实时回撤闸'] }
+    const message = '已写入, 下一次账户快照起生效'
+    for (const out of [html(<SaveEffect gate={sandbox} />), html(<ReplyNote gate={sandbox} message={message} />)]) {
+      expect(out).toContain('沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效')
+      expect(out).not.toContain('下一次账户快照')
+    }
+    expect(html(<SaveEffect gate={gate} />)).toContain('下一次账户快照起生效')
+    expect(html(<ReplyNote gate={gate} message={message} />)).toContain(message)
   })
 
   it('读回：起用时间换了且开关和线一致才算', () => {
