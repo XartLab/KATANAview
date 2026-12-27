@@ -564,6 +564,22 @@ describe('先回测传给子进程的参数', () => {
       '--json',
     ])
   })
+
+  it('选了本机模拟撮合：--config 指向服务写的那份，不落到引擎默认位置', async () => {
+    const folder = katanaFolder()
+    writeFileSync(
+      join(folder, 'scripts', 'katana.py'),
+      'console.log(JSON.stringify({ metrics: {}, argv: process.argv.slice(2) }))',
+    )
+    const engines = createEngineConnections({ dataDir: folder })
+    await engines.admin.put('e1', { provider: 'engine', folder, python: process.execPath, matching: 'sandbox' })
+    const outcome = await new Promise<{ ok: boolean; result?: unknown }>((done) =>
+      engines.backtest({ strategy: 'dca', params: {} }, done),
+    )
+    await engines.close()
+    const { argv } = (outcome as { result: { argv: string[] } }).result
+    expect(argv[argv.indexOf('--config') + 1]).toBe(join(folder, 'engine', 'sandbox.toml'))
+  })
 })
 
 describe('真起一个进程', () => {
