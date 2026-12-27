@@ -644,7 +644,9 @@ function RunView({
     [link, workspaceId, reportId, run.chartId, run.symbol],
   )
   // 权益图显示哪一段：'all'、预设窗口、框选的时间段，或点选的一段回撤（按谷底时刻记，补历史后下标变了也还停在原处）。
-  const [range, setRange] = useState<string | { first: number; last: number } | { trough: number }>('all')
+  const [range, setRange] = useState<string | { first: number; last: number; trough?: number } | { trough: number }>(
+    'all',
+  )
 
   const [rate, setRate] = useState(false)
   const [interval, setDetailPeriod] = useState<{ from: number; to: number } | null>(null)
@@ -872,14 +874,8 @@ function RunView({
     const ruinedAt = run.times[ruined]
     const canRate = run.initialCapital > 0
     const byRate = canRate && rate
-    const points = equityPoints(run.times, result.equity, run.initialCapital, byRate ? 'rate' : 'amount').map(
-      (point, index) => ({
-        ...point,
-        title: titles[index] ?? '',
-        equityText: money(point.equity),
-        drawdownText: byRate ? percent(point.drawdown) : money(point.drawdown),
-      }),
-    )
+    const basis = byRate ? 'rate' : 'amount'
+    const points = equityPoints(run.times, result.equity, run.initialCapital, basis)
     const endTime = points.at(-1)?.time ?? 0
     const span = endTime - (points[0]?.time ?? endTime)
     const hour = 60 * 60 * 1000
@@ -892,21 +888,33 @@ function RunView({
     const available = windows.filter(([, length]) => length < span && (points.at(-2)?.time ?? 0) >= endTime - length)
     const active = available.find(([key]) => key === range)
     const worst = drawdownWindow(points)
+    const bounds = typeof range === 'object' && 'first' in range ? range : null
+    const first = bounds ? points.findIndex((point) => point.time === bounds.first) : -1
+    const last = bounds ? points.findIndex((point) => point.time === bounds.last) : -1
+    const selected = first >= 0 && last > first
     const picked =
-      typeof range === 'object' && 'trough' in range ? points.findIndex((point) => point.time === range.trough) : -1
-    const drawdown = range === 'drawdown' ? worst : picked >= 0 ? drawdownAt(points, picked) : null
+      typeof range === 'object' && range.trough != null ? points.findIndex((point) => point.time === range.trough) : -1
+    const drawdown =
+      range === 'drawdown'
+        ? worst
+        : picked < 0
+          ? null
+          : selected
+            ? {
+                peak: first,
+                trough: picked,
+                recovered: points[last]!.equity >= points[first]!.equity ? last : null,
+              }
+            : drawdownAt(points, picked)
     const worstPoint = worst && points[worst.trough]
     // 选区按时刻保存。图表补更早历史后，下标变了，窗口仍停在选中的 K 线上。
-    const brush = typeof range === 'object' && 'first' in range ? range : null
-    const first = brush ? points.findIndex((point) => point.time === brush.first) : -1
-    const last = brush ? points.findIndex((point) => point.time === brush.last) : -1
-    const brushed = first >= 0 && last > first
+    const brushed = selected && !drawdown
     const start = brushed
       ? first
       : active
         ? points.findIndex((point) => point.time >= endTime - active[1])
         : (drawdown?.peak ?? 0)
-    const end = brushed ? last + 1 : drawdown?.recovered != null ? drawdown.recovered + 1 : points.length
+    const end = selected ? last + 1 : drawdown?.recovered != null ? drawdown.recovered + 1 : points.length
     const fromBar = brushed || !!active || drawdown?.peak != null
     const windowLabel = (i: number) =>
       run.cadence === 'intraday' ? formatMonthDayMinute(points[i]!.time, zone) : when(points[i]!.time)
@@ -955,7 +963,15 @@ function RunView({
         : []),
     ]
     // 最深回撤的提示跟当前显示的区间走。
-    const shown = points.slice(start, end)
+    const visible = fromBar
+      ? equityPoints(run.times, result.equity, run.initialCapital, basis, { start, end })
+      : points.slice(start, end)
+    const shown = visible.map((point, index) => ({
+      ...point,
+      title: titles[start + index] ?? '',
+      equityText: money(point.equity),
+      drawdownText: byRate ? percent(point.drawdown) : money(point.drawdown),
+    }))
     const deep = drawdownWindow(shown)
     const deepest = deep && shown[deep.trough]
     const deepestNote =
@@ -1085,8 +1101,18 @@ function RunView({
                         const at = points[start + index]
                         if (!at) return
                         if (zone === 'drawdown') {
-                          const segment = drawdownAt(points, start + index)
-                          if (segment) setRange({ trough: points[segment.trough]!.time })
+                          const segment = drawdownAt(shown, index)
+                          if (!segment) return
+                          const trough = shown[segment.trough]!.time
+                          setRange(
+                            fromBar && segment.peak !== null
+                              ? {
+                                  first: shown[segment.peak]!.time,
+                                  last: shown[segment.recovered ?? shown.length - 1]!.time,
+                                  trough,
+                                }
+                              : { trough },
+                          )
                         } else {
                           const trade = tradeAtTime(result.trades, at.time)
                           if (trade) focusChartTrade(workspaceId, run, trade)

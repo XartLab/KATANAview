@@ -89,14 +89,20 @@ export function equityPoints(
   equity: readonly number[],
   initialCapital: number,
   basis: 'amount' | 'rate' = 'amount',
+  range?: { start: number; end: number },
 ) {
   // 分母取截至该根的权益前高，与 reportStats 一致。起始资金非正时整段没有可比的回撤率。
   if (basis === 'rate' && !(initialCapital > 0)) return []
-  let peak = initialCapital
-  return equity.map((value, index) => {
+  // 全段从初始资金算。框选和预设窗口的首点就是区间内的第一个前高。
+  const start = range?.start ?? 0
+  let peak = range ? equity[start]! : initialCapital
+  const values = range ? equity.slice(start, range.end) : equity
+  return values.map((value, offset) => {
+    const index = start + offset
     peak = Math.max(peak, value)
     const drop = value - peak
-    return { time: times[index] ?? index, equity: value, drawdown: basis === 'rate' ? Math.max(-1, drop / peak) : drop }
+    const drawdown = basis === 'rate' && peak > 0 ? Math.max(-1, drop / peak) : drop
+    return { time: times[index] ?? index, equity: value, drawdown }
   })
 }
 

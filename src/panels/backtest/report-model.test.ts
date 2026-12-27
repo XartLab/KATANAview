@@ -48,6 +48,20 @@ describe('策略报告的读数', () => {
     expect(overlappingTrades([before, carry], 2, 2)).toEqual([before, carry])
   })
 
+  it('框选回撤只用区间内前高，金额和比例从选区首点起算', () => {
+    const times = [1, 2, 3, 4, 5]
+    const range = { start: 2, end: 4 }
+    for (const outside of [150, 1000]) {
+      const equity = [100, outside, 130, 125, 151]
+      const points = equityPoints(times, equity, 100, 'amount', range)
+      expect(points.map((point) => point.drawdown)).toEqual([0, -5])
+      expect(drawdownWindow(points)).toEqual({ peak: 0, trough: 1, recovered: null })
+      expect(equityPoints(times, equity, 100, 'rate', range)[1]?.drawdown).toBeCloseTo(-5 / 130, 10)
+    }
+    const inside = equityPoints(times, [500, 90, 120, 100, 121], 100, 'amount', { start: 1, end: 5 })
+    expect(drawdownAt(inside, 2)).toEqual({ peak: 1, trough: 2, recovered: 3 })
+  })
+
   it('按回撤金额找最近前高、最早谷底和首次收复，百分比最大的一段不一定相同', () => {
     const window = (equity: number[]) =>
       drawdownWindow(
