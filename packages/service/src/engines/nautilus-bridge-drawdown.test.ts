@@ -129,3 +129,80 @@ describe('交易锁锁着时改账户回撤闸', () => {
     await until(() => gate()?.enabled === true)
   })
 })
+
+// 账户回撤停止单（engine.exceptions 里 kind="account_drawdown_stop"，k-atana#4117）：走 exception.resolve。
+const stopRow = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  kind: 'account_drawdown_stop',
+  market: 'OKX',
+  strategy_id: null,
+  account: 'crypto_okx-live',
+  why: '账户回撤到停止线',
+  since: 1,
+  action: 'confirm',
+  todo: '看过当前回撤, 决定是否恢复开仓',
+  releases: '现在回撤 16.00%, 停止线 15.00%。解除后高点不变',
+  missing: null,
+  releasable: true,
+  token: 'k1',
+  drawdown_pct: '16.00',
+  stop_pct: '15.00',
+  next_stop_pct: '20.00',
+  ...over,
+})
+
+describe('处理账户回撤停止单', () => {
+  const missing = '现在解不了: 读不到当前回撤 (没有状态文件)'
+  const unreadable = stopRow('ex-2', {
+    market: 'ashare',
+    missing,
+    releases: missing,
+    token: 'k2',
+    releasable: false,
+    drawdown_pct: null,
+    stop_pct: null,
+    next_stop_pct: null,
+  })
+
+  async function stopped() {
+    fake = await startFakeEngine()
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 2000 })
+    const views: EngineView[] = []
+    bridge.watch((view) => views.push(view))
+    const frame = bridgeFrame()
+    const exceptions = [stopRow('ex-1'), unreadable]
+    fake.push({ ...frame, engine: { ...(frame.engine as Record<string, unknown>), exceptions } })
+    await until(() => views.at(-1)?.snapshot != null)
+    return { bridge, rows: () => views.at(-1)!.snapshot!.engine.exceptions! }
+  }
+
+  it('只关这一张；回执的话原样带回，那一行随下一帧消失；读不到的百分数是 null', async () => {
+    const { bridge, rows } = await stopped()
+    expect(rows()[1]).toMatchObject({ drawdown_pct: null, stop_pct: null, next_stop_pct: null, missing })
+    expect(await bridge.resolve({ id: 'ex-1', token: 'k1', reason: ' 看过 ' })).toEqual({
+      ok: true,
+      message: '现在回撤 16.00%, 停止线 15.00%。解除后高点不变',
+    })
+    expect(fake.commands).toEqual([{ type: 'exception.resolve', id: 'ex-1', token: 'k1', reason: '看过' }])
+    await until(() => rows().length === 1)
+    expect(rows()[0]!.id).toBe('ex-2')
+  })
+
+  it('还差什么的和旧 token 都被引擎拒，原话带回', async () => {
+    const { bridge, rows } = await stopped()
+    expect(await bridge.resolve({ id: 'ex-2', token: 'k2' })).toEqual({ ok: false, message: missing })
+    expect(await bridge.resolve({ id: 'ex-1', token: 'old' })).toEqual({
+      ok: false,
+      message: '情况变了, 看最新的再确认',
+    })
+    expect(rows()).toHaveLength(2)
+  })
+
+  it('交易锁锁着时服务拒，不发给引擎', async () => {
+    const { bridge } = await stopped()
+    bridge.attachOrders!({ locked: () => true, gated: () => true, watch: () => () => {}, backlog: () => [] } as never)
+    const sent = fake.commands.length
+    expect(await bridge.resolve({ id: 'ex-1', token: 'k1' })).toMatchObject({ ok: false, error: 'trading_locked' })
+    expect(fake.commands.length).toBe(sent)
+  })
+})

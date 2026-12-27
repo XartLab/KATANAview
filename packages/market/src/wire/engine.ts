@@ -227,6 +227,17 @@ export const ENGINE_OPS = {
       })
       .strict(),
   },
+  'engine.exception.resolve': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        id: z.string().min(1).max(128),
+        token: z.string().min(1).max(128),
+        reason: z.string().max(ENGINE_STOP_REASON_MAX).optional(),
+      })
+      .strict(),
+  },
   'engine.lock.release': {
     kind: 'request',
     roles: UI,
@@ -831,6 +842,57 @@ const lockRow = z.unknown().transform((row): z.output<typeof lockSchema> => {
   }
 })
 
+/** 账户回撤停止单才有的百分数字符串，引擎读不到是 null。 */
+const percent = z.string().max(64).nullable().catch(null)
+/** 挡着开仓的例外单（k-atana#4117，快照 engine.exceptions），一张一行。 */
+const exceptionSchema = z.object({
+  id: name,
+  kind: name,
+  market: name,
+  /** 开单的实例；账户级、引擎级的单子是 null。 */
+  strategy_id: name.nullable().catch(null),
+  /** 账户回撤停止单是闸上的账户名（如 crypto_okx-live、daily）；别的是节点的账户号，还不知道是 null。 */
+  account: name.nullable().catch(null),
+  why: prose(ENGINE_PROSE_MAX),
+  since: z.number().int().nullable(),
+  /** confirm 人点一下；venue 先去交易所处理；auto 引擎自己关；none 面板不处理。不认识的当 none。 */
+  action: z.enum(['confirm', 'venue', 'auto', 'none']).catch('none'),
+  todo: prose(ENGINE_PROSE_MAX),
+  releases: prose(ENGINE_PROSE_MAX),
+  /** 还差什么；null = 能点。 */
+  missing: prose(ENGINE_PROSE_MAX).nullable(),
+  releasable: z.boolean(),
+  token: z.string().max(128),
+  drawdown_pct: percent,
+  stop_pct: percent,
+  next_stop_pct: percent,
+})
+/** 读不懂的单子同锁一样留着，当成处理不了的：少报一张会让人以为能加仓。 */
+const exceptionRow = z.unknown().transform((row): z.output<typeof exceptionSchema> => {
+  const parsed = exceptionSchema.safeParse(row)
+  if (parsed.success) return parsed.data
+  const raw = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>
+  const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '')
+  return {
+    id: text(raw.id, 128),
+    kind: text(raw.kind, 128) || 'unknown',
+    market: text(raw.market, 128),
+    strategy_id: text(raw.strategy_id, 128) || null,
+    account: text(raw.account, 128) || null,
+    why: text(raw.why, ENGINE_PROSE_MAX),
+    since: null,
+    action: 'none',
+    todo: '',
+    releases: '',
+    missing: null,
+    releasable: false,
+    token: '',
+    drawdown_pct: null,
+    stop_pct: null,
+    next_stop_pct: null,
+  }
+})
+
 /** 引擎桥的一帧快照（校验过、换成驼峰）。 */
 export const engineSnapshotSchema = z
   .object({
@@ -846,6 +908,7 @@ export const engineSnapshotSchema = z
         halted: prose(ENGINE_PROSE_MAX).nullable().optional(),
         // 眼下锁着的锁（k-atana#3831）；老引擎不带。why、effect 是引擎的原话。
         locks: z.array(lockRow).max(500).optional(),
+        exceptions: z.array(exceptionRow).max(1000).optional(),
         ts: ms.nullable(),
         // 执行端动的是不是真钱；现在的引擎不带，界面按真钱处理。
         real_money: z.boolean().optional(),
@@ -902,6 +965,7 @@ export const engineSnapshotSchema = z
       state: s.engine.state,
       halted: s.engine.halted ?? null,
       ...(s.engine.locks ? { locks: s.engine.locks } : {}),
+      ...(s.engine.exceptions ? { exceptions: s.engine.exceptions } : {}),
       ts: s.engine.ts,
       ...(s.engine.real_money !== undefined ? { realMoney: s.engine.real_money } : {}),
       ...(s.engine.drawdown_gate
@@ -956,6 +1020,8 @@ export const shownInstanceState = (row: Pick<EngineInstance, 'state' | 'drawdown
   row.drawdown?.tripped && row.state !== 'error' && row.state !== 'stopped' ? 'risk_paused' : row.state
 export type EngineLock = NonNullable<EngineSnapshot['engine']['locks']>[number]
 export type EngineLockRelease = EngineOpInput<'engine.lock.release'>
+export type EngineException = NonNullable<EngineSnapshot['engine']['exceptions']>[number]
+export type EngineExceptionResolve = EngineOpInput<'engine.exception.resolve'>
 export type EngineDrawdownGateInput = EngineOpInput<'engine.drawdownGate.set'>
 /** 回撤闸指令的回执：message 是引擎原话；loosens 是这次放宽了哪几项。 */
 export type EngineDrawdownGateResult = {
@@ -982,6 +1048,7 @@ export const engineAckSchema = z.object({
     'instance.create',
     'instance.remove',
     'lock.release',
+    'exception.resolve',
     'instance.limits',
     'instance.limits.confirm',
     'instance.limits.cancel',
@@ -1265,7 +1332,8 @@ export type EngineLockStop = {
 export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean =>
   instance.state === 'running' || instance.state === 'entries_stopped' || instance.state === 'unknown'
 
-export type EngineStopResult = { ok: true } | { ok: false; message: string }
+/** message：引擎在成功回执里带的话，只有处理例外单带上来。 */
+export type EngineStopResult = { ok: true; message?: string } | { ok: false; message: string }
 /** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
 export type EngineLimitGap = { field: EngineLimitField; required: string; actual: string | null }
 /** unknown：服务眼下不知道这个实例的记录（引擎还没报账户 / 存档读不出来），不是「没有」。 */
@@ -1331,6 +1399,8 @@ export type EngineHost = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineInstanceResult>
   /** 解锁（带人看到的 token）；交易锁锁着时服务拒（trading_locked），不发给引擎。 */
   release(input: EngineLockRelease): Promise<EngineInstanceResult>
+  /** 处理一张例外单（k-atana#4117）：引擎复查过了才关。 */
+  resolve(input: EngineExceptionResolve): Promise<EngineInstanceResult>
   /** 改账户回撤闸：原样转给引擎，回执带引擎的话。 */
   setDrawdownGate(input: EngineDrawdownGateInput): Promise<EngineDrawdownGateResult>
   /** 回答认不出来源的仓：positions 是用户看到的那一份，原样转给引擎。 */

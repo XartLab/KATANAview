@@ -442,7 +442,9 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     }
     // 解锁的回执不带 id（回撤锁也是），只能按指令名对。
     const key =
-      command.id === undefined || command.type === 'lock.release' ? command.type : `${command.type}|${command.id}`
+      command.id === undefined || command.type === 'lock.release' || command.type === 'exception.resolve'
+        ? command.type
+        : `${command.type}|${command.id}`
     return new Promise<CommandResult>((resolve) => {
       const item = {
         key,
@@ -811,14 +813,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         if (type === 'ack') {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success) {
-            // 改上限的回执带回引擎的话（待生效、放宽要确认）；别的指令成功时不带。
+            // 改上限的回执带回引擎的话（待生效、放宽要确认），处理例外单的带回放开了什么；别的指令成功时不带。
             const limits = ack.data.cmd.startsWith('instance.limits') || ack.data.cmd === 'account.set_drawdown_gate'
+            const spoken = limits || ack.data.cmd === 'exception.resolve'
             settle(
               ack.data.ok
                 ? {
                     ok: true,
                     ...(ack.data.instance ? { instance: ack.data.instance } : {}),
-                    ...(limits && ack.data.message ? { message: ack.data.message } : {}),
+                    ...(spoken && ack.data.message ? { message: ack.data.message } : {}),
                   }
                 : {
                     ok: false,
@@ -1020,6 +1023,23 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       return send(
         { type: 'lock.release', lock, ...(id === null ? {} : { id }), token, ...(trimmed ? { reason: trimmed } : {}) },
         'lock release',
+      )
+    },
+    resolve({ id, token, reason }) {
+      // 关掉例外单放开加仓，同解锁一样：交易锁锁着时在服务里拒。
+      if (orders?.locked())
+        return Promise.resolve({
+          ok: false as const,
+          error: 'trading_locked' as const,
+          message: 'trading is locked; unlock before resolving an exception ticket',
+        })
+      // 回执认不出是哪张单子，一次只能有一条在等。
+      if (waiting.some((item) => item.key === 'exception.resolve'))
+        return Promise.resolve({ ok: false, message: 'another exception ticket is still waiting for the engine' })
+      const trimmed = stopReason(reason)
+      return send(
+        { type: 'exception.resolve', id, token, ...(trimmed ? { reason: trimmed } : {}) },
+        'exception resolve',
       )
     },
     setDrawdownGate({ enabled, warnPct, stopPct, confirmed, reason }) {

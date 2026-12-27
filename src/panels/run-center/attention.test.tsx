@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   checkSetParams,
+  type EngineException,
   type EngineInstance,
   type EnginePosition,
   type EngineSnapshot,
@@ -607,5 +608,128 @@ describe('认不出来源的仓', () => {
     expect(html).toContain('是策略的，接管')
     expect(html).not.toContain('认领没成功')
     expect(store.retry).not.toHaveBeenCalled()
+  })
+})
+
+describe('要处理里的例外单', () => {
+  const ticket = (patch: Partial<EngineException>): EngineException => ({
+    id: 'ex-1',
+    kind: 'fill_throttle',
+    market: 'OKX',
+    strategy_id: null,
+    account: null,
+    why: '超频成交',
+    since: 1,
+    action: 'confirm',
+    todo: '确认超频成交已经停了',
+    releases: '放开这个市场的加仓单',
+    missing: null,
+    releasable: true,
+    token: 'k1',
+    drawdown_pct: null,
+    stop_pct: null,
+    next_stop_pct: null,
+    ...patch,
+  })
+  const html = (rows: EngineException[], locked = false) => {
+    const shot = snapshot()
+    const store = { subscribe: () => () => {}, get: () => ({ view: null }) } as unknown as EngineStore
+    return renderToString(
+      <I18nProvider i18n={i18n}>
+        <AttentionList
+          snapshot={{ ...shot, engine: { ...shot.engine, exceptions: rows } }}
+          store={store}
+          current
+          locked={locked}
+          onSelect={() => {}}
+        />
+      </I18nProvider>,
+    ).replaceAll('<!-- -->', '')
+  }
+  const buttons = (out: string) => [...out.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1])
+
+  it('confirm 有按钮；venue 先写步骤，能点才给按钮', () => {
+    const out = html([ticket({})])
+    expect(out).toContain('挡住开仓 · OKX')
+    expect(out).toContain('超频成交')
+    expect(out).toContain('要做：确认超频成交已经停了')
+    expect(out).toContain('放开这个市场的加仓单')
+    expect(buttons(out)).toEqual(['处理…'])
+    const venue = ticket({ action: 'venue', todo: '到场所处理那部分仓' })
+    expect(html([venue])).toContain('先到交易所处理：到场所处理那部分仓')
+    expect(buttons(html([venue]))).toEqual(['交易所处理好了…'])
+    const waiting = html([{ ...venue, missing: '场所上还有 0.1', releasable: false }])
+    expect(waiting).toContain('场所上还有 0.1')
+    expect(buttons(waiting)).toEqual([])
+  })
+
+  it('auto 和 none 只显示；市场读不到照实说', () => {
+    const auto = html([ticket({ action: 'auto', missing: '引擎确认恢复后自己关', releasable: false })])
+    expect(auto).toContain('引擎确认恢复后自己关')
+    expect(buttons(auto)).toEqual([])
+    // 引擎就算把 none 标成能点，也不给按钮
+    expect(buttons(html([ticket({ action: 'none' })]))).toEqual([])
+    expect(html([ticket({ market: '' })])).toContain('读不到是哪个市场')
+    expect(html([ticket({ market: '*' })])).toContain('全部市场')
+  })
+
+  it('给了实例和账户就写它们，没给才写市场', () => {
+    const both = html([ticket({ strategy_id: 'trend-btc', account: 'OKX-001' })])
+    expect(both).toContain('挡住开仓 · trend-btc · OKX-001')
+    expect(both).not.toContain('挡住开仓 · OKX<')
+    expect(html([ticket({ account: 'OKX-001' })])).toContain('挡住开仓 · OKX-001')
+    expect(html([ticket({})])).toContain('挡住开仓 · OKX<')
+    const stop = { kind: 'account_drawdown_stop' }
+    expect(html([ticket({ ...stop, account: 'crypto_okx-live' })])).toContain('账户回撤停止 · crypto_okx-live')
+    expect(html([ticket({ ...stop, account: 'daily' })])).toContain('账户回撤停止 · 日终账户回撤闸')
+  })
+
+  it('例外单读不到：说明白，不给按钮，不把 "*" 当市场，件数照算', () => {
+    const out = html([
+      ticket({
+        id: 'exception-queue',
+        kind: 'exception_queue_unreadable',
+        market: '*',
+        account: 'OKX-001',
+        why: '例外单队列读不出: bad json',
+        since: null,
+        action: 'none',
+        todo: '修好或移走这个文件, 修好前不开新仓',
+        releases: '',
+        missing: '例外单队列读不出',
+        releasable: false,
+        token: '',
+      }),
+    ])
+    expect(out).toContain('例外单读不到')
+    expect(out).toContain('现在有哪些单子挡着开仓不知道')
+    expect(out).toContain('例外单队列读不出: bad json')
+    expect(out).toContain('修好前不开新仓')
+    expect(out).toContain('要处理 · ')
+    expect(out).not.toContain('全部市场')
+    expect(out).not.toContain('挡住开仓 ·')
+    expect(buttons(out)).toEqual([])
+  })
+
+  it('回撤停止单写百分数，读不到的不猜；还差什么时不给按钮、原话只写一次', () => {
+    const stop = ticket({ kind: 'account_drawdown_stop', releases: '解除后高点不变', drawdown_pct: '16.00' })
+    const out = html([stop])
+    expect(out).toContain('账户回撤停止 · OKX')
+    expect(out).toContain('当前回撤 16.00% · 停止线 读不到 · 下一条停止线 读不到')
+    expect(out).toContain('data-drawdown-stop')
+    expect(buttons(out)).toContain('恢复')
+    const missing = '现在解不了: 读不到当前回撤'
+    const stuck = html([{ ...stop, missing, releasable: false, releases: missing }])
+    expect(stuck.split(missing)).toHaveLength(2)
+    expect(buttons(stuck)).not.toContain('恢复')
+  })
+
+  it('每张都摆出来并计数；交易锁锁着时灰掉；回撤停止单的按钮是「恢复」', () => {
+    const rows = Array.from({ length: 8 }, (_, at) => ticket({ id: `ex-${at}` }))
+    expect(buttons(html(rows))).toHaveLength(8)
+    expect(html(rows)).toMatch(/要处理 · \d+ 件/)
+    const locked = html([ticket({ kind: 'account_drawdown_stop' })], true)
+    expect(locked).toMatch(/<button[^>]*disabled=""[^>]*>恢复<\/button>/)
+    expect(locked).toContain('先解开顶栏的交易锁')
   })
 })

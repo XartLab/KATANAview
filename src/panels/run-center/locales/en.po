@@ -717,6 +717,10 @@ msgstr "Not one of the allowed options"
 msgid "不平仓；止损、止盈、只减仓的单，和看不准是不是在护仓位的条件单都不撤、不改数量。仓位要另外去平"
 msgstr "Close positions. Stops, take profits, reduce-only orders and conditional orders that might protect a position are not canceled or resized. Close positions separately"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "不用点，引擎确认恢复后自己关：{todo}"
+msgstr "Nothing to click; the engine closes this once it confirms recovery: {todo}"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "不知道"
 msgstr "Unknown"
@@ -817,6 +821,10 @@ msgstr "Exchange: {0}"
 #: src/panels/run-center/EstopReport.tsx
 msgid "交易所单号"
 msgstr "Exchange order ID"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "交易所处理好了…"
+msgstr "Done at the exchange…"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "交易所核对"
@@ -1005,6 +1013,10 @@ msgstr "You stopped this run"
 msgid "例：核对仓位"
 msgstr "e.g. checking positions"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "例外单读不到"
+msgstr "Exception tickets unreadable"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "保存"
 msgstr "Save"
@@ -1097,6 +1109,10 @@ msgstr "Stop line (%)"
 msgid "停止记号"
 msgstr "Stop marker"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "先到交易所处理：{todo}"
+msgstr "First handle it at the exchange: {todo}"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "先到交易所的网页或 App 看挂单和仓位，那里不经过本机服务。本机服务连上后，再看这几张表："
 msgstr "First check open orders and positions on the exchange website or app; that does not go through the local service. Once the local service is back, check these panels:"
@@ -1106,6 +1122,7 @@ msgid "先在 Telegram 里给这个机器人发一句话，再点下面的按钮
 msgstr "Send the bot a message in Telegram first, then press the button below."
 
 #: src/panels/run-center/EngineLocks.tsx
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "先解开顶栏的交易锁"
 msgstr "Unlock the trading lock in the top bar first"
 
@@ -1134,6 +1151,10 @@ msgstr "All"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部停止"
 msgstr "Stop all"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "全部市场"
+msgstr "All markets"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "全部恢复"
@@ -1460,6 +1481,10 @@ msgstr "Escalation"
 msgid "单号"
 msgstr "Order ID"
 
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "单子的内容变了，没有发送。关掉后看最新的再确认。"
+msgstr "The ticket changed, so nothing was sent. Close this, read the latest and confirm again."
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "单笔上限 {perOrder} · 仓位上限 {position}"
 msgstr "Per order {perOrder} · Position {position}"
@@ -1516,6 +1541,7 @@ msgstr "Reason: {0}"
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "原因（可不填）"
 msgstr "Reason (optional)"
 
@@ -1616,6 +1642,7 @@ msgstr "Quote was {age} ms old when priced"
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -1970,6 +1997,10 @@ msgid "回撤线锁着：恢复后仍只许减仓，要加仓先解锁。"
 msgstr "The drawdown lock is on: after resuming it is still reduce-only. Unlock it before adding to the position."
 
 #: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：例外单读不到，有没有停着不知道"
+msgstr "Drawdown gate: exception tickets unreadable, so whether a stop is raised is unknown"
+
+#: src/panels/run-center/DrawdownGate.tsx
 msgid "回撤闸：已停止加仓（减仓和止损照常）"
 msgstr "Drawdown gate: adding positions is stopped (reducing and stops still work)"
 
@@ -2119,6 +2150,14 @@ msgstr "Enter an amount, or choose “None”"
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "填好后实例停在暂停，点「恢复」才开始下单。"
 msgstr "Once set, the instance stays paused; it sends orders only after you press Resume."
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "处理…"
+msgstr "Resolve…"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "处理例外单"
+msgstr "Resolve exception ticket"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
@@ -2379,6 +2418,10 @@ msgstr "Saved. A test message was sent; check that it arrived."
 #: src/panels/run-center/task-runs-model.ts
 msgid "已停"
 msgstr "Stopped"
+
+#: src/panels/run-center/DrawdownStops.tsx
+msgid "已停，去要处理里恢复"
+msgstr "Stopped — restore it under “Needs attention”"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -2801,6 +2844,7 @@ msgid "引擎没有报回撤闸状态，不能确认有没有闸。"
 msgstr "The engine reports no drawdown gate status, so whether there is a gate is unknown."
 
 #: src/panels/run-center/DrawdownGateSettings.tsx
+#: src/panels/run-center/ExceptionFacts.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
@@ -2945,6 +2989,10 @@ msgstr "The execution venue does not match {symbol}. Select another instrument."
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "当前回撤"
 msgstr "Drawdown"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "当前回撤 {drawdown} · 停止线 {stop} · 下一条停止线 {next}"
+msgstr "Drawdown {drawdown} · stop line {stop} · next stop line {next}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。"
@@ -3111,6 +3159,7 @@ msgstr "Total"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
+#: src/panels/run-center/use-exception-resolve.tsx
 msgid "恢复"
 msgstr "Resume"
 
@@ -3394,6 +3443,10 @@ msgstr "By status"
 msgid "挑参数用的"
 msgstr "Used to pick parameters"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "挡住开仓"
+msgstr "Blocking new entries"
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
 msgstr "Adopt: these positions are recorded under the strategy, which may close them afterwards."
@@ -3672,6 +3725,10 @@ msgstr "Log toolbar"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "日志更多操作"
 msgstr "More log actions"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "日终账户回撤闸"
+msgstr "End-of-day account drawdown gate"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
@@ -4560,6 +4617,10 @@ msgstr "Now"
 msgid "现在是锁着的"
 msgstr "Locked now"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "现在有哪些单子挡着开仓不知道。"
+msgstr "It is unknown which tickets are blocking new entries."
+
 #: src/panels/run-center/run-center-model.ts
 msgid "现在连亏 {losses} 笔"
 msgstr "Current losing streak: {losses}"
@@ -4711,9 +4772,21 @@ msgstr "Confirm"
 msgid "确认全部已升级的提醒"
 msgstr "Acknowledge all escalated alerts"
 
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "确认关掉这张例外单"
+msgstr "Confirm closing this exception ticket"
+
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "确认关闭引擎进程"
 msgstr "Confirm shutting down the engine process"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "确认处理"
+msgstr "Confirm resolve"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "确认恢复"
+msgstr "Confirm restore"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "确认接管"
@@ -4748,6 +4821,10 @@ msgstr "Confirm release"
 #: src/panels/run-center/EngineLocks.tsx
 msgid "确认解除引擎的这把锁"
 msgstr "Confirm releasing this engine lock"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "确认解除这个账户的回撤停止"
+msgstr "Confirm releasing this account's drawdown stop"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "确认账户、品种和参数"
@@ -5015,6 +5092,10 @@ msgstr "rejected {0}"
 msgid "被拒的下单"
 msgstr "Rejected orders"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "要做：{todo}"
+msgstr "To do: {todo}"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "要勾选或不勾"
 msgstr "Must be on or off"
@@ -5239,6 +5320,10 @@ msgstr "Notice"
 msgid "请选择策略实例"
 msgstr "Select a strategy instance"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "读不到"
+msgstr "unreadable"
+
 #. placeholder {0}: result.message
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
@@ -5247,6 +5332,10 @@ msgstr "Cannot read the engine's strategy list: {0}. Check that the engine is st
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "读不到新的记录：{error}"
 msgstr "Cannot read new history: {error}"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "读不到是哪个市场"
+msgstr "market unreadable"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "读不到运行记录：{error}"
@@ -5270,6 +5359,10 @@ msgstr "Account {account}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on account {account}."
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "账户回撤停止"
+msgstr "Account drawdown stop"
 
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"

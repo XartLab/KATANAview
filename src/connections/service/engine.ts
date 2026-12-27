@@ -27,6 +27,7 @@ import {
   type EngineInstanceResult,
   type EngineLimitGap,
   type EngineLockRelease,
+  type EngineExceptionResolve,
   type EngineDrawdownGateInput,
   type EngineDrawdownGateResult,
   type EngineSetParamsResult,
@@ -74,6 +75,7 @@ export type EngineStore = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
   /** 解锁一把锁（token 是人看到的那一版）。回执的原话原样带回。 */
   release(input: EngineLockRelease): Promise<EngineStopResult>
+  resolve(input: EngineExceptionResolve): Promise<EngineStopResult>
   /** 改账户回撤闸；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
   setDrawdownGate(input: EngineDrawdownGateInput): Promise<EngineDrawdownGateResult>
   /** 回答认不出来源的仓（k-atana #3848）；positions 是用户看到的那一份。 */
@@ -333,6 +335,19 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         if ((body as { error?: unknown } | null)?.error === 'trading_locked')
           return { ok: false, message: t`先解开顶栏的交易锁` }
         return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async resolve(input) {
+      try {
+        const [body] = await request(link, 'engine.exception.resolve', input)
+        if ((body as { error?: unknown } | null)?.error === 'trading_locked')
+          return { ok: false, message: t`先解开顶栏的交易锁` }
+        const result = asStopResult(body)
+        // 关掉后引擎说放开了什么，原样给界面。
+        const said = (body as { message?: unknown } | null)?.message
+        return result.ok && typeof said === 'string' ? { ok: true, message: said } : result
       } catch (error) {
         return failure(error)
       }

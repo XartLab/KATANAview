@@ -58,6 +58,8 @@ import { RunTimeline } from './timeline/RunTimeline'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
 import { DrawdownGateSettings } from './DrawdownGateSettings'
+import { DrawdownStops } from './DrawdownStops'
+import { isQueueUnreadable } from './ExceptionFacts'
 import { EngineLocks } from './EngineLocks'
 import { DrawdownRulers } from './risk/DrawdownRulers'
 import { StaleSnapshot } from './StaleSnapshot'
@@ -303,9 +305,24 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
       </header>
-      {snapshot && <AttentionList snapshot={snapshot} store={store} current={engineCurrent} onSelect={showInstance} />}
+      {snapshot && (
+        <AttentionList
+          snapshot={snapshot}
+          store={store}
+          current={engineCurrent}
+          locked={locked}
+          onSelect={showInstance}
+        />
+      )}
       <StopLine state={state.stop} />
-      {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
+      {snapshot && (
+        <DrawdownGate
+          gate={snapshot.engine.drawdownGate}
+          current={engineCurrent}
+          ticketsUnreadable={snapshot.engine.exceptions?.some(isQueueUnreadable)}
+        />
+      )}
+      {snapshot && <DrawdownStops exceptions={snapshot.engine.exceptions} current={engineCurrent} />}
       {snapshot && (
         <DrawdownGateSettings
           gate={snapshot.engine.drawdownGate}

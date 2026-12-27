@@ -60,6 +60,15 @@ describe('账户回撤线设置', () => {
     )
   })
 
+  it('例外单读不到时不说闸是正常的；已停照样说已停', () => {
+    const shown = (status: 'ok' | 'stopped') =>
+      html(<DrawdownGate current ticketsUnreadable gate={{ ...gate, status }} />)
+    expect(shown('ok')).toContain('例外单读不到，有没有停着不知道')
+    expect(shown('ok')).not.toContain('回撤闸：正常')
+    expect(shown('ok')).toContain('is-warn')
+    expect(shown('stopped')).toContain('已停止加仓')
+  })
+
   it('每种原因各说各的；模式和缺权益不叫人改配置', () => {
     for (const reason of ['执行模式 replay 没有实时回撤闸', '没拿到账户总权益: 网关停报, 或 uta 版本不带 totalEq']) {
       for (const settable of [true, false]) expect(gateReasonHint(reason, settable)).not.toContain('katana.toml')
