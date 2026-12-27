@@ -222,7 +222,11 @@ export function createMonitor(
 
   const instanceKey = (id: string) => `instance:${id}`
 
+  /** 这条连接的头一帧的接收时刻；还没收到是 null。 */
+  let firstFrameAt: number | null = null
+
   const refreshEngine = () => {
+    if (view?.link !== 'connected' || !view.snapshot) firstFrameAt = null
     if (!view || view.link === 'off') {
       health.forget('engine')
       return
@@ -240,15 +244,23 @@ export function createMonitor(
     const snapshot = view.snapshot
     if (!snapshot || !fresh) return
     health.beat('engine')
-    observeInstances(snapshot)
+    firstFrameAt ??= view.receivedAt
+    // 节点退出前的最后一帧（engine.state stopped 而没有 halted）把实例都报成停了，没人停它们：不记实例状态，
+    // 引擎走了由断线那一条说。面板发停止的有 halted，照记。
+    if (snapshot.engine.state === 'stopped' && !snapshot.engine.halted) return
+    observeInstances(snapshot, view.receivedAt === firstFrameAt)
   }
 
-  const observeInstances = (snapshot: EngineSnapshot) => {
+  const observeInstances = (snapshot: EngineSnapshot, starting: boolean) => {
     const ids = new Set<string>()
     const syncs = new Map(checkSync(snapshot).map((item) => [item.instanceId, item]))
     for (const instance of snapshot.instances) {
       const id = instanceKey(instance.id)
       ids.add(id)
+      // 节点起来的头一帧，策略还没开跑（全是 READY）就被报成 stopped：这一帧不算数。下一帧还是这样就是没起来，照记。
+      const rows = snapshot.strategies.filter((strategy) => belongsTo(instance, strategy))
+      if (starting && instance.state === 'stopped' && rows.length > 0 && rows.every((row) => row.state === 'READY'))
+        continue
       // 回撤线锁着（引擎只许减仓，实例状态不变）按「风控暂停」记：健康组件报停、发 instance.riskPaused。
       const tripped = instance.drawdown?.tripped && instance.state !== 'error' && instance.state !== 'stopped'
       const shown = tripped ? 'risk_paused' : instance.state

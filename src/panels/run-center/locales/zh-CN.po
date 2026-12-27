@@ -421,6 +421,10 @@ msgid "{instrumentId}：开仓时间不明，算不出何时平"
 msgstr "{instrumentId}：开仓时间不明，算不出何时平"
 
 #: src/panels/run-center/run-center-model.ts
+msgid "{instrumentId}：没挂场上保护止损，{reason}"
+msgstr "{instrumentId}：没挂场上保护止损，{reason}"
+
+#: src/panels/run-center/run-center-model.ts
 msgid "{instrumentId}：没设最长持仓时间"
 msgstr "{instrumentId}：没设最长持仓时间"
 

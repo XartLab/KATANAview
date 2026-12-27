@@ -117,6 +117,7 @@ export type FakeInstance = {
   consecutive_losses?: number
   take_profit_supported?: boolean
   holdings?: { instrument_id: string; max_hold_until: number | null; take_profit_done: number }[]
+  no_stop?: { instrument_id: string; reason: string }[]
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
 

@@ -639,6 +639,16 @@ const instanceSchema = z
       .max(100)
       .optional()
       .catch(undefined),
+    // 有仓却没挂场上保护止损的品种和原因（原样显示）。自带止损的计划策略、引擎不给挂兜底止损的策略不列，
+    // 自有账确认不归本策略的仓也不列：空数组不等于账户里每个仓都有止损。旧引擎不带。
+    no_stop: z
+      .array(
+        z
+          .object({ instrument_id: name, reason: z.string() })
+          .transform((n) => ({ instrumentId: n.instrument_id, reason: n.reason })),
+      )
+      .optional()
+      .catch(undefined),
     limits_pending: z
       .record(name, z.object({ value: exitValue.unwrap(), confirmable_at: name, expires_at: name }))
       .optional()
@@ -673,6 +683,7 @@ const instanceSchema = z
     ...(i.consecutive_losses !== undefined ? { consecutiveLosses: i.consecutive_losses } : {}),
     ...(i.take_profit_supported !== undefined ? { takeProfitSupported: i.take_profit_supported } : {}),
     ...(i.holdings ? { holdings: i.holdings } : {}),
+    ...(i.no_stop ? { noStop: i.no_stop } : {}),
     ...(i.unrealized !== undefined ? { unrealized: i.unrealized, priceTs: i.price_ts ?? null } : {}),
     ...(i.note ? { note: i.note } : {}),
     ...(i.drawdown !== undefined ? { drawdown: i.drawdown } : {}),

@@ -353,6 +353,16 @@ describe('出场设置', () => {
     expect(form).toContain('这个策略不支持分批止盈')
     expect(form).not.toContain('第 1 档盈利')
   })
+
+  it('没挂保护止损的品种照引擎原因写；空数组和旧引擎什么都不写', () => {
+    const reason = '持仓里没有本策略委托号成交的数量'
+    const line = `BTC-USDT-SWAP.OKX：没挂场上保护止损，${reason}`
+    const row = instance({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason }] })
+    expect(status(row, strategy())).toContain(line)
+    for (const quiet of [instance({ noStop: [] }), instance()]) {
+      expect(status(quiet, strategy())).not.toContain('止损')
+    }
+  })
 })
 
 describe('启动时的回撤线', () => {
