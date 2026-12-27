@@ -26,6 +26,21 @@ import { CodeEditor } from './CodeEditor'
 import { diagnosticRange, lineColumn } from './editor-model'
 import '../../styles/editor.css'
 
+function readDraft(key: string) {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    if (
+      typeof draft?.script === 'string' &&
+      typeof draft.previous === 'string' &&
+      draft.script.length <= MAX_SCRIPT_CHARS
+    )
+      return { script: String(draft.script), previous: String(draft.previous) }
+  } catch {
+    // 禁用会话存储时仍可编辑、保存到库和导出。
+  }
+  return null
+}
+
 export function EditorBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
@@ -207,13 +222,23 @@ function Document({
   const connect = useCallback((editor: EditorView | null) => {
     view.current = editor
   }, [])
-  const [text, setText] = useState(file.script)
+  const draftKey = `katana.draft.${ctx.instance.id}.${file.id}`
+  const [draft] = useState(() => readDraft(draftKey))
+  const [text, setText] = useState(draft?.script ?? file.script)
   const [note, setNote] = useState('')
   const [renaming, setRenaming] = useState<{ name: string; symbol?: number } | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [check, setCheck] = useState<{ source: string; result: PineResult } | null>(null)
-  const saved = useRef(file.script)
-  const latest = useRef(file.script)
+  const saved = useRef(draft?.previous ?? file.script)
+  const latest = useRef(text)
+  const keepDraft = useCallback(() => {
+    try {
+      if (saved.current === latest.current) sessionStorage.removeItem(draftKey)
+      else sessionStorage.setItem(draftKey, JSON.stringify({ previous: saved.current, script: latest.current }))
+    } catch {
+      setNote(t`保存失败，请检查浏览器存储空间`)
+    }
+  }, [draftKey, t])
   useEffect(() => registerScriptDraft(file.id, () => latest.current), [file.id])
   useEffect(() => {
     if (file.script === saved.current || latest.current !== saved.current || !view.current) return
@@ -243,6 +268,7 @@ function Document({
         }
         target.current = result.id ?? target.current
         saved.current = script
+        keepDraft()
       }
       if (target.current !== file.id) {
         dispatch.current({ type: 'set', key: 'file', value: target.current })
@@ -254,19 +280,19 @@ function Document({
       writing.current = null
     })
     return writing.current
-  }, [host, file.id])
+  }, [host, file.id, keepDraft])
   useImperativeHandle(pending, () => save, [save])
   const initial = useRef(file)
   useEffect(() => {
     const flush = async () => {
       if (!(await save()) && latest.current !== saved.current) recover({ ...initial.current, script: latest.current })
     }
-    window.addEventListener('pagehide', flush)
+    window.addEventListener('pagehide', keepDraft)
     return () => {
-      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('pagehide', keepDraft)
       flush()
     }
-  }, [save, recover])
+  }, [save, recover, keepDraft])
   useEffect(() => {
     if (text === saved.current) return
     // OpenMarket 编辑器的停笔保存间隔（#940）。
@@ -458,6 +484,7 @@ function Document({
           latest.current = value
           setText(value)
           setNote('')
+          keepDraft()
         }}
         onRun={() => void run()}
         onSave={save}
