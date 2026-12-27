@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
-import {
-  addDecimal,
-  compareDecimal,
-  drawdownReached,
-  isWatchedState,
-  multiplyDecimal,
-  subtractDecimal,
-  type EngineBudgetState,
-} from '@katanaview/market/wire/engine-budget'
-import { effectiveState, isAtVenue, isWorking, quoteCurrencyOf } from '../run-center-model'
+import { addDecimal, compareDecimal, multiplyDecimal, subtractDecimal } from '@katanaview/market/wire/engine-amount'
+import { isAtVenue, isWorking, quoteCurrencyOf } from '../run-center-model'
 
 // 每个实例离回撤线还有多远。回撤和线都用引擎（实例锁）或本机服务（面板额度）给的数，这里不重算盈亏。
 // 只有「价格再走多少会碰线」是界面算的：剩余金额 ÷ 净名义价值，所有持仓按同一个涨跌幅、不含手续费和资金费。
@@ -18,8 +10,6 @@ import { effectiveState, isAtVenue, isWorking, quoteCurrencyOf } from '../run-ce
 const PRICE_MAX_AGE_MS = 90_000
 
 export type RulerLine = {
-  /** 谁在守这条线：引擎的实例回撤线，或面板设的额度。 */
-  by: 'engine' | 'panel'
   stop: string
   used: string
   /** 还能再亏多少；碰线后是 0。 */
@@ -39,31 +29,21 @@ export type RulerLeg = {
 
 /** 有线，但眼下的数不能当准：是哪一样缺了。 */
 export type RulerBlind =
-  /** 引擎还没报账户 / 存档读不出来：不知道本机服务的线设在哪。 */
-  | { kind: 'account' | 'archive' }
   /** 最旧的价过了多久没更新，毫秒。 */
   | { kind: 'stale'; age: number }
   /** 这几个品种没有价格，或不知道价是几点的。 */
   | { kind: 'unpriced' | 'untimed'; symbols: string[] }
   /** 这条线用了多少没有数；why 是引擎的原话。 */
-  | { kind: 'line'; by: RulerLine['by']; why: string | null }
+  | { kind: 'line'; why: string | null }
 
 export type DrawdownRuler = {
   id: string
-  /** tripped 已碰线停着；unknown 有线但量不出；no-line 没设线；not-given 老引擎不报、面板也没设。 */
+  /** tripped 已碰线（引擎只许减仓）；unknown 有线但量不出；no-line 没有回撤线；not-given 引擎版本旧，不支持回撤线。 */
   state: 'line' | 'tripped' | 'unknown' | 'no-line' | 'not-given'
-  /** 已碰线时是谁停的。 */
-  trippedBy: RulerLine['by'] | null
-  /** 引擎报它真停住了。叫停的指令被拒、还没回时是 false：它还在交易。 */
-  halted: boolean
-  /** 服务眼下看着它的回撤线、碰线就叫停（在交易的、状态不认识的）；别的状态下单不了。 */
-  watched: boolean
   /** 已碰线或量不出时，引擎的原话。 */
   why: string | null
   line: RulerLine | null
-  /** 引擎和面板都设了线时，后到的那条。 */
-  other: RulerLine | null
-  /** 算不准的原因，要紧的在前；空的才能把 line 当结论（两条线里有一条算不准，另一条也不能单独作数）。 */
+  /** 算不准的原因，要紧的在前；空的才能把 line 当结论（算不准时不能当结论）。 */
   blind: RulerBlind[]
   legs: RulerLeg[]
   /** 最旧那条仓位的价过期了多久，毫秒；都新鲜是 null。 */
@@ -76,17 +56,11 @@ export type DrawdownRuler = {
   breachPct: number | null
   /** 只剩多头，价格跌到 0 也亏不到线。 */
   unreachable: boolean
-  /** 面板这条线暂时没量全的品种。 */
-  unpriced: string[]
   /** 策略不挂止损单。老引擎不说是 undefined。 */
   placesStop: boolean | undefined
 }
 
-/** 本机服务那份记录眼下是哪种不知道；知道是 null。 */
-const unknownOf = (budget: EngineBudgetState | undefined): 'account' | 'archive' | null => budget?.unknown ?? null
-
-const lineOf = (by: RulerLine['by'], stop: string, used: string, currency: string | null): RulerLine => ({
-  by,
+const lineOf = (stop: string, used: string, currency: string | null): RulerLine => ({
   stop,
   used,
   remaining: compareDecimal(used, stop) >= 0 ? '0' : subtractDecimal(stop, used),
@@ -102,11 +76,8 @@ export function engineUsed(drawdown: NonNullable<EngineInstance['drawdown']>): s
 
 function engineLine(drawdown: EngineInstance['drawdown']): RulerLine | null {
   const used = drawdown ? engineUsed(drawdown) : null
-  return drawdown?.stop && used !== null ? lineOf('engine', drawdown.stop, used, drawdown.currency) : null
+  return drawdown?.stop && used !== null ? lineOf(drawdown.stop, used, drawdown.currency) : null
 }
-
-const panelLine = (budget: EngineBudgetState | undefined): RulerLine | null =>
-  budget?.budget && budget.drawdown !== null ? lineOf('panel', budget.budget.drawdownStop, budget.drawdown, null) : null
 
 /** 持仓的现值：成本加减引擎给的浮盈。币本位、计价币不同的不能直接相加，返回 null。 */
 function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | null, now: number) {
@@ -171,44 +142,26 @@ function positionsOf(snapshot: EngineSnapshot, id: string, currency: string | nu
   return { legs, exposure, exact, staleFor }
 }
 
-function blindOf(
-  snapshot: EngineSnapshot,
-  row: EngineInstance,
-  budget: EngineBudgetState | undefined,
-  staleFor: number | null,
-): RulerBlind[] {
+function blindOf(snapshot: EngineSnapshot, row: EngineInstance, staleFor: number | null): RulerBlind[] {
   const out: RulerBlind[] = []
-  const unknown = unknownOf(budget)
-  if (unknown) out.push({ kind: unknown })
   if (staleFor !== null) out.push({ kind: 'stale', age: staleFor })
   const held = snapshot.positions.filter((item) => item.strategyId === row.id && Number(item.quantity) !== 0)
   const priceless = held.filter((item) => item.unrealizedPnl === null).map((item) => item.instrumentId)
-  const unpriced = [...new Set([...priceless, ...(budget?.unpriced ?? [])])]
+  const unpriced = [...new Set(priceless)]
   if (unpriced.length > 0) out.push({ kind: 'unpriced', symbols: unpriced })
   const untimed = held.filter((item) => item.unrealizedPnl !== null && item.priceTs == null)
   if (untimed.length > 0) out.push({ kind: 'untimed', symbols: untimed.map((item) => item.instrumentId) })
   const { drawdown } = row
   if (drawdown && (drawdown.stop !== null || drawdown.reason) && !engineLine(drawdown))
-    out.push({ kind: 'line', by: 'engine', why: drawdown.reason })
-  if (budget?.budget && budget.drawdown === null) out.push({ kind: 'line', by: 'panel', why: null })
+    out.push({ kind: 'line', why: drawdown.reason })
   return out
 }
 
-export function rulerOf(
-  snapshot: EngineSnapshot,
-  row: EngineInstance,
-  budget: EngineBudgetState | undefined,
-  now: number,
-): DrawdownRuler {
-  const [line = null, other = null] = [engineLine(row.drawdown), panelLine(budget)]
-    .filter((item) => item !== null)
-    .sort((a, b) => compareDecimal(a.remaining, b.remaining))
-  const hasLine = !!budget?.budget || unknownOf(budget) !== null || (row.drawdown?.stop ?? null) !== null
-  // 已碰线只有这一个判断：引擎或面板记了碰线，或者回撤已经不小于线（不看有没有暂停记录）。
-  const tripped =
-    !!row.drawdown?.tripped ||
-    !!budget?.riskPaused ||
-    [line, other].some((item) => item && drawdownReached(item.used, item.stop))
+export function rulerOf(snapshot: EngineSnapshot, row: EngineInstance, now: number): DrawdownRuler {
+  const line = engineLine(row.drawdown)
+  const hasLine = (row.drawdown?.stop ?? null) !== null
+  // 引擎说碰过线，或它报的数已经到线（停手的回报还没来）。
+  const tripped = !!row.drawdown?.tripped || (!!line && compareDecimal(line.used, line.stop) >= 0)
   const state = tripped
     ? 'tripped'
     : line
@@ -219,7 +172,7 @@ export function rulerOf(
           ? 'not-given'
           : 'no-line'
   const { legs, exposure, exact, staleFor } = positionsOf(snapshot, row.id, line?.currency ?? null, now)
-  const blind = state === 'line' || state === 'unknown' ? blindOf(snapshot, row, budget, staleFor) : []
+  const blind = state === 'line' || state === 'unknown' ? blindOf(snapshot, row, staleFor) : []
   const raw =
     state === 'line' && blind.length === 0 && line && exposure ? (-Number(line.remaining) / exposure) * 100 : null
   const unreachable = raw !== null && raw < -100
@@ -227,12 +180,8 @@ export function rulerOf(
   return {
     id: row.id,
     state,
-    trippedBy: row.drawdown?.tripped ? 'engine' : budget?.riskPaused ? 'panel' : null,
-    watched: isWatchedState(row.state),
-    halted: ['paused', 'risk_paused', 'stopped'].includes(effectiveState(row, budget)),
     why: row.drawdown?.reason ?? null,
     line,
-    other,
     blind,
     legs,
     staleFor,
@@ -240,7 +189,6 @@ export function rulerOf(
     exposureExact: exact,
     breachPct: unreachable ? null : raw,
     unreachable,
-    unpriced: budget?.budget ? budget.unpriced : [],
     placesStop: strategy?.placesStop,
   }
 }
@@ -251,14 +199,10 @@ const rankOf = (row: DrawdownRuler) =>
   row.state === 'line' && (row.exposure === null || row.blind.length > 0) ? RANK.unknown : RANK[row.state]
 
 /** 先碰线的在前：已碰线、按还要走多少、空仓的按剩余比例，然后是量不出的和没设线的。停掉又空仓的不列。 */
-export function drawdownRulers(
-  snapshot: EngineSnapshot,
-  budgets: Readonly<Record<string, EngineBudgetState>>,
-  now: number,
-): DrawdownRuler[] {
+export function drawdownRulers(snapshot: EngineSnapshot, now: number): DrawdownRuler[] {
   const left = ({ line }: DrawdownRuler) => (line ? Number(line.remaining) / Number(line.stop) : 1)
   return snapshot.instances
-    .map((row) => ({ row, ruler: rulerOf(snapshot, row, budgets[row.id], now) }))
+    .map((row) => ({ row, ruler: rulerOf(snapshot, row, now) }))
     .filter(({ row, ruler }) => row.state !== 'stopped' || ruler.legs.length > 0)
     .map(({ ruler }) => ruler)
     .sort(
@@ -282,9 +226,9 @@ export function usedAfterText({ line, exposureExact }: DrawdownRuler, movePct: n
 /** 同上，给画图用的浮点数。 */
 export const usedAfter = (row: DrawdownRuler, movePct: number): number => Number(usedAfterText(row, movePct))
 
-/** 假设涨跌后到线了没有：跟服务叫停实例用同一个判断。 */
+/** 假设涨跌后到线了没有（只用于滑杆上的假设；真的碰没碰线看引擎的 tripped）。 */
 export const reachesAfter = (row: DrawdownRuler, movePct: number): boolean =>
-  !!row.line && drawdownReached(usedAfterText(row, movePct), row.line.stop)
+  !!row.line && compareDecimal(usedAfterText(row, movePct), row.line.stop) >= 0
 
 /** 回撤要到 used，所有持仓得一起涨跌百分之几；没有敞口是 null。多头最多跌 100%。 */
 export function moveFor({ line, exposure }: DrawdownRuler, used: number): number | null {
@@ -300,7 +244,3 @@ export const hitsAt = (rulers: readonly DrawdownRuler[], movePct: number): strin
         row.state === 'line' && row.blind.length === 0 && !!row.exposure && !!row.line && reachesAfter(row, movePct),
     )
     .map((row) => row.id)
-
-/** 碰了线、叫它暂停了，引擎还没停下：它仍可能下单。引擎自己锁了只许减仓的不算。 */
-export const runsPastLine = (row: DrawdownRuler): boolean =>
-  row.state === 'tripped' && row.trippedBy !== 'engine' && row.watched && !row.halted

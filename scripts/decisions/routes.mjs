@@ -208,7 +208,7 @@ export const routes = [
     docs: [`${trading}/engines.md`],
     tests: [
       'packages/service/src/engines/nautilus-bridge-attach.test.ts',
-      'packages/service/src/engines/nautilus-bridge-budgets.test.ts',
+      'packages/service/src/engines/nautilus-bridge-lock.test.ts',
       'packages/execution/src/engine-gateway.test.ts',
       'packages/service/src/research/optimize.test.ts',
     ],

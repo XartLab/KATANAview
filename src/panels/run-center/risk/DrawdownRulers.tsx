@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
 import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useId, useState } from 'react'
@@ -8,13 +7,12 @@ import { formatTimeOrDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { Slider } from '../../../ui/Slider'
-import { blindTexts, lineEffect, lineOwner, usedPct } from '../watch-model'
+import { blindTexts, usedPct } from '../watch-model'
 import {
   drawdownRulers,
   hitsAt,
   moveFor,
   reachesAfter,
-  runsPastLine,
   usedAfter,
   type DrawdownRuler,
   type RulerLine,
@@ -34,7 +32,6 @@ const signed = (value: number) => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
  */
 export function DrawdownRulers({
   snapshot,
-  budgets,
   current,
   now,
   selected,
@@ -42,7 +39,6 @@ export function DrawdownRulers({
   initialMove = 0,
 }: {
   snapshot: EngineSnapshot
-  budgets: Readonly<Record<string, EngineBudgetState>>
   /** 快照是不是眼下的；不是就写明，不说「最先碰线」。 */
   current: boolean
   now: number
@@ -56,7 +52,7 @@ export function DrawdownRulers({
   const [move, setMove] = useState(initialMove)
   const [open, setOpen] = useState(readRulerOpen)
   const body = useId()
-  const rulers = drawdownRulers(snapshot, budgets, now)
+  const rulers = drawdownRulers(snapshot, now)
   if (rulers.length === 0) return null
   const lined = rulers.filter((row) => row.state !== 'no-line' && row.state !== 'not-given')
   const names = (state: DrawdownRuler['state']) =>
@@ -68,10 +64,6 @@ export function DrawdownRulers({
   const silent = names('not-given')
   const hit = lined
     .filter((row) => row.state === 'tripped')
-    .map((row) => row.id)
-    .join(t`、`)
-  const loose = lined
-    .filter(runsPastLine)
     .map((row) => row.id)
     .join(t`、`)
   // 有持仓却没设线：风险不比有线的轻，收起时也点名。
@@ -102,9 +94,10 @@ export function DrawdownRulers({
         <p className="kc-ruler-near">
           <span className="kc-ruler-tag">{t`离回撤线`}</span>
           {!current && <span>{t`数据旧了，最后一帧：`}</span>}
-          {lined.length === 0 && <span>{t`${rulers.length} 个策略没设回撤线`}</span>}
+          {lined.length === 0 && (
+            <span>{silent && !unset ? t`引擎版本旧，不支持回撤线` : t`${rulers.length} 个策略没有回撤线`}</span>
+          )}
           {hit && <span className="kc-ruler-hit">{t`${hit} 已经碰线`}</span>}
-          {loose && <span className="kc-ruler-hit">{t`${loose} 还没停下，仍可能下单`}</span>}
           {near?.line ? (
             <span>
               {current
@@ -114,7 +107,7 @@ export function DrawdownRulers({
           ) : !hit && !unsure && !bare && lined.length > 0 ? (
             <span>{t`没有会碰线的持仓`}</span>
           ) : null}
-          {bare && <span className="kc-ruler-unsure">{t`没设线：${bare}`}</span>}
+          {bare && <span className="kc-ruler-unsure">{t`没有回撤线：${bare}`}</span>}
           {unsure && <span className="kc-ruler-unsure">{t`余量算不准：${unsure}`}</span>}
         </p>
         <Button size="sm" aria-expanded={open} aria-controls={body} onClick={toggle}>
@@ -160,8 +153,8 @@ export function DrawdownRulers({
               onSelect={onSelect}
             />
           ))}
-          {unset && <p className="kc-ruler-foot">{t`没设回撤线：${unset}`}</p>}
-          {silent && <p className="kc-ruler-foot">{t`没设回撤线，引擎也没报它自己的：${silent}`}</p>}
+          {unset && <p className="kc-ruler-foot">{t`没有回撤线：${unset}`}</p>}
+          {silent && <p className="kc-ruler-foot">{t`引擎版本旧，不支持回撤线：${silent}`}</p>}
           {movable && (
             <p className="kc-ruler-foot">
               <Trans>碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。</Trans>
@@ -177,9 +170,7 @@ export function DrawdownRulers({
 function BreachText({ row }: { row: DrawdownRuler }) {
   const { t } = useLingui()
   if (row.state === 'tripped') {
-    if (row.trippedBy === 'engine') return t`碰过线，只许减仓，解锁才恢复`
-    if (row.halted) return t`碰过线，已暂停`
-    return row.watched ? t`碰过线，叫它暂停了，引擎还没停下，仍可能下单` : t`碰过线`
+    return t`碰过线，只许减仓，解锁才恢复`
   }
   if (row.blind.length > 0) return t`余量算不准：${blindTexts(row)}`
   if (row.legs.length === 0) return t`空仓，价格怎么走都不碰线`
@@ -220,7 +211,7 @@ function Ruler({
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
-  const { line, other } = row
+  const { line } = row
   const stop = Number(line?.stop ?? 0)
   const used = line ? usedAfter(row, move) : 0
   const sure = row.blind.length === 0
@@ -269,14 +260,11 @@ function Ruler({
       )}
       <details className="kc-ruler-more">
         <summary>{t`怎么算的`}</summary>
-        {[line, other].map(
-          (item) =>
-            item && (
-              <p key={item.by} className="kc-ruler-detail">
-                <LineText line={item} sure={sure} />
-                <span>{t`${lineOwner(item.by)}，${lineEffect(item.by)}`}</span>
-              </p>
-            ),
+        {line && (
+          <p className="kc-ruler-detail">
+            <LineText line={line} sure={sure} />
+            <span>{t`到线后引擎只许减仓`}</span>
+          </p>
         )}
         {row.state !== 'unknown' && row.why && <p className="kc-ruler-detail">{row.why}</p>}
         {row.breachPct !== null && line && (

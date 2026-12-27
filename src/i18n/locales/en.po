@@ -1368,8 +1368,8 @@ msgid "execution.position.resultPending"
 msgstr "{instrument} still has a market order without a final result. Try again once it is filled, rejected or canceled."
 
 #: src/connections/service/engine.ts
-msgid "{items}。先点「额度」（回撤线）「限额」（两项上限）补齐再恢复"
-msgstr "{items}. Fill them in under Budget (drawdown line) and Limit (both caps), then resume."
+msgid "{items}。先点「限额」补齐再恢复"
+msgstr "{items}. Click Limits and fill them in before resuming"
 
 #. placeholder {0}: toast.labels.length
 #: src/shell/alerts/AlertToasts.tsx
@@ -8448,6 +8448,10 @@ msgstr "Recent pushes"
 msgid "最近错误"
 msgstr "Last error"
 
+#: src/connections/service/engine.ts
+msgid "最长持仓分钟数"
+msgstr "Maximum holding minutes"
+
 #. placeholder {0}: card.highest
 #. placeholder {0}: group.maxBoards
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -8620,6 +8624,10 @@ msgstr "Distribution"
 #: src/analysis/view-switch.ts
 msgid "分布柱"
 msgstr "Histogram"
+
+#: src/connections/service/engine.ts
+msgid "分批止盈"
+msgstr "Staged take-profit"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -17039,7 +17047,6 @@ msgid "服务和界面的版本对不上"
 msgstr "Service and app versions do not match"
 
 #: src/connections/connect/connection-state.ts
-#: src/connections/service/engine.ts
 msgid "服务没有说原因"
 msgstr "The service gave no reason"
 
@@ -26260,6 +26267,14 @@ msgstr "Cannot reach the local service ({0})"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.unreachable"
 msgstr "Cannot reach the bridge: make sure it is running on Windows, the address and port are right and the firewall allows it"
+
+#: src/connections/service/engine.ts
+msgid "连亏几笔后暂停"
+msgstr "Pause after consecutive losses"
+
+#: src/connections/service/engine.ts
+msgid "连亏暂停分钟数"
+msgstr "Pause minutes after losses"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
+import type { EngineInstanceRecord } from '@katanaview/market/wire/engine'
 import type { EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
 import { t } from '@lingui/core/macro'
 import { symbolRef } from '../kit/engine-symbol'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { engineUsed, rulerOf, type DrawdownRuler, type RulerBlind, type RulerLine } from './risk/drawdown-ruler'
-import { effectiveState, type InstanceRow } from './run-center-model'
+import { type InstanceRow } from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 
 // 盯着：实例列表里要人处理的排最前，同类按离停手线的远近排。只用引擎和服务给的数
@@ -36,9 +36,9 @@ export type WatchRow = {
 }
 
 /** 启动时要求的限额没落实，实例还可能下单。引擎报它停住了（暂停、停止、等设置）才不算；出错、状态不明都算没停。 */
-export function runsLoose(instance: InstanceRow['instance'], budget: EngineBudgetState | undefined): boolean {
-  if (!budget?.limitsMissing?.length) return false
-  return !['paused', 'risk_paused', 'stopped', 'needs_setup'].includes(effectiveState(instance, budget))
+export function runsLoose(instance: InstanceRow['instance'], record: EngineInstanceRecord | undefined): boolean {
+  if (!record?.limitsMissing?.length) return false
+  return !['paused', 'risk_paused', 'stopped', 'needs_setup'].includes(instance.state)
 }
 
 /** 还剩线的几分之几（0 到 1）；没有线、量不出是 null。 */
@@ -53,13 +53,13 @@ export function leftShare(ruler: DrawdownRuler): number | null {
 export function watchRows(
   rows: readonly InstanceRow[],
   snapshot: EngineSnapshot,
-  budgets: Readonly<Record<string, EngineBudgetState>>,
+  records: Readonly<Record<string, EngineInstanceRecord>>,
   now: number,
 ): WatchRow[] {
   const decorated = rows.map((row, index) => {
     const { instance } = row
-    const state = effectiveState(instance, budgets[instance.id])
-    const ruler = rulerOf(snapshot, instance, budgets[instance.id], now)
+    const { state } = instance
+    const ruler = rulerOf(snapshot, instance, now)
     const feed = snapshot.strategies
       .filter((strategy) => strategy.strategyId === instance.id)
       .flatMap((strategy) => strategy.dataFeeds ?? [])
@@ -67,7 +67,7 @@ export function watchRows(
     // 算不准的不按旧数排远近；数已经到线的（0）照样算。
     const left = leftShare(ruler)
     const share = ruler.blind.length > 0 && left !== 0 ? null : left
-    const loose = runsLoose(instance, budgets[instance.id])
+    const loose = runsLoose(instance, records[instance.id])
     const silentFor = feed && state !== 'stopped' ? feed.waitingFor : null
     const watch: WatchClass = loose
       ? 'limits'
@@ -127,7 +127,7 @@ export function usedPct(line: Pick<RulerLine, 'stop' | 'used'>): number {
   return share >= 100 ? 100 : Math.max(0, Math.floor(share * 10) / 10)
 }
 
-/** 一行里关于停手的那一个结论：最先会让它停手的那条线。两条线分开的数在 drawdownLines。 */
+/** 一行里关于停手的那一个结论。 */
 export type StopGap = {
   /** 还差多少，或者为什么说不出。 */
   text: string
@@ -142,21 +142,17 @@ export function stopGap(ruler: DrawdownRuler, currency: string | null): StopGap 
   const known = (text: string) => ({ text, usedPct: null, hot: false })
   const [cause] = ruler.blind
   const hit = (text: string) => ({ text, usedPct: 100, hot: true })
-  // 引擎报它停住了的，不说它还可能下单。
-  // 只有服务看着的状态（在交易的）才说还可能下单；下不了单的（等设置、出错、已停）只写已碰线。
-  const reached = () =>
-    hit(ruler.halted ? t`已碰回撤线，已暂停` : ruler.watched ? t`已碰回撤线，还没停下，仍可能下单` : t`已碰回撤线`)
+  const reached = () => hit(t`已碰回撤线，只许减仓`)
   const unsure = () => ({ text: t`余量算不准：${cause ? blindText(cause) : t`回撤没有数`}`, usedPct: null, hot: true })
   switch (ruler.state) {
     case 'tripped':
-      if (ruler.trippedBy === 'engine') return hit(t`已碰回撤线，只许减仓`)
       return reached()
     case 'unknown':
       return unsure()
     case 'no-line':
-      return known(t`没设回撤线`)
+      return known(t`没有回撤线`)
     case 'not-given':
-      return known(t`没设回撤线，引擎也没报它自己的`)
+      return known(t`引擎版本旧，不支持回撤线`)
     case 'line': {
       const line = ruler.line!
       // 数已经到线、停手的回报还没来：不写「还差 0」，照引擎眼下报的状态说。
@@ -176,10 +172,6 @@ export function stopGap(ruler: DrawdownRuler, currency: string | null): StopGap 
 /** 为什么算不准，一样一句。 */
 export function blindText(blind: RulerBlind): string {
   switch (blind.kind) {
-    case 'account':
-      return t`等引擎报账户`
-    case 'archive':
-      return t`本机的额度档案读不出来`
     case 'stale': {
       const age = durationText(blind.age)
       return t`价格 ${age}没更新`
@@ -193,8 +185,7 @@ export function blindText(blind: RulerBlind): string {
       return t`不知道 ${names} 的价是几点的`
     }
     case 'line': {
-      const owner = lineOwner(blind.by)
-      return blind.why ? t`${owner}算不出，${blind.why}` : t`${owner}用了多少没有数`
+      return blind.why ? t`回撤线算不出，${blind.why}` : t`回撤线用了多少没有数`
     }
   }
 }
@@ -208,54 +199,20 @@ export function stopGapText(ruler: DrawdownRuler, currency: string | null): stri
   return usedPct !== null && usedPct < 100 ? t`离停手${text}，已用 ${usedPct}%` : text
 }
 
-/** 谁在守这条线。 */
-export const lineOwner = (by: RulerLine['by']): string => (by === 'engine' ? t`引擎的回撤线` : t`本机服务的回撤线`)
-/** 碰了这条线会怎样。 */
-export const lineEffect = (by: RulerLine['by']): string => (by === 'engine' ? t`碰了只许减仓` : t`碰了暂停实例`)
-
-export type OwnedLine = {
-  by: RulerLine['by']
-  text: string
-  /** 有没有这条线；没有就不写碰了会怎样。 */
-  set: boolean
-}
-
-/** 两条线各自的情况：引擎自己守的，和本机服务守的（行上的「回撤线」按钮设的就是后一条）。 */
-export function drawdownLines(
+/** 详情里回撤线那一句。 */
+export function drawdownText(
   instance: InstanceRow['instance'],
-  budget: EngineBudgetState | undefined,
   currency: string | null,
-): OwnedLine[] {
-  const measured = (stop: string, used: string, unit: string | null) => {
-    const [spent, line, pct] = [lineMoney(used), `${lineMoney(stop)}${unit ? ` ${unit}` : ''}`, usedPct({ stop, used })]
-    return t`已用 ${spent} / ${line}（${pct}%）`
-  }
+): { text: string; set: boolean } {
   const { drawdown } = instance
-  const used = drawdown && engineUsed(drawdown)
-  const engine: OwnedLine =
-    drawdown === undefined
-      ? { by: 'engine', text: t`引擎没报`, set: false }
-      : !drawdown || (drawdown.stop === null && !drawdown.reason)
-        ? { by: 'engine', text: t`没设`, set: false }
-        : drawdown.stop === null || used == null
-          ? { by: 'engine', text: drawdown.reason ?? t`算不出`, set: true }
-          : {
-              by: 'engine',
-              text: measured(drawdown.stop, used, drawdown.currency ?? currency),
-              set: true,
-            }
-  const panel: OwnedLine = budget?.unknown
-    ? { by: 'panel', text: blindText({ kind: budget.unknown }), set: false }
-    : !budget?.budget
-      ? { by: 'panel', text: t`没设`, set: false }
-      : budget.drawdown === null
-        ? {
-            by: 'panel',
-            text: t`设在 ${lineMoney(budget.budget.drawdownStop)}，眼下算不出用了多少`,
-            set: true,
-          }
-        : { by: 'panel', text: measured(budget.budget.drawdownStop, budget.drawdown, currency), set: true }
-  return [engine, panel]
+  if (drawdown === undefined) return { text: t`引擎版本旧，不支持回撤线`, set: false }
+  if (!drawdown || (drawdown.stop === null && !drawdown.reason)) return { text: t`没有回撤线`, set: false }
+  const used = engineUsed(drawdown)
+  if (drawdown.stop === null || used == null) return { text: drawdown.reason ?? t`算不出`, set: true }
+  const unit = drawdown.currency ?? currency
+  const line = `${lineMoney(drawdown.stop)}${unit ? ` ${unit}` : ''}`
+  const [spent, pct] = [lineMoney(used), usedPct({ stop: drawdown.stop, used })]
+  return { text: t`已用 ${spent} / ${line}（${pct}%）`, set: true }
 }
 
 /** 悬停一次拒单时让图对准的点：拒单发生的那一刻（落在包含它的 K 线）、品种（换成图表认的写法）和价位；记录没带的就是 null，不猜。 */
