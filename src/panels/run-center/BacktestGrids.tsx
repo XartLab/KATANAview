@@ -128,7 +128,7 @@ export function GridDetail({ doc }: { doc: Obj }) {
             <th>{t`换手`}</th>
             <th>{t`手续费+滑点`}</th>
             <th>{t`资金费（正数是收到）`}</th>
-            {hasCapital && <th>{t`本金`}</th>}
+            {hasCapital && <th>{t`起始本金`}</th>}
             <th>{t`最大回撤`}</th>
             <th>{t`夏普`}</th>
             <th>{t`成交笔数`}</th>

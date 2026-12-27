@@ -3950,10 +3950,6 @@ msgid "本机的额度档案读不出来"
 msgstr "the local budget file cannot be read"
 
 #: src/panels/run-center/BacktestGrids.tsx
-msgid "本金"
-msgstr "Capital"
-
-#: src/panels/run-center/BacktestGrids.tsx
 msgid "本金的 {part}"
 msgstr "{part} of capital"
 
@@ -5417,6 +5413,10 @@ msgstr "Fees"
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "资金费（正数是收到）"
 msgstr "Funding (positive = received)"
+
+#: src/panels/run-center/BacktestGrids.tsx
+msgid "起始本金"
+msgstr "Starting capital"
 
 #. placeholder {0}: run.caps.maxTokens
 #: src/panels/run-center/task-runs-model.ts
