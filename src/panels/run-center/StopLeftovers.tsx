@@ -51,7 +51,8 @@ function Items({
         const trigger = order.triggerPrice ?? order.price
         return (
           <li key={order.clientOrderId}>
-            <span>{t`挂单`}</span> <code>{order.instrumentId}</code> {name} {side} {order.quantity}
+            <span>{t`挂单`}</span> <code>{order.instrumentId}</code> {name} {side}{' '}
+            <HeldSize instruments={instruments} instrumentId={order.instrumentId} quantity={order.quantity} />
             {trigger !== null && <> @ {trigger}</>}
           </li>
         )

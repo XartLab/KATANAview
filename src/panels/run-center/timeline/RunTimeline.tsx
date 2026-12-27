@@ -8,7 +8,16 @@ import {
 } from '@katanaview/market/wire/engine-history'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useContext, useEffect, useState, type PointerEvent } from 'react'
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import {
+  Fragment,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import { symbolRef } from '../../kit/engine-symbol'
 import type { EngineStore } from '../../../connections/service/engine'
 import { formatHourMinute, formatMonthDayMinute, formatTimeOrDateTime } from '../../../time/format'
@@ -17,6 +26,7 @@ import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { PanelHostContext } from '../../kit/host'
 import type { ActionResult } from '../../kit/types'
+import { HeldSize } from '../HeldSize'
 import { decisionText, sideName } from '../run-center-model'
 import type { ActivityEvent } from '../strategy/activity'
 import { bandsOf, blockName, durationText, readingName, summaryOf, ticksOf, type Band } from './timeline-model'
@@ -79,6 +89,8 @@ export function RunTimeline({ store, ...props }: RunTimelineProps & { timeline?:
   const [picked, setSpan] = useState<number | null>(null)
   const [end, setEnd] = useState<number | null>(null)
   const { loaded: raw, error } = useEngineHistory(store, picked ?? DAY, end)
+  // 运行记录里的仓位是引擎单位，折算要用眼下快照里的合约乘数。
+  const instruments = useSyncExternalStore(store.subscribe, store.get, store.get).view?.snapshot?.instruments
   const span = picked ?? (raw && end === null ? fitSpan(raw) : DAY)
   const loaded = raw && picked === null ? { ...raw, from: Math.max(raw.from, raw.to - span) } : raw
   if (!loaded)
@@ -87,7 +99,7 @@ export function RunTimeline({ store, ...props }: RunTimelineProps & { timeline?:
         {error ? t`读不到运行记录：${error}` : t`正在读运行记录…`}
       </p>
     )
-  return <TimelineView {...props} {...{ loaded, error, span, setSpan, end, setEnd }} />
+  return <TimelineView {...props} {...{ instruments, loaded, error, span, setSpan, end, setEnd }} />
 }
 
 /** 从有记录的那一刻看起，最短 5 分钟、最长一天。 */
@@ -109,8 +121,11 @@ export function TimelineView({
   linkId,
   locate,
   timeline,
+  instruments = [],
 }: Omit<RunTimelineProps, 'store'> & {
   timeline?: TimelineEvents
+  /** 快照里的品种规格；没有的品种仓位写「张」。 */
+  instruments?: EngineSnapshot['instruments']
   loaded: Pick<Loaded, 'history' | 'from' | 'to'>
   /** 最近一次没问到的原因；上一次的数还留着。 */
   error: string | null
@@ -373,7 +388,7 @@ export function TimelineView({
           {summary.unknown > 0 && <span>{t`各实例合计不知道 ${durationText(summary.unknown)}`}</span>}
         </div>
       )}
-      {current && <Readout band={current} at={cursor} loaded={loaded} />}
+      {current && <Readout band={current} at={cursor} loaded={loaded} instruments={instruments} />}
       {bands.length > 1 && (
         <ul className="kc-tl-others">
           {bands
@@ -421,7 +436,17 @@ export function TimelineView({
 }
 
 /** 竖线那一刻：状态、仓位、权益、最近一次为什么没下单。每个数都写是几点的。 */
-function Readout({ band, at, loaded: { history } }: { band: Band; at: number; loaded: Pick<Loaded, 'history'> }) {
+function Readout({
+  band,
+  at,
+  loaded: { history },
+  instruments,
+}: {
+  band: Band
+  at: number
+  loaded: Pick<Loaded, 'history'>
+  instruments: EngineSnapshot['instruments']
+}) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const row = band.history
@@ -440,7 +465,7 @@ function Readout({ band, at, loaded: { history } }: { band: Band; at: number; lo
   const decision = within(row?.decisions, since)
   const failure = within(row?.errors, since)
   const unknown = t`不知道`
-  const items: [string, string][] = [
+  const items: [string, ReactNode][] = [
     [t`状态`, readingText(reading)],
     [
       t`仓位`,
@@ -448,7 +473,13 @@ function Readout({ band, at, loaded: { history } }: { band: Band; at: number; lo
         ? unknown
         : legs.length === 0
           ? t`空仓`
-          : legs.map((leg) => `${leg.instrumentId} ${sideName(leg.side)} ${leg.quantity}`).join(t`、`),
+          : legs.map((leg, index) => (
+              <Fragment key={`${leg.instrumentId} ${leg.side}`}>
+                {index > 0 && t`、`}
+                {`${leg.instrumentId} ${sideName(leg.side)} `}
+                <HeldSize instruments={instruments} instrumentId={leg.instrumentId} quantity={leg.quantity} />
+              </Fragment>
+            )),
     ],
     [
       t`账户权益`,
