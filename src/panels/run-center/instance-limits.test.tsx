@@ -300,6 +300,17 @@ describe('出场设置', () => {
     expect(form(none)).toContain('aria-label="最长持仓分钟数"')
   })
 
+  it('旧引擎的限额表单不给回撤线；要求过、引擎没有的线才给「不设」', () => {
+    const own = { maxNotional: '1000', maxPositionNotional: '2000', drawdownStop: null }
+    const gaps = [{ field: 'drawdownStop' as const, required: '100', actual: null }]
+    const form = (row: EngineInstance) =>
+      render(<InstanceLimitsForm instance={row} realMoney store={store} gaps={gaps} />)
+    const old = form(instance({ ownLimits: own }))
+    expect(old).not.toContain('aria-label="回撤线"')
+    expect(old).not.toContain('回撤线不设')
+    expect(form(instance({ ownLimits: own, drawdown: null }))).toContain('回撤线不设')
+  })
+
   it('两项一起撤的待生效并成一行', () => {
     const pending = (field: 'maxConsecutiveLosses' | 'lossPauseMinutes') => ({
       field,

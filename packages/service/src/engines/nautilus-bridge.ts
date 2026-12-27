@@ -96,17 +96,17 @@ const detail = (error: { issues: readonly { path: readonly PropertyKey[]; messag
   return first ? `${first.path.map(String).join('.')}: ${first.message}`.slice(0, 300) : 'unknown'
 }
 
-type Caps = Partial<Record<EngineCapField, string | undefined>>
+type Caps = Partial<Record<EngineCapField, string | null | undefined>>
 /**
  * 金额去掉小数末尾的 0 再发：引擎确认放宽时按字符串比现值（k-atana live_limits `_unconfirmed`），
  * 现值在快照里是去过 0 的写法，存进去的也要是同一种写法。
  */
 const wireAmount = (text: string) => (text.includes('.') ? text.replace(/0+$/, '').replace(/\.$/, '') : text)
-const wireCaps = (caps: Caps): Record<string, string> =>
+const wireCaps = (caps: Caps): Record<string, string | null> =>
   Object.fromEntries(
     ENGINE_CAP_FIELDS.flatMap((field) => {
       const value = caps[field]
-      return value === undefined ? [] : [[ENGINE_CAP_WIRE[field], wireAmount(value)]]
+      return value === undefined ? [] : [[ENGINE_CAP_WIRE[field], value === null ? null : wireAmount(value)]]
     }),
   )
 /** 出场设置原样发（null 是撤掉）。 */
@@ -119,8 +119,6 @@ const wireExits = (values: Partial<Record<EngineExitField, string | null | undef
   )
 const wireLimits = (values: EngineLimitValues) => ({ ...wireCaps(values), ...wireExits(values) })
 const wireFields = (fields: readonly EngineLimitField[]) => fields.map((field) => ENGINE_LIMIT_WIRE[field])
-const isCapField = (field: EngineLimitField): field is EngineCapField =>
-  (ENGINE_CAP_FIELDS as readonly string[]).includes(field)
 
 /** unanswered：指令发出去了，没等到回执（超时或断线），引擎可能已经照做。 */
 type CommandResult = EngineStopResult & {
@@ -729,7 +727,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
    */
   const changeDemand = async (
     id: string,
-    fields: readonly EngineCapField[],
+    fields: readonly EngineLimitField[],
     values: CapChange,
     confirmed: boolean,
     run: (onLate: (late: LimitsReply) => void) => Promise<LimitsReply>,
@@ -738,11 +736,11 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     if (changingLimits.has(id))
       return { ok: false, message: 'another change of these limits is still waiting for the engine' }
     const demand = records.demandOf(id)
-    const pick = (keep: (field: EngineCapField) => boolean): CapChange =>
+    const pick = (keep: (field: EngineLimitField) => boolean): CapChange =>
       Object.fromEntries(
         fields.filter((field) => values[field] !== undefined && keep(field)).map((field) => [field, values[field]]),
       )
-    const looser = (field: EngineCapField) => isLooser(values[field] ?? null, demand?.[field] ?? null)
+    const looser = (field: EngineLimitField) => isLooser(field, values[field] ?? null, demand?.[field] ?? null)
     const loosens = fields.filter((field) => values[field] !== undefined && looser(field))
     if (loosens.length > 0 && !confirmed)
       return { ok: false, loosens, message: 'looser than the limits this instance was started with; confirm it' }
@@ -755,8 +753,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       // 等回执的这段时间里实例删了、同名重建了：这是旧实例的回执，不动新的要求。
       if (records.birthOf(id) !== born) return null
       // 成功还带话：放宽的几项要等冷却、再确认一次，现在还是原来的数。
-      const applied = (field: EngineCapField) =>
-        result.ok && (result.message === undefined || !isLooser(values[field] ?? null, own?.[field] ?? null))
+      const applied = (field: EngineLimitField) =>
+        result.ok && (result.message === undefined || !isLooser(field, values[field] ?? null, own?.[field] ?? null))
       const lost = records.settleCaps(id, fields, pick(applied))
       if (!result.ok) return null
       clearTimeout(tightened.get(id))
@@ -1142,6 +1140,10 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           maxNotional: input.maxNotional ?? null,
           maxPositionNotional: input.maxPositionNotional ?? null,
           drawdownStop: input.drawdownStop ?? null,
+          // 出场设置只记要了的
+          ...Object.fromEntries(
+            ENGINE_EXIT_FIELDS.flatMap((field) => (input[field] === undefined ? [] : [[field, input[field]]])),
+          ),
         },
         launch: input.launch ?? null,
       }
@@ -1190,8 +1192,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     },
     setLimits(id, { values, confirmed, expected, reason }) {
       const trimmed = stopReason(reason)
-      const caps = Object.fromEntries(Object.entries(values).filter(([field]) => isCapField(field as EngineLimitField)))
-      return changeDemand(id, ENGINE_CAP_FIELDS, caps as CapChange, confirmed, (onLate) =>
+      return changeDemand(id, ENGINE_LIMIT_FIELDS, values, confirmed, (onLate) =>
         limitsCommand(
           {
             type: 'instance.limits',
@@ -1208,10 +1209,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
     },
     confirmLimits(id, fields, expected) {
       const waiting = instanceNow(id)?.limitsPending?.filter((item) => fields.includes(item.field)) ?? []
-      const values = Object.fromEntries(
-        waiting.flatMap(({ field, value }) => (isCapField(field) ? [[field, value]] : [])),
-      )
-      return changeDemand(id, fields.filter(isCapField), values, true, (onLate) =>
+      const values = Object.fromEntries(waiting.map(({ field, value }) => [field, value]))
+      return changeDemand(id, fields, values, true, (onLate) =>
         limitsCommand(
           { type: 'instance.limits.confirm', id, fields: wireFields(fields), expected: wireLimits(expected) },
           'confirm_limits',
@@ -1220,7 +1219,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       )
     },
     cancelLimits(id, fields) {
-      return changeDemand(id, fields?.filter(isCapField) ?? ENGINE_CAP_FIELDS, {}, true, (onLate) =>
+      return changeDemand(id, fields ?? ENGINE_LIMIT_FIELDS, {}, true, (onLate) =>
         limitsCommand(
           { type: 'instance.limits.cancel', id, ...(fields ? { fields: wireFields(fields) } : {}) },
           'cancel_limits',

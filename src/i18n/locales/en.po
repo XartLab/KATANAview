@@ -8387,6 +8387,10 @@ msgstr "Recent pushes"
 msgid "最近错误"
 msgstr "Last error"
 
+#: src/connections/service/engine.ts
+msgid "最长持仓分钟数"
+msgstr "Maximum holding minutes"
+
 #. placeholder {0}: card.highest
 #. placeholder {0}: group.maxBoards
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -8551,6 +8555,10 @@ msgstr "Distribution"
 #: src/analysis/view-switch.ts
 msgid "分布柱"
 msgstr "Histogram"
+
+#: src/connections/service/engine.ts
+msgid "分批止盈"
+msgstr "Staged take-profit"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -25957,6 +25965,14 @@ msgstr "Cannot reach the local service ({0})"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.unreachable"
 msgstr "Cannot reach the bridge: make sure it is running on Windows, the address and port are right and the firewall allows it"
+
+#: src/connections/service/engine.ts
+msgid "连亏几笔后暂停"
+msgstr "Pause after consecutive losses"
+
+#: src/connections/service/engine.ts
+msgid "连亏暂停分钟数"
+msgstr "Pause minutes after losses"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts

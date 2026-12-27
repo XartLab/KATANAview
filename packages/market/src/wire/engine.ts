@@ -93,8 +93,8 @@ const exitShape = {
   takeProfitSteps: steps.optional(),
 }
 /** 发给 instance.limits 的值：出场设置的 null 是撤掉。 */
-export type EngineLimitValues = Partial<Record<EngineCapField, string>> &
-  Partial<Record<EngineExitField, string | null>>
+export type EngineLimitValues = Partial<Record<Exclude<EngineCapField, 'drawdownStop'>, string>> &
+  Partial<Record<EngineExitField | 'drawdownStop', string | null>>
 /** 快照里实例自己的设置；出场的键缺着是引擎不认识这一项。 */
 export type EngineOwnLimits = Record<EngineCapField, string | null> & Partial<Record<EngineExitField, string | null>>
 const limitField = z.enum([
@@ -110,7 +110,8 @@ const limitValues = z
   .object({
     maxNotional: amount.optional(),
     maxPositionNotional: amount.optional(),
-    drawdownStop: amount.optional(),
+    // null 是撤掉回撤线
+    drawdownStop: amount.nullable().optional(),
     maxConsecutiveLosses: count.nullable().optional(),
     lossPauseMinutes: count.nullable().optional(),
     maxHoldMinutes: count.nullable().optional(),
@@ -1206,7 +1207,7 @@ export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean 
 
 export type EngineStopResult = { ok: true } | { ok: false; message: string }
 /** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
-export type EngineLimitGap = { field: EngineCapField; required: string; actual: string | null }
+export type EngineLimitGap = { field: EngineLimitField; required: string; actual: string | null }
 /** unknown：服务眼下不知道这个实例的记录（引擎还没报账户 / 存档读不出来），不是「没有」。 */
 export type EngineInstanceRecord = {
   launch?: LaunchRecord | null

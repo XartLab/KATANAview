@@ -942,6 +942,9 @@ export const noLineText = (accountStop: string | null): string =>
   t`没有回撤线：这个策略亏损再大也不会因回撤而暂停。原来设的线不会带过来，请重新填。` +
   (accountStop === null ? '' : t`账户总回撤线 ${accountStop}% 仍在：碰线只挡加仓，不平仓。`)
 
+/** 改限额时选「不设」回撤线的后果。 */
+export const noLineDropText = (): string => t`不设回撤线：这个策略亏损再大也不会因回撤而暂停。`
+
 /** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。 */
 export const accountStopOf = (
   gate: { stopPct: string | null; missing: readonly string[] } | undefined,

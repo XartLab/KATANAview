@@ -189,7 +189,13 @@ export function InstancesView({
           />
         )}
         {(kind === 'limits' || state === 'needs_setup') && (
-          <InstanceLimitsForm key={id} instance={row.instance} realMoney={isRealMoney(snapshot.engine)} store={store} />
+          <InstanceLimitsForm
+            key={id}
+            instance={row.instance}
+            realMoney={isRealMoney(snapshot.engine)}
+            store={store}
+            gaps={records[id]?.limitsMissing}
+          />
         )}
       </>
     )

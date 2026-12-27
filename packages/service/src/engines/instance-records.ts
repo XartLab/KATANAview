@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import {
   ENGINE_STALE_MS,
-  type EngineCapField,
+  type EngineLimitField,
   type EngineInstance,
   type EngineInstanceRecord,
   type EngineLimitGap,
@@ -135,7 +135,7 @@ export type InstanceRecords = {
   /** 这个编号现在这份要求的身份；删了重建后不同。 */
   birthOf(id: string): object | undefined
   /** 改限额的指令有了结果：fields 的放宽不再等；applied 是引擎说已经生效的数，要求换成它。写不成返回原因（内存里照新的算，之后再补写）。 */
-  settleCaps(id: string, fields: readonly EngineCapField[], applied: CapChange): string | null
+  settleCaps(id: string, fields: readonly EngineLimitField[], applied: CapChange): string | null
   /** 与引擎的连接断了：再连上的可能是换了账户的引擎。 */
   disconnected(): void
   /** 实例删了：要求的记录删掉。 */

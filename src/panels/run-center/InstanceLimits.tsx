@@ -3,12 +3,14 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import {
   ENGINE_EXIT_FIELDS,
   type EngineExitField,
+  type EngineLimitGap,
   type EngineLimitField,
   type EngineLimitValues,
   ENGINE_CAP_FIELDS,
   type EngineCapField,
   type EngineInstance,
 } from '@katanaview/market/wire/engine'
+import { Checkbox } from '../../ui/Checkbox'
 import { ExitInputs } from './ExitInputs'
 import {
   changedExits,
@@ -31,6 +33,7 @@ import {
   SIZE_FIELDS,
   drawdownHelp,
   exitStateLines,
+  noLineDropText,
   noLineText,
   engineTooOld,
   changedCaps,
@@ -213,8 +216,11 @@ export function InstanceLimitsForm({
   instance,
   realMoney,
   store,
+  gaps = [],
 }: {
   instance: EngineInstance
+  /** 启动时要求、眼下没到位的项。 */
+  gaps?: readonly EngineLimitGap[] | undefined
   /** null：引擎没说，执行模式也认不出。 */
   realMoney: boolean | null
   store: EngineStore
@@ -226,6 +232,10 @@ export function InstanceLimitsForm({
   const [errors, setErrors] = useState<CapValues>({})
   const [exits, setExits] = useState<ExitDraft>(() => exitDraftOf(ownLimits))
   const [exitErrors, setExitErrors] = useState<ExitErrors>({})
+  const [noLine, setNoLine] = useState(false)
+  /** 启动时要求过、引擎眼下没有的回撤线。 */
+  const staleLine = gaps.find((gap) => gap.field === 'drawdownStop' && gap.actual === null)?.required
+  const canDropLine = instance.drawdown !== undefined && (ownLimits?.drawdownStop != null || staleLine !== undefined)
   const unsupported = ownLimits ? ENGINE_EXIT_FIELDS.filter((field) => ownLimits[field] === undefined) : []
   // 引擎认这一项、但这个策略做不了分批止盈
   const noSteps =
@@ -246,6 +256,7 @@ export function InstanceLimitsForm({
     setSeen(ownKey)
     setDraft(capDraftOf(ownLimits))
     setExits(exitDraftOf(ownLimits))
+    setNoLine(false)
   }
 
   const send = async (values: EngineLimitValues, expected?: Partial<Record<EngineLimitField, string>>) => {
@@ -254,7 +265,7 @@ export function InstanceLimitsForm({
     const result = await store.setLimits(id, {
       values,
       confirmed: expected !== undefined,
-      ...(expected ? { expected } : {}),
+      ...(expected && Object.keys(expected).length > 0 ? { expected } : {}),
     })
     setBusy(false)
     if (result.ok) return setNotice({ ok: true, text: result.message ?? t`引擎已收下，以实例上显示的上限为准` })
@@ -267,13 +278,21 @@ export function InstanceLimitsForm({
     // 待设置要两项都填；运行中只要求原来有值的项不能清空。
     const required =
       instance.state === 'needs_setup' ? SIZE_FIELDS : ENGINE_CAP_FIELDS.filter((field) => ownLimits?.[field] != null)
-    const parsed = parseCapDraft(draft, required)
+    const dropLine = noLine && canDropLine
+    const parsed = parseCapDraft(
+      dropLine ? { ...draft, drawdownStop: '' } : draft,
+      dropLine ? required.filter((field) => field !== 'drawdownStop') : required,
+    )
     const checked = parseExitDraft(exits)
     setExitErrors(checked.errors)
     if (!parsed.ok) return setErrors(parsed.errors)
     setErrors({})
     if (Object.keys(checked.errors).length > 0) return
-    const values = { ...changedCaps(parsed.values, ownLimits), ...changedExits(exits, ownLimits) }
+    const values: EngineLimitValues = {
+      ...changedCaps(parsed.values, ownLimits),
+      ...changedExits(exits, ownLimits),
+      ...(dropLine ? { drawdownStop: null } : {}),
+    }
     if (Object.keys(values).length === 0) return setNotice({ ok: false, text: t`没有改动` })
     void send(values)
   }
@@ -315,6 +334,17 @@ export function InstanceLimitsForm({
           />
         )}
       </div>
+      {canDropLine && (
+        <Checkbox
+          checked={noLine}
+          onChange={(next) => {
+            setNoLine(next)
+            setErrors((old) => ({ ...old, drawdownStop: undefined }))
+            setNotice(null)
+          }}
+        >{t`回撤线不设`}</Checkbox>
+      )}
+      {noLine && canDropLine && <p className="kc-run-note-inline is-warn">{noLineDropText()}</p>}
       {noSteps && <p className="kc-run-note-inline">{t`这个策略不支持分批止盈`}</p>}
       {instance.drawdown !== undefined && <p className="kc-run-note-inline">{drawdownHelp()}</p>}
       {instance.state === 'needs_setup' && (
@@ -360,7 +390,11 @@ export function InstanceLimitsForm({
         }
       >
         <div className="kc-run-confirm">
-          <p>
+          {confirming?.values.drawdownStop === null && <p className="kc-run-warn">{noLineDropText()}</p>}
+          {confirming?.values.drawdownStop === null && ownLimits?.drawdownStop == null && (
+            <p>{t`引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。`}</p>
+          )}
+          <p hidden={confirming?.values.drawdownStop === null && ownLimits?.drawdownStop == null}>
             {realMoney === null ? (
               <Trans>
                 引擎没说这是不是真钱账户，分不清：真钱账户要先冷却、期满再确认一次才生效，模拟账户确认后立刻生效。
@@ -376,7 +410,8 @@ export function InstanceLimitsForm({
               const label = capFieldName(field)
               const before = confirming.expected[field]
               const after = confirming.values[field]
-              const from = before === undefined ? '—' : limitText(field, before)
+              const stale = field === 'drawdownStop' ? staleLine : undefined
+              const from = before !== undefined ? limitText(field, before) : (stale ?? '—')
               const to = after === null ? t`不设上限` : after === undefined ? '—' : limitText(field, after)
               return <li key={field}>{t`${label}：${from} → ${to}`}</li>
             })}

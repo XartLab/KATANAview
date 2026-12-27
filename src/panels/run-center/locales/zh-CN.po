@@ -738,6 +738,10 @@ msgstr "不设"
 msgid "不设上限"
 msgstr "不设上限"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "不设回撤线：这个策略亏损再大也不会因回撤而暂停。"
+msgstr "不设回撤线：这个策略亏损再大也不会因回撤而暂停。"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "之后"
 msgstr "之后"
@@ -1887,6 +1891,10 @@ msgstr "回撤线 {0}"
 msgid "回撤线（填金额，或选「不设」）"
 msgstr "回撤线（填金额，或选「不设」）"
 
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "回撤线不设"
+msgstr "回撤线不设"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "回撤线填金额，不是百分数。实例盈亏从高点回落到它：引擎只许这个实例减仓、撤掉没成交的加仓单，服务同时叫它暂停。解锁后才能再加仓，暂停的还要点「恢复」。"
 msgstr "回撤线填金额，不是百分数。实例盈亏从高点回落到它：引擎只许这个实例减仓、撤掉没成交的加仓单，服务同时叫它暂停。解锁后才能再加仓，暂停的还要点「恢复」。"
@@ -2790,6 +2798,10 @@ msgstr "引擎的品种里没有它"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
 msgstr "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
+
+#: src/panels/run-center/InstanceLimits.tsx
+msgid "引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。"
+msgstr "引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。"
 
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"

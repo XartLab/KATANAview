@@ -453,6 +453,49 @@ describe('出场设置（连亏暂停、持仓超时、分批止盈）', () => {
     await until(() => latest().snapshot?.instances.at(-1)?.ownLimits?.takeProfitSteps === '0.05:0.5,0.1:0.5')
   })
 
+  it('启动时要求的出场设置每帧都查：迟到挂上、没生效的照样暂停', async () => {
+    const { bridge, latest } = await setup(100)
+    fake.ack = { mode: 'silent' }
+    expect(await bridge.create({ ...EXITS, takeProfitSteps: '0.05:1' })).toMatchObject({ error: 'unanswered' })
+    fake.ack = { mode: 'ok' }
+    const own_limits = {
+      max_notional: '500',
+      max_position_notional: null,
+      drawdown_stop: null,
+      max_consecutive_losses: '3',
+      loss_pause_minutes: '30',
+      max_hold_minutes: null,
+      take_profit_steps: '0.05:1',
+    }
+    fake.push(
+      bridgeFrame({
+        instances: [{ ...defaultInstances()[0]!, id: 'Trend-sol', symbols: [REQUEST.instrument], own_limits }],
+      }),
+    )
+    await until(() => types().includes('instance.pause'))
+    expect(latest().records?.['Trend-sol']?.limitsMissing).toEqual([
+      { field: 'lossPauseMinutes', required: '60', actual: '30' },
+      { field: 'maxHoldMinutes', required: '240', actual: null },
+    ])
+  })
+
+  it('启动时要求过、引擎没有的回撤线：不确认撤不掉，确认「不设」后要求消失', async () => {
+    const { bridge, latest } = await setup()
+    await bridge.create({ ...REQUEST, maxNotional: '500', drawdownStop: '100' })
+    await until(() => latest().snapshot?.instances.some((item) => item.id === 'Trend-sol') === true)
+    fake.instances.find((item) => item.id === 'Trend-sol')!.own_limits!.drawdown_stop = null
+    fake.push(bridgeFrame({ instances: fake.instances }))
+    await until(() => latest().records?.['Trend-sol']?.limitsMissing !== undefined)
+    const values = { drawdownStop: null }
+    expect(await bridge.setLimits('Trend-sol', { values, confirmed: false })).toMatchObject({
+      ok: false,
+      loosens: ['drawdownStop'],
+    })
+    expect(latest().records?.['Trend-sol']?.limitsMissing).toHaveLength(1)
+    expect(await bridge.setLimits('Trend-sol', { values, confirmed: true })).toMatchObject({ ok: true })
+    await until(() => latest().records?.['Trend-sol']?.limitsMissing === undefined)
+  })
+
   it('快照里的出场实时状态读得出来', async () => {
     const { latest } = await setup()
     fake.push(

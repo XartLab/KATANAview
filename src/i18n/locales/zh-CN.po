@@ -8387,6 +8387,10 @@ msgstr "最近的推送"
 msgid "最近错误"
 msgstr "最近错误"
 
+#: src/connections/service/engine.ts
+msgid "最长持仓分钟数"
+msgstr "最长持仓分钟数"
+
 #. placeholder {0}: card.highest
 #. placeholder {0}: group.maxBoards
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -8551,6 +8555,10 @@ msgstr "分布"
 #: src/analysis/view-switch.ts
 msgid "分布柱"
 msgstr "分布柱"
+
+#: src/connections/service/engine.ts
+msgid "分批止盈"
+msgstr "分批止盈"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -25957,6 +25965,14 @@ msgstr "连不上本机服务（{0}）"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.unreachable"
 msgstr "连不上桥：确认桥已经在 Windows 上启动，地址和端口对，防火墙放行"
+
+#: src/connections/service/engine.ts
+msgid "连亏几笔后暂停"
+msgstr "连亏几笔后暂停"
+
+#: src/connections/service/engine.ts
+msgid "连亏暂停分钟数"
+msgstr "连亏暂停分钟数"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts

@@ -364,7 +364,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     max_notional: typeof from.max_notional === 'string' ? from.max_notional : base.max_notional,
     max_position_notional:
       typeof from.max_position_notional === 'string' ? from.max_position_notional : base.max_position_notional,
-    drawdown_stop: typeof from.drawdown_stop === 'string' ? from.drawdown_stop : base.drawdown_stop,
+    drawdown_stop: from.drawdown_stop === undefined ? base.drawdown_stop : (from.drawdown_stop as string | null),
     // 出场设置：字符串是改、null 是撤；现值里没这几个键的实例当旧引擎，照样丢掉。
     ...('max_hold_minutes' in base
       ? Object.fromEntries(
@@ -391,10 +391,11 @@ export async function startFakeEngine(): Promise<FakeEngine> {
               notional: '201.663',
               equity_pct: '2.01663',
               margin_upper_bound: '201.663',
-              has_stop: false,
-              stop_price: null,
-              stop_distance: null,
-              max_loss: null,
+              // Donchian 挂场所止损（真引擎同此），别让截图写成没有止损
+              has_stop: command.catalog_id === 'trend_donchian',
+              stop_price: command.catalog_id === 'trend_donchian' ? '66221' : null,
+              stop_distance: command.catalog_id === 'trend_donchian' ? '1000' : null,
+              max_loss: command.catalog_id === 'trend_donchian' ? '3' : null,
               exceeds_max_notional: Number(command.max_notional ?? 'Infinity') < 201.663,
               no_order_reason: null,
             },
@@ -437,7 +438,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       const before = instance.own_limits
       const next = capsIn((command.values ?? {}) as Record<string, unknown>, before)
       const loosens: string[] = (['max_notional', 'max_position_notional', 'drawdown_stop'] as const).filter(
-        (field) => before[field] !== null && Number(next[field]) > Number(before[field]),
+        (field) => before[field] != null && (next[field] === null || Number(next[field]) > Number(before[field])),
       )
       // 照 k-atana live_limits.loosened：撤掉、止盈改动、暂停分钟调小、笔数和持仓时间调大都算放宽。
       for (const key of EXIT_KEYS) {

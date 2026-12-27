@@ -180,9 +180,28 @@ const asCreateResult = (body: unknown): EngineCreateResult => {
   return { ok: false, message }
 }
 
+function gapFieldName(field: EngineLimitField): string {
+  switch (field) {
+    case 'maxNotional':
+      return t`单笔名义上限`
+    case 'maxPositionNotional':
+      return t`最大仓位（金额）`
+    case 'drawdownStop':
+      return t`回撤线`
+    case 'maxConsecutiveLosses':
+      return t`连亏几笔后暂停`
+    case 'lossPauseMinutes':
+      return t`连亏暂停分钟数`
+    case 'maxHoldMinutes':
+      return t`最长持仓分钟数`
+    case 'takeProfitSteps':
+      return t`分批止盈`
+  }
+}
+
 /** 启动时要求的一项限额差在哪：「单笔名义上限没设上（要 500）」。 */
 export const limitGapText = ({ field, required, actual }: EngineLimitGap) => {
-  const name = field === 'drawdownStop' ? t`回撤线` : field === 'maxNotional' ? t`单笔名义上限` : t`最大仓位（金额）`
+  const name = gapFieldName(field)
   return actual === null ? t`${name}没设上（要 ${required}）` : t`${name}是 ${actual}，比要求的 ${required} 松`
 }
 /** 不让恢复的原因：缺哪几项、去哪补。 */
