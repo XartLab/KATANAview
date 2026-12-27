@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState, type KeyboardEvent, type MouseEvent, ty
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
+import { useTableDensity } from '../../analysis/adapters/density'
 import { accountTabScroll } from './account-tab-scroll'
 import {
   AccountEquity,
@@ -113,6 +114,8 @@ export function AccountPanel({
   const merged = useMemo(() => mergeFills(fills), [fills])
   const { equity, positions, orders } = details
   const bit = account.venue?.bit
+  // 矮面板（AccountsBody 按容器高给的 compact）：成交表用紧的一档；当前委托表上面那条「N 张委托」页签上已经有数，不画
+  const short = useTableDensity() === 'compact'
   const accountId = account.id
   const host = usePanelHost()
   const canCancel = useSelector(
@@ -395,6 +398,7 @@ export function AccountPanel({
             }
             labels={labels.ORDERS_LABELS}
             onCancel={canCancel ? cancel : undefined}
+            hideBar={short}
           />
         </TabsContent>
       )}
@@ -432,7 +436,7 @@ export function AccountPanel({
                 })
               else openChart(row)
             }}
-            density="relaxed"
+            density={short ? 'compact' : 'relaxed'}
             sort={sort}
             onSortChange={setSort}
           />
