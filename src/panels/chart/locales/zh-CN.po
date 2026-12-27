@@ -9599,10 +9599,6 @@ msgstr "没有图表数据"
 msgid "没有挂单"
 msgstr "没有挂单"
 
-#: src/panels/chart/news/use-news-marks.ts
-msgid "没有新闻数据源，不显示新闻标记"
-msgstr "没有新闻数据源，不显示新闻标记"
-
 #: src/panels/chart/news/NewsRail.tsx
 msgid "没有新闻数据源：装新闻包并起新闻服务"
 msgstr "没有新闻数据源：装新闻包并起新闻服务"

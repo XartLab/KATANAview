@@ -9599,10 +9599,6 @@ msgstr "No chart data"
 msgid "没有挂单"
 msgstr "No working orders"
 
-#: src/panels/chart/news/use-news-marks.ts
-msgid "没有新闻数据源，不显示新闻标记"
-msgstr "No news data source, so no news marks"
-
 #: src/panels/chart/news/NewsRail.tsx
 msgid "没有新闻数据源：装新闻包并起新闻服务"
 msgstr "No news data source: install the news pack and start the news service"
