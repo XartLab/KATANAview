@@ -206,12 +206,25 @@ export const ENGINE_OPS = {
       })
       .strict(),
   },
+  // 读回测记录（k-atana#4060/#4061）：不给 run 列出全部，给了读那一次。引擎没开也能读。
+  'engine.backtest.read': {
+    kind: 'stream',
+    roles: UI,
+    params: z
+      .object({
+        run: z
+          .string()
+          .regex(/^[0-9a-f]{16}$/)
+          .optional(),
+      })
+      .strict(),
+  },
 } as const
 export type EngineBacktestInput = { strategy: string; instrument?: string; params: Record<string, unknown> }
 /** 结果包原样（contracts/backtest/result.v1.schema.json），或失败原因原文。 */
 export type EngineBacktestOutcome =
   | { ok: true; result: Record<string, unknown> }
-  | { ok: false; message: string; code?: 'no_connection' }
+  | { ok: false; message: string; code?: 'no_connection' | 'unsupported' }
 
 /** 不带参数值的实例指令：op 名 → 桥上的指令名（桥的 type 是 `instance.<指令>`）。 */
 export const ENGINE_INSTANCE_OPS = {
@@ -1179,6 +1192,8 @@ export function checkSetParams(
 export type EngineHost = {
   /** 启动前回测；返回取消函数。服务没有「策略引擎」进程管理时没有这一项。 */
   backtest?(input: EngineBacktestInput, done: (outcome: EngineBacktestOutcome) => void): () => void
+  /** 读回测记录：列表是 `{ runs }`，单次是结果包。返回取消函数；同样只在有进程管理时有。 */
+  backtestRead?(run: string | undefined, done: (outcome: EngineBacktestOutcome) => void): () => void
   /** 运行记录；没有数据目录的服务不记，没有这个方法。 */
   history?(from: number, to: number): Promise<EngineHistory>
   watch(push: (view: EngineView) => void): () => void

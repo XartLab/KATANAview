@@ -134,6 +134,7 @@ const fixed = (state: EngineState): EngineStore => ({
   confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   backtest: () => () => {},
+  backtestRead: () => () => {},
   create: async () => ({ ok: false as const, message: 'no create' }),
 })
 

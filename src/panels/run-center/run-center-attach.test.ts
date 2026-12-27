@@ -140,6 +140,7 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     symbol: 'BTCUSDT-PERP.OKX',
     params: { bar: '1-MINUTE-LAST-INTERNAL' },
     backtest: TEST_BACKTEST,
+    backtestRead: () => () => {},
   }
   it('确认编号、版本、品种、参数后只给出表单初值', () => {
     expect(researchPrefill(catalog, draft, 'sandbox')).toMatchObject({

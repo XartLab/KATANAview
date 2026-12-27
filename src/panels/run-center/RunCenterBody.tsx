@@ -24,6 +24,7 @@ import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { AttachStrategyForm } from './AttachStrategyForm'
+import { BacktestRuns } from './BacktestRuns'
 import { EngineProcessControl } from './EngineProcessControl'
 import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
 import { InstancesView } from './InstancesView'
@@ -401,6 +402,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       ) : (
         <div className="kc-run-body">{instances}</div>
       )}
+      {hosted && <BacktestRuns store={store} />}
       {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">

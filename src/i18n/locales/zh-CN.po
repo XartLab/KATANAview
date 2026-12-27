@@ -17293,6 +17293,10 @@ msgstr "本机服务没有答回来"
 msgid "本机服务没有答复。"
 msgstr "本机服务没有答复。"
 
+#: src/connections/service/engine.ts
+msgid "本机服务没有给出回测记录"
+msgstr "本机服务没有给出回测记录"
+
 #. js-lingui-explicit-id
 #: packages/service/src/monitor/service.ts
 msgid "service.alerts.noSource"

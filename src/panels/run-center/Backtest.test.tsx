@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { Backtest } from './Backtest'
+import { ReadError, RunDetail, RunList } from './BacktestRuns'
 
 await activateLocale('zh-CN')
 const renderToStaticMarkup = (node: ReactElement) =>
@@ -56,5 +57,46 @@ describe('回测结果', () => {
       <Backtest state={{ running: false, outcome: { ok: false, message: '只支持日线' } }} />,
     )
     expect(out).toContain('只支持日线')
+  })
+})
+
+describe('回测记录', () => {
+  it('列表一行一次回测，空的时候说怎么得到第一条', () => {
+    const out = renderToStaticMarkup(
+      <RunList
+        rows={[{ run_id: 'a', strategy: 'tsmom@1', symbol: 'BTC', from: '2020-01-01T00:00:00Z', total_return: 0.5 }]}
+        onPick={() => {}}
+      />,
+    )
+    for (const piece of ['tsmom@1', '2020-01-01', '50.00%']) expect(out).toContain(piece)
+    expect(renderToStaticMarkup(<RunList rows={[]} onPick={() => {}} />)).toContain('先回测')
+  })
+
+  it('详情带换手、费用、资金费缺口和成交', () => {
+    const out = renderToStaticMarkup(
+      <RunDetail
+        doc={{
+          metrics: { total_return: 0.1, turnover: 12.5, fees_and_slippage: 0.01 },
+          funding: { total: -3.5 },
+          capital: '10000',
+          currency: 'USDT',
+          params: { lookback: 20 },
+          funding_gaps: [{ symbol: 'BTCUSDT', from: 'a', to: 'b', effect: 'zero' }],
+          trades: [{ opened_at: '2024-01-02T03:04:00+00:00', side: 'long', open: true, qty: 0.30000000000000004 }],
+          trades_total: 1,
+        }}
+      />,
+    )
+    for (const piece of ['12.50 倍', '1.00%', '-3.5', 'lookback=20', '按 0 算', '2024-01-02 03:04', '做多', '0.3<'])
+      expect(out).toContain(piece)
+    expect(out).not.toContain('没有换手')
+  })
+
+  it('旧结果没有换手和费用时说明白，老引擎说要更新', () => {
+    expect(renderToStaticMarkup(<RunDetail doc={{ metrics: {} }} />)).toContain('没有换手和费用')
+    const old = renderToStaticMarkup(
+      <ReadError outcome={{ ok: false, code: 'unsupported', message: "unknown command 'backtest'" }} />,
+    )
+    expect(old).toContain('更新 k-atana')
   })
 })

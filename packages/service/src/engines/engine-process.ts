@@ -8,7 +8,7 @@
 
 import { spawn, spawnSync } from 'node:child_process'
 import { type EngineHost } from '@katanaview/market/wire/engine'
-import { runBacktest } from './backtest.ts'
+import { readBacktests, runBacktest } from './backtest.ts'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
@@ -560,6 +560,8 @@ export type EngineConnections = {
   channel: AccountChannel
   /** 启动前回测：用正在连的（或唯一一条）连接填的文件夹和 python。 */
   backtest: NonNullable<EngineHost['backtest']>
+  /** 读回测记录：同一个文件夹和 python；引擎不用在跑。 */
+  backtestRead: NonNullable<EngineHost['backtestRead']>
   close(): Promise<void>
 }
 
@@ -715,7 +717,11 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   }
 
   const running = new Set<() => void>()
-  const backtest: EngineConnections['backtest'] = (input, done) => {
+  /** 用正在连的（或唯一一条）连接起一次回测类命令；记着它，服务关掉时一起取消。 */
+  const inFolder = (
+    start: (base: Parameters<typeof runBacktest>[0], done: Parameters<typeof runBacktest>[2]) => () => void,
+    done: Parameters<typeof runBacktest>[2],
+  ) => {
     const settings = stored[[...wanted][0] ?? Object.keys(stored)[0] ?? '']
     if (!settings) {
       done({ ok: false, code: 'no_connection', message: '' })
@@ -723,8 +729,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     }
     // 同一个解释器；回测带上起引擎用的同一个 --config，限额和费率跟运行时一致（k-atana#3768）。引擎自己的开关不带过来。
     const { command, args, config } = katanaLauncher(settings, realHasUv)
-    const base = { command, args, tail: config, cwd: settings.folder }
-    const cancel = runBacktest(base, input, (outcome) => {
+    const cancel = start({ command, args, tail: config, cwd: settings.folder }, (outcome) => {
       running.delete(cancel)
       done(outcome)
     })
@@ -734,11 +739,16 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       cancel()
     }
   }
+  const backtest: EngineConnections['backtest'] = (input, done) =>
+    inFolder((base, finish) => runBacktest(base, input, finish), done)
+  const backtestRead: EngineConnections['backtestRead'] = (run, done) =>
+    inFolder((base, finish) => readBacktests(base, run, finish), done)
 
   return {
     admin,
     channel,
     backtest,
+    backtestRead,
     async close() {
       for (const cancel of running) cancel()
       running.clear()

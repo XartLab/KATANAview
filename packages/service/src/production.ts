@@ -270,7 +270,10 @@ export function createProductionSources({
     log,
     okxSecrets: okxSecretsFrom(okxConnections),
   })
-  if (external.engine) external.engine.backtest = engineProcess.backtest
+  if (external.engine) {
+    external.engine.backtest = engineProcess.backtest
+    external.engine.backtestRead = engineProcess.backtestRead
+  }
   const closeSources = sources.close
   sources.close = () => {
     bitMarket.dispose()

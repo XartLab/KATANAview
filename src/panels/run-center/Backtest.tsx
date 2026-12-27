@@ -39,9 +39,14 @@ export function Backtest({ state }: { state: BacktestState }) {
   const data = obj(result.data)
   const costs = obj(result.costs)
   const notices = [...list(result.holdout).map((item) => obj(item).notice), ...list(result.errors)]
+  // 换手是倍数；费用是占起始权益的小数（k-atana#4061）。旧引擎和旧结果包没有这两项。
+  const turnover = ratio(metrics.turnover)
+  const traded = typeof metrics.turnover === 'number' && typeof metrics.fees_and_slippage === 'number'
   const rows: [string, string][] = [
     [t`总收益`, percent(metrics.total_return)],
     [t`年化`, percent(metrics.cagr)],
+    [t`换手`, typeof metrics.turnover === 'number' ? t`${turnover} 倍` : '—'],
+    [t`手续费+滑点`, percent(metrics.fees_and_slippage)],
     [t`最大回撤`, percent(metrics.max_drawdown)],
     [t`夏普`, ratio(metrics.sharpe)],
     [t`胜率`, percent(metrics.win_rate)],
@@ -71,6 +76,11 @@ export function Backtest({ state }: { state: BacktestState }) {
           </div>
         ))}
       </dl>
+      {!traded && (
+        <p className="kc-run-warn">
+          <Trans>这份结果没有换手和费用合计（引擎版本较旧，更新后重跑就有）。</Trans>
+        </p>
+      )}
       <p className="kc-run-warn">
         <Trans>历史回测结果，不是预期收益。</Trans>
       </p>

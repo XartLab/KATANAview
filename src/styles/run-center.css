@@ -1325,3 +1325,49 @@ label.kc-run-field {
     transition: none;
   }
 }
+
+.kc-run-runs-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px var(--inset-x);
+  border-top: 1px solid var(--line-100);
+}
+.kc-run-runs-head strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-run-runs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-data-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-runs th,
+.kc-run-runs td {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--line-100);
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-run-runs th {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-run-runs :is(th, td):first-child {
+  text-align: left;
+}
+.kc-run-runs-curve {
+  flex: none;
+  height: 120px;
+  margin: 0;
+}
+.kc-run-runs-curve figcaption {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-run-runs-curve svg {
+  width: 100%;
+  height: 100px;
+}
