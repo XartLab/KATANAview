@@ -9,6 +9,7 @@ import { activateLocale, i18n } from '../../i18n/i18n'
 import { instanceAlerts } from './instance-alerts'
 import { InstanceDetail } from './InstanceDetail'
 import { InstancesView } from './InstancesView'
+import { attentionItems } from './attention-model'
 import { RejectedOrders } from './RejectedOrders'
 import { instanceRows } from './run-center-model'
 import { watchRows } from './watch-model'
@@ -127,11 +128,13 @@ describe('实例行直接写离停手还差多少', () => {
     expect(html.indexOf('data-instance="calm"')).toBeLessThan(html.indexOf('data-instance="bare"'))
   })
 
-  it('数据源没回的实例写没回音，并排到前面', () => {
-    const html = render([instance('calm'), instance('quiet')], {}, [
-      { strategyId: 'quiet', errors: [], dataFeeds: [{ waitingFor: 'BTC 1m K 线', ok: false }] },
-    ])
-    expect(html).toContain('没回音：在等 BTC 1m K 线')
+  it('数据源没回的实例只在「要处理」里说，行上不重复，仍排到前面', () => {
+    const instances = [instance('calm'), instance('quiet')]
+    const strategies = [{ strategyId: 'quiet', errors: [], dataFeeds: [{ waitingFor: 'BTC 1m K 线', ok: false }] }]
+    const html = render(instances, {}, strategies)
+    expect(html).not.toContain('没回音：在等')
+    const top = attentionItems(snapshotOf(instances, strategies), {}, [])
+    expect(top.map((item) => item.text).join()).toContain('quiet 行情断了')
     expect(html.indexOf('data-instance="quiet"')).toBeLessThan(html.indexOf('data-instance="calm"'))
   })
 })

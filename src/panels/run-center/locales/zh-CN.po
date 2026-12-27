@@ -4089,10 +4089,6 @@ msgstr "没人管的仓位"
 msgid "没发 {held}"
 msgstr "没发 {held}"
 
-#: src/panels/run-center/instance-alerts.ts
-msgid "没回音：在等 {silentFor}"
-msgstr "没回音：在等 {silentFor}"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
 msgstr "没有仓位"

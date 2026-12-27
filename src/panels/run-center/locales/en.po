@@ -4089,10 +4089,6 @@ msgstr "Unattended positions"
 msgid "没发 {held}"
 msgstr "{held} not sent"
 
-#: src/panels/run-center/instance-alerts.ts
-msgid "没回音：在等 {silentFor}"
-msgstr "No response: waiting for {silentFor}"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
 msgstr "No positions"
