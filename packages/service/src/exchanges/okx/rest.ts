@@ -27,8 +27,6 @@ export type OkxRest = {
   openInterest(): Promise<OkxOpenInterest[]>
   /** after：只要开盘时间早于它的（毫秒，不含）；返回最新的在前。history 走 history-candles（更老的数据，每页更少）。 */
   candles(query: { instId: string; bar: string; after?: number; limit: number; history: boolean }): Promise<OkxCandle[]>
-  /** 服务器现在几点，毫秒。 */
-  serverTime(): Promise<number>
   /** 最近的成交，最新的在前。 */
   trades(query: { instId: string; limit: number }): Promise<OkxTrade[]>
   /** 资金费率历史，最新的在前；after：只要结算时间早于它的（毫秒，不含）。 */
@@ -152,7 +150,6 @@ export function createOkxRest(options: OkxRestOptions = {}): OkxRest {
           limit: String(limit),
         }),
       ) as Promise<string[][]>,
-    serverTime: async () => Number((await paced(null, () => client.getSystemTime({})))[0]?.ts),
     trades: ({ instId, limit }) => paced(null, () => client.getTrades({ instId, limit })) as Promise<OkxTrade[]>,
     historyTrades: ({ instId, by, after, limit }) =>
       paced('history-trades', () =>

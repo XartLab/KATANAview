@@ -122,10 +122,6 @@ export type MarginInstrumentIn = {
   /** 现在的价：行情里有标记价用标记价，没有用最新价；还没有是 null，不猜。 */
   mark: string | null
   markSource?: MarkSource
-  /** 这个价还在走；false 是断线、作废的旧价，不能拿来强平（pick-price.ts）。 */
-  live?: boolean
-  /** 这个价不是刚来的（MarketNow.aged）。 */
-  aged?: boolean
   /**
    * 平仓手续费，跟维持保证金加在一起比（OKX 的维持保证金率分母是「维持保证金 + 爆仓手续费」，逐仓、全仓都是）：
    * https://www.okx.com/zh-hans/help/iii-single-currency-margin-cross-margin-trading

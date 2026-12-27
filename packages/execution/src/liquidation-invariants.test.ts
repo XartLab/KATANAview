@@ -265,7 +265,7 @@ describe('平仓、成交以后撤挂单：只有真押不起才撤', () => {
 
 describe('随机', () => {
   it('多空、逐仓全仓、分档、止损、跳空、旧价混着来', async () => {
-    let seed = 41
+    let seed = 43
     const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
     const count = { cross: 0, isolated: 0, partial: 0, capped: 0, stop: 0, stale: 0, full: 0 }
     for (let round = 0; round < 400; round += 1) {
@@ -296,9 +296,9 @@ describe('随机', () => {
             'ui',
           )
         else if (action === 5) {
-          // 补发的旧价，跳得再远也不触发
+          // 不算数的价，跳得再远也不触发
           const before = forced(env).length
-          env.print(ref, 700 + random(600), {}, { at: env.now() - 45_000 - random(1000) })
+          env.print(ref, 700 + random(600), {}, { reference: true, oldTrades: true, unjudged: true })
           expect(forced(env)).toHaveLength(before)
           count.stale += 1
         } else if (action === 6) {

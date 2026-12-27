@@ -35,7 +35,7 @@ import { createDerivativesStore, type DerivativesStore } from '../derivatives-st
 import { createDepth } from './depth.ts'
 import { createDerivatives } from './derivatives.ts'
 import { createLiquidations } from './liquidations.ts'
-import { nativeIntervals, SERVER_TIME_PATH } from './endpoints.ts'
+import { nativeIntervals } from './endpoints.ts'
 import { BINANCE_TUNING, createMarket, type MarketOptions } from './market.ts'
 import { createQuotes } from './quotes.ts'
 import { createTickers, TICKERS_TTL_MS } from './tickers.ts'
@@ -181,10 +181,7 @@ export function binanceAdapter(
       return { instruments, quotes: board }
     },
     subscribeQuotes: quotes.subscribe,
-    serverTime: async () => {
-      const body = (await markets.perp.rest.get(SERVER_TIME_PATH, {}, 1)) as { serverTime?: unknown }
-      return Number(body.serverTime)
-    },
+    liquidationPrice: 'mark' as const,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
       if (dataset === CRYPTO_FUNDING.id || dataset === CRYPTO_OPEN_INTEREST.id)
         return derivatives(dataset, params, signal)

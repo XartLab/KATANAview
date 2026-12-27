@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 模拟盘（#1108）在服务一侧的接线：实时行情（逐笔，没有逐笔的品种用实时行情的最新价合成）与 A 股规则。撮合在执行包（复用回放场所的 matching），
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
-import { createFreshGate, exchangeNow, FRESH_PRICE_MS } from '@katanaview/execution/fresh-price'
+import { createJudgePrices } from '@katanaview/execution/judge-price'
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
 import { isPerpRef, sellableOfTrades } from '@katanaview/ledger'
 import { limitPrices, localClock, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
 import type { Quote24h } from '@katanaview/market/instruments'
-import { createExchangeClock, type ExchangeClock } from './exchange-clock.ts'
 import { sourceOf, toRaw, type ReplayScope } from './venues.ts'
 import { kindOf, parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { ashareContextOf } from '../exchanges/qmt/rules.ts'
@@ -21,6 +20,9 @@ const ashareInstrument = (ref: string) => {
   return symbol && kindOf(symbol)?.category === 'stocks' ? toInstrument(symbol, '') : null
 }
 
+/** 标记价约 3 秒来一条；收到超过这么久的不拿来开头用。 */
+const MARK_FRESH_MS = 10_000
+
 export function createPaper(
   scope: ReplayScope,
   allowed: readonly string[],
@@ -28,6 +30,8 @@ export function createPaper(
   knows: (instrument: string) => boolean,
   /** 有品种的撮合行情断了或恢复了。 */
   onFeedChange: () => void = () => {},
+  /** 判强平用的价（#3260）：行情到了喂给它，显示和撮合不看它。用单调时钟，本机改时间不影响。 */
+  judge = createJudgePrices(() => performance.now()),
 ): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean } {
   /** 订阅过的 A 股品种最近一次实时行情（带昨收，涨跌停价由它算）。 */
   const quotes = new Map<string, Quote24h>()
@@ -40,9 +44,6 @@ export function createPaper(
     onFeedChange()
   }
 
-  /** 暂停、恢复强平时，各品种把手上的价再推一次。 */
-  const refreshers = new Map<string, Set<() => void>>()
-
   /**
    * 永续的标记价（强平按它算）：数据源的实时行情里有就带在逐笔上，断了就不带，仓位风险退回按最新价算并写明。
    * 标记价动了而没有新成交，把上一笔当参考价再推一次（reference：不撮合），风险快照才跟着动。
@@ -51,7 +52,6 @@ export function createPaper(
   const markedTape = (
     instrument: string,
     source: NonNullable<ReturnType<ReplayScope['resolve']>>,
-    exchange: ExchangeClock,
     subscribe: (onTrades: (prints: RawPrint[]) => void, onStatus: (up: boolean) => void) => (() => void) | null,
     onPrints: (prints: RawPrint[]) => void,
     onState?: (up: boolean) => void,
@@ -59,44 +59,24 @@ export function createPaper(
     let mark: number | undefined
     /** 标记价还在走：断了先留着最后的标记价（两样一起断时数不变），下一笔成交来了才不用它。 */
     let marking = false
-    // 强平只认新价（fresh-price.ts）：标记价、成交价各看各的行情，断开、重连时重新算起。成交和标记价都用数据源自己的时间
-    const markGate = createFreshGate(exchange)
-    const tradeGate = createFreshGate(exchange)
-    /** 最近一个新的标记价、新的成交价：只拿来判强平，显示的是最近收到的那个。 */
-    let freshMark: { price: number; at: number } | undefined
-    let freshTrade: { price: number; at: number } | undefined
+    /** 最近一条标记价收到的时刻；断过以后，比它新的才算数。 */
+    let markedAt = -Infinity
     let trading = true
     const report = () => onState?.(trading || marking)
     /** 最新价和盘口是不是现在的：只看成交逐笔，断后等到第一笔真成交才算。 */
     let live = false
     let last: RawPrint | undefined
-    /** 收到过的最新一笔成交的时间：比它早的是乱序迟到的，整笔不要。 */
-    let tradedAt = -Infinity
     /** 手上的价是哪一刻的（「停在几点」读它）。 */
     let shownAt = 0
     /** 断开前那条，新的一条到之前一直带着：算可用保证金时还要跟最新价比谁亏得多。 */
     let oldMark: number | undefined
-    const marked = (print: RawPrint): RawPrint => {
-      const judge = freshMark
-        ? { ...freshMark, source: 'mark' as const }
-        : freshTrade && { ...freshTrade, source: 'last' as const }
-      return {
-        ...print,
-        ...(judge ? { judge } : {}),
-        ...(mark !== undefined
-          ? { mark, ...(marking ? {} : { markStopped: true as const }) }
-          : oldMark !== undefined
-            ? { oldMark }
-            : {}),
-      }
-    }
-    /** 没有新成交，把上一笔当参考价再推一次；刚启动还没有成交时用行情里的最新价（quoted），标记价照样能判强平。 */
-    const refer = (time: number, quoted?: number) => {
-      const base =
-        last ?? (quoted === undefined ? undefined : { id: 'quoted', price: quoted, amount: 0, side: 'unknown' })
-      if (!base) return
+    const marked = (print: RawPrint): RawPrint =>
+      mark !== undefined ? { ...print, mark } : oldMark !== undefined ? { ...print, oldMark } : print
+    /** 没有新成交，把上一笔当参考价再推一次。 */
+    const refer = (time: number) => {
+      if (!last) return
       shownAt = time
-      onPrints([{ ...marked({ ...base, time }), time, reference: true, ...(live ? {} : { oldTrades: true }) }])
+      onPrints([{ ...marked(last), time, reference: true, ...(live ? {} : { oldTrades: true }) }])
     }
     /** 断开前那条标记价作废：改按最新成交价，等新的一条。 */
     const voidMark = () => {
@@ -105,73 +85,54 @@ export function createPaper(
       mark = undefined
       refer(scope.clock.now())
     }
-    /** 时间在交易所的「现在」后面一大截的不可信，不拿它挡后面的。 */
-    const ahead = (at: number) => at - (exchangeNow(exchange) ?? at) > FRESH_PRICE_MS
-    /** 收到的最新一条标记价的时间：同一条会跟着别的行情变化一再推过来。 */
-    let heardAt = -Infinity
-    const setMark = (next: number, at: number | undefined, quoted: number) => {
-      if (at !== undefined && (at < heardAt || (at === heardAt && (next === mark || next === oldMark)))) return
-      if (markGate.take(at)) freshMark = { price: next, at }
-      if (at !== undefined && !ahead(at)) heardAt = at
+    const setMark = (next: number, at: number) => {
       if (!marking) {
+        // 刚订上、刚重连时行情先把缓存着的推过来：不比断开前的新、或早就停了的，不算数
+        if (at <= markedAt || scope.clock.now() - at > MARK_FRESH_MS) return
         marking = true
         report()
       }
+      markedAt = Math.max(markedAt, at)
       oldMark = undefined
+      if (next === mark) return
       mark = next
-      refer(scope.clock.now(), quoted > 0 ? quoted : next)
+      refer(scope.clock.now())
     }
-    let quotesDown = false
     const stopQuotes = isPerpRef(instrument)
       ? source.subscribeQuotes?.(
           [instrument],
           (batch) => {
             const quote = batch.get(instrument)
-            if (quote?.markPrice !== undefined && quote.markPrice > 0)
-              setMark(quote.markPrice, quote.markTime, quote.last)
+            if (quote?.markPrice === undefined || !(quote.markPrice > 0)) return
+            setMark(quote.markPrice, quote.markTime ?? 0)
+            if (quote.markServerTime !== undefined) judge.marked(instrument, quote.markPrice, quote.markServerTime)
           },
           (up) => {
-            if (up && quotesDown) exchange.restart()
-            quotesDown = !up
-            // 标记价断了以后，等下一笔新成交再判
-            if (mark !== undefined) freshTrade = undefined
-            freshMark = undefined
+            judge.link(instrument, 'mark', up)
             if (up && trading) voidMark()
             if (up || !marking) return
             marking = false
-            // 手上这条标记价停了：先留着估值，但强平不能再认它
-            refer(shownAt)
             report()
           },
         )
       : undefined
     const stop = subscribe(
-      (batch) => {
-        // 乱序迟到的成交不要：价已经走过去了
-        const prints = batch.filter((print) => {
-          if (print.time < tradedAt) return false
-          if (!ahead(print.time)) tradedAt = print.time
-          return true
-        })
-        if (prints.length === 0) return
-        onPrints(
-          prints.map((print) => {
-            if (tradeGate.take(print.time)) freshTrade = { price: print.price, at: print.time }
-            if (!marking && mark !== undefined) {
-              oldMark = mark
-              mark = undefined
-            }
-            last = print
-            live = true
-            shownAt = print.time
-            return marked(print)
-          }),
-        )
+      (prints) => {
+        if (!marking && mark !== undefined) {
+          oldMark = mark
+          mark = undefined
+        }
+        const newest = prints.at(-1)
+        if (newest) {
+          last = newest
+          live = true
+          shownAt = newest.time
+        }
+        onPrints(prints.map(marked))
       },
       (up) => {
-        if (up && !trading) exchange.restart()
+        judge.link(instrument, 'last', up)
         trading = up
-        freshTrade = undefined
         if (up) voidMark()
         else if (live) {
           live = false
@@ -180,50 +141,15 @@ export function createPaper(
         report()
       },
     )
-    // 暂停、恢复强平：推一次，快照才写得出来
-    const refresh = () => {
-      // 起点以前收到的价不挡后面的
-      const start = exchange.start()
-      if (start !== null) [tradedAt, heardAt] = [Math.min(tradedAt, start), Math.min(heardAt, start)]
-      refer(shownAt)
-    }
-    refreshers.set(instrument, new Set(refreshers.get(instrument)).add(refresh))
     return () => {
-      const others = refreshers.get(instrument)
-      others?.delete(refresh)
-      if (!others?.size)
-        for (const [id, { clock, users }] of clocks)
-          if (users.delete(instrument) && users.size === 0) {
-            clock.stop()
-            clocks.delete(id)
-          }
       stop?.()
       stopQuotes?.()
     }
   }
 
-  /** 每个数据源一只校准过的钟，用到时才开始校，没人订了就停。 */
-  const clocks = new Map<string, { clock: ExchangeClock; users: Set<string> }>()
-  const clockFor = (sourceId: string, source: NonNullable<ReturnType<ReplayScope['resolve']>>, instrument: string) => {
-    let entry = clocks.get(sourceId)
-    if (!entry) {
-      const users = new Set<string>()
-      const clock = createExchangeClock(scope.clock, source.serverTime, () => {
-        for (const ref of users) for (const refresh of refreshers.get(ref) ?? []) refresh()
-      })
-      entry = { clock, users }
-      clocks.set(sourceId, entry)
-    }
-    entry.users.add(instrument)
-    return entry.clock
-  }
-
   const feed: PaperFeed = {
     now: () => scope.clock.now(),
-    exchange: (instrument) => {
-      const clock = clocks.get(sourceOf(scope, allowed, instrument) ?? '')?.clock
-      return { now: clock ? exchangeNow(clock) : null, off: clock?.start() === null }
-    },
+    judge,
     tape: (instrument, onPrints, onState) => {
       const sourceId = sourceOf(scope, allowed, instrument)
       const source = sourceId ? scope.resolve(sourceId, scope.clock) : null
@@ -232,11 +158,11 @@ export function createPaper(
         setDown(instrument, !up)
         onState?.(up)
       }
-      if (ashareInstrument(instrument) === null && source.feed?.subscribeTrades)
+      if (ashareInstrument(instrument) === null && source.feed?.subscribeTrades) {
+        if (isPerpRef(instrument) && source.liquidationPrice) judge.open(instrument, sourceId!, source.liquidationPrice)
         return markedTape(
           instrument,
           source,
-          clockFor(sourceId!, source, instrument),
           (onTrades, onStatus) =>
             source.feed!.subscribeTrades!(
               { symbol: instrument },
@@ -249,13 +175,10 @@ export function createPaper(
           onPrints,
           onState,
         )
+      }
       const subscribe = source.orderQuotes ?? source.subscribeQuotes
       if (!subscribe) return () => {}
       let seq = 0
-      // 断开过，到第一份新快照之前：手上的价不是现在的，只当参考价（跟上面成交逐笔的 oldTrades 同一规则）
-      let last: RawPrint | undefined
-      let quotedAt = 0
-      let stale = false
       return subscribe(
         [instrument],
         (batch) => {
@@ -266,10 +189,7 @@ export function createPaper(
           const now = scope.clock.now()
           // A 股按数据源的时刻撮合：不是当天的、停牌的、没带时刻的只当最新价看（#2453）
           const traded = quote.quoteTime !== undefined && dayOf(quote.quoteTime) === dayOf(now) && !quote.halted
-          // 重连时数据源先把断开前那份再推一遍：时刻没有变新的不算新快照
-          if (stale && (quote.quoteTime === undefined || quote.quoteTime > quotedAt)) stale = false
-          quotedAt = Math.max(quotedAt, quote.quoteTime ?? 0)
-          const matched = !stale && (ashareInstrument(instrument) === null || traded)
+          const matched = ashareInstrument(instrument) === null || traded
           const print: RawPrint = {
             id: `${instrument}:q${seq}`,
             time: ashareInstrument(instrument) === null ? now : (quote.quoteTime ?? now),
@@ -279,18 +199,10 @@ export function createPaper(
             bid: quote.last,
             ask: quote.last,
             ...(matched ? {} : { reference: true }),
-            ...(stale ? { oldTrades: true } : {}),
           }
-          last = print
           onPrints([print])
         },
-        (up) => {
-          if (!up && !stale) {
-            stale = true
-            if (last) onPrints([{ ...last, reference: true, oldTrades: true }])
-          }
-          onStatus(up)
-        },
+        onStatus,
       )
     },
   }

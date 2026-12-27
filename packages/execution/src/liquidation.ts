@@ -133,14 +133,8 @@ export function poolsOf(input: AccountMarginIn): LiquidationPool[] {
   return pools
 }
 
-/**
- * 已到强平线、每一份都有连上以后收到过的新价（断线、作废的价不算），而且这一池里有刚来的新价（fresh：引起这次判断的品种就在这一池）：
- * 一个品种一时没有新价，用它最后一个新价估，不拖住整个全仓。
- */
-export const isDue = (pool: LiquidationPool, input: AccountMarginIn, fresh: boolean): boolean =>
-  pool.rows.some((row) => row.liquidationReason === 'reached') &&
-  pool.rows.every((row) => input.instruments.get(row.ref)?.live !== false) &&
-  (fresh || pool.rows.some((row) => input.instruments.get(row.ref)?.aged !== true))
+/** 已到强平线。有一份没有判断价（judge-price.ts）的，poolsOf 就不给那一池，不判。 */
+export const isDue = (pool: LiquidationPool): boolean => pool.rows.some((row) => row.liquidationReason === 'reached')
 
 export type LiquidationRules = {
   tickSize: Dec

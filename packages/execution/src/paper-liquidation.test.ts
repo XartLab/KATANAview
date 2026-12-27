@@ -270,7 +270,7 @@ describe('旧价、断线', () => {
   it('断线时不强平；重连后的第一笔已经越线：当场强平，写明断线期间越过', async () => {
     const env = await long()
     env.feedUp(BTC, false)
-    env.print(BTC, 1000, {}, { mark: 940, reference: true, oldTrades: true })
+    env.print(BTC, 1000, {}, { mark: 940, reference: true, oldTrades: true, unjudged: true })
     expect(forced(env)).toEqual([])
     env.feedUp(BTC, true)
     expect(forced(env)).toEqual([])
@@ -287,17 +287,6 @@ describe('旧价、断线', () => {
     expect(forced(env)).toEqual([])
     env.print(BTC, 940)
     expect(forced(env)[0]!.liquidation).not.toHaveProperty('gap')
-  })
-
-  it.each([
-    ['成交逐笔断过、没有标记价', { reference: true, oldTrades: true }],
-    ['标记价作废了、只剩旧的', { reference: true, oldTrades: true, oldMark: 900 }],
-    ['标记价的行情断了，手上还是断开前那条', { reference: true, mark: 900, markStopped: true }],
-  ] as const)('%s：不强平', async (_, more) => {
-    const env = await long()
-    env.print(BTC, 'mark' in more ? 1000 : 900, {}, more as never)
-    expect(forced(env)).toEqual([])
-    expect(netOf(env, BTC)).toBe('19')
   })
 
   it('断线时下的市价平仓：重连后第一笔已经越线，按强平处理，平仓单跟着撤', async () => {
@@ -329,7 +318,7 @@ describe('不该走这条路的', () => {
     const canceled: string[] = []
     const listeners = new Set<(instrument: string) => void>()
     let price = '1000'
-    const now = (): MarketNow => ({ last: price, bid: price, ask: price, mark: price, live: true, stoppedAt: null })
+    const now = (): MarketNow => ({ last: price, bid: price, ask: price, mark: price, stoppedAt: null })
     const stub = {
       id: 'stub',
       source: 'live',

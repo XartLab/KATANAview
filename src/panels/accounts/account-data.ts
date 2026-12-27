@@ -194,7 +194,6 @@ export function accountDetails(
     cashEquity: cash,
     /** 行情断开：账户里的价停在哪一刻。 */
     priceStoppedAt: margin?.priceStoppedAt ?? null,
-    clockOff: margin?.clockOff === true,
     /** 花在现货上的钱不能当保证金：能当保证金的跟权益不是同一个数时单独写出来（照 OKX 合约模式）。没有现货是 null。 */
     marginFunds: cash === null && margin && margin.marginFunds !== margin.balance ? margin.marginFunds : null,
     equity: {

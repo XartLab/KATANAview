@@ -190,8 +190,6 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
 
   function route(path: string, query: Record<string, string>): string {
     switch (path) {
-      case '/api/v5/public/time':
-        return ok([{ ts: String(Date.now()) }])
       case '/api/v5/public/instruments':
         return ok(FAKE_INSTRUMENTS.filter((item) => item.instType === query.instType))
       case '/api/v5/market/tickers':

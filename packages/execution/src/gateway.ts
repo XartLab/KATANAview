@@ -387,8 +387,6 @@ export type AccountMarginView = Omit<AccountMarginOut, 'positions'> & {
   holdings: AccountHolding[]
   /** 有价停住了：最早停的那一刻；都在走是 null。 */
   priceStoppedAt: number | null
-  /** 有仓位的行情对不上交易所时间，分不清价的新旧：暂停强平（模拟盘）。 */
-  clockOff: boolean
   /** 全部仓位的维持保证金之和；全部持仓（含现货）的浮动盈亏之和。有一样缺价是 null。 */
   maintenance: string | null
   unrealized: string | null
@@ -596,6 +594,9 @@ export function createGateway(deps: GatewayDeps) {
     if (!facts.has(key)) facts.set(key, read())
     return facts.get(key) as T
   }
+  const judgedPrice = (account: Account, ref: string) =>
+    venueFor(account)?.judgedPrice?.(account, ref) ?? { mark: null, markSource: 'last' as const }
+  const judgedInput = (account: Account) => marginInput(account, { priceOf: judgedPrice })
   const liquidationLine: LiquidationHook['line'] = (accountId, instrument) => {
     const { account, held } = fact(`held|${accountId}`, () => {
       const account = accountOf(accountId)
@@ -604,13 +605,11 @@ export function createGateway(deps: GatewayDeps) {
     if (!account || !held.includes(instrument)) return null
     // 台账没变、别的仓位的价没变，线就没变：一批几千笔行情不用每笔重算
     const others = held.filter((ref) => ref !== instrument)
-    const stamp = [revision, ...others.map((ref) => notionalPrice(venueFor(account), account, ref, true).mark)].join(
-      '|',
-    )
+    const stamp = [revision, ...others.map((ref) => judgedPrice(account, ref).mark)].join('|')
     const key = `${accountId}|${instrument}`
     const known = lines.get(key)
     if (known?.stamp === stamp) return known.line
-    const row = accountMargin(marginInput(account, { judging: true })).positions.find((item) => item.ref === instrument)
+    const row = accountMargin(judgedInput(account)).positions.find((item) => item.ref === instrument)
     const price = row?.liquidationPrice ? dec(row.liquidationPrice) : null
     const always = price === null && row?.liquidationReason === 'reached'
     const line = row ? { long: dec(row.qty).gt(0), price, always } : null
@@ -630,8 +629,7 @@ export function createGateway(deps: GatewayDeps) {
     affords: (accountId, instrument, qty, price) => {
       const account = accountOf(accountId)
       const pool =
-        account &&
-        poolsOf(marginInput(account, { judging: true })).find((item) => item.rows.some((row) => row.ref === instrument))
+        account && poolsOf(judgedInput(account)).find((item) => item.rows.some((row) => row.ref === instrument))
       const row = pool?.rows.find((item) => item.ref === instrument)
       if (!account || !pool || !row) return false
       const side = dec(row.qty).gt(0) ? 'sell' : 'buy'
@@ -652,11 +650,8 @@ export function createGateway(deps: GatewayDeps) {
     let acted = false
     // 每一轮先撤这一池会开仓的挂单再重算；还在线上就平一步，再从头算
     for (let i = 0; i < 1000; i += 1) {
-      const input = marginInput(account, { judging: true })
-      const crossed = settingOf(account, when.instrument).mode === 'cross'
-      const pool = poolsOf(input).find((item) =>
-        isDue(item, input, item.mode === 'cross' ? crossed : item.rows[0]!.ref === when.instrument),
-      )
+      const input = judgedInput(account)
+      const pool = poolsOf(input).find(isDue)
       if (!pool) return acted
       const cross = pool.mode === 'cross'
       const opening = openingOrders(accountId, cross ? undefined : pool.rows[0]!.ref)
@@ -1128,8 +1123,8 @@ export function createGateway(deps: GatewayDeps) {
       extra?: string
       dropOrder?: string | readonly string[]
       dropOrdersOn?: string
-      /** 判强平用的价，不是显示的价（notionalPrice）。 */
-      judging?: boolean
+      /** 名义价值按哪个价：不给是显示的那个（notionalPrice），判强平时是 judgedPrice。 */
+      priceOf?: (account: Account, ref: string) => { mark: string | null; markSource: MarkSource }
       /** 挂单带上手续费（MarginOrderIn.fee）。 */
       fees?: boolean
     } = {},
@@ -1172,7 +1167,7 @@ export function createGateway(deps: GatewayDeps) {
         mode: override?.mode ?? setting.mode,
         leverage: override?.leverage ?? setting.leverage,
         brackets: rules.brackets,
-        ...notionalPrice(target, account, ref, options.judging),
+        ...(options.priceOf?.(account, ref) ?? notionalPrice(target, account, ref)),
         ...(account.source === 'paper' || account.source === 'replay' ? { closeFee: closeFeeOf(account, spec) } : {}),
       })
     }
@@ -2814,7 +2809,7 @@ export function createGateway(deps: GatewayDeps) {
         fillGuard,
         reduceRoom,
         onAccepted,
-        paper: { rules: deps.paper.rules, lookup, exchange: deps.paper.feed.exchange },
+        paper: { rules: deps.paper.rules, lookup, judge: deps.paper.feed.judge },
         paperCash: ({ accountId, orderIds }) => {
           const account = accountOf(accountId)
           return account?.paper ? paperAvailable(account, orderIds) : null
@@ -5889,7 +5884,6 @@ export function createGateway(deps: GatewayDeps) {
           : []
       }),
       holdings,
-      clockOff: positions.some((row) => target.marketNow?.(account, row.ref)?.clockOff === true),
       priceStoppedAt: stops.length === 0 ? null : Math.min(...stops),
       maintenance: total((row) => row.maintenanceMargin),
       unrealized:

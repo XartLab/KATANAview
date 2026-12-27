@@ -294,11 +294,6 @@ export function AccountPanel({
       {t`${stopped}：行情断了，权益、浮动盈亏、强平价还是那时的`}
     </p>
   )
-  const clockNote = details.clockOff && (
-    <p className="kc-lt-note is-warn" role="status" data-slot="clock-off">
-      {t`对不上交易所时间，暂停强平`}
-    </p>
-  )
   // 行情断了不下「安全」这类结论
   const unsure = t`行情断了，算不准`
   const verdict = stopped ? unsure : details.reached ? t`已到强平线` : null
@@ -368,7 +363,6 @@ export function AccountPanel({
       <TabsContent value="positions" {...rowActions(positions, openChart)}>
         <OldFeesNote account={account} />
         {stoppedNote}
-        {clockNote}
         {engine && <EnginePnlNote marks={engine} />}
         {positionFailure && (
           <p role="alert" className="kc-lt-note is-warn">
@@ -465,7 +459,6 @@ export function AccountPanel({
       {!bit && journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
       <TabsContent value="assets">
         {tab === 'assets' && stoppedNote}
-        {tab === 'assets' && clockNote}
         {tab === 'assets' && <div className={stopped ? 'kc-stopped' : undefined}>{readouts}</div>}
       </TabsContent>
       {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}

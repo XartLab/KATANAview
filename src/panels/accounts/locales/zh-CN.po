@@ -341,10 +341,6 @@ msgstr "委托编号"
 msgid "安全"
 msgstr "安全"
 
-#: src/panels/accounts/AccountPanel.tsx
-msgid "对不上交易所时间，暂停强平"
-msgstr "对不上交易所时间，暂停强平"
-
 #: src/panels/accounts/position-action.ts
 msgid "对冲账户的分腿还不能单独平"
 msgstr "对冲账户的分腿还不能单独平"

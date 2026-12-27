@@ -87,8 +87,7 @@ describe('24 小时行情', () => {
       .findLast((batch) => batch.get('BTCUSDT-PERP.BINANCE')?.fundingRate !== undefined)!
       .get('BTCUSDT-PERP.BINANCE')!
     expect(latest.openInterest).toBeCloseTo(Number(futuresRest.fut_openInterest.openInterest) * 80000, 3)
-    // 时间是币安给的，不是收到的时刻（强平按它认新价，#3260）
-    expect(latest).toMatchObject({ markPrice: 80000, markTime: 1_790_000_000_000 })
+    expect(latest).toMatchObject({ markPrice: 80000, markServerTime: 1_790_000_000_000 })
     stop()
   })
 

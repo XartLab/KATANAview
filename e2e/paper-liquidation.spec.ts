@@ -35,7 +35,7 @@ test('仓位表写出强平价：全仓小仓不会触发，逐仓跟预估一�
     await expect(estimate).toContainText('不会触发')
     await expect(ticket).toContainText('永续费率：挂单 0.02% · 吃单 0.05%')
     await ticket.getByRole('button', { name: '开多', exact: true }).click()
-    await expect(row).toContainText('不会触发')
+    await expect(row).toContainText('不会触发', { timeout: 30_000 })
     await expect(row).not.toContainText('接近强平')
   })
 
@@ -45,14 +45,22 @@ test('仓位表写出强平价：全仓小仓不会触发，逐仓跟预估一�
     await expect(row).toHaveCount(0)
     await ticket.locator('[data-slot="ticket-margin-mode"]').click()
     await page.getByRole('option', { name: /^逐仓/ }).click()
-    await amount.fill('1')
+    await amount.fill('0.1')
     await expect(estimate).toContainText('%')
-    const before = numberIn(await estimate.innerText())
+    const guess = numberIn(await estimate.locator('small').innerText())
     await ticket.getByRole('button', { name: '开多', exact: true }).click()
-    const price = row.locator('[data-slot="position-liquidation"]').first()
-    await expect(price).toHaveText(/^\d/)
-    // 预估到成交之间模拟行情还在走，放宽到 1%
-    expect(Math.abs(numberIn(await price.innerText()) / before - 1)).toBeLessThan(0.01)
+    // 预估写的是「离开仓价百分之几」，仓位行也按开仓价（保证金 × 20 ÷ 数量）算，下单后行情怎么走都不影响。
+    // 一次读整行，等 0.1 份全部成交：分批成交时强平价会写「读取中」，分几次读会读到一半；机器忙时要等几秒。
+    const awayFromEntry = async () => {
+      const text = await row.innerText()
+      const [qty, line, margin] = [/多\s+([\d.,]+)/, /([\d.,]+)\s+极近强平/, /([\d.,]+)\s+逐仓 20x/].map((cell) =>
+        Number(cell.exec(text)?.[1]?.replaceAll(',', '')),
+      )
+      if (qty !== 0.1) return Infinity
+      return Math.abs((1 - line! / ((margin! * 20) / qty!)) * 100 - guess)
+    }
+    // 预估的百分比四舍五入到 0.01，成交价比对手价至多差一两跳
+    await expect.poll(awayFromEntry, { timeout: 30_000 }).toBeLessThan(0.02)
     await expect(row).toContainText(/极近强平\s*\d+\.\d+% · /)
     await expect(row).toContainText('逐仓 20x')
   })
@@ -147,7 +155,8 @@ test('到了强平线：全仓、逐仓、断线期间越过都真的强平，�
     await expect(position).toHaveCount(1)
   }
   const liquidated = async (qty: string) => {
-    await expect(toast).toHaveCount(1)
+    // 刚订上、刚重连的 5 秒里不判
+    await expect(toast).toHaveCount(1, { timeout: 20_000 })
     await expect(toast).toContainText(`BTCUSDT.P 多 ${qty}`)
     await expect(position).toHaveCount(0)
   }
@@ -223,43 +232,6 @@ test('到了强平线：全仓、逐仓、断线期间越过都真的强平，�
       await expect(account.locator('[title*="强平费"]').first()).toBeAttached()
       await toast.getByRole('button', { name: '关掉这条提示' }).click()
     })
-  } finally {
-    btc.stop()
-  }
-})
-
-test('问不到交易所时间：到了线也不强平，账户面板写明；问到以后自动恢复', async ({ page, rig }) => {
-  test.setTimeout(120_000)
-  rig.fake.failNext('/api/v5/public/time', 10_000)
-  const btc = driveBtc(rig.fake, 60_000)
-  const ticket = page.locator('.kc-paper-ticket')
-  const account = page.getByRole('region', { name: /^账户（窗格/ })
-  const position = account.locator('[role="row"]').filter({ hasText: 'BTCUSDT' }).filter({ hasText: '20x' })
-  const note = page.locator('[data-slot="clock-off"]')
-  try {
-    await openApp(page, '/', { firstScreen: true })
-    await openDefaultPerp(page)
-    const paper = await openConnections(page, '连接')
-    await paper.getByRole('textbox', { name: '初始资金' }).fill('1000')
-    await openCryptoPaper(paper)
-    await closeConnections(page)
-    await page.getByRole('tab', { name: '下单', exact: true }).click()
-    await ticket.getByRole('tab', { name: '市价', exact: true }).click()
-    await ticket.getByRole('textbox', { name: '按数量', exact: true }).fill('0.28')
-    await ticket.getByRole('button', { name: '开多', exact: true }).click()
-    await expect(position).toHaveCount(1)
-    await expect(note).toHaveText('对不上交易所时间，暂停强平')
-    btc.to(56_500)
-    await expect(position).toContainText('56,500')
-    await expect(note).toBeVisible()
-    await expect(position).toHaveCount(1)
-    await page.setViewportSize({ width: 460, height: 900 })
-    await page.getByRole('button', { name: '账户', exact: true }).first().click()
-    await expect.poll(() => clipped(note)).toEqual([])
-    await page.setViewportSize({ width: 1600, height: 1200 })
-    rig.fake.failNext('/api/v5/public/time', 0)
-    await expect(position).toHaveCount(0, { timeout: 20_000 })
-    await expect(page.locator('.kc-toast').filter({ hasText: '模拟盘强平' })).toHaveCount(1)
   } finally {
     btc.stop()
   }

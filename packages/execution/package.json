@@ -17,7 +17,7 @@
     "./strategy": "./src/strategy-sim.ts",
     "./backtest": "./src/backtest-run.ts",
     "./paper-defaults": "./src/paper-defaults.ts",
-    "./fresh-price": "./src/fresh-price.ts",
+    "./judge-price": "./src/judge-price.ts",
     "./testing": "./src/test-port.ts"
   },
   "scripts": {

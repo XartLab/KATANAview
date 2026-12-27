@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { BTC, ETH, SPOT, setupPaper } from './test-paper.ts'
 
 /** 断开前的旧价：照样估值、照样写已到强平线，只是不真的强平（强平在 paper-liquidation.test.ts）。 */
-const STALE = { reference: true, oldTrades: true } as const
+const STALE = { reference: true, oldTrades: true, unjudged: true } as const
 type Env = Awaited<ReturnType<typeof setupPaper>>
 const open = (env: Env, ref: string, price: number) => {
   env.gateway.margin.estimate(env.request(ref, 'buy', '1')).catch(() => {})
@@ -224,12 +224,7 @@ describe('随机行情、随机仓位', () => {
       for (const ref of [SPOT, BTC, ETH]) env.print(ref, 1000)
       for (let step = 0; step < 12; step += 1) {
         const ref = [SPOT, BTC, ETH][random(3)]!
-        env.print(
-          ref,
-          850 + random(300),
-          {},
-          ref === SPOT ? {} : { ...STALE, mark: 850 + random(300), markStopped: true },
-        )
+        env.print(ref, 850 + random(300), {}, ref === SPOT ? {} : { ...STALE, mark: 850 + random(300) })
         const view = env.snapshot()
         if (view.positions.length === 0) continue
         const rows = view.positions.filter((row) => row.liquidationReason === 'reached' || row.level === 'reached')

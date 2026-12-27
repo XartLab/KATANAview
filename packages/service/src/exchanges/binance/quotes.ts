@@ -224,7 +224,8 @@ export function createQuotes(
       if (!board.has(ref)) continue
       if (funding !== null) merge(ref, { fundingRate: funding })
       const at = num(item.E)
-      if (mark !== null) merge(ref, { markPrice: mark, ...(at === null ? {} : { markTime: at }) })
+      if (mark !== null)
+        merge(ref, { markPrice: mark, markTime: now(), ...(at === null ? {} : { markServerTime: at }) })
       withInterest(item.s)
       changed.add(ref)
     }

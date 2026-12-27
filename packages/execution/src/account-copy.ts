@@ -28,7 +28,7 @@ export async function copyAccount(from: {
   account: Account
   setting: { instrument: string; mode: MarginMode; leverage: number }
   time: number
-  priceOf: (instrument: string) => Omit<MarketNow, 'live'> | null
+  priceOf: (instrument: string) => MarketNow | null
 }) {
   const batchId = 'copy'
   const { ledger: real, setting, priceOf } = from
@@ -137,7 +137,7 @@ export async function copyAccount(from: {
 
   const tapes = new Map<string, (prints: RawPrint[]) => void>()
   let count = 0
-  const printOf = (price: string, book: Omit<MarketNow, 'last' | 'live'>): RawPrint => ({
+  const printOf = (price: string, book: Omit<MarketNow, 'last'>): RawPrint => ({
     id: `copy:${(count += 1)}`,
     time,
     price: Number(price),

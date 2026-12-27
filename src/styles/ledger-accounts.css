@@ -250,14 +250,3 @@
   margin: 0;
   color: var(--ink-200);
 }
-
-/* 启动和重连时要先对一次交易所时间，几百毫秒就好：过 3 秒还没对上才显示，免得闪一下。 */
-.kc-lt-note[data-slot='clock-off'] {
-  animation: kc-clock-off-in 0s 3s both;
-}
-@keyframes kc-clock-off-in {
-  from {
-    position: absolute;
-    visibility: hidden;
-  }
-}

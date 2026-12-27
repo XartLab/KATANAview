@@ -40,7 +40,6 @@ import {
   type RawPrint,
   type ReplayFeedState,
   type ReplayFidelity,
-  type PaperFeed,
   type PaperRules,
   type ReplayPort,
   type Tif,
@@ -51,7 +50,8 @@ import {
   type VenueOrderIn,
   type VenueUpdate,
 } from './types.ts'
-import { FRESH_PRICE_MS } from './fresh-price.ts'
+import type { JudgePrices } from './judge-price.ts'
+import type { MarkSource } from './margin.ts'
 
 // 回放场所（决策记录 0016）：一段回放里，用回放到的真实逐笔成交撮合委托；账户定成按 K 线估算的（这一段没有逐笔，#394、决策记录 0032），
 // 改用回放到的已收盘的最细 K 线估算。撮合规则在 matching.ts；这里管在场的委托、
@@ -68,8 +68,6 @@ const NO_BOOK: Book = { bid: null, ask: null, mark: null, oldMark: null }
 
 type Slot = {
   order: EngineOrder
-  /** 模拟盘挂上时还没对上交易所时间：先记本机时间，对上以后换算成 activeFrom。 */
-  localFrom?: number
   accountId: string
   instrument: string
   session: number
@@ -170,7 +168,7 @@ export type ReplayVenueDeps = {
    * 模拟盘（#1108）：同一套撮合接在实时行情上。没有「段」：账户来源是 paper，服务时钟就是时间；规则（A 股的 T+1、涨跌停、封板排队）由服务交进来。
    * 不给就是回放场所。
    */
-  paper?: { rules: PaperRules; lookup: VenueLookup; exchange?: PaperFeed['exchange'] }
+  paper?: { rules: PaperRules; lookup: VenueLookup; judge?: JudgePrices }
   /** 只减仓的挂单撮合前问：这个方向现在最多还能减多少（台账里的仓位）；认不得的账户返回 null，放行。 */
   reduceRoom?: (order: { accountId: string; instrument: string; side: Side }) => Dec | null
   /** 模拟盘集合竞价单成交前问（#3044）：这个账户现在的可用资金（不算这张单自己占的）；不知道是 null，不查。 */
@@ -204,16 +202,13 @@ export function createReplayVenue({
     string,
     {
       stop: () => void
-      instrument: string
       last: Dec | null
       at: number
       down: boolean
       oldTrades: boolean
-      /** 判强平用的价（RawPrint.judge）。 */
-      judge: { price: Dec; source: 'mark' | 'last'; at: number } | null
       /** 收到过真的行情（不是只作参考的价）。 */
       real: boolean
-      /** 断过、或者服务刚起来，还没收到第一笔现在的价。 */
+      /** 开始收行情时就有仓位（服务重启），还没判过：头一次就越线的写明是断线期间越过的。 */
       gap: boolean
       book: Book
       feed: ReplayFeedState
@@ -234,20 +229,15 @@ export function createReplayVenue({
   const tapeOf = (session: number, instrument: string, accountId: string) =>
     tapes.get(tapeKey(session, instrument, accountId))
   type Tape = NonNullable<ReturnType<typeof tapeOf>>
-  const exchangeTime = (instrument: string) =>
-    paper?.exchange?.(instrument) ?? { now: port.current()?.time ?? null, off: false }
-  /** 从哪一刻起的成交才轮到刚挂上的单：成交的时间是交易所的，对上了就用交易所时间。 */
-  const startNow = (instrument: string, local: number): number => exchangeTime(instrument).now ?? local
-  const localFrom = (instrument: string, local: number): { localFrom?: number } =>
-    paper && exchangeTime(instrument).now === null ? { localFrom: local } : {}
-  /** 现在能不能判强平（MarketNow.live）。 */
-  const liveNow = (tape: Tape): boolean =>
-    paper ? !tape.down && tape.judge !== null && !exchangeTime(tape.instrument).off : tape.real
-  /** 那个价不是刚来的（MarketNow.aged）。 */
-  const agedNow = (tape: Tape): boolean =>
-    paper !== undefined &&
-    tape.judge !== null &&
-    (exchangeTime(tape.instrument).now ?? Infinity) - tape.judge.at > FRESH_PRICE_MS
+  /** 判强平用的价；没有就先不判。回放没有断线，就是走到的那个价。 */
+  const judged = (tape: Tape, instrument: string): { price: Dec; source: MarkSource; gap: boolean } | null => {
+    if (!paper) {
+      const price = tape.real ? (tape.book.mark ?? tape.last) : null
+      return price && { price, source: tape.book.mark ? 'mark' : 'last', gap: false }
+    }
+    const now = paper.judge?.price(instrument)
+    return now ? { ...now, price: new D(now.price) } : null
+  }
   const sessionOf = (account: Account): number | null => {
     if (paper) return account.source === 'paper' ? 1 : null
     const external = account.external
@@ -726,17 +716,35 @@ export function createReplayVenue({
       liquidation!.affords(accountId, instrument, room(order), price)
   }
 
+  /** 拿着这个品种的账户，按判断价到线了就强平；before 是平之前先做的（写台账、让先碰到的止损成交）。 */
+  function forceOut(
+    tape: Tape,
+    instrument: string,
+    owner: string,
+    time: number,
+    dealt: ReadonlySet<string>,
+    before: (accountId: string) => void,
+  ) {
+    const now = judged(tape, instrument)
+    if (!now) return
+    const gap = tape.gap || now.gap
+    tape.gap = false
+    for (const accountId of new Set([...(paper ? liquidation!.holders(instrument) : [owner]), ...dealt])) {
+      if (!dealt.has(accountId) && !lineHit(accountId, instrument, now.price, now.price)) continue
+      before(accountId)
+      liquidation!.run(accountId, { instrument, time, gap }, emit)
+    }
+  }
+  /** 来了一条新的标记价：不等下一笔成交，当场判。 */
+  const stopMarks = paper?.judge?.onMark((instrument) => {
+    const now = port.current()
+    const tape = now && tapeOf(now.session, instrument, '')
+    if (tape && liquidation?.applies(instrument)) forceOut(tape, instrument, '', now.time, new Set(), () => {})
+  })
+
   function onPrints(session: number, instrument: string, owner: string, raws: RawPrint[], through?: number) {
     const tape = tapeOf(session, instrument, owner)
     if (!tape) return
-    const clock = port.current()
-    const exchange = paper ? exchangeTime(instrument).now : null
-    if (clock && exchange !== null)
-      for (const slot of slots.values()) {
-        if (slot.instrument !== instrument || slot.localFrom === undefined) continue
-        slot.order.activeFrom = slot.localFrom + exchange - clock.time
-        slot.localFrom = undefined
-      }
     const was = { last: tape.last, book: tape.book }
     const fills: VenueFill[] = []
     const touched = new Set<Slot>()
@@ -821,21 +829,16 @@ export function createReplayVenue({
      * 账户：这个品种可能刚平光，账户里别的仓位也要重算。
      */
     const liquidate = (raw: RawPrint, print: Print, first: boolean, dealt: ReadonlySet<string> = new Set()) => {
-      if (!watched || raw.only !== undefined || !liveNow(tape) || agedNow(tape)) return
-      const seen = tape.judge?.price ?? tape.book.mark ?? print.price
-      const gap = tape.gap
-      tape.gap = false
-      for (const accountId of new Set([...(paper ? liquidation!.holders(instrument) : [owner]), ...dealt])) {
-        if (!dealt.has(accountId) && !lineHit(accountId, instrument, seen, seen)) continue
+      if (!watched || raw.only !== undefined) return
+      forceOut(tape, instrument, owner, print.time, dealt, (accountId) => {
         flush(print.time)
         advance(owner, instrument, print.time)
-        if (first && !raw.reference) {
+        if (first) {
           matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
           flush(print.time)
         }
-        liquidation!.run(accountId, { instrument, time: print.time, gap }, emit)
         balances.clear()
-      }
+      })
     }
     for (const raw of raws) {
       const print = toPrint(raw)
@@ -843,11 +846,10 @@ export function createReplayVenue({
       tape.at = print.time
       tape.book = { bid: print.bid, ask: print.ask, mark: print.mark ?? null, oldMark: print.oldMark ?? null }
       tape.oldTrades = raw.reference === true && raw.oldTrades === true
-      tape.judge = raw.judge ? { ...raw.judge, price: new D(raw.judge.price) } : null
-      if (!raw.reference) tape.real = true
-      if (paper && (raw.mark ? raw.markStopped : raw.oldTrades)) tape.gap = true
-      liquidate(raw, print, true)
       if (raw.reference) continue
+      tape.real = true
+      paper?.judge?.traded(instrument, raw.price, raw.time)
+      liquidate(raw, print, true)
       lastSeen.set(session, print.time)
       matchOne(raw, print)
       const dealt = new Set(fills.map((fill) => fill.accountId))
@@ -1033,13 +1035,11 @@ export function createReplayVenue({
     const entry = {
       stop: () => {},
       last: null as Dec | null,
-      instrument,
       at: 0,
       down: false,
       oldTrades: false,
-      judge: null as { price: Dec; source: 'mark' | 'last'; at: number } | null,
       real: false,
-      gap: paper !== undefined,
+      gap: paper !== undefined && (liquidation?.holders(instrument).length ?? 0) > 0,
       book: NO_BOOK,
       feed: (paper ? null : { state: 'loading' }) as ReplayFeedState,
     }
@@ -1049,8 +1049,6 @@ export function createReplayVenue({
         // 模拟盘的行情断了还照旧撮合（没有新的成交价就不撮合），只把手上的价标成「停在那一刻」
         if (entry.down === (state !== null)) return
         entry.down = state !== null
-        entry.judge = null
-        entry.gap = true
         for (const listener of priceListeners) listener(instrument)
         return
       }
@@ -1302,10 +1300,9 @@ export function createReplayVenue({
           stop: order.stopPrice === null ? null : dec(order.stopPrice),
           triggered: false,
           ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
-          activeFrom: startNow(order.instrument, current.time),
+          activeFrom: current.time,
           seq,
         },
-        ...localFrom(order.instrument, current.time),
         accountId: order.accountId,
         instrument: order.instrument,
         session,
@@ -1406,8 +1403,7 @@ export function createReplayVenue({
       if (reset) {
         seq += 1
         order.seq = seq
-        order.activeFrom = startNow(slot.instrument, current.time)
-        slot.localFrom = localFrom(slot.instrument, current.time).localFrom
+        order.activeFrom = current.time
         // 改了价重新判是吃单还是挂单
         order.role = roleNow(slot)
         if (order.type === 'limit' && !order.role) extra.crossing = null
@@ -1474,10 +1470,9 @@ export function createReplayVenue({
                 ? { role: 'maker' as const }
                 : {}),
             ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
-            activeFrom: order.activeFrom ?? startNow(order.instrument, current.time),
+            activeFrom: order.activeFrom ?? current.time,
             seq,
           },
-          ...localFrom(order.instrument, current.time),
           accountId: order.accountId,
           instrument: order.instrument,
           session,
@@ -1563,11 +1558,13 @@ export function createReplayVenue({
         oldMark: text(oldMark),
         oldTrades: tape.oldTrades,
         stoppedAt,
-        judge: tape.judge && { price: canon(tape.judge.price), source: tape.judge.source },
-        live: liveNow(tape),
-        aged: agedNow(tape),
-        clockOff: paper !== undefined && exchangeTime(instrument).off,
       }
+    },
+    judgedPrice: (account, instrument) => {
+      const session = sessionOf(account)
+      const tape = session === null ? undefined : tapeOf(session, instrument, account.id)
+      const now = tape ? judged(tape, instrument) : null
+      return now ? { mark: canon(now.price), markSource: now.source } : { mark: null, markSource: 'last' }
     },
     onPrice(listener) {
       priceListeners.add(listener)
@@ -1587,6 +1584,7 @@ export function createReplayVenue({
     },
     dispose() {
       stopWatching()
+      stopMarks?.()
       for (const tape of tapes.values()) tape.stop()
       tapes.clear()
       listeners.clear()

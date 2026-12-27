@@ -8,8 +8,8 @@ import {
   type Trade,
 } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
-import { createFreshGate, type FreshGate } from './fresh-price.ts'
 import { createGateway } from './gateway.ts'
+import type { JudgedPrice, JudgePrices } from './judge-price.ts'
 import type { MaintenanceBracket } from './margin-rules.ts'
 import { createFakeReplayPort } from './test-port.ts'
 import type { PaperFeed, RawPrint, VenueFactory } from './types.ts'
@@ -44,20 +44,28 @@ export async function setupPaper(
   let id = extra.kept ? 100_000 : 0
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
   const states = new Map<string, Set<(up: boolean) => void>>()
-  /** 跟服务里的接线一样：价是不是新的由它定。 */
-  const gates = new Map<string, FreshGate>()
-  /** 每个品种这次连上的时刻。 */
-  const starts = new Map<string, number>()
+  /** 判强平用的价由测试直接给（print）：该不该等、哪个价算数在服务的 paper-liquidation.test.ts 里测。 */
+  const judged = new Map<string, JudgedPrice>()
+  const marks = new Set<(instrument: string) => void>()
+  /** 重连以后还没有过新价的品种。 */
+  const gaps = new Set<string>()
+  const judge: JudgePrices = {
+    open: () => {},
+    link: () => {},
+    marked: () => {},
+    traded: () => {},
+    price: (instrument) => judged.get(instrument) ?? null,
+    onMark: (listener) => {
+      marks.add(listener)
+      return () => void marks.delete(listener)
+    },
+  }
   const feed: PaperFeed = {
     now: () => now,
+    judge,
     tape: (instrument, onPrints, onState) => {
       const set = tapes.get(instrument) ?? new Set()
       tapes.set(instrument, set.add(onPrints))
-      if (!gates.has(instrument)) {
-        starts.set(instrument, now)
-        const start = () => starts.get(instrument)!
-        gates.set(instrument, createFreshGate({ local: () => now, offset: () => 0, start }))
-      }
       const heard = states.get(instrument) ?? new Set()
       if (onState) states.set(instrument, heard.add(onState))
       return () => {
@@ -121,20 +129,19 @@ export async function setupPaper(
       oldMark?: number
       reference?: true
       oldTrades?: true
-      markStopped?: true
-      /** 这个价自己的时间；不给就是现在。 */
-      at?: number
+      /** 不拿这个价判强平。 */
+      unjudged?: true
     } = {},
   ) => {
     now += 1000
-    const at = more.at ?? now
     const mark = more.mark ?? book?.mark
-    const stopped = mark === undefined ? more.oldTrades : more.markStopped
-    const fresh = !stopped && gates.get(instrument)?.take(at)
+    if (!more.unjudged) {
+      const gap = gaps.delete(instrument)
+      judged.set(instrument, { price: mark ?? price, source: mark === undefined ? 'last' : 'mark', gap })
+    }
     const raw: RawPrint = {
       id: `p${now}`,
-      time: at,
-      ...(fresh ? { judge: { price: mark ?? price, source: mark === undefined ? 'last' : 'mark', at } } : {}),
+      time: now,
       price,
       amount: more.amount ?? 1e12,
       side: 'unknown',
@@ -144,9 +151,9 @@ export async function setupPaper(
       ...(more.oldMark === undefined ? {} : { oldMark: more.oldMark }),
       ...(more.reference ? { reference: true } : {}),
       ...(more.oldTrades ? { oldTrades: true } : {}),
-      ...(more.markStopped ? { markStopped: true } : {}),
     }
     for (const listener of tapes.get(instrument) ?? []) listener([raw])
+    if (more.reference && !more.unjudged) for (const listener of marks) listener(instrument)
   }
   const request = (instrument: string, side: 'buy' | 'sell', qty: string, price?: string) => ({
     account,
@@ -172,7 +179,8 @@ export async function setupPaper(
   const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
   /** 这个品种的行情断开（false）或恢复（true）；返回现在的时刻。 */
   const feedUp = (instrument: string, up: boolean) => {
-    starts.set(instrument, now)
+    judged.delete(instrument)
+    if (up) gaps.add(instrument)
     for (const listener of states.get(instrument) ?? []) listener(up)
     return now
   }
