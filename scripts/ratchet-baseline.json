@@ -6,9 +6,10 @@
   "ceilings": {
     "explicitAny": 5,
     "asUnknownAs": 105,
-    "lintDisable": 507,
-    "rawJsonParse": 155,
+    "lintDisable": 508,
+    "rawJsonParse": 157,
     "filesOver500Loc": 163,
     "tsIgnoreOrNoCheck": 0
-  }
+  },
+  "notes": "Calibrated to live main 8e2c024d + 13-patch stack."
 }

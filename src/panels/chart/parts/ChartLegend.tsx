@@ -159,7 +159,7 @@ const legendStyle = (left: number, right: number): CSSProperties => ({
  * 主图例照 OpenMarket：品种行（代码 · 周期 · OHLC · 涨跌 · 量）+ 比较的品种各一行 + 主图上的每个指标一行。没有数据一律「—」。
  * left、right：左右价格轴各占多宽（有左价格轴时图例跟着往右挪，右边不伸进价格轴，写不下的值在行尾截掉）。folded：主图被别的窗格最大化收成了细条，只留品种行。
  */
-export function Legend({
+export function ChartLegend({
   ctx,
   instrument,
   values,

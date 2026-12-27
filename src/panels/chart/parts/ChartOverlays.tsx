@@ -30,7 +30,7 @@ import { ZoomBox } from '../ZoomBox'
 import { ChartBadges } from './ChartBadges'
 import { addAlert, copyToClipboard } from './chart-connect-hooks'
 
-export interface ChartPlotOverlaysProps {
+export interface ChartOverlaysProps {
   readonly ctx: PanelContext
   readonly ui: ChartUiController
   readonly uiState: ChartUiState
@@ -45,7 +45,7 @@ export interface ChartPlotOverlaysProps {
   readonly onArmedRoot: (element: HTMLDivElement | null) => void
 }
 
-export function ChartPlotOverlays({
+export function ChartOverlays({
   ctx,
   ui,
   uiState,
@@ -58,7 +58,7 @@ export function ChartPlotOverlays({
   onToolDone,
   onBadgesRoot,
   onArmedRoot,
-}: ChartPlotOverlaysProps) {
+}: ChartOverlaysProps) {
   const { t } = useLingui()
   const { settings, instance } = ctx
   const { armed, glyphPick, status } = uiState

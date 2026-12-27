@@ -55,8 +55,8 @@ import {
 import { NewsRail } from './news/NewsRail'
 import { alertEntriesAt, useChartConnect, useCompares } from './parts/chart-connect-hooks'
 import { handleChartKeyDown } from './parts/chart-keydown'
-import { ChartDrawingRail, compareNotes, Legend, PaneLegends } from './parts/ChartLegend'
-import { ChartContextMenuBody, ChartPlotOverlays } from './parts/ChartOverlays'
+import { ChartDrawingRail, ChartLegend, compareNotes, PaneLegends } from './parts/ChartLegend'
+import { ChartContextMenuBody, ChartOverlays } from './parts/ChartOverlays'
 import { ReplayBar } from './replay/ReplayBar'
 import { timeframeLabel } from './shared'
 import { createChartUiController } from './state/chart-ui-store'
@@ -352,7 +352,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 <LegendFeed store={legendStore} live={live} scripts={scripts}>
                   {(values) => (
                     <>
-                      <Legend
+                      <ChartLegend
                         ctx={ctx}
                         instrument={grid}
                         values={values}
@@ -390,7 +390,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     </>
                   )}
                 </LegendFeed>
-                <ChartPlotOverlays
+                <ChartOverlays
                   ctx={ctx}
                   ui={ui}
                   uiState={uiState}
