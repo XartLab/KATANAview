@@ -509,19 +509,23 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
   const UP = DEFAULT_OPTIONS.colors.up
   const DOWN = DEFAULT_OPTIONS.colors.down
 
-  it('日线：涨停一字涨色、跌停一字跌色，跟前一根收盘（没有除权）比；蜡烛与现价标签是同一个颜色', () => {
+  it('日线：涨停一字涨色、跌停一字跌色，跟这一根自带的参考昨收比；蜡烛与现价标签是同一个颜色', () => {
     for (const [at, color] of [
       [105, UP],
       [95, DOWN],
     ] as const) {
-      const { calls, view } = draw([normal(0, 100), bar(DAY, at)], { intervalMs: DAY })
+      const { calls, view } = draw([normal(0, 100), bar(DAY, at, { referenceClose: 100 })], { intervalMs: DAY })
       expect(bodyOf(calls, view, 1)?.fill).toBe(color)
       expect(labelFill(calls)).toBe(color)
     }
   })
 
   it('分钟线：昨收 10，今天连续两根分钟线都是 9，两根都跌色，现价标签也是（不跟上一根分钟比）', () => {
-    const series = [normal(DAY - MIN, 10), bar(DAY + MIN, 9), bar(DAY + 2 * MIN, 9)]
+    const series = [
+      normal(DAY - MIN, 10),
+      bar(DAY + MIN, 9, { referenceClose: 10 }),
+      bar(DAY + 2 * MIN, 9, { referenceClose: 10 }),
+    ]
     const { calls, view } = draw(series, { intervalMs: MIN })
     expect(bodyOf(calls, view, 1)?.fill).toBe(DOWN)
     expect(bodyOf(calls, view, 2)?.fill).toBe(DOWN)
@@ -532,6 +536,15 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
     const withReference = draw([normal(0, 20), bar(DAY, 11, { referenceClose: 10 })], { intervalMs: DAY })
     expect(bodyOf(withReference.calls, withReference.view, 1)?.fill).toBe(UP)
     expect(labelFill(withReference.calls)).toBe(UP)
+  })
+
+  it('日线、分钟线没带参考昨收（因子还没取到、取失败、被限流）：中性色，不退回去跟原始的上一根比', () => {
+    // 前一根收 20、今天一字 11：除权日其实是涨停，按上一根比会画成跌色。
+    for (const patch of [{ intervalMs: DAY }, { intervalMs: MIN }]) {
+      const { calls, view } = draw([normal(DAY - MIN, 20), bar(DAY + MIN, 11)], patch)
+      expect(bodyOf(calls, view, 1)?.fill, JSON.stringify(patch)).toBe(NEUTRAL)
+      expect(labelFill(calls), JSON.stringify(patch)).toBe(NEUTRAL)
+    }
   })
 
   it('周线、月线：跟上一根的收盘比', () => {
@@ -555,7 +568,11 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
         [95, DOWN],
         [105, UP],
       ] as const) {
-        const { calls, view } = draw([normal(0, 100), bar(DAY, at)], { intervalMs: DAY }, spacing)
+        const { calls, view } = draw(
+          [normal(0, 100), bar(DAY, at, { referenceClose: 100 })],
+          { intervalMs: DAY },
+          spacing,
+        )
         const body = bodyOf(calls, view, 1)
         expect(body?.fill, `${spacing} ${at}`).toBe(
           color === UP ? DEFAULT_OPTIONS.colors.upWick : DEFAULT_OPTIONS.colors.downWick,
@@ -565,10 +582,22 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
     }
   })
 
-  it('别的市场（不开 limitBoard）：一字照原来的规则，开收相同就算涨，即使前一根更高', () => {
-    const { calls, view } = draw([normal(0, 100), bar(DAY, 95)], { intervalMs: DAY, limitBoard: false })
-    expect(bodyOf(calls, view, 1)?.fill).toBe(UP)
-    expect(labelFill(calls)).toBe(UP)
+  it('别的市场（不开 limitBoard，加密等）：一字线颜色、高度、现价线画法跟改之前一样', () => {
+    // 前一根收 92，下一根开高低收都是 91。原来的规则：开收比，开收相同算涨；实体 1 个 CSS 像素高；现价线一整条、画在 K 线后面。
+    for (const spacing of [8, 2]) {
+      const series = [normal(0, 92), bar(DAY, 91)]
+      const { calls, view } = draw(series, { intervalMs: DAY, limitBoard: false }, spacing)
+      const y = Math.round(view.price.yOf(91)) + 0.5
+      const body = bodyOf(calls, view, 1)!
+      expect(body.fill, `${spacing}`).toBe(spacing === 8 ? UP : DEFAULT_OPTIONS.colors.upWick)
+      expect(body.args[3], `${spacing} 高`).toBe(1)
+      expect(labelFill(calls)).toBe(UP)
+      const line = calls.filter((call) => call.op === 'lineTo' && call.args[1] === y)
+      expect(line, `${spacing} 现价线`).toHaveLength(1)
+      expect(line[0].args[0]).toBe(400)
+      // 现价线在 K 线之后画。
+      expect(calls.indexOf(line[0])).toBeGreaterThan(calls.indexOf(body))
+    }
   })
 
   it('至少 3 个 CSS 像素高：dpr 1 是 3，dpr 2 是 6，跟别的实体同宽', () => {
@@ -576,13 +605,18 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
       [1, 3],
       [2, 6],
     ] as const) {
-      const { calls, view } = draw([normal(0, 100), bar(DAY, 105)], { intervalMs: DAY }, 8, dpr)
+      const { calls, view } = draw(
+        [normal(0, 100), bar(DAY, 105, { referenceClose: 100 })],
+        { intervalMs: DAY },
+        8,
+        dpr,
+      )
       expect(bodyOf(calls, view, 1)?.args[3]).toBe(height)
     }
   })
 
   it('最后一根正好在现价线上：现价线先画、K 线后画，并且线在一字左右断开', () => {
-    const { calls, view } = draw([normal(0, 100), bar(DAY, 105)], { intervalMs: DAY })
+    const { calls, view } = draw([normal(0, 100), bar(DAY, 105, { referenceClose: 100 })], { intervalMs: DAY })
     const y = Math.round(view.price.yOf(105)) + 0.5
     const segments = calls
       .map((call, index) => ({ call, index }))

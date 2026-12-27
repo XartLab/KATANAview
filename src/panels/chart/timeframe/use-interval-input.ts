@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { PanelContext } from '../../kit/types'
 import { editIntervalText, parseIntervalInput, typingRoute } from './interval-input'
-import { relayKey, startRelay, type Relay } from './search-relay'
+import { relayKey, startRelay, type Relay, type RelayKey } from './search-relay'
 import { chooseInterval } from './timeframes'
 
 // 「改周期」小框（IntervalInputDialog）的开关、框里的字，和小框还没拿到焦点时到的键。
@@ -38,6 +38,7 @@ export function useIntervalInput(ctx: PanelContext) {
     let frames = 0
     let seen = false
     let frame = 0
+    let closing = false
     const searchBox = () => document.querySelector('.kc-ss')
     const stop = () => {
       document.removeEventListener('focusin', onFocus, true)
@@ -45,36 +46,90 @@ export function useIntervalInput(ctx: PanelContext) {
       driver.current = null
       live.current.relay = null
     }
-    // 关搜索：弹层挂上来以后它的 Esc 监听才注册，所以晚两帧再按。
+    // 取消（Esc）：弹层挂上来以后它的 Esc 监听才注册，所以晚两帧再按；关掉以后，取消期间到的键照「重新开始敲」处理。
+    // 这段时间 relay 一直开着接键（isOpen 为真），不让新键去开别的框、被这一下 Esc 关掉。
     const dismiss = () => {
-      stop()
+      if (closing) return
+      closing = true
+      document.removeEventListener('focusin', onFocus, true)
+      cancelAnimationFrame(frame)
+      const needEscape = searchBox() !== null
       requestAnimationFrame(() =>
-        requestAnimationFrame(() =>
-          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
-        ),
+        requestAnimationFrame(() => {
+          if (needEscape) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+          requestAnimationFrame(() => {
+            const after = live.current.relay?.after ?? []
+            stop()
+            restart(after)
+          })
+        }),
       )
     }
     const handOver = () => {
       const relay = live.current.relay
+      if (relay?.cancelled) return dismiss()
       stop()
       if (relay === null) return
-      if (relay.cancelled) return dismiss()
       if (relay.text === text && !relay.submit) return
       ctx.openDialog({ type: 'instruments', query: relay.text, ...(relay.submit ? { enter: true } : {}) })
     }
     const onFocus = (event: FocusEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest('.kc-ss input')) handOver()
     }
-    // 弹层没挂上来（挂上来要几帧）或挂上来又关了：攒的键丢掉，不落到别处。靠帧数、不靠时钟，后台页不走帧也不会误丢。
+    // 弹层没挂上来（挂上来要几帧）或挂上来又关了：攒的键丢掉，不落到别处（取消过的除外：取消以后的键重新开始敲）。
+    // 靠帧数、不靠时钟，后台页不走帧也不会误丢。
     const watch = () => {
       if (searchBox()) seen = true
-      else if (seen || ++frames > 10) return stop()
+      else if (seen || ++frames > 10) return live.current.relay?.cancelled ? dismiss() : stop()
       if (seen && live.current.relay?.cancelled) return dismiss()
       frame = requestAnimationFrame(watch)
     }
     frame = requestAnimationFrame(watch)
     document.addEventListener('focusin', onFocus, true)
     driver.current = { stop, cancel: () => (searchBox() ? dismiss() : undefined) }
+  }
+
+  /** 搜索被 Esc 取消以后，取消期间敲的键按「重新开始敲」处理：第一个能起头的键（数字、逗号、字母）开新的一轮，后面的接着往里敲。 */
+  const restart = (keys: readonly RelayKey[]) => {
+    const start = keys.findIndex(
+      (item) => /^[0-9,a-zA-Z]$/.test(item.key) && !item.altKey && !item.ctrlKey && !item.metaKey,
+    )
+    if (start < 0) return
+    const first = keys[start].key
+    if (/^[a-zA-Z]$/.test(first)) toSearch(first.toUpperCase())
+    else show(first === ',' ? '' : first, (document.activeElement as HTMLElement | null) ?? document.body)
+    for (const item of keys.slice(start + 1)) feed(item)
+  }
+
+  /** 一个键：框或搜索接手期间到的键怎么处理；返回要不要拦下。 */
+  const feed = (key: RelayKey): boolean => {
+    const relay = live.current.relay
+    if (relay !== null) {
+      const step = relayKey(relay, key)
+      live.current.relay = step.relay
+      if (step.relay.cancelled && !relay.cancelled) driver.current?.cancel()
+      return step.swallow
+    }
+    if (key.altKey || key.ctrlKey || key.metaKey) return false
+    if (key.key === 'Enter') {
+      submit(live.current.text)
+      return true
+    }
+    const next = editIntervalText(live.current.text, key.key)
+    if (next === null) return false
+    if (typingRoute(next) === 'search') toSearch(next)
+    else {
+      live.current.text = next
+      setState((current) => ({ ...current, text: next }))
+    }
+    return true
+  }
+
+  /** 敲数字或逗号时打开：数字预填，逗号是空框；opener 是敲键的元素，关上以后焦点还给它。 */
+  const show = (seed: string, opener: HTMLElement) => {
+    if (typingRoute(seed) === 'search') return toSearch(seed)
+    live.current = { open: true, text: seed, relay: null }
+    setState((current) => ({ text: seed, opener, open: true, session: current.session + 1 }))
   }
   useEffect(() => () => driver.current?.stop(), [])
 
@@ -92,38 +147,13 @@ export function useIntervalInput(ctx: PanelContext) {
     open: state.open,
     /** 现在框是不是开着（不等重渲染）。图上的键先问这个。 */
     isOpen: () => live.current.open || live.current.relay !== null,
-    /** 敲数字或逗号时打开：数字预填，逗号是空框；opener 是敲键的元素，关上以后焦点还给它。 */
-    show: (seed: string, opener: HTMLElement) => {
-      if (typingRoute(seed) === 'search') return toSearch(seed)
-      live.current = { open: true, text: seed, relay: null }
-      setState((current) => ({ text: seed, opener, open: true, session: current.session + 1 }))
-    },
+    show,
     session: state.session,
     /** 框开着、焦点还没进输入框时到图上的键。 */
     earlyKey: (event: KeyboardEvent) => {
-      const relay = live.current.relay
-      if (relay !== null) {
-        const step = relayKey(relay, event)
-        live.current.relay = step.relay
-        if (step.swallow) {
-          event.preventDefault()
-          event.stopPropagation()
-        }
-        if (step.relay.cancelled && !relay.cancelled) driver.current?.cancel()
-        return
-      }
-      if (event.altKey || event.ctrlKey || event.metaKey) return
-      if (event.key === 'Enter') {
-        event.preventDefault()
-        submit(live.current.text)
-        return
-      }
-      const next = editIntervalText(live.current.text, event.key)
-      if (next === null) return
+      if (!feed(event)) return
       event.preventDefault()
-      if (typingRoute(next) === 'search') return toSearch(next)
-      live.current.text = next
-      setState((current) => ({ ...current, text: next }))
+      event.stopPropagation()
     },
     dialogProps: {
       text: state.text,

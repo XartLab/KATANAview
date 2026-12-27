@@ -11,17 +11,19 @@ const press = (relay: Relay, ...keys: string[]) =>
 describe('转搜索后、搜索框拿到焦点前到的键：按顺序攒着', () => {
   it('600519 再回车：字攒成 600519，回车记下来（不吞掉）', () => {
     const relay = press(startRelay('6'), '0', '0', '5', '1', '9', 'Enter')
-    expect(relay).toEqual({ text: '600519', submit: true, cancelled: false })
+    expect(relay).toEqual({ text: '600519', submit: true, cancelled: false, after: [] })
   })
 
   it('回车以后又敲了字：回车作废，等字敲完再按', () => {
     expect(press(startRelay('6005'), 'Enter', '1').submit).toBe(false)
   })
 
-  it('04 → Esc → 5：Esc 清空并取消，后面的 5 不接在 04 后面（Esc 之后不再攒）', () => {
-    const relay = press(startRelay('04'), 'Escape')
-    expect(relay).toEqual({ text: '', submit: false, cancelled: true })
-    expect(press(relay, '5').text).toBe('')
+  it('04 → Esc → 5：Esc 清空并取消；取消以后到的键不丢，原样记下，等搜索关掉后照「重新开始敲」处理', () => {
+    const cancelled = press(startRelay('04'), 'Escape')
+    expect(cancelled).toEqual({ text: '', submit: false, cancelled: true, after: [] })
+    const later = press(cancelled, '5', '6', 'Enter')
+    expect(later.text).toBe('')
+    expect(later.after.map((item) => item.key)).toEqual(['5', '6', 'Enter'])
   })
 
   it('Backspace 去掉最后一个字', () => {

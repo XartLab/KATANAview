@@ -60,11 +60,13 @@ export function candleShape(
   radius: number,
   dpr: number,
   overlap = CANDLE.wickOverlap * dpr,
+  /** A 股一字板（options.limitBoard 开着、这一根一字）：画成横条；别的市场的一字照老样子。 */
+  flatBoard = false,
 ): CandleShape {
   const center = wick % 2 === 1 ? column + 0.5 : column
   // 一字（开高低收同价，A 股涨停、跌停封死）：画成至少 3 个 CSS 像素高、上下边落在整像素上的横条，不带影线；
   // 不取整的话 1 个 CSS 像素的细线抗锯齿后只剩一道淡痕，跟现价线叠在一起就看不见了。
-  if (y.open === y.close && y.high === y.low && y.high === y.open) {
+  if (flatBoard && y.open === y.close && y.high === y.low && y.high === y.open) {
     const flatHeight = flatBarHeight(dpr)
     const flatTop = Math.round(y.open - flatHeight / 2)
     return {

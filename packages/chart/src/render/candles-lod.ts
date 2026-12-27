@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CANDLE, flatBarHeight, wickWidth, type Box } from './candle-geometry'
 import { px, type Ctx } from './canvas'
-import { flatTrend, isFlat, type Frame } from './frame'
+import { flatTrend, type Frame } from './frame'
 
 // 密集 K 线的简化画法（#1407）。每根的间距（CSS 像素）窄于 CANDLE.wicksBelow 时实体看不清，只画影线（最高到最低）；
 // 窄于 CANDLE.columnsBelow 时一个像素列里挤着几根，按列合并：每列一条线，取这一列的最高、最低，
@@ -73,7 +73,7 @@ export function drawCandlesLod(
       const center = wick % 2 === 1 ? column + 0.5 : column
       const x = detail === 'columns' ? cell * wick : center - wick / 2
       // 整列就是一根一字：画成至少 3 个 CSS 像素高的横条，缩得再窄也看得出（影线只有 1 像素高会被当成一个点）。
-      const flatBox = first === last && isFlat(closing)
+      const flatBox = first === last && flat !== null
       const height = flatBox ? flatBarHeight(dpr) : Math.max(1, bottom - top)
       const box = { x, y: flatBox ? Math.round(top - height / 2) : top, width: wick, height }
       const list = lines.get(color)

@@ -2,7 +2,7 @@
 import type { PriceScale } from '../model/price-scale'
 import type { AddedSeriesType, SeriesPoint } from '../model/series'
 import type { TimeScale } from '../model/time-scale'
-import { isDayBars, previousDayClose } from '../model/session'
+import { DAY_MS, isDayBars } from '../model/session'
 import { TimeMarks } from '../model/time-ticks'
 import type { AxisLabelMode, Bar, ChartOptions, LegendBox } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
@@ -71,7 +71,7 @@ export type FlatTrend = 'up' | 'down' | 'neutral'
 
 /**
  * 一字板（limitBoard 开着、这一根一字）的涨跌，颜色只在这里算，蜡烛、简化画法、现价标签、成交量都用它；不是一字板或没开 limitBoard 是 null。
- * 参考价：这一根自带的 referenceClose（除权日是除权参考价）；没有时日线以上跟上一根收盘、日内跟上一个交易日的收盘；
+ * 参考价：这一根自带的 referenceClose（除权日是除权参考价）；没有时没有时周线月线跟上一根收盘；
  * 都拿不到、或收盘正好等于参考价是 'neutral'，不猜。bar 给了就用它代替 bars[index]（实时补间时的真实最新一根）。
  */
 export function flatTrend(
@@ -81,11 +81,10 @@ export function flatTrend(
   bar: Bar | undefined = bars[index],
 ): FlatTrend | null {
   if (!options.limitBoard || !bar || !isFlat(bar)) return null
-  const reference =
-    bar.referenceClose ??
-    (isDayBars(options)
-      ? (bars[index - 1]?.close ?? null)
-      : previousDayClose(bars, index, options.intervalMs, options.dayBars))
+  // 周线、月线（一根跨好几天）跟上一根比；日线、日内线只认这一根自带的参考昨收：今天的来自行情报价，往日的由复权因子算出，
+  // 还没取到、取失败、被限流都是 null，画中性色，不退回去跟原始的上一根比（除权日会画反）。
+  const spansDays = isDayBars(options) && options.intervalMs !== DAY_MS
+  const reference = bar.referenceClose ?? (spansDays ? (bars[index - 1]?.close ?? null) : null)
   if (reference === null || bar.close === reference) return 'neutral'
   return bar.close > reference ? 'up' : 'down'
 }

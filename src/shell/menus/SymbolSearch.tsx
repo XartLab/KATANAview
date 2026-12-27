@@ -58,6 +58,7 @@ import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
 import { effectiveFilter, providerForView, viewDirectoryState, visibleViews } from '../workspace/saved-views'
 import { SavedViewOption } from '../workspace/SavedViewOption'
+import { autoEnterTarget } from './auto-enter'
 import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
@@ -219,16 +220,26 @@ export function SymbolSearch({
     if (message) setNote(message)
     else pickedFor.current = dialog?.widgetId ?? null
   }
-  // 在图上敲完代码又敲了回车（dialog.enter）：目录好了、结果出来再选，第一行的代码正好是这 6 位才换；同号的沪深两行股票排在指数前面。
+  // 在图上敲完代码又敲了回车（dialog.enter）：结果出来再选，判断见 auto-enter.ts（只认现在框里的词、词再改过就作废）。
   const autoEntered = useRef<typeof dialog>(null)
+  const editedFor = useRef<typeof dialog>(null)
+  const editQuery = (value: string) => {
+    editedFor.current = dialog
+    setQuery(value)
+  }
   useEffect(() => {
     if (!dialog?.enter || autoEntered.current === dialog || directory?.status !== 'ready') return
+    const target = autoEnterTarget({
+      typed: dialog.query ?? '',
+      query,
+      edited: editedFor.current === dialog,
+      first: rows[0]?.instruments[0]?.instrument ?? null,
+    })
+    if (target === 'wait') return
     autoEntered.current = dialog
-    const first = rows[0]?.instruments[0]?.instrument
-    // oxlint-disable-next-line react/set-state-in-effect -- 选中是敲键带来的一次性动作，要等目录和结果好了才做，不是从别的状态派生的
-    if (first && /^\d{6}$/.test(dialog.query ?? '') && first.code === dialog.query) pick(first.ref)
+    if (target) pick(target.ref)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialog, directory?.status, rows])
+  }, [dialog, directory?.status, rows, query])
   const adding = dialog?.mode === 'watchlist'
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (rows.length === 0) return
@@ -326,13 +337,13 @@ export function SymbolSearch({
               }
               value={query}
               onChange={(event) => {
-                setQuery(event.target.value)
+                editQuery(event.target.value)
                 setActive(0)
               }}
               onKeyDown={onKeyDown}
             />
             {query && (
-              <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => setQuery('')}>
+              <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => editQuery('')}>
                 <X />
               </button>
             )}

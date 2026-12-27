@@ -151,10 +151,9 @@ test('快敲：夹着 Shift+B 不当字、也不下单；Esc 清空并关掉，�
   await page.keyboard.press('Escape')
   await expect(search).toHaveCount(0)
 
-  // 04 马上 Esc：关掉，不留 04，再敲的 5 是新的一轮（1 到 4 位照旧改周期）。
+  // 04 马上 Esc：关掉，不留 04；Esc 之后敲的 7、5 不丢，是新的一轮（1 到 4 位照旧改周期）。
   await plotArea.click()
-  await burst(page, ['0', '4', 'Escape', '7'])
+  await burst(page, ['0', '4', 'Escape', '7', '5'])
   await expect(search).toHaveCount(0)
-  await page.keyboard.type('5')
-  await expect(page.getByRole('dialog', { name: '改周期' }).getByRole('textbox', { name: '周期' })).toHaveValue('5')
+  await expect(page.getByRole('dialog', { name: '改周期' }).getByRole('textbox', { name: '周期' })).toHaveValue('75')
 })

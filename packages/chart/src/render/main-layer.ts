@@ -56,6 +56,19 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   panes.forEach((pane, index) => {
     if (pane.collapsed) return
     const view = scoped(frame, pane)
+    const drawLastLine = () => {
+      if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
+        strokeRow(
+          ctx,
+          dpr,
+          layout.paneWidth,
+          view.price.yOf(view.bars[view.bars.length - 1].close),
+          lastColor(view),
+          1,
+          options.lastPrice.lineStyle,
+          options.limitBoard ? lastBarGap(view) : undefined,
+        )
+    }
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
     drawGrid(ctx, view, ticks.price[index] ?? [], ticks.time, pane.main)
@@ -66,18 +79,8 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     for (const study of pane.studies) if (study.visible) drawStudyBackground(ctx, view, study.output)
     if (pane.main) drawProfiles(ctx, view, marks, extent)
     if (pane.main) drawRects(ctx, view, marks, extent)
-    // 现价线画在 K 线下面：最新一根正好落在现价上（一字板）时，线不能盖住它。
-    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
-      strokeRow(
-        ctx,
-        dpr,
-        layout.paneWidth,
-        view.price.yOf(view.bars[view.bars.length - 1].close),
-        lastColor(view),
-        1,
-        options.lastPrice.lineStyle,
-        lastBarGap(view),
-      )
+    // A 股一字板：现价线画在 K 线下面（最新一根正好落在现价上时，线不能盖住它）；别的市场照原来画在后面。
+    if (options.limitBoard) drawLastLine()
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
       drawSeries(ctx, view, extent, marks)
@@ -89,6 +92,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     )
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
+    if (!options.limitBoard) drawLastLine()
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })

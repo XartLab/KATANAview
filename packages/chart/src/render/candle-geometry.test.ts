@@ -35,7 +35,7 @@ describe('K 线几何（照 OpenMarket）', () => {
   it('一字板（开高低收同价）：至少 3 个 CSS 像素高、整像素对齐、没有影线，宽度跟别的实体一样', () => {
     const flat = { open: 50.3, high: 50.3, low: 50.3, close: 50.3 }
     for (const dpr of [1, 1.75, 2, 3]) {
-      const shape = candleShape(100, flat, 11, 1, 0, dpr)
+      const shape = candleShape(100, flat, 11, 1, 0, dpr, undefined, true)
       expect(shape.body.height, `dpr ${dpr}`).toBeGreaterThanOrEqual(3 * dpr)
       expect(Number.isInteger(shape.body.y), `dpr ${dpr} 上边整像素`).toBe(true)
       expect(Number.isInteger(shape.body.height)).toBe(true)
@@ -43,8 +43,10 @@ describe('K 线几何（照 OpenMarket）', () => {
       expect(shape.wicks).toEqual([])
     }
     // 价位落在这几个像素的正中间：中心不偏出一整格。
-    const shape = candleShape(100, flat, 11, 1, 0, 1)
+    const shape = candleShape(100, flat, 11, 1, 0, 1, undefined, true)
     expect(Math.abs(shape.body.y + shape.body.height / 2 - 50.3)).toBeLessThanOrEqual(0.5)
+    // 不开 flatBoard（加密等别的市场）：一字照老样子，1 个 CSS 像素高。
+    expect(candleShape(100, flat, 11, 1, 0, 1).body.height).toBe(1)
     // 只有开收相同、高低不同的十字星不算一字：照旧 1 个 CSS 像素带影线。
     const doji = candleShape(100, { open: 50.3, high: 40, low: 60, close: 50.3 }, 11, 1, 0, 1)
     expect(doji.body.height).toBe(1)

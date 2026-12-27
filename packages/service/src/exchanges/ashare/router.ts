@@ -16,7 +16,8 @@ import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/sour
 import type { DailyArchive, ResearchSource } from '../../research/market-data.ts'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourceAdapter } from '../../sources.ts'
-import { NATIVE_INTERVALS } from './periods.ts'
+import { beijingDate, NATIVE_INTERVALS } from './periods.ts'
+import { withTodayReference, type TodayQuote } from './today-reference.ts'
 import { createAshareProbe, type AshareProbe } from './probe.ts'
 import {
   capabilityOfInterval,
@@ -276,7 +277,37 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           return subscribe(request, onDepth, onStatus)
         },
       }
-      const feed = withAdjustment(raw, {
+      // 一字板今天这根的参考昨收：取行情报价自带的昨收（订一次、收到第一份就退订；取不到不挡行情，见 today-reference.ts）。
+      const quoteOf = (symbol: string, signal: AbortSignal) =>
+        new Promise<TodayQuote | null>((resolve, reject) => {
+          const { subscribeQuotes } = route('quotes')
+          if (!subscribeQuotes) return reject(unsupported('quotes'))
+          let stop: (() => void) | undefined
+          let settled = false
+          const done = (value: TodayQuote | null, error?: unknown) => {
+            if (settled) return
+            settled = true
+            clearTimeout(timer)
+            queueMicrotask(() => stop?.())
+            if (error) reject(error)
+            else resolve(value)
+          }
+          const timer = setTimeout(() => done(null), 8000)
+          signal.addEventListener('abort', () => done(null), { once: true })
+          stop = subscribeQuotes(
+            [symbol],
+            (quotes) => {
+              const found = quotes.get(symbol)
+              if (found?.prevClose && found.quoteTime)
+                done({ prevClose: found.prevClose, date: beijingDate(found.quoteTime) })
+            },
+            (live) => {
+              if (!live) done(null, new Error('行情没连上'))
+            },
+          )
+          if (settled) queueMicrotask(() => stop?.())
+        })
+      const feed = withAdjustment(withTodayReference(raw, quoteOf), {
         factors: async (symbol, signal) => {
           const { factors } = route('adjustFactors')
           if (!factors) throw unsupported('adjustFactors')

@@ -10,7 +10,7 @@ import {
 } from './candle-geometry'
 import { candleDetail, drawCandlesLod } from './candles-lod'
 import { px, type Ctx } from './canvas'
-import { barUp, barWidth, flatTrend, isFlat, type Frame } from './frame'
+import { barUp, barWidth, flatTrend, type Frame } from './frame'
 
 // 蜡烛（实心、空心、平均 K、按量变宽）。几何在 candle-geometry.ts。
 
@@ -63,7 +63,16 @@ export function drawCandles(
       close: frame.price.yOf(bar.close) * dpr,
     }
     const empty = hollow && up
-    const shape = candleShape(px(frame.time.xOf(index), dpr), y, width, wick, radius, dpr, empty ? wick : undefined)
+    const shape = candleShape(
+      px(frame.time.xOf(index), dpr),
+      y,
+      width,
+      wick,
+      radius,
+      dpr,
+      empty ? wick : undefined,
+      flat !== null,
+    )
     // paint 给了颜色的那根（指标的蜡烛按自己的配色）：实体、边、影线都用它。
     const own = paint?.(index) ?? null
     for (const box of shape.wicks) add(wicks, own ?? neutral ?? (trendUp ? colors.upWick : colors.downWick), box)
@@ -73,7 +82,7 @@ export function drawCandles(
       neutral ??
       (hollow ? (trendUp ? colors.upBorder : colors.downBorder) : up ? colors.upBorder : colors.downBorder)
     // 一字板：整根就是一条实心横条，用涨跌的填充色（3 像素高的横条里没有「描边 + 里面」可分，按描边色画会跟主题的涨跌色对不上）。
-    if (isFlat(bar)) {
+    if (flat !== null) {
       add(outer, fill, shape.body)
       continue
     }
