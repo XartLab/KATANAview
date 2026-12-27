@@ -11,7 +11,7 @@ import {
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Download, Ellipsis, FolderOpen, Pencil, Save, Trash2, X } from 'lucide-react'
-import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { pineSymbol } from '../../analysis/pine/client'
 import { MAX_SCRIPT_CHARS, parseScript } from '../../analysis/script/definition'
 import { pineFile, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
@@ -26,6 +26,21 @@ import { CodeEditor } from './CodeEditor'
 import { diagnosticRange, lineColumn } from './editor-model'
 import '../../styles/editor.css'
 
+function readDraft(key: string) {
+  try {
+    const draft = JSON.parse(localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? 'null')
+    if (
+      typeof draft?.script === 'string' &&
+      typeof draft.previous === 'string' &&
+      draft.script.length <= MAX_SCRIPT_CHARS
+    )
+      return { script: String(draft.script), previous: String(draft.previous) }
+  } catch {
+    // 禁用会话存储时仍可编辑、保存到库和导出。
+  }
+  return null
+}
+
 export function EditorBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
@@ -36,12 +51,12 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
   const [tabs, setTabs] = useState<string[]>([])
   const selected = files.find((f) => f.id === ctx.settings.file)
   const actions = useFileActions(setNote)
-  const pending = useRef<(() => boolean) | null>(null)
+  const pending = useRef<(() => Promise<boolean>) | null>(null)
   const [recovered, setRecovered] = useState<SavedScript[]>([])
   const recover = useCallback((draft: SavedScript) => setRecovered((current) => [...current, draft]), [])
   const open = useCallback(
-    (id: string) => {
-      if (pending.current && !pending.current()) return
+    async (id: string) => {
+      if (pending.current && !(await pending.current())) return
       const result = ctx.dispatch({ type: 'set', key: 'file', value: id })
       if (result.ok) setFilesOpen(false)
       setNote(result.ok ? '' : result.message)
@@ -52,19 +67,19 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
   useEffect(() => {
     if (migrated.current || selected) return
     migrated.current = true
-    queueMicrotask(() => {
+    queueMicrotask(async () => {
       const legacy = ctx.settings.source
       if (typeof legacy === 'string' && legacy) {
-        const result = host.scriptLibraryAction(pineFile(legacy, t`未命名`))
+        const result = await host.scriptLibraryAction(pineFile(legacy, t`未命名`))
         if (!result.ok) return setNote(result.message)
         if (result.id) {
-          open(result.id)
+          await open(result.id)
           ctx.dispatch({ type: 'set', key: 'source', value: '' })
         }
-      } else if (files.length) open(files[0].id)
+      } else if (files.length) await open(files[0].id)
       else {
-        const created = host.scriptLibraryAction(pineFile('', t`未命名`))
-        if (created.ok && created.id) open(created.id)
+        const created = await host.scriptLibraryAction(pineFile('', t`未命名`))
+        if (created.ok && created.id) await open(created.id)
         else if (!created.ok) setNote(created.message)
       }
     })
@@ -80,11 +95,11 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
     return result
   }, [query, files])
   const opened = tabs.flatMap((id) => files.filter((f) => f.id === id))
-  function close(id: string) {
-    if (pending.current && !pending.current()) return
+  async function close(id: string) {
+    if (pending.current && !(await pending.current())) return
     const next = opened.filter((file) => file.id !== id)
     setTabs(next.map((file) => file.id))
-    if (selected?.id === id) open(next.at(-1)?.id ?? '')
+    if (selected?.id === id) await open(next.at(-1)?.id ?? '')
   }
   return (
     <div className="kc-editor">
@@ -110,8 +125,8 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
           {t`已删除 ${actions.deleted.saved.name}`}{' '}
           <Button
             size="sm"
-            onClick={() => {
-              if (actions.undo()) open(actions.deleted!.saved.id)
+            onClick={async () => {
+              if (await actions.undo()) await open(actions.deleted!.saved.id)
             }}
           >{t`撤销`}</Button>
         </div>
@@ -160,12 +175,12 @@ export function EditorBody({ ctx }: { ctx: PanelContext }) {
               file={selected}
               pending={pending}
               recover={recover}
-              remove={() => {
-                if (actions.remove(selected)) close(selected.id)
+              remove={async () => {
+                if (await actions.remove(selected)) await close(selected.id)
               }}
-              copy={(file) => {
-                const id = actions.copy(file)
-                if (id) open(id)
+              copy={async (file) => {
+                const id = await actions.copy(file)
+                if (id) await open(id)
               }}
             />
           ) : (
@@ -187,7 +202,7 @@ function Document({
 }: {
   ctx: PanelContext
   file: SavedScript
-  pending: React.RefObject<(() => boolean) | null>
+  pending: React.RefObject<(() => Promise<boolean>) | null>
   recover: (file: SavedScript) => void
   remove: () => void
   copy: (file: SavedScript) => void
@@ -207,46 +222,78 @@ function Document({
   const connect = useCallback((editor: EditorView | null) => {
     view.current = editor
   }, [])
-  const [text, setText] = useState(file.script)
+  const draftKey = `katana.draft.${ctx.instance.id}.${file.id}`
+  const [draft] = useState(() => readDraft(draftKey))
+  const [text, setText] = useState(draft?.script ?? file.script)
   const [note, setNote] = useState('')
   const [renaming, setRenaming] = useState<{ name: string; symbol?: number } | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [check, setCheck] = useState<{ source: string; result: PineResult } | null>(null)
-  const saved = useRef(file.script)
-  const latest = useRef(file.script)
+  const saved = useRef(draft?.previous ?? file.script)
+  const latest = useRef(text)
+  const keepDraft = useCallback(() => {
+    try {
+      if (saved.current === latest.current) localStorage.removeItem(draftKey)
+      else localStorage.setItem(draftKey, JSON.stringify({ previous: saved.current, script: latest.current }))
+      sessionStorage.removeItem(draftKey)
+    } catch {
+      setNote(t`保存失败，请检查浏览器存储空间`)
+    }
+  }, [draftKey, t])
   useEffect(() => registerScriptDraft(file.id, () => latest.current), [file.id])
   useEffect(() => {
     if (file.script === saved.current || latest.current !== saved.current || !view.current) return
     saved.current = file.script
     view.current.dispatch({ changes: { from: 0, to: view.current.state.doc.length, insert: file.script } })
   }, [file.script])
+  const writing = useRef<Promise<boolean> | null>(null)
+  const target = useRef(file.id)
+  const dispatch = useRef(ctx.dispatch)
+  useLayoutEffect(() => {
+    dispatch.current = ctx.dispatch
+  })
   const save = useCallback(() => {
-    if (saved.current === latest.current) return true
-    const result = host.scriptLibraryAction({
-      type: 'edit',
-      id: file.id,
-      previous: saved.current,
-      script: latest.current,
-    })
-    if (!result.ok) {
-      setNote(result.message)
-      return false
+    if (writing.current) return writing.current
+    const write = async () => {
+      while (saved.current !== latest.current) {
+        const script = latest.current
+        const result = await host.scriptLibraryAction({
+          type: 'edit',
+          id: target.current,
+          previous: saved.current,
+          script,
+        })
+        if (!result.ok) {
+          setNote(result.message)
+          return false
+        }
+        target.current = result.id ?? target.current
+        saved.current = script
+        keepDraft()
+      }
+      if (target.current !== file.id) {
+        dispatch.current({ type: 'set', key: 'file', value: target.current })
+        return false
+      }
+      return true
     }
-    saved.current = latest.current
-    return true
-  }, [host, file.id])
+    writing.current = write().finally(() => {
+      writing.current = null
+    })
+    return writing.current
+  }, [host, file.id, keepDraft])
   useImperativeHandle(pending, () => save, [save])
   const initial = useRef(file)
   useEffect(() => {
-    const flush = () => {
-      if (!save()) recover({ ...initial.current, script: latest.current })
+    const flush = async () => {
+      if (!(await save()) && latest.current !== saved.current) recover({ ...initial.current, script: latest.current })
     }
-    window.addEventListener('pagehide', flush)
+    window.addEventListener('pagehide', keepDraft)
     return () => {
-      window.removeEventListener('pagehide', flush)
-      flush()
+      window.removeEventListener('pagehide', keepDraft)
+      void flush()
     }
-  }, [save, recover])
+  }, [save, recover, keepDraft])
   useEffect(() => {
     if (text === saved.current) return
     // OpenMarket 编辑器的停笔保存间隔（#940）。
@@ -308,7 +355,7 @@ function Document({
   async function rename() {
     if (!renaming) return
     if (renaming.symbol === undefined) {
-      const result = host.scriptLibraryAction({ type: 'rename', id: file.id, name: renaming.name })
+      const result = await host.scriptLibraryAction({ type: 'rename', id: file.id, name: renaming.name })
       if (!result.ok) return setNote(result.message)
     } else {
       const result = await pineSymbol({ source: text, offset: renaming.symbol, newName: renaming.name })
@@ -326,7 +373,7 @@ function Document({
     view.current?.focus()
   }
   async function run() {
-    if (!save()) return
+    if (!(await save()) || latest.current !== text) return
     let name = file.name
     if (file.language) {
       const result = fresh ?? (await checkPine(text))
@@ -350,8 +397,8 @@ function Document({
         </Button>
         <IconButton
           label={t`立即保存`}
-          onClick={() => {
-            if (save()) setNote(t`已保存`)
+          onClick={async () => {
+            if (await save()) setNote(t`已保存`)
           }}
         >
           <Save />
@@ -361,8 +408,8 @@ function Document({
         </IconButton>
         <IconButton
           label={t`复制`}
-          onClick={() => {
-            if (save()) copy(current)
+          onClick={async () => {
+            if (await save()) copy(current)
           }}
         >
           <Copy />
@@ -399,8 +446,8 @@ function Document({
           {t`删除文件？图上已有的图层会保留。`}
           <Button
             size="sm"
-            onClick={() => {
-              if (save()) remove()
+            onClick={async () => {
+              if (await save()) remove()
             }}
           >{t`确认删除`}</Button>
           <Button size="sm" onClick={() => setConfirm(false)}>{t`取消`}</Button>
@@ -438,6 +485,7 @@ function Document({
           latest.current = value
           setText(value)
           setNote('')
+          keepDraft()
         }}
         onRun={() => void run()}
         onSave={save}

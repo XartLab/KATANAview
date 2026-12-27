@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { PineResult } from '@katanaview/pine-wasm'
 import { declarationRange, specifiesOrderSize, topLevelArguments, type Argument } from './declaration'
 
 // strategy() 里的手续费和滑点（#1105）：读出脚本写了多少，或换成别的数再交给引擎。引擎只认声明里的参数，没有另外的入口，所以改源码；
@@ -66,19 +67,55 @@ export function withPineCosts(
   ])
 }
 
+const sizing = 'default_qty_type = strategy.percent_of_equity, default_qty_value = 50'
+
 /** 只在策略未指定仓位时补默认值。比例取自 BTCUSDT 永续回测的对照脚本（2026-12-27）。 */
 export function withEquitySizing(source: string): string | null {
   const args = strategyArguments(source)
-  if (!args.range || args.find('default_qty_type') || args.find('default_qty_value') || specifiesOrderSize(source))
-    return null
-  return rewriteStrategy(
-    source,
-    [
-      ['default_qty_type', 'strategy.percent_of_equity'],
-      ['default_qty_value', '50'],
-    ],
-    args,
+  if (
+    args.range?.name !== 'strategy' ||
+    args.find('default_qty_type') ||
+    args.find('default_qty_value') ||
+    specifiesOrderSize(source)
   )
+    return null
+  const at = args.range.end
+  const separator = needsComma(source, args.list, at) ? ', ' : ''
+  return source.slice(0, at) + separator + sizing + source.slice(at)
+}
+
+function needsComma(source: string, list: Argument[], end: number) {
+  const last = list.at(-1)
+  return (
+    last &&
+    !source
+      .slice(last.end, end)
+      .replace(/\/\/.*/g, '')
+      .includes(',')
+  )
+}
+
+/** wasm 不导出声明括号的位置。只在临时副本插入未知参数，用编译器的参数名范围核实插入点。 */
+export async function verifyEquitySizing(source: string, next: string, check: (code: string) => Promise<PineResult>) {
+  const range = declarationRange(source)
+  if (range?.name !== 'strategy') return false
+  const at = range.end
+  const added = next.slice(at, at + next.length - source.length)
+  if (added !== sizing && added !== ', ' + sizing) return false
+  if (next.slice(0, at) + next.slice(at + added.length) !== source) return false
+  const start = at + added.length - sizing.length
+  const marker = 'verify_qty_type'
+  const probe = await check(next.slice(0, start) + marker + next.slice(start + 'default_qty_type'.length))
+  if (
+    probe.ok ||
+    !probe.diagnostics?.some(
+      ({ code, range }) =>
+        code === 'PINE9001' && range.start.offset === start && range.end.offset === start + marker.length,
+    )
+  )
+    return false
+  const result = await check(next)
+  return result.ok && result.declaration.kind === 'strategy'
 }
 
 function rewriteStrategy(source: string, wanted: [Name, string][], { range, list, find } = strategyArguments(source)) {
@@ -92,12 +129,11 @@ function rewriteStrategy(source: string, wanted: [Name, string][], { range, list
     else added.push(`${name} = ${text}`)
   }
   if (added.length > 0) {
-    // 末尾留了逗号的不再加一个。
-    const comma = /,[^,]*$/.test(source.slice(list.at(-1)?.end ?? range.end, range.end).replace(/\/\/.*/g, ''))
+    const comma = needsComma(source, list, range.end)
     edits.push({
       start: range.end,
       end: range.end,
-      text: `${comma || list.length === 0 ? '' : ', '}${added.join(', ')}`,
+      text: `${comma ? ', ' : ''}${added.join(', ')}`,
     })
   }
   return edits

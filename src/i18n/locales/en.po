@@ -151,6 +151,10 @@ msgstr " (at most {MAX_SOURCES} at a time)"
 msgid "（之前 {0}）"
 msgstr " (was {0})"
 
+#: src/workspace/store.ts
+msgid "（冲突副本）"
+msgstr " (conflict copy)"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
@@ -7339,6 +7343,7 @@ msgstr "Save name"
 msgid "service.okx.unreadableAfterSave"
 msgstr "Cannot be read back after saving"
 
+#: src/workspace/script-storage.ts
 #: src/workspace/store.ts
 msgid "保存失败，请检查浏览器存储空间"
 msgstr "Save failed. Check browser storage."
@@ -12865,10 +12870,9 @@ msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
 msgstr "Already open in this workspace; click to go to it"
 
-#. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
-msgid "已恢复「{0}」"
-msgstr "Restored \"{0}\""
+msgid "已恢复「{name}」"
+msgstr ""
 
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "已成交"
@@ -15938,7 +15942,6 @@ msgid "放下绘图工具"
 msgstr "Cancel drawing tool"
 
 #: src/workspace/script-panel.ts
-#: src/workspace/store.ts
 msgid "放不下，请先关掉一个窗格"
 msgstr "Close a pane to make room."
 
@@ -20152,6 +20155,10 @@ msgstr "Test connection"
 msgid "浏览全部模板…"
 msgstr "Browse all templates…"
 
+#: src/workspace/script-storage.ts
+msgid "浏览器不支持安全保存，请先导出脚本"
+msgstr "This browser can't save safely. Export the script first."
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "浏览器不让出声：先在页面上点一下再试"
@@ -21985,6 +21992,10 @@ msgstr "Waiting for engine"
 msgid "等待数据"
 msgstr "Waiting for data"
 
+#: src/workspace/store.ts
+msgid "策略已添加，关掉一个窗格后可打开报告"
+msgstr "Strategy added. Close a pane to open the report."
+
 #: src/connections/connect/connection.ts
 msgid "策略引擎"
 msgstr "Strategy engine"
@@ -22822,6 +22833,7 @@ msgid "脚本 Worker"
 msgstr "Script worker"
 
 #: src/analysis/script/library.ts
+#: src/workspace/store.ts
 msgid "脚本已在别处修改，请先导出当前内容"
 msgstr "Script changed elsewhere. Export your edits first."
 

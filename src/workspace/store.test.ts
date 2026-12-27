@@ -32,6 +32,7 @@ import { alertMirror } from '../connections/service/alerts-mirror'
 import { monitorClient } from '../connections/service/monitor'
 import { createFakeAlertService } from '../connections/service/test-alert-service'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { SCRIPT_STORAGE_KEY } from './script-storage'
 import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates/templates'
 import { isTradingDesk } from './templates/trading-desk'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
@@ -216,6 +217,220 @@ describe('控制台状态', () => {
     const { controller: other, workspaceId: otherId } = setup()
     other.setWorkspaceLayout(otherId, { layout: { panels: [{ kind: 'watchlist', group: 'A' }] } })
     expect(other.store.state.workspace.workspaces.find((item) => item.id === otherId)!.autoName).toBeDefined()
+  })
+
+  it('三份长策略改参后刷新，图层与改前参数共用库中原文', async () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const sources = ['A', 'B', 'C'].map((name) => `strategy("${name}")\nx=input.int(1,"x")\n//${name.repeat(28000)}`)
+    const ids: string[] = []
+    for (const [i, script] of sources.entries()) {
+      const saved = await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: String(i), script })
+      if (!saved.ok) throw new Error(saved.message)
+      const added = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', scriptId: saved.id, script })
+      if (!added.ok) throw new Error(added.message)
+      ids.push(added.id!)
+    }
+    expect(controller.panelAction(chart, { type: 'layer', id: ids[0], params: { x: 2 } }).ok).toBe(true)
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.archiveStatus).toBe('saved')
+    const layers = reopened.activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(layers.map((item) => item.script)).toEqual(sources)
+    expect(layers[0].params).toEqual({ x: 2 })
+    expect(layers[0].before?.script).toBe(sources[0])
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).not.toContain('A'.repeat(100))
+    const target = setup()
+    expect(target.controller.importWorkspaceTab('ws-copy', reopened.activeWorkspace())).toBeNull()
+    expect(target.controller.store.state.workspace.workspaces).toHaveLength(1)
+    const file = reopened.store.state.prefs.scripts[0]
+    expect(
+      (await reopened.scriptLibraryAction({ type: 'edit', id: file.id, previous: file.script, script: 'draft' })).ok,
+    ).toBe(true)
+    const restored = createConsoleController(storage)
+    expect(restored.store.state.prefs.scripts[0].script).toBe('draft')
+    expect(restored.activeWorkspace().layout.panes[0].widgets[0].config.layers[0].script).toBe(sources[0])
+    const broken = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    broken.workspaces[0].layout.panes[0].widgets[0].config.layers[0].scriptVersion = 'missing'
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(broken))
+    const healthy = createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(healthy.map((layer) => layer.script)).toEqual(sources.slice(1))
+  })
+
+  it.each([SCRIPT_STORAGE_KEY, WORKSPACE_STORAGE_KEY, null])(
+    '改仓位两边一起保存，拒写 %s 时两边都不变',
+    async (reject) => {
+      const { storage, controller, workspaceId } = setup()
+      const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+      const previous = 'strategy("A")'
+      const script = 'strategy("A", default_qty_type = strategy.percent_of_equity, default_qty_value = 50)'
+      const file = await controller.scriptLibraryAction({
+        type: 'create',
+        name: 'A',
+        language: 'pine',
+        script: previous,
+      })
+      if (!file.ok || !file.id) throw Error('create')
+      const layer = controller.panelAction(chart, {
+        type: 'addLayer',
+        ref: 'pine',
+        scriptId: file.id,
+        script: previous,
+      })
+      if (!layer.ok || !layer.id) throw Error('add')
+      const pair = (app: typeof controller) => [
+        app.store.state.prefs.scripts[0].script,
+        app.activeWorkspace().layout.panes[0].widgets[0].config.layers[0].script,
+      ]
+      const write = storage.setItem
+      let middle: (string | undefined)[] | undefined
+      storage.setItem = (key, value) => {
+        if (key === WORKSPACE_STORAGE_KEY) {
+          const copy = memory()
+          for (const [k, v] of storage.data) copy.setItem(k, v)
+          middle = pair(createConsoleController(copy))
+        }
+        if (key === reject) throw Error('quota')
+        write(key, value)
+      }
+      const widget = controller.activeWorkspace().layout.panes[0].widgets[0]
+      const before = storage.getItem(WORKSPACE_STORAGE_KEY)!
+      const result = await controller.saveStrategyLayer(widget, layer.id, script, () => true)
+      const reopened = createConsoleController(storage)
+      const expected = reject ? previous : script
+      expect(pair(reopened)).toEqual([expected, expected])
+      expect(pair(controller)).toEqual([expected, expected])
+      expect(result.ok).toBe(!reject)
+      if (reject !== SCRIPT_STORAGE_KEY) expect(middle).toEqual([previous, previous])
+      if (!reject) {
+        expect(reopened.activeWorkspace().layout.panes[0].widgets[0].config.layers[0].before?.script).toBe(previous)
+        expect(controller.panelAction(chart, { type: 'undo' }).ok).toBe(true)
+        expect(pair(createConsoleController(storage))).toEqual([script, previous])
+        write(WORKSPACE_STORAGE_KEY, before)
+        expect(pair(createConsoleController(storage))).toEqual([script, previous])
+      }
+    },
+  )
+
+  it('脚本已在另一窗口改动，旧报告不能更改仓位或创建副本', async () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const script = 'strategy("O")'
+    const file = await controller.scriptLibraryAction({ type: 'create', name: 'O', script, language: 'pine' })
+    if (!file.ok || !file.id) throw Error('create')
+    const layer = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', scriptId: file.id, script })
+    if (!layer.ok || !layer.id) throw Error('add')
+    const widget = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const other = createConsoleController(storage)
+    await other.scriptLibraryAction({ type: 'edit', previous: script, id: file.id, script: 'strategy("A")' })
+    expect((await controller.saveStrategyLayer(widget, layer.id, 'strategy("B")', () => true)).ok).toBe(false)
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.prefs.scripts.map((s) => s.script)).toEqual(['strategy("A")'])
+    expect(reopened.activeWorkspace().layout.panes[0].widgets[0].config.layers[0].script).toBe(script)
+  })
+
+  it('首次运行与另一窗编辑交错，仍可恢复刚运行的版本', async () => {
+    const { controller, storage, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const script = 'indicator("原稿")'
+    const file = await controller.scriptLibraryAction({ type: 'create', name: 'O', language: 'pine', script })
+    if (!file.ok || !file.id) throw Error('create')
+    const other = memory()
+    for (const [k, v] of storage.data) other.setItem(k, v)
+    await createConsoleController(other).scriptLibraryAction({
+      type: 'edit',
+      id: file.id,
+      previous: script,
+      script: 'indicator("新稿")',
+    })
+    const write = storage.setItem
+    storage.setItem = (key, value) => {
+      if (key === WORKSPACE_STORAGE_KEY) {
+        storage.setItem = write
+        write(SCRIPT_STORAGE_KEY, other.getItem(SCRIPT_STORAGE_KEY)!)
+      }
+      write(key, value)
+    }
+    expect(controller.panelAction(chart, { type: 'addLayer', ref: 'pine', scriptId: file.id, script }).ok).toBe(true)
+    const reopened = createConsoleController(storage)
+    expect(reopened.store.state.prefs.scripts[0].script).toBe('indicator("新稿")')
+    expect(reopened.activeWorkspace().layout.panes[0].widgets[0].config.layers[0]?.script).toBe(script)
+  })
+
+  it('独立策略改参超过上限时拒绝并保留可恢复的存档', () => {
+    const { storage, controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const add = (name: string) =>
+      controller.panelAction(chart, {
+        type: 'addLayer',
+        ref: 'pine',
+        script: `strategy("${name}")\n//${name.repeat(28000)}`,
+      })
+    const first = add('A')
+    if (!first.ok) throw new Error(first.message)
+    expect(add('B').ok && add('C').ok).toBe(true)
+    const raw = storage.getItem(WORKSPACE_STORAGE_KEY)
+    expect(controller.panelAction(chart, { type: 'layer', id: first.id!, params: { x: 2 } }).ok).toBe(false)
+    expect(storage.getItem(WORKSPACE_STORAGE_KEY)).toBe(raw)
+    expect(createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers).toHaveLength(3)
+  })
+
+  it('脚本标识损坏时只过滤对应图层，库损坏也不抹掉其他偏好', async () => {
+    const { controller, storage, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const script = 'strategy("A")'
+    const file = await controller.scriptLibraryAction({ type: 'create', name: 'A', language: 'pine', script })
+    if (!file.ok) throw Error(file.message)
+    controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script, scriptId: file.id })
+    controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script: 'strategy("B")' })
+    const archive = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    archive.workspaces[0].layout.panes[0].widgets[0].config.layers[0].scriptId = { toString: null }
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(archive))
+    const layers = createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers
+    expect(layers.map((l) => l.script)).toEqual(['strategy("B")'])
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ confirmAbove: '5000' }))
+    storage.setItem(SCRIPT_STORAGE_KEY, '{}')
+    expect(createConsoleController(storage).store.state.prefs.confirmAbove).toBe('5000')
+  })
+
+  it('独立的短脚本按实际内联长度读取，面板正好十万字可恢复', () => {
+    const { controller, storage, workspaceId } = setup()
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    const archive = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    const config = archive.workspaces[0].layout.panes[0].widgets[0].config
+    config.layers = [{ id: 'layer', ref: 'pine', hidden: false, scriptId: 'outside', script: 'strategy("A")' }]
+    config.settings.padding = ''
+    config.settings.padding = 'x'.repeat(100000 - JSON.stringify(config).length)
+    expect(
+      decodeWorkspaceState(JSON.stringify(archive))?.workspaces[0].layout.panes[0].widgets[0].config.layers[0].script,
+    ).toBe('strategy("A")')
+    config.settings.padding += 'x'
+    expect(decodeWorkspaceState(JSON.stringify(archive))).toBeNull()
+  })
+
+  it('旧存档一条策略损坏只忽略该层', () => {
+    const { storage, controller, workspaceId } = setup()
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    const old = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    const good = { id: 'good', hidden: false, ref: 'pine', script: 'strategy("A")' }
+    old.workspaces[0].layout.panes[0].widgets[0].config.layers = [good, { ...good, id: 'bad', script: 7 }]
+    const state = decodeWorkspaceState(JSON.stringify(old))
+    expect(state?.workspaces[0].layout.panes[0].widgets[0].config.layers).toEqual([good])
+  })
+
+  it('16 格放不下报告，仍可添加策略并一次撤销', () => {
+    const { controller, workspaceId, storage } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    for (let i = 2; i < 16; i++) expect(controller.splitPane(workspaceId, 'p2', 'right')).toBe(true)
+    const script = 'strategy("满格")'
+    const result = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script })
+    expect(result.ok).toBe(true)
+    expect(result.message).toBeTruthy()
+    const layout = controller.activeWorkspace().layout
+    expect(layout.panes).toHaveLength(16)
+    expect(layout.panes.flatMap((pane) => pane.widgets.map((w) => w.kind))).toEqual(['chart'])
+    expect(layout.panes[0].widgets[0].config.layers[0].script).toBe(script)
+    expect(controller.panelAction(chart, { type: 'undo' }).ok).toBe(true)
+    expect(createConsoleController(storage).activeWorkspace().layout.panes[0].widgets[0].config.layers).toEqual([])
   })
 
   it('新增策略在原图下打开报告，复用同一份。关后调参不弹，再加才打开', () => {

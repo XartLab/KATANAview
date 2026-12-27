@@ -60,15 +60,14 @@ export function CodeEditor({
 }) {
   const view = useRef<EditorView | null>(null)
   const parent = useRef<HTMLDivElement>(null)
-  const actions = useRef({ onChange, onRun, onSave, onLimit, onSymbol })
+  const actions = useRef({ value, onChange, onRun, onSave, onLimit, onSymbol })
   useLayoutEffect(() => {
-    actions.current = { onChange, onRun, onSave, onLimit, onSymbol }
+    actions.current = { value, onChange, onRun, onSave, onLimit, onSymbol }
   })
-  const initial = useRef(value)
   useLayoutEffect(() => {
     const editor = new EditorView({
       parent: parent.current!,
-      doc: initial.current,
+      doc: actions.current.value,
       extensions: [
         lineNumbers(),
         EditorView.lineWrapping,

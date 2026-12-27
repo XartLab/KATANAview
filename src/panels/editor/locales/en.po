@@ -21,6 +21,10 @@ msgid "保存名字"
 msgstr "Save name"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "保存失败，请检查浏览器存储空间"
+msgstr "Save failed. Check browser storage."
+
+#: src/panels/editor/EditorBody.tsx
 msgid "光标不在一个名字上"
 msgstr "The caret is not on a name"
 

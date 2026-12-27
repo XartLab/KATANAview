@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
-import { withEquitySizing } from '../../../analysis/pine/costs'
+import { verifyEquitySizing, withEquitySizing } from '../../../analysis/pine/costs'
 import { MAX_SCRIPT_CHARS } from '../../../analysis/script/definition'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../host'
-import { hasNewDraft } from '../run-script'
+import { checkPine, hasNewDraft } from '../run-script'
 import type { PanelInstance } from '../types'
 import { reportState } from './current-report'
 import { useReviewedRuns } from './trade-focus'
@@ -35,14 +35,12 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
   )
   if (!issue || !layer || layer.hidden || reportState(run, chart) !== 'current') return null
   const fileId = layer.scriptId
-  function changeSize(script: string) {
+  async function changeSize(script: string) {
     if (script.length > MAX_SCRIPT_CHARS) return t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`
-    if (fileId && source) {
-      if (hasNewDraft(fileId, source)) return t`代码已改，请先重新运行`
-      const edited = host.scriptLibraryAction({ type: 'edit', id: fileId, previous: source, script })
-      if (!edited.ok) return edited.message
-    }
-    const changed = host.panelAction(chart.id, { type: 'layer', id: run.layerId, script })
+    if (!source || !(await verifyEquitySizing(source, script, checkPine))) return t`无法确认策略声明，仓位未改`
+    const current = () => !fileId || !hasNewDraft(fileId, source)
+    if (!current()) return t`代码已改，请先重新运行`
+    const changed = await host.saveStrategyLayer(chart, run.layerId, script, current)
     if (!changed.ok) return changed.message
   }
   const edit = () => {
@@ -85,8 +83,8 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
         <Button
           size="sm"
           title={t`按本金的 50% 回测`}
-          onClick={() => {
-            const message = changeSize(replacement)
+          onClick={async () => {
+            const message = await changeSize(replacement)
             if (message) setFailure({ run, message })
           }}
         >{t`改成按本金比例下单`}</Button>

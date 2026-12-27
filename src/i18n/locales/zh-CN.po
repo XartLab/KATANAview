@@ -151,6 +151,10 @@ msgstr "（一次最多 {MAX_SOURCES} 份）"
 msgid "（之前 {0}）"
 msgstr "（之前 {0}）"
 
+#: src/workspace/store.ts
+msgid "（冲突副本）"
+msgstr "（冲突副本）"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
@@ -7339,6 +7343,7 @@ msgstr "保存名字"
 msgid "service.okx.unreadableAfterSave"
 msgstr "保存后读不出来"
 
+#: src/workspace/script-storage.ts
 #: src/workspace/store.ts
 msgid "保存失败，请检查浏览器存储空间"
 msgstr "保存失败，请检查浏览器存储空间"
@@ -12865,10 +12870,9 @@ msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
 msgstr "已开在工作区里，点一下跳过去"
 
-#. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
-msgid "已恢复「{0}」"
-msgstr "已恢复「{0}」"
+msgid "已恢复「{name}」"
+msgstr "已恢复「{name}」"
 
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "已成交"
@@ -15938,7 +15942,6 @@ msgid "放下绘图工具"
 msgstr "放下绘图工具"
 
 #: src/workspace/script-panel.ts
-#: src/workspace/store.ts
 msgid "放不下，请先关掉一个窗格"
 msgstr "放不下，请先关掉一个窗格"
 
@@ -20152,6 +20155,10 @@ msgstr "测试连接"
 msgid "浏览全部模板…"
 msgstr "浏览全部模板…"
 
+#: src/workspace/script-storage.ts
+msgid "浏览器不支持安全保存，请先导出脚本"
+msgstr "浏览器不支持安全保存，请先导出脚本"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "浏览器不让出声：先在页面上点一下再试"
@@ -21985,6 +21992,10 @@ msgstr "等引擎"
 msgid "等待数据"
 msgstr "等待数据"
 
+#: src/workspace/store.ts
+msgid "策略已添加，关掉一个窗格后可打开报告"
+msgstr "策略已添加，关掉一个窗格后可打开报告"
+
 #: src/connections/connect/connection.ts
 msgid "策略引擎"
 msgstr "策略引擎"
@@ -22822,6 +22833,7 @@ msgid "脚本 Worker"
 msgstr "脚本 Worker"
 
 #: src/analysis/script/library.ts
+#: src/workspace/store.ts
 msgid "脚本已在别处修改，请先导出当前内容"
 msgstr "脚本已在别处修改，请先导出当前内容"
 

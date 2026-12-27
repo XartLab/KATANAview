@@ -29,16 +29,16 @@ export function MyScripts({
   onAdd: (saved: SavedScript) => void
   onEdit: (file: SavedScript) => void
   onCopy: (file: SavedScript) => void
-  onRename: (saved: SavedScript, name: string) => string | null
+  onRename: (saved: SavedScript, name: string) => Promise<string | null>
   onRemove: (saved: SavedScript) => void
 }) {
   const { t } = useLingui()
   const [editing, setEditing] = useState<{ id: string; name: string; error: string | null } | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const title = t`我的脚本`
-  const commit = (saved: SavedScript) => {
+  const commit = async (saved: SavedScript) => {
     if (!editing) return
-    const error = onRename(saved, editing.name)
+    const error = await onRename(saved, editing.name)
     setEditing(error ? { ...editing, error } : null)
   }
   return (
@@ -75,7 +75,7 @@ export function MyScripts({
                     onChange={(event) => setEditing({ ...editing, name: event.target.value, error: null })}
                     onKeyDown={(event) => {
                       event.stopPropagation()
-                      if (event.key === 'Enter') commit(saved)
+                      if (event.key === 'Enter') void commit(saved)
                       if (event.key === 'Escape') {
                         event.preventDefault()
                         setEditing(null)

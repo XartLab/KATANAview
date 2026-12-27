@@ -1814,6 +1814,10 @@ msgstr "No timing"
 msgid "无此品种"
 msgstr "Unknown instrument"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "无法确认策略声明，仓位未改"
+msgstr "Could not verify the strategy declaration. Position size unchanged."
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "无设置"
 msgstr "No settings"

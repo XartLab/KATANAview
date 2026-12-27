@@ -1814,6 +1814,10 @@ msgstr "无时间"
 msgid "无此品种"
 msgstr "无此品种"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "无法确认策略声明，仓位未改"
+msgstr "无法确认策略声明，仓位未改"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "无设置"
 msgstr "无设置"

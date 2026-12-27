@@ -21,6 +21,10 @@ msgid "保存名字"
 msgstr "保存名字"
 
 #: src/panels/editor/EditorBody.tsx
+msgid "保存失败，请检查浏览器存储空间"
+msgstr "保存失败，请检查浏览器存储空间"
+
+#: src/panels/editor/EditorBody.tsx
 msgid "光标不在一个名字上"
 msgstr "光标不在一个名字上"
 

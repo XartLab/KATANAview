@@ -615,10 +615,21 @@ const host: PanelHost = {
   // 画图工具的个人设置照应用一样走同一个纯函数（只在页面里，不存）。
   drawingToolsAction: (action) =>
     setPrefs({ drawingTools: applyDrawingToolAction(store.state.prefs.drawingTools, action) }),
-  scriptLibraryAction: (action) => {
+  saveStrategyLayer: async (chart, id, script, isCurrent) => {
+    const layer = chart.config.layers.find((item) => item.id === id)
+    const file = store.state.prefs.scripts.find((item) => item.id === layer?.scriptId)
+    if (!layer || !isCurrent() || (layer.scriptId && file?.script !== layer.script))
+      return { ok: false, message: '脚本已改' }
+    const result = host.panelAction(chart.id, { type: 'layer', id, script })
+    if (result.ok && file)
+      setPrefs({ scripts: store.state.prefs.scripts.map((item) => (item === file ? { ...file, script } : item)) })
+    return result
+  },
+  scriptLibraryAction: async (action) => {
     const result = applyScriptLibraryAction(store.state.prefs.scripts, action, () => `s-${++savedScripts}`)
     if (!result.ok) return result
     setPrefs({ scripts: result.list })
+    if (result.removed) return { ok: true, removed: result.removed }
     return result.id ? { ok: true, id: result.id } : { ok: true }
   },
   myToolAction: (action) => {

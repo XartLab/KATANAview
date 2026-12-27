@@ -141,8 +141,12 @@ export function ScriptCard({ source, check }: { source: string; check: ScriptChe
           <Button
             size="sm"
             disabled={saved}
-            onClick={() => {
-              const outcome = host.scriptLibraryAction({ type: 'save', name: check.definition.title, script: source })
+            onClick={async () => {
+              const outcome = await host.scriptLibraryAction({
+                type: 'save',
+                name: check.definition.title,
+                script: source,
+              })
               setError(outcome.ok ? null : outcome.message)
             }}
           >
