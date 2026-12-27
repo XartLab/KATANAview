@@ -78,7 +78,7 @@ export const TV_LABELS: Record<
   },
   'tv-price-channel': {
     name: msg`价格通道策略 · Price Channel Strategy`,
-    note: msg`最高价碰到前 20 根最高价进多，最低价碰到前 20 根最低价进空（止损单进场）`,
+    note: msg`最高价越过前 20 根最高价一个价位进多，最低价越过前 20 根最低价一个价位进空（止损单进场）`,
     report: msg`价格通道策略`,
   },
   'tv-rsi': {
@@ -90,6 +90,36 @@ export const TV_LABELS: Record<
     name: msg`超级趋势策略 · Supertrend Strategy`,
     note: msg`超级趋势线（ATR 10、倍数 3）翻到价格下方进多、翻到上方进空`,
     report: msg`超级趋势策略`,
+  },
+  'tv-bollinger': {
+    name: msg`布林带策略 · Bollinger Bands Strategy`,
+    note: msg`收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）`,
+    report: msg`布林带策略`,
+  },
+  'tv-inside-bar': {
+    name: msg`内包线策略 · InSide Bar Strategy`,
+    note: msg`高点低于前高、低点高于前低的内包线：收阳进多，收阴进空`,
+    report: msg`内包线策略`,
+  },
+  'tv-keltner': {
+    name: msg`肯特纳通道策略 · Keltner Channels Strategy`,
+    note: msg`收盘上穿上轨后在该根高点 +1 个价位挂买入止损，回到均线内侧就撤；下轨对称（20，EMA，2 倍 ATR）`,
+    report: msg`肯特纳通道策略`,
+  },
+  'tv-pivot-reversal': {
+    name: msg`枢轴反转策略 · Pivot Reversal Strategy`,
+    note: msg`高点枢轴确认后在其上 +1 个价位挂买入止损，被突破就失效；低点枢轴对称（左 4 右 2）`,
+    report: msg`枢轴反转策略`,
+  },
+  'tv-stochastic-slow': {
+    name: msg`慢速随机策略 · Stochastic Slow Strategy`,
+    note: msg`%K 在 20 下方上穿 %D 进多，在 80 上方下穿进空（14 / 3 / 3）`,
+    report: msg`慢速随机策略`,
+  },
+  'tv-volty-expan-close': {
+    name: msg`波动扩张收盘策略 · Volty Expan Close Strategy`,
+    note: msg`每根收盘在收盘价上下各 0.75 倍平均真实波幅（5 根）挂止损单进场`,
+    report: msg`波动扩张收盘策略`,
   },
 }
 

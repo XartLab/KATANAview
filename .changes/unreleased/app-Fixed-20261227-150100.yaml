@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Pine ta.macd and ta.supertrend now follow their definitions.** ta.macd ignored its fast, slow and signal lengths and always used 12/26/9; it now uses the lengths you pass. ta.supertrend returned a single value; it now returns [supertrend, direction] (direction -1 in an uptrend, as in the Pine reference) and starts after atrPeriod bars like ta.atr does."
+time: 2026-12-27T15:01:00Z

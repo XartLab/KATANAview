@@ -108,11 +108,28 @@ impl Session {
         } else {
             (
                 self.arg_value(arguments, 0, Some("source"), context)?,
-                self.arg_value(arguments, 1, Some("length"), context)?,
+                self.arg_value(
+                    arguments,
+                    1,
+                    Some(if name == "ta.macd" { "fast_length" } else { "length" }),
+                    context,
+                )?,
             )
         };
         let length = second.int_value().unwrap_or(0);
         let key = self.site_key(site, context);
+        if name == "ta.macd" {
+            let slow = self.arg_value(arguments, 2, Some("slow_length"), context)?;
+            let signal = self.arg_value(arguments, 3, Some("signal_length"), context)?;
+            let state = self.working.ta_states.entry(key).or_default();
+            return Ok(ta::evaluate_macd(
+                &source,
+                length,
+                slow.int_value().unwrap_or(0),
+                signal.int_value().unwrap_or(0),
+                state,
+            ));
+        }
         let state = self.working.ta_states.entry(key).or_default();
         Ok(ta::evaluate(name, &source, &second, length, state))
     }

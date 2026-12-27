@@ -2829,6 +2829,10 @@ msgstr "#"
 msgid "# 模拟复盘报告"
 msgstr "# 模拟复盘报告"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "%K 在 20 下方上穿 %D 进多，在 80 上方下穿进空（14 / 3 / 3）"
+msgstr "%K 在 20 下方上穿 %D 进多，在 80 上方下穿进空（14 / 3 / 3）"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "← 返回列表"
 msgstr "← 返回列表"
@@ -8132,6 +8136,14 @@ msgstr "其他题材"
 msgid "典型完成"
 msgstr "典型完成"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "内包线策略"
+msgstr "内包线策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "内包线策略 · InSide Bar Strategy"
+msgstr "内包线策略 · InSide Bar Strategy"
+
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/ui/loading-texts.ts
 msgid "内容"
@@ -8431,8 +8443,8 @@ msgid "最高 {0} 板"
 msgstr "最高 {0} 板"
 
 #: src/analysis/script/strategy-labels.ts
-msgid "最高价碰到前 20 根最高价进多，最低价碰到前 20 根最低价进空（止损单进场）"
-msgstr "最高价碰到前 20 根最高价进多，最低价碰到前 20 根最低价进空（止损单进场）"
+msgid "最高价越过前 20 根最高价一个价位进多，最低价越过前 20 根最低价一个价位进空（止损单进场）"
+msgstr "最高价越过前 20 根最高价一个价位进多，最低价越过前 20 根最低价一个价位进空（止损单进场）"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "最高价越过前 5 根最高价进多，最低价跌破前 5 根最低价进空（止损单进场）"
@@ -13396,6 +13408,14 @@ msgstr "布局不合规：要跟导出的工作区同一个格式（panes、tree
 msgid "布局与添加面板"
 msgstr "布局与添加面板"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "布林带策略"
+msgstr "布林带策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "布林带策略 · Bollinger Bands Strategy"
+msgstr "布林带策略 · Bollinger Bands Strategy"
+
 #: src/analysis/ashare-tools.ts
 msgid "席位"
 msgstr "席位"
@@ -14317,6 +14337,14 @@ msgstr "想再看一遍：菜单 › 帮助 › 工作区教程。"
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.intents"
 msgstr "意图"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "慢速随机策略"
+msgstr "慢速随机策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "慢速随机策略 · Stochastic Slow Strategy"
+msgstr "慢速随机策略 · Stochastic Slow Strategy"
 
 #: src/analysis/adapters/ThemePoolTable.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
@@ -15692,6 +15720,14 @@ msgstr "收盘一览"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-recap-head.title"
 msgstr "收盘一览"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘上穿上轨后在该根高点 +1 个价位挂买入止损，回到均线内侧就撤；下轨对称（20，EMA，2 倍 ATR）"
+msgstr "收盘上穿上轨后在该根高点 +1 个价位挂买入止损，回到均线内侧就撤；下轨对称（20，EMA，2 倍 ATR）"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）"
+msgstr "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）；可限只多、只空"
@@ -17891,6 +17927,14 @@ msgid "板数"
 msgstr "板数"
 
 #: src/analysis/script/strategy-labels.ts
+msgid "枢轴反转策略"
+msgstr "枢轴反转策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "枢轴反转策略 · Pivot Reversal Strategy"
+msgstr "枢轴反转策略 · Pivot Reversal Strategy"
+
+#: src/analysis/script/strategy-labels.ts
 msgid "枢轴延伸策略"
 msgstr "枢轴延伸策略"
 
@@ -18867,6 +18911,10 @@ msgstr "每根收益的分布"
 #: src/analysis/tools.ts
 msgid "每根收益的波动"
 msgstr "每根收益的波动"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "每根收盘在收盘价上下各 0.75 倍平均真实波幅（5 根）挂止损单进场"
+msgstr "每根收盘在收盘价上下各 0.75 倍平均真实波幅（5 根）挂止损单进场"
 
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
@@ -19987,6 +20035,14 @@ msgstr "波动也最大"
 #: src/analysis/tools.ts
 msgid "波动最大"
 msgstr "波动最大"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "波动扩张收盘策略"
+msgstr "波动扩张收盘策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "波动扩张收盘策略 · Volty Expan Close Strategy"
+msgstr "波动扩张收盘策略 · Volty Expan Close Strategy"
 
 #: src/analysis/premarket-tools.ts
 msgid "波动率"
@@ -22702,6 +22758,14 @@ msgstr "股票"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "股票"
 msgstr "股票"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "肯特纳通道策略"
+msgstr "肯特纳通道策略"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "肯特纳通道策略 · Keltner Channels Strategy"
+msgstr "肯特纳通道策略 · Keltner Channels Strategy"
 
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "胜率"
@@ -27596,6 +27660,10 @@ msgstr "高开家数"
 msgid "高潮"
 msgstr "高潮"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "高点低于前高、低点高于前低的内包线：收阳进多，收阴进空"
+msgstr "高点低于前高、低点高于前低的内包线：收阳进多，收阴进空"
+
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "高点回撤"
 msgstr "高点回撤"
@@ -27603,6 +27671,10 @@ msgstr "高点回撤"
 #: src/analysis/script/strategy-labels.ts
 msgid "高点更高且低点更低的外包线，阳线进多、阴线进空"
 msgstr "高点更高且低点更低的外包线，阳线进多、阴线进空"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "高点枢轴确认后在其上 +1 个价位挂买入止损，被突破就失效；低点枢轴对称（左 4 右 2）"
+msgstr "高点枢轴确认后在其上 +1 个价位挂买入止损，被突破就失效；低点枢轴对称（左 4 右 2）"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "高点枢轴进空、低点枢轴进多，右边 2 根走完才确认（左 4 右 2）"

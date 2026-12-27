@@ -117,8 +117,8 @@ describe('TradingView 内置策略：手算第一笔', () => {
     })
   })
 
-  it('价格通道（长 2）：最高价碰到前两根最高价（止损单价就是沿）进多，最低价碰到下沿反手', () => {
-    // 同一组 K 线：第 2 根收盘时上沿 12，第 3 根最高 12.5 ≥ 12 → 按 12 进多；第 3 根收盘下沿 10，第 4 根最低 9.5 ≤ 10 → 按 10 平多反手。
+  it('价格通道（长 2）：最高价越过前两根最高价 + 1 个最小价位进多，最低价越过下沿 − 1 个最小价位反手', () => {
+    // 同一组 K 线：第 2 根收盘时上沿 12，第 3 根最高 12.5 ≥ 12 + 0.01 → 按 12.01 进多；第 3 根收盘下沿 10，第 4 根最低 9.5 ≤ 10 − 0.01 → 按 9.99 平多反手。
     const bars: Bar[] = [
       [10, 11, 9, 10],
       [10, 12, 9.5, 11],
@@ -130,9 +130,9 @@ describe('TradingView 内置策略：手算第一笔', () => {
     expect(first('tv-price-channel', bars, { length: 2 })).toMatchObject({
       side: 'long',
       entryBar: 3,
-      entryPrice: 12,
+      entryPrice: 12.01,
       exitBar: 4,
-      exitPrice: 10,
+      exitPrice: 9.99,
     })
   })
 
@@ -292,6 +292,87 @@ describe('TradingView 内置策略：手算第一笔', () => {
       exitPrice: 9.5,
     })
   })
+
+  it('布林带（长 2、倍数 1）：收盘下穿上轨挂卖出止损，下一根开盘已在止损之下，按开盘成交进空', () => {
+    // 长 2、倍数 1 时上轨 = 两根收盘的较大值、下轨 = 较小值。收盘 10,10,9：下标 2 收 9 < 上轨 10，且上一根收 10 ≥ 上一根上轨 10 → 下穿，
+    // 挂卖出止损 10；下标 3 开盘 9 已低于 10 → 按开盘 9 成交。
+    const bars = fromCloses([10, 10, 9, 9.5])
+    expect(first('tv-bollinger', bars, { length: 2, mult: 1 })).toMatchObject({
+      side: 'short',
+      entryBar: 3,
+      entryPrice: 9,
+    })
+  })
+
+  it('内包线：收阳的内包线下一根开盘进多，收阴的进空', () => {
+    // 下标 0 高 12 低 8；下标 1 高 11 < 12、低 9 > 8 是内包线，收 10.8 > 开 10 → 下标 2 开盘 10.8 进多。
+    const long: Bar[] = [
+      [10, 12, 8, 10],
+      [10, 11, 9, 10.8],
+      [10.8, 11.5, 10.5, 11],
+    ]
+    expect(first('tv-inside-bar', long)).toMatchObject({ side: 'long', entryBar: 2, entryPrice: 10.8 })
+    // 同一根收 9.2 < 开 10 → 进空，开盘 9.2。
+    const short: Bar[] = [
+      [10, 12, 8, 10],
+      [10, 11, 9, 9.2],
+      [9.2, 9.8, 8.5, 9],
+    ]
+    expect(first('tv-inside-bar', short)).toMatchObject({ side: 'short', entryBar: 2, entryPrice: 9.2 })
+  })
+
+  it('慢速随机（长 3、K 平滑 1、D 平滑 2）：%K 在 20 以下上穿 %D，下一根开盘进多', () => {
+    // 每根高 20 低 0，%K = 5 × 收盘：收盘 10,10,10,3,2,3.5 → %K 从下标 2 起 50,15,10,17.5；%D = 两根平均，下标 3 起 32.5,12.5,13.75；
+    // 下标 5：%K 17.5 > %D 13.75 且上一根 10 ≤ 12.5 → 上穿，17.5 < 20 → 下标 6 开盘 3.5 进多。
+    const closes = [10, 10, 10, 3, 2, 3.5, 3.5]
+    const bars: Bar[] = closes.map((close, i) => [i === 0 ? close : closes[i - 1]!, 20, 0, close])
+    expect(first('tv-stochastic-slow', bars, { length: 3, smoothK: 1, smoothD: 2 })).toMatchObject({
+      side: 'long',
+      entryBar: 6,
+      entryPrice: 3.5,
+    })
+  })
+
+  it('肯特纳（长 2、倍数 0.1、ATR 2）：收盘上穿上轨，在那根高点 + 1 个最小价位挂买入止损，下一根碰到就成交', () => {
+    // 收盘 10,10,10,10.4（开 = 前收，高低各多 0.5）：真实波幅 1,1,1,1.4，ATR(2) = 1,1,1.2（下标 1 起）；EMA(2) 下标 2 为 10、下标 3 为 10.2667；
+    // 下标 3：上轨 10.2667 + 0.12 = 10.3867，收 10.4 > 它，上一根收 10 ≤ 上一根上轨 10.1 → 上穿；高点 10.9 + 0.01 → 买入止损 10.91；
+    // 下标 4 开 10.4、高 11.7 ≥ 10.91 → 按 10.91 成交。
+    const bars = fromCloses([10, 10, 10, 10.4, 11.2, 11.2])
+    expect(first('tv-keltner', bars, { length: 2, mult: 0.1, atrLength: 2 })).toMatchObject({
+      side: 'long',
+      entryBar: 4,
+      entryPrice: 10.91,
+    })
+  })
+
+  it('波动扩张收盘（长 2、倍数 1）：每根收盘在收盘价上下各挂一张止损，上方那张先被碰到', () => {
+    // 收盘 10,10,12：真实波幅 1,1,3；下标 1 起 ATR(2) 简单平均 = 1 → 买入止损 11、卖出止损 9；
+    // 下标 2 开 10、高 12.5 ≥ 11 → 按 11 进多（最低 9.5 > 9，卖出那张没碰到）。
+    const bars = fromCloses([10, 10, 12, 12])
+    expect(first('tv-volty-expan-close', bars, { length: 2, numATRs: 1 })).toMatchObject({
+      side: 'long',
+      entryBar: 2,
+      entryPrice: 11,
+    })
+  })
+
+  it('枢轴反转（左 2 右 1）：高点枢轴认出后在其上 + 1 个最小价位挂买入止损，下一根碰到就成交', () => {
+    // 下标 2 高 13 比左边两根（10.5、11）和右边一根（12.6）都高 → 下标 3 收盘认出；买入止损 13.01；
+    // 下标 4 开 11.5、高 13.2 ≥ 13.01 → 按 13.01 成交。（低点枢轴在这段里没有。）
+    const bars: Bar[] = [
+      [10, 10.5, 9.5, 10],
+      [10, 11, 9.8, 10.8],
+      [10.8, 13, 10.7, 12.5],
+      [12.5, 12.6, 11, 11.5],
+      [11.5, 13.2, 11.4, 13.1],
+      [13.1, 13.3, 12.8, 13],
+    ]
+    expect(first('tv-pivot-reversal', bars, { leftBars: 2, rightBars: 1 })).toMatchObject({
+      side: 'long',
+      entryBar: 4,
+      entryPrice: 13.01,
+    })
+  })
 })
 
 /** 固定的伪随机行情：带趋势与周期的游走，开盘有跳空，高低点在开收外随机多出一截。 */
@@ -313,8 +394,8 @@ function series(count: number): Bar[] {
 }
 
 describe('TradingView 内置策略：通用性质', () => {
-  it('十三个都声明了 strategy()、编译得过、在 400 根上出得了成交', () => {
-    expect(TV_STRATEGIES).toHaveLength(13)
+  it('十九个都声明了 strategy()、编译得过、在 400 根上出得了成交', () => {
+    expect(TV_STRATEGIES).toHaveLength(19)
     for (const { id, source } of TV_STRATEGIES) {
       expect(declaresStrategy(source), id).toBe(true)
       expect(run(id, series(400)).result.trades.length, id).toBeGreaterThan(0)

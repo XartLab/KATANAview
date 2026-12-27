@@ -38,7 +38,7 @@ pub struct State {
     pub pivot: Option<extra::PivotPeriod>,
 }
 
-/// `ta.supertrend` between bars: the final upper/lower bands, the trend direction (1 up, -1 down),
+/// `ta.supertrend` between bars: the final upper/lower bands, the trend direction (-1 up, 1 down, as Pine reports it),
 /// the RMA of true range, and the previous close.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Supertrend {
@@ -48,10 +48,6 @@ pub struct Supertrend {
     pub atr: f64,
     pub close: f64,
 }
-
-const MACD_FAST: usize = 12;
-const MACD_SLOW: usize = 26;
-const MACD_SIGNAL: usize = 9;
 
 /// The `ta.*` names `evaluate` computes from one source series and a length. The bar-relative ones
 /// (`ta.sar`, `ta.supertrend`) go through `evaluate_price` instead.
@@ -100,6 +96,22 @@ fn optional(value: Option<f64>) -> RuntimeValue {
     value.map_or(RuntimeValue::Na, float)
 }
 
+/// `ta.macd(source, fast, slow, signal)` for the current bar. Local change: the upstream `evaluate`
+/// had no way to carry the three lengths and always used 12 / 26 / 9.
+pub fn evaluate_macd(
+    source: &RuntimeValue,
+    fast: i64,
+    slow: i64,
+    signal: i64,
+    state: &mut State,
+) -> RuntimeValue {
+    state.inputs.push(source.clone());
+    let count = |length: i64| usize::try_from(length).unwrap_or(0);
+    let result = macd(state, count(fast), count(slow), count(signal));
+    state.results.push(result.clone());
+    result
+}
+
 /// Evaluates `name` for the current bar and records the bar in `state`.
 pub fn evaluate(
     name: &str,
@@ -128,7 +140,7 @@ pub fn evaluate(
         "ta.rising" => trend(inputs, count, true),
         "ta.falling" => trend(inputs, count, false),
         "ta.mom" | "ta.roc" => momentum(inputs, count, name == "ta.roc"),
-        "ta.macd" => macd(state),
+        "ta.macd" => macd(state, 12, 26, 9),
         "ta.median" => statistic(inputs, count, median),
         "ta.range" => statistic(inputs, count, |values| {
             let high = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -315,59 +327,78 @@ fn advance_sar(
     *state = [sar, extreme, acceleration, if below { 1.0 } else { 0.0 }];
 }
 
-/// `ta.supertrend(factor, atrPeriod)`, following the Pine reference: RMA of true range, upper/lower
-/// bands clamped by the previous band, and a direction that flips on the current close.
+/// `ta.supertrend(factor, atrPeriod)` returning `[supertrend, direction]`, following the Pine
+/// reference: `ta.atr` (RMA of true range seeded with the simple average of the first `atrPeriod`
+/// bars, so `na` before that), bands clamped by the previous band, direction `-1` when the line is
+/// below price (uptrend) and `1` when above.
 fn evaluate_supertrend(state: &mut State, bar: &Kline, factor: f64, period: f64) -> RuntimeValue {
     let previous_close = state.closes.last().copied();
     let true_range = true_range(bar, previous_close);
-    let period = period.max(1.0);
-    let atr = match state.supertrend {
-        Some(supertrend) => (supertrend.atr * (period - 1.0) + true_range) / period,
-        None => true_range,
+    let length = period.max(1.0) as usize;
+    let index = state.highs.len();
+    let atr = if index + 1 < length {
+        None
+    } else if let Some(supertrend) = state.supertrend {
+        Some((supertrend.atr * (length as f64 - 1.0) + true_range) / length as f64)
+    } else {
+        let earlier: f64 = (0..index)
+            .map(|i| {
+                let before = i.checked_sub(1).map(|j| state.closes[j]);
+                (state.highs[i] - state.lows[i])
+                    .max(before.map_or(0.0, |c| (state.highs[i] - c).abs()))
+                    .max(before.map_or(0.0, |c| (state.lows[i] - c).abs()))
+            })
+            .sum();
+        Some((earlier + true_range) / length as f64)
     };
-    let source = (bar.high + bar.low) / 2.0;
-    let basic_upper = source + factor * atr;
-    let basic_lower = source - factor * atr;
-
-    let (upper, lower) = match state.supertrend {
-        Some(supertrend) => (
-            if basic_upper < supertrend.upper || supertrend.close > supertrend.upper {
-                basic_upper
-            } else {
-                supertrend.upper
-            },
-            if basic_lower > supertrend.lower || supertrend.close < supertrend.lower {
-                basic_lower
-            } else {
-                supertrend.lower
-            },
-        ),
-        None => (basic_upper, basic_lower),
-    };
-
-    let direction = match state.supertrend {
-        None => 1,
-        Some(supertrend) if supertrend.direction == -1 => {
-            // Was down: close crossing above the upper band flips it up.
-            if bar.close > upper { 1 } else { -1 }
+    let result = match atr {
+        None => RuntimeValue::Tuple(vec![RuntimeValue::Na, RuntimeValue::Na]),
+        Some(atr) => {
+            let source = (bar.high + bar.low) / 2.0;
+            let basic_upper = source + factor * atr;
+            let basic_lower = source - factor * atr;
+            let (upper, lower) = match state.supertrend {
+                Some(supertrend) => (
+                    if basic_upper < supertrend.upper || supertrend.close > supertrend.upper {
+                        basic_upper
+                    } else {
+                        supertrend.upper
+                    },
+                    if basic_lower > supertrend.lower || supertrend.close < supertrend.lower {
+                        basic_lower
+                    } else {
+                        supertrend.lower
+                    },
+                ),
+                None => (basic_upper, basic_lower),
+            };
+            let direction: i8 = match state.supertrend {
+                None => 1,
+                Some(supertrend) if supertrend.direction == 1 => {
+                    if bar.close > upper { -1 } else { 1 }
+                }
+                Some(_) => {
+                    if bar.close < lower { 1 } else { -1 }
+                }
+            };
+            let value = if direction == -1 { lower } else { upper };
+            state.supertrend = Some(Supertrend {
+                upper,
+                lower,
+                direction,
+                atr,
+                close: bar.close,
+            });
+            RuntimeValue::Tuple(vec![
+                RuntimeValue::Float(value),
+                RuntimeValue::Float(f64::from(direction)),
+            ])
         }
-        // Was up: close crossing below the lower band flips it down.
-        Some(_) if bar.close < lower => -1,
-        Some(_) => 1,
     };
-
-    let value = if direction == -1 { upper } else { lower };
-    state.supertrend = Some(Supertrend {
-        upper,
-        lower,
-        direction,
-        atr,
-        close: bar.close,
-    });
     state.highs.push(bar.high);
     state.lows.push(bar.low);
     state.closes.push(bar.close);
-    RuntimeValue::Float(value)
+    result
 }
 
 /// True range: the widest of the bar's range and its gaps from the previous close.
@@ -823,14 +854,14 @@ fn exponential_average(values: &[f64], length: usize) -> Option<f64> {
     Some(average)
 }
 
-fn macd(state: &State) -> RuntimeValue {
+fn macd(state: &State, fast_length: usize, slow_length: usize, signal_length: usize) -> RuntimeValue {
     let values: Vec<f64> = state
         .inputs
         .iter()
         .filter_map(RuntimeValue::number)
         .collect();
-    let fast = exponential_average(&values, MACD_FAST);
-    let slow = exponential_average(&values, MACD_SLOW);
+    let fast = exponential_average(&values, fast_length);
+    let slow = exponential_average(&values, slow_length);
     let line = fast.zip(slow).map(|(fast, slow)| fast - slow);
     let mut line_history: Vec<f64> = state
         .results
@@ -841,7 +872,7 @@ fn macd(state: &State) -> RuntimeValue {
         })
         .collect();
     line_history.extend(line);
-    let signal = exponential_average(&line_history, MACD_SIGNAL);
+    let signal = exponential_average(&line_history, signal_length);
     RuntimeValue::Tuple(vec![
         optional(line),
         optional(signal),

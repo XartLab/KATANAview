@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
+import { rankOption } from './search-rank'
 import {
   Combobox,
   ComboboxContent,
@@ -53,12 +54,19 @@ export function SearchSelect({
   const [open, setOpen] = useState(false)
   const chosen = options.find((option) => option.id === value)
   const groups = [...new Set(options.map((option) => option.group ?? ''))]
+  // 行的 value 是「名字 + id」（见下）：按它找回选项，名字按「 · 」拆开（中文名、英文原名各算各的）再排序。
+  const byValue = new Map(options.map((option) => [`${option.text} ${option.id}`, option]))
+  const rank = (itemValue: string, search: string, keywords?: string[]) => {
+    const option = byValue.get(itemValue)
+    const names = option ? [option.text, ...option.text.split(' · ')] : [itemValue]
+    return rankOption(names, [...(option?.keywords ?? []), ...(keywords ?? [])], search)
+  }
   return (
     <Combobox open={open} onOpenChange={setOpen}>
       <ComboboxTrigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
         <span className="kc-search-select-text">{chosen ? (chosen.selectedText ?? chosen.text) : placeholder}</span>
       </ComboboxTrigger>
-      <ComboboxContent className="k-sel-pop" label={label}>
+      <ComboboxContent className="k-sel-pop" label={label} commandProps={{ filter: rank }}>
         <ComboboxInput placeholder={searchPlaceholder} />
         <ComboboxList>
           <ComboboxEmpty>{empty}</ComboboxEmpty>

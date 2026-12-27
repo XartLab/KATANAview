@@ -11,18 +11,24 @@ export type StrategyGroup = (typeof STRATEGY_GROUPS)[number]
 
 export type TvStrategyId =
   | 'tv-bar-up-dn'
+  | 'tv-bollinger'
   | 'tv-bollinger-directed'
   | 'tv-channel-breakout'
   | 'tv-consecutive'
   | 'tv-greedy'
+  | 'tv-inside-bar'
+  | 'tv-keltner'
   | 'tv-macd'
   | 'tv-momentum'
   | 'tv-outside-bar'
   | 'tv-parabolic-sar'
   | 'tv-pivot-extension'
+  | 'tv-pivot-reversal'
   | 'tv-price-channel'
   | 'tv-rsi'
+  | 'tv-stochastic-slow'
   | 'tv-supertrend'
+  | 'tv-volty-expan-close'
 
 export type TvStrategy = { id: TvStrategyId; group: StrategyGroup; source: string }
 
@@ -129,9 +135,7 @@ strategy("MACD Strategy", overlay=true)
 fastLength = input.int(12, "Fast Length")
 slowLength = input.int(26, "Slow Length")
 signalLength = input.int(9, "MACD Length")
-macdLine = ta.ema(close, fastLength) - ta.ema(close, slowLength)
-signalLine = ta.ema(macdLine, signalLength)
-histogram = macdLine - signalLine
+[macdLine, signalLine, histogram] = ta.macd(close, fastLength, slowLength, signalLength)
 if ta.crossover(histogram, 0)
     strategy.entry("MacdLE", strategy.long)
 if ta.crossunder(histogram, 0)
@@ -189,15 +193,15 @@ if not na(pivotLow)
     strategy.entry("PivExtLE", strategy.long)
 `
 
-/** 最近 length 根的最高、最低价成通道；下一根最高价碰到通道上沿进多，最低价碰到下沿进空（止损单进场，价就是沿）。 */
+/** 最近 length 根的最高、最低价成通道；下一根最高价越过通道上沿一个最小价位进多，最低价越过下沿一个最小价位进空（止损单进场）。 */
 const PRICE_CHANNEL = `//@version=6
 strategy("Price Channel Strategy", overlay=true)
 length = input.int(20, "Length", minval=1)
 upBound = ta.highest(high, length)
 downBound = ta.lowest(low, length)
 if not na(close[length])
-    strategy.entry("PrcChLE", strategy.long, stop=upBound)
-    strategy.entry("PrcChSE", strategy.short, stop=downBound)
+    strategy.entry("PrcChLE", strategy.long, stop=upBound + syminfo.mintick)
+    strategy.entry("PrcChSE", strategy.short, stop=downBound - syminfo.mintick)
 `
 
 /** RSI 从下往上穿过超卖线进多，从上往下穿过超买线进空（反手）。 */
@@ -213,46 +217,163 @@ if ta.crossunder(rsi, overBought)
     strategy.entry("RsiSE", strategy.short)
 `
 
-/**
- * 超级趋势：公式照帮助页（hl2 ± 倍数 × ATR，上轨只降不升、下轨只升不降，直到收盘穿过）自己写，不用引擎的 ta.supertrend
- * （它只回一个值、第一根算上升、ATR 起算也不同）。线从价格上方翻到下方（转上升）进多，从下方翻到上方（转下降）进空；ATR 还没算出来前算下降。
- */
+/** 超级趋势：线从价格上方翻到下方（转上升，方向 -1）进多，从下方翻到上方（转下降，方向 1）进空。公式在引擎的 ta.supertrend 里，照 Pine 手册。 */
 const SUPERTREND = `//@version=6
 strategy("Supertrend Strategy", overlay=true)
 atrLength = input.int(10, "ATR Length")
 factor = input.float(3.0, "Factor", step=0.1)
-atr = ta.atr(atrLength)
-basicUpper = hl2 + factor * atr
-basicLower = hl2 - factor * atr
-var float upperBand = na
-var float lowerBand = na
-var bool isDown = true
-upperBand := na(upperBand) or basicUpper < upperBand or close[1] > upperBand ? basicUpper : upperBand
-lowerBand := na(lowerBand) or basicLower > lowerBand or close[1] < lowerBand ? basicLower : lowerBand
-if na(atr[1])
-    isDown := true
-else if isDown
-    isDown := not (close > upperBand)
-else
-    isDown := close < lowerBand
-if bar_index > 0 and not isDown and isDown[1]
+[supertrend, direction] = ta.supertrend(factor, atrLength)
+if direction < 0 and direction[1] > 0
     strategy.entry("SuperLE", strategy.long)
-if bar_index > 0 and isDown and not isDown[1]
+if direction > 0 and direction[1] < 0
     strategy.entry("SuperSE", strategy.short)
+`
+
+/** 官方帮助页没写全，规则取自公开资料（TradeStation 同名策略的文档、TradingView 的 Pine 社区代码），见 docs/parity/tradingview-strategies.md。 */
+
+/** 布林带策略：定向版去掉方向参数（都做）。 */
+const BOLLINGER = `//@version=6
+strategy("Bollinger Bands Strategy", overlay=true)
+length = input.int(20, "Length", minval=1)
+mult = input.float(2.0, "Mult", minval=0.001, maxval=50)
+basis = ta.sma(close, length)
+band = mult * ta.stdev(close, length)
+upper = basis + band
+lower = basis - band
+if ta.crossover(close, lower)
+    strategy.entry("BBandLE", strategy.long, stop=lower, oca_name="BollingerBands", oca_type=strategy.oca.cancel, comment="BBandLE")
+else
+    strategy.cancel("BBandLE")
+if ta.crossunder(close, upper)
+    strategy.entry("BBandSE", strategy.short, stop=upper, oca_name="BollingerBands", oca_type=strategy.oca.cancel, comment="BBandSE")
+else
+    strategy.cancel("BBandSE")
+`
+
+/** 内包线：高点低于前高、低点高于前低；收阳进多，收阴进空（下一根开盘）。 */
+const INSIDE_BAR = `//@version=6
+strategy("InSide Bar Strategy", overlay=true)
+isInside = high < high[1] and low > low[1]
+if isInside and close > open
+    strategy.entry("InsBarLE", strategy.long)
+if isInside and close < open
+    strategy.entry("InsBarSE", strategy.short)
+`
+
+/** 慢速随机：%K 上穿 %D 且 %K 在超卖线下进多，下穿且在超买线上进空（下一根开盘）。 */
+const STOCHASTIC_SLOW = `//@version=6
+strategy("Stochastic Slow Strategy", overlay=true)
+length = input.int(14, "Length", minval=1)
+smoothK = input.int(3, "Smooth K", minval=1)
+smoothD = input.int(3, "Smooth D", minval=1)
+overBought = input.int(80, "OverBought")
+overSold = input.int(20, "OverSold")
+k = ta.sma(ta.stoch(close, high, low, length), smoothK)
+d = ta.sma(k, smoothD)
+if ta.crossover(k, d) and k < overSold
+    strategy.entry("StochLE", strategy.long)
+if ta.crossunder(k, d) and k > overBought
+    strategy.entry("StochSE", strategy.short)
+`
+
+/**
+ * 肯特纳通道：收盘上穿上轨后，在那一根高点 +1 个最小价位挂买入止损；收盘回到均线下方或已成交就撤。下轨对称。
+ * 均线与倍数取 TradingView 肯特纳指标的默认（20、EMA、2 倍 ATR(10)）。
+ */
+const KELTNER = `//@version=6
+strategy("Keltner Channels Strategy", overlay=true)
+length = input.int(20, "Length", minval=1)
+mult = input.float(2.0, "Multiplier")
+useExp = input.bool(true, "Use Exponential MA")
+atrLength = input.int(10, "ATR Length", minval=1)
+ma = useExp ? ta.ema(close, length) : ta.sma(close, length)
+band = ta.atr(atrLength) * mult
+upper = ma + band
+lower = ma - band
+var bool longSetup = false
+var bool shortSetup = false
+var float buyStop = na
+var float sellStop = na
+if ta.crossover(close, upper)
+    longSetup := true
+    buyStop := high + syminfo.mintick
+else if longSetup and (close < ma or high >= buyStop)
+    longSetup := false
+if ta.crossunder(close, lower)
+    shortSetup := true
+    sellStop := low - syminfo.mintick
+else if shortSetup and (close > ma or low <= sellStop)
+    shortSetup := false
+if longSetup
+    strategy.entry("KltChLE", strategy.long, stop=buyStop)
+else
+    strategy.cancel("KltChLE")
+if shortSetup
+    strategy.entry("KltChSE", strategy.short, stop=sellStop)
+else
+    strategy.cancel("KltChSE")
+`
+
+/** 波动扩张收盘：每根收盘在收盘价上方 numATRs 倍平均真实波幅挂买入止损、下方挂卖出止损。 */
+const VOLTY_EXPAN_CLOSE = `//@version=6
+strategy("Volty Expan Close Strategy", overlay=true)
+length = input.int(5, "Length", minval=1)
+numATRs = input.float(0.75, "NumATRs")
+atrs = ta.sma(ta.tr, length) * numATRs
+if not na(atrs)
+    strategy.entry("VltClsLE", strategy.long, stop=close + atrs)
+    strategy.entry("VltClsSE", strategy.short, stop=close - atrs)
+`
+
+/** 枢轴反转：确认一个高点枢轴后，在其上 +1 个最小价位挂买入止损，被突破就失效；低点枢轴对称挂卖出止损。 */
+const PIVOT_REVERSAL = `//@version=6
+strategy("Pivot Reversal Strategy", overlay=true)
+leftBars = input.int(4, "Left Bars", minval=1)
+rightBars = input.int(2, "Right Bars", minval=1)
+swingHigh = ta.pivothigh(leftBars, rightBars)
+swingLow = ta.pivotlow(leftBars, rightBars)
+var float hPrice = na
+var float lPrice = na
+var bool longArmed = false
+var bool shortArmed = false
+if not na(swingHigh)
+    hPrice := swingHigh
+    longArmed := true
+else if longArmed and high > hPrice
+    longArmed := false
+if not na(swingLow)
+    lPrice := swingLow
+    shortArmed := true
+else if shortArmed and low < lPrice
+    shortArmed := false
+if longArmed
+    strategy.entry("PivRevLE", strategy.long, stop=hPrice + syminfo.mintick)
+else
+    strategy.cancel("PivRevLE")
+if shortArmed
+    strategy.entry("PivRevSE", strategy.short, stop=lPrice - syminfo.mintick)
+else
+    strategy.cancel("PivRevSE")
 `
 
 export const TV_STRATEGIES: readonly TvStrategy[] = [
   { id: 'tv-bar-up-dn', group: 'pattern', source: BAR_UP_DN },
+  { id: 'tv-bollinger', group: 'reversal', source: BOLLINGER },
   { id: 'tv-bollinger-directed', group: 'reversal', source: BOLLINGER_DIRECTED },
   { id: 'tv-channel-breakout', group: 'breakout', source: CHANNEL_BREAKOUT },
   { id: 'tv-consecutive', group: 'trend', source: CONSECUTIVE },
   { id: 'tv-greedy', group: 'pattern', source: GREEDY },
+  { id: 'tv-inside-bar', group: 'pattern', source: INSIDE_BAR },
+  { id: 'tv-keltner', group: 'breakout', source: KELTNER },
   { id: 'tv-macd', group: 'trend', source: MACD },
   { id: 'tv-momentum', group: 'trend', source: MOMENTUM },
   { id: 'tv-outside-bar', group: 'pattern', source: OUTSIDE_BAR },
   { id: 'tv-parabolic-sar', group: 'trend', source: PARABOLIC_SAR },
   { id: 'tv-pivot-extension', group: 'reversal', source: PIVOT_EXTENSION },
+  { id: 'tv-pivot-reversal', group: 'reversal', source: PIVOT_REVERSAL },
   { id: 'tv-price-channel', group: 'breakout', source: PRICE_CHANNEL },
   { id: 'tv-rsi', group: 'reversal', source: RSI },
+  { id: 'tv-stochastic-slow', group: 'reversal', source: STOCHASTIC_SLOW },
   { id: 'tv-supertrend', group: 'trend', source: SUPERTREND },
+  { id: 'tv-volty-expan-close', group: 'breakout', source: VOLTY_EXPAN_CLOSE },
 ]

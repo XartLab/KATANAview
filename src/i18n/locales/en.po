@@ -2829,6 +2829,10 @@ msgstr ""
 msgid "# 模拟复盘报告"
 msgstr "# Simulated review report"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "%K 在 20 下方上穿 %D 进多，在 80 上方下穿进空（14 / 3 / 3）"
+msgstr "Long when %K crosses up through %D below 20, short when it crosses down above 80 (14 / 3 / 3)"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "← 返回列表"
 msgstr "← Back to list"
@@ -8132,6 +8136,14 @@ msgstr "Other themes"
 msgid "典型完成"
 msgstr "Typical share"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "内包线策略"
+msgstr "InSide Bar Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "内包线策略 · InSide Bar Strategy"
+msgstr "InSide Bar Strategy"
+
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/ui/loading-texts.ts
 msgid "内容"
@@ -8431,8 +8443,8 @@ msgid "最高 {0} 板"
 msgstr "Top {0}B"
 
 #: src/analysis/script/strategy-labels.ts
-msgid "最高价碰到前 20 根最高价进多，最低价碰到前 20 根最低价进空（止损单进场）"
-msgstr "Long when the high reaches the prior 20-bar high, short when the low reaches the prior 20-bar low (stop-order entries)"
+msgid "最高价越过前 20 根最高价一个价位进多，最低价越过前 20 根最低价一个价位进空（止损单进场）"
+msgstr "Long when the high exceeds the prior 20-bar high by one tick, short when the low breaks the prior 20-bar low by one tick (stop-order entries)"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "最高价越过前 5 根最高价进多，最低价跌破前 5 根最低价进空（止损单进场）"
@@ -13396,6 +13408,14 @@ msgstr "Invalid layout: it must use the same format as an exported workspace (pa
 msgid "布局与添加面板"
 msgstr "Layout and adding panels"
 
+#: src/analysis/script/strategy-labels.ts
+msgid "布林带策略"
+msgstr "Bollinger Bands Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "布林带策略 · Bollinger Bands Strategy"
+msgstr "Bollinger Bands Strategy"
+
 #: src/analysis/ashare-tools.ts
 msgid "席位"
 msgstr "Seat"
@@ -14317,6 +14337,14 @@ msgstr "To see this again: Menu › Help › Workspace tour."
 #: packages/ledger/src/actions.ts
 msgid "ledger.prov.intents"
 msgstr "intent"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "慢速随机策略"
+msgstr "Stochastic Slow Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "慢速随机策略 · Stochastic Slow Strategy"
+msgstr "Stochastic Slow Strategy"
 
 #: src/analysis/adapters/ThemePoolTable.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
@@ -15692,6 +15720,14 @@ msgstr "Closing summary"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-recap-head.title"
 msgstr "Closing summary"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘上穿上轨后在该根高点 +1 个价位挂买入止损，回到均线内侧就撤；下轨对称（20，EMA，2 倍 ATR）"
+msgstr "After a close above the upper band, buy stop one tick above that bar's high, cancelled when price falls back under the average; mirrored for the lower band (20, EMA, 2x ATR)"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）"
+msgstr "Close crossing up through the lower band places a buy stop, crossing down through the upper band a sell stop (20, 2x)"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "收盘上穿下轨挂买入止损、下穿上轨挂卖出止损（20，2 倍）；可限只多、只空"
@@ -17891,6 +17927,14 @@ msgid "板数"
 msgstr "Tier"
 
 #: src/analysis/script/strategy-labels.ts
+msgid "枢轴反转策略"
+msgstr "Pivot Reversal Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "枢轴反转策略 · Pivot Reversal Strategy"
+msgstr "Pivot Reversal Strategy"
+
+#: src/analysis/script/strategy-labels.ts
 msgid "枢轴延伸策略"
 msgstr "Pivot Extension Strategy"
 
@@ -18867,6 +18911,10 @@ msgstr "Per-bar return distribution"
 #: src/analysis/tools.ts
 msgid "每根收益的波动"
 msgstr "Per-bar return volatility"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "每根收盘在收盘价上下各 0.75 倍平均真实波幅（5 根）挂止损单进场"
+msgstr "Every close places stop orders 0.75x the average true range (5 bars) above and below the close"
 
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
@@ -19987,6 +20035,14 @@ msgstr "also most volatile"
 #: src/analysis/tools.ts
 msgid "波动最大"
 msgstr "most volatile"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "波动扩张收盘策略"
+msgstr "Volty Expan Close Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "波动扩张收盘策略 · Volty Expan Close Strategy"
+msgstr "Volty Expan Close Strategy"
 
 #: src/analysis/premarket-tools.ts
 msgid "波动率"
@@ -22702,6 +22758,14 @@ msgstr "Stocks"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "股票"
 msgstr "Stock"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "肯特纳通道策略"
+msgstr "Keltner Channels Strategy"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "肯特纳通道策略 · Keltner Channels Strategy"
+msgstr "Keltner Channels Strategy"
 
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "胜率"
@@ -27596,6 +27660,10 @@ msgstr "Opened higher"
 msgid "高潮"
 msgstr ""
 
+#: src/analysis/script/strategy-labels.ts
+msgid "高点低于前高、低点高于前低的内包线：收阳进多，收阴进空"
+msgstr "Inside bar (lower high, higher low): long if it closes up, short if it closes down"
+
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "高点回撤"
 msgstr "Drop from high"
@@ -27603,6 +27671,10 @@ msgstr "Drop from high"
 #: src/analysis/script/strategy-labels.ts
 msgid "高点更高且低点更低的外包线，阳线进多、阴线进空"
 msgstr "Outside bar with a higher high and lower low: long if it closes up, short if down"
+
+#: src/analysis/script/strategy-labels.ts
+msgid "高点枢轴确认后在其上 +1 个价位挂买入止损，被突破就失效；低点枢轴对称（左 4 右 2）"
+msgstr "After a pivot high is confirmed, buy stop one tick above it, void once broken; mirrored for pivot lows (left 4, right 2)"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "高点枢轴进空、低点枢轴进多，右边 2 根走完才确认（左 4 右 2）"
