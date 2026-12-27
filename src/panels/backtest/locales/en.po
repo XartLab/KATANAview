@@ -1175,10 +1175,6 @@ msgid "周期、回测设置、无风险利率或计入的成本改过了，下�
 msgstr "The interval, backtest settings, risk-free rate or costs have changed since. The results below use the old ones; optimize again to update them."
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "周线/月线没有日频指标"
-msgstr "No daily metrics for weekly/monthly bars"
-
-#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/KeptCompare.tsx
 msgid "品种"
 msgstr "Instrument"
@@ -2430,6 +2426,14 @@ msgstr "Running…"
 msgid "正在重算"
 msgstr "Rerunning"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "此周期没有对应的日频基准，无法对照沪深 300。其余读数不受影响。"
+msgstr "No daily benchmark is available for this interval, so the CSI 300 comparison is unavailable. Other readings are unaffected."
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "此周期没有日频指标"
+msgstr "No daily metrics for this interval"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "步长"
 msgstr "Step"
@@ -2637,10 +2641,6 @@ msgstr "Intraday bars use the previous trading day’s CSI 300 close to avoid lo
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300 对照：这次回测没有带基准。"
 msgstr "This run has no CSI 300 benchmark."
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "沪深 300 对照：这次回测用的是周线或月线，没有对应的日频基准；沪深 300 对照不提供。其余读数不受影响。"
-msgstr "CSI 300 comparison: this backtest uses weekly or monthly bars, which have no matching daily benchmark, so the CSI 300 comparison is not provided. Other readings are unaffected."
 
 #. placeholder {0}: benchmark.symbol
 #. placeholder {1}: benchmark.message ?? benchmark.error
@@ -3407,8 +3407,8 @@ msgid "这次"
 msgstr "This run"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
-msgstr "This backtest uses weekly or monthly bars, so there are no daily returns. Daily annualised return, Sharpe and Sortino are not provided; period return and the curve are still available."
+msgid "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"
+msgstr "This backtest has no daily returns to calculate annualised return, Sharpe or Sortino. Period return and the curve are still available."
 
 #. placeholder {0}: finished.length
 #: src/panels/backtest/OptimizeResults.tsx

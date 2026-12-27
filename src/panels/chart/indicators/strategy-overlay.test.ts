@@ -2,6 +2,7 @@
 import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { BacktestFill, BacktestTrade } from '../../../connections/sources/research'
+import { analyze } from '../../backtest/analysis-model'
 import { pruneStrategyRuns, publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
 import { protectionRails, showProtection } from './protection-rails'
@@ -17,6 +18,22 @@ import {
 } from './strategy-overlay'
 
 describe('图表周期的粗细', () => {
+  it('多日线不拿每根收益当日收益，策略和买入持有都不年化', () => {
+    const equity = [100, 101, 99, 103]
+    const run = {
+      times: equity.map((_, index) => index * 3 * 86400000),
+      initialCapital: 100,
+      prices: { firstOpen: 100, closes: equity },
+      calendar: 'always' as const,
+      cadence: intervalCadence('D3'),
+    }
+    const analysis = analyze(run, { equity }, 2)
+    for (const reading of [analysis.strategy, analysis.buyHold?.reading]) {
+      expect(reading).toMatchObject({ annualReturn: null, sharpe: null, sortino: null })
+      expect(reading?.totalReturn).toBeCloseTo(0.03)
+    }
+    expect(intervalCadence('D2')).toBe('coarse')
+  })
   it('周、月（含年）是 coarse，日线是 daily，分钟小时与非时间柱按日内', () => {
     expect(intervalCadence('W')).toBe('coarse')
     expect(intervalCadence('MN')).toBe('coarse')

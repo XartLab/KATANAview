@@ -1167,7 +1167,7 @@ function RunView({
                   ? t`${analysis.strategy.periods} 个交易日`
                   : analysis.short
                     ? t`数据不到 2 天`
-                    : t`周线/月线没有日频指标`
+                    : t`此周期没有日频指标`
               }
               fill
             />
@@ -1426,7 +1426,7 @@ function Comparison({ analysis, commission, riskFree }: { analysis: Analysis; co
   )
 }
 
-/** 周线、月线没有日频收益：日频年化、夏普、索提诺一致写「—」，区间收益与曲线仍保留。 */
+/** 周期超过一天时保留区间收益与曲线。 */
 function DailyMetricsNote({ analysis }: { analysis: Analysis }) {
   const { t } = useLingui()
   if (analysis.dailyMetrics) return null
@@ -1434,7 +1434,7 @@ function DailyMetricsNote({ analysis }: { analysis: Analysis }) {
     <p className="kc-backtest-note" data-daily-metrics="unavailable">
       {analysis.short
         ? t`数据不到 2 天，年化收益、夏普和索提诺算出来没有意义，不写；拉长图上的历史再看。`
-        : t`这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。`}
+        : t`这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。`}
     </p>
   )
 }
@@ -1465,7 +1465,7 @@ function BenchmarkNote({ analysis }: { analysis: Analysis }) {
     return (
       <p className="kc-backtest-note" data-benchmark="error">
         {benchmark.error === 'coarse_cadence'
-          ? t`沪深 300 对照：这次回测用的是周线或月线，没有对应的日频基准；沪深 300 对照不提供。其余读数不受影响。`
+          ? t`此周期没有对应的日频基准，无法对照沪深 300。其余读数不受影响。`
           : t`沪深 300 对照没有出来（${benchmark.symbol}）：${benchmark.message ?? benchmark.error}。其余读数不受影响。`}
       </p>
     )
@@ -1501,7 +1501,7 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
           </p>
         </>
       ) : analysis.short ? null : (
-        <p>{t`这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。`}</p>
+        <p>{t`这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。`}</p>
       )}
       <p>
         {analysis.ashare

@@ -104,7 +104,7 @@ export type StrategyRun = {
   benchmarkSymbol?: string
   /** 按哪种交易日历年化。 */
   calendar: RunCalendar
-  /** 图表周期的粗细：intraday 日内，daily 日线，coarse 周线及更粗（没有日频收益，日频年化、夏普、索提诺不算）。没给按日线看。 */
+  /** intraday 日内，daily 日线，coarse 超过一天（没有日频收益）。没给按日线看。 */
   cadence?: 'intraday' | 'daily' | 'coarse'
   /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
   request?: BacktestRequest

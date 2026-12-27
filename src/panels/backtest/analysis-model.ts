@@ -32,7 +32,7 @@ export type BenchmarkReading =
 export type Analysis = {
   /** 按 A 股交易日历数一年的期数（R3）。 */
   ashare: boolean
-  /** 能不能算年化、夏普、索提诺；周线/月线没有日频收益，数据太短（short）放大出来的数没有意义，都是 false。 */
+  /** 周期超过一天或数据太短（short）时不计算年化、夏普、索提诺。 */
   dailyMetrics: boolean
   /** 数据不到 2 天。 */
   short: boolean

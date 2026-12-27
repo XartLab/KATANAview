@@ -25,11 +25,12 @@ export const tickText = (tick: number): string => {
   return text === '' ? '0' : text
 }
 
-/** 图表周期的粗细：周、月（及更粗）没有日频收益；日线是 daily；其余（分钟、小时、非时间柱）按日内。 */
+/** 超过一天的 K 线没有日频收益。非时间柱仍按日内处理。 */
 export function intervalCadence(timeFrame: string | null): 'intraday' | 'daily' | 'coarse' {
   const frame = timeFrame === null ? null : parseFrame(timeFrame)
   if (!frame) return 'intraday'
-  return frame.unit === 'W' || frame.unit === 'MN' ? 'coarse' : frame.unit === 'D' ? 'daily' : 'intraday'
+  if (frame.unit === 'D') return frame.n === 1 ? 'daily' : 'coarse'
+  return frame.unit === 'W' || frame.unit === 'MN' ? 'coarse' : 'intraday'
 }
 
 /** 报告保留隐藏的策略页签；回放与绘图只看可见层。 */

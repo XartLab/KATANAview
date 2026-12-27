@@ -1175,10 +1175,6 @@ msgid "周期、回测设置、无风险利率或计入的成本改过了，下�
 msgstr "周期、回测设置、无风险利率或计入的成本改过了，下面是按改之前算的。重新优化才对得上。"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "周线/月线没有日频指标"
-msgstr "周线/月线没有日频指标"
-
-#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/KeptCompare.tsx
 msgid "品种"
 msgstr "品种"
@@ -2430,6 +2426,14 @@ msgstr "正在跑…"
 msgid "正在重算"
 msgstr "正在重算"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "此周期没有对应的日频基准，无法对照沪深 300。其余读数不受影响。"
+msgstr "此周期没有对应的日频基准，无法对照沪深 300。其余读数不受影响。"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "此周期没有日频指标"
+msgstr "此周期没有日频指标"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "步长"
 msgstr "步长"
@@ -2637,10 +2641,6 @@ msgstr "沪深 300 对照：分钟线按上一个交易日的收盘对齐（不�
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300 对照：这次回测没有带基准。"
 msgstr "沪深 300 对照：这次回测没有带基准。"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "沪深 300 对照：这次回测用的是周线或月线，没有对应的日频基准；沪深 300 对照不提供。其余读数不受影响。"
-msgstr "沪深 300 对照：这次回测用的是周线或月线，没有对应的日频基准；沪深 300 对照不提供。其余读数不受影响。"
 
 #. placeholder {0}: benchmark.symbol
 #. placeholder {1}: benchmark.message ?? benchmark.error
@@ -3407,8 +3407,8 @@ msgid "这次"
 msgstr "这次"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
-msgstr "这次回测用的是周线或月线，没有日频收益；日频年化收益、夏普和索提诺不提供，区间收益与曲线仍可看。"
+msgid "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"
+msgstr "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"
 
 #. placeholder {0}: finished.length
 #: src/panels/backtest/OptimizeResults.tsx
