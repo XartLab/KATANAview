@@ -121,3 +121,16 @@ describe('没有成交与出错记录', () => {
     expect(out).toContain('title="拒单"')
   })
 })
+
+describe('列表里的换手和费用', () => {
+  it('和单次结果同名同单位；旧结果包缺或是 null 显示横线，不当 0', () => {
+    const row = (more: Record<string, unknown>) =>
+      renderToStaticMarkup(<RunList rows={[{ run_id: 'a', ...more }]} onPick={() => {}} />)
+    const full = row({ turnover: 12.5, fees_and_slippage: 0.01 })
+    for (const piece of ['12.50 倍', '1.00%']) expect(full).toContain(piece)
+    for (const old of [row({}), row({ turnover: null, fees_and_slippage: null })]) {
+      expect(old).not.toContain('0.00')
+      expect(old).not.toContain(' 倍')
+    }
+  })
+})

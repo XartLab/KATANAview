@@ -555,6 +555,10 @@ msgstr "{symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。"
 msgid "{text}：{what}"
 msgstr "{text}：{what}"
 
+#: src/panels/run-center/BacktestRuns.tsx
+msgid "{times} 倍"
+msgstr "{times} 倍"
+
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
 msgid "{title}（{0}）"
@@ -1479,8 +1483,8 @@ msgid "历史回测结果，不是预期收益。"
 msgstr "历史回测结果，不是预期收益。"
 
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "历史回测结果，不是预期收益。换手和费用点开一行看。"
-msgstr "历史回测结果，不是预期收益。换手和费用点开一行看。"
+msgid "历史回测结果，不是预期收益。横线是引擎没给这一项。"
+msgstr "历史回测结果，不是预期收益。横线是引擎没给这一项。"
 
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -3178,6 +3182,7 @@ msgid "手续费 {fee}"
 msgstr "手续费 {fee}"
 
 #: src/panels/run-center/Backtest.tsx
+#: src/panels/run-center/BacktestRuns.tsx
 msgid "手续费+滑点"
 msgstr "手续费+滑点"
 
@@ -3356,6 +3361,7 @@ msgid "挑参数用的"
 msgstr "挑参数用的"
 
 #: src/panels/run-center/Backtest.tsx
+#: src/panels/run-center/BacktestRuns.tsx
 msgid "换手"
 msgstr "换手"
 

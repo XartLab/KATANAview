@@ -146,6 +146,10 @@ export function RunList({
   unchecked?: boolean
 }) {
   const { t } = useLingui()
+  const turnover = (value: unknown) => {
+    const times = ratio(value)
+    return typeof value === 'number' ? t`${times} 倍` : '—'
+  }
   if (rows.length === 0)
     return (
       <p className="kc-run-note-inline">
@@ -162,6 +166,8 @@ export function RunList({
             <th>{t`区间`}</th>
             <th>{t`总收益`}</th>
             <th>{t`年化`}</th>
+            <th>{t`换手`}</th>
+            <th>{t`手续费+滑点`}</th>
             <th>{t`最大回撤`}</th>
             <th>{t`夏普`}</th>
             <th>{t`成交笔数`}</th>
@@ -188,6 +194,8 @@ export function RunList({
                 </td>
                 <td>{percent(row.total_return)}</td>
                 <td>{percent(row.cagr)}</td>
+                <td>{turnover(row.turnover)}</td>
+                <td>{percent(row.fees_and_slippage)}</td>
                 <td>{percent(row.max_drawdown)}</td>
                 <td>{ratio(row.sharpe)}</td>
                 <td>{text(row.trades)}</td>
@@ -197,7 +205,7 @@ export function RunList({
         </tbody>
       </table>
       <p className="kc-run-strategy-meta">
-        <Trans>历史回测结果，不是预期收益。换手和费用点开一行看。</Trans>
+        <Trans>历史回测结果，不是预期收益。横线是引擎没给这一项。</Trans>
       </p>
       {unchecked && (
         <p className="kc-run-strategy-meta">

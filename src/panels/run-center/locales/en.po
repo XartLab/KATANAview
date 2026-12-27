@@ -555,6 +555,10 @@ msgstr "{symbol} has no funding data from {from} to {to}; this span was left out
 msgid "{text}：{what}"
 msgstr "{text}: {what}"
 
+#: src/panels/run-center/BacktestRuns.tsx
+msgid "{times} 倍"
+msgstr "{times}×"
+
 #. placeholder {0}: property.unit
 #: src/panels/run-center/run-center-model.ts
 msgid "{title}（{0}）"
@@ -1479,8 +1483,8 @@ msgid "历史回测结果，不是预期收益。"
 msgstr "Historical backtest results, not expected returns."
 
 #: src/panels/run-center/BacktestRuns.tsx
-msgid "历史回测结果，不是预期收益。换手和费用点开一行看。"
-msgstr "Historical backtest results, not expected returns. Open a row for turnover and fees."
+msgid "历史回测结果，不是预期收益。横线是引擎没给这一项。"
+msgstr "Historical backtest results, not expected returns. A dash means the engine did not report that value."
 
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/InstancesView.tsx
@@ -3178,6 +3182,7 @@ msgid "手续费 {fee}"
 msgstr "Fees {fee}"
 
 #: src/panels/run-center/Backtest.tsx
+#: src/panels/run-center/BacktestRuns.tsx
 msgid "手续费+滑点"
 msgstr "Fees + slippage"
 
@@ -3356,6 +3361,7 @@ msgid "挑参数用的"
 msgstr "Used to pick parameters"
 
 #: src/panels/run-center/Backtest.tsx
+#: src/panels/run-center/BacktestRuns.tsx
 msgid "换手"
 msgstr "Turnover rate"
 
