@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  MenuItemLabel,
+} from '@katana-ui/react'
 import { reportStats } from '@katanaview/market/backtest-stats'
 import { Eye, EyeOff, ChevronDown, Info, Settings2, Ellipsis } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
-import { IconButton } from '../../ui/IconButton'
+import { IconButton, iconButtonClass } from '../../ui/IconButton'
 import { Button } from '../../ui/Button'
 import { percent } from '../kit/number-text'
 import type { StrategyRun } from '../kit/order/strategy-runs'
@@ -13,6 +20,36 @@ import type { PanelInstance } from '../kit/types'
 import { usePanelHost } from '../kit/host'
 import { changeTesterView, useTesterView } from '../kit/order/tester-view'
 import { Spark } from './TesterPerformance'
+
+export type ReportTool = 'exits' | 'monteCarlo' | 'monthly'
+
+function useReportTools(): [ReportTool, string][] {
+  const { t } = useLingui()
+  return [
+    ['exits', t`止损止盈试算`],
+    ['monteCarlo', t`蒙特卡洛`],
+    ['monthly', t`月度收益`],
+  ]
+}
+
+export function PreviewTools({ open }: { open: (tool: ReportTool) => void }) {
+  const { t } = useLingui()
+  const tools = useReportTools()
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger className={iconButtonClass()} aria-label={t`这一组的策略菜单`}>
+        <Ellipsis size={14} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {tools.map(([tool, label]) => (
+          <DropdownMenuItem key={tool} onSelect={() => open(tool)}>
+            <MenuItemLabel>{label}</MenuItemLabel>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 export function TesterHeader({
   runs,
@@ -26,7 +63,7 @@ export function TesterHeader({
   canCompare,
   comparing,
   openCosts,
-  optimize,
+  openTool,
 }: {
   runs: StrategyRun[]
   charts: PanelInstance[]
@@ -39,9 +76,10 @@ export function TesterHeader({
   comparing: boolean
   canCompare: boolean
   openCosts: () => void
-  optimize: () => void
+  openTool: (tool: ReportTool | 'optimize') => void
 }) {
   const { t, i18n } = useLingui()
+  const tools = useReportTools()
   const zone = useDisplayZone()
   const host = usePanelHost()
   const [menu, setMenu] = useState<string | null>(null)
@@ -117,7 +155,12 @@ export function TesterHeader({
         <div className="kc-tester-menu" role="menu" style={{ left }} onClick={() => setMenu(null)}>
           <button role="menuitem" type="button" onClick={settings}>{t`打开设置`}</button>
           <button role="menuitem" type="button" onClick={openCosts}>{t`本金与成本`}</button>
-          <button role="menuitem" type="button" onClick={optimize}>{t`参数优化`}</button>
+          <button role="menuitem" type="button" onClick={() => openTool('optimize')}>{t`参数优化`}</button>
+          {tools.map(([tool, label]) => (
+            <button key={tool} role="menuitem" type="button" onClick={() => openTool(tool)}>
+              {label}
+            </button>
+          ))}
           <button
             role="menuitem"
             type="button"

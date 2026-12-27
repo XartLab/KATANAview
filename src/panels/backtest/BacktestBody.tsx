@@ -23,7 +23,7 @@ import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import { PanelState } from '../kit/PanelState'
 import { BACKTEST_SETTING, backtestSetup, withCosts, pineCostKey, isAshare } from '../kit/order/backtest-setup'
 import { isPerpetual } from '../kit/order/backtest-costs'
-import { TesterHeader, TesterStrip } from './TesterHeader'
+import { PreviewTools, TesterHeader, TesterStrip, type ReportTool } from './TesterHeader'
 import { TesterCosts } from './TesterCosts'
 import { TesterTrades } from './TesterTrades'
 import { LiveCompare, TesterPerformance, PerpetualLanes } from './TesterPerformance'
@@ -76,6 +76,8 @@ import { FoldTag, type FoldId } from './FoldTag'
 import { KeyStats } from './KeyStats'
 import { OptimizeView } from './OptimizeView'
 import { TradingHours } from './TradingHours'
+import { ExitTrialView } from './ExitTrialView'
+import { MonteCarloView, MonthlyReturnsView } from './LuckView'
 import { EXIT_OFF, exitOptions } from './exit-model'
 import { money, percent, ratio, signed, tradeQuantity } from '../kit/number-text'
 import { bpText as bp } from './cost-model'
@@ -88,7 +90,7 @@ import '../../styles/tester.css'
 // 回测面板（策略报告，M3 #1993）：图上加了策略脚本（声明里有 strategy），这里出那份策略在回放撮合上的报告。
 // #2997，KatanaUI StrategyReport 由平仓重算。逐 K 权益、基准、成交约束、跨标的和含未平的原始明细保留独立入口。
 type Tab = ReportTab | 'optimize' | 'compare' | 'live'
-export type ReportTab = 'performance' | 'overview' | 'trades' | 'interval'
+export type ReportTab = 'performance' | 'overview' | 'trades' | 'interval' | ReportTool
 
 const tone = (value: number) => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
 const tradeRowId = (trade: BacktestTrade) => `${trade.id}:${trade.entryTime}`
@@ -222,16 +224,14 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
     (r) => r.chartId === run.chartId && chart?.config.layers.some((l) => l.id === r.layerId && !l.hidden),
   )
   const comparing = tab === 'live' && visible.length >= 2
-  const shownTab: ReportTab = tab === 'performance' || tab === 'trades' || tab === 'interval' ? tab : 'overview'
+  const shownTab: ReportTab = tab === 'optimize' || tab === 'compare' || tab === 'live' ? 'overview' : tab
   const closedCount = report.status.kind === 'done' ? report.status.result.trades.filter((tr) => !tr.open).length : 0
   const pages = reportPages(report.status.kind === 'done' ? closedCount : null)
   const tabs = (
     <Segmented
       size="sm"
       label={t`报告页`}
-      value={
-        comparing || tab === 'optimize' || tab === 'compare' ? null : shownTab === 'interval' ? 'trades' : shownTab
-      }
+      value={comparing || tab === 'optimize' || tab === 'compare' ? null : selectedPage(shownTab)}
       onValue={(value) => setTab(value as ReportTab)}
       options={pages}
     />
@@ -276,8 +276,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         canCompare={visible.length >= 2}
         comparing={comparing}
         compare={() => setTab(comparing ? 'overview' : 'live')}
-        optimize={() => {
-          setTab('optimize')
+        openTool={(tool) => {
+          setTab(tool)
           setDetails(false)
           setCostOpen(false)
         }}
@@ -493,7 +493,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
         <LiveCompare runs={visible} riskFree={riskFree} />
       ) : tab === 'optimize' && chart && run.status.kind !== 'absent' ? (
         <OptimizeView
-          key={run.key}
+          key={`optimize:${run.key}`}
           run={run}
           chart={chart}
           riskFree={riskFree}
@@ -533,6 +533,11 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   )
 }
 
+function selectedPage(tab: ReportTab) {
+  if (tab === 'interval') return 'trades'
+  return tab === 'overview' || tab === 'performance' || tab === 'trades' ? tab : null
+}
+
 /** 报告的几页，图上的策略与参数优化里看的某一组共用。 */
 function useReportPages() {
   const { t } = useLingui()
@@ -562,13 +567,16 @@ function PreviewReport({
     run.status.kind === 'done' ? run.status.result.trades.filter((tr) => !tr.open).length : null,
   )
   const tabs = (
-    <Segmented
-      size="sm"
-      label={t`这一组的报告页`}
-      value={tab === 'interval' ? 'trades' : tab}
-      onValue={(value) => setTab(value as ReportTab)}
-      options={pages}
-    />
+    <>
+      <Segmented
+        size="sm"
+        label={t`这一组的报告页`}
+        value={selectedPage(tab)}
+        onValue={(value) => setTab(value as ReportTab)}
+        options={pages}
+      />
+      <PreviewTools open={setTab} />
+    </>
   )
   return (
     <>
@@ -665,6 +673,10 @@ function RunView({
       </PanelState>
     )
   if (!result || !stats || !analysis) return null
+  if (tab === 'exits')
+    return <ExitTrialView key={run.key} run={run} result={result} workspaceId={workspaceId} detached={detached} />
+  if (tab === 'monteCarlo') return <MonteCarloView key={run.key} result={result} />
+  if (tab === 'monthly') return <MonthlyReturnsView run={run} result={result} />
   const replay = (selected: BacktestTrade | undefined) =>
     selected && (
       <div className="kc-backtest-bar">

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageDescriptor } from '@lingui/core'
+import type { Bar } from '@katanaview/chart'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
 import { useMemo, useSyncExternalStore } from 'react'
@@ -107,6 +108,8 @@ export type StrategyRun = {
   cadence?: 'intraday' | 'daily' | 'coarse'
   /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
   request?: BacktestRequest
+  /** Pine 没有服务请求。试算与回测共用同一段行情，避免补历史后进出场下标错位。 */
+  pineMarket?: { bars: readonly Bar[]; tickSize: number }
   /** 图层改之前的脚本和参数，在同一段行情、同一套成本上重跑的结果；没改过没有，正在跑时也没有。 */
   before?: { initialCapital: number; status: Extract<StrategyRunStatus, { kind: 'done' | 'error' }> }
   status: StrategyRunStatus

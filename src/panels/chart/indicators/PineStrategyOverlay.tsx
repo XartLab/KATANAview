@@ -92,6 +92,7 @@ export function PineStrategyOverlay({
           signals: [],
           times: bars.map((bar) => bar.time),
           prices: { firstOpen: bars[0]!.open, closes: bars.map((bar) => bar.close) },
+          pineMarket: { bars, tickSize: tick },
           // Pine 引擎是外部的 WASM，撮合在引擎里，A 股的涨跌停、T+1、整手与费用管不到；报告里写明（#2170）。
           constraints: { kind: 'off', reason: 'engine' },
           basis: { adjust: data.adjust, source: data.source },

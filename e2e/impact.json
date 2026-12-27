@@ -14,6 +14,7 @@
     "e2e/backtest-before.spec.ts",
     "e2e/backtest-compare.spec.ts",
     "e2e/backtest-cost.spec.ts",
+    "e2e/backtest-exit-trial.spec.ts",
     "e2e/backtest-exits.spec.ts",
     "e2e/backtest-figures.spec.ts",
     "e2e/backtest-optimize.spec.ts",
