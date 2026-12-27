@@ -164,6 +164,7 @@ msgid "跳转到定义"
 msgstr "跳转到定义"
 
 #: src/panels/editor/EditorBody.tsx
+msgctxt "run script"
 msgid "运行"
 msgstr "运行"
 

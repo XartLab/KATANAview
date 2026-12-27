@@ -164,8 +164,9 @@ msgid "跳转到定义"
 msgstr "Go to definition"
 
 #: src/panels/editor/EditorBody.tsx
+msgctxt "run script"
 msgid "运行"
-msgstr "Running"
+msgstr "Run"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "这个名字会跟别的名字混，换一个"

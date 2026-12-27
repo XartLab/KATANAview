@@ -324,7 +324,9 @@ function Document({
   return (
     <>
       <div className="kc-editor-bar" role="toolbar" aria-label={t`脚本编辑器`}>
-        <Button size="sm" variant="primary" onClick={() => void run()}>{t`运行`}</Button>
+        <Button size="sm" variant="primary" onClick={() => void run()}>
+          {t({ message: '运行', context: 'run script' })}
+        </Button>
         <IconButton
           label={t`立即保存`}
           onClick={() => {
