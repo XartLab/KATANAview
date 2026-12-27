@@ -1527,6 +1527,10 @@ msgstr "换品种"
 msgid "换成现在这版"
 msgstr "换成现在这版"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "搜索策略，中英文名都行"
+msgstr "搜索策略，中英文名都行"
+
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "收益回撤比"
 msgstr "收益回撤比"
@@ -1648,6 +1652,14 @@ msgstr "显示图层"
 #: src/panels/backtest/TradingHours.tsx
 msgid "暂无出场时间和价格完整的已平仓交易。"
 msgstr "暂无出场时间和价格完整的已平仓交易。"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "更多回测策略"
+msgstr "更多回测策略"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "更多策略（含 TradingView 内置）"
+msgstr "更多策略（含 TradingView 内置）"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "更新到现在"
@@ -2068,6 +2080,10 @@ msgstr "没有一组算得出这个目标，换一个目标试试。"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没有亏损"
 msgstr "没有亏损"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "没有匹配的策略"
+msgstr "没有匹配的策略"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没有回撤"

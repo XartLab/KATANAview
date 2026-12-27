@@ -165,7 +165,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
       <BacktestSetup
         ctx={ctx}
         charts={charts}
-        replace={run?.origin === 'script' ? run : undefined}
+        replace={run?.origin === 'script' || run?.origin === 'pine' ? run : undefined}
         onCancel={run ? () => setSetup(false) : undefined}
         onRun={(key) => {
           choose({ key, latest: newest?.key ?? key })

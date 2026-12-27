@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Thirteen TradingView built-in strategies in Select strategy.** BarUpDn, Bollinger Bands Directed, Channel BreakOut, Consecutive Up/Down, Greedy, MACD, Momentum, OutSide Bar, Parabolic SAR, Pivot Extension, Price Channel, RSI and Supertrend can be added to a chart and backtested with one click, from the backtest panel's strategy picker or the chart's Strategy dialog. The list is searchable by Chinese or English name and grouped into trend, reversal, breakout and pattern. Rules and defaults follow TradingView's help pages; seven strategies whose pages do not publish a complete rule (Bollinger Bands, Inside Bar, Keltner Channels, Pivot Reversal, Stochastic Slow, Technical Ratings, Volty Expan Close) are left out and listed in docs/parity/tradingview-strategies.md."
+time: 2026-12-27T15:00:00Z

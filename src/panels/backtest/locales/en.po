@@ -1527,6 +1527,10 @@ msgstr "Change symbol"
 msgid "换成现在这版"
 msgstr "Use the current version"
 
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "搜索策略，中英文名都行"
+msgstr "Search strategies by Chinese or English name"
+
 #: src/panels/backtest/use-optimize-labels.ts
 msgid "收益回撤比"
 msgstr "Return ÷ drawdown"
@@ -1648,6 +1652,14 @@ msgstr "Show layer"
 #: src/panels/backtest/TradingHours.tsx
 msgid "暂无出场时间和价格完整的已平仓交易。"
 msgstr "No closed trades with both an exit time and price."
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "更多回测策略"
+msgstr "More backtest strategies"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "更多策略（含 TradingView 内置）"
+msgstr "More strategies (incl. TradingView built-ins)"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "更新到现在"
@@ -2068,6 +2080,10 @@ msgstr "No combination has a value for this goal. Try another one."
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没有亏损"
 msgstr "No losses"
+
+#: src/panels/backtest/BacktestSetup.tsx
+msgid "没有匹配的策略"
+msgstr "No matching strategies"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没有回撤"
