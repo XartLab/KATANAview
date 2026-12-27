@@ -235,7 +235,14 @@ export function searchInstruments(
         turnover: rows.reduce((sum, row) => sum + (row.quote?.quoteVolume ?? 0), 0),
       }
     })
-    .sort((a, b) => a.rank - b.rank || b.volume - a.volume || b.turnover - a.turnover)
+    // 输入了词、同名次时指数排在别的后面：沪深同号（000001 平安银行与上证指数）都列出，要换的多半是股票，回车选第一行。
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        (text ? Number(a.category === 'indices') - Number(b.category === 'indices') : 0) ||
+        b.volume - a.volume ||
+        b.turnover - a.turnover,
+    )
   // 空搜索先展示各市场各类资产的第一名，再按原成交额排序。否则稳定币计价的合约会占满首屏。
   // 只处理已经通过筛选的结果。输入代码、拼音或简称后仍然按相关性排，自选初始化仍用成交额。
   const leaders = new Map<string, (typeof ranked)[number]>()

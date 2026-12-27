@@ -396,6 +396,29 @@ describe('控制台状态', () => {
     })
   })
 
+  it('showPanel：已有的面板在别的窗格、有窗格被最大化时，先还原再切过去；标签满了说怎么办', () => {
+    const { controller, workspaceId } = setup()
+    const layout = () => controller.activeWorkspace().layout
+    const board = controller.addWidget(workspaceId, 'p2', 'limitUpOrders')!
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    controller.maximizePane(workspaceId, 'p1')
+    expect(layout().maximizedPaneId).toBe('p1')
+    expect(controller.showPanel('limitUpOrders')).toEqual({ ok: true, id: board })
+    expect(layout()).toMatchObject({ maximizedPaneId: null, focusedPaneId: 'p2' })
+    // 目标就在最大化的窗格里：保持最大化。
+    controller.maximizePane(workspaceId, 'p2')
+    controller.showPanel('limitUpOrders')
+    expect(layout().maximizedPaneId).toBe('p2')
+  })
+
+  it('showPanel：当前窗格 8 个标签满了、又没有这种面板：失败并写明关掉一个标签再试', () => {
+    const { controller, workspaceId } = setup()
+    for (let count = 0; count < 8; count++) controller.addWidget(workspaceId, 'p1', 'chart')
+    const result = controller.showPanel('limitUpOrders')
+    expect(result.ok).toBe(false)
+    expect(result).toEqual({ ok: false, message: '放不下：这个窗格的标签满了，先关掉一个标签再试' })
+  })
+
   it('在一个面板旁边开新面板：切开它的格子放在右边，设置先过校验，跟着存档；不合法的设置不开', () => {
     const { storage, controller, workspaceId } = setup()
     const chat = controller.addWidget(workspaceId, 'p1', 'aliceSession')!

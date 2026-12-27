@@ -65,6 +65,7 @@ import { chartModeOf, runChartModeKey } from './chart-keys'
 import { ChartAccountStrip } from './trade/ChartAccountStrip'
 import { ChartTradeBar } from './trade/ChartTradeBar'
 import { noteLastClose } from './hud/last-close'
+import { plotAttr } from '../kit/symbol/hover-guard'
 import { IntervalInputDialog } from './timeframe/IntervalInputDialog'
 import { useIntervalInput } from './timeframe/use-interval-input'
 import { useChartZone } from '../kit/drawing/chart-zone'
@@ -907,6 +908,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
               <div
                 ref={setPlotRoot}
                 tabIndex={0}
+                {...{ [plotAttr]: ctx.instance.id }}
                 role="group"
                 aria-label={plotName ? t`${plotName.code} 图表` : t`图表`}
                 aria-describedby={summaryId}
@@ -976,6 +978,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     symbol={instance.symbol!}
                     grid={grid}
                     replay={ready?.source.replay ?? false}
+                    adjusted={effectiveAdjust(settings, ready?.source ?? null, layers) !== 'none'}
                     studies={studies}
                     compares={compares.feeds}
                     legend={legendRoot}

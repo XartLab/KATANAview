@@ -15898,6 +15898,10 @@ msgid "放不下：这个窗格的标签满了"
 msgstr "放不下：这个窗格的标签满了"
 
 #: src/workspace/store.ts
+msgid "放不下：这个窗格的标签满了，先关掉一个标签再试"
+msgstr "放不下：这个窗格的标签满了，先关掉一个标签再试"
+
+#: src/workspace/store.ts
 msgid "放不下交易日志：这个窗格的标签满了"
 msgstr "放不下交易日志：这个窗格的标签满了"
 

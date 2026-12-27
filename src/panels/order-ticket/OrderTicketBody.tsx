@@ -122,6 +122,7 @@ import {
   type TopOfBook,
 } from '../kit/order/order-ticket-offset'
 import { useTopOfBook } from '../kit/symbol/use-top-of-book'
+import { AshareTicketEmpty, openLimitUp } from './AshareTicketEmpty'
 import { tradeEntry } from './no-account'
 import { QtyBlock } from './QtyBlock'
 import { useMarginEstimate, useMarginSetting } from './use-margin-read'
@@ -150,7 +151,6 @@ type Prices = Pick<TicketDraft, 'price' | 'stopPrice' | 'takeProfit' | 'stopLoss
 const BLANK: Prices = { price: '', stopPrice: '', takeProfit: '', stopLoss: '' }
 
 export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
-  const { t } = useLingui()
   const host = usePanelHost()
   const trading = useTrading(host)
   const accounts = useLedgerRead(readAccounts)
@@ -161,16 +161,11 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const asharePaper = account?.source === 'paper' && account.paper?.market === 'ashare'
   if (ticketReadOnly(ctx.instance.symbol, account?.replay?.instrument, asharePaper))
     return (
-      <PanelState
-        title={t`A 股暂不支持手动交易`}
-        actions={
-          <>
-            <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>
-            {!trading.replaying && (
-              <Button onClick={() => startReplayFromPanel(host, ctx.workspaceId)}>{t`开始回放`}</Button>
-            )}
-          </>
-        }
+      <AshareTicketEmpty
+        replaying={trading.replaying}
+        onSelect={() => ctx.openDialog({ type: 'instruments' })}
+        onReplay={() => startReplayFromPanel(host, ctx.workspaceId)}
+        onDaban={() => openLimitUp(host)}
       />
     )
   if (!account) return <NoAccount ctx={ctx} trading={trading} />

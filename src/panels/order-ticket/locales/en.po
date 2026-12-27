@@ -87,7 +87,7 @@ msgstr "The instrument catalog for {symbol} is not loaded, or its data source is
 msgid "{tifName}单"
 msgstr "{tifName} order"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
 msgid "A 股暂不支持手动交易"
 msgstr "Manual trading is unavailable for A-shares"
 
@@ -319,6 +319,10 @@ msgstr "Stamp duty"
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "即时"
 msgstr "Now"
+
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
+msgid "去打板"
+msgstr "Go to limit-up board"
 
 #. placeholder {0}: formatPrice(ref.toFixed(), pricePlaces)
 #. placeholder {1}: rates.slippageBps
@@ -579,6 +583,7 @@ msgstr "Open a crypto paper trading account"
 msgid "开多"
 msgstr "Open long"
 
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "开始回放"
 msgstr "Start replay"
@@ -642,6 +647,10 @@ msgstr "Fee ≈ {0}"
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "打开回放交易"
 msgstr "Open Replay Trading"
+
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
+msgid "打板面板按选票规则出草稿单，你点确认才下到本机模拟账户。"
+msgstr "The limit-up board panel drafts orders from your pick rules; nothing is sent to the local paper account until you confirm."
 
 #. placeholder {0}: shares(estimate.qty)
 #. placeholder {1}: formatPrice(ref.toFixed(), pricePlaces)
@@ -1211,6 +1220,7 @@ msgstr "This order's take-profit and stop-loss"
 msgid "连接交易账户"
 msgstr "Connect trading account"
 
+#: src/panels/order-ticket/AshareTicketEmpty.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "选择品种"
 msgstr "Select instrument"
