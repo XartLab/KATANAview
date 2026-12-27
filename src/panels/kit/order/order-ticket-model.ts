@@ -40,14 +40,21 @@ export type TicketDraft = {
   /** 止盈、止损的触发价看哪种价；不给是最新价（请求里不带）。 */
   takeProfitTrigger?: TriggerPxType
   stopLossTrigger?: TriggerPxType
-  /** 有效期；不给是 GTC。只有限价带（市价、止损、止损限价网关都不收：条件单触发后按各自规则走，OKX 的条件单没有有效期入参）。 */
+  /** 有效期；不给是 GTC。限价支持全部场所 TIF；计划委托在支持 DAY 的场所可带 DAY（ATAS #843）。 */
   tif?: Tif
+  /** 可选 OCO 联动组编号（ATAS #843）：同组任一订单成交后自动撤销其余未成交挂单。 */
+  ocoGroupId?: string | null
+  /** 触发平仓标记（ATAS #843）：成交时自动撤销同账户同品种的其余竞争挂单。 */
+  closeOnTrigger?: boolean
 }
 
-export const needsPrice = (type: OrderType) => type === 'limit' || type === 'stop_limit'
-export const needsStop = (type: OrderType) => type === 'stop' || type === 'stop_limit'
-/** 这种单有有效期可选（#1046）：只有直接挂在簿上的限价单；市价单立即成交，条件单触发前不在簿上、场所不收有效期（#1757 独立审 B1）。 */
-export const hasTif = (type: OrderType) => type === 'limit'
+export const needsPrice = (type: OrderType): boolean => type === 'limit' || type === 'stop_limit'
+export const needsStop = (type: OrderType): boolean => type === 'stop' || type === 'stop_limit'
+/** 这种单有有效期可选（#1046）：限价单支持全部 TIF；市价单无有效期。 */
+export const hasTif = (type: OrderType): boolean => type === 'limit'
+/** 检查当前订单类型是否允许携带指定 TIF（条件单额外允许当日有效 DAY，其余 TIF 仅限价单携带）。 */
+export const allowsTif = (type: OrderType, tif: Tif): boolean =>
+  hasTif(type) || (tif === 'DAY' && type !== 'market')
 
 /** 能不能随入场单带止盈止损：条件单（止损、止损限价）不带，照 TradingView（用户 2026-10-18 定，#387）。 */
 export const exitsAllowed = (type: OrderType) => type === 'market' || type === 'limit'
@@ -78,7 +85,11 @@ export function ticketRequest(account: string, instrument: string, draft: Ticket
     ...(blank(draft.stopLoss) || !exitsAllowed(draft.type) || !draft.stopLossTrigger || draft.stopLossTrigger === 'last'
       ? {}
       : { stopLossTrigger: draft.stopLossTrigger }),
-    ...(draft.tif === undefined || draft.tif === 'GTC' || !hasTif(draft.type) ? {} : { tif: draft.tif }),
+    ...(draft.tif === undefined || draft.tif === 'GTC' || !allowsTif(draft.type, draft.tif) ? {} : { tif: draft.tif }),
+    ...(draft.ocoGroupId !== undefined && draft.ocoGroupId !== null && draft.ocoGroupId.trim() !== ''
+      ? { ocoGroupId: draft.ocoGroupId.trim() }
+      : {}),
+    ...(draft.closeOnTrigger === true && draft.type !== 'market' ? { closeOnTrigger: true } : {}),
   }
 }
 

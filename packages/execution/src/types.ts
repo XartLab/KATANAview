@@ -43,6 +43,10 @@ export type OrderRequest = {
    * 不能带止盈止损。
    */
   reduceOnly?: boolean
+  /** 任意委托互撤组编号（ATAS #843 OCO 组）：同账户同组任一单全部成交时自动撤掉其余同组活跃单。 */
+  ocoGroupId?: string | null
+  /** 触发即平仓（ATAS #843 Close-on-Trigger）：以净仓为上限平仓并在触发成交时撤掉同品种竞争性非保护挂单。 */
+  closeOnTrigger?: boolean
   comment?: string
 }
 
@@ -50,8 +54,8 @@ export type OrderRequest = {
  * 有效期：GTC 撤销前有效、IOC 立即成交否则撤、FOK 全部成交否则撤、post_only 只做 maker（会吃单就撤）；
  * at_open 次日开盘、at_close 今日收盘（#3044，只有 A 股模拟盘的市价单能选：按集合竞价价成交，见 paper-orders.ts）。
  */
-export type Tif = 'GTC' | 'IOC' | 'FOK' | 'post_only' | 'at_open' | 'at_close'
-export const TIFS: readonly Tif[] = ['GTC', 'IOC', 'FOK', 'post_only', 'at_open', 'at_close']
+export type Tif = 'GTC' | 'DAY' | 'IOC' | 'FOK' | 'post_only' | 'at_open' | 'at_close'
+export const TIFS: readonly Tif[] = ['GTC', 'DAY', 'IOC', 'FOK', 'post_only', 'at_open', 'at_close']
 
 /** 拒绝的原因，界面与测试按它分；message 是给人看的。 */
 export type RejectCode =
@@ -212,6 +216,10 @@ export type VenueOrderIn = {
    * 不让它在持仓已经变了（比如被止损打掉）时反向开仓。
    */
   reduceOnly?: boolean
+  /** 任意委托互撤组编号（ATAS #843 OCO 组）。 */
+  ocoGroupId?: string
+  /** 触发即平仓（ATAS #843 Close-on-Trigger）。 */
+  closeOnTrigger?: boolean
   /**
    * 反手的市价单（模拟盘、回放）：它还在成交时，原来的止盈止损不参与撮合。两边挤在同一笔里都成交的话会多开一份反向仓；
    * 反手被撤掉以后止盈止损接着生效。

@@ -73,7 +73,7 @@ import {
   type TripReview,
 } from './types.ts'
 import { at } from './at.ts'
-import type { ExitMark } from './legs.ts'
+import { PROTECTION_WATCH_MODES, type ExitMark, type ProtectionWatchMode } from './legs.ts'
 
 // 台账的任何修改都是一个 LedgerAction，经 controller.ledgerAction 进来（决策记录 0014，照 0010 的做法）：界面、Agent、导入器、适配器
 // 用同一个入口，校验只写在这里。applyLedgerAction 是纯函数：吃当前快照和动作，吐出要落的记录和结果，不碰存储、不改快照。
@@ -133,6 +133,10 @@ export type OrderInput = {
   reduceOnly?: boolean
   /** 见 Order.exit。 */
   exit?: ExitMark
+  /** 见 Order.ocoGroupId。 */
+  ocoGroupId?: string | null
+  /** 见 Order.closeOnTrigger；true 才落字段。 */
+  closeOnTrigger?: boolean
   /** 见 Order.freed；空的不落字段。 */
   freed?: { id: string; gone?: true }[]
   state: OrderState
@@ -1198,9 +1202,15 @@ function addTrades(
 /** 不是出场单的标记是 undefined。 */
 function exitOf(value: unknown): ExitMark | undefined {
   const mark = value as ExitMark | null
-  return (mark?.leg === 'takeProfit' || mark?.leg === 'stopLoss') && typeof mark.protection === 'boolean'
+  if (!((mark?.leg === 'takeProfit' || mark?.leg === 'stopLoss') && typeof mark.protection === 'boolean')) {
+    return undefined
+  }
+  if (mark.watchMode !== undefined && !PROTECTION_WATCH_MODES.includes(mark.watchMode as ProtectionWatchMode)) {
+    return undefined
+  }
+  return mark.watchMode === undefined
     ? { leg: mark.leg, protection: mark.protection }
-    : undefined
+    : { leg: mark.leg, protection: mark.protection, watchMode: mark.watchMode }
 }
 
 /** 不是委托号的列表就是 null。 */
@@ -1317,6 +1327,20 @@ function parseOrder(
       message: '{where}：exit 要写明是止盈还是止损、是不是保护单',
       values: { where },
     }
+  const ocoGroupId =
+    input.ocoGroupId === undefined || input.ocoGroupId === null ? null : text(input.ocoGroupId, MAX_ID)
+  if (ocoGroupId === null && input.ocoGroupId !== undefined && input.ocoGroupId !== null)
+    return /*i18n*/ {
+      id: 'ledger.order.badOcoGroupId',
+      message: '{where}：ocoGroupId 要是不超过 {MAX_ID} 字的字符串',
+      values: { where, MAX_ID },
+    }
+  if (input.closeOnTrigger !== undefined && typeof input.closeOnTrigger !== 'boolean')
+    return /*i18n*/ {
+      id: 'ledger.order.badCloseOnTrigger',
+      message: '{where}：closeOnTrigger 是 true 或 false',
+      values: { where },
+    }
   const freed = input.freed === undefined ? [] : freedOf(input.freed)
   if (freed === null)
     return /*i18n*/ {
@@ -1338,6 +1362,8 @@ function parseOrder(
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
     ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),
     ...(exit ? { exit } : {}),
+    ...(ocoGroupId !== null ? { ocoGroupId } : {}),
+    ...(input.closeOnTrigger === true ? { closeOnTrigger: true as const } : {}),
     ...(freed.length > 0 ? { freed } : {}),
     instrument,
     side: input.side,
