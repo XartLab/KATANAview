@@ -19,7 +19,7 @@ import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../../i18n/translate-message'
 import { Check, ChevronDown, Coins, Globe, Plus, Search, SquareFunction, Star, X } from 'lucide-react'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   CN_VENUES,
@@ -219,6 +219,16 @@ export function SymbolSearch({
     if (message) setNote(message)
     else pickedFor.current = dialog?.widgetId ?? null
   }
+  // 在图上敲完代码又敲了回车（dialog.enter）：目录好了、结果出来再选，第一行的代码正好是这 6 位才换；同号的沪深两行股票排在指数前面。
+  const autoEntered = useRef<typeof dialog>(null)
+  useEffect(() => {
+    if (!dialog?.enter || autoEntered.current === dialog || directory?.status !== 'ready') return
+    autoEntered.current = dialog
+    const first = rows[0]?.instruments[0]?.instrument
+    // oxlint-disable-next-line react/set-state-in-effect -- 选中是敲键带来的一次性动作，要等目录和结果好了才做，不是从别的状态派生的
+    if (first && /^\d{6}$/.test(dialog.query ?? '') && first.code === dialog.query) pick(first.ref)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dialog, directory?.status, rows])
   const adding = dialog?.mode === 'watchlist'
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (rows.length === 0) return

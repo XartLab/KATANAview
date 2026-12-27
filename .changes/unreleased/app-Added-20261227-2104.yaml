@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: '**A-share order panel points to the limit-up board.** The empty state now has a “去打板” button that opens the limit-up panel and says what it does.'
+body: '**A-share order panel points to the limit-up board.** The empty state now has a 去打板 button that opens the limit-up panel (restoring a maximized pane first, and saying what to do when the tab strip is full) and says what it does.'
 time: 2026-12-27T21:04:00+08:00

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart/datafeed'
-import { adjustBars, exRightsRatio, factorAt, withAdjustment, type AdjustFactor } from './adjust'
+import { adjustBars, exRightsRatio, factorAt, stampReference, withAdjustment, type AdjustFactor } from './adjust'
 import { textOf, type Text } from './wire/message'
 import { dayReference } from './sim/ashare'
 import { isTradingDay } from './rules'
@@ -125,6 +125,38 @@ function rawFeed(daily: readonly Bar[]) {
   return { feed, requests, subscriptions, push: (item: Bar, backfill?: boolean) => push?.(item, backfill) }
 }
 
+describe('stampReference：除权日的参考昨收', () => {
+  const halving: AdjustFactor[] = [{ time: day('2025-06-18'), factor: 2 }]
+  const at = (iso: string, close: number): Bar => ({
+    time: Date.parse(iso),
+    open: close,
+    high: close,
+    low: close,
+    close,
+    volume: 1,
+  })
+
+  it('日内：除权日每一根都带前一个交易日收盘 ÷ 比例；除权日以外、前一天不在这批里的不写', () => {
+    const bars = [
+      at('2025-06-17T07:00:00Z', 21),
+      at('2025-06-18T01:31:00Z', 11),
+      at('2025-06-18T01:32:00Z', 11),
+      at('2025-06-19T01:31:00Z', 10.6),
+    ]
+    expect(stampReference(bars, halving).map((item) => item.referenceClose)).toEqual([undefined, 10.5, 10.5, undefined])
+    expect(stampReference(bars.slice(1), halving).map((item) => item.referenceClose)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('没有因子：原样', () => {
+    const bars = [at('2025-06-18T01:31:00Z', 11)]
+    expect(stampReference(bars, [])).toEqual(bars)
+  })
+})
+
 describe('withAdjustment：在数据源外面套上复权', () => {
   // 一周五根日线，周三（2025-06-18）除权，比例 2：周一、周二的不复权价是周三之后的两倍。
   const WEEK = [
@@ -139,9 +171,11 @@ describe('withAdjustment：在数据源外面套上复权', () => {
   it('不复权的请求原样透传；复权的请求里面的数据源只看到不复权的（不带 adjust）', async () => {
     const raw = rawFeed(WEEK)
     const adjusted = withAdjustment(raw.feed, { factors: async () => halving })
-    expect(await adjusted.getBars({ symbol: 'X', interval: 'D', limit: 10, signal: signal() })).toEqual(WEEK)
+    // 不复权的价原样给；除权日那一根另外带上参考昨收（前一天收 21、比例 2，参考价 10.5），一字板按它判涨跌停。
+    const withReference = WEEK.map((item, index) => (index === 2 ? { ...item, referenceClose: 10.5 } : item))
+    expect(await adjusted.getBars({ symbol: 'X', interval: 'D', limit: 10, signal: signal() })).toEqual(withReference)
     expect(await adjusted.getBars({ symbol: 'X', interval: 'D', adjust: 'none', limit: 10, signal: signal() })).toEqual(
-      WEEK,
+      withReference,
     )
     const forward = await adjusted.getBars({
       symbol: 'X',

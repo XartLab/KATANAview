@@ -9,6 +9,23 @@ import { addPanel, chart, expect, openAndConnect, test } from './journeys/app'
 
 const NAME = '模拟深主板'
 
+/** 同一个任务里把这些键连着交给图（keydown，Shift+X 写成 'Shift+X'）：期间 React 没有机会渲染，搜索框一定还没挂上来。 */
+const burst = (page: import('@playwright/test').Page, keys: string[]) =>
+  page.evaluate((list) => {
+    const target = document.activeElement ?? document.body
+    for (const spec of list) {
+      const shift = spec.startsWith('Shift+')
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: shift ? spec.slice(6) : spec,
+          shiftKey: shift,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    }
+  }, keys)
+
 test('在图上敲 6 位代码：转成品种搜索，回车换过去，弹层关了，焦点在图上，图例有名字', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
   const panel = chart(page)
@@ -105,4 +122,39 @@ test('A 股品种上的下单面板：有「去打板」，点了打开打板面
   await ticket.getByRole('button', { name: '去打板' }).click()
   await expect(page.getByRole('tab', { name: /^打板/ })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('region', { name: /^打板/ })).toContainText('选票规则')
+})
+
+test('快敲：代码和回车一口气敲完，搜索框还没拿到焦点的键都攒着，回车等结果出来再选中', async ({
+  page,
+  lane: _lane,
+}) => {
+  await openAndConnect(page)
+  const panel = chart(page)
+  const plotArea = panel.locator('.kc-chart-plot')
+  await plotArea.click()
+  // 同一个任务里 6 个数字加回车：Enter 到的时候搜索框一定还没挂上来。
+  await burst(page, ['0', '0', '4', '9', '9', '8', 'Enter'])
+  await expect(page.getByRole('dialog', { name: '品种搜索' })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: /^品种：004998/ })).toBeVisible()
+  await expect(panel.locator('.kc-legend-row.is-symbol')).toContainText(`${NAME} 004998`)
+})
+
+test('快敲：夹着 Shift+B 不当字、也不下单；Esc 清空并关掉，后面的键不落到图上', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const panel = chart(page)
+  const plotArea = panel.locator('.kc-chart-plot')
+  const search = page.getByRole('dialog', { name: '品种搜索' })
+  await plotArea.click()
+  await burst(page, ['0', '0', '4', 'Shift+B', '9', '9', '8'])
+  await expect(search.getByRole('textbox', { name: '搜索品种' })).toHaveValue('004998')
+  await expect(page.getByRole('dialog', { name: '改周期' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(search).toHaveCount(0)
+
+  // 04 马上 Esc：关掉，不留 04，再敲的 5 是新的一轮（1 到 4 位照旧改周期）。
+  await plotArea.click()
+  await burst(page, ['0', '4', 'Escape', '7'])
+  await expect(search).toHaveCount(0)
+  await page.keyboard.type('5')
+  await expect(page.getByRole('dialog', { name: '改周期' }).getByRole('textbox', { name: '周期' })).toHaveValue('5')
 })

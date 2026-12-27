@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**Ex-rights days carry the exchange reference close.** Unadjusted A-share bars on an ex-rights or ex-dividend day now include the reference previous close, so limit-up and limit-down bars are coloured correctly.'
+time: 2026-12-27T21:05:00+08:00

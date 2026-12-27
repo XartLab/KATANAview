@@ -460,60 +460,151 @@ describe('基线图的基准价', () => {
 })
 
 describe('一字板（开高低收同价，A 股涨停、跌停封死）', () => {
-  // 前一根收 100，最后一根一字：105 是涨停一字，95 是跌停一字。
-  const draw = (flatAt: number, patch: DeepPartial<ChartOptions> = {}) => {
-    const flatBars: Bar[] = [
-      { time: 0, open: 98, high: 101, low: 97, close: 100, volume: 10 },
-      { time: MIN, open: flatAt, high: flatAt, low: flatAt, close: flatAt, volume: 30 },
-    ]
-    const base = frame({ maxima: 'off', ...patch })
-    base.time.setCount(flatBars.length)
-    const view = { ...base, bars: flatBars }
+  const DAY = 86_400_000
+  const WEEK = 7 * DAY
+  const NEUTRAL = DEFAULT_OPTIONS.colors.prevClose
+  const bar = (time: number, close: number, extra: Partial<Bar> = {}): Bar => ({
+    time,
+    open: close,
+    high: close,
+    low: close,
+    close,
+    volume: 10,
+    ...extra,
+  })
+  const normal = (time: number, close: number): Bar => ({
+    time,
+    open: close - 0.2,
+    high: close + 0.3,
+    low: close - 0.4,
+    close,
+    volume: 10,
+  })
+  const draw = (series: Bar[], patch: DeepPartial<ChartOptions> = {}, spacing = 8, dpr = 1) => {
+    const base = frame({ maxima: 'off', limitBoard: true, ...patch })
+    base.time.setCount(series.length)
+    base.time.barSpacing = spacing
+    base.price.autoFit(
+      Math.min(...series.map((b) => b.low)) - 1,
+      Math.max(...series.map((b) => b.high)) + 1,
+      series[0].close,
+    )
+    const view = { ...base, bars: series, layout: { ...base.layout, dpr } }
     const { ctx, calls } = recorder()
     drawMain(ctx, view)
     return { calls, view }
   }
-  const bodyAt = (calls: Call[], y: number) =>
-    calls.find(
+  /** 第 index 根的一字横条（实体或简化画法里的那一笔）：高度 ≤ 9 的矩形，中心在这根的收盘价上。 */
+  const bodyOf = (calls: Call[], view: Frame, index: number) => {
+    const y = view.price.yOf(view.bars[index].close) * view.layout.dpr
+    return calls.find(
       (call) =>
         (call.op === 'rect' || call.op === 'roundRect') &&
         (call.args[1] as number) <= y + 1 &&
         (call.args[1] as number) + (call.args[3] as number) >= y - 1 &&
-        (call.args[3] as number) <= 3,
+        (call.args[3] as number) <= 9,
     )
+  }
+  const labelFill = (calls: Call[]) => calls.filter((call) => call.op === 'fill' && call.args.length === 0).at(-1)!.fill
+  const UP = DEFAULT_OPTIONS.colors.up
+  const DOWN = DEFAULT_OPTIONS.colors.down
 
-  it('涨停一字用涨的颜色，跌停一字用跌的颜色：跟前一根收盘比，不跟自己的开盘比', () => {
-    const up = draw(105)
-    const upBody = bodyAt(up.calls, up.view.price.yOf(105))
-    expect(upBody?.fill).toBe(DEFAULT_OPTIONS.colors.up)
-    const down = draw(95)
-    const downBody = bodyAt(down.calls, down.view.price.yOf(95))
-    expect(downBody?.fill).toBe(DEFAULT_OPTIONS.colors.down)
-  })
-
-  it('画成至少 2 个设备像素高、跟别的实体同宽的横条', () => {
-    const { calls, view } = draw(105)
-    const flat = bodyAt(calls, view.price.yOf(105))!
-    expect(flat.args[3] as number).toBeGreaterThanOrEqual(2)
-    const wide = calls.filter((call) => call.op === 'rect' || call.op === 'roundRect').map((call) => call.args[2])
-    expect(wide.filter((width) => width === flat.args[2]).length).toBeGreaterThanOrEqual(2)
-  })
-
-  it('空心蜡烛、按前收判涨跌时一字也一样看得见、颜色对', () => {
-    for (const patch of [{ seriesType: 'hollow' }, { candleDirection: 'prevClose' }] as const) {
-      const { calls, view } = draw(95, patch)
-      const body = bodyAt(calls, view.price.yOf(95))
-      expect(body?.fill, JSON.stringify(patch)).toBe(DEFAULT_OPTIONS.colors.down)
+  it('日线：涨停一字涨色、跌停一字跌色，跟前一根收盘（没有除权）比；蜡烛与现价标签是同一个颜色', () => {
+    for (const [at, color] of [
+      [105, UP],
+      [95, DOWN],
+    ] as const) {
+      const { calls, view } = draw([normal(0, 100), bar(DAY, at)], { intervalMs: DAY })
+      expect(bodyOf(calls, view, 1)?.fill).toBe(color)
+      expect(labelFill(calls)).toBe(color)
     }
   })
 
-  it('最后一根正好在现价线上：现价线先画、K 线后画，线盖不住一字板', () => {
-    const { calls, view } = draw(105)
-    const line = calls.findIndex((call) => call.op === 'lineTo' && call.args[0] === 400)
-    const flat = bodyAt(calls, view.price.yOf(105))!
-    const flatFill = calls.findIndex((call, index) => index > calls.indexOf(flat) && call.op === 'fill')
-    expect(line).toBeGreaterThan(-1)
-    expect(flatFill).toBeGreaterThan(line)
+  it('分钟线：昨收 10，今天连续两根分钟线都是 9，两根都跌色，现价标签也是（不跟上一根分钟比）', () => {
+    const series = [normal(DAY - MIN, 10), bar(DAY + MIN, 9), bar(DAY + 2 * MIN, 9)]
+    const { calls, view } = draw(series, { intervalMs: MIN })
+    expect(bodyOf(calls, view, 1)?.fill).toBe(DOWN)
+    expect(bodyOf(calls, view, 2)?.fill).toBe(DOWN)
+    expect(labelFill(calls)).toBe(DOWN)
+  })
+
+  it('除权日：前收 20 每股送 1 股，数据给了参考价 10，一字涨停 11 画涨色；不给参考价时按前一根 20 算是跌', () => {
+    const withReference = draw([normal(0, 20), bar(DAY, 11, { referenceClose: 10 })], { intervalMs: DAY })
+    expect(bodyOf(withReference.calls, withReference.view, 1)?.fill).toBe(UP)
+    expect(labelFill(withReference.calls)).toBe(UP)
+  })
+
+  it('周线、月线：跟上一根的收盘比', () => {
+    const { calls, view } = draw([normal(0, 100), bar(WEEK, 95)], { intervalMs: WEEK })
+    expect(bodyOf(calls, view, 1)?.fill).toBe(DOWN)
+    const month = draw([normal(0, 100), bar(31 * DAY, 105)], { intervalMs: null, dayBars: true })
+    expect(bodyOf(month.calls, month.view, 1)?.fill).toBe(UP)
+  })
+
+  it('拿不到参考价（第一根日线、第一个交易日的分钟线）：中性色，不猜涨跌；现价标签同色', () => {
+    for (const patch of [{ intervalMs: DAY }, { intervalMs: MIN }]) {
+      const { calls, view } = draw([bar(DAY, 9)], patch)
+      expect(bodyOf(calls, view, 0)?.fill, JSON.stringify(patch)).toBe(NEUTRAL)
+      expect(labelFill(calls), JSON.stringify(patch)).toBe(NEUTRAL)
+    }
+  })
+
+  it('缩小后的简化画法（柱距 2 和 1.5）：一字跌停仍是跌色、涨停仍是涨色，至少 3 个 CSS 像素高', () => {
+    for (const spacing of [2, 1.5]) {
+      for (const [at, color] of [
+        [95, DOWN],
+        [105, UP],
+      ] as const) {
+        const { calls, view } = draw([normal(0, 100), bar(DAY, at)], { intervalMs: DAY }, spacing)
+        const body = bodyOf(calls, view, 1)
+        expect(body?.fill, `${spacing} ${at}`).toBe(
+          color === UP ? DEFAULT_OPTIONS.colors.upWick : DEFAULT_OPTIONS.colors.downWick,
+        )
+        expect(body?.args[3] as number).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('别的市场（不开 limitBoard）：一字照原来的规则，开收相同就算涨，即使前一根更高', () => {
+    const { calls, view } = draw([normal(0, 100), bar(DAY, 95)], { intervalMs: DAY, limitBoard: false })
+    expect(bodyOf(calls, view, 1)?.fill).toBe(UP)
+    expect(labelFill(calls)).toBe(UP)
+  })
+
+  it('至少 3 个 CSS 像素高：dpr 1 是 3，dpr 2 是 6，跟别的实体同宽', () => {
+    for (const [dpr, height] of [
+      [1, 3],
+      [2, 6],
+    ] as const) {
+      const { calls, view } = draw([normal(0, 100), bar(DAY, 105)], { intervalMs: DAY }, 8, dpr)
+      expect(bodyOf(calls, view, 1)?.args[3]).toBe(height)
+    }
+  })
+
+  it('最后一根正好在现价线上：现价线先画、K 线后画，并且线在一字左右断开', () => {
+    const { calls, view } = draw([normal(0, 100), bar(DAY, 105)], { intervalMs: DAY })
+    const y = Math.round(view.price.yOf(105)) + 0.5
+    const segments = calls
+      .map((call, index) => ({ call, index }))
+      .filter(({ call }) => call.op === 'lineTo' && call.args[1] === y)
+    expect(segments).toHaveLength(2)
+    const x = view.time.xOf(1)
+    const [left, right] = segments.map(({ call }) => call.args[0] as number)
+    expect(left).toBeLessThan(x - 2)
+    const moves = calls
+      .filter((call) => call.op === 'moveTo' && call.args[1] === y)
+      .map((call) => call.args[0] as number)
+    expect(moves[0]).toBe(0)
+    expect(moves[1]).toBeGreaterThan(x + 2)
+    expect(right).toBe(400)
+    const body = bodyOf(calls, view, 1)!
+    expect(calls.findIndex((call) => call === body)).toBeGreaterThan(segments[1].index)
+  })
+
+  it('最后一根不是一字：现价线整条不断', () => {
+    const { calls, view } = draw([bar(0, 100), normal(DAY, 105)], { intervalMs: DAY })
+    const y = Math.round(view.price.yOf(105)) + 0.5
+    expect(calls.filter((call) => call.op === 'lineTo' && call.args[1] === y)).toHaveLength(1)
   })
 })
 
@@ -557,8 +648,8 @@ describe('现价线的颜色与线型', () => {
     // 最新一根跌了，也还是这个颜色。
     const falling = frame({ maxima: 'off' })
     const down: Bar = { time: 2 * MIN, open: 100, high: 101, low: 90, close: 92, volume: 1 }
-    expect(lastPriceColor(falling.options, down)).toBe(DEFAULT_OPTIONS.colors.down)
-    expect(lastPriceColor(mergeOptions(falling.options, { colors: { lastPrice: '#336699' } }), down)).toBe('#336699')
+    expect(lastPriceColor(falling.options, [down])).toBe(DEFAULT_OPTIONS.colors.down)
+    expect(lastPriceColor(mergeOptions(falling.options, { colors: { lastPrice: '#336699' } }), [down])).toBe('#336699')
   })
 
   it('lineStyle：实线没有间隔，虚线 2 + 3，点线 1 + 2；线宽不变', () => {
@@ -1582,8 +1673,8 @@ describe('图表设置（一）：背景淡入、着色方式、美国线', () =
     const opts = (candleDirection: 'openClose' | 'prevClose') => mergeOptions(DEFAULT_OPTIONS, { candleDirection })
     const last: Bar = { time: 2, open: 90, high: 101, low: 89, close: 100, volume: 1 }
     const previous: Bar = { time: 1, open: 95, high: 120, low: 90, close: 110, volume: 1 }
-    expect(lastPriceColor(opts('openClose'), last, previous)).toBe(DEFAULT_OPTIONS.colors.up)
-    expect(lastPriceColor(opts('prevClose'), last, previous)).toBe(DEFAULT_OPTIONS.colors.down)
+    expect(lastPriceColor(opts('openClose'), [previous, last])).toBe(DEFAULT_OPTIONS.colors.up)
+    expect(lastPriceColor(opts('prevClose'), [previous, last])).toBe(DEFAULT_OPTIONS.colors.down)
   })
 
   it('美国线：开盘、收盘短横各自能关（主序列）', () => {

@@ -21,6 +21,12 @@ type TipInstrument = {
 export const cnName = (instrument?: Pick<TipInstrument, 'venue' | 'name'> | null): string | null =>
   instrument?.name && instrument.venue && isCnVenue(instrument.venue) ? instrument.name : null
 
+/** 品种 id 是 A 股（沪深北）吗：图表的一字板按参考昨收判涨跌停只对它开。 */
+export const isAshareRef = (ref: string): boolean => {
+  const venue = parseSymbolRef(ref).venue
+  return venue != null && isCnVenue(venue.id)
+}
+
 /** 品种在图例与页签上的标题：A 股「广东鸿图 002101」，别的市场只有代码。 */
 export const symbolTitle = (code: string, instrument?: Pick<TipInstrument, 'venue' | 'name'> | null): string => {
   const name = cnName(instrument)

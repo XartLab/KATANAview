@@ -2,7 +2,7 @@
 import type { PriceScale } from '../model/price-scale'
 import type { AddedSeriesType, SeriesPoint } from '../model/series'
 import type { TimeScale } from '../model/time-scale'
-import { isDayBars } from '../model/session'
+import { isDayBars, previousDayClose } from '../model/session'
 import { TimeMarks } from '../model/time-ticks'
 import type { AxisLabelMode, Bar, ChartOptions, LegendBox } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
@@ -67,15 +67,39 @@ export type SeriesView = {
 /** 一字（开高低收同价，A 股涨停、跌停封死）：开收相同，没有「开盘比收盘」可比。 */
 export const isFlat = (bar: Bar) => bar.open === bar.high && bar.high === bar.low && bar.low === bar.close
 
+export type FlatTrend = 'up' | 'down' | 'neutral'
+
+/**
+ * 一字板（limitBoard 开着、这一根一字）的涨跌，颜色只在这里算，蜡烛、简化画法、现价标签、成交量都用它；不是一字板或没开 limitBoard 是 null。
+ * 参考价：这一根自带的 referenceClose（除权日是除权参考价）；没有时日线以上跟上一根收盘、日内跟上一个交易日的收盘；
+ * 都拿不到、或收盘正好等于参考价是 'neutral'，不猜。bar 给了就用它代替 bars[index]（实时补间时的真实最新一根）。
+ */
+export function flatTrend(
+  options: ChartOptions,
+  bars: readonly Bar[],
+  index: number,
+  bar: Bar | undefined = bars[index],
+): FlatTrend | null {
+  if (!options.limitBoard || !bar || !isFlat(bar)) return null
+  const reference =
+    bar.referenceClose ??
+    (isDayBars(options)
+      ? (bars[index - 1]?.close ?? null)
+      : previousDayClose(bars, index, options.intervalMs, options.dayBars))
+  if (reference === null || bar.close === reference) return 'neutral'
+  return bar.close > reference ? 'up' : 'down'
+}
+
 /**
  * 这一根算涨还是算跌：按 options.candleDirection 比开收，或比上一根收盘（第一根没有上一根，用开盘）。
- * 一字永远比上一根收盘：涨停一字涨色、跌停一字跌色（开收比永远是平的，会一律算涨）；第一根一字没有上一根，算涨。
+ * A 股一字板（options.limitBoard）见 flatTrend：涨停涨、跌停跌、拿不到参考价按涨（成交量柱这类只分两色的地方）。
  */
 export function barUp(frame: Frame, index: number): boolean {
   const bar = frame.bars[index]
-  const previousClose = frame.bars[index - 1]?.close
+  const flat = flatTrend(frame.options, frame.bars, index)
+  if (flat) return flat !== 'down'
   const reference =
-    frame.options.candleDirection === 'prevClose' || isFlat(bar) ? (previousClose ?? bar.open) : bar.open
+    frame.options.candleDirection === 'prevClose' ? (frame.bars[index - 1]?.close ?? bar.open) : bar.open
   return bar.close >= reference
 }
 
@@ -206,16 +230,20 @@ export function barWidth(frame: Frame, ratio: number = CANDLE.ratio) {
 export const barLeft = (frame: Frame, index: number, width: number) =>
   px(frame.time.xOf(index), frame.layout.dpr) + (wickWidth(frame.layout.dpr) % 2) / 2 - width / 2
 
-/** 现价线与现价标签的颜色：colors.lastPrice 给了就用它，没给（null）最新一根涨用涨色、跌用跌色。 */
-export const lastPriceColor = (options: ChartOptions, bar: Bar, previous?: Bar) =>
-  options.colors.lastPrice ??
-  ((
-    options.candleDirection === 'prevClose' || isFlat(bar)
-      ? bar.close >= (previous?.close ?? bar.open)
-      : bar.close >= bar.open
-  )
-    ? options.colors.up
-    : options.colors.down)
+/**
+ * 现价线与现价标签的颜色：colors.lastPrice 给了就用它，没给（null）最新一根涨用涨色、跌用跌色（一字板见 flatTrend，拿不到参考价是中性色）。
+ * bars 是整张图的柱，last 是真实的最新一根（实时补间时 bars 的最后一根是插值）。
+ */
+export function lastPriceColor(options: ChartOptions, bars: readonly Bar[], last?: Bar): string {
+  if (options.colors.lastPrice) return options.colors.lastPrice
+  const index = bars.length - 1
+  const bar = last ?? bars[index]
+  const flat = flatTrend(options, bars, index, bar)
+  if (flat)
+    return flat === 'neutral' ? options.colors.prevClose : flat === 'up' ? options.colors.up : options.colors.down
+  const reference = options.candleDirection === 'prevClose' ? (bars[index - 1]?.close ?? bar.open) : bar.open
+  return bar.close >= reference ? options.colors.up : options.colors.down
+}
 
 /**
  * 只有主序列吃「涨跌怎么判」「美国线外观」「十字星色」这些设置：对比品种、指标的蜡烛 / 美国线画的是别的数据，
@@ -230,13 +258,7 @@ export function plainSeriesOptions(options: ChartOptions): ChartOptions {
   }
 }
 
-export function lastColor(frame: Frame) {
-  return lastPriceColor(
-    frame.options,
-    frame.last ?? frame.bars[frame.bars.length - 1],
-    frame.bars[frame.bars.length - 2],
-  )
-}
+export const lastColor = (frame: Frame) => lastPriceColor(frame.options, frame.bars, frame.last)
 
 export const hasLine = (mode: AxisLabelMode) => mode === 'line' || mode === 'both'
 export const hasLabel = (mode: AxisLabelMode) => mode === 'label' || mode === 'both'

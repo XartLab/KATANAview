@@ -1025,7 +1025,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       if (crosshair && crosshair.index >= shown.length) crosshair = { ...crosshair, index: shown.length - 1 }
       tweenLastBar(previous, now)
       // 现价标签涨跌换色：旧底色 200ms 淡出（照 OpenMarket 的价格标签交叉淡化）。
-      const color = lastPriceColor(model.options, model.last()!, model.display[model.display.length - 2])
+      const color = lastPriceColor(model.options, model.display, model.last()!)
       if (labelColor && labelColor.color !== color) labelColor = { color, from: labelColor.color, start: now }
       else if (!labelColor) labelColor = { color, from: null, start: now }
       if (crosshair === null) emitCrosshair()

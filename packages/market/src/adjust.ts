@@ -195,7 +195,7 @@ export function withAdjustment(feed: ServedFeed, options: AdjustOptions): Served
   return {
     ...feed,
     getBars(request) {
-      if (!request.adjust || request.adjust === 'none') return feed.getBars(raw(request))
+      if (!request.adjust || request.adjust === 'none') return withReference(feed, factorsOf, request)
       return pick(request.interval).getBars(request)
     },
     subscribeBars(request, onBar, onStatus, onResetCacheNeeded) {
@@ -204,6 +204,39 @@ export function withAdjustment(feed: ServedFeed, options: AdjustOptions): Served
       return pick(request.interval).subscribeBars(request, onBar, onStatus, onResetCacheNeeded)
     },
   }
+}
+
+/**
+ * 不复权的柱：除权除息日那一根（日线与日内）带上参考昨收 referenceClose = 前一个交易日的收盘 ÷ 当天的比例（交易所口径的参考价），
+ * 一字板（涨停、跌停封死）按它判涨跌停；别的柱原样。没有柱（休市的一段）不为它去问因子；取因子失败不拦行情：柱照常给，只是没有参考价。
+ * 跨天的周期不写（周线月线跟上一根比）。
+ */
+async function withReference(
+  feed: ServedFeed,
+  factorsOf: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>,
+  request: BarsRequest,
+): Promise<Bar[]> {
+  const { adjust: _adjust, ...plain } = request
+  const bars = await feed.getBars(plain)
+  const factors =
+    bars.length === 0 || spansDays(request.interval)
+      ? []
+      : await factorsOf(request.symbol, request.signal).catch(() => [])
+  return stampReference(bars, factors)
+}
+
+/** 给除权除息日的柱写参考昨收（见 withReference）；前一个交易日不在这一批里的不写。 */
+export function stampReference(bars: readonly Bar[], factors: readonly AdjustFactor[]): Bar[] {
+  if (factors.length === 0) return [...bars]
+  return bars.map((bar, index) => {
+    const start = bar.time - (((bar.time % DAY_MS) + DAY_MS) % DAY_MS)
+    if (!factors.some((item) => item.time === start)) return bar
+    const ratio = factorAt(factors, start) / factorAt(factors, start - 1)
+    if (ratio === 1) return bar
+    let before = index - 1
+    while (before >= 0 && bars[before].time >= start) before--
+    return before < 0 ? bar : { ...bar, referenceClose: bars[before].close / ratio }
+  })
 }
 
 /** 实时柱：先订阅不复权的（因子到之前的排着），因子到了按序放出。取因子失败就报未连接，不推没复权的柱冒充复权的。 */

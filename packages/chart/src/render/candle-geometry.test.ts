@@ -32,18 +32,17 @@ describe('K 线几何（照 OpenMarket）', () => {
     expect(doji.body.radius).toBe(0.875)
   })
 
-  it('一字板（开高低收同价）：至少 2 个设备像素高、整像素对齐、没有影线，宽度跟别的实体一样', () => {
+  it('一字板（开高低收同价）：至少 3 个 CSS 像素高、整像素对齐、没有影线，宽度跟别的实体一样', () => {
     const flat = { open: 50.3, high: 50.3, low: 50.3, close: 50.3 }
     for (const dpr of [1, 1.75, 2, 3]) {
       const shape = candleShape(100, flat, 11, 1, 0, dpr)
-      expect(shape.body.height, `dpr ${dpr}`).toBeGreaterThanOrEqual(2)
-      expect(shape.body.height).toBeGreaterThanOrEqual(dpr)
+      expect(shape.body.height, `dpr ${dpr}`).toBeGreaterThanOrEqual(3 * dpr)
       expect(Number.isInteger(shape.body.y), `dpr ${dpr} 上边整像素`).toBe(true)
       expect(Number.isInteger(shape.body.height)).toBe(true)
       expect(shape.body.width).toBe(11)
       expect(shape.wicks).toEqual([])
     }
-    // 价位落在这两个像素的正中间：中心不偏出一整格。
+    // 价位落在这几个像素的正中间：中心不偏出一整格。
     const shape = candleShape(100, flat, 11, 1, 0, 1)
     expect(Math.abs(shape.body.y + shape.body.height / 2 - 50.3)).toBeLessThanOrEqual(0.5)
     // 只有开收相同、高低不同的十字星不算一字：照旧 1 个 CSS 像素带影线。

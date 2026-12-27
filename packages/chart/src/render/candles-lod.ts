@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { CANDLE, wickWidth, type Box } from './candle-geometry'
+import { CANDLE, flatBarHeight, wickWidth, type Box } from './candle-geometry'
 import { px, type Ctx } from './canvas'
-import type { Frame } from './frame'
+import { flatTrend, isFlat, type Frame } from './frame'
 
 // 密集 K 线的简化画法（#1407）。每根的间距（CSS 像素）窄于 CANDLE.wicksBelow 时实体看不清，只画影线（最高到最低）；
 // 窄于 CANDLE.columnsBelow 时一个像素列里挤着几根，按列合并：每列一条线，取这一列的最高、最低，
@@ -53,14 +53,29 @@ export function drawCandlesLod(
         hollow || frame.options.candleDirection === 'prevClose'
           ? (frame.bars[first - 1]?.close ?? opening.open)
           : opening.open
-      const color = paint?.(first) ?? (closing.close >= reference ? colors.upWick : colors.downWick)
+      // 一字板：颜色跟蜡烛是同一个结果（flatTrend），这一列收在一字板上就按它；拿不到参考价是中性色。
+      const flat = flatTrend(frame.options, frame.bars, last)
+      const color =
+        paint?.(first) ??
+        (flat
+          ? flat === 'neutral'
+            ? colors.prevClose
+            : flat === 'up'
+              ? colors.upWick
+              : colors.downWick
+          : closing.close >= reference
+            ? colors.upWick
+            : colors.downWick)
       const a = frame.price.yOf(high) * dpr
       const b = frame.price.yOf(low) * dpr
       const top = Math.round(Math.min(a, b))
       const bottom = Math.round(Math.max(a, b))
       const center = wick % 2 === 1 ? column + 0.5 : column
       const x = detail === 'columns' ? cell * wick : center - wick / 2
-      const box = { x, y: top, width: wick, height: Math.max(1, bottom - top) }
+      // 整列就是一根一字：画成至少 3 个 CSS 像素高的横条，缩得再窄也看得出（影线只有 1 像素高会被当成一个点）。
+      const flatBox = first === last && isFlat(closing)
+      const height = flatBox ? flatBarHeight(dpr) : Math.max(1, bottom - top)
+      const box = { x, y: flatBox ? Math.round(top - height / 2) : top, width: wick, height }
       const list = lines.get(color)
       if (list) list.push(box)
       else lines.set(color, [box])

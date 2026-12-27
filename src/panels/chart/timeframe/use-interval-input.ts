@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { PanelContext } from '../../kit/types'
 import { editIntervalText, parseIntervalInput, typingRoute } from './interval-input'
+import { relayKey, startRelay, type Relay } from './search-relay'
 import { chooseInterval } from './timeframes'
 
 // 「改周期」小框（IntervalInputDialog）的开关、框里的字，和小框还没拿到焦点时到的键。
@@ -9,8 +10,9 @@ import { chooseInterval } from './timeframes'
 // 为什么要接早到的键：小框是对话框，挂出来、把焦点挪进输入框要等渲染完；敲得快（`45s` 连着敲、粘贴、自动化）时，第二个键
 // 会在焦点还在图上时到，不接住就会又开一个新框、把前面的字丢了。图上的 onKeyDown 在框开着时把键交给 earlyKey，接在框里的字后面。
 //
-// 敲的数字不可能是周期时（0 开头、第 5 位数字、超过 1440，见 typingRoute）无缝转成品种搜索：已敲的字原样当搜索词，
-// 搜索框拿到焦点之前到图上的键（forward）同样接在后面、把搜索词更新，不丢。
+// 敲的数字不可能是周期时（0 开头、第 5 位数字、超过 1440，见 typingRoute）无缝转成品种搜索：已敲的字原样当搜索词。
+// 从转搜索开始到搜索框真正拿到焦点（或关掉）为止，图上到的键都按顺序攒着（search-relay.ts），焦点一进搜索框就一起交给它：
+// 字接在搜索词后面，回车等结果出来再选中，Esc 清空并关掉。
 
 export type IntervalInputState = {
   text: string
@@ -24,37 +26,64 @@ export function useIntervalInput(ctx: PanelContext) {
   const [state, setState] = useState<IntervalInputState>({ text: '', opener: null, open: false, session: 0 })
   // 开没开、框里写到哪：同步记一份。两个键挨得近（快打、粘贴、自动化）时第二个键到的时候 React 还没重渲染，
   // 读 state 会以为框没开，把前面的字顶掉。
-  const live = useRef<{ open: boolean; text: string; forward: string | null }>({ open: false, text: '', forward: null })
-  const stopForward = useRef<(() => void) | null>(null)
+  const live = useRef<{ open: boolean; text: string; relay: Relay | null }>({ open: false, text: '', relay: null })
+  const driver = useRef<{ stop: () => void; cancel: () => void } | null>(null)
 
-  /** 品种搜索接手：text 原样当搜索词。搜索框拿到焦点前到图上的键接着往词里加；焦点一进输入框（或 1.5 秒后）收手。 */
+  /** 品种搜索接手：text 原样当搜索词，搜索框拿到焦点前到图上的键攒在 relay 里，焦点一进搜索框一起交给它（见 search-relay.ts）。 */
   const toSearch = (text: string) => {
-    stopForward.current?.()
-    live.current = { open: false, text: '', forward: text }
+    driver.current?.stop()
+    live.current = { open: false, text: '', relay: startRelay(text) }
     setState((current) => ({ ...current, open: false }))
     ctx.openDialog({ type: 'instruments', query: text })
-    const done = () => {
+    let frames = 0
+    let seen = false
+    let frame = 0
+    const searchBox = () => document.querySelector('.kc-ss')
+    const stop = () => {
       document.removeEventListener('focusin', onFocus, true)
-      clearTimeout(timer)
-      stopForward.current = null
-      live.current.forward = null
+      cancelAnimationFrame(frame)
+      driver.current = null
+      live.current.relay = null
+    }
+    // 关搜索：弹层挂上来以后它的 Esc 监听才注册，所以晚两帧再按。
+    const dismiss = () => {
+      stop()
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+        ),
+      )
+    }
+    const handOver = () => {
+      const relay = live.current.relay
+      stop()
+      if (relay === null) return
+      if (relay.cancelled) return dismiss()
+      if (relay.text === text && !relay.submit) return
+      ctx.openDialog({ type: 'instruments', query: relay.text, ...(relay.submit ? { enter: true } : {}) })
     }
     const onFocus = (event: FocusEvent) => {
-      if (event.target instanceof HTMLElement && event.target.closest('input,textarea')) done()
+      if (event.target instanceof HTMLElement && event.target.closest('.kc-ss input')) handOver()
     }
-    // 1.5 秒：对话框渲染并把焦点交给搜索框的余量，实测一般几十毫秒；到点还没进框就不再替它接键，免得下一次敲键被当成续写。
-    const timer = setTimeout(done, 1500)
+    // 弹层没挂上来（挂上来要几帧）或挂上来又关了：攒的键丢掉，不落到别处。靠帧数、不靠时钟，后台页不走帧也不会误丢。
+    const watch = () => {
+      if (searchBox()) seen = true
+      else if (seen || ++frames > 10) return stop()
+      if (seen && live.current.relay?.cancelled) return dismiss()
+      frame = requestAnimationFrame(watch)
+    }
+    frame = requestAnimationFrame(watch)
     document.addEventListener('focusin', onFocus, true)
-    stopForward.current = done
+    driver.current = { stop, cancel: () => (searchBox() ? dismiss() : undefined) }
   }
-  useEffect(() => () => stopForward.current?.(), [])
+  useEffect(() => () => driver.current?.stop(), [])
 
   /** 切到框里写的周期；框里的字不合法什么也不做，返回是否切了。 */
   const submit = (text: string): boolean => {
     const parsed = parseIntervalInput(text)
     if (!parsed.ok) return false
     chooseInterval(ctx, { kind: 'time', id: parsed.id })
-    live.current = { open: false, text: '', forward: null }
+    live.current = { open: false, text: '', relay: null }
     setState((current) => ({ ...current, open: false }))
     return true
   }
@@ -62,26 +91,28 @@ export function useIntervalInput(ctx: PanelContext) {
   return {
     open: state.open,
     /** 现在框是不是开着（不等重渲染）。图上的键先问这个。 */
-    isOpen: () => live.current.open || live.current.forward !== null,
+    isOpen: () => live.current.open || live.current.relay !== null,
     /** 敲数字或逗号时打开：数字预填，逗号是空框；opener 是敲键的元素，关上以后焦点还给它。 */
     show: (seed: string, opener: HTMLElement) => {
       if (typingRoute(seed) === 'search') return toSearch(seed)
-      live.current = { open: true, text: seed, forward: null }
+      live.current = { open: true, text: seed, relay: null }
       setState((current) => ({ text: seed, opener, open: true, session: current.session + 1 }))
     },
     session: state.session,
     /** 框开着、焦点还没进输入框时到图上的键。 */
     earlyKey: (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return
-      if (live.current.forward !== null) {
-        // 已经转给品种搜索、搜索框还没拿到焦点：键接在搜索词后面；回车此刻选不了东西，吞掉免得落到图上。
-        if (event.key === 'Enter') return event.preventDefault()
-        const next = editIntervalText(live.current.forward, event.key)
-        if (next === null) return
-        event.preventDefault()
-        toSearch(next)
+      const relay = live.current.relay
+      if (relay !== null) {
+        const step = relayKey(relay, event)
+        live.current.relay = step.relay
+        if (step.swallow) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+        if (step.relay.cancelled && !relay.cancelled) driver.current?.cancel()
         return
       }
+      if (event.altKey || event.ctrlKey || event.metaKey) return
       if (event.key === 'Enter') {
         event.preventDefault()
         submit(live.current.text)
@@ -105,8 +136,8 @@ export function useIntervalInput(ctx: PanelContext) {
       },
       onSubmit: () => submit(live.current.text),
       onClose: () => {
-        if (live.current.forward !== null) return
-        live.current = { open: false, text: '', forward: null }
+        if (live.current.relay !== null) return
+        live.current = { open: false, text: '', relay: null }
         setState((current) => ({ ...current, open: false }))
       },
     },

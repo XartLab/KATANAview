@@ -2,7 +2,17 @@
 import { drawAddedSeries } from './added-series'
 import { drawAxes, drawGrid, drawSecondaryAxis } from './axes'
 import { backgroundFill, px, strokeRow, type Ctx } from './canvas'
-import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, type Frame } from './frame'
+import {
+  barWidth,
+  hasLine,
+  isFlat,
+  lastColor,
+  panesOf,
+  scoped,
+  tickCandidates,
+  visibleExtent,
+  type Frame,
+} from './frame'
 import { labelBand, paintValueLabels, placeSecondaryLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
@@ -66,6 +76,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
         lastColor(view),
         1,
         options.lastPrice.lineStyle,
+        lastBarGap(view),
       )
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
@@ -120,4 +131,13 @@ export function drawMain(ctx: Ctx, frame: Frame) {
       mainOpen ? placeSecondaryLabels(frame, panes[0]) : [],
     )
   ctx.restore()
+}
+
+/** 最后一根是一字板时，现价线在它左右各让开 3 个 CSS 像素（再窄的柱也让开 2 + 3）：线不压住横条，缩小了也看得出它在线上。 */
+function lastBarGap(view: Frame): { from: number; to: number } | undefined {
+  const index = view.bars.length - 1
+  if (!isFlat(view.bars[index])) return undefined
+  const half = Math.max(2, barWidth(view) / view.layout.dpr / 2) + 3
+  const x = view.time.xOf(index)
+  return { from: x - half, to: x + half }
 }
