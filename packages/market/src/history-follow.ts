@@ -95,20 +95,19 @@ function follow<T>(
   }
   /** 现在能交到哪一刻：每次都现读页面确认播到的那一刻，不用发起取数时的那个。 */
   const horizon = () => Math.min(Math.floor(clock.confirmed()), Math.floor(wall()) - SETTLE_MS)
-  const deliver = () => {
-    const to = Math.min(horizon(), covered)
+  const deliver = (to = Math.min(horizon(), covered)) => {
+    if (clock.paused?.()) return
     if (to <= cursor) return
     const ready = buffer.filter((item) => timeOf(item) <= to)
-    // 回调里会问 caughtUp。撮合回滚时撤回进度，保留原批等下一拍。
-    const previous = cursor
-    cursor = to
     try {
       onItems(ready, to)
     } catch (error) {
-      cursor = previous
+      clock.retry?.(() => tick(to))
       throw error
     }
+    cursor = to
     buffer = buffer.filter((item) => timeOf(item) > to)
+    clock.poke?.()
   }
   async function fetch() {
     busy = true
@@ -144,9 +143,9 @@ function follow<T>(
       busy = false
     }
   }
-  const tick = () => {
-    if (abort.signal.aborted) return
-    deliver()
+  const tick = (through?: number) => {
+    if (abort.signal.aborted || clock.paused?.()) return
+    deliver(through)
     if (abort.signal.aborted) return
     if (!probed) {
       if (failures === 0) report('loading')

@@ -246,7 +246,7 @@ export type VenueRestoreIn = VenueOrderIn & {
   /** 集合竞价单（#3044）：已经顺延了几次（过程里 deferred 的条数），从哪一刻起算它等的下一次（最后一次顺延或下单的时刻）。 */
   deferrals?: number
   auctionSince?: number
-  /** 从哪一刻之后的行情起撮合它（下单、最后一次改价的时刻）：接回来补退出期间的行情时，早于它的不吃。只有回放给。 */
+  /** 下单或最后一次改价的时刻。接回挂单后只撮合晚于这一刻的行情。 */
   activeFrom?: number
   /** 同价时的先后（见 Order.queue）。只有回放给。 */
   queue?: number

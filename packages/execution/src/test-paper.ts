@@ -50,6 +50,7 @@ export async function setupPaper(
   /** 重连以后还没有过新价的品种。 */
   const gaps = new Set<string>()
   const judge: JudgePrices = {
+    reset: () => judged.clear(),
     open: () => {},
     link: () => {},
     marked: () => {},

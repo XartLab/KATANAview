@@ -2099,6 +2099,7 @@ export function createTrading(options: TradingOptions): Trading {
     await ready
     // 急停不清队：排着的再多也不能让落锁、撤单等（startEstop）
     if (op === 'risk.estop') return startEstop(rawParams as Params)
+    if (op in writes) paper.flush()
     // 所有别的请求的入口：新加的操作不用自己记得。平仓不能被存储拦下，写不进去的照样留着重写
     if (closesPosition(op)) attempt('cannot book reports before closing', flushReports)
     else flushReports()

@@ -32,7 +32,25 @@ export function createPaper(
   onFeedChange: () => void = () => {},
   /** 判强平用的价（#3260）：行情到了喂给它，显示和撮合不看它。用单调时钟，本机改时间不影响。 */
   judge = createJudgePrices(() => performance.now()),
-): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean } {
+): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean; flush: () => void } {
+  // 实时源没有历史游标。只保留尚未提交的输入，下一批行情或命令到达时按原顺序交付。
+  const pending: { send: () => void; prints?: RawPrint[]; instrument: string }[] = []
+  function flush() {
+    while (pending.length) {
+      pending[0]!.send()
+      pending.shift()
+    }
+  }
+  function deliver(instrument: string, send: () => void, prints?: RawPrint[]) {
+    const prior = pending[0]?.instrument === instrument ? pending[0].prints : undefined
+    if (
+      !prints ||
+      prior?.length !== prints.length ||
+      !prints.every((p, i) => p.id === prior[i]!.id && p.time === prior[i]!.time)
+    )
+      pending.push({ instrument, send, prints })
+    flush()
+  }
   /** 订阅过的 A 股品种最近一次实时行情（带昨收，涨跌停价由它算）。 */
   const quotes = new Map<string, Quote24h>()
   /** 数据源说断了、还没恢复的品种：只用来在单子上写明，撮合照旧（没有新的成交价就不撮合）。 */
@@ -104,8 +122,11 @@ export function createPaper(
           (batch) => {
             const quote = batch.get(instrument)
             if (quote?.markPrice === undefined || !(quote.markPrice > 0)) return
-            setMark(quote.markPrice, quote.markTime ?? 0)
-            if (quote.markServerTime !== undefined) judge.marked(instrument, quote.markPrice, quote.markServerTime)
+            const { markPrice, markTime, markServerTime } = quote
+            deliver(instrument, () => {
+              setMark(markPrice, markTime ?? 0)
+              if (markServerTime !== undefined) judge.marked(instrument, markPrice, markServerTime)
+            })
           },
           (up) => {
             judge.link(instrument, 'mark', up)
@@ -128,7 +149,8 @@ export function createPaper(
           live = true
           shownAt = newest.time
         }
-        onPrints(prints.map(marked))
+        const batch = prints.map(marked)
+        deliver(instrument, () => onPrints(batch), batch)
       },
       (up) => {
         judge.link(instrument, 'last', up)
@@ -200,7 +222,7 @@ export function createPaper(
             ask: quote.last,
             ...(matched ? {} : { reference: true }),
           }
-          onPrints([print])
+          deliver(instrument, () => onPrints([print]))
         },
         onStatus,
       )
@@ -279,5 +301,5 @@ export function createPaper(
     limits: limitsOf,
     auction,
   }
-  return { feed, rules, feedDown: (instrument) => down.has(instrument) }
+  return { feed, rules, flush, feedDown: (instrument) => down.has(instrument) }
 }

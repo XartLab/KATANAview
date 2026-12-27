@@ -626,7 +626,14 @@ export function createGateway(deps: GatewayDeps) {
         matching = false
       }
     },
-    reload: (accountId) => ({ account: accountOf(accountId)!, orders: restoreEntries(accountId) }),
+    restart(paper) {
+      if (paper) return restorePaper()
+      const account = replayAccount()
+      if (account) {
+        const result = resumeReplayAccount(account.id)
+        if (!result.ok) throw new Error(messageText(result.message))
+      }
+    },
     execute,
     bracketRoom(parentId) {
       const parent = orderOf(parentId)!
@@ -855,7 +862,7 @@ export function createGateway(deps: GatewayDeps) {
   const ordersOf = (accountId?: string): Order[] => ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]
   const orderOf = (id: unknown): Order | undefined =>
     typeof id === 'string' ? ordersOf().find((order) => order.id === id) : undefined
-  const isLiveOrder = (order: Order) => order.state === 'working' || order.state === 'partial'
+  const isLiveOrder = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
   // QMT（A 股）账户只认声明了 provider 为 qmt 的场所，别的账户只认没声明 provider 的（回放、OKX）：同一种来源（sim、live）下有不止一个交易所场所
   // 外部引擎的账户由引擎自己下单（它的单只经回报进台账），网关这边没有它的场所：人在面板上对它下单、改单、平仓一律没有场所可走
   // BIT 的账户同步只读，不能按 live 来源回落到其他交易所。
@@ -5502,8 +5509,7 @@ export function createGateway(deps: GatewayDeps) {
                 .reduce((since, event) => Math.max(since, event.time), order.createdAt),
             }
           : {}),
-        // 回放：退出期间的行情要补着撮合，每张单只吃它挂上去以后的
-        ...(accountOf(accountId)?.source === 'replay' ? { activeFrom: order.activeFrom ?? order.createdAt } : {}),
+        activeFrom: order.activeFrom ?? order.createdAt,
         ...(order.queue !== undefined ? { queue: order.queue } : {}),
         ...(order.triggered ? { triggered: true as const } : {}),
         ...(order.crossing === undefined ? {} : { crossing: order.crossing }),
@@ -5588,14 +5594,13 @@ export function createGateway(deps: GatewayDeps) {
     })
     commissions.set(account.id, { rate: dec(meta.commissionRate), perUnit: dec(meta.commissionPerUnit) })
     const fresh = accountOf(account.id)!
-    const live = ordersOf(account.id).filter((order) => isLiveOrder(order) && !deps.isUnverified?.(order.id))
     const entries = restoreEntries(account.id)
     const restored = (venueFor(fresh) ?? venue).restore(entries, fresh)
     if (!restored.ok) return reject(restored.code, restored.message)
     // 在接回挂单之后：有挂单的那一路要从上次撮合到的那一刻补起
     for (const ref of new Set([meta.instrument, ...heldRefs(account.id)])) venue.watch(fresh, ref)
     bump({ ended: store.state.ended?.accountId === account.id ? null : store.state.ended })
-    log.info('execution', `接着继续回放账户「${account.name}」，接回 ${live.length} 张挂单`)
+    log.info('execution', `接着继续回放账户「${account.name}」，接回 ${entries.filter(isLiveOrder).length} 张挂单`)
     return { ok: true, id: account.id }
   }
 
@@ -5809,55 +5814,39 @@ export function createGateway(deps: GatewayDeps) {
     return { ok: true, id: accountId }
   }
 
-  // 服务重启（#3044）：挂单在台账里（台账落盘），场所里的没了。照接着继续回放的做法交回模拟盘场所接着撮合，
-  // 次日开盘单因此能过夜；等的那一次集合竞价在停机期间过去了的，场所过期并写原因。场所接不回的（品种不认得）撤掉并写原因，不留幽灵单
-  for (const account of (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
-    (item) => item.source === 'paper',
-  )) {
-    const every = restoreEntries(account.id)
-    // 有永续仓位、没有挂单的也要接着收行情：到了强平线要平
-    const perps = heldRefs(account.id).filter((ref) => hasMargin(ensureSpec(ref) ?? undefined))
-    for (const ref of perps) paperVenue?.watch(account, ref)
-    if (every.length === 0) continue
-    // 判断不了是不是只减仓的单（没有下单意图，旧来源）不当普通挂单接着撮合：接回去可能开出反向仓位，撤掉并写原因（#3047 评审）
-    const unknown = every.filter(
-      (entry) => entry.reduceOnlyKnown === false && (entry.state === 'working' || entry.state === 'partial'),
-    )
-    if (unknown.length > 0)
-      write({
-        type: 'order.update',
-        updates: unknown.map((entry) => ({
-          id: entry.id,
-          patch: {
-            state: 'canceled' as const,
-            endedAt: wallNow(),
-            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-            comment: `${RESTART_LOST}找不到这张单的下单意图，判断不了是不是只减仓，不接着撮合，撤掉`,
-          },
-        })),
-      })
-    const entries = every.filter((entry) => !unknown.includes(entry))
-    if (entries.length === 0) continue
-    // 场所按品种规格撮合（价位、数量步长）：重启后的规格缓存是空的，先从台账（或品种目录）补上
-    for (const entry of entries) ensureSpec(entry.instrument)
-    const restored = paperVenue?.restore(entries, account)
-    if (restored?.ok) {
-      log.info('execution', `模拟盘账户「${account.name}」接回 ${entries.length} 张挂单`)
-      continue
+  restorePaper()
+  function restorePaper() {
+    for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+      if (account.source !== 'paper') continue
+      const cancelLost = (orders: { id: string }[], reason: string) =>
+        write({
+          type: 'order.update',
+          updates: orders.map(({ id }) => ({
+            id,
+            patch: { state: 'canceled' as const, endedAt: wallNow(), comment: RESTART_LOST + reason },
+          })),
+        })
+      const every = restoreEntries(account.id)
+      // 有永续仓位、没有挂单的也要接着收行情：到了强平线要平
+      const perps = heldRefs(account.id).filter((ref) => hasMargin(ensureSpec(ref) ?? undefined))
+      for (const ref of perps) paperVenue?.watch(account, ref)
+      if (every.length === 0) continue
+      // 判断不了是不是只减仓的单（没有下单意图，旧来源）不当普通挂单接着撮合：接回去可能开出反向仓位，撤掉并写原因（#3047 评审）
+      const unknown = every.filter((entry) => entry.reduceOnlyKnown === false && isLiveOrder(entry))
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字
+      if (unknown.length) cancelLost(unknown, '找不到这张单的下单意图，判断不了是不是只减仓，不接着撮合，撤掉')
+      const entries = every.filter((entry) => !unknown.includes(entry))
+      if (entries.length === 0) continue
+      // 场所按品种规格撮合（价位、数量步长）：重启后的规格缓存是空的，先从台账（或品种目录）补上
+      for (const entry of entries) ensureSpec(entry.instrument)
+      const restored = paperVenue?.restore(entries, account)
+      if (restored?.ok) log.info('execution', `模拟盘账户「${account.name}」接回 ${entries.length} 张挂单`)
+      else {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字
+        const reason = `接不回场所：${restored ? messageText(restored.message) : '没有模拟盘场所'}`
+        cancelLost(ordersOf(account.id).filter(isLiveOrder), reason)
+      }
     }
-    const stale = ordersOf(account.id).filter(isLiveOrder)
-    write({
-      type: 'order.update',
-      updates: stale.map((order) => ({
-        id: order.id,
-        patch: {
-          state: 'canceled' as const,
-          endedAt: wallNow(),
-          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-          comment: `${RESTART_LOST}接不回场所：${restored ? messageText(restored.message) : '没有模拟盘场所'}`,
-        },
-      })),
-    })
   }
 
   // ---- 读 ----
