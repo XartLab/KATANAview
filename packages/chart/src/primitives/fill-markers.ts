@@ -2,6 +2,9 @@
 import type { FillMarker, TradeLink } from '../model/types'
 import { scaleFont, withAlpha } from '../render/canvas'
 import { drawLabelBar } from './price-line'
+import { drawTip } from './hover-tip'
+import { arrowPrice, clearLabels, mergeArrows } from './marker-layout'
+import type { ArrowLayout } from './series-markers'
 import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 
 // 内置可画层：成交箭头与一笔交易的连线。
@@ -78,12 +81,34 @@ function linkSpan(scope: PrimitiveScope, link: TradeLink) {
 const TAG_GAP = 8
 const TAG_HALF = 9
 
-export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => readonly Obstacle[] = () => []) {
+type HitBox = Obstacle & { marker: FillMarker; count: number; x: number }
+
+export function fillMarkersPrimitive(
+  obstacles: (scope: PrimitiveScope) => readonly Obstacle[] = () => [],
+  series?: ArrowLayout,
+) {
   let markers: FillMarker[] = []
   let links: TradeLink[] = []
   let host: PrimitiveHost | null = null
   /** 上一帧画出来的箭头（连文字）的矩形，窗格内 CSS 像素，给 hitTest 用；命中测试读的是眼前这一帧，不另算一遍布局。 */
-  let hitBoxes: { id: string; left: number; right: number; top: number; bottom: number }[] = []
+  let hitBoxes: HitBox[] = []
+  let hovered: string | null = null
+  const tip: ChartPrimitive = {
+    layer: 'top',
+    draw(scope) {
+      if (!hovered) return
+      const area = hitBoxes.find(({ marker }) => marker.id === hovered)
+      if (!area) return
+      const { marker, count } = area
+      const text =
+        count > 1 && marker.compact
+          ? count === marker.count && marker.tooltip
+            ? `${marker.compact(count)}\n${marker.tooltip}`
+            : marker.compact(count)
+          : marker.tooltip
+      if (text) drawTip(scope, area, text, true)
+    },
+  }
   /** 聚焦那一笔的盈亏标签条，画在最上面：放在出场点右侧，出场箭头的另一侧（出场是买，箭头在下方，标签条在出场价上方；卖反过来），右边放不下翻到左侧。 */
   function drawFocusTags(scope: PrimitiveScope) {
     const { colors } = scope.options
@@ -103,6 +128,7 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
     // 用实际画法计算，不把不同 K 线的高度相加，也不把像素当成价格。
     autoscaleMargins(bars, from, to) {
       if (!markers.length) return null
+      const reserved = series?.hasCompact() ? ARROW.height + ARROW.gap : 0
       const stacks = new Map<string, { count: number; height: number }>()
       let above = 0
       let below = 0
@@ -111,7 +137,7 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         if (index < from || index > to) continue
         const key = `${index}:${marker.side}`
         // 最外一层到窗格边缘也留一个箭头间距。
-        const stack = stacks.get(key) ?? { count: 0, height: ARROW.gap }
+        const stack = stacks.get(key) ?? { count: 0, height: ARROW.gap + reserved }
         if (stack.count >= MAX_RESERVED_ROWS) continue
         stack.count++
         stack.height += ARROW.gap + ARROW.height + (marker.text ? ARROW.line + ARROW.textGap : 0)
@@ -126,9 +152,15 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
       for (let k = hitBoxes.length - 1; k >= 0; k--) {
         const area = hitBoxes[k]
         if (x >= area.left && x <= area.right && y >= area.top && y <= area.bottom)
-          return { id: `${FILL_MARKER_HIT}${area.id}`, cursor: 'pointer' }
+          return { id: `${FILL_MARKER_HIT}${area.marker.id}`, cursor: 'pointer' }
       }
       return null
+    },
+    hoverChanged(id) {
+      const next = id?.startsWith(FILL_MARKER_HIT) ? id.slice(FILL_MARKER_HIT.length) : null
+      if (hovered === next) return
+      hovered = next
+      host?.requestUpdate()
     },
     draw(scope) {
       hitBoxes = []
@@ -172,21 +204,28 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
       const blocks = obstacles(scope)
       // 按轴方向而非影线长度判断，开高低收相同的 K 线也能倒置。
       const toLow = scope.priceAt(0) < scope.priceAt(scope.height) ? -1 : 1
+      let below: HitBox | undefined
+      let above: HitBox | undefined
       for (const marker of markers) {
         const index = barOf(scope.bars, marker.time)
-        if (index < scope.visible.from || index > scope.visible.to) continue
-        const bar = scope.bars[index]
+        if (index < 0 || index < scope.visible.from || index > scope.visible.to) continue
         const buy = marker.side === 'buy'
         // 往外的方向（设备像素里 y 的正负）：买在最低价那一头、卖在最高价那一头（价格轴反过来时也对）
         const out = buy ? toLow : -toLow
-        const edge = (buy ? scope.y(bar.low) : scope.y(bar.high)) * dpr
+        const x = scope.column(index)
+        const previous = buy ? below : above
+        if (marker.compact && previous && mergeArrows((x - previous.x) / dpr, ARROW.half * 2)) {
+          previous.count += marker.count ?? 1
+          continue
+        }
+        const edge = scope.y(arrowPrice(scope, index, ARROW.half, buy)) * dpr
         if (edge < -40 || edge > (scope.height + 40) * dpr) continue
         const color = buy ? options.colors.fillBuy : options.colors.fillSell
         const key = `${index}:${marker.side}`
-        const x = scope.column(index)
         // 箭头尖朝着 K 线，身子在外侧，离影线留 gap 像素；同侧上一笔的外缘之外再起
-        const start = stacked.get(key) ?? edge
-        const tip = start + out * ARROW.gap * dpr
+        const start = stacked.get(key) ?? (series ? series.arrowEdge(x / dpr, ARROW.half, edge / dpr, out) * dpr : edge)
+        const tip =
+          (clearLabels(scope, x / dpr, ARROW.half, start / dpr, out, ARROW.gap + ARROW.height) + out * ARROW.gap) * dpr
         const base = tip + out * ARROW.height * dpr
         ctx.fillStyle = color
         ctx.beginPath()
@@ -197,13 +236,19 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         ctx.fill()
         stacked.set(key, base)
         const area = {
-          id: marker.id,
+          marker,
+          count: marker.count ?? 1,
+          x,
           left: x / dpr - ARROW.half,
           right: x / dpr + ARROW.half,
           top: Math.min(tip, base) / dpr,
           bottom: Math.max(tip, base) / dpr,
         }
         hitBoxes.push(area)
+        if (marker.compact) {
+          if (buy) below = area
+          else above = area
+        }
         if (!marker.text) continue
         const half = (ARROW.line / 2) * dpr
         const gap = ARROW.textGap * dpr
@@ -213,6 +258,7 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
         const margin = 2 * dpr
         const center = Math.max(width / 2 + margin, Math.min(scope.width * dpr - width / 2 - margin, x))
         const box = { left: center - width / 2 - 2 * dpr, right: center + width / 2 + 2 * dpr }
+        if (marker.compact && previous && box.left < previous.right * dpr) continue
         // 躲标签条：一直挪到不碰任何一块（每次挪一整块，最多挪块数那么多次）
         for (let pass = 0; pass <= blocks.length; pass++) {
           const hit = blocks.find(
@@ -246,9 +292,10 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
   }
   return {
     primitive,
+    tip,
     /** 整份替换；内容没变就不重画（回放里每个动静都会来）。 */
     set(next: readonly FillMarker[]) {
-      const cleaned = clean(next)
+      const cleaned = clean(next).sort((a, b) => a.time - b.time)
       if (
         cleaned.length === markers.length &&
         cleaned.every((item, k) => {
@@ -258,6 +305,9 @@ export function fillMarkersPrimitive(obstacles: (scope: PrimitiveScope) => reado
             item.time === old.time &&
             item.price === old.price &&
             item.side === old.side &&
+            item.tooltip === old.tooltip &&
+            item.count === old.count &&
+            item.compact === old.compact &&
             item.text === old.text
           )
         })

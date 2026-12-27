@@ -12,7 +12,16 @@ export const STEP_MS = 1000
 
 export type ReplayTrade = Pick<
   BacktestTrade,
-  'side' | 'entryTime' | 'exitTime' | 'entryPrice' | 'exitPrice' | 'pnl' | 'quantity' | 'open'
+  | 'side'
+  | 'entryTime'
+  | 'exitTime'
+  | 'entryPrice'
+  | 'exitPrice'
+  | 'pnl'
+  | 'quantity'
+  | 'open'
+  | 'exitReason'
+  | 'exitTrigger'
 > & { id: string | number }
 
 export function tradeReplay(bars: readonly Bar[], settings: Settings, trade: ReplayTrade) {

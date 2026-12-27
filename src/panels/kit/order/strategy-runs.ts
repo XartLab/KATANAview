@@ -2,7 +2,7 @@
 import type { MessageDescriptor } from '@lingui/core'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { ASHARE_VENUES } from '../market/ashare-constraints'
 import type { RunCosts } from './backtest-costs'
 import type { BacktestSpan } from './backtest-setup'
@@ -189,5 +189,5 @@ export function useStrategyOptions(): StrategyOptions {
 
 export function useStrategyRuns(): readonly StrategyRun[] {
   const map = useSyncExternalStore(subscribe, snapshot, snapshot)
-  return [...map.values()]
+  return useMemo(() => [...map.values()], [map])
 }

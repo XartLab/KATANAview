@@ -11332,7 +11332,7 @@ msgstr "Moving average crossover"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "均线交叉（策略）"
-msgstr ""
+msgstr "Moving average cross (strategy)"
 
 #: src/analysis/financials-model.ts
 msgid "基数为负，不算"
@@ -14107,7 +14107,7 @@ msgstr "Badge: muted"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
-msgstr ""
+msgstr "Go long when the fast EMA crosses above the slow EMA. Close on a cross below."
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "快捷区间"
@@ -15772,7 +15772,7 @@ msgstr "Closing data"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
-msgstr ""
+msgstr "Go long on a close above the previous 20-bar high. Exit below the previous 10-bar low."
 
 #: src/analysis/script/strategy-labels.ts
 msgid "收盘连续 3 根高于前收进多，连续 3 根低于前收进空"
@@ -20187,7 +20187,7 @@ msgstr "Turtle breakout"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "海龟突破（策略）"
-msgstr ""
+msgstr "Turtle breakout (strategy)"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "消息"

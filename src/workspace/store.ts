@@ -102,6 +102,8 @@ import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
 import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type PendingItem } from './proposals'
 import { placeWithRoom } from './pane/room-for-panel'
+import { dockBacktest, reportChart } from './pane/backtest-dock'
+import { requestReport } from '../panels/kit/order/report-request'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
 import { decodeVoicePrefs, sameVoicePrefs, type VoicePrefs } from '../panels/kit/alerts/voice-prefs'
@@ -1183,6 +1185,22 @@ export function createConsoleController(
       workspace.id === workspaceId ? { ...workspace, layout } : workspace,
     ),
   })
+  const openBacktest = (workspaceId: string, paneId: PaneId, chartId?: string, layerId?: string): string | null => {
+    const layout = layoutOf(workspaceId)
+    if (!layout) return null
+    const chart = reportChart(layout, paneId, chartId)
+    const existing = layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.kind === 'backtest')
+    if (!chart) return focusOrAddWidget('backtest')
+    const report = existing ?? { ...newInstance('backtest'), group: chart.group, symbol: chart.symbol }
+    const next = dockBacktest(layout, chart, report)
+    if (!next) return null
+    if (next.tree !== layout.tree || !existing)
+      updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, next))
+    else update((current) => withLayout(current, workspaceId, next))
+    const layer = layerId ?? chart.config.layers.filter((item) => specFor(chart.kind).strategyLayer?.(item)).at(-1)?.id
+    if (layer) requestReport(workspaceId, `${chart.id}:${layer}`)
+    return report.id
+  }
   const stepLayoutHistory = (workspaceId: string, direction: 'undo' | 'redo'): ActionResult => {
     const layout = layoutOf(workspaceId)
     if (!layout) return fail(t`工作区不存在`)
@@ -1342,6 +1360,9 @@ export function createConsoleController(
           addLayer(widget.config, action.ref, id, action.params, action.script, action.scriptId),
         )
         if (!result.ok) return result
+        const added = findWidget(store.state.workspace, widgetId)?.widget.config.layers.find((layer) => layer.id === id)
+        if (added && spec.strategyLayer?.(added))
+          openBacktest(found.workspace.id, found.workspace.layout.focusedPaneId, widgetId, id)
         if (spec.indicatorLayers?.(action.ref)) {
           const prefs = freshPrefs()
           const recents = [action.ref, ...prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
@@ -1837,6 +1858,7 @@ export function createConsoleController(
     ticketPrices: { subscribe: ticketPrices.subscribe },
     hasWorkspace,
     panelAction,
+    openBacktest,
     link,
     receiveArchive,
     claimWorkspace,

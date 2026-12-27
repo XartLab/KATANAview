@@ -445,6 +445,10 @@ export function WorkspaceCanvas({
     market: workspace.market,
     open,
     reveal: ({ paneId, index }) => {
+      if (layout.panes.find((pane) => pane.id === paneId)?.widgets[index]?.kind === 'backtest') {
+        controller.openBacktest(workspace.id, layout.focusedPaneId)
+        return
+      }
       // 别的格子最大化着时先还原，不然跳过去也看不见。
       if (layout.maximizedPaneId !== null && layout.maximizedPaneId !== paneId)
         controller.maximizePane(workspace.id, layout.maximizedPaneId)

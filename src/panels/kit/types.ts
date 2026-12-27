@@ -409,6 +409,8 @@ export type PanelSpec = {
   layerCopy?: { show: string; remove: string }
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
+  /** 新增图层时是否同时打开它的回测报告。 */
+  strategyLayer?: (layer: Layer) => boolean
   /** 这类面板认得的绘图工具 id（面板动作 drawingTool 用它校验）；省略是没有绘图工具。 */
   drawingTools?: (id: string) => boolean
   /**
