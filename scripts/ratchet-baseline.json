@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "baselineStage": "post-08-stack",
+  "measuredOn": "2026-12-27",
+  "newFileMaxLoc": 450,
+  "ceilings": {
+    "explicitAny": 5,
+    "asUnknownAs": 105,
+    "lintDisable": 507,
+    "rawJsonParse": 155,
+    "filesOver500Loc": 163,
+    "tsIgnoreOrNoCheck": 0
+  }
+}
