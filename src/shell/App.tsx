@@ -80,6 +80,7 @@ import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
 import { usePendingExpiry } from './agents/use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
+import { fitTopbar } from './fit-topbar'
 import { GlobalEstop } from './GlobalEstop'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -418,7 +419,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const view = (
     <div className="console-mode kc-app kc-dock-board">
       <SkipLink />
-      <header className="kc-topbar">
+      <header className="kc-topbar" ref={fitTopbar}>
         <h1 className="kc-visually-hidden">KATANA Console</h1>
         <MainMenu
           controller={controller}
