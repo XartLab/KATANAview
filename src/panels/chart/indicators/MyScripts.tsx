@@ -75,7 +75,7 @@ export function MyScripts({
                     onChange={(event) => setEditing({ ...editing, name: event.target.value, error: null })}
                     onKeyDown={(event) => {
                       event.stopPropagation()
-                      if (event.key === 'Enter') commit(saved)
+                      if (event.key === 'Enter') void commit(saved)
                       if (event.key === 'Escape') {
                         event.preventDefault()
                         setEditing(null)

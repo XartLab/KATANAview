@@ -155,7 +155,7 @@ export function MyStuff({
 
   const onEditKey = (row: MyStuffRow) => (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation()
-    if (event.key === 'Enter' && editing) rename(row, editing.value)
+    if (event.key === 'Enter' && editing) void rename(row, editing.value)
     if (event.key === 'Escape') {
       event.preventDefault()
       setEditing(null)

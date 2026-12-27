@@ -110,7 +110,11 @@ export async function removeScript(host: Pick<PanelHost, 'scriptLibraryAction'>,
   if (!result.ok) return result
   if (!result.removed) throw new Error('Missing deleted script')
   const removed = result.removed
-  return { ok: true as const, saved: removed.saved, undo: () => host.scriptLibraryAction({ type: 'restore', ...removed }) }
+  return {
+    ok: true as const,
+    saved: removed.saved,
+    undo: () => host.scriptLibraryAction({ type: 'restore', ...removed }),
+  }
 }
 
 export function useFileActions(onError: (message: string) => void) {

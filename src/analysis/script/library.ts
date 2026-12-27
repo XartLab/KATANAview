@@ -85,7 +85,7 @@ export function applyScriptLibraryAction(
   if (action.type === 'remove') {
     const index = list.findIndex((item) => item.id === action.id)
     if (index === -1) return { ok: false, message: t`没有这个脚本` }
-    return { ok: true, list: list.toSpliced(index, 1), removed: { saved: list[index], index } }
+    return { ok: true, list: list.filter((_, i) => i !== index), removed: { saved: list[index], index } }
   }
   if (action.type === 'restore') {
     const [saved] = decodeSavedScripts([action.saved])
