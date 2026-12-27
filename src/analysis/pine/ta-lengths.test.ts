@@ -142,6 +142,48 @@ describe('ta.* 具名参数换序与位置调用一致', () => {
   }
 })
 
+it('ta.macd 接受未重赋值的 var 长度', async () => {
+  const pine = await loadPine(wasm)
+  const result = pine.run({
+    source: '//@version=6\nindicator("t")\nvar int n = 2\n[m,s,h] = ta.macd(close,n,3,2)\nplot(m)\n',
+    bars: BARS,
+    intervalMs: 300_000,
+    ticker: 'SIM1',
+    tick: 0.01,
+  })
+  if (!result.ok) throw new Error(JSON.stringify(result))
+  expect(result.plots[0]!.values).toEqual((await series('[m,s,h] = ta.macd(close,2,3,2)\nm'))[0])
+})
+
+for (const [label, init, after, accepted] of [
+  ['局部同名变量单独赋值', 'var int n = 2', 'if bar_index > 0\n    int n = 3\n    n += 1', true],
+  ['保留序列初值', 'var int n = bar_index + 2', '', false],
+  ['保留 if 序列条件', 'var int n = if bar_index == 0\n    2\nelse\n    3', '', false],
+  ['保留 switch 序列条件', 'var int n = switch bar_index\n    0 => 2\n    => 3', '', false],
+  ['调用之后重赋值', 'var n = 2', 'if bar_index > 0\n    n := 3', false],
+  ['调用之后复合赋值', 'var int n = 2', 'n += 1', false],
+] as const) {
+  it(`自定义 simple 参数按声明判断 var：${label}`, async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run({
+      source: `//@version=6\nindicator("t")\nf(simple int length) => length\n${init}\nplot(f(n))\n${after}\n`,
+      bars: BARS,
+      intervalMs: 300_000,
+      ticker: 'SIM1',
+      tick: 0.01,
+    })
+    if (accepted) {
+      if (!result.ok) throw new Error(JSON.stringify(result))
+      expect(result.plots[0]!.values).toEqual(BARS.map(() => 2))
+    } else {
+      expect(result).toMatchObject({
+        ok: false,
+        diagnostics: [{ category: 'semantic', message: expect.stringContaining('simple') }],
+      })
+    }
+  })
+}
+
 it('ta.macd 经自定义函数传入的长度也不能逐根变化', async () => {
   const pine = await loadPine(wasm)
   const result = pine.run({

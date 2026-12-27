@@ -3,6 +3,7 @@
 
 use super::{OpenTrade, RejectedEntry, Ruin, StrategyReport, StrategySettings, Trade};
 use crate::model::Kline;
+use crate::pine::PriceTick;
 
 pub const EPSILON: f64 = 1e-12;
 /// TradingView takes four times the quantity that covers the shortfall in one margin call.
@@ -90,6 +91,16 @@ impl OrderKind {
     }
 }
 
+/// Identifies one entry through amendments and its eventual fill, independent of priority.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(super) struct EntryKey(usize);
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Binding {
+    entry: EntryKey,
+    reduced: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Order {
     pub kind: OrderKind,
@@ -99,13 +110,13 @@ pub struct Order {
     pub quantity_percent: Option<f64>,
     pub limit: Option<f64>,
     pub stop: Option<f64>,
-    /// `strategy.exit`: the entry this exit protects; None protects every open trade.
+    /// `None` also protects additions to a covered position.
     pub from_entry: Option<String>,
     pub profit_ticks: Option<f64>,
     pub loss_ticks: Option<f64>,
     pub sequence: usize,
-    /// Entries already reduced by this exit. Several fills can share the same entry id.
-    pub(super) partial_fills: Vec<usize>,
+    pub(super) entry_key: EntryKey,
+    pub(super) bindings: Vec<Binding>,
     /// `comment`: shown with the order's trade; an exit's `comment_profit` and `comment_loss` take
     /// its place when the profit or the loss level fills it.
     pub comment: String,
@@ -125,15 +136,14 @@ impl Order {
         }
     }
 
-    // A named exit covers matching entries already submitted, including unfilled orders.
-    // An unnamed exit also covers later additions until the position goes flat.
-    fn protects(&self, entry_id: &str, sequence: usize) -> bool {
-        self.from_entry.as_deref().is_none_or(|id| id == entry_id && sequence < self.sequence)
+    fn bind(&mut self, entry: EntryKey) {
+        if !self.bindings.iter().any(|b| b.entry == entry) {
+            self.bindings.push(Binding { entry, reduced: false });
+        }
     }
 
     fn covers(&self, trade: &OpenTrade) -> bool {
-        self.protects(&trade.entry_id, trade.entry_sequence)
-            && !self.partial_fills.contains(&trade.entry_sequence)
+        self.bindings.iter().any(|b| b.entry == trade.entry_key && !b.reduced)
     }
 }
 
@@ -175,6 +185,7 @@ pub struct Broker {
     last_close: f64,
     tick: PriceTick,
     next_sequence: usize,
+    next_entry: usize,
     pub risk: RiskRules,
     halt: Halt,
     day: Option<Day>,
@@ -205,6 +216,7 @@ impl Broker {
             last_close: 0.0,
             tick: PriceTick::default(),
             next_sequence: 0,
+            next_entry: 0,
             risk: RiskRules::default(),
             halt: Halt::Running,
             day: None,
@@ -589,10 +601,33 @@ impl Broker {
             OrderKind::Entry | OrderKind::Order => {
                 other.kind.is_entry_like() && other.id == order.id
             }
-            OrderKind::Exit | OrderKind::Close => other.kind == order.kind && other.id == order.id,
+            OrderKind::Exit => other.kind == OrderKind::Exit
+                && other.id == order.id && other.from_entry == order.from_entry,
+            OrderKind::Close => other.kind == OrderKind::Close && other.id == order.id,
             OrderKind::CloseAll => other.kind == OrderKind::CloseAll,
         };
-        self.orders.retain(|other| !replaced(other));
+        let previous = self.orders.iter().position(replaced).map(|i| self.orders.remove(i));
+        if order.kind.is_entry_like() {
+            order.entry_key = previous.map_or_else(|| {
+                let key = EntryKey(self.next_entry);
+                self.next_entry += 1;
+                key
+            }, |old| old.entry_key);
+        } else if order.kind == OrderKind::Exit {
+            if let Some(old) = previous {
+                order.bindings = old.bindings;
+            }
+            for trade in &self.open_trades {
+                if order.from_entry.as_ref().is_none_or(|id| id == &trade.entry_id) {
+                    order.bind(trade.entry_key);
+                }
+            }
+            for pending in &self.orders {
+                if pending.kind.is_entry_like() && order.from_entry.as_ref().is_none_or(|id| id == &pending.id) {
+                    order.bind(pending.entry_key);
+                }
+            }
+        }
         // An exit with no level at all cancels the previous one.
         if order.kind == OrderKind::Exit
             && order.stop.is_none()
@@ -734,23 +769,20 @@ impl Broker {
             }
             self.check_ruin(price, context);
         }
-        self.cull_exits();
     }
 
     fn cull_exits(&mut self) {
         for i in (0..self.orders.len()).rev() {
-            let order = &self.orders[i];
+            let (before, rest) = self.orders.split_at_mut(i);
+            let (order, after) = rest.split_first_mut().unwrap();
             if order.kind != OrderKind::Exit {
                 continue;
             }
-            let active = if order.from_entry.is_none() {
-                !self.open_trades.is_empty()
-            } else {
-                self.open_trades.iter().any(|trade| order.covers(trade))
-            };
-            if !active && !self.orders.iter().any(|entry| {
-                entry.kind.is_entry_like() && order.protects(&entry.id, entry.sequence)
-            }) {
+            order.bindings.retain(|binding| {
+                self.open_trades.iter().any(|t| t.entry_key == binding.entry)
+                    || before.iter().chain(after.iter()).any(|o| o.kind.is_entry_like() && o.entry_key == binding.entry)
+            });
+            if order.bindings.is_empty() {
                 self.orders.remove(i);
             }
         }
@@ -912,8 +944,19 @@ impl Broker {
         if self.ruin.is_some() || !quantity.is_finite() || quantity <= EPSILON {
             return false;
         }
+        // Only an addition inherits a general exit. A fresh position after a close
+        // or reversal needs its own binding, even within the same batch.
+        if !self.open_trades.is_empty() {
+            for exit in &mut self.orders {
+                if exit.kind == OrderKind::Exit && exit.from_entry.is_none()
+                    && exit.bindings.iter().any(|b| self.open_trades.iter().any(|t| t.entry_key == b.entry))
+                {
+                    exit.bind(order.entry_key);
+                }
+            }
+        }
         self.open_trades.push(OpenTrade {
-            entry_sequence: order.sequence,
+            entry_key: order.entry_key,
             entry_id: order.id.clone(),
             entry_comment: order.comment.clone(),
             highest_price: price,
@@ -1024,10 +1067,6 @@ impl Broker {
         context: &BarContext,
     ) -> bool {
         let closed = self.settle(selects, quantity, price, exit_id, exit_comment, context);
-        if closed && self.open_trades.is_empty() {
-            // A reversal opens its new position before the market-order batch ends.
-            self.orders.retain(|o| o.kind != OrderKind::Exit || o.from_entry.is_some());
-        }
         // What is left is worth the market price, not the (slipped) price this part filled at.
         let mark = if self.mark > 0.0 { self.mark } else { price };
         self.check_ruin(mark, context);
@@ -1224,7 +1263,7 @@ impl Broker {
     ) {
         let mut order = self.orders.remove(order_index);
         let trade = &self.open_trades[trade_index];
-        let entry = trade.entry_sequence;
+        let entry = trade.entry_key;
         let requested = order
             .quantity
             .or_else(|| order.quantity_percent.map(|p| trade.quantity * p / 100.0));
@@ -1242,7 +1281,7 @@ impl Broker {
         let comment = specific.unwrap_or(&order.comment);
         let partial = requested.is_some_and(|qty| qty < trade.quantity);
         let closed = self.close(
-            &|t| t.entry_sequence == entry,
+            &|t| t.entry_key == entry,
             Some(requested.unwrap_or(trade.quantity).min(trade.quantity)),
             price,
             &order.id,
@@ -1252,9 +1291,9 @@ impl Broker {
         if closed {
             self.note_fill();
         }
-        if self.ruin.is_none() && (order.from_entry.is_some() || !self.open_trades.is_empty()) {
-            if partial {
-                order.partial_fills.push(entry);
+        if self.ruin.is_none() {
+            if partial && let Some(binding) = order.bindings.iter_mut().find(|b| b.entry == entry) {
+                binding.reduced = true;
             }
             // cull_exits also considers pending entries. Trigger priority is by sequence.
             self.orders.push(order);
@@ -1302,36 +1341,6 @@ fn stop_hit(level: f64, buy: bool, from: f64, to: f64, prior: Option<f64>) -> Op
         return Some((from, 0.0));
     }
     reach(level, buy, from, to)
-}
-
-/// Snap only order levels, never the observed OHLC or a liquidation price.
-/// Recover decimal ticks by division: 162 * 0.1 would still exceed 16.2.
-#[derive(Clone, Copy, Debug, Default)]
-struct PriceTick {
-    size: f64,
-    scale: f64,
-    units: f64,
-}
-
-impl PriceTick {
-    fn new(size: f64) -> Self {
-        let mut scale = 1.0_f64;
-        while size > 0.0 && scale.is_finite() {
-            let units = (size * scale).round();
-            if units / scale == size {
-                return Self { size, scale, units };
-            }
-            scale *= 10.0;
-        }
-        Self::default()
-    }
-
-    fn snap(self, price: f64) -> f64 {
-        if self.units == 0.0 {
-            return price;
-        }
-        (price * self.scale / self.units).round() * self.units / self.scale
-    }
 }
 
 fn entry_trigger(order: &Order, from: f64, to: f64, prior: Option<f64>, tick: PriceTick) -> Option<Trigger> {
@@ -1409,7 +1418,8 @@ mod tests {
             profit_ticks: None,
             loss_ticks: None,
             sequence: 0,
-            partial_fills: Vec::new(),
+            entry_key: EntryKey::default(),
+            bindings: Vec::new(),
             comment: String::new(),
             comment_profit: None,
             comment_loss: None,

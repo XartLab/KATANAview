@@ -265,3 +265,161 @@ if bar_index == 1
     [3, 2],
   ])
 })
+
+for (const onClose of [false, true]) {
+  it(`同批平旧开新保留本批止损，收盘撮合=${onClose}`, async () => {
+    const result = await trades(
+      `if bar_index == 0
+    strategy.entry("E", strategy.long)
+if bar_index == 1
+    strategy.close_all()
+    strategy.entry("N", strategy.long)
+    strategy.exit("X", stop=9)`,
+      [10, 10, 10, 8],
+      `process_orders_on_close=${onClose}`,
+    )
+    expect(result[1]).toMatchObject({ entry_id: 'N', exit_id: 'X', exit_bar: 3, exit_price: 8 })
+  })
+
+  it(`反手只保留新仓的止损，收盘撮合=${onClose}`, async () => {
+    const result = await trades(
+      `if bar_index == 0
+    strategy.entry("E", strategy.long)
+if bar_index == 1
+    strategy.exit("X", stop=9)
+if bar_index == 2
+    strategy.entry("S", strategy.short)
+    strategy.exit("Y", stop=11)`,
+      [10, 10, 10, 10, 12],
+      `process_orders_on_close=${onClose}`,
+    )
+    expect(result[1]).toMatchObject({ entry_id: 'S', exit_id: 'Y', exit_bar: 4, exit_price: 12 })
+  })
+}
+
+it('同名重挂限价单保留指定来源止损', async () => {
+  const result = await trades(
+    `if bar_index == 0
+    strategy.entry("E", strategy.long, limit=9)
+    strategy.exit("X", "E", stop=8)
+if bar_index == 1
+    strategy.entry("E", strategy.long, limit=9)`,
+    [10, 10, 9, 7],
+  )
+  expect(result).toMatchObject([{ entry_bar: 2, exit_id: 'X', exit_bar: 3, exit_price: 7 }])
+})
+
+for (const [label, orders, expected] of [
+  ['买入止损', 'strategy.entry("E", strategy.long, stop=10.075)', { entry_bar: 2, entry_price: 10.08 }],
+  ['卖出限价', 'strategy.entry("E", strategy.short, limit=10.075)', { entry_bar: 2, entry_price: 10.08 }],
+  [
+    '多头止盈',
+    'strategy.entry("E", strategy.long)\n    strategy.exit("X", limit=10.075)',
+    { exit_bar: 2, exit_price: 10.08 },
+  ],
+] as const) {
+  it(`半跳 10.075 向上取到 10.08，最高 10.07 不触发${label}`, async () => {
+    const pine = await loadPine(wasm)
+    const result = pine.run({
+      source: `//@version=6\nstrategy("half")\nif bar_index == 0\n    ${orders}\n`,
+      bars: [10, 10.07, 10.08].map((high, i): PineBar => [1.7e12 + i * 60_000, 10, high, 10, 10, 10]),
+      intervalMs: 60_000,
+      ticker: 'T',
+      tick: 0.01,
+    })
+    expect(result).toMatchObject({ ok: true, strategy: { trades: [expected] } })
+  })
+}
+
+it('大跳数的十进制半跳仍向上', async () => {
+  const pine = await loadPine(wasm)
+  const result = pine.run({
+    source: '//@version=6\nindicator("ticks")\nplot(math.round_to_mintick(close))\n',
+    bars: [140000.000000315, -140000.000000315, -85.899344645].map((p, i): PineBar => [
+      1.7e12 + i * 60_000,
+      p,
+      p,
+      p,
+      p,
+      10,
+    ]),
+    intervalMs: 60_000,
+    ticker: 'T',
+    tick: 1e-8,
+  })
+  if (!result.ok) throw new Error(JSON.stringify(result))
+  expect(result.plots[0]!.values).toEqual([140000.00000032, -140000.00000031, -85.89934464])
+})
+
+it('同一出场 ID 的不同来源独立更新，已减过的进场不再减仓', async () => {
+  const result = await trades(
+    `if bar_index == 0
+    strategy.entry("A", strategy.long, qty=4)
+    strategy.entry("B", strategy.long, qty=6)
+    strategy.exit("X", "A", stop=9, qty_percent=50)
+    strategy.exit("X", "B", stop=7)
+if bar_index == 2
+    strategy.exit("X", "A", stop=8, qty_percent=50)`,
+    [10, 10, 8, 6],
+    'pyramiding=3',
+  )
+  expect(result.map((t) => [t.entry_id, t.quantity, t.exit_bar])).toEqual([
+    ['A', 2, 2],
+    ['B', 6, 3],
+    ['A', 2, null],
+  ])
+})
+
+it('撤单后再建同名挂单不继承旧止损', async () => {
+  const result = await trades(
+    `if bar_index == 0
+    strategy.entry("A", strategy.long, limit=9)
+    strategy.exit("X", "A", stop=8)
+if bar_index == 1
+    strategy.cancel("A")
+    strategy.entry("A", strategy.long, limit=9)`,
+    [10, 10, 9, 7],
+  )
+  expect(result).toMatchObject([{ entry_bar: 2, exit_bar: null }])
+})
+
+it('通用止损平掉最后一笔后仍保护已绑定的限价挂单', async () => {
+  const result = await trades(
+    `if bar_index == 0
+    strategy.entry("A", strategy.long)
+    strategy.entry("B", strategy.long, limit=8)
+    strategy.exit("X", stop=9)`,
+    [10, 10, 9, 8],
+  )
+  expect(result.map((t) => [t.entry_id, t.exit_id, t.exit_price])).toEqual([
+    ['A', 'X', 9],
+    ['B', 'X', 8],
+  ])
+})
+
+it('math.round_to_mintick 与十进制整数对照，正负半跳均向上', async () => {
+  const pine = await loadPine(wasm)
+  let seed = 31227
+  for (const units of [1, 3, 100, 500, 1000, 2500, 10000, 12500]) {
+    const expected: number[] = []
+    const bars = Array.from({ length: 512 }, (_, i): PineBar => {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      // 商以千万分之一跳表示。整数范围小于 2^53，先舍到百万分之一，再按半跳向上。
+      const fraction = [0, -6, -5, -4, 4, 5, 6, (seed % 10000000) - 5000000][i % 8]!
+      const q = ((seed % 20000) - 10000) * 10000000 + 5000000 + fraction
+      const micros = Math.sign(q) * Math.floor((Math.abs(q) + 5) / 10)
+      expected.push((Math.floor((micros + 500000) / 1000000) * units) / 10000)
+      const p = (q * units) / 100000000000
+      return [1.7e12 + i * 60_000, p, p, p, p, 10]
+    })
+    const result = pine.run({
+      source: '//@version=6\nindicator("ticks")\nplot(math.round_to_mintick(close))\n',
+      bars,
+      intervalMs: 60_000,
+      ticker: 'T',
+      tick: units / 10000,
+    })
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.plots[0]!.values).toEqual(expected)
+  }
+})
