@@ -15,6 +15,7 @@ import { parse, stringify } from 'yaml'
 import { z } from 'zod'
 import { parseInstallSpec } from './install-spec.ts'
 import { LIMITS } from './limits.ts'
+import { pnpmCommand } from './pnpm-command.ts'
 import { PackError, type PackInspection, type PackPatch, type PackPermissions, type PackRegistry } from './types.ts'
 
 export const PROFILE_NAME = 'default'
@@ -52,7 +53,8 @@ const patchSchema = z
 
 export const defaultRunner: CommandRunner = (command, args, cwd) =>
   new Promise((resolve, reject) => {
-    execFile(command, [...args], { cwd, timeout: LIMITS.pnpmTimeoutMs }, (error, _stdout, stderr) => {
+    const run = command === 'pnpm' ? pnpmCommand(args) : { command, args: [...args] }
+    execFile(run.command, run.args, { cwd, timeout: LIMITS.pnpmTimeoutMs }, (error, _stdout, stderr) => {
       if (error) reject(new PackError(`${command} ${args.join(' ')} 失败：${stderr.trim() || error.message}`))
       else resolve()
     })

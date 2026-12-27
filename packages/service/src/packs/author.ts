@@ -13,6 +13,7 @@ import { standardOf } from '../exchanges/custom/config.ts'
 import { providerFor, queryCustom } from '../exchanges/custom/query.ts'
 import type { DatasetItemData } from './categories/datasets.ts'
 import { createDefaultPackRegistry } from './index.ts'
+import { pnpmCommand } from './pnpm-command.ts'
 import { PackError } from './types.ts'
 
 const run = promisify(execFile)
@@ -247,7 +248,8 @@ export async function filesMissingFromTarball(
 }
 
 async function packedFiles(cwd: string): Promise<string[]> {
-  const { stdout } = await run('pnpm', ['pack', '--dry-run', '--json'], { cwd, timeout: 60_000 })
+  const pnpm = pnpmCommand(['pack', '--dry-run', '--json'])
+  const { stdout } = await run(pnpm.command, pnpm.args, { cwd, timeout: 60_000 })
   const parsed = JSON.parse(stdout.slice(stdout.indexOf('{'))) as { files: Array<{ path: string }> }
   return parsed.files.map((file) => file.path)
 }
@@ -352,7 +354,8 @@ export async function packPack(
   const report = await checkPack(absolute, options)
   if (!report.ok) throw new PackError(formatReport(report))
   await mkdir(out, { recursive: true })
-  const { stdout } = await run('pnpm', ['pack', '--pack-destination', resolve(out)], { cwd: absolute })
+  const pnpm = pnpmCommand(['pack', '--pack-destination', resolve(out)])
+  const { stdout } = await run(pnpm.command, pnpm.args, { cwd: absolute })
   const tarball = stdout.trim().split('\n').at(-1)?.trim() ?? ''
   if (!tarball) throw new PackError('pnpm pack 没有给出 tarball 路径')
   return resolve(out, basename(tarball))
