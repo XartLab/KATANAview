@@ -7,6 +7,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import type { Account } from '@katanaview/ledger'
+import type { MandateWhatIfResult } from '@katanaview/rfq-core'
 import { nextAuction, sessionOf } from '@katanaview/market/rules'
 import { now as clockNow } from '../../connections/clock'
 import { useTradeQuote } from '../../connections/sources/trade-quote'
@@ -17,6 +18,7 @@ import { usePanelHost } from '../kit/host'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { useTrading, type TradingState } from '../kit/order/use-trading'
 import { PanelState } from '../kit/PanelState'
+import { RfqMandateWhatIfCard } from '../kit/rfq'
 import { startReplayFromPanel } from '../kit/replay/start-replay'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { useTopOfBook } from '../kit/symbol/use-top-of-book'
@@ -33,7 +35,13 @@ import { demoMarginAvailable, ticketKey } from './ticket-actions'
 import { catalogTicketSpec, type TicketSpec } from './ticket-spec'
 
 /** Entry component registered by the order-ticket panel specification. */
-export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
+export function OrderTicketBody({
+  ctx,
+  mandateWhatIf,
+}: {
+  ctx: PanelContext
+  mandateWhatIf?: MandateWhatIfResult | null
+}) {
   const host = usePanelHost()
   const trading = useTrading(host)
   const accounts = useLedgerRead(readAccounts)
@@ -41,31 +49,40 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   const choices = tradableAccounts(host, accounts)
   const account = pickTradeAccount(choices, tradeAccount)
   const asharePaper = account?.source === 'paper' && account.paper?.market === 'ashare'
-  if (ticketReadOnly(ctx.instance.symbol, account?.replay?.instrument, asharePaper))
-    return (
-      <AshareTicketEmpty
-        replaying={trading.replaying}
-        onSelect={() => ctx.openDialog({ type: 'instruments' })}
-        onReplay={() => startReplayFromPanel(host, ctx.workspaceId)}
-        onDaban={() => openLimitUp(host)}
-      />
-    )
-  if (!account) return <NoAccount ctx={ctx} trading={trading} />
-  if (account.source === 'replay') {
-    const instrument = account.replay?.instrument ?? null
-    if (!instrument) return null
-    return (
-      <ReplayTicket
-        key={ticketKey(account.id, instrument)}
-        ctx={ctx}
-        trading={trading}
-        account={account}
-        choices={choices}
-        instrument={instrument}
-      />
-    )
-  }
-  return <ExchangeTicket ctx={ctx} trading={trading} account={account} choices={choices} />
+  const ticket = (() => {
+    if (ticketReadOnly(ctx.instance.symbol, account?.replay?.instrument, asharePaper))
+      return (
+        <AshareTicketEmpty
+          replaying={trading.replaying}
+          onSelect={() => ctx.openDialog({ type: 'instruments' })}
+          onReplay={() => startReplayFromPanel(host, ctx.workspaceId)}
+          onDaban={() => openLimitUp(host)}
+        />
+      )
+    if (!account) return <NoAccount ctx={ctx} trading={trading} />
+    if (account.source === 'replay') {
+      const instrument = account.replay?.instrument ?? null
+      if (!instrument) return null
+      return (
+        <ReplayTicket
+          key={ticketKey(account.id, instrument)}
+          ctx={ctx}
+          trading={trading}
+          account={account}
+          choices={choices}
+          instrument={instrument}
+        />
+      )
+    }
+    return <ExchangeTicket ctx={ctx} trading={trading} account={account} choices={choices} />
+  })()
+  if (!mandateWhatIf) return ticket
+  return (
+    <>
+      {ticket}
+      <RfqMandateWhatIfCard result={mandateWhatIf} showChart />
+    </>
+  )
 }
 
 function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {

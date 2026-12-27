@@ -12,7 +12,13 @@ import { readOrderOwners, tradeInfo, tradeRows } from '../ledger-tables/ledger-v
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { EXECUTIONS_SORT, executionsColumns, executionsColumnSpecs } from '../ledger-tables/journal-columns'
 import type { LedgerOutcome } from '../../ledger/outcome'
-import { RfqLegAndTcaDrawer, type RfqLegAndTcaDrawerProps } from '../kit/rfq'
+import {
+  RfqLegAndTcaDrawer,
+  RfqSettlementCreditPanel,
+  RfqTcaMandateChart,
+  type RfqLegAndTcaDrawerProps,
+  type RfqSettlementCreditPanelProps,
+} from '../kit/rfq'
 
 // 成交页按委托合并：一张委托一行（笔数按委托，不按碎成交），点开看逐笔（execution-tree.ts）。
 // 成交页（照 ATAS X Trading Journal 的 Executions 页，#232 实测）：台账里已生效的原始成交，用来核对；列和「交易」表同一套
@@ -25,12 +31,14 @@ export function ExecutionsPage({
   accounts,
   act,
   rfqTca,
+  settlementCredit,
 }: {
   ctx: PanelContext
   trades: readonly Trade[]
   accounts: readonly Account[]
   act: (action: LedgerAction) => LedgerOutcome
   rfqTca?: RfqLegAndTcaDrawerProps | null
+  settlementCredit?: RfqSettlementCreditPanelProps | null
 }) {
   const { t } = useLingui()
   const places = useInstrumentPlaces()
@@ -92,11 +100,13 @@ export function ExecutionsPage({
       panelMenu={() => (ctx.instance.kind === 'accounts' ? [] : blankEntries(ctx))}
     />
     )
-  if (!rfqTca) return table
+  if (!rfqTca && !settlementCredit) return table
   return (
     <div className="kc-exec-rfq-host">
       {table}
-      <RfqLegAndTcaDrawer {...rfqTca} />
+      {rfqTca && <RfqLegAndTcaDrawer {...rfqTca} />}
+      {rfqTca?.tcaReport && <RfqTcaMandateChart tcaReport={rfqTca.tcaReport} />}
+      {settlementCredit && <RfqSettlementCreditPanel {...settlementCredit} />}
     </div>
   )
 }

@@ -13,7 +13,15 @@ import { useRiskViews } from '../ledger-tables/use-risk-views'
 import { RiskCellBox } from './RiskCellBox'
 import { riskBoard } from './risk-board-model'
 import type { MandateWhatIfResult } from '@katanaview/rfq-core'
-import { RfqMandateWhatIfCard, RfqOptionsGreeksStrip, type RfqOptionsGreeksStripProps } from '../kit/rfq'
+import {
+  RfqMandateWhatIfCard,
+  RfqOptionsGreeksStrip,
+  RfqPnlAttributionCard,
+  RfqSettlementCreditPanel,
+  type RfqOptionsGreeksStripProps,
+  type RfqPnlAttributionCardProps,
+  type RfqSettlementCreditPanelProps,
+} from '../kit/rfq'
 
 // 风险看板（目录「量化」组，设计卡 RiskBoard，#338，决策记录 0021）：每条限额一格，越限的、接近的排前面；底行写交易锁和各账户被限额锁住的情况。
 // 只显示，不下锁、不改限额：限额在「表格 › 风险管理」里设，检查和下锁在执行网关里。当前值用最新价算，标「估算」。
@@ -21,17 +29,25 @@ import { RfqMandateWhatIfCard, RfqOptionsGreeksStrip, type RfqOptionsGreeksStrip
 export function RiskBoardBody({
   ctx,
   mandateWhatIf,
+  showMandateChart,
   optionsGreeks,
+  pnlAttribution,
+  settlementCredit,
 }: {
   ctx: PanelContext
   mandateWhatIf?: MandateWhatIfResult | null
+  showMandateChart?: boolean
   optionsGreeks?: RfqOptionsGreeksStripProps | null
+  pnlAttribution?: RfqPnlAttributionCardProps | null
+  settlementCredit?: RfqSettlementCreditPanelProps | null
 }) {
   return (
     <LedgerFrame ctx={ctx}>
       <RiskBoardContent />
-      {mandateWhatIf && <RfqMandateWhatIfCard result={mandateWhatIf} />}
+      {mandateWhatIf && <RfqMandateWhatIfCard result={mandateWhatIf} showChart={showMandateChart} />}
       {optionsGreeks && <RfqOptionsGreeksStrip {...optionsGreeks} />}
+      {pnlAttribution && <RfqPnlAttributionCard {...pnlAttribution} />}
+      {settlementCredit && <RfqSettlementCreditPanel {...settlementCredit} />}
     </LedgerFrame>
   )
 }

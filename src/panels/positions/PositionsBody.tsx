@@ -48,7 +48,16 @@ import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
-import { RfqOptionsGreeksStrip, type RfqOptionsGreeksStripProps } from '../kit/rfq'
+import {
+  RfqExtendedOtcBookCard,
+  RfqOptionChainTable,
+  RfqOptionsGreeksStrip,
+  RfqPnlAttributionCard,
+  type RfqExtendedOtcBookCardProps,
+  type RfqOptionChainTableProps,
+  type RfqOptionsGreeksStripProps,
+  type RfqPnlAttributionCardProps,
+} from '../kit/rfq'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
@@ -130,9 +139,15 @@ const listsBooks = (row: BookRow): boolean => row.legs.some((leg) => leg.mode)
 export function PositionsBody({
   ctx,
   optionsGreeks,
+  optionChain,
+  pnlAttribution,
+  extendedOtc,
 }: {
   ctx: PanelContext
   optionsGreeks?: RfqOptionsGreeksStripProps | null
+  optionChain?: RfqOptionChainTableProps | null
+  pnlAttribution?: RfqPnlAttributionCardProps | null
+  extendedOtc?: RfqExtendedOtcBookCardProps | null
 }) {
   const { i18n, t } = useLingui()
   const host = usePanelHost()
@@ -424,6 +439,9 @@ export function PositionsBody({
         </>
       )}
       {optionsGreeks && <RfqOptionsGreeksStrip {...optionsGreeks} />}
+      {optionChain && <RfqOptionChainTable {...optionChain} />}
+      {pnlAttribution && <RfqPnlAttributionCard {...pnlAttribution} />}
+      {extendedOtc && <RfqExtendedOtcBookCard {...extendedOtc} />}
     </LedgerFrame>
   )
 }

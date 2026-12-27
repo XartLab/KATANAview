@@ -10,6 +10,7 @@ import { Select } from '../../ui/Select'
 import { DataTable } from '../kit/table/DataTable'
 import { useShortPanel } from '../kit/use-short-panel'
 import type { PanelContext } from '../kit/types'
+import { RfqSettlementCreditPanel, type RfqSettlementCreditPanelProps } from '../kit/rfq'
 import { AccountBadge } from '../ledger-tables/AccountBadge'
 import { LedgerFrame } from '../ledger-tables/LedgerFrame'
 import { NoAccounts } from '../ledger-tables/NoAccounts'
@@ -26,10 +27,12 @@ export function AccountsBody({
   ctx,
   journal,
   risk,
+  settlementCredit,
 }: {
   ctx: PanelContext
   journal?: (accountId: string) => ReactNode
   risk?: (accountId: string) => ReactNode
+  settlementCredit?: RfqSettlementCreditPanelProps | null
 }) {
   const { t } = useLingui()
   // 矮面板（默认布局里图表下面约 230px）：表用最紧的一档行高，说明行收窄；样式的容器查询同一条界线
@@ -147,6 +150,7 @@ export function AccountsBody({
           </div>
         </TableDensityContext>
       )}
+      {settlementCredit && <RfqSettlementCreditPanel {...settlementCredit} />}
     </LedgerFrame>
   )
 }
