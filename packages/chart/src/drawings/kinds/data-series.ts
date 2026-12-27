@@ -45,30 +45,32 @@ export function barsBetween(bars: OHLC[], aSec: number, bSec: number): OHLC[] {
 export function linregress(ys: number[]): { m: number; b: number; sd: number; r: number } | null {
   const n = ys.length
   if (n < 2) return null
-  let sx = 0,
-    sy = 0,
-    sxx = 0,
-    sxy = 0,
-    syy = 0
+  // Centered two-pass OLS avoids catastrophic cancellation in Σy² − (Σy)²/n
+  // on high-baseline series (e.g. BTC ~100k, BRK.A ~700k) and micro-cap prices.
+  const xMean = (n - 1) / 2
+  let ySum = 0
+  for (let i = 0; i < n; i++) ySum += ys[i]
+  const yMean = ySum / n
+  let sxx = 0
+  let sxy = 0
+  let syy = 0
   for (let i = 0; i < n; i++) {
-    const y = ys[i]
-    sx += i
-    sy += y
-    sxx += i * i
-    sxy += i * y
-    syy += y * y
+    const dx = i - xMean
+    const dy = ys[i] - yMean
+    sxx += dx * dx
+    sxy += dx * dy
+    syy += dy * dy
   }
-  const denom = n * sxx - sx * sx
-  if (Math.abs(denom) < 1e-9) return null
-  const m = (n * sxy - sx * sy) / denom
-  const b = (sy - m * sx) / n
+  if (!(sxx > 0)) return null
+  const m = sxy / sxx
+  const b = yMean - m * xMean
   let ss = 0
   for (let i = 0; i < n; i++) {
-    const r = ys[i] - (b + m * i)
-    ss += r * r
+    const res = ys[i] - yMean - m * (i - xMean)
+    ss += res * res
   }
-  const varY = n * syy - sy * sy
-  const r = varY > 1e-12 ? (n * sxy - sx * sy) / Math.sqrt(denom * varY) : 0
+  const syyFloor = yMean * yMean * n * 1e-28
+  const r = syy > syyFloor && syy > 0 ? Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy))) : 0
   return { m, b, sd: Math.sqrt(ss / (n - 1)), r }
 }
 
@@ -224,19 +226,23 @@ function vwapData(d: Drawing, bars: OHLC[], anchorSec: number, src: VwapSource):
   const n = bars.length - lo
   const vwap = new Float64Array(Math.max(0, n))
   const sd = new Float64Array(Math.max(0, n))
-  let cumPV = 0
-  let cumPV2 = 0
+  // West (1979) weighted online Welford recurrence: exact population weighted
+  // variance without catastrophic cancellation in Σv·p² / Σv − VWAP².
   let cumV = 0
+  let mean = 0
+  let m2 = 0
   for (let i = 0; i < n; i++) {
     const b = bars[lo + i]
     const price = sourcePrice(b, src)
-    const vol = b.volume && b.volume > 0 ? b.volume : 1
-    cumPV += price * vol
-    cumPV2 += price * price * vol
-    cumV += vol
-    const v = cumPV / cumV
-    vwap[i] = v
-    sd[i] = Math.sqrt(Math.max(0, cumPV2 / cumV - v * v))
+    const vol = b.volume != null && Number.isFinite(b.volume) && b.volume > 0 ? b.volume : 1
+    const nextV = cumV + vol
+    const delta = price - mean
+    const nextMean = mean + (vol / nextV) * delta
+    m2 += vol * delta * (price - nextMean)
+    cumV = nextV
+    mean = nextMean
+    vwap[i] = mean
+    sd[i] = Math.sqrt(Math.max(0, m2 / cumV))
   }
   const data = { start: lo, vwap, sd }
   perBars.set(d.id, { key, data })

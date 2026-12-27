@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { Coords, OHLC } from '../coords'
 import type { Drawing } from '../types'
-import { linregress, regressionScreenLines, volumeProfile } from './data-series'
+import { linregress, regressionScreenLines, volumeProfile, vwapLast } from './data-series'
 
 // 回归趋势（#681）：固定序列上的中线斜率与上下轨离中线的距离。
 // 收盘 = 10 + 2i + e，e = [0, 1, −1, −1, 1, 0]：Σe = 0、Σi·e = 0，所以最小二乘正好是斜率 2、截距 10，
@@ -61,6 +61,44 @@ describe('回归趋势', () => {
       { x: 20, y: 13 },
     ])
     expect(short.upper![0].y).toBeCloseTo(13, 10)
+  })
+
+  it('高基数窄幅序列与极小价序列不因平方相减失真（居中两遍最小二乘）', () => {
+    const btc = Array.from({ length: 1000 }, (_, i) => 100_000 + 1e-5 * i + 0.001 * Math.sin(i))
+    const btcFit = linregress(btc)!
+    expect(btcFit.m).toBeCloseTo(1e-5, 8)
+    expect(btcFit.r).toBeGreaterThan(0.97)
+    expect(btcFit.r).toBeLessThan(0.98)
+
+    const brka = Array.from({ length: 2000 }, (_, i) => 700_000 + 1e-4 * i + 0.01 * Math.sin(i))
+    const brkaFit = linregress(brka)!
+    expect(brkaFit.r).toBeGreaterThan(0.99)
+
+    const micro = Array.from({ length: 200 }, (_, i) => 1e-11 + 1e-15 * i + 1e-15 * Math.sin(i))
+    const microFit = linregress(micro)!
+    expect(microFit.r).toBeGreaterThan(0.999)
+
+    const flat = Array.from({ length: 500 }, () => 100_000.01)
+    const flatFit = linregress(flat)!
+    expect(flatFit.m).toBe(0)
+    expect(flatFit.sd).toBe(0)
+    expect(flatFit.r).toBe(0)
+  })
+
+  it('锚定 VWAP 标准差在高基数窄幅序列下不出现灾难性抵消（West 1979 加权递推）', () => {
+    const btcBars: OHLC[] = Array.from({ length: 2000 }, (_, i) => {
+      const p = 100_000 + (i % 2 === 0 ? 0.01 : -0.01)
+      return { time: 1000 + i * 60, open: p, high: p, low: p, close: p, volume: 2 }
+    })
+    const anchor = {
+      id: 'avwap-btc',
+      kind: 'anchored-vwap',
+      points: [{ time: 1000, price: 100_000 }],
+      style: { vwapSource: 'close' },
+    } as unknown as Drawing
+    const last = vwapLast(anchor, btcBars)!
+    expect(last.vwap).toBeCloseTo(100_000, 9)
+    expect(last.sd).toBeCloseTo(0.01, 9)
   })
 })
 

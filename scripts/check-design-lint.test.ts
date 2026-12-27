@@ -51,6 +51,14 @@ describe('设计系统静态检查（design-pipeline）', () => {
     ).toEqual([])
   })
 
+  it('禁止 --radius-* 变量携带写死像素兜底', () => {
+    const withRadius = new Set([...defined, '--radius-sm', '--radius-md'])
+    expect(
+      checkCss('.a { border-radius: var(--radius-sm, 6px); }', withRadius).map((p: { rule: string }) => p.rule),
+    ).toEqual(['radius-token-fallback'])
+    expect(checkCss('.a { border-radius: var(--radius-sm); }', withRadius)).toEqual([])
+  })
+
   it('allowlist 匹配后过滤，过期条目上报 unused', () => {
     const problems = [{ rule: 'raw-color', file: 'src/a.css', line: 1, text: 'color: #fff', hint: '' }]
     const allow = [

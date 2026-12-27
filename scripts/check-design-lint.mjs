@@ -7,6 +7,7 @@
 //   4. cjk-word-break：禁止 word-break: break-all（会切断英文与数字；改用 overflow-wrap: anywhere; word-break: normal;）。
 //   5. ellipsis-incomplete：声明 text-overflow: ellipsis 且未用 -webkit-line-clamp 的规则块必须补全 white-space。
 //   6. transition-all：禁止 transition: all（改写具体属性列表，避免触发布局抖动）。
+//   7. radius-token-fallback：禁止 var(--radius-*, Npx) 硬编码像素兜底（圆角 token 由 @katana-ui/tokens 保证，手写像素会与真实值漂移）。
 // 例外写在 scripts/design-lint-allowlist.json，每条带理由；没对上任何一处（过期了）也算失败。
 // 用法：node scripts/check-design-lint.mjs
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -22,6 +23,7 @@ const RAW_HEX = /#[0-9a-fA-F]{3,8}\b/
 const RAW_RGBA = /\brgba?\(\s*\d/
 const MASK_PROP = /^(?:-webkit-)?mask(?:-image)?$/
 const TRANSITION_ALL = /\ball\b/
+const RADIUS_PX_FALLBACK = /var\(\s*--radius-[a-zA-Z0-9_-]+\s*,\s*[^)]*\d+(?:\.\d+)?px/
 
 /** 去掉注释，换行保留（行号不变）。 */
 export const stripComments = (text) =>
@@ -174,6 +176,15 @@ export function checkCss(css, definedTokens = null) {
         line,
         text,
         hint: '禁止 transition: all；请显式写出需要过渡的属性名',
+      })
+    }
+
+    if (RADIUS_PX_FALLBACK.test(value)) {
+      problems.push({
+        rule: 'radius-token-fallback',
+        line,
+        text,
+        hint: '禁止为 --radius-* 变量写死像素兜底（如 var(--radius-sm, 6px)），直接使用 var(--radius-*)',
       })
     }
   }

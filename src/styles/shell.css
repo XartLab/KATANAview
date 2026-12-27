@@ -1231,7 +1231,7 @@ html.is-pane-dragging * {
   width: 18px;
   height: 20px;
   margin-right: 2px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   color: var(--ink-300);
   font-size: var(--text-body-size);
   line-height: 1;
@@ -1544,7 +1544,7 @@ html.is-pane-dragging * {
   width: 100%;
   padding: 12px 4px;
   border: 0;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
@@ -1610,7 +1610,7 @@ html.is-pane-dragging * {
 .kc-packs-confirm {
   padding: 12px 16px;
   border: 1px solid var(--line-100);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-md);
   background: var(--bg-400);
 }
 .kc-packs-confirm h3,

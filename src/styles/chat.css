@@ -522,7 +522,7 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--ink-100);
   color: var(--bg-100);
   cursor: pointer;
