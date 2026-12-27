@@ -49,7 +49,8 @@ const catalog = (version = VERSION, properties: Record<string, unknown> = PROPER
 const push = (engine: FakeEngine) =>
   engine.push(
     bridgeFrame({
-      engine: { node: 'katana-engine', exec: 'sandbox', venue: 'OKX', state: 'running', ts: Date.now() },
+      // 真引擎每帧都带 locks；不带会被当成不支持回撤线的旧引擎。
+      engine: { node: 'katana-engine', exec: 'sandbox', venue: 'OKX', state: 'running', ts: Date.now(), locks: [] },
       instances: engine.instances,
       strategies: [],
       orders: [],
@@ -293,7 +294,7 @@ test('backtest-start：回撤线要明确选；实例带着那份回测，点它
   await expect(dialog.getByRole('group', { name: /^回撤线/ })).toContainText(
     /这份回测的最大回撤：[\d.]+ USDT · [\d.]+%/,
   )
-  await expect(dialog.getByText('触线后暂停')).toHaveCount(1)
+  await expect(dialog.getByText('到线只许减仓')).toHaveCount(1)
   await expect(dialog.getByText('下单前拦')).toHaveCount(2)
   await expect(start).toBeEnabled()
   await start.click()

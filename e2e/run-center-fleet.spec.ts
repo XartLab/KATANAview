@@ -21,9 +21,12 @@ type Row = {
 }
 const FLEET: Row[] = [
   { id: 'near-link', coin: 'LINK', line: ['100', '0', '-88'], qty: 100, unrealized: -88 },
-  { id: 'hit-bnb', coin: 'BNB', state: 'risk_paused', line: ['100', '0', '-120'], tripped: true },
-  { id: 'bad-ada', coin: 'ADA', state: 'error', line: null },
-  { id: 'bad-dot', coin: 'DOT', state: 'error', line: null },
+  // 碰线后服务叫停一次，引擎报的是 paused 加 drawdown.tripped（真引擎没有 risk_paused 这个状态）。
+  { id: 'hit-bnb', coin: 'BNB', state: 'paused', line: ['100', '0', '-120'], tripped: true },
+  // 价格停更的 naked-ton、caps-sui 只许减仓，各占一件「要处理」；加上 hit-bnb、entries-avax 正好四件。
+  // 出错实例那一行由 attention.test.tsx 盖住，这里不放，不然挤掉首屏的实例行。
+  { id: 'bad-ada', coin: 'ADA', state: 'paused', line: null },
+  { id: 'bad-dot', coin: 'DOT', state: 'paused', line: null },
   {
     id: 'entries-avax',
     coin: 'AVAX',
