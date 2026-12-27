@@ -62,6 +62,7 @@ import type { Trading } from '../trading/ops.ts'
 import { createEngineHistory } from './engine-history.ts'
 import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
 import { createInstanceRecords, createRecordFileStorage, type RecordStorage } from './instance-records.ts'
+import { parseJson } from './parse-json.ts'
 import { isLooser, type CapChange, type StartRow } from './instance-demands.ts'
 
 export type EngineBridgeOptions = {
@@ -800,10 +801,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       // 断线时保留末帧供诊断。同址重连也要等这条连接自己的首帧（#3162）。
       open: () => publish({ link: 'connected', url, snapshot: null, receivedAt: null }),
       message: (text) => {
-        let frame: unknown
-        try {
-          frame = JSON.parse(text)
-        } catch {
+        const frame = parseJson(text)
+        if (frame === undefined) {
           return publish({ ...view, message: 'engine bridge sent a frame that is not JSON' })
         }
         const type = (frame as { type?: unknown } | null)?.type
