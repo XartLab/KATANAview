@@ -101,8 +101,8 @@
   .kc-topbar .kc-trade-lock > span {
     display: none;
   }
-  /* 窄屏顶栏只放菜单、工作区、交易锁和急停 (#3289)：别的按钮会把急停挤出屏幕；它们的去处在菜单和命令框里。 */
-  .kc-topbar > button:not(.kc-menu-trigger, .kc-trade-lock, .kc-pending-queue) {
-    display: none;
-  }
+}
+/* 顶栏放不下时收起的按钮 (#3310, fit-topbar.ts)：它们的去处在菜单和命令框里。 */
+.kc-topbar > [data-fit-hidden] {
+  display: none !important;
 }
