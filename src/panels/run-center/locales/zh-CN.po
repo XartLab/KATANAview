@@ -2860,6 +2860,10 @@ msgid "引擎成交"
 msgstr "引擎成交"
 
 #: src/panels/run-center/InstancesView.tsx
+msgid "引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。"
+msgstr "引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。"
+
+#: src/panels/run-center/InstancesView.tsx
 msgid "引擎报告本实例名下没有要平的仓位。"
 msgstr "引擎报告本实例名下没有要平的仓位。"
 

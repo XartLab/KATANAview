@@ -452,6 +452,14 @@ export function closeStopOffer(
   return instance.ownPositions.length > 0 ? { kind: 'ready', positions: instance.ownPositions } : { kind: 'none' }
 }
 
+/**
+ * 「平仓并停止」能不能确认：有要平的仓；或者上次没平完、仓后来已经没了（超时后策略自己平掉了），
+ * 这时再发一次引擎撤掉剩下的挂单就停下，不点的话「上次没平完」一直挂着。
+ */
+export function canCloseStop(offer: CloseStopOffer, closeUnfinished: boolean | undefined): boolean {
+  return offer?.kind === 'ready' || (offer?.kind === 'none' && !!closeUnfinished)
+}
+
 export function instanceActionName(command: EngineInstanceCommand): string {
   switch (command) {
     case 'pause':

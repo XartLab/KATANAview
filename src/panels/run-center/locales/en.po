@@ -2860,6 +2860,10 @@ msgid "引擎成交"
 msgstr "Engine fill"
 
 #: src/panels/run-center/InstancesView.tsx
+msgid "引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。"
+msgstr "The engine reports no positions left for this instance. Confirming cancels any remaining orders and stops it."
+
+#: src/panels/run-center/InstancesView.tsx
 msgid "引擎报告本实例名下没有要平的仓位。"
 msgstr "The engine reports no positions to close for this instance."
 

@@ -21,6 +21,7 @@ import { InstanceParamsForm } from './InstanceParamsForm'
 import { RunCenterBody } from './RunCenterBody'
 import {
   changedParams,
+  canCloseStop,
   closeStopOffer,
   initialDraft,
   instanceActions,
@@ -593,6 +594,14 @@ describe('平仓并停止', () => {
     expect(closeStopOffer(instance({}), true)).toEqual({ kind: 'unsupported' })
     expect(closeStopOffer(instance({ state: 'stopped', ownPositions: own }), true)).toBeNull()
     expect(closeStopOffer(undefined, true)).toBeNull()
+  })
+
+  it('上次没平完、仓已经没了：仍能确认，好让引擎撤单停下', () => {
+    const none = closeStopOffer(instance({ ownPositions: [] }), true)
+    expect(canCloseStop(none, true)).toBe(true)
+    expect(canCloseStop(none, undefined)).toBe(false)
+    expect(canCloseStop(closeStopOffer(instance({ ownPositions: [] }), false), true)).toBe(false)
+    expect(canCloseStop(closeStopOffer(instance({}), true), true)).toBe(false)
   })
 
   it('有归属未确认或待认领的仓：不给按钮，也不说没有要平的', () => {

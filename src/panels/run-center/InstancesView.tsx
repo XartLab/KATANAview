@@ -23,6 +23,7 @@ import { InstanceLimitsForm } from './InstanceLimits'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { RejectedOrders } from './RejectedOrders'
 import {
+  canCloseStop,
   closeStopOffer,
   instanceActionName,
   instanceCommandHint,
@@ -351,12 +352,10 @@ function CommandDialog({
   const send = () => onSend(command, id, reason)
   const account = row.instance.account
   // 要平哪些仓看眼下这一帧，不看点开时的那一行。
-  const offer = closeStopOffer(
-    snapshot.instances.find((item) => item.id === id),
-    fresh,
-  )
+  const latest = snapshot.instances.find((item) => item.id === id)
+  const offer = closeStopOffer(latest, fresh)
   const closing = command === 'close_stop'
-  const blocked = closing && offer?.kind !== 'ready'
+  const blocked = closing && !canCloseStop(offer, latest?.closeUnfinished)
   return (
     <ConsoleDialog
       open={dialog !== null}
@@ -402,6 +401,8 @@ function CommandDialog({
                 {live ? <Trans>实盘账户 {account}，确认后会真的平仓。</Trans> : <Trans>账户 {account}。</Trans>}
               </p>
             </>
+          ) : offer?.kind === 'none' && !blocked ? (
+            <p>{t`引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。`}</p>
           ) : offer ? (
             <CloseStopNote offer={offer} />
           ) : (
