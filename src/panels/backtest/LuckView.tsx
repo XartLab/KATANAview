@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { MatrixHeat } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { mcPool, type McFilter, type McStatistic } from '@katanaview/market/backtest-monte-carlo'
+import { mcPool, mcShares, type McFilter, type McStatistic } from '@katanaview/market/backtest-monte-carlo'
 import { monthlyReturns } from '@katanaview/market/backtest-monthly'
 import { useMemo, useState } from 'react'
 import type { BacktestResult } from '../../connections/sources/research'
@@ -33,7 +33,10 @@ export function LuckView({ run, result }: { run: StrategyRun; result: BacktestRe
   const drawn = perRun > 0 ? perRun : closed.length
   const pool = useMemo(() => mcPool(closed, filter), [closed, filter])
   const mc = useMonteCarlo(pool, simulations, drawn, statistic)
-  const sim = { pool: pool.length, curve: mc.curve, ms: mc.ms }
+  // 标题、曲线、读数、说明都从 mc.shown 取（算好的那一组），重算期间整体保持旧的，不混搭。
+  const shown = mc.shown
+  const shownStatistic = shown?.statistic ?? statistic
+  const percentText = (share: number) => `${(share * 100).toFixed(1)}%`
   const table = useMemo(() => {
     const clock = zonedClock(zone)
     return monthlyReturns(run.times, result.equity, run.initialCapital, (time) => {
@@ -122,29 +125,38 @@ export function LuckView({ run, result }: { run: StrategyRun; result: BacktestRe
               onValueChange={(value) => setPerRun(Math.round(value))}
             />
           </div>
-          {sim.pool === 0 ? (
+          {pool.length === 0 ? (
             <p className="kc-backtest-note">{t`筛完没有交易可抽。`}</p>
           ) : (
-            <div data-trial="mc" data-mc-ms={sim.ms.toFixed(2)} data-mc-pool={sim.pool} data-mc-pending={mc.pending}>
-              {sim.curve.length > 0 && (
-                <TrialPlot
-                  label={statistic === 'profit' ? t`累计盈亏的模拟分布` : t`最大回撤的模拟分布`}
-                  lines={[
-                    {
-                      id: 'mc',
-                      name: statistic === 'profit' ? t`累计盈亏` : t`最大回撤`,
-                      className: 'kc-bt-line-1',
-                      points: sim.curve.map((point) => ({ x: point.percent, y: point.value })),
-                    },
-                  ]}
-                  xText={(x) => `${Math.round(x)}%`}
-                  yText={signed}
-                  reading={(index) => t`${sim.curve[index]!.percent}% 的模拟低于 ${signed(sim.curve[index]!.value)}`}
-                />
+            <div data-trial="mc" data-mc-ms={mc.ms.toFixed(2)} data-mc-pool={pool.length} data-mc-pending={mc.pending}>
+              {shown && mc.curve.length > 0 && (
+                <>
+                  <TrialPlot
+                    label={shownStatistic === 'profit' ? t`累计盈亏的模拟分布` : t`最大回撤的模拟分布`}
+                    lines={[
+                      {
+                        id: 'mc',
+                        name: shownStatistic === 'profit' ? t`累计盈亏` : t`最大回撤`,
+                        className: 'kc-bt-line-1',
+                        points: mc.curve.map((point) => ({ x: point.percent, y: point.value })),
+                      },
+                    ]}
+                    xText={(x) => `${Math.round(x)}%`}
+                    yText={signed}
+                    reading={(index) => {
+                      const value = mc.curve[index]!.value
+                      const share = mcShares(mc.sorted, value)
+                      const below = percentText(share.below)
+                      const equal = percentText(share.equal)
+                      const above = percentText(share.above)
+                      return t`${signed(value)}：${below} 的模拟低于它，${equal} 等于，${above} 高于`
+                    }}
+                  />
+                  <p className="kc-backtest-note">
+                    {t`横轴：模拟结果从小到大排到第几成。有放回抽样，${shown.pool.length} 笔里每次抽 ${shown.trades} 笔，共 ${shown.simulations} 次。结果有并列时，读数里低于、等于、高于分开算。`}
+                  </p>
+                </>
               )}
-              <p className="kc-backtest-note">
-                {t`横轴：低于纵轴值的模拟占几成。有放回抽样，${sim.pool} 笔里每次抽 ${drawn} 笔，共 ${simulations} 次。`}
-              </p>
             </div>
           )}
         </>
@@ -159,7 +171,7 @@ export function LuckView({ run, result }: { run: StrategyRun; result: BacktestRe
             rows={table.rows.map((row) => ({
               id: String(row.year),
               label: String(row.year),
-              cells: row.months.map((value) => ({ value: value ?? 0 })),
+              cells: row.months.map((value) => ({ value })),
             }))}
             sortable={false}
             scale="diverging"
@@ -169,7 +181,7 @@ export function LuckView({ run, result }: { run: StrategyRun; result: BacktestRe
               corner: t`年 / 月`,
               value: t`月收益 %`,
               legend: { low: t`亏损`, high: t`盈利` },
-              empty: '—',
+              empty: '',
               cell: (year, month, value) => `${year} · ${month} · ${value}%`,
             }}
           />

@@ -58,8 +58,12 @@ function random(seed: number) {
   }
 }
 
-/** 一片的模拟次数：固定值，所以一口气算和分片算（每片之间让出主线程）结果逐位相同。 */
-export const MC_SLICE = 50
+/** 一片最多这么多次抽样（模拟次数 × 每次笔数）：本机约 1ms，主线程一次占用远低于一帧。 */
+export const MC_DRAWS = 100_000
+
+/** 一片的模拟次数：只由每次的笔数定（最多 50，笔数多了就少，至少 1），所以一口气算和分片算（每片之间让出主线程）结果逐位相同。 */
+export const mcSliceSize = (trades: number) =>
+  Math.max(1, Math.min(50, Math.floor(MC_DRAWS / Math.max(1, Math.floor(trades)))))
 
 /** 第 index 片（从 0 起）：每片自己的种子由总种子和片号定，片与片互不依赖。 */
 export function mcSlice(
@@ -67,8 +71,9 @@ export function mcSlice(
   options: { simulations: number; trades: number; seed: number; statistic: McStatistic },
   index: number,
 ): Float64Array {
-  const from = index * MC_SLICE
-  const count = Math.max(0, Math.min(MC_SLICE, Math.floor(options.simulations) - from))
+  const size = mcSliceSize(options.trades)
+  const from = index * size
+  const count = Math.max(0, Math.min(size, Math.floor(options.simulations) - from))
   const out = new Float64Array(count)
   if (pool.length === 0 || count === 0) return out
   const next = random(options.seed + Math.imul(index, 0x9e3779b1))
@@ -81,7 +86,8 @@ export function mcSlice(
   return out
 }
 
-export const mcSlices = (simulations: number) => Math.max(0, Math.ceil(Math.floor(simulations) / MC_SLICE))
+export const mcSlices = (simulations: number, trades: number) =>
+  Math.max(0, Math.ceil(Math.floor(simulations) / mcSliceSize(trades)))
 
 /** 合并各片并升序；池子是空的给空。 */
 export function mcMerge(parts: readonly Float64Array[]): Float64Array {
@@ -100,7 +106,9 @@ export function mcRun(
   options: { simulations: number; trades: number; seed: number; statistic: McStatistic },
 ): Float64Array {
   if (pool.length === 0) return new Float64Array()
-  return mcMerge(Array.from({ length: mcSlices(options.simulations) }, (_, index) => mcSlice(pool, options, index)))
+  return mcMerge(
+    Array.from({ length: mcSlices(options.simulations, options.trades) }, (_, index) => mcSlice(pool, options, index)),
+  )
 }
 
 /** 升序数组的分位：p 是 0 到 1，返回「有 p 成模拟不高于它」的那个值。 */
@@ -113,4 +121,23 @@ export function mcQuantile(sorted: ArrayLike<number>, p: number): number {
 export function mcCurve(sorted: ArrayLike<number>): { percent: number; value: number }[] {
   if (sorted.length === 0) return []
   return Array.from({ length: 101 }, (_, percent) => ({ percent, value: mcQuantile(sorted, percent / 100) }))
+}
+
+/** 升序结果里低于、等于、高于 value 的模拟各占几成（0 到 1）。并列值多时，别拿分位数当「低于的比例」读。 */
+export function mcShares(sorted: ArrayLike<number>, value: number): { below: number; equal: number; above: number } {
+  const total = sorted.length
+  if (total === 0) return { below: 0, equal: 0, above: 0 }
+  const first = (goal: (v: number) => boolean) => {
+    let lo = 0
+    let hi = total
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (goal(sorted[mid]!)) hi = mid
+      else lo = mid + 1
+    }
+    return lo
+  }
+  const below = first((v) => v >= value)
+  const notAbove = first((v) => v > value)
+  return { below: below / total, equal: (notAbove - below) / total, above: (total - notAbove) / total }
 }

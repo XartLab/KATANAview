@@ -6,6 +6,7 @@ import {
   trialGrid,
   trialSummary,
   type TrialBars,
+  type TrialFill,
   type TrialTrade,
 } from './backtest-exit-trial.ts'
 
@@ -20,6 +21,7 @@ const bars = (rows: [number, number, number][]): TrialBars => ({
 })
 
 const long = (patch: Partial<TrialTrade> = {}): TrialTrade => ({
+  id: 0,
   side: 'long',
   entryBar: 1,
   exitBar: 4,
@@ -82,6 +84,7 @@ describe('exitTrial 手算', () => {
       [100, 100, 100],
     ])
     const short: TrialTrade = {
+      id: 0,
       side: 'short',
       entryBar: 1,
       exitBar: 2,
@@ -136,6 +139,7 @@ describe('exitTrial 性质', () => {
       const quantity = 1 + Math.floor(next() * 5)
       const gross = (side === 'long' ? exit - entry : entry - exit) * quantity
       trades.push({
+        id: trades.length,
         side,
         entryBar: at,
         exitBar: at + 6,
@@ -258,6 +262,7 @@ function sample() {
   const trades: TrialTrade[] = []
   for (let at = 0; at + 6 < 60; at += 6)
     trades.push({
+      id: trades.length,
       side: 'long',
       entryBar: at,
       exitBar: at + 5,
@@ -269,3 +274,245 @@ function sample() {
     })
   return { b: bars(rows), trades }
 }
+
+// ---- 分批买卖：按成交逐步走（审查 1、2）----
+const fill = (
+  bar: number,
+  side: 'buy' | 'sell',
+  qty: number,
+  price: number,
+  role: 'entry' | 'exit',
+  trade = 0,
+): TrialFill => ({
+  bar,
+  side,
+  qty,
+  price,
+  role,
+  trade,
+})
+
+describe('分批买入：只用到那时为止的持仓', () => {
+  // 100 买 1 份，下一根 120 再买 1 份，第 3 根 126 平掉 2 份。
+  const b = bars([
+    [100, 100, 100],
+    [120, 121, 119],
+    [126, 127, 125],
+    [126, 126, 126],
+  ])
+  const t: TrialTrade = {
+    id: 0,
+    side: 'long',
+    entryBar: 0,
+    exitBar: 3,
+    entryPrice: 110,
+    exitPrice: 126,
+    quantity: 2,
+    pnl: 32,
+    open: false,
+  }
+  const fills = [fill(0, 'buy', 1, 100, 'entry'), fill(1, 'buy', 1, 120, 'entry'), fill(3, 'sell', 2, 126, 'exit')]
+
+  it('第一根只持有 1 份、均价 100：止损 5% 在 95，那根价格一直是 100，不触发', () => {
+    const { rows } = exitTrial([t], b, pct(5), OFF, { fills })
+    expect(rows[0]).toMatchObject({ outcome: 'kept', test: 32 })
+  })
+
+  it('第二根起均价 110：止损 5% 在 104.5，第二根最低 119 不触发；要是用最终均价，第一根就被打掉了', () => {
+    const dip = bars([
+      [100, 100, 100],
+      [120, 121, 104],
+      [126, 127, 125],
+      [126, 126, 126],
+    ])
+    const { rows } = exitTrial([t], dip, pct(5), OFF, { fills })
+    // 第二根：持有 2 份、均价 110，止损 104.5，最低 104 触发，按 104.5 平 2 份：(209 - 220) = -11
+    expect(rows[0]).toMatchObject({ outcome: 'stop', exitBar: 1, fill: 104.5, test: -11 })
+  })
+})
+
+describe('分批卖出：已卖出的部分按真实成交记账，剩下的才试算', () => {
+  // 100 买 3 份；第 2 根 110 卖 1 份，第 4 根 90 卖 1 份（开盘 90 跳空），第 6 根 105 卖最后 1 份。
+  const b = bars([
+    [100, 100, 100],
+    [100, 101, 99],
+    [110, 111, 109],
+    [100, 101, 96],
+    [90, 91, 89],
+    [105, 105, 105],
+    [105, 105, 105],
+  ])
+  const t: TrialTrade = {
+    id: 7,
+    side: 'long',
+    entryBar: 0,
+    exitBar: 6,
+    entryPrice: 100,
+    exitPrice: 101.666,
+    quantity: 3,
+    pnl: 5,
+    open: false,
+  }
+  const fills = [
+    fill(0, 'buy', 3, 100, 'entry', 7),
+    fill(2, 'sell', 1, 110, 'exit', 7),
+    fill(4, 'sell', 1, 90, 'exit', 7),
+    fill(6, 'sell', 1, 105, 'exit', 7),
+  ]
+  it('止损 5%：第 4 根开盘跳空在 95 之下，剩下 2 份按开盘 90 平；已卖的 +10 保留，合计 -10', () => {
+    const { rows } = exitTrial([t], b, pct(5), OFF, { fills })
+    expect(rows[0]).toMatchObject({ outcome: 'stop', exitBar: 4, fill: 90, actual: 5, test: -10 })
+  })
+  it('别的交易的成交不混进来', () => {
+    const noise = [...fills, fill(1, 'sell', 5, 50, 'exit', 8)]
+    expect(exitTrial([t], b, pct(5), OFF, { fills: noise }).rows[0]!.test).toBe(-10)
+  })
+})
+
+describe('价格先按最小跳动取整再比较（审查 3）', () => {
+  it('4.60 买 100 股，止损 5% 的价是 4.37：进场根最低 4.37 就是碰到，同根最高 4.83 也碰到止盈，按先止损', () => {
+    const b = bars([
+      [4.6, 4.83, 4.37],
+      [4.6, 4.6, 4.6],
+    ])
+    const t: TrialTrade = {
+      id: 0,
+      side: 'long',
+      entryBar: 0,
+      exitBar: 1,
+      entryPrice: 4.6,
+      exitPrice: 4.6,
+      quantity: 100,
+      pnl: 0,
+      open: false,
+    }
+    const { rows } = exitTrial([t], b, pct(5), pct(5), { tick: 0.01 })
+    expect(rows[0]).toMatchObject({ outcome: 'stop', fill: 4.37, test: -23 })
+  })
+})
+
+describe('开盘就越过止盈或止损：按开盘价成交（开盘价先于高低价，不是缺陷）', () => {
+  const up = bars([
+    [100, 100, 100],
+    [106, 108, 94],
+    [100, 100, 100],
+  ])
+  const t = long({ entryBar: 0, exitBar: 2, exitPrice: 100, quantity: 1, pnl: 0 })
+  it('开盘 106 已越过止盈 105：按开盘 +6，哪怕同一根最低 94 也碰到止损 95', () => {
+    expect(exitTrial([t], up, pct(5), pct(5)).rows[0]).toMatchObject({ outcome: 'target', fill: 106, test: 6 })
+  })
+  it('开盘 94 已越过止损：按开盘 -6', () => {
+    const down = bars([
+      [100, 100, 100],
+      [94, 108, 94],
+      [100, 100, 100],
+    ])
+    expect(exitTrial([t], down, pct(5), pct(5)).rows[0]).toMatchObject({ outcome: 'stop', fill: 94, test: -6 })
+  })
+})
+
+describe('随机加减仓', () => {
+  const rand = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647
+  const world = (seed: number) => {
+    const next = rand(seed)
+    let price = 100
+    const rows: [number, number, number][] = []
+    for (let i = 0; i < 300; i += 1) {
+      const open = price
+      price = open * (1 + (next() - 0.5) * 0.05)
+      rows.push([open, Math.max(open, price) * 1.004, Math.min(open, price) * 0.996])
+    }
+    const trades: TrialTrade[] = []
+    const fills: TrialFill[] = []
+    for (let at = 0; at + 14 < 300; at += 15) {
+      const id = trades.length
+      const side = next() > 0.5 ? 'long' : 'short'
+      const [enter, leave] = side === 'long' ? (['buy', 'sell'] as const) : (['sell', 'buy'] as const)
+      let held = 0
+      let buyValue = 0
+      let sellValue = 0
+      let entered = 0
+      const add = (bar: number, role: 'entry' | 'exit', qty: number) => {
+        const price = rows[bar]![0]
+        fills.push(fill(bar, role === 'entry' ? enter : leave, qty, price, role, id))
+        if (role === 'entry') {
+          held += qty
+          buyValue += qty * price
+          entered += qty
+        } else {
+          held -= qty
+          sellValue += qty * price
+        }
+      }
+      add(at, 'entry', 2)
+      if (next() > 0.4) add(at + 2, 'entry', 1 + Math.floor(next() * 3))
+      if (next() > 0.4) add(at + 5, 'exit', 1)
+      if (next() > 0.5) add(at + 7, 'entry', 1)
+      if (next() > 0.5) add(at + 9, 'exit', 1)
+      add(at + 12, 'exit', held)
+      const gross = side === 'long' ? sellValue - buyValue : buyValue - sellValue
+      trades.push({
+        id,
+        side,
+        entryBar: at,
+        exitBar: at + 12,
+        entryPrice: buyValue / entered,
+        exitPrice: sellValue / entered,
+        quantity: entered,
+        pnl: gross - 0.3,
+        open: false,
+      })
+    }
+    return { b: bars(rows), trades, fills }
+  }
+
+  it('止损止盈都关或放到最松：逐笔等于报告', () => {
+    for (const seed of [2, 9, 31]) {
+      const { b, trades, fills } = world(seed)
+      for (const [stop, target] of [
+        [OFF, OFF],
+        [pct(1e6), pct(1e6)],
+        [money(1e12), money(1e12)],
+      ] as const) {
+        const { rows } = exitTrial(trades, b, stop, target, { fills, tick: 0.01 })
+        expect(rows).toHaveLength(trades.length)
+        for (const row of rows) {
+          expect(row.outcome).toBe('kept')
+          expect(row.test).toBeCloseTo(trades[row.index]!.pnl, 9)
+        }
+      }
+    }
+  })
+
+  it('任一时刻不使用之后的成交：改掉触发那根之后的成交和 K 线，触发那根、价格、试算盈亏不变', () => {
+    let checked = 0
+    for (const seed of [4, 11, 23]) {
+      const { b, trades, fills } = world(seed)
+      const base = exitTrial(trades, b, pct(2), pct(3), { fills })
+      for (const row of base.rows) {
+        if (row.outcome === 'kept') continue
+        const trade = trades[row.index]!
+        const shift = (f: TrialFill) =>
+          f.trade === trade.id && f.bar > row.exitBar ? { ...f, price: f.price * 1.1, qty: f.qty } : f
+        const moved = fills.map(shift)
+        // 触发之后的 K 线也改掉
+        const open = Array.from(b.open, (v, i) => (i > row.exitBar ? v * 1.2 : v))
+        const high = Array.from(b.high, (v, i) => (i > row.exitBar ? v * 1.2 : v))
+        const low = Array.from(b.low, (v, i) => (i > row.exitBar ? v * 1.2 : v))
+        // 保持费用不变：被改的成交让毛利变了，净盈亏跟着调，费用仍是 0.3
+        const gross = (fs: TrialFill[], side: 'long' | 'short') => {
+          const mine = fs.filter((f) => f.trade === trade.id)
+          const value = (role: string) => mine.filter((f) => f.role === role).reduce((a, f) => a + f.qty * f.price, 0)
+          return side === 'long' ? value('exit') - value('entry') : value('entry') - value('exit')
+        }
+        const moved1 = { ...trade, pnl: gross(moved, trade.side) - 0.3 }
+        const after = exitTrial([moved1], { open, high, low }, pct(2), pct(3), { fills: moved })
+        const row2 = after.rows[0]!
+        expect(row2).toMatchObject({ outcome: row.outcome, exitBar: row.exitBar, fill: row.fill })
+        expect(row2.test).toBeCloseTo(row.test, 9)
+        checked += 1
+      }
+    }
+    expect(checked).toBeGreaterThan(5)
+  })
+})

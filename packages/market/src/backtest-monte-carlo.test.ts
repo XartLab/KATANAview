@@ -7,8 +7,11 @@ import {
   mcPool,
   mcQuantile,
   mcRun,
+  mcShares,
   mcSlice,
+  mcSliceSize,
   mcSlices,
+  MC_DRAWS,
   sequenceStat,
   type McTrade,
 } from './backtest-monte-carlo.ts'
@@ -56,10 +59,10 @@ describe('mcRun', () => {
   })
 
   it('分片算和一口气算逐位相同（界面分片让出主线程）', () => {
-    const parts = Array.from({ length: mcSlices(1000) }, (_, index) => mcSlice(pool, base, index))
+    const parts = Array.from({ length: mcSlices(1000, base.trades) }, (_, index) => mcSlice(pool, base, index))
     expect(parts).toHaveLength(20)
     expect([...mcMerge(parts)]).toEqual([...mcRun(pool, base)])
-    expect(mcSlices(1001)).toBe(21)
+    expect(mcSlices(1001, 10)).toBe(21)
     expect(mcSlice(pool, { ...base, simulations: 1001 }, 20)).toHaveLength(1)
   })
 
@@ -108,4 +111,72 @@ describe('曲线', () => {
     expect(mcQuantile(sorted, 0.5)).toBe(0)
   })
   it('空给空', () => expect(mcCurve(new Float64Array())).toEqual([]))
+})
+
+describe('低于、等于、高于分开算（并列值不能当成分位）', () => {
+  it('池 [-1, 1] 抽 2 笔：合计只有 -2、0、2，默认种子 1000 次里 0 占大头', () => {
+    const sorted = mcRun([-1, 1], { simulations: 1000, trades: 2, seed: MC_SEED, statistic: 'profit' })
+    const shares = mcShares(sorted, 0)
+    expect(shares.below + shares.equal + shares.above).toBeCloseTo(1, 12)
+    expect(shares.equal).toBeGreaterThan(0.4)
+    expect(shares.below).toBeLessThan(0.35)
+    expect(shares.above).toBeLessThan(0.35)
+    // 分位法会说「50% 的模拟低于 0」，真实比例是 below
+    expect(mcQuantile(sorted, 0.5)).toBe(0)
+    expect(shares.below).not.toBeCloseTo(0.5, 1)
+  })
+  it('手算：[1,2,2,3,5] 对 2 → 低于 1/5、等于 2/5、高于 2/5', () => {
+    expect(mcShares(Float64Array.of(1, 2, 2, 3, 5), 2)).toEqual({ below: 0.2, equal: 0.4, above: 0.4 })
+  })
+  it('空给全 0；全相等全在 equal', () => {
+    expect(mcShares(new Float64Array(), 1)).toEqual({ below: 0, equal: 0, above: 0 })
+    expect(mcShares(Float64Array.of(4, 4, 4), 4)).toEqual({ below: 0, equal: 1, above: 0 })
+  })
+  it('随机：三份之和为 1，和直接数一致', () => {
+    const next = (
+      (seed) => () =>
+        (seed = (seed * 48271) % 2147483647) / 2147483647
+    )(5)
+    for (let round = 0; round < 20; round += 1) {
+      const values = Float64Array.from(
+        { length: 1 + Math.floor(next() * 200) },
+        () => Math.floor(next() * 7) - 3,
+      ).sort()
+      const probe = Math.floor(next() * 9) - 4
+      const shares = mcShares(values, probe)
+      expect(shares.below).toBeCloseTo(values.filter((v) => v < probe).length / values.length, 12)
+      expect(shares.equal).toBeCloseTo(values.filter((v) => v === probe).length / values.length, 12)
+      expect(shares.below + shares.equal + shares.above).toBeCloseTo(1, 12)
+    }
+  })
+})
+
+describe('一片的计算量有上限（主线程一次占用不能长）', () => {
+  it('笔数少时一片 50 次；笔数多时一片少于 50 次，每片抽样总数不超过 MC_DRAWS', () => {
+    expect(mcSliceSize(26)).toBe(50)
+    expect(mcSliceSize(100_000)).toBe(1)
+    for (const trades of [1, 10, 999, 1000, 5000, 20_000, 100_000, 3_000_000]) {
+      const size = mcSliceSize(trades)
+      expect(size).toBeGreaterThanOrEqual(1)
+      expect(size).toBeLessThanOrEqual(50)
+      if (size > 1) expect(size * trades).toBeLessThanOrEqual(MC_DRAWS)
+    }
+  })
+  it('换了分片大小，分片算和一口气算仍逐位相同', () => {
+    const pool = Array.from({ length: 300 }, (_, i) => ((i * 37) % 23) - 11)
+    const base = { simulations: 130, trades: 4000, seed: MC_SEED, statistic: 'drawdown' as const }
+    expect(mcSliceSize(4000)).toBeLessThan(50)
+    const parts = Array.from({ length: mcSlices(base.simulations, base.trades) }, (_, i) => mcSlice(pool, base, i))
+    expect(parts.reduce((n, part) => n + part.length, 0)).toBe(130)
+    expect(Array.from(mcMerge(parts))).toEqual(Array.from(mcRun(pool, base)))
+  })
+  it('10 万笔、一片只算 1 次：单片不到 50ms', () => {
+    const pool = Array.from({ length: 1000 }, (_, i) => ((i * 7919) % 201) - 100)
+    const base = { simulations: 1000, trades: 100_000, seed: MC_SEED, statistic: 'drawdown' as const }
+    mcSlice(pool, base, 0)
+    const started = performance.now()
+    const slice = mcSlice(pool, base, 1)
+    expect(slice).toHaveLength(1)
+    expect(performance.now() - started).toBeLessThan(50)
+  })
 })

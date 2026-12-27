@@ -129,16 +129,15 @@ msgstr "{0} 至 {1} · 期间持仓 {2} 笔"
 msgid "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 msgstr "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 
+#. placeholder {0}: signed(value)
+#: src/panels/backtest/LuckView.tsx
+msgid "{0}：{below} 的模拟低于它，{equal} 等于，{above} 高于"
+msgstr "{0}：{below} 的模拟低于它，{equal} 等于，{above} 高于"
+
 #. placeholder {0}: label(days)
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "{0}（超过 {limit} 根）"
 msgstr "{0}（超过 {limit} 根）"
-
-#. placeholder {0}: sim.curve[index]!.percent
-#. placeholder {1}: signed(sim.curve[index]!.value)
-#: src/panels/backtest/LuckView.tsx
-msgid "{0}% 的模拟低于 {1}"
-msgstr "{0}% 的模拟低于 {1}"
 
 #. placeholder {0}: fees.commissionRate * 100
 #. placeholder {1}: fees.commissionMin
@@ -528,8 +527,8 @@ msgstr "估算 · 正在重算"
 
 #. placeholder {0}: trial.untested
 #: src/panels/backtest/ExitTrialView.tsx
-msgid "估算：只用持仓期间每根 K 线的开高低；同一根里止损止盈都碰到按先止损；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 {0} 笔不测。"
-msgstr "估算：只用持仓期间每根 K 线的开高低；同一根里止损止盈都碰到按先止损；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 {0} 笔不测。"
+msgid "估算：只用持仓期间每根 K 线的开高低，分批买卖按当时的持仓和均价算；同一根里止损止盈都碰到按先止损，但开盘价先于高低价，开盘已越过止盈或止损就按开盘价成交；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 {0} 笔不测。"
+msgstr "估算：只用持仓期间每根 K 线的开高低，分批买卖按当时的持仓和均价算；同一根里止损止盈都碰到按先止损，但开盘价先于高低价，开盘已越过止盈或止损就按开盘价成交；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 {0} 笔不测。"
 
 #: src/panels/backtest/CostHead.tsx
 msgctxt "tooltip"
@@ -1980,10 +1979,12 @@ msgstr "模拟次数"
 msgid "横轴"
 msgstr "横轴"
 
-#. placeholder {0}: sim.pool
+#. placeholder {0}: shown.pool.length
+#. placeholder {1}: shown.trades
+#. placeholder {2}: shown.simulations
 #: src/panels/backtest/LuckView.tsx
-msgid "横轴：低于纵轴值的模拟占几成。有放回抽样，{0} 笔里每次抽 {drawn} 笔，共 {simulations} 次。"
-msgstr "横轴：低于纵轴值的模拟占几成。有放回抽样，{0} 笔里每次抽 {drawn} 笔，共 {simulations} 次。"
+msgid "横轴：模拟结果从小到大排到第几成。有放回抽样，{0} 笔里每次抽 {1} 笔，共 {2} 次。结果有并列时，读数里低于、等于、高于分开算。"
+msgstr "横轴：模拟结果从小到大排到第几成。有放回抽样，{0} 笔里每次抽 {1} 笔，共 {2} 次。结果有并列时，读数里低于、等于、高于分开算。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "次数 / 金额"

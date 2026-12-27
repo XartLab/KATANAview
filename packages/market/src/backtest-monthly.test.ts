@@ -42,3 +42,41 @@ describe('monthlyReturns 手算', () => {
     expect(monthlyReturns([at('2026-03-01')], [5], 0, utc).rows[0]!.months[2]).toBe(0)
   })
 })
+
+describe('舍入照 pandas：四舍六入五成双，保留一位', () => {
+  const one = (start: number, end: number) => monthlyReturns([at('2026-03-31')], [end], start, utc).rows[0]!.months[2]
+  it('10000 到 10625 是 6.25%，成双得 6.2（不是 6.3）', () => expect(one(10000, 10625)).toBe(6.2))
+  it('31.25% 得 31.2，43.75% 得 43.8（这些比例二进制里正好是一半）', () => {
+    expect(one(10000, 13125)).toBe(31.2)
+    expect(one(10000, 14375)).toBe(43.8)
+  })
+  it('负数同理：-6.25% 得 -6.2，-43.75% 得 -43.8', () => {
+    expect(one(10000, 9375)).toBe(-6.2)
+    expect(one(10000, 5625)).toBe(-43.8)
+  })
+  it('不是恰好一半的照常四舍五入', () => {
+    expect(one(10000, 10631)).toBe(6.3)
+    expect(one(10000, 10624)).toBe(6.2)
+  })
+})
+
+describe('回测区间之外的月份是 null（界面留空，不写 0.0）', () => {
+  it('第一个月之前、最后一个月之后全是 null，区间内没有数据的中间月也是 null', () => {
+    const table = monthlyReturns([at('2026-03-10'), at('2026-05-10')], [105, 110], 100, utc)
+    const months = table.rows[0]!.months
+    expect(months.map((m) => m === null)).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ])
+  })
+})

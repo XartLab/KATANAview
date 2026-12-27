@@ -52,15 +52,19 @@ export function ExitTrialView({
   const bars = useMemo(() => trialBars(run.request), [run.request])
   const trades = result.trades
   const shown = picked ?? typed
+  const options = useMemo(
+    () => ({ fills: result.fills, tick: Number(run.request?.tickSize) || undefined }),
+    [result.fills, run.request?.tickSize],
+  )
   const trial = useMemo(
-    () => bars && exitTrial(trades, bars, ruleOf(unit, shown.stop), ruleOf(unit, shown.target)),
-    [bars, trades, unit, shown.stop, shown.target],
+    () => bars && exitTrial(trades, bars, ruleOf(unit, shown.stop), ruleOf(unit, shown.target), options),
+    [bars, trades, unit, shown.stop, shown.target, options],
   )
   const summary = useMemo(() => (trial ? trialSummary(trial.rows) : null), [trial])
   const axes = useMemo(() => (bars ? trialAxes(trades, bars, unit) : { stops: [], targets: [] }), [bars, trades, unit])
   const grid = useMemo(
-    () => (bars ? trialGrid(trades, bars, unit, axes.stops, axes.targets) : []),
-    [bars, trades, unit, axes],
+    () => (bars ? trialGrid(trades, bars, unit, axes.stops, axes.targets, options) : []),
+    [bars, trades, unit, axes, options],
   )
   if (!bars || !trial || !summary)
     return <p className="kc-backtest-note">{t`这份回测没有保留 K 线，做不了止损止盈试算。`}</p>
@@ -196,7 +200,7 @@ export function ExitTrialView({
         <b>{headline}</b>
       </p>
       <p className="kc-backtest-note" data-trial="basis">
-        {t`估算：只用持仓期间每根 K 线的开高低；同一根里止损止盈都碰到按先止损；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 ${trial.untested} 笔不测。`}
+        {t`估算：只用持仓期间每根 K 线的开高低，分批买卖按当时的持仓和均价算；同一根里止损止盈都碰到按先止损，但开盘价先于高低价，开盘已越过止盈或止损就按开盘价成交；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 ${trial.untested} 笔不测。`}
       </p>
       <div className="kc-trial-tables">
         <table className="kc-trial-table" data-trial="changed">
