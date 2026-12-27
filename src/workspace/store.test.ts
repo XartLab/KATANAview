@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { MA_CROSS_SCRIPT, TURTLE_SCRIPT } from '../analysis/script/examples'
+import { SCRIPT_REF } from '../analysis/script/definition'
+import { openMenuPanel } from './open-menu-panel'
+import { splitCells, splitLeaves } from './pane/split-tree'
 import { newConnection, newPublicConnection, openSourceIds } from '../connections/connect/connection'
 import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
@@ -212,6 +216,34 @@ describe('控制台状态', () => {
     const { controller: other, workspaceId: otherId } = setup()
     other.setWorkspaceLayout(otherId, { layout: { panels: [{ kind: 'watchlist', group: 'A' }] } })
     expect(other.store.state.workspace.workspaces.find((item) => item.id === otherId)!.autoName).toBeDefined()
+  })
+
+  it('新增策略在原图下打开报告，复用同一份。关后调参不弹，再加才打开', () => {
+    const { controller, workspaceId } = setup()
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const layout = () => controller.activeWorkspace().layout
+    const reports = () => layout().panes.flatMap((pane) => pane.widgets.filter((item) => item.kind === 'backtest'))
+    const add = (script: typeof MA_CROSS_SCRIPT | typeof TURTLE_SCRIPT) =>
+      controller.panelAction(chart, { type: 'addLayer', ref: SCRIPT_REF, script: JSON.stringify(script) })
+    const first = add(MA_CROSS_SCRIPT)
+    if (!first.ok || !first.id) throw new Error('没有添加策略')
+    const pane = layout().panes.find((item) => item.widgets.some((widget) => widget.kind === 'backtest'))!
+    const cells = splitCells(layout().tree)
+    const ids = splitLeaves(layout().tree)
+    const top = cells[ids.indexOf('p1')]
+    const bottom = cells[ids.indexOf(pane.id)]
+    expect(bottom.x).toBe(top.x)
+    expect(bottom.width).toBe(top.width)
+    expect(bottom.y).toBeCloseTo(top.y + top.height)
+    expect(bottom.height / (top.height + bottom.height)).toBeCloseTo(0.4)
+    expect(openMenuPanel(controller, workspaceId, 'p2', 'backtest')).toBe(pane.widgets[0].id)
+    expect(reports()).toHaveLength(1)
+    controller.closeWidgetTab(workspaceId, pane.id, 0)
+    expect(controller.panelAction(chart, { type: 'layer', id: first.id, params: { fast: 4 } }).ok).toBe(true)
+    expect(reports()).toHaveLength(0)
+    add(TURTLE_SCRIPT)
+    expect(reports()).toHaveLength(1)
+    expect(splitLeaves(layout().tree)).toEqual(ids)
   })
 
   it('新建面板、改设置，存档可往返解码', () => {

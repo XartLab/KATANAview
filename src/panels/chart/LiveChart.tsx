@@ -59,7 +59,7 @@ import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from '
 import { timeFormatOptions } from './appearance/time-axis'
 import type { ChartStatus } from './trade/trade-feed'
 import { StrategyOverlays } from './indicators/StrategyOverlays'
-import { StrategyTradeView } from './indicators/StrategyTradeView'
+import { StrategyFills } from './indicators/StrategyFills'
 import { TradeOverlay } from './trade/TradeOverlay'
 import { NewsMarks } from './news/NewsMarks'
 import { TradePlus } from './trade/TradePlus'
@@ -659,7 +659,7 @@ export function LiveChart({
       <TradeOverlay api={api} ctx={ctx} symbol={symbol} legend={legend} />
       <NewsMarks api={api} ctx={ctx} symbol={symbol} replay={replay} />
       {readyConnect === connect && <StrategyOverlays api={api} ctx={ctx} symbol={symbol} grid={grid} />}
-      <StrategyTradeView api={api} ctx={ctx} replay={replay} />
+      <StrategyFills api={api} ctx={ctx} replay={replay} />
       <TradePlus api={api} ctx={ctx} />
     </>
   )

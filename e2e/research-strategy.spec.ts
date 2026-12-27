@@ -181,12 +181,7 @@ test('research-strategy-report', async ({ page }) => {
   const list = report.getByRole('grid', { name: '交易列表' })
   await expect(list).toHaveAttribute('aria-rowcount', String(want.entries.length + 1))
 
-  // 默认只看价格，切到买卖标记后，买入箭头打在成交那一根的低点下方。
-  const chart = page.locator('#pane')
-  const display = chart.getByRole('button', { name: '交易显示' })
-  await display.click()
-  await expect(page.getByRole('menuitemradio', { name: '只看价格' })).toBeChecked()
-  await page.getByRole('menuitemradio', { name: '买卖标记' }).click()
+  // 加策略后，成交箭头直接出现在进场柱低点下方。
   expect(want.marked, `可见范围里要有一笔进场：${JSON.stringify(want)}`).not.toBeNull()
   await expect
     .poll(async () => buyPixels(page, (await expected(page)).marked!), { timeout: 20_000 })

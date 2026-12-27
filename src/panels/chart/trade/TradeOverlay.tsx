@@ -142,11 +142,10 @@ export function TradeOverlay({
   const bracketAccounts = new Set(
     accounts.filter((account) => host.execution.canAttachBrackets(account)).map((account) => account.id),
   )
-  const view = settings.strategyTradeView ?? 'price'
   const focusedTrip = useFocusedTrip(chartId)
   const focus =
     focusedTrip?.symbol === symbol && focusedTrip.reviewKey === instance?.reviewKey ? focusedTrip.trip : null
-  const showFills = settings.showExecutions !== false && (view !== 'price' || focus !== null)
+  const showFills = settings.showExecutions !== false
   const labels = settings.showExecutionLabels !== false
   const accountPlan =
     managed || scope
@@ -277,19 +276,12 @@ export function TradeOverlay({
     : showFills && scope
       ? (host.ledger.queryAll({ kind: 'trips', instrument: symbol, account: scope.accountId }) as Trip[])
       : []
-  const markers =
-    view !== 'markers'
-      ? []
-      : idle
-        ? idle.markers
-        : showFills
-          ? planFillMarkers(trades, symbol, places.qty, labels, tripList)
-          : []
+  const markers = idle ? idle.markers : showFills ? planFillMarkers(trades, symbol, places.qty, labels, tripList) : []
   // 日志和实例共用聚焦。切换实例或撤掉成交筛选后，同一品种也不再沿用旧焦点。
   useEffect(() => {
     if (focusedTrip && !focus) clearFocusedTrip(chartId, focusedTrip)
   }, [chartId, focusedTrip, focus])
-  const visibleTrips = view === 'links' || view === 'markers' ? tripList : tripList.filter((trip) => trip.id === focus)
+  const visibleTrips = tripList.filter((trip) => trip.id === focus)
   const links = planTradeLinks(visibleTrips, symbol, { trip: focus, spec: instrumentSpec, qtyPlaces: places.qty })
   // 同一张委托的几笔成交并成一个箭头（id 是第一笔的）：后面的笔成交了，数量与均价变，文字要跟着换，所以签名里带上它们
   const markerSignature = markers

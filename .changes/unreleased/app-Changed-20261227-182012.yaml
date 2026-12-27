@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Adding a chart strategy now opens its backtest below the chart. Hover over a fill arrow for price, quantity and P&L. Moving average crosses show a two-color ribbon, and reported stop and target triggers span the holding period.
+time: 2026-12-27T18:20:12.8643049+08:00

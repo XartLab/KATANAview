@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartApi, SeriesMarker, TradeLink } from '@katanaview/chart'
+import type { SeriesMarker, TradeLink } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
-import { parseScript, SCRIPT_REF, signalName, type ScriptDefinition } from '../../../analysis/script/definition'
+import { parseScript, SCRIPT_REF, type ScriptDefinition } from '../../../analysis/script/definition'
 import { declaresStrategy } from '../../../analysis/pine/declaration'
 import type { BacktestResult, BacktestTrade } from '../../../connections/sources/research'
 import { parseFrame } from '@katanaview/market/frames'
@@ -76,60 +76,33 @@ export function publishWaiting(items: readonly Waiting[], slot: string, error: s
 /** 一份结果的成交 → 序列标记（id 是 `strategy:<图层>:<第几笔成交>`）。 */
 export function strategyMarkers(
   layerId: string,
-  definition: { title: string; strategy: { signals: readonly string[] } },
-  result: BacktestResult,
-  colors: { buy: string; sell: string },
-  words: { buy: string; sell: string; exit: string },
+  fills: BacktestResult['fills'],
+  trades: readonly BacktestTrade[],
+  colors: { up: string; down: string },
+  until = Number.POSITIVE_INFINITY,
 ): SeriesMarker[] {
-  return result.fills.map((fill, index) => {
-    const trade = result.trades[fill.trade]
-    const buy = fill.side === 'buy'
-    // 进场写进场的信号名；出场写平这笔的信号名，反手或全平写「平仓」。
-    const signal =
-      fill.role === 'entry'
-        ? signalName(definition.strategy, trade?.signal ?? 0)
-        : trade && trade.exitSignal !== null
-          ? signalName(definition.strategy, trade.exitSignal)
-          : words.exit
-    return {
+  const markers: SeriesMarker[] = []
+  for (const [index, fill] of fills.entries()) {
+    if (fill.time > until) continue
+    const trade = trades[fill.trade]
+    const entry = fill.role === 'entry'
+    const direction = entry ? (fill.side === 'buy' ? t`开多` : t`开空`) : fill.side === 'sell' ? t`平多` : t`平空`
+    const pnl = trade
+      ? `${trade.open ? t`浮动盈亏` : t`净盈亏`} ${trade.pnl > 0 ? '+' : ''}${Number(trade.pnl.toPrecision(7))}`
+      : t`缺少盈亏`
+    markers.push({
       id: `strategy:${layerId}:${index}`,
       time: fill.time,
-      position: buy ? 'belowBar' : 'aboveBar',
-      shape: buy ? 'arrowUp' : 'arrowDown',
-      color: buy ? colors.buy : colors.sell,
-      text: signal,
-      tooltip: `${definition.title} · ${signal} · ${buy ? words.buy : words.sell} ${fill.qty} @ ${fill.price}`,
-    }
-  })
-}
-
-// 图上的成交标记有两路来源（本机服务跑的脚本策略、Worker 里跑的 Pine 策略），引擎的 setSeriesMarkers 是整份替换：
-// 各路把自己的标记交到这里，合起来一次设。
-const owned = new WeakMap<ChartApi, Map<string, SeriesMarker[]>>()
-const visible = new WeakSet<ChartApi>()
-/** 画到哪一刻为止：回放时图只走到一半，后面的成交不能提前露出来。 */
-const edges = new WeakMap<ChartApi, number>()
-export function setStrategyMarkers(api: ChartApi, owner: 'script' | 'pine', markers: SeriesMarker[]) {
-  const map = owned.get(api) ?? new Map<string, SeriesMarker[]>()
-  owned.set(api, map)
-  map.set(owner, markers)
-  if (visible.has(api)) drawStrategyMarkers(api)
-}
-
-function drawStrategyMarkers(api: ChartApi) {
-  const edge = edges.get(api) ?? Number.POSITIVE_INFINITY
-  api.setSeriesMarkers([...(owned.get(api)?.values() ?? [])].flat().filter((marker) => marker.time <= edge))
-}
-
-// 切换视图不触发重算。两路异步结果继续更新缓存，只有标记视图写入图表。
-export function showStrategyMarkers(api: ChartApi, edge = Number.POSITIVE_INFINITY) {
-  visible.add(api)
-  edges.set(api, edge)
-  drawStrategyMarkers(api)
-  return () => {
-    visible.delete(api)
-    api.setSeriesMarkers([])
+      position: entry ? 'belowBar' : 'aboveBar',
+      shape: entry ? 'arrowUp' : 'arrowDown',
+      color: entry ? colors.up : colors.down,
+      compact: true,
+      hollow: true,
+      size: 1.25,
+      tooltip: `${direction}  ${Number(fill.qty.toPrecision(8))} @ ${fill.price}  ·  ${pnl}`,
+    })
   }
+  return markers
 }
 
 export function strategyTradeSelection(
@@ -220,30 +193,23 @@ export function tradesUntil(
 export function strategyTradeLinks(
   trades: readonly BacktestTrade[],
   selected: number | null,
-  view: 'price' | 'links',
   edge = Number.POSITIVE_INFINITY,
 ): TradeLink[] {
-  const chosen = selected === null ? undefined : trades[selected]
-  if (view === 'price' && !chosen) return []
-  const links: TradeLink[] = []
-  for (const trade of view === 'price' && chosen ? [chosen] : trades) {
-    if (trade.open || trade.exitTime === null || trade.exitPrice === null || trade.exitTime > edge) continue
-    const link: TradeLink = {
+  const trade = selected === null ? undefined : trades[selected]
+  if (!trade || trade.open || trade.exitTime === null || trade.exitPrice === null || trade.exitTime > edge) return []
+  return [
+    {
       id: `strategy:${trade.id}`,
       fromTime: trade.entryTime,
       fromPrice: trade.entryPrice,
       toTime: trade.exitTime,
       toPrice: trade.exitPrice,
       profit: trade.pnl >= 0,
-    }
-    if (trade === chosen) {
-      link.focus = {
+      focus: {
         title: trade.side === 'long' ? t`多` : t`空`,
         body: trade.pnl.toLocaleString('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 6 }),
         exit: trade.side === 'long' ? 'sell' : 'buy',
-      }
-    }
-    links.push(link)
-  }
-  return links
+      },
+    },
+  ]
 }

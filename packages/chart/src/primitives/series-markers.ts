@@ -63,6 +63,8 @@ const same = (a: SeriesMarker, b: SeriesMarker) =>
   a.color === b.color &&
   a.price === b.price &&
   a.size === b.size &&
+  a.compact === b.compact &&
+  a.hollow === b.hollow &&
   a.text === b.text &&
   a.tooltip === b.tooltip
 
@@ -87,18 +89,33 @@ export function seriesMarkersPrimitive() {
     const after = scope.bars[scope.visible.to + 2]
     const start = lowerBound(markers, first.time)
     const end = after === undefined ? markers.length : lowerBound(markers, after.time)
+    let aboveEnd = -Infinity
+    let belowEnd = -Infinity
     for (let at = start; at < end; at++) {
       const marker = markers[at]
       const index = barOf(scope.bars, marker.time)
       if (index < 0 || index < scope.visible.from - 1 || index > scope.visible.to + 1) continue
       const bar = scope.bars[index]
+      const length = BASE * (marker.size ?? 1)
+      const half = length / 2
+      const cx = scope.x(index)
+      if (marker.compact) {
+        // 同侧留半个箭头的间隔。只合并绘制与命中，缩放后从完整成交重新排。
+        if (marker.position === 'aboveBar') {
+          if (cx - half < aboveEnd) continue
+          aboveEnd = cx + length
+        } else if (marker.position === 'belowBar') {
+          if (cx - half < belowEnd) continue
+          belowEnd = cx + length
+        }
+      }
       const side =
         marker.position === 'aboveBar' || marker.position === 'atPriceTop'
           ? -1
           : marker.position === 'belowBar' || marker.position === 'atPriceBottom'
             ? 1
             : 0
-      const anchor =
+      let anchor =
         marker.position === 'aboveBar'
           ? bar.high
           : marker.position === 'belowBar'
@@ -109,11 +126,26 @@ export function seriesMarkersPrimitive() {
       // 叠放按「这一根、位置」分，atPrice 的再按价分：远离高低点的 atPrice 不被 aboveBar 的叠放推开。
       const key = `${index}:${marker.position}${marker.position.startsWith('atPrice') ? `:${marker.price}` : ''}`
       const used = stacks.get(key) ?? 0
-      const length = BASE * (marker.size ?? 1)
-      const half = length / 2
-      const cx = scope.x(index)
+      // 缩小时箭头会跨到邻柱，按覆盖范围内的高低点避让。
+      if (marker.position === 'aboveBar' || marker.position === 'belowBar') {
+        const reach = Math.floor(half / scope.barSpacing + 0.5)
+        const last = Math.min(scope.bars.length - 1, index + reach)
+        for (let i = Math.max(0, index - reach); i <= last; i++) {
+          anchor = side < 0 ? Math.max(anchor, bars[i].high) : Math.min(anchor, bars[i].low)
+        }
+      }
       const base = scope.y(anchor) + side * (side === 0 ? 0 : GAP + used)
       const cy = base + side * half
+      const legend = scope.legend
+      if (
+        marker.compact &&
+        legend &&
+        cx + half >= legend.left &&
+        cx - half <= legend.right &&
+        cy + half >= legend.top &&
+        cy - half <= legend.bottom
+      )
+        continue
       const r = half * dpr
       const x = cx * dpr
       const y = cy * dpr
@@ -147,7 +179,12 @@ export function seriesMarkersPrimitive() {
           break
       }
       ctx.closePath()
-      ctx.fill()
+      if (marker.hollow) {
+        ctx.strokeStyle = marker.color
+        ctx.lineWidth = Math.max(1, Math.round(dpr * 1.5))
+        ctx.lineJoin = 'round'
+        ctx.stroke()
+      } else ctx.fill()
       const box = { left: cx - half, right: cx + half, top: cy - half, bottom: cy + half }
       let extent = length
       if (marker.text) {
@@ -217,7 +254,7 @@ export function seriesMarkersPrimitive() {
       const item =
         hovered === null ? undefined : placed.find((one) => `${SERIES_MARK_PREFIX}${one.marker.id}` === hovered)
       const text = item?.marker.tooltip ?? item?.marker.text
-      if (item && text) drawTip(scope, item.box, text)
+      if (item && text) drawTip(scope, item.box, text, item.marker.compact)
     },
   }
   return {
@@ -226,7 +263,7 @@ export function seriesMarkersPrimitive() {
     /** 整份替换；内容没变就不重画。 */
     set(next: readonly SeriesMarker[]) {
       const cleaned = clean(next)
-      const sorted = [...cleaned].sort((a, b) => a.time - b.time)
+      const sorted = cleaned.sort((a, b) => a.time - b.time)
       if (sorted.length === markers.length && sorted.every((item, k) => same(item, markers[k]))) return
       // 按时间排好（稳定排序：同一时间保持给的先后）。
       markers = sorted

@@ -89,6 +89,8 @@ export function ChartHover({
     const x = event.clientX - chartBox.left
     const y = event.clientY - chartBox.top
     if (api.regionAt(x, y).kind !== 'plot') return null
+    // 成交箭头有自己的悬停牌，不能再叠一张均线读数卡。
+    if (api.hitAt(x, y)?.startsWith('mark:series:')) return null
     const pane = panes.find((item) => !item.collapsed && y >= item.top && y < item.top + item.height)
     if (!pane) return null
     const index = Math.round(api.coordinateToLogical(x))

@@ -320,6 +320,10 @@ export type SeriesMarker = {
   color: string
   price?: number
   size?: number
+  /** 密集的柱上、柱下标记按同侧间距合并显示，保留原始标记供查询。 */
+  compact?: boolean
+  /** 只描轮廓，区分回测成交和实心的账户成交。 */
+  hollow?: boolean
   text?: string
   tooltip?: string
 }

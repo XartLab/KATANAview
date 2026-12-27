@@ -1836,8 +1836,6 @@ msgstr "Or drop a file here"
 msgid "也可以直接在图上打字搜索。"
 msgstr "You can also type on the chart to search."
 
-#: src/panels/chart/indicators/PineStrategyOverlay.tsx
-#: src/panels/chart/indicators/StrategyOverlay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 #: src/panels/chart/trade/trade-qty.ts
 msgid "买"
@@ -1885,10 +1883,6 @@ msgstr "Up/Down"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cluster-search.input.minDelta"
 msgstr "|Delta| at least (0 = off)"
-
-#: src/panels/chart/spec.tsx
-msgid "买卖标记"
-msgstr "Buy and sell markers"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -1963,10 +1957,6 @@ msgstr "Session breaks"
 #: src/panels/chart/symbol-info.ts
 msgid "交易时段"
 msgstr "Session"
-
-#: src/panels/chart/spec.tsx
-msgid "交易显示"
-msgstr "Trade display"
 
 #: src/panels/chart/spec.tsx
 msgid "交易面板"
@@ -3318,6 +3308,10 @@ msgstr "Write a note"
 msgid "study.net-volume.title"
 msgstr "Net Volume"
 
+#: src/panels/chart/indicators/strategy-overlay.ts
+msgid "净盈亏"
+msgstr "Net P&L"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cluster-search.input.rowTicks"
@@ -3874,8 +3868,6 @@ msgstr "Trade replay"
 msgid "study.absorption.input.dominance"
 msgstr "One-sided share (|Delta| / volume)"
 
-#: src/panels/chart/indicators/PineStrategyOverlay.tsx
-#: src/panels/chart/indicators/StrategyOverlay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 #: src/panels/chart/trade/trade-qty.ts
 msgid "卖"
@@ -4157,10 +4149,6 @@ msgstr "Only the last periods (0 = all)"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.adaptive-big-trades.input.side.option.buy"
 msgstr "Buys only"
-
-#: src/panels/chart/spec.tsx
-msgid "只看价格"
-msgstr "Price only"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -5234,7 +5222,7 @@ msgstr "MA Cross"
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "均线交叉（策略）"
-msgstr ""
+msgstr "Moving average cross (strategy)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -6250,8 +6238,6 @@ msgid "平   {0}   @ {1}"
 msgstr "Exit   {0}   @ {1}"
 
 #: src/panels/chart/alerts/watch-lines.ts
-#: src/panels/chart/indicators/PineStrategyOverlay.tsx
-#: src/panels/chart/indicators/StrategyOverlay.tsx
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-menu.ts
 msgid "平仓"
@@ -6300,6 +6286,7 @@ msgstr "Average high-low (ticks)"
 msgid "平均高低跳数"
 msgstr "Average high-low ticks"
 
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "平多"
 msgstr "Close long"
@@ -6387,6 +6374,7 @@ msgstr "Smoothing length"
 msgid "平移"
 msgstr "Scroll"
 
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "平空"
 msgstr "Close short"
@@ -6495,6 +6483,7 @@ msgid "开仓/平仓盈亏"
 msgstr "Open/closed P&L"
 
 #: src/panels/chart/alerts/watch-lines.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开多"
@@ -6513,10 +6502,6 @@ msgstr "Start (hour)"
 #: src/panels/chart/hud/status-line.ts
 msgid "开市状态"
 msgstr "Market status"
-
-#: src/panels/chart/spec.tsx
-msgid "开平连线"
-msgstr "Entry and exit lines"
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
@@ -6553,6 +6538,7 @@ msgid "开着交易面板时显示"
 msgstr "Show when the trading panel is on"
 
 #: src/panels/chart/alerts/watch-lines.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开空"
@@ -6681,7 +6667,7 @@ msgstr "Micro"
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
-msgstr ""
+msgstr "Go long when the fast EMA crosses above the slow EMA. Close on a cross below."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
@@ -7228,10 +7214,6 @@ msgstr "Drag"
 msgid "持仓中"
 msgstr "Open position"
 
-#: src/panels/chart/spec.tsx
-msgid "持仓区间"
-msgstr "Holding periods"
-
 #: src/panels/chart/hud/header-quote.ts
 msgid "持仓量"
 msgstr "Open interest"
@@ -7574,7 +7556,7 @@ msgstr "Close vs open: a bar is up when the close is not below the open; Close v
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
-msgstr ""
+msgstr "Go long on a close above the previous 20-bar high. Exit below the previous 10-bar low."
 
 #: src/panels/chart/symbol-info.ts
 msgid "收盘集合竞价"
@@ -9640,6 +9622,7 @@ msgid "浮动数据窗"
 msgstr "Floating data window"
 
 #: src/panels/chart/indicators/holding-strip.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
 
@@ -9649,7 +9632,7 @@ msgstr "Turtle breakout"
 
 #: src/panels/chart/indicators/ExampleScripts.tsx
 msgid "海龟突破（策略）"
-msgstr ""
+msgstr "Turtle breakout (strategy)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -11105,6 +11088,10 @@ msgstr "Gaps"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.key-levels.input.showGap"
 msgstr "Gaps"
+
+#: src/panels/chart/indicators/strategy-overlay.ts
+msgid "缺少盈亏"
+msgstr "P&L unavailable"
 
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
 #: src/panels/chart/spec.tsx
@@ -12649,11 +12636,6 @@ msgstr "Choose the earliest moment with ticks"
 #: src/panels/chart/ChartBody.tsx
 msgid "选择一个品种开始看图"
 msgstr "Select an instrument to start charting"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "选择交易记录在主图上的显示方式。挂单、仓位和止盈止损线单独设置。"
-msgstr "Choose how to show past trades on the main chart. Pending orders, positions and protective orders have separate controls."
 
 #: src/panels/chart/replay/ReplayDateDialog.tsx
 msgid "选择回放起点"

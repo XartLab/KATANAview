@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartApi } from '@katanaview/chart'
+import type { ChartApi, SeriesMarker } from '@katanaview/chart'
+import { useLingui } from '@lingui/react/macro'
+import { useThemeRevision } from '../../../styles/appearance'
+import { reportState } from '../../kit/order/current-report'
+import { token } from '../appearance/css-token'
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { subscribeScripts } from '../../../analysis/script/study'
 import { currentReplay, replayTime } from '../../../connections/sources/replay'
-import { focusChartTrade, useTradeFocus, useReviewedRuns } from '../../kit/order/trade-focus'
+import { useTradeFocus, useReviewedRuns } from '../../kit/order/trade-focus'
 import type { PanelContext } from '../../kit/types'
 import { barOpenAt } from '../replay/replay'
 import { setChartTradeLinks } from '../trade/trade-links'
-import { drawHoldingStrip } from './holding-strip'
+import { protectionRails, railLayer, type ProtectionRail } from './protection-rails'
 import {
   pineStrategyLayers,
   settledUntil,
-  showStrategyMarkers,
+  strategyMarkers,
   strategyLayers,
   strategyTradeLinks,
   strategyTradeSelection,
@@ -48,30 +52,39 @@ function useChartEdge(api: ChartApi | null, { instance: { config }, settings }: 
   return useMemo(() => (replay ? { time, price } : null), [replay, time, price])
 }
 
-export function StrategyTradeView({ api, ctx, replay }: { api: ChartApi | null; ctx: PanelContext; replay: boolean }) {
+export function StrategyFills({ api, ctx, replay }: { api: ChartApi | null; ctx: PanelContext; replay: boolean }) {
   const { workspaceId, instance, settings } = ctx
-  const view = settings.strategyTradeView ?? 'price'
+  const theme = useThemeRevision()
+  const { i18n } = useLingui()
   const focus = useTradeFocus(workspaceId, instance.id)
   const runs = useReviewedRuns(ctx.workspaceId)
-  const { run, trades, selected = null } = strategyTradeSelection(runs, instance.id, instance.symbol, focus) ?? {}
-
+  const { run, selected = null } = strategyTradeSelection(runs, instance.id, instance.symbol, focus) ?? {}
   const edge = useChartEdge(api, ctx, replay)
-  const until = edge?.time
-
   useEffect(() => {
-    if (api && view === 'markers') return showStrategyMarkers(api, until)
-  }, [api, view, until])
-
-  useEffect(() => {
-    if (!api || run?.status.kind !== 'done' || !trades || view === 'markers') return
-    const shown = tradesUntil(run.status.result, run.times, edge)
-    if (view === 'intervals') {
-      return drawHoldingStrip(api, shown, selected, (index) => focusChartTrade(workspaceId, run, trades[index]), until)
+    if (!api || settings.hideIndicators) return
+    let markers: SeriesMarker[] = []
+    const rails: ProtectionRail[] = []
+    const colors = { up: token('--pnl-up', '#5bd36b'), down: token('--pnl-down', '#ff5a5a') }
+    for (const item of runs) {
+      if (item.chartId !== instance.id || item.status.kind !== 'done' || reportState(item, instance) !== 'current')
+        continue
+      if (!instance.config.layers.some((layer) => layer.id === item.layerId && !layer.hidden)) continue
+      const { result } = item.status
+      const trades = tradesUntil(result, item.times, edge)
+      const fills = strategyMarkers(item.layerId, result.fills, trades, colors, edge?.time)
+      if (!markers.length) markers = fills
+      else for (const marker of fills) markers.push(marker)
+      rails.push(...protectionRails(trades, colors, edge?.time))
+      if (item === run && selected !== null)
+        setChartTradeLinks(api, 'strategy', strategyTradeLinks(trades, selected, edge?.time))
     }
-    const links = strategyTradeLinks(shown, selected, view === 'links' ? 'links' : 'price', until)
-    if (!links.length) return
-    setChartTradeLinks(api, 'strategy', links)
-    return () => setChartTradeLinks(api, 'strategy', [])
-  }, [api, view, run, trades, selected, workspaceId, edge, until])
+    api.setSeriesMarkers(markers)
+    const detach = rails.length ? api.attachPrimitive(railLayer(rails)) : undefined
+    return () => {
+      detach?.()
+      api.setSeriesMarkers([])
+      setChartTradeLinks(api, 'strategy', [])
+    }
+  }, [api, runs, run, selected, instance, edge, settings.hideIndicators, theme, i18n.locale])
   return null
 }

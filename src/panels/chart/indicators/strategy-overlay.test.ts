@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope, SeriesMarker } from '@katanaview/chart'
+import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { BacktestTrade } from '../../../connections/sources/research'
 import { pruneStrategyRuns, publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
+import { protectionRails } from './protection-rails'
+import { ribbonOutput } from './ma-ribbon'
 import {
   intervalCadence,
   publishWaiting,
-  setStrategyMarkers,
-  showStrategyMarkers,
+  strategyMarkers,
   strategyTradeLinks,
   strategyTradeSelection,
   settledUntil,
@@ -85,23 +86,37 @@ describe('策略交易视图', () => {
     expect(strategyTradeSelection([run], 'c', 'A', { ...focus, configKey: 'new' })?.selected).toBe(0)
   })
 
-  it('默认只看价格，异步标记只在标记视图显示，切回来直接恢复两个来源的最新结果', () => {
-    const draw = vi.fn()
-    const api = { setSeriesMarkers: draw } as unknown as ChartApi
-    const marker: SeriesMarker = { id: 's', time: 10, position: 'belowBar', shape: 'arrowUp', color: 'red' }
-    const pine = { ...marker, id: 'p' }
-    setStrategyMarkers(api, 'script', [marker])
-    expect(draw).not.toHaveBeenCalled()
-    const hide = showStrategyMarkers(api)
-    expect(draw).toHaveBeenLastCalledWith([marker])
-    setStrategyMarkers(api, 'pine', [pine])
-    expect(draw).toHaveBeenLastCalledWith([marker, pine])
-    hide()
-    setStrategyMarkers(api, 'script', [])
-    expect(draw).toHaveBeenLastCalledWith([])
-    const stop = showStrategyMarkers(api)
-    expect(draw).toHaveBeenLastCalledWith([pine])
-    stop()
+  it('每笔成交各有一个箭头，做空、同柱分批和未平仓都按开平定位', () => {
+    const fill = {
+      bar: 0,
+      time: 10,
+      side: 'sell' as const,
+      qty: 1,
+      price: 100,
+      commission: 0,
+      trade: 0,
+      role: 'entry' as const,
+    }
+    const fills = [
+      fill,
+      { ...fill, qty: 2, price: 101 },
+      { ...fill, bar: 1, time: 20, role: 'exit' as const, side: 'buy' as const, qty: 3 },
+      { ...fill, trade: 1, time: 20, side: 'buy' as const },
+    ]
+    const marks = strategyMarkers('s', fills, [closed, { ...closed, id: 1, side: 'long', open: true, pnl: 3 }], {
+      up: 'green',
+      down: 'red',
+    })
+    expect(marks.map(({ time, id }) => [time, id])).toEqual(fills.map(({ time }, i) => [time, `strategy:s:${i}`]))
+    expect(marks.map(({ shape, position, text }) => [shape, position, text])).toEqual([
+      ['arrowUp', 'belowBar', undefined],
+      ['arrowUp', 'belowBar', undefined],
+      ['arrowDown', 'aboveBar', undefined],
+      ['arrowUp', 'belowBar', undefined],
+    ])
+    expect(marks[1].tooltip).toContain('2 @ 101')
+    expect(marks[2].tooltip).toContain('-1')
+    expect(marks[3].tooltip).toContain('+3')
   })
 
   it('只看本图本品种已完成的交易，默认跟最近的报告，点选后按策略和开仓时刻核对', () => {
@@ -123,30 +138,10 @@ describe('策略交易视图', () => {
     expect(strategyTradeSelection(runs, 'c', 'A', { ...focus, symbol: 'B' })?.selected).toBeNull()
   })
 
-  it('只给有完整出场的交易连线，允许同柱开平，只有焦点带方向和盈亏', () => {
-    const sameBar = { ...closed, id: 1, exitTime: closed.entryTime, exitBar: 0, pnl: 0 }
-    const links = strategyTradeLinks(
-      [closed, sameBar, { ...closed, open: true }, { ...closed, exitTime: null }, { ...closed, exitPrice: null }],
-      0,
-      'links',
-    )
-    expect(links).toHaveLength(2)
-    expect(links[0]).toMatchObject({
-      fromTime: 10,
-      fromPrice: 100,
-      toTime: 20,
-      toPrice: 101,
-      profit: false,
-      focus: { title: '空', body: '-1', exit: 'buy' },
-    })
-    expect(links[1]).toMatchObject({ fromTime: 10, toTime: 10, profit: true })
-    expect(links[1].focus).toBeUndefined()
-  })
-
-  it('只看价格时选中仅聚焦该笔，清空选择后不留下连线', () => {
+  it('选中仅聚焦该笔，清空选择后不留下连线', () => {
     const trades = [closed, { ...closed, id: 1, entryTime: 12, side: 'long' as const, pnl: 1 }]
-    expect(strategyTradeLinks(trades, null, 'price')).toEqual([])
-    expect(strategyTradeLinks(trades, 1, 'price')).toMatchObject([
+    expect(strategyTradeLinks(trades, null)).toEqual([])
+    expect(strategyTradeLinks(trades, 1)).toMatchObject([
       { fromTime: 12, profit: true, focus: { title: '多', body: '+1', exit: 'sell' } },
     ])
   })
@@ -189,24 +184,24 @@ describe('策略交易视图', () => {
 
 describe('回放时图只走到一半', () => {
   it('后面的成交不画：标记和连线都截到图上最后一根', () => {
-    const draw = vi.fn()
-    const api = { setSeriesMarkers: draw } as unknown as ChartApi
-    const at = (time: number): SeriesMarker => ({
-      id: String(time),
+    const fills = [10, 20, 30].map((time) => ({
+      bar: 0,
       time,
-      position: 'belowBar',
-      shape: 'arrowUp',
-      color: 'red',
-    })
-    setStrategyMarkers(api, 'script', [at(10), at(20), at(30)])
-    const hide = showStrategyMarkers(api, 20)
-    expect(draw.mock.lastCall![0].map((item: { time: number }) => item.time)).toEqual([10, 20])
-    hide()
-    expect(strategyTradeLinks([closed], null, 'links', closed.exitTime! - 1)).toEqual([])
-    expect(strategyTradeLinks([closed], null, 'links', closed.exitTime!)).toHaveLength(1)
+      trade: 0,
+      role: 'entry' as const,
+      side: 'buy' as const,
+      qty: 1,
+      price: 100,
+      commission: 0,
+    }))
+    expect(strategyMarkers('s', fills, [closed], { up: 'green', down: 'red' }, 20).map((item) => item.time)).toEqual([
+      10, 20,
+    ])
+    expect(strategyTradeLinks([closed], 0, closed.exitTime! - 1)).toEqual([])
+    expect(strategyTradeLinks([closed], 0, closed.exitTime!)).toHaveLength(1)
   })
 
-  it('持仓条：还没走到平仓的那笔写持仓中和当时的浮动盈亏，走到了才有平仓价', () => {
+  it('回放在平仓前只显示当时的浮动盈亏，走到了才有平仓价', () => {
     const long: BacktestTrade = {
       ...closed,
       side: 'long',
@@ -261,4 +256,50 @@ describe('回放时图只走到一半', () => {
     // 平时不在回放，原样给。
     expect(tradesUntil(done, [1, 2, 3, 4], null)).toBe(done.trades)
   })
+})
+
+it('保护轨限于实际持仓，跳空用触发价，未触发、未平仓和没有价格的不画', () => {
+  const stop = { ...closed, exitReason: 'stop-loss' as const, exitTrigger: 103, exitIntended: 104 }
+  expect(protectionRails([stop], { up: 'green', down: 'red' }, 9)).toEqual([])
+  expect(
+    protectionRails(
+      [
+        stop,
+        { ...stop, exitReason: 'take-profit', exitTrigger: 97 },
+        { ...stop, exitTrigger: null },
+        { ...stop, open: true },
+        closed,
+      ],
+      { up: 'green', down: 'red' },
+    ),
+  ).toEqual([
+    { from: 10, to: 20, price: 103, color: 'red' },
+    { from: 10, to: 20, price: 97, color: 'green' },
+  ])
+})
+
+it('均线反向时换带色，交点随两线位置变化，断线不产生交点', () => {
+  const plot = { title: '', color: '#ffffff', kind: 'line' as const }
+  const output = ribbonOutput(
+    {
+      plots: [
+        { ...plot, key: 'fast', values: [4, 8, 6, null, 9] },
+        { ...plot, key: 'slow', values: [5, 7, 8, 8, 8] },
+      ],
+      bands: [],
+      levels: [],
+      levelBands: [],
+    },
+    '#ffffff',
+    '#00ff00',
+    '#ff0000',
+  )
+  expect(output.marks?.dots).toMatchObject([
+    { index: 1, price: 6, color: '#00ff00' },
+    { index: 2, price: expect.closeTo(7 + 1 / 3), color: '#ff0000' },
+  ])
+  expect(output.anchors?.map((item) => item.values)).toEqual([
+    [5, 8, 8, null, 9],
+    [4, 7, 6, null, 8],
+  ])
 })

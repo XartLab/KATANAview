@@ -195,3 +195,17 @@ describe('序列标记（#1820）', () => {
     expect(item.markers().map((one) => one.id)).toEqual(['ok'])
   })
 })
+
+it('密集箭头让开邻柱，放大后恢复每次成交的命中', () => {
+  const item = seriesMarkersPrimitive()
+  item.set([marker({ compact: true }), marker({ compact: true, id: 'b', time: 120_000 })])
+  const dense = scope()
+  drawAll(item, { ...dense.scope, barSpacing: 3, x: (index) => 100 + 3 * index })
+  expect(dense.fills()).toBe(1)
+  expect(item.primitive.hitTest!(103, 128)?.id).toBe('mark:series:a')
+  expect(item.primitive.hitTest!(103, 118)).toBeNull()
+  const wide = scope()
+  drawAll(item, wide.scope)
+  expect(wide.fills()).toBe(2)
+  expect(item.primitive.hitTest!(180, 108)?.id).toBe('mark:series:b')
+})
