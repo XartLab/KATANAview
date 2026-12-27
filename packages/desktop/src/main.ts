@@ -77,6 +77,8 @@ let service: ServiceHandle | undefined
 /** 本次启动的服务地址与 token，只在内存里；服务没在跑是 null。 */
 let endpoint: { url: string; token: string } | null = null
 let quitting = false
+/** 面板起的引擎在跑：关最后一个窗口、退出应用前先问。 */
+let engineRunning = false
 /** 系统代理的监视（#1609）：服务启动时取一次交给 init，之后定时、窗口聚焦时再问，变了经 handle 发给服务；服务重启后沿用。 */
 let systemProxy: SystemProxyWatcher | undefined
 
@@ -128,6 +130,9 @@ async function launchService(): Promise<void> {
       }),
     },
     onExit: (code) => void serviceExited(code),
+    onEngine: (running) => {
+      engineRunning = running
+    },
   })
   const port = await handle.ready
   service = handle
@@ -142,6 +147,7 @@ async function launchService(): Promise<void> {
 async function serviceExited(code: number): Promise<void> {
   service = undefined
   endpoint = null
+  engineRunning = false
   if (quitting) return
   notifyWindows()
   const language = shellLanguage(app.getLocale())
@@ -283,7 +289,13 @@ function trackWindow(window: BrowserWindow) {
   window.on('focus', () => {
     lastFocused = window
   })
-  window.on('close', () => {
+  window.on('close', (event) => {
+    // macOS 关光窗口应用还在、引擎照跑；别的系统关最后一个窗口就是退出。
+    const last = BrowserWindow.getAllWindows().length === 1
+    if (!quitting && last && process.platform !== 'darwin' && !confirmStoppingEngine()) {
+      event.preventDefault()
+      return
+    }
     if (!quitting && BrowserWindow.getAllWindows().length > 1) {
       trackedWindows.delete(window)
       scheduleSaveWindowState()
@@ -297,6 +309,32 @@ function trackWindow(window: BrowserWindow) {
 }
 
 type WindowPlacement = { workspaceId: string | null; bounds: Rect | null; maximized: boolean }
+
+/** 关了引擎就停：说清后果让人选。点了关就不再问第二次。 */
+function confirmStoppingEngine(): boolean {
+  if (!engineRunning) return true
+  const language = shellLanguage(app.getLocale())
+  const choice = dialog.showMessageBoxSync({
+    type: 'warning',
+    message: shellText(/*i18n*/ { id: 'desktop.quit.engine.title', message: '策略引擎还在跑' }, language),
+    detail: shellText(
+      /*i18n*/ {
+        id: 'desktop.quit.engine.detail',
+        message: '关闭 KATANA 会停掉引擎，策略不再运行。已经挂在交易所的止损单还在。',
+      },
+      language,
+    ),
+    buttons: [
+      shellText(/*i18n*/ { id: 'desktop.quit.engine.keep', message: '继续运行' }, language),
+      shellText(/*i18n*/ { id: 'desktop.quit.engine.close', message: '仍然关闭' }, language),
+    ],
+    defaultId: 0,
+    cancelId: 0,
+  })
+  if (choice !== 1) return false
+  engineRunning = false
+  return true
+}
 
 function createWindow(
   { workspaceId, bounds, maximized }: WindowPlacement = { workspaceId: null, bounds: null, maximized: false },
@@ -413,6 +451,7 @@ if (!app.requestSingleInstanceLock()) {
   // 退出：先请服务收尾（限时没走就强杀），再真的退出。
   app.on('before-quit', (event) => {
     if (quitting) return
+    if (!confirmStoppingEngine()) return event.preventDefault()
     freezeWindowState()
     quitting = true
     systemProxy?.stop()

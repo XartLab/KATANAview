@@ -9,14 +9,14 @@ import type { LiveSources } from './exchanges/okx/live.ts'
 import type { Network } from './network/network.ts'
 import { createProductionSources, type ProductionOptions } from './production.ts'
 import type { TasksService } from './tasks/route.ts'
-import { parseHostMessage, type ReadyMessage } from './protocol.ts'
+import { parseHostMessage, type ServiceMessage } from './protocol.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { createService, type Service } from './server.ts'
 
 /** utilityProcess 里的 process.parentPort 用到的那一小部分。 */
 export type ParentPort = {
   on(event: 'message', listener: (event: { data: unknown }) => void): void
-  postMessage(message: ReadyMessage): void
+  postMessage(message: ServiceMessage): void
 }
 
 export type ChildHooks = {
@@ -60,6 +60,7 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
       network = production.network
       tasks = production.tasks
       closeMonitor = production.closeMonitor
+      production.watchEngine((running) => port.postMessage({ type: 'engine', running }))
       closePacks = production.closePacks
       const service = createService({
         ...options,

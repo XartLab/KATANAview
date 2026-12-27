@@ -125,6 +125,8 @@ export type ProductionSources = {
   backup: BackupAdmin
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): Promise<void>
+  /** 面板起的引擎跑起来、停下时告诉订阅者。 */
+  watchEngine(listener: (running: boolean) => void): void
   closePacks(): Promise<void>
   /** A 股数据源的管理接口：能力路由（#1614）与本地通达信的路径（#1616）。 */
   ashareRouting: AshareRoutingAdmin
@@ -384,6 +386,9 @@ export function createProductionSources({
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),
+    watchEngine: (listener) => {
+      engineProcess.watch((state) => listener(['starting', 'running', 'restarting'].includes(state.link)))
+    },
     closeMonitor: async () => {
       await farewell
       cnWatch?.close()

@@ -23206,6 +23206,26 @@ msgstr "行情"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.close"
+msgstr "仍然关闭"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.detail"
+msgstr "关闭 KATANA 会停掉引擎，策略不再运行。已经挂在交易所的止损单还在。"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.keep"
+msgstr "继续运行"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.title"
+msgstr "策略引擎还在跑"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
 msgid "desktop.service.crashed.detail"
 msgstr "行情与连接暂时不可用，界面里的工作区没有丢。可以重启本机服务，或者退出。"
 

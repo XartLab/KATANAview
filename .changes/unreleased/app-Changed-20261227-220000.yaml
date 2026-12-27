@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: "**The start window says what the drawdown line means before you start.** The engine's suggested drawdown line is filled in for a new instance, labelled as a suggestion with its share of account equity, and the line it carries is repeated next to the start button. The window also says whether the account-wide drawdown line is on and warns when the instance lines add up to more than it."
+body: "Closing KATANA while a strategy engine it started is running now asks first: the engine and your strategies stop, stop orders already resting at the exchange stay."
 time: 2026-12-27T22:00:00Z

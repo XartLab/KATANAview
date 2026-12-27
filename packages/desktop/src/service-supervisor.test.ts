@@ -41,6 +41,22 @@ describe('监管本机服务进程', () => {
     vi.useRealTimers()
   })
 
+  it('引擎跑不跑的消息交给 onEngine，不当成端口；就绪前后都认', async () => {
+    const fake = fakeChild()
+    const seen: boolean[] = []
+    const handle = startService({
+      fork: () => fake.child,
+      init: INIT,
+      onExit: () => {},
+      onEngine: (on) => seen.push(on),
+    })
+    fake.reply({ type: 'engine', running: true })
+    fake.reply({ type: 'ready', port: 43210 })
+    expect(await handle.ready).toBe(43210)
+    fake.reply({ type: 'engine', running: false })
+    expect(seen).toEqual([true, false])
+  })
+
   it('拉起后发 init（token 走消息通道），收到 ready 给出端口', async () => {
     const fake = fakeChild()
     const handle = startService({ fork: () => fake.child, init: INIT, onExit: () => {} })
