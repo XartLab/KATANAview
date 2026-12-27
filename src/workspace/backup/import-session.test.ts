@@ -9,7 +9,7 @@ import { alertActionResult } from '../../panels/kit/alerts/alert-result'
 import { workspaceName } from '../../panels/kit/workspace-name'
 import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
 import { createConsoleController, PREFS_STORAGE_KEY } from '../store'
-import type { BackupServices } from './backup-sources'
+import { applyStep, type BackupServices } from './backup-sources'
 import { CATEGORY_IDS } from './backup-format'
 import { loadBatches } from './import-batches'
 import { commitImport, createBackup, previewImport, revertBatch, type Context } from './import-session'
@@ -156,6 +156,40 @@ const liveTrades = (context: Context) =>
 const names = (context: Context) => context.controller.store.state.workspace.workspaces.map(workspaceName)
 
 describe('备份与导入中心', () => {
+  it('偏好拒写时，导入失败保留原脚本库', async () => {
+    const target = await machine()
+    const { controller, storage } = target
+    await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'A', script: 'strategy("A")' })
+    const write = storage.setItem
+    storage.setItem = (key, value) => {
+      if (key === PREFS_STORAGE_KEY) throw Error('quota')
+      write(key, value)
+    }
+    const payload = {
+      group: 'library',
+      values: { scripts: [{ id: 'b', name: 'B', language: 'pine', script: 'strategy("B")' }] },
+    }
+    const result = await applyStep(
+      target,
+      {
+        op: 'replace',
+        ref: 'library',
+        row: {
+          id: 'prefs:1',
+          category: 'prefs',
+          label: 'library',
+          detail: '',
+          key: 'library',
+          state: { status: 'new' },
+          payload,
+        },
+      },
+      'backup.zip',
+    )
+    expect(result.ok).toBe(false)
+    expect(createConsoleController(storage).store.state.prefs.scripts.map((f) => f.name)).toEqual(['A'])
+  })
+
   it('备份 → 空的本机导入同一个包：工作区、自选、告警、任务、台账都回来；撤回这一批又都没了', async () => {
     const source = await seeded()
     const all = CATEGORY_IDS.filter((id) => id !== 'secrets')

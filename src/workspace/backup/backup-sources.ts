@@ -128,17 +128,27 @@ async function writePrefs(
       controller.receiveTemplates()
       return true
     }
-    const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
-    for (const key of Object.keys(previous?.values ?? {})) delete prefs[key]
     const { scripts, ...values } = item.values
+    const savePrefs = () => {
+      const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
+      for (const key of Object.keys(previous?.values ?? {})) delete prefs[key]
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...prefs, ...values }))
+    }
     if (item.group === 'library') {
       const result = await editLibrary(() => {
-        writeLibrary(storage, readLibrary(storage, PREFS_STORAGE_KEY), decodeSavedScripts(scripts))
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const old = storage.getItem(SCRIPT_STORAGE_KEY) ?? JSON.stringify({ scripts: library.scripts })
+        writeLibrary(storage, library, decodeSavedScripts(scripts))
+        try {
+          savePrefs()
+        } catch (error) {
+          storage.setItem(SCRIPT_STORAGE_KEY, old)
+          throw error
+        }
         return { ok: true }
       })
       if (!result.ok) return false
-    }
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...prefs, ...values }))
+    } else savePrefs()
     controller.receivePrefs()
     return true
   } catch {
