@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: Adding a chart strategy now opens its backtest below the chart. Hover over a fill arrow for price, quantity and P&L. Moving average crosses show a two-color ribbon, and reported stop and target triggers span the holding period.
+body: Chart strategies open a backtest below the chart. Hollow backtest arrows and solid fill arrows appear together, with details and grouped counts on hover. Moving average crosses show a two-color ribbon. Reported stops and targets appear when zoomed in or when a trade is selected.
 time: 2026-12-27T18:20:12.8643049+08:00

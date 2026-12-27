@@ -146,7 +146,7 @@ export function TradeOverlay({
   const focus =
     focusedTrip?.symbol === symbol && focusedTrip.reviewKey === instance?.reviewKey ? focusedTrip.trip : null
   const showFills = settings.showExecutions !== false
-  const labels = settings.showExecutionLabels !== false
+  const labels = settings.showExecutionLabels === true
   const accountPlan =
     managed || scope
       ? null
@@ -285,7 +285,10 @@ export function TradeOverlay({
   const links = planTradeLinks(visibleTrips, symbol, { trip: focus, spec: instrumentSpec, qtyPlaces: places.qty })
   // 同一张委托的几笔成交并成一个箭头（id 是第一笔的）：后面的笔成交了，数量与均价变，文字要跟着换，所以签名里带上它们
   const markerSignature = markers
-    .map((marker) => `${marker.id}:${marker.time}:${marker.side}:${marker.price}:${marker.text}`)
+    .map(
+      (marker) =>
+        `${marker.id}:${marker.time}:${marker.side}:${marker.price}:${marker.text}:${marker.tooltip}:${marker.count}`,
+    )
     .join(',')
   const linkSignature = links
     .map(

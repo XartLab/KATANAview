@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PaneInfo } from '@katanaview/chart'
+import { FILL_MARKER_HIT, type PaneInfo } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { PanelContext } from '../../kit/types'
@@ -90,7 +90,8 @@ export function ChartHover({
     const y = event.clientY - chartBox.top
     if (api.regionAt(x, y).kind !== 'plot') return null
     // 成交箭头有自己的悬停牌，不能再叠一张均线读数卡。
-    if (api.hitAt(x, y)?.startsWith('mark:series:')) return null
+    const marker = api.hitAt(x, y)
+    if (marker?.startsWith('mark:series:') || marker?.startsWith(FILL_MARKER_HIT)) return null
     const pane = panes.find((item) => !item.collapsed && y >= item.top && y < item.top + item.height)
     if (!pane) return null
     const index = Math.round(api.coordinateToLogical(x))

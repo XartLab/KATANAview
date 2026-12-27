@@ -74,7 +74,7 @@ export function StrategyFills({ api, ctx, replay }: { api: ChartApi | null; ctx:
       const fills = strategyMarkers(item.layerId, result.fills, trades, colors, edge?.time)
       if (!markers.length) markers = fills
       else for (const marker of fills) markers.push(marker)
-      rails.push(...protectionRails(trades, colors, edge?.time))
+      rails.push(...protectionRails(trades, colors, edge?.time, item === run ? selected : null))
       if (item === run && selected !== null)
         setChartTradeLinks(api, 'strategy', strategyTradeLinks(trades, selected, edge?.time))
     }

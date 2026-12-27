@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import type { BacktestTrade } from '../../../connections/sources/research'
 import { pruneStrategyRuns, publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
-import { protectionRails } from './protection-rails'
+import { protectionRails, showProtection } from './protection-rails'
 import { ribbonOutput } from './ma-ribbon'
 import {
   intervalCadence,
@@ -141,9 +141,7 @@ describe('策略交易视图', () => {
   it('选中仅聚焦该笔，清空选择后不留下连线', () => {
     const trades = [closed, { ...closed, id: 1, entryTime: 12, side: 'long' as const, pnl: 1 }]
     expect(strategyTradeLinks(trades, null)).toEqual([])
-    expect(strategyTradeLinks(trades, 1)).toMatchObject([
-      { fromTime: 12, profit: true, focus: { title: '多', body: '+1', exit: 'sell' } },
-    ])
+    expect(strategyTradeLinks(trades, 1)).toMatchObject([{ fromTime: 12, toTime: 20, profit: true }])
   })
 
   it('向前补历史后按时间重定位持仓带，点击命中选中该笔，切换时卸下图层和监听', () => {
@@ -260,7 +258,7 @@ describe('回放时图只走到一半', () => {
 
 it('保护轨限于实际持仓，跳空用触发价，未触发、未平仓和没有价格的不画', () => {
   const stop = { ...closed, exitReason: 'stop-loss' as const, exitTrigger: 103, exitIntended: 104 }
-  expect(protectionRails([stop], { up: 'green', down: 'red' }, 9)).toEqual([])
+  expect(protectionRails([stop], { up: 'green', down: 'red' }, 19, 0)).toEqual([])
   expect(
     protectionRails(
       [
@@ -271,11 +269,20 @@ it('保护轨限于实际持仓，跳空用触发价，未触发、未平仓和�
         closed,
       ],
       { up: 'green', down: 'red' },
+      Infinity,
+      1,
     ),
   ).toEqual([
-    { from: 10, to: 20, price: 103, color: 'red' },
-    { from: 10, to: 20, price: 97, color: 'green' },
+    { from: 10, to: 20, price: 103, color: 'red', selected: false },
+    { from: 10, to: 20, price: 97, color: 'green', selected: true },
   ])
+})
+
+it('缩小和短持仓隐藏保护线，选中时不受缩放限制', () => {
+  expect(showProtection(2.9, 100, false)).toBe(false)
+  expect(showProtection(8, 19, false)).toBe(false)
+  expect(showProtection(3, 20, false)).toBe(true)
+  expect(showProtection(0.2, 0, true)).toBe(true)
 })
 
 it('均线反向时换带色，交点随两线位置变化，断线不产生交点', () => {

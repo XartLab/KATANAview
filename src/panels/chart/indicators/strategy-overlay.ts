@@ -73,7 +73,29 @@ export function publishWaiting(items: readonly Waiting[], slot: string, error: s
   }
 }
 
-/** 一份结果的成交 → 序列标记（id 是 `strategy:<图层>:<第几笔成交>`）。 */
+const mergedBacktests = (count: number) => t`合并了 ${count} 笔回测成交`
+
+export function backtestArrow(
+  id: string,
+  time: number,
+  entry: boolean,
+  colors: { up: string; down: string },
+  tooltip: string,
+): SeriesMarker {
+  return {
+    id,
+    time,
+    position: entry ? 'belowBar' : 'aboveBar',
+    shape: entry ? 'arrowUp' : 'arrowDown',
+    color: entry ? colors.up : colors.down,
+    compact: mergedBacktests,
+    hollow: true,
+    size: 1.25,
+    tooltip,
+  }
+}
+
+/** 一份结果的回测成交 → 序列标记（id 是 `strategy:<图层>:<第几笔回测成交>`）。 */
 export function strategyMarkers(
   layerId: string,
   fills: BacktestResult['fills'],
@@ -90,17 +112,8 @@ export function strategyMarkers(
     const pnl = trade
       ? `${trade.open ? t`浮动盈亏` : t`净盈亏`} ${trade.pnl > 0 ? '+' : ''}${Number(trade.pnl.toPrecision(7))}`
       : t`缺少盈亏`
-    markers.push({
-      id: `strategy:${layerId}:${index}`,
-      time: fill.time,
-      position: entry ? 'belowBar' : 'aboveBar',
-      shape: entry ? 'arrowUp' : 'arrowDown',
-      color: entry ? colors.up : colors.down,
-      compact: true,
-      hollow: true,
-      size: 1.25,
-      tooltip: `${direction}  ${Number(fill.qty.toPrecision(8))} @ ${fill.price}  ·  ${pnl}`,
-    })
+    const tooltip = `${t`回测成交`} · ${direction}  ${Number(fill.qty.toPrecision(8))} @ ${fill.price}  ·  ${pnl}`
+    markers.push(backtestArrow(`strategy:${layerId}:${index}`, fill.time, entry, colors, tooltip))
   }
   return markers
 }
@@ -205,11 +218,6 @@ export function strategyTradeLinks(
       toTime: trade.exitTime,
       toPrice: trade.exitPrice,
       profit: trade.pnl >= 0,
-      focus: {
-        title: trade.side === 'long' ? t`多` : t`空`,
-        body: trade.pnl.toLocaleString('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 6 }),
-        exit: trade.side === 'long' ? 'sell' : 'buy',
-      },
     },
   ]
 }

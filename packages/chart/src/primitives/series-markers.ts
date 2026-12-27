@@ -2,6 +2,7 @@
 import type { SeriesMarker } from '../model/types'
 import { fontSize, scaleFont } from '../render/canvas'
 import { drawTip } from './hover-tip'
+import { arrowPrice, clearLabels, mergeArrows } from './marker-layout'
 import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 
 // 内置可画层：序列标记（#1820，宿主经 chart.setSeriesMarkers 给整份）。
@@ -19,7 +20,22 @@ const GAP = 4
 const STACK_GAP = 2
 const SLOP = 3
 
-type Placed = { marker: SeriesMarker; index: number; box: { left: number; top: number; right: number; bottom: number } }
+type Placed = {
+  marker: SeriesMarker
+  x: number
+  count: number
+  box: { left: number; top: number; right: number; bottom: number }
+}
+
+export type ArrowLayout = {
+  arrowEdge(x: number, half: number, edge: number, out: number): number
+  hasCompact(): boolean
+}
+
+function tipText(item: Placed) {
+  const { marker, count } = item
+  return count > 1 && marker.compact ? marker.compact(count) : (marker.tooltip ?? marker.text)
+}
 
 /** 开盘时间不晚于 time 的最后一根的序号；比第一根还早是 -1。 */
 function barOf(bars: PrimitiveScope['bars'], time: number): number {
@@ -74,6 +90,7 @@ export function seriesMarkersPrimitive() {
   let bars: PrimitiveScope['bars'] = []
   let hovered: string | null = null
   let host: PrimitiveHost | null = null
+  let arrowMargin = 0
 
   function paint(scope: PrimitiveScope) {
     const { ctx, dpr, options } = scope
@@ -89,8 +106,8 @@ export function seriesMarkersPrimitive() {
     const after = scope.bars[scope.visible.to + 2]
     const start = lowerBound(markers, first.time)
     const end = after === undefined ? markers.length : lowerBound(markers, after.time)
-    let aboveEnd = -Infinity
-    let belowEnd = -Infinity
+    let above: Placed | undefined
+    let below: Placed | undefined
     for (let at = start; at < end; at++) {
       const marker = markers[at]
       const index = barOf(scope.bars, marker.time)
@@ -99,15 +116,10 @@ export function seriesMarkersPrimitive() {
       const length = BASE * (marker.size ?? 1)
       const half = length / 2
       const cx = scope.x(index)
-      if (marker.compact) {
-        // 同侧留半个箭头的间隔。只合并绘制与命中，缩放后从完整成交重新排。
-        if (marker.position === 'aboveBar') {
-          if (cx - half < aboveEnd) continue
-          aboveEnd = cx + length
-        } else if (marker.position === 'belowBar') {
-          if (cx - half < belowEnd) continue
-          belowEnd = cx + length
-        }
+      const previous = marker.position === 'aboveBar' ? above : marker.position === 'belowBar' ? below : undefined
+      if (marker.compact && previous && mergeArrows(cx - previous.x, length)) {
+        previous.count++
+        continue
       }
       const side =
         marker.position === 'aboveBar' || marker.position === 'atPriceTop'
@@ -115,26 +127,17 @@ export function seriesMarkersPrimitive() {
           : marker.position === 'belowBar' || marker.position === 'atPriceBottom'
             ? 1
             : 0
-      let anchor =
-        marker.position === 'aboveBar'
-          ? bar.high
-          : marker.position === 'belowBar'
-            ? bar.low
-            : marker.position === 'inBar'
-              ? (bar.high + bar.low) / 2
-              : (marker.price as number)
+      const anchor =
+        marker.position === 'aboveBar' || marker.position === 'belowBar'
+          ? arrowPrice(scope, index, half, marker.position === 'belowBar')
+          : marker.position === 'inBar'
+            ? (bar.high + bar.low) / 2
+            : (marker.price as number)
       // 叠放按「这一根、位置」分，atPrice 的再按价分：远离高低点的 atPrice 不被 aboveBar 的叠放推开。
       const key = `${index}:${marker.position}${marker.position.startsWith('atPrice') ? `:${marker.price}` : ''}`
       const used = stacks.get(key) ?? 0
-      // 缩小时箭头会跨到邻柱，按覆盖范围内的高低点避让。
-      if (marker.position === 'aboveBar' || marker.position === 'belowBar') {
-        const reach = Math.floor(half / scope.barSpacing + 0.5)
-        const last = Math.min(scope.bars.length - 1, index + reach)
-        for (let i = Math.max(0, index - reach); i <= last; i++) {
-          anchor = side < 0 ? Math.max(anchor, bars[i].high) : Math.min(anchor, bars[i].low)
-        }
-      }
-      const base = scope.y(anchor) + side * (side === 0 ? 0 : GAP + used)
+      const edge = marker.compact ? clearLabels(scope, cx, half, scope.y(anchor), side, length + GAP) : scope.y(anchor)
+      const base = edge + side * (side === 0 ? 0 : GAP + used)
       const cy = base + side * half
       const legend = scope.legend
       if (
@@ -202,12 +205,18 @@ export function seriesMarkersPrimitive() {
         extent += 2 + size
       }
       if (side !== 0) stacks.set(key, used + extent + STACK_GAP)
-      placed.push({ marker, index, box })
+      const item = { marker, x: cx, count: 1, box }
+      placed.push(item)
+      if (marker.compact && marker.position === 'aboveBar') above = item
+      if (marker.compact && marker.position === 'belowBar') below = item
     }
   }
 
   const primitive: ChartPrimitive = {
     draw: paint,
+    autoscaleMargins() {
+      return arrowMargin ? { above: arrowMargin, below: arrowMargin } : null
+    },
     hitTest(x, y) {
       for (let k = placed.length - 1; k >= 0; k--) {
         const { box, marker } = placed[k]
@@ -232,7 +241,12 @@ export function seriesMarkersPrimitive() {
             : marker.position === 'belowBar'
               ? bar.low
               : (bar.high + bar.low) / 2)
-      return { tooltip: marker.tooltip ?? marker.text ?? null, value, time: bar?.time ?? null }
+      const item = placed.find((one) => one.marker === marker)
+      return {
+        tooltip: (item ? tipText(item) : (marker.tooltip ?? marker.text)) ?? null,
+        value,
+        time: bar?.time ?? null,
+      }
     },
     hoverChanged(id) {
       const next = id?.startsWith(SERIES_MARK_PREFIX) ? id : null
@@ -253,13 +267,23 @@ export function seriesMarkersPrimitive() {
     draw(scope) {
       const item =
         hovered === null ? undefined : placed.find((one) => `${SERIES_MARK_PREFIX}${one.marker.id}` === hovered)
-      const text = item?.marker.tooltip ?? item?.marker.text
-      if (item && text) drawTip(scope, item.box, text, item.marker.compact)
+      const text = item && tipText(item)
+      if (item && text) drawTip(scope, item.box, text, !!item.marker.compact)
     },
   }
   return {
     primitive,
     tip,
+    /** 账户成交后画，只避让本帧实际画出的同侧箭头。 */
+    arrowEdge(x: number, half: number, edge: number, out: number) {
+      for (const { marker, box } of placed) {
+        if (!marker.compact || box.right < x - half || box.left > x + half) continue
+        if (out > 0 && marker.position === 'belowBar') edge = Math.max(edge, box.bottom)
+        if (out < 0 && marker.position === 'aboveBar') edge = Math.min(edge, box.top)
+      }
+      return edge
+    },
+    hasCompact: () => arrowMargin > 0,
     /** 整份替换；内容没变就不重画。 */
     set(next: readonly SeriesMarker[]) {
       const cleaned = clean(next)
@@ -267,6 +291,11 @@ export function seriesMarkersPrimitive() {
       if (sorted.length === markers.length && sorted.every((item, k) => same(item, markers[k]))) return
       // 按时间排好（稳定排序：同一时间保持给的先后）。
       markers = sorted
+      // 影线外再留出极值标注的半高和箭头的描边。
+      arrowMargin = 0
+      for (const marker of markers) {
+        if (marker.compact) arrowMargin = Math.max(arrowMargin, BASE * (marker.size ?? 1) + GAP + 12)
+      }
       host?.requestUpdate()
     },
     markers: (): SeriesMarker[] => markers.map((marker) => ({ ...marker })),

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { PnlText } from '@katana-ui/react/quotes'
+import { formatPrice } from '@katana-ui/react/quant/format'
 import type { ChartApi } from '@katanaview/chart'
 import type { Trip } from '@katanaview/ledger'
 import { useEffect, useEffectEvent } from 'react'
@@ -104,6 +106,17 @@ export function TradeReview({
   return createPortal(
     <div className="kc-trade-review">
       {active && <span>{t`交易 #${active.id + 1}`}</span>}
+      {active && (
+        <>
+          <span>{formatPrice(active.entryPrice, { precision: api.options().precision })}</span>
+          {active.exitPrice !== null && (
+            <span>→ {formatPrice(active.exitPrice, { precision: api.options().precision })}</span>
+          )}
+          <PnlText as="strong" value={active.pnl}>
+            {active.pnl.toLocaleString(undefined, { signDisplay: 'exceptZero', maximumFractionDigits: 6 })}
+          </PnlText>
+        </>
+      )}
       {!trade.open && <Button size="sm" onClick={() => change(true)}>{t`单笔回放`}</Button>}
       <Button
         size="sm"

@@ -1077,9 +1077,9 @@ const fields: FieldSpec[] = [
     label: msg`成交标签`,
     tab: 'trading',
     type: 'bool',
-    default: true,
+    default: false,
     tip: msg({
-      message: '成交箭头旁写「数量 @ 价」。关了「成交标记」就没有箭头，也没有标签。',
+      message: '在实心箭头旁显示方向和数量。悬停可看成交价。',
       context: 'tooltip',
     }),
   },

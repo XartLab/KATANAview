@@ -300,7 +300,17 @@ export type BidAsk = { bid: number | null; ask: number | null }
  * （只用来找这笔成交落在哪根柱上，箭头本身画在那根柱的影线之外：买在最低价下方、卖在最高价上方）；side 买（向上的箭头）还是卖（向下）；
  * text 写在箭头外侧（如「开多 1」「平空 1」），空就只画箭头。
  */
-export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+export type FillMarker = {
+  id: string
+  time: number
+  price: number
+  side: 'buy' | 'sell'
+  text: string
+  tooltip?: string
+  /** 同一委托已经合并的实际成交笔数。 */
+  count?: number
+  compact?: (count: number) => string
+}
 
 /**
  * 序列标记（见 primitives/series-markers.ts 与 setSeriesMarkers）：挂在 K 线时间上的小标记，接口照 TradingView Lightweight Charts 的
@@ -321,7 +331,7 @@ export type SeriesMarker = {
   price?: number
   size?: number
   /** 密集的柱上、柱下标记按同侧间距合并显示，保留原始标记供查询。 */
-  compact?: boolean
+  compact?: (count: number) => string
   /** 只描轮廓，区分回测成交和实心的账户成交。 */
   hollow?: boolean
   text?: string
