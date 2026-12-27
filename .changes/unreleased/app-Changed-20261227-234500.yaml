@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: "**A long attention list pushes the instances down less.** Items are ordered by severity. Engine halted, account drawdown, limits not applied, instance errors, reduce-only instances and failed stop, pause or close actions are always shown; above three items the rest fold into one line that says how many more there are. The total in the heading still counts every item."
+body: "**A long attention list pushes the instances down less.** Only gateway order rejects can fold, into one line that says how many more there are, when there are more than three items. Everything else is listed first and always shown. The total in the heading still counts every item."
 time: 2026-12-27T23:45:00.000000+08:00
