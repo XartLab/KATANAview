@@ -149,10 +149,16 @@ async function setup(
             .push(new Map([[ref, { last: 1000, markPrice: price, markTime: at } as unknown as Quote24h]])),
     answer: (next: typeof answer) => (answer = next),
     setSkew: (next: number) => (skew = next),
-    links: (ref: string, up: boolean) => {
-      trades.get(ref)!.status(up)
-      quotes.get(ref)!.status(up)
+    links: (ref: string, up: boolean, which: 'both' | 'trade' | 'mark' = 'both') => {
+      if (which !== 'mark') trades.get(ref)!.status(up)
+      if (which !== 'trade') quotes.get(ref)!.status(up)
     },
+    /** 账户面板上这个品种的现价。 */
+    shown: (ref = BTC) => {
+      const row = gateway.margin.account(account)!.positions.find((item) => item.ref === ref)
+      return row?.mark == null ? null : Number(row.mark)
+    },
+    paused: () => gateway.margin.account(account)!.clockOff,
     /** 一笔成交；ago 是几毫秒以前的（交易所的时间）。 */
     trade: (ref: string, price: number, ago = 0) => {
       now += 10
@@ -259,7 +265,7 @@ describe('乱序、迟到的价', () => {
     expect([env.held(BTC), env.held(ETH)]).toEqual(['0', '0'])
   })
 
-  it('重启后 ETH 只来过旧价：按缺价处理，不强平；来了新价再判', async () => {
+  it('重启后 ETH 只来过旧价：照常显示，不强平；来了新价再判', async () => {
     const before = await setup()
     await before.long(BTC, '10')
     await before.long(ETH, '9')
@@ -271,7 +277,7 @@ describe('乱序、迟到的价', () => {
     env.trade(BTC, 890)
     expect([env.held(BTC), env.forced()]).toEqual(['10', []])
     const view = env.gateway.margin.account(env.account)!
-    expect(view.missingPrice).toEqual([ETH])
+    expect(view.positions.find((row) => row.ref === ETH)).toMatchObject({ mark: '1000' })
     env.trade(ETH, 1000)
     expect([env.held(BTC), env.held(ETH)]).toEqual(['0', '0'])
   })
@@ -381,6 +387,46 @@ describe('刚连上、校时还没完：校完那一刻以前的价对强平来�
     expect([env.held(BTC), env.forced().length]).toEqual(['0', 1])
   })
 
+  it.each([
+    ['mark', 'trade'],
+    ['trade', 'mark'],
+  ] as const)(
+    '只有 %s 那一路重连、校时失败：写着暂停强平，%s 越线也不平；校上以后下一条新价才平',
+    async (cut, other) => {
+      const env = await setup()
+      await env.long(BTC, '19')
+      env.links(BTC, false, cut)
+      await env.wait(1000)
+      env.answer(() => null)
+      env.links(BTC, true, cut)
+      await settle()
+      env[other](BTC, 940)
+      expect([env.paused(), env.held(BTC), env.shown()]).toEqual([true, '19', 940])
+      env.answer((at) => at)
+      await env.wait(3000)
+      expect([env.paused(), env.held(BTC)]).toEqual([false, '19'])
+      env[other](BTC, 940)
+      expect(env.held(BTC)).toBe('0')
+    },
+  )
+
+  it('起点以前的价照常显示、照常撮合挂单，只是不强平', async () => {
+    const env = await setup({ trip: () => ({ ms: 400, sample: 200 }) })
+    expect(env.place(BTC, 'buy', '1', '1000')).toMatchObject({ ok: true })
+    // 第 400 毫秒校完，起点是第 600 毫秒
+    await env.pass(450)
+    env.send('trade', 990, env.now())
+    expect([env.shown(), env.held(BTC)]).toEqual([990, '1'])
+    env.send('mark', 1000, env.now())
+    expect(env.shown()).toBe(1000)
+    env.links(BTC, false)
+    await env.pass(60_000)
+    env.links(BTC, true)
+    await env.pass(450)
+    env.send('mark', 985, env.now())
+    expect(env.shown()).toBe(985)
+  })
+
   it('校时失败：上一次校成的还没过期，重连后也不强平，账户快照写明；校上以后按新价平', async () => {
     const env = await setup()
     await env.long(BTC, '19')
@@ -405,7 +451,7 @@ describe('刚连上、校时还没完：校完那一刻以前的价对强平来�
       const ms = random(2501)
       return { ms, sample: random(ms + 1) }
     }
-    const count = { restart: 0, link: 0, early: 0, slow: 0 }
+    const count = { restart: 0, link: 0, early: 0, slow: 0, paused: 0 }
     for (let round = 0; round < 150; round += 1) {
       const again = round % 2 === 1
       const env = again ? await restarted(trip) : await setup({ trip, skew: random(12_000) - 6000 })
@@ -416,22 +462,33 @@ describe('刚连上、校时还没完：校完那一刻以前的价对强平来�
         await env.pass(2100)
         env.send('trade', 1000, env.now())
         expect(env.held(BTC)).toBe('19')
-        env.links(BTC, false)
+        const cut = (['both', 'trade', 'mark'] as const)[random(3)]
+        env.links(BTC, false, cut)
         await env.pass(random(60_000))
-        env.links(BTC, true)
+        env.links(BTC, true, cut)
         from = env.now()
       }
       count[again ? 'restart' : 'link'] += 1
       /** 重启、重连以后第一次校完定的起点。 */
       const start = () => env.synced.find((item) => item.done >= from)?.start ?? Infinity
       const wanted = random(2) ? ('trade' as const) : ('mark' as const)
+      /** 两路各自最近收到的不乱序的价：有标记价就显示标记价。 */
+      const heard = { trade: { at: -1, price: 0 }, mark: { at: -1, price: 0 } }
+      const send = (kind: 'trade' | 'mark', price: number, at: number) => {
+        const [paused, before] = [env.paused(), env.forced().length]
+        env.send(kind, price, at)
+        if (at >= heard[kind].at) heard[kind] = { at, price }
+        if (paused) expect(env.forced()).toHaveLength(before)
+        if (paused) count.paused += 1
+        if (env.held(BTC) !== '0') expect(env.shown()).toBe(heard[heard.mark.price ? 'mark' : 'trade'].price)
+      }
       // 起点以前：两路行情随时来，越线的、没越线的都有，晚到的也有；起点以后只来没越线的
       for (let step = 0; step < 30; step += 1) {
         await env.pass(random(300))
         const at = env.now() - random(random(2) ? 1500 : 30)
         const early = at <= start()
-        if (early) env.send(random(2) ? 'trade' : 'mark', random(3) ? 940 : 1000, at)
-        else if (at > start()) env.send(wanted, 1000, at)
+        if (early) send(random(2) ? 'trade' : 'mark', random(3) ? 940 : 1000, at)
+        else if (at > start()) send(wanted, 1000, at)
         if (early) count.early += 1
         expect([env.held(BTC), env.forced()]).toEqual(['19', []])
       }
@@ -442,7 +499,7 @@ describe('刚连上、校时还没完：校完那一刻以前的价对强平来�
       await env.pass(1 + random(4000))
       for (let step = 0; step < 4; step += 1) {
         await env.pass(1 + random(1500))
-        env.send(wanted, 940, env.now())
+        send(wanted, 940, env.now())
       }
       expect([env.held(BTC), env.forced().length]).toEqual(['0', 1])
     }

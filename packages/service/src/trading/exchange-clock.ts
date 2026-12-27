@@ -16,34 +16,29 @@ const VALID_MS = 100_000
 const MAX_TRIP_MS = 2000
 
 export type ExchangeClock = FreshClock & {
-  /** 最近一次没问到；刚开始还没问回来的不算。 */
-  failed: () => boolean
-  /** 现在就校一次（刚连上、刚重连）。 */
-  sync: () => void
+  /** 重新连上了：起点作废，重新校。 */
+  restart: () => void
   stop: () => void
 }
 
 export function createExchangeClock(
   local: ServiceClock,
   serverTime: (() => Promise<number>) | undefined,
-  /**
-   * 校完一次。start 是校完那一刻的交易所时间加上往返的一半：偏差最多错这么多，所以时间晚于它的事一定发生在校完以后。
-   * lost：校完以前对不上时间。
-   */
-  onSync: (start: number, lost: boolean) => void,
-  /** 对得上、对不上变了。 */
+  /** 暂停强平、恢复强平（start 从有到没有、从没有到有）。 */
   onChange: () => void,
 ): ExchangeClock {
   let offset: number | null = null
+  let start: number | null = null
   let checkedAt = 0
   let triedAt = 0
   let failed = serverTime === undefined
   let asking = false
   let stopped = false
-  let told = ''
+  let told: boolean
   const offsetNow = () => (offset !== null && Math.abs(local.now() - checkedAt) <= VALID_MS ? offset : null)
+  const startNow = () => (offsetNow() === null ? null : start)
   const tell = () => {
-    const state = `${offsetNow() === null}|${failed}`
+    const state = startNow() === null
     if (stopped || state === told) return
     told = state
     onChange()
@@ -59,10 +54,10 @@ export function createExchangeClock(
         const back = local.now()
         failed = !Number.isFinite(server) || server <= 0 || back < sent || back - sent > MAX_TRIP_MS
         if (!failed) {
-          const lost = offsetNow() === null
+          // 校完那一刻的交易所时间加上往返的一半：偏差最多错这么多，所以时间晚于它的事一定发生在校完以后
+          start = startNow() ?? server + back - sent
           offset = server - (sent + back) / 2
           checkedAt = back
-          if (!stopped) onSync(server + back - sent, lost)
         }
       } catch {
         // 连不上就过一会儿再试；上一次校成的还在有效期内就先用着
@@ -72,7 +67,7 @@ export function createExchangeClock(
       tell()
     })()
   }
-  told = `${offsetNow() === null}|${failed}`
+  told = true
   sync()
   let tickedAt = local.now()
   const stop = local.every(RETRY_MS, () => {
@@ -87,8 +82,12 @@ export function createExchangeClock(
   return {
     local: () => local.now(),
     offset: offsetNow,
-    failed: () => failed,
-    sync,
+    start: startNow,
+    restart: () => {
+      start = null
+      tell()
+      sync()
+    },
     stop: () => {
       stopped = true
       stop()

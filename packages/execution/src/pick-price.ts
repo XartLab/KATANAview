@@ -10,10 +10,17 @@ export type PickedPrice = { mark: string | null; markSource: MarkSource; live: b
  * 估名义用的价（#3255）：估值、强平、总敞口、集中度。有标记价用标记价，没有用最新成交价。
  * 作废的标记价（断线重连后、新的一条到之前）场所不给，到这里就是没有。交易所场所的 lastPrice 就是标记价。
  */
-export function notionalPrice(venue: Venue | undefined, account: Account, ref: string): PickedPrice {
+export function notionalPrice(
+  venue: Venue | undefined,
+  account: Account,
+  ref: string,
+  /** 判强平：用最近一个新价，不用只供显示的（起点以前的、迟到的）。 */
+  judging = false,
+): PickedPrice {
   const now = venue?.marketNow?.(account, ref)
   const live = now ? now.live : !venue?.marketNow
   const aged = now?.aged === true
+  if (judging && now?.judge) return { mark: now.judge.price, markSource: now.judge.source, live, aged }
   if (now?.mark) return { mark: now.mark, markSource: 'mark', live, aged }
   return { mark: venue?.lastPrice(account, ref) ?? null, markSource: venue?.marketNow ? 'last' : 'mark', live, aged }
 }

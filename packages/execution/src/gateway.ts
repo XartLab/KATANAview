@@ -604,11 +604,13 @@ export function createGateway(deps: GatewayDeps) {
     if (!account || !held.includes(instrument)) return null
     // 台账没变、别的仓位的价没变，线就没变：一批几千笔行情不用每笔重算
     const others = held.filter((ref) => ref !== instrument)
-    const stamp = [revision, ...others.map((ref) => notionalPrice(venueFor(account), account, ref).mark)].join('|')
+    const stamp = [revision, ...others.map((ref) => notionalPrice(venueFor(account), account, ref, true).mark)].join(
+      '|',
+    )
     const key = `${accountId}|${instrument}`
     const known = lines.get(key)
     if (known?.stamp === stamp) return known.line
-    const row = accountMargin(marginInput(account)).positions.find((item) => item.ref === instrument)
+    const row = accountMargin(marginInput(account, { judging: true })).positions.find((item) => item.ref === instrument)
     const price = row?.liquidationPrice ? dec(row.liquidationPrice) : null
     const always = price === null && row?.liquidationReason === 'reached'
     const line = row ? { long: dec(row.qty).gt(0), price, always } : null
@@ -628,7 +630,8 @@ export function createGateway(deps: GatewayDeps) {
     affords: (accountId, instrument, qty, price) => {
       const account = accountOf(accountId)
       const pool =
-        account && poolsOf(marginInput(account)).find((item) => item.rows.some((row) => row.ref === instrument))
+        account &&
+        poolsOf(marginInput(account, { judging: true })).find((item) => item.rows.some((row) => row.ref === instrument))
       const row = pool?.rows.find((item) => item.ref === instrument)
       if (!account || !pool || !row) return false
       const side = dec(row.qty).gt(0) ? 'sell' : 'buy'
@@ -649,7 +652,7 @@ export function createGateway(deps: GatewayDeps) {
     let acted = false
     // 每一轮先撤这一池会开仓的挂单再重算；还在线上就平一步，再从头算
     for (let i = 0; i < 1000; i += 1) {
-      const input = marginInput(account)
+      const input = marginInput(account, { judging: true })
       const crossed = settingOf(account, when.instrument).mode === 'cross'
       const pool = poolsOf(input).find((item) =>
         isDue(item, input, item.mode === 'cross' ? crossed : item.rows[0]!.ref === when.instrument),
@@ -1125,6 +1128,8 @@ export function createGateway(deps: GatewayDeps) {
       extra?: string
       dropOrder?: string | readonly string[]
       dropOrdersOn?: string
+      /** 判强平用的价，不是显示的价（notionalPrice）。 */
+      judging?: boolean
       /** 挂单带上手续费（MarginOrderIn.fee）。 */
       fees?: boolean
     } = {},
@@ -1167,7 +1172,7 @@ export function createGateway(deps: GatewayDeps) {
         mode: override?.mode ?? setting.mode,
         leverage: override?.leverage ?? setting.leverage,
         brackets: rules.brackets,
-        ...notionalPrice(target, account, ref),
+        ...notionalPrice(target, account, ref, options.judging),
         ...(account.source === 'paper' || account.source === 'replay' ? { closeFee: closeFeeOf(account, spec) } : {}),
       })
     }

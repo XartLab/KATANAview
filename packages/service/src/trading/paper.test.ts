@@ -238,7 +238,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     const env = await setupMark()
     env.mark(99) // 一笔成交都没有：拿行情里的最新价垫着，刚启动也能判强平
     expect(env.seen).toEqual([[100, 99, 'reference']])
-    expect(env.raws[0]).toMatchObject({ oldTrades: true, priceAt: env.now() })
+    expect(env.raws[0]).toMatchObject({ oldTrades: true, judge: { price: 99, source: 'mark', at: env.now() } })
     env.trade(100)
     env.mark(98)
     env.mark(98) // 价没变、时间是新的：也推，这个价还是现在的

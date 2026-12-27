@@ -113,18 +113,14 @@ export type RawPrint = {
   ask?: number
   /** 这笔成交时的标记价（数据源有才给）；止盈止损选标记价触发时用，没有就按最新价。 */
   mark?: number
-  /**
-   * 估值用的那个价（有标记价是标记价，没有是这笔成交价）自己的时间：只有新价才带（fresh-price.ts 定），没带的不触发强平。
-   */
-  priceAt?: number
+  /** 判强平用的价和它自己的时间：最近一个新价（fresh-price.ts 定），有标记价是标记价。没有就不判；显示、撮合不看它。 */
+  judge?: { price: number; source: 'mark' | 'last'; at: number }
   /** 断开前最后一条标记价，新的一条还没到：不拿来估值，只在算可用保证金、日亏时比谁亏得多。 */
   oldMark?: number
   /** 只跟 mark 一起：标记价的行情断了，这是断开前那条。还拿来估值，不拿来强平。 */
   markStopped?: true
   /** 只跟 reference 一起：成交逐笔断开过、新的一笔还没来，这个最新价和买卖一不是现在的。 */
   oldTrades?: true
-  /** 迟到的成交：比手上的新价晚，可送到时已经不新。照样撮合，不替换手上那个新价。 */
-  late?: true
   /** 只当最新价看，不撮合：不是当天的、停牌的报价；回放里是订阅那一刻图上看到的价。 */
   reference?: true
   /** 只给下单前预估的副本（account-copy.ts）用：这一笔只撮合这一张单。 */
@@ -341,9 +337,11 @@ export type MarketNow = {
   oldTrades?: boolean
   /** 行情断开了：这个价停在哪一刻；还在走是 null。 */
   stoppedAt?: number | null
-  /** 估值用的那个价（有标记价是标记价）是连上以后收到过的新价：行情没断，也不是作废的、只作参考的。强平只认它。 */
+  /** 判强平用的价（RawPrint.judge）；回放没有，就是上面的最新价。界面显示的不是它。 */
+  judge?: { price: string; source: 'mark' | 'last' } | null
+  /** 有判强平用的价，行情没断，也没有暂停（clockOff）。 */
   live: boolean
-  /** 上面那个价已经过了 FRESH_PRICE_MS：别的品种来了新价时照样拿它估值，自己不触发强平。 */
+  /** 判强平用的价已经过了 FRESH_PRICE_MS：别的品种来了新价时照样拿它估值，自己不触发强平。 */
   aged?: boolean
   /** 对不上交易所时间，暂停强平。 */
   clockOff?: boolean
@@ -374,7 +372,7 @@ export type VenueResult = { ok: true; pending?: true } | { ok: false; code: Reje
  */
 export type PaperFeed = {
   now: () => number
-  /** 交易所现在几点；对不上是 null，这时不强平，off 是试过了还对不上（账户面板写明）。不给就跟 now 一样。 */
+  /** 交易所现在几点，对不上是 null；off 是暂停强平：判强平和账户面板的提示都只看它。不给就跟 now 一样。 */
   exchange?: (instrument: string) => { now: number | null; off: boolean }
   /** 按批推，批内升序，从订阅那一刻起不重不漏；行情断开、恢复时 onState 说一声；返回取消订阅函数。 */
   tape: (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => () => void

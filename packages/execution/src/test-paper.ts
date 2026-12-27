@@ -46,15 +46,17 @@ export async function setupPaper(
   const states = new Map<string, Set<(up: boolean) => void>>()
   /** 跟服务里的接线一样：价是不是新的由它定。 */
   const gates = new Map<string, FreshGate>()
+  /** 每个品种这次连上的时刻。 */
+  const starts = new Map<string, number>()
   const feed: PaperFeed = {
     now: () => now,
     tape: (instrument, onPrints, onState) => {
       const set = tapes.get(instrument) ?? new Set()
       tapes.set(instrument, set.add(onPrints))
       if (!gates.has(instrument)) {
-        const gate = createFreshGate({ local: () => now, offset: () => 0 })
-        gate.open(now)
-        gates.set(instrument, gate)
+        starts.set(instrument, now)
+        const start = () => starts.get(instrument)!
+        gates.set(instrument, createFreshGate({ local: () => now, offset: () => 0, start }))
       }
       const heard = states.get(instrument) ?? new Set()
       if (onState) states.set(instrument, heard.add(onState))
@@ -132,7 +134,7 @@ export async function setupPaper(
     const raw: RawPrint = {
       id: `p${now}`,
       time: at,
-      ...(fresh ? { priceAt: at } : {}),
+      ...(fresh ? { judge: { price: mark ?? price, source: mark === undefined ? 'last' : 'mark', at } } : {}),
       price,
       amount: more.amount ?? 1e12,
       side: 'unknown',
@@ -170,8 +172,7 @@ export async function setupPaper(
   const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
   /** 这个品种的行情断开（false）或恢复（true）；返回现在的时刻。 */
   const feedUp = (instrument: string, up: boolean) => {
-    gates.get(instrument)?.reset()
-    gates.get(instrument)?.open(now)
+    starts.set(instrument, now)
     for (const listener of states.get(instrument) ?? []) listener(up)
     return now
   }
