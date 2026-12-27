@@ -4745,6 +4745,10 @@ msgstr "The Passphrase is wrong: it is the one you set yourself when creating th
 msgid "ledger.review.patchNotObject"
 msgstr "patch must be an object"
 
+#: src/shell/workspace/my-stuff.ts
+msgid "Pine 脚本"
+msgstr "Pine script"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.planBadPrices"
@@ -7334,6 +7338,10 @@ msgstr "Save name"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.unreadableAfterSave"
 msgstr "Cannot be read back after saving"
+
+#: src/workspace/store.ts
+msgid "保存失败，请检查浏览器存储空间"
+msgstr "Save failed. Check browser storage."
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "保存失败：本机存储不可用"
@@ -11105,6 +11113,10 @@ msgstr "Research strategies with the chart, backtest, and script editor. No exec
 #: src/workspace/store.ts
 msgid "图表品种已变化，请重新选择价格"
 msgstr "Chart symbol changed. Pick a new price."
+
+#: src/workspace/store.ts
+msgid "图表存档过大，请先移除不用的图层"
+msgstr "Chart too large to save. Remove unused layers."
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "图表对比"
@@ -15925,6 +15937,10 @@ msgstr "Change panels and workspace"
 msgid "放下绘图工具"
 msgstr "Cancel drawing tool"
 
+#: src/workspace/script-panel.ts
+msgid "放不下，请先关掉一个窗格"
+msgstr "Close a pane to make room."
+
 #: src/workspace/store.ts
 msgid "放不下：格子与这个格子的标签都满了"
 msgstr "Cannot fit: the pane and its tabs are all full"
@@ -17116,6 +17132,10 @@ msgstr "Futures gains"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.title"
 msgstr "Futures change"
+
+#: src/analysis/script/library.ts
+msgid "未命名"
+msgstr "Untitled"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "未定价"
@@ -19590,6 +19610,11 @@ msgstr "No components"
 #: src/workspace/store.ts
 msgid "没有绘图工具 {tool}"
 msgstr "No drawing tool {tool}"
+
+#: src/router.tsx
+#: src/workspace/script-panel.ts
+msgid "没有联动的图表"
+msgstr "No linked chart"
 
 #: src/shell/Gate.tsx
 msgid "没有要处理的事"
@@ -22795,6 +22820,10 @@ msgstr "Script"
 msgid "脚本 Worker"
 msgstr "Script worker"
 
+#: src/analysis/script/library.ts
+msgid "脚本已在别处修改，请先导出当前内容"
+msgstr "Script changed elsewhere. Export your edits first."
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
@@ -22808,6 +22837,10 @@ msgstr "The script returned no backtest result"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "Script editor"
+
+#: src/analysis/script/library.ts
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
 
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"

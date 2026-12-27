@@ -590,6 +590,7 @@ const host: PanelHost = {
   ledgerAction: (action, origin = 'ui') => ledgerOutcome(ledger.action(action, origin)),
   riskAction: (action) => execution.risk.action(action),
   // 第二个面板正好是这种时把它当成「已有的那个」（报告格子点「回复」接着改对话面板的会话，#662）。
+  showScriptPanel: (_chart, kind) => host.showPanel(kind),
   showPanel: (kind) => {
     shownPanels.push(kind)
     return panels[1]?.kind === kind ? { ok: true, id: panels[1].id } : { ok: true }

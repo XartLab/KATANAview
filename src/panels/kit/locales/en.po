@@ -907,6 +907,10 @@ msgstr "Fetched once (no scheduled refresh)"
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
 msgstr "A private note only you can see. It follows your account across workspaces. Clear it and save to delete it."
 
+#: src/panels/kit/run-script.ts
+msgid "只有注释，缺少可运行的 Pine 代码"
+msgstr "Comments only. Add executable Pine code."
+
 #: src/panels/kit/order/targets.ts
 msgid "只有目标权重能拖着改"
 msgstr "Only target weights can be changed by dragging"
@@ -1149,6 +1153,10 @@ msgstr "Width"
 msgid "导入…"
 msgstr "Import…"
 
+#: src/panels/kit/ScriptImports.tsx
+msgid "导入文件"
+msgstr "Import files"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "导入模板文件"
 msgstr "Import template file"
@@ -1323,6 +1331,15 @@ msgstr "Created {name}"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "已新建「{0}」"
 msgstr "Created \"{0}\""
+
+#: src/panels/kit/run-script.ts
+msgid "已更新图层"
+msgstr "Layer updated"
+
+#. placeholder {0}: file.name
+#: src/panels/kit/run-script.ts
+msgid "已添加 {0}"
+msgstr "Added {0}"
 
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "已清空收藏"
@@ -1532,6 +1549,7 @@ msgstr "Resting size ({base})"
 msgid "指数价"
 msgstr "Index price"
 
+#: src/panels/kit/ScriptImports.tsx
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -1713,6 +1731,10 @@ msgstr "When a disconnected local service comes back (silent on the first connec
 msgid "新名字：{name}"
 msgstr "New name: {name}"
 
+#: src/panels/kit/ScriptImports.tsx
+msgid "新建"
+msgstr "New"
+
 #: src/panels/kit/settings/templates.ts
 msgid "新建面板将默认套用 {name}"
 msgstr "New panels will use {name} by default"
@@ -1812,6 +1834,10 @@ msgstr "The service says: {0}"
 msgctxt "自选视图"
 msgid "未分组"
 msgstr "Ungrouped"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "未命名"
+msgstr "Untitled"
 
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "未实装"
@@ -2080,6 +2106,10 @@ msgstr "No template {name}"
 msgid "没有结果：这一轮结束时它还没回来。"
 msgstr "No result: it had not returned when this turn ended."
 
+#: src/panels/kit/run-script.ts
+msgid "没有联动的图表"
+msgstr "No linked chart"
+
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "没有行情"
 msgstr "No quotes"
@@ -2332,6 +2362,10 @@ msgstr "Notes are full (at most {MAX_NOTES} instruments); delete some first"
 msgid "等待"
 msgstr "Waiting"
 
+#: src/panels/kit/ScriptImports.tsx
+msgid "策略"
+msgstr "Strategy"
+
 #: src/panels/kit/screens.ts
 msgid "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
 msgstr "Screens are full (up to {MAX_SCREENS}). Delete some first"
@@ -2353,6 +2387,10 @@ msgstr "Pink"
 msgctxt "newdata"
 msgid "粉旗"
 msgstr "Pink flag"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "粘贴"
+msgstr "Paste"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
@@ -2477,10 +2515,18 @@ msgstr "Shares"
 msgid "背景"
 msgstr "Background"
 
+#: src/panels/kit/run-script.ts
+msgid "脚本为空，请粘贴代码"
+msgstr "Empty script. Paste code."
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.scriptTooLong"
 msgstr "Script too long (up to {max} characters)"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "脚本跑不起来"
@@ -2535,6 +2581,10 @@ msgstr "At least {ROW_GAP}px taller than the font size"
 #: src/panels/kit/order/targets.ts
 msgid "至少要选一个账户"
 msgstr "Select at least one account"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "草稿"
+msgstr "Draft"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
@@ -2616,6 +2666,19 @@ msgstr "Settings tabs"
 #: src/panels/kit/alerts/alerts.ts
 msgid "该来的行情没来，一直在重试"
 msgstr "Expected market data has not arrived. Retrying"
+
+#: src/panels/kit/run-script.ts
+msgid "请先选择图表品种"
+msgstr "Select a chart symbol first."
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "请选择 .pine 文件"
+msgstr "Choose .pine files."
+
+#. placeholder {0}: file.name
+#: src/panels/kit/ScriptImports.tsx
+msgid "读不到文件 {0}"
+msgstr "Cannot read {0}"
 
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx

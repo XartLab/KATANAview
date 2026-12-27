@@ -2027,6 +2027,23 @@
   width: 13px;
   height: 13px;
 }
+.kc-script-drop-error {
+  position: fixed;
+  top: 40px;
+  left: 10%;
+  max-width: 80%;
+  background: var(--bg-300);
+  color: var(--ink-100);
+  z-index: 100;
+  overflow-wrap: anywhere;
+}
+.kc-script-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
 .kc-ib-source {
   display: inline-flex;
   gap: 2px;
@@ -2193,13 +2210,13 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  overflow: hidden;
+  flex-wrap: wrap;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
   line-height: 1.25;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .kc-ib-main small {
   color: var(--ink-300);

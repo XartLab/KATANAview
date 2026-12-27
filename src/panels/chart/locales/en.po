@@ -84,16 +84,6 @@ msgstr "{0, plural, one {Delete # indicator} other {Delete # indicators}}"
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
 msgstr "{0, plural, one {Added # indicator from {1}} other {Added # indicators from {1}}}"
 
-#. placeholder {0}: check.definition.inputs.length
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "{0} 个参数"
-msgstr "{0} inputs"
-
-#. placeholder {0}: check.definition.outputs.length
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "{0} 个输出"
-msgstr "{0} outputs"
-
 #. placeholder {0}: decimals[1]
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "{0} 位小数"
@@ -999,10 +989,6 @@ msgstr "Market Profile"
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-chaikin-money-flow.summary"
 msgstr "Buying and selling pressure over N bars, -1 to +1."
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "OpenMarket 构建 · ATAS 自定义指标"
-msgstr "OpenMarket Build · ATAS custom indicators"
 
 #: src/panels/chart/timeframe/RangeBar.tsx
 msgctxt "tooltip"
@@ -3550,10 +3536,6 @@ msgstr "Step forward one bar (one replay step: {0}) {1}"
 msgid "study.key-levels.input.showExtreme"
 msgstr "Prior highs and lows"
 
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "副图"
-msgstr "Own pane"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "indicator.placement.pane.title"
@@ -4078,10 +4060,6 @@ msgstr "Absolute value"
 msgid "study.roc.title"
 msgstr "Rate of Change (ROC)"
 
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "叠主图"
-msgstr "Overlay"
-
 #: src/panels/chart/spec.tsx
 msgid "叠加"
 msgstr "Overlay"
@@ -4115,6 +4093,10 @@ msgstr "{rest} more not fetched (at most {RAIL_MAX_ROWS} are fetched); add an im
 #: src/panels/chart/news/news-marks.ts
 msgid "另有 {rest} 项"
 msgstr "{rest} more"
+
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "只删文件，保留图层"
+msgstr "Delete file and keep layer"
 
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "只取到 {shown} 日：{why}"
@@ -5147,10 +5129,6 @@ msgctxt "tooltip"
 msgid "在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收"
 msgstr "Hold the left mouse button on the chart to show a floating data window under the cursor with the time, open, high, low, close, change, volume and indicator values of the crosshair bar; release to hide it"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。"
-msgstr "Ask the Agent in the conversation to write an indicator and click Save as my script on the script card; it will appear here."
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cluster-search.input.where"
@@ -5408,6 +5386,11 @@ msgstr "Note"
 #: src/panels/chart/timeframe/RangeSummary.tsx
 msgid "复制"
 msgstr "Copy"
+
+#. placeholder {0}: saved.name
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "复制：{0}"
+msgstr "Duplicate {0}"
 
 #: src/panels/chart/context-menu.ts
 msgid "复制价格"
@@ -5715,10 +5698,6 @@ msgstr "Quarter"
 msgid "完成"
 msgstr "Done"
 
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "定义不合规，加到图上后图例写原因"
-msgstr "Invalid definition; the legend says why once it's on a chart"
-
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "定位图外交易线（{outside}）"
 msgstr ""
@@ -5809,6 +5788,11 @@ msgstr "Object tree"
 #: src/panels/chart/drawings/SelectedToolbar.tsx
 msgid "对象树…"
 msgstr "Object tree…"
+
+#. placeholder {0}: saved.name
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "导出：{0}"
+msgstr "Export {0}"
 
 #: src/panels/chart/context-menu.ts
 msgid "导出图表数据"
@@ -5949,7 +5933,7 @@ msgstr "Left"
 msgid "study.volume-profile-tpo.input.placement.option.left"
 msgstr "Left (start)"
 
-#. placeholder {0}: saved.name
+#. placeholder {0}: files.deleted.saved.name
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "已删除 {0}"
 msgstr "Deleted {0}"
@@ -5990,7 +5974,6 @@ msgstr "A template named \"{trimmed}\" already exists."
 
 #. placeholder {0}: i18n._(exampleName(example.id))
 #. placeholder {0}: indicatorDef(ref)?.name ?? ref
-#. placeholder {0}: saved.name
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "已添加 {0}"
 msgstr "Added {0}"
@@ -7477,6 +7460,7 @@ msgstr "Cancel all sell orders"
 msgid "撤全部挂单"
 msgstr "Cancel all orders"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "撤销"
 msgstr "Undo"
@@ -8707,10 +8691,6 @@ msgid "极微"
 msgstr "Nano"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "构建"
-msgstr "Build"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
 msgctxt "tooltip"
 msgid "构建"
 msgstr "Build"
@@ -9679,10 +9659,14 @@ msgstr "Shade by visible bars only"
 #: src/panels/chart/drawings/ColorPanel.tsx
 #: src/panels/chart/indicators/ExampleScripts.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-#: src/panels/chart/indicators/MyScripts.tsx
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "添加"
 msgstr "Add"
+
+#. placeholder {0}: saved.name
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "添加：{0}"
+msgstr "Add {0}"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "添加到图表回测，不会下单"
@@ -11011,6 +10995,11 @@ msgstr "Stats position"
 msgid "继续（{0}）"
 msgstr "Resume ({0})"
 
+#. placeholder {0}: saved.name
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "编辑：{0}"
+msgstr "Edit {0}"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomOut"
@@ -11220,10 +11209,6 @@ msgstr "OBV · On Balance Volume"
 #: src/panels/chart/alerts/watch-lines.ts
 msgid "脚本有错"
 msgstr "The script has errors"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "脚本编辑器"
-msgstr "Script editor"
 
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 #: src/panels/chart/indicators/studies.ts
@@ -12375,9 +12360,8 @@ msgid "还没有用过指标。"
 msgstr "No indicators used yet."
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgctxt "tooltip"
-msgid "还没有脚本"
-msgstr "No scripts yet"
+msgid "还没有脚本，拖入 .pine 文件或粘贴代码"
+msgstr "Drop .pine files here or paste code."
 
 #: src/panels/chart/ChartBody.tsx
 msgid "还画不了"

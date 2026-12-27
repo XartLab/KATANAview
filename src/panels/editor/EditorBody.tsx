@@ -1,290 +1,429 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PineDiagnostic, PineInput, PineResult } from '@katanaview/pine-wasm'
+import type { PineResult } from '@katanaview/pine-wasm'
+import type { EditorView } from '@codemirror/view'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useRef, useState } from 'react'
-import { pineSymbol, runPine } from '../../analysis/pine/client'
-import { declaresStrategy } from '../../analysis/pine/declaration'
+import { Check, Copy, Download, Pencil, Save, Trash2, X } from 'lucide-react'
+import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { pineSymbol } from '../../analysis/pine/client'
+import { MAX_SCRIPT_CHARS, parseScript } from '../../analysis/script/definition'
+import { pineFile, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { Button } from '../../ui/Button'
-import { Select } from '../../ui/Select'
-import { inputClass, TextInput } from '../../ui/TextInput'
+import { IconButton } from '../../ui/IconButton'
+import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
-import { PanelState } from '../kit/PanelState'
-import { earlierLayer } from '../kit/script-layer'
+import { ScriptImports, exportScript, scriptDescription, scriptKind, useFileActions } from '../kit/ScriptImports'
+import { applyFile, checkPine } from '../kit/run-script'
 import type { PanelContext } from '../kit/types'
-import { applyEdits, diagnosticRange, lineColumn } from './editor-model'
+import { CodeEditor } from './CodeEditor'
+import { diagnosticRange, lineColumn } from './editor-model'
 import '../../styles/editor.css'
-
-// 脚本编辑器（#2151 第 3 步）：写 Pine 脚本，边写边在 Worker 里的引擎上检查（诊断、声明的参数），可以加到图上；
-// 光标在名字上时 F12 跳到它的定义、F2 改名（引擎的符号表验过，撞名的不给改）。脚本存在面板设置里，随工作区存。
-// 编辑区用原生多行文本框（没有语法高亮：另引一个编辑器库太重，先不做）。
-
-const PINE_REF = 'pine'
-
-/** 检查是 Worker 里编译一遍（不带 K 线）；停手这么久才查，免得每个键都发（起步值，待定：只为合并连续敲键）。 */
-const CHECK_DELAY = 400
-
-type Check = { source: string; result: PineResult | null; error: string | null }
-
-const inputLabel = (input: PineInput) => input.title ?? input.id
 
 export function EditorBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const host = usePanelHost()
-  const stored = typeof ctx.settings.source === 'string' ? ctx.settings.source : ''
-  const [text, setText] = useState(stored)
-  const [check, setCheck] = useState<Check | null>(null)
-  const [renaming, setRenaming] = useState<{ name: string; value: string } | null>(null)
-  const [note, setNote] = useState<string | null>(null)
-  const [picked, setPicked] = useState<string | null>(null)
-  const area = useRef<HTMLTextAreaElement>(null)
-
-  // 面板设置从外面变了（撤销、Agent 改）：跟着变。自己敲出来的值落到设置里以后回来是同一个值，不触发。
-  const [seen, setSeen] = useState(stored)
-  if (stored !== seen) {
-    setSeen(stored)
-    if (stored !== text) setText(stored)
+  const files = useSelector(host.store, (s) => s.prefs.scripts)
+  const [query, setQuery] = useState('')
+  const [note, setNote] = useState('')
+  const [tabs, setTabs] = useState<string[]>([])
+  const selected = files.find((f) => f.id === ctx.settings.file)
+  const actions = useFileActions(setNote)
+  const pending = useRef<(() => boolean) | null>(null)
+  const [recovered, setRecovered] = useState<SavedScript[]>([])
+  const recover = useCallback((draft: SavedScript) => setRecovered((current) => [...current, draft]), [])
+  const open = useCallback(
+    (id: string) => {
+      if (pending.current && !pending.current()) return
+      const result = ctx.dispatch({ type: 'set', key: 'file', value: id })
+      setNote(result.ok ? '' : result.message)
+    },
+    [ctx],
+  )
+  const migrated = useRef(false)
+  useEffect(() => {
+    if (migrated.current || selected) return
+    migrated.current = true
+    queueMicrotask(() => {
+      const legacy = ctx.settings.source
+      if (typeof legacy === 'string' && legacy) {
+        const result = host.scriptLibraryAction(pineFile(legacy, t`未命名`))
+        if (!result.ok) return setNote(result.message)
+        if (result.id) {
+          open(result.id)
+          ctx.dispatch({ type: 'set', key: 'source', value: '' })
+        }
+      } else if (files.length) open(files[0].id)
+      else {
+        const created = host.scriptLibraryAction(pineFile('', t`未命名`))
+        if (created.ok && created.id) open(created.id)
+        else if (!created.ok) setNote(created.message)
+      }
+    })
+  }, [ctx, files, host, open, selected, t])
+  if (selected && !tabs.includes(selected.id)) setTabs([...tabs, selected.id])
+  const groups = useMemo(() => {
+    const result: { strategy: SavedScript[]; indicator: SavedScript[]; draft: SavedScript[] } = {
+      strategy: [],
+      indicator: [],
+      draft: [],
+    }
+    for (const file of searchSavedScripts(files, query)) result[scriptKind(file)].push(file)
+    return result
+  }, [query, files])
+  const opened = tabs.flatMap((id) => files.filter((f) => f.id === id))
+  function close(id: string) {
+    if (pending.current && !pending.current()) return
+    const next = opened.filter((file) => file.id !== id)
+    setTabs(next.map((file) => file.id))
+    if (selected?.id === id) open(next.at(-1)?.id ?? '')
   }
+  return (
+    <div className="kc-editor">
+      <ScriptImports open={open} onError={setNote} />
+      {note && <div role="alert">{note}</div>}
+      {recovered.map((draft, i) => (
+        <Button key={i} size="sm" onClick={() => exportScript(draft)}>
+          {t`未保存`} · {draft.name} · {t`导出`}
+        </Button>
+      ))}
+      {actions.deleted && (
+        <div role="status">
+          {t`已删除 ${actions.deleted.saved.name}`}{' '}
+          <Button
+            size="sm"
+            onClick={() => {
+              if (actions.undo()) open(actions.deleted!.saved.id)
+            }}
+          >{t`撤销`}</Button>
+        </div>
+      )}
+      <div className="kc-editor-main">
+        <aside aria-label={t`我的脚本`}>
+          <TextInput
+            size="sm"
+            aria-label={t`搜索脚本`}
+            placeholder={t`搜索脚本`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {(['strategy', 'indicator', 'draft'] as const).map(
+            (kind) =>
+              groups[kind].length > 0 && (
+                <section key={kind}>
+                  <h3>{kind === 'strategy' ? t`策略` : kind === 'indicator' ? t`指标` : t`草稿`}</h3>
+                  {groups[kind].map((f) => (
+                    <button key={f.id} type="button" aria-pressed={f === selected} onClick={() => open(f.id)}>
+                      {f.name}
+                    </button>
+                  ))}
+                </section>
+              ),
+          )}
+          {query && !Object.values(groups).some((group) => group.length) && <p>{t`没有匹配的脚本`}</p>}
+        </aside>
+        <div className="kc-editor-work">
+          <div className="kc-editor-tabs">
+            {opened.map((f) => (
+              <div key={f.id}>
+                <button type="button" aria-pressed={selected === f} onClick={() => open(f.id)}>
+                  {f.name}
+                </button>
+                <IconButton label={t`关闭：${f.name}`} onClick={() => close(f.id)}>
+                  <X />
+                </IconButton>
+              </div>
+            ))}
+          </div>
+          {selected ? (
+            <Document
+              key={selected.id}
+              ctx={ctx}
+              file={selected}
+              pending={pending}
+              recover={recover}
+              remove={() => {
+                if (actions.remove(selected)) close(selected.id)
+              }}
+              copy={(file) => {
+                const id = actions.copy(file)
+                if (id) open(id)
+              }}
+            />
+          ) : (
+            <p>{t`新建或选择脚本`}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
 
-  // 停手后存进面板设置（走 panelAction，同界面与 window.katana 共用的入口），再查。
+function Document({
+  ctx,
+  file,
+  remove,
+  pending,
+  recover,
+  copy,
+}: {
+  ctx: PanelContext
+  file: SavedScript
+  pending: React.RefObject<(() => boolean) | null>
+  recover: (file: SavedScript) => void
+  remove: () => void
+  copy: (file: SavedScript) => void
+}) {
+  const { t } = useLingui()
+  const host = usePanelHost()
+  const panes = useSelector(
+    host.store,
+    (s) => s.workspace.workspaces.find((w) => w.id === ctx.workspaceId)?.layout.panes,
+  )
+  const charts = panes?.flatMap((p) => p.widgets.filter((w) => w.kind === 'chart')) ?? []
+  const chart = ctx.settings.chart
+    ? charts.find((c) => c.id === ctx.settings.chart)
+    : (charts.find((c) => c.group !== null && c.group === ctx.instance.group) ??
+      (charts.length === 1 ? charts[0] : null))
+  const view = useRef<EditorView | null>(null)
+  const connect = useCallback((editor: EditorView | null) => {
+    view.current = editor
+  }, [])
+  const [text, setText] = useState(file.script)
+  const [note, setNote] = useState('')
+  const [renaming, setRenaming] = useState<{ name: string; symbol?: number } | null>(null)
+  const [confirm, setConfirm] = useState(false)
+  const [check, setCheck] = useState<{ source: string; result: PineResult } | null>(null)
+  const saved = useRef(file.script)
+  const latest = useRef(file.script)
+  const save = useCallback(() => {
+    if (saved.current === latest.current) return true
+    const result = host.scriptLibraryAction({
+      type: 'edit',
+      id: file.id,
+      previous: saved.current,
+      script: latest.current,
+    })
+    if (!result.ok) {
+      setNote(result.message)
+      return false
+    }
+    saved.current = latest.current
+    return true
+  }, [host, file.id])
+  useImperativeHandle(pending, () => save, [save])
+  const initial = useRef(file)
   useEffect(() => {
-    if (text === stored) return
-    const timer = setTimeout(() => ctx.dispatch({ type: 'set', key: 'source', value: text }), CHECK_DELAY)
+    const flush = () => {
+      if (!save()) recover({ ...initial.current, script: latest.current })
+    }
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [save, recover])
+  useEffect(() => {
+    if (text === saved.current) return
+    // OpenMarket 编辑器的停笔保存间隔（#940）。
+    const timer = setTimeout(save, 1200)
     return () => clearTimeout(timer)
-  }, [text, stored, ctx])
-
+  }, [save, text])
   useEffect(() => {
-    if (text.trim() === '') return
+    if (!file.language) return
     let live = true
-    const timer = setTimeout(() => {
-      void runPine({
-        source: text,
-        bars: new Float64Array(0),
-        intervalMs: 60_000,
-        ticker: '',
-        tick: 0.01,
-        inputs: {},
-      }).then((outcome) => {
-        if (live)
-          setCheck({
-            source: text,
-            result: outcome.ok ? outcome.result : null,
-            error: outcome.ok ? null : outcome.error,
-          })
-      })
-    }, CHECK_DELAY)
+    const timer = setTimeout(
+      () =>
+        void checkPine(text).then((result) => {
+          if (live) setCheck({ source: text, result })
+        }),
+      400,
+    )
     return () => {
       live = false
       clearTimeout(timer)
     }
-  }, [text])
-
-  const charts = useSelector(host.store, (state) =>
-    (state.workspace.workspaces.find((workspace) => workspace.id === ctx.workspaceId)?.layout.panes ?? []).flatMap(
-      (pane) => pane.widgets.filter((widget) => widget.kind === 'chart'),
-    ),
-  )
-  const linked = typeof ctx.settings.layer === 'string' ? ctx.settings.layer : ''
-  const chart =
-    charts.find((item) => item.id === picked) ??
-    charts.find((item) => item.config.layers.some((layer) => layer.id === linked)) ??
-    charts[0] ??
-    null
-  const onChart = chart && earlierLayer(chart.config.layers, PINE_REF, text, linked)
-
-  const fresh = check !== null && check.source === text ? check : null
-  const failed = fresh?.result && !fresh.result.ok ? fresh.result : null
-  const ok = fresh?.result?.ok ? fresh.result : null
-  const diagnostics: PineDiagnostic[] = [...(failed?.diagnostics ?? []), ...(ok?.warnings ?? [])]
-  const blocked = text.trim() === '' || fresh === null || failed !== null || fresh.error !== null
-
-  const add = () => {
-    if (!chart) return
-    const outcome = host.panelAction(chart.id, { type: 'addLayer', ref: PINE_REF, script: text })
-    setNote(outcome.ok ? t`已加到图上` : outcome.message)
-    if (outcome.ok && outcome.id) ctx.dispatch({ type: 'set', key: 'layer', value: outcome.id })
+  }, [file.language, text])
+  const fresh = check?.source === text ? check.result : null
+  const problems = useMemo(() => {
+    const diagnostics = fresh?.ok ? fresh.warnings : fresh?.diagnostics
+    return (diagnostics ?? []).map((d) => {
+      const [from, to] = diagnosticRange(text, d)
+      return {
+        from,
+        to,
+        message: d.message,
+        severity: d.severity === 'error' ? ('error' as const) : ('warning' as const),
+      }
+    })
+  }, [fresh, text])
+  const error = file.language
+    ? fresh && !fresh.ok
+      ? fresh.error
+      : null
+    : (() => {
+        const parsed = parseScript(text)
+        return parsed.ok ? null : parsed.problems[0]
+      })()
+  const current = { ...file, script: text }
+  function select(from: number, to: number) {
+    view.current?.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true })
+    view.current?.focus()
   }
-  /** 换掉图上那一层，参数留着；是策略的，回测面板拿上一次的对照。 */
-  const update = (id: string) => {
-    if (!chart || !onChart) return
-    if (onChart.script === text) return setNote(t`图上就是这份`)
-    const outcome = host.panelAction(chart.id, { type: 'layer', id, script: text })
-    if (!outcome.ok) return setNote(outcome.message)
-    ctx.dispatch({ type: 'set', key: 'layer', value: id })
-    setNote(declaresStrategy(text) ? t`图上的换成这份了。回测面板里能跟上一次比，也能切回去` : t`图上的换成这份了`)
-  }
-
-  const select = (from: number, to: number) => {
-    const element = area.current
-    if (!element) return
-    element.focus()
-    element.setSelectionRange(from, to)
-  }
-
-  async function goToDefinition() {
-    const element = area.current
-    if (!element) return
-    const outcome = await pineSymbol({ source: text, offset: element.selectionStart })
+  async function symbol(rename: boolean) {
+    const offset = view.current?.state.selection.main.from
+    if (offset === undefined || !file.language) return
+    const outcome = await pineSymbol({ source: text, offset })
+    if (latest.current !== text) return
     if (!outcome.ok || !outcome.symbol.found) return setNote(t`光标不在一个名字上`)
-    const { symbol } = outcome
-    if (symbol.definition === null) return setNote(t`这就是 ${symbol.name} 的定义`)
-    setNote(null)
-    select(symbol.definition[0], symbol.definition[1])
+    const { name, definition } = outcome.symbol
+    if (rename) setRenaming({ name, symbol: offset })
+    else if (definition) select(definition[0], definition[1])
+    else setNote(t`这就是 ${name} 的定义`)
   }
-
-  async function startRename() {
-    const element = area.current
-    if (!element) return
-    const outcome = await pineSymbol({ source: text, offset: element.selectionStart })
-    if (!outcome.ok || !outcome.symbol.found) return setNote(t`光标不在一个名字上`)
-    setNote(null)
-    setRenaming({ name: outcome.symbol.name, value: outcome.symbol.name })
-  }
-
-  async function confirmRename() {
-    const element = area.current
-    if (!element || !renaming) return
-    const outcome = await pineSymbol({ source: text, offset: element.selectionStart, newName: renaming.value })
-    if (!outcome.ok || !outcome.symbol.found || !outcome.symbol.rename) return setNote(t`改不了名`)
-    const { rename } = outcome.symbol
-    if (!rename.ok) {
-      setNote(rename.reason === 'conflict' ? t`这个名字会跟别的名字混，换一个` : t`不是合法的名字：${rename.message}`)
-      return
+  async function rename() {
+    if (!renaming) return
+    if (renaming.symbol === undefined) {
+      const result = host.scriptLibraryAction({ type: 'rename', id: file.id, name: renaming.name })
+      if (!result.ok) return setNote(result.message)
+    } else {
+      const result = await pineSymbol({ source: text, offset: renaming.symbol, newName: renaming.name })
+      if (!result.ok || !result.symbol.found || !result.symbol.rename || text !== latest.current)
+        return setNote(t`改不了名`)
+      const change = result.symbol.rename
+      if (!change.ok)
+        return setNote(
+          change.reason === 'conflict' ? t`这个名字会跟别的名字混，换一个` : t`不是合法的名字：${change.message}`,
+        )
+      view.current?.dispatch({ changes: change.edits.map(([from, to, insert]) => ({ from, to, insert })) })
     }
-    setText(applyEdits(text, rename.edits))
     setRenaming(null)
-    setNote(null)
+    setNote('')
+    view.current?.focus()
   }
-
-  if (charts.length === 0 && text === '')
-    return (
-      <PanelState title={t`脚本编辑器`}>
-        <p>{t`写一段 Pine 脚本，检查没问题后加到图上。先在工作区里开一张图。`}</p>
-      </PanelState>
-    )
-
+  async function run() {
+    if (!save()) return
+    if (file.language) {
+      const result = fresh ?? (await checkPine(text))
+      if (!view.current || latest.current !== text) return
+      setCheck({ source: text, result })
+      if (!result.ok) {
+        setNote(result.error ?? t`请先修正脚本`)
+        return
+      }
+    }
+    if (!chart) return setNote(t`没有联动的图表`)
+    const result = applyFile(host, ctx.workspaceId, chart.id, current)
+    setNote(result.message ?? '')
+  }
   return (
-    <div className="kc-editor">
+    <>
       <div className="kc-editor-bar" role="toolbar" aria-label={t`脚本编辑器`}>
-        {charts.length > 1 && (
-          <Select
-            label={t`加到哪张图`}
-            value={chart?.id ?? null}
-            options={charts.map((widget) => [widget.id, widget.title ?? widget.symbol ?? widget.id] as const)}
-            onValue={setPicked}
-          />
-        )}
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={blocked || !chart}
-          onClick={() => (onChart ? update(onChart.id) : add())}
+        <Button size="sm" variant="primary" onClick={() => void run()}>{t`运行`}</Button>
+        <IconButton
+          label={t`立即保存`}
+          onClick={() => {
+            if (save()) setNote(t`已保存`)
+          }}
         >
-          {onChart ? t`更新图上的` : t`加到图上`}
-        </Button>
-        {onChart && <Button size="sm" disabled={blocked} onClick={add}>{t`另加一份`}</Button>}
-        <Button size="sm" disabled={text === ''} onClick={() => void goToDefinition()}>
-          {t`跳转到定义`}
-        </Button>
-        <Button size="sm" disabled={text === ''} onClick={() => void startRename()}>
-          {t`重命名…`}
-        </Button>
-        {ok && (
-          <span className="kc-editor-declared">
-            {ok.declaration.title} · {ok.declaration.kind}
-          </span>
+          <Save />
+        </IconButton>
+        <IconButton label={t`改名`} onClick={() => setRenaming({ name: file.name })}>
+          <Pencil />
+        </IconButton>
+        <IconButton
+          label={t`复制`}
+          onClick={() => {
+            if (save()) copy(current)
+          }}
+        >
+          <Copy />
+        </IconButton>
+        <IconButton label={t`导出`} onClick={() => exportScript(current)}>
+          <Download />
+        </IconButton>
+        <IconButton label={t`删除`} onClick={() => setConfirm(true)}>
+          <Trash2 />
+        </IconButton>
+        {file.language && (
+          <>
+            <Button size="sm" onClick={() => void symbol(false)}>{t`跳转到定义`}</Button>
+            <Button size="sm" onClick={() => void symbol(true)}>{t`重命名…`}</Button>
+          </>
         )}
       </div>
+      {confirm && (
+        <div>
+          {t`删除文件？图上已有的图层会保留。`}
+          <Button
+            size="sm"
+            onClick={() => {
+              if (save()) remove()
+            }}
+          >{t`确认删除`}</Button>
+          <Button size="sm" onClick={() => setConfirm(false)}>{t`取消`}</Button>
+        </div>
+      )}
       {renaming && (
         <form
           className="kc-editor-rename"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void confirmRename()
+          onSubmit={(e) => {
+            e.preventDefault()
+            void rename()
           }}
         >
-          <label>
-            {t`把 ${renaming.name} 改名为`}
-            <TextInput
-              size="sm"
-              value={renaming.value}
-              autoFocus
-              onChange={(event) => setRenaming({ ...renaming, value: event.target.value })}
-            />
-          </label>
-          <Button size="sm" variant="primary" type="submit">
-            {t`改名`}
-          </Button>
-          <Button size="sm" type="button" onClick={() => setRenaming(null)}>
-            {t`取消`}
-          </Button>
+          <TextInput
+            size="sm"
+            aria-label={t`新名字`}
+            value={renaming.name}
+            autoFocus
+            onChange={(e) => setRenaming({ ...renaming, name: e.target.value })}
+          />
+          <IconButton label={t`保存名字`} onClick={() => void rename()}>
+            <Check />
+          </IconButton>
+          <IconButton label={t`取消改名`} onClick={() => setRenaming(null)}>
+            <X />
+          </IconButton>
         </form>
       )}
-      {note && (
-        <div className="kc-editor-note" role="status">
-          {note}
-        </div>
-      )}
-      <textarea
-        ref={area}
-        className={inputClass({ multiline: true, className: 'kc-editor-area' })}
-        aria-label={t`Pine 脚本`}
-        spellCheck={false}
+      <CodeEditor
+        connect={connect}
         value={text}
-        placeholder={t`//@version=6\nindicator("我的指标", overlay = true)\nplot(ta.sma(close, 20))`}
-        onChange={(event) => setText(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'F12') {
-            event.preventDefault()
-            void goToDefinition()
-          } else if (event.key === 'F2') {
-            event.preventDefault()
-            void startRename()
-          }
+        label={file.language ? t`Pine 脚本` : t`脚本`}
+        problems={problems}
+        onChange={(value) => {
+          latest.current = value
+          setText(value)
+          setNote('')
         }}
+        onRun={() => void run()}
+        onSave={save}
+        onSymbol={(v) => void symbol(v)}
+        onLimit={() => setNote(t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`)}
       />
-      <div className="kc-editor-side">
-        <section aria-label={t`诊断`}>
-          <h3>{t`诊断`}</h3>
-          {text.trim() === '' ? (
-            <p className="kc-editor-muted">{t`还没有脚本`}</p>
-          ) : fresh === null ? (
-            <p className="kc-editor-muted">{t`检查中…`}</p>
-          ) : fresh.error !== null ? (
-            <p className="kc-editor-bad">{fresh.error}</p>
-          ) : diagnostics.length === 0 ? (
-            <p className="kc-editor-muted">{t`没有问题`}</p>
-          ) : (
-            <ul>
-              {diagnostics.map((item, index) => {
-                const [from, to] = diagnosticRange(text, item)
-                const at = lineColumn(text, from)
-                return (
-                  <li key={index} className={item.severity === 'error' ? 'is-error' : 'is-warning'}>
-                    <button type="button" onClick={() => select(from, to)}>
-                      {t`第 ${at.line} 行：${item.message}`}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-        <section aria-label={t`参数`}>
-          <h3>{t`参数`}</h3>
-          {ok === null ? null : ok.inputs.length === 0 ? (
-            <p className="kc-editor-muted">{t`脚本没有声明参数`}</p>
-          ) : (
-            <ul>
-              {ok.inputs.map((input) => (
-                <li key={input.id}>
-                  {inputLabel(input)} <span className="kc-editor-muted">{String(input.default ?? '')}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      <div className="kc-editor-status">
+        {scriptDescription(current)} · {text !== file.script ? t`未保存` : t`已保存`}
       </div>
-    </div>
+      <div className="kc-editor-side" role="status">
+        {!chart && <span>{t`没有联动的图表`}</span>}
+        {note && note !== error && <div>{note}</div>}
+        {error && <div className="kc-editor-bad">{error}</div>}
+        {file.language && !fresh && <span>{t`检查中…`}</span>}
+        {problems.map((item, i) => (
+          <button
+            key={i}
+            type="button"
+            className={item.severity === 'error' ? 'kc-editor-bad' : ''}
+            onClick={() => select(item.from, item.to)}
+          >{t`第 ${lineColumn(text, item.from).line} 行：${item.message}`}</button>
+        ))}
+        {fresh?.ok &&
+          fresh.inputs.map((input) => (
+            <span key={input.id}>
+              {input.title ?? input.id} · {String(input.default ?? '—')}{' '}
+            </span>
+          ))}
+      </div>
+    </>
   )
 }

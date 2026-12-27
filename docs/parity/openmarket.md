@@ -45,7 +45,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | P09 | Heatmap（顶栏按钮） | 图表上的订单簿热力图开关（顶栏 Heatmap 按钮；Indicators 旁的开关） | 有 | 「指标」旁的火焰按钮、图表「覆盖层 › 订单簿热力」与 Alt+Shift+H 共用开关，按钮显示开关状态 | — | https://openmarket.xyz/learn/order-flow/order-book-heatmap |
 | P10 | Narratives / Markets（终端标签） | 终端里的两个标签（内容文档未写） | 没有 | 无对应面板 | [#886] | https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | P11 | Objects panel | 图上对象列表（列出全部画线；显示/隐藏、锁定、改名、复制） | 部分 | 目录「对象树」面板（`panels/object-tree/`，#633）常驻列出同组那张图的数据源、比较品种、指标、绘图；指标与比较品种可隐藏、移除，绘图可隐藏、锁定、移除，点名字在图上选中；图表里的「对象树」对话框用同一份列表（`kit/ObjectTreeList.tsx`）。没有改名、复制 | [#886] | https://openmarket.xyz/learn/charting/drawing-tools |
-| P12 | Editor | wrun 脚本编辑器面板（工具条代码图标；Panels 菜单；需登录且邮箱已验证） | 没有 | 有入口：目录「脚本编辑器」、指标库「构建」按钮，都打开未实装卡 | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| P12 | Editor | wrun 脚本编辑器面板（工具条代码图标；Panels 菜单；需登录且邮箱已验证） | 有 | 目录、指标库「构建」和图表「策略」都能进入 Pine 编辑器 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | P13 | Strategy Tester | 策略回测面板（停靠在图表下方） | 没有 | 有入口：目录「量化 › 回测」未实装卡 | [#637] | https://openmarket.xyz/wrun/strategies/overview |
 | P14 | Alerts panel / Alerts 标签 | 告警管理面板（集中管理、编辑、查看生效告警；终端 Alerts 标签；侧栏 Alert on > Indicators） | 有 | 告警面板（`panels/alerts/`）：状态、条件、到期、触发时间，停止 / 恢复 / 编辑 / 删除，按状态筛，另有触发记录页与智能磁带提醒页；指标告警见 A07（没有） | — | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting/workspaces-and-widgets ；https://openmarket.xyz/wrun/functions/alerts |
 | P15 | In-app chat（含 clans） | 应用内聊天（V3 起讨论行情、建 clan；页脚右下 chat） | 不做 | 无。用户 2026-10-26 定不做：要账户与服务端，开源单机场景用处小；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/blog/v3-launch ；https://openmarket.xyz/learn/getting-started/reading-the-interface |
@@ -194,7 +194,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | C33 | Volume Footprints（类别） | 内置指标 7/8（Volume Footprint、SVP、VRVP、三个聚合版；TPO） | 部分 | 足迹（图型）、按时段成交量分布（≈SVP）、可见范围成交量分布、TPO（图型）有；三个聚合版等后端 | [#898] | https://openmarket.xyz/learn/indicators |
 | C34 | Technical（类别） | 内置指标 8/8（16 个 RSI…Bar Statistics；wrun 写、源码可见；首页称 80+） | 部分 | 14 个有算法（RSI、BB、MACD、Volume、EMA、SMA、Ichimoku、Stochastic、CCI、MFI、OBV、ADL、ADX、PSAR）；Volume Bubbles、Bar Statistics 只有入口（`CATALOG_ONLY`）；源码不可见 | [#827] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/ |
 | C35 | Community scripts | 社区脚本（作者与使用次数；Public / Protected；Add、Fork、Build；重脚本占多名额） | 没有 | 有脚本（0036），没有社区；建议不做：没有注册表与账户，分享走导出文件（#963） | [#171] | https://openmarket.xyz/learn/indicators |
-| C36 | Indicators 对话框标签 | 指标来源标签（Official `@om-core`、Community、Mine、Shared with you） | 部分 | 指标库有「内置 / 我的脚本」两个来源（`IndicatorDialog.tsx`）；「我的脚本」列出对话里存下的脚本，可加到图上、就地改名、删除（`MyScripts.tsx`，#714）；没有 Community、Shared with you | [#780] | https://openmarket.xyz/wrun/functions/publishing |
+| C36 | Indicators 对话框标签 | 指标来源标签（Official `@om-core`、Community、Mine、Shared with you） | 部分 | 内置、示例、图表脚本回测和我的脚本四页；没有社区与分享页 | [#780] | https://openmarket.xyz/wrun/functions/publishing |
 | C37 | Converted scripts | Pine 移植脚本（供学习 wrun） | 没有 | 建议不做：不做 Pine 前端（0036），学习用模板列表（#941） | [#171] | https://openmarket.xyz/learn/indicators |
 | C38 | Suites | 指标套装（≤8 个连设置与交易所一键加载；10 个官方套装；作者可发布） | 部分 | 指标库「发现 › 常用组合」6 套，一键全部添加（默认参数）；A 股品种上另加「通达信常用」放在最前，要逐笔 / L2 的 4 套收起（`indicators.ts` PRESETS）；不带设置与交易所，不能自建或发布 | [#699] | https://openmarket.xyz/learn/indicators ；https://openmarket.xyz/blog/suites-launch |
 | C39 | Favorites / recents / My Scripts | 收藏（随账号同步）、本设备最近 20 个、我的脚本（私有需 Plus） | 部分 | 收藏星、最近使用（存 20 个、显示 12 个）有，跨工作区与标签页同步但只在本机（`workspace/store.ts` prefs）；「我的脚本」有（存、改名、删，见 C36），没有私有 / 公开之分 | [#780] | https://openmarket.xyz/learn/indicators |
@@ -343,7 +343,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | $01 | Free / OpenMarket Plus | 两档方案（同一份数据；Plus 月付或年付） | 不做 | 用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $02 | Workspaces | 工作区（Free 10 / Plus 50） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们一律 8 个，见 W08）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $03 | Indicator slots | 数据类指标名额（Free 3 / Plus 每图 10；经典不占） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们不限）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| $04 | Private Indicators | 私有指标（Free 100 / Plus 500） | 不做 | 指标脚本运行时已有（0036，`src/analysis/script/`），经 Agent 会话「加到图上」，目录「脚本编辑器」未实装；用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| $04 | Private Indicators | 私有指标（Free 100 / Plus 500） | 不做 | 指标脚本运行时已有（0036，`src/analysis/script/`），经 Agent 会话「加到图上」，Pine 编辑器在本机保存草稿；用户 2026-10-26 定不做：开源无分级；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $05 | Charts per multichart layout | 多图数（两档都是 16；超过标准布局的网格更轻） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们最多 16 格）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
 | $06 | Active price alerts | 生效告警（价格告警 Free 200 / Plus 500；指标告警 Free 5 / Plus 50） | 不做 | 用户 2026-10-26 定不做：开源无分级（我们一律 50 条价格告警，见 A04）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
 | $07 | Widgets per layout | 小组件（Free 3 / Plus 10） | 不做 | 用户 2026-10-26 定不做：开源无分级（见 P05）；用户 2026-10-26 定不做 | [#171] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
@@ -405,19 +405,19 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| S01 | Editor（打开） | 编辑器入口（图表工具条 Editor、Panels 菜单、指标窗的 Build） | 没有 | 有入口：目录「脚本编辑器」、指标库「构建」，都打开未实装卡 | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S02 | Explorer | 文件区（左栏列自己的脚本；已发布的带包图标） | 部分 | 「我的脚本」只在指标库里（加、改名、删除，#714），编辑器里没有文件区 | [#940] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S03 | New / rename / duplicate / delete | 新建、改名、复制、删除脚本（编辑器页只写了新建，改名、复制、删除待核对） | 部分 | 指标库里能改名、删除；不能新建、复制 | [#940] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S04 | Tabs | 多标签（每个脚本一个标签） | 没有 | 无 | [#940] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S05 | Autosave / Save now | 停手约 1.2 秒自动存、存盘图标立即存；第一次存成草稿 | 没有 | 无（对话里的脚本卡要点「存到我的脚本」） | [#940] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S01 | Editor（打开） | 编辑器入口（图表工具条 Editor、Panels 菜单、指标窗的 Build） | 有 | 从面板目录、构建、策略或我的脚本进入编辑器 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S02 | Explorer | 文件区（左栏列自己的脚本；已发布的带包图标） | 部分 | 左栏搜索并按策略、指标、草稿分组，和我的脚本共用个人偏好；没有发布状态 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S03 | New / rename / duplicate / delete | 新建、改名、复制、删除脚本（编辑器页只写了新建，改名、复制、删除待核对） | 有 | 新建、导入 .pine、粘贴、改名、复制、导出、删除和撤销，图层保留运行快照 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S04 | Tabs | 多标签（每个脚本一个标签） | 有 | 每个文件一个可切换、关闭的标签 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S05 | Autosave / Save now | 停手约 1.2 秒自动存、存盘图标立即存；第一次存成草稿 | 有 | 停笔 1.2 秒、切文件、离开页面或立即保存时写入我的脚本 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S06 | New indicator 列表 | 新建时的模板列表（搜索；Starters 5、On price 7、Order flow 25、Prediction markets 4、HUDs 19、Beyond the time axis 25、Strategies 2、Feeds 3，共 90 张卡；Blank indicator；每张卡两行说明） | 没有 | 无 | [#941] | https://openmarket.xyz/wrun/getting-started/the-editor ；截图 editor-templates.png |
 | S07 | Templates 图标 | 任何标签上再打开模板列表（没动过的标签就地填，否则开新标签） | 没有 | 无 | [#941] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S08 | `//@lang=wrun-ts`、一文件一指标 | 语言标记行；一个文件是一个指标，不能多文件 | 有 | 一份脚本定义（声明 JSON + 源码）是一个指标，不需要标记行（0036） | — | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S09 | Background compile | 边打字边编译，问题画波浪线 | 没有 | 无 | [#942] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S08 | `//@lang=wrun-ts`、一文件一指标 | 语言标记行；一个文件是一个指标，不能多文件 | 有 | 一份 Pine 源码对应一个文件，读取版本、名称和声明类型；另有 AssemblyScript 定义 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S09 | Background compile | 边打字边编译，问题画波浪线 | 有 | Pine Worker 停笔检查，CodeMirror 标出错误，点诊断跳到对应行 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S10 | Completion / signature help | 名字补全与参数提示（另有悬停类型、F12 跳定义） | 没有 | 无；悬停类型与 F12 不做（#938 第 4 条） | [#967] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S11 | Docs 按钮 | 工具条 Docs：按光标处的名字打开对应文档页 | 没有 | 无，也没有给用户的脚本文档 | [#946] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S12 | Run（编译） | 在浏览器 Worker 里编译，编译结果缓存 | 部分 | 编译与运行在专用 Worker、按源码缓存（0036）；编辑器没有「运行」按钮 | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
-| S13 | Run again replaces | 再运行替换这个标签上次加的那个图层 | 没有 | 无（对话里每次「加到图上」都新加一层） | [#939] | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S12 | Run（编译） | 在浏览器 Worker 里编译，编译结果缓存 | 部分 | 运行使用浏览器 Pine Worker，沿用最新检查结果；未另做编译缓存 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
+| S13 | Run again replaces | 再运行替换这个标签上次加的那个图层 | 有 | 在来源图表按文件 ID 更新同一层、保留参数，策略打开图下回测 | — | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S14 | 放在哪一格 | overlay 输出画主图、lower 画副图；主图指标带 lower 输出时再开一格副图 | 部分 | 声明的 overlay 二选一，一个脚本不能主图、副图都画 | [#938] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S15 | Live refresh | 实时那根最多约每秒刷新一次，中间的合并，最后一次一定落地 | 没有 | 实时那根每跳一次整段重算 | [#947] | https://openmarket.xyz/wrun/getting-started/the-editor |
 | S16 | Run on：Browser / Cloud | 运行位置切换：浏览器或 OpenMarket 服务器（只限已发布、标了 “Never leaves OpenMarket” 的匹配版本） | 没有 | 建议不做：本机产品，脚本只在本机跑 | [#171] | https://openmarket.xyz/wrun/getting-started/the-editor |

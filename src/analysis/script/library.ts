@@ -14,7 +14,7 @@ export type ScriptLibraryAction =
   | { type: 'create'; name: string; script: string; language?: 'pine' }
   | { type: 'edit'; id: string; script: string; previous: string }
   | { type: 'rename'; id: string; name: string }
-  | { type: 'remove'; id: string }
+  | { type: 'remove'; id: string; previous?: SavedScript }
   /** 撤销删除（#724「我的」的「已删除 · 撤销」）：把删掉的那份原样（同一个 id）放回第 index 位。 */
   | { type: 'restore'; saved: SavedScript; index: number }
 
@@ -30,7 +30,7 @@ export function pineInfo(script: string) {
     : /^[ \t]*(?:indicator|study)\s*\(/m.test(script)
       ? 'indicator'
       : 'draft'
-  return { kind, version, title: guessTitle(script)?.trim() || null }
+  return { kind, version, title: guessTitle(script)?.trim() || null } as const
 }
 
 export function pineFile(source: string, fileName: string): ScriptLibraryAction {
@@ -74,7 +74,10 @@ export function applyScriptLibraryAction(
   newId: () => string,
 ): ScriptLibraryResult {
   if (action.type === 'remove') {
-    if (!list.some((item) => item.id === action.id)) return { ok: false, message: t`没有这个脚本` }
+    const file = list.find((item) => item.id === action.id)
+    if (action.previous && file && (action.previous.script !== file.script || action.previous.name !== file.name))
+      return { ok: false, message: t`脚本已在别处修改，请先导出当前内容` }
+    if (!file) return { ok: false, message: t`没有这个脚本` }
     return { ok: true, list: list.filter((item) => item.id !== action.id) }
   }
   if (action.type === 'restore') {

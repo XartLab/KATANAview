@@ -4745,6 +4745,10 @@ msgstr "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显�
 msgid "ledger.review.patchNotObject"
 msgstr "patch 要是对象"
 
+#: src/shell/workspace/my-stuff.ts
+msgid "Pine 脚本"
+msgstr "Pine 脚本"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions.ts
 msgid "ledger.intent.planBadPrices"
@@ -7334,6 +7338,10 @@ msgstr "保存名字"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.unreadableAfterSave"
 msgstr "保存后读不出来"
+
+#: src/workspace/store.ts
+msgid "保存失败，请检查浏览器存储空间"
+msgstr "保存失败，请检查浏览器存储空间"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "保存失败：本机存储不可用"
@@ -11105,6 +11113,10 @@ msgstr "图表与回测同屏，在脚本编辑器里研究策略，不挂载交
 #: src/workspace/store.ts
 msgid "图表品种已变化，请重新选择价格"
 msgstr "图表品种已变化，请重新选择价格"
+
+#: src/workspace/store.ts
+msgid "图表存档过大，请先移除不用的图层"
+msgstr "图表存档过大，请先移除不用的图层"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "图表对比"
@@ -15925,6 +15937,10 @@ msgstr "改面板与工作区"
 msgid "放下绘图工具"
 msgstr "放下绘图工具"
 
+#: src/workspace/script-panel.ts
+msgid "放不下，请先关掉一个窗格"
+msgstr "放不下，请先关掉一个窗格"
+
 #: src/workspace/store.ts
 msgid "放不下：格子与这个格子的标签都满了"
 msgstr "放不下：格子与这个格子的标签都满了"
@@ -17116,6 +17132,10 @@ msgstr "期货涨幅"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.title"
 msgstr "期货涨幅"
+
+#: src/analysis/script/library.ts
+msgid "未命名"
+msgstr "未命名"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "未定价"
@@ -19590,6 +19610,11 @@ msgstr "没有组件（components）"
 #: src/workspace/store.ts
 msgid "没有绘图工具 {tool}"
 msgstr "没有绘图工具 {tool}"
+
+#: src/router.tsx
+#: src/workspace/script-panel.ts
+msgid "没有联动的图表"
+msgstr "没有联动的图表"
 
 #: src/shell/Gate.tsx
 msgid "没有要处理的事"
@@ -22795,6 +22820,10 @@ msgstr "脚本"
 msgid "脚本 Worker"
 msgstr "脚本 Worker"
 
+#: src/analysis/script/library.ts
+msgid "脚本已在别处修改，请先导出当前内容"
+msgstr "脚本已在别处修改，请先导出当前内容"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.scriptScreener.title"
@@ -22808,6 +22837,10 @@ msgstr "脚本没有交回回测结果"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
+
+#: src/analysis/script/library.ts
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 
 #: src/analysis/pine/study.ts
 msgid "脚本运行出错"
