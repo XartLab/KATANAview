@@ -43,7 +43,7 @@
 }
 .kc-ll-account {
   border: 1px solid var(--line-100);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   padding: 8px 12px;
 }
 .kc-ll-acc-head {
@@ -64,7 +64,7 @@
 .kc-ll-tag {
   padding: 0 6px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-mono);
 }

@@ -39,7 +39,7 @@
   min-width: 28px;
   height: 28px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--ink-200);
 }
 .k-viewsw.k-tool:hover,
@@ -55,8 +55,8 @@
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-md);
+  background: var(--alpha-white-5);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
@@ -139,7 +139,7 @@
   margin: 6px 6px 4px;
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
@@ -148,7 +148,7 @@
   cursor: pointer;
 }
 .kc-tf-add:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tf-add svg.lucide {
   width: 14px;
@@ -161,7 +161,7 @@
   padding: 4px 6px 6px;
   overflow-x: hidden;
   overflow-y: auto;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
 }
 .kc-tf-section + .kc-tf-section {
   margin-top: 4px;
@@ -174,7 +174,7 @@
   height: 24px;
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-micro) var(--font-sans);
@@ -207,11 +207,11 @@
   display: flex;
   align-items: center;
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .kc-tf-row:hover,
 .kc-tf-row:focus-within {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tf-pick {
   display: flex;
@@ -222,7 +222,7 @@
   height: 100%;
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
@@ -252,14 +252,14 @@
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--ink-300);
   cursor: pointer;
 }
 .kc-tf-star:hover,
 .kc-tf-del:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .kc-tf-star svg.lucide,
@@ -280,7 +280,7 @@
   gap: 8px;
   flex: none;
   padding: 8px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -396,7 +396,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--bg-400);
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid var(--alpha-white-5);
   animation: kc-dock-in var(--dur-snappy) var(--ease-snappy);
 }
 /* 图表区域放不下并排（见 DockLayout）：栏浮在图上，盖住右边一截，带阴影。 */
@@ -437,7 +437,7 @@
 .kc-dock-grip:hover::after,
 .kc-dock-grip:active::after,
 .kc-dock-grip:focus-visible::after {
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--alpha-white-13);
 }
 .kc-dock-grip:focus-visible {
   outline: 0;
@@ -470,7 +470,6 @@
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
   line-height: 1.35;
-  letter-spacing: -0.01em;
 }
 .kc-dock-title span {
   min-width: 0;
@@ -508,7 +507,7 @@
   margin-left: -6px;
   padding: 2px 4px 2px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   text-align: left;
@@ -519,7 +518,7 @@
 }
 .kc-dock-object.is-menu:hover,
 .kc-dock-object.is-menu[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-100);
 }
 .kc-dock-object.is-menu:focus-visible {
@@ -536,7 +535,7 @@
   display: flex;
   flex: 1;
   min-height: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 /* 竖排页签栏：宽 96 = 放得下「Order Flow」一行（约 64px 字宽）+ 左右各 12px 内边，余 8（#2556；原来 80 按 4 个汉字算，#1832，英文页签折成两行）。
    底 bg-300（比栏的 bg-400 暗一级），这样悬停 bg-400 与当前页 bg-000 都看得出；当前页左边 2px 橙（Preferences 卡的左栏做法）。
@@ -547,7 +546,7 @@
   flex-direction: column;
   overflow-y: auto;
   background: var(--bg-300);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid var(--alpha-white-5);
 }
 .k-rail-item,
 .kc-app-settings .kc-settings-nav button {
@@ -633,7 +632,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 .kc-dock-foot-group {
   display: flex;
@@ -668,7 +667,7 @@
   margin-left: auto;
   padding: 2px 4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
@@ -775,8 +774,8 @@
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--ink-100) 14%, transparent);
+  border-radius: var(--radius-control);
   background: transparent;
   cursor: pointer;
 }
@@ -785,11 +784,11 @@
 }
 .kc-field-color input::-webkit-color-swatch {
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 .kc-field-color input::-moz-color-swatch {
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 .kc-list-editor {
   display: flex;
@@ -892,17 +891,17 @@
   gap: 6px;
   min-height: 40px;
   padding: 0 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
 }
 .kc-tm-row:hover,
 .kc-tm-row:focus-within {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tm-row.is-current {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-tm-row.is-confirm {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-tm-row.is-danger {
   background: color-mix(in srgb, var(--signal-red) 10%, transparent);
@@ -948,7 +947,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--alpha-white-10);
 }
 .kc-tm-group {
   padding: 8px 6px 2px;
@@ -985,7 +984,7 @@
   align-items: center;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
   font-size: var(--text-data-size);
 }
 .kc-tm-foot [role='status'] {
@@ -1011,7 +1010,7 @@
   gap: 2px;
   flex: 0 0 40px;
   padding: 4px 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid var(--alpha-white-5);
   background: var(--bg-300);
   overflow-y: auto;
   scrollbar-width: none;
@@ -1037,7 +1036,7 @@
   border-radius: 0 8px 8px 0;
   background: var(--bg-400);
   color: var(--ink-100);
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08);
+  box-shadow: inset 1px 0 0 var(--alpha-white-7);
   cursor: pointer;
   opacity: 0;
   transform: translateX(-4px);
@@ -1056,7 +1055,7 @@
 }
 /* 指针在箭头上时按钮也亮着，箭头和按钮是一个整体 */
 .kc-rail-group:hover .kc-rail-tool:not(.is-on) {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 /* 箭头出来时小三角让位 */
@@ -1066,7 +1065,7 @@
   opacity: 0;
 }
 .kc-rail-expand:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
 }
 .kc-rail-expand svg.lucide {
   width: 11px;
@@ -1081,7 +1080,7 @@
   flex: none;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: transparent;
   color: var(--ink-200);
   cursor: pointer;
@@ -1091,13 +1090,13 @@
 }
 .kc-rail-tool:hover,
 .kc-rail-tool[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-rail-tool.is-on,
 .kc-rail-tool[aria-pressed='true'] {
   color: var(--signal-orange);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 .kc-rail-tool svg.lucide {
   width: 16px;
@@ -1135,7 +1134,7 @@
   width: 20px;
   height: 1px;
   margin: 4px 0;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   flex: none;
 }
 .kc-rail-spacer {
@@ -1350,6 +1349,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-legend-vals > * + * {
   margin-left: 8px;
@@ -1364,7 +1364,7 @@
   margin: 0 -4px;
   padding: 0 4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1372,7 +1372,7 @@
 }
 .kc-legend-interval:hover,
 .kc-legend-interval[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-legend-interval:focus-visible {
@@ -1398,7 +1398,7 @@
   height: 18px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink-300);
   cursor: pointer;
@@ -1416,7 +1416,7 @@
   display: inline-grid;
 }
 .kc-legend-notebtn:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-legend-actions {
@@ -1518,6 +1518,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-100);
   text-align: right;
 }
@@ -1558,11 +1559,9 @@
   max-height: 100%;
   overflow: hidden;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--alpha-white-6);
   border-radius: var(--radius-overlay);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 18px;
@@ -1629,11 +1628,9 @@
   gap: 2px;
   padding: 4px;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow-overlay);
 }
 /* 竖放（#912）：拖手在最上面，工具自上而下 */
 .kc-favorites-strip.is-vertical {
@@ -1673,12 +1670,12 @@
   width: 17px;
   height: 17px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 .kc-cp-swatch:hover {
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: color-mix(in srgb, var(--ink-100) 50%, transparent);
 }
 .kc-cp-swatch:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1693,13 +1690,13 @@
 .kc-cp-swatch.add {
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
   line-height: 1;
 }
 .kc-cp-swatch.add:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
   color: var(--ink-100);
 }
 .kc-cp-title {
@@ -1725,14 +1722,14 @@
   width: 44px;
   height: 28px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
+  border: 1px solid var(--alpha-white-7);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   cursor: pointer;
 }
 .kc-cp-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-cp-item:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1768,8 +1765,8 @@
   flex: none;
   width: 26px;
   height: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 6px;
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-control);
 }
 .kc-cp-custom-area {
   display: flex;
@@ -1779,7 +1776,7 @@
 .kc-cp-sat,
 .kc-cp-hue {
   position: relative;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   cursor: crosshair;
   touch-action: none;
 }
@@ -1826,11 +1823,9 @@
   gap: 2px;
   padding: 4px;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow-overlay);
   white-space: nowrap;
 }
 .kc-edit-grip {
@@ -1856,7 +1851,7 @@
   width: 1px;
   height: 16px;
   margin: 0 4px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 /* 图标加下面的当前色条 */
 .kc-edit-face {
@@ -1908,12 +1903,10 @@
   align-items: center;
   gap: var(--space-3);
   padding: 6px var(--inset-x);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
   background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   font-size: var(--text-data-size);
 }
@@ -1943,7 +1936,7 @@
   display: flex;
   gap: 2px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 12px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
 }
@@ -1954,7 +1947,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: transparent;
   color: var(--ink-300);
   cursor: pointer;
@@ -1963,12 +1956,12 @@
     color 0.12s;
 }
 .kc-ib-tool:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-100);
 }
 .kc-ib-tool[aria-pressed='true'] {
   color: var(--signal-amber);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
 }
 .kc-ib-tool svg.lucide {
   width: 15px;
@@ -1982,10 +1975,10 @@
   height: 58px;
   flex: none;
   padding: 0 12px 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-dialog);
   color: var(--ink-300);
 }
 .kc-ib-search svg.lucide {
@@ -2016,7 +2009,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-300);
   cursor: pointer;
 }
@@ -2048,7 +2041,7 @@
   display: inline-flex;
   gap: 2px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
 }
@@ -2068,7 +2061,7 @@
     color 0.12s;
 }
 .kc-ib-source button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--alpha-white-8);
   color: var(--ink-100);
 }
 .kc-ib-chips {
@@ -2080,7 +2073,7 @@
 .kc-ib-chips button {
   height: 25px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
   color: var(--ink-300);
@@ -2096,8 +2089,8 @@
   color: var(--ink-200);
 }
 .kc-ib-chips button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--alpha-white-8);
+  border-color: color-mix(in srgb, var(--ink-100) 20%, transparent);
   color: var(--ink-100);
 }
 .kc-ib-card {
@@ -2107,10 +2100,10 @@
   min-height: 0;
   flex: 1 1 auto;
   max-height: 460px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg-300) 94%, transparent);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-dialog);
   overflow: hidden;
 }
 .kc-ib-tabs {
@@ -2118,7 +2111,7 @@
   gap: 16px;
   flex: none;
   padding: 12px 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
 }
 .kc-ib-tabs button {
   height: 30px;
@@ -2163,7 +2156,7 @@
   gap: 6px;
   min-height: 50px;
   padding: 4px 8px 4px 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   cursor: pointer;
   outline: 0;
 }
@@ -2173,7 +2166,7 @@
   padding-left: 8px;
 }
 .kc-ib-row[aria-selected='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-ib-star {
   display: grid;
@@ -2251,9 +2244,9 @@
   width: 100%;
   height: 28px;
   padding: 0 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid color-mix(in srgb, var(--ink-100) 16%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--alpha-white-3);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
 }
@@ -2261,7 +2254,7 @@
   height: 28px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--signal-red) 50%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: color-mix(in srgb, var(--signal-red) 14%, transparent);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
@@ -2278,9 +2271,9 @@
   gap: 4px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-overlay);
+  background: var(--alpha-white-3);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
   line-height: 1;
@@ -2326,9 +2319,9 @@
   gap: 6px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
+  background: color-mix(in srgb, var(--ink-100) 2.5%, transparent);
 }
 .kc-ib-preset-tag {
   color: var(--ink-300);
@@ -2355,7 +2348,7 @@
 }
 .kc-ib-preset-items span {
   padding: 2px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--alpha-white-8);
   border-radius: var(--radius-inner);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
@@ -2395,9 +2388,9 @@
   gap: 6px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--alpha-white-9);
+  border-radius: var(--radius-overlay);
+  background: var(--alpha-white-2);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -2405,13 +2398,13 @@
   cursor: pointer;
 }
 .kc-ib-quick button:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .kc-ib-status {
   margin: 0;
   padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: var(--radius-inner);
   background: var(--bg-300);
   color: var(--ink-200);
@@ -2571,7 +2564,7 @@ button.kc-object-name:hover {
   height: 22px;
   padding: 0 8px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: var(--bg-300);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
@@ -2763,11 +2756,11 @@ button.kc-object-name:hover {
   min-height: 0;
   min-width: 0;
   flex: 1;
-  background: #0f0f0f;
+  background: var(--bg-200);
 }
 .kc-book-view .kc-dom,
 .kc-book-view .kc-book-delta {
-  background: #0f0f0f;
+  background: var(--bg-200);
 }
 .kc-book-view .kc-dom-head,
 .kc-book-view .kc-book-delta-head {
@@ -2817,7 +2810,7 @@ button.kc-object-name:hover {
   gap: 4px;
 }
 .kc-book-option-buttons .k-btn[aria-pressed='true'] {
-  color: var(--accent, #de8567);
+  color: var(--accent);
   border-color: currentColor;
 }
 .kc-book-capability {
@@ -2838,7 +2831,7 @@ button.kc-object-name:hover {
 .kc-book-view .kc-dom-col,
 .kc-book-view .kc-book-delta-col {
   font: 600 var(--text-tag-size)/1.5 var(--font-sans);
-  color: #979797;
+  color: var(--ink-300);
   letter-spacing: 0.63px;
 }
 .kc-dom-head[data-edge-amounts='true'] .kc-dom-col {
@@ -2864,17 +2857,17 @@ button.kc-object-name:hover {
   display: none;
 }
 .kc-book-tools .k-seg button {
-  --seg-on-ink: #dbdbdb;
+  --seg-on-ink: var(--ink-100);
   font-size: var(--text-body-size);
   padding: 0 6px;
-  color: #979797;
+  color: var(--ink-300);
   box-shadow: none;
   background: none;
 }
 .kc-book-tools .k-seg button[data-pressed] .k-seg-text,
 .kc-book-tools .k-seg button[data-pressed] {
   font-weight: 600;
-  color: #dbdbdb;
+  color: var(--ink-100);
 }
 .kc-order-book {
   display: flex;
@@ -2886,8 +2879,7 @@ button.kc-object-name:hover {
   color: var(--ink-100);
   background: var(--ob-bg);
   font:
-    400 var(--ob-font)/1 Inter,
-    var(--font-sans);
+    400 var(--ob-font)/1 var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 .kc-book-tools,
@@ -2951,10 +2943,10 @@ button.kc-object-name:hover {
 }
 .kc-ob-cols {
   height: 26px;
-  color: #979797;
+  color: var(--ink-300);
   font: 600 var(--text-tag-size)/1.5 var(--font-sans);
   letter-spacing: 0.63px;
-  border-bottom: 1px solid rgb(255 255 255 / 5%);
+  border-bottom: 1px solid var(--alpha-white-4);
 }
 .kc-ob-viewport {
   min-height: 0;
@@ -3109,7 +3101,7 @@ button.kc-object-name:hover {
 .kc-ob-mid > div {
   animation: kc-book-fade 260ms ease-out;
   font-size: var(--text-data-size);
-  color: #aaa;
+  color: var(--ink-300);
 }
 .kc-ob-mid strong::before {
   content: '';
@@ -3657,7 +3649,7 @@ button.kc-object-name:hover {
 }
 .kc-heatmap-legend-title:hover,
 .kc-heatmap-legend-close:hover {
-  color: var(--ink-000, var(--ink-100));
+  color: var(--ink-100);
 }
 .kc-heatmap-legend-title:focus-visible,
 .kc-heatmap-legend-close:focus-visible {
@@ -3693,7 +3685,7 @@ button.kc-object-name:hover {
 .kc-heatmap-legend-key i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .kc-heatmap-legend-key[data-tone='buy'] i,
 .kc-heatmap-legend-key[data-tone='sell'] i {
@@ -3837,7 +3829,7 @@ button.kc-object-name:hover {
   display: block;
   width: 64px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--pnl-down);
   overflow: hidden;
 }
@@ -4145,11 +4137,11 @@ button.kc-object-name:hover {
   scroll-margin-bottom: 27px;
 }
 .kc-wl-row:hover {
-  --wl-tint: rgba(255, 255, 255, 0.035);
+  --wl-tint: var(--alpha-white-2_5);
   background: var(--wl-tint);
 }
 .kc-wl-row.is-selected {
-  --wl-tint: rgba(255, 255, 255, 0.075);
+  --wl-tint: var(--alpha-white-6_5);
   background: var(--wl-tint);
 }
 /* 横向滚动时第一列（品种；汇总行、分组行、列头的标签）固定在左边：底色不透明，行上的悬停与选中色叠在上面。 */
@@ -4163,7 +4155,7 @@ button.kc-object-name:hover {
   background: linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)), var(--bg-100);
 }
 .kc-wl-section:hover {
-  --wl-tint: rgba(255, 255, 255, 0.035);
+  --wl-tint: var(--alpha-white-2_5);
 }
 /* 分组标题行固定在左边的那一格（组名）也要叠上分组底色（#1061）：不透明底之上先叠底色、再叠悬停色，跟这一行后面的格子一样（PR #2094 审查）。 */
 .kc-wl-section > :first-child {
@@ -4332,6 +4324,7 @@ button.kc-object-name:hover {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-wl-pair b {
   color: var(--ink-100);
@@ -4342,7 +4335,7 @@ button.kc-object-name:hover {
   margin-left: 6px;
   padding: 0 4px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-300);
   font: var(--text-micro) var(--font-mono);
   font-weight: 500;
@@ -4433,6 +4426,7 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-hot-actions {
   display: flex;
@@ -4514,11 +4508,11 @@ button.kc-object-name:hover {
   cursor: pointer;
 }
 .kc-hot-pill:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-hot-pill[aria-pressed='true'] {
   border-color: transparent;
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--ink-100) 14%, transparent);
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -4700,7 +4694,7 @@ button.kc-object-name:hover {
 }
 .kc-alerts-row:hover,
 .kc-alerts-row:focus-within {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-alerts-row.is-opened {
   box-shadow: inset 2px 0 0 var(--signal-orange);
@@ -4784,6 +4778,7 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-alerts-num,
 .kc-alerts-time {
@@ -4795,7 +4790,7 @@ button.kc-object-name:hover {
   width: 8px;
   height: 8px;
   margin-right: 6px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   vertical-align: 0;
 }
 .kc-alerts-actions {
@@ -4883,7 +4878,7 @@ button.kc-object-name:hover {
   height: 22px;
   padding: 0 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
@@ -4891,10 +4886,10 @@ button.kc-object-name:hover {
   cursor: pointer;
 }
 .kc-logs-feed:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-logs-feed.is-on {
-  background: rgba(255, 255, 255, 0.075);
+  background: var(--alpha-white-6_5);
 }
 .kc-logs-feed-name {
   color: var(--ink-100);
@@ -4947,10 +4942,10 @@ button.kc-object-name:hover {
   user-select: text;
 }
 .kc-logs-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-logs-row.is-selected {
-  background: rgba(255, 255, 255, 0.075);
+  background: var(--alpha-white-6_5);
 }
 .kc-logs-row > span {
   min-width: 0;
@@ -5107,6 +5102,7 @@ button.kc-object-name:hover {
 .kc-dt-name {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-dt-tag {
   flex: none;
@@ -5526,7 +5522,7 @@ button.kc-object-name:hover {
   padding: 0 4px;
   outline: 1px dashed var(--line-200);
   outline-offset: -1px;
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 5px);
+  background: repeating-linear-gradient(135deg, var(--alpha-white-9) 0 2px, transparent 2px 5px);
   color: var(--ink-100);
 }
 .kc-pb-meter {
@@ -5619,7 +5615,7 @@ button.kc-object-name:hover {
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-200);
   cursor: pointer;
@@ -5630,8 +5626,8 @@ button.kc-object-name:hover {
 }
 .kc-pb-close:hover,
 .kc-pb-close:focus-visible {
-  background: var(--fill-hover, rgb(255 255 255 / 0.1));
-  color: var(--ink-000, #fff);
+  background: var(--alpha-white-9);
+  color: var(--ink-100);
 }
 .kc-pb-close.is-off {
   color: var(--ink-400);
@@ -5740,7 +5736,7 @@ button.kc-object-name:hover {
   bottom: 0;
   outline: 1px dashed var(--ink-100);
   outline-offset: -1px;
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 4px);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink-100) 35%, transparent) 0 2px, transparent 2px 4px);
 }
 .kc-rb-hollow {
   position: absolute;
@@ -5939,6 +5935,7 @@ button.kc-object-name:hover {
   flex: 0 1 auto;
   min-width: 0;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-lt-preview {
   /* 不论一行（没有成交、起止颠倒）还是两行（行数区间 + 文件名），都占两行字的高：对话框居中，高度一变整个框会跳 */
@@ -5984,7 +5981,7 @@ button.kc-object-name:hover {
   margin: 8px 0 0;
   padding: 4px 12px 8px;
   border: 1px solid var(--line-100);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .kc-lt-spec legend {
   padding: 0 6px;
@@ -6037,7 +6034,7 @@ button.kc-object-name:hover {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line-100);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 .kc-lt-batch header {
   display: flex;
@@ -6067,7 +6064,7 @@ button.kc-object-name:hover {
   background: transparent;
 }
 .kc-toolbar .k-seg.sm .k-seg-pill {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
 }
 /* 选中项的底换成深的，字就不能再用配浅底的 --seg-on-ink；状态由底、字色（ink-100 对 ink-200）和字重三样一起给。 */
 .kc-toolbar .k-seg.sm button[data-pressed],
@@ -6092,11 +6089,9 @@ button.kc-object-name:hover {
   width: 292px;
   max-height: min(420px, calc(100% - 16px));
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   overflow: hidden;
 }
@@ -6104,7 +6099,7 @@ button.kc-object-name:hover {
   display: flex;
   gap: 2px;
   padding: 4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -6116,17 +6111,17 @@ button.kc-object-name:hover {
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: transparent;
   color: var(--ink-200);
   font-size: var(--text-lcd-size);
   cursor: pointer;
 }
 .kc-glyph-cat:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-glyph-cat[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--signal-orange);
 }
 .kc-glyph-list {
@@ -6151,14 +6146,14 @@ button.kc-object-name:hover {
   aspect-ratio: 1;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: transparent;
   color: var(--ink-100);
   font-size: var(--text-lcd-size);
   cursor: pointer;
 }
 .kc-glyph-cell:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 .kc-glyph-svg,
 .kc-glyph-svg svg {
@@ -6168,7 +6163,7 @@ button.kc-object-name:hover {
 }
 .kc-glyph-tabs {
   display: flex;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 .kc-glyph-tab {
   flex: 1;
@@ -6184,7 +6179,7 @@ button.kc-object-name:hover {
 }
 .kc-glyph-tab[data-state='active'] {
   color: var(--signal-orange);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 /* 框选放大（ZoomBox）：盖住主图窗格，十字光标；拖出的框是半透明的选区色，竖着占满窗格。 */
 .kc-zoom-box {
@@ -6248,7 +6243,7 @@ button.kc-object-name:hover {
   width: 20px;
   height: 20px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: var(--bg-000);
   color: var(--ink-200);
   font: var(--text-tag-md) var(--font-dot);
@@ -6695,7 +6690,7 @@ button.kc-object-name:hover {
   flex: 0 0 26px;
   min-width: 0;
   overflow: hidden;
-  border-bottom: 1px solid rgb(255 255 255 / 6%);
+  border-bottom: 1px solid var(--alpha-white-5);
   mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
 }
 .kc-ob-track {

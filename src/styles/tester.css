@@ -56,6 +56,7 @@
   max-width: 24ch;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   vertical-align: middle;
 }
 .kc-tester-tabs button span {
@@ -69,11 +70,11 @@
   background: var(--bg-300);
   border: 1px solid var(--line-200);
   padding: 4px;
-  border-radius: 5px;
+  border-radius: var(--radius-inner);
   min-width: 160px;
   max-height: calc(100cqh - 40px);
   overflow: auto;
-  box-shadow: 0 4px 16px #0004;
+  box-shadow: var(--shadow-overlay-sm);
 }
 .kc-tester-menu button,
 .kc-tester-menu small {
@@ -235,7 +236,7 @@
   border: 1px solid var(--ink-300);
   width: 10px;
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .kc-tester-overview .kc-eq-readout {
   min-width: 0;
@@ -271,7 +272,7 @@
 .kc-tester-performance section {
   padding: 4px 8px;
   border: 1px solid var(--line-200);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--ink-200) 3%, transparent);
 }
 .kc-tester-performance h4,

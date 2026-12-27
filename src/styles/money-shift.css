@@ -202,6 +202,7 @@ button.kc-ms-row:focus-visible {
 .kc-ms-name {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-ms-climb {
   color: var(--ink-300);
@@ -308,7 +309,7 @@ button.kc-ms-row:focus-visible {
 .kc-ms-grip::after {
   position: absolute;
   inset: 10px 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--signal-amber);
   content: '';
 }

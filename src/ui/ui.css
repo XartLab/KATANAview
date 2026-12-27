@@ -121,6 +121,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .k-cite-more {
   flex: none;
@@ -145,8 +146,7 @@
   background: var(--bg-000);
   box-shadow:
     var(--recess),
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+    var(--shadow-overlay);
 }
 .k-cite-source {
   display: flex;
@@ -455,7 +455,7 @@
 .k-mark {
   color: inherit;
   background: none;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   text-decoration-line: underline;
   text-decoration-style: dashed;
   text-decoration-color: var(--k-status-warn-foreground);
@@ -520,7 +520,7 @@
 .k-mark-counter-button:focus-visible {
   outline: 1px solid var(--k-status-warn-borderColor);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .k-mark-counter-at {
   color: var(--ink-300);
@@ -709,7 +709,7 @@
   justify-content: center;
   padding: 0 4px;
   border: 1px solid var(--k-separable-secondary-borderColor);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--k-container-secondary-background);
   overflow: hidden;
 }
