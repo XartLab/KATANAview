@@ -9,10 +9,13 @@ import { gateReasonHint } from './gate-reasons'
 export function DrawdownGate({
   gate,
   current,
+  ticketsUnreadable = false,
 }: {
   gate: EngineSnapshot['engine']['drawdownGate']
   /** 快照是不是眼下的；过期时不说闸现在是什么状态。 */
   current: boolean
+  /** 例外单读不到：账户回撤停止单开没开着不知道，除了「已停」不下别的结论。 */
+  ticketsUnreadable?: boolean
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -29,22 +32,24 @@ export function DrawdownGate({
     ? t`回撤闸：当前状态不知道`
     : status === 'stopped'
       ? t`回撤闸：已停止加仓（减仓和止损照常）`
-      : missing.length > 0
-        ? configured
-          ? t`回撤闸没在起作用`
-          : t`没有回撤闸`
-        : status === 'warn'
-          ? t`回撤闸：警戒`
-          : status === 'ok'
-            ? t`回撤闸：正常`
-            : status === 'unknown'
-              ? t`回撤闸：无法判断`
-              : t`引擎没有报回撤闸当前状态，不能确认有没有触发`
+      : ticketsUnreadable
+        ? t`回撤闸：例外单读不到，有没有停着不知道`
+        : missing.length > 0
+          ? configured
+            ? t`回撤闸没在起作用`
+            : t`没有回撤闸`
+          : status === 'warn'
+            ? t`回撤闸：警戒`
+            : status === 'ok'
+              ? t`回撤闸：正常`
+              : status === 'unknown'
+                ? t`回撤闸：无法判断`
+                : t`引擎没有报回撤闸当前状态，不能确认有没有触发`
   const tone = !current
     ? ' is-warn'
     : status === 'stopped'
       ? ' is-danger'
-      : missing.length === 0 && status === 'ok'
+      : missing.length === 0 && status === 'ok' && !ticketsUnreadable
         ? ''
         : ' is-warn'
   const currency = gate.currency ?? ''

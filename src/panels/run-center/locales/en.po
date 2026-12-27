@@ -1013,6 +1013,10 @@ msgstr "You stopped this run"
 msgid "例：核对仓位"
 msgstr "e.g. checking positions"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "例外单读不到"
+msgstr "Exception tickets unreadable"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "保存"
 msgstr "Save"
@@ -1991,6 +1995,10 @@ msgstr "Drawdown cannot be computed, {0}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "回撤线锁着：恢复后仍只许减仓，要加仓先解锁。"
 msgstr "The drawdown lock is on: after resuming it is still reduce-only. Unlock it before adding to the position."
+
+#: src/panels/run-center/DrawdownGate.tsx
+msgid "回撤闸：例外单读不到，有没有停着不知道"
+msgstr "Drawdown gate: exception tickets unreadable, so whether a stop is raised is unknown"
 
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "回撤闸：已停止加仓（减仓和止损照常）"
@@ -4600,6 +4608,10 @@ msgstr "Now"
 #: src/panels/run-center/EstopReport.tsx
 msgid "现在是锁着的"
 msgstr "Locked now"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "现在有哪些单子挡着开仓不知道。"
+msgstr "It is unknown which tickets are blocking new entries."
 
 #: src/panels/run-center/run-center-model.ts
 msgid "现在连亏 {losses} 笔"

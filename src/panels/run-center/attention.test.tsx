@@ -684,6 +684,33 @@ describe('要处理里的例外单', () => {
     expect(html([ticket({ ...stop, account: 'daily' })])).toContain('账户回撤停止 · 日终账户回撤闸')
   })
 
+  it('例外单读不到：说明白，不给按钮，不把 "*" 当市场，件数照算', () => {
+    const out = html([
+      ticket({
+        id: 'exception-queue',
+        kind: 'exception_queue_unreadable',
+        market: '*',
+        account: 'OKX-001',
+        why: '例外单队列读不出: bad json',
+        since: null,
+        action: 'none',
+        todo: '修好或移走这个文件, 修好前不开新仓',
+        releases: '',
+        missing: '例外单队列读不出',
+        releasable: false,
+        token: '',
+      }),
+    ])
+    expect(out).toContain('例外单读不到')
+    expect(out).toContain('现在有哪些单子挡着开仓不知道')
+    expect(out).toContain('例外单队列读不出: bad json')
+    expect(out).toContain('修好前不开新仓')
+    expect(out).toContain('要处理 · ')
+    expect(out).not.toContain('全部市场')
+    expect(out).not.toContain('挡住开仓 ·')
+    expect(buttons(out)).toEqual([])
+  })
+
   it('回撤停止单写百分数，读不到的不猜；还差什么时不给按钮、原话只写一次', () => {
     const stop = ticket({ kind: 'account_drawdown_stop', releases: '解除后高点不变', drawdown_pct: '16.00' })
     const out = html([stop])

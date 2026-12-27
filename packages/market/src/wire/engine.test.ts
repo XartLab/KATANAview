@@ -235,6 +235,15 @@ describe('桥的帧', () => {
     expect(parse({ strategy_id: null, account: null })).toMatchObject({ strategy_id: null, account: null })
     expect(parse({})).toMatchObject({ strategy_id: null, account: null, releasable: true })
     expect(parse({ strategy_id: 7 })).toMatchObject({ strategy_id: null, releasable: true })
+    // 队列读不出那一行 since 是 null：原样收下，不当成读不懂的行。
+    expect(parse({ kind: 'exception_queue_unreadable', since: null, action: 'none', releasable: false })).toMatchObject(
+      {
+        kind: 'exception_queue_unreadable',
+        since: null,
+        why: '超频成交',
+        todo: '确认超频成交已经停了',
+      },
+    )
   })
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
