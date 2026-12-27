@@ -176,7 +176,15 @@ export function createReplayVenue({
   const configs = new Map<string, AccountVenueConfig>()
   const tapes = new Map<
     string,
-    { stop: () => void; last: Dec | null; at: number; down: boolean; book: Book; feed: ReplayFeedState }
+    {
+      stop: () => void
+      last: Dec | null
+      at: number
+      down: boolean
+      oldTrades: boolean
+      book: Book
+      feed: ReplayFeedState
+    }
   >()
   const listeners = new Set<(update: VenueUpdate) => void>()
   const priceListeners = new Set<(instrument: string) => void>()
@@ -650,6 +658,7 @@ export function createReplayVenue({
       tape.last = print.price
       tape.at = print.time
       tape.book = { bid: print.bid, ask: print.ask, mark: print.mark ?? null, oldMark: print.oldMark ?? null }
+      tape.oldTrades = raw.reference === true && raw.oldTrades === true
       if (raw.reference) continue
       lastSeen.set(session, print.time)
       const rounds: Round[] = []
@@ -777,6 +786,7 @@ export function createReplayVenue({
       last: null as Dec | null,
       at: 0,
       down: false,
+      oldTrades: false,
       book: NO_BOOK,
       feed: (paper ? null : { state: 'loading' }) as ReplayFeedState,
     }
@@ -837,7 +847,7 @@ export function createReplayVenue({
     if (slot.link === 'bracket' && !room(order).gt(0)) return undefined
     if (fidelityOf(slot.accountId) === 'bar' || port.barCopy) return 'maker'
     const tape = tapeOf(slot.session, slot.instrument, slot.accountId)
-    if (!tape || tape.down) return 'maker'
+    if (!tape || tape.down || tape.oldTrades) return 'maker'
     return roleOf(order.side, order.limit, { ...tape.book, last: tape.last }) ?? 'maker'
   }
 
@@ -1299,6 +1309,7 @@ export function createReplayVenue({
         ask: text(ask),
         mark: text(mark),
         oldMark: text(oldMark),
+        oldTrades: tape.oldTrades,
         stoppedAt,
       }
     },

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
+import { createGateway } from '@katanaview/execution'
+import { createLedger, createMemoryPort, type Trade as Fill } from '@katanaview/ledger'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { RawPrint } from '@katanaview/execution/venues'
 import { createPaper } from './paper.ts'
@@ -251,4 +253,165 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     env.trade(100)
     expect([env.asked(), env.seen]).toEqual([false, [[100, undefined, 'print']]])
   })
+})
+
+describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）：真的行情接线接真的网关', () => {
+  const PERP = 'BTCUSDT-PERP.BINANCE'
+  const setupGateway = async () => {
+    let now = NOW
+    let ids = 0
+    let quotes: (batch: Map<string, Quote24h>) => void = () => {}
+    let markLink: (up: boolean) => void = () => {}
+    let tradeLink: (up: boolean) => void = () => {}
+    let trades: (batch: object[]) => void = () => {}
+    const scope = {
+      clock: { now: () => now, every: () => () => {} },
+      sources: { list: () => [{ id: 'binance', venues: ['BINANCE'] }] },
+      resolve: () => ({
+        subscribeQuotes: (_: string[], onBatch: typeof quotes, onStatus: typeof markLink) => {
+          quotes = onBatch
+          markLink = onStatus
+          return () => {}
+        },
+        feed: {
+          subscribeTrades: (_: unknown, onTrades: typeof trades, onStatus: typeof tradeLink) => {
+            trades = onTrades
+            tradeLink = onStatus
+            return () => {}
+          },
+        },
+      }),
+    } as unknown as ReplayScope
+    const paper = createPaper(scope, ['binance'], () => true)
+    const ledger = createLedger({
+      open: () => Promise.resolve(createMemoryPort()),
+      now: () => now,
+      newId: () => `l${++ids}`,
+    })
+    await ledger.ready
+    const gateway = createGateway({
+      ledger,
+      storage: { getItem: () => null, setItem: () => {} },
+      replay: {
+        current: () => null,
+        subscribe: () => () => {},
+        fidelity: () => 'tick',
+        tape: () => () => {},
+        bars: () => () => {},
+      },
+      paper: { feed: paper.feed, rules: paper.rules },
+      specFor: () => ({
+        ref: PERP,
+        kind: 'linear',
+        base: 'BTC',
+        quote: 'USDT',
+        tickSize: '0.1',
+        contractSize: '1',
+        qtyStep: '0.001',
+      }),
+      newId: () => `g${++ids}`,
+      wallNow: () => now,
+      riskPollMs: 0,
+    })
+    const opened = gateway.openPaperAccount({
+      name: '模拟',
+      market: 'crypto',
+      initialCash: '10000',
+      slippageBps: '0',
+    })
+    if (!opened.ok) throw new Error(JSON.stringify(opened))
+    const account = opened.id!
+    const order = (price: string) => ({
+      account,
+      instrument: PERP,
+      side: 'buy' as const,
+      type: 'limit' as const,
+      qty: '1',
+      price,
+    })
+    const env = {
+      resting: '',
+      wait: (ms: number) => (now += ms),
+      markLink: (up: boolean) => markLink(up),
+      tradeLink: (up: boolean) => tradeLink(up),
+      mark: (markPrice: number) =>
+        quotes(new Map([[PERP, { last: 95, markPrice, markTime: (now += 1) } as unknown as Quote24h]])),
+      trade: (price: number) => {
+        now += 1000
+        trades([{ id: `t${now}`, time: now, price, amount: 100, side: 'buy' }])
+      },
+      place: (price: string) => {
+        const placed = gateway.place(order(price), 'ui')
+        if (!placed.ok) throw new Error(JSON.stringify(placed))
+        return placed.id!
+      },
+      amend: (id: string, price: string) => expect(gateway.amend(id, { price }, 'ui')).toMatchObject({ ok: true }),
+      estimate: async (price: string) => {
+        const result = await gateway.margin.estimate(order(price))
+        if ('ok' in result) throw new Error(JSON.stringify(result))
+        return result
+      },
+      fills: () => ledger.queryAll({ kind: 'trades' }) as Fill[],
+    }
+    // 挂一张远单，把行情订上；最新价、标记价都是 95
+    env.resting = env.place('1')
+    env.tradeLink(true)
+    env.markLink(true)
+    env.trade(95)
+    env.mark(95)
+    return env
+  }
+  type Env = Awaited<ReturnType<typeof setupGateway>>
+
+  const cases: Record<string, (env: Env) => void> = {
+    '两路都断过，只恢复了标记价': (env) => {
+      env.tradeLink(false)
+      env.markLink(false)
+      env.wait(60_000)
+      env.markLink(true)
+      env.mark(105)
+    },
+    '逐笔断着，标记价一直在走': (env) => {
+      env.tradeLink(false)
+      for (const price of [97, 101, 105]) {
+        env.wait(3000)
+        env.mark(price)
+      }
+    },
+    '两路都重连了，第一笔成交还没来': (env) => {
+      env.tradeLink(false)
+      env.markLink(false)
+      env.wait(60_000)
+      env.markLink(true)
+      env.tradeLink(true)
+      env.mark(105)
+    },
+  }
+  for (const [name, cut] of Object.entries(cases)) {
+    it(`${name}：提交的限价单是挂单，首笔 90 按 100 成交、收挂单费，预估跟实单一样`, async () => {
+      const env = await setupGateway()
+      cut(env)
+      const guess = await env.estimate('100')
+      env.place('100')
+      env.tradeLink(true)
+      env.trade(90)
+      expect(env.fills()).toMatchObject([{ price: '100', liquidity: 'maker', fees: [{ amount: '0.02' }] }])
+      expect(guess.notional).toBe('100')
+      expect(guess.fees).toMatchObject([{ amount: '0.02' }])
+    })
+
+    it(`${name}：改价到 100 也是挂单；真成交来过以后再提交才按现在的价判`, async () => {
+      const env = await setupGateway()
+      cut(env)
+      env.amend(env.resting, '100')
+      env.tradeLink(true)
+      env.trade(90)
+      expect(env.fills()).toMatchObject([{ price: '100', liquidity: 'maker', fees: [{ amount: '0.02' }] }])
+      const guess = await env.estimate('100')
+      env.place('100')
+      env.trade(90)
+      expect(env.fills()[1]).toMatchObject({ price: '90', liquidity: 'taker', fees: [{ amount: '0.045' }] })
+      expect(guess.fees).toMatchObject([{ amount: '0.045' }])
+    })
+  }
 })

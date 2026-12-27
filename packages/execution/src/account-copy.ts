@@ -151,7 +151,7 @@ export async function copyAccount(from: {
   const tape = (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => {
     tapes.set(instrument, onPrints)
     const now = priceOf(instrument)
-    if (now) onPrints([{ ...printOf(now.last, now), reference: true }])
+    if (now) onPrints([{ ...printOf(now.last, now), reference: true, ...(now.oldTrades ? { oldTrades: true } : {}) }])
     if (now?.stoppedAt != null) onState?.(false)
     return () => void tapes.delete(instrument)
   }

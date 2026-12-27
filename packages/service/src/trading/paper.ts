@@ -60,17 +60,27 @@ export function createPaper(
     let markedAt = -Infinity
     let trading = true
     const report = () => onState?.(trading || marking)
+    /** 最新价和盘口是不是现在的：只看成交逐笔，断后等到第一笔真成交才算。 */
+    let live = false
     let last: RawPrint | undefined
+    /** 手上的价是哪一刻的（「停在几点」读它）。 */
+    let shownAt = 0
     /** 断开前那条，新的一条到之前一直带着：算可用保证金时还要跟最新价比谁亏得多。 */
     let oldMark: number | undefined
     const marked = (print: RawPrint): RawPrint =>
       mark !== undefined ? { ...print, mark } : oldMark !== undefined ? { ...print, oldMark } : print
+    /** 没有新成交，把上一笔当参考价再推一次。 */
+    const refer = (time: number) => {
+      if (!last) return
+      shownAt = time
+      onPrints([{ ...marked(last), time, reference: true, ...(live ? {} : { oldTrades: true }) }])
+    }
     /** 断开前那条标记价作废：改按最新成交价，等新的一条。 */
     const voidMark = () => {
       if (marking || mark === undefined) return
       oldMark = mark
       mark = undefined
-      if (last) onPrints([{ ...marked(last), time: scope.clock.now(), reference: true }])
+      refer(scope.clock.now())
     }
     const setMark = (next: number, at: number) => {
       if (!marking) {
@@ -83,7 +93,7 @@ export function createPaper(
       oldMark = undefined
       if (next === mark) return
       mark = next
-      if (last) onPrints([{ ...marked(last), time: scope.clock.now(), reference: true }])
+      refer(scope.clock.now())
     }
     const stopQuotes = isPerpRef(instrument)
       ? source.subscribeQuotes?.(
@@ -106,12 +116,21 @@ export function createPaper(
           oldMark = mark
           mark = undefined
         }
-        last = prints.at(-1) ?? last
+        const newest = prints.at(-1)
+        if (newest) {
+          last = newest
+          live = true
+          shownAt = newest.time
+        }
         onPrints(prints.map(marked))
       },
       (up) => {
         trading = up
         if (up) voidMark()
+        else if (live) {
+          live = false
+          refer(shownAt)
+        }
         report()
       },
     )
