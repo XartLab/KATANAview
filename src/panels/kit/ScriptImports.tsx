@@ -36,7 +36,7 @@ export async function importFiles(host: PanelHost, files: File[]) {
         errors.push(`${file.name} · ${t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`}`)
         continue
       }
-      const result = host.scriptLibraryAction(pineFile(await file.text(), file.name))
+      const result = await host.scriptLibraryAction(pineFile(await file.text(), file.name))
       if (result.ok) first ??= result.id
       else errors.push(`${file.name} · ${result.message}`)
     } catch {
@@ -50,8 +50,8 @@ export function ScriptImports({ open, onError }: { open: (id: string) => void; o
   const { t } = useLingui()
   const host = usePanelHost()
   const input = useRef<HTMLInputElement>(null)
-  const create = (source: string) => {
-    const result = host.scriptLibraryAction(pineFile(source, t`未命名`))
+  const create = async (source: string) => {
+    const result = await host.scriptLibraryAction(pineFile(source, t`未命名`))
     if (!result.ok) onError(result.message)
     else if (result.id) open(result.id)
   }
@@ -109,18 +109,18 @@ export function useFileActions(onError: (message: string) => void) {
   const [removed, setRemoved] = useState<{ saved: SavedScript; index: number }[]>([])
   const [retry, setRetry] = useState<string | null>(null)
   const deleted = removed.find((x) => x.saved.id === retry) ?? removed.at(-1)
-  function remove(saved: SavedScript) {
+  async function remove(saved: SavedScript) {
     const list = host.store.get().prefs.scripts
     const index = list.findIndex((x) => x.id === saved.id)
     if (index < 0) return false
-    const result = host.scriptLibraryAction({ type: 'remove', id: saved.id, previous: list[index] })
+    const result = await host.scriptLibraryAction({ type: 'remove', id: saved.id, previous: list[index] })
     if (result.ok) setRemoved((current) => [...current, { saved: list[index], index }])
     else onError(result.message)
     return result.ok
   }
-  function undo() {
+  async function undo() {
     if (!deleted) return false
-    const result = host.scriptLibraryAction({ type: 'restore', ...deleted })
+    const result = await host.scriptLibraryAction({ type: 'restore', ...deleted })
     if (result.ok) {
       setRemoved((current) => current.filter((x) => x !== deleted))
       setRetry(null)
@@ -130,8 +130,8 @@ export function useFileActions(onError: (message: string) => void) {
     }
     return result.ok
   }
-  function copy(file: SavedScript) {
-    const result = host.scriptLibraryAction({
+  async function copy(file: SavedScript) {
+    const result = await host.scriptLibraryAction({
       type: 'create',
       script: file.script,
       name: file.name,

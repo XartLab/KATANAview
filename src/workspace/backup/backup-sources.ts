@@ -15,6 +15,8 @@ import type { Watchlist } from '../../panels/kit/symbol/watchlists'
 import { workspaceName } from '../../panels/kit/workspace-name'
 import { MAX_WORKSPACES, serializeWorkspaceState, type ConsoleWorkspace, type StoragePort } from '../model'
 import { PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY, type ConsoleController } from '../store'
+import { readLibrary, SCRIPT_STORAGE_KEY, writeLibrary, editLibrary } from '../script-storage'
+import { decodeSavedScripts } from '../../analysis/script/library'
 import {
   alertDraft,
   alertEntry,
@@ -105,6 +107,7 @@ const readJsonKey = (storage: StoragePort, key: string): Record<string, unknown>
 /** 本机现在的偏好，按组；一组里一个键都没存过的不算（新装、清空过的本机）。 */
 function localPrefs(storage: StoragePort): PrefItem[] {
   const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
+  if (storage.getItem(SCRIPT_STORAGE_KEY) !== null) prefs.scripts = readLibrary(storage, PREFS_STORAGE_KEY).scripts
   const templates = readJsonKey(storage, TEMPLATE_STORAGE_KEY)
   return PREF_GROUP_IDS.flatMap((group): PrefItem[] => {
     if (group === 'panelTemplates') return Object.keys(templates).length > 0 ? [{ group, values: templates }] : []
@@ -114,7 +117,11 @@ function localPrefs(storage: StoragePort): PrefItem[] {
 }
 
 /** 写一组偏好（values 里没有的键删掉）；写完让控制器重读。 */
-function writePrefs({ controller, storage }: Context, item: PrefItem, previous: PrefItem | null): boolean {
+async function writePrefs(
+  { controller, storage }: Context,
+  item: PrefItem,
+  previous: PrefItem | null,
+): Promise<boolean> {
   try {
     if (item.group === 'panelTemplates') {
       storage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(item.values))
@@ -123,7 +130,15 @@ function writePrefs({ controller, storage }: Context, item: PrefItem, previous: 
     }
     const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
     for (const key of Object.keys(previous?.values ?? {})) delete prefs[key]
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...prefs, ...item.values }))
+    const { scripts, ...values } = item.values
+    if (item.group === 'library') {
+      const result = await editLibrary(() => {
+        writeLibrary(storage, readLibrary(storage, PREFS_STORAGE_KEY), decodeSavedScripts(scripts))
+        return { ok: true }
+      })
+      if (!result.ok) return false
+    }
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...prefs, ...values }))
     controller.receivePrefs()
     return true
   } catch {
@@ -473,10 +488,10 @@ function applyLedger(controller: ConsoleController, step: ImportStep, file: stri
   }
 }
 
-function applyPrefs(context: Context, step: ImportStep): Applied {
+async function applyPrefs(context: Context, step: ImportStep): Promise<Applied> {
   const item = step.row.payload as PrefItem
   const previous = localPrefs(context.storage).find((entry) => entry.group === item.group) ?? null
-  if (!writePrefs(context, item, previous)) return failed(t`本机存储写不进去`)
+  if (!(await writePrefs(context, item, previous))) return failed(t`本机存储写不进去`)
   return previous
     ? { ok: true, entry: { category: 'prefs', op: 'replaced', ref: item.group, label: step.row.label, previous } }
     : { ok: true, entry: { category: 'prefs', op: 'created', ref: item.group, label: step.row.label } }
@@ -523,7 +538,7 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
       const current = localPrefs(context.storage).find((item) => item.group === group) ?? null
       if (!current) return done
       const cleared: PrefItem = { group, values: {} }
-      return writePrefs(context, cleared, current) ? done : notOk(t`本机存储写不进去`)
+      return (await writePrefs(context, cleared, current)) ? done : notOk(t`本机存储写不进去`)
     }
     case 'extensions':
       return done
@@ -566,7 +581,7 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
     case 'prefs': {
       const previous = entry.previous as PrefItem
       const current = localPrefs(context.storage).find((item) => item.group === previous.group) ?? null
-      return writePrefs(context, previous, current) ? done : notOk(t`本机存储写不进去`)
+      return (await writePrefs(context, previous, current)) ? done : notOk(t`本机存储写不进去`)
     }
     case 'extensions':
       return done

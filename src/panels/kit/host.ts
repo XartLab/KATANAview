@@ -182,7 +182,7 @@ export type PanelHost = {
   saveReplayTemplate: (template: ReplayTemplate) => ActionResult
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
-  scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
+  scriptLibraryAction: (action: ScriptLibraryAction) => Promise<ActionResult>
   /** 我的工具的唯一修改入口：复制、改名、改参数、删；复制的结果 id 是新工具。 */
   myToolAction: (action: MyToolAction) => ActionResult
   /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */

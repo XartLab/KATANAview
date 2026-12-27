@@ -157,7 +157,8 @@ import type {
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
 import { currentSymbol } from './current-symbol'
-import { compactConfig, scriptSources, pinnedSources } from './script-archive'
+import { compactConfig } from './script-archive'
+import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, writeLibrary } from './script-storage'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
@@ -252,7 +253,7 @@ import {
   type UndoEntry,
 } from './templates/undo'
 import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './templates/layout-history'
-import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
+import { applyScriptLibraryAction, MAX_SCRIPT_NAME, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
 
@@ -390,7 +391,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       inspect: value.inspect === true,
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
-      scripts: decodeSavedScripts(value.scripts),
+      scripts: readLibrary(storage, PREFS_STORAGE_KEY).scripts,
       myTools: decodeMyTools(value.myTools),
       drawingTools: decodeDrawingTools(value.drawingTools),
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
@@ -468,8 +469,7 @@ export function createConsoleController(
   const prefs = loadPrefs(storage, [])
   const sources = () => {
     try {
-      const data = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}')
-      return scriptSources(decodeSavedScripts(data.scripts), data.scriptPins)
+      return readLibrary(storage, PREFS_STORAGE_KEY).sources
     } catch {
       return new Map<string, string>()
     }
@@ -832,7 +832,7 @@ export function createConsoleController(
    */
   const freshPrefs = (): Prefs => {
     try {
-      if (storage.getItem(PREFS_STORAGE_KEY) !== null) {
+      if (storage.getItem(PREFS_STORAGE_KEY) !== null || storage.getItem(SCRIPT_STORAGE_KEY) !== null) {
         const next = loadPrefs(storage, store.state.prefs.connections)
         next.viewAccount ??= store.state.prefs.viewAccount
         return next
@@ -854,17 +854,17 @@ export function createConsoleController(
           : alignAccounts(current.workspace, prefs.viewAccount),
     }))
 
-  const commitPrefs = (prefs: Prefs, requireStorage = false) => {
+  const commitPrefs = (prefs: Prefs) => {
     try {
       // 连接列表在本机服务里，不进浏览器存档（#1688）
-      const { connections: _service, ...persisted } = prefs
-      const scriptPins = pinnedSources(storage.getItem(WORKSPACE_STORAGE_KEY), sources(), prefs.scripts)
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, scriptPins }))
+      const { connections: _service, scripts, ...persisted } = prefs
+      // 首次写入独立库前保留旧稿，之后普通偏好写入不再携带脚本。
+      const legacy = storage.getItem(SCRIPT_STORAGE_KEY) === null && scripts.length ? { scripts } : {}
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, ...legacy }))
     } catch {
-      if (requireStorage) return false
+      /* 本次会话仍可使用偏好 */
     }
     applyPrefs(prefs)
-    return true
   }
 
   let connectionSender: ConnectionSender | null = null
@@ -2048,13 +2048,28 @@ export function createConsoleController(
       const drawingTools = applyDrawingToolAction(prefs.drawingTools, action)
       if (drawingTools !== prefs.drawingTools) commitPrefs({ ...prefs, drawingTools })
     },
-    scriptLibraryAction: (action: ScriptLibraryAction): ActionResult => {
-      const prefs = freshPrefs()
-      const result = applyScriptLibraryAction(prefs.scripts, action, () => `s-${crypto.randomUUID().slice(0, 8)}`)
-      if (!result.ok) return fail(result.message)
-      if (!commitPrefs({ ...prefs, scripts: result.list }, true)) return fail(t`保存失败，请检查浏览器存储空间`)
-      return result.id ? { ok: true, id: result.id } : ok()
-    },
+    scriptLibraryAction: (action: ScriptLibraryAction) =>
+      editLibrary(() => {
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const file = action.type === 'edit' && library.scripts.find((item) => item.id === action.id)
+        const conflict =
+          file && action.type === 'edit' && file.script !== action.previous && file.script !== action.script
+        const suffix = t`（冲突副本）`
+        const change: ScriptLibraryAction =
+          conflict && action.type === 'edit'
+            ? {
+                type: 'create',
+                name: file.name.slice(0, MAX_SCRIPT_NAME - suffix.length) + suffix,
+                language: file.language,
+                script: action.script,
+              }
+            : action
+        const result = applyScriptLibraryAction(library.scripts, change, () => `s-${crypto.randomUUID().slice(0, 8)}`)
+        if (!result.ok) return fail(result.message)
+        writeLibrary(storage, library, result.list)
+        applyPrefs({ ...store.state.prefs, scripts: result.list })
+        return result.id ? { ok: true, id: result.id } : ok()
+      }),
     /** 我的工具（#445）的唯一修改入口：复制自内置工具或另一份我的工具、改名、改参数、删；复制的结果 id 是新工具。 */
     myToolAction: (action: MyToolAction): ActionResult => {
       const prefs = freshPrefs()

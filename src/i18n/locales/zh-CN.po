@@ -151,6 +151,10 @@ msgstr "（一次最多 {MAX_SOURCES} 份）"
 msgid "（之前 {0}）"
 msgstr "（之前 {0}）"
 
+#: src/workspace/store.ts
+msgid "（冲突副本）"
+msgstr "（冲突副本）"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
@@ -7339,7 +7343,7 @@ msgstr "保存名字"
 msgid "service.okx.unreadableAfterSave"
 msgstr "保存后读不出来"
 
-#: src/workspace/store.ts
+#: src/workspace/script-storage.ts
 msgid "保存失败，请检查浏览器存储空间"
 msgstr "保存失败，请检查浏览器存储空间"
 
@@ -20151,6 +20155,10 @@ msgstr "测试连接"
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
 msgstr "浏览全部模板…"
+
+#: src/workspace/script-storage.ts
+msgid "浏览器不支持安全保存，请先导出脚本"
+msgstr "浏览器不支持安全保存，请先导出脚本"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"

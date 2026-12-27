@@ -41,6 +41,7 @@ import { userLocales } from './i18n/user-locales-app'
 import { followLanguage } from './workspace/follow/follow-language'
 import { createWindowLocks } from './workspace/window-locks'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
+import { SCRIPT_STORAGE_KEY } from './workspace/script-storage'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
@@ -92,7 +93,7 @@ import.meta.hot?.dispose(() => controller.execution.dispose())
 const syncWindow = (event: StorageEvent) => {
   if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
-  if (event.key === PREFS_STORAGE_KEY) controller.receivePrefs()
+  if (event.key === PREFS_STORAGE_KEY || event.key === SCRIPT_STORAGE_KEY) controller.receivePrefs()
 }
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))

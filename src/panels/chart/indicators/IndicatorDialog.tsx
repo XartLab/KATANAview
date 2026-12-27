@@ -394,13 +394,13 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
                     onChart={scriptsOnChart}
                     onActive={setActive}
                     onAdd={addScript}
-                    onRename={(saved, name) => {
-                      const result = host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
+                    onRename={async (saved, name) => {
+                      const result = await host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
                       return result.ok ? null : result.message
                     }}
                     onEdit={(saved) => openBuilder(saved.id)}
-                    onCopy={(saved) => {
-                      const id = files.copy(saved)
+                    onCopy={async (saved) => {
+                      const id = await files.copy(saved)
                       if (id) setQuery('')
                     }}
                     onRemove={files.remove}

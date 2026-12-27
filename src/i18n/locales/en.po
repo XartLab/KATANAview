@@ -151,6 +151,10 @@ msgstr " (at most {MAX_SOURCES} at a time)"
 msgid "（之前 {0}）"
 msgstr " (was {0})"
 
+#: src/workspace/store.ts
+msgid "（冲突副本）"
+msgstr " (conflict copy)"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
@@ -7339,7 +7343,7 @@ msgstr "Save name"
 msgid "service.okx.unreadableAfterSave"
 msgstr "Cannot be read back after saving"
 
-#: src/workspace/store.ts
+#: src/workspace/script-storage.ts
 msgid "保存失败，请检查浏览器存储空间"
 msgstr "Save failed. Check browser storage."
 
@@ -20151,6 +20155,10 @@ msgstr "Test connection"
 #: src/shell/menus/AddMenu.tsx
 msgid "浏览全部模板…"
 msgstr "Browse all templates…"
+
+#: src/workspace/script-storage.ts
+msgid "浏览器不支持安全保存，请先导出脚本"
+msgstr "This browser can't save safely. Export the script first."
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"

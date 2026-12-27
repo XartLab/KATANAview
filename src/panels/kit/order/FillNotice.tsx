@@ -35,11 +35,12 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
   )
   if (!issue || !layer || layer.hidden || reportState(run, chart) !== 'current') return null
   const fileId = layer.scriptId
-  function changeSize(script: string) {
+  async function changeSize(script: string) {
     if (script.length > MAX_SCRIPT_CHARS) return t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`
     if (fileId && source) {
       if (hasNewDraft(fileId, source)) return t`代码已改，请先重新运行`
-      const edited = host.scriptLibraryAction({ type: 'edit', id: fileId, previous: source, script })
+      const edited = await host.scriptLibraryAction({ type: 'edit', id: fileId, previous: source, script })
+      if (edited.ok && edited.id !== fileId) return t`代码已改，请先重新运行`
       if (!edited.ok) return edited.message
     }
     const changed = host.panelAction(chart.id, { type: 'layer', id: run.layerId, script })
@@ -85,8 +86,8 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
         <Button
           size="sm"
           title={t`按本金的 50% 回测`}
-          onClick={() => {
-            const message = changeSize(replacement)
+          onClick={async () => {
+            const message = await changeSize(replacement)
             if (message) setFailure({ run, message })
           }}
         >{t`改成按本金比例下单`}</Button>

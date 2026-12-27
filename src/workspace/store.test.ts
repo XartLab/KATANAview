@@ -218,17 +218,18 @@ describe('控制台状态', () => {
     expect(other.store.state.workspace.workspaces.find((item) => item.id === otherId)!.autoName).toBeDefined()
   })
 
-  it('三份长策略改参后刷新，图层与改前参数共用库中原文', () => {
+  it('三份长策略改参后刷新，图层与改前参数共用库中原文', async () => {
     const { storage, controller, workspaceId } = setup()
     const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
     const sources = ['A', 'B', 'C'].map((name) => `strategy("${name}")\nx=input.int(1,"x")\n//${name.repeat(28000)}`)
-    const ids = sources.map((script, i) => {
-      const saved = controller.scriptLibraryAction({ type: 'create', language: 'pine', name: String(i), script })
+    const ids: string[] = []
+    for (const [i, script] of sources.entries()) {
+      const saved = await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: String(i), script })
       if (!saved.ok) throw new Error(saved.message)
       const added = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', scriptId: saved.id, script })
       if (!added.ok) throw new Error(added.message)
-      return added.id!
-    })
+      ids.push(added.id!)
+    }
     expect(controller.panelAction(chart, { type: 'layer', id: ids[0], params: { x: 2 } }).ok).toBe(true)
     const reopened = createConsoleController(storage)
     expect(reopened.store.state.archiveStatus).toBe('saved')
@@ -238,9 +239,9 @@ describe('控制台状态', () => {
     expect(layers[0].before?.script).toBe(sources[0])
     expect(storage.getItem(WORKSPACE_STORAGE_KEY)).not.toContain('A'.repeat(100))
     const file = reopened.store.state.prefs.scripts[0]
-    expect(reopened.scriptLibraryAction({ type: 'edit', id: file.id, previous: file.script, script: 'draft' }).ok).toBe(
-      true,
-    )
+    expect(
+      (await reopened.scriptLibraryAction({ type: 'edit', id: file.id, previous: file.script, script: 'draft' })).ok,
+    ).toBe(true)
     const restored = createConsoleController(storage)
     expect(restored.store.state.prefs.scripts[0].script).toBe('draft')
     expect(restored.activeWorkspace().layout.panes[0].widgets[0].config.layers[0].script).toBe(sources[0])

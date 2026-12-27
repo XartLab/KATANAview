@@ -615,7 +615,7 @@ const host: PanelHost = {
   // 画图工具的个人设置照应用一样走同一个纯函数（只在页面里，不存）。
   drawingToolsAction: (action) =>
     setPrefs({ drawingTools: applyDrawingToolAction(store.state.prefs.drawingTools, action) }),
-  scriptLibraryAction: (action) => {
+  scriptLibraryAction: async (action) => {
     const result = applyScriptLibraryAction(store.state.prefs.scripts, action, () => `s-${++savedScripts}`)
     if (!result.ok) return result
     setPrefs({ scripts: result.list })
