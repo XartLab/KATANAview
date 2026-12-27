@@ -33,7 +33,7 @@ import { accountPane, restoreAccountPanes } from './account-pane'
 export const WORKSPACE_STORAGE_KEY = 'katana.console.workspace.v1'
 export const MAX_WORKSPACES = 8
 export const MAX_PANES = 16
-const MAX_WIDGETS_PER_PANE = 8
+export const MAX_WIDGETS_PER_PANE = 8
 const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000
 

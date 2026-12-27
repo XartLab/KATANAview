@@ -126,3 +126,27 @@
 .kc-editor-status {
   margin: 0;
 }
+@container (width < 480px) {
+  .kc-editor-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .kc-editor aside {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    border: 0;
+  }
+  .kc-editor aside input {
+    flex: none;
+    width: 100px;
+  }
+  .kc-editor aside section {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .kc-editor aside button {
+    width: auto;
+  }
+}

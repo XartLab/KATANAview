@@ -71,6 +71,7 @@ export function CodeEditor({
       doc: initial.current,
       extensions: [
         lineNumbers(),
+        EditorView.lineWrapping,
         history(),
         bracketMatching(),
         highlightActiveLine(),

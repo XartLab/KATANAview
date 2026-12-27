@@ -6,7 +6,6 @@ import { declaresStrategy } from '../../analysis/pine/declaration'
 import { parseScript, SCRIPT_REF } from '../../analysis/script/definition'
 import type { SavedScript } from '../../analysis/script/library'
 import type { PanelHost } from './host'
-import { requestReport } from './order/report-request'
 import type { ActionResult, PanelAction, PanelInstance } from './types'
 
 // 编辑器停笔后才保存。改仓位前还要核对尚未落盘的文本，不能用旧报告覆盖新稿。
@@ -57,11 +56,9 @@ export function applyFile(host: PanelHost, workspaceId: string, chartId: string,
   const action = scriptAction(chart, file)
   const result = host.panelAction(chartId, action)
   if (!result.ok) return result
-  if (strategy) {
-    const layerId = action.type === 'layer' ? action.id : result.id
-    const shown = host.showScriptPanel(chartId, 'backtest')
+  if (strategy && action.type === 'layer') {
+    const shown = host.showScriptPanel(chartId, 'backtest', action.id)
     if (!shown.ok) return shown
-    if (layerId) requestReport(workspaceId, `${chartId}:${layerId}`)
   }
   return {
     ok: true,
