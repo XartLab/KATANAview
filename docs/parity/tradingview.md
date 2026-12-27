@@ -165,7 +165,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 103 | Supertrend | 超级趋势（趋势/止损） | 有 | 搬自 lightweight-charts-indicators（id `supertrend`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 104 | Technical Ratings | 技术评级（汇总多个均线和振荡指标的买卖评级） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 105 | Time Weighted Average Price | 时间加权均价 TWAP（均价） | 有 | 搬自 lightweight-charts-indicators（id `twap`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 106 | Trading Sessions | 交易时段（在图上标出交易时段） | 没有 | 有入口：指标库「时段着色」（session-color，CATALOG_ONLY） | [#593] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 106 | Trading Sessions | 交易时段（在图上标出交易时段） | 有 | 指标库「时段框」（`session-color`）在日内标出亚洲、伦敦、纽约高低和名称，起止时间可调 | [#593] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 107 | Trend Strength Index | 趋势强度指数（趋势） | 有 | 搬自 lightweight-charts-indicators（id `trend-strength`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 108 | Triple EMA | 三重指数均线 TEMA（均线） | 有 | 搬自 lightweight-charts-indicators（id `tema`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 109 | TRIX | 三重指数平滑振荡（动量） | 有 | 搬自 lightweight-charts-indicators（id `trix`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |

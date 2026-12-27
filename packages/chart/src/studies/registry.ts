@@ -33,6 +33,7 @@ import { MACD } from './macd'
 import { MFI } from './mfi'
 import { MOVING_AVERAGE_STUDIES } from './moving-average-studies'
 import { OBV } from './obv'
+import { SUPPLY_DEMAND_ZONES, TREND_CANDLES } from './on-price'
 import { PINE_STUDIES } from './pine'
 import { PIVOT_STUDIES } from './pivot-studies'
 import { PSAR } from './psar'
@@ -40,6 +41,7 @@ import { RSI } from './rsi'
 import { SPEED_OF_TAPE } from './speed-of-tape'
 import { SPREAD_VOLUMES } from './spread-volumes'
 import { STOCHASTIC_STUDIES } from './stochastic-studies'
+import { SESSION_MAP, VOLUME_HEAT_HOURS } from './time-boxes'
 import { TRADINGVIEW_STUDIES } from './tradingview-studies'
 import { emptyOutput, type StudyDef, type StudyEnv, type StudyInputs, type StudyOutput } from './types'
 import { VOLUME } from './volume'
@@ -92,12 +94,16 @@ export const STUDIES: readonly StudyDef[] = [
   ...PIVOT_STUDIES,
   PSAR,
   RSI,
+  SESSION_MAP,
   SPEED_OF_TAPE,
   SPREAD_VOLUMES,
   ...STOCHASTIC_STUDIES,
+  SUPPLY_DEMAND_ZONES,
   ...TRADINGVIEW_STUDIES,
+  TREND_CANDLES,
   VOLUME,
   VOLUME_BAR_RANGE_RATIO,
+  VOLUME_HEAT_HOURS,
   ...VOLUME_PROFILE_STUDIES,
   VOLUME_RATIO,
   VOLUME_SPIKE,
