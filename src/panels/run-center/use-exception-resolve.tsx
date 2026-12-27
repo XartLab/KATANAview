@@ -6,7 +6,7 @@ import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
-import { ExceptionFacts } from './ExceptionFacts'
+import { ExceptionFacts, isDrawdownStop } from './ExceptionFacts'
 
 /** 确认框开着时单子没变：号和看到的话都一样，并且还能点。 */
 export function sameException(seen: EngineException, latest: readonly EngineException[] | undefined): boolean {
@@ -40,9 +40,9 @@ export function useExceptionResolve({
     setPending(false)
     setAnswer(result.message === undefined ? null : { ok: result.ok, message: result.message })
   }
-  /** 能点的单子才有按钮；还差什么（missing）时没有。 */
+  /** 只有要人点（confirm、venue）且能点的单子有按钮；还差什么（missing）时没有。 */
   const button = (row: EngineException) => {
-    if (row.missing !== null || !row.releasable) return null
+    if ((row.action !== 'confirm' && row.action !== 'venue') || row.missing !== null || !row.releasable) return null
     return (
       <>
         <Button
@@ -53,7 +53,7 @@ export function useExceptionResolve({
             setSeen(row)
           }}
         >
-          {t`恢复`}
+          {isDrawdownStop(row) ? t`恢复` : row.action === 'venue' ? t`交易所处理好了…` : t`处理…`}
         </Button>
         {locked && <span className="kc-run-note-inline">{t`先解开顶栏的交易锁`}</span>}
       </>
@@ -111,8 +111,8 @@ function ResolveDialog({
     <ConsoleDialog
       open
       onOpenChange={(next) => !next && onClose()}
-      title={t`恢复`}
-      description={t`确认解除这个账户的回撤停止`}
+      title={isDrawdownStop(seen) ? t`恢复` : t`处理例外单`}
+      description={isDrawdownStop(seen) ? t`确认解除这个账户的回撤停止` : t`确认关掉这张例外单`}
       initialFocus={cancel}
       led="warn"
       width={420}
@@ -121,7 +121,7 @@ function ResolveDialog({
           {/* 默认焦点在取消上：回车不会确认。 */}
           <Button ref={cancel} onClick={onClose}>{t`取消`}</Button>
           <Button variant="danger" disabled={!current || changed || locked} onClick={confirm}>
-            {t`确认恢复`}
+            {isDrawdownStop(seen) ? t`确认恢复` : t`确认处理`}
           </Button>
         </>
       }

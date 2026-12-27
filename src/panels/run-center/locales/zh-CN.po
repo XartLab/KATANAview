@@ -709,6 +709,10 @@ msgstr "不在可选项里"
 msgid "不平仓；止损、止盈、只减仓的单，和看不准是不是在护仓位的条件单都不撤、不改数量。仓位要另外去平"
 msgstr "不平仓；止损、止盈、只减仓的单，和看不准是不是在护仓位的条件单都不撤、不改数量。仓位要另外去平"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "不用点，引擎确认恢复后自己关：{todo}"
+msgstr "不用点，引擎确认恢复后自己关：{todo}"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "不知道"
 msgstr "不知道"
@@ -809,6 +813,10 @@ msgstr "交易所：{0}"
 #: src/panels/run-center/EstopReport.tsx
 msgid "交易所单号"
 msgstr "交易所单号"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "交易所处理好了…"
+msgstr "交易所处理好了…"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "交易所核对"
@@ -1088,6 +1096,10 @@ msgstr "停止线（%）"
 #: src/panels/run-center/run-center-model.ts
 msgid "停止记号"
 msgstr "停止记号"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "先到交易所处理：{todo}"
+msgstr "先到交易所处理：{todo}"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "先到交易所的网页或 App 看挂单和仓位，那里不经过本机服务。本机服务连上后，再看这几张表："
@@ -2122,6 +2134,14 @@ msgstr "填一个金额，或选「不设」"
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "填好后实例停在暂停，点「恢复」才开始下单。"
 msgstr "填好后实例停在暂停，点「恢复」才开始下单。"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "处理…"
+msgstr "处理…"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "处理例外单"
+msgstr "处理例外单"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "备注"
@@ -3402,6 +3422,10 @@ msgstr "按状态"
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "挑参数用的"
 msgstr "挑参数用的"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "挡住开仓"
+msgstr "挡住开仓"
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
@@ -4711,9 +4735,17 @@ msgstr "确认"
 msgid "确认全部已升级的提醒"
 msgstr "确认全部已升级的提醒"
 
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "确认关掉这张例外单"
+msgstr "确认关掉这张例外单"
+
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "确认关闭引擎进程"
 msgstr "确认关闭引擎进程"
+
+#: src/panels/run-center/use-exception-resolve.tsx
+msgid "确认处理"
+msgstr "确认处理"
 
 #: src/panels/run-center/use-exception-resolve.tsx
 msgid "确认恢复"
@@ -5023,6 +5055,10 @@ msgstr "被拒 {0}"
 msgid "被拒的下单"
 msgstr "被拒的下单"
 
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "要做：{todo}"
+msgstr "要做：{todo}"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "要勾选或不勾"
 msgstr "要勾选或不勾"
@@ -5259,6 +5295,10 @@ msgstr "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "读不到新的记录：{error}"
 msgstr "读不到新的记录：{error}"
+
+#: src/panels/run-center/ExceptionFacts.tsx
+msgid "读不到是哪个市场"
+msgstr "读不到是哪个市场"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "读不到运行记录：{error}"

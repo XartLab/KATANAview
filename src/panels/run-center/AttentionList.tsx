@@ -16,6 +16,8 @@ import {
   type ClaimView,
 } from './attention-model'
 import { ClaimConfirm, ClaimFacts, ClaimRefused } from './ClaimConfirm'
+import { ExceptionFacts } from './ExceptionFacts'
+import { useExceptionResolve } from './use-exception-resolve'
 import './attention.css'
 
 /** 引擎的帧眼下能不能当现状看：连着、没过时、协议对得上。 */
@@ -29,16 +31,20 @@ export function AttentionList({
   snapshot,
   store,
   current,
+  locked = false,
   onSelect,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
   current: boolean
+  /** 全局交易锁锁着：关例外单放开加仓，不让点。 */
+  locked?: boolean
   onSelect: (id: string) => void
 }) {
   const { t } = useLingui()
   const { view } = useSyncExternalStore(store.subscribe, store.get, store.get)
   const prefix = useId()
+  const resolve = useExceptionResolve({ store, current, locked })
   const claims = claimsFor(store)
   const answers = useSyncExternalStore(claims.subscribe, claims.get, claims.get)
   const unclaimed = snapshot.instances.filter((instance) => instance.unclaimed?.length)
@@ -83,18 +89,34 @@ export function AttentionList({
           <ClaimError key={id} id={id} answer={answer} />
         ))}
         {dialogs}
+        {resolve.outcome}
       </>
     )
+  // 挡着开仓的例外单全是严重的：一张一行，全摆出来，不折叠。
+  const exceptions = snapshot.engine.exceptions ?? []
   const items = attentionItems(snapshot, view?.records ?? {}, view?.orderRejects ?? [])
   // 被拒之后仓已经不在待认领里（比如场上数量归零）：引擎的原话还要摆着，看过才收。
   const gone = [...answers].filter(
     ([id, answer]) => answer.error !== null && !unclaimed.some((instance) => instance.id === id),
   )
-  const count = items.length + unclaimed.length + gone.length
-  if (count === 0) return <>{dialogs}</>
+  const count = exceptions.length + items.length + unclaimed.length + gone.length
+  if (count === 0)
+    return (
+      <>
+        {dialogs}
+        {resolve.outcome}
+      </>
+    )
   return (
     <section className="kc-attention" aria-label={t`要处理`}>
       <h4 className="kc-attention-title">{t`要处理 · ${count} 件`}</h4>
+      {exceptions.map((row, index) => (
+        <div key={`${row.id}|${index}`} className="kc-attention-claim" role="group">
+          <ExceptionFacts row={row} />
+          {resolve.button(row)}
+        </div>
+      ))}
+      {resolve.outcome}
       {unclaimed.map((instance) => (
         <UnclaimedGroup
           key={instance.id}

@@ -304,7 +304,15 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
       </header>
-      {snapshot && <AttentionList snapshot={snapshot} store={store} current={engineCurrent} onSelect={showInstance} />}
+      {snapshot && (
+        <AttentionList
+          snapshot={snapshot}
+          store={store}
+          current={engineCurrent}
+          locked={locked}
+          onSelect={showInstance}
+        />
+      )}
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
       {snapshot && (
