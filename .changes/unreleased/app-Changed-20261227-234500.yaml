@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A long attention list no longer pushes the instances off the screen.** Above three items the run center shows the two most urgent and a line that says how many more there are; click it to see them all. The total in the heading still counts every item."
+time: 2026-12-27T23:45:00.000000+08:00

@@ -3475,6 +3475,7 @@ msgstr "收盘后复盘（15:30）"
 msgid "收紧限额"
 msgstr "收紧限额"
 
+#: src/panels/run-center/AttentionList.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "收起"
@@ -5338,6 +5339,10 @@ msgstr "还差 {left} {unit}"
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "还挂着没成交的入场单，停下后请核对是否撤掉："
 msgstr "还挂着没成交的入场单，停下后请核对是否撤掉："
+
+#: src/panels/run-center/AttentionList.tsx
+msgid "还有 {folded} 项"
+msgstr "还有 {folded} 项"
 
 #. placeholder {0}: research.strategyId
 #: src/panels/run-center/RunCenterBody.tsx
