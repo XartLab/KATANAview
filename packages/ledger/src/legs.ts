@@ -24,8 +24,12 @@ export const legComment = (tag: typeof PROTECTION_TAG | typeof BRACKET_TAG, leg:
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
 export const RESTART_LOST = '服务重启后'
 
-/** 出场单的标记：哪一条腿、是不是持仓上的保护单（相对括号单）。 */
-export type ExitMark = { leg: ExitLegName; protection: boolean }
+/** 保护单触发参考价模式（ATAS #843）：最新成交价、标记价或买卖一价。 */
+export type ProtectionWatchMode = 'last' | 'mark' | 'bid_ask'
+export const PROTECTION_WATCH_MODES: readonly ProtectionWatchMode[] = ['last', 'mark', 'bid_ask']
+
+/** 出场单的标记：哪一条腿、是不是持仓上的保护单（相对括号单），以及可选的触发监控价模式。 */
+export type ExitMark = { leg: ExitLegName; protection: boolean; watchMode?: ProtectionWatchMode }
 
 /**
  * 这张委托是不是出场单：不是 null。只认下单时写的标记（Order.exit）。没有标记的旧单才看备注，而且只看网关自己下的

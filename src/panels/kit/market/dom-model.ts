@@ -312,7 +312,10 @@ export class DepthChanges {
   /** 每一侧每个价位上已经算成撤单、还等着同一时间窗里迟到的成交来改判的减少。 */
   private readonly lonePulls = pendingBook()
 
-  constructor(readonly tick: number) {}
+  readonly tick: number
+  constructor(tick: number) {
+    this.tick = tick
+  }
 
   /** 在这条更新用到本上之前调。 */
   record(book: OrderBook, update: DepthUpdate): void {

@@ -222,7 +222,7 @@ const ColumnSchema = z
         '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜席位一排；spark 行里的迷你线（数字数组的 JSON 文字）；symbol 品种圆标加名称（值是名称）',
       ),
     tones: z
-      .record(z.enum(BADGE_TONES))
+      .record(z.string(), z.enum(BADGE_TONES))
       .optional()
       .describe('徽标：值 → 颜色（neutral、up、down、warn），没列的值是 neutral'),
     max: z.number().positive().optional().describe('进度条的满格，默认 1'),

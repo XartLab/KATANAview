@@ -52,3 +52,37 @@ export function exitPriceAt(side: Side, leg: ExitLeg, entry: string, ticks: stri
 
 /** 跳数的写法：正数带「+」，0 就是 0。 */
 export const signedTicks = (ticks: number) => (ticks > 0 ? `+${ticks}` : String(ticks))
+
+/**
+ * Converts a positive percentage offset from entry into a tick-aligned exit price (ATAS #844).
+ * Returns null when entry, percent, or resulting price is non-positive or unparseable.
+ */
+export function exitPriceAtPercent(
+  side: Side,
+  leg: ExitLeg,
+  entry: string,
+  percent: string,
+  tick: string,
+): string | null {
+  const base = parseDec(entry.trim())
+  const pct = parseDec(percent.trim())
+  if (!base || !base.gt(0) || !pct || !pct.gt(0)) return null
+  const delta = base.times(pct).div(100).times(exitSign(side, leg))
+  const raw = base.plus(delta)
+  if (!raw.gt(0)) return null
+  const size = tickOf(tick)
+  if (!size) return raw.toFixed()
+  const snapped = raw.div(size).integerValue(D.ROUND_HALF_UP).times(size)
+  return snapped.gt(0) ? snapped.toFixed() : null
+}
+
+/**
+ * Computes the signed percentage distance from entry toward the expected exit leg direction.
+ * Returns a 2-decimal string or null when entry/price cannot be parsed.
+ */
+export function percentFromExit(side: Side, leg: ExitLeg, entry: string, price: string): string | null {
+  const base = parseDec(entry.trim())
+  const target = parseDec(price.trim())
+  if (!base || !base.gt(0) || !target || !target.gt(0)) return null
+  return target.minus(base).div(base).times(100).times(exitSign(side, leg)).toFixed(2)
+}

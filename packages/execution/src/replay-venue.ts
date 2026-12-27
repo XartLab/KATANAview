@@ -84,6 +84,14 @@ type Slot = {
   reduceOnly: boolean
   /** 加密模拟盘持仓保护和随单保护共用净仓额度。 */
   paperExit: boolean
+  /** 有效期（ATAS #843 支持 DAY 当日有效）。 */
+  tif: Tif
+  /** 委托创建/激活时的 UTC 自然日键（YYYY-MM-DD），用于 DAY 单跨日自动过期。 */
+  createdDay: string
+  /** 任意委托互撤组编号（ATAS #843 OCO 组）。 */
+  ocoGroupId: string | null
+  /** 触发即平仓标志（ATAS #843 Close-on-Trigger）。 */
+  closeOnTrigger: boolean
   /** 数量被压过：回报里带上新的数量。 */
   capped: boolean
   /**
@@ -100,6 +108,8 @@ type Slot = {
 }
 
 const isLive = (slot: Slot) => LIVE.includes(slot.state)
+/** Pure UTC calendar-day key (YYYY-MM-DD) for cross-day DAY TIF expiration without Node/DOM dependencies. */
+const utcDayKey = (time: number): string => new Date(time).toISOString().slice(0, 10)
 const num = (value: number): Dec => dec(String(value))
 
 const toBar = (raw: RawBar): BarPrint => ({
@@ -259,7 +269,7 @@ export function createReplayVenue({
     return available.lt(left) ? available : left
   }
 
-  /** 与这张委托互斥的委托（按 K 线估算的规则 B6）：同一张括号单的另一张出场单，同一组保护单里的别的。 */
+  /** 与这张委托互斥的委托（按 K 线估算的规则 B6 与 ATAS #843 任意 OCO 组）：同括号单另一腿、同保护组或同 ocoGroupId 的活跃单。 */
   const rivals = (order: EngineOrder): EngineOrder[] => {
     const slot = slots.get(order.id)
     if (!slot) return []
@@ -269,12 +279,18 @@ export function createReplayVenue({
       return children.some((child) => child.link === 'oco') && parent ? [parent, ...children] : children
     }
     const group = slot.parentId ? members(slot.parentId) : members(slot.order.id).filter((item) => item.link === 'oco')
-    return group.filter((item) => item !== slot && isLive(item)).map((item) => item.order)
+    const peers = new Set<Slot>(group)
+    if (slot.ocoGroupId !== null) {
+      for (const item of slots.values()) {
+        if (item.accountId === slot.accountId && item.ocoGroupId === slot.ocoGroupId) peers.add(item)
+      }
+    }
+    return [...peers].filter((item) => item !== slot && isLive(item)).map((item) => item.order)
   }
 
   /**
-   * 一批撮合之后收拾括号单和保护单。括号单（bracket）：有一张出场单成交完，另一张撤掉；入场单已经结束而且没有可平的量，出场单也撤掉。
-   * 保护单（oco）：组里任何一张成交完，别的撤掉。
+   * 一批撮合之后收拾括号单、保护单与任意 OCO 组（ATAS #843）。括号单（bracket）：有一张出场单成交完，另一张撤掉；
+   * 入场单已经结束而且没有可平的量，出场单也撤掉。保护单与任意 OCO 组：组里任何一张成交完，其余活跃同组单撤掉。
    */
   function settleBrackets(time: number, touched: Set<Slot>) {
     const parents = new Set<string>()
@@ -301,6 +317,64 @@ export function createReplayVenue({
         }
       }
     }
+    const ocoGroups = new Map<string, Slot[]>()
+    for (const slot of slots.values()) {
+      if (slot.ocoGroupId === null) continue
+      const key = `${slot.accountId}|${slot.ocoGroupId}`
+      const list = ocoGroups.get(key)
+      if (list) list.push(slot)
+      else ocoGroups.set(key, [slot])
+    }
+    for (const members of ocoGroups.values()) {
+      const live = members.filter(isLive)
+      if (live.length === 0) continue
+      if (members.some((member) => member.state === 'filled')) {
+        for (const member of live) {
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注的存档文字，不随界面语言变
+          end(member, 'canceled', time, 'OCO：同组订单已成交')
+          touched.add(member)
+        }
+      }
+    }
+  }
+
+  /** 触发即平仓（ATAS #843 Close-on-Trigger）：成交后自动撤销同账户同品种的竞争性非保护挂单。 */
+  function settleCloseOnTrigger(fills: readonly VenueFill[], time: number, touched: Set<Slot>) {
+    for (const fill of fills) {
+      const filled = slots.get(fill.orderId)
+      if (!filled || !filled.closeOnTrigger) continue
+      for (const peer of slots.values()) {
+        if (
+          peer === filled ||
+          !isLive(peer) ||
+          peer.accountId !== filled.accountId ||
+          peer.instrument !== filled.instrument ||
+          peer.paperExit ||
+          peer.parentId !== null
+        ) {
+          continue
+        }
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注的存档文字，不随界面语言变
+        end(peer, 'canceled', time, '触发即平：已自动撤销竞争挂单')
+        touched.add(peer)
+      }
+    }
+  }
+
+  /** 跨日自动过期当日有效单（ATAS #843 TIF: DAY），返回仍然活跃的挂单集合。 */
+  function expireDayOrders(live: Slot[], time: number, touched: Set<Slot>): Slot[] {
+    const today = utcDayKey(time)
+    const remainingSlots: Slot[] = []
+    for (const slot of live) {
+      if (slot.tif === 'DAY' && slot.createdDay !== today && isLive(slot)) {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注的存档文字，不随界面语言变
+        end(slot, 'expired', time, 'DAY：当日结束自动过期')
+        touched.add(slot)
+        continue
+      }
+      remainingSlots.push(slot)
+    }
+    return remainingSlots
   }
 
   /** 这一段回放里这个品种、这种撮合口径的在场委托，按账户分。 */
@@ -540,6 +614,7 @@ export function createReplayVenue({
   /** 成交不能超过净仓的单：只减仓的、所有出场腿、不能做空的品种的卖单。 */
   const exitOnly = (slot: Slot): boolean =>
     slot.reduceOnly ||
+    slot.closeOnTrigger ||
     slot.paperExit ||
     slot.parentId !== null ||
     (slot.order.side === 'sell' && specOf(slot.instrument)?.longOnly === true)
@@ -623,6 +698,7 @@ export function createReplayVenue({
   type Round = { accountId: string; live: Slot[]; net: Dec | null }
   function settle(rounds: Round[], fills: VenueFill[], balances: Map<string, Dec>, time: number, touched: Set<Slot>) {
     settleBrackets(time, touched)
+    settleCloseOnTrigger(fills, time, touched)
     for (const { accountId, live, net } of rounds)
       if (net !== null && fills.some((fill) => fill.accountId === accountId))
         dropOrphans(live, net, balances.get(accountId) ?? net, time, touched)
@@ -664,7 +740,9 @@ export function createReplayVenue({
       const rounds: Round[] = []
       const since = fills.length
       // 每个账户各自看到完整的一笔成交：模拟账户不是行情里的参与者，不互相抢量。
-      for (const [accountId, every] of liveByAccount(session, instrument, owner)) {
+      for (const [accountId, rawEvery] of liveByAccount(session, instrument, owner)) {
+        const every = raw.only === undefined ? expireDayOrders(rawEvery, print.time, touched) : rawEvery
+        if (every.length === 0) continue
         const own = rulesFor(accountId, instrument)
         if (!own) continue
         // 预估的副本只问这一张单成交以后怎样：别的挂单原样冻结，价走到它的限价就算成交
@@ -740,7 +818,9 @@ export function createReplayVenue({
       lastSeen.set(session, bar.end - 1)
       const rounds: Round[] = []
       const since = fills.length
-      for (const [accountId, every] of liveByAccount(session, instrument, owner)) {
+      for (const [accountId, rawEvery] of liveByAccount(session, instrument, owner)) {
+        const every = expireDayOrders(rawEvery, bar.time, touched)
+        if (every.length === 0) continue
         const all = yielding(every)
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
@@ -858,8 +938,8 @@ export function createReplayVenue({
     ? {
         id: 'paper',
         source: 'paper' as const,
-        // 次日开盘、今日收盘（#3044）：只有 A 股模拟盘、只有市价单（按集合竞价价成交，没有限价）
-        tifs: ['GTC', 'at_open', 'at_close'] as Tif[],
+        // 当日有效（ATAS #843）与次日开盘、今日收盘（#3044，仅 A 股模拟盘市价单）
+        tifs: ['GTC', 'DAY', 'at_open', 'at_close'] as Tif[],
         validate: (order: { instrument: string; type?: string; tif?: Tif }, account: Account) => {
           const market = paper.rules.market(order.instrument)
           if (
@@ -928,7 +1008,7 @@ export function createReplayVenue({
           return verdict.ok ? { ok: true as const, context: { ...verdict.context, localOrders: true } } : verdict
         },
       }
-    : { id: 'replay', source: 'replay' as const }
+    : { id: 'replay', source: 'replay' as const, tifs: ['GTC', 'DAY'] as Tif[] }
 
   return {
     ...common,
@@ -1065,6 +1145,10 @@ export function createReplayVenue({
         reduceOnly: order.reduceOnly === true && (order.parentId === null || (order.link === 'oco' && !row)),
         flips: order.flips === true,
         paperExit: !!row && (order.parentId !== null || exitLegOf(row)?.protection === true),
+        tif: order.tif ?? 'GTC',
+        createdDay: utcDayKey(current.time),
+        ocoGroupId: order.ocoGroupId ?? null,
+        closeOnTrigger: order.closeOnTrigger === true,
         capped: false,
         auction: auctionOf(order.tif, order.instrument, current.time, 0, current.time),
       })
@@ -1236,6 +1320,10 @@ export function createReplayVenue({
           reduceOnly: order.reduceOnly === true && (order.parentId === null || (order.link === 'oco' && !row)),
           paperExit: !!row && (order.parentId !== null || exitLegOf(row)?.protection === true),
           flips: order.flips === true,
+          tif: order.tif ?? 'GTC',
+          createdDay: utcDayKey(order.activeFrom ?? current.time),
+          ocoGroupId: order.ocoGroupId ?? null,
+          closeOnTrigger: order.closeOnTrigger === true,
           capped: false,
           auction: auctionOf(
             order.tif,
@@ -1272,6 +1360,14 @@ export function createReplayVenue({
         if (!slot || !target || !isLive(slot) || target.at > current.time) continue
         end(slot, 'expired', current.time, auctionNotes.missed(auctionKindOf(slot.auction!), target.day))
         missed.add(slot)
+      }
+      for (const order of orders) {
+        const slot = slots.get(order.id)
+        if (slot && slot.tif === 'DAY' && isLive(slot) && slot.createdDay !== utcDayKey(current.time)) {
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 写进订单备注的存档文字，不随界面语言变
+          end(slot, 'expired', current.time, 'DAY：当日结束自动过期')
+          missed.add(slot)
+        }
       }
       if (missed.size > 0) emit({ fills: [], orders: [...missed].map((slot) => changeOf(slot)) })
       return { ok: true }

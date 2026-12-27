@@ -1422,7 +1422,14 @@ export function createTrading(options: TradingOptions): Trading {
     return { ok: true, legs: await Promise.all(legs) }
   }
 
-  type CloseTarget = { accountId: string; instrument: string; ref?: string; books?: CloseBook[]; spot?: SpotSale }
+  type CloseTarget = {
+    accountId: string
+    instrument: string
+    ref?: string
+    books?: CloseBook[]
+    spot?: SpotSale
+    autoCancel?: boolean
+  }
   type ClosePlan = {
     /** 经网关办（在存储的事务里），或已经直接办完、只交结果。 */
     run: () => TradingResult
@@ -1477,7 +1484,13 @@ export function createTrading(options: TradingOptions): Trading {
       const known = merged.get(key)
       const books = known && known.books && target.books ? [...known.books, ...target.books] : undefined
       if (!known) merged.set(key, target)
-      else merged.set(key, { accountId: known.accountId, instrument: known.instrument, ...(books ? { books } : {}) })
+      else
+        merged.set(key, {
+          accountId: known.accountId,
+          instrument: known.instrument,
+          ...(books ? { books } : {}),
+          ...(known.autoCancel === false || target.autoCancel === false ? { autoCancel: false } : {}),
+        })
     }
     const plans = new Map<string, ClosePlan>()
     /** 占着的品种：办完要等的（单有了结果）都记在 waits 里，一起等完才放开。 */
@@ -1768,13 +1781,17 @@ export function createTrading(options: TradingOptions): Trading {
       }
       if (reverse) {
         const built = gate()
+        const closeOpts = target.autoCancel === undefined ? undefined : { autoCancel: target.autoCancel }
         if (rows.length <= 1 || rows.some((row) => row.leg !== 'net'))
-          return { run: () => hold(built.reverse(accountId, instrument, 'ui', seen)), tidy: () => tidy(current) }
+          return {
+            run: () => hold(built.reverse(accountId, instrument, 'ui', seen, closeOpts)),
+            tidy: () => tidy(current),
+          }
         // 一份反完再反下一份：两份的单挤在一起，分不清谁的成交
         const results: TradingResult[] = []
         const notes: Message[] = []
         for (const [index, row] of seen.entries()) {
-          const result = attempt('cannot reverse', () => built.reverse(accountId, instrument, 'ui', [row]))
+          const result = attempt('cannot reverse', () => built.reverse(accountId, instrument, 'ui', [row], closeOpts))
           results.push(result ?? reject('unknown', NOT_CONFIRMED))
           // 止盈止损撤掉了才反向开，不能等到最后一起收
           if (result?.ok && index < seen.length) notes.push(...(await tidy([rows[index]!])))
@@ -1788,8 +1805,9 @@ export function createTrading(options: TradingOptions): Trading {
         const result = withCleared(rows.length === 0 ? none : await sendAll(rows), cleared)
         return { run: () => result, sent: result, tidy: () => tidy(current) }
       }
+      const closeOpts = target.autoCancel === undefined ? undefined : { autoCancel: target.autoCancel }
       return {
-        run: () => hold(gate().close(accountId, instrument, 'ui', seen)),
+        run: () => hold(gate().close(accountId, instrument, 'ui', seen, closeOpts)),
         tidy: () => tidy(current),
         // 网关那条路可能已经发出去了几份：再读一次，数量没变的才发
         direct: async () => {
@@ -1815,9 +1833,14 @@ export function createTrading(options: TradingOptions): Trading {
           plans.set(key, taken ? { run: () => taken, sent: taken } : await plan(direct, target))
         }),
       )
-      const viaGate = ({ accountId, instrument }: CloseTarget): TradingResult =>
-        unavailable() ??
-        (reverse ? gate().reverse(accountId, instrument, 'ui') : gate().close(accountId, instrument, 'ui'))
+      const viaGate = ({ accountId, instrument, autoCancel }: CloseTarget): TradingResult => {
+        const blocked = unavailable()
+        if (blocked) return blocked
+        const closeOpts = autoCancel === undefined ? undefined : { autoCancel }
+        return reverse
+          ? gate().reverse(accountId, instrument, 'ui', undefined, closeOpts)
+          : gate().close(accountId, instrument, 'ui', undefined, closeOpts)
+      }
       const compose = (results: ReadonlyMap<string, TradingResult>): unknown => {
         const legs = [...merged].map(([key, { accountId, instrument }]) => {
           const result = results.get(key)!

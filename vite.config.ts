@@ -188,8 +188,9 @@ export default defineConfig({
       'g:license': { command: 'pnpm lint:license' },
       'g:names': { command: 'pnpm lint:names' },
       'g:scratchpad': { command: 'pnpm lint:scratchpad' },
+      'g:ratchet': { command: 'pnpm lint:ratchet' },
       'g:i18n': { command: 'pnpm lint:i18n' },
-      'g:typecheck': { command: 'pnpm typecheck' },
+      'g:typecheck': { command: 'pnpm typecheck:fast' },
       'g:unit': { command: 'vp test run' },
       'g:packs': { command: 'pnpm lint:packs' },
       'gate:all': {
@@ -199,6 +200,7 @@ export default defineConfig({
         // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
         dependsOn: [
           'g:check',
+          'g:ratchet',
           'g:structure',
           'g:docs',
           'g:dead',
