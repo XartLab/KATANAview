@@ -4,7 +4,14 @@ import { fill as tripFill, PERP, usdt } from '@katanaview/ledger/testing'
 import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import { beforeAll, expect, it, vi } from 'vite-plus/test'
 import { closedReturns } from './closed-returns'
-import { costFillsOf, engineInstances, strategyReview, strategyScope } from './analysis'
+import {
+  applyPriorTrades,
+  costFillsOf,
+  engineInstances,
+  priorTradeQueries,
+  strategyReview,
+  strategyScope,
+} from './analysis'
 import { costReport } from './execution-cost'
 import { instanceActivity, inspectActivity, quantityText, averageText } from './activity'
 import {
@@ -582,4 +589,54 @@ it('成本输入：到达价基准、取价时刻与报价年龄来自台账，�
   expect(costFillsOf(beta, data)[0].bench).toBeNull()
   expect(costFillsOf(null, data)).toEqual([])
   expect(costFillsOf(alpha, null)[0]).toMatchObject({ bench: null, spec: null })
+})
+
+it('没有到达价的成交：按订单第一笔成交时刻去查，早于 5 秒或没存到的不用，绝不用成交之后的价', () => {
+  const fill = (key: string, order: string, time: number | null, instrument = 'BTCUSDT-PERP.OKX') => ({
+    key,
+    order,
+    instrument,
+    side: 'buy' as const,
+    time,
+    qty: '1',
+    price: '100',
+    fees: [],
+    bench: null,
+    spec: { kind: 'linear' as const, contractSize: '1', quote: 'USDT' },
+  })
+  const rows = [fill('a', 'O1', 9_000), fill('b', 'O1', 7_000), fill('c', 'O2', 20_000), fill('d', 'O3', null)]
+  const queries = priorTradeQueries(rows)
+  expect(queries).toEqual([
+    { instrument: 'BTCUSDT-PERP.OKX', at: 7_000 },
+    { instrument: 'BTCUSDT-PERP.OKX', at: 20_000 },
+  ])
+  const answers = new Map([
+    ['BTCUSDT-PERP.OKX\u00007000', { price: '99.9', time: 6_400 }],
+    ['BTCUSDT-PERP.OKX\u000020000', null],
+  ])
+  const done = applyPriorTrades(rows, answers)
+  expect(done[0].bench).toEqual({ price: '99.9', basis: 'before_fill', time: 7_000, dataTime: 6_400 })
+  expect(done[1].bench).toEqual(done[0].bench)
+  expect(done[2]).toMatchObject({ bench: null, benchMissing: 'not_stored' })
+  expect(done[3]).toMatchObject({ bench: null })
+  expect(done[3].benchMissing).toBeUndefined()
+  // 还没问到（不在答案里）的保持原样，不标「没存到」
+  expect(applyPriorTrades(rows, new Map())[2].benchMissing).toBeUndefined()
+  // 已经有到达价的不查
+  expect(priorTradeQueries([{ ...rows[0], bench: { price: '1', basis: 'mid', time: 1, dataTime: null } }])).toEqual([])
+})
+
+it('镜像的成交没链到台账也有规格：数量已按引擎乘数换成基础数量，计价币从品种名来；没有乘数的不猜', () => {
+  const [alpha] = engineInstances(withMultiplier(), null)
+  expect(costFillsOf(alpha, null)[0]).toMatchObject({
+    qty: '0.1',
+    spec: { kind: 'linear', contractSize: '1', quote: 'USDT' },
+  })
+  const [raw] = engineInstances(view(), null)
+  expect(costFillsOf(raw, null)[0].spec).toBeNull()
+  const source = withMultiplier()
+  source.snapshot!.instruments[0].instrumentId = 'BTC-USD-SWAP.OKX'
+  source.snapshot!.orders.forEach((order) => (order.instrumentId = 'BTC-USD-SWAP.OKX'))
+  source.snapshot!.fills.forEach((row) => (row.instrumentId = 'BTC-USD-SWAP.OKX'))
+  expect(costFillsOf(engineInstances(source, null)[0], null)[0].spec).toMatchObject({ kind: 'inverse', quote: 'USD' })
 })

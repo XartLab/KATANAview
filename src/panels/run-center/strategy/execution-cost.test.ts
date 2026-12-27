@@ -217,3 +217,33 @@ it('随机：任意分法下，分组合计 = 全部合计，金额逐分相等'
     { numRuns: 200 },
   )
 })
+
+it('事后查的成交价单列一种基准，不和中间价混算；当时的成交没存到的单独计数', () => {
+  const after = { price: '100', basis: 'before_fill' as const, time: 1_000, dataTime: 400 }
+  const report = costReport([
+    fill({ price: '100.1', bench: after }),
+    fill({ price: '100.1', bench: { price: '100', basis: 'mid', time: 1, dataTime: null } }),
+    fill({ bench: null, benchMissing: 'not_stored' }),
+    fill({ bench: null }),
+  ])
+  expect(report.sections.map((s) => s.basis).sort()).toEqual(['before_fill', 'mid'])
+  expect(report.skipped).toMatchObject({ not_stored: 1, no_benchmark: 1 })
+  expect(report).toMatchObject({ total: 4, usable: 2 })
+})
+
+it('一笔滑点都算不出时，手续费照样成组，可以按场所、方向、大小分', () => {
+  const fees = (amount: string) => [{ kind: 'commission' as const, amount, currency: 'USDT' }]
+  const report = costReport([
+    fill({ bench: null, fees: fees('0.5'), side: 'sell', order: 'A', qty: '20' }),
+    fill({ bench: null, fees: fees('0.1'), instrument: 'ETHUSDT-PERP.BINANCE', order: 'B' }),
+    fill({ bench: null, fees: [{ kind: 'commission', amount: '0.001', currency: 'BTC' }], order: 'C' }),
+  ])
+  expect(report.sections).toEqual([])
+  const [only] = report.feeSections
+  expect(only).toMatchObject({ basis: 'none', currency: 'USDT' })
+  expect(only.stats).toMatchObject({ count: 3, slippage: '0', fee: '0.6' })
+  expect(only.stats.otherFees).toEqual([{ kind: 'commission', amount: '0.001', currency: 'BTC' }])
+  const groups = groupCosts(only.rows, ['venue', 'side'], hourIn('UTC'))
+  expect(groups.map((g) => g.stats.fee).sort()).toEqual(['0.1', '0.5', '0'].sort())
+  expect(groups.reduce((n, g) => n + g.stats.count, 0)).toBe(3)
+})

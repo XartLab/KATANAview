@@ -35,11 +35,45 @@ const html = (costFills: CostFill[], fillsTruncated = false) =>
     </I18nProvider>,
   )
 
-it('引擎镜像的成交都缺基准：不画分组，写明 0/N 笔能算，不猜价', () => {
-  const page = html([1, 2, 3].map((n) => fill(n, { bench: null })))
-  expect(page).toContain('没有一笔能算滑点，不猜基准价')
+it('一笔滑点都算不出：首屏改成手续费，写明 0/N 笔能算，仍然能按批看', () => {
+  const fees = [{ kind: 'commission' as const, amount: '0.1', currency: 'USDT' }]
+  const rows = [1, 2, 3].map((n) => fill(n, { bench: null, fees }))
+  const page = renderToString(
+    <I18nProvider i18n={i18n}>
+      <CostPane
+        view={{ selected: { fills: [] }, costFills: rows } as unknown as StrategyView}
+        gross={new Map([['USDT', dec('10')]])}
+        fills={null}
+      />
+    </I18nProvider>,
+  )
+  expect(page).toContain('手续费共 0.30 USDT，占毛盈亏 3.0%')
   expect(page).toContain('0/3 笔能算')
   expect(page).toContain('缺基准价 3')
+  expect(page).toContain('OKX')
+  expect(page).not.toContain('没有一笔能算滑点')
+})
+
+it('当时的成交没存到单独写；还在查时有提示', () => {
+  const rows = [fill(1, { bench: null, benchMissing: 'not_stored' }), fill(2, { bench: null })]
+  const page = renderToString(
+    <I18nProvider i18n={i18n}>
+      <CostPane
+        view={{ selected: { fills: [] }, costFills: rows, costPending: true } as unknown as StrategyView}
+        gross={new Map()}
+        fills={null}
+      />
+    </I18nProvider>,
+  )
+  expect(page).toContain('当时的成交没存到 1')
+  expect(page).toContain('正在查下单前的成交价')
+})
+
+it('事后查的成交价单列一种基准，写明按成交时刻、只反映盘口跨价', () => {
+  const bench = { price: '100', basis: 'before_fill' as const, time: 10, dataTime: 4 }
+  const page = html([1, 2, 3, 4, 5].map((n) => fill(n, { bench })))
+  expect(page).toContain('下单前最近成交价（事后查的）')
+  expect(page).toContain('按成交时刻，只反映盘口跨价，不含等待成本')
 })
 
 it('样本不到 5 笔不下结论；能算的和缺基准的分开数', () => {

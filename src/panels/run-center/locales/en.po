@@ -659,6 +659,10 @@ msgstr "The quantities above are current. Check them before answering."
 msgid "下单"
 msgstr "Order"
 
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "下单前最近成交价（事后查的）"
+msgstr "Last trade before the order (looked up afterwards)"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "下单前拦"
 msgstr "Blocks before the order"
@@ -1592,6 +1596,10 @@ msgstr "Only to {0}"
 msgid "只含已知成交"
 msgstr "Known fills only"
 
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "只含手续费"
+msgstr "Fees only"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
@@ -1618,6 +1626,10 @@ msgstr "Only this stretch: {0} trades, net P&L {1} {currency}"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "只算已平仓的净盈亏，持仓期间的浮动盈亏引擎没按时间记。点一个点选它所在的那段回撤，或在图上拖一下框一段。"
 msgstr "Closed trades only, net of fees. The engine does not log open P&L over time. Click a point to pick the drawdown it sits in, or drag on the chart to pick a stretch."
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "只算手续费"
+msgstr "Fees only"
 
 #: src/panels/run-center/alert-forms-model.ts
 msgid "只能填数字"
@@ -1980,7 +1992,7 @@ msgstr "Avg price"
 msgid "均价 {0}"
 msgstr "Avg price {0}"
 
-#. placeholder {0}: basisName[section.basis]
+#. placeholder {0}: basisText(section.basis)
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "基准：{0}"
 msgstr "Benchmark: {0}"
@@ -2770,10 +2782,6 @@ msgstr "The engine's strategy differs from the backtest:"
 msgid "引擎锁（{lock}）"
 msgstr "Engine lock ({lock})"
 
-#: src/panels/run-center/strategy/CostPane.tsx
-msgid "引擎镜像的成交没有下单时的报价；只有本机网关发的单才记基准价。"
-msgstr "Fills mirrored from the engine carry no quote from order time; only orders sent through the local gateway record a benchmark."
-
 #: src/panels/run-center/EstopReport.tsx
 msgid "张"
 msgstr "contracts"
@@ -2805,6 +2813,11 @@ msgstr "Daily loss lock"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的"
 msgstr "The signal was not recorded: the engine keeps only the decision for the latest bar, not one per trade"
+
+#. placeholder {0}: skipped.not_stored
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "当时的成交没存到 {0}"
+msgstr "No stored trade at the time {0}"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "往前"
@@ -3047,6 +3060,16 @@ msgstr "Fee"
 msgid "手续费 {fee}"
 msgstr "Fees {fee}"
 
+#. placeholder {0}: money(stats.fee)
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "手续费共 {0} {currency}，占毛盈亏 {share}"
+msgstr "Fees total {0} {currency}, {share} of gross P&L"
+
+#. placeholder {0}: money(stats.fee)
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "手续费共 {0} {currency}，没有已平仓的毛盈亏，不算占比"
+msgstr "Fees total {0} {currency}, no closed gross P&L so no share"
+
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "手续费引擎没记"
 msgstr "Fees not recorded by the engine"
@@ -3190,6 +3213,10 @@ msgstr "By name"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按名称或品种搜索"
 msgstr "Search by name or symbol"
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "按成交时刻，只反映盘口跨价，不含等待成本"
+msgstr "Measured at fill time: spread crossing only, no waiting cost"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按时间"
@@ -3906,6 +3933,10 @@ msgstr "Formatting"
 msgid "正在推送"
 msgstr "Pushing"
 
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "正在查下单前的成交价…"
+msgstr "Looking up trade prices before the orders…"
+
 #: src/panels/run-center/TaskRuns.tsx
 msgid "正在读任务"
 msgstr "Reading tasks"
@@ -4028,10 +4059,6 @@ msgstr "{held} not sent"
 #: src/panels/run-center/instance-alerts.ts
 msgid "没回音：在等 {silentFor}"
 msgstr "No response: waiting for {silentFor}"
-
-#: src/panels/run-center/strategy/CostPane.tsx
-msgid "没有一笔能算滑点，不猜基准价"
-msgstr "No fill has computable slippage, benchmark is not guessed"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
@@ -4332,6 +4359,19 @@ msgstr "Slippage {0} bp · fees {1} {currency} · total {2} bp"
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "滑点 bp"
 msgstr "Slippage bp"
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "滑点算不出"
+msgstr "Slippage not computable"
+
+#. placeholder {0}: money(order.stats.fee)
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "滑点算不出 · 手续费 {0} {currency}"
+msgstr "Slippage not computable · fees {0} {currency}"
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "滑点算不出，下面只算手续费"
+msgstr "Slippage not computable; fees only below"
 
 #: src/panels/run-center/InstanceCell.tsx
 msgid "版本 {version}"
@@ -5350,11 +5390,6 @@ msgstr "This strategy has no such parameter"
 msgid "这些仓已经不在待认领里，没有发送。"
 msgstr "These positions are no longer waiting to be claimed; nothing was sent."
 
-#. placeholder {0}: feeList(report.skippedFees)
-#: src/panels/run-center/strategy/CostPane.tsx
-msgid "这些成交的手续费 {0}，未并入任何合计。"
-msgstr "Fees of these fills, {0}, are not included in any total."
-
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "这份回测的最大回撤：{tested}"
 msgstr "Max drawdown in this backtest: {tested}"
@@ -5400,6 +5435,15 @@ msgstr "No record for this period"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "这笔交易的经过"
 msgstr "How this trade went"
+
+#. placeholder {0}: (age / 1000).toFixed(1)
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "这笔成交价比成交早 {0} 秒"
+msgstr "This trade price is {0} s before the fill"
+
+#: src/panels/run-center/strategy/CostPane.tsx
+msgid "这笔成交价比成交早 {age} 毫秒"
+msgstr "This trade price is {age} ms before the fill"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "这笔持仓场上没有止损单"

@@ -559,6 +559,7 @@ async function main() {
       createMainDataStatus({
         warehouse: history.warehouse,
         sourceOf: history.sourceOf,
+        ...(history.trades ? { trades: history.trades } : {}),
         ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
       }),
       {

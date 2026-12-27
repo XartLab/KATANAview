@@ -148,16 +148,21 @@
 .kc-cost-mode {
   display: flex;
   justify-content: flex-end;
-  padding: 2px 0;
+  padding: 4px 12px 2px;
 }
+/* 内边距让字不贴边；表宽收在 960 以内，宽屏时数字不会离批次名太远、对不上行。 */
 .kc-cost {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding-block: 4px;
+  max-width: 960px;
+  padding: 6px 12px 12px;
+}
+.kc-cost .k-stat[data-stat='cost'] .k-stat-value {
+  font-size: calc(var(--text-title-size) * 1.25);
 }
 .kc-cost-empty {
-  margin: 8px 0;
+  margin: 8px 12px;
   color: var(--k-content-secondary-foreground);
 }
 .kc-cost-headline {
@@ -252,6 +257,13 @@ button.kc-cost-row:focus-visible {
 .kc-cost-name {
   display: grid;
   gap: 2px;
+}
+/* 批次名和「样本少」在同一行。 */
+.kc-cost-name[data-inline] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
 }
 .kc-cost-name small {
   color: var(--k-content-secondary-foreground);

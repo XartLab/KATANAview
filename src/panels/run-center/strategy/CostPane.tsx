@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dec, type ArrivalBasis, type Dec, type Fee } from '@katanaview/ledger'
+import { dec, type Dec, type Fee } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import { formatDateTime } from '../../../time/format'
@@ -15,6 +15,7 @@ import {
   groupCosts,
   groupOrders,
   hourIn,
+  type CostBasis,
   type CostGroup,
   type CostOrder,
   type CostSection,
@@ -85,7 +86,10 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
   const [dimensions, setDimensions] = useState<Dimension[]>(['venue', 'side', 'size'])
   const [drill, setDrill] = useState<{ group: string | null; order: string | null }>({ group: null, order: null })
   const sectionId = (section: CostSection) => `${section.basis}:${section.currency}`
-  const section = report.sections.find((item) => sectionId(item) === sectionKey) ?? report.sections[0]
+  // 一笔滑点都算不出时，退到只算手续费的那几节，同样能分批、点进去。
+  const feeMode = report.sections.length === 0
+  const sections = feeMode ? report.feeSections : report.sections
+  const section = sections.find((item) => sectionId(item) === sectionKey) ?? sections[0]
   const hourOf = useMemo(() => hourIn(timeZone), [timeZone])
   const groups = useMemo(
     () => (section ? groupCosts(section.rows, dimensions, hourOf) : []),
@@ -96,11 +100,13 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
   const order = orders.find((item) => item.key === drill.order)
   const fills = useMemo(() => new Map(selected?.fills.map((fill) => [fillKey(fill), fill])), [selected?.fills])
 
-  const basisName: Record<ArrivalBasis, string> = {
+  const basisName: Record<CostBasis, string> = {
     mid: t`下单时中间价`,
     last: t`最新成交价`,
     mark: t`标记价`,
+    before_fill: t`下单前最近成交价（事后查的）`,
   }
+  const basisText = (basis: CostBasis | 'none') => (basis === 'none' ? t`只算手续费` : basisName[basis])
   const dimensionName: Record<Dimension, string> = {
     venue: t`场所`,
     side: t`方向`,
@@ -140,6 +146,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
   const { skipped } = report
   const reasons = [
     skipped.no_benchmark > 0 && t`缺基准价 ${skipped.no_benchmark}`,
+    skipped.not_stored > 0 && t`当时的成交没存到 ${skipped.not_stored}`,
     skipped.no_spec > 0 && t`缺合约规格 ${skipped.no_spec}`,
     skipped.inverse > 0 && t`币本位合约不算金额 ${skipped.inverse}`,
   ].filter(Boolean)
@@ -161,47 +168,40 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
 
   if (!section)
     return (
-      <div className="kc-cost">
-        <p className="kc-cost-headline" role="status">
-          {t`没有一笔能算滑点，不猜基准价`}
-        </p>
-        {coverage}
-        {skipped.no_benchmark > 0 && (
-          <p className="kc-cost-note">{t`引擎镜像的成交没有下单时的报价；只有本机网关发的单才记基准价。`}</p>
-        )}
-        {report.skippedFees.length > 0 && (
-          <p className="kc-cost-note">{t`这些成交的手续费 ${feeList(report.skippedFees)}，未并入任何合计。`}</p>
-        )}
-        <Button size="sm" onClick={openFills}>{t`看成交明细`}</Button>
-      </div>
+      <p className="kc-cost-empty" role="status">
+        {t`该实例暂无成交`}
+      </p>
     )
 
   const { stats, currency } = section
   const conclusion = costConclusion(section, groups)
-  const headline =
-    conclusion.kind === 'few'
+  const closed = gross.get(currency)
+  const share = closed && closed.gt(0) ? `${grouped(dec(stats.cost).div(closed).times(100), 1)}%` : dash
+  const headline = feeMode
+    ? share === dash
+      ? t`手续费共 ${money(stats.fee)} ${currency}，没有已平仓的毛盈亏，不算占比`
+      : t`手续费共 ${money(stats.fee)} ${currency}，占毛盈亏 ${share}`
+    : conclusion.kind === 'few'
       ? t`只有 ${stats.count} 笔能算，不到 5 笔，先不下结论`
       : conclusion.kind === 'thin'
         ? t`每一批都不到 5 笔，先不下结论，可以少分几项再看`
         : conclusion.kind === 'none'
           ? t`各批的滑点加手续费合计都没有多付`
           : t`多付最多的是 ${sentence(conclusion.group.labels, currency)} 的那批，平均 ${bps(conclusion.group.stats.costBps)} 基点`
-  const closed = gross.get(currency)
-  const share = closed && closed.gt(0) ? `${grouped(dec(stats.cost).div(closed).times(100), 1)}%` : dash
   const items: StatItem[] = [
     {
       id: 'cost',
-      label: t`共花`,
+      label: feeMode ? t`手续费` : t`共花`,
       value: `${money(stats.cost)} ${currency}`,
-      hint: t`滑点 ${money(stats.slippage)} + 手续费 ${money(stats.fee)}`,
-      tone: tone(stats.cost) === 'danger' ? 'danger' : 'neutral',
+      hint: feeMode ? t`滑点算不出` : t`滑点 ${money(stats.slippage)} + 手续费 ${money(stats.fee)}`,
+      tone: !feeMode && tone(stats.cost) === 'danger' ? 'danger' : 'neutral',
     },
     {
       id: 'bps',
       label: t`合基点`,
-      value: bps(stats.costBps),
-      hint: t`滑点 ${bps(stats.bps)}`,
-      tone: tone(stats.costBps) === 'danger' ? 'danger' : 'neutral',
+      value: dec(stats.notional).isZero() ? dash : bps(stats.costBps),
+      hint: feeMode ? t`只含手续费` : t`滑点 ${bps(stats.bps)}`,
+      tone: !feeMode && tone(stats.costBps) === 'danger' ? 'danger' : 'neutral',
     },
     {
       id: 'share',
@@ -230,14 +230,20 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
       </p>
       <StatStrip items={items} label={t`成本合计`} />
       {coverage}
+      {view.costPending && (
+        <p className="kc-cost-note" data-part="pending" role="status">
+          {t`正在查下单前的成交价…`}
+        </p>
+      )}
       <p className="kc-cost-note" data-part="basis">
-        {t`基准：${basisName[section.basis]}`}
+        {feeMode ? t`滑点算不出，下面只算手续费` : t`基准：${basisText(section.basis)}`}
         {section.basis === 'mark' && ` · ${t`标记价不是成交价`}`}
+        {section.basis === 'before_fill' && ` · ${t`按成交时刻，只反映盘口跨价，不含等待成本`}`}
         {` · ${t`${stats.count} 笔 · ${stats.orders} 单`}`}
       </p>
-      {report.sections.length > 1 && (
+      {sections.length > 1 && (
         <div className="kc-cost-chips" role="group" aria-label={t`基准类型`}>
-          {report.sections.map((item) => (
+          {sections.map((item) => (
             <Button
               key={sectionId(item)}
               size="sm"
@@ -248,16 +254,16 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
                 setDrill({ group: null, order: null })
               }}
             >
-              {`${basisName[item.basis]} · ${item.currency} · ${item.stats.count}`}
+              {`${basisText(item.basis)} · ${item.currency} · ${item.stats.count}`}
             </Button>
           ))}
         </div>
       )}
-      {(stats.otherFees.length > 0 || report.skippedFees.length > 0) && (
+      {(stats.otherFees.length > 0 || (!feeMode && report.skippedFees.length > 0)) && (
         <p className="kc-cost-note" data-part="other-fees">
           {stats.otherFees.length > 0 && t`异币手续费 ${feeList(stats.otherFees)} 单列，未并入`}
-          {stats.otherFees.length > 0 && report.skippedFees.length > 0 && ' · '}
-          {report.skippedFees.length > 0 && t`不能算的成交另付 ${feeList(report.skippedFees)}，未并入`}
+          {stats.otherFees.length > 0 && !feeMode && report.skippedFees.length > 0 && ' · '}
+          {!feeMode && report.skippedFees.length > 0 && t`不能算的成交另付 ${feeList(report.skippedFees)}，未并入`}
         </p>
       )}
 
@@ -319,7 +325,8 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
           title={orderTitle(order, fills)}
           back={() => setDrill({ group: group.key, order: null })}
           backLabel={labelOf(group.labels, currency)}
-          basisName={basisName[section.basis]}
+          basis={section.basis}
+          basisName={basisText(section.basis)}
           currency={currency}
         />
       )}
@@ -361,8 +368,8 @@ function CostRows({ rows, head, label }: { rows: RowItem[]; head: [string, strin
       </div>
       {rows.map((row) => (
         <button key={row.key} type="button" className="kc-cost-row" onClick={row.open}>
-          <span className="kc-cost-name">
-            {row.title}
+          <span className="kc-cost-name" data-inline>
+            <span>{row.title}</span>
             {row.tag && <small>{row.tag}</small>}
           </span>
           <span data-end>{row.stats.count}</span>
@@ -385,6 +392,7 @@ function OrderDetail({
   title,
   back,
   backLabel,
+  basis,
   basisName,
   currency,
 }: {
@@ -394,6 +402,7 @@ function OrderDetail({
   title: string
   back: () => void
   backLabel: string
+  basis: CostBasis | 'none'
   basisName: string
   currency: string
 }) {
@@ -408,20 +417,30 @@ function OrderDetail({
       ? t`报价时间未记`
       : age < 0
         ? t`报价时间晚于取价时刻，不可靠`
-        : age < 1000
-          ? t`取价时报价已有 ${age} 毫秒`
-          : t`取价时报价已有 ${(age / 1000).toFixed(1)} 秒`
+        : basis === 'before_fill'
+          ? age < 1000
+            ? t`这笔成交价比成交早 ${age} 毫秒`
+            : t`这笔成交价比成交早 ${(age / 1000).toFixed(1)} 秒`
+          : age < 1000
+            ? t`取价时报价已有 ${age} 毫秒`
+            : t`取价时报价已有 ${(age / 1000).toFixed(1)} 秒`
   return (
     <div className="kc-cost-order">
       <Crumb back={back} backLabel={backLabel} title={title} />
-      <p className="kc-cost-note" data-part="bench">
-        {t`基准价 ${first.benchPrice}（${basisName}）`}
-        {bench && ` · ${t`取价 ${formatDateTime(bench.time)}`}`}
-        {` · ${ageText}`}
-      </p>
-      <p className="kc-cost-note">
-        {t`滑点 ${bps(order.stats.bps)} 基点 · 手续费 ${money(order.stats.fee)} ${currency} · 合 ${bps(order.stats.costBps)} 基点`}
-      </p>
+      {basis === 'none' ? (
+        <p className="kc-cost-note">{t`滑点算不出 · 手续费 ${money(order.stats.fee)} ${currency}`}</p>
+      ) : (
+        <>
+          <p className="kc-cost-note" data-part="bench">
+            {t`基准价 ${first.benchPrice}（${basisName}）`}
+            {bench && ` · ${t`取价 ${formatDateTime(bench.time)}`}`}
+            {` · ${ageText}`}
+          </p>
+          <p className="kc-cost-note">
+            {t`滑点 ${bps(order.stats.bps)} 基点 · 手续费 ${money(order.stats.fee)} ${currency} · 合 ${bps(order.stats.costBps)} 基点`}
+          </p>
+        </>
+      )}
       <div className="kc-cost-table" role="group" aria-label={t`这张订单的成交`}>
         <div className="kc-cost-row" data-head data-fill>
           <span>{t`成交`}</span>
@@ -447,8 +466,8 @@ function OrderDetail({
                   {row.fill.side === 'buy' ? t`买` : t`卖`} {row.fill.qty} @ {row.fill.price}
                 </small>
               </span>
-              <span data-end data-tone={tone(row.bps)}>
-                {bps(row.bps)}
+              <span data-end data-tone={basis === 'none' ? undefined : tone(row.bps)}>
+                {basis === 'none' ? dash : bps(row.bps)}
               </span>
               <span data-end>{feeList(row.fill.fees) || dash}</span>
             </button>

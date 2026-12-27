@@ -198,7 +198,8 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
   }
   return fills.map((fill) => {
     const found = fill.ledgerId ? traced.get(fill.ledgerId) : undefined
-    const spec = found && data?.specs.get(found.instrument)
+    const ledgerSpec = found && data?.specs.get(found.instrument)
+    const mirrored = found ? undefined : instance.costSpecs?.get(fill.instrumentId)
     return {
       key: fillKey(fill),
       order: orderKey(fill),
@@ -209,7 +210,55 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
       price: found?.fill.price ?? fill.lastPx,
       fees: found ? found.fill.fees : fillCost(fill).fees,
       bench: found?.bench ?? null,
-      spec: spec ? { kind: spec.kind, contractSize: spec.contractSize, quote: spec.quote } : null,
+      spec: ledgerSpec
+        ? { kind: ledgerSpec.kind, contractSize: ledgerSpec.contractSize, quote: ledgerSpec.quote }
+        : mirrored
+          ? { ...mirrored, contractSize: '1' }
+          : null,
+    }
+  })
+}
+
+// ---- 没有到达价的成交：事后查服务存的逐笔成交 ----
+
+export type PriorTradeQuery = { instrument: string; at: number }
+/** 订单第一笔成交时刻之前最近的成交；查过但没有是 null，还没问到的不在表里。 */
+export type PriorTradeAnswer = { price: string; time: number } | null
+export const priorTradeKey = ({ instrument, at }: PriorTradeQuery) => `${instrument}\u0000${at}`
+
+/**
+ * 每张没有基准的订单一个查询点：它没有提交时间（引擎只报最后更新时间），就取这张单第一笔成交的时刻。
+ * 查的是同品种、这一刻之前的最近一笔，不用成交之后的价。
+ */
+function anchors(fills: readonly CostFill[]) {
+  const found = new Map<string, PriorTradeQuery>()
+  for (const fill of fills) {
+    if (fill.bench || fill.time === null) continue
+    const known = found.get(fill.order)
+    if (!known || fill.time < known.at) found.set(fill.order, { instrument: fill.instrument, at: fill.time })
+  }
+  return found
+}
+
+export function priorTradeQueries(fills: readonly CostFill[]): PriorTradeQuery[] {
+  const unique = new Map<string, PriorTradeQuery>()
+  for (const query of anchors(fills).values()) unique.set(priorTradeKey(query), query)
+  return [...unique.values()]
+}
+
+export function applyPriorTrades(
+  fills: readonly CostFill[],
+  answers: ReadonlyMap<string, PriorTradeAnswer>,
+): CostFill[] {
+  const at = anchors(fills)
+  return fills.map((fill) => {
+    const query = fill.bench ? undefined : at.get(fill.order)
+    const answer = query && answers.get(priorTradeKey(query))
+    if (!query || answer === undefined) return fill
+    if (answer === null) return { ...fill, benchMissing: 'not_stored' as const }
+    return {
+      ...fill,
+      bench: { price: answer.price, basis: 'before_fill' as const, time: query.at, dataTime: answer.time },
     }
   })
 }

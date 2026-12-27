@@ -3,16 +3,29 @@ import { engineFresh, type EngineView } from '@katanaview/market/wire/engine'
 import type { LedgerState } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { createStore, useSelector } from '@tanstack/react-store'
-import { useContext, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { createPriorTradeClient } from '../../../connections/sources/trade-prices'
 import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
 import type { PanelContext } from '../../kit/types'
-import { costFillsOf, engineInstances, strategyReview } from './analysis'
+import {
+  applyPriorTrades,
+  costFillsOf,
+  engineInstances,
+  priorTradeKey,
+  priorTradeQueries,
+  strategyReview,
+  type PriorTradeAnswer,
+} from './analysis'
 import { engineKey, fillSelection, instanceKey, orderSelection, selectionFor, type Selection } from './selection'
 import type { StrategyInstance, StrategyView } from './types'
 
 // 页签切换会卸载面板。只按宿主和窗格记选择，行情与台账始终从新快照解析。
 const selections = new WeakMap<object, Map<string, Selection>>()
+
+const priorTrades = createPriorTradeClient()
+/** 一次页面最多事后查多少张订单（最近的先查）：每个只读 5 秒的一小段，但订单很多时不能一口气全问。 */
+const MAX_PRIOR_QUERIES = 200
 
 const NO_LEDGER = createStore<LedgerState>({ version: 0, status: 'unavailable', formatFound: null, exported: false })
 
@@ -48,7 +61,34 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     () => strategyReview({ selected, symbol, order, fill }, data),
     [data, selected, symbol, order, fill],
   )
-  const costFills = useMemo(() => costFillsOf(selected, data), [data, selected])
+  const baseCosts = useMemo(() => costFillsOf(selected, data), [data, selected])
+  // 引擎策略的成交没有到达价：事后问服务存的逐笔成交。问过的不再问；服务读不到就保持缺基准，手续费部分照常。
+  const [prior, setPrior] = useState<ReadonlyMap<string, PriorTradeAnswer>>(new Map())
+  const asked = useRef(new Set<string>())
+  const queries = useMemo(
+    () =>
+      priorTradeQueries(baseCosts)
+        .sort((a, b) => b.at - a.at)
+        .slice(0, MAX_PRIOR_QUERIES),
+    [baseCosts],
+  )
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const todo = queries.filter((query) => !asked.current.has(priorTradeKey(query)))
+    if (!todo.length) return
+    for (const query of todo) asked.current.add(priorTradeKey(query))
+    void priorTrades(todo).then((results) => {
+      if (!results) return setFailed(true)
+      setPrior((current) => {
+        const next = new Map(current)
+        for (const { instrument, at, price, time } of results)
+          next.set(priorTradeKey({ instrument, at }), price === null || time === null ? null : { price, time })
+        return next
+      })
+    })
+  }, [queries])
+  const costFills = useMemo(() => applyPriorTrades(baseCosts, prior), [baseCosts, prior])
+  const costPending = !failed && queries.some((query) => !prior.has(priorTradeKey(query)))
   usePublishInstanceFocus(ctx, focus)
 
   // 仅在切换实例、品种或选中成交时联动。心跳不能把用户手动查看的图表再拉回来。
@@ -67,6 +107,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     selected,
     scope,
     costFills,
+    costPending,
     symbol,
     order,
     fill,

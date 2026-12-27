@@ -17,7 +17,12 @@ import {
 // 手续费只和计价币相同的相加，异币分列；资金费不在成交里，不并入。
 
 export type Dimension = 'venue' | 'side' | 'size' | 'hour'
-export type SkipReason = 'no_benchmark' | 'no_spec' | 'inverse'
+export type SkipReason = 'no_benchmark' | 'not_stored' | 'no_spec' | 'inverse'
+/**
+ * 基准的种类：到达价的三种，加一种事后查的：before_fill 是服务自己存的逐笔成交里，订单第一笔成交时刻之前最近的一笔成交价。
+ * 引擎只给订单最后更新时间、没有提交时间，所以只能按成交时刻；它只反映盘口跨价，不含等待成本。
+ */
+export type CostBasis = ArrivalBasis | 'before_fill'
 
 /** 少于这么多笔不下结论。 */
 export const MIN_SAMPLE = 5
@@ -33,14 +38,16 @@ export type CostFill = {
   price: string
   fees: readonly Fee[]
   /** 到达价的基准：基准价、种类、取价时刻与报价自己的时间戳；缺基准是 null。 */
-  bench: { price: string; basis: ArrivalBasis; time: number; dataTime: number | null } | null
+  bench: { price: string; basis: CostBasis; time: number; dataTime: number | null } | null
+  /** 事后去查过、当时的成交没存到。 */
+  benchMissing?: 'not_stored'
   /** 缺合约规格是 null：不用默认乘数。 */
   spec: { kind: InstrumentKind; contractSize: string; quote: string } | null
 }
 
 export type PricedFill = {
   fill: CostFill
-  basis: ArrivalBasis
+  basis: CostBasis | 'none'
   currency: string
   benchPrice: string
   /** 取价时报价多旧（毫秒），报价没带时间是 null。 */
@@ -70,7 +77,7 @@ export type CostStats = {
   costBps: string
 }
 
-export type CostSection = { basis: ArrivalBasis; currency: string; rows: PricedFill[]; stats: CostStats }
+export type CostSection = { basis: CostBasis | 'none'; currency: string; rows: PricedFill[]; stats: CostStats }
 
 export type CostReport = {
   total: number
@@ -80,10 +87,12 @@ export type CostReport = {
   skippedFees: Fee[]
   truncated: boolean
   sections: CostSection[]
+  /** 一笔滑点都算不出的成交，只算手续费：按计价币各一节，滑点恒为 0，不含在 sections 里。 */
+  feeSections: CostSection[]
 }
 
 const compare = (a: string, b: string) => dec(a).comparedTo(b) ?? 0
-const BASIS_ORDER: ArrivalBasis[] = ['mid', 'last', 'mark']
+const BASIS_ORDER: (CostBasis | 'none')[] = ['mid', 'last', 'mark', 'before_fill', 'none']
 const bpsOf = (amount: Dec, notional: Dec) =>
   notional.isZero() ? ZERO : amount.div(notional).times(10_000).decimalPlaces(4)
 
@@ -114,7 +123,7 @@ export function statsOf(rows: readonly PricedFill[]): CostStats {
 
 function price(fill: CostFill): PricedFill | SkipReason {
   const { bench, spec } = fill
-  if (!bench) return 'no_benchmark'
+  if (!bench) return fill.benchMissing === 'not_stored' ? 'not_stored' : 'no_benchmark'
   if (!spec) return 'no_spec'
   if (spec.kind === 'inverse') return 'inverse'
   const base = dec(bench.price)
@@ -145,44 +154,82 @@ function price(fill: CostFill): PricedFill | SkipReason {
   }
 }
 
-export function costReport(fills: readonly CostFill[], options: { truncated?: boolean } = {}): CostReport {
-  const skipped: Record<SkipReason, number> = { no_benchmark: 0, no_spec: 0, inverse: 0 }
-  const skippedFees: Fee[] = []
-  const buckets = new Map<string, PricedFill[]>()
-  for (const fill of fills) {
-    const priced = price(fill)
-    if (typeof priced === 'string') {
-      skipped[priced] += 1
-      skippedFees.push(...fill.fees)
-      continue
-    }
-    const key = `${priced.basis}\u0000${priced.currency}`
-    buckets.set(key, [...(buckets.get(key) ?? []), priced])
+/** 没有滑点可算的成交，只留手续费：基准取成交价自己（滑点 0），名义金额缺规格或币本位时记 0。 */
+function feeRow(fill: CostFill): PricedFill {
+  const { spec } = fill
+  const linear = spec && spec.kind !== 'inverse'
+  const notional = linear ? dec(fill.qty).times(spec.contractSize).times(fill.price) : ZERO
+  const currency = spec?.quote ?? fill.fees[0]?.currency ?? ''
+  let fee = ZERO
+  const otherFees: Fee[] = []
+  for (const item of fill.fees) {
+    if (item.currency === currency) fee = fee.plus(item.amount)
+    else otherFees.push(item)
   }
-  const sections = [...buckets.values()].map((rows) => {
+  return {
+    fill,
+    basis: 'none',
+    currency,
+    benchPrice: fill.price,
+    ageMs: null,
+    bps: '0',
+    notional: canon(notional),
+    slippage: '0',
+    fee: canon(fee),
+    otherFees,
+    orderNotional: '0',
+  }
+}
+
+function sectionsOf(rows: PricedFill[]): CostSection[] {
+  const buckets = new Map<string, PricedFill[]>()
+  for (const row of rows) {
+    const key = `${row.basis}\u0000${row.currency}`
+    buckets.set(key, [...(buckets.get(key) ?? []), row])
+  }
+  const sections = [...buckets.values()].map((members) => {
     const totals = new Map<string, Dec>()
-    for (const row of rows) totals.set(row.fill.order, (totals.get(row.fill.order) ?? ZERO).plus(row.notional))
-    const sized = rows.map((row) => ({ ...row, orderNotional: canon(totals.get(row.fill.order) ?? ZERO) }))
+    for (const row of members) totals.set(row.fill.order, (totals.get(row.fill.order) ?? ZERO).plus(row.notional))
+    const sized = members.map((row) => ({ ...row, orderNotional: canon(totals.get(row.fill.order) ?? ZERO) }))
     return { basis: sized[0].basis, currency: sized[0].currency, rows: sized, stats: statsOf(sized) }
   })
-  sections.sort((a, b) => b.rows.length - a.rows.length || BASIS_ORDER.indexOf(a.basis) - BASIS_ORDER.indexOf(b.basis))
+  return sections.sort(
+    (a, b) => b.rows.length - a.rows.length || BASIS_ORDER.indexOf(a.basis) - BASIS_ORDER.indexOf(b.basis),
+  )
+}
+
+export function costReport(fills: readonly CostFill[], options: { truncated?: boolean } = {}): CostReport {
+  const skipped: Record<SkipReason, number> = { no_benchmark: 0, not_stored: 0, no_spec: 0, inverse: 0 }
+  const skippedFees: Fee[] = []
+  const priced: PricedFill[] = []
+  const unpriced: PricedFill[] = []
+  for (const fill of fills) {
+    const row = price(fill)
+    if (typeof row === 'string') {
+      skipped[row] += 1
+      skippedFees.push(...fill.fees)
+      unpriced.push(feeRow(fill))
+    } else priced.push(row)
+  }
   return {
     total: fills.length,
-    usable: fills.length - skipped.no_benchmark - skipped.no_spec - skipped.inverse,
+    usable: priced.length,
     skipped,
     skippedFees: sumFees(skippedFees),
     truncated: options.truncated ?? false,
-    sections,
+    sections: sectionsOf(priced),
+    feeSections: sectionsOf(unpriced),
   }
 }
 
 // ---- 分组 ----
 
-export type SizeBucket = '<1k' | '1k-10k' | '10k-100k' | '>100k'
+export type SizeBucket = 'none' | '<1k' | '1k-10k' | '10k-100k' | '>100k'
 export type HourBucket = '00-06' | '06-12' | '12-18' | '18-24' | 'none'
 
 const sizeOf = (notional: string): SizeBucket => {
   const value = dec(notional)
+  if (value.isZero()) return 'none'
   if (value.lt(1_000)) return '<1k'
   if (value.lt(10_000)) return '1k-10k'
   return value.lt(100_000) ? '10k-100k' : '>100k'
