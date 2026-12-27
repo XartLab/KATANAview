@@ -14,7 +14,7 @@ const FAST = 9
 const SLOW = 21
 
 async function addStrategy(page: Page) {
-  await page.setViewportSize({ width: 1000, height: 1200 })
+  await page.setViewportSize({ width: 1960, height: 1200 })
   await openPanel(page, {
     kind: 'chart',
     toolbar: true,
@@ -86,13 +86,11 @@ const expected = (page: Page) =>
         .flatMap((trade, at) => [trade.entry, trade.exit ?? trade.entry].map((bar) => ({ bar, qty: lots[at] })))
         .filter(({ bar, qty }) => bars[bar].volume / 4 < qty)
       const range = chart.visibleLogicalRange()!
-      // 图上要验的那一根：可见范围里的进场；优先低点比左右两根都低的（邻根的影线不会伸进箭头那一块）。
+      // 取右侧的进场，避开会推开箭头的左上角图例。箭头让开同宽范围内的相邻影线。
       const visible = trades
         .map((trade) => trade.entry)
         .filter((at) => at + start > range.from + 2 && at + start < range.to - 2)
-      const marked =
-        visible.find((at) => bars[at].low <= bars[at - 1].low && bars[at].low <= (bars[at + 1]?.low ?? Infinity)) ??
-        visible[0]
+      const marked = visible.at(-1)
       return {
         count: closed.length,
         wins,
@@ -106,7 +104,7 @@ const expected = (page: Page) =>
             ? null
             : {
                 x: chart.logicalToCoordinate(marked + start),
-                lowY: chart.priceToCoordinate(bars[marked].low)!,
+                lowY: chart.priceToCoordinate(Math.min(...bars.slice(marked - 1, marked + 2).map((b) => b.low)))!,
               },
       }
     },
@@ -229,7 +227,10 @@ test('research-strategy-report', async ({ page }) => {
 
   // 平仓明细按出场时间倒排。点第一行后，外层列表应选中同一笔，保留原来的展开操作。
   await report.getByRole('button', { name: '表现', exact: true }).click()
-  await report.locator('details > summary').filter({ hasText: /^已平仓明细$/ }).click()
+  await report
+    .locator('details > summary')
+    .filter({ hasText: /^已平仓明细$/ })
+    .click()
   const kpis = report.locator('[data-slot="strategy-report-kpis"]')
   await expect(kpis.locator('[data-metric="tradeCount"]')).toBeVisible()
   await expect(kpis.locator('[data-metric="tradeCount"]')).toHaveText(`交易笔数${want.count}`)

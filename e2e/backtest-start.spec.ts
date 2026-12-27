@@ -223,7 +223,11 @@ test('backtest-start：选中一笔成交再改成本，重算完之前写着「
   test.setTimeout(150_000)
   const report = await runBacktest(page, '1h')
   await report.getByRole('button', { name: '交易', exact: true }).click()
-  await report.getByRole('table', { name: /^已平仓 · [1-9]\d*$/ }).getByRole('row').nth(1).click()
+  await report
+    .getByRole('table', { name: /^已平仓 · [1-9]\d*$/ })
+    .getByRole('row')
+    .nth(1)
+    .click()
   await expect(page.getByRole('button', { name: '取消交易定位' })).toBeVisible()
   let release = () => {}
   const held = new Promise<void>((done) => (release = done))

@@ -8,7 +8,8 @@ const MA_CROSS = EXAMPLE_SCRIPTS.find((item) => item.id === 'ma-cross')!.script
 
 test('backtest-span', async ({ page }) => {
   test.setTimeout(120_000)
-  await page.setViewportSize({ width: 1280, height: 1100 })
+  // 测试台将同宽的主图和报告并排，点开详情后滚轮仍需落在主图内。
+  await page.setViewportSize({ width: 2520, height: 1100 })
   await openPanel(page, {
     kind: 'chart',
     symbol: SIM1,
