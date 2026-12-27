@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Fee } from '@katanaview/ledger'
 import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market/wire/engine'
+import type { CostFill } from './execution-cost'
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
 export type BoardOrder = EngineOrder & { ledgerId?: string }
@@ -62,6 +63,8 @@ export type StrategyScope = {
 export type StrategyView = {
   selected: StrategyInstance | null
   scope: StrategyScope
+  /** 成本分析的逐笔输入：整个实例的成交，不随订单筛选缩小。 */
+  costFills: CostFill[]
   order: OrderRef | null
   fill: BoardFill | undefined
   symbol: string | null

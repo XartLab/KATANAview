@@ -4,7 +4,8 @@ import { fill as tripFill, PERP, usdt } from '@katanaview/ledger/testing'
 import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import { beforeAll, expect, it, vi } from 'vite-plus/test'
 import { closedReturns } from './closed-returns'
-import { engineInstances, strategyReview, strategyScope } from './analysis'
+import { costFillsOf, engineInstances, strategyReview, strategyScope } from './analysis'
+import { costReport } from './execution-cost'
 import { instanceActivity, inspectActivity, quantityText, averageText } from './activity'
 import {
   fillKey,
@@ -194,6 +195,9 @@ function ledger(instrument = 'BTCUSDT-PERP.OKX', ref = 'engine:OKX-001:demo'): L
       },
     ],
     trips: [],
+    instruments: [
+      { ref: instrument, kind: 'linear', base: 'BTC', quote: 'USDT', contractSize: '1', tickSize: '0.1', qtyStep: '0' },
+    ],
     trades: [
       {
         ...identity,
@@ -209,7 +213,10 @@ function ledger(instrument = 'BTCUSDT-PERP.OKX', ref = 'engine:OKX-001:demo'): L
       },
     ],
   }
-  return { queryAll: ({ kind }: { kind: string }) => tables[kind] ?? [], query: () => [] } as unknown as Ledger
+  return {
+    queryAll: ({ kind }: { kind: string }) => tables[kind] ?? [],
+    query: ({ kind }: { kind: string }) => (kind === 'instruments' ? tables.instruments : []),
+  } as unknown as Ledger
 }
 
 it('核对环境、账户、实例、品种、订单及成交号，追踪以真实到达中价计算成本', () => {
@@ -231,7 +238,7 @@ it('核对环境、账户、实例、品种、订单及成交号，追踪以真�
   expect(engineInstances(changed, data)[0].fills[0].ledgerId).toBeUndefined()
 })
 
-function table(data: Ledger, kind: 'orders' | 'accounts' | 'trades' | 'intents' | 'trips') {
+function table(data: Ledger, kind: 'orders' | 'accounts' | 'trades' | 'intents' | 'trips' | 'instruments') {
   return data.queryAll({ kind }) as unknown as Record<string, unknown>[]
 }
 
@@ -530,4 +537,49 @@ it('镜像同号异合约能分别追踪，两张单各两笔成交，所选明�
       expect(result.net.toFixed()).toBe('1.6')
     }
   }
+})
+
+it('成本输入：到达价基准、取价时刻与报价年龄来自台账，缺规格不补默认乘数，不随订单筛选缩小', () => {
+  const data = ledger()
+  const [alpha] = engineInstances(view(), data)
+  const [row] = costFillsOf(alpha, data)
+  expect(row).toMatchObject({
+    order: orderKey(alpha.fills[0]),
+    side: 'buy',
+    qty: '1',
+    price: '101',
+    bench: { price: '100', basis: 'mid', time: 14, dataTime: null },
+    spec: { kind: 'linear', contractSize: '1', quote: 'USDT' },
+  })
+  expect(costReport([row]).sections[0].stats).toMatchObject({ bps: '100', fee: '0.1', cost: '1.1' })
+
+  table(data, 'intents')[0].arrival = {
+    time: 14,
+    bid: null,
+    ask: null,
+    last: '98',
+    mark: null,
+    dataTime: 9,
+    source: 'last',
+  }
+  expect(costFillsOf(alpha, data)[0].bench).toEqual({ price: '98', basis: 'last', time: 14, dataTime: 9 })
+  table(data, 'intents')[0].arrival = {
+    time: 14,
+    bid: null,
+    ask: null,
+    last: null,
+    mark: '97',
+    dataTime: null,
+    source: 'mark',
+  }
+  expect(costFillsOf(alpha, data)[0].bench).toMatchObject({ price: '97', basis: 'mark' })
+
+  table(data, 'instruments').length = 0
+  expect(costFillsOf(alpha, data)[0].spec).toBeNull()
+  expect(costReport(costFillsOf(alpha, data))).toMatchObject({ usable: 0, skipped: { no_spec: 1 } })
+
+  const beta = engineInstances(view(), data)[1]
+  expect(costFillsOf(beta, data)[0].bench).toBeNull()
+  expect(costFillsOf(null, data)).toEqual([])
+  expect(costFillsOf(alpha, null)[0]).toMatchObject({ bench: null, spec: null })
 })

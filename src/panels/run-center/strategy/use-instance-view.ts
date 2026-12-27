@@ -7,7 +7,7 @@ import { useContext, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
 import type { PanelContext } from '../../kit/types'
-import { engineInstances, strategyReview } from './analysis'
+import { costFillsOf, engineInstances, strategyReview } from './analysis'
 import { engineKey, fillSelection, instanceKey, orderSelection, selectionFor, type Selection } from './selection'
 import type { StrategyInstance, StrategyView } from './types'
 
@@ -48,6 +48,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     () => strategyReview({ selected, symbol, order, fill }, data),
     [data, selected, symbol, order, fill],
   )
+  const costFills = useMemo(() => costFillsOf(selected, data), [data, selected])
   usePublishInstanceFocus(ctx, focus)
 
   // 仅在切换实例、品种或选中成交时联动。心跳不能把用户手动查看的图表再拉回来。
@@ -65,6 +66,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const view: StrategyView = {
     selected,
     scope,
+    costFills,
     symbol,
     order,
     fill,

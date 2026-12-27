@@ -140,6 +140,128 @@
   color: var(--k-content-body-foreground);
 }
 
+/* 成交与成本：成本视图自己滚动，窄栏和矮面板里字和数都换行、不裁。 */
+.kc-run-tabs .kc-run-pane[data-view='trades']:has(.kc-cost, .kc-cost-empty) {
+  height: auto;
+  min-height: 20.25em;
+}
+.kc-cost-mode {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 0;
+}
+.kc-cost {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding-block: 4px;
+}
+.kc-cost-empty {
+  margin: 8px 0;
+  color: var(--k-content-secondary-foreground);
+}
+.kc-cost-headline {
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-title) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-cost-note {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  overflow-wrap: anywhere;
+}
+.kc-cost .k-stat-value,
+.kc-cost .k-stat-hint {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.kc-cost-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.kc-cost-chips .k-btn {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-cost-chips .k-btn[aria-pressed='true'] {
+  background: var(--alpha-white-12, var(--alpha-white-6_5));
+  color: var(--k-content-primary-foreground);
+  box-shadow: inset 0 -2px 0 var(--k-status-info-foreground);
+}
+.kc-cost-crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  overflow-wrap: anywhere;
+}
+.kc-cost-table {
+  display: grid;
+  min-width: 0;
+}
+.kc-cost-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3em 4.6em 5.4em;
+  align-items: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor);
+  background: transparent;
+  color: var(--k-content-body-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.kc-cost-row[data-fill] {
+  grid-template-columns: minmax(0, 1fr) 4.2em minmax(4em, auto);
+}
+button.kc-cost-row {
+  cursor: pointer;
+}
+button.kc-cost-row:hover:not(:disabled),
+button.kc-cost-row:focus-visible {
+  background: var(--alpha-white-6_5);
+}
+.kc-cost-row[data-head] {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-cost-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-cost-row [data-end] {
+  text-align: end;
+  font-family: var(--font-num);
+}
+.kc-cost-row [data-tone='danger'] {
+  color: var(--k-status-danger-foreground);
+}
+.kc-cost-row [data-tone='ok'] {
+  color: var(--k-status-ok-foreground);
+}
+.kc-cost-name {
+  display: grid;
+  gap: 2px;
+}
+.kc-cost-name small {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-cost-order {
+  display: grid;
+  gap: 6px;
+}
+
 /* 复盘：收益/回撤曲线、选一段后的提示行、一笔交易的经过（InstanceReturns）。 */
 .kc-run-curve {
   min-width: 0;

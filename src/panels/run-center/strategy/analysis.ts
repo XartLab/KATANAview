@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import {
+  arrivalBook,
+  arrivalOf,
+  canon,
+  dec,
   sumFees,
   traceOrder,
   type Fee,
@@ -9,7 +13,7 @@ import {
   type TraceFill,
   type TraceStep,
 } from '@katanaview/ledger'
-import { readTraceData, slippageBps, slippageTone } from '../../ledger-tables/order-trace-view'
+import { readTraceData, slippageBps, slippageTone, type TraceData } from '../../ledger-tables/order-trace-view'
 import { sideName } from '../run-center-model'
 import {
   fillKey,
@@ -20,6 +24,7 @@ import {
   tripForFill,
   type selectionFor,
 } from './selection'
+import type { CostFill } from './execution-cost'
 import type { AuditRow, BoardFill, BoardOrder, FillCost, OrderRef, StrategyInstance, StrategyScope } from './types'
 
 export { engineInstances } from './analysis-engine'
@@ -95,6 +100,16 @@ export function uniqueFills(rows: BoardFill[]) {
   })
 }
 
+// 与费用表共用已核对的成交集合，防止只凭同一个委托编号混进其他账户或品种的记录。
+function linkedTraceData(orders: BoardOrder[], fills: BoardFill[], ledger: Ledger | null): TraceData | null {
+  const data = ledger && orders.some((row) => row.ledgerId) ? readTraceData(ledger) : null
+  if (data) {
+    const linked = new Set(fills.map((fill) => fill.ledgerId))
+    data.trades = data.trades.filter((trade) => linked.has(trade.id))
+  }
+  return data
+}
+
 export function strategyScope(
   instance: StrategyInstance | null,
   filter: OrderRef | null,
@@ -106,12 +121,7 @@ export function strategyScope(
   const fills = uniqueFills(instance?.fills.filter(focused) ?? [])
   const costs = new Map<BoardFill, FillCost>()
   const traces = new Map<string, TraceFill>()
-  const data = ledger && orders.some((row) => row.ledgerId) ? readTraceData(ledger) : null
-  if (data) {
-    // 与费用表共用已核对的成交集合，防止只凭同一个委托编号混进其他账户或品种的记录。
-    const linked = new Set(fills.map((fill) => fill.ledgerId))
-    data.trades = data.trades.filter((trade) => linked.has(trade.id))
-  }
+  const data = linkedTraceData(orders, fills, ledger)
   for (const order of orders) {
     const { instrumentId, clientOrderId, ledgerId } = order
     const trace = data && ledgerId ? traceOrder(ledgerId, data) : null
@@ -163,6 +173,45 @@ export function strategyScope(
   }
   audit.sort((a, b) => (b.time ?? -1) - (a.time ?? -1))
   return { orders, fills, audit, costs, fees: sumFees([...costs.values()].flatMap((cost) => cost.fees)) }
+}
+
+/**
+ * 成本分析的逐笔输入：不随订单筛选变，整个实例的成交都在。到达价基准、合约规格只认台账里核对过的；
+ * 引擎自己的成交没有到达价，缺基准照实交给 costReport 去数。
+ */
+export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | null): CostFill[] {
+  if (!instance) return []
+  const fills = uniqueFills(instance.fills)
+  const data = linkedTraceData(instance.orders, fills, ledger)
+  const traced = new Map<string, { fill: TraceFill; instrument: string; bench: CostFill['bench'] }>()
+  for (const order of instance.orders) {
+    const trace = data && order.ledgerId ? traceOrder(order.ledgerId, data) : null
+    if (!data || !trace) continue
+    const arrival = arrivalOf(trace.order, data)
+    const book = arrivalBook(arrival)
+    const mid = book ? dec(book.bid).plus(book.ask).div(2) : null
+    const bench: CostFill['bench'] =
+      arrival && book && mid?.gt(0)
+        ? { price: canon(mid), basis: book.basis, time: arrival.time, dataTime: arrival.dataTime ?? null }
+        : null
+    for (const fill of trace.fills) traced.set(fill.tradeId, { fill, instrument: trace.order.instrument, bench })
+  }
+  return fills.map((fill) => {
+    const found = fill.ledgerId ? traced.get(fill.ledgerId) : undefined
+    const spec = found && data?.specs.get(found.instrument)
+    return {
+      key: fillKey(fill),
+      order: orderKey(fill),
+      instrument: fill.instrumentId,
+      side: found ? found.fill.side : fill.orderSide === 'SELL' ? 'sell' : 'buy',
+      time: found?.fill.time ?? fill.tsEvent,
+      qty: found?.fill.qty ?? fill.lastQty,
+      price: found?.fill.price ?? fill.lastPx,
+      fees: found ? found.fill.fees : fillCost(fill).fees,
+      bench: found?.bench ?? null,
+      spec: spec ? { kind: spec.kind, contractSize: spec.contractSize, quote: spec.quote } : null,
+    }
+  })
 }
 
 // 图表和明细共用委托范围。持仓仍属整个实例，完整开平仓从未裁剪的成交核对。
