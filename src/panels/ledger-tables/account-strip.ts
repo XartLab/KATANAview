@@ -44,8 +44,8 @@ export function stripValues(
   row: Pick<AccountRow, 'balance' | 'closedPnl' | 'openPnl'> | undefined,
 ): StripValues {
   // 有快照照快照写；没有快照的账户（交易所）按账户表那一行。快照还没到时那一行的浮动盈亏也是空的
-  // 账户表那一行已经按快照估过；台账刚变、快照还没跟上时它按新仓位算
-  const unrealized = read(row ? row.openPnl : view?.unrealized)
+  // 权益、浮盈亏、可用、占用、余量整组出自同一份快照：台账先变时整组留着上一份，不跟新仓位的数混
+  const unrealized = read(view ? view.unrealized : row?.openPnl)
   const balance = read(row?.balance)
   const equity = view ? read(view.equity) : balance && unrealized ? balance.plus(unrealized) : null
   const cross = read(view?.crossMargin)

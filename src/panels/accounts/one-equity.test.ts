@@ -157,18 +157,30 @@ describe('权益与浮动盈亏只有一份：账户条、账户列表、资产�
 })
 
 describe('台账先变、快照还没跟上', () => {
-  it('多 10 反手成空 10：仓位行、合计按新仓位 × 快照里的标记价算 +100，不显示旧仓位的 −100', async () => {
+  /** 账户条、资产页各自的一组：权益、浮盈亏。 */
+  const groups = (all: ReturnType<Awaited<ReturnType<typeof account>>['shown']>) => [
+    { equity: all.equity[0], pnl: all.pnl[0] },
+    { equity: all.equity[1], pnl: all.pnl[2] },
+  ]
+
+  it('多 10 反手成空 10：账户条和资产页整组留着上一份，不混；仓位行按新仓位 × 快照里的标记价算 +100', async () => {
     const { view, shown, reverse } = await account('10', '990', '1000')
     expect(only(shown(view).pnl)).toEqual([-100])
     reverse('20', '1000')
-    expect(only(shown(view).pnl)).toEqual([100])
+    const all = shown(view)
+    for (const group of groups(all)) expect(group).toEqual({ equity: 900, pnl: -100 })
+    expect(all.pnl[3]).toBe(100)
   })
 
-  it('刚平光：快照里还有那一笔，合计已经是 0', async () => {
-    const { view, shown, reverse } = await account('10', '990', '1000')
-    reverse('10', '1000')
-    const { pnl } = shown(view)
-    expect(only(pnl.slice(0, 3))).toEqual([0])
+  it('随机加减仓、反手、平光：账户条和资产页的 权益 = 余额 + 浮盈亏 一刻也不破', async () => {
+    let seed = 13
+    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    for (let round = 0; round < 40; round += 1) {
+      const one = await account(String(1 + random(20)), String(900 + random(200)), '1000')
+      if (random(4) > 0) one.reverse(String(1 + random(40)), String(900 + random(200)))
+      for (const group of groups(one.shown(one.view)))
+        expect(group.equity, `第 ${round} 轮`).toBeCloseTo(Number(one.view.balance) + group.pnl!, 6)
+    }
   })
 })
 

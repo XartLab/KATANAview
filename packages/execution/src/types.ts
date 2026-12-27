@@ -113,6 +113,8 @@ export type RawPrint = {
   ask?: number
   /** 这笔成交时的标记价（数据源有才给）；止盈止损选标记价触发时用，没有就按最新价。 */
   mark?: number
+  /** 断开前最后一条标记价，新的一条还没到：不拿来估值，只在算可用保证金、日亏时比谁亏得多。 */
+  oldMark?: number
   /** 只当最新价看，不撮合：不是当天的、停牌的报价；回放里是订阅那一刻图上看到的价。 */
   reference?: true
   /** 只给下单前预估的副本（account-copy.ts）用：这一笔只撮合这一张单。 */
@@ -319,6 +321,8 @@ export type MarketNow = {
   bid: string | null
   ask: string | null
   mark: string | null
+  /** 断线后作废的标记价（RawPrint.oldMark）。 */
+  oldMark?: string | null
   /** 行情断开了：这个价停在哪一刻；还在走是 null。 */
   stoppedAt?: number | null
 }

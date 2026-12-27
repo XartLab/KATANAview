@@ -1,4 +1,4 @@
 project: market
 kind: Fixed
-body: '**Account figures stay on screen when quotes or the service disconnect.** Equity, unrealized P&L and liquidation price keep their last value, dimmed, with the time they stopped, and the order estimate says it cannot be relied on. Loss limits now use the worse of the mark price and last price, and the margin buffer comes from the service, so it no longer counts spot profit. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+body: '**Account figures stay on screen when quotes or the service disconnect.** Equity, unrealized P&L and liquidation price keep their last value, dimmed, with the time they stopped, and the order estimate says it cannot be relied on. The daily loss limit and available margin now use the worse of the mark price and last price, so a disconnect cannot free up margin, and the margin buffer comes from the service, so it no longer counts spot profit. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
 time: 2026-12-27T20:00:00+08:00

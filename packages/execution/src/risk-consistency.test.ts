@@ -45,6 +45,110 @@ describe('风控拦单用的价', () => {
   })
 })
 
+describe('开仓能用多少钱', () => {
+  it.each([true, false])(
+    '标记价 1000、最新价 990，行情在走 %s：多 10 仓的可用按 990 算，超出的开仓单拒，平仓照收',
+    async (up) => {
+      const env = await setupPaper('1000')
+      open(env, BTC, 1000)
+      open(env, ETH, 1000)
+      env.place(BTC, 'buy', '10')
+      env.print(BTC, 1000, {}, { mark: 1000 })
+      env.print(BTC, 990, {}, { mark: 1000 })
+      env.feedUp(BTC, up)
+      expect(Number(env.snapshot().available)).toBeCloseTo(395, 6)
+      expect(env.gateway.place(env.request(ETH, 'buy', '9', '1000'), 'ui')).toMatchObject({ ok: false, code: 'margin' })
+      expect(env.gateway.close(env.account, BTC, 'ui')).toMatchObject({ ok: true })
+    },
+  )
+
+  it('断线期间可用不比断开那一刻多：随机仓位、随机价，标记价停了、成交还在走也一样', async () => {
+    let seed = 23
+    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    let moved = 0
+    for (let round = 0; round < 40; round += 1) {
+      const env = await setupPaper('100000')
+      open(env, BTC, 1000)
+      env.place(BTC, random(2) ? 'buy' : 'sell', String(1 + random(30)))
+      env.print(BTC, 1000, {}, { mark: 1000 })
+      const last = 900 + random(200)
+      const mark = 900 + random(200)
+      env.print(BTC, last, {}, { mark })
+      const before = Number(env.snapshot().available)
+      env.feedUp(BTC, false)
+      expect(Number(env.snapshot().available)).toBe(before)
+      // 标记价先断：断开前那条作废、不再用来估值，算可用时还要看它
+      env.print(BTC, last, {}, { oldMark: mark })
+      expect(env.margin(BTC)).toMatchObject({ mark: String(last), markSource: 'last' })
+      expect(Number(env.snapshot().available)).toBeLessThanOrEqual(before)
+      if (Number(env.snapshot().equity) > before) moved += 1
+    }
+    expect(moved).toBeGreaterThan(5)
+  })
+})
+
+describe('总敞口按标记价算', () => {
+  const limitExposure = (env: Env, value: string) =>
+    env.gateway.risk.action({
+      type: 'limit.set',
+      limit: { accountId: env.account, kind: 'grossExposure', value, action: 'reduceOnly' },
+      confirmed: true,
+    } as never)
+  const held = async (side: 'buy' | 'sell', qty: string, last: number, mark: number) => {
+    const env = await setupPaper('100000')
+    open(env, BTC, 1000)
+    open(env, ETH, 1000)
+    env.place(BTC, side, qty)
+    env.print(BTC, 1000, {}, { mark: 1000 })
+    env.print(BTC, last, {}, { mark })
+    env.print(ETH, 1000, {}, { mark: 1000 })
+    return env
+  }
+
+  it.each([
+    ['多头，最新价低：不漏拦', 'buy', 990, '10950', false],
+    ['空头，最新价高：不误拦', 'sell', 1010, '11050', true],
+  ] as const)('%s', async (_, side, last, limit, ok) => {
+    const env = await held(side, '10', last, 1000)
+    expect(limitExposure(env, limit)).toMatchObject({ ok: true })
+    expect(env.gateway.place(env.request(ETH, 'buy', '1', '1000'), 'ui')).toMatchObject({ ok })
+  })
+
+  it('随机：收不收 = 按标记价直接算的总敞口超没超', async () => {
+    let seed = 31
+    const random = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    const count = { pass: 0, block: 0 }
+    for (let round = 0; round < 50; round += 1) {
+      const qty = 1 + random(20)
+      const mark = 900 + random(200)
+      const env = await held(random(2) ? 'buy' : 'sell', String(qty), 900 + random(200), mark)
+      const total = qty * mark + 1000
+      const limit = total + random(401) - 200
+      expect(limitExposure(env, String(limit))).toMatchObject({ ok: true })
+      const ok = total <= limit
+      expect(env.gateway.place(env.request(ETH, 'buy', '1', '1000'), 'ui')).toMatchObject({ ok })
+      count[ok ? 'pass' : 'block'] += 1
+    }
+    for (const value of Object.values(count)) expect(value).toBeGreaterThan(10)
+  })
+})
+
+describe('成交改了仓位', () => {
+  it('快照马上推，不等下一个 100 毫秒', async () => {
+    const env = await setupPaper('10000')
+    open(env, BTC, 1000)
+    env.place(BTC, 'buy', '10')
+    env.print(BTC, 1000)
+    const seen: string[] = []
+    const stop = env.gateway.margin.watch(env.account, (view) => seen.push(view!.holdings[0]?.qty ?? '0'))
+    env.place(BTC, 'sell', '20')
+    env.print(BTC, 1000)
+    await Promise.resolve()
+    expect(seen.at(-1)).toBe('-10')
+    stop()
+  })
+})
+
 describe('保证金余量由快照给', () => {
   it('现货浮盈算进总权益，不算合约可抵押权益；已到强平线时余量不会是正的', async () => {
     const env = await setupPaper('10000', { rates: undefined })

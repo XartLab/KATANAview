@@ -118,7 +118,8 @@ export type MarginInstrumentIn = {
 }
 /** 现在的价是标记价还是最新价。 */
 export type MarkSource = 'mark' | 'last'
-export type MarginPositionIn = { ref: string; qty: string; entry: string }
+/** lossPrice：算可用保证金时这份仓位按哪个价估盈亏（pick-price.ts 的 lossPrice）；不给就按 mark。 */
+export type MarginPositionIn = { ref: string; qty: string; entry: string; lossPrice?: string | null }
 /** 还在场上的委托（剩余量）；price 是 null 的（市价）按最新价算。 */
 export type MarginOrderIn = { ref: string; side: Side; qty: string; price: string | null }
 
@@ -185,7 +186,7 @@ export type AccountMarginOut = {
   crossMargin: string | null
   isolatedMargin: string | null
   reserved: string | null
-  /** 可用保证金 = 当保证金用的钱 + 全仓浮动盈亏 − 全仓初始保证金 − 逐仓保证金 − 挂单冻结；缺价或没记过资金是 null。 */
+  /** 可用保证金 = 当保证金用的钱 + 全仓浮动盈亏（标记价和最新价里取亏得多的，lossPrice）− 全仓初始保证金 − 逐仓保证金 − 挂单冻结；缺价或没记过资金是 null。 */
   available: string | null
   /** 合约可抵押权益 = 当保证金用的钱 + 合约浮动盈亏；现货的浮盈不在内，跟总权益（equity）是两回事。 */
   collateral: string | null
@@ -246,6 +247,8 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     im: Dec
     mm: Dec | null
     pnl: Dec | null
+    /** 按亏得多的价估的盈亏：只给可用保证金。 */
+    loss: Dec | null
     bracket: MaintenanceBracket | null
     brackets: readonly MaintenanceBracket[]
     contractSize: string
@@ -265,6 +268,8 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     const im = size.abs().times(entry).div(instrument.leverage)
     const mm = notional === null || bracket === null ? null : dec(maintenanceMarginOf(canon(notional), bracket))
     const pnl = mark === null ? null : size.times(mark.minus(entry))
+    const worst = position.lossPrice ?? instrument.mark
+    const loss = worst === null ? null : size.times(dec(worst).minus(entry))
     rows.push({
       ref: position.ref,
       mode: instrument.mode,
@@ -285,6 +290,7 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
       im,
       mm,
       pnl,
+      loss,
       bracket,
       brackets: instrument.brackets,
       contractSize: instrument.contractSize,
@@ -361,10 +367,11 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     reserved = reserved.plus(dec(one))
   }
 
+  const crossLoss = sum(crossRows.map((row) => row.loss))
   const available =
-    wallet === null || crossPnl === null || reserved === null
+    wallet === null || crossLoss === null || reserved === null
       ? null
-      : wallet.plus(crossPnl).minus(crossMargin).minus(isolatedMargin).minus(reserved)
+      : wallet.plus(crossLoss).minus(crossMargin).minus(isolatedMargin).minus(reserved)
   const collateral = wallet === null || allPnl === null ? null : wallet.plus(allPnl)
   const used = reserved === null ? null : crossMargin.plus(isolatedMargin).plus(reserved)
   // 缺价、没记过资金的仓位没有池：合计不拿部分的冒充
@@ -385,7 +392,17 @@ export function accountMargin(input: AccountMarginIn): AccountMarginOut {
     buffer: buffer === null ? null : canon(buffer),
     reached: rows.some((row) => row.liquidationReason === 'reached'),
     positions: rows.map(
-      ({ cross: _cross, im: _im, mm: _mm, pnl: _pnl, bracket: _b, brackets: _bs, contractSize: _cs, ...out }) => out,
+      ({
+        cross: _cross,
+        im: _im,
+        mm: _mm,
+        pnl: _pnl,
+        loss: _loss,
+        bracket: _b,
+        brackets: _bs,
+        contractSize: _cs,
+        ...out
+      }) => out,
     ),
     missingPrice: [...missing],
   }

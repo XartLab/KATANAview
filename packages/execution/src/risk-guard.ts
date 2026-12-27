@@ -56,8 +56,9 @@ export type GuardDeps = {
   log: Logger
   accountOf: (id: string) => Account | undefined
   venueFor: (account: Account) => Venue | undefined
-  /** 拦单时估仓位用的价：标记价和最新价里亏得多的那个（pickPrice）。side 是仓位的方向。 */
-  priceOf: (account: Account, instrument: string, side: 'long' | 'short') => string | null
+  /** 估名义（总敞口、集中度）用的价，和估亏损（日亏）用的价：pick-price.ts。 */
+  notionalPriceOf: (account: Account, instrument: string) => string | null
+  lossPriceOf: (account: Account, instrument: string, qty: string) => string | null
   /** 撤掉这个账户还在场上、会加仓的挂单（出场单留着）；返回撤了几张。 */
   cancelIncreasing: (accountId: string, why: string) => number
   onChange: () => void
@@ -108,14 +109,16 @@ export function createRiskGuard(deps: GuardDeps) {
     const positions = ledger.derive().positions(account.id)
     const orders = ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]
     const prices = new Map<string, string>()
+    const lossPrices = new Map<string, string>()
     const instruments = new Set(positions.map((row) => row.instrument))
     if (extra.instrument) instruments.add(extra.instrument)
     for (const instrument of instruments) {
-      // 拦单看亏得多的那个价；没有仓位的品种方向无所谓
-      const held = positions.find((row) => row.instrument === instrument)
-      const side = held && dec(held.qty).isNegative() ? 'short' : 'long'
-      const last = extra.prices?.get(instrument) ?? deps.priceOf(account, instrument, side)
-      if (last !== null && last !== undefined) prices.set(instrument, last)
+      const price = extra.prices?.get(instrument) ?? deps.notionalPriceOf(account, instrument)
+      if (price !== null) prices.set(instrument, price)
+    }
+    for (const row of positions) {
+      const price = extra.prices?.get(row.instrument) ?? deps.lossPriceOf(account, row.instrument, row.qty)
+      if (price !== null) lossPrices.set(row.instrument, price)
     }
     const live = orders.filter((order) => order.state === 'working' || order.state === 'partial')
     return {
@@ -134,7 +137,7 @@ export function createRiskGuard(deps: GuardDeps) {
         classOf: () => null,
       }),
       specs,
-      prices,
+      lossPrices,
       clock,
       now: nowOf(account),
     }

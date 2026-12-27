@@ -60,8 +60,8 @@ import {
 const LIVE: readonly OrderState[] = ['working', 'partial']
 
 /** 最近一笔带的买一卖一与标记价。 */
-type Book = { bid: Dec | null; ask: Dec | null; mark: Dec | null }
-const NO_BOOK: Book = { bid: null, ask: null, mark: null }
+type Book = { bid: Dec | null; ask: Dec | null; mark: Dec | null; oldMark: Dec | null }
+const NO_BOOK: Book = { bid: null, ask: null, mark: null, oldMark: null }
 
 type Slot = {
   order: EngineOrder
@@ -122,6 +122,7 @@ function toPrint(raw: RawPrint): Print {
     bid: raw.bid === undefined ? null : num(raw.bid),
     ask: raw.ask === undefined ? null : num(raw.ask),
     mark: raw.mark === undefined ? null : num(raw.mark),
+    oldMark: raw.oldMark === undefined ? null : num(raw.oldMark),
   }
 }
 
@@ -648,7 +649,7 @@ export function createReplayVenue({
       const print = toPrint(raw)
       tape.last = print.price
       tape.at = print.time
-      tape.book = { bid: print.bid, ask: print.ask, mark: print.mark ?? null }
+      tape.book = { bid: print.bid, ask: print.ask, mark: print.mark ?? null, oldMark: print.oldMark ?? null }
       if (raw.reference) continue
       lastSeen.set(session, print.time)
       const rounds: Round[] = []
@@ -1272,9 +1273,16 @@ export function createReplayVenue({
       const tape = session === null ? undefined : tapeOf(session, instrument, account.id)
       if (!tape?.last) return null
       const text = (value: Dec | null) => (value === null ? null : canon(value))
-      const { bid, ask, mark } = tape.book
+      const { bid, ask, mark, oldMark } = tape.book
       const stoppedAt = tape.down ? tape.at : null
-      return { last: canon(tape.last), bid: text(bid), ask: text(ask), mark: text(mark), stoppedAt }
+      return {
+        last: canon(tape.last),
+        bid: text(bid),
+        ask: text(ask),
+        mark: text(mark),
+        oldMark: text(oldMark),
+        stoppedAt,
+      }
     },
     onPrice(listener) {
       priceListeners.add(listener)

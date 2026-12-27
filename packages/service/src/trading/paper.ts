@@ -61,12 +61,16 @@ export function createPaper(
     let trading = true
     const report = () => onState?.(trading || marking)
     let last: RawPrint | undefined
-    const marked = (print: RawPrint): RawPrint => (mark === undefined ? print : { ...print, mark })
+    /** 断开前那条，新的一条到之前一直带着：算可用保证金时还要跟最新价比谁亏得多。 */
+    let oldMark: number | undefined
+    const marked = (print: RawPrint): RawPrint =>
+      mark !== undefined ? { ...print, mark } : oldMark !== undefined ? { ...print, oldMark } : print
     /** 断开前那条标记价作废：改按最新成交价，等新的一条。 */
     const voidMark = () => {
       if (marking || mark === undefined) return
+      oldMark = mark
       mark = undefined
-      if (last) onPrints([{ ...last, time: scope.clock.now(), reference: true }])
+      if (last) onPrints([{ ...marked(last), time: scope.clock.now(), reference: true }])
     }
     const setMark = (next: number, at: number) => {
       if (!marking) {
@@ -76,6 +80,7 @@ export function createPaper(
         report()
       }
       markedAt = Math.max(markedAt, at)
+      oldMark = undefined
       if (next === mark) return
       mark = next
       if (last) onPrints([{ ...marked(last), time: scope.clock.now(), reference: true }])
@@ -97,7 +102,10 @@ export function createPaper(
       : undefined
     const stop = subscribe(
       (prints) => {
-        if (!marking) mark = undefined
+        if (!marking && mark !== undefined) {
+          oldMark = mark
+          mark = undefined
+        }
         last = prints.at(-1) ?? last
         onPrints(prints.map(marked))
       },

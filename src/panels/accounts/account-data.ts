@@ -119,11 +119,8 @@ export function accountDetails(
     held.some((p) => p.openPnl === null || p.currency !== account.currency)
       ? Number.NaN
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()
-  // 台账刚变、快照还没跟上：各行已经按新仓位算，合计也跟着各行
-  const same = (row: { ref: string; qty: string; avgPrice: string | null }) =>
-    held.some((p) => p.instrument === row.ref && p.qty === row.qty && p.avgPrice === row.avgPrice)
-  const behind = margin !== null && (margin.holdings.length !== held.length || !margin.holdings.every(same))
-  const pnl = engine ? numberOrMissing(engineTotal) : margin && !behind ? numberOrMissing(margin.unrealized) : summed
+  // 有快照的整组（权益、浮盈亏、可用、占用率）照快照：台账先变时整组留着上一份
+  const pnl = engine ? numberOrMissing(engineTotal) : margin ? numberOrMissing(margin.unrealized) : summed
   const positions: AccountPosition[] = held.map((p) => {
     const risk = positionRisk({
       account,

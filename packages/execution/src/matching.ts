@@ -38,6 +38,8 @@ export type Print = {
   ask: Dec | null
   /** 这笔成交时的标记价；数据源没给就是 null（看标记价触发的单按最新价）。 */
   mark?: Dec | null
+  /** 断线后作废的标记价（RawPrint.oldMark）；撮合不看。 */
+  oldMark?: Dec | null
 }
 
 /** 场所里一张在场的委托。filled、triggered 由撮合直接改。 */

@@ -145,6 +145,7 @@ export async function copyAccount(from: {
     ...(book.bid === null ? {} : { bid: Number(book.bid) }),
     ...(book.ask === null ? {} : { ask: Number(book.ask) }),
     ...(book.mark === null ? {} : { mark: Number(book.mark) }),
+    ...(book.oldMark ? { oldMark: Number(book.oldMark) } : {}),
   })
   const tape = (instrument: string, onPrints: (prints: RawPrint[]) => void) => {
     tapes.set(instrument, onPrints)
@@ -177,7 +178,8 @@ export async function copyAccount(from: {
       tapes.get(instrument)?.([{ ...raw, time, only: orderId }])
     }
     // 走到别的价时盘口是什么样不知道，不编；有标记价的当它一起走到
-    const reach = (price: string) => step(printOf(price, { bid: null, ask: null, mark: now?.mark ? price : null }))
+    const reach = (price: string) =>
+      step(printOf(price, { bid: null, ask: null, mark: now?.mark ? price : null, oldMark: now?.oldMark ?? null }))
     if (order?.stopPrice) reach(order.stopPrice)
     else if (now && order?.type === 'market') step(printOf(now.last, now))
     else if (now && order?.crossing) {

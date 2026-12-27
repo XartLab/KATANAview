@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Quote24h } from '@katanaview/market/instruments'
+import type { RawPrint } from '@katanaview/execution/venues'
 import { createPaper } from './paper.ts'
 import type { ReplayScope } from './venues.ts'
 
@@ -149,16 +150,20 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     const paper = createPaper(scope, ['binance'], () => true)
     const states: boolean[] = []
     const seen: [price: number, mark: number | undefined, kind: 'print' | 'reference'][] = []
+    const raws: RawPrint[] = []
     const stop = paper.feed.tape(
       ref,
-      (batch) =>
+      (batch) => {
+        raws.push(...batch)
         seen.push(
           ...batch.map((raw) => [raw.price, raw.mark, raw.reference ? 'reference' : 'print'] as (typeof seen)[0]),
-        ),
+        )
+      },
       (up) => states.push(up),
     )
     return {
       seen,
+      raws,
       states,
       tradeLink: (up: boolean) => tradeLink(up),
       stop,
@@ -223,6 +228,22 @@ describe('永续的标记价（#3255）：强平按它算', () => {
     expect(env.seen.at(-1)).toEqual([990, undefined, 'print'])
     env.mark(991, NOW - 2)
     expect(env.seen.at(-1)).toEqual([990, 991, 'reference'])
+  })
+
+  it('标记价作废以后还带着它（oldMark），新的一条到了才去掉：算可用保证金要看它', () => {
+    const env = setupMark()
+    env.trade(1000)
+    env.mark(980, NOW - 5)
+    env.link(false)
+    env.trade(1000)
+    expect(env.raws.at(-1)).toMatchObject({ price: 1000, oldMark: 980 })
+    expect(env.raws.at(-1)!.mark).toBeUndefined()
+    env.link(true)
+    env.trade(1001)
+    expect(env.raws.at(-1)).toMatchObject({ oldMark: 980 })
+    env.mark(1002, NOW - 2)
+    expect(env.raws.at(-1)).toMatchObject({ mark: 1002 })
+    expect(env.raws.at(-1)!.oldMark).toBeUndefined()
   })
 
   it('现货没有标记价：不订', () => {

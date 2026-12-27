@@ -213,8 +213,8 @@ msgid "无需解除"
 msgstr "No release needed"
 
 #: src/panels/loss-limits/LossLimitsBody.tsx
-msgid "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。当前值按标记价和最新价里亏得多的算，标「估算」"
-msgstr "Daily loss = today's realized net P&L (fees included) + unrealized P&L of positions opened today; unrealized P&L of overnight positions is excluded. Current values use the worse of the mark price and last price and are marked \"Est.\""
+msgid "日亏 = 今日已平净盈亏（含手续费）+ 今日新开仓位的浮动；不含隔夜仓位的浮动。日亏的浮动按标记价和最新价里亏得多的算，敞口按标记价算，标「估算」"
+msgstr "Daily loss = today's realized net P&L (fees included) + unrealized P&L of positions opened today; unrealized P&L of overnight positions is excluded. Its unrealized part uses the worse of the mark price and last price; exposure uses the mark price. Both are marked \"Est.\""
 
 #: src/panels/loss-limits/HistoryDialog.tsx
 msgid "时间"

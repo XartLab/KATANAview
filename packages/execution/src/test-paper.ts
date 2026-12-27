@@ -90,7 +90,7 @@ export async function setupPaper(
     price: number,
     book: { bid?: number; ask?: number; mark?: number } | null = {},
     /** 这一笔的量；reference 是没有新成交、只有标记价变了。 */
-    more: { amount?: number; mark?: number; reference?: true } = {},
+    more: { amount?: number; mark?: number; oldMark?: number; reference?: true } = {},
   ) => {
     now += 1000
     const raw: RawPrint = {
@@ -102,6 +102,7 @@ export async function setupPaper(
       // null：数据源没有买一卖一（OKX 的逐笔就是这样）
       ...(book ? { bid: book.bid ?? price, ask: book.ask ?? price } : {}),
       ...((more.mark ?? book?.mark) === undefined ? {} : { mark: more.mark ?? book?.mark }),
+      ...(more.oldMark === undefined ? {} : { oldMark: more.oldMark }),
       ...(more.reference ? { reference: true } : {}),
     }
     for (const listener of tapes.get(instrument) ?? []) listener([raw])

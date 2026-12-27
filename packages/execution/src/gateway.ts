@@ -88,7 +88,7 @@ import { createReplayVenue } from './replay-venue.ts'
 import { createVenueExits } from './venue-exits.ts'
 import { PAPER_DEFAULTS } from './paper-defaults.ts'
 import { isAuctionTif } from './paper-orders.ts'
-import { pickPrice } from './pick-price.ts'
+import { lossPrice, notionalPrice } from './pick-price.ts'
 import { createRiskGuard, type AccountRiskView } from './risk-guard.ts'
 import {
   DEFAULT_VENUE_CONFIG,
@@ -819,7 +819,8 @@ export function createGateway(deps: GatewayDeps) {
       return cancelled
     },
     onChange: () => bump(),
-    priceOf: (account, ref, side) => pickPrice(venueFor(account), account, ref, side).mark,
+    notionalPriceOf: (account, ref) => notionalPrice(venueFor(account), account, ref).mark,
+    lossPriceOf: (account, ref, qty) => lossPrice(venueFor(account), account, ref, qty),
   })
   const pollMs = deps.riskPollMs ?? 1000
   const poll = pollMs > 0 ? setInterval(() => guard.syncAll(), pollMs) : null
@@ -887,7 +888,7 @@ export function createGateway(deps: GatewayDeps) {
       any = true
       const paid: Dec = dec(row.qty).times(dec(row.avgPrice)).times(dec(spec.contractSize))
       if (paid.gt(0)) cost = cost.plus(paid)
-      const { mark } = pickPrice(target, account, row.instrument, 'value')
+      const { mark } = notionalPrice(target, account, row.instrument)
       const worth = mark === null ? null : dec(row.qty).times(dec(mark)).times(dec(spec.contractSize))
       unrealized = unrealized === null || worth === null ? null : unrealized.plus(worth).minus(paid)
     }
@@ -924,7 +925,12 @@ export function createGateway(deps: GatewayDeps) {
       .positions(account.id)
       .filter((row) => row.leg === 'net' && row.avgPrice !== null && !dec(row.qty).isZero())
       .filter((row) => hasMargin(specKnown(row.instrument)))
-      .map((row) => ({ ref: row.instrument, qty: row.qty, entry: row.avgPrice! }))
+      .map((row) => ({
+        ref: row.instrument,
+        qty: row.qty,
+        entry: row.avgPrice!,
+        lossPrice: lossPrice(target, account, row.instrument, row.qty),
+      }))
     const orders: MarginOrderIn[] = ordersOf(account.id)
       .filter(
         (order) =>
@@ -955,7 +961,7 @@ export function createGateway(deps: GatewayDeps) {
         mode: override?.mode ?? setting.mode,
         leverage: override?.leverage ?? setting.leverage,
         brackets: rules.brackets,
-        ...pickPrice(target, account, ref, 'value'),
+        ...notionalPrice(target, account, ref),
       })
     }
     const spot = fundsKnown(account) ? spotHolding(account, dropped) : undefined
@@ -5359,7 +5365,7 @@ export function createGateway(deps: GatewayDeps) {
             .unrealized(
               row.accountId,
               row.instrument,
-              account ? pickPrice(target, account, row.instrument, 'value').mark : null,
+              account ? notionalPrice(target, account, row.instrument).mark : null,
             ),
           margin: account && target ? marginOf(account, row) : null,
         }
@@ -5407,7 +5413,7 @@ export function createGateway(deps: GatewayDeps) {
       .positions(account.id)
       .filter((row) => row.leg === 'net' && !dec(row.qty).isZero())
       .map((row): AccountHolding => {
-        const { mark, markSource } = pickPrice(target, account, row.instrument, 'value')
+        const { mark, markSource } = notionalPrice(target, account, row.instrument)
         return {
           ref: row.instrument,
           qty: row.qty,
@@ -5466,6 +5472,15 @@ export function createGateway(deps: GatewayDeps) {
     let sent = ''
     let timer: ReturnType<typeof setTimeout> | undefined
     let dirty = false
+    let stopped = false
+    const held = () =>
+      JSON.stringify(
+        ledger
+          .derive()
+          .positions(accountId)
+          .map((row) => [row.instrument, row.leg, row.qty, row.avgPrice]),
+      )
+    let before = held()
     const send = () => {
       const view = marginAccount(accountId)
       const text = JSON.stringify(view)
@@ -5482,10 +5497,25 @@ export function createGateway(deps: GatewayDeps) {
         send()
       }, MARGIN_PUSH_MS)
     }
+    // 成交改了仓位：马上推，不等下一个 100 毫秒（这一刻台账的别的通知先走完）
+    const traded = () => {
+      changed()
+      const now = held()
+      if (now === before) return
+      before = now
+      queueMicrotask(() => {
+        if (stopped || !dirty) return
+        clearTimeout(timer)
+        timer = undefined
+        dirty = false
+        send()
+      })
+    }
     send()
     const stops = venues.flatMap((item) => item.onPrice?.(changed) ?? [])
-    const subscriptions = [store.subscribe(changed), ledger.store.subscribe(changed)]
+    const subscriptions = [store.subscribe(changed), ledger.store.subscribe(traded)]
     return () => {
+      stopped = true
       clearTimeout(timer)
       for (const stop of stops) stop()
       for (const subscription of subscriptions) subscription.unsubscribe()
