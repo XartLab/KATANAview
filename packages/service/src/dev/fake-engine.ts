@@ -129,6 +129,8 @@ export const defaultInstances = (): FakeInstance[] => [
 export type FakeEngine = {
   /** 非空时改价被场所拒：回这句原因，价不变。 */
   planRefusal?: string
+  /** planRefusal 回执里带的 outcome（k-atana#4132）；默认 refused，空串是不带。 */
+  planOutcome?: string
   url: string
   /** 推一帧快照给所有连着的客户端，并留给之后连上的。 */
   push(frame: Frame): void
@@ -373,7 +375,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
   /** 实例指令：按迁移表改状态，非法迁移回失败原因；成功的记一条干预。 */
   const applyInstance = (
     command: Record<string, unknown>,
-  ): { ok: true } | { ok: false; message: string; loosens?: string[] } => {
+  ): { ok: true } | { ok: false; message: string; loosens?: string[]; outcome?: string } => {
     const id = String(command.id)
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
@@ -426,11 +428,15 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       if (wider && command.confirmed !== true)
         return {
           ok: false,
+          outcome: 'refused',
           loosens: ['stop'],
           message: `止损从 ${levels.stop} 放宽到 ${stop}, 亏损上限变大, 确认后再改`,
         }
       // 交易所拒掉：旧单原样留着
-      if (fake.planRefusal) return { ok: false, message: fake.planRefusal }
+      if (fake.planRefusal) {
+        const outcome = fake.planOutcome ?? 'refused'
+        return { ok: false, message: fake.planRefusal, ...(outcome ? { outcome } : {}) }
+      }
       row.plan_levels = {
         stop: stop ?? levels.stop,
         take_profit: command.take_profit === undefined ? levels.take_profit : (command.take_profit as string | null),
@@ -573,7 +579,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       }
       // v1 的引擎不认实例指令：不改状态也不回执。
       if (isInstance && fake.protocol === 1) return
-      let outcome: { ok: boolean; message?: string; loosens?: string[] } | null = null
+      let outcome: { ok: boolean; message?: string; loosens?: string[]; outcome?: string } | null = null
       if (isInstance && fake.ack.mode === 'ok') outcome = applyInstance(command)
       if (command.type === 'stop') {
         const reason = typeof command.reason === 'string' ? command.reason.trim() : ''
@@ -598,6 +604,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           ok,
           ...(message ? { message } : {}),
           ...(outcome?.loosens ? { loosens: outcome.loosens } : {}),
+          ...(outcome?.outcome ? { outcome: outcome.outcome } : {}),
         }),
       )
       // 照 k-atana snapshot.py：真停下以后的帧写 stopped（idle 是收到了却没停）

@@ -41,7 +41,7 @@ const SNAPSHOT: EngineSnapshot = {
   interventions: null,
 }
 
-function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
+function setup(stop: EngineHost['stop'] = async () => ({ ok: true }), patch: Partial<EngineHost> = {}) {
   let push: (view: EngineView) => void = () => {}
   let watches = 0
   const host: EngineHost = {
@@ -66,6 +66,7 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
     instance: async () => ({ ok: true }),
     claim: async () => ({ ok: true }),
     setParams: async () => ({ ok: true }),
+    ...patch,
   }
   const transport = createMemoryTransport((io) => {
     const clock = { now: () => T0, every: () => () => {} }
@@ -86,6 +87,24 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
 }
 
 describe('createEngineStore', () => {
+  it('改价没成：outcome、loosens 原样到界面；交易锁那句换掉、outcome 照带', async () => {
+    const answers = [
+      { ok: false as const, message: 'why', outcome: 'partial' },
+      { ok: false as const, message: 'why', outcome: 'refused', loosens: ['stop'] },
+      { ok: false as const, message: 'locked', outcome: 'refused', error: 'trading_locked' as const },
+    ]
+    const { store } = setup(undefined, { setPlanLevels: async () => answers.shift()! })
+    const send = () => store.setPlanLevels('trend-btc', { stop: '1', confirmed: false })
+    expect(await send()).toEqual({ ok: false, message: 'why', outcome: 'partial' })
+    expect(await send()).toEqual({ ok: false, message: 'why', outcome: 'refused', loosens: ['stop'] })
+    expect(await send()).toEqual({
+      ok: false,
+      message: '先解开顶栏的交易锁',
+      outcome: 'refused',
+      error: 'trading_locked',
+    })
+  })
+
   it('有人看才订阅，收到服务推的视图', async () => {
     const { transport, store, push } = setup()
     expect(store.get().view).toBeNull()

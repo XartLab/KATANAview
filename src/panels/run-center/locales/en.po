@@ -1605,6 +1605,10 @@ msgstr "Fees only"
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "只改成了一项，另一项没改成。看上面的现价和场上挂单，逐项核对。（{message}）"
+msgstr "Only one of the two was changed. Check the prices above and the orders on the exchange, one by one. ({message})"
+
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
@@ -1966,6 +1970,10 @@ msgstr "Cannot read the address"
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "场上：{onExchange}"
 msgstr "On the exchange: {onExchange}"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "场上已经改了，但引擎没记下来，重启后可能改回去。（{message}）"
+msgstr "Changed on the exchange, but the engine did not record it, so a restart may revert it. ({message})"
 
 #. placeholder {0}: money(leg.stop.price)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -2695,10 +2703,6 @@ msgstr "The engine gave no reason"
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
 msgstr "The engine has no estimate for this strategy. Fill in both limits yourself, then start."
-
-#: src/panels/run-center/PlanLevelsDialog.tsx
-msgid "引擎没确认改成：{message}。现在生效的价看上面，以它为准。"
-msgstr "The engine did not confirm the change: {message}. The prices shown above are the ones in force."
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎没给"
@@ -3437,6 +3441,10 @@ msgid "改价"
 msgstr "Change price"
 
 #: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改价 {id}：{failureText}"
+msgstr "Price change for {id}: {failureText}"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "改价 {id}：引擎已受理。"
 msgstr "Price change for {id}: accepted by the engine."
 
@@ -4140,6 +4148,10 @@ msgstr "No response: waiting for {silentFor}"
 msgid "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
 msgstr "No reply from the engine, so it is unknown whether the change took effect. Check the stop on the exchange and your open orders. ({message})"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "没改，原单还在：{message}"
+msgstr "Not changed, the old order is still there: {message}"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
 msgstr "No positions"
@@ -4271,6 +4283,10 @@ msgstr "Not confirmed reduce-only: with the current position and open orders, a 
 #: src/panels/run-center/EstopReport.tsx
 msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 空仓。要不要撤由你定"
 msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} short. Cancel it if you do not want that"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "没确认改成：{message}。看上面的现价，并到交易所核对挂单。"
+msgstr "The change is not confirmed: {message}. Check the prices above and your open orders on the exchange."
 
 #: src/panels/run-center/run-center-model.ts
 msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对两项限额和回撤线，不对就停掉，再决定要不要重新启动。"
@@ -4607,6 +4623,7 @@ msgid "真钱账户放宽限额要先冷却，冷却期满后还要再确认一�
 msgstr "Loosening a limit on a real-money account waits for a cooldown and then needs a second confirmation; the old limit stays in force meanwhile."
 
 #: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "知道了"
 msgstr "Got it"
 

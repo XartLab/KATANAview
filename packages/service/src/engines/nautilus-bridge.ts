@@ -115,6 +115,7 @@ type CommandResult = EngineStopResult & {
   instance?: string
   message?: string
   loosens?: string[]
+  outcome?: string
   unanswered?: true
 }
 
@@ -820,6 +821,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
                     ok: false,
                     message: ack.data.message ?? 'the engine gave no reason',
                     ...((limits || levels) && ack.data.loosens ? { loosens: ack.data.loosens } : {}),
+                    ...(levels && ack.data.outcome ? { outcome: ack.data.outcome } : {}),
                   },
               ack.data.id == null ? ack.data.cmd : `${ack.data.cmd}|${ack.data.id}`,
             )
@@ -1213,6 +1215,8 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
               ok: false as const,
               error: 'trading_locked' as const,
               message: 'trading is locked; unlock before loosening the stop or take-profit',
+              // 引擎说没说「什么都没改」照带。
+              ...(result.outcome ? { outcome: result.outcome } : {}),
             }
           : result,
       )

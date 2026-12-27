@@ -107,10 +107,12 @@ export type EnginePlanLevelsInput = {
 /**
  * ok 只认引擎的回执。loosens 是会放宽的字段（带了它就要用户确认后带 confirmed 再发，认不认得出都一样）；
  * unanswered：发出去了没等到回执，改没改成不知道。
+ * outcome（k-atana#4132）：refused 什么都没改；partial 只改成一项；unsaved 场上改了没记账；unconfirmed 不知道。
+ * 只有 refused 能说原单还在；没带或认不得都按没确认改成。
  */
 export type EnginePlanLevelsResult =
   | { ok: true; message?: string }
-  | { ok: false; message: string; loosens?: string[]; error?: 'trading_locked'; unanswered?: true }
+  | { ok: false; message: string; outcome?: string; loosens?: string[]; error?: 'trading_locked'; unanswered?: true }
 
 /** 挂策略（k-atana attach.py）：策略库编号、实例名、品种（策略有单独的品种参数时）、账户、参数、可选的额度。 */
 export const engineCreateSchema = z
@@ -872,6 +874,8 @@ export const engineAckSchema = z.object({
   message: prose(ENGINE_PROSE_MAX).optional(),
   /** instance.limits、instance.set_plan_levels 因为没确认被拒时：这次改动会放宽的字段（改价是 "stop"）。 */
   loosens: z.array(name).max(20).optional(),
+  /** instance.set_plan_levels 没成时改到哪一步（refused / partial / unsaved / unconfirmed）；认不得的值照带，读不懂当没带。 */
+  outcome: name.optional().catch(undefined),
 })
 
 // 启动预估的回答（k-atana preview.py）：金额是十进制字符串；ok=false 只带原因。引擎算的数原样给界面。

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import type { EnginePlanLevelsInput, EngineSnapshot } from '@katanaview/market/wire/engine'
+import type { EnginePlanLevelsInput, EnginePlanLevelsResult, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
@@ -36,6 +37,35 @@ export function planLevelsChange(
   return Object.keys(change).length > 0 ? change : null
 }
 
+/**
+ * 没成时说什么：只有引擎回 refused 才说原单还在；没带、认不得都按没确认改成。
+ * severe：场上和引擎记的可能对不上，框不能随手关掉。
+ */
+export function planLevelsFailure(result: Extract<EnginePlanLevelsResult, { ok: false }>): {
+  text: string
+  severe: boolean
+} {
+  const { message, outcome } = result
+  if (result.unanswered)
+    return {
+      severe: false,
+      text: t`没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（${message}）`,
+    }
+  switch (outcome) {
+    case 'refused':
+      return { severe: false, text: t`没改，原单还在：${message}` }
+    case 'partial':
+      return {
+        severe: true,
+        text: t`只改成了一项，另一项没改成。看上面的现价和场上挂单，逐项核对。（${message}）`,
+      }
+    case 'unsaved':
+      return { severe: true, text: t`场上已经改了，但引擎没记下来，重启后可能改回去。（${message}）` }
+    default:
+      return { severe: false, text: t`没确认改成：${message}。看上面的现价，并到交易所核对挂单。` }
+  }
+}
+
 export function PlanLevelsDialog({
   opened,
   snapshot,
@@ -63,7 +93,9 @@ export function PlanLevelsDialog({
   const [stop, setStop] = useState(opened.stop ?? '')
   const [takeProfit, setTakeProfit] = useState(opened.takeProfit ?? '')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [failure, setFailure] = useState<{ text: string; severe: boolean } | null>(null)
+  const severe = failure?.severe === true
+  const failureText = failure?.text ?? ''
   // 引擎说这次是放宽（回执带 loosens，里面是什么都算）：引擎的话和改哪项摆出来，再点一次才带 confirmed 发。
   const [confirming, setConfirming] = useState<{ fields: string[]; message: string } | null>(null)
   const { id } = opened
@@ -75,26 +107,26 @@ export function PlanLevelsDialog({
   const edit = (set: (value: string) => void) => (value: string) => {
     set(value)
     setConfirming(null)
-    setError(null)
+    setFailure(null)
   }
   const send = async () => {
     if (!change) return
     setBusy(true)
-    setError(null)
+    setFailure(null)
     const result = await store.setPlanLevels(id, { ...change, confirmed: confirming !== null })
     setBusy(false)
     if (result.ok) {
       const message = result.message
       return onDone(message ? t`改价 ${id}：引擎已受理。${message}` : t`改价 ${id}：引擎已受理。`)
     }
-    const message = result.message
-    if (result.loosens) return setConfirming({ fields: result.loosens, message })
-    setConfirming(null)
-    setError(
-      result.unanswered
-        ? t`没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（${message}）`
-        : t`引擎没确认改成：${message}。现在生效的价看上面，以它为准。`,
-    )
+    const failed = planLevelsFailure(result)
+    // 带 loosens 的一律要确认。
+    setConfirming(result.loosens ? { fields: result.loosens, message: result.message } : null)
+    setFailure(result.loosens && !failed.severe ? null : failed)
+  }
+  // 改价在途和严重结果：点框外、Esc、右上角都不关，结果不能看漏。
+  const close = () => {
+    if (!busy && !severe) onClose()
   }
   const nowStop = levels?.stop ?? t`无`
   const nowTakeProfit = levels?.takeProfit ?? t`无`
@@ -102,22 +134,28 @@ export function PlanLevelsDialog({
     <ConsoleDialog
       open
       onOpenChange={(next) => {
-        if (!next) onClose()
+        if (!next) close()
       }}
+      led={severe ? 'danger' : 'off'}
       title={t`改止损、止盈：${id}`}
       description={t`改 ${id} 这笔计划持仓的止损、止盈价`}
       initialFocus={cancel}
       footer={
-        <>
-          <Button ref={cancel} onClick={onClose}>{t`取消`}</Button>
-          <Button
-            variant={confirming ? 'danger' : 'primary'}
-            disabled={busy || !change || !levels || !current}
-            onClick={() => void send()}
-          >
-            {confirming ? t`确认放宽` : t`改价`}
-          </Button>
-        </>
+        severe ? (
+          // 记到实例列表下面，关了框还看得到。
+          <Button variant="danger" onClick={() => onDone(t`改价 ${id}：${failureText}`)}>{t`知道了`}</Button>
+        ) : (
+          <>
+            <Button ref={cancel} disabled={busy} onClick={close}>{t`取消`}</Button>
+            <Button
+              variant={confirming ? 'danger' : 'primary'}
+              disabled={busy || !change || !levels || !current}
+              onClick={() => void send()}
+            >
+              {confirming ? t`确认放宽` : t`改价`}
+            </Button>
+          </>
+        )
       }
     >
       <div className="kc-run-confirm">
@@ -172,9 +210,9 @@ export function PlanLevelsDialog({
             </ul>
           </div>
         )}
-        {error && (
-          <p className="kc-run-warn" role="alert">
-            {error}
+        {failure && (
+          <p className={severe ? 'kc-run-severe' : 'kc-run-warn'} role="alert">
+            {failure.text}
           </p>
         )}
       </div>

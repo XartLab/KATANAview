@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
-import { planLevelsChange } from './PlanLevelsDialog'
+import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import { planLevelsChange, planLevelsFailure } from './PlanLevelsDialog'
 
 const opened = { id: 'trend-btc', stop: '68000', takeProfit: '75000' }
 
@@ -22,5 +23,31 @@ describe('改价框发什么', () => {
       ['69000', 'abc'],
     ])
       expect(planLevelsChange(opened, stop!, takeProfit!)).toBeNull()
+  })
+})
+
+describe('没成时说什么', () => {
+  beforeAll(() => activateLocale('zh-CN'))
+  const failed = (outcome?: string) =>
+    planLevelsFailure({ ok: false, message: 'why', ...(outcome === undefined ? {} : { outcome }) })
+
+  it('只有 refused 说原单还在', () => {
+    expect(failed('refused')).toEqual({ severe: false, text: '没改，原单还在：why' })
+    for (const outcome of [undefined, 'unconfirmed', 'later-value', 'partial', 'unsaved']) {
+      expect(failed(outcome).text).not.toContain('原单还在')
+      expect(failed(outcome).text).toContain('why')
+    }
+    for (const outcome of [undefined, 'unconfirmed', 'later-value'])
+      expect(failed(outcome).text).toContain('没确认改成')
+  })
+
+  it('partial 和 unsaved 是严重的，别的不是', () => {
+    expect(failed('partial')).toMatchObject({ severe: true, text: expect.stringContaining('只改成了一项') })
+    expect(failed('unsaved')).toMatchObject({ severe: true, text: expect.stringContaining('重启后可能改回去') })
+    for (const outcome of ['refused', 'unconfirmed', undefined]) expect(failed(outcome).severe).toBe(false)
+  })
+
+  it('没等到回执：不知道改没改成', () => {
+    expect(planLevelsFailure({ ok: false, message: 'timeout', unanswered: true }).text).toContain('不知道改没改成')
   })
 })

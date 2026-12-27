@@ -380,7 +380,12 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         if (value?.ok === true) return value
         // 服务的拒绝是给日志看的英文，换成界面同一句话。
         if (value?.error === 'trading_locked')
-          return { ok: false, error: 'trading_locked', message: t`先解开顶栏的交易锁` }
+          return {
+            ok: false,
+            error: 'trading_locked',
+            message: t`先解开顶栏的交易锁`,
+            ...(value.outcome ? { outcome: value.outcome } : {}),
+          }
         return value?.ok === false ? value : { ok: false, message: t`引擎没有说原因`, unanswered: true }
       } catch (error) {
         // 和服务断了：发没发到引擎不知道。

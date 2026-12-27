@@ -75,6 +75,7 @@ describe('改止损、止盈价', () => {
     fake.planRefusal = 'OKX 51280: trigger price is wrong'
     expect(await bridge.setPlanLevels(ID, { stop: '69000', confirmed: false })).toEqual({
       ok: false,
+      outcome: 'refused',
       message: 'OKX 51280: trigger price is wrong',
     })
     expect(levels()?.stop).toBe('68000')
@@ -121,5 +122,16 @@ describe('改止损、止盈价', () => {
     await until(() => sent().length === 1)
     fake.send({ v: 2, type: 'ack', cmd: 'instance.set_plan_levels', id: ID, ok: false, loosens, message: '要确认' })
     expect(await answer).toEqual({ ok: false, message: '要确认', loosens })
+  })
+
+  it.each(['partial', 'unsaved', 'unconfirmed', 'later-value', ''])('outcome %j：原样带回', async (outcome) => {
+    const { bridge } = await setup()
+    fake.planRefusal = 'why'
+    fake.planOutcome = outcome
+    expect(await bridge.setPlanLevels(ID, { stop: '69000', confirmed: false })).toEqual({
+      ok: false,
+      message: 'why',
+      ...(outcome ? { outcome } : {}),
+    })
   })
 })
