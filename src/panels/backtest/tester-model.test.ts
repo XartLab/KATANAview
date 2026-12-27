@@ -69,7 +69,7 @@ it('等本金抵消的尾差不产生夏普，换顺序也一样', () => {
   expect(compareStrategies(runs.reverse(), 2)?.combined.sharpe).toBeNull()
 })
 it('盘中有起伏、日终合计不变，也不产生夏普', () => {
-  const start = Date.UTC(2026, 9, 1)
+  const start = Date.UTC(2026, 9, 1) - 8 * 3_600_000
   const runs = [
     [2, 1],
     [0, 8],
