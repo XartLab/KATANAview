@@ -5,11 +5,11 @@ import { expect, it } from 'vite-plus/test'
 
 const wasm = readFileSync(new URL('../../../packages/pine-wasm/wasm/pine.wasm', import.meta.url))
 
-async function trades(body: string, prices: number[]) {
+async function trades(body: string, prices: number[], settings = '', tick = 0.01) {
   const pine = await loadPine(wasm)
-  const source = `//@version=6\nstrategy("stop")\n${body}\n`
+  const source = `//@version=6\nstrategy("stop"${settings ? `, ${settings}` : ''})\n${body}\n`
   const bars = prices.map((p, i): PineBar => [1.7e12 + i * 60_000, p, p + 0.5, p - 0.5, p, 10])
-  const run = pine.run({ source, bars, intervalMs: 60_000, ticker: 'T', tick: 0.01 })
+  const run = pine.run({ source, bars, intervalMs: 60_000, ticker: 'T', tick })
   if (!run.ok || !run.strategy) throw new Error(JSON.stringify(run))
   return run.strategy.trades
 }
@@ -96,3 +96,172 @@ if bar_index == 1
     expect(result[0]).toMatchObject({ exit_bar: 2, exit_price: next, exit_id: 'X' })
   })
 }
+
+for (const [side, stop, limit] of [
+  ['long', 10.54, 9.46],
+  ['short', 9.46, 10.54],
+] as const) {
+  for (const [kind, price] of [
+    ['stop', stop],
+    ['limit', limit],
+  ] as const) {
+    it(`${side} 入场 ${kind} 先收至 0.1 再判断触价`, async () => {
+      const result = await trades(
+        `if bar_index == 0\n    strategy.entry("E", strategy.${side}, ${kind}=${price})`,
+        [10, 10],
+        '',
+        0.1,
+      )
+      expect(result[0]).toMatchObject({ entry_bar: 1, entry_price: price > 10 ? 10.5 : 9.5 })
+    })
+    it(`${side} 出场 ${kind} 先收至 0.1 再判断触价`, async () => {
+      const trigger = kind === 'stop' ? limit : stop
+      const result = await trades(
+        `if bar_index == 0\n    strategy.entry("E", strategy.${side})\nif bar_index == 1\n    strategy.exit("X", ${kind}=${trigger})`,
+        [10, 10, 10],
+        '',
+        0.1,
+      )
+      expect(result[0]).toMatchObject({ exit_bar: 2, exit_price: trigger > 10 ? 10.5 : 9.5 })
+    })
+  }
+}
+
+const onClose = 'process_orders_on_close=true'
+for (const [side, args] of [
+  ['long', 'stop=9'],
+  ['short', 'stop=11'],
+  ['long', 'limit=11'],
+  ['short', 'limit=9'],
+  ['long', 'stop=9, limit=11'],
+]) {
+  it(`收盘撮合 ${side} ${args} 当根以 10 成交`, async () => {
+    const result = await trades(
+      `if bar_index == 0\n    strategy.entry("E", strategy.${side}, ${args})`,
+      [10, 7],
+      onClose,
+    )
+    expect(result).toMatchObject([{ entry_bar: 0, entry_price: 10 }])
+  })
+}
+
+it('收盘新挂的止损不回看前收与盘中高点', async () => {
+  const result = await trades(
+    'if bar_index == 1\n    strategy.entry("E", strategy.long, stop=10.4)',
+    [12, 10, 7],
+    onClose,
+  )
+  expect(result).toEqual([])
+})
+
+const sellLimit = `if bar_index == 0
+    strategy.entry("E", strategy.long)
+if bar_index == 1
+    strategy.exit("X", limit=11, stop=8)`
+
+it('收盘撮合按 12 卖出已满足限价 11 的持仓', async () => {
+  expect((await trades(sellLimit, [12, 12, 9], onClose))[0]).toMatchObject({ exit_bar: 1, exit_price: 12 })
+})
+
+it('默认撮合不按跳空开盘 9 卖出限价 11 的持仓', async () => {
+  expect((await trades(sellLimit, [12, 12, 9]))[0]).toMatchObject({ exit_bar: null })
+})
+
+it('无来源的部分出场持续覆盖后续加仓，每笔只平一次 50%', async () => {
+  const result = await trades(
+    `if bar_index == 0 or bar_index == 2
+    strategy.entry("E", strategy.long, qty=2)
+if bar_index == 1
+    strategy.exit("X", stop=11, qty_percent=50)`,
+    [10, 10, 13, 13, 8],
+    'pyramiding=5',
+  )
+  expect(result.map((t) => [t.entry_bar, t.quantity, t.exit_price])).toEqual([
+    [1, 1, 13],
+    [3, 1, 8],
+    [1, 1, null],
+    [3, 1, null],
+  ])
+})
+
+for (const [label, from] of [
+  ['指定', 'from_entry="E", '],
+  ['省略', ''],
+  ['空串', 'from_entry="", '],
+] as const) {
+  it(`${label} from_entry 时同名后续加仓的出场范围`, async () => {
+    const result = await trades(
+      `if bar_index == 0
+    strategy.entry("E", strategy.long, qty=4)
+if bar_index == 1
+    strategy.exit("X", ${from}stop=9, qty_percent=50)
+if bar_index == 2
+    strategy.entry("E", strategy.long, qty=10)`,
+      [10, 10, 10, 10, 8, 8],
+      'pyramiding=5',
+    )
+    expect(result.filter((t) => t.exit_id === 'X').map((t) => [t.entry_bar, t.quantity])).toEqual(
+      label === '指定'
+        ? [[1, 2]]
+        : [
+            [1, 2],
+            [3, 5],
+          ],
+    )
+  })
+}
+
+it('反手平仓后原来的通用止损不再保护新仓', async () => {
+  const result = await trades(
+    `if bar_index == 0
+    strategy.entry("E", strategy.long)
+if bar_index == 1
+    strategy.exit("X", stop=9)
+if bar_index == 2
+    strategy.entry("S", strategy.short)`,
+    [10, 10, 10, 10],
+  )
+  expect(result).toMatchObject([{ exit_id: 'S' }, { long: false, exit_bar: null }])
+})
+
+it('相对止盈先计算触发价再对齐 0.1', async () => {
+  const result = await trades(
+    `if bar_index == 0
+    strategy.entry("E", strategy.long)
+    strategy.exit("X", profit=5.4)`,
+    [10, 10],
+    '',
+    0.1,
+  )
+  expect(result[0]).toMatchObject({ exit_bar: 1, exit_price: 10.5 })
+})
+
+it('同批平仓再开仓后不沿用原通用出场单', async () => {
+  const result = await trades(
+    `if bar_index == 0
+    strategy.entry("E", strategy.long)
+if bar_index == 1
+    strategy.exit("X", stop=9)
+if bar_index == 2
+    strategy.close_all()
+    strategy.entry("N", strategy.long)`,
+    [10, 10, 10, 10, 8],
+  )
+  expect(result[1]).toMatchObject({ entry_bar: 3, exit_bar: null })
+})
+
+it('指定来源的出场也保护调用时已经挂出但尚未成交的同名入场', async () => {
+  const result = await trades(
+    `if bar_index == 0
+    strategy.entry("E", strategy.long, qty=2)
+if bar_index == 1
+    strategy.entry("E", strategy.long, qty=4, limit=8)
+    strategy.exit("X", "E", stop=9, qty_percent=50)`,
+    [10, 10, 9, 8],
+    'pyramiding=5',
+  )
+  expect(result.filter((t) => t.exit_id === 'X').map((t) => [t.entry_bar, t.quantity])).toEqual([
+    [1, 1],
+    [3, 2],
+  ])
+})

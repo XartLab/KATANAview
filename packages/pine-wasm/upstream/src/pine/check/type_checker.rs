@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::builtin_types::{self, value_type_name};
 use super::callables::{Callables, Given, NoFit, Resolution};
-use super::types::{Ty, TyId, Types};
+use super::types::{Ty, TyId, Types, qualifier_fits};
+use crate::pine::builtins::ta::call::MACD_PARAMS;
 use crate::pine::compiler::registry;
 use crate::pine::syntax::ast::{
     Argument, AssignmentOperator, BinaryOperator, DeclarationMode, Expression, FunctionKind,
@@ -801,6 +802,22 @@ impl TypeChecker {
         }
         if name == "alert" || name == "alertcondition" {
             self.check_alert_message(name, arguments, &values, range);
+        }
+        if name == "ta.macd" {
+            for (index, (arg, &value)) in arguments.iter().zip(&values).enumerate() {
+                let label = arg.name.as_deref().or_else(|| MACD_PARAMS.get(index).copied());
+                if let Some(param) = label.filter(|name| MACD_PARAMS[1..].contains(name))
+                    && (!qualifier_fits(Some(Qualifier::Simple), value.qualifier())
+                        || !fits(value, ValueType::Int))
+                {
+                    let qualifier = value.qualifier().map(describe_qualifier).unwrap_or("");
+                    self.error(
+                        "PINE3031",
+                        format!("Cannot call 'ta.macd' with '{param}' of type '{qualifier} {}'. Expected 'simple int'.", describe(value)),
+                        arg.value.range(),
+                    );
+                }
+            }
         }
         let mut qualifier = Some(Qualifier::Constant);
         for value in &values {

@@ -45,6 +45,8 @@ pub fn parameters(name: &str) -> Option<&'static [&'static str]> {
     })
 }
 
+pub(crate) const MACD_PARAMS: [&str; 4] = ["source", "fastlen", "slowlen", "siglen"];
+
 /// Match all TA arguments to their Pine parameter slots. A named argument never fills
 /// an unrelated positional slot, even when optional parameters have been skipped.
 pub(crate) fn operands<'a>(
@@ -59,8 +61,11 @@ pub(crate) fn operands<'a>(
                 None if i < parameters.len() => i,
                 None => return None,
                 Some(name) => {
-                    // Earlier scripts named the stochastic range inputs high and low.
+                    // Pine uses both spellings for the input series, but only the
+                    // stochastic oscillator calls the high and low peak and valley.
                     let name = match (parameters, name) {
+                        (["source", ..], "series") => "source",
+                        (["series", ..], "source") => "series",
                         (["source", "peak", "valley", "length"], "high") => "peak",
                         (["source", "peak", "valley", "length"], "low") => "valley",
                         _ => name,

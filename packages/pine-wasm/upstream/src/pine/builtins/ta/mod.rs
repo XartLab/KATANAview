@@ -26,6 +26,8 @@ pub struct State {
     /// `ta.sar` state: `[sar, extreme point, acceleration, 1 when the SAR is below price]`.
     pub sar: Option<[f64; 4]>,
     macd: [SeededEma; 3],
+    /// User-defined functions can forward lengths whose qualifiers are unknown at compile time.
+    pub(crate) macd_lengths: Option<[i64; 3]>,
     supertrend: Supertrend,
     /// Series a function derives from its inputs, with their own moving averages (`ta.kc`, `ta.tsi`).
     pub derived: Vec<extra::Derived>,

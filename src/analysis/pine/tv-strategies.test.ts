@@ -224,6 +224,21 @@ describe('TradingView 内置策略：手算第一笔', () => {
     })
   })
 
+  for (const [side, initial, close, extreme, target] of [
+    ['long', 15.1, 15.6, 16.1, 16.2],
+    ['short', 17.1, 16.6, 16.2, 16.1],
+  ] as const) {
+    it(`动量 ${side}：恰好突破 0.1 一跳就成交`, () => {
+      const bars: Bar[] = Array<Bar>(3).fill([initial, initial, initial, initial])
+      for (const end of [extreme, target]) bars.push([close, Math.max(close, end), Math.min(close, end), close])
+      expect(run('tv-momentum', bars, { length: 2 }, 0.1).result.trades[0]).toMatchObject({
+        side,
+        entryBar: 4,
+        entryPrice: target,
+      })
+    })
+  }
+
   it('动量：未突破挂价且条件消失就撤单，之后越价也不成交', () => {
     const bars = fromCloses([10, 10, 10, 12, 11.9, 14])
     bars[4]![1] = 12.5

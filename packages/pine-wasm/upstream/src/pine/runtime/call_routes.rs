@@ -36,7 +36,7 @@ impl Session {
             Route::Collection => self.collection_call(name, arguments, range, context),
             Route::Math => self.math_call(name, arguments, context).map(Some),
             Route::Strings => self.strings_call(name, arguments, range, context).map(Some),
-            Route::TaTable => self.ta_table_call(name, arguments, site, context).map(Some),
+            Route::TaTable => self.ta_table_call(name, arguments, site, range, context).map(Some),
             Route::TaExtra => self.extra_ta_call(name, arguments, site, range, context),
             Route::TaInline => self
                 .inline_call(name, arguments, site, range, context)
@@ -101,6 +101,7 @@ impl Session {
         name: &str,
         arguments: &[Argument],
         site: usize,
+        range: SourceRange,
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
         let default_source = match name {
@@ -110,18 +111,21 @@ impl Session {
         };
         let key = self.site_key(site, context);
         if name == "ta.macd" {
-            let [source, fast, slow, signal] = self.ta_args(
-                arguments,
-                ["source", "fastlen", "slowlen", "siglen"],
-                context,
-            )?;
-            return Ok(ta::evaluate_macd(
-                &source,
-                fast.int_value().unwrap_or(0),
-                slow.int_value().unwrap_or(0),
-                signal.int_value().unwrap_or(0),
-                self.working.ta_states.entry(key).or_default(),
-            ));
+            let [source, fast, slow, signal] = self.ta_args(arguments, ta::call::MACD_PARAMS, context)?;
+            let lengths = [fast, slow, signal].map(|v| v.int_value().unwrap_or(0));
+            let state = self.working.ta_states.entry(key).or_default();
+            let initial = state.macd_lengths.get_or_insert(lengths);
+            if let Some(index) = initial.iter().zip(lengths).position(|(&a, b)| a != b) {
+                let param = ta::call::MACD_PARAMS[index + 1];
+                return Err(Diagnostic::error(
+                    "PINE4030",
+                    DiagnosticCategory::Runtime,
+                    format!("Cannot change '{param}' in 'ta.macd' between bars. Expected 'simple int'."),
+                    range,
+                ));
+            }
+            let [fast, slow, signal] = lengths;
+            return Ok(ta::evaluate_macd(&source, fast, slow, signal, state));
         }
         let [source, second] = if let Some(field) = default_source
             && arguments.len() == 1

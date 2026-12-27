@@ -2,8 +2,8 @@ project: app
 kind: Fixed
 body: >-
   **Pine backtests can now fill previously missed stops in user scripts.**
-  If the price has reached the stop when the order is placed, a stop entry or an existing position's stop exit fills at the next open even after a gap back across the trigger. A stop-limit entry still respects the limit.
-  The broker processes all stop-limit activations at the open and applies partial exits once per matching entry.
-  Pine binds named ta.* arguments by name. MACD updates incrementally, respects all three lengths and skips missing samples. Supertrend reports direction 1 during warm-up and can again be plotted directly.
-  Switching strategies preserves custom scripts and parameter overrides. Greedy uses the average entry price for exits. Momentum places and cancels breakout stops.
+  The broker rounds stop and limit levels to the nearest tick before testing them. Stops already triggered at submission fill at the next open by default, even after a gap back across the trigger. A stop-limit entry still respects the limit.
+  With process_orders_on_close enabled, eligible price orders can fill at the closing price. Exits without an entry ID cover later additions until the position closes. Partial exits apply once per matching entry.
+  Pine accepts named ta.* arguments, including ta.cmo(series=…). MACD updates incrementally, skips missing samples and rejects lengths that vary by bar. Supertrend reports direction 1 during warm-up and can again be plotted directly.
+  Switching strategies preserves custom scripts and parameter overrides in both the current and previous versions. Greedy uses the average entry price for exits. Momentum places and cancels breakout stops.
 time: 2026-12-27T15:01:00Z

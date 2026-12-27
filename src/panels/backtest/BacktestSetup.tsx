@@ -22,7 +22,7 @@ import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { StrategyRun } from '../kit/order/strategy-runs'
-import type { PanelAction, PanelContext, PanelInstance } from '../kit/types'
+import type { LayerVersion, PanelAction, PanelContext, PanelInstance } from '../kit/types'
 import { engineBar, isTsmomSymbol, TSMOM, tsmomScript } from './tsmom'
 
 const strategies = [...EXAMPLE_SCRIPTS, ...PINE_STRATEGY_EXAMPLES].filter((item) => exampleReportName(item.id))
@@ -85,20 +85,18 @@ export function BacktestSetup({
       onRun(`${chart.id}:${layer.id}`)
       return
     }
-    // 参数是用户的覆盖值。图层重置后 params 为空，才和内置原样一致。
+    // 换同类脚本会覆盖 before，跨类则会删除整层。两份都必须是原样示例。
     const target =
       replace && replace.chartId === chart.id
         ? chart.config.layers.find((item) => item.id === replace.layerId)
         : undefined
-    const replaced =
-      target &&
-      !Object.keys(target.params ?? {}).length &&
-      (strategies.some((item) => (item.ref ?? SCRIPT_REF) === target.ref && item.script === target.script) ||
-        (target.ref === SCRIPT_REF &&
+    const pristine = (version: LayerVersion) =>
+      !Object.keys(version.params ?? {}).length &&
+      (strategies.some((item) => (item.ref ?? SCRIPT_REF) === target?.ref && item.script === version.script) ||
+        (target?.ref === SCRIPT_REF &&
           resolved.state === 'ready' &&
-          target.script === tsmomScript(Number(TSMOM.params.capital), resolved.instrument)))
-        ? target
-        : undefined
+          version.script === tsmomScript(Number(TSMOM.params.capital), resolved.instrument)))
+    const replaced = target && pristine(target) && (!target.before || pristine(target.before)) ? target : undefined
     if (replaced?.ref === ref) {
       if (apply({ type: 'layer', id: replaced.id, script: source, params: {} }).ok) onRun(`${chart.id}:${replaced.id}`)
       return
