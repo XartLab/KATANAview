@@ -2275,6 +2275,14 @@ msgstr "Stopped — triggered"
 msgid "已停止 — 手动"
 msgstr "Stopped — manual"
 
+#: src/panels/run-center/instance-alerts.ts
+msgid "已停止，仓位还在"
+msgstr "Stopped, position still open"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "已停止，引擎报本实例名下还有仓位：{what}"
+msgstr "Stopped, but the engine still reports positions held by this instance: {what}"
+
 #: src/panels/run-center/PushChannelPicker.tsx
 msgid "已停用，不会发"
 msgstr "disabled, will not send"

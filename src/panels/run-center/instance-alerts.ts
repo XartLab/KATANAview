@@ -31,6 +31,13 @@ export function instanceAlerts(
   if (silentFor !== null) add('silent', t`没回音：在等 ${silentFor}`)
   const unknown = unknownStateNote(instance)
   if (unknown) add('unknown', t`不认识引擎报的「${instance.stateRaw ?? '—'}」，按不能开仓处理`, unknown)
+  // 停了但引擎自己记的仓还在（不够一张单的零头、或直接点了停止）：停下不等于平完。
+  if (instance.state === 'stopped' && instance.ownPositions?.length) {
+    const what = instance.ownPositions
+      .map((p) => `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${p.quantity}`)
+      .join(t`；`)
+    add('left', t`已停止，仓位还在`, t`已停止，引擎报本实例名下还有仓位：${what}`)
+  }
   if (instance.note) add('note', instance.note)
   if (instance.unconfirmedPositions) {
     const what = instance.unconfirmedPositions

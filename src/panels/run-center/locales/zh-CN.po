@@ -2275,6 +2275,14 @@ msgstr "已停止 — 已触发"
 msgid "已停止 — 手动"
 msgstr "已停止 — 手动"
 
+#: src/panels/run-center/instance-alerts.ts
+msgid "已停止，仓位还在"
+msgstr "已停止，仓位还在"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "已停止，引擎报本实例名下还有仓位：{what}"
+msgstr "已停止，引擎报本实例名下还有仓位：{what}"
+
 #: src/panels/run-center/PushChannelPicker.tsx
 msgid "已停用，不会发"
 msgstr "已停用，不会发"
