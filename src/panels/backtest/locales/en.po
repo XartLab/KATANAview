@@ -1707,7 +1707,7 @@ msgstr "The local service stopped or failed ({0}). These are only the combinatio
 #: src/panels/backtest/BacktestSetup.tsx
 #: src/panels/backtest/KeptCompare.tsx
 msgid "本金"
-msgstr "Capital"
+msgstr ""
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
