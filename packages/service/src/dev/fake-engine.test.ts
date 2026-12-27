@@ -241,7 +241,7 @@ describe('假引擎的平仓并停止（k-atana#3764）', () => {
         if (frame.type !== 'snapshot') return
         frames.push(frame)
         const now = frame.instances[0]!
-        if (now.note?.startsWith('60 秒') || now.state === 'stopped') resolve()
+        if (now.note?.includes('没平完') || now.state === 'stopped') resolve()
       }),
     )
     await new Promise((resolve) => socket.once('open', resolve))
@@ -258,12 +258,12 @@ describe('假引擎的平仓并停止（k-atana#3764）', () => {
     expect(frames.at(-1)!.positions).toEqual([manual])
   })
 
-  it('没平完：留在只停开仓，note 写还剩多少', async () => {
+  it('没平完：留在只停开仓，note 照引擎写还剩哪些', async () => {
     const { frames } = await run('unfinished')
     expect(frames.at(-1)!.instances[0]).toMatchObject({
       state: 'entries_stopped',
       own_positions: [{ ...own[0], quantity: '0.01' }],
-      note: '60 秒没平完，还剩 BTC-USDT-SWAP.OKX 0.01，实例没停，止损保留',
+      note: expect.stringContaining('60 秒内没平完 (剩 BTC-USDT-SWAP.OKX): 没有停实例, 只停开仓'),
     })
   })
 

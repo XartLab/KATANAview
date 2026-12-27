@@ -409,6 +409,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
     const name = String(command.type).slice('instance.'.length)
+    // 照 k-atana：平仓途中对这个实例的别的指令一律不接。
+    if (closing.has(id)) return { ok: false, message: `实例 ${id} 正在平仓, 等它停下再操作` }
     if (name === 'adopt_position' || name === 'leave_position') {
       // 照 k-atana own_position.answer_position：带来的要和场上待认领的逐条一致。
       const current = instance.unclaimed ?? []
@@ -479,14 +481,19 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       return { ok: true }
     }
     instance.state = next
-    if (name === 'close_stop') instance.note = '正在平仓, 平完并撤掉挂单后停止'
+    if (name === 'close_stop') {
+      closing.add(id)
+      instance.note = '正在平仓, 平完并撤掉挂单后停止'
+    }
     record(command.type as string, id, command.reason, { before: { state: from }, after: { state: next } })
     return { ok: true }
   }
+  const closing = new Set<string>()
   /** 受理过的「平仓并停止」出结果：改实例、拿掉平掉的仓，补推一帧。 */
   const closeOut = (id: string) => {
+    closing.delete(id)
     const instance = fake.instances.find((item) => item.id === id)
-    // 中间被停止过就不再动
+    // 中间整台停过、帧里换过实例的就不再动
     if (!instance || instance.state !== 'entries_stopped' || !lastFrame) return
     const outcome = fake.closeOutcome[id] ?? 'closed'
     if (outcome === 'closed') {
@@ -506,8 +513,17 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         ...item,
         quantity: String(Number(item.quantity) / 2),
       }))
-      const left = instance.own_positions.map((item) => `${item.instrument_id} ${item.quantity}`).join('、')
-      instance.note = `60 秒没平完，还剩 ${left}，实例没停，止损保留`
+      // 照 k-atana snapshot._finish_closing：同一句话进 note 和这个实例的策略 errors。
+      const left = instance.own_positions.map((item) => item.instrument_id).join(', ')
+      const reason = `实例 ${id} 60 秒内没平完 (剩 ${left}): 没有停实例, 只停开仓, 止损保留; 处理后再点一次「平仓并停止」`
+      instance.note = reason
+      const strategies = (lastFrame.strategies ?? []) as { strategy_id: string; errors: string[] }[]
+      lastFrame = {
+        ...lastFrame,
+        strategies: strategies.map((row) =>
+          row.strategy_id === id ? { ...row, errors: [...row.errors, reason] } : row,
+        ),
+      }
     }
     emit(lastFrame)
   }
