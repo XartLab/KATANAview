@@ -61,7 +61,8 @@ function RunsDialog({ store, onClose }: { store: EngineStore; onClose: () => voi
       onOpenChange={onClose}
       title={t`回测记录`}
       description={t`看引擎存下的回测结果`}
-      width={840}
+      // 参数扫描逐组十几列，给宽一些；还放不下就横着滚
+      width={grid ? 1160 : 840}
       footer={
         <>
           {run !== undefined && <Button onClick={() => setRun(undefined)}>{t`返回列表`}</Button>}

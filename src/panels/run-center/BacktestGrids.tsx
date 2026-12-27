@@ -114,65 +114,67 @@ export function GridDetail({ doc }: { doc: Obj }) {
           <Trans>历史回测结果。参数按样本内挑，样本外合计只用来检验。</Trans>
         )}
       </p>
-      <table className="kc-run-runs" aria-label={t`逐组结果`}>
-        <thead>
-          <tr>
-            <th>{t`参数`}</th>
-            <th>{t`品种`}</th>
-            <th>{t`周期`}</th>
-            <th>{t`末日`}</th>
-            <th>{t`总收益`}</th>
-            <th>{t`年化`}</th>
-            <th>{t`换手`}</th>
-            <th>{t`手续费+滑点`}</th>
-            <th>{t`资金费（正数是收到）`}</th>
-            {hasCapital && <th>{t`起始本金`}</th>}
-            <th>{t`最大回撤`}</th>
-            <th>{t`夏普`}</th>
-            <th>{t`成交笔数`}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {trials.map((trial) => {
-            // 每组自己的品种、周期和末日（k-atana#4085）；之前存下的网格没有
-            const feed = (
-              <>
-                <td>{text(trial.symbol)}</td>
-                <td>{text(trial.interval)}</td>
-                <td>{text(trial.to)}</td>
-              </>
-            )
-            if (trial.status === 'error') {
-              const why = text(trial.error)
+      <div className="kc-run-runs-scroll">
+        <table className="kc-run-runs" aria-label={t`逐组结果`}>
+          <thead>
+            <tr>
+              <th>{t`参数`}</th>
+              <th>{t`品种`}</th>
+              <th>{t`周期`}</th>
+              <th>{t`末日`}</th>
+              <th>{t`总收益`}</th>
+              <th>{t`年化`}</th>
+              <th>{t`换手`}</th>
+              <th>{t`手续费+滑点`}</th>
+              <th>{t`资金费（正数是收到）`}</th>
+              {hasCapital && <th>{t`起始本金`}</th>}
+              <th>{t`最大回撤`}</th>
+              <th>{t`夏普`}</th>
+              <th>{t`成交笔数`}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trials.map((trial) => {
+              // 每组自己的品种、周期和末日（k-atana#4085）；之前存下的网格没有
+              const feed = (
+                <>
+                  <td>{text(trial.symbol)}</td>
+                  <td>{text(trial.interval)}</td>
+                  <td>{text(trial.to)}</td>
+                </>
+              )
+              if (trial.status === 'error') {
+                const why = text(trial.error)
+                return (
+                  <tr key={text(trial.trial_id)} data-errors>
+                    <td>{paramsText(trial.params)}</td>
+                    {feed}
+                    <td className="kc-run-runs-bad kc-run-runs-why" colSpan={columns - 4}>
+                      <Trans>跑失败：{why}</Trans>
+                    </td>
+                  </tr>
+                )
+              }
+              const metrics = obj(trial.metrics)
               return (
-                <tr key={text(trial.trial_id)} data-errors>
+                <tr key={text(trial.trial_id)}>
                   <td>{paramsText(trial.params)}</td>
                   {feed}
-                  <td className="kc-run-runs-bad kc-run-runs-why" colSpan={columns - 4}>
-                    <Trans>跑失败：{why}</Trans>
-                  </td>
+                  <td>{percent(metrics.total_return)}</td>
+                  <td>{percent(metrics.cagr)}</td>
+                  <td>{times(metrics.turnover)}</td>
+                  <td>{percent(metrics.fees_and_slippage)}</td>
+                  <td>{funding(trial)}</td>
+                  {hasCapital && <td>{text(trial.capital)}</td>}
+                  <td>{percent(metrics.max_drawdown)}</td>
+                  <td>{ratio(metrics.sharpe)}</td>
+                  <td>{text(metrics.trades)}</td>
                 </tr>
               )
-            }
-            const metrics = obj(trial.metrics)
-            return (
-              <tr key={text(trial.trial_id)}>
-                <td>{paramsText(trial.params)}</td>
-                {feed}
-                <td>{percent(metrics.total_return)}</td>
-                <td>{percent(metrics.cagr)}</td>
-                <td>{times(metrics.turnover)}</td>
-                <td>{percent(metrics.fees_and_slippage)}</td>
-                <td>{funding(trial)}</td>
-                {hasCapital && <td>{text(trial.capital)}</td>}
-                <td>{percent(metrics.max_drawdown)}</td>
-                <td>{ratio(metrics.sharpe)}</td>
-                <td>{text(metrics.trades)}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+            })}
+          </tbody>
+        </table>
+      </div>
       {walk !== null && <WalkForward report={walk} times={times} />}
     </>
   )
