@@ -509,53 +509,70 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
   const UP = DEFAULT_OPTIONS.colors.up
   const DOWN = DEFAULT_OPTIONS.colors.down
 
-  it('日线：涨停一字涨色、跌停一字跌色，跟这一根自带的参考昨收比；蜡烛与现价标签是同一个颜色', () => {
-    for (const [at, color] of [
-      [105, UP],
-      [95, DOWN],
-    ] as const) {
-      const { calls, view } = draw([normal(0, 100), bar(DAY, at, { referenceClose: 100 })], { intervalMs: DAY })
-      expect(bodyOf(calls, view, 1)?.fill).toBe(color)
-      expect(labelFill(calls)).toBe(color)
-    }
+  /** 上一根（日线）或上一个交易日最后一根（分钟线）收 prev，下一根（今天）一字 at：实体与现价标签的颜色。 */
+  const colorOf = (prev: number, at: number, patch: DeepPartial<ChartOptions> = { intervalMs: DAY }) => {
+    const intraday = patch.intervalMs === MIN
+    const { calls, view } = draw([normal(intraday ? DAY - MIN : 0, prev), bar(intraday ? DAY + MIN : DAY, at)], patch)
+    const body = bodyOf(calls, view, 1)?.fill
+    expect(labelFill(calls), `${prev}→${at} 现价标签跟实体同色`).toBe(body)
+    return body
+  }
+
+  it('日线：昨收 10，一字 11 是涨停涨色、9 是跌停跌色；蜡烛与现价标签同色', () => {
+    expect(colorOf(10, 11)).toBe(UP)
+    expect(colorOf(10, 9)).toBe(DOWN)
   })
 
   it('分钟线：昨收 10，今天连续两根分钟线都是 9，两根都跌色，现价标签也是（不跟上一根分钟比）', () => {
-    const series = [
-      normal(DAY - MIN, 10),
-      bar(DAY + MIN, 9, { referenceClose: 10 }),
-      bar(DAY + 2 * MIN, 9, { referenceClose: 10 }),
-    ]
+    const series = [normal(DAY - MIN, 10), bar(DAY + MIN, 9), bar(DAY + 2 * MIN, 9)]
     const { calls, view } = draw(series, { intervalMs: MIN })
     expect(bodyOf(calls, view, 1)?.fill).toBe(DOWN)
     expect(bodyOf(calls, view, 2)?.fill).toBe(DOWN)
     expect(labelFill(calls)).toBe(DOWN)
+    expect(colorOf(10, 11, { intervalMs: MIN })).toBe(UP)
   })
 
-  it('除权日：前收 20 每股送 1 股，数据给了参考价 10，一字涨停 11 画涨色；不给参考价时按前一根 20 算是跌', () => {
-    const withReference = draw([normal(0, 20), bar(DAY, 11, { referenceClose: 10 })], { intervalMs: DAY })
-    expect(bodyOf(withReference.calls, withReference.view, 1)?.fill).toBe(UP)
-    expect(labelFill(withReference.calls)).toBe(UP)
+  it('除权日：前收 20 每股送 1 股、参考价 10、一字 11：不在 20 的涨跌停价上，中性色，绝不画成跌（日线、分钟线都是）', () => {
+    expect(colorOf(20, 11)).toBe(NEUTRAL)
+    expect(colorOf(20, 11, { intervalMs: MIN })).toBe(NEUTRAL)
   })
 
-  it('日线、分钟线没带参考昨收（因子还没取到、取失败、被限流）：中性色，不退回去跟原始的上一根比', () => {
-    // 前一根收 20、今天一字 11：除权日其实是涨停，按上一根比会画成跌色。
-    for (const patch of [{ intervalMs: DAY }, { intervalMs: MIN }]) {
-      const { calls, view } = draw([normal(DAY - MIN, 20), bar(DAY + MIN, 11)], patch)
-      expect(bodyOf(calls, view, 1)?.fill, JSON.stringify(patch)).toBe(NEUTRAL)
-      expect(labelFill(calls), JSON.stringify(patch)).toBe(NEUTRAL)
-    }
+  it('各档涨跌幅：ST 5%、创业板与科创板 20%、北交所 30%，四舍五入到分', () => {
+    expect(colorOf(10, 10.5)).toBe(UP)
+    expect(colorOf(10, 9.5)).toBe(DOWN)
+    expect(colorOf(10, 12)).toBe(UP)
+    expect(colorOf(10, 8)).toBe(DOWN)
+    expect(colorOf(10, 13)).toBe(UP)
+    expect(colorOf(10, 7)).toBe(DOWN)
+    // 10.36 的 10% 是 11.396，到分是 11.40；
+    expect(colorOf(10.36, 11.4)).toBe(UP)
+    expect(colorOf(10.36, 9.32)).toBe(DOWN)
   })
 
-  it('周线、月线：跟上一根的收盘比', () => {
-    const { calls, view } = draw([normal(0, 100), bar(WEEK, 95)], { intervalMs: WEEK })
-    expect(bodyOf(calls, view, 1)?.fill).toBe(DOWN)
+  it('一字但没到板（普通的一字价）：中性色', () => {
+    expect(colorOf(10, 10.3)).toBe(NEUTRAL)
+    expect(colorOf(10, 10)).toBe(NEUTRAL)
+    expect(colorOf(10, 11.5)).toBe(NEUTRAL)
+  })
+
+  it('容差：不复权差 1 分算到板、差 2 分不算；前后复权（limitTolerance 0.02）差 2 分也算', () => {
+    expect(colorOf(10, 11.01)).toBe(UP)
+    expect(colorOf(10, 11.02)).toBe(NEUTRAL)
+    expect(colorOf(10, 11.02, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(UP)
+    expect(colorOf(10, 8.98, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(DOWN)
+    expect(colorOf(10, 11.03, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(NEUTRAL)
+  })
+
+  it('周线、月线：不判涨跌停，收盘跟上一根的收盘比（涨色、跌色、相等中性）', () => {
+    expect(colorOf(10, 10.3, { intervalMs: WEEK })).toBe(UP)
+    expect(colorOf(10, 9.7, { intervalMs: WEEK })).toBe(DOWN)
+    expect(colorOf(10, 10, { intervalMs: WEEK })).toBe(NEUTRAL)
     const month = draw([normal(0, 100), bar(31 * DAY, 105)], { intervalMs: null, dayBars: true })
     expect(bodyOf(month.calls, month.view, 1)?.fill).toBe(UP)
   })
 
-  it('拿不到参考价（第一根日线、第一个交易日的分钟线）：中性色，不猜涨跌；现价标签同色', () => {
-    for (const patch of [{ intervalMs: DAY }, { intervalMs: MIN }]) {
+  it('没有上一根收盘（新股首日、第一根）：中性色，不猜涨跌；现价标签同色', () => {
+    for (const patch of [{ intervalMs: DAY }, { intervalMs: MIN }, { intervalMs: WEEK }]) {
       const { calls, view } = draw([bar(DAY, 9)], patch)
       expect(bodyOf(calls, view, 0)?.fill, JSON.stringify(patch)).toBe(NEUTRAL)
       expect(labelFill(calls), JSON.stringify(patch)).toBe(NEUTRAL)
@@ -568,11 +585,7 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
         [95, DOWN],
         [105, UP],
       ] as const) {
-        const { calls, view } = draw(
-          [normal(0, 100), bar(DAY, at, { referenceClose: 100 })],
-          { intervalMs: DAY },
-          spacing,
-        )
+        const { calls, view } = draw([normal(0, 100), bar(DAY, at)], { intervalMs: DAY }, spacing)
         const body = bodyOf(calls, view, 1)
         expect(body?.fill, `${spacing} ${at}`).toBe(
           color === UP ? DEFAULT_OPTIONS.colors.upWick : DEFAULT_OPTIONS.colors.downWick,
@@ -605,18 +618,13 @@ describe('一字板（开高低收同价，A 股涨停、跌停封死）', () =>
       [1, 3],
       [2, 6],
     ] as const) {
-      const { calls, view } = draw(
-        [normal(0, 100), bar(DAY, 105, { referenceClose: 100 })],
-        { intervalMs: DAY },
-        8,
-        dpr,
-      )
+      const { calls, view } = draw([normal(0, 100), bar(DAY, 105)], { intervalMs: DAY }, 8, dpr)
       expect(bodyOf(calls, view, 1)?.args[3]).toBe(height)
     }
   })
 
   it('最后一根正好在现价线上：现价线先画、K 线后画，并且线在一字左右断开', () => {
-    const { calls, view } = draw([normal(0, 100), bar(DAY, 105, { referenceClose: 100 })], { intervalMs: DAY })
+    const { calls, view } = draw([normal(0, 100), bar(DAY, 105)], { intervalMs: DAY })
     const y = Math.round(view.price.yOf(105)) + 0.5
     const segments = calls
       .map((call, index) => ({ call, index }))

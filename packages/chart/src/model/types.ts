@@ -73,11 +73,6 @@ export type Bar = {
   volume: number
   buyVolume?: number
   /**
-   * 这一根的参考昨收（交易所口径，A 股除权除息日是除权参考价），跟这一根的价同一个复权口径；数据源有就给，没有不写。
-   * 一字板按它判涨停还是跌停；没给时日线以上跟上一根收盘比、日内跟上一个交易日的收盘比。
-   */
-  referenceClose?: number
-  /**
    * 永续的衍生品维度（#1995 M5），由数据源之外的数据集按时间对到这一根上（market 包的 withDerivatives），没有的不写、不拿 0 冒充：
    * openInterest 是这一根结束时的持仓量（基础币数量）；fundingRate 是这一根结束前最近一次结算的资金费率（百分数，0.01 表示 0.01%）；
    * liqLong、liqShort 是这一根里多头被强平、空头被强平的数量（基础币，只有本机服务接入后收到的强平，更早的没有）。
@@ -632,10 +627,14 @@ export type ChartOptions = {
    */
   candleDirection: 'openClose' | 'prevClose'
   /**
-   * A 股一字板（开高低收同价）按参考昨收判涨跌：日线跟该日参考昨收（Bar.referenceClose，没给跟上一根），分钟线跟上一个交易日的收盘，
-   * 周线月线跟上一根；拿不到参考价画中性色（colors.prevClose），不猜。默认 false：别的市场照 candleDirection 原来的规则。
+   * A 股一字板（开高低收同价）按本地规则判涨跌，不联网、不等数据：日线拿上一根收盘 P、分钟线拿上一个交易日最后一根收盘 P，
+   * 收盘等于 P 的涨停价（5%、10%、20%、30% 任一档，四舍五入到分，容差 limitTolerance）涨色、等于跌停价跌色，其余（含没有 P）画中性色
+   * （colors.prevClose）；周线月线不判涨跌停，直接按收盘跟上一根比。除权日的一字板因此多半是中性，不会画反。
+   * 默认 false：别的市场照 candleDirection 原来的规则。
    */
   limitBoard: boolean
+  /** limitBoard 判涨跌停价的容差（价格单位）：不复权 0.01，前后复权 0.02（复权价不是整分）。 */
+  limitTolerance: number
   /**
    * 网格的线型（照 ATAS 的 Grid Style，默认实线）、主图横线的自定步长（价格单位，null 按刻度自动）、主图竖线的自定步长（K 线根数，
    * null 按时间刻度自动；照 ATAS 8.0.15「竖网格按 K 线数」）。步长画出来的横线超过 200 条就当没给（挤成一片）。
@@ -803,6 +802,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   lineOpacity: 1,
   candleDirection: 'openClose',
   limitBoard: false,
+  limitTolerance: 0.01,
   gridStyle: 'solid',
   gridStep: null,
   gridBars: null,

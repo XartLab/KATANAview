@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart/datafeed'
-import { adjustBars, exRightsRatio, factorAt, stampReference, withAdjustment, type AdjustFactor } from './adjust'
+import { adjustBars, exRightsRatio, factorAt, withAdjustment, type AdjustFactor } from './adjust'
 import { textOf, type Text } from './wire/message'
 import { dayReference } from './sim/ashare'
 import { isTradingDay } from './rules'
@@ -124,126 +124,6 @@ function rawFeed(daily: readonly Bar[]) {
   }
   return { feed, requests, subscriptions, push: (item: Bar, backfill?: boolean) => push?.(item, backfill) }
 }
-
-describe('stampReference：一字板的参考昨收（往日，由复权因子算出）', () => {
-  const halving: AdjustFactor[] = [{ time: day('2025-06-18'), factor: 2 }]
-  const at = (iso: string, close: number): Bar => ({
-    time: Date.parse(iso),
-    open: close,
-    high: close,
-    low: close,
-    close,
-    volume: 1,
-  })
-  const normal = (iso: string, close: number): Bar => ({ ...at(iso, close), high: close + 1, low: close - 1 })
-
-  it('前收 20、除权参考价 10、一字涨停 11：参考昨收是 10', () => {
-    const bars = [normal('2025-06-17T00:00:00Z', 20), at('2025-06-18T00:00:00Z', 11)]
-    expect(stampReference(bars, halving)[1].referenceClose).toBe(10)
-  })
-
-  it('没有除权的日子：参考昨收就是前一个交易日的收盘；只写一字板，别的柱原样', () => {
-    const bars = [
-      normal('2025-06-19T00:00:00Z', 10.6),
-      at('2025-06-20T00:00:00Z', 11.66),
-      normal('2025-06-23T00:00:00Z', 11),
-    ]
-    const out = stampReference(bars, halving)
-    expect(out[1].referenceClose).toBe(10.6)
-    expect(out[0]).toBe(bars[0])
-    expect(out[2]).toBe(bars[2])
-  })
-
-  it('日内：除权日每一根一字都带前一个交易日收盘 ÷ 比例；前一天不在这批里的不写', () => {
-    const bars = [normal('2025-06-17T07:00:00Z', 21), at('2025-06-18T01:31:00Z', 11), at('2025-06-18T01:32:00Z', 11)]
-    expect(stampReference(bars, halving).map((item) => item.referenceClose)).toEqual([undefined, 10.5, 10.5])
-    expect(stampReference(bars.slice(1), halving).map((item) => item.referenceClose)).toEqual([undefined, undefined])
-  })
-
-  it('已经带着参考昨收的（今天的，来自行情报价）不动；没有因子：原样', () => {
-    const quoted = { ...at('2025-06-18T00:00:00Z', 11), referenceClose: 10 }
-    expect(stampReference([normal('2025-06-17T00:00:00Z', 20), quoted], halving)[1]).toBe(quoted)
-    const bars = [normal('2025-06-17T00:00:00Z', 20), at('2025-06-18T00:00:00Z', 11)]
-    expect(stampReference(bars, [])).toEqual(bars)
-  })
-})
-
-const WEEK_PLAIN: Bar[] = [
-  { time: day('2025-06-16'), open: 20, high: 21, low: 19, close: 20.5, volume: 1 },
-  { time: day('2025-06-17'), open: 20.5, high: 22, low: 20, close: 21, volume: 1 },
-]
-
-describe('不复权的柱：参考昨收在后台补，不挡行情', () => {
-  const EX = [
-    { time: day('2025-06-17'), open: 20, high: 21, low: 19, close: 20, volume: 1 },
-    { time: day('2025-06-18'), open: 11, high: 11, low: 11, close: 11, volume: 1 },
-  ] satisfies Bar[]
-  const halving: AdjustFactor[] = [{ time: day('2025-06-18'), factor: 2 }]
-  const deferred = <T>() => {
-    let resolve!: (value: T) => void
-    let reject!: (error: unknown) => void
-    const promise = new Promise<T>((done, fail) => ((resolve = done), (reject = fail)))
-    return { promise, resolve, reject }
-  }
-  const setup = (factors: (symbol: string) => Promise<readonly AdjustFactor[]>) => {
-    const raw = rawFeed(EX)
-    const calls: string[] = []
-    const adjusted = withAdjustment(raw.feed, {
-      factors: (symbol) => (calls.push(symbol), factors(symbol)),
-    })
-    const ask = (symbol = 'X', adjust?: 'none' | 'forward') =>
-      adjusted.getBars({ symbol, interval: 'D', ...(adjust ? { adjust } : {}), limit: 10, signal: signal() })
-    return { adjusted, calls, ask }
-  }
-
-  it('因子还没到（慢 200 毫秒）：行情先出来、没有参考价（中性色）；因子到了通知重取，再取就带上', async () => {
-    const wait = deferred<readonly AdjustFactor[]>()
-    const { adjusted, calls, ask } = setup(() => wait.promise)
-    const reset = vi.fn()
-    const stop = adjusted.subscribeBars({ symbol: 'X', interval: 'D' }, () => {}, undefined, reset)
-    const first = await ask()
-    expect(first.map((item) => item.referenceClose)).toEqual([undefined, undefined])
-    expect(reset).not.toHaveBeenCalled()
-    wait.resolve(halving)
-    await vi.waitFor(() => expect(reset).toHaveBeenCalledTimes(1))
-    expect((await ask())[1].referenceClose).toBe(10)
-    expect(calls).toEqual(['X'])
-    stop()
-  })
-
-  it('断网、被限流（429）：行情照常给、没有参考价，不抛；一分钟内不再问，同一只票只问一次', async () => {
-    const { ask, calls } = setup(async () => {
-      throw new Error('HTTP 429')
-    })
-    for (let round = 0; round < 3; round++) expect((await ask())[1].referenceClose).toBeUndefined()
-    await Promise.resolve()
-    expect(calls).toEqual(['X'])
-  })
-
-  it('两只同时：一只的因子一直不回，不挡另一只', async () => {
-    const stuck = deferred<readonly AdjustFactor[]>()
-    const { ask, calls } = setup((symbol) => (symbol === 'A' ? stuck.promise : Promise.resolve(halving)))
-    expect((await ask('A')).length).toBe(2)
-    await ask('B')
-    await vi.waitFor(async () => expect((await ask('B'))[1].referenceClose).toBe(10))
-    expect(calls.filter((symbol) => symbol === 'A')).toEqual(['A'])
-  })
-
-  it('前复权取过的因子直接用：之后不复权的请求不再问', async () => {
-    const { ask, calls } = setup(async () => halving)
-    await ask('X', 'forward')
-    expect((await ask())[1].referenceClose).toBe(10)
-    expect(calls).toEqual(['X'])
-  })
-
-  it('这一批里没有一字板：不为参考价去问因子', async () => {
-    const raw = rawFeed(WEEK_PLAIN)
-    const calls: string[] = []
-    const adjusted = withAdjustment(raw.feed, { factors: async (symbol) => (calls.push(symbol), halving) })
-    await adjusted.getBars({ symbol: 'X', interval: 'D', limit: 10, signal: signal() })
-    expect(calls).toEqual([])
-  })
-})
 
 describe('withAdjustment：在数据源外面套上复权', () => {
   // 一周五根日线，周三（2025-06-18）除权，比例 2：周一、周二的不复权价是周三之后的两倍。

@@ -978,6 +978,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     symbol={instance.symbol!}
                     grid={grid}
                     replay={ready?.source.replay ?? false}
+                    adjusted={effectiveAdjust(settings, ready?.source ?? null, layers) !== 'none'}
                     studies={studies}
                     compares={compares.feeds}
                     legend={legendRoot}

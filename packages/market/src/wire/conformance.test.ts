@@ -72,10 +72,7 @@ describe('一致性：请求', () => {
     // 模拟深主板 2026-06-15 除权：那之前的前复权价都比不复权的低，之后的一样。
     const exDay = Date.UTC(2026, 5, 15)
     forward.forEach((bar, index) =>
-      bar.time < exDay
-        ? expect(bar.close).toBeLessThan(raw[index].close)
-        : // 不复权的除权日那一根另带参考昨收（referenceClose），复权的柱没有。
-          expect(bar).toEqual({ ...raw[index], referenceClose: undefined }),
+      bar.time < exDay ? expect(bar.close).toBeLessThan(raw[index].close) : expect(bar).toEqual(raw[index]),
     )
     const sent = h.transport.frames.up.filter((text) => text.includes('"bars.get"')).map((text) => JSON.parse(text))
     expect(sent.filter((frame) => frame.params.adjust === undefined)).toHaveLength(1)

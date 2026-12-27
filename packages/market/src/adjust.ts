@@ -93,14 +93,7 @@ export function convertBars(
   return bars.map((bar) => {
     const ratio = adjustRatio(factors, bar.time, to, asOf) / adjustRatio(factors, bar.time, from, asOf)
     if (ratio === 1) return bar
-    return {
-      ...bar,
-      open: bar.open * ratio,
-      high: bar.high * ratio,
-      low: bar.low * ratio,
-      close: bar.close * ratio,
-      ...(bar.referenceClose === undefined ? {} : { referenceClose: bar.referenceClose * ratio }),
-    }
+    return { ...bar, open: bar.open * ratio, high: bar.high * ratio, low: bar.low * ratio, close: bar.close * ratio }
   })
 }
 
@@ -178,25 +171,7 @@ const errorText = (error: unknown) => (error instanceof Error ? error.message : 
  * 实时：前复权以订阅时的最新因子为准；订阅期间又除权了（盘中不会发生，除权在开盘前生效），重订一次就对。
  */
 export function withAdjustment(feed: ServedFeed, options: AdjustOptions): ServedFeed {
-  const book = factorBook(options.factors)
-  // 复权的请求取到的因子也放进簿里，之后不复权的请求直接用。
-  const factorsOf = async (symbol: string, signal: AbortSignal) => {
-    const factors = await options.factors(symbol, signal)
-    book.seed(symbol, factors)
-    return factors
-  }
-
-  /** 不复权：柱先原样给；这一批里有一字板、因子已经取到就带上参考昨收，没取到后台去取（取到了通知重取）。 */
-  const referenced = async (request: BarsRequest): Promise<Bar[]> => {
-    const { adjust: _adjust, ...plain } = request
-    const bars = await feed.getBars(plain)
-    if (spansDays(request.interval) || !bars.some((bar) => bar.referenceClose === undefined && isFlatBar(bar)))
-      return bars
-    const factors = book.peek(request.symbol)
-    if (factors) return stampReference(bars, factors)
-    book.warm(request.symbol)
-    return bars
-  }
+  const factorsOf = options.factors
 
   const raw = (request: BarsRequest): BarsRequest => {
     const { adjust: _adjust, ...rest } = request
@@ -207,11 +182,7 @@ export function withAdjustment(feed: ServedFeed, options: AdjustOptions): Served
   const daily: ServedFeed = {
     getBars: async (request) => {
       const [bars, factors] = await Promise.all([feed.getBars(raw(request)), factorsOf(request.symbol, request.signal)])
-      return adjustBars(
-        spansDays(request.interval) ? bars : stampReference(bars, factors),
-        factors,
-        request.adjust ?? 'none',
-      )
+      return adjustBars(bars, factors, request.adjust ?? 'none')
     },
     subscribeBars: (request, onBar, onStatus, onResetCacheNeeded) =>
       subscribeAdjusted(feed, factorsOf, request, onBar, onStatus, onResetCacheNeeded),
@@ -224,85 +195,13 @@ export function withAdjustment(feed: ServedFeed, options: AdjustOptions): Served
   return {
     ...feed,
     getBars(request) {
-      if (!request.adjust || request.adjust === 'none') return referenced(request)
+      if (!request.adjust || request.adjust === 'none') return feed.getBars(raw(request))
       return pick(request.interval).getBars(request)
     },
     subscribeBars(request, onBar, onStatus, onResetCacheNeeded) {
       const { adjust, ...plain } = request
-      if (!adjust || adjust === 'none') {
-        const unwatch = onResetCacheNeeded ? book.watch(request.symbol, onResetCacheNeeded) : () => {}
-        const stop = feed.subscribeBars(plain, onBar, onStatus, onResetCacheNeeded)
-        return () => {
-          unwatch()
-          stop()
-        }
-      }
+      if (!adjust || adjust === 'none') return feed.subscribeBars(plain, onBar, onStatus, onResetCacheNeeded)
       return pick(request.interval).subscribeBars(request, onBar, onStatus, onResetCacheNeeded)
-    },
-  }
-}
-
-const isFlatBar = (bar: Bar) => bar.open === bar.high && bar.high === bar.low && bar.low === bar.close
-
-/**
- * 给一字板（开高低收同价，涨停、跌停封死）写参考昨收 referenceClose：前一个交易日的收盘 ÷ 当天的除权除息比例（交易所口径的参考价；
- * 没有除权的日子比例是 1）。前一个交易日不在这一批里的不写，已经带着的（今天的，来自行情报价）不动，不是一字板的不写。
- * 往日的参考价靠它；图表拿不到参考价画中性色，不退回去跟原始的上一根比（除权日会画反）。
- */
-export function stampReference(bars: readonly Bar[], factors: readonly AdjustFactor[]): Bar[] {
-  if (factors.length === 0) return [...bars]
-  return bars.map((bar, index) => {
-    if (bar.referenceClose !== undefined || !isFlatBar(bar)) return bar
-    const start = bar.time - (((bar.time % DAY_MS) + DAY_MS) % DAY_MS)
-    const ratio = factorAt(factors, start) / factorAt(factors, start - 1)
-    let before = index - 1
-    while (before >= 0 && bars[before].time >= start) before--
-    return before < 0 ? bar : { ...bar, referenceClose: bars[before].close / ratio }
-  })
-}
-
-const FACTOR_TTL_MS = 6 * 3_600_000
-const FACTOR_RETRY_MS = 60_000
-
-/**
- * 不复权的柱要写参考昨收时用的因子：每只票只取一次、缓存（前复权、后复权取过的也放进来直接用），在后台取，绝不挡行情出图；
- * 取到后通知这只票订阅着的图重取历史（onResetCacheNeeded），重取时就带上颜色；没取到之前、取失败、被限流都不写（图上中性色），
- * 失败后一分钟内不再问。
- */
-function factorBook(factorsOf: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>) {
-  const known = new Map<string, { factors: readonly AdjustFactor[]; at: number }>()
-  const loading = new Set<string>()
-  const failed = new Map<string, number>()
-  const watchers = new Map<string, Set<() => void>>()
-  const fresh = (symbol: string) => {
-    const found = known.get(symbol)
-    return found && Date.now() - found.at < FACTOR_TTL_MS ? found.factors : null
-  }
-  return {
-    peek: fresh,
-    seed: (symbol: string, factors: readonly AdjustFactor[]) => known.set(symbol, { factors, at: Date.now() }),
-    /** 没有就去后台取（已经在取、或一分钟内失败过就不取）。 */
-    warm(symbol: string) {
-      if (fresh(symbol) || loading.has(symbol) || Date.now() - (failed.get(symbol) ?? -Infinity) < FACTOR_RETRY_MS)
-        return
-      loading.add(symbol)
-      factorsOf(symbol, new AbortController().signal).then(
-        (factors) => {
-          loading.delete(symbol)
-          known.set(symbol, { factors, at: Date.now() })
-          for (const notify of watchers.get(symbol) ?? []) notify()
-        },
-        () => {
-          loading.delete(symbol)
-          failed.set(symbol, Date.now())
-        },
-      )
-    },
-    watch(symbol: string, notify: () => void) {
-      const set = watchers.get(symbol) ?? new Set()
-      set.add(notify)
-      watchers.set(symbol, set)
-      return () => set.delete(notify)
     },
   }
 }

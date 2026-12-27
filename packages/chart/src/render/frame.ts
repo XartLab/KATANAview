@@ -2,7 +2,7 @@
 import type { PriceScale } from '../model/price-scale'
 import type { AddedSeriesType, SeriesPoint } from '../model/series'
 import type { TimeScale } from '../model/time-scale'
-import { DAY_MS, isDayBars } from '../model/session'
+import { DAY_MS, isDayBars, previousDayClose } from '../model/session'
 import { TimeMarks } from '../model/time-ticks'
 import type { AxisLabelMode, Bar, ChartOptions, LegendBox } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
@@ -69,10 +69,17 @@ export const isFlat = (bar: Bar) => bar.open === bar.high && bar.high === bar.lo
 
 export type FlatTrend = 'up' | 'down' | 'neutral'
 
+/** A 股涨跌幅档：ST 5%、主板 10%、创业板与科创板 20%、北交所 30%；上市首日没有限制，没有上一根收盘的也走不到这里（中性）。 */
+const LIMIT_RATES = [0.05, 0.1, 0.2, 0.3] as const
+const cents = (price: number) => Math.round(price * 100 + 1e-9) / 100
+
 /**
  * 一字板（limitBoard 开着、这一根一字）的涨跌，颜色只在这里算，蜡烛、简化画法、现价标签、成交量都用它；不是一字板或没开 limitBoard 是 null。
- * 参考价：这一根自带的 referenceClose（除权日是除权参考价）；没有时没有时周线月线跟上一根收盘；
- * 都拿不到、或收盘正好等于参考价是 'neutral'，不猜。bar 给了就用它代替 bars[index]（实时补间时的真实最新一根）。
+ * 纯本地规则，不联网、不等数据：P 是上一根收盘（分钟线是上一个交易日最后一根收盘；没有就中性）。
+ * 日线、日内线：收盘等于 P 的某一档涨停价（四舍五入到分，容差 options.limitTolerance）是涨，等于跌停价是跌，其余中性。
+ * 周线、月线（一根跨好几天）不判涨跌停，收盘跟 P 比。
+ * 除权除息日交易所的参考价不是上一根收盘，那天的一字板多半落在涨跌停价之外，是中性色，不会画反；这是有意的，不是缺陷。
+ * bar 给了就用它代替 bars[index]（实时补间时的真实最新一根）。
  */
 export function flatTrend(
   options: ChartOptions,
@@ -81,12 +88,17 @@ export function flatTrend(
   bar: Bar | undefined = bars[index],
 ): FlatTrend | null {
   if (!options.limitBoard || !bar || !isFlat(bar)) return null
-  // 周线、月线（一根跨好几天）跟上一根比；日线、日内线只认这一根自带的参考昨收：今天的来自行情报价，往日的由复权因子算出，
-  // 还没取到、取失败、被限流都是 null，画中性色，不退回去跟原始的上一根比（除权日会画反）。
   const spansDays = isDayBars(options) && options.intervalMs !== DAY_MS
-  const reference = bar.referenceClose ?? (spansDays ? (bars[index - 1]?.close ?? null) : null)
-  if (reference === null || bar.close === reference) return 'neutral'
-  return bar.close > reference ? 'up' : 'down'
+  const previous = spansDays
+    ? (bars[index - 1]?.close ?? null)
+    : previousDayClose(bars, index, options.intervalMs, options.dayBars)
+  if (previous === null || !(previous > 0)) return 'neutral'
+  if (spansDays) return bar.close === previous ? 'neutral' : bar.close > previous ? 'up' : 'down'
+  const tolerance = options.limitTolerance + 1e-9
+  const hits = (sign: 1 | -1) =>
+    LIMIT_RATES.some((rate) => Math.abs(bar.close - cents(previous * (1 + sign * rate))) <= tolerance)
+  if (hits(1)) return 'up'
+  return hits(-1) ? 'down' : 'neutral'
 }
 
 /**

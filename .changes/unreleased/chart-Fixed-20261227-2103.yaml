@@ -1,4 +1,4 @@
 project: chart
 kind: Fixed
-body: '**Limit-up and limit-down bars (open = high = low = close) are visible.** For A-share charts they draw as a solid bar at least 3 CSS pixels tall, also when zoomed out, the last-price line breaks around them, and the colour is set against the reference previous close that comes with the bar (weekly and monthly bars use the previous bar), shown in a neutral colour when there is none. Other markets draw exactly as before.'
+body: '**Limit-up and limit-down bars (open = high = low = close) are visible.** For A-share charts they draw as a solid bar at least 3 CSS pixels tall, also when zoomed out, and the last-price line breaks around them. A bar that closes on the limit-up price of the previous close (5%, 10%, 20% or 30%) is up-coloured, on the limit-down price down-coloured, anything else neutral, so a flat bar on an ex-rights day is shown neutral rather than the wrong way round. Other markets draw exactly as before.'
 time: 2026-12-27T21:03:00+08:00
