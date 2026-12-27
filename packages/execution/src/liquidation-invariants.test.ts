@@ -213,6 +213,26 @@ describe('全仓平光还欠钱：平台补到 0，单独记一笔', () => {
     expect(covered(env)).toEqual([])
   })
 
+  it('无报价市价单还没有冻结额度，反向限价单不能借它跳过资金校验', async () => {
+    const env = await setupPaper('100')
+    env.gateway.setMarginMode(env.account, ETH, 'isolated', 'ui')
+    env.place(ETH, 'sell', '7')
+    expect(env.gateway.place(env.request(ETH, 'buy', '2', '1042'), 'ui')).toMatchObject({ ok: false, code: 'margin' })
+    env.print(ETH, 990)
+    expect(env.trades()).toEqual([])
+    expect(balanceOf(env).toNumber()).toBe(100)
+  })
+
+  it('反手平空后只剩 0.1098，付不起反开一份的手续费，只平旧仓', async () => {
+    const env = await setupPaper('1000')
+    env.place(BTC, 'sell', '19')
+    env.print(BTC, 1000)
+    env.place(BTC, 'buy', '20')
+    env.print(BTC, 1051.6, {}, { mark: 1000 })
+    expect([netOf(env, BTC), balanceOf(env).toNumber()]).toEqual(['0', 0.1098])
+    expect(env.orders().at(-1)).toMatchObject({ state: 'canceled', filledQty: '19' })
+  })
+
   /** BTC 多 19、ETH 空 0.01，都开在 1000；BTC 标记价 955、成交价 940。 */
   const setup = async () => {
     const env = await setupPaper('1000')

@@ -555,12 +555,8 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(order.accountId)
     const spec = specCache.get(order.instrument)
     if (!account || !spec) return null
-    const blocked = marginBlock(
-      account,
-      spec,
-      { side: order.side, qty: order.qty, price: null },
-      { dropOrder: order.orderId },
-    )
+    const before = marginInput(account, { extra: spec.ref, dropOrder: order.orderId })
+    const blocked = checkMargin(account, spec, before, marginOrder(account, orderOf(order.orderId)!, true))
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
     return blocked && !blocked.ok ? `成交前补检保证金：${messageText(blocked.message)}` : null
   }
@@ -1213,7 +1209,10 @@ export function createGateway(deps: GatewayDeps) {
       .reduce((sum, item) => sum.plus(dec(item.qty)), ZERO)
     const flat = { ...instrument, mark: '1', leverage: 1 }
     const unit = (item: MarginOrderIn): MarginOrderIn => ({ ...item, price: '1' })
-    const resting = input.orders.filter((item) => item.ref === order.ref).map(unit)
+    // 无价市价单还没有冻结保证金，不能拿它的数量抵掉反向委托的新增额度。
+    const resting = input.orders
+      .filter((item) => item.ref === order.ref && (item.price !== null || instrument.mark !== null))
+      .map(unit)
     return dec(orderReserveOf(flat, canon(held), [...resting, unit(order)])!).gt(
       dec(orderReserveOf(flat, canon(held), resting)!),
     )
@@ -1307,7 +1306,10 @@ export function createGateway(deps: GatewayDeps) {
     if (!hasMargin(spec) || !fundsKnown(account)) return null
     const before = marginInput(account, { extra: spec.ref, ...options })
     const incoming: MarginOrderIn = { ref: spec.ref, side: order.side, qty: order.qty, price: order.price }
-    if (!increases(before, incoming)) return null
+    return increases(before, incoming) ? checkMargin(account, spec, before, incoming) : null
+  }
+
+  function checkMargin(account: Account, spec: InstrumentSpec, before: AccountMarginIn, incoming: MarginOrderIn) {
     const start = accountMargin(before)
     const end = accountMargin({ ...before, orders: [...before.orders, incoming] })
     if (start.available === null || end.available === null) {
@@ -2007,74 +2009,65 @@ export function createGateway(deps: GatewayDeps) {
 
   /**
    * 本机永续按成交逐笔结算。逐仓只限入账价，保留委托的成交来源。全仓平光时与成交同批补足缺口。
-   * 反手时若平仓改价，新开的部分仍按原价记账。付不起开仓费用的部分撤掉。
+   * 挂单在下单时已经冻结保证金。反手时若平仓改价，新开的部分仍按原价记账。
    */
   function booked(
     account: Account,
     fill: VenueFill,
   ): { rows: { fill: VenueFill; execId: string }[]; dropped?: Dec; cover?: string } {
     const execId = `${fill.orderId}:${fill.index}`
-    const spec = ensureSpec(fill.instrument)
-    if (!spec || !hasMargin(spec)) return { rows: [{ fill, execId }] }
-    const view = accountMargin(marginInput(account, { dropOrder: fill.orderId }))
-    const row = view.positions.find((item) => item.ref === fill.instrument)
     const closing = closingOf(account, fill)
-    const free = crossCash(view.marginFunds, view.isolatedMargin!)
-    const setting = settingOf(account, fill.instrument)
-    const isolated = setting.mode === 'isolated'
+    if (!closing) return { rows: [{ fill, execId }] }
+    const view = accountMargin(marginInput(account))
+    const row = view.positions.find((item) => item.ref === fill.instrument)!
+    const isolated = row.mode === 'isolated'
+    const { price, left } = isolated
+      ? bookClose({ ...closing, allowance: closing.cost.times(closing.contractSize).div(row.leverage) })
+      : { price: closing.price, left: null }
+    const closed = {
+      ...fill,
+      qty: canon(closing.qty),
+      price: canon(price),
+      ...(fill.liquidationFee && left ? { liquidationFee: canon(D.min(left, dec(fill.liquidationFee))) } : {}),
+    }
+    let taken = takenBy(closing, price).plus(closed.liquidationFee ?? '0')
+    let rows = [{ fill: closed, execId }]
+    if (isolated && !price.eq(closing.price) && taken.lt(0)) {
+      // 手动或止损平仓也会穿仓。取整到一跳反而赚钱时，和强平单一样分批记账。
+      const parts = atCost(heldRow(account.id, fill.instrument)!.lots, closing.qty)
+      taken = ZERO
+      rows = parts.map((part, index) => {
+        const lotPrice = canon(part.price)
+        const qty = canon(part.qty)
+        for (const fee of feeFor(account, specKnown(fill.instrument)!, lotPrice, qty, fill.side, fill.liquidity))
+          taken = taken.plus(fee.amount)
+        return { fill: { ...closed, price: lotPrice, qty }, execId: `${execId}:${index}` }
+      })
+    }
     const peers = view.positions.filter((item) => item !== row && item.mode === 'cross')
     let cover: string | undefined
-    let closed: VenueFill | null = null
-    let split: { fill: VenueFill; execId: string }[] | undefined
-    let money = isolated
-      ? view.available === null
-        ? null
-        : dec(view.available)
-      : peers.some((item) => item.unrealized === null)
-        ? null
-        : free && peers.reduce<Dec>((sum, item) => sum.plus(item.unrealized!), free)
-    if (closing && row) {
-      const { price, left } = isolated
-        ? bookClose({ ...closing, allowance: closing.cost.times(closing.contractSize).div(row.leverage) })
-        : { price: closing.price, left: null }
-      closed = {
-        ...fill,
-        qty: canon(closing.qty),
-        price: canon(price),
-        ...(fill.liquidationFee && left ? { liquidationFee: canon(D.min(left, dec(fill.liquidationFee))) } : {}),
-      }
-      let taken = takenBy(closing, price).plus(closed.liquidationFee ?? '0')
-      if (isolated && !price.eq(closing.price) && taken.lt(0)) {
-        // 手动或止损平仓也会穿仓。取整到一跳反而赚钱时，和强平单一样分批记账。
-        const parts = atCost(heldRow(account.id, fill.instrument)!.lots, closing.qty)
-        taken = ZERO
-        split = parts.map((part, index) => {
-          const lotPrice = canon(part.price)
-          const qty = canon(part.qty)
-          for (const fee of feeFor(account, spec, lotPrice, qty, fill.side, fill.liquidity))
-            taken = taken.plus(fee.amount)
-          return { fill: { ...closed!, price: lotPrice, qty }, execId: `${execId}:${index}` }
-        })
-      }
-      money = money && money.plus(isolated ? dec(row.initialMargin!) : ZERO).minus(taken)
-      if (!isolated && !peers.length && closing.qty.eq(dec(row.qty).abs()) && view.balance !== null) {
-        const left = crossCash(view.balance, view.isolatedMargin!)!.minus(taken)
-        if (left.lt(0)) cover = canon(left.negated())
-      }
-    } else if (money && row && !isolated) money = row.unrealized === null ? null : money.plus(dec(row.unrealized))
-    const rest = dec(fill.qty).minus(closing?.qty ?? ZERO)
-    const rows = split ?? (closed ? [{ fill: closed, execId }] : [])
-    if (!rest.gt(0)) return { rows, cover }
-    const fee = feeFor(account, spec, fill.price, canon(rest), fill.side, fill.liquidity).reduce(
-      (sum, item) => sum.plus(item.amount),
-      ZERO,
-    )
-    if (isolated && view.balance !== null) {
-      const lock = rest.times(fill.price).times(spec.contractSize).div(setting.leverage)
-      if (!money || money.lt(lock.plus(fee))) return { rows, dropped: rest }
+    if (!isolated && !peers.length && closing.qty.eq(dec(row.qty).abs()) && view.balance !== null) {
+      const remaining = crossCash(view.balance, view.isolatedMargin!)!.minus(taken)
+      if (remaining.lt(0)) cover = canon(remaining.negated())
     }
-    if (money && money.lt(fee)) return { rows, dropped: rest, cover }
-    if (!closed || closed.price === fill.price) return { rows: [{ fill, execId }] }
+    const rest = dec(fill.qty).minus(closing.qty)
+    if (!rest.gt(0)) return { rows, cover }
+    // 反手只冻结净增量。平掉旧仓后，剩下的钱至少要够付反开部分的手续费。
+    const cash = crossCash(view.marginFunds, view.isolatedMargin!)
+    if (cash && peers.every((item) => item.unrealized !== null)) {
+      const money = peers.reduce((sum, item) => sum.plus(item.unrealized!), cash).minus(taken)
+      const fee = feeFor(
+        account,
+        specKnown(fill.instrument)!,
+        fill.price,
+        canon(rest),
+        fill.side,
+        fill.liquidity,
+      ).reduce((sum, item) => sum.plus(item.amount), ZERO)
+      const released = isolated ? dec(row.initialMargin!) : ZERO
+      if (money.plus(released).lt(fee)) return { rows, dropped: rest, cover }
+    }
+    if (closed.price === fill.price) return { rows: [{ fill, execId }] }
     return {
       rows: [...rows, { fill: { ...fill, qty: canon(rest) }, execId: `${execId}:open` }],
     }
@@ -2157,8 +2150,8 @@ export function createGateway(deps: GatewayDeps) {
     const byAccount = new Map<string, VenueUpdate['fills']>()
     const changed = new Map<string, number>()
     const repriced = new Set<string>()
-    /** 成交时没钱再开的：没开的那一段有多少。 */
     const cut = new Map<string, Dec>()
+    const known = new Map(ordersOf().map((order) => [order.id, order]))
     for (const fill of update.fills) byAccount.set(fill.accountId, [...(byAccount.get(fill.accountId) ?? []), fill])
     for (const [accountId, fills] of byAccount) {
       const account = accountOf(accountId)
@@ -2192,13 +2185,23 @@ export function createGateway(deps: GatewayDeps) {
       let result: ReturnType<typeof write> = { ok: true }
       if (!perp) result = add(fills.map((fill) => ({ fill, execId: `${fill.orderId}:${fill.index}` })))
       else
-        for (const fill of fills) {
-          const { rows, dropped, cover } = booked(account, fill)
-          if (rows.length > 1 || (rows[0] && rows[0].fill.price !== fill.price)) repriced.add(fill.orderId)
+        for (const [index, fill] of fills.entries()) {
+          const { rows, cover, dropped } = booked(account, fill)
           if (dropped) cut.set(fill.orderId, dropped)
-          if (rows.length === 0) continue
+          if (rows.length > 1 || rows[0]!.fill.price !== fill.price) repriced.add(fill.orderId)
           const one = add(rows, cover)
           if (!one.ok) result = one
+          else if (index + 1 < fills.length) {
+            // 下一笔结算前先释放这笔成交的冻结，状态和均价仍按场所的整批回报更新。
+            const order = orderOf(fill.orderId)!
+            const filledQty = canon(
+              dec(order.filledQty)
+                .plus(fill.qty)
+                .minus(dropped ?? ZERO),
+            )
+            const saved = write({ type: 'order.update', updates: [{ id: order.id, patch: { filledQty } }] })
+            if (!saved.ok) result = saved
+          }
         }
       if (!result.ok) log.error('execution', `回放成交没能写进台账：${messageText(result.message)}`)
       else {
@@ -2207,35 +2210,25 @@ export function createGateway(deps: GatewayDeps) {
         if (local) changed.set(accountId, time)
       }
     }
-    const known = new Map(ordersOf().map((order) => [order.id, order]))
     const updates = update.orders.flatMap((change) => {
       const order = known.get(change.orderId)
       if (!order || !isLiveOrder(order)) return []
       const patch = withCleared(change)
-      const missing = cut.get(order.id)
       // 后续成交、改单和撤余单都会再带回场所的原始均价。部分成交过的本机永续单只认台账。
+      const missing = cut.get(order.id)
       if (repriced.has(order.id) || missing) patch.avgPrice = bookedAverage(order)
       else if (order.state === 'partial' && hasMargin(specKnown(order.instrument))) {
         const source = accountOf(order.accountId)?.source
         if (source === 'paper' || source === 'replay')
           patch.avgPrice = change.filledQty === order.filledQty ? order.avgPrice : bookedAverage(order)
       }
-      return [
-        {
-          id: order.id,
-          patch: {
-            ...patch,
-            ...(missing
-              ? {
-                  state: 'canceled' as const,
-                  filledQty: canon(dec(change.filledQty).minus(missing)),
-                  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
-                  comment: '成交时账户里已经没有钱开仓了',
-                }
-              : {}),
-          },
-        },
-      ]
+      if (missing) {
+        patch.state = 'canceled'
+        patch.filledQty = canon(dec(change.filledQty).minus(missing))
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
+        patch.comment = '成交时账户里已经没有钱开仓了'
+      }
+      return [{ id: order.id, patch }]
     })
     if (updates.length > 0) {
       const result = write({ type: 'order.update', updates })
@@ -2264,7 +2257,6 @@ export function createGateway(deps: GatewayDeps) {
     }
     for (const id of entries) syncHeldLegs(id)
     settleReplacements()
-    // 只成交了一部分就没钱了的，场所里剩下的也撤掉
     for (const id of cut.keys()) venueFor(accountOf(known.get(id)!.accountId)!)?.cancel(id)
     exits.note(update)
     for (const { orderId, why } of update.cancelFailed ?? []) if (sweeping.has(orderId)) markStuck(orderId, why)

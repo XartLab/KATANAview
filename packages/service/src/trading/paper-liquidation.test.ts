@@ -990,7 +990,152 @@ describe('强平入账', () => {
   })
 })
 
+describe('挂单成交使用下单时冻结的保证金', () => {
+  it('8-1 重启后先收到逐仓成交，全仓还没有新价也照常入账', async () => {
+    for (const restart of [false, true]) {
+      const env = await setup()
+      env.isolate('bETH')
+      long(env, { bBTC: '10' })
+      expect(env.place('bETH', 'buy', '5', '1000').ok).toBe(true)
+      expect(env.view()).toMatchObject({ reserved: '250', available: '245' })
+      if (restart) await env.restart(0)
+      env.wait(6000)
+      env.trade('bETH', 990)
+      env.mark('bBTC', 1000)
+      expect([env.held('bETH'), env.balance(), env.view().isolatedMargin, env.view().reserved]).toEqual([
+        '5',
+        994,
+        '250',
+        '0',
+      ])
+      expect(env.forced()).toEqual([])
+    }
+  })
+
+  it('8-2 一笔成交穿过两张逐仓买单，先成交的保证金不再冻结', async () => {
+    const env = await setup()
+    env.isolate('bBTC')
+    expect(env.place('bBTC', 'buy', '9', '1000').ok).toBe(true)
+    expect(env.place('bBTC', 'buy', '9', '990').ok).toBe(true)
+    expect(env.view().reserved).toBe('895.5')
+    steady(env, 'bBTC')
+    env.trade('bBTC', 985)
+    expect([env.held('bBTC'), env.balance(), env.view().isolatedMargin, env.view().reserved]).toEqual([
+      '18',
+      996.418,
+      '895.5',
+      '0',
+    ])
+    expect(env.orders().map((order) => order.state)).toEqual(['filled', 'filled'])
+    expect(env.forced()).toEqual([])
+  })
+})
+
 describe('随机', () => {
+  it('全仓逐仓混挂，任一步重启后同一笔行情仍按排队顺序分量，冻结逐笔转为持仓保证金', async () => {
+    let seed = 83260
+    const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    for (let round = 0; round < 64; round++) {
+      const a = await setup()
+      const b = await setup()
+      const side = draw(2) ? 'buy' : 'sell'
+      const direction = side === 'buy' ? 1 : -1
+      const orders = Array.from({ length: 2 + draw(3) }, (_, i) => ({
+        name: 'bETH' as const,
+        qty: 2 + draw(2),
+        price: 1000 - direction * i * (1 + draw(3)),
+      }))
+      const btc = { name: 'bBTC' as const, qty: 2 + draw(4), price: 1000 }
+      // xart/main 的挂单按提交顺序分量、按限价成交，手续费为成交额的万分之二。
+      const fills: Pick<Trade, 'instrument' | 'price' | 'qty' | 'time'>[] = []
+      let frozen = 0
+      let cross = 0
+      let locked = 0
+      let priced = true
+      let pnl = 0
+      const check = () => {
+        expect(b.trades()).toEqual(a.trades())
+        expect(b.orders()).toEqual(a.orders())
+        expect(b.cashflows()).toEqual(a.cashflows())
+        expect(a.forced()).toEqual([])
+        expect(a.trades()).toMatchObject(
+          fills.map((fill) => ({
+            ...fill,
+            side,
+            liquidity: 'maker',
+            pricing: { basis: 'limit', raw: fill.price, slippageBps: '0' },
+            fees: [
+              { kind: 'commission', currency: 'USDT', amount: String((Number(fill.price) * Number(fill.qty)) / 5000) },
+            ],
+          })),
+        )
+        for (const env of [a, b]) {
+          const view = env.view()
+          expect(view.reserved).toBe(String(frozen / 20))
+          expect(view.crossMargin).toBe(String(cross / 20))
+          expect(view.isolatedMargin).toBe(String(locked / 20))
+          expect(env.balance()).toBeCloseTo(1000 - (cross + locked) * 0.0002, 8)
+          // 全仓第一笔穿过限价一元，下一笔回到开仓价。重启后缺价的可用暂缺。
+          if (env === b && cross && !priced) expect(view.available).toBeNull()
+          else {
+            expect(view.available).not.toBeNull()
+            expect((frozen + cross + locked) / 20 + Number(view.available)).toBeCloseTo(env.balance() + pnl, 8)
+          }
+        }
+      }
+      const step = async (act: (env: Env) => void) => {
+        if (draw(2)) {
+          await b.restart(0)
+          priced = false
+          check()
+        }
+        const delay = 1 + draw(7000)
+        for (const env of [a, b]) {
+          env.wait(delay)
+          act(env)
+          await env.flush()
+        }
+      }
+      for (const env of [a, b]) env.isolate('bETH')
+      for (const order of [btc, ...orders]) {
+        await step((env) => expect(env.place(order.name, side, String(order.qty), String(order.price)).ok).toBe(true))
+        frozen += order.price * order.qty
+        check()
+      }
+      await step((env) => env.trade('bBTC', 1000 - direction))
+      pnl = -btc.qty
+      priced = true
+      cross = btc.price * btc.qty
+      frozen -= cross
+      fills.push({ instrument: refs.bBTC, price: '1000', qty: String(btc.qty), time: a.now() })
+      check()
+      await step((env) => env.trade('bBTC', 1000))
+      priced = true
+      pnl = 0
+      check()
+      // 一笔穿过所有限价，最后一单留一份，下一笔再成交。
+      const amount = orders.reduce((sum, order) => sum + order.qty, 0) - 1
+      const price = 1000 - direction * (12 + draw(8))
+      for (const size of [amount, 1]) {
+        await step((env) => env.trade('bETH', price, 0, size))
+        let left = size
+        for (const order of orders) {
+          const qty = Math.min(left, order.qty)
+          if (!qty) continue
+          fills.push({ instrument: refs.bETH, price: String(order.price), qty: String(qty), time: a.now() })
+          locked += order.price * qty
+          frozen -= order.price * qty
+          left -= qty
+          order.qty -= qty
+        }
+        check()
+      }
+      await step((env) => env.trade('bBTC', 1000))
+      priced = true
+      check()
+    }
+  }, 120_000)
+
   it('每一步随机重启，从成交重算逐仓锁额、当批补款和余额', async () => {
     let seed = 73260
     const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
