@@ -350,6 +350,10 @@ msgid "{id} 上有认不出来源的仓位，等你认领（下面的回答对�
 msgstr "{id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 上次平仓没平完，请再点一次"
+msgstr "{id} 上次平仓没平完，请再点一次"
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 出错了"
 msgstr "{id} 出错了"
 
@@ -663,6 +667,10 @@ msgstr "Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给�
 #: src/panels/run-center/Channels.tsx
 msgid "Webhook 地址，或 Telegram 的 Bot Token"
 msgstr "Webhook 地址，或 Telegram 的 Bot Token"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "上次平仓没平完，请再点一次"
+msgstr "上次平仓没平完，请再点一次"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
@@ -2667,6 +2675,10 @@ msgstr "平仓均价"
 msgid "平仓并停止"
 msgstr "平仓并停止"
 
+#: src/panels/run-center/InstanceCell.tsx
+msgid "平仓并停止 {id}"
+msgstr "平仓并停止 {id}"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "平仓并停止 {id} 没受理，什么都没改：{message}"
 msgstr "平仓并停止 {id} 没受理，什么都没改：{message}"
@@ -2675,6 +2687,8 @@ msgstr "平仓并停止 {id} 没受理，什么都没改：{message}"
 msgid "平仓并停止 {id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（{message}）"
 msgstr "平仓并停止 {id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（{message}）"
 
+#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/InstanceCell.tsx
 #: src/panels/run-center/InstancesView.tsx
 msgid "平仓并停止…"
 msgstr "平仓并停止…"

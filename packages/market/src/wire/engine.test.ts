@@ -237,6 +237,34 @@ describe('桥的帧', () => {
     expect(parse({ strategy_id: 7 })).toMatchObject({ strategy_id: null, releasable: true })
   })
 
+  it('实例行的 close_unfinished 只在 true 时带出来；没带、false、读不懂都当没有', () => {
+    const row = {
+      id: 'trend-btc',
+      catalog_id: 'trend_donchian',
+      catalog_version: '1.0.0',
+      account: 'OKX-001',
+      symbols: ['BTC-USDT-SWAP.OKX'],
+      params: {},
+      state: 'running',
+    }
+    const parse = (patch: object) =>
+      engineSnapshotSchema.parse({
+        v: 2,
+        type: 'snapshot',
+        engine: { node: 'katana-engine', exec: 'okx-demo', venue: 'OKX', state: 'running', ts: START },
+        account: { account_id: null, balances: [] },
+        strategies: [],
+        orders: [],
+        fills: [],
+        positions: [],
+        instances: [{ ...row, ...patch }],
+      }).instances[0]!
+    expect(parse({ close_unfinished: true }).closeUnfinished).toBe(true)
+    for (const patch of [{}, { close_unfinished: false }, { close_unfinished: 'yes' }])
+      expect(parse(patch)).not.toHaveProperty('closeUnfinished')
+    expect(parse({ close_unfinished: 'yes' }).id).toBe('trend-btc')
+  })
+
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
     const frame = {
       v: 2,

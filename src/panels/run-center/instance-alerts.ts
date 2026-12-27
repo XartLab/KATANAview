@@ -4,7 +4,14 @@ import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
-import { capFieldName, instanceNotes, noStopAllByDesign, noStopLines, sideName, unknownStateNote } from './run-center-model'
+import {
+  capFieldName,
+  instanceNotes,
+  noStopAllByDesign,
+  noStopLines,
+  sideName,
+  unknownStateNote,
+} from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 import { runsLoose, type WatchRow } from './watch-model'
 
@@ -31,6 +38,7 @@ export function instanceAlerts(
   const { instance } = row
   const alerts: InstanceAlert[] = []
   const add = (key: string, text: string, full = text) => alerts.push({ key, text, full })
+  if (instance.closeUnfinished) add('close-unfinished', t`上次平仓没平完，请再点一次`)
   const missing = record?.limitsMissing ?? []
   const loose = runsLoose(instance, record)
   if (missing.length > 0 && (loose || instance.state === 'paused')) {

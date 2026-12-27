@@ -689,6 +689,8 @@ const instanceSchema = z
       .catch(undefined),
     // 「平仓并停止」会平掉的仓（k-atana#3764），不含手工仓。旧引擎不带；有一行读不懂就当没带，不拿半张清单给人确认。
     own_positions: bookedRows.optional().catch(undefined),
+    // 上次「平仓并停止」没平完（k-atana#4120），引擎重启后仍是 true；不会自己重试。老引擎不带。
+    close_unfinished: z.boolean().optional().catch(undefined),
     // 有仓但归属没确认、引擎不会自动平的。读不懂是 null：这时连 own_positions 也不认，免得把「有仓没认清」当成没有。
     unconfirmed_positions: z.union([bookedRows, z.unknown().transform(() => null)]).optional(),
     // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
@@ -722,6 +724,7 @@ const instanceSchema = z
     ...(i.take_profit_supported !== undefined ? { takeProfitSupported: i.take_profit_supported } : {}),
     ...(i.holdings ? { holdings: i.holdings } : {}),
     ...(i.no_stop ? { noStop: i.no_stop } : {}),
+    ...(i.close_unfinished ? { closeUnfinished: true } : {}),
     ...(i.unrealized !== undefined ? { unrealized: i.unrealized, priceTs: i.price_ts ?? null } : {}),
     ...(i.note ? { note: i.note } : {}),
     ...(i.drawdown !== undefined ? { drawdown: i.drawdown } : {}),

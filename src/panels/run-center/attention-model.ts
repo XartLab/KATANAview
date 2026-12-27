@@ -41,6 +41,8 @@ export interface AttentionItem {
   at: number | null
   /** 能定位到的实例；实例列表里没有这个实例时是 null，不给「查看」。 */
   instanceId: string | null
+  /** 上次平仓没平完：这一件带「平仓并停止」。 */
+  closeAgain?: boolean
   /** 整段显示、不按三行折叠：引擎给的说明里「下一步怎么办」可能在后面。 */
   full?: boolean
 }
@@ -87,6 +89,14 @@ export function attentionItems(
   for (const instance of snapshot.instances) {
     const id = instance.id
     const { state, drawdown } = instance
+    if (instance.closeUnfinished)
+      items.push({
+        key: `close:${id}`,
+        text: t`${id} 上次平仓没平完，请再点一次`,
+        at: null,
+        instanceId: id,
+        closeAgain: true,
+      })
     if (runsLoose(instance, records[id])) {
       const what = records[id]!.limitsMissing!.map(limitGapText).join(t`；`)
       items.push({ key: `limits:${id}`, text: t`${id} 限额没落实，还没停下：${what}`, at: null, instanceId: id })

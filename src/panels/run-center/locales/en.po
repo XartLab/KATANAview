@@ -350,6 +350,10 @@ msgid "{id} 上有认不出来源的仓位，等你认领（下面的回答对�
 msgstr "{id} holds positions of unknown origin and is waiting for your answer (your choice applies to every leg below)"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 上次平仓没平完，请再点一次"
+msgstr "{id}: the last close did not finish; send it again"
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 出错了"
 msgstr "{id} is in error"
 
@@ -663,6 +667,10 @@ msgstr "Telegram: message @BotFather in Telegram, send /newbot, and copy the tok
 #: src/panels/run-center/Channels.tsx
 msgid "Webhook 地址，或 Telegram 的 Bot Token"
 msgstr "Webhook address, or a Telegram Bot Token"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "上次平仓没平完，请再点一次"
+msgstr "The last close did not finish; send it again"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
@@ -2667,6 +2675,10 @@ msgstr "Avg exit"
 msgid "平仓并停止"
 msgstr "Close positions and stop"
 
+#: src/panels/run-center/InstanceCell.tsx
+msgid "平仓并停止 {id}"
+msgstr "Close positions and stop {id}"
+
 #: src/panels/run-center/InstancesView.tsx
 msgid "平仓并停止 {id} 没受理，什么都没改：{message}"
 msgstr "Close and stop {id} was not accepted; nothing changed: {message}"
@@ -2675,6 +2687,8 @@ msgstr "Close and stop {id} was not accepted; nothing changed: {message}"
 msgid "平仓并停止 {id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（{message}）"
 msgstr "Close and stop {id}: no reply from the engine, so closing may or may not have started. Check the instance's state and your positions on the exchange. ({message})"
 
+#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/InstanceCell.tsx
 #: src/panels/run-center/InstancesView.tsx
 msgid "平仓并停止…"
 msgstr "Close and stop…"

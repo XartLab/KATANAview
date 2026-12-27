@@ -8,7 +8,7 @@ import {
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
 import { type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -71,6 +71,8 @@ export function InstancesView({
   selected,
   onSelect,
   linkId,
+  closeAsk = null,
+  onCloseAsked,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
@@ -86,6 +88,9 @@ export function InstancesView({
   locked: boolean
   /** 跟图表联动的频道（悬停拒单时图上对准那一刻）；没进联动组是 null。 */
   linkId: string | null
+  /** 「要处理」里点了「平仓并停止」的实例：在这里打开同一个确认框，打开后回调清掉。 */
+  closeAsk?: string | null
+  onCloseAsked?: () => void
 }) {
   const { t } = useLingui()
   // 要人处理的排最前，同类按离停手线的远近排（watch-model）；每行的「离停手还差多少」也从这里取。
@@ -105,6 +110,19 @@ export function InstancesView({
   const [open, setOpen] = useState<{ id: string; kind: InstancePane } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // 由 props 推导的状态在渲染时调整：只在点了的那一下开框，之后每帧快照变了不重开。
+  const [asked, setAsked] = useState<string | null>(null)
+  if (closeAsk !== asked) {
+    setAsked(closeAsk)
+    const item = watched.find((entry) => idOf(entry) === closeAsk)
+    if (item) {
+      setNotice(null)
+      setDialog({ command: 'close_stop', row: item.row })
+    }
+  }
+  useEffect(() => {
+    if (closeAsk !== null) onCloseAsked?.()
+  }, [closeAsk, onCloseAsked])
   // 待设置的实例直接展开限额表单
   const waiting = snapshot.instances.filter((item) => item.state === 'needs_setup').map((item) => item.id)
   const waitingKey = waiting.join(' ')

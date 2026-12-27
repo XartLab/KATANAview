@@ -706,3 +706,33 @@ describe('要处理里的例外单', () => {
     expect(locked).toContain('先解开顶栏的交易锁')
   })
 })
+
+describe('上次平仓没平完', () => {
+  const own = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '3' }]
+  const render = (patch: Partial<EngineInstance>) =>
+    renderToString(
+      <I18nProvider i18n={i18n}>
+        <AttentionList
+          snapshot={snapshot({ instances: [instance(patch)] })}
+          store={{ subscribe: () => () => {}, get: () => ({ view: null }) } as unknown as EngineStore}
+          current
+          onSelect={() => {}}
+        />
+      </I18nProvider>,
+    ).replaceAll('<!-- -->', '')
+
+  it('进要处理且不折叠，带「平仓并停止…」；引擎不带这个字段时什么都没有', () => {
+    const out = render({ closeUnfinished: true, ownPositions: own })
+    expect(out).toContain('trend-btc 上次平仓没平完，请再点一次')
+    expect(out).toContain('平仓并停止…')
+    const items = attentionItems(snapshot({ instances: [instance({ closeUnfinished: true })] }), {}, [])
+    expect(bySeverity(items).severe.map((item) => item.key)).toContain('close:trend-btc')
+    expect(render({ ownPositions: own })).not.toContain('上次平仓没平完')
+  })
+
+  it('停了的实例只说事，不给按钮', () => {
+    const out = render({ closeUnfinished: true, state: 'stopped', ownPositions: own })
+    expect(out).toContain('上次平仓没平完')
+    expect(out).not.toContain('平仓并停止…')
+  })
+})

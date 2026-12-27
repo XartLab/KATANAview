@@ -112,6 +112,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   // 服务断线会保留最后一帧。即使还在心跳时限内，也不能用旧帧点亮引擎灯。
   const light = describeEngine(state.code === 'disconnected' ? { ...state, view: null } : state, now)
   const locked = useTradeLocked()
+  const [closeAsk, setCloseAsk] = useState<string | null>(null)
   const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
@@ -179,6 +180,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         selected={selected}
         onSelect={pickInstance}
         linkId={linkId}
+        closeAsk={closeAsk}
+        onCloseAsked={() => setCloseAsk(null)}
       />
       {snapshot.instances.length > 0 || hasSelection ? (
         <StrategyPane view={view} timeline={timeline} />
@@ -311,6 +314,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           current={engineCurrent}
           locked={locked}
           onSelect={showInstance}
+          onCloseAgain={setCloseAsk}
         />
       )}
       <StopLine state={state.stop} />

@@ -11,6 +11,7 @@ import { heldElsewhere, heldPositions } from './attention-model'
 import { instanceAlerts, type InstanceAlert } from './instance-alerts'
 import { LaunchBacktest } from './LaunchBacktest'
 import {
+  closeStopOffer,
   instanceActionName,
   instanceActions,
   instanceLed,
@@ -255,7 +256,7 @@ type ActionProps = {
   locked: boolean
   /** 这一行展开着哪一块。 */
   open: InstancePane | null
-  onCommand: (command: InstanceAction) => void
+  onCommand: (command: InstanceAction | 'close_stop') => void
   onToggle: (pane: InstancePane) => void
 }
 
@@ -263,6 +264,8 @@ function ActionsCell({ row, locked, open, onCommand, onToggle }: { row: Instance
   const { t } = useLingui()
   const { id, state } = row.instance
   const commands = instanceActions(state)
+  // 上次没平完的实例多一个钮，进同一个确认框；停了的实例引擎不收这条指令，不给。
+  const closeAgain = row.instance.closeUnfinished && closeStopOffer(row.instance, true) !== null
   // 只停开仓时暂停和恢复同时在，恢复让到第二格。
   const slotOf = (command: InstanceAction) => (command === 'resume' && commands.includes('pause') ? 2 : SLOT[command])
   const panes: [InstancePane, string, string][] = [
@@ -297,6 +300,13 @@ function ActionsCell({ row, locked, open, onCommand, onToggle }: { row: Instance
             </span>
           )
         })}
+      {closeAgain && (
+        <span style={{ gridColumn: '1 / -1' }}>
+          <Button size="sm" aria-label={t`平仓并停止 ${id}`} onClick={() => onCommand('close_stop')}>
+            {t`平仓并停止…`}
+          </Button>
+        </span>
+      )}
       {panes.map(([pane, name, label], index) => (
         <span key={pane} style={{ gridColumn: 4 + index }}>
           <Button
