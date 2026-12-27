@@ -66,16 +66,6 @@ msgstr "{0} pts"
 msgid "{0} 个百分点"
 msgstr "{0} pp"
 
-#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "{0} 亏光，按权益到 0 的价强平，之后没再开仓。"
-msgstr "Wiped out {0}: liquidated at the price where equity reached 0, no trades after that."
-
-#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "{0} 亏光强平，之后没再开仓。跳空亏过头，按 0 记。"
-msgstr "{0} wiped out and liquidated, no new positions after. The gap went past zero; recorded as 0."
-
 #. placeholder {0}: money(result.costs.commission + result.costs.stamp + result.costs.transfer)
 #. placeholder {0}: money(result.costs.slippage)
 #: src/panels/backtest/ConstraintsReport.tsx
@@ -99,6 +89,8 @@ msgid "{0} 次"
 msgstr "{0}×"
 
 #. placeholder {0}: cell.trades.length
+#. placeholder {0}: summary.rows.find((row) => row.id === 'margin-call')?.trades ?? 0
+#: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/TradingHours.tsx
 msgid "{0} 笔"
 msgstr "{0} trades"
@@ -289,6 +281,16 @@ msgid "K 线按图上的复权方式取：图上切复权，回测跟着重跑"
 msgstr "Bars use the chart's price adjustment. Change it on the chart and the backtest reruns."
 
 #: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgctxt "exit reason"
+msgid "Margin call"
+msgstr "Margin call"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "Margin call 强平"
+msgstr "Margin call liquidation"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
 msgstr "Pine strategies are matched in the external WASM engine, which can't apply A-share price limits, T+1, board lots or stamp duty: this report has no A-share constraints and fills by the engine's own rules."
 
@@ -359,6 +361,10 @@ msgstr "P&L before fees, slippage and funding, including floating P&L"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不收（ETF 与可转债免收）"
 msgstr "None (ETFs and convertibles are exempt)"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "不查"
+msgstr "not checked"
 
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "不比了"
@@ -525,6 +531,10 @@ msgstr "You turned off “A-share rules” in the backtest settings: this report
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "佣金"
 msgstr "Commission"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "保证金"
+msgstr "Margin"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
@@ -1114,6 +1124,12 @@ msgstr "Sharpe ratio"
 #: src/panels/backtest/use-report-labels.ts
 msgid "多"
 msgstr "Long"
+
+#. placeholder {0}: side(long)
+#. placeholder {1}: side(short)
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "多 {0} · 空 {1}（{source}）"
+msgstr "Long {0} · Short {1} ({source})"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "多空"
@@ -2307,6 +2323,18 @@ msgstr "Window start"
 msgid "笔数"
 msgstr "Trades"
 
+#. placeholder {0}: ruined + 1
+#. placeholder {1}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "第 {0} 根（{1}）亏光，按权益到 0 的价强平，之后没再开仓。"
+msgstr "Bar {0} ({1}): wiped out, liquidated at the price where equity reached 0, no trades after that."
+
+#. placeholder {0}: ruined + 1
+#. placeholder {1}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "第 {0} 根（{1}）亏光强平，之后没再开仓。亏过本金的部分按 0 记。"
+msgstr "Bar {0} ({1}): wiped out and liquidated, no trades after that. What was lost beyond the capital is recorded as 0."
+
 #. placeholder {0}: picked.id + 1
 #. placeholder {1}: bp(edge)
 #. placeholder {2}: bp(edge - cost)
@@ -2395,9 +2423,17 @@ msgstr "Performance"
 msgid "胜率"
 msgstr "Win rate"
 
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "脚本写的"
+msgstr "set by the script"
+
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "脚本改过"
 msgstr "Script changed"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "脚本没写，用 Pine v6 默认"
+msgstr "not set by the script, Pine v6 default"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 #: src/panels/backtest/ProofView.tsx
@@ -2479,6 +2515,10 @@ msgstr "Trough {0}"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "费用合计"
 msgstr "Total fees"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "资金不够没成交的入场单"
+msgstr "Entries not filled for lack of funds"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/CostBreakdown.tsx

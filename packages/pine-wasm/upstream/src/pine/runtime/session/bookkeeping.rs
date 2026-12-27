@@ -3,7 +3,8 @@
 
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
-use std::time::{Duration, Instant};
+use crate::clock::Instant;
+use std::time::Duration;
 
 use super::{INTERNAL_PREFIX, IntrabarObject, RunError, STRATEGY_SERIES, Session};
 use crate::model::Kline;

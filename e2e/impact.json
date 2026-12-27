@@ -15,6 +15,7 @@
     "e2e/backtest-cost.spec.ts",
     "e2e/backtest-exits.spec.ts",
     "e2e/backtest-optimize.spec.ts",
+    "e2e/backtest-pine-margin.spec.ts",
     "e2e/backtest-span.spec.ts",
     "e2e/backtest-start.spec.ts",
     "e2e/backup-import.spec.ts",
