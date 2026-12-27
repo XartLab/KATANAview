@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 回测「止损止盈」「运气与月度」两页的版式：只排版，颜色全用现有 token。 */
 .kc-trial {
   display: flex;

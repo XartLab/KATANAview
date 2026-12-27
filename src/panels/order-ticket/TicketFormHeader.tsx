@@ -23,13 +23,7 @@ export interface TicketFormHeaderProps {
  * Renders symbol, account name, replay fidelity badge, account mode tag,
  * and cross/isolated + leverage controls.
  */
-export function TicketFormHeader({
-  code,
-  distinctSymbol,
-  account,
-  setting,
-  onOpenLeverage,
-}: TicketFormHeaderProps) {
+export function TicketFormHeader({ code, distinctSymbol, account, setting, onOpenLeverage }: TicketFormHeaderProps) {
   const { t } = useLingui()
   return (
     <header className="kc-ot-top">
@@ -97,9 +91,7 @@ export function TicketAccountBar({
           />
         </div>
       )}
-      {openMarket && (
-        <Button onClick={() => onOpenPaperMarket(openMarket)}>{t`开加密模拟盘账户`}</Button>
-      )}
+      {openMarket && <Button onClick={() => onOpenPaperMarket(openMarket)}>{t`开加密模拟盘账户`}</Button>}
     </>
   )
 }

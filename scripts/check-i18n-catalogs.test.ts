@@ -121,11 +121,7 @@ describe('文案目录之间的冲突检查（#1320）', () => {
   it('ICU 占位符提取：嵌套 plural 正确识别，忽略 JSON 示例与单字复数分支体，残缺花括号返回 null', () => {
     expect(
       extractIcuVariables('{pending}Added {length, plural, one {# {label} record} other {# {label} records}}'),
-    ).toEqual([
-      'label',
-      'length',
-      'pending',
-    ])
+    ).toEqual(['label', 'length', 'pending'])
     expect(extractIcuVariables('{bells, plural, one {alert} other {alerts}}')).toEqual(['bells'])
     expect(extractIcuVariables('{at}: write { "name": "x" }')).toEqual(['at'])
     expect(extractIcuVariables('{date} broken {0')).toBeNull()

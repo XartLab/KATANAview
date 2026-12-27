@@ -172,7 +172,9 @@ async function main() {
   }
   const tasks = buildTasks(group, pnpm)
   const wallStart = Date.now()
-  console.log(`[parallel-gates] group=${group} tasks=${tasks.length} concurrency=${Math.min(concurrency, tasks.length)}`)
+  console.log(
+    `[parallel-gates] group=${group} tasks=${tasks.length} concurrency=${Math.min(concurrency, tasks.length)}`,
+  )
   const results = await runPool(tasks, concurrency, failFast)
   const wallMs = Date.now() - wallStart
   const sumMs = results.reduce((acc, r) => acc + r.ms, 0)

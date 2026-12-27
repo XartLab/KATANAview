@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { triggerName } from '../kit/alerts/trigger-names'
-import {
-  PROTECTION_WATCH_MODES,
-  type ProtectionWatchMode,
-  type TriggerPxType,
-} from '@katanaview/ledger'
+import { PROTECTION_WATCH_MODES, type ProtectionWatchMode, type TriggerPxType } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { Select } from '../../ui/Select'
@@ -125,10 +121,7 @@ export function ExitFields({
                 <Select
                   label={t`出场策略模板`}
                   value=""
-                  options={[
-                    ['', t`套用模板…`] as const,
-                    ...templates.map((tpl) => [tpl.id, tpl.name] as const),
-                  ]}
+                  options={[['', t`套用模板…`] as const, ...templates.map((tpl) => [tpl.id, tpl.name] as const)]}
                   onValue={(id) => {
                     const found = templates.find((tpl) => tpl.id === id)
                     if (found) onApplyTemplate(found)

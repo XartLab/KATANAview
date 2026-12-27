@@ -54,12 +54,7 @@ export {
   chartRegionAt,
   isNativeSeries,
 } from './live/live-chart-queries'
-export {
-  chartOptions,
-  type ChartConnect,
-  type CompareFeed,
-  type LegendValues,
-} from './live/live-chart-options'
+export { chartOptions, type ChartConnect, type CompareFeed, type LegendValues } from './live/live-chart-options'
 export { copyScreenshot, exportChartData, saveScreenshot } from './live/live-chart-export'
 
 export function LiveChart({
