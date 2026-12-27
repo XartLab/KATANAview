@@ -943,7 +943,13 @@ export type EngineLock = NonNullable<EngineSnapshot['engine']['locks']>[number]
 export type EngineLockRelease = EngineOpInput<'engine.lock.release'>
 export type EngineDrawdownGateInput = EngineOpInput<'engine.drawdownGate.set'>
 /** 回撤闸指令的回执：message 是引擎原话；loosens 是这次放宽了哪几项。 */
-export type EngineDrawdownGateResult = { ok: boolean; message?: string; loosens?: string[] }
+export type EngineDrawdownGateResult = {
+  ok: boolean
+  message?: string
+  loosens?: string[]
+  /** 交易锁锁着时放宽或关闸被服务拒。 */
+  error?: 'trading_locked'
+}
 export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]
 
 /** 桥对指令的回执；实例的指令把 id 原样带回（服务按 cmd 加 id 对回执）。 */

@@ -1027,18 +1027,28 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       if (lateAnswers.has(type) || waiting.some((item) => item.key === type))
         return Promise.resolve({ ok: false, message: 'another drawdown gate change is still waiting for the engine' })
       const trimmed = stopReason(reason)
+      // 交易锁锁着只许收紧和开启。哪项算放宽由引擎按它眼下的配置判：不带 confirmed 发过去，放宽的它一个字不写。
+      const locked = orders?.locked() === true
       return send(
         {
           type,
           enabled,
           ...(enabled ? { warn_pct: warnPct, stop_pct: stopPct } : {}),
-          confirmed,
+          confirmed: confirmed && !locked,
           ...(trimmed ? { reason: trimmed } : {}),
         },
         'drawdown gate change',
         stopTimeoutMs,
         () => {},
-      ).then(({ unanswered: _unanswered, instance: _instance, ...result }) => result)
+      ).then(({ unanswered: _unanswered, instance: _instance, ...result }) =>
+        locked && !result.ok && result.loosens
+          ? {
+              ok: false,
+              error: 'trading_locked' as const,
+              message: 'trading is locked; unlock before loosening or turning off the account drawdown gate',
+            }
+          : result,
+      )
     },
     claim(command, id, positions) {
       const sent = positions.map(({ instrumentId, quantity }) => ({ instrument_id: instrumentId, quantity }))

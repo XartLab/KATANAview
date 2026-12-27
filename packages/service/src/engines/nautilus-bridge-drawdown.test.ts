@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineView } from '@katanaview/market/wire/engine'
+import type { EngineOrderGateway } from '@katanaview/market/wire/engine-orders'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
@@ -80,5 +81,51 @@ describe('改账户回撤闸', () => {
     const sent = fake.commands.length
     expect((await bridge.setDrawdownGate(change)).message).toContain('still waiting')
     expect(fake.commands.length).toBe(sent)
+  })
+})
+
+describe('交易锁锁着时改账户回撤闸', () => {
+  const lockedGateway: EngineOrderGateway = {
+    gated: () => true,
+    locked: () => true,
+    watch: () => () => {},
+    backlog: () => [],
+    handle: () => {
+      throw new Error('no order intent in this test')
+    },
+  }
+  const locked = async (gate: Record<string, unknown> = GATE) => {
+    const rig = await setup(gate)
+    rig.bridge.attachOrders!(lockedGateway)
+    return rig
+  }
+  const change = (warnPct: string, stopPct: string) => ({ enabled: true, warnPct, stopPct, confirmed: true })
+
+  it.each([
+    ['调高线', change('12', '18')],
+    ['一条收紧一条放宽', change('8', '18')],
+    ['关闸', { enabled: false, confirmed: true }],
+  ])('%s：带了 confirmed 也拒，引擎什么都不写', async (_name, input) => {
+    const { bridge, gate } = await locked()
+    expect(await bridge.setDrawdownGate(input)).toEqual({
+      ok: false,
+      error: 'trading_locked',
+      message: expect.stringContaining('trading is locked'),
+    })
+    expect(fake.commands.at(-1)).toMatchObject({ type: 'account.set_drawdown_gate', confirmed: false })
+    expect(gate()).toMatchObject({ enabled: true, warnPct: '10', stopPct: '15', since: 1 })
+  })
+
+  it('收紧照写', async () => {
+    const { bridge, gate } = await locked()
+    expect(await bridge.setDrawdownGate(change('8', '12'))).toMatchObject({ ok: true })
+    await until(() => gate()?.stopPct === '12')
+  })
+
+  it('开启照写', async () => {
+    const off = { ...GATE, enabled: false, warn_pct: null, stop_pct: null }
+    const { bridge, gate } = await locked(off)
+    expect(await bridge.setDrawdownGate(change('10', '15'))).toMatchObject({ ok: true })
+    await until(() => gate()?.enabled === true)
   })
 })
