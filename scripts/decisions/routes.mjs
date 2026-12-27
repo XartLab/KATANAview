@@ -285,7 +285,7 @@ export const routes = [
   {
     task: /指标脚本|脚本扫描|WASM|pine\b/i,
     file: /(?:\/(?:script|pine-wasm|editor|script-screener)\/)/,
-    ids: '0036',
+    ids: '0036 0066',
     owns: 'packages/script packages/pine-wasm src/panels/editor src/panels/script-screener src/pine-worker.ts src/script-worker.ts',
     flows: 'J03',
     tests: [pure],

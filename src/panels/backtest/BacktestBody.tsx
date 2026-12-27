@@ -771,6 +771,13 @@ function RunView({
     ]
     return (
       <>
+        {ruinedAt !== undefined && (
+          <p className="kc-cost-answer" data-ruined={ruined} role="alert">
+            {result.ruined?.short
+              ? t`第 ${ruined + 1} 根（${formatDateTime(ruinedAt, zone).slice(0, 16)}）亏光强平，之后没再开仓。亏过本金的部分按 0 记。`
+              : t`第 ${ruined + 1} 根（${formatDateTime(ruinedAt, zone).slice(0, 16)}）亏光，按权益到 0 的价强平，之后没再开仓。`}
+          </p>
+        )}
         <div className="kc-backtest-bar kc-backtest-ranges">
           {tabs}
           <span className="kc-backtest-summary">
@@ -798,13 +805,6 @@ function RunView({
           )}
         </div>
         {lever && <CostHead lever={lever} />}
-        {ruinedAt !== undefined && (
-          <p className="kc-cost-answer" data-ruined={ruined} role="alert">
-            {result.ruined?.short
-              ? t`${formatDateTime(ruinedAt, zone).slice(0, 16)} 亏光强平，之后没再开仓。跳空亏过头，按 0 记。`
-              : t`${formatDateTime(ruinedAt, zone).slice(0, 16)} 亏光，按权益到 0 的价强平，之后没再开仓。`}
-          </p>
-        )}
         <EquityCurve
           key={view}
           onInspectTime={detached || focus?.replay ? undefined : inspectTime}

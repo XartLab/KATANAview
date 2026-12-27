@@ -7,6 +7,7 @@
 pub mod alloc_count;
 #[path = "../upstream/src/format.rs"]
 pub mod format;
+pub mod clock;
 pub mod model;
 #[path = "../upstream/src/pine/mod.rs"]
 pub mod pine;

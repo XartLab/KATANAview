@@ -1,11 +1,18 @@
 //! Backtest broker for `strategy()` scripts, ported from `PineBrokerEmulator*.swift`. A plain
 //! value type the runtime keeps inside its per-bar state.
 
-use super::{OpenTrade, StrategyReport, StrategySettings, Trade};
+use super::{OpenTrade, RejectedEntry, Ruin, StrategyReport, StrategySettings, Trade};
 use crate::model::Kline;
 
 pub const EPSILON: f64 = 1e-12;
 const MAX_FILLS_PER_SEGMENT: usize = 64;
+/// TradingView takes four times the quantity that covers the shortfall in one margin call.
+const MARGIN_CALL_MULTIPLE: f64 = 4.0;
+/// The smallest quantity a margin call counts in (it truncates to the instrument's minimum size,
+/// which the engine does not know; 1e-8 is the finest crypto size).
+pub const DEFAULT_QUANTITY_STEP: f64 = 1e-8;
+/// An equity at or below this share of the initial capital is zero.
+const RUIN_SHARE: f64 = 1e-9;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OrderKind {
@@ -137,6 +144,8 @@ pub enum TriggerAction {
     /// A stop-limit entry's stop was crossed; it becomes a plain limit order.
     Activate(Order),
     Exit(Order, usize, bool),
+    /// The price where the equity of the open position reaches zero.
+    Ruin,
 }
 
 #[derive(Clone, Debug)]
@@ -164,6 +173,11 @@ pub struct Broker {
     consecutive_loss_days: usize,
     /// The time zone the trading days are counted in (the exchange's).
     pub zone: Option<&'static str>,
+    /// Set once the equity reached zero: nothing is opened after it.
+    ruin: Option<Ruin>,
+    rejected: Vec<RejectedEntry>,
+    /// What a margin call's quantity is truncated to.
+    pub quantity_step: f64,
 }
 
 impl Broker {
@@ -184,6 +198,9 @@ impl Broker {
             day: None,
             consecutive_loss_days: 0,
             zone: None,
+            ruin: None,
+            rejected: Vec::new(),
+            quantity_step: DEFAULT_QUANTITY_STEP,
         }
     }
 
@@ -261,7 +278,163 @@ impl Broker {
             equity: self.equity_curve.clone(),
             open_profit: self.open_profit(self.last_close) - self.open_entry_commission(),
             chart: crate::model::ChartKind::Standard,
+            ruin: self.ruin.clone(),
+            rejected: self.rejected.clone(),
         }
+    }
+
+    // MARK: Margin and ruin
+
+    /// The share of a position's value the account must hold for a position on this side.
+    fn margin_ratio(&self, is_long: bool) -> f64 {
+        let percent = if is_long {
+            self.settings.margin_long
+        } else {
+            self.settings.margin_short
+        };
+        percent / 100.0
+    }
+
+    /// The equity the margin rules use: capital, realized profit and the open profit, with no
+    /// commission of the open trades (TradingView's formula for margin calls leaves it out).
+    fn margin_equity(&self, price: f64) -> f64 {
+        self.settings.initial_capital + self.net_profit + self.open_profit(price)
+    }
+
+    /// Whether an entry of `added` more contracts on the order's side fits the account at `price`:
+    /// the whole position afterwards needs `price × size × margin` of the equity. A script that
+    /// writes `margin_long = 0` (or `margin_short`) is not checked. A turned down entry is noted.
+    fn can_afford(&mut self, order: &Order, added: f64, price: f64, context: &BarContext) -> bool {
+        let ratio = self.margin_ratio(order.is_long);
+        if ratio <= 0.0 || added <= EPSILON {
+            return true;
+        }
+        let held: f64 = self
+            .open_trades
+            .iter()
+            .filter(|trade| trade.is_long == order.is_long)
+            .map(|trade| trade.quantity)
+            .sum();
+        let needed = (held + added) * price * ratio;
+        let available = self.margin_equity(price);
+        if needed <= available + 1e-9 * needed.max(1.0) {
+            return true;
+        }
+        self.rejected.push(RejectedEntry {
+            bar: context.bar_index,
+            time: context.bar.open_time,
+            id: order.id.clone(),
+            is_long: order.is_long,
+            quantity: added,
+            price,
+            needed,
+            available,
+        });
+        false
+    }
+
+    /// TradingView's margin call: when the equity falls short of the margin the position needs,
+    /// four times the quantity that would cover the shortfall is closed at `price`, oldest trades
+    /// first. The step-by-step formula is in the docs (Strategies, Margin and leverage).
+    fn margin_call(&mut self, price: f64, context: &BarContext) {
+        for _ in 0..16 {
+            let position = self.position_size();
+            if self.ruin.is_some() || position.abs() <= EPSILON || price <= 0.0 {
+                return;
+            }
+            let is_long = position > 0.0;
+            let ratio = self.margin_ratio(is_long);
+            if ratio <= 0.0 {
+                return;
+            }
+            let value = position.abs() * price;
+            let available = self.margin_equity(price) - value * ratio;
+            if available >= -1e-9 * value.max(1.0) {
+                return;
+            }
+            let loss = available / ratio;
+            let step = self.quantity_step.max(EPSILON);
+            let cover = ((loss.abs() / price) / step).floor() * step;
+            let size = (cover * MARGIN_CALL_MULTIPLE).min(position.abs());
+            if size < step {
+                return;
+            }
+            self.close(
+                &|trade| trade.is_long == is_long,
+                Some(size),
+                price,
+                "Margin call",
+                "",
+                context,
+            );
+        }
+    }
+
+    /// The price at which the open position's equity reaches zero (the equity is linear in it).
+    fn ruin_price(&self) -> Option<f64> {
+        let size = self.position_size();
+        if size.abs() <= EPSILON {
+            return None;
+        }
+        let spent: f64 = self
+            .open_trades
+            .iter()
+            .map(|trade| {
+                let direction = if trade.is_long { 1.0 } else { -1.0 };
+                direction * trade.entry_price * trade.quantity
+            })
+            .sum();
+        let base = self.settings.initial_capital + self.net_profit
+            - spent
+            - self.open_entry_commission();
+        Some(-base / size)
+    }
+
+    /// Stops the strategy when the equity at `price` is zero or less: everything closes there and
+    /// nothing opens afterwards. Returns whether the strategy has stopped.
+    fn check_ruin(&mut self, price: f64, context: &BarContext) -> bool {
+        if self.ruin.is_some() {
+            return true;
+        }
+        if self.equity(price) <= RUIN_SHARE * self.settings.initial_capital {
+            self.go_broke(price, context);
+            return true;
+        }
+        false
+    }
+
+    /// Closes everything at `price` and stops. What is still owed beyond the capital (the price
+    /// jumped past the point where the equity was zero, or commission at it) is not charged: it is
+    /// added back to the last closed trade, so the net profit is at least the capital lost entirely.
+    fn go_broke(&mut self, price: f64, context: &BarContext) {
+        self.orders.clear();
+        let _ = self.close(&|_| true, None, price, "Ruined", "", context);
+        let left = self.settings.initial_capital + self.net_profit;
+        let mut short = 0.0;
+        if left < 0.0 {
+            short = -left;
+        }
+        if let Some(last) = self.closed_trades.last_mut() {
+            last.profit -= left;
+            self.net_profit -= left;
+        }
+        if short <= RUIN_SHARE * self.settings.initial_capital {
+            short = 0.0;
+        }
+        self.ruin = Some(Ruin {
+            bar: context.bar_index,
+            time: context.bar.open_time,
+            short,
+        });
+    }
+
+    /// The checks at a price the bar's path passes through: ruin first, then a margin call.
+    fn at_vertex(&mut self, price: f64, context: &BarContext) -> bool {
+        if self.check_ruin(price, context) {
+            return true;
+        }
+        self.margin_call(price, context);
+        self.ruin.is_some()
     }
 
     // MARK: Risk rules
@@ -312,6 +485,9 @@ impl Broker {
     /// After the bar's equity is known: stops the strategy when a risk rule's limit has been reached.
     /// Stopping cancels every pending order and closes every open trade at the bar's close.
     pub fn check_risk(&mut self, bar: &Kline, bar_index: usize, mintick: f64) {
+        if self.ruin.is_some() {
+            return;
+        }
         let equity = self.equity(bar.close);
         let Some(day) = self.day.as_mut() else {
             return;
@@ -369,8 +545,9 @@ impl Broker {
 
     /// Placing an order with the id of a pending one of the same family replaces it.
     pub fn place(&mut self, mut order: Order) {
-        // A risk rule has stopped the strategy: it can place nothing until the rule lets it.
-        if self.halt != Halt::Running {
+        // A risk rule has stopped the strategy: it can place nothing until the rule lets it. So has
+        // running out of money, for good.
+        if self.halt != Halt::Running || self.ruin.is_some() {
             return;
         }
         order.sequence = self.next_sequence;
@@ -423,9 +600,17 @@ impl Broker {
 
     pub fn process(&mut self, bar: Kline, bar_index: usize, mintick: f64) {
         self.roll_day(bar.open_time);
-        if self.orders.is_empty() {
-            self.touch_bar(&bar);
+        if self.ruin.is_some() {
             return;
+        }
+        // With no order pending the trades only see the bar's extremes; the path is still walked for
+        // the equity (ruin) and the margin, but it touches nothing.
+        let tracks = !self.orders.is_empty();
+        if !tracks {
+            if self.open_trades.is_empty() {
+                return;
+            }
+            self.touch_bar(&bar);
         }
         let open = bar.open;
         let context = BarContext {
@@ -433,8 +618,17 @@ impl Broker {
             bar_index,
             mintick,
         };
-        self.touch(open);
-        self.fill_market_orders(open, &context);
+        // A gap can take the position past zero before anything fills.
+        if self.check_ruin(open, &context) {
+            return;
+        }
+        if tracks {
+            self.touch(open);
+            self.fill_market_orders(open, &context);
+        }
+        if self.at_vertex(open, &context) {
+            return;
+        }
         let path = Self::price_path(&context.bar);
         for index in 0..path.len().saturating_sub(1) {
             let mut start = path[index];
@@ -447,11 +641,21 @@ impl Broker {
                 fills += 1;
                 let trigger_price = trigger.price;
                 // The trades open now have been this far; one this trigger opens starts here.
-                self.touch(trigger_price);
+                if tracks {
+                    self.touch(trigger_price);
+                }
                 self.apply(trigger, &context);
+                if self.check_ruin(trigger_price, &context) {
+                    return;
+                }
                 start = trigger_price;
             }
-            self.touch(end);
+            if tracks {
+                self.touch(end);
+            }
+            if self.at_vertex(end, &context) {
+                return;
+            }
         }
         self.cull_exits();
     }
@@ -474,6 +678,7 @@ impl Broker {
             mintick,
         };
         self.fill_market_orders(close, &context);
+        self.at_vertex(close, &context);
     }
 
     fn fill_market_orders(&mut self, price: f64, context: &BarContext) {
@@ -489,6 +694,9 @@ impl Broker {
         }
         self.orders.retain(|order| !order.is_market());
         for order in market {
+            if self.ruin.is_some() {
+                break;
+            }
             match order.kind {
                 OrderKind::Entry | OrderKind::Order => {
                     self.execute_entry(order, price, true, context);
@@ -497,6 +705,7 @@ impl Broker {
                 OrderKind::CloseAll => self.execute_close_all(order, price, context),
                 OrderKind::Exit => {}
             }
+            self.check_ruin(price, context);
         }
         self.cull_exits();
     }
@@ -624,7 +833,9 @@ impl Broker {
                             .sum();
                         quantity = quantity.min((most - held).max(0.0));
                     }
-                    filled |= self.open(&order, quantity, price, context);
+                    if self.can_afford(&order, quantity, price, context) {
+                        filled |= self.open(&order, quantity, price, context);
+                    }
                 }
                 if filled {
                     self.note_fill();
@@ -649,7 +860,9 @@ impl Broker {
                     );
                     remaining -= reduce;
                 }
-                filled |= self.open(&order, remaining, price, context);
+                if self.can_afford(&order, remaining, price, context) {
+                    filled |= self.open(&order, remaining, price, context);
+                }
                 if filled {
                     self.note_fill();
                     self.apply_oca(&order, total, price);
@@ -877,6 +1090,21 @@ impl Broker {
                 OrderKind::Close | OrderKind::CloseAll => {}
             }
         }
+        // The equity runs out at a price of its own, on the way like a stop does.
+        if self.ruin.is_none()
+            && let Some(level) = self.ruin_price()
+            && let Some(hit) = reach(level, self.position_size() < 0.0, from, to)
+        {
+            consider(
+                &mut best,
+                Trigger {
+                    action: TriggerAction::Ruin,
+                    price: hit.0,
+                    distance: hit.1,
+                    sequence: usize::MAX,
+                },
+            );
+        }
         best
     }
 
@@ -898,6 +1126,7 @@ impl Broker {
             TriggerAction::Exit(order, trade_index, via_stop) => {
                 self.apply_exit(order, trade_index, via_stop, trigger.price, context);
             }
+            TriggerAction::Ruin => self.go_broke(trigger.price, context),
         }
     }
 

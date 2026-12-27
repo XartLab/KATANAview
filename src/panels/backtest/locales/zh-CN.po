@@ -66,16 +66,6 @@ msgstr "{0} 个点"
 msgid "{0} 个百分点"
 msgstr "{0} 个百分点"
 
-#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "{0} 亏光，按权益到 0 的价强平，之后没再开仓。"
-msgstr "{0} 亏光，按权益到 0 的价强平，之后没再开仓。"
-
-#. placeholder {0}: formatDateTime(ruinedAt, zone).slice(0, 16)
-#: src/panels/backtest/BacktestBody.tsx
-msgid "{0} 亏光强平，之后没再开仓。跳空亏过头，按 0 记。"
-msgstr "{0} 亏光强平，之后没再开仓。跳空亏过头，按 0 记。"
-
 #. placeholder {0}: money(result.costs.commission + result.costs.stamp + result.costs.transfer)
 #. placeholder {0}: money(result.costs.slippage)
 #: src/panels/backtest/ConstraintsReport.tsx
@@ -99,6 +89,8 @@ msgid "{0} 次"
 msgstr "{0} 次"
 
 #. placeholder {0}: cell.trades.length
+#. placeholder {0}: summary.rows.find((row) => row.id === 'margin-call')?.trades ?? 0
+#: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/TradingHours.tsx
 msgid "{0} 笔"
 msgstr "{0} 笔"
@@ -289,6 +281,16 @@ msgid "K 线按图上的复权方式取：图上切复权，回测跟着重跑"
 msgstr "K 线按图上的复权方式取：图上切复权，回测跟着重跑"
 
 #: src/panels/backtest/ConstraintsReport.tsx
+#: src/panels/backtest/use-exit-labels.ts
+msgctxt "exit reason"
+msgid "Margin call"
+msgstr "Margin call"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "Margin call 强平"
+msgstr "Margin call 强平"
+
+#: src/panels/backtest/ConstraintsReport.tsx
 msgid "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
 msgstr "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
 
@@ -359,6 +361,10 @@ msgstr "不扣手续费、滑点和资金费的盈亏，含未平仓的浮动盈
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不收（ETF 与可转债免收）"
 msgstr "不收（ETF 与可转债免收）"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "不查"
+msgstr "不查"
 
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "不比了"
@@ -525,6 +531,10 @@ msgstr "你在回测设置里关了「A 股约束」：这份报告按没有涨�
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "佣金"
 msgstr "佣金"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "保证金"
+msgstr "保证金"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/use-exit-labels.ts
@@ -1114,6 +1124,12 @@ msgstr "夏普比率"
 #: src/panels/backtest/use-report-labels.ts
 msgid "多"
 msgstr "多"
+
+#. placeholder {0}: side(long)
+#. placeholder {1}: side(short)
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "多 {0} · 空 {1}（{source}）"
+msgstr "多 {0} · 空 {1}（{source}）"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "多空"
@@ -2307,6 +2323,18 @@ msgstr "窗口起点"
 msgid "笔数"
 msgstr "笔数"
 
+#. placeholder {0}: ruined + 1
+#. placeholder {1}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "第 {0} 根（{1}）亏光，按权益到 0 的价强平，之后没再开仓。"
+msgstr "第 {0} 根（{1}）亏光，按权益到 0 的价强平，之后没再开仓。"
+
+#. placeholder {0}: ruined + 1
+#. placeholder {1}: formatDateTime(ruinedAt, zone).slice(0, 16)
+#: src/panels/backtest/BacktestBody.tsx
+msgid "第 {0} 根（{1}）亏光强平，之后没再开仓。亏过本金的部分按 0 记。"
+msgstr "第 {0} 根（{1}）亏光强平，之后没再开仓。亏过本金的部分按 0 记。"
+
 #. placeholder {0}: picked.id + 1
 #. placeholder {1}: bp(edge)
 #. placeholder {2}: bp(edge - cost)
@@ -2395,9 +2423,17 @@ msgstr "绩效"
 msgid "胜率"
 msgstr "胜率"
 
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "脚本写的"
+msgstr "脚本写的"
+
 #: src/panels/backtest/BeforeCompare.tsx
 msgid "脚本改过"
 msgstr "脚本改过"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "脚本没写，用 Pine v6 默认"
+msgstr "脚本没写，用 Pine v6 默认"
 
 #: src/panels/backtest/BacktestSpanBar.tsx
 #: src/panels/backtest/ProofView.tsx
@@ -2479,6 +2515,10 @@ msgstr "谷底 {0}"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "费用合计"
 msgstr "费用合计"
+
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "资金不够没成交的入场单"
+msgstr "资金不够没成交的入场单"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/CostBreakdown.tsx

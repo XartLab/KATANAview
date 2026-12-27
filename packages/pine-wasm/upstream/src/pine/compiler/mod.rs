@@ -416,6 +416,18 @@ fn apply_strategy_setting(name: &str, value: RuntimeValue, metadata: &mut Declar
                 settings.pyramiding = n as usize;
             }
         }
+        ("margin_long", _) => {
+            if let Some(n) = value.number().filter(|n| n.is_finite() && *n >= 0.0) {
+                settings.margin_long = n;
+                settings.margin_declared = true;
+            }
+        }
+        ("margin_short", _) => {
+            if let Some(n) = value.number().filter(|n| n.is_finite() && *n >= 0.0) {
+                settings.margin_short = n;
+                settings.margin_declared = true;
+            }
+        }
         ("currency", RuntimeValue::String(v)) => settings.currency = Some(v.clone()),
         ("process_orders_on_close", RuntimeValue::Bool(v)) => settings.process_orders_on_close = *v,
         ("calc_on_every_tick", RuntimeValue::Bool(v)) => settings.calc_on_every_tick = *v,

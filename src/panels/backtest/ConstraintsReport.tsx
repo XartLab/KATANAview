@@ -30,6 +30,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
     'take-profit': t({ message: '止盈', context: 'exit reason' }),
     'max-hold': t({ message: '到期', context: 'exit reason' }),
     ruined: t({ message: '本金亏光', context: 'exit reason' }),
+    'margin-call': t({ message: 'Margin call', context: 'exit reason' }),
     open: t`未平`,
   }
   const exits = run.exits
@@ -39,6 +40,11 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
   const limitUp = result.skipped.filter((skip) => skip.reason === 'limit-up').length
   const noCash = result.skipped.filter((skip) => skip.reason === 'no-cash').length
   const { deferred } = summary
+  const marginText = ({ long, short, declared }: { long: number; short: number; declared: boolean }) => {
+    const side = (percent: number) => (percent === 0 ? t`不查` : `${percent}%`)
+    const source = declared ? t`脚本写的` : t`脚本没写，用 Pine v6 默认`
+    return t`多 ${side(long)} · 空 ${side(short)}（${source}）`
+  }
   const percentOff = (value: number | null | undefined) => (value == null ? t`关` : `${value}%`)
   type Line = { id: string; label: string; value: string; tone?: 'up' | 'down' }
   const blocked: Line[] = [
@@ -48,6 +54,17 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
           { id: 'noCash', label: t`现金不够（少买）`, value: t`${noCash} 次` },
           { id: 'limitDown', label: t`跌停开盘卖不出（顺延）`, value: t`${count('limit-down')} 次` },
           { id: 't1', label: t`T+1 挡住的卖出（顺延）`, value: t`${count('t1')} 次` },
+        ]
+      : []),
+    // Pine：保证金在引擎里查，不够的入场单不成交、跌破所需保证金按公式强平（docs 0071）。
+    ...(result.margin
+      ? [
+          { id: 'noMargin', label: t`资金不够没成交的入场单`, value: t`${noCash} 次` },
+          {
+            id: 'marginCall',
+            label: t`Margin call 强平`,
+            value: t`${summary.rows.find((row) => row.id === 'margin-call')?.trades ?? 0} 笔`,
+          },
         ]
       : []),
     {
@@ -106,6 +123,15 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
               : '—',
           },
           { id: 'transfer', label: t`过户费`, value: fees ? t`${fees.transferRate * 100}%（买卖都收）` : '—' },
+        ]
+      : []),
+    ...(result.margin
+      ? [
+          {
+            id: 'margin',
+            label: t`保证金`,
+            value: marginText(result.margin),
+          },
         ]
       : []),
     { id: 'stopLoss', label: t`止损`, value: percentOff(exits?.stopLossPercent) },
