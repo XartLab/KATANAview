@@ -28,6 +28,7 @@ export const TSCONFIG_TARGETS = [
   ['ledger', 'packages/ledger/tsconfig.json'],
   ['execution', 'packages/execution/tsconfig.json'],
   ['chart', 'packages/chart/tsconfig.json'],
+  ['market', 'packages/market/tsconfig.json'],
   ['service', 'packages/service/tsconfig.json'],
   ['desktop', 'packages/desktop/tsconfig.json'],
 ]
@@ -37,6 +38,9 @@ export const TSC_FILTER_TARGETS = [
   ['attention', '@katanaview/attention'],
   ['widget-sdk', '@katana/widget-sdk'],
   ['script', '@katanaview/script'],
+  ['pine-wasm', '@katanaview/pine-wasm'],
+  ['volume-field', '@katanaview/volume-field'],
+  ['data-engine', '@katanaview/data-engine'],
   ['domain-primitives', '@katanaview/domain-primitives'],
   ['orderflow-wasm', '@katanaview/orderflow-wasm'],
   ['book-wasm', '@katanaview/book-wasm'],
@@ -44,6 +48,7 @@ export const TSC_FILTER_TARGETS = [
   ['ledger', '@katanaview/ledger'],
   ['execution', '@katanaview/execution'],
   ['chart', '@katanaview/chart'],
+  ['market', '@katanaview/market'],
   ['service', '@katanaview/service'],
   ['desktop', '@katanaview/desktop'],
 ]
@@ -69,6 +74,7 @@ export function buildTasks(group, pnpm) {
     return [
       { name: 'vp:check', ...viaPnpm('exec', 'vp', 'check') },
       { name: 'lint:ratchet', ...viaPnpm('lint:ratchet') },
+      { name: 'lint:harness', ...viaPnpm('lint:harness') },
       { name: 'lint:structure', ...viaPnpm('lint:structure') },
       { name: 'lint:docs', ...viaPnpm('lint:docs') },
       { name: 'lint:dead', ...viaPnpm('lint:dead') },

@@ -3,7 +3,7 @@
 name = "katana-data-engine"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.94"
+rust-version = "1.95"
 license = "AGPL-3.0-only"
 publish = false
 description = "KATANAview 本机历史数据层：本地湖（Parquet + DuckLake 目录）、Polars 计算、连接器运行时（#2499、#2500）"

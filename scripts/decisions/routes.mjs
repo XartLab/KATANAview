@@ -334,7 +334,7 @@ export const routes = [
     tests: ['packages/chart/src/render/footprint-gpu.test.ts'],
     owns: 'packages/volume-field packages/orderflow-wasm packages/book-wasm src/flow-worker.ts src/panels/heatmap',
     flows: 'J04',
-    docs: [journeys],
+    docs: [journeys, guide('rust-and-gpu')],
   },
   {
     task: /逐笔|深度|盘口|订单流|datafeed|建柱/i,

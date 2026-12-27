@@ -3,7 +3,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p wasm
-CARGO_TARGET_DIR="$(pwd)/target" cargo build --manifest-path upstream/Cargo.toml --profile wasm --target wasm32-unknown-unknown
+lock_flag=""
+[ -f upstream/Cargo.lock ] && lock_flag="--locked"
+CARGO_TARGET_DIR="$(pwd)/target" cargo build --manifest-path upstream/Cargo.toml --profile wasm --target wasm32-unknown-unknown $lock_flag
 cp target/wasm32-unknown-unknown/wasm/katana_book_wasm.wasm wasm/book.wasm
 ls -l wasm/book.wasm
 sha256sum wasm/book.wasm 2>/dev/null || shasum -a 256 wasm/book.wasm

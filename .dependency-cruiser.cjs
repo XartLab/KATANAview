@@ -207,6 +207,57 @@ module.exports = {
       to: { path: '^packages/data-engine/' },
     },
     {
+      name: 'domain-primitives-standalone',
+      severity: 'error',
+      comment:
+        '领域原语包（packages/domain-primitives，决策记录 0029）是最底层的零依赖纯类型与 ABI 契约包：不依赖应用或任何别的 @katanaview 包。',
+      from: { path: '^packages/domain-primitives/' },
+      to: { path: '^(src|packages/(?!domain-primitives/))' },
+    },
+    {
+      name: 'domain-primitives-no-node-builtins',
+      severity: 'error',
+      comment: '领域原语包不引入 Node 内置模块（node:*）：浏览器、Worker 与服务加载同一份。测试文件可以。',
+      from: { path: '^packages/domain-primitives/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'book-wasm-standalone',
+      severity: 'error',
+      comment: 'L2 盘口与热力图瓦片 Rust/WASM 核（packages/book-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
+      from: { path: '^packages/book-wasm/' },
+      to: { path: '^(src|packages/(?!book-wasm/))' },
+    },
+    {
+      name: 'orderflow-wasm-standalone',
+      severity: 'error',
+      comment: '订单流聚合与足迹 Rust/WASM 核（packages/orderflow-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
+      from: { path: '^packages/orderflow-wasm/' },
+      to: { path: '^(src|packages/(?!orderflow-wasm/))' },
+    },
+    {
+      name: 'replay-engine-standalone',
+      severity: 'error',
+      comment: '定点数回放撮合引擎（packages/replay-engine）是 Rust NAPI-RS 原生包，不依赖应用或任何别的 @katanaview 包。',
+      from: { path: '^packages/replay-engine/' },
+      to: { path: '^(src|packages/(?!replay-engine/))' },
+    },
+    {
+      name: 'replay-engine-only-from-service',
+      severity: 'error',
+      comment: '回放撮合引擎是 Node 原生模块，只许本机服务引用，浏览器与纯核心包不许碰它。',
+      from: { path: '^(src|packages/(?!service/|replay-engine/))' },
+      to: { path: '^packages/replay-engine/' },
+    },
+    {
+      name: 'packs-no-trading-internals',
+      severity: 'error',
+      comment:
+        '扩展包装载层（packages/service/src/packs，决策记录 0052 第 8 条与 0056）不许引入执行网关、台账或密钥库，确保第三方扩展永远无法触达交易与密钥边界。',
+      from: { path: '^packages/service/src/packs/' },
+      to: { path: '^(packages/(execution|ledger)|packages/service/src/(trading|secrets))/' },
+    },
+    {
       name: 'script-no-node-builtins',
       severity: 'error',
       comment: '脚本运行时不引入 Node 内置模块（node:*）：浏览器与服务加载同一份。测试文件可以。',
