@@ -22,6 +22,7 @@ import {
   rowsByBook,
   sumMoney,
   type OwnQuote,
+  type ValuationOf,
   type Prices,
   TERMINAL_ORDER_STATES,
   bracketEntryOf,
@@ -214,6 +215,8 @@ export function accountRows(input: {
   prices: Prices
   /** 账户自己的行情：回放账户只能用回放到的价，不用实时价（#336）。 */
   ownQuote?: OwnQuote
+  /** 服务算好的浮动盈亏（snapshot-valuation.ts）。 */
+  valuation?: ValuationOf
   state: LedgerState
   privacy: boolean
 }): AccountRow[] {
@@ -224,7 +227,8 @@ export function accountRows(input: {
     let missing = 0
     for (const position of mine) {
       const last = lastPriceOf(input.prices, input.ownQuote, account.id, position.instrument)
-      const pnl = positionPnlAt(position, input.specs.get(position.instrument), last)
+      const known = input.valuation?.(account.id, position.instrument)
+      const pnl = known ? known.unrealized : positionPnlAt(position, input.specs.get(position.instrument), last)
       if (pnl) open.push(pnl)
       else missing += 1
     }

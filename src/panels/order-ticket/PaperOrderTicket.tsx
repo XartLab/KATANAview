@@ -6,7 +6,15 @@ import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useContext, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { dec, formatMoneyAmount, formatPrice, paperRatesFor, type Account, type Dec } from '@katanaview/ledger'
+import {
+  dec,
+  parseDec,
+  formatMoneyAmount,
+  formatPrice,
+  paperRatesFor,
+  type Account,
+  type Dec,
+} from '@katanaview/ledger'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
@@ -22,13 +30,12 @@ import { describeRequest } from '../kit/order/order-ticket-model'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 import type { TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readLiveOrders, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSummaries } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
 import { AuctionTicket } from './AuctionTicket'
 import { type Timing } from './auction-ticket'
-import { paperFreeCash } from '../ledger-tables/paper-cash'
 import { Segmented } from '../../ui/Segmented'
 import { useNow } from '../../ui/use-now'
 import { now as clockNow } from '../../connections/clock'
@@ -91,8 +98,7 @@ export function PaperOrderTicket({
   const crypto = account.paper?.market === 'crypto'
   const margin = spec.margin && crypto
   const { setting } = useMarginSetting(execution, account.id, instrument, !!margin && trading.connected && !blocked)
-  const snapshot = useMarginAccount(execution, crypto && trading.connected && !blocked ? account.id : null)
-  const liveOrders = useLedgerRead(readLiveOrders)
+  const snapshot = useMarginAccount(execution, trading.connected && !blocked ? account.id : null)
   const balance = summaries.get(account.id)?.balance ?? null
   const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
   const spot = crypto && !margin ? paperSpotFunds(balance, snapshot?.spotAvailable ?? null, !!held) : null
@@ -112,14 +118,7 @@ export function PaperOrderTicket({
           ? null
           : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
-  const freeCash = ashare
-    ? paperFreeCash(
-        available,
-        execution.positions(account.id),
-        liveOrders.filter((order) => order.accountId === account.id && order.side === 'buy' && !order.parentId),
-        (ref) => (ref === instrument ? last : null),
-      )
-    : null
+  const freeCash = ashare ? parseDec(snapshot?.spotAvailable ?? '') : null
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
   const kind = margin ? 'linear' : 'spot'
   // 票据的两格（开、平）都按吃单费率算，不少算；挂单收多少写在下面的费率行

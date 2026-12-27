@@ -159,7 +159,9 @@ describe('下单前的预估等于成交后仓位上的强平价（同一个成�
     const env = await setup('8000')
     env.place(ETH, 'sell', '20')
     env.print(ETH, 2500)
-    const before = (await env.estimate(BTC, 'buy', '0.5', '64000')).row!
+    env.gateway.check(env.request(BTC, 'buy', '0.5', '60000'))
+    env.print(BTC, 64000)
+    const before = (await env.estimate(BTC, 'buy', '0.5')).row!
     env.place(BTC, 'buy', '0.5')
     env.print(BTC, 64000)
     near(before.liquidationPrice, env.margin(BTC).liquidationPrice, 0.1)

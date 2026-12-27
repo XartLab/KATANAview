@@ -106,6 +106,52 @@ describe('一份快照、一个价', () => {
     expect(env.margin(BTC)).toMatchObject({ mark: '990', markSource: 'mark' })
     expect(Number(env.snapshot().unrealized)).toBe(-100)
   })
+
+  it('标记价单独变了、没有新成交：重算并推，已到强平线马上写出来', async () => {
+    const env = await setupPaper('1000')
+    open(env, BTC, 1000)
+    env.place(BTC, 'buy', '10')
+    env.print(BTC, 1000, { mark: 1000 })
+    const seen: (string | null)[] = []
+    const stop = env.gateway.margin.watch(env.account, (view) => seen.push(view!.equity))
+    env.print(BTC, 1000, {}, { mark: 900, reference: true })
+    await vi.waitFor(() => expect(seen).toEqual(['995', '-5']))
+    stop()
+    expect(env.margin(BTC)).toMatchObject({ mark: '900', markSource: 'mark', level: 'reached' })
+    // 持仓读数、风险管理页的今日盈亏跟快照同一个浮动盈亏，不按最新价写 0
+    expect(env.snapshot().unrealized).toBe('-1000')
+    expect(env.gateway.positions(env.account)[0]!.unrealized?.amount).toBe('-1000')
+    expect(env.gateway.risk.view(env.account)!.evaluation.pnl.floating.toFixed()).toBe('-1000')
+  })
+
+  it('行情断开：写明价格停在哪一刻并推出去，恢复以后不再写', async () => {
+    const env = await setupPaper('1000')
+    open(env, BTC, 1000)
+    env.place(BTC, 'buy', '10')
+    env.print(BTC, 1000)
+    expect(env.snapshot()).toMatchObject({ priceStoppedAt: null, positions: [{ priceStoppedAt: null }] })
+    const seen: (number | null)[] = []
+    const stop = env.gateway.margin.watch(env.account, (view) => seen.push(view!.priceStoppedAt))
+    const at = env.feedUp(BTC, false)
+    await vi.waitFor(() => expect(seen).toEqual([null, at]))
+    expect(env.margin(BTC)).toMatchObject({ priceStoppedAt: at })
+    env.feedUp(BTC, true)
+    await vi.waitFor(() => expect(seen).toEqual([null, at, null]))
+    stop()
+  })
+
+  it('到没到强平线用没取整的权益比：保证金率 102.3% 不是已到，强平价取整只为显示', async () => {
+    const env = await setupPaper('1000')
+    open(env, BTC, 1000)
+    env.place(BTC, 'buy', '10')
+    env.print(BTC, 1000)
+    env.print(BTC, 904.2)
+    expect(Number(env.snapshot().equity)).toBeCloseTo(37, 6)
+    const row = env.margin(BTC)
+    expect(Number(row.marginRatio)).toBeCloseTo(1.023, 3)
+    expect(row).toMatchObject({ level: 'danger', liquidationReason: null, liquidationPrice: '904.2' })
+    expect(Number(row.distanceGap)).toBeGreaterThan(0)
+  })
 })
 
 describe('挂单还是吃单在提交和改价那一刻定', () => {
@@ -158,12 +204,18 @@ describe('挂单还是吃单在提交和改价那一刻定', () => {
 
 describe('预估就是在账户副本上撮合一遍', () => {
   /** 真下单、走到成交，逐项和预估比。 */
-  const compare = async (env: Env, args: Parameters<Env['request']>, at: number) => {
+  const compare = async (
+    env: Env,
+    args: Parameters<Env['request']>,
+    at: number,
+    book: Parameters<Env['print']>[2] = {},
+    more: Parameters<Env['print']>[3] = {},
+  ) => {
     const before = feesOf(env)
     const guess = await env.estimate(...args)
     const placed = env.gateway.place(env.request(...args), 'ui')
     if (!placed.ok) return false
-    env.print(args[0], at)
+    env.print(args[0], at, book, more)
     expect(guess.after).toEqual(env.snapshot())
     expect(guess.fees.reduce((sum, fee) => sum + Number(fee.amount), 0)).toBeCloseTo(feesOf(env) - before, 9)
     return true
@@ -187,6 +239,36 @@ describe('预估就是在账户副本上撮合一遍', () => {
     expect(await compare(env, [BTC, 'sell', '10'], 1000)).toBe(true)
   })
 
+  it('账户里别的挂单原样冻结：预估只成交新单，同真实的下一笔', async () => {
+    const env = await setupPaper('1000')
+    env.gateway.check(env.request(BTC, 'buy', '0.001', '500'))
+    env.print(BTC, 1005, null)
+    env.place(BTC, 'buy', '9', '1000')
+    // 刚好在限价上、没有盘口：不算成交
+    env.print(BTC, 1000, null)
+    expect(env.trades()).toEqual([])
+    const guess = await env.estimate(BTC, 'buy', '1')
+    expect(guess.row).toMatchObject({ qty: '1' })
+    env.place(BTC, 'buy', '1')
+    env.print(BTC, 1000, null)
+    expect(env.trades()).toHaveLength(1)
+    expect(guess.after).toEqual(env.snapshot())
+  })
+
+  it('平仓的新单带走护着旧仓位的止损、放出冻结：这些跟着预估一起变', async () => {
+    const env = await setupPaper('1000')
+    open(env, BTC, 1000)
+    env.place(BTC, 'buy', '5')
+    env.print(BTC, 1000)
+    const stop = env.gateway.place(
+      { ...env.request(BTC, 'sell', '5'), type: 'stop', stopPrice: '950', reduceOnly: true },
+      'ui',
+    )
+    expect(stop.ok).toBe(true)
+    expect(await compare(env, [BTC, 'sell', '5'], 1000)).toBe(true)
+    expect(env.snapshot()).toMatchObject({ positions: [], reserved: '0' })
+  })
+
   it('预估不动真账户：不下单、不写台账', async () => {
     const env = await setupPaper('1000')
     open(env, BTC, 1000)
@@ -195,25 +277,55 @@ describe('预估就是在账户副本上撮合一遍', () => {
     expect(env.trades()).toEqual([])
   })
 
-  it('随机：多品种多空、现货混合、滑点、改价、反手，逐项等于真下单后的快照；写不会触发的推到极端也不触发', async () => {
+  /** 权益、浮动盈亏在快照里只有一套数：余额 + 每一样的浮动盈亏。 */
+  const consistent = (env: Env) => {
+    const view = env.snapshot()
+    const sum = view.holdings.reduce((all, row) => all + Number(row.unrealized!.amount), 0)
+    expect(sum).toBeCloseTo(Number(view.unrealized), 6)
+    expect(Number(view.balance) + sum).toBeCloseTo(Number(view.equity), 6)
+    const perps = view.holdings.filter((row) => row.ref !== SPOT)
+    expect(perps.map((row) => [row.ref, row.mark])).toEqual(view.positions.map((row) => [row.ref, row.mark]))
+  }
+
+  it('随机：多品种多空、现货混合、滑点、改价、反手、标记价跟最新价不同、已有别的挂单、量不够分，逐项等于真下单后的快照；写不会触发的推到极端也不触发', async () => {
     let seed = 20261227
     const random = () => {
       seed = (seed * 1103515245 + 12345) % 2147483648
       return seed / 2147483648
     }
     const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!
-    const count = { compared: 0, never: 0, resting: 0, crossing: 0, amended: 0, flipped: 0, spot: 0 }
+    const count = {
+      compared: 0,
+      never: 0,
+      resting: 0,
+      crossing: 0,
+      amended: 0,
+      flipped: 0,
+      spot: 0,
+      marked: 0,
+      parked: 0,
+      scarce: 0,
+    }
     for (let round = 0; round < 40; round += 1) {
       const env = await setupPaper(pick(['20000', '60000', '3000000']), { slippageBps: pick(['0', '10', '100']) })
       if (random() < 0.4) env.gateway.setMarginMode(env.account, ETH, 'isolated', 'ui')
       const price: Record<string, number> = { [BTC]: 60000, [ETH]: 2500, [SPOT]: 60000 }
       for (const ref of [BTC, ETH, SPOT]) open(env, ref, price[ref]!)
+      /** 有的品种有标记价，跟最新价差 1% 以内。 */
+      const skew: Record<string, number> = {}
+      for (const ref of [BTC, ETH]) if (random() < 0.5) skew[ref] = 0.99 + random() * 0.02
+      const markOf = (ref: string) =>
+        skew[ref] === undefined ? {} : { mark: Number((price[ref]! * skew[ref]!).toFixed(1)) }
+      const show = (ref: string) => env.print(ref, price[ref]!, {}, markOf(ref))
+      show(BTC)
+      show(ETH)
       const move = (ref: string, by: number) => {
         price[ref] = Number((price[ref]! * by).toFixed(1))
-        env.print(ref, price[ref]!)
+        show(ref)
       }
       for (let step = 0; step < 10; step += 1) {
         move(pick([BTC, ETH, SPOT]), 0.985 + random() * 0.03)
+        consistent(env)
         if (random() < 0.2) {
           const bought = env.gateway.place(env.request(SPOT, 'buy', (0.01 + random() * 0.1).toFixed(3)), 'ui')
           env.print(SPOT, price[SPOT]!)
@@ -237,23 +349,44 @@ describe('预估就是在账户副本上撮合一遍', () => {
           const guess = await env.estimate(ref, side, qty, cross)
           const placed = env.gateway.place(far, 'ui')
           if (!placed.ok) continue
-          env.print(ref, price[ref]!)
+          show(ref)
           if (!env.gateway.amend(placed.id!, { price: cross }, 'ui').ok) {
             env.gateway.cancel(placed.id!, 'ui')
             continue
           }
-          env.print(ref, price[ref]!)
+          show(ref)
           expect(env.trades().at(-1)!.liquidity).toBe('taker')
           expect(guess.after).toEqual(env.snapshot())
           count.amended += 1
           continue
         }
         const args = [ref, side, qty, ...(kind === 'market' ? [] : [String(limit)])] as Parameters<Env['request']>
-        if (kind === 'resting') price[ref] = limit
-        if (!(await compare(env, args, price[ref]!))) {
-          env.print(ref, price[ref]!)
+        // 别的单刚好挂在现价上（没有盘口，碰到不算成交）：真实的下一笔同价轮不到它，预估也不能把它一起成交
+        let parked: string | undefined
+        if (kind === 'market' && random() < 0.5) {
+          env.print(ref, price[ref]!, null, markOf(ref))
+          const other = env.gateway.place(env.request(ref, side, '0.01', String(price[ref]!)), 'ui')
+          if (other.ok) parked = other.id
+        }
+        if (kind === 'market' && !parked && random() < 0.3) {
+          // 一笔的量只够三分之一：分几笔成交完，跟一次成交完一样
+          const guess = await env.estimate(ref, side, qty)
+          if (!env.gateway.place(env.request(ref, side, qty), 'ui').ok) continue
+          const amount = Number((Number(qty) / 3).toFixed(3))
+          for (let i = 0; i < 5; i += 1) env.print(ref, price[ref]!, {}, { ...markOf(ref), amount })
+          expect(guess.after).toEqual(env.snapshot())
+          count.scarce += 1
           continue
         }
+        if (kind === 'resting') price[ref] = limit
+        // 走到限价时标记价当它一起走到
+        const more = kind === 'resting' && skew[ref] !== undefined ? { mark: price[ref]! } : markOf(ref)
+        const done = await compare(env, args, price[ref]!, parked ? null : {}, more)
+        if (parked && done) count.parked += 1
+        if (parked) env.gateway.cancel(parked, 'ui')
+        show(ref)
+        if (!done) continue
+        if (skew[ref] !== undefined) count.marked += 1
         count.compared += 1
         if (kind !== 'market') count[kind] += 1
         if (held !== 0 && Math.sign(Number(env.margin(ref)?.qty ?? 0)) === -Math.sign(held)) count.flipped += 1

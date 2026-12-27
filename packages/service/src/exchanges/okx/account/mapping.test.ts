@@ -108,7 +108,7 @@ describe('成交', () => {
 })
 
 describe('仓位与余额', () => {
-  it('净仓位的方向看 pos 的正负，双向持仓看 posSide；大小取绝对值', () => {
+  it('净仓位的方向看 pos 的正负，双向持仓看 posSide；都归成带正负的数量', () => {
     const base = {
       posId: 'p',
       instId: 'BTC-USDT-SWAP',
@@ -122,12 +122,11 @@ describe('仓位与余额', () => {
       uTime: '1',
     }
     expect(toPosition({ ...base, posSide: 'net', pos: '-4' })).toMatchObject({
-      side: 'short',
-      size: 4,
+      qty: -4,
       liquidationPrice: null,
     })
-    expect(toPosition({ ...base, posSide: 'net', pos: '4' })).toMatchObject({ side: 'long', size: 4 })
-    expect(toPosition({ ...base, posSide: 'short', pos: '4' })).toMatchObject({ side: 'short', size: 4 })
+    expect(toPosition({ ...base, posSide: 'net', pos: '4' })).toMatchObject({ qty: 4 })
+    expect(toPosition({ ...base, posSide: 'short', pos: '4' })).toMatchObject({ qty: -4 })
     expect(toPosition({ ...base, posSide: 'net', pos: 'x' })).toBeNull()
   })
 

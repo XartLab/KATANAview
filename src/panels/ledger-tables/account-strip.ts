@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dec, parseDec, ZERO, type Dec } from '@katanaview/ledger'
+import { parseDec, type Dec } from '@katanaview/ledger'
 import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market/rules'
 import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import type { AccountRow } from './ledger-view'
@@ -28,54 +28,29 @@ export const STRIP_ITEMS = {
 } as const
 
 /**
- * 现金账户（A 股模拟盘）的读数：现金 = 记的余额 − 持仓成本，持仓市值 = Σ 数量 × 最新价，权益 = 现金 + 持仓市值，
- * 可用 = 现金 − 挂着的买单冻结（limit 按限价、市价按最新价；口径同网关的 paperAvailable）。缺价的项是 null。
+ * 现金账户（A 股模拟盘）的读数，都取服务那份快照：现金 = 余额 − 持仓成本，持仓市值 = 权益 − 现金，可用再扣挂着的买单。
+ * 快照没到、缺价的项是 null。
  */
-export function cashStripValues(
-  balance: string | null | undefined,
-  positions: readonly { instrument: string; qty: string; avgPrice: string | null }[],
-  liveBuys: readonly { instrument: string; qty: string; filledQty: string; price: string | null }[],
-  priceOf: (instrument: string) => string | null,
-): { equity: Dec | null; cash: Dec | null; marketValue: Dec | null; available: Dec | null } {
-  if (balance == null) return { equity: null, cash: null, marketValue: null, available: null }
-  const cost = positions.reduce(
-    (sum, row) => (row.avgPrice === null ? sum : sum.plus(dec(row.qty).times(dec(row.avgPrice)))),
-    ZERO,
-  )
-  const cash = dec(balance).minus(cost)
-  let marketValue: Dec | null = ZERO
-  for (const row of positions) {
-    const price = priceOf(row.instrument)
-    marketValue = price === null || marketValue === null ? null : marketValue.plus(dec(row.qty).times(dec(price)))
-  }
-  let frozen: Dec | null = ZERO
-  for (const order of liveBuys) {
-    const at = order.price ?? priceOf(order.instrument)
-    frozen =
-      at === null || frozen === null ? null : frozen.plus(dec(order.qty).minus(dec(order.filledQty)).times(dec(at)))
-  }
-  return {
-    equity: marketValue === null ? null : cash.plus(marketValue),
-    cash,
-    marketValue,
-    available: frozen === null ? null : cash.minus(frozen),
-  }
+export function cashStripValues(view: Pick<AccountMarginView, 'equity' | 'marginFunds' | 'spotAvailable'> | null) {
+  const equity = read(view?.equity)
+  const cash = read(view?.marginFunds)
+  return { equity, cash, marketValue: equity && cash ? equity.minus(cash) : null, available: read(view?.spotAvailable) }
 }
 
 export function stripValues(
   view: AccountMarginView | null,
   row: Pick<AccountRow, 'balance' | 'closedPnl' | 'openPnl'> | undefined,
 ): StripValues {
-  const unrealized = read(row?.openPnl)
+  // 有快照照快照写；没有快照的账户（交易所）按账户表那一行。快照还没到时那一行的浮动盈亏也是空的
+  const unrealized = read(view ? view.unrealized : row?.openPnl)
   const balance = read(row?.balance)
-  const equity = balance && unrealized ? balance.plus(unrealized) : null
+  const equity = view ? read(view.equity) : balance && unrealized ? balance.plus(unrealized) : null
   const maintenance = read(view?.maintenance)
   const cross = read(view?.crossMargin)
   const isolated = read(view?.isolatedMargin)
   const funds = read(view?.marginFunds)
-  const open = read(view?.unrealized)
   // 花在现货上的钱不当保证金：余量按能当保证金的那部分算
-  const collateral = funds && open ? funds.plus(open) : equity
+  const collateral = funds && unrealized ? funds.plus(unrealized) : equity
   return {
     unrealized,
     realized: read(row?.closedPnl),

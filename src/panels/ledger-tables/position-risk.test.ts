@@ -35,6 +35,7 @@ const row = (over: Partial<AccountPositionMargin> = {}): AccountPositionMargin =
   liquidationReason: null,
   marginRatio: '12.5',
   crossPeers: 0,
+  priceStoppedAt: null,
   ...over,
 })
 const of = (over: Partial<Parameters<typeof positionRisk>[0]> = {}, item: Partial<AccountPositionMargin> = {}) =>

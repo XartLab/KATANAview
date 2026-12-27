@@ -115,6 +115,8 @@ export type RawPrint = {
   mark?: number
   /** 只当最新价看，不撮合：不是当天的、停牌的报价；回放里是订阅那一刻图上看到的价。 */
   reference?: true
+  /** 只给下单前预估的副本（account-copy.ts）用：这一笔只撮合这一张单。 */
+  only?: string
 }
 
 /** 回放到的一根已收盘的最细 K 线（按 K 线估算时撮合用，#394）：time 开盘时刻，end 收盘时刻（不含）。 */
@@ -312,7 +314,14 @@ export type VenueUpdate = {
 }
 
 /** 场所手上一个品种现在的价：最新价、最近一笔带的买一卖一与标记价；没有的是 null。 */
-export type MarketNow = { last: string; bid: string | null; ask: string | null; mark: string | null }
+export type MarketNow = {
+  last: string
+  bid: string | null
+  ask: string | null
+  mark: string | null
+  /** 行情断开了：这个价停在哪一刻；还在走是 null。 */
+  stoppedAt?: number | null
+}
 
 export type AccountVenueConfig = {
   /** 市价单与止损单成交价上加的跳数（买加卖减），第一版默认 0。 */
@@ -339,8 +348,8 @@ export type VenueResult = { ok: true; pending?: true } | { ok: false; code: Reje
  */
 export type PaperFeed = {
   now: () => number
-  /** 按批推，批内升序，从订阅那一刻起不重不漏；返回取消订阅函数。 */
-  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void) => () => void
+  /** 按批推，批内升序，从订阅那一刻起不重不漏；行情断开、恢复时 onState 说一声；返回取消订阅函数。 */
+  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => () => void
 }
 
 /**

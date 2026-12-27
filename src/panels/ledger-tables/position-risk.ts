@@ -18,6 +18,7 @@ import {
   type Leg,
 } from '@katanaview/ledger'
 import { t } from '@lingui/core/macro'
+import { formatTimeOrDateTime } from '../../time/format'
 
 /** 有保证金快照（margin.watch）的账户：本机的模拟、回放账户，且记过资金；交易所账户读交易所报的。 */
 export function marginAccountId(account?: Account, summary?: AccountSummary) {
@@ -60,6 +61,8 @@ export type PositionRisk = {
   /** 距离按哪个价算的。 */
   mark: string | null
   markSource: 'mark' | 'last' | null
+  /** 行情断开：价停在哪一刻；还在走是 null。 */
+  stoppedAt: number | null
   margin: string | null
   leverage: string | null
   /** 维持保证金率，1 是 100%，跌到 1 开始强平。 */
@@ -95,6 +98,7 @@ const EMPTY: PositionRisk = {
   level: 'none',
   mark: null,
   markSource: null,
+  stoppedAt: null,
   margin: null,
   leverage: null,
   ratio: null,
@@ -114,6 +118,7 @@ const fromRow = (base: PositionRisk, row: AccountPositionMargin): PositionRisk =
   level: row.level,
   mark: row.mark,
   markSource: row.markSource,
+  stoppedAt: row.priceStoppedAt,
   margin: row.initialMargin,
   leverage: String(row.leverage),
   ratio: row.marginRatio,
@@ -215,6 +220,13 @@ export function liquidationText(risk: PositionRisk): string {
   }
 }
 
+/** 行情断开时写价停在什么时候（不是今天的带日期）；还在走是 null。 */
+export const stoppedText = (at: number | null): string | null => {
+  if (at === null) return null
+  const time = formatTimeOrDateTime(at)
+  return t`价格停在 ${time}`
+}
+
 /** 强平价的说明（悬停）：怎么来的、按什么前提、没有时为什么。 */
 export function liquidationHint(risk: PositionRisk): string {
   switch (risk.why) {
@@ -249,6 +261,8 @@ export function liquidationHint(risk: PositionRisk): string {
         : t`全仓：按整个账户的钱算`,
     t`维持保证金率跌到 100% 就到强平线`,
   ]
+  const stopped = stoppedText(risk.stoppedAt)
+  if (stopped) parts.unshift(stopped)
   if (risk.level === 'reached') parts.unshift(t`权益已经不够维持保证金`)
   if (risk.mark !== null) {
     const mark = formatPrice(risk.mark, risk.pricePlaces)

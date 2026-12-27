@@ -96,6 +96,10 @@ msgstr "Near liquidation: {count}"
 msgid "{count} 张委托"
 msgstr "Orders: {count}"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "{stopped}：行情断了，权益、浮动盈亏、强平价还是那时的"
+msgstr "{stopped}: quotes are disconnected, so equity, unrealized P&L and liquidation prices are from that moment"
+
 #: src/panels/accounts/EnginePnlNote.tsx
 msgid "{symbols}：多个实例持有，见运行页"
 msgstr "{symbols}: held by several instances, see the run page"

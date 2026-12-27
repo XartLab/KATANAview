@@ -15,6 +15,11 @@ export type Prices = ReadonlyMap<string, string>
  */
 export type OwnQuote = (accountId: string, instrument: string) => string | null | undefined
 
+/** 别处已经算好的一份持仓：按哪个价、浮动盈亏多少；算不出是 null。 */
+export type Valuation = { mark: string | null; unrealized: Money | null }
+/** 有现成估值的账户（服务推来的保证金快照）返回它；没有的返回 undefined，按最新价算。 */
+export type ValuationOf = (accountId: string, instrument: string) => Valuation | undefined
+
 /** 一个账户在一个品种上的最新价：账户自己的行情优先，没有才用实时价；都没有是 null。 */
 export function lastPriceOf(
   prices: Prices,

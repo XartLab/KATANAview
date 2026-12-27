@@ -122,6 +122,8 @@ export type BookRow = {
   flightOrders: number
   avgPrice: string | null
   last: string | null
+  /** 浮动盈亏按哪个价算（有快照的账户是标记价）；分组行里几个价不一样是 null。 */
+  mark: string | null
   /** 价格写几位小数；不知道是 null。 */
   pricePlaces: number | null
   /** 数量写几位小数（品种的数量步长）；不知道是 null。 */
@@ -240,6 +242,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
     canon(leaves.reduce((total, leaf) => total.plus(dec(pick(leaf))), ZERO))
   const lasts = [...new Set(leaves.flatMap((leaf) => (leaf.last === null ? [] : [leaf.last])))]
   const mixedLast = lasts.length > 1
+  const marks = [...new Set(leaves.flatMap((leaf) => (leaf.held ? [leaf.mark] : [])))]
   return {
     qty: sameInstrument ? sum((leaf) => leaf.qty) : null,
     avail: sameInstrument ? sum((leaf) => leaf.avail) : null,
@@ -249,6 +252,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
     avgPrice,
     last: sameInstrument && !mixedLast ? (lasts[0] ?? null) : null,
     mixedLast: sameInstrument && mixedLast,
+    mark: sameInstrument && marks.length === 1 ? marks[0]! : null,
     pricePlaces: sameInstrument ? (leaves[0]?.pricePlaces ?? null) : null,
     qtyPlaces: sameInstrument ? (leaves[0]?.qtyPlaces ?? null) : null,
     openPnl: pnl,
@@ -308,6 +312,7 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: 
     flightOrders: leaf.flightOrders,
     avgPrice: leaf.avgPrice,
     last: leaf.last,
+    mark: leaf.mark,
     mixedLast: false,
     pricePlaces: leaf.pricePlaces,
     qtyPlaces: leaf.qtyPlaces,
@@ -456,9 +461,9 @@ const byOrder = (a: { order: string }, b: { order: string }): number =>
  * 分组行只有同一个品种、现价只有一个、底下各条腿方向一致时才有（均价是加权的，多空对冲的净数量算不出有意义的百分比）；没有行情、没有持仓是 null。
  */
 export function openPnlPercent(row: BookRow): Dec | null {
-  if (row.holdings === 0 || row.qty === null || row.mixedLast) return null
+  if (row.holdings === 0 || row.qty === null) return null
   if (row.kind === 'group' && new Set(row.legs.map((leg) => dec(leg.qty).gt(0))).size > 1) return null
-  return priceMovePercent(row.qty, row.avgPrice, row.last)
+  return priceMovePercent(row.qty, row.avgPrice, row.mark)
 }
 
 /** 列头排序用的值：数值列给十进制字符串或数字，文字列给字，没有值给 undefined（排最后）。 */

@@ -96,7 +96,7 @@ function inBase(metas: MetaByRef, ref: string, size: number, price: number | nul
   const meta = metas.get(ref)
   if (!meta) return null
   const base = baseAmount(meta, size, price ?? 0)
-  return size > 0 && base <= 0 ? null : base
+  return size !== 0 && !(Math.abs(base) > 0) ? null : base
 }
 
 export function reportedOrder(order: AccountOrder, metas: MetaByRef): ReportedOrder | null {
@@ -160,12 +160,12 @@ export function reportedPositions(
       unsure = true
       continue
     }
-    const size = inBase(metas, position.ref, position.size, position.avgPrice)
+    const size = inBase(metas, position.ref, position.qty, position.avgPrice)
     if (size === null) {
       unsized.push(position.ref)
       continue
     }
-    const qty = decimalOf(position.side === 'long' ? size : -size)
+    const qty = decimalOf(size)
     const avgPrice = position.avgPrice === null ? null : decimalOf(position.avgPrice)
     const mark = reported(position.markPrice)
     const liquidationPrice = reported(position.liquidationPrice)
@@ -173,7 +173,7 @@ export function reportedPositions(
       books.push({
         instrument: position.ref,
         mode: position.marginMode === 'isolated' ? 'isolated' : 'cross',
-        leg: hedge ? position.side : 'net',
+        leg: hedge ? (size > 0 ? 'long' : 'short') : 'net',
         qty,
         avgPrice,
         risk: {
@@ -187,7 +187,8 @@ export function reportedPositions(
             long: size > 0,
             mark,
             liquidationPrice,
-            reached: position.marginRatio !== null && position.marginRatio !== undefined && position.marginRatio <= 1,
+            // 给了保证金率就按它定到没到线，没给才拿两个价比
+            ...(position.marginRatio == null ? {} : { reached: position.marginRatio <= 1 }),
           }),
         },
       })

@@ -555,6 +555,10 @@ msgstr "价格"
 msgid "价格（限价 / 触发价）"
 msgstr "价格（限价 / 触发价）"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "价格停在 {time}"
+msgstr "价格停在 {time}"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "价格和数量要写成十进制数，例：3262.8"
 msgstr "价格和数量要写成十进制数，例：3262.8"

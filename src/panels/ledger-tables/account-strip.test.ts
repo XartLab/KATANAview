@@ -19,6 +19,8 @@ const view = (over: Partial<AccountMarginView> = {}): AccountMarginView => ({
   missingPrice: [],
   fundsKnown: true,
   spotAvailable: null,
+  holdings: [],
+  priceStoppedAt: null,
   ...over,
 })
 const row = { balance: '10000', closedPnl: '-31413.4', openPnl: '-150' }
@@ -35,7 +37,7 @@ describe('账户条', () => {
 
   it('保证金余量 = (权益 − 维持保证金) ÷ 权益；没有仓位是 100%', () => {
     expect(stripValues(view(), row).buffer).toBeCloseTo((9850 - 74.25) / 9850, 10)
-    expect(stripValues(view({ maintenance: '0' }), { ...row, openPnl: '0' }).buffer).toBe(1)
+    expect(stripValues(view({ maintenance: '0', unrealized: '0' }), row).buffer).toBe(1)
     // 花 5,000 买了现货：权益不变，能当保证金的只剩 5,000 − 150
     expect(stripValues(view({ marginFunds: '5000' }), row).buffer).toBeCloseTo((4850 - 74.25) / 4850, 10)
   })
@@ -49,7 +51,7 @@ describe('账户条', () => {
       available: null,
       buffer: null,
     })
-    expect(stripValues(view({ maintenance: null, unrealized: null }), { ...row, openPnl: null })).toMatchObject({
+    expect(stripValues(view({ maintenance: null, unrealized: null, equity: null }), row)).toMatchObject({
       unrealized: null,
       equity: null,
       buffer: null,
@@ -77,19 +79,14 @@ describe('A 股现金账户的账户条（#3044）', () => {
     expect(STRIP_ITEMS.cash).toEqual(['unrealized', 'realized', 'equity', 'cash', 'marketValue', 'available'])
     expect(STRIP_ITEMS.margin).toContain('margin')
   })
-  it('现金 = 余额 − 持仓成本，权益 = 现金 + 持仓市值，可用扣挂着的买单', () => {
-    const values = cashStripValues(
-      '1000000',
-      [{ instrument: 'A', qty: '1000', avgPrice: '10' }],
-      [{ instrument: 'A', qty: '500', filledQty: '0', price: null }],
-      () => '11',
-    )
-    expect(values.cash?.toFixed()).toBe('990000')
-    expect(values.marketValue?.toFixed()).toBe('11000')
-    expect(values.equity?.toFixed()).toBe('1001000')
-    expect(values.available?.toFixed()).toBe('984500')
-    expect(
-      cashStripValues('1000000', [{ instrument: 'A', qty: '100', avgPrice: '10' }], [], () => null).equity,
-    ).toBeNull()
+  it('都取服务那份快照：持仓市值 = 权益 − 现金，可用照服务给的；快照没到全是空的', () => {
+    const values = cashStripValues({ equity: '1001000', marginFunds: '990000', spotAvailable: '984500' })
+    expect(Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value?.toFixed()]))).toEqual({
+      equity: '1001000',
+      cash: '990000',
+      marketValue: '11000',
+      available: '984500',
+    })
+    expect(cashStripValues(null)).toEqual({ equity: null, cash: null, marketValue: null, available: null })
   })
 })

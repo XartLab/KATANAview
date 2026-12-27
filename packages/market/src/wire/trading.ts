@@ -750,7 +750,9 @@ export type AccountMarginView = {
   isolatedMargin: string | null
   reserved: string | null
   available: string | null
+  /** 全部仓位的维持保证金之和。 */
   maintenance: string | null
+  /** 全部持仓（含现货、股票）的浮动盈亏之和：权益 = 余额 + 它。界面各处的权益、浮动盈亏都读这一份，不自己算。 */
   unrealized: string | null
   missingPrice: string[]
   fundsKnown: boolean
@@ -758,12 +760,28 @@ export type AccountMarginView = {
   spotAvailable: string | null
   /** 逐份仓位的强平价与保证金：账户页、仓位簿、图上的仓位线都读这一份。 */
   positions: AccountPositionMargin[]
+  /** 手里的每一样（永续、现货、股票）的浮动盈亏。 */
+  holdings: AccountHolding[]
+  /** 行情断开、有价停住了：最早停的那一刻；都在走是 null。 */
+  priceStoppedAt: number | null
+}
+
+export type AccountHolding = {
+  ref: string
+  qty: string
+  /** 算浮动盈亏用的价；还没有价是 null。 */
+  mark: string | null
+  markSource: 'mark' | 'last' | null
+  unrealized: { amount: string; currency: string } | null
+  priceStoppedAt: number | null
 }
 
 export type AccountPositionMargin = {
   ref: string
   qty: string
   mark: string | null
+  /** 行情断开：这份仓位的价停在哪一刻；还在走是 null。 */
+  priceStoppedAt: number | null
   mode: MarginModeName
   leverage: number
   notional: string | null

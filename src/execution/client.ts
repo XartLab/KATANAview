@@ -643,6 +643,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       ledger.derive().positions(accountId),
     ).map((row) => {
       const last = ownQuote(row.accountId, row.instrument) ?? null
+      // 正在看快照的账户照快照写，跟账户条、仓位表同一个数；没在看的才按自己的行情算
+      const view = store.state.margins[row.accountId]
       return {
         accountId: row.accountId,
         instrument: row.instrument,
@@ -653,7 +655,9 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         realizedPnl: row.realizedPnl,
         fees: row.fees,
         last,
-        unrealized: ledger.derive().unrealized(row.accountId, row.instrument, last),
+        unrealized: view
+          ? (view.holdings.find((item) => item.ref === row.instrument)?.unrealized ?? null)
+          : ledger.derive().unrealized(row.accountId, row.instrument, last),
       }
     })
 

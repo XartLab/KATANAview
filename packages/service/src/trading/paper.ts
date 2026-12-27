@@ -55,7 +55,9 @@ export function createPaper(
     const setMark = (next: number | undefined) => {
       if (next === mark) return
       mark = next
-      if (last) onPrints([{ ...marked(last), reference: true }])
+      if (last)
+        // 断了标记价：退回上一笔成交，时刻也是那一笔的
+        onPrints([{ ...marked(last), ...(next === undefined ? {} : { time: scope.clock.now() }), reference: true }])
     }
     const stopQuotes = isPerpRef(instrument)
       ? source.subscribeQuotes?.(
@@ -81,11 +83,14 @@ export function createPaper(
 
   const feed: PaperFeed = {
     now: () => scope.clock.now(),
-    tape: (instrument, onPrints) => {
+    tape: (instrument, onPrints, onState) => {
       const sourceId = sourceOf(scope, allowed, instrument)
       const source = sourceId ? scope.resolve(sourceId, scope.clock) : null
       if (!source) return () => {}
-      const onStatus = (up: boolean) => setDown(instrument, !up)
+      const onStatus = (up: boolean) => {
+        setDown(instrument, !up)
+        onState?.(up)
+      }
       if (ashareInstrument(instrument) === null && source.feed?.subscribeTrades)
         return markedTape(
           instrument,

@@ -24,6 +24,7 @@ import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { pricingText, pricingTitle } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
 import { CashEquity } from './CashEquity'
+import { stoppedText } from '../ledger-tables/position-risk'
 import { AccountPositionsTable } from './AccountPositionsTable'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
@@ -278,6 +279,12 @@ export function AccountPanel({
       <IntradayMark detail instruments={[...new Set(positions.map((row) => row.instrument))]} />
     ) : null
   // A 股模拟盘是现金账户（#3044）：不画保证金口径的几项，换成现金账户的读数
+  const stopped = stoppedText(details.priceStoppedAt ?? null)
+  const stoppedNote = stopped && (
+    <p className="kc-lt-note is-warn" role="status" data-slot="price-stopped">
+      {t`${stopped}：行情断了，权益、浮动盈亏、强平价还是那时的`}
+    </p>
+  )
   const readouts = details.cashEquity ? (
     <CashEquity values={details.cashEquity} formatAmount={amount} mark={mark} />
   ) : (
@@ -337,6 +344,7 @@ export function AccountPanel({
       {tab !== 'assets' && equityExpanded === true && readouts}
       <TabsContent value="positions" {...rowActions(positions, openChart)}>
         <OldFeesNote account={account} />
+        {stoppedNote}
         {engine && <EnginePnlNote marks={engine} />}
         {positionFailure && (
           <p role="alert" className="kc-lt-note is-warn">
@@ -430,7 +438,10 @@ export function AccountPanel({
         )}
       </TabsContent>
       {!bit && journal && <TabsContent value="journal">{tab === 'journal' && journal()}</TabsContent>}
-      <TabsContent value="assets">{tab === 'assets' && readouts}</TabsContent>
+      <TabsContent value="assets">
+        {tab === 'assets' && stoppedNote}
+        {tab === 'assets' && readouts}
+      </TabsContent>
       {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
     </Tabs>
   )

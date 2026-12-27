@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
-import { dec, formatMoneyAmount, type Dec } from '@katanaview/ledger'
+import { formatMoneyAmount, type Dec } from '@katanaview/ledger'
 import { PnlText } from '@katana-ui/react/quant'
 import { Select } from '../../ui/Select'
 import { StatStrip, type StatItem } from '../../ui/StatStrip'
@@ -10,9 +10,11 @@ import { usePanelHost } from '../kit/host'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { cashStripValues, STRIP_ITEMS, stripValues } from './account-strip'
 import { IntradayMark } from './IntradayMark'
-import { accountRows, readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from './ledger-view'
+import { accountRows, readAccounts, readPositions, readSpecs, readSummaries } from './ledger-view'
 import { useLedgerRead, useLedgerState, useOwnQuote, usePrices } from './use-ledger'
-import { useMarginAccount } from './use-margin-account'
+import { stoppedText } from './position-risk'
+import { snapshotValuation } from './snapshot-valuation'
+import { useMarginViews } from './use-margin-account'
 
 // 仓位、订单、成交、账户几张表顶上的账户条（照 TradingView 新版账户管理器，2026-12-17 截图）：左边是当前交易账户（跟下单面板、盘口同一个选择，
 // prefs.tradeAccount），右边一排读数。没有能下单的账户就不画（表自己的空态在下面）。隐私开关开着时金额遮住。
@@ -25,7 +27,6 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
   const accounts = useLedgerRead(readAccounts)
   const summaries = useLedgerRead(readSummaries)
   const positions = useLedgerRead(readPositions)
-  const liveOrders = useLedgerRead(readLiveOrders)
   const specs = useLedgerRead(readSpecs)
   const state = useLedgerState()
   const ownQuote = useOwnQuote()
@@ -40,7 +41,8 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
   ].join('\n')
   const instruments = useMemo(() => (instrumentKey === '' ? [] : instrumentKey.split('\n')), [instrumentKey])
   const prices = usePrices(instruments)
-  const view = useMarginAccount(host.execution, accountId)
+  const views = useMarginViews(host.execution, account ? [account] : [], summaries)
+  const view = (accountId && views.get(accountId)) || null
   if (!account) return null
   const [row] = accountRows({
     accounts: [account],
@@ -49,6 +51,7 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
     specs,
     prices,
     ownQuote,
+    valuation: snapshotValuation([account], summaries, views),
     state,
     privacy: false,
   })
@@ -64,14 +67,8 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
     ) : undefined
   // A 股模拟盘是现金账户（#3044）：权益、现金、持仓市值、可用（扣挂单）；没有保证金，不画占用保证金与保证金余量
   const cashAccount = account.source === 'paper' && account.paper?.market === 'ashare'
-  const cash = cashAccount
-    ? cashStripValues(
-        summaries.get(account.id)?.balance,
-        positions.filter((row) => row.accountId === account.id && row.leg === 'net' && !dec(row.qty).isZero()),
-        liveOrders.filter((order) => order.accountId === account.id && order.side === 'buy' && !order.parentId),
-        (ref) => prices.get(ref) ?? null,
-      )
-    : null
+  const cash = cashAccount ? cashStripValues(view) : null
+  const stopped = stoppedText(view?.priceStoppedAt ?? null)
   const all: Record<string, StatItem> = {
     unrealized: { id: 'unrealized', label: t`浮动盈亏`, value: pnl(values.unrealized), ...(hint ? { hint } : {}) },
     realized: { id: 'realized', label: t`已平盈亏`, value: pnl(values.realized) },
@@ -109,6 +106,11 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
         <span className="kc-lt-strip-name">{account.name}</span>
       )}
       <span className="kc-lt-strip-currency">{currency}</span>
+      {stopped && (
+        <span className="kc-lt-strip-stopped" role="status" data-slot="price-stopped">
+          {stopped}
+        </span>
+      )}
       <StatStrip items={items} label={t`账户读数`} />
     </div>
   )

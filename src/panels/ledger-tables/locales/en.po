@@ -555,6 +555,10 @@ msgstr "Price"
 msgid "价格（限价 / 触发价）"
 msgstr "Price (limit / trigger)"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "价格停在 {time}"
+msgstr "Prices stopped at {time}"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "价格和数量要写成十进制数，例：3262.8"
 msgstr "Price and quantity must be decimal numbers, e.g. 3262.8"

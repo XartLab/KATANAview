@@ -5056,6 +5056,11 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
+.kc-lt-strip-stopped {
+  color: var(--k-status-warn-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
 .kc-lt-strip .k-stat-strip {
   flex: 1;
   min-width: 0;

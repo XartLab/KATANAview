@@ -31,13 +31,12 @@ const balance = (ccy: string, equity: number, patch: Partial<AccountBalance> = {
   ...patch,
 })
 
-const position = (id: string, size: number, patch: Partial<AccountPosition> = {}): AccountPosition => ({
+const position = (id: string, qty: number, patch: Partial<AccountPosition> = {}): AccountPosition => ({
   id,
   instId: 'BTC-USDT-SWAP',
   ref: 'BTCUSDT-PERP.OKX',
   type: 'SWAP',
-  side: 'long',
-  size,
+  qty,
   avgPrice: 100,
   markPrice: 101,
   unrealizedPnl: 1,
@@ -118,12 +117,12 @@ describe('applyAccountEvent', () => {
   it('仓位：按编号覆盖，数量为 0 就是平掉了', () => {
     let state = applyAccountEvent(emptyAccountState(), {
       type: 'positions',
-      positions: [position('p1', 2), position('p2', 1, { side: 'short' })],
+      positions: [position('p1', 2), position('p2', -1)],
     })
     state = applyAccountEvent(state, { type: 'positions', positions: [position('p1', 3)] })
-    expect(state.positions.map((item) => [item.id, item.size])).toEqual([
+    expect(state.positions.map((item) => [item.id, item.qty])).toEqual([
       ['p1', 3],
-      ['p2', 1],
+      ['p2', -1],
     ])
     state = applyAccountEvent(state, { type: 'positions', positions: [position('p1', 0)] })
     expect(state.positions.map((item) => item.id)).toEqual(['p2'])

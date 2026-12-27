@@ -278,6 +278,8 @@ describe('账户面板的单账户投影', () => {
       fundsKnown: true,
       spotAvailable: '7982',
       positions: [],
+      holdings: [],
+      priceStoppedAt: null,
     }
     expect(marginAccountId(btc, summary)).toBe(btc.id)
     expect(marginAccountId({ ...btc, source: 'live' }, summary)).toBeNull()
@@ -307,6 +309,7 @@ describe('账户面板的单账户投影', () => {
           qty: '1',
           mark: '125',
           markSource: 'last',
+          priceStoppedAt: null,
           distancePercent: null,
           distanceGap: null,
           level: 'none',

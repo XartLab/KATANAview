@@ -334,7 +334,25 @@ export type PositionMarginView = {
 }
 
 /** 账户保证金读数里的一份仓位：账户页、仓位簿、图上的仓位线都读它，不各算各的。 */
-export type AccountPositionMargin = PositionMarginView & { ref: string; qty: string; mark: string | null }
+export type AccountPositionMargin = PositionMarginView & {
+  ref: string
+  qty: string
+  mark: string | null
+  /** 行情断开：这份仓位的价停在哪一刻；还在走是 null。 */
+  priceStoppedAt: number | null
+}
+
+/** 账户手里的每一样（永续、现货、股票）现在值多少：各张表的浮动盈亏都写这里的，不各拿一个价再算。 */
+export type AccountHolding = {
+  ref: string
+  qty: string
+  /** 算浮动盈亏用的价和它是哪种；还没有价是 null。 */
+  mark: string | null
+  markSource: MarkSource | null
+  /** 浮动盈亏和它的币种（账户币种以外的不进权益）；没有价是 null。 */
+  unrealized: Money | null
+  priceStoppedAt: number | null
+}
 
 /** 一个品种当前的保证金设置与规则（面板的杠杆行读它）。 */
 export type MarginSettingView = {
@@ -349,7 +367,11 @@ export type MarginSettingView = {
 /** 账户的保证金读数；fundsKnown 为 false（开账户时没填起始资金）时不检查保证金，可用保证金是 null。 */
 export type AccountMarginView = Omit<AccountMarginOut, 'positions'> & {
   positions: AccountPositionMargin[]
-  /** 全部仓位的维持保证金之和、浮动盈亏之和；有仓位缺最新价是 null。 */
+  /** 手里的每一样；下面的 unrealized 是其中账户币种的合计，权益 = 余额 + 它。 */
+  holdings: AccountHolding[]
+  /** 有价停住了：最早停的那一刻；都在走是 null。 */
+  priceStoppedAt: number | null
+  /** 全部仓位的维持保证金之和；全部持仓（含现货）的浮动盈亏之和。有一样缺价是 null。 */
   maintenance: string | null
   unrealized: string | null
   accountId: string
@@ -794,6 +816,7 @@ export function createGateway(deps: GatewayDeps) {
       return cancelled
     },
     onChange: () => bump(),
+    markOf: (account, ref) => markOf(venueFor(account), account, ref).mark,
   })
   const pollMs = deps.riskPollMs ?? 1000
   const poll = pollMs > 0 ? setInterval(() => guard.syncAll(), pollMs) : null
@@ -1129,7 +1152,8 @@ export function createGateway(deps: GatewayDeps) {
       ...liquidationDistance({
         long: dec(row.qty).gt(0),
         mark: row.mark,
-        liquidationPrice,
+        // 比的是没取整的：权益够不够维持保证金由 accountMargin 定，取整过的价只用来显示
+        liquidationPrice: row.liquidationPrice,
         reached: row.liquidationReason === 'reached',
       }),
       notional: row.notional,
@@ -2331,7 +2355,8 @@ export function createGateway(deps: GatewayDeps) {
           current: () => ({ session: 1, time: deps.paper!.feed.now() }),
           subscribe: () => () => {},
           fidelity: () => 'tick',
-          tape: (_session, instrument, onPrints) => deps.paper!.feed.tape(instrument, onPrints),
+          tape: (_session, instrument, onPrints, onState) =>
+            deps.paper!.feed.tape(instrument, onPrints, (up) => onState(up ? null : { state: 'behind' })),
           bars: () => () => {},
         },
         token: 'paper',
@@ -5338,7 +5363,9 @@ export function createGateway(deps: GatewayDeps) {
           realizedPnl: row.realizedPnl,
           fees: row.fees,
           last,
-          unrealized: ledger.derive().unrealized(row.accountId, row.instrument, last),
+          unrealized: ledger
+            .derive()
+            .unrealized(row.accountId, row.instrument, account ? markOf(target, account, row.instrument).mark : null),
           margin: account && target ? marginOf(account, row) : null,
         }
       })
@@ -5379,14 +5406,55 @@ export function createGateway(deps: GatewayDeps) {
       positions.some((row) => pick(row) === null)
         ? null
         : canon(positions.reduce((sum, row) => sum.plus(dec(pick(row)!)), ZERO))
+    const stoppedAt = (ref: string) => target.marketNow?.(account, ref)?.stoppedAt ?? null
+    const holdings = ledger
+      .derive()
+      .positions(account.id)
+      .filter((row) => row.leg === 'net' && !dec(row.qty).isZero())
+      .map((row): AccountHolding => {
+        const { mark, markSource } = markOf(target, account, row.instrument)
+        return {
+          ref: row.instrument,
+          qty: row.qty,
+          mark,
+          markSource: mark === null ? null : markSource,
+          unrealized: ledger.derive().unrealized(account.id, row.instrument, mark),
+          priceStoppedAt: stoppedAt(row.instrument),
+        }
+      })
+    const stops = holdings.flatMap((row) => row.priceStoppedAt ?? [])
+    const { equity, balance } = rest
     return {
       ...rest,
       positions: positions.flatMap((row) => {
         const spec = specKnown(row.ref)
-        return spec ? [{ ref: row.ref, qty: row.qty, mark: row.mark, ...marginViewOf(row, spec) }] : []
+        return spec
+          ? [
+              {
+                ref: row.ref,
+                qty: row.qty,
+                mark: row.mark,
+                priceStoppedAt: stoppedAt(row.ref),
+                ...marginViewOf(row, spec),
+              },
+            ]
+          : []
       }),
+      holdings,
+      priceStoppedAt: stops.length === 0 ? null : Math.min(...stops),
       maintenance: total((row) => row.maintenanceMargin),
-      unrealized: total((row) => row.unrealized),
+      unrealized:
+        equity !== null && balance !== null
+          ? canon(dec(equity).minus(dec(balance)))
+          : holdings.some((row) => row.mark === null)
+            ? null
+            : canon(
+                holdings.reduce(
+                  (sum, row) =>
+                    row.unrealized?.currency === account.currency ? sum.plus(dec(row.unrealized.amount)) : sum,
+                  ZERO,
+                ),
+              ),
       accountId,
       currency: account.currency,
       fundsKnown: fundsKnown(account),

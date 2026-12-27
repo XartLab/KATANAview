@@ -6,6 +6,7 @@ import type { AccountMarginView } from '@katanaview/market/wire/trading'
 import {
   bookLeaves,
   dec,
+  type Dec,
   lastPriceOf,
   type BitSnapshot,
   type BitOrder,
@@ -16,7 +17,7 @@ import {
 } from '@katanaview/ledger'
 import { modeName, type CloseLeg } from '../ledger-tables/position-book'
 import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
-import { paperFreeCash } from '../ledger-tables/paper-cash'
+import { cashStripValues } from '../ledger-tables/account-strip'
 import { marginAccountId, positionRisk, type PositionRisk } from '../ledger-tables/position-risk'
 import type { EngineMarks } from './engine-pnl'
 
@@ -113,7 +114,7 @@ export function accountDetails(
     held.some((p) => p.openPnl === null || p.currency !== account.currency)
       ? Number.NaN
       : held.reduce((sum, p) => sum.plus(p.openPnl!), dec('0')).toNumber()
-  const pnl = engine ? numberOrMissing(engineTotal) : summed
+  const pnl = engine ? numberOrMissing(engineTotal) : margin ? numberOrMissing(margin.unrealized) : summed
   const positions: AccountPosition[] = held.map((p) => {
     const risk = positionRisk({
       account,
@@ -141,7 +142,7 @@ export function accountDetails(
       side: dec(p.qty).isPositive() ? 'long' : 'short',
       quantity: Math.abs(Number(p.qty)),
       entryPrice: numberOrMissing(p.avgPrice),
-      markPrice: numberOrMissing(p.last),
+      markPrice: numberOrMissing(p.mark),
       liquidationPrice: nullable(risk.liquidationPrice),
       unrealizedPnl: numberOrMissing(p.openPnl),
       margin: nullable(risk.margin),
@@ -164,29 +165,16 @@ export function accountDetails(
     time: o.createdAt,
     pricePrecision: input.pricePlaces?.(o.instrument) ?? undefined,
   }))
-  // A 股模拟盘是现金账户（#3044，P12 的盘中估算）：权益 = 记的余额 + 持仓浮动盈亏（按最新价），可用 = 余额 − 持仓成本 − 挂着的买单，
-  // 跟网关撮合时核的可用资金同一个口径（paperAvailable）；保证金视图只算保证金品种，股票的浮盈不在里面。
+  // A 股模拟盘是现金账户（#3044，P12 的盘中估算）：换成现金账户的几项，跟账户条同一份
   const cash = account.source === 'paper' && account.paper?.market === 'ashare' && summary ? cashView() : null
   function cashView() {
-    const cost = held.reduce(
-      (sum, p) => (p.avgPrice === null ? sum : sum.plus(dec(p.qty).times(dec(p.avgPrice)))),
-      dec('0'),
-    )
-    const value = held.some((p) => p.last === null)
-      ? null
-      : held.reduce((sum, p) => sum.plus(dec(p.qty).times(dec(p.last!))), dec('0'))
-    const free = paperFreeCash(
-      summary!.balance,
-      held.map((p) => ({ qty: p.qty, avgPrice: p.avgPrice })),
-      active.filter((o) => o.side === 'buy' && !o.parentId),
-      (ref) => held.find((p) => p.instrument === ref)?.last ?? null,
-    )
+    const values = cashStripValues(margin)
+    const number = (value: Dec | null) => value?.toNumber() ?? Number.NaN
     return {
-      equity: Number.isNaN(pnl) ? Number.NaN : dec(summary!.balance).plus(pnl).toNumber(),
-      /** 现金 = 记的余额 − 持仓成本（买股票花掉的钱）；总权益 = 现金 + 持仓市值。 */
-      cash: dec(summary!.balance).minus(cost).toNumber(),
-      marketValue: value === null ? Number.NaN : value.toNumber(),
-      available: free?.toNumber() ?? Number.NaN,
+      equity: number(values.equity),
+      cash: number(values.cash),
+      marketValue: number(values.marketValue),
+      available: number(values.available),
       unrealizedPnl: pnl,
       currency: account.currency,
     }
@@ -197,6 +185,8 @@ export function accountDetails(
     // 现金账户（A 股模拟盘）没有保证金：不标「保证金估算」，权益读数换成现金账户的几项（cashEquity）
     estimated: margin !== null && cash === null,
     cashEquity: cash,
+    /** 行情断开：账户里的价停在哪一刻。 */
+    priceStoppedAt: margin?.priceStoppedAt ?? null,
     /** 花在现货上的钱不能当保证金：能当保证金的跟权益不是同一个数时单独写出来（照 OKX 合约模式）。没有现货是 null。 */
     marginFunds: cash === null && margin && margin.marginFunds !== margin.balance ? margin.marginFunds : null,
     equity: {

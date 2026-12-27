@@ -33,12 +33,18 @@ export async function setupPaper(
   let now = Date.UTC(2026, 11, 27)
   let id = 0
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
+  const states = new Map<string, Set<(up: boolean) => void>>()
   const feed: PaperFeed = {
     now: () => now,
-    tape: (instrument, onPrints) => {
+    tape: (instrument, onPrints, onState) => {
       const set = tapes.get(instrument) ?? new Set()
       tapes.set(instrument, set.add(onPrints))
-      return () => void set.delete(onPrints)
+      const heard = states.get(instrument) ?? new Set()
+      if (onState) states.set(instrument, heard.add(onState))
+      return () => {
+        set.delete(onPrints)
+        if (onState) heard.delete(onState)
+      }
     },
   }
   const ledger = createLedger({
@@ -83,17 +89,20 @@ export async function setupPaper(
     instrument: string,
     price: number,
     book: { bid?: number; ask?: number; mark?: number } | null = {},
+    /** 这一笔的量；reference 是没有新成交、只有标记价变了。 */
+    more: { amount?: number; mark?: number; reference?: true } = {},
   ) => {
     now += 1000
     const raw: RawPrint = {
       id: `p${now}`,
       time: now,
       price,
-      amount: 1e12,
+      amount: more.amount ?? 1e12,
       side: 'unknown',
       // null：数据源没有买一卖一（OKX 的逐笔就是这样）
       ...(book ? { bid: book.bid ?? price, ask: book.ask ?? price } : {}),
-      ...(book?.mark === undefined ? {} : { mark: book.mark }),
+      ...((more.mark ?? book?.mark) === undefined ? {} : { mark: more.mark ?? book?.mark }),
+      ...(more.reference ? { reference: true } : {}),
     }
     for (const listener of tapes.get(instrument) ?? []) listener([raw])
   }
@@ -118,5 +127,10 @@ export async function setupPaper(
     return { ...result, after, row: after.positions.find((item) => item.ref === args[0]) }
   }
   const trades = () => ledger.queryAll({ kind: 'trades' }) as Trade[]
-  return { gateway, ledger, account, print, request, place, snapshot, margin, estimate, trades }
+  /** 这个品种的行情断开（false）或恢复（true）；返回现在的时刻。 */
+  const feedUp = (instrument: string, up: boolean) => {
+    for (const listener of states.get(instrument) ?? []) listener(up)
+    return now
+  }
+  return { gateway, ledger, account, print, feedUp, request, place, snapshot, margin, estimate, trades }
 }

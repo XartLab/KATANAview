@@ -18,7 +18,8 @@ import type { MarketNow, PaperFeed, RawPrint, ReplayPort } from './types.ts'
 
 // 下单前预估用的账户副本（gateway.ts 的 marginEstimate）：一本内存台账，只装算得出「下了这张单会怎样」要的东西——
 // 余额（一笔入金）、每一批没平的仓位（期初成交，均价和先平哪一批都跟真账户一样）、还挂着的单和它们的意图、品种规格、账户设置；
-// 历史成交不抄，所以账户做过几万笔也一样快。行情由副本自己喂：先告诉场所各品种现在的价，再走一笔让新单成交的。
+// 历史成交不抄，所以账户做过几万笔也一样快。行情由副本自己喂：先告诉场所各品种现在的价，再走让新单成交的那几笔（RawPrint.only：别的挂单原样冻结，
+// 只有新单成交以后网关自己带走的——护着旧仓位的止损、放出来的冻结——才跟着变）。
 
 const EVERY = 1e15
 
@@ -166,27 +167,20 @@ export async function copyAccount(from: {
 
   const orderOf = (orderId: string) =>
     (ledger.queryAll({ kind: 'orders', account: id }) as Order[]).find((o) => o.id === orderId)
-  /** 走让这张单成交的行情，返回它的成交：市价、越过对手价的限价按现在的价；挂着的走到它的限价；止损先走到触发价。 */
+  /** 走让这张单成交的行情，返回它的成交：市价、越过对手价的限价先按现在的价和盘口；挂着的走到它的限价；止损先走到触发价。 */
   function fill(orderId: string, instrument: string): Trade[] {
     const now = priceOf(instrument)
     const order = orderOf(orderId)
-    const steps: string[] = []
-    if (order?.stopPrice) steps.push(order.stopPrice)
-    else if (now && (order?.type === 'market' || order?.crossing)) {
-      // 没走到限价外面才吃得到：卖一在限价以内、最新价在外面时，按限价那一档算
-      const limit = order.price
-      const past =
-        limit !== null && (order.side === 'buy' ? dec(now.last).gt(dec(limit)) : dec(now.last).lt(dec(limit)))
-      steps.push(past ? limit : now.last)
-    }
-    if (order?.price) steps.push(order.price)
-    for (const price of steps) {
-      if (!LIVE_ORDER_STATES.includes(orderOf(orderId)?.state ?? 'canceled')) break
+    const step = (raw: RawPrint) => {
+      if (!LIVE_ORDER_STATES.includes(orderOf(orderId)?.state ?? 'canceled')) return
       time += 1
-      tapes.get(instrument)?.([
-        printOf(price, { bid: price, ask: price, mark: !now?.mark ? null : price === now.last ? now.mark : price }),
-      ])
+      tapes.get(instrument)?.([{ ...raw, time, only: orderId }])
     }
+    // 走到别的价时盘口是什么样不知道，不编；有标记价的当它一起走到
+    const reach = (price: string) => step(printOf(price, { bid: null, ask: null, mark: now?.mark ? price : null }))
+    if (order?.stopPrice) reach(order.stopPrice)
+    else if (now && (order?.type === 'market' || order?.crossing)) step(printOf(now.last, now))
+    if (order?.price) reach(order.price)
     return (ledger.queryAll({ kind: 'trades', account: id }) as Trade[]).filter((trade) => trade.orderId === orderId)
   }
   return { account, ledger, feed, replay, now: () => time, fill }

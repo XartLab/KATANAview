@@ -173,7 +173,10 @@ export function createReplayVenue({
 } {
   const slots = new Map<string, Slot>()
   const configs = new Map<string, AccountVenueConfig>()
-  const tapes = new Map<string, { stop: () => void; last: Dec | null; book: Book; feed: ReplayFeedState }>()
+  const tapes = new Map<
+    string,
+    { stop: () => void; last: Dec | null; at: number; down: boolean; book: Book; feed: ReplayFeedState }
+  >()
   const listeners = new Set<(update: VenueUpdate) => void>()
   const priceListeners = new Set<(instrument: string) => void>()
   /** 每个回放账户每个品种已经撮合到哪一刻（含）：行情按它接着取，吃完才往前推（决策记录 0032）。 */
@@ -644,6 +647,7 @@ export function createReplayVenue({
     for (const raw of raws) {
       const print = toPrint(raw)
       tape.last = print.price
+      tape.at = print.time
       tape.book = { bid: print.bid, ask: print.ask, mark: print.mark ?? null }
       if (raw.reference) continue
       lastSeen.set(session, print.time)
@@ -651,12 +655,17 @@ export function createReplayVenue({
       const since = fills.length
       // 每个账户各自看到完整的一笔成交：模拟账户不是行情里的参与者，不互相抢量。
       for (const [accountId, every] of liveByAccount(session, instrument, owner)) {
-        const rules = rulesFor(accountId, instrument)
-        if (!rules) continue
+        const own = rulesFor(accountId, instrument)
+        if (!own) continue
+        // 预估的副本只问这一张单成交以后怎样：别的挂单原样冻结，价走到它的限价就算成交
+        const rules = raw.only === undefined ? own : { ...own, limitTouchFills: true }
         rounds.push({ accountId, live: every, net: netFor(accountId, instrument, every, balances) })
         // 集合竞价单（#3044）不进连续撮合：只认它等的那一次集合竞价的价
-        for (const slot of every) if (slot.auction) auctionStep(slot, print, fills, touched, spent, every, balances)
-        const all = yielding(every.filter((slot) => !slot.auction))
+        for (const slot of every)
+          if (slot.auction && raw.only === undefined) auctionStep(slot, print, fills, touched, spent, every, balances)
+        const all = yielding(
+          every.filter((slot) => !slot.auction && (raw.only === undefined || slot.order.id === raw.only)),
+        )
         // 模拟盘：封在涨停的买单、封在跌停的卖单只排队，不成交（真实盘面要等封单打开，行情里看不到队列）
         const sealed = paper?.rules.sealed(instrument, Number(raw.price), print.time) ?? null
         const open =
@@ -755,11 +764,20 @@ export function createReplayVenue({
     const entry = {
       stop: () => {},
       last: null as Dec | null,
+      at: 0,
+      down: false,
       book: NO_BOOK,
       feed: (paper ? null : { state: 'loading' }) as ReplayFeedState,
     }
     tapes.set(key, entry)
     const onState = (state: ReplayFeedState) => {
+      if (paper) {
+        // 模拟盘的行情断了还照旧撮合（没有新的成交价就不撮合），只把手上的价标成「停在那一刻」
+        if (entry.down === (state !== null)) return
+        entry.down = state !== null
+        for (const listener of priceListeners) listener(instrument)
+        return
+      }
       if (JSON.stringify(entry.feed) === JSON.stringify(state)) return
       entry.feed = state
       emit({ fills: [], orders: [] })
@@ -1255,7 +1273,9 @@ export function createReplayVenue({
       if (!tape?.last) return null
       const text = (value: Dec | null) => (value === null ? null : canon(value))
       const { bid, ask, mark } = tape.book
-      return { last: canon(tape.last), bid: text(bid), ask: text(ask), mark: text(mark) }
+      // 还有标记价在走，价就没停
+      const stoppedAt = tape.down && mark === null ? tape.at : null
+      return { last: canon(tape.last), bid: text(bid), ask: text(ask), mark: text(mark), stoppedAt }
     },
     onPrice(listener) {
       priceListeners.add(listener)
