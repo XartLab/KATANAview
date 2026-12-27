@@ -33,6 +33,21 @@ describe('策略、买入持有与沪深 300 的读数', () => {
     expect(roundTrip.sortino).toBeTypeOf('number')
   })
 
+  it('全平容差随本金缩放，保留真实的小幅波动', () => {
+    for (const initialCapital of [0.001, 1e9]) {
+      const reading = (delta: number) =>
+        analyze(
+          { ...run, initialCapital },
+          {
+            equity: [1, 1 + delta, 1, 1].map((v) => v * initialCapital),
+          },
+          2,
+        ).strategy
+      expect(reading(Number.EPSILON)).toMatchObject({ sharpe: null, sortino: null })
+      expect(reading(1e-9).sharpe).toBeTypeOf('number')
+    }
+  })
+
   it('策略区间收益按权益算；买入持有按第一根开盘折算', () => {
     const result = analyze(run, { equity: [1000, 1050, 1100, 1200] }, 2)
     expect(result.strategy.totalReturn).toBeCloseTo(0.2)

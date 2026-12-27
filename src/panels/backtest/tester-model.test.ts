@@ -63,6 +63,11 @@ it('合并按等本金，相关按同根收益率，错位时不拼接', () => {
   expect(result?.pairs[0]?.value).toBeCloseTo(1)
   expect(compareStrategies([a, { ...b, times: [1, 2, 3] }], 2)).toBeNull()
 })
+it('等本金抵消的尾差不产生夏普，换顺序也一样', () => {
+  const runs = [1, 8, -9].map((delta) => run(10000, [10000, 10000 + delta, 10000], 0))
+  expect(compareStrategies(runs, 2)?.combined.sharpe).toBeNull()
+  expect(compareStrategies(runs.reverse(), 2)?.combined.sharpe).toBeNull()
+})
 it('亏光后只用同一时段的两组收益，权益缺尾时不比较', () => {
   const a = run(100, [100, 110, 0, 0], -100)
   const b = run(100, [100, 110, 99, 108.9], 8.9)

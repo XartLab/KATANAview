@@ -95,8 +95,12 @@ export function analyze(
         sortino: null,
         totalReturn: initial > 0 ? final / initial - 1 : null,
       }
-  // 无成交或资金始终没变时，扣无风险利率产生的下行偏差不代表策略风险。
-  if (dailyMetrics && (result.trades?.length === 0 || equity.every((value) => value === initial))) {
+  // 单列和等本金合并列都以本金为尺度，容忍归一化、累加和还原时的浮点尾差。
+  const tolerance = 8 * Number.EPSILON * Math.abs(initial)
+  if (
+    dailyMetrics &&
+    (result.trades?.length === 0 || equity.every((value) => Math.abs(value - initial) <= tolerance))
+  ) {
     strategy.sharpe = null
     strategy.sortino = null
   }
