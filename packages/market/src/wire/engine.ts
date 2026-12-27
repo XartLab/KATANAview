@@ -801,6 +801,10 @@ const lockSchema = z.object({
   since: z.number().int().nullable(),
   token: z.string().max(128),
   releasable: z.boolean(),
+  // 只有账户回撤停止那几行带（lock="account_drawdown"）：百分数的字符串，引擎读不到是 null。
+  drawdown_pct: z.string().max(64).nullable().optional(),
+  stop_pct: z.string().max(64).nullable().optional(),
+  next_stop_pct: z.string().max(64).nullable().optional(),
 })
 /** 读不懂的锁也留着，当成解不开的锁：少报一把锁会让人以为能加仓。 */
 const lockRow = z.unknown().transform((row): z.output<typeof lockSchema> => {
@@ -1250,7 +1254,8 @@ export type EngineLockStop = {
 export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean =>
   instance.state === 'running' || instance.state === 'entries_stopped' || instance.state === 'unknown'
 
-export type EngineStopResult = { ok: true } | { ok: false; message: string }
+/** message：引擎在成功回执里带的话，只有解锁带上来。 */
+export type EngineStopResult = { ok: true; message?: string } | { ok: false; message: string }
 /** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
 export type EngineLimitGap = { field: EngineLimitField; required: string; actual: string | null }
 /** unknown：服务眼下不知道这个实例的记录（引擎还没报账户 / 存档读不出来），不是「没有」。 */

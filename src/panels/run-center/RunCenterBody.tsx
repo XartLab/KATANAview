@@ -58,7 +58,7 @@ import { RunTimeline } from './timeline/RunTimeline'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
 import { DrawdownGateSettings } from './DrawdownGateSettings'
-import { EngineLocks } from './EngineLocks'
+import { EngineLocks, isAccountStop } from './EngineLocks'
 import { DrawdownRulers } from './risk/DrawdownRulers'
 import { StaleSnapshot } from './StaleSnapshot'
 import { StopLeftovers, Unattended } from './StopLeftovers'
@@ -307,6 +307,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       <StopLine state={state.stop} />
       {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
       {snapshot && (
+        <EngineLocks
+          locks={snapshot.engine.locks?.filter(isAccountStop)}
+          store={store}
+          current={engineCurrent}
+          locked={locked}
+        />
+      )}
+      {snapshot && (
         <DrawdownGateSettings
           gate={snapshot.engine.drawdownGate}
           realMoney={snapshot.engine.realMoney}
@@ -314,7 +322,14 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           store={store}
         />
       )}
-      {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}
+      {snapshot && (
+        <EngineLocks
+          locks={snapshot.engine.locks?.filter((lock) => !isAccountStop(lock))}
+          store={store}
+          current={engineCurrent}
+          locked={locked}
+        />
+      )}
       {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">
           {engineReady

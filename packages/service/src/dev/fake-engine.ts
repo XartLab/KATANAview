@@ -505,7 +505,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     record(command.type as string, id, command.reason, { before: { state: from }, after: { state: next } })
     return { ok: true }
   }
-  /** 解锁：照 k-atana snapshot._release 查锁在不在、能不能解、token 对不对；返回拒绝原因。 */
+  /** 解锁：照 k-atana snapshot._release 查锁在不在、能不能解、token 对不对；返回拒绝原因。
+   *  account_drawdown（账户回撤停止单，一个账户一行）成功时回执带解开前那行的 effect。 */
   const release = (command: Record<string, unknown>): string | null => {
     const engine = (lastFrame?.engine ?? {}) as Frame
     const locks = (engine.locks ?? []) as {
@@ -613,14 +614,19 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       }
       if (command.type === 'lock.release') {
         if (fake.ack.mode === 'silent') return
+        const before = ((lastFrame?.engine as Frame | undefined)?.locks ?? []) as Frame[]
         const refused = fake.ack.mode === 'ok' ? release(command) : (fake.ack.message ?? 'refused')
+        const said =
+          (command as Frame).lock === 'account_drawdown'
+            ? before.find((row) => row.lock === 'account_drawdown' && row.id === command.id)?.effect
+            : undefined
         client.send(
           JSON.stringify({
             v: 2,
             type: 'ack',
             cmd: 'lock.release',
             ok: refused === null,
-            ...(refused === null ? {} : { message: refused }),
+            ...(refused === null ? (said === undefined ? {} : { message: said }) : { message: refused }),
           }),
         )
         if (lastFrame) emit(lastFrame)

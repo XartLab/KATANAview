@@ -2793,6 +2793,7 @@ msgid "引擎没有报回撤闸状态，不能确认有没有闸。"
 msgstr "引擎没有报回撤闸状态，不能确认有没有闸。"
 
 #: src/panels/run-center/DrawdownGateSettings.tsx
+#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
@@ -2937,6 +2938,10 @@ msgstr "当前品种 {symbol} 与执行端不匹配，请另选执行品种。"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "当前回撤"
 msgstr "当前回撤"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "当前回撤 {drawdown} · 停止线 {stop} · 下一条停止线 {next}"
+msgstr "当前回撤 {drawdown} · 停止线 {stop} · 下一条停止线 {next}"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。"
@@ -3101,6 +3106,7 @@ msgstr "急停那一刻还没有，后来才有的仓位"
 msgid "总额"
 msgstr "总额"
 
+#: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "恢复"
@@ -3663,6 +3669,10 @@ msgstr "日志工具条"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "日志更多操作"
 msgstr "日志更多操作"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "日终账户回撤闸"
+msgstr "日终账户回撤闸"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "时区"
@@ -4698,6 +4708,10 @@ msgstr "确认全部已升级的提醒"
 msgid "确认关闭引擎进程"
 msgstr "确认关闭引擎进程"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "确认恢复"
+msgstr "确认恢复"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "确认接管"
 msgstr "确认接管"
@@ -4731,6 +4745,10 @@ msgstr "确认解锁"
 #: src/panels/run-center/EngineLocks.tsx
 msgid "确认解除引擎的这把锁"
 msgstr "确认解除引擎的这把锁"
+
+#: src/panels/run-center/EngineLocks.tsx
+msgid "确认解除这个账户的回撤停止"
+msgstr "确认解除这个账户的回撤停止"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "确认账户、品种和参数"
@@ -5222,6 +5240,10 @@ msgstr "请知悉"
 msgid "请选择策略实例"
 msgstr "请选择策略实例"
 
+#: src/panels/run-center/EngineLocks.tsx
+msgid "读不到"
+msgstr "读不到"
+
 #. placeholder {0}: result.message
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
@@ -5253,6 +5275,10 @@ msgstr "账户 {account}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "账户 {account} 恢复后将重新下单。"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "账户回撤停止"
+msgstr "账户回撤停止"
 
 #: src/panels/run-center/attention-model.ts
 msgid "账户回撤到停止线，已停止加仓；减仓和止损照常"

@@ -810,14 +810,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
         if (type === 'ack') {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success) {
-            // 改上限的回执带回引擎的话（待生效、放宽要确认）；别的指令成功时不带。
+            // 改上限的回执带回引擎的话（待生效、放宽要确认），解锁的回执带回解开后的话；别的指令成功时不带。
             const limits = ack.data.cmd.startsWith('instance.limits') || ack.data.cmd === 'account.set_drawdown_gate'
+            const spoken = limits || ack.data.cmd === 'lock.release'
             settle(
               ack.data.ok
                 ? {
                     ok: true,
                     ...(ack.data.instance ? { instance: ack.data.instance } : {}),
-                    ...(limits && ack.data.message ? { message: ack.data.message } : {}),
+                    ...(spoken && ack.data.message ? { message: ack.data.message } : {}),
                   }
                 : {
                     ok: false,
