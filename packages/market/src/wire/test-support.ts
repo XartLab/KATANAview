@@ -139,9 +139,11 @@ export function createHarness(
     directoryError?: Error
     /** 为真时 query 能力声明回放里也出表（模拟行情那样）；默认不声明（币安、OKX 那样只有行情能回放）。 */
     replayDatasets?: boolean
+    /** 时钟从这一刻起（默认 START）。A 股的逐笔委托要开市时刻。 */
+    start?: number
   } = {},
 ): Harness {
-  const clock = manualClock(START)
+  const clock = manualClock(options.start ?? START)
   const info = sourceInfo(options.without, options.account !== undefined, options.adjust ?? true)
   if (options.replayDatasets) info.capabilities.query = { ok: true, replay: true }
   const replays = createReplayRegistry(clock, options.keepReplays)

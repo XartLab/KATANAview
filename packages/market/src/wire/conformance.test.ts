@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { Bar, DepthUpdate, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import type { Bar, DepthUpdate, Liquidation, OrderEvent, Trade } from '@katanaview/chart/datafeed'
 import type { Quote24h } from '../instruments'
+import { OrderEventBook, orderDerivedFeed, type OrderBookTexts } from '../order-events'
+import { tradingDayClockOf } from '../rules'
 import { simFactors } from '../sim'
-import { BARS_SINCE_MAX, CHUNK_BYTES, servesBars, WireError, type OpInput, type OpName } from './protocol.ts'
+import {
+  BARS_SINCE_MAX,
+  CHUNK_BYTES,
+  STREAM_SINCE_MS,
+  servesBars,
+  WireError,
+  type OpInput,
+  type OpName,
+} from './protocol.ts'
 import { createRemoteSource, endReplay, setReplay } from './remote.ts'
 import { TRADE_COLUMN_ROWS, type TradeColumns } from './trade-columns.ts'
 import { collector, createHarness, signal, SIM1, SIM2, SIM_EX_RIGHTS, START, type Harness } from './test-support.ts'
@@ -12,6 +22,14 @@ import { collector, createHarness, signal, SIM1, SIM2, SIM_EX_RIGHTS, START, typ
 // 直连的是标准答案，线路的是被测对象：JSON、分块、取消、续传、能力缺失，任何一处和直连不同都会在这里现形。
 
 const WINDOW = { start: START - 120_000, end: START - 60_000 }
+/** 一个交易日（周五）的 09:15 开盘集合竞价：A 股逐笔委托的测试从这天盘中起。 */
+const ASHARE_OPEN = Date.parse('2026-11-20T09:15:00+08:00')
+const ORDER_TEXTS: OrderBookTexts = {
+  loading: '正在从交易日开盘重建逐笔委托盘口',
+  gap: '逐笔委托续传有缺口，正在从交易日开盘重建盘口',
+  failed: '逐笔委托历史没取到：{error}。连接恢复后重取',
+  noDay: '不知道这个品种的交易日从几点开始，没法从开盘重建盘口',
+}
 
 function call(harness: Harness, op: OpName, params: Record<string, unknown>) {
   return new Promise<{ data: unknown[]; error?: WireError }>((resolve) => {
@@ -455,6 +473,96 @@ describe('一致性：断线续传', () => {
     expect(resets).toBe(1)
     // 残缺的尾巴（上限那一段）没有发下来：到的柱里没有断线前最后一根之后紧跟的那些。
     expect(got.items.some((bar) => bar.time > last && bar.time < last + 60 * 60_000)).toBe(false)
+  })
+
+  it('逐笔委托：断线在续传窗口内按 since 补上；断得更久不补残缺的一段，叫前端重建（#2638）', async () => {
+    const h = createHarness({ start: ASHARE_OPEN + 3_600_000 })
+    const wire = collector<OrderEvent>()
+    let resets = 0
+    h.remote().feed.subscribeOrderEvents!({ symbol: SIM_EX_RIGHTS }, wire.push, wire.status, () => (resets += 1))
+    await h.transport.flush()
+    const walk = (ms: number) => {
+      for (let t = 0; t < ms; t += 1000) h.clock.advance(1000)
+    }
+    walk(2000)
+    await h.transport.flush()
+    h.transport.drop()
+    walk(60_000)
+    h.transport.connect()
+    await h.transport.flush()
+    walk(2000)
+    await h.transport.flush()
+    const seqs = (events: readonly OrderEvent[]) => events.map((event) => event.seq)
+    const truth = (from: number, to: number) =>
+      h.direct.feed.getOrderEvents!({ symbol: SIM_EX_RIGHTS, start: from, end: to, limit: Infinity, signal: signal() })
+    expect(resets).toBe(0)
+    expect(seqs(wire.items)).toEqual(seqs(await truth(wire.items[0].time, h.clock.now())))
+
+    h.transport.drop()
+    walk(STREAM_SINCE_MS + 60_000)
+    h.transport.connect()
+    await h.transport.flush()
+    expect(resets).toBe(1)
+  })
+
+  it('逐笔委托重建的盘口：断得比续传窗口久，重连期间报不可用、重连后整日重建，跟直接重放一样（#2638）', async () => {
+    const h = createHarness({ start: ASHARE_OPEN + 3_600_000 })
+    const remote = h.remote().feed
+    const instrument = (await h.direct.directory!()).instruments.find((item) => item.ref === SIM_EX_RIGHTS)!
+    const feed = orderDerivedFeed(
+      { getOrderEvents: remote.getOrderEvents!, subscribeOrderEvents: remote.subscribeOrderEvents! },
+      h.clock.now,
+      tradingDayClockOf(instrument, h.clock.now()),
+      ORDER_TEXTS,
+    )
+    const book = { bids: new Map<number, number>(), asks: new Map<number, number>() }
+    const statuses: { live: boolean; message?: string }[] = []
+    feed.subscribeDepth(
+      { symbol: SIM_EX_RIGHTS },
+      (update) => {
+        if (update.snapshot) {
+          book.bids.clear()
+          book.asks.clear()
+        }
+        for (const [side, levels] of [
+          [book.bids, update.bids],
+          [book.asks, update.asks],
+        ] as const)
+          for (const level of levels) {
+            if (level.amount > 0) side.set(level.price, level.amount)
+            else side.delete(level.price)
+          }
+      },
+      (live, message) => statuses.push(message === undefined ? { live } : { live, message }),
+    )
+    const walk = async (ms: number) => {
+      for (let t = 0; t < ms; t += 1000) h.clock.advance(1000)
+      await h.transport.flush()
+    }
+    await h.transport.flush()
+    await walk(10_000)
+    expect(statuses.at(-1)).toEqual({ live: true })
+    expect(book.bids.size).toBeGreaterThan(0)
+    h.transport.drop()
+    await walk(STREAM_SINCE_MS + 60_000)
+    h.transport.connect()
+    await h.transport.flush()
+    expect(statuses.some((status) => !status.live && status.message?.includes('缺口'))).toBe(true)
+    await walk(2000)
+    const direct = new OrderEventBook()
+    direct.apply(
+      await h.direct.feed.getOrderEvents!({
+        symbol: SIM_EX_RIGHTS,
+        start: ASHARE_OPEN,
+        end: h.clock.now(),
+        limit: Infinity,
+        signal: signal(),
+      }),
+    )
+    expect(book.bids.size).toBeGreaterThan(0)
+    expect(Object.fromEntries(book.bids)).toEqual(Object.fromEntries(direct.bids))
+    expect(Object.fromEntries(book.asks)).toEqual(Object.fromEntries(direct.asks))
+    expect(statuses.at(-1)).toEqual({ live: true })
   })
 
   it('断线时进行中的请求以 disconnected 拒绝；断着时新请求同样；取消订阅后重连不再订回来', async () => {
