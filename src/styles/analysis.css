@@ -1799,9 +1799,6 @@ figure.kc-an-segbar {
   color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-emo-sep {
-  color: var(--k-content-tertiary-foreground);
-}
 /* 改过口径的格子：一枚提醒色的小标，跟出厂口径一眼分开。 */
 .kc-emo-custom {
   padding: 0 6px;
@@ -1874,7 +1871,7 @@ figure.kc-an-segbar {
 .kc-emo-below {
   align-self: center;
   padding-top: 16px;
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-emo-actions {
@@ -1886,7 +1883,7 @@ figure.kc-an-segbar {
 }
 .kc-emo-hint {
   flex: 1 1 200px;
-  color: var(--k-content-tertiary-foreground);
+  color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
 /* 窄格（雷达降级成条形，容器查询跟 RadarChart 的 240px 同一条线）：总分与档位横排，省一行。 */

@@ -117,9 +117,7 @@ export function EmotionRadarView({
           ) : (
             t`TSP 出厂口径`
           )}
-          <span className="kc-emo-sep" aria-hidden="true">
-            ·
-          </span>
+          <span aria-hidden="true">·</span>
           {t`规则评分 · 未历史校准`}
         </span>
         {onTuning && invalid && (
