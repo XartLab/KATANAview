@@ -2704,10 +2704,10 @@ button.kc-object-name:hover {
   text-overflow: ellipsis;
 }
 .k-btn.kc-dom-mkt.is-buy {
-  --dom-mkt: var(--pnl-up);
+  --dom-mkt: var(--bid);
 }
 .k-btn.kc-dom-mkt.is-sell {
-  --dom-mkt: var(--pnl-down);
+  --dom-mkt: var(--ask);
 }
 .k-btn.kc-dom-mkt:hover:not(:disabled) {
   background: var(--dom-mkt);
@@ -5619,6 +5619,13 @@ button.kc-object-name:hover {
   margin: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+/* 表里的买卖方向：跟盘口、下单键同一对颜色 */
+.kc-dt-cell.is-buy {
+  color: var(--bid);
+}
+.kc-dt-cell.is-sell {
+  color: var(--ask);
 }
 .kc-ot-liq dd[data-side='buy'] {
   color: var(--pnl-up);

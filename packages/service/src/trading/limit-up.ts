@@ -45,6 +45,7 @@ import type { Message } from '@katanaview/market/wire/message'
 import type { OrderRequestInput, TradingResult } from '@katanaview/market/wire/trading'
 import { parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { sourceOf, type ReplayScope } from './venues.ts'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 export const LIMIT_UP_CONFIG_KEY = 'katana.limitup.config'
 export const LIMIT_UP_DRAFTS_KEY = 'katana.limitup.drafts'
@@ -160,13 +161,13 @@ export function createLimitUp(deps: LimitUpDeps) {
     try {
       const config = deps.kv.getItem(LIMIT_UP_CONFIG_KEY)
       if (config !== null) {
-        const parsed = JSON.parse(config) as { settings: unknown; rules: unknown[] }
+        const parsed = parseJsonUnknown(config) as { settings: unknown; rules: unknown[] }
         settings = limitUpSettingsSchema.parse(parsed.settings)
         rules = parsed.rules.map((rule) => limitUpRuleSchema.parse(rule))
       }
       const stored = deps.kv.getItem(LIMIT_UP_DRAFTS_KEY)
       if (stored !== null) {
-        const parsed = JSON.parse(stored) as LimitUpDraft[]
+        const parsed = parseJsonUnknown(stored) as LimitUpDraft[]
         if (!Array.isArray(parsed)) throw new Error('drafts is not a list')
         drafts = parsed
       }

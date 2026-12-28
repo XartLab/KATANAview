@@ -60,7 +60,7 @@ export const tradeColumns: DataColumn<TradeTableRow>[] = [
     tone: (row) => (row.owner.kind === 'strategy' ? undefined : 'muted'),
   },
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
-  { id: 'side', text: tradeSideText, tone: (row) => (row.side === 'buy' ? 'up' : 'down') },
+  { id: 'side', text: tradeSideText, tone: (row) => row.side },
   { id: 'qty', kind: 'number', text: (row) => formatQty(row.qty, row.places.qty), sort: (row) => row.qty },
   {
     id: 'price',

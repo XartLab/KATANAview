@@ -10,13 +10,13 @@ import { rebalanceSpec } from '../rebalance/spec'
 import { replayTradingSpec } from '../replay-trading/spec'
 import { riskBoardSpec } from '../risk-board/spec'
 import { tradesSpec } from '../trades/spec'
+import { lazyBody } from '../kit/lazy-body'
 import type { PanelSpec } from '../kit/types'
 import { panelPack } from './define'
-import { TradingAccount } from './TradingAccount'
 
 export const tradingAccountSpec: PanelSpec = {
   ...accountsSpec,
-  Body: TradingAccount,
+  Body: lazyBody(() => import('./TradingAccount'), 'TradingAccount'),
   tabs: [...accountsSpec.tabs, ...journalSpec.tabs],
   fields: [
     ...accountsSpec.fields.map((field) =>
