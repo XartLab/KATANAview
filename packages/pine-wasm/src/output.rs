@@ -8,6 +8,7 @@ use crate::pine::outputs::{
     DISPLAY_PANE, LineStyle, MarkerKind, MarkerLocation, MarkerOutput, PlotOutput, PlotStyle,
 };
 use crate::pine::runtime::session::Session;
+use crate::pine::strategy::broker::{Order, OrderKind};
 use crate::pine::syntax::token::Diagnostic;
 
 /// 上游的报错与脚本注释里写着它自己的产品名；显示给用户前换成中性的说法（2026-11-19，#2151）。
@@ -267,13 +268,49 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
     })
 }
 
-/// 策略的回测结果：已平的交易、没平的交易（按最后一根收盘估盈亏）、每根的权益、脚本声明里的设置。
+fn pending_order(order: &Order) -> Value {
+    let kind = match order.kind {
+        OrderKind::Entry => "entry",
+        OrderKind::Order => "order",
+        OrderKind::Exit => "exit",
+        OrderKind::Close => "close",
+        OrderKind::CloseAll => "close_all",
+    };
+    let mut out = json!({ "id": order.id, "kind": kind });
+    if order.kind.is_entry_like() {
+        out["long"] = Value::Bool(order.is_long);
+    }
+    if !order.comment.is_empty() {
+        out["comment"] = Value::from(order.comment.as_str());
+    }
+    if let Some(from) = &order.from_entry {
+        out["from"] = Value::from(from.as_str());
+    }
+    for (key, value) in [
+        ("quantity", order.quantity),
+        ("limit", order.limit),
+        ("stop", order.stop),
+        ("profit", order.profit_ticks),
+        ("loss", order.loss_ticks),
+        ("percent", order.quantity_percent),
+    ] {
+        if let Some(number) = value.and_then(serde_json::Number::from_f64) {
+            out[key] = Value::Number(number);
+        }
+    }
+    out
+}
+
+/// 策略的回测结果：已平的交易、没平的交易（按最后一根收盘估盈亏）、期末挂单、每根的权益、脚本声明里的设置。
 /// 成交（fills）不在这里给，宿主按交易的进出场拆。`last_close` 是最后一根的收盘价（没平的交易用它估盈亏）。
-pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64) -> Value {
+pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64, orders: &[Order]) -> Value {
     let closed = report.trades.iter().map(|trade| {
-        json!({
+        let mut out = json!({
             "id": trade.id,
             "entry_id": trade.entry_id,
+            "entry_sequence": trade.entry_sequence,
+            "entry_point": trade.entry_point,
+            "exit_point": trade.exit_point,
             "exit_id": trade.exit_id,
             "long": trade.is_long,
             "quantity": number(trade.quantity),
@@ -287,15 +324,25 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64)
             "profit": number(trade.profit),
             "max_runup": number(trade.max_runup),
             "max_drawdown": number(trade.max_drawdown),
-        })
+        });
+        if !trade.entry_comment.is_empty() {
+            out["entry_comment"] = Value::from(trade.entry_comment.as_str());
+        }
+        if !trade.exit_comment.is_empty() {
+            out["exit_comment"] = Value::from(trade.exit_comment.as_str());
+        }
+        out
     });
     let first_open = report.trades.len();
     let open = report.open_trades.iter().enumerate().map(|(index, trade)| {
         let direction = if trade.is_long { 1.0 } else { -1.0 };
         let (runup, drawdown) = trade.excursions();
-        json!({
+        let mut out = json!({
             "id": first_open + index,
             "entry_id": trade.entry_id,
+            "entry_sequence": trade.entry_sequence,
+            "entry_point": trade.entry_point,
+            "exit_point": Value::Null,
             "exit_id": Value::Null,
             "long": trade.is_long,
             "quantity": number(trade.quantity),
@@ -309,15 +356,43 @@ pub fn strategy(report: &crate::pine::strategy::StrategyReport, last_close: f64)
             "profit": number(direction * (last_close - trade.entry_price) * trade.quantity - trade.entry_commission),
             "max_runup": number(runup),
             "max_drawdown": number(drawdown),
-        })
+        });
+        if !trade.entry_comment.is_empty() {
+            out["entry_comment"] = Value::from(trade.entry_comment.as_str());
+        }
+        out
     });
-    json!({
+    let mut out = json!({
         "initial_capital": number(report.settings.initial_capital),
         "trades": closed.chain(open).collect::<Vec<_>>(),
         "closed": report.trades.len(),
         "equity": report.equity.iter().map(|value| number(*value)).collect::<Vec<_>>(),
         "open_profit": number(report.open_profit),
-    })
+        "margin": {
+            "long": number(report.settings.margin_long),
+            "short": number(report.settings.margin_short),
+            "declared": report.settings.margin_declared,
+        },
+        "ruin": report.ruin.as_ref().map_or(Value::Null, |ruin| json!({
+            "bar": ruin.bar,
+            "time": ruin.time,
+            "short": number(ruin.short),
+        })),
+        "rejected": report.rejected.iter().map(|entry| json!({
+            "bar": entry.bar,
+            "time": entry.time,
+            "id": entry.id,
+            "long": entry.is_long,
+            "quantity": number(entry.quantity),
+            "price": number(entry.price),
+            "needed": number(entry.needed),
+            "available": number(entry.available),
+        })).collect::<Vec<_>>(),
+    });
+    if !orders.is_empty() {
+        out["pending"] = Value::Array(orders.iter().map(pending_order).collect());
+    }
+    out
 }
 
 /// 光标处的名字：它是什么、定义在哪、所有出现的位置，给了新名字时再带上改名的结果（改名由上游的符号表验过：改完再分析一遍，

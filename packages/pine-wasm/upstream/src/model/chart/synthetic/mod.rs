@@ -401,7 +401,7 @@ mod tests {
     #[test]
     #[ignore = "a measurement, not a check"]
     fn construction_cost_on_a_long_history() {
-        use std::time::Instant;
+        use crate::clock::Instant;
         let candles: Vec<Kline> = (0..5_000)
             .map(|index| {
                 let base = 20_000.0

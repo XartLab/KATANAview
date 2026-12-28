@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import { activateLocale } from '../../../i18n/i18n'
 import {
   closeLine,
   dropProtection,
+  legMoveHint,
   legSideOk,
   moveLine,
   placeAt,
@@ -114,6 +115,30 @@ describe('拖线改价', () => {
     expect(live(ordersOf(ledger))[0].price).toBe('115')
   })
 
+  it('模拟分档只按该腿委托号改价，止损可移至均价上方但不能越过最新价', async () => {
+    const { ledger, gateway, scope, settle } = await longOne()
+    expect((await gateway.setProtection(scope.accountId, PERP, { takeProfit: '115', stopLoss: '90' })).ok).toBe(true)
+    await settle()
+    const orders = live(ordersOf(ledger))
+    const tp = orders.find((item) => item.type === 'limit')!
+    const sl = orders.find((item) => item.type === 'stop')!
+    const lines = planTradeLines(
+      [...orders, { ...tp, id: 'tp2' }, { ...sl, id: 'sl2', exchangeOrderId: 'oco:tp2' }],
+      { qty: '2', avgPrice: '100', pnl: null },
+      PERP,
+      { paperPosition: true },
+    )
+    const second = lines.find((item) => item.target.kind === 'order' && item.target.orderId === 'sl2')!
+    const position = { held: '2', last: 108 }
+    expect(legMoveHint(second, 105, lines, position)).toBeNull()
+    expect(legMoveHint(second, 108, lines, position)).toBe('要低于现价')
+    const amend = vi.spyOn(gateway, 'amend').mockResolvedValue({ ok: true })
+    const whole = vi.spyOn(gateway, 'setProtection')
+    await moveLine(gateway, scope, second, 105)
+    expect(amend).toHaveBeenCalledWith('sl2', { stopPrice: '105' })
+    expect(whole).not.toHaveBeenCalled()
+  })
+
   it('仓位线本身不能改价', async () => {
     const { ledger, gateway, scope } = await longOne()
     const position = gateway.positions(scope.accountId)[0]
@@ -149,6 +174,14 @@ describe('从仓位线拖出止盈止损', () => {
       ['limit', '110', '保护单：止盈'],
       ['stop', '90', '保护单：止损'],
     ])
+    const lines = orderLines(orders, PERP)
+    const tp = lines.find((line) => line.leg === 'takeProfit')!
+    const sl = lines.find((line) => line.leg === 'stopLoss')!
+    const position = { held: '1', last: 103 }
+    expect(legMoveHint(tp, 102, lines, position)).toBe('要高于现价')
+    expect(legMoveHint(sl, 103, lines, position)).toBe('要低于现价')
+    expect(legMoveHint(sl, 102, lines, position)).toBeNull()
+    expect(legMoveHint(tp, 102, lines, null)).toBeNull()
   })
 
   it('空头反过来：均价上方是止损，下方是止盈', async () => {

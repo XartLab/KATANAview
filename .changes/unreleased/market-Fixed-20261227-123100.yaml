@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Spot holdings now count toward a crypto paper account''s equity at market value.** Money spent on spot is no longer treated as futures margin, following OKX futures mode; the account panel shows the two numbers separately. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+time: 2026-12-27T12:31:00+08:00

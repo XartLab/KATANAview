@@ -12,7 +12,7 @@ export type SimAshareRows = {
   poolRows(dataset: string, date: string): DatasetRow[]
   /** cn.snapshot 的行（只要那个交易所的就给 venue）。 */
   snapshotRows(now: number, venue?: string): DatasetRow[]
-  /** cn.boards 的行（板块按涨跌幅从高到低；行上多带 leaderSymbol）。 */
+  /** cn.boards 的行（板块按涨跌幅从高到低）。 */
   boardRows(type: CnBoardType, date: string): DatasetRow[]
   /** cn.breadth 一行。 */
   breadthRow(date: string): DatasetRow
@@ -20,6 +20,10 @@ export type SimAshareRows = {
   changeEvents(date: string): SimChangeEvent[]
   /** 一只票某一天到 now 为止的 cn.intraday 行；不是这一套里的票返回 null。 */
   intradayRows(symbol: string, date: string, now: number): DatasetRow[] | null
+  /** 几个时刻的全市场价（cn.speed 的缓冲）；次序同 times。 */
+  pricesAt(times: readonly number[]): ReadonlyMap<string, number | null>[]
+  /** 今天以前 count 个交易日的收盘，从早到晚（盘中异动的新高新低）；不够的是 null。 */
+  priorCloses(now: number, count: number): (symbol: string) => readonly number[] | null
 }
 
 export type SimChangeEvent = {

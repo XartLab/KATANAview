@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { newConnection, type Connection } from './connection'
 import { describeConnection, type ConnectionChannels, type ConnectionContext } from './connection-state'
 import { bucketOf, summarizeConnections } from './connection-summary'
+import type { ServerConnection } from './connection-vault'
 import { describeServiceStatus } from './connection-view'
 
 const ok = { ok: true } as const
@@ -41,6 +42,48 @@ const summarize = (items: [Connection, Partial<ConnectionContext>?][]) =>
 const failure = { category: 'region', text: '451' } as const
 
 describe('状态药丸的汇总', () => {
+  it('两条 OKX 只订公开行情且没有保存密钥，标明仅行情，账户仍未配置', () => {
+    const view = summarize([
+      [pub('binance')],
+      [pub('demo-a', { provider: 'okx', env: 'demo' }), { server: null }],
+      [pub('demo-b', { provider: 'okx', env: 'demo' }), { server: null }],
+    ])
+    expect(view.label).toBe('3 个连接 · 2 个仅行情')
+    expect(view.counts.error).toBe(0)
+    for (const row of view.rows.slice(1)) {
+      expect(row.text).toBe('仅行情 · 账户未配置')
+      expect(row.detail).toContain('密钥')
+    }
+  })
+
+  it('OKX 行情异常、密钥读不出、账户订阅被拒都保留真实故障', () => {
+    const connection = pub('demo', { provider: 'okx', env: 'demo' })
+    const server: ServerConnection = {
+      id: connection.id,
+      stored: 'ok',
+      active: true,
+      connected: true,
+      link: 'failed',
+      warnings: [],
+    }
+    const broken = summarize([[connection, { server: { ...server, stored: 'unreadable', reason: '密钥读不出来' } }]])
+    expect(broken.tone).toBe('danger')
+    expect(broken.rows[0].detail).toBe('密钥读不出来')
+    expect(broken.rows[0].text).toBe('未配置')
+    expect(summarize([[connection, { server: null, failure }]]).tone).toBe('danger')
+    const denied = summarize([
+      [
+        connection,
+        {
+          server,
+          info: info({ account: { ok: false, reason: { code: 'error', text: '订阅失败' } } }),
+        },
+      ],
+    ])
+    expect(denied.tone).toBe('danger')
+    expect(denied.rows[0].detail).toBe('订阅失败')
+  })
+
   it('档位：没连着是未连接，请求失败是出错，正在验证是连接中', () => {
     expect(bucketOf(pub('a', { on: false }), describeConnection(pub('a', { on: false }), healthy))).toBe('off')
     expect(bucketOf(pub('a'), describeConnection(pub('a'), context({ failure })))).toBe('error')
@@ -59,6 +102,15 @@ describe('状态药丸的汇总', () => {
     const all = summarize([[pub('a')], [pub('b')]])
     expect(all.label).toBe('2 个连接 · 全部已连接')
     expect(all.tone).toBe('ok')
+  })
+
+  it('仅行情不遮住另一条未连接的通道', () => {
+    const view = summarize([
+      [pub('a', { on: false })],
+      [pub('demo', { provider: 'okx', env: 'demo' }), { server: null }],
+    ])
+    expect(view.label).toBe('2 个连接 · 1 个未连接')
+    expect(view.tone).toBe('off')
   })
 
   it('全部断开：文字变，灯不是绿的', () => {

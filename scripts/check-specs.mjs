@@ -5,7 +5,8 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = 'specs'
-const TLA = join('node_modules', '.bin', 'tla')
+// Windows 的 .bin/tla 是 shell 脚本，直接用 Node 执行包声明的 CLI。
+const TLA = join('node_modules', 'tla-ts', 'dist', 'cli.js')
 
 export function configs(dir) {
   return readdirSync(dir)
@@ -18,12 +19,18 @@ export function configs(dir) {
 }
 
 export function run(dir, { module, file }) {
-  const result = spawnSync(TLA, ['-config', join(dir, file), join(dir, `${module}.tla`)], { encoding: 'utf8' })
+  const result = spawnSync(
+    process.execPath,
+    [TLA, '-noGenerateSpecTE', '-config', join(dir, file), join(dir, `${module}.tla`)],
+    {
+      encoding: 'utf8',
+    },
+  )
   const out = `${result.stdout}${result.stderr}`
   return { passed: /Model checking completed. No error has been found/.test(out), out }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   let failed = 0
   for (const name of readdirSync(ROOT)) {
     const dir = join(ROOT, name)

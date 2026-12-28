@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Closing a position with take profit and stop loss closes it in one go.** The exits stay in place until the close fills and are then removed; if the close is refused, they remain and the reason is shown.'
+time: 2026-12-26T15:55:02.0000000+08:00

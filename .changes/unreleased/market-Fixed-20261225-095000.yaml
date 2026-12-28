@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**A-share intraday sector snapshots no longer mix in the previous day's figures.** For the first minutes after the open, Sina still serves yesterday's full-day sector fund flow from some of its servers, and later it alternates between newer and older tables. The local service now saves one table before the open to recognise yesterday's figures and, whenever total turnover goes backwards, keeps the newest table it already has. It also refreshes a little faster than once a minute, so it no longer misses every other minute."
+time: 2026-12-25T09:50:00Z

@@ -61,3 +61,18 @@ describe('连接列表的动作', () => {
     expect(newConnectionId()).toMatch(/^c[0-9a-f]{10}$/)
   })
 })
+
+it('BIT 编辑只存接口和跟踪列表，混入其他键也不写入连接元数据', () => {
+  const original = newConnection({ id: 'bit1', provider: 'bit' })
+  const bit = {
+    bitApi: 'uta' as const,
+    symbols: 'MSFT.US',
+    apiKey: 'forbidden',
+    apiSecret: 'forbidden',
+    passphrase: 'forbidden',
+  }
+  const result = applyConnectionAction([original], { type: 'update', id: original.id, patch: { bit } })
+  if (!result.ok) throw new Error(result.message)
+  expect(result.connections[0]?.fields).toEqual({ bitApi: 'uta', symbols: 'MSFT.US' })
+  expect(JSON.stringify(result)).not.toContain('forbidden')
+})

@@ -54,7 +54,7 @@ describe('交易所目录', () => {
 describe('已保存视图', () => {
   it('套用视图后它就是当前视图；再改筛选就不是了', () => {
     const filter = applyView('ashare')
-    expect(filter).toMatchObject({ category: 'stocks', venues: ['XSHG', 'XSHE', 'BJSE'] })
+    expect(filter).toMatchObject({ category: 'all', venues: ['XSHG', 'XSHE', 'BJSE'] })
     expect(activeView(filter)).toBe('ashare')
     expect(activeView({ ...filter, quote: 'CNY' })).toBeNull()
     expect(activeView(emptyFilter())).toBe('all')
@@ -87,6 +87,24 @@ describe('搜索词', () => {
   it('关键词顺序不限，剩下的是搜索文字', () => {
     expect(parseSymbolQuery('btc binance perp')).toMatchObject({ text: 'btc', venues: ['BINANCE'], products: ['perp'] })
     expect(parseSymbolQuery('perp BTC binance')).toMatchObject({ text: 'BTC', venues: ['BINANCE'], products: ['perp'] })
+  })
+
+  it('带分隔符的写法：币和计价币两边都要对上，任何计价币都认；只有 - 写法另外认产品', () => {
+    expect(parseSymbolQuery('BTC-USDT-SWAP')).toMatchObject({ native: 'BTC-USDT-SWAP', pair: null, text: '' })
+    expect(parseSymbolQuery('btc-usdt')).toMatchObject({ native: 'BTC-USDT', pair: null })
+    expect(parseSymbolQuery('ETH-BTC')).toMatchObject({ native: 'ETH-BTC' })
+    expect(parseSymbolQuery('BTC-TRY')).toMatchObject({ native: 'BTC-TRY' })
+    expect(parseSymbolQuery('ETH-USDT-SPOT')).toMatchObject({ native: 'ETH-USDT' })
+    expect(parseSymbolQuery('BTC-USDT-270326')).toMatchObject({ native: 'BTC-USDT-270326' })
+    expect(parseSymbolQuery('BTC/USDT')).toMatchObject({
+      native: null,
+      pair: { base: 'BTC', quote: 'USDT' },
+      ratio: true,
+    })
+    expect(parseSymbolQuery('sol_aud')).toMatchObject({ native: null, pair: { base: 'SOL', quote: 'AUD' } })
+    expect(parseSymbolQuery('EUR/USD')).toMatchObject({ pair: { base: 'EUR', quote: 'USD' }, ratio: true })
+    expect(parseSymbolQuery('BTC/ETH')).toMatchObject({ pair: { base: 'BTC', quote: 'ETH' }, ratio: true })
+    expect(parseSymbolQuery('btc-')).toMatchObject({ native: null, text: 'btc-' })
   })
 
   it('中文别名同样认', () => {

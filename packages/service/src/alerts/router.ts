@@ -50,16 +50,22 @@ const TITLES: Record<string, string> = {
   'link.up': '连接恢复',
   'instance.error': '实例报错',
   'instance.error.report': '实例报了一条错误',
-  'instance.riskPaused': '实例回撤到线，已被暂停',
+  'instance.riskPaused': '实例回撤到线，只许减仓',
   'instance.unsynced': '实例仓位未同步',
   'instance.state': '实例状态变了',
-  'alert.price': '价格告警',
+  'alert.price': '提醒触发',
+  'alert.missed': '错过的提醒',
+  'alert.unwatched': '提醒没在监控',
+  'alert.watching': '提醒恢复监控',
   'alert.health': '监控告警',
   'estop.done': '急停已执行',
   'channel.failed': '通知渠道发送失败',
   'task.report': '任务报告',
 }
 export const eventTitle = (code: string) => TITLES[code] ?? code
+
+/** 只说一次的：断了多久都不再升级，好了另有一条。 */
+const ONCE = new Set(['alert.unwatched', 'alert.watching'])
 
 const TIER_LABEL = { action: '需要处理', notice: '请知悉', record: '记录' } as const
 
@@ -101,6 +107,8 @@ export type DirectOutcome = {
 export type Router = {
   /** 点名发给几个渠道（任务报告推送）；每个渠道一个结果，不抛错。 */
   push(message: DirectMessage): Promise<DirectOutcome[]>
+  /** 这件事此刻落在哪条静默里（点名推送前先问，记录里好写明没推）。 */
+  silenced(event: Pick<MonitorEvent, 'code' | 'subject' | 'at'>): Silence | undefined
   /** 一个事件来了（订阅事件流时调）。 */
   handle(event: MonitorEvent): void
   /** 定时调（每几秒一次）：升级没解除的。 */
@@ -210,7 +218,7 @@ export function createRouter(options: RouterOptions): Router {
     deliver(group.events, false, group.route)
     const at = options.now()
     for (const event of group.events)
-      if (event.key) watching.set(event.key, { event, notifiedAt: at, escalated: false })
+      if (event.key && !ONCE.has(event.code)) watching.set(event.key, { event, notifiedAt: at, escalated: false })
   }
 
   const record = (delivery: Delivery) => {
@@ -219,6 +227,7 @@ export function createRouter(options: RouterOptions): Router {
   }
 
   return {
+    silenced: (event) => silenced(event),
     push(message) {
       const all = options.destinations()
       const quiet = message.ignoreSilence ? undefined : silenced(message)

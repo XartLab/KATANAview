@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Refresh chart data after switching symbols or intervals.** A new request for the same data no longer inherits a previous cancellation.'
+time: 2026-12-25T01:45:20.769844+08:00
