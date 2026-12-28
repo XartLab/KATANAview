@@ -41,7 +41,7 @@ export const cnBullHistoryParams = z.object({ days: z.enum(CN_BULL_DAYS), date: 
  */
 export const CN_BULL_HISTORY: DatasetDefinition<typeof cnBullHistoryParams> = {
   id: 'cn.bullHistory',
-  name: 'Biggest N-day runs',
+  name: 'Historical big winners',
   shape: 'table',
   params: cnBullHistoryParams,
   fields: [
@@ -83,7 +83,7 @@ export const cnBullPathParams = z.object({ symbol: z.string().max(20), date: cnT
  */
 export const CN_BULL_PATH: DatasetDefinition<typeof cnBullPathParams> = {
   id: 'cn.bullPath',
-  name: 'Biggest N-day run path',
+  name: 'Historical big winner path',
   shape: 'series',
   params: cnBullPathParams,
   fields: [

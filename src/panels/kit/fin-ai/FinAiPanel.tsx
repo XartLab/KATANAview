@@ -13,6 +13,7 @@ import type { FinAiProps } from '../../../analysis/fin-brief/slot'
 import { financialsAt } from '../../../analysis/financials-model'
 import { renderProblem } from '../../../i18n/problem'
 import { formatDateTime } from '../../../time/format'
+import { useDisplayZone } from '../../../time/use-display-zone'
 import { Badges } from '../../../ui/Badges'
 import { Button } from '../../../ui/Button'
 import { IconButton } from '../../../ui/IconButton'
@@ -46,6 +47,7 @@ export function FinAiPanel(props: FinAiProps) {
 
 function Opened({ symbol, rows, date }: FinAiProps) {
   const { t } = useLingui()
+  useDisplayZone()
   const host = usePanelHost()
   const openDialog = use(FinAiDialogContext)
   const book = host.briefs.financials
@@ -251,6 +253,7 @@ function Coverage({ coverage, date }: { coverage: FinCoverage; date: string | nu
 
 function Compare({ newer, older, onExit }: { newer: FinEntry; older: FinEntry; onExit: () => void }) {
   const { t } = useLingui()
+  useDisplayZone()
   const STATES: Record<FinEntryState, string> = {
     draft: t`草稿`,
     accepted: t`已接受`,

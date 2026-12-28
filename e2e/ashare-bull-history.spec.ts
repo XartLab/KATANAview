@@ -97,7 +97,10 @@ test('ashare-bull-history', async ({ page }) => {
   await fillDateTime(page.locator('.kc-pane'), '交易日的日期', early)
   const fallback = bull.getByTestId('bull-fallback')
   await expect(fallback).toContainText(/不足 60 日；下面是能算的最长窗口 (10|20) 日/)
-  await expect(page.locator('.kc-board-idle')).toHaveCount(0)
+  // 只看这一格：旁边的行情明细只有最新一天，那天取不到、写明原因，是对的
+  const tile = page.getByRole('region', { name: '历史牛股', exact: true })
+  await expect(tile).toBeVisible()
+  await expect(tile.locator('.kc-board-idle')).toHaveCount(0)
   const shorter = /最长窗口 (\d+) 日/.exec(await fallback.innerText())![1]!
   await fallback.getByRole('button', { name: `改选 ${shorter} 日` }).click()
   await expect(fallback).toHaveCount(0)
