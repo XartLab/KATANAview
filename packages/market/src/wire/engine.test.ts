@@ -70,12 +70,14 @@ const noInstance: Pick<
   | 'release'
   | 'resolve'
   | 'preview'
+  | 'volumes'
   | 'setLimits'
   | 'confirmLimits'
   | 'cancelLimits'
   | 'setDrawdownGate'
 > = {
   preview: async () => ({ ok: false as const, message: 'no preview' }),
+  volumes: async () => ({ ok: false as const, message: 'no volumes' }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
@@ -640,6 +642,7 @@ describe('实例的 op', () => {
       claim: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
+      volumes: async () => ({ ok: false as const, message: 'no volumes' }),
       setLimits: async () => ({ ok: true }),
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),

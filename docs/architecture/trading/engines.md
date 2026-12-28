@@ -120,10 +120,12 @@
 ### 回撤线与实例上限（k-atana#3831，ADR 0042）
 
 - **引擎存、引擎守，面板只填和显示：** 单笔名义、持仓名义、回撤线三项是实例上限。`instance.create` 带 `max_notional`、`max_position_notional`、`drawdown_stop`；`instance.limits` / `.confirm` / `.cancel` 改它们（放宽要 `confirmed` 加 `expected`，回撤线抬高和撤掉算放宽，冷却由引擎记）。本机服务不存回撤线、不算盈亏。
-- **出场设置（k-atana#3881）同样由引擎存、守、判放宽：** 四个字段的值都是字符串，随 `instance.create` 或 `instance.limits` 发。
+- **出场设置（k-atana#3881）同样由引擎存、守、判放宽：** 这几个字段的值都是字符串，随 `instance.create` 或 `instance.limits` 发。指令、快照和本机存档 `engine-budgets.json` 的长度上限是同一个 `ENGINE_TEXT_MAX`（20000 字符）。
   - `maxConsecutiveLosses` / `lossPauseMinutes`（`max_consecutive_losses` / `loss_pause_minutes`）：连亏几笔、暂停几分钟，正整数，两项一起设、一起撤。
   - `maxHoldMinutes`（`max_hold_minutes`）：最长持仓分钟数，正整数。
   - `takeProfitSteps`（`take_profit_steps`）：分批止盈，写成 `盈利比例:卖出比例,…`，大小和顺序由引擎判。
+  - `volumeTop`（`volume_top`，k-atana#4164 / #4173）：按成交额挑品种，写成 `N:品种,品种,…`（品种不重复，N 从 1 到候选个数）。只有实例的品种在候选里按前天（UTC）成交额排进前 N 才开新仓；平仓、减仓、止损照常；取不到成交额不开仓。改已有值、撤掉都算放宽。界面默认关，只对 OKX 永续给，实例自己的品种总在候选里。
+  - 候选列表来自 op `engine.volumes`（`{}`，只给 `ui`）：服务向桥发 `{"type": "market.volumes"}`，桥回 `{v: 2, type, ok, message?, instruments: [{instrument, quote_volume_24h}]}`（k-atana#4157，按最近 24 小时计价币成交额从大到小），回给界面是 `{ok: true, instruments: [{instrumentId, quoteVolume24h}]}`；不认识这条指令的旧引擎回 `error`，界面得 `{ok: false, kind: 'too_old'}`。
   - 改限额时传 `null` 是撤掉，不带是不改。快照实例的 `own_limits` 里没有某个键，就是引擎不认识它：旧引擎会把 `create` 里不认识的键丢掉，所以界面不给填。
 - **启动时回撤线要明确选：** 填一个数，或者选「不设」（不带 `drawdownStop`）。快照不带 `engine.locks` 的旧引擎不认识回撤线：启动窗口写明这次没有回撤线；服务收到带回撤线的启动也直接拒（`limits_unsupported`），不发指令。
 - **快照：** `instances[].own_limits` 是实例自己的上限，`limits_pending` 是等确认的放宽，`drawdown`（`stop`、`currency`、`peak_pnl`、`pnl`、`tripped`、`reason`）是回撤线现状；界面上的「当前回撤」是 `peak_pnl - pnl`。`strategies[].limits` 是生效值、`places_stop` 是挂不挂止损。`drawdown` 是 `null` 或没有 `stop` 写「没有回撤线」，不带 `drawdown` 这个键的旧引擎写「引擎版本旧，不支持回撤线」。

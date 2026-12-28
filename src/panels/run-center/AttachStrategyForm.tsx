@@ -65,7 +65,7 @@ import {
   versionLabel,
 } from './run-center-model'
 import { ExitInputs } from './ExitInputs'
-import { exitDraftOf, parseExitDraft, type ExitDraft, type ExitErrors } from './exit-limits-model'
+import { exitDraftOf, parseExitDraft, volumeAllowed, type ExitDraft, type ExitErrors } from './exit-limits-model'
 
 // 挂策略（k-atana attach.py）：从引擎的策略库挑一个，配品种、实例名、参数（默认值与可选值来自引擎给的 schema）、单笔与持仓名义上限（引擎给预估和建议值）和回撤线，挂上就跑。
 // 品种先取联动组里图表的品种（引擎认得的才用），否则用策略的默认品种。参数只发改过的（没改的跟着策略库的默认走）。
@@ -186,6 +186,14 @@ export function AttachStrategyForm({
   const fields = entry
     ? Object.entries(entry.paramsSchema.properties).filter(([key]) => key !== entry.instrumentParam)
     : []
+
+  // 这个实例自己的品种：单独的品种参数，或参数里写的那几个。成交额挑品种时它们一定在候选里。
+  const ownInstruments = !entry
+    ? []
+    : (entry.instrumentParam ? [typed] : Object.values(draft).flatMap((value) => String(value).split(',')))
+        .map((id) => id.trim())
+        .filter((id) => venue?.instruments.includes(id))
+  const volumeOk = volumeAllowed(ownInstruments, venue?.instruments)
 
   // 启动预估：策略、品种、参数齐了就问引擎；上限一起带上，超单笔上限由引擎判。
   // 建议值要先有一份预估：还空着时拿策略默认值去问，问回来的数不摆给人看。
@@ -422,7 +430,10 @@ export function AttachStrategyForm({
       withoutLine ? { ...caps, drawdownStop: '' } : caps,
       withoutLine ? SIZE_FIELDS : ENGINE_CAP_FIELDS,
     )
-    const checked = parseExitDraft(exits)
+    const checked = parseExitDraft(
+      volumeOk ? exits : { ...exits, volumeTop: exitDraftOf(undefined).volumeTop },
+      ownInstruments,
+    )
     const local: Errors = {
       ...draftErrors,
       ...checked.errors,
@@ -790,6 +801,8 @@ export function AttachStrategyForm({
                 draft={exits}
                 errors={errors as ExitErrors}
                 unsupported={exitsUnsupported}
+                hidden={volumeOk ? [] : ['volumeTop']}
+                volume={{ store, instruments: ownInstruments }}
                 onChange={(field, value) => {
                   setExits((old) => ({ ...old, [field]: value }))
                   for (const key of ['maxConsecutiveLosses', 'lossPauseMinutes', field]) clear(key)

@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { compareDecimal } from '@katanaview/market/wire/engine-amount'
 import {
   ENGINE_LIMIT_FIELDS,
+  ENGINE_TEXT_MAX,
   type EngineLimitField,
   type EngineOwnLimits,
   type EngineInstance,
@@ -18,8 +19,14 @@ const amount = z
   .regex(/^\d+(\.\d+)?$/)
   .nullable()
 /** null：启动时没要求这一项，不拿它拦。 */
-const exit = z.string().max(512).nullable().optional()
-const exits = { maxConsecutiveLosses: exit, lossPauseMinutes: exit, maxHoldMinutes: exit, takeProfitSteps: exit }
+const exit = z.string().max(ENGINE_TEXT_MAX).nullable().optional()
+const exits = {
+  maxConsecutiveLosses: exit,
+  lossPauseMinutes: exit,
+  maxHoldMinutes: exit,
+  takeProfitSteps: exit,
+  volumeTop: exit,
+}
 /** 出场设置早先的存档没有，读成没要求。 */
 const demandSchema = z.object({ maxNotional: amount, maxPositionNotional: amount, drawdownStop: amount, ...exits })
 /** 启动时的回测凭据；null 是没有（不是从回测启动的、早先的存档）。读不懂也当没有：它不参与拦截，不能连累限额读不出来。 */
@@ -74,12 +81,12 @@ export const isLaunchOf = (launch: LaunchRecord, instance: EngineInstance): bool
 
 /**
  * 这一项上 a 比要求的 b 松：null 是不限。同 k-atana live_limits.loosened：暂停分钟数越小越松，
- * 分批止盈只要不一样就算松，别的越大越松。
+ * 分批止盈和成交额名次只要不一样就算松，别的越大越松。
  */
 export function isLooser(field: EngineLimitField, a: string | null, b: string | null): boolean {
   if (b === null) return false
   if (a === null) return true
-  if (field === 'takeProfitSteps') return a !== b
+  if (field === 'takeProfitSteps' || field === 'volumeTop') return a !== b
   const order = compareDecimal(a, b)
   return field === 'lossPauseMinutes' ? order < 0 : order > 0
 }
