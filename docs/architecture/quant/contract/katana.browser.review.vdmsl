@@ -1,0 +1,57 @@
+-- 成交复盘：核对一段交易的成交归属，以及到达价能否作为滑点基准。
+-- 输入是台账已配对的交易和按关联编号查到的全部候选归属，不重新撮合或计算盈亏。
+module katana_browser_review
+imports
+  from katana_browser_run
+    types Instance
+exports
+  types struct OrderKey; struct Fill; struct Segment; struct Prices; struct Evidence
+  functions
+    visibleFills : katana_browser_run`Instance * Segment * set of Evidence * [OrderKey] +> set of Fill;
+    arrivalBasis : Prices +> [int]
+definitions
+types
+  -- 同一账户不同合约，或不同账户下的同号委托，不能共用筛选条件。
+  OrderKey ::
+    account    : token
+    instrument : token
+    clientId   : token;
+
+  -- 同一委托的部分成交由成交号区分。
+  Fill ::
+    orderKey : OrderKey
+    fillId   : token;
+
+  -- 一条候选归属来自台账与回报的关联。相互冲突的归属都保留。
+  Evidence ::
+    fill  : Fill
+    owner : katana_browser_run`Instance;
+
+  -- 同一段交易的全部成交。只有期初仓位时没有可核对的开仓成交。
+  Segment ::
+    instrument : token
+    opening    : [Fill]
+    fills      : set of Fill;
+
+  -- 价格用同一品种的相同精度表示。缺失与实际报价分别处理。
+  Prices ::
+    arrival : [int]  -- 委托到达时的基准
+    current : [int]  -- 当前价
+    limitPx : [int]; -- 限价
+
+functions
+  -- REQ-3 同账户同品种、每笔成交都唯一归属所选实例，且覆盖筛选委托时，保留整段成交。
+  visibleFills : katana_browser_run`Instance * Segment * set of Evidence * [OrderKey] +> set of Fill
+  visibleFills(chosen, segment, owners, orderFilter) ==
+    if segment.opening in set segment.fills and
+       (forall f in set segment.fills &
+         f.orderKey.account = chosen.account and f.orderKey.instrument = segment.instrument and
+         {e.owner | e in set owners & e.fill = f} = {chosen}) and
+       (orderFilter = nil or
+         (exists f in set segment.fills & f.orderKey = orderFilter))
+    then segment.fills else {};
+
+  -- REQ-5 只返回到达基准。缺失时即使有当前价或限价也保留空缺。
+  arrivalBasis : Prices +> [int]
+  arrivalBasis(prices) == prices.arrival;
+end katana_browser_review

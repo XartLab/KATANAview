@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share abnormal fluctuation edge now works on real market data.** Deviation follows the exchange formula and thresholds (including the restart after an announcement and the Beijing exchange severe limits), shows the move that would trigger tomorrow, and says why a stock cannot be judged. ([#2659](https://github.com/XartLab/KATANAview/issues/2659))'
+time: 2026-12-28T14:30:00+08:00

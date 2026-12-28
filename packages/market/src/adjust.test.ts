@@ -102,7 +102,7 @@ describe('比例复权的算法（手算金样例）', () => {
 function rawFeed(daily: readonly Bar[]) {
   const requests: BarsRequest[] = []
   const subscriptions: { symbol: string; interval: string; adjust?: string }[] = []
-  let push: ((item: Bar) => void) | null = null
+  let push: ((item: Bar, backfill?: boolean) => void) | null = null
   const feed: Datafeed = {
     async getBars(request) {
       requests.push(request)
@@ -122,7 +122,7 @@ function rawFeed(daily: readonly Bar[]) {
       }
     },
   }
-  return { feed, requests, subscriptions, push: (item: Bar) => push?.(item) }
+  return { feed, requests, subscriptions, push: (item: Bar, backfill?: boolean) => push?.(item, backfill) }
 }
 
 describe('withAdjustment：在数据源外面套上复权', () => {
@@ -178,9 +178,13 @@ describe('withAdjustment：在数据源外面套上复权', () => {
       factors: () => new Promise<AdjustFactor[]>((resolve) => (resolveFactors = resolve)),
     })
     const got: Bar[] = []
-    const stop = adjusted.subscribeBars({ symbol: 'X', interval: 'D', adjust: 'backward' }, (item) => got.push(item))
+    const backfills: unknown[] = []
+    const stop = adjusted.subscribeBars({ symbol: 'X', interval: 'D', adjust: 'backward' }, (item, backfill) => {
+      got.push(item)
+      backfills.push(backfill)
+    })
     expect(raw.subscriptions).toEqual([{ symbol: 'X', interval: 'D' }])
-    raw.push(WEEK[4])
+    raw.push(WEEK[4], true)
     expect(got).toEqual([])
     resolveFactors(halving)
     await Promise.resolve()
@@ -188,6 +192,8 @@ describe('withAdjustment：在数据源外面套上复权', () => {
     expect(got.map((item) => item.close)).toEqual([21.6])
     raw.push({ ...WEEK[4], close: 11 })
     expect(got.map((item) => item.close)).toEqual([21.6, 22])
+    // 补来的那根经过复权还是标明补来的。
+    expect(backfills).toEqual([true, undefined])
     stop()
 
     const failing = withAdjustment(rawFeed(WEEK).feed, { factors: async () => Promise.reject(new Error('上游拒绝')) })

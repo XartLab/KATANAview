@@ -13,6 +13,17 @@ import {
   parseFrame,
   type FrameUnit,
 } from '@katanaview/market/frames'
+import {
+  BAR_KINDS,
+  currentInterval,
+  intervalKey,
+  isPair,
+  VALUE_KEY,
+  type BarKind,
+  type Interval,
+  type PairKind,
+  type PlainKind,
+} from '../../kit/chart-interval'
 import type { Layer, PanelContext, Settings } from '../../kit/types'
 import { frameTag } from '../frame-tag'
 import {
@@ -45,36 +56,6 @@ import { TIMEFRAME_IDS } from '../../kit/timeframe-presets'
 // - Line break、Kagi、P&F（#212）：TradingView 里是图表类型、跟着图上的时间周期走，这里按用户 2026-10-15 的决定放进非时间柱，
 //   跟 Renko 一样在周期面板里选；大小的含义见 BAR_SIZES，P&F 像 Reversal 一样带第二个数（反转格数）。
 
-export type PlainKind = 'tick' | 'volume' | 'delta' | 'range' | 'renko' | 'kagi'
-/** 带第二个数的三种：Reversal 的回撤、P&F 的反转格数、Line break 的时间柱分钟数。 */
-export type PairKind = 'reversal' | 'pnf' | 'linebreak'
-export type BarKind = PlainKind | PairKind
-export type Interval =
-  | { kind: 'time'; id: string }
-  | { kind: PlainKind; size: number }
-  /** Reversal 的大小是 Probe（走出多少个最小价位），value 是回撤多少个最小价位收柱；P&F 的大小是格子（最小价位数），value 是反转格数；Line break 的大小是线数，value 是每根时间柱几分钟。 */
-  | { kind: PairKind; size: number; value: number }
-
-/** 面板里非时间柱的先后（节的顺序、收藏的顺序都按它）。 */
-export const BAR_KINDS: readonly BarKind[] = [
-  'tick',
-  'volume',
-  'delta',
-  'range',
-  'renko',
-  'reversal',
-  'linebreak',
-  'kagi',
-  'pnf',
-]
-
-export const isPair = (kind: BarKind): kind is PairKind => kind === 'reversal' || kind === 'pnf' || kind === 'linebreak'
-/** 第二个数存在设置的哪个字段里。 */
-export const VALUE_KEY: Record<PairKind, string> = {
-  reversal: 'reversalValue',
-  pnf: 'pnfReversal',
-  linebreak: 'lineBreakMinutes',
-}
 /** 第二个数的默认值。 */
 export const defaultValue = (kind: PairKind) =>
   kind === 'pnf' ? PNF_REVERSAL : kind === 'linebreak' ? LINE_BREAK_MINUTES : REVERSAL_VALUE
@@ -84,14 +65,6 @@ export const maxValue = (kind: PairKind) => (kind === 'linebreak' ? MAX_LINE_BRE
 /** 设置里「非时间柱大小」的范围（spec.tsx 的 barSize 字段）；自定义的大小也在这个范围里，不然设置会把它夹回去。 */
 export const MIN_SIZE = 1
 export const MAX_SIZE = 1_000_000
-
-/** 周期的存法：时间柱写周期 id（任意合法的「单位 + 数字」，文法见 @katanaview/market 的 frames.ts），非时间柱写 `种类:大小`，Reversal 写 `reversal:Probe/Value`、P&F 写 `pnf:格子/反转格数`、Line break 写 `linebreak:线数/分钟`。favoriteTimeframes 和自定义列表都存它。 */
-export const intervalKey = (interval: Interval): string =>
-  interval.kind === 'time'
-    ? interval.id
-    : isPair(interval.kind)
-      ? `${interval.kind}:${interval.size}/${(interval as { value: number }).value}`
-      : `${interval.kind}:${(interval as { size: number }).size}`
 
 /** 周期的存法的形状（favoriteTimeframes 字段据此在写入时挡掉不合法的）；时间柱的 id 是否合法由 validIntervalKey 判，非时间柱的大小是否在范围里由 parseInterval 再判。 */
 export const INTERVAL_KEY_PATTERN = `^(?:(?:S|M|H|D|W|MN)\\d*|Y|(?:tick|volume|delta|range|renko|kagi):\\d+(?:\\.\\d+)?|(?:reversal|pnf|linebreak):\\d+/\\d+)$`
@@ -126,14 +99,6 @@ export const intervalLabel = (interval: Interval): string =>
     : `${labelOf(BAR_TYPES, interval.kind)} ${interval.size}${isPair(interval.kind) ? valueText(interval.kind, (interval as { value: number }).value) : ''}`
 export const shortLabel = (interval: Interval): string =>
   interval.kind === 'time' ? frameTag(interval.id) : intervalLabel(interval)
-
-/** 设置里现在的周期。 */
-export function currentInterval(settings: Settings): Interval {
-  const kind = BAR_KINDS.find((item) => item === settings.barType)
-  if (!kind) return { kind: 'time', id: String(settings.timeframe) }
-  const size = Number(settings.barSize)
-  return isPair(kind) ? { kind, size, value: Number(settings[VALUE_KEY[kind]]) } : { kind, size }
-}
 
 /** 先时间柱（从短到长），再各种非时间柱（BAR_KINDS 的先后），同一种按大小从小到大。 */
 export function compareIntervals(a: Interval, b: Interval): number {

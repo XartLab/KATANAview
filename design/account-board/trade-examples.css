@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 只布置示例外框。层叠间距沿用 KatanaUI gallery/preview.css (MIT)。 */
+.kb-gallery {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px;
+  scrollbar-width: thin;
+  background: var(--k-content-background, var(--bg-100));
+  font: var(--text-body) var(--font-sans);
+  color: var(--k-content-foreground);
+}
+.kb-gallery .gal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+}
+.kb-gallery .gal-note {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 1.5;
+}
+.kb-gallery [data-testid='order-results'] {
+  position: static;
+  width: 100%;
+}

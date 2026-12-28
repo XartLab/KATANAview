@@ -3,12 +3,18 @@ import type { Account, Batch, InstrumentSpec, Round, Trade } from '@katanaview/l
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { UnderwaterChart } from '@katana-ui/react/quant'
+import { formatDateTime } from '../../time/format'
+import { Segmented } from '../../ui/Segmented'
+import { formatDuration } from '../ledger-tables/journal-view'
 import { Select } from '../../ui/Select'
 import { usePanelHost } from '../kit/host'
 import { symbolCode as nameOf } from '../kit/symbol/symbol-identity'
 import type { PanelContext } from '../kit/types'
 import { NavBenchmark } from '../ledger-tables/NavBenchmark'
 import {
+  dayTicks,
+  signedPercent,
   isBenchmark,
   navSettled,
   navWithLast,
@@ -27,7 +33,14 @@ import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { canon, D, pairFills } from '@katanaview/ledger'
-import { accountBenchmark, mainInstrument, navAccountMeta, navFills, navLastPrices } from './nav-page-model'
+import {
+  accountBenchmark,
+  mainInstrument,
+  navAccountMeta,
+  navFills,
+  navLastPrices,
+  underwaterPoints,
+} from './nav-page-model'
 
 // 「净值」页里一个账户的净值与回合（#2728）：取账户做过的全部品种与基准的日 K，台账成交 → 净值（带记账时刻）与 FIFO 回合。
 
@@ -195,16 +208,32 @@ export function AccountNav({
     ? (rounds.rounds.find((round) => round.currency !== account.currency)?.currency ?? null)
     : null
   const multi = instruments.length > 1
+  const underwater = ctx.settings.navUnderwater === true
+  const points = underwater && series ? underwaterPoints(series.points, meta.start) : []
   return (
     <div className="kc-jr-nav">
       <div className="kc-jr-nav-bar">
-        <span className="kc-nav-label">{t`账户`}</span>
-        <Select
-          label={t`账户`}
-          value={account.id}
-          options={candidates.map((item) => [item.id, item.name] as const)}
-          onValue={(value) => ctx.dispatch({ type: 'set', key: 'navAccount', value })}
+        <Segmented
+          label={t`净值图`}
+          size="sm"
+          value={underwater ? 'underwater' : 'nav'}
+          options={[
+            ['nav', t`净值`],
+            ['underwater', t`水下回撤`],
+          ]}
+          onValue={(value) => ctx.dispatch({ type: 'set', key: 'navUnderwater', value: value === 'underwater' })}
         />
+        {ctx.instance.kind !== 'accounts' && (
+          <>
+            <span className="kc-nav-label">{t`账户`}</span>
+            <Select
+              label={t`账户`}
+              value={account.id}
+              options={candidates.map((item) => [item.id, item.name] as const)}
+              onValue={(value) => ctx.dispatch({ type: 'set', key: 'navAccount', value })}
+            />
+          </>
+        )}
         <span className="kc-nav-label">
           {account.source === 'paper'
             ? t`模拟盘 · 初始 ${meta.cash} ${account.currency}`
@@ -214,6 +243,34 @@ export function AccountNav({
       <NavBenchmark
         ctx={ctx}
         nav={nav}
+        chart={
+          underwater &&
+          (points.length > 0 ? (
+            <UnderwaterChart
+              points={points}
+              title={t`水下回撤`}
+              label={t`每日定版净值相对历史峰值的回撤率`}
+              actionLabels={{ group: t`图表操作`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` }}
+              tableLabel={t`回撤表`}
+              tableHead={[t`日期`, t`回撤`]}
+              formatTime={(time) => formatDateTime(time, zone)}
+              xTicks={(from, to) => dayTicks(points, from, to)}
+              formatPercent={(ratio) => signedPercent(ratio)}
+              formatDuration={formatDuration}
+              gaps="break"
+              labels={{
+                drawdown: t`回撤`,
+                maxDrawdown: t`最大回撤`,
+                fall: t`前高到谷底`,
+                recovery: t`谷底到恢复`,
+                notRecovered: t`尚未恢复`,
+                noDrawdown: t`没有回撤`,
+              }}
+            />
+          ) : (
+            <p className="kc-jr-empty-note">{t`缺少有效的初始资金或定版净值，无法计算回撤率。`}</p>
+          ))
+        }
         currency={account.currency}
         cash={meta.cash}
         start={meta.start}

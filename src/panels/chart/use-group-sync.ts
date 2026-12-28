@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect } from 'react'
 import { usePanelHost } from '../kit/host'
 import type { ChartFeatureEnv } from './feature-env'
 import { barContaining, rangeToTimes, timesToRange } from './group-sync'
@@ -28,12 +28,13 @@ function plotWidth(chart: ChartApi): number {
   return chart.element.clientWidth - (main ? main.left + main.right : 0)
 }
 
-export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
+export function useGroupSync({ api: chart, ctx, symbol: chartSymbol, replay }: ChartFeatureEnv) {
   const host = usePanelHost()
   const id = ctx.instance.id
   const linked = ctx.instance.group !== null
   // 光标设成圆点、箭头的图不画十字线，也就不发不收（ATAS：只在开了十字线的图之间同步）。
-  const crosshairOn = linked && ctx.sync.crosshair && crosshairOptions(ctx.settings).mode === 'normal'
+  const normalCursor = crosshairOptions(ctx.settings).mode === 'normal'
+  const crosshairOn = linked && ctx.sync.crosshair && normalCursor
   // 分时模式的图（K16）不收发可见范围：它的横轴由看几天、看哪一天摆定（use-intraday-window.ts），收了别的图的范围会被拨走，
   // 发出去会把同组的日线图摆成只剩几根。同组的几张分时靠交易日（tradeDate）对齐到同一天，不靠范围。
   const timeOn = linked && ctx.sync.time && !isIntradayMode(ctx.settings)
@@ -78,8 +79,28 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
     }
   }, [chart, host, id, crosshairOn])
 
+  // OpenMarket 回测说明（#3149，2026-12-25）：报告只指向来源图。setCrosshair 精确匹配时间，
+  // 不移动视口，不给权益值画价格横线。另一份报告接手后，旧报告卸载不能清掉它。
+  const workspaceId = ctx.workspaceId
+  useLayoutEffect(() => {
+    if (!chart || !normalCursor || replay) return
+    let owner: string | null = null
+    const stop = host.link.subscribe(id, (message) => {
+      if (message.type === 'crosshair' && crosshairOn) owner = null
+      if (message.type !== 'reportTime' || message.workspaceId !== workspaceId || message.symbol !== chartSymbol) return
+      if (message.time === null && message.reportId !== owner) return
+      owner = message.time === null ? null : message.reportId
+      chart.setCrosshair(message.time === null ? null : { time: message.time, price: null })
+    })
+    // 换品种或进入回放时立即清掉旧时间。layout 的清理早于 LiveChart 销毁引擎。
+    return () => {
+      stop()
+      if (owner !== null) chart.setCrosshair(null)
+    }
+  }, [chart, host, id, workspaceId, chartSymbol, normalCursor, replay, crosshairOn])
+
   // 不同步了（关了开关、出了联动组、改成圆点或箭头光标）：收起别人摆在这张图上的十字线。
-  // 不放在上面那个 effect 的清理里：图表整个拆掉时引擎已经没了，清理里不碰它。
+  // 普通 effect 的清理可能晚于 LiveChart 销毁引擎，因此在同步状态改变后处理。
   useEffect(() => {
     if (chart && !crosshairOn) chart.setCrosshair(null)
   }, [chart, crosshairOn])
@@ -118,11 +139,17 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
 
   useEffect(() => {
     if (!chart || !priceAxisOn) return
-    const stopRange = chart.subscribeVisiblePriceRange((range) => {
+    const group = ctx.instance.group
+    const linkedSymbol = ctx.instance.symbol
+    const send = (range: { low: number; high: number } | null) => {
+      if (!range) return
       // 别人摆给我的范围引起的变化引擎不会再发出来，所以不会互相回声。
       host.link.publish(id, { type: 'priceRange', symbol: symbol(), low: range.low, high: range.high })
-    })
+    }
+    const stopRange = chart.subscribeVisiblePriceRange(send)
+    send(chart.visiblePriceRange())
     const stopLink = host.link.subscribe(id, (message) => {
+      if (message.type === 'priceRangeAsk' && message.symbol === symbol()) send(chart.visiblePriceRange())
       if (message.type !== 'priceRange') return
       // 只跟同品种的图：不同品种价格不可比，联动没有意义。
       if (message.symbol === null || message.symbol !== symbol()) return
@@ -131,6 +158,7 @@ export function useGroupSync({ api: chart, ctx }: ChartFeatureEnv) {
     return () => {
       stopRange()
       stopLink()
+      if (group && linkedSymbol) host.link.publish(id, { type: 'priceRangeEnd', group, symbol: linkedSymbol })
     }
-  }, [chart, host, id, priceAxisOn])
+  }, [chart, host, id, priceAxisOn, ctx.instance.group, ctx.instance.symbol])
 }

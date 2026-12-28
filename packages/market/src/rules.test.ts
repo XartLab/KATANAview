@@ -109,6 +109,27 @@ describe('按日期取规则', () => {
     expect(rulesFor(equityEtf, DAY)!.tickSize).toBe(0.001)
   })
 
+  it('ETF 按交易所名单（#3039）：跨境、货币 ETF T+0，创业板 ETF 2020-08-24 起 20%，不在名单上的 ±10%、T+1', () => {
+    const fund = (symbol: string, venue: string) => stock({ symbol, venue, kind: 'fund' })
+    const nasdaq = fund('513100', 'XSHG')
+    const money = fund('511880', 'XSHG')
+    const chinext = fund('159915', 'XSHE')
+    const csi300 = fund('510300', 'XSHG')
+    expect(rulesFor(nasdaq, DAY)).toMatchObject({ settlement: 'T+0', priceLimitPercent: 10 })
+    expect(rulesFor(money, DAY)!.settlement).toBe('T+0')
+    expect(rulesFor(chinext, DAY)).toMatchObject({ settlement: 'T+1', priceLimitPercent: 20 })
+    expect(rulesFor(chinext, at('2020-08-21', '10:00'))!.priceLimitPercent).toBe(10)
+    expect(rulesFor(csi300, DAY)).toMatchObject({ settlement: 'T+1', priceLimitPercent: 10, tickSize: 0.001 })
+    // 同一个代码当股票看（不是基金）不套 ETF 名单。
+    expect(rulesFor(stock({ symbol: '513100', venue: 'XSHG' }), DAY)!.settlement).toBe('T+1')
+    // 只在一段日子里 20% 的（159955 2020-08-24 至 2022-11-29）：沿革里有这两个变化点。
+    expect(priceLimitSchedule(fund('159955', 'XSHE'))).toEqual([
+      { from: null, percent: 10 },
+      { from: '2020-08-24', percent: 20 },
+      { from: '2022-11-30', percent: 10 },
+    ])
+  })
+
   it('可转债 T+0、涨跌幅 20%', () => {
     const bond = stock({ symbol: '123001', venue: 'XSHE', kind: 'convertible' })
     expect(rulesFor(bond, DAY)).toMatchObject({ settlement: 'T+0', priceLimitPercent: 20 })

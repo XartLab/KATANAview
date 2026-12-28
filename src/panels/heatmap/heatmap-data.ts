@@ -40,7 +40,10 @@ export class TradeLog {
   private trades: Trade[] = []
   private readonly ids = new Set<string>()
 
-  constructor(readonly capacity: number) {}
+  readonly capacity: number
+  constructor(capacity: number) {
+    this.capacity = capacity
+  }
 
   get size(): number {
     return this.trades.length

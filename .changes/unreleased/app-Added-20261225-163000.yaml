@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**See at a glance what is running.** The strategy instance list now starts with a \"Needs attention\" block when something is wrong (engine halted, an instance in error or paused by risk, plan errors, orders rejected by the gateway, failed interventions), with a button to jump to the instance. Each instance also shows its open positions and unrealized PnL as the engine reports them, and today's PnL now says it counts today's fills only."
+time: 2026-12-25T16:30:00Z

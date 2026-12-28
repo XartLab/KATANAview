@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
-// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/refresh/settings 行情刷新的设置（#2926，refresh/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
+// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、/watch/cn/rules A 股异动规则（watch/cn-watch-route.ts，#3038）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/refresh/settings 行情刷新的设置（#2926，refresh/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/ashare/routing A 股能力路由（#1614）、/connections 交易所连接与密钥、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
 // （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
@@ -35,6 +35,7 @@ import { routeChat, type ChatService } from './chat/route.ts'
 import { routeDataStatus, type DataStatusService } from './data-status/route.ts'
 import { routeDataHealth } from './data-status/health-route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
+import { routeCnWatch, type CnWatchHub } from './watch/cn-watch-route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeResearch } from './research/route.ts'
 import { routeClosePipeline } from './close-pipeline/route.ts'
@@ -52,8 +53,8 @@ import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type
 import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
 
-/** 只绑回环地址，不开放配置：本机服务不给局域网用。 */
-export const LISTEN_HOST = '127.0.0.1'
+import { listenHttp, LISTEN_HOST } from './listen-http.ts'
+export { LISTEN_HOST }
 
 /** 同时最多多少条 WebSocket 连接：主线程、两个 Worker，加上开发热更新留下的；起步值。 */
 export const MAX_CONNECTIONS = 16
@@ -62,6 +63,9 @@ export const MAX_CONNECTIONS = 16
 export type DevExtension = {
   /** 车道的 token 对应哪条车道；不认识返回 null。 */
   resolveToken(token: string): Credential | null
+  sourceManagementOf?(
+    principal: Credential['principal'],
+  ): Required<Pick<ServiceOptions, 'dataSources' | 'credentials'>> | undefined
   /** 处理 /__test/ 下的请求（自己验管理 token）；返回 true 表示处理了。 */
   route(request: IncomingMessage, response: ServerResponse, port: number): Promise<boolean>
   /** 服务要关了。 */
@@ -88,6 +92,8 @@ export type ServiceOptions = {
   chat?: ChatService
   /** 收件箱（#1915 第四刀），挂在 /inbox；不给就没有这一族路由。 */
   inbox?: InboxService
+  /** A 股异动规则（#3038），挂在 /watch/cn/rules；不给就没有这一族路由。 */
+  cnWatch?: CnWatchHub
   /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」，挂在 /data-status；不给就没有这一族路由。 */
   dataStatus?: DataStatusService
   /** 无人值守任务（#1915 第五刀），挂在 /tasks；不给就没有这一族路由。 */
@@ -270,7 +276,9 @@ export function createService(options: ServiceOptions): Service {
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
       return send(response, 200, { url: options.site.launchUrl(port) }, cors)
     }
-    const dataSources = await options.dataSources?.(request, pathname, decision.role)
+    const management =
+      decision.principal === MAIN_PRINCIPAL ? options : options.dev?.sourceManagementOf?.(decision.principal)
+    const dataSources = await management?.dataSources?.(request, pathname, decision.role)
     if (dataSources) return send(response, dataSources.status, dataSources.body, cors)
     const listReply = await routeConnectionList(
       options.connectionList,
@@ -290,6 +298,8 @@ export function createService(options: ServiceOptions): Service {
     if (refreshReply) return send(response, refreshReply.status, refreshReply.body, cors)
     if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeCnWatch(options.cnWatch, request, response, pathname, decision.role, decision.principal, cors))
+      return
     // 体检（#2787）在 /data-status 下面，要排在 routeDataStatus 之前（它认整族路径）
     if (await routeDataHealth(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
       return
@@ -307,7 +317,7 @@ export function createService(options: ServiceOptions): Service {
     if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeClosePipeline(closePipeline, request, response, pathname, decision.role, decision.principal, cors))
       return
-    const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
+    const credentials = await routeCredentials(management?.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
@@ -363,19 +373,11 @@ export function createService(options: ServiceOptions): Service {
       server.on('upgrade', upgrade)
       listening = server
       try {
-        await new Promise<void>((resolve, reject) => {
-          server.once('error', reject)
-          // 端口 0：让系统挑一个空闲的，每次启动不同。
-          server.listen(port, LISTEN_HOST, () => {
-            server.off('error', reject)
-            resolve()
-          })
-        })
+        return await listenHttp(server, port)
       } catch (error) {
         listening = null
         throw error
       }
-      return (server.address() as AddressInfo).port
     },
     async close() {
       const server = listening
@@ -394,7 +396,7 @@ export function createService(options: ServiceOptions): Service {
       })
       derivativesWatch.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
-      closePipeline?.close()
+      await closePipeline?.close()
       hub.close?.()
       await research?.close()
     },

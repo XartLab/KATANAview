@@ -4,6 +4,7 @@
 //   含 "tool:<名字>"  第一轮调这个工具（参数 {}；后面接 "args:<JSON 数组>" 就是 { args: 那个数组 }，写操作的测试用），拿到工具结果后回一句话把结果原样带出来（"tool result: <结果>"）
 //   含 "times:<n>"   那个工具连调 n 次（每次拿到结果再调；无人值守任务的步数上限用它）
 //   含 "reply:<文字>" 收尾那句话是这段文字（到行尾），不再带结果（无人值守的报告用它写带 [^dataset:…] 脚注的正文）
+//   含 "pace:<毫秒>"  段与段之间隔这么久（不超过 PACE_MAX_MS）：e2e 要在写到一半时刷新页面、换处打开（#3022 接回）
 //   其余              回 "Fixture reply to: <原话>"，分成三段一段段出（流式）；页面附在话后面的说明（<!-- katana:brief --> 起）不回显
 // 段与段之间隔 STEP_MS：e2e 要看得到「写到一半」。
 
@@ -14,6 +15,8 @@ import type { ChatModel } from '../chat/engine.ts'
 const BRIEF_MARKER = '\n\n<!-- katana:brief -->'
 
 export const FIXTURE_STEP_MS = 60
+/** pace 的上限：夹具不该把测试拖住太久。 */
+const PACE_MAX_MS = 5000
 /** 夹具每一轮报的 token 用量（固定值，上限测试按它算）。 */
 export const FIXTURE_TURN_TOKENS = 15
 const USAGE = { promptTokens: 10, completionTokens: 5, totalTokens: FIXTURE_TURN_TOKENS }
@@ -85,8 +88,9 @@ export function fakeChatAdapter(options: { stepMs?: number } = {}): AnyTextAdapt
             : `Fixture reply to: ${stringOf(last?.content ?? '').split(BRIEF_MARKER)[0]}`
       yield { type: 'TEXT_MESSAGE_START', messageId, role: 'assistant', ...base } as StreamChunk
       const size = Math.ceil(text.length / 3)
+      const pace = Math.min(PACE_MAX_MS, Number(/pace:(\d+)/.exec(said)?.[1] ?? step))
       for (let at = 0; at < text.length; at += size) {
-        if (at > 0) await sleep(step)
+        if (at > 0) await sleep(pace)
         yield { type: 'TEXT_MESSAGE_CONTENT', messageId, delta: text.slice(at, at + size), ...base } as StreamChunk
       }
       yield { type: 'TEXT_MESSAGE_END', messageId, ...base } as StreamChunk

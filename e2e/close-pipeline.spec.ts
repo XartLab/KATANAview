@@ -46,7 +46,7 @@ test('车道拨到收盘后：盘后管道补跑之前的交易日、等收盘�
   await setTime(page, BEIJING(DAY, '16:00'))
   await page.getByRole('button', { name: '数据集', exact: true }).click()
   await page.getByRole('button', { name: '盘后', exact: true }).click()
-  await expect(head(DAY)).toContainText('收盘后')
+  await expect(head(DAY)).toContainText('收盘后自动')
   await expect(head(DAY)).toContainText(/成功|部分成功/, { timeout: 60_000 })
   await expect(page.getByText(`最后一次成功：${DAY} 的盘后`)).toBeVisible()
 

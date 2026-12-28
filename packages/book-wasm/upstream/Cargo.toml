@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[package]
+name = "katana-book-wasm"
+description = "Zero-dependency Rust/WASM L2 orderbook and 128x256 HeatGrid tile writer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"

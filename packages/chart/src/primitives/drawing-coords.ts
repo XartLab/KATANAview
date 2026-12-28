@@ -5,6 +5,7 @@
 // 绘图核心的时间是秒，引擎的 K 线时间是毫秒：只在这里换算。
 
 import type { Coords, OHLC } from '../drawings/coords'
+import { barSpacing, logicalAt } from '../drawings/line-geometry'
 import type { Bar } from '../model/types'
 import type { PrimitiveScope } from './primitive'
 
@@ -48,34 +49,17 @@ function ohlcOf(bars: readonly Bar[]): OHLC[] {
   return out
 }
 
-/** 最近 50 根相邻 K 线间隔的中位数（秒），外推用；不够两根按一天。 */
-function barInterval(raw: readonly OHLC[]): number {
-  const deltas: number[] = []
-  for (let i = Math.max(1, raw.length - 50); i < raw.length; i++) {
-    const delta = raw[i].time - raw[i - 1].time
-    if (delta > 0) deltas.push(delta)
-  }
-  if (deltas.length === 0) return 86400
-  deltas.sort((a, b) => a - b)
-  return deltas[Math.floor(deltas.length / 2)]
-}
+const DAY = 86400
+const barInterval = (raw: readonly OHLC[]) => barSpacing(raw.length, (index) => raw[index].time, DAY)
 
-/** 时间（秒）落在第几根上：包含它的那根（开盘不晚于它的最后一根）；数据外按间隔外推（可以是小数）。 */
-export function logicalOfTime(raw: readonly OHLC[], sec: number): number | null {
-  const n = raw.length
-  if (n === 0) return null
-  const last = raw[n - 1].time
-  if (sec >= last) return sec === last ? n - 1 : n - 1 + (sec - last) / barInterval(raw)
-  if (sec < raw[0].time) return (sec - raw[0].time) / barInterval(raw)
-  let lo = 0
-  let hi = n - 1
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1
-    if (raw[mid].time <= sec) lo = mid
-    else hi = mid - 1
-  }
-  return lo
-}
+/** 时间（秒）落在第几根上（算法在 drawings/line-geometry.ts，本机服务判画线提醒用的是同一份）。 */
+export const logicalOfTime = (raw: readonly OHLC[], sec: number): number | null =>
+  logicalAt(
+    raw.length,
+    (index) => raw[index].time,
+    sec,
+    () => barInterval(raw),
+  )
 
 /** 第 index 根的开盘时间（秒）；数据外按间隔外推。 */
 function timeOfIndex(raw: readonly OHLC[], index: number): number | null {

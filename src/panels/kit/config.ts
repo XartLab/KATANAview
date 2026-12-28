@@ -7,6 +7,8 @@ import type {
   FieldSpec,
   Layer,
   LayerParams,
+  LayerVersion,
+  PanelAction,
   PanelConfig,
   PanelSpec,
   SettingValue,
@@ -22,7 +24,7 @@ import { textOf, type Text } from '../../i18n/text'
 export const MAX_DRAWINGS_BYTES = 300_000
 
 const MIN_COLUMN_WIDTH = 24
-const MAX_COLUMN_WIDTH = 480
+export const MAX_COLUMN_WIDTH = 480
 
 export function emptyConfig(): PanelConfig {
   return { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null }
@@ -124,7 +126,11 @@ export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, va
   const next = coerce(field, value)
   if (next === undefined)
     return i18n._({ id: 'config.badValue', message: '{label}：值不合法', values: { label: textOf(field.label) } })
-  const settings = compactSettings(spec, { ...config.settings, [key]: next })
+  const draft = { ...config.settings, [key]: next }
+  if (field.resetOnChange && !same(next, config.settings[key] ?? field.default)) {
+    for (const dependent of field.resetOnChange) delete draft[dependent]
+  }
+  const settings = compactSettings(spec, draft)
   return JSON.stringify(settings) === JSON.stringify(config.settings) ? config : { ...config, settings }
 }
 
@@ -225,12 +231,45 @@ export function moveTool(
   return { ...config, toolbar: { ...config.toolbar, order: ids } }
 }
 
+/** 当前品种直接读写 grouping，切走才存入列表。这样预设、恢复自动也会覆盖该品种，其他品种不受影响。 */
+export function switchBookGrouping(config: PanelConfig, from: string | null, to: string | null): PanelConfig {
+  if (from === to) return config
+  const { grouping, groupingBySymbol, ...settings } = config.settings
+  if (grouping === undefined && groupingBySymbol === undefined) return config
+  const saved = new Map<string, number>()
+  if (Array.isArray(groupingBySymbol)) {
+    for (const pair of groupingBySymbol) {
+      const split = pair.lastIndexOf('=')
+      const step = Number(pair.slice(split + 1))
+      if (split > 0 && Number.isSafeInteger(step) && step > 0) saved.set(pair.slice(0, split), step)
+    }
+  }
+  if (from) {
+    saved.delete(from)
+    if (typeof grouping === 'number' && Number.isSafeInteger(grouping) && grouping > 0) saved.set(from, grouping)
+  }
+  if (to) {
+    const step = saved.get(to)
+    if (step !== undefined) settings.grouping = step
+    saved.delete(to)
+  }
+  if (saved.size) settings.groupingBySymbol = Array.from(saved, ([symbol, step]) => `${symbol}=${step}`)
+  return { ...config, settings }
+}
+
 export function snapshot(spec: PanelSpec, config: PanelConfig): TemplateSnapshot {
+  const settings = compactSettings(spec, config.settings)
+  // 模板只分享当前档距，面板内部的其他品种记录只随工作区保存。
+  if (spec.kind === 'orderBook') delete settings.groupingBySymbol
   return {
-    settings: compactSettings(spec, config.settings),
+    settings,
     columns: resolveColumns(spec.columns, config.columns),
     toolbar: { hidden: [...config.toolbar.hidden], order: [...config.toolbar.order] },
-    layers: config.layers.map((layer) => ({ ...layer, ...(layer.params ? { params: { ...layer.params } } : {}) })),
+    // 改之前的那份只跟这张图有关，不进模板。
+    layers: config.layers.map(({ before: _before, ...layer }) => ({
+      ...layer,
+      ...(layer.params ? { params: { ...layer.params } } : {}),
+    })),
   }
 }
 
@@ -278,6 +317,12 @@ export function isAgentMark(value: { origin?: unknown; verified?: unknown }): bo
   )
 }
 
+const isVersion = (value: unknown): value is LayerVersion => {
+  if (!value || typeof value !== 'object') return false
+  const { script, params } = value as Partial<Layer>
+  return (script === undefined || isScriptText(script)) && (params === undefined || isLayerParams(params))
+}
+
 /** 工作区存档与模板导入共用的图层校验。 */
 export function isLayer(value: unknown): value is Layer {
   if (!value || typeof value !== 'object') return false
@@ -290,6 +335,8 @@ export function isLayer(value: unknown): value is Layer {
     (layer.collapsed === undefined || typeof layer.collapsed === 'boolean') &&
     (layer.params === undefined || isLayerParams(layer.params)) &&
     (layer.script === undefined || isScriptText(layer.script)) &&
+    (layer.scriptId === undefined || typeof layer.scriptId === 'string') &&
+    (layer.before === undefined || isVersion(layer.before)) &&
     isAgentMark(layer)
   )
 }
@@ -298,39 +345,56 @@ export function isLayer(value: unknown): value is Layer {
 const MAX_SCRIPT = 32_000
 export const isScriptText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_SCRIPT
 
+const scriptTooLong = () =>
+  i18n._({ id: 'config.scriptTooLong', message: '脚本太长（最多 {max} 个字）', values: { max: MAX_SCRIPT } })
+
 export function addLayer(
   config: PanelConfig,
   ref: string,
   id: string,
   params?: LayerParams,
   script?: string,
+  scriptId?: string,
 ): PanelConfig | string {
   if (!ref) return i18n._({ id: 'config.noRef', message: '没有指定指标' })
   if (config.layers.length >= MAX_LAYERS)
     return i18n._({ id: 'config.maxLayers', message: '最多 {max} 个', values: { max: MAX_LAYERS } })
   if (params !== undefined && !isLayerParams(params)) return i18n._({ id: 'config.badParams', message: '参数不合法' })
-  if (script !== undefined && !isScriptText(script))
-    return i18n._({ id: 'config.scriptTooLong', message: '脚本太长（最多 {max} 个字）', values: { max: MAX_SCRIPT } })
+  if (script !== undefined && !isScriptText(script)) return scriptTooLong()
   const layer: Layer = {
     id,
     ref,
     hidden: false,
     ...(params && Object.keys(params).length ? { params } : {}),
     ...(script !== undefined ? { script } : {}),
+    ...(scriptId ? { scriptId } : {}),
   }
   return { ...config, layers: [...config.layers, layer] }
 }
 
-/** 改一个图层：显示、折叠、参数（整份替换，空对象 = 全部恢复默认）、移除。 */
+const versionOf = ({ script, params }: Layer): LayerVersion => ({
+  ...(script === undefined ? {} : { script }),
+  ...(params ? { params } : {}),
+})
+const paramsKey = ({ params = {} }: Layer) =>
+  JSON.stringify(Object.entries(params).sort(([a], [b]) => (a < b ? -1 : 1)))
+const sameVersion = (a: Layer, b: Layer) => a.script === b.script && paramsKey(a) === paramsKey(b)
+
+/**
+ * 改一个图层：显示、折叠、参数（整份替换，空对象 = 全部恢复默认）、脚本、移除。
+ * 脚本图层换了脚本或参数，改之前的留在 before。since 是这一轮改动开始时的图层（设置栏开着时连着调几下算一轮），没有就是改之前那一刻。
+ */
 export function updateLayer(
   config: PanelConfig,
   id: string,
-  change: { hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams },
+  change: Omit<Extract<PanelAction, { type: 'layer' }>, 'type' | 'id'>,
+  since?: Layer,
 ): PanelConfig | string {
   if (!config.layers.some((layer) => layer.id === id))
     return i18n._({ id: 'config.noLayer', message: '没有图层 {id}', values: { id } })
   if (change.params !== undefined && !isLayerParams(change.params))
     return i18n._({ id: 'config.badParams', message: '参数不合法' })
+  if (change.script !== undefined && !isScriptText(change.script)) return scriptTooLong()
   if (change.remove) return { ...config, layers: config.layers.filter((layer) => layer.id !== id) }
   const layers = config.layers.map((layer) => {
     if (layer.id !== id) return layer
@@ -341,6 +405,15 @@ export function updateLayer(
       if (Object.keys(change.params).length > 0) next.params = { ...change.params }
       else delete next.params
     }
+    if (change.script !== undefined) next.script = change.script
+    if (layer.script !== undefined && !sameVersion(next, layer)) {
+      const from = since?.script === undefined ? layer : since
+      // 又改回了这一轮开始的样子：等于没改，留着更早的那份。
+      if (!sameVersion(next, from)) next.before = versionOf(from)
+      else if (from.before) next.before = from.before
+      else delete next.before
+    }
+    if (change.before === null) delete next.before
     return next
   })
   return { ...config, layers }

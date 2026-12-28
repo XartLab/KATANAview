@@ -71,7 +71,7 @@ export function usePipelineText(): PipelineText {
   const status = (value: RunStatus) =>
     value === 'running' ? t`在跑` : value === 'done' ? t`成功` : value === 'partial' ? t`部分成功` : t`失败`
   const via = (value: RunVia) =>
-    value === 'schedule' ? t`收盘后` : value === 'catchUp' ? t`补跑` : value === 'refill' ? t`补齐后重算` : t`手动`
+    value === 'schedule' ? t`收盘后自动` : value === 'catchUp' ? t`补跑` : value === 'refill' ? t`补齐后重算` : t`手动`
   const dataset = (id: string) => {
     switch (id) {
       case 'cn.limitUp':

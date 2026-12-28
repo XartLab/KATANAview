@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, Signal } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { serviceLink } from '../../connections/sources/service-sources'
 import type { ConnectionSummary } from '../../connections/connect/connection-summary'
@@ -14,6 +14,20 @@ import { Led } from '../../ui/Led'
 /** 本机服务的状态（变了重新渲染）；有组件在看的时候才定时检查。 */
 export function useLocalService(monitor: LocalServiceMonitor = localService): LocalServiceState {
   return useSyncExternalStore(monitor.subscribe, monitor.get, monitor.get)
+}
+
+// App 顶栏的汇总只关心连接状态与版本。每次心跳的延迟读数只让显示它的组件重画。
+let connection: LocalServiceState | undefined
+function connectionSnapshot(): LocalServiceState {
+  const next = localService.get()
+  if (next.status === 'connected' && connection?.status === 'connected' && connection.version === next.version)
+    return connection
+  connection = next
+  return next
+}
+
+export function useServiceConnection() {
+  return useSyncExternalStore(localService.subscribe, connectionSnapshot, connectionSnapshot)
 }
 
 /** 行情通道（主线程这条 WebSocket）的状态。 */
@@ -39,15 +53,21 @@ export function LocalServiceStatus({
   const link = useServiceLink()
   const base = describeServiceStatus(service, link)
   const view = summary ? { ...base, tone: summary.tone, label: summary.label, hint: summary.hint } : base
+  const compact = view.tone === 'ok' || (base.tone === 'ok' && view.tone === 'warn' && !!summary?.counts.marketOnly)
   const refresh = () => (monitor ?? localService).refresh()
   return (
     <Popover>
-      <PopoverTrigger className="kc-service-status" title={view.hint}>
-        {/* 灯和旁边的字是同一句话；灯留给眼睛，不再单独带名字，否则按钮读成「已连接本机服务 已连接本机服务」。 */}
-        <span aria-hidden="true" className="kc-service-led">
-          <Led state={view.tone} label={view.label} />
-        </span>
-        <span>{view.label}</span>
+      <PopoverTrigger className="kc-service-status" title={view.hint} aria-label={view.label}>
+        {compact ? (
+          <Signal aria-hidden="true" size={16} />
+        ) : (
+          <>
+            <span aria-hidden="true" className="kc-service-led">
+              <Led state={view.tone} label={view.label} />
+            </span>
+            <span>{view.label}</span>
+          </>
+        )}
       </PopoverTrigger>
       <PopoverContent
         variant="menu"

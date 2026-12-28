@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { subscribeLive } from './live.ts'
+import type { StreamHub } from './stream.ts'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { Bar, Trade } from '@katanaview/market/datafeed'
 import { until } from '../../dev/binance-test-support.ts'
@@ -198,6 +200,30 @@ describe('补数与时段', () => {
     await until(() => resets > 0, '没有触发丢缓存重取')
     expect(status.at(-1)).toBe(false)
     expect(exchange.requests.length).toBe(requestsBefore)
+  })
+
+  it('重连后补来的标明是补的，直播的和补的时候排着的不标', async () => {
+    let listener!: Parameters<StreamHub['subscribe']>[2]
+    const hub = { subscribe: (_channel, _symbol, value) => ((listener = value), () => {}) } as Partial<StreamHub>
+    const got: [number, boolean][] = []
+    subscribeLive<number>({
+      hub: hub as StreamHub,
+      channel: 'bars',
+      symbol: 'AAPL',
+      parse: (message) => message.n as number,
+      backfill: async () => [2, 3],
+      push: (items, backfill) => items.forEach((item) => got.push([item, backfill])),
+    })
+    listener.message({ n: 1 }, 0)
+    listener.up(true)
+    listener.message({ n: 4 }, 0)
+    await until(() => got.length === 4)
+    expect(got).toEqual([
+      [1, false],
+      [2, true],
+      [3, true],
+      [4, false],
+    ])
   })
 
   it('交易时段数据集默认从美东的今天起：北京时间凌晨、美东还是前一天晚上的盘后时段，当天那行不丢', async () => {

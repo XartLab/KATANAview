@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTransparent, px, readableOn, scaleFont, withAlpha, type Ctx } from './canvas'
 import { formatCountdown } from '../model/format'
-import { barEndTime } from '../model/session'
+import { barEndTime } from '../studies/bar-time'
 import { hasLabel, lastColor, type Frame, type PaneView } from './frame'
 import { onPane, primitiveScope } from './primitive-layer'
 import type { Plot, StudyOutput } from '../studies/types'

@@ -84,6 +84,8 @@ export type PipelineScope = {
   start(date?: string): StartReply
   /** 等当前这一轮检查看完（不等运行跑完）。 */
   ready(): Promise<void>
+  /** 手上的检查和那次运行都收尾了。 */
+  idle(): Promise<void>
   /** 那天的增强表（内存里有就给，没有再读文件）；没跑过是 null。 */
   enriched(date: string): EnrichedFile | null
   stop(): void
@@ -92,7 +94,8 @@ export type PipelineScope = {
 export type ClosePipelineService = {
   /** 这个人的范围；范围没了（车道删了）是 null。第一次用到时起调度。 */
   of(principal: Principal): PipelineScope | null
-  close(): void
+  /** 叫停并等手上的查询和写盘收尾（最多 3 秒）：先关数据湖的话，没收尾的查询会一直占着库文件。 */
+  close(): Promise<void>
 }
 
 /** 跑过的日子：history 是那次用了几根日线（自动重算看它）。 */
@@ -191,6 +194,7 @@ export function createClosePipelineService(options: {
     let probing = false
     /** 最近一轮「该不该跑」的检查（GET 等它看完再回，第一次打开时就看得到补跑已经起来了）。 */
     let checked: Promise<void> = Promise.resolve()
+    let working: Promise<unknown> = Promise.resolve()
     let stopped = false
     const controller = new AbortController()
 
@@ -244,7 +248,7 @@ export function createClosePipelineService(options: {
           save()
         }
       }
-      void runPipeline(run, deps)
+      working = runPipeline(run, deps)
         .catch((error: unknown) => {
           run.status = 'failed'
           run.endedAt = clock.now()
@@ -407,6 +411,9 @@ export function createClosePipelineService(options: {
         }
       },
       ready: () => checked,
+      idle: async () => {
+        await Promise.allSettled([checked, working])
+      },
       stop: stopScope,
     }
     kick()
@@ -427,9 +434,16 @@ export function createClosePipelineService(options: {
       scopes.set(principal, { clock: live.clock, scope })
       return scope
     },
-    close() {
-      for (const { scope } of scopes.values()) scope.stop()
+    async close() {
+      const open = [...scopes.values()].map(({ scope }) => scope)
+      for (const scope of open) scope.stop()
       scopes.clear()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const limit = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, 3000)
+      })
+      await Promise.race([Promise.all(open.map((scope) => scope.idle())), limit])
+      clearTimeout(timer)
     },
   }
 }

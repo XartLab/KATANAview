@@ -162,7 +162,7 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
   const viewport = page.viewportSize()
   const fake = await startFakeNewsnow()
   const dir = stagePack(fake.url)
-  const packId = await packs.installPack(dir)
+  const packId = await packs.installPack(lane, dir)
   try {
     // 只认新闻面板的面板框（名字是「新闻 <品种>（窗格 n）」）：面板里的列表区、品种详情的「新闻」一节也叫「新闻」，/^新闻/ 会同时认出三个。
     const panel = page.getByRole('region', { name: /^新闻 .*（窗格 \d+）$/ })
@@ -430,7 +430,7 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
         .map((request) => `${request.path} ${JSON.stringify(request.query)}`),
     ).toEqual([])
   } finally {
-    await packs.removePack(packId).catch(() => {})
+    await packs.removePack(lane, packId).catch(() => {})
     await fake.close()
     rmSync(dir, { recursive: true, force: true })
   }

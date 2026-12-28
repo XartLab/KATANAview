@@ -122,8 +122,8 @@ async function settle(scope: PipelineScope) {
 const symbols = ['600001.XSHG', '000002.XSHE', '300003.XSHE']
 let services: ClosePipelineService[] = []
 let dirs: string[] = []
-afterEach(() => {
-  for (const service of services) service.close()
+afterEach(async () => {
+  for (const service of services) await service.close()
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true })
   services = []
   dirs = []
@@ -316,7 +316,7 @@ describe('盘后管道：落盘', () => {
     const first = setup({ now: at(D, '16:00'), dataDir })
     const scope = first.service.of(MAIN_PRINCIPAL)!
     await settle(scope)
-    first.service.close()
+    await first.service.close()
     const saved = JSON.parse(readFileSync(join(dataDir, 'ashare', 'close', 'runs.json'), 'utf8')) as {
       runs: { status: string; stages: { state: string }[] }[]
     }

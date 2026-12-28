@@ -7,7 +7,21 @@ import { createHealthRegistry, HEARTBEAT_STALE_MS, percentile, WINDOW_MS } from 
 import { createMonitor, type AccountConnectionInfo } from './monitor.ts'
 import { checkSync } from './sync.ts'
 
-const frame = (overrides: Record<string, unknown> = {}) => engineSnapshotSchema.parse(bridgeFrame(overrides))
+/** 引擎里策略号就是实例号；样例帧用的是手工计划的名字，这里换成 trend-btc 这个实例。 */
+const frame = (overrides: Record<string, unknown> = {}) =>
+  engineSnapshotSchema.parse(JSON.parse(JSON.stringify(bridgeFrame(overrides)).replaceAll('Plan-demo', 'trend-btc')))
+
+/** 两个实例同做 BTC，编号一个是另一个的前半截。rows 是各自策略说的方向和名下的仓。 */
+const twins = (rows: Record<string, { plan?: string; held?: string }>) => {
+  const base = JSON.parse(JSON.stringify(bridgeFrame())) as Record<'instances' | 'strategies' | 'positions', object[]>
+  const ids = ['A1', 'A10']
+  const pick = (key: 'plan' | 'held') => ids.filter((id) => rows[id]?.[key])
+  return frame({
+    instances: ids.map((id) => ({ ...base.instances[0], id })),
+    strategies: pick('plan').map((id) => ({ ...base.strategies[0], strategy_id: id, side: rows[id]!.plan })),
+    positions: pick('held').map((id) => ({ ...base.positions[0], strategy_id: id, position_side: rows[id]!.held })),
+  })
+}
 
 function rig() {
   let now = 1_000_000
@@ -48,7 +62,7 @@ function rig() {
       for (const listener of accountListeners) listener()
     },
     push: (snapshot: ReturnType<typeof frame> | null, extra: Partial<EngineView> = {}) =>
-      engineListener?.({ link: 'connected', url: 'ws://x', snapshot, budgets: {}, receivedAt: now, ...extra }),
+      engineListener?.({ link: 'connected', url: 'ws://x', snapshot, records: {}, receivedAt: now, ...extra }),
   }
 }
 
@@ -114,6 +128,22 @@ describe('sync', () => {
     expect(btc).toMatchObject({ instanceId: 'trend-btc', state: 'unsynced' })
     expect(btc?.detail).toContain('strategy long, account flat')
   })
+
+  it('多空同时有仓对不上，跟顺序无关；有仓的品种没有策略可对是未知', () => {
+    const base = twins({ A1: { plan: 'long', held: 'LONG' } })
+    const [long] = base.positions
+    const short = { ...long!, positionSide: 'SHORT' }
+    const state = (positions: typeof base.positions) => checkSync({ ...base, positions })[0]?.state
+    expect(state([long!, short])).toBe('unsynced')
+    expect(state([short, long!])).toBe('unsynced')
+    expect(state([long!, { ...short, instrumentId: 'ETH-USDT-SWAP.OKX' }])).toBe('unknown')
+  })
+
+  it('同品种的另一个实例、编号前半截一样的实例都不算自己的', () => {
+    const states = (rows: Parameters<typeof twins>[0]) => checkSync(twins(rows)).map((item) => item.state)
+    expect(states({ A10: { plan: 'long', held: 'LONG' } })).toEqual(['unknown', 'synced'])
+    expect(states({ A1: { plan: 'long' }, A10: { plan: 'long', held: 'LONG' } })).toEqual(['unsynced', 'synced'])
+  })
 })
 
 describe('monitor', () => {
@@ -162,6 +192,78 @@ describe('monitor', () => {
     expect(monitor.snapshot().events.find((event) => event.code === 'instance.unsynced')?.resolvedAt).not.toBeNull()
   })
 
+  it('这一帧认不出策略，未同步的告警还在；停了又没仓才解除。仓位只数自己的', () => {
+    const { monitor, push } = rig()
+    const alarm = () => monitor.snapshot().events.find((event) => event.code === 'instance.unsynced')
+    push(twins({ A1: { plan: 'long' }, A10: { plan: 'long', held: 'LONG' } }))
+    expect(alarm()).toMatchObject({ subject: 'A1', resolvedAt: null })
+    expect(monitor.snapshot().instances.map((item) => item.position)).toEqual([null, '0.01'])
+    const lost = twins({ A10: { plan: 'long', held: 'LONG' } })
+    push(lost)
+    expect(alarm()?.resolvedAt).toBeNull()
+    push({ ...lost, instances: lost.instances.map((item) => ({ ...item, state: 'stopped' as const })) })
+    expect(alarm()?.resolvedAt).not.toBeNull()
+  })
+
+  it('停了还报着方向、又没仓：不反复告警；实例删了告警跟着解除', () => {
+    const { monitor, push } = rig()
+    const open = () => monitor.snapshot().events.filter((event) => event.needsAction && event.resolvedAt === null)
+    const at = (state: string) => {
+      const next = twins({ A1: { plan: 'long' } })
+      return { ...next, instances: next.instances.map((item) => ({ ...item, state: state as 'running' })) }
+    }
+    push(at('running'))
+    expect(open().map((event) => event.code)).toEqual(['instance.unsynced'])
+    for (let step = 0; step < 4; step += 1) {
+      push(at('stopped'))
+      expect(open()).toEqual([])
+    }
+    push(at('error'))
+    expect(
+      open()
+        .map((event) => event.code)
+        .sort(),
+    ).toEqual(['instance.error', 'instance.error', 'instance.unsynced'])
+    push({ ...at('error'), instances: [] })
+    expect(open()).toEqual([])
+  })
+
+  it('没解除的告警不会被后来的记录挤掉', () => {
+    const log = createEventLog(() => 1)
+    log.append({ tier: 'action', code: 'instance.unsynced', subject: 'A1', detail: '', key: 'k' })
+    for (let step = 0; step < 1000; step += 1) log.append({ tier: 'record', code: 'r', subject: 's', detail: '' })
+    expect(log.open('k')).toBe(true)
+    for (let step = 0; step < 600; step += 1)
+      log.append({ tier: 'action', code: 'a', subject: 's', detail: '', key: `a${step}` })
+    for (let step = 0; step < 600; step += 1) log.resolve(`a${step}`)
+    log.append({ tier: 'record', code: 'r', subject: 's', detail: '' })
+    expect(log.list()).toHaveLength(501)
+  })
+
+  it('一个实例做两个品种，报过的错只记一次', () => {
+    const { monitor, push } = rig()
+    const base = twins({ A1: { plan: 'long', held: 'LONG' } })
+    const [plan] = base.strategies
+    const next = (errors: string[]) => ({
+      ...base,
+      strategies: [
+        { ...plan!, errors: [] },
+        { ...plan!, instrumentId: 'ETH-USDT-SWAP.OKX', errors },
+      ],
+    })
+    push(next([]))
+    for (let step = 0; step < 3; step += 1) push(next(['e1']))
+    expect(monitor.snapshot().instances[0]?.health?.errors.count).toBe(1)
+  })
+
+  it('待认领的仓带条数给交班摘要，没有不带这个键', () => {
+    const { monitor, push } = rig()
+    const [first, ...rest] = bridgeFrame().instances as Record<string, unknown>[]
+    const leg = { instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '1', avg_price: '2' }
+    push(frame({ instances: [{ ...first, unclaimed: [leg] }, ...rest] }))
+    expect(monitor.snapshot().instances.map((item) => item.unclaimed)).toEqual([1, undefined])
+  })
+
   it('策略报错：每多一条就记一次，错误数读数跟着变', () => {
     const { monitor, push } = rig()
     const withErrors = (errors: string[]) =>
@@ -193,5 +295,80 @@ describe('monitor', () => {
       p50: 500,
       count: 1,
     })
+  })
+})
+
+describe('没人停策略的两种帧不记「停了」', () => {
+  const base = bridgeFrame() as unknown as Record<'instances' | 'strategies', Record<string, unknown>[]> & {
+    engine: Record<string, unknown>
+  }
+  /** 一个实例 trend-btc：实例状态、它那一行策略的状态、引擎那几项。 */
+  const at = (state: string, strategyState = 'RUNNING', engine: Record<string, unknown> = {}) =>
+    frame({
+      engine: { ...base.engine, halted: null, ...engine },
+      instances: [{ ...base.instances[0], id: 'trend-btc', state }],
+      strategies: [{ ...base.strategies[0], strategy_id: 'trend-btc', state: strategyState }],
+    })
+  const setup = () => {
+    const made = rig()
+    const moves = () =>
+      made.monitor
+        .snapshot()
+        .events.filter((event) => event.code === 'instance.state')
+        .map((event) => event.detail)
+    const send = (snapshot: ReturnType<typeof frame> | null, extra: Partial<EngineView> = {}) => {
+      made.advance(500)
+      made.push(snapshot, extra)
+    }
+    const restart = () => {
+      send(at('running'), { link: 'connecting' })
+      send(null, { receivedAt: null })
+    }
+    return { ...made, send, restart, moves }
+  }
+
+  it('退出前的最后一帧：实例不记停了；引擎断开照样记', () => {
+    const { send, moves, monitor } = setup()
+    send(at('running'))
+    send(at('stopped', 'STOPPED', { state: 'stopped' }))
+    send(at('stopped', 'STOPPED', { state: 'stopped' }), { link: 'connecting' })
+    expect(moves()).toEqual([])
+    expect(monitor.snapshot().events.find((event) => event.code === 'link.down')?.subject).toBe('engine')
+  })
+
+  it('面板发停止（halted 有原因）照记', () => {
+    const { send, moves } = setup()
+    send(at('running'))
+    send(at('stopped', 'STOPPED', { state: 'stopped', halted: '面板发来停止' }))
+    expect(moves()).toEqual(['running -> stopped'])
+  })
+
+  it('重启后的头一帧策略还是 READY：不记；起来以后也没有多余的记录', () => {
+    const { send, restart, moves } = setup()
+    send(at('running'))
+    restart()
+    send(at('stopped', 'READY'))
+    send(at('running'))
+    expect(moves()).toEqual([])
+  })
+
+  it('头一帧之后还是 READY 就是没起来：照记', () => {
+    const { send, restart, moves } = setup()
+    send(at('running'))
+    restart()
+    send(at('stopped', 'READY'))
+    send(at('stopped', 'READY'))
+    expect(moves()).toEqual(['running -> stopped'])
+  })
+
+  it('运行中途的停止照记，头一帧里已经停了的（不是 READY）也照记', () => {
+    const { send, restart, moves } = setup()
+    send(at('running'))
+    send(at('stopped', 'STOPPED'))
+    expect(moves()).toEqual(['running -> stopped'])
+    send(at('running'))
+    restart()
+    send(at('stopped', 'STOPPED'))
+    expect(moves().filter((detail) => detail === 'running -> stopped')).toHaveLength(2)
   })
 })

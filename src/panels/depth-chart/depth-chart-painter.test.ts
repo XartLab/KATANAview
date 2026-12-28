@@ -37,15 +37,23 @@ function fakeCanvas() {
 }
 
 const palette = { bid: '#00f', ask: '#f80', muted: '#888', grid: '#333', guide: '#fff' }
-const view = { palette, font: '11px monospace', decimals: 2 }
+const view = { palette, font: '11px monospace', decimals: 2, compact: false }
 
 function setup() {
   const { canvas, calls } = fakeCanvas()
   let depth: ((update: DepthUpdate) => void) | null = null
+  let live: ((connected: boolean) => void) | null = null
+  let subscriptions = 0
   let stopped = 0
   const feed = {
-    subscribeDepth: (_request: unknown, onDepth: (update: DepthUpdate) => void) => {
+    subscribeDepth: (
+      _request: unknown,
+      onDepth: (update: DepthUpdate) => void,
+      onLive: (connected: boolean) => void,
+    ) => {
       depth = onDepth
+      live = onLive
+      subscriptions += 1
       return () => {
         stopped += 1
       }
@@ -72,6 +80,8 @@ function setup() {
     invalidations: () => invalidations,
     stopped: () => stopped,
     send: (update: DepthUpdate) => depth!(update),
+    disconnect: () => live!(false),
+    subscriptions: () => subscriptions,
   }
 }
 
@@ -114,6 +124,53 @@ describe('深度曲线的画家（Worker 里那一半）', () => {
     expect(calls.colors.filter((color) => color === palette.bid)).toHaveLength(1)
     expect(calls.colors.filter((color) => color === palette.ask)).toHaveLength(1)
     expect(calls.fills).toBeGreaterThan(1)
+  })
+
+  it('切精简不重订阅：传每档绝对量，增量撤档后去掉该档，切专业不再传档位', () => {
+    const { painter, send, statuses, subscriptions, calls } = setup()
+    send(SNAPSHOT)
+    painter.view({ ...view, compact: true })
+    expect(statuses.at(-1)?.levels).toEqual({
+      bids: [
+        { price: 99.9, size: 2 },
+        { price: 99.5, size: 5 },
+      ],
+      asks: [
+        { price: 100.1, size: 1 },
+        { price: 100.5, size: 6 },
+      ],
+    })
+    painter.draw()
+    expect(calls.strokes).toBe(0)
+    send({
+      time: 2,
+      snapshot: false,
+      bids: [
+        { price: 99.9, amount: 0 },
+        { price: 99.5, amount: 0.0000025 },
+      ],
+      asks: [],
+    })
+    vi.advanceTimersByTime(REFRESH_MS)
+    expect(statuses.at(-1)?.levels?.bids).toEqual([{ price: 99.5, size: 0.0000025 }])
+    painter.view(view)
+    expect(statuses.at(-1)?.levels).toBeUndefined()
+    expect(subscriptions()).toBe(1)
+    painter.draw()
+    expect(calls.strokes).toBeGreaterThan(0)
+  })
+
+  it('精简图不保留断线旧档，单边盘口不传给图表', () => {
+    const { painter, send, statuses, disconnect } = setup()
+    painter.view({ ...view, compact: true })
+    send(SNAPSHOT)
+    expect(statuses.at(-1)?.levels).toBeDefined()
+    disconnect()
+    expect(statuses.at(-1)?.state).toBe('offline')
+    expect(statuses.at(-1)?.levels).toBeUndefined()
+    send({ ...SNAPSHOT, asks: [] })
+    expect(statuses.at(-1)?.state).toBe('one-sided')
+    expect(statuses.at(-1)?.levels).toBeUndefined()
   })
 
   it('盘口一直在变：不逐次重算，隔 REFRESH_MS 才跟上', () => {
