@@ -159,6 +159,7 @@ export {
   verifyExecutionGatewayTrace,
   verifyOrderReportTrace,
   verifyRfqLifecycleTrace,
+  verifyVenueReconciliationTrace,
   type ExecutionGatewayTraceEvent,
   type GatewayLockState,
   type OrderReportState,
@@ -166,6 +167,7 @@ export {
   type RfqLifecycleTraceEvent,
   type TraceInvariantReport,
   type TraceInvariantViolation,
+  type VenueReconciliationEvent,
 } from './trace-invariants.ts'
 export {
   computeDistributionSummary,

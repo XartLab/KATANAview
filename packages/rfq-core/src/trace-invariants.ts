@@ -3,6 +3,7 @@
 //   - specs/order-reports/OrderReports.tla
 //   - specs/rfq-lifecycle/RfqLifecycle.tla
 //   - specs/execution-gateway/ExecutionGateway.tla
+//   - specs/venue-reconciliation/VenueReconciliation.tla
 
 export interface TraceInvariantViolation {
   readonly eventIndex: number
@@ -11,7 +12,7 @@ export interface TraceInvariantViolation {
 }
 
 export interface TraceInvariantReport {
-  readonly spec: 'OrderReports' | 'RfqLifecycle' | 'ExecutionGateway'
+  readonly spec: 'OrderReports' | 'RfqLifecycle' | 'ExecutionGateway' | 'VenueReconciliation'
   readonly passed: boolean
   readonly checkedEvents: number
   readonly violations: readonly TraceInvariantViolation[]
@@ -219,6 +220,105 @@ export function verifyExecutionGatewayTrace(
 
   return {
     spec: 'ExecutionGateway',
+    passed: violations.length === 0,
+    checkedEvents: events.length,
+    violations,
+  }
+}
+
+export type VenueReconciliationEvent =
+  | { readonly type: 'snapshot_loaded' }
+  | { readonly type: 'infer_order_missing'; readonly orderId: string }
+  | { readonly type: 'late_fill_arrived'; readonly orderId: string; readonly accepted: boolean }
+  | { readonly type: 'exchange_terminal'; readonly orderId: string; readonly status: 'filled' | 'canceled' }
+  | { readonly type: 'socket_confirmed'; readonly channel: string; readonly wsKey: string }
+  | {
+      readonly type: 'socket_closed'
+      readonly channel: string
+      readonly closedWsKey: string
+      readonly clearedConfirmation: boolean
+    }
+  | { readonly type: 'drawdown_halt_triggered' }
+  | { readonly type: 'service_restarted'; readonly haltLatchedAfterRestart: boolean }
+  | { readonly type: 'operator_halt_reset' }
+
+/**
+ * Verifies venue account stream reconciliation and drawdown-halt persistence invariants
+ * (specs/venue-reconciliation/VenueReconciliation.tla: T1, T2, C3, C1).
+ */
+export function verifyVenueReconciliationTrace(
+  events: readonly VenueReconciliationEvent[],
+): TraceInvariantReport {
+  const violations: TraceInvariantViolation[] = []
+  let snapshotLoaded = false
+  let haltLatched = false
+  const orderState = new Map<string, 'working' | 'inferred_closed' | 'exchange_terminal'>()
+  const confirmedKeyByChannel = new Map<string, string>()
+
+  for (let i = 0; i < events.length; i += 1) {
+    const ev = events[i]
+    if (!ev) continue
+
+    if (ev.type === 'snapshot_loaded') {
+      snapshotLoaded = true
+    } else if (ev.type === 'infer_order_missing') {
+      if (!snapshotLoaded) {
+        violations.push({
+          eventIndex: i,
+          invariant: 'NoPrematureCancelBeforeSnapshot',
+          detail: `order=${ev.orderId} inferred missing before full venue snapshot loaded`,
+        })
+      }
+      if (orderState.get(ev.orderId) !== 'exchange_terminal') {
+        orderState.set(ev.orderId, 'inferred_closed')
+      }
+    } else if (ev.type === 'late_fill_arrived') {
+      const current = orderState.get(ev.orderId) ?? 'working'
+      if (current === 'inferred_closed' && !ev.accepted) {
+        violations.push({
+          eventIndex: i,
+          invariant: 'LateFillReconcilesFromInferredClose',
+          detail: `order=${ev.orderId} rejected late exchange fill while only locally inferred_closed`,
+        })
+      } else if (ev.accepted) {
+        orderState.set(ev.orderId, 'exchange_terminal')
+      }
+    } else if (ev.type === 'exchange_terminal') {
+      orderState.set(ev.orderId, 'exchange_terminal')
+    } else if (ev.type === 'socket_confirmed') {
+      confirmedKeyByChannel.set(ev.channel, ev.wsKey)
+    } else if (ev.type === 'socket_closed') {
+      const activeKey = confirmedKeyByChannel.get(ev.channel)
+      if (activeKey !== undefined && activeKey !== ev.closedWsKey && ev.clearedConfirmation) {
+        violations.push({
+          eventIndex: i,
+          invariant: 'OldSocketClosePreservesNewSocketKey',
+          detail: `channel=${ev.channel} close of ${ev.closedWsKey} cleared active confirmation for ${activeKey}`,
+        })
+      }
+      if (activeKey === ev.closedWsKey || ev.clearedConfirmation) {
+        confirmedKeyByChannel.delete(ev.channel)
+      }
+    } else if (ev.type === 'drawdown_halt_triggered') {
+      haltLatched = true
+    } else if (ev.type === 'service_restarted') {
+      snapshotLoaded = false
+      confirmedKeyByChannel.clear()
+      if (haltLatched && !ev.haltLatchedAfterRestart) {
+        violations.push({
+          eventIndex: i,
+          invariant: 'DrawdownHaltSurvivesRestart',
+          detail: 'latched drawdown halt was cleared across service restart without explicit operator reset',
+        })
+      }
+      haltLatched = ev.haltLatchedAfterRestart
+    } else if (ev.type === 'operator_halt_reset') {
+      haltLatched = false
+    }
+  }
+
+  return {
+    spec: 'VenueReconciliation',
     passed: violations.length === 0,
     checkedEvents: events.length,
     violations,

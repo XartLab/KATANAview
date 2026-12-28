@@ -4,6 +4,7 @@ import {
   verifyExecutionGatewayTrace,
   verifyOrderReportTrace,
   verifyRfqLifecycleTrace,
+  verifyVenueReconciliationTrace,
 } from './trace-invariants.ts'
 
 describe('L0 runtime trace invariant verifiers', () => {
@@ -147,6 +148,44 @@ describe('L0 runtime trace invariant verifiers', () => {
       'LockedOrUnreadableNeverIncreasesExposure',
       'NoMarginModeSwitchWhileOpen',
       'AgentRequiresUnmutatedApproval',
+    ])
+  })
+})
+
+describe('verifyVenueReconciliationTrace (VenueReconciliation.tla)', () => {
+  it('passes valid snapshot-gated reconciliation, late fill acceptance, per-wsKey close, and persistent halt', () => {
+    const report = verifyVenueReconciliationTrace([
+      { type: 'socket_confirmed', channel: 'orders', wsKey: 'ws-1' },
+      { type: 'snapshot_loaded' },
+      { type: 'infer_order_missing', orderId: 'ord-1' },
+      { type: 'late_fill_arrived', orderId: 'ord-1', accepted: true },
+      { type: 'socket_confirmed', channel: 'orders', wsKey: 'ws-2' },
+      { type: 'socket_closed', channel: 'orders', closedWsKey: 'ws-1', clearedConfirmation: false },
+      { type: 'drawdown_halt_triggered' },
+      { type: 'service_restarted', haltLatchedAfterRestart: true },
+      { type: 'operator_halt_reset' },
+    ])
+    expect(report.spec).toBe('VenueReconciliation')
+    expect(report.passed).toBe(true)
+    expect(report.violations).toEqual([])
+  })
+
+  it('catches T1 premature cancel, T2 dropped late fill, C3 socket key clobber, and C1 halt reset on restart', () => {
+    const report = verifyVenueReconciliationTrace([
+      { type: 'infer_order_missing', orderId: 'ord-2' },
+      { type: 'late_fill_arrived', orderId: 'ord-2', accepted: false },
+      { type: 'socket_confirmed', channel: 'orders', wsKey: 'ws-1' },
+      { type: 'socket_confirmed', channel: 'orders', wsKey: 'ws-2' },
+      { type: 'socket_closed', channel: 'orders', closedWsKey: 'ws-1', clearedConfirmation: true },
+      { type: 'drawdown_halt_triggered' },
+      { type: 'service_restarted', haltLatchedAfterRestart: false },
+    ])
+    expect(report.passed).toBe(false)
+    expect(report.violations.map((v) => v.invariant)).toEqual([
+      'NoPrematureCancelBeforeSnapshot',
+      'LateFillReconcilesFromInferredClose',
+      'OldSocketClosePreservesNewSocketKey',
+      'DrawdownHaltSurvivesRestart',
     ])
   })
 })
