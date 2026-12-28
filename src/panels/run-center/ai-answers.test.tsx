@@ -4,6 +4,7 @@ import type { EngineAiAnswer } from '@katanaview/market/wire/engine'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
+import { formatDateTime } from '../../time/format'
 import { AiAnswers } from './AiAnswers'
 
 // AI 最近的回答（k-atana#4180）：界面新的在前、标明来自 AI，发没发单三种写法分得清。
@@ -37,7 +38,7 @@ describe('AI 的回答', () => {
     expect(order.every((at, i) => at >= 0 && (i === 0 || at > (order[i - 1] ?? 0)))).toBe(true)
     for (const text of ['等在途订单处理完', '已发单（成交看订单）', '没发单', 'AI 回复里没有方向', '模型回的是 hold'])
       expect(html).toContain(text)
-    expect(html).toContain('2026-12-28 04:04')
+    expect(html).toContain(formatDateTime(Date.UTC(2026, 11, 28, 4, 4, 1)))
   })
 
   it('还没有回答时说一句', () => {
