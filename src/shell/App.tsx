@@ -367,7 +367,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
-  const catalog = usePackCatalog(MENU_CATALOG)
+  const userPages = useSelector(controller.store, (state) => state.prefs.userPages)
+  const catalog = usePackCatalog(MENU_CATALOG, userPages)
   // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
   const [catalogHost] = useState(createCatalogHostStore)
   // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。

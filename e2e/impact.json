@@ -90,6 +90,7 @@
     "e2e/topbar-narrow.spec.ts",
     "e2e/trade-advice.spec.ts",
     "e2e/trade-archive.spec.ts",
+    "e2e/user-pages.spec.ts",
     "e2e/voice-broadcast.spec.ts",
     "e2e/watchlist-minicharts.spec.ts",
     "e2e/web-page-tile.spec.ts"

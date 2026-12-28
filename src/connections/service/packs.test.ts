@@ -35,6 +35,20 @@ describe('parsePacksView', () => {
     })
     expect(view?.items.tools).toHaveLength(1)
   })
+  it('停用的包（#2783）：状态与停用时刻；老服务没写时刻是 null', () => {
+    const base = { id: 'demo', version: '1.0.0', builtin: true, name: null, markets: [], contributes: {}, error: null }
+    const view = parsePacksView({
+      revision: 1,
+      installable: false,
+      packs: [
+        { ...base, state: 'disabled', disabledAt: 5_000 },
+        { ...base, id: 'old', state: 'active' },
+      ],
+      items: {},
+    })
+    expect(view?.packs[0]).toMatchObject({ state: 'disabled', disabledAt: 5_000 })
+    expect(view?.packs[1]).toMatchObject({ state: 'active', disabledAt: null })
+  })
 })
 
 describe('sanitizeInstallInput：日志里不留网址凭据与本地路径', () => {
