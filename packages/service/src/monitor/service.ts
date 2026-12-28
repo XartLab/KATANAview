@@ -13,9 +13,14 @@ import {
   applyAlertAction,
   createWatch,
   dueAlerts,
+  blockStops,
+  dueReminders,
+  endExRight,
+  rearmStops,
   findTriggers,
   markSeen,
   recordAlerts,
+  recordNotice,
   type AlertAction,
   type AlertBook,
   type AlertResult,
@@ -26,7 +31,13 @@ import {
   type Watch,
   type WatchFault,
 } from '@katanaview/alerts'
+import { venueById } from '@katanaview/market/catalog'
+import type { Instrument } from '@katanaview/market/instruments'
+import { localClock, sessionOf, tradingDayOn } from '@katanaview/market/rules'
+import { STALE_MS } from './bar-stream.ts'
+import { runInBackground } from '../priority.ts'
 import { frameMs } from '@katanaview/market/frames'
+import type { AdjustFactor } from '@katanaview/market/adjust'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { servesBars } from '@katanaview/market/wire/protocol'
@@ -117,6 +128,11 @@ export type ReportChannels = {
 
 /** 价格告警事件的键：没人确认就按路由的规矩升级；删掉这条告警或清空日志算处理掉。 */
 const priceKey = (id: string) => `alert.price:${id}`
+const stallKey = (id: string) => `alert.stalled:${id}`
+/** 复权因子没取成隔多久当天再取。超时用数据源请求口自己的，从请求真正发出去算。 */
+const FACTOR_RETRY_MS = 5 * 60_000
+/** 看出行情停了以后再等这么久才通知：时钟一下跳过去（机器睡醒）时，下一笔行情马上就到。 */
+const STALL_CONFIRM_MS = 10_000
 
 /** 好几条错过的合成一条说明的事件键；确认其中任何一条、清空日志都算处理掉。 */
 const MISSED_KEY = 'alert.missed'
@@ -125,7 +141,26 @@ const MISSED_WAIT = 3000
 
 const venueOf = (symbol: string) => symbol.slice(symbol.lastIndexOf('.') + 1).toUpperCase()
 
-type Subscription = { source: string; stop: () => void; watch: Watch; ok: boolean }
+/** 数据源可能另给的两样（同 trading/venues.ts 的 OrderSource、A 股数据源）：带时刻的报价、复权因子。 */
+type LotSource = ServedSource & {
+  /** 每取到一次就推一次（价没变也推）：靠它知道行情还在不在来。 */
+  watchQuotes?: ServedSource['subscribeQuotes']
+  orderQuotes?: ServedSource['subscribeQuotes']
+  factors?: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>
+}
+
+type Subscription = {
+  source: string
+  stop: () => void
+  watch: Watch
+  ok: boolean
+  /** 最后一次收到行情的时刻、行情里最后成交的时刻（数据源盖的；没盖按收到的时刻），数据源说停牌了没有。 */
+  receivedAt?: number
+  tradeAt?: number
+  halted?: boolean
+  /** 上一次判过的价、时刻、成交额：一样的行情再到一次不重复判。 */
+  seen?: string
+}
 
 /** 是不是真没在看：推送断了、靠定时取数的还在判，只是写明。 */
 const unwatched = (fault: WatchFault | null | undefined) => fault != null && fault.code !== 'polling'
@@ -219,11 +254,155 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     return source ? { info, source } : null
   }
 
-  const take = (symbol: string, subscription: Subscription, ticks: readonly Tick[]) => {
+  // ---- 持仓提醒（#3067）按交易所钟点看的几件事 ----
+  /** 这一刻算哪个交易日；场所没有交易规则的是 null。 */
+  const dayOf = (symbol: string, time: number): string | null => {
+    const rules = venueById(venueOf(symbol))?.rules
+    return rules ? tradingDayOn(localClock(time, rules.timeZone).date, rules.calendar) : null
+  }
+  /** 正在连续竞价时是这一段开始的时刻，别的时候（竞价、午休、收市）是 null。 */
+  const openSince = (symbol: string, time: number): number | null => {
+    const venue = venueOf(symbol)
+    const span = sessionOf({ venue, precision: 2, tickSize: 0.01 } as Instrument, time)
+    if (span?.phase !== 'continuous') return null
+    const { clock: local } = localClock(time, venueById(venue)!.rules!.timeZone)
+    const minutes = (text: string) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5))
+    return time - (time % 60_000) - (minutes(local) - minutes(span.from)) * 60_000
+  }
+  const priceLot = (alert: PriceAlert) => !!alert.lot && !alert.lot.ended && alert.condition !== 'date'
+  /** 连续竞价里从 from 到现在超过了 STALE_MS（按 K 线判的提醒用的同一个数）；午休、开盘前的空当不算。 */
+  const quiet = (symbol: string, from: number) => {
+    const open = openSince(symbol, clock.now())
+    return open !== null && clock.now() - Math.max(open, from) > STALE_MS
+  }
+  /** 行情不来了（stalled，没在盯）；还在来、但最后成交是早先的（lasttrade，照常在判）；停牌的都不算。 */
+  const quoteFault = (alert: PriceAlert): { code: 'stalled' | 'lasttrade'; since: number } | null => {
+    const subscription = watches.get(alert.symbol)
+    if (!priceLot(alert) || subscription?.receivedAt === undefined || subscription.halted) return null
+    if (quiet(alert.symbol, subscription.receivedAt)) return { code: 'stalled', since: subscription.receivedAt }
+    const { tradeAt } = subscription
+    return tradeAt !== undefined && quiet(alert.symbol, tradeAt) ? { code: 'lasttrade', since: tradeAt } : null
+  }
+  /** 一个批次只通知一条：有止损挑止损。 */
+  const perLot = (alerts: readonly PriceAlert[]) => [
+    ...new Map(
+      [...alerts]
+        .sort((a, b) => Number(a.lot!.role === 'stop') - Number(b.lot!.role === 'stop'))
+        .map((alert) => [`${alert.lot!.account}\n${alert.lot!.trade}`, alert]),
+    ).values(),
+  ]
+  /** 按品种记的停顿：from 是开始盯它的时刻（一直没来过行情时从这里算），seen 是看出停了的时刻，told 是通知过了。 */
+  const stalls = new Map<string, { from: number; seen?: number; told?: boolean }>()
+  /** 行情停了、或开始盯以后一直没来过，一个品种发一次通知：止损这时没人在看。 */
+  const tellStalls = () => {
+    const lots = store.prices().alerts.filter((alert) => alert.status === 'active' && priceLot(alert))
+    for (const symbol of new Set(lots.map((alert) => alert.symbol))) {
+      const stall = stalls.get(symbol) ?? { from: clock.now() }
+      stalls.set(symbol, stall)
+      const mine = lots.filter((alert) => alert.symbol === symbol)
+      const alert = mine.find((item) => item.lot!.role === 'stop') ?? mine[0]!
+      const never = watches.get(symbol)?.receivedAt === undefined
+      if (stall.told || !(never ? quiet(symbol, stall.from) : quoteFault(alert)?.code === 'stalled')) continue
+      stall.seen ??= clock.now()
+      if (clock.now() - stall.seen < STALL_CONFIRM_MS) continue
+      stall.told = true
+      const last = watches.get(symbol)?.watch.last ?? alert.price
+      save(recordNotice(store.prices(), alert, 'stalled', clock.now(), last, newId))
+    }
+  }
+  /** 行情又来了：停顿的通知算处理掉。 */
+  const heard = (symbol: string, subscription: Subscription) => {
+    subscription.receivedAt = clock.now()
+    const stall = stalls.get(symbol)
+    if (!stall) return
+    delete stall.seen
+    if (!stall.told) return
+    stall.told = false
+    for (const alert of store.prices().alerts) if (alert.symbol === symbol) events.resolve(stallKey(alert.id))
+  }
+
+  // 除权除息：每个品种每个交易日取一次复权因子，取不成当天再取。取的时候、取不成的时候照常判（行上写查不成）。
+  type FactorDay = { day: string; ok: boolean; failed: boolean; pending: AbortController | null; at: number }
+  const factorDays = new Map<string, FactorDay>()
+  let factorQueue: Promise<void> = Promise.resolve()
+  const exRightUnknown = (symbol: string) => {
+    const entry = factorDays.get(symbol)
+    return !!entry && !entry.ok && entry.failed
+  }
+  const applyExRight = (symbol: string, today: string, rows: readonly AdjustFactor[]) => {
+    const hits = store.prices().alerts.filter((alert) => {
+      if (alert.symbol !== symbol || !priceLot(alert)) return false
+      return rows.some((row) => {
+        const day = new Date(row.time).toISOString().slice(0, 10)
+        // 除权日在买入之后、到今天为止，而提醒是在除权日之前设的（除权日当天或之后重设的信用户的）；
+        // 除权日起已经响过的（没查成时照常判的）也停下。
+        return (
+          day > alert.lot!.day &&
+          day <= today &&
+          dayOf(symbol, alert.createdAt)! < day &&
+          (alert.status === 'active' ||
+            alert.lot!.retry !== undefined ||
+            (alert.status === 'triggered' && dayOf(symbol, alert.triggeredAt!)! >= day))
+        )
+      })
+    })
+    if (hits.length === 0) return
+    let book = endExRight(store.prices(), new Set(hits.map((alert) => alert.id)))
+    const last = watches.get(symbol)?.watch.last
+    for (const alert of perLot(hits))
+      book = recordNotice(book, alert, 'exRight', clock.now(), last ?? alert.price, newId)
+    save(book)
+    syncWatches()
+  }
+  const checkExRight = (symbol: string) => {
+    const source = sourceFor(symbol)?.source as LotSource | undefined
+    const today = dayOf(symbol, clock.now())
+    if (!source?.factors || !today) return
+    if (!store.prices().alerts.some((alert) => alert.symbol === symbol && priceLot(alert))) return
+    let entry = factorDays.get(symbol)
+    if (entry?.day !== today) {
+      entry?.pending?.abort()
+      entry = { day: today, ok: false, failed: false, pending: null, at: 0 }
+      factorDays.set(symbol, entry)
+    } else if (entry.ok || entry.pending || clock.now() - entry.at < FACTOR_RETRY_MS) return
+    const current = entry
+    const asking = new AbortController()
+    current.pending = asking
+    const { factors } = source
+    // 一个取完才发下一个，而且按后台请求发（priority.ts）：图表要的请求插得到中间。
+    factorQueue = factorQueue.then(async () => {
+      if (asking.signal.aborted) return
+      try {
+        const rows = await runInBackground(() => factors(symbol, asking.signal))
+        if (asking.signal.aborted) return
+        Object.assign(current, { ok: true, pending: null })
+        applyExRight(symbol, today, rows)
+      } catch (error) {
+        if (asking.signal.aborted) return
+        Object.assign(current, { pending: null, failed: true, at: clock.now() })
+        log(`price alert: no adjust factors for ${symbol}`, error)
+      }
+    })
+  }
+
+  const take = (symbol: string, subscription: Subscription, ticks: readonly Tick[], limitDown?: number | null) => {
     if (ticks.length === 0) return
-    const fired = findTriggers(store.prices().alerts, symbol, subscription.watch, ticks)
+    checkExRight(symbol)
+    record(findTriggers(store.prices().alerts, symbol, subscription.watch, ticks), limitDown)
+  }
+
+  const record = (fired: { id: string; at: number; last: number }[], limitDown?: number | null) => {
     if (fired.length === 0) return
-    save(recordAlerts(store.prices(), fired, [], newId))
+    let book = recordAlerts(store.prices(), fired, [], newId)
+    for (const hit of fired) {
+      const alert = book.alerts.find((item) => item.id === hit.id)
+      if (alert?.lot?.role !== 'stop') continue
+      const day = dayOf(alert.symbol, hit.at)
+      const boughtToday = !alert.lot.sameDay && day === alert.lot.day
+      if (day && (boughtToday || (!!limitDown && hit.last <= limitDown)))
+        book = { ...book, alerts: blockStops(book.alerts, new Set([hit.id]), day) }
+    }
+    save(book)
   }
 
   /** 存下新的一份，把多出来的触发报出去。 */
@@ -293,21 +472,42 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       tier: 'action',
       code: 'alert.price',
       subject: trigger.symbol,
-      key: priceKey(trigger.alert),
+      key: trigger.notice === 'stalled' ? stallKey(trigger.alert) : priceKey(trigger.alert),
       ref: trigger.id,
-      detail: noticeText({
-        id: trigger.id,
-        alert: trigger.alert,
-        symbol: trigger.symbol,
-        condition: trigger.condition,
-        price: trigger.price,
-        upper: trigger.upper,
-        last: trigger.last,
-        at: trigger.at,
-        ...(trigger.watch ? { watch: trigger.watch } : {}),
-      }),
+      detail: trigger.notice
+        ? lotText(trigger) + LOT_NOTICE_TEXT[trigger.notice]
+        : lotText(trigger) +
+          noticeText({
+            id: trigger.id,
+            alert: trigger.alert,
+            symbol: trigger.symbol,
+            condition: trigger.condition,
+            price: trigger.price,
+            upper: trigger.upper,
+            last: trigger.last,
+            at: trigger.at,
+            ...(trigger.watch ? { watch: trigger.watch } : {}),
+          }),
       at: trigger.at,
     })
+
+  // 持仓提醒（#3067）的推送前面写明是哪个批次的哪一条：手机上一眼认得出（推送文字这一版只有中文，同 alerts/webhook.ts 的说明）。
+  const LOT_ROLE_TEXT = { target: '止盈', stop: '止损', due: '到期' } as const
+  const LOT_NOTICE_TEXT = {
+    exRight: '遇到除权除息，提醒价是除权前算的，已停下，请重新设',
+    stalled: '行情超过 90 秒没来，现在没在盯',
+  } as const
+  const lotText = (trigger: AlertTrigger) => {
+    const lot = store.prices().alerts.find((alert) => alert.id === trigger.alert)?.lot
+    if (!lot) return ''
+    const blocked =
+      !lot.retry || trigger.notice
+        ? ''
+        : lot.retry === lot.day && !lot.sameDay
+          ? '今天买的，T+1 今天卖不出，下个交易日接着盯。'
+          : '已跌停，今天多半卖不出，下个交易日接着盯。'
+    return `[持仓提醒·${LOT_ROLE_TEXT[lot.role]}，${lot.day} 买入的批次，成本 ${lot.cost}] ${blocked}`
+  }
 
   const syncWatches = () => {
     const symbols = new Set(
@@ -338,16 +538,32 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
           ? feed.subscribeTrades({ symbol }, (trades) => {
               // 行情到达延迟：本机时钟减成交时间（含两边时钟的差，只当量级看）。
               const last = trades.at(-1)
-              if (last) monitor.latency(latencyId, Math.max(0, clock.now() - last.time))
+              if (last) {
+                monitor.latency(latencyId, Math.max(0, clock.now() - last.time))
+                subscription.tradeAt = Math.min(last.time, clock.now())
+                heard(symbol, subscription)
+              }
               take(
                 symbol,
                 subscription,
                 trades.map((trade) => ({ time: trade.time, price: trade.price })),
               )
             })
-          : (found.source.subscribeQuotes?.([symbol], (quotes) => {
+          : // watchQuotes 价没变也推：靠它分得清「没动」和「停了」。
+            ((
+              (found.source as LotSource).watchQuotes ??
+              (found.source as LotSource).orderQuotes ??
+              found.source.subscribeQuotes
+            )?.([symbol], (quotes) => {
               const quote = quotes.get(symbol)
-              if (quote) take(symbol, subscription, [{ time: clock.now(), price: quote.last }])
+              if (!quote) return
+              heard(symbol, subscription)
+              subscription.tradeAt = quote.quoteTime ?? clock.now()
+              subscription.halted = quote.halted === true
+              const seen = `${quote.last}|${quote.quoteTime}|${quote.quoteVolume}`
+              if (subscription.seen === seen) return
+              subscription.seen = seen
+              take(symbol, subscription, [{ time: clock.now(), price: quote.last }], quote.limitDown)
             }) ?? (() => {}))
       } catch (error) {
         // 数据源认不得这个品种：不盯它，别的告警照常判断。
@@ -362,12 +578,42 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   stops.push(scope.sources.subscribe(syncWatches))
   stops.push(
     clock.every(1000, () => {
+      // 卖不出时触发过的止损，到下一个交易日连续竞价时重新盯；重订一次行情，价没动（封在跌停）也拿得到当前价。
+      const rearmed = new Set<string>()
+      const next = rearmStops(store.prices(), clock.now(), (alert) => {
+        const today = dayOf(alert.symbol, clock.now())
+        const ready = !!today && today > alert.lot!.retry! && openSince(alert.symbol, clock.now()) !== null
+        if (ready) rearmed.add(alert.symbol)
+        return ready
+      })
+      if (rearmed.size > 0) {
+        store.setPrices(next)
+        for (const symbol of rearmed) {
+          watches.get(symbol)?.stop()
+          watches.delete(symbol)
+        }
+      }
+      for (const symbol of new Set(
+        store
+          .prices()
+          .alerts.filter(priceLot)
+          .map((alert) => alert.symbol),
+      ))
+        checkExRight(symbol)
+      tellStalls()
       // 按 K 线判的：到期之前收的都判完了才算到期，这期间写「等最后一次判定」。
       const expired = dueAlerts(store.prices().alerts, clock.now()).filter((id) => {
         const alert = store.prices().alerts.find((item) => item.id === id)!
         return !isWatched(alert) || bars.done(alert)
       })
       if (expired.length > 0) store.setPrices(recordAlerts(store.prices(), [], expired, newId))
+      // 持仓提醒的到期（#3067）：到了提醒的时刻就报，带上这个品种最近一笔的价；服务还没收到过它的价就等第一笔。
+      record(
+        dueReminders(store.prices().alerts, clock.now()).flatMap((alert) => {
+          const last = watches.get(alert.symbol)?.watch.last
+          return last ? [{ id: alert.id, at: clock.now(), last }] : []
+        }),
+      )
       router.tick()
       syncWatches()
       bars.tick()
@@ -437,14 +683,31 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         .escalatedKeys()
         .flatMap((key) => (key.startsWith('alert.price:') ? [key.slice('alert.price:'.length)] : []))
       const active = alerts.filter((alert) => alert.status === 'active')
+      // 持仓提醒（#3067）还没收到过价（或只收到 0）就是没在判，照实说，不当成没触发。
+      const noPrice = (alert: PriceAlert) => {
+        const watch = watches.get(alert.symbol)
+        return alert.lot !== undefined && watch?.ok === true && !((watch.watch.last ?? 0) > 0)
+      }
       const faults = Object.fromEntries(
-        active.flatMap((alert) => {
-          const fault = alert.watch ? bars.fault(alert) : null
+        active.flatMap((alert): [string, WatchFault][] => {
+          const quoted = quoteFault(alert)
+          const exRight = priceLot(alert) && exRightUnknown(alert.symbol) ? { code: 'noexright' as const } : null
+          const fault = alert.watch
+            ? bars.fault(alert)
+            : noPrice(alert)
+              ? { code: 'noprice' as const }
+              : quoted?.code === 'stalled'
+                ? quoted
+                : (exRight ?? quoted)
           return fault ? [[alert.id, fault]] : []
         }),
       )
       const unjudged = active
-        .filter((alert) => (alert.watch ? unwatched(faults[alert.id]) : !watches.get(alert.symbol)?.ok))
+        .filter((alert) =>
+          alert.watch
+            ? unwatched(faults[alert.id])
+            : !watches.get(alert.symbol)?.ok || noPrice(alert) || faults[alert.id]?.code === 'stalled',
+        )
         .map((alert) => alert.id)
       const rev = createHash('sha1')
         .update(JSON.stringify({ alerts, log, escalated, unjudged, faults }))
@@ -453,16 +716,30 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       return { rev, at: clock.now(), alerts, log, escalated, unjudged, faults }
     },
     act(action) {
-      const outcome = applyAlertAction(store.prices(), action, clock.now(), newId)
+      const before = store.prices()
+      const outcome = applyAlertAction(before, action, clock.now(), newId)
       // 建（或恢复）一条服务没有行情源可盯的告警：照实回答，不建成一条永远不触发的告警。
-      if (outcome.result.ok && (action.type === 'create' || action.type === 'resume')) {
+      if (outcome.result.ok && (action.type === 'create' || action.type === 'resume' || action.type === 'setLot')) {
         const symbol =
-          action.type === 'create' ? action.symbol : outcome.book.alerts.find((item) => item.id === action.id)?.symbol
+          action.type === 'create' || action.type === 'setLot'
+            ? action.symbol
+            : outcome.book.alerts.find((item) => item.id === action.id)?.symbol
         if (symbol !== undefined && !infoFor(symbol)) return { ok: false, message: NO_SOURCE }
       }
       if (outcome.book !== store.prices()) store.setPrices(outcome.book)
-      if (action.type === 'delete') events.resolve(priceKey(action.id))
+      const settle = (id: string) => {
+        events.resolve(priceKey(id))
+        events.resolve(stallKey(id))
+      }
+      if (action.type === 'delete') settle(action.id)
       if (action.type === 'clearLog') events.resolve(MISSED_KEY)
+      // 持仓提醒整组换掉、批次卖完停下的：它们待处理的触发事件算处理掉，不再升级。
+      if (action.type === 'setLot' || action.type === 'endLots')
+        // 只清这次动到的：整组换掉（旧的没了）、这次才停下的。别的批次早先停下的通知（除权除息）留着。
+        for (const alert of before.alerts) {
+          const after = outcome.book.alerts.find((item) => item.id === alert.id)
+          if (!after || (after.lot?.ended && !alert.lot?.ended)) settle(alert.id)
+        }
       if (action.type === 'clearLog')
         for (const event of events.list()) if (event.code === 'alert.price' && event.key) events.resolve(event.key)
       syncWatches()
@@ -471,7 +748,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     ack: (id) => {
       const late = events.open(MISSED_KEY) && store.prices().log.some((item) => item.alert === id && item.watch?.missed)
       if (late) events.resolve(MISSED_KEY)
-      return events.resolve(priceKey(id)) > 0 || late
+      return events.resolve(priceKey(id)) + events.resolve(stallKey(id)) > 0 || late
     },
     rules: {
       addRule: (rule) => {

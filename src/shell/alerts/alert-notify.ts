@@ -3,7 +3,8 @@ import { t } from '@lingui/core/macro'
 import type { AlertTrigger } from '@katanaview/alerts'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { missedText } from '../../panels/alerts/alerts-view'
-import { basisText, describeRule } from '../../panels/kit/alerts/alerts'
+import { basisText, describeRule, LOT_ROLES } from '../../panels/kit/alerts/alerts'
+import { textOf } from '../../i18n/text'
 import { formatTime } from '../../time/format'
 import type { ConsoleController } from '../../workspace/store'
 import { alertMirror } from '../../connections/service/alerts-mirror'
@@ -15,8 +16,15 @@ import { alertMirror } from '../../connections/service/alerts-mirror'
 /** 价格照原样的小数位，加千分位（这里不知道品种的精度，告警价是用户填的，成交价是数据源给的）。 */
 const price = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 10 })
 
-const alertTitle = (item: AlertTrigger) => `${parseSymbolRef(item.symbol).code} ${describeRule(item, price)}`
+/** 「605990 不高于 21.07」；持仓提醒（#3067）在条件前写是哪一条：「605990 止损 不高于 21.07」。 */
+const alertTitle = (item: AlertTrigger) => {
+  const lot = alertMirror.get().book.alerts.find((alert) => alert.id === item.alert)?.lot
+  const role = lot ? `${textOf(LOT_ROLES[lot.role])} ` : ''
+  return `${parseSymbolRef(item.symbol).code} ${role}${describeRule(item, price)}`
+}
 const alertText = (item: AlertTrigger, note?: string) => {
+  if (item.notice)
+    return item.notice === 'exRight' ? t`除权除息，止盈止损已停下，请重新设` : t`行情超过 90 秒没来，现在没在盯`
   const missed = missedText(item)
   const basis = item.watch && basisText(item.watch)
   if (missed) return [missed, basis, note].filter(Boolean).join(' · ')
