@@ -39,6 +39,8 @@ export const DATASET_TRUST = {
   'cn.dragonTigerStocks': { trust: 'platform', name: msg`龙虎榜上榜个股` },
   // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
+  'cn.intradaySignals': { trust: 'platform', name: msg`盘中异动` },
+  'cn.speed': { trust: 'platform', name: msg`5 分钟涨速` },
   'cn.boards': { trust: 'platform', name: msg`板块` },
   'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
   // 资金流向（#1801）：板块名是新浪的板块分类名，数是上游算的金额，都不是第三方写的评论。
@@ -58,7 +60,13 @@ export const DATASET_TRUST = {
   'cn.announcements': { trust: 'external', name: msg`上市公司公告` },
   // 事件日历（#2699）：日子与数是上游报表的数据，解禁类型、分配方案、停牌原因是上游写的原文，按外部内容算。
   'cn.events': { trust: 'external', name: msg`A 股事件日历` },
-  'cn.auction': { trust: 'platform', name: msg`集合竞价` },
+  // 竞价榜带题材一列（#2666）：上一交易日的涨停原因，同 cn.limitUpReasons 是上游写的原文，整张表按外部内容算；竞价对照只有数与品种。
+  'cn.auction': { trust: 'external', name: msg`集合竞价` },
+  'cn.auctionRecap': { trust: 'platform', name: msg`竞价对照` },
+  'cn.auctionQueue': { trust: 'platform', name: msg`竞价涨停挂单` },
+  'cn.nearLimit': { trust: 'platform', name: msg`临近涨停` },
+  // 竞价基准（#2762）：本机服务由全市场日线存档算的 D−1 收盘、日均成交额与昨日连板。
+  'cn.auctionBase': { trust: 'platform', name: msg`竞价基准` },
   // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
   'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
   'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },
@@ -76,6 +84,8 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  'cn.boardRelay': { trust: 'platform', name: msg`板块领涨接力` },
+  'cn.boardFlowTrail': { trust: 'platform', name: msg`板块资金流水` },
   // 周期与主线（cycle.ts）：阶段、阶段段、连板梯队、异动边缘是本机按行情算出来的枚举与数；板块名与简称是上游的行情分类名，同 cn.boards。
   'cn.marketPhase': { trust: 'platform', name: msg`市场阶段` },
   'cn.phaseSegments': { trust: 'platform', name: msg`阶段分段` },
@@ -92,17 +102,21 @@ export const DATASET_TRUST = {
   'cn.turnoverProjection': { trust: 'platform', name: msg`预测成交` },
   // 封板盘口：本机服务取的五档按 cn-seal.ts 判的，跟涨跌停池同一批票。
   'cn.seals': { trust: 'platform', name: msg`封板盘口` },
+  // 分钟信号（#3043）：本机服务由分钟 K 按 cn-minute-features.ts 算的读数与回放。
+  'cn.minuteFeatures': { trust: 'platform', name: msg`分钟读数` },
+  'cn.minuteReplay': { trust: 'platform', name: msg`分钟信号回放` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>
   Object.hasOwn(DATASET_TRUST, id) ? DATASET_TRUST[id as keyof typeof DATASET_TRUST] : undefined
 
-/**
- * 不是数据集、但读了也算外部内容的来源（#1272）：Agent 读回的分析工具定义（describe / widget 里分析组件设置的 authored 那几项），
- * 是 Agent 写的、人还没核对的（#712 的标记）时，里面可能夹带给 Agent 的指令。编号不跟数据集重名。
- */
+/** describe / widget 读回的未核对 Agent 文字也可能夹带指令（#1272、#2304）。编号不跟数据集重名。 */
 export const ANALYSIS_DEFINITIONS = 'agent.analysisDefinitions'
-const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = { [ANALYSIS_DEFINITIONS]: msg`分析工具定义` }
+export const LAYER_SCRIPTS = 'agent.layerScripts'
+const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = {
+  [ANALYSIS_DEFINITIONS]: msg`分析工具定义`,
+  [LAYER_SCRIPTS]: msg`指标脚本`,
+}
 
 /** 这个数据集可信吗：没登记的按 external。 */
 export const datasetTrust = (id: string): Trust => known(id)?.trust ?? 'external'

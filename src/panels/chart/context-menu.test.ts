@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isValidElement } from 'react'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { resolveSettings } from '../kit/config'
 import type { Layer, MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { COMPARE_REF } from './appearance/compare'
 import { contextEntries, goToDateEntry, removeDrawingsAndIndicators, type ContextEnv } from './context-menu'
-import { overflowEntries } from '../kit/toolbar/toolbar-fit'
+import { foldTools, overflowEntries } from '../kit/toolbar/toolbar-fit'
 import { cursorEntries } from './shared'
 import { chartSpec } from './spec'
 
@@ -286,6 +287,28 @@ describe('菜单最多两层（#1832）', () => {
   // 一层二级菜单 = 深度 1：二级菜单里不许再有二级菜单。
   const depth = (entries: readonly MenuEntry[]): number =>
     Math.max(0, ...entries.map((entry) => (entry.type === 'submenu' ? 1 + depth(entry.entries) : 0)))
+
+  it('指标旁的热力开关与覆盖层共用设置，工具条收起后只留一份菜单项', () => {
+    const { ctx, actions } = setup({ settings: { heatmapLayer: true } })
+    const tools = chartSpec.tools ?? []
+    const button = tools[tools.findIndex((tool) => tool.id === 'indicators') + 1].render(ctx)
+    if (!isValidElement<{ pressed: boolean; onClick(): void; hotkey: string }>(button)) throw new Error('缺少热力开关')
+    expect(button.props).toMatchObject({ pressed: true, hotkey: 'chart.heatmapLayer' })
+    button.props.onClick()
+    const entries = overflowEntries(
+      ctx,
+      tools.filter((tool) => ['heatmapLayer', 'overlays'].includes(tool.id)),
+    )
+    expect(outline(entries)).toEqual(['叠加品种…', '订单簿热力'])
+    find(entries, '订单簿热力').onSelect()
+    expect(actions).toEqual(Array(2).fill({ type: 'set', key: 'heatmapLayer', value: false }))
+  })
+
+  it('双图工具栏只能多放一个图标时，优先保留回放，热力仍可从覆盖层打开', () => {
+    const tools = (chartSpec.tools ?? []).filter((tool) => ['heatmapLayer', 'replay'].includes(tool.id))
+    expect(tools.map((tool) => tool.id)).toEqual(['heatmapLayer', 'replay'])
+    expect(foldTools(tools, () => 1, 1)).toEqual(new Set(['heatmapLayer']))
+  })
 
   it('图上右键最多一层二级菜单；⋮ 里的撤销 / 重做、覆盖层是平铺的项，不再是二级菜单', () => {
     const { ctx } = setup({ layers: [indicator('a')] })

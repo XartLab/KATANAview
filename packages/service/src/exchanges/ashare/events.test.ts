@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { UpstreamError, type Provider } from '../http.ts'
 import { createEvents, parseEventsPage, REPORTS } from './events.ts'
+import { PreparingError } from './pools.ts'
 
 // 2026-12-08（周二）北京时间 10:00：窗口 12-07..12-20，停复牌问 12-07、12-08、12-09。
 const NOW = Date.parse('2026-12-08T10:00:00+08:00')
@@ -66,14 +67,18 @@ const ROWS: Record<string, unknown[]> = {
 }
 
 /** 假请求口：按 reportName 回表；fail 里的报表回错误码。记下问过的地址。 */
-function fake(fail: readonly string[] = []): Provider & { urls: string[] } {
+function fake(fail: readonly string[] = [], reports = ROWS): Provider & { urls: string[] } {
   const urls: string[] = []
   return {
     urls,
     async request(url, parse) {
       urls.push(url)
       const report = new URL(url).searchParams.get('reportName')!
-      const body = fail.includes(report) ? { code: 500, message: 'boom' } : ROWS[report] ? page(ROWS[report]) : EMPTY
+      const body = fail.includes(report)
+        ? { code: 500, message: 'boom' }
+        : reports[report]
+          ? page(reports[report])
+          : EMPTY
       return parse(new TextEncoder().encode(JSON.stringify(body)))
     },
     optional: () => Promise.resolve(null),
@@ -144,4 +149,92 @@ describe('cn.events 的解析', () => {
       createEvents(fake(Object.values(REPORTS)), { now: () => NOW }).query(undefined),
     ).rejects.toBeInstanceOf(UpstreamError)
   })
+})
+
+/** 假请求口的变体：每次请求都等 gate 放行；放行前问过的次数记在 asked 里。 */
+function gated(inner: Provider) {
+  let open!: () => void
+  const gate = new Promise<void>((resolve) => (open = resolve))
+  const provider: Provider & { asked: number } = {
+    ...inner,
+    asked: 0,
+    async request(url, parse, options) {
+      provider.asked++
+      await gate
+      return inner.request(url, parse, options)
+    },
+  }
+  return { provider, open }
+}
+
+describe('cn.events 第一次取要排队，等得久就答「还在取」', () => {
+  it('超过等待时间还没取完：答 preparing 带进度，不是失败；取完后同一次的结果直接给', async () => {
+    const { provider, open } = gated(fake())
+    const events = createEvents(provider, { now: () => NOW, waitMs: 20 })
+    const first = await events.query(undefined).catch((error: unknown) => error)
+    expect(first).toBeInstanceOf(PreparingError)
+    expect(first).toMatchObject({ reason: { code: 'preparing', progress: { done: 0, total: 5 } } })
+    // 界面隔几秒再问：还没放行，仍是「还在取」，不再起第二遍上游请求。
+    const asked = provider.asked
+    await expect(events.query(undefined)).rejects.toBeInstanceOf(PreparingError)
+    expect(provider.asked).toBe(asked)
+    open()
+    const table = await events.query(undefined)
+    expect(table.rows.some((row) => row.category === 'unlock')).toBe(true)
+  })
+
+  it('服务启动时先取好：用户第一次问就有，不用等', async () => {
+    const provider = fake()
+    const events = createEvents(provider, { now: () => NOW, waitMs: 20 })
+    events.warm()
+    await expect.poll(() => provider.urls.length).toBeGreaterThan(5)
+    const asked = provider.urls.length
+    const table = await events.query(undefined)
+    expect(table.rows.length).toBeGreaterThan(0)
+    expect(provider.urls).toHaveLength(asked)
+  })
+
+  it('真断了（五类都失败）照实报失败，不写成还在取', async () => {
+    const events = createEvents(fake(Object.values(REPORTS)), { now: () => NOW, waitMs: 1000 })
+    await expect(events.query(undefined)).rejects.not.toBeInstanceOf(PreparingError)
+  })
+
+  it('缓存过期后重取得慢：先给上一次取到的，不回到空态', async () => {
+    let clock = NOW
+    const slow = { hold: null as Promise<void> | null }
+    const inner = fake()
+    const provider: Provider = {
+      ...inner,
+      async request(url, parse, options) {
+        if (slow.hold) await slow.hold
+        return inner.request(url, parse, options)
+      },
+    }
+    const events = createEvents(provider, { now: () => clock, waitMs: 20 })
+    const before = await events.query(undefined)
+    clock += 31 * 60_000
+    slow.hold = new Promise(() => {})
+    expect(await events.query(undefined)).toBe(before)
+  })
+})
+
+it('盘中目录只增补底包后已经上市的证券，不把申购、未来上市或发行价当行情', async () => {
+  const today = '2026-12-08'
+  const item = { SECURITY_CODE: '301639', SECURITY_NAME: 'IPO', ISSUE_PRICE: 12, APPLY_DATE: today }
+  const upstream = fake([], {
+    [REPORTS.ipo]: [
+      { ...item, LISTING_DATE: today },
+      { ...item, LISTING_DATE: today },
+      { ...item, SECURITY_CODE: '301640', LISTING_DATE: '2026-12-09' },
+      { ...item, SECURITY_CODE: '301641', LISTING_DATE: '2026-12-07' },
+      { ...item, SECURITY_CODE: '301642', LISTING_DATE: null },
+    ],
+  })
+  const events = createEvents(upstream, { now: () => NOW })
+  const listings = await events.listingsSince('2026-12-07')
+  expect(listings).toEqual([{ symbol: '301639.XSHE', name: 'IPO' }])
+  expect(await events.listingsSince(today)).toEqual([])
+  await events.listingsSince('2026-12-07')
+  expect(upstream.urls).toHaveLength(1)
+  expect(new URL(upstream.urls[0]).searchParams.get('filter')).toContain('LISTING_DATE')
 })

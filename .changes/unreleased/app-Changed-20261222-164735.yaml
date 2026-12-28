@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Trade from a single workspace.** The chart, account tabs and order ticket open together. Adjust ticket spacing and shortcuts, select a midpoint price and cancel an open order from the account. Saved layouts stay intact.'
+time: 2026-12-22T16:47:35.3785899+08:00

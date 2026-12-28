@@ -36,7 +36,7 @@ export type Scan = {
 
 const HEAD_PROBE = 4096
 
-async function readAt(handle: FileHandle, length: number, position: number): Promise<Buffer> {
+export async function readAt(handle: FileHandle, length: number, position: number): Promise<Buffer> {
   const buf = Buffer.allocUnsafe(length)
   let done = 0
   while (done < length) {

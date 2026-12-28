@@ -149,8 +149,8 @@ msgid "关键统计"
 msgstr "关键统计"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "写笔记"
-msgstr "写笔记"
+msgid "最小变动价位"
+msgstr "最小变动价位"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "切换封单量与封单额"
@@ -209,10 +209,6 @@ msgstr "封单量"
 msgid "封单额"
 msgstr "封单额"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "市值、财报要基本面数据，还没有数据源"
-msgstr "市值、财报要基本面数据，还没有数据源"
-
 #: src/panels/symbol-details/key-level-names.ts
 msgid "布林上轨"
 msgstr "布林上轨"
@@ -254,6 +250,14 @@ msgid "成交量 {volumeText}，30 日均量 {averageText}"
 msgstr "成交量 {volumeText}，30 日均量 {averageText}"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "成交额"
+msgstr "成交额"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "持仓量"
+msgstr "持仓量"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "换手率"
 msgstr "换手率"
 
@@ -281,13 +285,13 @@ msgstr "新闻"
 msgid "无数据"
 msgstr "无数据"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "昨收"
+msgstr "昨收"
+
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "更多"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未实装"
-msgstr "未实装"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未接数据源"
@@ -300,6 +304,10 @@ msgstr "枢轴位 P"
 #: src/panels/symbol-details/key-level-names.ts
 msgid "枢轴点"
 msgstr "枢轴点"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "标记价"
+msgstr "标记价"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
@@ -406,6 +414,10 @@ msgstr "缺口位"
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "财务"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "资金费率"
+msgstr "资金费率"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"

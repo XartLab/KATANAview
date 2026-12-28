@@ -110,6 +110,9 @@ describe('设置窗口的页表', () => {
     const html = renderToStaticMarkup(<page.Page controller={createConsoleController(memory())} show={() => true} />)
     expect(html).toContain('本机服务没连上')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>清空本地历史<\/button>/)
+    // 逐笔存档同样只写原因，不给能改的框（#1786）。
+    expect(html).toContain('逐笔成交存档')
+    expect(html).not.toContain('逐笔留几天')
   })
 
   it('声音页的页名、设置项的标题与说明切到英文后写英文（搜索也按当前语言的字）', async () => {
@@ -119,7 +122,7 @@ describe('设置窗口的页表', () => {
       expect(text(sound.title)).toBe('Sound')
       expect(text(sound.items[0].title)).toBe('Alert sound')
       expect(text(sound.items[0].description)).toBe(
-        'Master switch for sound on price alerts and Smart Tape alerts. When off, on-screen notices still show',
+        'Master switch for alert, order and connection sounds. When off, on-screen notices still show',
       )
       expect(text(sound.items[0].description)).not.toMatch(/[\u4e00-\u9fff]/)
     } finally {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { formatAxisPrice } from './format'
-import { PriceScale } from './price-scale'
+import { niceStep, PriceScale } from './price-scale'
 
 const make = (overrides: Partial<ConstructorParameters<typeof PriceScale>[0]> = {}) => {
   const scale = new PriceScale({
@@ -17,6 +17,27 @@ const make = (overrides: Partial<ConstructorParameters<typeof PriceScale>[0]> = 
 }
 
 describe('价格轴：自动范围 + 上下边距', () => {
+  it('倒置的对数轴仍在低价外留空间，移除标记后恢复用户边距', () => {
+    const scale = make({ mode: 'log', inverted: true })
+    scale.autoFit(100, 200, 150, 'snap', false, { above: 30, below: 90 })
+    expect(scale.yOf(100)).toBeCloseTo(90)
+    expect(scale.yOf(200)).toBeCloseTo(450)
+    scale.autoFit(100, 200, 150)
+    expect(scale.yOf(100)).toBeCloseTo(50)
+    expect(scale.yOf(200)).toBeCloseTo(450)
+  })
+
+  it('按基准价居中时两端留相同空间，收起窗格时优先保留行情', () => {
+    const scale = make({ centerOn: 150 })
+    const margins = { above: 90, below: 0 }
+    scale.autoFit(100, 200, 150, 'snap', false, margins)
+    expect(scale.yOf(200)).toBeCloseTo(90)
+    expect(scale.yOf(150)).toBeCloseTo(250)
+    scale.setHeight(50)
+    scale.autoFit(100, 200, 150, 'snap', false, margins)
+    expect(scale.yOf(200)).toBeCloseTo(5)
+  })
+
   it('可见最高价落在上边距处，最低价落在下边距处', () => {
     const scale = make()
     scale.autoFit(100, 200, 150)
@@ -314,5 +335,47 @@ describe('价格轴：围绕基准价对称（centerOn）', () => {
     scale.setOptions({ centerOn: null })
     scale.autoFit(98, 108, 100)
     expect(scale.yOf(98)).toBeCloseTo(450)
+  })
+})
+
+describe('价格轴：极小价、极端量级与非法操作防护', () => {
+  it('niceStep 在极小尺度（< 1e-12）仍使用相对容差，不把 9e-13 压成 1e-13', () => {
+    expect(niceStep(9e-13)).toBeCloseTo(1e-12, 24)
+    expect(niceStep(2.4e-14)).toBeCloseTo(2.5e-14, 24)
+  })
+
+  it('对数轴在极小价位（1e-13..5e-13 与窄幅 1e-11..1.05e-11）不把刻度截断为 0 或 -Infinity', () => {
+    const micro = make({ mode: 'log' })
+    micro.autoFit(1e-13, 5e-13, 2e-13, 'snap')
+    const microTicks = micro.ticks(40)
+    expect(microTicks.length).toBeGreaterThanOrEqual(2)
+    for (const tick of microTicks) {
+      expect(tick.price).toBeGreaterThan(0)
+      expect(Number.isFinite(tick.y)).toBe(true)
+    }
+
+    const tight = make({ mode: 'log' })
+    tight.autoFit(1e-11, 1.05e-11, 1.02e-11, 'snap')
+    const tightTicks = tight.ticks(40)
+    expect(tightTicks.length).toBeGreaterThanOrEqual(2)
+    for (const tick of tightTicks) {
+      expect(tick.price).toBeGreaterThan(0)
+      expect(Number.isFinite(tick.y)).toBe(true)
+    }
+  })
+
+  it('stretch 与 holdRatio 遇到非正或非有限参数直接忽略，不把坐标压成 NaN', () => {
+    const scale = make()
+    scale.autoFit(100, 200, 150, 'snap')
+    const before = scale.priceRange()
+    scale.stretch(0)
+    scale.stretch(-2)
+    scale.stretch(Number.NaN)
+    scale.holdRatio(1, 0)
+    scale.holdRatio(-1, 10)
+    scale.holdRatio(Number.POSITIVE_INFINITY, 10)
+    expect(scale.priceRange()).toEqual(before)
+    expect(Number.isFinite(scale.yOf(150))).toBe(true)
+    expect(Number.isFinite(scale.priceAt(250))).toBe(true)
   })
 })

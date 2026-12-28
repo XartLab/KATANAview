@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Check, Copy, Download, FilePenLine, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { parseScript } from '../../../analysis/script/definition'
+import { scriptDescription, exportScript } from '../../kit/ScriptImports'
 import type { SavedScript } from '../../../analysis/script/library'
 import { IconButton } from '../../../ui/IconButton'
 import { Led } from '../../../ui/Led'
@@ -16,6 +16,8 @@ export function MyScripts({
   onChart,
   onActive,
   onAdd,
+  onEdit,
+  onCopy,
   onRename,
   onRemove,
 }: {
@@ -25,16 +27,18 @@ export function MyScripts({
   onChart: (saved: SavedScript) => number
   onActive: (index: number) => void
   onAdd: (saved: SavedScript) => void
-  onRename: (saved: SavedScript, name: string) => string | null
+  onEdit: (file: SavedScript) => void
+  onCopy: (file: SavedScript) => void
+  onRename: (saved: SavedScript, name: string) => Promise<string | null>
   onRemove: (saved: SavedScript) => void
 }) {
   const { t } = useLingui()
   const [editing, setEditing] = useState<{ id: string; name: string; error: string | null } | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const title = t`我的脚本`
-  const commit = (saved: SavedScript) => {
+  const commit = async (saved: SavedScript) => {
     if (!editing) return
-    const error = onRename(saved, editing.name)
+    const error = await onRename(saved, editing.name)
     setEditing(error ? { ...editing, error } : null)
   }
   return (
@@ -45,7 +49,6 @@ export function MyScripts({
       </div>
       <div role="listbox" aria-label={title}>
         {scripts.map((saved, index) => {
-          const check = parseScript(saved.script)
           const count = onChart(saved)
           const renaming = editing?.id === saved.id
           return (
@@ -54,7 +57,7 @@ export function MyScripts({
               role="option"
               aria-selected={index === active}
               aria-label={saved.name}
-              className="kc-ib-row"
+              className="kc-ib-row kc-ib-row-plain"
               onMouseEnter={() => onActive(index)}
               onClick={(event) => {
                 // 行上的按钮与改名框各管各的；行上别处（含「添加」）一点就加到图上。
@@ -72,7 +75,7 @@ export function MyScripts({
                     onChange={(event) => setEditing({ ...editing, name: event.target.value, error: null })}
                     onKeyDown={(event) => {
                       event.stopPropagation()
-                      if (event.key === 'Enter') commit(saved)
+                      if (event.key === 'Enter') void commit(saved)
                       if (event.key === 'Escape') {
                         event.preventDefault()
                         setEditing(null)
@@ -91,17 +94,7 @@ export function MyScripts({
                   </b>
                 )}
                 <span className="kc-ib-meta">
-                  {renaming && editing.error
-                    ? editing.error
-                    : check.ok
-                      ? [
-                          check.definition.overlay ? t`叠主图` : t`副图`,
-                          t`${check.definition.outputs.length} 个输出`,
-                          check.definition.inputs.length > 0 ? t`${check.definition.inputs.length} 个参数` : null,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')
-                      : t`定义不合规，加到图上后图例写原因`}
+                  {renaming && editing.error ? editing.error : scriptDescription(saved)}
                 </span>
               </span>
               <span className="kc-ib-side kc-ib-script-side">
@@ -115,17 +108,30 @@ export function MyScripts({
                     </IconButton>
                   </>
                 ) : removing === saved.id ? (
-                  <button type="button" className="kc-ib-confirm" onClick={() => onRemove(saved)}>
-                    <Trans>确认删除</Trans>
+                  <button
+                    type="button"
+                    className="kc-ib-confirm"
+                    onClick={() => {
+                      setRemoving(null)
+                      onRemove(saved)
+                    }}
+                  >
+                    {count > 0 ? t`只删文件，保留图层` : t`确认删除`}
                   </button>
                 ) : (
                   <>
-                    {index === active && (
-                      <span className="kc-ib-add">
-                        <Plus />
-                        <Trans>添加</Trans>
-                      </span>
-                    )}
+                    <IconButton label={t`添加：${saved.name}`} onClick={() => onAdd(saved)}>
+                      <Plus />
+                    </IconButton>
+                    <IconButton label={t`编辑：${saved.name}`} onClick={() => onEdit(saved)}>
+                      <FilePenLine />
+                    </IconButton>
+                    <IconButton label={t`复制：${saved.name}`} onClick={() => onCopy(saved)}>
+                      <Copy />
+                    </IconButton>
+                    <IconButton label={t`导出：${saved.name}`} onClick={() => exportScript(saved)}>
+                      <Download />
+                    </IconButton>
                     <IconButton
                       label={t`改名：${saved.name}`}
                       onClick={() => {

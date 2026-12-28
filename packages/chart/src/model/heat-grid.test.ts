@@ -102,6 +102,24 @@ describe('订单簿热力格子', () => {
     expect(grid.has(0)).toBe(false)
   })
 
+  it('按列范围走瓦片：两端都算，范围比网格大也只走有的；丢了最老的能查出来', () => {
+    const grid = new HeatGrid(100, 2)
+    const indexes = (from: number, to: number) => {
+      const seen: number[] = []
+      grid.forEachVisibleTile(from, to, (tile) => seen.push(tile.index))
+      return [...new Set(seen)].sort((a, b) => a - b)
+    }
+    grid.write(0, [], null, null, 200)
+    grid.write(HEAT_TILE_COLUMNS, [], null, null, 200)
+    const oldest = grid.tilesAt(0)[0]
+    expect(indexes(HEAT_TILE_COLUMNS - 1, HEAT_TILE_COLUMNS)).toEqual([0, 1])
+    expect(indexes(HEAT_TILE_COLUMNS, HEAT_TILE_COLUMNS)).toEqual([1])
+    expect(indexes(-1e6, 1e6)).toEqual([0, 1])
+    expect([grid.evictions, grid.hasTile(oldest)]).toEqual([0, true])
+    grid.write(HEAT_TILE_COLUMNS * 2, [], null, null, 200)
+    expect([grid.evictions, grid.hasTile(oldest)]).toEqual([1, false])
+  })
+
   it('百分位只算区域里写过的非零格', () => {
     const grid = new HeatGrid(100, 4)
     for (let column = 0; column < 10; column += 1)

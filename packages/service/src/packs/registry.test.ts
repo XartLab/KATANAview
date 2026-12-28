@@ -202,7 +202,8 @@ describe('清单写错', () => {
     expect((await loadError(registry, escape)).message).toContain('文件路径出了包目录')
 
     const link = copyFixture()
-    symlinkSync('/etc/hostname', join(link, 'help', 'leak.md'))
+    // 指向另一份临时夹具里的真实文件，避免悬空链接只触发「文件不存在」。
+    symlinkSync(join(escape, 'help', 'intro.md'), join(link, 'help', 'leak.md'), 'file')
     editManifest(link, (katana) => (katana.contributes.help[0].file = './help/leak.md'))
     expect((await loadError(registry, link)).message).toContain('指到包目录外的符号链接')
   })

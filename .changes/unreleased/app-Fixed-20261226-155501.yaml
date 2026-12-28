@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Orders during replay no longer go to live prices unnoticed.** While a chart is in history replay, the order ticket, chart orders, DOM ladder, hotkeys, reverse and close buttons stop and say that the order would fill at the current price. Go back to live, or use the replay account. Closing a position stays possible after you confirm it.'
+time: 2026-12-26T15:55:01.0000000+08:00

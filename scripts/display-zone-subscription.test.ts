@@ -17,6 +17,7 @@ const EXEMPT: Record<string, string> = {
   'panels/ledger-tables/NavBenchmark.tsx':
     '时区是 prop，两个调用方都订阅了（日志的净值页 AccountNav 用 useDisplayZone，回放概览 OverviewPage 用 useReplayZone，它内部订阅 useDisplayZone），显示时区一变就传新的 zone 进来重渲染',
   'shell/AlertToasts.tsx': '提示条的文字在告警触发那一刻定下，之后不改',
+  'analysis/adapters/ReminderListView.tsx': '时区由 reminder-catalog 订阅后经 zone 传入',
   'panels/bid-ask-tape/BidAskBody.tsx': '只在导出时取文件名里的时刻',
   'panels/chart/LiveChart.tsx': '只在导出时取文件名里的时刻',
   'panels/chart/news/NewsRail.tsx': '时区经 useChartZone 取，它内部订阅 useDisplayZone',

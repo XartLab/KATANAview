@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { CatalogItem, PanelKind } from '../../panels/catalog'
+import { catalogKeywords, type CatalogItem, type PanelKind } from '../../panels/catalog'
 import { catalogSettings } from '../../panels/catalog-settings'
 import type { ActionResult, PanelAction, Settings, ShellDialog } from '../../panels/kit/types'
 import { canMergePane, MAX_PANES, type ConsoleWorkspace } from '../../workspace/model'
@@ -332,7 +332,7 @@ export function quickSearchEntries(sources: QuickSearchSources): QuickSearchEntr
       id: panel.tool ? `panel:${panel.kind}:${panel.tool}` : `panel:${panel.kind}`,
       kind: 'panel',
       title: panel.name,
-      aliases: [panel.kind],
+      aliases: [panel.kind, ...catalogKeywords(panel)],
       run: { type: 'addPanel', kind: panel.kind, settings: catalogSettings(panel) },
     })
   return out

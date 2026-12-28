@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { beforeAll, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
+import { MAX_SCRIPT_CHARS } from './definition'
+import {
+  applyScriptLibraryAction,
+  decodeSavedScripts,
+  pineFile,
+  pineInfo,
+  type SavedScript,
+  type ScriptLibraryAction,
+} from './library'
+
+beforeAll(() => activateLocale('zh-CN'))
+function apply(list: SavedScript[], action: ScriptLibraryAction) {
+  const result = applyScriptLibraryAction(list, action, () => `s-${list.length}`)
+  if (!result.ok) throw new Error(result.message)
+  return result.list
+}
+
+it('导入时忽略注释里的声明，保留源码和版本，读回同名文件各自独立', () => {
+  const source = `\uFEFF//@version=5\r\n// strategy("x")\r\nindicator(\n title = '走势', overlay=true)`
+  const one = apply([], pineFile(source, 'a.pine'))
+  const two = decodeSavedScripts(JSON.parse(JSON.stringify(apply(one, pineFile(source, 'b.pine')))))
+  expect(two.map((x) => x.name)).toEqual(['走势', '走势 (2)'])
+  expect(pineInfo(two[1].script)).toEqual({ kind: 'indicator', version: '5', title: '走势' })
+  const next = apply(two, { type: 'edit', id: two[1].id, previous: two[1].script, script: 'strategy("S")\nfoo(' })
+  expect(next[0]).toEqual(one[0])
+  expect(pineInfo(next[1].script).kind).toBe('strategy')
+  expect(next[1].name).toBe('走势 (2)')
+})
+
+it('空稿、只含注释的文件和编译出错的草稿可以改名、删除、撤销，旧写入不能复活或覆盖文件', () => {
+  const one = apply([], pineFile('// reference', 'notes.PINE'))
+  expect(one[0]).toMatchObject({ language: 'pine', name: 'notes', script: '// reference' })
+  const id = one[0].id
+  const edit = { type: 'edit', id, previous: one[0].script, script: '' } as const
+  const renamed = apply(apply(one, edit), { type: 'rename', id, name: '草稿' })
+  const removed = apply(renamed, { type: 'remove', id })
+  for (const list of [renamed, removed])
+    expect(applyScriptLibraryAction(list, { ...edit, script: 'stale' }, () => 'x').ok).toBe(false)
+  expect(apply(removed, { type: 'restore', saved: renamed[0], index: 0 })).toEqual([
+    { id, name: '草稿', language: 'pine', script: '' },
+  ])
+})
+
+it('不截断过长来源，不覆盖已有正文', () => {
+  const action = pineFile('x'.repeat(MAX_SCRIPT_CHARS + 1), 'long.pine')
+  expect(applyScriptLibraryAction([], action, () => 'x').ok).toBe(false)
+})

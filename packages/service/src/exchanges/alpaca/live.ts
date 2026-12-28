@@ -17,7 +17,8 @@ export type LiveOptions<T> = {
   keyOf?: (item: T) => string
   /** 重连以后补断开期间的：last 是断开前最后放出去的那一条。 */
   backfill(last: T, signal: AbortSignal): Promise<T[]>
-  push(items: T[]): void
+  /** backfill：这几条是补来的，不是刚推来的。 */
+  push(items: T[], backfill: boolean): void
   onStatus?: ServedStatusListener
   onReset?: () => void
 }
@@ -33,7 +34,7 @@ export function subscribeLive<T>(options: LiveOptions<T>): () => void {
   let queue: T[] | null = null
   const seen = new Set<string>()
 
-  const emit = (items: T[]) => {
+  const emit = (items: T[], backfill = false) => {
     const fresh = keyOf
       ? items.filter((item) => {
           const key = keyOf(item)
@@ -45,7 +46,7 @@ export function subscribeLive<T>(options: LiveOptions<T>): () => void {
       : items
     if (fresh.length === 0) return
     last = fresh[fresh.length - 1]
-    options.push(fresh)
+    options.push(fresh, backfill)
   }
 
   const stop = options.hub.subscribe(options.channel, options.symbol, {
@@ -66,7 +67,7 @@ export function subscribeLive<T>(options: LiveOptions<T>): () => void {
           if (stopped) return
           const waiting = queue ?? []
           queue = null
-          emit(items)
+          emit(items, true)
           emit(waiting)
         },
         (error: unknown) => {

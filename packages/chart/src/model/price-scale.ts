@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { fromLog, toLog } from '../drawings/line-geometry'
 import { approach, MOTION } from '../motion/motion'
 import type { PriceScaleMode } from './types'
 import { formatAxisPrice } from './format'
@@ -21,7 +22,11 @@ export type PriceScaleOptions = {
   centerOn?: number | null
 }
 
+/** 可画层在最高价和最低价之外分别需要的最小空间，单位 CSS 像素。 */
+export type ScaleMargins = { above: number; below: number }
+
 const TINY = 1e-12
+const MIN_INNER = 0.05
 /** 包络参数与缓动死区，照 OpenMarket（headroom 0.08、slack max(1.05 + 2 × headroom, 1.6)、0.5px）。 */
 const ENVELOPE = { headroom: 0.08, slack: 1.6 }
 const EASE_DEADBAND_PX = 0.5
@@ -32,11 +37,17 @@ export const isRelative = (mode: PriceScaleMode) => mode === 'percent' || mode =
 export function niceStep(raw: number): number {
   if (!(raw > 0) || !Number.isFinite(raw)) return 1
   const magnitude = 10 ** Math.floor(Math.log10(raw))
-  for (const unit of [1, 2, 2.5, 5, 10]) if (unit * magnitude >= raw - TINY) return unit * magnitude
+  const tol = raw * TINY
+  for (const unit of [1, 2, 2.5, 5, 10]) if (unit * magnitude >= raw - tol) return unit * magnitude
   return 10 * magnitude
 }
 
-const round = (value: number, places = 10) => Number(value.toFixed(places))
+function cleanTick(value: number, step: number): number {
+  if (value === 0) return 0
+  const exp = Math.floor(Math.log10(Math.abs(step)))
+  const places = Math.max(0, 1 - exp)
+  return places <= 20 ? Number(value.toFixed(places)) : Number(value.toPrecision(12))
+}
 
 export class PriceScale {
   height = 0
@@ -96,14 +107,14 @@ export class PriceScale {
   }
 
   toT(price: number): number {
-    if (this.mode === 'log') return Math.log10(Math.max(price, TINY))
+    if (this.mode === 'log') return toLog(price)
     if (this.mode === 'percent') return ((price - this.base) / (Math.abs(this.base) || 1)) * 100
     if (this.mode === 'indexed') return 100 + ((price - this.base) / (Math.abs(this.base) || 1)) * 100
     return price
   }
 
   fromT(value: number): number {
-    if (this.mode === 'log') return 10 ** value
+    if (this.mode === 'log') return fromLog(value)
     if (this.mode === 'percent') return this.base + (value / 100) * (Math.abs(this.base) || 1)
     if (this.mode === 'indexed') return this.base + ((value - 100) / 100) * (Math.abs(this.base) || 1)
     return value
@@ -113,27 +124,46 @@ export class PriceScale {
    * 用可见范围的最低、最高价与百分比基准更新；手动模式下只更新基准（force 时手动也贴合一次，锁定比例时量比例前用）。
    * ease：只定目标，由 ease() 逐帧追过去。
    */
-  autoFit(low: number, high: number, base: number, how: 'snap' | 'ease' = 'snap', force = false) {
+  autoFit(
+    low: number,
+    high: number,
+    base: number,
+    how: 'snap' | 'ease' = 'snap',
+    force = false,
+    margins?: ScaleMargins,
+  ) {
     this.base = base
     if (!this.autoScale && !force) return
     let a = this.toT(Math.min(low, high))
     let b = this.toT(Math.max(low, high))
     if (!Number.isFinite(a) || !Number.isFinite(b)) return
     // 围绕基准价对称：只在常规坐标下（对数、百分比的「正中」不是同一个意思）；上下取离基准价更远的那一边，边距照旧。
-    if (this.centerOn !== null && this.mode === 'normal' && Number.isFinite(this.centerOn)) {
-      const reach = Math.max(Math.abs(this.centerOn - a), Math.abs(b - this.centerOn))
-      a = this.centerOn - reach
-      b = this.centerOn + reach
+    const center = this.mode === 'normal' && Number.isFinite(this.centerOn) ? this.centerOn : null
+    if (center !== null) {
+      const reach = Math.max(Math.abs(center - a), Math.abs(b - center))
+      a = center - reach
+      b = center + reach
     }
     if (b - a < TINY) {
       const pad = this.mode === 'log' ? 0.005 : Math.abs(a) * 0.005 || 1
       a -= pad
       b += pad
     }
-    const inner = Math.max(0.05, 1 - this.marginTop - this.marginBottom)
+    let { marginTop, marginBottom } = this
+    if (margins && this.autoScale && this.height > 0) {
+      // 先在变换后的价格方向留白，反转只在 yOf 做一次。窗格小到放不下时优先保留价格。
+      const symmetric = center !== null ? Math.max(margins.above, margins.below) : null
+      const top = Math.max(marginTop, (symmetric ?? margins.above) / this.height)
+      const bottom = Math.max(marginBottom, (symmetric ?? margins.below) / this.height)
+      if (top + bottom <= 1 - MIN_INNER) {
+        marginTop = top
+        marginBottom = bottom
+      }
+    }
+    const inner = Math.max(MIN_INNER, 1 - marginTop - marginBottom)
     const span = (b - a) / inner
-    this.targetMin = a - span * this.marginBottom
-    this.targetMax = b + span * this.marginTop
+    this.targetMin = a - span * marginBottom
+    this.targetMax = b + span * marginTop
     if (this.envelope && this.fitted && !this.relative) this.applyEnvelope()
     if (how === 'snap' || !this.fitted || this.relative || force) {
       this.min = this.targetMin
@@ -187,11 +217,16 @@ export class PriceScale {
   }
 
   yOf(price: number): number {
-    const ratio = (this.max - this.toT(price)) / (this.max - this.min)
+    const span = this.max - this.min
+    if (!Number.isFinite(span) || Math.abs(span) <= TINY * Math.max(1, Math.abs(this.max), Math.abs(this.min))) {
+      return this.height / 2
+    }
+    const ratio = (this.max - this.toT(price)) / span
     return (this.inverted ? 1 - ratio : ratio) * this.height
   }
 
   priceAt(y: number): number {
+    if (!(this.height > 0)) return this.fromT((this.min + this.max) / 2)
     const ratio = this.inverted ? 1 - y / this.height : y / this.height
     return this.fromT(this.max - ratio * (this.max - this.min))
   }
@@ -216,9 +251,11 @@ export class PriceScale {
 
   /** 拖价格轴：factor > 1 拉开（看得更细），以中心为准。转手动。 */
   stretch(factor: number) {
-    this.autoScale = false
+    if (!Number.isFinite(factor) || !(factor > 0)) return
     const center = (this.min + this.max) / 2
     const half = ((this.max - this.min) / 2) * factor
+    if (!Number.isFinite(half) || !(half > 0)) return
+    this.autoScale = false
     this.min = center - half
     this.max = center + half
   }
@@ -241,9 +278,13 @@ export class PriceScale {
 
   /** 按锁定的比例重定范围：中心不动，范围 = 比例 × 高 ÷ K 线间距。转手动。 */
   holdRatio(ratio: number, spacing: number) {
-    this.autoScale = false
+    if (!Number.isFinite(ratio) || !(ratio > 0) || !Number.isFinite(spacing) || !(spacing > 0) || !(this.height > 0)) {
+      return
+    }
     const center = (this.min + this.max) / 2
     const half = (ratio * this.height) / spacing / 2
+    if (!Number.isFinite(half) || !(half > 0)) return
+    this.autoScale = false
     this.min = center - half
     this.max = center + half
   }
@@ -268,14 +309,16 @@ export class PriceScale {
   }
 
   ticks(minSpacing: number): { price: number; y: number }[] {
-    if (this.height <= 0) return []
+    if (this.height <= 0 || !(minSpacing > 0) || !Number.isFinite(minSpacing)) return []
     const low = Math.min(this.min, this.max)
     const high = Math.max(this.min, this.max)
+    if (!Number.isFinite(low) || !Number.isFinite(high) || !(high > low)) return []
     if (this.mode === 'log') return this.logTicks(low, high, minSpacing)
     const step = niceStep(((high - low) * minSpacing) / this.height)
+    const tol = step * 1e-9
     const out: { price: number; y: number }[] = []
-    for (let k = Math.ceil(low / step); k * step <= high + TINY; k++) {
-      const value = round(k * step)
+    for (let k = Math.ceil((low - tol) / step); k * step <= high + tol && out.length < 1000; k++) {
+      const value = cleanTick(k * step, step)
       const price = this.relative ? this.fromT(value) : value
       out.push({ price, y: this.yOf(price) })
     }
@@ -284,7 +327,9 @@ export class PriceScale {
 
   private logTicks(low: number, high: number, minSpacing: number) {
     const candidates: { price: number; rank: number }[] = []
-    for (let decade = Math.floor(low) - 1; decade <= Math.ceil(high); decade++) {
+    const firstDecade = Math.max(-307, Math.floor(low) - 1)
+    const lastDecade = Math.min(307, Math.ceil(high))
+    for (let decade = firstDecade; decade <= lastDecade; decade++) {
       ;[
         [1, 0],
         [5, 1],
@@ -297,9 +342,10 @@ export class PriceScale {
         [8, 8],
         [9, 9],
       ].forEach(([mantissa, rank]) => {
-        const price = round(mantissa * 10 ** decade, 12)
+        const price = Number(`${mantissa}e${decade}`)
+        if (!(price > 0) || !Number.isFinite(price)) return
         const t = Math.log10(price)
-        if (t >= low - TINY && t <= high + TINY) candidates.push({ price: Number(price.toPrecision(2)), rank })
+        if (t >= low - TINY && t <= high + TINY) candidates.push({ price, rank })
       })
     }
     const placed: { price: number; y: number }[] = []
@@ -308,10 +354,18 @@ export class PriceScale {
       if (placed.every((other) => Math.abs(other.y - y) >= minSpacing)) placed.push({ price: item.price, y })
     }
     if (placed.length >= 2) return placed.sort((a, b) => a.price - b.price)
-    const step = niceStep(((10 ** high - 10 ** low) * minSpacing) / this.height)
+    const pLow = 10 ** low
+    const pHigh = 10 ** high
+    if (!Number.isFinite(pLow) || !Number.isFinite(pHigh) || !(pHigh > pLow)) {
+      return placed.sort((a, b) => a.price - b.price)
+    }
+    const step = niceStep(((pHigh - pLow) * minSpacing) / this.height)
+    if (!(step > 0) || !Number.isFinite(step)) return placed.sort((a, b) => a.price - b.price)
+    const tol = step * 1e-9
     const out: { price: number; y: number }[] = []
-    for (let k = Math.ceil(10 ** low / step); k * step <= 10 ** high; k++) {
-      const price = round(k * step)
+    for (let k = Math.ceil((pLow - tol) / step); k * step <= pHigh + tol && out.length < 1000; k++) {
+      const price = cleanTick(k * step, step)
+      if (!(price > 0)) continue
       const y = this.yOf(price)
       if (out.every((other) => Math.abs(other.y - y) >= minSpacing)) out.push({ price, y })
     }

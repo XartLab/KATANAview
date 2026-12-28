@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { ExecutionClient, ExecutionResult } from '../../../execution/client'
-import { appDefaultQty } from '../../../execution/replay-hints'
+import { defaultQty } from '../../kit/order/order-qty'
 import { dec, type ExitLegName, type OrderType, type Side } from '@katanaview/ledger'
 import { dragOutLeg, priceText, type TradeLineSpec, type TradeTarget } from './trade-overlay'
 
@@ -11,10 +11,10 @@ import { dragOutLeg, priceText, type TradeLineSpec, type TradeTarget } from './t
 /** 图上要下单的账户与品种（这张图正在回放交易的那一个）。 */
 export type TradeScope = { accountId: string; instrument: string }
 
-/** 下单数量：买卖条中间的数量框（设置 orderQty）填了正数就用它，没填（0）用品种的默认数量（1，外汇 1000，照 TradingView）。 */
+/** 下单数量：买卖条中间的数量框（设置 orderQty）填了正数就用它，没填（0）用品种的默认数量（跟下单面板同一个）。单位是基础币。 */
 export function tradeQty(orderQty: unknown, instrument: string): string {
   const typed = typeof orderQty === 'number' ? orderQty : Number(orderQty)
-  return Number.isFinite(typed) && typed > 0 ? priceText(typed) : appDefaultQty(instrument)
+  return Number.isFinite(typed) && typed > 0 ? priceText(typed) : defaultQty(instrument)
 }
 
 export function placeMarket(
@@ -45,7 +45,7 @@ export function placeAt(
   })
 }
 
-/** 拖线松手：持仓上的保护单走 setProtection（它会按最新价检查止盈止损在不在对的一边），别的委托改价。 */
+/** 模拟持仓可能有多对子单，改单须按原单号定位。回放的持仓保护沿用 setProtection。 */
 export function moveLine(
   execution: ExecutionClient,
   scope: TradeScope,
@@ -53,7 +53,7 @@ export function moveLine(
   price: number,
 ): Promise<ExecutionResult> {
   if (line.target.kind !== 'order') return Promise.resolve({ ok: false, code: 'invalid', message: t`仓位线不能改价` })
-  if (line.protection && line.leg)
+  if (line.protection && !line.paperExit && !line.bracket && line.leg)
     return execution.setProtection(scope.accountId, scope.instrument, { [line.leg]: priceText(price) })
   return execution.amend(line.target.orderId, { [line.target.field]: priceText(price) })
 }
@@ -120,6 +120,29 @@ export function entrySideOk(entry: { side: 'buy' | 'sell'; price: number }, leg:
 export function entrySideHint(entry: { side: 'buy' | 'sell' }, leg: ExitLegName): string {
   const above = leg === 'takeProfit' ? entry.side === 'buy' : entry.side === 'sell'
   return above ? t`要高于入场价` : t`要低于入场价`
+}
+
+/** 已挂的腿拖着改价，沿用拖出时的方向校验。缺少参照价时仍由网关判断。 */
+export function legMoveHint(
+  line: TradeLineSpec,
+  price: number,
+  lines: readonly TradeLineSpec[],
+  position: { held: string; last: number | null } | null,
+): string | null {
+  const { leg, bracket } = line
+  if (!leg) return null
+  if (bracket && !line.protection) {
+    const matches = (item: TradeLineSpec) => item.entry?.orderId === bracket.entry
+    // 止损限价入场单的把手在限价线上，普通止损单只有触发线。
+    const host =
+      lines.find((item) => matches(item) && item.target.kind === 'order' && item.target.field === 'price') ??
+      lines.find(matches)
+    const entry = host?.entry
+    return entry && !entrySideOk(entry, leg, price) ? entrySideHint(entry, leg) : null
+  }
+  return line.protection && position && !legSideOk(position.held, leg, price, position.last)
+    ? sideHint(leg, position.held)
+    : null
 }
 
 /** 从委托药丸上拖出来的止盈止损（挂、改；null 撤）：经网关的 setBrackets，挂在这张入场单上。 */
