@@ -24,6 +24,9 @@ import { FocusField } from './FocusField'
 import { NextDayBody } from './NextDayBody'
 import { newsOverflow } from './news-overflow'
 import { rememberFocus } from './recent-focus'
+import { RecapPeriodsStrip } from './RecapPeriodsStrip'
+import { auctionLines, loadAuction } from './auction-context'
+import { AuctionRecapStrip } from './AuctionRecapStrip'
 // 稿件格画的是分析组件的样式（kc-an-*）。那份样式按需加载，平常由同一块看板里的 A2UI 格（AnalysisSurface）带进来；
 // 看板里只有稿件格时没人带，字号、间距全掉回浏览器默认（#2755 截图发现），所以这里自己引一次（同一份 CSS 只进一次）。
 import '../../styles/analysis.css'
@@ -100,6 +103,9 @@ export function BriefTile({
       </PanelState>
     )
   const ready = agent.connected !== null && agentReady(host)
+  // 复盘的四段条（#2977）：指数分时由哪个连接提供（没有就由四段条自己写一句缺什么）。
+  const intraday = module === 'recap' ? datasetProvider('cn.intraday', connections, choices) : null
+  const auctionProvider = module === 'recap' ? datasetProvider('cn.auction', connections, choices) : null
   const ask = (note?: string) => {
     void (async () => {
       // 新闻一天可能不止一次给的行数：先问一共几条，多出来的写进请求（取不到也照实写）。
@@ -112,8 +118,19 @@ export function BriefTile({
             new AbortController().signal,
           )
         : 0
+      // 复盘带竞价对照（#2666，TSP R08）：同格子顶上那张卡的数，连同来源与时点写进请求；取不到写原因。
+      const auction =
+        module === 'recap' && auctionProvider
+          ? auctionLines(
+              await loadAuction(
+                (dataset, params, signal) => auctionProvider.query(dataset, params, signal),
+                date,
+                new AbortController().signal,
+              ),
+            )
+          : []
       const direction = cleanFocus(focus)
-      const request = briefRequest(module, date, briefToolName(module), provided, overflow, direction)
+      const request = briefRequest(module, date, briefToolName(module), provided, overflow, direction, auction)
       const text = note
         ? `${request}
 ${note}`
@@ -165,18 +182,39 @@ ${note}`
         openTable={openTable}
       />
     ) : (
-      <BriefBody
-        key={`${readOnly ? 'day' : 'today'}:${shownDate}`}
-        module={module}
-        date={shownDate}
-        time={time}
-        ready={ready}
-        readOnly={readOnly}
-        focusField={field}
-        onAsk={ask}
-        onConnect={connectAgent}
-        openTable={openTable}
-      />
+      <>
+        {module === 'recap' && !readOnly && (
+          <>
+            <RecapPeriodsStrip
+              date={shownDate}
+              time={time}
+              query={intraday && ((dataset, params, signal) => intraday.query(dataset, params, signal))}
+              source={intraday?.source ?? null}
+              seconds={intraday?.spec.refresh.kind === 'interval' ? intraday.spec.refresh.seconds : null}
+            />
+            <AuctionRecapStrip
+              date={shownDate}
+              time={time}
+              query={auctionProvider && ((dataset, params, signal) => auctionProvider.query(dataset, params, signal))}
+              source={auctionProvider?.source ?? null}
+              seconds={auctionProvider?.spec.refresh.kind === 'interval' ? auctionProvider.spec.refresh.seconds : null}
+              onLink={(symbol) => ctx.dispatch({ type: 'symbol', symbol })}
+            />
+          </>
+        )}
+        <BriefBody
+          key={`${readOnly ? 'day' : 'today'}:${shownDate}`}
+          module={module}
+          date={shownDate}
+          time={time}
+          ready={ready}
+          readOnly={readOnly}
+          focusField={field}
+          onAsk={ask}
+          onConnect={connectAgent}
+          openTable={openTable}
+        />
+      </>
     )
   return (
     <div className="kc-an kc-an-brief">

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Local A-share news.** Market Live and Key News can now read Eastmoney headlines from a local hot-crawler dashboard. If it is down, empty or more than 30 minutes behind, Eastmoney is read directly and the tile says why.'
+time: 2026-12-25T08:32:10.0146654+08:00

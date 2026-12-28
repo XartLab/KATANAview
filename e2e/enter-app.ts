@@ -7,7 +7,7 @@ import { expect, type Page } from '@playwright/test'
 // 才停下来等回车。用例要的是工作区，所以都经这个函数：已经到了工作区就不动，停在开屏页就点「进入工作台」。
 // 要测开屏页本身的用例（e2e/gate.spec.ts）用 openGate，自己看它去了哪。
 export async function enterApp(page: Page) {
-  const enter = page.getByRole('button', { name: /进入工作台/ })
+  const enter = page.getByRole('button', { name: /进入工作台|Enter workspace/ })
   const inWorkspace = () => /#\/w\//.test(page.url())
   // 「进入工作台」只在交班清单与连接诊断里有；还在问的那一小会儿两样都没有，接着等。
   await expect

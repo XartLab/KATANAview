@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, atomic::AtomicBool};
-use std::time::Instant;
+use crate::clock::Instant;
 
 use super::fast_hash::FastMap;
 use super::state::{AlertEvent, RuntimeState};

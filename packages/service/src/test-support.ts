@@ -2,8 +2,13 @@
 // 服务测试共用的小工具：进程关闭、HTTP 请求与 WebSocket（fetch 不让随便改 Host，这里用 node:http）。
 import type { ChildProcess } from 'node:child_process'
 import { request } from 'node:http'
+import { loadAgentDatasetsGolden } from '@katanaview/market/agent-datasets-golden'
 import { createLinkCore, type LinkCore } from '@katanaview/market/wire/link'
+import type { ServedSource } from '@katanaview/market/wire/source'
 import { WebSocket } from 'ws'
+import { createManualClock } from './dev/manual-clock.ts'
+import { createScope, type SourceAdapter } from './sources.ts'
+import type { DatasetSourcesSnapshot } from './tasks/service-tools.ts'
 
 export type Reply = { status: number; headers: Record<string, string | string[] | undefined>; body: string }
 
@@ -153,3 +158,28 @@ export async function connectLink(port: number, origin: string, token: string) {
   })
   return { ws, core, received }
 }
+
+/** 数据集工具的金样例（@katanaview/market/agent-datasets-golden，决策记录 0064）。 */
+export const datasetsGolden = loadAgentDatasetsGolden()
+
+/** 金样例的数据源装进一个服务范围：每个数据源一个适配器，query 按（数据源，数据集）给表。 */
+export function goldenScope(now = datasetsGolden.now) {
+  const adapters: SourceAdapter[] = datasetsGolden.infos.map((info) => ({
+    info: () => info,
+    open: () => ({ query: datasetsGolden.query(`service:${info.id}`) }) as unknown as ServedSource,
+  }))
+  return createScope(adapters, createManualClock(now))
+}
+
+/** 页面同步过来的样子：金样例里页面那边开着的连接、选择、可信度、组件、时区、连接名。 */
+export const goldenSnapshot = (patch: Partial<DatasetSourcesSnapshot> = {}): DatasetSourcesSnapshot => ({
+  open: datasetsGolden.open,
+  gated: [],
+  choices: datasetsGolden.choices,
+  zone: datasetsGolden.zone,
+  trust: datasetsGolden.trust,
+  views: datasetsGolden.views,
+  names: datasetsGolden.names,
+  denied: [],
+  ...patch,
+})

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**See where money moved between sectors.** The new "Where money went" tool shows which sectors lost money and which gained it over any stretch of the day, and by how much. Drag the window along the day, stretch it, or replay the whole session in 12 seconds. It marks sectors that took in money without rising; click a sector to see which of its stocks are drawing money.'
+time: 2026-12-25T08:35:00.0000000+08:00

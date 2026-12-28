@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-depth-controls {
+  justify-content: space-between;
+  gap: var(--space-2);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.kc-depth-compact {
+  margin-inline: 0;
+}
+/* 保留同一画布和行情订阅，指针与键盘交给精简视图。 */
+.kc-depth-compact > .kc-depth-canvas {
+  visibility: hidden;
+}

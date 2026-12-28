@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The emergency stop stays on screen in narrow windows.** At phone widths the top bar no longer pushes *Stop all* off the right edge: the other tools shrink and scroll sideways first, and the connection status shows just its light."
+time: 2026-12-27T12:00:00Z

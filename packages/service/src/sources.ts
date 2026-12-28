@@ -35,6 +35,8 @@ export type SourceScope = {
   trading?: Trading
   /** 外部引擎的桥（#409，engines/nautilus-bridge.ts）：没配的入口没有，引擎这一族 op 回 unavailable。 */
   engine?: EngineHost
+  /** 因为测试记号没接引擎时的变量名。 */
+  engineOff?: string
   /** 一条连接建起 / 断开：测试车道用它知道现在有哪些连接要等（正式运行不用）。 */
   connected?(connection: { settled(): Promise<void>; shutdown(): void }): void
   disconnected?(connection: { settled(): Promise<void>; shutdown(): void }): void
@@ -136,8 +138,10 @@ export function createMainHub(
   adapters: readonly SourceAdapter[] | AdapterSet = [],
   trading?: TradingFactory,
   engine?: EngineHost & { close(): void; attachLedger?(target: Trading): void },
+  engineOff?: string,
 ): SourceHub {
   const main = createScope(adapters, systemClock, trading, engine)
+  if (engineOff) main.engineOff = engineOff
   // 引擎的下单意图与成交只进主范围的网关与台账（#1490）：测试车道共用同一个引擎桥，但不接单、不记账
   if (main.trading) {
     engine?.attachOrders?.(main.trading.engineOrders)

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Optimize strategy parameters from the backtest report.** Pick ranges, run up to 1,000 combinations, compare them in a table and heatmap, then put one back on the chart. Enter your fee and slippage to rank by results after costs. Ranking uses the first 70% of bars; the rest is held out for checking. (#1105)'
+time: 2026-12-26T08:45:00.0000000+08:00

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { listenHttp } from '../../../listen-http.ts'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -55,7 +56,7 @@ describe('私有 REST', () => {
 
   it('连不上（没有响应）：抛出来的不是 axios 的原始错误，里面没有请求头里的密钥', async () => {
     const closed = createServer()
-    await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve))
+    await listenHttp(closed)
     const { port } = closed.address() as AddressInfo
     await new Promise((resolve) => closed.close(resolve))
     const rest = createOkxPrivateRest({
@@ -73,7 +74,7 @@ describe('私有 REST', () => {
 
   it('响应超时同样不带密钥', async () => {
     const silent = createServer(() => {})
-    await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve))
+    await listenHttp(silent)
     const { port } = silent.address() as AddressInfo
     try {
       const rest = createOkxPrivateRest({

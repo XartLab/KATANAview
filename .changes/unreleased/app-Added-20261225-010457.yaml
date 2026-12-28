@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**See which sealed stocks are holding.** The A-share seal book now opens on a view that draws each stock''s remaining limit-up (or limit-down) order as a ribbon through the day. Drag the threshold to change what counts as thin, or drag the time axis back to see which stocks broke later. The original table is one click away.'
+time: 2026-12-25T01:04:57.5741865+08:00

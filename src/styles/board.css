@@ -67,7 +67,7 @@
   background: var(--bg-100);
   box-shadow:
     0 0 0 1px var(--line-200),
-    0 24px 64px rgba(0, 0, 0, 0.6);
+    var(--shadow-dialog);
 }
 .kc-board.is-edit .kc-board-tile {
   box-shadow:
@@ -93,7 +93,7 @@
   background: var(--bg-200);
   box-shadow:
     0 0 0 1px var(--signal-orange),
-    0 16px 40px rgba(0, 0, 0, 0.5);
+    var(--shadow-overlay);
 }
 .kc-board:not(.is-edit) .react-resizable-handle {
   display: none;
@@ -110,7 +110,7 @@
   align-items: center;
   gap: 6px;
   height: 24px;
-  padding: 0 4px 0 8px;
+  padding: 0 8px;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   white-space: nowrap;
@@ -132,8 +132,19 @@
   background: var(--signal-orange);
   vertical-align: -1px;
 }
-/* 报头：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行。 */
+/* 报头：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行；右上角只留 ⓘ（数据从哪来、没取到什么）。 */
 .kc-board:not(.is-edit) .kc-board-tile.is-masthead:not(.is-max) > .kc-board-tile-head {
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: 2;
+  width: auto;
+  height: 20px;
+  padding: 0 4px;
+  background: none;
+  box-shadow: none;
+  container: none;
+}
+.kc-board:not(.is-edit) .kc-board-tile.is-masthead:not(.is-max) > .kc-board-tile-head > :not(.kc-board-info) {
   display: none;
 }
 .kc-board-tile.is-masthead {
@@ -151,7 +162,6 @@
   letter-spacing: 0;
   font-style: normal;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 /* 格头名字前的小图标：12px、次要色，跟格号的点阵标签同一行基线。 */
 .kc-board-tile-icon {
@@ -164,6 +174,7 @@
   overflow: hidden;
   font-weight: 500;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-board-tile.is-lead .kc-board-tile-title {
   font-weight: 600;
@@ -179,7 +190,7 @@
   height: 20px;
   padding: 0 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-300);
   font: inherit;
@@ -192,27 +203,110 @@
   color: var(--ink-100);
   font-weight: 600;
 }
-/* 看板的页签条（#2194「A 股复盘」盘前 / 盘中 / 盘后）：同格头页签的写法，摆在整张看板顶上，一条细条跟台面隔一条线。 */
+/* 看板的页（#2194 盘前 / 盘中 / 盘后）：放在面板工具条里的一组按钮，选中的反白。 */
 .kc-board-pages {
   display: flex;
   flex: none;
+  border: 1px solid var(--line-200);
+}
+.kc-board-pages > button {
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 0 8px;
-  box-shadow: inset 0 -1px 0 var(--line-200);
-  font: var(--text-data) var(--font-sans);
-}
-.kc-board-pages .kc-board-tab {
-  height: 22px;
+  gap: 6px;
+  height: 24px;
   padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
 }
-/* 格头的新鲜度徽标（#2720）：靠右、在格头控件前面，一直显示（控件平时藏着，徽标不藏）。 */
-.kc-board-tile-head > .kc-fresh {
-  margin-left: auto;
+.kc-board-pages > button + button {
+  border-left: 1px solid var(--line-200);
 }
-.kc-board-tile-head > .kc-fresh + .kc-board-ctls {
-  margin-left: 0;
+.kc-board-pages > button:hover {
+  color: var(--ink-100);
+}
+.kc-board-pages > button[aria-selected='true'] {
+  background: var(--ink-100);
+  color: var(--bg-000);
+  font-weight: 600;
+}
+/* 工具条上的三个指数。 */
+.kc-board-indices {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-left: 8px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-board-indices > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.kc-board-indices svg {
+  width: 54px;
+  height: 18px;
+}
+.kc-board-indices path {
+  fill: none;
+  stroke: currentColor;
+  vector-effect: non-scaling-stroke;
+}
+.kc-board-indices path.is-zero {
+  stroke: var(--ink-400);
+  stroke-dasharray: 2 2;
+}
+.kc-board-indices b {
+  font: var(--text-num-sm) var(--font-mono);
+}
+.kc-board-indices [data-tone='up'] :is(b, svg) {
+  color: var(--pnl-up);
+}
+.kc-board-indices [data-tone='down'] :is(b, svg) {
+  color: var(--pnl-down);
+}
+/* 格子窄了格头怎么让（#2870）：原来页签条整条一起收、越界的部分直接裁掉，没选中的页签被裁成半个字（「跌」「A」），
+   再窄就轮到靠右的新鲜度徽标被格子右沿裁掉。现在按先后让：没选中的页签先收成「题材…」（各自带省略号，不裁半个字），
+   选中的页签不收（最多收到页签条那么宽，也是省略号）；徽标放不下整段字时只留那盏灯（见下面 board-head 的容器查询）。 */
+.kc-board-tile-head {
+  container: board-head / inline-size;
+}
+.kc-board-tabs > .kc-board-tab {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-board-tabs > .kc-board-tab.is-on {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+/* 格头的新鲜度徽标（#2720）：贴着右沿、在格头控件后面，一直显示（控件平时藏着，徽标不藏）。 */
+.kc-board-tile-head > [data-slot='freshness-badge'] {
+  flex: none;
+}
+/* 格头不到 270px 宽时徽标只留灯（红灯就是停更），读数与状态在悬停卡和无障碍名里，点一下照样重取。
+   270 是推导：格头里不让的几样按最宽算——左右内边 8 + 4、格号 14、一个四字页签 68、说明钮 18、整段徽标 70（「10 分钟前」「23 小时前」实测）、
+   控件最多三个钮 64、五样之间四个间隔各 6——合起来 270；再窄整段徽标就只能挤掉页签或被右沿裁掉。 */
+/* 「收盘数据」是平常状态：格头放不下几个页签时先收成一盏灯，把字让给页签名；延迟、停更仍写全，到 270px 才收。
+   440 是推导：四个四字页签 4 × 60、编号与说明钮 32、控件 64、整段徽标 70、间隔与内边 34。 */
+@container board-head (width < 440px) {
+  .kc-board-tile-head > [data-slot='freshness-badge'][data-freshness='closed'] .k-fresh-text {
+    display: none;
+  }
+}
+@container board-head (width < 270px) {
+  .kc-board-tile-head > [data-slot='freshness-badge'] {
+    gap: 0;
+  }
+  .kc-board-tile-head > [data-slot='freshness-badge'] .k-fresh-text {
+    display: none;
+  }
 }
 /* 稿件格存过往日的稿时，「历史」钮常显在格头（#3014 评审）：靠右、在别的控件前面，像新鲜度徽标。 */
 .kc-board-tile-head > .kc-board-ctl.is-pinned {
@@ -242,7 +336,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-300);
   cursor: pointer;
@@ -262,7 +356,7 @@
   width: 20px;
   height: 20px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   color: var(--ink-300);
 }
 .k-viewsw.kc-board-ctl:hover,
@@ -281,32 +375,6 @@
   /* 正文自成一层：里面的 z-index（表格的 sticky 表头是 2）只在正文里比，盖不过整格的铭牌（.kc-board-idle）。 */
   isolation: isolate;
 }
-/* 滚动条（用户 2026-11-11：要很细，基本上看不到）：4px，平时透明，指到那一块才出一条淡线。
-   Chrome 里只要写了标准的 scrollbar-width，::-webkit-scrollbar 的宽度就不生效（原型里实测 4px 变成 10px），
-   所以标准写法只留给不认 webkit 写法的浏览器。 */
-.kc-board ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-.kc-board ::-webkit-scrollbar-track {
-  background: transparent;
-}
-.kc-board ::-webkit-scrollbar-thumb {
-  border-radius: 2px;
-  background: transparent;
-}
-.kc-board :hover::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--ink-100) 16%, transparent);
-}
-@supports not selector(::-webkit-scrollbar) {
-  .kc-board * {
-    scrollbar-color: transparent transparent;
-    scrollbar-width: thin;
-  }
-  .kc-board *:hover {
-    scrollbar-color: color-mix(in srgb, var(--ink-100) 16%, transparent) transparent;
-  }
-}
 /* 组件库：靠右的一条，盖在网格上。 */
 .kc-board-library {
   position: absolute;
@@ -320,7 +388,7 @@
   background: var(--bg-100);
   box-shadow:
     -1px 0 0 var(--line-200),
-    -24px 0 48px rgba(0, 0, 0, 0.5);
+    var(--shadow-overlay);
 }
 .kc-board-library-head {
   display: flex;
@@ -374,7 +442,7 @@
   width: 100%;
   padding: 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
@@ -415,6 +483,10 @@
 .kc-board .kc-an {
   gap: var(--space-1);
   padding: 0 var(--space-1) var(--space-1);
+}
+/* 自己排版的几件（不是表格）左右再让 4px：第一个字跟格头的编号、表格的第一列对在一条线上，不贴着格边。 */
+.kc-board :is(.kc-ns, .kc-tl, .kc-so, .kc-lr, .kc-nl, .kc-rm) {
+  padding-inline: var(--space-1);
 }
 .kc-board .kc-an-stack.gap-tight,
 .kc-board .kc-an-stack.gap-normal {
@@ -529,7 +601,7 @@
 }
 /* 时间流 */
 .kc-board .kc-an-feed > li {
-  grid-template-columns: 8ch minmax(56px, 1fr) minmax(40px, auto) 8ch;
+  grid-template-columns: 8ch minmax(0, 1fr) auto 8ch;
   gap: 6px;
   height: 22px;
   padding: 0 6px;
@@ -548,12 +620,108 @@
   .kc-an-grid .kc-an-cell-center {
     display: none;
   }
+  /* 告诉 DataTable 小条不画了，量列宽时不给它留地方（#2878，DataTable.tsx 读这个变量）。 */
+  .kc-an-table-wrap {
+    --kc-an-bars: none;
+  }
   .kc-an-barlist-detail {
     display: none;
   }
 }
+/* 市场全景条（KatanaUI 的 MarketPulse）放进看板格（#2870）：同上面几样件一样按看板的紧凑画法收留白，字号不动——
+   四周 12px 与大数、分布柱两块之间的 16px 都收成 8px，下面那行数据时间上下 4px 收成 2px。1600×900 的「A 股复盘」里
+   市场宽度那一格正文 249px 高（实测），全景条连数据时间原来要 264px，收完 244px，整块落在格子里，不再被格底与来源行切掉一半。
+   五个大数一行放不下（格子窄到 300px 上下）时整项折到下一行，不再把「跌停」挤成一字一行的竖排；大数之间的空也按紧凑画法收成 8px。 */
+.kc-board .k-pulse {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+.kc-board .k-pulse-counts {
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+}
+.kc-board .kc-an-pulse-asof {
+  padding: 2px var(--space-2);
+}
+/* 全景条窄（不到 300px，跟 analysis.css 的分布柱档名折两行同一个推导）时：分布柱下面那行合计（涨 / 平 / 跌）收起，
+   它跟上面的五个大数写的是同一组家数（大数与合计都是分布各档之和，单开分析面板与放大这一格照常写）；
+   五个大数之间的空收成 4px，300px 的格子里五项排得下一行（实测五项连「家」共 243px），放不下照旧整项折行。 */
+@container (width < 300px) {
+  .kc-board .k-pulse .k-dist-totals {
+    display: none;
+  }
+  .kc-board .k-pulse-counts {
+    column-gap: var(--space-1);
+  }
+}
+/* 窄格子（不到 420px，同上面「格子窄」那一档）里全景条在第一块时，它那一块正好占格子正文的一屏（100cqh 是格子正文高，减去正文底下 4px 内边）：
+   下面的指数表从第二屏开始，格底不会正好压在表头或别的字上，首屏不出半行字（#2870）。放大这一格时不占，照常往下排。
+   一屏比全景条高还是矮，都由分布柱的柱区吸收（#2870 审查遗留）：原来柱区写死 52px，又高又窄的格子首屏下半空一大段；
+   格子矮了全景条又比一屏高，分布柱的档名落在滚动折线上被切掉。现在全景条竖排、柱区伸缩：
+   柱区是一个尺寸容器，柱满高（--k-dist-h）跟着它的高走（100cqh 减去柱顶家数那一行 16px），柱和家数标签按比例跟着变，
+   最矮 36px（家数一行 16px 加 20px 柱，再矮柱子之间分不出高低）。 */
+@container board-tile (width < 420px) {
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-stack.is-column > .kc-an-slot:first-child:has(> * > .k-pulse) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100cqh - var(--space-1));
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child > * > .k-pulse {
+    flex: 1 1 auto;
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child > * > .k-pulse > .k-pulse-main {
+    flex: none;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist {
+    flex: 1 1 auto;
+    width: auto;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist > .k-dist {
+    flex: 1 1 auto;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist .k-dist-plot {
+    /* 件把柱区高写在 style 上（MarketPulse 给 DistributionBars 的 height=52），只能 !important 盖过去；搬到 KatanaUI 后换成件自己的 fill。 */
+    height: auto !important;
+    flex: 1 1 0;
+    min-height: 36px;
+    container-type: size;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist .k-dist-col {
+    --k-dist-h: calc(100cqh - 16px);
+  }
+}
+/* 窄而矮的格子（全景条不到 300px 宽、格子正文不到 240px 高）：柱区缩到最矮，全景条还是比一屏高，先收起大数下面那行小字读数
+   （非 ST 涨停、炸板、+n；这几个数报头与连板梯队格里都有，放大这一格照常写）。240 是实测推导：210px 宽的格子里五个大数折成两行（82px），
+   全景条除了柱区要 156px，小字读数再加 20px，柱区最矮 36px，数据时间 20px，正文底下内边 4px，合起来 236px。
+   300px 以上五个大数排一行，同样的东西只要 194px，不用收。 */
+@container board-tile (width < 300px) and (height < 240px) {
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-readings {
+    display: none;
+  }
+}
+/* 格子矮（不到 220px）：仪表下面那段说明不出，分布柱再矮一点；全景条的「涨跌分布」小标题也不出（柱下面有档名，#2870）——
+   210px 宽、正文 204px（840×768 的视口）时收了小字读数全景条仍要 212px，再收这一行 18px 才进得了一屏。 */
+/* 时间流的格子更窄（不到 280px，#2878）：收起时间列，名字、类型、数值留着。280 的来由（2026-12-18 在 1600×900 的看板里量）：
+   时间与数值各 8ch（62px）、常见的四五个字的类型约 60px、名字留 4 个字（48px），加行内距、三道间距与格子边共 38px，合 270，取整到 280。
+   最长的类型「60 日大幅上涨」约 79px，这一档以上那一行名字少几个字，但不会把数值挤出格子（窄到 241px 才挤）。 */
+@container board-tile (max-width: 280px) {
+  .kc-board .kc-an-feed > li {
+    grid-template-columns: minmax(0, 1fr) auto 8ch;
+  }
+  .kc-board .kc-an-feed-time {
+    display: none;
+  }
+  .kc-board .kc-an-feed-detail {
+    grid-column: 1 / -1;
+  }
+}
 /* 格子矮（不到 220px）：仪表下面那段说明不出，分布柱再矮一点。 */
 @container board-tile (max-height: 220px) {
+  .kc-board-tile:not(.is-max, .is-masthead) .k-pulse-dist-title {
+    display: none;
+  }
   .kc-an-gauge-note {
     display: none;
   }
@@ -562,6 +730,12 @@
   }
 }
 
+/* 报头里的全景条：格子只有约 90px 高，分布柱（柱区 36px 加错开的家数行、档名两行 26px）已经占 82px，上面的小标题「涨跌分布」与下面的合计（涨 / 平 / 跌）
+   放不下，收起；合计跟左边的大数是同一组家数，放大这一格照常写。 */
+.kc-board-tile.is-masthead:not(.is-max) .k-pulse-dist-title,
+.kc-board-tile.is-masthead:not(.is-max) .k-dist-totals {
+  display: none;
+}
 /* 报头里的一排数：每项上面一行小字的名字，下面一行 16px 的数（字号档里读数那一档，是这块看板里最大的字，只给这一排用；
    档位表里 16 往上就是 28，一排九项放不下）；项之间等宽铺开，用细线隔开。 */
 /* 数不截断（#1801）：一项最窄是它自己的字那么宽，宽的时候各项等分；一排放不下就这一排左右滚动，不写「3,65…」，也不折行
@@ -622,6 +796,20 @@
   overflow: hidden;
   overflow-wrap: normal;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 一排读数停住的说明（ReasonGroup，#2874）：报头只有一行的地方几条接成一行，放得下写全文，窄了每条各自用省略号，
+   不往下排第二行把上面的数挤出报头；全文在放大这一格或单开「市场状态」时看。左右留白跟每一项一样 12px。 */
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-stale-group {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  padding: 0 12px 2px;
+  overflow: hidden;
+}
+.kc-board-tile.is-masthead:not(.is-max) .kc-an-stale-group > .kc-stale-note {
+  min-width: 0;
+  max-width: none;
 }
 /* 取不到的数写「—」，原因在这一排下面写一行、同一条只写一次（ReasonGroup）：报头只有这一行的地方，几条用「 · 」接成一行，
    放不下用省略号，悬停看全文（title），全文也在放大这一格或单开「市场状态」时看。左右留白跟每一项一样 12px。 */
@@ -691,6 +879,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-board-tile.is-empty > .kc-board-idle,
 .kc-board-tile.is-timeout > .kc-board-idle {
@@ -698,6 +887,19 @@
 }
 .kc-board-tile.is-error > .kc-board-idle {
   box-shadow: inset 2px 0 0 var(--signal-red);
+}
+.kc-board-idle progress {
+  width: min(160px, 60%);
+  height: 4px;
+  border: 0;
+  background: var(--bg-300);
+  accent-color: var(--ink-200);
+}
+.kc-board-idle progress::-webkit-progress-bar {
+  background: var(--bg-300);
+}
+.kc-board-idle progress::-webkit-progress-value {
+  background: var(--ink-200);
 }
 .kc-board-idle b {
   color: var(--ink-100);
@@ -713,16 +915,13 @@
   color: var(--ink-300);
   /* 数据集名单折成两行时两行差不多长，不把一个名字拆到下一行只剩两个字。 */
   text-wrap: balance;
-  font: var(--text-tag-md) var(--font-dot);
-  letter-spacing: 0;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-board-idle-retry {
   height: 20px;
   padding: 0 8px;
-  border: 1px solid var(--line-300, var(--ink-300));
-  border-radius: 4px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-100);
   font: inherit;
@@ -756,21 +955,6 @@
   color: var(--ink-300);
 }
 
-/* 看板报头的来源汇总：一行点阵小字，跟格底的来源行同一个写法（.kc-board-source）；格子来源跟它一样的不再重复写。 */
-.kc-board-sources {
-  flex: none;
-  overflow: hidden;
-  padding: 4px 12px;
-  color: var(--ink-300);
-  font: var(--text-tag-md) var(--font-dot);
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
-  box-shadow: inset 0 -1px 0 var(--line-100);
-}
-
 /* 看板底下的「还没接上」一行（#2271 第 1 条）：模板里写了、数据源还没接上的块收在这里，不占格子；每项点开写缺什么。 */
 .kc-board-waiting {
   display: flex;
@@ -792,7 +976,6 @@
   font: var(--text-tag-md) var(--font-dot);
   letter-spacing: 0;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 .kc-board-waiting-item {
   display: inline-flex;
@@ -847,36 +1030,19 @@
   font: var(--text-tag-md) var(--font-dot);
   letter-spacing: 0;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 .kc-board-lack-text {
   overflow: hidden;
   min-width: 0;
   color: var(--ink-200);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-board-tile.is-masthead .kc-board-lack {
   height: 100%;
   padding-block: 0;
 }
 
-/* 格底的来源行：一行点阵小字（照盈亏归因的写法）；长说明在格头的信息按钮里，不占格子的地方。 */
-.kc-board-source {
-  flex: none;
-  overflow: hidden;
-  padding: 4px 12px;
-  color: var(--ink-300);
-  font: var(--text-tag-md) var(--font-dot);
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  -webkit-font-smoothing: none;
-  font-smooth: never;
-  box-shadow: inset 0 1px 0 var(--line-100);
-}
-.kc-board-tile.is-masthead .kc-board-source {
-  display: none;
-}
 /* 长说明收进格头的信息按钮；报头里的 note 是每一项的小标签，留着，用点阵字。 */
 .kc-board-tile:not(.is-masthead) .kc-an-text.is-note {
   display: none;
@@ -904,6 +1070,7 @@
   font: var(--text-caption) var(--font-sans);
 }
 .kc-an-brief .kc-brief-focus-tag {
+  white-space: nowrap;
   overflow: hidden;
   min-width: 0;
   max-width: 100%;
@@ -1028,31 +1195,118 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   -webkit-font-smoothing: none;
-  font-smooth: never;
 }
 .kc-board-info {
-  display: inline-grid;
+  display: inline-flex;
   flex: none;
-  place-items: center;
-  width: 18px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 18px;
   height: 18px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-300);
-  cursor: help;
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
 }
 .kc-board-info:hover,
-.kc-board-info:focus-visible {
+.kc-board-info:focus-visible,
+.kc-board-info[aria-expanded='true'] {
   color: var(--ink-100);
+}
+/* 取数失败、用了备用来源、表不全：图标换成三角、带两三个字，不单靠颜色。 */
+.kc-board-info[data-trouble] {
+  color: var(--signal-amber);
+}
+.kc-board-info[data-trouble='error'] {
+  color: var(--signal-red);
 }
 .kc-board-info svg {
   width: 12px;
   height: 12px;
 }
+.kc-board-info-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 340px;
+  max-height: min(420px, 60vh);
+  padding: 8px 12px;
+  overflow: auto;
+  font: var(--text-data) var(--font-sans);
+}
+.kc-board-info-pop p {
+  margin: 0;
+  color: var(--ink-200);
+  line-height: 1.5;
+}
+.kc-board-info-pop ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-board-info-pop p + ul {
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-board-info-pop li {
+  display: flex;
+  flex-direction: column;
+}
+.kc-board-info-pop li span {
+  color: var(--ink-300);
+}
+.kc-board-info-pop li em {
+  color: var(--signal-amber);
+  font-style: normal;
+}
 
-/* 格里的表比格子宽时（用户会拖格子大小）：DataGrid 在格内横向滚动，第一列（板块、名称）用它的 fixed 固定不动，不删列、不裁（分组列表的组标题行不动）。 */
-.kc-board .k-grid-scroll::-webkit-scrollbar-thumb:horizontal {
-  background: color-mix(in srgb, var(--ink-100) 24%, transparent);
+/* 涨跌分布（#3124）：柱子吃掉格子里剩下的高，下面叠着分时时分时照自己的高。
+   柱区要一个定了的高才撑得满（DistributionBars 的 height="fill"），所以从宿主那几层一路 flex 下来。 */
+.kc-board-tile:not(.is-masthead) .kc-an-stack.is-column:has(> .kc-an-slot > * > .kc-an-buckets) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.kc-board-tile:not(.is-masthead) .kc-an-slot:has(> * > .kc-an-buckets) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 110px;
+}
+.kc-board-tile .kc-an-slot > :has(> .kc-an-buckets),
+.kc-board-tile .kc-an-slot > * > .kc-an-buckets {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-board-tile .kc-an-slot .kc-an-buckets > :last-child {
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* 矮格（1366×768 一格约 260px）：两张图都放会把柱子和时刻切掉，只留柱子；分时在旁边的页签里。 */
+@container board-tile (height < 300px) {
+  .kc-an-stack.is-column:has(> .kc-an-slot > * > .kc-an-buckets) > .kc-an-slot:not(:has(.kc-an-buckets)) {
+    display: none;
+  }
+}
+/* 同屏不重复（决策记录 0059）：报头已写了今天封住、炸着几只和封板率，别的格没拖过时把同一个数（标了 data-now 的）收起来；拖过就是另一个数，才写。报头自己没取到（没有 data-counted）时照写。 */
+.kc-board:has([data-testid='market-head'][data-counted])
+  :is(.kc-lr-say, .kc-tl-say, .kc-so-say):not([data-moved])
+  [data-now] {
+  display: none;
+}
+/* 今昨对比的总评与缺什么那两段：跟表格第一列的字对齐。 */
+.kc-board .kc-an-compare > :is(p, ul) {
+  padding-inline: 6px;
+}
+.kc-board :is(.kc-an-compare-head, .kc-an-compare-tally) {
+  column-gap: var(--space-2);
 }

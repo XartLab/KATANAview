@@ -30,8 +30,10 @@ import {
   type BatchItem,
   type BatchState,
 } from './data-health-model'
+import { CoverageSection } from './CoverageSection'
 import { HealthIssueRow } from './HealthIssueRow'
 import { showDayOnChart } from './show-on-chart'
+import { useCoverageHealth } from './use-coverage-health'
 import { useDataHealth } from './use-data-health'
 import { useHealthText } from './use-health-text'
 import { useInstrumentInfo } from './use-instrument-info'
@@ -58,6 +60,18 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
   useDisplayZone()
   const [instrument, setInstrument] = useState<string | null>(null)
   const data = useDataHealth(instrument)
+  // 覆盖与停更（#2859）跟日 K 体检同一个节拍：换品种、重新体检、批量重取完各跑一次
+  const [round, setRound] = useState(0)
+  const coverage = useCoverageHealth(instrument, round)
+  // 每日存档不依赖 K 线：仓库里还没有 K 线、存档里已经有表时，覆盖与停更照样画（#3027 评审）
+  const archived =
+    coverage.coverage?.warehouse !== undefined &&
+    coverage.coverage.warehouse !== 'none' &&
+    (coverage.coverage.tables?.items.length ?? 0) > 0
+  const rerun = () => {
+    data.rerun()
+    setRound((value) => value + 1)
+  }
   const [instruments, setInstruments] = useState<readonly string[]>([])
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
@@ -69,7 +83,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
   const idBase = useId()
   const info = useInstrumentInfo()
 
-  // 品种下拉：仓库里有的 A 股序列（读「数据集」页那一份）
+  // 品种下拉：仓库里有的 A 股序列（读「数据集」页那一份）；重新体检时也重读（体检开着时仓库里多了序列，#2859）
   useEffect(() => {
     let stopped = false
     void dataStatusClient.get().then((status) => {
@@ -79,7 +93,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     return () => {
       stopped = true
     }
-  }, [])
+  }, [round])
 
   const health = data.health
   const groups = useMemo<HealthGroup[]>(
@@ -104,12 +118,13 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     const chosen = issues.filter((issue) => selected.has(issue.id))
     if (chosen.length === 0) return
     stop.current = false
-    let items: BatchItem[] = chosen.map((issue) => ({ issue, status: { state: 'queued' } }))
-    setBatch(items)
+    // 逐条的状态写进这一份本地数组，每改一条给界面一份新副本（不重新赋值局部变量：React Compiler 的 immutability 检查）
+    const items: BatchItem[] = chosen.map((issue) => ({ issue, status: { state: 'queued' } }))
+    setBatch([...items])
     setBatchRunning(true)
     const set = (index: number, status: BatchState) => {
-      items = items.map((item, at) => (at === index ? { ...item, status } : item))
-      setBatch(items)
+      items[index] = { ...items[index], status }
+      setBatch([...items])
     }
     for (let i = 0; i < items.length; i++) {
       if (stop.current) {
@@ -121,7 +136,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     }
     setBatchRunning(false)
     setSelected(new Set())
-    data.rerun()
+    rerun()
   }
 
   if (!health)
@@ -140,7 +155,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
   if (health.warehouse === 'none')
     return (
       <div className="kc-data">
-        <PanelState title={t`没有本地仓库`} actions={<Button onClick={data.rerun}>{t`重新体检`}</Button>}>
+        <PanelState title={t`没有本地仓库`} actions={<Button onClick={rerun}>{t`重新体检`}</Button>}>
           <p>{t`本机服务没有本地仓库（没给数据目录），没有可体检的数据。`}</p>
         </PanelState>
       </div>
@@ -189,7 +204,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
       else next.delete(id)
       return next
     })
-  const show = (issue: HealthIssue) => {
+  const show = (issue: Pick<HealthIssue, 'instrument' | 'date'>) => {
     const done = showDayOnChart(ctx, issue)
     setNotice(done.ok ? null : done.message)
   }
@@ -225,7 +240,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
           </span>
         )}
         {readOnly && <span className="kc-data-muted">{t`仓库只读：别的进程持有写入锁，只能看不能重取`}</span>}
-        <Button size="sm" onClick={data.rerun} disabled={data.running || batchRunning}>
+        <Button size="sm" onClick={rerun} disabled={data.running || batchRunning}>
           {data.running ? t`正在体检…` : t`重新体检`}
         </Button>
       </div>
@@ -234,169 +249,190 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
           {notice}
         </p>
       )}
-      {health.series === 0 ? (
+      {health.series === 0 && !archived ? (
         <PanelState title={instrument ? t`这个品种没有可体检的数据` : t`仓库里还没有 A 股的日 K 或分钟 K`}>
           <p>{t`打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。`}</p>
         </PanelState>
       ) : (
         <div className="kc-health-scroll">
-          <StatStrip items={stats} label={t`体检画像`} />
-          {(batch || selected.size > 0) && (
-            <div className="kc-health-batch">
-              {batch && tally ? (
-                <>
-                  <BatchProgress
-                    title={batchRunning ? t`批量重取` : t`批量重取完了`}
-                    done={tally.done}
-                    total={tally.total}
-                    tone={
-                      batchRunning
-                        ? 'neutral'
-                        : tally.fixed === tally.total
-                          ? 'ok'
-                          : tally.fixed > 0
-                            ? 'warn'
-                            : 'danger'
-                    }
-                    progressLabel={t`批量重取的进度`}
-                    summary={t`好了 ${tally.fixed} · 源给的还是这样 ${tally.still} · 没取到 ${tally.missed} · 没取 ${tally.refused}`}
-                    actions={
-                      batchRunning ? (
-                        <Button size="sm" onClick={() => (stop.current = true)}>
-                          {t`停下`}
-                        </Button>
-                      ) : (
-                        <Button size="sm" onClick={() => setBatch(null)}>
-                          {t`收起`}
-                        </Button>
-                      )
-                    }
-                  />
-                  <ol className="kc-health-log" aria-label={t`逐项结果`}>
-                    {batch.map((item) => (
-                      <li
-                        key={item.issue.id}
-                        data-outcome={item.status.state === 'done' ? outcomeOf(item.status.reply) : item.status.state}
-                      >
-                        <span className="kc-health-instrument">{item.issue.instrument}</span>
-                        {showName && (
-                          <span className="kc-health-name" title={info(item.issue.instrument).name ?? undefined}>
-                            {info(item.issue.instrument).name ?? ''}
-                          </span>
-                        )}
-                        <span className="kc-health-date">{item.issue.date}</span>
-                        <span className="kc-data-muted">{text.kindName(item.issue.kind)}</span>
-                        <span className="kc-health-log-result">
-                          {item.status.state === 'queued'
-                            ? t`排队`
-                            : item.status.state === 'running'
-                              ? t`正在取…`
-                              : text.result(item.status.reply)}
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              ) : (
-                <div className="kc-health-select">
-                  <span>{t`已选 ${selected.size} 条`}</span>
-                  <Button size="sm" variant="primary" disabled={readOnly} onClick={() => void runBatch()}>
-                    {t`批量重取`}
-                  </Button>
-                  <Button size="sm" onClick={() => setSelected(new Set())}>
-                    {t`清除选择`}
-                  </Button>
-                  <span className="kc-data-muted">{t`逐条按原来的来源把那一天整天再取一遍；取到的是什么就存什么，不手改值`}</span>
+          {health.series === 0 ? (
+            // 没有 K 线、只有每日存档（#3027 评审）：日 K 体检这块写一行空态，下面的覆盖与停更照样列存档表
+            <p className="kc-coverage-note kc-data-muted">
+              <strong>{instrument ? t`这个品种没有可体检的数据` : t`仓库里还没有 A 股的日 K 或分钟 K`}</strong>{' '}
+              {t`打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。`}
+            </p>
+          ) : (
+            <>
+              <StatStrip items={stats} label={t`体检画像`} />
+              {(batch || selected.size > 0) && (
+                <div className="kc-health-batch">
+                  {batch && tally ? (
+                    <>
+                      <BatchProgress
+                        title={batchRunning ? t`批量重取` : t`批量重取完了`}
+                        done={tally.done}
+                        total={tally.total}
+                        tone={
+                          batchRunning
+                            ? 'neutral'
+                            : tally.fixed === tally.total
+                              ? 'ok'
+                              : tally.fixed > 0
+                                ? 'warn'
+                                : 'danger'
+                        }
+                        progressLabel={t`批量重取的进度`}
+                        summary={t`好了 ${tally.fixed} · 源给的还是这样 ${tally.still} · 没取到 ${tally.missed} · 没取 ${tally.refused}`}
+                        actions={
+                          batchRunning ? (
+                            <Button size="sm" onClick={() => (stop.current = true)}>
+                              {t`停下`}
+                            </Button>
+                          ) : (
+                            <Button size="sm" onClick={() => setBatch(null)}>
+                              {t`收起`}
+                            </Button>
+                          )
+                        }
+                      />
+                      <ol className="kc-health-log" aria-label={t`逐项结果`}>
+                        {batch.map((item) => (
+                          <li
+                            key={item.issue.id}
+                            data-outcome={
+                              item.status.state === 'done' ? outcomeOf(item.status.reply) : item.status.state
+                            }
+                          >
+                            <span className="kc-health-instrument">{item.issue.instrument}</span>
+                            {showName && (
+                              <span className="kc-health-name" title={info(item.issue.instrument).name ?? undefined}>
+                                {info(item.issue.instrument).name ?? ''}
+                              </span>
+                            )}
+                            <span className="kc-health-date">{item.issue.date}</span>
+                            <span className="kc-data-muted">{text.kindName(item.issue.kind)}</span>
+                            <span className="kc-health-log-result">
+                              {item.status.state === 'queued'
+                                ? t`排队`
+                                : item.status.state === 'running'
+                                  ? t`正在取…`
+                                  : text.result(item.status.reply)}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </>
+                  ) : (
+                    <div className="kc-health-select">
+                      <span>{t`已选 ${selected.size} 条`}</span>
+                      <Button size="sm" variant="primary" disabled={readOnly} onClick={() => void runBatch()}>
+                        {t`批量重取`}
+                      </Button>
+                      <Button size="sm" onClick={() => setSelected(new Set())}>
+                        {t`清除选择`}
+                      </Button>
+                      <span className="kc-data-muted">{t`逐条按原来的来源把那一天整天再取一遍；取到的是什么就存什么，不手改值`}</span>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
-          {problems === 0 && (
-            <div className="kc-health-pass" role="status">
-              <strong>{t`体检全过`}</strong>
-              <span>
-                {t`${profile.tradingDays} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。`}
-              </span>
-              {profile.haltedDays > 0 && (
-                <span className="kc-data-muted">{t`另有 ${profile.haltedDays} 处停牌（一个品种一天算一处），单列在下面，不算问题。`}</span>
-              )}
-            </div>
-          )}
-          {groups
-            .filter((group) => group.total > 0)
-            .map((group) => {
-              const visible = group.issues.slice(0, shown[group.kind] ?? PAGE_ROWS)
-              const selectable = group.issues.filter(canRefetch)
-              const all = selectable.length > 0 && selectable.every((issue) => selected.has(issue.id))
-              const hidden = group.total - group.issues.length
-              return (
-                <section
-                  key={group.kind}
-                  id={groupId(group.kind)}
-                  className="kc-health-group"
-                  data-kind={group.kind}
-                  data-tone={KIND_TONE[group.kind]}
-                  aria-label={text.kindName(group.kind)}
-                >
-                  <header className="kc-health-group-head">
-                    <span className="kc-health-check">
-                      {selectable.length > 0 && (
-                        <Checkbox
-                          checked={all}
-                          disabled={readOnly || batchRunning}
-                          label={t`全选「${text.kindName(group.kind)}」`}
-                          onChange={(on) =>
-                            setSelected((prev) => {
-                              const next = new Set(prev)
-                              for (const issue of selectable) {
-                                if (on) next.add(issue.id)
-                                else next.delete(issue.id)
-                              }
-                              return next
-                            })
-                          }
-                        />
-                      )}
-                    </span>
-                    <h4>{text.kindName(group.kind)}</h4>
-                    <span className="kc-data-muted">{groupDescription(group.kind)}</span>
-                  </header>
-                  <ul className="kc-health-list">
-                    {visible.map((issue) => (
-                      <HealthIssueRow
-                        key={issue.id}
-                        issue={issue}
-                        checked={selected.has(issue.id)}
-                        onCheck={(on) => check(issue.id, on)}
-                        expanded={expanded.has(issue.id)}
-                        onToggle={() => toggleExpanded(issue.id)}
-                        batch={statusOf.get(issue.id)}
-                        onShow={() => show(issue)}
-                        canSelect={!readOnly && !batchRunning}
-                        name={info(issue.instrument).name}
-                        showName={showName}
-                        precision={info(issue.instrument).precision}
-                      />
-                    ))}
-                  </ul>
-                  {(visible.length < group.issues.length || hidden > 0) && (
-                    <p className="kc-health-more kc-data-muted">
-                      {t`显示了 ${visible.length} 条，共 ${group.total} 条。`}
-                      {hidden > 0 &&
-                        t`清单最多列 ${group.issues.length} 条，另有 ${hidden} 条没有列出：重取一些再体检，会列出后面的。`}
-                      {visible.length < group.issues.length && (
-                        <Button
-                          size="sm"
-                          onClick={() => setShown((prev) => ({ ...prev, [group.kind]: visible.length + PAGE_ROWS }))}
-                        >
-                          {t`再显示 ${Math.min(PAGE_ROWS, group.issues.length - visible.length)} 条`}
-                        </Button>
-                      )}
-                    </p>
+              {problems === 0 && (
+                <div className="kc-health-pass" role="status">
+                  <strong>{t`体检全过`}</strong>
+                  <span>
+                    {t`${profile.tradingDays} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。`}
+                  </span>
+                  {profile.haltedDays > 0 && (
+                    <span className="kc-data-muted">{t`另有 ${profile.haltedDays} 处停牌（一个品种一天算一处），单列在下面，不算问题。`}</span>
                   )}
-                </section>
-              )
-            })}
+                </div>
+              )}
+              {groups
+                .filter((group) => group.total > 0)
+                .map((group) => {
+                  const visible = group.issues.slice(0, shown[group.kind] ?? PAGE_ROWS)
+                  const selectable = group.issues.filter(canRefetch)
+                  const all = selectable.length > 0 && selectable.every((issue) => selected.has(issue.id))
+                  const hidden = group.total - group.issues.length
+                  return (
+                    <section
+                      key={group.kind}
+                      id={groupId(group.kind)}
+                      className="kc-health-group"
+                      data-kind={group.kind}
+                      data-tone={KIND_TONE[group.kind]}
+                      aria-label={text.kindName(group.kind)}
+                    >
+                      <header className="kc-health-group-head">
+                        <span className="kc-health-check">
+                          {selectable.length > 0 && (
+                            <Checkbox
+                              checked={all}
+                              disabled={readOnly || batchRunning}
+                              label={t`全选「${text.kindName(group.kind)}」`}
+                              onChange={(on) =>
+                                setSelected((prev) => {
+                                  const next = new Set(prev)
+                                  for (const issue of selectable) {
+                                    if (on) next.add(issue.id)
+                                    else next.delete(issue.id)
+                                  }
+                                  return next
+                                })
+                              }
+                            />
+                          )}
+                        </span>
+                        <h4>{text.kindName(group.kind)}</h4>
+                        <span className="kc-data-muted">{groupDescription(group.kind)}</span>
+                      </header>
+                      <ul className="kc-health-list">
+                        {visible.map((issue) => (
+                          <HealthIssueRow
+                            key={issue.id}
+                            issue={issue}
+                            checked={selected.has(issue.id)}
+                            onCheck={(on) => check(issue.id, on)}
+                            expanded={expanded.has(issue.id)}
+                            onToggle={() => toggleExpanded(issue.id)}
+                            batch={statusOf.get(issue.id)}
+                            onShow={() => show(issue)}
+                            canSelect={!readOnly && !batchRunning}
+                            name={info(issue.instrument).name}
+                            showName={showName}
+                            precision={info(issue.instrument).precision}
+                          />
+                        ))}
+                      </ul>
+                      {(visible.length < group.issues.length || hidden > 0) && (
+                        <p className="kc-health-more kc-data-muted">
+                          {t`显示了 ${visible.length} 条，共 ${group.total} 条。`}
+                          {hidden > 0 &&
+                            t`清单最多列 ${group.issues.length} 条，另有 ${hidden} 条没有列出：重取一些再体检，会列出后面的。`}
+                          {visible.length < group.issues.length && (
+                            <Button
+                              size="sm"
+                              onClick={() =>
+                                setShown((prev) => ({ ...prev, [group.kind]: visible.length + PAGE_ROWS }))
+                              }
+                            >
+                              {t`再显示 ${Math.min(PAGE_ROWS, group.issues.length - visible.length)} 条`}
+                            </Button>
+                          )}
+                        </p>
+                      )}
+                    </section>
+                  )
+                })}
+            </>
+          )}
+          <CoverageSection
+            state={coverage}
+            instrument={instrument}
+            info={info}
+            onShow={show}
+            chartSymbol={ctx.instance.symbol}
+          />
         </div>
       )}
     </div>

@@ -28,14 +28,14 @@ describe('仓位簿的列（中文）', () => {
     expect(sizeText(group(3))).toBe('3 仓位')
   })
 
-  it('仓位写方向加数量：多头「多 3」涨色，空头「空 3」跌色，可卖不同时附在后面', () => {
+  it('仓位写方向加数量：多头「多 3」买色，空头「空 3」卖色，可卖不同时附在后面', () => {
     expect(sizeText(leaf('3'))).toBe('多 3')
     expect(sizeText(leaf('-3'))).toBe('空 3')
     expect(sizeText(leaf('3', '3'))).toBe('多 3')
     expect(sizeText(leaf('3', '2'))).toBe('多 3 / 2')
     expect(sizeText(leaf('0'))).toBe('0')
-    expect(sizeTone(leaf('3'))).toBe('up')
-    expect(sizeTone(leaf('-3'))).toBe('down')
+    expect(sizeTone(leaf('3'))).toBe('buy')
+    expect(sizeTone(leaf('-3'))).toBe('sell')
     expect(sizeTone(leaf('0'))).toBeUndefined()
     expect(sizeTone(group(2))).toBeUndefined()
   })
@@ -58,14 +58,15 @@ describe('仓位簿的列（中文）', () => {
         holdings: 1,
         qty: '2',
         avgPrice: '100',
-        last: '102.5',
+        last: '102',
+        mark: '102.5',
         mixedLast: false,
         legs: [],
         ...extra,
       }) as unknown as BookRow
     expect(pnlPercentText(row({}))).toBe('+2.50%')
     expect(pnlPercentText(row({ qty: '-2' }))).toBe('−2.50%')
-    expect(pnlPercentText(row({ last: null }))).toBe('—')
+    expect(pnlPercentText(row({ mark: null }))).toBe('—')
     expect(pnlPercentText(row({ holdings: 0 }))).toBe('')
     expect(positionColumnSpecs.find((column) => column.id === 'openPnlPct')?.visible).toBe(false)
   })
@@ -92,8 +93,12 @@ describe('仓位簿的列切到英文', () => {
       'In flight',
       'Avg price',
       'Last',
+      'Liquidation price',
+      'Distance to liquidation',
       'Unrealized P&L',
       'Unrealized P&L %',
+      'Margin / leverage',
+      'Margin ratio',
       'Take profit',
       'Stop loss',
       'Market value',
