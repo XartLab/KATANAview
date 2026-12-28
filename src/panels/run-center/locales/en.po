@@ -56,6 +56,14 @@ msgstr "(Events cover the whole instance)"
 msgid "（失败）"
 msgstr " (failed)"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "（现在是红涨绿跌）"
+msgstr " (now red up, green down)"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "（现在是绿涨红跌）"
+msgstr " (now green up, red down)"
+
 #. placeholder {0}: orderStatus(row.orderStatus)
 #. placeholder {1}: row.clientOrderId
 #: src/panels/run-center/strategy/trip-journey.ts
@@ -238,6 +246,13 @@ msgstr "{0}, {amount} left, {1}"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "{0}：{1}"
 msgstr "{0}: {1}"
+
+#. placeholder {0}: item.mail.host
+#. placeholder {1}: item.mail.port
+#. placeholder {2}: item.mail.to.length
+#: src/panels/run-center/Channels.tsx
+msgid "{0}:{1} → {2} 个收件人"
+msgstr "{0}:{1} → {2} recipients"
 
 #. placeholder {0}: names[dimension]
 #: src/panels/run-center/MonitorView.tsx
@@ -637,9 +652,17 @@ msgstr "{what} (drawdown {pct}%)"
 msgid "1 小时"
 msgstr "1 hour"
 
+#: src/panels/run-center/email-presets.ts
+msgid "126 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+msgstr "126 Mail: Settings → POP3/SMTP/IMAP → the authorization code generated after turning on SMTP, not your login password."
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "15 分钟"
 msgstr "15 minutes"
+
+#: src/panels/run-center/email-presets.ts
+msgid "163 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+msgstr "163 Mail: Settings → POP3/SMTP/IMAP → the authorization code generated after turning on SMTP, not your login password."
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "24 小时"
@@ -728,14 +751,46 @@ msgstr "cron expression (minute hour day month weekday)"
 msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "Discord: Edit Channel → Integrations → Webhooks → New Webhook, then copy the Webhook URL."
 
+#: src/panels/run-center/email-presets.ts
+msgid "Gmail"
+msgstr "Gmail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Gmail：Google 账号开两步验证后，在「应用专用密码」里生成的 16 位密码。"
+msgstr "Gmail: the 16-character app password generated under App passwords after turning on 2-Step Verification."
+
 #: src/panels/run-center/attention-model.ts
 msgid "K 线 {target}"
 msgstr "bars {target}"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Microsoft 365"
+msgstr "Microsoft 365"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Microsoft 365：工作账号的密码或应用密码。"
+msgstr "Microsoft 365: your work account password or an app password."
+
+#: src/panels/run-center/email-presets.ts
+msgid "Outlook.com"
+msgstr "Outlook.com"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Outlook.com：微软账号的密码或应用密码。"
+msgstr "Outlook.com: your Microsoft account password or an app password."
 
 #. placeholder {0}: milliseconds(ms)
 #: src/panels/run-center/MonitorView.tsx
 msgid "P50 {0} 毫秒"
 msgstr "P50 {0} ms"
+
+#: src/panels/run-center/email-presets.ts
+msgid "QQ 邮箱"
+msgstr "QQ Mail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。"
+msgstr "QQ Mail: Settings → Account → the authorization code generated after turning on POP3/SMTP, not your QQ password."
 
 #: src/panels/run-center/Channels.tsx
 msgid "Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。"
@@ -803,9 +858,17 @@ msgstr "Does not"
 msgid "不到 1 秒"
 msgstr "under 1 s"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不加密"
+msgstr "None"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "Not one of the allowed options"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不填就用发件邮箱"
+msgstr "Leave empty to use the sender address"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "不平仓；止损、止盈、只减仓的单，和看不准是不是在护仓位的条件单都不撤、不改数量。仓位要另外去平"
@@ -859,6 +922,10 @@ msgstr "no limit"
 #: src/panels/run-center/run-center-model.ts
 msgid "不设回撤线：这个策略亏损再大也不会因回撤而暂停。"
 msgstr "No drawdown stop: this strategy will not be paused for drawdown however much it loses."
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不需要登录（内网或本机邮件服务器）"
+msgstr "No login needed (LAN or local mail server)"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "之后"
@@ -1127,6 +1194,14 @@ msgstr "Save drawdown lines"
 msgid "保存并发测试消息"
 msgstr "Save and send test message"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "保存并发测试邮件"
+msgstr "Save and send a test email"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "保存并发送中…"
+msgstr "Saving and sending…"
+
 #: src/panels/run-center/Channels.tsx
 msgid "保存并测试中…"
 msgstr "Saving and testing…"
@@ -1150,6 +1225,10 @@ msgstr "Margin"
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "保证金上限（1 倍杠杆）"
 msgstr "Margin upper bound (1x leverage)"
+
+#: src/panels/run-center/Channels.tsx
+msgid "保险箱里读不出这个邮箱的设置，删掉重新添加"
+msgstr "Can't read this mailbox's settings from the vault; delete and add it again"
 
 #: src/panels/run-center/VolumePickInput.tsx
 msgid "候选 {total} 个"
@@ -1248,6 +1327,10 @@ msgstr "Send the bot a message in Telegram first, then press the button below."
 msgid "先解开顶栏的交易锁"
 msgstr "Unlock the trading lock in the top bar first"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "先连上再升级加密，常见端口 587；服务器不支持就不发，不退回明文。"
+msgstr "Connects in plain text, then upgrades to encryption; usually port 587. If the server can't upgrade, nothing is sent; it never falls back to plain text."
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
@@ -1331,6 +1414,10 @@ msgstr "Other reason"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "其他币种费用未折算"
 msgstr "Fees in other currencies, unconverted"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "其他邮箱"
+msgstr "Other"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "再涨 {pct}% 碰线"
@@ -1616,6 +1703,10 @@ msgstr "Enter a whole number from 1 to the number of candidates (currently {tota
 msgid "加一档"
 msgstr "Add a step"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "加密方式"
+msgstr "Encryption"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "Action"
@@ -1771,6 +1862,14 @@ msgstr "Parameters changed since the start"
 msgid "参数没核对"
 msgstr "Params not checked"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发件邮箱"
+msgstr "Sender address"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发信服务器"
+msgstr "SMTP server"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "{sent} sent"
@@ -1791,9 +1890,18 @@ msgstr "Order sent"
 msgid "发测试消息"
 msgstr "Send test message"
 
+#: src/panels/run-center/Channels.tsx
+msgid "发测试邮件"
+msgstr "Send test email"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "发给"
 msgstr "Send to"
+
+#. placeholder {0}: recipients.length
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发给 {0} 个地址"
+msgstr "Sends to {0} addresses"
 
 #. placeholder {0}: formatDateTime(bench.time)
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -1814,6 +1922,7 @@ msgstr "Quote was {age} ms old when priced"
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/DrawdownGateSettings.tsx
+#: src/panels/run-center/EmailChannelForm.tsx
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceLimits.tsx
@@ -1887,6 +1996,10 @@ msgstr "Open new positions only in the top N"
 msgid "只在成交额前 {top} 名开新仓（候选 {total} 个）"
 msgstr "Opens new positions only in the top {top} by volume ({total} candidates)"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "只存在本机保险箱，保存后这里只显示「已设置」。"
+msgstr "Stored only in this computer's vault; after saving it only shows as set."
+
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
@@ -1941,6 +2054,10 @@ msgstr "Ask the engine node to stop"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "可不填"
 msgstr "Optional"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "可以写自己，也可以写几个人"
+msgstr "Yourself, or a few people"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "可以用写工具（只进待确认，人不点不生效）"
@@ -2411,11 +2528,19 @@ msgstr "Sharpe"
 msgid "多"
 msgstr "Long"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "多个用逗号或空格分开"
+msgstr "Separate several with commas or spaces"
+
 #. placeholder {0}: sentence(conclusion.group.labels, currency)
 #. placeholder {1}: bps(conclusion.group.stats.costBps)
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "多付最多的是 {0} 的那批，平均 {1} 基点"
 msgstr "The group that overpaid most is {0}, {1} bp on average"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "多数邮箱要在设置里开 SMTP 并生成授权码，不是登录密码。"
+msgstr "Most providers need SMTP turned on and an authorization code generated in settings; it is not your login password."
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "多空抵平，一起涨跌不碰线"
@@ -2654,6 +2779,11 @@ msgstr "Saved. The engine snapshot shows the same values."
 #: src/panels/run-center/Channels.tsx
 msgid "已保存，测试消息已发出，去看看有没有收到"
 msgstr "Saved. A test message was sent; check that it arrived."
+
+#. placeholder {0}: recipients.length
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "已保存，测试邮件已发到 {0} 个收件人，去收件箱看看（也看看垃圾邮件）"
+msgstr "Saved. A test email went to {0} recipients; check the inbox (and the spam folder)"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "已停"
@@ -3361,6 +3491,10 @@ msgstr "declined after review"
 msgid "待设置"
 msgstr "Needs setup"
 
+#: src/panels/run-center/email-presets.ts
+msgid "微软的帮助页写 Outlook.com 要求 OAuth2 登录，用密码可能发不出去；发不出去就换一个邮箱。"
+msgstr "Microsoft's help page says Outlook.com requires OAuth2 sign-in, so a password may not work; if it fails, use another provider."
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期，下面是最后一次读到的。"
 msgstr "The snapshot is stale; this is the last one read."
@@ -3790,6 +3924,14 @@ msgstr "Blocking new entries"
 msgid "换手"
 msgstr "Turnover rate"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "授权码"
+msgstr "Authorization code"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "授权码和邮件都明文过网络：只给内网或本机的邮件服务器用。"
+msgstr "The code and the email cross the network in plain text: only for a mail server on your LAN or this computer."
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。"
 msgstr "The engine asks the AI whether to buy or sell only when both the API URL and the model name are filled in. Keep the key in an environment variable of the engine process: enter only the variable name here, never paste the key."
@@ -3928,6 +4070,10 @@ msgstr "Actions"
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "收不到引擎"
 msgstr "No contact with the engine"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "收件人"
+msgstr "Recipients"
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "收益 {profit}"
@@ -4140,7 +4286,7 @@ msgstr "They are mine, leave them"
 msgid "是策略的，接管"
 msgstr "The strategy's, adopt"
 
-#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/SecretInput.tsx
 msgid "显示"
 msgstr "Show"
 
@@ -4241,6 +4387,14 @@ msgstr "Service"
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务不收这个任务（{0}）"
 msgstr "The service rejected this task ({0})"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "服务器不要用户名和授权码时打开；公共邮箱都要登录。"
+msgstr "Turn on when the server takes no username or code; public providers always need a login."
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "服务没回渠道号"
+msgstr "the service returned no channel id"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务没开、错过了一次"
@@ -4351,6 +4505,10 @@ msgstr "Local simulated matching only: see an order without waiting for the defa
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "本机模拟撮合时，引擎状态目录在本机服务数据目录下："
 msgstr "Under local matching the engine state folder is inside the local service data folder:"
+
+#: src/panels/run-center/Channels.tsx
+msgid "机器人地址"
+msgstr "Bot URL"
 
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
@@ -4909,6 +5067,14 @@ msgstr "Test return"
 msgid "测试消息已发出"
 msgstr "Test message sent"
 
+#: src/panels/run-center/Channels.tsx
+msgid "测试邮件已发出，去收件箱看看"
+msgstr "Test email sent; check the inbox"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "测试邮件没发出去，没有保存："
+msgstr "The test email was not sent, nothing saved: "
+
 #: src/panels/run-center/InstancePositions.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "浮动盈亏"
@@ -4956,8 +5122,16 @@ msgid "深度"
 msgstr "Depth"
 
 #: src/panels/run-center/Channels.tsx
+msgid "添加哪一类渠道"
+msgstr "Channel type"
+
+#: src/panels/run-center/Channels.tsx
 msgid "添加渠道"
 msgstr "Add channel"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "添加邮件渠道"
+msgstr "Add email channel"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "清单来自本机台账。引擎自己挂的单、在别处下的单，以引擎和交易所为准。"
@@ -5130,6 +5304,10 @@ msgstr "Conditional order kept"
 #: src/panels/run-center/EstopReport.tsx
 msgid "留着的止损"
 msgstr "Stop kept"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "登录用户名（可选）"
+msgstr "Login username (optional)"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "盈亏"
@@ -5354,6 +5532,10 @@ msgstr "Flat"
 msgid "空仓，价格怎么走都不碰线"
 msgstr "Flat; no price move hits the line"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "端口"
+msgstr "Port"
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "笔数"
 msgstr "Trades"
@@ -5550,6 +5732,14 @@ msgstr "No matching ledger record"
 msgid "网关拒单"
 msgstr "Gateway rejected"
 
+#: src/panels/run-center/email-presets.ts
+msgid "网易 126 邮箱"
+msgstr "NetEase 126 Mail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "网易 163 邮箱"
+msgstr "NetEase 163 Mail"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
 msgstr "Took"
@@ -5557,6 +5747,14 @@ msgstr "Took"
 #: src/panels/run-center/Backtest.tsx
 msgid "胜率"
 msgstr "Win rate"
+
+#: src/panels/run-center/email-presets.ts
+msgid "腾讯企业邮"
+msgstr "Tencent Exmail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "腾讯企业邮：开了安全登录的话，用「客户端专用密码」。"
+msgstr "Tencent Exmail: with secure login on, use the client-specific password."
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "自动"
@@ -5655,6 +5853,10 @@ msgstr "Must be text"
 #: src/panels/run-center/InstanceDetail.tsx
 msgid "要留意的"
 msgstr "Needs attention"
+
+#: src/panels/run-center/email-presets.ts
+msgid "要管理员给这个邮箱开 SMTP 身份验证；微软在收回密码登录，发不出去先问管理员。"
+msgstr "An admin must turn on SMTP AUTH for this mailbox; Microsoft is retiring password sign-in, so ask your admin if it fails."
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "规则列表"
@@ -6228,6 +6430,10 @@ msgstr "Tokens this round"
 msgid "这一项还没填对"
 msgstr "This field is not valid yet"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这不像一个邮箱地址"
+msgstr "This doesn't look like an email address"
+
 #: src/panels/run-center/Channels.tsx
 msgid "这个 token 不对，回 @BotFather 再复制一次"
 msgstr "This token is not valid. Copy it again from @BotFather."
@@ -6278,6 +6484,11 @@ msgstr "This strategy has no stop loss"
 msgid "这个策略没有这项参数"
 msgstr "This strategy has no such parameter"
 
+#. placeholder {0}: badRecipients.join('、')
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这些不像邮箱地址：{0}"
+msgstr "These don't look like email addresses: {0}"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "这些仓已经不在待认领里，没有发送。"
 msgstr "These positions are no longer waiting to be claimed; nothing was sent."
@@ -6297,6 +6508,10 @@ msgstr "This result has no turnover or fee totals (older engine; update and reru
 #: src/panels/run-center/ai-params.ts
 msgid "这像是密钥本身，没有收下。这里只填环境变量名，如 AI_MODEL_KEY"
 msgstr "This looks like the key itself and was not accepted. Enter only the environment variable name, e.g. AI_MODEL_KEY"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来"
+msgstr "This computer's vault isn't available (only the desktop app can store secrets), so the code can't be saved"
 
 #: src/panels/run-center/Channels.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
@@ -6396,6 +6611,10 @@ msgstr "Process failed to start: {reason}"
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "进程重启中"
 msgstr "Process restarting"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "连上就加密，常见端口 465。"
+msgstr "Encrypted from the start; usually port 465."
 
 #: src/panels/run-center/Channels.tsx
 msgid "连不上 Telegram，稍后再试"
@@ -6523,6 +6742,32 @@ msgstr "Notification channels: not set"
 msgid "通知渠道发送失败"
 msgstr "Notification channel send failed"
 
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/task-runs-model.ts
+msgid "邮件"
+msgstr "Email"
+
+#. placeholder {0}: body.subject
+#: src/panels/run-center/task-runs-model.ts
+msgid "邮件主题：{0}"
+msgstr "Subject: {0}"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮件明文过网络：只给内网或本机的邮件服务器用。"
+msgstr "Email crosses the network in plain text: only for a mail server on your LAN or this computer."
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走"
+msgstr "Emails come in plain text and HTML; up/down colors in the HTML follow Settings › Appearance"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮箱"
+msgstr "Provider"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮箱设置里生成的授权码"
+msgstr "Code generated in your mail settings"
+
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts
 msgid "部分成交"
@@ -6596,6 +6841,14 @@ msgstr "If a run is missed"
 msgid "错过的提醒"
 msgstr "Missed alerts"
 
+#: src/panels/run-center/email-presets.ts
+msgid "阿里邮箱：邮箱密码；开了「三方客户端安全密码」的话填那个。"
+msgstr "Alibaba Mail: your mailbox password, or the third-party client password if you turned it on."
+
+#: src/panels/run-center/email-presets.ts
+msgid "阿里邮箱（企业版）"
+msgstr "Alibaba Mail (Enterprise)"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "Degraded"
@@ -6624,7 +6877,7 @@ msgstr "Limits not in place, paused"
 msgid "限额没落实，还没停下"
 msgstr "Limits not in place, not halted yet"
 
-#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/SecretInput.tsx
 msgid "隐藏"
 msgstr "Hide"
 

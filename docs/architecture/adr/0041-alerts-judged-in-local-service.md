@@ -24,6 +24,7 @@
   依赖规则 `alerts-standalone`、`alerts-no-node-builtins` 与 `scripts/execution-purity.test.ts` 守着；浏览器和服务的 Node 进程加载同一份，搬家期间两边判断的结果不会不一样。
   界面上的中文名（条件、频率、窗口、状态）与条件的写法（`describeRule`）留在应用的 `src/panels/kit/alerts/alerts.ts`。
 - **推送默认是本机桌面通知加日志**，不用配置就有；**Webhook 可选**，预设飞书、Discord、Telegram 与通用 JSON。不做邮件。
+  - **修订（2026-12-24，#3089）：** 依据 2026-12-20 用户的两条决定（[TSP 设置里有的功能都做进设置窗](../../decisions.md#2026-12-20--tsp-设置里有的功能都做进我们的设置窗2920-2929)、[推送渠道补企业微信、钉钉、Slack…](../../decisions.md#2026-12-20--推送渠道补企业微信钉钉slack飞书与钉钉加签监控规则可选渠道2921)，后一条写明「邮件（SMTP）单独一刀」），邮件改成要做：`packages/service/src/alerts/email.ts`，跟 Webhook 同一套路由，授权码只存保险箱。
 - **分票落地**（#728 的子票）：
   1. #730：只搬代码，建 `@katanaview/alerts`，写这条记录。**行为一点不变**：这一票合了以后，告警仍在前端、页面开着时判断。
   2. #731：本机服务存告警、判断告警。

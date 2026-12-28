@@ -189,7 +189,16 @@ export function draftInput(
 
 // ---- 报告推送（#2774） ----
 
-const KNOWN_PRESETS: readonly ChannelPreset[] = ['feishu', 'wecom', 'dingtalk', 'slack', 'discord', 'telegram', 'json']
+const KNOWN_PRESETS: readonly ChannelPreset[] = [
+  'feishu',
+  'wecom',
+  'dingtalk',
+  'slack',
+  'discord',
+  'telegram',
+  'json',
+  'email',
+]
 /** 服务给的预设名里认得的那几种（品牌标用）；以后新加的预设认不出是 null，标记画成通用的。 */
 export const channelPreset = (preset: string): ChannelPreset | null =>
   KNOWN_PRESETS.find((item) => item === preset) ?? null
@@ -210,6 +219,8 @@ export function presetName(preset: string): string {
       return 'Discord'
     case 'telegram':
       return 'Telegram'
+    case 'email':
+      return t`邮件`
     default:
       return preset
   }
@@ -296,6 +307,9 @@ export function previewShape(item: PushPreview): PreviewShape {
     return { kind: 'text', text: body.text }
   if (item.preset === 'telegram' && isRecord(body) && typeof body.text === 'string')
     return { kind: 'text', text: body.text }
+  // 邮件（#3089）：预览主题与纯文本那一份；HTML 版的样子一样、只是上了涨跌色，不在这里画。
+  if (item.preset === 'email' && isRecord(body) && typeof body.subject === 'string' && typeof body.text === 'string')
+    return { kind: 'text', text: `${t`邮件主题：${body.subject}`}\n\n${body.text}` }
   return { kind: 'json', json: JSON.stringify(body, null, 2) }
 }
 

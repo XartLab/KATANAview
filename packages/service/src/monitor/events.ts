@@ -26,6 +26,8 @@ export type MonitorEvent = {
   key?: string
   /** 事件来源里的编号（价格告警是触发记录的 id），投递记录用它对回触发。 */
   ref?: string
+  /** 涨还是跌（价格告警的条件方向）：推送邮件按用户的涨跌配色给这一行上色（#3089）。没有方向的事件不写。 */
+  tone?: 'up' | 'down'
   /** 状况解除的时刻（恢复了、同步上了）；null 是还在。record 级没有这一项。 */
   resolvedAt: number | null
 }

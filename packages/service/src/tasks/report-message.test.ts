@@ -77,7 +77,7 @@ describe('来源', () => {
 })
 
 describe('各渠道的金样例', () => {
-  for (const preset of ['feishu', 'wecom', 'dingtalk', 'slack', 'discord', 'telegram', 'json'] as const) {
+  for (const preset of ['feishu', 'wecom', 'dingtalk', 'slack', 'discord', 'telegram', 'json', 'email'] as const) {
     it(preset, async () => {
       const out = formatReport({ preset, chatId: '-100123' }, message())!
       expect(out.truncated).toBeNull()
@@ -89,7 +89,20 @@ describe('各渠道的金样例', () => {
     expect(out.body).toMatchObject({ test: true, title: '【测试】A 股收盘后复盘｜A 股交易日 2026-12-04' })
   })
   it('不认识的预设回 null（调用方退回通用的一句话）', () => {
-    expect(formatReport({ preset: 'email' }, message())).toBeNull()
+    expect(formatReport({ preset: 'sms' }, message())).toBeNull()
+  })
+  it('邮件（#3089）：主题是报告标题，HTML 的涨跌色跟设置的涨跌约定换（红涨绿跌下 + 号是红）', () => {
+    const body = (updown: 'intl' | 'cn') =>
+      formatReport({ preset: 'email' }, message({ markdown: '沪指 +1.2%，创业板 -0.8%' }), updown)!.body as {
+        subject: string
+        text: string
+        html: string
+      }
+    expect(body('cn').subject).toBe('A 股收盘后复盘｜A 股交易日 2026-12-04')
+    expect(body('cn').html).toContain('<span style="color:#b3281f;font-weight:600">+1.2%</span>')
+    expect(body('intl').html).toContain('<span style="color:#1e7d2c;font-weight:600">+1.2%</span>')
+    expect(body('cn').text).toContain(DISCLAIMER)
+    expect(body('cn').html).toContain(DISCLAIMER)
   })
   it('Telegram 没填 chatId 抛错', () => {
     expect(() => formatReport({ preset: 'telegram' }, message())).toThrow()

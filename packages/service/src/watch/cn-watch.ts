@@ -9,6 +9,7 @@
 // 请知悉与记录两档照旧经 @katanaview/attention 的 decide 定渠道（打断 / 角标 / 汇总 / 只记录）与原因，收件箱里写明；这两档不推手机（通知路由的约定：只有 action 推）。
 // 两个口径是占位，等 #2226：用户状态取 active（还没有前端上报）、敞口取 0（A 股没有持仓；「自选里的品种」算不算相关要前端上报自选，待 #2209 第 3 步定）。
 
+import { emailHtml, escapeHtml } from '../alerts/email-message.ts'
 import {
   createState,
   decide,
@@ -340,7 +341,14 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
         at: first.at,
         refs: [],
         targets: live.map((destination) => destination.id),
-        body: (destination) => buildTextBody(destination, text, data) as object,
+        body: (destination) =>
+          destination.preset === 'email'
+            ? {
+                subject: `[KATANA] ${text.split('\n')[0]}`,
+                text,
+                html: emailHtml(text.split('\n')[0]!, `<p>${escapeHtml(text).replaceAll('\n', '<br>')}</p>`, []),
+              }
+            : (buildTextBody(destination, text, data) as object),
       })
       .then(
         (outcomes) => {
