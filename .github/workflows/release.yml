@@ -22,7 +22,7 @@ jobs:
     # 用浏览器测试同一个镜像（runner 上已有，不用再拉）。在 Linux 上打 Windows 安装包，electron-builder 要用 wine 跑 32 位的 NSIS 安装程序
     # 生成卸载程序，所以要装 wine32（只装 64 位的会报 syswow64\ntdll.dll 找不到）。
     container:
-      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
     env:
       pnpm_config_registry: https://registry.npmmirror.com
       # 自托管 runner 出境慢（见 ci.yml）：Electron、electron-builder 的工具（NSIS、AppImage）与网页版要的 Windows 版 node 都从 npmmirror 的镜像下，apt 走清华镜像。
