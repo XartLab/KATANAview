@@ -64,34 +64,34 @@ function Doc({ doc, anchor, reveal, navigate }: { doc: string; anchor: string; r
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let live = true
-    loadHelpDoc(doc).then(
+    loadHelpDoc(doc, anchor).then(
       (text) => live && setState({ text }),
       () => live && setState({ failed: true }),
     )
     return () => {
       live = false
     }
-    // 换语言要重取：有的文档有英文版。
-  }, [doc, i18n.locale])
+    // 换语言、换章节要重取：有的文档有英文节选，节选里没有这一节就用中文全文。
+  }, [doc, anchor, i18n.locale])
   const resolve = useCallback((href: string) => resolveHelpLink(doc, href), [doc])
   const open = (address: string) => {
     const target = parseHelpAddress(address)
     if (target) navigate(target)
   }
-  const loaded = state !== null && 'text' in state
+  const text = state !== null && 'text' in state ? state.text : null
   // 定位：锚点在这篇里就滚到那个标题，找不到（或没给）停在开头。
   useLayoutEffect(() => {
     const scroller = root.current
-    if (!scroller || !loaded) return
+    if (!scroller || text === null) return
     const heading = anchor
       ? [...scroller.querySelectorAll<HTMLElement>('[data-anchor]')].find((h) => h.dataset.anchor === anchor)
       : null
     scroller.scrollTop = heading ? heading.offsetTop : 0
-  }, [loaded, anchor, reveal])
+  }, [text, anchor, reveal])
   if (state !== null && 'failed' in state) return <FailedDoc navigate={navigate} />
   return (
     <div className="kc-help-doc" ref={root}>
-      {loaded && <Markdown text={state.text} resolveLink={resolve} onOpenLink={open} />}
+      {text !== null && <Markdown text={text} resolveLink={resolve} onOpenLink={open} />}
     </div>
   )
 }

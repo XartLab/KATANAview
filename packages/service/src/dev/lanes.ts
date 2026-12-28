@@ -117,6 +117,7 @@ export function createLanes({
   adminToken,
   trading,
   engine,
+  engineOff,
   inbox,
   tasks,
   pageCalls,
@@ -128,6 +129,7 @@ export function createLanes({
   reserved?: readonly string[]
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
   engine?: EngineHost
+  engineOff?: string
   /** 收件箱：车道各有一份内存库；测试用 backfill-report 接口让「回补有结果」这件事发生一次（走的是真路径：回补报告 → 条目 → 库 → 接口）。 */
   inbox?: InboxService
   /** 无人值守任务：每条车道用自己的手动时钟调度（setTime 拨到点，任务就触发）；回补报告也触发事件任务。 */
@@ -165,6 +167,7 @@ export function createLanes({
     const fault: SimFault = { reason: null }
     const sources = createLaneSources([...reserved, ...adapters.map((adapter) => adapter.info().id)], clock)
     const scope: SourceScope = {
+      ...(engineOff ? { engineOff } : {}),
       ...createScope(
         adapterSet(
           adapters.map((adapter) =>

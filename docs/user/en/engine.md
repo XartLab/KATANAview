@@ -10,6 +10,7 @@ The engine is k-atana's Nautilus node. It runs as a separate process on this com
 | --- | --- | --- |
 | Local service not connected | The browser cannot reach the local service, which holds the monitoring and engine data | Start the local service first |
 | Local service has no external engine configured | The service was started with `KATANA_ENGINE_URL=off`, so it does not connect to an engine | Remove that environment variable (or set it to the engine bridge address) and restart the local service |
+| Local service has no external engine configured, and the hover text names an environment variable | `KATANA_ENGINE_URL` is not set and a test runner variable (`VITEST`, `TEST_WORKER_INDEX`, `NODE_TEST_CONTEXT`) is present | Remove the variable named in the hover text, or set `KATANA_ENGINE_URL` to the engine bridge address, then restart the local service |
 | Engine is not running | The service is trying to connect but nothing answers: the engine node is not started | See "How to start" below. If it fails to start, the last error lines of the process appear next to the status light |
 | Connecting to the engine | The service is connecting to the bridge and has no answer yet | Wait a few seconds. If it stays like this, treat it as "Engine is not running" |
 
