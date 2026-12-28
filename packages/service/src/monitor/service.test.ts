@@ -442,9 +442,13 @@ describe('服务端判定告警', () => {
 
 describe('邮件渠道（#3089）', () => {
   const PASSWORD = 'auth-code-SECRET'
-  async function withMail(security: 'ssl' | 'starttls' | 'none' = 'starttls', dataDir?: string) {
+  async function withMail(
+    security: 'ssl' | 'starttls' | 'none' = 'starttls',
+    dataDir?: string,
+    server: Parameters<typeof startFakeSmtp>[0] = {},
+  ) {
     const fixture = rig()
-    const smtp = await startFakeSmtp({ security, password: PASSWORD })
+    const smtp = await startFakeSmtp({ security, password: PASSWORD, ...server })
     mailServers.push(smtp)
     const logs: string[] = []
     const service = createMonitorService({
@@ -468,13 +472,19 @@ describe('邮件渠道（#3089）', () => {
       username: 'bot@example.test',
       password: PASSWORD,
     }
-    return { ...fixture, service, smtp, logs, input }
+    /** 加一个渠道（服务先发测试邮件，假收件端会收到那一封）。 */
+    const add = async (patch: Partial<typeof input> = {}) => {
+      const added = await service.destinations.addEmailDestination({ ...input, ...patch })
+      if (!('id' in added)) throw new Error(JSON.stringify(added))
+      return added
+    }
+    return { ...fixture, service, smtp, logs, input, add }
   }
 
   it('添加：视图有服务器与收发件人，授权码只回「已设置」；alerts.json 里只有名字与预设', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'katana-mail-'))
-    const { service, input } = await withMail('starttls', dir)
-    const added = service.destinations.addEmailDestination(input)
+    const { service, input, add } = await withMail('starttls', dir)
+    const added = await add()
     expect(added).toMatchObject({
       preset: 'email',
       host: `localhost:${input.port}`,
@@ -488,67 +498,120 @@ describe('邮件渠道（#3089）', () => {
   })
 
   it('测试发送：收件端收到测试邮件', async () => {
-    const { service, smtp, input } = await withMail('ssl')
-    const added = service.destinations.addEmailDestination(input)
-    const id = 'id' in added ? added.id : ''
-    expect(await service.test(id)).toEqual({ ok: true, attempts: 1 })
+    const { service, smtp, add } = await withMail('ssl')
+    const { id } = await add()
     expect((await smtp.waitFor(1)).subject).toBe('[KATANA] 测试邮件：通知渠道连通性测试')
+    expect(await service.test(id)).toEqual({ ok: true, attempts: 1 })
+    expect((await smtp.waitFor(2)).subject).toBe('[KATANA] 测试邮件：通知渠道连通性测试')
   })
 
-  it('授权码错：测试发送回认证失败的人话；原因、投递记录、事件流、日志里都没有授权码', async () => {
-    const { service, input, logs, trade, advance } = await withMail('none')
-    const added = service.destinations.addEmailDestination({ ...input, password: 'wrong-SECRET' })
-    const id = 'id' in added ? added.id : ''
-    const tested = await service.test(id)
-    expect(tested).toMatchObject({ ok: false, attempts: 1 })
-    expect(tested && !tested.ok && tested.reason).toContain('认证失败')
+  it('授权码错：回认证失败的人话，不存渠道；返回值、视图、日志里都没有授权码', async () => {
+    const { service, input, logs } = await withMail('none')
+    const added = await service.destinations.addEmailDestination({ ...input, password: 'wrong-SECRET' })
+    expect(added).toEqual({ failed: expect.stringMatching(/^认证失败/) })
+    expect(service.view().alerts.destinations).toEqual([])
+    for (const text of [JSON.stringify(added), JSON.stringify(service.view()), logs.join('\n')])
+      expect(text).not.toContain('wrong-SECRET')
+  })
+
+  it('部分收件人被拒：算没通过，不存渠道，之后的告警不会发给收下的那个人', async () => {
+    const { service, smtp, input, trade, advance } = await withMail('none')
+    const added = await service.destinations.addEmailDestination({
+      ...input,
+      to: 'reject@example.test, me@example.test',
+    })
+    expect(added).toEqual({ failed: expect.stringContaining('部分收件人被拒') })
+    expect(service.view().alerts.destinations).toEqual([])
     service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
     advance(1000)
     trade(90)
     trade(110)
     await flush(service)
-    const view = JSON.stringify(service.view())
-    expect(view).toContain('认证失败')
-    for (const text of [view, JSON.stringify(tested), logs.join('\n')]) expect(text).not.toContain('wrong-SECRET')
+    expect(smtp.received).toHaveLength(1) // 只有那封测试邮件
+  })
+
+  it('测试还没回来：渠道不在列表里、告警不走它；这时服务停了也不落盘', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'katana-mail-'))
+    const { service, input, smtp, trade, advance } = await withMail('none', dir, { delayMs: { data: 300 } })
+    const pending = service.destinations.addEmailDestination(input)
+    await smtp.waitFor(1)
+    expect(service.view().alerts.destinations).toEqual([])
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await wait(40)
+    expect(smtp.received).toHaveLength(1)
+    service.close()
+    expect(await pending).toEqual({ error: 'closed' })
+    expect(readFileSync(join(dir, 'alerts.json'), 'utf8')).toContain('"destinations":[]')
+  })
+
+  it('渠道名用发件邮箱（界面的默认）：地址打码、重名加序号，失败原因、投递记录、事件流里没有完整地址', async () => {
+    const { service, smtp, add, trade, advance } = await withMail('none')
+    const first = await add({ name: 'bot@example.test' })
+    const second = await add({ name: 'bot@example.test' })
+    expect([first.name, second.name]).toEqual(['b***@example.test', 'b***@example.test 2'])
+    smtp.rejectPrefix = 'me'
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await flush(service)
+    // 渠道视图本身带着用户自己填的收发件人；别的部分都不该有。
+    const view = service.view()
+    const rest = { ...view, alerts: { ...view.alerts, destinations: [] } }
+    expect(JSON.stringify(rest)).toContain('部分收件人被拒')
+    expect(JSON.stringify(rest)).not.toMatch(/(bot|me|you)@example/)
   })
 
   it('价格告警推到邮件：上涨方向的行用涨色，跟页面同步来的涨跌约定换', async () => {
-    const { service, smtp, input, trade, advance } = await withMail('starttls')
-    service.destinations.addEmailDestination(input)
+    const { service, smtp, add, trade, advance } = await withMail('starttls')
+    await add()
     service.setUpdown('cn')
     service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
     advance(1000)
     trade(90)
     trade(110)
     await flush(service)
-    const mail = await smtp.waitFor(1)
+    const mail = await smtp.waitFor(2)
     expect(mail.subject).toBe(`[KATANA] 提醒触发：${SYMBOL}`)
     expect(mail.text).toContain('仅供参考')
     expect(mail.html).toContain('color:#b3281f')
     expect(mail.to).toEqual(['me@example.test', 'you@example.test'])
   })
 
-  it('选了邮件的监控规则也能只发给它；保险箱用不了就不存', async () => {
-    const { service, input } = await withMail('none')
-    const added = service.destinations.addEmailDestination(input)
-    const id = 'id' in added ? added.id : ''
+  it('选了邮件的监控规则只发给它，Webhook 收不到；保险箱用不了就不存', async () => {
+    const { service, input, add, engine, smtp } = await withMail('none')
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    const { id } = await add()
+    const strategy = (errors: string[]) => ({
+      strategies: [{ ...(bridgeFrame().strategies as Record<string, unknown>[])[0], errors }],
+    })
+    engine(strategy([]))
     expect(
       service.rules.addRule({
         name: 'r',
-        target: 'engine',
+        target: 'instance:*',
         metric: 'errors',
         threshold: 1,
         tier: 'action',
         destinations: [id],
       }),
     ).toMatchObject({ destinations: [id] })
+    engine(strategy(['x']))
+    await flush(service)
+    expect((await smtp.waitFor(2)).subject).not.toContain('测试邮件')
+    // 规则之外的事件（实例报错本身）照旧发给所有渠道；这条规则的告警不进 Webhook。
+    expect(JSON.stringify(hook.received)).not.toContain('监控告警')
     const broken = createMonitorService({
       scope: rig().scope,
       inbox: createInboxStore(),
       vault: { ...createMemoryVault(), status: () => ({ state: 'unavailable' }) } as never,
     })
     services.push(broken)
-    expect(broken.destinations.addEmailDestination(input)).toEqual({ error: 'vault_unavailable' })
+    expect(await broken.destinations.addEmailDestination(input)).toEqual({ error: 'vault_unavailable' })
   })
 })
 

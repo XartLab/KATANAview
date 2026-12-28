@@ -4989,11 +4989,6 @@ msgstr "No position can hit its line"
 msgid "没有余额"
 msgstr "No balances"
 
-#. placeholder {0}: added.ok ? t`服务没回渠道号` : added.error
-#: src/panels/run-center/EmailChannelForm.tsx
-msgid "没有保存：{0}"
-msgstr "Not saved: {0}"
-
 #: src/panels/run-center/MonitorView.tsx
 msgid "没有历史序列"
 msgstr "No historical data"

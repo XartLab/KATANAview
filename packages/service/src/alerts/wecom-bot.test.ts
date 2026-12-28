@@ -7,7 +7,7 @@ import { startFakeWecomBot, type FakeWecomBot } from '../dev/fake-wecom-bot.ts'
 import { createMemoryVault } from '../dev/memory-vault.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
 import { createRouter, type Destination } from './router.ts'
-import { createAlertStore } from './store.ts'
+import { createAlertStore, MAX_DESTINATIONS } from './store.ts'
 import {
   backoffMs,
   createWecomBotLink,
@@ -373,6 +373,21 @@ describe('添加：先连草稿，测试发送没过不存', () => {
     return draft.id
   }
 
+  it('渠道名跟邮件渠道同一套：里面的邮箱打码、重名加序号；满了在发测试消息之前就拒绝', async () => {
+    const server = await fake()
+    const { store, bots } = channels(server)
+    const webhook = { url: 'https://example.test/hook', preset: 'json' as const }
+    store.addDestination({ name: 'b***@example.test', ...webhook })
+    const id = await draftWith(server, bots, 1)
+    const added = await bots.save(id, { name: 'bot@example.test', picked: ['u0'] })
+    expect(added).toMatchObject({ name: 'b***@example.test 2' })
+    for (let n = store.destinations().length; n < MAX_DESTINATIONS; n += 1)
+      store.addDestination({ name: `h${n}`, ...webhook })
+    const other = bots.connect('bot-2', 'right-secret')
+    if ('error' in other) throw new Error(other.error)
+    expect(store.prepareBot({ name: 'x', botId: 'bot-2', secret: 's' })).toEqual({ error: 'too_many' })
+  })
+
   it('等测试回执时又进来新会话：勾着的最旧会话不被挤掉，存下后提醒还发得到', async () => {
     const server = await fake()
     const { store, bots } = channels(server)
@@ -384,7 +399,7 @@ describe('添加：先连草稿，测试发送没过不存', () => {
     await until(() => bots.draft(id)!.chats.some((chat) => chat.id === 'u50'))
     server.holdSends = false
     server.release()
-    expect(await pending).toMatchObject({ ok: true })
+    expect(await pending).toMatchObject({ preset: 'wecom-bot' })
     const [row] = store.resolved()
     expect(row).toMatchObject({ preset: 'wecom-bot', picked: ['u0'] })
     expect(await bots.send(row as never, '下一条提醒')).toMatchObject({ ok: true })
@@ -412,7 +427,7 @@ describe('添加：先连草稿，测试发送没过不存', () => {
     server.sendErrcode = 93006
     server.sendErrmsg = `bad secret right-secret`
     const failed = await bots.save(id, { name: '机器人', picked: ['u0'] })
-    expect(failed).toMatchObject({ ok: false, reason: expect.stringContaining('errcode 93006') })
+    expect(failed).toEqual({ failed: expect.stringContaining('errcode 93006') })
     expect(JSON.stringify(failed)).not.toContain('right-secret')
   })
 
@@ -427,13 +442,12 @@ describe('添加：先连草稿，测试发送没过不存', () => {
 
     server.sendErrcode = 93006
     const failed = await bots.save(draft.id, { name: '机器人', picked: ['zhangsan'] })
-    expect(failed).toMatchObject({ ok: false })
-    expect('reason' in failed && failed.reason).toContain('errcode 93006')
+    expect(failed).toEqual({ failed: expect.stringContaining('errcode 93006') })
     expect(store.destinations()).toEqual([])
 
     server.sendErrcode = 0
     const saved = await bots.save(draft.id, { name: '机器人', picked: ['zhangsan'] })
-    expect(saved).toMatchObject({ ok: true })
+    expect(saved).toMatchObject({ preset: 'wecom-bot' })
     const [row] = store.destinations()
     expect(row).toMatchObject({ preset: 'wecom-bot', bot: { botId: 'bot-1', picked: ['zhangsan'] } })
     expect(JSON.stringify(row)).not.toContain('right-secret')

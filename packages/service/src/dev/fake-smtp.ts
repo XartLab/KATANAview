@@ -38,8 +38,10 @@ export async function startFakeSmtp(
     security?: 'ssl' | 'starttls' | 'none'
     user?: string
     password?: string
-    /** 收到 MAIL FROM 之前先停这么久（造超时）。 */
-    stallMs?: number
+    /** 各步回话之前先停这么久（造超时）：连上后的问候、MAIL FROM、每个 RCPT TO、收完正文。 */
+    delayMs?: { connect?: number; mailFrom?: number; rcptTo?: number; data?: number }
+    /** 这一步的头 times 次回这个状态码，之后放行（造「过一会再试」）。 */
+    fail?: { step: 'auth' | 'mailFrom' | 'rcptTo'; code: number; times: number }
     /** 回登录结果之前先停这么久（造「测试发送要一会儿」：页面在这期间会刷新渠道列表）。 */
     authDelayMs?: number
     /** 不要求登录（内网或本机的邮件服务器那样）。 */
@@ -54,6 +56,17 @@ export async function startFakeSmtp(
   const received: ReceivedMail[] = []
   const waiters: (() => void)[] = []
   const state = { rejectPrefix: 'reject' }
+  const delay = (step: 'connect' | 'mailFrom' | 'rcptTo' | 'data', run: () => void) => {
+    const ms = options.delayMs?.[step]
+    if (ms) setTimeout(run, ms)
+    else run()
+  }
+  let failures = options.fail?.times ?? 0
+  const failure = (step: 'auth' | 'mailFrom' | 'rcptTo') => {
+    if (options.fail?.step !== step || failures <= 0) return undefined
+    failures -= 1
+    return Object.assign(new Error('Temporary local error'), { responseCode: options.fail.code })
+  }
   const server = new SMTPServer({
     secure: security === 'ssl',
     key: TEST_KEY,
@@ -63,7 +76,12 @@ export async function startFakeSmtp(
     allowInsecureAuth: true,
     authOptional: options.authOptional === true,
     ...(security === 'none' ? { disabledCommands: ['STARTTLS'] } : {}),
+    onConnect(_session, callback) {
+      delay('connect', () => callback())
+    },
     onAuth(auth, _session, callback) {
+      const refused = failure('auth')
+      if (refused) return callback(refused)
       const answer = () =>
         auth.username === user && auth.password === password
           ? callback(null, { user: auth.username })
@@ -72,13 +90,14 @@ export async function startFakeSmtp(
       else answer()
     },
     onMailFrom(_address, _session, callback) {
-      if (options.stallMs) setTimeout(() => callback(), options.stallMs)
-      else callback()
+      delay('mailFrom', () => callback(failure('mailFrom')))
     },
     onRcptTo(address, _session, callback) {
-      if (address.address.startsWith(state.rejectPrefix))
-        callback(Object.assign(new Error('No such user here'), { responseCode: 550 }))
-      else callback()
+      delay('rcptTo', () => {
+        if (address.address.startsWith(state.rejectPrefix))
+          callback(Object.assign(new Error('No such user here'), { responseCode: 550 }))
+        else callback(failure('rcptTo'))
+      })
     },
     onData(stream, session, callback) {
       void simpleParser(stream).then(
@@ -93,7 +112,7 @@ export async function startFakeSmtp(
             secure: session.secure,
           })
           for (const wake of waiters.splice(0)) wake()
-          callback()
+          delay('data', () => callback())
         },
         (error: Error) => callback(error),
       )

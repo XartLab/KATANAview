@@ -45,9 +45,23 @@ import type { InboxStore } from '../inbox/store.ts'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { SourceScope } from '../sources.ts'
 import { createRouter, type Delivery, type DirectMessage, type DirectOutcome, type Router } from '../alerts/router.ts'
-import { createAlertStore, type AlertStore, type DestinationView, type HealthRule } from '../alerts/store.ts'
-import { missedText, noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
-import { sendEmail, type EmailSendOptions } from '../alerts/email.ts'
+import {
+  createAlertStore,
+  type AlertStore,
+  type DestinationView,
+  type EmailInput,
+  type HealthRule,
+  type TestedSave,
+} from '../alerts/store.ts'
+import {
+  missedText,
+  noticeText,
+  sendWebhookText,
+  type SendOptions,
+  type SendResult,
+  testFailed,
+} from '../alerts/webhook.ts'
+import { sendEmail, type EmailDestination, type EmailSendOptions } from '../alerts/email.ts'
 import { emailHtml, escapeHtml, DISCLAIMER_NOTE, type UpDown } from '../alerts/email-message.ts'
 import { createBotChannels, type BotChannels, type BotLinkOptions } from '../alerts/wecom-bots.ts'
 import type { BotState } from '../alerts/wecom-bot.ts'
@@ -117,7 +131,10 @@ export type MonitorService = {
   ack(id: string): boolean
   rules: Pick<AlertStore, 'addRule' | 'removeRule'>
   silences: Pick<AlertStore, 'addSilence' | 'removeSilence'>
-  destinations: Pick<AlertStore, 'addDestination' | 'addEmailDestination' | 'removeDestination' | 'setEnabled'>
+  destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'> & {
+    /** 先发测试邮件，发出去了才保存并启用；没发出去回 failed（原因里不带渠道名），什么都不存。 */
+    addEmailDestination(input: EmailInput): Promise<TestedSave>
+  }
   /** 页面同步过来的涨跌约定（外观设置）：推送邮件的涨跌色跟它（#3089）。 */
   setUpdown(value: UpDown): void
   /** 给一个渠道发一条测试消息；找不到渠道是 null。 */
@@ -701,6 +718,22 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   }
   stops.push(monitor.subscribe(evaluateRules))
 
+  let closed = false
+  const sendTestEmail = (destination: EmailDestination) => {
+    const subject = '[KATANA] 测试邮件：通知渠道连通性测试'
+    const lines = [
+      '这是一封测试邮件：收到它，说明 KATANAview 能经这个邮箱把告警发给你。',
+      `发信服务器 ${destination.host}:${destination.port}（${destination.security === 'ssl' ? 'SSL' : destination.security === 'starttls' ? 'STARTTLS' : '不加密'}）`,
+    ]
+    const footer = ['来源：KATANAview 本机服务（测试发送）', DISCLAIMER_NOTE]
+    const body = lines.map((line) => `<p style="margin:0 0 12px;line-height:1.6">${escapeHtml(line)}</p>`).join('\n')
+    return sendEmail(
+      destination,
+      { subject, text: [...lines, '', '—', ...footer].join('\n'), html: emailHtml(subject, body, footer) },
+      options.emailOptions,
+    )
+  }
+
   return {
     monitor,
     view: () => ({
@@ -802,7 +835,15 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     silences: { addSilence: (silence) => store.addSilence(silence), removeSilence: (id) => store.removeSilence(id) },
     destinations: {
       addDestination: (input) => store.addDestination(input),
-      addEmailDestination: (input) => store.addEmailDestination(input),
+      async addEmailDestination(input) {
+        const prepared = store.prepareEmail(input)
+        if ('error' in prepared) return prepared
+        const tested = await sendTestEmail(prepared.mail)
+        if (!tested.ok) return testFailed(tested, prepared.mail.name)
+        // 测试期间服务停了：不落盘。
+        if (closed) return { error: 'closed' }
+        return store.addEmailDestination(input)
+      },
       removeDestination: (id) => {
         const removed = store.removeDestination(id)
         bots.sync()
@@ -827,22 +868,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       const destination = store.resolve(id)
       if (!destination) return null
       if (destination.preset === 'wecom-bot') return bots.test(destination)
-      if (destination.preset === 'email') {
-        const subject = '[KATANA] 测试邮件：通知渠道连通性测试'
-        const lines = [
-          '这是一封测试邮件：收到它，说明 KATANAview 能经这个邮箱把告警发给你。',
-          `发信服务器 ${destination.host}:${destination.port}（${destination.security === 'ssl' ? 'SSL' : destination.security === 'starttls' ? 'STARTTLS' : '不加密'}）`,
-        ]
-        const footer = ['来源：KATANAview 本机服务（测试发送）', DISCLAIMER_NOTE]
-        const body = lines
-          .map((line) => `<p style="margin:0 0 12px;line-height:1.6">${escapeHtml(line)}</p>`)
-          .join('\n')
-        return sendEmail(
-          destination,
-          { subject, text: [...lines, '', '—', ...footer].join('\n'), html: emailHtml(subject, body, footer) },
-          options.emailOptions,
-        )
-      }
+      if (destination.preset === 'email') return sendTestEmail(destination)
       return sendWebhookText(
         destination,
         '[测试] KATANA 通知渠道连通性测试',
@@ -862,6 +888,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       await router.settled()
     },
     close() {
+      closed = true
       for (const stop of stops.splice(0)) stop()
       for (const subscription of watches.values()) subscription.stop()
       watches.clear()

@@ -337,7 +337,7 @@ export function createMonitorClient(
       const value: unknown = await response.json().catch(() => null)
       return isRecord(value) && isRecord(value.state) && Array.isArray(value.chats) ? (value as BotDraft) : null
     },
-    /** 先给勾的会话发测试消息，都发到了才存：回 {ok:true, destination} 或 {ok:false, reason}。 */
+    /** 先给勾的会话发测试消息，都发到了才存：回存下的渠道；没发到回 {ok:false, reason}（同邮件渠道） */
     saveWecomBot: (id: string, input: { name: string; picked: string[] }) =>
       write(`/monitor/wecom-bot/drafts/${encodeURIComponent(id)}/save`, 'POST', input),
     cancelWecomBot: (id: string) => write(`/monitor/wecom-bot/drafts/${encodeURIComponent(id)}`, 'DELETE'),

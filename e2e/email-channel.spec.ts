@@ -69,13 +69,13 @@ test('邮件渠道：保存并发测试邮件，假收件端收到，列表里�
   const row = dialog
     .getByRole('group', { name: '通知渠道' })
     .getByRole('listitem')
-    .filter({ hasText: 'bot@example.test' })
+    .filter({ hasText: 'b***@example.test' })
   await expect(row).toContainText(`127.0.0.1:${smtp.port} → 2 个收件人`)
   await expect(form).toHaveCount(0)
 })
 
 test.describe('测试发送要一会儿', () => {
-  // 回认证失败前停 2.5 秒：这期间页面刷新渠道列表时会读到刚存的渠道，表单不能因此收起、丢掉填的内容。
+  // 回认证失败前停 2.5 秒：这期间页面会刷新渠道列表，没测通的渠道不在里面，表单也不能收起、丢掉填的内容。
   test.use({ authDelayMs: 2500 })
   test('邮件渠道：授权码错，写认证失败的人话，不留渠道、表单不清空', async ({ page, smtp }) => {
     const { dialog, form } = await openMailForm(page, smtp, 'wrong-code')

@@ -13,7 +13,7 @@
 //   POST   /monitor/destinations/<id>/test                    发一条测试消息（邮件渠道发一封测试邮件），回 {ok, reason?}
 //   POST   /monitor/wecom-bot/connect        {botId, secret} 企业微信智能机器人：先连一条草稿（不存）→ {id}；同一个 BotID 已有渠道 409 bot_exists（#3104）
 //   GET    /monitor/wecom-bot/drafts/<id>    草稿的连接状态与记下的会话 → {state, chats}；DELETE 关掉草稿
-//   POST   /monitor/wecom-bot/drafts/<id>/save {name, picked} 先给勾的会话发测试消息，都发到了才存 → {ok:true, destination} 或 {ok:false, reason}
+//   POST   /monitor/wecom-bot/drafts/<id>/save {name, picked} 先给勾的会话发测试消息，都发到了才存 → 渠道；没发到 {ok:false, reason}（同邮件） 或 {ok:false, reason}
 //   POST   /monitor/destinations/<id>/chats  {picked}          智能机器人渠道勾哪几个会话收提醒
 //   POST   /monitor/destinations/<id>/reconnect                 智能机器人渠道重新连接（被挤下线、凭证不对之后）
 //   POST   /monitor/updown                   {updown: 'intl'|'cn'} 页面同步外观里的涨跌约定，推送邮件的涨跌色跟它
@@ -23,6 +23,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MAIN_PRINCIPAL, type Principal } from '../access.ts'
 import { BodyError, readJson } from '../credential-admin.ts'
 import type { MonitorService } from './service.ts'
+import type { TestedSave } from '../alerts/store.ts'
 
 export const MONITOR_PATH = '/monitor'
 const MAX_BODY = 8 * 1024
@@ -65,10 +66,20 @@ export async function routeMonitor(
   const parts = pathname.slice(MONITOR_PATH.length).split('/').filter(Boolean)
   const added = (result: object | { error: string }) =>
     'error' in result
-      ? reply(result.error === 'too_many' ? 409 : result.error === 'vault_unavailable' ? 503 : 400, {
-          error: result.error,
-        })
+      ? reply(
+          result.error === 'not_found'
+            ? 404
+            : result.error === 'too_many' || result.error === 'bot_exists'
+              ? 409
+              : result.error === 'vault_unavailable'
+                ? 503
+                : 400,
+          { error: result.error },
+        )
       : reply(200, result)
+  /** 「先发测试、发出去才存」的渠道（邮件、智能机器人）同一种回答：没发出去是 200 {ok:false, reason}。 */
+  const saved = (result: TestedSave) =>
+    'failed' in result ? reply(200, { ok: false, reason: result.failed }) : added(result)
   try {
     if (parts.length === 0)
       return method === 'GET' ? reply(200, service.view()) : reply(405, { error: 'method_not_allowed' })
@@ -150,9 +161,7 @@ export async function routeMonitor(
         if (!isRecord(body) || typeof body.botId !== 'string' || typeof body.secret !== 'string')
           return reply(400, { error: 'invalid' })
         const result = service.wecomBot.connect(body.botId, body.secret)
-        return 'error' in result
-          ? reply(result.error === 'bot_exists' ? 409 : 400, { error: result.error })
-          : reply(200, result)
+        return added(result)
       }
       const draft = parts[2]
       if (id === 'drafts' && draft && parts.length === 3 && method === 'GET') {
@@ -170,19 +179,7 @@ export async function routeMonitor(
           !body.picked.every((item) => typeof item === 'string')
         )
           return reply(400, { error: 'invalid' })
-        const result = await service.wecomBot.save(draft, { name: body.name, picked: body.picked as string[] })
-        if ('error' in result)
-          return reply(
-            result.error === 'not_found'
-              ? 404
-              : result.error === 'too_many' || result.error === 'bot_exists'
-                ? 409
-                : result.error === 'vault_unavailable'
-                  ? 503
-                  : 400,
-            { error: result.error },
-          )
-        return reply(200, result)
+        return saved(await service.wecomBot.save(draft, { name: body.name, picked: body.picked as string[] }))
       }
       return reply(404, { error: 'not_found' })
     }
@@ -216,18 +213,17 @@ export async function routeMonitor(
           )
         )
           return reply(400, { error: 'invalid' })
-        return added(
-          service.destinations.addEmailDestination({
-            name: body.name,
-            host: body.host,
-            port: body.port,
-            security: body.security as never,
-            from: body.from,
-            to: body.to as string | string[],
-            ...(text(body.username) ? { username: text(body.username) } : {}),
-            ...(text(body.password) ? { password: text(body.password) } : {}),
-          }),
-        )
+        const result = await service.destinations.addEmailDestination({
+          name: body.name,
+          host: body.host,
+          port: body.port,
+          security: body.security as never,
+          from: body.from,
+          to: body.to as string | string[],
+          ...(text(body.username) ? { username: text(body.username) } : {}),
+          ...(text(body.password) ? { password: text(body.password) } : {}),
+        })
+        return saved(result)
       }
       if (method === 'POST' && parts.length === 2 && parts[1] === 'telegram-chats') {
         const body = await readJson(request, 1024)

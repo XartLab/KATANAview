@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-/* oxlint-disable katana-i18n/no-cjk-literal -- 失败原因这一版只有中文（同 webhook.ts 的说明） */
 // 智能机器人渠道的长连接们（#3104）：一个渠道一条长连接（一个机器人只能连一处），加上「添加中」的草稿连接。
 // 添加的流程（设计见 #3104 第 4、5 条）：填 BotID 与 Secret → 先连上（草稿，不存）→ 用户在企业微信里给机器人发话或拉进群，会话出现 →
 // 勾会话 → 保存前先给勾的会话发测试消息，发不出去不存、草稿留着改；发出去了才存，草稿那条连接直接转成渠道的连接（不断开重连，免得自己挤自己）。
 // 草稿没人看就关：设置页每秒问一次草稿的状态（前端 MONITOR_POLL_MS），DRAFT_IDLE_MS 内一次都没问，当表单已经关了。
 
-import type { AlertStore, DestinationView } from './store.ts'
+import type { AlertStore, TestedSave } from './store.ts'
 import { testMarkdown } from './wecom-bot-message.ts'
 import {
   createWecomBotLink,
@@ -18,7 +17,7 @@ import {
   type WecomBotDestination,
   type WecomBotLink,
 } from './wecom-bot.ts'
-import type { SendResult } from './webhook.ts'
+import { testFailed, type SendResult } from './webhook.ts'
 
 /** 草稿多久没人问就关：设置页每秒问一次，60 次没问到算表单关了（推导，起步值）。 */
 export const DRAFT_IDLE_MS = 60_000
@@ -46,10 +45,7 @@ export type BotChannels = {
   connect(botId: string, secret: string): { id: string } | { error: string }
   draft(id: string): DraftView | null
   /** 保存草稿：先给勾的会话发测试消息，都发到了才存。 */
-  save(
-    id: string,
-    input: { name: string; picked: readonly string[] },
-  ): Promise<{ ok: true; destination: DestinationView } | { ok: false; reason: string } | { error: string }>
+  save(id: string, input: { name: string; picked: readonly string[] }): Promise<TestedSave>
   cancel(id: string): boolean
   close(): void
 }
@@ -57,7 +53,7 @@ export type BotChannels = {
 type Draft = { link: WecomBotLink; botId: string; secret: string; idle: ReturnType<typeof setTimeout> }
 
 export function createBotChannels(options: {
-  store: Pick<AlertStore, 'resolved' | 'addBotDestination' | 'setBotChats' | 'botIds' | 'destinations'>
+  store: Pick<AlertStore, 'resolved' | 'prepareBot' | 'addBotDestination' | 'setBotChats' | 'botIds' | 'destinations'>
   link?: BotLinkOptions
   now: () => number
   /** 渠道断了要人处理（凭证不对、被挤下线）：告诉事件流。 */
@@ -170,24 +166,16 @@ export function createBotChannels(options: {
       const picked = [...new Set(input.picked)]
       const known = new Set(draft.link.chats().map((chat) => chat.id))
       if (picked.length === 0 || picked.some((chat) => !known.has(chat))) return { error: 'invalid' }
-      const name = input.name.trim()
+      const prepared = store.prepareBot({ name: input.name, botId: draft.botId, secret: draft.secret })
+      if ('error' in prepared) return prepared
+      const { name } = prepared.bot
       // 等回执期间还会进来新会话：这次勾的先护住，免得会话表满了把它们挤掉。
       draft.link.watch({ keep: () => picked })
       const tested = await sendWith(draft.link, { name, picked }, testMarkdown(name))
       // 等回执期间草稿没了（取消、改了凭证重新连、服务要停）：什么都不存。
       if (drafts.get(id) !== draft) return { error: 'not_found' }
-      if (!tested.ok) {
-        // 原因带着渠道名前缀（同 webhook.ts）；这里就在这个表单里，去掉前缀。
-        const reason = tested.reason.startsWith(`${name}：`) ? tested.reason.slice(name.length + 1) : tested.reason
-        return { ok: false, reason }
-      }
-      const added = store.addBotDestination({
-        name,
-        botId: draft.botId,
-        secret: draft.secret,
-        chats: draft.link.chats(),
-        picked,
-      })
+      if (!tested.ok) return testFailed(tested, name)
+      const added = store.addBotDestination({ ...prepared.bot, chats: draft.link.chats(), picked })
       if ('error' in added) return added
       // 草稿那条连接转成渠道的连接：不断开重连（重连会自己挤自己，还要再等一轮订阅）。
       clearTimeout(draft.idle)
@@ -197,7 +185,7 @@ export function createBotChannels(options: {
         draft.link.watch(handlersFor(bot))
         links.set(bot.id, draft.link)
       } else draft.link.close()
-      return { ok: true, destination: added }
+      return added
     },
     cancel: (id) => dropDraft(id),
     close() {

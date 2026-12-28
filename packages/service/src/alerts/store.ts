@@ -19,6 +19,8 @@ import { checkDestination, type WebhookPreset } from './webhook.ts'
 import {
   checkEmailDestination,
   EMAIL_SECURITIES,
+  loginOf,
+  maskAddresses,
   parseRecipients,
   type EmailDestination,
   type EmailSecurity,
@@ -222,6 +224,9 @@ function decodeMeta(value: unknown): DestinationMeta | null {
   }
 }
 
+/** 「先发测试、发出去才存」的回答：存下的渠道；没过检查的 error；测试没发出去的 failed（原因里不带渠道名）。 */
+export type TestedSave = DestinationView | { error: string } | { failed: string }
+
 export type AlertStore = {
   prices(): AlertBook
   setPrices(book: AlertBook): void
@@ -241,10 +246,16 @@ export type AlertStore = {
     chatId?: string
     secret?: string
   }): DestinationView | { error: string }
+  /** 邮件渠道保存前的全部检查，不写任何东西：服务端拿结果先发测试邮件，发出去了才 addEmailDestination。 */
+  prepareEmail(input: EmailInput): { mail: EmailDestination } | { error: string }
   /** 添加邮件渠道（#3089）：连接与收发件人、授权码整份进保险箱。 */
   addEmailDestination(input: EmailInput): DestinationView | { error: string }
   /** 添加智能机器人渠道（#3104）：BotID 与 Secret 进保险箱，会话与勾选进 alerts.json。同一个 BotID 只能有一个渠道（一个机器人只能连一处）。 */
   addBotDestination(input: BotInput): DestinationView | { error: string }
+  /** 智能机器人渠道保存前的检查与定名，不写任何东西（同 prepareEmail）：发测试消息之前先过它。 */
+  prepareBot(
+    input: Pick<BotInput, 'name' | 'botId' | 'secret'>,
+  ): { bot: Pick<BotInput, 'name' | 'botId' | 'secret'> } | { error: string }
   /** 智能机器人渠道勾哪几个会话收提醒；只能勾记下的会话。 */
   setBotPicked(id: string, picked: readonly string[]): boolean | { error: string }
   /** 长连接记下了新会话（或时刻更新）：落盘。 */
@@ -336,8 +347,9 @@ export function createAlertStore(options: {
       security: mail.security as EmailSecurity,
       from: typeof mail.from === 'string' ? mail.from : '',
       to: Array.isArray(mail.to) ? mail.to.filter((item): item is string => typeof item === 'string') : [],
-      ...(typeof mail.username === 'string' && mail.username !== '' ? { username: mail.username } : {}),
-      ...(typeof mail.password === 'string' && mail.password !== '' ? { password: mail.password } : {}),
+      ...(isRecord(mail.login) && typeof mail.login.username === 'string' && typeof mail.login.password === 'string'
+        ? { login: { username: mail.login.username, password: mail.login.password } }
+        : {}),
     }
     return checkEmailDestination(value) === null ? value : null
   }
@@ -374,8 +386,8 @@ export function createAlertStore(options: {
         security: mail.security,
         from: mail.from,
         to: [...mail.to],
-        ...(mail.username ? { username: mail.username } : {}),
-        passwordSet: mail.password !== undefined,
+        ...(mail.login ? { username: mail.login.username } : {}),
+        passwordSet: mail.login !== undefined,
       },
     }
   }
@@ -413,6 +425,44 @@ export function createAlertStore(options: {
     } catch {
       return null
     }
+  }
+
+  /** 渠道名会进失败原因、投递记录和事件流：里面的邮箱地址打码（界面默认拿发件邮箱当名字），重名的加序号。 */
+  const channelName = (input: string) => {
+    const base = maskAddresses(input.trim()).slice(0, 56)
+    const taken = new Set(metas.map((meta) => meta.name))
+    let name = base
+    for (let n = 2; taken.has(name); n += 1) name = `${base} ${n}`
+    return name
+  }
+  const prepareBot: AlertStore['prepareBot'] = (input) => {
+    if (metas.length >= MAX_DESTINATIONS) return { error: 'too_many' }
+    const botId = input.botId.trim()
+    const secret = input.secret.trim()
+    if (!input.name.trim() || !BOT_ID.test(botId) || secret === '') return { error: 'invalid' }
+    if (metas.some((meta) => botOf(meta)?.botId === botId)) return { error: 'bot_exists' }
+    if (vault.status().state !== 'ready') return { error: 'vault_unavailable' }
+    return { bot: { name: channelName(input.name), botId, secret } }
+  }
+  const prepareEmail = (input: EmailInput): { mail: EmailDestination } | { error: string } => {
+    if (metas.length >= MAX_DESTINATIONS) return { error: 'too_many' }
+    const credentials = loginOf(input.username?.trim() || undefined, input.password || undefined)
+    if ('error' in credentials) return credentials
+    const mail: EmailDestination = {
+      name: channelName(input.name),
+      preset: 'email',
+      host: input.host.trim(),
+      port: input.port,
+      security: input.security,
+      from: input.from.trim(),
+      to: parseRecipients(input.to),
+      ...credentials,
+    }
+    if (!EMAIL_SECURITIES.includes(mail.security)) return { error: 'invalid' }
+    const problem = checkEmailDestination(mail)
+    if (problem) return { error: problem }
+    if (vault.status().state !== 'ready') return { error: 'vault_unavailable' }
+    return { mail }
   }
 
   return {
@@ -471,29 +521,13 @@ export function createAlertStore(options: {
       save()
     },
     addEmailDestination(input) {
-      if (metas.length >= MAX_DESTINATIONS) return { error: 'too_many' }
-      const username = input.username?.trim() || undefined
-      const password = input.password || undefined
-      const mail: EmailDestination = {
-        name: input.name.trim(),
-        preset: 'email',
-        host: input.host.trim(),
-        port: input.port,
-        security: input.security,
-        from: input.from.trim(),
-        to: parseRecipients(input.to),
-        ...(username ? { username } : {}),
-        ...(password ? { password } : {}),
-      }
-      if (!EMAIL_SECURITIES.includes(mail.security)) return { error: 'invalid' }
-      const problem = checkEmailDestination(mail)
-      if (problem) return { error: problem }
-      if (vault.status().state !== 'ready') return { error: 'vault_unavailable' }
+      const prepared = prepareEmail(input)
+      if ('error' in prepared) return prepared
       const id = newDestinationId()
       if (metas.some((meta) => meta.id === id)) return { error: 'exists' }
-      const meta = decodeMeta({ id, name: mail.name, preset: 'email', enabled: true })
+      const meta = decodeMeta({ id, name: prepared.mail.name, preset: 'email', enabled: true })
       if (!meta) return { error: 'invalid' }
-      const { name: _name, preset: _preset, ...connection } = mail
+      const { name: _name, preset: _preset, ...connection } = prepared.mail
       try {
         vault.write(vaultName(id), { email: connection })
       } catch {
@@ -506,17 +540,14 @@ export function createAlertStore(options: {
       return viewOf(meta)
     },
     addBotDestination(input) {
-      if (metas.length >= MAX_DESTINATIONS) return { error: 'too_many' }
-      const botId = input.botId.trim()
-      const secret = input.secret.trim()
-      if (!input.name.trim() || !BOT_ID.test(botId) || secret === '') return { error: 'invalid' }
-      if (metas.some((meta) => botOf(meta)?.botId === botId)) return { error: 'bot_exists' }
-      if (vault.status().state !== 'ready') return { error: 'vault_unavailable' }
+      const prepared = prepareBot(input)
+      if ('error' in prepared) return prepared
+      const { name, botId, secret } = prepared.bot
       const id = newDestinationId()
       if (metas.some((meta) => meta.id === id)) return { error: 'exists' }
       const bot = botMeta(input.chats, input.picked)
       if (input.picked.some((item) => !bot.chats.some((chat) => chat.id === item))) return { error: 'invalid' }
-      const meta = decodeMeta({ id, name: input.name, preset: 'wecom-bot', enabled: true, bot })
+      const meta = decodeMeta({ id, name, preset: 'wecom-bot', enabled: true, bot })
       if (!meta) return { error: 'invalid' }
       try {
         vault.write(vaultName(id), { bot: { botId, secret } })
@@ -548,6 +579,8 @@ export function createAlertStore(options: {
       save()
     },
     botIds: () => metas.flatMap((meta) => botOf(meta)?.botId ?? []),
+    prepareEmail,
+    prepareBot,
     addDestination(input) {
       if (metas.length >= MAX_DESTINATIONS) return { error: 'too_many' }
       // 邮件渠道走 addEmailDestination、智能机器人走 addBotDestination：这里只收 Webhook 的预设。

@@ -16,8 +16,9 @@ const service = {
   act: () => ({ ok: true }),
   setUpdown: (value: unknown) => calls.push({ updown: value }),
   destinations: {
-    addEmailDestination: (input: unknown) => {
+    addEmailDestination: async (input: { name: string }) => {
       calls.push(input)
+      if (input.name === 'fails') return { failed: '认证失败' }
       return { id: 'd00000001', name: 'mail', preset: 'email', enabled: true, host: 'smtp.qq.com:465', signed: false }
     },
   },
@@ -66,6 +67,8 @@ describe('邮件渠道与涨跌约定（#3089）', () => {
     }
     expect((await post(base, '/monitor/destinations/email', input)).status).toBe(200)
     expect(calls[0]).toEqual(input)
+    const failed = await post(base, '/monitor/destinations/email', { ...input, name: 'fails' })
+    expect([failed.status, await failed.json()]).toEqual([200, { ok: false, reason: '认证失败' }])
     expect((await post(base, '/monitor/destinations/email', { ...input, port: '465' })).status).toBe(400)
     expect((await post(base, '/monitor/destinations/email', { ...input, to: [1] })).status).toBe(400)
   })

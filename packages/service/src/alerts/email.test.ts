@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { startFakeSmtp, TEST_CERT, type FakeSmtp } from '../dev/fake-smtp.ts'
 import {
   checkEmailDestination,
+  loginOf,
   maskAddress,
+  maskAddresses,
   parseRecipients,
   sendEmail,
   type EmailDestination,
@@ -40,8 +42,7 @@ const destination = (
   security,
   from: 'bot@example.test',
   to: ['me@example.test', 'you@example.test'],
-  username: 'bot@example.test',
-  password: PASSWORD,
+  login: { username: 'bot@example.test', password: PASSWORD },
   ...patch,
 })
 
@@ -77,7 +78,11 @@ describe('三种加密都能发到', () => {
 describe('失败原因是人话，只重试该重试的', () => {
   it('授权码不对：认证失败，只试一次', async () => {
     const server = await smtp({ security: 'ssl' })
-    const result = await sendEmail(destination(server.port, 'ssl', { password: 'wrong-code' }), message, fast)
+    const result = await sendEmail(
+      destination(server.port, 'ssl', { login: { username: 'bot@example.test', password: 'wrong-code' } }),
+      message,
+      fast,
+    )
     expect(result).toMatchObject({ ok: false, attempts: 1 })
     expect(!result.ok && result.reason).toMatch(/^我的邮箱：认证失败：用户名或授权码不对/)
     expect(JSON.stringify(result)).not.toContain('wrong-code')
@@ -85,11 +90,7 @@ describe('失败原因是人话，只重试该重试的', () => {
 
   it('服务器要登录而没填用户名：说要先登录', async () => {
     const server = await smtp({ security: 'none' })
-    const result = await sendEmail(
-      destination(server.port, 'none', { username: undefined, password: undefined }),
-      message,
-      fast,
-    )
+    const result = await sendEmail(destination(server.port, 'none', { login: undefined }), message, fast)
     expect(!result.ok && result.reason).toContain('服务器要求先登录')
   })
 
@@ -155,7 +156,7 @@ describe('失败原因是人话，只重试该重试的', () => {
   })
 
   it('超时：每次在限时内放弃，重试 2 次后说超时', async () => {
-    const server = await smtp({ security: 'none', stallMs: 2000 })
+    const server = await smtp({ security: 'none', delayMs: { mailFrom: 2000 } })
     const started = Date.now()
     const result = await sendEmail(destination(server.port, 'none'), message, { ...fast, timeoutMs: 300 })
     expect(result).toMatchObject({ ok: false, attempts: 3 })
@@ -182,9 +183,64 @@ describe('失败原因是人话，只重试该重试的', () => {
   it('原因里不带授权码', async () => {
     const results = []
     const server = await smtp({ security: 'ssl' })
-    results.push(await sendEmail(destination(server.port, 'ssl', { password: 'p@ss-SECRET' }), message, fast))
-    results.push(await sendEmail(destination(await freePort(), 'none', { password: 'p@ss-SECRET' }), message, fast))
+    results.push(
+      await sendEmail(
+        destination(server.port, 'ssl', { login: { username: 'bot@example.test', password: 'p@ss-SECRET' } }),
+        message,
+        fast,
+      ),
+    )
+    results.push(
+      await sendEmail(
+        destination(await freePort(), 'none', { login: { username: 'bot@example.test', password: 'p@ss-SECRET' } }),
+        message,
+        fast,
+      ),
+    )
     for (const result of results) expect(JSON.stringify(result)).not.toContain('p@ss-SECRET')
+  })
+})
+
+describe('超时就掐掉这次连接：不会迟到投递，也不会发两遍', () => {
+  // 每一步都没超过 350 毫秒，加起来超了（#3093 评审：原来三次尝试的信最后全到了）。
+  for (const security of ['ssl', 'starttls', 'none'] as const)
+    it(`${security}：总时间超限时，收件端一封都收不到`, async () => {
+      const server = await smtp({ security, delayMs: { connect: 150, mailFrom: 150, rcptTo: 150 } })
+      const result = await sendEmail(destination(server.port, security), message, { ...fast, timeoutMs: 350 })
+      expect(result).toMatchObject({ ok: false, attempts: 3 })
+      await new Promise((resolve) => setTimeout(resolve, 900))
+      expect(server.received).toEqual([])
+    })
+
+  it('正文已经交出去、确认迟迟不来：不重发，说清可能发出去了', async () => {
+    const server = await smtp({ security: 'none', delayMs: { data: 1000 } })
+    const result = await sendEmail(destination(server.port, 'none'), message, { ...fast, timeoutMs: 300 })
+    expect(result).toMatchObject({ ok: false, attempts: 1 })
+    expect(!result.ok && result.reason).toContain('可能发出去了')
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    expect(server.received).toHaveLength(1)
+  })
+})
+
+describe('临时失败（4xx）要重试', () => {
+  for (const step of ['auth', 'mailFrom', 'rcptTo'] as const)
+    it(`${step} 第一次回临时错误：第二次发成`, async () => {
+      const code = step === 'auth' ? 454 : 451
+      const server = await smtp({ security: 'none', fail: { step, code, times: 1 } })
+      const to = ['me@example.test']
+      const result = await sendEmail(destination(server.port, 'none', { to }), message, fast)
+      expect(result).toEqual({ ok: true, attempts: 2 })
+      expect(server.received).toHaveLength(1)
+    })
+
+  it('一直是临时错误：试满 3 次，说暂时不收，不说地址不对', async () => {
+    const server = await smtp({ security: 'none', fail: { step: 'mailFrom', code: 451, times: 9 } })
+    const result = await sendEmail(destination(server.port, 'none'), message, fast)
+    expect(result).toMatchObject({
+      ok: false,
+      attempts: 3,
+      reason: '我的邮箱：邮件服务器暂时不收（SMTP 451），过一会再试',
+    })
   })
 })
 
@@ -202,6 +258,8 @@ describe('收件人与检查', () => {
   it('打码只留首字母与域名', () => {
     expect(maskAddress('someone@qq.com')).toBe('s***@qq.com')
     expect(maskAddress('nope')).toBe('***')
+    expect(maskAddresses('告警 someone@qq.com 2')).toBe('告警 s***@qq.com 2')
+    expect(maskAddresses(maskAddresses('someone@qq.com'))).toBe('s***@qq.com')
   })
 
   it('保存前挡住明显填错的', () => {
@@ -212,8 +270,14 @@ describe('收件人与检查', () => {
     expect(checkEmailDestination({ ...ok, to: [] })).toContain('至少填一个收件人')
     expect(checkEmailDestination({ ...ok, to: ['a@x.cn', 'not-an-address'] })).toBe('收件人地址不对：not-an-address')
     expect(checkEmailDestination({ ...ok, from: 'bot' })).toBe('发件人地址不对')
-    expect(checkEmailDestination({ ...ok, password: undefined })).toContain('填了用户名就要填授权码')
-    expect(checkEmailDestination({ ...ok, username: undefined, password: undefined })).toBeNull()
+    expect(checkEmailDestination({ ...ok, login: { username: 'bot@example.test', password: '' } })).toContain(
+      '两样都填',
+    )
+    expect(checkEmailDestination({ ...ok, login: undefined })).toBeNull()
+    expect(loginOf('a', 'b')).toEqual({ login: { username: 'a', password: 'b' } })
+    expect(loginOf(undefined, undefined)).toEqual({})
+    expect(loginOf('a', undefined)).toMatchObject({ error: expect.stringContaining('填了用户名就要填授权码') })
+    expect(loginOf(undefined, 'b')).toMatchObject({ error: expect.stringContaining('登录用户名') })
   })
 })
 

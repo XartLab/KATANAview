@@ -18,12 +18,10 @@ import { SecretInput } from './SecretInput'
 type Phase = 'idle' | 'connecting' | 'draft'
 
 export function WecomBotForm({
-  takenNames,
   onStart,
   onSaved,
   onCancel,
 }: {
-  takenNames: readonly string[]
   /** 开始连接：外面把表单钉住（保存后列表会刷新成「有渠道」，不能因此收起表单）。 */
   onStart?: () => void
   onSaved: (note: string) => void
@@ -120,14 +118,12 @@ export function WecomBotForm({
     if (!draftId) return
     setBusy(true)
     setFailure(null)
-    const base = `${t`智能机器人`} ${botId.trim().slice(0, 40)}`
-    const taken = new Set(takenNames)
-    let name = base
-    for (let n = 2; taken.has(name); n += 1) name = `${base} ${n}`
+    // 重名加序号在服务里做（同邮件渠道）。
+    const name = `${t`智能机器人`} ${botId.trim().slice(0, 40)}`
     const result = await monitorClient.saveWecomBot(draftId, { name, picked })
     setBusy(false)
-    const value = result.ok ? (result.value as { ok?: boolean; reason?: string }) : null
-    if (!value?.ok) {
+    const value = result.ok ? (result.value as { id?: string; reason?: string }) : null
+    if (!value?.id) {
       setFailure(
         value
           ? String(value.reason ?? '')
