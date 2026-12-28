@@ -42,6 +42,17 @@ afterEach(() => setDisplayZone('local'))
 const textOf = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
   renderToStaticMarkup(node).replaceAll('<!-- -->', '')
 
+// KatanaUI 0.8.0 的 quant/distribution-bars.tsx（2026-12-22 读取）给档位加了 title、data-edge 等属性。
+// 按档位核对同一根柱的颜色、高度、可见家数和柱体，不依赖属性紧邻或读屏用的隐藏文本。
+function expectDistributionBin(html: string, key: number, tone: string, fill: number, count: string) {
+  const bin = html.match(new RegExp(`<div [^>]*data-key="${key}"[^>]*>[^]*?</div>`))?.[0]
+  expect(bin).toContain('data-slot="distribution-bin"')
+  expect(bin).toContain(`data-tone="${tone}"`)
+  expect(bin).toContain(`style="--fill:${fill}"`)
+  expect(bin).toContain(`<span class="k-dist-count">${count}</span>`)
+  expect(bin).toContain('<i class="k-dist-fill"></i>')
+}
+
 describe('分析组件的画法', () => {
   it('读数：百分比按正负上色，没有值写「—」', () => {
     const down = renderToStaticMarkup(<ReadoutCard label="24h" value={formatValue(-0.031, 'percent')} />)
@@ -407,9 +418,9 @@ describe('分析组件的画法', () => {
     const html = textOf(<DistributionChart label="Breadth" buckets={buckets} summary={summary} asOf="15:00" />)
     // 柱区默认 96px、柱顶那一行占 16px，柱最高 80px（--k-dist-h）；柱高写成占它的比例（--fill）：最多的一档是 1，一半的是 0.5。
     expect(html).toContain('height:96px;--k-dist-h:80px')
-    expect(html).toContain('data-tone="up" style="--fill:1"><span class="k-dist-count">20</span>')
-    expect(html).toContain('data-tone="down" style="--fill:0.5"><span class="k-dist-count">10</span>')
-    expect(html).toContain('data-tone="up" style="--fill:0"><span class="k-dist-count">—</span>')
+    expectDistributionBin(html, 2, 'up', 1, '20')
+    expectDistributionBin(html, 0, 'down', 0.5, '10')
+    expectDistributionBin(html, 4, 'up', 0, '—')
     expect(html).toContain('<span data-tone="down">Down <b>10</b></span>')
     expect(html).toContain('<span data-tone="muted">Flat <b>5</b></span>')
     expect(html).toContain('<span data-tone="up">Up <b>24</b></span>')
@@ -460,7 +471,7 @@ describe('分析组件的画法', () => {
         ]}
       />,
     )
-    expect(html).toContain('data-tone="down" style="--fill:0"><span class="k-dist-count">—</span>')
+    expectDistributionBin(html, 0, 'down', 0, '—')
     expect(html).not.toContain('-3')
     expect(html).toContain('<span data-tone="down">Down <b>0</b></span>')
     expect(html).toContain('<span data-tone="up">Up <b>8</b></span>')

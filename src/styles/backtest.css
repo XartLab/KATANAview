@@ -5,36 +5,267 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-height: 0;
   padding: 8px 12px;
   overflow: auto;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
-  container-type: inline-size;
+  container-type: size;
 }
 .kc-backtest-bar {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
+.kc-backtest-span {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+}
 .kc-backtest-title {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 12em;
+  min-width: min(10em, 100%);
   overflow: hidden;
   color: var(--ink-100);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.kc-backtest-summary {
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-200);
+}
+.kc-backtest .kc-eq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: none;
+  gap: 0 var(--space-4);
+}
+.kc-backtest .kc-eq-legend {
+  gap: var(--space-1) var(--space-3);
+  padding: 0;
+}
+.kc-backtest .kc-eq-key-line {
+  height: 2px;
+  border: 0;
+}
+.kc-backtest .kc-eq-readout,
+.kc-backtest-ranges .kc-backtest-summary {
+  margin-left: auto;
+}
+.kc-backtest-ranges [aria-pressed='true'].k-btn {
+  outline: 1px solid var(--focus-ring);
+}
+/* 概览条的手柄随容器等高。指标表留在下方滚动，不能让它挤扁手柄。 */
+.kc-backtest > .k-brush-strip {
+  flex: none;
+}
+/* 页头（照 TradingView 策略报告的排法）：第一行策略名、短标签、区间、操作；第二行页签和关键指标；
+   第三行成本拨杆；然后是权益与回撤图。研究模板默认面板高度（1600×900 下约 330px）里，这几样加图一屏放得下。 */
+.kc-backtest-head {
+  gap: var(--space-1) var(--space-2);
+}
+.kc-backtest-head > .kc-backtest-span,
+.kc-backtest-head > .kc-backtest-span > .kc-backtest-bar:first-child {
+  display: contents;
+}
+/* 区间下面的提示、自己选日期的那一行：另起一行放在最后，不把操作按钮挤到第二行。 */
+.kc-backtest-head > .kc-backtest-span > :not(:first-child) {
+  flex-basis: 100%;
+  order: 2;
+}
+.kc-backtest-head > .kc-backtest-actions {
+  order: 1;
+}
+.kc-backtest-head .kc-backtest-title {
+  flex: 0 1 auto;
+}
+/* 区间那句话窄了就折行，不被面板边缘截掉。 */
+.kc-backtest-head .kc-backtest-summary {
+  flex: 1 1 12em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-backtest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+/* 短标签：方角、细边，不做圆角卡片。要紧的（不能启动、样本太少）用警告色。 */
+.kc-backtest-tag {
+  height: 22px;
+  padding: 0 var(--space-2);
+  background: none;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  color: var(--ink-200);
+  cursor: pointer;
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+}
+.kc-backtest-tag[data-tone='warn'] {
+  border-color: var(--k-status-warn-foreground);
+  color: var(--k-status-warn-foreground);
+  font-weight: 600;
+}
+.kc-backtest-tag[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--ink-100) 12%, transparent);
+}
+.kc-backtest-tag:focus-visible,
+.kc-backtest-stat-button:focus-visible {
+  outline: 1px solid var(--focus-ring);
+}
+.kc-backtest-fold {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+  border-bottom: var(--hairline);
+}
+.kc-backtest-fold[hidden] {
+  display: none;
+}
+.kc-backtest-fold:empty {
+  display: none;
+}
+/* 关键指标：标签小、数字大，一行。 */
+.kc-backtest-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.kc-backtest-stats > * {
+  flex: none;
+}
+.kc-backtest-stats i {
+  margin-right: var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-backtest-stats b {
+  color: var(--ink-100);
+  font-size: var(--text-title-size);
+  font-weight: 600;
+}
+.kc-backtest-stats small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-backtest-stat-button {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.kc-backtest-stat-button[aria-pressed='true'] {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-backtest-stat-button:disabled {
+  cursor: default;
+}
+/* 选中一段回撤：图在左、期间持仓的交易在右，图一直看得见；窄了叠到下面。 */
+.kc-backtest-split {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.kc-backtest-split > .kc-eq {
+  flex: 1 1 min(560px, 100%);
+  min-width: 0;
+}
+.kc-backtest-ddtrades {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+@container (min-width: 900px) {
+  .kc-backtest-ddtrades {
+    flex: 0 0 min(440px, 42%);
+    min-height: 0;
+    overflow: auto;
+    contain: size;
+  }
+}
+/* 图吃掉页头以外的高度：两行页头 + 页签指标行 + 成本一行 + 图例 + 间隙约 190px；窄窗页头折行再多留。 */
+.kc-backtest .kc-eq > svg {
+  height: clamp(132px, calc(100cqh - 158px), 360px);
+}
+/* 选了一段回撤：图变窄，图例和前高谷底那行多占一行，图矮一点，仍一屏放下。 */
+.kc-backtest-split[data-drawdown='on'] .kc-eq > svg {
+  height: clamp(110px, calc(100cqh - 184px), 360px);
+}
+/* 面板矮：概览条让位，拖选已经能在图上框一段。 */
+@container (max-height: 520px) {
+  .kc-backtest > .k-brush-strip {
+    display: none;
+  }
+}
+@container (max-width: 1000px) {
+  .kc-backtest .kc-eq > svg {
+    height: clamp(132px, calc(100cqh - 200px), 360px);
+  }
+}
+@container (max-width: 640px) {
+  .kc-backtest .kc-eq > svg {
+    height: clamp(132px, calc(100cqh - 280px), 360px);
+  }
+}
+.kc-backtest-bar > .k-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.kc-backtest-hours {
+  flex: none;
+}
+/* 同一小时共享列宽，大额盈亏撑开本列。仅矩阵横滚，星期和图例留在视口内。 */
+.kc-backtest-hours [role='grid'] {
+  display: grid;
+  grid-template-columns: max-content repeat(24, minmax(max-content, 1fr));
+  overflow-x: auto;
+  scroll-padding-inline-start: 5em;
+}
+.kc-backtest-hours [role='row'] {
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+.kc-backtest-hours [role='gridcell'] {
+  min-width: max-content;
+  padding-inline: var(--space-1);
+}
+.kc-backtest-hours [role='row'] > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--k-container-primary-background);
+}
 .kc-backtest-kpi {
   display: grid;
+  flex: none;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 .kc-backtest-kpi > span {
   display: flex;
   min-width: 0;
+}
+.kc-backtest-kpi > span > * {
+  flex: 1;
 }
 .kc-backtest-error {
   margin: 0;
@@ -51,6 +282,24 @@
   margin: 0;
   color: var(--ink-300);
 }
+.kc-backtest-launch {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  color: var(--ink-300);
+  list-style: none;
+}
+.kc-backtest-launch > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.kc-bt-before {
+  display: grid;
+  gap: var(--space-1);
+}
 .kc-backtest-opt {
   display: inline-flex;
   align-items: center;
@@ -64,4 +313,115 @@
 }
 .kc-backtest-basis p {
   margin: 0;
+}
+/* 参数优化（#1105）：一行一个参数，窄窗里整块横滚，不挤扁数字框。 */
+.kc-opt {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.kc-opt-ranges {
+  display: grid;
+  grid-template-columns: max-content repeat(4, max-content) minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  overflow-x: auto;
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-opt-range {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  color: var(--ink-200);
+}
+.kc-opt-chosen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-opt-warnings {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--k-status-warn-foreground);
+}
+/* 夏普只留按权益算的一份（概览页）：KatanaUI 的平仓报告按平仓另算一遍，两个数会对不上，这里不显示。 */
+.kc-backtest .k-sr-kpi[data-metric='sharpe'],
+.kc-backtest .k-sr-top [role='tab'][id$='-ratios'] {
+  display: none;
+}
+/* 几份回测并排（换一段再验、存下来比）：三条线各一个颜色，表头和曲线用同一个。 */
+.kc-backtest .kc-bt-curves {
+  display: block;
+}
+.kc-backtest .kc-bt-curves > svg {
+  height: 150px;
+}
+.kc-bt-curves b {
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+path.kc-bt-line-1 {
+  stroke: var(--series-1);
+}
+path.kc-bt-line-2 {
+  stroke: var(--series-2);
+}
+path.kc-bt-line-3 {
+  stroke: var(--series-3);
+}
+.kc-eq-key-line.kc-bt-line-2 {
+  background: var(--series-2);
+}
+.kc-eq-key-line.kc-bt-line-3 {
+  background: var(--series-3);
+}
+.kc-bt-leverage {
+  white-space: nowrap;
+}
+.kc-bt-leverage[data-borrowed='true'] {
+  color: var(--k-status-warn-foreground);
+}
+.kc-bt-verdict {
+  margin: 0;
+  color: var(--ink-100);
+}
+.kc-bt-verdict:not([data-verdict='held']) {
+  color: var(--k-status-warn-foreground);
+}
+.kc-bt-kept-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 26px;
+}
+.kc-bt-kept-row > .k-ck {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.kc-bt-sides {
+  display: grid;
+  gap: 0 var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bt-sides > [role='row'] {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  padding: var(--space-1) 0;
+  border-bottom: var(--hairline);
+}
+.kc-bt-sides [role='columnheader'] {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bt-sides [role='rowheader'] {
+  color: var(--ink-300);
+}
+.kc-bt-sides [data-differs='true'] > * {
+  color: var(--k-status-warn-foreground);
 }

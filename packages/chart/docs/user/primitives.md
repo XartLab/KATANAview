@@ -26,6 +26,7 @@ detach()
 | `draw(scope)` | 在窗格里画。 |
 | `axisLabels(scope)` | 价格轴上的标签 `{ price, text, title?, background, color? }`，跟别的标签一起让位。 |
 | `autoscale(from, to)` | 要求自动缩放把 `{ low, high }` 包进来；`from` / `to` 是可见的整根序号。 |
+| `autoscaleMargins(bars, from, to)` | 返回窗格最高价、最低价外需要的最小 CSS 像素 `{ above, below }`，不需要时返回 `null`。取同一窗格各层的最大值，倒置时跟着价格方向翻转。不改用户的边距设置。 |
 | `hitTest(x, y)` | 命中时返回 `{ id, cursor?, drag? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格。给了 `drag: { move(x, y), end(), cancel() }` 就能拖：按住挪过 3px 后引擎不再平移图表，把窗格内的指针位置交给 `move`，松手调 `end`，Esc 调 `cancel`。 |
 | `animating(now)` | 还在动就返回 true，引擎续下一帧（顶层的只续上层画布）。 |
 | `attached(host)` / `detached()` | 挂上时拿到 `host.requestUpdate()`，状态变了用它请求重画。 |
@@ -48,6 +49,8 @@ detach()
 
 ## 价格线
 
+同层命中可以用 `part` 区分横线和按钮。按钮标为 `part: 'button'`，后挂的 `part: 'line'` 横线穿过按钮时，单击仍落在按钮上。其他区域按原叠放顺序命中。
+
 价格线是现成的可画层：
 
 ```ts
@@ -67,6 +70,8 @@ const stop = alert.subscribeDrag(({ phase, price }) => { if (phase === 'end') sa
 ```
 
 `phase` 是 `start`（开始挪）、`move`（每一步）、`end`（松手，新价）、`cancel`（放回原处，原来的价）。
+
+委托线上设置 `tag: true`、`tagStyle: 'pill'`、`closable: true` 后，默认悬停显示撤单按钮。加上 `alwaysShowClose: true` 可以常驻显示 ×，单击命中 `${id}:close`。拖动中及确认、撤销按钮占位时会隐藏它。
 
 ### 标签条与往外拖
 

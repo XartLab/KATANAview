@@ -2,6 +2,7 @@
 //! for `math.round_to_mintick`.
 
 use crate::pine::runtime::value::RuntimeValue;
+use crate::pine::PriceTick;
 
 fn unary(name: &str) -> Option<fn(f64) -> f64> {
     Some(match name {
@@ -90,7 +91,7 @@ pub fn call(name: &str, values: &[RuntimeValue], mintick: f64) -> RuntimeValue {
         }),
         "math.round_to_mintick" => match first.number() {
             Some(x) if x.is_finite() && mintick > 0.0 => {
-                RuntimeValue::Float(round_half_away(x / mintick) * mintick)
+                RuntimeValue::Float(PriceTick::new(mintick).snap(x))
             }
             _ => RuntimeValue::Na,
         },

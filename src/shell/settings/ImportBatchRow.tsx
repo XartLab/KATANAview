@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { formatMonthDayMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { batchCounts, type ImportBatch } from '../../workspace/backup/import-batches'
 import { categoryName } from './backup-texts'
@@ -10,6 +11,7 @@ import { categoryName } from './backup-texts'
 
 export function ImportBatchRow({ batch, busy, onRevert }: { batch: ImportBatch; busy: boolean; onRevert: () => void }) {
   const { t } = useLingui()
+  const zone = useDisplayZone()
   const [confirming, setConfirming] = useState(false)
   const reverted = batch.revertedAt !== null
   const counts = batchCounts(batch)
@@ -22,7 +24,7 @@ export function ImportBatchRow({ batch, busy, onRevert }: { batch: ImportBatch; 
     <li className="kc-bk-row" data-reverted={reverted || undefined}>
       <span className="kc-bk-row-label">
         <span title={batch.file}>
-          {formatMonthDayMinute(batch.at)} · {batch.file}
+          {formatMonthDayMinute(batch.at, zone)} · {batch.file}
         </span>
         <small>{[what, state].filter(Boolean).join(' · ')}</small>
       </span>

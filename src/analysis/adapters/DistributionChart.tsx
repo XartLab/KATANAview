@@ -5,6 +5,7 @@ import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import type { BadgeTone } from '../table-rows'
 import { binLabel } from './bin-label'
+import { useInBoardCell } from './board-cell'
 import { countOf } from './SegmentGauge'
 
 export type Bucket = { label: string; count: number | null; tone: BadgeTone }
@@ -46,6 +47,8 @@ export function DistributionChart({
   reason?: string | Problem | null
 }) {
   const { t } = useLingui()
+  // 看板的格子里柱子撑满剩下的高（board.css），单开分析面板时照件的默认高。
+  const fill = useInBoardCell()
   const counts = buckets.map((bucket) => countOf(bucket.count))
   // 一档有家数才画柱；都是 0 或取不到时给 DistributionBars 空的一列，它写 empty（原因或「—」）。
   const counted = counts.some((count) => count !== null && count > 0)
@@ -66,6 +69,7 @@ export function DistributionChart({
           tone: DIST_TONE[bucket.tone],
         }))}
         totals={totalsOf(summary)}
+        height={fill ? 'fill' : undefined}
         empty={reason ? <ReasonText reason={reason} /> : '—'}
       />
     </figure>

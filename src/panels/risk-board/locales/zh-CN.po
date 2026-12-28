@@ -99,6 +99,14 @@ msgstr "限额"
 msgid "限额 {0}"
 msgstr "限额 {0}"
 
+#: src/panels/risk-board/RiskCellBox.tsx
+msgid "限额 100%"
+msgstr "限额 100%"
+
+#: src/panels/risk-board/RiskCellBox.tsx
+msgid "预警 80%"
+msgstr "预警 80%"
+
 #: src/panels/risk-board/RiskBoardBody.tsx
 msgid "风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。"
 msgstr "风控设置读不出来：不会悄悄当作没有限额。到「表格 › 风险管理」里重置。"

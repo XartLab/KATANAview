@@ -26,6 +26,8 @@ export type SpecIn = {
   tickSize: string
   contractSize: string
   allowShort: boolean
+  /** 现货：持仓量小于它就卖不掉了（数量步长），分笔时算平完（trips.ts）；不给是不认零头。 */
+  dustBelow?: string
 }
 
 /** net：净头寸，一条腿；long / short：对冲账户的两条腿，各自只做一个方向。 */

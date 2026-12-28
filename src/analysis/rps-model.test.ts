@@ -218,6 +218,29 @@ describe('悬停卡', () => {
     expect(intradayShape(minutes, daily, 240, 40, '2026-11-20')).toMatchObject({ line: '', date: null })
   })
 
+  it('往日没有 1 分钟线：日 K 照给，分时是空的；下次只补分时；日 K 没取到才算失败', async () => {
+    const asked: string[] = []
+    const lost = new Set(['M1'])
+    const source = {
+      id: 'no-minutes',
+      feed: () => ({
+        getBars: async ({ interval }: { interval: string }) => {
+          asked.push(interval)
+          if (lost.has(interval)) throw new Error('上游只给最近几天的')
+          return [{ time: Date.parse('2026-12-08T00:00:00+08:00'), open: 1, high: 1, low: 1, close: 1, volume: 1 }]
+        },
+      }),
+    } as unknown as Parameters<typeof loadCardBars>[0]
+    const got = await loadCardBars(source, '600000.XSHG', '2026-12-08')
+    expect(got.daily).toHaveLength(1)
+    expect(got.minutes).toEqual([])
+    lost.clear()
+    expect((await loadCardBars(source, '600000.XSHG', '2026-12-08')).minutes).toHaveLength(1)
+    expect(asked).toEqual(['D', 'M1', 'M1'])
+    lost.add('D')
+    await expect(loadCardBars(source, '600001.XSHG', '2026-12-08')).rejects.toThrow()
+  })
+
   it('分时横轴是 240 分钟：午休不占位置，集合竞价不画；基准是那天之前最后一根日 K 的收盘', () => {
     const at = (clock: string) => Date.parse(`2026-12-04T${clock}:00+08:00`)
     expect(sessionMinute(at('09:30'))).toBe(0)

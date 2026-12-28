@@ -166,6 +166,18 @@ describe('交班清单（#2353）', () => {
     ])
   })
 
+  it('有仓位等认领：算要处理，摘要不写没有异常', () => {
+    const { groups, hasNews } = buildHandover({
+      ...nothing,
+      instances: ok([{ id: 'trend-btc', state: 'running', unclaimed: 2 }]),
+    })
+    expect(hasNews).toBe(true)
+    expect(groups[0].rows.map((row) => [row.text, row.detail])).toEqual([
+      ['1 个在运行，1 个有仓位等你认领', null],
+      ['trend-btc', '有仓位等你认领'],
+    ])
+  })
+
   it('账户：只是陪衬，单独有账户不算有事；有事时跟着列出，当日盈亏带正负号', () => {
     const account = { id: 'a1', name: '练习', currency: 'USDT', equity: '10123.45', dayStart: '10000' }
     expect(buildHandover({ ...nothing, accounts: [account] }).hasNews).toBe(false)

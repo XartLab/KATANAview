@@ -162,8 +162,9 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | op | 种类 | 能力 | 参数 | 回答 |
 |---|---|---|---|---|
 | `sources.watch` | 订阅 | | | 数据源清单 `{ sources }`，先推一次，变了再推 |
-| `replay.set` / `replay.end` | 请求 | | 回放时钟参数 / `session` | `{ accepted }` / 无 |
-| `historyCache.get` / `historyCache.clear` | 请求 | | 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes }`：本地数据仓库（决策记录 0045，见下「本地数据仓库」）的占用，设置 › 回放用；仓库不自动淘汰，没有上限；`clear` 清空仓库（界面要二次确认）；服务没有数据目录时 `persistent` 为假 |
+| `replay.set` / `replay.seen` / `replay.end` | 请求 | | 回放时钟参数 / `session`、页面播到的 `time`（回放撮合只走到这里，决策记录 0032）/ `session`、退出时的 `time` | `{ accepted }` / 无 / 无 |
+| `historyCache.get` / `historyCache.clear` | 请求 | | 无；只给 `ui` 角色 | `HistoryCacheStatus` `{ persistent, usedBytes }`：本地数据仓库（决策记录 0045，见下「本地数据仓库」）的占用，设置 › 回放用；K 线不自动淘汰，没有上限（逐笔另有天数与上限，见下一行）；`clear` 清空仓库，连逐笔一起（界面要二次确认）；服务没有数据目录时 `persistent` 为假 |
+| `tradeArchive.get` / `tradeArchive.set` | 请求 | | `set`：`enabled?`、`instruments?`、`days?`（1–89）、`capBytes?`（≥ 1 GB）、`backfill?`（`recent` \| `all`）、`confirm?`；只给 `ui` 角色 | `TradeArchiveStatus`：开没开、录哪些永续、留几天、上限、占用，每个品种补到哪一刻、还在不在补、缺哪几段、占多少、出没出错。`set` 会删掉存着的、又没带 `confirm` 时什么也不改，回 `confirm: { days, bytes }`；设置 › 回放 › 逐笔成交存档用 |
 | `derivatives.watch` | 请求 | | `symbols`（永续品种 id，全量）；只给 `ui` 角色 | `{ watching, requested }`（实际订上几个、列表里有几个永续；界面在没订全时写出来）：服务对这些品种常驻订阅强平流并存档，只认 main 范围的连接，源晚连或换了适配器后自动补订（币安、OKX 都没有强平历史，只能从订阅起累积）；列表变了就增减订阅，界面断开订阅也留着；上限 `WATCH_MAX`，待定（测量票 #2008） |
 | `directory.get` | 请求 | directory | | `{ instruments, quotes }`（`quotes` 是 `[ref, Quote24h][]`） |
 | `quotes.subscribe` | 订阅 | quotes | `refs` | `[ref, Quote24h][]`，订阅时先推一次 |
@@ -174,6 +175,8 @@ Node 直接跑这个入口时，先登记 `dev/ts-resolve.mjs`（模拟市场的
 | `depth.subscribe` | 订阅 | depth | `symbol` | `DepthUpdate`（先整本，再增量） |
 | `depth.history` | 请求 | depthHistory | `symbol`、`start`、`end`、`step`、`group?`、`depth?` | `DepthSnapshot[]` |
 | `volumeAtPrice.get` | 请求 | volumeAtPrice | `symbol`、`start`、`end`、`group?` | `PriceVolume[]` |
+| `tradeCoverage.get` | 请求 | trades（`archive`） | `symbol`、`start`、`end` | `TradeCoverage \| null`：存着的逐笔从 `end` 往回连续到哪儿、为什么停在那儿（`complete` 全了、`filling` 还在补、`lost` 补不回来、`end` 再早不会有），和这一段里的缺口；这个品种没有在存是 null |
+| `tradeBars.get` | 请求 | trades（`archive`） | `symbol`、`ms`、`tickSize`、`start`、`end?` | 服务从存着的逐笔建好的时间柱（带每个价位的主动买卖量），加上面那份覆盖；缺了成交的柱不给；这个品种没有在存是 null |
 | `query.get` | 请求 | query | `dataset`（能力声明 `datasets` 里有的编号）、`params`（对象，数据源按数据集的定义校验） | `DatasetTable`：先一帧表头 `{ dataset, asOf, availableAt, source }`，之后是一块块的行（数组），见下「数据集」 |
 | `account.watch` | 订阅 | account | `source`（严格：只有这一个字段，多了是 `invalid_request`）；只给 `ui` 角色 | `AccountEvent`：先一个 `snapshot`（整个账户状态），之后是 `balances` / `positions` / `orders` / `fills` / `alert` / `config` 增量；前后端用同一个 `applyAccountEvent` 折叠（`wire/account.ts`） |
 
@@ -252,7 +255,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`，加 #405 的 `account`（能不能读交易所账户）与 `trading`（能不能下单；这一版只有「不能」和原因），
 加 #441 的 `query`（能按数据集取表）），
-每项 `{ ok, reason?, intervals?, adjust? }`（`adjust` 只在 `bars` 上，见下「复权」），缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他；
+每项 `{ ok, reason?, intervals?, adjust?, archive? }`（`adjust` 只在 `bars` 上，见下「复权」；`archive` 只在 `trades` 上：服务自己存着逐笔，能问 `tradeCoverage`、`tradeBars`），缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他；
 取数据集时另有 `timeout` 上游超时、`format_changed` 上游格式变了、`non_trading_day` 非交易日、`not_ready` 数据还没出）。
 没写的就是没有。前端 `createRemoteSource(link, info)` 只在能力 `ok` 时给 `Datafeed` 对应的可选方法（`getTrades`、`subscribeDepth`……），所以面板沿用现在的「没有方法就显示空态」，
 并能把原因写出来。服务一侧：声明里没有、或数据源对象上没有对应方法的 op，一律回 `unsupported` 带原因，不拿别的凑。形状借自 TSP 的 `capabilities.py`（shy3130/tick-stock-panel，2026-10-16 读）。
@@ -277,9 +280,16 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 `query.get` 回一张 `DatasetTable`：`asOf` 是数据描述的是哪一刻，`availableAt` 是什么时候拿得到（复盘时不把收盘后才有的数当成盘前就有），`source` 写实际用了哪个来源（备源要写口径差 `difference`），
 `rows` 是一行一个对象（线上先发表头、再把行切块发，全市场快照几千行也不挡别的通道）。取不到不回空表：数据源抛 `source_error`，`reason` 的代码写清是哪一种（见上「能力声明」）。推送型的数据集以后再加订阅。
 
+[扩展运行器](adr/0054-extension-runners-over-mcp.md)对开启缓存的同键请求共用一次计算。还有人在等时，单个面板取消不影响其他面板。
+最后一人放弃或任务被强制取消后，即使原进程尚未退出，重取也会提交新任务。旧进程退出时释放并发名额，不改新任务的进度、状态或缓存。
+
 只提供表格、没有 K 线的数据源（`ServedSource.feed` 可选；`servesBars(info)` 为假：没写 `bars`、或写明本来就没有）照样登记、出现在 `sources.watch` 里；它的 K 线这一类请求回 `unsupported`。
 前端不把它当行情源：不进 `ServiceSources.list()`，品种路由和「有没有连上」都不看它，表经 `ServiceSources.query(id)` 取。K 线暂时断开（`disconnected`）的仍是行情源。
 开发与测试的模拟行情有一张确定性的 `sim.movers`（模拟涨跌排行，`@katanaview/market/sim`），正式构建里没有。
+
+开发服务的 A 股模拟行情在编好原生模块时默认用全市场（#2891，5,000 只）。看板的市场情绪和行情快照会在同一分钟多次读取全市场。
+服务按交易日和已开始的分钟线根数复用当前快照的最新价、累计成交额，按场所筛选在复用之后做。午休沿用上午最后一根，收盘读日 K。
+开发服务启动时自动准备与当前源码一致的原生模块。更新原生接口后重启开发服务即可，已加载的动态库不能热替换。验证这条路径须使用默认模拟行情，测试车道的固定夹具不覆盖全市场。
 加密的标准数据集 `crypto.tickers`（#705，市场包 `wire/crypto.ts`）：一个数据源里 USDT 计价、正在交易的现货与永续的 24 小时行情（最新价、涨跌幅、最高最低、成交额、资金费率，百分比写百分数），筛选器面板用它。币安提供（`binance/tickers.ts`：现货 `ticker/24hr?type=MINI`、U 本位 `ticker/24hr` 与 `premiumIndex`，整张缓存 10 秒；一个产品取不到时给另一半、`source.difference` 写缺了哪一半），模拟行情也有一张。
 
 ### 数据接口标准 v1（决策记录 0044，#1613）
@@ -291,18 +301,30 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 ### 本地数据仓库（决策记录 0045，#1623）
 
 给了数据目录，服务在 `<数据目录>/warehouse/` 开一个本地仓库：行情落在 DBN v3 文件（`.dbn.zst`，外面套 zstd 多帧，每帧前一个带覆盖区间的索引帧）里，**不淘汰、格式公开、能追加、能说清哪些时间段取过**。
-这一版只有 K 线（`ohlcv-1s/1m/1h/1d`）；逐笔与盘口、`definition` 等下一票。布局、分区、帧与索引、崩溃语义、写入锁、增量更新、缺口与回补的细节与取舍都在 0045，代码在 `packages/service/src/warehouse/`。
+有 K 线（`ohlcv-1s/1m/1h/1d`）和逐笔（`trades`，见下「逐笔存档」）；盘口、`definition` 等以后的票。布局、分区、帧与索引、崩溃语义、写入锁、增量更新、缺口与回补的细节与取舍都在 0045，代码在 `packages/service/src/warehouse/`。
 
 - **图表的历史 K 线怎么来：** 连接器的 `bars.get` 经历史块缓存（0033 的 `withHistoryCache`，只包了回放那条路与 A 股日线），缓存的存储是仓库：块 `[start, end)` 整个取过才读本地，没取过的向连接器要、取全一整块再写进仓库；
   没过完的最新一块交给仓库的增量更新（`Warehouse.update`：读已存的、只向连接器要缺的那一段、最后一根存成暂定的、下次替换），再读出整块。**所以已存的历史断网也看得到，最新的一段要网。** 线上协议的 K 线部分不变。
-- **进不了仓库的块不存：** 现有的 `Bar` 要换成标准 `ohlcv` 记录（数值按 1e-9 取整，四舍六入五成双）（`packages/market/src/bars-standard.ts`；币安的主动买入量对应 `x_buy_volume`）才进仓库；成交量为负、开盘时间没对齐周期（OKX 北京时间日线）、不是 S1/M1/H1/D、逐笔，都不存，下次再问连接器。
+- **进不了仓库的块不存：** 现有的 `Bar` 要换成标准 `ohlcv` 记录（数值按 1e-9 取整，四舍六入五成双）（`packages/market/src/bars-standard.ts`；币安的主动买入量对应 `x_buy_volume`）才进仓库；成交量为负、开盘时间没对齐周期（OKX 北京时间日线）、不是 S1/M1/H1/D，都不存，下次再问连接器。
   旧的块缓存（`history/`、容量上限）已经整个去掉：每次启动写入方把它们删掉，升级后第一次打开会重新下载历史 K 线。
-- **只有一个写入方：** 服务进程持 `warehouse/.lock`；同一数据目录的第二个服务进程拿不到锁，只读（读照常，写什么也不做）。
+- **只有一个写入方：** 服务进程持 `warehouse/.lock`；同一数据目录的第二个服务进程拿不到锁，只读（读照常，写什么也不做）；每 10 秒再试一次，写入方退出后接手。
 - **回补：** 事件驱动，不轮询：服务启动、数据源断线重连之后、A 股每个交易日北京时间 15:05 之后，按交易日历（A 股 `TRADING_CALENDARS.cn`，加密 7×24）找仓库里没取过的交易日，用登记过的连接器补上（单个品种出错跳过并记日志）。
   取数走各数据源自己的限频请求口，排在实时请求后面（后台优先级）。依据在 0045。
 - **导出：** `exportParquet`（`warehouse/export-parquet.ts`）把一个序列的一段时间导成 Parquet，给外部分析工具；这一版没有界面与线上 op。
 - **体检：** `pnpm data:check` 对真上游与仓库跑 0044 的契约与不变量、上游对仓库的逐字段对比、仓库的文件解开与缺口，出一张表加一份 JSON；只读（`openWarehouse` 的 `readOnly`），服务开着也能跑。怎么跑、样本怎么改、报告怎么看见 [数据体检](../contributing/data-check.md)，决策在 0046。
 - **读的两条路：** 内部（图表、回放、回补、缺口检测）读列式的 TypedArray，不造 bigint 与对象；对外接口、一致性套件按需转成 0044 的 bigint 记录。
+
+#### 逐笔存档（#1786）
+
+服务开着，就把选中的 OKX 正向永续的公开逐笔一直写进仓库（默认 BTC、ETH、SOL 三个 USDT 永续，留 30 天，上限 3 GB，设置 › 回放里改，也能整个关掉；存在 `<数据目录>/trade-archive.json`）。取舍在 0045 第 13 条，代码在 `warehouse/trade-archive.ts`、`trades-store.ts`、`exchanges/okx/trade-port.ts`。
+
+- **连不连得上按成交号判断，不按时间：** 号连着就是没漏；断线、重启、漏推露出的断口，从断口上沿用 `history-trades` 往回补。交易所已经给不出来的，记成补不回来的缺口，如实报给界面。
+- **往回补：** 从最新一段往回，几个品种轮流；有人正在看、又没补到他要的那一刻的品种先补。按 OKX 官方限频（每 2 秒 20 次，这里每 230 毫秒 2 次）约每秒 900 笔，排在前台请求后面。默认只补最近 3 天，`backfill: 'all'` 才补满保留天数；补到头就停，不再取。
+- **断线重连：** 在录的品种一连上就接着发实时成交，断着的那段只由存档补一次，各路订阅不各取各的；画着的图和统计补完后重建。不在录的品种，最多现取断口里最近的 1,000 笔。
+- **存不准的不录：** 价格小数位多于 9 位的（PEPE、SATS）不让加，写明原因。
+- **谁在用：** 从逐笔建柱的图（足迹、CVD、Delta、成交量分布）的时间柱走 `tradeBars.get`，服务建好再给；其他柱（成交笔数、量、Delta、Range……）照旧拉逐笔自己建，只是逐笔从本机来。All Prices 与市场统计走 `volumeAtPrice.get`。
+  先画已有的，中间正在补的一段先空着，补完整份重建。补不回来的一段，时间柱图上用竖虚线断开，折线类指标在那里断开，CVD 从 0 重新累计。
+- **删旧：** 过了天数的整天删；到了上限从最旧的一天删起，删到哪天就不再往那天以前补，今天的不删。
 
 ### 回放的时钟
 
@@ -326,6 +348,10 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 ## OKX 数据源（#404）
 
+本机开发服务启用 `KATANA_OKX=live` 时，可另设 `KATANA_UTA_MARKET_PORT` 为本机 UTA 的行情端口（例如 `47731`）。OKX 适配器汇总订阅，每秒读一次 `http://127.0.0.1:<端口>/market`。仅使用同一合约的新鲜报价和五档快照。完整盘口就绪后由 OKX 深度流更新，历史、逐笔与 K 线仍用原通道。未设置端口、UTA 离线或没有对应合约时沿用 OKX。此接口只补充公开行情，不参与账户选择、鉴权或订单执行（#3033）。
+
+仅在 `/info` 明确返回 OKX 且 `trading: false` 的纯行情服务上，按需调用 `POST /subscribe` 和 `POST /unsubscribe`。同一端口合并自选和盘口订阅。最后一个使用者离开时只释放本进程收到新增回执的品种，保留原有订阅。UTA 按品种集合管理，其他进程后来共用同一品种时没有独立引用计数。切换页签时后台自选按各品种所属的已连接数据源订阅。
+
 第一个真数据源：OKX 的公开行情，现货 + 永续，**不需要密钥**。桌面外壳里的服务（`child.ts`）装配它，清单里只有 `okx` 一项（没有模拟行情）；
 代码在 `packages/service/src/exchanges/okx/`。公开行情这一层（`exchanges/okx/` 目录本层，不含 `account/`）没有账户、密钥、下单：`exchanges/okx/no-secrets.test.ts` 读源码守着（不许出现密钥、私有接口、交易相关的名字，
 调 `okx-api` 的方法必须在公开行情的白名单里）。账户只读在 `exchanges/okx/account/`（#405，见下「OKX 模拟盘账户」）；网关搬进服务、模拟盘下单各是后面的票。
@@ -340,10 +366,11 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 | `mapping.ts` | OKX 原始数据换成 `Instrument` / `Quote24h` / `Bar` / `Trade`，含数量换算（永续是张：正向 × 面值，反向 × 面值 ÷ 价格）和周期对照。 |
 | `adapter.ts` | `SourceAdapter`：品种目录与 24 小时行情、K 线、逐笔、盘口、行情订阅，能力声明，断线补数。 |
 | `liquidations.ts` | 永续强平（#1778）：订 `liquidation-orders` 通道（订阅参数是 `instType: SWAP`，OKX 只能按产品类型订，推来的是整个 SWAP 市场，按 `instId` 挑品种）；`side` 是强平单方向（`sell` = 多头被强平），张数 × 面值换成基础币；按 id 去重，比现在早 60 秒以上的丢弃（60 秒待定）；没有历史，内存里每个品种留最近 500 笔给断线续传。字段读自 OKX 官方文档（2026-11-12），没有对着真实推送验证过。现货没有强平。 |
-| `live.ts` | 正式运行的装配：真的 okx-api 实现，连 OKX 官方；造出来不联网，第一次有人用才连。 |
+| `trade-port.ts` | 逐笔存档的取数口（#1786）：订 `trades` 通道、按成交号翻 `history-trades`；只认正向永续。 |
+| `live.ts` | 正式运行的装配：真的 okx-api 实现，连 OKX 官方。没有数据目录时造出来不联网、第一次有人用才连；有数据目录时逐笔存档一直录，服务开着就保持连接。 |
 
 **能力声明**（`info()`，随连接状态变）：`directory`、`bars`、`quotes`、`trades`、`depth`、`liquidations`（永续，见 `liquidations.ts`）开；`tradeQuotes`（公开逐笔不带成交前后的买一卖一）、
-`depthHistory`、`volumeAtPrice`（OKX 没有对应的公开接口，不拿 K 线凑）、`replay` 都是 `source_unsupported` 并写原因。底层 WebSocket 断了，`bars`、`quotes`、`trades`、`depth`
+`depthHistory`、`replay` 都是 `source_unsupported` 并写原因；`volumeAtPrice` 有逐笔存档时开（从存着的逐笔汇总，见下「逐笔存档」），没有数据目录时是 `source_unsupported`（OKX 没有对应的公开接口，不拿 K 线凑）。底层 WebSocket 断了，`bars`、`quotes`、`trades`、`depth`
 变成 `disconnected` 并经 `sources.watch` 通知前端（`directory` 走 REST，不跟着掉），重连上自动恢复；断线期间漏掉的 K 线和逐笔重连后用 REST 补上（逐笔按成交编号去重，已发的不重发）。
 
 **K 线周期**：原生 `M1 M3 M5 M15 M30 H1 H2 H4`，以及 ≥ 6 小时的 UTC 版本（`H6 H12 D W MN` 对应 OKX 的 `6Hutc 12Hutc 1Dutc 1Wutc 1Mutc`：不带 `utc` 的日线从北京时间 0 点起算，
@@ -475,28 +502,30 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 | `quotes` | 腾讯 `qt.gtimg.cn` | 所有订阅共用一个轮询（盘中 5 秒、盘后 5 分钟），每批 50 个；带交易所口径的昨收 `prevClose` |
 | `query` | 东方财富 `push2ex`（`getTopicZTPool` 等四个） | 涨停四池 `cn.limitUp`、`cn.broken`、`cn.limitDown`、`cn.prevLimitUp`（#627，标准定义在市场包 `wire/cn/pools.ts`），参数是交易日。由四池算出来的连板梯队 `cn.ladder` 与市场情绪 `cn.sentiment`（不写日期时跟四池一样落在最近一个交易日，周末也有数；#631，定义在 `wire/cn/derived.ts`，算法是市场包的纯函数 `cn-pools-derived.ts`，情绪分照搬 TSP 的 `emotion_score.py`；只有四池时只给「投机」分，总分为空），四个池都取到才算。和东方财富 K 线共用一个请求口。上游回的 `qdate` 是它最近一个有池子的交易日、不是数据的日子（2026-11-14 实测：请求 11-12 回 `qdate` 11-13，池子是 11-12 的），所以不拿它跟请求的日子比；保留期里的往日照取，超出保留期（同日实测最近一个交易日往前 14 个交易日，单次实测待核对）回空池子，这种空池子回 `non_trading_day`，不说成「没有涨停」；周末、还没到的日子、当天 09:25 前不发请求，直接回原因；`rc` 不是 0 回 `error`、形状不对回 `format_changed`，都不回空表。解析照搬 stock-sdk（ISC），没装它：它把这些失败吞成空数组 |
 | `query`（续） | 东方财富 `datacenter-web.eastmoney.com/api/data/v1/get` | 龙虎榜（#628，定义在 `wire/cn/dragon-tiger.ts`，适配器 `dragon-tiger.ts`）：`cn.dragonTiger` 日榜（报表 `RPT_DAILYBILLBOARD_DETAILSNEW`，参数交易日）一条上榜原因一行，同股多条原因保留多行；`cn.dragonTigerSeats` 一只票的买卖席位（`RPT_BILLBOARD_DAILYDETAILSBUY` / `SELL`，参数交易日加 `symbol`），机构专用席位（营业部代码 `0`）标 `institution`。金额是元，百分比 3.66 表示 3.66%。和东方财富其他接口共用一个请求口。`code=9201` 是空表；别的非 0 码回 `error`、没有 `result` 或 `data` 不是数组回 `format_changed`（stock-sdk 把它们都当空表，这里不行）；有一行的上榜日不是请求的那天回 `format_changed`，不冒充。当天 18:00（北京时间）前的空表回 `not_ready`——龙虎榜几点出两家文档都没写（待核对），这是自定的保守值。日榜进每日存档，席位不存（上游留全史） |
-| `query`（续） | 腾讯 `qt.gtimg.cn` + 盘后包的代码表 | 标准定义在市场包 `wire/cn/market.ts`：`cn.snapshot` 全市场 A 股快照（价、涨跌幅、成交额与量、换手、量比、总 / 流通市值、板块；参数 `venue?`），整张缓存盘中 60 秒、盘后 10 分钟，五千多只一轮约二十秒；`cn.indices` 九个主要指数。行业、地域还没有（只有东方财富给）；有一批取不到整张失败并写原因 |
+| `query`（续） | 腾讯 `qt.gtimg.cn` + 盘后包的代码表 | 标准定义在市场包 `wire/cn/market.ts`：`cn.snapshot` 全市场 A 股快照（价、涨跌幅、今开、最高、最低、昨收、成交额与量、换手、量比、总 / 流通市值、板块；参数 `venue?`），整张缓存盘中 60 秒、盘后 10 分钟，五千多只一轮约二十秒；每取到一张往涨速缓冲里存一份（`cn.speed`），盘中异动 `cn.intradaySignals` 也由它判（`ashare/signals.ts`）；`cn.indices` 九个主要指数。行业、地域还没有（只有东方财富给）；有一批取不到整张失败并写原因 |
 | `query`（续） | 新浪 `realstock/company/{代码}/hfq.js` | `cn.adjustFactors`（参数 `symbol`）：一只的后复权因子，按生效日从早到晚，比例口径（前复权价 = 不复权价 × 因子 ÷ 最新因子），给复权开关 #460 用。新浪限频严，请求口串行、至少隔 5 秒，按需逐只取，每只缓存到北京时间换日；指数不问上游、回空表。ETF、LOF 不用新浪（它给 ETF 的 f 恒为 1，s 列口径前后不一、拆分日跟成交价对不上，#2693 实测），见下一行 |
 | `query`（续） | 东方财富基金资料 `fundf10.eastmoney.com/fhsp_{代码}.html` | `cn.adjustFactors` 的 ETF、LOF（#2693，`eastmoney-fund.ts`）：分红表（除息日、每 10 份派现）与拆分表（折算日、1:k），每次事件的前收取生效前最后一根不复权日线（往前一直找，停牌几个月也找得到；走历史块缓存）；一根都找不到的是早于这个源第一根日线的事件（如 510300 上市前的折算），跳过不影响任何一根的前复权价，按同一个比例口径合成因子（市场包 `fundFactors`：派现比例 = 前收 ÷（前收 − 每份派现），拆分比例 = k，从折算日之后的第一根生效）；只算生效时刻在今天以前（含）的事件，按实际生效时刻比（折算日当天折算还没生效）。数据集来源写 `eastmoney`；每只同样缓存到北京时间换日 |
 | `query`（续） | 同花顺涨停揭秘 `data.10jqka.com.cn/dataapi/limit_up/limit_up_pool` | `cn.limitUpReasons`（参数是交易日，定义在 `wire/cn/pools.ts`）：涨停池带上游写的涨停原因（多个题材用「+」连起来）、板型、「N天M板」、首封 / 最后封板时刻、开板次数（没开过是空）、封单额（元）、封板成功率。不含北交所（上游就没有），没有行业，不和东方财富的涨停池合并。自己一个请求口，间隔 1 秒加 0–0.3 秒抖动，一页 200 行取完为止。上游的 `data.date` 对不上、或者有一行首封不在那天，回 `non_trading_day`；`status_code` 不是 0（日期太早时是 -1）回 `error`。题材热点 `cn.themes`（#1801，定义在 `wire/cn/themes.ts`，算法是市场包的纯函数 `cn-themes.ts`）由同一张表按「+」拆题材归并算，来源与时刻跟着这张表，不另存档 |
 | `query`（续） | 东方财富 `push2ex/getAllStockChanges` | `cn.changes`（#630，定义在 `wire/cn/changes.ts`；参数 `types?`，22 类多选，不写是全部）：全市场盘口异动，一条一行、最新的在前：时刻、品种、名字、类型（英文编号照 stock-sdk）、分组（成交量类 / 价格类，看板药丸按它分）、价格、涨跌幅；成交量类另有成交量（股）与成交额（元）；上游原文在 `detail`。上游只给时分秒，算作最近一个到了 09:15 的交易日（待核对）。按 `tc` 翻页，单页 5000、最多 10 页；到上限还没收全照样回已收到的，在表的 `source.incomplete` 写明。`rc` 不是 0 回 `error`，`data` 为 null 是没有异动（空表），回了没请求的类型码回 `format_changed`。类型码、参数与翻页照搬 stock-sdk（ISC），没装它 |
-| `query`（续） | 东方财富 `clist`、`push2ex/getTopicZDFenBu`、`ulist.np` | 标准定义在市场包 `wire/cn/boards.ts`（#629）：`cn.boards`（参数 `type`：`concept` 概念 `m:90 t:3` / `industry` 行业 `m:90 t:2`）每个板块一行，按涨跌幅排名，带板块指数、涨跌、总市值、换手、上涨 / 下跌家数、领涨股与它的涨跌幅；一页 100 条翻完，列表为空当失败。参数、字段与翻页照搬 stock-sdk（ISC），没装它。`cn.breadth` 一行：涨跌分布的十一档（涨停、7% 以上未封、5–7%、3–5%、0–3%、平盘，跌的一侧对称）加沪深京三个综指的上涨 / 平盘 / 下跌家数与成交额之和，两种口径各自原样给、不互相凑。上游只有最近一个交易日的：不写日期取那一天（盘中是此刻，收盘后、周末、09:25 前是上一个交易日收盘的，2026-11-14 周六实测上游回 `qdate` 20261113），写了往日的交易日回 `source_unsupported`，没到的日子和 09:25 前的当天回 `not_ready`，写了非交易日回 `non_trading_day`；分布的 `qdate` 不是要取的那天回 `not_ready`；家数那一半取不到整张失败。clist 和东方财富 K 线共用 push2 一族的请求口，ulist.np 走 push2delay 自己的口（2026-11-14 实测 clist 502 熔断时它照常回，不能被 clist 拖着），涨跌分布走 push2ex 的口 |
+| `query`（续） | 腾讯 `rank/pt/getRank`（板块）；东方财富 `push2ex/getTopicZDFenBu`、`ulist.np`（涨跌分布） | 标准定义在市场包 `wire/cn/boards.ts`（#629）。`cn.boards`（`tencent-boards.ts`，2026-12-26 从东方财富换来，东方财富的 `clist` 已经一直 502，没有留作备用；参数 `type`：`concept` 概念 / `industry` 申万二级行业）每个板块一行，按涨跌幅排名，带板块指数、涨跌、总市值、换手、上涨家数、成分股只数、领涨股（名字、编号、涨跌幅）。上游没有下跌家数，不给。概念里不是题材的（`cn-label-boards.ts` 的名单）不收。一页 200 条翻完；排行是现排的，盘中翻页会重一个漏一个，按编号去重，数目不够就再翻一遍：还差的写进 `source.incomplete`，整页没给全就是失败。排行不带时刻，`asOf` 取腾讯行情里第一个板块的。自己一个请求口、间隔 150 毫秒，同一种 50 秒内共用一次。`cn.breadth` 一行：涨跌分布的十一档（涨停、7% 以上未封、5–7%、3–5%、0–3%、平盘，跌的一侧对称）加沪深京三个综指的上涨 / 平盘 / 下跌家数与成交额之和，两种口径各自原样给、不互相凑。上游只有最近一个交易日的：不写日期取那一天（盘中是此刻，收盘后、周末、09:25 前是上一个交易日收盘的，2026-11-14 周六实测上游回 `qdate` 20261113），写了往日的交易日回 `source_unsupported`，没到的日子和 09:25 前的当天回 `not_ready`，写了非交易日回 `non_trading_day`；分布的 `qdate` 不是要取的那天回 `not_ready`；家数那一半取不到整张失败。clist 和东方财富 K 线共用 push2 一族的请求口，ulist.np 走 push2delay 自己的口（2026-11-14 实测 clist 502 熔断时它照常回，不能被 clist 拖着），涨跌分布走 push2ex 的口 |
+| `query`（续） | 腾讯 `rank/hs/getBoardRankList` | `cn.themeMembers`（`tencent-boards.ts`，#3124，标准定义在 `wire/cn/cycle.ts`；参数 `board`：板块名或编号，`date?`）：一个板块现在的成分，一只一行。名字到编号用 `cn.boards` 的同一份（概念先、行业后，不是题材的照样不收），没有同名的回 `invalid_request`。一页 200 只翻完，跟 `cn.boards` 一样按编号去重、少了再翻一遍，还差的写进 `source.incomplete`。上游没有往日的成分：往日回现在的名单，涨跌幅与成交额是空，写进 `source.incomplete`。连板数取自同一天的涨停池，涨停池取不到就空着。不存档 |
+| `query`（续） | 腾讯 `newfqkline/get`（板块日线）、`rank/pt/getRank`（当天） | `cn.boardRankRotation`（`board-days.ts`，#3124，标准定义在 `wire/cn/cycle.ts`）：每天把 `cn.boards` 的全部板块按板块指数涨跌幅排名，排名与信号在 `data-engine` 的 `ashare/rotation.rs`，跟模拟源同一份。往日的一个板块一次请求（最近 65 根，2026-12-26 实测 811 个概念串着取 266 秒、没有被限），只在存档缺天时后台取一遍，存成 `ashare/archive/{日期}/cn.boardDays.{concept,industry}.json`；没取完回 `not_ready` 与进度，一个板块三次取不到就停、5 分钟后接着取。收盘后的那天从排行表存；盘中的那天接在最后、不存。前一个交易日没有日线的板块那天算没数。没用过这张表的不定时取。 |
 | `query`（续） | 新浪资金流向 `MoneyFlow.ssl_bkzj_bk`、`ssl_bkzj_ssggzj` | 标准定义在市场包 `wire/cn/flows.ts`（#1801，适配器 `sina-flow.ts`）：`cn.fundFlow`（参数 `type`：`industry` / `concept`，新浪的板块分法，一页 500 取完）一个板块一行，按净流入从多到少，带流入、流出、净流入占成交额、领涨股；`cn.stockFlow`（参数 `side?`：`inflow` 默认 / `outflow`）主力净流入或净流出最多的一页 100 只，只留股票（ETF、债券筛掉），主力是新浪页面的口径。上游没有时间戳，描述的时刻按交易日推。和复权因子共用新浪那一个请求口（5 秒） |
 | `query`（续） | 同花顺热榜 `dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/stock` | `cn.hotStocks`（参数 `list`：`popularity` 人气榜 / `soaring` 飙升榜，一小时榜；定义在 `wire/cn/attention.ts`，适配器 `ths-hot.ts`）：名次、涨跌幅、热度、名次变化、几天几板标签、概念标签；上游的 AI 解读不收。和涨停揭秘共用同花顺的请求口 |
 | `query`（续） | 腾讯分时 `appstock/app/day/query` | `cn.intraday`（参数 `symbol?`，不写是上证、深证成指、创业板指、科创 50、深证综指；定义在 `wire/cn/intraday.ts`，适配器 `intraday.ts`）：最近一个有点的交易日每分钟一行（15:00 之后的盘后固定价格交易不收），带按昨收算的涨跌幅、累计成交额，和上一个交易日同一「HH:MM」的累计成交额。走腾讯 K 线的三个入口 |
-| `query`（续） | 东方财富快讯 `np-weblist.eastmoney.com/comm/web/getFastNewsList` | `cn.news`（无参数，定义在 `wire/cn/attention.ts`，适配器 `news.ts`）：最近 50 条 7×24 快讯，新的在前：时刻、标题、正文（去掉开头重复的【标题】）、是否标红、关联的沪深京股票。自己一个请求口 |
+| `query`（续） | 金十 `www.jin10.com/flash_newest.js`、财联社电报 `www.cls.cn/v1/roll/get_roll_list`、东方财富快讯 `np-weblist.eastmoney.com/comm/web/getFastNewsList` | `cn.news`（无参数，定义在 `wire/cn/attention.ts`，适配器 `news.ts`，三家的解析在 `jin10.ts`、`cls.ts`、`eastmoney-news.ts`）：每家最近 50 条，归并成一件一行，新的在前：时刻、标题、正文（去掉重复的【标题】与报头日期）、来源标没标重点、关联的沪深京股票、题材、哪几家报的。归并走重点资讯同一套（data-engine 的 `ashare/news.rs`），代表条目按金十、财联社、东方财富的先后取。三家各一个请求口、各缓存 60 秒；一家失败照给别家，`source.incomplete` 写 `Market news unavailable (编号): 原因`，三家都失败才报错。金十会员内容（`lock`）与英文频道（5）不收，财联社广告不收；财联社的签名是 md5(sha1(排好序的查询串))，按参数算。`cn.keyNews`（`key-news.ts`）拿三家没归并过的条目跟巨潮公告一起归并一次 |
 
 - **真接口核对**（2026-10-23）：分钟线标的是柱的结束时刻；腾讯 K 线的量主板是手、科创板是股，东方财富北交所是手。腾讯分钟线 `web.ifzq` 会 301 到解析不了的域名，所以 proxy 入口排第一；东方财富在 `beg=0` 时不管 `lmt`、回全部历史，所以没给起点时按根数估一个起点。
 - **限频与熔断**（`http.ts`）：每家一个请求口，串行发；腾讯间隔 150 毫秒、东方财富 1.2 秒加 0–0.4 秒抖动、通达信 1 秒、新浪 5 秒、同花顺 1 秒；403 不重试；连续 3 次失败停 1 分钟，期间直接报原因，「暂停到几点」写北京时间（`zone`，别的数据源不给是 UTC）。腾讯 K 线的三个入口各自冷却 2 分钟。
-  东方财富按域名分五个请求口：push2ex（涨停四池、异动、涨跌分布）、push2 一族（K 线、clist）、push2delay（ulist.np）、datacenter-web（龙虎榜）、快讯，各自排队与熔断。
+  东方财富按域名分五个请求口：push2ex（涨停四池、异动、涨跌分布）、push2 一族（K 线）、push2delay（ulist.np）、datacenter-web（龙虎榜）、快讯，各自排队与熔断；金十、财联社各一个。
   2026-11-12 从境外出口（悉尼）实测：push2 一族连接超时、nginx 502、发完请求被断开、正文读到一半停住，push2ex 与 datacenter-web 约 0.4 秒都回；原先共用一个口时，push2 连败三次的熔断把涨停四池也停了，排在 15 秒超时后面的请求跟着等（#1801）。
   失败原因一律中文：连不上时按 undici 的错误码写（建立连接超时、对方断开了连接……），正文读到一半超时写「请求超时（正文没读完）」，不漏英文原文。
-  资金流向、人气榜、分时、快讯的表按参数缓存（盘中 60 秒、盘后 10 分钟，快讯 60 秒；`table-cache.ts`），看板上几个格子同时取同一张表只问一次上游。
+  资金流向、人气榜、分时、快讯的表按参数缓存（盘中 60 秒、盘后 10 分钟，资金流向盘中 50 秒，快讯 60 秒；`table-cache.ts`），看板上几个格子同时取同一张表只问一次上游。
   涨停四池（按池 + 交易日）、涨跌分布、盘口异动（按类型组合）也在服务里共用，共用多久等于各自声明的刷新间隔（60、60、30 秒），从发请求算起：同一轮刷新里各格共用一次，下一轮一定重取。
   2026-11-12 真上游下开「综合看盘」，状态条与情绪格的读数各自取 `cn.sentiment`，一开约 12 次、每次 4 个池子，push2ex 的口上排了约 50 个请求，连板梯队、炸板、跌停 96 秒还没轮到（#1801）。
   盘口异动里的 B 股（深 200、沪 900）跳过，不算格式变了。
 - **实时 K 线**：没有推送，盘中每 10 秒取最近两根，有变化才推；失败经 `onStatus` 报原因。
-- **还没有**：逐笔、盘口、回放等数据集（跟踪票 #626 与 #462）。东方财富的 push2 一族从部分网络（2026-10-23 与 2026-11-12 的境外出口）经常连不上或被断开，这时板块（含板块自己的涨跌家数）、北交所 K 线取不到，原因照常传到前端；市场涨跌家数与总成交额（`cn.breadth` 的 ulist.np）走 push2delay 的口，涨跌分布与涨停四池走 push2ex 的口，都不被 push2 列表熔断拖累。
+- **还没有**：逐笔、盘口、回放等数据集（跟踪票 #626 与 #462）。东方财富的 push2 一族从部分网络（2026-10-23 与 2026-11-12 的境外出口）经常连不上或被断开，这时北交所 K 线取不到，原因照常传到前端；市场涨跌家数与总成交额（`cn.breadth` 的 ulist.np）走 push2delay 的口，涨跌分布与涨停四池走 push2ex 的口，都不被 push2 的熔断拖累。
 - **每日存档**（`archive.ts`、`daily.ts`，#447）：按交易日取的四个池、涨停原因和龙虎榜日榜，那天北京时间 15:05 之后算定了：先读存档 `ashare/archive/{日期}/{编号}.json`，没有再问上游并存下；没定的（盘中、盘前）每次问上游、不存。没有数据目录只存在内存里。
   有数据目录时服务每分钟看一次：最近 30 个自然日里定了的交易日缺哪张就补哪张（启动时那一轮就是补齐），一次只问一个；上游说没有那天不再问，别的失败过 30 分钟再试。
   存档的请求是后台请求（`priority.ts`），各上游的请求口让前台的格子先走（#1801：启动补齐 30 天的四池实测 77 秒以上）。
@@ -504,6 +533,16 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **测试车道**：模拟行情（`dev/sim-source.ts`）带同编号的四个池、涨停原因和连板梯队、市场情绪（市场包 `sim/cn-pools.ts`，模拟 A 股品种，确定性），以及龙虎榜日榜与席位（`sim/cn-dragon-tiger.ts`），给前端的 A 股看板与浏览器测试用。
 - **交易日历**：市场包 `rules-cn.ts` 的 `TRADING_CALENDARS.cn`，2015–2025 照搬 exchange_calendars 的 XSHG 预置休市日，2026 手写。
 - **开发 / 测试**：`dev/fake-ashare.ts` 是本机的假上游（确定性算出来的数据，不是真行情）；开发入口 `KATANA_ASHARE`：不设 = 连真上游，`off` = 不装配，JSON `{endpoints}` = 指向假上游。打包检查扫 `startFakeAshare`、`KATANA_ASHARE`。
+
+### 盘后管道（#2998）
+
+`close-pipeline/`：每个 A 股交易日 15:35 之后、那天的全市场日线就绪后，跑「取数 → 校验 → 重算增强表」，口径写在 #2998。
+取数走研究工作流的两个口（`research/universe.ts`：A 股公开数据读全市场日线存档，模拟行情读品种目录与 K 线），校验用市场包 `data-health.ts` 的日 K 判据，
+增强表是市场包 `cn-close-enrich.ts`（TSP `compute_indicators` 的列，金样例对上），存 `<数据目录>/ashare/close/{日期}.json.gz`（一行一只票），运行记录在同目录 `runs.json`（50 条）。
+服务开着每分钟看一次（范围的时钟，测试车道拨时钟就能走一遍），开机补最近 30 个自然日里没跑过的交易日，一次一个。
+到那天为止存档要存够增强表最长的回看窗口（61 天）才跑；存档补满 260 天后，按不满 260 根算过的日子各重算一次（`refill`）。
+HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /close-pipeline/run {date?}` 手动跑（在跑 409、日子不对 400），`GET /close-pipeline/enriched?date=&symbol=` 增强表的一行。
+主范围由正式入口开机就起（`production.ts`），别的范围（测试车道、开发入口）第一次有人看时才起，范围没了就停；只有主范围落盘。
 
 ### 能力路由（#1614，父规格 #1613）
 
@@ -619,16 +658,46 @@ datasets:
 信封（`envelope.ts`）：`{format: "katana-secrets", version: 1, kdf: {name: "scrypt", salt, N, r, p}, cipher: "aes-256-gcm", iv, tag, data}`，base64；派生用 OWASP 给 scrypt 的最低参数 N=2^17、r=8、p=1，附加认证数据是 `katana-secrets:v1`。
 备份包本身（ZIP 与 `manifest.json`）在页面里拼和拆，格式见 `src/workspace/backup/backup-format.ts` 与[用户文档](../user/backup-import.md)。
 
+## 自带助手的会话历史（#3022，TSP H06）
+
+自带助手的会话由本机服务的对话引擎（`packages/service/src/chat/engine.ts`）管，接口写在 `chat/route.ts` 的文件头（只给 `ui` 角色）。会话清单以服务为准，页面不另存一份：
+`GET /chat/sessions[?q=]` 列出（最后更新的在前；`q` 搜标题与人和 Agent 说的话，内容命中带 `match` 片段），`POST /chat/sessions/<id>/title` 改名（空白改回第一句话），`DELETE /chat/sessions/<id>` 删（正在写先停下，订着 `events` 的流随之断开）。
+改名用 POST 子路径不用 PATCH：服务的 CORS 只放 GET / POST / PUT / DELETE。`GET /chat/sessions/<id>` 没带 `revision` 一定回快照。
+
+**落盘**：给了 `KATANA_DATA_DIR` 就一会话一文件存在 `<数据目录>/chat/sessions/<id>.json`（`chat/session-store.ts`，原子替换），只在落点写：人发出一句话、一轮写完或停下、交回工具结果、改名；流式的每一小段不写。
+服务重启后读回，落盘时还在写的那一轮接一条 `interrupted` 提示（页面翻成「本机服务在写这一轮时停了」），接着聊时按建会话时选的凭据重新取模型，取不到就停在 `failed` 写明原因。坏文件、文件名与 id 对不上的不认。
+会话数上限 200（`MAX_SESSIONS`，起步值，待定），丢最后更新最早的、不丢正在写的。
+
+**接回**：`events` 每帧是整份快照（带 `revision`，不是增量），刷新或在另一处打开正在写的会话，第一帧就是写到哪的全貌，之后接着收。
+页面一侧（`src/connections/agent/builtin-chat.ts`）流断了（服务重启、连不上）下一次读不信缓存、重新取；重启后读回的会话 `revision` 从 0 数、比面板收过的小时抛 `ChatGone`，面板重开再收。
+OpenAlice 的 Web 对话接口没有列会话的，`ChatBackend.directory` 是可选的，没有它面板写「不提供会话列表」。
+
+**工具调用先认领再执行**（#3023 评审）：两台设备开着同一个会话时，快照里的 `pendingTools` 两边都收得到。页面执行前先 `POST /chat/sessions/<id>/claim {callId, owner}`（`owner` 是页面自己生成的随机标识），服务先到先得：认领到的执行并带同一个 `owner` 交回结果，别的页面拿到 409，不执行，面板写「有 N 个工具调用正在另一个浏览器或设备上执行」；快照里 `claimed` 标出已被认领的。`owner` 对不上的交回结果回 409。认领的页面执行到一半关了，这个调用会一直等着（跟以前没开页面时一样），没有超时收回。
+
 ## 本机服务的 MCP（#451，决策记录 [0060](adr/0060-mcp-endpoint-relays-to-the-page.md)）
 
 Claude Code、Codex 等命令行 Agent 经 MCP 用 KATANA 的工具。服务开 `POST http://127.0.0.1:<端口>/mcp`（Streamable HTTP，官方 SDK 的低层 `Server`，无会话、每个请求一对新的 Server 与传输，直接回 JSON，不开 SSE；`GET`、`DELETE` 回 405）。代码在 `packages/service/src/mcp/`。
 
-**服务只转发，不执行、不判权限。** `tools/call` 放进**页面待执行队列**（`page-calls/queue.ts`，无人值守任务共用）：开着的页面每秒（`HOST_POLL_MS`）`GET /page-calls` 取走，用调用带的身份（MCP 来的是 `cli:<令牌名>`，不是无人值守）经 0018 的 guard 执行，执行前先 `POST /page-calls/<callId>/begin`（调用还在且没开始回 200，已超时、已取消、已开始回 404，页面跳过不执行），再 `POST /page-calls/<callId>/result` 交回，服务原样回给 Agent。三个接口只给 ui 角色；每个调用只交给取走它的那一个窗口。超时只对没 begin 的调用生效，begin 之后等页面交回或调用方断开（response close 时取消）。
+**服务只转发，不执行、不判权限。** `tools/call` 放进**页面待执行队列**（`page-calls/queue.ts`，无人值守任务共用；无人值守运行里四个只读数据集工具不进队列、由服务直接执行，按页面经 `PUT /tasks/dataset-sources` 同步的来源选择取数，见[决策记录 0064](adr/0064-service-runs-readonly-dataset-tools-headless.md)，MCP 不变）：开着的页面每秒（`HOST_POLL_MS`）`GET /page-calls` 取走，用调用带的身份（MCP 来的是 `cli:<令牌名>`，不是无人值守）经 0018 的 guard 执行，执行前先 `POST /page-calls/<callId>/begin`（调用还在且没开始回 200，已超时、已取消、已开始回 404，页面跳过不执行），再 `POST /page-calls/<callId>/result` 交回，服务原样回给 Agent。三个接口只给 ui 角色；每个调用只交给取走它的那一个窗口。超时只对没 begin 的调用生效，begin 之后等页面交回或调用方断开（response close 时取消）。
 页面最近一次来过（取、begin、交回都算）在 3 秒（`WINDOW_MS`，三次轮询）之内，或有一个调用在 50 秒之内开始执行还没交回，才算窗口开着：没开就立刻回 isError「KATANA has no open window…」，不排队；开着但 50 秒（`REPLY_MS`，SDK 客户端默认 60 秒减 10 秒余量）没开始执行，回 isError「KATANA's window did not answer within 50 seconds」。窗口一个都没开时 MCP 什么都做不了（读也不行），这是「状态在页面里」的代价。
 
 **工具表**就是自带助手的那一张（`src/agent/builtin-tools.ts`，名字是路径用下划线连，参数是 `{ args: [...] }`），读写全列、不按权限过滤。页面连上服务后用 `PUT /mcp/tools` 把当前说明交过来（只给 ui 角色），服务存进数据目录的 `mcp-tools.json`，下次启动页面没开也回得出 `tools/list`；从没交过回空表，`instructions` 写原因。
 
-**令牌**（`mcp/tokens.ts`）：界面按名字发（`POST /mcp/tokens {name}` → `{name, token, url}`，明文只在这一次回答里；`GET /mcp/tokens` 列名字、发放时间、最近使用；`DELETE /mcp/tokens/<名字>` 作废；都只给 ui 角色，走原有三关）。名字 1 到 64 个字符、只许小写字母、数字、`-`；同名再发即换新；最多 32 个。32 字节随机数（base64url），只存 sha256 摘要到数据目录的 `mcp-tokens.json`（没有数据目录只在内存），比较是摘要的常量时间比较。令牌记着是哪个范围（`Principal`）发的，工具调用就放进那个范围的队列，所以测试车道里发的令牌只碰到那条车道的页面。第一次调用照 0018 自动登记 `cli:<名字>`，默认只有读界面状态；作废令牌不删授权，作废后的调用回 401。
+**工具契约**（#3049，对齐 TSP O05）：[`mcp-tools.contract.json`](mcp-tools.contract.json) 是 `tools/list` 那张表的机器可读快照：每个工具的名字、说明、参数 JSON Schema，MCP 规范的工具注解 `readOnlyHint`（读为 true、写为 false），以及 `katana` 一栏（平台函数路径、`read` / `write`、0018 的哪项资源）。
+它从工具表的权威来源生成：页面里的 `src/agent/ops.ts` 经 `builtin-tools.ts` 的 `mcpToolContract()`，跟页面 `PUT /mcp/tools` 交给服务的是同一段代码（`src/agent/mcp-contract.test.ts` 也比对两者），不从服务存下的 `mcp-tools.json` 读。
+快照测试守着它：加删、改名、改参数或说明、读写换了而没重新生成就红，失败信息写怎么办；重新生成用 `pnpm contract:mcp`（`scripts/mcp-contract.mjs`，跑那条测试带 `-u`）。
+不用 OpenAPI：`/mcp` 只有一个 `POST` 端点，所有工具都是 JSON-RPC 体里的 `tools/call`，OpenAPI 按路径与方法描述，写出来只有一条，工具表还是得塞进一个大 schema；MCP 自己的 `tools/list` 结构就是业界的工具描述格式，客户端拿来就能对。`/mcp/tokens`、`/mcp/tools` 只给界面用，不是对外的契约，照旧写在本页。
+现在每个工具的参数都是同一个 `{ args: [...] }`（位置参数，不分工具描述类型），所以契约守住的是工具的有无、名字、说明与读写，参数的类型要等工具表给每个函数写参数 schema 之后才进来。
+
+**令牌**（`mcp/tokens.ts`）：界面按名字发（`POST /mcp/tokens {name}` → `{name, token, url}`，明文只在这一次回答里；`GET /mcp/tokens` 列名字、发放时间、最近使用、每分钟上限、被限次数与最近被限时刻；`DELETE /mcp/tokens/<名字>` 作废；都只给 ui 角色，走原有三关）。名字 1 到 64 个字符、只许小写字母、数字、`-`；同名再发即换新；最多 32 个。32 字节随机数（base64url），只存 sha256 摘要到数据目录的 `mcp-tokens.json`（没有数据目录只在内存），比较是摘要的常量时间比较。令牌记着是哪个范围（`Principal`）发的，工具调用就放进那个范围的队列，所以测试车道里发的令牌只碰到那条车道的页面。第一次调用照 0018 自动登记 `cli:<名字>`，默认只有读界面状态；作废令牌不删授权，作废后的调用回 401。
+
+**限流**（#3049，`mcp/rate-limit.ts` 是纯函数令牌桶，不带 Node 与 DOM）：`/mcp` 过了三关、读完请求体之后，按令牌过令牌桶，一次 HTTP 请求算一次（`initialize`、`tools/list`、`tools/call` 都算）。
+默认每分钟 120 次（取 TSP 的默认值，tick-stock-panel e86be45 `api_gateway.py`），每个令牌可在界面里改（`PUT /mcp/tokens/<名字>/limit {perMinute}`，0 到 10000 的整数，**0 = 不限**），存在令牌记录里，改了立即生效：已用掉的次数照旧，调高马上多出额度，调低马上收紧。
+桶的容量就是每分钟上限（允许一次用完），每 60000 / 上限 毫秒回一次；内部按整数单位记账；时钟往回拨不回填。桶的状态只在内存里，服务重启回满。
+超限回 **429**：`Retry-After`（整秒，向上取整）、`RateLimit-Policy: "mcp";q=<上限>;w=60` 与 `RateLimit: "mcp";a=<剩余>;w=<回满秒数>`（IETF 草案 draft-ietf-httpapi-ratelimit-headers-12 的写法），以及旧草案（-06 及以前）的 `RateLimit-Limit`、`RateLimit-Remaining`、`RateLimit-Reset`（很多客户端只认这三个）；放行的响应也带这些头（不带 `Retry-After`）。上限 0 的令牌一个限流头都不带。
+体是 JSON-RPC 错误：`{jsonrpc: "2.0", id: <请求的 id 或 null>, error: {code: -32000, message: "KATANA rate limit for agent …: Try again in N seconds; the full quota is back at <时刻>.", data: {reason: "rate_limited", limitPerMinute, retryAfterSeconds, fullAt}}}`。
+每次被限记一次：令牌记录里的 `limitedCount`、`lastLimitedAt`（落盘最多每分钟一次，同「最近使用」），`GET /mcp/tokens` 带出来给界面看。令牌存档 `mcp-tokens.json` 因此升到 version 2，旧的 version 1 不迁移，令牌要重发。
+同时等着的调用上限 `MAX_WAITING_CALLS` 照旧，与限流各管各的：限流管「多快」，它管「同时多少」。
 
 **`/mcp` 的三关与别的接口相反**（`server.ts` 在原有三关之前单独处理它）：
 
@@ -722,11 +791,17 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 规则写成了 `.dependency-cruiser.cjs` 的 `frontend-not-service`、`service-standalone`、`desktop-standalone`，见[边界与不变量](boundaries.md)。
 前端与外壳之间的桥（`window.katanaDesktop`）形状在两边各写一份（`src/connections/service/local-service.ts` 的 `DesktopBridge`、`packages/desktop/src/preload.ts`）：前端不进外壳的依赖图，外壳也不进前端的。
 
-## A 股异动事件源（#2236）
+## A 股异动事件源与规则（#2236、#3038）
 
-`packages/service/src/watch/cn-watch.ts`：每 30 秒（车道上是每拨一次时钟）、只在交易日的盘中（09:15–11:30、13:00–15:00，收盘后多取两个间隔，`inCnWatchHours`）取 `cn.changes`（只要 `limit_up_seal`、`limit_up_open`、`rocket_launch` 三类）与 `cn.boards`（概念、行业各一张），市场包的 `createCnDetector`（`packages/market/src/cn-watch.ts`，纯函数）认出 涨停 / 炸板 / 回封 / 快速拉升 / 板块异动，
-每件事当作注意力路由（决策记录 0057，`@katanaview/attention` 的 `decide`）的一条 `attention.source` 输入，决定出的渠道与原因写进收件箱条目的「推送」一行。阈值（5%、3%）与 30 秒间隔待定，测量票 #2240。收件箱条目带一份结构化要点 `facts`（事件码、品种、简称、价格、涨跌幅），看板「监控通知」格按它认类型，不拆正文；`POST /inbox` 校验它的形状，不对整条回 400。去重与「当天」按交易日算：非交易日与 09:15 前上游回的是上一交易日的整张表，只记下、不出事件；个股异动的键留到上游不再给这一行为止，板块的键带交易日。
-状态：路由的服务端接线、活跃度追踪与决策日志在 #2226（未合）；这里只接了纯核心的打分与打断预算，敞口按无关、活跃度按「看着」占位，打断只写在收件箱里、不推手机；#2226 合后在这个文件里换成它的接线。
+`packages/service/src/watch/cn-watch.ts`：每 30 秒（车道上是每拨一次时钟）、只在交易日的盘中（09:15–11:30、13:00–15:00，收盘后多取两个间隔，`inCnWatchHours`）按开着的「A 股异动规则」取数：
+有个股规则才取 `cn.changes`（只要 `CN_WATCH_CHANGE_TYPES` 七类），盯「全部板块」的才取 `cn.boards`，选了板块的逐个取 `cn.boardMembers`（并发 4），选了指数的取 `cn.indices`，有封单规则才取 `cn.seals`（`tablesWanted`）。
+市场包的 `createCnDetector`（`packages/market/src/cn-watch.ts`）认出新发生的个股异动，`createCnRulesEngine`（`packages/market/src/cn-watch-rules.ts`，纯函数，以后 Rust 化）按规则筛范围、阈值、板块有效性（有效成分 ≥ 5、覆盖 ≥ 80%）、上升沿与冷却（键：规则、对象、事件类型；跨交易日清），回触发的事与每条规则这一轮的结论（`CnRuleCheck`）。
+几条规则命中同一件事合成一条收件箱条目（正文写依据与规则名，`facts` 照旧给看板「监控通知」格）；层级是「需要处理」的经监控服务的 `reports.push`（通知路由的点名发送：静默、渠道隔离、重试、投递记录）推到规则选的渠道，不选是所有开着的；另两档照旧当作注意力路由（决策记录 0057）的一条输入，渠道与原因写进「推送」一行。
+规则存档 `cn-watch-store.ts`：数据目录的 `cn-watch-rules.json`（没有数据目录只在内存），第一次启动写进原来写死的五条；校验与界面同一份（`parseRuleDraft`）。
+接口 `cn-watch-route.ts`：`/watch/cn/rules`（GET 规则与每条规则最近的结论、今日次数、可选渠道；POST 新建；PUT `/<id>` 改；DELETE `/<id>` 删，内置的 409），只给 ui 角色，按主体找各自的一份（`CnWatchHub`：主范围在 `production.ts` 登记，测试车道在 `dev/lanes.ts` 各起一份）。
+测试车道另有 `POST /__test/lanes/<lane>/dataset-override`，把模拟数据集按参数换成给定的行（浏览器测试让板块成分、封板盘口随时间变）。
+起步数字（规则 50 条、一条规则 500 只、板块 20 个、30 秒间隔、成分并发 4）待定，测量票 #2400、#2240。
+状态：路由的服务端接线、活跃度追踪与决策日志在 #2226（未合）；请知悉与记录两档只接了纯核心的打分与打断预算，敞口按无关、活跃度按「看着」占位。
 
 ## 这一版没做
 

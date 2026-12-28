@@ -33,8 +33,15 @@ TypeScript pnpm monorepo 的调研（2026-10-17 读，出处与提交号见末�
 | `@katanaview/attention` | 否，`private` | 注意力路由的纯核心（事件推不推、用哪条渠道的打分，每小时打断预算的对偶调节，处理概率的计数），前端与本机服务共用（决策记录 0057）；接口随第 2 步接进服务而变，没有外部使用者。 |
 | `@katanaview/ledger` | 否，`private` | 交易台账的纯核心，前端与本机服务共用（决策记录 0029）；接口还在随网关搬进服务而变，没有外部使用者。 |
 | `@katanaview/execution` | 否，`private` | 执行网关、交易锁、风控的纯核心，前端与本机服务共用（决策记录 0029）；理由同上。 |
+| `@katanaview/domain-primitives` | 否，`private` | 领域原语、品牌化金额/数量类型与二进制 ABI 契约（决策记录 0029），最底层零依赖纯核心包。 |
+| `@katanaview/script` | 否，`private` | AssemblyScript → WASM 指标与策略脚本运行时（决策记录 0036），浏览器与本机服务 Worker 共用。 |
+| `@katanaview/pine-wasm` | 否，`private` | Pine Script v6 引擎的 Rust/WASM 封装（`GPL-3.0-only`，#2151），独立许可证隔离，不并入 AGPL 核心包。 |
 | `@katanaview/volume-field` | 否，`private` | 成交量场（#2819）：我们自己的 Rust 库 katana-volume-field（MIT）的源码快照、编好的 WebAssembly 与加载器，只给应用的画图 Worker 用；整包 MIT。 |
+| `@katanaview/book-wasm` | 否，`private` | 零依赖 Rust/WASM L2 盘口与 128×256 热力图瓦片核（见 [Rust 与 GPU 开发指南](./rust-and-gpu.md)），供画图/订单流 Worker 使用。 |
+| `@katanaview/orderflow-wasm` | 否，`private` | 零依赖 Rust/WASM 订单流聚合、足迹与 GPU 实例打包核（见 [Rust 与 GPU 开发指南](./rust-and-gpu.md)）。 |
 | `@katanaview/data-engine` | 否，`private` | 本机历史数据层（决策记录 0061）：Rust 写的本地湖与计算，编成 Node 原生模块，只给本机服务用；产物是平台相关的二进制，不是给别人 `import` 的库。 |
+| `@katanaview/replay-engine` | 否，`private` | `i128` 定点数回放撮合核与 NAPI-RS 原生绑定（见 [Rust 与 GPU 开发指南](./rust-and-gpu.md)），只给本机服务用。 |
+| `@katana/widget-sdk` | 否，`private`（待独立发布） | 跨源 iframe 代码部件 SDK（`MIT`，决策记录 0053），不依赖任何 AGPL 工作区包。 |
 | `@katanaview/service` | 否，`private` | 本机服务，只听 127.0.0.1，协议还在变；用户拿到的是桌面安装包，不是 npm 包。要做成独立命令行工具时再单独立项。 |
 | `@katanaview/desktop` | 否，`private` | Electron 壳，产物是安装包（electron-builder），发在 GitHub Releases，不是库。 |
 | `katana-console`（根） | 否，`private` | 应用本体。 |
@@ -177,6 +184,7 @@ publint `--strict` 报「All good!」，attw 在 esm-only 下全绿 [XP]。
 - 整仓 AGPL-3.0-only（用户已定，第 2 项已落地）：根目录 `LICENSE`、`NOTICE`，每个包 `license` 字段；发布的包带自己的 `LICENSE` / `NOTICE`（见上）。
 - **例外：组件库 `@katana-ui/react`、`@katana-ui/tokens` 是 MIT**（用户 2026-11-14 定，#1876），源头在独立仓库 XartLab/KatanaUI（KatanaUI#2），本仓库按 git 提交号依赖，不再带源码。
   - 本仓库自己（根目录、`src/`、`packages/*`）：AGPL-3.0-only，`LICENSE` 与根目录逐字节相同。
+  - 行情与统计组件用 KatanaUI 0.8.0 的公开入口 `@katana-ui/react/quotes`。依赖检查只认该入口的 `lib/quotes/index.js` 与类型声明，不允许直接引用内部组件文件。
   - 方向只许 AGPL 的用 MIT 的：KatanaUI 不依赖应用与任何 `@katanaview/*` 包（它自己仓库里管）；应用只从包的出口引入它（`ui-only-via-entry`）。MIT 的包里不许搬进 GPL / AGPL 第三方代码，也不许搬 Commons Clause 或商业许可的代码（rare-ui 是 MIT 加 Commons Clause，kobra 是商业的，只参照、不搬代码）。
   - `scripts/check-license.mjs` 的 `PACKAGE_LICENSES` 按包名定许可证（`ui` 是历史条目，目录已搬走）；包外写了 MIT 头就红；`node scripts/check-license.mjs --fix` 补缺的头，并把写错的改过来（别的分支带进来的新文件头写错了，合并后跑一次它）。
 - SPDX 标识 `AGPL-3.0-only` 只表达许可证本身，表达不了 NOTICE 里的第 7(b) 条附加条款（署名要求），所以署名要求靠随包的 `NOTICE` 传达，README 里写明。

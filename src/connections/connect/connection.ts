@@ -46,6 +46,14 @@ export type ProviderField = {
   /** 保密：输入框遮住，服务存进保险箱；不保密的明文显示。 */
   secret: boolean
   placeholder?: () => string
+  /** 不是打字而是从已有连接里挑一个：填这个提供方的连接 id；不挑就不交。 */
+  pick?: 'okx'
+  /** 从固定的几项里选一个：[交给服务的值, 显示的字]；第一项是不选时的样子。 */
+  choices?: () => readonly (readonly [string, string])[]
+  /** 控件下面的一行说明：选项里放不下的话写这里，下拉框里的字要能看全。 */
+  note?: () => string
+  /** 不必填、但不收进「高级」：选它会换掉接下来发生的事。 */
+  top?: true
 }
 
 export type ProviderInfo = {
@@ -54,11 +62,13 @@ export type ProviderInfo = {
   fields: readonly ProviderField[]
   /** 能选的环境，第一个是默认。 */
   envs: readonly ConnectionEnv[]
+  /** 环境必须用户自己选：QMT 的账户类型查不到，标签选错实盘单会被当模拟下。 */
+  envRequired?: true
   /** 卡片上的提示（不给就按有没有要填的项写）。 */
   hint?: () => string
   /** 表单里的一段说明。 */
   help?: () => string
-  /** 有账户与下单通道。 */
+  /** 有账户通道；下单权限另判。 */
   account?: true
   /**
    * 读本机文件夹的提供方（本地通达信，#1616）：路径交给本机服务校验并存着（tdx-local.ts），没有环境、没有连接 / 断开。
@@ -75,6 +85,22 @@ const apiKey: ProviderField = { key: 'apiKey', label: () => 'API Key', required:
 const apiSecret: ProviderField = { key: 'apiSecret', label: () => 'Secret', required: true, secret: true }
 
 // 已知的提供方。别的数据源（模拟行情、A 股……）是免 key 的公开行情。
+export type BitOptions = { bitApi: 'securities' | 'uta'; symbols: string }
+
+// BIT 证券与 UTA 共用本机保险箱的字段名。切到 UTA 时不展示、也不提交上一种模式的令牌。
+export function bitKeys(mode: BitOptions['bitApi']): readonly ProviderField[] {
+  return mode === 'uta'
+    ? [
+        { ...apiKey, label: () => 'Access Key' },
+        { ...apiSecret, label: () => 'Secret Key' },
+      ]
+    : [
+        { ...apiKey, label: () => 'App Key' },
+        { ...apiSecret, label: () => 'App Secret' },
+        { key: 'passphrase', label: () => 'Access Token', required: true, secret: true },
+      ]
+}
+
 const PROVIDERS: readonly ProviderInfo[] = [
   {
     id: 'okx',
@@ -89,7 +115,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
         placeholder: () => t`建 API 时自己设的口令（OKX 不显示）`,
       },
     ],
-    envs: ['live', 'demo'],
+    envs: ['demo', 'live'],
     account: true,
     help: () =>
       t`实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`,
@@ -107,10 +133,18 @@ const PROVIDERS: readonly ProviderInfo[] = [
         placeholder: () => 'qmtcli',
       },
     ],
-    envs: ['live', 'demo'],
+    envs: ['demo', 'live'],
+    envRequired: true,
     account: true,
     help: () =>
       t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。`,
+  },
+  {
+    id: 'bit',
+    fields: bitKeys('securities'),
+    envs: ['live'],
+    account: true,
+    hint: () => t`美股行情与账户同步 · 只读`,
   },
   // 美股 Alpaca 行情（#1995）：只读行情；现在只开放模拟盘（paper）的密钥，免费账户就有（Alpaca 没有下单，下单推迟）。
   {
@@ -143,11 +177,24 @@ const PROVIDERS: readonly ProviderInfo[] = [
     id: 'engine',
     fields: [
       {
+        key: 'matching',
+        label: () => t`成交方式`,
+        required: false,
+        secret: false,
+        top: true,
+        choices: () => [
+          ['config', t`按 engine.toml（可能是实盘）`],
+          ['sandbox', t`本机模拟撮合（不连账户）`],
+        ],
+        note: () =>
+          t`按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。`,
+      },
+      {
         key: 'folder',
         label: () => t`k-atana 文件夹`,
-        required: true,
+        required: false,
         secret: false,
-        placeholder: () => t`例：D:/code/k-atana`,
+        placeholder: () => t`默认：安装包自带的引擎`,
       },
       {
         key: 'config',
@@ -163,12 +210,19 @@ const PROVIDERS: readonly ProviderInfo[] = [
         secret: false,
         placeholder: () => t`默认：装了 uv 用 uv run python，否则 python`,
       },
+      {
+        key: 'account',
+        label: () => t`交给引擎的 OKX 账户`,
+        required: false,
+        secret: false,
+        pick: 'okx',
+      },
     ],
     envs: ['live'],
     process: true,
-    hint: () => t`填 k-atana 文件夹`,
+    hint: () => t`安装版直接连`,
     help: () =>
-      t`本机服务在这个文件夹里启动策略引擎（python scripts/katana.py engine），退出了会自己重启，断开或关掉 KATANA 时停掉。运行中心经引擎桥看它的策略。`,
+      t`本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。`,
   },
 ]
 
@@ -195,10 +249,23 @@ export const needsSecrets = (provider: string): boolean => {
   return info.fields.length > 0 && info.localPath !== true
 }
 
+/**
+ * 不填密钥的 OKX 公开行情（行情本来就不要密钥）：provider 还是 okx（数据源是同一个 service:okx），用固定的 id 认它，
+ * 没有账户和下单。要密钥的 OKX 模拟盘、实盘是别的连接，同时存在也不冲突。
+ */
+export const OKX_PUBLIC_ID = 'okx-public'
+
+export const isOkxPublic = (connection: Pick<Connection, 'provider' | 'id'>): boolean =>
+  connection.provider === 'okx' && connection.id === OKX_PUBLIC_ID
+
+/** 这一条连接要不要填密钥：同 needsSecrets，只是 OKX 公开行情不要。 */
+export const needsSecretsFor = (connection: Pick<Connection, 'provider' | 'id'>): boolean =>
+  !isOkxPublic(connection) && needsSecrets(connection.provider)
+
 /** 添加时要不要先填表：有要填的项；别的点一下卡片就连。 */
 export const needsForm = (provider: string): boolean => providerInfo(provider).fields.length > 0
 
-/** 有账户与下单通道的提供方。 */
+/** 有账户通道的提供方，包括只读同步。 */
 export const hasAccount = (provider: string): boolean => providerInfo(provider).account === true
 
 /** 本机服务看着的后台进程（策略引擎）：不供数据源，状态看服务里这一行。 */
@@ -223,6 +290,8 @@ export function providerName(provider: string): string {
       return t`币安`
     case 'qmt':
       return 'QMT'
+    case 'bit':
+      return t`BIT 美股`
     case 'alpaca':
       return t`美股（Alpaca）`
     case 'tdx-local':
@@ -239,14 +308,18 @@ export function providerName(provider: string): string {
 export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : t`实盘`)
 
 /** 环境牌上的字：模拟行情是「模拟」，不是「实盘」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
-export const connectionEnvName = (provider: string, env: ConnectionEnv): string =>
-  provider === 'sim'
-    ? t`模拟`
-    : provider === CUSTOM_API
-      ? t`数据`
-      : providerInfo(provider).process
-        ? t`本机`
-        : envName(env)
+export const connectionEnvName = (provider: string, env: ConnectionEnv, id?: string): string =>
+  provider === 'okx' && id === OKX_PUBLIC_ID
+    ? t`公开`
+    : provider === 'bit'
+      ? t`只读`
+      : provider === 'sim'
+        ? t`模拟`
+        : provider === CUSTOM_API
+          ? t`数据`
+          : providerInfo(provider).process
+            ? t`本机`
+            : envName(env)
 
 /**
  * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。
@@ -255,7 +328,7 @@ export const connectionEnvName = (provider: string, env: ConnectionEnv): string 
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
   // 读本机文件、本机进程的连接：没有「公开行情」「实盘」这些说法，名字就是提供方的名字。
-  if (providerInfo(provider).localPath || providerInfo(provider).process) return name
+  if (provider === 'bit' || providerInfo(provider).localPath || providerInfo(provider).process) return name
   if (!needsSecrets(provider)) {
     if (label !== undefined && !PROVIDERS.some((item) => item.id === provider)) return name
     return t({ message: `${name} 公开行情`, context: 'newdata' })
@@ -267,8 +340,12 @@ export function defaultName(provider: string, env: ConnectionEnv, label?: string
 }
 
 /** 界面上显示的连接名：自动起的默认名按当前语言翻，用户写的照写。 */
-export const connectionName = (connection: Pick<Connection, 'name' | 'autoName' | 'provider' | 'env'>): string =>
-  connection.autoName ? defaultName(connection.provider, connection.env) : connection.name
+export const connectionName = (connection: Pick<Connection, 'id' | 'name' | 'autoName' | 'provider' | 'env'>): string =>
+  connection.autoName
+    ? isOkxPublic(connection)
+      ? t({ message: 'OKX 公开行情', context: 'newdata' })
+      : defaultName(connection.provider, connection.env)
+    : connection.name
 
 /**
  * 启动时自动连接的默认值：模拟盘默认连，实盘默认不连（#1455 决定 3）。免 key 的公开行情没有账户、不能下单，
@@ -312,6 +389,29 @@ export function newConnection(input: {
     on: false,
     manual: false,
   }
+}
+
+/** 这个提供方不填密钥就能看行情：免 key 的提供方，和 OKX（走 okx-public 那一条）。 */
+export const hasPublicMarket = (provider: string): boolean => provider === 'okx' || !needsSecrets(provider)
+
+/** 新建一条公开行情连接：OKX 是固定 id 的那一条，别的免 key 提供方按默认设置。只有密钥连接的提供方没有，返回 null。 */
+export function newPublicConnection(provider: string): Connection | null {
+  if (!hasPublicMarket(provider)) return null
+  if (provider !== 'okx') return newConnection({ id: provider, provider })
+  return {
+    ...newConnection({ id: OKX_PUBLIC_ID, provider, env: 'live', autoConnect: true }),
+    name: 'OKX public market data',
+    autoName: true,
+  }
+}
+
+/**
+ * 「连接行情」该打开哪一条：只在公开行情连接里挑一条（没被手动断开过的优先），带密钥的账户从不在里面。
+ * 打开账户会接上交易通道，那是用户在连接列表里自己点的事。
+ */
+export function publicConnectionOf(connections: readonly Connection[], sourceId: string): Connection | null {
+  const rows = connections.filter((item) => sourceIdOf(item) === sourceId && !needsSecretsFor(item))
+  return rows.find((item) => !item.manual) ?? rows[0] ?? null
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

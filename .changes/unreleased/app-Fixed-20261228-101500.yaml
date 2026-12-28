@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Risk per trade starts from the account limits.** When launching the channel breakout or custom condition strategy, the risk field is filled so that the first order fits the notional cap, instead of the strategy default that could be rejected every time. If it cannot be worked out the field stays empty and says why. ([#3215](https://github.com/XartLab/KATANAview/issues/3215))'
+time: 2026-12-28T10:15:00+08:00

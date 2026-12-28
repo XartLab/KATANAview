@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Instance exit settings on the engine wire.** `instance.create` and `instance.limits` carry `maxConsecutiveLosses`, `lossPauseMinutes`, `maxHoldMinutes` and `takeProfitSteps`; in `instance.limits` a `null` removes one. `ownLimits`, strategy `limits` and pending loosenings report them, and create results list in `missing` the settings an older engine does not support."
+time: 2026-12-27T21:00:00.000000+08:00

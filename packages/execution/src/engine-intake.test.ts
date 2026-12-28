@@ -52,7 +52,7 @@ describe('实例这一关（#1490）', () => {
   })
 
   it('实例不在 running：只放行减仓；加仓、开仓、反手都拒，原因写状态', () => {
-    for (const state of ['paused', 'risk_paused', 'stopped', 'entries_stopped', 'error']) {
+    for (const state of ['paused', 'risk_paused', 'stopped', 'entries_stopped', 'error', 'no_account']) {
       expect(checkEngineOrder(call({ state }), facts())).toMatchObject({ rule: 'instance_state' })
       // 减仓照放：持仓 0.5，卖 0.3
       expect(checkEngineOrder(call({ state }), facts({ side: 'sell', qty: dec('0.3'), net: dec('0.5') }))).toBeNull()

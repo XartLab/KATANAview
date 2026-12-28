@@ -310,6 +310,30 @@ describe('价格线（照 lightweight-charts 的 createPriceLine）', () => {
     if (flat.rect && moved.rect) expect(moved.rect.top - flat.rect.top).toBe(24)
   })
 
+  it.each([
+    { precision: 0, step: 0.25, raw: 104.27, expected: 104.25 },
+    { precision: 15, step: 0.1, raw: 104.3, expected: 104.3 },
+    { precision: 2, step: 0.01, raw: 1.005, expected: 1.01 },
+    { precision: 2, step: 2.5e-7, raw: 1.26e-6, expected: 1.25e-6 },
+    { precision: 2, step: 5, raw: 102.5, expected: 105 },
+    { precision: 1, step: 0, raw: 104.27, expected: 104.3 },
+  ])('拖线按最小价位 $step 吸附，没给步长才按价轴精度 $precision 舍入', ({ precision, step, raw, expected }) => {
+    const line = priceLine({ price: 100, color: '#ff00aa', id: 'order', draggable: true, step })
+    const view = frame([line.primitive])
+    view.price.priceAt = () => raw
+    drawMain(recorder().ctx, { ...view, precision })
+    const events: number[] = []
+    line.subscribeDrag((event) => {
+      if (event.phase !== 'start') events.push(event.price)
+    })
+    const y = view.price.yOf(100)
+    const drag = line.primitive.hitTest!(50, y)!.drag!
+    drag.move(50, y)
+    drag.end()
+    expect(events).toEqual([expected, expected])
+    expect(line.options().price).toBe(expected)
+  })
+
   it('把手：draggable 的小块能按住往外拖，线不动，事件带 handle；拖到的价吸附到 step 的整数倍；取消报原价', () => {
     const line = priceLine({
       price: 100,

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**No stale price in the order ticket.** When market data drops, the ticket now says there is no current price and since when, and stops taking orders until a new price arrives. Before, it went back to the price loaded with the symbol list. Market orders that only reduce an exchange position still work.'
+time: 2026-12-26T17:00:00Z

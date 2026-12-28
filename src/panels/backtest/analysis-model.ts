@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isTradingDay } from '@katanaview/market/rules'
 import type { BacktestResult } from '../../connections/sources/research'
-import type { StrategyRun } from '../kit/order/strategy-runs'
+import type { RunCalendar, StrategyRun } from '../kit/order/strategy-runs'
 import {
   benchmarkCurve,
   buyAndHold,
   curveStats,
   dailyReturns,
-  periodsPerYear,
   riskStats,
   sampleSize,
   type RiskStats,
   type SampleSize,
-} from './risk-model'
+} from '@katanaview/market/backtest-stats'
 
-// 策略报告里「策略 / 买入持有 / 沪深 300」三列的读数（#2170）：把 risk-model 的纯函数按一次回测的结果接起来。口径在 risk-model.ts 头注释（R1–R7）。
+// 策略报告里「策略 / 买入持有 / 沪深 300」三列的读数（#2170）：把市场包 backtest-stats 的纯函数按一次回测的结果接起来。口径在 backtest-stats.ts 头注释（R1–R7）。
 
 export type CurveReading = RiskStats & { totalReturn: number | null }
 
@@ -32,8 +32,10 @@ export type BenchmarkReading =
 export type Analysis = {
   /** 按 A 股交易日历数一年的期数（R3）。 */
   ashare: boolean
-  /** 是否有日频收益可算日频年化、夏普、索提诺；周线/月线为 false。 */
+  /** 周期超过一天或数据太短（short）时不计算年化、夏普、索提诺。 */
   dailyMetrics: boolean
+  /** 数据不到 2 天。 */
+  short: boolean
   strategy: CurveReading
   buyHold: { curve: number[]; reading: CurveReading } | null
   benchmark: BenchmarkReading
@@ -43,27 +45,43 @@ export type Analysis = {
   sample: SampleSize
 }
 
+const DAY = 86_400_000
+/** 不到 2 天的数据不写年化、夏普、索提诺：两天一算年化就能到百分之几百。 */
+const MIN_SPAN = 2 * DAY
+const FLAT_RETURN = 16 * Number.EPSILON
+const BEIJING = 8 * 3_600_000
+
+/** R3：一年的期数，按品种的交易日历，不从 K 线猜：A 股数 end 那一年的交易日。 */
+export function periodsPerYear(calendar: RunCalendar, end: number): number {
+  if (calendar === 'cn') {
+    const year = new Date(end + BEIJING).getUTCFullYear()
+    let count = 0
+    for (let at = Date.UTC(year, 0, 1); at < Date.UTC(year + 1, 0, 1); at += DAY)
+      if (isTradingDay(new Date(at).toISOString().slice(0, 10), 'cn')) count++
+    return count
+  }
+  return calendar === 'always' ? 365 : 252
+}
+
 export function analyze(
-  run: Pick<StrategyRun, 'times' | 'initialCapital' | 'prices' | 'benchmarkSymbol' | 'cadence'>,
+  run: Pick<StrategyRun, 'times' | 'initialCapital' | 'prices' | 'benchmarkSymbol' | 'calendar' | 'cadence'>,
   result: Pick<BacktestResult, 'equity' | 'benchmark'> & {
     trades?: Pick<BacktestResult['trades'][number], 'entryBar' | 'exitBar'>[]
   },
   riskFreePercent: number,
 ): Analysis {
   const ashare = run.benchmarkSymbol !== undefined
-  const dailyMetrics = run.cadence !== 'coarse'
-  const perYear = periodsPerYear(run.times, ashare)
+  const coarse = run.cadence === 'coarse'
+  const short = !coarse && (run.times.at(-1) ?? 0) - (run.times[0] ?? 0) < MIN_SPAN
+  const dailyMetrics = !coarse && !short
+  const perYear = periodsPerYear(run.calendar, run.times.at(-1) ?? 0)
   const initial = run.initialCapital
   const equity = result.equity
   const final = equity.at(-1) ?? initial
+  const returns = dailyMetrics ? dailyReturns(run.times, equity, initial) : []
   const strategy: CurveReading = dailyMetrics
     ? {
-        ...riskStats(
-          dailyReturns(run.times, equity, initial),
-          initial > 0 ? final / initial : 0,
-          perYear,
-          riskFreePercent,
-        ),
+        ...riskStats(returns, initial > 0 ? final / initial : 0, perYear, riskFreePercent),
         totalReturn: initial > 0 ? final / initial - 1 : null,
       }
     : {
@@ -74,6 +92,11 @@ export function analyze(
         sortino: null,
         totalReturn: initial > 0 ? final / initial - 1 : null,
       }
+  // 风险比率按日收益算，全平也按日收益判：盘中有起伏、日终没变的同样没有比率。容忍归一化、累加和还原时的浮点尾差。
+  if (dailyMetrics && (result.trades?.length === 0 || returns.every((value) => Math.abs(value) <= FLAT_RETURN))) {
+    strategy.sharpe = null
+    strategy.sortino = null
+  }
   let buyHold: Analysis['buyHold'] = null
   if (run.prices && run.prices.closes.length === equity.length && run.prices.firstOpen > 0) {
     const curve = buyAndHold(run.prices.firstOpen, run.prices.closes, initial)
@@ -108,6 +131,7 @@ export function analyze(
   return {
     ashare,
     dailyMetrics,
+    short,
     strategy,
     buyHold,
     benchmark,

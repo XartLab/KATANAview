@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Far-away liquidation prices no longer show as billions.** When a short would only be liquidated after the price rises more than tenfold, the order ticket and the positions table now say it will not trigger."
+time: 2026-12-28T06:01:00Z

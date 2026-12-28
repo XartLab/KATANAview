@@ -8,9 +8,10 @@ import { createInboxService } from '../inbox/route.ts'
 import { createInboxStore } from '../inbox/store.ts'
 import { createPageCallQueue, createPageCallsService } from '../page-calls/queue.ts'
 import { createService, type Service } from '../server.ts'
-import { goodHeaders, send } from '../test-support.ts'
+import { goldenScope, goldenSnapshot, goodHeaders, send } from '../test-support.ts'
 import { createFiredMarkers } from './fired-marker.ts'
 import { createRuns, tokensOf, type Run } from './runs.ts'
+import { createDatasetSourcesStore, createServiceTools } from './service-tools.ts'
 import { ON_TIME_MS, createScanner, dueDecision } from './scheduler.ts'
 import { createTasksService } from './route.ts'
 import { parseTask, type Task } from './task.ts'
@@ -338,6 +339,117 @@ describe('一次运行', () => {
   })
 })
 
+// 无人值守任务不等页面（#3035，TSP R05，决策记录 0064）：四个只读数据集工具由服务直接执行，写操作照旧进页面队列。
+// 修之前「只调 datasets_read、没开页面」的任务停在等工具，到时长上限被停下（stopped / maxDuration，PR 里贴了修之前的红）。
+describe('不开页面：只读数据集工具由本机服务执行', () => {
+  const chatService = () =>
+    createChatService({
+      ok: true,
+      model: { provider: 'fixture', model: 'fixture-1', adapter: fakeChatAdapter({ stepMs: 1 }) },
+    })
+  const readTool = { name: 'datasets_read', description: 'read', inputSchema: { type: 'object', properties: {} } }
+  const until = async (done: () => boolean, ms = 3000) => {
+    for (let waited = 0; !done() && waited < ms; waited += 5) await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+
+  it('只调 datasets_read 的任务：没人取页面队列也跑完，报告进收件箱，这一步记成服务执行、按服务默认取数', async () => {
+    const inbox = createInboxStore({ now: () => THURSDAY })
+    const calls = createPageCallQueue()
+    const runs = createRuns({
+      clock: { now: () => THURSDAY },
+      chat: chatService(),
+      inbox,
+      calls,
+      tools: createServiceTools(() => goldenScope(), createDatasetSourcesStore()),
+    })
+    const run = runs.start(
+      task({
+        prompt: 'reply:指数收红 tool:datasets_read args:["cn.indices"]',
+        tools: [readTool],
+        caps: { ...caps, maxDurationSec: 2 },
+      }),
+      'manual',
+    )!
+    await until(() => run.status !== 'running')
+    expect(run).toMatchObject({ status: 'done', stop: null, report: '指数收红 tool:datasets_read args:["cn.indices"]' })
+    expect(calls.size()).toBe(0)
+    expect(run.steps).toEqual([
+      expect.objectContaining({
+        tool: 'datasets_read',
+        args: { args: ['cn.indices'] },
+        executedBy: 'service',
+        sources: { kind: 'default' },
+        isError: false,
+      }),
+    ])
+    expect(inbox.read().entries[0]).toMatchObject({ source: 'tasks', origin: { kind: 'headless', runId: run.id } })
+  })
+
+  it('写操作照旧进页面队列（无人值守，页面压成待确认），这一步记成页面执行；页面交回后才往下走', async () => {
+    const inbox = createInboxStore({ now: () => THURSDAY })
+    const calls = createPageCallQueue()
+    const runs = createRuns({
+      clock: { now: () => THURSDAY },
+      chat: chatService(),
+      inbox,
+      calls,
+      tools: createServiceTools(() => goldenScope(), createDatasetSourcesStore()),
+    })
+    const write = { name: 'watchlist', description: 'write', inputSchema: { type: 'object', properties: {} } }
+    const run = runs.start(
+      task({ prompt: 'tool:watchlist args:["add","600519"] reply:提了一条', tools: [readTool, write], writes: true }),
+      'manual',
+    )!
+    await until(() => calls.size() > 0)
+    const [pending] = calls.take()
+    expect(pending).toMatchObject({ name: 'watchlist', unattended: true, arguments: { args: ['add', '600519'] } })
+    expect(run.steps).toEqual([expect.objectContaining({ tool: 'watchlist', executedBy: 'page', ms: null })])
+    expect(run.status).toBe('running')
+    calls.deliver(pending!.callId, { text: '{"ok":true,"status":"pending"}', isError: false })
+    await until(() => run.status !== 'running')
+    expect(run).toMatchObject({ status: 'done' })
+    expect(run.steps[0]).toMatchObject({ executedBy: 'page', isError: false })
+  })
+
+  it('停在服务执行的那一步时人点停：停下，步骤收成 0 毫秒，迟到的结果不要', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const scope = goldenScope()
+    const slow = {
+      ...scope,
+      resolve: (id: string, clock: typeof scope.clock) => {
+        const source = scope.resolve(id, clock)
+        return source
+          ? ({
+              ...source,
+              query: async (...args: Parameters<NonNullable<typeof source.query>>) => (
+                await gate,
+                source.query!(...args)
+              ),
+            } as typeof source)
+          : null
+      },
+    }
+    const runs = createRuns({
+      clock: { now: () => THURSDAY },
+      chat: chatService(),
+      inbox: createInboxStore(),
+      calls: createPageCallQueue(),
+      tools: createServiceTools(() => slow, createDatasetSourcesStore()),
+    })
+    const run = runs.start(
+      task({ prompt: 'reply:x tool:datasets_read args:["cn.indices"]', tools: [readTool] }),
+      'manual',
+    )!
+    await until(() => run.steps.length > 0)
+    expect(runs.stop(run.id)).toBe(true)
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(run).toMatchObject({ status: 'stopped', stop: { code: 'user' } })
+    expect(run.steps[0]).toMatchObject({ executedBy: 'service', ms: 0, isError: null })
+  })
+})
+
 describe('HTTP 接口', () => {
   const origin = 'http://127.0.0.1:5173'
   const token = generateToken()
@@ -346,14 +458,14 @@ describe('HTTP 接口', () => {
     await Promise.all(running.splice(0).map((service) => service.close()))
   })
 
-  async function boot() {
+  async function boot(sources?: Parameters<typeof createTasksService>[0]['sources']) {
     const chat = createChatService({
       ok: true,
       model: { provider: 'fixture', model: 'fixture-1', adapter: fakeChatAdapter({ stepMs: 1 }) },
     })
     const inbox = createInboxService()
     const pageCalls = createPageCallsService()
-    const tasks = createTasksService({ chat, inbox, calls: pageCalls })
+    const tasks = createTasksService({ chat, inbox, calls: pageCalls, ...(sources ? { sources } : {}) })
     const service = createService({ token, allowedOrigins: [origin], version: '0', chat, inbox, tasks, pageCalls })
     running.push(service)
     const port = await service.listen(0)
@@ -422,6 +534,44 @@ describe('HTTP 接口', () => {
     expect((await call('POST', `/tasks/runs/${run.id}/rerun`)).status).toBe(200)
     expect((await call('DELETE', `/tasks/${made.id}`)).status).toBe(200)
     expect((await call('GET', '/tasks')).body.tasks).toEqual([])
+  })
+
+  it('页面同步来源选择后，服务按它取数：每一步记下按哪一刻同步的；形状不对 400', async () => {
+    const { call, tasks } = await boot(() => goldenScope())
+    expect((await call('GET', '/tasks/dataset-sources')).body).toEqual({ synced: null })
+    expect((await call('PUT', '/tasks/dataset-sources', { open: 'x' })).body).toEqual({
+      error: 'invalid',
+      field: 'body',
+    })
+    const synced = await call('PUT', '/tasks/dataset-sources', goldenSnapshot())
+    expect(synced.status).toBe(200)
+    const syncedAt = synced.body.syncedAt as number
+    expect((await call('GET', '/tasks/dataset-sources')).body.synced).toMatchObject({
+      choices: { 'cn.indices': 'service:ashare' },
+      syncedAt,
+    })
+    const made = (
+      await call('POST', '/tasks', {
+        ...input,
+        prompt: 'tool:datasets_read args:["cn.indices"]',
+        tools: [{ name: 'datasets_read', description: 'read', inputSchema: { type: 'object', properties: {} } }],
+      })
+    ).body.task as Task
+    const started = await call('POST', `/tasks/${made.id}/run`)
+    let run: Record<string, any> = {}
+    for (let waited = 0; run.status !== 'done' && waited < 2000; waited += 10) {
+      run = (await call('GET', `/tasks/runs/${started.body.run.id}`)).body.run
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    expect(run.steps).toEqual([
+      expect.objectContaining({ executedBy: 'service', sources: { kind: 'page', syncedAt }, isError: false }),
+    ])
+    // 页面没来取过（没有页面开着）
+    expect((await call('GET', '/page-calls')).body.calls).toEqual([])
+    // 按页面选的来源（A 股公开数据），不是服务顺序里第一个的行情源；夹具模型把工具结果原样写进报告
+    expect(run.report).toContain('上证指数')
+    expect(run.report).not.toContain('行情源')
+    expect(tasks.of('main').runs.get(run.id as string)?.steps[0]?.sources).toEqual({ kind: 'page', syncedAt })
   })
 
   it('没有 token 进不来', async () => {

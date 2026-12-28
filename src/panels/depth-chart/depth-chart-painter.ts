@@ -6,6 +6,7 @@ import {
   bandDepths,
   depthCurve,
   hoverAt,
+  MAX_LEVELS,
   midPrice,
   sortedBook,
   type BandDepth,
@@ -22,7 +23,8 @@ export const DEPTH_CHART_PAINTER = 'depthChart'
 export const REFRESH_MS = 500
 
 /** 主线程算好的画法参数。 */
-export type DepthChartView = { palette: DepthPalette; font: string; decimals: number }
+export type DepthChartView = { palette: DepthPalette; font: string; decimals: number; compact: boolean }
+type Level = { price: number; size: number }
 
 /**
  * 回报给主线程。state：waiting 盘口还没到；offline 订单簿断开了（旧盘口已丢，不画）；one-sided 盘口到了但只有一边有挂单（或买卖价倒挂），算不出中间价；ready 画得出来。
@@ -34,6 +36,8 @@ export type DepthChartStatus = {
   mid: number | null
   bands: BandDepth[] | null
   hover: DepthHover | null
+  /** 精简视图才传两边的原始挂单量。KatanaUI 的 DepthChart 自己合档、累计（0.8.0，2026-12-22 核对）。 */
+  levels?: { bids: Level[]; asks: Level[] }
 }
 
 export function createDepthChartPainter(env: PainterEnv, initial: unknown, initialSize: PaintSize): Painter {
@@ -51,11 +55,14 @@ export function createDepthChartPainter(env: PainterEnv, initial: unknown, initi
     const sorted = sortedBook(book.bids, book.asks)
     curve = depthCurve(sorted)
     const mid = midPrice(sorted)
+    const levels = (side: typeof sorted.bids) =>
+      side.slice(0, MAX_LEVELS).map(({ price, amount }) => ({ price, size: amount }))
     const next: DepthChartStatus = {
       type: 'status',
       state: curve ? 'ready' : 'one-sided',
       mid,
-      bands: bandDepths(sorted),
+      bands: view.compact ? null : bandDepths(sorted),
+      ...(view.compact && curve ? { levels: { bids: levels(sorted.bids), asks: levels(sorted.asks) } } : {}),
       hover: curve && hover !== null ? hoverAt(sorted, curve.mid, hover) : null,
     }
     if (JSON.stringify(next) !== JSON.stringify(status)) {
@@ -91,14 +98,19 @@ export function createDepthChartPainter(env: PainterEnv, initial: unknown, initi
 
   return {
     view(next) {
+      const compact = view.compact
       view = next as DepthChartView
+      if (compact !== view.compact) {
+        hover = null
+        refresh()
+      }
       env.invalidate()
     },
     resize(next) {
       size = next
     },
     input(input: PaintInput) {
-      if (input.type !== 'pointer') return
+      if (view.compact || input.type !== 'pointer') return
       const next = input.phase === 'leave' || !curve ? null : priceAtX(curve, size.width, input.x)
       if (next === hover) return
       hover = next
@@ -108,7 +120,7 @@ export function createDepthChartPainter(env: PainterEnv, initial: unknown, initi
       if (size.width === 0 || size.height === 0) return
       const g = env.canvas.getContext('2d')!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
-      drawDepthChart(g, curve, {
+      drawDepthChart(g, view.compact ? null : curve, {
         width: size.width,
         height: size.height,
         palette: view.palette,

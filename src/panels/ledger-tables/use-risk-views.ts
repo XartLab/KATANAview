@@ -18,12 +18,18 @@ export type RiskViews = {
   codes: Map<string, string>
 }
 
-export function useRiskViews(): RiskViews {
+export function useRiskViews(accountId?: string): RiskViews {
   const host = usePanelHost()
   const { execution } = host
   const version = useSelector(execution.store, (state) => state.version)
   const allAccounts = useLedgerRead(readAccounts)
-  const accounts = useMemo(() => allAccounts.filter((account) => account.archivedAt === null), [allAccounts])
+  const accounts = useMemo(
+    () =>
+      allAccounts.filter(
+        (account) => account.archivedAt === null && (accountId === undefined || account.id === accountId),
+      ),
+    [allAccounts, accountId],
+  )
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
