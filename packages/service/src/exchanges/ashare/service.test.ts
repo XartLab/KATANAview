@@ -364,6 +364,7 @@ describe('数据集', () => {
       'cn.rps',
       'cn.newHigh',
       'cn.emotionStocks',
+      'cn.abnormalEdge',
       'cn.boardMembers',
       'cn.sentimentHistory',
       'cn.financials',

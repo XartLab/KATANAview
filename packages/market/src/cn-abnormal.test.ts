@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from 'vite-plus/test'
+import { abnormalRows, type AbnormalSeries } from './cn-abnormal'
+import { previousTradingDay } from './rules'
+import { CN_ABNORMAL_EDGE } from './wire/cn/cycle'
+
+function calendarTo(end: string, days: number): string[] {
+  const out = [end]
+  while (out.length < days) out.unshift(previousTradingDay(out[0]!, 'cn'))
+  return out
+}
+
+/** changes：最后几天的涨跌幅（小数），前面补 0；null 是停牌。gapAt 这天换昨收（除权）。 */
+function stock(
+  ref: string,
+  changes: (number | null)[],
+  length: number,
+  extra: Partial<AbnormalSeries> = {},
+): AbnormalSeries {
+  const all = [...Array<number>(length - changes.length).fill(0), ...changes]
+  const close: number[] = []
+  const prev: number[] = []
+  let price = 100
+  for (const change of all) {
+    if (change === null) {
+      close.push(Number.NaN)
+      prev.push(Number.NaN)
+      continue
+    }
+    prev.push(price)
+    price *= 1 + change
+    close.push(price)
+  }
+  return { ref, name: '某股', close, prev, ...extra }
+}
+
+const REFS = ['000002.XSHG', '000001.XSHG', '399107.XSHE', '399001.XSHE', '000688.XSHG', '399102.XSHE', '899050.BJSE']
+
+function run(
+  series: AbnormalSeries[],
+  options: { end?: string; days?: number; index?: Map<string, Map<string, number>> } = {},
+) {
+  const calendar = calendarTo(options.end ?? '2026-12-25', options.days ?? 60)
+  const flat = new Map(calendar.map((date) => [date, 0]))
+  return abnormalRows({
+    calendar,
+    stored: calendar.map(() => true),
+    end: calendar.length - 1,
+    series,
+    benchmarks: options.index ?? new Map(REFS.map((ref) => [ref, flat])),
+  }).rows
+}
+
+const only = (series: AbnormalSeries, options?: Parameters<typeof run>[1]) => run([series], options)[0]
+
+describe('异动边缘（交易所异常波动口径）', () => {
+  it('3 日：区间涨幅减指数区间涨幅，主板 +20% 正好触发，19.9% 是边缘', () => {
+    // 1.1 × 1.0909090909 = 1.2
+    expect(only(stock('600000.XSHG', [0.1, 1.2 / 1.1 - 1], 60))).toMatchObject({
+      status: 'triggered',
+      deviate3: 0.2,
+      threshold3: 0.2,
+    })
+    expect(only(stock('600000.XSHG', [0.099, 1.199 / 1.099 - 1], 60))).toMatchObject({
+      status: 'edge',
+      closeness3: 0.995,
+    })
+  })
+
+  it('10 日 +100% / −50%、30 日 +200% / −70%，负向更严', () => {
+    const up = only(stock('300750.XSHE', Array<number>(10).fill(2 ** 0.1 - 1), 60))
+    expect(up).toMatchObject({ threshold10: 1, closeness10: 1, status: 'triggered' })
+    const down = only(
+      stock(
+        '600000.XSHG',
+        [...Array(30)].map((_, i) => (i % 3 === 2 ? 0.3 ** 0.1 - 1 : 0)),
+        60,
+      ),
+    )
+    expect(down).toMatchObject({ threshold30: 0.7, closeness30: 1 })
+  })
+
+  it('北交所：3 日 ±40%、10 日 +150% / −60%、30 日 +300% / −75%（北交所规则 5.4.3）', () => {
+    const row = only(stock('920001.BJSE', [0.1, 1.3 / 1.1 - 1], 60))
+    expect(row).toMatchObject({ threshold3: 0.4, threshold10: 1.5, threshold30: 3, status: 'edge' })
+  })
+
+  it('公告过异动后重新起算：触发日之后的 3 日窗口不再带它', () => {
+    const row = only(stock('600000.XSHG', [0.1, 0.1, 0.05], 60))
+    // 第二天 +21% 触发并公告；第三天只算自己的 5%。
+    expect(row).toBeUndefined()
+    expect(only(stock('600000.XSHG', [0.1, 0.1], 60))?.status).toBe('triggered')
+    // 重新起算后下一天再涨也要从 0 攒：触发当天的「明日触发」超过涨停，空着。
+    expect(only(stock('600000.XSHG', [0.1, 0.1], 60))?.nextMove).toBeNull()
+  })
+
+  it('停牌跨窗口：停牌日不计入，指数涨跌照区间算', () => {
+    const calendar = calendarTo('2026-12-25', 60)
+    const rising = new Map(calendar.map((date, at) => [date, at === 58 ? 0.01 : 0]))
+    const row = only(stock('600000.XSHG', [0.1, null, 0.1], 60), {
+      index: new Map(REFS.map((ref) => [ref, rising])),
+    })
+    expect(row).toMatchObject({ status: 'triggered', deviate3: 0.2 })
+  })
+
+  it('除权日按交易所昨收算，不算大跌', () => {
+    const series = stock('600000.XSHG', [0.1, 0.05], 60)
+    const close = [...(series.close as number[])]
+    const prev = [...(series.prev as number[])]
+    // 最后一天 10 送 10：昨收减半。
+    prev[59] = prev[59]! / 2
+    close[59] = close[59]! / 2
+    expect(only({ ...series, close, prev })).toMatchObject({ deviate3: 0.155 })
+  })
+
+  it('主板 ST 换规则那天：2026-07-03 按 ±12%，2026-07-06 按 ±20%', () => {
+    const st = stock('600000.XSHG', [0.05, 0.05, 0.02], 60, { name: 'ST某某' })
+    expect(only(st, { end: '2026-07-03' })).toMatchObject({ st: true, threshold3: 0.12, status: 'triggered' })
+    expect(only(st, { end: '2026-07-06' })).toMatchObject({ st: true, threshold3: 0.2, status: 'watch' })
+  })
+
+  it('明天再涨多少会触发（指数按不动估）', () => {
+    const row = only(stock('600000.XSHG', [0.05, 0.05], 60))
+    expect(row?.nextMove).toBeCloseTo(1.2 / 1.1025 - 1, 3)
+    const down = only(stock('600000.XSHG', [-0.06, -0.06], 60))
+    expect(down?.nextMove).toBeCloseTo(0.8 / 0.8836 - 1, 3)
+  })
+
+  it('基准取不到时用回退指数并写在行上；都没有写原因', () => {
+    const calendar = calendarTo('2026-12-25', 60)
+    const flat = new Map(calendar.map((date) => [date, 0]))
+    const series = stock('600000.XSHG', [0.1, 0.05], 60)
+    expect(only(series)?.benchmark).toBe('000002.XSHG')
+    expect(only(series, { index: new Map([['000001.XSHG', flat]]) })?.benchmark).toBe('000001.XSHG')
+    expect(only(series, { index: new Map() })).toMatchObject({
+      status: 'na',
+      reason: 'noBenchmark',
+      maxCloseness: null,
+    })
+  })
+
+  it('停牌、新股、缺日线、旧北交所规则写原因，不当成没触发', () => {
+    expect(only(stock('600000.XSHG', [0.08, 0.08, null], 60))).toMatchObject({
+      status: 'na',
+      reason: 'suspended',
+      nextMove: null,
+    })
+    const fresh = stock('600001.XSHG', [0.3, 0.3], 60)
+    const close = [...(fresh.close as number[])].map((value, at) => (at < 58 ? Number.NaN : value))
+    const old = stock('600000.XSHG', [], 60)
+    expect(run([old, { ...fresh, close }]).find((row) => row.symbol === '600001.XSHG')).toMatchObject({
+      status: 'na',
+      reason: 'newListing',
+    })
+    const calendar = calendarTo('2026-12-25', 60)
+    const gap = abnormalRows({
+      calendar,
+      stored: calendar.map((_, at) => at !== 55),
+      end: 59,
+      series: [stock('600000.XSHG', [0.01], 60)],
+      benchmarks: new Map(REFS.map((ref) => [ref, new Map(calendar.map((date) => [date, 0]))])),
+    }).rows[0]
+    expect(gap).toMatchObject({ status: 'na', reason: 'archiveGap' })
+    expect(only(stock('920001.BJSE', [0.1], 60), { end: '2026-07-03' })).toMatchObject({
+      status: 'na',
+      reason: 'oldRules',
+    })
+  })
+
+  it('行的字段就是 cn.abnormalEdge 的字段，按接近度从高到低、判不了的排后面', () => {
+    const rows = run([
+      stock('600000.XSHG', [0.08, 0.08, null], 60),
+      stock('600002.XSHG', [0.05, 0.08], 60),
+      stock('600003.XSHG', [0.1, 0.1], 60),
+    ])
+    expect(rows.map((row) => row.symbol)).toEqual(['600003.XSHG', '600002.XSHG', '600000.XSHG'])
+    for (const row of rows) expect(Object.keys(row).sort()).toEqual(CN_ABNORMAL_EDGE.fields.map((f) => f.name).sort())
+  })
+})

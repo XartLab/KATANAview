@@ -268,7 +268,6 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
       link: 'symbol',
       sortBy: 'maxCloseness',
       descending: true,
-      limit: 200,
       empty: t`这一天没有接近异常波动阈值的票`,
       columns: [
         { key: 'name', label: t`名称`, item: 'symbol' },
@@ -277,7 +276,7 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
           key: 'status',
           label: t`状态`,
           item: 'badge',
-          map: { triggered: t`已触发`, edge: t`边缘`, watch: t`观察` },
+          map: { triggered: t`已触发`, edge: t`边缘`, watch: t`观察`, na: t`判不了` },
         },
         {
           key: 'maxCloseness',
@@ -290,6 +289,19 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
             { lt: 0.7, tone: 'muted' },
           ],
         },
+        { key: 'nextMove', label: t`明日触发`, format: 'percent' },
+        {
+          key: 'reason',
+          label: t`判不了的原因`,
+          item: 'badge',
+          map: {
+            suspended: t`停牌`,
+            newListing: t`新股不设涨跌幅`,
+            archiveGap: t`缺日线`,
+            noBenchmark: t`指数缺数据`,
+            oldRules: t`旧规则未核对`,
+          },
+        },
         { key: 'change', label: t`涨跌幅`, format: 'percent' },
         { key: 'deviate3', label: t`3 日偏离`, format: 'percent' },
         { key: 'closeness3', label: t`3 日接近度`, format: 'percent', signed: false },
@@ -297,11 +309,25 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
         { key: 'closeness10', label: t`10 日接近度`, format: 'percent', signed: false },
         { key: 'deviate30', label: t`30 日偏离`, format: 'percent' },
         { key: 'closeness30', label: t`30 日接近度`, format: 'percent', signed: false },
+        {
+          key: 'benchmark',
+          label: t`基准指数`,
+          item: 'badge',
+          map: {
+            '000002.XSHG': t`上证A指`,
+            '000001.XSHG': t`上证指数`,
+            '399107.XSHE': t`深证A指`,
+            '399001.XSHE': t`深证成指`,
+            '000688.XSHG': t`科创50`,
+            '399102.XSHE': t`创业板综`,
+            '899050.BJSE': t`北证50`,
+          },
+        },
       ],
     },
     note(
       'note',
-      t`偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。`,
+      t`偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着。换手率和「10 日内多次同向异动」两条没算。`,
     ),
   ],
 })

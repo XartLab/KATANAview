@@ -24,7 +24,7 @@ import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@ka
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
-import { CN_BOARD_RANK_ROTATION, CN_THEME_MEMBERS } from '@katanaview/market/wire/cn/cycle'
+import { CN_ABNORMAL_EDGE, CN_BOARD_RANK_ROTATION, CN_THEME_MEMBERS } from '@katanaview/market/wire/cn/cycle'
 import { CN_DERIVED } from '@katanaview/market/wire/cn/derived'
 import {
   CN_DRAGON_TIGER,
@@ -118,6 +118,7 @@ import {
 } from './tencent-boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import { auctionKey, auctionSpec, checkAuctionSnapshot, createAuction } from './auction.ts'
+import { ABNORMAL_INDEX_BARS, abnormalEdgeSpec, createAbnormalEdge } from './abnormal-edge.ts'
 import { createIndexHistory, INDEX_HISTORY_BARS } from './index-history.ts'
 import { createLadderExtras } from './ladder-extras.ts'
 import { createNearLimit, nearLimitSpec } from './near-limit.ts'
@@ -297,6 +298,7 @@ export function ashareInfo(): SourceInfo {
         auctionQueueSpec(),
         nearLimitSpec(),
         dayBarsSpecs(),
+        abnormalEdgeSpec(),
         boardMembersSpec(),
         sentimentHistorySpec(),
         financialsSpec(),
@@ -719,6 +721,25 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         })
       ).bars,
   })
+  const abnormalEdge = createAbnormalEdge({
+    matrixAt,
+    indexChanges: async (symbol) => {
+      const { bars: daily } = await bars.getBarsFrom({
+        symbol,
+        interval: 'D',
+        end: (options.now ?? Date.now)(),
+        limit: ABNORMAL_INDEX_BARS,
+        signal: new AbortController().signal,
+      })
+      return new Map(
+        daily
+          .slice(1)
+          .map((bar, i) => [new Date(bar.time).toISOString().slice(0, 10), bar.close / daily[i]!.close - 1]),
+      )
+    },
+    now: options.now,
+    log: options.log,
+  })
   const dailyDigest = createDailyDigest({
     history: (days, end) => sentimentHistory.query(days, end),
     newLow: async (date) => {
@@ -943,6 +964,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_NEAR_LIMIT.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => nearLimit.query(parsed.data.date))
+    }
+    if (dataset === CN_ABNORMAL_EDGE.id) {
+      const parsed = CN_ABNORMAL_EDGE.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return abnormalEdge.query(parsed.data.date)
     }
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)

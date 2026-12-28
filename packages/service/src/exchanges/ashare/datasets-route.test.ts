@@ -63,6 +63,7 @@ const ARCHIVE_BASED = [
   'cn.rps',
   'cn.newHigh',
   'cn.emotionStocks',
+  'cn.abnormalEdge',
   'cn.boardMembers',
   'cn.sentimentHistory',
   'cn.dailyDigest',

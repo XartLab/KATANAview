@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { RuleLayer, SessionSpan, TradingRules } from './rules'
+import type { DeviationRule, RuleLayer, SessionSpan, TradingRules } from './rules'
 
 // A 股（沪、深、北）的交易规则数据：交易所默认值、板块 / 标记 / 类别的分层、休市日历。事实与出处见 #454 的调研笔记（2026-10-21 读）；
 // 规则的形状与计算在 rules.ts。加别的市场照这个文件另写一份，不改 rules.ts。
@@ -51,6 +51,89 @@ export const BSE_RULES: TradingRules = {
   noLimitListingDays: 1,
   lot: { min: 100, step: 1, max: 1_000_000 },
 }
+
+const SSE_RULE =
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与链接），写给读代码的人，不进界面
+  '上交所《交易规则（2026年修订）》5.4.2、5.4.3（2026-07-06 施行，上证发〔2026〕41号）https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'
+const SZSE_RULE =
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与链接），写给读代码的人，不进界面
+  '深交所《交易规则（2026年修订）》5.4.3、5.4.4、5.4.5（2026-07-06 施行，深证上〔2026〕551号）https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'
+const BSE_RULE =
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与链接），写给读代码的人，不进界面
+  '《北京证券交易所交易规则》5.4.2–5.4.5（2026-07-06 施行，北证公告〔2026〕17号）https://www.bse.cn/jygl_list/200028217.html'
+const ST_RULE =
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与链接），写给读代码的人，不进界面
+  '2026-07-06 以前主板风险警示股票 3 日 ±12%：上交所《交易规则（2023年修订）》4.4.11 https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml ；深交所投资者问答 https://investor.szse.cn/knowledge/t20230406_599705.html'
+
+/** 异常波动 3 日阈值 three；严重异常波动 10 日、30 日的正负阈值 severe。 */
+function deviation(
+  benchmarks: readonly string[],
+  three: number,
+  severe: readonly [readonly [number, number], readonly [number, number]] = [
+    [1, 0.5],
+    [2, 0.7],
+  ],
+): DeviationRule {
+  return {
+    benchmarks,
+    windows: [
+      { days: 3, group: 'abnormal', up: three, down: three },
+      { days: 10, group: 'severe', up: severe[0][0], down: severe[0][1] },
+      { days: 30, group: 'severe', up: severe[1][0], down: severe[1][1] },
+    ],
+  }
+}
+
+/** 基准指数（头一个是交易所规定的，第二个是取不到时的回退）：上证 A 指、深证 A 指、科创 50、创业板综、北证 50。 */
+const SH_MAIN_BENCH = ['000002.XSHG', '000001.XSHG']
+const SZ_MAIN_BENCH = ['399107.XSHE', '399001.XSHE']
+const STAR_BENCH = ['000688.XSHG', '000002.XSHG']
+const CHINEXT_BENCH = ['399102.XSHE', '399107.XSHE']
+const BSE_BENCH = ['899050.BJSE', '000001.XSHG']
+
+export const DEVIATION_BENCHMARKS: readonly string[] = [
+  ...new Set([...SH_MAIN_BENCH, ...SZ_MAIN_BENCH, ...STAR_BENCH, ...CHINEXT_BENCH, ...BSE_BENCH]),
+]
+
+/** 异常波动的分层：阈值与基准按板块，主板 ST 按日期。 */
+const DEVIATION_LAYERS: readonly RuleLayer[] = [
+  {
+    when: { venues: ['XSHG'], boards: ['main'] },
+    rules: { deviation: deviation(SH_MAIN_BENCH, 0.2) },
+    source: SSE_RULE,
+  },
+  { when: { boards: ['star'] }, rules: { deviation: deviation(STAR_BENCH, 0.3) }, source: SSE_RULE },
+  {
+    when: { venues: ['XSHE'], boards: ['main'] },
+    rules: { deviation: deviation(SZ_MAIN_BENCH, 0.2) },
+    source: SZSE_RULE,
+  },
+  { when: { boards: ['chinext'] }, rules: { deviation: deviation(CHINEXT_BENCH, 0.3) }, source: SZSE_RULE },
+  {
+    when: { venues: ['XSHG'], boards: ['main'], flags: ['st', 'delist_risk'] },
+    until: '2026-07-06',
+    rules: { deviation: deviation(SH_MAIN_BENCH, 0.12) },
+    source: ST_RULE,
+  },
+  {
+    when: { venues: ['XSHE'], boards: ['main'], flags: ['st', 'delist_risk'] },
+    until: '2026-07-06',
+    rules: { deviation: deviation(SZ_MAIN_BENCH, 0.12) },
+    source: ST_RULE,
+  },
+  {
+    when: { boards: ['bse'] },
+    rules: {
+      deviation: deviation(BSE_BENCH, 0.4, [
+        [1.5, 0.6],
+        [3, 0.75],
+      ]),
+    },
+    source: BSE_RULE,
+  },
+  // 北交所 2026-07-06 以前的异常波动规则没对过原文，不判。
+  { when: { boards: ['bse'] }, until: '2026-07-06', rules: { deviation: null }, source: BSE_RULE },
+]
 
 /** 板块、标记、品种类别的分层，按顺序叠（后面的盖前面的）。 */
 export const RULE_LAYERS: readonly RuleLayer[] = [
@@ -131,6 +214,7 @@ export const RULE_LAYERS: readonly RuleLayer[] = [
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
       '深交所《可转换公司债券交易实施细则（2025年修订）》第5、6、13、17条；首日 +57.3%/−43.3% 由数据源覆盖（沪市原文待核对）',
   },
+  ...DEVIATION_LAYERS,
 ]
 
 /**

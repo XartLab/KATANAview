@@ -5693,10 +5693,15 @@ msgstr "SSE 50 (IH)"
 msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 msgstr "Intraday change of SSE, SZSE Component, ChiNext and STAR 50 on one chart, with both markets' cumulative turnover today vs the same time yesterday below"
 
+#: src/analysis/cycle-tools.ts
+msgid "上证A指"
+msgstr "SSE A Share"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
+#: src/analysis/cycle-tools.ts
 #: src/analysis/emotion-curves-catalog.tsx
 msgid "上证指数"
 msgstr "SSE Composite"
@@ -7527,8 +7532,8 @@ msgid "偏强"
 msgstr "Firm"
 
 #: src/analysis/cycle-tools.ts
-msgid "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。"
-msgstr "Deviation = the stock's 3, 10 and 30-day cumulative change − the sector benchmark's over the same span. Proximity = |deviation| ÷ the exchange's abnormal-move threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% is listed, up to 200 stocks. Only the simulated feed provides this table for now."
+msgid "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着。换手率和「10 日内多次同向异动」两条没算。"
+msgstr "Deviation = the stock's move over a span minus the benchmark index's over the same span, taking the span closest to the threshold within 3, 10 and 30 consecutive trading days; counting restarts after the exchange announces a fluctuation. Closeness = |deviation| ÷ threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% are listed, at most 200 judged stocks. The move for tomorrow assumes a flat index; blank means it cannot be reached within the price limits. Turnover and repeated-fluctuation-in-10-days conditions are not computed."
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做多"
@@ -7576,6 +7581,7 @@ msgstr "Stop replay"
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/SealHoldView.tsx
+#: src/analysis/cycle-tools.ts
 msgid "停牌"
 msgstr "Trading halt"
 
@@ -8989,6 +8995,10 @@ msgstr "ChiNext"
 msgid "创业板指（%）"
 msgstr "ChiNext (%)"
 
+#: src/analysis/cycle-tools.ts
+msgid "创业板综"
+msgstr "ChiNext Composite"
+
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "创建"
 msgstr "Create"
@@ -9095,6 +9105,14 @@ msgstr "Delete this language"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "Delete selected drawings"
+
+#: src/analysis/cycle-tools.ts
+msgid "判不了"
+msgstr "Cannot judge"
+
+#: src/analysis/cycle-tools.ts
+msgid "判不了的原因"
+msgstr "Why not judged"
 
 #: src/analysis/adapters/RatingDial.tsx
 #: src/shell/alerts/WatchFields.tsx
@@ -9402,6 +9420,10 @@ msgstr "Northbound net"
 
 #: src/analysis/ashare-tools.ts
 msgid "北证 50"
+msgstr "BSE 50"
+
+#: src/analysis/cycle-tools.ts
+msgid "北证50"
 msgstr "BSE 50"
 
 #: src/shell/menus/QuickSearch.tsx
@@ -11404,6 +11426,10 @@ msgstr "Moving average crossover"
 #: src/analysis/script/strategy-labels.ts
 msgid "均线交叉（策略）"
 msgstr "Moving average cross (strategy)"
+
+#: src/analysis/cycle-tools.ts
+msgid "基准指数"
+msgstr "Benchmark"
 
 #: src/analysis/financials-model.ts
 msgid "基数为负，不算"
@@ -15124,6 +15150,10 @@ msgstr "Indices"
 msgid "market.segment.index"
 msgstr "Indices"
 
+#: src/analysis/cycle-tools.ts
+msgid "指数缺数据"
+msgstr "Index data missing"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
@@ -16492,6 +16522,10 @@ msgstr "New window"
 msgid "新股"
 msgstr "IPO"
 
+#: src/analysis/cycle-tools.ts
+msgid "新股不设涨跌幅"
+msgstr "New listing, no price limit"
+
 #: src/connections/agent/agent-trust.ts
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "新闻"
@@ -16651,6 +16685,10 @@ msgstr "Day-bar ladder"
 msgid "日线连板梯队"
 msgstr "Limit-up streak ladder"
 
+#: src/analysis/cycle-tools.ts
+msgid "旧规则未核对"
+msgstr "Old rule not verified"
+
 #: src/analysis/tools.ts
 msgid "早报"
 msgstr "Morning brief"
@@ -16724,6 +16762,10 @@ msgstr "Tomorrow"
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "明日 {day} 事件"
 msgstr "Next day {day}"
+
+#: src/analysis/cycle-tools.ts
+msgid "明日触发"
+msgstr "Triggers tomorrow"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -20645,10 +20687,15 @@ msgstr "Depth Chart"
 msgid "深成"
 msgstr "SZSE"
 
+#: src/analysis/cycle-tools.ts
+msgid "深证A指"
+msgstr "SZSE A Share"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
+#: src/analysis/cycle-tools.ts
 #: src/analysis/emotion-curves-catalog.tsx
 msgid "深证成指"
 msgstr "SZSE Component"
@@ -21805,6 +21852,10 @@ msgstr "S"
 msgid "科创 50"
 msgstr "STAR 50"
 
+#: src/analysis/cycle-tools.ts
+msgid "科创50"
+msgstr "STAR 50"
+
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/cycle-tools.ts
@@ -22621,6 +22672,10 @@ msgstr "No data"
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "缺数据 {0} 项"
 msgstr "{0} without data"
+
+#: src/analysis/cycle-tools.ts
+msgid "缺日线"
+msgstr "Missing daily bars"
 
 #: src/analysis/definition.ts
 msgid "缺标题（title）"
