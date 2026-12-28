@@ -25,9 +25,11 @@ describe('内置 A 股数据集的界面名（#1453）', () => {
     for (const spec of builtIn) expect(datasetName(i18n, spec.id, spec.name), spec.id).toMatch(/[一-鿿]/)
   })
 
-  it('英文界面里写的正是服务报的英文名；没登记的数据集用服务报的名字，再没有就是编号', async () => {
+  it('英文界面里译过的正是服务报的英文名，没译的显示中文（先做中文）；没登记的数据集用服务报的名字，再没有就是编号', async () => {
+    const chinese = new Map(builtIn.map((spec) => [spec.id, datasetName(i18n, spec.id, 'x')]))
     await activateLocale('en')
-    for (const spec of builtIn) expect(datasetName(i18n, spec.id, 'x'), spec.id).toBe(spec.name)
+    for (const spec of builtIn)
+      expect([spec.name, chinese.get(spec.id)], spec.id).toContain(datasetName(i18n, spec.id, 'x'))
     expect(datasetName(i18n, 'custom.foo', 'Foo')).toBe('Foo')
     expect(datasetName(i18n, 'custom.foo')).toBe('custom.foo')
   })

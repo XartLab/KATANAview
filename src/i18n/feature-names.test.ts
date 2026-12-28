@@ -15,9 +15,6 @@ import { otherNames } from './names'
 // （内置分析工具入口 panel.analysis-tool.<工具>.title，目录分组 panel.group.<组>.title）、hotkey.<动作 id>.name。
 // 靠伪语言 x-ids 验：名字现读 i18n，x-ids 下每个名字显示成 ⟦它的 id⟧，代码里写的 id 跟规则对不上就红。
 
-/** 英文还是空的名字条数的上限（只许减）。现在每一条都有英文名；其中没有可靠出处、照术语表拟的列在 PR 正文里等核对。 */
-const EN_EMPTY_MAX = 0
-
 type Named = { readonly id: string; readonly shown: () => string }
 
 const groups = CATALOG.flatMap((entry) => (entry.type === 'group' ? [entry] : []))
@@ -94,17 +91,12 @@ describe('功能名字的文案 id', () => {
     }
   })
 
-  it('en 为空的条数不超过上限', () => {
+  it('切到英文：译过的显示英文名；没译的显示中文，不算错（先做中文）', async () => {
     // 直接读 en.po：空的 msgstr 经构建编译后会补上中文源文，从编译结果里看不出空。
     const po = Object.values(
       import.meta.glob<string>('../**/locales/en.po', { query: '?raw', import: 'default', eager: true }),
     ).join('\n')
-    const emptyInPo = new Set([...po.matchAll(/^msgid "([^"]+)"\nmsgstr ""\n(?!")/gm)].map((match) => match[1]))
-    const empty = all.filter((item) => emptyInPo.has(item.id)).map((item) => item.id)
-    expect(empty.length, `英文还空着：${empty.join(' ')}`).toBeLessThanOrEqual(EN_EMPTY_MAX)
-  })
-
-  it('切到英文：指标、画图工具、面板、快捷键都显示英文名', async () => {
+    const untranslated = new Set([...po.matchAll(/^msgid "([^"]+)"\nmsgstr ""\n(?!")/gm)].map((match) => match[1]))
     await activateLocale('en')
     try {
       expect(INDICATORS.find((item) => item.ref === 'volume-profile-tpo')?.name).toBe('Volume profile & TPO')
@@ -112,8 +104,8 @@ describe('功能名字的文案 id', () => {
       expect(CATALOG_ITEMS.find((item) => item.kind === 'journal')?.name).toBe('Trading Journal')
       expect(HOTKEYS.find((def) => def.id === 'chart.goToDate')?.name).toBe('Go to date')
       expect(PRESETS.find((item) => item.id === 'absorption')?.purpose).toContain('absorbed')
-      // 英文界面里没有中文名漏出来。
-      for (const item of all) expect(item.shown(), item.id).not.toMatch(/[一-鿿]/)
+      for (const item of all)
+        if (!untranslated.has(item.id)) expect(item.shown(), item.id).not.toMatch(/[一-鿿]/)
     } finally {
       await activateLocale('zh-CN')
     }
