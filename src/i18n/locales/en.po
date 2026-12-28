@@ -2953,6 +2953,10 @@ msgstr "+{0} more"
 msgid "+{hidden} 列"
 msgstr "+{hidden} cols"
 
+#: src/analysis/adapters/DataTable.tsx
+msgid "+{hiddenCount} 列没显示：{hiddenNames}"
+msgstr "+{hiddenCount} cols not shown: {hiddenNames}"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
 msgstr "≥ 85%"
