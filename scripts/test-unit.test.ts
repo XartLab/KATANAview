@@ -1,32 +1,66 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { nextStep, RERUN_LIMIT } from './test-unit.mjs'
+import { nextStep, RERUN_LIMIT, stillRed } from './test-unit.mjs'
 
-const failed = (count: number) => ({
-  testResults: Array.from({ length: count }, (_, i) => ({ name: `/repo/${i}.test.ts`, status: 'failed' })),
+type Row = Parameters<typeof stillRed>[1]['files'][number]
+const row = (file: string, tests: Record<string, string>, patch: Partial<Row> = {}): Row => ({
+  file,
+  project: 'shared',
+  failed: Object.values(tests).includes('failed'),
+  brokenSuites: [],
+  tests: Object.entries(tests).map(([name, state]) => ({ name, state })),
+  ...patch,
+})
+const report = (files: Row[], patch: { reason?: string; unhandled?: number } = {}) => ({
+  reason: files.some((one) => one.failed) ? 'failed' : 'passed',
+  unhandled: 0,
+  files,
+  ...patch,
+})
+const reds = (count: number) => Array.from({ length: count }, (_, i) => row(`/r/${i}.test.ts`, { x: 'failed' }))
+
+describe('第一遍跑完定下一步', () => {
+  it('全过才是绿，没报告的退出码 0 不算', () => {
+    expect(nextStep(0, report([row('/r/a.test.ts', { x: 'passed' })])).kind).toBe('green')
+    expect(nextStep(0, null).kind).toBe('red')
+  })
+
+  it('红的文件不多就重跑，同一个文件只跑一遍', () => {
+    const two = [row('/r/b.test.ts', { x: 'failed' }), row('/r/a.test.ts', { x: 'failed' }, { project: 'isolated' })]
+    expect(nextStep(1, report([...two, two[0]!]))).toEqual({ kind: 'rerun', files: ['/r/a.test.ts', '/r/b.test.ts'] })
+    expect(nextStep(1, report(reds(RERUN_LIMIT))).kind).toBe('rerun')
+    expect(nextStep(1, report(reds(RERUN_LIMIT + 1))).kind).toBe('red')
+  })
+
+  it.each([
+    ['有没归到用例的异常', 1, report(reds(1), { unhandled: 1 })],
+    ['被信号杀掉', null, report(reds(1))],
+    ['退出码不是 1', 137, report(reds(1))],
+    ['中途停了', 1, report(reds(1), { reason: 'interrupted' })],
+    ['退出非零但没有红文件', 1, report([])],
+  ])('%s：不重跑，直接红', (_, status, first) => {
+    expect(nextStep(status, first).kind).toBe('red')
+  })
 })
 
-describe('单测红了怎么办', () => {
-  it('第一遍绿就是绿', () => {
-    expect(nextStep(0, null)).toEqual({ kind: 'green' })
+describe('单独重跑以后', () => {
+  const file = '/r/a.test.ts'
+  const first = report([row(file, { x: 'failed', y: 'passed' })])
+
+  it('原来红的那条跑了并且过了，才算偶发', () => {
+    expect(stillRed(file, first, 0, report([row(file, { x: 'passed', y: 'passed' })]))).toEqual([])
+    expect(stillRed(file, first, 0, report([row(file, { x: 'skipped', y: 'passed' })]))).toHaveLength(1)
+    expect(stillRed(file, first, 0, report([row(file, { y: 'passed' })]))).toHaveLength(1)
+    expect(stillRed(file, first, 1, report([row(file, { x: 'failed' })]))).toHaveLength(1)
+    expect(stillRed(file, first, 0, null)).toHaveLength(1)
   })
 
-  it('红的文件不多：只重跑红的，同一个文件只跑一遍', () => {
-    const report = {
-      testResults: [
-        { name: '/repo/b.test.ts', status: 'failed' },
-        { name: '/repo/ok.test.ts', status: 'passed' },
-        { name: '/repo/a.test.ts', status: 'failed' },
-        { name: '/repo/a.test.ts', status: 'failed' },
-      ],
-    }
-    expect(nextStep(1, report)).toEqual({ kind: 'rerun', files: ['/repo/a.test.ts', '/repo/b.test.ts'] })
-    expect(nextStep(1, failed(RERUN_LIMIT)).kind).toBe('rerun')
-  })
-
-  it('红一大片、进程崩了、报告读不到：直接算红', () => {
-    expect(nextStep(1, failed(RERUN_LIMIT + 1)).kind).toBe('red')
-    expect(nextStep(1, { testResults: [{ name: '/repo/ok.test.ts', status: 'passed' }] }).kind).toBe('red')
-    expect(nextStep(1, null).kind).toBe('red')
+  it('钩子挂了的：那一组里每一条都要跑过', () => {
+    const broken = report([row(file, { 'g > x': 'skipped', y: 'passed' }, { failed: true, brokenSuites: ['g'] })])
+    expect(stillRed(file, broken, 0, report([row(file, { 'g > x': 'passed', y: 'skipped' })]))).toEqual([])
+    expect(stillRed(file, broken, 0, report([row(file, { 'g > x': 'skipped', y: 'passed' })]))).toHaveLength(1)
+    const whole = report([row(file, {}, { failed: true, brokenSuites: [''] })])
+    expect(stillRed(file, whole, 0, report([row(file, { x: 'passed' })]))).toEqual([])
+    expect(stillRed(file, whole, 0, report([row(file, {})]))).toHaveLength(1)
   })
 })
