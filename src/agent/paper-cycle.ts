@@ -115,6 +115,7 @@ export async function runPaperCycle(
     )
   const report = (message: string) => proposals.reportProgress(proposalId, [...receipt, message].join('\n'))
   let interrupted = false
+  let expired = false
   let interruptWait: (() => void) | undefined
   // 指令可能已经到达网关。中断只结束本计划的等待，台账仍接收迟到的回报。
   const awaitReply = <T>(send: () => Promise<T>) =>
@@ -155,7 +156,10 @@ export async function runPaperCycle(
   const waitFor = (id: string, target: 'working' | 'canceled' | 'filled', expected: string) =>
     new Promise<Order>((resolve, reject) => {
       // 等台账推送的窗口与执行客户端断线重连窗口一致。超时不补发。
-      const timer = setTimeout(() => finish(new Error(t`等待台账回执超时`)), 8000)
+      const timer = setTimeout(() => {
+        expired = true
+        finish(new Error(t`等待台账回执超时`))
+      }, 8000)
       const onLedger = ledger.store.subscribe(check)
       const onState = execution.store.subscribe(check)
       interruptWait = () => finish(stop())
@@ -241,6 +245,13 @@ export async function runPaperCycle(
     return { ok: true, message: receipt.join('\n') }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
+    // 等成交超时：本计划还挂着的单撤掉，不然停下以后来一笔成交就悄悄买进或卖出。连接或授权变了时不动单，交给人核对
+    if (expired && !interrupted) {
+      for (const row of read().filter((item) => ours.has(item.id) && item.state === 'working')) {
+        const cancel = await awaitReply(() => execution.cancel(row.id, once)).catch(() => null)
+        if (cancel?.ok) receipt.push(t`已撤掉没成交的委托 · ${row.id}`)
+      }
+    }
     return { ok: false, message: [...receipt, t`已停止 · ${reason}。请核对委托和仓位。`].join('\n') }
   } finally {
     unwatch()

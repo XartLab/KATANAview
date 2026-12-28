@@ -255,7 +255,7 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 
 服务按「数据源 × 数据集」声明能做什么（`SourceInfo.capabilities`：`directory`、`bars`、`quotes`、`trades`、`tradeQuotes`、`liquidations`、`depth`、`depthHistory`、`volumeAtPrice`、`replay`，加 #405 的 `account`（能不能读交易所账户）与 `trading`（能不能下单；这一版只有「不能」和原因），
 加 #441 的 `query`（能按数据集取表）），
-每项 `{ ok, reason?, intervals?, adjust?, archive? }`（`adjust` 只在 `bars` 上，见下「复权」；`archive` 只在 `trades` 上：服务自己存着逐笔，能问 `tradeCoverage`、`tradeBars`），缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他；
+每项 `{ ok, reason?, intervals?, adjust?, archive?, replay? }`（`adjust` 只在 `bars` 上，见下「复权」；`replay` 只在 `query` 上，见下「回放的时钟」；`archive` 只在 `trades` 上：服务自己存着逐笔，能问 `tradeCoverage`、`tradeBars`），缺什么写原因（`not_configured` 缺 Key 或没登录、`source_unsupported` 这个源本来就没有、`tier_insufficient` 套餐不够、`disconnected` 源现在断了、`error` 其他；
 取数据集时另有 `timeout` 上游超时、`format_changed` 上游格式变了、`non_trading_day` 非交易日、`not_ready` 数据还没出）。
 没写的就是没有。前端 `createRemoteSource(link, info)` 只在能力 `ok` 时给 `Datafeed` 对应的可选方法（`getTrades`、`subscribeDepth`……），所以面板沿用现在的「没有方法就显示空态」，
 并能把原因写出来。服务一侧：声明里没有、或数据源对象上没有对应方法的 op，一律回 `unsupported` 带原因，不拿别的凑。形状借自 TSP 的 `capabilities.py`（shy3130/tick-stock-panel，2026-10-16 读）。
@@ -331,6 +331,8 @@ JSON 表示不了 `Infinity`、`NaN`、`undefined`：`limit` 用 `null`；可选
 回放的状态仍在前端（`src/connections/sources/replay.ts`），前端用 `replay.set` 把时钟参数 `{ session, rev, step, speed, playing, wall, time }` 同步给服务（`rev` 单调，服务只收更大的，所以重发、乱序都无害）。
 服务用同一个纯函数 `replayTime`（在市场包的 `wire/clock.ts`，前端的 `replay.ts` 也引它）算回放时刻，每段回放一个时钟，最多留 8 段；带 `replay` 的请求和订阅用那一段的时钟，
 定时最勤 100ms（一步一步走时 K 线要及时跟上）。`replay.end` 让服务丢掉这一段。
+行情能回放不等于表能回放：`query` 能力上写了 `replay: true` 的数据源（模拟行情）回放里按这一段回放的时钟出表；币安、OKX 的回放对象只放 K 线与逐笔、没有 `query`，不写这一项，
+带 `replay` 的 `query.get` 服务回 `unsupported`，前端（`replayQuery`）也不给回放的取表方法，分析面板显示「回放中：来源不能回放」（PR #2642 评审）。
 
 ## 美股 Alpaca 行情（#1995，0051）
 
@@ -512,8 +514,9 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 | `query`（续） | 腾讯 `newfqkline/get`（板块日线）、`rank/pt/getRank`（当天） | `cn.boardRankRotation`（`board-days.ts`，#3124，标准定义在 `wire/cn/cycle.ts`）：每天把 `cn.boards` 的全部板块按板块指数涨跌幅排名，排名与信号在 `data-engine` 的 `ashare/rotation.rs`，跟模拟源同一份。往日的一个板块一次请求（最近 65 根，2026-12-26 实测 811 个概念串着取 266 秒、没有被限），只在存档缺天时后台取一遍，存成 `ashare/archive/{日期}/cn.boardDays.{concept,industry}.json`；没取完回 `not_ready` 与进度，一个板块三次取不到就停、5 分钟后接着取。收盘后的那天从排行表存；盘中的那天接在最后、不存。前一个交易日没有日线的板块那天算没数。没用过这张表的不定时取。 |
 | `query`（续） | 新浪资金流向 `MoneyFlow.ssl_bkzj_bk`、`ssl_bkzj_ssggzj` | 标准定义在市场包 `wire/cn/flows.ts`（#1801，适配器 `sina-flow.ts`）：`cn.fundFlow`（参数 `type`：`industry` / `concept`，新浪的板块分法，一页 500 取完）一个板块一行，按净流入从多到少，带流入、流出、净流入占成交额、领涨股；`cn.stockFlow`（参数 `side?`：`inflow` 默认 / `outflow`）主力净流入或净流出最多的一页 100 只，只留股票（ETF、债券筛掉），主力是新浪页面的口径。上游没有时间戳，描述的时刻按交易日推。和复权因子共用新浪那一个请求口（5 秒） |
 | `query`（续） | 同花顺热榜 `dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/stock` | `cn.hotStocks`（参数 `list`：`popularity` 人气榜 / `soaring` 飙升榜，一小时榜；定义在 `wire/cn/attention.ts`，适配器 `ths-hot.ts`）：名次、涨跌幅、热度、名次变化、几天几板标签、概念标签；上游的 AI 解读不收。和涨停揭秘共用同花顺的请求口 |
-| `query`（续） | 腾讯分时 `appstock/app/day/query` | `cn.intraday`（参数 `symbol?`，不写是上证、深证成指、创业板指、科创 50、深证综指；定义在 `wire/cn/intraday.ts`，适配器 `intraday.ts`）：最近一个有点的交易日每分钟一行（15:00 之后的盘后固定价格交易不收），带按昨收算的涨跌幅、累计成交额，和上一个交易日同一「HH:MM」的累计成交额。走腾讯 K 线的三个入口 |
-| `query`（续） | 金十 `www.jin10.com/flash_newest.js`、财联社电报 `www.cls.cn/v1/roll/get_roll_list`、东方财富快讯 `np-weblist.eastmoney.com/comm/web/getFastNewsList` | `cn.news`（无参数，定义在 `wire/cn/attention.ts`，适配器 `news.ts`，三家的解析在 `jin10.ts`、`cls.ts`、`eastmoney-news.ts`）：每家最近 50 条，归并成一件一行，新的在前：时刻、标题、正文（去掉重复的【标题】与报头日期）、来源标没标重点、关联的沪深京股票、题材、哪几家报的。归并走重点资讯同一套（data-engine 的 `ashare/news.rs`），代表条目按金十、财联社、东方财富的先后取。三家各一个请求口、各缓存 60 秒；一家失败照给别家，`source.incomplete` 写 `Market news unavailable (编号): 原因`，三家都失败才报错。金十会员内容（`lock`）与英文频道（5）不收，财联社广告不收；财联社的签名是 md5(sha1(排好序的查询串))，按参数算。`cn.keyNews`（`key-news.ts`）拿三家没归并过的条目跟巨潮公告一起归并一次 |
+| `query`（续） | 腾讯分时 `appstock/app/day/query` | `cn.intraday`（参数 `symbol?`，不写是上证、深证成指、创业板指、科创 50、深证综指；定义在 `wire/cn/intraday.ts`，适配器 `intraday.ts`）：最近一个有点的交易日每分钟一行（15:00 之后的盘后固定价格交易不收），带按昨收算的涨跌幅、累计成交额，和上一个交易日同一「HH:MM」的累计成交额；#2661 加了参数 `date?`（在腾讯给的最近 5 个交易日里取那一天，不在里面写上游给到哪几天）和昨收、每分钟成交额、成交额加权均价三列，往日的先读日序列存档（`day-series.ts`）。走腾讯 K 线的三个入口 |
+| `query`（续） | 同图表的日线（`bars.ts`） | `cn.dailyBars`（参数 `symbol`、`start?`、`end?`，定义在 `wire/cn/intraday.ts`，适配器 `daily-bars.ts`，#2661）：起止日期里每天一行，开高低收、成交量、对前一天收盘的涨跌幅（多往前取 20 个自然日算第一根） |
+| `query`（续） | 金十 `www.jin10.com/flash_newest.js`、财联社电报 `www.cls.cn/v1/roll/get_roll_list`、 东方财富快讯 `np-weblist.eastmoney.com/comm/web/getFastNewsList` | `cn.news`（无参数，定义在 `wire/cn/attention.ts`，适配器 `news.ts`，三家的解析在 `jin10.ts`、`cls.ts`、`eastmoney-news.ts`）：每家最近 50 条 ，归并成一件一行，新的在前：时刻、标题、正文（去掉重复的【标题】与报头日期）、来源标没标重点、关联的沪深京股票、题材、哪几家报的。归并走重点资讯同一套（data-engine 的 `ashare/news.rs`），代表条目按金十、财联社、东方财富的先后取。三家各一个请求口、各缓存 60 秒；一家失败照给别家，`source.incomplete` 写 `Market news unavailable (编号): 原因`，三家都失败才报错。金十会员内容（`lock`）与英文频道（5）不收，财联社广告不收；财联社的签名是 md5(sha1(排好序的查询串))，按参数算。`cn.keyNews`（`key-news.ts`）拿三家没归并过的条目跟巨潮公告一起归并一次 |
 
 - **真接口核对**（2026-10-23）：分钟线标的是柱的结束时刻；腾讯 K 线的量主板是手、科创板是股，东方财富北交所是手。腾讯分钟线 `web.ifzq` 会 301 到解析不了的域名，所以 proxy 入口排第一；东方财富在 `beg=0` 时不管 `lmt`、回全部历史，所以没给起点时按根数估一个起点。
 - **限频与熔断**（`http.ts`）：每家一个请求口，串行发；腾讯间隔 150 毫秒、东方财富 1.2 秒加 0–0.4 秒抖动、通达信 1 秒、新浪 5 秒、同花顺 1 秒；403 不重试；连续 3 次失败停 1 分钟，期间直接报原因，「暂停到几点」写北京时间（`zone`，别的数据源不给是 UTC）。腾讯 K 线的三个入口各自冷却 2 分钟。
