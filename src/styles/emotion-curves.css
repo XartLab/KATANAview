@@ -252,6 +252,7 @@
   font: var(--text-caption) var(--font-sans);
   text-align: left;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-ec-table > tbody > tr > td[data-key='pressureHeight'],
 .kc-ec-table > tbody > tr > td[data-key='bigLoss'] {

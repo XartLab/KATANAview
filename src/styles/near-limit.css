@@ -148,6 +148,7 @@
   overflow: hidden;
   font-weight: 400;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-nl-row[data-on] .kc-nl-who b {
   font-weight: 700;

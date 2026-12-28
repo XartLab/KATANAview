@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "baselineStage": "post-08-stack",
+  "measuredOn": "2026-12-27",
+  "newFileMaxLoc": 450,
+  "ceilings": {
+    "explicitAny": 5,
+    "asUnknownAs": 105,
+    "lintDisable": 508,
+    "rawJsonParse": 157,
+    "filesOver500Loc": 163,
+    "tsIgnoreOrNoCheck": 0
+  },
+  "notes": "Calibrated to live main 8e2c024d + 13-patch stack."
+}

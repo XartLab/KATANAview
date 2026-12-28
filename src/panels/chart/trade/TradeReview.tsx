@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
+import { PnlText } from '@katana-ui/react/quotes'
+import { formatPrice } from '@katana-ui/react/quant/format'
 import type { ChartApi } from '@katanaview/chart'
 import type { Trip } from '@katanaview/ledger'
 import { useEffect, useEffectEvent } from 'react'
@@ -41,7 +43,7 @@ export function TradeReview({
   legend: HTMLElement | null
 }) {
   const { t } = useLingui()
-  const { workspaceId, instance, settings } = ctx
+  const { workspaceId, instance } = ctx
   const { id, symbol } = instance
   const focus = useTradeFocus(workspaceId, id)
   const journal = useFocusedTrip(id)
@@ -55,7 +57,7 @@ export function TradeReview({
       type: 'showRange',
       symbol,
       from: active.entryTime,
-      to: active.exitTime ?? api.mainSeries().bars().at(-1)?.time ?? active.entryTime,
+      to: active.exitTime ?? (focus.replay ? api.mainSeries().bars().at(-1)?.time : null) ?? active.entryTime,
     })
   })
   const hasMatch = active !== null
@@ -69,7 +71,7 @@ export function TradeReview({
   }, [workspaceId, id, symbol, focus, hasMatch])
 
   useEffect(() => {
-    if (strategy || settings.strategyTradeView !== 'intervals' || !trips.length) return
+    if (!ledger || active) return
     const index = trips.findIndex((trip) => trip.id === journal?.trip)
     return drawHoldingStrip(api, trips.map(ledgerTrade), index < 0 ? null : index, (i) => {
       const trip = trips[i]
@@ -81,7 +83,7 @@ export function TradeReview({
         trip: trip.id,
       })
     })
-  }, [api, strategy, settings.strategyTradeView, trips, journal, ctx])
+  }, [api, ledger, active, trips, journal, ctx])
 
   const trade = active ?? (ledger && ledgerTrade(ledger))
   if (!trade || !symbol) return null
@@ -104,6 +106,21 @@ export function TradeReview({
   return createPortal(
     <div className="kc-trade-review">
       {active && <span>{t`交易 #${active.id + 1}`}</span>}
+      {active && (
+        <>
+          <span>{formatPrice(active.entryPrice, { precision: api.options().precision })}</span>
+          {active.exitPrice !== null && (
+            <span>→ {formatPrice(active.exitPrice, { precision: api.options().precision })}</span>
+          )}
+          <PnlText as="strong" value={active.pnl}>
+            {active.pnl.toLocaleString(undefined, {
+              signDisplay: 'exceptZero',
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </PnlText>
+        </>
+      )}
       {!trade.open && <Button size="sm" onClick={() => change(true)}>{t`单笔回放`}</Button>}
       <Button
         size="sm"

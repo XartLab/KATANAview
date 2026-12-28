@@ -9,7 +9,7 @@ export type WidgetItem = WidgetListing
 
 export const widgetsCategory: PackCategory<z.infer<typeof widgetsSchema>> = {
   name: 'widgets',
-  schema: widgetsSchema as unknown as z.ZodType<z.infer<typeof widgetsSchema>>,
+  schema: widgetsSchema,
   // 联网域名由包的 permissions.network 给（装载层已确认过），部件这一段自己不申请权限。
   async load(value, { pack, files }) {
     const items = []

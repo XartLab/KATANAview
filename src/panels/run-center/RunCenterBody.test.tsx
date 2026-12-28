@@ -129,9 +129,7 @@ const fixed = (state: EngineState): EngineStore => ({
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
-  setBudget: async () => ({ ok: true, effect: 'applied' }),
   release: async () => ({ ok: true }),
-  confirmBudget: async () => ({ ok: true, effect: 'applied' }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
 })
@@ -144,7 +142,7 @@ const render = (state: EngineState) =>
   )
 
 const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
-  view: { link: 'connected', url: 'ws://127.0.0.1:47710', snapshot, receivedAt: NOW, budgets: {} },
+  view: { link: 'connected', url: 'ws://127.0.0.1:47710', snapshot, receivedAt: NOW, records: {} },
   stop: { status: 'idle' },
 })
 
@@ -169,7 +167,7 @@ describe('运行中心', () => {
         url: 'ws://127.0.0.1:47710',
         snapshot: null,
         receivedAt: null,
-        budgets: {},
+        records: {},
         message: 'the engine speaks bridge protocol v1; v2 is required, upgrade the engine',
         protocolMismatch: { engine: 1, required: 2 },
       },
@@ -202,7 +200,7 @@ describe('运行中心', () => {
       url: 'ws://127.0.0.1:47710',
       snapshot: null,
       receivedAt: null,
-      budgets: {},
+      records: {},
       ...over,
     })
     const head = (html: string) => html.slice(html.indexOf('kc-run-head'), html.indexOf('</header>'))
@@ -247,7 +245,7 @@ describe('运行中心', () => {
       url: 'ws://127.0.0.1:47710',
       snapshot: null,
       receivedAt: null,
-      budgets: {},
+      records: {},
       ...over,
     })
     await requestEngineProcess({ url: 'http://127.0.0.1:1', token: 't' }, () =>
@@ -299,7 +297,7 @@ describe('运行中心', () => {
 
   it('四种情况的纯判断：有快照、协议不匹配不算没引擎', () => {
     const view = (over: object) =>
-      ({ link: 'connected', url: '', snapshot: null, receivedAt: null, budgets: {}, ...over }) as never
+      ({ link: 'connected', url: '', snapshot: null, receivedAt: null, records: {}, ...over }) as never
     expect(engineIdle({ view: null })).toBe('service-down')
     expect(engineIdle({ view: null, code: 'disconnected' })).toBe('service-down')
     expect(engineIdle({ view: null, code: 'unavailable' })).toBe('not-configured')
@@ -318,7 +316,7 @@ describe('运行中心', () => {
         url: 'ws://127.0.0.1:47710',
         snapshot: null,
         receivedAt: null,
-        budgets: {},
+        records: {},
         protocolMismatch: { engine: 1, required: 2 },
       },
       stop: { status: 'idle' },
@@ -335,7 +333,7 @@ describe('运行中心', () => {
         url: 'ws://127.0.0.1:47710',
         snapshot: null,
         receivedAt: null,
-        budgets: {},
+        records: {},
         message: raw,
       },
       stop: { status: 'idle' },

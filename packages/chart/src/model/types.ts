@@ -300,7 +300,17 @@ export type BidAsk = { bid: number | null; ask: number | null }
  * （只用来找这笔成交落在哪根柱上，箭头本身画在那根柱的影线之外：买在最低价下方、卖在最高价上方）；side 买（向上的箭头）还是卖（向下）；
  * text 写在箭头外侧（如「开多 1」「平空 1」），空就只画箭头。
  */
-export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+export type FillMarker = {
+  id: string
+  time: number
+  price: number
+  side: 'buy' | 'sell'
+  text: string
+  tooltip?: string
+  /** 同一委托已经合并的实际成交笔数。 */
+  count?: number
+  compact?: (count: number) => string
+}
 
 /**
  * 序列标记（见 primitives/series-markers.ts 与 setSeriesMarkers）：挂在 K 线时间上的小标记，接口照 TradingView Lightweight Charts 的
@@ -320,6 +330,10 @@ export type SeriesMarker = {
   color: string
   price?: number
   size?: number
+  /** 密集的柱上、柱下标记按同侧间距合并显示，保留原始标记供查询。 */
+  compact?: (count: number) => string
+  /** 只描轮廓，区分回测成交和实心的账户成交。 */
+  hollow?: boolean
   text?: string
   tooltip?: string
 }
@@ -627,6 +641,15 @@ export type ChartOptions = {
    */
   candleDirection: 'openClose' | 'prevClose'
   /**
+   * A 股一字板（开高低收同价）按本地规则判涨跌，不联网、不等数据：日线拿上一根收盘 P、分钟线拿上一个交易日最后一根收盘 P，
+   * 收盘等于 P 的涨停价（5%、10%、20%、30% 任一档，四舍五入到分，容差 limitTolerance）涨色、等于跌停价跌色，其余（含没有 P）画中性色
+   * （colors.prevClose）；周线月线不判涨跌停，直接按收盘跟上一根比。除权日的一字板因此多半是中性，不会画反。
+   * 默认 false：别的市场照 candleDirection 原来的规则。
+   */
+  limitBoard: boolean
+  /** limitBoard 判涨跌停价的容差（价格单位）：不复权 0.01，前后复权 0.02（复权价不是整分）。 */
+  limitTolerance: number
+  /**
    * 网格的线型（照 ATAS 的 Grid Style，默认实线）、主图横线的自定步长（价格单位，null 按刻度自动）、主图竖线的自定步长（K 线根数，
    * null 按时间刻度自动；照 ATAS 8.0.15「竖网格按 K 线数」）。步长画出来的横线超过 200 条就当没给（挤成一片）。
    */
@@ -792,6 +815,8 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   lineWidth: 2,
   lineOpacity: 1,
   candleDirection: 'openClose',
+  limitBoard: false,
+  limitTolerance: 0.01,
   gridStyle: 'solid',
   gridStep: null,
   gridBars: null,

@@ -8,7 +8,7 @@ import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
 import { createMemoryVault } from '../dev/memory-vault.ts'
 import { createLiveSources, type LiveSources } from '../exchanges/okx/live.ts'
-import { createTrading, RELAX_RULES, type Trading } from '../trading/ops.ts'
+import { createTrading, type Trading } from '../trading/ops.ts'
 import { engineInstrument, engineReport } from './engine-ledger.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
@@ -138,7 +138,7 @@ const bridgeLink = () => {
 
 async function connectLedger() {
   fake = await startFakeEngine()
-  const engine = createEngineBridge({ url: fake.url, relax: RELAX_RULES, realignSettleMs: 50 })
+  const engine = createEngineBridge({ url: fake.url, realignSettleMs: 50 })
   bridge = engine
   live = createLiveSources({
     vault: createMemoryVault(),

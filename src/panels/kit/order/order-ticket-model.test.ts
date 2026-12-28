@@ -157,3 +157,20 @@ describe('下单面板：步进、计划与估算（#387）', () => {
     expect(feeOf(dec('10000'), dec('2'), '0.0004', '0.5').toFixed()).toBe('5')
   })
 })
+
+describe('下单面板：DAY / OCO / 触发平仓进请求（ATAS #843）', () => {
+  it('DAY 可随限价与计划委托提交，市价单忽略；OCO 组名裁剪后提交，触发平仓仅限非市价单', () => {
+    expect(ticketRequest('a', 'X', draft({ type: 'limit', price: '100', tif: 'DAY' }))).toMatchObject({ tif: 'DAY' })
+    expect(ticketRequest('a', 'X', draft({ type: 'stop', stopPrice: '105', tif: 'DAY' }))).toMatchObject({ tif: 'DAY' })
+    expect(
+      ticketRequest('a', 'X', draft({ type: 'stop_limit', stopPrice: '105', price: '106', tif: 'DAY' })),
+    ).toMatchObject({ tif: 'DAY' })
+    expect(ticketRequest('a', 'X', draft({ type: 'market', tif: 'DAY' }))).not.toHaveProperty('tif')
+    expect(
+      ticketRequest('a', 'X', draft({ type: 'limit', price: '100', ocoGroupId: ' grp-1 ', closeOnTrigger: true })),
+    ).toMatchObject({ ocoGroupId: 'grp-1', closeOnTrigger: true })
+    expect(
+      ticketRequest('a', 'X', draft({ type: 'market', ocoGroupId: '   ', closeOnTrigger: true })),
+    ).not.toHaveProperty('closeOnTrigger')
+  })
+})

@@ -9,7 +9,7 @@ import type { BacktestTrade } from '../../connections/sources/research'
 export function useExitLabel(): (trade: BacktestTrade) => string {
   const { t } = useLingui()
   return (trade) => {
-    if (trade.open) return '—'
+    if (trade.open || !trade.exitReason) return '—'
     const reason =
       trade.exitReason === 'stop-loss'
         ? t({ message: '止损', context: 'exit reason' })
@@ -19,9 +19,10 @@ export function useExitLabel(): (trade: BacktestTrade) => string {
             ? t({ message: '到期', context: 'exit reason' })
             : trade.exitReason === 'ruined'
               ? t({ message: '本金亏光', context: 'exit reason' })
-              : t({ message: '信号', context: 'exit reason' })
-    if (!trade.exitDeferred)
-      return trade.exitReason === 'max-hold' || trade.exitReason === 'ruined' ? t`${reason} · 收盘` : reason
+              : trade.exitReason === 'margin-call'
+                ? t({ message: 'Margin call', context: 'exit reason' })
+                : t({ message: '信号', context: 'exit reason' })
+    if (!trade.exitDeferred) return trade.exitReason === 'max-hold' ? t`${reason} · 收盘` : reason
     const why = trade.exitDeferred === 'limit-down' ? t`跌停` : t`T+1`
     return t`${reason} · 顺延到开盘（${why}）`
   }

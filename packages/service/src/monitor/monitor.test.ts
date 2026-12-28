@@ -62,7 +62,7 @@ function rig() {
       for (const listener of accountListeners) listener()
     },
     push: (snapshot: ReturnType<typeof frame> | null, extra: Partial<EngineView> = {}) =>
-      engineListener?.({ link: 'connected', url: 'ws://x', snapshot, budgets: {}, receivedAt: now, ...extra }),
+      engineListener?.({ link: 'connected', url: 'ws://x', snapshot, records: {}, receivedAt: now, ...extra }),
   }
 }
 

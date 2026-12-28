@@ -406,6 +406,16 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     expect(before).toMatchObject({ accountId: paper.id, state: 'working', filledQty: '0' })
     await until(() => t.okx.subscriptions.some((s) => s.channel === 'trades' && s.instId === INST), '订上模拟盘逐笔')
 
+    const prices: number[] = []
+    let listening = false
+    const stopFeed = t.scope.resolve('okx', t.scope.clock)!.feed!.subscribeTrades!(
+      { symbol: BTC_PERP },
+      (trades) => prices.push(...trades.map((trade) => trade.price)),
+      (up) => {
+        listening = up
+      },
+    )
+    await until(() => listening, '交易所行情订阅已就绪')
     let failed = false
     const run = StatementSync.prototype.run
     const write = vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
@@ -424,6 +434,11 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
         data: [{ instId: INST, tradeId: '1', px: '50500', sz: '3', side: 'sell', ts: String(Date.now()) }],
       })
       await until(() => failed, '模拟买单成交写入失败')
+      t.okx.push('trades', INST, {
+        data: [{ instId: INST, tradeId: '2', px: '50501', sz: '3', side: 'sell', ts: String(Date.now()) }],
+      })
+      await until(() => prices.includes(50501), '停机后交易所仍然收到下一笔行情')
+      expect(prices).toEqual([50500, 50501])
       await until(
         () => t.state()?.venues.some((v) => v.source === 'paper' && v.state === 'stopped') === true,
         '推送模拟盘停机',
@@ -456,6 +471,7 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
       expect(t.records.orders.get(resting.id!)).toEqual(before)
       expect(t.trades()).toEqual([])
     } finally {
+      stopFeed()
       write.mockRestore()
     }
   })

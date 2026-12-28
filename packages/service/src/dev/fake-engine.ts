@@ -96,11 +96,38 @@ export type FakeInstance = {
   params: Record<string, unknown>
   state: EngineInstanceState
   /** 实例自己的上限；不支持限额的旧引擎（limits 为 false）不带。 */
-  own_limits?: { max_notional: string | null; max_position_notional: string | null }
+  own_limits?: {
+    max_notional: string | null
+    max_position_notional: string | null
+    drawdown_stop?: string | null
+    max_consecutive_losses?: string | null
+    loss_pause_minutes?: string | null
+    max_hold_minutes?: string | null
+    take_profit_steps?: string | null
+  }
+  /** 实例回撤线（k-atana#3831）；没设线也没锁是 null。 */
+  drawdown?: {
+    stop: string | null
+    currency: string | null
+    peak_pnl: string | null
+    pnl: string | null
+    tripped: boolean
+    reason: string | null
+  } | null
+  consecutive_losses?: number
+  take_profit_supported?: boolean
+  holdings?: { instrument_id: string; max_hold_until: number | null; take_profit_done: number }[]
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
 
-const NO_CAPS = { max_notional: null, max_position_notional: null }
+const NO_EXITS = {
+  max_consecutive_losses: null,
+  loss_pause_minutes: null,
+  max_hold_minutes: null,
+  take_profit_steps: null,
+}
+const EXIT_KEYS = Object.keys(NO_EXITS) as (keyof typeof NO_EXITS)[]
+const NO_CAPS = { max_notional: null, max_position_notional: null, drawdown_stop: null, ...NO_EXITS }
 
 /** 默认两个实例：一个运行中、一个暂停着（暂停的能直接测改参数）。 */
 export const defaultInstances = (): FakeInstance[] => [
@@ -165,7 +192,7 @@ export function bridgeFrame(overrides: Frame = {}): Frame {
   return {
     v: 2,
     type: 'snapshot',
-    engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: 1_790_000_000_000 },
+    engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: 1_790_000_000_000, locks: [] },
     account: { account_id: 'OKX-001', balances: [{ currency: 'USDT', total: '10000', free: '9990', locked: '10' }] },
     strategies: [
       {
@@ -325,14 +352,25 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       params: { ...(command.params as Record<string, unknown>), instrument_id: instrument },
       state: 'running',
       ...(fake.limits === 'old' ? {} : { own_limits: fake.limits === 'yes' ? capsIn(command, NO_CAPS) : NO_CAPS }),
+      ...(fake.limits === 'yes' ? lineOf(capsIn(command, NO_CAPS).drawdown_stop) : {}),
     })
     record('instance.create', id, command.reason)
     return { ok: true, instance: id }
   }
+  /** 设了线的实例带上回撤账（刚挂上，盈亏是 0）。 */
+  const lineOf = (stop: string | null | undefined) =>
+    stop ? { drawdown: { stop, currency: 'USDT', peak_pnl: '0', pnl: '0', tripped: false, reason: null } } : {}
   const capsIn = (from: Record<string, unknown>, base: NonNullable<FakeInstance['own_limits']>) => ({
     max_notional: typeof from.max_notional === 'string' ? from.max_notional : base.max_notional,
     max_position_notional:
       typeof from.max_position_notional === 'string' ? from.max_position_notional : base.max_position_notional,
+    drawdown_stop: from.drawdown_stop === undefined ? base.drawdown_stop : (from.drawdown_stop as string | null),
+    // 出场设置：字符串是改、null 是撤；现值里没这几个键的实例当旧引擎，照样丢掉。
+    ...('max_hold_minutes' in base
+      ? Object.fromEntries(
+          EXIT_KEYS.map((key) => [key, from[key] === undefined ? base[key] : (from[key] as string | null)]),
+        )
+      : {}),
   })
   /** 启动预估：数是编的，建议上限固定；字段照 k-atana preview.py。 */
   const preview = (command: Record<string, unknown>): Frame =>
@@ -353,10 +391,11 @@ export async function startFakeEngine(): Promise<FakeEngine> {
               notional: '201.663',
               equity_pct: '2.01663',
               margin_upper_bound: '201.663',
-              has_stop: false,
-              stop_price: null,
-              stop_distance: null,
-              max_loss: null,
+              // Donchian 挂场所止损（真引擎同此），别让截图写成没有止损
+              has_stop: command.catalog_id === 'trend_donchian',
+              stop_price: command.catalog_id === 'trend_donchian' ? '66221' : null,
+              stop_distance: command.catalog_id === 'trend_donchian' ? '1000' : null,
+              max_loss: command.catalog_id === 'trend_donchian' ? '3' : null,
               exceeds_max_notional: Number(command.max_notional ?? 'Infinity') < 201.663,
               no_order_reason: null,
             },
@@ -398,12 +437,21 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       // 假引擎是模拟账户：放宽要 confirmed，确认了立刻生效
       const before = instance.own_limits
       const next = capsIn((command.values ?? {}) as Record<string, unknown>, before)
-      const loosens = (['max_notional', 'max_position_notional'] as const).filter(
-        (field) => before[field] !== null && Number(next[field]) > Number(before[field]),
+      const loosens: string[] = (['max_notional', 'max_position_notional', 'drawdown_stop'] as const).filter(
+        (field) => before[field] != null && (next[field] === null || Number(next[field]) > Number(before[field])),
       )
+      // 照 k-atana live_limits.loosened：撤掉、止盈改动、暂停分钟调小、笔数和持仓时间调大都算放宽。
+      for (const key of EXIT_KEYS) {
+        const [old, now] = [before[key], (next as typeof before)[key]]
+        if (old == null || old === now) continue
+        const smaller = key === 'loss_pause_minutes'
+        if (now == null || key === 'take_profit_steps' || (smaller ? +now < +old : +now > +old)) loosens.push(key)
+      }
       if (loosens.length > 0 && command.confirmed !== true)
         return { ok: false, message: `放宽要确认: ${loosens.join(', ')}`, loosens }
       instance.own_limits = next
+      if (instance.drawdown) instance.drawdown = { ...instance.drawdown, stop: next.drawdown_stop ?? null }
+      else Object.assign(instance, lineOf(next.drawdown_stop))
       record('instance.limits', id, command.reason)
       return { ok: true }
     }

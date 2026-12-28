@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartApi } from '@katanaview/chart'
 import { tickSizeOf } from '@katanaview/market/rules'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { changeTesterView } from '../../kit/order/tester-view'
 import { backtestSetup } from '../../kit/order/backtest-setup'
 import type { PanelContext } from '../../kit/types'
 import type { PriceGrid } from '../shared'
@@ -19,24 +20,18 @@ export function StrategyOverlays(props: {
   grid: PriceGrid | null
 }) {
   const { api, ctx, symbol, grid } = props
+  useEffect(() => () => changeTesterView(ctx.instance.id, null), [ctx.instance.id])
   const layers = ctx.instance.config.layers
-  const wanted = useMemo(() => strategyLayers(layers).length + pineStrategyLayers(layers).length > 0, [layers])
+  const scripts = useMemo(() => strategyLayers(layers, true).length > 0, [layers])
+  const wanted = useMemo(() => scripts || pineStrategyLayers(layers, true).length > 0, [scripts, layers])
   const feed = useBacktestBars(api, ctx, symbol, wanted)
   const costs = backtestSetup(ctx.settings).costs[symbol]
   // Pine 引擎算不了资金费，只有脚本策略时才取。
-  const scripts = useMemo(() => strategyLayers(layers).length > 0, [layers])
   const funding = useBacktestFunding(symbol, scripts ? feed.data : null, costs?.funding !== false)
   return (
     <>
       <StrategyOverlay {...props} feed={feed} costs={costs} funding={funding} />
-      <PineStrategyOverlay
-        api={api}
-        ctx={ctx}
-        symbol={symbol}
-        tick={grid ? tickSizeOf(grid) : 0}
-        feed={feed}
-        costs={costs}
-      />
+      <PineStrategyOverlay api={api} ctx={ctx} symbol={symbol} tick={grid ? tickSizeOf(grid) : 0} feed={feed} />
     </>
   )
 }

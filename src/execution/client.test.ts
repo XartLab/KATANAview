@@ -140,7 +140,14 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     const id = await env.openReplay({ initialCash: '10000' })
     const replay = env.ledger.queryAll({ kind: 'accounts' }).find((item) => (item as Account).id === id) as Account
     expect(env.client.store.state.venues).toEqual([
-      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
+      {
+        id: 'replay',
+        source: 'replay',
+        amend: true,
+        tifs: ['GTC', 'DAY'],
+        triggerPxTypes: ['last', 'mark'],
+        state: 'ready',
+      },
     ])
     expect(env.client.canAmend(replay)).toBe(true)
     expect(env.client.triggerTypesOf(replay)).toEqual(['last', 'mark'])
@@ -156,7 +163,7 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(env.client.canAmend(qmt)).toBe(false)
     expect(env.client.canAmend(okx)).toBe(true)
     expect(env.client.canAmend({ ...okx, source: 'live' })).toBe(false)
-    // 能选的有效期也读网关报的场所能力（#1046）：回放只有 GTC，OKX 场所报了四种，没有场所只有 GTC
+    // 能选的有效期也读网关报的场所能力（#1046）：上面换掉场所表以后回放没有场所，只有 GTC；OKX 场所报了四种
     expect(env.client.tifsOf(replay)).toEqual(['GTC'])
     expect(env.client.tifsOf(okx)).toEqual(['GTC', 'IOC', 'FOK', 'post_only'])
     expect(env.client.tifsOf({ ...okx, source: 'live' })).toEqual(['GTC'])

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import type { BacktestTrade } from '../../../connections/sources/research'
 import { useStrategyRuns, type StrategyRun } from './strategy-runs'
 
@@ -55,20 +55,24 @@ export function useReviewedRuns(workspaceId: string) {
     () => selections,
     () => selections,
   )
-  return runs.map((run) => {
-    const chosen = current.get(keyOf(workspaceId, run.chartId))
-    return chosen &&
-      chosen.runKey === run.key &&
-      chosen.configKey === run.configKey &&
-      chosen.symbol === run.symbol &&
-      run.status.kind === 'done' &&
-      !run.updating &&
-      !chosen.report.updating &&
-      chosen.report.title === run.title &&
-      chosen.report.initialCapital === run.initialCapital
-      ? chosen.report
-      : run
-  })
+  return useMemo(
+    () =>
+      runs.map((run) => {
+        const chosen = current.get(keyOf(workspaceId, run.chartId))
+        return chosen &&
+          chosen.runKey === run.key &&
+          chosen.configKey === run.configKey &&
+          chosen.symbol === run.symbol &&
+          run.status.kind === 'done' &&
+          !run.updating &&
+          !chosen.report.updating &&
+          chosen.report.title === run.title &&
+          chosen.report.initialCapital === run.initialCapital
+          ? chosen.report
+          : run
+      }),
+    [current, runs, workspaceId],
+  )
 }
 
 export function useTradeFocus(workspaceId: string, chartId: string) {

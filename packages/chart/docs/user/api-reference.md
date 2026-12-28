@@ -237,6 +237,13 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 最小量 0 是自动：全部候选平均量的 5 倍。输出是 `StudyOutput.marks.bubbles`（`{ index, price, color, size, value?, shift? }`，`size` 是直径 CSS 像素；分开算法下同一价位的卖、买气泡 `shift` 为 -1 / 1，圆心往左 / 右挪半个直径，各占 K 线一边）。
 还没做 Auto Filter、Zones、时间过滤、告警。
 
+以下四个主图指标参考 [OpenMarket Cookbook](https://openmarket.xyz/wrun/cookbook/overview)。
+
+- **趋势 K 线**（`trend-candles`）用收盘价与快慢 EMA（`fast`、`slow`，默认 9、18）比较。高于两线用涨色，低于两线用跌色，其余用琥珀色。进入涨、跌状态时在柱外打点，右上角显示当前状态持续根数。同一根上后加的非空颜色优先，隐藏后恢复前一层。
+- **时段框**（`session-color`）按开盘时间归入亚洲、伦敦和纽约，左闭右开。`asiaStart/End`、`londonStart/End`、`nyStart/End` 分别用 UTC 标准时的小时数，默认 0–6、8–16.5、14.5–21。伦敦和纽约各自在夏令时提前一小时。结束早于开始时跨午夜。日线及以上不画。
+- **供需区**（`supply-demand-zones`）按摆动高低点与实体边缘画区，左右根数 `left`、`right` 默认各 8。右侧收完才从确认根开始画。收盘严格越过摆动高低点时停止延伸并淡化。价格轴标出现价上方最近的供给高点和下方最近的需求低点。
+- **整点量热**（`volume-heat-hours`）只在小于 1 小时的时间柱上画。按开盘所属 UTC 小时累计成交量，除以前 24 个完整小时的平均成交量。达到 `threshold`（默认 2 倍）时标倍数。缺量或均量为零时，图例说明原因。
+
 **成交量异动**（`volume-spike`，照 OpenMarket wrun 示例库的 Volume spike detector）：每根的成交量对它之前的 N 根（默认 20，不含这根自己）
 算 z-score（(量 − 均量) ÷ 标准差，标准差按总体算）；前面不够 N 根、或前 N 根的量全一样时没有值。z 到阈值（默认 2.5）的根在主图 K 线上方
 （或下方）打一个圆点、写 z（如 `3.2σ`）；副图画 z 柱，过阈值的柱用橙色，阈值画一条虚线；副图柱可以关掉（副图留着，只剩主图标记）。

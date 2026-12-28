@@ -54,6 +54,8 @@ import {
   type Logger,
   liquidationDistance,
   type LiquidationLevel,
+  PROTECTION_WATCH_MODES,
+  type ProtectionWatchMode,
 } from '@katanaview/ledger'
 import { checkEngineOrder, type EngineBlock, type EngineCall } from './engine-intake.ts'
 import { limitUpBlock, type LimitUpApproval } from './limit-up-intake.ts'
@@ -518,7 +520,15 @@ type Prepared = {
   stopLoss: string | null
   takeProfitTrigger: TriggerPxType | null
   stopLossTrigger: TriggerPxType | null
+  ocoGroupId: string | null
+  closeOnTrigger: boolean
   comment: string
+}
+
+/** 平仓、反手的可选行为（ATAS #843）。 */
+export interface ClosePositionOptions {
+  /** 要不要顺手撤掉这个品种上不是保护单的挂单；默认撤。 */
+  readonly autoCancel?: boolean
 }
 
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
@@ -1208,6 +1218,7 @@ export function createGateway(deps: GatewayDeps) {
             (order) =>
               isLiveOrder(order) &&
               exitLegOf(order) === null &&
+              !(order.closeOnTrigger && !remote(account)) &&
               !dropped.includes(order.id) &&
               order.instrument !== options.dropOrdersOn &&
               hasMargin(specKnown(order.instrument)),
@@ -1409,12 +1420,14 @@ export function createGateway(deps: GatewayDeps) {
 
   /** 校验一张准备好的单的保证金（下单、待确认、dry-run 共用）。 */
   const marginBlockFor = (prepared: Prepared, side: Side, qty = prepared.qty): GatewayResult | null =>
-    marginBlock(prepared.account, prepared.spec, {
-      side,
-      qty,
-      price: prepared.price ?? prepared.stopPrice ?? null,
-      limit: prepared.price !== null && prepared.stopPrice === null,
-    })
+    prepared.closeOnTrigger && !remote(prepared.account) && hasMargin(prepared.spec)
+      ? null
+      : marginBlock(prepared.account, prepared.spec, {
+          side,
+          qty,
+          price: prepared.price ?? prepared.stopPrice ?? null,
+          limit: prepared.price !== null && prepared.stopPrice === null,
+        })
 
   /** 强平价按价位往近的一侧取整（多头向上、空头向下，偏保守）。 */
   function roundLiquidation(price: string | null, tickSize: string, qty: string): string | null {
@@ -1869,7 +1882,7 @@ export function createGateway(deps: GatewayDeps) {
         'invalid',
         /*i18n*/ {
           id: 'execution.invalid.badTif',
-          message: 'tif 是 GTC、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）',
+          message: 'tif 是 GTC、DAY、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）',
         },
       )
     const tif: Tif = (tifRaw as Tif | undefined) ?? 'GTC'
@@ -1886,7 +1899,15 @@ export function createGateway(deps: GatewayDeps) {
         )
       // 止损限价也不收：OKX 的条件单（algo）没有有效期入参，收了会静默按 GTC 下（#1757 独立审 B1）。
       // 次日开盘、今日收盘（#3044）反过来只收市价单，由场所的 validate 判
-      if (!isAuctionTif(tif) && (type === 'market' || type === 'stop' || type === 'stop_limit'))
+      // DAY（ATAS #843）可以用在挂单上（limit / stop / stop_limit），只拒市价单；
+      // IOC / FOK / post_only 仍只限限价单（#1757 独立审 B1）；次日开盘、今日收盘（#3044）只限市价单，由场所 validate 判
+      if (tif === 'DAY') {
+        if (type === 'market')
+          return reject(
+            'invalid',
+            /*i18n*/ { id: 'execution.invalid.dayNeedsResting', message: '市价单不能选 DAY 有效期' },
+          )
+      } else if (!isAuctionTif(tif) && (type === 'market' || type === 'stop' || type === 'stop_limit'))
         return reject(
           'invalid',
           /*i18n*/ {
@@ -1927,6 +1948,34 @@ export function createGateway(deps: GatewayDeps) {
           verdict.rule,
         )
     }
+
+    let ocoGroupId: string | null = null
+    if (!blank(request.ocoGroupId)) {
+      if (
+        typeof request.ocoGroupId !== 'string' ||
+        request.ocoGroupId.trim().length === 0 ||
+        request.ocoGroupId.length > 64
+      )
+        return reject(
+          'invalid',
+          /*i18n*/ { id: 'execution.invalid.badOcoGroupId', message: 'ocoGroupId 要是不超过 64 字的非空字符串' },
+        )
+      ocoGroupId = request.ocoGroupId.trim()
+    }
+    if (request.closeOnTrigger !== undefined && typeof request.closeOnTrigger !== 'boolean')
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.badCloseOnTrigger', message: 'closeOnTrigger 是 true 或 false' },
+      )
+    const closeOnTrigger = request.closeOnTrigger === true
+    if (closeOnTrigger && type === 'market')
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.closeOnTriggerNeedsResting',
+          message: '触发即平仓（closeOnTrigger）只能用于限价单或条件单，不能用于市价单',
+        },
+      )
 
     if (request.comment !== undefined && (typeof request.comment !== 'string' || request.comment.length > MAX_COMMENT))
       return reject(
@@ -1980,6 +2029,8 @@ export function createGateway(deps: GatewayDeps) {
       stopLoss,
       takeProfitTrigger,
       stopLossTrigger,
+      ocoGroupId,
+      closeOnTrigger,
       comment: typeof request.comment === 'string' ? request.comment : '',
     }
   }
@@ -3016,6 +3067,8 @@ export function createGateway(deps: GatewayDeps) {
         ...(index === 0 && deferred && (account.source === 'paper' || account.source === 'replay')
           ? { marginDeferred: true as const }
           : {}),
+        ...(index === 0 && prepared.ocoGroupId ? { ocoGroupId: prepared.ocoGroupId } : {}),
+        ...(index === 0 && prepared.closeOnTrigger ? { closeOnTrigger: true } : {}),
         ...('exit' in input ? { exit: input.exit } : {}),
         state: 'working' as const,
         createdAt: now,
@@ -3065,6 +3118,8 @@ export function createGateway(deps: GatewayDeps) {
           link: index === 0 ? null : 'bracket',
           ...(flips ? { flips: true } : {}),
           ...(index === 0 ? { tif: prepared.tif } : {}),
+          ...(index === 0 && prepared.ocoGroupId ? { ocoGroupId: prepared.ocoGroupId } : {}),
+          ...(index === 0 && prepared.closeOnTrigger ? { closeOnTrigger: true } : {}),
           // 出场单（括号单的止盈止损）永远只减仓
           ...(index > 0 || exit ? { reduceOnly: true } : {}),
           ...(leg !== null ? { posSide: leg } : {}),
@@ -3828,7 +3883,7 @@ export function createGateway(deps: GatewayDeps) {
     })
     if (blocked) return blocked
     // 改量、改价之后这张单要押的保证金变了：把它换成改后的样子再查一遍（出场单不占保证金，不查）
-    if (exitLegOf(order) === null) {
+    if (exitLegOf(order) === null && !(order.closeOnTrigger && !remote(account) && hasMargin(spec))) {
       const short = marginBlock(
         account,
         spec,
@@ -3898,6 +3953,7 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(order.accountId)
     const venue = account && venueFor(account)
     if (venue && !venue.reduceOnly) return undefined
+    if (order.closeOnTrigger && account && !remote(account)) return true
     if (exitLegOf(order)?.protection) return true
     if (bracketEntryOf(order) !== null)
       return !order.exchangeOrderId?.startsWith('bracket:') ||
@@ -4079,6 +4135,7 @@ export function createGateway(deps: GatewayDeps) {
     by: By,
     reverse = false,
     seen?: readonly SeenPosition[],
+    opts?: ClosePositionOptions,
   ): GatewayResult {
     if (!allowedBy(by)) return actorResult()
     const halted = stoppedFor(accountId)
@@ -4157,7 +4214,9 @@ export function createGateway(deps: GatewayDeps) {
       if (short) return short
     }
     if (remote(account))
-      return spot ? closeSpot(account, instrument, held) : closeAtVenue(account, instrument, held, reverse, seen?.[0])
+      return spot
+        ? closeSpot(account, instrument, held)
+        : closeAtVenue(account, instrument, held, reverse, seen?.[0], opts)
     const request = {
       account: accountId,
       instrument,
@@ -4170,7 +4229,7 @@ export function createGateway(deps: GatewayDeps) {
     // 先看能不能平（A 股当天买的卖不了），再撤普通挂单：平不了的话原来的止损要留着
     const prepared = prepare(request, true)
     if (!('account' in prepared)) return prepared
-    clearForClose(account, instrument)
+    if (opts?.autoCancel !== false) clearForClose(account, instrument)
     // 反手的后一半要开反向仓，不是只减仓；单纯平仓只减仓（交易所场所据此发 reduceOnly）
     return submitAll(
       prepared,
@@ -4195,6 +4254,7 @@ export function createGateway(deps: GatewayDeps) {
     held: Dec,
     reverse: boolean,
     book?: SeenPosition,
+    opts?: ClosePositionOptions,
   ): GatewayResult {
     if (reverse) {
       const pending = exits.busy(account.id, instrument, true)
@@ -4210,7 +4270,7 @@ export function createGateway(deps: GatewayDeps) {
     }
     closing.set(`${account.id}|${instrument}`, mark)
     const sent = sendClose(account, instrument, side, held, { leg: null, marginMode: book?.marginMode }, () => {
-      if (!book?.hanging) clearFlipping(account, mark, side)
+      if (opts?.autoCancel !== false && !book?.hanging) clearFlipping(account, mark, side)
     })
     if (!sent.ok) {
       closing.delete(`${account.id}|${instrument}`)
@@ -4603,6 +4663,7 @@ export function createGateway(deps: GatewayDeps) {
     nativeAttach?: boolean
   }
   type PositionProtection = ProtectionInput & {
+    readonly watchMode?: ProtectionWatchMode
     levels?: readonly ProtectionLevel[]
     positionQty?: string
     expectedExits?: readonly { id: string; rev: number }[]
@@ -4712,6 +4773,8 @@ export function createGateway(deps: GatewayDeps) {
           level[key],
           level.qty,
           root ? { link: 'oco', parentId: root } : null,
+          undefined,
+          input.watchMode,
         )
         if (!made.ok || !made.id) {
           for (const id of added) {
@@ -4742,10 +4805,13 @@ export function createGateway(deps: GatewayDeps) {
     qty: string,
     group: { link: 'oco' | 'bracket'; parentId: string } | null,
     trigger?: TriggerPxType | null,
+    watchMode?: ProtectionWatchMode,
   ): GatewayResult {
     const accountId = account.id
     const now = target.now(account)
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
+    const effectiveTrigger =
+      trigger ?? (watchMode === 'mark' && target.triggerPxTypes?.includes('mark') ? ('mark' as const) : undefined)
     const added = write({
       type: 'order.add',
       account: accountId,
@@ -4758,10 +4824,10 @@ export function createGateway(deps: GatewayDeps) {
           qty,
           price: leg.type === 'limit' ? price : null,
           stopPrice: leg.type === 'stop' ? price : null,
-          ...(trigger ? { triggerPxType: trigger } : {}),
+          ...(effectiveTrigger ? { triggerPxType: effectiveTrigger } : {}),
           // 重启后靠它认出是保护单接着看，不记就只能撤掉，仓位没了止损
           reduceOnly: true,
-          exit: { leg: leg.key, protection: group?.link !== 'bracket' },
+          exit: { leg: leg.key, protection: group?.link !== 'bracket', ...(watchMode ? { watchMode } : {}) },
           state: 'working',
           createdAt: now,
           ...(group?.link === 'bracket'
@@ -4790,7 +4856,7 @@ export function createGateway(deps: GatewayDeps) {
         qty,
         price: leg.type === 'limit' ? price : null,
         stopPrice: leg.type === 'stop' ? price : null,
-        ...(trigger ? { triggerPxType: trigger } : {}),
+        ...(effectiveTrigger ? { triggerPxType: effectiveTrigger } : {}),
         parentId: group?.parentId ?? null,
         link: group?.link ?? null,
         // 保护单只平仓：不带只减仓的话，仓位平掉后留着的触发单会反向开新仓（k-atana#3851）
@@ -4837,6 +4903,11 @@ export function createGateway(deps: GatewayDeps) {
       return reject(
         'unknown',
         /*i18n*/ { id: 'execution.unknown.instrument', message: '不认得品种 {instrument}', values: { instrument } },
+      )
+    if (input.watchMode !== undefined && !PROTECTION_WATCH_MODES.includes(input.watchMode))
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.invalid.badWatchMode', message: 'watchMode 是 last、mark 或 bid_ask' },
       )
     const triggers = triggersOf(target, input)
     if (!(triggers instanceof Map)) return triggers
@@ -4996,6 +5067,7 @@ export function createGateway(deps: GatewayDeps) {
         canon(qty),
         entryId ? { link: 'bracket', parentId: entryId } : root ? { link: 'oco', parentId: root } : null,
         trigger,
+        input.watchMode,
       )
       if (!made.ok) return made
     }
@@ -5516,6 +5588,9 @@ export function createGateway(deps: GatewayDeps) {
         avgPrice: order.avgPrice,
         fills: trades.filter((trade) => trade.orderId === order.id).length,
         ...(order.tif ? { tif: order.tif as Tif } : {}),
+        ...(order.tif === 'DAY' ? { createdAt: order.createdAt } : {}),
+        ...(order.ocoGroupId ? { ocoGroupId: order.ocoGroupId } : {}),
+        ...(order.closeOnTrigger ? { closeOnTrigger: true } : {}),
         // 反手的市价单还没成交：接回以后止盈止损照样先让它
         ...(order.type === 'market' && order.comment === REVERSE_COMMENT ? { flips: true } : {}),
         // 顶层的单（不是括号腿、保护单）：意图找得到就带上只减仓；找不到是 reduceOnlyKnown false，调用方决定接不接
@@ -6235,10 +6310,20 @@ export function createGateway(deps: GatewayDeps) {
       const order = orderOf(orderId)
       return order && mayProtect(order) ? { reduceOnly: reduceOnlyOf(order) === true } : null
     },
-    close: (accountId: string, instrument: string, by: By, seen?: readonly SeenPosition[]) =>
-      close(accountId, instrument, by, false, seen),
-    reverse: (accountId: string, instrument: string, by: By, seen?: readonly SeenPosition[]) =>
-      close(accountId, instrument, by, true, seen),
+    close: (
+      accountId: string,
+      instrument: string,
+      by: By,
+      seen?: readonly SeenPosition[],
+      opts?: ClosePositionOptions,
+    ) => close(accountId, instrument, by, false, seen, opts),
+    reverse: (
+      accountId: string,
+      instrument: string,
+      by: By,
+      seen?: readonly SeenPosition[],
+      opts?: ClosePositionOptions,
+    ) => close(accountId, instrument, by, true, seen, opts),
     /** 记进台账、还没发给场所的单（平仓以后要挂回的、反手的后一半……）。 */
     isStaged: (orderId: string) => exits.isStaged(orderId),
     /** 急停、锁着时：还没发给交易所的开仓单（反手的后一半……）不发了。 */

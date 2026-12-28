@@ -462,4 +462,30 @@ export const orderflow: Plugin = {
 - **改了什么：** 上表第 23、25–27 行的「不能」不再成立：用户在「连接」里写一份 v2 YAML，就能登记行情源（`ohlcv-*`、`trades`、`mbp-1`、`definition`、`statistics`、`x-liquidation` 的历史，声明了 `poll` 的有轮询实时）、自己的场所（`venues.json`）、本地文件源（DBN、Parquet、CSV）。细节见 [0044 的「用户源」一节](./0044-data-interface-standard-v1.md#用户源2026-11-21--2258)与 [用户文档](../../user/custom-data-sources.md)。
 - **准入：** 不靠人审。每项能力登记前跑同一套 0044 一致性套件（`packages/market/src/conformance/`），不合格的拒绝登记并写明 schema、规则、哪一行。
 - **没做：** 包（扩展包）与进程外适配器登记数据源的入口（第 27 行的后半），声明式 WebSocket 实时，ccxt 内置适配器，执行场所（第 47 行，涉及交易底线，用户另定）。
+## 修订 2026-12-27 · Harness Engineering 边界收敛、10 项决定收口与 Step 2.5 落地
 
+本修订结合工程约束系统（Harness Engineering）的四套对照范式——DeepSeek Harness（DSH，微内核、接口化服务、可撤销登记、profile + patch、拒绝优先）、OpenAI Harness Engineering（机器可读仓库契约与报错注入修复提示）、Claude Code（确定性前置/后置钩子与只读隔离）及 Claude Dev / Cline（显式人工审批闸与能力边界）——将「一切皆插件」收敛为**有界微内核（Bounded Microkernel）+ 四档能力沙箱 + 确定性门禁**：
+
+### 事实修正与架构收口
+
+1. **Cordis 版本校正：** `packages/service/package.json` 实际运行在 `cordis@4.0.0-rc.15`（现升至 `4.0.0-rc.16`），前端宿主保持自写同步登记表（约 150 行），不引入未定稿预发布包。
+2. **ADR 编号校正：** 当前目录最高编号为 [0066](./0066-pine-margin-and-ruin.md)，第 3 步「命令系统规格」改占 **ADR 0067**（`0059` 已被版式语法占用）。
+3. **新增不变量——第三方自由文本零注入 Agent 上下文：** 第三方扩展包提供的自由文本（`help`、包标题、描述、自定义工具说明）不得直接拼入 `src/agent/` 的系统提示或只读上下文，防范间接提示注入与技能投毒；Agent 仅读取经过内核 schema 校验的结构化元数据，且全部写操作仍严格经 `src/agent/gate.ts` 唯一关口（[0018](./0018-agent-permissions-and-single-gate.md)）。
+4. **Step 2.5 落地项（本修订已合入代码）：**
+   - 统一 WASM 脚本宿主导入白名单：`@katanaview/script` 导出唯一真源 `SCRIPT_WASM_IMPORTS`（全部 9 项：`out`、`input`、`seg`、`rect`、`stop`、`remove`、`entry`、`close`、`close_all`），`packages/script/src/engine.ts` 与 `packages/service/src/packs/categories/scripts.ts` 共同消费，消除 6 vs 9 漂移。
+   - 补齐装载层依赖防火墙：在 `.dependency-cruiser.cjs` 新增 `packs-no-trading-internals`，并在 `scripts/decisions/guard.mjs` 新增 AST 拦截规则，确保 `packages/service/src/packs/` 静态不可触达 `@katanaview/execution`、`@katanaview/ledger`、`trading/` 与 `secrets/`。
+
+### 「要定的」10 项收敛结论
+
+| # | 议题 | 收敛结论 | 执行落点 |
+| --- | --- | --- | --- |
+| 1 | 前端宿主选型 | 自写同步登记表（同形 `register → Undo`），不引 Cordis 预发布版 | 第 2 步 `src/plugins/` |
+| 2 | 内置包粒度 | 采纳 16 个内置包划分，按用户可整体开关的业务域切分 | 第 2 步 & 第 6 步 |
+| 3 | 包名 | 采纳「五」表 16 个包名，`ledger-tables` 并入 `core-trading` | 第 2 步 `src/panels/packs/` |
+| 4 | 面板种类扩展权 | 内置随应用包可登记面板种类；第三方包仅限声明式、WASM、iframe 部件与进程外运行器 | 第 2 步 |
+| 5 | 脚本运行时 | 明确为一条缝（ScriptRuntime）、两个 WASM 实现（AssemblyScript 与 Pine GPL-3.0 隔离） | 第 5 步 |
+| 6 | `registry.ts` 静态导入 | 推翻旧决定，迁至前端 `PluginHost` 登记（外部导出签名不变） | 第 2 步 |
+| 7 | 第三方下单守卫 | 延后至第 6 步之后，且仅允许声明式、拒绝优先（`deny | abstain`）阈值规则，绝不执行第三方代码 | 第 6 步之后 |
+| 8 | profile 归属 | 单一真源归服务，前端启动拉取，离线回退编译期内置默认 profile | 第 4 步 |
+| 9 | 第 3 步命令规格 | 单独起草 **ADR 0067**，统一 `HotkeyDef`、`PanelAction`、`QuickSearchEntry` 与 `window.katana` 操作表 | 第 3 步前置 |
+| 10 | 两大缺口修复 | `scripts` 9 导入白名单已在 Step 2.5 统一；`datasets` / `scripts` 消费接线随第 4 步「导出与安装」闭环 | Step 2.5（已完成白名单）+ 第 4 步 |

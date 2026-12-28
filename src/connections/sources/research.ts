@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import type { TrialTrade } from '@katanaview/market/backtest-exit-trial'
 import type { SegmentStats } from '@katanaview/market/backtest-stats'
 import type { ServiceEndpoint } from '../service/local-service'
 import { serviceLink } from './service-sources'
@@ -19,8 +20,11 @@ export type StrategySettingsIn = {
 /** 一笔交易（形状同执行包的 StrategyTrade，字段照 KatanaUI StrategyReport 的 ReportTrade）。 */
 export type BacktestTrade = {
   id: number
+  pine?: TrialTrade['pine']
   side: 'long' | 'short'
   signal: number
+  entryComment?: string
+  exitComment?: string
   exitSignal: number | null
   entryBar: number
   entryTime: number
@@ -41,7 +45,7 @@ export type BacktestTrade = {
   exitIntended?: number | null
 }
 
-export const EXIT_REASONS = ['signal', 'stop-loss', 'take-profit', 'max-hold', 'ruined'] as const
+export const EXIT_REASONS = ['signal', 'stop-loss', 'take-profit', 'max-hold', 'ruined', 'margin-call'] as const
 export type BacktestExitReason = (typeof EXIT_REASONS)[number]
 
 /** 回测面板里设的离场规则（百分数、交易日数，null 是不开），随请求交给服务。 */
@@ -148,6 +152,19 @@ export type BacktestFees = { commissionRate: number; commissionMin: number; stam
 
 export type BacktestResult = {
   trades: BacktestTrade[]
+  pending?: {
+    id: string
+    kind: string
+    long?: boolean
+    quantity?: number
+    limit?: number
+    stop?: number
+    comment?: string
+    from?: string
+    profit?: number
+    loss?: number
+    percent?: number
+  }[]
   fills: BacktestFill[]
   equity: number[]
   skipped: BacktestSkip[]
@@ -162,6 +179,8 @@ export type BacktestResult = {
   /** 本金在第几根亏光，当场强平，后面停止交易。 */
   /** short 是跳空亏过头、没记到账户的。 */
   ruined?: { bar: number; short: number }
+  /** 只有 Pine 路径有：脚本按几成保证金检查（多、空；0 是不查），脚本自己写了没有。服务里的脚本策略用 `ruined` 与现金，没有这一项。 */
+  margin?: { long: number; short: number; declared: boolean }
 }
 
 /** 请求里的 A 股约束：规则从规则表（market/rules）取、费率从模拟盘默认值取，服务只照着算（router 头注释）。 */

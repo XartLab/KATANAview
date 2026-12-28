@@ -356,6 +356,10 @@ export type Order = Meta & {
   liquidation?: LiquidationMark
   /** 止盈止损的标记：网关下单时写的，认保护单只看它（exitLegOf）；备注用户也能填。旧单没有这个字段。 */
   exit?: ExitMark
+  /** 任意委托互撤组编号（ATAS #843 OCO 组）：同账户同组任一单全部成交时撤销其余活跃同组单。可选字段、不升格式版本。 */
+  ocoGroupId?: string
+  /** 触发即平仓（ATAS #843 Close-on-Trigger）：成交量以净仓为上限，触发成交时自动撤掉同品种竞争性非保护挂单。可选字段、不升格式版本。 */
+  closeOnTrigger?: true
   /**
    * 交易所现货平仓要先撤的卖单：记在平仓单上，处理完清空。gone 是交易所确认为这次平仓撤掉了、没触发也没成交，
    * 没卖掉时只有这种才挂回。挂回的那张也用它记着顶替的是哪一张。

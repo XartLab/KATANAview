@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MessageDescriptor } from '@lingui/core'
+import type { Bar } from '@katanaview/chart'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { ASHARE_VENUES } from '../market/ashare-constraints'
 import type { RunCosts } from './backtest-costs'
 import type { BacktestSpan } from './backtest-setup'
@@ -64,6 +65,7 @@ export type RunSpan = BacktestSpan & { slot: string; capped: boolean; chart: boo
 export type StrategyRun = {
   /** `${图表面板 id}:${图层 id}`。 */
   key: string
+  elapsedMs?: number
   /** 复盘定位允许图表补历史，但必须保持策略和计价设置一致。 */
   configKey?: string
   /** configKey 去掉成本。只换了成本时它不变，报告留着旧的等新的。 */
@@ -102,10 +104,12 @@ export type StrategyRun = {
   benchmarkSymbol?: string
   /** 按哪种交易日历年化。 */
   calendar: RunCalendar
-  /** 图表周期的粗细：intraday 日内，daily 日线，coarse 周线及更粗（没有日频收益，日频年化、夏普、索提诺不算）。没给按日线看。 */
+  /** intraday 日内，daily 日线，coarse 超过一天（没有日频收益）。没给按日线看。 */
   cadence?: 'intraday' | 'daily' | 'coarse'
   /** 这次发给服务的请求。参数优化拿它换参数再跑，保证跟图上这份报告是同一段行情、同一套成交设置；Pine 路径没有。 */
   request?: BacktestRequest
+  /** Pine 没有服务请求。试算与回测共用同一段行情，避免补历史后进出场下标错位。 */
+  pineMarket?: { bars: readonly Bar[]; tickSize: number }
   /** 图层改之前的脚本和参数，在同一段行情、同一套成本上重跑的结果；没改过没有，正在跑时也没有。 */
   before?: { initialCapital: number; status: Extract<StrategyRunStatus, { kind: 'done' | 'error' }> }
   status: StrategyRunStatus
@@ -189,5 +193,5 @@ export function useStrategyOptions(): StrategyOptions {
 
 export function useStrategyRuns(): readonly StrategyRun[] {
   const map = useSyncExternalStore(subscribe, snapshot, snapshot)
-  return [...map.values()]
+  return useMemo(() => [...map.values()], [map])
 }

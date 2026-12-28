@@ -493,3 +493,22 @@ describe('随机', () => {
     expect(Object.entries(count).filter(([, value]) => value <= 5)).toEqual([])
   }, 120_000)
 })
+
+describe('逐仓触发即平（#3260、#843）', () => {
+  it.each([940, 1011])('超量平仓不冻结开仓保证金，后续价格 %i', async (price) => {
+    const env = await open('buy')
+    const available = env.snapshot().available
+    const placed = env.gateway.place({ ...env.request(BTC, 'sell', '100', '1010'), closeOnTrigger: true }, 'ui')
+    expect(placed).toMatchObject({ ok: true })
+    expect(env.snapshot().available).toBe(available)
+    if (!placed.ok || !placed.id) throw new Error('没有接到平仓单')
+    expect(env.gateway.amend(placed.id, { qty: '110' }, 'ui')).toMatchObject({ ok: true })
+    env.print(BTC, price)
+    expect(netOf(env, BTC)).toBe('0')
+    expect(env.orders().find((o) => o.id === placed.id)).toMatchObject(
+      price === 940 ? { state: 'canceled', filledQty: '0' } : { state: 'filled', filledQty: '19' },
+    )
+    expect(forced(env)).toHaveLength(price === 940 ? 1 : 0)
+    audit(env, '1000', [BTC])
+  })
+})

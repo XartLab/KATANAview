@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { resolveInputs, type Bar, type ChartApi, type SeriesMarker } from '@katanaview/chart'
-import { useLingui } from '@lingui/react/macro'
+import { resolveInputs, type Bar, type ChartApi } from '@katanaview/chart'
 import { useEffect, useEffectEvent, useMemo } from 'react'
 import { parseScript } from '../../../analysis/script/definition'
 import { inputValues, scriptStudy } from '../../../analysis/script/study'
@@ -20,26 +19,16 @@ import {
   useStrategyOptions,
   type StrategyRun,
 } from '../../kit/order/strategy-runs'
-import { exampleReportName } from './ExampleScripts'
+import { exampleReportName } from '../../../analysis/script/strategy-labels'
 import type { LayerVersion, PanelContext } from '../../kit/types'
-import { token } from '../appearance/css-token'
 import type { PriceGrid } from '../shared'
 import { tickSizeOf } from '@katanaview/market/rules'
-import {
-  intervalCadence,
-  publishWaiting,
-  setStrategyMarkers,
-  strategyLayers,
-  strategyMarkers,
-  tickText,
-} from './strategy-overlay'
+import { intervalCadence, publishWaiting, strategyLayers, tickText } from './strategy-overlay'
 import { chartFrame } from '../../kit/chart-interval'
 import type { BacktestBars, BacktestFeed } from './use-backtest-bars'
 import type { BacktestFunding } from './use-backtest-funding'
 
-// 图上的脚本策略（M3，#1993；决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy 的脚本图层，拿固定区间的 K 线（use-backtest-bars）
-// 交给本机服务跑（服务里同一份运行时出意图、回放撮合成交），交易画成序列标记（买在低点下方的上箭头、卖在高点上方的下箭头，照 TradingView
-// 策略的成交标记），结果登进 kit/strategy-runs，「回测」面板出报告。区间、脚本、参数和成交设置变了才重跑。
+// 服务对固定区间的 K 线回测。图表与回测面板从 strategy-runs 读取同一份成交和盈亏。
 
 const exampleTitle = (script: string | undefined) => {
   const example = EXAMPLE_SCRIPTS.find((item) => item.script === script)
@@ -47,7 +36,12 @@ const exampleTitle = (script: string | undefined) => {
 }
 
 /** 改之前的脚本和参数，用现在这份请求重跑：行情、成本、离场规则都一样，差别只来自改动。 */
-async function runBefore({ script = '', params }: LayerVersion, run: StrategyRun, signal: AbortSignal) {
+async function runBefore(
+  { script = '', params }: LayerVersion,
+  run: StrategyRun,
+  signal: AbortSignal,
+  capital?: number,
+) {
   const check = parseScript(script)
   const def = scriptStudy(script)
   if (!check.ok || !check.definition.strategy || !def || !run.request) return
@@ -61,6 +55,7 @@ async function runBefore({ script = '', params }: LayerVersion, run: StrategyRun
       inputs: [...inputValues(definition, resolveInputs(def, params))],
       strategy: {
         ...check.definition.strategy,
+        initial_capital: capital ?? check.definition.strategy.initial_capital,
         commission_percent: strategy.commission_percent,
         slippage_ticks: strategy.slippage_ticks,
       },
@@ -71,7 +66,7 @@ async function runBefore({ script = '', params }: LayerVersion, run: StrategyRun
   publishStrategyRun({
     ...run,
     before: {
-      initialCapital: check.definition.strategy.initial_capital,
+      initialCapital: capital ?? check.definition.strategy.initial_capital,
       status: reply.ok ? { kind: 'done', result: reply.value } : { kind: 'error', message: reply.message },
     },
   })
@@ -95,10 +90,9 @@ export function StrategyOverlay({
   costs: BacktestCosts | undefined
   funding: BacktestFunding
 }) {
-  const { t } = useLingui()
   const chartId = ctx.instance.id
   const layers = ctx.instance.config.layers
-  const wanted = useMemo(() => strategyLayers(layers), [layers])
+  const wanted = useMemo(() => strategyLayers(layers, true), [layers])
   const tick = tickText(grid ? tickSizeOf(grid) : 0)
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
@@ -111,15 +105,12 @@ export function StrategyOverlay({
   const timeFrame = chartFrame(ctx.settings)
   const cadence = intervalCadence(timeFrame)
 
-  const words = { buy: t`买`, sell: t`卖`, exit: t`平仓` }
   /** 跑一遍；有一份因为没连上本机服务或网络断了没跑成时返回 false，链路一变再试（脚本错误、服务回错不重试，重试也是同样的错）。 */
-  const run = useEffectEvent(async (chart: ChartApi, data: BacktestBars, signal: AbortSignal): Promise<boolean> => {
+  const run = useEffectEvent(async (data: BacktestBars, signal: AbortSignal): Promise<boolean> => {
     let ok = true
     const bars = data.bars as Bar[]
     const times = bars.map((bar) => bar.time)
     const prices = { firstOpen: bars[0]!.open, closes: bars.map((bar) => bar.close) }
-    const markers: SeriesMarker[] = []
-    const colors = { buy: token('--pnl-up', '#5bd36b'), sell: token('--pnl-down', '#ff5a5a') }
     const instrument = resolved.state === 'ready' ? resolved.instrument : null
     // 图上的价是复权价时涨跌停价按复权价算会偏，报告里写明（adjusted）；数据源不支持复权、柱从逐笔建时 effectiveAdjust 是 none。
     const { request: ashare, constraints } = ashareRun(instrument, times, ashareOn, adjust !== 'none')
@@ -143,6 +134,7 @@ export function StrategyOverlay({
           bars,
           strategy: {
             ...definition.strategy,
+            initial_capital: saved?.capital ?? definition.strategy.initial_capital,
             // A 股的费率是交易所规则定的，走 ashare。
             commission_percent: ashare ? 0 : (costs.commission ?? 0),
             slippage_ticks: costs.slippage ?? 0,
@@ -170,7 +162,7 @@ export function StrategyOverlay({
           title: definition.title,
           // 内置示例（脚本没被改过）用指标库里的中文名；用户改过的脚本用它声明的标题。
           titleMessage: exampleTitle(layer.script),
-          initialCapital: definition.strategy.initial_capital,
+          initialCapital: request.strategy.initial_capital,
           signals: definition.strategy.signals,
           times,
           prices,
@@ -185,6 +177,7 @@ export function StrategyOverlay({
           request,
         }
         startStrategyRun(base)
+        const started = performance.now()
         const reply = await research.backtest(request, signal)
         if (signal.aborted) return
         if (!reply.ok) {
@@ -195,13 +188,15 @@ export function StrategyOverlay({
           })
           return
         }
-        const done: StrategyRun = { ...base, status: { kind: 'done', result: reply.value } }
+        const done: StrategyRun = {
+          ...base,
+          elapsedMs: performance.now() - started,
+          status: { kind: 'done', result: reply.value },
+        }
         publishStrategyRun(done)
-        markers.push(...strategyMarkers(layer.id, definition, reply.value, colors, words))
-        if (layer.before) void runBefore(layer.before, done, signal)
+        if (layer.before) void runBefore(layer.before, done, signal, saved?.capital)
       }),
     )
-    if (!signal.aborted) setStrategyMarkers(chart, 'script', markers)
     return ok
   })
 
@@ -210,11 +205,7 @@ export function StrategyOverlay({
   const data = funding === 'loading' ? null : feed.data
   useEffect(() => {
     pruneStrategyRuns(chartId, 'script', new Set(wanted.map(({ layer }) => `${chartId}:${layer.id}`)))
-    if (!api) return
-    if (wanted.length === 0) {
-      setStrategyMarkers(api, 'script', [])
-      return
-    }
+    if (!api || wanted.length === 0) return
     if (!data) {
       publishWaiting(
         wanted.map(({ layer, definition }) => ({
@@ -239,7 +230,7 @@ export function StrategyOverlay({
       controller = new AbortController()
       const { signal } = controller
       missed = false
-      void run(api, data, signal).then((ok) => {
+      void run(data, signal).then((ok) => {
         missed = !ok && !signal.aborted
       })
     }
@@ -251,7 +242,6 @@ export function StrategyOverlay({
     return () => {
       stopLink()
       controller.abort()
-      setStrategyMarkers(api, 'script', [])
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- 品种名、脚本标题只在登「正在取」时用，变了不用重跑
   }, [api, wanted, chartId, tick, ashareOn, instrumentId, optionsKey, costsKey, data, error])

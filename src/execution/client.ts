@@ -98,7 +98,7 @@ export type FlattenLeg = {
   ask?: CloseAsk
 }
 /** 平仓、反手指明的那几份，和现货要卖多少；不给就是现在看到的全部。 */
-export type CloseWhat = { books?: CloseBook[]; spot?: SpotSale }
+export type CloseWhat = { books?: CloseBook[]; spot?: SpotSale; autoCancel?: boolean }
 export type FlattenResult = ExecutionResult & { legs?: FlattenLeg[] }
 
 /** 一个账户在一个品种上的持仓，连最新价和浮动盈亏；从台账（本机与镜像）和账户自己的行情算出来，保证金读数不在这里（见 margin.setting）。 */
@@ -774,14 +774,31 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
             instrument,
             ...closeWhat(account, instrument, what),
             ...(what.spot ? { spot: what.spot } : {}),
+            ...(what.autoCancel === false ? { autoCancel: false } : {}),
           }),
-        (replay) => command('position.close', { account: replay, instrument }),
+        (replay) =>
+          command('position.close', {
+            account: replay,
+            instrument,
+            ...(what.autoCancel === false ? { autoCancel: false } : {}),
+          }),
       ),
-    reverse: (account: string, instrument: string, what: Pick<CloseWhat, 'books'> = {}) =>
+    reverse: (account: string, instrument: string, what: Pick<CloseWhat, 'books' | 'autoCancel'> = {}) =>
       guarded(
         { kind: 'reverse', legs: [{ account, instrument }] },
-        () => command('position.reverse', { account, instrument, ...closeWhat(account, instrument, what) }),
-        (replay) => command('position.reverse', { account: replay, instrument }),
+        () =>
+          command('position.reverse', {
+            account,
+            instrument,
+            ...closeWhat(account, instrument, what),
+            ...(what.autoCancel === false ? { autoCancel: false } : {}),
+          }),
+        (replay) =>
+          command('position.reverse', {
+            account: replay,
+            instrument,
+            ...(what.autoCancel === false ? { autoCancel: false } : {}),
+          }),
       ),
     flatten: (
       targets: ({ accountId: string; instrument: string } & Pick<CloseWhat, 'books'>)[],

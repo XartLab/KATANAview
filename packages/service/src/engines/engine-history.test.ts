@@ -97,7 +97,7 @@ function start(fileBytes?: number, pageChars?: number) {
   const view = (patch: Patch | null): EngineView => ({
     link: patch ? 'connected' : 'connecting',
     url: 'ws://127.0.0.1:1',
-    budgets: {},
+    records: {},
     receivedAt: patch ? now : null,
     snapshot: patch
       ? engineSnapshotSchema.parse(

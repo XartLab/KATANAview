@@ -45,6 +45,8 @@ export type PrimitiveScope = {
    * 它们是 DOM、在画布上面：悬停牌这类临时的东西别压在下面（primitives/hover-tip.ts）。
    */
   covers: readonly { left: number; top: number; right: number; bottom: number }[]
+  /** 本帧同层先画的文字占用的区域，窗格内 CSS 像素。 */
+  labels?: { left: number; top: number; right: number; bottom: number }[]
   /**
    * 主图上指标的形状标注（StudyMarks.shapes）这一帧摆在哪：外框是窗格内的 CSS 像素。只有主图这一格有值，别的格是空数组；
    * 命中测试与悬停提示（primitives/study-mark-hits.ts）用它，指标自己的画法仍在 render/study-marks.ts。

@@ -11,7 +11,9 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { importFiles } from './panels/kit/ScriptImports'
+import { activeWorkspace } from './workspace/model'
 import { preloadPanels } from './workspace/preload-panels'
 import { App } from './shell/App'
 import { Gate } from './shell/Gate'
@@ -26,6 +28,7 @@ import { stillReported } from './panels/kit/order/current-report'
 import { requestReport } from './panels/kit/order/report-request'
 import { clearStrategyRunDraft, setStrategyRunDraft } from './panels/kit/strategy-run-draft'
 import type { ConsoleController } from './workspace/store'
+import { scriptPanel } from './workspace/script-panel'
 
 function WorkspaceNotFound() {
   const { t } = useLingui()
@@ -82,9 +85,48 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
       const { claimed } = workspaceRoute.useRouteContext()
       // 开着工作台就记「最后在场」的时刻，开屏页的交班用它算「离开多久」（#2353）；这个窗口没拿到工作区（在别的窗口开着）时不记。
       useEffect(() => (claimed ? trackLastSeen() : undefined), [claimed])
+      const [dropError, setDropError] = useState('')
+      useEffect(() => {
+        if (!claimed) return
+        const receive = (event: DragEvent) => {
+          if (!event.dataTransfer?.types.includes('Files') || document.querySelector('.kc-script-actions')) return
+          if (event.type === 'dragover') {
+            event.preventDefault()
+            return
+          }
+          const files = Array.from(event.dataTransfer.files)
+          if (!files.some((file) => /\.pine$/i.test(file.name))) return
+          event.preventDefault()
+          const { layout } = activeWorkspace(controller.store.state.workspace)
+          const charts = layout.panes.flatMap((pane) => {
+            const w = pane.widgets[pane.activeWidgetIndex]
+            return w?.kind === 'chart' ? [{ pane, chart: w }] : []
+          })
+          const target = charts.find((c) => c.pane.id === layout.focusedPaneId) ?? charts[0]
+          if (!target) return setDropError(t`没有联动的图表`)
+          void importFiles(host, files).then(({ first, errors }) => {
+            if (first) {
+              const opened = host.showScriptPanel(target.chart.id, 'editor', first)
+              if (!opened.ok) errors.push(opened.message)
+            }
+            setDropError(errors.join(' · '))
+          })
+        }
+        window.addEventListener('dragover', receive, true)
+        window.addEventListener('drop', receive, true)
+        return () => {
+          window.removeEventListener('dragover', receive, true)
+          window.removeEventListener('drop', receive, true)
+        }
+      }, [claimed, workspaceId])
       if (!claimed) return <WorkspaceInUse controller={controller} workspaceId={workspaceId} />
       return (
         <PanelHostContext value={host}>
+          {dropError && (
+            <button type="button" className="kc-script-drop-error" onClick={() => setDropError('')}>
+              {dropError} ×
+            </button>
+          )}
           <App controller={controller} workspaceId={workspaceId} />
         </PanelHostContext>
       )
@@ -93,6 +135,7 @@ export function createConsoleRouter(controller: ConsoleController, history: Rout
   const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, workspaceRoute]), history })
   const host: PanelHost = {
     ...controller,
+    showScriptPanel: scriptPanel(controller),
     openStrategyRun(draft) {
       const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, 'strategy-run', draft.symbol)
       if (!id) return { ok: false, message: t`工作区已满，请关闭一个标签后重试` }
