@@ -294,11 +294,12 @@ impl Bar {
     }
 }
 
+/// 涨跌停价：按分取整、四舍五入（交易所口径，同市场包 rules.ts 的 limitPrices）；直接乘小数会让半分的价差一分。
 pub fn limit_prices(stock: &Stock, prev_close: f64) -> (f64, f64) {
-    (
-        round2(prev_close * (1.0 + stock.limit())),
-        round2(prev_close * (1.0 - stock.limit())),
-    )
+    let cents = (prev_close * 100.0).round() as i64;
+    let percent = (stock.limit() * 100.0).round() as i64;
+    let price = |numerator: i64| ((cents * numerator + 50) / 100) as f64 / 100.0;
+    (price(100 + percent), price(100 - percent))
 }
 
 /// 一只票在 n 这天的日 K。`prev` 是上一个交易日的（第一天没有）。
@@ -522,21 +523,36 @@ pub fn minutes(s: usize, dates: &[String]) -> Result<Vec<[f64; 5]>> {
     Ok(minutes_from_bar(s, n, bar))
 }
 
+/// 全市场到某一分钟为止的几列，与 universe 同序。
+#[derive(Default)]
+pub struct IntradayQuotes {
+    pub open: Vec<f64>,
+    pub high: Vec<f64>,
+    pub low: Vec<f64>,
+    pub last: Vec<f64>,
+    pub volume: Vec<f64>,
+    pub amount: Vec<f64>,
+}
+
 /// 快照和个股走同一条分钟路径。全市场已有每只票的日 K，不能再逐只从起点重放历史。
-pub fn intraday_quotes(dates: &[String], count: usize) -> Result<(Vec<f64>, Vec<f64>)> {
+pub fn intraday_quotes(dates: &[String], count: usize) -> Result<IntradayQuotes> {
     if dates.is_empty() || !(1..=MINUTES).contains(&count) {
         return invalid("需要交易日和当日已开始的分钟数");
     }
     let market = Market::shared(dates)?;
-    let mut last = Vec::with_capacity(UNIVERSE);
-    let mut amount = Vec::with_capacity(UNIVERSE);
+    let mut out = IntradayQuotes::default();
     for s in 0..UNIVERSE {
         let bars = minutes_from_bar(s, market.last_day(), *market.last(s));
-        last.push(bars[count - 1][3]);
-        let total: f64 = bars[..count].iter().map(|b| b[4] * (b[0] + b[3]) / 2.0).sum();
-        amount.push(total.round());
+        let so_far = &bars[..count];
+        out.open.push(bars[0][0]);
+        out.high.push(so_far.iter().fold(f64::NEG_INFINITY, |max, b| max.max(b[1])));
+        out.low.push(so_far.iter().fold(f64::INFINITY, |min, b| min.min(b[2])));
+        out.last.push(bars[count - 1][3]);
+        out.volume.push(so_far.iter().map(|b| b[4]).sum());
+        let total: f64 = so_far.iter().map(|b| b[4] * (b[0] + b[3]) / 2.0).sum();
+        out.amount.push(total.round());
     }
-    Ok((last, amount))
+    Ok(out)
 }
 
 fn minutes_from_bar(s: usize, n: i64, bar: Bar) -> Vec<[f64; 5]> {
@@ -680,17 +696,24 @@ pub(crate) mod tests {
     fn intraday_snapshot_matches_every_symbol() {
         let dates = trading_days(6);
         let count = MINUTES / 2 + 1; // 午后第一根
-        let (last, amount) = intraday_quotes(&dates, count).unwrap();
-        assert_eq!(last.len(), UNIVERSE);
-        assert_eq!(amount.len(), UNIVERSE);
+        let quotes = intraday_quotes(&dates, count).unwrap();
+        for column in [&quotes.open, &quotes.high, &quotes.low, &quotes.last, &quotes.volume, &quotes.amount] {
+            assert_eq!(column.len(), UNIVERSE);
+        }
         for s in 0..UNIVERSE {
             let bars = minutes(s, &dates).unwrap();
-            let mut total = 0.0;
-            for [open, _, _, close, volume] in &bars[..count] {
+            let (mut total, mut sum, mut high, mut low) = (0.0, 0.0, f64::NEG_INFINITY, f64::INFINITY);
+            for [open, top, bottom, close, volume] in &bars[..count] {
                 total += volume * (open + close) / 2.0;
+                sum += volume;
+                high = top.max(high);
+                low = bottom.min(low);
             }
-            assert_eq!(last[s], bars[count - 1][3], "票 {s}");
-            assert_eq!(amount[s], total.round(), "票 {s}");
+            assert_eq!(quotes.open[s], bars[0][0], "票 {s}");
+            assert_eq!((quotes.high[s], quotes.low[s]), (high, low), "票 {s}");
+            assert_eq!(quotes.volume[s], sum, "票 {s}");
+            assert_eq!(quotes.last[s], bars[count - 1][3], "票 {s}");
+            assert_eq!(quotes.amount[s], total.round(), "票 {s}");
         }
         assert!(intraday_quotes(&[], 1).is_err());
         assert!(intraday_quotes(&dates, 0).is_err());

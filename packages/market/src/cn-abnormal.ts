@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Instrument } from './instruments'
+import { instrumentOf } from './cn-intraday-signals'
 import { boardOf, flagsOf, isTradingDay, limitPrices, rulesFor, type DeviationRule, type TradingRules } from './rules'
 import { CN_ABNORMAL_EDGE } from './wire/cn/cycle'
 import type { DatasetRow } from './wire/dataset'
@@ -112,26 +112,11 @@ export function* abnormalSteps(input: AbnormalInput): Generator<undefined, Abnor
       for (const item of series.names ?? []) if (item.at <= i) name = item.name
       return name
     }
-    const instrument = (name: string): Instrument => ({
-      ref: series.ref,
-      code,
-      symbol: code,
-      venue,
-      category: 'stocks',
-      product: 'spot',
-      base: code,
-      quote: 'CNY',
-      precision: 2,
-      tickSize: 0.01,
-      name,
-      board,
-      ...(flagsOf(name).length > 0 ? { flags: flagsOf(name) } : {}),
-    })
     const rulesOn = (day: string, name: string) => {
       const key = `${venue}|${board}|${flagsOf(name).join()}|${day}`
       let rules = cache.get(key)
       if (rules === undefined) {
-        rules = rulesFor(instrument(name), Date.parse(`${day}T07:00:00Z`))
+        rules = rulesFor(instrumentOf({ symbol: series.ref, name })!, Date.parse(`${day}T07:00:00Z`))
         cache.set(key, rules)
       }
       return rules
