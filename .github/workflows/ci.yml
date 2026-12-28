@@ -147,10 +147,39 @@ jobs:
 
   # 浏览器测试固定分 4 片（Playwright 的 --shard，图表包与面板两套配置都按它分），分片数不随在线机器数变：池里有几个空闲 runner
   # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
+  native:
+    name: Data engine (Linux)
+    # A 股看板等用例要用 Rust 写的数据引擎，产物不进仓库（#2501）。编一次给所有浏览器分片用，按 Rust 源码缓存。
+    needs: dco
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: cache
+        uses: actions/cache@v6
+        with:
+          path: packages/data-engine/native
+          key: data-engine-linux-x64-${{ hashFiles('packages/data-engine/Cargo.toml', 'packages/data-engine/Cargo.lock', 'packages/data-engine/build.rs', 'packages/data-engine/src/**/*.rs') }}
+      - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          node packages/data-engine/scripts/build-native.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native/*.node
+          retention-days: 1
+          if-no-files-found: error
+
   browser-shard:
     name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     # PR 上只在改了界面时跑；dco 没跑出结果（输出为空）也照跑。推到 main 时 dco 是 skipped，靠 !cancelled() 照跑。
-    needs: dco
+    needs: [dco, native]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-docker' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     timeout-minutes: 30
@@ -176,6 +205,10 @@ jobs:
           node-version: 22
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
+      - uses: actions/download-artifact@v8
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native
       - run: bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
@@ -187,6 +220,8 @@ jobs:
         env:
           E2E_DPR: ${{ github.event_name == 'pull_request' && '1' || '' }}
           E2E_SHARD: ${{ matrix.shardIndex }}
+          # GitHub 的机器是 4 核，还要同时跑页面和服务：4 个并发时 J06、J09 成批超时。跟合并机器人的门禁一样用 2 个。
+          E2E_WORKERS: '2'
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
       - if: always()
         run: chmod -R a+rwX "$GITHUB_WORKSPACE"
