@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { maskAddresses } from '../alerts/email'
 import { listenHttp } from '../listen-http.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -564,6 +565,14 @@ describe('邮件渠道（#3089）', () => {
     expect(JSON.stringify(rest)).toContain('部分收件人被拒')
     expect(JSON.stringify(rest)).not.toMatch(/(bot|me|you)@example/)
   })
+
+  it.each(['ops/@example.test', 'o"p:s@example.test', '值班=o（二）@example.test'])(
+    '地址里带少见的符号也打码：%s',
+    (address) => {
+      expect(maskAddresses(address)).toBe(`${address[0]}***@example.test`)
+      expect(maskAddresses(`bot@example.test，${address}`)).toBe(`b***@example.test，${address[0]}***@example.test`)
+    },
+  )
 
   it.each(['，', '；', '、', ',', ' ', '。', '/'])('渠道名里写了两个地址，用「%s」隔开：两个都打码', async (gap) => {
     const { service, smtp, add, trade, advance } = await withMail('none')

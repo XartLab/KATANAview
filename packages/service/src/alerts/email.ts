@@ -63,11 +63,13 @@ export function maskAddress(address: string): string {
   return `${address[0]}***${address.slice(at)}`
 }
 
-// 只列地址里会有的字符，别的一律当分隔：列分隔符总会漏（全角逗号、顿号、句号…），漏一个就把后一个地址连着放出去。
-const ADDRESS = /[\p{L}\p{N}.!#$%&'*+=?^_`{|}~-]+@(?:\[[^\]\s]*\]|[\p{L}\p{N}._-]+)/gu
+// 每个 @ 前面那一段整个盖掉，只露第一个字：不去猜地址里允许哪些字符，猜漏一个就把地址放出去。
+// 前一个地址的域名和隔开两个地址的符号照原样留着（`a@x.test，b@y.test`），好认出是哪家。
+const BEFORE_AT = /(?<=@)([\p{L}\p{N}._-]+[^\p{L}\p{N}._\s@-]+)?([^\s@]*)(?=@)|()([^\s@]+)(?=@)/gu
 
 /** 一段文字里像邮箱地址的部分都打码（渠道名会进失败原因、投递记录和事件流）。 */
-export const maskAddresses = (text: string) => text.replace(ADDRESS, maskAddress)
+export const maskAddresses = (text: string) =>
+  text.replace(BEFORE_AT, (_all, domain = '', next, _none, first) => `${domain}${(next ?? first).slice(0, 1)}***`)
 
 /** 用户名与授权码：两个都有才登录，两个都空是不登录，只有一个是填漏了。 */
 export function loginOf(
