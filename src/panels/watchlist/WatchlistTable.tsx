@@ -99,6 +99,7 @@ import { rowTops, rowWindow, WINDOW_MIN } from './row-window'
 import { BOARD_NAME } from '../kit/table/cn-columns'
 import { watchlistName } from '../kit/symbol/watchlist-name'
 import { publishSequence, retractSequence, touchSequence } from '../kit/symbol/symbol-sequence'
+import { usePreviewSource } from '../kit/symbol/stock-preview'
 import { symbolTip } from '../kit/symbol/symbol-identity'
 import { InlineSymbolNote } from '../kit/symbol/InlineSymbolNote'
 import { flagName } from '../kit/symbol/watchlist-name'
@@ -548,6 +549,16 @@ export function WatchlistTable({
     else publishSequence(panelId, group, sequenceName, sequenceKey.split('\n'))
   }, [panelId, group, sequenceName, sequenceKey])
   useEffect(() => () => retractSequence(panelId), [panelId])
+  // 个股预览（#2985）：双击行或空格打开，翻的是此刻显示的顺序；关掉后选中行停在最后看的那只（键盘那一行跟过去，上面的 effect 滚进视野）。
+  const preview = usePreviewSource({
+    preview: host.stockPreview,
+    source: panelId,
+    widget: panelId,
+    linked: group !== null,
+    name: sequenceName,
+    symbols: aggregated ? [] : order,
+    onReturn: (ref) => setSelection({ selected: new Set([ref]), anchor: ref, cursor: ref }),
+  })
 
   const open = (ref: string) => {
     touchSequence(panelId)
@@ -732,6 +743,11 @@ export function WatchlistTable({
     if (finOpen && event.key === 'Escape') {
       event.stopPropagation()
       setFinAt(null)
+      return
+    }
+    if (action === 'watchlist.preview' && cursor !== null && !aggregated) {
+      event.preventDefault()
+      preview(cursor, document.getElementById(rowId(cursor)))
       return
     }
     if (action === 'watchlist.moveUp' || action === 'watchlist.moveDown') {
@@ -1099,6 +1115,7 @@ export function WatchlistTable({
         className={classes}
         draggable={canDrag}
         onClick={(event) => onRowClick(event, row.ref)}
+        onDoubleClick={aggregated ? undefined : (event) => preview(row.ref, event.currentTarget)}
         onDragStart={(event) => onDragStart(event, row.ref)}
         onDragEnd={endDrag}
         onDragOver={(event) => onDragOver(event, { ref: row.ref })}
