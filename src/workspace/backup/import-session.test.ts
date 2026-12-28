@@ -625,4 +625,48 @@ describe('自建页导入与撤回（张数上限 50）', () => {
     expect(pagesOf(target)).toEqual(original)
     if (before !== null) expect(raw(target)).toBe(before)
   })
+
+  // 同一组被较晚、还没撤回的批次写过：撤较早那批时这一组不动。
+  it.each([
+    ['A 新建', []],
+    ['A 替换', [page(3)]],
+  ])('先撤较早的批次不碰较晚批次写过的组（%s）；倒序撤完回到原稿', async (_name, original) => {
+    const target = await machine()
+    if (original.length > 0) seed(target, original)
+    const before = pagesOf(target)
+    const prefsNow = () => JSON.parse(raw(target) ?? '{}') as { confirmAbove?: string }
+
+    const load2 = async (values: Record<string, unknown>, now: number, payload?: unknown) => {
+      const source = await machine()
+      source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(values))
+      const backup = await createBackup(source, ['prefs'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+      const shown = await previewImport(target, 'katana-backup.zip', backup.zip)
+      if (!shown.ok) throw new Error(shown.reason)
+      const rows = shown.preview.categories.flatMap((item) => item.rows)
+      // 旧版本打的包里可能带着密钥页：直接改预览里要写的内容。
+      for (const row of rows)
+        if (payload && (row.payload as { group: string }).group === 'library')
+          Object.assign(row, { payload: { group: 'library', values: { userPages: payload } } })
+      const choices = Object.fromEntries(rows.map((row) => [row.id, 'replace' as const]))
+      return (await commitImport(target, shown.preview, choices, now)).batch
+    }
+    const a = await load2({ userPages: [page(1)], confirmAbove: '100' }, 2000)
+    const b = await load2({ userPages: [page(2)] }, 3000, [secret])
+    expect(pagesOf(target)).toEqual([secret])
+    const current = pagesOf(target)
+
+    const early = await revertBatch(target, a.id, 4000)
+    expect(early?.revertFailed.map((note) => note.message)).toEqual(['先撤回较新的那次导入'])
+    expect(early?.revertedAt).toBeNull()
+    expect(pagesOf(target)).toEqual(current)
+    // 没被后写的那一组照常撤了。
+    expect(prefsNow().confirmAbove).not.toBe('100')
+
+    expect((await revertBatch(target, b.id, 5000))?.revertFailed).toEqual([])
+    expect(pagesOf(target)).toEqual([page(1)])
+    const done = await revertBatch(target, a.id, 6000)
+    expect(done?.revertFailed).toEqual([])
+    expect(done?.revertedAt).toBe(6000)
+    expect(pagesOf(target)).toEqual(before)
+  })
 })

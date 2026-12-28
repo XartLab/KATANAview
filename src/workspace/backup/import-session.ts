@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { ConsoleController } from '../store'
 import type { StoragePort } from '../model'
 import { incomingRows, type ExistingEntry } from './backup-entries'
 import { buildBackup, CATEGORY_IDS, type CategoryId, type Envelope } from './backup-format'
 import { applyStep, collectCategory, existingEntries, revertStep, type BackupServices } from './backup-sources'
 import { identifyFile, type IdentifyFailure, type SourceKind } from './import-identify'
-import { loadBatches, revertPlan, saveBatches, type ImportBatch } from './import-batches'
+import { loadBatches, revertPlan, saveBatches, type ImportBatch, type BatchEntry } from './import-batches'
 import {
   planSteps,
   previewCategory,
@@ -190,7 +191,13 @@ export async function commitImport(
   return { batch, saved }
 }
 
-/** 整批撤回：倒着撤这一批写进去的；撤不成的记下原因，批次照样标成撤过（不重复撤）。 */
+/** 一条记录写的是哪一组：类别加本机标识。台账没有成交时标识是空的，不算写过谁。 */
+const writtenGroup = (entry: BatchEntry) => (entry.ref === null ? null : `${entry.category}:${entry.ref}`)
+
+/**
+ * 整批撤回：倒着撤这一批写进去的；撤不成的记下原因，不重复撤。
+ * 撤回是整组换回原稿，所以被更晚、还没撤回的批次写过的组这次不动；批次留着，先撤较新的那次再来。
+ */
 export async function revertBatch(
   context: Context,
   batchId: string,
@@ -199,12 +206,33 @@ export async function revertBatch(
   const batches = loadBatches(context.storage)
   const batch = batches.find((item) => item.id === batchId)
   if (!batch || batch.revertedAt !== null) return null
-  const revertFailed: ImportBatch['revertFailed'] = []
+  // 记录是新的在前。
+  const newer = new Set(
+    batches
+      .slice(0, batches.indexOf(batch))
+      .filter((item) => item.revertedAt === null)
+      .flatMap((item) => item.entries.filter((entry) => !entry.undone).map(writtenGroup)),
+  )
+  const blockedMessage = t`先撤回较新的那次导入`
+  // 上一回已经撤不成的照旧留着；等较新批次的那几条这回重新算。
+  const revertFailed = batch.revertFailed.filter((note) => note.message !== blockedMessage)
+  const tried = new Set<BatchEntry>()
+  let blocked = false
   for (const step of revertPlan(batch)) {
+    const group = writtenGroup(step.entry)
+    if (group !== null && newer.has(group)) {
+      blocked = true
+      revertFailed.push({ label: step.entry.label, message: blockedMessage })
+      continue
+    }
     const result = await revertStep(context, step)
+    tried.add(step.entry)
     if (!result.ok) revertFailed.push({ label: step.entry.label, message: result.message })
   }
-  const next: ImportBatch = { ...batch, revertedAt: now, revertFailed }
+  const entries = blocked
+    ? batch.entries.map((entry): BatchEntry => (tried.has(entry) ? { ...entry, undone: true } : entry))
+    : batch.entries
+  const next: ImportBatch = { ...batch, entries, revertedAt: blocked ? null : now, revertFailed }
   saveBatches(
     context.storage,
     batches.map((item) => (item.id === batchId ? next : item)),

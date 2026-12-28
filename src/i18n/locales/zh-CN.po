@@ -132,6 +132,7 @@ msgstr "、"
 #: src/shell/connections/CustomVenues.tsx
 #: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
+#: src/shell/settings/ImportBatchRow.tsx
 msgid "；"
 msgstr "；"
 
@@ -1006,13 +1007,14 @@ msgstr "{0}："
 
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: grant.name
-#. placeholder {0}: sub(datasetNameMessage(dataset, spec.name))
+#. placeholder {0}: note.label
 #. placeholder {1}: channels[id].text
 #. placeholder {1}: info.name
-#. placeholder {1}: sub(reason)
+#. placeholder {1}: note.message
 #: src/analysis/functions.ts
 #: src/shell/agents/AgentRow.tsx
 #: src/shell/connections/ConnectionRow.tsx
+#: src/shell/settings/ImportBatchRow.tsx
 msgid "{0}：{1}"
 msgstr "{0}：{1}"
 
@@ -8840,6 +8842,10 @@ msgstr "先填代码（600519、000001.XSHE、sh688981 都认）。"
 #: src/shell/menus/quick-search-model.ts
 msgid "先打开一张图表"
 msgstr "先打开一张图表"
+
+#: src/workspace/backup/import-session.ts
+msgid "先撤回较新的那次导入"
+msgstr "先撤回较新的那次导入"
 
 #: src/connections/agent/alice-sim.ts
 msgid "先看哪个周期的走势？"

@@ -27,6 +27,11 @@ export function ImportBatchRow({ batch, busy, onRevert }: { batch: ImportBatch; 
           {formatMonthDayMinute(batch.at, zone)} · {batch.file}
         </span>
         <small>{[what, state].filter(Boolean).join(' · ')}</small>
+        {batch.revertFailed.length > 0 && (
+          <small className="is-bad" role="alert">
+            {batch.revertFailed.map((note) => t`${note.label}：${note.message}`).join(t`；`)}
+          </small>
+        )}
       </span>
       {!reverted && batch.entries.length > 0 && (
         <span className="kc-bk-row-actions">

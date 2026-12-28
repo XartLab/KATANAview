@@ -11,15 +11,18 @@ import type { SourceKind } from './import-identify'
 
 export const IMPORT_BATCHES_KEY = 'katana.console.import-batches.v1'
 
-export type BatchEntry =
+/** undone：这一条已经撤过（整批里别的条目还要等较新的批次先撤时用得上）。 */
+export type BatchEntry = { undone?: true } &
   /** scripts：导入脚本库时带来的每份脚本的指纹。撤回只收回没动过的，导入后新建、改过的不删。 */
-  | { category: CategoryId; op: 'created'; ref: string; label: string; scripts?: string[] }
-  /** 换掉了本机原来那一条：previous 是原来的内容，撤回时换回去；ref 是现在那一条的标识（有的类换完标识会变）。 */
-  | { category: CategoryId; op: 'replaced'; ref: string; label: string; previous: unknown; scripts?: string[] }
-  /** 台账：ref 是台账的批次（import.commit 写的，没有成交时是 null）；account 是这一批新建的账户（追加到已有账户时是 null）。 */
-  | { category: 'ledger'; op: 'ledger'; ref: string | null; label: string; account: string | null }
-  /** 密钥：ref 是本机服务那边的批次（旧值存在保险箱里），撤回交给服务；label 写了几个名字。 */
-  | { category: 'secrets'; op: 'secrets'; ref: string; label: string }
+  (
+    | { category: CategoryId; op: 'created'; ref: string; label: string; scripts?: string[] }
+    /** 换掉了本机原来那一条：previous 是原来的内容，撤回时换回去；ref 是现在那一条的标识（有的类换完标识会变）。 */
+    | { category: CategoryId; op: 'replaced'; ref: string; label: string; previous: unknown; scripts?: string[] }
+    /** 台账：ref 是台账的批次（import.commit 写的，没有成交时是 null）；account 是这一批新建的账户（追加到已有账户时是 null）。 */
+    | { category: 'ledger'; op: 'ledger'; ref: string | null; label: string; account: string | null }
+    /** 密钥：ref 是本机服务那边的批次（旧值存在保险箱里），撤回交给服务；label 写了几个名字。 */
+    | { category: 'secrets'; op: 'secrets'; ref: string; label: string }
+  )
 
 export type ImportBatch = {
   id: string
@@ -43,7 +46,8 @@ export type RevertStep =
 /** 撤回的计划：倒着撤（后写的先撤）；撤过的批次没有可撤的。 */
 export function revertPlan(batch: ImportBatch): RevertStep[] {
   if (batch.revertedAt !== null) return []
-  return [...batch.entries].reverse().map((entry): RevertStep => {
+  const pending = batch.entries.filter((entry) => !entry.undone)
+  return pending.reverse().map((entry): RevertStep => {
     if (entry.op === 'created') return { do: 'remove', entry }
     if (entry.op === 'replaced') return { do: 'restore', entry }
     if (entry.op === 'secrets') return { do: 'secrets', entry }
@@ -64,6 +68,11 @@ const str = (value: unknown): value is string => typeof value === 'string'
 const KINDS: readonly SourceKind[] = ['backup', 'workspace', 'source', 'ledger', 'category']
 
 function decodeEntry(value: unknown): BatchEntry | null {
+  const entry = decodeEntryBody(value)
+  return entry && isRecord(value) && value.undone === true ? { ...entry, undone: true } : entry
+}
+
+function decodeEntryBody(value: unknown): BatchEntry | null {
   if (!isRecord(value) || !isCategoryId(value.category) || !str(value.label)) return null
   const scripts = Array.isArray(value.scripts) ? { scripts: value.scripts.filter(str) } : {}
   if (value.op === 'created' && str(value.ref))
