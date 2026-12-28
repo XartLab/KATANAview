@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { PanelAction } from '../panels/kit/types'
 import { MA_CROSS_SCRIPT, TURTLE_SCRIPT } from '../analysis/script/examples'
 import { SCRIPT_REF } from '../analysis/script/definition'
 import { openMenuPanel } from './open-menu-panel'
@@ -786,22 +787,45 @@ describe('控制台状态', () => {
     expect(controller.panelAction(logs, { type: 'undo' }).ok).toBe(true)
   })
 
-  it('撤销把下单的数量单位换回去时，填的数也清掉；没改单位的撤销不动它（#3460）', () => {
+  it('数量单位一变，填的数就清掉，哪个入口改的都一样；单位没变的不动它（#3460）', () => {
     const { controller } = setup()
     const id = controller.addWidget(controller.activeWorkspace().id, 'p1', 'orderTicket')!
-    const set = (key: string, value: string | boolean) =>
-      expect(controller.panelAction(id, { type: 'set', key, value })).toMatchObject({ ok: true })
+    const act = (action: PanelAction) => expect(controller.panelAction(id, action)).toMatchObject({ ok: true })
+    const set = (key: string, value: string | boolean) => act({ type: 'set', key, value })
     const entry = () =>
       controller
         .activeWorkspace()
         .layout.panes.flatMap((pane) => pane.widgets)
         .find((widget) => widget.id === id)?.config.settings.qtyEntry
+    // 撤销：先撤掉显示设置，数还在；再撤掉单位，数清掉。
     set('qtyUnit', 'base')
     set('qtyEntry', '4 base')
     set('showFunds', false)
-    expect(controller.panelAction(id, { type: 'undo' }).ok).toBe(true)
+    act({ type: 'undo' })
     expect(entry()).toBe('4 base')
-    expect(controller.panelAction(id, { type: 'undo' }).ok).toBe(true)
+    act({ type: 'undo' })
+    expect(entry()).toBe('cleared')
+    // 设置栏的「撤销本次修改」。
+    set('qtyEntry', '4 contract')
+    act({ type: 'settings' })
+    set('qtyUnit', 'base')
+    act({ type: 'settingsRevert' })
+    expect(entry()).toBe('cleared')
+    // 加载别的单位存的模板；同一个单位的模板照装。
+    set('qtyEntry', '4 contract')
+    act({ type: 'template', op: 'add', name: '四张' })
+    act({ type: 'template', op: 'load', name: '四张' })
+    expect(entry()).toBe('4 contract')
+    set('qtyUnit', 'base')
+    set('qtyEntry', '0.5 base')
+    act({ type: 'template', op: 'load', name: '四张' })
+    expect(entry()).toBe('cleared')
+    // 恢复默认：重置下单页会换回单位，只重置显示页不动数量。
+    set('qtyUnit', 'base')
+    set('qtyEntry', '0.5 base')
+    act({ type: 'resetTab', tab: 'view' })
+    expect(entry()).toBe('0.5 base')
+    act({ type: 'resetTab', tab: 'order' })
     expect(entry()).toBe('cleared')
   })
 

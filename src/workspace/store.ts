@@ -67,7 +67,7 @@ import {
   moveColumn,
   moveLayer,
   moveTool,
-  resetDependents,
+  clearStale,
   resetTab,
   setSetting,
   setToolHidden,
@@ -208,7 +208,7 @@ import {
   toggleWorkspaceFavorite,
   togglePaneMaximize,
   togglePinned,
-  updateWidget,
+  updateWidget as writeWidget,
   updateWidgetsOfKind,
   type ConsoleWorkspace,
   type DockSide,
@@ -455,6 +455,14 @@ export type WindowPorts = {
  */
 /** 连接动作发给本机服务的口子：动作，加上动作之后的整份列表（PUT 要的是那一行的现状）。 */
 export type ConnectionSender = (action: ConnectionAction, after: readonly Connection[]) => void
+
+/** 改一个面板的唯一写入口：撤销、模板、恢复默认这些整份替换的也过 `clearStale`，不会带回已经作废的值（#3460）。 */
+const updateWidget: typeof writeWidget = (state, widgetId, change) =>
+  writeWidget(state, widgetId, (widget) => {
+    const next = change(widget)
+    const settings = clearStale(specFor(next.kind), widget.config.settings, next.config.settings)
+    return settings === next.config.settings ? next : { ...next, config: { ...next.config, settings } }
+  })
 
 export function createConsoleController(
   storage: StoragePort,
@@ -1291,15 +1299,7 @@ export function createConsoleController(
         ...item,
         config:
           entry.type === 'settings'
-            ? {
-                ...item.config,
-                settings: resetDependents(
-                  specFor(item.kind),
-                  item.config.settings,
-                  restoredSettings(entry, item.config.settings),
-                  entry.keep,
-                ),
-              }
+            ? { ...item.config, settings: restoredSettings(entry, item.config.settings) }
             : { ...item.config, layers: [...entry.layers] },
       })),
     )

@@ -114,21 +114,18 @@ export function compactSettings(spec: PanelSpec, settings: Settings): Settings {
   return out
 }
 
-/** 设置从 before 变成 draft：变了的项按 `resetOnChange` 清掉相关项；`only` 限定只清这些键（撤销时只管不进历史的）。 */
-export function resetDependents(
-  spec: PanelSpec,
-  before: Settings,
-  draft: Settings,
-  only?: readonly string[],
-): Settings {
-  const out = { ...draft }
+/**
+ * 设置从 before 变成 after：控制项（带 `resetOnChange`）变了，标了 `resetTo` 的相关项填过就换成它。
+ * 单项写入与整份替换都走这一个函数；没有要换的原样返回 after。
+ */
+export function clearStale(spec: PanelSpec, before: Settings, after: Settings): Settings {
+  if (before === after) return after
+  let out = after
   for (const field of spec.fields) {
-    if (!field.resetOnChange || same(draft[field.key] ?? field.default, before[field.key] ?? field.default)) continue
+    if (!field.resetOnChange || same(after[field.key] ?? field.default, before[field.key] ?? field.default)) continue
     for (const key of field.resetOnChange) {
-      if (only && !only.includes(key)) continue
       const resetTo = spec.fields.find((item) => item.key === key)?.resetTo
-      if (resetTo !== undefined && out[key]) out[key] = resetTo
-      else delete out[key]
+      if (resetTo !== undefined && out[key] && out[key] !== resetTo) out = { ...out, [key]: resetTo }
     }
   }
   return out
@@ -146,8 +143,12 @@ export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, va
   const next = coerce(field, value)
   if (next === undefined)
     return i18n._({ id: 'config.badValue', message: '{label}：值不合法', values: { label: textOf(field.label) } })
-  const draft = resetDependents(spec, config.settings, { ...config.settings, [key]: next })
-  const settings = compactSettings(spec, draft)
+  const draft = { ...config.settings, [key]: next }
+  if (field.resetOnChange && !same(next, config.settings[key] ?? field.default)) {
+    for (const dependent of field.resetOnChange)
+      if (spec.fields.find((item) => item.key === dependent)?.resetTo === undefined) delete draft[dependent]
+  }
+  const settings = compactSettings(spec, clearStale(spec, config.settings, draft))
   return JSON.stringify(settings) === JSON.stringify(config.settings) ? config : { ...config, settings }
 }
 

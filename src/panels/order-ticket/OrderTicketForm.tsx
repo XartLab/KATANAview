@@ -318,8 +318,9 @@ export function OrderTicketForm({
   }
   const setCloseTyped = (value: string, clear = false) =>
     dispatch({ type: 'setCloseTyped', value: writeQty(value, closeUnit), clearError: clear })
+  const shownUnit = closing ? closeUnit : unit
   const changeUnit = (next: string) => {
-    if (next !== unit && isQtyUnit(next)) ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
+    if (next !== shownUnit && isQtyUnit(next)) ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
   }
   // 单位设置一变就清空填的数（#3460），不按价格换算，换算会让下单数量悄悄变。开仓的数存在面板设置里，由 spec 的
   // resetOnChange 在写设置时清；平仓的数只在这张表单里，盯着设置清。换品种不改这项设置，由 readQty 按单位拦。
@@ -362,7 +363,6 @@ export function OrderTicketForm({
         ? t`全部 ${requestText(closeBase.toFixed(), closeUnit, neutral, qtyStep)}`
         : ''
       : requestText(fallbackQty, unit, neutral, qtyStep)
-  const shownUnit = closing ? closeUnit : unit
   const qtyHint = refill
     ? t`单位已换成 ${unitName(shownUnit)}，请重新填数量`
     : closing

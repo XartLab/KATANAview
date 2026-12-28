@@ -31,7 +31,7 @@ type FieldBase = {
   sync?: SyncChannel
   /** 改变作用范围时，一并还原只对上个范围有效的选择，作为同一次面板操作。 */
   resetOnChange?: readonly string[]
-  /** 被别的项的 `resetOnChange` 清掉时，填过的值换成它；不给就删掉，回到默认。 */
+  /** 被别的项的 `resetOnChange` 清掉时，填过的值换成它（撤销、模板、恢复默认带回来的旧值也算）；不给就删掉，回到默认。 */
   resetTo?: string
   /** 这一项的改动不进撤销历史，撤销别的设置时也留眼下的值（浏览位置这类视图状态：帮助面板的文档与章节）。带 sync 的本来就不进。 */
   noHistory?: true
