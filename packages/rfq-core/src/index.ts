@@ -154,3 +154,31 @@ export {
   type StrategyPositionSnapshot,
   type WhatIfOverallStatus,
 } from './mandate-compliance.ts'
+
+export {
+  verifyExecutionGatewayTrace,
+  verifyOrderReportTrace,
+  verifyRfqLifecycleTrace,
+  type ExecutionGatewayTraceEvent,
+  type GatewayLockState,
+  type OrderReportState,
+  type OrderReportTraceEvent,
+  type RfqLifecycleTraceEvent,
+  type TraceInvariantReport,
+  type TraceInvariantViolation,
+} from './trace-invariants.ts'
+export {
+  computeDistributionSummary,
+  evaluateMultiBenchmarkTcaCage,
+  evaluateProductQualityScorecard,
+  rfqTcaReportToCageSample,
+  type DistributionSummary,
+  type MeasuredScalar,
+  type MultiBenchmarkTcaCageReport,
+  type ProductQualityInput,
+  type ProductQualityScorecard,
+  type TcaCageGuardrails,
+  type TcaCageSample,
+  type TcaCageWarning,
+  type TcaCageWarningCode,
+} from './product-metrics.ts'
