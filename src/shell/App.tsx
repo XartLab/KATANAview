@@ -69,6 +69,8 @@ import { ResetLayoutDialog } from './workspace/ResetLayoutDialog'
 import { maximizeKeyApplies } from './workspace/maximize-key'
 import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
+// 不按需加载：在图上直接打字会弹出它，晚一拍前几个字就漏给图表快捷键
+import { QuickSearch } from './menus/QuickSearch'
 import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
 import { CnWatchListSync } from './CnWatchListSync'
@@ -85,7 +87,6 @@ const TemplateLibraryDialog = lazy(() =>
 const SaveTemplateDialog = lazy(() =>
   import('./workspace/SaveTemplateDialog').then((module) => ({ default: module.SaveTemplateDialog })),
 )
-const QuickSearch = lazy(() => import('./menus/QuickSearch').then((module) => ({ default: module.QuickSearch })))
 const WorkspaceTour = lazy(() =>
   import('./workspace/WorkspaceTour').then((module) => ({ default: module.WorkspaceTour })),
 )
@@ -654,17 +655,15 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         )}
         {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
         {searchState !== 'closed' && (
-          <Suspense fallback={null}>
-            <QuickSearch
-              open={quickSearch}
-              onClose={() => setSearchState('closing')}
-              onClosed={() => setSearchState((state) => (state === 'closing' ? 'closed' : state))}
-              controller={controller}
-              workspace={workspace}
-              openDialog={setDialog}
-              onResetLayout={setResetId}
-            />
-          </Suspense>
+          <QuickSearch
+            open={quickSearch}
+            onClose={() => setSearchState('closing')}
+            onClosed={() => setSearchState((state) => (state === 'closing' ? 'closed' : state))}
+            controller={controller}
+            workspace={workspace}
+            openDialog={setDialog}
+            onResetLayout={setResetId}
+          />
         )}
       </FocusReturnContext.Provider>
       <FocusReturnContext.Provider value={() => managerOpener.current}>
