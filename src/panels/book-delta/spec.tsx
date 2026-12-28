@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { BOOK_COLORS } from '../kit/market/book-defaults'
 import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
@@ -15,7 +16,7 @@ import { lazyBody } from '../kit/lazy-body'
 const BookDeltaBody = lazyBody(() => import('./BookDeltaBody'), 'BookDeltaBody')
 
 // 订单簿 Delta：功能照 OpenMarket 的 Order Book Delta（2026-10-08 读自其用户指南与演示视频）：
-// 时段（1 小时 / 4 小时 / 12 小时 / 1 天）、单位（币或美元）、价位合并、上下滚动与「回到中间」、点价位看直方图、品种与 Link。
+// 时段（5 分钟 / 1 小时 / 4 小时 / 12 小时 / 1 天）、单位（币或美元）、价位合并、上下滚动与「回到中间」、点价位看直方图、品种与 Link。
 // 工具条的样子跟我们的市场深度一样（同样照 OpenMarket），多一个时段下拉。
 
 const UNITS = [
@@ -25,6 +26,21 @@ const UNITS = [
 
 const fields: FieldSpec[] = [
   {
+    key: 'deltaScope',
+    label: msg`比较范围`,
+    tab: 'display',
+    type: 'enum',
+    default: 'shared',
+    options: [
+      ['shared', msg`两次都有挂单的价位`],
+      ['range', msg`共同覆盖范围内的全部价位`],
+    ],
+    tip: msg({ message: '前者只看留存档位的变化，后者也统计新出现和完全消失的挂单。', context: 'tooltip' }),
+  },
+  // #2983，2026-12-22 对照 OpenMarket。共用颜色设置的空值沿用 KATANA 主题涨跌色。
+  { key: 'deltaUpColor', label: msg`新增颜色`, tab: 'display', type: 'color', default: BOOK_COLORS.bid },
+  { key: 'deltaDownColor', label: msg`减少颜色`, tab: 'display', type: 'color', default: BOOK_COLORS.ask },
+  {
     key: 'period',
     label: msg`时段`,
     tab: 'display',
@@ -32,7 +48,7 @@ const fields: FieldSpec[] = [
     default: '1h',
     options: PERIODS,
     tip: msg({
-      message: '分 12 段，段界对齐到整点；最后一段走到现在，所以「1 小时」实际是 55–60 分钟',
+      message: '5 分钟分 5 段，4 小时分 8 段，其余分 12 段。最后一段截至现在。',
       context: 'tooltip',
     }),
   },

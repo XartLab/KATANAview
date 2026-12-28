@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export * from './test-host.ts'
-import type { RawBar, RawPrint, ReplayFidelity, ReplayPort, Venue, VenueOrderIn, VenueRestoreIn } from './types.ts'
+import type {
+  RawBar,
+  RawPrint,
+  ReplayFeedState,
+  ReplayFidelity,
+  ReplayPort,
+  Venue,
+  VenueOrderIn,
+  VenueRestoreIn,
+} from './types.ts'
 
 // 测试用的回放来源：测试自己决定「回放到哪一刻」「这一刻放出哪几笔逐笔成交 / 哪几根已收盘的 K 线」「有没有逐笔」。只给测试用：产品代码不许引入
 // （依赖规则 no-test-data-in-product）；浏览器测试用本机服务的模拟市场回放，不用它。
@@ -10,6 +19,10 @@ export function createFakeReplayPort() {
   const listeners = new Set<() => void>()
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
   const barTapes = new Map<string, Set<(bars: RawBar[]) => void>>()
+  const states = new Map<string, Set<(state: ReplayFeedState) => void>>()
+  const listen = (at: string, onState: ((state: ReplayFeedState) => void) | undefined) => {
+    if (onState) states.set(at, (states.get(at) ?? new Set()).add(onState))
+  }
   /** 没有逐笔（按 K 线估算）的品种。 */
   const barOnly = new Set<string>()
   const key = (session: number, instrument: string) => `${session}|${instrument}`
@@ -23,13 +36,17 @@ export function createFakeReplayPort() {
       return () => void listeners.delete(listener)
     },
     fidelity: (_session, instrument): ReplayFidelity => (barOnly.has(instrument) ? 'bar' : 'tick'),
-    tape: (session, instrument, onPrints) => {
+    tape: (session, instrument, onPrints, onState) => {
+      onState?.(null)
+      listen(key(session, instrument), onState)
       const set = tapes.get(key(session, instrument)) ?? new Set()
       set.add(onPrints)
       tapes.set(key(session, instrument), set)
       return () => void set.delete(onPrints)
     },
-    bars: (session, instrument, onBars) => {
+    bars: (session, instrument, onBars, onState) => {
+      onState?.(null)
+      listen(key(session, instrument), onState)
       const set = barTapes.get(key(session, instrument)) ?? new Set()
       set.add(onBars)
       barTapes.set(key(session, instrument), set)
@@ -61,6 +78,11 @@ export function createFakeReplayPort() {
     barsOnly(instrument: string, only = true) {
       if (only) barOnly.add(instrument)
       else barOnly.delete(instrument)
+    },
+    /** 撮合用的行情变成这样。 */
+    feedState(instrument: string, state: ReplayFeedState) {
+      if (!current) throw new Error('没有在回放')
+      for (const listener of states.get(key(current.session, instrument)) ?? []) listener(state)
     },
     /** 放出这几根已收盘的 K 线；回放时刻跟到最后一根的收盘。 */
     feedBars(instrument: string, bars: RawBar[]) {

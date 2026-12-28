@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! 模拟全市场（market.rs）上的各张表：情绪周期、主线、梯队、轮动、成分、异动边缘，加给模拟行情源的当天全市场、板块与涨跌分布。
+//! 模拟全市场（market.rs）上的各张表：情绪周期、主线、梯队、轮动、成分边缘，加给模拟行情源的当天全市场、板块与涨跌分布。
 //! `dates` 一律是从模拟市场起点（服务定）到要的那天的全部交易日，从早到晚。
 
 use std::collections::HashMap;
 
 use polars::prelude::*;
 
-use super::abnormal::{self, EdgeRow, Snapshot, bench_key};
 use super::emotion;
 use super::ladder::{self, Direction, LadderRow};
 use super::mainline::{self, DayRanking, Filter, Kind, Leader, MainlineRow, SegmentMainline};
@@ -286,54 +285,6 @@ pub fn board_members(dates: &[String], member: &str) -> Result<Vec<MemberStock>>
     Ok(out)
 }
 
-/// 异动边缘：3、10、30 日累计涨跌幅减去同一组票（板块基准）等权平均的同期涨跌幅。
-pub fn abnormal_edge(dates: &[String]) -> Result<Vec<EdgeRow>> {
-    let market = Market::shared(dates)?;
-    let stocks = universe();
-    let ret = |bars: &[Bar], n: usize| -> Option<f64> {
-        let end = bars.last()?.close;
-        let start = bars.len().checked_sub(n + 1).map(|i| bars[i].close)?;
-        Some(end / start - 1.0)
-    };
-    let mut bench: HashMap<&str, [(f64, f64); 3]> = HashMap::new();
-    for (s, stock) in stocks.iter().enumerate() {
-        let entry = bench.entry(bench_key(&stock.symbol)).or_insert([(0.0, 0.0); 3]);
-        for (i, n) in abnormal::WINDOWS.into_iter().enumerate() {
-            if let Some(r) = ret(&market.bars[s], n) {
-                entry[i].0 += r;
-                entry[i].1 += 1.0;
-            }
-        }
-    }
-    let snapshots: Vec<Snapshot> = stocks
-        .iter()
-        .enumerate()
-        .map(|(s, stock)| {
-            let bars = &market.bars[s];
-            let b = bench[bench_key(&stock.symbol)];
-            let mut deviate = [None; 3];
-            for (i, n) in abnormal::WINDOWS.into_iter().enumerate() {
-                deviate[i] = ret(bars, n).map(|r| r - if b[i].1 > 0.0 { b[i].0 / b[i].1 } else { 0.0 });
-            }
-            let bar = market.last(s);
-            Snapshot {
-                symbol: stock.symbol.clone(),
-                name: stock.name.clone(),
-                close: Some(bar.close),
-                change: Some(round4(bar.change())),
-                deviate,
-            }
-        })
-        .collect();
-    Ok(abnormal::overview(
-        &snapshots,
-        &HashMap::new(),
-        true,
-        abnormal::MIN_CLOSENESS,
-        abnormal::LIMIT,
-    ))
-}
-
 /// 当天全市场一只一行（模拟行情的快照、涨停池都从它出）。
 pub struct DayRow {
     pub index: usize,
@@ -588,12 +539,6 @@ mod tests {
         assert!(boards(&dates, Kind::Concept).unwrap().len() > 300);
     }
 
-    #[test]
-    fn abnormal_edge_sorted_and_capped() {
-        let rows = abnormal_edge(&trading_days(60)).unwrap();
-        assert!(rows.len() <= abnormal::LIMIT);
-        assert!(rows.windows(2).all(|w| w[0].max_closeness >= w[1].max_closeness));
-    }
 }
 
 /// 情绪曲线（大面、大肉、压力高度、最新高度）：最后 `keep` 天，每天一份，从早到晚。

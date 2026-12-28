@@ -260,7 +260,9 @@
 :root[data-theme='paper'] .k-mheat :is([data-step='-3'], [data-step='3']) {
   --mheat-fg: var(--k-surface-sunken-background);
 }
-:root[data-theme='paper'] .k-mheat :is([data-step='-2'], [data-step='-1'], [data-step='0'], [data-step='1'], [data-step='2']) {
+:root[data-theme='paper']
+  .k-mheat
+  :is([data-step='-2'], [data-step='-1'], [data-step='0'], [data-step='1'], [data-step='2']) {
   --mheat-fg: var(--k-content-primary-foreground);
 }
 

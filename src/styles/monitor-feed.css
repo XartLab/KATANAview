@@ -186,6 +186,7 @@
   overflow: hidden;
   color: var(--ink-100);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-mfeed-row[data-unread] .kc-mfeed-name {
   font-weight: 600;
@@ -233,6 +234,7 @@
 .kc-mfeed-extra {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-mfeed-extra {
   color: var(--ink-300);

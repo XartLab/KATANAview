@@ -111,7 +111,7 @@
   border: 1px solid var(--alpha-white-10);
 }
 .kc-ds-toggle[aria-pressed='true'] {
-  background: rgb(from var(--alpha-white-9) r g b / 0.14);
+  background: color-mix(in srgb, var(--ink-100) 14%, transparent);
   color: var(--ink-100);
 }
 

@@ -44,12 +44,17 @@ export const COLUMN_IDS = [
   'sinceAdded',
   // 财务（默认都不显示，算法在市场包 cn-fin-reading.ts）
   ...FIN_READING_KEYS,
+  // 图（#2978，默认不显示）：分时小图、日 K 小图；格子里画图，不按它们排序
+  'intraday',
+  'dailyK',
 ] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
 /** 一行。品种目录里没有的（数据源没连、品种下架）只有代码与交易所，其余是 null，数字显示「—」。 */
 export type WatchRow = {
   ref: string
+  name?: string
+  alternateName?: string
   code: string
   base: string | null
   quote: string | null
@@ -81,6 +86,12 @@ export type WatchRow = {
 /** 这一列是不是财务列。 */
 export const isFinColumn = (column: string): column is FinReadingKey =>
   (FIN_READING_KEYS as readonly string[]).includes(column)
+
+/** 「图」一组的列：分时小图、日 K 小图。 */
+export const CHART_COLUMNS = ['intraday', 'dailyK'] as const
+export type ChartColumn = (typeof CHART_COLUMNS)[number]
+export const isChartColumn = (column: string): column is ChartColumn =>
+  (CHART_COLUMNS as readonly string[]).includes(column)
 
 /** A 股快照（cn.snapshot）与涨停池（cn.limitUp）里一只票的数；连板数 0 是今天不在涨停池。 */
 export type CnFields = {
@@ -137,6 +148,8 @@ export function watchRow(
   return {
     ref,
     code: symbolCode(ref),
+    name: instrument?.name,
+    alternateName: instrument?.alternateName,
     base: instrument?.base ?? null,
     quote: instrument?.quote ?? null,
     venue: instrument?.venue ?? parsed.venue?.id ?? null,
@@ -247,7 +260,8 @@ export function filterRows(rows: readonly WatchRow[], filter: RowFilter): WatchR
   const boards = parseBoards(filter.board)
   return rows.filter(
     (row) =>
-      (!text || row.code.toUpperCase().includes(text) || (row.base?.toUpperCase().includes(text) ?? false)) &&
+      (!text ||
+        [row.code, row.base, row.name, row.alternateName].some((field) => field?.toUpperCase().includes(text))) &&
       (filter.assetClass === 'all' || row.category === filter.assetClass) &&
       (filter.venue === 'all' || row.venue === filter.venue) &&
       (filter.product === 'all' || row.product === filter.product) &&

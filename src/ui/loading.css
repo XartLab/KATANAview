@@ -1,0 +1,38 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-panel-wait {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+}
+
+/* 只替换工作台等待区的视觉反馈，保留库的读屏状态、真实表头和超时重试。 */
+.k-loading-wait:has(> .kc-loading-orbit) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+
+  > .k-loading-area {
+    padding: 0;
+    height: 0;
+    overflow: hidden;
+  }
+  .k-loading-line,
+  > .k-loading-caption .k-led,
+  &.is-timeout > .kc-loading-orbit {
+    display: none;
+  }
+  > .k-loading-caption {
+    justify-content: center;
+  }
+}
+
+.kc-loading-orbit {
+  display: flex;
+  justify-content: center;
+  color: var(--k-content-secondary-foreground);
+  order: -1;
+  padding-top: var(--space-2);
+}

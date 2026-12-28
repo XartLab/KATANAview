@@ -7,6 +7,7 @@
 pub mod alloc_count;
 #[path = "../upstream/src/format.rs"]
 pub mod format;
+pub mod clock;
 pub mod model;
 #[path = "../upstream/src/pine/mod.rs"]
 pub mod pine;
@@ -79,13 +80,15 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     }
     let result = session.output();
     let last_close = klines.last().map(|bar| bar.close).unwrap_or(0.0);
-    let strategy = result.strategy.as_ref().map(|report| output::strategy(report, last_close));
+    let strategy = result.strategy.as_ref().map(|report| {
+        output::strategy(report, last_close, &session.working.broker.orders)
+    });
     let mut visual = output::visual(&session, &result);
     visual["ok"] = serde_json::json!(true);
     visual["declaration"] = declaration;
     visual["inputs"] = inputs;
     visual["warnings"] = serde_json::json!(warnings);
-    visual["strategy"] = serde_json::json!(strategy);
+    visual["strategy"] = strategy.unwrap_or(serde_json::Value::Null);
     visual.to_string()
 }
 

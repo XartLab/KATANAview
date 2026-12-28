@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 龙虎榜的一排席位（seats 列，#2463）：屏幕上最多四个加「+N」，净买涨色、净卖跌色；复制与导出是全部席位的全名。
+// 龙虎榜的一排席位（seats 列，#2463）：屏幕上最多三个加「+N」，净买涨色、净卖跌色；复制与导出是全部席位的全名。
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import type { CnLabels } from '@katana-ui/react/cn'
@@ -29,7 +29,7 @@ const column = cnItemColumn<{ row: Record<string, unknown> }>(
 const item = (value: unknown) => ({ row: { seats: value } })
 
 describe('seats 列', () => {
-  it('屏幕上：前四个各一块，机构与北向按类别写、营业部写简称，净买是 is-up、净卖是 is-down；多的写「+N」并在悬停里写全', () => {
+  it('屏幕上：前三个各一块，机构与北向按类别写、营业部写简称，净买是 is-up、净卖是 is-down；多的写「+N」并在悬停里写全', () => {
     if (column.type !== 'custom') throw new Error('seats is a custom column')
     const html = renderToStaticMarkup(<>{column.cell!(item(JSON.stringify(chips)))}</>)
     expect(html.match(/kc-an-badge/g)).toHaveLength(SEATS_SHOWN + 1)
@@ -37,11 +37,13 @@ describe('seats 列', () => {
     expect(html).toContain('is-down" title="Connect seat">North ')
     expect(html).toContain('>Beijing ')
     expect(html).not.toContain('>Hangzhou ')
-    expect(html).toContain('>+2<')
-    expect(html).toMatch(/title="Broker Ltd Hangzhou branch [^"]*\nBroker Ltd Ningbo branch —"/)
+    expect(html).toContain('>+3<')
+    expect(html).toMatch(
+      /title="Broker Ltd Shanghai branch [^"]*\nBroker Ltd Hangzhou branch [^"]*\nBroker Ltd Ningbo branch —"/,
+    )
   })
 
-  it('复制与导出：全部席位，营业部写全名，不因为屏幕上只画四个就少', () => {
+  it('复制与导出：全部席位，营业部写全名，不因为屏幕上只画三个就少', () => {
     const text = column.text!(item(JSON.stringify(chips)))
     expect(text.split('; ')).toHaveLength(chips.length)
     expect(text).toContain('Broker Ltd Ningbo branch —')

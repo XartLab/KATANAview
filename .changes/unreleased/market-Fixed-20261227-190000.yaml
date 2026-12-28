@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Equity and unrealized P&L are now the same number everywhere.** The account strip, account list, assets page, position rows and totals, chart position line, close dialog and risk page all read one figure from the service, valued at the mark price when there is one. When quotes disconnect, the account says when its prices stopped. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+time: 2026-12-27T19:00:00+08:00

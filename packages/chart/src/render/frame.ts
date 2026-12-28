@@ -2,7 +2,7 @@
 import type { PriceScale } from '../model/price-scale'
 import type { AddedSeriesType, SeriesPoint } from '../model/series'
 import type { TimeScale } from '../model/time-scale'
-import { isDayBars } from '../model/session'
+import { DAY_MS, isDayBars, previousDayClose } from '../model/session'
 import { TimeMarks } from '../model/time-ticks'
 import type { AxisLabelMode, Bar, ChartOptions, LegendBox } from '../model/types'
 import type { ChartPrimitive } from '../primitives/primitive'
@@ -64,9 +64,53 @@ export type SeriesView = {
   label: { price: number; text: string; background: string; axis: 'primary' | 'secondary' } | null
 }
 
-/** 这一根算涨还是算跌：按 options.candleDirection 比开收，或比上一根收盘（第一根没有上一根，用开盘）。 */
+/** 一字（开高低收同价，A 股涨停、跌停封死）：开收相同，没有「开盘比收盘」可比。 */
+export const isFlat = (bar: Bar) => bar.open === bar.high && bar.high === bar.low && bar.low === bar.close
+
+export type FlatTrend = 'up' | 'down' | 'neutral'
+
+/** A 股涨跌幅档：ST 5%、主板 10%、创业板与科创板 20%、北交所 30%；上市首日没有限制，没有上一根收盘的也走不到这里（中性）。 */
+const LIMIT_RATES = [0.05, 0.1, 0.2, 0.3] as const
+const cents = (price: number) => Math.round(price * 100 + 1e-9) / 100
+
+/**
+ * 一字板（limitBoard 开着、这一根一字）的涨跌，颜色只在这里算，蜡烛、简化画法、现价标签、成交量都用它；不是一字板或没开 limitBoard 是 null。
+ * 纯本地规则，不联网、不等数据：P 是上一根收盘（分钟线是上一个交易日最后一根收盘；没有就中性）。
+ * 日线、日内线：收盘等于 P 的某一档涨停价（四舍五入到分，容差 options.limitTolerance）是涨，等于跌停价是跌，其余中性。
+ * 周线、月线（一根跨好几天）不判涨跌停，收盘跟 P 比。
+ * 除权除息日交易所的参考价不是上一根收盘，那天的一字板多半落在涨跌停价之外，是中性色；这是有意的，不是缺陷。
+ * 只有送转派现恰好让新涨停价等于原收盘的跌停价时才会画反（如前收 11、参考价 9、涨停 9.90），极少见，接受。
+ * bar 给了就用它代替 bars[index]（实时补间时的真实最新一根）。
+ */
+export function flatTrend(
+  options: ChartOptions,
+  bars: readonly Bar[],
+  index: number,
+  bar: Bar | undefined = bars[index],
+): FlatTrend | null {
+  if (!options.limitBoard || !bar || !isFlat(bar)) return null
+  const spansDays = isDayBars(options) && options.intervalMs !== DAY_MS
+  const previous = spansDays
+    ? (bars[index - 1]?.close ?? null)
+    : previousDayClose(bars, index, options.intervalMs, options.dayBars)
+  if (previous === null || !(previous > 0)) return 'neutral'
+  if (spansDays) return bar.close === previous ? 'neutral' : bar.close > previous ? 'up' : 'down'
+  const tolerance = options.limitTolerance + 1e-9
+  const hits = (sign: 1 | -1) =>
+    LIMIT_RATES.some((rate) => Math.abs(bar.close - cents(previous * (1 + sign * rate))) <= tolerance)
+  // 几分钱的价，一分钱的容差会同时碰上两边：方向以收盘比昨收为准。
+  if (bar.close > previous && hits(1)) return 'up'
+  return bar.close < previous && hits(-1) ? 'down' : 'neutral'
+}
+
+/**
+ * 这一根算涨还是算跌：按 options.candleDirection 比开收，或比上一根收盘（第一根没有上一根，用开盘）。
+ * A 股一字板（options.limitBoard）见 flatTrend：涨停涨、跌停跌、拿不到参考价按涨（成交量柱这类只分两色的地方）。
+ */
 export function barUp(frame: Frame, index: number): boolean {
   const bar = frame.bars[index]
+  const flat = flatTrend(frame.options, frame.bars, index)
+  if (flat) return flat !== 'down'
   const reference =
     frame.options.candleDirection === 'prevClose' ? (frame.bars[index - 1]?.close ?? bar.open) : bar.open
   return bar.close >= reference
@@ -199,12 +243,20 @@ export function barWidth(frame: Frame, ratio: number = CANDLE.ratio) {
 export const barLeft = (frame: Frame, index: number, width: number) =>
   px(frame.time.xOf(index), frame.layout.dpr) + (wickWidth(frame.layout.dpr) % 2) / 2 - width / 2
 
-/** 现价线与现价标签的颜色：colors.lastPrice 给了就用它，没给（null）最新一根涨用涨色、跌用跌色。 */
-export const lastPriceColor = (options: ChartOptions, bar: Bar, previous?: Bar) =>
-  options.colors.lastPrice ??
-  ((options.candleDirection === 'prevClose' ? bar.close >= (previous?.close ?? bar.open) : bar.close >= bar.open)
-    ? options.colors.up
-    : options.colors.down)
+/**
+ * 现价线与现价标签的颜色：colors.lastPrice 给了就用它，没给（null）最新一根涨用涨色、跌用跌色（一字板见 flatTrend，拿不到参考价是中性色）。
+ * bars 是整张图的柱，last 是真实的最新一根（实时补间时 bars 的最后一根是插值）。
+ */
+export function lastPriceColor(options: ChartOptions, bars: readonly Bar[], last?: Bar): string {
+  if (options.colors.lastPrice) return options.colors.lastPrice
+  const index = bars.length - 1
+  const bar = last ?? bars[index]
+  const flat = flatTrend(options, bars, index, bar)
+  if (flat)
+    return flat === 'neutral' ? options.colors.prevClose : flat === 'up' ? options.colors.up : options.colors.down
+  const reference = options.candleDirection === 'prevClose' ? (bars[index - 1]?.close ?? bar.open) : bar.open
+  return bar.close >= reference ? options.colors.up : options.colors.down
+}
 
 /**
  * 只有主序列吃「涨跌怎么判」「美国线外观」「十字星色」这些设置：对比品种、指标的蜡烛 / 美国线画的是别的数据，
@@ -219,13 +271,7 @@ export function plainSeriesOptions(options: ChartOptions): ChartOptions {
   }
 }
 
-export function lastColor(frame: Frame) {
-  return lastPriceColor(
-    frame.options,
-    frame.last ?? frame.bars[frame.bars.length - 1],
-    frame.bars[frame.bars.length - 2],
-  )
-}
+export const lastColor = (frame: Frame) => lastPriceColor(frame.options, frame.bars, frame.last)
 
 export const hasLine = (mode: AxisLabelMode) => mode === 'line' || mode === 'both'
 export const hasLabel = (mode: AxisLabelMode) => mode === 'label' || mode === 'both'

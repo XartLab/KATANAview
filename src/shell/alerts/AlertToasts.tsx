@@ -14,17 +14,33 @@ import {
   type StatusIconStatus,
 } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
+import { Volume2 } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { AlertTrigger } from '@katanaview/alerts'
+import type { Ledger, Order } from '@katanaview/ledger'
 import { alertMirror } from '../../connections/service/alerts-mirror'
+import type { ExecutionClient } from '../../execution/client'
+import {
+  watchLostStops,
+  watchStuckStops,
+  watchUnsentStops,
+  type LostStop,
+  type UnsentStop,
+} from '../../execution/lost-stops'
+import { watchLiquidations, type LiquidationNotice } from '../../execution/liquidations'
+import { watchOrderFailures } from '../../execution/order-failures'
+import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
 import { panelName } from '../../panels/registry'
 import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
+import { Tooltip } from '../../ui/Tooltip'
 import type { ConsoleController } from '../../workspace/store'
-import { alertText, alertTitle } from './alert-notify'
+import { alertNotices } from './alert-notify'
+import { liquidationText } from './liquidation-notice'
 import { onConnected } from '../connections/connected-notice'
+import { foldMerge, onVoiceNotice, type MergeToast, type VoiceNotice } from '../../workspace/monitors/voice-notice'
 import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from '../workspace/pane-full-notice'
 import { resumeAfterPause, toastsToClose, type QueuedToast } from '../toast-queue'
 import { useOkxAccount } from '../connections/use-okx-account'
@@ -46,8 +62,19 @@ type ToastContent = {
   description: string
   status?: StatusIconStatus
   actions?: readonly { label: string; run: () => void }[]
+  /** 这条提示说的是哪件事（价格告警是触发记录的 id）：语音播报按它给提示加「合并念」标记。 */
+  key?: string
+  /** 「合并念」标记的悬停说明：有就在提示里画喇叭加「合并念」（#3048）。 */
+  voice?: string
 }
-type Show = (options: ToastContent, sticky: boolean) => void
+/** 弹一条，返回它的 id。 */
+type Show = (options: ToastContent, sticky: boolean) => string
+/** 语音播报对已有提示的几件事：按 key 加标记、问一条是不是还开着、改一条还开着的提示。 */
+type Retouch = {
+  mark: (key: string, voice: string) => void
+  isOpen: (id: string) => boolean
+  update: (id: string, options: ToastContent) => void
+}
 
 export function AlertToasts({ controller }: { controller: ConsoleController }) {
   return <ToastHost controller={controller} />
@@ -81,13 +108,16 @@ function useToastList() {
     )
     return id
   }
+  /** 改一条还在的提示（不重新进场）。 */
+  const update = (match: (toast: ToastItem) => boolean, patch: Partial<ToastContent>) =>
+    setToasts((list) => list.map((toast) => (match(toast) ? { ...toast, ...patch } : toast)))
   const close = (id?: string) => {
     setToasts((list) =>
       list.map((toast) => (id === undefined || toast.id === id ? { ...toast, closing: true } : toast)),
     )
     after(TOAST_EXIT_MS, () => setToasts((list) => list.filter((toast) => !toast.closing)))
   }
-  return { toasts, add, close }
+  return { toasts, add, update, close }
 }
 
 /** 记下每条提示什么时候弹的，定时按设置收起到时的与超出条数的；暂停时只按条数收。 */
@@ -138,6 +168,21 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
     const id = manager.add(options)
     queue.current = [...queue.current, { id, shownAt: Date.now(), sticky }]
     sweep()
+    return id
+  }
+  const close = (id: string) => {
+    queue.current = queue.current.filter((toast) => toast.id !== id)
+    manager.close(id)
+  }
+  const retouch: Retouch = {
+    mark: (key, voice) => manager.update((toast) => toast.key === key && !toast.closing, { voice }),
+    // 队列里没有了就是已经收起（到时、超条数、被关掉）。
+    isOpen: (id) => queue.current.some((toast) => toast.id === id),
+    update: (id, options) => {
+      manager.update((toast) => toast.id === id && !toast.closing, options)
+      // 内容换了从头计时，不让刚更新的那条马上到时收起。
+      queue.current = queue.current.map((toast) => (toast.id === id ? { ...toast, shownAt: Date.now() } : toast))
+    },
   }
   useEffect(() => {
     const timer = setInterval(sweep, SWEEP_MS)
@@ -145,9 +190,14 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   }, [])
   return (
     <>
-      <AlertFeed show={show} sticky={!prefs.autoHide} />
+      <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
+      <OrderFailureFeed show={show} ledger={controller.ledger} />
+      <LiquidationFeed show={show} execution={controller.execution} ledger={controller.ledger} />
+      <LostStopFeed show={show} ledger={controller.ledger} />
+      <UnsentStopFeed show={show} close={close} execution={controller.execution} />
+      <VoiceFeed show={show} retouch={retouch} sticky={!prefs.autoHide} />
       <PaneFullFeed controller={controller} show={show} />
       {createPortal(
         // 常驻的 live region（ToastViewport：assertive，新插入的条目由它播报，动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
@@ -174,13 +224,30 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   )
 }
 
-function AlertFeed({ show, sticky }: { show: Show; sticky: boolean }) {
+function AlertFeed({ controller, show, sticky }: { controller: ConsoleController; show: Show; sticky: boolean }) {
+  const { t } = useLingui()
   // 弹提示时读最新的告警簿（拿备注）；新触发由镜像报来（按记录 id 去重，第一次读到的旧记录不报）。
   const announce = useEffectEvent((fired: readonly AlertTrigger[]) => {
     const { alerts } = alertMirror.get().book
-    for (const item of fired) {
-      const note = alerts.find((alert) => alert.id === item.alert)?.note
-      show({ title: alertTitle(item), description: alertText(item, note) }, sticky)
+    for (const { title, text, item } of alertNotices(fired)) {
+      // 「看图」：切到这个品种的图，停在触发的那一根；没有图就开一张。放不下时说原因，不静默。
+      const look = () => {
+        const result = controller.showAlertOnChart(
+          item.symbol,
+          item.watch?.bar ?? item.at,
+          alerts.find((alert) => alert.id === item.alert)?.watch?.panel,
+        )
+        if (!result.ok) show({ title: t`打不开图`, description: result.message, status: 'warning' }, false)
+      }
+      show(
+        {
+          title,
+          description: text,
+          key: item.id,
+          actions: [{ label: t`看图`, run: look }],
+        },
+        sticky,
+      )
     }
   })
   useEffect(() => {
@@ -218,10 +285,153 @@ function ExternalOrderFeed({ show }: { show: Show }) {
   return null
 }
 
+// 市价单提交以后又被撤掉或拒掉：说清是哪张单、为什么没成交（order-failures.ts）。
+function OrderFailureFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent((order: Order) => {
+    const side = order.side === 'buy' ? t`买` : t`卖`
+    show(
+      {
+        title: t`这张单没有成交完`,
+        description: `${instrumentCode(order.instrument)} · ${side} ${order.qty} · ${order.comment}`,
+        status: 'warning',
+      },
+      false,
+    )
+  })
+  useEffect(() => watchOrderFailures(ledger, announce), [ledger])
+  return null
+}
+
+// 模拟盘、回放的仓位被强平：弹一条，一直留在屏上（提示音由 main.tsx 选出的那个标签页响一声）。
+function LiquidationFeed({ show, execution, ledger }: { show: Show; execution: ExecutionClient; ledger: Ledger }) {
+  const announce = useEffectEvent((notice: LiquidationNotice) => {
+    const { title, text } = liquidationText(ledger, notice)
+    show({ title, description: text, status: 'warning' }, true)
+  })
+  useEffect(() => watchLiquidations(ledger, execution, announce), [ledger, execution])
+  return null
+}
+
+// 仓位还开着却没有止损了，或者仓位没了止损却撤不掉：一直留在屏上，不按时长收（lost-stops.ts）。
+function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent(({ order, position, cause, why }: LostStop) => {
+    const code = instrumentCode(position.instrument)
+    const side = Number(position.qty) > 0 ? t`多` : t`空`
+    const qty = position.qty.replace('-', '')
+    const price = order.stopPrice ?? order.price ?? '—'
+    show(
+      {
+        title: t`${code} 现在没有止损`,
+        description:
+          cause === 'restart'
+            ? t`${side} ${qty} 的仓位还开着，原来 ${price} 的止损在服务重启时没能接上，已撤掉。请重新设一个。`
+            : t`平仓没有成交，${side} ${qty} 的仓位还开着，原来的止盈止损没有挂回：${why}。这笔没有止损，去看一眼。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  const stuck = useEffectEvent((order: Order) => {
+    const code = instrumentCode(order.instrument)
+    const price = order.stopPrice ?? order.price ?? '—'
+    const reason = order.cancelFailed ?? ''
+    const side = order.side === 'buy' ? t`买` : t`卖`
+    const qty = order.qty
+    show(
+      {
+        title: t`${code} 仓位已平，还有挂单`,
+        description: t`${side} ${qty} 还挂在交易所，到 ${price} 就触发，可能开出新的仓位：${reason}。请撤掉它。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  useEffect(() => watchLostStops(ledger, announce), [ledger])
+  useEffect(() => watchStuckStops(ledger, stuck), [ledger])
+  return null
+}
+
+// 入场单成交了、该发给交易所的止盈止损没发出去：一直留在屏上，网关重试发出去以后自己收起。
+function UnsentStopFeed({
+  show,
+  close,
+  execution,
+}: {
+  show: Show
+  close: (id: string) => void
+  execution: ExecutionClient
+}) {
+  const { t } = useLingui()
+  const announce = useEffectEvent(({ instrument, leg }: UnsentStop) => {
+    const code = instrumentCode(instrument)
+    return show(
+      {
+        title: leg === 'stopLoss' ? t`${code} 止损没发出去，正在重试` : t`${code} 止盈没发出去，正在重试`,
+        description: t`入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。`,
+        status: 'warning',
+      },
+      true,
+    )
+  })
+  const settled = useEffectEvent((id: string) => close(id))
+  useEffect(() => watchUnsentStops(execution, announce, settled), [execution])
+  return null
+}
+
 // 从空态入口连上交易所以后连接窗自己关了，用这条提示说一声（#1671）；ConnectionList 经 connected-notice.ts 发。
 function ConnectedFeed({ show }: { show: Show }) {
-  const announce = useEffectEvent((text: string) => show({ title: text, description: '', status: 'success' }, false))
+  const announce = useEffectEvent((title: string, status: 'success' | 'warning') =>
+    show({ title, description: '', status }, false),
+  )
   useEffect(() => onConnected(announce), [])
+  return null
+}
+
+/** 合并提示里最多列几条：再多就写「等 N 条」，提示不撑满屏（同时最多 4 条提示的默认，一条再长也不过十来行）。 */
+const VOICE_LIST_MAX = 8
+
+// 语音播报（#3048）：一句合并了几条时，不为它另叠一条提示（主会话评审 #3051：同一件事在右下角出现两遍是噪音）——
+// 有自己提示的（价格告警）在那几条提示上加「合并念」标记；合并里有没有自己提示的（A 股异动）才弹一条，
+// 同一时刻最多一条，后来的合并更新它、计数累加（取舍在 voice-notice.ts 的 foldMerge）。
+// 还没解锁就来了要念的事，说一声怎么办。播报器在 Web Locks 选出的那个标签页里，标记与提示也只在那一页（念也只在那一页念）。
+function VoiceFeed({ show, retouch, sticky }: { show: Show; retouch: Retouch; sticky: boolean }) {
+  const { i18n, t } = useLingui()
+  const merged = useRef<{ id: string; toast: MergeToast } | null>(null)
+  const announce = useEffectEvent((notice: VoiceNotice) => {
+    if (notice.kind === 'locked') {
+      show(
+        {
+          title: t`语音播报还不能出声`,
+          description: t`浏览器要页面先被点过才让出声：在页面任意处点一下或按一个键。刚才的 ${notice.count} 条没有念。`,
+          status: 'warning',
+        },
+        false,
+      )
+      return
+    }
+    // 那一条还开着就接着它数；收起了（或还没有）从头数。
+    const open = merged.current && retouch.isOpen(merged.current.id) ? merged.current : null
+    const { marks, toast } = foldMerge(open?.toast ?? null, notice)
+    for (const [key, { others, spoken }] of marks)
+      retouch.mark(key, t`这条和另外 ${others} 条合成一句念了：「${spoken}」`)
+    if (!toast) return
+    const shown = toast.labels.slice(0, VOICE_LIST_MAX)
+    // 中文用顿号、英文用逗号：按界面语言的列表写法。
+    const joined = new Intl.ListFormat(i18n.locale, { style: 'narrow', type: 'conjunction' }).format(shown)
+    const list = toast.labels.length > shown.length ? t`${joined} 等 ${toast.labels.length} 条` : joined
+    const content: ToastContent = {
+      title: t`语音合并念了 ${toast.count} 条`,
+      description: t`最近一句是「${toast.spoken}」。没有单独提示的：${list}`,
+      status: 'info',
+    }
+    if (open) {
+      retouch.update(open.id, content)
+      merged.current = { id: open.id, toast }
+    } else merged.current = { id: show(content, sticky), toast }
+  })
+  useEffect(() => onVoiceNotice(announce), [])
   return null
 }
 
@@ -266,6 +476,15 @@ function ToastList({ toasts, close }: { toasts: readonly ToastItem[]; close: (id
         <ToastText>
           <ToastTitle className="kc-toast-title">{toast.title}</ToastTitle>
           {toast.description && <ToastDescription>{toast.description}</ToastDescription>}
+          {toast.voice && (
+            // 「合并念」标记：喇叭加次要字色的短字，悬停（或键盘聚焦）出说明，出在左边（提示贴着窗口右边，出在上面会盖住上一条提示）；读屏直接读说明。
+            <Tooltip label={toast.voice} side="left">
+              <span className="kc-toast-voice" tabIndex={0} role="note" aria-label={toast.voice}>
+                <Volume2 aria-hidden="true" />
+                {t`合并念`}
+              </span>
+            </Tooltip>
+          )}
           {toast.actions && toast.actions.length > 0 && (
             <div className="kc-toast-actions">
               {toast.actions.map((action) => (

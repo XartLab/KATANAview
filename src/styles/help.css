@@ -57,7 +57,7 @@
 .kc-help-link {
   padding: 6px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--signal-blue);
   font: inherit;

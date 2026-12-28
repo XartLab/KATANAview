@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { silentLogger, type Logger } from './logger.ts'
+import { ZERO, type Dec } from './num.ts'
+import { isConditionalOrder } from './types.ts'
 import type {
   Account,
   Batch,
@@ -166,10 +169,78 @@ export function applyChanges(data: LedgerData, changes: Changes) {
   }
 }
 
-export function loadData(records: LedgerRecords, rev: number): LedgerData {
+type FillHistory = { order: Order; qty: Dec; count: number; last: number }
+
+/** 旧格式 4 的 partial 只记状态变化。再次成交仍是 partial，要查成交批次的入账时间。 */
+function legacyTrigger({ order, qty, count, last }: FillHistory): boolean | undefined {
+  const { events } = order
+  if (!Array.isArray(events) || !count || typeof order.filledQty !== 'string' || !qty.eq(order.filledQty))
+    return undefined
+  let partial = -1
+  let partials = 0
+  let amended = -1
+  let unknown = false
+  for (const [index, event] of events.entries()) {
+    if (!Number.isFinite(event?.time)) return undefined
+    if (event.kind === 'partial') {
+      partial = index
+      partials++
+    } else if (event.kind === 'amended') {
+      // orderSteps 的存档字段名。只改随单腿不影响本单，读不懂的改单不能当作没改过。
+      const fields = typeof event.note === 'string' ? event.note.split(/;\s*/) : []
+      if (fields.length && fields.every((field) => /^(takeProfit|stopLoss) /.test(field))) continue
+      amended = index
+      unknown = !fields.some((field) => /^(qty|price|stop|trigger) /.test(field))
+    }
+  }
+  if (partial < 0 || partials > count) return undefined
+  if (partial > amended) return true
+  if (partials < count) {
+    // 最后一笔没有对应事件时，同毫秒内无法用第一次 partial 推断先后。
+    const changedAt = events[amended]!.time
+    if (!Number.isFinite(last) || last === changedAt) return undefined
+    if (last > changedAt) return true
+  }
+  return unknown ? undefined : false
+}
+
+/** 只补旧条件单缺失的触发标记。先合并增量，才能看到同单之前的成交和批次。 */
+export function applyLoaded(data: LedgerData, changes: Changes, log: Logger = silentLogger) {
+  applyChanges(data, changes)
+  let pending: Map<string, FillHistory> | undefined
+  for (const order of changes.orders ?? []) {
+    if (order.triggered !== undefined || !isConditionalOrder(order) || data.orders.get(order.id) !== order) continue
+    if (order.state !== 'partial') order.triggered = false
+    else {
+      pending ??= new Map()
+      pending.set(order.id, { order, qty: ZERO, count: 0, last: -Infinity })
+    }
+  }
+  if (!pending) return
+  for (const trade of data.trades.values()) {
+    if (!trade.orderId || trade.kind !== 'fill') continue
+    const fills = pending.get(trade.orderId)
+    if (!fills) continue
+    const { order } = fills
+    const batch = data.batches.get(trade.batchId)
+    if (batch?.state !== 'applied' || trade.accountId !== order.accountId || trade.instrument !== order.instrument)
+      continue
+    fills.qty = fills.qty.plus(trade.qty)
+    fills.count++
+    // trade.time 是行情时钟，模拟盘和回放的 trade.add 批次与改单事件才共用本机时钟。
+    fills.last = Math.max(fills.last, batch.actionType === 'trade.add' ? batch.time : trade.time)
+  }
+  for (const fills of pending.values()) {
+    const { order } = fills
+    const triggered = legacyTrigger(fills)
+    if (triggered === undefined) log.warn('ledger', `旧条件单 ${order.id} 的成交或改单历史不明，按未触发恢复`)
+    order.triggered = triggered ?? false
+  }
+}
+
+export function loadData(records: LedgerRecords, rev: number, log: Logger = silentLogger): LedgerData {
   const data = emptyData()
-  // 批次先进：成交的分组戳不依赖顺序，这里只是统一入口
-  applyChanges(data, records)
+  applyLoaded(data, records, log)
   data.rev = Math.max(data.rev, rev)
   return data
 }

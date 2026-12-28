@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**“How to start” now does something you can see.** The run center's *How to start* and *How to set it up* used to open a web page in another tab or your system browser, so inside the app the click looked dead. They now open the engine guide in the in-app help panel, offline, with an English version of those sections when the interface is in English."
+time: 2026-12-29T01:00:00Z
