@@ -5,6 +5,8 @@ import type {
   AlertRule,
   AlertStatus,
   AlertWatchDraft,
+  LotEnd,
+  LotRole,
   TriggerWatch,
   WatchFault,
   WatchTiming,
@@ -14,6 +16,7 @@ import { msg, plural, t } from '@lingui/core/macro'
 import { frameTag } from '@katanaview/market/frames'
 import { pricePrecision, type PricedInstrument } from '@katanaview/market/rules'
 import { textOf, type Text } from '../../../i18n/text'
+import { formatHourMinute, formatMonthDayMinute, sameDay } from '../../../time/format'
 
 // 价格告警（#40）界面上的中文名：条件、频率、窗口、状态，与条件的写法（describeRule）。
 // 告警本身（格式、编解码、增删改、判定）在 @katanaview/alerts（决策记录 0041）；这几张表的顺序与包里的 id 列表一致。
@@ -42,9 +45,12 @@ export const CONDITIONS: readonly (readonly [AlertCondition, Text])[] = [
   ['upPct', msg`上涨 %`],
   ['downPct', msg`下跌 %`],
   ['signal', msg`出现`],
+  ['atLeast', msg`不低于`],
+  ['atMost', msg`不高于`],
+  ['date', msg`到期提醒`],
 ]
-/** 只看价格的提醒能选的条件：「出现」要有指标标记或策略信号才有得看。 */
-export const PRICE_CONDITIONS = CONDITIONS.filter(([id]) => id !== 'signal')
+/** 只看价格的提醒能选的条件：「出现」要有指标标记或策略信号才有得看；日期类只由持仓提醒（#3067）按交易日历生成，不在这里手填。 */
+export const PRICE_CONDITIONS = CONDITIONS.filter(([id]) => id !== 'signal' && conditionKind(id) !== 'date')
 
 /** 图上指标、画线的条件：比的不一定是价格通道，进出类换个说法（进入矩形、离开 30–70）。 */
 const WATCH_CONDITIONS: Partial<Record<AlertCondition, Text>> = {
@@ -53,8 +59,12 @@ const WATCH_CONDITIONS: Partial<Record<AlertCondition, Text>> = {
   inside: msg`在里面`,
   outside: msg`在外面`,
 }
+/** 含等于的两个（持仓提醒的止盈止损用）只比价格，看线的提醒不给选。 */
 export const watchConditions = (kind: ConditionKind): readonly (readonly [AlertCondition, Text])[] =>
-  CONDITIONS.filter(([id]) => conditionKind(id) === kind).map(([id, name]) => [id, WATCH_CONDITIONS[id] ?? name])
+  CONDITIONS.filter(([id]) => conditionKind(id) === kind && id !== 'atLeast' && id !== 'atMost').map(([id, name]) => [
+    id,
+    WATCH_CONDITIONS[id] ?? name,
+  ])
 
 export const TIMINGS: readonly (readonly [WatchTiming, Text])[] = [
   ['close', msg`收盘后`],
@@ -81,6 +91,19 @@ export const STATUSES: readonly (readonly [AlertStatus, Text])[] = [
   ['stopped', msg`已停止`],
   ['expired', msg`已过期`],
 ]
+
+/** 持仓提醒（#3067）的三条：止盈、止损、到期。 */
+export const LOT_ROLES: Record<LotRole, Text> = {
+  target: msg({ message: '止盈', context: '持仓提醒' }),
+  stop: msg({ message: '止损', context: '持仓提醒' }),
+  due: msg({ message: '到期', context: '持仓提醒' }),
+}
+/** 批次没了、提醒自动停的原因。 */
+export const LOT_ENDS: Record<LotEnd, Text> = {
+  soldOut: msg`批次已卖完`,
+  changed: msg`批次的成本、买入日或记账方式改过，请重新设`,
+  exRight: msg`除权除息了，提醒价是除权前算的，请重新设`,
+}
 
 export const conditionName = (condition: AlertCondition) => textOf(CONDITIONS.find(([id]) => id === condition)![1])
 export const statusName = (status: AlertStatus) => textOf(STATUSES.find(([id]) => id === status)![1])
@@ -119,7 +142,10 @@ const brief = (detail: string) => {
 }
 
 /** 为什么没在看这条提醒（本机服务的 WatchFault），面板上写在「没在监控」后面。 */
-export function faultText({ code, detail }: WatchFault, timing: WatchTiming): string {
+/** 今天的只写时:分，别的日子带上月日。 */
+const clockText = (at: number) => (sameDay(at, Date.now()) ? formatHourMinute(at) : formatMonthDayMinute(at))
+
+export function faultText({ code, detail, since }: WatchFault, timing: WatchTiming): string {
   const live = timing === 'live'
   switch (code) {
     case 'source':
@@ -152,6 +178,18 @@ export function faultText({ code, detail }: WatchFault, timing: WatchTiming): st
       return t`K 线还不够长，这条线算不出值，够了再接着判`
     case 'ended':
       return t`画的线已经走到头，向右延长后接着看`
+    case 'noprice':
+      return t`还没收到这个品种的行情价`
+    case 'stalled': {
+      const clock = clockText(since ?? 0)
+      return t`行情停在 ${clock}，现在没在盯`
+    }
+    case 'lasttrade': {
+      const clock = clockText(since ?? 0)
+      return t`最后成交 ${clock}`
+    }
+    case 'noexright':
+      return t`今天除权除息没查成`
   }
 }
 
@@ -173,5 +211,9 @@ export function describeRule(
       return `${name} ${format(rule.price)}`
     case 'signal':
       return name
+    case 'date':
+      // 日期类只由 A 股的持仓提醒生成（#3067），提醒时刻按交易所时间写（北京时间，「10-14 09:15」），不按应用的显示时区：
+      // 用户认的是「到期前一个交易日开盘前」，换成 UTC 的 01:15 看不懂。界面上在旁边注明「北京时间」。
+      return `${name} ${formatMonthDayMinute(rule.price, 'Asia/Shanghai')}`
   }
 }
