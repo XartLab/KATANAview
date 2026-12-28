@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Order } from '@katanaview/ledger'
-import { orderMarks, priceOfTicks, qtyPresets, ticksOfPrice } from './dom-trading'
+import { needsQtyConfirm, orderMarks, priceOfTicks, qtyPresets, ticksOfPrice } from './dom-trading'
 
 const order = (patch: Partial<Order>): Order =>
   ({
@@ -57,5 +57,29 @@ describe('盘口点价的纯函数', () => {
     ])
     expect(qtyPresets(undefined, 0.001)[0]).toEqual({ label: 'min', qty: '0.001' })
     expect(qtyPresets(undefined, undefined)).toEqual([])
+  })
+})
+
+// 沪深北实盘账户：默认数量从 1 股（本来会被拒）变成一手以后是能成交的单，人没定过数量不直接发。
+describe('A 股实盘点价：数量没定过先确认', () => {
+  const order = { symbol: '600519.XSHG', source: 'live', qty: '100', confirmed: null } as const
+
+  it('实盘、预填的数量：要确认', () => {
+    expect(needsQtyConfirm(order)).toBe(true)
+  })
+
+  it('人自己填过或确认过这个数量：直接发', () => {
+    expect(needsQtyConfirm({ ...order, confirmed: { symbol: '600519.XSHG', qty: '100' } })).toBe(false)
+  })
+
+  it('在别的品种上填的、或数量后来变了：还要确认', () => {
+    expect(needsQtyConfirm({ ...order, confirmed: { symbol: '000001.XSHE', qty: '100' } })).toBe(true)
+    expect(needsQtyConfirm({ ...order, confirmed: { symbol: '600519.XSHG', qty: '200' } })).toBe(true)
+  })
+
+  it('模拟盘、交易所模拟账户、别的市场不拦', () => {
+    expect(needsQtyConfirm({ ...order, source: 'paper' })).toBe(false)
+    expect(needsQtyConfirm({ ...order, source: 'sim' })).toBe(false)
+    expect(needsQtyConfirm({ ...order, symbol: 'BTCUSDT-PERP.OKX' })).toBe(false)
   })
 })

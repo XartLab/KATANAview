@@ -177,3 +177,20 @@ test('ashare-auction-score-states', async ({ page }) => {
   await expect(page.locator('.kc-as-empty.is-unavailable')).toContainText('竞价快照', { timeout: 60_000 })
   await expect(page.locator('.kc-as-row:not(.is-head)')).toHaveCount(0)
 })
+
+// #3466：单独一份的 A 股工具同 A 股看板红涨绿跌（没选过涨跌颜色时）；根节点与非 A 股工具仍是绿涨红跌。
+test('单独打开的 A 股工具没选过涨跌颜色时红涨绿跌，非 A 股工具不变', async ({ page }) => {
+  const token = (selector: string, name: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop).trim(), name)
+  await open(page)
+  await expect(rows(page).first()).toBeVisible()
+  const up = await token('.kc-as-row:not(.is-head)', '--pnl-up')
+  expect(up).toBe(await token('html', '--pnl-down'))
+  expect(up).not.toBe(await token('html', '--pnl-up'))
+
+  await open(page, EVENING, { tool: 'movers' })
+  await expect(page.locator('[data-updown="cn"]')).toHaveCount(0)
+})

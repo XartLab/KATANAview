@@ -51,7 +51,7 @@
 ## 市场和数据服务
 
 - **市场数据**　[行情源](getting-started.md#连接窗) · [币安公开行情](binance-public-data.md) · [A 股公开数据](ashare-public-data.md) · [本地通达信](tdx-local.md) · [QMT 桥](qmt-bridge.md) · [自定义数据源](custom-data-sources.md)
-- **分析和提醒**　[个股预览](stock-preview.md) · [A 股数据口径](ashare-metrics.md) · [盘中异动](ashare-watch.md) · [经济日历](economic-calendar.md) · [跑马灯](ticker-tape.md) · [分析组件](analysis-components.md)
+- **分析和提醒**　[多股对比](multi-compare.md) · [个股预览](stock-preview.md) · [A 股数据口径](ashare-metrics.md) · [盘中异动](ashare-watch.md) · [经济日历](economic-calendar.md) · [跑马灯](ticker-tape.md) · [分析组件](analysis-components.md)
 - **Agent**　[连接](getting-started.md#连-agent) · [可读和可执行的操作](agent-interface.md) · [权限与确认](agent-permissions.md) · [写稿](agent-briefs.md)
 - **工作台管理**　[扩展](extensions.md) · [外部小组件](external-widgets.md) · [翻译](translations.md) · [导入和备份](backup-import.md)
 

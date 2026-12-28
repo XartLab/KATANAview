@@ -276,5 +276,5 @@ export function createTencentBoards({
     return table(memberRows([...found.values()], live, known), live ? asOf : closeOf(target), notes.join('; '))
   }
 
-  return { boards, members }
+  return { boards, members, port: provider }
 }

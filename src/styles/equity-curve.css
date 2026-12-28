@@ -46,6 +46,7 @@
   height: 2px;
   border: 0;
   background: var(--series-1);
+  /* 遮罩只看 alpha，#000 是「不透明」的意思，不是颜色，不随主题换。 */
 }
 /* 图例里回撤的小方块，跟图上的实心面积同一个 token。 */
 .kc-eq-key-dots {

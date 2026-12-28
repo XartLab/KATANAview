@@ -272,7 +272,7 @@ export const cnBoardMembers = (): AnalysisDefinition => ({
     {
       id: 'table',
       component: 'Table',
-      rows: query('cn.boardMembers', { board: { '@path': '/sector' } }),
+      rows: query('cn.boardMembers', { ...DATE, board: { '@path': '/sector' } }),
       link: 'symbol',
       sortBy: 'changePercent',
       descending: true,

@@ -53,6 +53,35 @@ describe('A 股数据源的能力路由：管理接口', () => {
     })
   })
 
+  it('财务报表那一行（#3021）：背后的上游与最近一次取数照收；形状不对算整张不对', async () => {
+    const row = {
+      ...ROW,
+      id: 'financials',
+      effective: 'ashare',
+      effectiveName: { id: 'service.ashare.name', message: 'A 股公开数据' },
+      effectiveUpstream: { id: 'service.ashare.upstream.eastmoneyF10', message: '东方财富 F10' },
+      lastFetch: { source: 'ashare', at: 1_700_000_000_000, ok: false, error: '上游 503' },
+    }
+    const result = await fake(200, { capabilities: [row] }).client.get()
+    expect(result.ok && result.value[0]).toMatchObject({
+      id: 'financials',
+      effectiveUpstream: { message: '东方财富 F10' },
+      lastFetch: { source: 'ashare', ok: false, error: '上游 503' },
+    })
+    const ok = await fake(200, {
+      capabilities: [{ ...row, lastFetch: { source: 'ashare', at: 1, ok: true } }],
+    }).client.get()
+    expect(ok.ok && ok.value[0].lastFetch).toEqual({ source: 'ashare', at: 1, ok: true })
+    expect(
+      await fake(200, { capabilities: [{ ...row, lastFetch: { source: 'ashare', ok: true } }] }).client.get(),
+    ).toMatchObject({
+      ok: false,
+    })
+    expect(await fake(200, { capabilities: [{ ...row, effectiveUpstream: 3 }] }).client.get()).toMatchObject({
+      ok: false,
+    })
+  })
+
   it('选：PUT /ashare/routing/<能力> 带 {source}，回改完的全部能力', async () => {
     const { calls, client } = fake(200, { capabilities: [ROW] })
     expect((await client.select('bars.daily', 'sim')).ok).toBe(true)

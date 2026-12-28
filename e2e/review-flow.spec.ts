@@ -61,7 +61,7 @@ async function useBuiltin(page: Page) {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
     Object.assign(window, {
       harnessAgent: agent,
-      katanaDesktop: { service: discover, onServiceChanged: () => () => {} },
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
     })
   }, BUILTIN)
 }
@@ -156,7 +156,9 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
     })
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   await open(beijing('2026-11-12T15:20:00'))
   const tile = (name: string) => page.locator(`.kc-board-tile[aria-label="${name}"]`)

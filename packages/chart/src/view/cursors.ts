@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { labelColors } from '../render/canvas'
 import type { ChartColors, CrosshairMode } from '../model/types'
 
 // 绘图区里的鼠标指针（照 TradingView 的 Cursors，2026-10-10 读自帮助中心 "Drawing tools available on TradingView"）：
@@ -16,15 +17,16 @@ const attr = (value: string) => value.replace(/[&<>"]/g, (char) => ESCAPES[char]
 
 /** 圆点指针的 CSS 值；图片拿不到时退回箭头。 */
 export function dotCursor(colors: Pick<ChartColors, 'crosshairLabel' | 'crosshairLabelText'>): string {
-  const key = `${colors.crosshairLabelText}|${colors.crosshairLabel}`
+  const label = labelColors(colors)
+  const key = `${label.text}|${label.background}`
   let cursor = dotCache.get(key)
   if (!cursor) {
     const { diameter, ring, size } = DOT
     const middle = size / 2
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
-      `<circle cx="${middle}" cy="${middle}" r="${diameter / 2}" fill="${attr(colors.crosshairLabelText)}" ` +
-      `stroke="${attr(colors.crosshairLabel)}" stroke-width="${ring}"/></svg>`
+      `<circle cx="${middle}" cy="${middle}" r="${diameter / 2}" fill="${attr(label.text)}" ` +
+      `stroke="${attr(label.background)}" stroke-width="${ring}"/></svg>`
     const hotspot = Math.floor(middle)
     cursor = `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${hotspot} ${hotspot}, default`
     // 换主题会换颜色，缓存只留最近的几种。

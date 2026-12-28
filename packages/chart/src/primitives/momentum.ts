@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Momentum, MOTION } from '../motion/motion'
-import { withAlpha } from '../render/canvas'
+import { withAlpha, themeInk } from '../render/canvas'
 import type { ChartPrimitive, PrimitiveScope } from './primitive'
 
 // 内置可画层：动量箭头。
@@ -52,7 +52,7 @@ function drawChevrons(scope: PrimitiveScope, up: number, down: number) {
   const spacing = spec.spacing * unit
   const offset = spec.offset * unit
   ctx.save()
-  ctx.strokeStyle = withAlpha(scope.options.colors.crosshairLabelText, spec.alpha)
+  ctx.strokeStyle = withAlpha(themeInk(scope.options.colors), spec.alpha)
   ctx.lineWidth = spec.line * unit
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'

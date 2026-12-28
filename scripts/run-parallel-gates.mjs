@@ -16,6 +16,7 @@ export const TSCONFIG_TARGETS = [
   ['root', 'tsconfig.json'],
   ['alerts', 'packages/alerts/tsconfig.json'],
   ['attention', 'packages/attention/tsconfig.json'],
+  ['options', 'packages/options/tsconfig.json'],
   ['widget-sdk', 'packages/widget-sdk/tsconfig.json'],
   ['script', 'packages/script/tsconfig.json'],
   ['pine-wasm', 'packages/pine-wasm/tsconfig.json'],
@@ -36,6 +37,7 @@ export const TSCONFIG_TARGETS = [
 export const TSC_FILTER_TARGETS = [
   ['alerts', '@katanaview/alerts'],
   ['attention', '@katanaview/attention'],
+  ['options', '@katanaview/options'],
   ['widget-sdk', '@katana/widget-sdk'],
   ['script', '@katanaview/script'],
   ['pine-wasm', '@katanaview/pine-wasm'],

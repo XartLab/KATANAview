@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { rgbaOf } from '../model/color'
 import { BUY_IMBALANCE, SELL_IMBALANCE, barFootprint, type BarFootprint } from '../model/footprint'
 import { formatVolume } from '../model/format'
 import type { Bar, FootprintContent } from '../model/types'
@@ -110,7 +111,6 @@ export type BuildConfig = {
 }
 
 const rgba = new Map<string, readonly [number, number, number, number]>()
-let probe: CanvasRenderingContext2D | null = null
 
 /** 颜色串（#rrggbb、rgb()、rgba()、其他 CSS 颜色）换成 0..1 的 rgba（sRGB 编码值，不转线性：GPU 舞台的输出不再编码，叠色跟 Canvas2D 一样在编码值上混）；按串缓存。 */
 function parse(color: string): readonly [number, number, number, number] {
@@ -123,29 +123,10 @@ function parse(color: string): readonly [number, number, number, number] {
 }
 
 function parseSrgb(color: string): readonly [number, number, number, number] {
-  let value: readonly [number, number, number, number] = [1, 0, 1, 1]
-  const match = /^rgba?\(([^)]+)\)$/i.exec(color) ?? null
-  if (match) {
-    const [r, g, b, a] = match[1].split(',').map((part) => Number(part.trim()))
-    value = [r / 255, g / 255, b / 255, a ?? 1]
-  } else if (/^#[0-9a-f]{6}$/i.test(color)) {
-    const n = parseInt(color.slice(1), 16)
-    value = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1]
-  } else {
-    // 命名色等：让 Canvas 自己解，读回来是 #rrggbb 或 rgba()。
-    probe ??= document.createElement('canvas').getContext('2d')!
-    probe.fillStyle = '#000'
-    probe.fillStyle = color
-    const back = probe.fillStyle
-    if (back !== color || color.startsWith('#')) {
-      const hex = /^#([0-9a-f]{6})$/i.exec(back)
-      if (hex) {
-        const n = parseInt(hex[1], 16)
-        value = [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1]
-      } else value = parseSrgb(back)
-    }
-  }
-  return value
+  const channels = rgbaOf(color)
+  if (!channels) return [1, 0, 1, 1]
+  const [r, g, b, a] = channels
+  return [r / 255, g / 255, b / 255, a]
 }
 
 const START = { left: 0, round: 1, floor: 2 } as const

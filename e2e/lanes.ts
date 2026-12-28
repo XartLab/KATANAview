@@ -52,6 +52,20 @@ export type LaneClient = {
    */
   seedDataHealth(lane: Lane, fixture: DataHealthFixture): Promise<void>
   /**
+   * 往这条车道的限频夹具里压一串请求（#3002；packages/service/src/dev/lane-rate-limit.ts）：最小间隔 gapMs、上游每个耗 latencyMs，
+   * fail 让假上游回 429 / 403 / 502 或超时（连续 3 次进冷却，冷却 coolMs）。这个口记在来源 sim 的日线与分钟线上。
+   */
+  pushRateLimit(
+    lane: Lane,
+    fixture: {
+      requests: number
+      gapMs: number
+      latencyMs: number
+      fail?: 'rate_limited' | 'refused' | 'upstream' | 'timeout'
+      coolMs?: number
+    },
+  ): Promise<void>
+  /**
    * 这条车道的模拟数据集按这组参数取时回这几行（null 撤掉）：A 股异动规则（#3038）的用例让板块成分、封板盘口随时间变
    * （模拟源的这两张表一天里不变；封板盘口要 data-engine 的原生模块）。
    */
@@ -101,6 +115,9 @@ export function laneClient(url: string, admin: string): LaneClient {
     },
     async seedDataHealth(lane, fixture) {
       await control(`/${lane.lane}/data-health`, { method: 'POST', body: JSON.stringify(fixture) })
+    },
+    async pushRateLimit(lane, fixture) {
+      await control(`/${lane.lane}/rate-limit`, { method: 'POST', body: JSON.stringify(fixture) })
     },
     async overrideDataset(lane, dataset, params, rows) {
       await control(`/${lane.lane}/dataset-override`, {

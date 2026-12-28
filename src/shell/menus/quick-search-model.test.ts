@@ -195,6 +195,7 @@ describe('命令搜索：对哪张图、怎么做', () => {
       layout: vi.fn(() => ({ ok: true }) as const),
       resetLayout: vi.fn(() => ({ ok: true }) as const),
       openWorkspace: vi.fn(async () => ({ ok: true }) as const),
+      compare: vi.fn(),
     }
     return { calls, value }
   }
@@ -344,6 +345,7 @@ describe('命令搜索：布局与工作区', () => {
       layout: vi.fn(() => ({ ok: true }) as const),
       resetLayout: vi.fn(() => ({ ok: true }) as const),
       openWorkspace: vi.fn(async () => ({ ok: true }) as const),
+      compare: vi.fn(),
     }
     expect(runQuickSearch({ type: 'layout', command: { op: 'merge', direction: 'up' } }, value)).toEqual({ ok: true })
     expect(value.layout).toHaveBeenCalledWith({ op: 'merge', direction: 'up' })

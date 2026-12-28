@@ -7,6 +7,7 @@ import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { autoNamed, decodeAutoName, derivedNamed, type AutoName } from '../panels/kit/workspace-auto-name'
+import { comparePairOf, withoutComparePair } from '../panels/kit/compare-link'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
@@ -33,7 +34,11 @@ import { compactConfig, layerSources, restoreScripts, scriptSources, type Source
 
 export const WORKSPACE_STORAGE_KEY = 'katana.console.workspace.v1'
 export const MAX_WORKSPACES = 8
-export const MAX_PANES = 16
+/**
+ * 一个工作区最多几格：多股对比（复盘吧 Z97 最多 10 只同屏，#3005）每只日 K + 分时两格，10 只是 20 格（推导：10 × 2）。
+ * 原来是 16（四乘四的格子，#706 的排列预设最多 9 图）。
+ */
+export const MAX_PANES = 20
 export const MAX_WIDGETS_PER_PANE = 8
 const MAX_PINNED = 6
 const MAX_CONFIG_BYTES = 100_000
@@ -208,6 +213,8 @@ function updateLayout(
 
 const copyLayout = (layout: WorkspaceLayout): WorkspaceLayout => structuredClone(layout)
 const freshWidget = (widget: PanelInstance): PanelInstance => ({ ...structuredClone(widget), id: crypto.randomUUID() })
+/** 只复制一张图（克隆、在新标签页中打开）：副本不带「同一只的两张」的配对，原两张照旧成对。 */
+const loneCopy = (widget: PanelInstance): PanelInstance => withoutComparePair(freshWidget(widget))
 /** 布局的一份拷贝，面板换新 id（克隆、导入、按我的模板恢复默认布局用）：旧 id 会跟原来的面板撞上，改一个就改了两个。 */
 export function freshLayout(layout: WorkspaceLayout): WorkspaceLayout {
   const copy = copyLayout(layout)
@@ -654,7 +661,7 @@ export function clonePaneWidget(
     )
       return layout
     const original = source.widgets[source.activeWidgetIndex]
-    const widgets = original ? [freshWidget(original)] : []
+    const widgets = original ? [loneCopy(original)] : []
     const ratio = layout.panes.length / (layout.panes.length + 1)
     const tree: SplitNode = {
       kind: 'split',
@@ -709,7 +716,7 @@ export function copyPaneToWorkspace(
   )
     return state
   const active = pane.widgets[pane.activeWidgetIndex]
-  const widgets = active ? [freshWidget(active)] : []
+  const widgets = active ? [loneCopy(active)] : []
   const layout: WorkspaceLayout = {
     panes: [{ id: 'p1', widgets, activeWidgetIndex: widgets.length ? 0 : -1 }],
     tree: { kind: 'pane', instanceId: 'p1' },
@@ -1127,12 +1134,18 @@ function changeWidgetSymbol(widget: PanelInstance, symbol: string | null): Panel
 }
 
 /** 联动组（ATAS 颜色组）：同一工作区同组面板共用品种。 */
+/** 存档里品种代码最长多少字：超过的整份工作区读不回来，写入口都按它挡。 */
+export const MAX_SYMBOL_LENGTH = 32
+
 export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol: string | null): WorkspaceState {
   const found = findWidget(state, widgetId)
   if (!found) return state
   const { workspace, widget } = found
+  // 没进联动组的多股对比图按「同一对」联（compare-link.ts）：进了别的组的那一张就算拆开了。
+  const pair = widget.group === null ? comparePairOf(widget) : null
   return mapWidgets(state, workspace.id, (item) =>
-    item.id === widgetId || (widget.group !== null && item.group === widget.group)
+    item.id === widgetId ||
+    (item.group === widget.group && (widget.group !== null || (pair !== null && comparePairOf(item) === pair)))
       ? changeWidgetSymbol(item, symbol)
       : item,
   )
@@ -1161,18 +1174,28 @@ export function setGroupSymbol(
   )
 }
 
-/** 同一工作区、同一联动组、同类面板（不含自己）。 */
-export function groupPeers(state: WorkspaceState, widgetId: string): PanelInstance[] {
+/** 同一工作区、同一联动组、同类面板（不含自己）；anyKind 时不分类型（整页换日，#2423）。 */
+export function groupPeers(state: WorkspaceState, widgetId: string, anyKind = false): PanelInstance[] {
   const found = findWidget(state, widgetId)
   if (!found || found.widget.group === null) return []
   return found.workspace.layout.panes
     .flatMap((pane) => pane.widgets)
-    .filter((item) => item.id !== widgetId && item.group === found.widget.group && item.kind === found.widget.kind)
+    .filter(
+      (item) =>
+        item.id !== widgetId && item.group === found.widget.group && (anyKind || item.kind === found.widget.kind),
+    )
 }
 
 export function setWidgetGroup(state: WorkspaceState, widgetId: string, group: LinkGroup | null): WorkspaceState {
   const found = findWidget(state, widgetId)
-  if (!found || found.widget.group === group) return state
+  if (!found) return state
+  // 用户动了联动组，多股对比「默认成对」就到此为止（两张的标记一起去掉），之后只按联动组走。
+  const pair = comparePairOf(found.widget)
+  if (pair !== null)
+    state = mapWidgets(state, found.workspace.id, (item) =>
+      comparePairOf(item) === pair ? withoutComparePair(item) : item,
+    )
+  if (found.widget.group === group) return state
   const leader =
     group === null
       ? undefined
@@ -1303,7 +1326,7 @@ function isInstance(value: unknown): value is PanelInstance {
     isPanelKind(widget.kind) &&
     (widget.title === undefined || (typeof widget.title === 'string' && validName(widget.title))) &&
     (widget.symbol === null ||
-      (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32)) &&
+      (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= MAX_SYMBOL_LENGTH)) &&
     (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup)) &&
     // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
     // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
@@ -1320,7 +1343,8 @@ function isDrawingStore(value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   return (
     Object.entries(value).every(
-      ([symbol, list]) => symbol.length >= 1 && symbol.length <= 32 && Array.isArray(list) && list.length > 0,
+      ([symbol, list]) =>
+        symbol.length >= 1 && symbol.length <= MAX_SYMBOL_LENGTH && Array.isArray(list) && list.length > 0,
     ) && JSON.stringify(value).length <= MAX_DRAWINGS_BYTES
   )
 }

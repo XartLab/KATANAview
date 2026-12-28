@@ -161,6 +161,17 @@ export function cnFormulaScreen(
   archive: CnFormulaArchive,
   options: { end: number; scope?: CnFormulaScope; settings?: CnFormulaSettings },
 ): CnFormulaTables {
+  const steps = cnFormulaScreenSteps(archive, options)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/** 同 cnFormulaScreen，每扫完一只交一次：服务在步与步之间让事件循环（#3465）。 */
+export function* cnFormulaScreenSteps(
+  archive: CnFormulaArchive,
+  options: { end: number; scope?: CnFormulaScope; settings?: CnFormulaSettings },
+): Generator<undefined, CnFormulaTables> {
   const { calendar, stored } = archive
   const { end } = options
   const scope = options.scope ?? 'filtered'
@@ -181,6 +192,7 @@ export function cnFormulaScreen(
 
   let scanned = 0
   for (const stock of archive.stocks) {
+    yield
     if (scope === 'filtered' && (flagsOf(stock.name).length > 0 || stock.board === 'bse')) continue
     if (valid(stock.close[end])) scanned++
     // 日历下标 → 那天每条公式的结果。

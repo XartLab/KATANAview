@@ -27,12 +27,6 @@
     },
     {
       "rule": "raw-color",
-      "file": "src/styles/panel.css",
-      "match": "background: rgba(0, 0, 0, 0.72)",
-      "reason": "指标库全屏模态遮罩层（scrim），刻意用深色半透明压暗背景"
-    },
-    {
-      "rule": "raw-color",
       "file": "src/styles/run-center.css",
       "match": "background: #fff",
       "reason": "第三方 IM 渠道图标（飞书/钉钉/Discord/Telegram）品牌徽标底色"

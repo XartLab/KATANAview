@@ -106,7 +106,11 @@
   width: 100%;
   height: 100%;
   /* 往回拖：那一刻以后压淡，还看得见后来怎样。 */
-  mask-image: linear-gradient(to right, #000 calc(var(--dt-at) * 100%), rgb(0 0 0 / 28%) calc(var(--dt-at) * 100%));
+  mask-image: linear-gradient(
+    to right,
+    var(--bg-000) calc(var(--dt-at) * 100%),
+    color-mix(in srgb, var(--bg-000) 28%, transparent) calc(var(--dt-at) * 100%)
+  );
 }
 .kc-rl-base {
   fill: none;

@@ -1147,7 +1147,8 @@
       "BoardRotation",
       "TurnoverForecast",
       "EmotionCurves",
-      "MinuteSignals"
+      "MinuteSignals",
+      "ScoreCycle"
     ],
     "event": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews", "ReminderList"]
   },
@@ -1816,7 +1817,8 @@
             "BoardRotation",
             "TurnoverForecast",
             "EmotionCurves",
-            "MinuteSignals"
+            "MinuteSignals",
+            "ScoreCycle"
           ]
         },
         {
@@ -2143,7 +2145,8 @@
             "BoardRotation",
             "TurnoverForecast",
             "EmotionCurves",
-            "MinuteSignals"
+            "MinuteSignals",
+            "ScoreCycle"
           ]
         },
         {

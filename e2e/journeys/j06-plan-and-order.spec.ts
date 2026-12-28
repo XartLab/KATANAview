@@ -163,6 +163,8 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
 })
 
 test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async ({ page, rig: _rig }) => {
+  // 从连接到撤单、平仓一路走完：本机 15 到 20 秒，4 核的 CI 机器 23 到 30 秒，默认的 30 秒不够，取最长的三倍。下面几条同理。
+  test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
   await connectSim(page)
   await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
@@ -254,6 +256,7 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
 })
 
 test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成草稿', async ({ page, rig: _rig }) => {
+  test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
   const plot = chart(page)
   await connectSim(page)
@@ -329,6 +332,7 @@ test('J06 窄账户栏用滚轮横移，能看全风险管理再返回仓位', a
 })
 
 test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设置保护并全部平仓', async ({ page, rig: _rig }) => {
+  test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
   await connectSim(page)
   await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
@@ -409,6 +413,7 @@ test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设�
 })
 
 test('J06 模拟成交后分档设置退出，共用止损，修改第二档并平仓', async ({ page, rig: _rig }) => {
+  test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
   await connectSim(page)
   await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)

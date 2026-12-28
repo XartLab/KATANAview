@@ -183,7 +183,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     '--ob-bid': s.bidColor || 'var(--bid)',
     '--ob-ask': s.askColor || 'var(--ask)',
     '--ob-text': s.graduated ? '#dbdbdb' : 'var(--ink-100)',
-    '--ob-bg': s.background || 'var(--bg-000)',
+    '--ob-bg': s.background || 'var(--kc-book-ground)',
     '--ob-opacity': Number(s.barOpacity) / 100,
     '--ob-big': s.highlight || 'var(--signal-orange)',
     '--ob-line': (s.line ? s.lineWidth : 0) + 'px solid ' + (s.lineColor || 'var(--line-100)'),

@@ -1029,6 +1029,15 @@ msgstr "可能是代码写错了，或者这个品种已经下架。"
 msgid "右组"
 msgstr "右组"
 
+#: src/panels/kit/toolbar/common-tools.tsx
+msgid "同一只的两张一起换"
+msgstr "同一只的两张一起换"
+
+#: src/panels/kit/toolbar/common-tools.tsx
+msgctxt "tooltip"
+msgid "同一只股票的日 K 与分时一起换品种；点开选「不联动」各换各的"
+msgstr "同一只股票的日 K 与分时一起换品种；点开选「不联动」各换各的"
+
 #: src/panels/kit/order/trace/TraceDetail.tsx
 msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
 msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
@@ -2827,6 +2836,11 @@ msgstr "联动组 {group}"
 msgctxt "tooltip"
 msgid "联动组：不联动"
 msgstr "联动组：不联动"
+
+#: src/panels/kit/toolbar/common-tools.tsx
+msgctxt "tooltip"
+msgid "联动组：同一只的两张一起换"
+msgstr "联动组：同一只的两张一起换"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgctxt "tooltip"

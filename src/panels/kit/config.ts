@@ -114,6 +114,23 @@ export function compactSettings(spec: PanelSpec, settings: Settings): Settings {
   return out
 }
 
+/**
+ * 设置从 before 变成 after：控制项（带 `resetOnChange`）变了，标了 `resetTo` 的相关项前后有一边填过就换成它。
+ * 单项写入与整份替换都走这一个函数；没有要换的原样返回 after。
+ */
+export function clearStale(spec: PanelSpec, before: Settings, after: Settings): Settings {
+  if (before === after) return after
+  let out = after
+  for (const field of spec.fields) {
+    if (!field.resetOnChange || same(after[field.key] ?? field.default, before[field.key] ?? field.default)) continue
+    for (const key of field.resetOnChange) {
+      const resetTo = spec.fields.find((item) => item.key === key)?.resetTo
+      if (resetTo !== undefined && (out[key] || before[key]) && out[key] !== resetTo) out = { ...out, [key]: resetTo }
+    }
+  }
+  return out
+}
+
 export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, value: unknown): PanelConfig | string {
   const field = spec.fields.find((item) => item.key === key)
   if (!field) return i18n._({ id: 'config.noField', message: '没有设置项 {key}', values: { key } })
@@ -128,9 +145,10 @@ export function setSetting(spec: PanelSpec, config: PanelConfig, key: string, va
     return i18n._({ id: 'config.badValue', message: '{label}：值不合法', values: { label: textOf(field.label) } })
   const draft = { ...config.settings, [key]: next }
   if (field.resetOnChange && !same(next, config.settings[key] ?? field.default)) {
-    for (const dependent of field.resetOnChange) delete draft[dependent]
+    for (const dependent of field.resetOnChange)
+      if (spec.fields.find((item) => item.key === dependent)?.resetTo === undefined) delete draft[dependent]
   }
-  const settings = compactSettings(spec, draft)
+  const settings = compactSettings(spec, clearStale(spec, config.settings, draft))
   return JSON.stringify(settings) === JSON.stringify(config.settings) ? config : { ...config, settings }
 }
 

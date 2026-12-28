@@ -55,6 +55,8 @@ import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { StockPreview } from '../panels/symbol-details/StockPreview'
+import { CompareBar } from './workspace/CompareBar'
+import { CompareDialog } from './workspace/CompareDialog'
 import { ReplayOrderDialog } from './ReplayOrderDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { SkipLink } from './SkipLink'
@@ -131,6 +133,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const myTemplates = useSelector(controller.store, (current) => current.prefs.workspaceTemplates ?? NO_TEMPLATES)
   // 模板库（#2723）开着没有；收藏与最近用过在个人偏好里。
   const [libraryOpen, setLibraryOpen] = useState(false)
+  // 命令搜索「多股对比…」的输入框（#3005）。
+  const [compareOpen, setCompareOpen] = useState(false)
   const templateFavorites = useSelector(controller.store, (current) => current.prefs.templateFavorites ?? NO_IDS)
   const templateRecents = useSelector(controller.store, (current) => current.prefs.templateRecents ?? NO_RECENTS)
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
@@ -363,7 +367,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
-  const catalog = usePackCatalog(MENU_CATALOG)
+  const userPages = useSelector(controller.store, (state) => state.prefs.userPages)
+  const catalog = usePackCatalog(MENU_CATALOG, userPages)
   // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
   const [catalogHost] = useState(createCatalogHostStore)
   // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
@@ -634,6 +639,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       <WatchlistSubscriptions controller={controller} workspace={workspace} />
       <CnWatchListSync controller={controller} />
       <DerivativesWatchNotice />
+      <CompareBar workspace={workspace} controller={controller} />
       {tradingDesk ? (
         <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
           {canvas}
@@ -659,9 +665,13 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             workspace={workspace}
             openDialog={setDialog}
             onResetLayout={setResetId}
+            onCompare={() => setCompareOpen(true)}
           />
         )}
       </FocusReturnContext.Provider>
+      {compareOpen && (
+        <CompareDialog onCompare={(symbols) => controller.openCompare(symbols)} onClose={() => setCompareOpen(false)} />
+      )}
       <FocusReturnContext.Provider value={() => managerOpener.current}>
         {managerSession > 0 && (
           <Suspense fallback={null}>

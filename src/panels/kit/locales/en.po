@@ -1029,6 +1029,15 @@ msgstr "The symbol may be mistyped, or the instrument may have been delisted."
 msgid "右组"
 msgstr "Right group"
 
+#: src/panels/kit/toolbar/common-tools.tsx
+msgid "同一只的两张一起换"
+msgstr ""
+
+#: src/panels/kit/toolbar/common-tools.tsx
+msgctxt "tooltip"
+msgid "同一只股票的日 K 与分时一起换品种；点开选「不联动」各换各的"
+msgstr ""
+
 #: src/panels/kit/order/trace/TraceDetail.tsx
 msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
 msgstr "Parallel calls in the same message share one start time; the protocol gives no separate start for each."
@@ -2827,6 +2836,11 @@ msgstr "Link group {group}"
 msgctxt "tooltip"
 msgid "联动组：不联动"
 msgstr "Link group: none"
+
+#: src/panels/kit/toolbar/common-tools.tsx
+msgctxt "tooltip"
+msgid "联动组：同一只的两张一起换"
+msgstr ""
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgctxt "tooltip"

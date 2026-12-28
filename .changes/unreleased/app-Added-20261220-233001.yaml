@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Switch extensions on and off.** Settings › Extensions now has a switch on every extension, built-in ones included. A switched-off extension is not loaded at all, so its tools, board templates, datasets, palettes and help leave the app, and it stays off after a restart; switch it back on to load it again. Extensions that fail to load are now listed as \"Failed to load, switched off\" with the reason underneath, and switching them on tries again."
+time: 2026-12-20T23:30:01Z

@@ -22,7 +22,11 @@ export const test = base.extend<{ lane: Lane; barsOnly: boolean }>({
     const lane = await lanes.create(FIXED_TIME, { barsOnly })
     await page.addInitScript((endpoint) => {
       Object.assign(window, {
-        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+        katanaDesktop: {
+          service: () => Promise.resolve(endpoint),
+          onServiceChanged: () => () => {},
+          setAppearance: () => {},
+        },
       })
     }, lane.endpoint)
     await page.clock.setFixedTime(FIXED_TIME)

@@ -136,6 +136,7 @@ export {
 } from './model/types'
 export { tooltipText } from './primitives/hover-tip'
 export { TIMESCALE_BAND, timescaleGroupIds } from './primitives/timescale-marks'
+export { eventFlagTarget, eventFlagsPrimitive, type EventFlagItem } from './primitives/event-flags'
 export { parseDrawings } from './drawings/serialize'
 export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
 export {
@@ -181,6 +182,7 @@ export {
   reversePosition,
 } from './drawings/kinds/position'
 export { DEFAULT_VISIBILITY } from './drawings/types'
+export { paintLabelBox } from './render/canvas'
 export type { Coords } from './drawings/coords'
 export type {
   DataPoint,

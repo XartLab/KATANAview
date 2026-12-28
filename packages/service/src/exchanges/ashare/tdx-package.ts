@@ -35,15 +35,27 @@ export type PackageRow = {
   amount: number
 }
 
+/** 解析时多少只交一次。 */
+const STEP_ROWS = 200
+
 const broken = (text: string) => new UpstreamError(`通达信盘后包${text}，文件可能残缺或格式已变`)
 
 /** 解析一天的盘后包（ymd 是 YYYYMMDD）。缺文件、条数对不上、代码或名称坏了都抛 UpstreamError，不把半个市场当全市场。 */
 export function parsePackage(zip: Uint8Array, ymd: string): PackageRow[] {
-  const files = unzipSync(zip)
+  const steps = parsePackageSteps(zip, ymd)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/** 同 parsePackage，按市场解压、每 STEP_ROWS 只交一次：整包一口气解要连着占约 0.3 秒（#3465）。 */
+export function* parsePackageSteps(zip: Uint8Array, ymd: string): Generator<undefined, PackageRow[]> {
   const rows: PackageRow[] = []
   const gbk = new TextDecoder('gbk', { fatal: true })
   for (const venue of ASHARE_VENUES) {
     const stem = `${PREFIX[venue]}${ymd.slice(2)}`
+    const files = unzipSync(zip, { filter: (file) => file.name === `${stem}.cod` || file.name === `${stem}.md1` })
+    yield
     const cod = files[`${stem}.cod`]
     const md1 = files[`${stem}.md1`]
     if (!cod || !md1) {
@@ -57,6 +69,7 @@ export function parsePackage(zip: Uint8Array, ymd: string): PackageRow[] {
     const codView = new DataView(cod.buffer, cod.byteOffset, cod.byteLength)
     const md1View = new DataView(md1.buffer, md1.byteOffset, md1.byteLength)
     for (let offset = 0; offset < cod.length; offset += COD) {
+      if (offset % (COD * STEP_ROWS) === 0) yield
       const code = String.fromCharCode(...cod.subarray(offset, offset + 6))
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
       if (!/^\d{6}$/.test(code)) throw broken(`里出现不是 6 位数字的代码`)

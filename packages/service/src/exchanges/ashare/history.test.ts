@@ -35,11 +35,13 @@ import {
   periodChange,
   periodRankTable,
   pricePosition,
+  regimeDayAt,
   rpsAt,
   rpsTable,
 } from './day-bars-calc.ts'
 import { limitPrices } from '@katanaview/market/rules'
 import { createSeriesStore } from './day-series.ts'
+import { createRegimeHistory, indexChangesOf } from './regime-history.ts'
 import { ashareAdapter } from './index.ts'
 import { parseMembers } from './board-members.ts'
 import { parsePackage, type PackageRow } from './tdx-package.ts'
@@ -423,6 +425,16 @@ describe('日线存档：取、存、补', () => {
     expect(count).toBe(1)
   })
 
+  it('读日线默认只给最近 260 个交易日；说了从哪天起就读到那天（更早的湖里存着）', async () => {
+    const store = createDayBarsStore({})
+    await store.write({ date: '2020-01-02', rows: [row('600519.XSHG', 1000, 990)] })
+    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1500, 1490)] })
+    const bars = createDayBars({ store, now: () => NOW, fetchDay: async () => null })
+    expect((await bars.load()).map((file) => file.date)).toEqual(['2026-11-19'])
+    expect((await bars.load('2020-01-02')).map((file) => file.date)).toEqual(['2020-01-02', '2026-11-19'])
+    expect((await bars.load()).map((file) => file.date)).toEqual(['2026-11-19'])
+  })
+
   it('存到数据目录：进本地湖，读得回来；空的一天不存；不再按 260 天清', async () => {
     folder = await mkdtemp(join(tmpdir(), 'bars-'))
     const store = createDayBarsStore({ dataDir: folder, now: () => NOW })
@@ -604,6 +616,18 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     ])
     expect(table.rows.every((r) => typeof r.limitUp === 'boolean' || r.limitUp === null)).toBe(true)
     expect(paths('/sinamem/')).toHaveLength(1)
+    // 往日没有存档：成分与人气榜都不拿当前行情顶（#2423 整页换日）。
+    for (const [dataset, params] of [
+      ['cn.boardMembers', { board: 'new_fake1' }],
+      ['cn.hotStocks', { list: 'popularity' }],
+    ] as const)
+      await expect(source.query!(dataset, { ...params, date: '2026-11-19' }, signal)).rejects.toMatchObject({
+        code: 'source_error',
+        message: expect.stringMatching(/2026-11-19.*没有存档/),
+      })
+    expect(
+      (await source.query!('cn.boardMembers', { board: 'new_fake1', date: '2026-11-20' }, signal)).rows,
+    ).toHaveLength(3)
     // 联动组里写的是板块名：换成新浪的代码；还没选板块（空串）回空表，不问上游。
     const byName = await source.query!('cn.boardMembers', { board: 'Fake industry new_fake1' }, signal)
     expect(byName.rows).toHaveLength(3)
@@ -695,6 +719,50 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
     const gapStates = limitStates(gap, limitsOf, noLimitDays)
     expect(limitStatsAt(gap, gapStates, 2)).toBeNull()
     expect(limitStatsAt(gap, gapStates, 3)).toMatchObject({ limitUp: 0, promote1to2: null })
+  })
+
+  it('市场环境读数（照 tick-stock-panel 的口径）：涨跌占比、均值中位数、±3% 占比、梯队与晋级池', () => {
+    // 第三天五只票的涨幅：+10%、+20%、+4.545…%、−10%、+10%（新股不判涨跌停，但算涨跌）。
+    const day = regimeDayAt(matrix, states, 2, 0.8)!
+    const changes = [10, 20, (11.5 / 11 - 1) * 100, -10, 10]
+    expect(day.metrics.upShare).toBe(80)
+    expect(day.metrics.strongUpShare).toBe(80)
+    expect(day.metrics.strongDownShare).toBe(20)
+    expect(day.metrics.avgChange).toBeCloseTo(changes.reduce((a, b) => a + b) / 5, 9)
+    expect(day.metrics.medianChange).toBeCloseTo(10, 9)
+    expect(day.metrics).toMatchObject({ limitUp: 2, maxStreak: 2, indexChange: 0.8, aboveMa20: null })
+    expect(day.metrics.sealRate).toBeCloseTo(2 / 3, 9)
+    // 首板只有创业板那只；2 板 1 只；昨天连板的两只里一只接上。
+    expect(day.ladder).toEqual({
+      maxStreak: 2,
+      firstBoard: 1,
+      ge2: 1,
+      ge3: 0,
+      ge5: 0,
+      rungsFilled: 1,
+      promoPool: 2,
+      promoOk: 1,
+    })
+    expect([day.broken, day.limitDown]).toEqual([1, 1])
+  })
+
+  it('市场环境走势：取不到指数时照实写明；缺存档的那天各列是空、写原因', async () => {
+    const gap = buildMatrix(dates, [files[0], files[1], files[3]])
+    const history = createRegimeHistory({
+      matrix: async () => gap,
+      day: async (m, at) => regimeDayAt(m, limitStates(m, limitsOf, noLimitDays), at, null),
+      indexChanges: () => Promise.reject(new Error('offline')),
+      now: () => NOW,
+    })
+    const { rows } = await history.query(10)
+    expect(rows.map((row) => row.date)).toEqual(dates)
+    expect(rows[2]).toMatchObject({ score: null, phase: null, missing: '没有这天的日线存档' })
+    expect(String(rows[1]!.missing)).toContain('取不到上证指数')
+    // 这几天没有涨停也没有炸板的话，封板率按默认值算也要写明。
+    for (const row of rows)
+      if (row.score !== null && row.sealRate === null) expect(row.missing).toContain('封板率按 0.5 算')
+    expect(rows[0]).toMatchObject({ sealRate: null })
+    expect(typeof rows[1]!.score).toBe('number')
   })
 })
 
@@ -965,5 +1033,21 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(await dated('2026-11-15')).toEqual(['2026-11-12', '2026-11-13'])
     expect(await dated('2026-11-20')).toEqual(['2026-11-18', '2026-11-19'])
     await expect(source.query!('cn.sentimentHistory', { date: '11-17' }, signal)).rejects.toThrow(/参数不对/)
+  })
+})
+
+describe('上证指数涨幅按交易日对前收（#2643 审查）', () => {
+  const bar = (date: string, close: number) => ({ time: Date.parse(`${date}T00:00:00+08:00`), close })
+
+  it('中间缺一个交易日：后一天不拿两天前的收盘当前收', () => {
+    const full = indexChangesOf([bar('2026-12-01', 100), bar('2026-12-02', 105), bar('2026-12-03', 105)])
+    expect(full.get('2026-12-03')).toBe(0)
+    const gap = indexChangesOf([bar('2026-12-01', 100), bar('2026-12-03', 105)])
+    expect(gap.has('2026-12-03')).toBe(false)
+  })
+
+  it('周五到周一是相邻交易日，照常算', () => {
+    const changes = indexChangesOf([bar('2026-11-20', 100), bar('2026-11-23', 105)])
+    expect(changes.get('2026-11-23')).toBeCloseTo(5, 9)
   })
 })

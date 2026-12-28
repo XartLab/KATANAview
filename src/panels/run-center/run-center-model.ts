@@ -770,6 +770,8 @@ export function timeLeft(at: number, now: number): string {
  */
 export function engineInstrumentFor(ref: string | null, instruments: readonly string[]): string | null {
   if (!ref) return null
+  // A 股两边是同一种写法（600519.XSHG）
+  if (instruments.includes(ref)) return ref
   const dot = ref.lastIndexOf('.')
   if (dot <= 0 || ref.slice(dot + 1) !== 'OKX') return null
   const code = ref.slice(0, dot)

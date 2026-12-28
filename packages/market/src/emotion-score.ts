@@ -122,6 +122,16 @@ export type EmotionResult = {
   missing: string[]
 }
 
+/** 维度分按维度权重合成总分（原 compute 的后半段）：权重全相等或和不为正时等权平均，否则加权平均，取整照 Python 的 round。 */
+export function combinedScore(dimensions: readonly { value: number; weight: number }[]): number {
+  if (dimensions.length === 0) return EMOTION_NEUTRAL
+  const weights = dimensions.map((item) => item.weight)
+  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  const equal = weights.every((weight) => Math.abs(weight - weights[0]) < 1e-12)
+  if (equal || total <= 0) return pyRound(dimensions.reduce((sum, item) => sum + item.value, 0) / dimensions.length)
+  return pyRound(dimensions.reduce((sum, item) => sum + item.value * item.weight, 0) / total)
+}
+
 /** 指标 + 口径 → 总分、档位、各维度（原 compute）。 */
 export function emotionScore(metrics: Metrics, config: EmotionConfig = TSP_EMOTION_CONFIG): EmotionResult {
   const dimensions = Object.entries(config.dimensions).map(([key, dimension]) => ({
@@ -129,20 +139,105 @@ export function emotionScore(metrics: Metrics, config: EmotionConfig = TSP_EMOTI
     weight: dimension.weight,
     ...dimensionValue(dimension, metrics),
   }))
-  const weights = dimensions.map((item) => item.weight)
-  const total = weights.reduce((sum, weight) => sum + weight, 0)
-  const equal = weights.every((weight) => Math.abs(weight - weights[0]) < 1e-12)
-  const plain = () => pyRound(dimensions.reduce((sum, item) => sum + item.value, 0) / dimensions.length)
-  const score =
-    dimensions.length === 0
-      ? EMOTION_NEUTRAL
-      : equal || total <= 0
-        ? plain()
-        : pyRound(dimensions.reduce((sum, item) => sum + item.value * item.weight, 0) / total)
+  const score = combinedScore(dimensions)
   return {
     score,
     level: levelOf(score, config.thresholds),
     dimensions,
     missing: dimensions.filter((item) => !item.available).map((item) => item.key),
   }
+}
+
+// —— 界面上可调的口径（#2670，TSP 对齐表 D06 / E02）——
+// 服务只送六个维度分（cn.sentiment 的 indexScore…mainlineScore），不送子项的原始指标，所以界面上能调的是维度权重与四条档位线；
+// 子项区间与子项权重要改数据集契约，另开票。合并与夹紧照 TSP emotion_score.py 的 merge_config / _normalize_thresholds（2026-12-05 读）。
+
+/** 一格的自定义口径：维度权重（缺的维度用出厂值）与四条档位线。 */
+export type EmotionTuning = {
+  weights: Record<string, number>
+  thresholds: EmotionConfig['thresholds']
+}
+
+const THRESHOLD_KEYS = ['strong', 'warm', 'neutral', 'cold'] as const
+
+/** 出厂口径（TSP）的权重与档位线。 */
+export function factoryTuning(config: EmotionConfig = TSP_EMOTION_CONFIG): EmotionTuning {
+  return {
+    weights: Object.fromEntries(Object.entries(config.dimensions).map(([key, dimension]) => [key, dimension.weight])),
+    thresholds: { ...config.thresholds },
+  }
+}
+
+/**
+ * 档位线夹到 0–100 并保证降序（原 _normalize_thresholds）：用户把「强势」填得比「偏强」还低时按数值重排回填，
+ * 保留相对关系，映射才单调。
+ */
+export function normalizeThresholds(thresholds: EmotionConfig['thresholds']): EmotionConfig['thresholds'] {
+  const values = THRESHOLD_KEYS.map((key) => Math.max(0, Math.min(100, thresholds[key]))).sort((a, b) => b - a)
+  return { strong: values[0], warm: values[1], neutral: values[2], cold: values[3] }
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** 这一段口径能读懂：没给，或是只含认得的键、值都过检查的对象。 */
+const readable = (
+  section: unknown,
+  keys: readonly string[],
+  accepts: (value: number) => boolean,
+): section is Record<string, number> | undefined =>
+  section === undefined ||
+  (isObject(section) &&
+    Object.entries(section).every(
+      ([key, value]) => keys.includes(key) && finite(value as number) && accepts(value as number),
+    ))
+
+/**
+ * 存在格子参数里的口径文字（JSON）→ 完整口径（原 merge_config 的维度权重与档位部分）：空串是出厂口径，
+ * 没给的维度与档位线用出厂值，档位线夹到 0–100 并按降序重排。
+ * 读不懂的（坏 JSON、不认识的键、非数、负权重）返回 null：不能拿出厂口径顶替用户存的口径。
+ */
+export function parseTuning(text: string, config: EmotionConfig = TSP_EMOTION_CONFIG): EmotionTuning | null {
+  const base = factoryTuning(config)
+  if (text === '') return base
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!isObject(raw) || !Object.keys(raw).every((key) => key === 'weights' || key === 'thresholds')) return null
+  const { weights, thresholds } = raw
+  if (!readable(weights, Object.keys(base.weights), (value) => value >= 0)) return null
+  if (!readable(thresholds, THRESHOLD_KEYS, () => true)) return null
+  return {
+    weights: { ...base.weights, ...weights },
+    thresholds: normalizeThresholds({ ...base.thresholds, ...thresholds }),
+  }
+}
+
+/** 跟出厂口径一样吗（权重与档位线逐个比）。 */
+export function isFactoryTuning(tuning: EmotionTuning, config: EmotionConfig = TSP_EMOTION_CONFIG): boolean {
+  const base = factoryTuning(config)
+  return (
+    Object.keys(base.weights).every((key) => tuning.weights[key] === base.weights[key]) &&
+    THRESHOLD_KEYS.every((key) => tuning.thresholds[key] === base.thresholds[key])
+  )
+}
+
+export type TunedScore = { score: number | null; level: EmotionLevel | null; missing: string[] }
+
+/**
+ * 六个维度分 + 口径 → 总分与档位。任一维度缺数就不给总分（#2670 第 4 点，不拿中性 50 充数），
+ * 权重设为 0 也一样：权重只决定齐全的数据怎么加权。权重全为 0 时照原实现等权平均。
+ */
+export function tunedScore(
+  values: Readonly<Record<string, number | null | undefined>>,
+  tuning: EmotionTuning,
+): TunedScore {
+  const keys = Object.keys(tuning.weights)
+  const missing = keys.filter((key) => !finite(values[key]))
+  if (keys.length === 0 || missing.length > 0) return { score: null, level: null, missing }
+  const score = combinedScore(keys.map((key) => ({ value: values[key] as number, weight: tuning.weights[key] })))
+  return { score, level: levelOf(score, tuning.thresholds), missing }
 }

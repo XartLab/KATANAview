@@ -53,6 +53,10 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.bullPath': msg`历史牛股走势`,
   'cn.boardMembers': msg`板块成分`,
   'cn.sentimentHistory': msg`情绪走势`,
+  'cn.boardChanges': msg`板块异动时间线`,
+  'cn.regime': msg`市场环境`,
+  'cn.earnings': msg`赚钱效应`,
+  'cn.shortTerm': msg`短线情绪`,
   'cn.marketStats': msg`大盘指标`,
   'cn.marketTrend': msg`趋势强度`,
   'cn.dailyBars': msg`日 K（按日期区间）`,
@@ -78,6 +82,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.seals': msg`封板盘口`,
   'cn.minuteFeatures': msg`分钟读数`,
   'cn.minuteReplay': msg`分钟信号回放`,
+  'cn.regimeHistory': msg`市场环境走势`,
 }
 
 /** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */

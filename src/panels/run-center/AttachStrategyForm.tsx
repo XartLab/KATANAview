@@ -17,6 +17,16 @@ import {
 import { useContext, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import { money, percent } from '../kit/number-text'
+import { AshareLotWatch, type LotQuote } from './AshareLotWatch'
+import { LotNote, shortfallText } from './LotNote'
+import {
+  amountShortfall,
+  ashareDefaults,
+  ashareProperty,
+  buyCount,
+  CRYPTO_MONEY_PARAMS,
+  lotCost,
+} from './ashare-launch'
 import { Backtest, type BacktestState } from './Backtest'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
@@ -166,6 +176,10 @@ export function AttachStrategyForm({
     setPreview(null)
   }
   const listId = useId()
+  /** 人在这张表单里填过金额就不再代填。 */
+  const [typedMoney, setTypedMoney] = useState(false)
+  /** A 股默认金额按哪只填过；换品种重填。 */
+  const [moneyFor, setMoneyFor] = useState<string | null>(null)
   const tested = research
     ? `${money(research.backtest.result.drawdown)} ${quoteCurrencyOf(research.instrumentId) ?? ''} · ${percent(research.backtest.result.drawdownRate)}`
     : null
@@ -184,6 +198,29 @@ export function AttachStrategyForm({
     (!entry.instrumentParam || !!venue?.instruments.includes(typed))
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
   // 停掉的实例在删掉之前还占着它的品种，引擎只在点「启动」后才说；这里先指出是哪一个。
+  // A 股节点：单位是人民币，数量按一手；现价只认实时推来的。
+  const ashare = venue?.market === 'ashare'
+  const lotRef = ashare && venue.instruments.includes(typed) ? typed : null
+  const [watched, setWatched] = useState<LotQuote | null>(null)
+  const quoted = lotRef !== null && watched?.ref === lotRef ? watched : null
+  const lot = quoted?.lot ?? null
+  const price = quoted?.price ?? null
+  const cost = lot ? lotCost(lot, price) : null
+  const buysByAmount = ashare && !!entry && 'amount' in entry.paramsSchema.properties
+  const shortfall = buysByAmount && amountShortfall(draft.amount, cost)
+  const periods = ashare && entry?.id === 'dca' ? buyCount(draft.amount, draft.capital) : null
+  if (buysByAmount && !research && !typedMoney && lotRef !== moneyFor) {
+    const money = lot ? ashareDefaults(lot, price, entry.paramsSchema.properties) : null
+    // 换了品种、新的价还没到：先清掉上一只的金额
+    if (money || (draft.amount ?? '') !== '') {
+      setDraft((old) => ({
+        ...old,
+        amount: money?.amount ?? '',
+        ...('capital' in old ? { capital: money?.capital ?? '' } : {}),
+      }))
+      setMoneyFor(money ? lotRef : null)
+    }
+  }
   const holder = entry ? (stoppedHolder(instances, [typed, ...Object.values(draft)])?.id ?? null) : null
   const byBar = barCountParams(entry?.id, draft.bar)
   const fields = entry
@@ -245,7 +282,7 @@ export function AttachStrategyForm({
   const currentPreview = preview?.request === request ? shownPreview : null
   // 引擎给出预估才让点启动；没回来、超时、断线、引擎太旧都不行。参数还填错着（context 为空）时留着能点，点了把错写到字段下
   const estimated = previewAllowsStart(currentPreview)
-  const ready = complete && (context === null || estimated) && (differences.length === 0 || accepted)
+  const ready = complete && !shortfall && (context === null || estimated) && (differences.length === 0 || accepted)
 
   const askPreview = useEffectEvent(async (asked: string, sent: string, live: () => boolean) => {
     const result = await store.preview(JSON.parse(sent) as EnginePreviewInput)
@@ -317,7 +354,15 @@ export function AttachStrategyForm({
     setName(suggestInstanceName(id, start || null, names))
     setTypedName(false)
     const hasRisk = 'risk' in chosen.paramsSchema.properties
-    setDraft({ ...initialDraft(chosen.paramsSchema, {}), ...(hasRisk ? { risk: '' } : {}) })
+    const blank =
+      next.venues[0]?.market === 'ashare'
+        ? Object.fromEntries(
+            CRYPTO_MONEY_PARAMS.filter((key) => key in chosen.paramsSchema.properties).map((k) => [k, '']),
+          )
+        : {}
+    setDraft({ ...initialDraft(chosen.paramsSchema, {}), ...blank, ...(hasRisk ? { risk: '' } : {}) })
+    setTypedMoney(false)
+    setMoneyFor(null)
     setAutoRisk(hasRisk)
     setRisk(null)
     setErrors({})
@@ -390,6 +435,8 @@ export function AttachStrategyForm({
       setFilledFor(null)
       setAutoRisk(false)
       setRisk(null)
+      setTypedMoney(false)
+      setMoneyFor(null)
     }
   }, [open, store, research, exec])
 
@@ -502,6 +549,7 @@ export function AttachStrategyForm({
     const refused = refusedAiInput(key, next)
     if (!refused || refused.clear) setDraft((old) => ({ ...old, [key]: refused ? '' : next }))
     if (key === 'risk') setAutoRisk(false)
+    if (key === 'amount' || key === 'capital') setTypedMoney(true)
     clear(key)
     const message = refused?.message ?? (key === 'model_key_env' ? aiKeyNameError(next) : null)
     if (message) setErrors((old) => ({ ...old, [key]: message }))
@@ -509,7 +557,11 @@ export function AttachStrategyForm({
 
   const renderField = ([key, property]: (typeof fields)[number]) => {
     const window = byBar && (key === 'lookback' || key === 'vol_window')
-    const label = window ? (key === 'lookback' ? t`回看窗口（根）` : t`波动率窗口（根）`) : paramLabel(key, property)
+    const label = window
+      ? key === 'lookback'
+        ? t`回看窗口（根）`
+        : t`波动率窗口（根）`
+      : paramLabel(key, ashare ? ashareProperty(property) : property)
     const description = window ? undefined : property.description
     const value = draft[key]
     return (
@@ -568,6 +620,12 @@ export function AttachStrategyForm({
             }}
           />
         )}
+        {key === 'amount' && shortfall && lot && (
+          <p className="kc-run-field-error" role="alert">
+            {shortfallText(lot, price!, cost!)}
+          </p>
+        )}
+        {key === 'capital' && periods !== null && <p className="kc-run-field-help">{t`约买 ${periods} 期后停`}</p>}
         {fieldError(key)}
       </div>
     )
@@ -711,6 +769,8 @@ export function AttachStrategyForm({
                 {fieldError('name')}
               </label>
             </div>
+            {lotRef !== null && <AshareLotWatch symbol={lotRef} onChange={setWatched} />}
+            {lot && <LotNote lot={lot} price={price} cost={cost} filled={buysByAmount && moneyFor === lotRef} />}
             {entry && (
               <>
                 <p className="kc-run-strategy-summary">

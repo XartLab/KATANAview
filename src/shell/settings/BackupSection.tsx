@@ -111,7 +111,12 @@ export function BackupSection({ context }: { context: Context }) {
       const name = backupFileName(formatFileStamp(now, zone))
       download(name, made.zip)
       const total = made.counts.reduce((sum, item) => sum + item.count, 0)
-      setMessage({ text: t`已生成 ${name}，${plural(total, { other: '# 项' })}`, bad: false })
+      const done = t`已生成 ${name}，${plural(total, { other: '# 项' })}`
+      const skipped = made.skippedPages.join(t`、`)
+      setMessage({
+        text: skipped ? t`${done}。网址里有密钥、没写进备份的自建页面：${skipped}` : done,
+        bad: false,
+      })
       setPassphrase('')
       log.info('workspace', `生成备份：${name}，${made.counts.map((item) => `${item.id} ${item.count}`).join('，')}`)
     } catch (error) {
