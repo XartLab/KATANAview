@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Launching a strategy on A-shares now speaks in shares and yuan.** The launch window shows the minimum board lot and what it costs at the current price, labels money fields in CNY instead of USDT, prefills an amount that can actually buy a lot, and will not start a fixed-amount strategy whose amount cannot buy one. The default order quantity for an A-share is one lot instead of 1 share."
+time: 2026-12-28T12:00:00Z
