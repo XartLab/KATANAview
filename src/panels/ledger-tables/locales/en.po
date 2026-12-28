@@ -698,13 +698,17 @@ msgid "全仓"
 msgstr "Cross"
 
 #: src/panels/ledger-tables/position-risk.ts
-msgid "全仓：按整个账户的钱算"
-msgstr "Cross: uses the funds of the whole account"
+msgid "全仓：扣除逐仓保证金"
+msgstr "Cross margin excludes isolated margin"
 
 #. placeholder {0}: risk.peers
 #: src/panels/ledger-tables/position-risk.ts
-msgid "全仓：按整个账户的钱算，其他 {0} 个仓位价格不变时"
-msgstr "Cross: uses the funds of the whole account, if the prices of the other {0} positions stay the same"
+msgid "全仓：扣除逐仓保证金，其他 {0} 个仓位价格不变时"
+msgstr "Cross margin excludes isolated margin and assumes unchanged prices for the other {0} positions"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "全仓：按整个账户的钱算"
+msgstr "Cross: uses the funds of the whole account"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "全屏"
@@ -837,6 +841,14 @@ msgstr "Remove reminders of selected lots"
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "删除第{n}档"
 msgstr "Remove level {n}"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "到强平线，按 {raw} 强平；{fees}"
+msgstr "Reached the liquidation line, liquidated at {raw}; {fees}"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "到强平线时价格是 {raw}，已经穿仓，按破产价 {price} 成交，差额不算在账户上；{fees}"
+msgstr "Price was {raw} when the line was reached, past bankruptcy; filled at the bankruptcy price {price}, the difference is not charged to the account; {fees}"
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgctxt "持仓提醒"
@@ -1583,9 +1595,27 @@ msgstr "The engine does not report liquidation price or margin. Check them on th
 msgid "张（每张 {contractSize} {base}）"
 msgstr "contracts ({contractSize} {base} each)"
 
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/ledger-view.ts
+msgctxt "成交来历"
+msgid "强平"
+msgstr "Liquidation"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "强平买入"
+msgstr "Liq. buy"
+
 #: src/panels/ledger-tables/position-risk.ts
 msgid "强平价只用交易所给的数，这份仓位交易所没返回（离强平很远时常这样），不自己算"
 msgstr "The liquidation price comes from the exchange only. It sent none for this position, which is common when liquidation is far away."
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "强平卖出"
+msgstr "Liq. sell"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "强平费"
+msgstr "Liquidation fee"
 
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgid "待接受的成交"
@@ -1869,8 +1899,16 @@ msgid "按比例"
 msgstr "Percentage"
 
 #: src/panels/ledger-tables/position-risk.ts
+msgid "按现在的资金，价格涨 10 倍也够维持保证金"
+msgstr "With the current funds, maintenance margin is still covered after a tenfold price rise"
+
+#: src/panels/ledger-tables/position-risk.ts
 msgid "按现在的资金，价格跌到 0 也够维持保证金"
 msgstr "With the current funds, maintenance margin is covered even at a price of 0"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "按现在的资金，其他仓位价格不变时，价格涨 10 倍也够维持保证金"
+msgstr "With the current funds and other positions unchanged, maintenance margin is still covered after a tenfold price rise"
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "按现在的资金，其他仓位价格不变时，这个价格跌到 0 也够维持保证金"
@@ -2240,8 +2278,12 @@ msgid "模拟"
 msgstr "Simulated"
 
 #: src/panels/ledger-tables/position-risk.ts
-msgid "模拟盘到强平线不会自动平仓，只提示"
-msgstr "Paper trading only warns: it does not close the position at liquidation"
+msgid "模拟盘到强平线会自动强平，按标记价判断"
+msgstr "Paper positions are liquidated automatically at the liquidation line, judged by mark price"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "模拟盘到强平线会自动强平，这个品种没有标记价，按最新价判断"
+msgstr "Paper positions are liquidated automatically at the liquidation line; this instrument has no mark price, so the last price is used"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "模拟盘账户没连上，现在不能下单"
@@ -3116,6 +3158,10 @@ msgstr "Isolated"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "逐仓：只赔这份保证金"
 msgstr "Isolated: only this margin is at risk"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "逐仓限损前的参考价为 {raw}，按 {price} 入账；{fees}"
+msgstr "The reference price was {raw}. The isolated margin loss cap set the booked price to {price}. {fees}"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "逐笔成交"

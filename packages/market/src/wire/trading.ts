@@ -861,7 +861,8 @@ export type TradingState = {
     triggerPxTypes?: ('last' | 'mark' | 'index')[]
     /** false：挂单上不能后挂止盈止损（QMT）；不给是能。 */
     brackets?: false
-    state: 'ready'
+    state: 'ready' | 'stopped'
+    reason?: Message
   }[]
   /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */
   storage: { state: 'ok' | 'unreadable' | 'disabled'; reasons: Text[] }

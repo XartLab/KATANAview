@@ -371,6 +371,16 @@ describe('成交箭头', () => {
       ['buy', 100, '开多 2'],
       ['sell', 103, '平多 2'],
     ])
+    // 强平掉的写明，不写成自己平的
+    const forced = tradesOf(ledger).map((trade) =>
+      trade.side === 'sell'
+        ? { ...trade, pricing: { basis: 'liquidation' as const, raw: '103', slippageBps: '0' } }
+        : trade,
+    )
+    expect(planFillMarkers(forced, PERP, null, true, trips).map((marker) => marker.text)).toEqual([
+      '开多 2',
+      '强平多 2',
+    ])
     // 没有 Trip 时退回买、卖
     expect(planFillMarkers(tradesOf(ledger), PERP, null, true).map((marker) => marker.text)).toEqual(['买 2', '卖 2'])
     // 连线：已平的这一笔 100 → 103，赚了
