@@ -2,6 +2,7 @@
 // 依赖卫生守卫（`pnpm lint:harness`）：
 // 检查根 package.json、pnpm-workspace.yaml（catalog）与各 packages/*/package.json 中核心共享依赖的版本漂移，
 // 避免同一工具链或运行时库在工作区内出现多份版本；所有例外必须显式登记原因。
+// 同时检查 CI 工作流里写死的 Playwright 版本（容器镜像、npx playwright@x）与 npm 包一致。
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -66,6 +67,47 @@ function isAllowedException(scope, section, dep, spec) {
   return spec === rule
 }
 
+const PLAYWRIGHT_PIN = /(?:mcr\.microsoft\.com\/playwright:v|\bplaywright@|\bVersion )(\d+\.\d+\.\d+)/g
+
+/**
+ * 工作流里的 Playwright 版本必须等于 npm 包版本：镜像里只有它那一版的浏览器，
+ * 对不上时所有浏览器测试都报 `Executable doesn't exist`（#1708）。
+ * @param {string} expected 根 package.json 的 @playwright/test 版本
+ * @param {{ file: string, text: string }[]} workflows
+ */
+export function findPlaywrightPinDrift(expected, workflows) {
+  const errors = []
+  for (const { file, text } of workflows) {
+    text.split(/\r?\n/).forEach((line, index) => {
+      for (const [, version] of line.matchAll(PLAYWRIGHT_PIN)) {
+        if (version === expected) continue
+        errors.push(
+          `[playwright-pin] ${file}:${index + 1} 写的是 Playwright ${version}，npm 包是 ${expected}\n` +
+            `  [FIX] 把这一行改成 ${expected}；升级 Playwright 时，npm 包和所有工作流里的版本在同一个 PR 里改。`,
+        )
+      }
+    })
+  }
+  return errors
+}
+
+function readWorkflows(root) {
+  const dirs = ['.github/workflows']
+  for (const entry of readdirSync(join(root, 'packages'), { withFileTypes: true })) {
+    if (entry.isDirectory()) dirs.push(`packages/${entry.name}/.github/workflows`)
+  }
+  return dirs
+    .filter((dir) => existsSync(join(root, dir)))
+    .flatMap((dir) =>
+      readdirSync(join(root, dir))
+        .filter((name) => /\.ya?ml$/.test(name))
+        .map((name) => ({
+          file: `${dir}/${name}`,
+          text: readFileSync(join(root, dir, name), 'utf8'),
+        })),
+    )
+}
+
 /** 扫描根与所有工作区包的共享依赖版本，返回带修复提示的漂移列表。 */
 export function checkDependencyHygiene(root = REPO) {
   const catalog = readCatalog(root)
@@ -110,6 +152,10 @@ export function checkDependencyHygiene(root = REPO) {
       )
     }
   }
+
+  const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+  const playwright = normalizeVersion(rootPkg.devDependencies['@playwright/test'], '@playwright/test', catalog)
+  errors.push(...findPlaywrightPinDrift(playwright, readWorkflows(root)))
   return errors
 }
 
@@ -120,5 +166,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const err of errors) console.error(err + '\n')
     process.exit(1)
   }
-  console.log('依赖卫生检查通过（工作区核心共享依赖版本一致）')
+  console.log('依赖卫生检查通过（工作区核心共享依赖与 CI 的 Playwright 版本一致）')
 }

@@ -43,7 +43,7 @@ pnpm e2e           # browser tests
 ```
 
 Screenshot baselines are generated and compared inside the official Playwright image
-(`mcr.microsoft.com/playwright:v1.56.1-noble`), the same environment CI uses, because font rasterization differs between
+(`mcr.microsoft.com/playwright:v1.66.1-noble`), the same environment CI uses, because font rasterization differs between
 machines. Baselines are regenerated from KatanaConsole, where the source lives.
 
 The source of this package lives in [KatanaConsole](https://github.com/XartLab/KatanaConsole)

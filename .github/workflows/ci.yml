@@ -38,6 +38,7 @@ jobs:
       ui: ${{ steps.scopes.outputs.ui }}
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,6 +78,8 @@ jobs:
     name: Structure, docs, unit tests, types, build
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
+    # 每个 job 都限时：默认 6 小时，卡死一次就把 runner 占满。取最近成功运行里最长耗时的两倍以上（单测构建 13 分钟、分片 11 分钟）。
+    timeout-minutes: 30
     # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
     # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
@@ -150,6 +153,7 @@ jobs:
     needs: dco
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-docker' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
+    timeout-minutes: 30
     strategy:
       # 一片挂了其他片照跑完：一次看全所有失败，blob 报告才合得完整。
       fail-fast: false
@@ -161,7 +165,7 @@ jobs:
     # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
     # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
     container:
-      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -206,6 +210,7 @@ jobs:
     # 分片整体被跳过（PR 没改界面、草稿）时汇总也跳过，不把 skipped 当成失败。
     if: ${{ !cancelled() && needs.browser-shard.result != 'skipped' }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
       PLAYWRIGHT_HTML_OPEN: never
