@@ -332,6 +332,11 @@ msgstr "午间休市（11:30–13:00），13:00 以后再下今日收盘单"
 msgid "单位委托价值"
 msgstr "单位委托价值"
 
+#. placeholder {0}: unitName(unit)
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "单位已换成 {0}，请重新填数量"
+msgstr "单位已换成 {0}，请重新填数量"
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts

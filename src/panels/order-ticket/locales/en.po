@@ -332,6 +332,11 @@ msgstr "Lunch break (11:30–13:00): place today's-close orders after 13:00"
 msgid "单位委托价值"
 msgstr "Unit size"
 
+#. placeholder {0}: unitName(unit)
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "单位已换成 {0}，请重新填数量"
+msgstr "The unit is now {0}. Enter the quantity again."
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts

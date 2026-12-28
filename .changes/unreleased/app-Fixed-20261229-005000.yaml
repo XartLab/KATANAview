@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A quantity no longer changes meaning when its unit does.** Type 2 contracts on a perpetual, then switch the order ticket to a spot pair, and the 2 used to stay while the unit became coins: a hundred times the size on a 0.01 BTC contract. The quantity box now empties, says the unit changed, and buy and sell stay blocked until you type a new amount. If the unit still applies to the new symbol, the quantity is kept as before."
+time: 2026-12-29T00:50:00+08:00

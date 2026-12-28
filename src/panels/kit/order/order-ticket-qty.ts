@@ -40,6 +40,15 @@ export const unitFor = (saved: unknown, margin: boolean, faceKnown = true, risk 
   return isQtyUnit(saved) && units.includes(saved) ? saved : units[0]
 }
 
+/**
+ * 数量和单位分开存着，数字只在填它时的单位上有意义：单位在这个品种上被换掉了（张 → 币），数字当没填，`refill` 要人重新填。
+ * 读的时候判，不去改存着的设置：换品种、联动、撤销关闭、套模板都走这里，规格还没到时临时换的单位也不会把数冲掉。
+ */
+export const typedIn = (saved: string, savedUnit: unknown, unit: QtyUnit): { typed: string; refill: boolean } => {
+  const refill = saved.trim() !== '' && savedUnit !== unit
+  return { typed: refill ? '' : saved, refill }
+}
+
 /** 品种目录里一张合约折多少基础币（`contractSize`，决策记录 0044 的 2026-11-15 修订）；数据源没给就是 null，这时没有「张」可选。 */
 export const faceValueOf = (instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): string | null =>
   hasContractSize(instrument) ? String(contractSize(instrument)) : null

@@ -56,6 +56,7 @@ import {
   switchUnit,
   toContracts,
   UNIT_NAMES,
+  typedIn,
   unitFor,
   unitsOf,
   unitText,
@@ -192,8 +193,6 @@ export function OrderTicketForm({
   const code = instrumentCode(instrument)
   const currency = account.currency
   const type: OrderType = isOrderType(ctx.settings.type) ? ctx.settings.type : 'limit'
-  const typed = typeof ctx.settings.qty === 'string' ? ctx.settings.qty : ''
-  const fallbackQty = defaultQty(instrument, given?.minQty)
   const tick = spec?.tickSize ?? '0'
   const exitsOk = exitsAllowed(type)
   const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
@@ -204,6 +203,10 @@ export function OrderTicketForm({
   const faceValue = given?.faceValue ?? null
   const riskQty = ctx.settings.riskQty === true
   const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null, riskQty)
+  const savedQty = typeof ctx.settings.qty === 'string' ? ctx.settings.qty : ''
+  const { typed, refill } = typedIn(savedQty, ctx.settings.qtyUnit, unit)
+  // 要重新填时连默认数量也不顶上：空数量过不了下单校验（「填数量」），买卖点不动。
+  const fallbackQty = refill ? '' : defaultQty(instrument, given?.minQty)
   const closeUnit: QtyUnit = isMoneyUnit(unit) ? 'base' : unit
   const { setting, reload: reloadMargin } = useMarginSetting(host.execution, account.id, instrument, trading.connected)
   const qtyStep = parseDec(spec?.qtyStep ?? '0')?.gt(0) ? spec!.qtyStep : (appQtyStep(instrument) ?? '0')
@@ -309,6 +312,8 @@ export function OrderTicketForm({
   const clearError = () => dispatch({ type: 'setMessage', message: null })
   const setTyped = (value: string) => {
     clearError()
+    // 数字和它的单位一起存：以后单位变了才认得出来。
+    if (ctx.settings.qtyUnit !== unit) ctx.dispatch({ type: 'set', key: 'qtyUnit', value: unit })
     ctx.dispatch({ type: 'set', key: 'qty', value })
   }
   const changeUnit = (next: string) => {
@@ -351,15 +356,17 @@ export function OrderTicketForm({
   const shownUnit = closing ? closeUnit : unit
   const qtyHint = closing
     ? null
-    : typed.trim() === '' || unit === 'base' || (unit === 'contract' && contractIsRequestUnit)
-      ? null
-      : buy.coins && buy.quantity
-        ? t`实际下单 ${formatQty(buy.coins.toFixed(), qtyPlaces)} ${baseName}`
-        : unit === 'risk' && !exitsOn
-          ? t`开止盈止损、填止损才能按风险金额算数量`
-          : unit === 'risk'
-            ? t`按风险金额：开多、开空各按自己的止损算`
-            : t`换算不出数量：缺价格，或不足一个最小下单量`
+    : refill
+      ? t`单位已换成 ${unitName(unit)}，请重新填数量`
+      : typed.trim() === '' || unit === 'base' || (unit === 'contract' && contractIsRequestUnit)
+        ? null
+        : buy.coins && buy.quantity
+          ? t`实际下单 ${formatQty(buy.coins.toFixed(), qtyPlaces)} ${baseName}`
+          : unit === 'risk' && !exitsOn
+            ? t`开止盈止损、填止损才能按风险金额算数量`
+            : unit === 'risk'
+              ? t`按风险金额：开多、开空各按自己的止损算`
+              : t`换算不出数量：缺价格，或不足一个最小下单量`
 
   const setPrice = (key: keyof TicketPrices) => (value: string) => dispatch({ type: 'setPrice', key, value })
   const setType = (value: string) => ctx.dispatch({ type: 'set', key: 'type', value })

@@ -9,6 +9,7 @@ import {
   pctOfAvailable,
   switchUnit,
   toContracts,
+  typedIn,
   unitFor,
   unitsOf,
   type QtyBasis,
@@ -199,5 +200,29 @@ describe('按风险金额下单（止损决定数量，照 TradingView「SL enab
 
   it('OKX 用户的「100x 下 10 USDT 保证金」：保证金单位折约 1000 USDT 名义（向下取整到最小下单量）', () => {
     expect(fromContracts(orderContracts('10', 'margin', eth, '0.0001')!, 'notional', eth)?.toFixed(2)).toBe('999.91')
+  })
+})
+
+describe('数字是按哪个单位填的（#3460）', () => {
+  it('永续填 2 张，换到现货单位成了币：数量当没填，要重新填', () => {
+    const unit = unitFor('contract', false)
+    expect(unit).toBe('base')
+    expect(typedIn('2', 'contract', unit)).toEqual({ typed: '', refill: true })
+  })
+
+  it('单位在新品种上仍能用：数量留着', () => {
+    for (const id of ['base', 'notional'] as const)
+      expect(typedIn('2', id, unitFor(id, false))).toEqual({ typed: '2', refill: false })
+    expect(typedIn('2', 'contract', unitFor('contract', true))).toEqual({ typed: '2', refill: false })
+  })
+
+  it('不知道一张折多少币、关掉「止损决定数量」：也是单位被换，一样不留', () => {
+    expect(typedIn('2', 'contract', unitFor('contract', true, false))).toEqual({ typed: '', refill: true })
+    expect(typedIn('50', 'risk', unitFor('risk', true, true, false))).toEqual({ typed: '', refill: true })
+  })
+
+  it('没填过数量就不提示；存着认不出的单位，数量也不能信', () => {
+    expect(typedIn(' ', 'contract', 'base')).toEqual({ typed: ' ', refill: false })
+    expect(typedIn('2', 'junk', 'contract')).toEqual({ typed: '', refill: true })
   })
 })
