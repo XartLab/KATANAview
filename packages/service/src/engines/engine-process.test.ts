@@ -4,8 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { until } from '../dev/binance-test-support.ts'
+import { startFakeEngine } from '../dev/fake-engine.ts'
 import {
   createEngineConnections,
   createEngineSupervisor,
@@ -19,6 +20,7 @@ import {
   type ChildLike,
   type Timers,
 } from './engine-process.ts'
+import { createEngineBridge } from './nautilus-bridge.ts'
 
 class FakeChild extends EventEmitter implements ChildLike {
   readonly stderr = new EventEmitter()
@@ -654,7 +656,7 @@ describe('本机模拟撮合换端口（#3324）', () => {
     const children: FakeChild[] = []
     const engines = createEngineConnections({
       dataDir: katanaFolder(),
-      bridge: { baseUrl, moveTo: (url) => moves.push(url) },
+      bridge: { baseUrl, moveTo: (url) => moves.push(url), attached: () => false },
       supervisor: (options) =>
         createEngineSupervisor({
           ...options,
@@ -678,5 +680,46 @@ describe('本机模拟撮合换端口（#3324）', () => {
     expect(moves[1]).toBeNull()
     await engines.close()
     busy.close()
+  })
+
+  it.each([
+    ['桥已经连着那台引擎', true],
+    ['桥还没连上，但端口上握得上手', false],
+  ])('端口上是正在跑的引擎（%s）：不起、不挪桥，说明怎么办', async (_name, watching) => {
+    const running = await startFakeEngine()
+    const bridge = createEngineBridge({ url: running.url })
+    const moved = vi.spyOn(bridge, 'moveTo')
+    if (!watching) vi.spyOn(bridge, 'attached').mockReturnValue(false)
+    else await until(() => bridge.attached(), '桥没连上')
+    const children: FakeChild[] = []
+    const engines = createEngineConnections({
+      dataDir: katanaFolder(),
+      bridge,
+      supervisor: (options) =>
+        createEngineSupervisor({
+          ...options,
+          hasUv: () => true,
+          spawn: () => {
+            const child = new FakeChild(1)
+            children.push(child)
+            return child
+          },
+        }),
+    })
+    try {
+      await engines.admin.put('e1', { provider: 'engine', folder: katanaFolder(), matching: 'sandbox' })
+      engines.channel.connect('e1')
+      await until(() => (engines.admin.get('e1') as { link: string }).link === 'failed', '没报失败', 8000)
+      expect(engines.admin.get('e1')).toMatchObject({
+        reason: expect.stringContaining('端口已被正在运行的引擎占用'),
+      })
+      expect(children).toHaveLength(0)
+      expect(moved).not.toHaveBeenCalled()
+      engines.channel.disconnect('e1')
+    } finally {
+      await engines.close()
+      bridge.close()
+      await running.close()
+    }
   })
 })
