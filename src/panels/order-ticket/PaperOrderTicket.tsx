@@ -105,6 +105,7 @@ export function PaperOrderTicket({
   const available = margin ? paperMarginAvailable(account, snapshot) : spot ? spot.available : balance
   // A 股模拟盘：成交时机（#3044）。即时是 KatanaUI 的票据；次日开盘、今日收盘是集合竞价单（AuctionTicket）
   const [timing, setTiming] = useState<Timing>('now')
+  const [feesOpen, setFeesOpen] = useState(false)
   // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
   const now = useNow(5_000, clockNow)
   const phase = ashare?.phase(now) ?? null
@@ -319,7 +320,7 @@ export function PaperOrderTicket({
     : ''
   const triggers = execution.triggerTypesOf(account)
   return (
-    <div className="kc-ot kc-paper-ticket">
+    <div className="kc-ot kc-paper-ticket" data-fees-open={feesOpen || undefined}>
       <header className="kc-ot-top">
         <span className="kc-ot-symbol">{code}</span>
         {choices.length > 1 ? (
@@ -494,6 +495,9 @@ export function PaperOrderTicket({
           />
         )}
         {account.paper?.market === 'crypto' && <FeeTiers maker={maker} taker={taker} perp={!!margin} />}
+        <Button size="sm" variant="ghost" aria-expanded={feesOpen} onClick={() => setFeesOpen(!feesOpen)}>
+          {t`费用明细`}
+        </Button>
       </div>
       {pending && (
         <ConfirmOrder

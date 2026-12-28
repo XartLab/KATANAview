@@ -1241,6 +1241,10 @@ msgstr "账户"
 msgid "费率"
 msgstr "费率"
 
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "费用明细"
+msgstr "费用明细"
+
 #. placeholder {0}: formatQty(canClose.toFixed(), ctx.qtyPlaces)
 #: src/panels/order-ticket/ticket-leg.ts
 msgid "超过可减 {0}"

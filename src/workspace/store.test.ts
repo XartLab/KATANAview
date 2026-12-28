@@ -2558,31 +2558,33 @@ describe('首屏默认工作区（交易布局）', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  const tradingPanes = [['chart'], ['accounts'], ['orderBook', 'orderTicket', 'watchlist']]
+  const tradingPanes = [['chart'], ['accounts'], ['orderBook', 'trades', 'watchlist'], ['orderTicket']]
 
-  it('新用户第一次打开：主图下方账户，右栏为订单簿、下单、自选', () => {
+  it('新用户第一次打开：主图下方账户，右栏上盘口下下单', () => {
     const controller = fresh()
     expect(kindsOf(controller)).toEqual(tradingPanes)
     const { layout } = controller.activeWorkspace()
     expect(layout.panes[0].widgets[0].config.settings).toMatchObject({ timeframe: 'H1', background: '#0f0f0f' })
     expect(layout.panes[2].widgets[0].config.settings.ticker).toBe(false)
-    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
+    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()
     expect(controller.activeWorkspace().market).toBe('all')
   })
 
-  it('分割树的叶子与格子一一对上，盘口占满右栏', () => {
+  it('分割树的叶子与格子一一对上，右栏上下两格', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
     if (root.kind !== 'split' || root.axis !== 'row') throw new Error('根应是左右分割')
     const [left, right] = root.children
     if (left.kind !== 'split' || left.axis !== 'column') throw new Error('左侧应为上下分割')
-    expect([...left.children, right]).toEqual([
+    if (right.kind !== 'split' || right.axis !== 'column') throw new Error('右侧应为上下分割')
+    expect([...left.children, ...right.children]).toEqual([
       { kind: 'pane', instanceId: 'p1' },
       { kind: 'pane', instanceId: 'p2' },
       { kind: 'pane', instanceId: 'p3' },
+      { kind: 'pane', instanceId: 'p4' },
     ])
   })
 
@@ -2622,7 +2624,7 @@ describe('首屏默认工作区（交易布局）', () => {
     controller.closeWidgetTab(controller.activeWorkspace().id, 'p3', 0)
     const reloaded = createConsoleController(storage).activeWorkspace().layout
     expect(reloaded.panes.find((pane) => pane.id === 'p3')!.widgets.map((item) => item.kind)).toEqual([
-      'orderTicket',
+      'trades',
       'watchlist',
     ])
   })

@@ -501,14 +501,14 @@ export function createConsoleController(
       const result = applyTemplateAction(spec, emptyBook(), config, {
         type: 'template',
         op: 'preset',
-        name: 'OpenMarket',
+        name: 'KATANA',
       })
       if (typeof result !== 'string') config = result.config
     }
     const settings: Settings =
       item.kind === 'chart'
         ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
-        : { ticker: false }
+        : { ticker: false, flash: false }
     for (const [key, value] of Object.entries(settings)) {
       const next = setSetting(spec, config, key, value)
       if (typeof next !== 'string') config = next
