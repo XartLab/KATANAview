@@ -5,6 +5,7 @@ import type { PanelContext } from '../../kit/types'
 import { useReplayMode } from '../../kit/replay/replay-mode'
 import { drawingLayers } from '../drawings/chart-drawings'
 import type { ChartFeatureEnv } from '../feature-env'
+import { centeredOn } from '../timeframe/go-to-date'
 import { tradeDateOf } from '../intraday/intraday-days'
 import { isIntradayMode } from '../intraday/intraday-view'
 
@@ -49,7 +50,23 @@ export function stepPickedDay(ctx: PanelContext, chart: ChartApi | null | undefi
   const next = Math.min(bars.length - 1, Math.max(0, at + step))
   pick(ctx, bars, next)
   const range = chart.visibleLogicalRange()
-  if (range && (next < range.from + 0.5 || next > range.to - 0.5)) chart.scrollBars(step)
+  if (range && offscreen(next, range)) chart.scrollBars(step)
+  return true
+}
+
+const offscreen = (index: number, range: { from: number; to: number }) =>
+  index < range.from + 0.5 || index > range.to - 0.5
+
+/**
+ * 交易日换了（多半是别的面板换的，#2423 整页换日）：那根不在视野里就挪到正中，看得见的根数不变；看得见就不动。
+ * date 是 null（回到最近一个交易日）看最新那根。柱还没到返回 false（到了再办）；这天没有柱就不动。
+ */
+export function revealDay(chart: ChartApi, date: string | null): boolean {
+  const bars = chart.mainSeries().bars()
+  const range = chart.visibleLogicalRange()
+  if (bars.length === 0 || !range) return false
+  const at = date === null ? bars.length - 1 : indexOfDate(bars, date)
+  if (at >= 0 && offscreen(at, range)) chart.setVisibleLogicalRange(centeredOn(at, range))
   return true
 }
 
@@ -97,6 +114,16 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
     const at = date === null ? -1 : indexOfDate(chart.mainSeries().bars(), date)
     band.current?.set(at < 0 ? null : at)
   })
+  // 换过日子、还没把它挪进视野（柱没到）。办过一次就不再管，之后用户自己拖走不拽回来。
+  const shown = useRef<string | null>(null)
+  const pending = useRef(false)
+  const follow = useEffectEvent((chart: ChartApi) => {
+    if (date !== shown.current) {
+      shown.current = date
+      pending.current = true
+    }
+    if (pending.current && revealDay(chart, date)) pending.current = false
+  })
 
   useEffect(() => {
     if (!api || !on) return
@@ -111,6 +138,7 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
       if (event.count === count) return
       count = event.count
       mark(api)
+      follow(api)
     })
     return () => {
       stopClick()
@@ -121,6 +149,8 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
   }, [api, on])
 
   useEffect(() => {
-    if (api && on) mark(api)
+    if (!api || !on) return
+    mark(api)
+    follow(api)
   }, [api, on, date])
 }

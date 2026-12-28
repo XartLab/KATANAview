@@ -7,7 +7,7 @@ import type { ChartPrimitive, PrimitiveHost, PrimitiveScope } from './primitive'
 // 照 TradingView 在图上标事件的做法（同 series-markers.ts：命中给 id、说明画在 top 层）；已有的序列标记只有形状加短字、时间轴标记只有圆点
 // 加不能点的说明牌，做不到「旗上写名字、展开后逐条点」，所以另起一个，写法照它们。
 // 同一根几条叠成一面（写第一条加「+N」，悬停展开全部、逐条可点）；相邻的旗按画出来的实际宽度避让，换一道；道用完了叠进左边最近的旗。
-// 不丢事件、不静默截断：展开的列表一条不少，各写自己的时刻。
+// 不丢事件、不静默截断：展开的列表一条不少，各写自己的时刻；窗格装不下就分页，翻页行点一下换下一页（宿主把单击交给 click）。
 // 颜色是调用方给的 CSS 颜色字符串（画布读不了 CSS 变量）。
 
 export type EventFlagItem = {
@@ -26,6 +26,14 @@ export type EventFlagItem = {
 
 export const EVENT_FLAG_PREFIX = 'mark:flag:'
 export const EVENT_FLAG_ROW_PREFIX = 'mark:flag-row:'
+const PAGE_PREFIX = 'mark:flag-page:'
+/** 列表里的空白处：指着它列表不收，点了什么都不做。 */
+const LIST_PREFIX = 'mark:flag-list:'
+/** 这个命中属于哪面旗（旗里任一条的 id）。 */
+const flagOf = (hit: string | null): string | null => {
+  const other = [PAGE_PREFIX, LIST_PREFIX].find((prefix) => hit?.startsWith(prefix))
+  return other ? hit!.slice(other.length) : eventFlagTarget(hit)
+}
 /** 点到的是哪一条：旗头是这面旗的第一条，列表行是那一行；别的命中是 null。 */
 export function eventFlagTarget(hit: string | null): string | null {
   if (hit?.startsWith(EVENT_FLAG_ROW_PREFIX)) return hit.slice(EVENT_FLAG_ROW_PREFIX.length)
@@ -81,6 +89,9 @@ export function eventFlagsPrimitive() {
   let placed: Placed[] = []
   let rows: { id: string; box: Box }[] = []
   let listBox: Box | null = null
+  let pager: { id: string; box: Box } | null = null
+  let page = 0
+  let pages = 1
   let hovered: string | null = null
   let host: PrimitiveHost | null = null
 
@@ -168,38 +179,56 @@ export function eventFlagsPrimitive() {
   }
 
   const openFlag = () => {
-    const id = eventFlagTarget(hovered)
+    const id = flagOf(hovered)
     return id === null ? undefined : placed.find((flag) => flag.items.some((item) => item.id === id))
+  }
+
+  function closeList() {
+    rows = []
+    listBox = null
+    pager = null
   }
 
   function paintList(scope: PrimitiveScope) {
     const { ctx, dpr, options } = scope
-    rows = []
-    listBox = null
+    closeList()
     const flag = openFlag()
     if (!flag) return
     ctx.save()
     ctx.font = scaleFont(options.font, dpr)
-    // 窗格装不下就分列，一条不截掉。
-    const top = flag.box.bottom
-    const perColumn = Math.max(1, Math.floor((scope.height - top) / LANE))
-    const columns = Math.ceil(flag.items.length / perColumn)
-    const column = Math.max(
+    // 整张列表都在窗格里（窗格外的既画不出也点不到）：按高分行、按宽分列，还装不下就分页，一条不丢。
+    const top = Math.max(0, Math.min(flag.box.bottom, scope.height - 2 * LANE))
+    const fitRows = Math.max(1, Math.floor((scope.height - top) / LANE))
+    const widest = Math.max(
       flag.width,
       ...flag.items.map((item) => ctx.measureText(rowText(item)).width / dpr + PAD * 2),
     )
-    const width = column * columns
+    const column = Math.min(widest, scope.width)
+    const fitColumns = Math.max(1, Math.floor(scope.width / column))
+    const paged = flag.items.length > fitRows * fitColumns
+    const perColumn = paged ? Math.max(1, fitRows - 1) : fitRows
+    const capacity = perColumn * fitColumns
+    pages = Math.ceil(flag.items.length / capacity)
+    page %= pages
+    const shown = flag.items.slice(page * capacity, (page + 1) * capacity)
+    // 各页同宽同高：翻页时翻页行不挪地方，指针停着就能接着点。
+    const width = column * Math.min(fitColumns, Math.ceil(flag.items.length / perColumn))
     const left = Math.max(0, Math.min(flag.box.left, scope.width - width))
-    const height = Math.min(flag.items.length, perColumn) * LANE
+    const height = (paged ? perColumn + 1 : Math.min(flag.items.length, perColumn)) * LANE
     listBox = { left, top, right: left + width, bottom: top + height }
     panel(scope, listBox, flag.items[0].color)
-    flag.items.forEach((item, i) => {
+    shown.forEach((item, i) => {
       const x = left + Math.floor(i / perColumn) * column
       const y = top + (i % perColumn) * LANE
       const box = { left: x, top: y, right: x + column, bottom: y + LANE }
       rows.push({ id: item.id, box })
       write(scope, rowText(item), box, item.color)
     })
+    if (paged) {
+      const box = { left, top: top + perColumn * LANE, right: left + width, bottom: top + height }
+      pager = { id: flag.items[0].id, box }
+      write(scope, `▸ ${page + 1}/${pages}`, box, options.colors.text)
+    }
     ctx.restore()
   }
 
@@ -214,13 +243,13 @@ export function eventFlagsPrimitive() {
       return null
     },
     hoverChanged(id) {
-      const next = eventFlagTarget(id) === null ? null : id
+      const next = flagOf(id) === null ? null : id
       if (next === hovered) return
+      // 换了一面旗从第一页看起。
+      const before = openFlag()
       hovered = next
-      if (next === null) {
-        rows = []
-        listBox = null
-      }
+      if (openFlag() !== before) page = 0
+      if (next === null) closeList()
       host?.requestUpdate()
     },
     attached(next) {
@@ -236,13 +265,23 @@ export function eventFlagsPrimitive() {
     draw: paintList,
     hitTest(x, y) {
       const row = rows.find((one) => inside(one.box, x, y))
-      return row ? { id: `${EVENT_FLAG_ROW_PREFIX}${row.id}`, cursor: 'pointer' } : null
+      if (row) return { id: `${EVENT_FLAG_ROW_PREFIX}${row.id}`, cursor: 'pointer' }
+      if (pager && inside(pager.box, x, y)) return { id: `${PAGE_PREFIX}${pager.id}`, cursor: 'pointer' }
+      const open = listBox && inside(listBox, x, y) ? openFlag() : undefined
+      return open ? { id: `${LIST_PREFIX}${open.items[0].id}` } : null
     },
     crosshairGaps: () => (listBox ? [listBox] : []),
   }
   return {
     primitive,
     tip,
+    /** 单击交给这里：点的是翻页行就换下一页并返回 true。 */
+    click(hit: string | null): boolean {
+      if (!hit?.startsWith(PAGE_PREFIX)) return false
+      page = (page + 1) % pages
+      host?.requestUpdate()
+      return true
+    },
     /** 整份替换。 */
     set(next: readonly EventFlagItem[]) {
       const sorted = next.filter((item) => Number.isFinite(item.time)).sort((a, b) => a.time - b.time)
@@ -250,8 +289,8 @@ export function eventFlagsPrimitive() {
       if (JSON.stringify(sorted) === JSON.stringify(items)) return
       items = sorted
       hovered = null
-      rows = []
-      listBox = null
+      page = 0
+      closeList()
       host?.requestUpdate()
     },
   }

@@ -111,6 +111,7 @@ export function aggregateBoardChanges(
 /* oxlint-disable katana-i18n/no-cjk-literal -- 来源里的原因，给人看，不进界面的翻译 */
 const lostText = (lost: readonly string[]) => `${lost.length} 个板块没取到成分，不参与聚合：${lost.join('、')}`
 const allLostText = (count: number, reason: string) => `${count} 个板块的成分全都没取到，没法聚合板块异动：${reason}`
+const NO_RANKS = '这台服务没有板块分钟榜，只按此刻涨跌幅榜上的板块聚合，早先上过榜又掉出去的板块不在里面'
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
 /** 这张表缺的东西当天还能补上（板块成分请求失败）时返回原因；分钟没记到、异动翻页不全这类补不回来的是 null。 */
@@ -165,7 +166,8 @@ export function createBoardChanges(options: BoardChangesOptions) {
         code: 'error',
         text: allLostText(lost.length, reasons[0] ?? ''),
       })
-    const short = options.ranks && recorded ? shortRanksNote(date, now(), recorded.minutes) : null
+    // 没有分钟榜存取就只剩此刻的榜：同样写进来源，不悄悄缩小范围。
+    const short = recorded ? shortRanksNote(date, now(), recorded.minutes) : NO_RANKS
     const incompleteParts = [changes.source.incomplete, lost.length > 0 ? lostText(lost) : null, short].filter(
       (part): part is string => !!part,
     )

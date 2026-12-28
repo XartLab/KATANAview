@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../../kit/config'
 import type { PanelAction, PanelContext } from '../../kit/types'
 import { chartSpec } from '../spec'
-import { picksTradeDay, stepPickedDay } from './use-trade-day-pick'
+import { picksTradeDay, revealDay, stepPickedDay } from './use-trade-day-pick'
 
 // 日线图上选交易日（K16）：哪些图能选、←/→ 怎么挪、挪到最新那根清空（回到最近一个交易日）、挪出视野滚图。
 
@@ -73,5 +73,34 @@ describe('←/→ 挪选中的交易日', () => {
     const { chart, scrolled } = fakeChart({ from: 0.6, to: 4.5 })
     stepPickedDay(ctx, chart, -1)
     expect(scrolled).toEqual([-1])
+  })
+})
+
+describe('别处换了交易日', () => {
+  const chartAt = (visible: { from: number; to: number } | null, list: Bar[] = bars) => {
+    const ranges: { from: number; to: number }[] = []
+    const chart = {
+      mainSeries: () => ({ bars: () => list }),
+      visibleLogicalRange: () => visible,
+      setVisibleLogicalRange: (range: { from: number; to: number }) => void ranges.push(range),
+    } as unknown as ChartApi
+    return { chart, ranges }
+  }
+
+  it('那根在视口外：挪到正中，看得见的根数不变；清空（回到最近一天）挪到最新那根', () => {
+    const left = chartAt({ from: 2.5, to: 4.5 })
+    expect(revealDay(left.chart, '2026-11-30')).toBe(true)
+    expect(left.ranges).toEqual([{ from: -1, to: 1 }])
+    const latest = chartAt({ from: -0.5, to: 1.5 })
+    revealDay(latest.chart, null)
+    expect(latest.ranges).toEqual([{ from: 3, to: 5 }])
+  })
+
+  it('已经看得见、这天没有柱：不动；柱还没到时说还没办', () => {
+    const seen = chartAt({ from: -0.5, to: 4.5 })
+    expect(revealDay(seen.chart, '2026-12-02')).toBe(true)
+    expect(revealDay(seen.chart, '2020-01-02')).toBe(true)
+    expect(seen.ranges).toEqual([])
+    expect(revealDay(chartAt(null, []).chart, '2026-12-02')).toBe(false)
   })
 })

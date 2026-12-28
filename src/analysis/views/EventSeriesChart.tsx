@@ -89,7 +89,9 @@ export function EventSeriesChart({
     const flags = eventFlagsPrimitive()
     api.attachPrimitive(flags.primitive)
     api.attachPrimitive(flags.tip)
-    api.subscribeClick((event) => pickEvent(latest.current.events, event.hovered))
+    api.subscribeClick((event) => {
+      if (!flags.click(event.hovered)) pickEvent(latest.current.events, event.hovered)
+    })
     chart.current = { api, flags }
     return () => {
       chart.current = null

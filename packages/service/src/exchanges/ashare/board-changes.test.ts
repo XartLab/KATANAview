@@ -166,7 +166,7 @@ describe('取一次', () => {
     expect(result.rows).toHaveLength(2)
     expect(result.rows[0]).toMatchObject({ boardCode: last, stocks: 3, direction: 'down' })
     expect(result.rows[1]).toMatchObject({ boardCode: 'b0', stocks: 3, direction: 'up' })
-    expect(result.source.incomplete).toBe('1 个板块没取到成分，不参与聚合：板块1')
+    expect(result.source.incomplete).toContain('1 个板块没取到成分，不参与聚合：板块1')
     expect(result.asOf).toBe(at('15:00:00'))
   })
 })
@@ -239,7 +239,10 @@ describe('板块涨跌榜从板块盘中快照现排与完整回看（#2430 审�
       boards: async () => boardList('b3'),
       members: async (code) => (code === 'b17' ? membersTable(['p', 'q', 'r']) : membersTable(['none'])),
     })
-    expect((await closingOnly.query()).rows).toEqual([])
+    const closed = await closingOnly.query()
+    expect(closed.rows).toEqual([])
+    // 没有分钟榜存取时范围只剩此刻的榜：来源里写明，不悄悄缩小（#2430 审查）。
+    expect(closed.source.incomplete).toContain('没有板块分钟榜')
     // 记到的分钟少于一整天：来源里写记了几分钟，不悄悄少。
     expect(result.source.incomplete).toBe(
       `涨跌榜只记到 2 分钟（共 ${RANK_MINUTES} 分钟；服务没开着或那一分钟没存上板块盘中快照），没记到的分钟里才进榜的板块没参与聚合`,
@@ -336,6 +339,6 @@ describe('成分请求全部失败（#2430 审查）', () => {
       }),
     )
     const result = await source.query()
-    expect(result.source.incomplete).toBe('1 个板块没取到成分，不参与聚合：板块1')
+    expect(result.source.incomplete).toContain('1 个板块没取到成分，不参与聚合：板块1')
   })
 })

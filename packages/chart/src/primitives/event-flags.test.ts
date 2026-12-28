@@ -116,4 +116,41 @@ describe('事件旗可画层（#2423）', () => {
     expect(flags.primitive.hitTest!(380, 8)).not.toBeNull()
     expect(flags.primitive.autoscaleMargins!(bars, 0, 39)).toEqual({ above: 56, below: 0 })
   })
+
+  it('二十条超出窗格宽高（300×180）：翻页，每一条都能在窗格里点到', () => {
+    const flags = eventFlagsPrimitive()
+    flags.set(
+      Array.from({ length: 20 }, (_, i) => ({
+        ...item(String(i), 5, `模拟概念板块${i} +7.8%`),
+        at: '09:35',
+        detail: '龙头 模拟股份',
+      })),
+    )
+    const draw = () => {
+      flags.primitive.draw!(scope(300, 180).value)
+      flags.tip.draw!(scope(300, 180).value)
+    }
+    draw()
+    flags.primitive.hoverChanged!(flags.primitive.hitTest!(52, 8)!.id)
+    draw()
+    const reached = new Set<string>()
+    for (let turn = 0; turn < 20; turn++) {
+      let pager: { id: string; x: number; y: number } | null = null
+      for (let y = 0; y < 180; y += 3)
+        for (let x = 0; x < 300; x += 3) {
+          const hit = flags.tip.hitTest!(x, y)
+          if (!hit) continue
+          const target = eventFlagTarget(hit.id)
+          if (target !== null) reached.add(target)
+          else if (hit.id.startsWith('mark:flag-page:')) pager = { id: hit.id, x, y }
+        }
+      if (!pager || reached.size === 20) break
+      // 指针停在翻页行上点一下：列表不收，换下一页。
+      flags.primitive.hoverChanged!(pager.id)
+      expect(flags.click(pager.id)).toBe(true)
+      draw()
+    }
+    expect(reached.size).toBe(20)
+    expect(flags.click('mark:flag-row:3')).toBe(false)
+  })
 })
