@@ -371,6 +371,8 @@ describe('数据集', () => {
       'cn.emotionStocks',
       'cn.bullHistory',
       'cn.bullPath',
+      'cn.formulaHits',
+      'cn.formulaCounts',
       'cn.abnormalEdge',
       'cn.boardMembers',
       'cn.sentimentHistory',

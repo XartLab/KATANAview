@@ -71,7 +71,7 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
 ]
 
 // 日线存档与情绪走势这几张（#2167、#2703）、竞价基准（#2762）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
-// 它们的取数与报错在 history.test.ts、bull-history.test.ts 测。
+// 它们的取数与报错在 history.test.ts、bull-history.test.ts 测。选股公式的两张（#2733）同样由日线存档算。
 const ARCHIVE_BASED = [
   'cn.periodRank',
   'cn.rps',
@@ -87,6 +87,8 @@ const ARCHIVE_BASED = [
   'cn.marketTrend',
   'cn.bullHistory',
   'cn.bullPath',
+  'cn.formulaHits',
+  'cn.formulaCounts',
   'cn.auctionBase',
   'cn.auctionQueue',
   'cn.nearLimit',

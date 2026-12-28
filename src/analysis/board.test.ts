@@ -632,7 +632,7 @@ describe('还没接数据源的块不占格子（#2271 第 1 条）', () => {
   it('「选股分析」：历史牛股接上了（#2990），回到右上那一格、跟百日新高叠成页签；「情绪恐贪」恐贪指数占左列、右边上下是涨跌结构与情绪走势', () => {
     const screen = BUILT_IN_BOARDS.find((item) => item.id === 'cn-screen')!.board
     expect(screen.tiles.map((item) => item.tools)).toEqual([
-      ['cn-rps'],
+      ['cn-rps', 'cn-formula-screen'],
       ['cn-bull-history', 'cn-new-high'],
       ['cn-quotes', 'cn-gainers', 'cn-amount'],
     ])

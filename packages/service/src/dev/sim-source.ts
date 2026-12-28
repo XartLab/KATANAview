@@ -63,6 +63,7 @@ import {
 import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
 import { isSimCnNearLimit, querySimCnNearLimit, simCnNearLimitSpecs } from '@katanaview/market/sim'
 import { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs } from '@katanaview/market/sim'
+import { isSimCnFormula, querySimCnFormula, simCnFormulaSpecs } from '@katanaview/market/sim'
 import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@katanaview/market/sim'
 import { isSimCnMarketStats, querySimCnMarketStats, simCnMarketStatsSpecs } from '@katanaview/market/sim'
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
@@ -163,6 +164,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnBoardIntradaySpecs(),
       ...simCnNearLimitSpecs(),
       ...simCnAdjustFactorSpecs(),
+      ...simCnFormulaSpecs(),
       ...simCnFinancialsSpecs(),
       ...simCnTurnoverSpecs(),
       ...simCnSealsSpecs(),
@@ -289,6 +291,8 @@ export function simAdapter({
         // 临近涨停（cn-near-limit.ts）：几条写死的路。
         if (isSimCnNearLimit(dataset)) return querySimCnNearLimit(clock, params)
         if (isSimCnAdjustFactors(dataset)) return querySimCnAdjustFactors(clock, params)
+        // 选股公式库（cn-formulas.ts）：模拟日线跑同一份公式。
+        if (isSimCnFormula(dataset)) return querySimCnFormula(clock, dataset, params)
         // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。
         if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
         // 大盘指标与趋势强度（market 的 sim/cn-market-stats.ts）：读数用真实源同一个纯函数算。
