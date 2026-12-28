@@ -25,6 +25,8 @@ import { DateTimeInput } from '../../ui/DateTimeInput'
 import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
+import { alertMirror } from '../../connections/service/alerts-mirror'
+import { announceConnected } from '../connections/connected-notice'
 import { previewSounds } from '../../panels/kit/alerts/alert-sound'
 import { alertChoice, eventSound } from '../../panels/kit/alerts/sound-events'
 import { soundOptions } from '../settings/sound-options'
@@ -132,8 +134,13 @@ export function AlertDialog({
       ? controller.alertAction({ type: 'edit', id: editingId, patch: fields })
       : controller.alertAction({ type: 'create', symbol, ...fields }))
     setSaving(false)
-    if (result.ok) onClose()
-    else setMessage(result.message)
+    if (!result.ok) return setMessage(result.message)
+    // 旧版本机服务不认提醒上的声音字段，存下来的没有它：照实说一句。
+    const id = editingId ?? result.id
+    const saved = alertMirror.get().book.alerts.find((alert) => alert.id === id)
+    if (draft.sound !== 'follow' && saved && saved.sound !== draft.sound)
+      announceConnected(t`本机服务版本旧，这条提醒选的声音没存下来，触发时按设置里的响`, 'warning')
+    onClose()
   }
   // 输入法上屏的那一下回车不算提交。
   const onNoteKey = (event: KeyboardEvent<HTMLInputElement>) => {

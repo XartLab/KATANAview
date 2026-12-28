@@ -4,7 +4,8 @@ import { rawPrint } from '@katanaview/execution/testing'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { PERP, START, tradingEnv, type TradingEnv } from '../../execution/test-env'
 import type { SoundEventId } from '../../panels/kit/alerts/sound-events'
-import { followOrderSounds } from './order-sounds'
+import { decodeSoundEvents, DEFAULT_SOUND_EVENTS, setSoundEvents } from '../../panels/kit/alerts/sound-events'
+import { followOrderSounds, followRefusedSounds, REFUSAL_GRACE_MS } from './order-sounds'
 
 // 订单提示音走真的网关、真的台账镜像和执行客户端；断言调用了哪个事件，不靠耳朵。
 
@@ -161,6 +162,22 @@ describe('订单提示音：模拟盘', () => {
     return { step, print, limit, now: () => now }
   }
 
+  it('被风控挡回、没进台账的单：在发起的窗口响「拒单」；下成了的不响', async () => {
+    const { step, print, limit } = await paper()
+    const played: SoundEventId[] = []
+    stops.push(followRefusedSounds({ ledger: env.ledger, execution: env.client }, { play: (e) => void played.push(e) }))
+    await print(100)
+    await step(() => limit('90'))
+    let result: unknown
+    await step(async () => {
+      result = await limit('100000000')
+    })
+    await new Promise((resolve) => setTimeout(resolve, REFUSAL_GRACE_MS * 2))
+    expect(result).toMatchObject({ ok: false })
+    expect((env.ledger.queryAll({ kind: 'orders' }) as Order[]).some((item) => item.state === 'rejected')).toBe(false)
+    expect(played).toEqual(['orderRejected'])
+  })
+
   it('下单、成交、撤单各响一次', async () => {
     const { step, print, limit, now } = await paper()
     const played = listen({ now })
@@ -182,5 +199,99 @@ describe('订单提示音：模拟盘', () => {
     await print(100)
     await step(() => limit('90'))
     expect(played).toEqual([])
+  })
+})
+
+/** 手摆的台账与执行客户端：网关造不出来的几种情形用它。 */
+function fake() {
+  let orders: Partial<Order>[] = []
+  const listeners = new Set<() => void>()
+  const sent = new Set<(item: { account: string; instrument: string; result: Promise<unknown> }) => void>()
+  const state = { version: 0 }
+  const controller = {
+    ledger: {
+      ready: Promise.resolve(),
+      store: {
+        state,
+        subscribe: (listener: () => void) => {
+          listeners.add(listener)
+          return { unsubscribe: () => void listeners.delete(listener) }
+        },
+      },
+      queryAll: ({ kind }: { kind: string }) => (kind === 'orders' ? orders : []),
+      isMirroredAccount: () => false,
+    },
+    execution: {
+      store: { state: { ledgerSynced: true }, subscribe: () => ({ unsubscribe() {} }) },
+      onOrderSent: (listener: (item: never) => void) => {
+        sent.add(listener as never)
+        return () => void sent.delete(listener as never)
+      },
+    },
+  } as unknown as Parameters<typeof followOrderSounds>[0]
+  const put = (...next: Partial<Order>[]) => {
+    for (const order of next) {
+      const full = { accountId: 'a', instrument: PERP, origin: 'adapter:qmt', type: 'limit', filledQty: '0', ...order }
+      orders = [...orders.filter((item) => item.id !== full.id), full as Order]
+    }
+    state.version += 1
+    for (const listener of listeners) listener()
+  }
+  const send = (result: unknown) => {
+    for (const listener of sent) listener({ account: 'a', instrument: PERP, result: Promise.resolve(result) })
+  }
+  return { controller, put, send }
+}
+
+describe('订单提示音：开关、迟到的旧单、挡回的单', () => {
+  const NOW = 10_000_000
+  afterEach(() => setSoundEvents(DEFAULT_SOUND_EVENTS))
+
+  async function follow() {
+    const env = fake()
+    const played: SoundEventId[] = []
+    const play = (event: SoundEventId) => void played.push(event)
+    stops.push(followOrderSounds(env.controller, { play, now: () => NOW, windowMs: WINDOW }))
+    stops.push(followRefusedSounds(env.controller, { play, graceMs: WINDOW }))
+    await quiet()
+    return { ...env, played }
+  }
+
+  it('关掉的事件不吞掉同一批里开着的', async () => {
+    setSoundEvents(decodeSoundEvents({ orderRejected: { on: false }, orderFilled: { on: false } }))
+    const { put, played } = await follow()
+    put({ id: '1', state: 'rejected', createdAt: NOW }, { id: '2', state: 'filled', type: 'stop', createdAt: NOW })
+    await quiet()
+    expect(played.splice(0)).toEqual(['orderStopFilled'])
+    put({ id: '3', state: 'filled', createdAt: NOW }, { id: '4', state: 'working', createdAt: NOW })
+    await quiet()
+    expect(played).toEqual(['orderPlaced'])
+  })
+
+  it('没见过的单只看下单时间：QMT 给早先结束的单盖当前时间，也不响', async () => {
+    const { put, played } = await follow()
+    const early = NOW - 3600_000
+    put(
+      { id: '1', state: 'filled', createdAt: early, endedAt: NOW },
+      { id: '2', state: 'canceled', createdAt: early, endedAt: NOW },
+      { id: '3', state: 'rejected', createdAt: early, endedAt: NOW },
+    )
+    await quiet()
+    expect(played).toEqual([])
+  })
+
+  it('挡回的响一次；结果未知、下成了的不响；台账里记了「拒单」的只响台账那一声', async () => {
+    const { put, send, played } = await follow()
+    send({ ok: true, id: 'x' })
+    send({ ok: false, code: 'unknown', message: '' })
+    await quiet()
+    expect(played).toEqual([])
+    send({ ok: false, code: 'risk', message: '' })
+    await quiet()
+    expect(played.splice(0)).toEqual(['orderRejected'])
+    send({ ok: false, code: 'venue', message: '' })
+    put({ id: '1', state: 'rejected', createdAt: NOW })
+    await quiet()
+    expect(played).toEqual(['orderRejected'])
   })
 })

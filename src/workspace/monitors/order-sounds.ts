@@ -4,8 +4,9 @@
 // 只读：盯台账里委托的状态（交易所、模拟、回放的单都由网关写进台账），不经过下单、改单、撤单的任何代码。
 // 只有页面开着以后才发生的变化响：台账读好时、镜像重新同步好时已经有的单只记下；之后才见到、但时间早于开始盯的单（补历史）也不响。
 // 几个标签页只响一处：main.tsx 在选出来的那个标签页里启动它（同价格提醒）。
-import type { Account, Order } from '@katanaview/ledger'
-import { playEvent, type SoundEventId } from '../../panels/kit/alerts/sound-events'
+// 下单前就被挡回的单进不了台账，另听执行客户端的回答（followRefusedSounds），在发起下单的那个窗口响。
+import { isAdapter, type Account, type Order } from '@katanaview/ledger'
+import { eventOn, playEvent, type SoundEventId } from '../../panels/kit/alerts/sound-events'
 import type { ConsoleController } from '../store'
 
 /**
@@ -15,6 +16,11 @@ import type { ConsoleController } from '../store'
 export const ORDER_COALESCE_MS = 150
 /** 新见到的单，时间比开始盯早出这么多的算补进来的历史（场所的时钟可能比本机慢一点）。起始值：待定。 */
 const CLOCK_SLACK_MS = 60_000
+/**
+ * 被拒的回答到了以后，等这么久看台账里有没有跟着记一笔「拒单」：有就由台账那一处响，免得两声。
+ * 起始值：待定（本机服务的台账推送和回答走同一条链路）。
+ */
+export const REFUSAL_GRACE_MS = 500
 
 /** 从要紧到不要紧。 */
 const PRIORITY: readonly SoundEventId[] = [
@@ -51,8 +57,6 @@ function changeOf(before: Snapshot | undefined, order: Order): SoundEventId | nu
   return live && before.terms !== now.terms ? 'orderModified' : null
 }
 
-const timeOf = (order: Order) => Math.max(order.createdAt, order.endedAt ?? 0, order.events?.at(-1)?.time ?? 0)
-
 export function followOrderSounds(
   controller: Pick<ConsoleController, 'ledger' | 'execution'>,
   deps: { play?: (event: SoundEventId) => void; now?: () => number; windowMs?: number } = {},
@@ -72,7 +76,8 @@ export function followOrderSounds(
 
   const flush = () => {
     timer = undefined
-    const loudest = PRIORITY.find((event) => pending.has(event))
+    // 先按开关筛再挑：关掉的那件不能把同一批里开着的吞掉。
+    const loudest = PRIORITY.find((event) => pending.has(event) && eventOn(event))
     pending.clear()
     if (loudest) play(loudest)
   }
@@ -91,15 +96,15 @@ export function followOrderSounds(
     )
     for (const order of ledger.queryAll({ kind: 'orders' }) as Order[]) {
       // 只有网关写的单；手记、导入的不是刚发生的事。
-      if (!order.origin.startsWith('adapter:')) continue
+      if (!isAdapter(order.origin)) continue
       const mirrored = ledger.isMirroredAccount(order.accountId)
       // 镜像还没推完：这时进来的是历史。
       if (mirrored && !nowSynced) continue
       const before = seen.get(order.id)
       seen.set(order.id, snapshot(order))
       if (mirrored && justSynced) continue
-      // 回放账户的单记的是回放里的时刻，不能拿来比现在。
-      if (!before && !replays.has(order.accountId) && timeOf(order) < since - CLOCK_SLACK_MS) continue
+      // 没见过的单只看下单时间：QMT 给早先结束的单盖的是收到的时刻。回放账户记的是回放里的时刻，不能拿来比现在。
+      if (!before && !replays.has(order.accountId) && order.createdAt < since - CLOCK_SLACK_MS) continue
       const event = changeOf(before, order)
       if (event) pending.add(event)
     }
@@ -122,5 +127,39 @@ export function followOrderSounds(
     stopped = true
     clearTimeout(timer)
     for (const subscription of subscriptions) subscription.unsubscribe()
+  }
+}
+
+/** 下单、挂止盈止损被挡回时响「拒单」。只读回答，不碰命令本身；每个窗口都开，只有发起的那个窗口收得到。 */
+export function followRefusedSounds(
+  controller: Pick<ConsoleController, 'ledger' | 'execution'>,
+  deps: { play?: (event: SoundEventId) => void; graceMs?: number } = {},
+): () => void {
+  const { ledger, execution } = controller
+  const play = deps.play ?? playEvent
+  const graceMs = deps.graceMs ?? REFUSAL_GRACE_MS
+  const timers = new Set<ReturnType<typeof setTimeout>>()
+  const stop = execution.onOrderSent(({ account, instrument, result }) => {
+    const rejected = () =>
+      (ledger.queryAll({ kind: 'orders' }) as Order[]).filter(
+        (order) => order.state === 'rejected' && order.accountId === account && order.instrument === instrument,
+      )
+    const before = new Set(rejected().map((order) => order.id))
+    void result.then(
+      (reply) => {
+        // 「结果未知」（断线）不是被拒。
+        if (reply.ok || reply.code === 'unknown') return
+        const timer = setTimeout(() => {
+          timers.delete(timer)
+          if (!rejected().some((order) => !before.has(order.id))) play('orderRejected')
+        }, graceMs)
+        timers.add(timer)
+      },
+      () => {},
+    )
+  })
+  return () => {
+    stop()
+    for (const timer of timers) clearTimeout(timer)
   }
 }

@@ -109,6 +109,8 @@ export type ConnectionSoundDeps = {
   link?: { state(): ServiceLinkState; subscribe(listener: () => void): () => void }
   sources?: { list(): readonly DataSource[]; subscribe(listener: () => void): () => void }
   play?: (event: SoundEventId) => void
+  /** 这个窗口现在出不出声（几个窗口只有一个出声）；不给就出声。页签上的灯不受它管。 */
+  audible?: () => boolean
   /** 去抖以后要报的每一条也交给它（页签上的断线灯，#2291）：同一份结果，不另算一遍。 */
   onAnnounce?: (items: readonly Announce[]) => void
   now?: () => number
@@ -136,6 +138,7 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
       else if (key.startsWith(ACCOUNT_KEY)) events.add(phase === 'up' ? 'accountUp' : 'accountDown')
       else events.add(phase === 'up' ? 'sourceUp' : 'sourceDown')
     }
+    if (deps.audible && !deps.audible()) return
     for (const event of events) play(event)
   }
   const schedule = () => {

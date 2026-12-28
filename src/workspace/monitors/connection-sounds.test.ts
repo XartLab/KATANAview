@@ -245,6 +245,22 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
     expect(listeners.size).toBe(0)
   })
 
+  it('不是出声的那个窗口：不响，页签上的灯照点', async () => {
+    const audio = countTones()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
+    const net = fakeConnections()
+    const lit: unknown[] = []
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), {
+      ...net.deps,
+      audible: () => false,
+      onAnnounce: (items) => void lit.push(...items),
+    })
+    net.setLink(false)
+    expect(audio.tones).toBe(0)
+    expect(lit).not.toEqual([])
+    stop()
+  })
+
   it('关掉「数据源断开」事件后不响', async () => {
     const audio = countTones()
     const {

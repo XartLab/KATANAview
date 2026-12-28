@@ -18051,6 +18051,10 @@ msgstr "The local service is not connected: network settings can be viewed and c
 msgid "本机服务没连上：连上以后才能看和清空本地历史。"
 msgstr "The local service is not connected: connect to see and clear local history."
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "本机服务版本旧，这条提醒选的声音没存下来，触发时按设置里的响"
+msgstr "The local service is an older version: this alert's sound was not saved, so it will use the one in settings"
+
 #: src/connections/service/local-service.ts
 msgid "本机服务的回答不是 JSON"
 msgstr "The local service's reply is not JSON"
