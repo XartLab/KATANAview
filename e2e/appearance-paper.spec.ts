@@ -204,6 +204,16 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   const book = page.locator('.kc-order-book').first()
   await expect(book).toHaveCSS('background-color', 'rgb(251, 250, 246)')
 
+  // 设置 › 菜单的预览：小标题与空态字在浅色下也要看得清。
+  await page.getByRole('button', { name: '打开菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  const settings = page.getByRole('dialog', { name: '设置' })
+  await settings.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '菜单' }).click()
+  const preview = settings.locator('.kc-menu-preview')
+  await expect.poll(async () => (await lowContrastText(preview)).checked).toBeGreaterThan(0)
+  await expect.poll(async () => (await lowContrastText(preview)).bad).toEqual([])
+  await settings.getByRole('button', { name: '完成' }).click()
+
   await pickTheme(page, 'Graphite')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite')
   await expect.poll(() => groundLightness(page)).toBeLessThan(0.3)

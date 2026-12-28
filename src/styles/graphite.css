@@ -196,6 +196,10 @@
   --kc-book-ground: var(--kc-surface);
   --kc-chart-label: var(--bg-000);
 }
+/* 设置 › 菜单的顶栏预览：小标题与空态字用的是第三级字色，Paper 下只有 2.4:1 / 1.7:1（空态压在地面灰上）。 */
+:root[data-theme='paper'] :is(.kc-menu-preview-label, .kc-menu-preview-empty) {
+  color: var(--ink-200);
+}
 /* 炸板这类「警示」在比例条里落到 GaugeBar 的 accent（正文色 ink-100）：深色主题是亮的中性段，Paper 里是一段近乎纯黑，比涨跌两段还重。
    Paper 下这一段用 ink-300（中性灰，图形对比度 4.6:1），段名照旧写明是炸板。GaugeBar 没有琥珀色调（KatanaUI #109），已列清单。 */
 :root[data-theme='paper'] .k-gauge-seg[data-tone='accent'] {
