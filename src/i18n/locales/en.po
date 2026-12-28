@@ -3279,6 +3279,11 @@ msgstr "A-share adjustment factors"
 msgid "A 股复盘"
 msgstr "A-share review"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.title"
+msgstr "A-share watch rules"
+
 #: src/connections/agent/agent-trust.ts
 msgid "A 股快照"
 msgstr "A-share snapshot"
@@ -4468,6 +4473,11 @@ msgstr "KATANA Quant · OpenMarket Strategy Tester"
 #: src/panels/catalog.ts
 msgid "panel.replayTrading.reference"
 msgstr "KATANA Quant · TradingView Replay Trading"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.reference"
+msgstr "KATANA quant · server-side alerts on limit-ups, breaks, sectors and seals"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
