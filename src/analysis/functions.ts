@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 工具的 description 是写给 Agent 看的说明，不是界面文案，不随界面语言变；取不到的原因在下面都是 msg 描述符（problem.ts），显示时翻、给 Agent 时用源文 */
+import { CN_SPEED } from '@katanaview/market/wire/cn/signals'
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
@@ -607,6 +608,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
               return
             }
             const reason = reasonText(error)
+            // 涨速说还没开盘：手里那份是上一个交易日的，撤掉，不能标着「停了」摆在今天。
+            if (dataset === CN_SPEED.id && (error as { reason?: Reason }).reason?.code === 'not_ready') last = null
             // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
             done(
               last

@@ -95,6 +95,7 @@ type NativeModule = {
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
   simAshareIntradayQuotes(dates: string[], count: number): AshareIntradayQuotes
+  simAshareRecentDays(dates: string[], keep: number): AshareRecentDays
   ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
@@ -423,7 +424,14 @@ export type AshareMinutes = {
   close: Float64Array
   volume: Float64Array
 }
-export type AshareIntradayQuotes = { last: Float64Array; amount: Float64Array }
+export type AshareIntradayQuotes = {
+  open: Float64Array
+  high: Float64Array
+  low: Float64Array
+  last: Float64Array
+  volume: Float64Array
+  amount: Float64Array
+}
 
 export const simAshareListing = (): AshareListing[] => native().simAshareListing()
 export const simAshareUniverseDay = (dates: readonly string[]): AshareUniverseRow[] =>
@@ -434,6 +442,10 @@ export const simAshareBreadth = (dates: readonly string[]): { buckets: number[];
   native().simAshareBreadth([...dates])
 export const simAshareHistory = (symbol: string, dates: readonly string[]): AshareDayBar[] =>
   native().simAshareHistory(symbol, [...dates])
+/** 全市场最后几天的收盘与成交量：第 i 只（次序同 simAshareListing）第 d 天在 i × days + d，从早到晚。 */
+export type AshareRecentDays = { days: number; closes: Float64Array; volumes: Float64Array }
+export const simAshareRecentDays = (dates: readonly string[], keep: number): AshareRecentDays =>
+  native().simAshareRecentDays([...dates], keep)
 export const simAshareMinutes = (symbol: string, dates: readonly string[]): AshareMinutes =>
   native().simAshareMinutes(symbol, [...dates])
 /** 截至当日第 count 根分钟线（含）的最新价和累计成交额，顺序同 simAshareListing。 */
