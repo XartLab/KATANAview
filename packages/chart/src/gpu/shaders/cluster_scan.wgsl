@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Parallel Cluster Search predicate filter & atomic stream compaction compute shader.
 // Evaluates volume, delta, imbalance ratio, trade count, and bar-zone predicates per footprint cell.
+// Conforms to Chart ADR 0017 (2D dispatch indexing, NaN-safe negated inclusion predicates).
+
+const WORKGROUP_SIZE: u32 = 64u;
 
 struct FootprintCell {
   bar_index: u32,
@@ -39,26 +42,33 @@ struct ScanCounter {
 @group(0) @binding(3) var<storage, read_write> counter: ScanCounter;
 
 @compute @workgroup_size(64, 1, 1)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let idx = gid.x;
+fn main(
+  @builtin(global_invocation_id) gid: vec3<u32>,
+  @builtin(num_workgroups) nwg: vec3<u32>,
+) {
+  let idx = gid.y * (nwg.x * WORKGROUP_SIZE) + gid.x;
   if (idx >= params.cell_count) {
     return;
   }
 
   let c = cells[idx];
-  if (params.min_volume > 0.0 && c.total_vol < params.min_volume) {
+  // Reject NaN on core floating-point fields before predicate evaluation.
+  if (!(c.total_vol == c.total_vol && c.delta == c.delta && c.buy_vol == c.buy_vol && c.sell_vol == c.sell_vol)) {
     return;
   }
-  if (params.max_volume > 0.0 && c.total_vol > params.max_volume) {
+  if (params.min_volume > 0.0 && !(c.total_vol >= params.min_volume)) {
     return;
   }
-  if (params.min_abs_delta > 0.0 && abs(c.delta) < params.min_abs_delta) {
+  if (params.max_volume > 0.0 && !(c.total_vol <= params.max_volume)) {
     return;
   }
-  if (params.delta_sign > 0 && c.delta <= 0.0) {
+  if (params.min_abs_delta > 0.0 && !(abs(c.delta) >= params.min_abs_delta)) {
     return;
   }
-  if (params.delta_sign < 0 && c.delta >= 0.0) {
+  if (params.delta_sign > 0 && !(c.delta > 0.0)) {
+    return;
+  }
+  if (params.delta_sign < 0 && !(c.delta < 0.0)) {
     return;
   }
   if (params.min_trades > 0u && c.trades < params.min_trades) {
@@ -69,8 +79,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
 
   if (params.min_imbalance_pct > 0.0) {
-    let hi = max(c.buy_vol, c.sell_vol);
-    let lo = min(c.buy_vol, c.sell_vol);
+    let buy = max(c.buy_vol, 0.0);
+    let sell = max(c.sell_vol, 0.0);
+    let hi = max(buy, sell);
+    let lo = min(buy, sell);
     var ratio_pct: f32 = 0.0;
     if (hi > 1e-9) {
       if (lo > 1e-9) {
@@ -79,7 +91,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         ratio_pct = 1e9;
       }
     }
-    if (ratio_pct < params.min_imbalance_pct) {
+    if (!(ratio_pct >= params.min_imbalance_pct)) {
       return;
     }
   }

@@ -88,8 +88,10 @@ export function placeCamera(camera: THREE.PerspectiveCamera, view: HeatCamera, w
  * 气泡在 CPU 上按它找地形高度；着色器里抬顶点的是同一条规矩（terrainMaterial 的 raised），改一处要两处一起改。
  */
 export function terrainLift(amount: number, lower: number, upper: number, height: number): number {
-  if (amount <= 0 || amount < lower) return 0
-  const t = Math.min(1, Math.max(0, (amount - lower) / (upper - lower)))
+  const span = upper - lower
+  if (!Number.isFinite(amount) || !Number.isFinite(span) || !Number.isFinite(height)) return 0
+  if (amount <= 0 || amount < lower || span <= 1e-9) return 0
+  const t = Math.min(1, Math.max(0, (amount - lower) / span))
   return t * t * height
 }
 
@@ -124,8 +126,9 @@ export type TerrainSurface = {
 
 /** 挂单量在截断之间的位置 t（0–1，颜色与高度都按它）；低于下截断或没挂单是 0。 */
 function positionOf(amount: number, lower: number, upper: number): number {
-  if (amount <= 0 || amount < lower) return 0
-  return Math.min(1, Math.max(0, (amount - lower) / (upper - lower)))
+  const span = upper - lower
+  if (!Number.isFinite(amount) || !Number.isFinite(span) || amount <= 0 || amount < lower || span <= 1e-9) return 0
+  return Math.min(1, Math.max(0, (amount - lower) / span))
 }
 
 /**
@@ -508,11 +511,13 @@ export function terrainMaterial(inputs: TerrainInputs): THREE.MeshBasicNodeMater
   const sampleU = varying(inputs.sampleU ?? cell.z)
   const sampleV = varying(cell.w)
   const amount = varying(inputs.amount(inputs.sampleU ?? cell.z, cell.w))
-  const t = clamp(amount.sub(inputs.lower).div(inputs.upper.sub(inputs.lower)), 0, 1)
+  const span = inputs.upper.sub(inputs.lower)
+  const safeSpan = max(span, float(1e-9))
+  const t = clamp(amount.sub(inputs.lower).div(safeSpan), 0, 1)
   // 高度按 t² 起：中等的挂单贴着地起伏，大挂单才立成墙（ATAS：大挂单从亮线变成一眼认得出的墙）。仍是越热越高。
-  // 跟 terrainLift 是同一条规矩（气泡按那个找高度）。
+  // 跟 terrainLift 是同一条规矩（气泡按那个找高度），退化区间 span <= 1e-9 时贴地不除零。
   const raised = select(
-    amount.lessThan(inputs.lower).or(amount.lessThanEqual(0)),
+    amount.lessThan(inputs.lower).or(amount.lessThanEqual(0)).or(span.lessThanEqual(1e-9)),
     float(0),
     t.mul(t).mul(inputs.height),
   )
@@ -531,7 +536,9 @@ export function terrainMaterial(inputs: TerrainInputs): THREE.MeshBasicNodeMater
         .or(positionWorld.x.greaterThan(extent.z.add(edge))),
     )
     Discard(positionWorld.z.greaterThan(edge).or(positionWorld.z.lessThan(extent.y.negate().sub(edge))))
-    const facing = normalize(cross(positionWorld.dFdx(), positionWorld.dFdy()))
+    const rawFacing = cross(positionWorld.dFdx(), positionWorld.dFdy())
+    const safeFacing = select(dot(rawFacing, rawFacing).greaterThan(1e-12), rawFacing, vec3(0, 1, 0))
+    const facing = normalize(safeFacing)
     const normal = select(dot(facing, cameraPosition.sub(positionWorld)).lessThan(0), facing.negate(), facing)
     const light = max(dot(normal, vec3(LIGHT.x, LIGHT.y, LIGHT.z)), 0)
       .mul(1 - AMBIENT)

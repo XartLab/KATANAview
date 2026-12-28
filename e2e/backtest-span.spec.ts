@@ -35,9 +35,11 @@ test('backtest-span', async ({ page }) => {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await expect(async () => {
     await page.mouse.wheel(-3000, 0)
+    // browser-practice-allow one-shot-read: 外层 toPass 本身会重试
     expect(await loaded()).toBeGreaterThan(count + 100)
   }).toPass({ timeout: 20_000 })
   await setTime(page, FIXED_TIME + 10 * 60_000)
+  // browser-practice-allow fixed-wait: 要确认来了新 K 线后数字仍然不变，只能等过这段时间
   await page.waitForTimeout(1500)
   expect([await span.textContent(), await equity.textContent()]).toEqual(before)
 

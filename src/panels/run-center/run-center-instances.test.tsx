@@ -114,7 +114,11 @@ const store = (
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
   release: async () => ({ ok: true }),
+  resolve: async () => ({ ok: true }),
+  setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+  backtest: () => () => {},
+  backtestRead: () => () => {},
   create: async () => ({ ok: false as const, message: 'no create' }),
 })
 
@@ -333,6 +337,7 @@ describe('启动时的回测', () => {
     params: {},
     changed: {},
     backtest: TEST_BACKTEST,
+    backtestRead: () => () => {},
   }
   it('引擎报的参数跟启动时不同就写明，没报就说没核对，写法不同的同一个数不算改', () => {
     const at = (params: Record<string, unknown>, launch: Partial<LaunchRecord> = {}) =>

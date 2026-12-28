@@ -604,16 +604,18 @@ test('backtest-start：弹窗里的下拉列表看得见、点得到，Esc 只�
   await expect(list).toBeVisible()
   // 每一项的中心点上就是它自己：没被弹窗盖住、没被裁掉。列表开着时 Radix 把 body 设成不收指针，盖在上面的弹窗会测不到，先放开再测。
   for (const option of await list.getByRole('option').all())
-    expect(
-      await option.evaluate((node) => {
-        const before = document.body.style.pointerEvents
-        document.body.style.pointerEvents = 'auto'
-        const box = node.getBoundingClientRect()
-        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
-        document.body.style.pointerEvents = before
-        return hit !== null && node.contains(hit)
-      }),
-    ).toBe(true)
+    await expect
+      .poll(() =>
+        option.evaluate((node) => {
+          const before = document.body.style.pointerEvents
+          document.body.style.pointerEvents = 'auto'
+          const box = node.getBoundingClientRect()
+          const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+          document.body.style.pointerEvents = before
+          return hit !== null && node.contains(hit)
+        }),
+      )
+      .toBe(true)
   // 贴着触发器：左边对齐，在它上面或下面不远
   const box = (await list.boundingBox())!
   expect(Math.abs(box.x - anchor.x)).toBeLessThan(4)
