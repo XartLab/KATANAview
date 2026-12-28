@@ -103,4 +103,17 @@ describe('工具条的联动组（groupTool，#1647）', () => {
     expect(html('chart', new Map([['A', 'chart']]))).toContain('aria-label="联动组 A"')
     expect(html('dom', null)).toContain('aria-label="联动组 A"')
   })
+
+  // #2365 审查：最大化品种详情时，组里没有一个看得见的面板画品种框（映射是空的），色点仍要能看当前品种。
+  it('组里没有面板画品种框（映射为空）：悬停提示与读屏名字里写当前品种', () => {
+    const ctx = {
+      instance: { id: 'details', group: 'A', symbol: 'SIM1USDT-PERP.SIM' },
+      sync: {},
+      dispatch: () => ({ ok: true }),
+    } as unknown as PanelContext
+    const html = renderToStaticMarkup(
+      <LinkMainContext.Provider value={new Map()}>{groupTool.render!(ctx)}</LinkMainContext.Provider>,
+    )
+    expect(html).toContain('aria-label="联动组 A · SIM1USDT.P"')
+  })
 })

@@ -38,8 +38,13 @@ export const tabIndexAfterMove = (from: number, gap: number): number => (gap > f
 /**
  * 页签一行放不下时哪些留在条上（#2357）：widths 是各页签自然宽度（按格子里的次序），available 是条上给页签的宽度，moreWidth 是「…」按钮的宽度。
  * 返回留在条上的页签序号（升序）：全放得下就全留；否则尽量多放前面的、给「…」留出位置；当前页签始终可见——它在被收起的一段里时换掉最后一个可见的。至少留一个。
- * 规则与实现取自 XartLab/KatanaUI 的 `visibleTabs`（packages/react/src/blocks/workspace-tabs/workspace-tabs-model.ts，MIT，同一个组织，2026-11-27 读）；
- * 本仓库装的 `@katana-ui/react`（0.3.0）没有导出它，也还没有 `PanelTabs`，所以先按同一条规则在这里做，升到有的那一批再换掉。
+ * 规则与实现取自 XartLab/KatanaUI 的 `visibleTabs`（packages/react/src/blocks/workspace-tabs/workspace-tabs-model.ts，MIT，2026-11-27 读；
+ * 版权与许可见 THIRD_PARTY_NOTICES.md）。没有直接用包里的：`@katana-ui/react` 的入口不导出 `visibleTabs`；它导出的 `PanelTabs` 接不上格子外壳：
+ * - 拖放只在本栏里（HTML5 drag），格子间拖动走 pane-drag.ts 的指针拖动，按页签的 data-index 认；
+ * - 页签画不了自定义内容与属性：没有 id、aria-controls、aria-posinset/setsize、中键关闭、右键切换；
+ * - 提醒灯只有 live / stale / error 三种、每种一句固定的读屏名字，格子的灯按事件写字（#2291）；
+ * - 工具条在它自己的栏里，格子的工具条与关闭按钮在 PanelFrameHeader 上。
+ * 这几处补进 KatanaUI 后换成 `PanelTabs`，删掉这里的实现。
  */
 export function fitPaneTabs(
   widths: readonly number[],
@@ -48,7 +53,7 @@ export function fitPaneTabs(
   moreWidth: number,
 ): number[] {
   const all = widths.map((_, index) => index)
-  const sum = (indices: readonly number[]) => indices.reduce((total, index) => total + (widths[index] ?? 0), 0)
+  const sum = (indices: readonly number[]) => indices.reduce((total, index) => total + widths[index]!, 0)
   if (sum(all) <= available) return all
   const room = available - moreWidth
   let count = 0

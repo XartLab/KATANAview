@@ -3,23 +3,27 @@ import { useLingui } from '@lingui/react/macro'
 import { Led } from '../../../ui/Led'
 import { DropdownTool } from './MenuEntries'
 import { useContext } from 'react'
-import { SymbolYieldedContext, useShowsSymbolBlock } from '../link-main'
+import { LinkMainContext, SymbolYieldedContext } from '../link-main'
 import { symbolCode } from '../symbol/symbol-identity'
 import { SymbolFlash, useSymbolFlash } from '../symbol/SymbolFlash'
 import type { MenuEntry, PanelContext } from '../types'
 
 /**
- * 工具条上的联动组：色点 + 组字母，点开换组。组里别的格子画了品种框（link-main.ts）、这一格没画时，悬停提示里写当前品种：
- * 这一格只留色点与组名，要看它跟着哪个品种，悬停就知道（#2357）。
+ * 工具条上的联动组：色点 + 组字母，点开换组。这一格没画品种框时，悬停提示里写当前品种：这一格只留色点与组名，要看它跟着哪个品种，
+ * 悬停就知道（#2357）。画布上只有组里的主面板画品种框（link-main.ts）；组里一个看得见的面板都画不出（映射里没有这个组，
+ * 例如最大化了品种详情）时，这一格也没画，照样写（#2365 审查）。画布外（LinkMainContext 为 null）不写。
  */
 export function GroupTool({ ctx, entries }: { ctx: PanelContext; entries: readonly MenuEntry[] }) {
   const { t } = useLingui()
   const { group, symbol } = ctx.instance
-  const shows = useShowsSymbolBlock(ctx.instance)
+  const main = useContext(LinkMainContext)
   // 这一格没画品种框，换品种的闪烁就落在组标记上；画了品种框的格子由品种框闪，这里不重复。
   const yielded = useContext(SymbolYieldedContext)
   const flash = useSymbolFlash(symbol)
-  const code = group !== null && !shows && symbol !== null ? symbolCode(symbol) : null
+  const code =
+    main !== null && group !== null && main.get(group) !== ctx.instance.id && symbol !== null
+      ? symbolCode(symbol)
+      : null
   return (
     <DropdownTool
       className="kc-tool-group"
