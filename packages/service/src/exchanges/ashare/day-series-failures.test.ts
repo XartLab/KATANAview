@@ -52,11 +52,31 @@ describe('日序列失败记录：旧的读不出来时不盖掉', () => {
     expect(await onDisk()).toEqual(['2026-12-24', '2026-12-28', '2026-12-29'])
   })
 
-  it.each(['{"date":', '{"other":1}'])('内容认不出来（%s）：不盖掉', async (text) => {
-    await writeFile(file, text)
+  it('占位和新增次数都加在盘上的记录上，不管写前查没查到', async () => {
     const store = createSeriesStore({ dataDir })
-    await store.fail(failure('2026-12-28', 0))
-    expect(await readFile(file, 'utf8')).toBe(text)
-    expect((await store.failures()).map((item) => item.date)).toEqual(['2026-12-28'])
+    await store.fail(failure('2026-12-28', 4))
+    broken.next = true
+    // 占位这次读错没写成，下一条写时一起补：已有的 4 次不能变成 0 次。
+    await store.fail({ ...failure('2026-12-28', 0), reason: '没轮到取' })
+    await store.fail(failure('2026-12-29', 1))
+    expect(await store.failures()).toEqual([failure('2026-12-28', 4), failure('2026-12-29', 1)])
+    broken.next = true
+    await store.fail({ ...failure('2026-12-28', 1), reason: '超时' })
+    expect(await store.failures()).toContainEqual({ ...failure('2026-12-28', 5), reason: '超时' })
+    await store.clearFailure('2026-12-28', 'cn.breadth')
+    await store.fail(failure('2026-12-28', 1))
+    expect(await store.failures()).toContainEqual(failure('2026-12-28', 1))
   })
+
+  const good = JSON.stringify(failure('2026-12-24', 4))
+  it.each(['{"date":', '{"other":1}', `[${good},{"date":["2026-12-24"],"key":"cn.breadth"}]`, `[${good},${good}]`])(
+    '内容认不出来（%s）：不盖掉',
+    async (text) => {
+      await writeFile(file, text)
+      const store = createSeriesStore({ dataDir })
+      await store.fail(failure('2026-12-28', 0))
+      expect(await readFile(file, 'utf8')).toBe(text)
+      expect((await store.failures()).map((item) => item.date)).toEqual(['2026-12-28'])
+    },
+  )
 })
