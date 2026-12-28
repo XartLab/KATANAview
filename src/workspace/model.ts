@@ -213,6 +213,8 @@ function updateLayout(
 
 const copyLayout = (layout: WorkspaceLayout): WorkspaceLayout => structuredClone(layout)
 const freshWidget = (widget: PanelInstance): PanelInstance => ({ ...structuredClone(widget), id: crypto.randomUUID() })
+/** 只复制一张图（克隆、在新标签页中打开）：副本不带「同一只的两张」的配对，原两张照旧成对。 */
+const loneCopy = (widget: PanelInstance): PanelInstance => withoutComparePair(freshWidget(widget))
 /** 布局的一份拷贝，面板换新 id（克隆、导入、按我的模板恢复默认布局用）：旧 id 会跟原来的面板撞上，改一个就改了两个。 */
 export function freshLayout(layout: WorkspaceLayout): WorkspaceLayout {
   const copy = copyLayout(layout)
@@ -659,7 +661,7 @@ export function clonePaneWidget(
     )
       return layout
     const original = source.widgets[source.activeWidgetIndex]
-    const widgets = original ? [freshWidget(original)] : []
+    const widgets = original ? [loneCopy(original)] : []
     const ratio = layout.panes.length / (layout.panes.length + 1)
     const tree: SplitNode = {
       kind: 'split',
@@ -714,7 +716,7 @@ export function copyPaneToWorkspace(
   )
     return state
   const active = pane.widgets[pane.activeWidgetIndex]
-  const widgets = active ? [freshWidget(active)] : []
+  const widgets = active ? [loneCopy(active)] : []
   const layout: WorkspaceLayout = {
     panes: [{ id: 'p1', widgets, activeWidgetIndex: widgets.length ? 0 : -1 }],
     tree: { kind: 'pane', instanceId: 'p1' },

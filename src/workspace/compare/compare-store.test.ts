@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { isCompareMember } from '../../panels/kit/compare-link'
+import { COMPARE_LINK, comparePairOf, isCompareMember } from '../../panels/kit/compare-link'
 import type { LinkMessage } from '../../panels/kit/link-bus'
 import { resolveSettings } from '../../panels/kit/config'
 import { specFor } from '../../panels/registry'
@@ -104,6 +104,32 @@ describe('一键排出一页', () => {
       controller.panelAction(intraday, { type: 'symbol', symbol: '300750.XSHE' })
       expect(widgets().find((item) => item.id === daily)!.symbol).toBe(ten[pair])
       expect(widgets().find((item) => item.id === intraday)!.symbol).toBe('300750.XSHE')
+    })
+
+  for (const [name, copy] of [
+    ['克隆', 'clone'],
+    ['在新标签页中打开', 'tab'],
+  ] as const)
+    it(`单图${name}的副本不带配对：只给副本换组，原两张仍一起换股`, () => {
+      const { controller, workspace, widgets } = setup()
+      const before = widgets()
+      const marked = before.filter((item) => comparePairOf(item) !== null)
+      const pair = marked.filter((item) => comparePairOf(item) === comparePairOf(marked.at(-1)!))
+      const pane = workspace().layout.panes.find((item) => item.widgets.some((w) => w.id === pair[0].id))!
+      const all = () =>
+        controller.store.state.workspace.workspaces.flatMap((w) => w.layout.panes.flatMap((p) => p.widgets))
+      const known = new Set(all().map((item) => item.id))
+      if (copy === 'clone') controller.cloneWidget(workspace().id, pane.id)
+      else controller.copyWidgetToWorkspace(workspace().id, pane.id, 'ws-copy')
+      const clone = all().find((item) => !known.has(item.id))!
+      expect(comparePairOf(clone)).toBeNull()
+      expect(clone.config.settings?.[COMPARE_LINK]).toBe(pair[0].config.settings?.[COMPARE_LINK])
+      if (copy !== 'clone') return
+      controller.panelAction(clone.id, { type: 'group', group: 'B' })
+      controller.panelAction(pair[0].id, { type: 'symbol', symbol: '600519.XSHG' })
+      const symbolOf = (id: string) => widgets().find((item) => item.id === id)!.symbol
+      expect(pair.map((item) => symbolOf(item.id))).toEqual(['600519.XSHG', '600519.XSHG'])
+      expect(symbolOf(clone.id)).not.toBe('600519.XSHG')
     })
 
   it('10 只各自成对：换任一张的品种，只有同一对的两张跟着换（第五只起没有联动组字母也一样）', () => {
