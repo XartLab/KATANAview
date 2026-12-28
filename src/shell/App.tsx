@@ -69,7 +69,8 @@ import { ResetLayoutDialog } from './workspace/ResetLayoutDialog'
 import { maximizeKeyApplies } from './workspace/maximize-key'
 import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
-// 不按需加载：在图上直接打字会弹出它，晚一拍前几个字就漏给图表快捷键
+// 快速搜索与 ShellDialogs（里面有品种搜索、改周期）不按需加载：在图上直接打字会弹出它们，晚一拍前几个字就漏了
+import { ShellDialogs } from './ShellDialogs'
 import { QuickSearch } from './menus/QuickSearch'
 import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
@@ -77,7 +78,6 @@ import { CnWatchListSync } from './CnWatchListSync'
 import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
 
-const ShellDialogs = lazy(() => import('./ShellDialogs').then((module) => ({ default: module.ShellDialogs })))
 const WorkspaceManagerDialog = lazy(() =>
   import('./workspace/WorkspaceManagerDialog').then((module) => ({ default: module.WorkspaceManagerDialog })),
 )
@@ -133,9 +133,6 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const templateFavorites = useSelector(controller.store, (current) => current.prefs.templateFavorites ?? NO_IDS)
   const templateRecents = useSelector(controller.store, (current) => current.prefs.templateRecents ?? NO_RECENTS)
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
-  const [dialogsMounted, setDialogsMounted] = useState(false)
-  // 开过一次就一直挂着，关的时候才有收起动画
-  if (dialog !== null && !dialogsMounted) setDialogsMounted(true)
   // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
   const [quickMenu, setQuickMenu] = useState(false)
   const quickOpener = useRef<HTMLElement | null>(null)
@@ -648,11 +645,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}
       />
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
-        {(dialogsMounted || dialog !== null) && (
-          <Suspense fallback={null}>
-            <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />
-          </Suspense>
-        )}
+        <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />
         {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
         {searchState !== 'closed' && (
           <QuickSearch
