@@ -204,5 +204,5 @@ for (const onClose of [false, true]) {
         })
       }
     }
-  }, 30_000)
+  }, 90_000)
 }

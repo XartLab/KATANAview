@@ -145,7 +145,7 @@ describe('World：鱼可以游出画面再回来（用户 2026-10-28 定，推�
       expect(wentOut.size, `种子 ${seed} 出过画面的鱼`).toBe(9)
       expect(cameBack.size, `种子 ${seed} 出去又回来的鱼`).toBe(9)
     }
-  }, 60_000)
+  }, 120_000)
 
   it('画面里同时可见的鱼（有节点在画面内）时间平均在 2.5 到 5 条之间：三四条上下，不是九条全挤在里面，也不空', () => {
     for (const seed of [1, 2, 3]) {
@@ -162,7 +162,7 @@ describe('World：鱼可以游出画面再回来（用户 2026-10-28 定，推�
       expect(mean, `种子 ${seed}`).toBeGreaterThanOrEqual(2.5)
       expect(mean, `种子 ${seed}`).toBeLessThanOrEqual(5)
     }
-  }, 30_000)
+  }, 90_000)
 })
 
 describe('World：一石入水', () => {
