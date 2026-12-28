@@ -400,7 +400,7 @@ describe('Chart ADR 0017 GPU/CPU numerical invariants & resource lifecycle', () 
       heightScale: 4.0,
     })
     // Left border (x=0): forward difference dhdx = (1 - 0) / 1 = 1 -> nx = -1 / sqrt(2)
-    expect(out[0 * 4 + 2]).toBeCloseTo(-1 / Math.SQRT2, 5)
+    expect(out[2]).toBeCloseTo(-1 / Math.SQRT2, 5)
     // Interior (x=1): central difference dhdx = (4 - 0) / 2 = 2 -> nx = -2 / sqrt(5)
     expect(out[1 * 4 + 2]).toBeCloseTo(-2 / Math.sqrt(5), 5)
     // Right border (x=2): backward difference dhdx = (4 - 1) / 1 = 3 -> nx = -3 / sqrt(10)
@@ -431,7 +431,7 @@ describe('Chart ADR 0017 GPU/CPU numerical invariants & resource lifecycle', () 
       useLog: true,
       heightScale: 10.0,
     })
-    expect(out[0 * 4 + 0]).toBeCloseTo(0, 5)
+    expect(out[0]).toBeCloseTo(0, 5)
     expect(out[1 * 4 + 0]).toBeCloseTo(0.5, 4)
     expect(out[2 * 4 + 0]).toBeCloseTo(1.0, 5)
     // NaN cell must map to unwritten sentinel -1.0, never propagate NaN
