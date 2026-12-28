@@ -449,6 +449,8 @@ export function PageEditor({
         {embed ? (
           previewUrl.trim() === '' ? (
             <p className="kc-upage-hint">{t`填好网址、离开输入框后预览。`}</p>
+          ) : pageHasSecret({ url: previewUrl }) ? (
+            <p className="kc-upage-hint">{i18n._(SECRET_PAGE_PROBLEM)}</p>
           ) : (
             <div className="kc-upage-panel">
               <WebPageView
