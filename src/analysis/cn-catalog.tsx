@@ -196,7 +196,7 @@ const EmotionRadarApi = {
   name: 'EmotionRadar',
   schema: z
     .object({
-      dimensions: VALUE.describe('{ index, profit, money, speculation, resilience, mainline }，用 field'),
+      dimensions: VALUE.describe('六维 { index, profit, money, speculation, resilience, mainline }'),
       // 六个维度取自的那张表（cn.sentiment）：没有总分时据它写还在取、往日没有还是没取到。
       rows: VALUE.optional(),
       value: DynamicStringSchema.optional().describe('口径，绑 /params'),
