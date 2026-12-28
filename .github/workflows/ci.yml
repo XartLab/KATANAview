@@ -182,6 +182,7 @@ jobs:
       - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
         env:
           E2E_DPR: ${{ github.event_name == 'pull_request' && '1' || '' }}
+          E2E_SHARD: ${{ matrix.shardIndex }}
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
       - if: always()
         run: chmod -R a+rwX "$GITHUB_WORKSPACE"

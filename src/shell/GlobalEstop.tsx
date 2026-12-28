@@ -4,6 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Info, ListChecks, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { engine as sharedEngine, type EngineStore } from '../connections/service/engine'
 import { estop, ESTOP_KEY, openItems } from '../execution/estop'
 import { readLiveOrders, readPositions } from '../panels/ledger-tables/ledger-view'
@@ -13,6 +14,7 @@ import { formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import type { ConsoleController } from '../workspace/store'
 import './global-estop.css'
+import { raise, useTopModal } from './top-modal'
 
 // 顶栏常驻的「全局急停」：任何工作区按住 2 秒就停，结果在按钮下面原地展开，不跳页。底子是 QuantConnect 的停止与清仓分开：
 // 这里只停，不提供平仓。按下去（还没满 2 秒）就展开范围说明：点一下的人看得到会停什么、要按住。
@@ -34,6 +36,8 @@ export function GlobalEstop({
   const root = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   const panelId = useId()
+  // 模态弹窗的遮罩盖着顶栏 (#3288): 开着时在最上面那个弹窗里再放一个急停按钮
+  const modal = useTopModal()
   const record = useSyncExternalStore(estop.subscribe, estop.get, estop.get)
   const engineState = useSyncExternalStore(engine.subscribe, engine.get, engine.get)
   const accounts = useEstopAccounts(record, execution, ledger)
@@ -95,6 +99,27 @@ export function GlobalEstop({
             : left > 0
               ? t`${asked} 的急停：${left} 项没确认`
               : t`${asked} 的急停结果`
+  const hold = (
+    <span
+      className="kc-estop-hold"
+      onPointerDown={() => setOpen(true)}
+      onKeyDown={(event) => {
+        if (event.key === ' ' || event.key === 'Enter') setOpen(true)
+      }}
+    >
+      <HoldToConfirm
+        holdMs={ESTOP_HOLD_MS}
+        tone={tone === 'danger' ? 'danger' : 'neutral'}
+        onConfirm={() => {
+          setOpen(true)
+          void estop.run(execution.risk.estop)
+        }}
+        labels={{ hint: t`按住 ${ESTOP_HOLD_MS / 1000} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着` }}
+      >
+        {t`全局急停`}
+      </HoldToConfirm>
+    </span>
+  )
   return (
     <div
       ref={root}
@@ -106,25 +131,15 @@ export function GlobalEstop({
         toggle.current?.focus()
       }}
     >
-      <span
-        className="kc-estop-hold"
-        onPointerDown={() => setOpen(true)}
-        onKeyDown={(event) => {
-          if (event.key === ' ' || event.key === 'Enter') setOpen(true)
-        }}
-      >
-        <HoldToConfirm
-          holdMs={ESTOP_HOLD_MS}
-          tone={tone === 'danger' ? 'danger' : 'neutral'}
-          onConfirm={() => {
-            setOpen(true)
-            void estop.run(execution.risk.estop)
-          }}
-          labels={{ hint: t`按住 ${ESTOP_HOLD_MS / 1000} 秒：锁交易、停引擎、撤开仓加仓的挂单；不平仓，保护单留着` }}
-        >
-          {t`全局急停`}
-        </HoldToConfirm>
-      </span>
+      {hold}
+      {modal &&
+        createPortal(
+          <div popover="manual" className="kc-estop-float" ref={raise}>
+            {hold}
+            {record && <span role="status">{toggleLabel}</span>}
+          </div>,
+          modal,
+        )}
       <span className="kc-estop-caption">{t`停策略、撤开仓单，不平仓`}</span>
       <button
         ref={toggle}

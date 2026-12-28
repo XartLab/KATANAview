@@ -244,9 +244,9 @@ type Written = Exclude<
   | 'limitup.scan'
   | 'limitup.review'
 >
-type SendOptions = { resendOnDisconnect?: boolean }
 export type OrderSent = { account: string; instrument: string; result: Promise<ExecutionResult> }
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
+type SendOptions = { resendOnDisconnect?: boolean }
 
 export function createExecutionClient(deps: ExecutionClientDeps) {
   const { link, ledger } = deps
@@ -473,7 +473,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   // ---- 命令 ----
 
-  /** 发出后断线默认用同一个 cid 重发一次；人的一次确认断线即失效，交回结果未知，不替人补点。 */
+  /** 发出后断线默认用同一个 cid 重发一次；人的一次确认断线即失效，交回结果未知，不替人补点。一次确认的模拟计划断线即失效，交回结果未知。 */
   async function send(op: TradingRequestOp, params: object, options?: SendOptions): Promise<unknown> {
     if (link.state() !== 'up') {
       link.wake?.()
@@ -512,8 +512,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     }
   }
 
-  const command = <Op extends Written>(op: Op, params: WithoutCid<Op>): Promise<ExecutionResult> =>
-    send(op, { cid: newCid(), ...params }) as Promise<ExecutionResult>
+  const command = <Op extends Written>(
+    op: Op,
+    params: WithoutCid<Op>,
+    options?: SendOptions,
+  ): Promise<ExecutionResult> => send(op, { cid: newCid(), ...params }, options) as Promise<ExecutionResult>
 
   /**
    * 所有会按实时价成交的命令都从这里过：图在回放就由 guard 拦下，用户选了回放账户才改下到那里（onReplay），确认过的减仓照发。
@@ -549,25 +552,26 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     }
     return result
   }
-  const sendPlace = (request: OrderRequest) =>
-    overheard(request.account, request.instrument, command('order.place', { request }))
+  const sendPlace = (request: OrderRequest, options?: SendOptions) =>
+    overheard(request.account, request.instrument, command('order.place', { request }, options))
   const refusedOpen = (request: OrderRequest): Promise<ExecutionResult> | null => {
     const refused = request.reduceOnly === true ? null : inverseRefusal(request.account, request.instrument)
     return refused ? Promise.resolve(refused) : null
   }
-  const place = (request: OrderRequest): Promise<ExecutionResult> =>
+  const place = (request: OrderRequest, options?: SendOptions): Promise<ExecutionResult> =>
     refusedOpen(request) ??
     guarded(
       {
         kind: request.reduceOnly === true ? 'close' : 'order',
         legs: [{ account: request.account, instrument: request.instrument }],
       },
-      () => sendPlace(request),
-      (account) => sendPlace({ ...request, account }),
+      () => sendPlace(request, options),
+      // 一次确认的计划只认确认时那个账户，图在回放就停下，不改下到回放账户
+      options ? undefined : (account) => sendPlace({ ...request, account }),
     )
   const check = (request: OrderRequest) =>
     refusedOpen(request) ?? (send('order.check', { request }) as Promise<ExecutionResult>)
-  const cancel = (order: string) => command('order.cancel', { order })
+  const cancel = (order: string, options?: SendOptions) => command('order.cancel', { order }, options)
 
   const risk = {
     /** 一个账户的风控读数（risk.watch 推来的）；服务没有这个账户是 undefined。 */

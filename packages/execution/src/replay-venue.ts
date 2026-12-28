@@ -934,7 +934,10 @@ export function createReplayVenue({
       for (const { live } of rounds)
         for (const slot of live)
           if (slot.link === 'bracket' && isLive(slot) && slot.order.role === undefined && room(slot.order).gt(0)) {
-            slot.order.role = roleNow(slot)
+            // 止损腿和按标记价触发的限价腿没有吃单挂单之分：什么都没改就不记，不然台账每笔行情换一次 rev（#3320）
+            const role = roleNow(slot)
+            if (role === undefined) continue
+            slot.order.role = role
             touched.add(slot)
           }
     }
