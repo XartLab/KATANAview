@@ -57,6 +57,20 @@ export type Matrix = {
 
 /** 按日历把存档摆成矩阵：calendar 是该有的交易日，files 是存下的。 */
 export function buildMatrix(calendar: readonly string[], files: readonly DayFile[]): Matrix {
+  return drain(buildMatrixSteps(calendar, files))
+}
+
+const drain = <T>(steps: Generator<unknown, T>): T => {
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/** 同 buildMatrix，每摆完一天交一次，给服务让事件循环用（#3465）。 */
+export function* buildMatrixSteps(
+  calendar: readonly string[],
+  files: readonly DayFile[],
+): Generator<undefined, Matrix> {
   const index = new Map(calendar.map((date, at) => [date, at]))
   const byRef = new Map<string, Series>()
   const stored = calendar.map(() => false)
@@ -96,6 +110,7 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
       series.volume[at] = volume
       series.amount[at] = amount
     }
+    yield
   }
   return { calendar: [...calendar], stored, series: [...byRef.values()].sort((a, b) => a.ref.localeCompare(b.ref)) }
 }
@@ -167,14 +182,20 @@ export function adjustment(series: Series, end: number, back: number): Float64Ar
 
 /** 终点收盘是不是不低于前 99 天调整后收盘的最大值（100 天都有数才判；判不了是 null）。 */
 export function isNewHigh(series: Series, end: number): boolean | null {
-  if (end - NEW_HIGH_DAYS + 1 < 0) return null
-  const factor = adjustment(series, end, NEW_HIGH_DAYS)
+  // 系数的推法同 adjustment，这里边推边比、不另摆数组：全市场每只每天一次（#3465）。
+  const { close, prev } = series
+  const last = close[end]!
+  if (end - NEW_HIGH_DAYS + 1 < 0 || !valid(last)) return null
+  let factor = 1
   let best = -Infinity
   for (let k = 1; k < NEW_HIGH_DAYS; k++) {
-    if (Number.isNaN(factor[k])) return null
-    best = Math.max(best, series.close[end - k] * factor[k])
+    const before = close[end - k]!
+    const today = prev[end - k + 1]!
+    if (!valid(before) || !valid(today)) return null
+    factor = (factor * today) / before
+    best = Math.max(best, before * factor)
   }
-  return series.close[end] >= best
+  return last >= best
 }
 
 /** 终点收盘在近 150 天调整后最高价里的位置（%）；150 天没数全是 null。 */
@@ -243,7 +264,7 @@ export function periodRankTable(matrix: Matrix, end: number, days: number, now: 
  * 所以按存档矩阵记下来：换阈值套、再开一次工具不重算；矩阵换了（存档多了一天）就是新的一份。一天三个 Float64Array，31 天约 4 MB。
  */
 const rpsDayCache = new WeakMap<Matrix, Map<number, Float64Array[]>>()
-function rpsDay(matrix: Matrix, at: number): Float64Array[] {
+export function rpsDay(matrix: Matrix, at: number): Float64Array[] {
   let cache = rpsDayCache.get(matrix)
   if (!cache) {
     cache = new Map()
@@ -434,7 +455,17 @@ export function noLimitUntil(matrix: Matrix, series: Series, noLimitDays: (serie
 }
 
 export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (series: Series) => number): Uint8Array[] {
-  return matrix.series.map((series) => {
+  return drain(limitStateSteps(matrix, limitsOf, noLimitDays))
+}
+
+/** 同 limitStates，每判完一只交一次。 */
+export function* limitStateSteps(
+  matrix: Matrix,
+  limitsOf: LimitsOf,
+  noLimitDays: (series: Series) => number,
+): Generator<undefined, Uint8Array[]> {
+  const all: Uint8Array[] = []
+  for (const series of matrix.series) {
     const states = new Uint8Array(matrix.calendar.length)
     const first = series.close.findIndex((value) => valid(value))
     const skipUntil = noLimitUntil(matrix, series, noLimitDays)
@@ -449,8 +480,10 @@ export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (se
       else if (valid(series.high[at]) && series.high[at] >= limits.up - 0.005) states[at] = STATE.broken
       else if (close <= limits.down + 0.005) states[at] = STATE.down
     }
-    return states
-  })
+    all.push(states)
+    yield
+  }
+  return all
 }
 
 const ratio = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : null)

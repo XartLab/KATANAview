@@ -82,6 +82,9 @@ const LAKE_COLUMNS = [
 ]
 
 /** 湖里读出来的帧（先日期后代码）切成一天一份。 */
+/** 读多天时一段读几天。 */
+const READ_DAYS = 20
+
 function dayFilesOf(frame: LakeFrame): DayFile[] {
   const dates = textValues(frame.columns.date)
   const symbols = textValues(frame.columns.symbol)
@@ -229,7 +232,15 @@ export function createDayBarsStore(options: {
       if (!folder)
         return [...memory.values()].filter((file) => file.date >= from).sort((a, b) => a.date.localeCompare(b.date))
       const lake = await lakeOf()
-      return dayFilesOf(await lake.scan('daily_raw', { from, columns: LAKE_COLUMNS }))
+      // 整段一次读出来再拼成逐行要连着占半秒（5600 只 × 260 天）：按段读，段与段之间让出事件循环（#3465）。
+      const days = (await lake.days('daily_raw')).filter((day) => day >= from)
+      const files: DayFile[] = []
+      for (let at = 0; at < days.length; at += READ_DAYS) {
+        const to = days[Math.min(at + READ_DAYS, days.length) - 1]!
+        files.push(...dayFilesOf(await lake.scan('daily_raw', { from: days[at]!, to, columns: LAKE_COLUMNS })))
+        await new Promise((resolve) => setImmediate(resolve))
+      }
+      return files
     },
     async write(file) {
       if (file.rows.length === 0) throw new Error(`${file.date} 一行都没有，不存空的一天`)
