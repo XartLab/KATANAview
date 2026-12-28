@@ -11,7 +11,44 @@ describe('给 Agent 看的分析工具说明', () => {
 
   it('由目录生成：每个组件、每个函数都在，带我们写的中文说明与取值', () => {
     const catalog = createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })
-    for (const name of COMPONENT_NAMES) expect(guide).toContain(`- ${name}：`)
+    // 只给内置工具用的件不写进说明（agent-guide.ts 的 BUILT_IN_ONLY）。
+    const builtInOnly = [
+      'RpsBoard',
+      'FearGreedBoard',
+      'BoardRotation',
+      'MoneyShift',
+      'LadderReplay',
+      'BoardQuadrant',
+      'BoardMembers',
+      'NextSeal',
+      'AuctionHold',
+      'NearLimit',
+      'MarketHead',
+      'ThemeLanes',
+      'SealOutcome',
+      'BoardStrength',
+      'LimitDesk',
+      'TurnoverForecast',
+      'EmotionCurves',
+      'CnEvents',
+      'DailyDigest',
+      'CloseCompare',
+      'KeyNews',
+      'ReminderList',
+      'ThemePool',
+      'DeskFocus',
+      'PrevSealed',
+      'RecapHead',
+      'AuctionDesk',
+      'AuctionScore',
+      'IntradaySignals',
+      'SpeedBoard',
+      'QuotesGrid',
+      'MinuteSignals',
+    ]
+    for (const name of COMPONENT_NAMES.filter((name) => !builtInOnly.includes(name)))
+      expect(guide).toContain(`- ${name}：`)
+    for (const name of builtInOnly) expect(guide).not.toContain(`- ${name}：`)
     for (const name of catalog.functions.keys()) expect(guide).toContain(`- ${name}(`)
     expect(guide).toContain('format?（price|percent|number|compact|cnAmount|auto|time|clock|datetime；')
     expect(guide).toContain('value（数；数，必须来自平台函数，不许写死）')

@@ -23,7 +23,11 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.stockFlow', {}],
   ['cn.hotStocks', { list: 'popularity' }],
   ['cn.intraday', {}],
+  // 两市预测成交（#2739）：同 cn.intraday 的腾讯分时。
+  ['cn.turnoverProjection', {}],
   ['cn.news', {}],
+  // 重点资讯：快讯与公告两路一起取，归并在 data-engine。
+  ['cn.keyNews', {}],
   ['cn.limitUp', {}],
   ['cn.broken', {}],
   ['cn.limitDown', {}],
@@ -48,11 +52,42 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.auction', {}],
   // 指数页（#2661）：日 K。
   ['cn.dailyBars', { symbol: '000001.XSHG' }],
+  ['cn.auctionRecap', {}],
+  // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
+  ['cn.financials', { symbol: '600519.XSHG' }],
+  // A 股事件日历（#2699）。
+  ['cn.events', {}],
+  // 盘中异动聚合与 5 分钟涨速（#2689）。
+  ['cn.intradaySignals', {}],
+  ['cn.speed', {}],
+  // 盘中分钟信号（#3043）：腾讯分时加一分钟 K。
+  ['cn.minuteFeatures', { symbol: '600519.XSHG' }],
+  [
+    'cn.minuteReplay',
+    { feature: 'volRatio1', op: 'gte', threshold: 3, symbols: ['600519.XSHG'], start: '2026-10-20', end: '2026-10-22' },
+  ],
 ]
 
-// 日线存档与情绪走势五张（#2167）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
+// 日线存档与情绪走势这几张（#2167、#2703）、竞价基准（#2762）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
 // 它们的取数与报错在 history.test.ts 测。
-const ARCHIVE_BASED = ['cn.periodRank', 'cn.rps', 'cn.newHigh', 'cn.boardMembers', 'cn.sentimentHistory']
+const ARCHIVE_BASED = [
+  'cn.periodRank',
+  'cn.rps',
+  'cn.newHigh',
+  'cn.emotionStocks',
+  'cn.abnormalEdge',
+  'cn.boardMembers',
+  'cn.sentimentHistory',
+  'cn.dailyDigest',
+  'cn.closeCompare',
+  'cn.auctionBase',
+  'cn.auctionQueue',
+  'cn.nearLimit',
+  // 板块往日的日线存档（board-days.test.ts 测）。
+  'cn.boardRankRotation',
+  // 要给板块名（tencent-boards.test.ts 测）。
+  'cn.themeMembers',
+]
 
 let fake: FakeAshare | undefined
 afterEach(async () => {
@@ -76,9 +111,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（31 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(31)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(31)
+  it('基线名单与能力声明里的数据集一致（40 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(40)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(40)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)

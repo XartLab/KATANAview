@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { inputClass } from '../../ui/TextInput'
 import type { PanelDialogProps } from '../kit/types'
-import { RANGE_KEYS, encodeRanges, parseRanges, type RangeKey, type Ranges } from '../kit/watchlist-model'
+import { RANGE_KEYS, encodeRanges, parseRanges, type RangeKey, type Ranges } from '../kit/symbol/watchlist-model'
 
 // 数值筛选（TSP 自选的数值条件，#2168 W11）：涨幅、换手、量比各一个「从…到…」，留空的一头不限，存在面板设置 ranges 里（写法见 parseRanges）。
 // 没有这一列数的行（数据源没给、没取到）在筛选开着时不显示：不知道的不能算符合。被藏的只数写在表下面（WatchlistBody）。

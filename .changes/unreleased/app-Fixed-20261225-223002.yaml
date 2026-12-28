@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A-share boards load faster.** Tiles that ask for the index quotes at the same moment now share one request, and a slow whole-market refresh no longer starts a second one on top of itself.'
+time: 2026-12-25T22:30:02.0000000+08:00

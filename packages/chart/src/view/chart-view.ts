@@ -47,8 +47,9 @@ import { trackEngagement } from './engagement'
 import { attachInteraction } from './interaction'
 import { chartLabel, type ChartLabelId } from '../model/labels'
 import { createLatestButton } from './latest-button'
-import { createNavButtons, NAV_GAP } from './nav-buttons'
+import { createNavButtons, NAV_GAP, NAV_INSET } from './nav-buttons'
 import { createPaneButtons } from './pane-buttons'
+import { createStudyClock } from './study-clock'
 import { createSurface, type DeviceSize } from './surface'
 
 // 图表的视图：DOM 与两层画布、逐帧绘制、动效、十字线、事件。两层画布（主层 + 十字线层），按设备像素比清晰绘制；
@@ -103,6 +104,7 @@ export type ChartView = {
   studiesChanged(): void
   attachPrimitive(primitive: ChartPrimitive): () => void
   subscribeStudyInputs(listener: (event: StudyInputsEvent) => void): () => void
+  subscribeStudyClock(listener: () => void): () => void
   subscribeCrosshair(listener: (event: CrosshairEvent) => void): () => void
   /** 摆宿主给的十字线（null 摘掉）：摆上就是这张图现在的十字线（顶掉光标的）；光标在这张图上一动就摘掉。 */
   setCrosshair(position: ExternalCrosshair | null): void
@@ -207,6 +209,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   const dblClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const middleClickListeners = new Set<(event: ChartMouseEvent) => void>()
   const studyInputListeners = new Set<(event: StudyInputsEvent) => void>()
+  const studyClockListeners = new Set<() => void>()
 
   /** 按钮的文字：每次现取，宿主换了 labels 回调后 relabel 时就是新的。 */
   const text = (id: ChartLabelId) => chartLabel(model.options.localization.labels, id)
@@ -460,6 +463,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       labelFade: labelColor?.from
         ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) }
         : undefined,
+      covers: covers(),
     }
     return withTicks ? { ...base, ticks: fadedTicks(base, now) } : base
   }
@@ -582,11 +586,26 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   function primitiveExtent(pane: string, from: number, to: number, range: Extent) {
     for (const primitive of primitives) {
       if ((primitive.pane ?? 'main') !== pane) continue
+      const margins = primitive.autoscaleMargins?.(shown, from, to)
+      if (margins) {
+        range.margins = {
+          above: Math.max(range.margins?.above ?? 0, Number.isFinite(margins.above) ? margins.above : 0),
+          below: Math.max(range.margins?.below ?? 0, Number.isFinite(margins.below) ? margins.below : 0),
+        }
+      }
       const extent = primitive.autoscale?.(from, to)
       if (!extent) continue
       range.low = Math.min(range.low, extent.low)
       range.high = Math.max(range.high, extent.high)
     }
+    if (!range.margins || model.options.buttons.navigation === 'hidden') return
+    // 只给与按钮相交的窗格留空间。用户移入图表时再计算会让正要点的标记跳走。
+    const target = model.panes.find((item) => item.id === pane)
+    if (!target) return
+    const { box, price } = target
+    const overlap = Math.max(0, box.top + box.height - (layout.paneHeight - NAV_INSET))
+    const bottom = price.inverted ? 'above' : 'below'
+    if (range.margins[bottom] > 0) range.margins[bottom] += overlap
   }
 
   /** 一帧：先推进各个动画，再画。还有东西在动就预约下一帧。 */
@@ -716,6 +735,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   function resetTimeScale() {
     animateReset()
     invalidate()
+  }
+
+  /** 引擎自己的按钮此刻盖在图上的矩形（导航按钮组、回到最新）：上层画布的悬停牌躲开它们（Frame.covers）。 */
+  function covers() {
+    const list = [nav.cover(layout.height), latest.cover(layout.width, layout.height)]
+    return list.filter((rect) => rect !== null)
   }
 
   /** 按钮的显示与摆放：显示方式、指针在不在图上 / 在哪一格上、窗格的位置都可能让它变，所以这几处变了都调。 */
@@ -933,6 +958,16 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   latest.paint(model.options.colors)
   nav.paint(model.options.colors)
   paneButtons.paint(model.options.colors)
+  // 分钟指标（量比的盘中折算）自己按整分重算并通知宿主，不靠倒计时、新行情或操作（study-clock.ts）。
+  const studyClock = createStudyClock({
+    now: () => model.now(),
+    active: () => model.studies.some((state) => state.def.clock === 'minute'),
+    tick: () => {
+      model.ensureStudies()
+      invalidate()
+      for (const listener of studyClockListeners) listener()
+    },
+  })
   const ticker = window.setInterval(() => {
     if (model.options.lastPrice.countdown && model.options.intervalMs !== null && model.display.length > 0) invalidate()
     // 十字线时间标签下的「离现在多久」跟着 frame.now 走：十字线停着不动时也要每秒重画上层，不依赖倒计时开没开
@@ -986,9 +1021,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     dataUpdated(previous) {
       const now = performance.now()
       syncShown()
+      // 右边的柱被拿掉了（pop）：光标停在那几根上时挪到现在的最后一根。
+      if (crosshair && crosshair.index >= shown.length) crosshair = { ...crosshair, index: shown.length - 1 }
       tweenLastBar(previous, now)
       // 现价标签涨跌换色：旧底色 200ms 淡出（照 OpenMarket 的价格标签交叉淡化）。
-      const color = lastPriceColor(model.options, model.last()!, model.display[model.display.length - 2])
+      const color = lastPriceColor(model.options, model.display, model.last()!)
       if (labelColor && labelColor.color !== color) labelColor = { color, from: labelColor.color, start: now }
       else if (!labelColor) labelColor = { color, from: null, start: now }
       if (crosshair === null) emitCrosshair()
@@ -1016,10 +1053,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     },
     studiesChanged() {
       syncTableRows()
+      studyClock.sync()
       invalidate()
     },
     attachPrimitive,
     subscribeStudyInputs: (listener) => subscribe(studyInputListeners, listener),
+    subscribeStudyClock: (listener) => subscribe(studyClockListeners, listener),
     subscribeCrosshair: (listener) => subscribe(crosshairListeners, listener),
     setCrosshair: setExternalCrosshair,
     subscribeVisibleRange: (listener) => subscribe(rangeListeners, listener),
@@ -1058,6 +1097,8 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     subscribeMiddleClick: (listener) => subscribe(middleClickListeners, listener),
     setNow(source) {
       nowSource = source
+      model.now = source ?? (() => Date.now())
+      studyClock.sync()
       invalidate()
     },
     screenshot() {
@@ -1076,6 +1117,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       nav.dispose()
       paneButtons.dispose()
       window.clearInterval(ticker)
+      studyClock.dispose()
       if (frameRequest) cancelAnimationFrame(frameRequest)
       footprints.dispose()
       surface.dispose()

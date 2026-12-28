@@ -159,6 +159,7 @@ export function delta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
 /**
  * 累计 Delta（照 ATAS CumulativeDelta.cs）：默认蜡烛，每根开在上一根的收、收为累计值，高低按柱内 Delta 的极值从收往两边推；
  * 会话开始时清零（也可以自定开始时间或不清零）；柱状、线两种样式按累计值的正负上色。
+ * 中间缺了一段成交（gapAfter）就不知道那一段加减了多少：从缺口后面那根重新从 0 起，线也断开。
  */
 export function cumulativeDelta(bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   const count = bars.length
@@ -169,10 +170,13 @@ export function cumulativeDelta(bars: readonly Bar[], inputs: StudyInputs): Stud
   const colors: (string | null)[] = new Array(count).fill(null)
   let session = NaN
   let total = 0
+  const breaks: number[] = []
   for (let index = 0; index < count; index++) {
     const bar = bars[index]
     const key = sessionKey(bar.time, inputs.session, Number(inputs.sessionStart) || 0)
-    const fresh = key !== session
+    const cut = bars[index - 1]?.gapAfter === true
+    if (cut) breaks.push(index)
+    const fresh = key !== session || cut
     if (fresh) {
       session = key
       total = 0
@@ -194,7 +198,7 @@ export function cumulativeDelta(bars: readonly Bar[], inputs: StudyInputs): Stud
   if (inputs.mode === 'bars')
     return out([{ key: 'cvd', title: 'CVD', kind: 'histogram', values: close, color: UP, colors }])
   if (inputs.mode === 'line')
-    return out([{ key: 'cvd', title: 'CVD', kind: 'line', values: close, color: UP, colors, width: 2 }])
+    return out([{ key: 'cvd', title: 'CVD', kind: 'line', values: close, color: UP, colors, width: 2, breaks }])
   return out([{ key: 'cvd', title: 'CVD', kind: 'candles', values: close, color: UP, ohlc: { open, high, low } }])
 }
 

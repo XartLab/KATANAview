@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Context2D } from '../kit/paint-protocol'
-import { formatQuantity } from '@katana-ui/react/quant'
+import type { Context2D } from '../kit/paint/paint-protocol'
+import { formatQuantity } from '@katana-ui/react/quant/format'
 import { niceStep, type CumPoint, type DepthCurve } from './depth-chart-model'
 
 // 深度曲线的画法：中间价居中，左边买盘、右边卖盘，各是一条累计挂单量的阶梯线加线下的面积；右边是量的刻度，下面是价格的刻度。

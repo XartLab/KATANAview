@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
+import { freshnessNow } from '../connections/sources/freshness'
 import { createFetchRegistry } from './fetching'
 
 describe('createFetchRegistry', () => {
@@ -19,6 +20,21 @@ describe('createFetchRegistry', () => {
     expect(registry.list()).toEqual([])
     expect(changed).toHaveBeenCalledTimes(3)
   })
+  it('先是本来就没有、后来取到了：不再算没有，之后断供照样认得出停更', () => {
+    let clock = 1000
+    const registry = createFetchRegistry(() => clock)
+    const query = { key: {}, dataset: 'crypto.x', periodMs: 30_000 }
+    registry.begin(
+      { name: '竞价', source: null },
+      query,
+    )({ rows: 0, error: { id: 'x', message: '没有' }, absent: true })
+    expect(registry.summary().queries[0]).toMatchObject({ absent: true })
+    clock = 31_000
+    registry.begin({ name: '竞价', source: null }, query)({ rows: 80 })
+    const [source] = registry.summary().queries
+    expect(source).toMatchObject({ absent: false, lastSuccessAt: 31_000 })
+    expect(freshnessNow([{ ...source!, session: 'always' }], clock + 240_000)?.state).toBe('stalled')
+  })
   it('list 在没变化时返回同一个数组（给 useSyncExternalStore 的快照要稳定）', () => {
     const registry = createFetchRegistry()
     registry.begin({ name: 'x', source: null })
@@ -33,8 +49,9 @@ describe('createFetchRegistry', () => {
       settled: 0,
       rows: 0,
       error: null,
-      limited: false,
+      preparing: null,
       asOf: {},
+      queries: [],
     })
     const limitUp = {}
     const doneA = registry.begin({ name: '涨停池', source: null }, { key: limitUp, dataset: 'cn.limitUp' })
@@ -45,13 +62,12 @@ describe('createFetchRegistry', () => {
     expect(registry.summary()).toMatchObject({ fetching: true, since: 2000, settled: 1, rows: 0, error: null })
     const reason = { id: 'x', message: '超时' }
     doneB({ rows: 0, error: reason })
-    expect(registry.summary()).toEqual({
+    expect(registry.summary()).toMatchObject({
       fetching: false,
       since: null,
       settled: 2,
       rows: 0,
       error: reason,
-      limited: false,
       asOf: { 'cn.limitUp': 5000 },
     })
     // 同一个查询再取一次：只记最后一次，不叠加。
@@ -79,18 +95,36 @@ describe('createFetchRegistry', () => {
     registry.begin({ name: 'x', source: null })()
     expect(registry.summary()).toMatchObject({ fetching: false, settled: 0 })
   })
-})
-
-describe('预期的限制（#2661）', () => {
-  it('没取到行的那个查询的错是限制：summary.limited 为真；换成普通的错就不是', () => {
-    const registry = createFetchRegistry(() => 0)
+  it('queries 记各查询的新鲜度读数：周期、最近成功、最近出错与原因（成功后旧错误留着，时刻比成功早）；销毁就撤掉（#2720）', () => {
+    let clock = 1000
+    const registry = createFetchRegistry(() => clock)
     const key = {}
-    registry.begin(
-      { name: '分时', source: null },
-      { key, dataset: 'cn.intraday' },
-    )({ rows: 0, error: { id: 'x' }, limited: true })
-    expect(registry.summary()).toMatchObject({ settled: 1, rows: 0, limited: true })
-    registry.begin({ name: '分时', source: null }, { key, dataset: 'cn.intraday' })({ rows: 0, error: { id: 'y' } })
-    expect(registry.summary().limited).toBe(false)
+    const query = { key, dataset: 'cn.limitUp', periodMs: 60_000 }
+    const done = registry.begin({ name: '涨停池', source: '本机服务' }, query)
+    expect(registry.summary().queries).toEqual([
+      {
+        name: '涨停池',
+        dataset: 'cn.limitUp',
+        source: '本机服务',
+        periodMs: 60_000,
+        lastSuccessAt: null,
+        lastErrorAt: null,
+        lastError: null,
+        since: 1000,
+        session: 'cn',
+      },
+    ])
+    clock = 1500
+    done({ rows: 3 })
+    expect(registry.summary().queries[0]).toMatchObject({ lastSuccessAt: 1500, lastErrorAt: null })
+    clock = 61_500
+    const reason = { id: 'x', message: '超时' }
+    registry.begin({ name: '涨停池', source: '本机服务' }, query)({ rows: 3, error: reason })
+    expect(registry.summary().queries[0]).toMatchObject({ lastSuccessAt: 1500, lastErrorAt: 61_500, lastError: reason })
+    clock = 121_500
+    registry.begin({ name: '涨停池', source: '本机服务' }, query)({ rows: 4 })
+    expect(registry.summary().queries[0]).toMatchObject({ lastSuccessAt: 121_500, lastErrorAt: 61_500, since: 1000 })
+    registry.forget(key)
+    expect(registry.summary().queries).toEqual([])
   })
 })

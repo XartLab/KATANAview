@@ -1,0 +1,402 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* A 股事件日历件（CnEventsView.tsx）。颜色只用 token。类别的色标避开红绿（红涨绿跌的设置下红绿是涨跌），
+   只画一条 3px 的竖标与一个小点，不给整行上色：解禁琥珀、新股蓝、分红青、业绩紫、停复牌灰。
+   数字一律等宽右对齐；行情类的面不加装饰动效，选格、筛药丸、切视图都是即时的（AGENTS.md 界面技能表的取舍）。 */
+
+.kc-ev {
+  --ev-unlock: var(--series-5);
+  --ev-ipo: var(--series-2);
+  --ev-dividend: var(--series-6);
+  --ev-earnings: var(--series-4);
+  --ev-suspension: var(--ink-300);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  container-type: inline-size;
+}
+.kc-ev-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-ev-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-ev-bar > .k-seg {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.kc-ev-pills {
+  /* 药丸在自己的盒子里折行，周 / 列表切换一直在第一行右边，窄格里不单占一行。 */
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* 药丸是周历格与事件行的图例（窄格周历每格只剩色点与数），所以每个药丸前面画同色的点。ChipGroup 的芯片只收文字，
+   点按芯片的次序上色：次序就是 CN_EVENT_CATEGORIES（解禁、新股、分红送转、业绩预约、停复牌），CnEventsView.test.tsx 钉住两边一致。 */
+.kc-ev-pills .k-chip {
+  border-radius: var(--radius-control);
+}
+.kc-ev-pills .k-chip::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  /* 全圆例外：类别色点 */
+  border-radius: 50%;
+  background: var(--ev-pill);
+}
+.kc-ev-pills .k-chip:nth-child(1) {
+  --ev-pill: var(--ev-unlock);
+}
+.kc-ev-pills .k-chip:nth-child(2) {
+  --ev-pill: var(--ev-ipo);
+}
+.kc-ev-pills .k-chip:nth-child(3) {
+  --ev-pill: var(--ev-dividend);
+}
+.kc-ev-pills .k-chip:nth-child(4) {
+  --ev-pill: var(--ev-earnings);
+}
+.kc-ev-pills .k-chip:nth-child(5) {
+  --ev-pill: var(--ev-suspension);
+}
+.kc-ev-notice {
+  margin: 0;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-ev-empty {
+  margin: 0;
+  padding: var(--space-4) 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: center;
+}
+.kc-ev-mark {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ev-color, var(--ink-300));
+}
+.is-unlock {
+  --ev-color: var(--ev-unlock);
+}
+.is-ipo {
+  --ev-color: var(--ev-ipo);
+}
+.is-dividend {
+  --ev-color: var(--ev-dividend);
+}
+.is-earnings {
+  --ev-color: var(--ev-earnings);
+}
+.is-suspension {
+  --ev-color: var(--ev-suspension);
+}
+.kc-ev-num {
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- 周视图：左边一列周名，右边一列一个交易日 ---- */
+.kc-ev-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-ev-week-row {
+  display: grid;
+  grid-template-columns: 2.5em repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-ev-week-label {
+  padding-top: var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-ev-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  min-height: 84px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--k-container-primary-background);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-ev-cell:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-ev-cell.is-today {
+  border-color: var(--ink-300);
+}
+.kc-ev-cell.is-selected {
+  border-color: var(--k-chart-accent-foreground);
+  background: var(--k-selectable-background-selected);
+}
+.kc-ev-cell.is-empty {
+  color: var(--ink-300);
+}
+.kc-ev-cell-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  margin-bottom: 2px;
+}
+.kc-ev-cell-date {
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ev-cell-day {
+  color: var(--ink-300);
+  white-space: nowrap;
+}
+.kc-ev-cell.is-today .kc-ev-cell-day {
+  color: var(--ink-100);
+}
+.kc-ev-cell-total {
+  margin-left: auto;
+  font: var(--text-data) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ev-cell-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--ink-200);
+}
+.kc-ev-cell-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ev-cell-line .kc-ev-num {
+  margin-left: auto;
+  font: var(--text-caption) var(--font-num);
+}
+.kc-ev-cell-foot {
+  margin-top: auto;
+  padding-top: 2px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 列表：按日分组 ---- */
+.kc-ev-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-ev-day-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line-200);
+  background: var(--k-container-primary-background);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+}
+.kc-ev-day-tag {
+  color: var(--ink-100);
+}
+.kc-ev-day-date {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ev-day-count {
+  margin-left: auto;
+  color: var(--ink-300);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.kc-ev-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-ev-row {
+  display: grid;
+  grid-template-columns: 5.5em minmax(7em, 1.1fr) minmax(0, 1.4fr) 8.5em 6em;
+  justify-items: stretch;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: 2px var(--space-1) 2px var(--space-2);
+  border: 0;
+  border-left: 3px solid var(--ev-color, transparent);
+  background: transparent;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.kc-ev-row:hover {
+  background: var(--k-selectable-background-hover);
+}
+.kc-ev-row.is-watched {
+  background: var(--k-selectable-background-selected);
+}
+.kc-ev-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--ink-200);
+  white-space: nowrap;
+}
+.kc-ev-kind .kc-ev-mark {
+  display: none;
+}
+.kc-ev-who {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-ev-star {
+  flex-shrink: 0;
+  color: var(--signal-amber);
+}
+.kc-ev-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ev-code {
+  flex-shrink: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ev-detail {
+  display: flex;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--ink-300);
+}
+.kc-ev-detail-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ev-shifted {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  color: var(--ink-200);
+  white-space: nowrap;
+}
+.kc-ev-value {
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-ev-sub {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+  gap: var(--space-1);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.kc-ev-tier {
+  min-width: 1.5em;
+  padding: 0 4px;
+  text-align: center;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  line-height: 1.4;
+}
+.kc-ev-tier.is-large {
+  background: var(--k-status-warn-background);
+  color: var(--k-status-warn-foreground);
+}
+.kc-ev-tier.is-medium {
+  background: var(--k-status-neutral-background);
+  color: var(--ink-200);
+}
+.kc-ev-tier.is-small {
+  color: var(--ink-300);
+}
+
+/* ---- 窄格：读数叠成一列小字、周视图只留计数、列表把说明挤到第二行 ---- */
+@container (max-width: 520px) {
+  .kc-ev-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kc-ev-week-row {
+    grid-template-columns: 2em repeat(5, minmax(0, 1fr));
+  }
+  .kc-ev-cell {
+    min-height: 60px;
+    padding: var(--space-1);
+  }
+  .kc-ev-cell-name,
+  .kc-ev-cell-foot {
+    display: none;
+  }
+  .kc-ev-cell-line .kc-ev-num {
+    margin-left: 0;
+  }
+  .kc-ev-row {
+    grid-template-columns: 4.5em minmax(0, 1fr) auto;
+    grid-template-areas:
+      'kind who value'
+      'kind detail sub';
+    row-gap: 0;
+  }
+  .kc-ev-sub {
+    grid-area: sub;
+  }
+  .kc-ev-cell-month {
+    display: none;
+  }
+  .kc-ev-kind {
+    grid-area: kind;
+  }
+  .kc-ev-who {
+    grid-area: who;
+  }
+  .kc-ev-detail {
+    grid-area: detail;
+  }
+  .kc-ev-value {
+    grid-area: value;
+  }
+}

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { groupTool } from '../kit/common-tools'
+import { groupTool } from '../kit/toolbar/common-tools'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { ColumnsTool } from './ColumnsTool'
 import { ConditionDialog } from './ConditionDialog'
 import { RefreshTool } from './RefreshTool'
-import { ScreenerBody } from './ScreenerBody'
 import { columnEntries, REFRESH_OPTIONS, refreshEntries, refreshLabel } from './screener-menus'
 import { DEFAULT_COLUMNS, fieldLabel, SCREENER_FIELDS } from './screener-model'
 import { ScreenNameDialog } from './ScreenNameDialog'
 import { ScreensTool } from './ScreensTool'
+import { lazyBody } from '../kit/lazy-body'
+
+const ScreenerBody = lazyBody(() => import('./ScreenerBody'), 'ScreenerBody')
 
 // 筛选器（#705）：目录「研究」组。照 TradingView 的加密筛选器（Crypto / CEX screener，2026-10-26 读帮助页「TradingView Screeners walkthrough」）：
 // 筛选条、方案菜单、列组合、按列排序、自动刷新（10 秒 / 1 分钟 / 不刷新）、导出 CSV、送进自选。第一版只有加密（标准数据集 crypto.tickers），股票另做（#626）。

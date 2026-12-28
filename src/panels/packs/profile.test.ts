@@ -30,9 +30,12 @@ const BASELINE: readonly (readonly [string, string])[] = [
   ['multiMinute', '多股分时'],
   ['extensionWidget', '扩展部件'],
   ['objects', '对象树'],
+  ['news', '新闻'],
   ['editor', '脚本编辑器'],
   ['orderTicket', '下单面板'],
+  ['limitUpOrders', '打板'],
   ['alerts', '提醒'],
+  ['orderBook', '订单簿'],
   ['bookDelta', '订单簿 Delta'],
   ['tradesLiquidations', '成交与强平'],
   ['volumeStats', '成交量统计'],
@@ -43,28 +46,30 @@ const BASELINE: readonly (readonly [string, string])[] = [
   ['rebalanceDesk', '再平衡台'],
   ['screener', '筛选器'],
   ['scriptScreener', '脚本扫描'],
-  ['backtest', '回测'],
+  ['backtest', '图表脚本回测'],
   ['replayTrading', '回放交易'],
   ['riskBoard', '风险看板'],
   ['runCenter', '运行中心'],
+  ['cnWatchRules', 'A 股异动规则'],
   ['whiteboard', '研究白板'],
   ['inbox', '收件箱'],
   ['dataStatus', '数据'],
   ['aliceSession', '会话'],
 ]
 
-// 「五」里有面板的 12 个内置包与它们的面板数；合计 42（#2236 加了多股分时，#2377 加了数据）。
+// 「五」里有面板的内置包与它们的面板清单，合计数以逐项核对过的目录为准。
 const PACK_PANELS: Readonly<Record<string, readonly string[]>> = {
   workbench: ['logs', 'help', 'dataStatus'],
   widgets: ['extensionWidget', 'web'],
   'core-chart': ['chart', 'objects'],
-  'market-watch': ['watchlist', 'symbolDetails', 'tickerTape', 'multiMinute', 'screener'],
+  'market-watch': ['watchlist', 'symbolDetails', 'tickerTape', 'multiMinute', 'screener', 'news'],
   orderflow: [
     'dom',
     'smartTape',
     'bidAskTape',
     'allPrices',
     'heatmap',
+    'orderBook',
     'bookDelta',
     'tradesLiquidations',
     'volumeStats',
@@ -74,6 +79,7 @@ const PACK_PANELS: Readonly<Record<string, readonly string[]>> = {
   ],
   'core-trading': [
     'orderTicket',
+    'limitUpOrders',
     'accounts',
     'positions',
     'orders',
@@ -89,7 +95,7 @@ const PACK_PANELS: Readonly<Record<string, readonly string[]>> = {
   scripting: ['backtest', 'scriptScreener'],
   pine: ['editor'],
   agent: ['aliceSession'],
-  automation: ['runCenter'],
+  automation: ['runCenter', 'cnWatchRules'],
 }
 
 const activated = () => {
@@ -109,7 +115,7 @@ describe('内置包登记面板', () => {
     expect(kinds.map((kind) => [kind, panelName(kind)])).toEqual(BASELINE)
     // 目录里没有的 kind 也不许登记
     expect([...registered].sort()).toEqual(BASELINE.map(([kind]) => kind).sort())
-    expect(registered.size).toBe(42)
+    expect(registered.size).toBe(BASELINE.length)
   })
 
   it('每个面板的 spec.kind 就是它在宿主里的项 id，且与 registry 取到的是同一个对象', () => {
@@ -127,8 +133,8 @@ describe('内置包登记面板', () => {
       Object.fromEntries(Object.entries(PACK_PANELS).map(([pack, kinds]) => [pack, [...kinds].sort()])),
     )
     const all = Object.values(PACK_PANELS).flat()
-    expect(all).toHaveLength(42)
-    expect(new Set(all).size).toBe(42)
+    expect(all).toHaveLength(BASELINE.length)
+    expect(new Set(all).size).toBe(BASELINE.length)
   })
 
   it('DEFAULT_PROFILE：包 id 不重复、都是内置，次序固定', () => {
@@ -157,7 +163,7 @@ describe('内置包登记面板', () => {
 
   it('dump 每一行都写着来自哪个包', () => {
     const rows = activated().dump()
-    expect(rows).toHaveLength(42)
+    expect(rows).toHaveLength(BASELINE.length)
     for (const row of rows) expect(row.layers).toEqual([`pack:${row.pack}`])
   })
 })
@@ -173,14 +179,14 @@ describe('停用内置包', () => {
     host.deactivate('alerts')
     expect(host.get(PANELS, 'alerts')).toBeUndefined()
     expect(host.get(PANELS, 'inbox')).toBeUndefined()
-    expect(host.items(PANELS)).toHaveLength(40)
+    expect(host.items(PANELS)).toHaveLength(BASELINE.length - PACK_PANELS.alerts!.length)
     expect(host.packs().map((p) => p.id)).not.toContain('alerts')
     expect(menu()).toEqual(before.filter((kind) => kind !== 'alerts' && kind !== 'inbox'))
     expect(host.get(PANELS, 'chart')).toBeDefined()
 
     const alerts = DEFAULT_PROFILE.find((p) => p.id === 'alerts')!
     host.activate(alerts)
-    expect(host.items(PANELS)).toHaveLength(42)
+    expect(host.items(PANELS)).toHaveLength(BASELINE.length)
     expect(menu().slice().sort()).toEqual(before.slice().sort())
   })
 })

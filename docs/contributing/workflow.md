@@ -6,7 +6,7 @@
    搬代码时：照搬的文件第一行仍是我们的 SPDX 头，下一行写「移植自 <项目> <提交或版本>（<许可证>），<读取日期>」；Apache-2.0 的项目还要带上它的 NOTICE 内容。从零写之前先找有没有这样的项目（决策记录 2026-10-22）。
 2. **先对齐方向**：拿不准的先说清楚再动手，不一次出几版样机。
 3. **先补测试**：改行为前先写测试，并确认功能关掉时测试会失败（见 [测试](testing.md)）。
-4. **跑门禁**：`pnpm test`（含结构检查）、`pnpm typecheck`、`pnpm build`，动了图表或画布上画的面板再跑 `pnpm test:e2e`。
+4. **跑门禁**。按[本地 CI](local-ci.md) 分阶段跑，PR 推送前跑快检与类型检查，受影响的浏览器测试照跑，整批合并前跑全套。
 5. **同步文档**：改了行为、接口、规则，同一个提交里改 `docs/` 对应的页；架构上的决定加一条决策记录；用户确认的决定记进 `decisions.md`。
 6. **记 CHANGELOG**：用户能感觉到的改动，跑 `pnpm changelog:new` 在 `.changes/unreleased/` 加一个片段（见下面 [CHANGELOG](#changelog)），不直接改 `CHANGELOG.md`。
 
@@ -17,9 +17,7 @@
 - **每件事先开 issue。** 写目标、参考产品怎么做（带出处）、要定的决定与建议、验收标准。讨论和定下来的结论都回写到 issue 里。
 - **每个改动走 PR。** 从 `main` 拉分支（`feat/…`、`fix/…`、`docs/…`、`chore/…`），PR 照模板写背景、改了什么、怎么验证的，
   正文写 `Closes #N`。一个 PR 只做一件事。
-- **CI 全绿才合，用 squash 合并。** 合并后的提交说明照提交规范（前缀 + 中文主题）。CI 跑不了的时候（例如 Actions 因账单被挡），
-  按本地门禁合并：跟 CI 同样的几项都过，在 PR 里写明。
-  CI 可以改到自托管 runner 上跑，见 [在自托管 runner 上跑 CI](ci-runner.md)。
+- **本机门禁通过并在 PR 留回执后用 squash 合并。** CI 供参考。合并后的提交说明照提交规范（前缀 + 中文主题）。见[本地 CI](local-ci.md)。
 - **只有改产品方向、推翻已记下的决定才等用户。** 外观与取舍由主会话（Claude）定，写进 issue / PR；门禁全绿就合（2026-10-24 用户：「我也不会看，你直接合并就行」）。
 - **看得见的功能走独立审**（见下）。
 - **issue 与 PR 用中文写**（团队的工作记录）；问题与合并请求模板的标题保持英文，给外部贡献者用。
@@ -100,6 +98,19 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 `merge:main` 的 `MERGE_MAIN_EXTRACT`、`MERGE_MAIN_CHECKS` 可换掉 extract 和检查命令（空串=不跑）。
 门禁在合出的结果上串行跑，2 核机器上别同时跑两个 `merge:batch`。
 
+### 积压按批合的做法（2026-12-08 用户定）
+
+（从 `AGENTS.md`「提交纪律」挪来，原文照搬；规矩本身留在 AGENTS.md。）
+从最新 main 起分支，用 `merge:main`（`node scripts/merge/merge-main.mjs refs/pr/<号> --no-fetch --no-checks`）把一批 PR 依次合进来，机械冲突自动解，真冲突的跳过、留给下一批，最后跑一次 `pnpm i18n:extract`。推成草稿 PR，本机门禁只在这一批上跑一次，绿了就 squash 合进 main，把批内的 PR 逐个关掉，注明合在了哪一批。合之前查一遍批次分支里没有冲突标记（`git grep -lE '^<<<<<<< '`）：2026-12-08 #1805 的分支自己就提交了带冲突标记的文件。
+
+## 一票一个 worktree
+
+（从 `AGENTS.md`「提交纪律」挪来，原文照搬。）
+一台机器可以同时做几张没人认领、互不冲突（不改同一批文件、互相不卡）的票，每张票一个 worktree：
+`git fetch origin && git worktree add ../KatanaConsole-wt/<票号> -b agent/<票号>-<短名> origin/main`，进去 `pnpm install`。
+`node_modules`、个人草稿目录、构建产物每个 worktree 各一份（pnpm 的全局内容仓库本来就是共享的，不用另配）；门禁在各自 worktree 里跑，一票一个 PR。
+改同一批文件或互相卡的票串行做。PR 合了或放弃了：`git worktree remove ../KatanaConsole-wt/<票号>`、`git worktree prune`。
+
 ## 版本
 
 语义化版本。1.0 之前公开接口还会变；破坏性的改动在 CHANGELOG 的 Changed 里标 **Breaking**。
@@ -111,11 +122,26 @@ main 一天合几十个 PR，冲突积得快，一个个跑全套门禁（2 核�
 
 - **记一条：** `pnpm changelog:new`，按提示选项目（`app`、`chart` 或 `market`）、类型（Added / Changed / Removed / Fixed），写正文。
   不想走提示就直接写：`pnpm changelog:new -i=false -j app -k Fixed -b "**粗体开头。** 后面的句子"`。
-  片段落在 `.changes/unreleased/`，随 PR 一起提交。正文的写法照 [AGENTS.md](../../AGENTS.md) 的 CHANGELOG 一节（英文、粗体开头、只写高层）。
+  片段落在 `.changes/unreleased/`，随 PR 一起提交。正文的写法见下面「写给谁、怎么写」。
 - **看还没发的：** `pnpm changelog:preview` 打印带「Unreleased」一节的完整 CHANGELOG，不写文件。
 - **发版：** `pnpm exec changie batch <版本> -j app`（图表用 `-j chart`）把片段合成 `.changes/<项目>/<版本>.md` 并删掉片段，
   需要时在这个文件里补一段导语；再 `pnpm exec changie merge` 重写三个 CHANGELOG。版本号的改法见 [桌面外壳 · 发版](desktop.md#发版)。
 - **不要手改 `CHANGELOG.md`**：下次 merge 会覆盖。已发版本的内容改在 `.changes/<项目>/<版本>.md`，开头的说明改在 `.changes/header.tpl.md`。
+
+### 写给谁、怎么写
+
+（从 `AGENTS.md`「CHANGELOG」挪来，原文照搬。）
+
+`CHANGELOG.md`（图表在 `packages/chart/CHANGELOG.md`）写给**用产品的人**，不写给读 diff 的开发者。用户能感觉到的改动，
+在同一个改动里记一条：
+
+- **结构。** 最新的在前；`## [版本]` 一节；节下按 `### Added` / `### Changed` / `### Removed` / `### Fixed` 排，空的不写（changie 按这个顺序生成）。
+- **写法。** 英文；`- **粗体开头，先说功能。**` 后面跟几句完整、具体、平实的话，说清用户现在能做什么、它怎么表现。
+  相关的小功能合成一条。
+- **只写高层。** 不写内部名字、模块路径、事件名、架构词汇；用户会敲的公开名字（选项名、接口名）可以写。
+- **放哪。** `Added` 是新能力；`Changed` 是老用户会注意到的行为变化，破坏性的标 **Breaking** 并写怎么改；`Fixed` 只记
+  已发布版本里存在过的 bug。
+- **不写。** 内部重构、测试、CI、只影响开发的改动。
 
 ## 推送
 

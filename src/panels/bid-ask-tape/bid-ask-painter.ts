@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
-import { CLEAR_COMMAND } from '../kit/clear-command'
-import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import { CLEAR_COMMAND } from '../kit/toolbar/clear-command'
+import type { PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import type { SizeFormat } from '@katana-ui/react/quant/format'
 import type { ColumnState } from '../kit/types'
 import { drawSpreadTape, layoutSpreadColumns, type SpreadPalette } from './bid-ask-draw'

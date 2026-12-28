@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { Settings } from 'lucide-react'
-import { ToolButton } from '../kit/PanelToolbar'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
-import { ExternalWidgetBody } from './ExternalWidgetBody'
 import { DEFAULT_TV_SYMBOL, DEFAULT_WIDGET, WIDGET_IDS, widgetName } from './external-widget-model'
+import { lazyBody } from '../kit/lazy-body'
+
+const ExternalWidgetBody = lazyBody(() => import('./ExternalWidgetBody'), 'ExternalWidgetBody')
 
 // 外部小组件（#727，决策记录 0040）：目录第一段 ATAS「网页」那一格。设置里选一个 TradingView 小组件，只做参考。
 // 没有联动组工具：它不跟别的面板联动，也不读面板的品种；品种类小组件用自己的 TradingView 代码。

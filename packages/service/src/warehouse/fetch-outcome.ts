@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFile } from 'node:fs/promises'
+import { tryParseJsonRecord } from '../safe-json.ts'
 
 // 每个 schema × 品种 × 分区最近一次取数的结果（#1632，决策记录 0045 第 11 条）：落在分区文件旁边的小 JSON（<分区>.fetch.json），
 // 体检命令的缺口一节读它，写出「上次为什么没补上」。它只是诊断记录，不是真相：覆盖区间与数据仍然只看帧索引，这份文件丢了、读不懂都只是少了一条原因。
@@ -50,7 +51,8 @@ export function encodeOutcome(outcome: FetchOutcome): string {
 /** 读不懂（不是 JSON、版本不认识、字段不对）一律当没有：不迁移，不报错。 */
 export function decodeOutcome(text: string): FetchOutcome | null {
   try {
-    const body = JSON.parse(text) as Record<string, unknown>
+    const body = tryParseJsonRecord(text)
+    if (!body) return null
     if (body.v !== VERSION) return null
     if (typeof body.at !== 'number' || typeof body.source !== 'string') return null
     if (typeof body.result !== 'string' || !RESULTS.has(body.result)) return null

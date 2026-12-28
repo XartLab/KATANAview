@@ -766,11 +766,15 @@ def gate_inputs(job_id):
     protected = protected_changes(worktree, job.get("allowed_tests") or []) + holdout_tampered(job)
     unsigned = unsigned_commits(worktree)
     changed = changed_files(worktree)
+    scope = job.get("scope")
+    out_of_scope = [] if scope is None else [
+        f for f in changed if not any(fnmatch.fnmatch(f, p) for p in scope)]
     extra = [c for c in CONFIG.get("path_checks", [])
              if any(fnmatch.fnmatch(f, p) for f in changed for p in c["paths"])]
     base = base_sha(worktree)
     return {"job": job, "worktree": worktree, "round_dir": round_dir, "commit": commit, "protected": protected,
-            "unsigned": unsigned, "changed": changed, "extra": extra, "base": base}
+            "unsigned": unsigned, "changed": changed, "extra": extra, "base": base,
+            "out_of_scope": out_of_scope}
 
 
 def gate_run_checks(job_id, s):
@@ -791,7 +795,7 @@ def gate_run_checks(job_id, s):
     tool_results = run_tools(s["job"], worktree, s["round_dir"])
     tool_red = [t for t in tool_results if t[1] != 0 or t[3]]
     checks_red = code != 0 or hit is not None
-    others_red = bool(s["protected"] or s["unsigned"] or any(r[1] != 0 or r[3] for r in path_results)
+    others_red = bool(s["protected"] or s["out_of_scope"] or s["unsigned"] or any(r[1] != 0 or r[3] for r in path_results)
                       or any(t[4] for t in tool_red))
     verdict = "PASS" if not checks_red and not others_red else "FAIL"
     red_base = None
@@ -831,7 +835,7 @@ def gate_reason(s):
     """One cause per verdict, from config.json reasons; the first that applies wins."""
     verdict, held, sat, qual = s["verdict"], s["held"], s["sat"], s["qual"]
     return None if verdict == "PASS" else "base-red" if verdict == "BASE-RED" else (
-        "protected-path" if s["protected"] else "signoff" if s["unsigned"]
+        "protected-path" if s["protected"] else "scope" if s["out_of_scope"] else "signoff" if s["unsigned"]
         else "test-weak" if s["weak"] or held == "weak" or (qual and qual["survivors"])
         else "flaky" if sat and sat["flaky"] else "env" if held == "error"
         else "complexity" if qual and qual["complexity"] else "duplication" if qual and qual["duplication"]
@@ -848,6 +852,7 @@ def gate_text_head(s, reason):
         text += (f"## Base\norigin/{BASE} at {s['red_base']} fails checks.sh by itself, so this "
                  "branch can't be judged until the base is fixed.\n\n")
     text += "## Protected paths\n" + bullets(s["protected"], "None changed.") + "\n\n"
+    text += "## Scope\n" + bullets(s["out_of_scope"], "None outside spec.md `## 改动范围`.") + "\n\n"
     if CONFIG.get("signoff"):
         text += "## Sign-off\n" + bullets([f"{c} has no Signed-off-by" for c in s["unsigned"]],
                                           "Every commit is signed off.") + "\n\n"
@@ -893,6 +898,8 @@ def gate_notes(s):
         notes.append(f"fail pattern matched: {hit}")
     if s["protected"]:
         notes.append(f"protected paths changed: {', '.join(s['protected'])}")
+    if s["out_of_scope"]:
+        notes.append(f"changed outside spec.md `## 改动范围`: {', '.join(s['out_of_scope'])}")
     if s["unsigned"]:
         notes.append(f"not signed off: {', '.join(s['unsigned'])}")
     notes += [f"path check failed: {r}" for r, c, _, h in s["path_results"] if c != 0 or h]

@@ -1,0 +1,227 @@
+{
+  "createdAt": 1796632200000,
+  "input": [
+    {
+      "id": "watchlists",
+      "items": [
+        {
+          "id": "w-core",
+          "name": "核心持仓",
+          "items": [
+            {
+              "type": "symbol",
+              "ref": "600519.XSHG"
+            },
+            {
+              "type": "symbol",
+              "ref": "300750.XSHE"
+            }
+          ],
+          "sort": null
+        }
+      ]
+    },
+    {
+      "id": "alerts",
+      "items": [
+        {
+          "id": "a-1",
+          "symbol": "600519.XSHG",
+          "condition": "above",
+          "price": 1800,
+          "upper": null,
+          "window": null,
+          "repeat": "once",
+          "expiresAt": null,
+          "note": "突破前高",
+          "status": "active",
+          "createdAt": 1796545800000,
+          "armedAt": 1796545800000,
+          "triggeredAt": null
+        },
+        {
+          "id": "a-2",
+          "symbol": "BTCUSDT-PERP.BINANCE",
+          "condition": "below",
+          "price": 90000,
+          "upper": null,
+          "window": null,
+          "repeat": "every",
+          "expiresAt": null,
+          "note": "",
+          "status": "active",
+          "createdAt": 1796628600000,
+          "armedAt": 1796628600000,
+          "triggeredAt": null
+        }
+      ]
+    },
+    {
+      "id": "secrets",
+      "items": [
+        {
+          "format": "katana-secrets",
+          "version": 1,
+          "kdf": {
+            "name": "scrypt",
+            "salt": "AAAAAAAAAAAAAAAAAAAAAA==",
+            "N": 131072,
+            "r": 8,
+            "p": 1
+          },
+          "cipher": "aes-256-gcm",
+          "iv": "AAAAAAAAAAAAAAAA",
+          "tag": "AAAAAAAAAAAAAAAAAAAAAA==",
+          "data": "AAAA"
+        }
+      ],
+      "count": 2,
+      "envelope": {
+        "format": "katana-secrets",
+        "version": 1
+      }
+    }
+  ],
+  "manifest": {
+    "format": "katana-config-backup",
+    "version": 1,
+    "createdAt": "2026-12-07T08:30:00.000Z",
+    "appVersion": "0.0.0-golden",
+    "categories": [
+      {
+        "id": "watchlists",
+        "file": "watchlists.json",
+        "count": 1,
+        "sha256": "fef26c4779310d92be57eeca221e7c8ae9818c134e98133662d50f105c7cd112"
+      },
+      {
+        "id": "alerts",
+        "file": "alerts.json",
+        "count": 2,
+        "sha256": "4920033e47d23ed2ebf060a8cdb4217ced8b929e2c361e1b997c2405a02a2fc6"
+      },
+      {
+        "id": "secrets",
+        "file": "secrets.json",
+        "count": 2,
+        "sha256": "ef65b3413fe4ab0912a1df4c32c56c46930a8bab45f54bfce28e87e6d6dccb1c"
+      }
+    ],
+    "encrypted": {
+      "secrets": {
+        "format": "katana-secrets",
+        "version": 1
+      }
+    }
+  },
+  "files": {
+    "watchlists.json": {
+      "category": "watchlists",
+      "items": [
+        {
+          "id": "w-core",
+          "name": "核心持仓",
+          "items": [
+            {
+              "type": "symbol",
+              "ref": "600519.XSHG"
+            },
+            {
+              "type": "symbol",
+              "ref": "300750.XSHE"
+            }
+          ],
+          "sort": null
+        }
+      ]
+    },
+    "alerts.json": {
+      "category": "alerts",
+      "items": [
+        {
+          "id": "a-1",
+          "symbol": "600519.XSHG",
+          "condition": "above",
+          "price": 1800,
+          "upper": null,
+          "window": null,
+          "repeat": "once",
+          "expiresAt": null,
+          "note": "突破前高",
+          "status": "active",
+          "createdAt": 1796545800000,
+          "armedAt": 1796545800000,
+          "triggeredAt": null
+        },
+        {
+          "id": "a-2",
+          "symbol": "BTCUSDT-PERP.BINANCE",
+          "condition": "below",
+          "price": 90000,
+          "upper": null,
+          "window": null,
+          "repeat": "every",
+          "expiresAt": null,
+          "note": "",
+          "status": "active",
+          "createdAt": 1796628600000,
+          "armedAt": 1796628600000,
+          "triggeredAt": null
+        }
+      ]
+    },
+    "secrets.json": {
+      "category": "secrets",
+      "items": [
+        {
+          "format": "katana-secrets",
+          "version": 1,
+          "kdf": {
+            "name": "scrypt",
+            "salt": "AAAAAAAAAAAAAAAAAAAAAA==",
+            "N": 131072,
+            "r": 8,
+            "p": 1
+          },
+          "cipher": "aes-256-gcm",
+          "iv": "AAAAAAAAAAAAAAAA",
+          "tag": "AAAAAAAAAAAAAAAAAAAAAA==",
+          "data": "AAAA"
+        }
+      ]
+    },
+    "manifest.json": {
+      "format": "katana-config-backup",
+      "version": 1,
+      "createdAt": "2026-12-07T08:30:00.000Z",
+      "appVersion": "0.0.0-golden",
+      "categories": [
+        {
+          "id": "watchlists",
+          "file": "watchlists.json",
+          "count": 1,
+          "sha256": "fef26c4779310d92be57eeca221e7c8ae9818c134e98133662d50f105c7cd112"
+        },
+        {
+          "id": "alerts",
+          "file": "alerts.json",
+          "count": 2,
+          "sha256": "4920033e47d23ed2ebf060a8cdb4217ced8b929e2c361e1b997c2405a02a2fc6"
+        },
+        {
+          "id": "secrets",
+          "file": "secrets.json",
+          "count": 2,
+          "sha256": "ef65b3413fe4ab0912a1df4c32c56c46930a8bab45f54bfce28e87e6d6dccb1c"
+        }
+      ],
+      "encrypted": {
+        "secrets": {
+          "format": "katana-secrets",
+          "version": 1
+        }
+      }
+    }
+  },
+  "appVersion": "0.0.0-golden"
+}

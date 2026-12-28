@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: '**Scrolling back no longer treats a failed page as the start of history: the error is reported separately and dragging back again retries; a short first load is only treated as the start once an older page comes back empty.**'
+time: 2026-12-23T19:57:00.321323842+08:00

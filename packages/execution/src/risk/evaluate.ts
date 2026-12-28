@@ -46,7 +46,8 @@ export type EvalContext = {
   trades: readonly Trade[]
   leaves: readonly BookLeaf[]
   specs: ReadonlyMap<string, InstrumentSpec>
-  prices: Prices
+  /** 日亏估浮动用的价（标记价、最新价里亏得多的）；敞口、集中度的价已经在 leaves 里。 */
+  lossPrices: Prices
   clock: Clock
   /** 账户的「现在」（毫秒）：回放账户是回放时刻，别的是系统时间。 */
   now: number
@@ -96,7 +97,7 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
     rows: ctx.rows,
     positions: ctx.positions,
     specs: ctx.specs,
-    prices: ctx.prices,
+    prices: ctx.lossPrices,
     window,
   })
   const exposure = exposureOf(ctx.leaves, account)

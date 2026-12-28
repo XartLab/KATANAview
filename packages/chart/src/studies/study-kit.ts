@@ -9,6 +9,7 @@ import {
   type Plot,
   type Series,
   type Source,
+  type StudyEnv,
   type StudyInput,
   type StudyInputs,
   type StudyOutput,
@@ -99,3 +100,23 @@ export const out = (plots: Plot[], extra: Partial<StudyOutput> = {}): StudyOutpu
 })
 export const n = (inputs: StudyInputs, key: string) => Number(inputs[key])
 export const signColors = (values: Series) => values.map((value) => (value === null ? null : value >= 0 ? UP : DOWN))
+
+/** 图表的涨跌色（StudyEnv.colors，跟着宿主的「红涨绿跌 / 绿涨红跌」走）；单独算、没给时用包里的默认。 */
+export const upDown = (env: StudyEnv) => env.colors ?? { up: UP, down: DOWN }
+
+/**
+ * 给颜色压透明度：#rgb、#rrggbb、rgb()/rgba() 换成 rgba(…, alpha)（rgba 的原透明度乘上去），认不出的原样返回。
+ * 指标层不引 render/（依赖规则），这里自带一份。
+ */
+export function fade(color: string, alpha: number): string {
+  const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
+  if (hex) {
+    const full = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1]
+    const value = parseInt(full, 16)
+    return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${alpha})`
+  }
+  const rgb = color.match(/^rgba?\(([^)]+)\)$/i)
+  if (!rgb) return color
+  const [r, g, b, a = '1'] = rgb[1].split(',').map((part) => part.trim())
+  return `rgba(${r},${g},${b},${Number(a) * alpha})`
+}

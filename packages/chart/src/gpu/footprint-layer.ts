@@ -84,6 +84,7 @@ class Instances {
   array = new Float32Array(INSTANCE_FLOATS * 256)
   private buffer: THREE.InstancedInterleavedBuffer
   private readonly names: readonly [string, string, string, string]
+  private needsFullUpload = true
 
   constructor(names: readonly [string, string, string, string]) {
     this.names = names
@@ -108,16 +109,30 @@ class Instances {
       next.set(this.array)
       this.array = next
       this.buffer = this.attach()
+      this.needsFullUpload = true
     }
     return this.array
   }
 
   /** 从第 from 个实例起的内容变了，共 count 个在用。 */
   commit(count: number, from: number) {
-    this.buffer.clearUpdateRanges()
-    this.buffer.addUpdateRange(from * INSTANCE_FLOATS, Math.max(0, count - from) * INSTANCE_FLOATS)
-    this.buffer.needsUpdate = true
     this.geometry.instanceCount = count
+    if (count <= 0) {
+      this.buffer.clearUpdateRanges()
+      return
+    }
+    if (this.needsFullUpload) {
+      this.buffer.clearUpdateRanges()
+      this.buffer.addUpdateRange(0, count * INSTANCE_FLOATS)
+      this.buffer.needsUpdate = true
+      this.needsFullUpload = false
+      return
+    }
+    if (count > from) {
+      this.buffer.clearUpdateRanges()
+      this.buffer.addUpdateRange(from * INSTANCE_FLOATS, (count - from) * INSTANCE_FLOATS)
+      this.buffer.needsUpdate = true
+    }
   }
 
   dispose() {
@@ -149,18 +164,26 @@ export class FootprintLayer implements StageLayer {
     atlas: uniform(new THREE.Vector2(1, 1)),
     halfRows: uniform(1),
   }
-  private readonly sampler = texture(new THREE.DataTexture(new Uint8Array(4), 1, 1))
+  private placeholderAtlas: THREE.DataTexture | null = new THREE.DataTexture(new Uint8Array(4), 1, 1)
+  private readonly sampler = texture(this.placeholderAtlas!)
   private atlasTexture: THREE.Texture | null = null
+  private readonly glyphMesh: THREE.Mesh
 
   constructor() {
     const cellMesh = this.buildCells()
     const glyphMesh = this.buildGlyphs()
+    this.glyphMesh = glyphMesh
     cellMesh.renderOrder = 0
     glyphMesh.renderOrder = 1
     for (const mesh of [cellMesh, glyphMesh]) {
       mesh.frustumCulled = false
       this.scene.add(mesh)
     }
+  }
+
+  /** 控制数字实例网格显隐：缩小时关字无需重建格子缓冲。 */
+  setTextVisible(visible: boolean) {
+    this.glyphMesh.visible = visible
   }
 
   /** 一行的左边、上边与高：所有「像素取整」都在这里，跟 render/footprint.ts 的 left 与 span 一样。 */
@@ -275,6 +298,10 @@ export class FootprintLayer implements StageLayer {
     map.premultiplyAlpha = false
     this.atlasTexture = map
     this.sampler.value = map
+    if (this.placeholderAtlas) {
+      this.placeholderAtlas.dispose()
+      this.placeholderAtlas = null
+    }
     this.u.cell.value.set(source.cellWidth, source.cellHeight)
     this.u.pad.value = source.pad
     this.u.atlas.value.set(source.canvas.width, source.canvas.height)
@@ -312,6 +339,9 @@ export class FootprintLayer implements StageLayer {
     this.cells.dispose()
     this.glyphs.dispose()
     this.atlasTexture?.dispose()
+    this.atlasTexture = null
+    this.placeholderAtlas?.dispose()
+    this.placeholderAtlas = null
   }
 }
 

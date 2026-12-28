@@ -5,8 +5,7 @@ import { expect, openAndConnect, test } from './journeys/app'
 // 日志里有「已连接」一行；断网后摘要变成重连中并写一行警告，网络回来后摘要回到已连、日志有「已恢复连接」；点摘要里的一格，日志只看这个源。
 // 断开用浏览器断网（连接窗里的断开会把行情源关掉，那是用户关掉它，不是掉线）。
 
-test('日志面板：行情源摘要、连接事件、按来源筛选', async ({ page, lane }) => {
-  void lane
+test('日志面板：行情源摘要、连接事件、按来源筛选', async ({ page, lane: _lane }) => {
   test.setTimeout(90_000)
   await openAndConnect(page)
 

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: Backtests on the chart can set a stop loss, take profit, maximum holding period in trading days and slippage in ticks; every trade shows why it exited, the Fill constraints tab sums exits by reason, ETFs follow their own exchange rules, and the report states whether prices were adjusted.
+time: 2026-12-24T01:08:05.015511421+08:00

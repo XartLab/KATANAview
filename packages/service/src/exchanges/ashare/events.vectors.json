@@ -1,0 +1,316 @@
+{
+  "tradeDate": [
+    {
+      "note": "交易日本身不动",
+      "date": "2026-12-08",
+      "tradeDate": "2026-12-08",
+      "shifted": false
+    },
+    {
+      "note": "周六顺延到周一",
+      "date": "2026-12-12",
+      "tradeDate": "2026-12-14",
+      "shifted": true
+    },
+    {
+      "note": "周日顺延到周一",
+      "date": "2026-12-13",
+      "tradeDate": "2026-12-14",
+      "shifted": true
+    },
+    {
+      "note": "国庆长假第一天顺延到节后第一个交易日",
+      "date": "2026-10-01",
+      "tradeDate": "2026-10-08",
+      "shifted": true
+    },
+    {
+      "note": "长假前的周五休市，跨过周末到周一",
+      "date": "2026-09-25",
+      "tradeDate": "2026-09-28",
+      "shifted": true
+    },
+    {
+      "note": "春节长假中间的周末",
+      "date": "2026-02-21",
+      "tradeDate": "2026-02-24",
+      "shifted": true
+    }
+  ],
+  "window": [
+    {
+      "note": "锚定周二：本周一到下周日；周一前只有周末，从周六起取",
+      "anchor": "2026-12-08",
+      "from": "2026-12-07",
+      "to": "2026-12-20",
+      "fetchFrom": "2026-12-05",
+      "thisWeek": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
+      "nextWeek": ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+    },
+    {
+      "note": "锚定周日：本周是它所在的周一到周日",
+      "anchor": "2026-12-06",
+      "from": "2026-11-30",
+      "to": "2026-12-13",
+      "fetchFrom": "2026-11-28",
+      "thisWeek": ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"],
+      "nextWeek": ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]
+    },
+    {
+      "note": "国庆那周只开一天（10-08、10-09），周一前的长假整段都要取",
+      "anchor": "2026-10-08",
+      "from": "2026-10-05",
+      "to": "2026-10-18",
+      "fetchFrom": "2026-10-01",
+      "thisWeek": ["2026-10-08", "2026-10-09"],
+      "nextWeek": ["2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15", "2026-10-16"]
+    }
+  ],
+  "group": [
+    {
+      "note": "今天",
+      "anchor": "2026-12-08",
+      "tradeDate": "2026-12-08",
+      "group": "today"
+    },
+    {
+      "note": "明天",
+      "anchor": "2026-12-08",
+      "tradeDate": "2026-12-09",
+      "group": "next"
+    },
+    {
+      "note": "本周已过的周一也算本周",
+      "anchor": "2026-12-08",
+      "tradeDate": "2026-12-07",
+      "group": "thisWeek"
+    },
+    {
+      "note": "本周五",
+      "anchor": "2026-12-08",
+      "tradeDate": "2026-12-11",
+      "group": "thisWeek"
+    },
+    {
+      "note": "下周一",
+      "anchor": "2026-12-08",
+      "tradeDate": "2026-12-14",
+      "group": "nextWeek"
+    },
+    {
+      "note": "周五锚定：明天是下周一，优先于下周",
+      "anchor": "2026-12-11",
+      "tradeDate": "2026-12-14",
+      "group": "next"
+    },
+    {
+      "note": "周六锚定：没有今天，明天是下周一",
+      "anchor": "2026-12-12",
+      "tradeDate": "2026-12-14",
+      "group": "next"
+    },
+    {
+      "note": "周六锚定：本周五算本周",
+      "anchor": "2026-12-12",
+      "tradeDate": "2026-12-11",
+      "group": "thisWeek"
+    },
+    {
+      "note": "上周",
+      "anchor": "2026-12-08",
+      "tradeDate": "2026-12-04",
+      "group": "earlier"
+    },
+    {
+      "note": "下下周",
+      "anchor": "2026-12-08",
+      "tradeDate": "2026-12-21",
+      "group": "later"
+    }
+  ],
+  "focus": [
+    {
+      "anchor": "2026-12-08",
+      "focus": "today",
+      "day": "2026-12-08"
+    },
+    {
+      "anchor": "2026-12-08",
+      "focus": "next",
+      "day": "2026-12-09"
+    },
+    {
+      "anchor": "2026-12-12",
+      "focus": "today",
+      "day": "2026-12-14"
+    },
+    {
+      "anchor": "2026-12-11",
+      "focus": "next",
+      "day": "2026-12-14"
+    }
+  ],
+  "tier": [
+    {
+      "ratio": 0,
+      "tier": "small"
+    },
+    {
+      "ratio": 0.0499,
+      "tier": "small"
+    },
+    {
+      "ratio": 0.05,
+      "tier": "medium"
+    },
+    {
+      "ratio": 0.2499,
+      "tier": "medium"
+    },
+    {
+      "ratio": 0.25,
+      "tier": "large"
+    },
+    {
+      "ratio": 1.093,
+      "tier": "large"
+    },
+    {
+      "ratio": null,
+      "tier": null
+    },
+    {
+      "ratio": -0.1,
+      "tier": null
+    }
+  ],
+  "normalize": {
+    "note": "同一只票同日多事件、周末顺延、比例缺值、窗口外丢掉、重复的只留一条",
+    "window": {
+      "from": "2026-12-07",
+      "to": "2026-12-20"
+    },
+    "raw": [
+      {
+        "kind": "dividendEx",
+        "symbol": "600765.XSHG",
+        "name": "A",
+        "date": "2026-12-07",
+        "value": 0.5714,
+        "unit": "CNY",
+        "source": "RPT_SHAREBONUS_DET"
+      },
+      {
+        "kind": "unlock",
+        "symbol": "600765.XSHG",
+        "name": "A",
+        "date": "2026-12-07",
+        "value": 1000000000,
+        "unit": "CNY",
+        "shares": 30000000,
+        "ratio": 0.3,
+        "source": "RPT_LIFT_STAGE"
+      },
+      {
+        "kind": "unlock",
+        "symbol": "688720.XSHG",
+        "name": "B",
+        "date": "2026-12-12",
+        "value": 2311772570,
+        "unit": "CNY",
+        "shares": 44448617,
+        "ratio": null,
+        "source": "RPT_LIFT_STAGE"
+      },
+      {
+        "kind": "unlock",
+        "symbol": "688720.XSHG",
+        "name": "B",
+        "date": "2026-12-12",
+        "value": 2311772570,
+        "unit": "CNY",
+        "shares": 44448617,
+        "ratio": null,
+        "source": "RPT_LIFT_STAGE"
+      },
+      {
+        "kind": "earnings",
+        "symbol": "000002.XSHE",
+        "name": "C",
+        "date": "2026-12-05",
+        "period": "2026-12-31",
+        "source": "RPT_PUBLIC_BS_APPOIN"
+      },
+      {
+        "kind": "earnings",
+        "symbol": "000001.XSHE",
+        "name": "D",
+        "date": "2026-12-04",
+        "period": "2026-12-31",
+        "source": "RPT_PUBLIC_BS_APPOIN"
+      },
+      {
+        "kind": "unlock",
+        "symbol": "300001.XSHE",
+        "name": "E",
+        "date": "2026-12-07",
+        "value": 50000000,
+        "unit": "CNY",
+        "shares": 1000000,
+        "ratio": 0.06,
+        "source": "RPT_LIFT_STAGE"
+      },
+      {
+        "kind": "resume",
+        "symbol": "688496.XSHG",
+        "name": "F",
+        "date": "2026-12-21",
+        "source": "RPT_CUSTOM_SUSPEND_DATA_INTERFACE"
+      },
+      {
+        "kind": "ipoApply",
+        "symbol": "301639.XSHE",
+        "name": "G",
+        "date": "bad",
+        "source": "RPTA_APP_IPOAPPLY"
+      }
+    ],
+    "rows": [
+      {
+        "id": "unlock:600765.XSHG:2026-12-07",
+        "tradeDate": "2026-12-07",
+        "shifted": false,
+        "category": "unlock",
+        "tier": "large"
+      },
+      {
+        "id": "unlock:300001.XSHE:2026-12-07",
+        "tradeDate": "2026-12-07",
+        "shifted": false,
+        "category": "unlock",
+        "tier": "medium"
+      },
+      {
+        "id": "dividendEx:600765.XSHG:2026-12-07",
+        "tradeDate": "2026-12-07",
+        "shifted": false,
+        "category": "dividend",
+        "tier": null
+      },
+      {
+        "id": "earnings:000002.XSHE:2026-12-05",
+        "tradeDate": "2026-12-07",
+        "shifted": true,
+        "category": "earnings",
+        "tier": null
+      },
+      {
+        "id": "unlock:688720.XSHG:2026-12-12",
+        "tradeDate": "2026-12-14",
+        "shifted": true,
+        "category": "unlock",
+        "tier": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Backtests show leverage and stop when the account is wiped out.** Reports, period tests and comparisons state average and maximum leverage. When equity reaches zero the position is liquidated and trading stops, so losses and drawdown never exceed 100%. The moving average and turtle examples now buy 100% of equity instead of one whole coin'
+time: 2026-12-27T02:00:00+08:00

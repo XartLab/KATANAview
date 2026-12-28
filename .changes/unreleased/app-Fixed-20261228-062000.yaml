@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "Contract and stock positions smaller than the minimum order size listed for the instrument no longer show as no position, no longer raise \"Positions differ from exchange records\", and reconciliation no longer adds another inferred trade for them on every reconnect. Inferred trades already written stay in the trade list; check them and delete the extra ones."
+time: 2026-12-28T06:20:00Z
