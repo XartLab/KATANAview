@@ -12,6 +12,7 @@
 // 未匹配量见 cn.auctionQueue（只有挂在涨停价上的票）。未做：全市场的未匹配量（存档的快照是 cn.snapshot 的列，没有买一卖一量）、竞价评分（规则待定，#1823）。
 
 import {
+  auctionSnapshotState,
   AUCTION_FIRST,
   AUCTION_LAST,
   auctionDay,
@@ -140,7 +141,7 @@ const settle = async <T>(load: (() => Promise<T | null>) | undefined): Promise<T
 
 export function createAuction(options: { archive: Archive; now?: () => number } & AuctionExtras) {
   const now = options.now ?? Date.now
-  async function query(requested: string | undefined): Promise<DatasetTable> {
+  async function load(requested: string | undefined): Promise<{ table: DatasetTable; minute: number; date: string }> {
     const day = auctionDay(requested, now(), (date) => isTradingDay(date, 'cn'))
     if ('reason' in day)
       throw new PoolUnavailableError(
@@ -188,19 +189,30 @@ export function createAuction(options: { archive: Archive; now?: () => number } 
       final.table.availableAt,
       ...[prevStreaks, themes, limits, returns].flatMap((extra) => (extra ? [extra.availableAt] : [])),
     )
-    return {
+    const table: DatasetTable = {
       dataset: CN_AUCTION.id,
       asOf: final.table.asOf,
       availableAt,
       source: { provider: 'tencent', fallback: false },
       rows,
     }
+    return { table, minute: final.minute, date }
   }
+  const query = async (requested: string | undefined): Promise<DatasetTable> => (await load(requested)).table
   return {
     query,
     /** 竞价对照：同一天的竞价榜算风向标与参照两组（cn-auction.ts 的 auctionRecapRows），时刻同竞价榜。 */
     async recap(requested: string | undefined): Promise<DatasetTable> {
-      const table = await query(requested)
+      const { table, minute, date } = await load(requested)
+      if (minute < AUCTION_LAST) {
+        const open = auctionSnapshotState(table.asOf, now()).state !== 'missed'
+        throw new PoolUnavailableError(
+          open ? 'not_ready' : 'source_unsupported',
+          open
+            ? `${date} 的集合竞价 09:25 才出结果，对照还算不了`
+            : `本机服务没有存到 ${date} 09:25 的竞价结果（最后一份是 ${auctionKey(minute).slice(0, 2)}:${auctionKey(minute).slice(2)}，那时委托没撮合、成交额是 0），对照算不了`,
+        )
+      }
       return { ...table, dataset: CN_AUCTION_RECAP.id, rows: auctionRecapRows(table.rows) }
     },
   }

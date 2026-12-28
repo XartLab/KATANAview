@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { beijingClock, type AuctionRecap } from '@katanaview/market/cn-auction'
+import { auctionSnapshotState, beijingClock, type AuctionRecap } from '@katanaview/market/cn-auction'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { fractionRows, itemsOf, recapOf, type AuctionItem } from '../../analysis/auction-model'
 
@@ -61,6 +61,11 @@ function memberText(recap: AuctionRecap): string {
 /** 写进「让 Agent 写」请求的几行：来源与时点、风向标汇总、全部竞价票参照、名单；取不到写原因。 */
 export function auctionLines(load: AuctionLoad): string[] {
   if (!load.ok) return [t`竞价对照（cn.auctionRecap）取不到：${load.reason}。稿里不要写竞价对照。`]
+  const snapshot = auctionSnapshotState(load.asOf, Date.now())
+  if (snapshot.state !== 'final')
+    return [
+      t`竞价对照（cn.auctionRecap，${load.date}）取不到：没有 09:25 的竞价结果（最后一份是 ${snapshot.clock}）。稿里不要写竞价对照。`,
+    ]
   const { vane, all } = recapOf(load.items)
   const head = t`竞价对照（cn.auctionRecap，${load.date}）：来源是本机服务 09:15–09:25 每分钟存的竞价快照（腾讯行情），收益取本机全市场日线存档，收盘 15:05 前按现价；行情时刻 ${clock(load.asOf)}，拿到时刻 ${clock(load.availableAt)}（北京时间）。`
   if (vane.count === 0)

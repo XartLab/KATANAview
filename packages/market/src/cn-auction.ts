@@ -155,7 +155,9 @@ export function auctionTrails(
         trail = Array.from({ length: AUCTION_SLOTS }, () => null)
         trails.set(symbol, trail)
       }
-      trail[at] = numberOf(row[column])
+      const value = numberOf(row[column])
+      // 09:25 撮合之前上游的成交额一直是 0（#3182）：那是「还没有」，不是成交了 0 元。
+      trail[at] = column === 'amount' && minute < AUCTION_LAST && value === 0 ? null : value
     }
   }
   return trails
@@ -237,7 +239,7 @@ export function auctionRows(input: AuctionInput): DatasetRow[] {
     const before = baseAmount.get(symbol)
     const late =
       base && base.minute !== final.minute && final.minute > AUCTION_NO_CANCEL && amount !== null
-        ? typeof before === 'number' && amount >= before
+        ? typeof before === 'number' && before > 0 && amount >= before
           ? amount - before
           : null
         : null
@@ -271,6 +273,24 @@ export function auctionRows(input: AuctionInput): DatasetRow[] {
 /** 按代码的字典序（码位），不按语言排序。 */
 const byCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
+/** 竞价成交额大于 0 才算有撮合结果：09:25 之前的快照金额一直是 0（#3182），那时的价是还能撤单的指示价。 */
+export const hasTurnover = (row: DatasetRow): boolean => (numberOf(row.amount) ?? 0) > 0
+
+/**
+ * 竞价那份快照的时刻与成色：final 是 09:25 的撮合结果；之前的快照，当天还在竞价时段是 cancellable（09:20 前，委托可撤）或
+ * matching（09:20 起），时段过了还停在那里就是 missed（没存到 09:25 的结果）。clock 是北京时间的 HH:MM。
+ */
+export function auctionSnapshotState(
+  asOf: number,
+  now: number,
+): { clock: string; state: 'final' | 'cancellable' | 'matching' | 'missed' } {
+  const { date, minute } = beijingClock(asOf)
+  const clock = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+  if (minute >= AUCTION_LAST) return { clock, state: 'final' }
+  if (auctionPhase(date, now) !== 'live') return { clock, state: 'missed' }
+  return { clock, state: minute < AUCTION_NO_CANCEL ? 'cancellable' : 'matching' }
+}
+
 /**
  * 风向标：竞价涨幅 ≥ minChange 的票里按竞价金额从大到小取前 top 只（金额一样按代码排，结果稳定）。口径见 VANE_MIN_CHANGE。
  * 竞价封涨停的照样进名单（它们就是竞价最强的），算命中率时另说（auctionRecap）。涨幅或金额不是数的不进。
@@ -283,7 +303,7 @@ export function auctionVane(
   return rows
     .filter((row) => {
       const change = numberOf(row.changePercent)
-      return change !== null && change >= minChange && numberOf(row.amount) !== null
+      return change !== null && change >= minChange && hasTurnover(row)
     })
     .sort((a, b) => numberOf(b.amount)! - numberOf(a.amount)! || byCode(String(a.symbol), String(b.symbol)))
     .slice(0, Math.max(0, top))
@@ -386,7 +406,7 @@ export function auctionRecap(rows: readonly DatasetRow[]): AuctionRecap {
 export function auctionRecapRows(rows: readonly DatasetRow[]): DatasetRow[] {
   const groups: [string, readonly DatasetRow[]][] = [
     ['vane', auctionVane(rows)],
-    ['all', rows],
+    ['all', rows.filter(hasTurnover)],
   ]
   return groups.map(([group, members]) => {
     const recap = auctionRecap(members)

@@ -509,9 +509,15 @@ export async function querySimCnPremarket(
           code: 'not_ready',
           text: `${day.date} 的集合竞价刚开始，第一份快照还没存好`,
         })
-      rows = dataset === 'cn.auctionRecap' ? auctionRecapRows(auctionRowsOfDay) : auctionRowsOfDay
       const { date: today, minute } = beijingClock(now)
       const last = day.date === today ? Math.min(minute - 1, AUCTION_LAST) : AUCTION_LAST
+      // 同真实源（auction.ts 的 recap）：09:25 的结果还没有，对照算不了。
+      if (dataset === 'cn.auctionRecap' && last < AUCTION_LAST)
+        throw new WireError('source_error', `${day.date} 的集合竞价 09:25 才出结果，对照还算不了`, {
+          code: 'not_ready',
+          text: `${day.date} 的集合竞价 09:25 才出结果，对照还算不了`,
+        })
+      rows = dataset === 'cn.auctionRecap' ? auctionRecapRows(auctionRowsOfDay) : auctionRowsOfDay
       asOf = Date.parse(`${day.date}T00:00:00Z`) - BEIJING + last * 60_000 + 30_000
     }
   }

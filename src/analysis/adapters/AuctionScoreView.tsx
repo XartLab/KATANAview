@@ -20,6 +20,7 @@ import {
   type AuctionScored,
   type AuctionTier,
 } from '@katanaview/market/cn-auction-score'
+import { auctionSnapshotState } from '@katanaview/market/cn-auction'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react/macro'
 import { renderProblem, type Problem } from '../../i18n/problem'
@@ -244,6 +245,8 @@ export function AuctionScoreView({
   }
 
   const prev = model.date ? previousTradingDay(model.date, 'cn') : null
+  const snapshot = model.auctionAsOf === null ? null : auctionSnapshotState(model.auctionAsOf, now)
+  const relayScored = model.scored.some((row) => row.prevStreak !== null)
   const risk = t`风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。`
   // 窄格里整句放不下：写短句（不裁字），全文在悬停里。
   const riskShort = t`风险提示：不预示涨跌，不构成投资建议。`
@@ -256,14 +259,26 @@ export function AuctionScoreView({
     <footer className="kc-as-foot">
       <p className="kc-as-meta">
         <EstimateBadge label={basis} title={risk} className="kc-as-basis" />
-        {model.date && <span>{t`竞价 ${model.date} 09:25`}</span>}
+        {model.date && snapshot && (
+          <span className={snapshot.state === 'final' ? undefined : 'kc-as-warn'}>
+            {t`竞价 ${model.date} ${snapshot.clock}`}
+            {snapshot.state === 'cancellable' && <> · {t`还没结束，委托可撤`}</>}
+            {snapshot.state === 'matching' && <> · {t`还没结束`}</>}
+            {snapshot.state === 'missed' && <> · {t`没存到 09:25 的结果`}</>}
+          </span>
+        )}
         {model.baseReason === null && !model.baseMismatch ? (
           prev && <span>{t`基准 ${prev} 收盘`}</span>
         ) : (
           <span className="kc-as-warn">
-            {model.baseReason === null
-              ? t`基准的日子对不上，额比与接力两项没算`
-              : t`基准缺，额比与接力两项没算：${problemText(model.baseReason)}`}
+            {/* 昨日连板在竞价榜上就有时，基准缺也照算接力：只说没算的那几项。 */}
+            {relayScored
+              ? model.baseReason === null
+                ? t`基准的日子对不上，额比没算`
+                : t`基准缺，额比没算：${problemText(model.baseReason)}`
+              : model.baseReason === null
+                ? t`基准的日子对不上，额比与接力两项没算`
+                : t`基准缺，额比与接力两项没算：${problemText(model.baseReason)}`}
           </span>
         )}
         <span className="kc-as-recipe">{t`口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权（#2762）`}</span>

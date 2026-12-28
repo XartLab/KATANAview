@@ -77,6 +77,7 @@ export function AuctionRecapCard({
   all,
   date,
   phase,
+  missedAt,
   onLink,
   compact = false,
 }: {
@@ -85,6 +86,8 @@ export function AuctionRecapCard({
   /** 数据那一天（YYYY-MM-DD）。 */
   date: string
   phase: AuctionPhase
+  /** 没存到 09:25 的结果时，最后一份快照的时刻（HH:MM）：这时不出对照的数。 */
+  missedAt?: string | null
   onLink: (symbol: string) => void
   /** 看板的小格里画成两行（标题一行、四个数一行），不画名单分布与最好最差：表才是格子里的主角。 */
   compact?: boolean
@@ -127,6 +130,13 @@ export function AuctionRecapCard({
       {rule}
     </header>
   )
+  if (missedAt && phase !== 'before' && phase !== 'live')
+    return (
+      <section className="kc-auc-recap is-waiting" aria-label={t`竞价对照`}>
+        {head}
+        <p>{t`没存到 09:25 的竞价结果（最后一份 ${missedAt}），对照算不了。`}</p>
+      </section>
+    )
   if (phase === 'before' || phase === 'live')
     return (
       <section className="kc-auc-recap is-waiting" aria-label={t`竞价对照`}>

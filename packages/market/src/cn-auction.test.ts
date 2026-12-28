@@ -11,6 +11,7 @@ import {
   auctionRecap,
   auctionRecapRows,
   auctionRows,
+  auctionSnapshotState,
   auctionTier,
   auctionVane,
   liveReturns,
@@ -149,4 +150,55 @@ describe('竞价对照这张表', () => {
     const [vane] = auctionRecapRows(rowsOf(scenarios[2]!))
     expect(vane).toMatchObject({ count: 0, hitRate: null, avgFromOpen: null, best: null, members: '[]' })
   })
+})
+
+describe('09:25 撮合之前上游的成交额一直是 0（#3182）', () => {
+  const at = (hour: number, minute: number) => hour * 60 + minute
+  const snapshot = (minute: number, amount: number): AuctionSnapshot => ({
+    minute,
+    rows: [{ symbol: '600001.XSHG', name: 'A', board: 'main', last: 11, changePercent: 10, amount, volume: 1 }],
+  })
+  const rows = (snapshots: AuctionSnapshot[]) =>
+    auctionRows({
+      snapshots,
+      prevStreaks: null,
+      themes: null,
+      limitOf: () => null,
+      returnsOf: () => ({ fromOpen: 1, dayChange: 1, nextChange: null, dayNote: null, nextNote: 'pending' }),
+    })
+
+  it('09:20 那份金额是 0：「09:20 后新增」判不了，走势里撮合前的 0 是空格', () => {
+    const [row] = rows([snapshot(at(9, 15), 0), snapshot(at(9, 20), 0), snapshot(at(9, 25), 5e7)])
+    expect(row!.lateAmount).toBeNull()
+    expect(JSON.parse(String(row!.trailAmount))).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      5e7,
+    ])
+  })
+
+  it('最后一份还在 09:25 之前（金额 0）：风向标是空的，不给命中率', () => {
+    const early = rows([snapshot(at(9, 15), 0), snapshot(at(9, 24), 0)])
+    expect(auctionVane(early)).toEqual([])
+    const [vane, all] = auctionRecapRows(early)
+    expect(vane).toMatchObject({ count: 0, hitRate: null })
+    expect(all).toMatchObject({ count: 0, hitRate: null })
+  })
+})
+
+it('快照时刻与成色：09:20 前委托可撤、09:25 前没结束、过了时段还停在那里是没存到结果', () => {
+  const beijing = (clock: string) => Date.parse(`2026-09-30T${clock}+08:00`)
+  const now = beijing('09:24:00')
+  expect(auctionSnapshotState(beijing('09:18:30'), now)).toEqual({ clock: '09:18', state: 'cancellable' })
+  expect(auctionSnapshotState(beijing('09:23:30'), now)).toEqual({ clock: '09:23', state: 'matching' })
+  expect(auctionSnapshotState(beijing('09:24:30'), beijing('20:00:00'))).toEqual({ clock: '09:24', state: 'missed' })
+  expect(auctionSnapshotState(beijing('09:25:30'), now)).toEqual({ clock: '09:25', state: 'final' })
 })

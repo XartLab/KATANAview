@@ -210,3 +210,27 @@ describe('竞价基准', () => {
     })
   })
 })
+
+describe('抢筹判不了时不进总分（#3182）', () => {
+  it('lateAmount 是 null：抢筹项缺、覆盖扣掉它的权重，分数按其余三项归一', () => {
+    const row = {
+      symbol: '600001.XSHG',
+      name: 'A',
+      board: 'main',
+      price: 10.5,
+      changePercent: 0.05,
+      amount: 1e8,
+      lateAmount: null,
+    }
+    const result = scoreAuctionRow(
+      row,
+      { prevClose: 10, avgAmount5: 1e9, prevStreak: 1 },
+      DEFAULT_AUCTION_RULES,
+      '2026-09-30',
+    )
+    const late = result.parts.find((part) => part.factor === 'late')!
+    expect(late).toMatchObject({ missing: 'noLate', points: null })
+    const total = Object.values(DEFAULT_AUCTION_RULES.weights).reduce((sum, weight) => sum + weight, 0)
+    expect(result.coverage).toBeCloseTo((total - DEFAULT_AUCTION_RULES.weights.late) / total)
+  })
+})

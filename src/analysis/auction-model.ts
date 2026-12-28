@@ -3,6 +3,7 @@ import {
   auctionRecap,
   auctionTier,
   auctionVane,
+  hasTurnover,
   round2,
   type AuctionRecap,
   type AuctionTier,
@@ -200,7 +201,7 @@ export function marketRows(items: readonly AuctionItem[]): DatasetRow[] {
 /** 竞价对照：风向标（市场包 auctionVane 的口径）与全部竞价票（参照）。百分数。 */
 export function recapOf(items: readonly AuctionItem[]): { vane: AuctionRecap; all: AuctionRecap } {
   const rows = marketRows(items)
-  return { vane: auctionRecap(auctionVane(rows)), all: auctionRecap(rows) }
+  return { vane: auctionRecap(auctionVane(rows)), all: auctionRecap(rows.filter(hasTurnover)) }
 }
 
 /** 单位是 % 的列（cn.auction 的定义里写的），直接经数据源取的原表（没经 query 换算）用它换成小数，再交给 itemsOf。 */

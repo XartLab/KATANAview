@@ -2,7 +2,7 @@
 import { ChipGroup, Switch } from '@katana-ui/react'
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { BoardMark, type BoardKind } from '@katana-ui/react/cn'
-import { auctionPhase, beijingClock, type ReturnNote } from '@katanaview/market/cn-auction'
+import { auctionPhase, auctionSnapshotState, beijingClock, type ReturnNote } from '@katanaview/market/cn-auction'
 import { useLingui } from '@lingui/react/macro'
 import { StarIcon } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -261,7 +261,17 @@ export function AuctionDeskView(props: AuctionDeskProps) {
         'late',
         (item) => item.late,
         10,
-        (item) => <span className="kc-auc-num">{item.late === null ? '—' : cnAmountText(item.late)}</span>,
+        (item) =>
+          item.late === null ? (
+            <span
+              className="kc-auc-num"
+              title={t`09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给成交额），分不出之后新增多少`}
+            >
+              {t`判断不了`}
+            </span>
+          ) : (
+            <span className="kc-auc-num">{cnAmountText(item.late)}</span>
+          ),
         (item) => (item.late === null ? '—' : cnAmountText(item.late)),
       ),
       number(
@@ -366,16 +376,16 @@ export function AuctionDeskView(props: AuctionDeskProps) {
   const today = beijingClock(props.now).date
   const nowPhase = auctionPhase(today, props.now)
   const phase = props.date ? auctionPhase(props.date, props.now) : null
-  const asOfClock =
-    props.asOf === null
-      ? null
-      : `${String(Math.floor(beijingClock(props.asOf).minute / 60)).padStart(2, '0')}:${String(beijingClock(props.asOf).minute % 60).padStart(2, '0')}`
+  const snapshot = props.asOf === null ? null : auctionSnapshotState(props.asOf, props.now)
+  const asOfClock = snapshot?.clock ?? null
+  const missedAt = snapshot?.state === 'missed' ? snapshot.clock : null
   const strip: string[] = []
   if (props.date && props.requested && props.requested !== props.date)
     strip.push(t`${props.requested} 不是交易日，下面是 ${props.date} 的`)
   if (props.date && props.date !== today && nowPhase === 'before' && !props.requested)
     strip.push(t`还没到今天的竞价时段（09:15 开始），下面是上一交易日 ${props.date.slice(5)} 的`)
   if (phase === 'live') strip.push(t`竞价进行中 · 已存到 ${asOfClock ?? '—'} · 09:25 出结果`)
+  if (missedAt) strip.push(t`没存到 09:25 的竞价结果（最后一份 ${missedAt}，那时委托没撮合）`)
   if (phase === 'intraday') strip.push(t`盘中：全天与开盘到收盘按现价，15:05 收盘定稿`)
 
   if (items.length === 0)
@@ -406,6 +416,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
           all={recap.all}
           date={props.date}
           phase={phase}
+          missedAt={missedAt}
           onLink={props.onLink}
           compact={narrow || (inBoard && width !== null && width < CARD_FULL_PX)}
         />

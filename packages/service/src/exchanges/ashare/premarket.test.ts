@@ -431,6 +431,54 @@ describe('集合竞价 cn.auction', () => {
     expect(() => checkAuctionSnapshot(day, snapshot('16', 1))).not.toThrow()
   })
 
+  it('没存到 09:25 那份：竞价对照写明结果缺，不拿撮合前的指示价当结果（#3182）', async () => {
+    const archive = createArchive({})
+    await archive.write(day, 'cn.auction.0924', snapshot('24', 0))
+    const auction = createAuction({ archive, now: () => beijing(`${day}T10:00:00`) })
+    await expect(auction.recap(day)).rejects.toMatchObject({
+      reason: { code: 'source_unsupported' },
+      message: expect.stringContaining('没有存到 2026-10-22 09:25 的竞价结果'),
+    })
+  })
+
+  it('09:25 第一份成交额还是 0：接着取到 09:30 之前，取到真数就换掉', async () => {
+    const archive = createArchive({})
+    let at = beijing(`${day}T09:25:05`)
+    const ticks: (() => void)[] = []
+    const fakeClock: ServiceClock = { now: () => at, every: (_ms, tick) => (ticks.push(tick), () => {}) }
+    const zero = () => {
+      const table = snapshot('25', 0)
+      return { ...table, rows: table.rows.map((row) => ({ ...row, amount: 0 })) }
+    }
+    const amounts: number[] = []
+    let real = false
+    startDailyArchive({
+      clock: fakeClock,
+      archive,
+      jobs: [],
+      auctionSnapshot: async (_date, minute) => {
+        amounts.push(minute)
+        return real ? snapshot('25', 2e8) : zero()
+      },
+    })
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+    const tickAt = async (clockText: string) => {
+      at = beijing(`${day}T${clockText}`)
+      ticks.forEach((tick) => tick())
+      await settle()
+    }
+    await settle()
+    await tickAt('09:26:05')
+    expect(amounts).toHaveLength(2)
+    real = true
+    await tickAt('09:27:05')
+    expect((await archive.read(day, 'cn.auction.0925'))!.rows[0]!.amount).toBe(2e8)
+    // 有真数了就不再取；09:30 起也不取。
+    await tickAt('09:28:05')
+    await tickAt('09:30:05')
+    expect(amounts).toHaveLength(3)
+  })
+
   it('最后一份是竞价结果；lateAmount 是它比 09:20 那份多出的金额；没存过的日子写原因，不补', async () => {
     const archive = createArchive({})
     const now = beijing(`${day}T10:00:00`)

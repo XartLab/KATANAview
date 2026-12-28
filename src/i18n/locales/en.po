@@ -2989,6 +2989,10 @@ msgstr "After 09:20 {0} ÷ {1} = {2}"
 msgid "09:20 后新增"
 msgstr "Added after 09:20"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给成交额），分不出之后新增多少"
+msgstr "No 09:20 turnover (that snapshot was not saved, or it is still 0: the upstream gives no turnover before the 09:25 match), so the amount added afterwards is unknown"
+
 #: src/analysis/adapters/AuctionTrailChart.tsx
 msgid "09:20 起不可撤单"
 msgstr "No cancels from 09:20"
@@ -9274,6 +9278,14 @@ msgstr "Cannot tell whether it hit limit up yesterday"
 msgid "判断"
 msgstr "Verdict"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "判断不了"
+msgstr "Unknown"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "判断不了：09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给），分不出之后新增多少"
+msgstr "Unknown: no 09:20 turnover (that snapshot was not saved, or it is still 0: the upstream gives none before the 09:25 match), so the amount added afterwards is unknown"
+
 #: src/analysis/financials-model.ts
 msgid "利润总额"
 msgstr "Profit before tax"
@@ -11621,10 +11633,19 @@ msgstr "Baseline {prev} close"
 msgid "基准的日子对不上，额比与接力两项没算"
 msgstr "The baseline is for a different day; turnover ratio and streak were not scored"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准的日子对不上，额比没算"
+msgstr "The baseline is for a different day; turnover ratio was not scored"
+
 #. placeholder {0}: problemText(model.baseReason)
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "基准缺，额比与接力两项没算：{0}"
 msgstr "Baseline missing; turnover ratio and streak were not scored: {0}"
+
+#. placeholder {0}: problemText(model.baseReason)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准缺，额比没算：{0}"
+msgstr "Baseline missing; turnover ratio was not scored: {0}"
 
 #: src/analysis/adapters/AuctionBreakdown.tsx
 msgid "基准里没有这只（新股，或基准没取到）"
@@ -19741,6 +19762,18 @@ msgstr "Not copied: the browser blocked clipboard access"
 msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
 msgstr "Not saved: the browser storage could not be written (full or disabled). The change has not taken effect; you can try again."
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "没存到 09:25 的竞价结果（最后一份 {missedAt}，那时委托没撮合）"
+msgstr "The 09:25 auction result was not saved (last snapshot {missedAt}, before orders were matched)"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "没存到 09:25 的竞价结果（最后一份 {missedAt}），对照算不了。"
+msgstr "The 09:25 auction result was not saved (last snapshot {missedAt}), so there is no comparison."
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没存到 09:25 的结果"
+msgstr "09:25 result not saved"
+
 #: src/analysis/digest-tools.ts
 msgid "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
 msgstr "Days not stored show —; hover the date to see what is missing. Broken rate = broken ÷ (limit-ups + broken); money effect is the average change today of yesterday's limit-ups."
@@ -19811,10 +19844,6 @@ msgstr "None"
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "没有 {min} 分及以上的票：今天最高 {0} 分"
 msgstr "No stock scores {min} or more: today's highest is {0}"
-
-#: src/analysis/adapters/AuctionBreakdown.tsx
-msgid "没有 09:20 那份快照，算不了之后新增多少"
-msgstr "No 09:20 snapshot, so the amount added afterwards cannot be computed"
 
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "没有上榜个股"
@@ -22455,9 +22484,10 @@ msgid "panel.analysis-tool.cn-auction.title"
 msgstr "Call auction"
 
 #. placeholder {0}: model.date
+#. placeholder {1}: snapshot.clock
 #: src/analysis/adapters/AuctionScoreView.tsx
-msgid "竞价 {0} 09:25"
-msgstr "Auction {0} 09:25"
+msgid "竞价 {0} {1}"
+msgstr "Auction {0} {1}"
 
 #: src/analysis/ashare-tools.ts
 msgid "竞价上涨"
@@ -25963,6 +25993,14 @@ msgstr "Not checked yet"
 #: src/shell/settings/McpTokens.tsx
 msgid "还没用过"
 msgstr "Never used"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "还没结束"
+msgstr "not finished"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "还没结束，委托可撤"
+msgstr "not finished, orders can still be cancelled"
 
 #: src/connections/connect/connection-view.ts
 msgid "还没配置"

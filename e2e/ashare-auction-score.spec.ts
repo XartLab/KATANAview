@@ -160,8 +160,12 @@ test('ashare-auction-score', async ({ page }) => {
 test('ashare-auction-score-states', async ({ page }) => {
   // 09:25 之前、看板里的窄格（400 宽）打开：给的是上一个交易日的竞价，写「竞价未结束」与那一天；
   // 窄格里徽记开关、复制、导出收进「更多」菜单，关掉高开波动行上的「高开」就没了。
-  await open(page, MORNING, {}, 400)
+  // 存着的基准日子是旧的（挂过夜）：件按竞价那一天重取基准，不报「日子对不上」，页脚写快照的实际时刻。
+  await open(page, MORNING, { baseDate: '2026-09-24' }, 400)
   await expect(page.locator('.kc-as-banner')).toHaveText(/竞价未结束.*2026-09-29/, { timeout: 60_000 })
+  await expect(page.locator('.kc-as-foot')).toContainText('竞价 2026-09-29 09:25')
+  await expect(page.locator('.kc-as-foot')).toContainText('基准 2026-09-28 收盘')
+  await expect(page.locator('.kc-as-foot .kc-as-warn')).toHaveCount(0)
   const highOpen = page.locator('.kc-as-row .kc-as-chip[data-flag="highOpen"]')
   await expect(highOpen.first()).toBeVisible()
   await page.getByRole('button', { name: /^更多：/ }).click()

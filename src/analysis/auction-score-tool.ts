@@ -11,14 +11,16 @@ const query = (dataset: string) => ({ '@call': 'query', args: { dataset, params:
 
 export const cnAuctionScore = (): AnalysisDefinition => ({
   title: t`竞价评分`,
-  dataModel: { params: { rules: '', saved: '', view: 'tiers', tier: '', minScore: '0' } },
+  dataModel: { params: { baseDate: '', rules: '', saved: '', view: 'tiers', tier: '', minScore: '0' } },
   components: [
     { id: 'root', component: 'Column', children: ['score'] },
     {
       id: 'score',
       component: 'AuctionScore',
       auction: query('cn.auction'),
-      base: query('cn.auctionBase'),
+      // 基准按竞价榜那一天要（件看到竞价榜换了日子就写 baseDate）：09:25 前打开、或挂过夜，竞价换天了基准跟着重取。
+      base: { '@call': 'query', args: { dataset: 'cn.auctionBase', params: { date: path('baseDate') } } },
+      baseDate: path('baseDate'),
       rules: path('rules'),
       saved: path('saved'),
       view: path('view'),

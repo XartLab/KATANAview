@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { auctionPhase } from '@katanaview/market/cn-auction'
+import { auctionPhase, auctionSnapshotState } from '@katanaview/market/cn-auction'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useMemo, useState } from 'react'
@@ -12,6 +12,11 @@ import '../../styles/auction.css'
 // 取不到写一行原因（不挡稿）；没连提供 cn.auction 的源就不画。按数据集的刷新周期重取，取不到也再试（auction-context.ts 的 pollAuction）。
 
 type Query = (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => Promise<DatasetTable>
+
+const missed = (asOf: number, now: number): string | null => {
+  const snapshot = auctionSnapshotState(asOf, now)
+  return snapshot.state === 'missed' ? snapshot.clock : null
+}
 
 export function AuctionRecapStrip({
   date,
@@ -58,6 +63,7 @@ export function AuctionRecapStrip({
       all={recap!.all}
       date={load.date}
       phase={auctionPhase(load.date, time)}
+      missedAt={missed(load.asOf, time)}
       onLink={onLink}
       compact
     />

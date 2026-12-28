@@ -120,6 +120,7 @@ import {
 } from './tencent-boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
 import {
+  AUCTION_LAST,
   auctionKey,
   auctionRecapSpec,
   auctionSpec,
@@ -463,9 +464,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         const { table, queue } = await datasets.fresh()
         checkAuctionSnapshot(date, table)
         // 挂单这份没存成不连累竞价快照：那一分钟过去就补不回来了。
-        await archive
-          .write(date, `${AUCTION_QUEUE_PREFIX}${auctionKey(minute)}`, queue)
-          .catch((error: unknown) => options.log?.('A 股存档：竞价挂单没存成', error))
+        // 09:25 之后补取的只为成交额：撮合后的盘口不是竞价挂单。
+        if (minute <= AUCTION_LAST)
+          await archive
+            .write(date, `${AUCTION_QUEUE_PREFIX}${auctionKey(minute)}`, queue)
+            .catch((error: unknown) => options.log?.('A 股存档：竞价挂单没存成', error))
         return table
       },
       log: options.log,

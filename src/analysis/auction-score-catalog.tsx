@@ -3,7 +3,7 @@ import { createComponentImplementation, type ReactComponentImplementation } from
 import type { ComponentApi } from '@a2ui/web_core/catalog'
 import { DynamicStringSchema, DynamicValueSchema } from '@a2ui/web_core/v1_0'
 import { parseAuctionRules } from '@katanaview/market/cn-auction-score'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { z } from 'zod'
 import { AuctionScoreView } from './adapters/AuctionScoreView'
 import { auctionModel, minScoreParam, parseSaved, tierParam, viewParam } from './auction-score-model'
@@ -24,6 +24,7 @@ const AuctionScoreApi = {
     .object({
       auction: DynamicValueSchema,
       base: DynamicValueSchema,
+      baseDate: PARAM,
       rules: PARAM,
       saved: PARAM,
       view: PARAM,
@@ -49,6 +50,11 @@ export function createAuctionScoreComponents(env: AnalysisEnv): ReactComponentIm
       const saved = useMemo(() => parseSaved(plainText(props.saved)), [props.saved])
       const setRules = setter(props, 'setRules')
       const setSaved = setter(props, 'setSaved')
+      const setBaseDate = setter(props, 'setBaseDate')
+      const baseDate = plainText(props.baseDate)
+      useEffect(() => {
+        if (model.date !== null && model.date !== baseDate) setBaseDate?.(model.date)
+      }, [model.date, baseDate, setBaseDate])
       return (
         <TableLoading
           pending={props.auction === undefined || props.base === undefined}
