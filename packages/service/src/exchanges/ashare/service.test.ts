@@ -372,6 +372,8 @@ describe('数据集', () => {
       'cn.abnormalEdge',
       'cn.boardMembers',
       'cn.sentimentHistory',
+      'cn.marketStats',
+      'cn.marketTrend',
       'cn.financials',
       'cn.events',
       'cn.dailyDigest',
