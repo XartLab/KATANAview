@@ -14,8 +14,8 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     padding: 4px 8px 4px 12px;
-    background: var(--ticket-field, var(--alpha-white-10));
-    border-radius: 10px;
+    background: var(--alpha-white-10);
+    border-radius: var(--radius-overlay);
 
     & > label {
       color: var(--ink-300);

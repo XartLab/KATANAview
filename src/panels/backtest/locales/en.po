@@ -609,7 +609,7 @@ msgstr "The estimate applies the new cost to the original quantities. When you l
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。"
-msgstr "You turned off “A-share rules” in the backtest settings: this report fills without price limits, T+1, board lots or stamp duty."
+msgstr "You turned off \"A-share rules\" in the backtest settings: this report fills without price limits, T+1, board lots or stamp duty."
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "佣金"
@@ -2636,7 +2636,7 @@ msgstr "CSI 300"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300 对照：分钟线按上一个交易日的收盘对齐（不用当天的收盘，免得用到还没发生的价）。"
-msgstr "Intraday bars use the previous trading day’s CSI 300 close to avoid lookahead."
+msgstr "Intraday bars use the previous trading day's CSI 300 close to avoid lookahead."
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300 对照：这次回测没有带基准。"
@@ -2717,7 +2717,7 @@ msgstr "Enter whole ticks from 0 to {MAX_SLIPPAGE_TICKS}"
 
 #: src/panels/backtest/KeptCompare.tsx
 msgid "点「存下来比」留住这次结果，改完参数或脚本再跑，回这里并排看。"
-msgstr "Use “Save to compare” to keep this result, change the parameters or script, then come back to see them side by side."
+msgstr "Use \"Save to compare\" to keep this result, change the parameters or script, then come back to see them side by side."
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "点一行看那一组的完整报告。名次只看样本内，笔数太少的排在后面。"

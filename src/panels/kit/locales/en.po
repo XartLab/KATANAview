@@ -330,12 +330,12 @@ msgstr "Not enough bars to calculate this line. Checking resumes once there are"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "k-atana 引擎"
-msgstr ""
+msgstr "k-atana engine"
 
 #. placeholder {0}: suggestion.summary
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "QMT 账户 {0}"
-msgstr ""
+msgstr "QMT account {0}"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgid "Smart Tape 提醒"
@@ -429,7 +429,7 @@ msgstr "Mid pitch"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "为什么出现这一行"
-msgstr ""
+msgstr "Why this row appears"
 
 #: src/panels/kit/table/cn-columns.ts
 msgid "主板"
@@ -676,7 +676,7 @@ msgstr "Recent"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "最近品种"
-msgstr ""
+msgstr "Recent instruments"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "最近成功"
@@ -881,7 +881,7 @@ msgstr "Reference"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "发现 {found}"
-msgstr ""
+msgstr "Detected {found}"
 
 #: src/panels/kit/table/use-cn-columns.ts
 msgid "取数失败，服务没有说原因"
@@ -1393,7 +1393,7 @@ msgstr "Expired"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "已连上 {found}"
-msgstr ""
+msgstr "Connected to {found}"
 
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。"
@@ -1615,7 +1615,7 @@ msgstr "Change symbol"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "换成 {item}"
-msgstr ""
+msgstr "Switch to {item}"
 
 #: src/panels/kit/symbol/watchlists.ts
 msgid "排序的列不合法"
@@ -1912,23 +1912,23 @@ msgstr "Local archive"
 #. placeholder {0}: suggestion.summary
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 {0}。"
-msgstr ""
+msgstr "Local service found qmtcli on PATH and read trading account {0}."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务在 PATH 上没找到 qmtcli，或它读不到资金账号。"
-msgstr ""
+msgstr "Local service could not find qmtcli on PATH, or failed to read the trading account."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务在它的目录附近和家目录下没找到含 scripts/katana.py 的文件夹。"
-msgstr ""
+msgstr "Local service found no folder containing scripts/katana.py near its directory or under the home directory."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务找到一个含 scripts/katana.py 的 k-atana 文件夹，引擎桥的端口上也没有在跑的引擎。"
-msgstr ""
+msgstr "Local service found a k-atana folder containing scripts/katana.py, and no engine is running on the engine bridge port."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务探到了 {name}。"
-msgstr ""
+msgstr "Local service detected {name}."
 
 #: src/panels/kit/alerts/sound-events.ts
 msgid "本机服务断开"
@@ -1936,7 +1936,7 @@ msgstr "Local service disconnected"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务没探到 {name}。"
-msgstr ""
+msgstr "Local service did not detect {name}."
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "本机服务的连接里没有这个数据集。"
@@ -2249,12 +2249,12 @@ msgstr "No funding (history could not be loaded)"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上 {found}"
-msgstr ""
+msgstr "Not connected to {found}"
 
 #. placeholder {0}: phase.message
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上：{0}"
-msgstr ""
+msgstr "Connection failed: {0}"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"
@@ -2290,11 +2290,11 @@ msgstr "Slippage as written in the script"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "点 × 这次打开页面期间不再出。"
-msgstr ""
+msgstr "Click × to hide this for the current session."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
-msgstr ""
+msgstr "Clicking \"Connect\" follows the same path as saving in the Connections dialog: the local service verifies first, then saves and connects. Click × to hide this for the current session."
 
 #: src/panels/kit/table/EquityCurve.tsx
 msgid "点一下显示这条线"
@@ -2963,7 +2963,7 @@ msgstr "Connect {0}"
 #. placeholder {0}: connections.find((item) => item.id === suggestion.id)?.name ?? name
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "连接列表里有「{0}」，现在没连上。"
-msgstr ""
+msgstr "\"{0}\" is in your connections list but is currently disconnected."
 
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "连接行情，开始看图"

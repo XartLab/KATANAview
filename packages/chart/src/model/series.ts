@@ -98,10 +98,12 @@ export class AddedSeries {
   /** 价格轴上最新值标签的值（换算过）；不标、算不出来时是 null。fit 时算。 */
   lastValue: number | null = null
 
-  constructor(
-    readonly type: AddedSeriesType,
-    public options: SeriesOptions,
-  ) {}
+  readonly type: AddedSeriesType
+  options: SeriesOptions
+  constructor(type: AddedSeriesType, options: SeriesOptions) {
+    this.type = type
+    this.options = options
+  }
 
   setData(bars: readonly Bar[], main: readonly Bar[]) {
     this.raw = normalizeBars(bars)

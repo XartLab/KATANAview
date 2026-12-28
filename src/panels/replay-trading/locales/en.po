@@ -320,7 +320,7 @@ msgstr "Replay trade result"
 
 #: src/panels/replay-trading/OverviewPage.tsx
 msgid "回放最新价"
-msgstr ""
+msgstr "Replay last price"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "在交易日志里打开"

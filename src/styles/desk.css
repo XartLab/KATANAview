@@ -141,6 +141,7 @@
   color: var(--ink-100);
   font-weight: 500;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-df-name > small {
   flex: none;
@@ -323,6 +324,7 @@
 .kc-rh-span > p > span {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-rh-span > p > b {
   margin-left: auto;

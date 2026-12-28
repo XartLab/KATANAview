@@ -2,6 +2,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noUncheckedIndexedAccess": false,
+    "erasableSyntaxOnly": true,
     "types": ["vite-plus/client"]
   },
   "include": [
