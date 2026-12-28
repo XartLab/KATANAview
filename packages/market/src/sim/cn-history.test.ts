@@ -17,8 +17,12 @@ const codeOf = (promise: Promise<unknown>) =>
 
 describe('模拟盘面补齐（#2167）', () => {
   it('能力声明只有盘面补齐的几项：板块资金流向 cn.fundFlow 归 cn-attention.ts（#2205），这里不再登记一份', () => {
-    expect(simCnHistorySpecs().map((spec) => spec.id)).toEqual(CN_HISTORY_DATASETS.map((definition) => definition.id))
+    expect(simCnHistorySpecs().map((spec) => spec.id)).toEqual(
+      CN_HISTORY_DATASETS.map((definition) => definition.id).filter((id) => id !== 'cn.emotionStocks'),
+    )
     expect(isSimCnHistory('cn.fundFlow')).toBe(false)
+    // 情绪曲线明细由本机服务的模拟源在 Rust 上算（service/dev/sim-ashare-emotion.ts）。
+    expect(isSimCnHistory('cn.emotionStocks')).toBe(false)
   })
 
   it('板块成分认模拟新浪板块（资金流向 cn.fundFlow）里的每一个板块，名字与代码都认；同一类里相邻两个板块的票不一样', async () => {

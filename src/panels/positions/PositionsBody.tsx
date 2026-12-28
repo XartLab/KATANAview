@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { earliest, stoppedText } from '../ledger-tables/position-risk'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
-import { parseSort } from '../kit/data-table-model'
-import { DataTable } from '../kit/DataTable'
+import { legsNotional, needsConfirm } from '../kit/order/confirm-rule'
+import { parseSort } from '../kit/table/data-table-model'
+import { DataTable } from '../kit/table/DataTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { sign } from '../ledger-tables/ledger-view'
+import { readSummaries, sign } from '../ledger-tables/ledger-view'
+import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { useMarginViews } from '../ledger-tables/use-margin-account'
 import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,
@@ -20,6 +24,7 @@ import {
   SIM_TAG_NAME,
   bookView,
   buildBook,
+  withPnlShare,
   groupIds,
   startsExpanded,
   viewName,
@@ -33,14 +38,18 @@ import {
   availability,
   planClose,
   runClose,
+  askedAgain,
   sentText,
+  untouchedText,
   uniqueLegs,
   type CloseAction,
 } from '../ledger-tables/position-close'
-import type { InstrumentSpec } from '@katanaview/ledger'
+import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns } from './positions-columns'
 import { usePositionBookInput } from '../ledger-tables/use-book-input'
+import { lotAvailability } from '../ledger-tables/lot-reminders'
+import { useAlertBook } from '../../connections/service/use-alert-mirror'
 
 // 仓位簿（目录「表格」组的「仓位」，#237 起，#333 对齐 PositionBook 卡）：持了什么、分布在哪、赚亏多少。
 // 五种视角、聚合规则、列的固定顺序见 position-book.ts 与 positions-columns.tsx。
@@ -50,13 +59,28 @@ import { usePositionBookInput } from '../ledger-tables/use-book-input'
 
 const columnIds = positionColumns.map((column) => column.id)
 
-function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: boolean }) {
+function Foot({
+  totals,
+  view,
+  hint,
+  stopped,
+}: {
+  totals: BookTotals
+  view: string
+  hint: boolean
+  stopped: string | null
+}) {
   const { t } = useLingui()
   // 一个都算不出来写「—」，不写 0
   const money = (list: BookTotals['openPnl']) => moneyText(list.length > 0 ? list : null, true)
   const pnl = totals.openPnl[0]
   return (
     <div className="kc-pb-foot">
+      {stopped && (
+        <span className="kc-lt-strip-stopped" role="status" data-slot="price-stopped">
+          {stopped}
+        </span>
+      )}
       <span>{t`${plural(totals.instruments, { other: '# 品种' })} · ${plural(totals.rows, { other: '# 行' })}`}</span>
       <span>{t`视角 ${view}`}</span>
       <span className="kc-pb-sum">
@@ -101,6 +125,9 @@ function Foot({ totals, view, hint }: { totals: BookTotals; view: string; hint: 
   )
 }
 
+/** OKX 的永续一份一行（全仓 / 逐仓会抵成零），所在的分组默认就展开。 */
+const listsBooks = (row: BookRow): boolean => row.legs.some((leg) => leg.mode)
+
 export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   const { i18n, t } = useLingui()
   const host = usePanelHost()
@@ -109,7 +136,10 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   useSelector(host.execution.store, (state) => state.version)
   const replayId = host.execution.replayAccount()?.id ?? null
   const view = bookView(ctx.settings.view)
-  const tree = useMemo(() => buildBook(input, view), [input, view])
+  const summaries = useLedgerRead(readSummaries)
+  const margins = useMarginViews(host.execution, input.accounts, summaries)
+  const stopped = stoppedText(earliest([...margins.values()].map((view) => view?.priceStoppedAt ?? null)))
+  const tree = useMemo(() => buildBook(input, view, margins), [input, view, margins])
 
   // 展开状态只记用户点过的分组，换视角就清空（默认值跟着视角走）。由视角推导的状态在渲染时调整。
   const [picked, setPicked] = useState<{ view: string; open: ReadonlyMap<string, boolean> }>({
@@ -118,13 +148,13 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   })
   if (picked.view !== view) setPicked({ view, open: new Map() })
   const open = picked.view === view ? picked.open : new Map<string, boolean>()
-  const isExpanded = (row: BookRow) => open.get(row.id) ?? startsExpanded(view)
+  const isExpanded = (row: BookRow) => open.get(row.id) ?? (startsExpanded(view) || listsBooks(row))
   const setExpanded = (ids: readonly string[], value: boolean) =>
     setPicked({ view, open: new Map([...open, ...ids.map((id) => [id, value] as const)]) })
 
   const sort = parseSort(ctx.settings.sort, columnIds)
   const rows = useMemo(
-    () => visibleRows(tree, sort, (row) => open.get(row.id) ?? startsExpanded(view)),
+    () => withPnlShare(visibleRows(tree, sort, isExpanded)),
     // oxlint-disable-next-line react/exhaustive-deps
     [tree, sort?.id, sort?.desc, open, view],
   )
@@ -138,14 +168,14 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     if (row.kind === 'group') setExpanded([row.id], !isExpanded(row))
   }
   // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
-  const oneTap = useSelector(host.store, (state) => state.prefs.oneTap)
   const accountMap = useMemo(() => new Map(input.accounts.map((account) => [account.id, account])), [input.accounts])
+  const live = { accountId: replayId, tradable: (account: Account) => host.execution.tradable(account) }
   const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
     planClose(
       rows.flatMap((row) => row.legs),
       action,
       accountMap,
-      { accountId: replayId, tradable: (account) => host.execution.tradable(account) },
+      live,
     )
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
   useEffect(() => {
@@ -174,21 +204,33 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
           (more > 0 ? t`${plural(more, { other: '还有 # 条要逐条补录。' })}` : ''),
       })
     }
-    if (oneTap) {
-      void runClose(host.execution, action, plans).then(({ result, sent }) =>
-        setNotice(
-          result.ok
-            ? {
-                text: sentText(
-                  action,
-                  sent,
-                  plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay'),
-                ),
-                bad: false,
-              }
-            : { text: result.message, bad: true },
+    if (
+      // 现货要人定卖多少，一定要弹
+      !sendable.some((plan) => plan.spot) &&
+      !needsConfirm(
+        host,
+        legsNotional(
+          host,
+          plans.map((plan) => plan.leg),
+          action === 'reverse' ? 2 : 1,
         ),
       )
+    ) {
+      void runClose(host.execution, action, plans).then(({ result, sent }) => {
+        const again = askedAgain(
+          plans.map((plan) => plan.leg),
+          result,
+        )
+        // 仓位刚变了：没变的已经发了，变了的照新的数量让人确认
+        if (again) return ctx.openPanelDialog('close', { action, legs: again })
+        const exchange = plans.some((plan) => accountMap.get(plan.leg.accountId)?.source !== 'replay')
+        const text =
+          result.ok && !result.unrecorded && !result.leftover
+            ? sentText(action, sent, exchange)
+            : (result.message ?? '')
+        const untouched = untouchedText(plans)
+        setNotice({ text: untouched ? `${text} · ${untouched}` : text, bad: !result.ok })
+      })
       return
     }
     ctx.openPanelDialog('close', { action, legs: plans.map((plan) => plan.leg) })
@@ -196,7 +238,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   // ---- 保护仓位（#1732 F3）：叶行行尾 ✎、右键「保护仓位…」 ----
   const protectState = (row: BookRow) =>
     row.kind === 'leaf'
-      ? protectAvailability(row.legs, accountMap.get(row.legs[0]?.accountId ?? ''), replayId)
+      ? protectAvailability(row.legs, accountMap.get(row.legs[0]?.accountId ?? ''), live)
       : { ok: false, why: t`分组行里有几条仓位，展开后在单条仓位上设` }
   const beginProtect = (row: BookRow) => {
     const [leg] = row.legs
@@ -215,6 +257,16 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
         setNotice(result.ok ? { text: t`止损已移到开仓价`, bad: false } : { text: result.message, bad: true }),
       )
   }
+  // ---- 持仓提醒（#3067）：A 股多头叶行行尾的铃、右键「设持仓提醒…」 ----
+  const alertBook = useAlertBook()
+  const lotState = (row: BookRow) =>
+    row.kind === 'leaf' && row.legs.length === 1
+      ? lotAvailability(row.legs[0]!, accountMap.get(row.legs[0]!.accountId), alertBook.alerts)
+      : null
+  const beginLots = (row: BookRow) => {
+    const [leg] = row.legs
+    if (leg) ctx.openPanelDialog('lots', { accountId: leg.accountId, instrument: leg.instrument })
+  }
   // 盈亏数字（点或右键）：列出构成它的成交，每笔能追踪（#1992）
   const pnlFills = (row: BookRow) => ctx.openPanelDialog('pnl', { sources: row.sources, label: row.main })
   const closeControls: CloseControls = {
@@ -223,12 +275,27 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
     protectState,
     protect: beginProtect,
     pnlFills,
+    lotState,
+    lots: beginLots,
   }
   const everything = groupIds(tree)
   const foldEntries = (): MenuEntry[] => [
     { type: 'item', label: t`展开全部`, onSelect: () => setExpanded(everything, true) },
     { type: 'item', label: t`折叠全部`, onSelect: () => setExpanded(everything, false) },
   ]
+  const lotEntries = (one: BookRow | null): MenuEntry[] => {
+    const state = one ? lotState(one) : null
+    if (!one || !state) return []
+    return [
+      {
+        type: 'item',
+        label: t`设持仓提醒…`,
+        hint: state.ok ? undefined : state.why,
+        disabled: !state.ok,
+        onSelect: () => beginLots(one),
+      },
+    ]
+  }
   const closeEntries = (picked: BookRow[]): MenuEntry[] => {
     const legs = uniqueLegs(picked.flatMap((row) => row.legs))
     const many = legs.length > 1
@@ -264,6 +331,7 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
             },
           ]
         : []),
+      ...lotEntries(one),
       entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`),
       ...(many ? [] : [entry('reverse', t`反手`)]),
     ]
@@ -300,9 +368,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
   }
 
   return (
-    <LedgerFrame ctx={ctx}>
+    <LedgerFrame ctx={ctx} strip>
       {input.accounts.length === 0 ? (
-        <NoAccountsHint />
+        <NoAccountsHint ctx={ctx} />
       ) : tree.totals.rows === 0 && input.accounts.every((account) => account.venue != null) ? (
         // 只有交易所账户：仓位以交易所为准，不许手工补录（#1459 决定 5），不给补录按钮（#1689）。
         <PanelState title={t`这个账户现在没有持仓`} />
@@ -369,7 +437,9 @@ export function PositionsBody({ ctx }: { ctx: PanelContext }) {
               extrasFirst
               menuTail={foldEntries}
               panelMenu={() => blankEntries(ctx)}
-              foot={<Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} />}
+              foot={
+                <Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} stopped={stopped} />
+              }
             />
           </CloseControlsContext.Provider>
         </>

@@ -84,7 +84,8 @@ beforeAll(async () => {
   })
   await server.listen()
   origin = server.resolvedUrls!.local[0]
-  browser = await chromium.launch()
+  // Windows 上单独的 headless_shell 可能在创建进程时返回 EFTYPE。使用同版 Playwright 完整 Chromium 的无头模式。
+  browser = await chromium.launch(process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {})
 }, 60_000)
 
 afterAll(async () => {

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Quote refresh settings.** A new Settings page sets how often A-share quotes and minute bars are fetched, switches live quotes on or off, turns auto refresh on or off for the screener, hot lists, news, symbol details and change columns, and turns compression on or off for intraday and daily bars sent to the page."
+time: 2026-12-20T07:55:00Z

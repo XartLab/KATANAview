@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { HealthIssue, HealthIssueKind, HealthRefetchReply } from '../../connections/data-health'
+import type { HealthIssue, HealthIssueKind, HealthRefetchReply } from '../../connections/sources/data-health'
 
 // 「数据 › 体检」的纯逻辑（#2787）：几类问题怎么排、什么语气、哪些能勾、批量重取的进度怎么数、「在图上看」摆哪一段。
 // 文案由组件按 Lingui 写，这里只给结构。

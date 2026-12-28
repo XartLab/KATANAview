@@ -3,9 +3,12 @@
 // 人可以中途停；跑完的定稿 Markdown 报告进收件箱（出处 headless + 运行 id）。
 // 出处：运行的状态机与失败分类借 TraderAlice/OpenAlice master 89f6eed（AGPL-3.0，2026-11-14 读取）的 src/workspaces/headless-task-registry.ts 与 headless-failure.ts 的数据结构；
 // 实现重写：它记的是 CLI 子进程，这里是进程内的流。
-// 工具：跟对话是同一张表、同一道 0018 的 guard，在页面里执行（服务不认识具体工具，见 chat/engine.ts）：模型调工具时 execute 停下，调用放进页面待执行队列
-// （page-calls/queue.ts，与 MCP 共用），页面经 /page-calls 取走、执行、把结果交回。没有页面开着时工具调用会一直等到时长上限把这次运行停下。
-// 写操作在页面那头被压成「待确认」，运行结束前不生效。
+// 工具：跟对话是同一张表、同一道 0018 的 guard。服务认识的具体工具只有四个只读数据集工具（datasets_list / read / lookup / health，
+// 决策记录 0064，修订 0060「服务里不直接执行任何工具」的无人值守这一半）：它们读的本来就是服务自己的数据集，由服务直接执行
+// （service-tools.ts，结果形状与页面版是同一份纯函数，来源选择按页面最近一次同步的），不进页面队列，所以页面没开时只读的复盘也能跑完。
+// 别的工具照旧：模型调工具时 execute 停下，调用放进页面待执行队列（page-calls/queue.ts，与 MCP 共用），页面经 /page-calls 取走、执行、把结果交回；
+// 没有页面开着时这一步一直等到时长上限把这次运行停下。每一步记 executedBy（service / page），服务执行的还记来源选择的依据。
+// 写操作永远在页面那头被压成「待确认」，运行结束前不生效；服务不执行写操作，没人时写操作永远不生效。
 
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -16,6 +19,7 @@ import { STATE_NOT_ORDERS } from '../chat/guardrails.ts'
 import type { ChatService } from '../chat/route.ts'
 import type { InboxStore } from '../inbox/store.ts'
 import type { Enqueued, PageCallQueue } from '../page-calls/queue.ts'
+import type { ServiceTools, SourcesBasis } from './service-tools.ts'
 import type { Task, TaskCaps } from './task.ts'
 
 /** 收件箱里这类条目的来源 id（界面按它筛选、写名字）。 */
@@ -34,6 +38,25 @@ export type RunStep = {
   startedAt: number
   ms: number | null
   isError: boolean | null
+  /** 谁执行的：本机服务直接执行（四个只读数据集工具），还是放进页面待执行队列等页面执行。 */
+  executedBy: 'service' | 'page'
+  /** 服务执行的这一步按什么取的数：页面在某一刻同步的来源选择，或者从没同步过、按服务默认。页面执行的没有（按页面当时的选择）。 */
+  sources?: SourcesBasis
+}
+
+/**
+ * 这次运行的报告推到一个渠道的结果（#2774）：自动推、人点的推送、表单里的测试发送都记在这里。
+ * status：sent 发出去了；failed 发了没成（reason 是原因，不含地址）；silenced 静默期里没发；missing 渠道删了；disabled 渠道停用了。
+ */
+export type PushRecord = {
+  at: number
+  via: 'auto' | 'manual' | 'test'
+  destination: string
+  name: string
+  status: 'sent' | 'failed' | 'silenced' | 'missing' | 'disabled'
+  reason?: string
+  /** 这个渠道放不下全文，截了：原文正文多少字、给了多少、上限。 */
+  truncated?: { total: number; kept: number; limit: string }
 }
 
 export type Run = {
@@ -54,7 +77,12 @@ export type Run = {
   tokens: number
   report: string | null
   inboxId: string | null
+  /** 报告推到通知渠道的结果，新的在后；推送失败不影响报告归档（报告先进收件箱，再推）。 */
+  pushes: PushRecord[]
 }
+
+/** 运行记录文件的版本：Run 的形状变了就加一，旧文件不读（不写迁移，见 AGENTS.md「不保留兼容层」）。2：加了 pushes（#2774）。3：每一步加了 executedBy 与 sources（#3035）。 */
+const RUNS_VERSION = 3
 
 /** 留多少条运行记录：起步值（待定，#1981，没有实测）。 */
 export const MAX_RUNS = 100
@@ -85,9 +113,13 @@ export type RunsOptions = {
   inbox: InboxStore
   /** 页面待执行队列：工具调用停在这里等页面执行。 */
   calls: PageCallQueue
+  /** 由服务直接执行的工具（四个只读数据集工具，决策记录 0064）；不给就全部等页面。 */
+  tools?: ServiceTools
   newId?: () => string
   /** 记录落盘的文件；不给只在内存里。 */
   path?: string
+  /** 报告进了收件箱之后调（自动推送接在这里）；这里抛错不影响这次运行。 */
+  onDone?: (run: Run, task: Task) => void
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -105,13 +137,22 @@ export function tokensOf(usage: unknown): number {
   return Array.isArray(usage) ? usage.reduce((sum: number, item) => sum + one(item), 0) : one(usage)
 }
 
-export function createRuns({ clock, chat: chatService, inbox, calls, newId = randomUUID, path }: RunsOptions) {
+export function createRuns({
+  clock,
+  chat: chatService,
+  inbox,
+  calls,
+  tools: serviceTools,
+  newId = randomUUID,
+  path,
+  onDone,
+}: RunsOptions) {
   const runs: Run[] = []
   const live = new Map<string, Live>()
   if (path && existsSync(path)) {
     try {
-      const parsed = JSON.parse(readFileSync(path, 'utf8')) as { runs?: Run[] }
-      for (const run of parsed.runs ?? []) {
+      const parsed = JSON.parse(readFileSync(path, 'utf8')) as { version?: number; runs?: Run[] }
+      for (const run of parsed.version === RUNS_VERSION ? (parsed.runs ?? []) : []) {
         // 上次服务关掉时还在跑的：没有结果了，写成被重启打断。
         runs.push(
           run.status === 'running'
@@ -128,7 +169,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     if (!path) return
     mkdirSync(dirname(path), { recursive: true })
     const tmp = `${path}.tmp`
-    writeFileSync(tmp, JSON.stringify({ version: 1, runs }, null, 2), 'utf8')
+    writeFileSync(tmp, JSON.stringify({ version: RUNS_VERSION, runs }, null, 2), 'utf8')
     renameSync(tmp, path)
   }
 
@@ -176,6 +217,30 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
               return resolve('stopped')
             }
             const began = Date.now()
+            // 四个只读数据集工具：服务直接执行，不等页面。
+            const direct = serviceTools?.plan(spec.name, run.agent!)
+            if (direct) {
+              const step: RunStep = {
+                callId: newId(),
+                tool: spec.name,
+                args,
+                turn,
+                startedAt: clock.now(),
+                ms: null,
+                isError: null,
+                executedBy: 'service',
+                sources: direct.basis,
+              }
+              run.steps.push(step)
+              void direct.run(args).then((result) => {
+                // 取数期间被停下：步骤已在收尾时记成 0 毫秒，结果不要了。
+                if (run.stop || run.status !== 'running') return resolve('stopped')
+                step.ms = Date.now() - began
+                step.isError = result.isError
+                resolve(result.text)
+              })
+              return
+            }
             const call = calls.enqueue({
               identity: { kind: 'builtin', name: run.agent! },
               name: spec.name,
@@ -190,6 +255,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
               startedAt: clock.now(),
               ms: null,
               isError: null,
+              executedBy: 'page',
             }
             run.steps.push(step)
             state.pending.add(call)
@@ -261,6 +327,11 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     run.report = text
     run.inboxId = published.entry.id
     finish(run, 'done', null)
+    try {
+      onDone?.(run, task)
+    } catch {
+      // 推送出了岔子不影响报告：报告已经进了收件箱
+    }
   }
 
   return {
@@ -284,6 +355,7 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
         tokens: 0,
         report: null,
         inboxId: null,
+        pushes: [],
       }
       runs.unshift(run)
       runs.length = Math.min(runs.length, MAX_RUNS)
@@ -296,6 +368,14 @@ export function createRuns({ clock, chat: chatService, inbox, calls, newId = ran
     },
     list: (): readonly Run[] => runs,
     get: (id: string): Run | null => runs.find((run) => run.id === id) ?? null,
+    /** 记下推送结果（自动推、人点的推送、测试发送）；找不到这次运行回 null。 */
+    record(id: string, records: readonly PushRecord[]): Run | null {
+      const run = runs.find((item) => item.id === id)
+      if (!run) return null
+      run.pushes.push(...records)
+      save()
+      return run
+    },
     /** 人点停；已经结束的回 false。 */
     stop(id: string): boolean {
       const run = runs.find((item) => item.id === id)

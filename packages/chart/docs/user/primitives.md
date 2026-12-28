@@ -26,6 +26,7 @@ detach()
 | `draw(scope)` | 在窗格里画。 |
 | `axisLabels(scope)` | 价格轴上的标签 `{ price, text, title?, background, color? }`，跟别的标签一起让位。 |
 | `autoscale(from, to)` | 要求自动缩放把 `{ low, high }` 包进来；`from` / `to` 是可见的整根序号。 |
+| `autoscaleMargins(bars, from, to)` | 返回窗格最高价、最低价外需要的最小 CSS 像素 `{ above, below }`，不需要时返回 `null`。取同一窗格各层的最大值，倒置时跟着价格方向翻转。不改用户的边距设置。 |
 | `hitTest(x, y)` | 命中时返回 `{ id, cursor?, drag? }`：决定鼠标样式，事件里的 `hovered` 就是这个 id。坐标相对窗格。给了 `drag: { move(x, y), end(), cancel() }` 就能拖：按住挪过 3px 后引擎不再平移图表，把窗格内的指针位置交给 `move`，松手调 `end`，Esc 调 `cancel`。 |
 | `animating(now)` | 还在动就返回 true，引擎续下一帧（顶层的只续上层画布）。 |
 | `attached(host)` / `detached()` | 挂上时拿到 `host.requestUpdate()`，状态变了用它请求重画。 |
@@ -48,6 +49,8 @@ detach()
 
 ## 价格线
 
+同层命中可以用 `part` 区分横线和按钮。按钮标为 `part: 'button'`，后挂的 `part: 'line'` 横线穿过按钮时，单击仍落在按钮上。其他区域按原叠放顺序命中。
+
 价格线是现成的可画层：
 
 ```ts
@@ -68,6 +71,8 @@ const stop = alert.subscribeDrag(({ phase, price }) => { if (phase === 'end') sa
 
 `phase` 是 `start`（开始挪）、`move`（每一步）、`end`（松手，新价）、`cancel`（放回原处，原来的价）。
 
+委托线上设置 `tag: true`、`tagStyle: 'pill'`、`closable: true` 后，默认悬停显示撤单按钮。加上 `alwaysShowClose: true` 可以常驻显示 ×，单击命中 `${id}:close`。拖动中及确认、撤销按钮占位时会隐藏它。
+
 ### 标签条与往外拖
 
 委托线、持仓线在线上带一块标签条（照 TradingView）：`tag: true` 画，`title` 是名字（线的颜色做底），`body` 是第二段字（数量、浮动盈亏，字色 `bodyColor`），
@@ -87,3 +92,27 @@ const position = chart.createPriceLine({
 })
 position.subscribeDrag(({ phase, price }) => { if (phase === 'end') placeProtection(price) })
 ```
+
+### 委托药丸、圆钮与虚线小块
+
+`tagStyle: 'pill'` 把标签条画成委托药丸（照 TradingView 2026-12 版图上的委托）：空心、写 `body │ title`（数量在前、名字在后）、尖头朝价格轴，
+右边离窗格 44px（尖头与轴之间放线上的把手点，不压宿主在轴边上的「+」）。悬停时 120ms 露出：左段填线的颜色、⠿ 握把、药丸左边的 ⊖（`closable` 时，命中 `线的 id:close`）、
+线上的把手点；按住拖动时药丸托起（加投影），松手 120ms 落回。
+
+- `buttons`：药丸左边的圆钮，`{ key, icon: 'revert' | 'confirm' }`，命中 `线的 id:key`；最后一颗挨着药丸（照 TradingView：⟲ ✓ [药丸]）。
+  新出现的按弹簧弹出来。有圆钮时不露 ⊖；圆钮收起时指针还在线上，⊖ 要等指针离开一次再露（⊖ 跟 ⟲ 在同一个位置，点晚了不能点成撤单）。
+- `tagDashed`：药丸外框画成虚线（改价待定、还没生效）。
+- `ghosts`：标签条（两种样式都行）上下的虚线小块，`{ key, text, color, at: 'above' | 'below', always? }`，悬停才露（`always` 一直露）。
+  按住是把手：线不动，拖动事件带 `handle = key`，拖的时候那一块跟着指针走，从标签条的边上拉一条竖的虚线到它。
+- `opacity` 变了按悬停的曲线 120ms 淡过去。
+
+```ts
+const order = chart.createPriceLine({
+  price: 85_000, color: '#26a69a', id: 'order-1', tag: true, tagStyle: 'pill', title: '买 限价', body: '0.01',
+  closable: true, draggable: true, step: 0.1,
+  ghosts: [{ key: 'tp', text: 'TP', color: '#26a69a', at: 'above' }, { key: 'sl', text: 'SL', color: '#ef5350', at: 'below' }],
+})
+// 松手要确认：进待定
+order.applyOptions({ buttons: [{ key: 'revert', icon: 'revert' }, { key: 'confirm', icon: 'confirm' }], tagDashed: true })
+```
+

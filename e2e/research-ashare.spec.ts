@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { EXAMPLE_SCRIPTS } from '../src/analysis/script/examples'
-import { openPanel } from './support'
+import { FIXED_TIME, backtestSpan, openPanel } from './support'
 
 // A 股脚本扫描与策略报告（#2170）。行情是测试车道里的模拟 A 股（5 只加 1 只北交所；ST 模拟主板 004997 涨跌幅 5%，
 // 2026-02-24、02-25 连续两天收在涨停价，下一个交易日开盘就是涨停价；深主板 004998 在 2025-10-09 一字涨停）。
@@ -68,6 +68,56 @@ test('research-ashare-scan', async ({ page }) => {
   ).toEqual([...picked].sort())
 })
 
+// 基础过滤（#2846，TSP S08）：同一天（2025-10-09）全市场扫描，结果表的连板数、量比、RSI14 有数，换手率看历史日是「—」并写原因；
+// 数值范围按新列过滤，命中数跟着变，「清空范围」回到全部。模拟 A 股那天的读数：004998 一字涨停（连板 1），
+// 量比 ≥ 1.5 的只有 689990（1.85）与 920999（2.74），其中 RSI14 ≤ 35 的只有 689990（34.68）。
+test('research-ashare-basic-filters', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.setViewportSize({ width: 1400, height: 800 })
+  await openPanel(page, {
+    kind: 'scriptScreener',
+    symbol: null,
+    width: 1360,
+    height: 760,
+    watchlists: [{ id: 'w-a', name: '来源', items: [], sort: null }],
+    settings: { list: 'w-a', script: 'example:limit-up', scope: 'all', asset: 'stock', asOf: '2025-10-09' },
+  })
+  await page.getByRole('button', { name: '扫描', exact: true }).click()
+  const table = page.getByRole('grid', { name: '扫描结果' })
+  const hits = table.getByRole('rowheader')
+  await expect(hits).toHaveCount(6, { timeout: 60_000 })
+  const headers = await table.getByRole('columnheader').allTextContents()
+  const column = (name: string) => headers.findIndex((text) => text.includes(name))
+  const cell = (symbol: string, name: string) =>
+    table
+      .getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: symbol }) })
+      .locator('[role=gridcell],[role=rowheader]')
+      .nth(column(name))
+  await expect(cell('004998.XSHE', '连板数')).toHaveText('1')
+  await expect(cell('689990.XSHG', '量比')).toHaveText('1.85')
+  await expect(cell('689990.XSHG', 'RSI14')).toHaveText('34.68')
+  await expect(cell('004998.XSHE', '5日涨幅')).toHaveText('+2.74%')
+  // 换手率只对全市场快照那一天：看历史交易日是「—」，悬停写原因。
+  await expect(cell('004998.XSHE', '换手率')).toHaveText('—')
+  await expect(cell('004998.XSHE', '换手率')).toHaveAttribute('title', /换手率只对那一天/)
+
+  const count = page.getByRole('status', { name: '范围过滤后的命中数' })
+  await page.getByRole('textbox', { name: '连板数 最小' }).fill('1')
+  await expect(hits).toHaveCount(1)
+  await expect(hits).toHaveText(['004998.XSHE'])
+  await expect(count).toHaveText('1 项范围，留下 1 / 6')
+  await page.getByRole('textbox', { name: '连板数 最小' }).fill('')
+  await page.getByRole('textbox', { name: '量比 最小' }).fill('1.5')
+  await expect(hits).toHaveCount(2)
+  await page.getByRole('textbox', { name: 'RSI14 最大' }).fill('35')
+  await expect(hits).toHaveText(['689990.XSHG'])
+  await expect(count).toHaveText('2 项范围，留下 1 / 6')
+  await page.getByRole('button', { name: '清空范围' }).click()
+  await expect(hits).toHaveCount(6)
+  await expect(page.getByRole('textbox', { name: '量比 最小' })).toHaveValue('')
+})
+
 /** 读数窗里「名字 数 小字」整个对上：返回数那一段文字。 */
 const metric = (page: Page, id: string) => page.locator(`#pane2 [data-metric="${id}"]`)
 
@@ -79,55 +129,81 @@ test('research-ashare-backtest', async ({ page }) => {
     symbol: ST,
     width: 960,
     height: 540,
-    settings: { timeframe: 'D' },
+    settings: { timeframe: 'D', ...backtestSpan(ST, 'D', Date.UTC(2026, 0, 1), FIXED_TIME) },
     layers: [{ id: 'l1', ref: 'script', hidden: false, script: LIMIT_UP, params: { limit: 5 } }],
     peer: { kind: 'backtest', symbol: null },
   })
-  await expect(metric(page, 'tradeCount')).toBeVisible({ timeout: 60_000 })
   const report = page.locator('#pane2')
+  const pages = report.getByRole('group', { name: '报告页' })
+  const openPage = (name: string | RegExp) =>
+    pages.getByRole('button', { name, exact: true }).click({ timeout: 60_000 })
+  // 「交易」页的已平仓与未平仓两张表：方向、进场时间（日线只比日期）。
   const entryRows = async () => {
-    await report.getByRole('button', { name: '交易列表' }).click()
-    const table = report.getByRole('table', { name: '交易列表' })
-    await expect(table.getByRole('row').nth(1)).toBeVisible()
-    return table.getByRole('row').allTextContents()
+    await openPage(/^交易/)
+    await expect(report.getByRole('table', { name: /^已平仓 · / })).toBeVisible()
+    const rows: { side: string; entry: string }[] = []
+    for (const name of [/^已平仓 · /, /^未平仓 · /]) {
+      const table = report.getByRole('table', { name })
+      if (!(await table.count())) continue
+      const headers = await table.getByRole('columnheader').allTextContents()
+      const column = (title: string) => headers.findIndex((text) => text.startsWith(title))
+      const [side, entry] = [column('方向'), column('进场')]
+      for (const row of (await table.getByRole('row').all()).slice(1)) {
+        const cells = await row.getByRole('cell').allTextContents()
+        rows.push({ side: cells[side]!, entry: cells[entry]!.slice(0, 10) })
+      }
+    }
+    return rows
   }
-  // 信号在 02-24、06-29 收盘（涨停），下一个交易日开盘还是涨停价：买入撤单、不成交，没有 02-25 与 06-30 进场的交易；
-  // 02-25 收盘又是涨停，02-26 才买进。行文本是「序号 方向 进场信号 · 进场时间 …」。
-  const enteredOn = (rows: string[], day: string) =>
-    rows.some((row) => new RegExp(`^\\d+多Limit-up · ${day} `).test(row))
+  const enteredOn = (rows: Awaited<ReturnType<typeof entryRows>>, day: string) =>
+    rows.some(({ side, entry }) => side === '多' && entry === day)
   const fillsOn = await entryRows()
   expect(enteredOn(fillsOn, '2026-02-26'), '02-26 的买入是成交的').toBe(true)
   expect(enteredOn(fillsOn, '2026-02-25'), '02-25 开盘涨停价：买入不成交').toBe(false)
   expect(enteredOn(fillsOn, '2026-06-30'), '06-30 开盘涨停价：买入不成交').toBe(false)
 
-  // 成交约束页：规则（ST 的幅度随日期变：2026-07-06 起由 5% 改 10%）、挡了几次。
-  await report.getByRole('button', { name: '成交约束' }).click()
+  // 进场信号名在「表现 › 已平仓明细 › 平仓明细」里点开那一笔看；样本太少的提醒也在这一段。
+  await openPage('表现')
+  await report.getByText('已平仓明细', { exact: true }).click()
+  await expect(report.locator('[data-sample="low"]')).toContainText('只供参考')
+  await expect(metric(page, 'tradeCount')).toBeVisible()
+  await report.getByRole('tab', { name: '平仓明细' }).click()
+  const filled = report.getByRole('treegrid', { name: '平仓明细' }).getByRole('row').filter({ hasText: '2026-02-26 ' })
+  await expect(filled).toContainText('多')
+  await filled.click()
+  await expect(report.getByText('Limit-up', { exact: true }).first()).toBeVisible()
+
+  // 「运行详情」里的成交约束：规则（ST 的幅度随日期变：2026-07-06 起由 5% 改 10%）、挡了几次。
+  await openPage('概览')
+  await report.getByRole('button', { name: '运行详情' }).click()
   const rules = report.getByRole('table', { name: '成交约束' })
-  await expect(rules.getByRole('row', { name: /涨停开盘买不到/ })).not.toContainText(/ 0 次$/)
+  // 挡了几次在「约束挡下的」那张表（#3039 把成交约束页分成出场原因、约束挡下的、规则与口径三块）。
+  await expect(
+    report.getByRole('table', { name: '约束挡下的' }).getByRole('row', { name: /涨停开盘买不到/ }),
+  ).not.toContainText(/ 0 次$/)
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±5%')
   await expect(rules.getByRole('row', { name: /涨跌幅/ })).toContainText('±10%')
   await expect(rules.getByRole('row', { name: /交收/ })).toContainText('T+1')
 
-  // 绩效页：夏普、买入持有有数；沪深 300 在测试车道里没有这个指数，写明原因、不编数。
-  await report.getByRole('button', { name: '绩效' }).click()
+  // 概览页下面的指标表：夏普、买入持有有数；沪深 300 在测试车道里没有这个指数，写明原因、不编数。
   const performance = report.getByRole('table', { name: '绩效' })
   const sharpe = performance.getByRole('row', { name: /^夏普/ })
   await expect(sharpe.getByRole('cell').nth(1)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(2)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(3)).toHaveText('—')
   await expect(report.locator('[data-benchmark="error"]')).toContainText('沪深 300 对照没有出来')
-  await report.getByRole('button', { name: '概览' }).click()
   await expect(metric(page, 'sharpe')).toHaveText(/\d\.\d{2}/)
+  // 对照线默认收着，点图例才画。
+  await report.getByRole('button', { name: '买入持有', exact: true }).click()
   await expect(report.locator('path[data-reference="buyHold"]')).toHaveAttribute('d', /^M[\d.]+ [\d.]+ L/)
   await expect(report.getByRole('group', { name: '概览读数' })).toContainText('年化收益')
-  // 样本太少（这份回测只有两笔交易）：夏普、索提诺格子写出几笔交易、持仓几天，概览多一行提醒。
+  // 样本太少（这份回测只有两笔交易）：夏普、索提诺格子写出几笔交易、持仓几天。
   await expect(metric(page, 'sharpe')).toContainText(/\d+ 笔交易 · 持仓 \d+ 天/)
   await expect(metric(page, 'sortino')).toContainText(/\d+ 笔交易 · 持仓 \d+ 天/)
-  await expect(report.locator('[data-sample="low"]')).toContainText('只供参考')
 
   // 对照：关掉「A 股约束」，同一份脚本在涨停开盘也买进了（上面的「不成交」断言靠这个约束）。
+  await report.getByRole('button', { name: '回测参数' }).click()
   await report.getByRole('switch', { name: 'A 股约束' }).click()
   await expect.poll(async () => enteredOn(await entryRows(), '2026-02-25'), { timeout: 30_000 }).toBe(true)
-  await report.getByRole('button', { name: '成交约束' }).click()
   await expect(report.locator('[data-constraints="off"]')).toContainText('关了「A 股约束」')
 })

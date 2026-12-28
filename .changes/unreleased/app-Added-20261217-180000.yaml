@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**One-click connect where the data is missing.** KATANA now looks for qmtcli on your PATH and a k-atana folder next to KATANAview or in your home folder. When it finds one, the empty account, order, trade, journal and run-center panels show a single line — \"Found QMT account 880001 · Connect\" — and one click saves and connects it. When nothing is found, the line links straight to that provider's connection form."
+time: 2026-12-17T18:00:00Z

@@ -163,7 +163,6 @@ export class KoiRenderer {
   private backdrop = false
   private width = 0
   private height = 0
-  private dimBoxes: Box[] = []
   private fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace'
 
   private energy = new Float32Array(0)
@@ -251,7 +250,6 @@ export class KoiRenderer {
 
   /** Fade koi under these canvas-space boxes, easing back in over a few cells around them. */
   setDimBoxes(boxes: Box[]) {
-    this.dimBoxes = boxes
     const { cols, rows, cw, ch, cellDim } = this
     cellDim.fill(1)
     const pad = cw * 4

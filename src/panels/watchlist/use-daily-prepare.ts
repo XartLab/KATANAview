@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useSyncExternalStore } from 'react'
-import { dailyTracker, type DailyEntry, type DailyItem } from '../../connections/daily-prepare'
-import { SERVICE_PREFIX } from '../../connections/service-sources'
-import { sourceFor } from '../../connections/sources'
+import { dailyTracker, type DailyEntry, type DailyItem } from '../../connections/sources/daily-prepare'
+import { SERVICE_PREFIX } from '../../connections/sources/service-sources'
+import { sourceFor } from '../../connections/sources/sources'
 import { isDailyMarket, summarizeDaily, type DailySummary } from './daily-scope'
 
 // 自选里的缺日 K 按需补齐（TSP W19）：列表里的品种交给页面共用的 tracker（connections/daily-prepare.ts）问一遍、缺的补一次。

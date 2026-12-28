@@ -3,9 +3,9 @@ import { PINE_CATALOG } from '@katanaview/chart'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { HOTKEYS } from '../hotkeys/hotkey-table'
 import { CATALOG, CATALOG_ITEMS } from '../panels/catalog'
-import { ALL_DRAWING_TOOLS, CURSOR_GROUP } from '../panels/chart/drawings'
-import { INDICATORS, PRESETS } from '../panels/chart/indicators'
-import { PINE_TITLES } from '../panels/chart/pine-titles'
+import { ALL_DRAWING_TOOLS, CURSOR_GROUP } from '../panels/chart/drawings/drawings'
+import { INDICATORS, PRESETS } from '../panels/chart/indicators/indicators'
+import { PINE_TITLES } from '../panels/chart/indicators/pine-titles'
 import { activateLocale, catalogs } from './i18n'
 import { INSPECT_LOCALE } from './locale'
 import { otherNames } from './names'
@@ -68,8 +68,8 @@ describe('功能名字的文案 id', () => {
     expect(lists.画图工具.length).toBeGreaterThan(100)
     expect(lists.面板.length).toBeGreaterThan(40)
     expect(lists.快捷键.length).toBeGreaterThan(100)
-    // 7：#2271 加了 A 股的「通达信常用」预设。
-    expect(lists.指标预设标题.length).toBe(7)
+    // 6：#2271 加了 A 股的「通达信常用」预设；「市场深度压力」里的指标都没有算法，跟着去掉了（#2560）。
+    expect(lists.指标预设标题.length).toBe(6)
   })
 
   it('id 不重复', () => {

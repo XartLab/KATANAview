@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { DailyEntry } from '../../connections/daily-prepare'
+import type { DailyEntry } from '../../connections/sources/daily-prepare'
 import { isDailyMarket, summarizeDaily } from './daily-scope'
 
 // 补日 K 只管 A 股（#2653 审查）：加密、模拟行情的品种既不标行也不进表下汇总。

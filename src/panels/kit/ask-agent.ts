@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { useSyncExternalStore } from 'react'
-import { agentClient } from '../../connections/agents'
+import { agentClient } from '../../connections/agent/agents'
 import { hotkeyKeys, matchHotkey, type KeyEventLike } from '../../hotkeys/match'
 import type { PanelHost } from './host'
 import type { ActionResult, MenuEntry, ShellDialog } from './types'

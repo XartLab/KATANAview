@@ -4,7 +4,7 @@ import { createSimFeed, SIM_INSTRUMENTS, subscribeSimQuotes, type SimClock } fro
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { describe, expect, it } from 'vite-plus/test'
-import type { DataSource } from '../connections/sources'
+import type { DataSource } from '../connections/sources/sources'
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { mergeParams } from './AnalysisSurface'

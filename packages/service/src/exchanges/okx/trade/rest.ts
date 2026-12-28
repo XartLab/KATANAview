@@ -35,7 +35,8 @@ class KatanaRestClient extends RestClient {
 export type OkxPlaceParams = {
   instId: string
   tdMode: 'cash' | 'cross' | 'isolated'
-  clOrdId: string
+  /** 台账里有的单才带；急停、没连着时的平仓直接发，台账靠回报认。 */
+  clOrdId?: string
   tag: string
   side: 'buy' | 'sell'
   posSide?: 'long' | 'short'
@@ -53,12 +54,38 @@ export type OkxPlaceParams = {
  * 故意没有 sz：OKX 文档里 attachAlgoOrds[].sz 只给「分批止盈」用、总和要等于原委托量（2026-11-25 读自 OKX API v5 Place order 一节），
  * 带了就把保护数量钉死在原委托量上，部分成交撤剩余后比持仓大（#2332）。
  */
+export type OkxTriggerPxType = 'last' | 'mark' | 'index'
+
+/**
+ * 触发价类型 tpTriggerPxType / slTriggerPxType：last、index、mark，不给是 last（2026-12-18 经 Context7 读 OKX API v5 文档 Place order 的 attachAlgoOrds 一节，
+ * /websites/okx_docs-v5_en）。只在选了非 last 时才带，不给就是交易所默认。
+ */
 export type OkxAttachAlgo = {
   attachAlgoClOrdId: string
   tpTriggerPx?: string
   tpOrdPx?: '-1'
+  tpTriggerPxType?: OkxTriggerPxType
   slTriggerPx?: string
   slOrdPx?: '-1'
+  slTriggerPxType?: OkxTriggerPxType
+}
+
+/**
+ * 改随单挂的那一对止盈止损（POST /api/v5/trade/amend-order 的 attachAlgoOrds，2026-12-18 经 Context7 读 OKX API v5 文档 Amend order 一节）：
+ * 按 attachAlgoClOrdId 认是哪一对；newTpTriggerPx / newSlTriggerPx 给价是加或改那一边，给 0 是删那一边；触发后市价（OrdPx -1）；
+ * 永续加一边时触发价类型必填（newTpTriggerPxType / newSlTriggerPxType：last、index、mark，只适用 FUTURES / SWAP；同一节文档，2026-12-18 读）。下单时没带 attachAlgoOrds 的单不能这样改（错误码 51538），
+ * 那种由网关代管（gateway.ts 的 setBrackets）。
+ */
+export type OkxAmendAttachAlgo = {
+  attachAlgoClOrdId?: string
+  /** 不是我们挂的没有客户端号，用交易所的。 */
+  attachAlgoId?: string
+  newTpTriggerPx?: string
+  newTpOrdPx?: string
+  newTpTriggerPxType?: OkxTriggerPxType
+  newSlTriggerPx?: string
+  newSlOrdPx?: string
+  newSlTriggerPxType?: OkxTriggerPxType
 }
 
 /**
@@ -77,11 +104,18 @@ export type OkxAlgoParams = {
   ordType: 'trigger'
   sz: string
   triggerPx: string
-  triggerPxType: 'last'
+  triggerPxType: OkxTriggerPxType
   orderPx: string
   reduceOnly?: boolean
   tgtCcy?: 'base_ccy' | 'quote_ccy'
 }
+
+/**
+ * 单独挂的止盈止损：POST /api/v5/trade/order-algo，ordType 'oco'（One-cancels-the-other order，两边二选一）、'conditional'（One-way stop order，
+ * 只有一边）；tpOrdPx、slOrdPx 是 '-1' 触发后市价（OKX API v5 文档 Place algo order 一节，2026-12-26 读）。只用在现货把撤掉的挂回。
+ */
+export type OkxTpSlParams = Pick<OkxAlgoParams, 'instId' | 'algoClOrdId' | 'tag' | 'side' | 'sz' | 'tgtCcy'> &
+  Omit<OkxAttachAlgo, 'attachAlgoClOrdId'> & { tdMode: 'cash'; ordType: 'oco' | 'conditional' }
 
 export type OkxAlgoAck = { algoId: string; algoClOrdId: string }
 
@@ -96,6 +130,8 @@ export type OkxAlgoRaw = {
    * 真实响应里随单挂的止盈止损触发后是否带它、没触发时是不是空串，待模拟盘核对。
    */
   actualSide?: string
+  /** 触发以后生成的普通委托（OKX v5 GET /trade/order-algo 的 ordIdList）。 */
+  ordIdList?: string[]
 }
 
 export type OkxAck = { ordId: string; clOrdId: string }
@@ -109,8 +145,16 @@ export type TradeOutcome<T> =
 
 export type OkxTradeRest = {
   submit(params: OkxPlaceParams): Promise<TradeOutcome<OkxAck>>
-  cancel(params: { instId: string; clOrdId: string }): Promise<TradeOutcome<OkxAck>>
-  amend(params: { instId: string; clOrdId: string; newSz?: string; newPx?: string }): Promise<TradeOutcome<OkxAck>>
+  /** 我们下的单按 clOrdId，别的程序下的按 ordId。 */
+  cancel(params: { instId: string } & ({ clOrdId: string } | { ordId: string })): Promise<TradeOutcome<OkxAck>>
+  amend(
+    params: {
+      instId: string
+      newSz?: string
+      newPx?: string
+      attachAlgoOrds?: OkxAmendAttachAlgo[]
+    } & ({ clOrdId: string } | { ordId: string }),
+  ): Promise<TradeOutcome<OkxAck>>
   /** 撤算法单（随单挂的止盈止损）：用 algoId，没有就用我们给的 attachAlgoClOrdId。 */
   cancelAlgo(params: {
     instId: string
@@ -118,7 +162,7 @@ export type OkxTradeRest = {
     algoClOrdId?: string
   }): Promise<TradeOutcome<{ algoId: string }>>
   /** 下条件单（止损、止损限价）。 */
-  submitAlgo(params: OkxAlgoParams): Promise<TradeOutcome<OkxAlgoAck>>
+  submitAlgo(params: OkxAlgoParams | OkxTpSlParams): Promise<TradeOutcome<OkxAlgoAck>>
   /** 改条件单的触发价、委托价（POST /trade/amend-algos；对 trigger 单是否可用待核对）。 */
   amendAlgo(params: {
     instId: string
@@ -132,8 +176,10 @@ export type OkxTradeRest = {
    * options.timeoutMs 只管这一次查询（不给就是通用的 DEFAULT_TIMEOUT_MS）；okx-api 的客户端不能按单次请求改超时，所以另用一个只超时不同的客户端发。
    */
   algoOrder(params: { algoClOrdId: string }, options?: { timeoutMs?: number }): Promise<TradeOutcome<OkxAlgoRaw | null>>
-  /** 按 clOrdId 查单；交易所说没有这张单（51603）是 null。对账用。 */
-  order(params: { instId: string; clOrdId: string }): Promise<TradeOutcome<OkxOrderRaw | null>>
+  /** 按 clOrdId（别的程序下的按 ordId）查单；交易所说没有这张单（51603）是 null。对账用。 */
+  order(
+    params: { instId: string } & ({ clOrdId: string } | { ordId: string }),
+  ): Promise<TradeOutcome<OkxOrderRaw | null>>
 }
 
 /** 交易所说「没有这张单」的错误码（OKX 错误码表 51603 Order does not exist，待核对）。 */

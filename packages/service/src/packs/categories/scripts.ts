@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// scripts：指标脚本（决策记录 0036）：一份 JSON 声明加一个 WASM 模块。
-// WASM 在装的时候就查两件事（0036 的「构造上的安全」）：能编译；只导入 katana 下那六个名字，并导出 onBar。
+// scripts：指标与策略脚本（决策记录 0036 + 2026-11-15 策略接口）：一份 JSON 声明加一个 WASM 模块。
+// WASM 在装的时候就查两件事（0036 的「构造上的安全」）：能编译；只导入 katana 下允许的九个名字（真源在 @katanaview/script），并导出 onBar。
 // 要了别的导入的模块，前端实例化时也会被拒，这里提前拒，装的人立刻看到原因。
+import { SCRIPT_WASM_IMPORTS } from '@katanaview/script'
 import { z } from 'zod'
 import { LIMITS } from '../limits.ts'
 import { PackError, type PackCategory } from '../types.ts'
@@ -12,8 +13,8 @@ const schema = z
   .min(1)
   .max(LIMITS.scriptEntries)
 
-/** 0036 修订 2026-10-27：合法的模块只导入 katana 下这六个名字。 */
-export const SCRIPT_IMPORTS: readonly string[] = ['out', 'input', 'seg', 'rect', 'stop', 'remove']
+/** 0036 + 2026-11-15 策略接口：与 @katanaview/script/engine 共用同一份九个宿主导入白名单。 */
+export const SCRIPT_IMPORTS: readonly string[] = SCRIPT_WASM_IMPORTS
 
 // 服务的 tsconfig 只带 ES2023 与 node 的类型，不含 DOM 里的 WebAssembly 声明；Node 运行时自带，这里只声明用到的三个。
 declare const WebAssembly: {

@@ -158,6 +158,8 @@ describe('日志统计：一组固定成交，手算的数', () => {
     expect(money(stats.avgWin)).toBe('9.9')
     expect(money(stats.avgLoss)).toBe('-6.9')
     expect(stats.payoffRatio).toBeCloseTo(9.9 / 6.9, 12)
+    // 期望值 = 6 ÷ 5 笔；也等于 0.4 × 9.9 + 0.4 × (−6.9) + 0.2 × 0
+    expect(money(stats.expectancy)).toBe('1.2')
     expect(money(stats.best)).toBe('10')
     expect(money(stats.worst)).toBe('-10.4')
     expect(money(stats.maxDrawdown)).toBe('13.8')
@@ -225,7 +227,8 @@ describe('日志统计：一组固定成交，手算的数', () => {
       stats.avgLoss,
       stats.sharpe,
       stats.recoveryFactor,
-    ]).toEqual([null, null, null, null, null, null])
+      stats.expectancy,
+    ]).toEqual([null, null, null, null, null, null, null])
     expect(stats.maxDrawdown.toFixed()).toBe('0')
     expect(stats.lastTradeDay).toBeNull()
   })

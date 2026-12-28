@@ -256,6 +256,12 @@ describe('价格提醒', () => {
     expect(feed([upPct], [200, 100, 109, 110])).toEqual(['', '', '', 'p'])
   })
 
+  it('移动类的窗口不在盯的清单里（存档被改过）：不触发也不崩', () => {
+    const odd = alert('x', { condition: 'up', price: 5, window: 7_000 })
+    expect(feed([odd], [1000, 1010, 1020])).toEqual(['', '', ''])
+    expect(feed([{ ...odd, condition: 'downPct' }], [100, 90, 80])).toEqual(['', '', ''])
+  })
+
   it('新建：通道要上沿高过下沿，移动类要窗口，百分比小于 100；用不上的字段不存', () => {
     const create = (draft: Partial<AlertAction & { type: 'create' }>) =>
       apply(book(), { type: 'create', symbol: 'X.SIM', price: 100, ...draft } as AlertAction)
@@ -285,5 +291,21 @@ describe('价格提醒', () => {
       condition: 'above',
       upper: null,
     })
+  })
+})
+
+describe('单条提醒的提示音', () => {
+  it('建、改、清掉、读存档、触发记录都带着；旧数据没有这个字段照读', () => {
+    const made = apply(book(), { type: 'create', symbol: 'X.SIM', condition: 'above', price: 95, sound: 'jazz' })
+    const [created] = made.book.alerts
+    expect(created.sound).toBe('jazz')
+    expect(decodeAlerts(made.book).alerts[0].sound).toBe('jazz')
+    const fired = recordAlerts(made.book, [{ id: created.id, at: NOW, last: 96 }], [], newId)
+    expect(decodeAlerts(fired).log[0].sound).toBe('jazz')
+    const noted = apply(made.book, { type: 'edit', id: created.id, patch: { note: '支撑' } })
+    expect(noted.book.alerts[0].sound).toBe('jazz')
+    const cleared = apply(made.book, { type: 'edit', id: created.id, patch: { sound: '' } })
+    expect('sound' in cleared.book.alerts[0]).toBe(false)
+    expect('sound' in decodeAlerts(cleared.book).alerts[0]).toBe(false)
   })
 })

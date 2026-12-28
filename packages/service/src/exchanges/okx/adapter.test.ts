@@ -176,7 +176,12 @@ describe('K 线', () => {
 
   it('断线重连：状态先掉线再恢复，并补上断线期间的 K 线', async () => {
     const got = collect<Bar>()
-    const stop = rig.source.feed!.subscribeBars({ symbol: BTC, interval: 'M1' }, got.push, got.status)
+    const backfills: boolean[] = []
+    const receive = (bar: Bar, backfill = false) => {
+      got.push(bar)
+      backfills.push(backfill)
+    }
+    const stop = rig.source.feed!.subscribeBars({ symbol: BTC, interval: 'M1' }, receive, got.status)
     // 假 OKX 收到订阅之后再推：先推的话，订阅还没登记，这根会丢（机器忙时偶发）
     await until(() => rig.fake.subscriptions.some((item) => item.channel === 'candle1m'), '订阅 candle1m')
     await until(() => got.last()?.live === true, '状态在线')
@@ -191,6 +196,8 @@ describe('K 线', () => {
     const times = got.items.map((bar) => bar.time)
     expect(times.at(-1)).toBe(fakeBarTime(0, MINUTE))
     expect(new Set(times).size).toBeGreaterThanOrEqual(6)
+    // 补来的标明是补的，直播的不标。
+    expect(backfills.slice(0, 6)).toEqual([false, true, true, true, true, true])
     stop()
   })
 })
@@ -282,6 +289,20 @@ describe('逐笔', () => {
 })
 
 describe('24 小时行情订阅', () => {
+  it('行情连接断了要报给订阅者，连回来再报一次：不然最后那个价一直被当现价', async () => {
+    const statuses: boolean[] = []
+    const stop = rig.source.subscribeQuotes!(
+      [BTC_PERP],
+      () => {},
+      (live) => statuses.push(live),
+    )
+    await until(() => statuses.at(-1) === true, '在线')
+    rig.fake.dropSockets()
+    await until(() => statuses.includes(false), '掉线')
+    await until(() => statuses.at(-1) === true, '恢复')
+    stop()
+  })
+
   it('订阅时先推一次；之后推来的只带变了的品种，持仓量沿用目录里的', async () => {
     await rig.source.directory!()
     const batches: ReadonlyMap<string, Quote24h>[] = []

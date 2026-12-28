@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { FillIn, SpecIn } from '@katanaview/ledger'
 import { useEffect, useMemo, useState } from 'react'
-import { useReplay } from '../../connections/data-sources'
-import { replayTime } from '../../connections/replay'
+import { useReplay } from '../../connections/sources/data-sources'
+import { replayTime } from '../../connections/sources/replay'
 import type { PanelContext } from '../kit/types'
 import {
   benchmarkSymbol,

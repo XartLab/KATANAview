@@ -142,6 +142,7 @@ ATAS X 对齐表按节的完成率（同日统计）：成交带 85%、绘图 68
 | 热力图渲染（每列在 GPU 上只栅格化一次，缩小按求和做 mip） | FlowMap（nazmiefearmutcu/flowmap，React + WebGL2） | Apache-2.0 | [#2561](https://github.com/XartLab/KATANAview/issues/2561) |
 | 个股关键价位组 | TSP `backend/app/indicators/levels.py`（提交 a8d1ae5） | MIT | [#2572](https://github.com/XartLab/KATANAview/issues/2572) |
 | 执行算法（TWAP 以外） | vnpy_algotrading | MIT | 2233admin/k-atana#2715 |
+| 插件契约（anywidget）、沙箱金丝雀、Agent 读部件、数据接入契约 | FINOS Workspace（finos-labs/finos-workspace，OpenBB Workspace 的开源版）；逐条见 [学 FINOS Workspace](finos-workspace-study.md) | Apache-2.0 | [#2618](https://github.com/XartLab/KATANAview/issues/2618)、[#2121](https://github.com/XartLab/KATANAview/issues/2121)、[#2196](https://github.com/XartLab/KATANAview/issues/2196) |
 
 GPL-3.0、Apache-2.0、MIT 都与本仓库的 AGPL-3.0 兼容，照搬时文件头写出处与许可，并记进 `THIRD_PARTY_NOTICES.md`（AGENTS.md 工作循环第 2 步）。
 

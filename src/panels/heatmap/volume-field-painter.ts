@@ -3,7 +3,7 @@ import { HEAT_TILE_COLUMNS, HeatGrid, heatLut, type Bar } from '@katanaview/char
 import { HeatmapLayer } from '@katanaview/chart/gpu'
 import type { VolumeFieldModule } from '@katanaview/volume-field'
 import { formatDate, formatDateTime, formatHourMinute, formatMonthDayMinute, sameDay } from '../../time/format'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import { drawOverlay, drawTicks3d, type AxisMark, type TimeAxis, type VolumeBar } from './heatmap-draw'
 import {
   Cutoffs,

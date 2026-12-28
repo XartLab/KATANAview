@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   alertOf,
   applyRanges,
+  basicCell,
+  BASIC_FIELDS,
   changePercent,
   chunk,
   columnValue,
@@ -13,6 +15,8 @@ import {
   parseScanConditions,
   passes,
   readAsOf,
+  sharesOf,
+  type ShareData,
   type ScanCondition,
   type ScanHit,
 } from './scan-model'
@@ -147,5 +151,65 @@ describe('A 股扫描的读数与范围', () => {
       ['no_bar_on_date', ['A 甲', 'B']],
       ['no_bars', ['C']],
     ])
+  })
+})
+
+describe('基础过滤的字段（#2846）', () => {
+  const day = Date.parse('2026-12-14T00:00:00Z')
+  const basics = { momentum5: 0.052, momentum20: -0.1, volumeRatio5: 1.8, rsi14: 28.5, limitStreak: 2 }
+  const ready: ShareData = {
+    status: 'ready',
+    day: '2026-12-14',
+    byRef: sharesOf([
+      { symbol: 'A', last: 20, marketCap: 2e10, floatMarketCap: 1e10, turnoverRate: 3.2 },
+      { symbol: 'B', last: 0, marketCap: 2e10, floatMarketCap: null, turnoverRate: null },
+    ]),
+  }
+  const hit = (symbol: string, over: Partial<ScanHit> = {}) =>
+    row([], [], { symbol, time: day, last: { ...last, close: 21 }, basics, ...over })
+
+  it('涨幅换成百分数；市值 = 这根收盘 × 由快照推的股本（亿）；换手率取快照的', () => {
+    const a = hit('A')
+    expect(basicCell(a, 'momentum5', ready)).toEqual({ value: expect.closeTo(5.2, 12) })
+    expect(basicCell(a, 'momentum20', ready).value).toBeCloseTo(-10, 12)
+    expect(basicCell(a, 'limitStreak', ready)).toEqual({ value: 2 })
+    // 股本 1e9 股，收盘 21 → 210 亿；流通 5e8 股 → 105 亿。
+    expect(basicCell(a, 'marketCap', ready).value).toBeCloseTo(210, 9)
+    expect(basicCell(a, 'floatCap', ready).value).toBeCloseTo(105, 9)
+    expect(basicCell(a, 'turnover', ready)).toEqual({ value: 3.2 })
+  })
+
+  it('缺数据写原因，不当 0', () => {
+    expect(basicCell(hit('A', { basics: undefined }), 'rsi14', ready)).toEqual({ value: null, why: 'notDaily' })
+    expect(basicCell(hit('A', { basics: { ...basics, rsi14: null } }), 'rsi14', ready).why).toBe('short')
+    expect(basicCell(hit('A', { basics: { ...basics, limitStreak: null } }), 'limitStreak', ready).why).toBe(
+      'notAshare',
+    )
+    expect(basicCell(hit('A'), 'marketCap', { status: 'pending' }).why).toBe('snapshotPending')
+    expect(basicCell(hit('A'), 'marketCap', { status: 'missing', reason: 'x' }).why).toBe('snapshotMissing')
+    expect(basicCell(hit('Z'), 'marketCap', ready).why).toBe('notInSnapshot')
+    // 快照最新价是 0：推不出股本。
+    expect(basicCell(hit('B'), 'marketCap', ready).why).toBe('notInSnapshot')
+    // 看的是前一个交易日：快照的换手率不是那天的。
+    expect(basicCell(hit('A', { time: day - 86_400_000 }), 'turnover', ready).why).toBe('otherDay')
+  })
+
+  it('范围按新字段过滤（量比 > 1.5 且 RSI14 < 30），缺值的行不留；存档认得新字段', () => {
+    const rows = [
+      hit('A'),
+      hit('B', { basics: { ...basics, volumeRatio5: 1.2 } }),
+      hit('C', { basics: { ...basics, rsi14: null } }),
+    ]
+    const ids = applyRanges(
+      rows,
+      [
+        { column: 'volumeRatio', min: 1.5, max: null },
+        { column: 'rsi14', min: null, max: 30 },
+      ],
+      ready,
+    ).map((item) => item.symbol)
+    expect(ids).toEqual(['A'])
+    const text = JSON.stringify(BASIC_FIELDS.map((column) => ({ column, min: 1, max: null })))
+    expect(parseRanges(text).map((range) => range.column)).toEqual([...BASIC_FIELDS])
   })
 })

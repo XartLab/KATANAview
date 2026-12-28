@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Phrases that read like trade instructions are marked in Agent answers.** Answers in the chat, reports from unattended tasks and the morning and recap drafts are checked sentence by sentence. Phrases such as \"buy on dips\", a stop-loss or target price, or a promised return get an amber dashed underline in place; hover one to see why it was marked. A line under the answer (at the top of a report, and in the draft's review bar) says how many there are, and clicking it jumps to each in turn; inbox rows show the count too. Nothing is rewritten, hidden or blocked: the marks are there for you to read the answer critically. Data terms from the A-share tables (net buying, buy amount) and the disclaimer are never marked."
+time: 2026-12-08T02:02:45Z

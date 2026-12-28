@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { canon, D, dec, type Dec, ZERO } from './num.ts'
 import type { CostMethod, Fee, InstrumentKind, Money, Side } from './types.ts'
+import { at } from './at.ts'
 
 // 开平仓配对与盈亏（纯函数，字符串进、字符串出；决策记录 0014）。以后慢了只把这一个函数换成别的实现（Rust / WASM），调用方不动。
 // 规则的参照（2026-10-11，凭文档记忆，待核对）：Beancount 的 booking 方法（FIFO、AVERAGE；一笔分录不能同时减仓又加仓，要拆成两段）、
@@ -25,6 +26,8 @@ export type SpecIn = {
   tickSize: string
   contractSize: string
   allowShort: boolean
+  /** 现货：持仓量小于它就卖不掉了（数量步长），分笔时算平完（trips.ts）；不给是不认零头。 */
+  dustBelow?: string
 }
 
 /** net：净头寸，一条腿；long / short：对冲账户的两条腿，各自只做一个方向。 */
@@ -186,7 +189,7 @@ export function pairFills(
     const direction = directionOf(side)
 
     const current: 1 | -1 | 0 =
-      method === 'fifo' ? (lots.length ? lots[0].direction : 0) : avg && avg.qty.gt(0) ? avg.direction : 0
+      method === 'fifo' ? (lots.length ? at(lots, 0).direction : 0) : avg && avg.qty.gt(0) ? avg.direction : 0
 
     if (!isOpening(side, current)) {
       // 平仓：对着 current 方向的持仓
@@ -195,7 +198,7 @@ export function pairFills(
         const has = method === 'fifo' ? lots.length > 0 : !!avg && avg.qty.gt(0)
         if (!has) break
         if (method === 'fifo') {
-          const lot = lots[0]
+          const lot = at(lots, 0)
           const m = left.lt(lot.qty) ? left : lot.qty
           const lotFees = takeShare(lot.bag, m, lot.qty)
           const openFees = moneyOf(lotFees)

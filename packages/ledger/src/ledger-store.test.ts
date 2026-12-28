@@ -918,4 +918,19 @@ describe('台账：不足一个数量步长的零头当作平了（#407 跟进�
       ok: false,
     })
   })
+
+  it('只有现货有零头：合约、股票不足最小下单量的持仓照样显示', async () => {
+    const { ledger, id } = await setup()
+    for (const kind of ['linear', 'stock'] as const) {
+      const ref = kind === 'linear' ? 'BTCUSDT-PERP.OKX' : '600519.XSHG'
+      ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, ref, kind, qtyStep: '0', dustBelow: '100' } }, 'ui')
+      expect(add(ledger, id, [{ ...fill(1, 'buy', '1', '0', 'USDT'), instrument: ref }])).toMatchObject({ ok: true })
+      expect(
+        ledger
+          .derive()
+          .positions(id)
+          .find((row) => row.instrument === ref),
+      ).toMatchObject({ qty: '1' })
+    }
+  })
 })

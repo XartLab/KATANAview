@@ -18,19 +18,22 @@ export const DEFAULT_THEME: Theme = 'graphite'
 
 export const isTheme = (value: unknown): value is Theme => THEMES.some(([id]) => id === value)
 
-// 涨跌颜色（#456、决策记录 0019）：一个全局设置，不按工作区或市场分。intl 是绿涨红跌（默认），cn 是红涨绿跌。
-// 只换根节点上的 data-updown：tokens.css 在 cn 下把 --pnl-up/--pnl-down 和它们的派生色（面积版、发散色阶）互换，
-// 读这些 token 的 CSS 和画布面板跟着走；表示错误、危险的 --signal-red 不动。
-export const UPDOWNS = ['intl', 'cn'] as const
+// 涨跌颜色（#456、#3124、决策记录 0019）：一个全局设置，不按工作区分。intl 是绿涨红跌，cn 是红涨绿跌，
+// auto（默认，用户没选过）是跟着市场的习惯：A 股看板红涨绿跌，别的都是绿涨红跌。
+// 换的是 data-updown：tokens.css 在 cn 下把 --pnl-up/--pnl-down 和它们的派生色（面积版、发散色阶）互换，写在根节点上管整个界面，
+// 写在一块元素上只管那一块；读这些 token 的 CSS 和画布面板跟着走，表示错误、危险的 --signal-red 不动。
+export const UPDOWNS = ['auto', 'intl', 'cn'] as const
 export type UpDown = (typeof UPDOWNS)[number]
-export const DEFAULT_UPDOWN: UpDown = 'intl'
+export const DEFAULT_UPDOWN: UpDown = 'auto'
+/** A 股看板那一块要写的 data-updown：没选过才写红涨绿跌，选过的用根节点上的，不写。 */
+export const ashareUpDown = (updown: UpDown): 'cn' | undefined => (updown === 'auto' ? 'cn' : undefined)
 
 export const isUpDown = (value: unknown): value is UpDown => UPDOWNS.some((id) => id === value)
 
 /** 外观偏好：跟账户走（个人偏好），所有工作区和标签页共用。 */
 export type Appearance = {
   theme: Theme
-  updown: UpDown
+  updownChoice: UpDown
   reduceTransparency: boolean
   /** 扩展包登记的配色（#2058）：`<包 id>/<配色 id>`；null 是没用。包卸载了、配色不在了就不套，界面回主题本身的颜色。 */
   palette: string | null
@@ -38,17 +41,18 @@ export type Appearance = {
 const PALETTE_KEY = /^[a-z][a-z0-9-]{1,63}\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: DEFAULT_THEME,
-  updown: DEFAULT_UPDOWN,
+  updownChoice: DEFAULT_UPDOWN,
   reduceTransparency: false,
   palette: null,
 }
 
 /** 从存储读回来的外观：不认识的主题、涨跌约定用默认的，开关只认 true。 */
 export function decodeAppearance(value: unknown): Appearance {
-  const raw = (value ?? {}) as Partial<Appearance>
+  const raw = (value ?? {}) as Partial<Appearance> & { updown?: unknown }
   return {
     theme: isTheme(raw.theme) ? raw.theme : DEFAULT_THEME,
-    updown: isUpDown(raw.updown) ? raw.updown : DEFAULT_UPDOWN,
+    // 键名从 updown 换成 updownChoice：以前不管选没选过都存 intl，分不出来。那时存的 cn 一定是选的，intl 当没选过。
+    updownChoice: isUpDown(raw.updownChoice) ? raw.updownChoice : raw.updown === 'cn' ? 'cn' : DEFAULT_UPDOWN,
     reduceTransparency: raw.reduceTransparency === true,
     palette: typeof raw.palette === 'string' && PALETTE_KEY.test(raw.palette) ? raw.palette : null,
   }
@@ -56,7 +60,7 @@ export function decodeAppearance(value: unknown): Appearance {
 
 export const sameAppearance = (a: Appearance, b: Appearance) =>
   a.theme === b.theme &&
-  a.updown === b.updown &&
+  a.updownChoice === b.updownChoice &&
   a.reduceTransparency === b.reduceTransparency &&
   a.palette === b.palette
 
@@ -76,14 +80,14 @@ export const useThemeRevision = (): number =>
   )
 
 /**
- * 套到根节点：data-theme 是主题；data-updown 是涨跌颜色（intl / cn）；data-transparency="reduced" 让玻璃变实色（tokens.json 里各 token 的 reduced 值）。
+ * 套到根节点：data-theme 是主题；data-updown 是涨跌颜色（intl / cn，没选过是 intl）；data-transparency="reduced" 让玻璃变实色（tokens.json 里各 token 的 reduced 值）。
  * 系统要求减少透明度（osReduces）或设置里开了，都算。套完通知订阅了 useThemeRevision 的组件。
  */
 export function applyAppearance(root: HTMLElement, appearance: Appearance, osReduces: boolean): void {
   last = { root, appearance, osReduces }
   root.dataset.theme = appearance.theme
   applyPalette(root, appearance.palette)
-  root.dataset.updown = appearance.updown
+  root.dataset.updown = appearance.updownChoice === 'cn' ? 'cn' : 'intl'
   if (appearance.reduceTransparency || osReduces) root.dataset.transparency = 'reduced'
   else delete root.dataset.transparency
   // 浏览器标签栏、PWA 外框的颜色跟着地面色走。

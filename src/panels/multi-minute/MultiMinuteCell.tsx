@@ -2,7 +2,7 @@
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { QuoteCard } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
-import type { DataSource } from '../../connections/sources'
+import type { DataSource } from '../../connections/sources/sources'
 import { MiniIntraday } from '../../ui/MiniIntraday'
 import { axisMinutes, axisOf, CELL_VIEW, cellView, intradayPoints } from './multi-minute-model'
 import { useIntradayBars } from './use-intraday-bars'

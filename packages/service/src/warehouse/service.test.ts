@@ -279,6 +279,22 @@ describe('回补由事件触发', () => {
     expect((await warehouse.coverage(seriesOf())).length).toBe(1)
   })
 
+  it('包缓存时给了整块检查（accept，#3031）：回补取到的也过一遍，不齐就不写进仓库、洞留着', async () => {
+    const { served } = sourceOf()
+    await seedWithHole(served)
+    const second = open({ backfill: true })
+    const checked: string[] = []
+    second.cache.wrap(served, 'sim', {
+      accept: (id) => {
+        checked.push(id.interval)
+        return '少 1 根'
+      },
+    })
+    await (await second.backfill)!.idle()
+    expect(checked.length).toBeGreaterThan(0)
+    expect((await (await second.warehouse)!.coverage(seriesOf())).length).toBeGreaterThan(1) // 洞还在
+  })
+
   it('清空本地历史时一并调 onClear（衍生品存档也清）；onClear 失败这次清空就失败', async () => {
     let cleared = 0
     const cache = createServiceHistoryCache(root, undefined, {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
-import { datasetProvider, type DatasetChoices } from '../../connections/sources'
+import { datasetProvider, type DatasetChoices } from '../../connections/sources/sources'
 import { SCREENER_DATASET } from './screener-model'
 
 // 筛选器取数：按「数据集来源」的选择找提供 crypto.tickers 的连接（#450），打开时取一次，之后按自动刷新的间隔再取；
