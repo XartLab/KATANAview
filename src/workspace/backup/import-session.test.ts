@@ -946,12 +946,15 @@ describe('撤回换掉的监控规则：按导入前同内容的条数补', () =
     const state = monitor(target, ['a'])
     await replaceOne(target)
     const batch = loadBatches(target.storage)[0]!
-    const task = { category: 'tasks' as const, op: 'created' as const, ref: 't-x', label: '任务' }
+    await target.services.tasks.create(TASK)
+    const [made] = target.tasks.tasks
+    const task = { category: 'tasks' as const, op: 'created' as const, ref: made!.id, label: '任务' }
     saveBatches(target.storage, [{ ...batch, entries: [task, ...batch.entries] }])
+    const { remove } = target.services.tasks
+    target.services.tasks = { ...target.services.tasks, remove: () => Promise.resolve({ ok: false, status: 500 }) }
     expect((await revertBatch(target, 'imp-1', 2))?.revertedAt).toBeNull()
     expect(names(state.rules)).toEqual(['原规则'])
-    await target.services.tasks.create(TASK)
-    target.tasks.tasks[0]!.id = 't-x'
+    target.services.tasks = { ...target.services.tasks, remove }
     expect((await revertBatch(target, 'imp-1', 3))?.revertFailed).toEqual([])
     expect(names(state.rules)).toEqual(['原规则'])
   })
