@@ -24,6 +24,7 @@ import {
   WORKSPACE_VERSION,
   type StoragePort,
   alignGroupSymbols,
+  alignSyncedDrawings,
   stampPlacement,
   type WorkspaceState,
 } from './model'
@@ -213,6 +214,75 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(shown(withServiceConnections(createConsoleController(storage)), a)).toEqual(['dw_3'])
   })
 
+  // 拿不准是不是删了时保留自己的线：只有快照那一刻与它同一份的在场图，才说得清这条线后来删了。
+  it('甲有线、新开乙（没写过画图）、关甲再撤销：甲的线还在', () => {
+    const { controller, workspaceId, a, draw, shown } = charts('layout')
+    controller.closeWidgetTab(workspaceId, 'p2', 0)
+    draw(a, ['dw_1'])
+    controller.addWidget(workspaceId, 'p1', 'chart')
+    controller.closeWidgetTab(workspaceId, 'p1', 0)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect(shown(controller, a)).toEqual(['dw_1'])
+  })
+
+  it('关甲后在新开的乙上画一笔再撤销：两边的线都不丢', () => {
+    const { controller, workspaceId, a, draw, shown } = charts('layout')
+    controller.closeWidgetTab(workspaceId, 'p2', 0)
+    draw(a, ['dw_1'])
+    const added = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(added, { type: 'group', group: 'A' })
+    controller.closeWidgetTab(workspaceId, 'p1', 0)
+    draw(added, [...shown(controller, added), 'dw_3'])
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect([...shown(controller, a)].sort()).toEqual(['dw_1', 'dw_3'])
+    expect([...shown(controller, added)].sort()).toEqual(['dw_1', 'dw_3'])
+  })
+
+  // 界面上新开的图通常会拿到一份拷贝；这里直接造「在场图没有条目」的状态（纯函数）。
+  const scoped = (...widgets: [string, string[] | null][]) =>
+    ({
+      workspaces: [
+        {
+          id: 'w',
+          drawingSync: 'layout',
+          layout: {
+            panes: [
+              {
+                id: 'p1',
+                widgets: widgets.map(([id, ids]) => ({
+                  id,
+                  kind: 'chart',
+                  ...(ids ? { drawings: { [one]: ids.map(line) } } : {}),
+                })),
+              },
+            ],
+          },
+        },
+      ],
+    }) as unknown as WorkspaceState
+  const aligned = (previous: WorkspaceState, next: WorkspaceState, snapshot?: WorkspaceState) =>
+    Object.fromEntries(
+      alignSyncedDrawings(previous, next, snapshot?.workspaces[0].layout).workspaces[0].layout.panes[0].widgets.map(
+        (widget) => [widget.id, widget.drawings?.[one]?.map((item) => item.id).sort() ?? []],
+      ),
+    )
+
+  it('在场图没写过画图：回来的图的线不清掉', () => {
+    const next = scoped(['b', null], ['a', ['dw_1']])
+    expect(aligned(scoped(['b', null]), next, scoped(['a', ['dw_1']], ['b', null])).a).toEqual(['dw_1'])
+    expect(aligned(scoped(['b', null]), next).a).toEqual(['dw_1'])
+  })
+
+  it('关掉以后在场图上另画了线：按 id 取并集，两边都写上', () => {
+    const result = aligned(scoped(['b', ['dw_3']]), scoped(['b', ['dw_3']], ['a', ['dw_1']]), scoped(['a', ['dw_1']]))
+    expect(result).toEqual({ a: ['dw_1', 'dw_3'], b: ['dw_1', 'dw_3'] })
+  })
+
+  it('快照里与它同一份的在场图删光了：回来的图跟着删', () => {
+    const then = scoped(['a', ['dw_1']], ['b', ['dw_1']])
+    expect(aligned(scoped(['b', null]), scoped(['b', null], ['a', ['dw_1']]), then).a).toEqual([])
+  })
+
   it('没开同步：各图留自己那一份', () => {
     const { controller, a, b, shown } = reopen('off', ['dw_1', 'dw_2'])
     expect(shown(controller, a)).toEqual(['dw_1', 'dw_2'])
@@ -238,7 +308,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(withServiceConnections(createConsoleController(storage)).store.state.archiveStatus).toBe('saved')
   })
 
-  it('撤销删除工作区（全局同步）：回来的图照别的工作区眼下的画图', () => {
+  it('撤销删除工作区（全局同步）：没有快照对得上，两边的线取并集', () => {
     const { controller, a, draw, shown } = charts('off')
     controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
     const other = controller.createWorkspace('ws-other')!
@@ -249,7 +319,8 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     controller.removeWorkspace(other)
     draw(a, ['dw_2'])
     expect(controller.restoreWorkspace(saved, 1)).toBe(true)
-    expect(shown(controller, far)).toEqual(['dw_2'])
+    expect([...shown(controller, far)].sort()).toEqual(['dw_1', 'dw_2'])
+    expect([...shown(controller, a)].sort()).toEqual(['dw_1', 'dw_2'])
   })
 })
 

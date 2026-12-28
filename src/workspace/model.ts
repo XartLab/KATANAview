@@ -491,12 +491,21 @@ export function receiveGlobalDrawings(
 }
 
 /**
- * 画图同步范围里，这次才回到或进到范围里的图（撤销关闭、撤销删除工作区、导入、挪工作区）带的是旧快照。画图是整份回写的
- * （writeDrawings），照着旧快照接着画会盖掉别的图后来新增的线、让删掉的复活（#2365 复审）。范围里还有原来就在的图时，
- * 回来的图整份照抄它们的（它们没有的品种 = 删了，回来的图也不留）；没有原来就在的图时保留自己的快照。
+ * 画图同步范围里，这次才回到范围里的图（撤销关闭、撤销删除工作区、导入、挪工作区）带的可能是旧快照。画图是整份回写的
+ * （writeDrawings），照着旧快照接着画会盖掉别的图后来新增的线、让删掉的复活（#2365 复审）。按它自己有条目的品种逐个校准，
+ * 拿不准时一律保留它的线（不丢用户数据）：
+ * - snapshot（它回来时照着的那份布局，撤销重做才有）里有张在场图与它这个品种一模一样：两张当时是同一份，以那张眼下的为准，
+ *   没有条目就是删光了。
+ * - 否则在场图有条目的按画线 id 取并集，并集也写给那些在场图；没有条目就留它自己的。存不下时各留各的。
  */
-export function alignSyncedDrawings(previous: WorkspaceState, next: WorkspaceState): WorkspaceState {
+export function alignSyncedDrawings(
+  previous: WorkspaceState,
+  next: WorkspaceState,
+  snapshot?: WorkspaceLayout,
+): WorkspaceState {
   const moved = new Map<string, PanelInstance>()
+  const then = new Map((snapshot?.panes ?? []).flatMap((pane) => pane.widgets.map((widget) => [widget.id, widget])))
+  const latest = (widget: PanelInstance) => moved.get(widget.id) ?? widget
   for (const workspace of next.workspaces) {
     const scope = drawingScope(next, workspace)
     if (scope.size === 0) continue
@@ -509,13 +518,28 @@ export function alignSyncedDrawings(previous: WorkspaceState, next: WorkspaceSta
     )
     const present = chartsIn(next, scope).filter((widget) => before.has(widget.id))
     if (present.length === 0) continue
-    const current = Object.assign({}, ...present.map((widget) => widget.drawings)) as NonNullable<
-      PanelInstance['drawings']
-    >
-    for (const widget of chartsIn(next, new Set([workspace.id]))) {
-      if (before.has(widget.id) || JSON.stringify(widget.drawings ?? {}) === JSON.stringify(current)) continue
-      const { drawings: _old, ...rest } = widget
-      moved.set(widget.id, Object.keys(current).length ? { ...rest, drawings: current } : rest)
+    for (const chart of chartsIn(next, new Set([workspace.id]))) {
+      if (before.has(chart.id)) continue
+      for (const [symbol, own] of Object.entries(chart.drawings ?? {})) {
+        const saved = JSON.stringify(then.get(chart.id)?.drawings?.[symbol])
+        const twin = present.find(
+          (widget) => saved !== undefined && JSON.stringify(then.get(widget.id)?.drawings?.[symbol]) === saved,
+        )
+        const holders = present.filter((widget) => latest(widget).drawings?.[symbol])
+        if (!twin && holders.length === 0) continue
+        const merged = new Map(
+          (twin ? [latest(twin).drawings?.[symbol] ?? []] : [...holders.map((w) => latest(w).drawings![symbol]), own])
+            .flat()
+            .map((drawing) => [drawing.id, drawing]),
+        )
+        const list = [...merged.values()]
+        const targets = [chart, ...(twin ? [] : holders)].map((widget) => ({
+          id: widget.id,
+          written: withSymbolDrawings(latest(widget), symbol, list),
+        }))
+        if (targets.some((target) => !target.written)) continue
+        for (const target of targets) moved.set(target.id, target.written!)
+      }
     }
   }
   if (moved.size === 0) return next
@@ -524,9 +548,7 @@ export function alignSyncedDrawings(previous: WorkspaceState, next: WorkspaceSta
     layout: {
       ...workspace.layout,
       panes: workspace.layout.panes.map((pane) =>
-        pane.widgets.some((widget) => moved.has(widget.id))
-          ? { ...pane, widgets: pane.widgets.map((widget) => moved.get(widget.id) ?? widget) }
-          : pane,
+        pane.widgets.some((widget) => moved.has(widget.id)) ? { ...pane, widgets: pane.widgets.map(latest) } : pane,
       ),
     },
   }))

@@ -696,7 +696,8 @@ export function createConsoleController(
     }
   }
 
-  const commit = (change: WorkspaceState, scriptChange?: ScriptChange) => {
+  /** restoredFrom：撤销重做照着的那份布局，画图校准要拿它认「当时同一份」（alignSyncedDrawings）。 */
+  const commit = (change: WorkspaceState, scriptChange?: ScriptChange, restoredFrom?: WorkspaceLayout) => {
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
@@ -711,6 +712,7 @@ export function createConsoleController(
           alignSyncedDrawings(
             previous.workspace,
             alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount)),
+            restoredFrom,
           ),
         )
       : changed
@@ -738,11 +740,11 @@ export function createConsoleController(
   // 「请切到工作区」的听众（requestWorkspace）：显示着工作区的界面登记进来，不进存档、不跨窗口。
   // 返回的 Promise（路由的 navigate）在切换走完（或被后来的切换顶掉）时结束，requestWorkspace 等它再看切过去没有。
   const workspaceRequests = new Set<(id: string) => unknown>()
-  const update = (change: (current: WorkspaceState) => WorkspaceState): boolean => {
+  const update = (change: (current: WorkspaceState) => WorkspaceState, restoredFrom?: WorkspaceLayout): boolean => {
     const current = store.state.workspace
     const next = change(current)
     if (next === current) return false
-    commit(next)
+    commit(next, undefined, restoredFrom)
     return true
   }
   /**
@@ -1265,9 +1267,10 @@ export function createConsoleController(
   const stepLayoutHistory = (workspaceId: string, direction: 'undo' | 'redo'): ActionResult => {
     const layout = layoutOf(workspaceId)
     if (!layout) return fail(t`工作区不存在`)
-    const stepped = stepLayout(layoutHistories.get(workspaceId) ?? EMPTY_LAYOUT_HISTORY, direction, layout)
+    const history = layoutHistories.get(workspaceId) ?? EMPTY_LAYOUT_HISTORY
+    const stepped = stepLayout(history, direction, layout)
     if (!stepped) return fail(direction === 'undo' ? t`没有可撤销的布局改动` : t`没有可重做的布局改动`)
-    update((current) => withLayout(current, workspaceId, stepped.layout))
+    update((current) => withLayout(current, workspaceId, stepped.layout), history[direction].at(-1))
     setLayoutHistory(workspaceId, stepped.history)
     return ok()
   }
