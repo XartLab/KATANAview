@@ -46,8 +46,17 @@ describe('5 分钟涨速（复盘吧 Z09 口径）', () => {
     expect(clocks(pushSample(noon, sample('13:02:00', 12), day))).toEqual(['13:02'])
     let close = pushSample(pushSample([], sample('14:55:00', 10), day), sample('15:00:05', 11), day)
     close = pushSample(close, sample('16:00:00', 11), day)
-    expect(cnSpeedRows(close, [{ symbol: 'A', last: 11 }])[0]).toMatchObject({ speed: 10, sampleMinutes: 5 })
+    expect(cnSpeedRows(close, [{ symbol: 'A', last: 11 }], beijing('16:00:00'))[0]).toMatchObject({
+      speed: 10,
+      sampleMinutes: 5,
+    })
     expect(clocks(pushSample(close, sample('09:31:00', 12, '2026-12-07'), { keepMs: 1e12 }))).toEqual(['09:31'])
+  })
+
+  it('快照没有交易时段、或跟缓冲不是同一天：不出涨速', () => {
+    const ring = [sample('14:54:00', 10)!, sample('15:00:00', 11)!]
+    for (const asOf of [beijing('09:10:00', '2026-12-07'), beijing('10:00:00', '2026-12-07')])
+      expect(cnSpeedRows(ring, [{ symbol: 'A', last: 12 }], asOf)[0]).toMatchObject({ speed: null })
   })
 
   it('全市场表：每只票一行，样本不够的写分钟、涨速空', () => {
@@ -56,11 +65,11 @@ describe('5 分钟涨速（复盘吧 Z09 口径）', () => {
       { symbol: 'B', name: 'b', last: null },
     ]
     const ring = [sampleOf(beijing('10:00:00'), snap(10))!, sampleOf(beijing('10:05:00'), snap(10.5))!]
-    expect(cnSpeedRows(ring, snap(10.5))).toEqual([
+    expect(cnSpeedRows(ring, snap(10.5), beijing('10:05:00'))).toEqual([
       expect.objectContaining({ symbol: 'A', speed: 5, sampleMinutes: 5 }),
       expect.objectContaining({ symbol: 'B', speed: null, sampleMinutes: null }),
     ])
-    expect(cnSpeedRows(ring.slice(1), snap(10.5))[0]).toEqual(
+    expect(cnSpeedRows(ring.slice(1), snap(10.5), beijing('10:05:00'))[0]).toEqual(
       expect.objectContaining({ speed: null, sampleMinutes: 0 }),
     )
   })

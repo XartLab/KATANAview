@@ -184,4 +184,27 @@ describe('全市场快照喂给盘中异动与涨速', () => {
     expect(await speedAt('1301', 26)).toMatchObject({ speed: null, sampleMinutes: 0 })
     expect(await speedAt('1306', 26.26)).toMatchObject({ speed: 1, sampleMinutes: 5 })
   })
+
+  it('服务过了夜：开盘前说还没开盘，不把昨天下午的涨速摆出来；开盘后从头攒', async () => {
+    let now = 0
+    let quote = tencentQuote(24, '1454')
+    const datasets = datasetsAt(
+      () => now,
+      () => quote,
+    )
+    const speedAt = async (at: string, stamped: string, price: number) => {
+      now = Date.parse(at)
+      quote = { ...tencentQuote(price, '0000'), stamp: stamped }
+      return (await datasets.speed()).rows[0]
+    }
+    await speedAt('2026-12-04T14:54:00+08:00', '20261204145400', 24)
+    expect(await speedAt('2026-12-04T15:00:00+08:00', '20261204150000', 26.4)).toMatchObject({ speed: 10 })
+    // 行情时间还是昨天的，或已经是今天竞价的，都一样。
+    await expect(speedAt('2026-12-07T08:00:00+08:00', '20261204150000', 26.4)).rejects.toThrow('还没开盘')
+    await expect(speedAt('2026-12-07T09:10:00+08:00', '20261207091000', 26.4)).rejects.toThrow('还没开盘')
+    expect(await speedAt('2026-12-07T09:31:00+08:00', '20261207093100', 26.4)).toMatchObject({
+      speed: null,
+      sampleMinutes: 0,
+    })
+  })
 })

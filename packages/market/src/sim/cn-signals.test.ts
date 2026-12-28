@@ -37,6 +37,10 @@ describe('模拟的盘中异动与涨速', () => {
     expect(ring.length).toBe(11)
   })
 
+  it('交易日开盘前不拿上一段顶替：说还没开盘', async () => {
+    await expect(querySimCnSignals(at('2026-12-07T01:10:00Z'), 'cn.speed', {})).rejects.toThrow('还没开盘')
+  })
+
   it('信号聚合：只出命中的票，信号编号认得、按优先级排', async () => {
     const table = await querySimCnSignals(at('2026-12-04T03:00:00Z'), 'cn.intradaySignals', {})
     let last = -1

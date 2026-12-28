@@ -707,6 +707,19 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(replay.locator('.kc-lr-cell[data-related]').first()).toContainText('模拟沪主板')
   await expect(note('涨停明细')).toHaveText('3 只里 1 只是「模拟题材 B」的，亮着；其余变暗')
   await expect(strip).toContainText(/认出 1 只.*腾讯板块里没有同名的/)
+  // 盘中异动的时间流也跟题材（#2689）：无关的变暗，有关的排到前面。
+  await withTab(page, '盘中异动').getByRole('tab', { name: '盘中异动' }).click()
+  const moves = tile(page, '盘中异动')
+  await moves.getByRole('button', { name: '时间流', exact: true }).click()
+  const moveRows = moves.locator('[data-slot="move-row"]')
+  await expect(moveRows.and(moves.locator('[data-dim]')).first()).toBeVisible()
+  await expect(moveRows.and(moves.locator('[data-related]')).first()).toBeVisible()
+  const tops = async (mark: string) =>
+    moves
+      .locator(`[data-slot="move-row"][${mark}]`)
+      .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().top))
+  expect(Math.max(...(await tops('data-related')))).toBeLessThan(Math.min(...(await tops('data-dim'))))
+  await withTab(page, '涨停明细').getByRole('tab', { name: '涨停明细' }).click()
   // 分不了题材的格子也写了一句，没有一格默默不变。
   await expect(note('预测成交')).toHaveText('这格是全市场的数，不分题材')
   await expect

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isTradingDay } from './rules'
 import type { DatasetCell, DatasetRow } from './wire/dataset'
+import { WireError } from './wire/protocol'
 
 // A 股 5 分钟涨速 / 跌速（#2689，对齐表复盘吧 Z09）：全市场快照按轮存进环形缓冲，每只票按「此刻价 ÷ 不晚于 5 分钟前的最近一次快照价 − 1」算。
 // 口径照复盘吧看盘工作台「短时异动」（按 5 分钟涨跌幅排，84x.cn/t/live-desk，2026-11-12 读；算法没公开，这是我们的差分写法）。
@@ -32,6 +33,18 @@ export function speedSlot(time: number): { at: number; session: string } | null 
   const at = (clock: string) => Date.parse(`${date}T${clock}:00+08:00`)
   const span = [AFTERNOON, MORNING].find((item) => time >= at(item.from))
   return span ? { at: Math.min(time, at(span.to)), session: `${date}|${span.id}` } : null
+}
+
+/**
+ * 这时候给不出涨速的原因：今天开市还没到 09:30，或快照本身没有交易时段。缓冲里还是上一个交易日下午的，不能摆在今天的价旁边。
+ * 能出涨速是 null。
+ */
+export function speedNotOpen(asOf: number, now: number): WireError | null {
+  const today = new Date(now + BEIJING).toISOString().slice(0, 10)
+  if (speedSlot(asOf) && (speedSlot(now) || !isTradingDay(today, 'cn'))) return null
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 取不到的原因原文直接给人看，不进界面的翻译（同 ashare/pools.ts）
+  const text = '还没开盘'
+  return new WireError('source_error', text, { code: 'not_ready', text })
 }
 
 /** 一份快照：时刻（毫秒）、属于哪一段、每只票的价（没有价的是 null）。 */
@@ -99,13 +112,17 @@ export function sampleOf(time: number, rows: readonly DatasetRow[]): MarketSampl
 export function cnSpeedRows(
   ring: readonly MarketSample[],
   snapshot: readonly DatasetRow[],
+  asOf: number,
   windowMs: number = CN_SPEED_WINDOW_MS,
 ): DatasetRow[] {
+  // 只用跟这份快照同一个交易日的样本。
+  const day = speedSlot(asOf)?.session.split('|')[0]
+  const samples = ring.filter((sample) => sample.session.split('|')[0] === day)
   return snapshot.flatMap((row) => {
     if (typeof row.symbol !== 'string') return []
     const symbol = row.symbol
     const { speed, sampleMinutes } = speedOf(
-      ring.map((sample) => ({ at: sample.at, price: sample.prices.get(symbol) ?? null })),
+      samples.map((sample) => ({ at: sample.at, price: sample.prices.get(symbol) ?? null })),
       windowMs,
     )
     return [

@@ -109,3 +109,14 @@
     display: none;
   }
 }
+/* 整屏选中题材时（#3124），时间流里无关的行排到后面：MoveFeed 自己按时刻重排，只能在这里挪。两组里面仍是新的在上。 */
+.kc-im .k-move-list:has([data-dim]) {
+  display: flex;
+  flex-direction: column;
+}
+.kc-im .k-move-list:has([data-dim]) > li {
+  flex-shrink: 0;
+}
+.kc-im .k-move-list > li[data-dim] {
+  order: 1;
+}

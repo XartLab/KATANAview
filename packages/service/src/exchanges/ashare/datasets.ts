@@ -17,7 +17,7 @@ import { indexDayRow, type DayClose } from '@katanaview/market/cn-next-day'
 import { isTradingDay } from '@katanaview/market/rules'
 import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_SPEED } from '@katanaview/market/wire/cn/signals'
-import { cnSpeedRows, pushSample, sampleOf, type MarketSample } from '@katanaview/market/cn-speed'
+import { cnSpeedRows, pushSample, sampleOf, speedNotOpen, type MarketSample } from '@katanaview/market/cn-speed'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import type { PackageDay } from './directory.ts'
@@ -308,7 +308,9 @@ export function createDatasets(options: DatasetsOptions) {
     /** 5 分钟涨速（cn.speed）：先取一次缓存的快照（过期就刷新、顺带存进缓冲），再按缓冲算。 */
     async speed(): Promise<DatasetTable> {
       const latest = (await reasoned(cachedSnapshot)).table
-      return { ...latest, dataset: CN_SPEED.id, rows: cnSpeedRows(ring, latest.rows) }
+      const closed = speedNotOpen(latest.asOf, now())
+      if (closed) throw closed
+      return { ...latest, dataset: CN_SPEED.id, rows: cnSpeedRows(ring, latest.rows, latest.asOf) }
     },
     /**
      * 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。

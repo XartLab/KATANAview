@@ -18,6 +18,7 @@ import {
 } from '../intraday-model'
 import type { BadgeTone, TableColumn, TableData } from '../table-rows'
 import { cnLabelsFor } from './cn-labels'
+import { useRelated, useRelatedMarks } from './board-focus'
 import { DataTable } from './DataTable'
 import { useRowSequence } from './row-sequence'
 import { RuleInfo } from './RuleInfo'
@@ -92,8 +93,17 @@ export function IntradaySignalsView({
   const moves = useMemo(() => moveFeedOf(feed?.rows ?? [], kinds), [feed?.rows, kinds])
   // 时间流也报顺序给品种详情的上一只 / 下一只；信号表由 DataTable 自己报。MoveFeed 不标当前行，所以选择器找不到行、不滚。
   const scope = useRef<HTMLDivElement>(null)
+  // 整屏选中题材（#3124）：无关的变暗。MoveFeed 自己按时刻重排，有关的提前靠 intraday.css 的 order，报顺序这里照同样的次序。
+  const related = useRelated()
+  const symbols = new Map(moves.items.map((item) => [item.id, item.symbol]))
+  useRelatedMarks(scope, '[data-slot="move-row"]', (row) => symbols.get(row.dataset.id ?? ''))
   const { touch } = useRowSequence(
-    view === 'feed' ? moves.items.slice(0, FEED_LIMIT).flatMap((item) => item.symbol ?? []) : null,
+    view === 'feed'
+      ? related.first(
+          moves.items.slice(0, FEED_LIMIT).flatMap((item) => item.symbol ?? []),
+          (symbol) => symbol,
+        )
+      : null,
     scope,
     '[aria-current]',
   )

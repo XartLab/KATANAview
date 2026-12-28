@@ -3,7 +3,15 @@ import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS, simBars, simSessionDay } from './sim-market'
 import { simCnSnapshotRows } from './cn-snapshot'
 import { cnIntradaySignals, CN_HIGH_LOW_DAYS, signalQuoteOf, signalTableRows } from '../cn-intraday-signals'
-import { cnSpeedRows, CN_SPEED_KEEP_MS, pushSample, sampleOf, speedSlot, type MarketSample } from '../cn-speed'
+import {
+  cnSpeedRows,
+  CN_SPEED_KEEP_MS,
+  pushSample,
+  sampleOf,
+  speedNotOpen,
+  speedSlot,
+  type MarketSample,
+} from '../cn-speed'
 import { previousTradingDay } from '../rules'
 import type { SimAshareRows } from './ashare-rows'
 import { CN_INTRADAY_SIGNALS, CN_SPEED } from '../wire/cn/signals'
@@ -94,7 +102,9 @@ export async function querySimCnSignals(
   if (definition === CN_SPEED) {
     const ring = simSpeedRing(now, source)
     const at = ring.at(-1)?.at ?? now
-    return table(cnSpeedRows(ring, rowsAt(at)), at)
+    const closed = speedNotOpen(at, now)
+    if (closed) throw closed
+    return table(cnSpeedRows(ring, rowsAt(at), at), at)
   }
   const snapshot = rowsAt(now)
   const quotes = snapshot.flatMap((row) => signalQuoteOf(row) ?? [])
