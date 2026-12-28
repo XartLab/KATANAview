@@ -53,6 +53,7 @@
     "e2e/limit-up-orders.spec.ts",
     "e2e/lot-reminders.spec.ts",
     "e2e/mcp-agent.spec.ts",
+    "e2e/minute-signals.spec.ts",
     "e2e/pane-tab-reorder.spec.ts",
     "e2e/paper-auction-orders.spec.ts",
     "e2e/paper-liquidation.spec.ts",
