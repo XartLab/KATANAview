@@ -44,6 +44,35 @@ export const INSTANCE_TRANSITIONS: Record<
   remove: { stopped: 'stopped', error: 'stopped' },
 }
 
+/** tv_signal 参数表里问模型的那几项和必填项，照 k-atana attach.form_schema 的样子（d56c27afb）。 */
+const TV_SIGNAL_PARAMS_SCHEMA = {
+  type: 'object',
+  properties: {
+    instrument_id: { type: 'string', default: 'BTC-USDT-SWAP.OKX', title: '品种' },
+    amount: { type: 'string', default: '50', title: '每次金额', unit: 'USDT' },
+    model_url: {
+      type: 'string',
+      default: '',
+      title: 'AI 接口地址',
+      description: 'OpenAI 兼容接口, 到 /v1; 留空不问模型',
+    },
+    model: { type: 'string', default: '', title: 'AI 模型名', description: '和接口地址一起填' },
+    model_key_env: {
+      type: 'string',
+      default: '',
+      title: 'AI 密钥环境变量名',
+      description: '放接口密钥的环境变量名, 这里不填密钥本身; 接口不要密钥就留空',
+    },
+    model_every_secs: {
+      type: 'integer',
+      default: 3600,
+      title: 'AI 询问间隔',
+      unit: '秒',
+      description: '多久问一次模型',
+    },
+  },
+}
+
 /** 挂策略的 catalog 回答（k-atana attach.catalog_reply 的样子）：一个能挂、一个市场不对挂不了。 */
 export function catalogFrame(): Frame {
   return {
@@ -58,6 +87,17 @@ export function catalogFrame(): Frame {
         markets: ['crypto'],
         summary: 'Close breaks the prior N-bar channel; initial stop 2 ATR, trailing stop 3 ATR',
         params_schema: FAKE_PARAMS_SCHEMA,
+        instrument_param: 'instrument_id',
+        attachable: true,
+      },
+      {
+        id: 'tv_signal',
+        name: 'TradingView 信号触发',
+        version: '1.0.0',
+        status: 'research',
+        markets: ['crypto'],
+        summary: '本机收件目录里出现登记过的告警信号 (或配了模型时模型给出方向) 时买一份或全部卖出',
+        params_schema: TV_SIGNAL_PARAMS_SCHEMA,
         instrument_param: 'instrument_id',
         attachable: true,
       },

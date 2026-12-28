@@ -25,6 +25,7 @@ import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { CapInputs } from './InstanceLimits'
 import { AccountLineNotes } from './AccountLineNotes'
+import { AI_PARAMS, refusedAiInput } from './ai-params'
 import { PreviewEstimate, RiskNote } from './PreviewEstimate'
 import { TrialBar } from './TrialBar'
 import { SignalFileNote } from './SignalFileNote'
@@ -121,6 +122,8 @@ export function AttachStrategyForm({
   const [catalogId, setCatalogId] = useState<string | null>(null)
   const [instrument, setInstrument] = useState('')
   const [name, setName] = useState('')
+  // 人没改过实例名时，建议名跟着品种走
+  const [typedName, setTypedName] = useState(false)
   const [draft, setDraft] = useState<Record<string, ParamDraft>>({})
   /** 说了不设回撤线。 */
   const [noLine, setNoLine] = useState(false)
@@ -177,6 +180,9 @@ export function AttachStrategyForm({
   const fields = entry
     ? Object.entries(entry.paramsSchema.properties).filter(([key]) => key !== entry.instrumentParam)
     : []
+  const asksAi = !!entry && 'model_url' in entry.paramsSchema.properties
+  const aiFields = asksAi ? fields.filter(([key]) => AI_PARAMS.has(key)) : []
+  const plainFields = asksAi ? fields.filter(([key]) => !AI_PARAMS.has(key)) : fields
 
   // 这个实例自己的品种：单独的品种参数，或参数里写的那几个。成交额挑品种时它们一定在候选里。
   const ownInstruments = !entry
@@ -299,6 +305,7 @@ export function AttachStrategyForm({
     setCatalogId(id)
     setInstrument(start)
     setName(suggestInstanceName(id, start || null, names))
+    setTypedName(false)
     const hasRisk = 'risk' in chosen.paramsSchema.properties
     setDraft({ ...initialDraft(chosen.paramsSchema, {}), ...(hasRisk ? { risk: '' } : {}) })
     setAutoRisk(hasRisk)
@@ -313,6 +320,7 @@ export function AttachStrategyForm({
     setCatalogId(incoming.strategyId)
     setInstrument(checked.instrument)
     setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
+    setTypedName(false)
     setDraft(checked.params)
     setAutoRisk(false)
     setDifferences(checked.differences)
@@ -444,6 +452,79 @@ export function AttachStrategyForm({
       </p>
     ) : null
 
+  // 像密钥的输入不进草稿：草稿会随启动预估发出去
+  const type = (key: string, next: string) => {
+    const refused = refusedAiInput(key, next)
+    if (!refused || refused.clear) setDraft((old) => ({ ...old, [key]: refused ? '' : next }))
+    if (key === 'risk') setAutoRisk(false)
+    clear(key)
+    if (refused) setErrors((old) => ({ ...old, [key]: refused.message }))
+  }
+
+  const renderField = ([key, property]: (typeof fields)[number]) => {
+    const window = byBar && (key === 'lookback' || key === 'vol_window')
+    const label = window ? (key === 'lookback' ? t`回看窗口（根）` : t`波动率窗口（根）`) : paramLabel(key, property)
+    const description = window ? undefined : property.description
+    const value = draft[key]
+    return (
+      <div key={key} className="kc-run-field" title={description}>
+        {property.type === 'boolean' ? (
+          <Checkbox
+            checked={value === true}
+            onChange={(next) => {
+              setDraft((old) => ({ ...old, [key]: next }))
+              clear(key)
+            }}
+          >
+            {label}
+          </Checkbox>
+        ) : (
+          <label>
+            <span>{label}</span>
+            {property.enum ? (
+              <Select
+                label={label}
+                value={typeof value === 'string' ? value : null}
+                options={property.enum.map((option) => [String(option), enumLabel(String(option))] as const)}
+                onValue={(next) => {
+                  setDraft((old) => ({ ...old, [key]: next }))
+                  clear(key)
+                }}
+              />
+            ) : (
+              <TextInput
+                aria-label={label}
+                aria-invalid={errors[key] ? true : undefined}
+                inputMode={property.type === 'string' ? undefined : 'decimal'}
+                value={typeof value === 'string' ? value : ''}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => type(key, event.target.value)}
+              />
+            )}
+          </label>
+        )}
+        {description && <p className="kc-run-field-help">{description}</p>}
+        {key === 'risk' && autoRisk && <RiskNote advice={risk?.advice ?? null} unit={ownUnit} />}
+        {key === 'bar' && typeof value === 'string' && barHint(value) && (
+          <p className="kc-run-field-help">{barHint(value)}</p>
+        )}
+        {key === 'bar' && exec === 'sandbox' && !research && !property.enum && typeof value === 'string' && (
+          <TrialBar
+            value={value}
+            fallback={String(property.default ?? '')}
+            interval={entry?.id === 'dca' ? String(draft.interval_days ?? '') : null}
+            onChange={(next) => {
+              setDraft((old) => ({ ...old, [key]: next }))
+              clear(key)
+            }}
+          />
+        )}
+        {fieldError(key)}
+      </div>
+    )
+  }
+
   return (
     <ConsoleDialog
       open={open}
@@ -544,6 +625,11 @@ export function AttachStrategyForm({
                     onChange={(event) => {
                       setInstrument(event.target.value)
                       clear('instrument')
+                      const next = event.target.value.trim().toUpperCase()
+                      if (!typedName && venue?.instruments.includes(next)) {
+                        setName(suggestInstanceName(entry.id, next, names))
+                        clear('name')
+                      }
                     }}
                   />
                   <datalist id={listId}>
@@ -565,6 +651,7 @@ export function AttachStrategyForm({
                   spellCheck={false}
                   onChange={(event) => {
                     setName(event.target.value)
+                    setTypedName(true)
                     clear('name')
                   }}
                 />
@@ -579,85 +666,19 @@ export function AttachStrategyForm({
                 {entry.id === 'tv_signal' && <SignalFileNote exec={exec} />}
               </>
             )}
-            {fields.length > 0 && (
+            {plainFields.length > 0 && (
               <fieldset className="kc-run-fields">
                 <legend>{t`参数`}</legend>
-                {fields.map(([key, property]) => {
-                  const window = byBar && (key === 'lookback' || key === 'vol_window')
-                  const label = window
-                    ? key === 'lookback'
-                      ? t`回看窗口（根）`
-                      : t`波动率窗口（根）`
-                    : paramLabel(key, property)
-                  const description = window ? undefined : property.description
-                  const value = draft[key]
-                  return (
-                    <div key={key} className="kc-run-field" title={description}>
-                      {property.type === 'boolean' ? (
-                        <Checkbox
-                          checked={value === true}
-                          onChange={(next) => {
-                            setDraft((old) => ({ ...old, [key]: next }))
-                            clear(key)
-                          }}
-                        >
-                          {label}
-                        </Checkbox>
-                      ) : (
-                        <label>
-                          <span>{label}</span>
-                          {property.enum ? (
-                            <Select
-                              label={label}
-                              value={typeof value === 'string' ? value : null}
-                              options={property.enum.map(
-                                (option) => [String(option), enumLabel(String(option))] as const,
-                              )}
-                              onValue={(next) => {
-                                setDraft((old) => ({ ...old, [key]: next }))
-                                clear(key)
-                              }}
-                            />
-                          ) : (
-                            <TextInput
-                              aria-label={label}
-                              aria-invalid={errors[key] ? true : undefined}
-                              inputMode={property.type === 'string' ? undefined : 'decimal'}
-                              value={typeof value === 'string' ? value : ''}
-                              autoComplete="off"
-                              onChange={(event) => {
-                                setDraft((old) => ({ ...old, [key]: event.target.value }))
-                                if (key === 'risk') setAutoRisk(false)
-                                clear(key)
-                              }}
-                            />
-                          )}
-                        </label>
-                      )}
-                      {description && <p className="kc-run-field-help">{description}</p>}
-                      {key === 'risk' && autoRisk && <RiskNote advice={risk?.advice ?? null} unit={ownUnit} />}
-                      {key === 'bar' && typeof value === 'string' && barHint(value) && (
-                        <p className="kc-run-field-help">{barHint(value)}</p>
-                      )}
-                      {key === 'bar' &&
-                        exec === 'sandbox' &&
-                        !research &&
-                        !property.enum &&
-                        typeof value === 'string' && (
-                          <TrialBar
-                            value={value}
-                            fallback={String(property.default ?? '')}
-                            interval={entry.id === 'dca' ? String(draft.interval_days ?? '') : null}
-                            onChange={(next) => {
-                              setDraft((old) => ({ ...old, [key]: next }))
-                              clear(key)
-                            }}
-                          />
-                        )}
-                      {fieldError(key)}
-                    </div>
-                  )
-                })}
+                {plainFields.map(renderField)}
+              </fieldset>
+            )}
+            {aiFields.length > 0 && (
+              <fieldset className="kc-run-fields">
+                <legend>{t`AI 信号（可不填）`}</legend>
+                <p className="kc-run-note-inline kc-run-ai-note">
+                  {t`接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。`}
+                </p>
+                {aiFields.map(renderField)}
               </fieldset>
             )}
             <fieldset className="kc-run-fields">
