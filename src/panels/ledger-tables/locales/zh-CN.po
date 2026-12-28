@@ -2443,6 +2443,10 @@ msgstr "没有最新价、没算进去的：{0}。"
 msgid "没有判定记录"
 msgstr "没有判定记录"
 
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "没有可卖的股：A 股不能卖空，当天买的下一个交易日才能卖"
+msgstr "没有可卖的股：A 股不能卖空，当天买的下一个交易日才能卖"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
 msgid "没有就留空"

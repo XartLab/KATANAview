@@ -24,6 +24,7 @@ import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
 import { requestPositionAction } from '../../kit/order/position-action'
 import { noteResult } from '../../kit/order/trade-note'
+import { ashareSellableNow, noSellableNote } from '../../ledger-tables/ashare-sellable'
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
@@ -83,11 +84,20 @@ export function tradeOrderEntries(
           [t`卖出`, 'sell', 'stop'],
         ]
   ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
+  const noSell = scope !== null && ashareSellableNow(host, scope.accountId, scope.instrument) === '0'
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
     label: type === 'limit' ? t`${label} ${amount}${where} 限价` : t`${label} ${amount}${where} 止损`,
-    hint: rescaled ? rescaledHint() : scope ? (price === null ? t`指针不在价格上` : undefined) : noAccount(),
-    disabled: rescaled || scope === null || price === null,
+    hint: rescaled
+      ? rescaledHint()
+      : !scope
+        ? noAccount()
+        : price === null
+          ? t`指针不在价格上`
+          : side === 'sell' && noSell
+            ? noSellableNote()
+            : undefined,
+    disabled: rescaled || scope === null || price === null || (side === 'sell' && noSell),
     onSelect: () => {
       if (!scope || price === null || rescaled) return
       const code = instrumentCode(scope.instrument)
@@ -269,11 +279,16 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
   )
   return [
     { type: 'item', label: t`平仓`, onSelect: () => requestPositionAction(host, ctx, scope, 'close') },
-    {
-      type: 'item',
-      label: t`反手`,
-      onSelect: () => requestPositionAction(host, ctx, scope, 'reverse'),
-    },
+    // A 股股票不能卖空，没有反手
+    ...(ashareSellableNow(host, scope.accountId, scope.instrument) === null
+      ? [
+          {
+            type: 'item' as const,
+            label: t`反手`,
+            onSelect: () => requestPositionAction(host, ctx, scope, 'reverse'),
+          },
+        ]
+      : []),
     breakevenEntry(host.execution, scope, held, spec, note),
     ...protection.flatMap((order): MenuEntry[] => {
       const leg = exitLegOf(order)

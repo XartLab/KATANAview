@@ -8,6 +8,7 @@ import type { PanelContext } from '../../kit/types'
 import { ChartTradeBar } from './ChartTradeBar'
 import { noteLastClose } from '../hud/last-close'
 import { useTradeScope } from './use-trade-scope'
+import { useAshareSellable } from '../../ledger-tables/ashare-sellable'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { activateLocale, i18n } from '../../../i18n/i18n'
 
@@ -17,6 +18,7 @@ beforeAll(() => activateLocale('zh-CN'))
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 vi.mock('./use-trade-scope', () => ({ useTradeScope: vi.fn() }))
+vi.mock('../../ledger-tables/ashare-sellable', () => ({ useAshareSellable: vi.fn(() => null) }))
 vi.mock('../../kit/symbol/resolve-symbol', () => ({ useResolvedSymbol: () => ({ state: 'loading' }) }))
 vi.mock('../../kit/symbol/use-top-of-book', () => ({ useTopOfBook: vi.fn(() => null) }))
 
@@ -49,6 +51,14 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
     expect(html.indexOf('kc-trade-qty-text')).toBeLessThan(html.indexOf('is-buy'))
     expect(html).toMatch(/<button[^>]*class="kc-trade-qty-text"[^>]*>1<\/button>/)
     expect(html).not.toContain('<input')
+  })
+
+  it('A 股一股都卖不了时不摆卖出块（不能卖空）', () => {
+    scopeWith('20')
+    vi.mocked(useAshareSellable).mockReturnValueOnce('0')
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    expect(html).not.toContain('is-sell')
+    expect(html).toContain('is-buy')
   })
 
   it('回放到第一笔成交前没有价：块里只写「卖」「买」，不放「—」占位', () => {

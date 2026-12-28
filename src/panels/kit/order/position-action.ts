@@ -58,13 +58,19 @@ export function requestPositionAction(
   }
   // 没有持仓：交给 Gateway 拒，原因写在交易条上
   if (held.length === 0) return void noteResult(ctx.instance.id, run())
+  // A 股股票不能卖空：按钮不摆反手，快捷键到这里时照实说
+  const accounts = host.ledger.queryAll({ kind: 'accounts' }) as Account[]
+  const account = accounts.find((item) => item.id === accountId)
+  if (action === 'reverse' && account?.paper?.market === 'ashare') {
+    const message = t`A 股股票不能卖空，没有反手`
+    return void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'position', message }))
+  }
   if (action === 'reverse' && held.length > 1) {
     const message = t`有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选`
     return void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'position', message }))
   }
   // 现货要人定卖多少；几份仓位要让人看清平的是哪些
-  const accounts = host.ledger.queryAll({ kind: 'accounts' }) as Account[]
-  const okx = accounts.find((item) => item.id === accountId)?.external?.provider === 'okx'
+  const okx = account?.external?.provider === 'okx'
   const notional = positionNotional(host, accountId, instrument, action === 'reverse' ? 2 : 1, {
     leg: scope.leg ?? 'net',
     ...(mode ? { mode } : {}),

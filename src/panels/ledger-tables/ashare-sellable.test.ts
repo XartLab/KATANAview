@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Order, Trade } from '@katanaview/ledger'
+import type { Instrument } from '@katanaview/market/instruments'
+import { describe, expect, it } from 'vite-plus/test'
+import { ashareSellableOf } from './ashare-sellable'
+
+const STOCK = '605990.XSHG'
+const NOW = Date.parse('2026-10-08T10:30:00+08:00')
+const DAY = 24 * 3_600_000 // 国庆休市：往前 10 天才是节前的交易日
+const account = { id: 'a1', source: 'paper', paper: { market: 'ashare' } } as never
+const instrumentOf = () =>
+  ({ ref: STOCK, venue: 'XSHG', category: 'stocks', board: 'main', product: 'spot' }) as unknown as Instrument
+const buy = (qty: string, time: number) =>
+  ({ accountId: 'a1', instrument: STOCK, side: 'buy', qty, time, kind: 'fill' }) as unknown as Trade
+const sell = (qty: string) =>
+  ({ accountId: 'a1', instrument: STOCK, side: 'sell', qty, filledQty: '0' }) as unknown as Order
+
+const sellable = (fills: Trade[], liveOrders: Order[] = [], held: string | null = null) =>
+  ashareSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, held, now: NOW })
+
+describe('A 股模拟盘现在能卖几股', () => {
+  it('没有持仓是 0：不能卖空', () => {
+    expect(sellable([])).toBe('0')
+  })
+
+  it('以前买的能卖，当天买的 T+1 锁着，挂着的卖单占掉一部分', () => {
+    const fills = [buy('300', NOW - 10 * DAY), buy('100', NOW)]
+    expect(sellable(fills)).toBe('300')
+    expect(sellable(fills, [sell('200')])).toBe('100')
+    expect(sellable([buy('100', NOW)])).toBe('0')
+  })
+
+  it('品种目录认不得时按持仓减挂着的卖单', () => {
+    const input = { account, instrument: STOCK, fills: [], liveOrders: [sell('100')], held: '300', now: NOW }
+    expect(ashareSellableOf({ ...input, instrumentOf: () => undefined })).toBe('200')
+  })
+
+  it('别的账户不设限', () => {
+    const crypto = { id: 'a1', source: 'paper', paper: { market: 'crypto' } } as never
+    expect(
+      ashareSellableOf({
+        account: crypto,
+        instrument: STOCK,
+        fills: [],
+        liveOrders: [],
+        instrumentOf,
+        held: null,
+        now: NOW,
+      }),
+    ).toBeNull()
+  })
+})

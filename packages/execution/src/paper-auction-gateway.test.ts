@@ -53,7 +53,11 @@ function phaseAt(time: number) {
 }
 
 /** existing：同一份台账存储（服务重启：新起一个台账与网关，读回存下的记录）与同一个时钟。 */
-async function setup(start: number, existing?: { port: LedgerPort; clock: { now: number } }) {
+async function setup(
+  start: number,
+  existing?: { port: LedgerPort; clock: { now: number } },
+  settlement: 'T+0' | 'T+1' = 'T+1',
+) {
   let counter = existing ? 1000 : 0
   const clock = existing?.clock ?? { now: start }
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
@@ -72,7 +76,7 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
       instrument === STOCK ? 'ashare' : instrument === COIN || instrument === PERP ? 'crypto' : null,
     ashare: ({ held, fills, pendingSells, now }) => {
       const { sellable } = sellableOfTrades(fills, pendingSells, {
-        settlement: 'T+1',
+        settlement,
         today: cnDay(now),
         tradeDateOf: cnDay,
       })
@@ -82,7 +86,7 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
           lot: { min: 100, step: 100 },
           tickSize: '0.01',
           phase: phaseAt(now),
-          settlement: 'T+1',
+          settlement,
           limits: { up: String(limits.up), down: String(limits.down) },
           held: String(held),
           sellable,
@@ -734,5 +738,31 @@ describe('评审补的三条（#3047 Codex）', () => {
     expect(net()).toBe(50)
     env.print(PERP, 8.9, cn('2026-12-22T14:00:02'))
     expect(net()).toBe(0)
+  })
+})
+
+describe('A 股股票不能卖空', () => {
+  // 交收按 T+0 放开 T+1 那道，只剩品种规格的 allowShort（股票默认不能做空）
+  it.each(['T+1', 'T+0'] as const)('%s：没有持仓卖不了，有持仓最多卖到持仓', async (settlement) => {
+    const env = await setup(cn('2026-12-22T10:00:00'), undefined, settlement)
+    const account = env.open('ashare')
+    env.print(STOCK, 10, cn('2026-12-22T10:00:01'))
+    const sell = (qty: string, extra: Record<string, string> = {}) =>
+      env.gateway.place({ account, instrument: STOCK, side: 'sell', type: 'market', qty, ...extra }, 'ui')
+    expect(sell('100')).toMatchObject({ ok: false, code: 'position' })
+    expect(sell('100', { type: 'limit', price: '10.5' })).toMatchObject({ ok: false, code: 'position' })
+    expect(sell('100', { type: 'stop', stopPrice: '9.5' })).toMatchObject({ ok: false, code: 'position' })
+    expect(env.gateway.place(auctionOrder(account, 'sell', '100', 'at_close'), 'ui')).toMatchObject({
+      ok: false,
+      code: 'position',
+    })
+    expect(env.gateway.place({ account, instrument: STOCK, side: 'buy', type: 'market', qty: '100' }, 'ui').ok).toBe(
+      true,
+    )
+    env.print(STOCK, 10, cn('2026-12-22T10:00:02'))
+    env.clock.now = cn('2026-12-23T10:00:00')
+    env.print(STOCK, 10, env.clock.now)
+    expect(sell('200')).toMatchObject({ ok: false, code: 'position' })
+    expect(sell('100').ok).toBe(true)
   })
 })

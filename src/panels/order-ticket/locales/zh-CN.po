@@ -398,6 +398,10 @@ msgstr "只减仓（平仓固定）"
 msgid "只填入限价，仍需在票据中点下单。"
 msgstr "只填入限价，仍需在票据中点下单。"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "可买"
+msgstr "可买"
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "可减 {0} {baseName}"
@@ -406,6 +410,10 @@ msgstr "可减 {0} {baseName}"
 #: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
 msgid "可卖"
 msgstr "可卖"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "可卖 {sellable} 股"
+msgstr "可卖 {sellable} 股"
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx

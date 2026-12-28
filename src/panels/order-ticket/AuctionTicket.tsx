@@ -138,7 +138,7 @@ export function AuctionTicket({
         <ToggleGroupItem value="buy" tone="up">
           {t`买入`}
         </ToggleGroupItem>
-        <ToggleGroupItem value="sell" tone="down">
+        <ToggleGroupItem value="sell" tone="down" disabled={!held.gt(0)}>
           {t`卖出`}
         </ToggleGroupItem>
       </ToggleGroup>

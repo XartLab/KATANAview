@@ -398,6 +398,10 @@ msgstr "Reduce only (fixed for closing)"
 msgid "只填入限价，仍需在票据中点下单。"
 msgstr "This fills in the price. Submit the order in the ticket."
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "可买"
+msgstr "Max buy"
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "可减 {0} {baseName}"
@@ -406,6 +410,10 @@ msgstr "Can reduce {0} {baseName}"
 #: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
 msgid "可卖"
 msgstr "Can sell"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "可卖 {sellable} 股"
+msgstr "Sellable {sellable} shares"
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx

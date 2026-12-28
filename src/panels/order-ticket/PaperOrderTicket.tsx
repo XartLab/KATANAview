@@ -43,7 +43,8 @@ import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
-import { paperTicketLabels } from './paper-ticket-labels'
+import { useAshareSellable } from '../ledger-tables/ashare-sellable'
+import { ashareTicketLabels, paperTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
@@ -109,6 +110,11 @@ export function PaperOrderTicket({
   // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
   const now = useNow(5_000, clockNow)
   const phase = ashare?.phase(now) ?? null
+  // A 股不能卖空：卖出侧只写现在能卖几股，一股都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）
+  const sellable = useAshareSellable(account.id, instrument, now)
+  const noSell = sellable === '0'
+  const ticketLabels =
+    sellable === null ? labels : ashareTicketLabels(labels, new Intl.NumberFormat(i18n.locale).format(Number(sellable)))
   // 今日收盘单只在交易时段收（同网关的 A 股规则）：午休、收盘以后、不开市的日子选不了，悬停写为什么
   const closeBlocked =
     ashare === null
@@ -324,7 +330,12 @@ export function PaperOrderTicket({
     : ''
   const triggers = execution.triggerTypesOf(account)
   return (
-    <div className="kc-ot kc-paper-ticket" data-fees-open={feesOpen || undefined}>
+    <div
+      className="kc-ot kc-paper-ticket"
+      data-fees-open={feesOpen || undefined}
+      data-sellable={sellable ?? undefined}
+      data-no-sell={noSell || undefined}
+    >
       <header className="kc-ot-top">
         <span className="kc-ot-symbol">{code}</span>
         {choices.length > 1 ? (
@@ -475,7 +486,7 @@ export function PaperOrderTicket({
             labels={
               closeLater
                 ? {
-                    ...labels,
+                    ...ticketLabels,
                     submitClose: {
                       buy: t`${labels.submitClose.buy} · 恢复后成交`,
                       sell: t`${labels.submitClose.sell} · 恢复后成交`,
@@ -483,7 +494,7 @@ export function PaperOrderTicket({
                   }
                 : margin
                   ? labels
-                  : { ...labels, submit: { buy: labels.buy, sell: labels.sell } }
+                  : { ...ticketLabels, submit: { buy: labels.buy, sell: labels.sell } }
             }
             locale={i18n.locale}
             locked={!!locked || !!chart.conflict}
