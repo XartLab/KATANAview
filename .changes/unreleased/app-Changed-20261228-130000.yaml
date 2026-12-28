@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**The AI key variable name is restricted.** It must be empty, `KATANA_AI_KEY` or `KATANA_AI_KEY_<SUFFIX>`, so another secret (for example an exchange key) cannot be sent to the model URL. The start form and the local service both refuse other names before anything reaches the engine. ([#3215](https://github.com/XartLab/KATANAview/issues/3215))'
+time: 2026-12-28T13:00:00+08:00

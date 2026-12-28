@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { compareDecimal, engineAmountSchema } from '@katanaview/market/wire/engine-amount'
 import {
+  AI_KEY_ENV_REFUSED,
   ENGINE_CAP_FIELDS,
   type EngineCapField,
   type EngineExitField,
@@ -17,6 +18,7 @@ import {
   UNREADABLE_GATE,
 } from '@katanaview/market/wire/engine'
 import { exitFieldName, stepRows } from './exit-limits-model'
+import { aiKeyNameError, aiKeyNameHelp } from './ai-params'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import type { EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type {
@@ -528,6 +530,13 @@ export function changedParams(
     if (parsed.ok) values[key] = parsed.value
     else errors[key] = parsed.message
   }
+  // 不合规的密钥变量名不进 values：预估和启动都因此不发
+  const keyName = values.model_key_env
+  const refused = typeof keyName === 'string' ? aiKeyNameError(keyName) : null
+  if (refused) {
+    delete values.model_key_env
+    errors.model_key_env = refused
+  }
   return { values, errors }
 }
 
@@ -543,6 +552,7 @@ export function paramErrors(message: string): Record<string, string> {
 }
 
 function paramErrorText(text: string): string {
+  if (text === AI_KEY_ENV_REFUSED) return aiKeyNameHelp()
   const least = /^must be >= (.+)$/.exec(text)
   if (least) return t`不能小于 ${least[1]}`
   const most = /^must be <= (.+)$/.exec(text)

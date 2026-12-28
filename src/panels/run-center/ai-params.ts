@@ -3,10 +3,20 @@
 // 这里只挡一件引擎来不及挡的事：密钥本身被贴进表单。启动预估会随输入发给本机服务和引擎，所以要在进草稿之前拒收。
 
 import { t } from '@lingui/core/macro'
+import { AI_KEY_ENV_NAME } from '@katanaview/market/wire/engine'
 
 export const AI_PARAMS: ReadonlySet<string> = new Set(['model_url', 'model', 'model_key_env', 'model_every_secs'])
 
-// 同 k-atana TvSignalConfig 对变量名的写法
+/** 变量名那一格下面常驻的说明。 */
+export const aiKeyNameHelp = (): string =>
+  t`只能留空，或填 KATANA_AI_KEY、KATANA_AI_KEY_后缀（大写字母、数字、下划线，后缀最多 32 个）`
+
+/** 这个变量名能不能发给引擎；能是 null。message 里不带输入的值。 */
+export function aiKeyNameError(name: string): string | null {
+  return AI_KEY_ENV_NAME.test(name) ? null : t`这个名字不能用：只能留空，或 KATANA_AI_KEY、KATANA_AI_KEY_后缀`
+}
+
+// 能当变量名打进格子里的写法；能不能用另看 aiKeyNameError（打到一半的名字要留得住）
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
 /** 常见服务商密钥的开头。 */
 const KEY_PREFIX =
@@ -27,10 +37,10 @@ export function looksLikeSecret(value: string): boolean {
  */
 export function refusedAiInput(key: string, value: string): { message: string; clear: boolean } | null {
   if (key === 'model_key_env') {
-    if (value === '') return null
+    if (AI_KEY_ENV_NAME.test(value)) return null
     if (looksLikeSecret(value))
-      return { message: t`这像是密钥本身，没有收下。这里只填环境变量名，如 MY_AI_KEY`, clear: true }
-    return ENV_NAME.test(value) ? null : { message: t`只填环境变量名：字母、数字、下划线，不以数字开头`, clear: false }
+      return { message: t`这像是密钥本身，没有收下。这里只填环境变量名，如 KATANA_AI_KEY`, clear: true }
+    return ENV_NAME.test(value) ? null : { message: aiKeyNameError(value) ?? '', clear: false }
   }
   if (key === 'model_url' && (/^[^/]*\/\/[^/]*@/.test(value) || value.includes('?')))
     return { message: t`接口地址里不能带账号密码或查询参数，没有收下`, clear: true }

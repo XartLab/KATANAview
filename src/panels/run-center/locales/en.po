@@ -1693,10 +1693,6 @@ msgstr "Open new positions only in the top N"
 msgid "只在成交额前 {top} 名开新仓（候选 {total} 个）"
 msgstr "Opens new positions only in the top {top} by volume ({total} candidates)"
 
-#: src/panels/run-center/ai-params.ts
-msgid "只填环境变量名：字母、数字、下划线，不以数字开头"
-msgstr "Enter an environment variable name only: letters, digits and underscores, not starting with a digit"
-
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
@@ -1735,6 +1731,10 @@ msgstr "Numbers only"
 #: src/panels/run-center/run-center-model.ts
 msgid "只能用字母、数字、下划线，1–20 个"
 msgstr "Letters, digits and underscores only, 1–20 characters"
+
+#: src/panels/run-center/ai-params.ts
+msgid "只能留空，或填 KATANA_AI_KEY、KATANA_AI_KEY_后缀（大写字母、数字、下划线，后缀最多 32 个）"
+msgstr "Leave empty, or enter KATANA_AI_KEY or KATANA_AI_KEY_SUFFIX (uppercase letters, digits and underscores; suffix up to 32)"
 
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。写在 engine.toml 里的实例删不掉。"
@@ -5633,6 +5633,10 @@ msgstr "This token is not valid. Copy it again from @BotFather."
 msgid "这个任务还没有写出过报告：跑完一次才能预览和测试发送"
 msgstr "This task has not written a report yet: run it once to preview and test."
 
+#: src/panels/run-center/ai-params.ts
+msgid "这个名字不能用：只能留空，或 KATANA_AI_KEY、KATANA_AI_KEY_后缀"
+msgstr "This name cannot be used: leave it empty, or use KATANA_AI_KEY or KATANA_AI_KEY_SUFFIX"
+
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明。"
 msgstr "The catalog entry for this instance has no parameter description."
@@ -5672,8 +5676,8 @@ msgid "这份报告还没推过"
 msgstr "This report has not been pushed yet"
 
 #: src/panels/run-center/ai-params.ts
-msgid "这像是密钥本身，没有收下。这里只填环境变量名，如 MY_AI_KEY"
-msgstr "This looks like the key itself and was not accepted. Enter only the environment variable name, e.g. MY_AI_KEY"
+msgid "这像是密钥本身，没有收下。这里只填环境变量名，如 KATANA_AI_KEY"
+msgstr "This looks like the key itself and was not accepted. Enter only the environment variable name, e.g. KATANA_AI_KEY"
 
 #: src/panels/run-center/Channels.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"

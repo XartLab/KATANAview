@@ -1,13 +1,54 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { looksLikeSecret, refusedAiInput } from './ai-params'
+import { checkCreate, checkSetParams, type EngineAttachCatalog } from '@katanaview/market/wire/engine'
+import { aiKeyNameError, looksLikeSecret, refusedAiInput } from './ai-params'
+import { changedParams } from './run-center-model'
 
 // 问模型的参数（k-atana#4178）：变量名那一格收名字、拒收像密钥的内容，接口地址里不带密码。下面的"密钥"都是编的。
 
 describe('AI 参数', () => {
-  it('变量名照收', () => {
-    for (const name of ['', 'MY_AI_KEY', 'OPENAI_API_KEY', '_k', 'AZURE_OPENAI_ENDPOINT_KEY_2', 'myModelKey'])
+  const GOOD = ['', 'KATANA_AI_KEY', 'KATANA_AI_KEY_DEEPSEEK', 'KATANA_AI_KEY_2', `KATANA_AI_KEY_${'A1'.repeat(16)}`]
+  // 打得进格子但不许发的名字：别的密钥的变量名、大小写或后缀不对
+  const BAD = [
+    'OKX_API_KEY',
+    'OPENAI_API_KEY',
+    'MY_AI_KEY',
+    'katana_ai_key',
+    'KATANA_AI_KEY_',
+    'KATANA_AI_KEYX',
+    'KATANA_AI_KEY_low',
+    `KATANA_AI_KEY_${'A'.repeat(33)}`,
+    'XKATANA_AI_KEY',
+  ]
+  const schema = { type: 'object' as const, properties: { model_key_env: { type: 'string' as const, default: '' } } }
+  const catalog = {
+    strategies: [{ id: 'tv_signal', attachable: true, instrumentParam: null, paramsSchema: schema }],
+    venues: [],
+  } as unknown as EngineAttachCatalog
+
+  it('合规的名字：照收、发得出去', () => {
+    for (const name of GOOD) {
       expect(refusedAiInput('model_key_env', name)).toBeNull()
+      expect(aiKeyNameError(name)).toBeNull()
+      expect(checkCreate(catalog, { catalogId: 'tv_signal', name: 'a', params: { model_key_env: name } })).toBeNull()
+    }
+  })
+
+  it('不合规的名字：留在格里能接着改，但不进要发的参数，服务那道也拒', () => {
+    for (const name of BAD) {
+      expect(refusedAiInput('model_key_env', name)).toBeNull()
+      const sent = changedParams(schema, {}, { model_key_env: name })
+      expect(sent.values).toEqual({})
+      expect(sent.errors).toHaveProperty('model_key_env')
+      const refused = checkCreate(catalog, { catalogId: 'tv_signal', name: 'a', params: { model_key_env: name } })
+      expect(refused).toHaveProperty('model_key_env')
+      expect(JSON.stringify(refused)).not.toContain(`"${name}"`)
+    }
+    const paused = {
+      instances: [{ id: 'i', state: 'paused', catalogId: 'tv_signal', catalogVersion: '1' }],
+      catalog: [{ id: 'tv_signal', version: '1', paramsSchema: schema }],
+    }
+    expect(checkSetParams(paused as never, 'i', { model_key_env: 'OKX_API_KEY' })).toMatchObject({ ok: false })
   })
 
   it('像密钥的整格清掉，提示里不带原文', () => {

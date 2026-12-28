@@ -1166,6 +1166,19 @@ export type EngineCreateResult =
     }
 
 /**
+ * tv_signal 的 model_key_env 只能是空，或给 AI 用的专用变量名（k-atana 同一条规则）：引擎会把这个变量的值发给模型接口，
+ * 填了别的名字（比如交易所密钥的）就把那把密钥送出去了。所以服务在挂、预估、改参数时都先查，不过不发给引擎。
+ */
+export const AI_KEY_ENV_NAME = /^(KATANA_AI_KEY(_[A-Z0-9_]{1,32})?)?$/
+/** 服务拒绝时的说明；不带填进来的值。 */
+export const AI_KEY_ENV_REFUSED = 'must be empty, KATANA_AI_KEY, or KATANA_AI_KEY_ followed by 1-32 of A-Z, 0-9 and _'
+export const aiKeyEnvRefused = (params: Record<string, unknown>): boolean => {
+  if (!Object.hasOwn(params, 'model_key_env')) return false
+  const name = params.model_key_env
+  return typeof name !== 'string' || !AI_KEY_ENV_NAME.test(name)
+}
+
+/**
  * 挂策略转发之前的检查（纯函数，服务用最近一次 catalog 调它；界面也用它在提交前标字段）：
  * 策略能挂、实例名合规、品种在节点的品种里、账户对得上、参数合它那份 schema（只发改了的、已知的键）。
  * 过了返回 null；不过返回按字段的错误（键是参数名，或 name / instrument / account / catalogId）。
@@ -1194,6 +1207,7 @@ export function checkCreate(catalog: EngineAttachCatalog, input: EngineCreateInp
       const at = line.indexOf(': ')
       errors[at > 0 ? line.slice(0, at) : 'params'] = at > 0 ? line.slice(at + 2) : line
     }
+  if (aiKeyEnvRefused(params)) errors.model_key_env = AI_KEY_ENV_REFUSED
   return Object.keys(errors).length > 0 ? errors : null
 }
 
@@ -1293,6 +1307,8 @@ export function checkSetParams(
       error: snapshot?.catalog.some((item) => item.id === instance.catalogId) ? 'old_code' : 'invalid_params',
       message: `no catalog entry ${instance.catalogId}@${instance.catalogVersion} to validate against`,
     }
+  if (aiKeyEnvRefused(params))
+    return { ok: false, error: 'invalid_params', message: `model_key_env: ${AI_KEY_ENV_REFUSED}` }
   const checked = checkParams(entry.paramsSchema, params)
   return checked.ok ? null : { ok: false, error: 'invalid_params', message: checked.errors.join('; ') }
 }
