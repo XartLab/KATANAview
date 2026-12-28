@@ -40,7 +40,7 @@ export const secondsOf = (ms: number): number => Math.ceil(ms / 1000)
 /** 单元格是哪一种：空闲、排着队（几条、约几秒）、冷却（还几秒、原因）。 */
 export type QueueCell =
   | { kind: 'idle' }
-  | { kind: 'queued'; count: number; seconds: number }
+  | { kind: 'queued'; count: number; seconds: number; waited: number }
   | {
       kind: 'cooling'
       seconds: number
@@ -59,7 +59,13 @@ export function queueCell(limiter: RateLimiter): QueueCell {
       reason: limiter.cooling.reason,
       failures: limiter.cooling.failures,
     }
-  if (limiter.queued > 0) return { kind: 'queued', count: limiter.queued, seconds: secondsOf(limiter.etaMs) }
+  if (limiter.oldestWaitMs !== null && limiter.queued > 0)
+    return {
+      kind: 'queued',
+      count: limiter.queued,
+      seconds: secondsOf(limiter.etaMs),
+      waited: secondsOf(limiter.oldestWaitMs),
+    }
   return { kind: 'idle' }
 }
 

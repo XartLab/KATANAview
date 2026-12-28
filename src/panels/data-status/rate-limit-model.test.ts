@@ -78,7 +78,12 @@ describe('单元格', () => {
   it('空闲、排队（约几秒向上取整）、冷却压过排队', () => {
     expect(queueCell(limiter())).toEqual({ kind: 'idle' })
     expect(queueCell(limiter({ inflight: 1 }))).toEqual({ kind: 'idle' })
-    expect(queueCell(limiter({ queued: 3, etaMs: 11_001 }))).toEqual({ kind: 'queued', count: 3, seconds: 12 })
+    expect(queueCell(limiter({ queued: 3, etaMs: 11_001, oldestWaitMs: 4200 }))).toEqual({
+      kind: 'queued',
+      count: 3,
+      seconds: 12,
+      waited: 5,
+    })
     expect(
       queueCell(
         limiter({
@@ -102,7 +107,13 @@ describe('快照的形状', () => {
     const good = limiter({ cooling: { remainingMs: 5, cause: 'refused', reason: 'x', failures: 3 } })
     const parsed = parseRateStatus({
       at: 1,
-      limiters: [good, { ...good, queued: -1 }, { ...good, cooling: { ...good.cooling, cause: 'nope' } }],
+      limiters: [
+        good,
+        { ...good, queued: -1 },
+        { ...good, cooling: { ...good.cooling, cause: 'nope' } },
+        // 排着队却没有最早一条的等待时长：不编 0。
+        { ...good, queued: 2, oldestWaitMs: null },
+      ],
     })
     expect(parsed).toEqual({ at: 1, limiters: [good] })
     expect(parseRateStatus({ limiters: [] })).toBeNull()

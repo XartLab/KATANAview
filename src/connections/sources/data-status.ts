@@ -207,7 +207,8 @@ export function parseRateLimiter(value: unknown): RateLimiter | null {
   if (!Array.isArray(datasets) || !datasets.every((item) => typeof item === 'string')) return null
   if (rpm !== null && !count(rpm)) return null
   if (![burst, tokens, queued, inflight, etaMs].every(count)) return null
-  if (oldestWaitMs !== null && !count(oldestWaitMs)) return null
+  // 排着队就一定有最早一条的等待时长，没排队就没有；对不上整条不认。
+  if (oldestWaitMs === null ? queued !== 0 : queued === 0 || !count(oldestWaitMs)) return null
   if (!isRecord(minute) || ![minute.sent, minute.limited, minute.rejected].every(count)) return null
   if (minute.remaining !== null && !count(minute.remaining)) return null
   let cool: RateLimiter['cooling'] = null

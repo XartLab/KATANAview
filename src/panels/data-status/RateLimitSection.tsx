@@ -4,7 +4,7 @@ import { Meter } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import type { RateLimiter } from '../../connections/sources/data-status'
 import type { Row } from './data-status-model'
-import { queueCell, tokenLevel, secondsOf, sharedWith } from './rate-limit-model'
+import { queueCell, secondsOf, sharedWith, tokenLevel } from './rate-limit-model'
 import { useRateText } from './use-rate-text'
 
 // 数据集详情里的「限速」一段（#3002）：经哪个上游、每分钟几次、额度余量条（最近 60 秒还能发几个）、排队与预计等待、
@@ -41,9 +41,9 @@ export function RateLimitSection({
   const more = shared.length - SHARED_NAMES_MAX
   const sharedCount = shared.length
   const { sent, limited, rejected } = limiter.minute
+  const waited = limiter.oldestWaitMs === null ? null : secondsOf(limiter.oldestWaitMs)
   const rpm = limiter.rpm
   const { remaining } = limiter.minute
-  const waited = secondsOf(limiter.oldestWaitMs ?? 0)
   return (
     <section aria-label={t`限速`} className="kc-data-rate" data-rate-limiter={limiter.id}>
       <h4 className="kc-data-title">
@@ -69,7 +69,7 @@ export function RateLimitSection({
         )}
         <dt>{t`排队`}</dt>
         <dd className="kc-data-num">
-          {limiter.queued === 0 ? t`没有排队` : t`${limiter.queued} 条，最早一条已等 ${waited} 秒`}
+          {waited === null ? t`没有排队` : t`${limiter.queued} 条，最早一条已等 ${waited} 秒`}
           {cell.kind === 'queued' && t` · 预计还要约 ${cell.seconds} 秒`}
         </dd>
         <dt>{t`最近一分钟`}</dt>

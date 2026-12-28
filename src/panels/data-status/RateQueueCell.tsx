@@ -42,7 +42,7 @@ export function RateQueueCell({ limiter, unavailable }: { limiter: RateLimiter |
     )
   }
   if (cell.kind === 'queued') {
-    const waited = Math.ceil((limiter.oldestWaitMs ?? 0) / 1000)
+    const { waited } = cell
     return (
       <span
         className="kc-data-queue"
