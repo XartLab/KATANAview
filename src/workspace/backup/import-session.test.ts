@@ -614,10 +614,12 @@ describe('自建页导入与撤回（张数上限 50）', () => {
         payload: { group: 'library', values: { userPages: [secret] } },
       },
     } as const
-    const step: ImportStep = original.length > 0 ? { op: 'replace', ref: 'library', ...base } : { op: 'add', ...base }
+    const step: ImportStep =
+      original.length > 0 ? { op: 'replace', ref: 'library', ...base } : { op: 'create', ...base }
     const applied = await applyStep(target, step, 'backup.zip')
     if (!applied.ok) throw new Error(applied.message)
     const { entry } = applied
+    if (entry.op !== 'created' && entry.op !== 'replaced') throw new Error(entry.op)
     const undo: RevertStep = entry.op === 'created' ? { do: 'remove', entry } : { do: 'restore', entry }
     await revertStep(target, undo)
     expect(pagesOf(target)).toEqual(original)
