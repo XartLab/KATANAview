@@ -33,6 +33,7 @@ import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SourceAdapter } from '../../sources.ts'
+import type { WriteLock } from '../../warehouse/service-cache.ts'
 import { settledAt } from './archive.ts'
 import { beijingDate } from './periods.ts'
 import { replaceFile } from './replace-file.ts'
@@ -124,15 +125,15 @@ const unreadable = (date: string, cause: unknown) => new IntradayArchiveError(da
 
 export function createIntradayStore(options: {
   dataDir?: string
-  /** 这个进程现在拿着数据目录的写权限没有（history.writable）；每次采样、落盘前现问。不写当作有。 */
-  writer?: () => boolean
+  /** 数据目录的写权限（history.writeLock）；采样前现问，读、改、写整段在持锁写里做。不写当作一直有。 */
+  writer?: WriteLock
   /** 采样用的那个钟（不写是 Date.now；测试车道传车道钟）：判一行的时间是不是晚于现在。回放钟更早，不能拿来比。 */
   now?: () => number
 }): IntradayStore {
   const now = options.now ?? Date.now
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'intraday-series') : null
   const fileOf = (date: string) => join(folder!, `${date}.json`)
-  const writable = () => folder === null || options.writer?.() !== false
+  const writable = () => folder === null || (options.writer?.held() ?? true)
   /**
    * 只有没配数据目录时用。配了数据目录的一律照磁盘读、不缓存：文件整个原子替换，读到的是完整的旧档或新档，
    * 查过的值不会被内存里另一份换掉（0030）。
@@ -183,13 +184,17 @@ export function createIntradayStore(options: {
         const time = Number(entry.row.time)
         if (!timeFits(time, entry.availableAt, date, now()))
           throw new Error(`这一行的时间不合理，不写：${date} ${clockText(time)}`)
-        const entries = await load(date)
-        // 落盘前现问：读档的这一会儿写权限可能已经没了。
-        if (entries.has(time) || !writable()) return false
-        entries.set(time, entry)
-        if (folder) await replaceFile(fileOf(date), JSON.stringify({ rows: sorted(entries) }))
-        else memory.set(date, entries)
-        return true
+        const add = async () => {
+          const entries = await load(date)
+          if (entries.has(time)) return false
+          entries.set(time, entry)
+          if (folder) await replaceFile(fileOf(date), JSON.stringify({ rows: sorted(entries) }))
+          else memory.set(date, entries)
+          return true
+        }
+        // 写盘的读、改、写整段持锁：关仓库等它做完才放锁，改名重试拖多久，接手的进程都在它之后读写。
+        if (!folder || !options.writer) return add()
+        return (await options.writer.write(add)) ?? false
       }
       const next = writing.then(run, run)
       writing = next.then(

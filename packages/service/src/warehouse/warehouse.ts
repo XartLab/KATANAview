@@ -114,6 +114,11 @@ export type UpdateResult = {
 export type Warehouse = {
   /** 拿不到写入锁：只读。占着锁的进程退出后会接手，那时变成假。 */
   readonly readOnly: boolean
+  /**
+   * 拿着写入锁做一次写：close() 等它做完才放锁，放锁以后接手的进程不会再被它盖掉。
+   * 没拿着锁、或已经在关：不做，返回 undefined。仓库自己以外、写同一个数据目录又要跟着这把锁的存档走这里。
+   */
+  writeWhileLocked<T>(task: () => Promise<T>): Promise<T | undefined>
   /** 这个目录以前没有仓库（刚建的）：调用方据此清掉旧的历史缓存。 */
   readonly firstStart: boolean
   /** 逐笔（#1786）：同一个仓库目录与写入锁。 */
@@ -549,9 +554,21 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     return total
   }
 
+  /** writeWhileLocked 还没做完的；放锁前等它们。 */
+  const writes = new Set<Promise<unknown>>()
+  let closing = false
+
   return {
     get readOnly() {
       return readOnly
+    },
+    async writeWhileLocked<T>(task: () => Promise<T>) {
+      if (readOnly || closing) return undefined
+      const run = task()
+      const done = run.catch(() => {})
+      writes.add(done)
+      void done.then(() => writes.delete(done))
+      return run
     },
     firstStart: found === null,
     trades,
@@ -612,8 +629,10 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
       trades.forget()
     },
     async close() {
+      closing = true
       clearInterval(takeOverTimer)
       await taking
+      await Promise.all(writes)
       await Promise.all(tails.values())
       await trades.idle()
       await lock?.release()

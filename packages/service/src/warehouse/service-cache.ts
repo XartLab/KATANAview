@@ -49,6 +49,12 @@ export async function removeLegacyHistory(dataDir: string, log?: (message: strin
   return removed
 }
 
+/** 数据目录的写权限：held 现问有没有；write 持锁做一次写（关仓库会等它做完才放锁），没有权限返回 undefined。 */
+export type WriteLock = {
+  held(): boolean
+  write<T>(task: () => Promise<T>): Promise<T | undefined>
+}
+
 export type ServiceHistoryCache = {
   cache: HistoryCache
   control: HistoryCacheControl
@@ -57,10 +63,10 @@ export type ServiceHistoryCache = {
   /** 这个进程拿着数据目录的写入锁没有；数据目录里别的存档（A 股每日存档）照它决定写不写。 */
   writer: Promise<boolean>
   /**
-   * 现在拿着写入锁没有（仓库的 readOnly 现读：另一个服务退出、本进程接过锁以后变真）。仓库还没开好、或已经关掉是假。
-   * 仓库打不开或没有数据目录是真（同 writer）。要跟着锁走的存档用这个，不用只算一次的 writer。
+   * 跟着仓库写入锁走的写口（现读，另一个服务退出、本进程接过锁以后可用）。要跟着锁走的存档用这个，不用只算一次的 writer。
+   * 仓库还没开好、打不开、只读或已经关掉时一律不可写。
    */
-  writable(): boolean
+  writeLock: WriteLock
   /** 数据源断线重连上了：回补那个来源断开期间的缺口。适配器在自己连接重连时调。 */
   reconnected(source: string): void
   /** 回补（没有仓库或没开回补是 undefined）；等它开好。 */
@@ -221,7 +227,11 @@ export function createServiceHistoryCache(
 
   return {
     cache,
-    writable: () => !closed && opened !== undefined && opened?.readOnly !== true,
+    writeLock: {
+      held: () => !closed && !!opened && !opened.readOnly,
+      // 关着的判断在仓库里（writeWhileLocked）：判断与登记在同一步，关闭不会漏等。
+      write: async (task) => (closed ? undefined : opened?.writeWhileLocked(task)),
+    },
     warehouse: ready,
     writer: ready.then((warehouse) => warehouse?.readOnly !== true),
     backfill: ready.then(() => backfill),

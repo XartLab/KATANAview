@@ -365,7 +365,7 @@ async function main() {
       withSealBook(
         withBoardIntraday(
           withIntradaySeries(withDaySeries(ashare, { store: daySeries }), {
-            store: createIntradayStore({ dataDir, writer: history.writable }),
+            store: createIntradayStore({ dataDir, writer: history.writeLock }),
             live: systemClock,
           }),
           {

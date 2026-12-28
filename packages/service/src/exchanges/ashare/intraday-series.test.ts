@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 盘中分钟序列（#2367）：固定时钟、假上游、模拟行情。不连外网。
+import { spawnSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { CN_INTRADAY_SERIES } from '@katanaview/market/wire/cn/intraday-series'
@@ -10,7 +11,7 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { simAdapter } from '../../dev/sim-source.ts'
 import { createScope } from '../../sources.ts'
-import { createServiceHistoryCache } from '../../warehouse/service-cache.ts'
+import { createServiceHistoryCache, type WriteLock } from '../../warehouse/service-cache.ts'
 import { openWarehouse } from '../../warehouse/warehouse.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { createDatasets } from './datasets.ts'
@@ -32,6 +33,8 @@ const disk = vi.hoisted(() => ({
   before: undefined as Promise<void> | undefined,
   after: undefined as Promise<void> | undefined,
   read: undefined as Promise<void> | undefined,
+  /** 有写停在替换文件之前。 */
+  entered: false,
 }))
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof FsPromises>()
@@ -54,6 +57,7 @@ vi.mock('./replace-file.ts', async (original) => {
     ...real,
     replaceFile: async (...args: Parameters<typeof real.replaceFile>) => {
       if (disk.full) throw new Error('ENOSPC')
+      if (disk.before) disk.entered = true
       await disk.before
       await real.replaceFile(...args)
       await disk.after
@@ -73,6 +77,12 @@ function gate() {
   const passed = new Promise<void>((resolve) => (open = resolve))
   return { passed, open }
 }
+
+/** 测试里直接给定有没有写权限。 */
+const lockOf = (held: () => boolean): WriteLock => ({
+  held,
+  write: async (task) => (held() ? task() : undefined),
+})
 
 /** 手动时钟：tick 到点一次，等这一轮跑完（同 day-series.test.ts，不用固定等待）。 */
 function manualClock(start: number) {
@@ -527,8 +537,8 @@ describe('存档读不出来（#2374 审查）', () => {
 
   it('两个进程同一个数据目录：没有写权限的不采样、不留行，只看得到写盘方存下的', async () => {
     const file = await dir()
-    const writer = createIntradayStore({ dataDir: folder, writer: () => true })
-    const reader = createIntradayStore({ dataDir: folder, writer: () => false })
+    const writer = createIntradayStore({ dataDir: folder, writer: lockOf(() => true) })
+    const reader = createIntradayStore({ dataDir: folder, writer: lockOf(() => false) })
     await writer.put(THU, goodRow('09:30'))
     expect(await reader.put(THU, goodRow('09:31'))).toBe(false)
     expect(await reader.get(THU)).toEqual([goodRow('09:30')])
@@ -548,18 +558,19 @@ describe('存档读不出来（#2374 审查）', () => {
     const holder = await openWarehouse({ dir: join(folder, 'warehouse') })
     const history = createServiceHistoryCache(folder, undefined, { backfill: false, takeOverMs: 10 })
     try {
+      expect(history.writeLock.held()).toBe(false)
       await history.warehouse
       const time = manualClock(at(`${THU}T09:30:05`))
       const upstream = fakeUpstream(time.clock)
-      const store = createIntradayStore({ dataDir: folder, writer: history.writable, now: time.clock.now })
+      const store = createIntradayStore({ dataDir: folder, writer: history.writeLock, now: time.clock.now })
       withIntradaySeries(upstream.adapter, { store, live: time.clock }).open(time.clock)
       const clocks = async () => (await store.get(THU)).map((entry) => entry.row.clock)
       await time.tick()
-      expect(history.writable()).toBe(false)
+      expect(history.writeLock.held()).toBe(false)
       expect(upstream.calls).toEqual([])
 
       await holder.close()
-      await expect.poll(() => history.writable()).toBe(true)
+      await expect.poll(() => history.writeLock.held()).toBe(true)
       time.set(at(`${THU}T09:31:05`))
       await time.tick()
       expect(await clocks()).toEqual(['09:31'])
@@ -576,6 +587,98 @@ describe('存档读不出来（#2374 审查）', () => {
     }
   })
 
+  it('写到一半关闭：写完以前锁不放，接手方之后存的与关闭方在途的两行都在；重开照旧、先存的留着', async () => {
+    const file = await dir()
+    const options = { backfill: false, takeOverMs: 10 }
+    const a = createServiceHistoryCache(folder, undefined, options)
+    await a.warehouse
+    const b = createServiceHistoryCache(folder, undefined, options)
+    await b.warehouse
+    const writer = createIntradayStore({ dataDir: folder, writer: a.writeLock })
+    const other = createIntradayStore({ dataDir: folder, writer: b.writeLock })
+    const clocks = async (store: typeof writer) => (await store.get(THU)).map((entry) => entry.row.clock)
+    const rename = gate()
+    try {
+      expect(await writer.put(THU, goodRow('09:30'))).toBe(true)
+      // A 的改名卡住（Windows 上 EBUSY 重试就是这样拖着），这时关它。
+      disk.before = rename.passed
+      const inFlight = writer.put(THU, goodRow('09:31'))
+      await vi.waitFor(() => expect(disk.entered).toBe(true))
+      const queued = writer.put(THU, goodRow('09:33'))
+      let closed = false
+      const closing = a.close().then(() => (closed = true))
+      // 过了好几个接锁周期，B 还是拿不到。
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(closed).toBe(false)
+      expect(b.writeLock.held()).toBe(false)
+      expect(await other.put(THU, goodRow('09:32'))).toBe(false)
+
+      rename.open()
+      disk.before = undefined
+      expect(await inFlight).toBe(true)
+      // 排在后面、关闭以后才轮到的写不再做。
+      expect(await queued).toBe(false)
+      await closing
+      await expect.poll(() => b.writeLock.held()).toBe(true)
+      expect(await other.put(THU, goodRow('09:32'))).toBe(true)
+      expect(await clocks(other)).toEqual(['09:30', '09:31', '09:32'])
+      expect(JSON.parse(await readFile(file, 'utf8')).rows).toHaveLength(3)
+      await b.close()
+
+      const again = createServiceHistoryCache(folder, undefined, options)
+      await again.warehouse
+      const reopened = createIntradayStore({ dataDir: folder, writer: again.writeLock })
+      expect(await reopened.put(THU, { ...goodRow('09:31'), availableAt: at(`${THU}T09:31:50`) })).toBe(false)
+      expect(await clocks(reopened)).toEqual(['09:30', '09:31', '09:32'])
+      await again.close()
+    } finally {
+      rename.open()
+      disk.before = undefined
+      await a.close()
+      await b.close()
+    }
+  })
+
+  it('持锁进程异常退出（锁文件留着）：等着的那个接过去，原来的行在上面接着存，写一半的临时文件不影响', async () => {
+    const file = await dir()
+    const lockFile = join(folder!, 'warehouse', '.lock')
+    const options = { backfill: false, takeOverMs: 10 }
+    const holder = createServiceHistoryCache(folder, undefined, options)
+    await holder.warehouse
+    const waiting = createServiceHistoryCache(folder, undefined, options)
+    await waiting.warehouse
+    try {
+      await createIntradayStore({ dataDir: folder, writer: holder.writeLock }).put(THU, goodRow('09:30'))
+      await writeFile(`${file}.999.dead.tmp`, '{"rows": [')
+      expect(waiting.writeLock.held()).toBe(false)
+      // 持锁的进程没放锁就没了：锁文件里是一个已经退出的进程号。
+      const dead = spawnSync(process.execPath, ['-e', '']).pid
+      await writeFile(lockFile, JSON.stringify({ pid: dead, host: hostname(), startedAt: 0 }))
+      await expect.poll(() => waiting.writeLock.held()).toBe(true)
+      const store = createIntradayStore({ dataDir: folder, writer: waiting.writeLock })
+      expect(await store.put(THU, goodRow('09:31'))).toBe(true)
+      expect((await store.get(THU)).map((entry) => entry.row.clock)).toEqual(['09:30', '09:31'])
+    } finally {
+      await waiting.close()
+      await holder.close()
+    }
+  })
+
+  it('仓库打不开（拿不到锁）：不算有写权限，分钟存档不写', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+    await writeFile(join(folder, 'warehouse'), '占着目录名的文件')
+    const history = createServiceHistoryCache(folder, undefined, { backfill: false })
+    try {
+      expect(await history.warehouse).toBeNull()
+      expect(history.writeLock.held()).toBe(false)
+      const store = createIntradayStore({ dataDir: folder, writer: history.writeLock })
+      expect(await store.put(THU, goodRow('09:30'))).toBe(false)
+      expect(await store.get(THU)).toEqual([])
+    } finally {
+      await history.close()
+    }
+  })
+
   it('写权限中途拿到、又失去：按每分钟当时的判断采样，没存的分钟不补', async () => {
     folder = await mkdtemp(join(tmpdir(), 'intraday-'))
     const time = manualClock(at(`${THU}T09:30:05`))
@@ -584,7 +687,7 @@ describe('存档读不出来（#2374 审查）', () => {
     const store = createIntradayStore({
       dataDir: folder,
       now: time.clock.now,
-      writer: () => allowed,
+      writer: lockOf(() => allowed),
     })
     const source = withIntradaySeries(upstream.adapter, { store, live: time.clock }).open(time.clock)
     for (const [clock, writes] of [
@@ -704,7 +807,7 @@ describe('存档读不出来（#2374 审查）', () => {
       const instances = [0, 1].map((index) => {
         const store = createIntradayStore({
           dataDir: folder,
-          writer: () => writerIndex === index,
+          writer: lockOf(() => writerIndex === index),
         })
         return { store, series: withIntradaySeries(fakeUpstream(live).adapter, { store, live }) }
       })
