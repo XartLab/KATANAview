@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 性质测试（#2457 审查）：包的任何公开函数都不返回 Infinity 或 NaN。算不出来是 null 或带原因的失败，无界写 'unbounded'。
 import { describe, expect, it } from 'vite-plus/test'
 import * as options from './index.ts'
