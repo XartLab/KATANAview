@@ -15,7 +15,15 @@ export type BatchEntry =
   /** scripts：导入脚本库时带来的每份脚本的指纹。撤回只收回没动过的，导入后新建、改过的不删。 */
   | { category: CategoryId; op: 'created'; ref: string; label: string; scripts?: string[] }
   /** 换掉了本机原来那一条：previous 是原来的内容，撤回时换回去；ref 是现在那一条的标识（有的类换完标识会变）。 */
-  | { category: CategoryId; op: 'replaced'; ref: string; label: string; previous: unknown; scripts?: string[] }
+  | {
+      category: CategoryId
+      op: 'replaced'
+      ref: string
+      label: string
+      previous: unknown
+      scripts?: string[]
+      same?: number
+    }
   /** 台账：ref 是台账的批次（import.commit 写的，没有成交时是 null）；account 是这一批新建的账户（追加到已有账户时是 null）。 */
   | { category: 'ledger'; op: 'ledger'; ref: string | null; label: string; account: string | null }
   /** 密钥：ref 是本机服务那边的批次（旧值存在保险箱里），撤回交给服务；label 写了几个名字。 */
@@ -77,6 +85,7 @@ function decodeEntry(value: unknown): BatchEntry | null {
       ref: value.ref,
       label: value.label,
       previous: value.previous,
+      ...(typeof value.same === 'number' ? { same: value.same } : {}),
       ...scripts,
     }
   if (value.op === 'ledger' && value.category === 'ledger')

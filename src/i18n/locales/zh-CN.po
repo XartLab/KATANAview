@@ -24987,6 +24987,10 @@ msgstr "监控"
 msgid "监控规则"
 msgstr "监控规则"
 
+#: src/workspace/backup/backup-sources.ts
+msgid "监控规则读不到，没动"
+msgstr "监控规则读不到，没动"
+
 #: src/analysis/tools.ts
 msgid "监控通知"
 msgstr "监控通知"

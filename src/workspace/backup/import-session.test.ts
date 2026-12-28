@@ -831,7 +831,7 @@ describe('撤回 = 恢复本批导入前的原稿、删掉本批新建的', () =
     }
     record(target, [
       { category: 'workspaces', op: 'created', ref: workspaces(target)[0]!.id, label: '删不掉的' },
-      { category: 'monitorRules', op: 'replaced', ref: 'imported', label: '规则', previous: input },
+      { category: 'monitorRules', op: 'replaced', ref: 'imported', label: '规则', previous: input, same: 1 },
     ])
     expect((await revertBatch(target, 'imp-1', 10))?.revertedAt).toBeNull()
     expect((await revertBatch(target, 'imp-1', 11))?.revertedAt).toBeNull()
@@ -849,5 +849,90 @@ describe('撤回 = 恢复本批导入前的原稿、删掉本批新建的', () =
     expect(await revertBatch(target, 'imp-a', 11)).toBeNull()
     expect(dismissBatch(target, 'imp-b', 12)?.revertedAt).toBe(12)
     expect((await revertBatch(target, 'imp-a', 13))?.revertedAt).toBe(13)
+  })
+})
+
+describe('撤回换掉的监控规则：按导入前同内容的条数补', () => {
+  const origin = { name: '原规则', metric: 'cpu', threshold: 1 }
+  type Rule = typeof origin & { id: string }
+  function monitor(target: Machine, ids: string[]) {
+    const state = { rules: ids.map((id): Rule => ({ ...origin, id })), readable: true, addFails: false }
+    let n = 0
+    target.services.monitor = {
+      viewOrAbsent: () =>
+        Promise.resolve(state.readable ? ({ alerts: { rules: structuredClone(state.rules) } } as never) : null),
+      addRule: (rule) => {
+        if (state.addFails) return Promise.resolve({ ok: false as const, error: 'offline' })
+        const id = `r${++n}`
+        state.rules.push({ ...(rule as unknown as typeof origin), id })
+        return Promise.resolve({ ok: true as const, value: { id } as never })
+      },
+      removeRule: (id) => {
+        state.rules = state.rules.filter((rule) => rule.id !== id)
+        return Promise.resolve({ ok: true as const, value: true as never })
+      },
+    }
+    return state
+  }
+  const names = (rules: Rule[]) => rules.map((rule) => rule.name).sort()
+  async function replaceOne(target: Machine) {
+    const row = {
+      id: 'monitorRules:1',
+      category: 'monitorRules',
+      label: '导入的',
+      detail: '',
+      key: 'k',
+      state: { status: 'new' },
+      payload: { ...origin, name: '导入的' },
+    } as const
+    const applied = await applyStep(target, { op: 'replace', ref: 'a', row }, 'backup.zip')
+    if (!applied.ok) throw new Error(applied.message)
+    saveBatches(target.storage, [
+      {
+        id: 'imp-1',
+        seq: 1,
+        at: 1,
+        file: 'backup.zip',
+        kind: 'backup',
+        entries: [applied.entry],
+        failed: [],
+        revertedAt: null,
+        revertFailed: [],
+      },
+    ])
+  }
+
+  it('另一条一字不差的规则不冒充原稿', async () => {
+    const target = await machine()
+    const state = monitor(target, ['a', 'b'])
+    await replaceOne(target)
+    // 导入的那条已经被删掉：剩下那条一字不差的是另一条，原稿还得补回来。
+    state.rules = state.rules.filter((rule) => rule.name !== '导入的')
+    expect((await revertBatch(target, 'imp-1', 2))?.revertFailed).toEqual([])
+    expect(names(state.rules)).toEqual(['原规则', '原规则'])
+  })
+
+  it('读不到监控列表：算失败，什么都不删不加', async () => {
+    const target = await machine()
+    const state = monitor(target, ['a'])
+    await replaceOne(target)
+    const before = structuredClone(state.rules)
+    state.readable = false
+    expect((await revertBatch(target, 'imp-1', 2))?.revertedAt).toBeNull()
+    expect(state.rules).toEqual(before)
+    state.readable = true
+    expect((await revertBatch(target, 'imp-1', 3))?.revertedAt).toBe(3)
+    expect(names(state.rules)).toEqual(['原规则'])
+  })
+
+  it('加回失败后重试：补回一条', async () => {
+    const target = await machine()
+    const state = monitor(target, ['a', 'b'])
+    await replaceOne(target)
+    state.addFails = true
+    expect((await revertBatch(target, 'imp-1', 2))?.revertedAt).toBeNull()
+    state.addFails = false
+    expect((await revertBatch(target, 'imp-1', 3))?.revertedAt).toBe(3)
+    expect(names(state.rules)).toEqual(['原规则', '原规则'])
   })
 })

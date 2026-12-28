@@ -484,10 +484,14 @@ async function applyRule(services: BackupServices, step: ImportStep): Promise<Ap
   const source = step.row.payload as RuleInput
   const rule = step.op === 'create' && step.rename ? { ...source, name: step.rename } : source
   let previous: HealthRule | undefined
+  let same = 0
   if (step.op === 'replace') {
     const view = await services.monitor.viewOrAbsent()
     previous = view && view !== 'absent' ? view.alerts.rules.find((item) => item.id === step.ref) : undefined
     if (!previous) return failed(t`本机那条监控规则已经不在了`)
+    // 内容一字不差的规则可以有好几条：记下导入前有几条，撤回按这个数补。
+    const original = ruleContent(previous)
+    same = view && view !== 'absent' ? view.alerts.rules.filter((item) => ruleContent(item) === original).length : 0
     const removed = await services.monitor.removeRule(previous.id)
     if (!removed.ok) return failed(removed.error)
   }
@@ -502,8 +506,11 @@ async function applyRule(services: BackupServices, step: ImportStep): Promise<Ap
   }
   if (!previous) return { ok: true, entry: { category: 'monitorRules', op: 'created', ref: id, label: rule.name } }
   const { id: _old, ...back } = previous
-  return { ok: true, entry: { category: 'monitorRules', op: 'replaced', ref: id, label: rule.name, previous: back } }
+  const entry = { category: 'monitorRules', op: 'replaced', ref: id, label: rule.name, previous: back, same } as const
+  return { ok: true, entry }
 }
+
+const ruleContent = ({ id: _, ...rule }: HealthRule) => stableJson(rule)
 
 const taskFailure = (result: { ok: false; status: number; field?: string }) =>
   result.status === 0 ? OFFLINE() : t`本机服务不收（${result.status}${result.field ? ` · ${result.field}` : ''}）`
@@ -732,13 +739,14 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'monitorRules': {
-      // 整批重试：导入的已经不在、原规则（连名字一字不差）已经加回去了，就不再加一条。
+      // 读不到现状就什么都不动，留给重试：盲删盲加会多出一条或少一条。
       const view = await services.monitor.viewOrAbsent()
-      if (view && view !== 'absent' && !view.alerts.rules.some((rule) => rule.id === entry.ref)) {
-        const original = stableJson(entry.previous)
-        if (view.alerts.rules.some(({ id: _, ...rule }) => stableJson(rule) === original)) return done
-      }
+      if (!view || view === 'absent') return notOk(t`监控规则读不到，没动`)
       await services.monitor.removeRule(entry.ref)
+      // 同内容的够导入前的条数了就不再加（整批重试）；早先的记录没记条数，直接加回。
+      const original = stableJson(entry.previous)
+      const have = view.alerts.rules.filter((rule) => rule.id !== entry.ref && ruleContent(rule) === original).length
+      if (entry.same !== undefined && have >= entry.same) return done
       const result = await services.monitor.addRule(entry.previous as RuleInput)
       return result.ok ? done : notOk(result.error)
     }
