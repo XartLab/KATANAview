@@ -11,7 +11,7 @@ import {
   type TripReview,
 } from '@katanaview/ledger'
 import { activateLocale } from '../../i18n/i18n'
-import { TRIPS_SORT, tripsColumnSpecs } from '../ledger-tables/journal-columns'
+import { TRIPS_SORT, tripsColumnSpecs, tripsColumnSpecsFor } from '../ledger-tables/journal-columns'
 import { tripsColumns } from './trips-columns'
 import { tripMistakeNames, tripRows, tripStatusText } from './trips-view'
 
@@ -185,16 +185,45 @@ describe('交易表的列', () => {
     expect(columns.map((c) => c.id)).toEqual(tripsColumnSpecs.map((s) => s.id))
     expect(columns.some((c) => c.id === TRIPS_SORT.split(':')[0])).toBe(true)
   })
+  it('列序先看钱：品种、方向、数量、净盈亏在前，进出场时间、价格接着，手续费、复盘与账户靠后', () => {
+    const ids = tripsColumnSpecs.map((s) => s.id)
+    expect(ids.slice(0, 9)).toEqual([
+      'trips-instrument',
+      'trips-direction',
+      'trips-qty',
+      'trips-net',
+      'trips-open',
+      'trips-close',
+      'trips-entry',
+      'trips-exit',
+      'trips-hold',
+    ])
+    expect(ids.indexOf('trips-gross')).toBeGreaterThan(ids.indexOf('trips-hold'))
+    expect(ids.indexOf('trips-fees')).toBeGreaterThan(ids.indexOf('trips-gross'))
+    expect(ids.at(-1)).toBe('trips-account')
+    // 前四列（品种、方向、数量、净盈亏）加起来不到 400px：宽 1120 的面板里净盈亏一定在第一屏
+    const width = tripsColumnSpecs.slice(0, 4).reduce((sum, spec) => sum + spec.width, 0)
+    expect(width).toBeLessThan(400)
+  })
+  it('只有一个账户时账户列默认不显示，两个以上才显示', () => {
+    const visible = (count: number) =>
+      tripsColumnSpecsFor(count).find((spec) => spec.id === 'trips-account')?.visible ?? true
+    expect(visible(0)).toBe(false)
+    expect(visible(1)).toBe(false)
+    expect(visible(2)).toBe(true)
+  })
   it('已平的一笔：方向、进出场、时长、净盈亏、手续费', () => {
     const row = rows().find((r) => r.accountId === 'a1' && r.status === 'closed')!
     expect(col('trips-account').text(row)).toBe('账户 a1')
     expect(col('trips-direction').text(row)).toBe('多')
+    // 加仓两次共 2 个：数量写这一笔最大的持仓量，不是第一张单的 1
+    expect(col('trips-qty').text(row)).toBe('2.000')
     expect(col('trips-entry').text(row)).toBe('105.00')
     expect(col('trips-exit').text(row)).toBe('120.00')
     expect(col('trips-hold').text(row)).toBe('2 小时')
     // 毛 (120−100)+(120−110)=30，手续费 0.5
     expect(col('trips-net').text(row)).toBe('+29.50')
-    expect(col('trips-fees').text(row)).toBe('0.5 USDT')
+    expect(col('trips-fees').text(row)).toBe('0.50 USDT')
     expect(col('trips-status').text(row)).toBe('已平')
   })
   it('进行中的一笔：出场写进行中、没有均价和时长，排序时排在最后', () => {
@@ -215,6 +244,7 @@ describe('英文界面', () => {
       const missing = rows().find((r) => r.missingOpen)!
       expect(tripStatusText(open)).toBe('Open')
       expect(tripStatusText(missing)).toBe('Closed (entry missing)')
+      expect(tripsColumnSpecs.find((spec) => spec.id === 'trips-qty')?.label).toBeDefined()
     } finally {
       await activateLocale('zh-CN')
     }

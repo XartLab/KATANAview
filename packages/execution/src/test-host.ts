@@ -79,6 +79,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     replay: { account: gateway.replayAccount()?.id ?? null, paused: gateway.pausedReplayAccounts().map((a) => a.id) },
     risk: gateway.risk.status(),
     unverified: [],
+    unsentStops: gateway.unsentStops(),
+    stalled: [],
     venues: gateway.venues().map((item) => ({ ...item, state: 'ready' as const })),
     storage: { state: 'ok' as const, reasons: [] },
     version: gateway.store.state.version,
@@ -182,9 +184,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       ok: true,
       setting: gateway.margin.setting(p.account as string, p.instrument as string),
     }),
-    'margin.account': (p) => ({ ok: true, account: gateway.margin.account(p.account as string) }),
-    'margin.estimate': (p) => {
-      const estimate = gateway.margin.estimate(p.request as never)
+    'margin.estimate': async (p) => {
+      const estimate = await gateway.margin.estimate(p.request as never, p.margin as never)
       return 'ok' in estimate ? estimate : { ok: true, estimate }
     },
   }
@@ -319,8 +320,13 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       for (const stop of stops.splice(0)) stop()
       session = current
       if (current !== null)
-        for (const instrument of instruments)
-          stops.push(options.replay.tape(current, instrument, poke), options.replay.bars(current, instrument, poke))
+        for (const instrument of instruments) {
+          const { time } = options.replay.current()!
+          stops.push(
+            options.replay.tape(current, instrument, poke, () => {}, time),
+            options.replay.bars(current, instrument, poke, () => {}, time),
+          )
+        }
     }
     attach()
     const stopPort = options.replay.subscribe(() => {
@@ -357,6 +363,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
           return watchTrading(call)
         case 'risk.watch':
           return watchRisk(call)
+        case 'margin.watch':
+          return gateway.margin.watch(p.account as string, (view) => call.data([{ account: p.account, view }]))
         case 'account.quote.watch':
           return watchQuotes(p.account as string, p.instruments as string[], call)
         default:

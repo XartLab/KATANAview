@@ -122,10 +122,12 @@ export class TradeTally {
    */
   private saved: { byTick: Map<number, Tally>; recent: Recent[]; last: LastTrade | null } | null = null
 
-  constructor(
-    readonly tick: number,
-    readonly retention = 0,
-  ) {}
+  readonly tick: number
+  readonly retention: number
+  constructor(tick: number, retention = 0) {
+    this.tick = tick
+    this.retention = retention
+  }
 
   /**
    * touch 是这批成交到达时盘口的买一卖一。数据源给了成交前的买一卖一（trade.before，撮合顺序里算好的）就用它，
@@ -312,7 +314,10 @@ export class DepthChanges {
   /** 每一侧每个价位上已经算成撤单、还等着同一时间窗里迟到的成交来改判的减少。 */
   private readonly lonePulls = pendingBook()
 
-  constructor(readonly tick: number) {}
+  readonly tick: number
+  constructor(tick: number) {
+    this.tick = tick
+  }
 
   /** 在这条更新用到本上之前调。 */
   record(book: OrderBook, update: DepthUpdate): void {

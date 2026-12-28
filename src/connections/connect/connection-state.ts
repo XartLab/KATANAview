@@ -10,7 +10,7 @@ import {
   isCustomConnection,
   isLocalPathConnection,
   isProcessConnection,
-  needsSecrets,
+  needsSecretsFor,
   type Connection,
 } from './connection'
 import type { CustomProbe } from '../sources/custom-source-state'
@@ -20,6 +20,7 @@ import type { LocalServiceState } from '../service/local-service'
 import type { ServiceLinkState } from '../service/service-link'
 import type { TdxLocalState } from '../sources/tdx-local'
 import { binanceHint } from '../service/exchange-errors'
+import { engineStageText } from '../service/engine-process'
 import { classifyFailure, type FailureCategory, type SourceFailure } from '../sources/source-health'
 
 // 连接的状态机（#1455 实现决定 2 与 5，#1457）。一个连接有三条通道，各算各的、互不牵连：行情、账户、能否下单。
@@ -42,7 +43,7 @@ export type ChannelStatus =
   | { kind: 'idle' }
   | { kind: 'manual' }
   | { kind: 'unconfigured'; reason: string; noCredentials?: true }
-  | { kind: 'verifying' }
+  | { kind: 'verifying'; step?: string }
   | { kind: 'connected'; stale: boolean }
   | { kind: 'reconnecting'; reason: string }
   | { kind: 'error'; category: FailureCategory; reason: string }
@@ -97,7 +98,7 @@ const channel = (status: ChannelStatus, detail = ''): Channel => {
     case 'unconfigured':
       return { status, led: 'off', text: t`未配置`, detail: status.reason }
     case 'verifying':
-      return { status, led: 'on', text: t`正在验证`, detail }
+      return { status, led: 'on', text: status.step ?? t`正在验证`, detail }
     case 'connected':
       return {
         status,
@@ -154,6 +155,9 @@ function missing(capability: Capability): ChannelStatus {
 function marketFailureReason(connection: Connection, failure: SourceFailure): string {
   if (connection.provider === 'binance' && failure.category === 'region' && /\b451\b/.test(failure.text))
     return binanceHint(451)?.text ?? failure.text
+  // OKX 公开行情不填任何东西就能连：连不上多半是网络（限制访问的网络要走代理），说原因，也说下一步。
+  if (connection.provider === 'okx' && (failure.category === 'network' || failure.category === 'other'))
+    return t`${failure.text}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。`
   return failure.text
 }
 
@@ -257,8 +261,10 @@ function describeProcess(connection: Connection, context: ConnectionContext): Co
         return { kind: 'error', category: classifyFailure(reason).category, reason }
       case 'stopped':
         return { kind: 'idle' }
-      default:
-        return { kind: 'verifying' }
+      default: {
+        const step = engineStageText(server.stage)
+        return { kind: 'verifying', ...(step === undefined ? {} : { step }) }
+      }
     }
   })()
   return { market: channel(main), account: channel(na), trading: channel(na) }
@@ -352,7 +358,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
   if (connection.provider === 'bit') return bitChannels(connection, context.server, channel(market))
 
   // 要密钥、但只读行情的（Alpaca，#1995）：没有账户和下单，不借用账户通道（它一次只接一个连接）的状态。
-  if (needsSecrets(connection.provider) && !hasAccount(connection.provider)) {
+  if (needsSecretsFor(connection) && !hasAccount(connection.provider)) {
     const none = t`这个连接只接行情，没有账户和下单。`
     return {
       market: channel(market),
@@ -362,7 +368,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
   }
 
   // 免 key 的连接没有账户和下单。
-  if (!needsSecrets(connection.provider)) {
+  if (!needsSecretsFor(connection)) {
     const none = t`公开行情，没有账户`
     return {
       market: channel(market),

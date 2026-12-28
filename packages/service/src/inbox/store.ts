@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 /** 出处：interactive 是有人看着的会话（能跳回去，sessionId 是那个会话），headless 是无人值守的运行（runId），manual 是手动放进来的。 */
 export type InboxOrigin = {
@@ -114,7 +115,7 @@ export function createInboxStore(options: InboxStoreOptions = {}): InboxStore {
   if (options.dir && entriesFile && readFile) {
     mkdirSync(options.dir, { recursive: true })
     const state: Record<string, number> = existsSync(readFile)
-      ? ((JSON.parse(readFileSync(readFile, 'utf-8')) as { read?: Record<string, number> }).read ?? {})
+      ? ((parseJsonUnknown(readFileSync(readFile, 'utf-8')) as { read?: Record<string, number> }).read ?? {})
       : {}
     if (existsSync(entriesFile)) {
       // 文件是追加的，按写入顺序读回来；坏行跳过（不让一行坏数据挡住整个收件箱）。
@@ -122,7 +123,7 @@ export function createInboxStore(options: InboxStoreOptions = {}): InboxStore {
       for (const line of lines) {
         if (!line.trim()) continue
         try {
-          const entry = JSON.parse(line) as Stored
+          const entry = parseJsonUnknown(line) as Stored
           if (typeof entry.id === 'string' && !byId.has(entry.id))
             insert({ ...entry, readAt: state[entry.id] ?? entry.readAt ?? null })
         } catch {

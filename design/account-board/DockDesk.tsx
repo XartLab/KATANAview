@@ -8,7 +8,7 @@ import { panelName } from '../../src/panels/registry'
 import { buttonClass } from '../../src/ui/Button'
 import { TradeDesk } from '../../src/shell/TradeDesk'
 import { WorkspaceCanvas } from '../../src/workspace/pane/WorkspaceCanvas'
-import { DockBook } from '../../src/shell/workspace/DockBook'
+import { DockBook } from '../../src/workspace/pane/DockBook'
 import { DockSync } from '../../src/shell/workspace/DockSync'
 import { applyDockLayout } from './dock-layout'
 import { saveDock } from './dock-memory'
@@ -105,7 +105,7 @@ export function DockDesk({ session }: { session: JourneySession }) {
               <WorkspaceCanvas
                 embedded
                 tradingDesk
-                hiddenPane={hidden}
+                hiddenPanes={hidden}
                 workspace={workspace}
                 controller={controller}
                 onOpenWorkspace={(id) => controller.activateWorkspace(id)}

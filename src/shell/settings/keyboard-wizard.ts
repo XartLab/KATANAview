@@ -79,6 +79,20 @@ export function wizardTarget(workspace: ConsoleWorkspace): PanelInstance | null 
   return all.find((widget) => widget.kind === 'chart') ?? all.find((widget) => SYMBOL_VIEWS.has(widget.kind)) ?? null
 }
 
+/**
+ * Alt+A（在现价添加提醒）在焦点不在图里时落到哪张图：焦点格子当前的面板是图表就是它，否则工作区里第一张有品种的图表。
+ * 没有（没有图，或图还没选品种）是 null。
+ */
+export function alertChartTarget(workspace: ConsoleWorkspace): PanelInstance | null {
+  const { panes, focusedPaneId } = workspace.layout
+  const focused = panes.find((pane) => pane.id === focusedPaneId)
+  const active = focused?.widgets[focused.activeWidgetIndex]
+  const charts = panes
+    .flatMap((pane) => pane.widgets)
+    .filter((widget) => widget.kind === 'chart' && widget.symbol !== null)
+  return active && active.kind === 'chart' && active.symbol !== null ? active : (charts[0] ?? null)
+}
+
 /** 键盘精灵在没有可换面板的工作区里选中了品种：开一张图表（加到当前窗格，照「打开面板」的做法）并放上这个品种。返回的是失败原因，成功是 null。 */
 export function placeWizardChart(
   controller: Pick<ConsoleController, 'showPanel' | 'panelAction'>,

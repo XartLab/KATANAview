@@ -1,9 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Ledger } from '@katanaview/ledger'
+import { buildTrips, type Ledger } from '@katanaview/ledger'
+import { fill as tripFill, PERP, usdt } from '@katanaview/ledger/testing'
 import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
-import { beforeAll, expect, it } from 'vite-plus/test'
-import { engineInstances, strategyScope } from './analysis'
-import { fillSelection, instanceKey, selectionFor } from './selection'
+import { beforeAll, expect, it, vi } from 'vite-plus/test'
+import { closedReturns } from './closed-returns'
+import {
+  applyPriorTrades,
+  costFillsOf,
+  engineInstances,
+  priorTradeQueries,
+  strategyReview,
+  strategyScope,
+} from './analysis'
+import { costReport } from './execution-cost'
+import { instanceActivity, inspectActivity, quantityText, averageText } from './activity'
+import {
+  fillKey,
+  fillSelection,
+  instanceKey,
+  instanceTrips,
+  orderKey,
+  orderSelection,
+  selectionFor,
+  tripForFill,
+} from './selection'
 import { activateLocale } from '../../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -75,7 +95,7 @@ function view(exec = 'sandbox'): EngineView {
     snapshot,
     link: 'connected',
     receivedAt: 25,
-    budgets: {},
+    records: {},
     url: '',
     orderRejects: [{ at: 23, instance: 'beta', clientOrderId: 'C2', reason: '交易锁', check: 'lock' }],
   }
@@ -90,12 +110,44 @@ it('实例相同品种、相同订单和成交编号，只看自己的快照与�
   expect(alpha.fills.map((row) => row.strategyId)).toEqual(['alpha'])
   expect(alpha.audit).toEqual([])
   expect(beta.audit).toMatchObject([{ label: '网关拒单', clientOrderId: 'C2' }])
-  const selected = strategyScope(beta, 'C1', null)
+  const selected = strategyScope(beta, beta.orders[0], null)
   expect(selected.audit.map((event) => event.label)).toEqual(['引擎订单', '引擎成交'])
   expect(selected.costs.get(beta.fills[0])?.bps).toBeNull()
   expect(strategyScope(beta, null, null).audit[0].label).toBe('网关拒单')
   expect(engineInstances({ ...source, link: 'connecting' }, null)).toEqual([])
   expect(strategyScope(null, null, null)).toMatchObject({ fills: [], orders: [], audit: [], fees: [] })
+})
+
+it('事件只取当前实例的订单末态、实际成交与网关拒单，回补去重，缺时间不打点', () => {
+  const [alpha, beta] = engineInstances(view(), null)
+  const first = alpha.fills[0]
+  alpha.fills.push({ ...first, fromLedger: true }, { ...first, clientOrderId: 'C3', tsEvent: null })
+  const activity = instanceActivity(alpha)
+  expect(activity).toMatchObject({ fillCount: 2, missing: 1 })
+  expect(activity.events.map(({ kind, at }) => [kind, at])).toEqual([
+    ['run', 21],
+    ['fill', 20],
+  ])
+  expect(activity.events[1].fill).toBe(first)
+  expect(instanceActivity(beta).events[0]).toMatchObject({
+    kind: 'alert',
+    at: 23,
+    ref: 'C2',
+    detail: expect.stringContaining('交易锁'),
+  })
+  expect(instanceActivity({ ...alpha, orders: [], fills: [] })).toMatchObject({ events: [], missing: 0, fillCount: 0 })
+})
+
+it('事件检查沿用查单和逐笔成交入口，网关拒单能从其他订单的筛选里返回审计', () => {
+  const [, beta] = engineInstances(view(), null)
+  const [reject, order, trade] = instanceActivity(beta).events
+  const target = { pickOrder: vi.fn(), pickFill: vi.fn(), order: beta.orders[0] }
+  expect(inspectActivity(order, target)).toBe('orders')
+  expect(target.pickOrder).toHaveBeenCalledWith(beta.orders[0])
+  expect(inspectActivity(trade, target)).toBe('trades')
+  expect(target.pickFill).toHaveBeenCalledWith(beta.fills[0])
+  expect(inspectActivity(reject, target)).toBe('journal')
+  expect(target.pickOrder).toHaveBeenLastCalledWith(null)
 })
 
 it('回补成交不重复收费，缺费、零费、返佣和多币种各自保留，聚焦只汇总所选订单', () => {
@@ -116,7 +168,7 @@ it('回补成交不重复收费，缺费、零费、返佣和多币种各自保�
     { amount: '0.09', currency: 'USDT' },
     { amount: '0.1', currency: 'BTC' },
   ])
-  expect(strategyScope(alpha, 'C1', null).fees).toMatchObject([{ amount: '0.09', currency: 'USDT' }])
+  expect(strategyScope(alpha, alpha.orders[0], null).fees).toMatchObject([{ amount: '0.09', currency: 'USDT' }])
 })
 
 // 只替换台账读口。订单追踪、到达价、滑点和费用全部经过正式实现。
@@ -149,6 +201,10 @@ function ledger(instrument = 'BTCUSDT-PERP.OKX', ref = 'engine:OKX-001:demo'): L
         arrival: { time: 14, bid: '99', ask: '101', last: null, source: 'book' },
       },
     ],
+    trips: [],
+    instruments: [
+      { ref: instrument, kind: 'linear', base: 'BTC', quote: 'USDT', contractSize: '1', tickSize: '0.1', qtyStep: '0' },
+    ],
     trades: [
       {
         ...identity,
@@ -164,7 +220,10 @@ function ledger(instrument = 'BTCUSDT-PERP.OKX', ref = 'engine:OKX-001:demo'): L
       },
     ],
   }
-  return { queryAll: ({ kind }: { kind: string }) => tables[kind] ?? [], query: () => [] } as unknown as Ledger
+  return {
+    queryAll: ({ kind }: { kind: string }) => tables[kind] ?? [],
+    query: ({ kind }: { kind: string }) => (kind === 'instruments' ? tables.instruments : []),
+  } as unknown as Ledger
 }
 
 it('核对环境、账户、实例、品种、订单及成交号，追踪以真实到达中价计算成本', () => {
@@ -174,10 +233,10 @@ it('核对环境、账户、实例、品种、订单及成交号，追踪以真�
   expect(alpha.fills[0].ledgerId).toBe('T1')
   expect(beta.orders[0].ledgerId).toBeUndefined()
   expect(beta.fills[0].ledgerId).toBeUndefined()
-  const selected = strategyScope(alpha, 'C1', data)
+  const selected = strategyScope(alpha, alpha.orders[0], data)
   expect(selected.costs.get(alpha.fills[0])).toMatchObject({ bps: '+100.0', tone: 'down' })
   expect(selected.fees).toMatchObject([{ amount: '0.1' }])
-  expect(selected.audit).toContainEqual(expect.objectContaining({ label: '网关', trace: { orderId: 'O1' } }))
+  expect(selected.audit).toContainEqual(expect.objectContaining({ label: '下单前检查', trace: { orderId: 'O1' } }))
   expect(engineInstances(view('gateway'), data)[0].orders[0].ledgerId).toBeUndefined()
   expect(engineInstances(view(), ledger('ETHUSDT-PERP.OKX'))[0].orders[0].ledgerId).toBeUndefined()
   expect(engineInstances(view(), ledger(undefined, 'engine:OTHER:demo'))[0].orders[0].ledgerId).toBeUndefined()
@@ -186,7 +245,7 @@ it('核对环境、账户、实例、品种、订单及成交号，追踪以真�
   expect(engineInstances(changed, data)[0].fills[0].ledgerId).toBeUndefined()
 })
 
-function table(data: Ledger, kind: 'orders' | 'accounts' | 'trades' | 'intents') {
+function table(data: Ledger, kind: 'orders' | 'accounts' | 'trades' | 'intents' | 'trips' | 'instruments') {
   return data.queryAll({ kind }) as unknown as Record<string, unknown>[]
 }
 
@@ -201,9 +260,16 @@ it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的�
   const [alpha] = engineInstances(source, null)
   expect(alpha.orders[0]).toMatchObject({ quantity: '0.1', filledQty: '0.1' })
   expect(alpha.fills[0].lastQty).toBe('0.1')
+  expect(averageText(alpha, alpha.fills[0].instrumentId, '48375.10096618357487922705314')).toBe('48,375.101')
+  expect(averageText(alpha, alpha.fills[0].instrumentId, '48215.7')).toBe('48,215.70')
+  expect(averageText(alpha, alpha.fills[0].instrumentId, null)).toBe('—')
   expect(alpha.positions[0].quantity).toBe('0.1')
+  expect(quantityText(alpha, alpha.positions[0].instrumentId, alpha.positions[0].quantity)).toBe('0.1 BTC')
+  expect(instanceActivity(alpha).events.find((item) => item.fill)?.detail).toContain('0.1 BTC')
   const [raw] = engineInstances(view(), null)
   expect(raw).toMatchObject({ rawQuantitySymbols: ['BTCUSDT-PERP.OKX'] })
+  expect(quantityText(raw, 'BTCUSDT-PERP.OKX', '1')).toBe('1 原量')
+  expect(quantityText(raw, 'BTCUSDT-PERP.OKX', '0.1', true)).toBe('0.1')
   expect(raw.fills[0].lastQty).toBe('1')
   const snapshot = source.snapshot!
   snapshot.instruments.push({ ...snapshot.instruments[0], instrumentId: 'ES.CME' })
@@ -231,7 +297,7 @@ it('截断快照从同账户同实例同委托回补，不重复换算或收费�
     { tradeId: 'F1', ledgerId: 'T1', lastQty: '0.1' },
     { tradeId: 'F0', ledgerId: 'T0', lastQty: '0.1', fromLedger: true },
   ])
-  const scope = strategyScope(alpha, 'C1', data)
+  const scope = strategyScope(alpha, alpha.orders[0], data)
   expect(scope.fees).toMatchObject([{ amount: '0.2', currency: 'USDT' }])
   expect(scope.audit.filter((row) => row.label === '成交')).toHaveLength(2)
   expect(beta.fills).toHaveLength(1)
@@ -259,7 +325,7 @@ it('直连网关以实际账户、实例、委托号和台账成交号为准，�
   expect(alpha.orders[0]).toMatchObject({ ledgerId: 'O1', quantity: '1', filledQty: '1' })
   expect(alpha.fills[0]).toMatchObject({ ledgerId: 'T1', lastQty: '1' })
   expect(alpha.positions[0].quantity).toBe('1')
-  expect(strategyScope(alpha, 'C1', data).costs.get(alpha.fills[0])?.bps).toBe('+100.0')
+  expect(strategyScope(alpha, alpha.orders[0], data).costs.get(alpha.fills[0])?.bps).toBe('+100.0')
   snapshot.instances[0].account = 'A'
   expect(read().orders[0].ledgerId).toBe('O1')
   snapshot.fills[0].tradeId = 'F1'
@@ -291,7 +357,7 @@ it('同名模拟直连和镜像按账户闸门区分，直连无到达价不补�
   const direct = engineInstances(source, data)[0]
   expect(direct.orders[0]).toMatchObject({ ledgerId: 'O1', quantity: '1' })
   expect(direct.fills[0].ledgerId).toBe('T1')
-  const cost = () => strategyScope(direct, 'C1', data).costs.get(direct.fills[0])
+  const cost = () => strategyScope(direct, direct.orders[0], data).costs.get(direct.fills[0])
   expect(cost()).toMatchObject({ bps: null, fees: [{ amount: '0.1' }] })
   expect(cost()?.rawBps).toBeUndefined()
   intent.arrival = { time: 14, bid: null, ask: null, last: '100', mark: null, dataTime: 14, source: 'last' }
@@ -308,7 +374,7 @@ it('实例切换后不跟随快照顺序，同号换执行端、账户或版本�
   const chosen = fillSelection(instanceKey(beta), beta.fills[0])
   const picked = selectionFor([beta, alpha], chosen)
   expect(picked.selected?.id).toBe('beta')
-  expect(picked.orderId).toBe('C1')
+  expect(picked.order).toEqual({ instrumentId: 'BTCUSDT-PERP.OKX', clientOrderId: 'C1' })
   expect(picked.symbol).toBe('BTCUSDT-PERP.OKX')
   expect(selectionFor([alpha], chosen).selected).toBeNull()
   expect(selectionFor(engineInstances(view('gateway'), null), chosen).selected).toBeNull()
@@ -316,4 +382,261 @@ it('实例切换后不跟随快照顺序，同号换执行端、账户或版本�
   expect(selectionFor([{ ...beta, account: 'other' }], chosen).selected).toBeNull()
   source.snapshot!.instances[1].catalogVersion = '2'
   expect(selectionFor(engineInstances(source, null), chosen).selected).toBeNull()
+})
+
+it('筛开仓订单仍能看完整一笔，不能捎带同账户的别的策略、缺口或别的品种', () => {
+  const data = ledger()
+  const [alpha, beta] = engineInstances(view(), data)
+  const buy = alpha.fills[0]
+  const symbol = buy.instrumentId
+  const sell = { ...buy, clientOrderId: 'C2', orderSide: 'SELL', tradeId: 'F2', ledgerId: 'T2' }
+  alpha.fills.push(
+    sell,
+    { ...sell, strategyId: 'beta', ledgerId: 'T3' },
+    { ...sell, instrumentId: 'ETH', ledgerId: 'T4' },
+  )
+  const trip = { accountId: 'A', instrument: symbol, id: 'round', fillIds: ['T1', 'T2'], flags: [] }
+  table(data, 'trips').push(
+    trip,
+    { ...trip, accountId: 'B' },
+    { ...trip, instrument: 'ETH' },
+    { ...trip, flags: ['fromOpening'] },
+    { ...trip, flags: ['missingOpen'] },
+    { ...trip, fillIds: ['T1', 'T3'] },
+    { ...trip, fillIds: ['T1', 'T4'] },
+    { ...trip, fillIds: ['T1', 'missing'] },
+  )
+  for (const order of [buy, sell, null]) {
+    const visible = instanceTrips(data, alpha, symbol, order)
+    expect(visible).toEqual([trip])
+    expect(tripForFill(visible, buy)).toBe('round')
+    expect(tripForFill(visible, { ...buy, tsEvent: null })).toBeUndefined()
+    expect(tripForFill(visible, { ...buy, ledgerId: undefined })).toBeUndefined()
+  }
+  expect(instanceTrips(data, alpha, symbol, { instrumentId: symbol, clientOrderId: 'C3' })).toEqual([])
+  expect(instanceTrips(data, beta, symbol, null)).toEqual([])
+  expect(instanceTrips(null, alpha, symbol, null)).toEqual([])
+  expect(instanceTrips(data, null, symbol, null)).toEqual([])
+  expect(instanceTrips(data, { ...alpha, ledgerAccountId: undefined }, symbol, null)).toEqual([])
+  table(data, 'trips').push({ ...trip, id: 'reverse', fillIds: ['T2'], flags: ['reversedIn'] })
+  expect(tripForFill(instanceTrips(data, alpha, symbol, sell), sell)).toBeUndefined()
+})
+
+it('外部引擎同一实例同号跨合约，选第二行只保留其委托、成交、费用和有归属的审计', () => {
+  const source = view()
+  const snap = source.snapshot!
+  const other = 'ETH-USDT-SWAP.OKX'
+  snap.orders.unshift({ ...snap.orders[0], instrumentId: other, tsLast: 22 })
+  snap.fills.unshift({ ...snap.fills[0], instrumentId: other, commission: '9' })
+  snap.fillsTotal = snap.fills.length
+  snap.positions.push({ ...snap.positions[0], instrumentId: other })
+  source.orderRejects = [{ ...source.orderRejects![0], instance: 'alpha', clientOrderId: 'C1' }]
+  const [row] = engineInstances(source, null)
+  expect(new Set(row.orders.map(orderKey)).size).toBe(2)
+  expect(new Set(row.fills.map(fillKey)).size).toBe(2)
+  const pick = fillSelection(instanceKey(row), row.fills[1])
+  const picked = selectionFor([row], pick)
+  const { scope, focus } = strategyReview(picked, null)
+  expect(picked.symbol).toBe('BTCUSDT-PERP.OKX')
+  const click = orderSelection(instanceKey(row), row.orders[1])
+  const onClick = strategyReview(selectionFor([row], click), null)
+  expect(onClick.scope).toEqual(scope)
+  expect(onClick.focus?.selected.orders).toEqual([row.orders[1]])
+  expect(onClick.focus?.selected.fills).toEqual([row.fills[1]])
+  expect(onClick.focus?.selected.positions).toEqual(row.positions)
+  expect(strategyReview(selectionFor([{ ...row, account: 'other' }], click), null).focus).toBeNull()
+  expect(scope.orders.map((o) => o.instrumentId)).toEqual(['BTCUSDT-PERP.OKX'])
+  expect(scope.fills.map((f) => f.instrumentId)).toEqual(['BTCUSDT-PERP.OKX'])
+  expect(scope.fees.map((f) => f.amount)).toEqual(['0.1'])
+  expect(scope.audit.map((a) => a.label)).toEqual(['引擎订单', '引擎成交'])
+  const cleared = strategyReview(selectionFor([row], { key: instanceKey(row), symbol: picked.symbol! }), null)
+  expect(cleared.scope.orders).toEqual(row.orders)
+  expect(cleared.scope.fills).toEqual(row.fills)
+  expect(new Set(cleared.scope.audit.map((a) => a.id)).size).toBe(5)
+  expect(instanceActivity(row).events).toHaveLength(5)
+  const [refresh] = engineInstances(source, null)
+  refresh.orders.reverse()
+  refresh.fills.reverse()
+  const renewed = strategyReview(selectionFor([refresh], click), null)
+  expect(renewed.focus).toEqual(onClick.focus)
+  expect(renewed.scope.audit).toEqual(scope.audit)
+  expect(selectionFor([refresh], pick).fill).toBe(refresh.fills[0])
+  refresh.orders.shift()
+  expect(strategyScope(refresh, selectionFor([refresh], pick).order, null).fills).toEqual([refresh.fills[0]])
+  refresh.fills.shift()
+  refresh.symbols = [refresh.orders[0].instrumentId]
+  refresh.positions = []
+  const stale = selectionFor([refresh], pick)
+  expect(stale.symbol).toBeNull()
+  expect(stale.fill).toBeUndefined()
+  expect(strategyScope(refresh, stale.order, null)).toMatchObject({ orders: [], fills: [], audit: [], fees: [] })
+  const next = selectionFor([refresh], orderSelection(instanceKey(row), refresh.orders[0]))
+  expect(strategyScope(refresh, next.order, null).fees).toMatchObject([{ amount: '9' }])
+  const switched = strategyReview(selectionFor([refresh], fillSelection(instanceKey(row), refresh.fills[0])), null)
+  expect(switched.focus?.reviewKey).not.toEqual(focus?.reviewKey)
+  expect(switched.focus?.selected.orders).toEqual(refresh.orders)
+  expect(switched.scope.audit.map((a) => a.instrumentId)).toEqual([refresh.symbols[0], refresh.symbols[0]])
+})
+
+it('镜像同号异合约能分别追踪，两张单各两笔成交，所选明细与整段开平费用分开', () => {
+  const source = view()
+  const snap = source.snapshot!
+  const data = ledger()
+  const instrument = 'BTCUSDT-PERP.OKX'
+  const other = 'ETHUSDT-PERP.OKX'
+  const orders = table(data, 'orders')
+  const trades = table(data, 'trades')
+  const intents = table(data, 'intents')
+  intents.push({ ...intents[0], id: 'I2' }, { ...intents[0], id: 'I3', instrument: other })
+  orders.push(
+    { ...orders[0], id: 'O2', intentId: 'I2', exchangeOrderId: 'C2' },
+    { ...orders[0], id: 'O3', intentId: 'I3', instrument: other },
+  )
+  const open = { ...snap.orders[0], quantity: '2', filledQty: '2' }
+  const close = { ...open, clientOrderId: 'C2', orderSide: 'SELL', tsLast: 25, avgPx: '102' }
+  snap.orders = [open, close, { ...snap.orders[0], instrumentId: 'ETH-USDT-SWAP.OKX' }]
+  snap.fills = [1, 2, 3, 4].map((i) => ({
+    ...fill('alpha', 'F' + i),
+    clientOrderId: i <= 2 ? 'C1' : 'C2',
+    orderSide: i <= 2 ? 'BUY' : 'SELL',
+    lastPx: i <= 2 ? '101' : '102',
+    tsEvent: 19 + i,
+  }))
+  const fills = snap.fills.map((row, i) => {
+    const side = i < 2 ? 'buy' : 'sell'
+    const id = 'T' + (i + 1)
+    if (i)
+      trades.push({
+        ...trades[0],
+        id,
+        side,
+        time: row.tsEvent,
+        price: row.lastPx,
+        orderId: i < 2 ? 'O1' : 'O2',
+        execId: row.tradeId,
+      })
+    return tripFill(id, side, row.lastQty, row.lastPx, row.tsEvent!, { fees: [usdt('0.1')] })
+  })
+  const [round] = buildTrips(fills, PERP, { accountId: 'A', instrument }, 'fifo', 'net')
+  table(data, 'trips').push(round)
+  trades.push({ ...trades[0], id: 'T5', instrument: other, orderId: 'O3', fees: [usdt('9')] })
+  snap.fills.push({ ...snap.fills[0], instrumentId: 'ETH-USDT-SWAP.OKX', commission: '9' })
+  snap.fillsTotal = snap.fills.length
+  const [row] = engineInstances(source, data)
+  expect(row.orders).toHaveLength(3)
+  for (const order of row.orders) {
+    const picked = selectionFor([row], orderSelection(instanceKey(row), order))
+    const { scope, trips, focus } = strategyReview(picked, data)
+    expect(scope.orders).toEqual([order])
+    const eth = order.instrumentId === other
+    const ledgerId = eth ? 'O3' : order.clientOrderId === 'C1' ? 'O1' : 'O2'
+    expect(order.ledgerId).toBe(ledgerId)
+    expect(scope.audit.length).toBeGreaterThan(0)
+    for (const event of scope.audit) expect(event.trace).toEqual({ orderId: ledgerId })
+    expect(scope.fills).toHaveLength(eth ? 1 : 2)
+    expect(scope.fees).toMatchObject([{ amount: eth ? '9' : '0.2' }])
+    expect(focus?.trips).toEqual(trips)
+    expect(trips).toEqual(eth ? [] : [round])
+    if (!eth) {
+      expect(tripForFill(trips, scope.fills[0])).toBe(round.id)
+      const [result] = closedReturns(trips)
+      expect(result.fees.toFixed()).toBe('0.4')
+      expect(result.net.toFixed()).toBe('1.6')
+    }
+  }
+})
+
+it('成本输入：到达价基准、取价时刻与报价年龄来自台账，缺规格不补默认乘数，不随订单筛选缩小', () => {
+  const data = ledger()
+  const [alpha] = engineInstances(view(), data)
+  const [row] = costFillsOf(alpha, data)
+  expect(row).toMatchObject({
+    order: orderKey(alpha.fills[0]),
+    side: 'buy',
+    qty: '1',
+    price: '101',
+    bench: { price: '100', basis: 'mid', time: 14, dataTime: null },
+    spec: { kind: 'linear', contractSize: '1', quote: 'USDT' },
+  })
+  expect(costReport([row]).sections[0].stats).toMatchObject({ bps: '100', fee: '0.1', cost: '1.1' })
+
+  table(data, 'intents')[0].arrival = {
+    time: 14,
+    bid: null,
+    ask: null,
+    last: '98',
+    mark: null,
+    dataTime: 9,
+    source: 'last',
+  }
+  expect(costFillsOf(alpha, data)[0].bench).toEqual({ price: '98', basis: 'last', time: 14, dataTime: 9 })
+  table(data, 'intents')[0].arrival = {
+    time: 14,
+    bid: null,
+    ask: null,
+    last: null,
+    mark: '97',
+    dataTime: null,
+    source: 'mark',
+  }
+  expect(costFillsOf(alpha, data)[0].bench).toMatchObject({ price: '97', basis: 'mark' })
+
+  table(data, 'instruments').length = 0
+  expect(costFillsOf(alpha, data)[0].spec).toBeNull()
+  expect(costReport(costFillsOf(alpha, data))).toMatchObject({ usable: 0, skipped: { no_spec: 1 } })
+
+  const beta = engineInstances(view(), data)[1]
+  expect(costFillsOf(beta, data)[0].bench).toBeNull()
+  expect(costFillsOf(null, data)).toEqual([])
+  expect(costFillsOf(alpha, null)[0]).toMatchObject({ bench: null, spec: null })
+})
+
+it('没有到达价的成交：按订单第一笔成交时刻去查，早于 5 秒或没存到的不用，绝不用成交之后的价', () => {
+  const fill = (key: string, order: string, time: number | null, instrument = 'BTCUSDT-PERP.OKX') => ({
+    key,
+    order,
+    instrument,
+    side: 'buy' as const,
+    time,
+    qty: '1',
+    price: '100',
+    fees: [],
+    bench: null,
+    spec: { kind: 'linear' as const, contractSize: '1', quote: 'USDT' },
+  })
+  const rows = [fill('a', 'O1', 9_000), fill('b', 'O1', 7_000), fill('c', 'O2', 20_000), fill('d', 'O3', null)]
+  const queries = priorTradeQueries(rows)
+  expect(queries).toEqual([
+    { instrument: 'BTCUSDT-PERP.OKX', at: 7_000 },
+    { instrument: 'BTCUSDT-PERP.OKX', at: 20_000 },
+  ])
+  const answers = new Map([
+    ['BTCUSDT-PERP.OKX\u00007000', { price: '99.9', time: 6_400 }],
+    ['BTCUSDT-PERP.OKX\u000020000', null],
+  ])
+  const done = applyPriorTrades(rows, answers)
+  expect(done[0].bench).toEqual({ price: '99.9', basis: 'before_fill', time: 7_000, dataTime: 6_400 })
+  expect(done[1].bench).toEqual(done[0].bench)
+  expect(done[2]).toMatchObject({ bench: null, benchMissing: 'not_stored' })
+  expect(done[3]).toMatchObject({ bench: null })
+  expect(done[3].benchMissing).toBeUndefined()
+  // 还没问到（不在答案里）的保持原样，不标「没存到」
+  expect(applyPriorTrades(rows, new Map())[2].benchMissing).toBeUndefined()
+  // 已经有到达价的不查
+  expect(priorTradeQueries([{ ...rows[0], bench: { price: '1', basis: 'mid', time: 1, dataTime: null } }])).toEqual([])
+})
+
+it('镜像的成交没链到台账也有规格：数量已按引擎乘数换成基础数量，计价币从品种名来；没有乘数的不猜', () => {
+  const [alpha] = engineInstances(withMultiplier(), null)
+  expect(costFillsOf(alpha, null)[0]).toMatchObject({
+    qty: '0.1',
+    spec: { kind: 'linear', contractSize: '1', quote: 'USDT' },
+  })
+  const [raw] = engineInstances(view(), null)
+  expect(costFillsOf(raw, null)[0].spec).toBeNull()
+  const source = withMultiplier()
+  source.snapshot!.instruments[0].instrumentId = 'BTC-USD-SWAP.OKX'
+  source.snapshot!.orders.forEach((order) => (order.instrumentId = 'BTC-USD-SWAP.OKX'))
+  source.snapshot!.fills.forEach((row) => (row.instrumentId = 'BTC-USD-SWAP.OKX'))
+  expect(costFillsOf(engineInstances(source, null)[0], null)[0].spec).toMatchObject({ kind: 'inverse', quote: 'USD' })
 })

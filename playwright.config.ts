@@ -20,6 +20,8 @@ const port = Number(process.env.E2E_PORT ?? 5330)
 
 // 本机服务的交接文件：开发服务器的插件、测试起的服务进程、测试三方用同一个路径（e2e/local-service-support.ts）。
 // 设在 process.env 上，测试的 worker 与 webServer 子进程都继承。
+// 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
+delete process.env.KATANA_ENGINE_URL
 process.env.KATANA_SERVICE_HANDOFF = HANDOFF_FILE
 // 测试车道的管理 token（#324）：只在这里生成一次（先到先得，测试的 worker 继承主进程的环境），服务与测试进程共用，不进仓库。
 process.env.KATANA_TEST_ADMIN_TOKEN ??= randomBytes(24).toString('hex')

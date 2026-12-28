@@ -371,8 +371,18 @@ describe('成交箭头', () => {
       ['buy', 100, '开多 2'],
       ['sell', 103, '平多 2'],
     ])
+    // 强平掉的写明，不写成自己平的
+    const forced = tradesOf(ledger).map((trade) =>
+      trade.side === 'sell'
+        ? { ...trade, pricing: { basis: 'liquidation' as const, raw: '103', slippageBps: '0' } }
+        : trade,
+    )
+    expect(planFillMarkers(forced, PERP, null, true, trips).map((marker) => marker.text)).toEqual([
+      '开多 2',
+      '强平多 2',
+    ])
     // 没有 Trip 时退回买、卖
-    expect(planFillMarkers(tradesOf(ledger), PERP).map((marker) => marker.text)).toEqual(['买 2', '卖 2'])
+    expect(planFillMarkers(tradesOf(ledger), PERP, null, true).map((marker) => marker.text)).toEqual(['买 2', '卖 2'])
     // 连线：已平的这一笔 100 → 103，赚了
     expect(planTradeLinks(trips, PERP)).toMatchObject([{ fromPrice: 100, toPrice: 103, profit: true }])
     expect(planFillMarkers(tradesOf(ledger), 'OTHER@t')).toEqual([])
@@ -455,7 +465,8 @@ describe('成交箭头', () => {
     expect(tradesOf(ledger).length).toBe(3)
     const markers = planFillMarkers(tradesOf(ledger), PERP)
     expect(markers).toHaveLength(1)
-    expect(markers[0]).toMatchObject({ side: 'buy', price: 101, text: '买 3', time: t(10) })
+    expect(markers[0]).toMatchObject({ side: 'buy', price: 101, count: 3, text: '', time: t(10) })
+    expect(markers[0].tooltip).toContain('3 @ 101')
   })
 
   it('成交标签关掉：只剩箭头，不给数量（TradingView 的 Execution labels）', async () => {
@@ -466,7 +477,8 @@ describe('成交箭头', () => {
     await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 9)])
     await settle()
-    const [marker] = planFillMarkers(tradesOf(ledger), PERP, null, false)
+    const [marker] = planFillMarkers(tradesOf(ledger), PERP)
+    expect(marker.tooltip).toContain('2 @ 100')
     expect(marker).toMatchObject({ side: 'buy', price: 100, text: '' })
   })
 
@@ -495,7 +507,7 @@ describe('成交箭头', () => {
     await settle()
     fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 2)])
     await settle()
-    const [marker] = planFillMarkers(tradesOf(ledger), PERP, 3)
+    const [marker] = planFillMarkers(tradesOf(ledger), PERP, 3, true)
     expect(marker.text).toBe('买 3.000')
     expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')
     expect(positionLine({ qty: '-2000', avgPrice: '100', pnl: null }, { qtyPlaces: 0 })!.title).toBe('空 2,000')

@@ -56,7 +56,7 @@ export function KeyNewsView({
   zone: sourceZone,
   now,
   reason,
-  partial,
+  missing = [],
   stale,
   onSymbol,
 }: {
@@ -76,8 +76,8 @@ export function KeyNewsView({
   now: number
   /** 一条都没取到时的原因。 */
   reason?: string | Problem | null
-  /** 一路没取到（另一路还在）：写在顶上，不挡着已有的。 */
-  partial?: 'news' | 'announcements' | null
+  /** 没取到的几家（别的还在）：写在顶上，不挡着已有的。 */
+  missing?: readonly string[]
   /** 定时重取失败、表还是上一次的。 */
   stale?: Stale | null
   onSymbol: (symbol: string) => void
@@ -170,7 +170,7 @@ export function KeyNewsView({
           {filtered ? t`${shown} / ${total} 条` : t`重点 ${keyTotal} · 共 ${total} 条`}
         </span>
         {stale && <StaleNote className="is-inline" at={stale.at} reason={renderProblem(stale.reason, i18n)} />}
-        {partial && <span className="kc-kn-partial">{partial === 'announcements' ? t`公告暂缺` : t`快讯暂缺`}</span>}
+        {missing.length > 0 && <span className="kc-kn-partial">{t`${missing.join(t`、`)}暂缺`}</span>}
         <Popover>
           <PopoverTrigger asChild>
             <Button size="icon" variant="ghost" className="kc-kn-info" aria-label={t`口径`}>
@@ -178,7 +178,7 @@ export function KeyNewsView({
             </Button>
           </PopoverTrigger>
           <PopoverContent align="end" className="kc-kn-rule">
-            {t`重点按规则判：来源标红、标题含监管或政策关键字（证监会、交易所、央行、国务院、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。首屏是最新的 6 条重点。`}
+            {t`重点按规则判：来源标了重点、标题含监管或政策关键字（证监会、央行、降准降息等）、涉及自选或持仓。同一事件的多条合成一条：标题去掉标点后相同，或字面相近且数字一致。几家都报时标题与正文按金十、财联社、东方财富的先后取。首屏是最新 6 条重点。`}
           </PopoverContent>
         </Popover>
       </div>

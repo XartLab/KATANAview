@@ -17,7 +17,8 @@ import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } 
 import type { CatalogEntry, PanelKind } from '../../panels/catalog'
 import { MenuEntries } from '../../panels/kit/toolbar/MenuEntries'
 import { PanelMenuContext } from '../../panels/kit/toolbar/panel-menu-context'
-import { symbolCode } from '../../panels/kit/symbol/symbol-identity'
+import { symbolCode, symbolTitle } from '../../panels/kit/symbol/symbol-identity'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import type { PanelContext, PanelInstance, Settings } from '../../panels/kit/types'
 import { panelMenuEntries } from '../../panels/panel-menu'
 import { boardName, isBoardPanel, parseBoard } from '../../analysis/board'
@@ -47,11 +48,14 @@ import type { CloseFocus } from '../close/use-close-confirm'
 /** 数据不按品种分的面板（账户级的表、自选）：联动组给它的品种只是「点一行在图上打开」用的，标签上不写。 */
 const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
 
+/** 标签上写 A 股简称要用的那两样（品种目录里的 venue、name）。 */
+type SymbolNames = Parameters<typeof symbolTitle>[1]
+
 /**
  * 标签上写品种的显示代码，不带 `.场所`（内部引用，不是给人看的）。图表的标签就是品种名（照 TradingView 的标签页），
  * 别的看品种的面板是「面板名 品种」（同一个格子里叠着几个面板时要认得出谁是谁）；账户级的表只写面板名。
  */
-export function widgetLabel(widget: PanelInstance): string {
+export function widgetLabel(widget: PanelInstance, instrument?: SymbolNames | null): string {
   if (widget.title) return widget.title
   // 分析面板放着一份内置工具时，名字就是工具的名字：同一格里叠着几个工具（如四个榜单）时认得出谁是谁，
   // 也不用为了这个给面板另起名字（起了名字，格子头上会多出一个跟工具下拉重复的标题，占掉一截宽度）。
@@ -67,15 +71,15 @@ export function widgetLabel(widget: PanelInstance): string {
   const name = panelName(widget.kind)
   if (!widget.symbol || ACCOUNT_TABLES.includes(widget.kind)) return name
   const code = symbolCode(widget.symbol)
-  return widget.kind === 'chart' ? code : `${name} ${code}`
+  return widget.kind === 'chart' ? symbolTitle(code, instrument) : `${name} ${code}`
 }
 
 /**
  * 头部标签上的字：只写面板名（改过名的写改的名），品种就在紧挨着的工具条上，不写第二遍（#2138）。
  * 图表的名字就是品种代码，照旧。拖动的影子、悬停提示用全名（widgetLabel）。
  */
-export function tabLabel(widget: PanelInstance): string {
-  if (widget.title || widget.kind === 'chart') return widgetLabel(widget)
+export function tabLabel(widget: PanelInstance, instrument?: SymbolNames | null): string {
+  if (widget.title || widget.kind === 'chart') return widgetLabel(widget, instrument)
   return panelName(widget.kind)
 }
 
@@ -179,6 +183,7 @@ export function PaneFrame({
   children?: ReactNode
 }) {
   const { t } = useLingui()
+  const directory = useDirectoryView()
   const widget = widgets[activeWidgetIndex] ?? null
   const title = widget ? widgetLabel(widget) : t`空白区域`
   const [renaming, setRenaming] = useState(false)
@@ -254,7 +259,7 @@ export function PaneFrame({
         const mark = active ? undefined : attention[item.id]
         const tone = markTone(mark)
         const news = mark && tone ? markText(mark) : null
-        const name = widgetLabel(item)
+        const name = widgetLabel(item, item.symbol ? directory.byRef.get(item.symbol) : null)
         const full = news ? t`${name}（${news}）` : name
         return (
           <div
@@ -296,7 +301,9 @@ export function PaneFrame({
                 transition={snappy}
               />
             )}
-            <span className="kc-widget-tab-label">{tabLabel(item)}</span>
+            <span className="kc-widget-tab-label">
+              {tabLabel(item, item.symbol ? directory.byRef.get(item.symbol) : null)}
+            </span>
             {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
             <span
               className="kc-widget-tab-close"

@@ -71,3 +71,40 @@ it('复盘、最近平仓和成交明细只读所选账户，账户清空后不�
   expect(unselected).not.toContain('最近平仓')
   expect(render({ id: '', name: '空账户' })).not.toContain('最近平仓')
 })
+
+it('平完以后单独卖掉零头：原来那步还是平仓，零头那步有方向和委托号', async () => {
+  let next = 0
+  const ledger = createLedger({
+    open: async () => createMemoryPort(),
+    now: () => T0 + 24 * 3600_000,
+    newId: () => 'record-' + ++next,
+  })
+  await ledger.ready
+  onTestFinished(() => ledger.close())
+  const spot = { ...BTC_PERP, ref: 'BTCUSDT.BINANCE', kind: 'spot', qtyStep: '0.00001' } as const
+  ledger.action({ type: 'instrument.upsert', spec: spot }, 'ui')
+  const { id } = ledger.action({ type: 'account.create', name: '现货', currency: 'USDT' }, 'ui') as { id: string }
+  const fee = { fees: [{ kind: 'commission', amount: '0.000001', currency: 'BTC' }] }
+  const row = (n: number, side: 'buy' | 'sell', qty: string, extra = {}) =>
+    trade(n, side, qty, '100', { instrument: spot.ref, orderId: `order${n}`, ...extra })
+  const trades = [
+    row(1, 'buy', '0.001', fee),
+    row(2, 'sell', '0.00099'),
+    row(3, 'buy', '0.001', fee),
+    row(4, 'sell', '0.00099'),
+    row(5, 'sell', '0.00001'),
+  ]
+  ledger.action({ type: 'trade.add', account: id, trades }, 'ui')
+  const last = (ledger.queryAll({ kind: 'trips', account: id }) as Trip[]).find((trip) => trip.steps.length === 3)!
+  function Page() {
+    const rows = useTradeRows(ledger, id)
+    return <TradeReview ledger={ledger} rows={rows} accountName="现货" trip={last.id} onReturn={() => {}} />
+  }
+  const html = renderToStaticMarkup(
+    <I18nProvider i18n={i18n}>
+      <Page />
+    </I18nProvider>,
+  )
+  for (const text of ['卖出平仓', '卖出零头', 'order4', 'order5']) expect(html).toContain(text)
+  expect(html).not.toContain('卖出减仓')
+})

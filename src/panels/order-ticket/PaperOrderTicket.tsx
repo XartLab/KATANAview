@@ -5,8 +5,16 @@ import { iconButtonClass } from '../../ui/IconButton'
 import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useContext, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { dec, formatMoneyAmount, formatPrice, type Account, type Dec } from '@katanaview/ledger'
+import { useContext, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import {
+  dec,
+  parseDec,
+  formatMoneyAmount,
+  formatPrice,
+  paperRatesFor,
+  type Account,
+  type Dec,
+} from '@katanaview/ledger'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
@@ -22,21 +30,21 @@ import { describeRequest } from '../kit/order/order-ticket-model'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 import type { TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readLiveOrders, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSummaries } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
 import { AuctionTicket } from './AuctionTicket'
 import { type Timing } from './auction-ticket'
-import { paperFreeCash } from '../ledger-tables/paper-cash'
 import { Segmented } from '../../ui/Segmented'
 import { useNow } from '../../ui/use-now'
 import { now as clockNow } from '../../connections/clock'
 import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
+import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
 import { paperTicketLabels } from './paper-ticket-labels'
-import { paperMarginAvailable } from './ticket-actions'
+import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
 
@@ -48,6 +56,8 @@ type Props = {
   instrument: string
   spec: { tickSize: string; qtyStep: string; minQty?: string; base: string; margin?: boolean }
   last: string | null
+  /** 没有现价的原因：等第一笔，或行情从什么时候断的。 */
+  noPrice: string | null
   book: TopOfBook | null
   blocked: string | null
   openMarket: 'crypto' | null
@@ -68,6 +78,7 @@ export function PaperOrderTicket({
   instrument,
   spec,
   last,
+  noPrice,
   book,
   blocked,
   openMarket,
@@ -81,20 +92,20 @@ export function PaperOrderTicket({
   const labels = paperTicketLabels()
   const { price: places } = useInstrumentPlaces()(instrument)
   const confirmAbove = useSelector(host.store, (s) => s.prefs.confirmAbove)
-  const version = useSelector(execution.store, (s) => s.version)
-  const quoteVersion = useSelector(execution.store, (s) => s.quoteVersion)
+  useSelector(execution.store, (s) => s.version)
+  useSelector(execution.store, (s) => s.quoteVersion)
   const summaries = useLedgerRead(readSummaries)
-  const margin = spec.margin && account.paper?.market === 'crypto'
+  const crypto = account.paper?.market === 'crypto'
+  const margin = spec.margin && crypto
   const { setting } = useMarginSetting(execution, account.id, instrument, !!margin && trading.connected && !blocked)
-  const trigger = useMemo(
-    () => ({ version, quoteVersion, summaries, setting }),
-    [version, quoteVersion, summaries, setting],
-  )
-  const snapshot = useMarginAccount(execution, margin && trading.connected && !blocked ? account.id : null, trigger)
-  const liveOrders = useLedgerRead(readLiveOrders)
-  const available = margin ? paperMarginAvailable(account, snapshot) : (summaries.get(account.id)?.balance ?? null)
+  const snapshot = useMarginAccount(execution, blocked ? null : account.id)
+  const balance = summaries.get(account.id)?.balance ?? null
+  const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
+  const spot = crypto && !margin ? paperSpotFunds(balance, snapshot?.spotAvailable ?? null, !!held) : null
+  const available = margin ? paperMarginAvailable(account, snapshot) : spot ? spot.available : balance
   // A 股模拟盘：成交时机（#3044）。即时是 KatanaUI 的票据；次日开盘、今日收盘是集合竞价单（AuctionTicket）
   const [timing, setTiming] = useState<Timing>('now')
+  const [feesOpen, setFeesOpen] = useState(false)
   // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
   const now = useNow(5_000, clockNow)
   const phase = ashare?.phase(now) ?? null
@@ -108,32 +119,38 @@ export function PaperOrderTicket({
           ? null
           : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
-  const freeCash = ashare
-    ? paperFreeCash(
-        available,
-        execution.positions(account.id),
-        liveOrders.filter((order) => order.accountId === account.id && order.side === 'buy' && !order.parentId),
-        (ref) => (ref === instrument ? last : null),
-      )
-    : null
-  const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
+  const freeCash = ashare ? parseDec(snapshot?.spotAvailable ?? '') : null
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
-  const fee = Number(account.paper?.commissionRate ?? 0)
-  const locked =
-    blocked ??
-    (!trading.connected
-      ? t`未连接本机服务，不能下单。`
-      : !last || !(Number(last) > 0)
-        ? t`等待最新价`
-        : available === null || (margin && !setting)
-          ? t`等待账户资金和保证金设置`
-          : null)
+  const kind = margin ? 'linear' : 'spot'
+  // 票据的两格（开、平）都按吃单费率算，不少算；挂单收多少写在下面的费率行
+  const taker = account.paper ? paperRatesFor(account.paper, kind, 'taker').commissionRate : '0'
+  const maker = account.paper ? paperRatesFor(account.paper, kind, 'maker').commissionRate : '0'
+  const fee = Number(taker)
+  // 票据里选的模式与杠杆在提交时才存进账户，预估要按选的算
+  const [picked, setPicked] = useState<{ mode?: 'cross' | 'isolated'; leverage?: number }>({})
   const fees = { open: fee, close: fee + Number(account.paper?.stampRate ?? 0) }
   const chart = usePaperChart(ctx, account.id, instrument, last, !!blocked, labels, {
     currency: account.currency,
     lotSize: Number(step),
     fees,
   })
+  // 行情断开着：「平仓」页的市价单照收（仓位表也收），网关留着、行情回来按第一笔成交。票据按快照里停住的那个价折数量、估名义价值
+  const stoppedPrice = snapshot?.positions.find((row) => row.ref === instrument)?.mark ?? null
+  const closeLater = !last && !!margin && !!held && chart.closing && stoppedPrice !== null
+  const price = last ?? (closeLater ? stoppedPrice : null)
+  const locked =
+    blocked ??
+    (!trading.connected
+      ? t`未连接本机服务，不能下单。`
+      : !price || !(Number(price) > 0)
+        ? (noPrice ?? t`等待最新价`)
+        : available === null || (margin && !setting)
+          ? t`等待账户资金和保证金设置`
+          : null)
+  const lockedNow = useRef(locked)
+  useLayoutEffect(() => {
+    lockedNow.current = locked
+  }, [locked])
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [pending, setPending] = useState<{ request: OrderRequest; lines: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -196,7 +213,9 @@ export function PaperOrderTicket({
     }
   }
   const send = async (request: OrderRequest) => {
-    if (!active.current || locked) return
+    if (!active.current) return
+    // 预检、确认框等着的时候行情断了：不凭旧价发出去
+    if (lockedNow.current) return fail(lockedNow.current)
     setBusy(true)
     try {
       const result = await execution.place(request)
@@ -256,7 +275,7 @@ export function PaperOrderTicket({
       }
     }
     const buy = request.side === 'buy'
-    const entry = dec(request.price ?? String((buy ? book?.ask : book?.bid) ?? last))
+    const entry = dec(request.price ?? String((buy ? book?.ask : book?.bid) ?? price))
     if (request.takeProfit && (buy ? entry.gte(request.takeProfit) : entry.lte(request.takeProfit)))
       return fail(buy ? t`止盈要高于入场价` : t`止盈要低于入场价`)
     if (request.stopLoss && (buy ? entry.lte(request.stopLoss) : entry.gte(request.stopLoss)))
@@ -305,7 +324,7 @@ export function PaperOrderTicket({
     : ''
   const triggers = execution.triggerTypesOf(account)
   return (
-    <div className="kc-ot kc-paper-ticket">
+    <div className="kc-ot kc-paper-ticket" data-fees-open={feesOpen || undefined}>
       <header className="kc-ot-top">
         <span className="kc-ot-symbol">{code}</span>
         {choices.length > 1 ? (
@@ -388,13 +407,18 @@ export function PaperOrderTicket({
           pricePlaces={places}
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}
-          locked={blocked ?? (trading.connected ? null : t`未连接本机服务，不能下单。`)}
+          locked={blocked ?? (trading.connected ? noPrice : t`未连接本机服务，不能下单。`)}
           onSubmit={(request, notional) => void submitAuction(request, notional)}
         />
       )}
       <div ref={chart.root} hidden={!!chart.edit || auctionTif !== null}>
         {trading.connected && trading.locked && (
           <p className="kc-ot-locked">{t`交易已锁定：开仓、加仓、反手会被拒，只能减仓；先在顶栏解锁。`}</p>
+        )}
+        {spot?.capped && (
+          <p className="kc-ot-fees" data-slot="ticket-spot-available">
+            {t`买入最多能花 ${formatMoneyAmount(spot.capped, account.currency)} ${account.currency}：其余被合约保证金、浮亏、现货和挂单占着`}
+          </p>
         )}
         {/* 本机模拟盘的规格和台账都以基础币 / 股记量，目录已折入合约乘数。 */}
         {margin && !setting && !blocked ? (
@@ -416,7 +440,6 @@ export function PaperOrderTicket({
             account={{
               available: Number(available ?? 0),
               fees,
-              ...(setting?.brackets[0] ? { maintenanceMarginRate: Number(setting.brackets[0].rate) } : {}),
               ...(held?.avgPrice
                 ? {
                     position: {
@@ -428,11 +451,14 @@ export function PaperOrderTicket({
                 : {}),
             }}
             market={{
-              last: Number(last),
-              ...(book?.bid ? { bid: book.bid } : {}),
-              ...(book?.ask ? { ask: book.ask } : {}),
+              last: Number(price),
+              // 断开以后盘口也是旧的，跟着停住的价走
+              ...(last && book?.bid ? { bid: book.bid } : {}),
+              ...(last && book?.ask ? { ask: book.ask } : {}),
             }}
             hedged={!!margin}
+            onLeverageChange={(leverage) => setPicked((old) => ({ ...old, leverage }))}
+            onMarginModeChange={(mode) => setPicked((old) => ({ ...old, mode }))}
             maxLeverage={setting?.maxLeverage}
             defaultLeverage={setting?.leverage}
             marginModes={
@@ -446,7 +472,19 @@ export function PaperOrderTicket({
             onPriceChange={chart.onPriceChange}
             stopCustody="local"
             triggerPriceTypes={triggers.length > 1 ? triggers : undefined}
-            labels={margin ? labels : { ...labels, submit: { buy: labels.buy, sell: labels.sell } }}
+            labels={
+              closeLater
+                ? {
+                    ...labels,
+                    submitClose: {
+                      buy: t`${labels.submitClose.buy} · 恢复后成交`,
+                      sell: t`${labels.submitClose.sell} · 恢复后成交`,
+                    },
+                  }
+                : margin
+                  ? labels
+                  : { ...labels, submit: { buy: labels.buy, sell: labels.sell } }
+            }
             locale={i18n.locale}
             locked={!!locked || !!chart.conflict}
             lockedReason={locked ?? chart.conflict ?? undefined}
@@ -454,6 +492,40 @@ export function PaperOrderTicket({
             onSubmit={(draft) => void submit(draft)}
           />
         )}
+        {closeLater && !locked && (
+          <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">
+            {t`行情断开着：平仓单现在就收，恢复后按第一笔行情成交；上面的金额按停住的价估。`}
+          </p>
+        )}
+        {margin && setting && !blocked && (
+          <LiquidationAfter
+            execution={execution}
+            account={account.id}
+            instrument={instrument}
+            setting={{ ...setting, ...picked }}
+            fields={chart.fields}
+            price={chart.price}
+            last={last}
+            book={{ bid: book?.bid ?? null, ask: book?.ask ?? null }}
+            sizing={{
+              fees,
+              spec: { contractValue: 1, lotSize: Number(step), minSize: Number(spec.minQty ?? step) },
+              available: Number(available ?? 0),
+            }}
+            labels={labels}
+            places={places}
+          />
+        )}
+        {account.paper?.market === 'crypto' && <FeeTiers maker={maker} taker={taker} perp={!!margin} />}
+        <Button
+          className="kc-ot-fees-toggle"
+          size="sm"
+          variant="ghost"
+          aria-expanded={feesOpen}
+          onClick={() => setFeesOpen(!feesOpen)}
+        >
+          {t`费用明细`}
+        </Button>
       </div>
       {pending && (
         <ConfirmOrder

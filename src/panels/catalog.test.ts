@@ -53,17 +53,24 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 97 个登记项，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 + 我们 116 个登记项，kind 不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 97])
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(124)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(49)
+    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 116])
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(143)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(51)
   })
 
   it('经济日历不在内置目录里（它由内置扩展包登记，经 withPackTools 并进来）；按 kind 找到的还是分析组件', () => {
     expect(CATALOG_ITEMS.some((item) => item.name === '经济日历' || item.tool === 'economic-calendar')).toBe(false)
     expect(CATALOG_ITEMS.some((item) => item.kind === 'economicCalendar')).toBe(false)
     expect(catalogItem('analysis')?.name).toBe('分析组件')
+  })
+
+  it('A 股内置工具在目录里的名字跟工具自己的名字一样（两边各有一份译文，改名要一起改）', () => {
+    const title = new Map<string, string>(BUILT_IN_TOOLS.map((tool) => [tool.id, tool.name]))
+    const listed = CATALOG_ITEMS.filter((item) => item.tool?.startsWith('cn-') && title.has(item.tool))
+    expect(listed.length).toBeGreaterThan(50)
+    expect(listed.filter((item) => item.name !== title.get(item.tool!)).map((item) => item.name)).toEqual([])
   })
 
   it('A 股工作区隐藏强平类与加密专属入口', () => {
@@ -135,8 +142,12 @@ describe('新面板目录', () => {
   })
 
   // 添加组件的目录不再滤掉不适用的，置灰并写原因；单例已经有一份也置灰（#2348）。
-  it('单例只有下单面板与账户；图表、DOM 能多开，不设', () => {
-    expect(CATALOG_ITEMS.filter((item) => item.singleton).map((item) => item.kind)).toEqual(['accounts', 'orderTicket'])
+  it('单例只有下单面板、账户与打板；图表、DOM 能多开，不设', () => {
+    expect(CATALOG_ITEMS.filter((item) => item.singleton).map((item) => item.kind)).toEqual([
+      'accounts',
+      'orderTicket',
+      'limitUpOrders',
+    ])
     expect(catalogItem('chart')?.singleton).toBeUndefined()
     expect(catalogItem('dom')?.singleton).toBeUndefined()
   })

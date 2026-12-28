@@ -18,6 +18,7 @@ import { instanceFocus } from '../../kit/order/instance-focus'
 import { instanceTraceIds } from './instance-trades'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { rescaledHint } from '../appearance/adjust-mode'
+import { qtyText } from '../../kit/order/order-qty'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
@@ -68,6 +69,7 @@ export function tradeOrderEntries(
 ): MenuEntry[] {
   const scope = tradeScopeNow(host, ctx)
   const qty = tradeQty(ctx.settings.orderQty, scope?.instrument ?? ctx.instance.symbol ?? '')
+  const amount = qtyText(qty, scope?.instrument ?? ctx.instance.symbol ?? '')
   const where = price === null ? '' : ` @ ${priceLabel(price)}`
   const above = price !== null && last !== null && price > last
   const orders = (
@@ -83,7 +85,7 @@ export function tradeOrderEntries(
   ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
-    label: type === 'limit' ? t`${label} ${qty}${where} 限价` : t`${label} ${qty}${where} 止损`,
+    label: type === 'limit' ? t`${label} ${amount}${where} 限价` : t`${label} ${amount}${where} 止损`,
     hint: rescaled ? rescaledHint() : scope ? (price === null ? t`指针不在价格上` : undefined) : noAccount(),
     disabled: rescaled || scope === null || price === null,
     onSelect: () => {
@@ -94,7 +96,7 @@ export function tradeOrderEntries(
       confirmThen(host, ctx, notionalOf(qty, price), {
         side,
         title: t`确认${name} ${code}`,
-        lines: [t`${name} ${code} · ${kind} ${qty}${where}`],
+        lines: [t`${name} ${code} · ${kind} ${amount}${where}`],
         run: () => void noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price)),
       })
     },
@@ -128,6 +130,7 @@ export function orderTicketEntry(
   const valid = price !== null && Number.isFinite(price) && price > 0 ? price : null
   const limit =
     scope && account?.source === 'paper' && valid !== null ? ticketPrice(host, scope.instrument, valid) : valid
+  const group = ctx.instance.group
   const hint = rescaled
     ? rescaledHint()
     : account && account.source !== 'paper'
@@ -140,7 +143,7 @@ export function orderTicketEntry(
   return {
     type: 'item',
     label: limit === null ? t`下单…` : t`在 ${priceLabel(limit)} 下单…`,
-    hint,
+    hint: hint ?? (group === null ? t`仅填入独立票据，不联动图上草稿` : undefined),
     disabled: hint !== undefined,
     onSelect: () => {
       if (hint !== undefined || !scope || limit === null) return
@@ -148,6 +151,7 @@ export function orderTicketEntry(
         accountId: scope.accountId,
         instrument: scope.instrument,
         price: priceText(limit),
+        group,
       })
       if (!result.ok)
         void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'invalid', message: result.message }))

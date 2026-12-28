@@ -2,12 +2,16 @@
 import { exitPnl } from '@katana-ui/react/blocks'
 import {
   dec,
+  paperRatesFor,
   parseDec,
   positionOpenPnl,
+  valuePosition,
   type Account,
   type InstrumentSpec,
+  type Money,
   type Order,
   type PositionRow,
+  type Valuation,
 } from '@katanaview/ledger'
 import { isPositionLineAccount } from '../../kit/order/position-accounts'
 import { NO_PNL, pnlText, type PnlText, type PnlUnit } from './position-pnl'
@@ -44,7 +48,6 @@ export function pnlAt(
   remaining?: string,
 ): PnlText {
   if (price === null) return NO_PNL
-  const tick = spec && dec(spec.tickSize).gt(0) ? spec.tickSize : null
   let money = positionOpenPnl(row, spec, new Map([[row.instrument, price]]))
   if (remaining !== undefined) {
     const held = dec(row.qty).abs()
@@ -53,14 +56,23 @@ export function pnlAt(
     // 估算各档相对于当前仓位的浮盈份额。先按台账逐批计价（含反向合约），再按剩余量占比分摊，最后才取整。
     if (money) money = { ...money, amount: dec(money.amount).times(qty).div(held).toFixed() }
   }
-  return pnlText(unit, {
+  return pnlOf(unit, row, spec, price, money)
+}
+
+const pnlOf = (
+  unit: PnlUnit,
+  row: PositionRow,
+  spec: InstrumentSpec | undefined,
+  price: string | null,
+  money: Money | null,
+): PnlText =>
+  pnlText(unit, {
     qty: row.qty,
     avgPrice: row.avgPrice,
     price,
     money,
-    tick,
+    tick: spec && dec(spec.tickSize).gt(0) ? spec.tickSize : null,
   })
-}
 
 /** 保护线与分档保护框的金额口径一致：本机加密模拟盘用均价和剩余量，扣开、平两次佣金，金额保留两位。 */
 export function protectionPnlAt(
@@ -76,7 +88,8 @@ export function protectionPnlAt(
   if (account.id !== row.accountId || !spec || (spec.kind !== 'spot' && spec.kind !== 'linear')) return NO_PNL
   const held = dec(row.qty)
   const qty = remaining === undefined ? held.abs() : parseDec(remaining)
-  const rate = parseDec(account.paper.commissionRate)
+  // 开、平两次都按吃单费率估，不少算（止盈限价成交时按挂单收，实际只会更省）
+  const rate = parseDec(paperRatesFor(account.paper, spec.kind, 'taker').commissionRate)
   if (!qty?.gt(0) || qty.gt(held.abs()) || !rate || !(price > 0) || !row.avgPrice || !dec(row.avgPrice).gt(0))
     return NO_PNL
   const amount = exitPnl(
@@ -127,13 +140,19 @@ export function entryPnlAt(
 }
 
 /** 持仓线的输入：回放账户的是 POSITION_LINE；只读的各自一个 id（对冲账户两条腿各一条）。 */
-export const readOnlyLineId = (row: PositionRow) => `trade:ro:${row.accountId}:${row.leg}`
+export const readOnlyLineId = (row: PositionRow) =>
+  `trade:ro:${row.accountId}:${row.leg}${row.mode ? `:${row.mode}` : ''}`
 
 export function positionInput(
   row: PositionRow,
   unit: PnlUnit,
   spec: InstrumentSpec | undefined,
   last: string | null,
+  /** 服务算好的价与浮动盈亏；这个账户没有快照是 undefined，按 last 算。 */
+  known?: Valuation,
 ): PositionInput {
-  return { qty: row.qty, avgPrice: row.avgPrice, pnl: pnlAt(unit, row, spec, last) }
+  const { mark, unrealized } = valuePosition(row, spec, known, last)
+  const pnl = pnlOf(unit, row, spec, mark, unrealized)
+  // 价停住了：数留着，不上涨跌色
+  return { qty: row.qty, avgPrice: row.avgPrice, pnl: known?.priceStoppedAt != null ? { ...pnl, tone: null } : pnl }
 }

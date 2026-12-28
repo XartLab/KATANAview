@@ -87,6 +87,7 @@
   & > span {
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -122,13 +123,21 @@
   pointer-events: none;
 }
 
-.kc-trade-desk .kc-split-row:has(> .kc-split-child:first-child > .kc-pane-slot[hidden]) {
+.kc-desk-sides {
+  display: flex;
+  position: sticky;
+  left: 0;
+  flex: none;
+  background: var(--bg-100);
+}
+
+.kc-trade-desk .kc-split-row:has(> .kc-split-child[hidden]) {
   display: block;
-  & > .kc-split-child:first-child,
+  & > .kc-split-child[hidden],
   & > .kc-splitter {
     display: none;
   }
-  & > .kc-split-child:last-child {
+  & > .kc-split-child {
     height: 100%;
   }
 }
@@ -147,6 +156,20 @@
   .kc-trade-scenes > button:not(:last-child),
   .kc-trade-scenes .kc-trade-account {
     display: none;
+  }
+}
+
+/* 窄到放不下一行时收起延迟、区间不占固定宽度，时钟不被钉在右边的设置钮盖住。 */
+@media (width < 560px) {
+  .kc-trade-scenes {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+  .kc-desk-time span {
+    display: none;
+  }
+  .kc-desk-range:not(:empty) {
+    min-width: 0;
   }
 }
 

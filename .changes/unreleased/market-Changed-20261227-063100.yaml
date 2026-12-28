@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: '**Crypto paper accounts charge separate spot and perpetual fees.** New accounts use OKX regular-user rates: spot 0.08% maker and 0.10% taker, perpetual 0.02% maker and 0.05% taker, and all four can be edited. Accounts opened earlier keep their flat 0.10% and offer a button that switches them to the perpetual rates. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+time: 2026-12-27T06:31:00+08:00

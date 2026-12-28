@@ -8,18 +8,14 @@ import { ChartCandlestick, Flame, Settings, SlidersHorizontal } from 'lucide-rea
 import { groupTool } from '../kit/toolbar/common-tools'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { SymbolNoteDialog } from '../kit/symbol/SymbolNoteDialog'
-import { HotListsDialog } from './HotListsDialog'
-import { ListsDialog } from './ListsDialog'
-import { ImportDialog } from './ImportDialog'
-import { RangesDialog } from './RangesDialog'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
 import { parseRanges } from '../kit/symbol/watchlist-model'
 import { parseHot } from './hot-lists'
 import { filterEntries, type FilterKind } from './watchlist-filters'
 import { WatchlistFilterTool } from './WatchlistFilterTool'
 import { WatchlistListTool } from './WatchlistListTool'
-import { WatchlistView } from './WatchlistView'
 import { FIN_COLUMN_SPECS } from './fin-columns'
+import { CHART_COLUMN_SPECS, CHART_FIELDS } from './chart-columns'
 
 // 自选：目录里的「自选」（OpenMarket Watchlist，2026-10-08 读自其用户指南与截图）。第一版（#39 决定 1）：
 // 多个列表、增删品种、价格 / 24h 涨跌 / 24h 成交额 / 市场类型字母、持仓量与资金费率（数据源没有就是「—」）、价格闪烁、
@@ -82,6 +78,8 @@ const fields: FieldSpec[] = [
     tip: msg({ message: '分组标题行上写组内哪个涨跌统计（只算有行情的品种）', context: 'tooltip' }),
   },
   { key: 'logo', label: msg`显示图标`, tab: 'table', type: 'bool', default: true },
+  // 「图」一组的设置（#2978）：分时纵轴、竞价段、日 K 根数。
+  ...CHART_FIELDS,
   {
     key: 'summary',
     label: msg`汇总行`,
@@ -168,6 +166,8 @@ const columns: ColumnSpec[] = [
   { id: 'sinceAdded', label: msg`加入以来`, width: 84, align: 'right', visible: false },
   // 财务：一组十列，默认不显示，列设置里成一组「财务」能整组勾。
   ...FIN_COLUMN_SPECS,
+  // 图：分时小图、日 K 小图（#2978），默认不显示，列设置里成一组「图」。
+  ...CHART_COLUMN_SPECS,
 ]
 
 /** 面板现在显示的是热门榜（只读，不能筛、不能加品种）。 */
@@ -290,13 +290,13 @@ export const watchlistSpec: PanelSpec = {
   tools,
   showsOwnTitle: true,
   dialogs: {
-    lists: ListsDialog,
-    symbolNote: SymbolNoteDialog,
-    hot: HotListsDialog,
-    ranges: RangesDialog,
-    import: ImportDialog,
+    lists: lazyDialog(() => import('./ListsDialog'), 'ListsDialog'),
+    symbolNote: lazyDialog(() => import('../kit/symbol/SymbolNoteDialog'), 'SymbolNoteDialog'),
+    hot: lazyDialog(() => import('./HotListsDialog'), 'HotListsDialog'),
+    ranges: lazyDialog(() => import('./RangesDialog'), 'RangesDialog'),
+    import: lazyDialog(() => import('./ImportDialog'), 'ImportDialog'),
   },
-  Body: WatchlistView,
+  Body: lazyBody(() => import('./WatchlistView'), 'WatchlistView'),
   // 列表不要连接也能看能改，价格才要连接。
   status: () => 'ready',
 }

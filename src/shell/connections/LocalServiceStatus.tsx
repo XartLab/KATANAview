@@ -16,6 +16,20 @@ export function useLocalService(monitor: LocalServiceMonitor = localService): Lo
   return useSyncExternalStore(monitor.subscribe, monitor.get, monitor.get)
 }
 
+// App 顶栏的汇总只关心连接状态与版本。每次心跳的延迟读数只让显示它的组件重画。
+let connection: LocalServiceState | undefined
+function connectionSnapshot(): LocalServiceState {
+  const next = localService.get()
+  if (next.status === 'connected' && connection?.status === 'connected' && connection.version === next.version)
+    return connection
+  connection = next
+  return next
+}
+
+export function useServiceConnection() {
+  return useSyncExternalStore(localService.subscribe, connectionSnapshot, connectionSnapshot)
+}
+
 /** 行情通道（主线程这条 WebSocket）的状态。 */
 export const useServiceLink = (): ServiceLinkState =>
   useSyncExternalStore(serviceLink.subscribe, serviceLink.state, serviceLink.state)
