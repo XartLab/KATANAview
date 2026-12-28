@@ -400,6 +400,50 @@
       }
     },
     {
+      "name": "market_search",
+      "description": "KATANA platform function market.search (read-only, resource state). Arguments: [text, options?]. Finds instruments in the directory of the open connections by code (600519, sh600519, 600519.SH, 600519.XSHG; Beijing 920/8/4 codes), name or pinyin initials, for example args [\"gzmt\"]. options: {limit} (default 8, at most 20). Each result: symbol (pass it to market_bars), code, name, venue, market, type (stock, index, etf, fund, future and so on) and the connection that serves it (null: no open connection). No results means no match among the open connections, not that the instrument does not exist. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "market.search",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
+      "name": "market_bars",
+      "description": "KATANA platform function market.bars (read-only, resource state). Arguments: [symbol, options?]. Candlesticks of one instrument, stocks and indices alike, for example args [\"600519\", {\"period\":\"1d\",\"count\":20}]. options: period 1m/5m/15m/30m/60m/1d/1w/1mo (default 1d); count (default 120, at most 500; truncated says when bars were left out); adjust none/forward/backward (A-shares default to forward; the result says which was used and why). Bars are oldest first; time is exchange local time (Beijing for A-shares). A-share daily bars also carry changePct and limit (up, down, or broken: touched limit-up but did not close there), judged on unadjusted prices; haltedDays lists suspended days, which have no bars. Name the connection and asOf when you answer, and never make up bars that are not in the result. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "katana": {
+        "function": "market.bars",
+        "access": "read",
+        "resource": "state"
+      }
+    },
+    {
       "name": "addPanel",
       "description": "KATANA platform function addPanel (write, resource panels). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Pass its positional arguments, in order, as args.",
       "inputSchema": {
