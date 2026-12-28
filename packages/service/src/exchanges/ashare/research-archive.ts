@@ -73,8 +73,12 @@ export function createDailyArchive(loadMatrix: () => Promise<Matrix>): DailyArch
           message: `${matrix.calendar[end]} 这天 ${symbol} 的日线不可用（开高低收缺值或不是正数），不拿别的日子顶`,
         }
       const bars: ScanBar[] = []
+      // 从新往旧取：上一根取到的（更新的那根）跟这一根中间跳过了日子，就在那根上记 gapBefore。
+      let newerAt: number | null = null
       for (let at = end; at >= 0 && bars.length < limit; at--) {
         if (!matrix.stored[at] || !valid(series.close[at]) || !valid(series.open[at])) continue
+        if (newerAt !== null && newerAt - at > 1) bars[bars.length - 1]!.gapBefore = true
+        newerAt = at
         bars.push({
           time: Date.parse(`${matrix.calendar[at]}T00:00:00Z`),
           open: series.open[at],
@@ -83,6 +87,7 @@ export function createDailyArchive(loadMatrix: () => Promise<Matrix>): DailyArch
           close: series.close[at],
           volume: series.volume[at],
           amount: Number.isFinite(series.amount[at]) ? series.amount[at] : null,
+          prevClose: valid(series.prev[at]) ? series.prev[at] : null,
         })
       }
       bars.reverse()

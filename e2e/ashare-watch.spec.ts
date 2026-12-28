@@ -45,8 +45,8 @@ test('多股分时：12 只自选一屏全在，点一格图表跟着切', async
   test.setTimeout(120_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  // 模拟行情只有 10 个品种；后两只是目录里认不出的代码（自选里本来就可能有）：格子照样占位、只写代码，不画线、不编数。
-  const known = SIM_INSTRUMENTS.map((item) => item.ref)
+  // 固定 10 个有行情的品种，另两格验证未收录代码。模拟目录扩充不改变一屏 12 格的场景。
+  const known = SIM_INSTRUMENTS.slice(0, 10).map((item) => item.ref)
   const refs = [...known, '600000.XSHG', '000001.XSHE']
   const watchlists = [{ id: 'w-12', name: '十二只', items: refs.map((ref) => ({ type: 'symbol', ref })), sort: null }]
   await page.setViewportSize({ width: 1500, height: 800 })
@@ -78,6 +78,11 @@ test('多股分时：12 只自选一屏全在，点一格图表跟着切', async
   await expect
     .poll(() => region.locator('svg.kc-mini-intraday polyline').count(), { timeout: 30_000 })
     .toBeGreaterThanOrEqual(known.length)
+  for (const ref of refs.slice(10)) {
+    const missing = cells.filter({ hasText: ref })
+    await expect(missing.getByRole('img', { name: `${ref} 分时：还没有数据` })).toBeVisible()
+    await expect(missing.locator('polyline')).toHaveCount(0)
+  }
 
   // 旁边同组的图表一开始是第一只；点第六格（模拟深主板 004998），图表换成它（图的读屏名写着当前品种）。
   const chart = page.locator('#pane2')

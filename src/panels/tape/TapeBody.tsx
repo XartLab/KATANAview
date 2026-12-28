@@ -1,32 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react'
 import { hotkeyText } from '../../hotkeys/match'
 import { t } from '@lingui/core/macro'
-import { columnLabel } from '../kit/label-text'
+import { columnLabel } from '../kit/table/label-text'
 import { useId, useState } from 'react'
-import { canvasFont } from '../kit/canvas-font'
+import { canvasFont } from '../kit/paint/canvas-font'
 import { resolveColumns } from '../kit/config'
-import { playEvent } from '../kit/sound-events'
-import { useFreezeClear } from '../kit/freeze-clear'
-import { MenuEntries } from '../kit/MenuEntries'
-import { PaintSurface } from '../kit/PaintSurface'
-import { missingReason } from '../kit/missing-reason'
+import { playEvent } from '../kit/alerts/sound-events'
+import { useFreezeClear } from '../kit/toolbar/freeze-clear'
+import { MenuEntries } from '../kit/toolbar/MenuEntries'
+import { PaintSurface } from '../kit/paint/PaintSurface'
+import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
-import { tableStyle } from '../kit/table-appearance'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
+import { tableStyle } from '../kit/table/table-appearance'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { layoutTapeColumns, readTapePalette } from './tape-draw'
 import { StrengthBar } from './StrengthBar'
-import { tapeAlerts } from '../kit/tape-alerts'
+import { tapeAlerts } from '../kit/alerts/tape-alerts'
 import { TAPE_PAINTER, type TapeAlertEvent, type TapePaintView, type TapeStatus } from './tape-painter'
 import { speedLevel } from '../kit/tape-model'
 import { tapeView } from './tape-settings'
 import { tapeColumnHint, tapeColumnName } from './tape-hints'
 import { tapeSummary } from './tape-summary'
-import { useThrottledText } from '../kit/use-throttled-text'
-import type { UnitSymbols } from '../kit/volume-unit'
+import { useThrottledText } from '../kit/paint/use-throttled-text'
+import type { UnitSymbols } from '../kit/market/volume-unit'
 
 // 逐笔成交带主体（主线程这一半）：速率与列头是 DOM；行交给画图 Worker 画，成交也在 Worker 里收（tape-painter.ts）。
 // 这里把设置解析成画法参数、读颜色与字体，显示 Worker 回报的状态；冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
@@ -57,7 +58,7 @@ export function TapeBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={resolved.source.id}
       symbol={resolved.symbol}
-      precision={resolved.instrument.precision}
+      precision={pricePrecision(resolved.instrument)}
       symbols={{ base: resolved.instrument.base, quote: resolved.instrument.quote }}
     />
   )

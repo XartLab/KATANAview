@@ -4,6 +4,7 @@ import type { JournalRow } from './journal.ts'
 import { canon, dec, ZERO, type Dec } from './num.ts'
 import type { Trip } from './trips.ts'
 import type { Money } from './types.ts'
+import { at } from './at.ts'
 
 // 交易日志的统计（#238）。输入是已经过滤好的一笔笔交易（StatTrip，来自 trips.ts 的 Trip：空仓到空仓；决策记录 0027、#579），
 // 输出的金额是十进制字符串、比率是 JS 数字（决策记录 0014：记账用十进制，统计比率才转数字）。不同币种的盈亏分开算、不换算：
@@ -242,10 +243,10 @@ export function computeStats(currency: string, trips: readonly StatTrip[], optio
     day.trades += 1
     if (result.net.gt(0)) day.wins += 1
     days.set(key, day)
-    hours[parts.hour].net = hours[parts.hour].net.plus(result.net)
-    hours[parts.hour].trades += 1
-    weekdays[parts.weekday].net = weekdays[parts.weekday].net.plus(result.net)
-    weekdays[parts.weekday].trades += 1
+    at(hours, parts.hour).net = at(hours, parts.hour).net.plus(result.net)
+    at(hours, parts.hour).trades += 1
+    at(weekdays, parts.weekday).net = at(weekdays, parts.weekday).net.plus(result.net)
+    at(weekdays, parts.weekday).trades += 1
     const symbol = symbols.get(result.trip.instrument) ?? {
       instrument: result.trip.instrument,
       net: ZERO,
@@ -262,7 +263,7 @@ export function computeStats(currency: string, trips: readonly StatTrip[], optio
   let running = ZERO
   const dailyCurve: CurvePoint[] = dayList.map((day) => {
     running = running.plus(day.net)
-    const [year, month, date] = day.day.split('-').map(Number)
+    const [year, month, date] = dayParts(day.day)
     return { time: clock.midnight(year, month, date), day: day.day, equity: running }
   })
 
@@ -285,8 +286,8 @@ export function computeStats(currency: string, trips: readonly StatTrip[], optio
   const last = dayList[dayList.length - 1]
   const spanDays = (() => {
     if (!first || !last) return 0
-    const [fy, fm, fd] = first.day.split('-').map(Number)
-    const [ly, lm, ld] = last.day.split('-').map(Number)
+    const [fy, fm, fd] = dayParts(first.day)
+    const [ly, lm, ld] = dayParts(last.day)
     return Math.round((Date.UTC(ly, lm - 1, ld) - Date.UTC(fy, fm - 1, fd)) / 86_400_000) + 1
   })()
 
@@ -311,8 +312,8 @@ export function computeStats(currency: string, trips: readonly StatTrip[], optio
     payoffRatio:
       wins.length && losses.length ? grossProfit.div(wins.length).div(grossLoss.div(losses.length)).toNumber() : null,
     expectancy: results.length ? netPnl.div(results.length) : null,
-    best: results.length ? results.reduce((top, r) => (r.net.gt(top) ? r.net : top), results[0].net) : null,
-    worst: results.length ? results.reduce((low, r) => (r.net.lt(low) ? r.net : low), results[0].net) : null,
+    best: results.length ? results.reduce((top, r) => (r.net.gt(top) ? r.net : top), at(results, 0).net) : null,
+    worst: results.length ? results.reduce((low, r) => (r.net.lt(low) ? r.net : low), at(results, 0).net) : null,
     maxDrawdown,
     recoveryFactor: maxDrawdown.gt(0) ? netPnl.div(maxDrawdown).toNumber() : null,
     sharpe,
@@ -420,4 +421,12 @@ export function statsByPlaybook(
     groups.set(trip.playbookId, list)
   }
   return new Map([...groups].map(([id, list]) => [id, computeStats(currency, list, options)]))
+}
+
+/** 台账的日期键 `YYYY-MM-DD` 拆成数；键是自己拼的，拆不出来就是 bug，抛出来。 */
+function dayParts(day: string): [number, number, number] {
+  const [year, month, date] = day.split('-').map(Number)
+  if (year === undefined || month === undefined || date === undefined || [year, month, date].some(Number.isNaN))
+    throw new RangeError(`ledger day key is not YYYY-MM-DD: ${JSON.stringify(day)}`)
+  return [year, month, date]
 }

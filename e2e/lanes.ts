@@ -19,15 +19,24 @@ export type DataHealthFixture = {
     days?: Record<string, { kind: 'thin'; keep: number } | { kind: 'halted' }>
     every?: { kind: 'thin'; keep: number } | { kind: 'halted' }
   }
+  /** #2859：盖过模拟目录的简称与上市日、车道的每日存档（数据集编号 → 存了的日子）。 */
+  name?: string
+  listedOn?: string
+  archive?: Record<string, string[]>
+  /** 体检问来源时：日 K 回空 / 连不上；财务表回空、连不上，或换成这几期（造逾期披露、上市前）。 */
+  sourceDaily?: 'empty' | 'down'
+  sourceFinancials?: 'empty' | 'down' | { periodEnd: string; announceDate: string }[]
 }
 
 export type LaneClient = {
   /** barsOnly：这条车道的模拟行情只给 K 线（没有逐笔、盘口、盘口历史，能力声明如实写缺）。 */
-  create(now: number, options?: { barsOnly?: boolean }): Promise<Lane>
+  create(now: number, options?: { barsOnly?: boolean; fullMarket?: boolean }): Promise<Lane>
   /** 拨车道的时钟（等这条车道上的出站帧都写出去才回）。 */
   setTime(lane: Lane, now: number): Promise<void>
   /** 让这条车道的模拟数据集取不到（reason 是线上的原因码加一句话）；null 恢复。 */
   setDatasetFault(lane: Lane, reason: { code: string; text: string } | null): Promise<void>
+  /** 模拟 A 股的行情时刻停在 at，造旧报价；null 恢复。 */
+  setQuoteTime(lane: Lane, at: number | null): Promise<void>
   /** 把这条车道服务里的风控存储写成这段文本（测「风控设置读不出来」）。 */
   corruptRiskStorage(lane: Lane, text: string): Promise<void>
   /** 这条车道的收件箱收到一次仓库回补的结果（补了几段、跳过几个序列）。 */
@@ -42,11 +51,16 @@ export type LaneClient = {
    * 区间是毫秒、UTC 日边界；改坏的日子写 'YYYY-MM-DD'。
    */
   seedDataHealth(lane: Lane, fixture: DataHealthFixture): Promise<void>
+  /**
+   * 这条车道的模拟数据集按这组参数取时回这几行（null 撤掉）：A 股异动规则（#3038）的用例让板块成分、封板盘口随时间变
+   * （模拟源的这两张表一天里不变；封板盘口要 data-engine 的原生模块）。
+   */
+  overrideDataset(lane: Lane, dataset: string, params: Record<string, unknown>, rows: unknown[] | null): Promise<void>
   remove(lane: Lane): Promise<void>
   /** 把一个扩展包目录装进服务的登记表（权限照清单确认），回包 id。 */
-  installPack(dir: string): Promise<string>
+  installPack(lane: Lane, dir: string): Promise<string>
   /** 卸载扩展包。 */
-  removePack(id: string): Promise<void>
+  removePack(lane: Lane, id: string): Promise<void>
 }
 
 export function laneClient(url: string, admin: string): LaneClient {
@@ -70,6 +84,9 @@ export function laneClient(url: string, admin: string): LaneClient {
     async setDatasetFault(lane, reason) {
       await control(`/${lane.lane}/dataset-fault`, { method: 'POST', body: JSON.stringify(reason ?? {}) })
     },
+    async setQuoteTime(lane, at) {
+      await control(`/${lane.lane}/quote-time`, { method: 'POST', body: JSON.stringify({ at }) })
+    },
     async corruptRiskStorage(lane, text) {
       await control(`/${lane.lane}/risk-storage`, { method: 'POST', body: JSON.stringify({ text }) })
     },
@@ -85,11 +102,17 @@ export function laneClient(url: string, admin: string): LaneClient {
     async seedDataHealth(lane, fixture) {
       await control(`/${lane.lane}/data-health`, { method: 'POST', body: JSON.stringify(fixture) })
     },
+    async overrideDataset(lane, dataset, params, rows) {
+      await control(`/${lane.lane}/dataset-override`, {
+        method: 'POST',
+        body: JSON.stringify({ dataset, params, rows }),
+      })
+    },
     async remove(lane) {
       await control(`/${lane.lane}`, { method: 'DELETE' })
     },
-    async installPack(dir) {
-      const reply = await fetch(`${url}/__test/packs`, {
+    async installPack(lane, dir) {
+      const reply = await fetch(`${url}/__test/lanes/${lane.lane}/packs`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ dir }),
@@ -99,8 +122,11 @@ export function laneClient(url: string, admin: string): LaneClient {
         throw new Error(`装不上扩展包 ${dir}：${body.message ?? reply.status}`)
       return body.id
     },
-    async removePack(id) {
-      await fetch(`${url}/__test/packs/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${admin}` } })
+    async removePack(lane, id) {
+      await fetch(`${url}/__test/lanes/${lane.lane}/packs/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${admin}` },
+      })
     },
   }
 }

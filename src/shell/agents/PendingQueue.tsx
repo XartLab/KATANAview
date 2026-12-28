@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { ClipboardCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { PendingDialog } from '../../panels/ledger-tables/PendingDialog'
+import type { ConsoleController } from '../../workspace/store'
+import { peekOpenPending, takeOpenPending } from '../connections/entry-request'
+import { PendingQueueDialog } from './PendingQueueDialog'
+import { usePendingItems } from './use-pending-items'
+
+// 顶栏上唯一的「待确认 N」入口（决策记录 0018，取代 0016 的「待确认订单」）：Agent 权限为「先问」的东西都在这里等人，
+// 订单、台账补录、改面板 / 自选 / 告警等动作三种读成同一种 PendingItem。没有在等的就不显示。
+
+export function PendingQueue({ controller }: { controller: ConsoleController }) {
+  const waiting = usePendingItems(controller).filter((item) => item.state === 'pending').length
+  // 从开屏页的交班清单点「待确认」进来：对话框一开始就是开的；请求在挂上以后取走（entry-request.ts，#2353）。
+  const [open, setOpen] = useState(peekOpenPending)
+  const [batches, setBatches] = useState(false)
+  const { t } = useLingui()
+  useEffect(() => {
+    takeOpenPending()
+  }, [])
+  return (
+    <>
+      {waiting > 0 && (
+        <button
+          type="button"
+          className="kc-pending-queue"
+          title={t({ message: 'Agent 想做的事，等你确认', context: 'tooltip' })}
+          onClick={() => setOpen(true)}
+        >
+          <ClipboardCheck aria-hidden="true" />
+          {t`待确认 ${waiting}`}
+        </button>
+      )}
+      <PendingQueueDialog
+        open={open}
+        onOpenChange={setOpen}
+        controller={controller}
+        onOpenBatches={() => {
+          setOpen(false)
+          setBatches(true)
+        }}
+      />
+      <PendingDialog open={batches} onClose={() => setBatches(false)} />
+    </>
+  )
+}

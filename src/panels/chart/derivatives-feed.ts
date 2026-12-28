@@ -2,7 +2,7 @@
 import type { Datafeed } from '@katanaview/chart'
 import { withDerivatives, type Wanted } from '@katanaview/market/with-derivatives'
 import { useMemo } from 'react'
-import { serviceSources } from '../../connections/service-sources'
+import { serviceSources } from '../../connections/sources/service-sources'
 import type { Layer } from '../kit/types'
 
 // 图上有持仓量、资金费率、强平指标时，给图的数据源套上衍生品对齐（market 包的 withDerivatives）：柱上带 openInterest、fundingRate、

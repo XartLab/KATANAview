@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 「数据 › 体检」的纯逻辑（#2787）：停牌不能勾、勾选随体检结果收窄、批量重取的进度怎么数、「在图上看」摆哪一段。
 import { describe, expect, it } from 'vite-plus/test'
-import type { HealthIssue } from '../../connections/data-health'
+import type { HealthIssue } from '../../connections/sources/data-health'
 import {
   KIND_ORDER,
   KIND_TONE,

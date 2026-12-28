@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
-import { CompareRow } from '../../../src/panels/chart/indicator-legend/CompareRow'
-import { IndicatorRow } from '../../../src/panels/chart/indicator-legend/IndicatorRow'
-import type { LegendRowActions } from '../../../src/panels/chart/indicator-legend/legend-contract'
-import { compareRow, indicatorRow } from '../../../src/panels/chart/indicator-rows'
+import { CompareRow } from '../../../src/panels/chart/indicators/indicator-legend/CompareRow'
+import { IndicatorRow } from '../../../src/panels/chart/indicators/indicator-legend/IndicatorRow'
+import type { LegendRowActions } from '../../../src/panels/chart/indicators/indicator-legend/legend-contract'
+import { compareRow, indicatorRow } from '../../../src/panels/chart/indicators/indicator-rows'
 import type { Layer, Settings } from '../../../src/panels/kit/types'
 import { COMPARE, COMPARE_VALUE, LAYERS, READOUTS } from './fixtures'
 

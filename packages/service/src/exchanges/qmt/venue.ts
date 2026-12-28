@@ -3,7 +3,7 @@
 // QMT 场所（#1697，ADR 0029 与 gateway.md「订单是异步的」）：实现网关的 Venue 接口，只有网关调它；A 股规则的判断在网关里（ashare-rules.ts），
 // 这里只给判断要的情形（当天涨跌停价、持仓可用数量）并把命令发给桥。做法照 OKX 场所（okx/trade/venue.ts）：
 //   - 同步返回 { ok: true, pending: true } 只表示「已发出、已记进台账」；真实结果经 onUpdate 回来：
-//     桥拒了（锁住、令牌、QMT 不收）→ 委托标 rejected 并写理由；发出后没回话 → 标待核实、不自动重发；重连并读完当天全量后按委托备注（clientOrderId）核实；
+//     桥拒了（令牌、QMT 不收）→ 委托标 rejected 并写理由；发出后没回话 → 标待核实、不自动重发；重连并读完当天全量后按委托备注（clientOrderId）核实；
 //   - 成交与委托状态的变化走桥的推送和场所回报写入口（venue-reports，按 clientOrderId 认领），这里不重复写。
 // 桥接法：每条下单与撤单带网关签的一次性令牌（token.ts，在管理器的会话视图里签）；qmtcli 接法：经 qmtcli buy|sell|cancel，备注作 user_order_id（幂等）。
 // QMT 没有改单：改价要撤单重下；只有限价单（桥发 FIX_PRICE）。
@@ -72,7 +72,6 @@ export type QmtVenueOptions = {
 /** 桥的回答码 → 给人看的话（桥发回的 message 是英文或中文原文，不翻，放进占位符）。 */
 function rejectionText(code: string, message: string): string {
   if (code === 'dry_run' || code === 'qmtcli') return message
-  if (code === 'locked') return '桥是锁住的（只读），没有下单'
   if (code === 'xt_down') return 'QMT 客户端没连上，没有下单'
   if (code === 'missing_auth' || code === 'bad_auth' || code === 'expired' || code === 'replayed')
     return `桥没有接受授权令牌（${code}）`

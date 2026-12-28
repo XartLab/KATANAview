@@ -10,12 +10,17 @@ import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { fakeFutureBase, startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { createArchive } from './archive.ts'
-import { checkAuctionSnapshot, createAuction } from './auction.ts'
+import { checkAuctionSnapshot, createAuction, matrixLimits } from './auction.ts'
+import { createAuctionQueue, queueSnapshot } from './auction-queue.ts'
+import { parseRef, toInstrument } from './symbols.ts'
+import { rulesFor } from '@katanaview/market/rules'
+import { liveReturns } from '@katanaview/market/cn-auction'
 import { startDailyArchive } from './daily.ts'
 import { easternOffset, parseFuturesKline, parseSinaFields, sinaDomesticFuture } from './global-quotes.ts'
 import { parseAnnouncements } from './cninfo.ts'
 import { parseCffex } from './cffex.ts'
 import { ashareAdapter } from './index.ts'
+import type { TencentQuote } from './tencent.ts'
 
 let fake: FakeAshare | undefined
 let folder: string | undefined
@@ -214,6 +219,12 @@ describe('公告 cn.announcements', () => {
     const times = all.rows.map((row) => row.time as number)
     expect(times).toEqual([...times].sort((a, b) => b - a))
     expect(all.asOf).toBe(EVENING - 20 * 60_000)
+    // 按标题归的类别（假上游第 0 条带「增持」、第 2 条带「减持」，单数条什么都没带）；表头写这次覆盖的段，取全了（#2745）。
+    expect(all.rows.slice(0, 3).map((row) => row.type)).toEqual(['increase', 'other', 'decrease'])
+    const from = beijing('2026-10-22T15:00:00')
+    expect(all).toMatchObject({ coverage: { from, to: EVENING, reached: from, complete: true, scanned: 15 } })
+    const reminders = await source.query!('cn.announcements', { kind: 'reminders' }, signal)
+    expect(reminders.rows).toHaveLength(8)
     const holdings = await source.query!('cn.announcements', { kind: 'holdings' }, signal)
     expect(holdings.rows).toHaveLength(6)
     for (const row of holdings.rows) expect(String(row.title)).toMatch(/增持|减持/)
@@ -229,9 +240,99 @@ describe('公告 cn.announcements', () => {
   })
 
   it('解析：条目缺字段是格式变了；announcements 是 null 是空页', () => {
-    expect(parseAnnouncements({ announcements: null, hasMore: false })).toEqual({ rows: [], hasMore: false })
+    expect(parseAnnouncements({ announcements: null, hasMore: false, totalAnnouncement: 0 })).toEqual({
+      rows: [],
+      hasMore: false,
+      total: 0,
+    })
     expect(() => parseAnnouncements({ announcements: [{ secCode: '1' }] })).toThrow('格式不对')
     expect(() => parseAnnouncements({ announcements: {} })).toThrow('格式不对')
+  })
+})
+
+describe('竞价涨停挂单 cn.auctionQueue', () => {
+  const day = '2026-10-22'
+  const quote = (last: number, over: Partial<TencentQuote> = {}): TencentQuote => ({
+    last,
+    prevClose: 10,
+    changePercent: 10,
+    quoteVolume: 0,
+    limitUp: 11,
+    limitDown: 9,
+    high: null,
+    open: null,
+    low: null,
+    stamp: '20261022091503',
+    auction: { volume: 0, bid1: 1000, bid1Price: 11, bid2: 500, ask1: 1000, ask1Price: 11, ask2: 0 },
+    name: 'x',
+    volume: 0,
+    turnoverRate: null,
+    volumeRatio: null,
+    marketCap: null,
+    floatMarketCap: 1e9,
+    ...over,
+  })
+  const frame = (minute: string, quotes: Record<string, TencentQuote | undefined>) =>
+    queueSnapshot(
+      Object.entries(quotes).map(([symbol, item]) => ({ symbol, name: symbol, quote: item })),
+      {
+        asOf: beijing(`${day}T09:${minute}:03`),
+        availableAt: beijing(`${day}T09:${minute}:05`),
+        source: { provider: 'tencent', fallback: false },
+      },
+    )
+
+  it('只留挂在涨停价上的，量换成元；没取到行情的不算', () => {
+    const { rows } = frame('15', { A: quote(11), B: quote(10.99), C: undefined })
+    expect(rows).toEqual([
+      { symbol: 'A', name: 'A', floatMarketCap: 1e9, changePercent: 10, matched: 11_000, rest: 5500 },
+    ])
+  })
+
+  it('行情还停在上一个交易日收盘的不算挂着：那时涨停收盘，价也等于涨停价', () => {
+    const { rows } = frame('16', { A: quote(11, { stamp: '20261021150003' }), B: quote(11) })
+    expect(rows.map((row) => row.symbol)).toEqual(['B'])
+  })
+
+  it('服务到点真的把挂单存下来，能从 cn.auctionQueue 读回', { timeout: 30_000 }, async () => {
+    const at = beijing(`${day}T09:25:10`)
+    const dataDir = await mkdtemp(join(tmpdir(), 'katana-auction-queue-'))
+    try {
+      fake = await startFakeAshare({ now: () => at })
+      const schedule: ServiceClock = { now: () => at, every: () => () => {} }
+      const source = ashareAdapter({ endpoints: fake.endpoints, now: () => at, dataDir, schedule }).open(schedule)
+      await expect
+        .poll(
+          () =>
+            source.query!('cn.auctionQueue', {}, signal).then(
+              ({ dataset }) => dataset,
+              () => 'none',
+            ),
+          {
+            timeout: 20_000,
+          },
+        )
+        .toBe('cn.auctionQueue')
+    } finally {
+      await rm(dataDir, { recursive: true, force: true })
+    }
+  })
+
+  it('竞价进行中就给今天已存的几份；没到 09:15、没存过、不是交易日各有原因', async () => {
+    const archive = createArchive({})
+    const at = (clockText: string) => createAuctionQueue({ archive, now: () => beijing(`${day}T${clockText}`) })
+    await expect(at('09:16:00').query(undefined)).rejects.toMatchObject({ reason: { code: 'source_unsupported' } })
+    await archive.write(day, 'cn.auctionQueue.0915', frame('15', { A: quote(11), B: quote(11) }))
+    await archive.write(day, 'cn.auctionQueue.0917', frame('17', { B: quote(11), D: quote(11) }))
+    const table = await at('09:18:00').query(undefined)
+    expect(table.asOf).toBe(beijing(`${day}T09:17:03`))
+    expect(table.rows.map((row) => [row.symbol, row.held, JSON.parse(String(row.trail)).length])).toEqual([
+      ['B', 1, 2],
+      ['D', 1, 1],
+      ['A', 0, 1],
+    ])
+    await expect(at('09:14:00').query(day)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+    await expect(at('09:18:00').query('2026-10-18')).rejects.toMatchObject({ reason: { code: 'non_trading_day' } })
   })
 })
 
@@ -299,9 +400,120 @@ describe('集合竞价 cn.auction', () => {
     expect(await archive.read(day, 'cn.auction.0926')).toBeNull()
   })
 
+  it('刚启动在补往日的存档、卡着没完：竞价那几分钟照样存', async () => {
+    const archive = createArchive({})
+    let at = beijing(`${day}T09:14:30`)
+    const ticks: (() => void)[] = []
+    let asked = 0
+    startDailyArchive({
+      clock: { now: () => at, every: (_ms, tick) => (ticks.push(tick), () => {}) },
+      archive,
+      jobs: [
+        {
+          key: 'cn.limitUp',
+          load: () => {
+            asked += 1
+            return new Promise<never>(() => {})
+          },
+        },
+      ],
+      auctionSnapshot: async () => snapshot('16', 1e8),
+    })
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+    await settle()
+    at = beijing(`${day}T09:15:10`)
+    ticks.forEach((tick) => tick())
+    await settle()
+    expect(asked).toBe(1)
+    expect(await archive.read(day, 'cn.auction.0915')).not.toBeNull()
+  })
+
   it('核对行情时刻：早于当天 09:15 的（上游还给着昨天的收盘数）不存', () => {
     expect(() => checkAuctionSnapshot(day, snapshot('16', 1, beijing('2026-10-21T15:00:03')))).toThrow('不存')
     expect(() => checkAuctionSnapshot(day, snapshot('16', 1))).not.toThrow()
+  })
+
+  it('没存到 09:25 那份：竞价对照写明结果缺，不拿撮合前的指示价当结果（#3182）', async () => {
+    const archive = createArchive({})
+    await archive.write(day, 'cn.auction.0924', snapshot('24', 0))
+    const auction = createAuction({ archive, now: () => beijing(`${day}T10:00:00`) })
+    await expect(auction.recap(day)).rejects.toMatchObject({
+      reason: { code: 'source_unsupported' },
+      message: expect.stringContaining('没有存到 2026-10-22 09:25 的竞价结果'),
+    })
+  })
+
+  it('09:25 那份全市场成交额是 0：竞价对照按没出结果报，不当终稿', async () => {
+    const archive = createArchive({})
+    const zero = snapshot('25', 0)
+    await archive.write(day, 'cn.auction.0925', { ...zero, rows: zero.rows.map((row) => ({ ...row, amount: 0 })) })
+    let at = beijing(`${day}T09:26:00`)
+    const auction = createAuction({ archive, now: () => at })
+    await expect(auction.recap(day)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+    at = beijing(`${day}T10:00:00`)
+    await expect(auction.recap(day)).rejects.toMatchObject({ reason: { code: 'source_unsupported' } })
+  })
+
+  it('09:25 这份取数出错：下一分钟再取，不等 30 分钟', async () => {
+    const archive = createArchive({})
+    let at = beijing(`${day}T09:25:05`)
+    const ticks: (() => void)[] = []
+    const fakeClock: ServiceClock = { now: () => at, every: (_ms, tick) => (ticks.push(tick), () => {}) }
+    let fail = true
+    startDailyArchive({
+      clock: fakeClock,
+      archive,
+      jobs: [],
+      auctionSnapshot: async () => {
+        if (fail) throw new Error('上游超时')
+        return snapshot('25', 2e8)
+      },
+    })
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+    await settle()
+    fail = false
+    at = beijing(`${day}T09:26:05`)
+    ticks.forEach((tick) => tick())
+    await settle()
+    expect(await archive.read(day, 'cn.auction.0925')).not.toBeNull()
+  })
+
+  it('09:25 第一份成交额还是 0：接着取到 09:30 之前，取到真数就换掉', async () => {
+    const archive = createArchive({})
+    let at = beijing(`${day}T09:25:05`)
+    const ticks: (() => void)[] = []
+    const fakeClock: ServiceClock = { now: () => at, every: (_ms, tick) => (ticks.push(tick), () => {}) }
+    const zero = () => {
+      const table = snapshot('25', 0)
+      return { ...table, rows: table.rows.map((row) => ({ ...row, amount: 0 })) }
+    }
+    const amounts: number[] = []
+    let real = false
+    startDailyArchive({
+      clock: fakeClock,
+      archive,
+      jobs: [],
+      auctionSnapshot: async (_date, minute) => {
+        amounts.push(minute)
+        return real ? snapshot('25', 2e8) : zero()
+      },
+    })
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+    const tickAt = async (clockText: string) => {
+      at = beijing(`${day}T${clockText}`)
+      ticks.forEach((tick) => tick())
+      await settle()
+    }
+    await settle()
+    await tickAt('09:26:05')
+    expect(amounts).toHaveLength(2)
+    real = true
+    await tickAt('09:27:05')
+    expect((await archive.read(day, 'cn.auction.0925'))!.rows[0]!.amount).toBe(2e8)
+    // 有真数了就不再取；09:30 起也不取。
+    await tickAt('09:28:05')
+    await tickAt('09:30:05')
+    expect(amounts).toHaveLength(3)
   })
 
   it('最后一份是竞价结果；lateAmount 是它比 09:20 那份多出的金额；没存过的日子写原因，不补', async () => {
@@ -327,6 +539,17 @@ describe('集合竞价 cn.auction', () => {
       amount: 8e7,
       volume: 100,
       lateAmount: 5e7,
+      // 没接上题材、昨日涨停池、规则与日线：这几列是 null，不写 0、不写 none。
+      themes: null,
+      prevStreak: null,
+      limit: null,
+      trail: JSON.stringify([null, null, null, 2.5, null, 2.5, null, null, null, null, 2.5]),
+      trailAmount: JSON.stringify([null, null, null, 1e7, null, 3e7, null, null, null, null, 8e7]),
+      fromOpen: null,
+      dayChange: null,
+      nextChange: null,
+      dayNote: null,
+      nextNote: null,
     })
     // 另一只两份里金额一样：没有新增（0），不是 null。
     expect(table.rows[1].lateAmount).toBe(0)
@@ -335,11 +558,149 @@ describe('集合竞价 cn.auction', () => {
     await early.write(day, 'cn.auction.0918', snapshot('18', 1e7))
     const only = await createAuction({ archive: early, now: () => now }).query(undefined)
     expect(only.rows[0].lateAmount).toBeNull()
-    // 09:25 之前的今天、不是交易日回原因。
+    // 09:15 之前的今天回原因；非交易日回退到不晚于它的最近交易日（2026-10-18 是周日 → 10-16 周五，没存过 → 写那天的原因）。
     await expect(createAuction({ archive, now: () => beijing(`${day}T09:10:00`) }).query(day)).rejects.toMatchObject({
       reason: { code: 'not_ready' },
+      message: expect.stringContaining('还没到 2026-10-22 的集合竞价'),
     })
-    await expect(auction.query('2026-10-18')).rejects.toMatchObject({ reason: { code: 'non_trading_day' } })
+    await expect(auction.query('2026-10-18')).rejects.toMatchObject({
+      message: expect.stringContaining('没有存 2026-10-16 的竞价快照'),
+    })
+  })
+
+  it('竞价进行中取今天：给已存的几份（asOf 早于 09:25、没有「09:20 后新增」）；一份都还没存时说刚开始', async () => {
+    const archive = createArchive({})
+    const live = createAuction({ archive, now: () => beijing(`${day}T09:19:40`) })
+    await expect(live.query(undefined)).rejects.toMatchObject({
+      reason: { code: 'not_ready' },
+      message: expect.stringContaining('刚开始'),
+    })
+    await archive.write(day, 'cn.auction.0916', snapshot('16', 1e7))
+    await archive.write(day, 'cn.auction.0918', snapshot('18', 2e7))
+    const table = await live.query(undefined)
+    expect(table.asOf).toBe(beijing(`${day}T09:18:30`))
+    expect(table.rows[0]).toMatchObject({ amount: 2e7, lateAmount: null })
+  })
+
+  it('叠题材、昨日连板、竞价涨停与收益；哪一样取不到只空那几列，不拖累整张表；竞价对照由同一张表算', async () => {
+    const archive = createArchive({})
+    await archive.write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const now = beijing(`${day}T16:00:00`)
+    const asked: string[] = []
+    const auction = createAuction({
+      archive,
+      now: () => now,
+      prevStreaks: async (date) => (
+        asked.push(date),
+        { value: new Map([['600519.XSHG', 2]]), availableAt: beijing(`${day}T09:26:00`) }
+      ),
+      themes: async () => {
+        throw new Error('同花顺取不到')
+      },
+      limits: async () => ({ value: () => ({ percent: 10, tick: 0.01 }), availableAt: beijing(`${day}T09:00:00`) }),
+      returns: async () => ({
+        value: (symbol) =>
+          symbol === '600519.XSHG'
+            ? { fromOpen: 1.5, dayChange: 4, nextChange: -2, dayNote: null, nextNote: null }
+            : { fromOpen: null, dayChange: null, nextChange: null, dayNote: 'suspended', nextNote: 'pending' },
+        availableAt: beijing('2026-10-23T15:30:00'),
+      }),
+    })
+    const table = await auction.query(day)
+    expect(asked).toEqual([day])
+    expect(table.rows[0]).toMatchObject({ prevStreak: 2, themes: null, limit: 'none', fromOpen: 1.5, nextChange: -2 })
+    expect(table.rows[1]).toMatchObject({ prevStreak: 0, themes: null, dayChange: null, dayNote: 'suspended' })
+    // 整表拿得到的时刻是并进来的各样里最晚的（次日收盘之后），不是 09:25 那份快照的。
+    expect(table.availableAt).toBe(beijing('2026-10-23T15:30:00'))
+    // 竞价对照：600519 涨 2.5% 不到 3%，风向标是空的；参照组两只里能算命中的一只、收红。
+    const recap = await auction.recap(day)
+    expect(recap).toMatchObject({ dataset: 'cn.auctionRecap', asOf: table.asOf, availableAt: table.availableAt })
+    expect(recap.rows).toEqual([
+      expect.objectContaining({ group: 'vane', count: 0, hitRate: null, members: '[]' }),
+      expect.objectContaining({ group: 'all', count: 2, buyable: 1, hits: 1, hitRate: 100, best: '600519.XSHG' }),
+    ])
+  })
+
+  it('盘中没存到 09:25 的最终快照：开盘价不知道，开盘到收盘留空写 noOpen，不拿更早的指示价顶（#2976 评审）', async () => {
+    const archive = createArchive({})
+    // 只存到 09:18 的指示价（1500）；实际开盘与现价都是 1575，拿指示价当开盘会算出 +5%。
+    await archive.write(day, 'cn.auction.0918', snapshot('18', 1e7))
+    const seen: (number | null)[] = []
+    const table = await createAuction({
+      archive,
+      now: () => beijing(`${day}T10:00:00`),
+      returns: async () => ({
+        value: (_symbol, openPrice) => (seen.push(openPrice), liveReturns(1575, 5, openPrice)),
+        availableAt: beijing(`${day}T10:00:00`),
+      }),
+    }).query(day)
+    expect(seen.every((price) => price === null)).toBe(true)
+    expect(table.rows[0]).toMatchObject({ fromOpen: null, dayChange: 5, dayNote: 'noOpen' })
+    // 存到了 09:25：开盘价就是那份的竞价价，开盘到收盘照算。
+    await archive.write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const full = await createAuction({
+      archive,
+      now: () => beijing(`${day}T10:00:00`),
+      returns: async () => ({
+        value: (_symbol, openPrice) => liveReturns(1575, 5, openPrice),
+        availableAt: beijing(`${day}T10:00:00`),
+      }),
+    }).query(day)
+    expect(full.rows[0]).toMatchObject({ fromOpen: 5, dayNote: null })
+  })
+
+  it('没并进任何一样时，拿得到的时刻还是那份快照的', async () => {
+    const archive = createArchive({})
+    await archive.write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const table = await createAuction({ archive, now: () => beijing(`${day}T16:00:00`) }).query(day)
+    expect(table.availableAt).toBe(beijing(`${day}T09:25:30`) + 5000)
+  })
+
+  it('涨跌停口径由日线存档定：新股头几天、存档里没有的、存档太短确认不了的给 null；那天的昨收照给', () => {
+    const calendar = ['2026-10-16', '2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22']
+    const series = (ref: string, closes: number[]) => ({
+      ref,
+      close: Float64Array.from(closes),
+      prev: Float64Array.from(closes.map((close) => close * 0.9)),
+    })
+    const matrix = {
+      calendar,
+      stored: calendar.map(() => true),
+      series: [
+        series('600519.XSHG', [10, 10, 10, 10, 10]),
+        // 10-21 才上市：10-22 是上市第二天，主板头 5 天不设涨跌幅。
+        series('605999.XSHG', [Number.NaN, Number.NaN, Number.NaN, 10, 20]),
+      ],
+    }
+    const instrumentOf = (ref: string, name: string) => {
+      const parsed = parseRef(ref)
+      return parsed ? toInstrument(parsed, name) : null
+    }
+    const rulesOf = (instrument: Parameters<typeof rulesFor>[0], date: string) =>
+      rulesFor(instrument, beijing(`${date}T15:00:00`))
+    const limits = matrixLimits(matrix, day, instrumentOf, rulesOf)
+    expect(limits('605999.XSHG', 'New listing')).toBeNull()
+    expect(limits('000001.XSHE', 'Not archived')).toBeNull()
+    // 存档只有 5 天、600519 头一天就在：确认不了它是不是 5 天内上市的新股，判不了。
+    expect(limits('600519.XSHG', 'Fake Moutai')).toBeNull()
+    // 存档更长时是老股：给幅度、价位与那天的昨收。
+    const long = ['2026-09-01', '2026-09-02', '2026-09-03', '2026-09-04', '2026-09-07', '2026-09-08', ...calendar]
+    const old = matrixLimits(
+      {
+        calendar: long,
+        stored: long.map(() => true),
+        series: [
+          series(
+            '600519.XSHG',
+            long.map(() => 10),
+          ),
+        ],
+      },
+      day,
+      instrumentOf,
+      rulesOf,
+    )
+    expect(old('600519.XSHG', 'Fake Moutai')).toEqual({ percent: 10, tick: 0.01, prevClose: 9 })
   })
 
   it('经连接器取：存档在数据目录里的快照，cn.auction 读得出来', async () => {

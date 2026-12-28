@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Notification channels follow the Grafana / Uptime Kuma layout.** A list with an Add button, one form per channel type, a show/hide toggle for secrets, and Telegram takes a bot token plus chat ID instead of a full URL."
+time: 2026-12-20T15:00:00Z

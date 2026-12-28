@@ -2,7 +2,7 @@
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { t } from '@lingui/core/macro'
 import type { NewsItem, NewsTag } from '@katana-ui/react/blocks'
-import { directionLabel, safeNewsUrl, type NewsRow } from '../kit/news-data'
+import { directionLabel, safeNewsUrl, type NewsRow } from '../kit/news/news-data'
 
 // 新闻面板的纯逻辑（#2189 第 4 节）：筛选条件到服务参数、行的合并、缺口判断、数据行到 KatanaUI NewsItem。
 

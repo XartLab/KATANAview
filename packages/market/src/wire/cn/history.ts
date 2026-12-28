@@ -172,6 +172,8 @@ export const cnSentimentHistoryParams = z
  * 情绪走势：一个交易日一行，从早到晚，最近 days 个交易日（不写是 30）。涨停、跌停、炸板、封板率、连板高度、晋级率来自本机存的涨停四池
  * （上游只留约 30 天）；没有四池存档的日子由全市场日线按涨跌停规则推算（收盘 ≥ 涨停价是涨停、最高摸到而没封住是炸板），能回到日线存档的头，missing 里写明是推算的；上涨、下跌家数与成交额来自本机每天存的涨跌分布，只有存过的日子有；newHigh100 来自全市场日线存档。
  * 哪一天缺哪一块，那几列是 null，missing 里写缺什么、为什么，行照样在（横轴不少一天，也不拿别的日子顶）。
+ * 大面、大肉、压力高度（#2703）由全市场日线存档逐日回算（data-engine 的 ashare/emotion.rs，口径见 docs/user/ashare-metrics.md），只用那天与前一天的日线；
+ * 「最新高度」就是 maxStreak（同一个来源，不另开一列）。那天是哪几只票算进去的，看 cn.emotionStocks。
  */
 export const CN_SENTIMENT_HISTORY: DatasetDefinition<typeof cnSentimentHistoryParams> = {
   id: 'cn.sentimentHistory',
@@ -198,7 +200,45 @@ export const CN_SENTIMENT_HISTORY: DatasetDefinition<typeof cnSentimentHistoryPa
     field('risingShare', 'Rising share', 'number', 'percent', PERCENT),
     field('amount', 'Turnover value', 'number', 'value', CNY),
     field('newHigh100', '100-day new highs', 'number', 'value'),
+    /** 大面家数：（最高 − 收盘）÷ 昨收 ≥ 涨跌幅限制。 */
+    field('bigLoss', 'Big intraday drops', 'number', 'value'),
+    /** 大肉家数：（收盘 − 最低）÷ 昨收 ≥ 涨跌幅限制。 */
+    field('bigGain', 'Big intraday rebounds', 'number', 'value'),
+    /** 压力高度：大面或收在跌停价的票里，昨日连板数的最大值；没有这样的票是 0。 */
+    field('pressureHeight', 'Pressure tier', 'number', 'value'),
     field('missing', 'Missing', 'text', 'category'),
+  ],
+}
+
+export const cnEmotionStocksParams = z.object({ date: cnTradeDateParams.shape.date }).strict()
+
+/**
+ * 情绪曲线的明细（#2703）：date 那天（不写是最近一个已收盘的交易日）大面、大肉、收在跌停或涨停的票，一只一行，按代码排。
+ * 跟 cn.sentimentHistory 那天的 bigLoss、bigGain、pressureHeight 是同一份算出来的（家数 = 对应标记为 true 的行数）。
+ * 那天没有日线存档回 source_unsupported（写明原因），不拿别的日子顶。
+ */
+export const CN_EMOTION_STOCKS: DatasetDefinition<typeof cnEmotionStocksParams> = {
+  id: 'cn.emotionStocks',
+  name: 'Sentiment curve members',
+  shape: 'table',
+  params: cnEmotionStocksParams,
+  fields: [
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('board', 'Board', 'text', 'category'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    /** （最高 − 收盘）÷ 昨收。 */
+    field('drawdownPercent', 'Drop from high', 'number', 'percent', PERCENT),
+    /** （收盘 − 最低）÷ 昨收。 */
+    field('reboundPercent', 'Rise from low', 'number', 'percent', PERCENT),
+    field('limitPercent', 'Price limit', 'number', 'percent', PERCENT),
+    /** 昨日连板数；不知道是 null。 */
+    field('prevStreak', 'Previous streak', 'number', 'value'),
+    field('bigLoss', 'Big drop', 'boolean', 'category'),
+    field('bigGain', 'Big rebound', 'boolean', 'category'),
+    field('limitDownClose', 'Closed at limit-down', 'boolean', 'category'),
+    field('limitUpClose', 'Closed at limit-up', 'boolean', 'category'),
+    field('date', 'Date', 'text', 'category'),
   ],
 }
 
@@ -208,4 +248,5 @@ export const CN_HISTORY_DATASETS: readonly DatasetDefinition[] = [
   CN_NEW_HIGH,
   CN_BOARD_MEMBERS,
   CN_SENTIMENT_HISTORY,
+  CN_EMOTION_STOCKS,
 ]

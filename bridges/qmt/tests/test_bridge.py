@@ -40,13 +40,13 @@ class Clock:
     def __call__(self): return self.at
 
 
-def make(enabled=True, audit_path=None):
+def make(audit_path=None):
     clock = Clock()
     xt = FakeXt()
     core = BridgeCore(
         xt, token=SECRET, account="8800", env="sim",
         verifier=AuthVerifier(SECRET, clock), audit=AuditLog(audit_path, clock),
-        clock=clock, trading_enabled=enabled,
+        clock=clock,
     )
     return core, xt, clock
 
@@ -116,7 +116,7 @@ class AuthTests(unittest.TestCase):
         restarted = BridgeCore(
             xt, token=SECRET, account="8800", env="sim",
             verifier=AuthVerifier(SECRET, clock, started_at=clock.at + 20_000), audit=AuditLog(None, clock),
-            clock=clock, trading_enabled=True,
+            clock=clock,
         )
         clock.at += 10_000
         self.assertEqual(restarted.handle(frame)["code"], "expired")
@@ -134,26 +134,20 @@ class VectorTests(unittest.TestCase):
                          "v1.aabbcc.1000000.1030000.6ca59d6fccac3b3e41016b35a86d1359c4a1d7c88af9508dd0447311dfa35e0a")
 
 
-class LockTests(unittest.TestCase):
-    def test_locked_bridge_refuses_even_with_valid_token(self):
-        core, xt, clock = make(enabled=False)
-        reply = core.handle(signed(clock, order_frame()))
-        self.assertEqual(reply["code"], "locked")
-        self.assertEqual(xt.sent, [])
-
+class CommandTests(unittest.TestCase):
     def test_cancel_with_token(self):
         core, xt, clock = make()
         cancel = {"op": "cancel", "id": 3, "order_id": "1001"}
         self.assertTrue(core.handle(signed(clock, cancel))["ok"])
         self.assertEqual(xt.cancelled, ["1001"])
 
-    def test_read_only_ops_need_no_token_even_when_locked(self):
-        core, _, _ = make(enabled=False)
+    def test_read_only_ops_need_no_token(self):
+        core, _, _ = make()
         self.assertEqual(core.handle({"op": "snapshot", "id": 5})["type"], "snapshot")
         self.assertEqual(core.handle({"op": "limits", "id": 6, "code": "600000.SH"})["limits"]["up"], "11")
 
     def test_ping_answers_with_bridge_time(self):
-        core, _, _ = make(enabled=False)
+        core, _, _ = make()
         self.assertEqual(core.handle({"op": "ping", "id": 9}), {"type": "pong", "id": 9, "time": 1_000_000})
 
     def test_bad_format_is_refused_before_auth(self):
@@ -202,7 +196,8 @@ class HelloTests(unittest.TestCase):
         core, _, _ = make()
         self.assertIsNone(core.authenticate({"op": "auth", "token": "nope"}))
         hello = core.authenticate({"op": "auth", "token": SECRET})
-        self.assertEqual((hello["trading"], hello["env"], hello["time"]), ("enabled", "sim", 1_000_000))
+        self.assertEqual((hello["env"], hello["time"]), ("sim", 1_000_000))
+        self.assertNotIn("trading", hello)
 
 
 class AdapterMappingTests(unittest.TestCase):

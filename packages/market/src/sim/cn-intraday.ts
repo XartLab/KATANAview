@@ -112,6 +112,28 @@ function rowsOf(series: Series, date: string, now: number): DatasetRow[] {
   return rows
 }
 
+/**
+ * 两市（上证 + 深证综指）这一天到 now 为止的分钟累计成交额（预测成交的模拟原料），跟 cn.intraday 的分时同一份数。
+ * power 改这一天的成交节奏（累计 = 全天 × 进度^power，分时本身用 1.1）、scale 改全天：模拟的往日节奏用它造出每天不同的形状。
+ */
+export function simTwoMarketCum(
+  date: string,
+  now: number,
+  shape: { power?: number; scale?: number } = {},
+): { clock: string; cum: number }[] {
+  const total = ['000001.XSHG', SZ_COMPOSITE.symbol].reduce(
+    (sum, symbol) => sum + (seriesOf(symbol, date)?.amount ?? 0),
+    0,
+  )
+  const minutes = sessionMinutes(date)
+  const last = minutes.length - 1
+  return minutes.flatMap((time, index) =>
+    time > now
+      ? []
+      : [{ clock: hhmm(time), cum: Math.round(total * (shape.scale ?? 1) * (index / last) ** (shape.power ?? 1.1)) }],
+  )
+}
+
 /** 取模拟分时；参数不对抛 invalid_request，品种不是模拟的指数或 A 股抛 not_found。 */
 export async function querySimCnIntraday(
   clock: Pick<SimClock, 'now'>,

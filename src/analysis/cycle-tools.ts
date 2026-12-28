@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
 
-// 情绪周期阶段、市场主线、异动边缘（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py、abnormal_moves.py，MIT）。
+// 情绪周期阶段、市场主线（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py，MIT）。
 // 数来自标准数据集（市场包 wire/cn/cycle.ts），计算在 Rust（data-engine src/ashare/）；这里只排版。比例列是小数，按 percent 显示。
 
 const DATE = { date: { '@path': '/tradeDate' } }
@@ -33,7 +33,6 @@ const stateNames = () => ({
   lean_weak: t`偏弱`,
   weak: t`弱势`,
 })
-const boardNames = () => ({ main: t`主板`, chinext: t`创业板`, star: t`科创板`, bse: t`北交所` })
 
 /** 情绪周期阶段：最近一天的阶段与驱动量，加逐日表。 */
 export const cnMarketPhase = (): AnalysisDefinition => {
@@ -134,7 +133,7 @@ export const cnMarketPhase = (): AnalysisDefinition => {
       },
       note(
         'note',
-        t`阶段由连板梯队判（照 tick-stock-panel 的口径与阈值，阈值是它用 2020-08 到 2026-08 全市场分位数标的）：高潮是二板以上 ≥ 50 或首板 ≥ 220；主升要高度、宽度、晋级率同时过中位；冰点是高度、宽度、首板同时贴地；退潮是自高位回落且晋级率塌；启动是从低位扩张；都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换；大盘偏弱、弱势的日子不判主升、高潮、启动。上表把连续同阶段合成一段，主导主线是段内进当天前 5 天数最多的概念（同天数比累计分）；下表是逐日的驱动量，梯队完整度在最高板不到 3 板时是「—」。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。`,
+        t`阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换。上表把连续同阶段合成一段，下表是逐日的驱动量。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。`,
       ),
     ],
   }
@@ -251,57 +250,7 @@ export const cnMainline = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`照 tick-stock-panel 的主线识别：一个题材里当天涨停的票按家数、最高连板、梯队档位数（2 板以上有几档）、二板以上家数各排一次名次，归一后按 0.35、0.25、0.25、0.15 加权成 0–100 的主线分。至少 3 家涨停才排；成分数不在上下限之间的标签（融资融券这类宽基，默认 4–600 只，照 TSP）、填在「排除题材」里的和 ST 不算；行业只看前两级。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线，按当第一的天数、再按平均主线分排。现在只有模拟行情提供这张表。`,
-    ),
-  ],
-})
-
-/** 异动边缘：离交易所异常波动披露阈值近的票。 */
-export const cnAbnormalEdge = (): AnalysisDefinition => ({
-  title: t`异动边缘`,
-  components: [
-    { id: 'root', component: 'Column', children: ['table', 'note'] },
-    {
-      id: 'table',
-      component: 'Table',
-      rows: query('cn.abnormalEdge', DATE),
-      link: 'symbol',
-      sortBy: 'maxCloseness',
-      descending: true,
-      limit: 200,
-      empty: t`这一天没有接近异常波动阈值的票`,
-      columns: [
-        { key: 'name', label: t`名称`, item: 'symbol' },
-        { key: 'board', label: t`板块`, item: 'badge', map: boardNames() },
-        {
-          key: 'status',
-          label: t`状态`,
-          item: 'badge',
-          map: { triggered: t`已触发`, edge: t`边缘`, watch: t`观察` },
-        },
-        {
-          key: 'maxCloseness',
-          label: t`接近度`,
-          format: 'percent',
-          signed: false,
-          pin: true,
-          rules: [
-            { gte: 1, tone: 'down', fill: true },
-            { lt: 0.7, tone: 'muted' },
-          ],
-        },
-        { key: 'change', label: t`涨跌幅`, format: 'percent' },
-        { key: 'deviate3', label: t`3 日偏离`, format: 'percent' },
-        { key: 'closeness3', label: t`3 日接近度`, format: 'percent', signed: false },
-        { key: 'deviate10', label: t`10 日偏离`, format: 'percent' },
-        { key: 'closeness10', label: t`10 日接近度`, format: 'percent', signed: false },
-        { key: 'deviate30', label: t`30 日偏离`, format: 'percent' },
-        { key: 'closeness30', label: t`30 日接近度`, format: 'percent', signed: false },
-      ],
-    },
-    note(
-      'note',
-      t`照 tick-stock-panel 的异动边缘：偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅（盘中再加上今日涨跌减基准今日涨跌）。阈值照交易所交易规则：主板 3 日 ±20%，创业板、科创板 ±30%，北交所 ±40%；严重异常波动 10 日 +100% / −50%、30 日 +200% / −70%。接近度 = |偏离| ÷ 那个方向的阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。「10 日内 4 次同向异常波动」要数事件，没算。现在只有模拟行情提供这张表。`,
+      t`按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线。现在只有模拟行情提供这张表。`,
     ),
   ],
 })
@@ -362,7 +311,7 @@ export const cnDayLadder = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`照 tick-stock-panel 的连板梯队，由当天日线判：涨停是收盘 ≥ 涨停价，炸板是最高摸到涨停价而收盘没封住；跌停是收盘 ≤ 跌停价，翘板是最低打到跌停价、收盘在跌停价之上且收阳；断板是昨天在梯队里、今天两样都不是。封住的票按当天的连板（连跌）数分档，炸板、翘板、断板记在昨天的数 + 1 那一档、排在组尾。组头的「封住 k/n」是这一档封住的只数与候选只数。一字是开高低收同价的封板。现在只有模拟行情提供这张表。`,
+      t`涨停是收盘到涨停价，炸板是摸到涨停价但收盘没封住，断板是昨天在梯队里、今天两样都不是；跌停一侧同理。组头的「封住 k/n」是这一档封住的只数与候选只数。现在只有模拟行情提供这张表。`,
     ),
   ],
 })
@@ -375,7 +324,7 @@ const signalNames = () => ({
   hot_money: t`波动`,
 })
 
-/** 板块涨幅轮动：每天把概念（行业）按成分股平均涨幅排名，看谁稳在前排、谁冲上来、谁掉下去。点一行把板块写进联动组。 */
+/** 板块涨幅轮动：每天把概念（行业）按板块涨幅排名，看谁稳在前排、谁冲上来、谁掉下去。点一行把板块写进联动组。 */
 export const cnBoardRankRotation = (): AnalysisDefinition => ({
   title: t`板块涨幅轮动`,
   dataModel: { params: { kind: 'concept', window: '12' } },
@@ -441,7 +390,7 @@ export const cnBoardRankRotation = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`照 tick-stock-panel 的涨幅轮动：每天把板块按成分股的平均涨幅排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。某天没数的名次记 999。信号：主线是近 3 天平均名次与最新名次都在前 10；新晋是首日在 30 名外、最新进前 20 且升了至少 20 名；退潮是首日在前 10、最新掉到 30 名外且降了至少 20 名；稳定是名次标准差 ≤ 5 且平均名次在前 20；波动是名次标准差 ≥ 20；每类只标前 8 个，一个板块中了几类时显示第一类。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。`,
+      t`每天按板块指数的涨跌幅给全部板块排名，盘中最后一天是此刻的。概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级。名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组。第一次打开要取往日的日线，约几分钟。`,
     ),
   ],
 })

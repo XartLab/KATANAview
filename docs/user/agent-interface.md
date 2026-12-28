@@ -2,9 +2,17 @@
 
 浏览器里的 `window.katana` 读应用状态、经同一个控制器改面板。Agent 的修改跟界面上的操作走同一条路，并记进 Agent 操作日志。
 
+## 行情与交易能力
+
+同一份连接状态用于连接窗口、品种搜索与 Agent。持有「读交易」权限的句柄调用 `k.execution.connections()`，MCP 对应 `execution_connections`，参数传 `args: []`。返回 `locked` 和当前开启的 `connections`。每项含 `provider`、`env`、`venues`、`market`、`account`、`trading` 和 `preferred`。不返回凭据、用户填写的连接名称、账户编号或远端错误原文。状态尚未发布或没有开启连接时返回空列表。
+
+- `market.state` 是行情状态。公开行情可独立连接。遇到 `error` 先看 `category`，地区限制不能靠反复重试解决。
+- `account.state` 是账户通道状态。账户和行情都已连接且未过期才标 `preferred`。品种搜索仅在相同代码、品类及计价币的候选之间优先展示这些交易所，保留其他来源与手选结果。
+- `trading.state` 表示连接的交易通道状态。全局交易锁、账户和风控仍由执行网关检查。切换品种走已有的面板操作和权限，不能隐式改交易账户或把公开行情当作交易授权。
+
 ## 连接与权限
 
-用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connection-view.ts`）。
+用户在 **连接 › Agent** 里复制一句话发给你的 Agent：`Read <界面地址>/llms.txt and connect yourself to KATANA`（`agentInvite`，`src/connections/connect/connection-view.ts`）。
 怎么连写在应用自己提供的说明文件 `public/llms.txt` 里（英文，给 Agent 读）：`window.katana.connect(...)`、`kind` 与 `name`、`describe()`、权限怎么来、只能给建议不能下单。改接口时一起改它。
 文件的路径与格式照 [llms.txt 约定](https://llmstxt.org/)（根路径下的 Markdown；2026-10-18 页面没读到，凭已知约定，待核对）。连上来之后窗口里的「正在等待你的 Agent」换成「xxx 已连上」。
 
@@ -25,8 +33,9 @@ k.describe()
   返回 `{ ok: true, status: 'trial', message }`（`addPanel` 另带 `widgetId`，`setWorkspace` 另带 `ids`），但不存进工作区。人在顶上的提示条点「接受」才存；
   点「还原」、切走工作区或关掉窗口，就回到试穿前。试穿没结束时同一个 Agent 再改，叠进这一次。改的不是当前工作区、牵涉所有工作区
   （共用模板簿的操作），或者另一个 Agent 正在试穿，照旧进待确认。
-- **读过外部内容以后，改动一律先问**（#713）：调过 `trust` 为 `external` 的数据集（新闻等）以后，这个 Agent 的改动不管权限设成什么都按「先问」走
+- **读过外部内容以后，改动一律先问**（#713、#1272、#2304）：调过 `trust` 为 `external` 的数据集（新闻等），或经 `describe()`、`widget(id)` 读到未核对的 Agent 分析工具定义或图层脚本后，这个 Agent 的「允许」按「先问」走
   （改面板试穿，别的进待确认），返回的 `message` 末尾写着「读过外部内容，刷新页面以前改动一律先问」，人看到的卡片和试穿条写出读过哪些。
+  只看返回的面板。图层的 `script` 非空、带 Agent 的 `origin` 且 `verified: false` 时计入「指标脚本」，与面板自身的标记无关。
   按 `kind` 加 `name` 记，重连、换 `session` 都清不掉，刷新页面才清。详见 [Agent 权限](agent-permissions.md#读过外部内容以后改动一律先问)。
 - **Agent 做的东西常驻「Agent · 未核对」**（#712）：经 `addPanel`、`setWorkspace` 加的面板，经 `exec` 加的图层（`addLayer`），
   经 `exec` 写了分析工具定义（分析组件的 `definition` 设置）的面板，在工作区存档里带 `origin: { kind: 'agent', agent, at }`（`agent` 是授权键 `kind:name`，
@@ -48,7 +57,7 @@ k.describe()
 | `whiteboardImage(widgetId)` | 研究白板的截图（Promise，PNG 的 data URL，含虚线建议元素）。 |
 | `watchlists()` | 自选列表（跟账户走，所有工作区共用一份）：id、名字、品种、排序。 |
 | `symbolFavorites()` | 收藏的资产（品种搜索里加星的，资产代码如 `BTC`；跟账户走，所有工作区共用一份）。 |
-| `alerts()` | 价格提醒（跟账户走）与触发记录。 |
+| `alerts()` | 价格提醒与触发记录（读本机服务里的那份，连不上时是空簿）。 |
 | `i18n.lookup(idOrText)` | 查一条界面文案（检查模式的对外一半，给翻译页和脚本）：传文案 id 或 zh-CN 源文（源文先换成 id 再查），返回 Promise，值是 `{ id, source, translation, origin }` 或 `null`（查不到）。`source` 是 zh-CN 源文，`translation` 是当前语言合并后的译文（占位符写成 `{名字}`），`origin` 是译文来自哪一层：`user`（个人偏好里改的）、`pack`（扩展包）、`builtin`（内置语言）、`source`（内置缺译，落到源文）。界面语言选了「文案 id」时查的仍是真语言的译文。 |
 | `displayZone()` | 界面的显示时区（菜单 › 设置 › 时区，只有界面能改）：`{ setting, zone, offsetMinutes }`。`setting` 是原始选择（`local`、`utc` 或 IANA 名），`zone` 是对上界面文字用的时区名（选了「本地」时是这台电脑的 IANA 名），`offsetMinutes` 是现在的偏移。Agent 读回的时刻一律是毫秒时间戳，不受显示时区影响。图表的 `timezone` 设置多两个值：`global`（跟随全局，默认）和 `exchange`（品种所在交易所）。 |
 | `replyLanguage()` | Agent 回复语言（菜单 › 设置 › 外观，只有界面能改）：`{ setting, language }`。`setting` 是原始选择：`follow`（跟随界面，默认）、`zh-CN` 或 `en`；`language` 是现在该用的语言标签（跟随时就是当前界面语言，含用户自己加的语言）。Agent 回复用户时按它选语言；它不改界面。 |
@@ -83,11 +92,17 @@ k.describe()
 | `restoreLayout({ workspaceId? })` | 恢复默认布局，跟工作区菜单、命令搜索里的「恢复默认布局」是同一个动作：只把这个工作区的格子与面板换回新建时的样子（首屏默认工作区回到默认布局，从模板建的回到那份模板），名字与联动同步项不动，不写工作区就是当前工作区。人在界面上点会先弹确认框，Agent 这边的确认就是「先问」的试穿或待确认。来源不知道（空白新建、旧存档）或模板没了返回 `{ ok: false, message }`。记日志。 |
 | `switchWorkspace(workspaceId)` | 让这个窗口切到另一个工作区，跟人按 Ctrl+数字是同一条路（走路由，要拿到工作区的锁）。要切的时候返回 Promise，拿到锁、交给界面切过去以后才给出 `{ ok: true }`。工作区不存在、在另一个窗口里开着（拿不到锁）、已经是当前工作区时返回 `{ ok: false, message }`。「先问」时进待确认（不试穿），人接受才切；切走会结束当前工作区上的试穿。记日志。 |
 | `exec(widgetId, action)` | 对面板执行一个 `PanelAction`（改设置、换品种、联动组、列、工具条、图层、模板），返回 `{ ok, message? }`，并记日志。 |
+| `exec(widgetId, { type: 'template', op: 'preset', name: 'DOM / compact' })` | 只套用 DOM 列。也可选 `classic`、`l3Focus`、`full`、`signals`，保留 `DOM / ` 前缀。见[订单簿设置对照](order-book.md)。 |
+| `exec(widgetId, { type: 'set', key: 'view', value: 'delta' })` | 在订单簿面板内切换到 Delta。另两个值是 `book` 和 `dom`。品种、档距和数量单位共用。无盘口历史的来源从收到第一本实时订单簿起累计，断线后重新起算。 |
+| `exec(widgetId, { type: 'template', op: 'preset', name: 'OpenMarket' })` | 给订单簿套用可编辑的字段与列组合。也可选 `KATANA` 或 `Smart DOM`。保留已存模板，沿用当前交易开关。 |
 | `exec(widgetId, { type: 'whiteboard', op: 'propose', … })` | 给研究白板提建议（Agent 对白板只有这一种写）。`mermaid`（Mermaid 文本，≤ 8000 字）、`elements`（Excalidraw 元素骨架，≤ 300 个，类型只收 `rectangle`、`diamond`、`ellipse`、`arrow`、`line`、`text` 与白板节点，见下）、`remove`（建议删掉的正式元素 id，从 `whiteboard()` 读）至少给一样，可带 `title`。返回 `{ ok: true, id }`，`id` 是建议的编号。建议在画布上是虚线半透明、标来源，**人点「接受」才生效**；Agent 交 `set` / `accept` / `reject` 一律被拒，已接受的元素也不能直接改（改 = `remove` 加新元素）。例：`exec(id, { type: 'whiteboard', op: 'propose', title: '入场计划', mermaid: 'graph TD; 突破 --> 入场; 入场 --> 止损' })`。**结论节点**（#2402）：`elements` 里放 `{ id, type: 'embeddable', x, y, customData: { katana: { kind: 'conclusion', text, sources: ['kref:…'] } } }`，`text` ≤ 4000 字，`sources` 只收 `kref:` 开头、最多 20 条；提出者与时刻由界面写，不用填。卡片节点由人在对话的工具卡上点「放到白板」放，Agent 不用交。`whiteboard()` 里节点带 `node: 'conclusion' | 'card'`，结论还带 `text`、`sources`、`decidedBy`、`decidedAt`。 |
 | `watchlist(action)` | 改自选列表：`create`、`rename`、`duplicate`、`clear`、`delete`、`add`、`remove`、`move`、`sort`、`favorite`（收藏列表：`{ type: 'favorite', list, on }`）、`flag`（给品种打旗：`{ type: 'flag', symbols, color }`，`color` 是 `red`、`blue`、`green`、`orange`、`purple`、`cyan`、`pink` 或 `null` 摘旗，每种颜色自成一张旗标列表）；分组：`addSection`（`list`、`name?`、`before?` 插在这个品种上面）、`renameSection`、`removeSection`（`withSymbols` 为 true 连品种一起删）、`collapseSection`、`place`（`symbols` 挪进 `section`，`null` 是不分组的那一段，`before?` 插在这个品种前面）。新建、复制、加分组的结果带新的 `id`；记日志。 |
 | `symbolFavorite(action)` | 改品种收藏：`toggle`（`base`）、`set`（`base`、`on`）、`clear`；最多 200 个；记日志。 |
 | `alert(action)` | 改价格提醒：`create`、`edit`、`stop`、`resume`、`delete`、`clearLog`。新建的结果带新提醒的 `id`；记日志。 |
 | `ledger.action(action)` | 改交易台账（只记已经发生的事，不下单）：`account.create`、`account.update`、`instrument.upsert`、`trade.add`、`trade.annotate`（备注与剧本；剧本要是台账里已有的）、`order.add`、`cashflow.add`、`import.commit`。**Agent 只能补录**：成交、委托、资金流水的新增先进「待确认批次」，人工接受后才进仓位与统计；不能改、删已有记录，不能改记账方法、持仓模式、已有品种的规格，不能接受或撤销批次，不能建、改、删剧本，也不能建、改、删错误类型和写交易复盘（`playbook.*`、`tag.*`、`review.*` 只在界面上做），也不能写意图、策略版本、账户快照、对账记录（`intent.*`、`strategyVersion.*`、`snapshot.*`、`reconcile.*` 由网关和服务里的作业记）。开账户、改账户名、加品种规格、给成交写备注（`account.create`、`account.update`、`instrument.upsert`、`trade.annotate`）也要人确认：返回 `status: 'pending'`，接受后才生效。记日志（只记动作类型与结果）。 |
+| `execution.search(query)` | 需要「读界面状态」。从已开启的行情源搜索品种，返回 `matches` 和失败源数量 `unavailable`。另有「读交易数据」时按绑定账户优先排序。使用 `k.exec(widgetId, {type: 'symbol', symbol: ref})` 切换图表及联动组。 |
+| `execution.requestCancel(account, orderId)` | 申请撤销指定模拟盘的活动委托，确认时核对账户和订单。 |
+| `execution.requestClose(account, instrument, qty)` | 申请平掉该模拟盘品种的全部持仓。`qty` 原样传入持仓返回的带符号字符串，确认时不匹配则拒绝。 |
 | `execution.submit(request, note?)` | 提交一张**待确认**的订单（见下）；返回 `{ ok, id }` 或 `{ ok: false, code, message }`。记日志。 |
 
 ```js
@@ -142,7 +157,7 @@ k.alert({ type: 'create', symbol: 'SIM1USDT-PERP.SIM', condition: 'upPct', price
 
 `repeat` 是 `once`（触发一次就停）、`every`（每次发生都触发；高于、通道内、涨跌这类状态是每次由不成立变成立）
 或 `minute`（最多每分钟一次）。高于、通道内、涨跌这类状态在建好时已经成立就会触发。`expiresAt` 是到期的毫秒时间戳。
-同时生效最多 50 条。判断只在页面开着时做（开着几个标签页时只有一个在判断）；涨跌的窗口从开始盯这个品种起算。
+同时生效最多 50 条。提醒存在本机服务里、由服务判断，页面关着也触发（服务没开时不触发）；涨跌的窗口从开始盯这个品种起算。服务连不上时 `alert` 的增删改会失败，`alerts` 读到的是空簿。
 
 品种写成 `代码.场所`（场所用交易所代码：上交所 `XSHG`、深交所 `XSHE`、北交所 `BJSE`、`BINANCE`、`OKX`、模拟 `SIM`），永续的代码加 `-PERP` 后缀。界面上显示的品种名不变（永续仍显示 `BTCUSDT.P`）。开发服务器里的模拟品种：`SIM1USDT-PERP.SIM`、`SIM2USDT-PERP.SIM`、`SIM3USDT.SIM`、`SIM4USDT.SIM`；模拟 A 股（只在交易时段出柱）：`605990.XSHG`（沪主板）、`004998.XSHE`（深主板）、`309790.XSHE`（创业板）、`689990.XSHG`（科创板）、`920999.BJSE`（北交所）、`004997.XSHE`（ST）。
 换品种（`symbol`）时认不得的代码返回 `ok: false` 和原因：不是 `代码.场所`，或者品种目录已经从它的数据源拉到、却没有这个代码。
@@ -203,8 +218,8 @@ k.pending()          // 等人在顶栏「待确认」里接受
 ```
 
 - 订单类型 `market`、`limit`、`stop`、`stop_limit`（`price` 是限价，`stopPrice` 是触发价）；可带止盈 `takeProfit`、止损 `stopLoss`（括号单，一边成交另一边撤）。
-- **Agent 只能提交待确认的订单。** 它不进台账、不进场所；人接受时锁、账户、场所、校验全重新过一遍。Agent 不能直接下单、改单、撤单，不能开关交易锁，不能开回放账户。
-- 交易锁上时，增加敞口的 `submit` 被拒（`code: 'locked'`），减仓的可以提交。账户要有场所：现在只有回放账户（`source: 'replay'`）能下单；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
+- **下单、撤单、平仓都要人工确认。** 下单申请在接受前不进台账、不进场所；人接受时锁、账户、场所、校验全重新过一遍。Agent 不能直接下单、改单、撤单，不能开关交易锁，不能开回放账户。
+- 交易锁上时，增加敞口的 `submit` 被拒（`code: 'locked'`），减仓的可以提交。账户要有场所：模拟盘和回放账户各自撮合；手工、导入账户只记已经发生的事，被拒（`code: 'venue'`）。
 - 成交、手续费进台账，订单表、交易表、仓位表读的是同一份。
 
 ## 规矩

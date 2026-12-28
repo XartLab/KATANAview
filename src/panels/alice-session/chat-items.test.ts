@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { withBrief, type ChatMessage } from '../../connections/chat-backend'
+import { withBrief, type ChatMessage } from '../../connections/agent/chat-backend'
 import { chatItems, datasetBasis, rowsOf, summarizeInput, type ChatBlock } from './chat-items'
 
 const user = (text: string): ChatMessage => ({ role: 'user', content: text })

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, BarsRequest, Datafeed } from '@katanaview/chart'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { BUCKET_MS, WINDOW } from '../kit/bar-flow'
-import type { PainterEnv } from '../kit/paint-protocol'
-import type { StatsChartPalette } from '../kit/stats-chart'
+import { BUCKET_MS, WINDOW } from '../kit/paint/bar-flow'
+import type { PainterEnv } from '../kit/paint/paint-protocol'
+import type { StatsChartPalette } from '../kit/table/stats-chart'
 import { RETRY_MS, createVolumeStatsPainter, type VolumeStatsStatus } from './volume-stats-painter'
 
 function fakeCanvas() {

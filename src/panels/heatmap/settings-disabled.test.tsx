@@ -5,15 +5,15 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { PanelHostContext, type PanelHost } from '../kit/host'
-import { settingsObjects } from '../kit/settings-model'
-import { SettingsContent } from '../kit/SettingsContent'
+import { settingsObjects } from '../kit/settings/settings-model'
+import { SettingsContent } from '../kit/settings/SettingsContent'
 import type { PanelContext } from '../kit/types'
 import { heatmapSpec } from './spec'
 
 // 热力图设置里用不上的项灰掉（#2819 审查 P3-10）：成交量场下灰成交量显示、气泡的大小按与填色，挂单下灰 K 线周期。都是下拉。
 
-vi.mock('../kit/resolve-symbol', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../kit/resolve-symbol')>()),
+vi.mock('../kit/symbol/resolve-symbol', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../kit/symbol/resolve-symbol')>()),
   usePanelSource: () => null,
 }))
 

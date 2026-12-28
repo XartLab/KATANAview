@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
-import { TradeBar } from '../../../src/panels/chart/trade-bar/TradeBar'
-import type { TradeSide } from '../../../src/panels/chart/trade-bar/trade-bar-contract'
+import { TradeBar } from '../../../src/panels/chart/trade/trade-bar/TradeBar'
+import type { TradeSide } from '../../../src/panels/chart/trade/trade-bar/trade-bar-contract'
 import { MAIN } from './fixtures'
 import { answerLater, LAST, TICK } from './trade-fixtures'
 import { Choice, GatewayControls, type Gateway } from './gateway-controls'

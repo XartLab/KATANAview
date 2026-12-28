@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { toolSections, type ToolMarket } from '../../analysis/tool-groups'
 import { inputClass } from '../../ui/TextInput'
-import { MenuEntries } from '../kit/MenuEntries'
+import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { MenuEntry } from '../kit/types'
 
 export type ToolRow = { id: string; name: string; checked: boolean; onSelect: () => void }

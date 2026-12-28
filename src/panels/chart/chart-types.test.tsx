@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { CHART_TYPE_GROUPS, CHART_TYPE_HOTKEYS, CHART_TYPES, FOOTPRINT_PRESETS } from './shared'
-import { chartTypeEntries } from './chart-type-menu'
+import { chartTypeEntries } from './appearance/chart-type-menu'
 import { chartSpec } from './spec'
-import { CHART_TYPE_ICONS, chartTypeIcon } from './chart-type-icons'
+import { CHART_TYPE_ICONS, chartTypeIcon } from './appearance/chart-type-icons'
 
 // 图型下拉（#222，照 TradingView 的分组加收藏星）与工具条上的收藏图型。
 

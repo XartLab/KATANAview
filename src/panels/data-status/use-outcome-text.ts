@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import type { OutcomeStatus } from '../../connections/data-status'
+import type { OutcomeStatus } from '../../connections/sources/data-status'
 
 /**
  * 一次取数的结果写成一句话，按界面语言拼（服务只回 result / rows / reason，不回成句的文字）。

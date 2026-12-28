@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
-import { DrawingRail } from '../../../src/panels/chart/drawing-rail/DrawingRail'
-import type { Armed, DrawingRailState } from '../../../src/panels/chart/drawing-rail/rail-contract'
-import { visibleTools } from '../../../src/panels/chart/drawings'
+import { DrawingRail } from '../../../src/panels/chart/drawings/drawing-rail/DrawingRail'
+import type { Armed, DrawingRailState } from '../../../src/panels/chart/drawings/drawing-rail/rail-contract'
+import { visibleTools } from '../../../src/panels/chart/drawings/drawings'
 import type { MenuEntry } from '../../../src/panels/kit/types'
 
 const GROUPS = visibleTools(false)

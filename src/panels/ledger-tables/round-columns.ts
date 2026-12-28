@@ -10,7 +10,7 @@ import {
 import { msg, plural, t } from '@lingui/core/macro'
 import { formatDateTime, formatMonthDayMinute } from '../../time/format'
 import type { DisplayZone } from '../../time/zone'
-import type { DataColumn, Tone } from '../kit/DataTable'
+import type { DataColumn, Tone } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import { signedPercent, type RoundRow, type RoundsModel } from './nav-view'
 
@@ -85,7 +85,7 @@ export function roundColumns(
         // 开仓批次那一行写「拿走 / 这一批原有」；平仓那一行写这一回合平掉多少
         return row.kind === 'open' ? `${qty(row.round)} / ${qty(row.round, row.round.lotQty)}` : qty(row.round)
       },
-      tone: (row) => (row.kind === 'round' ? (row.round.direction === 'long' ? 'up' : 'down') : 'muted'),
+      tone: (row) => (row.kind === 'round' ? (row.round.direction === 'long' ? 'buy' : 'sell') : 'muted'),
     },
     {
       id: 'rdOpenPx',

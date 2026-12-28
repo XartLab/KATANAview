@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Saving a script replaces its layer.** Updating a script from the editor, or changing its parameters, no longer stacks another copy on the chart. The backtest report compares the new run with the previous version on the same bars and costs, lists what changed, and can switch back. (#1105)'
+time: 2026-12-26T22:00:00.0000000+08:00

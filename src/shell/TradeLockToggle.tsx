@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Lock, LockOpen } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
-import { engine as sharedEngine, type EngineStore } from '../connections/engine'
+import { engine as sharedEngine, type EngineStore } from '../connections/service/engine'
 import type { ConsoleController } from '../workspace/store'
 
 // 顶栏上的全局交易锁（决策记录 0006、0016，照 ATAS 的「锁定交易」与 7.0.9 的状态指示）：一直挂着，锁上时是红色小牌子写「交易已锁定」，

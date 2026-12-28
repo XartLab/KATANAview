@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { unitName, type UnitSymbols } from '../kit/volume-unit'
+import { unitName, type UnitSymbols } from '../kit/market/volume-unit'
 import type { SpreadColumnId } from './bid-ask-draw'
 
 // Bid/Ask Tape 的列头提示：Bid、Ask 两列是这一段的买一价、卖一价，不是量；量都在后面几列，固定按币，没有 $ / 币 的切换。

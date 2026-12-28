@@ -115,7 +115,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | E04 | 逐 K 线与 tick 的发单时机 | 盘中 `handlebar` 随 tick 调；一根 K 线的最后一个 tick 才保存状态，指令在下一根的第一个 tick 发出（`quickTrade=2` 则立刻发） | 没有 | 没有；引擎的下单意图进网关，不设「等下一根」（0042） | [#169] | `inner/interface_operation` § 策略编写；`inner/trading_function` § passorder |
 | E05 | VBA 公式 | 兼容主流交易终端指标语言，C++ 运行，投研端推荐；跨周期引用 `指标.指标线#周期`；可输出图形 | 没有 | 建议不做：不自己做第二套公式语言；指标走图表指标库与 OpenMarket 式脚本（#169） | [#171] | `fresh/ty_rookie` § 策略回测；`VBA/start_now` |
 | E06 | 基本信息 | 名称、快捷码（拼音首字母）、说明、分类、位置（副图 / 主图叠加 / 主图）、默认周期与品种、复权方式、快速计算（限制计算根数）、刷新间隔、加密公式、凭密码导出 | 没有 | 没有「模型」这一级对象；指标有自己的设置，无加密 | [#169] | `inner/interface_operation` § 基本信息-字段描述 |
-| E07 | 参数设置与遍历参数 | 参数名即变量名，最小 / 最大 / 步长项按组合遍历；「公式测评」选单位净值、最大回撤等做评价标准 | 没有 | 没有参数遍历；对应 TSP 表回测优化一节 | [#169] | `inner/interface_operation` § 回测参数-字段描述（参数设置、公式测评） |
+| E07 | 参数设置与遍历参数 | 参数名即变量名，最小 / 最大 / 步长项按组合遍历；「公式测评」选单位净值、最大回撤等做评价标准 | 部分 | 回测报告的「参数优化」页按起点、终点、步长遍历组合（#1105），评价标准有收益率、夏普、盈利因子、收益回撤比、最大回撤；公式指标没有 | [#1105] | `inner/interface_operation` § 回测参数-字段描述（参数设置、公式测评） |
 | E08 | 导入导出策略（加密） | 模型研究界面导入导出，加密模式迁移本地策略 | 没有 | 没有；工作区存档与外部引擎的策略库各管各 | [#1642] | `inner/interface_operation` § 导入导出策略 |
 | E09 | 图上绘图函数 | `paint`、`draw_text`、`draw_number`、`draw_vertline`、`draw_icon`、`set_output_index_property`：策略在图上画线、文字、数字、竖线、图标 | 没有 | 图表有「可画层」承接指标输出（#586–#589 的图上原语）；没有策略可调的绘图 API | [#169] | `inner/drawing_function`；`inner/system_function` § set_output_index_property |
 | E10 | 第三方库白名单 | 策略可 import 第三方库，库要在券商管理端白名单内才可运行 | 没有 | 不适用：我们不在进程内跑用户代码；外部引擎在它自己的 Python 环境里 | [#171] | `inner/interface_operation` § 策略编写 |
@@ -290,6 +290,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 [#162]: https://github.com/XartLab/KATANAview/issues/162
 [#167]: https://github.com/XartLab/KATANAview/issues/167
 [#169]: https://github.com/XartLab/KATANAview/issues/169
+[#1105]: https://github.com/XartLab/KATANAview/issues/1105
 [#171]: https://github.com/XartLab/KATANAview/issues/171
 [#172]: https://github.com/XartLab/KATANAview/issues/172
 [#447]: https://github.com/XartLab/KATANAview/issues/447

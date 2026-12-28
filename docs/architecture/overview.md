@@ -51,12 +51,12 @@
 市场深度、磁带这类 Canvas2D 面板的画布用 `transferControlToOffscreen` 整块交给一个画图 Worker，行情也在 Worker 里收；
 主线程只留 DOM（工具条、列头、状态）和输入转发。主线程忙的时候，靠数据推着走的帧照常出。
 
-- **主线程**：`panels/kit/PaintSurface.tsx` 建画布交出去，报尺寸（按浏览器报的物理像素对齐，`paint-size.ts`）与可见性、转滚轮；画法参数（档位、颜色、字体）每次渲染重算，
-  变了才发。`panels/kit/paint-client.ts` 是跟 Worker 说话的客户端，面板经 `usePaint()` 拿到它。
-- **Worker**：`panels/kit/paint-host.ts` 按面板种类建「画家」（例：`panels/dom/dom-painter.ts`），交给 `paint-scheduler.ts`：
+- **主线程**：`panels/kit/paint/PaintSurface.tsx` 建画布交出去，报尺寸（按浏览器报的物理像素对齐，`paint-size.ts`）与可见性、转滚轮；画法参数（档位、颜色、字体）每次渲染重算，
+  变了才发。`panels/kit/paint/paint-client.ts` 是跟 Worker 说话的客户端，面板经 `usePaint()` 拿到它。
+- **Worker**：`panels/kit/paint/paint-host.ts` 按面板种类建「画家」（例：`panels/dom/dom-painter.ts`），交给 `paint-scheduler.ts`：
   全局一个帧回调（跟着屏幕刷新走，最高 240 帧，`kit/frame-cap.ts`），同一帧的重画请求合并，只画标了脏、看得见的面板。数据源按 id 在 Worker 里另建一份（`connections/sources.ts`），
   两个线程各订各的。
-- 消息与画家的接口在 `panels/kit/paint-protocol.ts`。Worker 看不到页面用 CSS 加载的字体，Inter 在 Worker 里再加载一次。
+- 消息与画家的接口在 `panels/kit/paint/paint-protocol.ts`。Worker 看不到页面用 CSS 加载的字体，Inter 在 Worker 里再加载一次。
 - 改画布尺寸会清空画布：Worker 收到尺寸变化先记下，到这块画布重画的那一刻才改，清空与重画在同一帧里。
 - **GPU**（热力图这类面板）：Worker 里只有一个 three.js 渲染器（图表包的 `GpuStage`），画在一块不显示的画布上，第一次有画家要画
   GPU 层时才建。画家 `env.gpu.draw()` 一层，渲染器画完马上拷进这个面板自己的画布，坐标轴、线、文字接着画在同一块画布上：
@@ -69,12 +69,12 @@
 [0011](../../packages/chart/docs/architecture/adr/0011-trade-bars-and-ordinal-bars.md)）：模拟行情一天的逐笔要算好几秒，
 放在主线程会卡，放在画图 Worker 会挤掉别的面板的帧，所以单独一个 Worker，第一次用到时才建。
 
-- **主线程**：`panels/kit/flow-client.ts` 是客户端，面板经 `useFlow()` 拿到它；图表面板的 `panels/chart/trade-feed.ts` 开一条柱序列，
+- **主线程**：`panels/kit/paint/flow-client.ts` 是客户端，面板经 `useFlow()` 拿到它；图表面板的 `panels/chart/trade/trade-feed.ts` 开一条柱序列，
   建好的柱放到图的主序列上（今天的整份 `setData`，实时的按序号 `update(bar, 'append' | 'replace')`，更早的一天 `prependData`）。
-- **Worker**：`panels/kit/flow-host.ts` 按序列 id 管开关，`panels/kit/trade-series.ts` 是服务本身：先订实时，再按一分钟的时间窗取今天
+- **Worker**：`panels/kit/paint/flow-host.ts` 按序列 id 管开关，`panels/kit/order/trade-series.ts` 是服务本身：先订实时，再按一分钟的时间窗取今天
   0 点（UTC）到现在的逐笔建柱、报进度，建完接上排着的实时成交（按最后一毫秒的成交 id 去重），再一天一天往前补到「加载天数」。
   一天超过 2 万根就停下来报「柱太密」。数据源跟画图 Worker 一样按 id 在 Worker 里另建一份。
-- 消息在 `panels/kit/flow-protocol.ts`。柱的价位明细是平铺的 `Float64Array`，一天的柱传过来主线程不卡（实测帧间隔 p95 16.8ms）。
+- 消息在 `panels/kit/paint/flow-protocol.ts`。柱的价位明细是平铺的 `Float64Array`，一天的柱传过来主线程不卡（实测帧间隔 p95 16.8ms）。
 
 ## 周期合成
 

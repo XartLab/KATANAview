@@ -5,9 +5,10 @@ import { dec, formatMoneyAmount, formatPrice, formatQty } from '@katanaview/ledg
 import { PnlText } from '@katana-ui/react/quant'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
-import { ConfirmOrder } from '../kit/ConfirmOrder'
+import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { usePanelHost } from '../kit/host'
-import { useTradeNote } from '../kit/trade-note'
+import { bookTag, heldBooks, otherBooks } from '../kit/order/held-books'
+import { useTradeNote } from '../kit/order/trade-note'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { DomTrading } from './use-dom-trading'
@@ -17,7 +18,17 @@ import type { DomTrading } from './use-dom-trading'
 // 没有账户的给「连接交易账户」入口，盘口照常看盘。下单、撤单、平仓都经 host.execution，这里不碰台账。
 // 单独成一个组件：它订阅最新价（持仓盈亏要跟着走），盘口梯不订阅。
 
-export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbol: string; trading: DomTrading }) {
+export function DomTradeBar({
+  ctx,
+  symbol,
+  trading,
+  positionOnly,
+}: {
+  ctx: PanelContext
+  symbol: string
+  trading: DomTrading
+  positionOnly: boolean
+}) {
   const { t } = useLingui()
   const host = usePanelHost()
   useSelector(host.execution.store, (state) => state.quoteVersion)
@@ -25,19 +36,20 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
   const places = useInstrumentPlaces()(symbol)
   const note = useTradeNote(ctx.instance.id)
   const { account } = trading
-  const position = account
-    ? (host.execution.positions(account.id).find((row) => row.instrument === symbol && !dec(row.qty).isZero()) ?? null)
-    : null
+  const [position = null, ...others] = account ? heldBooks(host.execution, account.id, symbol) : []
   const held = position ? dec(position.qty) : null
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
+  if (positionOnly && !position) return null
   return (
     <div className="kc-dom-trade" role="group" aria-label={t`盘口交易`}>
       <div className="kc-dom-trade-row">
         <span className="kc-dom-trade-position" role="status" aria-label={t`当前持仓`}>
           {held && position ? (
             <>
-              {held.gt(0) ? t`多` : t`空`} {formatQty(held.abs().toFixed(), places.qty)}
+              {bookTag(position, others.length > 0)} {held.gt(0) ? t`多` : t`空`}{' '}
+              {formatQty(held.abs().toFixed(), places.qty)}
               {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, places.price)}` : ''}
+              {others.length > 0 && ` · ${otherBooks(others, places.qty)}`}
               {pnl && position.unrealized && (
                 <PnlText value={pnl.toString()}>
                   {' '}
@@ -50,7 +62,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
             t`无持仓`
           )}
         </span>
-        {trading.choices.length > 1 && account && (
+        {!positionOnly && trading.choices.length > 1 && account && (
           <Select
             label={t`下单账户`}
             value={account.id}
@@ -59,7 +71,7 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
           />
         )}
       </div>
-      {trading.reason !== null && (
+      {!positionOnly && trading.reason !== null && (
         <p className="kc-dom-trade-hint" role="status">
           {trading.reason}
           {!account && (
@@ -73,12 +85,12 @@ export function DomTradeBar({ ctx, symbol, trading }: { ctx: PanelContext; symbo
           )}
         </p>
       )}
-      {note && (
+      {!positionOnly && note && (
         <p className="kc-dom-trade-hint is-bad" role="alert">
           {note.text}
         </p>
       )}
-      {trading.confirming && (
+      {!positionOnly && trading.confirming && (
         <ConfirmOrder
           side={trading.confirming.side}
           title={trading.confirming.title}

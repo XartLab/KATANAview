@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import type { FieldSpec, PanelSpec } from '../kit/types'
-import { SCAN_INTERVALS, ScriptScreenerBody } from './ScriptScreenerBody'
+import { SCAN_INTERVALS } from './ScriptScreenerBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const ScriptScreenerBody = lazyBody(() => import('./ScriptScreenerBody'), 'ScriptScreenerBody')
 
 // 脚本扫描：目录「研究」组（照 TradingView Pine Screener，#1993）。拿一份脚本扫自选列表、涨停池或全市场（股票 / ETF，可选历史交易日），按脚本的输出与数值范围过滤（#2170）；
 // 扫描在本机服务里跑同一份 WASM 运行时（决策记录 2026-11-15「脚本策略接口」）。范围、品种集、脚本、周期、交易日、条件、数值范围在面板上改，设置页里不列。

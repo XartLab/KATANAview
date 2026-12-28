@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import type { ChartApi, PriceLine } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { useLiveQuotes } from '../../connections/data-sources'
+import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { useThemeRevision } from '../../styles/appearance'
 import { usePanelHost } from '../kit/host'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { token } from './css-token'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { token } from './appearance/css-token'
 import type { ChartFeatureEnv } from './feature-env'
-import { publishIntradayBase, useIntradayView } from './intraday-view'
+import { publishIntradayBase, useIntradayView } from './intraday/intraday-view'
 
 /**
  * 分时（intraday-preset.ts）：基线图勾了「昨收为基准」时，基准线画在行情里交易所给的昨收上（Quote24h.prevClose，不从 K 线推）、

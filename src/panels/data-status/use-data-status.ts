@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState } from 'react'
-import { sharedEndpoint } from '../../connections/builtin-chat'
-import { customSourcesClient, type CustomSourceSummary } from '../../connections/custom-sources'
-import { dataStatusClient, type DataStatus, type DatasetStatus } from '../../connections/data-status'
+import { sharedEndpoint } from '../../connections/agent/builtin-chat'
+import { customSourcesClient, type CustomSourceSummary } from '../../connections/sources/custom-sources'
+import { dataStatusClient, type DataStatus, type DatasetStatus } from '../../connections/sources/data-status'
 
 // 「数据」面板的数据：开面板时读一次，之后只在用户点「刷新」、重新取完、窗口重新回到前台时再读，不定时轮询
 // （回补是事件驱动的，没有「多久变一次」的依据，定一个轮询间隔就是没有依据的数）。本机服务连不上时留着最后一次读到的，写明停在什么时候。
