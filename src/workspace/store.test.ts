@@ -23,6 +23,8 @@ import {
   WORKSPACE_STORAGE_KEY,
   WORKSPACE_VERSION,
   type StoragePort,
+  stampPlacement,
+  type WorkspaceState,
 } from './model'
 import { revealCount } from '../panels/help/help-reveal'
 import { draftFor, takeDraft } from '../panels/kit/ask-agent'
@@ -31,6 +33,7 @@ import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings/settings-
 import { alertMirror } from '../connections/service/alerts-mirror'
 import { monitorClient } from '../connections/service/monitor'
 import { createFakeAlertService } from '../connections/service/test-alert-service'
+import { linkMainOf } from './link-main-panels'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { SCRIPT_STORAGE_KEY } from './script-storage'
 import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates/templates'
@@ -74,6 +77,32 @@ const setup = () => {
   const workspaceId = controller.store.state.workspace.activeWorkspaceId
   return { storage, controller, workspaceId }
 }
+
+describe('联动主面板按放进来的先后，不按格子次序（#2357 决定 1，#2365 审查）', () => {
+  it('先在右格放市场深度、再在左格放订单簿：主面板是市场深度，重开后不变', () => {
+    const { storage, controller, workspaceId } = setup()
+    const first = controller.addWidget(workspaceId, 'p2', 'dom')!
+    controller.panelAction(first, { type: 'group', group: 'A' })
+    const second = controller.addWidget(workspaceId, 'p1', 'orderBook')!
+    controller.panelAction(second, { type: 'group', group: 'A' })
+    const main = (from: typeof controller) => linkMainOf(from.activeWorkspace().layout.panes, null, []).get('A')
+    expect(main(controller)).toBe(first)
+    const reopened = withServiceConnections(createConsoleController(storage))
+    expect(reopened.store.state.archiveStatus).toBe('saved')
+    expect(main(reopened)).toBe(first)
+  })
+
+  it('带着原面板序号的克隆重新记号；撤销关闭带回来的、没人占的号照旧', () => {
+    const { controller } = setup()
+    const widget = (id: string, placed: number) => ({ ...controller.activeWorkspace().layout.panes[0], id, placed })
+    const state = (...widgets: unknown[]) =>
+      ({ workspaces: [{ id: 'w', layout: { panes: [{ id: 'p1', widgets }] } }] }) as unknown as WorkspaceState
+    const numbers = (result: WorkspaceState) => result.workspaces[0].layout.panes[0].widgets.map((w) => w.placed)
+    const [a, b] = [widget('a', 1), widget('b', 2)]
+    expect(numbers(stampPlacement(state(a, b), state(a, b, widget('copy', 1))))).toEqual([1, 2, 3])
+    expect(numbers(stampPlacement(state(b), state(a, b)))).toEqual([1, 2])
+  })
+})
 
 describe('图表选价只写入指定票据的草稿', () => {
   const instrument = 'SIM1USDT-PERP.SIM'

@@ -133,7 +133,7 @@ function Details({ ctx, resolved }: { ctx: PanelContext; resolved: Extract<Resol
     depth: t`五档盘口`,
   }
   // 配了就有的块，可见的半句说去哪配；五档的原因（数据源为什么没有盘口）放悬停提示（NoSourceLine）。
-  const blockHow: Partial<Record<UnsourcedBlock, string>> = {
+  const blockHow: Record<UnsourcedBlock, string> = {
     news: t`装新闻包并起新闻服务`,
     depth: t`在「连接 › A 股数据源」指一个有盘口的源`,
   }

@@ -14,7 +14,7 @@ import type { WorkspacePane } from './model'
  * - 放着看板时没有（analysis/spec.tsx 的 notBoard）；
  * - 当前工具不绑联动品种（/symbol）时 AnalysisSymbolBlock 返回 null。按面板实际的设置（resolveSettings，同面板拿到的 ctx.settings）
  *   与「我的工具」清单（mine，同 AnalysisSymbolBlock 读的 prefs.myTools）问 activeTool。扩展登记的工具还没取到时 keys 是空的，
- *   算作不画：组里别的面板顶上；取到以后主面板映射不跟着重算，最多两格都画品种框，不会一格都没有。
+ *   算作不画：组里别的面板顶上；取到以后画布按扩展工具清单重算映射（WorkspaceCanvas 的 usePackTools）。
  * 前提：品种工具是 `keep: true`，用户不能在工具条设置里把它隐藏（kit/config.ts 的 orderedTools 不认 keep 项的隐藏）。
  * 以后品种工具允许隐藏，这里也要问真正画出来的（否则主面板藏了框，整组一个都没有）。
  */
@@ -28,7 +28,8 @@ export function hasSymbolBlock(widget: PanelInstance, mine: readonly MyTool[] = 
 }
 
 /**
- * 画布上每个联动组的主面板（panels/kit/link-main.ts）。只看看得见的格子里当前页签的面板，按格子放进来的先后。
+ * 画布上每个联动组的主面板（panels/kit/link-main.ts）。只看看得见的格子里当前页签的面板，按面板放进来的先后（placed）。
+ * 兜底：没有 placed 的（成套建出来的、旧存档里的）算最早，彼此按格子次序；旧存档里不再有无 placed 的面板时可删 `?? 0`。
  * 看得见跟画布一个口径：最大化、窄屏时只有 visiblePaneId 那一格；否则是 hiddenPanes（交易台收起的左右栏）之外的全部（#2365 审查）。
  * mine 是个人偏好里的「我的工具」（分析面板用「我的工具」时，看它的定义绑没绑品种）。
  */
@@ -41,5 +42,6 @@ export function linkMainOf(
   const shown = panes
     .filter((pane) => (visiblePaneId === null ? !hiddenPanes.includes(pane.id) : pane.id === visiblePaneId))
     .flatMap((pane) => pane.widgets[pane.activeWidgetIndex] ?? [])
+    .sort((a, b) => (a.placed ?? 0) - (b.placed ?? 0))
   return linkMainWidgets(shown, (widget) => hasSymbolBlock(widget, mine))
 }

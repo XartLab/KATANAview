@@ -188,6 +188,7 @@ import {
   mergePane,
   movePane,
   loadWorkspaceState,
+  stampPlacement,
   renameWorkspace,
   reorderWorkspaces,
   replacePaneWidget,
@@ -702,7 +703,9 @@ export function createConsoleController(
     const panesChanged = changed.workspaces.some(
       (workspace, index) => workspace.layout.panes !== previous.workspace.workspaces[index]?.layout.panes,
     )
-    const next = panesChanged ? alignAccounts(changed, previous.prefs.viewAccount) : changed
+    const next = panesChanged
+      ? stampPlacement(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount))
+      : changed
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return

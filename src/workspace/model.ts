@@ -215,6 +215,35 @@ export function freshLayout(layout: WorkspaceLayout): WorkspaceLayout {
   return copy
 }
 
+/**
+ * 给这次新放进工作区的面板记先后（PanelInstance.placed，#2357 决定 1：没有图表时组里最先放进来的当主面板；格子次序说明不了先后）。
+ * 只记新面板：整个工作区都是新的（建工作区、套模板、复制）时保留原样。带着没人占的号回来的（撤销关闭）沿用原号；
+ * 克隆带来的号跟原面板撞上，重新记。
+ */
+export function stampPlacement(previous: WorkspaceState, next: WorkspaceState): WorkspaceState {
+  let changed = false
+  const workspaces = next.workspaces.map((workspace) => {
+    const before = previous.workspaces.find((item) => item.id === workspace.id)
+    if (!before || before.layout.panes === workspace.layout.panes) return workspace
+    const known = new Set(before.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id)))
+    const widgets = workspace.layout.panes.flatMap((pane) => pane.widgets)
+    if (widgets.every((widget) => known.has(widget.id))) return workspace
+    const numbers = widgets.flatMap((widget) => widget.placed ?? [])
+    const taken = new Set(widgets.flatMap((widget) => (known.has(widget.id) ? (widget.placed ?? []) : [])))
+    let last = Math.max(0, ...numbers)
+    const stamp = (widget: PanelInstance): PanelInstance => {
+      if (known.has(widget.id)) return widget
+      const placed = widget.placed !== undefined && !taken.has(widget.placed) ? widget.placed : ++last
+      taken.add(placed)
+      return placed === widget.placed ? widget : { ...widget, placed }
+    }
+    changed = true
+    const panes = workspace.layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(stamp) }))
+    return { ...workspace, layout: { ...workspace.layout, panes } }
+  })
+  return changed ? { ...next, workspaces } : next
+}
+
 // ---- 顶层 Tab ----
 
 export function addWorkspace(state: WorkspaceState, id: string): WorkspaceState {
@@ -1308,6 +1337,7 @@ function isInstance(value: unknown): value is PanelInstance {
     // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
     // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
     (widget.dockWidth === undefined || (Number.isFinite(widget.dockWidth) && (widget.dockWidth as number) > 0)) &&
+    (widget.placed === undefined || (Number.isInteger(widget.placed) && widget.placed > 0)) &&
     isConfig(widget.config) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
     (widget.board === undefined || isBoard(widget.board)) &&

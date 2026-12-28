@@ -247,10 +247,6 @@ msgid "{name}：品种目录没取到（{reason}）"
 msgstr "{name}：品种目录没取到（{reason}）"
 
 #: src/panels/kit/NoSourceLine.tsx
-msgid "{name}：还没有数据源"
-msgstr "{name}：还没有数据源"
-
-#: src/panels/kit/NoSourceLine.tsx
 msgid "{name}：还没有数据源，{how}"
 msgstr "{name}：还没有数据源，{how}"
 

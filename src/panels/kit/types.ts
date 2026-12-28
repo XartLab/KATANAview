@@ -171,6 +171,8 @@ export type PanelInstance = {
   config: PanelConfig
   /** 设置栏（停靠在面板右边）拖出来的宽度，像素；没拖过用默认（#352）。 */
   dockWidth?: number
+  /** 放进这个工作区的先后（越大越晚），联动组没有图表时按它选主面板（#2357 决定 1）。成套建出来的与旧存档里的没有这一项。 */
+  placed?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
   /** 研究白板的场景：正式元素与待人接受的建议（kit/whiteboard-model.ts）。只有白板面板有。 */
