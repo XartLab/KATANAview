@@ -786,6 +786,24 @@ describe('控制台状态', () => {
     expect(controller.panelAction(logs, { type: 'undo' }).ok).toBe(true)
   })
 
+  it('撤销把下单的数量单位换回去时，填的数也清掉；没改单位的撤销不动它（#3460）', () => {
+    const { controller } = setup()
+    const id = controller.addWidget(controller.activeWorkspace().id, 'p1', 'order-ticket')!
+    const set = (key: string, value: unknown) => expect(controller.panelAction(id, { type: 'set', key, value }).ok).toBe(true)
+    const entry = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .find((widget) => widget.id === id)?.config.settings.qtyEntry
+    set('qtyUnit', 'base')
+    set('qtyEntry', '4 base')
+    set('showFunds', false)
+    expect(controller.panelAction(id, { type: 'undo' }).ok).toBe(true)
+    expect(entry()).toBe('4 base')
+    expect(controller.panelAction(id, { type: 'undo' }).ok).toBe(true)
+    expect(entry()).toBe('cleared')
+  })
+
   it('打开帮助每次都发一次「重新定位」信号，哪怕地址没变；信号不进存档', () => {
     const { storage, controller } = setup()
     const opened = controller.openHelp('help:getting-started#主菜单')

@@ -67,6 +67,7 @@ import {
   moveColumn,
   moveLayer,
   moveTool,
+  resetDependents,
   resetTab,
   setSetting,
   setToolHidden,
@@ -1290,7 +1291,15 @@ export function createConsoleController(
         ...item,
         config:
           entry.type === 'settings'
-            ? { ...item.config, settings: restoredSettings(entry, item.config.settings) }
+            ? {
+                ...item.config,
+                settings: resetDependents(
+                  specFor(item.kind),
+                  item.config.settings,
+                  restoredSettings(entry, item.config.settings),
+                  entry.keep,
+                ),
+              }
             : { ...item.config, layers: [...entry.layers] },
       })),
     )

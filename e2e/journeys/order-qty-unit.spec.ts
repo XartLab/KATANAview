@@ -95,6 +95,9 @@ test('双向持仓：开仓、平仓两页共用单位，一页换了单位，�
   await expect(qty).not.toHaveAttribute('placeholder', /全部/)
   // 从面板设置里来回切也一样：两页都清空；重填了平仓页，开仓页仍要填。
   await qty.fill('1')
+  await side.getByRole('button', { name: '开仓' }).click()
+  await qty.fill('1')
+  await side.getByRole('button', { name: '平仓' }).click()
   await ticket.getByRole('button', { name: '面板菜单' }).click()
   await page.getByRole('menuitem', { name: '设置…' }).click()
   // 设置栏开在面板旁边。
