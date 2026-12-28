@@ -95,8 +95,9 @@ export const emptyIntradayView = (wanted: IntradayDays, target: string | null): 
  */
 export function intradayCaption(view: IntradayView): string[] {
   const out: string[] = []
-  if (view.loading && view.target) out.push(t`正在补 ${view.target} 前后的分钟线…`)
-  else if (view.loading) out.push(t`正在补前几日的分钟线…`)
+  // 带着限制提示的加载是在查停牌还是缺数（取日线），不说成在补分钟线。
+  if (view.loading && !view.limit)
+    out.push(view.target ? t`正在补 ${view.target} 前后的分钟线…` : t`正在补前几日的分钟线…`)
   const first = view.days[0]
   if (first && view.base) {
     const price = view.precision === null ? String(view.base.price) : view.base.price.toFixed(view.precision)
