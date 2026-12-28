@@ -807,7 +807,7 @@ describe('控制台状态', () => {
     expect(entry()).toBe('cleared')
     // 设置栏的「撤销本次修改」。
     set('qtyEntry', '4 contract')
-    act({ type: 'settings' })
+    act({ type: 'settings', target: '' })
     set('qtyUnit', 'base')
     act({ type: 'settingsRevert' })
     expect(entry()).toBe('cleared')
