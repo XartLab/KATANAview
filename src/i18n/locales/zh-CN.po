@@ -5861,6 +5861,10 @@ msgstr "下一个工作区"
 msgid "下一周"
 msgstr "下一周"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "下一收盘触发"
+msgstr "下一收盘触发"
+
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "下一步"
 msgstr "下一步"
@@ -7716,8 +7720,8 @@ msgid "偏强"
 msgstr "偏强"
 
 #: src/analysis/abnormal-edge-tool.ts
-msgid "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。"
-msgstr "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。"
+msgid "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。下一收盘触发是触发交易日（盘中即今天）收盘要涨跌多少，按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。重新起算回看最近 90 个交易日；判不了的每种原因最多列 20 只。"
+msgstr "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。下一收盘触发是触发交易日（盘中即今天）收盘要涨跌多少，按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。重新起算回看最近 90 个交易日；判不了的每种原因最多列 20 只。"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做多"
@@ -17157,10 +17161,6 @@ msgstr "明天"
 msgid "明日 {day} 事件"
 msgstr "明日 {day} 事件"
 
-#: src/analysis/abnormal-edge-tool.ts
-msgid "明日触发"
-msgstr "明日触发"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-next-seal.title"
@@ -24231,6 +24231,10 @@ msgstr "触发 {stopPrice}"
 msgctxt "tooltip"
 msgid "触发一次就停"
 msgstr "触发一次就停"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "触发交易日"
+msgstr "触发交易日"
 
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "触发列表"

@@ -42,7 +42,8 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
             { lt: 0.7, tone: 'muted' },
           ],
         },
-        { key: 'nextMove', label: t`明日触发`, format: 'percent' },
+        { key: 'nextMove', label: t`下一收盘触发`, format: 'percent' },
+        { key: 'nextDate', label: t`触发交易日` },
         {
           key: 'reason',
           label: t`判不了的原因`,
@@ -84,7 +85,7 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。`,
+      text: t`偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。下一收盘触发是触发交易日（盘中即今天）收盘要涨跌多少，按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。重新起算回看最近 90 个交易日；判不了的每种原因最多列 20 只。`,
     },
   ],
 })

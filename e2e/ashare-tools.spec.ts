@@ -1427,7 +1427,7 @@ test('ashare-tools-abnormal-edge', async ({ page }) => {
   const rows = simAbnormalRows('2026-09-30')
   // 表里的第一行就是接近度最高的那只；明日触发、基准指数两列都有。
   await expect(dataRows(page).first().locator('.kc-an-symbol-name')).toHaveText(String(rows[0].name))
-  for (const header of ['明日触发', '判不了的原因', '基准指数'])
+  for (const header of ['下一收盘触发', '触发交易日', '判不了的原因', '基准指数'])
     await expect(page.locator('.kc-an-grid').getByText(header, { exact: true }).first()).toBeAttached()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })

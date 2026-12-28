@@ -5861,6 +5861,10 @@ msgstr "Next workspace"
 msgid "下一周"
 msgstr "Next week"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "下一收盘触发"
+msgstr "Triggers at next close"
+
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "下一步"
 msgstr "Next"
@@ -7716,8 +7720,8 @@ msgid "偏强"
 msgstr "Firm"
 
 #: src/analysis/abnormal-edge-tool.ts
-msgid "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。"
-msgstr "Deviation = the stock's move over a span minus the benchmark index's over the same span, taking the span closest to the threshold within 3, 10 and 30 consecutive trading days; counting restarts after the exchange announces a fluctuation. Closeness = |deviation| ÷ threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% are listed, at most 200 judged stocks. The move for tomorrow assumes a flat index; blank means it cannot be reached within the price limits, or the data date is behind. Turnover and repeated-fluctuation-in-10-days conditions are not computed."
+msgid "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。下一收盘触发是触发交易日（盘中即今天）收盘要涨跌多少，按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。重新起算回看最近 90 个交易日；判不了的每种原因最多列 20 只。"
+msgstr "Deviation = the stock's move over a span minus the benchmark index's over the same span, taking the span closest to the threshold within 3, 10 and 30 consecutive trading days; counting restarts after the exchange announces a fluctuation. Closeness = |deviation| ÷ threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% are listed, at most 200 judged stocks. The next-close trigger is the move needed at the close of the trigger session (today, during the session), assuming a flat index; blank means it cannot be reached within the price limits, or the data date is behind. The restart history looks back 90 trading days; unjudged rows show at most 20 per reason. Turnover and repeated-fluctuation-in-10-days conditions are not computed."
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做多"
@@ -17157,10 +17161,6 @@ msgstr "Tomorrow"
 msgid "明日 {day} 事件"
 msgstr "Next day {day}"
 
-#: src/analysis/abnormal-edge-tool.ts
-msgid "明日触发"
-msgstr "Triggers tomorrow"
-
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-next-seal.title"
@@ -24231,6 +24231,10 @@ msgstr "trigger {stopPrice}"
 msgctxt "tooltip"
 msgid "触发一次就停"
 msgstr "Fires once, then stops"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "触发交易日"
+msgstr "Trigger session"
 
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "触发列表"

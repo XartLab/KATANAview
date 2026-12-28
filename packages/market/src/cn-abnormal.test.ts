@@ -185,6 +185,18 @@ describe('异动边缘（交易所异常波动口径）', () => {
     expect(rows.at(-1)).toMatchObject({ reason: 'archiveGap', count: 10, status: 'na' })
   })
 
+  it('明日触发写明是哪个交易日收盘：数据日之后的下一个交易日', () => {
+    const row = only(stock('600000.XSHG', [0.05, 0.05], 60), { end: '2026-12-24' })
+    expect(row).toMatchObject({ date: '2026-12-24', nextDate: '2026-12-25' })
+    expect(only(stock('600000.XSHG', [0.1, 0.1], 60))).toMatchObject({ nextMove: null, nextDate: null })
+  })
+
+  it('停牌超过 90 个交易日的也留在列表里，写停牌', () => {
+    const halted = stock('600001.XSHG', [...Array<null>(100).fill(null)], 130)
+    const rows = run([stock('600000.XSHG', [], 130), halted], { days: 130 })
+    expect(rows.find((row) => row.symbol === '600001.XSHG')).toMatchObject({ status: 'na', reason: 'suspended' })
+  })
+
   it('停牌、新股、缺日线、旧北交所规则写原因，不当成没触发', () => {
     expect(only(stock('600000.XSHG', [0.08, 0.08, null], 60))).toMatchObject({
       status: 'na',

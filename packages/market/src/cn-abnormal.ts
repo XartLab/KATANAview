@@ -97,7 +97,7 @@ export function* abnormalSteps(input: AbnormalInput): Generator<undefined, Abnor
   const leave = (item: DatasetRow) =>
     unjudged.push({
       closeness: (item.maxCloseness as number | null) ?? 0,
-      row: { ...item, status: 'na', maxCloseness: null, nextMove: null },
+      row: { ...item, status: 'na', maxCloseness: null },
     })
   let computed = 0
   let seen = 0
@@ -267,6 +267,7 @@ export function* abnormalSteps(input: AbnormalInput): Generator<undefined, Abnor
         threshold30: value(w30, 'threshold'),
         closeness30: value(w30, 'closeness'),
         nextMove: null,
+        nextDate: null,
         benchmark: rulesOn(calendar[at]!, name)?.deviation?.benchmark ?? null,
         reason,
         date: calendar[at]!,
@@ -292,6 +293,11 @@ export function* abnormalSteps(input: AbnormalInput): Generator<undefined, Abnor
       })
     }
 
+    // 停牌久过回放窗口：没有可比的旧数，照样列出写停牌。
+    if (last < end - REPLAY_DAYS) {
+      leave(row(last, null, 'suspended'))
+      continue
+    }
     if (last < end) {
       // 停牌：停牌前已在观察以上、或指数缺数认不出的照停牌前的数列出。停牌中间缺存档的认不出是不是停牌，也走这里。
       const why = blind ? 'noBenchmark' : stored.slice(last + 1, end + 1).every(Boolean) ? 'suspended' : 'archiveGap'
@@ -315,6 +321,7 @@ export function* abnormalSteps(input: AbnormalInput): Generator<undefined, Abnor
     else if (closeness >= ABNORMAL_WATCH) {
       full.status = closeness >= 1 ? 'triggered' : closeness >= ABNORMAL_EDGE ? 'edge' : 'watch'
       full.nextMove = result.reason ? null : nextMove()
+      full.nextDate = full.nextMove === null ? null : tomorrow
       judged.push(full)
     } else if (result.reason) leave(full)
   }

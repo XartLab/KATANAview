@@ -122,14 +122,14 @@ export function createAbnormalEdge(options: {
           `到 ${matrix.calendar[end]} 一只票都算不出偏离值：基准指数日线取不到，或日线存档太短`,
           { code: 'not_ready', text: '日线或指数数据不够' },
         )
-      // 这天以后已经走完过一个交易日：「明日」指的是过去的事，不给。
+      // 这天以后已经走完过一个交易日：要算的那个收盘已经过去，不给。
       const past = matrix.calendar[end]! !== lastFinishedDay(now())
       return {
         dataset: CN_ABNORMAL_EDGE.id,
         asOf: closeOf(matrix.calendar[end]!),
         availableAt: now(),
         source: { provider: 'tdx', fallback: false },
-        rows: past ? rows.map((row) => ({ ...row, nextMove: null })) : rows,
+        rows: past ? rows.map((row) => ({ ...row, nextMove: null, nextDate: null })) : rows,
       }
     },
   }

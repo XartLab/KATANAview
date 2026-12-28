@@ -76,10 +76,10 @@ describe('异动边缘的本机服务', () => {
       })
     // 周五 14:00：周五还没收完，周四的数算的「明日」就是周五。
     const inSession = await make(Date.parse('2026-12-25T14:00:00+08:00')).query(undefined)
-    expect(inSession.rows[0]).toMatchObject({ date: '2026-12-24' })
+    expect(inSession.rows[0]).toMatchObject({ date: '2026-12-24', nextDate: '2026-12-25' })
     expect(inSession.rows[0]!.nextMove).not.toBeNull()
     // 周五收盘后盘后包还没到：周五已经走完。
     const stale = await make(FRIDAY).query(undefined)
-    expect(stale.rows[0]).toMatchObject({ date: '2026-12-24', nextMove: null })
+    expect(stale.rows[0]).toMatchObject({ date: '2026-12-24', nextMove: null, nextDate: null })
   })
 })
