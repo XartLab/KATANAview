@@ -32,8 +32,10 @@ import {
   cooldownName,
   draftFromRule,
   EVENT_NAMES,
+  goneWatchlist,
   grouped,
   KIND_NAMES,
+  rememberCreatedRule,
   SCOPE_NAMES,
   SEAL_UNITS,
   signedPercent,
@@ -130,6 +132,21 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
             if ('field' in result.problem) return result.problem
             return result.problem.reason === 'offline' ? t`没有连上本机服务，没存上` : t`没存上，再试一次`
           }
+          // 在这里建的、或在这里换上自选分组的规则，成员跟本浏览器的自选走。
+          const picked = result.rule.kind !== 'sector' && result.rule.scope.type === 'watchlist'
+          const before = editing.rule && editing.rule.kind !== 'sector' ? editing.rule.scope : null
+          if (
+            !editing.rule ||
+            (picked &&
+              !(
+                before?.type === 'watchlist' &&
+                before.id ===
+                  (result.rule.kind !== 'sector' && result.rule.scope.type === 'watchlist'
+                    ? result.rule.scope.id
+                    : null)
+              ))
+          )
+            rememberCreatedRule(result.rule.id)
           setEditing(null)
           setNote(editing.rule ? t`已保存「${result.rule.name}」` : t`已新建「${result.rule.name}」`)
           load()
@@ -195,7 +212,7 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
   }
 
   function scopeText(scope: Extract<CnWatchRuleDraft, { kind: 'stock' }>['scope']): string {
-    if (scope.type === 'watchlist') return t`自选「${scope.name}」${scope.symbols.length} 只`
+    if (scope.type === 'watchlist') return t`自选「${scope.name}」在盯 ${scope.symbols.length} 只`
     if (scope.type === 'sector') return scope.boards.map((board) => board.name).join(t`、`) || i18n(SCOPE_NAMES.sector)
     if (scope.type === 'symbols') return t`指定 ${scope.symbols.length} 只`
     return i18n(SCOPE_NAMES.all)
@@ -203,8 +220,20 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
 
   const statusOf = (rule: CnWatchRule): CnRuleStatus => view.status[rule.id] ?? { check: null, last: null, today: 0 }
 
+  /** 分组删了的规则照存下的成员判，行上写明。 */
+  const goneText = (rule: CnWatchRule): string | null => {
+    const count = rule.kind === 'sector' ? null : goneWatchlist(rule.scope, lists)
+    return count === null ? null : t`分组已删，仍按原来的 ${count} 只在盯`
+  }
+
   /** 结论后面那一句：为什么（没）触发，带上对象、数和时刻。 */
   const reasonOf = (rule: CnWatchRule): string => {
+    const gone = goneText(rule)
+    const reason = checkReason(rule)
+    return gone ? t`${gone}；${reason}` : reason
+  }
+
+  const checkReason = (rule: CnWatchRule): string => {
     const { check } = statusOf(rule)
     if (!check) return t`还没判过`
     const why = stateReason(rule, check)

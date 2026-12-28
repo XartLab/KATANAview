@@ -137,8 +137,33 @@ export function refreshWatchlistScope(scope: CnScope, lists: readonly ListLike[]
   return { type: 'watchlist', id: list.id, name: list.name, symbols: watchlistSymbols(list.items) }
 }
 
+/** 规则跟的自选分组在本浏览器里没有了：回仍在盯的只数；没删、不是自选范围是 null。 */
+export function goneWatchlist(scope: CnScope, lists: readonly { id: string }[]): number | null {
+  return scope.type === 'watchlist' && !lists.some((list) => list.id === scope.id) ? scope.symbols.length : null
+}
+
+/** 本浏览器建过（或在这里选了自选分组）的规则：只有这些，没改过分组也跟着本浏览器的自选同步。 */
+const CREATED_KEY = 'katana.cnWatch.createdRules'
+
+export function createdRuleIds(storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): Set<string> {
+  try {
+    const value: unknown = JSON.parse(storage?.getItem(CREATED_KEY) ?? '[]')
+    return new Set(Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+export function rememberCreatedRule(id: string, storage: Storage | undefined = globalThis.localStorage): void {
+  try {
+    storage?.setItem(CREATED_KEY, JSON.stringify([...createdRuleIds(storage).add(id)].slice(-CN_WATCH_LIMITS.rules)))
+  } catch {
+    // 存不下（隐私模式、超额）：这条规则只在分组改动时同步。
+  }
+}
+
 /**
- * 面板开着时要同步给服务的自选规则：分组还在、成员（或名字）跟存的不一样的，回改好的规则。分组删了的不动（规则行照旧按存的成员判，
+ * 要同步给服务的自选规则：分组还在、成员（或名字）跟存的不一样的，回改好的规则。分组删了的不动（规则行照旧按存的成员判，
  * 编辑时提示）。服务看不到工作区的自选（自选存在页面这一边），所以只能页面开着时同步。
  */
 export function staleWatchlistRules<Rule extends CnWatchRule>(rules: readonly Rule[], lists: readonly ListLike[]) {

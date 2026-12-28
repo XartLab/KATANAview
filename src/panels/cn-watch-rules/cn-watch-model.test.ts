@@ -2,6 +2,7 @@
 import { builtinRules } from '@katanaview/market/cn-watch-rules'
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  goneWatchlist,
   checkDraft,
   refreshWatchlistScope,
   staleWatchlistRules,
@@ -84,5 +85,14 @@ describe('A 股异动规则页的纯逻辑（#3038）', () => {
       ['605990.XSHG', '000001.XSHE'],
     ])
     expect(staleWatchlistRules(rules, [])).toEqual([])
+  })
+})
+
+describe('自选分组删了', () => {
+  it('回仍在盯的只数；分组还在、别的范围是 null', () => {
+    const scope = { type: 'watchlist' as const, id: 'w', name: '持仓', symbols: ['600000.XSHG', '000001.XSHE'] }
+    expect(goneWatchlist(scope, [])).toBe(2)
+    expect(goneWatchlist(scope, [{ id: 'w' }])).toBeNull()
+    expect(goneWatchlist({ type: 'all' }, [])).toBeNull()
   })
 })

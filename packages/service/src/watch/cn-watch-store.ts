@@ -23,6 +23,9 @@ export type CnRuleResult = { ok: true; rule: CnWatchRule } | { ok: false; proble
 /** 规则文件哪里读不懂：整份读不出，或其中几条（名字，没有名字写 id 或第几条）。 */
 export type CnStoreProblem = { kind: 'unreadable' } | { kind: 'bad_rules'; names: string[] }
 
+/** 改之前与改之后的那条；新建没有 before，删除没有 after。 */
+export type CnRuleListener = (id: string, before?: CnWatchRule, after?: CnWatchRule) => void
+
 export type CnWatchState = { engine: CnEngineState; lastRoundAt: number }
 
 export type CnWatchStore = {
@@ -34,7 +37,7 @@ export type CnWatchStore = {
   update(id: string, raw: unknown): CnRuleResult
   remove(id: string): { ok: true } | { ok: false; reason: 'not_found' | 'builtin' | 'write_failed' }
   /** 规则变了就通知（服务清掉那条规则的判定状态、再判一轮）。 */
-  subscribe(listener: (id: string) => void): () => void
+  subscribe(listener: CnRuleListener): () => void
 }
 
 const VERSION = 1
@@ -70,7 +73,7 @@ export function createCnWatchStore(
   const { file, now } = options
   const log = options.log ?? (() => {})
   const newId = options.newId ?? (() => crypto.randomUUID())
-  const listeners = new Set<(id: string) => void>()
+  const listeners = new Set<CnRuleListener>()
 
   /** 读到的读不懂的那几条：原样写回去。位置按它在文件里的次序。 */
   let kept: { index: number; raw: unknown }[] = []
@@ -147,8 +150,10 @@ export function createCnWatchStore(
 
   const commit = (next: CnWatchRule[], id: string): boolean => {
     if (!writeRules(next)) return false
+    const before = rules.find((rule) => rule.id === id)
     rules = next
-    for (const listener of listeners) listener(id)
+    const after = next.find((rule) => rule.id === id)
+    for (const listener of listeners) listener(id, before, after)
     return true
   }
 

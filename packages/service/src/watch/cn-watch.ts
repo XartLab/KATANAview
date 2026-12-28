@@ -459,8 +459,32 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
     return found
   }
 
+  /** 规则文件读不出来时一条提醒都不会有：写进收件箱（不用打开规则面板就看得到），一回只写一条。 */
+  let toldUnreadable = false
+  const reportUnreadable = (now: number) => {
+    const unreadable = store.problem()?.kind === 'unreadable'
+    if (unreadable && !toldUnreadable)
+      try {
+        inbox.publish({
+          source: CN_WATCH_SOURCE,
+          title: '异动提醒停了：规则文件读不出来',
+          body: [
+            '本机服务读不出 cn-watch-rules.json，现在一条规则都不判，也不会改写这个文件。',
+            '修好或挪走它以后自动恢复。',
+          ].join('\n'),
+          key: `cn-watch-rules-unreadable:${dayOf(now)}`,
+          ts: now,
+        })
+      } catch (error) {
+        log('the cn watch notification could not be written to the inbox', error)
+        return
+      }
+    toldUnreadable = unreadable
+  }
+
   const run = async () => {
     const now = nowOf()
+    reportUnreadable(now)
     // 盘外不取（非交易日、午休、收盘后）：上游那时给的是上一段的同一张表。收盘后多留两个轮询间隔，取到最后几秒的事。
     // 先判时段再找数据源：scope.resolve 会把数据源建起来（A 股的日序列存档一建就补报昨天没存下的），盘外不该因为这里去建它。
     if (!inCnWatchHours(now, 2 * interval)) return markAll('closed', now)
@@ -533,12 +557,16 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
   tick()
   const unsubscribe = scope.sources.subscribe(tick)
   // 规则改了：那条规则的上升沿与冷却从头来（TSP 规则签名变了就重来），结论清掉，马上再判一轮。
-  const unwatchStore = store.subscribe((id) => {
-    engine.forget(id)
+  const unwatchStore = store.subscribe((id, before, after) => {
+    let reset = true
+    if (before && after) reset = engine.revise(before, after)
+    else engine.forget(id)
     save()
     checks.delete(id)
-    lastHit.delete(id)
-    todayCount.delete(id)
+    if (reset) {
+      lastHit.delete(id)
+      todayCount.delete(id)
+    }
     tick()
   })
 

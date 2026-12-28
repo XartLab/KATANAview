@@ -274,6 +274,37 @@ describe('重启与推送记录', () => {
   })
 })
 
+describe('改规则与坏文件', () => {
+  it('自选成员同步（加了一只不相干的票）：今天触发过的记录和次数还在', async () => {
+    const r = await rig('10:00')
+    const scope = (symbols: string[]) => ({ type: 'watchlist' as const, id: 'w', name: '持仓', symbols })
+    const draft = { ...draftOf('stock'), name: '自选涨停', scope: scope(['605990.XSHG']) } as CnWatchRuleDraft
+    const added = r.store.add(draft)
+    if (!added.ok) throw new Error('add failed')
+    await r.advance('10:16')
+    expect(r.watch.view().status[added.rule.id]?.today).toBe(1)
+    r.store.update(added.rule.id, { ...draft, scope: scope(['605990.XSHG', '600000.XSHG']) } as CnWatchRuleDraft)
+    await r.watch.settled()
+    expect(r.watch.view().status[added.rule.id]).toMatchObject({ today: 1, last: { name: '模拟沪主板' } })
+  })
+
+  it('规则文件读不出来：不开面板也看得到——进收件箱，只写一条', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kc-cn-watch-'))
+    dirs.push(dir)
+    const file = join(dir, 'cn-watch-rules.json')
+    writeFileSync(file, '{')
+    const clock = createManualClock(at('10:00'))
+    const inbox = createInboxStore()
+    const store = createCnWatchStore({ file, now: clock.now, log: () => {} })
+    const watch = createCnWatchService({ scope: createScope([simAdapter()], clock), inbox, store })
+    open.push(watch)
+    await watch.settled()
+    clock.set(at('10:01'))
+    await watch.settled()
+    expect(entries(inbox).map((entry) => entry.title)).toEqual(['异动提醒停了：规则文件读不出来'])
+  })
+})
+
 describe('HTTP 接口', () => {
   it('读规则与结论、新建、改（不合格写明字段）、删内置 409、删自己的、删没有的 404', async () => {
     const TOKEN = 'a'.repeat(43)

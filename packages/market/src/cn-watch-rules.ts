@@ -678,6 +678,11 @@ export type CnRulesEngine = {
   evaluate(rules: readonly CnWatchRule[], input: CnRulesInput): CnRulesResult
   /** 规则改了（或删了）：清掉它的上升沿状态与冷却（TSP _rule_state_signature 变了就重来）。 */
   forget(ruleId: string): void
+  /**
+   * 规则改了：判定条件没变（改名、层级、渠道、冷却时长、启停、范围里的成员）就留着冷却与「当天一次」，只清移出范围的那几只；
+   * 条件变了照 forget 重来。回清没清。
+   */
+  revise(before: CnWatchRule, after: CnWatchRule): boolean
   /** 重启也要记得的那部分：当天的冷却与首笔封单（服务存盘，下次 restore）。 */
   snapshot(): CnEngineState
   restore(state: CnEngineState): void
@@ -692,6 +697,33 @@ export type CnEngineState = {
 const emptyWatchlist = (scope: CnScope) => scope.type === 'watchlist' && scope.symbols.length === 0
 const isSt = (name: string) => /ST/.test(name)
 const isBj = (symbol: string) => symbol.endsWith('.BJSE')
+
+const membersOf = (rule: CnWatchRule): readonly string[] =>
+  rule.kind !== 'sector' && (rule.scope.type === 'watchlist' || rule.scope.type === 'symbols') ? rule.scope.symbols : []
+
+/** 规则的判定条件（比两份是否同一个条件）：去掉名字、层级、渠道、冷却、启停、时刻和范围里的成员。键排序，跟写入次序无关。 */
+function conditionOf(rule: CnWatchRule): string {
+  const {
+    name: _n,
+    enabled: _e,
+    tier: _t,
+    channels: _c,
+    cooldownMinutes: _m,
+    createdAt: _a,
+    updatedAt: _u,
+    ...rest
+  } = rule
+  return JSON.stringify(rest, (key, value: unknown) => {
+    if (key === 'symbols') return undefined
+    if (key === 'scope' && (value as CnScope).type === 'watchlist') {
+      const { type, id } = value as Extract<CnScope, { type: 'watchlist' }>
+      return { id, type }
+    }
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      : value
+  })
+}
 
 /** 品种在不在规则的范围里：null 是判不了（板块成分取不到），不放宽成全市场。 */
 function inScope(
@@ -1084,7 +1116,28 @@ export function createCnRulesEngine(): CnRulesEngine {
     return merge(check, states, { nearest, blind })
   }
 
+  const forget = (ruleId: string) => {
+    const prefix = `${ruleId}|`
+    for (const key of lastFire.keys()) if (key.startsWith(prefix)) lastFire.delete(key)
+    for (const key of edges.keys()) if (key.startsWith(prefix)) edges.delete(key)
+  }
+
   return {
+    forget,
+    revise(before, after) {
+      if (conditionOf(before) !== conditionOf(after)) {
+        forget(after.id)
+        return true
+      }
+      const kept = new Set(membersOf(after))
+      for (const symbol of membersOf(before))
+        if (!kept.has(symbol))
+          for (const key of lastFire.keys()) if (key.startsWith(`${after.id}|${symbol}|`)) lastFire.delete(key)
+      // 启停过：板块的上升沿从头记基线（停着的那段没看）。
+      if (before.enabled !== after.enabled)
+        for (const key of edges.keys()) if (key.startsWith(`${after.id}|`)) edges.delete(key)
+      return false
+    },
     evaluate(rules, input) {
       const today = sessionDateOf(input.now)
       if (day !== today) {
@@ -1119,11 +1172,6 @@ export function createCnRulesEngine(): CnRulesEngine {
               : evaluateSeal(rule, input, hits)
       }
       return { hits: hits.sort((a, b) => a.at - b.at), checks }
-    },
-    forget(ruleId) {
-      const prefix = `${ruleId}|`
-      for (const key of lastFire.keys()) if (key.startsWith(prefix)) lastFire.delete(key)
-      for (const key of edges.keys()) if (key.startsWith(prefix)) edges.delete(key)
     },
     snapshot: () => ({ day, lastFire: [...lastFire], firsts: [...firsts] }),
     restore(state) {

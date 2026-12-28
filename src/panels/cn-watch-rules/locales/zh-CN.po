@@ -71,6 +71,10 @@ msgstr "{0} 等 {1} 只"
 msgid "{0} 触发"
 msgstr "{0} 触发"
 
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{gone}；{reason}"
+msgstr "{gone}；{reason}"
+
 #: src/panels/cn-watch-rules/cn-watch-model.ts
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "{minutes} 分钟"
@@ -248,6 +252,10 @@ msgstr "冷却到 {0}"
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "冷却里压下 {0} 次"
 msgstr "冷却里压下 {0} 次"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "分组已删，仍按原来的 {count} 只在盯"
+msgstr "分组已删，仍按原来的 {count} 只在盯"
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "分钟动量"
@@ -775,8 +783,8 @@ msgstr "编辑「{0}」"
 #. placeholder {0}: scope.name
 #. placeholder {1}: scope.symbols.length
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "自选「{0}」{1} 只"
-msgstr "自选「{0}」{1} 只"
+msgid "自选「{0}」在盯 {1} 只"
+msgstr "自选「{0}」在盯 {1} 只"
 
 #: src/panels/cn-watch-rules/cn-watch-model.ts
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx

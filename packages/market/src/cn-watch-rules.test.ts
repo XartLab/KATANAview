@@ -425,6 +425,22 @@ describe('A 股异动规则：判断不了要写明为什么，不写条件未�
     expect(again.checks.s?.state).toBe('cooldown')
   })
 
+  it('只改了成员：留下的票当天一次还算数，移出去的清掉；改阈值照旧重来', () => {
+    const engine = createCnRulesEngine()
+    const list = (...symbols: string[]) => sealRule({ scope: { type: 'watchlist', id: 'w', name: '持仓', symbols } })
+    const seals = [row({ amount: 1_000_000 })]
+    const one = list('600001.XSHG')
+    const two = list('600001.XSHG', '600002.XSHG')
+    expect(judge('10:00:00', seals, one, engine).hits).toHaveLength(1)
+    engine.revise(one, two)
+    expect(judge('10:01:00', seals, two, engine).hits).toEqual([])
+    engine.revise(two, list('600002.XSHG'))
+    engine.revise(list('600002.XSHG'), two)
+    expect(judge('10:02:00', seals, two, engine).hits).toHaveLength(1)
+    engine.revise(two, { ...two, threshold: 900 })
+    expect(judge('10:03:00', seals, { ...two, threshold: 900 }, engine).hits).toHaveLength(1)
+  })
+
   it('动量基线不够长、板块里有一个取不到、自选分组空了：都不写条件未到', () => {
     const engine = createCnRulesEngine()
     const sector: CnSectorRule = {
