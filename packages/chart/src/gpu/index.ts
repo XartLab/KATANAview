@@ -46,7 +46,46 @@ export {
   type WebGpuQueueLike,
   type WebGpuShaderModuleLike,
 } from './compute-engine'
-export { CLUSTER_SCAN_WGSL, FOOTPRINT_CULL_WGSL, HEATMAP_NORMALIZE_WGSL } from './shaders/wgsl-sources'
+export {
+  FOOTPRINT_INSTANCE_BYTES,
+  FOOTPRINT_INSTANCE_FLOATS,
+  FOOTPRINT_VIEW_UNIFORMS_BYTES,
+  GPU_TEXTURE_USAGE,
+  NativeFootprintRenderer,
+  QUAD_INDICES,
+  QUAD_INDEX_COUNT,
+  isNativeWebGpuFootprintEnabled,
+  packFootprintViewUniforms,
+  type FootprintViewUniformsInput,
+  type NativeFootprintAtlasDirtyRect,
+  type NativeFootprintCullRange,
+  type NativeFootprintFrameInput,
+  type NativeFootprintFrameStats,
+  type NativeFootprintRendererOptions,
+  type NativeWebGpuBindGroupResource,
+  type NativeWebGpuCommandEncoderLike,
+  type NativeWebGpuDeviceLike,
+  type NativeWebGpuQueueLike,
+  type NativeWebGpuRenderPassDescriptor,
+  type NativeWebGpuRenderPassEncoderLike,
+  type NativeWebGpuRenderPipelineDescriptor,
+  type NativeWebGpuRenderPipelineLike,
+  type NativeWebGpuSamplerDescriptor,
+  type NativeWebGpuSamplerLike,
+  type NativeWebGpuTextureDescriptor,
+  type NativeWebGpuTextureLike,
+  type NativeWebGpuTextureViewLike,
+} from './footprint-native'
+export {
+  ATLAS_PADDING,
+  DEFAULT_ATLAS_SIZE,
+  INITIAL_ATLAS_ROWS,
+  ShelfGlyphAtlas,
+  type GlyphAllocation,
+  type GlyphDirtyRect,
+  type ShelfGlyphAtlasOptions,
+} from './glyph-atlas'
+export { CLUSTER_SCAN_WGSL, FOOTPRINT_CULL_WGSL, FOOTPRINT_RENDER_WGSL, HEATMAP_NORMALIZE_WGSL } from './shaders/wgsl-sources'
 export {
   HeatmapLayer,
   MAX_BUBBLES,

@@ -872,6 +872,7 @@ test('「盘前盘中盘后」盘中页报头里，涨跌分布每档的家数�
   await expect(masthead).toContainText('情绪分')
   await expect(masthead.locator('.k-dist-count').first()).toBeVisible()
   // 柱升起来有一段动画，等家数的位置稳住再量。
+  // browser-practice-allow fixed-wait: 等柱子升起的动画停稳再量位置
   await page.waitForTimeout(1500)
   const outside = await masthead.evaluate((cell) => {
     const body = cell.querySelector('.kc-board-tile-body')!.getBoundingClientRect()
