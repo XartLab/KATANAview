@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "measuredOn": "2026-12-27",
+  "provenance": "Empirically measured on feat/arch-convergence-unified-stack (20 active TS packages, 16 top-level src modules). ICD formula follows Ramirez, Romero & Ventura (2024), Information Sciences 463-464.",
+  "ceilings": {
+    "packageRuntimeCycles": 0,
+    "srcFileRuntimeTwoCycles": 0,
+    "srcDirDepth3AllBiEdges": 48,
+    "srcDirDepth3SiblingBiEdges": 19
+  },
+  "floors": {
+    "packagesIcd": 0.9,
+    "srcModuleIcd": 0.55
+  }
+}
