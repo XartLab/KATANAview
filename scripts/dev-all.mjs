@@ -7,17 +7,43 @@
 // 端口照测试台配置（E2E_PORT，默认 5330），服务放行它的来源。
 // 任何一个退出就把另一个也停掉并带着退出码退出；Ctrl+C 两个一起停。每行输出前加来源，免得两边的日志混在一起。
 
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { devEnv, kill, startChild } from './dev-processes.mjs'
 
 const env = devEnv()
 const workbench = process.argv[2] === '--workbench'
+const preview = process.argv[2] === '--preview'
 const rest = process.argv.slice(workbench ? 3 : 2)
 if (workbench) env.KATANA_SERVICE_ORIGINS ??= `http://127.0.0.1:${env.E2E_PORT ?? 5330}`
+let uiArgs = workbench ? ['exec', 'vp', 'dev', '--config', 'e2e/vite.config.ts', ...rest] : ['run', 'dev', ...rest]
+if (preview) {
+  // 预览与日常开发同时跑。单独分配服务端口，不复用工作台的连接、密钥、台账和引擎。
+  for (const key of Object.keys(env)) {
+    if (key === 'KATANA_OKX' && env[key] === 'live') continue
+    if (key === 'KATANA_BINANCE' && env[key] === 'off') continue
+    if (key.startsWith('KATANA_')) delete env[key]
+  }
+  const home = join(tmpdir(), 'katana-workbench-preview')
+  env.KATANA_DATA_DIR = join(home, 'data')
+  env.KATANA_SERVICE_HANDOFF = join(home, 'runtime', 'handoff.json')
+  env.KATANA_SERVICE_ORIGINS = 'http://127.0.0.1:4173'
+  env.KATANA_ENGINE_URL = 'off'
+  uiArgs = [
+    'exec',
+    'vp',
+    'preview',
+    '--outDir',
+    'dist/workbench-preview',
+    '--host',
+    '127.0.0.1',
+    '--port',
+    '4173',
+    '--strictPort',
+  ]
+}
 const children = [
-  {
-    name: workbench ? 'workbench' : 'ui',
-    args: workbench ? ['exec', 'vp', 'dev', '--config', 'e2e/vite.config.ts', ...rest] : ['run', 'dev', ...rest],
-  },
+  { name: workbench ? 'workbench' : 'ui', args: uiArgs },
   { name: 'service', args: ['run', 'dev:service'] },
 ].map(({ name, args }) => ({ name, child: startChild(name, args, env) }))
 

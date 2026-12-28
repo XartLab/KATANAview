@@ -115,10 +115,11 @@ export class IntradayRunner {
   private zone: string | null = null
   private firstTime: number | null
 
-  constructor(
-    private readonly chart: RunnerChart,
-    private readonly env: RunnerEnv,
-  ) {
+  private readonly chart: RunnerChart
+  private readonly env: RunnerEnv
+  constructor(chart: RunnerChart, env: RunnerEnv) {
+    this.chart = chart
+    this.env = env
     const bars = chart.mainSeries().bars()
     this.count = bars.length
     this.firstTime = bars[0]?.time ?? null

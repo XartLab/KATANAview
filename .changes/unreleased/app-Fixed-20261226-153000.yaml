@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Strategy sync status only counts the strategy's own positions.** Two strategies trading the same instrument no longer vouch for each other, a mismatch alert stays open until the positions really match, and the status says that only the direction was checked, not the size. (#1992)"
+time: 2026-12-26T15:30:00.0000000+08:00

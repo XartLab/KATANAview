@@ -1,0 +1,188 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 原生画布按内容决定卡片高度，长清单固定在卡片内部滚动。 */
+.tc-frame > .tc-preview:has(.kb-audit) {
+  flex: 1 1 0;
+  overflow: hidden;
+}
+.kb-audit {
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px 12px;
+  box-sizing: border-box;
+  gap: 14px;
+  color: var(--ink-100);
+  background: var(--bg-100, #111);
+  font: 14px/1.55 var(--font-sans);
+  --kb-rule: 1px solid color-mix(in srgb, currentColor 11%, transparent);
+  --kb-accent: var(--ink-brand, #80d7c5);
+}
+.kb-audit header,
+.kb-filters,
+.kb-totals,
+.kb-audit summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kb-audit header strong {
+  font-size: 19px;
+  letter-spacing: 0.02em;
+}
+.kb-audit header > span:last-child,
+.kb-audit summary span,
+.kb-audit footer,
+.kb-audit small {
+  color: var(--ink-60, #aaa);
+  font-size: 13px;
+}
+.kb-audit header > span:last-child,
+.kb-filters input {
+  margin-left: auto;
+}
+.kb-filters {
+  flex-wrap: wrap;
+}
+.kb-filters input {
+  width: 205px;
+}
+.kb-audit b,
+.kb-audit code,
+.kb-audit td {
+  font-family: var(--font-num, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.kb-audit b {
+  margin-left: 4px;
+}
+.kb-audit code {
+  font-size: 12px;
+  display: block;
+  color: var(--ink-60, #aaa);
+  overflow-wrap: anywhere;
+}
+.kb-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-block: var(--kb-rule);
+  scrollbar-width: thin;
+}
+.kb-list:empty::before {
+  content: '没有匹配项';
+  display: block;
+  padding: 25px;
+}
+.kb-list article {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 22px;
+  padding: 14px 8px;
+  border-bottom: var(--kb-rule);
+}
+.kb-list article.kb-scene {
+  grid-template-columns: 23% 1fr;
+}
+.kb-list article strong,
+.kb-list small {
+  display: block;
+  margin-bottom: 4px;
+}
+.kb-list a {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--kb-accent);
+}
+.kb-list p {
+  margin: 0;
+  color: var(--ink-80, #ccc);
+}
+.kb-scene p {
+  display: grid;
+  grid-template-columns: 55px 1fr;
+  margin-bottom: 3px;
+}
+.kb-scene p span {
+  color: var(--ink-60, #aaa);
+  font-size: 12px;
+  padding-top: 2px;
+}
+.kb-scene p:nth-of-type(2) span,
+.kb-totals span:first-child b {
+  color: var(--kb-accent);
+}
+.kb-scene p:last-of-type span,
+.kb-totals span:nth-child(3) b {
+  color: #efbc81;
+}
+.kb-list details {
+  padding: 8px;
+  border-bottom: var(--kb-rule);
+}
+.kb-list summary {
+  cursor: pointer;
+}
+.kb-list summary:before {
+  content: '›';
+  color: var(--ink-60, #aaa);
+}
+.kb-list details[open] summary:before {
+  transform: rotate(90deg);
+}
+.kb-list details > code {
+  padding-left: 20px;
+}
+.kb-list summary span {
+  margin-left: auto;
+}
+.kb-list details:hover,
+.kb-list tr:hover,
+.kb-list article:hover {
+  background: rgb(255 255 255 / 3%);
+}
+.kb-list table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+.kb-list :is(td, th) {
+  padding: 7px;
+  border-bottom: var(--kb-rule);
+  text-align: right;
+}
+.kb-list :is(td, th):first-child {
+  text-align: left;
+  font-family: var(--font-sans);
+}
+.kb-totals {
+  gap: 25px;
+}
+.kb-totals b {
+  font-size: 16px;
+}
+
+.kb-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 2px;
+  position: sticky;
+  top: 0;
+  background: var(--bg-100, #111);
+  z-index: 1;
+}
+.kb-list article {
+  overflow-wrap: anywhere;
+}
+.kb-list td:first-child {
+  max-width: 340px;
+}
+.kb-list p + p {
+  color: var(--ink-100);
+  margin-block: 3px;
+}

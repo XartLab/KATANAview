@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::Weak;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
-use std::time::Instant;
+use crate::clock::Instant;
 
 use crate::model::Kline;
 use crate::pine::compiler::LibraryResolver;

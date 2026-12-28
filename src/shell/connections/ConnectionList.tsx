@@ -6,18 +6,22 @@ import { useState } from 'react'
 import {
   connectionName,
   customSourceOf,
+  type ConnectionEnv,
   defaultName,
   isLocalPathConnection,
+  isOkxPublic,
+  OKX_PUBLIC_ID,
   isProcessConnection,
   needsForm,
-  needsSecrets,
+  needsSecretsFor,
   newConnection,
+  newPublicConnection,
   providerName,
   sourceIdOf,
   type Connection,
 } from '../../connections/connect/connection'
 import { CUSTOM_PROVIDER, providerChoices, testedAt } from '../../connections/connect/connection-list'
-import { describeConnection } from '../../connections/connect/connection-state'
+import { bitAccount, describeConnection } from '../../connections/connect/connection-state'
 import { createConnectionVault } from '../../connections/connect/connection-vault'
 import { newConnectionId } from '../../connections/connect/connection-actions'
 import type { CustomSourcesClient, CustomSourceSummary } from '../../connections/sources/custom-sources'
@@ -59,7 +63,7 @@ export function ConnectionList({
   /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
   initialEditing?: string | undefined
   /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
-  add?: { provider?: string }
+  add?: { provider?: string; matching?: 'sandbox' }
   /** 从空态入口（add 打开的）连上以后关掉连接窗，回到原面板。 */
   onClose: () => void
 }) {
@@ -75,6 +79,7 @@ export function ConnectionList({
   // 添加的第一屏是提供方卡片（#1671）；预选的提供方要填表（密钥或本机路径）时直接进它的表单（免密钥的还是给卡片：点一下就连）。
   const [pick, setPick] = useState<string | null>(add?.provider && needsForm(add.provider) ? add.provider : null)
   const [fromCards, setFromCards] = useState(pick === null)
+  const [pickEnv, setPickEnv] = useState<ConnectionEnv | undefined>(undefined)
   const [connected, setConnected] = useState<string | null>(null)
   // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
   const [fromEntry, setFromEntry] = useState(add !== undefined)
@@ -110,10 +115,26 @@ export function ConnectionList({
   }
   // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
   const connectKeyless = (provider: string) => {
+    if (provider === OKX_PUBLIC_ID) return connectOkxPublic()
     const label = providers.find((item) => item.id === provider)?.name
     const existing = connections.find((item) => item.provider === provider)
     const connection =
       existing ?? newConnection({ id: newConnectionId(), provider, name: defaultName(provider, 'live', label) })
+    if (!existing) {
+      const added = controller.connectionAction({ type: 'add', connection })
+      if (!added.ok) return setNotice(added.message)
+    }
+    const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: true })
+    if (!result.ok) return setNotice(result.message)
+    setNotice(null)
+    setAdding(false)
+    succeed(connectionName(connection))
+  }
+
+  // OKX 公开行情：固定一行（id okx-public），已经有就把它连上，没有就加上；不问密钥。
+  const connectOkxPublic = () => {
+    const existing = connections.find(isOkxPublic)
+    const connection: Connection = existing ?? newPublicConnection('okx')!
     if (!existing) {
       const added = controller.connectionAction({ type: 'add', connection })
       if (!added.ok) return setNotice(added.message)
@@ -156,18 +177,23 @@ export function ConnectionList({
       setTesting(null)
       return
     }
-    if (isProcessConnection(connection)) {
-      // 本机进程：重新问一次服务里这一行（在不在跑、最后几行错误输出），这就是测试。
+    if (isProcessConnection(connection) || connection.provider === 'bit') {
+      // 既有 BIT 连接只查服务端的同步状态；密钥校验在配置表单内。
       const endpoint = localService.endpoint()
       const listed = endpoint ? await createConnectionVault(endpoint).list() : null
       const row = listed?.ok ? listed.rows.find((item) => item.id === connection.id) : undefined
+      const bit = bitAccount(row)
       const result: TestResult = !listed
         ? { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
         : !listed.ok
           ? { ok: false, text: t`测试没通过：${listed.message}` }
-          : row?.link === 'running'
-            ? { ok: true, text: t`${testedAt()} 测试通过：进程在跑。` }
-            : { ok: false, text: t`测试没通过：${row?.reason ?? t`进程没有在跑`}` }
+          : connection.provider === 'bit'
+            ? bit.status.kind === 'connected'
+              ? { ok: true, text: t`${testedAt()} BIT 账户已连接，只读同步。` }
+              : { ok: false, text: bit.detail || t`BIT 账户尚未连接。` }
+            : row?.link === 'running'
+              ? { ok: true, text: t`${testedAt()} 测试通过：进程在跑。` }
+              : { ok: false, text: t`测试没通过：${row?.reason ?? t`进程没有在跑`}` }
       await server.refresh()
       setTests((current) => ({ ...current, [connection.id]: result }))
       setTesting(null)
@@ -181,7 +207,7 @@ export function ConnectionList({
     else if (await testSource(connection.provider, () => source.directory())) {
       // 只测了行情请求；要密钥的连接，账户权限在保存密钥时已经验过，这里没有重测（说清测了什么，#1649）。
       const at = testedAt()
-      result = needsSecrets(connection.provider)
+      result = needsSecretsFor(connection)
         ? { ok: true, text: t`${at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。` }
         : { ok: true, text: t`${at} 测试通过：行情请求成功。` }
     } else {
@@ -222,7 +248,7 @@ export function ConnectionList({
       if (!cleared.ok) return cleared.message
       void tdx.refresh()
     }
-    if (needsSecrets(connection.provider)) {
+    if (needsSecretsFor(connection)) {
       const endpoint = localService.endpoint()
       if (!endpoint) return t`连不上本机服务，保存的密钥删不掉，所以连接先留着。`
       const result = await createConnectionVault(endpoint).remove(connection)
@@ -262,8 +288,9 @@ export function ConnectionList({
           providers={providers}
           custom={customClient !== null}
           onCancel={() => setAdding(false)}
-          onPick={(provider) => {
-            if (provider === CUSTOM_PROVIDER || needsForm(provider)) setPick(provider)
+          onPick={(provider, env) => {
+            setPickEnv(env)
+            if (provider === CUSTOM_PROVIDER || (provider !== OKX_PUBLIC_ID && needsForm(provider))) setPick(provider)
             else connectKeyless(provider)
           }}
         />
@@ -288,7 +315,12 @@ export function ConnectionList({
       )}
       {adding && pick !== null && pick !== CUSTOM_PROVIDER && (
         <ConnectionForm
-          mode={{ kind: 'add', provider: pick }}
+          mode={{
+            kind: 'add',
+            provider: pick,
+            ...(pickEnv ? { env: pickEnv } : {}),
+            ...(add?.matching && pick === add.provider ? { matching: add.matching } : {}),
+          }}
           providers={providers}
           vault={vaultState}
           controller={controller}
@@ -297,7 +329,8 @@ export function ConnectionList({
             setAdding(false)
             setSaved((current) => ({ ...current, [id]: warnings }))
             const row = controller.store.state.prefs.connections.find((item) => item.id === id)
-            if (row) succeed(connectionName(row))
+            if (row?.provider === 'bit') setConnected(t`BIT 美股配置已保存，连接状态见下方。`)
+            else if (row) succeed(connectionName(row))
             void server.refresh()
             void tdx.refresh()
           }}
@@ -314,7 +347,7 @@ export function ConnectionList({
             const info = infos.find((item) => item.id === connection.provider) ?? null
             const failure = sources.find((item) => item.id === sourceIdOf(connection))?.failure
             const row =
-              needsSecrets(connection.provider) && server.rows
+              needsSecretsFor(connection) && server.rows
                 ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
                 : undefined
             const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined
@@ -333,7 +366,8 @@ export function ConnectionList({
             const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
             const customId = customSourceOf(connection)
             const editingCustom = customId === null ? null : (summaries?.find((item) => item.id === customId) ?? null)
-            const showSummary = connection.on && row?.active && account.live && account.state !== null
+            const showSummary =
+              connection.provider !== 'bit' && connection.on && row?.active && account.live && account.state !== null
             return (
               <ConnectionRow
                 key={connection.id}
@@ -343,6 +377,7 @@ export function ConnectionList({
                 }
                 channels={channels}
                 warnings={warnings}
+                uid={row?.uid}
                 test={tests[connection.id] ?? null}
                 testing={testing === connection.id}
                 summary={
@@ -377,6 +412,12 @@ export function ConnectionList({
                       vault={vaultState}
                       controller={controller}
                       onCancel={() => setEditing(null)}
+                      onAddAccount={() => {
+                        setEditing(null)
+                        startAdding()
+                        setPickEnv(undefined)
+                        setPick(connection.provider)
+                      }}
                       onDone={(id, newWarnings) => {
                         setEditing(null)
                         setSaved((current) => ({ ...current, [id]: newWarnings }))

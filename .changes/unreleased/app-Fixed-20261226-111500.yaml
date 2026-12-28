@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Momentum backtests now size positions like the current engine.** Volatility is annualized by bar interval instead of a fixed √365, so 1-minute and hourly results change; daily results stay the same. If the connected engine still uses the old rule, or its version has not been checked, the start dialog explains the difference and asks you to confirm. Pick the strategy again to replace the old script on a chart. (#3220)'
+time: 2026-12-26T11:15:00.0000000+08:00

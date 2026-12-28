@@ -14,8 +14,7 @@ import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
   DASH,
   ORDER_STATE_NAMES,
-  ORDER_TYPE_NAMES,
-  SIDE_NAMES,
+  orderKindText,
   instrumentCode,
   orderPriceText,
   orderQtyText,
@@ -47,22 +46,27 @@ export const orderFields: FieldSpec[] = [
   { key: 'strategy', label: msg`策略`, tab: 'view', type: 'text', default: '', maxLength: 120 },
 ]
 
+const stateText = (row: OrderTableRow) =>
+  row.unverified ? t`待核实` : row.stalled ? t`行情断了` : i18n._(ORDER_STATE_NAMES[row.state])
+
+const commentText = (row: OrderTableRow) =>
+  row.comment && !(row.owner.kind === 'strategy' && row.owner.name === row.comment) ? row.comment : DASH
+
 export const orderColumns: DataColumn<OrderTableRow>[] = [
   {
     id: 'state',
-    text: (row) => (row.unverified ? t`待核实` : i18n._(ORDER_STATE_NAMES[row.state])),
+    text: stateText,
     title: (row) =>
       row.unverified
         ? t({
             message: '发出后没收到交易所回话，不会自动重发；重连后自动核对',
             context: 'tooltip',
           })
-        : undefined,
+        : row.stalled
+          ? t`撮合行情断了，恢复后再撮合`
+          : undefined,
     render: (row) => (
-      <OrderStateCell
-        state={row.unverified ? 'unverified' : row.state}
-        label={row.unverified ? t`待核实` : i18n._(ORDER_STATE_NAMES[row.state])}
-      />
+      <OrderStateCell state={row.unverified || row.stalled ? 'unverified' : row.state} label={stateText(row)} />
     ),
   },
   {
@@ -88,8 +92,8 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
   {
     id: 'direction',
-    text: (row) => `${i18n._(SIDE_NAMES[row.side])}${i18n._(ORDER_TYPE_NAMES[row.type])}`,
-    tone: (row) => (row.ended ? undefined : row.side === 'buy' ? 'up' : 'down'),
+    text: orderKindText,
+    tone: (row) => (row.ended ? undefined : row.side === 'buy' ? 'buy' : 'sell'),
   },
   { id: 'time', kind: 'time', text: (row) => formatDateTime(row.time), sort: (row) => row.time },
   {
@@ -112,8 +116,7 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
   {
     id: 'comment',
     // 引擎单的备注就是实例号，策略列已经写了，这里不重复
-    text: (row) =>
-      row.comment && !(row.owner.kind === 'strategy' && row.owner.name === row.comment) ? row.comment : DASH,
+    text: (row) => (row.stalled ? t`撮合行情断了，恢复后再撮合` : commentText(row)),
     title: (row) => row.comment || undefined,
   },
   {

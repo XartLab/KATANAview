@@ -1,9 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { LoadingBoundary as LoadingBoundaryBase } from '@katana-ui/react'
-import type { ComponentProps } from 'react'
-import { useLoadingTexts } from './loading-texts'
+import { Suspense, useCallback, useState, type ComponentProps } from 'react'
+import { Loading } from './Loading'
 
-/** Suspense 的写法（件本体与说明在 @katana-ui/react 的 LoadingBoundary，#1860）：这一层只补上界面语言的文字。 */
-export function LoadingBoundary(props: Omit<ComponentProps<typeof LoadingBoundaryBase>, 'texts'>) {
-  return <LoadingBoundaryBase texts={useLoadingTexts()} {...props} />
+// 库的 Suspense 模式忽略 header。只在等待时挂载同一套 Loading，避免每个面板按高度铺满骨架。
+export function LoadingBoundary({
+  children,
+  fill,
+  ...props
+}: Omit<ComponentProps<typeof Loading>, 'pending' | 'phase' | 'header' | 'source' | 'orbitRef'>) {
+  const [revealed, setRevealed] = useState(false)
+  const onOrbit = useCallback((el: HTMLSpanElement | null) => {
+    if (el) setRevealed(true)
+  }, [])
+  return (
+    <Suspense
+      fallback={
+        <div className={fill ? 'kc-panel-wait' : undefined}>
+          <Loading {...props} pending orbitRef={onOrbit} />
+        </div>
+      }
+    >
+      <div className={`k-loading-content${fill ? ' is-fill' : ''}${revealed ? ' is-reveal' : ''}`}>{children}</div>
+    </Suspense>
+  )
 }

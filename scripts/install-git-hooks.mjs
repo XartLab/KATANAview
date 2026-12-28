@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 装 git 钩子（#2234）：把本仓库的 core.hooksPath 指到随仓库带的 .githooks（目前一个：prepare-commit-msg，DCO 自动签名）。
+// 装 git 钩子（#2234、#3070）：.githooks 负责开工提示与 DCO 自动签名。
 // 随 `pnpm install` 的 prepare 跑；不在 git 仓库里（源码包、容器里没 .git）就什么都不做。
 // core.hooksPath 写在仓库的 .git/config，所有 worktree 共用，相对路径按各自工作树根算。
 // 已经指到别处（有人自己配了钩子）不覆盖，只提示一行。用法：node scripts/install-git-hooks.mjs

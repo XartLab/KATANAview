@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-fill-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--signal-amber);
+  background: var(--bg-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-fill-notice strong {
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-chart-fill-notices {
+  position: absolute;
+  inset: 4px 8px auto auto;
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+  max-width: 45%;
+}
+.kc-chart-fill-notices .kc-fill-notice {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--radius-md);
+  padding: 2px 6px;
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}

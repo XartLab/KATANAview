@@ -24,6 +24,8 @@ export type McpService = {
   readonly pageCalls: PageCallsService
   readonly windowMs: number
   readonly replyMs: number
+  /** 服务的时钟（测试里可换）：限流的响应头按它算「多少秒后回满」。 */
+  readonly now: () => number
   of(principal: Principal): McpScope
   /** 认一个出示的令牌：对上了回令牌名与发它的范围。 */
   resolve(presented: string): { name: string; principal: Principal } | null
@@ -53,6 +55,7 @@ export function createMcpService(options: {
     pageCalls: options.pageCalls,
     windowMs: options.tuning?.windowMs ?? WINDOW_MS,
     replyMs: options.tuning?.replyMs ?? REPLY_MS,
+    now,
     of: (principal) => scopes.get(principal) ?? open(principal),
     resolve(presented) {
       for (const [principal, scope] of scopes) {

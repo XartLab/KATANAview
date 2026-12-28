@@ -4,13 +4,17 @@ import { useSelector } from '@tanstack/react-store'
 import { Fragment, useEffect, useId, useState, type FormEvent } from 'react'
 import { newConnectionId } from '../../connections/connect/connection-actions'
 import {
+  bitKeys,
   connectionName,
   defaultAutoConnect,
   defaultName,
   connectionEnvName,
+  isOkxPublic,
   needsSecrets,
+  needsSecretsFor,
   newConnection,
   providerInfo,
+  type BitOptions,
   type Connection,
   type ConnectionEnv,
   type ProviderField,
@@ -30,6 +34,7 @@ import { parseOkxApiPaste } from '../../connections/connect/okx-api-paste'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { Segmented } from '../../ui/Segmented'
+import { Select } from '../../ui/Select'
 import { inputClass } from '../../ui/TextInput'
 import { TextInput } from '../../ui/TextInput'
 import type { ConsoleController } from '../../workspace/store'
@@ -47,7 +52,9 @@ const OKX_GUIDE_URL = 'https://github.com/XartLab/KATANAview/blob/main/docs/user
 
 type FormError = { field: FailureField | null; text: string; raw?: string }
 
-export type FormMode = { kind: 'add'; provider: string } | { kind: 'edit'; connection: Connection }
+export type FormMode =
+  | { kind: 'add'; provider: string; env?: ConnectionEnv; matching?: 'sandbox' }
+  | { kind: 'edit'; connection: Connection }
 
 export function ConnectionForm({
   mode,
@@ -56,6 +63,7 @@ export function ConnectionForm({
   controller,
   onDone,
   onCancel,
+  onAddAccount,
 }: {
   mode: FormMode
   providers: readonly ProviderChoice[]
@@ -65,6 +73,8 @@ export function ConnectionForm({
   /** 存好了：新连接的 id 和服务给的提醒（比如密钥带交易权限）。 */
   onDone: (id: string, warnings: string[]) => void
   onCancel: () => void
+  /** 公开行情那一条的设置里：要用账户就去新建一条带密钥的连接。 */
+  onAddAccount?: () => void
 }) {
   const { t } = useLingui()
   const vaultDownText = (reason: string) => t`密钥保险箱用不了，不能保存：${reason}`
@@ -89,18 +99,45 @@ export function ConnectionForm({
   const editing = mode.kind === 'edit' ? mode.connection : null
   const provider = editing?.provider ?? (mode.kind === 'add' ? mode.provider : 'okx')
   const info = providerInfo(provider)
+  const savedApi = editing?.fields.bitApi === 'uta' ? 'uta' : 'securities'
+  const [bitApi, setBitApi] = useState<BitOptions['bitApi']>(savedApi)
+  const [symbols, setSymbols] = useState(editing?.fields.symbols ?? '')
+  const [validated, setValidated] = useState(false)
+  const bit: BitOptions | undefined =
+    provider === 'bit'
+      ? {
+          bitApi,
+          symbols: symbols
+            .split(/[,，]/)
+            .map((code) => code.trim().toUpperCase())
+            .filter(Boolean)
+            .join(','),
+        }
+      : undefined
+  // OKX 公开行情没有账户，不画密钥输入框：填了也没地方存。
+  const publicOnly = editing !== null && isOkxPublic(editing)
+  const fields = publicOnly ? [] : bit ? bitKeys(bit.bitApi) : info.fields
+  // 服务端连接列表中的普通字段最多 200 字符（connection.ts 的 decodeFields）。
+  const tooLong = bit && bit.symbols.length > 200
+  const unchanged = !bit || (bitApi === savedApi && bit.symbols === (editing?.fields.symbols ?? ''))
   // 环境：添加时有多个就让选（默认第一个），设置里只读显示。
-  const [envPick, setEnvPick] = useState<ConnectionEnv | null>(null)
+  const [envPick, setEnvPick] = useState<ConnectionEnv | null>(mode.kind === 'add' ? (mode.env ?? null) : null)
   const env: ConnectionEnv =
     editing && info.envs.includes(editing.env)
       ? editing.env
       : envPick && info.envs.includes(envPick)
         ? envPick
         : info.envs[0]
+  const envMissing = !editing && info.envRequired === true && envPick === null
+  // 引擎存着的成交方式（改设置时显示现在选的是哪个）。
+  const [savedMatching, setSavedMatching] = useState('config')
   const [name, setName] = useState(editing && !editing.autoName ? editing.name : '')
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
-  const [secrets, setSecrets] = useState(EMPTY_DRAFT)
+  // 从空态的「本机模拟试跑」来的：成交方式已经选好。
+  const [secrets, setSecrets] = useState(
+    mode.kind === 'add' && mode.matching ? { ...EMPTY_DRAFT, matching: mode.matching } : EMPTY_DRAFT,
+  )
   // 粘贴框的结果：认不出，或填好了（带提现权限要提醒关掉；没有交易权限只能看、不能下单）。
   const [pasteResult, setPasteResult] = useState<'failed' | { canWithdraw: boolean; canTrade: boolean | null } | null>(
     null,
@@ -132,29 +169,59 @@ export function ConnectionForm({
       current = false
     }
   }, [editingId, editingProvider])
+  useEffect(() => {
+    const endpoint = localService.endpoint()
+    if (editingId === null || !endpoint || !providerInfo(editingProvider ?? '').process) return
+    let current = true
+    void createConnectionVault(endpoint)
+      .list()
+      .then((result) => {
+        const row = result.ok ? result.rows.find((item) => item.id === editingId) : undefined
+        if (current && row) setSavedMatching(row.matching ?? 'config')
+      })
+    return () => {
+      current = false
+    }
+  }, [editingId, editingProvider])
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
   // 本机服务里只有一份通达信路径：已经有这个提供方的连接就不再加第二个（改它的路径就行）。
   const duplicate = editing === null && localPath && connections.some((item) => item.provider === provider)
 
   const label = providers.find((item) => item.id === provider)?.name
-  const needsKeys = needsSecrets(provider)
+  const needsKeys = editing ? needsSecretsFor(editing) : needsSecrets(provider)
   const endpoint = localService.endpoint()
   // 网页版（没有本机服务）存不了：设置与密钥都交给本机服务保存。
   const cannotStore = needsKeys && endpoint === null
   const vaultDown =
     needsKeys && info.fields.some((field) => field.secret) && vault?.state === 'unavailable' ? vault.reason : null
-  const optionalKeys = editing !== null
+  const optionalKeys = editing !== null && unchanged
   const keysReady = optionalKeys
-    ? draftEmpty(secrets) || draftComplete(info.fields, secrets)
-    : draftComplete(info.fields, secrets)
+    ? draftEmpty(secrets) || draftComplete(fields, secrets)
+    : draftComplete(fields, secrets)
   const pathReady = !localPath || (endpoint !== null && !duplicate && (editing !== null || pathText.trim() !== ''))
-  const canSubmit = !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
+  const canSubmit =
+    !envMissing && !tooLong && !busy && !cannotStore && vaultDown === null && (!needsKeys || keysReady) && pathReady
+
+  const testBit = async () => {
+    if (!bit || !endpoint || !canSubmit || !draftComplete(fields, secrets)) return
+    setBusy(true)
+    setError(null)
+    setValidated(false)
+    const result = await createConnectionVault(endpoint).validate(
+      newConnection({ id: 'bit-test', provider, env, fields: bit }),
+      secrets,
+    )
+    setBusy(false)
+    if (result.ok) setValidated(true)
+    else setError(explain(result))
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!canSubmit) return
     setError(null)
-    const base: Connection =
+    setValidated(false)
+    const original: Connection =
       editing ??
       newConnection({
         id: newConnectionId(),
@@ -163,6 +230,7 @@ export function ConnectionForm({
         name: name.trim() || (label ? defaultName(provider, env, label) : undefined),
         autoConnect,
       })
+    const base = bit ? { ...original, fields: bit } : original
     const saveKeys = needsKeys && !(optionalKeys && draftEmpty(secrets))
     let warnings: string[] = []
     if (localPath && endpoint && pathText.trim() !== '') {
@@ -190,7 +258,7 @@ export function ConnectionForm({
             type: 'update',
             id: base.id,
             // 自动起名的连接，名字框留空就还是自动名。
-            patch: { ...(name.trim() === '' && base.autoName ? {} : { name }), autoConnect },
+            patch: { ...(name.trim() === '' && base.autoName ? {} : { name }), autoConnect, ...(bit ? { bit } : {}) },
           })
     // 添加即连接：存好的这一行马上连上，不再要人回列表点一次。
     if (editing === null && result.ok) controller.connectionAction({ type: 'setOn', id: base.id, on: true })
@@ -222,30 +290,65 @@ export function ConnectionForm({
     return true
   }
 
-  const set = (field: string) => (event: { target: { value: string } }) =>
+  const set = (field: string) => (event: { target: { value: string } }) => {
+    if (bit) {
+      setValidated(false)
+      setError(null)
+    }
     setSecrets({ ...secrets, [field]: event.target.value })
+  }
 
   // 这一项出错时的说明（紧跟在它下面）；aria-describedby 把它和输入框连起来。
   const fieldError = (field: FailureField) =>
     error?.field === field ? <ErrorNote id={`${formId}-error`} error={error} wide /> : null
   const invalid = (field: FailureField) => error?.field === field
 
-  const fieldInput = (field: ProviderField) => (
-    <>
-      <KeyField
-        id={`${formId}-${field.key}`}
-        label={field.label()}
-        plain={!field.secret}
-        value={secrets[field.key] ?? ''}
-        disabled={busy || cannotStore || vaultDown !== null}
-        placeholder={optionalKeys && !localPath ? t`不填就不更换` : field.placeholder?.()}
-        invalid={invalid(field.key)}
-        describedBy={invalid(field.key) ? `${formId}-error` : undefined}
-        onChange={set(field.key)}
-      />
-      {fieldError(field.key)}
-    </>
-  )
+  const fieldInput = (field: ProviderField) =>
+    field.choices ? (
+      <>
+        <label>{field.label()}</label>
+        <Select
+          label={field.label()}
+          value={secrets[field.key] || (field.key === 'matching' ? savedMatching : field.choices()[0]![0])}
+          options={field.choices()}
+          disabled={busy || cannotStore}
+          onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value ?? '' }))}
+        />
+        {field.note && <p className="k-help kc-conn-form-wide">{field.note()}</p>}
+      </>
+    ) : field.pick ? (
+      <>
+        <label>{field.label()}</label>
+        <Select
+          label={field.label()}
+          value={secrets[field.key] || null}
+          placeholder={t`只有一个时自动用它`}
+          options={[
+            ['', t`只有一个时自动用它`],
+            ...connections
+              .filter((item) => item.provider === field.pick && needsSecretsFor(item))
+              .map((item) => [item.id, connectionName(item)] as const),
+          ]}
+          disabled={busy || cannotStore}
+          onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value }))}
+        />
+      </>
+    ) : (
+      <>
+        <KeyField
+          id={`${formId}-${field.key}`}
+          label={field.label()}
+          plain={!field.secret}
+          value={secrets[field.key] ?? ''}
+          disabled={busy || cannotStore || vaultDown !== null}
+          placeholder={optionalKeys && !localPath ? t`不填就不更换` : field.placeholder?.()}
+          invalid={invalid(field.key)}
+          describedBy={invalid(field.key) ? `${formId}-error` : undefined}
+          onChange={set(field.key)}
+        />
+        {fieldError(field.key)}
+      </>
+    )
 
   return (
     <form
@@ -266,7 +369,7 @@ export function ConnectionForm({
               <label htmlFor={`${formId}-env`}>{t`环境`}</label>
               <span id={`${formId}-env`} className="kc-conn-env-line">
                 <span className="kc-conn-env" data-env={provider === 'sim' || info.process ? 'sim' : env}>
-                  {connectionEnvName(provider, env)}
+                  {connectionEnvName(provider, env, editing.id)}
                 </span>
               </span>
             </>
@@ -277,13 +380,16 @@ export function ConnectionForm({
           <label>{t`环境`}</label>
           <Segmented
             label={t`环境`}
-            value={env}
+            value={envMissing ? '' : env}
             options={info.envs.map((item) => [item, connectionEnvName(provider, item)] as const)}
             onValue={(value) => value && setEnvPick(value as ConnectionEnv)}
           />
         </>
       ) : (
         <b className="kc-conn-form-wide">{defaultName(provider, env, label)}</b>
+      )}
+      {info.envRequired && !editing && (
+        <p className="k-help kc-conn-form-wide">{t`按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。`}</p>
       )}
       {fieldError('env')}
       {!editing && provider === 'okx' && (
@@ -331,23 +437,88 @@ export function ConnectionForm({
             id={`${formId}-name`}
             size="sm"
             value={name}
-            placeholder={defaultName(provider, env, label)}
+            placeholder={
+              publicOnly ? connectionName({ ...editing, autoName: true }) : defaultName(provider, env, label)
+            }
             maxLength={60}
             onChange={(event) => setName(event.target.value)}
           />
         </>
       )}
-      {info.fields
-        .filter((field) => field.required)
+      {bit && (
+        <>
+          <span id={`${formId}-api`}>{t`接口`}</span>
+          <div className="kc-bit-api" role="radiogroup" aria-labelledby={`${formId}-api`}>
+            {(['securities', 'uta'] as const).map((api) => (
+              <label key={api}>
+                <input
+                  type="radio"
+                  name={`${formId}-api`}
+                  checked={bitApi === api}
+                  disabled={busy}
+                  onChange={() => {
+                    setSecrets(EMPTY_DRAFT)
+                    setError(null)
+                    setValidated(false)
+                    setBitApi(api)
+                  }}
+                />
+                {api === 'securities' ? t`证券 API` : t`UTA 股票 API`}
+              </label>
+            ))}
+          </div>
+          <p className="k-help kc-conn-form-wide">
+            {bitApi === 'securities'
+              ? t`美股实时行情。账户、持仓和订单只读，不可下单。`
+              : t`账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。`}
+          </p>
+        </>
+      )}
+      {fields
+        .filter((field) => field.required || field.top)
         .map((field) => (
-          <Fragment key={field.key}>{fieldInput(field)}</Fragment>
+          <Fragment key={bit ? `${bitApi}-${field.key}` : field.key}>{fieldInput(field)}</Fragment>
         ))}
-      {info.fields.some((field) => !field.required) && (
+      {bit && (
+        <>
+          <KeyField
+            id={`${formId}-symbols`}
+            label={t`跟踪美股`}
+            plain
+            value={symbols}
+            placeholder="AAPL.US,MSFT.US"
+            disabled={busy || cannotStore || vaultDown !== null}
+            invalid={tooLong || invalid('symbols')}
+            describedBy={tooLong || invalid('symbols') ? `${formId}-error` : undefined}
+            onChange={(event) => {
+              setValidated(false)
+              setError(null)
+              setSymbols(event.target.value)
+            }}
+          />
+          {tooLong ? (
+            <p
+              role="alert"
+              id={`${formId}-error`}
+              className="kc-okx-note is-error kc-conn-form-wide"
+            >{t`跟踪列表最多 200 个字符。`}</p>
+          ) : (
+            fieldError('symbols')
+          )}
+          {editing && !unchanged && (
+            <p className="k-help kc-conn-form-wide">{t`修改接口或跟踪列表后，请重新填写密钥。`}</p>
+          )}
+          {validated && (
+            <p role="status" className="kc-okx-note is-ok kc-conn-form-wide">{t`服务验证通过，尚未保存。`}</p>
+          )}
+        </>
+      )}
+      {fields.some((field) => !field.required && !field.top) && (
         <details className="kc-conn-guide kc-conn-form-wide">
           <summary>{t`高级`}</summary>
           <div className="kc-conn-advanced">
-            {info.fields
-              .filter((field) => !field.required)
+            {fields
+              .filter((field) => !field.required && !field.top)
               .map((field) => (
                 <Fragment key={field.key}>{fieldInput(field)}</Fragment>
               ))}
@@ -362,7 +533,19 @@ export function ConnectionForm({
           </Checkbox>
         </>
       )}
-      {info.help && <p className="k-help kc-conn-help kc-conn-form-wide">{info.help()}</p>}
+      {publicOnly && (
+        <>
+          <p className="k-help kc-conn-help kc-conn-form-wide">
+            {t`这一条只给公开行情，不用密钥，也没有账户和下单。要用 OKX 账户，另外新建一条带密钥的连接。`}
+          </p>
+          {onAddAccount && (
+            <div className="kc-conn-form-wide">
+              <Button type="button" size="sm" disabled={busy} onClick={onAddAccount}>{t`新建带密钥的连接…`}</Button>
+            </div>
+          )}
+        </>
+      )}
+      {!publicOnly && info.help && <p className="k-help kc-conn-help kc-conn-form-wide">{info.help()}</p>}
       {duplicate && (
         <p className="kc-okx-note is-error kc-conn-form-wide" role="alert">
           {t`已经有一个本地通达信连接了：在它的「设置」里改路径就行。`}
@@ -395,9 +578,17 @@ export function ConnectionForm({
         <ErrorNote id={`${formId}-error`} error={error} wide />
       )}
       <div className="kc-okx-actions kc-conn-form-wide">
+        {bit && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canSubmit || !draftComplete(fields, secrets)}
+            onClick={() => void testBit()}
+          >{t`测试连接`}</Button>
+        )}
         <Button type="submit" variant="primary" size="sm" disabled={!canSubmit}>
           {busy
-            ? editing
+            ? editing || bit
               ? t`正在验证…`
               : t`正在连接…`
             : editing

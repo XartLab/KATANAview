@@ -2,6 +2,8 @@
 
 **状态：** 已采纳（用户 2026-11-13 定，见 [decisions.md](../../decisions.md)） · **来源：** #1838（试做 #1774、#1777，二级菜单规矩 #1832）
 
+**修订（2026-11-14、11-21）** 组件、token 与文档站归 XartLab/KatanaUI，本仓只维护 `src/ui/` 适配。下文 `packages/ui` 和 `@katanaview/ui` 是原方案。`@katana-ui/react` 与 `@katana-ui/tokens` 同版本按批升级，例外条件见 [AGENTS.md](../../../AGENTS.md) 和[用户决定](../../decisions.md)。
+
 ## 背景
 
 应用里的基础件（按钮、输入、开关、勾选、菜单、对话框、提示、页签）一直是各处手写的 CSS 加 Base UI 的行为，每个件的尺寸、状态、动效各量各的，换一次 token 要翻很多文件。
