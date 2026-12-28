@@ -47,6 +47,11 @@ describe('单位与默认金额', () => {
     expect(ashareDefaults(lot, null, engine)).toBeNull()
   })
 
+  it('引擎把默认值声明成数值（number / integer 类型的参数）照样按比例填', () => {
+    const engine = { amount: { default: 50 }, capital: { default: 1000 } }
+    expect(ashareDefaults(lot, 12.34, engine)).toEqual({ amount: '1400', capital: '28000' })
+  })
+
   it('引擎没给出两项默认值就不替人填总投入', () => {
     expect(ashareDefaults(lot, 12.34, { amount: { default: '50' } })).toEqual({ amount: '1400', capital: '' })
     expect(ashareDefaults(lot, 12.34, { amount: { default: '0' }, capital: { default: '1000' } })?.capital).toBe('')

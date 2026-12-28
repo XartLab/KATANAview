@@ -32,10 +32,11 @@ export const CRYPTO_MONEY_PARAMS = ['amount', 'capital', 'lower', 'upper'] as co
 export const lotCost = (lot: BoardLot, price: number | null): string | null =>
   price !== null && price > 0 ? new D(price).times(lot.min).toFixed() : null
 
-const positive = (value: unknown) =>
-  typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) && new D(value.trim()).gt(0)
-    ? new D(value.trim())
-    : null
+// 表单里是文本；引擎参数 schema 里 number / integer 类型的默认值是数值。
+const positive = (value: unknown) => {
+  const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : ''
+  return /^\d+(\.\d+)?$/.test(text) && new D(text).gt(0) ? new D(text) : null
+}
 
 /**
  * 默认金额：涨停价上的一手向上取整到百元（下一个交易日高开到涨停也还买得起一手）。没有现价不给。
