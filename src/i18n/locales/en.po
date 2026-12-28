@@ -5945,7 +5945,7 @@ msgstr "Below"
 
 #: src/analysis/adapters/minute-labels.ts
 msgid "不低于"
-msgstr "at least"
+msgstr "At least"
 
 #. placeholder {0}: nameOf(item.symbol)
 #: src/shell/settings/TradeArchiveSettings.tsx
