@@ -130,11 +130,22 @@ type CommandResult = EngineStopResult & {
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
-/** 环境变量 KATANA_ENGINE_URL 给桥的地址；off 关掉（这个服务不连引擎）。 */
+/** 测试运行器在环境里留的记号（vitest、playwright、node:test），拉起的子进程跟着继承。 */
+const TEST_RUNNER_MARKS = ['VITEST', 'TEST_WORKER_INDEX', 'NODE_TEST_CONTEXT']
+
+/**
+ * 环境变量 KATANA_ENGINE_URL 给桥的地址；off 关掉（这个服务不连引擎）。
+ * 测试里没给地址也算关掉：默认端口上可能是用户正在跑的引擎，锁交易、急停的用例会把它停掉。
+ */
 export function engineUrlFromEnv(env: Record<string, string | undefined>): string | null {
   const raw = env.KATANA_ENGINE_URL?.trim()
   if (raw === 'off') return null
-  return raw || ENGINE_BRIDGE_URL
+  if (raw) return raw
+  return testRunnerMark(env) ? null : ENGINE_BRIDGE_URL
+}
+
+function testRunnerMark(env: Record<string, string | undefined>): string | undefined {
+  return TEST_RUNNER_MARKS.find((mark) => env[mark] !== undefined)
 }
 
 /** 按环境变量造桥的客户端（正式与开发入口共用）；关掉时返回空对象。 */
@@ -143,9 +154,15 @@ export function engineFromEnv(
   log: EngineBridgeOptions['log'],
   /** 启动时要求的限额存在数据目录下的 engine-budgets.json，运行记录在 engine-history/；没有数据目录，要求只在内存里、运行记录不记。 */
   dataDir: string | undefined,
-): { engine?: MovableEngineBridge } {
+): { engine?: MovableEngineBridge; engineOff?: string } {
   const url = engineUrlFromEnv(env)
-  if (!url) return {}
+  if (!url) {
+    const mark = testRunnerMark(env)
+    if (!mark || env.KATANA_ENGINE_URL?.trim()) return {}
+    // 正式运行时环境里碰巧带了这个变量，也得说得出为什么没有引擎。
+    log?.(`strategy engine off: ${mark} marks a test run; set KATANA_ENGINE_URL or unset ${mark}`)
+    return { engineOff: mark }
+  }
   const recordStorage = dataDir ? createRecordFileStorage(join(dataDir, 'engine-budgets.json')) : undefined
   const bridge = createEngineBridge({ url, log, recordStorage })
   if (!dataDir) return { engine: bridge }

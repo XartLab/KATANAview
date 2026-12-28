@@ -72,6 +72,7 @@ export type LiveSourcesOptions = {
   custom?: AdapterSet
   /** 外部引擎的桥（#409）；不给就没有。 */
   engine?: EngineBridge
+  engineOff?: string
   /** 出网代理（#1609）：行情与账户的 REST、WebSocket 连官方时都经它；连假 OKX（给了地址）时不用。 */
   network?: Network
 }
@@ -175,7 +176,12 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
         : undefined
   return {
     adapter,
-    hub: createMainHub(adapterSet([adapter, ...(options.adapters ?? [])], options.custom), trading, options.engine),
+    hub: createMainHub(
+      adapterSet([adapter, ...(options.adapters ?? [])], options.custom),
+      trading,
+      options.engine,
+      options.engineOff,
+    ),
     account,
     venue,
     connections: account ? createOkxConnectionAdmin(account) : undefined,
