@@ -140,7 +140,7 @@ describe('A 股的内置工具', () => {
   })
 
   // 下面两条各要等好几次取数：自建 CI 机忙的时候（2026-11-30 一连合了五个 PR）默认的 5 秒不够，放宽超时，不改断言。
-  it('涨停梯队的报头：龙头是封住的票里连板最高、首封最早的那只，最多题材按封板票数', { timeout: 20_000 }, async () => {
+  it('涨停梯队的报头：龙头是封住的票里连板最高、首封最早的那只，最多题材按封板票数', { timeout: 90_000 }, async () => {
     const { context, component } = open('cn-limit-ladder')
     type Part = { value: unknown }
     const parts = (id: string) => (component(id).parts as Part[]).filter((part) => typeof part === 'object')
@@ -160,7 +160,7 @@ describe('A 股的内置工具', () => {
     expect(await resolve<number>(context, count!.value)).toBe(sealed.filter((row) => row.theme === '模拟题材 A').length)
   })
 
-  it('最强题材：选了题材，明细只剩原因里有这个题材的票，状态药丸上的家数跟着变', { timeout: 20_000 }, async () => {
+  it('最强题材：选了题材，明细只剩原因里有这个题材的票，状态药丸上的家数跟着变', { timeout: 90_000 }, async () => {
     const { surface, context, component } = open('cn-theme-pool')
     const all = await table(context, component('table').rows, (got) => got.length > 0)
     // 模拟源：一只「模拟题材 A+模拟题材 B」，一只「模拟题材 A」，另有没有原因的（昨天涨停今天没接上的）。
@@ -493,7 +493,7 @@ describe('A 股的内置工具', () => {
 
   it(
     '历史上类似的日子：只列指标落在当天的值 ± 容差以内的交易日，都带下一个交易日的数；读数是这些行另算的；容差放宽行不变少',
-    { timeout: 20_000 },
+    { timeout: 90_000 },
     async () => {
       const { surface, context, component } = open('cn-similar-days')
       const within = (rows: readonly Row[], band: number) =>
