@@ -685,6 +685,10 @@ msgstr "A-share after-close review"
 msgid "A 股盘前早报"
 msgstr "A-share pre-market brief"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "AI 信号（可不填）"
+msgstr "AI signals (optional)"
+
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
 msgstr "buy buys one lot, sell sells everything. Write the file with another extension first, then rename it; a time more than 60 seconds in the past is not executed."
@@ -1856,6 +1860,10 @@ msgstr "Open new positions only in the top N"
 msgid "只在成交额前 {top} 名开新仓（候选 {total} 个）"
 msgstr "Opens new positions only in the top {top} by volume ({total} candidates)"
 
+#: src/panels/run-center/ai-params.ts
+msgid "只填环境变量名：字母、数字、下划线，不以数字开头"
+msgstr "Enter an environment variable name only: letters, digits and underscores, not starting with a digit"
+
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
@@ -2792,6 +2800,10 @@ msgstr "Disposed"
 #: src/panels/run-center/EstopReport.tsx
 msgid "已锁上，只许减仓"
 msgstr "Locked, reduce-only"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "已隐藏：看起来像密钥"
+msgstr "Hidden: looks like a key"
 
 #. placeholder {0}: skipped.inverse
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -3746,6 +3758,14 @@ msgstr "Blocking new entries"
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "换手"
 msgstr "Turnover rate"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。"
+msgstr "The engine asks the AI whether to buy or sell only when both the API URL and the model name are filled in. Keep the key in an environment variable of the engine process: enter only the variable name here, never paste the key."
+
+#: src/panels/run-center/ai-params.ts
+msgid "接口地址里不能带账号密码或查询参数，没有收下"
+msgstr "The API URL cannot contain a username, password or query string; it was not accepted"
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
@@ -6214,6 +6234,10 @@ msgstr "This report has not been pushed yet"
 #: src/panels/run-center/Backtest.tsx
 msgid "这份结果没有换手和费用合计（引擎版本较旧，更新后重跑就有）。"
 msgstr "This result has no turnover or fee totals (older engine; update and rerun to get them)."
+
+#: src/panels/run-center/ai-params.ts
+msgid "这像是密钥本身，没有收下。这里只填环境变量名，如 MY_AI_KEY"
+msgstr "This looks like the key itself and was not accepted. Enter only the environment variable name, e.g. MY_AI_KEY"
 
 #: src/panels/run-center/Channels.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"

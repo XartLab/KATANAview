@@ -991,6 +991,9 @@ label.kc-run-field {
   border: 0;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
+.kc-run-fields > .kc-run-ai-note {
+  grid-column: 1 / -1;
+}
 .kc-run-attach legend {
   margin-bottom: 4px;
   padding: 0;

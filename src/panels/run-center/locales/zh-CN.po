@@ -685,6 +685,10 @@ msgstr "A 股收盘后复盘"
 msgid "A 股盘前早报"
 msgstr "A 股盘前早报"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "AI 信号（可不填）"
+msgstr "AI 信号（可不填）"
+
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
 msgstr "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
@@ -1856,6 +1860,10 @@ msgstr "只在前几名开新仓"
 msgid "只在成交额前 {top} 名开新仓（候选 {total} 个）"
 msgstr "只在成交额前 {top} 名开新仓（候选 {total} 个）"
 
+#: src/panels/run-center/ai-params.ts
+msgid "只填环境变量名：字母、数字、下划线，不以数字开头"
+msgstr "只填环境变量名：字母、数字、下划线，不以数字开头"
+
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
@@ -2792,6 +2800,10 @@ msgstr "已释放"
 #: src/panels/run-center/EstopReport.tsx
 msgid "已锁上，只许减仓"
 msgstr "已锁上，只许减仓"
+
+#: src/panels/run-center/InstanceParamsForm.tsx
+msgid "已隐藏：看起来像密钥"
+msgstr "已隐藏：看起来像密钥"
 
 #. placeholder {0}: skipped.inverse
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -3746,6 +3758,14 @@ msgstr "挡住开仓"
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "换手"
 msgstr "换手"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。"
+msgstr "接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。"
+
+#: src/panels/run-center/ai-params.ts
+msgid "接口地址里不能带账号密码或查询参数，没有收下"
+msgstr "接口地址里不能带账号密码或查询参数，没有收下"
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "接管：这些仓记到策略名下，之后策略可能会平掉这些仓。"
@@ -6214,6 +6234,10 @@ msgstr "这份报告还没推过"
 #: src/panels/run-center/Backtest.tsx
 msgid "这份结果没有换手和费用合计（引擎版本较旧，更新后重跑就有）。"
 msgstr "这份结果没有换手和费用合计（引擎版本较旧，更新后重跑就有）。"
+
+#: src/panels/run-center/ai-params.ts
+msgid "这像是密钥本身，没有收下。这里只填环境变量名，如 MY_AI_KEY"
+msgstr "这像是密钥本身，没有收下。这里只填环境变量名，如 MY_AI_KEY"
 
 #: src/panels/run-center/Channels.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"

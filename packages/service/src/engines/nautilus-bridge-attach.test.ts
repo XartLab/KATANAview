@@ -41,6 +41,7 @@ describe('挂策略', () => {
     const result = await bridge.catalog()
     expect(result.ok && result.catalog.strategies.map((item) => [item.id, item.attachable])).toEqual([
       ['trend_donchian', true],
+      ['tv_signal', true],
       ['gold_tsmom', false],
     ])
     expect(result.ok && result.catalog.venues[0]?.account).toBe('OKX-001')
