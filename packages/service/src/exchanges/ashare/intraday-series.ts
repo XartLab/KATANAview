@@ -19,7 +19,7 @@
 // - 这一行是哪一分钟：取全市场快照里最新的行情时间（asOf）落到的那一分钟，不是定时器响的那一刻，所以快照取了十几秒也不会记错分钟；
 //   行情时间不在当天、或不在交易时段内的（上游还给着旧数）不存；快照里一只票都没有报价的（腾讯成功返回了空结果，asOf 是抓取时刻、不是行情时间）也不存。同一分钟只存一行。
 // - 谁采样（#2374 复审）：只有用主时钟（live）打开的数据源采样写档。回放钟打开的只读，只给 availableAt 不晚于回放时刻的行。
-// - 只有拿到数据目录写权限的进程写盘（同 day-series.ts 的 writer）；别的进程存的只在自己内存里。
+// - 只有拿到数据目录写权限的进程采样、写盘（同 day-series.ts 的 writer）；没拿到的不取数、不留内存行，查询只读磁盘（#2374 复审）。
 // - 存档：数据目录下 ashare/intraday-series/{日期}.json，一天一个文件（约 242 行、每行约 460 字节，按典型取值的 JSON 长度算，约 110 KB，没用真数据量过），整个文件先写临时文件再改名；
 //   没给数据目录只在内存里。读存档只有文件不存在（ENOENT）当那天还没有；别的读错、解析错都上报，并且不覆盖原文件（先读成功才往里加一行，读不出来就一行都不写）。保留天数同日序列存档（day-series.ts）与每日存档（archive.ts）：不清理，存多久留多久（它们都没有删除，这里照做；一年约 28 MB）。
 // - 读：不写 date 是今天（交易日且过了 09:30），否则是上一个交易日（休市时取最近一个交易日，每行的 date 写明是哪天）；那天一行都没存就写原因，
@@ -74,9 +74,11 @@ export const intradaySeriesSpec = (): DatasetSpec =>
 export type IntradayEntry = { row: DatasetRow; availableAt: number }
 
 export type IntradayStore = {
+  /** 这个进程现在能不能存（配了数据目录要有写权限；没配的存内存，总是能）。每一轮采样前现问，不记住。 */
+  writable(): Promise<boolean>
   /** 某天存下的行，按分钟从早到晚；没存过是空数组。 */
   get(date: string): Promise<IntradayEntry[]>
-  /** 存一行：同一分钟已有行的话先存的留着，不写，返回 false。 */
+  /** 存一行：不能存、或同一分钟已有行（先存的留着）时不写，返回 false。 */
   put(date: string, entry: IntradayEntry): Promise<boolean>
 }
 
@@ -129,9 +131,12 @@ export function createIntradayStore(options: {
   const now = options.now ?? Date.now
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'intraday-series') : null
   const fileOf = (date: string) => join(folder!, `${date}.json`)
-  const writable = async () => folder !== null && (await options.writer) !== false
-  /** 只有不写盘的时候用（没有数据目录，或数据目录归另一个进程写）：自己存的行。写盘的一方不缓存，每次照磁盘上的读。 */
-  const own = new Map<string, Map<number, IntradayEntry>>()
+  const writable = async () => folder === null || (await options.writer) !== false
+  /**
+   * 只有没配数据目录时用。配了数据目录的一律照磁盘读、不缓存：文件整个原子替换，读到的是完整的旧档或新档，
+   * 查过的值不会被内存里另一份换掉（0030）。
+   */
+  const memory = new Map<string, Map<number, IntradayEntry>>()
   let writing: Promise<void> = Promise.resolve()
 
   /**
@@ -140,7 +145,7 @@ export function createIntradayStore(options: {
    */
   async function load(date: string): Promise<Map<number, IntradayEntry>> {
     const entries = new Map<number, IntradayEntry>()
-    if (!folder) return entries
+    if (!folder) return new Map(memory.get(date))
     let text: string
     try {
       text = await readFile(fileOf(date), 'utf8')
@@ -163,29 +168,26 @@ export function createIntradayStore(options: {
     }
     return entries
   }
-  /**
-   * 磁盘上的加上自己内存里的；同一分钟两边都有取自己的。自己的行只在磁盘上还没有那一分钟时才存（put），所以它总是这个进程先看到的：
-   * 随后落盘的行（哪怕时刻更早：两个进程同时写）不换掉已经查到过的值（0030）。跟单个实例「先存的留着」一致。
-   */
-  const merged = async (date: string) => new Map([...(await load(date)), ...(own.get(date) ?? [])])
   const sorted = (entries: Map<number, IntradayEntry>) =>
     [...entries.values()].toSorted((a, b) => Number(a.row.time) - Number(b.row.time))
 
   return {
+    writable,
     async get(date) {
-      return sorted(await merged(date))
+      return sorted(await load(date))
     },
     put(date, entry) {
       // 写盘排队：同一时刻只有一个在写，后写的带上先写的。
       const run = async () => {
-        if (!timeFits(Number(entry.row.time), entry.availableAt, date, now()))
-          throw new Error(`这一行的时间不合理，不写：${date} ${clockText(Number(entry.row.time))}`)
-        const entries = await merged(date)
         const time = Number(entry.row.time)
+        if (!timeFits(time, entry.availableAt, date, now()))
+          throw new Error(`这一行的时间不合理，不写：${date} ${clockText(time)}`)
+        if (!(await writable())) return false
+        const entries = await load(date)
         if (entries.has(time)) return false
-        if (await writable())
-          await replaceFile(fileOf(date), JSON.stringify({ rows: sorted(entries.set(time, entry)) }))
-        else own.set(date, (own.get(date) ?? new Map<number, IntradayEntry>()).set(time, entry))
+        entries.set(time, entry)
+        if (folder) await replaceFile(fileOf(date), JSON.stringify({ rows: sorted(entries) }))
+        else memory.set(date, entries)
         return true
       }
       const next = writing.then(run, run)
@@ -353,7 +355,7 @@ const gaveUpText = (today: string, minute: number, retry: boolean, reason: strin
 const incompleteNote = (label: string, text: string) => `${label}不全：${text}`
 const staleNote = (label: string, asOf: number, minute: number) =>
   `${label}的行情时间 ${clockText(asOf)} 不在 ${clockText(minute)} 这一分钟（拿到的是上一轮缓存里的旧表）`
-const aheadReason = (asOf: number) => `全市场快照的行情时间 ${clockText(asOf)} 比本机钟快一分钟以上，不存`
+const aheadReason = (asOf: number) => `全市场快照的行情时间 ${clockText(asOf)} 比本机钟快超过一分钟，不存`
 const noQuoteNote = (asOf: number) =>
   `全市场快照里没有一只票有报价（行情时间 ${clockText(asOf)} 是抓取时刻、不是行情时间），不存`
 /* oxlint-enable katana-i18n/no-cjk-literal */
@@ -497,6 +499,8 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
         // 这一分钟（或更晚的）已经有行了，或者放弃了：等下一分钟。
         if (lastStored >= minute || giveUp === minute) return
         try {
+          // 数据目录归另一个进程写：不采样。写权限按这一分钟当时的判断，之前没存的不补。
+          if (!(await store.writable())) return
           const outcome = await capture(today, minute)
           if (outcome.stored) return
           if (!outcome.retry) giveUp = minute

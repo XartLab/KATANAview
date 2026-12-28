@@ -22,15 +22,40 @@ import {
   withIntradaySeries,
 } from './intraday-series.ts'
 import type * as ReplaceFile from './replace-file.ts'
+import type * as FsPromises from 'node:fs/promises'
 
-/** 打开时写盘一律失败。 */
-const disk = vi.hoisted(() => ({ full: false }))
+/** full：写盘一律失败；before / after：替换文件之前、之后先等它；read：下一次读盘读到内容以后先等它（只管一次）。 */
+const disk = vi.hoisted(() => ({
+  full: false,
+  before: undefined as Promise<void> | undefined,
+  after: undefined as Promise<void> | undefined,
+  read: undefined as Promise<void> | undefined,
+}))
+vi.mock('node:fs/promises', async (original) => {
+  const real = await original<typeof FsPromises>()
+  return {
+    ...real,
+    readFile: async (...args: Parameters<typeof real.readFile>) => {
+      const gate = disk.read
+      disk.read = undefined
+      try {
+        return await real.readFile(...args)
+      } finally {
+        await gate
+      }
+    },
+  }
+})
 vi.mock('./replace-file.ts', async (original) => {
   const real = await original<typeof ReplaceFile>()
   return {
     ...real,
-    replaceFile: (...args: Parameters<typeof real.replaceFile>) =>
-      disk.full ? Promise.reject(new Error('ENOSPC')) : real.replaceFile(...args),
+    replaceFile: async (...args: Parameters<typeof real.replaceFile>) => {
+      if (disk.full) throw new Error('ENOSPC')
+      await disk.before
+      await real.replaceFile(...args)
+      await disk.after
+    },
   }
 })
 
@@ -39,6 +64,13 @@ const signal = new AbortController().signal
 /** 2026-10-22 周四；前一个交易日 10-21 周三；10-24 周六；10-23 周五。 */
 const THU = '2026-10-22'
 const WED = '2026-10-21'
+
+/** 一个手动放行的停顿点。 */
+function gate() {
+  let open = () => {}
+  const passed = new Promise<void>((resolve) => (open = resolve))
+  return { passed, open }
+}
 
 /** 手动时钟：tick 到点一次，等这一轮跑完（同 day-series.test.ts，不用固定等待）。 */
 function manualClock(start: number) {
@@ -491,17 +523,49 @@ describe('存档读不出来（#2374 审查）', () => {
     }
   })
 
-  it('两个进程同一个数据目录：只读的那个存在自己内存里，不盖掉写盘的那个存的分钟', async () => {
+  it('两个进程同一个数据目录：没有写权限的不采样、不留行，只看得到写盘方存下的', async () => {
     const file = await dir()
     const writer = createIntradayStore({ dataDir: folder, writer: Promise.resolve(true) })
     const reader = createIntradayStore({ dataDir: folder, writer: Promise.resolve(false) })
     await writer.put(THU, goodRow('09:30'))
-    expect(await reader.put(THU, goodRow('09:31'))).toBe(true)
-    await writer.put(THU, goodRow('09:32'))
-    const clocks = async (store: typeof writer) => (await store.get(THU)).map((entry) => entry.row.clock)
-    expect(await clocks(writer)).toEqual(['09:30', '09:32'])
-    expect(await clocks(reader)).toEqual(['09:30', '09:31', '09:32'])
-    expect(JSON.parse(await readFile(file, 'utf8')).rows).toHaveLength(2)
+    expect(await reader.put(THU, goodRow('09:31'))).toBe(false)
+    expect(await reader.get(THU)).toEqual([goodRow('09:30')])
+    expect(JSON.parse(await readFile(file, 'utf8')).rows).toHaveLength(1)
+
+    const time = manualClock(at(`${THU}T09:31:05`))
+    const upstream = fakeUpstream(time.clock)
+    const source = withIntradaySeries(upstream.adapter, { store: reader, live: time.clock }).open(time.clock)
+    await time.tick()
+    expect(upstream.calls).toEqual([])
+    const table = await source.query!(CN_INTRADAY_SERIES.id, {}, signal)
+    expect(table.rows.map((row) => row.clock)).toEqual(['09:30'])
+  })
+
+  it('写权限中途拿到、又失去：按每分钟当时的判断采样，没存的分钟不补', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+    const time = manualClock(at(`${THU}T09:30:05`))
+    const upstream = fakeUpstream(time.clock)
+    let allowed = false
+    const store = createIntradayStore({
+      dataDir: folder,
+      now: time.clock.now,
+      get writer() {
+        return Promise.resolve(allowed)
+      },
+    })
+    const source = withIntradaySeries(upstream.adapter, { store, live: time.clock }).open(time.clock)
+    for (const [clock, writes] of [
+      ['09:30', false],
+      ['09:31', true],
+      ['09:32', false],
+      ['09:33', true],
+    ] as const) {
+      allowed = writes
+      time.set(at(`${THU}T${clock}:05`))
+      await time.tick()
+    }
+    const table = await source.query!(CN_INTRADAY_SERIES.id, {}, signal)
+    expect(table.rows.map((row) => row.clock)).toEqual(['09:31', '09:33'])
   })
 
   it('写过之后文件坏了：下一次存报错，不拿内存里的旧内容盖掉它', async () => {
@@ -586,16 +650,6 @@ describe('存档读不出来（#2374 审查）', () => {
     expect(await clocks()).toEqual(['09:59', '10:01'])
   })
 
-  it('两个进程同时写同一分钟：只读方自己先存的那一行不被随后落盘、时刻更早的行换掉', async () => {
-    const file = await dir()
-    const reader = createIntradayStore({ dataDir: folder, writer: Promise.resolve(false) })
-    const own = goodRow('09:30')
-    await reader.put(THU, own)
-    const late = { row: { ...own.row, limitUp: 2 }, availableAt: own.availableAt - 1 }
-    await writeFile(file, JSON.stringify({ rows: [late] }))
-    expect(await reader.get(THU)).toEqual([own])
-  })
-
   it('读不回来的行也写不进去', async () => {
     const file = await dir()
     const store = createIntradayStore({ dataDir: folder })
@@ -604,7 +658,7 @@ describe('存档读不出来（#2374 审查）', () => {
     await expect(readFile(file, 'utf8')).rejects.toThrow(/ENOENT/)
   })
 
-  it('性质：两个实例任意次序写、任意时刻回放，看到的行都在那一刻已经可用，看过的行不消失、不变值', async () => {
+  it('性质：两个实例任意交错（含写到一半时查询），回放看到过的行之后不消失、不变值', async () => {
     const start = at(`${THU}T09:30:00`)
     for (let seed = 1; seed <= 40; seed++) {
       let state = seed
@@ -612,45 +666,72 @@ describe('存档读不出来（#2374 审查）', () => {
       const pick = (n: number) => (state = (state * 48271) % 2147483647) % n
       folder = await mkdtemp(join(tmpdir(), 'intraday-'))
       let now = start
+      let writerIndex = 0
       const live = manualClock(start).clock
-      const instances = [true, false].map((writes) => {
-        const store = createIntradayStore({ dataDir: folder, writer: Promise.resolve(writes) })
-        const series = withIntradaySeries(fakeUpstream(live).adapter, { store, live })
-        const seen: { time: number; row: DatasetRow }[] = []
-        return { store, series, seen }
+      const instances = [0, 1].map((index) => {
+        const store = createIntradayStore({
+          dataDir: folder,
+          get writer() {
+            return Promise.resolve(writerIndex === index)
+          },
+        })
+        return { store, series: withIntradaySeries(fakeUpstream(live).adapter, { store, live }) }
       })
       const availableAt = new Map<unknown, number>()
+      const seen: { time: number; row: DatasetRow }[] = []
       let value = 0
-      for (let step = 0; step < 30; step++) {
+      let where = ''
+      const look = async () => {
+        const time = start + pick(now - start + 1)
+        const earlier = seen.filter((before) => before.time <= time)
+        const source = instances[pick(2)]!.series.open({ now: () => time, every: () => () => {} })
+        const rows = await source.query!(CN_INTRADAY_SERIES.id, {}, signal).then(
+          (table) => table.rows,
+          (error: unknown) => {
+            if (!String(error).includes('还没存到第一分钟')) throw error
+            return []
+          },
+        )
+        for (const row of rows) expect(availableAt.get(row.limitUp), where).toBeLessThanOrEqual(time)
+        for (const before of earlier) expect(rows, where).toContainEqual(before.row)
+        seen.push(...rows.map((row) => ({ time, row })))
+      }
+      for (let step = 0; step < 20; step++) {
+        where = `种子 ${seed} 第 ${step} 步`
         now += pick(20_000)
-        const instance = instances[pick(2)]!
-        if (pick(2) === 0) {
-          // 写：这几分钟里已经到了的某一分钟。
-          const minute = start + pick(Math.min(4, Math.floor((now - start) / 60_000) + 1)) * 60_000
-          const row = {
-            ...fullRow('09:30'),
-            time: minute,
-            clock: `09:${30 + (minute - start) / 60_000}`,
-            limitUp: ++value,
-          }
-          availableAt.set(value, now)
-          await instance.store.put(THU, { row, availableAt: now })
-        } else {
-          const time = start + pick(now - start + 1)
-          const source = instance.series.open({ now: () => time, every: () => () => {} })
-          const rows = await source.query!(CN_INTRADAY_SERIES.id, {}, signal).then(
-            (table) => table.rows,
-            () => [],
-          )
-          const where = `种子 ${seed} 第 ${step} 步`
-          for (const row of rows) expect(availableAt.get(row.limitUp), where).toBeLessThanOrEqual(time)
-          for (const before of instance.seen) if (before.time <= time) expect(rows, where).toContainEqual(before.row)
-          instance.seen.push(...rows.map((row) => ({ time, row })))
+        // 写权限偶尔换手（只在两次写之间：同一时刻只有一个进程拿着）。
+        if (pick(5) === 0) writerIndex = 1 - writerIndex
+        const minute = start + pick(Math.min(4, Math.floor((now - start) / 60_000) + 1)) * 60_000
+        const row = {
+          ...fullRow('09:30'),
+          time: minute,
+          clock: `09:${30 + (minute - start) / 60_000}`,
+          limitUp: ++value,
         }
+        // 两个实例都来写，没有写权限的那个先开始。停顿点：它（旧设计里）读到的旧档迟迟不返回、替换文件之前、之后；停着的时候查询。
+        const read = gate()
+        const before = gate()
+        const after = gate()
+        disk.read = read.passed
+        disk.before = before.passed
+        disk.after = after.passed
+        const writes = [1 - writerIndex, writerIndex].map((index) =>
+          instances[index]!.store.put(THU, { row: { ...row, limitUp: value + index / 10 }, availableAt: now }),
+        )
+        availableAt.set(value, now).set(value + 0.1, now)
+        await vi.waitFor(() => expect(disk.read).toBeUndefined())
+        for (let times = pick(3); times > 0; times--) await look()
+        before.open()
+        for (let times = pick(3); times > 0; times--) await look()
+        read.open()
+        for (let times = pick(3); times > 0; times--) await look()
+        after.open()
+        await Promise.all(writes)
+        await look()
       }
       await rm(folder, { recursive: true, force: true })
     }
-  })
+  }, 60_000)
 
   it('写盘失败：内存里不当它存过，跟重启后从磁盘读到的一样', async () => {
     await dir()
