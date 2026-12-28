@@ -24,6 +24,10 @@ const MIN_SIZE = 8
 /** 数字的左右间距、右对齐的内缩（CSS 像素）：跟 render/footprint.ts 的 gap、right 一样。 */
 const TEXT_GAP = 3
 const TEXT_INSET = 4
+/** 跨档位 LRU 保留的最近行高档数：来回缩放跨档直接命中缓存，免除 150-250 ms 全量重建。 */
+const MAX_TIER_CACHE = 4
+/** 窗口前后最多同步预构建的额外柱数（避免 2000 柱可视时一次同步建 6000 柱）。 */
+const MAX_SYNC_PAD_BARS = 256
 
 type Atlas = {
   key: string
@@ -32,11 +36,21 @@ type Atlas = {
   advance: number[]
 }
 
+/** text：这根的数字建过没有（关着数字时建的没有，打开时要补）。 */
+type Cached = { key: string; chunk: Chunk; text: boolean }
+
+type TierCache = {
+  base: number
+  chunks: Map<Bar, Cached>
+}
+
 type Window = {
   from: number
   to: number
   bars: Bar[]
   key: string
+  hasGlyphs: boolean
+  cellsRef: ReadonlyMap<number, readonly MarkCell[]> | undefined
   cells: number
   glyphs: number
   tail: [number, number]
@@ -105,7 +119,8 @@ export class FootprintGpuHost {
   private gpu: FootprintGpu | null = null
   private native: NativeHostRuntime | null = null
   private atlas: Atlas | null = null
-  private chunks = new Map<Bar, { key: string; chunk: Chunk }>()
+  private tiers = new Map<string, TierCache>()
+  private chunks = new Map<Bar, Cached>()
   private window: Window | null = null
   private base = 0
   private readonly stats: FootprintGpuStats = { backend: '', frames: 0, builds: 0, lastBuildMs: 0 }
@@ -124,6 +139,7 @@ export class FootprintGpuHost {
   /** 网页字体载完、画法参数全变：图集与实例都作废。 */
   reset() {
     this.atlas = null
+    this.tiers.clear()
     this.chunks.clear()
     this.window = null
   }
@@ -260,10 +276,10 @@ export class FootprintGpuHost {
       text: shape.text,
       advance: atlas.advance,
     }
+    // 结构缓存键不包含 shape.text：缩小隐藏文字时直接切换 glyphMesh.visible，不销毁已建好的格子实例。
     const key = JSON.stringify([
       shape.group,
       shape.tick,
-      shape.text,
       config.inverted,
       dpr,
       atlas.key,
@@ -273,23 +289,35 @@ export class FootprintGpuHost {
       frame.options.colors.text,
       frame.options.colors.textMuted,
       frame.options.colors.line,
+      // 原生渲染器没有单独藏数字的开关，照旧按有字、无字分开建
+      this.native ? shape.text : null,
     ])
     const started = performance.now()
     let built = false
     let win = this.window
-    if (!win || win.key !== key) {
-      this.base = reference
-      config.base = reference
-      this.chunks.clear()
+    // 窗口里有柱的数字没建过，现在又要显示：重装，只补缺的那几根
+    if (!win || win.key !== key || (shape.text && !win.hasGlyphs)) {
+      const tier = this.tiers.get(key) ?? { base: reference, chunks: new Map<Bar, Cached>() }
+      this.tiers.delete(key)
+      this.tiers.set(key, tier)
+      for (const oldest of this.tiers.keys()) {
+        if (this.tiers.size <= MAX_TIER_CACHE) break
+        this.tiers.delete(oldest)
+      }
+      this.base = tier.base
+      config.base = tier.base
+      this.chunks = tier.chunks
       win = null
     }
     const last = frame.bars.length - 1
-    // 指标的价位格子按柱序号分、随指标重算变：有的时候每帧重装（柱块按「柱对象 + 格子」缓存，只建变了的）。
-    const marked = cells !== undefined && cells.size > 0
-    if (win && (marked || extent.from < win.from || extent.to > win.to || !this.sameBars(win, frame.bars))) {
+    // 仅当 marks.cells 引用变更（且非空）或从有变无时触发重装，避免静态标记下每帧全窗重算。
+    const markedChanged =
+      cells !== win?.cellsRef &&
+      ((cells !== undefined && cells.size > 0) || (win?.cellsRef !== undefined && win.cellsRef.size > 0))
+    if (win && (markedChanged || extent.from < win.from || extent.to > win.to || !this.sameBars(win, frame.bars))) {
       // 只有末尾那根换了（实时）：重写末尾；别的情况整窗重装。
       if (
-        !marked &&
+        !markedChanged &&
         extent.from >= win.from &&
         extent.to <= win.to &&
         win.to === last &&
@@ -303,6 +331,7 @@ export class FootprintGpuHost {
       win = this.assemble(frame, extent, config, cells, key)
       built = true
     }
+    this.gpu?.layer.setTextVisible(shape.text)
     if (built) {
       this.stats.builds++
       this.stats.lastBuildMs = performance.now() - started
@@ -456,6 +485,7 @@ export class FootprintGpuHost {
     // 步进量自最大字号，其余字号按比例缩（跟图集里每格的字同一套字体与大小）。
     this.atlas = { key, minSize, levels, advance: advance.map((width) => width / (maxSize * dpr)) }
     // 图集换了，带字的实例（步进）作废。
+    this.tiers.clear()
     this.chunks.clear()
     this.window = null
     return this.atlas
@@ -495,9 +525,9 @@ export class FootprintGpuHost {
   private chunkOf(frame: Frame, bar: Bar, config: BuildConfig, selected: readonly MarkCell[] | undefined, key: string) {
     const tag = selected?.length ? `${key}|${JSON.stringify(selected)}` : key
     const hit = this.chunks.get(bar)
-    if (hit && hit.key === tag) return hit.chunk
+    if (hit && hit.key === tag && (hit.text || !config.text)) return hit.chunk
     const chunk = buildChunk(frame, bar, config, selected)
-    this.chunks.set(bar, { key: tag, chunk })
+    this.chunks.set(bar, { key: tag, chunk, text: config.text })
     return chunk
   }
 
@@ -521,10 +551,11 @@ export class FootprintGpuHost {
     key: string,
   ): Window {
     const span = Math.max(extent.to - extent.from + 1, 16)
-    const from = Math.max(0, extent.from - span)
-    const to = Math.min(frame.bars.length - 1, extent.to + span)
+    const pad = Math.min(span, MAX_SYNC_PAD_BARS)
+    const from = Math.max(0, extent.from - pad)
+    const to = Math.min(frame.bars.length - 1, extent.to + pad)
     const list: Chunk[] = []
-    const keep = new Map<Bar, { key: string; chunk: Chunk }>()
+    const keep = new Map<Bar, Cached>()
     let cellCount = 0
     let glyphCount = 0
     for (let index = from; index <= to; index++) {
@@ -536,6 +567,8 @@ export class FootprintGpuHost {
       glyphCount += chunk.glyphs.length / FLOATS
     }
     this.chunks = keep
+    const activeTier = this.tiers.get(key)
+    if (activeTier) activeTier.chunks = keep
     const [cellBuffer, glyphBuffer] = this.reserveBuffers(cellCount, glyphCount)
     let cellAt = 0
     let glyphAt = 0
@@ -551,6 +584,8 @@ export class FootprintGpuHost {
       to,
       bars: frame.bars.slice(from, to + 1),
       key,
+      hasGlyphs: [...keep.values()].every((item) => item.text),
+      cellsRef: cells,
       cells: cellAt,
       glyphs: glyphAt,
       tail,
@@ -589,5 +624,6 @@ export class FootprintGpuHost {
     win.bars[win.bars.length - 1] = bar
     win.cells = cellEnd
     win.glyphs = glyphEnd
+    win.hasGlyphs &&= config.text
   }
 }
