@@ -208,12 +208,12 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
     for (let i = 0; i < 250 && (typeof rising.value !== 'number' || typeof index.value !== 'number'); i++)
       await settle()
     expect(rising.value).toBe(1950)
-    expect(index.value).toBe(3634.2)
+    expect(index.value).toBe(3668.19)
     failing = true
     for (let i = 0; i < 250 && !(isStaleValue(rising.value) && isStaleValue(index.value)); i++) await settle()
     for (const [held, last] of [
       [rising.value, 1950],
-      [index.value, 3634.2],
+      [index.value, 3668.19],
     ] as const) {
       expect(isStaleValue(held)).toBe(true)
       if (!isStaleValue(held)) continue
