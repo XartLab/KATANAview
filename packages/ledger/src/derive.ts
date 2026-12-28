@@ -154,10 +154,12 @@ export function createDerivation(data: LedgerData) {
   /**
    * 不足一个数量步长的零头当作平了（#407 跟进：现货买 0.001 扣手续费后剩 0.00099899001，平 0.00099899 后留下 0.00000000001，
    * 交易所下不了这么小的单，表里却是一行「多头 0」）。步长是 0（不校验）的品种照旧。
+   * 只认现货（同 trips.ts）：合约、股票报多少就持有多少。目录里的最小下单量可能比成交场所的大（两处行情源、步长调过），
+   * 当零头抹掉会显示空仓、标「与交易所不符」，对账还会每次再补一笔。
    */
   const isDust = (instrument: string, qty: string): boolean => {
     const spec = data.instruments.get(instrument)
-    const floor = dec(spec ? floorOf(spec) : '0')
+    const floor = dec(spec?.kind === 'spot' ? floorOf(spec) : '0')
     const size = dec(qty).abs()
     return floor.gt(0) && size.gt(0) && size.lt(floor)
   }
