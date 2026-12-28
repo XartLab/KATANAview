@@ -87,7 +87,7 @@ KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAli
 - **主会话做：** 设计、审代码、合并。
 - **子代理：** 模型与推理档的分工、派活提示词照 [任务提示词模板](docs/agents/task-prompts.md)（2026-11-21 用户定：评审只用 Sonnet 与 Opus，Haiku 不当评审，不用最高推理档）。
   子代理说「验证过」的，主会话看 diff 并至少抽查一项。
-- **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与作者贴的截图再合，不等用户点；改了界面的 PR，作者亲手在真实浏览器里点过、贴操作后的截图（标 commit SHA）。
+- **独立审：** 改到 `contracts/protected_paths.v1.txt` 的，由一个没写这份代码的 AI 审过再合，不等用户点；别的门禁过就合；改了界面的 PR，作者亲手在真实浏览器里点过、贴操作后的截图（标 commit SHA）。
   组件库（KatanaUI、`src/ui/`、展示页）的改动门禁过了就合，不独立审。细则见 [工作流程](docs/contributing/workflow.md#独立审)、[测试](docs/contributing/testing.md#改了界面自己点一遍贴截图)。
 - **尽责：**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
@@ -153,7 +153,7 @@ PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main
 
 ## 提交纪律
 
-- **用 issue 和 PR 干活。** 每件事先开 issue，每个改动走 PR（`Closes #N`），按[本地 CI](docs/contributing/local-ci.md)过门禁并留回执后 squash 合并。改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
+- **用 issue 和 PR 干活。** 每件事先开 issue，每个改动走 PR（`Closes #N`），按[本地 CI](docs/contributing/local-ci.md)过门禁并留回执后，由合并机器人合。改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
 - **合进 main：** 分支落后 main 用 `pnpm merge:main`，一批 PR 用 `pnpm merge:batch <PR号...>`，见 [工作流程 · 合并](docs/contributing/workflow.md#合并整批测机械冲突自动解)。
 - 一次提交只做一件事；`feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
 - **DCO 签名（#2234）。** `pnpm install` 装的 `.githooks/prepare-commit-msg` 自动补 `Signed-off-by:`；漏签要改历史、强推，所以在提交时就补上。见 [设置](docs/contributing/setup.md#git-钩子dco-自动签名)。
