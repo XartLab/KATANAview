@@ -688,7 +688,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
         // 竞价只在服务 09:15–09:25 开着的日子才有数，没有的那天这一格先看明日连板概率（BoardTile 的 passed）。
         tiles: [
           tile('pre-focus', [0, 0, 25, 11], ['cn-focus-today', 'cn-theme-lanes', 'cn-theme-rotation'], 'lead'),
-          tile('pre-next', [25, 0, 15, 17], ['cn-auction', 'cn-next-seal', 'cn-auction-hold']),
+          tile('pre-next', [25, 0, 15, 17], ['cn-auction', 'cn-auction-score', 'cn-next-seal', 'cn-auction-hold']),
           tile('pre-overseas', [0, 11, 11, 8], ['cn-overseas', 'cn-us-themes', 'cn-indices', 'cn-fear-greed']),
           tile(
             'pre-prev',
