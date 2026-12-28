@@ -47,6 +47,8 @@ import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
 import { createReminderComponents } from './reminder-catalog'
 import { createThemePoolComponents } from './theme-pool-catalog'
+import { createAuctionComponents } from './auction-catalog'
+import { createAuctionScoreComponents } from './auction-score-catalog'
 import { createIntradayComponents } from './intraday-catalog'
 import { createMinuteSignalsComponents } from './minute-signals-catalog'
 
@@ -540,6 +542,10 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createReminderComponents(env),
     // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。
     ...createThemePoolComponents(env),
+    // 竞价（AuctionDesk）：登记与实现在 auction-catalog.tsx。
+    ...createAuctionComponents(env),
+    // 竞价评分（AuctionScore，#2762）：登记与实现在 auction-score-catalog.tsx。
+    ...createAuctionScoreComponents(env),
     // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：登记与实现在 intraday-catalog.tsx。
     ...createIntradayComponents(env),
     // 分钟信号（MinuteSignals，#3043）：登记与实现在 minute-signals-catalog.tsx。

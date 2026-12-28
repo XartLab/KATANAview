@@ -100,6 +100,10 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   ReminderList: ['event'],
   // 最强题材的池子明细（#3004）：只认 cn.ladder 的列（涨停原因、连板、成交额、几天几板），同上不进「换个画法」的候选。
   ThemePool: ['table'],
+  // 竞价（#2666）：对照卡、药丸、竞价榜都在件里，只认 cn.auction 的列，同上不进「换个画法」的候选。
+  AuctionDesk: ['table'],
+  // 竞价评分（#2762）：竞价榜与基准两张表一起打分，同上不进「换个画法」的候选。
+  AuctionScore: ['table'],
   // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：只认各自数据集的列（signals、speed 与 sampleMinutes），同上不进「换个画法」的候选。
   IntradaySignals: ['table'],
   SpeedBoard: ['table'],

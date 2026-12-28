@@ -2,6 +2,7 @@
 import type {
   Account,
   AccountSource,
+  Dec,
   MarginMode,
   Order,
   OrderState,
@@ -11,6 +12,8 @@ import type {
   TradePricing,
   TriggerPxType,
 } from '@katanaview/ledger'
+import type { JudgePrices } from './judge-price.ts'
+import type { MarkSource } from './margin.ts'
 
 // Execution Gateway 与场所（venue）的公共类型（决策记录 0016）。
 
@@ -100,7 +103,7 @@ export type GatewayResult =
   /** ids：几份仓位只办成一部分时，已经发出去的那几张。 */
   | { ok: false; message: Message; code: RejectCode; rule?: string; ids?: string[] }
 
-export const reject = (code: RejectCode, message: Message, rule?: string): GatewayResult =>
+export const reject = (code: RejectCode, message: Message, rule?: string): Extract<GatewayResult, { ok: false }> =>
   rule === undefined ? { ok: false, code, message } : { ok: false, code, message, rule }
 
 // ---- 回放的数据来源 ----
@@ -204,11 +207,6 @@ export type VenueOrderIn = {
   parentId: string | null
   /** bracket：出场额度受入场单已成交量限制，一边成交完另一边撤；oco：二选一，谁成交完另一张撤，额度就是自己的量。 */
   link: 'bracket' | 'oco' | null
-  /**
-   * 下单时没有最新价、保证金没法预检的市价单：场所在第一笔撮合之前问一次 Gateway 给的 fillGuard，
-   * 按那一刻的最新价补检，不够就撤单并写原因（决策记录 0026）。
-   */
-  fillCheck?: boolean
   /** 有效期，不给是 GTC。 */
   tif?: Tif
   /**
@@ -248,10 +246,13 @@ export type VenueOrderIn = {
 
 /** 恢复一段留在台账里的挂单（接着上次的回放交易继续）：场所按这些重建委托。 */
 export type VenueRestoreIn = VenueOrderIn & {
+  /** DAY 委托按原始创建日过期，改价和服务重启不顺延。 */
+  createdAt?: number
   /** 括号单的入场单已经结束时也要交给场所（出场额度要看它成交了多少），这时它不在场上。 */
   state: OrderState
   filledQty: string
-  avgPrice: string | null
+  /** 逐笔累计的成交金额。均价已经舍入，不能用它恢复金额。 */
+  cost: Dec
   /** 已经成交过几笔（成交号接着数）。 */
   fills: number
   /** 集合竞价单（#3044）：已经顺延了几次（过程里 deferred 的条数），从哪一刻起算它等的下一次（最后一次顺延或下单的时刻）。 */
@@ -261,8 +262,6 @@ export type VenueRestoreIn = VenueOrderIn & {
   activeFrom?: number
   /** 同价时的先后（见 Order.queue）。只有回放给。 */
   queue?: number
-  /** 已经触发过、还没成交完。 */
-  triggered?: true
   /** 限价单是吃单还是挂着，提交（或改价）时定的（见 Order.crossing）；没有是还没定。 */
   crossing?: boolean
   /** 接回时判断不了是不是只减仓（顶层的单，找不到下单意图）：false。接回的调用方据此不接、撤掉（#3047 评审）。 */
@@ -282,6 +281,8 @@ export type VenueFill = {
   liquidity: 'maker' | 'taker'
   /** 成交价的来历（模拟盘给，#3044）：按哪个价成交、滑点前的价、当时的比例滑点。 */
   pricing?: TradePricing
+  /** 强平费（强平的成交才有，#3260）。 */
+  liquidationFee?: string
 }
 
 export type VenueOrderChange = {
@@ -303,8 +304,6 @@ export type VenueOrderChange = {
   activeFrom?: number
   /** 重新排队后的号（只有回放给，见 Order.queue）。 */
   queue?: number
-  /** 触发了、还没成交完。 */
-  triggered?: true
   /** 限价单现在是吃单还是挂着（见 Order.crossing）；null 是改了价、还没定。回放、模拟盘的限价单才有。 */
   crossing?: boolean | null
   /** 场所把这张单顺延了一次（#3044）：原因，记进委托的过程（deferred）。 */
@@ -319,6 +318,8 @@ export type VenueOrderChange = {
 export type VenueUpdate = {
   fills: VenueFill[]
   orders: VenueOrderChange[]
+  /** 本机永续已经逐张写入成交，这里合并回报委托变化和成交事件。 */
+  tradesRecorded?: true
   unverified?: string[]
   settled?: string[]
   /** 撤单没成的原因：live 是查过了确实还挂着，不写是不知道还在不在、或者不是我们撤掉的。交易所说已经成交的不算，等它的回报。 */
@@ -366,6 +367,8 @@ export type VenueResult = { ok: true; pending?: true } | { ok: false; code: Reje
  */
 export type PaperFeed = {
   now: () => number
+  /** 判强平用的价（judge-price.ts）；不给就不强平。 */
+  judge?: JudgePrices
   /** 按批推，批内升序，从订阅那一刻起不重不漏；行情断开、恢复时 onState 说一声；返回取消订阅函数。 */
   tape: (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => () => void
 }
@@ -464,6 +467,8 @@ export type Venue = {
   readonly provider?: string
   /** 这种场所服务哪种来源的账户（回放场所服务 replay 账户）。 */
   readonly source: AccountSource
+  /** 本地撮合事务失败后，返回该场所的停机原因。 */
+  stopped?(): Message | null
   /** 这个场所支持的有效期（#407 第 7 条）；不给只有 GTC。 */
   readonly tifs?: readonly Tif[]
   /** 能不能原地改单（改价、改量）；不给按能算。QMT 只能撤了重下，声明 false；界面据此决定拖单改价走改单还是撤了重下（#1702）。 */
@@ -534,6 +539,8 @@ export type Venue = {
   lastPrice: (account: Account, instrument: string) => string | null
   /** 手上现在的价（回放、模拟盘给）：标记价有就给，仓位风险先用标记价；交易所场所的 lastPrice 已经是标记价，不给这个。 */
   marketNow?: (account: Account, instrument: string) => MarketNow | null
+  /** 判强平用的价（#3260），跟上面显示的不是一回事；没有就先不判。 */
+  judgedPrice?: (account: Account, instrument: string) => { mark: string | null; markSource: MarkSource }
   /** 有品种的价变了（这一批成交已经报过以后才通知）；返回取消订阅函数。 */
   onPrice?: (listener: (instrument: string) => void) => () => void
   /**

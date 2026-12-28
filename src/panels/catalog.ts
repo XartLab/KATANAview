@@ -909,7 +909,17 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-auction.reference',
             message:
-              'KATANA 内置分析工具 · 集合竞价明细榜与高开低开统计（照复盘吧集合竞价，数据来自本机服务竞价时段存下的快照）',
+              'KATANA 内置分析工具 · 竞价榜带题材、层级、走势与当日 / 次日收益，竞价强的票后来怎样（照复盘吧集合竞价与 TSP 风向标，数据来自本机服务竞价时段存下的快照）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-auction-score.title', message: '竞价评分' }),
+        'cn-auction-score',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-auction-score.reference',
+            message:
+              'KATANA 内置分析工具 · 竞价按可改的规则打分、分四档，高开波动与放量高开徽记（规则评分 · 未历史校准；功能参照复盘吧竞价牛与 TSP 高开标记，口径我们自定）',
           }),
       ),
       cnTool(

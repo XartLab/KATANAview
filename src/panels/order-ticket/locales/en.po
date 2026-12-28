@@ -11,6 +11,12 @@ msgstr ""
 msgid "— {baseName}"
 msgstr "— {baseName}"
 
+#. placeholder {0}: labels.submitClose.buy
+#. placeholder {0}: labels.submitClose.sell
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "{0} · 恢复后成交"
+msgstr "{0} · fills on return"
+
 #. placeholder {0}: textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])
 #. placeholder {1}: filled(leg.price)
 #: src/panels/order-ticket/OrderTicketForm.tsx
@@ -1149,6 +1155,14 @@ msgstr "Market data has been disconnected since {0}, so there is no current pric
 msgid "行情断了，算不准"
 msgstr "Quotes are down, no reliable figure"
 
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "行情断开着，市价平仓照样能提交。"
+msgstr "Quotes are disconnected; market closes can still be submitted."
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "行情断开着：平仓单现在就收，恢复后按第一笔行情成交；上面的金额按停住的价估。"
+msgstr "Quotes are disconnected: a market close can be submitted now and fills at the first quote after they return. Amounts above use the last known price."
+
 #. placeholder {0}: filled(stopPrice)
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "触发 {0} 后市价"
@@ -1240,6 +1254,10 @@ msgstr "Account"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "费率"
 msgstr "Fee rate"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "费用明细"
+msgstr "Fee details"
 
 #. placeholder {0}: formatQty(canClose.toFixed(), ctx.qtyPlaces)
 #: src/panels/order-ticket/ticket-leg.ts

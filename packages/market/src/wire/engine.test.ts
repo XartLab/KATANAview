@@ -70,12 +70,14 @@ const noInstance: Pick<
   | 'release'
   | 'resolve'
   | 'preview'
+  | 'volumes'
   | 'setLimits'
   | 'confirmLimits'
   | 'cancelLimits'
   | 'setDrawdownGate'
 > = {
   preview: async () => ({ ok: false as const, message: 'no preview' }),
+  volumes: async () => ({ ok: false as const, message: 'no volumes' }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
@@ -263,6 +265,42 @@ describe('桥的帧', () => {
         todo: '确认超频成交已经停了',
       },
     )
+  })
+
+  it('AI 最近的回答照读；没有这个键、或形状不对就没有列表，帧照收', () => {
+    const answers = (ai_answers?: unknown) =>
+      engineSnapshotSchema.parse({
+        v: 2,
+        type: 'snapshot',
+        engine: { node: 'katana-engine', exec: 'sandbox', venue: 'OKX', state: 'running', ts: START },
+        account: { account_id: null, balances: [] },
+        strategies: [
+          {
+            strategy_id: 'TvSignal-btc',
+            plan_id: null,
+            instrument_id: 'BTC-USDT-SWAP.OKX',
+            side: 'flat',
+            state: 'RUNNING',
+            done: false,
+            entry_price: null,
+            stop_price: null,
+            extreme: null,
+            errors: [],
+            ...(ai_answers === undefined ? {} : { ai_answers }),
+          },
+        ],
+        orders: [],
+        fills: [],
+        positions: [],
+        instances: [],
+      }).strategies[0]?.aiAnswers
+    const row = { time: 2000, bar_ts: 1000, action: null, ordered: null, why: '没拿到' }
+    expect(answers([row, { ...row, action: 'buy', ordered: true, why: null }])).toEqual([
+      { time: 2000, barTs: 1000, action: null, ordered: null, why: '没拿到' },
+      { time: 2000, barTs: 1000, action: 'buy', ordered: true, why: null },
+    ])
+    expect(answers()).toBeUndefined()
+    expect(answers([{ ...row, action: 'short' }])).toBeUndefined()
   })
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
@@ -640,6 +678,7 @@ describe('实例的 op', () => {
       claim: async () => ({ ok: true }),
       setParams: async () => ({ ok: true }),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
+      volumes: async () => ({ ok: false as const, message: 'no volumes' }),
       setLimits: async () => ({ ok: true }),
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),

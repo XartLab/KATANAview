@@ -49,8 +49,11 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-run-light.is-idle a {
+.kc-run-light.is-idle .k-btn {
+  height: auto;
+  padding: 0;
   color: inherit;
+  font-size: inherit;
   text-decoration: underline;
 }
 .kc-run-process {
@@ -320,6 +323,25 @@
   overflow-wrap: anywhere;
 }
 
+.kc-run-volume {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  grid-column: 1 / -1;
+}
+.kc-run-volume-list {
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-volume-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
 .kc-run-field-help {
   margin: 2px 0 0;
   color: var(--ink-300);
@@ -968,6 +990,9 @@ label.kc-run-field {
   padding: 0;
   border: 0;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.kc-run-fields > .kc-run-ai-note {
+  grid-column: 1 / -1;
 }
 .kc-run-attach legend {
   margin-bottom: 4px;

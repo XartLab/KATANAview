@@ -155,6 +155,7 @@ export function createLanes({
   adminToken,
   trading,
   engine,
+  engineOff,
   inbox,
   cnWatch,
   tasks,
@@ -167,6 +168,7 @@ export function createLanes({
   reserved?: readonly string[]
   /** 外部引擎的桥：车道共用服务的那一个（引擎在服务外面，不按车道分）。 */
   engine?: EngineHost
+  engineOff?: string
   /** 收件箱：车道各有一份内存库；测试用 backfill-report 接口让「回补有结果」这件事发生一次（走的是真路径：回补报告 → 条目 → 库 → 接口）。 */
   inbox?: InboxService
   /** A 股异动规则（#3038）：每条车道的异动源登记在这里（规则接口按车道的 token 找到它），删车道时撤。 */
@@ -207,6 +209,7 @@ export function createLanes({
     const sources = createLaneSources([...reserved, ...adapters.map((adapter) => adapter.info().id)], clock)
     const overrides = new Map<string, DatasetRow[]>()
     const scope: SourceScope = {
+      ...(engineOff ? { engineOff } : {}),
       ...createScope(
         adapterSet(
           adapters.map((adapter) =>

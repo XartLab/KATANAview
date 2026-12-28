@@ -141,10 +141,10 @@ export function sellableNote(row: BookRow): string | undefined {
   return t`${head}：${detail}`
 }
 
-/** 仓位格的字色：多头涨色、空头跌色（只上文字，不上行底色）；分组行加不出方向时不上色。 */
-export const sizeTone = (row: BookRow): 'up' | 'down' | undefined => {
+/** 仓位格的字色：多头买色、空头卖色（只上文字，不上行底色）；分组行加不出方向时不上色。 */
+export const sizeTone = (row: BookRow): 'buy' | 'sell' | undefined => {
   const side = row.qty === null ? null : sideOf(row.qty)
-  return side === null ? undefined : side === 'long' ? 'up' : 'down'
+  return side === null ? undefined : side === 'long' ? 'buy' : 'sell'
 }
 
 /** 在途：净数量（买正卖负）；没有写空，不写 0。 */

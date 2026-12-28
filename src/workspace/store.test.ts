@@ -1951,29 +1951,50 @@ describe('控制台状态', () => {
 
   it('提示音的总音量与静音存进个人偏好：刷新后还在，坏值用默认，从存储现读再改', () => {
     const { storage, controller } = setup()
-    expect(controller.store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+    expect(controller.store.state.prefs.sound).toEqual({ muted: false, volume: 70, set: 'wood' })
     controller.setSound({ volume: 140.6 })
-    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 100 })
+    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 100, set: 'wood' })
+    // 只换套装也存得下。
+    controller.setSound({ set: 'jazz' })
+    expect(createConsoleController(storage).store.state.prefs.sound.set).toBe('jazz')
     // 别的标签页刚静音：这里改音量不会把静音盖掉。
     createConsoleController(storage).setSound({ muted: true })
     controller.setSound({ volume: 30 })
-    expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30 })
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud' } }))
-    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+    expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30, set: 'jazz' })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud', set: 'harp' } }))
+    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70, set: 'wood' })
   })
 
   it('逐事件的提示音（#744）：存进个人偏好，刷新后还在；改一个事件不盖掉别的标签页刚改的另一个；不能选的音不改', () => {
     const { storage, controller } = setup()
-    expect(controller.store.state.prefs.soundEvents.sourceDown).toEqual({ on: true, sound: 'urgent' })
+    expect(controller.store.state.prefs.soundEvents.sourceDown).toEqual({ on: true, sound: 'follow' })
     controller.setSoundEvent('sourceDown', { on: false })
     createConsoleController(storage).setSoundEvent('priceAlert', { sound: 'tick-high' })
     controller.setSoundEvent('sourceUp', { sound: 'alert' })
-    controller.setSoundEvent('sourceUp', { sound: 'own' })
+    controller.setSoundEvent('sourceUp', { sound: 'own' as never })
     const reloaded = createConsoleController(storage).store.state.prefs.soundEvents
     expect([reloaded.sourceDown, reloaded.priceAlert, reloaded.sourceUp]).toEqual([
-      { on: false, sound: 'urgent' },
+      { on: false, sound: 'follow' },
       { on: true, sound: 'tick-high' },
       { on: true, sound: 'alert' },
+    ])
+  })
+
+  it('换套装不动单独换过的事件；「全部跟随套装」清掉单独换的，开关和导入过的文件留着', () => {
+    const { storage, controller } = setup()
+    const file = { name: 'ding.wav', rev: 1 }
+    controller.setSoundEvent('sourceDown', { sound: 'metal', on: false })
+    controller.setSoundEvent('priceAlert', { sound: 'mine', file })
+    controller.setSound({ set: 'neon' })
+    const reload = () => createConsoleController(storage).store.state.prefs.soundEvents
+    expect([reload().sourceDown, reload().priceAlert]).toEqual([
+      { on: false, sound: 'metal' },
+      { on: true, sound: 'mine', file },
+    ])
+    controller.followSoundSet()
+    expect([reload().sourceDown, reload().priceAlert]).toEqual([
+      { on: false, sound: 'follow' },
+      { on: true, sound: 'follow', file },
     ])
   })
 
@@ -2558,31 +2579,33 @@ describe('首屏默认工作区（交易布局）', () => {
   const leaves = (node: ReturnType<typeof defaultLayout>['tree']): string[] =>
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
-  const tradingPanes = [['chart'], ['accounts'], ['orderBook', 'orderTicket', 'watchlist']]
+  const tradingPanes = [['chart'], ['accounts'], ['orderBook', 'trades', 'watchlist'], ['orderTicket']]
 
-  it('新用户第一次打开：主图下方账户，右栏为订单簿、下单、自选', () => {
+  it('新用户第一次打开：主图下方账户，右栏上盘口下下单', () => {
     const controller = fresh()
     expect(kindsOf(controller)).toEqual(tradingPanes)
     const { layout } = controller.activeWorkspace()
     expect(layout.panes[0].widgets[0].config.settings).toMatchObject({ timeframe: 'H1', background: '#0f0f0f' })
     expect(layout.panes[2].widgets[0].config.settings.ticker).toBe(false)
-    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0])
+    expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')
     expect(layout.maximizedPaneId).toBeNull()
     expect(controller.activeWorkspace().market).toBe('all')
   })
 
-  it('分割树的叶子与格子一一对上，盘口占满右栏', () => {
+  it('分割树的叶子与格子一一对上，右栏上下两格', () => {
     const { layout } = fresh().activeWorkspace()
     expect(leaves(layout.tree).sort()).toEqual(layout.panes.map((pane) => pane.id).sort())
     const root = layout.tree
     if (root.kind !== 'split' || root.axis !== 'row') throw new Error('根应是左右分割')
     const [left, right] = root.children
     if (left.kind !== 'split' || left.axis !== 'column') throw new Error('左侧应为上下分割')
-    expect([...left.children, right]).toEqual([
+    if (right.kind !== 'split' || right.axis !== 'column') throw new Error('右侧应为上下分割')
+    expect([...left.children, ...right.children]).toEqual([
       { kind: 'pane', instanceId: 'p1' },
       { kind: 'pane', instanceId: 'p2' },
       { kind: 'pane', instanceId: 'p3' },
+      { kind: 'pane', instanceId: 'p4' },
     ])
   })
 
@@ -2622,7 +2645,7 @@ describe('首屏默认工作区（交易布局）', () => {
     controller.closeWidgetTab(controller.activeWorkspace().id, 'p3', 0)
     const reloaded = createConsoleController(storage).activeWorkspace().layout
     expect(reloaded.panes.find((pane) => pane.id === 'p3')!.widgets.map((item) => item.kind)).toEqual([
-      'orderTicket',
+      'trades',
       'watchlist',
     ])
   })

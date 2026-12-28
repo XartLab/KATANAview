@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { compareDecimal, engineAmountSchema } from '@katanaview/market/wire/engine-amount'
 import {
+  AI_KEY_ENV_REFUSED,
   ENGINE_CAP_FIELDS,
   type EngineCapField,
   type EngineExitField,
@@ -17,6 +18,7 @@ import {
   UNREADABLE_GATE,
 } from '@katanaview/market/wire/engine'
 import { exitFieldName, stepRows } from './exit-limits-model'
+import { aiKeyNameError, aiKeyNameHelp } from './ai-params'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import type { EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type {
@@ -143,6 +145,10 @@ export function decisionText(decision: EngineDecision | null): string {
     entry_submitted: () => t`已发入场单（收盘 ${close}，上轨 ${upper}，下轨 ${lower}）`,
     entry_refused: () => t`没下单：入场单被拒`,
     entry_deferred: () => t`没下单：入场推迟`,
+    ai_buy: () => t`AI 说买`,
+    ai_sell: () => t`AI 说卖`,
+    ai_hold: () => t`AI 说观望`,
+    ai_none: () => t`没拿到 AI 的回答`,
   }
   return words[reason]?.() ?? reason
 }
@@ -528,6 +534,13 @@ export function changedParams(
     if (parsed.ok) values[key] = parsed.value
     else errors[key] = parsed.message
   }
+  // 不合规的密钥变量名不进 values：预估和启动都因此不发
+  const keyName = values.model_key_env
+  const refused = typeof keyName === 'string' ? aiKeyNameError(keyName) : null
+  if (refused) {
+    delete values.model_key_env
+    errors.model_key_env = refused
+  }
   return { values, errors }
 }
 
@@ -543,6 +556,7 @@ export function paramErrors(message: string): Record<string, string> {
 }
 
 function paramErrorText(text: string): string {
+  if (text === AI_KEY_ENV_REFUSED) return aiKeyNameHelp()
   const least = /^must be >= (.+)$/.exec(text)
   if (least) return t`不能小于 ${least[1]}`
   const most = /^must be <= (.+)$/.exec(text)
@@ -1100,3 +1114,18 @@ export function lineSum(
 }
 
 const DECIMAL = /^\d+(\.\d+)?$/
+
+/** 停掉或出错、又占着填的某个品种的实例。`texts` 是品种框与各参数的原值，多品种的参数用逗号分开。 */
+export function stoppedHolder<T extends { state: string; symbols: readonly string[] }>(
+  instances: readonly T[],
+  texts: readonly unknown[],
+): T | null {
+  const picked = texts.flatMap((text) =>
+    typeof text === 'string' ? text.split(',').map((part) => part.trim().toUpperCase()) : [],
+  )
+  return (
+    instances.find(
+      (row) => (row.state === 'stopped' || row.state === 'error') && row.symbols.some((id) => picked.includes(id)),
+    ) ?? null
+  )
+}

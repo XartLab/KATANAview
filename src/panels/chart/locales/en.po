@@ -6678,6 +6678,22 @@ msgstr "Liquidations"
 msgid "强平价"
 msgstr "Liquidation price"
 
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平多"
+msgstr "Liq. long"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平多 {closedText}"
+msgstr "Liq. long {closedText}"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平空"
+msgstr "Liq. short"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平空 {closedText}"
+msgstr "Liq. short {closedText}"
+
 #: src/panels/chart/trade/PositionHover.tsx
 msgid "强平距离"
 msgstr "Distance to liquidation"
@@ -9681,10 +9697,6 @@ msgstr "No chart data"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "没有挂单"
 msgstr "No working orders"
-
-#: src/panels/chart/news/use-news-marks.ts
-msgid "没有新闻数据源，不显示新闻标记"
-msgstr "No news data source, so no news marks"
 
 #: src/panels/chart/news/NewsRail.tsx
 msgid "没有新闻数据源：装新闻包并起新闻服务"

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EventEmitter } from 'node:events'
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { until } from '../dev/binance-test-support.ts'
+import { startFakeEngine } from '../dev/fake-engine.ts'
 import {
   createEngineConnections,
   createEngineSupervisor,
@@ -17,6 +20,7 @@ import {
   type ChildLike,
   type Timers,
 } from './engine-process.ts'
+import { createEngineBridge } from './nautilus-bridge.ts'
 
 class FakeChild extends EventEmitter implements ChildLike {
   readonly stderr = new EventEmitter()
@@ -707,5 +711,209 @@ describe('真起一个进程', () => {
     expect(pid).toBeGreaterThan(0)
     await supervisor.stop()
     expect(() => process.kill(pid, 0)).toThrow()
+  })
+})
+
+describe('本机模拟撮合换端口（#3324）', () => {
+  function withPort(chosen: number) {
+    const dir = katanaFolder()
+    const c = clock()
+    const children: FakeChild[] = []
+    const used: (number | null | 'release')[] = []
+    const supervisor = createEngineSupervisor({
+      timers: c.timers,
+      now: c.now,
+      hasUv: () => true,
+      sandboxDir: dir,
+      spawn: () => {
+        const child = new FakeChild(100 + children.length)
+        children.push(child)
+        return child
+      },
+      killTree: (child) => (child as FakeChild).exit(null, 'SIGTERM'),
+      bridgePort: {
+        choose: async () => chosen,
+        use: (port) => used.push(port),
+        release: () => used.push('release'),
+      },
+    })
+    const config = () => readFileSync(join(dir, 'sandbox.toml'), 'utf8')
+    return { supervisor, children, used, config }
+  }
+
+  it('挑到别的端口：写进 sandbox.toml 的顶层，桥跟过去；停了放回', async () => {
+    const h = withPort(50123)
+    h.supervisor.start({ folder: '/k-atana', matching: 'sandbox' })
+    expect(h.supervisor.state().link).toBe('starting')
+    await flush()
+    expect(h.config()).toContain('port = 50123\nbalance')
+    expect(h.used).toEqual([50123])
+    await h.supervisor.stop()
+    expect(h.used).toEqual([50123, 'release'])
+  })
+
+  it('默认端口空着就不写 port；按 engine.toml 起的不挑端口', async () => {
+    const h = withPort(47710)
+    h.supervisor.start({ folder: '/k-atana', matching: 'sandbox' })
+    await flush()
+    expect(h.config()).not.toContain('port')
+    const other = withPort(50123)
+    other.supervisor.start({ folder: '/k-atana' })
+    expect(other.children).toHaveLength(1)
+    expect(other.used).toEqual([null])
+  })
+
+  it('k-atana 上下都没有 katana.toml：在撮合目录建工作区交给引擎；自己有的照原样用', () => {
+    vi.stubEnv('KATANA_WORKSPACE', '')
+    const envFor = (folder: string, dir = katanaFolder()) => {
+      let env: NodeJS.ProcessEnv | undefined
+      const supervisor = createEngineSupervisor({
+        hasUv: () => true,
+        sandboxDir: dir,
+        spawn: (_command, _args, _cwd, given) => {
+          env = given
+          return new FakeChild(100)
+        },
+        killTree: (child) => (child as FakeChild).exit(null, 'SIGTERM'),
+      })
+      supervisor.start({ folder, matching: 'sandbox' })
+      return { dir, env: env! }
+    }
+    const bare = envFor(katanaFolder())
+    expect(bare.env.KATANA_WORKSPACE).toBe(join(bare.dir, 'workspace'))
+    expect(readFileSync(join(bare.dir, 'workspace', 'katana.toml'), 'utf8')).toBe('version = 1\n')
+    // 撮合目录里改过的工作区设置不重写
+    const edited = 'version = 1\n[risk.drawdown]\nstop_pct = 10\n'
+    writeFileSync(join(bare.dir, 'workspace', 'katana.toml'), edited)
+    envFor(katanaFolder(), bare.dir)
+    expect(readFileSync(join(bare.dir, 'workspace', 'katana.toml'), 'utf8')).toBe(edited)
+    const own = katanaFolder()
+    writeFileSync(join(own, 'katana.toml'), 'version = 1\n')
+    expect(envFor(own).env.KATANA_WORKSPACE).toBe('')
+    vi.unstubAllEnvs()
+  })
+
+  it('挑端口还没回来就停了：不起进程', async () => {
+    const h = withPort(50123)
+    h.supervisor.start({ folder: '/k-atana', matching: 'sandbox' })
+    await h.supervisor.stop()
+    await flush()
+    expect(h.children).toHaveLength(0)
+    expect(h.used).toEqual(['release'])
+  })
+
+  it('连接这一层：按桥配的端口挑，换了让桥跟过去，断开回到原地址', async () => {
+    const busy = createServer()
+    await new Promise<void>((resolve) => busy.listen(0, '127.0.0.1', resolve))
+    const baseUrl = `ws://127.0.0.1:${(busy.address() as AddressInfo).port}`
+    const moves: (string | null)[] = []
+    const children: FakeChild[] = []
+    const engines = createEngineConnections({
+      dataDir: katanaFolder(),
+      bridge: { baseUrl, moveTo: (url) => moves.push(url), attached: () => false },
+      supervisor: (options) =>
+        createEngineSupervisor({
+          ...options,
+          hasUv: () => true,
+          spawn: () => {
+            const child = new FakeChild(1)
+            children.push(child)
+            return child
+          },
+          killTree: (child) => (child as FakeChild).exit(null, 'SIGTERM'),
+        }),
+    })
+    await engines.admin.put('e1', { provider: 'engine', folder: katanaFolder(), matching: 'sandbox' })
+    engines.channel.connect('e1')
+    await until(() => children.length === 1)
+    expect(moves).toHaveLength(1)
+    expect(moves[0]).toMatch(/^ws:\/\/127\.0\.0\.1:\d+$/)
+    expect(moves[0]).not.toBe(baseUrl)
+    engines.channel.disconnect('e1')
+    await until(() => moves.length === 2)
+    expect(moves[1]).toBeNull()
+    await engines.close()
+    busy.close()
+  })
+
+  it.each(['backtest', 'backtestRead'] as const)('换过端口以后跑 %s：sandbox.toml 里的 port 还在', async (op) => {
+    const busy = createServer()
+    await new Promise<void>((resolve) => busy.listen(0, '127.0.0.1', resolve))
+    const dataDir = katanaFolder()
+    const folder = katanaFolder()
+    writeFileSync(join(folder, 'scripts', 'katana.py'), 'console.log("[]")')
+    const moves: (string | null)[] = []
+    const children: FakeChild[] = []
+    const engines = createEngineConnections({
+      dataDir,
+      bridge: {
+        baseUrl: `ws://127.0.0.1:${(busy.address() as AddressInfo).port}`,
+        moveTo: (url) => moves.push(url),
+        attached: () => false,
+      },
+      supervisor: (options) =>
+        createEngineSupervisor({
+          ...options,
+          spawn: () => {
+            const child = new FakeChild(1)
+            children.push(child)
+            return child
+          },
+          killTree: (child) => (child as FakeChild).exit(null, 'SIGTERM'),
+        }),
+    })
+    await engines.admin.put('e1', { provider: 'engine', folder, python: process.execPath, matching: 'sandbox' })
+    engines.channel.connect('e1')
+    await until(() => children.length === 1)
+    const port = new URL(moves[0]!).port
+    await new Promise((done) =>
+      op === 'backtest'
+        ? engines.backtest({ strategy: 'dca', params: {} }, done)
+        : engines.backtestRead(undefined, done),
+    )
+    expect(readFileSync(join(dataDir, 'engine', 'sandbox.toml'), 'utf8')).toContain(`port = ${port}\nbalance`)
+    await engines.close()
+    busy.close()
+  })
+
+  it.each([
+    ['桥已经连着那台引擎', true],
+    ['桥还没连上，但端口上握得上手', false],
+  ])('端口上是正在跑的引擎（%s）：不起、不挪桥，说明怎么办', async (_name, watching) => {
+    const running = await startFakeEngine()
+    const bridge = createEngineBridge({ url: running.url })
+    const moved = vi.spyOn(bridge, 'moveTo')
+    if (!watching) vi.spyOn(bridge, 'attached').mockReturnValue(false)
+    else await until(() => bridge.attached(), '桥没连上')
+    const children: FakeChild[] = []
+    const engines = createEngineConnections({
+      dataDir: katanaFolder(),
+      bridge,
+      supervisor: (options) =>
+        createEngineSupervisor({
+          ...options,
+          hasUv: () => true,
+          spawn: () => {
+            const child = new FakeChild(1)
+            children.push(child)
+            return child
+          },
+        }),
+    })
+    try {
+      await engines.admin.put('e1', { provider: 'engine', folder: katanaFolder(), matching: 'sandbox' })
+      engines.channel.connect('e1')
+      await until(() => (engines.admin.get('e1') as { link: string }).link === 'failed', '没报失败', 8000)
+      expect(engines.admin.get('e1')).toMatchObject({
+        reason: expect.stringContaining('端口已被正在运行的引擎占用'),
+      })
+      expect(children).toHaveLength(0)
+      expect(moved).not.toHaveBeenCalled()
+      engines.channel.disconnect('e1')
+    } finally {
+      await engines.close()
+      bridge.close()
+      await running.close()
+    }
   })
 })

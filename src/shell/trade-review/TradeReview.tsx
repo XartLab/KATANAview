@@ -30,7 +30,7 @@ import {
   type Trip,
 } from '@katanaview/ledger'
 import { formatDuration } from '../../panels/ledger-tables/journal-view'
-import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
+import { instrumentCode, isLiquidation, tradeSideText } from '../../panels/ledger-tables/ledger-view'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { localZoneName } from '../../time/zone-core'
@@ -159,11 +159,11 @@ function fillsOf({ trip, spec }: Row, byId: Map<string, Trade>) {
           : index === closing
             ? t`平仓`
             : t`零头`
-    const side = trade ? (trade.side === 'buy' ? t`买入` : t`卖出`) : '—'
+    const side = trade ? tradeSideText(trade) : '—'
     return {
       ...step,
       side: trade?.side,
-      action: trade?.kind === 'opening' ? t`期初持仓` : t`${side}${action}`,
+      action: trade?.kind === 'opening' ? t`期初持仓` : trade && isLiquidation(trade) ? side : t`${side}${action}`,
       order: trade?.orderId ?? '—',
       amount: [formatQty(step.qty, places.qty), spec?.base].join(' '),
       value: formatPrice(step.price, places.price) + ' ' + trip.notionalCurrency,

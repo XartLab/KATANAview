@@ -32,6 +32,7 @@ import type { SourceAdapter } from '../../sources.ts'
 import { settledAt } from './archive.ts'
 import { beijingDate } from './periods.ts'
 import { replaceFile } from './replace-file.ts'
+import { parseJsonUnknown } from '../../safe-json.ts'
 
 const MINUTE = 60_000
 /** 失败后再试的间隔：同 daily.ts 的 RETRY_MS（#447）。 */
@@ -159,7 +160,7 @@ export function createSeriesStore(options: {
     if (failuresLoaded || !folder) return
     failuresLoaded = true
     try {
-      const list: unknown = JSON.parse(await readFile(failuresFile(), 'utf8'))
+      const list: unknown = parseJsonUnknown(await readFile(failuresFile(), 'utf8'))
       if (Array.isArray(list))
         for (const item of list as SeriesFailure[]) failed.set(failureId(item.date, item.key), item)
     } catch (error) {
@@ -183,7 +184,7 @@ export function createSeriesStore(options: {
         throw error
       }
       try {
-        const entry: unknown = JSON.parse(gunzipSync(raw).toString('utf8'))
+        const entry: unknown = parseJsonUnknown(gunzipSync(raw).toString('utf8'))
         if (isEntry(entry)) return entry
       } catch {
         // 下面一起记

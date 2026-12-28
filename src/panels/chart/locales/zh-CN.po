@@ -6678,6 +6678,22 @@ msgstr "强平"
 msgid "强平价"
 msgstr "强平价"
 
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平多"
+msgstr "强平多"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平多 {closedText}"
+msgstr "强平多 {closedText}"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平空"
+msgstr "强平空"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平空 {closedText}"
+msgstr "强平空 {closedText}"
+
 #: src/panels/chart/trade/PositionHover.tsx
 msgid "强平距离"
 msgstr "强平距离"
@@ -9681,10 +9697,6 @@ msgstr "没有图表数据"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "没有挂单"
 msgstr "没有挂单"
-
-#: src/panels/chart/news/use-news-marks.ts
-msgid "没有新闻数据源，不显示新闻标记"
-msgstr "没有新闻数据源，不显示新闻标记"
 
 #: src/panels/chart/news/NewsRail.tsx
 msgid "没有新闻数据源：装新闻包并起新闻服务"

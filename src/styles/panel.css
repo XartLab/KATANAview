@@ -2704,10 +2704,10 @@ button.kc-object-name:hover {
   text-overflow: ellipsis;
 }
 .k-btn.kc-dom-mkt.is-buy {
-  --dom-mkt: var(--pnl-up);
+  --dom-mkt: var(--bid);
 }
 .k-btn.kc-dom-mkt.is-sell {
-  --dom-mkt: var(--pnl-down);
+  --dom-mkt: var(--ask);
 }
 .k-btn.kc-dom-mkt:hover:not(:disabled) {
   background: var(--dom-mkt);
@@ -2868,6 +2868,23 @@ button.kc-object-name:hover {
 .kc-book-tools .k-seg button[data-pressed] {
   font-weight: 600;
   color: var(--ink-100);
+}
+/* 窄盘口：工具条收紧到一行，中间那行只留最新价和价差。 */
+.kc-book-tools,
+.kc-ob-mid {
+  container-type: inline-size;
+}
+@container (max-width: 340px) {
+  .kc-book-tools .k-seg button {
+    padding: 0 2px;
+  }
+  .kc-book-actions > * {
+    min-width: 0;
+    padding-inline: 2px;
+  }
+  .kc-ob-share {
+    display: none;
+  }
 }
 .kc-order-book {
   display: flex;
@@ -5602,6 +5619,13 @@ button.kc-object-name:hover {
   margin: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+/* 表里的买卖方向：跟盘口、下单键同一对颜色 */
+.kc-dt-cell.is-buy {
+  color: var(--bid);
+}
+.kc-dt-cell.is-sell {
+  color: var(--ask);
 }
 .kc-ot-liq dd[data-side='buy'] {
   color: var(--pnl-up);

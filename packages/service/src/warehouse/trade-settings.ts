@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { tradeArchiveInputSchema } from '@katanaview/market/wire/trade-archive'
 import { z } from 'zod'
+import { parseJsonWith } from '../safe-json.ts'
 
 // 逐笔存档的设置（#1786）：开没开、录哪些品种、留几天、最多占多少、往回补多深。存在 <数据目录>/trade-archive.json，设置里能改；文件读不懂就用默认。
 
@@ -70,7 +71,7 @@ export async function openTradeSettings(
   const read = async () => {
     if (!file) return
     try {
-      current = { ...DEFAULT_TRADE_SETTINGS, ...fileSchema.parse(JSON.parse(await readFile(file, 'utf8'))) }
+      current = { ...DEFAULT_TRADE_SETTINGS, ...parseJsonWith(await readFile(file, 'utf8'), fileSchema) }
       trusted = true
     } catch (error) {
       // 没有这个文件就是用户没改过。

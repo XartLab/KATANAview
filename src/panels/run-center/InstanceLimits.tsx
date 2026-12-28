@@ -18,6 +18,7 @@ import {
   exitSummary,
   exitValueText,
   parseExitDraft,
+  volumeAllowed,
   type ExitDraft,
   type ExitErrors,
 } from './exit-limits-model'
@@ -181,8 +182,11 @@ export function CapInputs({
   errors,
   suggested = [],
   fields = ENGINE_CAP_FIELDS,
+  basis,
   onChange,
 }: {
+  /** 建议值是按什么给的；不给就只写「建议值，可改」。 */
+  basis?: (field: EngineCapField) => string
   fields?: readonly EngineCapField[]
   draft: CapDraft
   errors: CapValues
@@ -210,7 +214,7 @@ export function CapInputs({
             onChange={(event) => onChange(field, event.target.value)}
           />
         </label>
-        {suggested.includes(field) && <p className="kc-run-field-help">{t`建议值，可改`}</p>}
+        {suggested.includes(field) && <p className="kc-run-field-help">{basis?.(field) ?? t`建议值，可改`}</p>}
         {errors[field] && (
           <p className="kc-run-field-error" role="alert">
             {errors[field]}
@@ -251,6 +255,7 @@ export function InstanceLimitsForm({
     instance.takeProfitSupported === false &&
     ownLimits?.takeProfitSteps === null &&
     !unsupported.includes('takeProfitSteps')
+  const noVolume = !volumeAllowed(instance.symbols)
   const [notice, setNotice] = useState<Notice>(null)
   const [confirming, setConfirming] = useState<{
     values: EngineLimitValues
@@ -292,14 +297,15 @@ export function InstanceLimitsForm({
       dropLine ? { ...draft, drawdownStop: '' } : draft,
       dropLine ? required.filter((field) => field !== 'drawdownStop') : required,
     )
-    const checked = parseExitDraft(exits)
+    const checked = parseExitDraft(exits, noVolume ? [] : instance.symbols)
+    if (noVolume) delete checked.errors.volumeTop
     setExitErrors(checked.errors)
     if (!parsed.ok) return setErrors(parsed.errors)
     setErrors({})
     if (Object.keys(checked.errors).length > 0) return
     const values: EngineLimitValues = {
       ...changedCaps(parsed.values, ownLimits),
-      ...changedExits(exits, ownLimits),
+      ...changedExits(exits, ownLimits, instance.symbols),
       ...(dropLine ? { drawdownStop: null } : {}),
     }
     if (Object.keys(values).length === 0) return setNotice({ ok: false, text: t`没有改动` })
@@ -334,7 +340,8 @@ export function InstanceLimitsForm({
             draft={exits}
             errors={exitErrors}
             unsupported={unsupported}
-            hidden={noSteps ? ['takeProfitSteps'] : undefined}
+            hidden={[...(noSteps ? (['takeProfitSteps'] as const) : []), ...(noVolume ? (['volumeTop'] as const) : [])]}
+            volume={{ store, instruments: instance.symbols }}
             onChange={(field, value) => {
               setExits((old) => ({ ...old, [field]: value }))
               setExitErrors({})

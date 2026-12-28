@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
+import { activateLocale } from '../../i18n/i18n'
 import { docHeadings, renderDoc } from '../../ui/Markdown'
 import { HELP_DOCS, helpTitle, isHelpDoc, loadHelpDoc, resolveHelpLink } from './help-docs'
 
@@ -84,5 +85,23 @@ describe('锚点规则：GitHub 的 slug（跟 remark-validate-links 同一个�
 
   it('重名的标题依次加 -1、-2，跟 GitHub 一样', () => {
     expect(anchors('## 设置\n## 设置\n## 设置')).toEqual(['设置', '设置-1', '设置-2'])
+  })
+})
+
+describe('英文节选（docs/user/en/）', () => {
+  it('节选里有的地方读英文；别处带中文锚点的链接读中文全文，落到那一节（#3327）', async () => {
+    const full = await loadHelpDoc('engine')
+    try {
+      await activateLocale('en')
+      const excerpt = await loadHelpDoc('engine')
+      expect(excerpt).not.toBe(full)
+      expect(await loadHelpDoc('engine', 'how-to-start')).toBe(excerpt)
+      for (const anchor of ['运行中却没有成交', '怎么建一个策略实例', '怎么启动']) {
+        expect(docHeadings(full).map((heading) => heading.anchor)).toContain(anchor)
+        expect(await loadHelpDoc('engine', anchor)).toBe(full)
+      }
+    } finally {
+      await activateLocale('zh-CN')
+    }
   })
 })

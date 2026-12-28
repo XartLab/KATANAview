@@ -415,7 +415,7 @@ export type LimitStats = {
 /** 这只票在这一天的涨跌停价；那天不设涨跌幅或没有数是 null。 */
 export type LimitsOf = (series: Series, date: string, prevClose: number) => { up: number; down: number } | null
 
-const STATE = { none: 0, up: 1, broken: 2, down: 3 } as const
+export const STATE = { none: 0, up: 1, broken: 2, down: 3 } as const
 
 /**
  * 每只票每一天收在哪（0 都不是或判不了、1 涨停、2 炸板、3 跌停），一次算好：情绪走势一次要几百天，逐天重判太慢。

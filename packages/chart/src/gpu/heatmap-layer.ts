@@ -218,6 +218,9 @@ export class HeatmapLayer implements StageLayer {
   private readonly columnsPerPixel = new Map<HeatGrid, THREE.UniformNode<'float', number>>()
   /** 每层格子一个（3D）的地面范围：地面的宽、高，与这层画到哪为止（上面一层有数据的地方让给上面那层）。 */
   private readonly extents = new Map<HeatGrid, THREE.UniformNode<'vec3', THREE.Vector3>>()
+  private readonly gridEvictions = new Map<HeatGrid, number>()
+  private readonly visibleTiles = new Map<HeatGrid, Set<HeatTile>>()
+  private readonly nextVisible = new Set<HeatTile>()
   /**
    * 最新一列往右延伸：一列最多落在两块价位瓦片里，所以两个。3D 的那段不直接取瓦片，取显示着的量（amounts，一张 1 × 256 的纹理）：
    * shown 是每档显示着的位置 t，每帧往这一列的量缓动（墙升降，easeLift），再按当前截断换回量。band 是它对着哪层格子的哪个价位段，
@@ -395,6 +398,8 @@ export class HeatmapLayer implements StageLayer {
       this.tiles.delete(grid)
       this.columnsPerPixel.delete(grid)
       this.extents.delete(grid)
+      this.gridEvictions.delete(grid)
+      this.visibleTiles.delete(grid)
     }
     scene.grids.forEach((grid, order) => {
       let meshes = this.tiles.get(grid)
@@ -407,19 +412,18 @@ export class HeatmapLayer implements StageLayer {
       // 上面那层画的那段让给它（见 terrainLayers）。
       const above = layers[order + 1]
       extent.value.set(width, height, above ? Math.min(width, xOf(above.from)) : width)
-      const alive = new Set<HeatTile>()
-      for (const tile of grid.allTiles()) {
-        alive.add(tile)
+      let prevVisible = this.visibleTiles.get(grid)
+      if (!prevVisible) this.visibleTiles.set(grid, (prevVisible = new Set()))
+      this.nextVisible.clear()
+      const fromCol = grid.columnOf(left)
+      const toCol = grid.columnOf(right)
+      grid.forEachVisibleTile(fromCol, toCol, (tile) => {
         const x0 = xOf(grid.timeOf(tile.index * HEAT_TILE_COLUMNS))
         const x1 = xOf(grid.timeOf((tile.index + 1) * HEAT_TILE_COLUMNS))
         const y0 = yOf(tile.base - 0.5)
         const y1 = yOf(tile.base + HEAT_ROWS - 0.5)
+        if (x1 < 0 || x0 > width || y1 < 0 || y0 > height) return
         let item = meshes.get(tile)
-        if (x1 < 0 || x0 > width || y1 < 0 || y0 > height) {
-          if (item) item.mesh.visible = false
-          if (item?.terrain) item.terrain.visible = false
-          continue
-        }
         if (!item) meshes.set(tile, (item = this.tileMesh(tile, perPixel)))
         if (item.version !== tile.version) {
           item.texture.needsUpdate = true
@@ -444,11 +448,26 @@ export class HeatmapLayer implements StageLayer {
           showLevels(item.terrain.geometry, Math.floor(bottom) - tile.base, Math.ceil(top) - tile.base)
         }
         if (item.terrain) item.terrain.visible = this.mode3d
+        this.nextVisible.add(tile)
+      })
+      for (const tile of prevVisible) {
+        if (this.nextVisible.has(tile)) continue
+        const item = meshes.get(tile)
+        if (item) {
+          item.mesh.visible = false
+          if (item.terrain) item.terrain.visible = false
+        }
       }
-      for (const [tile, item] of meshes) {
-        if (alive.has(tile)) continue
-        this.drop(item)
-        meshes.delete(tile)
+      prevVisible.clear()
+      for (const tile of this.nextVisible) prevVisible.add(tile)
+      if (this.gridEvictions.get(grid) !== grid.evictions) {
+        this.gridEvictions.set(grid, grid.evictions)
+        for (const [tile, item] of meshes) {
+          if (grid.hasTile(tile)) continue
+          this.drop(item)
+          meshes.delete(tile)
+          prevVisible.delete(tile)
+        }
       }
     })
 

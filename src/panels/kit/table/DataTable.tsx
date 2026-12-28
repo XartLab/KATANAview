@@ -31,7 +31,8 @@ import type { ColumnSpec, MenuEntry, PanelContext } from '../types'
 // 列的排序、显隐、宽度、顺序由面板自己存（排序在面板设置 sort，列显隐 / 宽度 / 顺序在面板的列配置），所以改设置、Agent 的 panelAction 和表头上的操作是同一条路。
 // 行为出处：ATAS X 8.0.15 Tables 四张表，2026-10-11 实测（#232），见 DataGrid。
 
-export type Tone = 'up' | 'down' | 'muted'
+/** buy、sell 是买卖方向的颜色（买蓝卖橙，跟盘口、下单键一样），不随涨跌配色变；up、down 只给涨跌和盈亏。 */
+export type Tone = 'up' | 'down' | 'muted' | 'buy' | 'sell'
 
 export type DataColumn<Row extends object> = {
   id: string
@@ -133,7 +134,8 @@ const toGridColumn = <Row extends object>(column: DataColumn<Row>): GridColumn<R
   type: column.kind ?? 'text',
   text: column.text,
   sort: column.sort,
-  tone: column.tone,
+  // 网格把 tone 原样拼成类名 is-<tone>；buy、sell 的颜色在 styles/panel.css。
+  tone: column.tone as GridColumn<Row>['tone'],
   fill: column.fill,
   title: column.title,
   render: column.render,

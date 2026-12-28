@@ -46,7 +46,7 @@ export type CnSignalQuote = {
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 
 /** 品种编号（600519.XSHG）+ 简称 → 规则表要的品种；认不出板块（基金、指数、B 股）是 null。 */
-function instrumentOf({
+export function instrumentOf({
   symbol,
   name,
   listedOn,

@@ -10,13 +10,14 @@ function below(node: SplitNode, id: string): string | undefined {
   return below(a, id) ?? below(b, id)
 }
 
-/** 首屏交易台的右栏。自定义分格、已有编辑器不在这里重新安排。 */
+/** 首屏交易台右栏的上格（盘口那一格；下面是下单）。自定义分格、已有编辑器不在这里重新安排。 */
 export function editorRail({ tree, panes }: WorkspaceLayout, chartPane: string) {
   if (tree.kind !== 'split' || tree.axis !== 'row') return
   const [left, right] = tree.children
-  if (right.kind !== 'pane' || !splitLeaves(left).includes(chartPane)) return
+  const top = right.kind === 'split' && right.axis === 'column' ? right.children[0] : right
+  if (top.kind !== 'pane' || !splitLeaves(left).includes(chartPane)) return
   return panes.find(
-    (p) => p.id === right.instanceId && (!p.widgets.length || p.widgets.some((w) => w.kind === 'orderBook')),
+    (p) => p.id === top.instanceId && (!p.widgets.length || p.widgets.some((w) => w.kind === 'orderBook')),
   )
 }
 
@@ -29,7 +30,7 @@ function makeReportRoom(layout: WorkspaceLayout, chartPane: string, lower: Works
     rail?.widgets
       .filter((w) => w.kind !== 'editor')
       .map((w) => w.kind)
-      .join() !== 'orderBook,orderTicket,watchlist'
+      .join() !== 'orderBook,trades,watchlist'
   )
     return tree
   const [left, right] = tree.children

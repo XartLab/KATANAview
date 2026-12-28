@@ -393,6 +393,24 @@
   color: var(--signal-amber);
   list-style: none;
 }
+.kc-ins-ai {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.kc-ins-ai li + li {
+  margin-top: 8px;
+}
+.kc-ins-ai li > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kc-ins-ai-why {
+  overflow-wrap: anywhere;
+}
 @keyframes kc-ins-detail-in {
   from {
     opacity: 0;

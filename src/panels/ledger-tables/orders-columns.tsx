@@ -14,8 +14,7 @@ import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
   DASH,
   ORDER_STATE_NAMES,
-  ORDER_TYPE_NAMES,
-  SIDE_NAMES,
+  orderKindText,
   instrumentCode,
   orderPriceText,
   orderQtyText,
@@ -93,8 +92,8 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
   {
     id: 'direction',
-    text: (row) => `${i18n._(SIDE_NAMES[row.side])}${i18n._(ORDER_TYPE_NAMES[row.type])}`,
-    tone: (row) => (row.ended ? undefined : row.side === 'buy' ? 'up' : 'down'),
+    text: orderKindText,
+    tone: (row) => (row.ended ? undefined : row.side === 'buy' ? 'buy' : 'sell'),
   },
   { id: 'time', kind: 'time', text: (row) => formatDateTime(row.time), sort: (row) => row.time },
   {

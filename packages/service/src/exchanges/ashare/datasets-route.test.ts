@@ -50,6 +50,7 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.futuresOI', {}],
   ['cn.announcements', {}],
   ['cn.auction', {}],
+  ['cn.auctionRecap', {}],
   // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
   ['cn.financials', { symbol: '600519.XSHG' }],
   // A 股事件日历（#2699）。
@@ -65,17 +66,19 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ],
 ]
 
-// 日线存档与情绪走势这几张（#2167、#2703）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
+// 日线存档与情绪走势这几张（#2167、#2703）、竞价基准（#2762）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
 // 它们的取数与报错在 history.test.ts 测。
 const ARCHIVE_BASED = [
   'cn.periodRank',
   'cn.rps',
   'cn.newHigh',
   'cn.emotionStocks',
+  'cn.abnormalEdge',
   'cn.boardMembers',
   'cn.sentimentHistory',
   'cn.dailyDigest',
   'cn.closeCompare',
+  'cn.auctionBase',
   'cn.auctionQueue',
   'cn.nearLimit',
   // 板块往日的日线存档（board-days.test.ts 测）。
@@ -106,9 +109,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（38 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(38)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(38)
+  it('基线名单与能力声明里的数据集一致（39 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(39)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(39)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)

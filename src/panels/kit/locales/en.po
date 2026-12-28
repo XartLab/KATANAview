@@ -1160,18 +1160,23 @@ msgstr "Failed"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托发出时"
-msgstr "When an order is placed"
+msgid "委托全部成交时（含止盈）"
+msgstr "When an order is completely filled (take profit included)"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托成交时"
-msgstr "When an order is filled"
+msgid "委托成交了一部分时"
+msgstr "When an order is partly filled"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托撤掉时"
-msgstr "When an order is cancelled"
+msgid "委托挂出时"
+msgstr "When an order is working"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "委托撤掉或过期时"
+msgstr "When an order is cancelled or expires"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1496,6 +1501,11 @@ msgctxt "qty unit"
 msgid "张"
 msgstr "Contracts"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "强平"
+msgstr "Liquidation"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "Unsaved changes. Discard and apply \"{name}\"?"
@@ -1595,6 +1605,11 @@ msgstr "The lot's cost, buy date or cost method changed; set it again"
 msgid "把当前设置存成新模板…"
 msgstr "Save current settings as a new template…"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "拇指琴"
+msgstr "Kalimba"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "拒单"
@@ -1607,6 +1622,11 @@ msgstr "Resting size"
 #: src/panels/kit/market/volume-unit.ts
 msgid "挂单量 ({base})"
 msgstr "Resting size ({base})"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "挂着的委托改了价或量时"
+msgstr "When a working order's price or quantity changes"
 
 #: src/panels/kit/alerts/trigger-names.ts
 msgid "指数价"
@@ -1624,10 +1644,6 @@ msgstr "Indicator templates are full (at most {MAX_INDICATOR_TEMPLATES}); delete
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
 msgstr "Estimated from bars"
-
-#: src/panels/kit/alerts/sound-events.ts
-msgid "按提醒自己的音高"
-msgstr "The reminder's own pitch"
 
 #: src/panels/kit/order/FillNotice.tsx
 msgid "按本金的 50% 回测"
@@ -1691,6 +1707,11 @@ msgstr "Add to favorites: {0}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "Less"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "改单"
+msgstr "Order modified"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "改名"
@@ -1787,6 +1808,11 @@ msgstr "Incompatible file format: missing settings"
 #: src/panels/kit/settings/templates.ts
 msgid "文件格式不兼容：这不是 {0} 的模板"
 msgstr "Incompatible file format: this is not a {0} template"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "断开过的交易所账户恢复时"
+msgstr "When a lost exchange account comes back"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1904,6 +1930,11 @@ msgstr "An account is not in the ledger"
 #: src/panels/kit/market/missing-reason.ts
 msgid "服务说：{0}"
 msgstr "The service says: {0}"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "木"
+msgstr "Wood"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "自选视图"
@@ -2038,6 +2069,11 @@ msgstr "Model call"
 msgid "模式不对"
 msgstr "Invalid mode"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "模拟盘、回放的仓位被强平时（实盘不报）"
+msgstr "When a paper or replay position is liquidated (live accounts are not reported)"
+
 #: src/panels/kit/symbol/provider-name.ts
 msgid "模拟行情"
 msgstr "Simulated feed"
@@ -2074,6 +2110,16 @@ msgstr "Stop loss"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
 msgstr "Stop loss {0}"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "止损单全部成交时"
+msgstr "When a stop-loss order is completely filled"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "止损成交"
+msgstr "Stop filled"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
@@ -2351,6 +2397,11 @@ msgstr "Click to fetch again"
 msgid "点一下隐藏这条线"
 msgstr "Click to hide this line"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "爵士夜"
+msgstr "Jazz night"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"
 msgstr "Active"
@@ -2536,6 +2587,11 @@ msgstr "Sync within group: {0}"
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "组内同步：品种"
 msgstr "Sync within group: instrument"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "经典"
+msgstr "Classic"
 
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "结果"
@@ -2810,6 +2866,14 @@ msgstr "Resize settings bar"
 msgid "财联社"
 msgstr "CLS"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户断开"
+msgstr "Account disconnected"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户连上"
+msgstr "Account connected"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "Invalid asset symbol"
@@ -3022,6 +3086,11 @@ msgstr "Connect market data to start charting"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
+msgid "连着的交易所账户断开时"
+msgstr "When a connected exchange account drops"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "When the connected local service disconnects"
 
@@ -3054,6 +3123,11 @@ msgstr "Trades filled back {0}, still filling in the background"
 msgid "通达信"
 msgstr "TDX"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "部分成交"
+msgstr "Partially filled"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"
 msgstr "Reset"
@@ -3075,6 +3149,11 @@ msgstr "Retry {name}"
 #: src/panels/kit/symbol/provider-name.ts
 msgid "金十"
 msgstr "Jin10"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "金属"
+msgstr "Metal"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "锁定"
@@ -3108,6 +3187,11 @@ msgstr "Alternate row background"
 #: src/panels/kit/market/market-status.ts
 msgid "集合竞价"
 msgstr "Auction"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "霓虹"
+msgstr "Neon"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
