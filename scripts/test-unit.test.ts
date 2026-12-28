@@ -7,6 +7,7 @@ const row = (file: string, tests: Record<string, string>, patch: Partial<Row> = 
   file,
   project: 'shared',
   failed: Object.values(tests).includes('failed'),
+  onlyTimeouts: true,
   brokenSuites: [],
   tests: Object.entries(tests).map(([name, state]) => ({ path: name.split(' > '), state })),
   ...patch,
@@ -27,9 +28,26 @@ describe('第一遍跑完定下一步', () => {
 
   it('红的文件不多就重跑，同一个文件只跑一遍', () => {
     const two = [row('/r/b.test.ts', { x: 'failed' }), row('/r/a.test.ts', { x: 'failed' }, { project: 'isolated' })]
-    expect(nextStep(1, report([...two, two[0]!]))).toEqual({ kind: 'rerun', files: ['/r/a.test.ts', '/r/b.test.ts'] })
+    expect(nextStep(1, report([...two, two[0]!]))).toEqual({
+      kind: 'rerun',
+      files: ['/r/a.test.ts', '/r/b.test.ts'],
+      together: [],
+    })
     expect(nextStep(1, report(reds(RERUN_LIMIT))).kind).toBe('rerun')
     expect(nextStep(1, report(reds(RERUN_LIMIT + 1))).kind).toBe('red')
+  })
+
+  it('shared 项目里断言红的跟整组一起重跑，超时的和 isolated 的单独重跑', () => {
+    const files = [
+      row('/r/a.test.ts', { x: 'failed' }, { onlyTimeouts: false }),
+      row('/r/b.test.ts', { x: 'failed' }),
+      row('/r/c.test.ts', { x: 'failed' }, { onlyTimeouts: false, project: 'isolated' }),
+    ]
+    expect(nextStep(1, report(files))).toEqual({
+      kind: 'rerun',
+      files: ['/r/b.test.ts', '/r/c.test.ts'],
+      together: ['/r/a.test.ts'],
+    })
   })
 
   it.each([
@@ -53,6 +71,14 @@ describe('单独重跑以后', () => {
     expect(stillRed(file, first, 0, report([row(file, { y: 'passed' })]))).toHaveLength(1)
     expect(stillRed(file, first, 1, report([row(file, { x: 'failed' })]))).toHaveLength(1)
     expect(stillRed(file, first, 0, null)).toHaveLength(1)
+  })
+
+  it('整组重跑时别的文件只超时了不算，断言红就算红；自己还红就是红', () => {
+    const other = row('/r/other.test.ts', { z: 'failed' })
+    expect(stillRed(file, first, 1, report([row(file, { x: 'passed', y: 'passed' }), other]))).toEqual([])
+    expect(stillRed(file, first, 1, report([row(file, { x: 'passed', y: 'failed' }), other]))).toHaveLength(1)
+    const broken = { ...other, onlyTimeouts: false }
+    expect(stillRed(file, first, 1, report([row(file, { x: 'passed', y: 'passed' }), broken]))).toHaveLength(1)
   })
 
   it('第一遍有的用例少了、换了位置、同名认不出：都算红', () => {

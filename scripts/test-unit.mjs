@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 全量单测（`pnpm test` 的单测这一步）：跑一遍，红的文件单独再跑一遍，仍红才算红。
 // 机器挤的时候总有几条超时，每次不是同一条，整套重来又会换几条红。
-// 只放过一种情况：首轮是正常跑完的，红的都落在用例或分组上，单独重跑时原来红的那几条真的跑了并且过了。
+// 只放过一种情况：首轮是正常跑完的，红的都落在用例或分组上，重跑时原来红的那几条真的跑了并且过了。
+// shared 项目的文件共用模块（vite.config.ts 的 isolate: false），断言红可能是别的文件留下的状态，单独跑就看不见了：
+// 这种要把整个 shared 项目再跑一遍，在同样的环境里过了、也没有别的文件断言红才算。只是超时的、isolated 项目的，单独重跑就够。
 // 进程崩了、有没归到用例的异常、报告读不到、重跑时被跳过，都算红。偶发的文件都列出来，不藏。
 import { spawnSync } from 'node:child_process'
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs'
@@ -10,13 +12,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /**
  * 红的文件多于这个数就不重跑。按机器人每条命令 3600 秒的上限算：2026-12-28 #2638 那轮从装依赖到单测结束约
- * 810 秒，挤的时候最慢的文件（report-queue.test.ts）253 秒；6 个都这么慢是 1520 秒，合计约 2330 秒，还留三成余量。
+ * 810 秒，挤的时候最慢的文件（report-queue.test.ts）253 秒；6 个都这么慢是 1520 秒，合计约 2330 秒；shared 整组再跑
+ * 一遍不超过全量（同一天五次实测 221～424 秒），合计约 2750 秒，还留两成余量。
  */
 export const RERUN_LIMIT = 6
 
 /**
  * @typedef {{ path: string[], state: string }} TestRow
- * @typedef {{ file: string, project: string, failed: boolean, brokenSuites: string[][], tests: TestRow[] }} FileRow
+ * @typedef {{ file: string, project: string, failed: boolean, onlyTimeouts: boolean, brokenSuites: string[][], tests: TestRow[] }} FileRow
  * @typedef {{ reason: string, unhandled: number, files: FileRow[] }} Report
  */
 
@@ -24,22 +27,25 @@ export const RERUN_LIMIT = 6
  * 看第一遍的结果定下一步。
  * @param {number | null} status 退出码；被信号杀掉是 null
  * @param {Report | null} report
- * @returns {{ kind: 'green' } | { kind: 'red', why: string } | { kind: 'rerun', files: string[] }}
+ * @returns {{ kind: 'green' } | { kind: 'red', why: string } | { kind: 'rerun', files: string[], together: string[] }} files 单独重跑，together 跟整个 shared 项目一起重跑
  */
 export function nextStep(status, report) {
   if (!report) return { kind: 'red', why: `没拿到结果报告（退出码 ${status}）` }
   if (report.unhandled > 0) return { kind: 'red', why: `有 ${report.unhandled} 个没归到用例的异常` }
-  const files = [...new Set(report.files.filter((row) => row.failed).map((row) => row.file))].sort()
+  const failed = report.files.filter((row) => row.failed)
+  const files = [...new Set(failed.map((row) => row.file))].sort()
   if (status === 0 && report.reason === 'passed' && files.length === 0) return { kind: 'green' }
   if (status !== 1 || report.reason !== 'failed' || files.length === 0)
     return { kind: 'red', why: `没正常跑完（退出码 ${status}，结局 ${report.reason}）` }
   if (files.length > RERUN_LIMIT)
     return { kind: 'red', why: `红了 ${files.length} 个文件，超过 ${RERUN_LIMIT} 个不重跑` }
-  return { kind: 'rerun', files }
+  const shared = failed.filter((row) => row.project === 'shared' && !row.onlyTimeouts).map((row) => row.file)
+  const together = files.filter((file) => shared.includes(file))
+  return { kind: 'rerun', files: files.filter((file) => !shared.includes(file)), together }
 }
 
 /**
- * 单独重跑后还有哪几条没过。用例按从外到里的分组路径认：第一遍收集到的一条都不能少，原来红的每一条都要真的跑过；
+ * 重跑后这个文件还有哪几条没过。用例按从外到里的分组路径认：第一遍收集到的一条都不能少，原来红的每一条都要真的跑过；
  * 分组或文件级钩子挂了的，里面每一条都要跑过。红的那条有同名的，认不出是哪条，也算红。
  * @param {string} file
  * @param {Report} first
@@ -48,7 +54,12 @@ export function nextStep(status, report) {
  * @returns {string[]} 空的才算过
  */
 export function stillRed(file, first, status, again) {
-  if (nextStep(status, again).kind !== 'green') return ['单独重跑没过']
+  // 整组重跑时别的文件只超时了，不看它（第一遍里它过了）；断言红的一律算红：两个文件互相影响时，
+  // 重跑的次序会变（vitest 先跑上次红的），红的会换成另一个文件。
+  if (!['green', 'rerun'].includes(nextStep(status, again).kind)) return ['重跑没正常跑完']
+  if (again.files.some((row) => row.file === file && row.failed)) return ['重跑还是红']
+  const others = again.files.filter((row) => row.failed && !row.onlyTimeouts).map((row) => row.file)
+  if (others.length > 0) return [`重跑时这些断言红：${others.join('、')}`]
   const left = []
   const key = (path) => JSON.stringify(path)
   const title = (path) => path.join(' > ') || '整个文件'
@@ -133,20 +144,33 @@ function main(extra) {
   }
 
   const short = (file) => relative(process.cwd(), file).replaceAll('\\', '/')
-  console.log(`第一遍红了 ${step.files.length} 个文件，逐个单独重跑：\n${list(step.files.map(short))}`)
+  const { files, together } = step
+  if (files.length > 0) console.log(`第一遍红了，单独重跑：\n${list(files.map(short))}`)
+  if (together.length > 0) console.log(`第一遍红了，跟整个 shared 项目一起重跑：\n${list(together.map(short))}`)
   const recovered = []
-  for (const file of step.files) {
-    const again = run([file.replaceAll('\\', '/')], join(cache, 'again.json'), 'inherit')
+  const check = (file, again) => {
     const left = stillRed(file, first.report, again.status, again.report)
-    if (left.length > 0) {
-      dump()
-      if (recovered.length > 0) console.error(`重跑过了的：\n${list(recovered)}`)
-      console.error(`单测红，单独重跑仍红：${short(file)}\n${list(left)}`)
-      return 1
+    if (left.length === 0) {
+      recovered.push(short(file))
+      return true
     }
-    recovered.push(short(file))
+    dump()
+    if (recovered.length > 0) console.error(`重跑过了的：\n${list(recovered)}`)
+    console.error(`单测红，重跑仍红：${short(file)}\n${list(left)}`)
+    return false
   }
-  console.log(`偶发（整套里红、单独跑过了）：\n${list(recovered)}`)
+  for (const file of files)
+    if (!check(file, run([file.replaceAll('\\', '/')], join(cache, 'again.json'), 'inherit'))) return 1
+  if (together.length > 0) {
+    // 这一遍里别的文件偶发的失败字样也不能进输出，照样先存文件。
+    const groupLog = join(cache, 'shared.log')
+    const out = openSync(groupLog, 'w')
+    const again = run(['--project', 'shared', ...extra], join(cache, 'again.json'), ['ignore', out, out])
+    closeSync(out)
+    console.log(`shared 重跑的输出在 ${groupLog}`)
+    for (const file of together) if (!check(file, again)) return 1
+  }
+  console.log(`偶发（第一遍红、重跑过了）：\n${list(recovered)}`)
   return 0
 }
 

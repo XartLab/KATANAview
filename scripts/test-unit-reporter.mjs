@@ -11,6 +11,9 @@ function pathOf(entity) {
   return names
 }
 
+/** 只因为超时红的：机器挤的典型样子。别的（断言不对、抛错）要按更严的办法重跑，见 test-unit.mjs。 */
+const timedOut = (error) => /^(?:Test|Hook) timed out in \d+ms/.test(error?.message ?? '')
+
 export default class UnitReporter {
   onTestRunEnd(modules, unhandledErrors, reason) {
     const out = process.env.KV_UNIT_REPORT
@@ -21,6 +24,11 @@ export default class UnitReporter {
         file: module.moduleId,
         project: module.project.name,
         failed: module.state() === 'failed' || module.errors().length > 0,
+        onlyTimeouts: [
+          ...module.errors(),
+          ...suites.flatMap((suite) => suite.errors()),
+          ...[...module.children.allTests('failed')].flatMap((test) => test.result().errors ?? []),
+        ].every(timedOut),
         // 用例之外挂的：空路径是整个文件（加载、文件级钩子），否则是那一组的路径
         brokenSuites: [...(module.errors().length > 0 ? [[]] : []), ...suites.map(pathOf)],
         tests: [...module.children.allTests()].map((test) => ({ path: pathOf(test), state: test.result().state })),

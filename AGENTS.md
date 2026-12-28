@@ -105,7 +105,7 @@ KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAli
 完成的判据是这几项一起过，在本机跑（[本地 CI](docs/contributing/local-ci.md)）；CI 跑同样的几项，当参考：
 
 - `pnpm test`：格式与代码检查（`vp check`）、结构检查（命名、组件文件、依赖方向；失败是真的设计违规）、文档链接、死代码（knip）、浏览器测试写法检查、全部单测。
-- 全量单测由 `scripts/test-unit.mjs` 跑：红的文件不超过 6 个时逐个单独重跑，仍红才算红，偶发的会列出来。
+- 全量单测由 `scripts/test-unit.mjs` 跑：红的文件不超过 6 个时重跑（超时的单独跑，共用模块那组的断言红要整组再跑一遍），仍红才算红，偶发的会列出来。
 - `pnpm typecheck`、`pnpm build`。
 - `pnpm test:e2e`：动了界面、图表或启动与连接的路径时跑（图表包的浏览器测试 + `e2e/` 的冒烟集，只留 10 条左右关键流程）。本地跑单个 spec 设 `E2E_DEV=1` 连开发服务器。
   不比截图基线；样子变没变交给 pixelgate（视觉回归，试点 #2130）。
