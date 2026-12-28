@@ -84,7 +84,7 @@ export async function runCommand(page: Page, name: string) {
   const search = page.getByRole('dialog', { name: '命令搜索' })
   await expect(async () => {
     if (!(await search.isVisible())) await page.keyboard.press('Control+k')
-    await expect(search).toBeVisible({ timeout: 2_000 })
+    await expect(search).toBeVisible()
   }).toPass()
   await search.getByRole('combobox').fill(name)
   await search.getByRole('option', { name }).first().click()

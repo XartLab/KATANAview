@@ -308,5 +308,9 @@ jobs:
       - name: Fail if any shard failed
         if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
         run: |
+          if [ '${{ needs.native.result }}' != success ]; then
+            echo '::error::数据引擎没编出来（结果：${{ needs.native.result }}），浏览器测试没有跑。看 Data engine (Linux) 的日志。'
+            exit 1
+          fi
           echo '::error::浏览器测试有分片没过（结果：${{ needs.browser-shard.result }}）。看各分片的注释，或下载 playwright-report。'
           exit 1
