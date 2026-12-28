@@ -11,7 +11,13 @@ import {
 import { ChevronDown } from 'lucide-react'
 import type { MessageDescriptor } from '@lingui/core'
 import { useLingui } from '@lingui/react/macro'
-import { draftOf, type CnRuleKind, type CnWatchRule, type CnWatchRuleDraft } from '@katanaview/market/cn-watch-rules'
+import {
+  draftOf,
+  type CnRuleCheck,
+  type CnRuleKind,
+  type CnWatchRule,
+  type CnWatchRuleDraft,
+} from '@katanaview/market/cn-watch-rules'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useEffect, useState } from 'react'
 import { cnWatchClient, type CnRuleStatus, type CnWatchView } from '../../connections/service/cn-watch-rules'
@@ -31,7 +37,6 @@ import {
   SCOPE_NAMES,
   SEAL_UNITS,
   signedPercent,
-  staleWatchlistRules,
   STATE_NAMES,
   STATE_TONE,
   TIER_NAMES,
@@ -75,16 +80,6 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
   const boards = useBoardOptions(host.store)
   const lists = useSelector(host.store, (state) => state.prefs.watchlists)
   const watchlists = lists.map((list) => ({ id: list.id, name: list.name, items: list.items }))
-
-  // 自选范围的规则：面板开着时，分组的成员变了就同步给服务（服务看不到工作区的自选）。
-  useEffect(() => {
-    if (!view) return
-    const stale = staleWatchlistRules(view.rules, lists)
-    if (stale.length === 0) return
-    void Promise.all(stale.map((rule) => cnWatchClient.update(rule.id, draftFromRule(rule)))).then(() =>
-      setNonce((value) => value + 1),
-    )
-  }, [view, lists])
 
   // 重读：nonce 变一次就马上读一轮（保存、启停之后），之后照 POLL_MS 轮询。
   const [nonce, setNonce] = useState(0)
@@ -210,8 +205,33 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
 
   /** 结论后面那一句：为什么（没）触发，带上对象、数和时刻。 */
   const reasonOf = (rule: CnWatchRule): string => {
-    const { check, last } = statusOf(rule)
+    const { check } = statusOf(rule)
     if (!check) return t`还没判过`
+    const why = stateReason(rule, check)
+    // 结论是别的（触发、冷却……）时，判断不了的那几只也写出来。
+    return check.blind && check.state !== 'blind' ? t`${why}；${blindText(check.blind)}` : why
+  }
+
+  const blindText = (blind: NonNullable<CnRuleCheck['blind']>): string => {
+    const at = blind.since === null ? null : formatTime(blind.since)
+    const who = blind.count > 1 ? t`${blind.name} 等 ${blind.count} 只` : blind.name
+    const why = {
+      no_depth: t`没有盘口，现在判断不了`,
+      suspended: t`停牌，没有盘口，现在判断不了`,
+      not_fetched: t`没有盘口（还没取到），现在判断不了`,
+      stale: at === null ? t`数据停住了，现在判断不了` : t`数据停在 ${at}，现在判断不了`,
+      auction:
+        at === null
+          ? t`14:57 起收盘集合竞价，盘口不更新，现在判断不了`
+          : t`14:57 起收盘集合竞价，盘口不更新，数据停在 ${at}，现在判断不了`,
+      no_first: t`没看到首封，算不出首封比例，现在判断不了`,
+    }[blind.reason]
+    const rest = blind.judged > 0 ? t`（另 ${blind.judged} 只判过）` : ''
+    return t`${who}：${why}${rest}`
+  }
+
+  const stateReason = (rule: CnWatchRule, check: CnRuleCheck): string => {
+    const { last } = statusOf(rule)
     switch (check.state) {
       case 'fired':
         return last ? t`${formatTime(last.at)} ${last.name}` : t`${formatTime(check.at)} 触发`
@@ -226,7 +246,11 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
         return t`${thin.name} 有效 ${count} 只${share}，要 ≥ 5 只、≥ 80%${more}`
       }
       case 'waiting':
-        return t`刚开始判，先记一轮基线`
+        return check.window === undefined
+          ? t`刚开始判，先记一轮基线`
+          : t`还没攒够 ${check.window} 分钟的数据，现在判断不了`
+      case 'blind':
+        return check.blind ? blindText(check.blind) : t`现在判断不了`
       case 'holding': {
         const name = check.nearest?.name ?? ''
         return rule.kind === 'sector' && rule.direction === 'down'
@@ -240,13 +264,17 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
             rule.kind === 'seal'
               ? `${rule.metric === 'ratio' ? number.toFixed(0) : grouped(number)}${i18n(SEAL_UNITS[rule.metric])}`
               : signedPercent(number)
-          return t`最接近：${name} ${fmt(value)}，线 ${fmt(threshold)}`
+          const from = check.nearest.since === undefined ? null : formatTime(check.nearest.since)
+          const unseen = from === null ? '' : t`（没看到首封，按 ${from} 起算）`
+          return t`最接近：${name} ${fmt(value)}，线 ${fmt(threshold)}${unseen}`
         }
         return rule.kind === 'stock' ? t`这一轮没有符合的异动` : t`这一轮没有符合的对象`
       case 'closed':
         return t`连续竞价才判（09:30–11:30、13:00–15:00）`
       case 'nodata': {
-        const what: Record<NonNullable<typeof check.missing>, string> = {
+        if (check.missing === 'watchlist') return t`自选分组是空的，现在判断不了`
+        if (check.since !== undefined) return t`取不到封板盘口，数据停在 ${formatTime(check.since)}，现在判断不了`
+        const what: Record<Exclude<NonNullable<typeof check.missing>, 'watchlist'>, string> = {
           changes: t`盘口异动`,
           boards: t`板块行情`,
           members: t`板块成分`,
@@ -435,7 +463,24 @@ export function CnWatchRulesBody({ ctx: _ctx }: { ctx: PanelContext }) {
           {t`本机服务暂时连不上，下面是上次读到的`}
         </p>
       )}
-      {view.rules.length === 0 ? (
+      {view.problem?.kind === 'unreadable' && (
+        <p className="kc-cnw-note is-warn" role="alert">
+          {t`规则文件 cn-watch-rules.json 读不出来，现在一条规则都不判，也不会改写这个文件。修好或挪走它以后自动恢复。`}
+        </p>
+      )}
+      {view.problem?.kind === 'bad_rules' && (
+        <p className="kc-cnw-note is-warn" role="alert">
+          {t`规则文件里有 ${view.problem.names.length} 条读不懂，没有在判：${view.problem.names.join('、')}。它们原样留在 cn-watch-rules.json 里，改好后重启本机服务。`}
+        </p>
+      )}
+      {view.gap && (
+        <p className="kc-cnw-note is-warn" role="status">
+          {view.gap.from === null
+            ? t`本机服务 ${formatTime(view.gap.to)} 才开始判，今天在这之前的异动没有补报。`
+            : t`本机服务 ${formatTime(view.gap.from)} 到 ${formatTime(view.gap.to)} 停着，这段时间的异动没有补报。`}
+        </p>
+      )}
+      {view.problem?.kind === 'unreadable' ? null : view.rules.length === 0 ? (
         <EmptyState tag={t`NO RULES`} title={t`还没有规则`}>
           {t`建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单。`}
         </EmptyState>

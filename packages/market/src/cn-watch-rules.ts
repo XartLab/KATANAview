@@ -33,7 +33,9 @@
 // 3. 单位用我们的：涨跌幅是百分数（3.5 是 3.5%，TSP 是小数）；封单量是手（cn.seals 给的是股，除以 100），封单额阈值是万元（数据是元）。
 // 4. 板块「全部」：不选具体板块时盯全部概念与行业板块，值用上游的板块指数涨跌幅（cn.boards），有效成分 = 上涨 + 下跌家数（上游没给成分总数，
 //    覆盖率不判，事件里写「—」）。选了具体板块才按成分等权平均并判覆盖率，同 TSP。
-// 5. 每轮给每条规则一个结论（RuleCheck）：触发、冷却中、覆盖不足、等基线、条件未到、不在盘中、取不到数据，规则列表上写最近一次的结论。
+// 5. 每轮给每条规则一个结论（RuleCheck）：触发、冷却中、覆盖不足、等基线、条件未到、判断不了、不在盘中、取不到数据，规则列表上写最近一次的结论。
+//    没法判断时必须说为什么，不写「条件未到」（没有盘口、数据停住、没看到首封、基线不够长……）。
+// 6. 封单：封在板价上但排队量是 0 按 0 算、照报（炸板信号）；TSP 是封单 > 0 才报。
 
 import { z } from 'zod'
 import { cnContinuousLive, sessionDateOf, CN_WATCH_CODES, type CnWatchEvent, type CnWatchKind } from './cn-watch'
@@ -102,6 +104,10 @@ export const CN_WATCH_LIMITS = {
   minCoverage: 0.8,
   historyMs: 31 * 60_000,
   toleranceMs: 90_000,
+  /** 盘口时刻比现在早这么多就算停住了（服务 10 秒取一轮，这是六轮）；起步值。 */
+  depthStaleMs: 60_000,
+  /** 本机记到首封的时刻比股票池给的首封晚这么多以内，才算看到了首封；起步值。 */
+  firstSealSlackMs: 60_000,
   nameMax: 40,
 } as const
 
@@ -292,7 +298,7 @@ const symbols = z.array(z.string().regex(/^\d{6}\.(XSHG|XSHE|BJSE)$/)).max(CN_WA
 const boardRef = z.object({ kind: z.enum(['concept', 'industry']), code: nonEmpty(60), name: nonEmpty(60) }).strict()
 const scopeSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('all') }).strict(),
-  z.object({ type: z.literal('watchlist'), id: nonEmpty(80), name: nonEmpty(80), symbols: symbols.min(1) }).strict(),
+  z.object({ type: z.literal('watchlist'), id: nonEmpty(80), name: nonEmpty(80), symbols }).strict(),
   z.object({ type: z.literal('sector'), boards: z.array(boardRef).min(1).max(CN_WATCH_LIMITS.targets) }).strict(),
   z.object({ type: z.literal('symbols'), symbols: symbols.min(1) }).strict(),
 ])
@@ -531,8 +537,11 @@ export function windowChange(
   return null
 }
 
-/** 封单的首封额：cn.seals 的事件里最早一次 seal 的封单额；事件只带最近 30 件，首封被挤掉时取走势里第一个不为 0 的分钟。都没有是 null。 */
-export function firstSealAmount(row: DatasetRow): number | null {
+/** 本机记到的第一笔封单：额、时刻，以及它是不是真正的首封（跟股票池给的首封时刻对得上）。 */
+export type CnFirstSeal = { amount: number; at: number; seen: boolean }
+
+/** 封单的首笔：cn.seals 的事件里最早一次 seal；事件只带最近 30 件，首封被挤掉时取走势里第一个不为 0 的分钟。都没有是 null。 */
+export function firstSealOf(row: DatasetRow): CnFirstSeal | null {
   const parse = (cell: DatasetCell | undefined): unknown[] => {
     if (typeof cell !== 'string' || cell === '') return []
     try {
@@ -542,16 +551,26 @@ export function firstSealAmount(row: DatasetRow): number | null {
       return []
     }
   }
+  const upstream = num(row.firstSealedAt)
+  // 服务晚启动或中途重启时，记到的第一笔不是首封：上游没给首封时刻也当没看到。
+  const found = (amount: number, at: number): CnFirstSeal => ({
+    amount,
+    at,
+    seen: upstream !== null && at - upstream <= CN_WATCH_LIMITS.firstSealSlackMs,
+  })
   const events = parse(row.events).filter(
     (item): item is [number, string, number | null, number | null] =>
       Array.isArray(item) && typeof item[0] === 'number' && typeof item[1] === 'string',
   )
   const seal = events.filter((item) => item[1] === 'seal').sort((a, b) => a[0] - b[0])[0]
-  if (seal && typeof seal[2] === 'number' && seal[2] > 0) return seal[2]
+  if (seal && typeof seal[2] === 'number' && seal[2] > 0) return found(seal[2], seal[0])
   for (const point of parse(row.trail))
-    if (Array.isArray(point) && typeof point[1] === 'number' && point[1] > 0) return point[1] as number
+    if (Array.isArray(point) && typeof point[1] === 'number' && point[1] > 0)
+      return found(point[1] as number, point[0] as number)
   return null
 }
+
+export const firstSealAmount = (row: DatasetRow): number | null => firstSealOf(row)?.amount ?? null
 
 /** 一次触发的依据：阈值、实际值，板块另带覆盖率与只数（事件正文按它写）。 */
 export type CnHitBasis =
@@ -574,6 +593,9 @@ export type CnHitBasis =
       amount: number
       qty: number
       first: number | null
+      /** 首笔的时刻与它是不是真正的首封；没有首笔是 null / false。 */
+      firstAt: number | null
+      firstSeen: boolean
     }
 
 /** 一次触发：一条规则对一个对象。 */
@@ -603,6 +625,7 @@ export type CnCheckState =
   | 'waiting'
   | 'holding'
   | 'quiet'
+  | 'blind'
   | 'closed'
   | 'nodata'
   | 'nosource'
@@ -619,10 +642,19 @@ export type CnRuleCheck = {
   /** 覆盖不足的对象（coverage 时有；几个对象只写第一个与总数）。 */
   thin?: { name: string; validCount: number; total: number | null; coverage: number | null; count: number }
   /** 离线最近的那个对象：值与阈值（quiet、waiting 时有，板块与封单规则）。 */
-  nearest?: { name: string; value: number; threshold: number }
-  /** 取不到的是哪张表（nodata 时有）。 */
-  missing?: 'changes' | 'boards' | 'members' | 'indices' | 'seals'
+  nearest?: { name: string; value: number; threshold: number; since?: number }
+  /** 取不到的是哪张表（nodata 时有）；watchlist 是规则跟的自选分组现在是空的。 */
+  missing?: 'changes' | 'boards' | 'members' | 'indices' | 'seals' | 'watchlist'
+  /** 取不到时，上一次拿到的数停在什么时刻（封单规则）。 */
+  since?: number
+  /** 判断不了的对象（几个只写第一个与总数）与同一轮判过的只数；结论是别的状态时也带着。 */
+  blind?: { name: string; reason: CnBlindReason; count: number; judged: number; since: number | null }
+  /** 动量规则的基线还不够长（waiting 时有）：窗口的分钟数。 */
+  window?: number
 }
+
+/** 一只票为什么判断不了：没有盘口能力、停牌、还没取到、数据停住、收盘集合竞价盘口不更新、没看到任何一笔封单（比例算不出）。 */
+export type CnBlindReason = 'no_depth' | 'suspended' | 'not_fetched' | 'stale' | 'auction' | 'no_first'
 
 /** 结论的先后：一条规则几个对象各有结论时，写最值得说的那个。 */
 const STATE_RANK: Readonly<Record<CnCheckState, number>> = {
@@ -630,12 +662,13 @@ const STATE_RANK: Readonly<Record<CnCheckState, number>> = {
   cooldown: 1,
   coverage: 2,
   nodata: 3,
-  waiting: 4,
-  holding: 5,
-  quiet: 6,
-  closed: 7,
-  nosource: 8,
-  disabled: 9,
+  blind: 4,
+  waiting: 5,
+  holding: 6,
+  quiet: 7,
+  closed: 8,
+  nosource: 9,
+  disabled: 10,
 }
 
 export type CnRulesResult = { hits: CnRuleHit[]; checks: Record<string, CnRuleCheck> }
@@ -645,8 +678,18 @@ export type CnRulesEngine = {
   evaluate(rules: readonly CnWatchRule[], input: CnRulesInput): CnRulesResult
   /** 规则改了（或删了）：清掉它的上升沿状态与冷却（TSP _rule_state_signature 变了就重来）。 */
   forget(ruleId: string): void
+  /** 重启也要记得的那部分：当天的冷却与首笔封单（服务存盘，下次 restore）。 */
+  snapshot(): CnEngineState
+  restore(state: CnEngineState): void
 }
 
+export type CnEngineState = {
+  day: string | null
+  lastFire: [string, number][]
+  firsts: [string, CnFirstSeal][]
+}
+
+const emptyWatchlist = (scope: CnScope) => scope.type === 'watchlist' && scope.symbols.length === 0
 const isSt = (name: string) => /ST/.test(name)
 const isBj = (symbol: string) => symbol.endsWith('.BJSE')
 
@@ -721,6 +764,10 @@ export function createCnRulesEngine(): CnRulesEngine {
   const edges = new Map<string, boolean>()
   /** 板块的涨跌幅历史：对象的键 → [(时刻, 涨跌幅)]，留 31 分钟。 */
   const history = new Map<string, [number, number][]>()
+  /** 首笔封单：「代码|哪一侧」→ 当天最早记到的那一笔。 */
+  const firsts = new Map<string, CnFirstSeal>()
+  /** 封板盘口最后一次给出的盘口时刻（整张表取不到时写「数据停在」）。 */
+  let sealsAt: number | null = null
   let day: string | null = null
 
   const cool = (key: string, minutes: number, now: number): { ok: true } | { ok: false; until: number } => {
@@ -741,6 +788,7 @@ export function createCnRulesEngine(): CnRulesEngine {
 
   const evaluateStock = (rule: CnStockRule, input: CnRulesInput, hits: CnRuleHit[]): CnRuleCheck => {
     const check: CnRuleCheck = { at: input.now, state: 'quiet', fired: 0, suppressed: 0 }
+    if (emptyWatchlist(rule.scope)) return { ...check, state: 'nodata', missing: 'watchlist' }
     if (input.stockEvents === null) return { ...check, state: 'nodata', missing: 'changes' }
     let unknownScope = false
     let until: number | undefined
@@ -855,6 +903,10 @@ export function createCnRulesEngine(): CnRulesEngine {
         if (nearest === undefined || signed > (rule.direction === 'up' ? nearest.value : -nearest.value))
           nearest = { name: snapshot.name, value, threshold: rule.direction === 'up' ? rule.percent : -rule.percent }
       }
+      if (value === null && rule.trigger === 'momentum') {
+        states.push({ ...check, state: 'waiting', window: rule.window })
+        continue
+      }
       if (previous === undefined) {
         states.push({ ...check, state: 'waiting' })
         continue
@@ -901,40 +953,91 @@ export function createCnRulesEngine(): CnRulesEngine {
       })
     }
     if (thin) states.push({ ...check, state: 'coverage' })
-    if (missing && snapshots.length === 0) states = [{ ...check, state: 'nodata', missing }]
+    // 有一个对象取不到就不能说整条「条件未到」。
+    if (missing) states.push({ ...check, state: 'nodata', missing })
     return merge(check, states, { thin, nearest })
   }
 
   const evaluateSeal = (rule: CnSealRule, input: CnRulesInput, hits: CnRuleHit[]): CnRuleCheck => {
     const { now } = input
     const check: CnRuleCheck = { at: now, state: 'quiet', fired: 0, suppressed: 0 }
-    if (!cnContinuousLive(now)) return { ...check, state: 'closed' }
-    if (input.seals === null) return { ...check, state: 'nodata', missing: 'seals' }
+    // 北京时间当天的第几分钟：14:57 起收盘集合竞价，15:00 收盘。11:30 后多给一分钟，收午盘前几秒的事当场报。
+    const minute = Math.floor(((now + 8 * 3_600_000) % 86_400_000) / 60_000)
+    if (!cnContinuousLive(now, 60_000) || minute >= 15 * 60) return { ...check, state: 'closed' }
+    const auction = minute >= 14 * 60 + 57
+    if (emptyWatchlist(rule.scope)) return { ...check, state: 'nodata', missing: 'watchlist' }
+    if (input.seals === null)
+      return { ...check, state: 'nodata', missing: 'seals', ...(sealsAt === null ? {} : { since: sealsAt }) }
     const states: CnRuleCheck[] = []
     let nearest: CnRuleCheck['nearest']
+    let blind: CnRuleCheck['blind']
+    let judged = 0
     let unknownScope = false
+    const cannot = (name: string, reason: CnBlindReason, since: number | null) => {
+      blind = blind ? { ...blind, count: blind.count + 1 } : { name, reason, count: 1, judged: 0, since }
+    }
     for (const row of input.seals) {
       const symbol = text(row.symbol)
       const name = text(row.name) || symbol
       if (text(row.side) !== rule.side || symbol === '') continue
-      // 只看还封在板上的（real 真封、fake 假封）：pending 没有盘口判不了，none 已经开板（那是「炸板 / 翘板」事件，不是预警）。
+      // none 已经开板（那是「炸板 / 翘板」事件，不是预警）；real 真封、fake 假封还在板价上；pending 是判不了。
       const status = text(row.status)
-      if (status !== 'real' && status !== 'fake') continue
+      if (status === 'none') continue
       if (rule.excludeSt && isSt(name)) continue
       if (rule.excludeBj && isBj(symbol)) continue
       const scoped = inScope(rule.scope, symbol, input.members)
       if (scoped === null) unknownScope = true
       if (!scoped) continue
+      const depthAt = num(row.depthAt)
+      const stale = depthAt !== null && now - depthAt > CN_WATCH_LIMITS.depthStaleMs
+      if (auction) {
+        cannot(name, 'auction', depthAt)
+        continue
+      }
+      if (status !== 'real' && status !== 'fake') {
+        const reason = text(row.reason)
+        cannot(
+          name,
+          reason === 'no_depth' || reason === 'suspended' ? reason : stale ? 'stale' : 'not_fetched',
+          depthAt,
+        )
+        continue
+      }
+      if (stale) {
+        cannot(name, 'stale', depthAt)
+        continue
+      }
       const amount = num(row.amount)
       const qtyShares = num(row.qty)
-      // 封单 > 0 才判（TSP：排除没有盘口数据的）。
-      if (amount === null || qtyShares === null || qtyShares <= 0 || amount <= 0) continue
+      if (amount === null || qtyShares === null) {
+        cannot(name, 'no_depth', depthAt)
+        continue
+      }
       const qty = qtyShares / 100
-      const first = firstSealAmount(row)
-      const value =
-        rule.metric === 'amount' ? amount / 10_000 : rule.metric === 'qty' ? qty : first ? (amount / first) * 100 : null
-      if (value === null) continue
-      if (nearest === undefined || value < nearest.value) nearest = { name, value, threshold: rule.threshold }
+      const first = firsts.get(`${symbol}|${rule.side}`) ?? null
+      // 板价上没有排队的单：按 0 算（炸板信号），不管用哪种口径。
+      const empty = qty <= 0 || amount <= 0
+      const value = empty
+        ? 0
+        : rule.metric === 'amount'
+          ? amount / 10_000
+          : rule.metric === 'qty'
+            ? qty
+            : first
+              ? (amount / first.amount) * 100
+              : null
+      if (value === null) {
+        cannot(name, 'no_first', null)
+        continue
+      }
+      judged += 1
+      if (nearest === undefined || value < nearest.value)
+        nearest = {
+          name,
+          value,
+          threshold: rule.threshold,
+          ...(rule.metric === 'ratio' && first && !first.seen ? { since: first.at } : {}),
+        }
       if (value > rule.threshold) continue
       const event = rule.side === 'up' ? 'seal_up' : 'seal_down'
       const key = `${rule.id}|${symbol}|${event}`
@@ -967,12 +1070,18 @@ export function createCnRulesEngine(): CnRulesEngine {
           value,
           amount,
           qty,
-          first,
+          first: first?.amount ?? null,
+          firstAt: first?.at ?? null,
+          firstSeen: first?.seen ?? false,
         },
       })
     }
     if (unknownScope && states.length === 0) return { ...check, state: 'nodata', missing: 'members' }
-    return merge(check, states, { nearest })
+    if (blind) {
+      blind = { ...blind, judged }
+      states.push({ ...check, state: 'blind' })
+    }
+    return merge(check, states, { nearest, blind })
   }
 
   return {
@@ -983,7 +1092,17 @@ export function createCnRulesEngine(): CnRulesEngine {
         lastFire.clear()
         edges.clear()
         history.clear()
+        firsts.clear()
+        sealsAt = null
         day = today
+      }
+      for (const row of input.seals ?? []) {
+        const depthAt = num(row.depthAt)
+        if (depthAt !== null && (sealsAt === null || depthAt > sealsAt)) sealsAt = depthAt
+        const found = firstSealOf(row)
+        const key = `${text(row.symbol)}|${text(row.side)}`
+        const kept = firsts.get(key)
+        if (found && (!kept || found.at < kept.at)) firsts.set(key, found)
       }
       const hits: CnRuleHit[] = []
       const checks: Record<string, CnRuleCheck> = {}
@@ -1006,6 +1125,12 @@ export function createCnRulesEngine(): CnRulesEngine {
       for (const key of lastFire.keys()) if (key.startsWith(prefix)) lastFire.delete(key)
       for (const key of edges.keys()) if (key.startsWith(prefix)) edges.delete(key)
     },
+    snapshot: () => ({ day, lastFire: [...lastFire], firsts: [...firsts] }),
+    restore(state) {
+      day = state.day
+      for (const [key, time] of state.lastFire) lastFire.set(key, time)
+      for (const [key, first] of state.firsts) firsts.set(key, first)
+    },
   }
 }
 
@@ -1013,7 +1138,7 @@ export function createCnRulesEngine(): CnRulesEngine {
 function merge(
   check: CnRuleCheck,
   states: readonly CnRuleCheck[],
-  extra: { thin?: CnRuleCheck['thin']; nearest?: CnRuleCheck['nearest'] },
+  extra: { thin?: CnRuleCheck['thin']; nearest?: CnRuleCheck['nearest']; blind?: CnRuleCheck['blind'] },
 ): CnRuleCheck {
   let best = check
   let fired = 0
@@ -1031,6 +1156,7 @@ function merge(
     suppressed,
     ...(best.state === 'cooldown' && until !== undefined ? { until } : {}),
     ...(extra.thin ? { thin: extra.thin } : {}),
+    ...(extra.blind ? { blind: extra.blind } : {}),
     ...(extra.nearest &&
     (best.state === 'quiet' || best.state === 'waiting' || best.state === 'holding' || best.state === 'coverage')
       ? { nearest: extra.nearest }

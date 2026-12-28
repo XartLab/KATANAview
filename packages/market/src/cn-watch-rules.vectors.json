@@ -322,27 +322,27 @@
         },
         {
           "at": "2026-10-21T10:00:30",
-          "state": "quiet",
+          "state": "waiting",
           "hits": []
         },
         {
           "at": "2026-10-21T10:01:00",
-          "state": "quiet",
+          "state": "waiting",
           "hits": []
         },
         {
           "at": "2026-10-21T10:01:30",
-          "state": "quiet",
+          "state": "waiting",
           "hits": []
         },
         {
           "at": "2026-10-21T10:02:00",
-          "state": "quiet",
+          "state": "waiting",
           "hits": []
         },
         {
           "at": "2026-10-21T10:02:30",
-          "state": "quiet",
+          "state": "waiting",
           "hits": []
         },
         {
@@ -366,7 +366,7 @@
         },
         {
           "at": "2026-10-21T10:09:00",
-          "state": "quiet",
+          "state": "waiting",
           "hits": []
         }
       ]
@@ -460,7 +460,7 @@
       "expected": [
         {
           "at": "2026-10-21T10:00:00",
-          "state": "quiet",
+          "state": "blind",
           "hits": []
         },
         {

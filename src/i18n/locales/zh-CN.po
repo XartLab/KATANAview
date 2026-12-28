@@ -155,6 +155,10 @@ msgstr "（之前 {0}）"
 msgid "（冲突副本）"
 msgstr "（冲突副本）"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "（剩几成跟今天到此刻最高的封单额比）"
+msgstr "（剩几成跟今天到此刻最高的封单额比）"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"

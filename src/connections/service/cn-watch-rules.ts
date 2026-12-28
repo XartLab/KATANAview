@@ -15,6 +15,10 @@ export type CnWatchView = {
   status: Readonly<Record<string, CnRuleStatus>>
   /** 可选的通知渠道（不含地址）；没有通知路由（测试车道）是 null。 */
   channels: readonly PushChannel[] | null
+  /** 规则文件哪里读不懂。 */
+  problem: { kind: 'unreadable' } | { kind: 'bad_rules'; names: readonly string[] } | null
+  /** 今天本机服务停着没判的一段。 */
+  gap: { from: number | null; to: number } | null
 }
 
 export type CnSaveResult =
@@ -35,6 +39,8 @@ export function parseView(value: unknown): CnWatchView | null {
     rules: value.rules as CnWatchRule[],
     status: value.status as Record<string, CnRuleStatus>,
     channels: Array.isArray(value.channels) ? (value.channels as PushChannel[]) : null,
+    problem: isRecord(value.problem) ? (value.problem as CnWatchView['problem']) : null,
+    gap: isRecord(value.gap) ? (value.gap as CnWatchView['gap']) : null,
   }
 }
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { cnContinuousLive, createCnDetector } from './cn-watch'
+import { cnContinuousLive, createCnDetector, inCnWatchHours } from './cn-watch'
 import type { DatasetRow } from './wire/dataset'
 
 /** 北京时间的一刻。 */
@@ -112,6 +112,10 @@ describe('A 股异动探测（#2236）', () => {
     expect(cnContinuousLive(at('09:25'))).toBe(false)
     expect(cnContinuousLive(at('09:30'))).toBe(true)
     expect(cnContinuousLive(at('11:31'))).toBe(false)
+    // 收午盘前几秒的事当场取、当场推：11:30 后也多留一个宽限。
+    expect(cnContinuousLive(at('11:30'), 60_000)).toBe(true)
+    expect(inCnWatchHours(at('11:30'), 60_000)).toBe(true)
+    expect(inCnWatchHours(at('11:31'), 60_000)).toBe(false)
     expect(cnContinuousLive(at('13:00'))).toBe(true)
     expect(cnContinuousLive(at('15:00'))).toBe(false)
     expect(cnContinuousLive(at('15:00'), 60_000)).toBe(true)

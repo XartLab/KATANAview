@@ -42,7 +42,7 @@ export function sessionDateOf(time: number): string {
 export function inCnWatchHours(time: number, graceMs: number): boolean {
   const { date, clock } = localClock(time, TIME_ZONE)
   if (!isTradingDay(date, CALENDAR)) return false
-  if (clock >= CHANGES_FROM && clock < '11:30') return true
+  if (clock >= CHANGES_FROM && time < Date.parse(`${date}T11:30:00+08:00`) + graceMs) return true
   return clock >= '13:00' && time < Date.parse(`${date}T15:00:00+08:00`) + graceMs
 }
 
@@ -58,7 +58,7 @@ const changesLive = (time: number): boolean => {
 export function cnContinuousLive(time: number, graceMs = 0): boolean {
   const { date, clock } = localClock(time, TIME_ZONE)
   if (!isTradingDay(date, CALENDAR)) return false
-  if (clock >= BOARDS_FROM && clock < '11:30') return true
+  if (clock >= BOARDS_FROM && time < Date.parse(`${date}T11:30:00+08:00`) + graceMs) return true
   return clock >= '13:00' && time < Date.parse(`${date}T15:00:00+08:00`) + graceMs
 }
 

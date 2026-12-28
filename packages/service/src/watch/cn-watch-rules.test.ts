@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { draftOf, type CnWatchRuleDraft } from '@katanaview/market/cn-watch-rules'
@@ -50,6 +50,7 @@ function fakeChannels(destinations: Partial<DestinationView>[]): ReportChannels 
   return {
     sent,
     list: () => list,
+    silenced: () => undefined,
     push: async (message) => {
       sent.push(message)
       return message.targets.map((id) => ({ destination: id, name: id, status: 'sent' as const, at: 0 }))
@@ -120,13 +121,38 @@ describe('存档', () => {
     expect(store.rules().some((rule) => rule.id === added.rule.id)).toBe(true)
   })
 
-  it('文件坏了：记日志，退回内置五条（不保留兼容层）', () => {
+  it('整份读不出（形状不认识、不是 JSON、读失败）：一条都不判、不写盘，修好后自己恢复', () => {
+    for (const bad of [JSON.stringify({ version: 0, rules: [] }), '{"version":1,"rules":[', '']) {
+      const path = file()
+      writeFileSync(path, bad)
+      const store = createCnWatchStore({ file: path, now: () => 1, log: () => {} })
+      expect(store.rules()).toEqual([])
+      expect(store.problem()).toEqual({ kind: 'unreadable' })
+      expect(store.add({ ...draftOf('stock'), name: 'x' })).toEqual({ ok: false, problem: { reason: 'write_failed' } })
+      expect(readFileSync(path, 'utf8')).toBe(bad)
+      rmSync(path)
+      expect(store.rules()).toHaveLength(5)
+      expect(store.problem()).toBeNull()
+    }
     const path = file()
-    writeFileSync(path, JSON.stringify({ version: 0, rules: [{ id: 'x' }] }))
-    const logged: string[] = []
-    const store = createCnWatchStore({ file: path, now: () => 1, log: (message) => logged.push(message) })
-    expect(store.rules()).toHaveLength(5)
-    expect(logged.join()).toContain('unknown shape')
+    mkdirSync(path)
+    const store = createCnWatchStore({ file: path, now: () => 1, log: () => {} })
+    expect(store.rules()).toEqual([])
+    expect(store.problem()).toEqual({ kind: 'unreadable' })
+  })
+
+  it('其中一条坏了：好的照用，坏的原样留在文件里并报名字', () => {
+    const path = file()
+    const good = createCnWatchStore({ file: path, now: () => 1 }).rules()
+    const broken = { id: 'mine', name: '我的规则', kind: 'stock', threshold: 'oops' }
+    writeFileSync(path, JSON.stringify({ version: 1, rules: [good[0], broken, good[1]] }))
+    const store = createCnWatchStore({ file: path, now: () => 2, log: () => {} })
+    expect(store.rules().map((rule) => rule.id)).toEqual([good[0]!.id, good[1]!.id])
+    expect(store.problem()).toEqual({ kind: 'bad_rules', names: ['我的规则'] })
+    expect(store.add({ ...draftOf('stock'), name: '新的' }).ok).toBe(true)
+    const rules = JSON.parse(readFileSync(path, 'utf8')).rules
+    expect(rules).toHaveLength(4)
+    expect(rules[1]).toEqual(broken)
   })
 
   it('不合格的草稿拒，写明字段；内置规则不能换种类', () => {
@@ -204,6 +230,47 @@ describe('判定与收件箱', () => {
     const { status, rules } = r.watch.view()
     expect(status[rules[0]!.id]?.check?.state).toBe('disabled')
     expect(status[rules[1]!.id]?.check?.state).toBe('closed')
+  })
+})
+
+describe('重启与推送记录', () => {
+  it('停机那一段写明；当天的冷却接着用', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kc-cn-watch-'))
+    dirs.push(dir)
+    const boot = async (time: string) => {
+      const clock = createManualClock(at(time))
+      const store = createCnWatchStore({ file: join(dir, 'cn-watch-rules.json'), now: clock.now })
+      const watch = createCnWatchService({
+        scope: createScope([simAdapter()], clock),
+        inbox: createInboxStore(),
+        store,
+      })
+      open.push(watch)
+      await watch.settled()
+      return watch
+    }
+    const first = await boot('10:00')
+    expect(first.view().gap).toEqual({ from: null, to: at('10:00') })
+    first.close()
+    const again = await boot('10:20')
+    expect(again.view().gap).toEqual({ from: at('10:00'), to: at('10:20') })
+  })
+
+  it('停了、删了、静默中的渠道：记录里不写推到了它', async () => {
+    const channels = fakeChannels([{ enabled: false }, {}])
+    const r = await rig('10:00', channels)
+    const [limitUp, broken] = r.store.rules()
+    const { id: _a, builtin: _b, createdAt: _c, updatedAt: _d, ...upDraft } = limitUp!
+    const { id: _e, builtin: _f, createdAt: _g, updatedAt: _h, ...brokenDraft } = broken!
+    r.store.update(limitUp!.id, { ...upDraft, tier: 'action', channels: ['d0', 'gone'] })
+    r.store.update(broken!.id, { ...brokenDraft, tier: 'action', channels: ['d1'] })
+    channels.silenced = (event) => (event.code === 'cn.limit_broken' ? { note: '开会' } : undefined)
+    await r.advance('10:16')
+    await r.advance('10:31')
+    expect(channels.sent).toEqual([])
+    const body = (title: string) => entries(r.inbox).find((entry) => entry.title?.startsWith(title))!.body
+    expect(body('涨停')).toContain('没有推送（渠道0 已停用、1 个渠道已删除）')
+    expect(body('炸板')).toContain('静默中（开会），没有推到 渠道1')
   })
 })
 

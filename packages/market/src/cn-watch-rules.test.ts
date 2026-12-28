@@ -14,6 +14,7 @@ import {
   type CnRulesInput,
   type CnSealRule,
   type CnSectorRule,
+  type CnSectorTarget,
   type CnStockRule,
   type CnWatchRule,
 } from './cn-watch-rules'
@@ -331,6 +332,131 @@ describe('A 股异动规则：封单', () => {
     const { hits } = engine.evaluate([rule('x', 1000), rule('y', 800)], input('2026-10-21T10:00:00', { seals }))
     expect(hits.map((hit) => hit.ruleId)).toEqual(['x', 'y'])
     expect(hits[0]!.event).toBe(hits[1]!.event)
+  })
+})
+
+describe('A 股异动规则：判断不了要写明为什么，不写条件未到', () => {
+  const sealRule = (patch: Partial<CnSealRule> = {}): CnSealRule => ({
+    ...base,
+    id: 's',
+    kind: 'seal',
+    side: 'up',
+    metric: 'amount',
+    threshold: 1000,
+    scope: { type: 'all' },
+    excludeSt: false,
+    excludeBj: false,
+    cooldownMinutes: 1440,
+    ...patch,
+  })
+  const row = (patch: DatasetRow = {}): DatasetRow => ({
+    symbol: '600001.XSHG',
+    name: '甲',
+    side: 'up',
+    status: 'real',
+    qty: 10_000_000,
+    amount: 100_000_000,
+    ...patch,
+  })
+  const judge = (time: string, seals: DatasetRow[] | null, rule = sealRule(), engine = createCnRulesEngine()) =>
+    engine.evaluate([rule], input(`2026-10-21T${time}`, { seals }))
+  const trade = (time: string) => at(`2026-10-21T${time}`)
+
+  it('没有盘口（no_depth、not_fetched、停牌）：结论是判断不了，带原因', () => {
+    for (const reason of ['no_depth', 'not_fetched', 'suspended']) {
+      const { checks } = judge('10:00:00', [row({ status: 'pending', reason, qty: null, amount: null })])
+      expect(checks.s).toMatchObject({ state: 'blind', blind: { name: '甲', reason, count: 1, judged: 0 } })
+    }
+    const mixed = judge('10:00:00', [row(), row({ symbol: '600002.XSHG', status: 'pending', reason: 'no_depth' })])
+    expect(mixed.checks.s).toMatchObject({ state: 'blind', blind: { count: 1, judged: 1 } })
+  })
+
+  it('盘口停住超过一分钟、收盘集合竞价：不拿旧数当正常，也不报', () => {
+    const old = row({ depthAt: trade('10:00:00'), amount: 1_000_000 })
+    const stale = judge('10:05:00', [old])
+    expect(stale.hits).toEqual([])
+    expect(stale.checks.s).toMatchObject({ state: 'blind', blind: { reason: 'stale', since: trade('10:00:00') } })
+    const auction = judge('14:58:00', [row({ depthAt: trade('14:56:55'), amount: 1_000_000 })])
+    expect(auction.hits).toEqual([])
+    expect(auction.checks.s).toMatchObject({ state: 'blind', blind: { reason: 'auction' } })
+  })
+
+  it('整张表取不到：写数据停在什么时刻', () => {
+    const engine = createCnRulesEngine()
+    judge('10:00:00', [row({ depthAt: trade('09:59:55') })], sealRule(), engine)
+    expect(judge('10:01:00', null, sealRule(), engine).checks.s).toMatchObject({
+      state: 'nodata',
+      missing: 'seals',
+      since: trade('09:59:55'),
+    })
+  })
+
+  it('排队量为 0：按 0 算、照报', () => {
+    const { hits } = judge('10:00:00', [row({ status: 'fake', qty: 0, amount: 0 })])
+    expect(hits.map((hit) => hit.basis)).toMatchObject([{ value: 0, qty: 0 }])
+  })
+
+  const sealedAt = (time: string, amount: number, extra: DatasetRow = {}) =>
+    row({ events: JSON.stringify([[trade(time), 'seal', amount, null]]), firstSealedAt: trade('09:31:00'), ...extra })
+
+  it('首封比例：没赶上首封写起算时刻；重启后接着用存下的首封量', () => {
+    const ratio = sealRule({ metric: 'ratio', threshold: 50 })
+    const late = judge('10:00:00', [sealedAt('09:59:00', 200_000_000, { amount: 150_000_000 })], ratio)
+    expect(late.checks.s).toMatchObject({ state: 'quiet', nearest: { value: 75, since: trade('09:59:00') } })
+
+    const before = createCnRulesEngine()
+    judge('09:31:10', [sealedAt('09:31:05', 400_000_000, { amount: 400_000_000 })], ratio, before)
+    const after = createCnRulesEngine()
+    after.restore(JSON.parse(JSON.stringify(before.snapshot())))
+    const { hits } = judge('10:00:00', [sealedAt('09:59:00', 200_000_000)], ratio, after)
+    expect(hits.map((hit) => hit.basis)).toMatchObject([{ value: 25, first: 400_000_000, firstSeen: true }])
+
+    const none = judge('10:00:00', [row()], ratio)
+    expect(none.checks.s).toMatchObject({ state: 'blind', blind: { reason: 'no_first' } })
+  })
+
+  it('当天一次：重启后不再报', () => {
+    const before = createCnRulesEngine()
+    expect(judge('10:00:00', [row({ amount: 1_000_000 })], sealRule(), before).hits).toHaveLength(1)
+    const after = createCnRulesEngine()
+    after.restore(before.snapshot())
+    const again = judge('10:30:00', [row({ amount: 1_000_000 })], sealRule(), after)
+    expect(again.hits).toEqual([])
+    expect(again.checks.s?.state).toBe('cooldown')
+  })
+
+  it('动量基线不够长、板块里有一个取不到、自选分组空了：都不写条件未到', () => {
+    const engine = createCnRulesEngine()
+    const sector: CnSectorRule = {
+      ...base,
+      id: 'm',
+      kind: 'sector',
+      targets: [{ kind: 'index', code: '000300.XSHG', name: '沪深300' }],
+      trigger: 'momentum',
+      window: 5,
+      direction: 'up',
+      percent: 1,
+      cooldownMinutes: 60,
+    }
+    const indices = [{ symbol: '000300.XSHG', changePercent: 0.1 }]
+    engine.evaluate([sector], input('2026-10-21T10:00:00', { indices }))
+    expect(engine.evaluate([sector], input('2026-10-21T10:00:30', { indices })).checks.m).toMatchObject({
+      state: 'waiting',
+      window: 5,
+    })
+    const two: CnSectorRule = {
+      ...sector,
+      id: 't',
+      trigger: 'change',
+      targets: [...(sector.targets as CnSectorTarget[]), { kind: 'index', code: '399001.XSHE', name: '深成指' }],
+    }
+    engine.evaluate([two], input('2026-10-21T10:00:00', { indices }))
+    expect(engine.evaluate([two], input('2026-10-21T10:00:30', { indices })).checks.t).toMatchObject({
+      state: 'nodata',
+      missing: 'indices',
+    })
+    const empty = sealRule({ scope: { type: 'watchlist', id: 'w', name: '空', symbols: [] } })
+    expect(judge('10:00:00', [row()], empty).checks.s).toMatchObject({ state: 'nodata', missing: 'watchlist' })
   })
 })
 

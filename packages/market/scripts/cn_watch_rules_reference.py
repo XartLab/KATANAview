@@ -130,7 +130,7 @@ class Engine:
             edge = (rule["id"], key)
             previous = self.edges.get(edge)
             self.edges[edge] = condition
-            if previous is None:
+            if previous is None or (value is None and rule["trigger"] == "momentum"):
                 states.append("waiting")
                 continue
             if previous and condition:
@@ -157,18 +157,26 @@ class Engine:
     def seal(self, rule: dict, poll: dict, now: int) -> dict:
         hits, states = [], []
         for symbol, side, status, qty_shares, amount, first in poll["seals"]:
-            if side != rule["side"] or status not in ("real", "fake"):
+            if side != rule["side"] or status == "none":
                 continue
-            if amount is None or qty_shares is None or qty_shares <= 0 or amount <= 0:
+            # 没法判断的行记 blind（不当「条件未到」）。
+            if status not in ("real", "fake") or amount is None or qty_shares is None:
+                states.append("blind")
                 continue
             qty = qty_shares / 100
-            if rule["metric"] == "amount":
+            # 板价上没有排队的单：按 0 算、照报（跟 TSP 不同，TSP 是封单 > 0 才报）。
+            if qty <= 0 or amount <= 0:
+                value = 0
+            elif rule["metric"] == "amount":
                 value = amount / 10_000
             elif rule["metric"] == "qty":
                 value = qty
             else:
                 value = amount / first * 100 if first else None
-            if value is None or value > rule["threshold"]:
+            if value is None:
+                states.append("blind")
+                continue
+            if value > rule["threshold"]:
                 continue
             event = "seal_up" if rule["side"] == "up" else "seal_down"
             cool_key = (rule["id"], symbol, event)
@@ -181,7 +189,7 @@ class Engine:
         return {"at": poll["at"], "state": pick(states), "hits": hits}
 
 
-RANK = ["fired", "cooldown", "coverage", "nodata", "waiting", "holding", "quiet"]
+RANK = ["fired", "cooldown", "coverage", "nodata", "blind", "waiting", "holding", "quiet"]
 
 
 def pick(states: list) -> str:

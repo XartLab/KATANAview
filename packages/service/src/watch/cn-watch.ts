@@ -45,7 +45,7 @@ import type { DestinationView } from '../alerts/store.ts'
 import type { InboxStore } from '../inbox/store.ts'
 import type { ReportChannels } from '../monitor/service.ts'
 import type { SourceScope } from '../sources.ts'
-import { createCnWatchStore, type CnWatchStore } from './cn-watch-store.ts'
+import { createCnWatchStore, type CnStoreProblem, type CnWatchStore } from './cn-watch-store.ts'
 
 export { CN_WATCH_CHANGE_TYPES }
 
@@ -171,13 +171,21 @@ export function basisText(basis: CnHitBasis): string | null {
       return `${head}；${coverage}；上涨 ${snapshot.up}、下跌 ${snapshot.down}${leader}`
     }
     case 'seal': {
+      const unseen = basis.firstAt !== null && !basis.firstSeen
       const value =
-        basis.metric === 'amount'
-          ? `封单额 ${integer(basis.value)} 万元 ≤ ${integer(basis.threshold)} 万元`
-          : basis.metric === 'qty'
-            ? `封单量 ${integer(basis.value)} 手 ≤ ${integer(basis.threshold)} 手`
-            : `封单额是首封的 ${basis.value.toFixed(0)}% ≤ ${basis.threshold}%`
-      const first = basis.first === null ? '' : `；首封 ${integer(basis.first / 10_000)} 万元`
+        basis.qty <= 0 || basis.amount <= 0
+          ? `${basis.side === 'up' ? '涨停' : '跌停'}价上排队量为 0（${basis.side === 'up' ? '炸板' : '翘板'}信号）`
+          : basis.metric === 'amount'
+            ? `封单额 ${integer(basis.value)} 万元 ≤ ${integer(basis.threshold)} 万元`
+            : basis.metric === 'qty'
+              ? `封单量 ${integer(basis.value)} 手 ≤ ${integer(basis.threshold)} 手`
+              : `封单额是${unseen ? '起算时' : '首封时'}的 ${basis.value.toFixed(0)}% ≤ ${basis.threshold}%`
+      const first =
+        basis.first === null
+          ? ''
+          : unseen
+            ? `；没看到首封，按 ${beijingTime(basis.firstAt!).slice(11, 16)} 起算（封单 ${integer(basis.first / 10_000)} 万元）`
+            : `；首封 ${integer(basis.first / 10_000)} 万元`
       return `${value}；现封单 ${integer(basis.amount / 10_000)} 万元、${integer(basis.qty)} 手${first}`
     }
   }
@@ -197,6 +205,10 @@ export type CnWatchView = {
   status: Record<string, CnRuleStatus>
   /** 可选的通知渠道（不含地址）；没有通知路由（测试车道）是 null。 */
   channels: DestinationView[] | null
+  /** 规则文件哪里读不懂；都读得懂是 null。 */
+  problem: CnStoreProblem | null
+  /** 今天本机服务停着没判的那一段（from 为 null 是今天这次启动之前都没判过）；没有是 null。 */
+  gap: { from: number | null; to: number } | null
 }
 
 export type CnWatchOptions = {
@@ -257,6 +269,23 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
   let state = createState(PARAMS)
   let inflight: Promise<void> | null = null
   let closed = false
+  const saved = store.loadState()
+  if (saved) engine.restore(saved.engine)
+  let gap: CnWatchView['gap'] = null
+  let started = false
+  let lastRoundAt = saved?.lastRoundAt ?? null
+  const save = () => {
+    if (lastRoundAt !== null) store.saveState({ engine: engine.snapshot(), lastRoundAt })
+  }
+
+  /** 这次启动第一次开判时：今天中间有没有该判而没判的一段（停机、晚启动），那段的事不补报。 */
+  const missedSince = (now: number): CnWatchView['gap'] => {
+    const from = saved && dayOf(saved.lastRoundAt) === dayOf(now) ? saved.lastRoundAt : null
+    const start = from ?? Date.parse(`${dayOf(now)}T09:30:00+08:00`)
+    for (let time = start + 2 * interval; time < now; time += 60_000)
+      if (inCnWatchHours(time, 0)) return { from, to: now }
+    return null
+  }
 
   const query = async (source: ServedSource, dataset: string, params: Record<string, unknown>): Promise<DatasetTable> =>
     source.query!(dataset, params, abort.signal)
@@ -293,13 +322,24 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
     const targets = [...wanted]
     if (targets.length === 0) return '需要处理，但还没有开着的通知渠道，只进收件箱'
     const first = group.hits[0]!
+    // 记录里只能写真会推到的：删了的、停了的、静默中的都写明没推。
+    const found = targets.map((id) => all.find((destination) => destination.id === id))
+    const live = found.flatMap((destination) => (destination?.enabled ? [destination] : []))
+    const skipped = [
+      ...found.flatMap((destination) => (destination && !destination.enabled ? [`${destination.name} 已停用`] : [])),
+      ...(found.includes(undefined) ? [`${found.filter((item) => !item).length} 个渠道已删除`] : []),
+    ]
+    if (live.length === 0) return `需要处理，但没有推送（${skipped.join('、')}），只进收件箱`
+    const names = live.map((destination) => destination.name).join('、')
+    const silence = port.silenced({ code: first.code, subject: first.subject, at: first.at })
+    if (silence) return `静默中（${silence.note || '无备注'}），没有推到 ${names}`
     const work = port
       .push({
         code: first.code,
         subject: first.subject,
         at: first.at,
         refs: [],
-        targets,
+        targets: live.map((destination) => destination.id),
         body: (destination) => buildTextBody(destination, text, data) as object,
       })
       .then(
@@ -311,8 +351,8 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
       )
     pushes.add(work)
     void work.finally(() => pushes.delete(work))
-    const names = targets.map((id) => all.find((destination) => destination.id === id)?.name ?? id)
-    return `推到 ${names.join('、')}（${title}；结果在「设置 › 推送渠道 › 最近的推送」）`
+    const rest = skipped.length === 0 ? '' : `；没推：${skipped.join('、')}`
+    return `推到 ${names}（${title}；结果在「设置 › 推送渠道 › 最近的推送」${rest}）`
   }
 
   const publish = (group: Group, now: number) => {
@@ -460,6 +500,12 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
     }
     const result = engine.evaluate(store.rules(), input)
     for (const [id, check] of Object.entries(result.checks)) checks.set(id, check)
+    if (!started) {
+      started = true
+      gap = missedSince(now)
+    }
+    lastRoundAt = now
+    save()
     deliver(result.hits, now)
   }
 
@@ -489,6 +535,7 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
   // 规则改了：那条规则的上升沿与冷却从头来（TSP 规则签名变了就重来），结论清掉，马上再判一轮。
   const unwatchStore = store.subscribe((id) => {
     engine.forget(id)
+    save()
     checks.delete(id)
     lastHit.delete(id)
     todayCount.delete(id)
@@ -515,7 +562,14 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
           today: counted?.day === day ? counted.count : 0,
         }
       }
-      return { at: now, rules, status, channels: options.channels?.()?.list() ?? null }
+      return {
+        at: now,
+        rules,
+        status,
+        channels: options.channels?.()?.list() ?? null,
+        problem: store.problem(),
+        gap: gap && dayOf(gap.to) === day ? gap : null,
+      }
     },
     close() {
       closed = true

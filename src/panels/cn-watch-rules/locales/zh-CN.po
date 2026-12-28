@@ -21,6 +21,15 @@ msgstr "、"
 msgid "（另 {0} 个也不足）"
 msgstr "（另 {0} 个也不足）"
 
+#. placeholder {0}: blind.judged
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "（另 {0} 只判过）"
+msgstr "（另 {0} 只判过）"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "（没看到首封，按 {from} 起算）"
+msgstr "（没看到首封，按 {from} 起算）"
+
 #. placeholder {0}: formatTime(last.at)
 #. placeholder {1}: last.name
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
@@ -51,6 +60,12 @@ msgstr "{0} 有效 {count} 只{share}，要 ≥ 5 只、≥ 80%{more}"
 msgid "{0} 等 {1} 个"
 msgstr "{0} 等 {1} 个"
 
+#. placeholder {0}: blind.name
+#. placeholder {1}: blind.count
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{0} 等 {1} 只"
+msgstr "{0} 等 {1} 只"
+
 #. placeholder {0}: formatTime(check.at)
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "{0} 触发"
@@ -69,9 +84,26 @@ msgstr "{name} 已在线上，回到线下再穿上来才报"
 msgid "{name} 已在线下，回到线上再跌破才报"
 msgstr "{name} 已在线下，回到线上再跌破才报"
 
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{who}：{why}{rest}"
+msgstr "{who}：{why}{rest}"
+
+#. placeholder {0}: blindText(check.blind)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "{why}；{0}"
+msgstr "{why}；{0}"
+
 #: src/panels/cn-watch-rules/cn-watch-model.ts
 msgid "%"
 msgstr "%"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "14:57 起收盘集合竞价，盘口不更新，数据停在 {at}，现在判断不了"
+msgstr "14:57 起收盘集合竞价，盘口不更新，数据停在 {at}，现在判断不了"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "14:57 起收盘集合竞价，盘口不更新，现在判断不了"
+msgstr "14:57 起收盘集合竞价，盘口不更新，现在判断不了"
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "600519, 300750 …"
@@ -159,6 +191,10 @@ msgstr "今日 {0}"
 msgid "保存"
 msgstr "保存"
 
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "停牌，没有盘口，现在判断不了"
+msgstr "停牌，没有盘口，现在判断不了"
+
 #: src/panels/cn-watch-rules/cn-watch-model.ts
 msgid "全市场"
 msgstr "全市场"
@@ -188,8 +224,8 @@ msgstr "最多 {0} 个板块"
 #. placeholder {0}: fmt(value)
 #. placeholder {1}: fmt(threshold)
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "最接近：{name} {0}，线 {1}"
-msgstr "最接近：{name} {0}，线 {1}"
+msgid "最接近：{name} {0}，线 {1}{unseen}"
+msgstr "最接近：{name} {0}，线 {1}{unseen}"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "最近判定"
@@ -225,6 +261,10 @@ msgstr "刚开始判，先记一轮基线"
 msgid "删除规则"
 msgstr "删除规则"
 
+#: src/panels/cn-watch-rules/cn-watch-model.ts
+msgid "判断不了"
+msgstr "判断不了"
+
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "剔除"
 msgstr "剔除"
@@ -241,6 +281,11 @@ msgstr "北交所"
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "取不到{0}，这一轮不判"
 msgstr "取不到{0}，这一轮不判"
+
+#. placeholder {0}: formatTime(check.since)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "取不到封板盘口，数据停在 {0}，现在判断不了"
+msgstr "取不到封板盘口，数据停在 {0}，现在判断不了"
 
 #: src/panels/cn-watch-rules/cn-watch-model.ts
 msgid "取不到数据"
@@ -508,6 +553,14 @@ msgstr "推到哪些渠道"
 msgid "改种类请新建一条"
 msgstr "改种类请新建一条"
 
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "数据停住了，现在判断不了"
+msgstr "数据停住了，现在判断不了"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "数据停在 {at}，现在判断不了"
+msgstr "数据停在 {at}，现在判断不了"
+
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "新建 A 股异动规则"
 msgstr "新建 A 股异动规则"
@@ -528,6 +581,17 @@ msgstr "方向"
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "未判"
 msgstr "未判"
+
+#. placeholder {0}: formatTime(view.gap.from)
+#. placeholder {1}: formatTime(view.gap.to)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "本机服务 {0} 到 {1} 停着，这段时间的异动没有补报。"
+msgstr "本机服务 {0} 到 {1} 停着，这段时间的异动没有补报。"
+
+#. placeholder {0}: formatTime(view.gap.to)
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "本机服务 {0} 才开始判，今天在这之前的异动没有补报。"
+msgstr "本机服务 {0} 才开始判，今天在这之前的异动没有补报。"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "本机服务暂时连不上，下面是上次读到的"
@@ -610,6 +674,14 @@ msgid "没改成，再试一次"
 msgstr "没改成，再试一次"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没有盘口，现在判断不了"
+msgstr "没有盘口，现在判断不了"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没有盘口（还没取到），现在判断不了"
+msgstr "没有盘口（还没取到），现在判断不了"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "没有连上本机服务"
 msgstr "没有连上本机服务"
 
@@ -620,6 +692,10 @@ msgstr "没有连上本机服务，没删掉"
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "没有连上本机服务，没存上"
 msgstr "没有连上本机服务，没存上"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "没看到首封，算不出首封比例，现在判断不了"
+msgstr "没看到首封，算不出首封比例，现在判断不了"
 
 #: src/panels/cn-watch-rules/cn-watch-model.ts
 msgid "没连 A 股"
@@ -655,9 +731,13 @@ msgctxt "A 股异动"
 msgid "炸板"
 msgstr "炸板"
 
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "现在判断不了"
+msgstr "现在判断不了"
+
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
-msgid "现在的封单额是首封时的百分之几"
-msgstr "现在的封单额是首封时的百分之几"
+msgid "现在的封单额是首封时的百分之几（「封得牢吗」跟当天最高封单额比，两处数不一样）"
+msgstr "现在的封单额是首封时的百分之几（「封得牢吗」跟当天最高封单额比，两处数不一样）"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "盘口异动"
@@ -703,6 +783,10 @@ msgstr "自选「{0}」{1} 只"
 msgid "自选分组"
 msgstr "自选分组"
 
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "自选分组是空的，现在判断不了"
+msgstr "自选分组是空的，现在判断不了"
+
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "至少选一个"
 msgstr "至少选一个"
@@ -744,6 +828,16 @@ msgstr "规则 · 最近判定"
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "规则已满 {0} 条，先停用或删掉几条"
 msgstr "规则已满 {0} 条，先停用或删掉几条"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "规则文件 cn-watch-rules.json 读不出来，现在一条规则都不判，也不会改写这个文件。修好或挪走它以后自动恢复。"
+msgstr "规则文件 cn-watch-rules.json 读不出来，现在一条规则都不判，也不会改写这个文件。修好或挪走它以后自动恢复。"
+
+#. placeholder {0}: view.problem.names.length
+#. placeholder {1}: view.problem.names.join('、')
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "规则文件里有 {0} 条读不懂，没有在判：{1}。它们原样留在 cn-watch-rules.json 里，改好后重启本机服务。"
+msgstr "规则文件里有 {0} 条读不懂，没有在判：{1}。它们原样留在 cn-watch-rules.json 里，改好后重启本机服务。"
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "规则种类"
@@ -807,6 +901,11 @@ msgstr "跌幅达到"
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "还没判过"
 msgstr "还没判过"
+
+#. placeholder {0}: check.window
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "还没攒够 {0} 分钟的数据，现在判断不了"
+msgstr "还没攒够 {0} 分钟的数据，现在判断不了"
 
 #: src/panels/cn-watch-rules/ChannelChecks.tsx
 msgid "还没有推送渠道：先到「设置 › 推送渠道」添加一个。"
