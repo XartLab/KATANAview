@@ -149,7 +149,7 @@ const idsOf = async (archive: TradeArchive, from = 0, to = Infinity) =>
   (await archive.trades(BTC, from, to)).map((trade) => Number(trade.id))
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 // 真的读写盘：盘忙的时候一次写要等好几秒。
-const settled = (check: () => unknown) => vi.waitFor(check, { timeout: 90_000 })
+const settled = (check: () => unknown) => vi.waitFor(check, { timeout: 20_000 })
 
 /** 每 2 秒一笔、价位轮着变：并不到一起，成交号与行一一对应。 */
 const every2s = (start: number) => (id: number) => start + id * 2 * SECOND
