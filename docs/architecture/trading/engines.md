@@ -74,6 +74,9 @@
   `{"type":"instance.set_params","id":"…","params":{…}}`。引擎的回执 `{"v":2,"type":"ack","cmd":"instance.pause","id":"…","ok":true|false,"message":"…"}`：
   `cmd` 是指令的 `type`、`id` 原样带回（服务按两者对回执，等 5 秒；整台 `stop` 的回执没有 `id`），失败写 `message`。
 - **解锁（k-atana#3831）：** 快照 `engine.locks` 列出眼下的锁（`why`、`effect` 原样显示）。op `engine.lock.release {lock, id, token, reason?}` 发 `lock.release`（`halt`、`daily_loss` 不带 `id`），回执不带 `id`，服务一次只等一条；交易锁锁着时服务拒。不认识的锁照样列出、照样算锁着，缺字段的当成解不了。
+- **账户回撤停止单（k-atana#4117）：** 快照 `engine.exceptions` 是挡着开仓的例外单，一张一行。运行中心在「要处理」里画这些行；`kind="account_drawdown_stop"` 的行带 `drawdown_pct`、`stop_pct`、`next_stop_pct`（百分数字符串，读不到是 null）；按钮叫「恢复」，确认框写 `releases`；`missing` 非空不给按钮、原样显示。op `engine.exception.resolve {id, token, reason?}` 发 `exception.resolve`，回执不带 `id`，服务一次只等一条，交易锁锁着时服务拒；回执的 `message` 原样显示。旧引擎没有这个字段。
+- **要处理里的例外单：** `engine.exceptions` 每一行都列在运行页「要处理」里，不折叠。`action` 为 `confirm`、`venue` 且 `missing` 是 null 才给按钮，`auto`、`none` 只显示；标题写行里的 `strategy_id`、`account`，两个都是 null 才写 `market`。回撤停止单只在这里恢复，回撤闸下面只有一句指过来的话。
+- **账户回撤闸（k-atana#4097）：** 快照 `engine.drawdown_gate` 带 `enabled`、`since` 的引擎才能从面板改线。op `engine.drawdownGate.set {enabled, warnPct?, stopPct?, confirmed, reason?}` 发 `account.set_drawdown_gate`；放宽没确认时引擎回拒带 `loosens`。交易锁锁着时服务不带 `confirmed` 发给引擎，引擎判为放宽（含关闸、一紧一松）的就以 `trading_locked` 拒掉；收紧和开启照常。回执不带 `id`，服务一次只等一条。面板回执 `ok` 后还要从快照读回才算保存。
 - **引擎先出了新词：** 帧里的新取值只降级那一处，不丢整帧，而且只往保守降：不认识的实例状态写 `unknown`（原词在 `stateRaw`），不许开仓、不给恢复，回撤照样看；不认识的方向写 `unknown`，不当空仓；读不懂的回撤闸当成没有闸；读不懂的干预记录丢那一行。
 - **线协议 op（只给 `ui`，参数 `.strict()`）：** `engine.instance.pause`、`engine.instance.stopEntries`、`engine.instance.resume`、`engine.instance.stop`（`{id, reason?}`），`engine.instance.setParams`（`{id, params}`）。
   `setParams` 转发前服务做两道检查，拿最后一帧：实例要在 `paused`；`params` 要符合该实例那份策略库条目（`catalog_id` + `catalog_version`）的 `params_schema`。
@@ -123,7 +126,7 @@
   - `takeProfitSteps`（`take_profit_steps`）：分批止盈，写成 `盈利比例:卖出比例,…`，大小和顺序由引擎判。
   - `volumeTop`（`volume_top`，k-atana#4164 / #4173）：按成交额挑品种，写成 `N:品种,品种,…`（品种不重复，N 从 1 到候选个数）。只有实例的品种在候选里按前天（UTC）成交额排进前 N 才开新仓；平仓、减仓、止损照常；取不到成交额不开仓。改已有值、撤掉都算放宽。界面默认关，只对 OKX 永续给，实例自己的品种总在候选里。
   - 候选列表来自 op `engine.volumes`（`{}`，只给 `ui`）：服务向桥发 `{"type": "market.volumes"}`，桥回 `{v: 2, type, ok, message?, instruments: [{instrument, quote_volume_24h}]}`（k-atana#4157，按最近 24 小时计价币成交额从大到小），回给界面是 `{ok: true, instruments: [{instrumentId, quoteVolume24h}]}`；不认识这条指令的旧引擎回 `error`，界面得 `{ok: false, kind: 'too_old'}`。
-  - 改限额时传 `null` 是撤掉，不带是不改。快照的 `limits` 里没有某个键，就是引擎不认识它：旧引擎会把 `create` 里不认识的键丢掉，所以界面不给填。
+  - 改限额时传 `null` 是撤掉，不带是不改。快照实例的 `own_limits` 里没有某个键，就是引擎不认识它：旧引擎会把 `create` 里不认识的键丢掉，所以界面不给填。
 - **启动时回撤线要明确选：** 填一个数，或者选「不设」（不带 `drawdownStop`）。快照不带 `engine.locks` 的旧引擎不认识回撤线：启动窗口写明这次没有回撤线；服务收到带回撤线的启动也直接拒（`limits_unsupported`），不发指令。
 - **快照：** `instances[].own_limits` 是实例自己的上限，`limits_pending` 是等确认的放宽，`drawdown`（`stop`、`currency`、`peak_pnl`、`pnl`、`tripped`、`reason`）是回撤线现状；界面上的「当前回撤」是 `peak_pnl - pnl`。`strategies[].limits` 是生效值、`places_stop` 是挂不挂止损。`drawdown` 是 `null` 或没有 `stop` 写「没有回撤线」，不带 `drawdown` 这个键的旧引擎写「引擎版本旧，不支持回撤线」。
 - **到线：** 引擎让本实例只许减仓、撤掉没成交的加仓单，实例状态不变；锁记在盘上，引擎重启照样拦，要在 `engine.locks` 里人工解（`lock.release`）。有仓位缺价、算不出盈亏时同样只许减仓（`tripped` 是 false，`reason` 写原因），价格回来自己解。

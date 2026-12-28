@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
-import { useEffect, useId, useSyncExternalStore } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import {
   attentionItems,
+  bySeverity,
   claimsFor,
   claimView,
   engineCurrent,
@@ -16,6 +17,8 @@ import {
   type ClaimView,
 } from './attention-model'
 import { ClaimConfirm, ClaimFacts, ClaimRefused } from './ClaimConfirm'
+import { ExceptionFacts, isDrawdownStop } from './ExceptionFacts'
+import { useExceptionResolve } from './use-exception-resolve'
 import './attention.css'
 
 /** 引擎的帧眼下能不能当现状看：连着、没过时、协议对得上。 */
@@ -24,21 +27,29 @@ export function useEngineCurrent(store: EngineStore, now: number): boolean {
   return engineCurrent(state, now)
 }
 
+/** 超过这么多件就收起一部分知会的事（网关拒单、本来就不设的止损），收成一行「还有 N 项」：实例列表第一屏尽量看得到 10 行。要紧的事优先于这 10 行。 */
+const FOLD_ABOVE = 3
+
 /** 实例列表顶上的「要处理 · N 件」；没有事不画。快照过期时不拿旧事实当现状，只说不知道。 */
 export function AttentionList({
   snapshot,
   store,
   current,
+  locked = false,
   onSelect,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
   current: boolean
+  /** 全局交易锁锁着：关例外单放开加仓，不让点。 */
+  locked?: boolean
   onSelect: (id: string) => void
 }) {
   const { t } = useLingui()
   const { view } = useSyncExternalStore(store.subscribe, store.get, store.get)
   const prefix = useId()
+  const resolve = useExceptionResolve({ store, current, locked })
+  const [open, setOpen] = useState(false)
   const claims = claimsFor(store)
   const answers = useSyncExternalStore(claims.subscribe, claims.get, claims.get)
   const unclaimed = snapshot.instances.filter((instance) => instance.unclaimed?.length)
@@ -83,18 +94,45 @@ export function AttentionList({
           <ClaimError key={id} id={id} answer={answer} />
         ))}
         {dialogs}
+        {resolve.outcome}
       </>
     )
+  // 挡着开仓的例外单全是严重的：一张一行，全摆出来，在下面的折叠之外。
+  const exceptions = snapshot.engine.exceptions ?? []
   const items = attentionItems(snapshot, view?.records ?? {}, view?.orderRejects ?? [])
   // 被拒之后仓已经不在待认领里（比如场上数量归零）：引擎的原话还要摆着，看过才收。
   const gone = [...answers].filter(
     ([id, answer]) => answer.error !== null && !unclaimed.some((instance) => instance.id === id),
   )
-  const count = items.length + unclaimed.length + gone.length
-  if (count === 0) return <>{dialogs}</>
+  const count = exceptions.length + items.length + unclaimed.length + gone.length
+  if (count === 0)
+    return (
+      <>
+        {dialogs}
+        {resolve.outcome}
+      </>
+    )
+  const { severe, info } = bySeverity(items)
+  // 收起时连同「还有 N 项」那一行尽量是 FOLD_ABOVE 行；要紧的超过了就照样全摆。
+  const room = items.length > FOLD_ABOVE ? Math.max(0, FOLD_ABOVE - 1 - severe.length) : info.length
+  const folded = Math.max(0, info.length - room)
+  const shown = [...severe, ...(open ? info : info.slice(0, room))]
   return (
     <section className="kc-attention" aria-label={t`要处理`}>
       <h4 className="kc-attention-title">{t`要处理 · ${count} 件`}</h4>
+      {exceptions.map((row, index) => (
+        <div
+          key={`${row.id}|${index}`}
+          className="kc-attention-claim"
+          role="group"
+          // 回撤闸下面那一句点过来落在这里。
+          {...(isDrawdownStop(row) ? { 'data-drawdown-stop': true, tabIndex: -1 } : {})}
+        >
+          <ExceptionFacts row={row} />
+          {resolve.button(row)}
+        </div>
+      ))}
+      {resolve.outcome}
       {unclaimed.map((instance) => (
         <UnclaimedGroup
           key={instance.id}
@@ -114,7 +152,7 @@ export function AttentionList({
       ))}
       {dialogs}
       <ul>
-        {items.map(({ key, text, at, instanceId, full }) => (
+        {shown.map(({ key, text, at, instanceId, full }) => (
           <li key={key}>
             <span
               id={`${prefix}${key}`}
@@ -131,6 +169,13 @@ export function AttentionList({
             )}
           </li>
         ))}
+        {folded > 0 && (
+          <li>
+            <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? t`收起` : t`还有 ${folded} 项`}
+            </Button>
+          </li>
+        )}
       </ul>
     </section>
   )

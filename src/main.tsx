@@ -23,6 +23,7 @@ import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playEvent } from './panels/kit/alerts/sound-events'
 import { alertMirror } from './connections/service/alerts-mirror'
 import { followAlertLog } from './workspace/monitors/alert-log'
+import { followLotReminders } from './workspace/monitors/lot-reminders'
 import { notifyDesktop } from './shell/alerts/alert-notify'
 import { followAlerts } from './workspace/follow/follow-alerts'
 import { followAppearance } from './workspace/follow/follow-appearance'
@@ -138,6 +139,14 @@ import.meta.hot?.dispose(stopAlertLog)
 // 图上的指标改了参数、画线挪了，看着它们的提醒跟着用新的（#1991）。
 const stopAlertFollow = followAlerts({ controller, mirror: alertMirror })
 import.meta.hot?.dispose(stopAlertFollow)
+// 持仓提醒（#3067）跟着台账停：批次卖完了，它的提醒停下并写明原因。
+const stopLotReminders = followLotReminders({
+  ledger: controller.ledger,
+  execution: controller.execution,
+  mirror: alertMirror,
+  act: controller.alertAction,
+})
+import.meta.hot?.dispose(stopLotReminders)
 let stopAlertVoice = () => {}
 const releaseAlerts = new AbortController()
 // 语音播报（#3048）也挂在这里：价格告警的新触发跟提示音一起交给它，A 股异动由它自己拉收件箱；几个标签页只念一遍。
@@ -146,7 +155,8 @@ const announceAlerts = () => {
   const stopFired = alertMirror.onFired((fired) => {
     playEvent('priceAlert')
     notifyDesktop(controller, fired)
-    voice.fired(fired)
+    // 持仓提醒记下的事（除权除息、行情停了）不是价格碰到了，不按「现价」念。
+    voice.fired(fired.filter((item) => !item.notice))
   })
   return () => {
     stopFired()
