@@ -55,12 +55,14 @@ describe('体检的客户端', () => {
     expect(health.groups[0].issues[0]).not.toHaveProperty('extra')
     expect(parseDataHealth({ warehouse: 'none', at: 5 })).toEqual({ warehouse: 'none', at: 5 })
     expect(parseDataHealth({ warehouse: 'ready', at: 5 })).toBeNull()
-    // 只读的原因：磁盘不支持硬链接
-    expect(parseDataHealth({ ...body, warehouse: 'read-only', noHardLinks: true })).toMatchObject({ noHardLinks: true })
-    expect(parseDataHealth({ ...body, warehouse: 'read-only' })).not.toHaveProperty('noHardLinks')
-    expect(parseDataStatus({ warehouse: 'read-only', noHardLinks: true, at: 5, datasets: [] })).toEqual({
+    // 只读的原因：写入锁建不了；不认识的当没有
+    const readOnly = { ...body, warehouse: 'read-only' }
+    for (const lockProblem of ['no_hard_links', 'lock_failed'])
+      expect(parseDataHealth({ ...readOnly, lockProblem })).toMatchObject({ lockProblem })
+    expect(parseDataHealth({ ...readOnly, lockProblem: 'other' })).not.toHaveProperty('lockProblem')
+    expect(parseDataStatus({ warehouse: 'read-only', lockProblem: 'no_hard_links', at: 5, datasets: [] })).toEqual({
       warehouse: 'read-only',
-      noHardLinks: true,
+      lockProblem: 'no_hard_links',
       at: 5,
       datasets: [],
     })

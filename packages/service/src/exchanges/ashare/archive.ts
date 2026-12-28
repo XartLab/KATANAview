@@ -10,6 +10,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
+import { ALWAYS_WRITABLE, type WriteLock } from '../../warehouse/write-lock.ts'
 import { replaceFile } from './replace-file.ts'
 
 const BEIJING = 8 * 3_600_000
@@ -51,12 +52,12 @@ const isTable = (value: unknown): value is DatasetTable => {
 
 export function createArchive(options: {
   dataDir?: string
-  /** 这个进程能不能写数据目录；不给就是能。 */
-  writer?: Promise<boolean>
+  /** 数据目录的写权限（history.writeLock），每次写的时候现问；不给就是能写。 */
+  writer?: WriteLock
   now?: () => number
   log?: (message: string, error?: unknown) => void
 }): Archive {
-  const { log } = options
+  const { log, writer = ALWAYS_WRITABLE } = options
   const now = options.now ?? Date.now
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'archive') : null
   const memory = new Map<string, DatasetTable>()
@@ -85,15 +86,18 @@ export function createArchive(options: {
       return null
     },
     async write(date, key, table) {
-      if (!folder || (await options.writer) === false) {
-        memory.set(`${date}/${key}`, table)
-        return
-      }
+      if (!folder) return void memory.set(`${date}/${key}`, table)
       const file = fileOf(date, key)
       const before = writing.get(file)
       const turn = (async () => {
         await before?.catch(() => {})
-        await replaceFile(file, JSON.stringify(table))
+        const stored = await writer.write(async () => {
+          await replaceFile(file, JSON.stringify(table))
+          return true
+        })
+        // 没拿着锁：留在自己内存里。写了盘就去掉没锁时留的那份，不让它挡着盘上的。
+        if (stored) memory.delete(`${date}/${key}`)
+        else memory.set(`${date}/${key}`, table)
       })()
       writing.set(file, turn)
       try {

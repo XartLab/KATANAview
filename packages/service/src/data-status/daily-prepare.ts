@@ -101,7 +101,7 @@ async function look(
     }
   if (warehouse.readOnly)
     return {
-      status: { ...base, state: 'unsupported', days, reason: warehouse.noHardLinks ? 'no_hard_links' : 'read_only' },
+      status: { ...base, state: 'unsupported', days, reason: warehouse.lockProblem ?? 'read_only' },
       remaining,
       skipped: empty,
     }

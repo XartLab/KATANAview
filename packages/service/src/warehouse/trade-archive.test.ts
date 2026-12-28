@@ -585,22 +585,25 @@ describe('逐笔存档：存不进盘', () => {
   })
 })
 
-describe('逐笔存档：磁盘不支持硬链接', () => {
-  it('不录，现状里带原因，改设置报这个原因，不说成别的服务在录', async () => {
+describe('逐笔存档：写入锁建不了', () => {
+  it.each([
+    ['no_hard_links', '不支持硬链接'],
+    ['lock_failed', '写入锁建不了'],
+  ] as const)('%s：不录，现状里带原因，改设置报这个原因，不说成别的服务在录', async (lockProblem, reason) => {
     const dir = await tempDir()
     const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON) })
     const warehouse = await openWarehouse({ dir: join(dir, 'warehouse'), now: () => NOON })
     const archive = createTradeArchive({
-      store: { ...warehouse.trades, readOnly: true, noHardLinks: true },
+      store: { ...warehouse.trades, readOnly: true, lockProblem },
       settings: await openTradeSettings(join(dir, 'trade-archive.json')),
       now: () => NOON,
       sleep: () => new Promise((resolve) => setTimeout(resolve, 5)),
     })
     cleanups.push(async () => (await archive.close(), await warehouse.close()))
     archive.attach(exchange.port)
-    expect(await archive.status()).toMatchObject({ available: true, readOnly: true, noHardLinks: true })
+    expect(await archive.status()).toMatchObject({ available: true, readOnly: true, lockProblem })
     expect(exchange.subscribed()).toBe(false)
-    await expect(archive.set({ days: 2 })).rejects.toThrow('不支持硬链接')
+    await expect(archive.set({ days: 2 })).rejects.toThrow(reason)
   })
 })
 

@@ -173,10 +173,11 @@ describe('重新取', () => {
     expect(row).toMatchObject({ gapCount: 1, light: 'danger', lastFetch: { result: 'failed', reason: '上游 503' } })
   })
 
-  it('只读分两种：别的进程占着写入锁、磁盘不支持硬链接', () => {
-    expect(warehouseState({ readOnly: false, noHardLinks: false })).toEqual({ warehouse: 'ready' })
-    expect(warehouseState({ readOnly: true, noHardLinks: false })).toEqual({ warehouse: 'read-only' })
-    expect(warehouseState({ readOnly: true, noHardLinks: true })).toEqual({ warehouse: 'read-only', noHardLinks: true })
+  it('只读带原因：写入锁建不了的写明是哪一种，别的进程占着的不带', () => {
+    expect(warehouseState({ readOnly: false, lockProblem: undefined })).toEqual({ warehouse: 'ready' })
+    expect(warehouseState({ readOnly: true, lockProblem: undefined })).toEqual({ warehouse: 'read-only' })
+    for (const lockProblem of ['no_hard_links', 'lock_failed'] as const)
+      expect(warehouseState({ readOnly: true, lockProblem })).toEqual({ warehouse: 'read-only', lockProblem })
   })
 
   it('没有来源、没有这个序列、只读仓库各有各的答复', async () => {

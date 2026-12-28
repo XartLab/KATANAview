@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { LockProblem } from '@katanaview/market/wire/trade-archive'
 import { sharedEndpoint } from '../agent/builtin-chat'
 import type { ServiceEndpoint } from '../service/local-service'
 
@@ -53,8 +54,8 @@ export type DatasetStatus = {
 /** none：服务没有本地仓库（没给数据目录，或打不开）；read-only：别的进程持有写入锁，只能看不能重取。 */
 export type WarehouseState = 'ready' | 'read-only' | 'none'
 
-/** noHardLinks：只读是因为数据目录所在的磁盘不支持硬链接，不是别的进程占着写入锁。 */
-export type DataStatus = { warehouse: WarehouseState; noHardLinks?: boolean; at: number; datasets: DatasetStatus[] }
+/** lockProblem：只读是因为写入锁建不了；没有就是别的进程占着。 */
+export type DataStatus = { warehouse: WarehouseState; lockProblem?: LockProblem; at: number; datasets: DatasetStatus[] }
 
 export type RefetchResult = {
   filled: { segments: number; rows: number }
@@ -161,12 +162,20 @@ export function parseDataset(value: unknown): DatasetStatus | null {
   }
 }
 
+/** 服务回的 lockProblem；没有、或不认识的不带。 */
+export const parseLockProblem = ({ lockProblem }: Record<string, unknown>): { lockProblem?: LockProblem } =>
+  lockProblem === 'no_hard_links' || lockProblem === 'lock_failed' ? { lockProblem } : {}
+
 export function parseDataStatus(value: unknown): DataStatus | null {
   if (!isRecord(value) || typeof value.at !== 'number' || !Array.isArray(value.datasets)) return null
   const warehouse = value.warehouse
   if (warehouse !== 'ready' && warehouse !== 'read-only' && warehouse !== 'none') return null
-  const reason = value.noHardLinks === true ? { noHardLinks: true } : {}
-  return { warehouse, ...reason, at: value.at, datasets: value.datasets.flatMap((item) => parseDataset(item) ?? []) }
+  return {
+    warehouse,
+    ...parseLockProblem(value),
+    at: value.at,
+    datasets: value.datasets.flatMap((item) => parseDataset(item) ?? []),
+  }
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>

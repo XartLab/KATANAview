@@ -37,7 +37,7 @@ import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SourceAdapter } from '../../sources.ts'
-import type { WriteLock } from '../../warehouse/service-cache.ts'
+import { ALWAYS_WRITABLE, type WriteLock } from '../../warehouse/write-lock.ts'
 import { settledAt } from './archive.ts'
 import { beijingDate } from './periods.ts'
 import { replaceFile } from './replace-file.ts'
@@ -137,7 +137,8 @@ export function createIntradayStore(options: {
   const now = options.now ?? Date.now
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'intraday-series') : null
   const fileOf = (date: string) => join(folder!, `${date}.json`)
-  const writable = () => folder === null || (options.writer?.held() ?? true)
+  const writer = options.writer ?? ALWAYS_WRITABLE
+  const writable = () => folder === null || writer.held()
   /**
    * 只有没配数据目录时用。配了数据目录的一律照磁盘读、不缓存：文件整个原子替换，读到的是完整的旧档或新档，
    * 查过的值不会被内存里另一份换掉（0030）。
@@ -204,8 +205,8 @@ export function createIntradayStore(options: {
           return true
         }
         // 写盘的读、改、写整段持锁：关仓库等它做完才放锁，改名重试拖多久，接手的进程都在它之后读写。
-        if (!folder || !options.writer) return add()
-        return (await options.writer.write(add)) ?? false
+        if (!folder) return add()
+        return (await writer.write(add)) ?? false
       }
       const next = writing.then(run, run)
       writing = next.then(

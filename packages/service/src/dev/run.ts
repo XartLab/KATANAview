@@ -154,7 +154,7 @@ function binanceFromEnv(
 function ashareFromEnv(
   env: NodeJS.ProcessEnv,
   dataDir: string | undefined,
-  { cache: historyCache, writer }: ServiceHistoryCache,
+  { cache: historyCache, writeLock: writer }: ServiceHistoryCache,
   extra: readonly AshareProvider[],
   daySeries: SeriesStore,
   polling: PollingSettings,
@@ -352,7 +352,7 @@ async function main() {
   })
   await tdxSettings.load()
   await tdxLocal.refresh()
-  const daySeries = createSeriesStore({ dataDir, writer: history.writer })
+  const daySeries = createSeriesStore({ dataDir, writer: history.writeLock })
   const refresh = createRefreshStore({
     ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
     log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),

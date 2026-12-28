@@ -36,6 +36,7 @@ import { settledAt } from './archive.ts'
 import { INDICES } from './datasets.ts'
 import { beijingDate } from './periods.ts'
 import { refOf } from './symbols.ts'
+import { ALWAYS_WRITABLE, type WriteLock } from '../../warehouse/write-lock.ts'
 import { replaceFile } from './replace-file.ts'
 import { parseJsonUnknown } from '../../safe-json.ts'
 
@@ -164,33 +165,50 @@ const failureId = (date: string, key: string) => `${date}/${key}`
 
 export function createSeriesStore(options: {
   dataDir?: string
-  /** 这个进程能不能写数据目录；不给就是能。 */
-  writer?: Promise<boolean>
+  /** 数据目录的写权限（history.writeLock），每次写的时候现问；不给就是能写。 */
+  writer?: WriteLock
   log?: (message: string, error?: unknown) => void
 }): SeriesStore {
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'day-series') : null
   const memory = new Map<string, SeriesEntry>()
-  const failed = new Map<string, SeriesFailure>()
-  let failuresLoaded = false
+  /** 没写进盘的失败记录（没有数据目录、或没拿着写权限时）；null 是已经补上了。 */
+  const pending = new Map<string, SeriesFailure | null>()
   const fileOf = (date: string, key: string) => join(folder!, date, `${key}.json.gz`)
   const failuresFile = () => join(folder!, 'failures.json')
+  const writer = options.writer ?? ALWAYS_WRITABLE
 
-  const writable = async () => folder !== null && (await options.writer) !== false
-
-  async function loadFailures() {
-    if (failuresLoaded || !folder) return
-    failuresLoaded = true
+  // 每次照盘上读，不缓存：写权限会换手，拿着旧的一份去写会盖掉别的进程记下的。
+  async function readFailures(): Promise<Map<string, SeriesFailure>> {
+    const found = new Map<string, SeriesFailure>()
+    if (!folder) return found
     try {
       const list: unknown = parseJsonUnknown(await readFile(failuresFile(), 'utf8'))
       if (Array.isArray(list))
-        for (const item of list as SeriesFailure[]) failed.set(failureId(item.date, item.key), item)
+        for (const item of list as SeriesFailure[]) found.set(failureId(item.date, item.key), item)
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
         options.log?.('A 股日序列存档：failures.json 读不出来，当作没有', error)
     }
+    return found
   }
-  const saveFailures = async () => {
-    if (await writable()) await replaceFile(failuresFile(), JSON.stringify([...failed.values()]))
+  const edit = (list: Map<string, SeriesFailure>, id: string, failure: SeriesFailure | null) =>
+    failure ? !!list.set(id, failure) : list.delete(id)
+  let saving: Promise<void> = Promise.resolve()
+  /** 改一条：读、改、写整段持锁，进程内排队。 */
+  function saveFailure(id: string, failure: SeriesFailure | null): Promise<void> {
+    const turn = saving.then(async () => {
+      const stored =
+        folder !== null &&
+        (await writer.write(async () => {
+          const list = await readFailures()
+          if (edit(list, id, failure)) await replaceFile(failuresFile(), JSON.stringify([...list.values()]))
+          return true
+        }))
+      if (stored) pending.delete(id)
+      else pending.set(id, failure)
+    })
+    saving = turn.catch(() => {})
+    return turn
   }
 
   return {
@@ -214,25 +232,24 @@ export function createSeriesStore(options: {
       return null
     },
     async put(date, key, entry) {
-      if (!(await writable())) {
-        memory.set(`${date}/${key}`, entry)
-        return
-      }
-      await replaceFile(fileOf(date, key), gzipSync(JSON.stringify(entry)))
+      const stored =
+        folder !== null &&
+        (await writer.write(async () => {
+          await replaceFile(fileOf(date, key), gzipSync(JSON.stringify(entry)))
+          return true
+        }))
+      // 写了盘就去掉没锁时留在内存里的那份，不让它挡着盘上的。
+      if (stored) memory.delete(`${date}/${key}`)
+      else memory.set(`${date}/${key}`, entry)
     },
     async failures() {
-      await loadFailures()
-      return [...failed.values()]
+      await saving
+      const list = await readFailures()
+      for (const [id, failure] of pending) edit(list, id, failure)
+      return [...list.values()]
     },
-    async fail(failure) {
-      await loadFailures()
-      failed.set(failureId(failure.date, failure.key), failure)
-      await saveFailures()
-    },
-    async clearFailure(date, key) {
-      await loadFailures()
-      if (failed.delete(failureId(date, key))) await saveFailures()
-    },
+    fail: (failure) => saveFailure(failureId(failure.date, failure.key), failure),
+    clearFailure: (date, key) => saveFailure(failureId(date, key), null),
     async days() {
       const own = [...memory.keys()].map((id) => id.split('/')[0]!)
       if (!folder) return [...new Set(own)].toSorted()

@@ -7,8 +7,12 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createProductionSources } from './production.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { openWarehouse } from './warehouse/warehouse.ts'
+import type { WriteLock } from './warehouse/write-lock.ts'
 
-const given = vi.hoisted(() => ({ series: [] as unknown[], archive: [] as unknown[] }))
+const given = vi.hoisted(() => ({
+  series: [] as (WriteLock | undefined)[],
+  archive: [] as (WriteLock | undefined)[],
+}))
 vi.mock('./exchanges/ashare/day-series.ts', async (original) => {
   const real = await original<typeof import('./exchanges/ashare/day-series.ts')>()
   return {
@@ -48,8 +52,10 @@ describe('正式入口', () => {
       cnWatch: false,
     })
     try {
-      expect(await Promise.all(given.series)).toEqual([false])
-      expect(await Promise.all(given.archive)).toEqual([false])
+      expect([given.series.length, given.archive.length]).toEqual([1, 1])
+      // 写的那一步等头一次抢锁有结果再说，所以这里不用先等仓库开好
+      for (const writer of [...given.series, ...given.archive])
+        expect(await writer!.write(async () => '写了')).toBeUndefined()
     } finally {
       await production.closePipeline.close()
       production.tasks.close()

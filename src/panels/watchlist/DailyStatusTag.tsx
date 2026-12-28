@@ -45,13 +45,18 @@ export function DailyStatusTag({ entry, onRetry }: { entry: DailyEntry; onRetry:
               message: '数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K',
               context: 'tooltip',
             })
-          : entry.reason === 'read_only'
-            ? t({ message: '本地仓库被别的进程占着，只能读不能写，补不了日 K', context: 'tooltip' })
-            : t({
-                message:
-                  '这个品种的数据源不在本机服务里（或没装配），补不了日 K：在「连接」里接一个能给它日 K 的数据源',
+          : entry.reason === 'lock_failed'
+            ? t({
+                message: '本地仓库的写入锁建不了，现在补不了日 K，每隔一会儿自动再试，原因见本机服务的日志',
                 context: 'tooltip',
               })
+            : entry.reason === 'read_only'
+              ? t({ message: '本地仓库被别的进程占着，只能读不能写，补不了日 K', context: 'tooltip' })
+              : t({
+                  message:
+                    '这个品种的数据源不在本机服务里（或没装配），补不了日 K：在「连接」里接一个能给它日 K 的数据源',
+                  context: 'tooltip',
+                })
       break
     case 'no_data':
       tone = 'data'

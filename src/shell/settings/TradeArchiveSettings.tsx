@@ -143,11 +143,13 @@ export function TradeArchiveSettings({ up }: { up: boolean }) {
       ? t`本机服务没连上：连上以后才能看和改。`
       : !status
         ? (offline ?? t`正在读…`)
-        : status.available && status.noHardLinks
+        : status.available && status.lockProblem === 'no_hard_links'
           ? t`不录逐笔：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存。`
-          : status.available
-            ? t`另一个本机服务正在录，到它那边改；它退出后这里会接着录。`
-            : t`本机服务没有数据目录，不录逐笔。`
+          : status.available && status.lockProblem === 'lock_failed'
+            ? t`不录逐笔：写入锁建不了，每隔一会儿自动再试，拿到就接着录；原因见本机服务的日志。`
+            : status.available
+              ? t`另一个本机服务正在录，到它那边改；它退出后这里会接着录。`
+              : t`本机服务没有数据目录，不录逐笔。`
     return (
       <div className="kc-alert-row kc-trade-row">
         <span className="kc-alert-label">

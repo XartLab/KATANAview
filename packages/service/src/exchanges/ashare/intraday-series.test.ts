@@ -11,8 +11,9 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { simAdapter } from '../../dev/sim-source.ts'
 import { createScope } from '../../sources.ts'
-import { createServiceHistoryCache, type WriteLock } from '../../warehouse/service-cache.ts'
+import { createServiceHistoryCache } from '../../warehouse/service-cache.ts'
 import { openWarehouse } from '../../warehouse/warehouse.ts'
+import type { WriteLock } from '../../warehouse/write-lock.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { createDatasets } from './datasets.ts'
 import type { Tencent } from './tencent.ts'
@@ -693,7 +694,7 @@ describe('存档读不出来（#2374 审查）', () => {
     }
   })
 
-  it('仓库打不开（拿不到锁）：不算有写权限，分钟存档不写', async () => {
+  it('仓库目录建不了，锁也就拿不到：不算有写权限，分钟存档不写', async () => {
     folder = await mkdtemp(join(tmpdir(), 'intraday-'))
     await writeFile(join(folder, 'warehouse'), '占着目录名的文件')
     const history = createServiceHistoryCache(folder, undefined, { backfill: false })

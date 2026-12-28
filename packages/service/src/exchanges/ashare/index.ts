@@ -205,6 +205,7 @@ export const ASHARE_SOURCE_ID = 'ashare'
 
 export type { AshareEndpoints } from './endpoints.ts'
 import type { AshareEndpoints } from './endpoints.ts'
+import type { WriteLock } from '../../warehouse/write-lock.ts'
 
 export const ASHARE_ENDPOINTS: AshareEndpoints = {
   tencentKline: TENCENT_KLINE_HOSTS,
@@ -237,8 +238,8 @@ export type AshareOptions = {
   endpoints?: AshareEndpoints
   /** 服务的数据目录：盘后包存在 ashare/tdx/ 下、每日存档在 ashare/archive/ 下；不给就每次启动重新下载、存档只在内存里。 */
   dataDir?: string
-  /** 这个进程能不能写数据目录（同一个目录开了两个服务时只有一个能写）；不给就是能。 */
-  writer?: Promise<boolean>
+  /** 数据目录的写权限（history.writeLock，同一个目录开了两个服务时只有拿着锁的能写）；不给就是能写。 */
+  writer?: WriteLock
   /** 按这个时钟每天定时存档、启动时补齐（daily.ts）；正式运行给墙钟。不给就不定时，只在有人取的时候顺手存。 */
   schedule?: ServiceClock
   /** 历史块缓存（history-store.ts，和币安回放共用一个）：只缓存日线，见 ashareAdapter。不给就每次问上游。 */

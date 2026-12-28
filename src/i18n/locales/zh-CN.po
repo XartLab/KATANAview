@@ -6780,6 +6780,10 @@ msgid "不带徽标"
 msgstr "不带徽标"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
+msgid "不录逐笔：写入锁建不了，每隔一会儿自动再试，拿到就接着录；原因见本机服务的日志。"
+msgstr "不录逐笔：写入锁建不了，每隔一会儿自动再试，拿到就接着录；原因见本机服务的日志。"
+
+#: src/shell/settings/TradeArchiveSettings.tsx
 msgid "不录逐笔：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存。"
 msgstr "不录逐笔：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存。"
 

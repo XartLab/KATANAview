@@ -48,14 +48,17 @@ export type TradeArchiveItem = {
   bytes: number
 }
 
+/** 数据目录的写入锁不是被别的进程占着、而是建不了：磁盘不支持硬链接（换磁盘才行），或一时出错（服务每隔一会儿自己再试）。 */
+export type LockProblem = 'no_hard_links' | 'lock_failed'
+
 /** 现状。available 为假：服务没有数据目录或仓库打不开，不录。readOnly：写入锁在另一个本机服务手里，由它录。 */
 export type TradeArchiveStatus =
   | { available: false }
   | {
       available: true
       readOnly: boolean
-      /** 只读是因为数据目录所在的磁盘不支持硬链接，不是别的服务在录。 */
-      noHardLinks?: boolean
+      /** 只读是因为写入锁建不了；没有就是别的服务在录。 */
+      lockProblem?: LockProblem
       enabled: boolean
       days: number
       capBytes: number

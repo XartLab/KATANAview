@@ -22,6 +22,7 @@ import { createFeedBackfillSource, createWarehouseBarStore } from './bars-store.
 import { createTradeArchive, type TradeArchive } from './trade-archive.ts'
 import { openTradeSettings } from './trade-settings.ts'
 import { openWarehouse, type Warehouse } from './warehouse.ts'
+import { openWriteLock, type ProcessLock, type WriteLock } from './write-lock.ts'
 
 // 服务进程里的历史缓存（决策记录 0045，取代 0033 里 history-store.ts 的磁盘块缓存，那份已整个删掉）：给了数据目录就开本地仓库
 // （<数据目录>/warehouse/），K 线的块读写落进仓库，没过完的最新一块走仓库的增量更新（bars-store.ts）；仓库装不下的（逐笔、非标准周期等）不存，下次再问数据源。
@@ -49,22 +50,14 @@ export async function removeLegacyHistory(dataDir: string, log?: (message: strin
   return removed
 }
 
-/** 数据目录的写权限：held 现问有没有；write 持锁做一次写（关仓库会等它做完才放锁），没有权限返回 undefined。 */
-export type WriteLock = {
-  held(): boolean
-  write<T>(task: () => Promise<T>): Promise<T | undefined>
-}
-
 export type ServiceHistoryCache = {
   cache: HistoryCache
   control: HistoryCacheControl
   /** 仓库对象（打不开或没有数据目录是 null）；等它开好。 */
   warehouse: Promise<Warehouse | null>
-  /** 这个进程拿着数据目录的写入锁没有；数据目录里别的存档（A 股每日存档）照它决定写不写。 */
-  writer: Promise<boolean>
   /**
-   * 跟着仓库写入锁走的写口（现读，另一个服务退出、本进程接过锁以后可用）。要跟着锁走的存档用这个，不用只算一次的 writer。
-   * 仓库还没开好、打不开、只读或已经关掉时一律不可写。
+   * 数据目录的写权限（write-lock.ts）：数据目录里别的存档（A 股每日存档、日序列、盘中分钟序列）都照它决定写不写，每次写的时候现问。
+   * 只看这个进程拿着锁没有，仓库打不开（VERSION 不认识）不影响；没有数据目录、还没拿到、已经关掉时不可写。
    */
   writeLock: WriteLock
   /** 数据源断线重连上了：回补那个来源断开期间的缺口。适配器在自己连接重连时调。 */
@@ -103,14 +96,22 @@ export function createServiceHistoryCache(
   let stopAshare: { stop(): void } | undefined
   let backfill: Backfill | undefined
 
+  // 先拿锁再开仓库：仓库打不开，拿着锁的话数据目录里别的存档照样能写。
+  const locking = dataDir
+    ? openWriteLock(join(dataDir, 'warehouse', '.lock'), { takeOverMs: options.takeOverMs, log })
+    : Promise.resolve(undefined)
+  let lock: ProcessLock | undefined
+  void locking.then((found) => (lock = found))
+
   const ready = (async () => {
-    if (!dataDir) return null
+    const lock = await locking
+    if (!dataDir || !lock) return null
     let warehouse: Warehouse | null = null
     try {
       warehouse = await openWarehouse({
         dir: join(dataDir, 'warehouse'),
         now: options.now,
-        takeOverMs: options.takeOverMs,
+        lock,
         log,
       })
     } catch (error) {
@@ -220,20 +221,14 @@ export function createServiceHistoryCache(
     return { persistent: true, usedBytes: await warehouse.usedBytes() }
   }
 
-  // 仓库开好以前是 undefined。
-  let opened: Warehouse | null | undefined
-  let closed = false
-  void ready.then((warehouse) => (opened = warehouse))
-
   return {
     cache,
     writeLock: {
-      held: () => !closed && !!opened && !opened.readOnly,
-      // 关着的判断在仓库里（writeWhileLocked）：判断与登记在同一步，关闭不会漏等。
-      write: async (task) => (closed ? undefined : opened?.writeWhileLocked(task)),
+      held: () => lock?.held() ?? false,
+      // 刚启动、头一次还没试完的，等它有结果再说。
+      write: async (task) => (await locking)?.write(task),
     },
     warehouse: ready,
-    writer: ready.then((warehouse) => warehouse?.readOnly !== true),
     backfill: ready.then(() => backfill),
     sourceOf: (source) => createFeedBackfillSource(feeds, source, accepts.get(source)),
     reconnected(source) {
@@ -252,14 +247,16 @@ export function createServiceHistoryCache(
     },
     trades,
     async close() {
-      // 先停写：下面放掉写入锁以后仓库的 readOnly 还是假。
-      closed = true
       const warehouse = await ready
-      stopAshare?.stop()
-      backfill?.stop()
-      await backfill?.idle()
-      await trades?.close()
-      await warehouse?.close()
+      const settle = async () => {
+        stopAshare?.stop()
+        backfill?.stop()
+        await backfill?.idle()
+        await trades?.close()
+        await warehouse?.close()
+      }
+      const lock = await locking
+      await (lock ? lock.close(settle) : settle())
     },
   }
 }

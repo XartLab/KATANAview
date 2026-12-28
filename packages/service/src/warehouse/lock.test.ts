@@ -159,8 +159,7 @@ describe('磁盘不支持硬链接', () => {
     const warehouse = await openWarehouse({ dir: root, takeOverMs: 5, log: (message) => logs.push(message) })
     try {
       expect(warehouse.readOnly).toBe(true)
-      expect(warehouse.noHardLinks).toBe(true)
-      expect(await warehouse.writeWhileLocked(async () => '写了')).toBeUndefined()
+      expect(warehouse.lockProblem).toBe('no_hard_links')
       expect(await warehouse.list()).toEqual([])
       await new Promise((resolve) => setTimeout(resolve, 60))
       expect(logs).toEqual([expect.stringContaining('不支持硬链接')])
@@ -179,10 +178,10 @@ describe('磁盘不支持硬链接', () => {
     const warehouse = await openWarehouse({ dir: root, takeOverMs: 5, log: (message) => logs.push(message) })
     try {
       expect(warehouse.readOnly).toBe(true)
-      expect(warehouse.noHardLinks).toBe(false)
+      expect(warehouse.lockProblem).toBeUndefined()
       expect(logs).toEqual([expect.stringContaining('被别的进程占着')])
       await rm(join(root, '.lock'))
-      await expect.poll(() => warehouse.noHardLinks).toBe(true)
+      await expect.poll(() => warehouse.lockProblem).toBe('no_hard_links')
       await new Promise((resolve) => setTimeout(resolve, 60))
       expect(warehouse.readOnly).toBe(true)
       expect(logs.slice(1)).toEqual([expect.stringContaining('不支持硬链接')])
@@ -286,7 +285,8 @@ describe('清理锁文件时报 EBUSY', () => {
     try {
       expect(fs.stuck).toEqual([])
       expect(opened.readOnly).toBe(false)
-      expect(await opened.writeWhileLocked(async () => '写了')).toBe('写了')
+      const empty = { schema: 'ohlcv-1d', instrument: 'X.TEST', source: 'test', records: [], from: 0n, to: 1n } as const
+      expect((await opened.put(empty)).written).toBe(true)
     } finally {
       await opened.close()
     }
