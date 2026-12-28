@@ -412,27 +412,6 @@ pub struct NativeMainlineRow {
     pub leader_name: Option<String>,
 }
 
-#[napi(object)]
-pub struct NativeEdgeRow {
-    pub symbol: String,
-    pub name: String,
-    pub board: String,
-    pub st: bool,
-    pub close: Option<f64>,
-    pub change: Option<f64>,
-    pub deviate3: Option<f64>,
-    pub threshold3: Option<f64>,
-    pub closeness3: Option<f64>,
-    pub deviate10: Option<f64>,
-    pub threshold10: Option<f64>,
-    pub closeness10: Option<f64>,
-    pub deviate30: Option<f64>,
-    pub threshold30: Option<f64>,
-    pub closeness30: Option<f64>,
-    pub max_closeness: f64,
-    pub status: String,
-}
-
 /// `dates` 从早到晚、含预热的交易日；回最后 `keep` 天。
 #[napi]
 pub fn sim_ashare_market_phase(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativePhaseDay>> {
@@ -481,35 +460,6 @@ pub fn sim_ashare_mainline(
             boards_sum: row.boards_sum,
             rungs_filled: row.rungs_filled,
             leader_symbol: row.leader_symbol,
-        })
-        .collect())
-}
-
-#[napi]
-pub fn sim_ashare_abnormal_edge(dates: Vec<String>) -> napi::Result<Vec<NativeEdgeRow>> {
-    Ok(crate::ashare::sim::abnormal_edge(&dates)?
-        .into_iter()
-        .map(|row| {
-            let [w3, w10, w30] = row.windows;
-            NativeEdgeRow {
-                symbol: row.symbol,
-                name: row.name,
-                board: row.board.key().to_string(),
-                st: row.st,
-                close: row.close,
-                change: row.change,
-                deviate3: w3.map(|w| w.value),
-                threshold3: w3.map(|w| w.threshold),
-                closeness3: w3.map(|w| w.closeness),
-                deviate10: w10.map(|w| w.value),
-                threshold10: w10.map(|w| w.threshold),
-                closeness10: w10.map(|w| w.closeness),
-                deviate30: w30.map(|w| w.value),
-                threshold30: w30.map(|w| w.threshold),
-                closeness30: w30.map(|w| w.closeness),
-                max_closeness: row.max_closeness,
-                status: row.status.to_string(),
-            }
         })
         .collect())
 }

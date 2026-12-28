@@ -3145,11 +3145,11 @@ msgstr "1→2 promotion rate"
 msgid "10 日"
 msgstr "10 days"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "10 日偏离"
 msgstr "10D deviation"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "10 日接近度"
 msgstr "10D proximity"
 
@@ -3257,11 +3257,11 @@ msgstr "3 columns × 2 rows"
 msgid "3 日"
 msgstr "3 days"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "3 日偏离"
 msgstr "3D deviation"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "3 日接近度"
 msgstr "3D proximity"
 
@@ -3292,11 +3292,11 @@ msgstr "3×3"
 msgid "30 日"
 msgstr "30 days"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "30 日偏离"
 msgstr "30D deviation"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "30 日接近度"
 msgstr "30D proximity"
 
@@ -6008,6 +6008,11 @@ msgstr "SSE 50 (IH)"
 msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 msgstr "Intraday change of SSE, SZSE Component, ChiNext and STAR 50 on one chart, with both markets' cumulative turnover today vs the same time yesterday below"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "上证A指"
+msgstr "SSE A Share"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
@@ -6044,6 +6049,10 @@ msgstr "Next workspace"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "下一周"
 msgstr "Next week"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "下一收盘触发"
+msgstr "Triggers at next close"
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "下一步"
@@ -6645,10 +6654,10 @@ msgstr "Dominant mainline (days in top 5)"
 msgid "主机"
 msgstr "Host"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "Main board"
@@ -7907,9 +7916,9 @@ msgstr "Weak"
 msgid "偏强"
 msgstr "Firm"
 
-#: src/analysis/cycle-tools.ts
-msgid "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。"
-msgstr "Deviation = the stock's 3, 10 and 30-day cumulative change − the sector benchmark's over the same span. Proximity = |deviation| ÷ the exchange's abnormal-move threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% is listed, up to 200 stocks. Only the simulated feed provides this table for now."
+#: src/analysis/abnormal-edge-tool.ts
+msgid "偏离值 = 个股涨跌幅 − 基准指数涨跌幅。触发涨跌按指数不动估，空着是够不着或数据没到。没算换手率和「10 日内多次异动」；回看 90 个交易日，判不了的每种原因最多列 20 只。"
+msgstr "Deviation = the stock's move minus its benchmark index's. The trigger move assumes a flat index; blank means out of reach or data not in yet. Turnover and repeated-fluctuation-in-10-days conditions are not computed. Looks back 90 trading days; unjudged rows show at most 20 per reason."
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做多"
@@ -7953,6 +7962,7 @@ msgstr "Stopped, triggered and expired alerts are not drawn"
 msgid "停止重放"
 msgstr "Stop replay"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/AuctionRecapCard.tsx
 #: src/analysis/adapters/CnEventsView.tsx
@@ -9447,12 +9457,12 @@ msgstr "Just now"
 msgid "market.badge.chinext.label"
 msgstr "C"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "创业板"
 msgstr "ChiNext"
@@ -9477,6 +9487,10 @@ msgstr "ChiNext"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "创业板指（%）"
 msgstr "ChiNext (%)"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "创业板综"
+msgstr "ChiNext Composite"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "创建"
@@ -9595,9 +9609,17 @@ msgstr "Delete this language"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "Delete selected drawings"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "判不了"
+msgstr "Cannot judge"
+
 #: src/analysis/adapters/AuctionBreakdown.tsx
 msgid "判不了昨日是否涨停"
 msgstr "Cannot tell whether it hit limit up yesterday"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "判不了的原因"
+msgstr "Why not judged"
 
 #: src/analysis/adapters/RatingDial.tsx
 #: src/shell/alerts/WatchFields.tsx
@@ -9909,10 +9931,10 @@ msgstr "BJ"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
 msgstr "BSE"
@@ -9937,6 +9959,10 @@ msgstr "Northbound net"
 
 #: src/analysis/ashare-tools.ts
 msgid "北证 50"
+msgstr "BSE 50"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "北证50"
 msgstr "BSE 50"
 
 #: src/shell/menus/QuickSearch.tsx
@@ -10624,6 +10650,10 @@ msgstr "{cross} more belong mainly to other themes (dimmed)"
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "另有只数"
+msgstr "More stocks"
+
 #. placeholder {0}: row.eventCount - row.events.length
 #: src/analysis/adapters/SealBookView.tsx
 msgid "另有更早的 {0} 件"
@@ -11157,6 +11187,7 @@ msgstr "Rank change"
 msgid "名次波动"
 msgstr "Rank volatility"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
@@ -12030,6 +12061,10 @@ msgstr "Moving average cross (strategy)"
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "基准 {prev} 收盘"
 msgstr "Baseline {prev} close"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "基准指数"
+msgstr "Benchmark"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "基准的日子对不上，额比与接力两项没算"
@@ -13895,7 +13930,7 @@ msgctxt "tooltip"
 msgid "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 msgstr "Installed extension packs: version, permissions and what each registers (tools, board templates, datasets, palettes, language packs, help). You see the permissions before installing, and nothing installs until you approve; you can also uninstall."
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "已触发"
 msgstr "Triggered"
 
@@ -14553,8 +14588,8 @@ msgstr "Full high/low bars"
 msgid "异动"
 msgstr "Anomaly"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "异动边缘"
@@ -15934,6 +15969,10 @@ msgstr "Indices"
 msgid "market.segment.index"
 msgstr "Indices"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "指数缺数据"
+msgstr "Index data missing"
+
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
@@ -16282,7 +16321,7 @@ msgstr "Follow, hold to now"
 msgid "接着查。"
 msgstr "Continuing the check."
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "接近度"
 msgstr "Proximity"
 
@@ -17002,6 +17041,10 @@ msgstr "Data and extensions"
 msgid "service.okx.depthMalformed"
 msgstr "malformed data"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "数据日期"
+msgstr "Data date"
+
 #: src/analysis/RawDataView.tsx
 #: src/ui/Cite.tsx
 msgid "数据时点"
@@ -17392,6 +17435,10 @@ msgstr "New window"
 msgid "新股"
 msgstr "IPO"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "新股不设涨跌幅"
+msgstr "New listing, no price limit"
+
 #: src/connections/agent/agent-trust.ts
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "新闻"
@@ -17568,6 +17615,10 @@ msgstr "Day-bar ladder"
 #: src/connections/agent/agent-trust.ts
 msgid "日线连板梯队"
 msgstr "Limit-up streak ladder"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "旧规则未核对"
+msgstr "Old rule not verified"
 
 #: src/analysis/tools.ts
 msgid "早报"
@@ -18902,6 +18953,7 @@ msgstr "Limits"
 msgid "板上无单"
 msgstr "No seal at limit"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -21775,6 +21827,7 @@ msgstr "Market breadth"
 msgid "涨跌家数暂时取不到，{seconds} 秒后再试"
 msgstr "Advancer and decliner counts are unavailable; trying again in {seconds} s"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
@@ -21851,6 +21904,11 @@ msgstr "Depth Chart"
 msgid "深成"
 msgstr "SZSE"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "深证A指"
+msgstr "SZSE A Share"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
@@ -22245,6 +22303,7 @@ msgstr "Prices"
 msgid "特征"
 msgstr "Feature"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -23047,10 +23106,14 @@ msgstr "S"
 msgid "科创 50"
 msgstr "STAR 50"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "科创50"
+msgstr "STAR 50"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "STAR Market"
@@ -23997,6 +24060,10 @@ msgstr "No data"
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "缺数据 {0} 项"
 msgstr "{0} without data"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "缺日线"
+msgstr "Missing daily bars"
 
 #: src/analysis/definition.ts
 msgid "缺标题（title）"
@@ -24984,7 +25051,7 @@ msgstr "Coverage: symbol × day"
 msgid "覆盖门槛"
 msgstr "Coverage threshold"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "观察"
 msgstr "Watch"
 
@@ -25054,6 +25121,10 @@ msgstr "trigger {stopPrice}"
 msgctxt "tooltip"
 msgid "触发一次就停"
 msgstr "Fires once, then stops"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "触发交易日"
+msgstr "Trigger session"
 
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "触发列表"
@@ -26456,7 +26527,7 @@ msgstr "Output {index}: colors needs color_by (which output to read) too"
 msgid "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
 msgstr "The rail must touch the right edge (x + w = {BOARD_COLS}); this tile ends at column {0}"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "边缘"
 msgstr "Fringe"
 
@@ -26937,7 +27008,7 @@ msgstr "No sealed stocks that day, or the source gave no queue size"
 msgid "这一天没有持仓排名"
 msgstr "No position rankings for this day"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "这一天没有接近异常波动阈值的票"
 msgstr "No stocks near abnormal volatility thresholds on this day"
 

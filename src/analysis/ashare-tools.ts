@@ -26,14 +26,8 @@ import { cnMoneyShift } from './money-shift-tool'
 import { cnNextSeal } from './next-seal-tool'
 import { cnBoardStrength } from './board-strength-tool'
 import { cnFinancials } from './financials-tool'
-import {
-  cnAbnormalEdge,
-  cnBoardRankRotation,
-  cnDayLadder,
-  cnMainline,
-  cnMarketPhase,
-  cnThemeMembers,
-} from './cycle-tools'
+import { cnAbnormalEdge } from './abnormal-edge-tool'
+import { cnBoardRankRotation, cnDayLadder, cnMainline, cnMarketPhase, cnThemeMembers } from './cycle-tools'
 import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
 import { cnFocusToday, cnPrevToday, cnRecapHead } from './desk-tools'
 import { cnSealBook } from './seal-book-tool'

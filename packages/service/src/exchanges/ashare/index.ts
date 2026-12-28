@@ -24,7 +24,7 @@ import { CAPABILITY_IDS, WireError, type Capability, type SourceInfo } from '@ka
 import { CN_ADJUST_FACTORS, CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_CHANGES } from '@katanaview/market/wire/cn/changes'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
-import { CN_BOARD_RANK_ROTATION, CN_THEME_MEMBERS } from '@katanaview/market/wire/cn/cycle'
+import { CN_ABNORMAL_EDGE, CN_BOARD_RANK_ROTATION, CN_THEME_MEMBERS } from '@katanaview/market/wire/cn/cycle'
 import { CN_DERIVED } from '@katanaview/market/wire/cn/derived'
 import {
   CN_DRAGON_TIGER,
@@ -120,6 +120,7 @@ import {
   themeMembersSpec,
 } from './tencent-boards.ts'
 import { KEEP_DAYS as UPSTREAM_KEEP_DAYS, startDailyArchive, type DailyJob } from './daily.ts'
+import { ABNORMAL_INDEX_BARS, abnormalEdgeSpec, createAbnormalEdge } from './abnormal-edge.ts'
 import {
   AUCTION_LAST,
   auctionKey,
@@ -316,6 +317,7 @@ export function ashareInfo(): SourceInfo {
         auctionRecapSpec(),
         auctionBaseSpec(),
         dayBarsSpecs(),
+        abnormalEdgeSpec(),
         boardMembersSpec(),
         sentimentHistorySpec(),
         financialsSpec(),
@@ -847,6 +849,37 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         })
       ).bars,
   })
+  const abnormalEdge = createAbnormalEdge({
+    matrixAt,
+    indexChanges: async (symbol) => {
+      const ref = parseRef(symbol)!
+      // 北证 50 的日 K：K 线路由只给北交所用东方财富；这里先问腾讯的同一个指数（跟新浪 60 个交易日收盘逐日核过），不行再走东财。
+      const fromTencent =
+        ref.venue === 'BJSE'
+          ? await tencent
+              .daily(ref, 'day', { from: '', to: '', count: ABNORMAL_INDEX_BARS }, new AbortController().signal)
+              .catch(() => null)
+          : null
+      const daily =
+        fromTencent ??
+        (
+          await bars.getBarsFrom({
+            symbol,
+            interval: 'D',
+            end: (options.now ?? Date.now)(),
+            limit: ABNORMAL_INDEX_BARS,
+            signal: new AbortController().signal,
+          })
+        ).bars
+      return new Map(
+        daily
+          .slice(1)
+          .map((bar, i) => [new Date(bar.time).toISOString().slice(0, 10), bar.close / daily[i]!.close - 1]),
+      )
+    },
+    now: options.now,
+    log: options.log,
+  })
   const dailyDigest = createDailyDigest({
     history: (days, end) => sentimentHistory.query(days, end),
     newLow: async (date) => {
@@ -1080,6 +1113,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_NEAR_LIMIT.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => nearLimit.query(parsed.data.date))
+    }
+    if (dataset === CN_ABNORMAL_EDGE.id) {
+      const parsed = CN_ABNORMAL_EDGE.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return abnormalEdge.query(parsed.data.date)
     }
     if (dataset === CN_AUCTION_RECAP.id) {
       const parsed = CN_AUCTION_RECAP.params.safeParse(params)

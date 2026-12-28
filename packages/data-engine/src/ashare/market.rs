@@ -6,7 +6,7 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
-use super::abnormal::{Board, board_of};
+use super::board::{Board, board_of};
 use crate::Result;
 use crate::error::invalid;
 
