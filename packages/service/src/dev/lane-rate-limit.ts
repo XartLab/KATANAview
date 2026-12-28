@@ -21,18 +21,21 @@ export type RateLimitFixture = {
 
 const STATUS = { rate_limited: 429, refused: 403, upstream: 502 } as const
 
-/**
- * 夹具的范围：请求 1–200 个、间隔 50 毫秒到 10 秒、上游耗时 0–5 秒、冷却 1 秒到 2 分钟。只为浏览器测试与手工截图造排队，
- * 上限是防手误把测试服务压住的起步值，没有实测依据（夹具，不进正式构建）。
- */
+/** Node 定时器最长的延时（毫秒）；再大会被当成 1 毫秒（https://nodejs.org/api/timers.html 的 setTimeout）。 */
+const TIMER_MAX_MS = 2 ** 31 - 1
+/** 不是超时夹具时，请求超时比上游耗时多留这么久；耗时加上它也要在定时器范围里。 */
+const TIMEOUT_SLACK_MS = 5000
+
+/** 只认有意义的值：整数；请求至少 1 个，间隔与冷却至少 1 毫秒，耗时不为负，毫秒数都在定时器认得的范围里。 */
 export function parseRateLimitFixture(body: Record<string, unknown> | null): RateLimitFixture | null {
   if (body === null) return null
   const { requests, gapMs, latencyMs, fail, coolMs } = body
   const within = (value: unknown, min: number, max: number) =>
     typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
-  if (!within(requests, 1, 200) || !within(gapMs, 50, 10_000) || !within(latencyMs, 0, 5000)) return null
+  if (!within(requests, 1, Number.MAX_SAFE_INTEGER)) return null
+  if (!within(gapMs, 1, TIMER_MAX_MS) || !within(latencyMs, 0, TIMER_MAX_MS - TIMEOUT_SLACK_MS)) return null
   if (fail !== undefined && fail !== 'timeout' && !(typeof fail === 'string' && fail in STATUS)) return null
-  if (coolMs !== undefined && !within(coolMs, 1000, 120_000)) return null
+  if (coolMs !== undefined && !within(coolMs, 1, TIMER_MAX_MS)) return null
   return {
     requests: requests as number,
     gapMs: gapMs as number,
@@ -58,7 +61,7 @@ export function createLaneRateLimits(): LaneRateLimits {
         name: '模拟行情（车道限频夹具）',
         gapMs: fixture.gapMs,
         // 超时那一种：等满 latencyMs 就算超时；其余给上游耗时再多 5 秒，不会撞上超时。
-        timeoutMs: fixture.fail === 'timeout' ? Math.max(1, fixture.latencyMs) : fixture.latencyMs + 5000,
+        timeoutMs: fixture.fail === 'timeout' ? Math.max(1, fixture.latencyMs) : fixture.latencyMs + TIMEOUT_SLACK_MS,
         ...(fixture.coolMs === undefined ? {} : { coolMs: fixture.coolMs }),
         fetch: (_url, init) =>
           new Promise<Response>((resolve, reject) => {

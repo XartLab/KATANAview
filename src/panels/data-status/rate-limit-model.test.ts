@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { parseRateStatus, type RateLimiter } from '../../connections/sources/data-status'
 import type { Row } from './data-status-model'
-import { limiterFor, queueCell, quota, rowKey, secondsOf, sharedWith } from './rate-limit-model'
+import { limiterFor, queueCell, rowKey, secondsOf, sharedWith, tokenLevel } from './rate-limit-model'
 
 const limiter = (patch: Partial<RateLimiter> = {}): RateLimiter => ({
   id: 'ashare:腾讯行情',
@@ -86,17 +86,14 @@ describe('单元格', () => {
           cooling: { remainingMs: 39_500, cause: 'rate_limited', reason: '上游回了 429', failures: 3 },
         }),
       ),
-    ).toEqual({ kind: 'cooling', seconds: 40, cause: 'rate_limited', reason: '上游回了 429' })
+    ).toEqual({ kind: 'cooling', seconds: 40, cause: 'rate_limited', reason: '上游回了 429', failures: 3 })
     expect(secondsOf(1)).toBe(1)
     expect(secondsOf(0)).toBe(0)
   })
-  it('共用上游的别的数据集不含自己；额度条的读数，不限的口没有', () => {
+  it('共用上游的别的数据集不含自己；令牌条的读数向下取一位小数，不限的口没有', () => {
     expect(sharedWith(stored('ashare'), limiter())).toEqual(['ohlcv-1m', 'cn.snapshot'])
-    expect(quota(limiter({ minute: { sent: 3, limited: 2, rejected: 0, remaining: 397 } }))).toEqual({
-      remaining: 397,
-      max: 400,
-    })
-    expect(quota(limiter({ rpm: null, minute: { sent: 3, limited: 0, rejected: 0, remaining: null } }))).toBeNull()
+    expect(tokenLevel(limiter({ tokens: 0.96 }))).toEqual({ tokens: 0.9, max: 1 })
+    expect(tokenLevel(limiter({ rpm: null }))).toBeNull()
   })
 })
 

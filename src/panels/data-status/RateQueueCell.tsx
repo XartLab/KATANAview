@@ -28,7 +28,7 @@ export function RateQueueCell({ limiter, unavailable }: { limiter: RateLimiter |
   const upstream = limiter.upstream
   if (cell.kind === 'cooling') {
     const cause = causeText(cell.cause)
-    const failures = limiter.cooling?.failures ?? 0
+    const failures = cell.failures
     return (
       <span className="kc-data-queue" data-queue="cooling" data-cause={cell.cause}>
         <Tag

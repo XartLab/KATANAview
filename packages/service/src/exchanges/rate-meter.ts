@@ -107,6 +107,8 @@ export type MeterState = {
   jitterMs: number
   /** 排队中每个请求进队的时刻，先进先出。 */
   waiting: readonly number[]
+  /** 队首正在等的话，它抽好抖动之后的放行时刻；没在等是 null。 */
+  releaseAt: number | null
   /** 已经发出去、还没回来的个数（请求口是串行的，0 或 1）。 */
   inflight: number
   /** 最近发出、因限频等过、冷却中被直接拒掉的时刻（请求口按窗口剪）。 */
@@ -135,15 +137,21 @@ export type RateSnapshot = {
 
 /**
  * 排着的 queued 个预计多久全发出去：照 acquireAll 一个接一个排，每个回来立刻算（drain，不知道上游要多久，按 0 算），
- * 每次真要等时加抖动的均值。正在发的那个（inflight）也按现在回来算。
+ * 队首按抽好的放行时刻算，后面每次真要等时加抖动的均值。正在发的那个（inflight）也按现在回来算。
  */
-export function etaOf(state: Pick<MeterState, 'bucket' | 'jitterMs' | 'inflight'>, at: number, queued: number): number {
+export function etaOf(
+  state: Pick<MeterState, 'bucket' | 'jitterMs' | 'inflight' | 'releaseAt'>,
+  at: number,
+  queued: number,
+): number {
   if (queued === 0) return 0
   let bucket = state.inflight > 0 ? drain(state.bucket, at) : state.bucket
   let clock = at
   for (let index = 0; index < queued; index += 1) {
     const wait = waitFor(bucket, clock)
-    if (wait > 0) clock += wait + state.jitterMs / 2
+    // 队首的抖动已经抽过了：按它的放行时刻算，不用均值。
+    if (index === 0 && state.releaseAt !== null) clock = Math.max(clock, state.releaseAt)
+    else if (wait > 0) clock += wait + state.jitterMs / 2
     bucket = drain(consume(bucket, clock).bucket, clock)
   }
   return clock - at

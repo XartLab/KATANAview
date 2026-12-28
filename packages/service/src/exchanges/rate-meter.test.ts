@@ -3,6 +3,7 @@
 // （shy3130/tick-stock-panel@2fcd397，backend/app/tickflow/scheduler.py）；那边按秒、这边按毫秒，浮点的先后次序不同，所以按 1e-6 毫秒比。
 
 import { describe, expect, it } from 'vite-plus/test'
+import { createProvider } from './http.ts'
 import vectors from './rate-bucket.vectors.json' with { type: 'json' }
 import {
   acquireAll,
@@ -90,6 +91,7 @@ const meter = (patch: Partial<MeterState> = {}): MeterState => ({
   jitterMs: 0,
   waiting: [],
   inflight: 0,
+  releaseAt: null,
   sent: [],
   limited: [],
   rejected: [],
@@ -151,5 +153,46 @@ describe('快照', () => {
   })
   it('不限的请求口：rpm 与额度是 null', () => {
     expect(snapshotOf(meter({ rpm: null, bucket: fullBucket(1, Infinity, 0) }), 1).minute.remaining).toBeNull()
+  })
+})
+
+describe('队首已经抽好抖动（#3003 审查）', () => {
+  it('均值走完了、实际还在等：预计等待按抽到的放行时刻算', async () => {
+    let at = 0
+    let release = () => {}
+    const slept: number[] = []
+    const provider = createProvider({
+      name: 'x',
+      gapMs: 1000,
+      jitterMs: 400,
+      random: () => 0.75,
+      now: () => at,
+      sleep: (ms) =>
+        new Promise<void>((resolve) => {
+          slept.push(ms)
+          release = resolve
+        }),
+      fetch: () => Promise.resolve(new Response('{}')),
+    })
+    const get = () => provider.request('http://x.invalid/', () => null)
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const first = get()
+    await settle()
+    release()
+    await first
+    const second = get()
+    const third = get()
+    await settle()
+    expect(slept.at(-1)).toBe(1300)
+    at = 1000
+    // 队首还差 300 毫秒；后一个再加一个间隔与抖动均值。
+    expect(provider.rate()).toMatchObject({ queued: 2, etaMs: 300 + 1200 })
+    at = 1300
+    release()
+    await second
+    await settle()
+    release()
+    await third
+    expect(provider.rate()).toMatchObject({ queued: 0, etaMs: 0 })
   })
 })

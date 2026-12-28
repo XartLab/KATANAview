@@ -8,6 +8,10 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/data-status/RateLimitSection.tsx
+msgid " · 最近 60 秒还能发 {remaining} / {rpm} 次"
+msgstr " · 最近 60 秒还能发 {remaining} / {rpm} 次"
+
+#: src/panels/data-status/RateLimitSection.tsx
 msgid " · 冷却中拒掉 {rejected} 次"
 msgstr " · 冷却中拒掉 {rejected} 次"
 
@@ -389,6 +393,10 @@ msgstr "仓库里还没有 A 股日 K"
 msgid "仓库里还没有 A 股的日 K 或分钟 K"
 msgstr "仓库里还没有 A 股的日 K 或分钟 K"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "令牌"
+msgstr "令牌"
+
 #: src/panels/data-status/spec.tsx
 msgid "体检"
 msgstr "体检"
@@ -546,10 +554,6 @@ msgstr "最后一次成功：{0} 的盘后，{1} 跑完"
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid "最近 30 天的交易日都跑过了；下一个交易日收盘后再跑"
 msgstr "最近 30 天的交易日都跑过了；下一个交易日收盘后再跑"
-
-#: src/panels/data-status/RateLimitSection.tsx
-msgid "最近 60 秒还能发"
-msgstr "最近 60 秒还能发"
 
 #: src/panels/data-status/RateLimitSection.tsx
 msgid "最近一分钟"
@@ -1391,6 +1395,10 @@ msgstr "现在"
 msgid "现在没有能跑的交易日：最近一个交易日还没到 15:35"
 msgstr "现在没有能跑的交易日：最近一个交易日还没到 15:35"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "现在能放行"
+msgstr "现在能放行"
+
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid "现在跑"
 msgstr "现在跑"
@@ -1826,10 +1834,6 @@ msgstr "预计等待只算限频，不含上游回应的时间。"
 #: src/panels/data-status/RateLimitSection.tsx
 msgid "频率"
 msgstr "频率"
-
-#: src/panels/data-status/RateLimitSection.tsx
-msgid "额度"
-msgstr "额度"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "首次公告"

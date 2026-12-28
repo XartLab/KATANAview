@@ -95,7 +95,12 @@ describe('车道上的限速排队', () => {
 
   it('夹具不合格的不认', () => {
     expect(parseRateLimitFixture({ requests: 0, gapMs: 100, latencyMs: 0 })).toBeNull()
-    expect(parseRateLimitFixture({ requests: 3, gapMs: 10, latencyMs: 0 })).toBeNull()
+    expect(parseRateLimitFixture({ requests: 3, gapMs: 0, latencyMs: 0 })).toBeNull()
+    expect(parseRateLimitFixture({ requests: 3, gapMs: 100, latencyMs: -1 })).toBeNull()
+    expect(parseRateLimitFixture({ requests: 2.5, gapMs: 100, latencyMs: 0 })).toBeNull()
+    // 定时器最多等 2^31-1 毫秒，再大会被当成 1 毫秒。
+    expect(parseRateLimitFixture({ requests: 3, gapMs: 2 ** 31, latencyMs: 0 })).toBeNull()
+    expect(parseRateLimitFixture({ requests: 201, gapMs: 1, latencyMs: 60_000 })).not.toBeNull()
     expect(parseRateLimitFixture({ requests: 3, gapMs: 100, latencyMs: 0, fail: 'nope' })).toBeNull()
     expect(parseRateLimitFixture({ requests: 3, gapMs: 100, latencyMs: 0, fail: 'timeout' })).toEqual({
       requests: 3,

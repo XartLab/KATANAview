@@ -4,7 +4,7 @@ import { Meter } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import type { RateLimiter } from '../../connections/sources/data-status'
 import type { Row } from './data-status-model'
-import { queueCell, quota, secondsOf, sharedWith } from './rate-limit-model'
+import { queueCell, tokenLevel, secondsOf, sharedWith } from './rate-limit-model'
 import { useRateText } from './use-rate-text'
 
 // 数据集详情里的「限速」一段（#3002）：经哪个上游、每分钟几次、额度余量条（最近 60 秒还能发几个）、排队与预计等待、
@@ -34,7 +34,7 @@ export function RateLimitSection({
       </section>
     )
   const cell = queueCell(limiter)
-  const room = quota(limiter)
+  const level = tokenLevel(limiter)
   const shared = sharedWith(row, limiter)
   // 数据集 id 是 ASCII（cn.snapshot、ohlcv-1d），两种语言都用逗号隔开。
   const named = shared.slice(0, SHARED_NAMES_MAX).join(', ')
@@ -42,6 +42,7 @@ export function RateLimitSection({
   const sharedCount = shared.length
   const { sent, limited, rejected } = limiter.minute
   const rpm = limiter.rpm
+  const { remaining } = limiter.minute
   const waited = secondsOf(limiter.oldestWaitMs ?? 0)
   return (
     <section aria-label={t`限速`} className="kc-data-rate" data-rate-limiter={limiter.id}>
@@ -52,16 +53,16 @@ export function RateLimitSection({
       <dl className="kc-data-rate-grid">
         <dt>{t`频率`}</dt>
         <dd className="kc-data-num">{rpm === null ? t`不限频` : t`每分钟最多 ${rpm} 次，逐个发出`}</dd>
-        {room && (
+        {level && (
           <>
-            <dt>{t`额度`}</dt>
+            <dt>{t`令牌`}</dt>
             <dd className="kc-data-rate-meter">
               <Meter
-                label={t`最近 60 秒还能发`}
-                value={room.remaining}
-                max={room.max}
-                valueText={`${room.remaining} / ${room.max}`}
-                tone={room.remaining === 0 ? 'warn' : 'neutral'}
+                label={t`现在能放行`}
+                value={level.tokens}
+                max={level.max}
+                valueText={`${level.tokens} / ${level.max}`}
+                tone={level.tokens < 1 ? 'warn' : 'neutral'}
               />
             </dd>
           </>
@@ -76,16 +77,12 @@ export function RateLimitSection({
           {t`发出 ${sent} 次 · 被限 ${limited} 次`}
           {rejected > 0 && t` · 冷却中拒掉 ${rejected} 次`}
           {limited > 0 && <span className="kc-data-muted">{t`（被限：发出前等过限频）`}</span>}
+          {remaining !== null && rpm !== null && t` · 最近 60 秒还能发 ${remaining} / ${rpm} 次`}
         </dd>
         <dt>{t`冷却`}</dt>
         <dd>
-          {cell.kind === 'cooling' && limiter.cooling ? (
-            <CoolingLine
-              cell={cell}
-              cause={causeText(cell.cause)}
-              failures={limiter.cooling.failures}
-              text={cellText(cell)}
-            />
+          {cell.kind === 'cooling' ? (
+            <CoolingLine cell={cell} cause={causeText(cell.cause)} text={cellText(cell)} />
           ) : (
             <span className="kc-data-muted">{t`没在冷却`}</span>
           )}
@@ -109,16 +106,14 @@ export function RateLimitSection({
 function CoolingLine({
   cell,
   cause,
-  failures,
   text,
 }: {
-  cell: { reason: string }
+  cell: { reason: string; failures: number }
   cause: string
-  failures: number
   text: string
 }) {
   const { t } = useLingui()
-  const reason = cell.reason
+  const { reason, failures } = cell
   return (
     <span className="kc-data-rate-cool">
       <Tag tone="warn" outlined>

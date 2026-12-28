@@ -41,7 +41,13 @@ export const secondsOf = (ms: number): number => Math.ceil(ms / 1000)
 export type QueueCell =
   | { kind: 'idle' }
   | { kind: 'queued'; count: number; seconds: number }
-  | { kind: 'cooling'; seconds: number; cause: NonNullable<RateLimiter['cooling']>['cause']; reason: string }
+  | {
+      kind: 'cooling'
+      seconds: number
+      cause: NonNullable<RateLimiter['cooling']>['cause']
+      reason: string
+      failures: number
+    }
 
 export function queueCell(limiter: RateLimiter): QueueCell {
   // 冷却压过排队：冷却期里排着的请求会被直接拒掉，「约几秒」没有意义。
@@ -51,6 +57,7 @@ export function queueCell(limiter: RateLimiter): QueueCell {
       seconds: secondsOf(limiter.cooling.remainingMs),
       cause: limiter.cooling.cause,
       reason: limiter.cooling.reason,
+      failures: limiter.cooling.failures,
     }
   if (limiter.queued > 0) return { kind: 'queued', count: limiter.queued, seconds: secondsOf(limiter.etaMs) }
   return { kind: 'idle' }
@@ -62,8 +69,8 @@ export function sharedWith(row: Row, limiter: RateLimiter): string[] {
   return limiter.datasets.filter((dataset) => dataset !== own)
 }
 
-/** 额度余量条的读数：最近 60 秒还能发几个、满量程是 rpm；不限的口没有条。 */
-export function quota(limiter: RateLimiter): { remaining: number; max: number } | null {
-  if (limiter.rpm === null || limiter.minute.remaining === null || limiter.rpm <= 0) return null
-  return { remaining: limiter.minute.remaining, max: limiter.rpm }
+/** 令牌条的读数：桶里现在有几个（向下取一位小数，没攒够不写成 1）、装得下几个；不限的口没有条。 */
+export function tokenLevel(limiter: RateLimiter): { tokens: number; max: number } | null {
+  if (limiter.rpm === null) return null
+  return { tokens: Math.floor(limiter.tokens * 10) / 10, max: limiter.burst }
 }

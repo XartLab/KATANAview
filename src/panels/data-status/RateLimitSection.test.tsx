@@ -73,10 +73,20 @@ describe('限速排队一格', () => {
 })
 
 describe('详情里的限速', () => {
+  it('令牌条跟着桶走：分钟计数不变，空桶与攒了半个看得出来', () => {
+    const bar = (tokens: number) =>
+      render(<RateLimitSection row={row} limiter={limiter({ tokens })} unavailable={null} />)
+    expect(textOf(bar(0))).toContain('0 / 1')
+    expect(textOf(bar(0.5))).toContain('0.5 / 1')
+    expect(bar(0.5)).toContain('aria-valuenow="0.5"')
+    // 0.99 个还不够发一次，不写成 1。
+    expect(textOf(bar(0.99))).toContain('0.9 / 1')
+    expect(textOf(bar(1))).toContain('1 / 1')
+  })
   it('频率、额度余量、排队与预计等待、最近一分钟、共用上游', () => {
     const text = textOf(render(<RateLimitSection row={row} limiter={limiter()} unavailable={null} />))
     expect(text).toContain('每分钟最多 60 次，逐个发出')
-    expect(text).toContain('48 / 60')
+    expect(text).toContain('最近 60 秒还能发 48 / 60 次')
     expect(text).toContain('3 条，最早一条已等 5 秒 · 预计还要约 12 秒')
     expect(text).toContain('发出 12 次 · 被限 8 次（被限：发出前等过限频）')
     expect(text).toContain('没在冷却')

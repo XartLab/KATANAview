@@ -154,6 +154,7 @@ export function createProvider(options: ProviderOptions): Provider {
     rpm: options.rpm ?? rpmOfGapMs(options.gapMs),
     jitterMs: options.jitterMs ?? 0,
     inflight: 0,
+    releaseAt: null,
     sent: [],
     limited: [],
     rejected: [],
@@ -198,7 +199,12 @@ export function createProvider(options: ProviderOptions): Provider {
     const wait = readyAt(meter.bucket) + random() * (options.jitterMs ?? 0) - now()
     if (wait > 0) {
       note('limited')
-      await sleep(wait, init.signal)
+      meter.releaseAt = now() + wait
+      try {
+        await sleep(wait, init.signal)
+      } finally {
+        meter.releaseAt = null
+      }
     }
     init.signal?.throwIfAborted()
     leave(entered)

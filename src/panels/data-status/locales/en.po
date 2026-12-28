@@ -8,6 +8,10 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/data-status/RateLimitSection.tsx
+msgid " · 最近 60 秒还能发 {remaining} / {rpm} 次"
+msgstr " · {remaining} / {rpm} left in the last 60 s"
+
+#: src/panels/data-status/RateLimitSection.tsx
 msgid " · 冷却中拒掉 {rejected} 次"
 msgstr " · {rejected} refused while cooling down"
 
@@ -389,6 +393,10 @@ msgstr "No A-share daily bars in the warehouse yet"
 msgid "仓库里还没有 A 股的日 K 或分钟 K"
 msgstr "No A-share daily or minute bars in the store yet"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "令牌"
+msgstr "Tokens"
+
 #: src/panels/data-status/spec.tsx
 msgid "体检"
 msgstr "Health check"
@@ -546,10 +554,6 @@ msgstr "Last success: after-close run for {0}, finished {1}"
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid "最近 30 天的交易日都跑过了；下一个交易日收盘后再跑"
 msgstr "Every trading day in the last 30 days has run; the next run is after the next close"
-
-#: src/panels/data-status/RateLimitSection.tsx
-msgid "最近 60 秒还能发"
-msgstr "Left in the last 60 s"
 
 #: src/panels/data-status/RateLimitSection.tsx
 msgid "最近一分钟"
@@ -1391,6 +1395,10 @@ msgstr "Now"
 msgid "现在没有能跑的交易日：最近一个交易日还没到 15:35"
 msgstr "No trading day to run yet: the latest trading day has not reached 15:35"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "现在能放行"
+msgstr "Ready to send now"
+
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid "现在跑"
 msgstr "Run now"
@@ -1826,10 +1834,6 @@ msgstr "The estimated wait counts the rate limit only, not the upstream's respon
 #: src/panels/data-status/RateLimitSection.tsx
 msgid "频率"
 msgstr "Rate"
-
-#: src/panels/data-status/RateLimitSection.tsx
-msgid "额度"
-msgstr "Budget"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "首次公告"
