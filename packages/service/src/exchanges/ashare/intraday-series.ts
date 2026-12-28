@@ -19,6 +19,10 @@
 // - 这一行是哪一分钟：取全市场快照里最新的行情时间（asOf）落到的那一分钟，不是定时器响的那一刻，所以快照取了十几秒也不会记错分钟；
 //   行情时间不在当天、或不在交易时段内的（上游还给着旧数）不存；快照里一只票都没有报价的（腾讯成功返回了空结果，asOf 是抓取时刻、不是行情时间）也不存。同一分钟只存一行。
 // - 谁采样（#2374 复审）：只有用主时钟（live）打开的数据源采样写档。回放钟打开的只读，只给 availableAt 不晚于回放时刻的行。
+// - 可用时间（availableAt，#2374 审查）：由存档在换上新文件的那一步盖，不收采样方给的时间：排队等写、改名被占用拖多久，可用时间就晚多久；并且一定晚于这个进程
+//   已经答过的回放时刻。所以同一个回放时刻，写进去以前和以后查到的一样。同一个数据目录的另一个只读的进程不在这条线程里：它恰好在盖时刻到换上文件之间查，
+//   会少看到这一行。这一段是同步写一个约 110 KB 的文件加一次改名：
+//   实测（2026-12-29，Windows Server 2025、NTFS、两块盘各 5000 次）中位 0.4 到 0.5 毫秒、99% 在 1 毫秒内、最长 16 毫秒。
 // - 只有拿到数据目录写权限的进程采样、写盘（同 day-series.ts 的 writer）；没拿到的不取数、不留内存行，查询只读磁盘（#2374 复审）。
 // - 存档：数据目录下 ashare/intraday-series/{日期}.json，一天一个文件（约 242 行、每行约 460 字节，按典型取值的 JSON 长度算，约 110 KB，没用真数据量过），整个文件先写临时文件再改名；
 //   没给数据目录只在内存里。读存档只有文件不存在（ENOENT）当那天还没有；别的读错、解析错都上报，并且不覆盖原文件（先读成功才往里加一行，读不出来就一行都不写）。保留天数同日序列存档（day-series.ts）与每日存档（archive.ts）：不清理，存多久留多久（它们都没有删除，这里照做；一年约 28 MB）。
@@ -71,23 +75,23 @@ export const intradaySeriesSpec = (): DatasetSpec =>
     },
   })
 
-/** 存下的一行：表里的那一行，加存下它的时刻（availableAt，复盘时不把后来才有的数当成当时就有，0030）。 */
+/** 存下的一行：表里的那一行，加从哪一刻起读得到它（availableAt，存档自己盖；复盘时不把后来才有的数当成当时就有，0030）。 */
 export type IntradayEntry = { row: DatasetRow; availableAt: number }
 
 export type IntradayStore = {
   /** 这个进程现在能不能存（配了数据目录要有写权限；没配的存内存，总是能）。每一轮采样前现问，不记住。 */
   writable(): boolean
-  /** 某天存下的行，按分钟从早到晚；没存过是空数组。 */
-  get(date: string): Promise<IntradayEntry[]>
+  /** 某天存下的行，按分钟从早到晚；没存过是空数组。回放来查时带上回放时刻 replayAt：之后存下的行，可用时间都晚于它。 */
+  get(date: string, replayAt?: number): Promise<IntradayEntry[]>
   /** 存一行：不能存、或同一分钟已有行（先存的留着）时不写，返回 false。 */
-  put(date: string, entry: IntradayEntry): Promise<boolean>
+  put(date: string, row: DatasetRow): Promise<boolean>
 }
 
 /**
  * 一行的时间合不合理。写盘、读档、采样三处用同一条，写得进去的一定读得回来。
- * - 存下时刻不早于这一行的分钟：那一分钟还没到，不可能有数，回放会读到未来（0030）；
- * - 存下时刻跟这一行同一天；
- * - 存下时刻（因而这一行的分钟）最多比现在晚一分钟：留给校时回拨与行情时间比本机钟快的那几秒。
+ * - 可用时间不早于这一行的分钟：那一分钟还没到，不可能有数，回放会读到未来（0030）；
+ * - 可用时间跟这一行同一天；
+ * - 可用时间（因而这一行的分钟）最多比现在晚一分钟：留给校时回拨与行情时间比本机钟快的那几秒。
  */
 const timeFits = (time: number, availableAt: number, date: string, now: number): boolean =>
   availableAt >= time && beijingDate(availableAt) === date && availableAt <= now + MINUTE
@@ -127,7 +131,7 @@ export function createIntradayStore(options: {
   dataDir?: string
   /** 数据目录的写权限（history.writeLock）；采样前现问，读、改、写整段在持锁写里做。不写当作一直有。 */
   writer?: WriteLock
-  /** 采样用的那个钟（不写是 Date.now；测试车道传车道钟）：判一行的时间是不是晚于现在。回放钟更早，不能拿来比。 */
+  /** 采样用的那个钟（不写是 Date.now；测试车道传车道钟）：盖可用时间、判一行的时间是不是晚于现在。回放钟更早，不能拿来用。 */
   now?: () => number
 }): IntradayStore {
   const now = options.now ?? Date.now
@@ -140,6 +144,8 @@ export function createIntradayStore(options: {
    */
   const memory = new Map<string, Map<number, IntradayEntry>>()
   let writing: Promise<void> = Promise.resolve()
+  /** 回放查过的最晚时刻（比现在还晚的按现在算）。盖的可用时间晚于它，答过的就不会变：写进去和查询落在同一毫秒时才用得上。 */
+  let asked = Number.NEGATIVE_INFINITY
 
   /**
    * 读那一天的存档。只有文件不存在（ENOENT）才是「那天还没有」；别的读错（权限、占用、IO）与解析错（坏文件、不是数组、有坏行、同一分钟两行）都抛出来，
@@ -175,21 +181,26 @@ export function createIntradayStore(options: {
 
   return {
     writable,
-    async get(date) {
+    async get(date, replayAt) {
+      if (replayAt !== undefined) asked = Math.max(asked, Math.min(replayAt, now()))
       return sorted(await load(date))
     },
-    put(date, entry) {
+    put(date, row) {
       // 写盘排队：同一时刻只有一个在写，后写的带上先写的。
       const run = async () => {
-        const time = Number(entry.row.time)
-        if (!timeFits(time, entry.availableAt, date, now()))
-          throw new Error(`这一行的时间不合理，不写：${date} ${clockText(time)}`)
+        const time = Number(row.time)
         const add = async () => {
           const entries = await load(date)
           if (entries.has(time)) return false
-          entries.set(time, entry)
-          if (folder) await replaceFile(fileOf(date), JSON.stringify({ rows: sorted(entries) }))
-          else memory.set(date, entries)
+          // 盖时刻与换上去是同一步，中间没有 await。行情时间可能比本机钟快几秒：不早于那一分钟。
+          const stamped = () => {
+            const availableAt = Math.max(now(), time, asked + 1)
+            if (!timeFits(time, availableAt, date, now()))
+              throw new Error(`这一行的时间不合理，不写：${date} ${clockText(time)}`)
+            return entries.set(time, { row, availableAt })
+          }
+          if (folder) await replaceFile(fileOf(date), () => JSON.stringify({ rows: sorted(stamped()) }))
+          else memory.set(date, stamped())
           return true
         }
         // 写盘的读、改、写整段持锁：关仓库等它做完才放锁，改名重试拖多久，接手的进程都在它之后读写。
@@ -490,8 +501,7 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
           prevBroken,
           incomplete: notes,
         })
-        // 行情时间可能比本机钟快几秒：存下时刻不早于那一分钟。
-        const written = await store.put(today, { row, availableAt: Math.max(clock.now(), time) })
+        const written = await store.put(today, row)
         lastStored = Math.max(lastStored, time)
         if (written) log?.(`A 股盘中序列：存下了 ${today} ${clockText(time)}`)
         return { stored: true }
@@ -555,7 +565,7 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
             throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
           const now = clock.now()
           const date = dateOf((parsed.data as { date?: string }).date, now)
-          const stored = await store.get(date).catch((error: unknown) => {
+          const stored = await store.get(date, clock === live ? undefined : now).catch((error: unknown) => {
             // 存档读不出来不是「那天没有」：写明是读不出来，原文件没动，不当成空。
             throw new WireError('source_error', messageOf(error), { code: 'error', text: messageOf(error) })
           })

@@ -25,6 +25,7 @@ import {
   withIntradaySeries,
 } from './intraday-series.ts'
 import type * as ReplaceFile from './replace-file.ts'
+import type * as Fs from 'node:fs'
 import type * as FsPromises from 'node:fs/promises'
 
 /** full：写盘一律失败；before / after：替换文件之前、之后先等它；read：下一次读盘读到内容以后先等它（只管一次）。 */
@@ -35,7 +36,24 @@ const disk = vi.hoisted(() => ({
   read: undefined as Promise<void> | undefined,
   /** 有写停在替换文件之前。 */
   entered: false,
+  /** 接下来几次同步改名报 EBUSY（Windows 上目标文件正被别的进程开着）；每报一次叫一下 onBusy。 */
+  busy: 0,
+  onBusy: () => {},
 }))
+vi.mock('node:fs', async (original) => {
+  const real = await original<typeof Fs>()
+  return {
+    ...real,
+    renameSync: (...args: Parameters<typeof real.renameSync>) => {
+      if (disk.busy > 0) {
+        disk.busy--
+        disk.onBusy()
+        throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' })
+      }
+      return real.renameSync(...args)
+    },
+  }
+})
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof FsPromises>()
   return {
@@ -186,8 +204,19 @@ const fullRow = (clock: string) =>
     prevBroken: 'x',
   })
 
+/** 直接测存档用的墙钟。可用时间由存档自己盖，所以存一行以前先把它拨到想要的可用时间；别的时候在收盘以后。 */
+const EVENING = at(`${THU}T18:00:00`)
+let wall = EVENING
+const storeOf = (options: Omit<Parameters<typeof createIntradayStore>[0], 'now'>) =>
+  createIntradayStore({ ...options, now: () => wall })
+const put = (store: ReturnType<typeof createIntradayStore>, entry: { row: DatasetRow; availableAt: number }) => {
+  wall = entry.availableAt
+  return store.put(THU, entry.row)
+}
+
 let folder: string | undefined
 afterEach(async () => {
+  wall = EVENING
   if (folder) await rm(folder, { recursive: true, force: true })
   folder = undefined
 })
@@ -334,16 +363,16 @@ describe('一分钟的行（纯函数）', () => {
 describe('存档', () => {
   it('写进数据目录的文件，换一个 store 读回来逐字段相同；同一分钟先存的留着', async () => {
     folder = await mkdtemp(join(tmpdir(), 'intraday-'))
-    const first = createIntradayStore({ dataDir: folder })
+    const first = storeOf({ dataDir: folder })
     const later = { ...fullRow('09:31'), rising: 5 }
     const stamp = (clock: string) => at(`${THU}T${clock}`)
-    await first.put(THU, { row: fullRow('09:32'), availableAt: stamp('09:32:02') })
-    expect(await first.put(THU, { row: fullRow('09:31'), availableAt: stamp('09:31:01') })).toBe(true)
-    expect(await first.put(THU, { row: later, availableAt: stamp('09:31:03') })).toBe(false)
-    const second = createIntradayStore({ dataDir: folder })
+    await put(first, { row: fullRow('09:32'), availableAt: stamp('09:32:02') })
+    expect(await put(first, { row: fullRow('09:31'), availableAt: stamp('09:32:04') })).toBe(true)
+    expect(await put(first, { row: later, availableAt: stamp('09:32:06') })).toBe(false)
+    const second = storeOf({ dataDir: folder })
     const back = await second.get(THU)
     expect(back).toEqual([
-      { row: fullRow('09:31'), availableAt: stamp('09:31:01') },
+      { row: fullRow('09:31'), availableAt: stamp('09:32:04') },
       { row: fullRow('09:32'), availableAt: stamp('09:32:02') },
     ])
     expect(
@@ -528,8 +557,8 @@ describe('存档读不出来（#2374 审查）', () => {
     for (const [name, row] of Object.entries(bad)) {
       const text = JSON.stringify({ rows: [good, { row, availableAt: good.availableAt }] })
       await writeFile(file, text)
-      const store = createIntradayStore({ dataDir: folder })
-      await expect(store.put(THU, goodRow('09:31')), name).rejects.toBeInstanceOf(IntradayArchiveError)
+      const store = storeOf({ dataDir: folder })
+      await expect(put(store, goodRow('09:31')), name).rejects.toBeInstanceOf(IntradayArchiveError)
       await expect(store.get(THU), name).rejects.toBeInstanceOf(IntradayArchiveError)
       expect(await readFile(file, 'utf8'), name).toBe(text)
     }
@@ -537,10 +566,10 @@ describe('存档读不出来（#2374 审查）', () => {
 
   it('两个进程同一个数据目录：没有写权限的不采样、不留行，只看得到写盘方存下的', async () => {
     const file = await dir()
-    const writer = createIntradayStore({ dataDir: folder, writer: lockOf(() => true) })
-    const reader = createIntradayStore({ dataDir: folder, writer: lockOf(() => false) })
-    await writer.put(THU, goodRow('09:30'))
-    expect(await reader.put(THU, goodRow('09:31'))).toBe(false)
+    const writer = storeOf({ dataDir: folder, writer: lockOf(() => true) })
+    const reader = storeOf({ dataDir: folder, writer: lockOf(() => false) })
+    await put(writer, goodRow('09:30'))
+    expect(await put(reader, goodRow('09:31'))).toBe(false)
     expect(await reader.get(THU)).toEqual([goodRow('09:30')])
     expect(JSON.parse(await readFile(file, 'utf8')).rows).toHaveLength(1)
 
@@ -594,24 +623,24 @@ describe('存档读不出来（#2374 审查）', () => {
     await a.warehouse
     const b = createServiceHistoryCache(folder, undefined, options)
     await b.warehouse
-    const writer = createIntradayStore({ dataDir: folder, writer: a.writeLock })
-    const other = createIntradayStore({ dataDir: folder, writer: b.writeLock })
+    const writer = storeOf({ dataDir: folder, writer: a.writeLock })
+    const other = storeOf({ dataDir: folder, writer: b.writeLock })
     const clocks = async (store: typeof writer) => (await store.get(THU)).map((entry) => entry.row.clock)
     const rename = gate()
     try {
-      expect(await writer.put(THU, goodRow('09:30'))).toBe(true)
+      expect(await put(writer, goodRow('09:30'))).toBe(true)
       // A 的改名卡住（Windows 上 EBUSY 重试就是这样拖着），这时关它。
       disk.before = rename.passed
-      const inFlight = writer.put(THU, goodRow('09:31'))
+      const inFlight = put(writer, goodRow('09:31'))
       await vi.waitFor(() => expect(disk.entered).toBe(true))
-      const queued = writer.put(THU, goodRow('09:33'))
+      const queued = put(writer, goodRow('09:33'))
       let closed = false
       const closing = a.close().then(() => (closed = true))
       // 过了好几个接锁周期，B 还是拿不到。
       await new Promise((resolve) => setTimeout(resolve, 100))
       expect(closed).toBe(false)
       expect(b.writeLock.held()).toBe(false)
-      expect(await other.put(THU, goodRow('09:32'))).toBe(false)
+      expect(await put(other, goodRow('09:32'))).toBe(false)
 
       rename.open()
       disk.before = undefined
@@ -620,15 +649,15 @@ describe('存档读不出来（#2374 审查）', () => {
       expect(await queued).toBe(false)
       await closing
       await expect.poll(() => b.writeLock.held()).toBe(true)
-      expect(await other.put(THU, goodRow('09:32'))).toBe(true)
+      expect(await put(other, goodRow('09:32'))).toBe(true)
       expect(await clocks(other)).toEqual(['09:30', '09:31', '09:32'])
       expect(JSON.parse(await readFile(file, 'utf8')).rows).toHaveLength(3)
       await b.close()
 
       const again = createServiceHistoryCache(folder, undefined, options)
       await again.warehouse
-      const reopened = createIntradayStore({ dataDir: folder, writer: again.writeLock })
-      expect(await reopened.put(THU, { ...goodRow('09:31'), availableAt: at(`${THU}T09:31:50`) })).toBe(false)
+      const reopened = storeOf({ dataDir: folder, writer: again.writeLock })
+      expect(await put(reopened, { ...goodRow('09:31'), availableAt: at(`${THU}T09:34:00`) })).toBe(false)
       expect(await clocks(reopened)).toEqual(['09:30', '09:31', '09:32'])
       await again.close()
     } finally {
@@ -648,15 +677,15 @@ describe('存档读不出来（#2374 审查）', () => {
     const waiting = createServiceHistoryCache(folder, undefined, options)
     await waiting.warehouse
     try {
-      await createIntradayStore({ dataDir: folder, writer: holder.writeLock }).put(THU, goodRow('09:30'))
+      await put(storeOf({ dataDir: folder, writer: holder.writeLock }), goodRow('09:30'))
       await writeFile(`${file}.999.dead.tmp`, '{"rows": [')
       expect(waiting.writeLock.held()).toBe(false)
       // 持锁的进程没放锁就没了：锁文件里是一个已经退出的进程号。
       const dead = spawnSync(process.execPath, ['-e', '']).pid
       await writeFile(lockFile, JSON.stringify({ pid: dead, host: hostname(), startedAt: 0 }))
       await expect.poll(() => waiting.writeLock.held()).toBe(true)
-      const store = createIntradayStore({ dataDir: folder, writer: waiting.writeLock })
-      expect(await store.put(THU, goodRow('09:31'))).toBe(true)
+      const store = storeOf({ dataDir: folder, writer: waiting.writeLock })
+      expect(await put(store, goodRow('09:31'))).toBe(true)
       expect((await store.get(THU)).map((entry) => entry.row.clock)).toEqual(['09:30', '09:31'])
     } finally {
       await waiting.close()
@@ -671,8 +700,8 @@ describe('存档读不出来（#2374 审查）', () => {
     try {
       expect(await history.warehouse).toBeNull()
       expect(history.writeLock.held()).toBe(false)
-      const store = createIntradayStore({ dataDir: folder, writer: history.writeLock })
-      expect(await store.put(THU, goodRow('09:30'))).toBe(false)
+      const store = storeOf({ dataDir: folder, writer: history.writeLock })
+      expect(await put(store, goodRow('09:30'))).toBe(false)
       expect(await store.get(THU)).toEqual([])
     } finally {
       await history.close()
@@ -706,10 +735,10 @@ describe('存档读不出来（#2374 审查）', () => {
 
   it('写过之后文件坏了：下一次存报错，不拿内存里的旧内容盖掉它', async () => {
     const file = await dir()
-    const store = createIntradayStore({ dataDir: folder })
-    await store.put(THU, goodRow('09:30'))
+    const store = storeOf({ dataDir: folder })
+    await put(store, goodRow('09:30'))
     await writeFile(file, '{"rows": [')
-    await expect(store.put(THU, goodRow('09:31'))).rejects.toBeInstanceOf(IntradayArchiveError)
+    await expect(put(store, goodRow('09:31'))).rejects.toBeInstanceOf(IntradayArchiveError)
     expect(await readFile(file, 'utf8')).toBe('{"rows": [')
   })
 
@@ -726,15 +755,15 @@ describe('存档读不出来（#2374 审查）', () => {
       await writeFile(file, text)
       const store = createIntradayStore({ dataDir: folder, now: () => at(`${THU}T11:05:00`) })
       await expect(store.get(THU), name).rejects.toBeInstanceOf(IntradayArchiveError)
-      await expect(store.put(THU, goodRow('11:01')), name).rejects.toBeInstanceOf(IntradayArchiveError)
+      await expect(put(store, goodRow('11:01')), name).rejects.toBeInstanceOf(IntradayArchiveError)
       expect(await readFile(file, 'utf8'), name).toBe(text)
     }
   })
 
-  // 这一行的时间合不合理（11:00 那一行，墙钟 11:05:00）：写和读用同一张表。
+  // 这一行的时间合不合理（11:00 那一行，墙钟 11:05:00）。
   const NOW = '11:05:00'
   it.each([
-    ['存下时刻早于那一分钟 1 毫秒', `${THU}T10:59:59.999`, NOW, false],
+    ['可用时间早于那一分钟 1 毫秒', `${THU}T10:59:59.999`, NOW, false],
     ['恰好等于那一分钟', `${THU}T11:00:00`, NOW, true],
     ['恰好晚于现在一分钟', `${THU}T11:06:00`, NOW, true],
     ['晚于现在一分钟多 1 毫秒', `${THU}T11:06:00.001`, NOW, false],
@@ -742,19 +771,34 @@ describe('存档读不出来（#2374 审查）', () => {
     ['过了零点、不在同一天', '2026-10-23T00:00:00', '23:59:30', false],
     ['行的分钟比现在晚一分钟以上', `${THU}T11:00:00`, '10:58:59.999', false],
     ['行的分钟恰好比现在晚一分钟', `${THU}T11:00:00`, '10:59:00', true],
-  ])('%s：写与读同一个结论', async (_name, stamp, clock, fine) => {
+  ])('读档时%s', async (_name, stamp, clock, fine) => {
     const file = await dir()
     const entry = { row: goodRow('11:00').row, availableAt: at(stamp) }
-    const store = createIntradayStore({ dataDir: folder, now: () => at(`${THU}T${clock}`) })
-    if (fine) {
-      expect(await store.put(THU, entry)).toBe(true)
-      expect(await store.get(THU)).toEqual([entry])
+    await writeFile(file, JSON.stringify({ rows: [entry] }))
+    wall = at(`${THU}T${clock}`)
+    const got = storeOf({ dataDir: folder }).get(THU)
+    if (fine) expect(await got).toEqual([entry])
+    else await expect(got).rejects.toBeInstanceOf(IntradayArchiveError)
+  })
+
+  it.each([
+    ['现在', `${THU}T11:05:00`, `${THU}T11:05:00`],
+    ['行情钟快不到一分钟：那一分钟', `${THU}T10:59:00`, `${THU}T11:00:00`],
+    ['当天最后 1 毫秒', `${THU}T23:59:59.999`, `${THU}T23:59:59.999`],
+    ['行情钟快一分钟以上：不写', `${THU}T10:58:59.999`, null],
+    ['过了零点：不写', '2026-10-23T00:00:00', null],
+  ])('写档时盖的可用时间是%s；写进去的一定读得回来', async (_name, clock, stamp) => {
+    const file = await dir()
+    const store = storeOf({ dataDir: folder })
+    const { row } = goodRow('11:00')
+    wall = at(clock)
+    if (stamp) {
+      expect(await store.put(THU, row)).toBe(true)
+      expect(await store.get(THU)).toEqual([{ row, availableAt: at(stamp) }])
       return
     }
-    await expect(store.put(THU, entry)).rejects.toThrow(/时间/)
+    await expect(store.put(THU, row)).rejects.toThrow(/时间/)
     await expect(readFile(file, 'utf8')).rejects.toThrow(/ENOENT/)
-    await writeFile(file, JSON.stringify({ rows: [entry] }))
-    await expect(store.get(THU)).rejects.toBeInstanceOf(IntradayArchiveError)
   })
 
   it('行情钟领先本机一分钟以上：这一分钟不存、写日志，旧行照样查得到，下一分钟照常存', async () => {
@@ -786,15 +830,7 @@ describe('存档读不出来（#2374 审查）', () => {
     expect(await clocks()).toEqual(['09:59', '10:01'])
   })
 
-  it('读不回来的行也写不进去', async () => {
-    const file = await dir()
-    const store = createIntradayStore({ dataDir: folder })
-    const { row } = goodRow('11:00')
-    await expect(store.put(THU, { row, availableAt: at(`${THU}T10:59:59`) })).rejects.toThrow()
-    await expect(readFile(file, 'utf8')).rejects.toThrow(/ENOENT/)
-  })
-
-  it('性质：两个实例任意交错（含写到一半时查询），回放看到过的行之后不消失、不变值', async () => {
+  it('性质：两个实例任意交错（含写到一半时查询），同一个回放时刻问几次都一样，看到过的行之后不消失、不变值', async () => {
     const start = at(`${THU}T09:30:00`)
     for (let seed = 1; seed <= 40; seed++) {
       let state = seed
@@ -808,15 +844,21 @@ describe('存档读不出来（#2374 审查）', () => {
         const store = createIntradayStore({
           dataDir: folder,
           writer: lockOf(() => writerIndex === index),
+          now: () => now,
         })
         return { store, series: withIntradaySeries(fakeUpstream(live).adapter, { store, live }) }
       })
-      const availableAt = new Map<unknown, number>()
+      /** 每个值是什么时候采样的：可用时间不会更早。 */
+      const sampledAt = new Map<unknown, number>()
       const seen: { time: number; row: DatasetRow }[] = []
+      const answers: { time: number; rows: DatasetRow[] }[] = []
       let value = 0
       let where = ''
       const look = async () => {
-        const time = start + pick(now - start + 1)
+        // 时间一直在走：查的时候、停着的时候都在走，回放时刻早于现在。一半的查询把以前问过的时刻再问一次。
+        now += 1 + pick(2000)
+        const again = answers.length > 0 && pick(2) === 0 ? answers[pick(answers.length)] : undefined
+        const time = again?.time ?? start + pick(now - start)
         const earlier = seen.filter((before) => before.time <= time)
         const source = instances[pick(2)]!.series.open({ now: () => time, every: () => () => {} })
         const rows = await source.query!(CN_INTRADAY_SERIES.id, {}, signal).then(
@@ -826,7 +868,9 @@ describe('存档读不出来（#2374 审查）', () => {
             return []
           },
         )
-        for (const row of rows) expect(availableAt.get(row.limitUp), where).toBeLessThanOrEqual(time)
+        if (again) expect(rows, where).toEqual(again.rows)
+        else answers.push({ time, rows })
+        for (const row of rows) expect(sampledAt.get(row.limitUp), where).toBeLessThanOrEqual(time)
         for (const before of earlier) expect(rows, where).toContainEqual(before.row)
         seen.push(...rows.map((row) => ({ time, row })))
       }
@@ -850,10 +894,11 @@ describe('存档读不出来（#2374 审查）', () => {
         disk.before = before.passed
         disk.after = after.passed
         const writes = [1 - writerIndex, writerIndex].map((index) =>
-          instances[index]!.store.put(THU, { row: { ...row, limitUp: value + index / 10 }, availableAt: now }),
+          instances[index]!.store.put(THU, { ...row, limitUp: value + index / 10 }),
         )
-        availableAt.set(value, now).set(value + 0.1, now)
-        await vi.waitFor(() => expect(disk.read).toBeUndefined())
+        sampledAt.set(value, now).set(value + 0.1, now)
+        // 不用 vi.waitFor：它每 50 毫秒看一次，800 步光等就要 40 秒，机器一忙就超时。
+        while (disk.read) await new Promise((resolve) => setImmediate(resolve))
         for (let times = pick(3); times > 0; times--) await look()
         before.open()
         for (let times = pick(3); times > 0; times--) await look()
@@ -869,25 +914,25 @@ describe('存档读不出来（#2374 审查）', () => {
 
   it('写盘失败：内存里不当它存过，跟重启后从磁盘读到的一样', async () => {
     await dir()
-    const store = createIntradayStore({ dataDir: folder })
-    await store.put(THU, goodRow('09:30'))
-    await store.put(THU, goodRow('09:31'))
+    const store = storeOf({ dataDir: folder })
+    await put(store, goodRow('09:30'))
+    await put(store, goodRow('09:31'))
     disk.full = true
-    await expect(store.put(THU, goodRow('09:32'))).rejects.toThrow(/ENOSPC/)
+    await expect(put(store, goodRow('09:32'))).rejects.toThrow(/ENOSPC/)
     disk.full = false
-    const reopened = await createIntradayStore({ dataDir: folder }).get(THU)
+    const reopened = await storeOf({ dataDir: folder }).get(THU)
     expect(reopened).toHaveLength(2)
     expect(await store.get(THU)).toEqual(reopened)
   })
 
   it('只有文件不存在当那天还没有；坏文件与读不出来的都抛 IntradayArchiveError，原文件一个字不动', async () => {
     const file = await dir()
-    const store = createIntradayStore({ dataDir: folder })
+    const store = storeOf({ dataDir: folder })
     expect(await store.get(THU)).toEqual([])
     for (const text of ['{"rows": [', '{"rows": {}}', '{"rows": [{"row": {"time": "x"}}]}', 'null']) {
       await writeFile(file, text)
       await expect(store.get(THU), text).rejects.toBeInstanceOf(IntradayArchiveError)
-      await expect(store.put(THU, goodRow('10:00')), text).rejects.toBeInstanceOf(IntradayArchiveError)
+      await expect(put(store, goodRow('10:00')), text).rejects.toBeInstanceOf(IntradayArchiveError)
       expect(await readFile(file, 'utf8')).toBe(text)
     }
   })
@@ -895,16 +940,16 @@ describe('存档读不出来（#2374 审查）', () => {
   it('读错不是「没有」：路径是个目录（EISDIR）也抛，不当成空档', async () => {
     const file = await dir()
     await mkdir(file)
-    const store = createIntradayStore({ dataDir: folder })
+    const store = storeOf({ dataDir: folder })
     await expect(store.get(THU)).rejects.toThrow(/读不出来.*原文件没动/)
-    await expect(store.put(THU, goodRow('10:00'))).rejects.toBeInstanceOf(IntradayArchiveError)
+    await expect(put(store, goodRow('10:00'))).rejects.toBeInstanceOf(IntradayArchiveError)
   })
 
   it('读失败后继续采样，不覆盖原存档：下一分钟照常再试，文件恢复可读以后在原来的行上接着存', async () => {
     const file = await dir()
-    const first = createIntradayStore({ dataDir: folder })
-    await first.put(THU, goodRow('09:30'))
-    await first.put(THU, goodRow('09:31'))
+    const first = storeOf({ dataDir: folder })
+    await put(first, goodRow('09:30'))
+    await put(first, goodRow('09:31'))
     const original = await readFile(file, 'utf8')
     // 服务重启：新的 store 第一次读这一天的时候文件读不出来（这里用坏内容代替一次读错）。
     await writeFile(file, '{"rows": [')
@@ -912,7 +957,7 @@ describe('存档读不出来（#2374 审查）', () => {
     const upstream = fakeUpstream(time.clock)
     const logs: string[] = []
     const source = withIntradaySeries(upstream.adapter, {
-      store: createIntradayStore({ dataDir: folder }),
+      store: createIntradayStore({ dataDir: folder, now: time.clock.now }),
       live: time.clock,
       log: (message) => logs.push(message),
     }).open(time.clock)
@@ -1033,7 +1078,10 @@ describe('快照没有实际行情不存（#2374 审查）', () => {
         }
       },
     }
-    const source = withIntradaySeries(mixed, { store: createIntradayStore({}), live: time.clock }).open(time.clock)
+    const source = withIntradaySeries(mixed, {
+      store: createIntradayStore({ now: time.clock.now }),
+      live: time.clock,
+    }).open(time.clock)
     // 09:30 正常；09:31 腾讯返回空映射；09:32 正常。
     for (const [clock, emptyNow] of [
       ['09:30', false],
@@ -1057,7 +1105,7 @@ describe('快照没有实际行情不存（#2374 审查）', () => {
     const blank = (symbol: string): DatasetRow => ({ symbol, changePercent: null, volume: null, amount: null })
     upstream.state.snapshot = [blank('A.XSHG'), blank('B.XSHE')]
     const source = withIntradaySeries(upstream.adapter, {
-      store: createIntradayStore({}),
+      store: createIntradayStore({ now: time.clock.now }),
       live: time.clock,
       log: (message) => logs.push(message),
     }).open(time.clock)
@@ -1131,7 +1179,7 @@ describe('回放只读、只看那一刻已经可用的行（#2374 复审，0030
     folder = await mkdtemp(join(tmpdir(), 'intraday-'))
     const main = manualClock(at(`${THU}T09:29:00`))
     const replay = manualClock(at(`${THU}T09:29:00`))
-    const store = createIntradayStore({ dataDir: folder })
+    const store = createIntradayStore({ dataDir: folder, now: main.clock.now })
     const scope = createScope([withIntradaySeries(simAdapter(), { store, live: main.clock })], main.clock)
     const rows = async (clock: ServiceClock) => {
       const table = await scope.resolve('sim', clock)!.query!(CN_INTRADAY_SERIES.id, {}, signal)
@@ -1157,12 +1205,94 @@ describe('回放只读、只看那一刻已经可用的行（#2374 复审，0030
     expect(await rows(main.clock)).toEqual({ clocks: ['10:00', '10:01'], availableAt: at(`${THU}T10:01:05`) })
     expect(await readFile(file, 'utf8')).toBe(before)
   })
+
+  /** 09:30 已经存好、09:31 那一行 09:31:05 采样后停在写盘的某一步：返回回放钟查到的钟点、放行、等写完。 */
+  async function delayedWrite(where: '排队等写' | '替换文件之前' | '改名被占用') {
+    folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+    const main = manualClock(at(`${THU}T09:30:05`))
+    const queue = gate()
+    const paused = gate()
+    let queued = false
+    const store = createIntradayStore({
+      dataDir: folder,
+      now: main.clock.now,
+      writer: {
+        held: () => true,
+        write: async (task) => {
+          if (queued) {
+            paused.open()
+            await queue.passed
+          }
+          return task()
+        },
+      },
+    })
+    const adapter = withIntradaySeries(fakeUpstream(main.clock).adapter, { store, live: main.clock })
+    const source = adapter.open(main.clock)
+    await main.tick()
+    main.set(at(`${THU}T09:31:05`))
+    if (where === '排队等写') queued = true
+    if (where === '替换文件之前') disk.before = queue.passed
+    if (where === '改名被占用') Object.assign(disk, { busy: 1, onBusy: paused.open })
+    const written = main.tick()
+    if (where === '替换文件之前') await vi.waitFor(() => expect(disk.entered).toBe(true))
+    else await paused.passed
+    const ask = async (clock: ServiceClock) => {
+      const table = await (clock === main.clock ? source : adapter.open(clock)).query!(
+        CN_INTRADAY_SERIES.id,
+        {},
+        signal,
+      )
+      return { clocks: table.rows.map((row) => row.clock), availableAt: table.availableAt }
+    }
+    return {
+      main,
+      ask,
+      replayAt: (text: string) => ask(manualClock(at(`${THU}T${text}`)).clock),
+      finish: async () => {
+        queue.open()
+        await written
+      },
+    }
+  }
+  afterEach(() => void Object.assign(disk, { before: undefined, entered: false, busy: 0, onBusy: () => {} }))
+
+  it.each(['排队等写', '替换文件之前', '改名被占用'] as const)(
+    '写盘拖着（%s）：同一个回放时刻，写进去以前和以后查到的一样；可用时间是读得到的那一刻',
+    async (where) => {
+      const { main, ask, replayAt, finish } = await delayedWrite(where)
+      main.set(at(`${THU}T09:31:06`))
+      const before = await replayAt('09:31:06')
+      expect(before.clocks).toEqual(['09:30'])
+      main.set(at(`${THU}T09:31:10`))
+      await finish()
+      expect(await replayAt('09:31:06')).toEqual(before)
+      expect(await replayAt('09:31:09.999')).toEqual(before)
+      const after = { clocks: ['09:30', '09:31'], availableAt: at(`${THU}T09:31:10`) }
+      expect(await replayAt('09:31:10')).toEqual(after)
+      expect(await ask(main.clock)).toEqual(after)
+    },
+  )
+
+  it('回放时刻和写进去落在同一毫秒：答过的不变，那一行从下一毫秒起可用；比现在还晚的回放时刻不把可用时间往后推', async () => {
+    const { main, ask, replayAt, finish } = await delayedWrite('排队等写')
+    const before = await replayAt('09:31:05')
+    expect(before.clocks).toEqual(['09:30'])
+    await replayAt('09:35:00')
+    await finish()
+    expect(await replayAt('09:31:05')).toEqual(before)
+    main.set(at(`${THU}T09:31:05.001`))
+    expect((await ask(main.clock)).clocks).toEqual(['09:30', '09:31'])
+  })
 })
 
 describe('模拟行情', () => {
   it('测试车道那样一分钟一分钟拨时间：跨午休拨完一个上午与下午的头几分钟，序列里每分钟一行、数是模拟的', async () => {
     const time = manualClock(at(`${THU}T09:20:00`))
-    const wrapped = withIntradaySeries(simAdapter(), { store: createIntradayStore({}), live: time.clock })
+    const wrapped = withIntradaySeries(simAdapter(), {
+      store: createIntradayStore({ now: time.clock.now }),
+      live: time.clock,
+    })
     const source = wrapped.open(time.clock)
     const minutes = ['09:30', '09:31', '09:32', '11:29', '11:30', '12:00', '13:00', '13:01']
     for (const clock of minutes) {
