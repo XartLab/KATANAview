@@ -57,7 +57,8 @@ export const readQty = (saved: unknown, unit: QtyUnit): { typed: string; refill:
 export const QTY_CLEARED = 'cleared'
 
 /** 手动切了单位：填过的（或本来就要重填的）清掉，记成「要重填」，切回原单位也不回来；从没填过的还是没填，照用默认数量。 */
-export const clearQty = (saved: unknown): string => (typeof saved === 'string' && saved.trim() !== '' ? QTY_CLEARED : '')
+export const clearQty = (saved: unknown): string =>
+  typeof saved === 'string' && saved.trim() !== '' ? QTY_CLEARED : ''
 
 /** 品种目录里一张合约折多少基础币（`contractSize`，决策记录 0044 的 2026-11-15 修订）；数据源没给就是 null，这时没有「张」可选。 */
 export const faceValueOf = (instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): string | null =>
