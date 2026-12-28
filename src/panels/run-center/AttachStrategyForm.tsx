@@ -14,9 +14,10 @@ import {
   type EngineInstance,
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
-import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import { money, percent } from '../kit/number-text'
+import { Backtest, type BacktestState } from './Backtest'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -143,6 +144,14 @@ export function AttachStrategyForm({
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [backtest, setBacktest] = useState<BacktestState | null>(null)
+  const cancelBacktest = useRef<(() => void) | null>(null)
+  /** 表单一改，上一次的回测就不算数了；关上表单也一样。 */
+  const dropBacktest = () => {
+    cancelBacktest.current?.()
+    cancelBacktest.current = null
+    setBacktest(null)
+  }
   /** 从回测来时，引擎这一版跟回测的差别；没勾「仍要启动」不能启动。 */
   const [differences, setDifferences] = useState<readonly string[]>([])
   const [accepted, setAccepted] = useState(false)
@@ -293,6 +302,7 @@ export function AttachStrategyForm({
   const pick = (next: EngineAttachCatalog, id: string) => {
     const chosen = next.strategies.find((item) => item.id === id)
     if (!chosen?.attachable) return
+    dropBacktest()
     const param = chosen.instrumentParam
     const fromChart = engineInstrumentFor(symbol, next.venues[0]?.instruments ?? [])
     const start = param ? (fromChart ?? '') : ''
@@ -329,6 +339,8 @@ export function AttachStrategyForm({
   const reverified = useEffectEvent((result: EngineCatalogResult) => {
     if (!result.ok || JSON.stringify(result.catalog) !== JSON.stringify(catalog)) {
       setAccepted(false)
+      // 策略可能换了版本，手上那份回测（和还在跑的）不是它的
+      dropBacktest()
       setCatalogId(null)
       loaded(result)
     }
@@ -356,6 +368,9 @@ export function AttachStrategyForm({
       setInstrument('')
       setNotice(null)
       setLoadError(null)
+      cancelBacktest.current?.()
+      cancelBacktest.current = null
+      setBacktest(null)
       setDifferences([])
       setAccepted(false)
       setUnverified(false)
@@ -370,7 +385,37 @@ export function AttachStrategyForm({
     }
   }, [open, store, research, exec])
 
+  useEffect(() => () => cancelBacktest.current?.(), [])
+
+  const repick = () => {
+    dropBacktest()
+    setCatalogId(null)
+  }
+
+  /** 填了、但引擎回测不算的项：结果旁要写明，不然会以为算进去了。 */
+  const exitValues = parseExitDraft(exits).values
+  const notBacktested = [
+    ...ENGINE_CAP_FIELDS.filter((field) => caps[field].trim() !== '' && !(field === 'drawdownStop' && noLine)),
+    ...ENGINE_EXIT_FIELDS.filter((field) => exitValues[field] != null),
+  ].map(capFieldName)
+
+  const runBacktest = () => {
+    if (!entry || !ready) return
+    const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
+    if (Object.keys(draftErrors).length > 0) return setErrors(draftErrors)
+    dropBacktest()
+    setBacktest({ running: true })
+    cancelBacktest.current = store.backtest(
+      { strategy: entry.id, ...(entry.instrumentParam ? { instrument: typed } : {}), params: values },
+      (outcome) => {
+        cancelBacktest.current = null
+        setBacktest({ running: false, outcome })
+      },
+    )
+  }
+
   const clear = (key: string) => {
+    dropBacktest()
     setErrors((old) => (key in old ? Object.fromEntries(Object.entries(old).filter(([k]) => k !== key)) : old))
     setNotice(null)
   }
@@ -461,6 +506,11 @@ export function AttachStrategyForm({
             </p>
           )}
           <Button onClick={() => onOpenChange(false)}>{t`取消`}</Button>
+          {backtest?.running ? (
+            <Button onClick={dropBacktest}>{t`取消回测`}</Button>
+          ) : (
+            <Button disabled={!ready} onClick={runBacktest}>{t`先回测`}</Button>
+          )}
           <Button variant={live ? 'danger' : 'primary'} disabled={!ready} onClick={() => void submit()}>
             {busy ? t`正在启动…` : live ? t`启动（实盘）` : t`启动`}
           </Button>
@@ -525,7 +575,7 @@ export function AttachStrategyForm({
                     {entry.name} · {versionLabel(entry.version, entry.versionDate)}
                   </strong>
                 ) : (
-                  <Button type="button" disabled={busy} onClick={() => setCatalogId(null)}>
+                  <Button type="button" disabled={busy} onClick={repick}>
                     {entry.name} · {t`更换`}
                   </Button>
                 )}
@@ -798,6 +848,7 @@ export function AttachStrategyForm({
               })()}
           </>
         )}
+        {backtest && <Backtest state={backtest} notIncluded={notBacktested} />}
       </form>
     </ConsoleDialog>
   )

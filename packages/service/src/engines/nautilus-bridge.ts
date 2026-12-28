@@ -46,6 +46,7 @@ import {
   type EngineStopResult,
   type EngineSnapshot,
   type EngineView,
+  shownInstanceState,
 } from '@katanaview/market/wire/engine'
 import {
   ENGINE_ORDER_FRAMES,
@@ -63,6 +64,7 @@ import { createReconnectingSocket, type ReconnectingSocket } from '../exchanges/
 import type { Trading } from '../trading/ops.ts'
 import { createEngineHistory } from './engine-history.ts'
 import { engineIdentity, engineReport, reportKey } from './engine-ledger.ts'
+import { parseJson } from './parse-json.ts'
 import { createInstanceRecords, createRecordFileStorage, type RecordStorage } from './instance-records.ts'
 import { isLooser, type CapChange, type StartRow } from './instance-demands.ts'
 
@@ -482,7 +484,9 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     }
     // 解锁的回执不带 id（回撤锁也是），只能按指令名对。
     const key =
-      command.id === undefined || command.type === 'lock.release' ? command.type : `${command.type}|${command.id}`
+      command.id === undefined || command.type === 'lock.release' || command.type === 'exception.resolve'
+        ? command.type
+        : `${command.type}|${command.id}`
     return new Promise<CommandResult>((resolve) => {
       const item = {
         key,
@@ -658,7 +662,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           account: found.account,
           // 回撤到线的对网关说 risk_paused
           // 账户还没报：不知道它有没有被叫停过，网关只放行减仓和撤单
-          state: !records.known() ? 'no_account' : found.drawdown?.tripped ? 'risk_paused' : found.state,
+          state: !records.known() ? 'no_account' : shownInstanceState(found),
           // 单笔与持仓名义上限和回撤线由引擎自己查（instance.limits）。
           limits: null,
         }
@@ -841,24 +845,21 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       // 断线时保留末帧供诊断。同址重连也要等这条连接自己的首帧（#3162）。
       open: () => publish({ link: 'connected', url, snapshot: null, receivedAt: null }),
       message: (text) => {
-        let frame: unknown
-        try {
-          frame = JSON.parse(text)
-        } catch {
-          return publish({ ...view, message: 'engine bridge sent a frame that is not JSON' })
-        }
+        const frame = parseJson(text)
+        if (frame === undefined) return publish({ ...view, message: 'engine bridge sent a frame that is not JSON' })
         const type = (frame as { type?: unknown } | null)?.type
         if (type === 'ack') {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success) {
-            // 改上限的回执带回引擎的话（待生效、放宽要确认）；别的指令成功时不带。
-            const limits = ack.data.cmd.startsWith('instance.limits')
+            // 改上限的回执带回引擎的话（待生效、放宽要确认），处理例外单的带回放开了什么；别的指令成功时不带。
+            const limits = ack.data.cmd.startsWith('instance.limits') || ack.data.cmd === 'account.set_drawdown_gate'
+            const spoken = limits || ack.data.cmd === 'exception.resolve'
             settle(
               ack.data.ok
                 ? {
                     ok: true,
                     ...(ack.data.instance ? { instance: ack.data.instance } : {}),
-                    ...(limits && ack.data.message ? { message: ack.data.message } : {}),
+                    ...(spoken && ack.data.message ? { message: ack.data.message } : {}),
                   }
                 : {
                     ok: false,
@@ -1080,13 +1081,63 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           error: 'trading_locked' as const,
           message: 'trading is locked; unlock before releasing an engine lock',
         })
-      // 回执认不出是哪把锁，一次只能有一条在等。
-      if (waiting.some((item) => item.key === 'lock.release'))
+      // 回执认不出是哪把锁：上一条还没回（含超时后仍可能晚到的）就不发下一条，免得认错。
+      if (lateAnswers.has('lock.release') || waiting.some((item) => item.key === 'lock.release'))
         return Promise.resolve({ ok: false, message: 'another lock release is still waiting for the engine' })
       const trimmed = stopReason(reason)
       return send(
         { type: 'lock.release', lock, ...(id === null ? {} : { id }), token, ...(trimmed ? { reason: trimmed } : {}) },
         'lock release',
+        stopTimeoutMs,
+        () => {},
+      )
+    },
+    resolve({ id, token, reason }) {
+      // 关掉例外单放开加仓，同解锁一样：交易锁锁着时在服务里拒。
+      if (orders?.locked())
+        return Promise.resolve({
+          ok: false as const,
+          error: 'trading_locked' as const,
+          message: 'trading is locked; unlock before resolving an exception ticket',
+        })
+      // 回执认不出是哪张单子，同上。
+      if (lateAnswers.has('exception.resolve') || waiting.some((item) => item.key === 'exception.resolve'))
+        return Promise.resolve({ ok: false, message: 'another exception ticket is still waiting for the engine' })
+      const trimmed = stopReason(reason)
+      return send(
+        { type: 'exception.resolve', id, token, ...(trimmed ? { reason: trimmed } : {}) },
+        'exception resolve',
+        stopTimeoutMs,
+        () => {},
+      )
+    },
+    setDrawdownGate({ enabled, warnPct, stopPct, confirmed, reason }) {
+      const type = 'account.set_drawdown_gate'
+      // 回执不带 id：上一条还没回（含超时后仍可能晚到的）就不发下一条，免得认错。
+      if (lateAnswers.has(type) || waiting.some((item) => item.key === type))
+        return Promise.resolve({ ok: false, message: 'another drawdown gate change is still waiting for the engine' })
+      const trimmed = stopReason(reason)
+      // 交易锁锁着只许收紧和开启。哪项算放宽由引擎按它眼下的配置判：不带 confirmed 发过去，放宽的它一个字不写。
+      const locked = orders?.locked() === true
+      return send(
+        {
+          type,
+          enabled,
+          ...(enabled ? { warn_pct: warnPct, stop_pct: stopPct } : {}),
+          confirmed: confirmed && !locked,
+          ...(trimmed ? { reason: trimmed } : {}),
+        },
+        'drawdown gate change',
+        stopTimeoutMs,
+        () => {},
+      ).then(({ unanswered, instance: _instance, ...result }) =>
+        locked && !result.ok && result.loosens
+          ? {
+              ok: false,
+              error: 'trading_locked' as const,
+              message: 'trading is locked; unlock before loosening or turning off the account drawdown gate',
+            }
+          : { ...result, ...(unanswered ? { error: 'unanswered' as const } : {}) },
       )
     },
     claim(command, id, positions) {
