@@ -4,6 +4,7 @@ import {
   BAR_FIELDS,
   MAX_INTENTS_PER_BAR,
   MAX_OBJECTS,
+  SCRIPT_WASM_IMPORTS,
   type ObjectKind,
   type ScriptObject,
   type StrategyIntent,
@@ -85,17 +86,7 @@ export async function compileScript(source: string): Promise<CompileResult> {
   return check ? { ok: false, error: check } : { ok: true, module }
 }
 
-const ALLOWED_IMPORTS: ReadonlySet<string> = new Set([
-  'out',
-  'input',
-  'seg',
-  'rect',
-  'stop',
-  'remove',
-  'entry',
-  'close',
-  'close_all',
-])
+const ALLOWED_IMPORTS: ReadonlySet<string> = new Set(SCRIPT_WASM_IMPORTS)
 
 /** 模块只许导入 katana 下的这九个函数，必须导出 onBar；不合规时返回原因。 */
 export function checkModule(module: WebAssembly.Module): string | null {

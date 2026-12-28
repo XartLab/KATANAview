@@ -39,6 +39,7 @@ export function ThemeCardsView({
   onSelect,
   onPick,
   selected,
+  dimmed,
   reason,
 }: {
   themes: readonly PoolThemeCard[]
@@ -48,6 +49,8 @@ export function ThemeCardsView({
   onPick?: (key: string) => void
   /** 当前选中的题材 key。 */
   selected?: string
+  /** 看板选中了这一排里的一个题材：别的卡变暗。 */
+  dimmed?: boolean
   reason?: string | Problem | null
 }) {
   const { i18n } = useLingui()
@@ -66,7 +69,12 @@ export function ThemeCardsView({
           // 胶囊的字整句由这张卡自己的文案给；板数只用来让件画出胶囊（两板以上才画），所以有字时给一个不小于 2 的数。
           const own: ThemeCardLabels = { ...labels, highestBoard: () => text ?? '' }
           return (
-            <div role="listitem" key={theme.key} className="k-theme-cell">
+            <div
+              role="listitem"
+              key={theme.key}
+              className={`k-theme-cell${dimmed && selected !== theme.key ? ' is-dimmed' : ''}`}
+              data-focused={dimmed && selected === theme.key ? '' : undefined}
+            >
               <ThemeCard
                 theme={{ ...theme, highestBoard: text === null ? null : Math.max(2, maxStreak ?? 0) }}
                 index={position + 1}

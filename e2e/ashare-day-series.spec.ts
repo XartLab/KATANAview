@@ -11,11 +11,11 @@ const at = (text: string) => Date.parse(`${text}+08:00`)
 const readout = (page: Page, label: string) =>
   page.locator('.kc-an-readout').filter({ hasText: label }).locator('[data-slot="metric-value"]')
 
-// 模拟源每个交易日的上涨家数（packages/market/src/sim/cn-boards.ts 的 daySwing：1950 加上「距 1970 年的天数除以 7 的余数减 6」乘 3；
-// 涨停、跌停家数取模拟池子的只数，每天一样，分不出哪一天）。
-// 边栏的分段条家数带千分位（1,950，#2192）。
-const risingOf = (date: string) =>
-  (1950 + ((Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000) % 7) - 6) * 3).toLocaleString('en-US')
+// 边栏的上涨家数是存档里涨跌分布各档（涨停到 0–3% 五档）加出来的（#3243，不含北交所），带千分位。各档来自车道里的模拟全市场
+// （sim-ashare-universe.ts 的 breadthRow，随日期推演），不是 cn-boards.ts 里那套按日期挪三的公式，所以这里不算具体数：
+// 只认「是个数」「两天不同」「同一天再取回来不变」。
+const risingText = async (page: Page) => (await rising(page).innerText()).replace(/\s+/g, ' ')
+const risingCount = (text: string) => text.match(/^上涨 ([\d,]+) · /)?.[1] ?? null
 const rising = (page: Page) => page.locator('.kc-an-segbar-legend li').filter({ hasText: '上涨' })
 
 async function pick(page: Page, date: string) {
@@ -40,10 +40,16 @@ test('按日期取回收盘后存下的涨跌分布；没存过的日子是空�
   await setTime(page, at('2026-10-08T20:00:00'))
 
   await pick(page, '2026-09-29')
-  await expect(rising(page)).toHaveText(new RegExp(`^上涨\\s*${risingOf('2026-09-29')} · `))
+  await expect(rising(page)).toHaveText(/^上涨\s*[\d,]+ · /)
   await expect(page.getByText('这一天没有存档')).toHaveCount(0)
+  const on29 = risingCount(await risingText(page))
   await pick(page, '2026-09-30')
-  await expect(rising(page)).toHaveText(new RegExp(`^上涨\\s*${risingOf('2026-09-30')} · `))
+  await expect(rising(page)).not.toHaveText(new RegExp(`^上涨\\s*${on29} · `))
+  const on30 = risingCount(await risingText(page))
+  expect(on30).not.toBeNull()
+  expect(on30).not.toBe(on29)
+  await pick(page, '2026-09-29')
+  await expect(rising(page)).toHaveText(new RegExp(`^上涨\\s*${on29} · `))
 
   await pick(page, '2026-09-28')
   await expect(distribution.getByText('2026-09-28 这一天没有存档')).toBeVisible()

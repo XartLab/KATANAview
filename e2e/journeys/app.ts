@@ -52,6 +52,21 @@ export async function clickChartTool(page: Page, name: string | RegExp, done?: (
   }).toPass({ timeout: 15_000 })
 }
 
+/** 退场中的菜单仍会拦截发给新弹窗的 Escape，等它卸载再继续（#3111）。 */
+export async function waitForNewMenuClosed(page: Page) {
+  await expect(page.getByRole('menu', { name: '新建', exact: true, includeHidden: true })).toHaveCount(0)
+}
+
+export async function addPanel(page: Page, name: string) {
+  const trigger = page.getByRole('button', { name: '新建', exact: true })
+  await trigger.click()
+  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+  await page.getByRole('menuitem', { name, exact: true }).click()
+  await waitForNewMenuClosed(page)
+  // Radix FocusScope 在卸载后才异步还焦点。此时开下一个菜单，焦点一回来就会把它关掉（#3111）。
+  await expect(trigger).toBeFocused()
+}
+
 /**
  * 把面板加到市场深度那一格里，拖到那一格的下边缘分成独立的一格。
  * 落点要在下边缘区（格子最下面 25%）里；页签条已搬到标题栏（#2144），底边不再有页签条，取离底边 10 像素：格子矮时 40 像素会越出 25% 的边区而落成并页签。
@@ -59,9 +74,7 @@ export async function clickChartTool(page: Page, name: string | RegExp, done?: (
  */
 export async function addPanelBelowDepth(page: Page, name: string) {
   await page.getByRole('tab', { name: /^市场深度/ }).click()
-  await page.getByRole('button', { name: '新建' }).click()
-  await page.getByRole('menuitem', { name: '新面板' }).hover()
-  await page.getByRole('menuitem', { name, exact: true }).click()
+  await addPanel(page, name)
   const tab = page.getByRole('tab', { name: new RegExp(`^${name}`) })
   await expect(tab).toBeVisible()
   const from = (await tab.boundingBox())!

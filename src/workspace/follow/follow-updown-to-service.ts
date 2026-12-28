@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { monitorClient, type MonitorResult } from '../../connections/service/monitor'
 import { localService, type LocalServiceMonitor } from '../../connections/service/local-service'
-import type { UpDown } from '../../styles/appearance'
 import type { ConsoleController } from '../store'
 
 /**
@@ -11,14 +10,16 @@ import type { ConsoleController } from '../store'
  */
 export function followUpdownToService(
   controller: ConsoleController,
-  push: (updown: UpDown) => Promise<MonitorResult> = monitorClient.setUpdown,
+  push: (updown: 'intl' | 'cn') => Promise<MonitorResult> = monitorClient.setUpdown,
   service: Pick<LocalServiceMonitor, 'endpoint' | 'subscribe'> = localService,
 ): () => void {
   let sent: string | null = null
   const sync = () => {
     const at = service.endpoint()
     if (!at) return
-    const updown = controller.store.state.prefs.appearance.updown
+    // 没选过（auto）的按国际的绿涨红跌推。
+    const choice = controller.store.state.prefs.appearance.updownChoice
+    const updown = choice === 'auto' ? 'intl' : choice
     const key = `${at.url}|${at.token}|${updown}`
     if (key === sent) return
     sent = key

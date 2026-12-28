@@ -135,13 +135,13 @@ export function gannFixedIncrement(c: Coords, p: DataPoint, ref: DataPoint): Dat
     if (di !== 0) {
       let r = WE.length - 2
       for (; r >= 0 && !(WE[r] < di); --r);
-      r += di > 0 ? 1 : 0
+      r = Math.max(0, Math.min(WE.length - 1, r + (di > 0 ? 1 : 0)))
       time = c.barIndexToTime(ir + WE[r]) ?? time
     }
   }
   let price = p.price
   const dp = Math.round(1e6 * (p.price - ref.price)) / 1e6
-  if (dp !== 0) {
+  if (Number.isFinite(dp) && dp !== 0) {
     const lo = XE[0]
     const hi = XE[XE.length - 1]
     let o = 1

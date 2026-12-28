@@ -43,10 +43,13 @@ export function candleRadius(spacing: number, dpr: number, ratio: number = CANDL
 export type Box = { x: number; y: number; width: number; height: number }
 export type CandleShape = { body: Box & { radius: number }; wicks: Box[] }
 
+/** 一字板横条的高（设备像素）：至少 3 个 CSS 像素，取整。K 线与简化画法共用。 */
+export const flatBarHeight = (dpr: number) => Math.ceil(3 * dpr)
+
 /**
  * 一根 K 线（设备像素）。column：所在像素列（与十字线同一列），影线奇数像素时中线在这一列的中心，偶数时在它左边的缝上；
  * y 是开高低收换算后的原值、不取整。
- * 实体至少 1 个 CSS 像素高；影线伸进实体 overlap（默认 1 个 CSS 像素）免得接缝露底，空心实体只伸进边框那么深；
+ * 实体至少 1 个 CSS 像素高（一字见 flatBarHeight）；影线伸进实体 overlap（默认 1 个 CSS 像素）免得接缝露底，空心实体只伸进边框那么深；
  * 影线两端取整（像素要么画满要么不画，跟 GPU 光栅化一样）。
  */
 export function candleShape(
@@ -57,8 +60,26 @@ export function candleShape(
   radius: number,
   dpr: number,
   overlap = CANDLE.wickOverlap * dpr,
+  /** A 股一字板（options.limitBoard 开着、这一根一字）：画成横条；别的市场的一字照老样子。 */
+  flatBoard = false,
 ): CandleShape {
   const center = wick % 2 === 1 ? column + 0.5 : column
+  // 一字（开高低收同价，A 股涨停、跌停封死）：画成至少 3 个 CSS 像素高、上下边落在整像素上的横条，不带影线；
+  // 不取整的话 1 个 CSS 像素的细线抗锯齿后只剩一道淡痕，跟现价线叠在一起就看不见了。
+  if (flatBoard && y.open === y.close && y.high === y.low && y.high === y.open) {
+    const flatHeight = flatBarHeight(dpr)
+    const flatTop = Math.round(y.open - flatHeight / 2)
+    return {
+      body: {
+        x: center - width / 2,
+        y: flatTop,
+        width,
+        height: flatHeight,
+        radius: Math.min(radius, width / 2, flatHeight / 2),
+      },
+      wicks: [],
+    }
+  }
   const top = Math.min(y.open, y.close)
   const bottom = Math.max(y.open, y.close)
   const height = Math.max(dpr, bottom - top)

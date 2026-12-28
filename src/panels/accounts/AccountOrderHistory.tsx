@@ -7,7 +7,13 @@ import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import { DataTable } from '../kit/table/DataTable'
 import type { PanelContext } from '../kit/types'
-import { orderRows, readAccounts, rejectedIntentRows, type OrderTableRow } from '../ledger-tables/ledger-view'
+import {
+  markOrderRows,
+  orderRows,
+  readAccounts,
+  rejectedIntentRows,
+  type OrderTableRow,
+} from '../ledger-tables/ledger-view'
 import { orderColumnSpecs, orderColumns } from '../ledger-tables/orders-columns'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { readAccountOrders } from './account-order-history'
@@ -19,6 +25,7 @@ export function AccountOrderHistory({ ctx, accountId }: { ctx: PanelContext; acc
   const { t } = useLingui()
   const host = usePanelHost()
   const unverified = useSelector(host.execution.store, (state) => state.unverified)
+  const stalled = useSelector(host.execution.store, (state) => state.stalled)
   const places = useInstrumentPlaces()
   const read = useCallback(
     (ledger: Ledger) => ({
@@ -29,14 +36,11 @@ export function AccountOrderHistory({ ctx, accountId }: { ctx: PanelContext; acc
   )
   const { accounts, orders, rejected, intentStrategy } = useLedgerRead(read)
   const rows = useMemo(() => {
-    const waiting = new Set(unverified.map((item) => item.orderId))
     return [
-      ...orderRows(orders, accounts, places, intentStrategy).map((row) =>
-        waiting.has(row.id) ? { ...row, unverified: true } : row,
-      ),
+      ...markOrderRows(orderRows(orders, accounts, places, intentStrategy), { unverified, stalled }),
       ...rejectedIntentRows(rejected, accounts, places),
     ]
-  }, [orders, accounts, places, intentStrategy, unverified, rejected])
+  }, [orders, accounts, places, intentStrategy, unverified, stalled, rejected])
   if (!rows.length) return <PanelState title={t`还没有订单`} />
 
   return (

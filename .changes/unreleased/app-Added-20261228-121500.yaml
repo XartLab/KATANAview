@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**AI settings for the TradingView signal strategy.** The start form groups the API URL, model name, key environment variable name and asking interval under "AI signals". Only the variable name is accepted: text that looks like a key is refused. The suggested instance name now follows the instrument. ([#3215](https://github.com/XartLab/KATANAview/issues/3215))'
+time: 2026-12-28T12:15:00+08:00

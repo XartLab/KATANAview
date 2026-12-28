@@ -234,6 +234,16 @@ for (const id of views) {
     root.host.append(mount)
     const app = createRoot(mount)
     let disposed = false
+    if (id.startsWith('study-')) {
+      void Promise.all([ready, import('./TradeStudy')]).then(([, { TradeStudy }]) => {
+        if (!disposed) app.render(<I18nProvider i18n={i18n}><TradeStudy id={id} /></I18nProvider>)
+      })
+      return () => {
+        disposed = true
+        app.unmount()
+        mount.remove()
+      }
+    }
     if (id === 'journey' || id === 'dock') {
       mount.dataset.marketDesk = 'journey'
       let session: JourneySession | undefined

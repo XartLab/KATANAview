@@ -2,6 +2,7 @@
 import type { HistoryCache } from '@katanaview/market/history-cache'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
 import type { DerivativesStore } from '../derivatives-store.ts'
+import type { TradeArchive } from '../../warehouse/trade-archive.ts'
 import type { Network } from '../../network/network.ts'
 import type { SecretVault } from '../../secrets/vault.ts'
 import type { EngineBridge } from '../../engines/nautilus-bridge.ts'
@@ -32,7 +33,7 @@ import { createOkxStream, type OkxStreamOptions } from './stream.ts'
 import { createUtaMarket } from './uta-market.ts'
 
 // 正式运行用的 OKX 数据源：真的 okx-api 实现的 OkxRest / OkxStream 连 OKX 官方（不给地址就是 www.okx.com），公开行情，不需要密钥。
-// 适配器是惰性的：造出来不联网，第一次有人用才连。外壳里的服务进程（child.ts）装配它；开发入口 dev/run.ts 按环境变量选真的还是假 OKX。
+// 适配器是惰性的：造出来不联网，第一次有人用才连；给了逐笔存档（有数据目录）就一直连着录（#1786）。外壳里的服务进程（child.ts）装配它；开发入口 dev/run.ts 按环境变量选真的还是假 OKX。
 // 账户（只读，#405）：给了保险箱才有这一路——保险箱里有密钥就连（模拟盘），没有就是「还没配置」，行情不受影响；密钥的存、删、验走 /connections 的 HTTP 接口。
 
 export type LiveSources = {
@@ -53,11 +54,13 @@ export type LiveSourcesOptions = {
   /** 保险箱（桌面外壳经 init 交来的主密钥造的；开发入口是内存保险箱）。给了才有账户这一路，造出来就按已存的密钥连。 */
   vault?: SecretVault
   /** 账户的私有 REST / WebSocket 连哪里：开发入口连假 OKX；不给就是 OKX 官方的模拟盘。sideLookupTimeoutMs 只管括号单认腿前查 order-algo 的那一次请求（见 account/manager.ts），测试里缩短用。 */
-  account?: { baseUrl?: string; wsUrl?: string; sideLookupTimeoutMs?: number }
+  account?: { baseUrl?: string; wsUrl?: string; sideLookupTimeoutMs?: number; now?: () => number }
   /** 历史行情的块缓存（#394 PR 5），回放用。 */
   historyCache?: HistoryCache
   /** 行情连接断了又重连上：断开期间的历史要回补（仓库的回补，决策记录 0045）。 */
   onReconnect?: () => void
+  /** 逐笔存档（#1786）：给了就一直开着连接录，不等有人看。 */
+  trades?: TradeArchive
   /** 永续的资金费率、持仓量历史与收到的强平存在这里（#1995）；不给就只在内存里。 */
   derivatives?: DerivativesStore
   /** 交易模块（决策记录 0029 PR2）：外壳给了数据目录才有。 */
@@ -69,6 +72,7 @@ export type LiveSourcesOptions = {
   custom?: AdapterSet
   /** 外部引擎的桥（#409）；不给就没有。 */
   engine?: EngineBridge
+  engineOff?: string
   /** 出网代理（#1609）：行情与账户的 REST、WebSocket 连官方时都经它；连假 OKX（给了地址）时不用。 */
   network?: Network
 }
@@ -101,6 +105,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
         vault: options.vault,
         metas: loadMetas,
         sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
+        now: options.account?.now,
         makeRest: (credentials, env) =>
           createOkxPrivateRest({
             credentials,
@@ -153,6 +158,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     uta: customEndpoint ? undefined : createUtaMarket(process.env.KATANA_UTA_MARKET_PORT),
     ...(options.historyCache ? { historyCache: options.historyCache } : {}),
     ...(options.onReconnect ? { onReconnect: options.onReconnect } : {}),
+    ...(options.trades ? { trades: options.trades } : {}),
     ...(options.derivatives ? { derivatives: options.derivatives } : {}),
     ...(account ? { account } : {}),
   })
@@ -170,7 +176,12 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
         : undefined
   return {
     adapter,
-    hub: createMainHub(adapterSet([adapter, ...(options.adapters ?? [])], options.custom), trading, options.engine),
+    hub: createMainHub(
+      adapterSet([adapter, ...(options.adapters ?? [])], options.custom),
+      trading,
+      options.engine,
+      options.engineOff,
+    ),
     account,
     venue,
     connections: account ? createOkxConnectionAdmin(account) : undefined,

@@ -7,7 +7,7 @@ import { customSourceStore, probeCustomSource } from '../../connections/sources/
 import { customSourcesClient, type CustomSourcesClient } from '../../connections/sources/custom-sources'
 import { localService } from '../../connections/service/local-service'
 import type { ConsoleController } from '../../workspace/store'
-import { useLocalService } from './LocalServiceStatus'
+import { useServiceConnection } from './LocalServiceStatus'
 
 // 自定义 API 连接（#1658）：配置与 token 在本机服务那边，连接列表里的一行只记「它是服务里哪一个」（fields.source）。
 // 这个 hook 让两边对得上，顶栏药丸（一直在）和连接窗（开着才在）各挂一份，做的事都是幂等的：
@@ -23,7 +23,7 @@ export function addCustomConnection(controller: ConsoleController, id: string, n
 }
 
 export function useCustomSources(controller: ConsoleController) {
-  const service = useLocalService()
+  const service = useServiceConnection()
   const up = service.status === 'connected'
   const summaries = useSyncExternalStore(customSourceStore.subscribe, customSourceStore.summaries)
   // 试取结果变了要重画（灯跟着走）：值本身由 customSourceStore.probe 读。

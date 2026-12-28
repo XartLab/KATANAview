@@ -2,20 +2,18 @@
 // 扩展作者的命令行逻辑（#2060，决策记录 0052 起）：从模板起一个包（create）、按清单 schema 校验并试取一次数据集（check）、
 // 打成 tarball（pack，带前端部件的先打成单文件）。命令的形状与「先试取再装」照 DeepSeek Harness 的 `dsh plugin` 与 `dsh doctor`
 // （deepseek-ai/deepseek-harness，MIT，2026-11-15 读 docs/architecture.md）：只做这一版要用的几条。
-import { execFile } from 'node:child_process'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 import { createRunnerHost } from '../runners/host.ts'
 import { standardOf } from '../exchanges/custom/config.ts'
 import { providerFor, queryCustom } from '../exchanges/custom/query.ts'
 import type { DatasetItemData } from './categories/datasets.ts'
 import { createDefaultPackRegistry } from './index.ts'
+import { execPnpm } from './pnpm-exec.ts'
 import { PackError } from './types.ts'
-
-const run = promisify(execFile)
+import { parseJsonUnknown } from '../safe-json.ts'
 
 export const TEMPLATE_ENV = 'KATANA_PACK_TEMPLATE'
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,63}$/
@@ -204,7 +202,7 @@ export async function checkPack(dir: string, options: CheckOptions = {}): Promis
 
 /** 清单里引用的文件路径：file、source、declaration、wasm、entry 这些键，加运行器 args 里真有这个文件的。 */
 export async function referencedFiles(dir: string): Promise<string[]> {
-  const manifest = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')) as {
+  const manifest = parseJsonUnknown(await readFile(join(dir, 'package.json'), 'utf8')) as {
     katana?: { contributes?: Record<string, unknown> }
   }
   const out = new Set<string>()
@@ -247,8 +245,8 @@ export async function filesMissingFromTarball(
 }
 
 async function packedFiles(cwd: string): Promise<string[]> {
-  const { stdout } = await run('pnpm', ['pack', '--dry-run', '--json'], { cwd, timeout: 60_000 })
-  const parsed = JSON.parse(stdout.slice(stdout.indexOf('{'))) as { files: Array<{ path: string }> }
+  const { stdout } = await execPnpm(['pack', '--dry-run', '--json'], { cwd, timeout: 60_000 })
+  const parsed = parseJsonUnknown(stdout.slice(stdout.indexOf('{'))) as { files: Array<{ path: string }> }
   return parsed.files.map((file) => file.path)
 }
 
@@ -266,7 +264,7 @@ const WIDGET_SOURCES = ['.tsx', '.ts', '.jsx', '.js']
 
 /** 找出清单里要先编译的部件：入口是 dist/<名>.js、源码在 widgets-src/<名>.<后缀> 的。入口文件已经在、又没有源码的不动。 */
 export async function widgetBuilds(dir: string): Promise<Array<{ entry: string; source: string }>> {
-  const manifest = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')) as {
+  const manifest = parseJsonUnknown(await readFile(join(dir, 'package.json'), 'utf8')) as {
     katana?: { contributes?: { widgets?: Array<{ entry: string }> } }
   }
   const builds: Array<{ entry: string; source: string }> = []
@@ -352,7 +350,7 @@ export async function packPack(
   const report = await checkPack(absolute, options)
   if (!report.ok) throw new PackError(formatReport(report))
   await mkdir(out, { recursive: true })
-  const { stdout } = await run('pnpm', ['pack', '--pack-destination', resolve(out)], { cwd: absolute })
+  const { stdout } = await execPnpm(['pack', '--pack-destination', resolve(out)], { cwd: absolute })
   const tarball = stdout.trim().split('\n').at(-1)?.trim() ?? ''
   if (!tarball) throw new PackError('pnpm pack 没有给出 tarball 路径')
   return resolve(out, basename(tarball))

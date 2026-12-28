@@ -23,6 +23,7 @@ import { DATASET_SHAPES } from '@katanaview/market/wire/dataset'
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import type { PageResult } from '../page-calls/queue.ts'
 import type { SourceScope } from '../sources.ts'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 /** 页面同步过来的来源选择与读数据集要的几张表（形状见文件头）。 */
 export type DatasetSourcesSnapshot = {
@@ -118,7 +119,7 @@ export function createDatasetSourcesStore(path?: string): DatasetSourcesStore {
   let current: SyncedSources | null = null
   if (path && existsSync(path)) {
     try {
-      const parsed = JSON.parse(readFileSync(path, 'utf8')) as { version?: number; synced?: unknown }
+      const parsed = parseJsonUnknown(readFileSync(path, 'utf8')) as { version?: number; synced?: unknown }
       const synced = isRecord(parsed.synced) ? parsed.synced : null
       const snapshot = parsed.version === DATASET_SOURCES_VERSION && synced ? parseDatasetSources(synced) : null
       if (snapshot && typeof synced?.syncedAt === 'number') current = { ...snapshot, syncedAt: synced.syncedAt }

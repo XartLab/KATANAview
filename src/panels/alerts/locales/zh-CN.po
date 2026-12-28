@@ -7,6 +7,39 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: missed.count
+#: src/panels/alerts/alerts-view.ts
+msgid "{0, plural, other {# 次}}"
+msgstr "{0, plural, other {# 次}}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{count, plural, other {# 根}}"
+msgstr "{count, plural, other {# 根}}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{day} 买入"
+msgstr "{day} 买入"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{first} 到 {last} 的 {bars}后来才到，按完整数据不应响"
+msgstr "{first} 到 {last} 的 {bars}后来才到，按完整数据不应响"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{first} 到 {last} 的 {bars}后来才到，按完整数据应响 {times}"
+msgstr "{first} 到 {last} 的 {bars}后来才到，按完整数据应响 {times}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{hits, plural, other {# 次}}"
+msgstr "{hits, plural, other {# 次}}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{last} 那根后来才到，按完整数据不应响"
+msgstr "{last} 那根后来才到，按完整数据不应响"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "{last} 那根后来才到，按完整数据应响"
+msgstr "{last} 那根后来才到，按完整数据应响"
+
 #: src/panels/alerts/alerts-view.ts
 msgid "{name} · 磁带 {nth}"
 msgstr "{name} · 磁带 {nth}"
@@ -43,6 +76,11 @@ msgstr "不过期"
 msgid "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 msgstr "也可以在图上右键价位、按 Alt+A，或从自选的行菜单添加。"
 
+#. placeholder {0}: formatDayMinute(since)
+#: src/panels/alerts/alerts-view.ts
+msgid "从 {0} 起"
+msgstr "从 {0} 起"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "价格提醒"
 msgstr "价格提醒"
@@ -70,6 +108,11 @@ msgstr "全部"
 msgid "最近触发"
 msgstr "最近触发"
 
+#. placeholder {0}: timeText(alert.triggeredAt)
+#: src/panels/alerts/AlertsBody.tsx
+msgid "最近触发 {0}"
+msgstr "最近触发 {0}"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "列头"
 msgid "创建"
@@ -88,6 +131,15 @@ msgstr "删除：{code} {condition}"
 msgid "到期"
 msgstr "到期"
 
+#. placeholder {0}: expiryText(alert)
+#: src/panels/alerts/AlertsBody.tsx
+msgid "到期 {0}"
+msgstr "到期 {0}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "北京时间"
+msgstr "北京时间"
+
 #: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "启用：{where} {code} {alertName}"
@@ -96,6 +148,10 @@ msgstr "启用：{where} {code} {alertName}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "品种"
 msgstr "品种"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "图上已经删了，按最后的样子继续看"
+msgstr "图上已经删了，按最后的样子继续看"
 
 #. placeholder {0}: ctx.instance.symbol
 #: src/panels/alerts/spec.tsx
@@ -106,11 +162,6 @@ msgstr "在 {0} 上新建提醒"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
 msgstr "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
-
-#: src/panels/alerts/AlertsBody.tsx
-msgctxt "tooltip"
-msgid "在联动的图上打开 {symbol}"
-msgstr "在联动的图上打开 {symbol}"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "导出 CSV"
@@ -153,6 +204,28 @@ msgstr "恢复：{code} {condition}"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "成交价"
 msgstr "成交价"
+
+#. placeholder {0}: formatLevel(item.last, precision(item.symbol))
+#: src/panels/alerts/AlertsBody.tsx
+msgid "成交价 {0}"
+msgstr "成交价 {0}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "成本 {cost}"
+msgstr "成本 {cost}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "持仓提醒的标签"
+msgid "批次"
+msgstr "批次"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "持仓提醒不过期，批次卖完自动停"
+msgstr "持仓提醒不过期，批次卖完自动停"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"
+msgstr "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "提示音"
@@ -197,10 +270,6 @@ msgid "时刻"
 msgstr "时刻"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "暂时没法判断"
-msgstr "暂时没法判断"
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "未选品种"
 msgstr "未选品种"
 
@@ -209,6 +278,10 @@ msgstr "未选品种"
 msgctxt "列头"
 msgid "条件"
 msgstr "条件"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "正在换"
+msgstr "正在换"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "正在读取提醒…"
@@ -223,8 +296,20 @@ msgid "每次都触发"
 msgstr "每次都触发"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "没在监控"
+msgstr "没在监控"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "没有「{filterName}」的提醒"
 msgstr "没有「{filterName}」的提醒"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "没看着时发生过 {times}，最近在 {at} 那根"
+msgstr "没看着时发生过 {times}，最近在 {at} 那根"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "没看着时发生过 {times}，最近在 {at} 那根，更早的查不到了"
+msgstr "没看着时发生过 {times}，最近在 {at} 那根，更早的查不到了"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
@@ -237,13 +322,13 @@ msgstr "清空记录"
 #. placeholder {0}: alert.symbol
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
-msgid "点一下在联动的图上打开 {0}，双击编辑"
-msgstr "点一下在联动的图上打开 {0}，双击编辑"
+msgid "点一下看图 {0}，双击编辑"
+msgstr "点一下看图 {0}，双击编辑"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
-msgid "点一下在联动的图上打开 {symbol}"
-msgstr "点一下在联动的图上打开 {symbol}"
+msgid "点一下看图 {symbol}"
+msgstr "点一下看图 {symbol}"
 
 #: src/panels/alerts/AlertsBody.tsx
 #: src/panels/alerts/spec.tsx
@@ -264,12 +349,29 @@ msgid "由本机服务判断，页面关着也触发。"
 msgstr "由本机服务判断，页面关着也触发。"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "盘中没在看"
+msgstr "盘中没在看"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "看全部"
 msgstr "看全部"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "看图"
+msgstr "看图"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "tooltip"
+msgid "看图 {symbol}"
+msgstr "看图 {symbol}"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "磁带"
 msgstr "磁带"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "等最后一次判定"
+msgstr "等最后一次判定"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgctxt "tooltip"
@@ -279,6 +381,10 @@ msgstr "编辑"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "编辑：{code} {condition}"
 msgstr "编辑：{code} {condition}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "行情停了，没在盯"
+msgstr "行情停了，没在盯"
 
 #: src/panels/alerts/alerts-view.ts
 msgid "触发一次"
@@ -291,6 +397,14 @@ msgstr "触发记录"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "触发记录 {logCount}"
 msgstr "触发记录 {logCount}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "跟着图上改了"
+msgstr "跟着图上改了"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "跟着图上改了（原来是 {from}）"
+msgstr "跟着图上改了（原来是 {from}）"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "还没有 Smart Tape 提醒"
@@ -305,9 +419,17 @@ msgid "还没有触发记录"
 msgstr "还没有触发记录"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "这本台账里没有这笔买入，提醒照常在盯；不要了就删掉"
+msgstr "这本台账里没有这笔买入，提醒照常在盯；不要了就删掉"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "连上以后这里自己恢复；服务没开时提醒不会触发。"
 msgstr "连上以后这里自己恢复；服务没开时提醒不会触发。"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "量按{unit}"
 msgstr "量按{unit}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "除权除息，已停下，请重新设"
+msgstr "除权除息，已停下，请重新设"

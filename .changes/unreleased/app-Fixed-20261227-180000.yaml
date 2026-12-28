@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A burst of quotes no longer breaks the workspace while trade lines are on the chart.** With an open position or order drawn on the chart, a run of quotes arriving at once (fast replay, coming back to the tab) could raise a \"too many updates\" error, and part of the workspace missed that quote."
+time: 2026-12-27T18:00:00Z

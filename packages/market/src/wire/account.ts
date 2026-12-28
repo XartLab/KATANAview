@@ -47,14 +47,16 @@ export type AccountPosition = {
   ref: string | null
   /** OKX 的产品类型：SPOT、MARGIN、SWAP、FUTURES、OPTION。 */
   type: string
-  side: 'long' | 'short'
-  /** 绝对值，永续是张数。 */
-  size: number
+  /** 带方向的数量：多仓正、空仓负，永续是张数。交易所的单向（pos 带正负）和双向（看 posSide）在解析时统一成它，后面不再另看方向。 */
+  qty: number
   avgPrice: number | null
   markPrice: number | null
   unrealizedPnl: number | null
   liquidationPrice: number | null
   leverage: number | null
+  /** 维持保证金率，1 是 100%；占用保证金（全仓 imr、逐仓 margin）。交易所没给是 null。 */
+  marginRatio: number | null
+  margin: number | null
   marginMode: string
   updatedAt: number
 }
@@ -80,6 +82,8 @@ export type AccountOrder = {
   tag: string
   /** 不是我们（KATANA）的 tag 下的单：别的程序、网页端或手机端下的。检测并告警，不拦截。 */
   external: boolean
+  /** 只减仓；交易所没给是 undefined。 */
+  reduceOnly?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -173,9 +177,17 @@ export const isLiveOrder = (order: Pick<AccountOrder, 'state'>): boolean => LIVE
 /** 同一个键后到的覆盖先到的；保持原来的先后，新键排在后面。 */
 function upsert<T>(current: readonly T[], incoming: readonly T[], key: (item: T) => string): T[] {
   if (incoming.length === 0) return current as T[]
-  const next = new Map(current.map((item) => [key(item), item]))
-  for (const item of incoming) next.set(key(item), item)
-  return [...next.values()]
+  // 只给新来的建索引：一条推送通常只有一项，现有的几百项每次都重建索引，推送成批到时会卡住主线程
+  const fresh = new Map(incoming.map((item) => [key(item), item]))
+  const next = current.map((item) => {
+    const id = key(item)
+    const latest = fresh.get(id)
+    if (latest === undefined) return item
+    fresh.delete(id)
+    return latest
+  })
+  for (const item of fresh.values()) next.push(item)
+  return next
 }
 
 function trimOrders(orders: AccountOrder[]): AccountOrder[] {
@@ -210,7 +222,7 @@ export function applyAccountEvent(state: AccountState, event: AccountEvent): Acc
       // 数量为 0 = 平掉了。
       return {
         ...state,
-        positions: upsert(state.positions, event.positions, (item) => item.id).filter((item) => item.size > 0),
+        positions: upsert(state.positions, event.positions, (item) => item.id).filter((item) => item.qty !== 0),
       }
     case 'orders':
       return { ...state, orders: trimOrders(upsert(state.orders, event.orders, (item) => item.id)) }

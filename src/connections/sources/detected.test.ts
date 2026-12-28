@@ -100,6 +100,18 @@ describe('requestDetected', () => {
 })
 
 describe('connectDetected', () => {
+  it('QMT 不能一键连：账户是模拟还是实盘查不到，什么也不存不加', async () => {
+    let asked = 0
+    const fetchImpl = (async () => {
+      asked += 1
+      return new Response('{}')
+    }) as unknown as typeof fetch
+    const actions: ConnectionAction[] = []
+    const done = await connectDetected(endpoint, QMT, (action) => (actions.push(action), { ok: true }), fetchImpl)
+    expect(done.ok).toBe(false)
+    expect([asked, actions]).toEqual([0, []])
+  })
+
   it('同表单：先 PUT /connections/<id> 交探到的字段，过了再加进列表并连上', async () => {
     const puts: { url: string; body: unknown }[] = []
     const fetchImpl = (async (url: string, init: RequestInit) => {
@@ -107,17 +119,17 @@ describe('connectDetected', () => {
       return new Response(JSON.stringify({ connection: {}, warnings: [] }))
     }) as unknown as typeof fetch
     const actions: ConnectionAction[] = []
-    const done = await connectDetected(endpoint, QMT, (action) => (actions.push(action), { ok: true }), fetchImpl)
+    const done = await connectDetected(endpoint, ENGINE, (action) => (actions.push(action), { ok: true }), fetchImpl)
     expect(done.ok).toBe(true)
     const id = done.ok ? done.id : ''
     expect(puts).toEqual([
       {
         url: `http://127.0.0.1:9/connections/${id}`,
-        body: { provider: 'qmt', env: 'live', command: '/usr/bin/qmtcli' },
+        body: { provider: 'engine', env: 'live', folder: '/code/k-atana' },
       },
     ])
     expect(actions.map((action) => action.type)).toEqual(['add', 'setOn'])
-    expect(actions[0]).toMatchObject({ connection: { id, provider: 'qmt', on: false } })
+    expect(actions[0]).toMatchObject({ connection: { id, provider: 'engine', on: false } })
     expect(actions[1]).toEqual({ type: 'setOn', id, on: true })
   })
 

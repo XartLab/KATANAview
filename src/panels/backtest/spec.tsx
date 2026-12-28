@@ -13,7 +13,7 @@ const BacktestBody = lazyBody(() => import('./BacktestBody'), 'BacktestBody')
 
 export const backtestSpec: PanelSpec = {
   kind: 'backtest',
-  settingsTitle: msg`回测`,
+  settingsTitle: msg`图表脚本回测`,
   tabs: [],
   fields: [
     { key: 'ashare', label: msg`A 股约束`, tab: 'view', type: 'bool', default: true },
@@ -51,7 +51,6 @@ export const backtestSpec: PanelSpec = {
       unit: '%',
     },
     { key: 'maxHold', label: msg`最长持有`, tab: 'view', type: 'number', default: 0, min: 0, max: 10_000, step: 1 },
-    { key: 'slippage', label: msg`滑点（跳）`, tab: 'view', type: 'number', default: -1, min: -1, max: 100, step: 1 },
   ],
   tools: [],
   Body: BacktestBody,

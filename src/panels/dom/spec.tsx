@@ -13,8 +13,7 @@ import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { Text } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { CloseDialog } from '../ledger-tables/CloseDialog'
-import { DomBody } from './DomBody'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
 import { useContext } from 'react'
 import { BookVenues } from '../kit/market/book-venues'
 import { domMenu, domViews } from './dom-views'
@@ -539,8 +538,8 @@ export const domSpec: PanelSpec = {
     },
   ],
   tools,
-  Body: DomBody,
-  dialogs: { close: CloseDialog },
+  Body: lazyBody(() => import('./DomBody'), 'DomBody'),
+  dialogs: { close: lazyDialog(() => import('../ledger-tables/CloseDialog'), 'CloseDialog') },
   status: (instance) => (instance.symbol === null ? 'no-symbol' : 'disconnected'),
   // 盘口只看一个品种的行情：那个品种的数据源断了才算（#2291）。
   attention: sameSymbol('feed'),

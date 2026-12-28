@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**See which stock leads each theme, and whether chasing limit-ups pays today.** "Theme leaders" puts every sealed stock on its theme at the minute it sealed; drag the time line to see who led at any minute. "Do limit-ups pay" plots yesterday and today limit-ups by seal time and gain; drag a span and the counts, average and win share follow. A limit-up list adds a small intraday line, streak and main theme for each stock. (#3124)'
+time: 2026-12-25T23:10:00.0000000+08:00

@@ -37,7 +37,7 @@ describe('涨跌约定同步给本机服务（#3089）', () => {
     endpoint = { url: 'http://127.0.0.1:1', token: 'a' }
     notify()
     expect(sent).toEqual(['intl'])
-    controller.setAppearance({ updown: 'cn' })
+    controller.setAppearance({ updownChoice: 'cn' })
     controller.setAppearance({ theme: 'console' })
     expect(sent).toEqual(['intl', 'cn'])
     endpoint = { url: 'http://127.0.0.1:2', token: 'b' }
@@ -51,7 +51,7 @@ describe('涨跌约定同步给本机服务（#3089）', () => {
     notify()
     expect(sent).toHaveLength(4)
     stop()
-    controller.setAppearance({ updown: 'intl' })
+    controller.setAppearance({ updownChoice: 'intl' })
     expect(sent).toHaveLength(4)
   })
 })

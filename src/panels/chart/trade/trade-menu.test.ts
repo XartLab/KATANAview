@@ -9,6 +9,7 @@ import { rawPrint } from '@katanaview/execution/testing'
 import type { PanelHost } from '../../kit/host'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { placeMarket } from './trade-actions'
+import { publishInstanceFocus } from '../../kit/order/instance-focus'
 import { orderTicketEntry, tradeLineEntries, tradeOrderEntries, tradeScopeNow } from './trade-menu'
 import { orderLineId, POSITION_LINE } from './trade-overlay'
 import { ordersOf, PERP, t, tradeEnv, disposeEnvs } from './trade-test-env'
@@ -46,6 +47,18 @@ const items = (entries: MenuEntry[] | null) =>
 const labelled = (entries: MenuEntry[] | null) => items(entries).map((entry) => entry.label)
 
 describe('图上的交易范围', () => {
+  it('运行中心联动图表不能用快捷键操作看不见的账户，快照过期也一样', async () => {
+    const { host, ctx } = await menuEnv()
+    const linked = { ...ctx, instance: { ...ctx.instance, group: 'A' } } as PanelContext
+    expect(tradeScopeNow(host, linked)).toMatchObject({ instrument: PERP })
+    for (const focus of [{ selected: null, symbol: PERP }, null]) {
+      const clear = publishInstanceFocus(host, linked, focus)
+      expect(tradeScopeNow(host, linked)).toBeNull()
+      clear?.()
+    }
+    expect(tradeScopeNow(host, linked)).toMatchObject({ instrument: PERP })
+  })
+
   it('回放跟着这张图、回放账户交易的是这张图的品种才算；别的图、没在回放都不是', async () => {
     const { host, ctx } = await menuEnv()
     expect(tradeScopeNow(host, ctx)).toMatchObject({ instrument: PERP })
@@ -177,7 +190,7 @@ describe('线上的右键菜单', () => {
         store: { get: () => ({ prefs: { tradeAccount: paper.id } }) },
         openOrderTicket,
       } as unknown as PanelHost
-      const ctx = { instance: { id: CHART, symbol: BTC_PERP.ref } } as PanelContext
+      const ctx = { instance: { id: CHART, symbol: BTC_PERP.ref, group: null } } as PanelContext
       const entry = (price: number | null, rescaled = false) => items([orderTicketEntry(host, ctx, price, rescaled)])[0]
       for (const disabled of [
         entry(null),
@@ -193,11 +206,16 @@ describe('线上的右键菜单', () => {
         disabled.onSelect()
       }
       expect(openOrderTicket).not.toHaveBeenCalled()
-      expect(entry(95.125)).toMatchObject({ label: '在 95.25 下单…', disabled: false })
+      expect(entry(95.125)).toMatchObject({
+        label: '在 95.25 下单…',
+        disabled: false,
+        hint: '仅填入独立票据，不联动图上草稿',
+      })
       entry(95.125).onSelect()
       expect(openOrderTicket).toHaveBeenCalledWith(CHART, {
         accountId: paper.id,
         instrument: BTC_PERP.ref,
+        group: null,
         price: '95.25',
       })
       openOrderTicket.mockReturnValueOnce({ ok: false, message: '没有空余位置' })

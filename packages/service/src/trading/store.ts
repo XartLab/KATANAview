@@ -29,6 +29,7 @@ import {
   type RecordKind,
 } from '@katanaview/ledger'
 import type { Message } from '@katanaview/market/wire/message'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 export const SCHEMA_VERSION = 1
 /** cid 去重表留多久。 */
@@ -302,7 +303,7 @@ export function openTradingStore(options: { path: string }): TradingStore {
       const rows = sql(
         `SELECT json FROM ledger_${kind} WHERE rev > ? ${withTombstones ? '' : 'AND deleted_at IS NULL'} ORDER BY rev`,
       ).all(from) as { json: string }[]
-      for (const row of rows) out.push({ kind, record: JSON.parse(row.json) as Record<string, unknown> })
+      for (const row of rows) out.push({ kind, record: parseJsonUnknown(row.json) as Record<string, unknown> })
     }
     return out
   }
@@ -389,7 +390,7 @@ export function openTradingStore(options: { path: string }): TradingStore {
     pending: {
       load: () => {
         const rows = sql('SELECT json FROM pending ORDER BY seq').all() as { json: string }[]
-        return rows.map((row) => JSON.parse(row.json) as unknown)
+        return rows.map((row) => parseJsonUnknown(row.json))
       },
       save: (items) =>
         transaction(() => {

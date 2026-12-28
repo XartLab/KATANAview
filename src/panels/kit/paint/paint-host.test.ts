@@ -156,4 +156,139 @@ describe('画图 Worker 的宿主', () => {
     expect(env().gpu.draw('layer', target, 40, 30, 2)).toBe(false)
     expect(stages).toHaveLength(1)
   })
+
+  it('Route A drawDirect fast-path skips 2D draw copy when stage drawDirect returns true', () => {
+    let clock = 0
+    const scheduler = new PaintScheduler(
+      () => {},
+      () => clock,
+    )
+    const posted: FromPaint[] = []
+    let env: PainterEnv | null = null
+    let drawCalls = 0
+    let directCalls = 0
+    const fakeDevice = { label: 'shared-webgpu-device' }
+
+    const host = createPaintHost({
+      painters: {
+        demo: (given) => {
+          env = given
+          return {
+            view: () => {},
+            resize: () => {},
+            input: () => {},
+            draw: () => {},
+            dispose: () => {},
+          }
+        },
+      },
+      source: () => ({ feed, now: () => 0 }),
+      scheduler,
+      post: (message) => posted.push(message),
+      stage: () => ({
+        draw: () => {
+          drawCalls += 1
+          return true
+        },
+        drawDirect: () => {
+          directCalls += 1
+          clock += 1
+          return true
+        },
+        isDirectPresentation: () => true,
+        getSharedDevice: () => fakeDevice,
+      }),
+      now: () => clock,
+    })
+
+    host.handle({ type: 'mount', id: 1, kind: 'demo', canvas: canvas(), source: 'sim', symbol: 'X', size, view: {} })
+    expect(env!.gpu.sharedDevice?.()).toBeNull()
+    expect(env!.gpu.draw('layer', target, 80, 40, 2)).toBe(true)
+    expect(directCalls).toBe(1)
+    expect(drawCalls).toBe(0)
+    expect(env!.gpu.sharedDevice?.()).toBe(fakeDevice)
+    expect(env!.gpu.drawDirect?.('layer', 80, 40, 2)).toBe(true)
+    expect(directCalls).toBe(2)
+    expect(drawCalls).toBe(0)
+    host.handle({ type: 'stats', reset: false })
+    expect(posted.at(-1)).toMatchObject({ type: 'stats', samples: { gpu: [1, 1] } })
+  })
+
+  it('falls back to 2D draw copy when drawDirect returns false, is disabled, or is absent', () => {
+    const runFallbackCase = (stageFactory: () => PaintStage) => {
+      const clock = 0
+      const scheduler = new PaintScheduler(
+        () => {},
+        () => clock,
+      )
+      let env: PainterEnv | null = null
+      const host = createPaintHost({
+        painters: {
+          demo: (given) => {
+            env = given
+            return {
+              view: () => {},
+              resize: () => {},
+              input: () => {},
+              draw: () => {},
+              dispose: () => {},
+            }
+          },
+        },
+        source: () => ({ feed, now: () => 0 }),
+        scheduler,
+        post: () => {},
+        stage: () => stageFactory(),
+        now: () => clock,
+      })
+      host.handle({ type: 'mount', id: 1, kind: 'demo', canvas: canvas(), source: 'sim', symbol: 'X', size, view: {} })
+      return env!
+    }
+
+    let directCallsA = 0
+    let drawCallsA = 0
+    const envFalse = runFallbackCase(() => ({
+      draw: () => {
+        drawCallsA += 1
+        return true
+      },
+      drawDirect: () => {
+        directCallsA += 1
+        return false
+      },
+    }))
+    expect(envFalse.gpu.draw('layer', target, 50, 25, 1)).toBe(true)
+    expect(directCallsA).toBe(1)
+    expect(drawCallsA).toBe(1)
+
+    let directCallsB = 0
+    let drawCallsB = 0
+    const envDisabled = runFallbackCase(() => ({
+      draw: () => {
+        drawCallsB += 1
+        return true
+      },
+      drawDirect: () => {
+        directCallsB += 1
+        return true
+      },
+      isDirectPresentation: () => false,
+    }))
+    expect(envDisabled.gpu.draw('layer', target, 50, 25, 1)).toBe(true)
+    expect(directCallsB).toBe(0)
+    expect(drawCallsB).toBe(1)
+    expect(envDisabled.gpu.drawDirect?.('layer', 50, 25, 1)).toBe(false)
+
+    let drawCallsC = 0
+    const envAbsent = runFallbackCase(() => ({
+      draw: () => {
+        drawCallsC += 1
+        return true
+      },
+    }))
+    expect(envAbsent.gpu.draw('layer', target, 50, 25, 1)).toBe(true)
+    expect(drawCallsC).toBe(1)
+    expect(envAbsent.gpu.drawDirect?.('layer', 50, 25, 1)).toBe(false)
+    expect(envAbsent.gpu.sharedDevice?.()).toBeNull()
+  })
 })

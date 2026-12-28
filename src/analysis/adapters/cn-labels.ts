@@ -7,9 +7,22 @@ import { cnLabelsZh, type CnLabels } from '@katana-ui/react/cn'
 // 件的字不走 Lingui：中文那份来自包、不是我们源文件里的字，翻译表里没有可对的原文。
 
 // 新版 KatanaUI（#2470）的 A 股件包多了九组文案（席位表、竞价、交易日选择、资金赛跑、迷你 K、异动流、区间拖条、竞价条、阈值缺口）：
-// 我们还没用到这些件，英文没译，先落回随包的中文；用到哪个件再补哪一组。
+// 我们还没用到这些件，英文没译，先落回随包的中文；用到哪个件再补哪一组（异动流已补，#2689）。
 const EN: CnLabels = {
   ...cnLabelsZh,
+  // 异动流（#2689 盘中异动的时间流）：类型名由调用方的类型表给（上游的 22 类，走 Lingui），这里只译外框的字。
+  moveFeed: {
+    ...cnLabelsZh.moveFeed,
+    region: 'Order-book moves',
+    filter: 'Filter by move type',
+    all: 'All',
+    onlyCurrent: 'Current symbol',
+    typeChip: (name, count) => `${name} ${count}`,
+    summary: (count) => `${count} moves`,
+    empty: 'No moves',
+    row: (time, name, type, value) => `${time} ${name} ${type} ${value}`,
+    unavailable: 'No data',
+  },
   streak: {
     first: '1st limit-up',
     boards: (boards) => `${boards} in a row`,

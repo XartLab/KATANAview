@@ -9,7 +9,10 @@ import { cnTradeDateParams } from './pools.ts'
 
 const venue = z.enum(['XSHG', 'XSHE', 'BJSE'])
 
-/** 全市场快照：沪深京 A 股（不含 ETF、指数）的最新行情，一行一只。行业、地域这一版没有（只有东方财富给，它从实测机器连不上，见 #462）。 */
+/**
+ * 全市场快照：沪深京 A 股（不含 ETF、指数）的最新行情，一行一只。今开、最高、最低、昨收（#2689）给盘中异动判涨跌停与炸板、翘板用；
+ * 昨收是交易所口径（除权除息日是参考价）。行业、地域这一版没有（只有东方财富给，它从实测机器连不上，见 #462）。
+ */
 export const CN_SNAPSHOT = {
   id: 'cn.snapshot',
   name: 'A-share market snapshot',
@@ -28,6 +31,10 @@ export const CN_SNAPSHOT = {
     { name: 'board', label: 'Board', type: 'text', role: 'category' },
     { name: 'last', label: 'Last', type: 'number', unit: 'CNY', role: 'value' },
     { name: 'changePercent', label: 'Change', type: 'number', unit: '%', role: 'percent' },
+    { name: 'open', label: 'Open', type: 'number', unit: 'CNY', role: 'value' },
+    { name: 'high', label: 'High', type: 'number', unit: 'CNY', role: 'value' },
+    { name: 'low', label: 'Low', type: 'number', unit: 'CNY', role: 'value' },
+    { name: 'prevClose', label: 'Previous close', type: 'number', unit: 'CNY', role: 'value' },
     { name: 'amount', label: 'Turnover', type: 'number', unit: 'CNY', role: 'value', additive: true },
     { name: 'volume', label: 'Volume', type: 'number', unit: 'shares', role: 'value', additive: true },
     { name: 'turnoverRate', label: 'Turnover rate', type: 'number', unit: '%', role: 'percent' },

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Backtesting no longer drops the local-matching engine port.** When local matching runs on a port other than the default, starting a backtest or opening the backtest records rewrote `sandbox.toml` without the port line, so an engine that was still starting could read the file and listen on the default port instead.'
+time: 2026-12-28T16:00:00+08:00

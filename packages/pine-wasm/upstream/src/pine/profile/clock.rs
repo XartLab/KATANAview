@@ -3,7 +3,7 @@
 //! Production reads the operating system's monotonic clock; tests install a clock they control, so
 //! that the invariants of the timing model are asserted exactly instead of within a tolerance.
 
-use std::time::Instant;
+use crate::clock::Instant;
 
 /// A monotonic clock in nanoseconds since an origin of its own.
 pub trait Clock: Send {
