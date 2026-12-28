@@ -20,7 +20,8 @@ describe('下单栏显示设置', () => {
       if (typeof next === 'string') throw new Error(next)
       return next
     }
-    const entryOf = (config: ReturnType<typeof emptyConfig>) => resolveSettings(orderTicketSpec, config.settings).qtyEntry
+    const entryOf = (config: ReturnType<typeof emptyConfig>) =>
+      resolveSettings(orderTicketSpec, config.settings).qtyEntry
     const typed = put(emptyConfig(), 'qtyEntry', '4 contract')
     expect(entryOf(put(typed, 'qtyUnit', 'contract'))).toBe('4 contract')
     const away = put(typed, 'qtyUnit', 'base')

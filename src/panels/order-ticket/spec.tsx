@@ -16,8 +16,25 @@ const fields: FieldSpec[] = [
   { key: 'type', label: msg`订单类型`, tab: 'order', type: 'enum', default: 'limit', options: ORDER_TYPES },
   // 数量连单位一个值（kit/order/order-ticket-qty.ts 的 writeQty），只在面板上填，不进设置窗（tab 不在 tabs 里）。
   // 不进撤销历史：撤销一步把数量退成空的，会拿默认数量顶上。
-  { key: 'qtyEntry', label: msg`数量`, tab: 'ticket', type: 'text', default: '', maxLength: 40, noHistory: true, resetTo: QTY_CLEARED },
-  { key: 'qtyUnit', label: msg`数量单位`, tab: 'order', type: 'enum', default: 'contract', options: UNIT_NAMES, resetOnChange: ['qtyEntry'] },
+  {
+    key: 'qtyEntry',
+    label: msg`数量`,
+    tab: 'ticket',
+    type: 'text',
+    default: '',
+    maxLength: 40,
+    noHistory: true,
+    resetTo: QTY_CLEARED,
+  },
+  {
+    key: 'qtyUnit',
+    label: msg`数量单位`,
+    tab: 'order',
+    type: 'enum',
+    default: 'contract',
+    options: UNIT_NAMES,
+    resetOnChange: ['qtyEntry'],
+  },
   // 照 TradingView 下单面板 ⋮ 里的「SL enables quantity in risk」（2026-12-17 截图）：开了数量单位多「风险金额」，填打到止损亏多少，面板反算数量
   {
     key: 'riskQty',

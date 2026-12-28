@@ -788,8 +788,9 @@ describe('控制台状态', () => {
 
   it('撤销把下单的数量单位换回去时，填的数也清掉；没改单位的撤销不动它（#3460）', () => {
     const { controller } = setup()
-    const id = controller.addWidget(controller.activeWorkspace().id, 'p1', 'order-ticket')!
-    const set = (key: string, value: unknown) => expect(controller.panelAction(id, { type: 'set', key, value }).ok).toBe(true)
+    const id = controller.addWidget(controller.activeWorkspace().id, 'p1', 'orderTicket')!
+    const set = (key: string, value: string | boolean) =>
+      expect(controller.panelAction(id, { type: 'set', key, value })).toMatchObject({ ok: true })
     const entry = () =>
       controller
         .activeWorkspace()
