@@ -1608,16 +1608,16 @@ test('ashare-tools-market-stats-trend', async ({ page }) => {
     )
     expect(counts.reduce((sum, value) => sum + value, 0)).toBe(4980)
   }
-  // 涨的那段读语义 token（跟着涨跌颜色的约定走），跌的那段是另一种颜色。
+  // 涨的那段读语义 token（跟着涨跌颜色的约定走），跌的那段是另一种颜色。token 在格子里读：A 股格子自己定红涨绿跌（#3466），外面是另一套。
   const color = (tone: string) =>
     page
       .locator(`.kc-an-segbar-track .k-gauge-seg[data-tone="${tone}"]`)
       .first()
       .evaluate((el) => getComputedStyle(el).backgroundColor)
-  const upToken = await page.evaluate(() => {
+  const upToken = await legends.first().evaluate((legend) => {
     const probe = document.createElement('i')
     probe.style.color = 'var(--pnl-up)'
-    document.body.append(probe)
+    legend.append(probe)
     const value = getComputedStyle(probe).color
     probe.remove()
     return value
