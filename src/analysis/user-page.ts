@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { urlCarriesSecret } from './secret'
 import { msg } from '@lingui/core/macro'
 import type { DatasetField } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
@@ -113,6 +114,9 @@ function checkEmbed(
   const url = typeof value === 'string' ? value.trim() : ''
   const checked = checkTemplate({ preset: null, url, zoom: DEFAULT_ZOOM }, { appOrigin: '', loopbackHttp: true })
   if (!checked.ok) issues.push({ path: 'url', problem: checked.reason })
+  // 定义会导出给别人，也进备份：带密钥的网址一处不收（存、导入、读偏好都过这里）。
+  else if (urlCarriesSecret(url))
+    issues.push({ path: 'url', problem: msg`网址里带着密钥或口令，导出会一起带出去；换成不带密钥的地址` })
   if (issues.length > 0) return { ok: false, issues }
   return { ok: true, definition: { name, template: 'embed', dataset: '', url, columns: [], filters: [] } }
 }

@@ -223,6 +223,7 @@ describe('扩展包启停', () => {
     ['没有 packs', '{}'],
     ['packs 不是对象', '{"packs":[]}'],
     ['条目缺停用时刻', '{"packs":{"demo-pack":{}}}'],
+    ['包 ID 坏了一个字节', '{"packs":{"demo\ufffdpack":{"at":1}}}'],
   ])('停用记录读坏了（%s）：不装任何包、写明原因、开关不改记录；修好重启后照记录来', async (_name, text) => {
     const { packRoot, open } = rig()
     const record = join(packRoot, 'disabled.json')

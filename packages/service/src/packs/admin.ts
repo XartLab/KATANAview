@@ -6,6 +6,7 @@
 // <数据目录>/packs/disabled.json（按包 id，带停用时刻），没有数据目录时只在这次运行里记着。装载失败的包自动算停用，原因写在 error 里，
 // 打开开关就再装一次。照 TSP 的页面插件启停（backend/app/services/ext_pages.py 的 set_enabled 与 update_manifest：试载出错就停用并记错误，
 // 提交 ef7a9c9c，2026-12-08 读，只看口径）；TSP 把停用状态写在每个插件自己的 page.json 里，我们的包目录归 pnpm 管，所以另放一份。
+import { PACK_ID } from './manifest'
 import { readdir, readFile, realpath, rename, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { RunnerHost } from '../runners/host.ts'
@@ -101,6 +102,8 @@ function parseDisabled(value: unknown): [string, number][] {
   const packs = (value as { packs?: unknown } | null)?.packs
   if (typeof packs !== 'object' || packs === null || Array.isArray(packs)) throw new Error('缺 packs 对象')
   return Object.entries(packs as Record<string, { at?: unknown } | null>).map(([id, item]) => {
+    // 坏了一个字节也能解析出另一个名字：照收就等于把原来那个装回来。
+    if (!PACK_ID.test(id)) throw new Error(`包 ID 不合法：${id}`)
     const at = item?.at
     if (typeof at !== 'number' || !Number.isFinite(at)) throw new Error(`${id} 缺停用时刻`)
     return [id, at]

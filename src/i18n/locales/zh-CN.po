@@ -26624,6 +26624,10 @@ msgstr "网址太长：{0} 个字，最多 {MAX_WEB_URL} 个"
 msgid "网址里不能带用户名或密码：嵌进来的页面会看到它们"
 msgstr "网址里不能带用户名或密码：嵌进来的页面会看到它们"
 
+#: src/analysis/user-page.ts
+msgid "网址里带着密钥或口令，导出会一起带出去；换成不带密钥的地址"
+msgstr "网址里带着密钥或口令，导出会一起带出去；换成不带密钥的地址"
+
 #: src/shell/settings/settings-pages.ts
 msgid "网络"
 msgstr "网络"

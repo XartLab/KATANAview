@@ -7,6 +7,8 @@ import { z } from 'zod'
 import { LIMITS } from './limits.ts'
 import { PACK_API, type PackPermissions } from './types.ts'
 
+export const PACK_ID = /^[a-z][a-z0-9-]{1,63}$/
+
 /** ISO 10383 的市场标识码：四位大写字母数字（XSHG、XNAS）。 */
 const mic = z.string().regex(/^[A-Z0-9]{4}$/, '市场标识码要写 ISO 10383 的四位大写（如 XSHG）')
 /**
@@ -41,7 +43,7 @@ const permissions = z
 
 export const manifestSchema = z
   .object({
-    id: z.string().regex(/^[a-z][a-z0-9-]{1,63}$/, '要小写字母开头，字母、数字、短横线，2 到 64 个字符'),
+    id: z.string().regex(PACK_ID, '要小写字母开头，字母、数字、短横线，2 到 64 个字符'),
     version: z.string().regex(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/, '要写成语义化版本（如 1.0.0）'),
     api: z.literal(PACK_API, { error: `扩展接口版本只认 "${PACK_API}"` }),
     markets: z.array(mic).max(LIMITS.markets).default([]),

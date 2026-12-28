@@ -225,6 +225,23 @@ describe('URL 嵌入页', () => {
     }
   })
 
+  it('网址带着密钥的不收：存不进去、导不进来，已存的也读不出来', () => {
+    for (const url of [
+      'https://example.org/report?api_key=FAKE_MARKER',
+      'https://example.org/report?a=1&access_token=FAKE',
+      'https://example.org/app#/page?Token=FAKE',
+      'https://example.org/report?q=sk-FAKE_MARKER',
+    ]) {
+      const definition = { ...embed, url }
+      const checked = checkPageShape(definition)
+      expect(checked.ok ? [] : paths(checked.issues), url).toEqual(['url'])
+      expect(parsePageFile(exportPage({ definition })).ok, url).toBe(false)
+      expect(decodeUserPages([{ id: 'pg-abcd', enabled: true, definition }]), url).toEqual([])
+    }
+    const quote = { ...embed, url: 'https://example.org/q/{exchange}{code}?symbol={code}.{EXCHANGE}&period=day' }
+    expect(parsePageFile(exportPage({ definition: quote }))).toEqual({ ok: true, definition: quote })
+  })
+
   it('不按数据集查字段；别的模板不带网址', () => {
     expect(checkPageFields(embed, fields)).toEqual([])
     const checked = checkPageShape({ ...ranking, url: 'https://example.com/' })
