@@ -241,3 +241,18 @@ describe('数字和单位存成一个值（#3460）', () => {
     expect(switchQty('', 'contract', 'base', perp, STEP)).toBe('')
   })
 })
+
+it('换单位后下单数量会变的不换算，要重填：0.0025 的风险进到 0.01，1 张会变 4 张', () => {
+  const eth: QtyBasis = { contractSize: '1', faceValue: '0.01', margin: true, price: '1464.86', leverage: 100 }
+  for (const stopLoss of ['1464.61', '1465.11']) {
+    const basis = { ...eth, stopLoss }
+    expect(readQty(switchQty('1 contract', 'contract', 'risk', basis, '0.01'), 'risk')).toEqual({
+      typed: '',
+      refill: true,
+    })
+    // 正好换得过去的照旧跟着换：4000 张 = 40 币 = 风险 10
+    const even = readQty(switchQty('4000 contract', 'contract', 'risk', basis, '0.01'), 'risk')
+    expect(even.refill).toBe(false)
+    expect(orderContracts(even.typed, 'risk', basis, '0.01')?.toFixed()).toBe('40')
+  }
+})
