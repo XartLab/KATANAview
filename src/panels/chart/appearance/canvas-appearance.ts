@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentRendering } from '../../../styles/appearance'
 import type { Text } from '../../../i18n/text'
 import { msg } from '@lingui/core/macro'
 import { DEFAULT_COLORS, type ChartColors, type ChartOptions, type LineStyle } from '@katanaview/chart'
@@ -330,7 +331,7 @@ export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTh
     gridStep: positiveOrNull(settings.gridStep),
     gridBars: positiveOrNull(settings.gridBars),
     axisBorders: settings.axisBorders !== false,
-    font: `${Math.round(clamped(settings.scalesFontSize, DEFAULT.fontSize, 8, 14))}px ${theme.fontFamily}`,
+    font: `${Math.round(clamped(settings.scalesFontSize, DEFAULT.fontSize, 8, 14) * currentRendering().textScale)}px ${theme.fontFamily}`,
     watermark: settings.watermark === true && title ? title : null,
   }
 }

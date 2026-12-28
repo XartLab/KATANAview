@@ -11,7 +11,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { subscribeScriptOutputs } from '../../analysis/script/study'
 import { currentReplay } from '../../connections/sources/replay'
-import { useThemeRevision } from '../../styles/appearance'
+import { currentRendering, useThemeRevision } from '../../styles/appearance'
 import { useChartZone } from '../kit/drawing/chart-zone'
 import { isAshareRef, symbolCode } from '../kit/symbol/symbol-identity'
 import type { PanelContext } from '../kit/types'
