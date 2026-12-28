@@ -836,6 +836,46 @@ describe('本机模拟撮合换端口（#3324）', () => {
     busy.close()
   })
 
+  it.each(['backtest', 'backtestRead'] as const)('换过端口以后跑 %s：sandbox.toml 里的 port 还在', async (op) => {
+    const busy = createServer()
+    await new Promise<void>((resolve) => busy.listen(0, '127.0.0.1', resolve))
+    const dataDir = katanaFolder()
+    const folder = katanaFolder()
+    writeFileSync(join(folder, 'scripts', 'katana.py'), 'console.log("[]")')
+    const moves: (string | null)[] = []
+    const children: FakeChild[] = []
+    const engines = createEngineConnections({
+      dataDir,
+      bridge: {
+        baseUrl: `ws://127.0.0.1:${(busy.address() as AddressInfo).port}`,
+        moveTo: (url) => moves.push(url),
+        attached: () => false,
+      },
+      supervisor: (options) =>
+        createEngineSupervisor({
+          ...options,
+          spawn: () => {
+            const child = new FakeChild(1)
+            children.push(child)
+            return child
+          },
+          killTree: (child) => (child as FakeChild).exit(null, 'SIGTERM'),
+        }),
+    })
+    await engines.admin.put('e1', { provider: 'engine', folder, python: process.execPath, matching: 'sandbox' })
+    engines.channel.connect('e1')
+    await until(() => children.length === 1)
+    const port = new URL(moves[0]!).port
+    await new Promise((done) =>
+      op === 'backtest'
+        ? engines.backtest({ strategy: 'dca', params: {} }, done)
+        : engines.backtestRead(undefined, done),
+    )
+    expect(readFileSync(join(dataDir, 'engine', 'sandbox.toml'), 'utf8')).toContain(`port = ${port}\nbalance`)
+    await engines.close()
+    busy.close()
+  })
+
   it.each([
     ['桥已经连着那台引擎', true],
     ['桥还没连上，但端口上握得上手', false],

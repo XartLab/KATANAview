@@ -133,8 +133,10 @@ function backtestBase(
   settings: EngineSettings,
   bundle: EngineBundle | undefined,
   dir: string | undefined,
+  port: number | null,
 ): BacktestCommand {
-  const { effective } = withSandbox(settings, dir)
+  // 这里也会重写 sandbox.toml：端口照引擎这次起的写，否则在跑（或正要读它）的引擎那行就没了。
+  const { effective } = withSandbox(settings, dir, port)
   if (effective.folder === '' && bundle) {
     const { config, ...launch } = bundledScript(bundle, 'backtest.py', configPath(effective))
     return { ...launch, tail: ['--config', config] }
@@ -705,6 +707,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   }
 
   const bridge = options.bridge
+  /** 最近一次给本机模拟撮合挑的端口。 */
+  let sandboxPort: number | null = null
   const bridgePort: SupervisorOptions['bridgePort'] = bridge && {
     choose: async () => {
       const preferred = Number(new URL(bridge.baseUrl).port)
@@ -718,6 +722,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     },
     use: (port) => {
       if (port === null) return bridge.moveTo(null)
+      sandboxPort = port
       const url = new URL(bridge.baseUrl)
       if (url.port === String(port)) return bridge.moveTo(null)
       url.port = String(port)
@@ -854,7 +859,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     }
     let base: Parameters<typeof runBacktest>[0]
     try {
-      base = backtestBase(settings, bundle, options.dataDir ? join(options.dataDir, 'engine') : undefined)
+      const dir = options.dataDir ? join(options.dataDir, 'engine') : undefined
+      base = backtestBase(settings, bundle, dir, sandboxPort)
     } catch (error) {
       done({ ok: false, message: error instanceof Error ? error.message : String(error) })
       return () => {}
