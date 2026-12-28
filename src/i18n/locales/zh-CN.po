@@ -24350,6 +24350,10 @@ msgstr "画法"
 msgid "画线太多，合不到一起，已关掉这里的绘图同步"
 msgstr "画线太多，合不到一起，已关掉这里的绘图同步"
 
+#: src/workspace/store.ts
+msgid "画线太多放不下，先删掉一些再接受"
+msgstr "画线太多放不下，先删掉一些再接受"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "界面、图表和各面板里的字一起缩放"

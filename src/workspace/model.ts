@@ -425,10 +425,13 @@ function drawingScope(state: WorkspaceState, workspace: ConsoleWorkspace): Set<s
   return drawingScopeIds(state.workspaces, workspace.id)
 }
 
+/** 一张图上画图存档的上限。做成对象只为测试能调小，好扫超限的情形。 */
+export const drawingsLimit = { bytes: MAX_DRAWINGS_BYTES }
+
 function withSymbolDrawings(widget: PanelInstance, symbol: string, drawings: readonly Drawing[]): PanelInstance | null {
   const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
   const next = drawings.length ? { ...rest, [symbol]: drawings } : rest
-  if (JSON.stringify(next).length > MAX_DRAWINGS_BYTES) return null
+  if (JSON.stringify(next).length > drawingsLimit.bytes) return null
   const { drawings: _old, ...base } = widget
   return Object.keys(next).length ? { ...base, drawings: next } : base
 }
@@ -521,82 +524,95 @@ function replay(list: readonly Drawing[], symbol: string, ops: readonly DrawingO
   return [...lines.values()]
 }
 
-/** 对齐的结果。合不下和不用补分开：合不下时调用方得让回来的工作区退出同步，不能照旧留在全局同步里。 */
-export type GlobalAlignment =
+/** 结算的结果。合不下和不用改分开：合不下时调用方得让相关工作区退出同步，不能照旧留在全局同步里。 */
+export type DrawingSettlement =
   | { kind: 'none' }
-  | { kind: 'aligned'; state: WorkspaceState; changed: string[] }
+  | { kind: 'settled'; state: WorkspaceState; changed: string[] }
   | { kind: 'overflow' }
 
-/**
- * 试穿结束时把所有全局同步的图对齐成同一组线：互相补上别的图有、自己没有的线，只补不删，removed 里删掉的 id 不补回。
- * 同一个 id 坐标不同的各留各的。changed 是补进过线的品种。
- */
-export function alignGlobalDrawings(state: WorkspaceState, removed: readonly DrawingOp[] = []): GlobalAlignment {
-  const charts = chartsIn(state, new Set(state.workspaces.filter((w) => w.drawingSync === 'global').map((w) => w.id)))
-  const changed: string[] = []
-  let next = state
-  for (const symbol of new Set(charts.flatMap((widget) => Object.keys(widget.drawings ?? {})))) {
-    const gone = new Set(removed.filter((op) => op.symbol === symbol && !op.drawing).map((op) => op.id))
-    const all = new Map<string, Drawing>()
-    for (const widget of charts)
-      for (const drawing of widget.drawings?.[symbol] ?? [])
-        if (!all.has(drawing.id) && !gone.has(drawing.id)) all.set(drawing.id, drawing)
-    for (const widget of charts) {
-      const had = widget.drawings?.[symbol] ?? []
-      const ids = new Set(had.map((drawing) => drawing.id))
-      const missing = [...all.values()].filter((drawing) => !ids.has(drawing.id))
-      if (!missing.length) continue
-      const written: WorkspaceState | null = writeTo(next, new Set([widget.id]), symbol, [...had, ...missing])
-      if (!written) return { kind: 'overflow' }
-      next = written
-      if (!changed.includes(symbol)) changed.push(symbol)
-    }
-  }
-  return changed.length ? { kind: 'aligned', state: next, changed } : { kind: 'none' }
+/** 试穿的工作区与它试穿前正式布局的线（只有接受时用）。 */
+export interface TrialLines {
+  workspaceId: string
+  formal: ReadonlyMap<string, readonly Drawing[]>
 }
 
 /**
- * 接受试穿，没有任何整份覆盖别处：
- * - 别的全局同步图各在自己当下的线上重放步骤，步骤没碰过的线一条不动。
- * - 试穿的工作区眼下开着全局同步时，它的图 = formal（它试穿前正式布局的线）重放步骤。没开同步就不动它。
- * 之后的对齐（alignGlobalDrawings）由调用方做。changed 是别处因此变了的品种（要告诉别的窗口的）。
- * 哪张图存不下它就原样留着，其余照做，overflow 记为 true。
+ * 接受试穿时它自己的图：formal 重放步骤。没开全局同步的不动（图上本来就是结果）。
+ * 有步骤却没有图可放、或放不下时返回 null。
  */
-export function acceptDrawings(
+export function writeTrialDrawings(
   state: WorkspaceState,
-  trialWorkspaceId: string,
+  trial: TrialLines,
   ops: readonly DrawingOp[],
-  formal: ReadonlyMap<string, readonly Drawing[]>,
-): { state: WorkspaceState; changed: string[]; overflow: boolean } {
-  const joined = state.workspaces.find((w) => w.id === trialWorkspaceId)?.drawingSync === 'global'
-  const mine = chartsIn(state, new Set([trialWorkspaceId]))
-  const theirs = globalChartsElsewhere(state, trialWorkspaceId)
-  const touched = new Set(ops.map((op) => op.symbol))
-  const changed = new Set<string>()
+): WorkspaceState | null {
+  const mine = chartsIn(state, new Set([trial.workspaceId]))
+  if (mine.length === 0) return ops.length ? null : state
+  if (state.workspaces.find((w) => w.id === trial.workspaceId)?.drawingSync !== 'global') return state
+  const targets = new Set(mine.map((widget) => widget.id))
+  const symbols = new Set([
+    ...ops.map((op) => op.symbol),
+    ...trial.formal.keys(),
+    ...mine.flatMap((widget) => Object.keys(widget.drawings ?? {})),
+  ])
   let next = state
-  let overflow = false
-  const write = (widgetId: ReadonlySet<string>, symbol: string, lines: Drawing[]) => {
-    const written = writeTo(next, widgetId, symbol, lines)
-    if (written) next = written
-    else overflow = true
-    return !!written
+  for (const symbol of symbols) {
+    const written = writeTo(next, targets, symbol, replay(trial.formal.get(symbol) ?? [], symbol, ops))
+    if (!written) return null
+    next = written
   }
-  for (const symbol of touched) {
-    for (const widget of theirs) {
-      const had = widget.drawings?.[symbol] ?? []
-      const now = replay(had, symbol, ops)
-      if (JSON.stringify(now) === JSON.stringify(had)) continue
-      if (write(new Set([widget.id]), symbol, now)) changed.add(symbol)
+  return next
+}
+
+/**
+ * 试穿收尾（接受、还原、切走、试穿里恢复或导入）时结算全局同步的图，全有或全无：
+ * 1. 接受时试穿的工作区取 writeTrialDrawings，别处各图在自己当下的线上重放步骤。
+ * 2. 全部图互相补上别的图有、自己没有的线，只补不删，步骤删掉的 id 不补回；同一个 id 坐标不同的各留各的。
+ * 任何一张放不下就整个不要。changed 是有图变了的品种。
+ */
+export function settleDrawings(
+  state: WorkspaceState,
+  ops: readonly DrawingOp[] = [],
+  trial?: TrialLines,
+): DrawingSettlement {
+  const own = trial ? writeTrialDrawings(state, trial, ops) : state
+  if (!own) return { kind: 'overflow' }
+  const charts = () => chartsIn(own, new Set(own.workspaces.filter((w) => w.drawingSync === 'global').map((w) => w.id)))
+  // 试穿工作区的图已经写好；别处的各自重放。
+  const mine = new Set(trial ? chartsIn(own, new Set([trial.workspaceId])).map((widget) => widget.id) : [])
+  const lines = charts().map((widget) => ({
+    id: widget.id,
+    had: widget.drawings ?? {},
+    now: new Map<string, readonly Drawing[]>(),
+  }))
+  const symbols = new Set([...ops.map((op) => op.symbol), ...lines.flatMap((chart) => Object.keys(chart.had))])
+  for (const symbol of symbols) {
+    const gone = new Set(ops.filter((op) => op.symbol === symbol && !op.drawing).map((op) => op.id))
+    const all = new Map<string, Drawing>()
+    for (const chart of lines) {
+      const had = chart.had[symbol] ?? []
+      const now = mine.has(chart.id) ? had : replay(had, symbol, ops)
+      chart.now.set(symbol, now)
+      for (const drawing of now) if (!all.has(drawing.id) && !gone.has(drawing.id)) all.set(drawing.id, drawing)
+    }
+    for (const chart of lines) {
+      const now = chart.now.get(symbol)!
+      const ids = new Set(now.map((drawing) => drawing.id))
+      const missing = [...all.values()].filter((drawing) => !ids.has(drawing.id))
+      if (missing.length) chart.now.set(symbol, [...now, ...missing])
     }
   }
-  if (joined) {
-    const symbols = new Set([...touched, ...formal.keys(), ...mine.flatMap((w) => Object.keys(w.drawings ?? {}))])
-    for (const symbol of symbols) {
-      const lines = replay(formal.get(symbol) ?? [], symbol, ops)
-      write(new Set(mine.map((widget) => widget.id)), symbol, lines)
+  let next = own
+  const changed = new Set<string>()
+  for (const chart of lines)
+    for (const [symbol, list] of chart.now) {
+      if (JSON.stringify(list) === JSON.stringify(chart.had[symbol] ?? [])) continue
+      const written = writeTo(next, new Set([chart.id]), symbol, list)
+      if (!written) return { kind: 'overflow' }
+      next = written
+      changed.add(symbol)
     }
-  }
-  return { state: next, changed: [...changed], overflow }
+  if (next === state) return { kind: 'none' }
+  return { kind: 'settled', state: next, changed: [...changed] }
 }
 
 /** 别的全局同步工作区（不含 workspaceId）里的图。 */
@@ -717,7 +733,7 @@ export function alignSyncedDrawings(
         else entries.delete(symbol)
       const drawings = Object.fromEntries(entries)
       if (JSON.stringify(drawings) === JSON.stringify(chart.drawings ?? {})) continue
-      if (JSON.stringify(drawings).length > MAX_DRAWINGS_BYTES) overflow = true
+      if (JSON.stringify(drawings).length > drawingsLimit.bytes) overflow = true
       const { drawings: _old, ...base } = chart
       changed.push(entries.size ? { ...base, drawings } : base)
     }

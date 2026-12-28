@@ -21,6 +21,7 @@ import {
   serializeWorkspaceState,
   setGroupSymbol,
   WORKSPACE_STORAGE_KEY,
+  drawingsLimit,
   WORKSPACE_VERSION,
   type StoragePort,
   alignGroupSymbols,
@@ -74,6 +75,9 @@ const memory = (): StoragePort & { data: Map<string, string> } => {
 
 // 这里的用例都从两个空格子起步（addWidget 往 p1 / p2 里加）：先存一份空工作区；首屏的默认工作区另有用例（下面「首屏默认工作区」）。
 beforeAll(() => activateLocale('zh-CN'))
+
+const limitAll = drawingsLimit.bytes
+afterEach(() => void (drawingsLimit.bytes = limitAll))
 
 const setup = () => {
   const storage = memory()
@@ -944,8 +948,8 @@ describe('带着旧绘图快照回到同步范围的图', () => {
   })
 
   // 甲开着全局同步试穿，期间恢复删掉的全局工作区乙。
-  function restoredInTrial(theirs: Drawing[]) {
-    const env = trialPair([at('x', 10)], theirs, 'off')
+  function restoredInTrial(theirs: Drawing[], mine: Drawing[] = [at('x', 10)]) {
+    const env = trialPair(mine, theirs, 'off')
     const { controller, a, far, sync, tryNothing } = env
     const saved = controller.store.state.workspace.workspaces.find((workspace) =>
       workspace.layout.panes.some((pane) => pane.widgets.some((widget) => widget.id === far)),
@@ -1103,22 +1107,100 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     })
   })
 
-  it('接受时光是记下的步骤就放不下：各图原样，只关掉甲的同步，提示一次', () => {
+  it('接受时甲自己都放不下步骤和正式布局的线：不接受，留在试穿里，一条不动', () => {
     const many = (prefix: string) => Array.from({ length: 1000 }, (_, index) => at(prefix + index, 10))
     const env = twoWindows([], 'global')
     const { storage, controller, a, far, put, tryNothing } = env
-    let prompts = 0
-    controller.onDrawingSyncDropped(() => prompts++)
     tryNothing()
     put(a, many('m'))
     there(env, (other) => other.panelAction(far, { type: 'drawings', symbol: one, drawings: many('o') }))
+    expect(controller.acceptTrial()).toMatchObject({ ok: false })
+    expect(controller.store.state.trial).not.toBeNull()
+    expect(own(controller, a)!.every((drawing) => drawing.id.startsWith('m'))).toBe(true)
+    expect(own(reload(storage), far)!.every((drawing) => drawing.id.startsWith('o'))).toBe(true)
+    expect(own(reload(storage), far)).toHaveLength(1000)
+  })
+
+  // 甲乙全局同步、同一条线两种坐标（乙的长），上限刚好让乙放不下再多一条。
+  function nearlyFull() {
+    const env = restoredInTrial([at('x', 12345.12345678901)])
+    env.restore()
+    expect(env.controller.revertTrial().ok).toBe(true)
+    let prompts = 0
+    env.controller.onDrawingSyncDropped(() => prompts++)
+    drawingsLimit.bytes = JSON.stringify({ [one]: [at('x', 12345.12345678901), at('z', 5)] }).length - 1
+    env.tryNothing()
+    env.put(env.a, [at('x', 10), at('z', 5)])
+    const syncOfChart = (id: string) =>
+      reload(env.storage).store.state.workspace.workspaces.find((workspace) =>
+        workspace.layout.panes.some((pane) => pane.widgets.some((widget) => widget.id === id)),
+      )!.drawingSync
+    return { ...env, syncOfChart, prompted: () => prompts }
+  }
+
+  it('接受时别处有一张放不下：别处一张不动、不广播，步骤只留在甲自己的图，甲退出同步', () => {
+    const { storage, controller, a, far, shapes, sent, syncOfChart, prompted } = nearlyFull()
+    sent.length = 0
     expect(controller.acceptTrial().ok).toBe(true)
-    const reopened = reload(storage)
-    expect(prompts).toBe(1)
-    expect(own(reopened, a)!.every((drawing) => drawing.id.startsWith('m'))).toBe(true)
-    expect(own(reopened, a)).toHaveLength(1000)
-    expect(own(reopened, far)!.every((drawing) => drawing.id.startsWith('o'))).toBe(true)
-    expect(own(reopened, far)).toHaveLength(1000)
+    expect(shapes(reload(storage), a)).toEqual(['x@10', 'z@5'])
+    expect(shapes(reload(storage), far)).toEqual(['x@12345.12345678901'])
+    expect([syncOfChart(a), syncOfChart(far)]).toEqual([undefined, 'global'])
+    expect(prompted()).toBe(1)
+    expect(sent.filter((message) => (message as { type: string }).type === 'drawings')).toEqual([])
+  })
+
+  it('试穿在别处、有一张放得下一张放不下：两张都不动，步骤只在试穿的图上', () => {
+    const long = 12345.12345678901
+    const env = restoredInTrial([at('x', 20)], [at('x', long)])
+    const { storage, controller, a, far, shapes, sync, put, saved, sent } = env
+    env.restore()
+    expect(controller.revertTrial().ok).toBe(true)
+    // 第三个工作区：试穿里恢复，跟乙一样的坐标，甲的坐标不动。
+    const id = controller.createWorkspace('ws-third')!
+    const third = controller.addWidget(id, controller.activeWorkspace().layout.panes[0].id, 'chart')!
+    put(third, [at('x', 20)])
+    sync(third, 'off')
+    const away = { ...controller.store.state.workspace.workspaces.find((w) => w.id === id)!, drawingSync: 'global' }
+    controller.removeWorkspace(id)
+    controller.activateWorkspace(env.workspaceId)
+    env.tryNothing()
+    expect(controller.restoreWorkspace(away as typeof saved, 2)).toBe(true)
+    expect(controller.revertTrial().ok).toBe(true)
+    drawingsLimit.bytes = JSON.stringify({ [one]: [at('x', long), at('z', 5)] }).length - 1
+    controller.activateWorkspace(saved.id)
+    controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId: saved.id }, () => ({ ok: true }))
+    put(far, [at('x', 20), at('z', 5)])
+    sent.length = 0
+    expect(controller.acceptTrial().ok).toBe(true)
+    expect(shapes(reload(storage), far)).toEqual(['x@20', 'z@5'])
+    expect(shapes(reload(storage), a)).toEqual([`x@${long}`])
+    expect(shapes(reload(storage), third)).toEqual(['x@20'])
+    expect(sent.filter((message) => (message as { type: string }).type === 'drawings')).toEqual([])
+  })
+
+  it('别处放不下、甲的图又已关掉：接受不成功，还原后一条不丢', () => {
+    const { storage, controller, workspaceId, a, far, shapes, prompted } = nearlyFull()
+    const pane = controller
+      .activeWorkspace()
+      .layout.panes.find((item) => item.widgets.some((widget) => widget.id === a))!
+    controller.closeWidgetTab(
+      workspaceId,
+      pane.id,
+      pane.widgets.findIndex((widget) => widget.id === a),
+    )
+    expect(controller.acceptTrial()).toMatchObject({ ok: false })
+    expect(controller.store.state.trial).not.toBeNull()
+    expect(prompted()).toBe(0)
+    expect(controller.revertTrial().ok).toBe(true)
+    expect(shapes(reload(storage), a)).toEqual(['x@10'])
+    expect(shapes(reload(storage), far)).toEqual(['x@12345.12345678901'])
+  })
+
+  it('上限调小后跑同样的随机动作：全局图的线 id 一直一样，没删的线至少还有一份', () => {
+    const count = Number(process.env.DRAWING_SYNC_SEEDS ?? 600)
+    const first = Number(process.env.DRAWING_SYNC_FIRST ?? 1)
+    drawingsLimit.bytes = 400
+    for (let seed = first; seed < first + count; seed++) randomRun(seed, 40, 400)
   })
 
   // 带固定种子的随机操作。DRAWING_SYNC_SEEDS 调大可以多跑。
@@ -1141,7 +1223,8 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     }
   }
 
-  function randomRun(seed: number, steps: number) {
+  // limit 给了就把画图上限调小，只查超限时也要守住的两条。
+  function randomRun(seed: number, steps: number, limit?: number) {
     const random = seeded(seed)
     const pick = <T>(items: readonly T[]) => items[random(items.length)]
     const env = setup()
@@ -1490,6 +1573,50 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         }
       }
 
+      if (limit) {
+        // 试穿中的工作区还隔离着。
+        const held = controller.store.state.trial?.workspaceId
+        const global = chartsOf().filter(({ workspace }) => workspace.drawingSync === 'global' && workspace.id !== held)
+        if (op === 'reload' || accepted) pending = false
+        for (const symbol of [one, two]) {
+          const sets = global.map(({ widget }) => (widget.drawings?.[symbol] ?? []).map((d) => d.id).sort())
+          for (const ids of pending ? [] : sets)
+            expect(ids, `seed ${seed} step ${step}\n${trail.join('\n')}`).toEqual(sets[0])
+        }
+        // 关图、撤销、还原本来就会去掉线；接受按「别处的线、甲的正式布局、步骤」算。
+        const drops = ['close', 'closePane', 'undo', 'redo', 'workspace', 'import'].includes(op)
+        const reverted = trial !== null && !controller.store.state.trial && !accepted
+        // 开试穿那一步会关一张图。
+        if (!drops && !reverted && !(op === 'trial' && !trial)) {
+          const survivors = (from: Iterable<Record<string, readonly Drawing[]>>) =>
+            new Set(
+              [...from].flatMap((drawings) =>
+                [one, two].flatMap((s) => (drawings[s] ?? []).map((d) => `${s} ${d.id}`)),
+              ),
+            )
+          const had = survivors(
+            [...before]
+              .filter(
+                ([id]) => !accepted || panesOf(trial!.workspaceId).every((p) => p.widgets.every((w) => w.id !== id)),
+              )
+              .map(([, d]) => d),
+          )
+          if (
+            accepted &&
+            formal &&
+            global.some(({ workspace }) => workspace.id === trial!.workspaceId) &&
+            panesOf(trial!.workspaceId).some((p) => p.widgets.some((w) => w.kind === 'chart'))
+          )
+            for (const [symbol, list] of formal) for (const d of list) had.add(`${symbol} ${d.id}`)
+          const now = survivors(lists().values())
+          for (const key of had) {
+            const id = key.slice(key.indexOf(' ') + 1)
+            if (deleted.has(id) || (accepted && inSync.get(key) === null)) continue
+            expect(now, `seed ${seed} step ${step}\n${trail.join('\n')}`).toContain(key)
+          }
+        }
+        continue
+      }
       // 重开、接受都会读最新的存档。
       if (op === 'reload' || accepted) pending = false
       // 删掉重建工作区拿回的是旧副本，之前记的不算。

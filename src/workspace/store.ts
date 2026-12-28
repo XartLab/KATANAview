@@ -192,8 +192,8 @@ import {
   alignSyncedDrawings,
   drawingOps,
   holdDrawings,
-  acceptDrawings,
-  alignGlobalDrawings,
+  settleDrawings,
+  writeTrialDrawings,
   globalChartsElsewhere,
   stopDrawingSync,
   type DrawingOp,
@@ -829,15 +829,15 @@ export function createConsoleController(
    * 所以它们按「刚回来的图」对齐一次。
    */
   /**
-   * 试穿收尾（接受、还原、切走、试穿里恢复或导入）时对齐全局同步的图，合不下的判断只在这里：跟平时恢复
-   * 一样，回来的工作区（returning）关掉全局同步并提示，两边的线都原样留着。
+   * 试穿收尾时结算全局同步的图（settleDrawings，全有或全无）。放不下时跟平时恢复一样：回来的工作区
+   * （returning）关掉全局同步并提示，各图的线原样留着。
    */
-  function alignOrLeave(state: WorkspaceState, returning: readonly string[], removed: readonly DrawingOp[] = []) {
-    const result = alignGlobalDrawings(state, removed)
+  function alignOrLeave(state: WorkspaceState, returning: readonly string[]) {
+    const result = settleDrawings(state)
     switch (result.kind) {
       case 'none':
         return { state, changed: [] as string[], left: false }
-      case 'aligned':
+      case 'settled':
         return { state: result.state, changed: result.changed, left: false }
       case 'overflow':
         for (const listener of syncDroppedListeners) listener()
@@ -980,25 +980,37 @@ export function createConsoleController(
   }
 
   /**
-   * 接受试穿后把画图交出去（acceptDrawings），回要告诉别的窗口的品种。合不下就关掉试穿那个工作区的同步，线各自留着。
+   * 接受试穿时画图落在哪：state 是结果，symbols 是要告诉别的窗口的品种。别处放不下时一张都不动、不广播，
+   * 步骤只留在试穿工作区自己的图上，它退出全局同步，提示一次。自己也没处放（图关掉了、放不下）返回 null，
+   * 这次不接受。
    */
-  function shareTrialDrawings(base: ConsoleWorkspace, ops: readonly DrawingOp[]): string[] {
-    const current = store.state.workspace
+  function settleAccept(
+    current: WorkspaceState,
+    base: ConsoleWorkspace,
+    ops: readonly DrawingOp[],
+  ): { state: WorkspaceState; symbols: string[] } | null {
     // 试穿前就开着全局同步的，正式布局一直在收别处的画图；试穿里才开的没有，它的线都在步骤里。
     const formal = new Map(base.drawingSync === 'global' ? drawnIn(base) : [])
-    const shared = acceptDrawings(current, base.id, ops, formal)
-    // 步骤就放不下的：放得下的图照做，甲退出同步，不再对齐。
-    if (shared.overflow) for (const listener of syncDroppedListeners) listener()
-    const aligned = shared.overflow
-      ? { state: stopDrawingSync(shared.state, base.id), changed: [] as string[] }
-      : alignOrLeave(shared.state, [base.id], ops)
-    store.setState((state) => ({ ...state, workspace: aligned.state }))
-    // 对齐里别处补进了线的品种也要发出去。
-    const lines = (state: WorkspaceState, symbol: string) =>
-      JSON.stringify(globalChartsElsewhere(state, base.id).map((widget) => widget.drawings?.[symbol]))
-    const spread = aligned.changed.filter((symbol) => lines(shared.state, symbol) !== lines(aligned.state, symbol))
-    const elsewhere = globalChartsElsewhere(aligned.state, base.id).length > 0
-    return elsewhere ? [...new Set([...shared.changed, ...spread])] : []
+    const trial = { workspaceId: base.id, formal }
+    const result = settleDrawings(current, ops, trial)
+    switch (result.kind) {
+      case 'none':
+        return { state: current, symbols: [] }
+      case 'settled': {
+        const lines = (state: WorkspaceState, symbol: string) =>
+          JSON.stringify(globalChartsElsewhere(state, base.id).map((widget) => widget.drawings?.[symbol]))
+        return {
+          state: result.state,
+          symbols: result.changed.filter((symbol) => lines(current, symbol) !== lines(result.state, symbol)),
+        }
+      }
+      case 'overflow': {
+        const own = writeTrialDrawings(current, trial, ops)
+        if (!own) return null
+        for (const listener of syncDroppedListeners) listener()
+        return { state: stopDrawingSync(own, base.id), symbols: [] }
+      }
+    }
   }
 
   /** 存档写好、和别的窗口的改动并完之后，把这些品种眼下的线发给别的窗口（广播只能发整份）。 */
@@ -1026,14 +1038,17 @@ export function createConsoleController(
     receiveArchive(latest)
     const previous = archived(store.state.workspace)
     const base = trialBase
-    const ops = trialOps
+    // 画图的结果先算好：放不下又没处放时不接受，留在试穿里。
+    const unheld = holdDrawings(store.state.workspace, store.state.trial.workspaceId, false)
+    const settled = base ? settleAccept(unheld, base, trialOps) : null
+    if (base && !settled) return fail(t`画线太多放不下，先删掉一些再接受`)
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('接受了', true)
-    const symbols = base ? shareTrialDrawings(base, ops) : []
+    if (settled) store.setState((state) => ({ ...state, workspace: settled.state }))
     // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
     if (store.state.archiveStatus !== 'invalid' && !persist(previous, store.state.workspace))
       store.setState((c) => ({ ...c, archiveStatus: 'unsaved' }))
-    if (base) sendShared(base.id, symbols)
+    if (base && settled) sendShared(base.id, settled.symbols)
     return ok()
   }
 
