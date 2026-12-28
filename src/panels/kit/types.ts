@@ -320,6 +320,8 @@ export type ShellDialog =
       placeChart?: boolean
     }
   | { type: 'unbuilt'; name: string; reference: string }
+  /** 应用内帮助：不是弹窗，工作区直接打开帮助面板（地址写法见 panels/help/help-address.ts）。 */
+  | { type: 'help'; address: string }
   /** 建提醒（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条；watch 是图上的指标、画线、策略信号（#1991）。 */
   | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string; watch?: WatchOffer }
 

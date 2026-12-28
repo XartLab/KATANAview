@@ -49,8 +49,11 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-run-light.is-idle a {
+.kc-run-light.is-idle .k-btn {
+  height: auto;
+  padding: 0;
   color: inherit;
+  font-size: inherit;
   text-decoration: underline;
 }
 .kc-run-process {
