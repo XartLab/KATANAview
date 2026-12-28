@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { pageHasSecret } from '../../analysis/user-page'
 import { t } from '@lingui/core/macro'
 import type { AlertAction, AlertBook, AlertDraft } from '@katanaview/alerts'
 import type { ActionResult } from '../../panels/kit/types'
@@ -89,7 +90,14 @@ export const liveServices: BackupServices = {
 }
 
 export type Collected =
-  | { ok: true; items: unknown[]; count?: number; envelope?: { format: string; version: number } }
+  | {
+      ok: true
+      items: unknown[]
+      count?: number
+      envelope?: { format: string; version: number }
+      /** 网址里带密钥、没写进备份的自建页名字。 */
+      skippedPages?: string[]
+    }
   | { ok: false; reason: 'offline' | 'absent' | 'locked'; error?: string }
 
 type Context = { controller: ConsoleController; services: BackupServices; storage: StoragePort }
@@ -117,6 +125,25 @@ function localPrefs(storage: StoragePort): PrefItem[] {
   })
 }
 
+type StoredPage = { id?: unknown; definition?: { name?: unknown } }
+
+const storedPages = (value: unknown): StoredPage[] => (Array.isArray(value) ? (value as StoredPage[]) : [])
+
+/** 带出本机的偏好：网址里有密钥的自建页留下不写。本机的读与撤回仍用原样（localPrefs）。 */
+function shareablePrefs(items: PrefItem[]): { items: PrefItem[]; skippedPages: string[] } {
+  const skippedPages: string[] = []
+  const kept = items.map((item) => {
+    if (!('userPages' in item.values)) return item
+    const userPages = storedPages(item.values.userPages).filter((page) => {
+      if (!pageHasSecret(page?.definition)) return true
+      skippedPages.push(String(page.definition?.name ?? page.id))
+      return false
+    })
+    return { ...item, values: { ...item.values, userPages } }
+  })
+  return { items: kept, skippedPages }
+}
+
 /** 写一组偏好（values 里没有的键删掉）；写完让控制器重读。 */
 const localPref = (storage: StoragePort, group: PrefItem['group']) =>
   localPrefs(storage).find((item) => item.group === group) ?? null
@@ -137,8 +164,16 @@ async function writePrefs(
     const { scripts, ...values } = item.values
     const savePrefs = () => {
       const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
+      // 带密钥的页没进任何备份：导入别的清单时它们留在本机，排在前面免得被张数上限截掉。
+      const local =
+        item.group === 'library' ? storedPages(prefs.userPages).filter((p) => pageHasSecret(p?.definition)) : []
       for (const key of Object.keys(previous?.values ?? {})) delete prefs[key]
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...prefs, ...values }))
+      const next: Record<string, unknown> = { ...prefs, ...values }
+      if (local.length > 0) {
+        const ids = new Set(storedPages(values.userPages).map((page) => page.id))
+        next.userPages = [...local.filter((page) => !ids.has(page.id)), ...storedPages(values.userPages)]
+      }
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(next))
     }
     if (item.group === 'library') {
       const result = await editLibrary(() => {
@@ -195,7 +230,7 @@ export async function collectCategory(
   const state = controller.store.state
   switch (id) {
     case 'prefs':
-      return { ok: true, items: localPrefs(storage) }
+      return { ok: true, ...shareablePrefs(localPrefs(storage)) }
     case 'extensions': {
       const view = await services.packs()
       if (!view) return { ok: false, reason: 'offline' }

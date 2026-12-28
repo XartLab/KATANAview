@@ -225,21 +225,40 @@ describe('URL 嵌入页', () => {
     }
   })
 
-  it('网址带着密钥的不收：存不进去、导不进来，已存的也读不出来', () => {
+  it('网址带着明确的密钥参数：新建、保存、导入都不收', () => {
+    const good = applyUserPageAction([], { type: 'create', definition: embed }, ids())
     for (const url of [
       'https://example.org/report?api_key=FAKE_MARKER',
       'https://example.org/report?a=1&access_token=FAKE',
       'https://example.org/app#/page?Token=FAKE',
-      'https://example.org/report?q=sk-FAKE_MARKER',
+      'https://example.org/report?sign=1&Signature=FAKE',
     ]) {
       const definition = { ...embed, url }
-      const checked = checkPageShape(definition)
-      expect(checked.ok ? [] : paths(checked.issues), url).toEqual(['url'])
-      expect(parsePageFile(exportPage({ definition })).ok, url).toBe(false)
-      expect(decodeUserPages([{ id: 'pg-abcd', enabled: true, definition }]), url).toEqual([])
+      const made = applyUserPageAction([], { type: 'create', definition }, ids())
+      expect(made.result.ok ? [] : paths(made.result.issues), url).toEqual(['url'])
+      const saved = applyUserPageAction(good.list, { type: 'update', id: good.list[0]!.id, definition }, ids())
+      expect(saved.list, url).toBe(good.list)
+      const text = JSON.stringify({ format: 'katana.page', version: 1, page: definition })
+      expect(parsePageFile(text).ok, url).toBe(false)
+      expect(() => exportPage({ definition }), url).toThrow()
     }
-    const quote = { ...embed, url: 'https://example.org/q/{exchange}{code}?symbol={code}.{EXCHANGE}&period=day' }
-    expect(parsePageFile(exportPage({ definition: quote }))).toEqual({ ok: true, definition: quote })
+  })
+
+  it('读偏好一页都不丢：带密钥的旧页照样在清单里', () => {
+    const old = [{ id: 'pg-abcd', enabled: true, definition: { ...embed, url: 'https://example.org/?api_key=FAKE' } }]
+    expect(decodeUserPages(old)).toEqual(old)
+  })
+
+  it('交易时段参数、长编号、路径里的长串都不算密钥', () => {
+    for (const url of [
+      'https://example.org/chart?symbol={code}&session=regular',
+      'https://example.org/chart?reportId=20261229ABCD12345678',
+      'https://example.org/q/{exchange}{code}?symbol={code}.{EXCHANGE}&period=day&key=volume',
+    ]) {
+      const definition = { ...embed, url }
+      expect(applyUserPageAction([], { type: 'create', definition }, ids()).result.ok, url).toBe(true)
+      expect(parsePageFile(exportPage({ definition })), url).toEqual({ ok: true, definition })
+    }
   })
 
   it('不按数据集查字段；别的模板不带网址', () => {

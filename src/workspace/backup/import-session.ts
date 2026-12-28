@@ -30,12 +30,15 @@ export async function createBackup(
   zip: Uint8Array
   counts: { id: CategoryId; count: number }[]
   missing: { id: CategoryId; error?: string }[]
+  skippedPages: string[]
 }> {
   const categories: { id: CategoryId; items: unknown[]; count?: number; envelope?: Envelope }[] = []
   const missing: { id: CategoryId; error?: string }[] = []
+  const skippedPages: string[] = []
   for (const id of CATEGORY_IDS) {
     if (!selected.includes(id)) continue
     const collected = await collectCategory(context, id, { passphrase: options.passphrase })
+    if (collected.ok) skippedPages.push(...(collected.skippedPages ?? []))
     if (collected.ok)
       categories.push({
         id,
@@ -46,7 +49,7 @@ export async function createBackup(
     else missing.push({ id, ...(collected.error ? { error: collected.error } : {}) })
   }
   const { manifest, zip } = await buildBackup({ createdAt: now, appVersion: options.appVersion, categories })
-  return { zip, counts: manifest.categories.map(({ id, count }) => ({ id, count })), missing }
+  return { zip, counts: manifest.categories.map(({ id, count }) => ({ id, count })), missing, skippedPages }
 }
 
 export type ImportPreview = {

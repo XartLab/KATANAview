@@ -4,7 +4,7 @@ import { useSelector } from '@tanstack/react-store'
 import { lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import { openSourceIds } from '../../connections/connect/connection'
 import { renderProblem } from '../../i18n/problem'
-import { pageIdOf, type PageIssue } from '../../analysis/user-page'
+import { pageHasSecret, SECRET_PAGE_PROBLEM, pageIdOf, type PageIssue } from '../../analysis/user-page'
 import { readWebParams, webParamsText } from '../../analysis/web-page'
 import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -87,6 +87,21 @@ export function PageBody({ ctx }: { ctx: PanelContext }) {
         <p>
           {off?.by === 'load' ? t`${when} 装载失败，自动停用：${off.reason}` : off ? t`你在 ${when} 停用` : t`已停用`}
         </p>
+      </PanelState>
+    )
+  }
+  if (pageHasSecret(page.definition)) {
+    return (
+      <PanelState
+        tag={t`没打开`}
+        title={page.definition.name}
+        actions={
+          <Button variant="primary" onClick={() => ctx.openDialog({ type: 'settings', page: 'pages' })}>
+            {t`在设置里改…`}
+          </Button>
+        }
+      >
+        <p>{i18n._(SECRET_PAGE_PROBLEM)}</p>
       </PanelState>
     )
   }

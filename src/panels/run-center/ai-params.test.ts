@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { checkCreate, checkSetParams, type EngineAttachCatalog } from '@katanaview/market/wire/engine'
-import { looksLikeSecret } from '../../connections/url-keys'
-import { aiKeyNameError, refusedAiInput } from './ai-params'
+import { aiKeyNameError, looksLikeSecret, refusedAiInput } from './ai-params'
 import { changedParams } from './run-center-model'
 
 // 问模型的参数（k-atana#4178）：变量名那一格收名字、拒收像密钥的内容，接口地址里不带密码。下面的"密钥"都是编的。

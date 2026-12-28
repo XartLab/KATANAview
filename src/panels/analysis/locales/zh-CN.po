@@ -1693,6 +1693,10 @@ msgstr "没取到：{0}"
 msgid "没存上"
 msgstr "没存上"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "没打开"
+msgstr "没打开"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "没有分时"
 msgstr "没有分时"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { unzipSync, strFromU8 } from 'fflate'
 import { createLedger, createMemoryPort, type Trade } from '@katanaview/ledger'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { Task, TaskInput } from '../../connections/sources/tasks'
@@ -480,5 +481,50 @@ describe('备份与导入中心', () => {
     const { batch } = await commitImport(target, shown.preview, {}, 1, { excluded: new Set(['prefs']) })
     expect(batch.entries).toEqual([])
     expect(target.controller.store.state.prefs.confirmAbove).toBe('')
+  })
+})
+
+describe('带密钥的旧自建页（#2783：密钥不外流）', () => {
+  const page = (id: string, name: string, url: string) => ({
+    id,
+    enabled: true,
+    definition: { name, template: 'embed', dataset: '', url, columns: [], filters: [] },
+  })
+  const pages = [
+    page('pg-aaaa', '旧页', 'https://example.org/report?api_key=FAKE_MARKER'),
+    page('pg-bbbb', '行情页', 'https://example.org/q?symbol={code}&session=regular'),
+  ]
+  const stored = (storage: StoragePort) =>
+    (JSON.parse(storage.getItem(PREFS_STORAGE_KEY)!) as { userPages: { id: string }[] }).userPages.map((p) => p.id)
+  const seed = () => {
+    const storage = memory()
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ userPages: pages }))
+    return storage
+  }
+
+  it('改一个无关偏好再写回，两张页都还在', () => {
+    const storage = seed()
+    createConsoleController(storage).toggleTimeframeFold('minutes')
+    expect(stored(storage)).toEqual(['pg-aaaa', 'pg-bbbb'])
+  })
+
+  it('备份里没有密钥、说出跳过了哪页；再导回本机，那页还在', async () => {
+    const source = await machine()
+    source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ userPages: pages }))
+    const backup = await createBackup(source, ['prefs'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    const text = Object.values(unzipSync(backup.zip))
+      .map((bytes) => strFromU8(bytes))
+      .join('')
+    expect(text).not.toContain('FAKE_MARKER')
+    expect(text).toContain('行情页')
+    expect(backup.skippedPages).toEqual(['旧页'])
+
+    source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ userPages: [pages[0]] }))
+    const shown = await previewImport(source, 'katana-backup.zip', backup.zip)
+    if (!shown.ok) throw new Error(shown.reason)
+    const rows = shown.preview.categories.flatMap((item) => item.rows)
+    const choices = Object.fromEntries(rows.map((row) => [row.id, 'replace' as const]))
+    await commitImport(source, shown.preview, choices, Date.UTC(2026, 11, 8))
+    expect(stored(source.storage)).toEqual(['pg-aaaa', 'pg-bbbb'])
   })
 })

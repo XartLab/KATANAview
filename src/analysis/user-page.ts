@@ -106,6 +106,25 @@ export function startingPage(template: PageTemplate, dataset: string, fields: re
  * URL 嵌入页只有名字和网址。网址照看板「网页」格查（analysis/web-page.ts 的 checkTemplate）；这里不知道应用自己的来源，
  * 也不分开发与正式构建，那两条在编辑器保存和面板打开时按实际环境再查。
  */
+/**
+ * 页面定义里带没带密钥。定义会离开本机的每一处（导出、备份）都问它；新建、保存、导入时不收。
+ * 读偏好不问：旧页要留在清单里给人改。
+ */
+export function pageHasSecret(definition: unknown): boolean {
+  const url = (definition as { url?: unknown } | null)?.url
+  return typeof url === 'string' && urlCarriesSecret(url)
+}
+
+export const SECRET_PAGE_PROBLEM = msg`网址里有密钥，改掉才能用和分享`
+
+/** 要存下来的定义（新建、保存、导入、编辑器里）：形状对，还不能带密钥。 */
+export function checkNewPage(value: unknown): ReturnType<typeof checkPageShape> {
+  const check = checkPageShape(value)
+  if (!pageHasSecret(value)) return check
+  const secret = { path: 'url', problem: SECRET_PAGE_PROBLEM }
+  return { ok: false, issues: check.ok ? [secret] : [...check.issues, secret] }
+}
+
 function checkEmbed(
   name: string,
   value: unknown,
@@ -114,9 +133,6 @@ function checkEmbed(
   const url = typeof value === 'string' ? value.trim() : ''
   const checked = checkTemplate({ preset: null, url, zoom: DEFAULT_ZOOM }, { appOrigin: '', loopbackHttp: true })
   if (!checked.ok) issues.push({ path: 'url', problem: checked.reason })
-  // 定义会导出给别人，也进备份：带密钥的网址一处不收（存、导入、读偏好都过这里）。
-  else if (urlCarriesSecret(url))
-    issues.push({ path: 'url', problem: msg`网址里带着密钥或口令，导出会一起带出去；换成不带密钥的地址` })
   if (issues.length > 0) return { ok: false, issues }
   return { ok: true, definition: { name, template: 'embed', dataset: '', url, columns: [], filters: [] } }
 }
@@ -328,7 +344,7 @@ export function applyUserPageAction(
     return applyUserPageAction(list, { type: 'create', definition: parsed.definition }, newId, now)
   }
   if (action.type === 'create') {
-    const check = checkPageShape(action.definition)
+    const check = checkNewPage(action.definition)
     if (!check.ok) return fail(list, check.issues)
     if (list.length >= MAX_USER_PAGES)
       return fail(list, [{ path: '', problem: msg`自建页面满了（最多 ${MAX_USER_PAGES} 张），先删几张` }])
@@ -343,7 +359,7 @@ export function applyUserPageAction(
   const replace = (next: UserPage) => list.map((page) => (page === found ? next : page))
   if (action.type === 'delete') return { list: list.filter((page) => page !== found), result: { ok: true } }
   if (action.type === 'update') {
-    const check = checkPageShape(action.definition)
+    const check = checkNewPage(action.definition)
     if (!check.ok) return fail(list, check.issues)
     const name = check.definition.name
     if (nameTaken(list, name, found.id)) return fail(list, [{ path: 'name', problem: msg`已经有叫「${name}」的页面` }])
@@ -381,6 +397,7 @@ export const PAGE_FILE_VERSION = 1
  * 导出成一份文件（JSON 文字）：只有定义，不带启停状态、编号，也没有任何密钥（定义里只有数据集编号与字段名，取数走导入那边自己的连接）。
  */
 export function exportPage(page: Pick<UserPage, 'definition'>): string {
+  if (pageHasSecret(page.definition)) throw new Error('网址里有密钥，不导出')
   return `${JSON.stringify({ format: PAGE_FILE_FORMAT, version: PAGE_FILE_VERSION, page: page.definition }, null, 2)}\n`
 }
 
@@ -403,5 +420,5 @@ export function parsePageFile(
     return { ok: false, issues: [{ path: '', problem: msg`不是自建页面的导出文件` }] }
   if (value.version !== PAGE_FILE_VERSION)
     return { ok: false, issues: [{ path: '', problem: msg`导出文件的版本不认得（${String(value.version)}）` }] }
-  return checkPageShape(value.page)
+  return checkNewPage(value.page)
 }

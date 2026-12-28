@@ -7,7 +7,9 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import {
   checkPageFields,
-  checkPageShape,
+  checkNewPage,
+  pageHasSecret,
+  SECRET_PAGE_PROBLEM,
   dimensionFields,
   MAX_PAGE_ITEMS,
   MAX_PAGE_LIMIT,
@@ -85,27 +87,31 @@ export function PageEditor({
   }, [attempt])
   const chosen = datasets.find((item) => item.id === draft.dataset)
   const fields: readonly DatasetField[] = chosen?.spec.fields ?? []
-  const shape = checkPageShape(draft)
+  const shape = checkNewPage(draft)
   // 网页地址再按这里的实际环境查一遍（本应用自己的页面、正式版的本机 http 嵌不了）。
   const target =
     embed && shape.ok ? checkTemplate({ preset: null, url: draft.url ?? '', zoom: previewZoom }, webEnv()) : null
-  const fieldIssues = target
-    ? target.ok
-      ? []
-      : [{ path: 'url', problem: target.reason }]
-    : shape.ok && chosen
-      ? checkPageFields(shape.definition, fields)
-      : []
-  const issues = tried ? [...(shape.ok ? [] : shape.issues), ...fieldIssues, ...saveIssues] : fieldIssues
+  // 打开带密钥的旧页就指出来，不等点保存。
+  const fieldIssues = pageHasSecret(draft)
+    ? [{ path: 'url', problem: SECRET_PAGE_PROBLEM }]
+    : target
+      ? target.ok
+        ? []
+        : [{ path: 'url', problem: target.reason }]
+      : shape.ok && chosen
+        ? checkPageFields(shape.definition, fields)
+        : []
+  const shapeIssues = shape.ok ? [] : shape.issues.filter((issue) => issue.problem !== SECRET_PAGE_PROBLEM)
+  const issues = tried ? [...shapeIssues, ...fieldIssues, ...saveIssues] : fieldIssues
   const at = (path: string) => issuesAt(i18n, issues, path)
 
   // 预览不等名字：名字空着照样画；还没填完的筛选先不算（填完就生效），别的形状问题写在预览里。
   const previewing = useMemo(() => {
     const named = { ...draft, name: draft.name.trim() || 'preview' }
-    const first = checkPageShape(named)
+    const first = checkNewPage(named)
     if (first.ok) return first
     const broken = new Set(first.issues.flatMap((issue) => /^filters\.(\d+)\./.exec(issue.path)?.[1] ?? []).map(Number))
-    return checkPageShape({ ...named, filters: named.filters.filter((_, index) => !broken.has(index)) })
+    return checkNewPage({ ...named, filters: named.filters.filter((_, index) => !broken.has(index)) })
   }, [draft])
 
   const update = (patch: Partial<PageDefinition>) => {

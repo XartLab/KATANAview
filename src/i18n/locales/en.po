@@ -102,6 +102,7 @@ msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 #: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
 #: src/shell/connections/ConnectionRow.tsx
+#: src/shell/settings/BackupSection.tsx
 #: src/ui/MultiSelect.tsx
 #: src/workspace/follow/tab-attention.ts
 msgid "、"
@@ -1612,6 +1613,10 @@ msgstr "{detail}. Not saved; check the network and try again"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "{diffText} 个百分点"
 msgstr "{diffText} pp"
+
+#: src/shell/settings/BackupSection.tsx
+msgid "{done}。网址里有密钥、没写进备份的自建页面：{skipped}"
+msgstr ""
 
 #: src/analysis/fin-brief/notes.ts
 msgid "{due}的法定披露期已过，数据源还没有这一期"
@@ -26625,7 +26630,7 @@ msgid "网址里不能带用户名或密码：嵌进来的页面会看到它们"
 msgstr "URL cannot include a username or password: the embedded page would be able to read them"
 
 #: src/analysis/user-page.ts
-msgid "网址里带着密钥或口令，导出会一起带出去；换成不带密钥的地址"
+msgid "网址里有密钥，改掉才能用和分享"
 msgstr ""
 
 #: src/shell/settings/settings-pages.ts

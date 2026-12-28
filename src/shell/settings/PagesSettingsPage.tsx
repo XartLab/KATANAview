@@ -11,6 +11,8 @@ import { renderProblem } from '../../i18n/problem'
 import {
   checkPageFields,
   exportPage,
+  pageHasSecret,
+  SECRET_PAGE_PROBLEM,
   parsePageFile,
   startingPage,
   type PageIssue,
@@ -146,6 +148,9 @@ export function PagesSettingsPage({ controller, show }: SettingsPageProps) {
                 {!page.enabled && (
                   <span className={`kc-upage-row-off${page.off?.by === 'load' ? ' is-bad' : ''}`}>{offText(page)}</span>
                 )}
+                {pageHasSecret(definition) && (
+                  <span className="kc-upage-row-off is-bad">{i18n._(SECRET_PAGE_PROBLEM)}</span>
+                )}
               </div>
               <div className="kc-upage-row-actions">
                 {confirming === page.id ? (
@@ -172,6 +177,7 @@ export function PagesSettingsPage({ controller, show }: SettingsPageProps) {
                     </Button>
                     <Button
                       size="sm"
+                      disabled={pageHasSecret(definition)}
                       onClick={() =>
                         downloadText(exportPage(page), `${definition.name}.katana-page.json`, 'application/json')
                       }
