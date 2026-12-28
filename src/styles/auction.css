@@ -452,7 +452,7 @@ button.kc-auc-metric:focus-visible {
 }
 .kc-auc-na small {
   font: var(--text-caption) var(--font-sans);
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 
 /* 小台阶线：本身是按钮，点了展开这一行。 */

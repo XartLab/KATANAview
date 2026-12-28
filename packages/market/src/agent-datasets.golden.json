@@ -1127,7 +1127,9 @@
       "DeskFocus",
       "PrevSealed",
       "RecapHead",
-      "ThemePool"
+      "ThemePool",
+      "AuctionDesk",
+      "AuctionScore"
     ],
     "series": [
       "Table",
@@ -1633,7 +1635,9 @@
             "DeskFocus",
             "PrevSealed",
             "RecapHead",
-            "ThemePool"
+            "ThemePool",
+            "AuctionDesk",
+            "AuctionScore"
           ]
         },
         {
@@ -1966,7 +1970,9 @@
             "DeskFocus",
             "PrevSealed",
             "RecapHead",
-            "ThemePool"
+            "ThemePool",
+            "AuctionDesk",
+            "AuctionScore"
           ]
         },
         {
@@ -2379,7 +2385,9 @@
             "DeskFocus",
             "PrevSealed",
             "RecapHead",
-            "ThemePool"
+            "ThemePool",
+            "AuctionDesk",
+            "AuctionScore"
           ]
         },
         {
@@ -2523,7 +2531,9 @@
             "DeskFocus",
             "PrevSealed",
             "RecapHead",
-            "ThemePool"
+            "ThemePool",
+            "AuctionDesk",
+            "AuctionScore"
           ]
         }
       ]

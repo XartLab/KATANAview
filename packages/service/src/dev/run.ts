@@ -98,6 +98,7 @@ import { createEngineConnections } from '../engines/engine-process.ts'
 import { createDefaultDetection } from '../detectors.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
+import { createCnWatchHub } from '../watch/cn-watch-route.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
 import { createRunnerHost } from '../runners/host.ts'
 import { createWidgetsService } from '../widgets/route.ts'
@@ -460,6 +461,8 @@ async function main() {
   // 部件登记表服务于部件子域。测试行情运行器另按车道登记。
   const packRunners = createRunnerHost()
   const packRegistry = createDefaultPackRegistry({}, packRunners)
+  // A 股异动规则（#3038）：开发入口的主范围不跑异动源（同 #2236，主范围用墙钟拨不了时间），测试车道各起一份、登记在这里。
+  const cnWatch = createCnWatchHub()
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
@@ -470,6 +473,7 @@ async function main() {
         trading: { replayVenues, paperVenues, decorateVenue },
         engine,
         inbox,
+        cnWatch,
         tasks: tasksService,
         pageCalls,
         mcp: mcpService,
@@ -552,6 +556,7 @@ async function main() {
     network,
     chat,
     inbox,
+    cnWatch,
     // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
     dataStatus: withHealthSources(
       createMainDataStatus({

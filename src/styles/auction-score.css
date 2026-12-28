@@ -310,7 +310,7 @@
 }
 .kc-as-chevron {
   flex: none;
-  color: var(--ink-400);
+  color: var(--ink-300);
   transition: transform var(--dur-hover) var(--ease-hover);
 }
 .kc-as-row[aria-expanded='true'] .kc-as-chevron {
@@ -336,7 +336,7 @@
 }
 .kc-as-code {
   flex: none;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-num);
   font-variant-numeric: tabular-nums;
 }
@@ -524,7 +524,7 @@
   white-space: nowrap;
 }
 .kc-as-why-table thead th {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-as-why-table tbody th {
   color: var(--ink-200);
@@ -540,7 +540,7 @@
   font-variant-numeric: tabular-nums;
 }
 .kc-as-why-table tr.is-missing td {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-as-why-table tr.is-missing .kc-as-why-how {
   font-family: var(--font-sans);
@@ -621,7 +621,7 @@
 }
 .kc-as-risk {
   margin: 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 
 /* ---- 规则编辑 ---- */
@@ -655,7 +655,7 @@
 }
 .kc-as-rule-hint {
   margin: 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-as-rule-field .kc-as-rule-hint {

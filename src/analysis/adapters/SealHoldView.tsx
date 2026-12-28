@@ -142,6 +142,7 @@ export function SealHoldView({ rows, side, asOf, thin, onThin, onPick }: SealHol
           </span>
           <b className="kc-sh-thin">{t`${tenths} 成`}</b>
           <span>{t`算不稳`}</span>
+          <span>{t`（剩几成跟今天到此刻最高的封单额比）`}</span>
         </div>
         <div className="kc-dt-say">
           <p className="kc-dt-big" data-some={answer.shaky > 0 || undefined} data-testid="seal-hold-shaky">
