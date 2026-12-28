@@ -245,6 +245,7 @@ type Written = Exclude<
   | 'limitup.review'
 >
 type SendOptions = { resendOnDisconnect?: boolean }
+export type OrderSent = { account: string; instrument: string; result: Promise<ExecutionResult> }
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
 
 export function createExecutionClient(deps: ExecutionClientDeps) {
@@ -536,7 +537,20 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   const setsPrice = (legs: LegsInput & { levels?: readonly unknown[] }) =>
     typeof legs.takeProfit === 'string' || typeof legs.stopLoss === 'string' || (legs.levels?.length ?? 0) > 0
 
-  const sendPlace = (request: OrderRequest) => command('order.place', { request })
+  const sentListeners = new Set<(sent: OrderSent) => void>()
+  /** 下单、挂止盈止损的回答给旁听的看一眼（提示音）。原样返回原来那个 Promise；旁听出错不影响下单。 */
+  const overheard = (account: string, instrument: string, result: Promise<ExecutionResult>) => {
+    for (const listener of sentListeners) {
+      try {
+        listener({ account, instrument, result })
+      } catch (error) {
+        console.error('下单回答的旁听出错', error)
+      }
+    }
+    return result
+  }
+  const sendPlace = (request: OrderRequest) =>
+    overheard(request.account, request.instrument, command('order.place', { request }))
   const refusedOpen = (request: OrderRequest): Promise<ExecutionResult> | null => {
     const refused = request.reduceOnly === true ? null : inverseRefusal(request.account, request.instrument)
     return refused ? Promise.resolve(refused) : null
@@ -832,9 +846,15 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       ),
     /** 挂着的入场单上挂、改（给价）、撤（null）止盈止损；不给的那一边不动。 */
     setBrackets: (order: string, legs: LegsInput & { nativeAttach?: boolean }) =>
-      guarded({ kind: 'protect', legs: setsPrice(legs) ? orderLegs(orderOf(order)) : [] }, () =>
-        command('order.brackets', { order, ...legs }),
-      ),
+      guarded({ kind: 'protect', legs: setsPrice(legs) ? orderLegs(orderOf(order)) : [] }, () => {
+        const found = orderOf(order)
+        return overheard(found?.accountId ?? '', found?.instrument ?? '', command('order.brackets', { order, ...legs }))
+      }),
+    /** 旁听下单与挂止盈止损的回答；返回取消。 */
+    onOrderSent: (listener: (sent: OrderSent) => void) => {
+      sentListeners.add(listener)
+      return () => void sentListeners.delete(listener)
+    },
     setLeverage: (account: string, instrument: string, leverage: number) =>
       command('margin.set', { change: { kind: 'leverage', account, instrument, leverage } }),
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>

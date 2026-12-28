@@ -31,12 +31,12 @@ export type Print = {
   id: string
   time: number
   price: Dec
-  amount: Dec
+  volume: MarketVolume
   side: PrintSide
   /** 这笔成交前的买一、卖一价；数据源没给就是 null。 */
   bid: Dec | null
   ask: Dec | null
-  /** 这笔成交时的标记价；数据源没给就是 null（看标记价触发的单按最新价）。 */
+  /** 逐笔附带的标记价。独立标记价触发的委托在进入逐笔撮合前已经判过。 */
   mark?: Dec | null
   /** 断线后作废的标记价（RawPrint.oldMark）；撮合不看。 */
   oldMark?: Dec | null
@@ -58,7 +58,7 @@ export type EngineOrder = {
    * 没定过的（提交时还没有价、止损限价刚触发）按第一笔参与的行情定；按 K 线估算的回测（strategy-sim）不定，照 B3。
    */
   role?: 'taker' | 'maker'
-  /** 触发价看哪种价：mark 看逐笔上的标记价（没有按最新价）；不给是最新价。止损看它判触发，止盈限价看它判「到价才挂出」。 */
+  /** 独立标记价到来时判触发。没有独立行情流的场所沿用逐笔附带的标记价或最新价。 */
   triggerOn?: 'mark'
   /** 严格晚于它的逐笔才参与。 */
   activeFrom: number
@@ -87,6 +87,12 @@ export type MatchRules = {
 
 export const remaining = (order: EngineOrder): Dec => order.qty.minus(order.filled)
 
+/** 止损和止损限价看止损价，按标记价触发的止盈看限价。 */
+export function triggerReached(order: EngineOrder, price: Dec): boolean {
+  if (order.type === 'limit') return order.side === 'buy' ? price.lte(order.limit!) : price.gte(order.limit!)
+  return order.side === 'buy' ? price.gte(order.stop!) : price.lte(order.stop!)
+}
+
 /** 限价越没越过对手价：有买一卖一看它们，刚好等于就吃得到；没有盘口看最新价，刚好等于不知道对手在不在，当挂着。 */
 export function roleOf(
   side: Side,
@@ -103,18 +109,48 @@ export function roleOf(
 const floorToStep = (value: Dec, step: Dec): Dec =>
   step.isZero() ? value : value.div(step).integerValue(D.ROUND_FLOOR).times(step)
 
+/** 一笔成交或一个 K 线路径点的量。模拟账户共用行情，各自消费；回放只有一个账户。 */
+export class MarketVolume {
+  #accounts?: Map<string, Dec>
+  #left: Dec | null
+
+  constructor(amount: Dec | null) {
+    this.#left = amount
+  }
+
+  /**
+   * 普通单和强平都从这里取量。只有独立标记价没有成交量（null），沿用按需强平的口径，显式 0 不能成交。
+   * 网关可能拒单或只平掉旧仓，按回调返回的实成量扣。preview 只查询，不消费。
+   */
+  take(want: Dec, step: Dec, account = '', execute?: ((qty: Dec) => Dec) | 'preview'): Dec {
+    const left = this.#accounts?.get(account) ?? this.#left
+    const qty = floorToStep(left !== null && left.lt(want) ? left : want, step)
+    if (qty.lte(0)) return ZERO
+    if (execute === 'preview') return qty
+    const filled = execute ? execute(qty) : qty
+    if (left !== null && filled.gt(0)) {
+      if (account) {
+        this.#accounts ??= new Map()
+        this.#accounts.set(account, left.minus(filled))
+      } else this.#left = left.minus(filled)
+    }
+    return filled
+  }
+}
+
 /**
  * 拿一笔逐笔成交去撮合在场的委托（按 seq 从小到大）。room 给出这张委托现在最多还能成交多少（括号单的出场单受入场单
- * 已成交量约束，一张成交了另一张的额度也跟着少）；返回这一笔上的成交。会改 order.filled 与 order.triggered。
+ * 已成交量约束）。有 execute 时逐张交给网关，按返回量扣减。否则返回整笔成交。会改 order.filled 与 order.triggered。
  */
 export function matchPrint(
   orders: readonly EngineOrder[],
   print: Print,
   rules: MatchRules,
   room: (order: EngineOrder) => Dec = remaining,
+  execute?: (fill: EngineFill) => Dec,
+  account = '',
 ): EngineFill[] {
   const fills: EngineFill[] = []
-  let available = print.amount
   const slip = rules.tickSize.times(rules.slippageTicks)
   for (const order of [...orders].sort((a, b) => a.seq - b.seq)) {
     if (print.time <= order.activeFrom) continue
@@ -129,30 +165,27 @@ export function matchPrint(
     const seen = order.triggerOn === 'mark' && print.mark ? print.mark : print.price
     if (order.type === 'stop' || order.type === 'stop_limit') {
       if (!order.triggered) {
-        const hit = buy ? seen.gte(order.stop!) : seen.lte(order.stop!)
-        if (!hit) continue
+        if (!triggerReached(order, seen)) continue
         order.triggered = true
       }
       if (order.type === 'stop') market = true
       else limit = order.limit
     } else if (order.type === 'limit' && order.triggerOn === 'mark' && print.mark && !order.triggered) {
       // 止盈限价按标记价触发：标记价到了限价才开始参与撮合，之后同普通限价
-      if (!(buy ? seen.lte(limit!) : seen.gte(limit!))) continue
+      if (!triggerReached(order, seen)) continue
       order.triggered = true
     }
 
     // 吃单只管这一笔：不管吃没吃到、吃了多少，剩下的从此挂着（量分完了也算过了这一刻）
     let taking = false
     // 还没定过身份、这一笔又没量了：不算它参与的第一笔（入场单刚把量吃完，随单的腿由场所按这一刻的价定）
-    if (!market && (available.gt(0) || order.role !== undefined)) {
+    const want = cap.lt(left) ? cap : left
+    if (!market && (order.role !== undefined || print.volume.take(want, ZERO, account, 'preview').gt(0))) {
       const l = limit!
       const role = order.role ?? roleOf(order.side, l, { bid: print.bid, ask: print.ask, last: print.price })
       taking = role === 'taker' && !(buy ? print.price.gt(l) : print.price.lt(l))
       order.role = 'maker'
     }
-
-    // 量分完了，触发仍要判（价格到过触发价就是触发了），只是这一笔没有量可吃。
-    if (available.lte(0)) continue
 
     let price: Dec
     let liquidity: 'maker' | 'taker'
@@ -174,14 +207,13 @@ export function matchPrint(
       }
     }
 
-    let qty = left
-    if (cap.lt(qty)) qty = cap
-    if (available.lt(qty)) qty = available
-    qty = floorToStep(qty, rules.qtyStep)
-    if (qty.lte(ZERO)) continue
-    order.filled = order.filled.plus(qty)
-    available = available.minus(qty)
-    fills.push({ orderId: order.id, printId: print.id, time: print.time, price, qty, liquidity })
+    const filled = print.volume.take(want, rules.qtyStep, account, (qty) => {
+      const fill = { orderId: order.id, printId: print.id, time: print.time, price, qty, liquidity }
+      if (execute) return execute(fill)
+      fills.push(fill)
+      return qty
+    })
+    if (filled.gt(0)) order.filled = order.filled.plus(filled)
   }
   return fills
 }
@@ -213,7 +245,7 @@ export function matchPrint(
 /** 一根已收盘的最细 K 线：time 开盘时刻，end 收盘时刻（不含）。 */
 export type BarPrint = { time: number; end: number; open: Dec; high: Dec; low: Dec; close: Dec; volume: Dec }
 
-export type PathLeg = { leg: 'O' | 'H' | 'L' | 'C'; time: number; price: Dec; amount: Dec }
+export type PathLeg = { leg: 'O' | 'H' | 'L' | 'C'; time: number; price: Dec; amount: Dec; volume: MarketVolume }
 
 /** 一根 K 线的估算路径：四个点，时刻都在这一根里、严格递增，量平分（余数给收盘点）。 */
 export function barPath(bar: BarPrint): PathLeg[] {
@@ -224,11 +256,18 @@ export function barPath(bar: BarPrint): PathLeg[] {
   const first = highFirst ? ('H' as const) : ('L' as const)
   const second = highFirst ? ('L' as const) : ('H' as const)
   const priceOf = (leg: 'H' | 'L') => (leg === 'H' ? bar.high : bar.low)
+  const point = (leg: PathLeg['leg'], time: number, price: Dec, amount: Dec): PathLeg => ({
+    leg,
+    time,
+    price,
+    amount,
+    volume: new MarketVolume(amount),
+  })
   return [
-    { leg: 'O', time: bar.time, price: bar.open, amount: share },
-    { leg: first, time: bar.time + Math.floor(span / 3), price: priceOf(first), amount: share },
-    { leg: second, time: bar.time + Math.floor((2 * span) / 3), price: priceOf(second), amount: share },
-    { leg: 'C', time: bar.end - 1, price: bar.close, amount: last },
+    point('O', bar.time, bar.open, share),
+    point(first, bar.time + Math.floor(span / 3), priceOf(first), share),
+    point(second, bar.time + Math.floor((2 * span) / 3), priceOf(second), share),
+    point('C', bar.end - 1, bar.close, last),
   ]
 }
 
@@ -249,6 +288,7 @@ type BarHooks = {
   roles?: boolean
   room: (order: EngineOrder) => Dec
   onFill?: (fill: EngineFill, order: EngineOrder) => void
+  execute?: (fill: EngineFill) => Dec
   /** 价格走到 point，这张单就要触发或成交了；返回 false 是这一根到此为止，后面都不再成交。 */
   before?: (point: Dec) => boolean
   /** 这一笔要按 price 成交 qty 了，最多让它成交多少（strategy-sim：剩下的现金、旧仓平完没有）。 */
@@ -256,9 +296,7 @@ type BarHooks = {
 }
 
 /** 一根 K 线的撮合，路径点一个个走（B9）；量在几次之间共用。 */
-export function barMatcher(bar: BarPrint, rules: MatchRules) {
-  const legs = barPath(bar)
-  const available = legs.map((leg) => leg.amount)
+export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)) {
   const slip = rules.tickSize.times(rules.slippageTicks)
   const inRange = (price: Dec) => price.gte(bar.low) && price.lte(bar.high)
 
@@ -285,7 +323,11 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
   }
 
   /** 走第 k 个路径点。 */
-  const step = (k: number, queue: readonly EngineOrder[], { roles, room, onFill, before, clip }: BarHooks): void => {
+  const step = (
+    k: number,
+    queue: readonly EngineOrder[],
+    { roles, room, onFill, before, clip, execute }: BarHooks,
+  ): void => {
     if (queue.length === 0) return
     const leg = at(legs, k)
     const from = k === 0 ? leg.price : at(legs, k - 1).price
@@ -321,9 +363,6 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
         order.role = 'maker'
       }
 
-      // 量分完了，触发仍要判，只是这个点没有量可吃。
-      if (at(available, k).lte(0)) continue
-
       let price: Dec
       /** 价格走到哪里时成交的；跟成交价差滑点，或者限价单开盘就越过了。 */
       let point: Dec
@@ -340,16 +379,27 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
         liquidity = taking ? 'taker' : 'maker'
       }
 
-      let qty = left
-      if (cap.lt(qty)) qty = cap
-      if (at(available, k).lt(qty)) qty = at(available, k)
-      qty = floorToStep(qty, rules.qtyStep)
-      if (qty.lte(ZERO)) continue
-      if (before && !before(point)) return
-      if (clip) qty = clip(order, qty, price)
+      let interrupted = false
+      const qty = leg.volume.take(cap.lt(left) ? cap : left, rules.qtyStep, '', (allowed) => {
+        if (before && !before(point)) {
+          interrupted = true
+          return ZERO
+        }
+        const size = clip ? clip(order, allowed, price) : allowed
+        return execute
+          ? execute({
+              orderId: order.id,
+              printId: `bar:${bar.time}:${leg.leg}`,
+              time: leg.time,
+              price,
+              qty: size,
+              liquidity,
+            })
+          : size
+      })
+      if (interrupted) return
       if (qty.lte(ZERO)) continue
       order.filled = order.filled.plus(qty)
-      available[k] = at(available, k).minus(qty)
       onFill?.(
         { orderId: order.id, printId: `bar:${bar.time}:${leg.leg}`, time: leg.time, price, qty, liquidity },
         order,
@@ -359,7 +409,7 @@ export function barMatcher(bar: BarPrint, rules: MatchRules) {
 
   /** 第 k 个点以后还有没有哪个点的量够成交 qty 里的一份。 */
   const fillableAfter = (k: number, qty: Dec): boolean =>
-    available.some((amount, index) => index > k && floorToStep(D.min(amount, qty), rules.qtyStep).gt(0))
+    legs.some((leg, index) => index > k && leg.volume.take(qty, rules.qtyStep, '', 'preview').gt(0))
 
   return { legs, queueOf, step, fillableAfter }
 }
@@ -375,9 +425,10 @@ export function matchBar(
   room: (order: EngineOrder) => Dec = remaining,
   rivals?: (order: EngineOrder) => readonly EngineOrder[],
   onFill?: (order: EngineOrder, qty: Dec) => void,
+  legs = barPath(bar),
 ): EngineFill[] {
   const fills: EngineFill[] = []
-  const matcher = barMatcher(bar, rules)
+  const matcher = barMatcher(bar, rules, legs)
   const queue = matcher.queueOf(orders, rivals)
   matcher.legs.forEach((_, k) =>
     matcher.step(k, queue, {

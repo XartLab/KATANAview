@@ -48,6 +48,8 @@ export type PriceAlert = AlertRule & {
   /** 到这一刻还没触发（或 every 一直到这一刻）就过期；null 不过期。 */
   expiresAt: number | null
   note: string
+  /** 这条提醒单独选的提示音（应用认的值，如某套装、我的音频）；没有这个字段跟随设置。 */
+  sound?: string
   status: AlertStatus
   createdAt: number
   /** 从这一刻起看（新建、编辑、恢复的那一刻）：之前的成交只当起点，不触发。 */
@@ -68,6 +70,8 @@ export type AlertTrigger = AlertRule & {
   at: number
   last: number
   watch?: TriggerWatch
+  /** 触发时提醒上单独选的提示音。 */
+  sound?: string
   /** 不是价格碰到了，是持仓提醒要告诉用户的一件事：除权除息停下了、行情断了没在盯。 */
   notice?: LotNotice
 }
@@ -88,6 +92,8 @@ export type AlertDraft = {
   repeat?: AlertRepeat
   expiresAt?: number | null
   note?: string
+  /** 空串清掉单独选的提示音。 */
+  sound?: string
   watch?: AlertWatchDraft
   lot?: LotTag
 }

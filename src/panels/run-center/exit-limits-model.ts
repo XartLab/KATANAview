@@ -12,6 +12,7 @@ export type ExitDraft = {
   lossPauseMinutes: string
   maxHoldMinutes: string
   takeProfitSteps: StepRow[]
+  volumeTop: VolumeDraft
 }
 export type ExitValues = Partial<Record<EngineExitField, string | null>>
 export type ExitErrors = Partial<Record<EngineExitField, string>>
@@ -52,11 +53,40 @@ const stepText = (rows: readonly StepRow[]) =>
     .map((row) => `${shift(row.gain.trim(), -2)}:${shift(row.fraction.trim(), -2)}`)
     .join(',')
 
+/** 按成交额挑品种：默认关。picked 是人挑的候选；实例自己的品种发出时并进去。 */
+export type VolumeDraft = { on: boolean; count: string; picked: string[] }
+
+/** 引擎的写法 "N:品种,品种,…"（k-atana risk.parse_volume_top）。 */
+export function volumeTopOf(text: string): { count: string; candidates: string[] } {
+  const [count = '', tail = ''] = text.split(/:(.*)/s)
+  const candidates = tail
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+  return { count: count.trim(), candidates }
+}
+
+const volumeDraftOf = (text: string | null | undefined): VolumeDraft => {
+  if (!text) return { on: false, count: '', picked: [] }
+  const { count, candidates } = volumeTopOf(text)
+  return { on: true, count, picked: candidates }
+}
+
+/** 成交额排名只认 OKX 永续（本次只接 OKX）。 */
+const isOkxSwap = (id: string) => id.endsWith('-SWAP.OKX')
+
+/** 这个实例能不能按成交额挑：自己的品种都得是 OKX 永续；还没选品种时看引擎能交易的里有没有。 */
+export const volumeAllowed = (own: readonly string[], tradable: readonly string[] = []) =>
+  own.length > 0 ? own.every(isOkxSwap) : tradable.some(isOkxSwap)
+
+export const volumeCandidates = (own: readonly string[], picked: readonly string[]) => [...new Set([...own, ...picked])]
+
 export const exitDraftOf = (own: OwnExits | undefined): ExitDraft => ({
   maxConsecutiveLosses: own?.maxConsecutiveLosses ?? '',
   lossPauseMinutes: own?.lossPauseMinutes ?? '',
   maxHoldMinutes: own?.maxHoldMinutes ?? '',
   takeProfitSteps: stepRows(own?.takeProfitSteps ?? '') ?? [],
+  volumeTop: volumeDraftOf(own?.volumeTop),
 })
 
 export function exitFieldName(field: EngineExitField): string {
@@ -69,11 +99,18 @@ export function exitFieldName(field: EngineExitField): string {
       return t`最长持仓分钟数`
     case 'takeProfitSteps':
       return t`分批止盈`
+    case 'volumeTop':
+      return t`按成交额挑品种`
   }
 }
 
 /** 一项的现值写成人话。 */
 export function exitValueText(field: EngineExitField, value: string): string {
+  if (field === 'volumeTop') {
+    const { count, candidates } = volumeTopOf(value)
+    const list = candidates.join(t`、`)
+    return t`成交额前 ${count} 名（候选 ${list}）`
+  }
   if (field !== 'takeProfitSteps') return value
   const rows = stepRows(value)
   return rows ? rows.map(({ gain, fraction }) => t`盈利 ${gain}% 卖 ${fraction}%`).join(t`，`) : value
@@ -82,18 +119,25 @@ export function exitValueText(field: EngineExitField, value: string): string {
 /** 实例卡上的几行：只写设了的。 */
 export function exitSummary(limits: OwnExits | null | undefined): string[] {
   const { maxConsecutiveLosses: losses, lossPauseMinutes: pause, maxHoldMinutes: hold, takeProfitSteps } = limits ?? {}
+  const volume = limits?.volumeTop == null ? null : volumeTopOf(limits.volumeTop)
+  const top = volume?.count ?? ''
+  const total = volume?.candidates.length ?? 0
   const steps = takeProfitSteps == null ? null : exitValueText('takeProfitSteps', takeProfitSteps)
   return [
     ...(losses != null && pause != null ? [t`连亏 ${losses} 笔暂停开仓 ${pause} 分钟`] : []),
     ...(hold != null ? [t`持仓超过 ${hold} 分钟就平`] : []),
     ...(steps === null ? [] : [t`分批止盈：${steps}`]),
+    ...(volume === null ? [] : [t`只在成交额前 ${top} 名开新仓（候选 ${total} 个）`]),
   ]
 }
 
 const COUNT = /^[1-9]\d{0,8}$/
 
 /** 草稿换成发给引擎的写法，空着是 null。只查写得成不成数；大小、顺序、策略支不支持由引擎判。 */
-export function parseExitDraft(draft: ExitDraft): {
+export function parseExitDraft(
+  draft: ExitDraft,
+  own: readonly string[] = [],
+): {
   values: Record<EngineExitField, string | null>
   errors: ExitErrors
 } {
@@ -108,6 +152,15 @@ export function parseExitDraft(draft: ExitDraft): {
     lossPauseMinutes: count('lossPauseMinutes'),
     maxHoldMinutes: count('maxHoldMinutes'),
     takeProfitSteps: null as string | null,
+    volumeTop: null as string | null,
+  }
+  if (draft.volumeTop.on) {
+    const candidates = volumeCandidates(own, draft.volumeTop.picked)
+    const count = draft.volumeTop.count.trim()
+    const total = candidates.length
+    if (!COUNT.test(count) || Number(count) > total)
+      errors.volumeTop = t`前几名要填 1 到候选个数（现在 ${total} 个）之间的整数`
+    else values.volumeTop = `${count}:${candidates.join(',')}`
   }
   const rows = filled(draft.takeProfitSteps)
   if (rows.some((row) => !isNumber(row.gain.trim()) || !isNumber(row.fraction.trim())))
@@ -121,9 +174,13 @@ export function parseExitDraft(draft: ExitDraft): {
 }
 
 /** 跟打开表单时不一样的项（只发改了的；null 是撤掉）。引擎不认识的项（现值里没这个键）不发。 */
-export function changedExits(draft: ExitDraft, own: EngineOwnLimits | undefined): ExitValues {
-  const next = parseExitDraft(draft).values
-  const before = parseExitDraft(exitDraftOf(own)).values
+export function changedExits(
+  draft: ExitDraft,
+  own: EngineOwnLimits | undefined,
+  instruments: readonly string[] = [],
+): ExitValues {
+  const next = parseExitDraft(draft, instruments).values
+  const before = parseExitDraft(exitDraftOf(own), instruments).values
   return Object.fromEntries(
     ENGINE_EXIT_FIELDS.flatMap((field) =>
       own?.[field] === undefined || next[field] === before[field] ? [] : [[field, next[field]]],

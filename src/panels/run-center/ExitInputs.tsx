@@ -4,6 +4,8 @@ import type { EngineExitField } from '@katanaview/market/wire/engine'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
 import { exitFieldName, type ExitDraft, type ExitErrors, type StepRow } from './exit-limits-model'
+import { VolumePickInput } from './VolumePickInput'
+import type { EngineStore } from '../../connections/service/engine'
 
 /** 出场设置的输入框（启动表单和改限额的表单共用）。unsupported 里的项引擎不认识，不给填、直说。 */
 export function ExitInputs({
@@ -11,6 +13,7 @@ export function ExitInputs({
   errors,
   unsupported,
   hidden = [],
+  volume,
   onChange,
 }: {
   draft: ExitDraft
@@ -18,11 +21,15 @@ export function ExitInputs({
   unsupported: readonly EngineExitField[]
   /** 不画的项（原因由外面写）。 */
   hidden?: readonly EngineExitField[] | undefined
+  /** 按成交额挑品种要读引擎的成交额、知道实例自己的品种；不给就不画。 */
+  volume?: { store: EngineStore; instruments: readonly string[] } | undefined
   onChange: <K extends EngineExitField>(field: K, value: ExitDraft[K]) => void
 }) {
   const { t } = useLingui()
   const has = (field: EngineExitField) => !unsupported.includes(field) && !hidden.includes(field)
-  const names = unsupported.map(exitFieldName).join(t`、`)
+  // 不画的项不再报「引擎不支持」
+  const lacking = unsupported.filter((field) => !hidden.includes(field))
+  const names = lacking.map(exitFieldName).join(t`、`)
   const error = (field: EngineExitField) =>
     errors[field] && (
       <p className="kc-run-field-error" role="alert">
@@ -103,7 +110,16 @@ export function ExitInputs({
           {error('takeProfitSteps')}
         </div>
       )}
-      {unsupported.length > 0 && (
+      {volume && has('volumeTop') && (
+        <VolumePickInput
+          store={volume.store}
+          instruments={volume.instruments}
+          value={draft.volumeTop}
+          error={errors.volumeTop}
+          onChange={(next) => onChange('volumeTop', next)}
+        />
+      )}
+      {lacking.length > 0 && (
         <p className="kc-run-note-inline is-warn">{t`引擎版本旧，不支持这几项：${names}。要用先升级引擎。`}</p>
       )}
     </>

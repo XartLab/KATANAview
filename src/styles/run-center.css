@@ -323,6 +323,25 @@
   overflow-wrap: anywhere;
 }
 
+.kc-run-volume {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  grid-column: 1 / -1;
+}
+.kc-run-volume-list {
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-volume-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
 .kc-run-field-help {
   margin: 2px 0 0;
   color: var(--ink-300);
