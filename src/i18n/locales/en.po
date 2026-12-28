@@ -2982,7 +2982,7 @@ msgstr "KATANA built-in tool · sectors by change with the leading stock (after 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-regime-ladder.reference"
-msgstr "KATANA built-in analysis tool · Five ladder readings with percentiles, and the ladder trend over a daily regime band (after tick-stock-panel's sentiment cycle page)"
+msgstr "KATANA built-in analysis tool · Today's five ladder readings and their percentiles (after tick-stock-panel's sentiment cycle page)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -3052,7 +3052,7 @@ msgstr "KATANA built-in tool · intraday dives from the market changes (short-te
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-regime-trend.reference"
-msgstr "KATANA built-in analysis tool · Regime score trend over a sentiment-cycle band, and days in each level (after tick-stock-panel's market regime page)"
+msgstr "KATANA built-in analysis tool · Regime score trend over a sentiment-cycle band, with limit-up, limit-down and ladder series (after tick-stock-panel's market regime page)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5964,8 +5964,8 @@ msgid "分位"
 msgstr "pctl"
 
 #: src/analysis/regime-tools.ts
-msgid "分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即 tick-stock-panel 的市场高度。逐日走势看「环境走势」底下的分项小线图。"
-msgstr "Percentile ranks today's value within the selected range (0 lowest, 100 highest); top streak is tick-stock-panel's market height. See the small charts under Regime trend for the daily path."
+msgid "分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即 tick-stock-panel 的市场高度。最高连板、2 板及以上与晋级率的逐日走势看「环境走势」底下的分项小线图。"
+msgstr "Percentile ranks today's value within the selected range (0 lowest, 100 highest); top streak is tick-stock-panel's market height. See the small charts under Regime trend for the daily path of the top streak, 2+ boards and promotion rate."
 
 #: src/analysis/views/HistogramView.tsx
 msgid "分布"
@@ -9267,8 +9267,8 @@ msgid "panel.marketStats.title"
 msgstr "Market Stats"
 
 #: src/analysis/ashare-tools.ts
-msgid "市场高度、首板与 2 板以上家数、晋级率、梯队完整度与它们的百分位；梯队走势下方色带是每日环境档位"
-msgstr "Market height, first boards and 2+ board counts, promotion rate and ladder completeness with their percentiles; the ladder trend sits over a daily regime band"
+msgid "市场高度、首板与 2 板以上家数、晋级率、梯队完整度今天的值，与它们在所选区间里的百分位"
+msgstr "Today's market height, first boards, 2+ board count, promotion rate and ladder completeness, with their percentiles within the selected range"
 
 #: src/analysis/history-tools.ts
 msgid "市场高度（最高连板）"
@@ -11233,6 +11233,10 @@ msgstr "Daily profit cap"
 #: src/connections/alice-sim.ts
 msgid "日线"
 msgstr "Daily"
+
+#: src/analysis/regime-tools.ts
+msgid "早于"
+msgstr "Before"
 
 #: src/analysis/tools.ts
 msgid "早报"
@@ -14813,8 +14817,8 @@ msgid "综合分 = 赚钱 35% + 投机 25% + 抗跌 20% + 趋势 20%；70 以上
 msgstr "Score = profit 35% + speculation 25% + resilience 20% + trend 20%; 70+ strong, 55 lean strong, 45 range, 30 lean weak, below that weak."
 
 #: src/analysis/ashare-tools.ts
-msgid "综合分与一条对照子分的走势，下方色带是情绪周期阶段；加这段时间各档天数"
-msgstr "Regime score and one sub-score over time, over a sentiment-cycle band; plus days in each level"
+msgid "综合分走势与五档界线，下方色带是情绪周期阶段，底下是涨停、跌停、最高连板、2 板及以上、晋级率与封板率的分项走势"
+msgstr "Regime score over time with the five level lines and a sentiment-cycle band; below it, limit-ups, limit-downs, top streak, 2+ boards, promotion rate and seal rate"
 
 #: src/shell/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"

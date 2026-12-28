@@ -35,7 +35,7 @@ import {
 } from './day-bars-calc.ts'
 import { limitPrices } from '@katanaview/market/rules'
 import { createSeriesStore } from './day-series.ts'
-import { createRegimeHistory } from './regime-history.ts'
+import { createRegimeHistory, indexChangesOf } from './regime-history.ts'
 import { ashareAdapter } from './index.ts'
 import { parseMembers } from './board-members.ts'
 import { parsePackage, type PackageRow } from './tdx-package.ts'
@@ -563,6 +563,10 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
     expect(rows.map((row) => row.date)).toEqual(dates)
     expect(rows[2]).toMatchObject({ score: null, phase: null, missing: '没有这天的日线存档' })
     expect(String(rows[1]!.missing)).toContain('取不到上证指数')
+    // 这几天没有涨停也没有炸板的话，封板率按默认值算也要写明。
+    for (const row of rows)
+      if (row.score !== null && row.sealRate === null) expect(row.missing).toContain('封板率按 0.5 算')
+    expect(rows[0]).toMatchObject({ sealRate: null })
     expect(typeof rows[1]!.score).toBe('number')
   })
 })
@@ -671,5 +675,21 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(await dated('2026-11-15')).toEqual(['2026-11-12', '2026-11-13'])
     expect(await dated('2026-11-20')).toEqual(['2026-11-18', '2026-11-19'])
     await expect(source.query!('cn.sentimentHistory', { date: '11-17' }, signal)).rejects.toThrow(/参数不对/)
+  })
+})
+
+describe('上证指数涨幅按交易日对前收（#2643 审查）', () => {
+  const bar = (date: string, close: number) => ({ time: Date.parse(`${date}T00:00:00+08:00`), close })
+
+  it('中间缺一个交易日：后一天不拿两天前的收盘当前收', () => {
+    const full = indexChangesOf([bar('2026-12-01', 100), bar('2026-12-02', 105), bar('2026-12-03', 105)])
+    expect(full.get('2026-12-03')).toBe(0)
+    const gap = indexChangesOf([bar('2026-12-01', 100), bar('2026-12-03', 105)])
+    expect(gap.has('2026-12-03')).toBe(false)
+  })
+
+  it('周五到周一是相邻交易日，照常算', () => {
+    const changes = indexChangesOf([bar('2026-11-20', 100), bar('2026-11-23', 105)])
+    expect(changes.get('2026-11-23')).toBeCloseTo(5, 9)
   })
 })

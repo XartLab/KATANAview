@@ -24,10 +24,7 @@ const withRows = (value: unknown, rows: Row[]): unknown => {
   return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, withRows(item, rows)]))
 }
 
-async function sentences(rows: Row[]) {
-  const components = cnMarketRegime().components
-  const text = (id: string) =>
-    withRows((components.find((item) => item.id === id) as unknown as { text: unknown }).text, rows)
+async function resolveWith(value: unknown) {
   const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
     version: '1.0',
   })
@@ -38,18 +35,23 @@ async function sentences(rows: Row[]) {
         surfaceId: 's',
         catalogId: CATALOG_ID,
         components: [{ id: 'root', component: 'Text', text: 'x' }],
-        dataModel: {},
+        dataModel: { params: { window: '120' } },
       },
     },
   ])
   const context = new DataContext(processor.model.surfacesMap.get('s')!, '/')
-  const resolve = async (value: unknown) => {
-    const subscription = context.subscribeDynamicValue<string>(value, () => {})
-    for (let waited = 0; subscription.value === undefined && waited < 10_000; waited += 20) await settle()
-    const out = subscription.value
-    subscription.unsubscribe()
-    return out
-  }
+  const subscription = context.subscribeDynamicValue<unknown>(value as string, () => {})
+  for (let waited = 0; subscription.value === undefined && waited < 10_000; waited += 20) await settle()
+  const out = subscription.value
+  subscription.unsubscribe()
+  return out
+}
+
+async function sentences(rows: Row[]) {
+  const components = cnMarketRegime().components
+  const text = (id: string) =>
+    withRows((components.find((item) => item.id === id) as unknown as { text: unknown }).text, rows)
+  const resolve = async (value: unknown) => (await resolveWith(value)) as string
   const level = (id: string) =>
     withRows((components.find((item) => item.id === id) as unknown as { level: unknown }).level, rows)
   return {
@@ -77,7 +79,7 @@ describe('环境总览的「然后呢」（#2644 评审）', { timeout: 30_000 }
     const { state, phase } = await sentences(ROWS)
     // d3 的格式用真负号（U+2212）。次日：50→42、42→48、48→65、65→43、43→45，均值 (−8 + 6 + 17 − 22 + 2) ÷ 5 = −1.0。
     expect(state).toBe('近 250 日同档 6 天：次日平均 −1.0（5 天有数），5 日后平均 +10.0（2 天有数），50% 转好')
-    expect(phase).toBe('同阶段 6 天：5 日后平均 +10.0（2 天有数），50% 转好')
+    expect(phase).toBe('同阶段 6 天：次日平均 −1.0（5 天有数），5 日后平均 +10.0（2 天有数），50% 转好')
   })
 })
 
@@ -117,6 +119,22 @@ describe('梯队五项的写法（#2644 浏览器走查：窄格子里名字与�
     }
     expect(JSON.stringify(components)).not.toContain('这段时间的第')
     expect(JSON.stringify(components)).toContain("' ' + '分位'")
+  })
+})
+
+describe('阶段规律：区间开头被截断的那一段（#2644 审查）', { timeout: 30_000 }, () => {
+  it('天数按连续天数算，起点写「早于」', async () => {
+    const rows: Row[] = [
+      { date: '2026-12-01', phase: 'ice', phaseDays: 60 },
+      { date: '2026-12-02', phase: 'ice', phaseDays: 61 },
+      { date: '2026-12-03', phase: 'repair', phaseDays: 1 },
+    ]
+    const components = cnRegimePhases().components as unknown as { id: string; rows?: unknown }[]
+    const segments = await resolveWith(withRows(components.find((item) => item.id === 'segments')!.rows, rows))
+    expect((segments as { rows: Row[] }).rows).toMatchObject([
+      { from: '早于 2026-12-01', to: '2026-12-02', days: 61 },
+      { from: '2026-12-03', to: '2026-12-03', days: 1 },
+    ])
   })
 })
 

@@ -170,7 +170,7 @@ export const cnMarketRegime = (): AnalysisDefinition => {
   const phaseSentence = transform(samePhase, [
     ...parts,
     {
-      calculate: `datum.days > 0 ? ${quote(t`同阶段`)} + ' ' + datum.days + ' ' + ${quote(t`天：`)} + datum.part5 : ${quote(t`近 250 日没有同阶段的日子`)}`,
+      calculate: `datum.days > 0 ? ${quote(t`同阶段`)} + ' ' + datum.days + ' ' + ${quote(t`天：`)} + datum.part1 + ${quote(t`，`)} + datum.part5 : ${quote(t`近 250 日没有同阶段的日子`)}`,
       as: 'text',
     },
   ])
@@ -314,7 +314,7 @@ export const cnRegimeLadder = (): AnalysisDefinition => {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即 tick-stock-panel 的市场高度。逐日走势看「环境走势」底下的分项小线图。`,
+        text: t`分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即 tick-stock-panel 的市场高度。最高连板、2 板及以上与晋级率的逐日走势看「环境走势」底下的分项小线图。`,
       },
     ],
   }
@@ -332,10 +332,13 @@ export const cnRegimePhases = (): AnalysisDefinition => {
       aggregate: [
         { op: 'min', field: 'date', as: 'from' },
         { op: 'max', field: 'date', as: 'to' },
-        { op: 'count', as: 'days' },
+        // 到这一段末尾连续了几天、这段在区间里的头一天是第几天：头一段可能在区间之前就开始了（#2644 审查）。
+        { op: 'max', field: 'phaseDays', as: 'days' },
+        { op: 'min', field: 'phaseDays', as: 'firstDay' },
       ],
       groupby: ['segment', 'phase', 'phaseLabel'],
     },
+    { calculate: `datum.firstDay > 1 ? ${quote(t`早于`)} + ' ' + datum.from : datum.from`, as: 'from' },
   ])
   const habits = transform(segments, [
     {

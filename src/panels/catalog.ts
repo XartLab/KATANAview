@@ -839,7 +839,8 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-regime-trend.reference',
-            message: 'KATANA 内置分析工具 · 综合分走势与情绪周期阶段色带、各档天数（照 tick-stock-panel 的市场环境页）',
+            message:
+              'KATANA 内置分析工具 · 综合分走势与情绪周期阶段色带、涨停跌停与梯队分项走势（照 tick-stock-panel 的市场环境页）',
           }),
       ),
       cnTool(
@@ -848,8 +849,7 @@ export const CATALOG: readonly CatalogEntry[] = [
         () =>
           i18n._({
             id: 'panel.analysis-tool.cn-regime-ladder.reference',
-            message:
-              'KATANA 内置分析工具 · 梯队五项与百分位、梯队走势与环境档位色带（照 tick-stock-panel 的情绪周期页）',
+            message: 'KATANA 内置分析工具 · 梯队五项今天的值与百分位（照 tick-stock-panel 的情绪周期页）',
           }),
       ),
       cnTool(

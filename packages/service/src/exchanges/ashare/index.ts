@@ -72,7 +72,6 @@ import {
   latestPackageDay,
   wantedDays,
 } from './day-bars.ts'
-import { beijingDate } from './periods.ts'
 import {
   buildMatrix,
   dayBarsSpecs,
@@ -87,7 +86,7 @@ import {
   type Matrix,
 } from './day-bars-calc.ts'
 import { createSentimentHistory, sentimentHistorySpec } from './sentiment-history.ts'
-import { createRegimeHistory, regimeHistorySpec } from './regime-history.ts'
+import { createRegimeHistory, indexChangesOf, regimeHistorySpec } from './regime-history.ts'
 import type { SeriesStore } from './day-series.ts'
 import { createDragonTiger, dragonTigerSpecs, EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { changesSpec, createChanges } from './changes.ts'
@@ -562,12 +561,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         limit: KEEP_DAYS + 5,
         signal: AbortSignal.timeout(INDEX_TIMEOUT_MS),
       })
-      const changes = new Map<string, number>()
-      for (let at = 1; at < bars.length; at++) {
-        const before = bars[at - 1]!.close
-        if (before > 0) changes.set(beijingDate(bars[at]!.time), (bars[at]!.close / before - 1) * 100)
-      }
-      return changes
+      return indexChangesOf(bars)
     },
   })
   // 复权由组合层（router.ts）包在最外面：这里只给不复权的 K 线与因子，里面的取数、块缓存只看到不复权的请求；周、月线的复权从复权好的日线合（adjust.ts），日线照样走缓存。

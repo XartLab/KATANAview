@@ -7,13 +7,27 @@
 // 缺哪天的日线，那天的行各列是 null、missing 写原因，行照样在。
 
 import { regimeRows, type RegimeDay } from '@katanaview/market/cn-regime-rows'
+import { previousTradingDay } from '@katanaview/market/rules'
 import { CN_REGIME_HISTORY } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { endIndex, regimeDayAt, type Matrix } from './day-bars-calc.ts'
+import { beijingDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 
 const DEFAULT_DAYS = 120
+
+/** 指数日线 → 每个交易日的涨幅（%）。前一根不是上一个交易日（日线缺天）的那天不给涨幅，不拿跨天的收盘顶前收。 */
+export function indexChangesOf(bars: readonly { time: number; close: number }[]): Map<string, number> {
+  const changes = new Map<string, number>()
+  for (let at = 1; at < bars.length; at++) {
+    const date = beijingDate(bars[at]!.time)
+    if (beijingDate(bars[at - 1]!.time) !== previousTradingDay(date, 'cn')) continue
+    const before = bars[at - 1]!.close
+    if (before > 0) changes.set(date, (bars[at]!.close / before - 1) * 100)
+  }
+  return changes
+}
 
 export const regimeHistorySpec = (): DatasetSpec =>
   describeDataset(CN_REGIME_HISTORY, {
@@ -71,7 +85,9 @@ export function createRegimeHistory(options: RegimeHistoryOptions) {
           continue
         }
         const missing: string[] = []
-        if (indexChange === null) missing.push('取不到上证指数这天的涨幅，趋势子分按 0 涨幅算')
+        if (indexChange === null) missing.push('取不到上证指数这天或前一个交易日的收盘，趋势子分按 0 涨幅算')
+        if (day.metrics.upShare === null) missing.push('没有算得出涨跌的股票，涨跌占比按 50%、涨幅按 0 算')
+        if (day.metrics.sealRate === null) missing.push('当天没有涨停也没有炸板，封板率按 0.5 算')
         if (day.metrics.aboveMa20 === null) missing.push('日线存档不够 20 天，站上 20 日线比例按 0.5 算')
         // oxlint-enable katana-i18n/no-cjk-literal
         regimeDays.push({ date, ...day, missing })
