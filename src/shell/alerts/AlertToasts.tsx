@@ -29,6 +29,7 @@ import {
   type LostStop,
   type UnsentStop,
 } from '../../execution/lost-stops'
+import { watchLiquidations, type LiquidationNotice } from '../../execution/liquidations'
 import { watchOrderFailures } from '../../execution/order-failures'
 import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
 import { panelName } from '../../panels/registry'
@@ -37,6 +38,7 @@ import { Button } from '../../ui/Button'
 import { Tooltip } from '../../ui/Tooltip'
 import type { ConsoleController } from '../../workspace/store'
 import { alertNotices } from './alert-notify'
+import { liquidationText } from './liquidation-notice'
 import { onConnected } from '../connections/connected-notice'
 import { foldMerge, onVoiceNotice, type MergeToast, type VoiceNotice } from '../../workspace/monitors/voice-notice'
 import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from '../workspace/pane-full-notice'
@@ -192,6 +194,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
       <OrderFailureFeed show={show} ledger={controller.ledger} />
+      <LiquidationFeed show={show} execution={controller.execution} ledger={controller.ledger} />
       <LostStopFeed show={show} ledger={controller.ledger} />
       <UnsentStopFeed show={show} close={close} execution={controller.execution} />
       <VoiceFeed show={show} retouch={retouch} sticky={!prefs.autoHide} />
@@ -297,6 +300,16 @@ function OrderFailureFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
     )
   })
   useEffect(() => watchOrderFailures(ledger, announce), [ledger])
+  return null
+}
+
+// 模拟盘、回放的仓位被强平：弹一条，一直留在屏上（提示音由 main.tsx 选出的那个标签页响一声）。
+function LiquidationFeed({ show, execution, ledger }: { show: Show; execution: ExecutionClient; ledger: Ledger }) {
+  const announce = useEffectEvent((notice: LiquidationNotice) => {
+    const { title, text } = liquidationText(ledger, notice)
+    show({ title, description: text, status: 'warning' }, true)
+  })
+  useEffect(() => watchLiquidations(ledger, execution, announce), [ledger, execution])
   return null
 }
 

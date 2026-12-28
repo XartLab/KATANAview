@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 订单的提示音：下单、部分成交、成交、止损成交、撤单、改单、拒单。照 ATAS 的 Sound Settings 事件清单
+// 订单的提示音：强平、下单、部分成交、成交、止损成交、撤单、改单、拒单。照 ATAS 的 Sound Settings 事件清单
 // （https://help.atas.net/en/support/solutions/articles/72000602471-sound-settings ）。
 // 只读：盯台账里委托的状态（交易所、模拟、回放的单都由网关写进台账），不经过下单、改单、撤单的任何代码。
 // 只有页面开着以后才发生的变化响：台账读好时、镜像重新同步好时已经有的单只记下；之后才见到、但时间早于开始盯的单（补历史）也不响。
@@ -24,6 +24,7 @@ export const REFUSAL_GRACE_MS = 500
 
 /** 从要紧到不要紧。 */
 const PRIORITY: readonly SoundEventId[] = [
+  'liquidation',
   'orderRejected',
   'orderStopFilled',
   'orderFilled',
@@ -106,7 +107,10 @@ export function followOrderSounds(
       // 没见过的单只看下单时间：QMT 给早先结束的单盖的是收到的时刻。回放账户记的是回放里的时刻，不能拿来比现在。
       if (!before && !replays.has(order.accountId) && order.createdAt < since - CLOCK_SLACK_MS) continue
       const event = changeOf(before, order)
-      if (event) pending.add(event)
+      if (!event) continue
+      // 强平单两个都记：开着「强平」只响强平，关了按这张单原来的响。
+      if (order.liquidation) pending.add('liquidation')
+      pending.add(event)
     }
     if (pending.size > 0) timer ??= setTimeout(flush, windowMs)
   }

@@ -6,6 +6,7 @@ import { PERP, START, tradingEnv, type TradingEnv } from '../../execution/test-e
 import type { SoundEventId } from '../../panels/kit/alerts/sound-events'
 import { decodeSoundEvents, DEFAULT_SOUND_EVENTS, setSoundEvents } from '../../panels/kit/alerts/sound-events'
 import { followOrderSounds, followRefusedSounds, REFUSAL_GRACE_MS } from './order-sounds'
+import { runInSoundWindow } from './sound-window'
 
 // 订单提示音走真的网关、真的台账镜像和执行客户端；断言调用了哪个事件，不靠耳朵。
 
@@ -293,5 +294,71 @@ describe('订单提示音：开关、迟到的旧单、挡回的单', () => {
     put({ id: '1', state: 'rejected', createdAt: NOW })
     await quiet()
     expect(played).toEqual(['orderRejected'])
+  })
+})
+
+describe('订单提示音：强平', () => {
+  const NOW = 10_000_000
+  const liquidation = { mark: '90', source: 'mark' } as const
+  const forced = (id: string, patch: Partial<Order> = {}): Partial<Order> => ({
+    id,
+    state: 'filled',
+    origin: 'adapter:paper',
+    createdAt: NOW,
+    liquidation,
+    ...patch,
+  })
+  afterEach(() => setSoundEvents(DEFAULT_SOUND_EVENTS))
+
+  async function window(env: ReturnType<typeof fake>) {
+    const played: SoundEventId[] = []
+    const play = (event: SoundEventId) => void played.push(event)
+    stops.push(followOrderSounds(env.controller, { play, now: () => NOW, windowMs: WINDOW }))
+    await quiet()
+    return played
+  }
+
+  it('强平只响一声「强平」，同一批的撤单、止损成交都让给它', async () => {
+    const env = fake()
+    const played = await window(env)
+    env.put({ id: 's', state: 'working', createdAt: NOW })
+    await quiet()
+    played.splice(0)
+    env.put(forced('1'), forced('2', { type: 'stop' }), { id: 's', state: 'canceled', createdAt: NOW })
+    await quiet()
+    expect(played).toEqual(['liquidation'])
+  })
+
+  it('关掉「强平」后按这张单原来的响', async () => {
+    setSoundEvents(decodeSoundEvents({ liquidation: { on: false } }))
+    const env = fake()
+    const played = await window(env)
+    env.put(forced('1'))
+    await quiet()
+    expect(played).toEqual(['orderFilled'])
+  })
+
+  it('几个窗口只响一处', async () => {
+    const env = fake()
+    const played: SoundEventId[] = []
+    let tail = Promise.resolve<unknown>(undefined)
+    const locks = {
+      request: (_: string, __: unknown, run: () => Promise<void>) => (tail = tail.then(run)),
+    } as unknown as LockManager
+    const open = () =>
+      runInSoundWindow(
+        () =>
+          followOrderSounds(env.controller, {
+            play: (event) => void played.push(event),
+            now: () => NOW,
+            windowMs: WINDOW,
+          }),
+        locks,
+      )
+    stops.push(open(), open())
+    await quiet()
+    env.put(forced('1'))
+    await quiet()
+    expect(played).toEqual(['liquidation'])
   })
 })

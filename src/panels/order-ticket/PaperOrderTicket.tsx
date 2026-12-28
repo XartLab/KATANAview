@@ -127,11 +127,21 @@ export function PaperOrderTicket({
   const fee = Number(taker)
   // 票据里选的模式与杠杆在提交时才存进账户，预估要按选的算
   const [picked, setPicked] = useState<{ mode?: 'cross' | 'isolated'; leverage?: number }>({})
+  const fees = { open: fee, close: fee + Number(account.paper?.stampRate ?? 0) }
+  const chart = usePaperChart(ctx, account.id, instrument, last, !!blocked, labels, {
+    currency: account.currency,
+    lotSize: Number(step),
+    fees,
+  })
+  // 行情断开着：「平仓」页的市价单照收（仓位表也收），网关留着、行情回来按第一笔成交。票据按快照里停住的那个价折数量、估名义价值
+  const stoppedPrice = snapshot?.positions.find((row) => row.ref === instrument)?.mark ?? null
+  const closeLater = !last && !!margin && !!held && chart.closing && stoppedPrice !== null
+  const price = last ?? (closeLater ? stoppedPrice : null)
   const locked =
     blocked ??
     (!trading.connected
       ? t`未连接本机服务，不能下单。`
-      : !last || !(Number(last) > 0)
+      : !price || !(Number(price) > 0)
         ? (noPrice ?? t`等待最新价`)
         : available === null || (margin && !setting)
           ? t`等待账户资金和保证金设置`
@@ -140,12 +150,6 @@ export function PaperOrderTicket({
   useLayoutEffect(() => {
     lockedNow.current = locked
   }, [locked])
-  const fees = { open: fee, close: fee + Number(account.paper?.stampRate ?? 0) }
-  const chart = usePaperChart(ctx, account.id, instrument, last, !!blocked, labels, {
-    currency: account.currency,
-    lotSize: Number(step),
-    fees,
-  })
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
   const [pending, setPending] = useState<{ request: OrderRequest; lines: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -270,7 +274,7 @@ export function PaperOrderTicket({
       }
     }
     const buy = request.side === 'buy'
-    const entry = dec(request.price ?? String((buy ? book?.ask : book?.bid) ?? last))
+    const entry = dec(request.price ?? String((buy ? book?.ask : book?.bid) ?? price))
     if (request.takeProfit && (buy ? entry.gte(request.takeProfit) : entry.lte(request.takeProfit)))
       return fail(buy ? t`止盈要高于入场价` : t`止盈要低于入场价`)
     if (request.stopLoss && (buy ? entry.lte(request.stopLoss) : entry.gte(request.stopLoss)))
@@ -446,9 +450,10 @@ export function PaperOrderTicket({
                 : {}),
             }}
             market={{
-              last: Number(last),
-              ...(book?.bid ? { bid: book.bid } : {}),
-              ...(book?.ask ? { ask: book.ask } : {}),
+              last: Number(price),
+              // 断开以后盘口也是旧的，跟着停住的价走
+              ...(last && book?.bid ? { bid: book.bid } : {}),
+              ...(last && book?.ask ? { ask: book.ask } : {}),
             }}
             hedged={!!margin}
             onLeverageChange={(leverage) => setPicked((old) => ({ ...old, leverage }))}
@@ -466,13 +471,30 @@ export function PaperOrderTicket({
             onPriceChange={chart.onPriceChange}
             stopCustody="local"
             triggerPriceTypes={triggers.length > 1 ? triggers : undefined}
-            labels={margin ? labels : { ...labels, submit: { buy: labels.buy, sell: labels.sell } }}
+            labels={
+              closeLater
+                ? {
+                    ...labels,
+                    submitClose: {
+                      buy: t`${labels.submitClose.buy} · 恢复后成交`,
+                      sell: t`${labels.submitClose.sell} · 恢复后成交`,
+                    },
+                  }
+                : margin
+                  ? labels
+                  : { ...labels, submit: { buy: labels.buy, sell: labels.sell } }
+            }
             locale={i18n.locale}
             locked={!!locked || !!chart.conflict}
             lockedReason={locked ?? chart.conflict ?? undefined}
             submitting={busy}
             onSubmit={(draft) => void submit(draft)}
           />
+        )}
+        {closeLater && !locked && (
+          <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">
+            {t`行情断开着：平仓单现在就收，恢复后按第一笔行情成交；上面的金额按停住的价估。`}
+          </p>
         )}
         {margin && setting && !blocked && (
           <LiquidationAfter

@@ -91,6 +91,8 @@ export type Quote24h = {
   markPrice?: number
   /** 标记价是什么时候收到的（毫秒）：重连以后，断开前收到的那条不能再当现在的。 */
   markTime?: number
+  /** 标记价自己的时间（毫秒，交易所给的）：判模拟盘强平时比先后（#3260）。 */
+  markServerTime?: number
   /** 交易所口径的昨收（除权除息日是除权（息）参考价、新股首日是发行价）：涨跌停的基准，由数据源给，不从 K 线推。 */
   prevClose?: number
   /**

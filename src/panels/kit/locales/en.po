@@ -1501,6 +1501,11 @@ msgctxt "qty unit"
 msgid "张"
 msgstr "Contracts"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "强平"
+msgstr "Liquidation"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "Unsaved changes. Discard and apply \"{name}\"?"
@@ -2063,6 +2068,11 @@ msgstr "Model call"
 #: src/panels/kit/order/targets.ts
 msgid "模式不对"
 msgstr "Invalid mode"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "模拟盘、回放的仓位被强平时（实盘不报）"
+msgstr "When a paper or replay position is liquidated (live accounts are not reported)"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "模拟行情"

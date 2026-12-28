@@ -218,6 +218,7 @@ export function simAdapter({
   return withSimMinuteSignals(fault, {
     info: () => info,
     open: (clock) => ({
+      liquidationPrice: 'last',
       feed: (() => {
         const base = barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock)
         return universe ? routedFeed(base, universe, clock) : base

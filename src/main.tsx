@@ -23,8 +23,10 @@ import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
 import { playAlert } from './panels/kit/alerts/sound-events'
 import { alertMirror } from './connections/service/alerts-mirror'
 import { followAlertLog } from './workspace/monitors/alert-log'
+import { watchLiquidations } from './execution/liquidations'
 import { followLotReminders } from './workspace/monitors/lot-reminders'
 import { notifyDesktop } from './shell/alerts/alert-notify'
+import { notifyLiquidation } from './shell/alerts/liquidation-notice'
 import { followAlerts } from './workspace/follow/follow-alerts'
 import { followAppearance } from './workspace/follow/follow-appearance'
 import { followDisplayZone } from './workspace/follow/follow-display-zone'
@@ -159,9 +161,14 @@ const announceAlerts = () => {
     // 持仓提醒记下的事（除权除息、行情停了）不是价格碰到了，不按「现价」念。
     voice.fired(fired.filter((item) => !item.notice))
   })
+  // 强平的提示音跟订单的一起出（order-sounds.ts）；这里只发系统通知，同样只在这一个窗口发。
+  const stopLiquidations = watchLiquidations(controller.ledger, controller.execution, (notice) =>
+    notifyLiquidation(controller, controller.ledger, notice),
+  )
   // 订单的提示音也只在这一个标签页响（连接的提示音认同一个，见下面的 audible）。
   const stopOrders = followOrderSounds(controller)
   return () => {
+    stopLiquidations()
     stopFired()
     stopOrders()
     voice.stop()

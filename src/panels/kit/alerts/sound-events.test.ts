@@ -27,6 +27,7 @@ describe('按事件分的提示音', () => {
       'orderCancelled',
       'orderModified',
       'orderRejected',
+      'liquidation',
     ])
     expect(of('connection')).toEqual(['sourceUp', 'sourceDown', 'serviceUp', 'serviceDown', 'accountUp', 'accountDown'])
     expect(SOUND_EVENTS.every((event) => eventOn(event.id, DEFAULT_SOUND_EVENTS))).toBe(true)

@@ -150,6 +150,8 @@ function fakeConnections() {
 // 每个测试重新载入 store 这一串模块，冷启动时第一次要几秒：放宽超时。
 describe('连接、断线的提示音', { timeout: 30_000 }, () => {
   beforeEach(() => {
+    // 模块缓存是几份测试文件共用的：别的文件留下的提示音模块还握着它们的 AudioContext。
+    vi.resetModules()
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout', 'Date'] })
   })
   afterEach(() => {

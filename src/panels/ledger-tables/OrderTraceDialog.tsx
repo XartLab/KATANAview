@@ -29,7 +29,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import type { PanelDialogProps } from '../kit/types'
 import { feeSummary, readTraceData, slippageBps, slippageTone } from './order-trace-view'
-import { ORDER_STATE_NAMES, ORDER_TYPE_NAMES, SIDE_NAMES, instrumentCode } from './ledger-view'
+import { ORDER_STATE_NAMES, ORDER_TYPE_NAMES, SIDE_NAMES, instrumentCode, orderKindText } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 import '../../styles/order-trace.css'
 
@@ -254,7 +254,7 @@ function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps
 const hasKids = (order: Order, orders: readonly Order[]) => orders.some((item) => item.parentId === order.id)
 
 function headLine(order: Order): string {
-  return `${i18n._(SIDE_NAMES[order.side])}${i18n._(ORDER_TYPE_NAMES[order.type])} ${order.qty} · ${i18n._(ORDER_STATE_NAMES[order.state])}`
+  return `${orderKindText(order)} ${order.qty} · ${i18n._(ORDER_STATE_NAMES[order.state])}`
 }
 
 /** 这张单所在的那棵树（从最上面的父单起）。 */
@@ -325,9 +325,7 @@ function treeColumns(
       label: i18n._(msg`委托`),
       width: 190,
       text: ({ node, depth }) =>
-        `${'\u00a0\u00a0'.repeat(depth)}${i18n._(SIDE_NAMES[node.order.side])}${i18n._(ORDER_TYPE_NAMES[node.order.type])}${
-          node.order.id === current ? ' ◀' : ''
-        }`,
+        `${'\u00a0\u00a0'.repeat(depth)}${orderKindText(node.order)}${node.order.id === current ? ' ◀' : ''}`,
     },
     {
       id: 'state',

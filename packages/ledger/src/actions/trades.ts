@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { at } from '../at.ts'
 import { dedupeIndexKey, type LedgerData } from '../data.ts'
 import { isMessage, joinMessages } from '../message.ts'
 import { isMultiple, normalize, parseDec } from '../num.ts'
 import {
+  FEE_KINDS,
   INSTRUMENT_KINDS,
   type Account,
   type Changes,
@@ -26,7 +28,18 @@ import {
   type LedgerResult,
   type ActionContext,
 } from './types.ts'
-import { pendingPrefix, fail, done, isRecord, text, optText, writeDenied, emptyBatchIds, newBatch } from './helpers.ts'
+import {
+  canCoverShortfall,
+  pendingPrefix,
+  fail,
+  done,
+  isRecord,
+  text,
+  optText,
+  writeDenied,
+  emptyBatchIds,
+  newBatch,
+} from './helpers.ts'
 
 export function parseFees(value: unknown, where: Message): Fee[] | Message {
   if (value === undefined || value === null) return []
@@ -47,7 +60,7 @@ export function parseFees(value: unknown, where: Message): Fee[] | Message {
     const amount = normalize(entry.amount)
     const currency = text(entry.currency, 16)
     const kind = (entry.kind ?? 'commission') as FeeKind
-    if (amount === null || !currency || !['commission', 'tax', 'exchange', 'other'].includes(kind))
+    if (amount === null || !currency || !FEE_KINDS.includes(kind))
       return /*i18n*/ {
         id: 'ledger.trade.feeInvalid',
         message: '{where}：手续费不合法（amount 是十进制字符串，currency 非空）',
@@ -140,7 +153,7 @@ export function parseTrade(
     return /*i18n*/ {
       id: 'ledger.trade.badPricing',
       message:
-        '{where}：pricing 要有 basis（open_auction、close_auction、last、limit）、raw（大于 0）与 slippageBps（不小于 0）',
+        '{where}：pricing 要有 basis（open_auction、close_auction、last、limit、liquidation）、raw（大于 0）与 slippageBps（不小于 0）',
       values: { where },
     }
   if (execId === undefined || orderId === undefined || note === undefined || playbookId === undefined)
@@ -168,7 +181,13 @@ export function parseTrade(
   }
 }
 
-export const PRICING_BASES: readonly TradePricing['basis'][] = ['open_auction', 'close_auction', 'last', 'limit']
+export const PRICING_BASES: readonly TradePricing['basis'][] = [
+  'open_auction',
+  'close_auction',
+  'last',
+  'limit',
+  'liquidation',
+]
 
 /** 成交价的来历（#3044）：不给是 null；给了三项都要对。 */
 export function pricingFrom(value: unknown): TradePricing | null | undefined {
@@ -260,6 +279,7 @@ export function addTrades(
   data: LedgerData,
   action: { account: string; trades: TradeInput[] } & {
     type: string
+    platformCover?: string
     file?: FileMeta
     instruments?: InstrumentInput[]
   },
@@ -375,38 +395,62 @@ export function addTrades(
     action.file ?? null,
   )
   batchRecord.id = batch
+  // 只有最后一笔本机全仓成交能带补款。去重和落盘共用成交批次。
+  const changes: Changes = { instruments: newSpecs, trades, batches: [batchRecord] }
+  if (action.platformCover !== undefined) {
+    const amount = normalize(action.platformCover)
+    if (!canCoverShortfall(account.source, ctx.origin) || trades.length !== 1 || !amount || !parseDec(amount)!.gt(0))
+      return fail(
+        /*i18n*/ { id: 'ledger.fail.invalidCover', message: '平台补款只随一笔模拟盘或回放成交写入，金额必须大于 0' },
+      )
+    const { time, instrument } = at(trades, 0)
+    const id = `c-${ctx.newId()}`
+    batchRecord.ids.cashflows.push(id)
+    changes.cashflows = [
+      {
+        id,
+        time,
+        instrument,
+        accountId: account.id,
+        batchId: batch,
+        origin: ctx.origin,
+        rev: 0,
+        deletedAt: null,
+        kind: 'platform_cover',
+        currency: account.currency,
+        amount,
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 资金流水的备注是存档文字，不随界面语言变
+        note: '穿仓由平台承担',
+      },
+    ]
+  }
   const pending = batchRecord.state === 'pending'
-  return done(
-    { instruments: newSpecs, trades, batches: [batchRecord] },
-    {
-      batchId: batch,
-      added: trades.length,
-      skipped,
-      conflicts,
-      message: /*i18n*/ {
-        id: 'ledger.import.added',
-        message: '{pending}新增 {added} 笔{skipped}{conflicts}',
-        values: {
-          pending: pendingPrefix(pending),
-          added: trades.length,
-          skipped: skipped
-            ? /*i18n*/ {
-                id: 'ledger.import.skippedDuplicates',
-                message: '，跳过重复 {skipped} 笔',
-                values: { skipped },
-              }
-            : '',
-          conflicts: conflicts
-            ? /*i18n*/ {
-                id: 'ledger.import.conflictsNotWritten',
-                message: '，{conflicts} 笔冲突未写入',
-                values: { conflicts },
-              }
-            : '',
-        },
+  return done(changes, {
+    batchId: batch,
+    added: trades.length,
+    skipped,
+    conflicts,
+    message: /*i18n*/ {
+      id: 'ledger.import.added',
+      message: '{pending}新增 {added} 笔{skipped}{conflicts}',
+      values: {
+        pending: pendingPrefix(pending),
+        added: trades.length,
+        skipped: skipped
+          ? /*i18n*/ {
+              id: 'ledger.import.skippedDuplicates',
+              message: '，跳过重复 {skipped} 笔',
+              values: { skipped },
+            }
+          : '',
+        conflicts: conflicts
+          ? /*i18n*/ {
+              id: 'ledger.import.conflictsNotWritten',
+              message: '，{conflicts} 笔冲突未写入',
+              values: { conflicts },
+            }
+          : '',
       },
     },
-  )
+  })
 }
-
-/** 不是出场单的标记是 undefined。 */

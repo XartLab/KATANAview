@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useSelector } from '@tanstack/react-store'
+import { usePanelHost } from '../kit/host'
 import { useLingui } from '@lingui/react/macro'
 import { useCallback, useState, type ReactNode } from 'react'
 import type { Account, Ledger } from '@katanaview/ledger'
@@ -78,6 +80,7 @@ export function AccountsBody({
       <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
     </>
   )
+  const venues = useSelector(usePanelHost().execution.store, (state) => state.venues)
   const accountId = account?.id
   const check = useLedgerRead(
     useCallback((ledger: Ledger) => (accountId ? latestCheck(ledger, accountId) : null), [accountId]),
@@ -88,11 +91,24 @@ export function AccountsBody({
   return (
     <LedgerFrame
       ctx={ctx}
-      notes={warnings.map((row) => (
-        <p key={row.id} className="kc-lt-note" role="status">
-          {t`${row.name}：对冲持仓模式暂不对账，持仓以交易所为准`}
-        </p>
-      ))}
+      notes={
+        <>
+          {venues.map(
+            ({ id, source, reason }) =>
+              reason &&
+              (list ? accounts.some((a) => a.source === source) : account?.source === source) && (
+                <p key={id} className="kc-lt-note is-warn" role="status">
+                  {reason}
+                </p>
+              ),
+          )}
+          {warnings.map((row) => (
+            <p key={row.id} className="kc-lt-note" role="status">
+              {t`${row.name}：对冲持仓模式暂不对账，持仓以交易所为准`}
+            </p>
+          ))}
+        </>
+      }
     >
       {!account && rows.length === 0 ? (
         <NoAccounts ctx={ctx} />

@@ -392,9 +392,10 @@ module.exports = {
         // 执行包的 ./strategy 只出脚本策略的模拟成交（strategy-sim.ts：意图 → matchBar，不碰网关、场所与台账），服务的研究接口用（#1993）。
         // ./backtest 是一次回测从意图到报告（./strategy 的模拟成交加调仓抵差额、资金费、亏光停下、找平衡点，纯函数），服务的研究接口用（#1105）。
         // 执行包的 ./paper-defaults 只出模拟盘默认费率（paper-defaults.ts，纯常量）：服务的研究接口回测按它算 A 股费用，不另抄一份（#2170）。
+        // 执行包的 ./judge-price 只出判强平用的价（judge-price.ts，不带场所和台账）：服务把行情喂给它，网关读它（#3260）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim|backtest-run|paper-defaults)\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim|backtest-run|paper-defaults|judge-price)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {

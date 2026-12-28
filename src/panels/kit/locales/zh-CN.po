@@ -1501,6 +1501,11 @@ msgctxt "qty unit"
 msgid "张"
 msgstr "张"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "强平"
+msgstr "强平"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "当前更改没保存，丢弃并应用「{name}」？"
@@ -2063,6 +2068,11 @@ msgstr "模型调用"
 #: src/panels/kit/order/targets.ts
 msgid "模式不对"
 msgstr "模式不对"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "模拟盘、回放的仓位被强平时（实盘不报）"
+msgstr "模拟盘、回放的仓位被强平时（实盘不报）"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "模拟行情"

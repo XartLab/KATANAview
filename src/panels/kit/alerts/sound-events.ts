@@ -28,6 +28,7 @@ export type SoundEventId =
   | 'sourceDown'
   | 'serviceUp'
   | 'serviceDown'
+  | 'liquidation'
   | 'orderPlaced'
   | 'orderFilled'
   | 'orderPartial'
@@ -128,6 +129,14 @@ export const SOUND_EVENTS: readonly SoundEvent[] = [
     hint: msg({ message: `委托被拒时`, context: 'tooltip' }),
     classic: 'urgent',
     file: 'rejected',
+  },
+  {
+    id: 'liquidation',
+    group: 'order',
+    title: msg({ message: '强平', context: '提示音事件' }),
+    hint: msg({ message: `模拟盘、回放的仓位被强平时（实盘不报）`, context: 'tooltip' }),
+    classic: 'urgent',
+    file: 'liquidation',
   },
   {
     id: 'sourceUp',

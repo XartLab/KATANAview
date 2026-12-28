@@ -6,6 +6,7 @@ import {
   barPath,
   matchBar,
   matchPrint,
+  MarketVolume,
   remaining,
   roleOf,
   type BarPrint,
@@ -19,12 +20,13 @@ import {
 
 const RULES: MatchRules = { tickSize: dec('1'), qtyStep: dec('0'), slippageTicks: 0, limitTouchFills: false }
 
-const print = (time: number, price: number, amount: number, quote?: { bid: number; ask: number }): Print => ({
+const print = (time: number, price: number, amount: number, quote?: { bid: number; ask: number }) => ({
   id: `p${time}`,
   time,
   price: dec(String(price)),
-  amount: dec(String(amount)),
-  side: 'unknown',
+  amount,
+  volume: new MarketVolume(dec(String(amount))),
+  side: 'unknown' as const,
   bid: quote ? dec(String(quote.bid)) : null,
   ask: quote ? dec(String(quote.ask)) : null,
 })
@@ -196,7 +198,7 @@ describe('吃单只管那一刻：没成交完的立即转成挂单', () => {
       const crossed = orders.filter((item) =>
         item.side === 'buy' ? item.limit!.gt(prints[0]!.price) : item.limit!.lt(prints[0]!.price),
       )
-      if (crossed.reduce((sum, item) => sum + item.qty.toNumber(), 0) > prints[0]!.amount.toNumber()) seen.starved += 1
+      if (crossed.reduce((sum, item) => sum + item.qty.toNumber(), 0) > prints[0]!.amount) seen.starved += 1
     }
     for (const count of Object.values(seen)) expect(count).toBeGreaterThan(50)
   })
