@@ -436,7 +436,9 @@ describe('query：按数据集取表（#442）', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
       const value = peekValue(out as Signal<QueryResult | Unavailable>)
       abort.abort()
-      return isUnavailable(value) ? { ...value.unavailable.values, absent: value.absent } : value.rows.length
+      // 原因前面带表名（#2869）：说哪天的那句在第二个占位里。
+      const why = isUnavailable(value) ? (value.unavailable.values?.[1] as Problem) : null
+      return isUnavailable(value) ? { ...why?.values, absent: value.absent } : value.rows.length
     }
     expect(await answerOf('2026-12-08')).toEqual({ have: '2026-12-25', day: '2026-12-08', absent: true })
     expect(await answerOf('2026-12-08', { date: '2026-12-07' })).toMatchObject({ day: '2026-12-07', absent: true })
@@ -482,7 +484,9 @@ describe('query：按数据集取表（#442）', () => {
     )
     const out = run<{ unavailable: Problem }>(byName(fns, 'query'), { dataset: spec.id })
     await settle()
-    expect(shown(peekValue(out as Signal<{ unavailable: Problem }>).unavailable)).toBe('2026-10-10 不是交易日')
+    expect(shown(peekValue(out as Signal<{ unavailable: Problem }>).unavailable)).toBe(
+      'Simulated movers：2026-10-10 不是交易日',
+    )
   })
 
   it('取不到：值里是原因（带重试的秒数）和字段说明，不是空表', async () => {
@@ -649,7 +653,7 @@ describe('query：按数据集取表（#442）', () => {
       const sentiment = run<unknown>(byName(fns, 'query'), { dataset: 'cn.sentiment' }) as Signal<unknown>
       await vi.advanceTimersByTimeAsync(0)
       const value = (table: Signal<unknown>) =>
-        run<unknown>(byName(fns, 'field'), { table: peekValue(table), column: 'a' })
+        peekValue(run<unknown>(byName(fns, 'field'), { table: peekValue(table), column: 'a' }) as Signal<unknown>)
       // 「涨 · 跌 · 情绪」那样：前两个数取自市场宽度，第三个取自市场情绪。
       const segments = headlineSegments([
         { value: value(breadth), format: 'number' },
