@@ -7,11 +7,11 @@ const held: Server[] = []
 afterEach(async () => {
   await Promise.all(held.splice(0).map((server) => new Promise((resolve) => server.close(resolve))))
 })
-const hold = () =>
+const hold = (host = '127.0.0.1') =>
   new Promise<number>((resolve) => {
     const server = createServer()
     held.push(server)
-    server.listen(0, '127.0.0.1', () => resolve((server.address() as AddressInfo).port))
+    server.listen(0, host, () => resolve((server.address() as AddressInfo).port))
   })
 
 describe('本机模拟撮合的桥端口（#3324）', () => {
@@ -20,5 +20,10 @@ describe('本机模拟撮合的桥端口（#3324）', () => {
     const other = await freePort(taken)
     expect(other).not.toBe(taken)
     expect(await freePort(other)).toBe(other)
+  })
+
+  it('只占着 IPv6 回环也算占着', async () => {
+    const taken = await hold('::1')
+    expect(await freePort(taken)).not.toBe(taken)
   })
 })
