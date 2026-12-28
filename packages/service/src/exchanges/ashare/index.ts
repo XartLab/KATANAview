@@ -1554,6 +1554,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     CN_MINUTE_REPLAY.id,
     CN_ABNORMAL_EDGE.id,
     CN_DAILY_BARS.id,
+    // 市场环境走势由日线存档回算，只有上证指数的日线走 K 线。
+    CN_REGIME_HISTORY.id,
   ]
   // 每日汇总与收盘对比从情绪走势、指数、温度、题材现拼；竞价榜与对照要昨日涨停池、题材与当天的全市场行情。
   const digests = [CN_DAILY_DIGEST.id, CN_CLOSE_COMPARE.id]
@@ -1588,6 +1590,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...digests,
         ...auctions,
         CN_CHANGES.id,
+        // 板块异动由盘口异动、新浪的板块榜与成分现拼。
+        CN_BOARD_CHANGES.id,
         CN_BREADTH.id,
         CN_THEME_MEMBERS.id,
         CN_BOARD_MEMBERS.id,
@@ -1626,7 +1630,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         CN_SPEED.id,
       ],
     ],
-    [sinaProvider, '新浪财经', [CN_ADJUST_FACTORS.id, CN_FUND_FLOW.id, CN_STOCK_FLOW.id, CN_BOARD_MEMBERS.id]],
+    [
+      sinaProvider,
+      '新浪财经',
+      [CN_ADJUST_FACTORS.id, CN_FUND_FLOW.id, CN_STOCK_FLOW.id, CN_BOARD_MEMBERS.id, CN_BOARD_CHANGES.id],
+    ],
     [sinaQuoteProvider, '新浪行情', [CN_OVERSEAS.id, CN_GLOBAL_INDICES.id, CN_FUTURES.id]],
     [tencentGlobal, '腾讯行情（外盘）', [CN_OVERSEAS.id, CN_GLOBAL_INDICES.id]],
     [cffexProvider, '中金所', [CN_FUTURES_OI.id]],
