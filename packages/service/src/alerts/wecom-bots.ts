@@ -88,10 +88,14 @@ export function createBotChannels(options: {
     keep: () => store.destinations().find((item) => item.id === bot.id)?.bot?.picked ?? [],
     onState: watchState(() => bots().find((item) => item.id === bot.id)?.name ?? bot.name),
   })
-  const startLink = (bot: WecomBotDestination & { id: string }, chats: readonly BotChat[]) =>
-    createWecomBotLink({ ...linkOptions, botId: bot.botId, secret: bot.secret, chats, ...handlersFor(bot) })
-
-  const chatsOf = (id: string) => store.destinations().find((item) => item.id === id)?.bot?.chats ?? []
+  const startLink = (bot: WecomBotDestination & { id: string }) =>
+    createWecomBotLink({
+      ...linkOptions,
+      botId: bot.botId,
+      secret: bot.secret,
+      chats: bot.chats,
+      ...handlersFor(bot),
+    })
 
   const dropDraft = (id: string) => {
     const draft = drafts.get(id)
@@ -116,8 +120,7 @@ export function createBotChannels(options: {
         links.delete(id)
       }
     }
-    for (const bot of wanted.values())
-      if (bot.enabled && !links.has(bot.id)) links.set(bot.id, startLink(bot, chatsOf(bot.id)))
+    for (const bot of wanted.values()) if (bot.enabled && !links.has(bot.id)) links.set(bot.id, startLink(bot))
   }
 
   const sendWith = (
@@ -168,7 +171,11 @@ export function createBotChannels(options: {
       const known = new Set(draft.link.chats().map((chat) => chat.id))
       if (picked.length === 0 || picked.some((chat) => !known.has(chat))) return { error: 'invalid' }
       const name = input.name.trim()
+      // 等回执期间还会进来新会话：这次勾的先护住，免得会话表满了把它们挤掉。
+      draft.link.watch({ keep: () => picked })
       const tested = await sendWith(draft.link, { name, picked }, testMarkdown(name))
+      // 等回执期间草稿没了（取消、改了凭证重新连、服务要停）：什么都不存。
+      if (drafts.get(id) !== draft) return { error: 'not_found' }
       if (!tested.ok) {
         // 原因带着渠道名前缀（同 webhook.ts）；这里就在这个表单里，去掉前缀。
         const reason = tested.reason.startsWith(`${name}：`) ? tested.reason.slice(name.length + 1) : tested.reason

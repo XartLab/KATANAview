@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { startFakeWecomBot, type FakeWecomBot } from '../dev/fake-wecom-bot.ts'
 import { createMemoryVault } from '../dev/memory-vault.ts'
@@ -248,6 +251,48 @@ describe('会话表满了：勾着的会话不被挤掉（#3113 评审）', () =
   })
 })
 
+describe('存档里的机器人配置', () => {
+  it('alerts.json 里缺机器人配置：渠道还在列表里但不带 bot、不投递，日志写明；不当成「没勾会话」', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'katana-bot-'))
+    const file = join(dir, 'alerts.json')
+    const vault = createMemoryVault()
+    const added = createAlertStore({ file, vault }).addBotDestination({
+      name: '机器人',
+      botId: 'bot-1',
+      secret: 'right-secret',
+      chats: [{ id: 'u0', type: 'single', at: 1 }],
+      picked: ['u0'],
+    })
+    if ('error' in added) throw new Error(added.error)
+    const stored = JSON.parse(readFileSync(file, 'utf8')) as { destinations: Record<string, unknown>[] }
+    expect(JSON.stringify(stored)).not.toContain('right-secret')
+    delete stored.destinations[0]!.bot
+    writeFileSync(file, JSON.stringify(stored))
+    const logs: string[] = []
+    const store = createAlertStore({ file, vault, log: (message) => logs.push(message) })
+    expect(store.destinations()).toHaveLength(1)
+    expect(store.destinations()[0]).not.toHaveProperty('bot')
+    expect(store.resolved()).toEqual([])
+    expect(store.setBotPicked(added.id, [])).toBe(false)
+    expect(logs).toEqual([expect.stringContaining('bot settings')])
+    expect(store.removeDestination(added.id)).toBe(true)
+  })
+
+  it('勾了会话表里没有的会话：拒绝保存，不悄悄丢掉那一个', () => {
+    const store = createAlertStore({ vault: createMemoryVault() })
+    expect(
+      store.addBotDestination({
+        name: '机器人',
+        botId: 'bot-1',
+        secret: 's',
+        chats: [{ id: 'u0', type: 'single', at: 1 }],
+        picked: ['u0', 'gone'],
+      }),
+    ).toEqual({ error: 'invalid' })
+    expect(store.destinations()).toEqual([])
+  })
+})
+
 describe('进通知路由', () => {
   it('一条要处理的提醒经路由发到勾的会话，没勾的不收', async () => {
     const server = await fake()
@@ -265,6 +310,7 @@ describe('进通知路由', () => {
       botId: 'bot-1',
       secret: 'right-secret',
       picked: ['zhangsan'],
+      chats: [],
       enabled: true,
     }
     const pending: (() => void)[] = []
@@ -313,6 +359,62 @@ describe('添加：先连草稿，测试发送没过不存', () => {
     closers.push(() => made.close())
     return { store, bots: made }
   }
+
+  /** 草稿连上、记满 count 个单聊（u0 最旧）。 */
+  async function draftWith(server: FakeWecomBot, bots: ReturnType<typeof channels>['bots'], count: number) {
+    const draft = bots.connect('bot-1', 'right-secret')
+    if ('error' in draft) throw new Error(draft.error)
+    await until(() => bots.draft(draft.id)?.state.kind === 'online')
+    for (let n = 0; n < count; n += 1) {
+      server.say({ type: 'single', userid: `u${n}` })
+      await until(() => bots.draft(draft.id)!.chats.some((chat) => chat.id === `u${n}`))
+      await new Promise((resolve) => setTimeout(resolve, 2))
+    }
+    return draft.id
+  }
+
+  it('等测试回执时又进来新会话：勾着的最旧会话不被挤掉，存下后提醒还发得到', async () => {
+    const server = await fake()
+    const { store, bots } = channels(server)
+    const id = await draftWith(server, bots, 50)
+    server.holdSends = true
+    const pending = bots.save(id, { name: '机器人', picked: ['u0'] })
+    await server.waitFor(1)
+    server.say({ type: 'single', userid: 'u50' })
+    await until(() => bots.draft(id)!.chats.some((chat) => chat.id === 'u50'))
+    server.holdSends = false
+    server.release()
+    expect(await pending).toMatchObject({ ok: true })
+    const [row] = store.resolved()
+    expect(row).toMatchObject({ preset: 'wecom-bot', picked: ['u0'] })
+    expect(await bots.send(row as never, '下一条提醒')).toMatchObject({ ok: true })
+    expect(server.sent.at(-1)!.chatid).toBe('u0')
+  })
+
+  it('等测试回执时取消了草稿（关了表单、改了凭证）：什么都不存', async () => {
+    const server = await fake()
+    const { store, bots } = channels(server)
+    const id = await draftWith(server, bots, 1)
+    server.holdSends = true
+    const pending = bots.save(id, { name: '机器人', picked: ['u0'] })
+    await server.waitFor(1)
+    server.holdSends = false
+    server.release()
+    bots.cancel(id)
+    expect(await pending).toEqual({ error: 'not_found' })
+    expect(store.destinations()).toEqual([])
+  })
+
+  it('企业微信的 errmsg 里回显了 Secret：失败原因里抹掉', async () => {
+    const server = await fake()
+    const { bots } = channels(server)
+    const id = await draftWith(server, bots, 1)
+    server.sendErrcode = 93006
+    server.sendErrmsg = `bad secret right-secret`
+    const failed = await bots.save(id, { name: '机器人', picked: ['u0'] })
+    expect(failed).toMatchObject({ ok: false, reason: expect.stringContaining('errcode 93006') })
+    expect(JSON.stringify(failed)).not.toContain('right-secret')
+  })
 
   it('凭证对、会话进来、勾上：测试消息发到才存，草稿那条连接直接转正（不再订阅一次）', async () => {
     const server = await fake()

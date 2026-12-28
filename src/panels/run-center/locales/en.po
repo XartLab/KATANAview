@@ -5417,10 +5417,6 @@ msgstr "Trial run with 1-minute bars"
 msgid "用上一份报告测试发送"
 msgstr "Test send with the last report"
 
-#: src/panels/run-center/WecomBotForm.tsx
-msgid "用新填的重新连接"
-msgstr "Reconnect with these values"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "Role"
@@ -6991,6 +6987,7 @@ msgid "重新读取"
 msgstr "Read again"
 
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/WecomBotForm.tsx
 msgid "重新连接"
 msgstr "Reconnect"
 

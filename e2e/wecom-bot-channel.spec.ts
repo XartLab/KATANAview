@@ -99,6 +99,15 @@ test('智能机器人：测试消息被企业微信拒收，写原因，不存�
   await expect(dialog.getByText('还没有渠道，要人处理的事现在只进通知中心。')).toBeVisible()
 })
 
+test('智能机器人：连上后改了 BotID，旧草稿作废、会话与勾选清掉，要重新连接才能保存', async ({ page, bot }) => {
+  const { dialog, form, save } = await connectAndPick(page, bot)
+  await form.getByLabel('BotID').fill('another-bot')
+  await expect(save).toHaveCount(0)
+  await expect(form.getByRole('list', { name: '会话' })).toHaveCount(0)
+  await expect(form.getByRole('button', { name: '连接', exact: true })).toBeEnabled()
+  await expect(dialog.getByText('还没有渠道，要人处理的事现在只进通知中心。')).toBeVisible()
+})
+
 test('智能机器人：被别处挤下线，列表写明、不自动抢回；点重新连接后又连上', async ({ page, bot }) => {
   const { dialog, save } = await connectAndPick(page, bot)
   await save.click()

@@ -194,12 +194,16 @@ const chatsKeeping = (value: unknown, keep: ReadonlySet<string>) =>
     .sort((a, b) => a.at - b.at)
     .reduce<BotChat[]>((list, chat) => rememberChat(list, chat, MAX_CHATS, keep), [])
 
-function decodeBot(value: unknown): BotMeta {
-  const raw = isRecord(value) ? value : {}
-  const picked = Array.isArray(raw.picked)
-    ? [...new Set(raw.picked.filter((item): item is string => typeof item === 'string' && CHAT_ID.test(item)))]
-    : []
-  return { chats: chatsKeeping(raw.chats, new Set(picked)), picked: picked.slice(0, MAX_CHATS) }
+/** 会话表与勾选按同一套规矩收一遍（不认识的项丢掉、超上限按 rememberChat 淘汰）。 */
+function botMeta(chats: readonly unknown[], picked: readonly unknown[]): BotMeta {
+  const kept = [...new Set(picked.filter((item): item is string => typeof item === 'string' && CHAT_ID.test(item)))]
+  return { chats: chatsKeeping(chats, new Set(kept)), picked: kept.slice(0, MAX_CHATS) }
+}
+
+/** alerts.json 里的机器人配置；缺了或形状不对就是没有（渠道列出来让人删掉重加，不投递），不拿空表顶上。 */
+function decodeBot(value: unknown): BotMeta | undefined {
+  if (!isRecord(value) || !Array.isArray(value.chats) || !Array.isArray(value.picked)) return undefined
+  return botMeta(value.chats, value.picked)
 }
 
 function decodeMeta(value: unknown): DestinationMeta | null {
@@ -207,13 +211,14 @@ function decodeMeta(value: unknown): DestinationMeta | null {
   const { id, name, preset, chatId, enabled } = value
   if (typeof id !== 'string' || !DESTINATION_ID.test(id) || typeof name !== 'string' || name.trim() === '') return null
   if (!PRESETS.includes(preset as ChannelPreset)) return null
+  const bot = decodeBot(value.bot)
   return {
     id,
     name: name.trim().slice(0, 60),
     preset: preset as ChannelPreset,
     ...(typeof chatId === 'string' && chatId !== '' ? { chatId } : {}),
     enabled: enabled !== false,
-    ...(preset === 'wecom-bot' ? { bot: decodeBot(value.bot) } : {}),
+    ...(preset === 'wecom-bot' && bot ? { bot } : {}),
   }
 }
 
@@ -278,6 +283,8 @@ export function createAlertStore(options: {
         rules = (Array.isArray(raw.rules) ? raw.rules : []).flatMap((item) => decodeRule(item) ?? [])
         silences = (Array.isArray(raw.silences) ? raw.silences : []).flatMap((item) => decodeSilence(item) ?? [])
         metas = (Array.isArray(raw.destinations) ? raw.destinations : []).flatMap((item) => decodeMeta(item) ?? [])
+        if (metas.some((meta) => meta.preset === 'wecom-bot' && !meta.bot))
+          options.log?.('a wecom bot channel in alerts.json has no bot settings; delete it and add it again')
         if (UPDOWNS.includes(raw.updown as UpDown)) updown = raw.updown as UpDown
       }
     } catch (error) {
@@ -305,14 +312,14 @@ export function createAlertStore(options: {
       ? read.value.secret
       : null
   }
-  /** 智能机器人渠道在保险箱里的 BotID 与 Secret；读不出是 null。 */
-  const botOf = (meta: DestinationMeta): { botId: string; secret: string } | null => {
-    if (meta.preset !== 'wecom-bot') return null
+  /** 智能机器人渠道：保险箱里的 BotID 与 Secret 加 alerts.json 里的会话与勾选；缺哪一份都是 null。 */
+  const botOf = (meta: DestinationMeta): (BotMeta & { botId: string; secret: string }) | null => {
+    if (meta.preset !== 'wecom-bot' || !meta.bot) return null
     const read = vault.read(vaultName(meta.id))
     if (!read.ok || !isRecord(read.value) || !isRecord(read.value.bot)) return null
     const { botId, secret } = read.value.bot
     return typeof botId === 'string' && BOT_ID.test(botId) && typeof secret === 'string' && secret !== ''
-      ? { botId, secret }
+      ? { ...meta.bot, botId, secret }
       : null
   }
   /** 邮件渠道在保险箱里的那一份；读不出或形状不对是 null。 */
@@ -335,7 +342,7 @@ export function createAlertStore(options: {
     return checkEmailDestination(value) === null ? value : null
   }
   const viewOf = (meta: DestinationMeta): DestinationView => {
-    const { bot: stored, ...rest } = meta
+    const { bot: _stored, ...rest } = meta
     if (meta.preset === 'wecom-bot') {
       const creds = botOf(meta)
       return {
@@ -346,11 +353,9 @@ export function createAlertStore(options: {
           ? {
               bot: {
                 botId: creds.botId,
-                chats: [...(stored?.chats ?? [])],
-                picked: [...(stored?.picked ?? [])],
-                full:
-                  (stored?.chats.length ?? 0) >= MAX_CHATS &&
-                  (stored?.chats ?? []).every((chat) => stored?.picked.includes(chat.id)),
+                chats: [...creds.chats],
+                picked: [...creds.picked],
+                full: creds.chats.length >= MAX_CHATS && creds.chats.every((chat) => creds.picked.includes(chat.id)),
               },
             }
           : {}),
@@ -381,8 +386,10 @@ export function createAlertStore(options: {
       const bot: WecomBotDestination = {
         name: meta.name,
         preset: 'wecom-bot',
-        ...creds,
-        picked: [...(meta.bot?.picked ?? [])],
+        botId: creds.botId,
+        secret: creds.secret,
+        picked: [...creds.picked],
+        chats: [...creds.chats],
       }
       return { ...bot, id: meta.id, enabled: meta.enabled }
     }
@@ -507,8 +514,8 @@ export function createAlertStore(options: {
       if (vault.status().state !== 'ready') return { error: 'vault_unavailable' }
       const id = newDestinationId()
       if (metas.some((meta) => meta.id === id)) return { error: 'exists' }
-      const bot = decodeBot({ chats: input.chats, picked: input.picked })
-      bot.picked = bot.picked.filter((item) => bot.chats.some((chat) => chat.id === item))
+      const bot = botMeta(input.chats, input.picked)
+      if (input.picked.some((item) => !bot.chats.some((chat) => chat.id === item))) return { error: 'invalid' }
       const meta = decodeMeta({ id, name: input.name, preset: 'wecom-bot', enabled: true, bot })
       if (!meta) return { error: 'invalid' }
       try {
@@ -524,20 +531,19 @@ export function createAlertStore(options: {
     },
     setBotPicked(id, picked) {
       const meta = metas.find((item) => item.id === id)
-      if (!meta || meta.preset !== 'wecom-bot') return false
-      const known = new Set((meta.bot?.chats ?? []).map((chat) => chat.id))
+      if (!meta?.bot) return false
+      const { chats } = meta.bot
+      const known = new Set(chats.map((chat) => chat.id))
       const next = [...new Set(picked)]
       if (next.some((item) => !known.has(item))) return { error: 'invalid' }
-      metas = metas.map((item) =>
-        item.id === id ? { ...item, bot: { chats: item.bot?.chats ?? [], picked: next } } : item,
-      )
+      metas = metas.map((item) => (item.id === id ? { ...item, bot: { chats, picked: next } } : item))
       save()
       return true
     },
     setBotChats(id, chats) {
       const meta = metas.find((item) => item.id === id)
-      if (!meta || meta.preset !== 'wecom-bot') return
-      const bot = decodeBot({ chats, picked: meta.bot?.picked ?? [] })
+      if (!meta?.bot) return
+      const bot = botMeta(chats, meta.bot.picked)
       metas = metas.map((item) => (item.id === id ? { ...item, bot } : item))
       save()
     },

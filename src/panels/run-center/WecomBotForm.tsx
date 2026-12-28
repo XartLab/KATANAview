@@ -74,6 +74,25 @@ export function WecomBotForm({
     [],
   )
 
+  /**
+   * BotID 或 Secret 一改，连着的那条草稿就不是表单上写的这个机器人了：作废它、清掉会话与勾选，重新连接才能保存
+   * （不然保存的是旧机器人，名字却写着新的）。
+   */
+  const edit = (set: (value: string) => void) => (value: string) => {
+    set(value)
+    setConnectError(null)
+    if (!draftId) return
+    void monitorClient.cancelWecomBot(draftId)
+    open.current = null
+    setDraftId(null)
+    setDraft(null)
+    setPicked([])
+    setFailure(null)
+    setPhase('idle')
+  }
+  /** 请求在路上时锁住：回来的结果得对得上表单上写的凭证。 */
+  const locked = phase === 'connecting' || busy
+
   const connect = async () => {
     onStart?.()
     setPhase('connecting')
@@ -150,17 +169,29 @@ export function WecomBotForm({
           spellCheck={false}
           autoComplete="off"
           placeholder={t`智能机器人的 BotID`}
-          onChange={(event) => setBotId(event.target.value)}
+          onChange={(event) => edit(setBotId)(event.target.value)}
+          disabled={locked}
         />
       </label>
       <div className="kc-mon-field">
         <span>{t`Secret`}</span>
-        <SecretInput value={secret} onValue={setSecret} label={t`Secret`} placeholder={t`智能机器人的 Secret`} />
+        <SecretInput
+          value={secret}
+          onValue={edit(setSecret)}
+          label={t`Secret`}
+          placeholder={t`智能机器人的 Secret`}
+          disabled={locked}
+        />
         <small>{t`只存在本机保险箱，保存后这里只显示 BotID。`}</small>
       </div>
       <div className="kc-mon-actions">
-        <Button type="submit" size="sm" {...(phase === 'draft' ? {} : { variant: 'primary' })} disabled={!canConnect}>
-          {phase === 'connecting' ? t`连接中…` : phase === 'draft' ? t`用新填的重新连接` : t`连接`}
+        <Button
+          type="submit"
+          size="sm"
+          {...(phase === 'draft' ? {} : { variant: 'primary' })}
+          disabled={!canConnect || busy}
+        >
+          {phase === 'connecting' ? t`连接中…` : phase === 'draft' ? t`重新连接` : t`连接`}
         </Button>
         {onCancel && (
           <Button type="button" size="sm" onClick={cancel}>

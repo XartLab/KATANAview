@@ -5417,10 +5417,6 @@ msgstr "用 1 分钟 K 线试跑"
 msgid "用上一份报告测试发送"
 msgstr "用上一份报告测试发送"
 
-#: src/panels/run-center/WecomBotForm.tsx
-msgid "用新填的重新连接"
-msgstr "用新填的重新连接"
-
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "用途"
 msgstr "用途"
@@ -6991,6 +6987,7 @@ msgid "重新读取"
 msgstr "重新读取"
 
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/WecomBotForm.tsx
 msgid "重新连接"
 msgstr "重新连接"
 

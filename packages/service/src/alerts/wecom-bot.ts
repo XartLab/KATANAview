@@ -31,7 +31,7 @@ export const SUBSCRIBE_TIMEOUT_MS = 10_000
 /** 重连退避：SDK 的 reconnectInterval 1000 起翻倍、封顶 30 秒；SDK 默认试 10 次就放弃，推送渠道要一直在，我们不设次数（SDK 的 -1）。 */
 export const RECONNECT_BASE_MS = 1000
 export const RECONNECT_CAP_MS = 30_000
-/** 记住多少个会话：起步值，待定（设置里一屏勾得过来；多了按最近一次时刻淘汰最旧的）。 */
+/** 记住多少个会话：起步值，待定，没有实测（设置里一屏勾得过来；多了按最近一次时刻淘汰最旧的）。测量挂在 #1996。 */
 export const MAX_CHATS = 50
 
 export type BotChat = { id: string; type: 'single' | 'group'; at: number }
@@ -345,8 +345,9 @@ export function createWecomBotLink(options: {
           else
             resolve({
               ok: false,
-              // errcode 的含义官方文档没读到（待核对）：照实写码，不猜原因；errmsg 是企业微信的英文短语，不带我们的数据。
-              reason: `企业微信拒收（errcode ${String(frame.errcode)}${frame.errmsg ? `，${frame.errmsg.slice(0, 80)}` : ''}）`,
+              // errcode 的含义官方文档没读到（待核对）：照实写码，不猜原因。errmsg 是服务端给的短语，先抹掉 Secret 再截断——
+              // 这条原因会进投递记录、事件流和日志。
+              reason: `企业微信拒收（errcode ${String(frame.errcode)}${frame.errmsg ? `，${frame.errmsg.replaceAll(options.secret, '***').slice(0, 80)}` : ''}）`,
               retry: false,
             })
         })
@@ -413,6 +414,8 @@ export type WecomBotDestination = {
   secret: string
   /** 用户勾了收提醒的会话编号。 */
   picked: readonly string[]
+  /** 存档里记下的会话（长连接接着往上记）。 */
+  chats: readonly BotChat[]
 }
 
 export type BotSendOptions = {

@@ -29,6 +29,11 @@ export type FakeWecomBot = {
   drop(): void
   /** 主动发送回这个 errcode（0 是正常）。 */
   sendErrcode: number
+  /** 拒收时回的 errmsg。 */
+  sendErrmsg: string
+  /** 主动发送的回执先扣住（测「等回执期间又进来新会话」），release() 补发。 */
+  holdSends: boolean
+  release(): void
   /** 不回心跳。 */
   ignorePings: boolean
   /** 新连接一连上就断（造「重连中」：服务端或网络一直不通）。 */
@@ -49,7 +54,8 @@ export async function startFakeWecomBot(
   const secret = options.secret ?? 'right-secret'
   const sent: SentMessage[] = []
   const counters = { subscribes: 0 }
-  const flags = { sendErrcode: 0, ignorePings: false, refuse: false }
+  const flags = { sendErrcode: 0, sendErrmsg: 'invalid', holdSends: false, ignorePings: false, refuse: false }
+  const held: (() => void)[] = []
   let current: WebSocket | null = null
   const wakes: (() => void)[] = []
   const wake = () => {
@@ -66,7 +72,9 @@ export async function startFakeWecomBot(
       body,
     })
   const ack = (socket: WebSocket, reqId: string, errcode: number) =>
-    socket.send(JSON.stringify({ headers: { req_id: reqId }, errcode, errmsg: errcode === 0 ? 'ok' : 'invalid' }))
+    socket.send(
+      JSON.stringify({ headers: { req_id: reqId }, errcode, errmsg: errcode === 0 ? 'ok' : flags.sendErrmsg }),
+    )
 
   server.on('connection', (socket) => {
     socket.on('error', () => {})
@@ -114,7 +122,10 @@ export async function startFakeWecomBot(
             msgtype: typeof body.msgtype === 'string' ? body.msgtype : '',
             content: typeof markdown.content === 'string' ? markdown.content : '',
           })
-        ack(socket, reqId, flags.sendErrcode)
+        const errcode = flags.sendErrcode
+        const reply = () => ack(socket, reqId, errcode)
+        if (flags.holdSends) held.push(reply)
+        else reply()
         wake()
       }
     })
@@ -155,6 +166,21 @@ export async function startFakeWecomBot(
     },
     set ignorePings(value) {
       flags.ignorePings = value
+    },
+    get sendErrmsg() {
+      return flags.sendErrmsg
+    },
+    set sendErrmsg(value) {
+      flags.sendErrmsg = value
+    },
+    get holdSends() {
+      return flags.holdSends
+    },
+    set holdSends(value) {
+      flags.holdSends = value
+    },
+    release() {
+      for (const reply of held.splice(0)) reply()
     },
     online: () => current !== null,
     say(chat, text = 'hello') {
