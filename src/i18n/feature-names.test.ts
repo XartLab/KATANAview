@@ -104,8 +104,7 @@ describe('功能名字的文案 id', () => {
       expect(CATALOG_ITEMS.find((item) => item.kind === 'journal')?.name).toBe('Trading Journal')
       expect(HOTKEYS.find((def) => def.id === 'chart.goToDate')?.name).toBe('Go to date')
       expect(PRESETS.find((item) => item.id === 'absorption')?.purpose).toContain('absorbed')
-      for (const item of all)
-        if (!untranslated.has(item.id)) expect(item.shown(), item.id).not.toMatch(/[一-鿿]/)
+      for (const item of all) if (!untranslated.has(item.id)) expect(item.shown(), item.id).not.toMatch(/[一-鿿]/)
     } finally {
       await activateLocale('zh-CN')
     }
