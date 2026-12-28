@@ -32,6 +32,7 @@ export type RiskSuggestion =
   | { value: null; why: 'no_preview' | 'no_cap' | 'no_estimate'; reason: string | null }
 
 // 反推时只用上限的 95%：开仓时止损距离比预估时窄一点，名义金额不至于立刻超限。
+// 0.95 是试定值，待定：预估与实际开仓的偏差还没量过（测量票 #3349）。
 const CAP_HEADROOM = 0.95
 
 /**
