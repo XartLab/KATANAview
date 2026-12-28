@@ -39,6 +39,8 @@ export const DATASET_TRUST = {
   'cn.dragonTigerStocks': { trust: 'platform', name: msg`龙虎榜上榜个股` },
   // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
+  'cn.intradaySignals': { trust: 'platform', name: msg`盘中异动` },
+  'cn.speed': { trust: 'platform', name: msg`5 分钟涨速` },
   'cn.boards': { trust: 'platform', name: msg`板块` },
   'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
   // 资金流向（#1801）：板块名是新浪的板块分类名，数是上游算的金额，都不是第三方写的评论。
@@ -96,6 +98,9 @@ export const DATASET_TRUST = {
   'cn.turnoverProjection': { trust: 'platform', name: msg`预测成交` },
   // 封板盘口：本机服务取的五档按 cn-seal.ts 判的，跟涨跌停池同一批票。
   'cn.seals': { trust: 'platform', name: msg`封板盘口` },
+  // 分钟信号（#3043）：本机服务由分钟 K 按 cn-minute-features.ts 算的读数与回放。
+  'cn.minuteFeatures': { trust: 'platform', name: msg`分钟读数` },
+  'cn.minuteReplay': { trust: 'platform', name: msg`分钟信号回放` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>

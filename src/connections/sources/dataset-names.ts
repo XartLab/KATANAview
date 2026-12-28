@@ -21,7 +21,9 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.sentiment': msg`市场情绪`,
   'cn.boards': msg`板块`,
   'cn.breadth': msg`市场宽度`,
-  'cn.changes': msg`盘中异动`,
+  'cn.changes': msg`盘口异动`,
+  'cn.intradaySignals': msg`盘中异动聚合`,
+  'cn.speed': msg`全市场 5 分钟涨速`,
   'cn.dragonTiger': msg`龙虎榜`,
   'cn.dragonTigerSeats': msg`龙虎榜席位`,
   'cn.dragonTigerDay': msg`龙虎榜全日席位`,
@@ -64,6 +66,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.financials': msg`财务报表`,
   'cn.turnoverProjection': msg`预测成交`,
   'cn.seals': msg`封板盘口`,
+  'cn.minuteFeatures': msg`分钟读数`,
+  'cn.minuteReplay': msg`分钟信号回放`,
 }
 
 /** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */

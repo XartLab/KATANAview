@@ -378,6 +378,10 @@ msgstr "下跌"
 msgid "下跌 %"
 msgstr "下跌 %"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "不低于"
+msgstr "不低于"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "不再提示"
 msgstr "不再提示"
@@ -398,6 +402,10 @@ msgstr "不认识的旗标颜色"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "不认识的颜色"
 msgstr "不认识的颜色"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "不高于"
+msgstr "不高于"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "东方财富"
@@ -479,6 +487,10 @@ msgstr "交易日"
 #: src/panels/kit/alerts/alerts.ts
 msgid "仅一次"
 msgstr "仅一次"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "今天除权除息没查成"
+msgstr "今天除权除息没查成"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "今日收盘"
@@ -644,6 +656,10 @@ msgstr "最后一个列表不能删"
 msgid "最后一根才有信号，延长回测区间"
 msgstr "最后一根才有信号，延长回测区间"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "最后成交 {clock}"
+msgstr "最后成交 {clock}"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.maxLayers"
@@ -801,6 +817,15 @@ msgstr "利好"
 #: src/panels/kit/news/news-data.ts
 msgid "利空"
 msgstr "利空"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "到期"
+msgstr "到期"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "到期提醒"
+msgstr "到期提醒"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
@@ -1558,6 +1583,14 @@ msgstr "打开 {0}"
 msgid "打开 {0} 永续"
 msgstr "打开 {0} 永续"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次已卖完"
+msgstr "批次已卖完"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次的成本、买入日或记账方式改过，请重新设"
+msgstr "批次的成本、买入日或记账方式改过，请重新设"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
 msgstr "把当前设置存成新模板…"
@@ -2032,6 +2065,11 @@ msgstr "次日开盘"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止损"
+msgstr "止损"
+
 #. placeholder {0}: request.stopLoss
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
@@ -2040,6 +2078,11 @@ msgstr "止损 {0}"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
 msgstr "止损限价"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止盈"
+msgstr "止盈"
 
 #. placeholder {0}: request.takeProfit
 #: src/panels/kit/order/order-ticket-model.ts
@@ -2667,6 +2710,10 @@ msgid "蓝旗"
 msgstr "蓝旗"
 
 #: src/panels/kit/alerts/alerts.ts
+msgid "行情停在 {clock}，现在没在盯"
+msgstr "行情停在 {clock}，现在没在盯"
+
+#: src/panels/kit/alerts/alerts.ts
 msgid "行情断了，接上后从头看起，断开那段不补"
 msgstr "行情断了，接上后从头看起，断开那段不补"
 
@@ -2806,6 +2853,10 @@ msgstr "运行时间线"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "还没取到"
 msgstr "还没取到"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "还没收到这个品种的行情价"
+msgstr "还没收到这个品种的行情价"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "还没有模板"
@@ -3041,6 +3092,10 @@ msgstr "问 Agent"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "限价"
 msgstr "限价"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "除权除息了，提醒价是除权前算的，请重新设"
+msgstr "除权除息了，提醒价是除权前算的，请重新设"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "隐藏"

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 工具的 description 是写给 Agent 看的说明，不是界面文案，不随界面语言变；取不到的原因在下面都是 msg 描述符（problem.ts），显示时翻、给 Agent 时用源文 */
+import { CN_SPEED } from '@katanaview/market/wire/cn/signals'
 import type { Bar } from '@katanaview/chart'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { DatasetField, DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
@@ -67,6 +68,11 @@ export type AnalysisEnv = {
   rowActions?: SymbolRowActions
   /** 加载超过 10 秒后点「重试」：宿主换 key 整块重建，所有函数重新求值（#1234）。没给表格的加载态就不画重试。 */
   retry?: () => void
+  /**
+   * 让联动组里的图表换到这个品种、摆到 [from, to] 这一段（#3043「分钟信号」点一条触发跳到那一分钟）：同日志的「在图上看」，
+   * 走面板动作 symbol 再 showRange（决策记录 0003）。没进联动组时回原因。只在用户点了之后调。没给就不画这个动作。
+   */
+  showRange?: (symbol: string, from: number, to: number) => { ok: true } | { ok: false; message: string }
 }
 
 export type SymbolRowActions = {
@@ -602,6 +608,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
               return
             }
             const reason = reasonText(error)
+            // 涨速说还没开盘：手里那份是上一个交易日的，撤掉，不能标着「停了」摆在今天。
+            if (dataset === CN_SPEED.id && (error as { reason?: Reason }).reason?.code === 'not_ready') last = null
             // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
             done(
               last

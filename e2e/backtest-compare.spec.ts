@@ -119,13 +119,13 @@ test('存下来比：窄栏里两份并排、曲线叠着，成本不同标出�
   await expect(report.getByTestId('kept-differs')).toHaveText('成本不一样，收益不能直接比。')
   await expect(report.locator('.kc-bt-curves path[data-line]')).toHaveCount(2)
   // 窄栏不横着滚。
-  expect(await report.locator('.kc-backtest').evaluate((box) => box.scrollWidth - box.clientWidth)).toBeLessThanOrEqual(
-    0,
-  )
+  await expect
+    .poll(() => report.locator('.kc-backtest').evaluate((box) => box.scrollWidth - box.clientWidth))
+    .toBeLessThanOrEqual(0)
   const kept = report.getByRole('group', { name: '比哪几份' })
   await kept.getByRole('checkbox').last().click()
   await expect(report.locator('.kc-bt-curves path[data-line]')).toHaveCount(1)
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('katana.backtest.kept')!).length)).toBe(1)
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('katana.backtest.kept')!).length)).toBe(1)
   await kept.getByRole('button', { name: /^删掉/ }).click()
   await expect(kept.getByRole('checkbox')).toHaveCount(1)
 })

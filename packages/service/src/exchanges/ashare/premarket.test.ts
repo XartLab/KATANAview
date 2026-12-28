@@ -257,6 +257,8 @@ describe('竞价涨停挂单 cn.auctionQueue', () => {
     limitUp: 11,
     limitDown: 9,
     high: null,
+    open: null,
+    low: null,
     stamp: '20261022091503',
     auction: { volume: 0, bid1: 1000, bid1Price: 11, bid2: 500, ask1: 1000, ask1Price: 11, ask2: 0 },
     name: 'x',

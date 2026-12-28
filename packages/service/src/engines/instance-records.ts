@@ -25,6 +25,7 @@ import {
   type LimitDemand,
   type StartRow,
 } from './instance-demands.ts'
+import { parseJson } from './parse-json.ts'
 
 const FORMAT = 1
 /** 引擎说没挂上以后再看这么久的快照：它每 0.5 秒一帧，真跑起来的早该出现了。依据：这么久没有新帧就算引擎没回音。 */
@@ -50,12 +51,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /** 读出来的内容对不上格式就是 null（整份当作损坏，不挑着留：要求缺一条比整份拒绝更危险）。 */
 export function parseRecordData(text: string): RecordData | null {
-  let raw: unknown
-  try {
-    raw = JSON.parse(text)
-  } catch {
-    return null
-  }
+  const raw = parseJson(text)
   if (!isRecord(raw) || raw.format !== FORMAT) return null
   const top = parseSection(raw)
   const scope = raw.scope ?? null

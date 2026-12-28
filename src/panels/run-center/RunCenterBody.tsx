@@ -24,6 +24,7 @@ import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { AttachStrategyForm } from './AttachStrategyForm'
+import { BacktestRuns } from './BacktestRuns'
 import { EngineProcessControl } from './EngineProcessControl'
 import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
 import { InstancesView } from './InstancesView'
@@ -57,6 +58,9 @@ import { orderTypeName } from './strategy/activity'
 import { RunTimeline } from './timeline/RunTimeline'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
+import { DrawdownGateSettings } from './DrawdownGateSettings'
+import { DrawdownStops } from './DrawdownStops'
+import { isQueueUnreadable } from './ExceptionFacts'
 import { EngineLocks } from './EngineLocks'
 import { DrawdownRulers } from './risk/DrawdownRulers'
 import { StaleSnapshot } from './StaleSnapshot'
@@ -302,9 +306,32 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
       </header>
-      {snapshot && <AttentionList snapshot={snapshot} store={store} current={engineCurrent} onSelect={showInstance} />}
+      {snapshot && (
+        <AttentionList
+          snapshot={snapshot}
+          store={store}
+          current={engineCurrent}
+          locked={locked}
+          onSelect={showInstance}
+        />
+      )}
       <StopLine state={state.stop} />
-      {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
+      {snapshot && (
+        <DrawdownGate
+          gate={snapshot.engine.drawdownGate}
+          current={engineCurrent}
+          ticketsUnreadable={snapshot.engine.exceptions?.some(isQueueUnreadable)}
+        />
+      )}
+      {snapshot && <DrawdownStops exceptions={snapshot.engine.exceptions} current={engineCurrent} />}
+      {snapshot && (
+        <DrawdownGateSettings
+          gate={snapshot.engine.drawdownGate}
+          realMoney={snapshot.engine.realMoney}
+          current={engineCurrent}
+          store={store}
+        />
+      )}
       {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}
       {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">
@@ -399,6 +426,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       ) : (
         <div className="kc-run-body">{instances}</div>
       )}
+      {hosted && <BacktestRuns store={store} />}
       {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">
