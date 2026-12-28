@@ -138,9 +138,9 @@ describe('「我的」', () => {
     const first = before[0]
     expect(app.removeWorkspace(first.id)).not.toBeNull()
     expect(app.store.state.workspace.workspaces.map((item) => item.id)).toEqual(['ws-second'])
-    expect(app.restoreWorkspace(first, 0).ok).toBe(true)
+    expect(app.restoreWorkspace(first, 0)).toBe(true)
     expect(app.store.state.workspace.workspaces).toEqual(before)
-    expect(app.restoreWorkspace(first, 0).ok).toBe(false)
+    expect(app.restoreWorkspace(first, 0)).toBe(false)
   })
 
   it('撤销删除图表模板：模板放回（还是新建默认），原来引用它的图（含别的工作区里的）接回去，设置不动', () => {

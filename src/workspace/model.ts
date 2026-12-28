@@ -500,48 +500,49 @@ export interface SyncedList {
 /**
  * 一个同步范围、一个品种，合出全部图共用的那一份。snapshot 是回来的图照着的那份布局里各图的画图（撤销重做才有）。
  * 1. 同一个 id 以在场图的版本为准。
- * 2. 只在回来的图里有的 id：能证明是在场图删掉的（快照里某张在场图与那张回来的图一模一样）才不带回，否则保留。
+ * 2. 回来的图逐张看：快照里某张在场图与这一张一模一样时，这一张里在场图已经没有的线是删掉的，跳过这一张的副本。
+ *    只跳过能证明的这一张，别的图自己改过的那份照样算数。
  */
 export function mergeSyncedDrawings(
   charts: readonly SyncedList[],
   snapshot: (id: string) => readonly Drawing[] | undefined,
 ): Drawing[] {
   const merged = new Map<string, Drawing>()
-  const add = (items: readonly SyncedList[], skip: ReadonlySet<string>) => {
-    for (const chart of items)
-      for (const drawing of chart.list ?? [])
-        if (!merged.has(drawing.id) && !skip.has(drawing.id)) merged.set(drawing.id, drawing)
+  const add = (chart: SyncedList, skip: ReadonlySet<string>) => {
+    for (const drawing of chart.list ?? [])
+      if (!merged.has(drawing.id) && !skip.has(drawing.id)) merged.set(drawing.id, drawing)
   }
   const present = charts.filter((chart) => chart.present)
-  const restored = charts.filter((chart) => !chart.present)
-  add(present, new Set())
+  for (const chart of present) add(chart, new Set())
+  const kept = new Set(merged.keys())
   const twins = new Set(present.map((chart) => JSON.stringify(snapshot(chart.id))))
-  const removed = new Set(
-    restored.flatMap((chart) => {
-      const then = snapshot(chart.id)
-      return then && twins.has(JSON.stringify(then))
-        ? then.filter((drawing) => !merged.has(drawing.id)).map((drawing) => drawing.id)
-        : []
-    }),
-  )
-  add(restored, removed)
+  for (const chart of charts) {
+    if (chart.present) continue
+    const then = snapshot(chart.id)
+    const proven = then && twins.has(JSON.stringify(then))
+    add(chart, new Set(proven ? then.filter((drawing) => !kept.has(drawing.id)).map((drawing) => drawing.id) : []))
+  }
   return [...merged.values()]
 }
 
 /**
  * 有图这次才回到画图同步范围里（撤销关闭、撤销删除工作区、导入、挪工作区）时，整个范围重新对齐：它带的可能是旧快照，
  * 而画图是整份回写的（writeDrawings），各图不一致的话接着画就会盖掉别的图的线（#2365 复审）。每个品种合出一份
- * （mergeSyncedDrawings），写给范围里全部的图。哪张图存不下返回 null，这次改动整个不做。
+ * （mergeSyncedDrawings），写给范围里全部的图。
+ *
+ * 合起来哪张图存不下时不拒绝这次改动：画图各自原样留着，关掉回来的图所在工作区的画图同步（调用方据此提示）。
  */
 export function alignSyncedDrawings(
   previous: WorkspaceState,
   next: WorkspaceState,
   snapshot?: WorkspaceLayout,
-): WorkspaceState | null {
+): WorkspaceState {
   const then = new Map((snapshot?.panes ?? []).flatMap((pane) => pane.widgets.map((widget) => [widget.id, widget])))
   const moved = new Map<string, PanelInstance>()
-  for (const workspace of next.workspaces) {
-    const scope = drawingScope(next, workspace)
+  let aligned = next
+  for (const { id } of next.workspaces) {
+    const workspace = aligned.workspaces.find((item) => item.id === id)!
+    const scope = drawingScope(aligned, workspace)
     if (scope.size === 0) continue
     // 上一刻就在这个范围里、现在还在的图。
     const before = new Set(
@@ -550,7 +551,7 @@ export function alignSyncedDrawings(
         new Set(previous.workspaces.filter((w) => w.drawingSync && scope.has(w.id)).map((w) => w.id)),
       ).map((widget) => widget.id),
     )
-    const charts = chartsIn(next, scope)
+    const charts = chartsIn(aligned, scope)
     if (charts.every((chart) => before.has(chart.id))) continue
     const symbols = new Set(charts.flatMap((chart) => Object.keys(chart.drawings ?? {})))
     const shared = [...symbols].map((symbol) => {
@@ -559,8 +560,10 @@ export function alignSyncedDrawings(
         present: before.has(chart.id),
         list: chart.drawings?.[symbol],
       }))
-      return [symbol, mergeSyncedDrawings(lists, (id) => then.get(id)?.drawings?.[symbol])] as const
+      return [symbol, mergeSyncedDrawings(lists, (chartId) => then.get(chartId)?.drawings?.[symbol])] as const
     })
+    const changed: PanelInstance[] = []
+    let overflow = false
     for (const chart of charts) {
       const entries = new Map(Object.entries(chart.drawings ?? {}))
       for (const [symbol, list] of shared)
@@ -568,13 +571,25 @@ export function alignSyncedDrawings(
         else entries.delete(symbol)
       const drawings = Object.fromEntries(entries)
       if (JSON.stringify(drawings) === JSON.stringify(chart.drawings ?? {})) continue
-      if (JSON.stringify(drawings).length > MAX_DRAWINGS_BYTES) return null
+      if (JSON.stringify(drawings).length > MAX_DRAWINGS_BYTES) overflow = true
       const { drawings: _old, ...base } = chart
-      moved.set(chart.id, entries.size ? { ...base, drawings } : base)
+      changed.push(entries.size ? { ...base, drawings } : base)
+    }
+    if (!overflow) {
+      for (const chart of changed) moved.set(chart.id, chart)
+      continue
+    }
+    const returned = new Set(charts.filter((chart) => !before.has(chart.id)).map((chart) => chart.id))
+    aligned = {
+      ...aligned,
+      workspaces: aligned.workspaces.map((item) => {
+        if (!item.layout.panes.some((pane) => pane.widgets.some((widget) => returned.has(widget.id)))) return item
+        const { drawingSync: _off, ...rest } = item
+        return rest
+      }),
     }
   }
-  if (moved.size === 0) return next
-  return mapWidgets(next, null, (widget) => moved.get(widget.id) ?? widget)
+  return moved.size === 0 ? aligned : mapWidgets(aligned, null, (widget) => moved.get(widget.id) ?? widget)
 }
 
 /**

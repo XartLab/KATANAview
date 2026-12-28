@@ -630,8 +630,7 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
       const { workspace, index } = entry.previous as { workspace: ConsoleWorkspace; index: number }
       if (controller.removeWorkspace(entry.ref) === null)
         return notOk(t`换不回去：导入的那个工作区删不掉（最后一个、已经不在了，或在另一个窗口里开着）`)
-      const restored = controller.restoreWorkspace(workspace, index)
-      return restored.ok ? done : notOk(restored.message)
+      return controller.restoreWorkspace(workspace, index) ? done : notOk(FULL_WORKSPACES())
     }
     case 'watchlists': {
       const result = controller.watchlistAction({ type: 'put', list: entry.previous as Watchlist })

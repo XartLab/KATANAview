@@ -17072,7 +17072,7 @@ msgstr "Cannot fit the trading journal: this pane's tabs are full"
 msgid "放不下图表：这个窗格的标签满了"
 msgstr "No room for a chart: this pane has no free tab"
 
-#: src/workspace/store.ts
+#: src/shell/workspace/MyStuff.tsx
 msgid "放不回去：工作区满了，或已经有同一个"
 msgstr "Cannot restore: workspaces are full, or it already exists"
 
@@ -22691,6 +22691,10 @@ msgstr "Drawing tool"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "画法"
 msgstr "View"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "画线太多，合不到一起，已关掉这里的绘图同步"
+msgstr "Too many drawings to merge; drawing sync is now off here"
 
 #: src/shell/settings/settings-pages.ts
 msgid "界面与操作"

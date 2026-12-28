@@ -17072,7 +17072,7 @@ msgstr "放不下交易日志：这个窗格的标签满了"
 msgid "放不下图表：这个窗格的标签满了"
 msgstr "放不下图表：这个窗格的标签满了"
 
-#: src/workspace/store.ts
+#: src/shell/workspace/MyStuff.tsx
 msgid "放不回去：工作区满了，或已经有同一个"
 msgstr "放不回去：工作区满了，或已经有同一个"
 
@@ -22691,6 +22691,10 @@ msgstr "画图工具"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "画法"
 msgstr "画法"
+
+#: src/shell/alerts/AlertToasts.tsx
+msgid "画线太多，合不到一起，已关掉这里的绘图同步"
+msgstr "画线太多，合不到一起，已关掉这里的绘图同步"
 
 #: src/shell/settings/settings-pages.ts
 msgid "界面与操作"

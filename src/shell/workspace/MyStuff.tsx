@@ -134,7 +134,10 @@ export function MyStuff({
       if (!workspace) return
       const result = await onRemoveWorkspace(workspace.id)
       if (!result.ok) return report(result, '')
-      undo = () => controller.restoreWorkspace(workspace, index)
+      undo = () =>
+        controller.restoreWorkspace(workspace, index)
+          ? { ok: true }
+          : { ok: false, message: t`放不回去：工作区满了，或已经有同一个` }
     }
     if (!undo) return
     const restore = undo
