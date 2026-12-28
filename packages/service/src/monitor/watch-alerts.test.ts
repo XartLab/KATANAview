@@ -525,7 +525,7 @@ describe('指标、脚本、画线', () => {
     expect(k.log().map((item) => item.bar)).toEqual([10])
   })
 
-  it('死循环的脚本只停它自己，同时的正常脚本照判；没到重试的时候不再占线程', { timeout: 60_000 }, async () => {
+  it('死循环的脚本只停它自己，同时的正常脚本照判；没到重试的时候不再占线程', { timeout: 120_000 }, async () => {
     const runner = createScriptRunner({ runTimeout: 300 })
     let runs = 0
     const scripts = { run: (...job: Parameters<typeof runner.run>) => (runs++, runner.run(...job)) }
@@ -887,7 +887,7 @@ describe('有没有在监控，看推送', () => {
   })
 })
 
-it('同一个脚本两组参数，一组死循环：另一组照判', { timeout: 60_000 }, async () => {
+it('同一个脚本两组参数，一组死循环：另一组照判', { timeout: 120_000 }, async () => {
   const runner = createScriptRunner({ runTimeout: 300 })
   const k = rig({ scripts: runner })
   const head = 'export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void'

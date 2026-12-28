@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Technical rating for the linked symbol.** A new built-in tool, *Technical rating*, reads 26 common indicators (15 moving averages and 11 oscillators, following the TradingView Technical Ratings method) from the symbol's bars and combines them into one score from −1 to +1, shown as three gauges: oscillators, summary and moving averages, each with its score and how many indicators lean bullish, neutral or bearish. Expand either group to see every indicator's current reading, its verdict and how much it adds to the summary; hover an indicator's name to see the rule behind its verdict. Indicators without enough history (for example a 200-bar average on a newly listed stock) say so and are left out of the average. Switch between 1-hour, daily and weekly bars. It is a mechanical reading of indicators, not trading advice, and it works for A-shares and crypto alike."
+time: 2026-12-05T10:00:00Z

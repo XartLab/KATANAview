@@ -4,6 +4,7 @@ import { CN_DERIVED } from '../wire/cn/derived'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '../wire/cn/pools'
 import { CN_THEME_MATRIX, CN_THEMES } from '../wire/cn/themes'
 import { WireError } from '../wire/protocol'
+import { querySimCnBoards } from './cn-boards'
 import { querySimCnPool, simCnPoolSpecs } from './cn-pools'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
@@ -93,5 +94,32 @@ describe('模拟涨停四池（#627）', () => {
     const saturday = { now: () => utc('2026-10-24T04:00:00') }
     expect((await querySimCnPool(saturday, 'cn.limitUp', {})).asOf).toBe(utc('2026-10-23T07:00:00'))
     expect(await reasonOf(querySimCnPool(clock, 'cn.limitUp', { date: 'x' }))).toBe('invalid_request')
+  })
+})
+
+describe('模拟涨停池按时刻取（产品盘点「时间光标」：回放到盘中只看到那一刻已经发生的）', () => {
+  // 2026-10-22 北京时间 09:27：竞价封板的 309790（09:25）已在涨停池，605990（09:30 首封）、炸板（10:00）、跌停（14:05）都还没发生。
+  const early = { now: () => utc('2026-10-22T01:27:00') }
+  const rows = async (at: { now(): number }, dataset: string) => (await querySimCnPool(at, dataset, {})).rows
+  const codes = (list: readonly { symbol?: unknown }[]) => list.map((row) => String(row.symbol).split('.')[0]).sort()
+
+  it('09:27 只有竞价封板的那一只；收盘后是整天的', async () => {
+    expect(codes(await rows(early, 'cn.limitUp'))).toEqual(['309790'])
+    expect(codes(await rows(early, 'cn.limitUpReasons'))).toEqual(['309790'])
+    expect(await rows(early, 'cn.broken')).toEqual([])
+    expect(await rows(early, 'cn.limitDown')).toEqual([])
+    expect(codes(await rows(clock, 'cn.limitUp'))).toEqual(['309790', '605990'])
+    expect(codes(await rows(clock, 'cn.limitDown'))).toEqual(['004997'])
+  })
+
+  it('昨日涨停是昨天的事，09:27 也是整张', async () => {
+    expect(await rows(early, 'cn.prevLimitUp')).toEqual(await rows(clock, 'cn.prevLimitUp'))
+  })
+
+  it('同一时刻，涨跌分布与市场情绪里的涨停、跌停家数等于涨停池、跌停池的行数', async () => {
+    const breadth = (await querySimCnBoards(early, 'cn.breadth', {})).rows[0]!
+    const sentiment = (await rows(early, 'cn.sentiment'))[0]!
+    expect([breadth.limitUp, breadth.limitDown]).toEqual([1, 0])
+    expect([sentiment.limitUp, sentiment.limitDown]).toEqual([1, 0])
   })
 })

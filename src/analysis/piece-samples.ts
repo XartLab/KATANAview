@@ -4,7 +4,8 @@ import type { AnalysisDefinition } from './definition'
 
 // 新增件（Ladder、Timeline、Attribution、DateRange、Calendar、Rating，#2192）各一份样例定义：
 // 单测钉住「过 checkDefinition、目录收得下」，Agent 说明里的例子也取这里。字段名照内置数据集（cn.ladder、cn.changes、cn.boards）；
-// Calendar 与 Rating 还没有对应的内置数据集，rows 写的是 query 的形状，数据集 id 是示意，装包的作者换成自己的。
+// Calendar 还没有对应的内置数据集，rows 写的是 query 的形状，数据集 id 是示意，装包的作者换成自己的；
+// Rating 取平台函数 technicalRating（由品种 K 线现算，#2665），同 A 股内置工具「技术评级」（rating-tool.ts）。
 const query = (dataset: string, params?: Record<string, unknown>) => ({
   '@call': 'query',
   args: { dataset, ...(params ? { params } : {}) },
@@ -96,17 +97,19 @@ export const PIECE_SAMPLES = {
       { id: 'root', component: 'Column', children: ['rating'] },
       stage('rating', {
         component: 'Rating',
-        rows: query('cn.technicalRating', { symbol: { '@path': '/symbol' } }),
+        rows: { '@call': 'technicalRating', args: { symbol: { '@path': '/symbol' }, interval: 'D' } },
         groups: [
-          { label: '综合', valueField: 'score', sellField: 'sell', neutralField: 'neutral', buyField: 'buy' },
           {
-            label: '均线',
-            valueField: 'maScore',
-            sellField: 'maSell',
-            neutralField: 'maNeutral',
-            buyField: 'maBuy',
+            label: '震荡指标',
+            valueField: 'oscScore',
+            sellField: 'oscSell',
+            neutralField: 'oscNeutral',
+            buyField: 'oscBuy',
           },
+          { label: '综合', valueField: 'score', sellField: 'sell', neutralField: 'neutral', buyField: 'buy' },
+          { label: '均线', valueField: 'maScore', sellField: 'maSell', neutralField: 'maNeutral', buyField: 'maBuy' },
         ],
+        itemsField: 'items',
       }),
     ],
   },
