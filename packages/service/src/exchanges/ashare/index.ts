@@ -1404,6 +1404,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     CN_MINUTE_FEATURES.id,
     CN_MINUTE_REPLAY.id,
     CN_ABNORMAL_EDGE.id,
+    CN_DAILY_BARS.id,
   ]
   // 每日汇总与收盘对比从情绪走势、指数、温度、题材现拼；竞价榜与对照要昨日涨停池、题材与当天的全市场行情。
   const digests = [CN_DAILY_DIGEST.id, CN_CLOSE_COMPARE.id]
@@ -1418,6 +1419,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...digests,
         ...auctions,
         CN_SNAPSHOT.id,
+        CN_MARKET_STATS.id,
         CN_INTRADAY.id,
         CN_TURNOVER_PROJECTION.id,
         CN_INTRADAY_SIGNALS.id,
@@ -1469,6 +1471,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         ...auctions,
         ...CN_DERIVED.map((item) => item.id),
         CN_SNAPSHOT.id,
+        CN_MARKET_STATS.id,
         CN_NEAR_LIMIT.id,
         CN_INTRADAY_SIGNALS.id,
         CN_SPEED.id,
