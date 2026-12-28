@@ -105,9 +105,10 @@ export function createPaper(
           (batch) => {
             const quote = batch.get(instrument)
             if (quote?.markPrice === undefined || !(quote.markPrice > 0)) return
-            if (quote.markServerTime !== undefined && !marketTime.advance(quote.markServerTime)) return
+            const at = quote.markServerTime
+            if (at !== undefined && !marketTime.mark(at, quote.markTime, quote.markPrice)) return
             setMark(quote.markPrice, quote.markTime ?? 0)
-            if (quote.markServerTime !== undefined) judge.marked(instrument, quote.markPrice, quote.markServerTime)
+            if (at !== undefined) judge.marked(instrument, quote.markPrice, at)
           },
           (up) => {
             judge.link(instrument, 'mark', up)
@@ -122,7 +123,7 @@ export function createPaper(
       (prints) => {
         const accepted: RawPrint[] = []
         for (const print of prints) {
-          if (!marketTime.advance(print.time)) continue
+          if (!marketTime.trade(print.time)) continue
           if (!marking && mark !== undefined) {
             oldMark = mark
             mark = undefined

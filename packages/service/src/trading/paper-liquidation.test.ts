@@ -4,6 +4,7 @@ import { createJudgePrices, MAX_AGE_MS, SETTLE_MS } from '@katanaview/execution/
 import { createLedger, createMemoryPort, type Account, type Cashflow, type Order, type Trade } from '@katanaview/ledger'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { Quote24h } from '@katanaview/market/instruments'
+import { createPairing } from '../exchanges/binance/top-of-book.ts'
 import { createPaper } from './paper.ts'
 import { openTradingStore, type TradingStore } from './store.ts'
 import type { ReplayScope } from './venues.ts'
@@ -139,6 +140,7 @@ async function setup({
       return live.gateway
     },
     batch: (items: Print[]) => live.trades.get(refs.oBTC)!.push(items),
+    pairing: () => createPairing<Print>({ perp: true, now: () => now, emit: live.trades.get(refs.bBTC)!.push }),
     now: () => now,
     wait: (ms: number) => void (now += ms),
     /** 一笔成交；ago 是几毫秒以前的（交易所的时间）。 */
@@ -412,17 +414,17 @@ describe('永续逐笔撮合', () => {
     env.trade('oBTC', 940, 0, 18)
     expect(env.held('oBTC')).toBe('0')
   })
-  it('上一笔成交之前的标记价不能强平，也不能随下一笔成交触发止损', async () => {
+  it('标记价只和上一次标记价比先后，最新成交时间不挡强平', async () => {
     const env = await setup({ settleMs: 0 })
     long(env, { bBTC: '19' })
     expect(env.stop('bBTC', '980', 'mark').ok).toBe(true)
     env.wait(10)
     env.trade('bBTC', 1000)
-    env.mark('bBTC', 930, 5)
-    env.wait(1)
-    env.trade('bBTC', 1000)
+    env.mark('bBTC', 930, 11)
     expect(env.held('bBTC')).toBe('19')
     expect(env.forced()).toEqual([])
+    env.mark('bBTC', 930, 5)
+    expect(env.forced()).toMatchObject([{ filledQty: '19', liquidation: { mark: '930' } }])
   })
   it('两个逐仓都等下一笔量，第三个品种仍能按独立标记价强平', async () => {
     const env = await setup({ settleMs: 0 })
@@ -545,33 +547,110 @@ const reconnect = (env: Env, name: Name, away: number, path: Path = 'both') => {
   env.link(name, true, path)
 }
 
-describe('重连后按标记价止损只撮合不早于标记价的成交', () => {
-  it.each([
-    { name: '等待期内收到旧成交', markAt: 100, arrivedAt: 110, tradedAt: 50, held: '19' },
-    { name: '等待期刚结束才收到旧成交', markAt: 100, arrivedAt: SETTLE_MS + 1, tradedAt: 50, held: '19' },
-    {
-      name: '刚过等待期收到标记价和旧成交',
-      markAt: SETTLE_MS + 1,
-      arrivedAt: SETTLE_MS + 11,
-      tradedAt: SETTLE_MS - 49,
-      held: '19',
-    },
-    { name: '等待期内成交与标记价同一毫秒', markAt: 100, arrivedAt: 110, tradedAt: 100, held: '0' },
-  ])('$name', async ({ markAt, arrivedAt, tradedAt, held }) => {
+describe('成交与标记价各自判定止损和强平', () => {
+  it.each([-1, 0, 1])('重连后标记价时间偏移 %i 毫秒，迟到成交不补判等待期内的标记价', async (offset) => {
     const env = await setup()
     long(env, { bBTC: '19' })
     expect(env.stop('bBTC', '980', 'mark').ok).toBe(true)
     reconnect(env, 'bBTC', 60_000)
-    env.wait(markAt)
-    env.mark('bBTC', 970)
+    env.wait(100)
+    env.mark('bBTC', 970, -offset)
+    env.wait(10)
+    env.trade('bBTC', 990, 60, 19)
     expect(env.held('bBTC')).toBe('19')
-    env.wait(arrivedAt - markAt)
-    env.trade('bBTC', 990, arrivedAt - tradedAt, 19)
-    expect(env.held('bBTC')).toBe(held)
-    const sells = env.trades().filter((trade) => trade.side === 'sell')
-    expect(sells.map(({ price, qty }) => [price, qty])).toEqual(held === '0' ? [['990', '19']] : [])
+    env.wait(SETTLE_MS)
+    env.trade('bBTC', 990, 0, 19)
+    expect(env.held('bBTC')).toBe('19')
+    env.mark('bBTC', 970)
+    expect(env.orders().find((order) => order.type === 'stop')?.triggered).toBe(true)
+    env.wait(1)
+    env.mark('bBTC', 1000)
+    env.trade('bBTC', 990, 1, 19)
+    expect(env.trades().filter((trade) => trade.side === 'sell')).toMatchObject([{ price: '990', qty: '19' }])
     expect(env.forced()).toEqual([])
   })
+
+  it.each([-1, 0, 1])('盘口放出成交时，标记价时间偏移 %i 毫秒不影响最新价止损', async (offset) => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    expect(env.stop('bBTC', '980').ok).toBe(true)
+    reconnect(env, 'bBTC', 60_000)
+    const pairing = env.pairing()
+    pairing.book(true)
+    env.wait(100)
+    pairing.trade({ id: 'delayed', time: env.now(), price: 970, amount: 19, side: 'buy' })
+    env.wait(1)
+    env.mark('bBTC', 1000, -offset)
+    expect(env.held('bBTC')).toBe('19')
+    env.wait(1)
+    pairing.quote({ bid: 969, ask: 971, bidSize: 19, askSize: 19 }, env.now())
+    pairing.close()
+    env.trade('bBTC', 1000)
+    expect(env.trades().filter((trade) => trade.side === 'sell')).toMatchObject([{ price: '970', qty: '19' }])
+    expect(env.held('bBTC')).toBe('0')
+  })
+
+  it('等待期的越线标记价不会随成交或缓存重播强平，等下一条新标记价', async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    reconnect(env, 'bBTC', 60_000)
+    env.wait(100)
+    env.mark('bBTC', 940)
+    env.trade('bBTC', 930)
+    expect(env.held('bBTC')).toBe('19')
+    env.wait(SETTLE_MS)
+    env.trade('bBTC', 930)
+    env.cached('bBTC')
+    expect(env.forced()).toEqual([])
+    env.mark('bBTC', 940)
+    expect(env.forced()).toMatchObject([{ filledQty: '19', liquidation: { mark: '940', source: 'mark' } }])
+  })
+
+  it('同毫秒的第二条标记价越线就触发，标记价本身不提供止损成交量', async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    expect(env.stop('bBTC', '980', 'mark').ok).toBe(true)
+    env.wait(1)
+    env.mark('bBTC', 1000)
+    env.mark('bBTC', 970)
+    expect(env.orders().find((order) => order.type === 'stop')?.triggered).toBe(true)
+    expect(env.held('bBTC')).toBe('19')
+  })
+
+  it('200 组有序交错中，止损只在指定的那一路越线时触发', async () => {
+    let seed = 3260
+    const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    for (let round = 0; round < 200; round++) {
+      const last = await setup()
+      const mark = await setup()
+      for (const env of [last, mark]) {
+        long(env, { bBTC: '19' })
+        expect(env.stop('bBTC', '980', env === last ? 'last' : 'mark').ok).toBe(true)
+        env.wait(20)
+      }
+      const tradeHit = draw(6)
+      const markHit = draw(6)
+      let trades = 0
+      let marks = 0
+      while (trades < 5 || marks < 5) {
+        const isTrade = marks === 5 || (trades < 5 && draw(2) === 0)
+        if (isTrade) trades++
+        else marks++
+        for (const env of [last, mark]) {
+          if (isTrade) env.trade('bBTC', trades === tradeHit ? 970 : 1000, 20 - trades * 2, 0)
+          else env.mark('bBTC', marks === markHit ? 970 : 1000, 19 - marks * 2)
+        }
+        const triggered = (env: Env) => env.orders().find((order) => order.type === 'stop')?.triggered === true
+        expect(triggered(last), `第 ${round} 组，成交 ${trades}`).toBe(tradeHit > 0 && trades >= tradeHit)
+        expect(triggered(mark), `第 ${round} 组，标记 ${marks}`).toBe(markHit > 0 && marks >= markHit)
+      }
+      for (const env of [last, mark]) {
+        env.trade('bBTC', 990, 0, 19)
+        expect(env.held('bBTC')).toBe((env === last ? tradeHit : markHit) ? '0' : '19')
+        env.gateway.dispose()
+      }
+    }
+  }, 30_000)
 })
 
 type Case = {
@@ -873,7 +952,7 @@ const reviews: Case[] = [
     forced: 0,
   })),
   {
-    name: '5-3 按标记价触发的止损 985，两路重连后只来了缓存的标记价：成交 980 照常止损',
+    name: '5-3 按标记价触发的止损 985，两路重连后只来了缓存的标记价：成交越线也不触发',
     hold: { bBTC: '19' },
     run: (env) => {
       expect(env.stop('bBTC', '985', 'mark')).toMatchObject({ ok: true })
@@ -883,10 +962,10 @@ const reviews: Case[] = [
       env.cached('bBTC')
       env.wait(151)
       env.trade('bBTC', 980)
-      expect(env.held('bBTC')).toBe('0')
+      expect(env.held('bBTC')).toBe('19')
       env.trade('bBTC', 940)
     },
-    held: { bBTC: '0' },
+    held: { bBTC: '19' },
     forced: 0,
   },
   {
@@ -1897,7 +1976,7 @@ describe('随机', () => {
       const quote = (name: Name, next: number, ago: number) => {
         const at = env.now() - ago
         both((one) => send(one, name, next, ago))
-        if (at <= (newest[name] ?? 0)) return
+        if (at < (newest[name] ?? 0)) return
         newest[name] = at
         if (env.now() - cleared[name[0]!]! >= SETTLE_MS) known[name] = { price: next, heard: env.now() }
       }

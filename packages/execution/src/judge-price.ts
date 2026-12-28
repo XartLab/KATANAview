@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MarkSource } from './margin.ts'
 
-// 模拟盘展示和撮合共用交易所时间。只有强平判断要等重连稳定（#3260、决策记录 0026）：
+// 模拟盘展示和撮合按各路交易所时间过滤。强平和独立标记价触发要等重连稳定（#3260、决策记录 0026）：
 // - 只看来源指定的那一种价（标记价，或没有标记价的来源看成交价），没指定的来源不判；
 // - 服务启动、换来源、任何一路行情断线重连，这家交易所所有品种的判断价一起清空，等满 SETTLE_MS；这段时间里到的不判；
 // - 等满以后新到的、服务器时间不倒退的第一个价起才判；那一路还断着、超过 MAX_AGE_MS 没更新的不判。
@@ -15,18 +15,26 @@ export const MAX_AGE_MS = 60_000
 /** gap：重连以后的第一个价，越线写明是断线期间越过的。 */
 export type JudgedPrice = { price: number; source: MarkSource; gap: boolean }
 
-/** 标记价和成交按到达顺序共用一个交易所时间，重连时保留。 */
+/** 同一品种的成交可能等盘口配对，两路各自判旧，重连时保留。 */
 export class MarketTime {
-  newest = -Infinity
-  /** 这一毫秒是否已经收到过标记价。 */
-  seenMark = false
+  #tradeAt = -Infinity
+  #markAt = -Infinity
+  #markReceivedAt: number | undefined
+  #markPrice: number | undefined
 
-  advance(at: number): boolean {
-    if (at < this.newest) return false
-    if (at > this.newest) {
-      this.newest = at
-      this.seenMark = false
-    }
+  trade(at: number): boolean {
+    if (at < this.#tradeAt) return false
+    this.#tradeAt = at
+    return true
+  }
+
+  mark(at: number, receivedAt: number | undefined, price: number): boolean {
+    if (at < this.#markAt) return false
+    // 币安更新其他报价字段时也会重推整份快照，不能把等待期内的原标记当成新的一条。
+    if (at === this.#markAt && receivedAt === this.#markReceivedAt && price === this.#markPrice) return false
+    this.#markAt = at
+    this.#markReceivedAt = receivedAt
+    this.#markPrice = price
     return true
   }
 }
@@ -52,12 +60,7 @@ export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
   }
   const accept = (instrument: string, kind: MarkSource, price: number): boolean => {
     const row = rows.get(instrument)
-    if (row?.kind !== kind) return false
-    if (kind === 'mark') {
-      if (row.time.seenMark) return false
-      row.time.seenMark = true
-    }
-    if (now() - row.since < settleMs) return false
+    if (row?.kind !== kind || row.up[kind] === false || now() - row.since < settleMs) return false
     row.held = { price, source: kind, gap: row.reconnected && !row.held, heardAt: now() }
     return true
   }
@@ -70,8 +73,9 @@ export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
       rows.set(instrument, { exchange, kind, up: {}, since: now(), reconnected: false, time, held: null })
       return time
     },
-    ordered(instrument: string) {
-      return rows.has(instrument)
+    /** 有配置的品种已在服务入口分路过滤，等待期内也保留来源。 */
+    source(instrument: string) {
+      return rows.get(instrument)?.kind
     },
     /** 这个品种的一路行情（标记价那一路、成交那一路）通了或断了。 */
     link(instrument: string, stream: MarkSource, up: boolean) {

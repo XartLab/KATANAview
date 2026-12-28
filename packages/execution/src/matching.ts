@@ -36,7 +36,7 @@ export type Print = {
   /** 这笔成交前的买一、卖一价；数据源没给就是 null。 */
   bid: Dec | null
   ask: Dec | null
-  /** 这笔成交时的标记价；数据源没给就是 null（看标记价触发的单按最新价）。 */
+  /** 逐笔附带的标记价。独立标记价触发的委托在进入逐笔撮合前已经判过。 */
   mark?: Dec | null
   /** 断线后作废的标记价（RawPrint.oldMark）；撮合不看。 */
   oldMark?: Dec | null
@@ -58,7 +58,7 @@ export type EngineOrder = {
    * 没定过的（提交时还没有价、止损限价刚触发）按第一笔参与的行情定；按 K 线估算的回测（strategy-sim）不定，照 B3。
    */
   role?: 'taker' | 'maker'
-  /** 触发价看哪种价：mark 看逐笔上的标记价（没有按最新价）；不给是最新价。止损看它判触发，止盈限价看它判「到价才挂出」。 */
+  /** 独立标记价到来时判触发。没有独立行情流的场所沿用逐笔附带的标记价或最新价。 */
   triggerOn?: 'mark'
   /** 严格晚于它的逐笔才参与。 */
   activeFrom: number
@@ -86,6 +86,12 @@ export type MatchRules = {
 }
 
 export const remaining = (order: EngineOrder): Dec => order.qty.minus(order.filled)
+
+/** 止损和止损限价看止损价，按标记价触发的止盈看限价。 */
+export function triggerReached(order: EngineOrder, price: Dec): boolean {
+  if (order.type === 'limit') return order.side === 'buy' ? price.lte(order.limit!) : price.gte(order.limit!)
+  return order.side === 'buy' ? price.gte(order.stop!) : price.lte(order.stop!)
+}
 
 /** 限价越没越过对手价：有买一卖一看它们，刚好等于就吃得到；没有盘口看最新价，刚好等于不知道对手在不在，当挂着。 */
 export function roleOf(
@@ -159,15 +165,14 @@ export function matchPrint(
     const seen = order.triggerOn === 'mark' && print.mark ? print.mark : print.price
     if (order.type === 'stop' || order.type === 'stop_limit') {
       if (!order.triggered) {
-        const hit = buy ? seen.gte(order.stop!) : seen.lte(order.stop!)
-        if (!hit) continue
+        if (!triggerReached(order, seen)) continue
         order.triggered = true
       }
       if (order.type === 'stop') market = true
       else limit = order.limit
     } else if (order.type === 'limit' && order.triggerOn === 'mark' && print.mark && !order.triggered) {
       // 止盈限价按标记价触发：标记价到了限价才开始参与撮合，之后同普通限价
-      if (!(buy ? seen.lte(limit!) : seen.gte(limit!))) continue
+      if (!triggerReached(order, seen)) continue
       order.triggered = true
     }
 

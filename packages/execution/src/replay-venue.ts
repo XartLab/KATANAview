@@ -21,6 +21,7 @@ import {
   MarketVolume,
   remaining,
   roleOf,
+  triggerReached,
   type BarPrint,
   type EngineFill,
   type EngineOrder,
@@ -217,7 +218,7 @@ export function createReplayVenue({
     string,
     {
       stop: () => void
-      /** 标记价只改变风险判断。行情栏仍展示最近的成交或参考价。 */
+      /** 独立标记价不改变最新成交价。 */
       readonly last: Dec | null
       reference: Dec | null | undefined
       shownAt: number
@@ -821,14 +822,27 @@ export function createReplayVenue({
       liquidation!.run(accountId, { time, gap }, emit, before)
     }
   }
-  /** 来了一条新的标记价：不等下一笔成交，当场判。 */
+  /** 标记价只触发委托，不给它成交量。强平仍按独立标记价当场处理。 */
   const stopMarks = paper?.judge?.onMark((instrument, price, time) => {
     const now = port.current()
     const tape = now && tapeOf(now.session, instrument, '')
     if (!now || !tape || !liquidation?.applies(instrument)) return
     tape.reference = tape.last
-    tape.current = { time, price: num(price), volume: new MarketVolume(null) }
-    batch(() => forceOut(tape, instrument, '', now.time, () => {}))
+    const mark = num(price)
+    tape.current = { time, price: mark, volume: new MarketVolume(null) }
+    batch(() => {
+      const orders: VenueOrderChange[] = []
+      for (const slot of slots.values()) {
+        const { order } = slot
+        if (slot.session !== now.session || slot.instrument !== instrument || !isLive(slot)) continue
+        if (order.triggerOn !== 'mark' || order.triggered || time <= order.activeFrom) continue
+        if (!triggerReached(order, mark) || perpRoom(order).lte(0)) continue
+        order.triggered = true
+        orders.push(changeOf(slot))
+      }
+      if (orders.length) emit({ fills: [], orders })
+      forceOut(tape, instrument, '', now.time, () => {})
+    })
   })
 
   function onPrints(session: number, instrument: string, owner: string, raws: RawPrint[], through?: number) {
@@ -840,6 +854,8 @@ export function createReplayVenue({
     const balances = new Map<string, Dec>()
     const spent: BatchSpent = new Map()
     const watched = liquidation?.applies(instrument) === true
+    const judge = paper?.judge
+    const source = judge?.source(instrument)
     /** 永续在推进下一笔价格前回报，其他品种仍按批回报。 */
     const flush = (time?: number) => {
       advance(owner, instrument, time)
@@ -867,7 +883,11 @@ export function createReplayVenue({
           if (slot.auction && raw.only === undefined) auctionStep(slot, print, fills, touched, spent, every, balances)
         const all = yielding(
           every.filter(
-            (slot) => !slot.auction && (raw.only === undefined || slot.order.id === raw.only) && (pick?.(slot) ?? true),
+            (slot) =>
+              !slot.auction &&
+              (source !== 'mark' || slot.order.triggerOn !== 'mark' || slot.order.triggered) &&
+              (raw.only === undefined || slot.order.id === raw.only) &&
+              (pick?.(slot) ?? true),
           ),
         )
         // 模拟盘：封在涨停的买单、封在跌停的卖单只排队，不成交（真实盘面要等封单打开，行情里看不到队列）
@@ -916,9 +936,8 @@ export function createReplayVenue({
     }
     let lastTrade: number | undefined
     // 已按品种过滤的模拟逐笔不再和批尾比时间，仍在逐笔撮合时才更新判断价。
-    const ordered = paper?.judge?.ordered(instrument)
     for (const raw of raws) {
-      if (!ordered && !raw.reference && tape.current && raw.time < tape.current.time) continue
+      if (!source && !raw.reference && tape.current && raw.time < tape.current.time) continue
       const print = toPrint(raw)
       tape.reference = raw.reference ? print.price : undefined
       tape.shownAt = print.time
@@ -927,17 +946,19 @@ export function createReplayVenue({
       if (raw.reference) continue
       tape.current = print
       lastTrade = print.time
-      paper?.judge?.traded(instrument, raw.price)
+      if (source === 'last') judge?.traded(instrument, raw.price)
       lastSeen.set(session, print.time)
       if (!watched || raw.only !== undefined) {
         matchOne(raw, print)
         continue
       }
       advance(owner, instrument, print.time)
-      forceOut(tape, instrument, owner, print.time, (accountId) => {
-        matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
-        flush(print.time)
-      })
+      if (source !== 'mark') {
+        forceOut(tape, instrument, owner, print.time, (accountId) => {
+          matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
+          flush(print.time)
+        })
+      }
       matchOne(raw, print)
       // 回放确认到的时刻随本批一起提交，成交时间仍取各笔的交易所时间。
       flush(through ?? print.time)
@@ -1334,7 +1355,7 @@ export function createReplayVenue({
     },
     limitRole,
     reduceOnly: true,
-    // 标记价：逐笔上有就看它，没有按最新价（RawPrint.mark）；没有指数价
+    // 独立标记价只在 onMark 判触发；没有独立标记流时沿用逐笔规则。
     triggerPxTypes: ['last', 'mark'] as const,
     bindRef: () => {
       const current = port.current()
