@@ -565,6 +565,22 @@ describe('邮件渠道（#3089）', () => {
     expect(JSON.stringify(rest)).not.toMatch(/(bot|me|you)@example/)
   })
 
+  it.each(['，', '；', '、', ',', ' ', '。', '/'])('渠道名里写了两个地址，用「%s」隔开：两个都打码', async (gap) => {
+    const { service, smtp, add, trade, advance } = await withMail('none')
+    const { name } = await add({ name: `bot@example.test${gap}bob@example.test` })
+    expect(name).toBe(`b***@example.test${gap}b***@example.test`)
+    smtp.rejectPrefix = 'me'
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await flush(service)
+    const view = service.view()
+    const rest = JSON.stringify({ ...view, alerts: { ...view.alerts, destinations: [] } })
+    expect(rest).toContain('部分收件人被拒')
+    expect(rest).not.toMatch(/(bot|bob|me|you)@example/)
+  })
+
   it('价格告警推到邮件：上涨方向的行用涨色，跟页面同步来的涨跌约定换', async () => {
     const { service, smtp, add, trade, advance } = await withMail('starttls')
     await add()
