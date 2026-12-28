@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openPanel } from './support'
 
 // 写稿前填「特别关注的方向」、稿件历史按交易日回看（#3014，TSP R03）。Agent 是开发里的「模拟 Agent」（alice-sim），
@@ -31,12 +31,17 @@ async function open(page: Page, time: number) {
   })
 }
 
-/** 格子里点「让 Agent 写」交给宿主的那段请求（测试台只记下，应用里放进对话输入框）。 */
-const lastAsked = (page: Page) =>
-  page.evaluate(() => {
-    const asked = (window as unknown as { panelHarness: { askedAgent: (string | null)[] } }).panelHarness.askedAgent
-    return asked.at(-1) ?? null
-  })
+/** 点一下写稿的按钮，等它交给宿主的那段请求（先取新闻条数与竞价对照再发，不是点完就有）。应用里放进对话输入框，测试台只记下。 */
+async function askBy(page: Page, button: Locator): Promise<string> {
+  const asked = () =>
+    page.evaluate(
+      () => (window as unknown as { panelHarness: { askedAgent: (string | null)[] } }).panelHarness.askedAgent,
+    )
+  const before = (await asked()).length
+  await button.click()
+  await expect.poll(async () => (await asked()).length).toBe(before + 1)
+  return (await asked()).at(-1) ?? ''
+}
 
 /** 把请求发给模拟 Agent，等它交稿，点复盘那份的「放进看板」。 */
 async function sendAndPlace(page: Page, request: string) {
@@ -66,13 +71,12 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   await expect(focus).toHaveAttribute('placeholder', /半导体能否持续/)
   await focus.fill('  半导体能否持续 ')
   await expect(recap.getByRole('button', { name: '清除关注方向' })).toBeVisible()
-  await recap.getByRole('button', { name: '让 Agent 写' }).click()
-  const first = await lastAsked(page)
+  const first = await askBy(page, recap.getByRole('button', { name: '让 Agent 写' }))
   // 请求里机器行后面一行写方向（去了首尾空白）。
   expect(first).toContain(
     'katana-brief module=recap tradeDate=2026-11-11 nextDay=2026-11-12\n特别关注：半导体能否持续\n',
   )
-  await sendAndPlace(page, first!)
+  await sendAndPlace(page, first)
 
   // 稿头：「关注」+ 标签，标签是看得见的一行。
   await expect(recap.getByText(/^草稿 · .* · 未生效$/)).toBeVisible()
@@ -89,10 +93,9 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   await recap.getByRole('button', { name: '重写' }).click()
   await expect(focus).toHaveValue('半导体能否持续')
   await focus.fill('半导体与算力能否共振')
-  await recap.getByRole('button', { name: '重写' }).click()
-  const rewrite = await lastAsked(page)
+  const rewrite = await askBy(page, recap.getByRole('button', { name: '重写' }))
   expect(rewrite).toContain('特别关注：半导体与算力能否共振')
-  await sendAndPlace(page, rewrite!)
+  await sendAndPlace(page, rewrite)
   await expect(recap.getByText(/^草稿 · .* · 未生效$/)).toBeVisible()
   await expect(tag).toHaveText('半导体与算力能否共振')
   await recap.getByRole('button', { name: '接受', exact: true }).click()
@@ -108,10 +111,9 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   await recap.getByRole('button', { name: '清除关注方向' }).click()
   await expect(focus).toHaveValue('')
   await focus.fill('量能是否放大')
-  await recap.getByRole('button', { name: '让 Agent 写' }).click()
-  const second = await lastAsked(page)
+  const second = await askBy(page, recap.getByRole('button', { name: '让 Agent 写' }))
   expect(second).toContain('特别关注：量能是否放大')
-  await sendAndPlace(page, second!)
+  await sendAndPlace(page, second)
   await expect(tag).toHaveText('量能是否放大')
   // 有稿以后复盘格的框收起；「最近」三格共用，早报格的空态里看得到，新的在前。
   await expect(focus).toHaveCount(0)
@@ -184,12 +186,12 @@ test('换交易日框里是那天的方向（库读完后填回）；关了历�
   const recap = page.locator('.kc-board-tile[aria-label="复盘总结"]')
   const focus = recap.getByRole('textbox', { name: '特别关注' })
 
-  // 选 11-11，带方向写一份，留成草稿。
+  // 面板装好以后再换日（装好前换的会被测试台丢掉）；选 11-11，带方向写一份，留成草稿。
+  await expect(recap.getByText('2026-11-12 还没有稿')).toBeVisible()
   await pickDate(page, '2026-11-11')
   await expect(recap.getByText('2026-11-11 还没有稿')).toBeVisible()
   await focus.fill('高位股退潮')
-  await recap.getByRole('button', { name: '让 Agent 写' }).click()
-  await sendAndPlace(page, (await lastAsked(page))!)
+  await sendAndPlace(page, await askBy(page, recap.getByRole('button', { name: '让 Agent 写' })))
   await expect(recap.getByText(/^草稿 · .* · 未生效$/)).toBeVisible()
 
   // 原地换回默认的 11-12：那天没填过，框是空的，不带着 11-11 的方向。
@@ -197,11 +199,10 @@ test('换交易日框里是那天的方向（库读完后填回）；关了历�
   await expect(recap.getByText('2026-11-12 还没有稿')).toBeVisible()
   await expect(focus).toHaveValue('')
   await focus.fill('量能是否放大')
-  await recap.getByRole('button', { name: '让 Agent 写' }).click()
-  const asked = await lastAsked(page)
+  const asked = await askBy(page, recap.getByRole('button', { name: '让 Agent 写' }))
   expect(asked).toContain('特别关注：量能是否放大')
   expect(asked).not.toContain('高位股退潮')
-  await sendAndPlace(page, asked!)
+  await sendAndPlace(page, asked)
   await recap.getByRole('button', { name: '接受', exact: true }).click()
   await expect(recap.getByText(/^已接受 · .* · 第 1 版/)).toBeVisible()
 
