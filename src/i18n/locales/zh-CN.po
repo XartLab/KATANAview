@@ -11010,6 +11010,10 @@ msgstr "回放的成交数据还没取到现在这一刻，这次操作没有执
 msgid "ledger.account.replayBindByAdapter"
 msgstr "回放账户的绑定与进度只由适配器改"
 
+#: src/connections/service/engine.ts
+msgid "回测没有给出结果"
+msgstr "回测没有给出结果"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
@@ -17538,6 +17542,10 @@ msgstr "本机服务没有答回来"
 #: src/shell/settings/McpTokens.tsx
 msgid "本机服务没有答复。"
 msgstr "本机服务没有答复。"
+
+#: src/connections/service/engine.ts
+msgid "本机服务没有给出回测记录"
+msgstr "本机服务没有给出回测记录"
 
 #. js-lingui-explicit-id
 #: packages/service/src/monitor/service.ts

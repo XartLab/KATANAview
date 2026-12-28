@@ -134,6 +134,8 @@ const fixed = (state: EngineState): EngineStore => ({
   resolve: async () => ({ ok: true }),
   setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+  backtest: () => () => {},
+  backtestRead: () => () => {},
   create: async () => ({ ok: false as const, message: 'no create' }),
 })
 
