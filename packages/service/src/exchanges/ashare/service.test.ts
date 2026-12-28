@@ -360,6 +360,7 @@ describe('数据集', () => {
       'cn.auction',
       'cn.auctionQueue',
       'cn.nearLimit',
+      'cn.auctionRecap',
       'cn.periodRank',
       'cn.rps',
       'cn.newHigh',
