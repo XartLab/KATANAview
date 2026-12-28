@@ -490,22 +490,56 @@ export function receiveGlobalDrawings(
   return writeTo(state, new Set(chartsIn(state, scope).map((widget) => widget.id)), symbol, drawings)
 }
 
+/** 参与校准的一张图：present 是上一刻就在同步范围里的，否则是这次才回来的；list 是它这个品种眼下的画图。 */
+export interface SyncedList {
+  id: string
+  present: boolean
+  list?: readonly Drawing[]
+}
+
 /**
- * 画图同步范围里，这次才回到范围里的图（撤销关闭、撤销删除工作区、导入、挪工作区）带的可能是旧快照。画图是整份回写的
- * （writeDrawings），照着旧快照接着画会盖掉别的图后来新增的线、让删掉的复活（#2365 复审）。按它自己有条目的品种逐个校准，
- * 拿不准时一律保留它的线（不丢用户数据）：
- * - snapshot（它回来时照着的那份布局，撤销重做才有）里有张在场图与它这个品种一模一样：两张当时是同一份，以那张眼下的为准，
- *   没有条目就是删光了。
- * - 否则在场图有条目的按画线 id 取并集，并集也写给那些在场图；没有条目就留它自己的。存不下时各留各的。
+ * 一个同步范围、一个品种，合出全部图共用的那一份。snapshot 是回来的图照着的那份布局里各图的画图（撤销重做才有）。
+ * 1. 同一个 id 以在场图的版本为准。
+ * 2. 只在回来的图里有的 id：能证明是在场图删掉的（快照里某张在场图与那张回来的图一模一样）才不带回，否则保留。
+ */
+export function mergeSyncedDrawings(
+  charts: readonly SyncedList[],
+  snapshot: (id: string) => readonly Drawing[] | undefined,
+): Drawing[] {
+  const merged = new Map<string, Drawing>()
+  const add = (items: readonly SyncedList[], skip: ReadonlySet<string>) => {
+    for (const chart of items)
+      for (const drawing of chart.list ?? [])
+        if (!merged.has(drawing.id) && !skip.has(drawing.id)) merged.set(drawing.id, drawing)
+  }
+  const present = charts.filter((chart) => chart.present)
+  const restored = charts.filter((chart) => !chart.present)
+  add(present, new Set())
+  const twins = new Set(present.map((chart) => JSON.stringify(snapshot(chart.id))))
+  const removed = new Set(
+    restored.flatMap((chart) => {
+      const then = snapshot(chart.id)
+      return then && twins.has(JSON.stringify(then))
+        ? then.filter((drawing) => !merged.has(drawing.id)).map((drawing) => drawing.id)
+        : []
+    }),
+  )
+  add(restored, removed)
+  return [...merged.values()]
+}
+
+/**
+ * 有图这次才回到画图同步范围里（撤销关闭、撤销删除工作区、导入、挪工作区）时，整个范围重新对齐：它带的可能是旧快照，
+ * 而画图是整份回写的（writeDrawings），各图不一致的话接着画就会盖掉别的图的线（#2365 复审）。每个品种合出一份
+ * （mergeSyncedDrawings），写给范围里全部的图。哪张图存不下返回 null，这次改动整个不做。
  */
 export function alignSyncedDrawings(
   previous: WorkspaceState,
   next: WorkspaceState,
   snapshot?: WorkspaceLayout,
-): WorkspaceState {
-  const moved = new Map<string, PanelInstance>()
+): WorkspaceState | null {
   const then = new Map((snapshot?.panes ?? []).flatMap((pane) => pane.widgets.map((widget) => [widget.id, widget])))
-  const latest = (widget: PanelInstance) => moved.get(widget.id) ?? widget
+  const moved = new Map<string, PanelInstance>()
   for (const workspace of next.workspaces) {
     const scope = drawingScope(next, workspace)
     if (scope.size === 0) continue
@@ -516,43 +550,31 @@ export function alignSyncedDrawings(
         new Set(previous.workspaces.filter((w) => w.drawingSync && scope.has(w.id)).map((w) => w.id)),
       ).map((widget) => widget.id),
     )
-    const present = chartsIn(next, scope).filter((widget) => before.has(widget.id))
-    if (present.length === 0) continue
-    for (const chart of chartsIn(next, new Set([workspace.id]))) {
-      if (before.has(chart.id)) continue
-      for (const [symbol, own] of Object.entries(chart.drawings ?? {})) {
-        const saved = JSON.stringify(then.get(chart.id)?.drawings?.[symbol])
-        const twin = present.find(
-          (widget) => saved !== undefined && JSON.stringify(then.get(widget.id)?.drawings?.[symbol]) === saved,
-        )
-        const holders = present.filter((widget) => latest(widget).drawings?.[symbol])
-        if (!twin && holders.length === 0) continue
-        const merged = new Map(
-          (twin ? [latest(twin).drawings?.[symbol] ?? []] : [...holders.map((w) => latest(w).drawings![symbol]), own])
-            .flat()
-            .map((drawing) => [drawing.id, drawing]),
-        )
-        const list = [...merged.values()]
-        const targets = [chart, ...(twin ? [] : holders)].map((widget) => ({
-          id: widget.id,
-          written: withSymbolDrawings(latest(widget), symbol, list),
-        }))
-        if (targets.some((target) => !target.written)) continue
-        for (const target of targets) moved.set(target.id, target.written!)
-      }
+    const charts = chartsIn(next, scope)
+    if (charts.every((chart) => before.has(chart.id))) continue
+    const symbols = new Set(charts.flatMap((chart) => Object.keys(chart.drawings ?? {})))
+    const shared = [...symbols].map((symbol) => {
+      const lists = charts.map((chart) => ({
+        id: chart.id,
+        present: before.has(chart.id),
+        list: chart.drawings?.[symbol],
+      }))
+      return [symbol, mergeSyncedDrawings(lists, (id) => then.get(id)?.drawings?.[symbol])] as const
+    })
+    for (const chart of charts) {
+      const entries = new Map(Object.entries(chart.drawings ?? {}))
+      for (const [symbol, list] of shared)
+        if (list.length) entries.set(symbol, list)
+        else entries.delete(symbol)
+      const drawings = Object.fromEntries(entries)
+      if (JSON.stringify(drawings) === JSON.stringify(chart.drawings ?? {})) continue
+      if (JSON.stringify(drawings).length > MAX_DRAWINGS_BYTES) return null
+      const { drawings: _old, ...base } = chart
+      moved.set(chart.id, entries.size ? { ...base, drawings } : base)
     }
   }
   if (moved.size === 0) return next
-  const workspaces = next.workspaces.map((workspace) => ({
-    ...workspace,
-    layout: {
-      ...workspace.layout,
-      panes: workspace.layout.panes.map((pane) =>
-        pane.widgets.some((widget) => moved.has(widget.id)) ? { ...pane, widgets: pane.widgets.map(latest) } : pane,
-      ),
-    },
-  }))
-  return { ...next, workspaces }
+  return mapWidgets(next, null, (widget) => moved.get(widget.id) ?? widget)
 }
 
 /**

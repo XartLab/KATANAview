@@ -696,7 +696,10 @@ export function createConsoleController(
     }
   }
 
-  /** restoredFrom：撤销重做照着的那份布局，画图校准要拿它认「当时同一份」（alignSyncedDrawings）。 */
+  /**
+   * restoredFrom：撤销重做照着的那份布局，画图校准要拿它认「当时同一份」（alignSyncedDrawings）。
+   * 返回 false：没做（画图合起来存不下），或脚本改动没写进存档。
+   */
   const commit = (change: WorkspaceState, scriptChange?: ScriptChange, restoredFrom?: WorkspaceLayout) => {
     const previous = store.state
     if (change === previous.workspace) return
@@ -706,16 +709,15 @@ export function createConsoleController(
     const panesChanged = changed.workspaces.some(
       (workspace, index) => workspace.layout.panes !== previous.workspace.workspaces[index]?.layout.panes,
     )
-    const next = panesChanged
-      ? stampPlacement(
+    const aligned = panesChanged
+      ? alignSyncedDrawings(
           previous.workspace,
-          alignSyncedDrawings(
-            previous.workspace,
-            alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount)),
-            restoredFrom,
-          ),
+          alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount)),
+          restoredFrom,
         )
       : changed
+    if (!aligned) return false
+    const next = panesChanged ? stampPlacement(previous.workspace, aligned) : aligned
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
@@ -744,8 +746,7 @@ export function createConsoleController(
     const current = store.state.workspace
     const next = change(current)
     if (next === current) return false
-    commit(next, undefined, restoredFrom)
-    return true
+    return commit(next, undefined, restoredFrom) !== false
   }
   /**
    * 格子的拆分、合并、上下左右换位（movePane / mergePane / splitPane）写布局只走这一处（#2295），都记进布局历史、能撤销（#2283）。
@@ -1140,8 +1141,7 @@ export function createConsoleController(
 
   const created = (next: WorkspaceState, id: string): string | null => {
     if (next === store.state.workspace) return null
-    commit(next)
-    return id
+    return commit(next) === false ? null : id
   }
 
   const workspaceName = (id: string) => {
@@ -1270,7 +1270,9 @@ export function createConsoleController(
     const history = layoutHistories.get(workspaceId) ?? EMPTY_LAYOUT_HISTORY
     const stepped = stepLayout(history, direction, layout)
     if (!stepped) return fail(direction === 'undo' ? t`没有可撤销的布局改动` : t`没有可重做的布局改动`)
-    update((current) => withLayout(current, workspaceId, stepped.layout), history[direction].at(-1))
+    // 存不下时整个不做，历史原样留着，删掉一些画图后能再试。
+    if (!update((current) => withLayout(current, workspaceId, stepped.layout), history[direction].at(-1)))
+      return fail(t`合起来的绘图太多，存不下了`)
     setLayoutHistory(workspaceId, stepped.history)
     return ok()
   }
@@ -2053,11 +2055,13 @@ export function createConsoleController(
       log.info('workspace', `删除工作区：${name}`)
       return next.activeWorkspaceId
     },
-    /** 撤销删除工作区（#724）：原样放回第 index 位；放不回（同 id 已在、满了）返回 false。 */
-    restoreWorkspace: (workspace: ConsoleWorkspace, index: number): boolean => {
-      const restored = update((current) => restoreWorkspace(current, workspace, index))
-      if (restored) log.info('workspace', `恢复工作区：${displayName(workspace)}`)
-      return restored
+    /** 撤销删除工作区（#724）：原样放回第 index 位。放不回（同 id 已在、满了、画图合起来存不下）时说原因。 */
+    restoreWorkspace: (workspace: ConsoleWorkspace, index: number): ActionResult => {
+      const next = restoreWorkspace(store.state.workspace, workspace, index)
+      if (next === store.state.workspace) return fail(t`放不回去：工作区满了，或已经有同一个`)
+      if (commit(next) === false) return fail(t`合起来的绘图太多，存不下了`)
+      log.info('workspace', `恢复工作区：${displayName(workspace)}`)
+      return ok()
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
     toggleWorkspaceFavorite: (id: string) => update((current) => toggleWorkspaceFavorite(current, id)),

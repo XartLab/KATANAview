@@ -17072,7 +17072,7 @@ msgstr "Cannot fit the trading journal: this pane's tabs are full"
 msgid "放不下图表：这个窗格的标签满了"
 msgstr "No room for a chart: this pane has no free tab"
 
-#: src/shell/workspace/MyStuff.tsx
+#: src/workspace/store.ts
 msgid "放不回去：工作区满了，或已经有同一个"
 msgstr "Cannot restore: workspaces are full, or it already exists"
 
