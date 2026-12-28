@@ -24,6 +24,7 @@ import {
   type ChainInput,
   type Leg,
 } from './index.ts'
+import { toNumber } from './exact.ts'
 import { rawGreeks } from './black76.ts'
 import { normCdf } from './normal.ts'
 
@@ -904,5 +905,64 @@ describe('#2457 三审：零值处看相邻可表示数，不跨过邻近行权�
   it('两档贴得很近的负转正穿越不漏报', () => {
     const c = chain([1 - d, 1 + d], [1])
     expect(gammaFlip(c, 1 - d, 1 + d)).toEqual({ ok: true, value: 1 })
+  })
+})
+
+describe('#2457 四审：下溢不定位、不报成 0，转 number 只舍入一次', () => {
+  const chain: ChainInput = {
+    years: 1,
+    rate: 0,
+    multiplier: 1,
+    strikes: [
+      { strike: 80, vol: 0.001, callOpenInterest: 0, putOpenInterest: 1 },
+      { strike: 120, vol: 0.001, callOpenInterest: 1, putOpenInterest: 0 },
+    ],
+  }
+  it.each([
+    [78, 118],
+    [80, 120],
+    [82, 122],
+  ])('一整段敞口下溢为零时拒报，不返回区间 [%s, %s] 的中点', (low, high) => {
+    expect(gammaFlip(chain, low, high)).toEqual({ ok: false, reason: 'no-sign-change' })
+  })
+
+  it('非零的打平点下溢为 0 是超范围', () => {
+    const leg = { ...call(1e-200, 1, 1e-200, 1), forwardRatio: 1e200, multiplier: 1e200 } as Leg
+    expect(expiryProfile([leg])).toEqual({ ok: false, reason: 'bad-input' })
+  })
+
+  const linear = (side: 1 | -1, entryPrice: number): Leg => ({
+    type: 'linear',
+    side,
+    quantity: 1,
+    multiplier: 1,
+    entryPrice,
+  })
+  // 2^53 + 1 是相邻两个 double 的正中间：过一点点进位，差一点点舍去，正好则取偶。
+  it.each([
+    [[1e-12, 1, 2 ** 53], 2 ** 53 + 2],
+    [[0.999999999999, 2 ** 53], 2 ** 53],
+    [[1, 2 ** 53], 2 ** 53],
+  ])('中点两侧：开仓价 %j', (entries, total) => {
+    const long = expiryProfile(entries.map((entry) => linear(1, entry)))
+    const short = expiryProfile(entries.map((entry) => linear(-1, entry)))
+    expect(long.ok && long.value.maxLoss).toBe(-total)
+    expect(short.ok && short.value.maxProfit).toBe(total)
+  })
+
+  it('随机分数转 number 与 Number(完整十进制串) 一致，含次正规数与超范围', () => {
+    let seed = 7n
+    const random = (below: bigint) => (seed = (seed * 6364136223846793005n + 1442695040888963407n) % 2n ** 64n) % below
+    for (let i = 0; i < 4000; i++) {
+      let num = 1n + random(2n ** 63n)
+      for (let words = random(4n); words > 0n; words--) num = num * 2n ** 63n + random(2n ** 63n)
+      // 分母只含 2 和 5，十进制串是精确的。
+      const [twos, fives] = [random(i % 2 ? 1100n : 80n), random(i % 4 === 3 ? 340n : 30n)]
+      const places = twos > fives ? twos : fives
+      const digits = num * 2n ** (places - twos) * 5n ** (places - fives)
+      const expected = Number(`${i % 3 ? '' : '-'}${digits}e-${places}`)
+      const got = toNumber({ num: i % 3 ? num : -num, den: 2n ** twos * 5n ** fives })
+      expect(got).toBe(expected === 0 ? Number.NaN : expected)
+    }
   })
 })

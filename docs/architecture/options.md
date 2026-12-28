@@ -16,8 +16,8 @@
 公开函数不返回 `Infinity`、`NaN`（`finite.test.ts` 用极端输入扫全部公开函数）。
 
 - 返回 `Result` 的函数（反解、到期盈亏形状、零 Gamma 位、偏度、已实现波动率）算不出来时给 `{ ok: false, reason }`。
-- 到期盈亏按输入数的十进制写法（`String(x)`）精确计算，只在交出结果时转回 number：是否打平就是精确等于零，不设容差。结果超出 number 的范围是 `bad-input`。
-- 零 Gamma 位二分撞上敞口正好为零的点时，从该点向两侧按相邻可表示数逐步外扩（不越出当前区间与相邻行权价），各取第一个非零符号：负到正就返回该点；两侧同号接着二分；正到负或看不出符号返回 `no-sign-change`。
+- 到期盈亏按输入数的十进制写法（`String(x)`）精确计算，只在交出结果时转回 number（按精确值舍入一次，五取偶）：是否打平就是精确等于零，不设容差。结果超出 number 的范围（含非零值下溢为 0）是 `bad-input`。
+- 零 Gamma 位二分撞上敞口正好为零的点时，看紧挨着的两个可表示数：负到正就返回该点；两侧同号接着二分；正到负或任一侧仍是零（一整段下溢，定位不了）返回 `no-sign-change`。
 - 返回数或一组读数的函数（`price`、`greeks`、`higherGreeks`、`toSettle`、`positionPnl`、`positionGreeks`、
   `deltaHedge`、`dealerGamma`）算不出来时给 `null`；`scenarioGrid` 逐格给 `null`。界面显示「—」。
 - 到期盈亏无界时 `maxProfit`、`maxLoss` 是 `'unbounded'`。

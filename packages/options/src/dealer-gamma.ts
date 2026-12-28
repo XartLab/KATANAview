@@ -70,23 +70,10 @@ function neighbour(value: number, steps: bigint): number {
   return bits.getFloat64(0)
 }
 
-/** 从敞口为零的现价 from 往 bound 一侧逐步外扩（1、2、4… 个可表示数，最远到 bound），第一个非零敞口的符号与所在现价；一路都是零给 0。 */
-function firstSign(chain: ChainInput, from: number, bound: number): { sign: number; spot: number } {
-  const direction = bound > from ? 1n : -1n
-  for (let step = 1n; from !== bound; step *= 2n) {
-    let spot = neighbour(from, direction * step)
-    if (direction > 0n ? spot >= bound : spot <= bound) spot = bound
-    const { total } = rawExposure(chain, spot)
-    if (total !== 0) return { sign: Math.sign(total), spot }
-    if (spot === bound) break
-  }
-  return { sign: 0, spot: from }
-}
-
 /**
  * 零 Gamma 位：合计敞口由负转正的现价，在 [low, high] 里用二分法找。
  * 要求 low 处为负、high 处为正；同号、由正转负、端点为零（全区间无敞口）一律返回 no-sign-change，不猜。
- * 二分撞上敞口正好为零的点时再看它两侧：不是由负转正（多次穿越里的正转负、一段全零）同样返回 no-sign-change。
+ * 二分撞上敞口正好为零的点时再看紧挨着的两侧：正转负或任一侧仍是零（一整段下溢）同样返回 no-sign-change。
  * 区间无效或链里有算不出 Gamma 的行返回 bad-input。
  */
 export function gammaFlip(chain: ChainInput, low: number, high: number): Result<number> {
@@ -101,17 +88,13 @@ export function gammaFlip(chain: ChainInput, low: number, high: number): Result<
     const fm = rawExposure(chain, middle).total
     if (!Number.isFinite(fm)) return { ok: false, reason: 'bad-input' }
     if (fm === 0) {
-      // 两侧各自最远看到当前二分区间的端点，再收到紧邻的行权价上。
-      let [low, high] = [a, b]
-      for (const { strike } of chain.strikes) {
-        if (strike < middle) low = Math.max(low, strike)
-        if (strike > middle) high = Math.min(high, strike)
-      }
-      const [left, right] = [firstSign(chain, middle, low), firstSign(chain, middle, high)]
-      if (left.sign < 0 && right.sign > 0) return { ok: true, value: middle }
-      // 同号：撞上的零是舍入抵消或只碰一下，穿越在异号端点那一侧，接着二分；其余是正转负或两侧看不出符号。
-      if (left.sign > 0 && right.sign > 0) b = left.spot
-      else if (left.sign < 0 && right.sign < 0) a = right.spot
+      // 只看紧挨着的两个可表示数：任一侧仍是零就是一整段下溢，定位不了穿越。
+      const [below, above] = [neighbour(middle, -1n), neighbour(middle, 1n)]
+      const [left, right] = [rawExposure(chain, below).total, rawExposure(chain, above).total]
+      if (left < 0 && right > 0) return { ok: true, value: middle }
+      // 同号：撞上的零是舍入抵消或只碰一下，穿越在异号端点那一侧，接着二分；其余是正转负或看不出符号。
+      if (left > 0 && right > 0) b = below
+      else if (left < 0 && right < 0) a = above
       else return { ok: false, reason: 'no-sign-change' }
       continue
     }

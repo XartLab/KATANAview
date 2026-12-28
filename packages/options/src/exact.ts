@@ -28,11 +28,27 @@ export const mul = (a: Exact, b: Exact): Exact => reduced(a.num * b.num, a.den *
 export const div = (a: Exact, b: Exact): Exact => reduced(a.num * b.den, a.den * b.num)
 export const sign = (a: Exact): -1 | 0 | 1 => (a.num > 0n ? 1 : a.num < 0n ? -1 : 0)
 
-/** 转回 number 时保留的有效位数：double 只有 17 位，多留几位让最后一步舍入落对。 */
-const DIGITS = 25
+const bits = (n: bigint) => n.toString(2).length
 
-/** 超出 double 的范围给 ±Infinity。 */
+/**
+ * 按精确余数舍入一次（四舍六入五取偶）。超出 double 的范围给 ±Infinity；
+ * 分数不为零却下溢成 0 给 NaN，同样算超范围，不当成零。
+ */
 export function toNumber({ num, den }: Exact): number {
-  const shift = Math.max(0, DIGITS - (String(num < 0n ? -num : num).length - String(den).length))
-  return Number(`${(num * 10n ** BigInt(shift)) / den}e-${shift}`)
+  if (num === 0n) return 0
+  const size = num < 0n ? -num : num
+  // |值| ÷ 2^power 的整数商与余数。
+  const split = (power: number) => {
+    const top = power < 0 ? size << BigInt(-power) : size
+    const bottom = power > 0 ? den << BigInt(power) : den
+    return { quotient: top / bottom, rest: top % bottom, bottom }
+  }
+  // 让整数商正好是 double 尾数的 53 位；次正规数的最低位固定在 2^-1074，位数更少。
+  let power = bits(size) - bits(den) - 53
+  if (split(power).quotient >= 1n << 53n) power += 1
+  power = Math.max(power, -1074)
+  let { quotient, rest, bottom } = split(power)
+  if (2n * rest > bottom || (2n * rest === bottom && quotient % 2n === 1n)) quotient += 1n
+  if (quotient === 0n) return Number.NaN
+  return (num < 0n ? -1 : 1) * Number(quotient) * 2 ** power
 }
