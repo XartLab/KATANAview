@@ -27,7 +27,7 @@ import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
 import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
-import { playSound } from '../kit/alerts/alert-sound'
+import { playTick } from '../kit/alerts/sound-events'
 import { DomFooter } from './DomFooter'
 import { DomQuickTrade } from './DomQuickTrade'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
@@ -127,7 +127,7 @@ function DomLadder({
   const axisLink = useLadderRange(ctx)
   const onStatus = (next: DomStatus) => {
     if (next.centerPrice !== undefined) axisLink.center(next.centerPrice)
-    if (next.alarm && next.alarm !== lastAlarm.current && settings.bigLot && settings.bigLotSound) playSound('tick-mid')
+    if (next.alarm && next.alarm !== lastAlarm.current && settings.bigLot && settings.bigLotSound) playTick('mid')
     lastAlarm.current = next.alarm ?? 0
     setStatus(next)
     if (next.act && next.act.seq !== lastAct.current) {

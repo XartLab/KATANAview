@@ -177,24 +177,27 @@ describe('提示音', () => {
   it('静音或音量为 0 时不响；改音量时总音量节点平滑过渡到新的增益', async () => {
     const audio = fakeAudio()
     const { playSound, setSoundSettings } = await import('./alert-sound')
-    setSoundSettings({ muted: true, volume: 70 })
+    setSoundSettings({ ...DEFAULT_SOUND, muted: true })
     playSound('alert')
-    setSoundSettings({ muted: false, volume: 0 })
+    setSoundSettings({ ...DEFAULT_SOUND, volume: 0 })
     playSound('alert')
     expect(audio.tones().length).toBe(0)
-    setSoundSettings({ muted: false, volume: 35 })
+    setSoundSettings({ ...DEFAULT_SOUND, volume: 35 })
     playSound('alert')
     const output = audio.tones()[0].output
     expect(output.gain!.value).toBe(0.25)
-    setSoundSettings({ muted: false, volume: 100 })
+    setSoundSettings({ ...DEFAULT_SOUND, volume: 100 })
     expect(output.gain!.target).toBeCloseTo(volumeGain(100))
   })
 
   it('一键开关：听得到就静音，听不到就打开（音量是 0 的回到默认）；音量按平方换成增益', () => {
-    expect(toggledSound({ muted: false, volume: 40 })).toEqual({ muted: true, volume: 40 })
-    expect(toggledSound({ muted: true, volume: 40 })).toEqual({ muted: false, volume: 40 })
-    expect(toggledSound({ muted: false, volume: 0 })).toEqual({ muted: false, volume: DEFAULT_SOUND.volume })
-    expect([soundOff({ muted: false, volume: 0 }), soundOff({ muted: false, volume: 1 })]).toEqual([true, false])
+    expect(toggledSound({ muted: false, volume: 40, set: 'jazz' })).toEqual({ muted: true, volume: 40, set: 'jazz' })
+    expect(toggledSound({ muted: true, volume: 40, set: 'jazz' })).toEqual({ muted: false, volume: 40, set: 'jazz' })
+    expect(toggledSound({ ...DEFAULT_SOUND, volume: 0 })).toEqual(DEFAULT_SOUND)
+    expect([soundOff({ ...DEFAULT_SOUND, volume: 0 }), soundOff({ ...DEFAULT_SOUND, volume: 1 })]).toEqual([
+      true,
+      false,
+    ])
     expect([volumeGain(70), volumeGain(0), volumeGain(35)]).toEqual([1, 0, 0.25])
   })
 

@@ -63,6 +63,7 @@
     "e2e/session-history.spec.ts",
     "e2e/settings-detect.spec.ts",
     "e2e/settings-window.spec.ts",
+    "e2e/sound-settings.spec.ts",
     "e2e/sources-zip.spec.ts",
     "e2e/tdx-local.spec.ts",
     "e2e/template-library.spec.ts",

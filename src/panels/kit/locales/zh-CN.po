@@ -1562,6 +1562,11 @@ msgstr "打开 {0} 永续"
 msgid "把当前设置存成新模板…"
 msgstr "把当前设置存成新模板…"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "拇指琴"
+msgstr "拇指琴"
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
 msgid "拒单"
@@ -1591,10 +1596,6 @@ msgstr "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
 msgstr "按 K 线估算"
-
-#: src/panels/kit/alerts/sound-events.ts
-msgid "按提醒自己的音高"
-msgstr "按提醒自己的音高"
 
 #: src/panels/kit/order/FillNotice.tsx
 msgid "按本金的 50% 回测"
@@ -1871,6 +1872,11 @@ msgstr "有账户不在台账里"
 #: src/panels/kit/market/missing-reason.ts
 msgid "服务说：{0}"
 msgstr "服务说：{0}"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "木"
+msgstr "木"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "自选视图"
@@ -2308,6 +2314,11 @@ msgstr "点一下重新取数"
 msgid "点一下隐藏这条线"
 msgstr "点一下隐藏这条线"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "爵士夜"
+msgstr "爵士夜"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"
 msgstr "生效"
@@ -2493,6 +2504,11 @@ msgstr "组内同步：{0}"
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "组内同步：品种"
 msgstr "组内同步：品种"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "经典"
+msgstr "经典"
 
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "结果"
@@ -3025,6 +3041,11 @@ msgstr "重试{name}"
 msgid "金十"
 msgstr "金十"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "金属"
+msgstr "金属"
+
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "锁定"
@@ -3053,6 +3074,11 @@ msgstr "隔行背景"
 #: src/panels/kit/market/market-status.ts
 msgid "集合竞价"
 msgstr "集合竞价"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "霓虹"
+msgstr "霓虹"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"

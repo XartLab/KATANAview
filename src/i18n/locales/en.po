@@ -1703,6 +1703,10 @@ msgstr "{name} ({news})"
 msgid "{name}（{why}）"
 msgstr "{name} ({why})"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "{name}（这台电脑上没有）"
+msgstr "{name} (not on this computer)"
+
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "All matching {name}"
@@ -2095,7 +2099,7 @@ msgstr "Source for {title}"
 msgid "{title}（窗格 {position}）"
 msgstr "{title} (pane {position})"
 
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "{title}的声音"
 msgstr "{title} sound"
 
@@ -5851,6 +5855,10 @@ msgstr "Unavailable"
 msgid "不合格"
 msgstr "Failed"
 
+#: src/shell/settings/BackupSection.tsx
+msgid "不含自己导入的提示音文件"
+msgstr "Sound files you imported are not included"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "不在池"
 msgstr "Not in pool"
@@ -7169,8 +7177,8 @@ msgstr "Price alerts"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
-msgstr "Price alerts, Smart Tape alerts, data source connected or disconnected, local service connected or disconnected: each has its own switch, sound and preview"
+msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、试听、换声音或用我的音频"
+msgstr "Price alerts, Smart Tape alerts, data source and local service connect and disconnect: switch, preview, change the sound or use your own audio for each"
 
 #: src/shell/settings/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -7935,6 +7943,10 @@ msgstr "All limit-ups"
 msgid "全部清除"
 msgstr "Clear all"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "全部跟随套装"
+msgstr "Use the set for all"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "全部隐藏了"
 msgstr "All hidden"
@@ -8090,11 +8102,6 @@ msgstr "Off: price alerts and Smart Tape alerts make no sound; on-screen notices
 msgctxt "tooltip"
 msgid "关着：提醒照常弹出与响提示音，只是不念"
 msgstr "Off: alerts still pop up and chime, they just aren't read aloud"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "关着时不响"
-msgstr "Silent while off"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "关联"
@@ -9022,6 +9029,10 @@ msgstr "This deletes {locale} and all its translations and cannot be undone. If 
 msgctxt "tooltip"
 msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgstr "Remove its record: if it connects again it starts fresh, read-only"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "删掉我的音频"
+msgstr "Delete my audio"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/account-dispatch.ts
@@ -11817,6 +11828,11 @@ msgstr "Failed"
 msgid "套到当前的图上"
 msgstr "Apply to the current chart"
 
+#: src/shell/settings/settings-pages.ts
+#: src/shell/settings/SoundSettingsPage.tsx
+msgid "套装"
+msgstr "Sound set"
+
 #: src/connections/agent/agent-permissions.ts
 msgctxt "preset"
 msgid "委托"
@@ -14586,6 +14602,10 @@ msgstr "My templates"
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "我的音频…"
+msgstr "My audio…"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.screenshot"
@@ -15173,7 +15193,7 @@ msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "Press the new keys (Esc cancels, Backspace clears)"
 
 #: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "按事件"
 msgstr "Per event"
 
@@ -15250,11 +15270,6 @@ msgstr "Aggregates the day's limit-up ladder by concept or industry, weighting l
 msgctxt "tooltip"
 msgid "按现在的语音、语速、音量念一句"
 msgstr "Reads one sentence with the current voice, rate and volume"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "按现在的音量"
-msgstr "At the current volume"
 
 #: src/workspace/templates/templates.ts
 msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
@@ -15514,6 +15529,11 @@ msgstr "Sound is off: click to turn on, right-click to set volume"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
+msgid "提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听"
+msgstr "Which sound set to use: Wood, Metal, Kalimba, Jazz night, Neon or Classic. Click one to switch and hear it"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
 msgid "提示音的大小"
 msgstr "Sound volume"
 
@@ -15524,7 +15544,6 @@ msgstr "Mute alert sound"
 #: src/logging/log.ts
 #: src/shell/menus/MainMenu.tsx
 #: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
 msgid "提醒"
 msgstr "Alert"
 
@@ -16253,6 +16272,10 @@ msgstr "Highlight \"{0}\" across the whole board"
 #: src/analysis/brief/markdown.ts
 msgid "整张表（{0} 行）"
 msgstr "Full table ({0} rows)"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "整段没有声音，没有导入"
+msgstr "The file is silent, so it was not imported"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
@@ -17389,9 +17412,17 @@ msgstr "This machine"
 msgid "本机：{existingDetail}"
 msgstr "Local: {existingDetail}"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "本机存不下，没有导入"
+msgstr "Could not store the file on this computer, so it was not imported"
+
 #: src/workspace/backup/backup-sources.ts
 msgid "本机存储写不进去"
 msgstr "Local storage can't be written"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "本机存储写不进去，没有删掉"
+msgstr "Could not write to local storage, so the file was not deleted"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
@@ -22434,6 +22465,10 @@ msgstr "Portfolio margin mode"
 msgid "panel.group.terminal.title"
 msgstr "Terminal"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "经典 · {name}"
+msgstr "Classic · {name}"
+
 #: src/analysis/history-tools.ts
 msgid "经典 87/87/87"
 msgstr "Classic 87/87/87"
@@ -23588,6 +23623,10 @@ msgstr "Rule-based score · not calibrated on history"
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "解不开这个文件，没有导入"
+msgstr "Could not decode this file, so it was not imported"
+
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "解开"
 msgstr "Unlock"
@@ -23852,20 +23891,14 @@ msgstr "Dataset to try"
 msgid "试取结果"
 msgstr "Try result"
 
-#: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 #: src/shell/settings/VoiceSettings.tsx
 msgid "试听"
 msgstr "Preview"
 
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "试听{title}"
 msgstr "Preview {title}"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "试听提醒与各档轻提醒"
-msgstr "Preview the alert and each light alert level"
 
 #: src/workspace/TrialMark.tsx
 msgid "试穿"
@@ -24498,6 +24531,10 @@ msgstr "Long when the Supertrend line (ATR 10, factor 3) flips below price, shor
 msgid "超过 {minutes} 分钟没人处理，已自动撤回"
 msgstr "Withdrawn automatically: nobody handled it within {minutes} minutes"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "超过 1 MB，没有导入"
+msgstr "The file is over 1 MB, so it was not imported"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
@@ -24692,6 +24729,10 @@ msgstr "Level with the threshold"
 msgid "跟随全局"
 msgstr "Follow global"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "跟随套装"
+msgstr "Follow the set"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "跟随界面"
 msgstr "Follow interface"
@@ -24780,15 +24821,6 @@ msgstr "Polling every {0} s"
 #: src/shell/settings/settings-pages.ts
 msgid "软件许可"
 msgstr "Software license"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgid "轻提醒"
-msgstr "Light alert"
-
-#. placeholder {0}: textOf(name)
-#: src/shell/settings/SoundSettingsPage.tsx
-msgid "轻提醒 · {0}"
-msgstr "Light alert · {0}"
 
 #: src/shell/connections/ImportPreview.tsx
 msgid "载入到配置框"
@@ -26195,6 +26227,10 @@ msgstr "The operation did not complete. Please retry"
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.noPass"
 msgstr "No matching verification for this confirmation, or more than {seconds} seconds elapsed: re-verify before confirming"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "这段 {seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，没有导入"
+msgstr "This clip is {seconds} s, over the {MAX_SOUND_SECONDS} s limit, so it was not imported"
 
 #: src/shell/ReplayOrderDialog.tsx
 msgid "这段回放还没有开回放账户，先开一个才能照图上的价练。"

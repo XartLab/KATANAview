@@ -1703,6 +1703,10 @@ msgstr "{name}（{news}）"
 msgid "{name}（{why}）"
 msgstr "{name}（{why}）"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "{name}（这台电脑上没有）"
+msgstr "{name}（这台电脑上没有）"
+
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "{name}同名的全部"
@@ -2095,7 +2099,7 @@ msgstr "{title} 的来源"
 msgid "{title}（窗格 {position}）"
 msgstr "{title}（窗格 {position}）"
 
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "{title}的声音"
 msgstr "{title}的声音"
 
@@ -5851,6 +5855,10 @@ msgstr "不可用"
 msgid "不合格"
 msgstr "不合格"
 
+#: src/shell/settings/BackupSection.tsx
+msgid "不含自己导入的提示音文件"
+msgstr "不含自己导入的提示音文件"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "不在池"
 msgstr "不在池"
@@ -7169,8 +7177,8 @@ msgstr "价格提醒"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
-msgstr "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
+msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、试听、换声音或用我的音频"
+msgstr "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、试听、换声音或用我的音频"
 
 #: src/shell/settings/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -7935,6 +7943,10 @@ msgstr "全部涨停"
 msgid "全部清除"
 msgstr "全部清除"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "全部跟随套装"
+msgstr "全部跟随套装"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "全部隐藏了"
 msgstr "全部隐藏了"
@@ -8090,11 +8102,6 @@ msgstr "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示�
 msgctxt "tooltip"
 msgid "关着：提醒照常弹出与响提示音，只是不念"
 msgstr "关着：提醒照常弹出与响提示音，只是不念"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "关着时不响"
-msgstr "关着时不响"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "关联"
@@ -9022,6 +9029,10 @@ msgstr "删掉 {locale} 和它里面的全部译文，不能恢复。正用着�
 msgctxt "tooltip"
 msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgstr "删掉它的登记：再连上来就是新的，只能读界面状态"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "删掉我的音频"
+msgstr "删掉我的音频"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/account-dispatch.ts
@@ -11817,6 +11828,11 @@ msgstr "失败"
 msgid "套到当前的图上"
 msgstr "套到当前的图上"
 
+#: src/shell/settings/settings-pages.ts
+#: src/shell/settings/SoundSettingsPage.tsx
+msgid "套装"
+msgstr "套装"
+
 #: src/connections/agent/agent-permissions.ts
 msgctxt "preset"
 msgid "委托"
@@ -14586,6 +14602,10 @@ msgstr "我的模板"
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "我的音频…"
+msgstr "我的音频…"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.screenshot"
@@ -15173,7 +15193,7 @@ msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 
 #: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "按事件"
 msgstr "按事件"
 
@@ -15250,11 +15270,6 @@ msgstr "按概念或行业聚合当天的涨停梯队，涨停家数、最高板
 msgctxt "tooltip"
 msgid "按现在的语音、语速、音量念一句"
 msgstr "按现在的语音、语速、音量念一句"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "按现在的音量"
-msgstr "按现在的音量"
 
 #: src/workspace/templates/templates.ts
 msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
@@ -15514,6 +15529,11 @@ msgstr "提示音关着：点一下打开，右键调音量"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
+msgid "提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听"
+msgstr "提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
 msgid "提示音的大小"
 msgstr "提示音的大小"
 
@@ -15524,7 +15544,6 @@ msgstr "提示音静音"
 #: src/logging/log.ts
 #: src/shell/menus/MainMenu.tsx
 #: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
 msgid "提醒"
 msgstr "提醒"
 
@@ -16253,6 +16272,10 @@ msgstr "整屏亮出「{0}」"
 #: src/analysis/brief/markdown.ts
 msgid "整张表（{0} 行）"
 msgstr "整张表（{0} 行）"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "整段没有声音，没有导入"
+msgstr "整段没有声音，没有导入"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
@@ -17389,9 +17412,17 @@ msgstr "本机"
 msgid "本机：{existingDetail}"
 msgstr "本机：{existingDetail}"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "本机存不下，没有导入"
+msgstr "本机存不下，没有导入"
+
 #: src/workspace/backup/backup-sources.ts
 msgid "本机存储写不进去"
 msgstr "本机存储写不进去"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "本机存储写不进去，没有删掉"
+msgstr "本机存储写不进去，没有删掉"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
@@ -22434,6 +22465,10 @@ msgstr "组合保证金模式"
 msgid "panel.group.terminal.title"
 msgstr "终端"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "经典 · {name}"
+msgstr "经典 · {name}"
+
 #: src/analysis/history-tools.ts
 msgid "经典 87/87/87"
 msgstr "经典 87/87/87"
@@ -23588,6 +23623,10 @@ msgstr "规则评分 · 未历史校准"
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "解不开这个文件，没有导入"
+msgstr "解不开这个文件，没有导入"
+
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "解开"
 msgstr "解开"
@@ -23852,20 +23891,14 @@ msgstr "试取的数据集"
 msgid "试取结果"
 msgstr "试取结果"
 
-#: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 #: src/shell/settings/VoiceSettings.tsx
 msgid "试听"
 msgstr "试听"
 
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "试听{title}"
 msgstr "试听{title}"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "试听提醒与各档轻提醒"
-msgstr "试听提醒与各档轻提醒"
 
 #: src/workspace/TrialMark.tsx
 msgid "试穿"
@@ -24498,6 +24531,10 @@ msgstr "超级趋势线（ATR 10、倍数 3）翻到价格下方进多、翻到�
 msgid "超过 {minutes} 分钟没人处理，已自动撤回"
 msgstr "超过 {minutes} 分钟没人处理，已自动撤回"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "超过 1 MB，没有导入"
+msgstr "超过 1 MB，没有导入"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.maxPosition"
@@ -24692,6 +24729,10 @@ msgstr "跟阈值持平"
 msgid "跟随全局"
 msgstr "跟随全局"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "跟随套装"
+msgstr "跟随套装"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "跟随界面"
 msgstr "跟随界面"
@@ -24780,15 +24821,6 @@ msgstr "轮询，间隔 {0} 秒"
 #: src/shell/settings/settings-pages.ts
 msgid "软件许可"
 msgstr "软件许可"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgid "轻提醒"
-msgstr "轻提醒"
-
-#. placeholder {0}: textOf(name)
-#: src/shell/settings/SoundSettingsPage.tsx
-msgid "轻提醒 · {0}"
-msgstr "轻提醒 · {0}"
 
 #: src/shell/connections/ImportPreview.tsx
 msgid "载入到配置框"
@@ -26195,6 +26227,10 @@ msgstr "这次操作没有完成，请重试"
 #: packages/service/src/trading/limit-up.ts
 msgid "service.limitUp.noPass"
 msgstr "这次确认没有对应的核对，或者核对完过了 {seconds} 秒：重新核对过再确认"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "这段 {seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，没有导入"
+msgstr "这段 {seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，没有导入"
 
 #: src/shell/ReplayOrderDialog.tsx
 msgid "这段回放还没有开回放账户，先开一个才能照图上的价练。"
