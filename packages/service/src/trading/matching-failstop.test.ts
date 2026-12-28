@@ -46,7 +46,7 @@ async function run(
   const entry = trade(noon - 1000, initial, 100)
   const ending = failAt === 'finish' || failAt === 'delete'
   const first = ending
-    ? [trade(noon + 100_000, 900, 1), trade(noon + 100_001, 910, 9)]
+    ? [trade(noon + 100_000, 1020, 1), trade(noon + 100_001, 900, 9)]
     : [trade(noon + 100_000, 1020, 100), trade(noon + 100_001, 880, 100)]
   const next = trade(noon + 210_000, 100, 100)
   const bar = (time: number, price: number): Bar => ({
@@ -200,11 +200,12 @@ async function run(
     if (!placed.ok || !placed.id) throw new Error(JSON.stringify(placed))
     now = noon + (source === 'bar' ? 195_000 : 135_000)
     if (ending) {
-      // 第一笔只够平一份。第二笔反弹到 910，九份余仓暂时安全，九份量未用。
+      // 限价卖单先成交一份，余仓在 900 仍安全。提前触发过强平的仓位会继续吃掉第二笔的量。
       // 结束或删除前上调维持保证金率，让撤单重判触发强平，故障仍注入强平单的尾写。
       replays.seen(1, now)
       await flush()
       expect(ledger.derive().positions(account)[0]?.qty).toBe('9')
+      expect(ledger.orderById(placed.id)).toMatchObject({ state: 'partial', filledQty: '1' })
     }
     const before = await store.ledgerPort.load()
     armed = true

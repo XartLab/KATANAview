@@ -200,6 +200,8 @@ async function setup({
         .positions(account)
         .find((row) => row.instrument === refs[name])?.qty ?? '0',
     view,
+    positions: () => live.ledger.derive().positions(account),
+    cash: () => live.ledger.derive().summary(account)!.balance,
     flush: () => live.ledger.flush(),
     row: (name: Name) => view().positions.find((row) => row.ref === refs[name]),
     cashflows: () => live.ledger.queryAll({ kind: 'cashflows' }) as Cashflow[],
@@ -546,6 +548,213 @@ const reconnect = (env: Env, name: Name, away: number, path: Path = 'both') => {
   env.wait(away)
   env.link(name, true, path)
 }
+
+describe('触发后等成交量', () => {
+  const reached = async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    env.mark('bBTC', 952.5)
+    expect(env.place('bBTC', 'sell', '1', undefined, { reduceOnly: true }).ok).toBe(true)
+    env.trade('bBTC', 940, 0, 1)
+    expect(env.held('bBTC')).toBe('18')
+    expect(env.row('bBTC')?.liquidationReason).toBe('reached')
+    return env
+  }
+
+  it('手动减仓用完本笔量，已到线的余仓在下一笔成交强平', async () => {
+    const env = await reached()
+    env.trade('bBTC', 952.5, 0, 19)
+    expect(env.held('bBTC')).toBe('0')
+    expect(env.forced()).toMatchObject([{ filledQty: '18' }])
+    env.mark('bBTC', 955)
+    expect(env.held('bBTC')).toBe('0')
+  })
+
+  const triggeredTake = async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    const take = { takeProfit: '1001', takeProfitTrigger: 'mark' } as const
+    expect(env.gateway.setProtection(env.account, refs.bBTC, take, 'ui').ok).toBe(true)
+    env.wait(1)
+    env.mark('bBTC', 1001)
+    const order = env.orders().find((item) => item.state === 'working')!
+    expect(order.triggered).toBe(true)
+    return { env, id: order.id }
+  }
+
+  it('标记价止盈改价重启后，成交价越过新限价也要等新标记价触发', async () => {
+    const { env, id } = await triggeredTake()
+    expect(env.gateway.amend(id, { price: '1002' }, 'ui').ok).toBe(true)
+    await env.restart(0)
+    env.wait(SETTLE_MS)
+    env.mark('bBTC', 1001)
+    env.trade('bBTC', 1002.1, 0, 19)
+    expect(env.held('bBTC')).toBe('19')
+    env.mark('bBTC', 1002)
+    env.trade('bBTC', 1002.1, 0, 19)
+    expect(env.held('bBTC')).toBe('0')
+  })
+
+  it.each([false, true])('分三笔强平，标记价回升不撤销，平到一半重启=%s', async (restart) => {
+    const env = await reached()
+    env.trade('bBTC', 952.5, 0, 4)
+    expect(env.held('bBTC')).toBe('14')
+    env.mark('bBTC', 951)
+    env.mark('bBTC', 955)
+    expect(env.held('bBTC')).toBe('14')
+    env.trade('bBTC', 955, 0, 5)
+    expect(env.held('bBTC')).toBe('9')
+    if (restart) await env.restart(0)
+    env.trade('bBTC', 956, 0, 12)
+    expect(env.held('bBTC')).toBe('0')
+    expect(env.forced().map((order) => order.filledQty)).toEqual(['4', '5', '9'])
+  })
+
+  it('到线时成交量为零，从 SQLite 两次恢复后在等待期也按原目标取量', async () => {
+    const store = openTradingStore({ path: ':memory:' })
+    const env = await setup({ store })
+    try {
+      long(env, { oBTC: '19' })
+      env.trade('oBTC', 940, 0, 0)
+      expect(env.forced()).toEqual([])
+      await env.restart(0)
+      env.trade('oBTC', 1000, 0, 6)
+      expect(env.held('oBTC')).toBe('13')
+      await env.restart(0)
+      env.trade('oBTC', 1000, 0, 19)
+      expect(env.held('oBTC')).toBe('0')
+      expect(env.forced().map(({ filledQty, liquidation }) => [filledQty, liquidation?.mark])).toEqual([
+        ['6', '940'],
+        ['13', '940'],
+      ])
+    } finally {
+      env.gateway.dispose()
+      store.close()
+    }
+  })
+
+  it('标记价回升后撤单，按有效价重判安全才解除待强平', async () => {
+    const env = await reached()
+    env.mark('bBTC', 955)
+    const order = env.place('bBTC', 'sell', '1', '1100', { reduceOnly: true })
+    if (!order.ok) throw new Error(JSON.stringify(order))
+    expect(env.cancel(order.id!).ok).toBe(true)
+    await env.restart(0)
+    env.trade('bBTC', 955, 0, 19)
+    expect(env.held('bBTC')).toBe('18')
+    expect(env.forced()).toEqual([])
+  })
+
+  it('止损部分成交后改量，重启后旧成交不算新触发', async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    const stop = env.gateway.place(
+      {
+        account: env.account,
+        instrument: refs.bBTC,
+        side: 'sell',
+        type: 'stop',
+        stopPrice: '990',
+        qty: '10',
+        reduceOnly: true,
+      },
+      'ui',
+    )
+    if (!stop.ok) throw new Error(JSON.stringify(stop))
+    env.wait(1)
+    env.trade('bBTC', 989, 0, 2)
+    expect(env.held('bBTC')).toBe('17')
+    expect(env.gateway.amend(stop.id!, { qty: '7' }, 'ui').ok).toBe(true)
+    await env.restart(0)
+    env.wait(SETTLE_MS)
+    env.trade('bBTC', 1000)
+    expect(env.held('bBTC')).toBe('17')
+    env.trade('bBTC', 989)
+    expect(env.held('bBTC')).toBe('12')
+  })
+
+  it('标记止损已触发，改为最新价重启后只等成交越线', async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    expect(env.stop('bBTC', '990', 'mark').ok).toBe(true)
+    env.wait(1)
+    env.mark('bBTC', 989)
+    const stop = env.orders().find((item) => item.type === 'stop')!
+    expect(stop.triggered).toBe(true)
+    expect(env.gateway.amend(stop.id, { triggerPxType: 'last' }, 'ui').ok).toBe(true)
+    await env.restart(0)
+    env.wait(SETTLE_MS)
+    env.mark('bBTC', 989)
+    env.trade('bBTC', 1000)
+    expect(env.held('bBTC')).toBe('19')
+    env.trade('bBTC', 989)
+    expect(env.held('bBTC')).toBe('0')
+  })
+
+  it('撤掉已触发的止盈并重挂，重启后新单独立等标记价', async () => {
+    const { env, id } = await triggeredTake()
+    expect(env.cancel(id).ok).toBe(true)
+    expect(
+      env.gateway.setProtection(env.account, refs.bBTC, { takeProfit: '1002', takeProfitTrigger: 'mark' }, 'ui').ok,
+    ).toBe(true)
+    await env.restart(0)
+    env.wait(SETTLE_MS)
+    env.mark('bBTC', 1001)
+    env.trade('bBTC', 1003)
+    expect(env.held('bBTC')).toBe('19')
+    env.mark('bBTC', 1002)
+    env.trade('bBTC', 1003)
+    expect(env.held('bBTC')).toBe('0')
+  })
+
+  it('200 组随机事件逐步重启与连续运行的仓位、委托和余额完全一致', async () => {
+    for (let round = 1; round <= 200; round++) {
+      let seed = 3260 + round
+      const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+      const qty = String(10 + draw(10))
+      const take = String(1001 + draw(3))
+      const events: ((env: Env) => void)[] = [
+        (env) => expect(env.place('bBTC', 'buy', qty).ok).toBe(true),
+        (env) => env.trade('bBTC', 1000),
+        (env) =>
+          expect(
+            env.gateway.setProtection(env.account, refs.bBTC, { takeProfit: take, takeProfitTrigger: 'mark' }, 'ui').ok,
+          ).toBe(true),
+      ]
+      let last = 1000
+      for (let i = 0; i < 12; i++) {
+        const price = 1001 + draw(6)
+        const amount = draw(5)
+        const kind = draw(4)
+        if (kind === 0) {
+          // 多仓止盈必须高于最新成交价。两遍使用同一条合法的改单命令。
+          const next = String(Math.max(last + 1, price))
+          events.push((env) => {
+            const live = env.orders().find((item) => item.state === 'working' || item.state === 'partial')
+            if (live) expect(env.gateway.amend(live.id, { price: next }, 'ui')).toMatchObject({ ok: true })
+          })
+        } else if (kind === 1) events.push((env) => env.mark('bBTC', price + amount * 2))
+        else {
+          last = price + amount * 2
+          events.push((env) => env.trade('bBTC', price + amount * 2, 0, amount))
+        }
+      }
+      const run = async (restart: boolean) => {
+        const env = await setup()
+        for (const event of events) {
+          env.wait(SETTLE_MS)
+          event(env)
+          if (restart) await env.restart(0)
+          else await env.flush()
+        }
+        const result = { positions: env.positions(), orders: env.orders(), balance: env.cash() }
+        env.gateway.dispose()
+        return result
+      }
+      expect(await run(true), `第 ${round} 组`).toEqual(await run(false))
+    }
+  }, 60_000)
+})
 
 describe('成交与标记价各自判定止损和强平', () => {
   it.each([-1, 0, 1])('重连后标记价时间偏移 %i 毫秒，迟到成交不补判等待期内的标记价', async (offset) => {

@@ -8,6 +8,7 @@ import {
   type Dec,
   type Account,
   type OrderState,
+  type PendingLiquidation,
   slipPrice,
   type PriceLimits,
   type Side,
@@ -157,10 +158,12 @@ export type LiquidationHook = {
   line: (accountId: string, instrument: string) => { long: boolean; price: Dec | null; always: boolean } | null
   /** 按这个价平掉这么多（算上手续费），钱还够：够就让先碰到的止损成交，不够按强平处理。 */
   affords: (accountId: string, instrument: string, qty: Dec, price: Dec) => boolean
+  /** 只消费已经判定的强平目标，不检查这笔成交价有没有越线。 */
+  resume: (accountId: string, instrument: string, time: number, emit: (update: VenueUpdate) => void) => void
   /** 重算一遍，已经到线、价又是现在的就强平；动过手是 true。 */
   run: (
     accountId: string,
-    at: { time: number; gap: boolean },
+    at: { time: number; gap: boolean; pending?: PendingLiquidation },
     emit: (update: VenueUpdate) => void,
     before?: (accountId: string) => void,
   ) => boolean
@@ -173,6 +176,8 @@ export type ReplayVenueDeps = {
   specOf: (instrument: string) => { tickSize: string; qtyStep: string; longOnly?: boolean } | null
   /** 页面标记：账户绑定的回放必须带它。 */
   token: string
+  triggered: (id: string) => boolean
+  trigger: (id: string) => void
   /** 收下一张单：它排队的号（回放）、是吃单还是挂着，存进台账，接回来时照旧。 */
   onAccepted?: (orderId: string, patch: { queue?: number; crossing?: boolean }) => void
   /**
@@ -205,6 +210,8 @@ export function createReplayVenue({
   port,
   specOf,
   token,
+  triggered,
+  trigger,
   onAccepted,
   paper,
   reduceRoom,
@@ -287,7 +294,6 @@ export function createReplayVenue({
       ...(slot.comment !== undefined ? { comment: slot.comment } : {}),
       ...(slot.capped ? { qty: canon(slot.order.qty) } : {}),
       ...(deferred ? { deferred } : {}),
-      ...(slot.order.triggered && isLive(slot) ? { triggered: true as const } : {}),
       ...(slot.order.role ? { crossing: isLive(slot) && slot.order.role !== 'maker' } : {}),
       ...extra,
     }
@@ -831,16 +837,14 @@ export function createReplayVenue({
     const mark = num(price)
     tape.current = { time, price: mark, volume: new MarketVolume(null) }
     batch(() => {
-      const orders: VenueOrderChange[] = []
+      // 触发直接写入当前撮合事务，标记价本身不给保护单供量。
       for (const slot of slots.values()) {
         const { order } = slot
         if (slot.session !== now.session || slot.instrument !== instrument || !isLive(slot)) continue
         if (order.triggerOn !== 'mark' || order.triggered || time <= order.activeFrom) continue
         if (!triggerReached(order, mark) || perpRoom(order).lte(0)) continue
         order.triggered = true
-        orders.push(changeOf(slot))
       }
-      if (orders.length) emit({ fills: [], orders })
       forceOut(tape, instrument, '', now.time, () => {})
     })
   })
@@ -953,6 +957,8 @@ export function createReplayVenue({
         continue
       }
       advance(owner, instrument, print.time)
+      for (const id of paper ? liquidation!.holders(instrument) : [owner])
+        liquidation!.resume(id, instrument, print.time, emit)
       if (source !== 'mark') {
         forceOut(tape, instrument, owner, print.time, (accountId) => {
           matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
@@ -1006,6 +1012,7 @@ export function createReplayVenue({
       const to = leg.price
       const current = { time: leg.time, price: k === 0 ? bar.open : matcher.legs[k - 1]!.price, volume: leg.volume }
       tape.current = current
+      liquidation!.resume(accountId, instrument, leg.time, emit)
       /** 缺价或本点无余量时，这一段不再试。 */
       let skip = false
       for (let turn = 0; turn < 100; turn += 1) {
@@ -1311,10 +1318,12 @@ export function createReplayVenue({
         filled,
         limit: order.price === null ? null : dec(order.price),
         stop: order.stopPrice === null ? null : dec(order.stopPrice),
-        // 旧止损单成交过就已经触发。普通限价止盈部分成交后仍在等价。
-        triggered:
-          saved?.triggered === true ||
-          (!!saved && filled.gt(0) && (order.type !== 'limit' || order.triggerPxType === 'mark')),
+        get triggered() {
+          return triggered(this.id)
+        },
+        set triggered(value: boolean) {
+          if (value) trigger(this.id)
+        },
         ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
         activeFrom: saved?.activeFrom ?? time,
         seq,
@@ -1325,7 +1334,7 @@ export function createReplayVenue({
       parentId: order.parentId,
       link: order.parentId === null ? null : order.link,
       state: saved?.state ?? 'working',
-      cost: saved?.avgPrice == null ? ZERO : filled.times(dec(saved.avgPrice)),
+      cost: saved?.cost ?? ZERO,
       fills: saved?.fills ?? 0,
       endedAt: null,
       comment: undefined,
@@ -1456,6 +1465,10 @@ export function createReplayVenue({
       if (!current || current.session !== slot.session)
         return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
       const { order } = slot
+      if (patch.price !== undefined && order.type !== 'limit' && order.type !== 'stop_limit')
+        return reject('invalid', /*i18n*/ { id: 'execution.venue.noLimitPrice', message: '这张订单没有限价' })
+      if (patch.stopPrice !== undefined && order.type !== 'stop' && order.type !== 'stop_limit')
+        return reject('invalid', /*i18n*/ { id: 'execution.venue.noTriggerPrice', message: '这张订单没有触发价' })
       const extra: Partial<VenueOrderChange> = {}
       if (patch.qty !== undefined) {
         const qty = dec(patch.qty)
@@ -1469,32 +1482,16 @@ export function createReplayVenue({
       }
       let reset = false
       if (patch.triggerPxType !== undefined) {
-        if (order.triggered && order.type !== 'limit')
-          return reject(
-            'invalid',
-            /*i18n*/ { id: 'execution.venue.alreadyTriggered', message: '已经触发了，不能再改触发价' },
-          )
         if (patch.triggerPxType === 'mark') order.triggerOn = 'mark'
         else delete order.triggerOn
-        if (order.type === 'limit') order.triggered = false
         extra.triggerPxType = patch.triggerPxType
       }
       if (patch.price !== undefined) {
-        if (order.type !== 'limit' && order.type !== 'stop_limit')
-          return reject('invalid', /*i18n*/ { id: 'execution.venue.noLimitPrice', message: '这张订单没有限价' })
         order.limit = dec(patch.price)
-        if (order.type === 'limit' && order.triggerOn === 'mark') order.triggered = false
         extra.price = canon(order.limit)
         reset = true
       }
       if (patch.stopPrice !== undefined) {
-        if (order.type !== 'stop' && order.type !== 'stop_limit')
-          return reject('invalid', /*i18n*/ { id: 'execution.venue.noTriggerPrice', message: '这张订单没有触发价' })
-        if (order.triggered)
-          return reject(
-            'invalid',
-            /*i18n*/ { id: 'execution.venue.alreadyTriggered', message: '已经触发了，不能再改触发价' },
-          )
         order.stop = dec(patch.stopPrice)
         extra.stopPrice = canon(order.stop)
         reset = true

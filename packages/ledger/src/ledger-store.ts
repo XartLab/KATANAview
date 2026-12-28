@@ -12,6 +12,7 @@ import {
   LEDGER_FORMAT,
   RECORD_KINDS,
   emptyRecords,
+  type Account,
   type Changes,
   type LedgerRecords,
   type Message,
@@ -741,6 +742,7 @@ export function createLedger(deps: LedgerDeps) {
     ordersView,
     /** 撮合逐张核对委托，不必为每张单筛选并排序整个账户。 */
     orderById: (id: string): Readonly<Order> | undefined => data.orders.get(id),
+    accountById: (id: string): Readonly<Account> | undefined => data.accounts.get(id),
     tradeByExec,
     journalRows,
     reset,

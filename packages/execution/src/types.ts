@@ -2,6 +2,7 @@
 import type {
   Account,
   AccountSource,
+  Dec,
   MarginMode,
   Order,
   OrderState,
@@ -250,7 +251,8 @@ export type VenueRestoreIn = VenueOrderIn & {
   /** 括号单的入场单已经结束时也要交给场所（出场额度要看它成交了多少），这时它不在场上。 */
   state: OrderState
   filledQty: string
-  avgPrice: string | null
+  /** 逐笔累计的成交金额。均价已经舍入，不能用它恢复金额。 */
+  cost: Dec
   /** 已经成交过几笔（成交号接着数）。 */
   fills: number
   /** 集合竞价单（#3044）：已经顺延了几次（过程里 deferred 的条数），从哪一刻起算它等的下一次（最后一次顺延或下单的时刻）。 */
@@ -260,8 +262,6 @@ export type VenueRestoreIn = VenueOrderIn & {
   activeFrom?: number
   /** 同价时的先后（见 Order.queue）。只有回放给。 */
   queue?: number
-  /** 已经触发过、还没成交完。 */
-  triggered?: true
   /** 限价单是吃单还是挂着，提交（或改价）时定的（见 Order.crossing）；没有是还没定。 */
   crossing?: boolean
   /** 接回时判断不了是不是只减仓（顶层的单，找不到下单意图）：false。接回的调用方据此不接、撤掉（#3047 评审）。 */
@@ -304,8 +304,6 @@ export type VenueOrderChange = {
   activeFrom?: number
   /** 重新排队后的号（只有回放给，见 Order.queue）。 */
   queue?: number
-  /** 触发了、还没成交完。 */
-  triggered?: true
   /** 限价单现在是吃单还是挂着（见 Order.crossing）；null 是改了价、还没定。回放、模拟盘的限价单才有。 */
   crossing?: boolean | null
   /** 场所把这张单顺延了一次（#3044）：原因，记进委托的过程（deferred）。 */

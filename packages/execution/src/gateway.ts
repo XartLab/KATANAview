@@ -27,6 +27,7 @@ import {
   type InstrumentSpec,
   type LedgerResult,
   type LiquidationMark,
+  type PendingLiquidation,
   type MarginMode,
   type Money,
   type Intent,
@@ -98,6 +99,7 @@ import {
   closedCost,
   isDue,
   liquidationStep,
+  liquidationTarget,
   poolsOf,
   takenBy,
   type PartClose,
@@ -589,6 +591,10 @@ export function createGateway(deps: GatewayDeps) {
   }
   const onAccepted = (id: string, patch: { queue?: number; crossing?: boolean }) =>
     void write({ type: 'order.update', updates: [{ id, patch }] })
+  const triggers = {
+    triggered: (id: string) => ledger.orderById(id)?.triggered === true,
+    trigger: (id: string) => void write({ type: 'order.update', updates: [{ id, patch: { triggered: true } }] }),
+  }
   // 强平（#3260）：只有本机撮合的两个场所（模拟盘、回放）拿得到这个钩子，交易所账户没有入口能走到；下单前预估的副本也不给。
   // 线在哪、到没到都读风险快照那一份计算（marginInput → accountMargin），这里不另算
   let revision = 0
@@ -680,6 +686,10 @@ export function createGateway(deps: GatewayDeps) {
       const closing = closingOf(account, { instrument, side, qty: canon(qty), price: canon(price), liquidity: 'taker' })
       return closing !== null && affordable({ ...closing, allowance: allowanceOf(pool, row, closing) })
     },
+    resume(accountId, instrument, time, emit) {
+      const pending = ledger.accountById(accountId)?.pendingLiquidations?.find((item) => item.instrument === instrument)
+      if (pending) liquidation.run(accountId, { time, gap: pending.gap, pending }, emit)
+    },
     run: (accountId, when, emit, before) => {
       if (liquidating.has(accountId)) return false
       liquidating.add(accountId)
@@ -696,45 +706,70 @@ export function createGateway(deps: GatewayDeps) {
 
   function liquidate(
     accountId: string,
-    when: { time: number; gap: boolean },
+    when: { time: number; gap: boolean; pending?: PendingLiquidation },
     emit: (update: VenueUpdate) => void,
   ): boolean {
     const account = accountOf(accountId)
     if (!account || (account.source !== 'paper' && account.source !== 'replay')) return false
     let acted = false
-    let exhausted: Set<string> | undefined
+    let resume = when.pending
     // 每一轮先撤这一池会开仓的挂单再重算；还在线上就平一步，再从头算
     for (let i = 0; i < 1000; i += 1) {
-      const input = judgedInput(account)
-      const pool = poolsOf(input).find(
-        (item) => (item.mode !== 'isolated' || !exhausted?.has(item.rows[0]!.ref)) && isDue(item),
-      )
+      const waiting = ledger.accountById(accountId)?.pendingLiquidations
+      const pending = resume
+      const prices = pending?.prices
+      const input = prices
+        ? marginInput(account, {
+            priceOf: (owner, ref) => prices.find((item) => item.ref === ref) ?? judgedPrice(owner, ref),
+          })
+        : judgedInput(account)
+      const pool = poolsOf(input).find((item) => {
+        if (pending) return item.rows.some((row) => row.ref === pending.instrument)
+        return isDue(item) && !waiting?.some((target) => item.rows.some((row) => row.ref === target.instrument))
+      })
       if (!pool) return acted
       if (matching) matching.atomic = true
       const cross = pool.mode === 'cross'
-      const opening = openingOrders(accountId, cross ? undefined : pool.rows[0]!.ref)
+      const opening = pending ? [] : openingOrders(accountId, cross ? undefined : pool.rows[0]!.ref)
       let canceled = false
       for (const order of opening) {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
         if (cancelOrder(order, `强平：${cross ? '全仓' : '逐仓'}已到强平线，先撤开仓的挂单`).ok) canceled = true
       }
       if (canceled) continue
-      const step = liquidationStep(pool, input, (ref) => {
-        const spec = ensureSpec(ref)!
-        return {
-          tickSize: dec(spec.tickSize),
-          qtyStep: dec(spec.qtyStep),
-          take: (want, step) => localVenue(account)?.take(account, ref, want, step) ?? ZERO,
-          lots: heldRow(accountId, ref)!.lots,
-          takerFee: (side, price, qty) => feeTotal(feeFor(account, spec, canon(price), canon(qty), side, 'taker')),
-        }
-      })
-      if (!step) {
-        if (cross) return acted
-        exhausted ??= new Set()
-        exhausted.add(pool.rows[0]!.ref)
+      const target = pending
+        ? { row: pool.rows.find((item) => item.ref === pending.instrument)!, qty: dec(pending.qty) }
+        : liquidationTarget(pool, input, (ref) => dec(ensureSpec(ref)!.qtyStep))
+      const { row } = target
+      const spec = ensureSpec(row.ref)!
+      const want = D.min(target.qty, dec(row.qty).abs())
+      const taken = localVenue(account)!.take(account, row.ref, want, dec(spec.qtyStep))
+      if (pending && taken.isZero()) return acted
+      if (pending || taken.lt(want)) {
+        const rest = waiting?.filter((item) => item.instrument !== row.ref) ?? []
+        if (taken.lt(want))
+          rest.push({
+            instrument: row.ref,
+            side: dec(row.qty).gt(0) ? 'sell' : 'buy',
+            qty: canon(want.minus(taken)),
+            gap: when.gap,
+            prices:
+              prices ??
+              pool.rows.map(({ ref, mark, markSource }) => ({ ref, mark: mark!, markSource: markSource ?? 'last' })),
+          })
+        write({ type: 'account.update', account: accountId, patch: { pendingLiquidations: rest } })
+      }
+      resume = undefined
+      if (taken.isZero()) {
+        // 这一笔已经判过，恢复回放不能再把它当成新成交。
+        advanceProgress(account, null)
         continue
       }
+      const step = liquidationStep(pool, row, taken, input, {
+        tickSize: dec(spec.tickSize),
+        lots: heldRow(accountId, row.ref)!.lots,
+        takerFee: (side, price, qty) => feeTotal(feeFor(account, spec, canon(price), canon(qty), side, 'taker')),
+      })
       if (!step.partial)
         for (const order of ordersOf(accountId))
           if (isLiveOrder(order) && order.instrument === step.ref && hasMargin(specKnown(order.instrument)))
@@ -812,6 +847,7 @@ export function createGateway(deps: GatewayDeps) {
 
   const venue = createReplayVenue({
     ...liquidationDeps,
+    ...triggers,
     port: deps.replay,
     token,
     specOf: specOfVenue,
@@ -2342,6 +2378,18 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(accountId)
     if (!account || (account.source !== 'paper' && account.source !== 'replay')) return
     const time = at ?? venueFor(account)?.now(account)
+    // 命令和普通成交仍按当前有效价重判。缺价不等于恢复安全，强平自己的成交不走这里。
+    if (account.pendingLiquidations) {
+      const pools = poolsOf(judgedInput(account))
+      const remaining = account.pendingLiquidations.filter(({ instrument, side }) => {
+        const held = heldRow(accountId, instrument)
+        if (!held || dec(held.qty).gt(0) !== (side === 'sell')) return false
+        const pool = pools.find((item) => item.rows.some((row) => row.ref === instrument))
+        return !pool || isDue(pool)
+      })
+      if (remaining.length !== account.pendingLiquidations.length)
+        write({ type: 'account.update', account: accountId, patch: { pendingLiquidations: remaining } })
+    }
     if (time == null || !heldRefs(accountId).some((ref) => hasMargin(specKnown(ref)))) return
     liquidation.run(accountId, { time, gap: false }, persist)
   }
@@ -2956,7 +3004,6 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.deferred !== undefined ? { deferred: change.deferred } : {}),
     ...(change.activeFrom !== undefined ? { activeFrom: change.activeFrom } : {}),
     ...(change.queue !== undefined ? { queue: change.queue } : {}),
-    ...(change.triggered ? { triggered: change.triggered } : {}),
     ...(change.crossing !== undefined ? { crossing: change.crossing } : {}),
   })
   // 交易所场所（#407）：工厂在这里调，场所拿到只读的台账句柄；它们的动静（被拒、待核实、核实结果）同回放场所一样经 persist 写进台账
@@ -2986,6 +3033,7 @@ export function createGateway(deps: GatewayDeps) {
   const paperMade = deps.paper
     ? createReplayVenue({
         ...liquidationDeps,
+        ...triggers,
         port: {
           current: () => ({ session: 1, time: deps.paper!.feed.now() }),
           subscribe: () => () => {},
@@ -5613,7 +5661,7 @@ export function createGateway(deps: GatewayDeps) {
   /** 台账里还挂着的委托交回场所接着撮合（接着继续回放、模拟盘服务重启，#3044）：括号单的入场单已经结束的也一起交（出场额度看它）。 */
   function restoreEntries(accountId: string): VenueRestoreIn[] {
     const all = ordersOf(accountId)
-    const trades = ledger.queryAll({ kind: 'trades', account: accountId }) as { orderId: string | null }[]
+    const trades = ledger.queryAll({ kind: 'trades', account: accountId }) as Trade[]
     // 用户下的只减仓单记在下单意图里（request.reduceOnly），平仓单和保护单没有意图、记在委托上（order.reduceOnly）：接回时从意图读，场所撮合前照旧按仓位复核（#3047 评审）
     const intents = new Map(
       (ledger.queryAll({ kind: 'intents', account: accountId }) as Intent[]).map((intent) => [intent.id, intent]),
@@ -5622,6 +5670,7 @@ export function createGateway(deps: GatewayDeps) {
     const isOldExit = (order: Order) =>
       !order.intentId && ((order.type === 'market' && order.comment === CLOSE_COMMENT) || exitLegOf(order) !== null)
     const restoreOf = (order: Order): VenueRestoreIn => {
+      const fills = trades.filter((trade) => trade.orderId === order.id)
       const link = order.exchangeOrderId?.startsWith('oco:')
         ? 'oco'
         : order.exchangeOrderId?.startsWith('bracket:')
@@ -5642,8 +5691,8 @@ export function createGateway(deps: GatewayDeps) {
         link,
         state: order.state,
         filledQty: order.filledQty,
-        avgPrice: order.avgPrice,
-        fills: trades.filter((trade) => trade.orderId === order.id).length,
+        cost: fills.reduce((sum, trade) => sum.plus(dec(trade.price).times(trade.qty)), ZERO),
+        fills: fills.length,
         ...(order.tif ? { tif: order.tif as Tif } : {}),
         ...(order.tif === 'DAY' ? { createdAt: order.createdAt } : {}),
         ...(order.ocoGroupId ? { ocoGroupId: order.ocoGroupId } : {}),
@@ -5670,7 +5719,6 @@ export function createGateway(deps: GatewayDeps) {
         // 回放：退出期间的行情要补着撮合，每张单只吃它挂上去以后的
         ...(accountOf(accountId)?.source === 'replay' ? { activeFrom: order.activeFrom ?? order.createdAt } : {}),
         ...(order.queue !== undefined ? { queue: order.queue } : {}),
-        ...(order.triggered ? { triggered: true as const } : {}),
         ...(order.crossing === undefined ? {} : { crossing: order.crossing }),
       }
     }

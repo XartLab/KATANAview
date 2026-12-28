@@ -209,6 +209,15 @@ export type VenueBalance = {
 /** 交易所报来的账户余额快照：at 是我们收到它的时刻；equityUsd 是交易所给的折美元总权益（没给是 null）。 */
 export type VenueBalances = { at: number; equityUsd: string | null; items: VenueBalance[] }
 
+/** 强平已判定但本步量未取完。保存该池判定时的价格，停机后也能按原依据结算。 */
+export type PendingLiquidation = {
+  instrument: string
+  side: Side
+  qty: string
+  gap: boolean
+  prices: { ref: string; mark: string; markSource: 'mark' | 'last' }[]
+}
+
 export type Account = Meta & {
   id: string
   name: string
@@ -227,6 +236,7 @@ export type Account = Meta & {
    * 加这个字段不升格式版本（同 replay）：旧库里的账户没有它，读成「都用默认」，不需要迁移。
    */
   margin?: MarginSetting[] | null
+  pendingLiquidations?: PendingLiquidation[]
   /** 交易所账户的通道状态与对账结果（只由适配器写）；别的账户没有。 */
   venue?: VenueMeta | null
   archivedAt: number | null
