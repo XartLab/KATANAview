@@ -51,6 +51,7 @@ describe('正式入口', () => {
       expect(await Promise.all(given.series)).toEqual([false])
       expect(await Promise.all(given.archive)).toEqual([false])
     } finally {
+      await production.closePipeline.close()
       production.tasks.close()
       production.closeMonitor()
       await production.closePacks()
