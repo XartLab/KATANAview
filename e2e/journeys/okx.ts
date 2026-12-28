@@ -11,7 +11,7 @@ import { FAKE_CREDENTIALS } from '../../packages/service/src/dev/fake-okx-accoun
 import { startFakeOkx, type FakeOkx } from '../../packages/service/src/dev/fake-okx.ts'
 import { readHandoff, type Handoff } from '../../packages/service/src/handoff.ts'
 import { APP_ORIGIN } from '../local-service-support'
-import { openApp } from '../enter-app'
+import { openApp, runCommand } from '../enter-app'
 import { addPanel, chart } from './app'
 import { closeConnections, openConnections } from './agent-kit'
 
@@ -113,7 +113,7 @@ export const test = base.extend<{ rig: OkxRig; engineUrl: string; recordTrades: 
   },
 })
 
-export { expect, FAKE_CREDENTIALS, openApp }
+export { expect, FAKE_CREDENTIALS, openApp, runCommand }
 export type { Page }
 
 /** 账户页签 › 空态「连接交易账户」› OKX 模拟盘卡片 › 填假密钥 › 连接。连上以后连接窗自己关掉。 */

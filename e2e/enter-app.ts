@@ -75,3 +75,17 @@ export async function openApp(
   await openGate(page, path, { tour })
   await enterApp(page)
 }
+
+/**
+ * 用命令搜索打开一项。页面刚画出来时快捷键可能还没挂上，直接接着打字会整串丢掉，
+ * 所以等搜索框真的打开了再填，没开就再按一次；等结果出来了点那一项，不按回车猜当前项。
+ */
+export async function runCommand(page: Page, name: string) {
+  const search = page.getByRole('dialog', { name: '命令搜索' })
+  await expect(async () => {
+    if (!(await search.isVisible())) await page.keyboard.press('Control+k')
+    await expect(search).toBeVisible({ timeout: 2_000 })
+  }).toPass()
+  await search.getByRole('combobox').fill(name)
+  await search.getByRole('option', { name }).first().click()
+}
