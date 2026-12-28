@@ -140,7 +140,11 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   await page.addInitScript(
     (endpoint) => {
       Object.assign(window, {
-        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+        katanaDesktop: {
+          service: () => Promise.resolve(endpoint),
+          onServiceChanged: () => () => {},
+          setAppearance: () => {},
+        },
       })
     },
     { url: handoff.url, token: handoff.token },
@@ -228,7 +232,11 @@ test('「A 股数据源」里把日K、分钟K 指到本地通达信：没填路
   const endpoint = { url: handoff.url, token: handoff.token }
   await page.addInitScript((given) => {
     Object.assign(window, {
-      katanaDesktop: { service: () => Promise.resolve(given), onServiceChanged: () => () => {} },
+      katanaDesktop: {
+        service: () => Promise.resolve(given),
+        onServiceChanged: () => () => {},
+        setAppearance: () => {},
+      },
     })
   }, endpoint)
   await page.goto('/agents.html?connections&page=connections&service')

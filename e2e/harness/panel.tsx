@@ -14,6 +14,9 @@ import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connecti
 import { createExecutionClient, type ExecutionClient } from '../../src/execution/client'
 import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
+import { createChart } from '@katanaview/chart'
+import { drawHoldingStrip } from '../../src/panels/chart/indicators/holding-strip'
+import { drawOverlay } from '../../src/panels/heatmap/heatmap-draw'
 import { createConsoleController } from '../../src/workspace/store'
 import {
   drawingSyncOf,
@@ -117,7 +120,15 @@ import { decodeAlertPrefs, type AlertPrefs } from '../../src/panels/kit/alerts/a
 import { DEFAULT_SOUND } from '../../src/panels/kit/alerts/alert-sound'
 import { DEFAULT_SOUND_EVENTS } from '../../src/panels/kit/alerts/sound-events'
 import { DEFAULT_VOICE_PREFS } from '../../src/panels/kit/alerts/voice-prefs'
-import { applyAppearance, DEFAULT_APPEARANCE, decodeAppearance, type Appearance } from '../../src/styles/appearance'
+import {
+  applyAppearance,
+  DEFAULT_APPEARANCE,
+  decodeAppearance,
+  setPackPalettes,
+  type Appearance,
+} from '../../src/styles/appearance'
+import { readColors } from '../../src/panels/heatmap/HeatmapBody'
+import { heatBackground } from '../../src/panels/heatmap/heatmap-view'
 import { setDisplayZone } from '../../src/time/current'
 import { decodeDisplayZone, parseDisplayZone, type DisplayZone } from '../../src/time/zone'
 import { decodeAlerts, type AlertAction, type AlertBook } from '@katanaview/alerts'
@@ -1319,8 +1330,21 @@ export type PanelHarness = {
   setAppearance(patch: Partial<Appearance>): void
   /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
   setConfirmAbove: (value: string) => void
+  /** 套一套扩展配色（浅色），交回热力图读到的底色、网格色和桌面外壳收到的消息：颜色换算要真画布，只能在浏览器里量（#2734）。 */
+  probePalette(
+    tokens: Record<string, string>,
+    mode?: 'light' | 'dark',
+  ): { background: string; grid: string; axis: string; muted: string; sent: unknown }
   /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
   crashPaintWorker(message: string): void
+  /** 左上角挂一张带持仓条的图，主题的标签底与字色都给成 label。 */
+  mountHoldingStrip(label: string): void
+  /** 热力图十字线两块标签里画出的字的像素数；quotes 是盘口标签（档），画在十字线下面。 */
+  probeLabelInk(
+    tokens: Record<string, string>,
+    mode: 'light' | 'dark',
+    quotes?: { bid: number; ask: number } | null,
+  ): { price: number; time: number; pixels: string }
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
   setDisplayZone: (zone: string) => void
   /** 界面语言（界面上在设置 › 外观里）：测「切语言后图上的文字当场变」用；应用里是 followLanguage 做的。 */
@@ -1415,6 +1439,100 @@ const harness: PanelHarness = {
   },
   /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
   setConfirmAbove: (value: string) => host.setConfirmAbove(value),
+  probePalette(tokens, mode = 'light') {
+    let sent: unknown = null
+    window.katanaDesktop = {
+      service: () => Promise.resolve(null),
+      onServiceChanged: () => () => {},
+      setAppearance: (value) => void (sent = value),
+    }
+    setPackPalettes([{ key: 'probe', name: 'probe', pack: 'probe', mode, tokens }])
+    applyAppearance(document.documentElement, { ...DEFAULT_APPEARANCE, palette: 'probe' }, false)
+    const colors = readColors(document.body)
+    const stops = [
+      [0, '#d7263d'],
+      [0.5, '#f5f5f5'],
+      [1, '#1b7f3b'],
+    ] as const
+    return {
+      background: heatBackground(colors, stops),
+      grid: colors.plot.grid,
+      axis: colors.axis,
+      muted: colors.muted,
+      sent,
+    }
+  },
+  probeLabelInk(tokens, mode, quotes = null) {
+    setPackPalettes([{ key: 'probe', name: 'probe', pack: 'probe', mode, tokens }])
+    applyAppearance(document.documentElement, { ...DEFAULT_APPEARANCE, palette: 'probe' }, false)
+    const canvas = document.createElement('canvas')
+    canvas.width = 400
+    canvas.height = 240
+    const g = canvas.getContext('2d', { willReadFrequently: true })!
+    // 价格标签在右边轴上、时间标签在下面轴上；十字线落在 (150, 100)。
+    drawOverlay(g, {
+      width: 400,
+      height: 240,
+      plotWidth: 320,
+      plotHeight: 220,
+      window: { left: 0, right: 3_600_000, bottom: 0, top: 220 },
+      levelPrice: 1,
+      decimals: 2,
+      colors: readColors(document.body),
+      font: '11px monospace',
+      ratio: 1,
+      now: null,
+      labels: quotes,
+      depth: null,
+      volume: null,
+      volumeMode: 'split',
+      volumeByDelta: false,
+      lastPrice: null,
+      cvd: null,
+      crosshair: { x: 150, y: 100 },
+    })
+    // 跟标签底色差得明显的像素数：字画出来了才有。
+    const inked = (x: number, y: number, w: number, h: number) => {
+      const { data } = g.getImageData(x, y, w, h)
+      let count = 0
+      for (let i = 0; i < data.length; i += 4)
+        if (Math.max(...[0, 1, 2].map((c) => Math.abs(data[i + c]! - data[c]!))) > 60) count += 1
+      return count
+    }
+    return {
+      price: inked(322, 94, 70, 12),
+      time: inked(132, 223, 36, 14),
+      // 价格标签那一块的像素：有没有盘口压在下面，都该一模一样。
+      pixels: Array.from(g.getImageData(322, 94, 70, 12).data).join(),
+    }
+  },
+  mountHoldingStrip(label) {
+    const element = document.createElement('div')
+    element.id = 'holding-probe'
+    element.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:320px;z-index:2147483647'
+    document.body.append(element)
+    const api = createChart(element, {
+      intervalMs: null,
+      maxima: 'off',
+      colors: { crosshairLabel: label, crosshairLabelText: label },
+    })
+    const bars = Array.from({ length: 40 }, (_, i) => ({
+      time: i * 60_000,
+      open: 10,
+      high: 11,
+      low: 9,
+      close: 10,
+      volume: 1,
+    }))
+    api.mainSeries().setData(bars)
+    const trade = { side: 'long' as const, quantity: 1, pnl: 2, open: false, entryPrice: 10, exitPrice: 11 }
+    drawHoldingStrip(
+      api,
+      [{ ...trade, entryTime: bars[10]!.time, exitTime: bars[30]!.time, entryBar: 10, exitBar: 30 }],
+      null,
+      () => {},
+    )
+  },
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
   crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),
   setDisplayZone: (zone: string) => host.setDisplayZone(zone),

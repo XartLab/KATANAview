@@ -135,7 +135,7 @@
   min-height: 88px;
   padding-bottom: 12px;
   /* 下边淡出：还能往下滚，不是切了半行。 */
-  mask-image: linear-gradient(to top, transparent, #000 20px);
+  mask-image: linear-gradient(to top, transparent, var(--bg-000) 20px);
 }
 /* 筛完一只都没有：不留空白。 */
 .kc-ah-groups:empty {

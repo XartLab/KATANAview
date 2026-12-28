@@ -14,6 +14,7 @@ import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { HeatmapLegend } from './HeatmapLegend'
+import { toHexColor } from '../../styles/css-color'
 import { amountUnitOf } from './heatmap-legend'
 import { heatmapSummary, volumeFieldSummary } from './heatmap-summary'
 import {
@@ -21,6 +22,7 @@ import {
   HEATMAP_PAINTER,
   HEATMAP_SUMMARY_MS,
   VOLUME_MODES,
+  plotColors,
   type HeatmapColors,
   type HeatmapStatus,
   type HeatmapView,
@@ -57,11 +59,17 @@ const INITIAL: HeatmapStatus = {
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
 
 /** 从元素上读颜色（Worker 读不到 CSS 变量）。 */
-function readColors(element: Element): HeatmapColors {
+export function readColors(element: Element): HeatmapColors {
   const style = getComputedStyle(element)
-  return {
-    background: css(style, '--bg-100'),
-    axis: css(style, '--bg-100'),
+  const light = style.colorScheme === 'light'
+  // 二维画的（价格轴底、刻度字）照原样用 CSS 写法，半透明的面色不能丢透明度；只有按通道算的和铺给 GPU 的换成不透明的
+  // #rrggbb（扩展配色可以用别的写法）。
+  const hex = (value: string, under: string) => toHexColor(element.ownerDocument, value, under) ?? value
+  const surface = css(style, '--kc-surface')
+  const solid = hex(surface, light ? '#ffffff' : '#000000')
+  const outer = {
+    background: surface,
+    axis: surface,
     text: css(style, '--ink-100'),
     muted: css(style, '--ink-300'),
     grid: css(style, '--line-100'),
@@ -74,6 +82,24 @@ function readColors(element: Element): HeatmapColors {
     valueArea: css(style, '--ink-200'),
     crosshair: css(style, '--ink-200'),
     labelText: css(style, '--bg-000'),
+  }
+  const lcd = hex(css(style, '--lcd-bg'), solid)
+  const island = light ? { fg: hex(css(style, '--lcd-fg'), lcd), bg: lcd } : null
+  // 轴底保留透明度；标签的底一律不透明，盖住下面的东西，字色在画标签时按这块底选。
+  const opaque = Object.fromEntries(
+    [outer.ask, outer.bid, outer.text, outer.poc, outer.valueArea, outer.crosshair].map((fill) => [
+      fill,
+      hex(fill, solid),
+    ]),
+  )
+  // plot 是热力区（GPU 那层）的一套：没有深色岛时底色也要不透明。
+  return {
+    ...outer,
+    light,
+    labelText: hex(outer.labelText, solid),
+    axisInk: solid,
+    opaque,
+    plot: plotColors({ ...outer, background: solid }, island),
   }
 }
 

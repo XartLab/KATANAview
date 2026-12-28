@@ -100,7 +100,11 @@ test('开屏页：没事直接进工作区，有事列交班清单，点一条�
         const broken = await context.newPage()
         await broken.addInitScript((endpoint) => {
           Object.assign(window, {
-            katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+            katanaDesktop: {
+              service: () => Promise.resolve(endpoint),
+              onServiceChanged: () => () => {},
+              setAppearance: () => {},
+            },
           })
         }, lane.endpoint)
         await broken.route(/\/inbox(\?|$)/, (route) => route.fulfill({ status: 500, body: 'boom' }))
@@ -125,6 +129,7 @@ test('开屏页：没事直接进工作区，有事列交班清单，点一条�
             katanaDesktop: {
               service: () => Promise.resolve({ url: 'http://127.0.0.1:1', token: 'x' }),
               onServiceChanged: () => () => {},
+              setAppearance: () => {},
             },
           })
         })

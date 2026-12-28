@@ -75,6 +75,8 @@ export default defineConfig({
             /vsa-wsd\.spec\.ts/,
             /amplitude\.spec\.ts/,
             /volume-ratio-clock\.spec\.ts/,
+            /axis-label-ink\.spec\.ts/,
+            /label-box-ink\.spec\.ts/,
           ]
         : []),
     ],

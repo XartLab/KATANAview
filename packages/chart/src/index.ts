@@ -182,6 +182,7 @@ export {
   reversePosition,
 } from './drawings/kinds/position'
 export { DEFAULT_VISIBILITY } from './drawings/types'
+export { paintLabelBox } from './render/canvas'
 export type { Coords } from './drawings/coords'
 export type {
   DataPoint,

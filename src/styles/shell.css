@@ -7,7 +7,7 @@
   flex: 0 0 var(--rail-compact-h);
   min-width: 0;
   padding: 0 var(--inset-x);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 /* 一格全屏（workspace/pane-fullscreen.ts，照 TradingView 的全屏钮）：页面是脚本请求的全屏时收起顶栏，屏幕上只剩工作区。
    F11 那种浏览器自己的全屏不匹配 :fullscreen，不受影响。 */
@@ -420,6 +420,7 @@
 .kc-tab-shell.active {
   color: var(--ink-100);
   background: var(--bg-300);
+  /* 顶部内高光是「受光的上沿」，各主题都是白色（Paper 的 --plate 也是白高光）；浅底上它几乎看不见，不会变成一道暗线。 */
   box-shadow: inset 0 1px 0 var(--alpha-white-10);
 }
 .kc-tab-shell[data-workspace-tab],
@@ -2255,7 +2256,7 @@ html.is-pane-dragging * {
   justify-items: center;
   align-items: start;
   padding-top: 18vh;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   color: var(--ink-100);
   overflow: hidden;
 }
@@ -2328,7 +2329,7 @@ html.is-pane-dragging * {
 .kc-gate-command {
   align-self: flex-start;
   padding: var(--space-1) var(--space-2);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   border: 1px solid var(--line-100);
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);
