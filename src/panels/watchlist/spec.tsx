@@ -8,17 +8,12 @@ import { ChartCandlestick, Flame, Settings, SlidersHorizontal } from 'lucide-rea
 import { groupTool } from '../kit/toolbar/common-tools'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { SymbolNoteDialog } from '../kit/symbol/SymbolNoteDialog'
-import { HotListsDialog } from './HotListsDialog'
-import { ListsDialog } from './ListsDialog'
-import { ImportDialog } from './ImportDialog'
-import { RangesDialog } from './RangesDialog'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
 import { parseRanges } from '../kit/symbol/watchlist-model'
 import { parseHot } from './hot-lists'
 import { filterEntries, type FilterKind } from './watchlist-filters'
 import { WatchlistFilterTool } from './WatchlistFilterTool'
 import { WatchlistListTool } from './WatchlistListTool'
-import { WatchlistView } from './WatchlistView'
 import { FIN_COLUMN_SPECS } from './fin-columns'
 
 // 自选：目录里的「自选」（OpenMarket Watchlist，2026-10-08 读自其用户指南与截图）。第一版（#39 决定 1）：
@@ -290,13 +285,13 @@ export const watchlistSpec: PanelSpec = {
   tools,
   showsOwnTitle: true,
   dialogs: {
-    lists: ListsDialog,
-    symbolNote: SymbolNoteDialog,
-    hot: HotListsDialog,
-    ranges: RangesDialog,
-    import: ImportDialog,
+    lists: lazyDialog(() => import('./ListsDialog'), 'ListsDialog'),
+    symbolNote: lazyDialog(() => import('../kit/symbol/SymbolNoteDialog'), 'SymbolNoteDialog'),
+    hot: lazyDialog(() => import('./HotListsDialog'), 'HotListsDialog'),
+    ranges: lazyDialog(() => import('./RangesDialog'), 'RangesDialog'),
+    import: lazyDialog(() => import('./ImportDialog'), 'ImportDialog'),
   },
-  Body: WatchlistView,
+  Body: lazyBody(() => import('./WatchlistView'), 'WatchlistView'),
   // 列表不要连接也能看能改，价格才要连接。
   status: () => 'ready',
 }
