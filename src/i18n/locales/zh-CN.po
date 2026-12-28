@@ -6665,6 +6665,12 @@ msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟
 msgid "交易日"
 msgstr "交易日"
 
+#. placeholder {0}: beijingDay(asOf)
+#. placeholder {1}: clockMinute(asOf)
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "交易日 {0} · {1} 更新"
+msgstr "交易日 {0} · {1} 更新"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"

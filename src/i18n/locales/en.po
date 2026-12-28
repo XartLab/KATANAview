@@ -6665,6 +6665,12 @@ msgstr "An exchange account's link state and reconciliation result are written o
 msgid "交易日"
 msgstr "Trade date"
 
+#. placeholder {0}: beijingDay(asOf)
+#. placeholder {1}: clockMinute(asOf)
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "交易日 {0} · {1} 更新"
+msgstr "Trading day {0} · updated {1}"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"

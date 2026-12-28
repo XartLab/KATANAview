@@ -207,4 +207,17 @@ describe('全市场快照喂给盘中异动与涨速', () => {
       sampleMinutes: 0,
     })
   })
+
+  it('刚开盘不拿开盘前缓存的那份快照顶 60 秒', async () => {
+    let now = Date.parse('2026-12-07T09:29:50+08:00')
+    let stamped = '20261207092950'
+    const datasets = datasetsAt(
+      () => now,
+      () => ({ ...tencentQuote(24, '0000'), stamp: stamped }),
+    )
+    await expect(datasets.speed()).rejects.toThrow('还没开盘')
+    now = Date.parse('2026-12-07T09:30:05+08:00')
+    stamped = '20261207093003'
+    expect((await datasets.speed()).asOf).toBe(Date.parse('2026-12-07T09:30:03+08:00'))
+  })
 })

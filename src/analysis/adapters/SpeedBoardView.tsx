@@ -2,8 +2,9 @@
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
 import type { SymbolRowActions } from '../functions'
-import { clockMinute, countText, speedBoard } from '../intraday-model'
+import { beijingDay, clockMinute, countText, speedBoard } from '../intraday-model'
 import type { TableColumn, TableData } from '../table-rows'
+import { useNow } from '../../ui/use-now'
 import { DataTable } from './DataTable'
 import { RuleInfo } from './RuleInfo'
 import '../../styles/intraday.css'
@@ -24,6 +25,7 @@ export function SpeedBoardView({
   actions?: SymbolRowActions
 }) {
   const { t } = useLingui()
+  const now = useNow(60_000)
   const [sort, setSort] = useState<{ id: string; desc: boolean } | null>(null)
   const board = useMemo(() => speedBoard(data.rows, direction), [data.rows, direction])
   const { span, pending } = board
@@ -45,7 +47,13 @@ export function SpeedBoardView({
         <span className="kc-im-count" role="status">
           {pending !== null ? t`样本 ${pending} 分钟` : t`${countText(board.rows.length)} 只`}
         </span>
-        {asOf !== null && <span className="kc-im-asof">{t`${clockMinute(asOf)} 更新`}</span>}
+        {asOf !== null && (
+          <span className="kc-im-asof">
+            {beijingDay(asOf) === beijingDay(now)
+              ? t`${clockMinute(asOf)} 更新`
+              : t`交易日 ${beijingDay(asOf)} · ${clockMinute(asOf)} 更新`}
+          </span>
+        )}
         <RuleInfo
           text={t`涨速 = 此刻价 ÷ 5 分钟前的快照价 − 1，表头写实际比的是几分钟前。不跨午休与隔夜，样本不满 5 分钟不算。`}
         />

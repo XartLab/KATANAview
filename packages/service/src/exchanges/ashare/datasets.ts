@@ -17,7 +17,14 @@ import { indexDayRow, type DayClose } from '@katanaview/market/cn-next-day'
 import { isTradingDay } from '@katanaview/market/rules'
 import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_SPEED } from '@katanaview/market/wire/cn/signals'
-import { cnSpeedRows, pushSample, sampleOf, speedNotOpen, type MarketSample } from '@katanaview/market/cn-speed'
+import {
+  cnSpeedRows,
+  pushSample,
+  sampleOf,
+  speedNotOpen,
+  speedSlot,
+  type MarketSample,
+} from '@katanaview/market/cn-speed'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import type { PackageDay } from './directory.ts'
@@ -215,7 +222,9 @@ export function createDatasets(options: DatasetsOptions) {
     // 一百多个请求，慢的时候一遍不止 60 秒：没取完不叠着再起一遍；后台起的那次过了期，前台不跟着等（同 table-cache.ts）。
     const background = isBackground()
     const waits = snapshot !== null && snapshot.busy && (background || !snapshot.background)
-    if (!snapshot || (!waits && at - snapshot.at >= (live ? LIVE_TTL : IDLE_TTL))) {
+    // 开盘前取的那份到了盘中就作废：它的行情时间还是开盘前的（或上一交易日的），不能再顶 60 秒。
+    const opened = snapshot !== null && speedSlot(snapshot.at) === null && speedSlot(at) !== null
+    if (!snapshot || (!waits && (opened || at - snapshot.at >= (live ? LIVE_TTL : IDLE_TTL)))) {
       const pending = loadSnapshot()
       const entry = { at, background, busy: true, loaded: pending }
       snapshot = entry

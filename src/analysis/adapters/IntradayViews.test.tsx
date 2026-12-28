@@ -125,6 +125,13 @@ describe('盘中异动三件的画法', () => {
     expect(signals({ feed, view: 'feed' })).toContain('200 / 230 条')
   })
 
+  it('涨速：周末、假日看的是上一交易日的，写明是哪一天；当天的只写时刻', () => {
+    const speed = (asOf: number) =>
+      render(<SpeedBoardView data={data([])} direction="up" asOf={asOf} onLink={() => {}} />)
+    expect(speed(Date.parse('2026-12-04T15:00:00+08:00'))).toContain('交易日 12-04 · 15:00 更新')
+    expect(speed(Date.now())).not.toContain('交易日')
+  })
+
   it('涨速：表头写样本时长；样本不够时写攒了几分钟', () => {
     const speed = (rows: TableData['rows'], direction: 'up' | 'down') =>
       render(<SpeedBoardView data={data(rows)} direction={direction} asOf={NOW} onLink={() => {}} />)

@@ -108,6 +108,8 @@ export const parseKinds = (value: unknown): MoveKind[] =>
 
 /** 毫秒时刻 → 北京时间「HH:MM:SS」（1991 年以后没有夏令时，固定 UTC+8）。 */
 export const beijingClock = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(11, 19)
+/** 北京时间的月-日。 */
+export const beijingDay = (time: number): string => new Date(time + 8 * 3_600_000).toISOString().slice(5, 10)
 export const clockMinute = (time: number): string => beijingClock(time).slice(0, 5)
 
 type MoveItem = {
