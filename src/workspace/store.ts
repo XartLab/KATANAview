@@ -603,10 +603,12 @@ export function createConsoleController(
   /** 试穿里在全局同步下画、挪、删过的线，接受时依次做到别的工作区；还原时丢掉。 */
   let trialOps: DrawingOp[] = []
   /**
-   * 试穿开始时别的全局工作区里各品种已有的线 id。有这个品种的条目、之后没了是被删光了，一直没有则以试穿前的正式布局为准；
-   * 试穿里打开全局同步时，这里面的线是早就共用的，不算新增。
+   * 已共用：开始试穿那一刻甲若开着全局同步，甲各品种的全部线 id；没开就是空的。只在开始时算一次。
+   * 试穿里打开全局同步时，甲图上不在这里的线算新增；在这里的只由记下的画、挪、删改动。
    */
-  let trialElsewhere = new Map<string, Set<string>>()
+  let trialShared = new Map<string, Set<string>>()
+  /** 开始时别的全局工作区有图、却没有这个品种条目的（旧存档）：接受时它们仍没有，以试穿前的正式布局为准。 */
+  let trialUnwritten = new Set<string>()
   /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
   let writingAs: AgentOrigin | null = null
   const broadcast = (workspaceId: string, raw: BridgeMessage) => {
@@ -868,14 +870,10 @@ export function createConsoleController(
       trialBase = base
       trialHistories = new Map(widgetIds(base).map((id) => [id, histories.get(id) ?? EMPTY_HISTORY]))
       trialLayoutHistory = layoutHistories.get(base.id) ?? EMPTY_LAYOUT_HISTORY
-      const symbols = store.state.workspace.workspaces.flatMap((item) =>
-        item.layout.panes.flatMap((pane) => pane.widgets.flatMap((widget) => Object.keys(widget.drawings ?? {}))),
-      )
-      trialElsewhere = new Map(
-        symbols.flatMap((symbol) => {
-          const there = linesElsewhere(store.state.workspace, base.id, symbol)
-          return there ? [[symbol, new Set(there.map((drawing) => drawing.id))] as const] : []
-        }),
+      const lines = base.drawingSync === 'global' ? drawnIn(base) : []
+      trialShared = new Map(lines.map(([symbol, list]) => [symbol, new Set(list.map((drawing) => drawing.id))]))
+      trialUnwritten = new Set(
+        lines.map(([symbol]) => symbol).filter((symbol) => !linesElsewhere(store.state.workspace, base.id, symbol)),
       )
       store.setState((state) => ({
         ...state,
@@ -904,43 +902,26 @@ export function createConsoleController(
     return result
   }
 
-  /**
-   * 试穿中的工作区打开全局同步：它独有的线（试穿开始时别处没有、眼下别处也没有）记成新增，接受时给别处。
-   */
+  /** 一个工作区里画过线的品种与各自的线（同步时各图相同，不同步时逐图列出）。 */
+  const drawnIn = (workspace: ConsoleWorkspace) =>
+    workspace.layout.panes.flatMap((pane) => pane.widgets).flatMap((widget) => Object.entries(widget.drawings ?? {}))
+
+  /** 试穿中的工作区打开全局同步：不在「已共用」里的线记成新增，接受时给别处。 */
   function joinedInTrial(workspaceId: string) {
-    const base = trialBase
-    if (!base || store.state.trial?.workspaceId !== workspaceId) return
-    const state = store.state.workspace
-    const widgets = state.workspaces
-      .find((item) => item.id === workspaceId)
-      ?.layout.panes.flatMap((pane) => pane.widgets)
-    for (const widget of widgets ?? [])
-      for (const [symbol, list] of Object.entries(widget.drawings ?? {})) {
-        const known = new Set(latestLines(state, base, symbol).map((drawing) => drawing.id))
-        // 开始时就共用的线后来没了是别处删的，不带回去。
-        const started =
-          trialElsewhere.get(symbol) ??
-          new Set(base.drawingSync === 'global' ? baseLines(base, symbol).map((drawing) => drawing.id) : [])
-        trialOps.push(
-          ...drawingOps(
-            symbol,
-            [],
-            list.filter((drawing) => !known.has(drawing.id) && !started.has(drawing.id)),
-          ),
-        )
-      }
+    if (store.state.trial?.workspaceId !== workspaceId) return
+    const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)
+    for (const [symbol, list] of workspace ? drawnIn(workspace) : []) {
+      const added = list.filter((drawing) => !trialShared.get(symbol)?.has(drawing.id))
+      trialOps.push(...drawingOps(symbol, [], added))
+    }
   }
 
-  /** 别处最新的线；别处从来没有过这个品种时，取试穿前就开着全局同步的正式布局里那份。 */
+  /** 别处最新的线；别处从来没写过这个品种时，取试穿前的正式布局。 */
   function latestLines(state: WorkspaceState, base: ConsoleWorkspace, symbol: string): readonly Drawing[] {
     const there = linesElsewhere(state, base.id, symbol)
-    if (there || trialElsewhere.has(symbol) || base.drawingSync !== 'global') return there ?? []
-    return baseLines(base, symbol)
+    if (there || !trialUnwritten.has(symbol)) return there ?? []
+    return drawnIn(base).find(([drawn]) => drawn === symbol)?.[1] ?? []
   }
-
-  const baseLines = (base: ConsoleWorkspace, symbol: string): readonly Drawing[] =>
-    base.layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ??
-    []
 
   /** 接受试穿后把画图交出去（acceptDrawings）。合不下就关掉试穿那个工作区的同步，线各自留着。 */
   function shareTrialDrawings(base: ConsoleWorkspace, ops: readonly DrawingOp[]) {
