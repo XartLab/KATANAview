@@ -211,7 +211,6 @@ export function RunDetail({ doc }: { doc: Obj }) {
   const params = Object.entries(obj(doc.params))
     .map(([key, value]) => `${key}=${typeof value === 'string' ? value : JSON.stringify(value)}`)
     .join(', ')
-  const gaps = list(doc.funding_gaps).map(obj)
   const equity = list(doc.equity)
     .map((point) => obj(point).equity)
     .filter((value) => typeof value === 'number')
@@ -228,24 +227,6 @@ export function RunDetail({ doc }: { doc: Obj }) {
       </p>
       {params !== '' && <p className="kc-run-strategy-meta">{params}</p>}
       <Backtest state={{ running: false, outcome: { ok: true, result: doc } }} />
-      {gaps.map((gap, at) => {
-        const symbol = text(gap.symbol)
-        const from = text(gap.from)
-        const to = text(gap.to)
-        return (
-          <p key={at} className="kc-run-warn">
-            {gap.effect === 'zero' ? (
-              <Trans>
-                {symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。
-              </Trans>
-            ) : (
-              <Trans>
-                {symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。
-              </Trans>
-            )}
-          </p>
-        )
-      })}
       {equity.length > 1 && (
         <figure className="kc-run-runs-curve">
           <figcaption>{t`权益曲线`}</figcaption>

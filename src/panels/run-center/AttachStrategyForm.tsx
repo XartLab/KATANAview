@@ -268,6 +268,8 @@ export function AttachStrategyForm({
   const reverified = useEffectEvent((result: EngineCatalogResult) => {
     if (!result.ok || JSON.stringify(result.catalog) !== JSON.stringify(catalog)) {
       setAccepted(false)
+      // 策略可能换了版本，手上那份回测（和还在跑的）不是它的
+      dropBacktest()
       setCatalogId(null)
       loaded(result)
     }
@@ -317,6 +319,18 @@ export function AttachStrategyForm({
     setBacktest(null)
   }
   useEffect(() => () => cancelBacktest.current?.(), [])
+
+  const repick = () => {
+    dropBacktest()
+    setCatalogId(null)
+  }
+
+  /** 填了、但引擎回测不算的项：结果旁要写明，不然会以为算进去了。 */
+  const exitValues = parseExitDraft(exits).values
+  const notBacktested = [
+    ...ENGINE_CAP_FIELDS.filter((field) => caps[field].trim() !== '' && !(field === 'drawdownStop' && noLine)),
+    ...ENGINE_EXIT_FIELDS.filter((field) => exitValues[field] != null),
+  ].map(capFieldName)
 
   const runBacktest = () => {
     if (!entry || !ready) return
@@ -483,7 +497,7 @@ export function AttachStrategyForm({
                     {entry.name} · {versionLabel(entry.version, entry.versionDate)}
                   </strong>
                 ) : (
-                  <Button type="button" disabled={busy} onClick={() => setCatalogId(null)}>
+                  <Button type="button" disabled={busy} onClick={repick}>
                     {entry.name} · {t`更换`}
                   </Button>
                 )}
@@ -731,7 +745,7 @@ export function AttachStrategyForm({
               })()}
           </>
         )}
-        {backtest && <Backtest state={backtest} />}
+        {backtest && <Backtest state={backtest} notIncluded={notBacktested} />}
       </form>
     </ConsoleDialog>
   )

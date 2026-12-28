@@ -21,6 +21,7 @@ msgstr "，触发价 {0}"
 msgid "，限价 {0}"
 msgstr "，限价 {0}"
 
+#: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/ExitInputs.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -576,13 +577,11 @@ msgstr "{split} 至 {end}"
 msgid "{start} 至 {split}"
 msgstr "{start} 至 {split}"
 
-#: src/panels/run-center/BacktestGrids.tsx
-#: src/panels/run-center/BacktestRuns.tsx
+#: src/panels/run-center/Backtest.tsx
 msgid "{symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。"
 msgstr "{symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。"
 
-#: src/panels/run-center/BacktestGrids.tsx
-#: src/panels/run-center/BacktestRuns.tsx
+#: src/panels/run-center/Backtest.tsx
 msgid "{symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。"
 msgstr "{symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。"
 
@@ -6071,6 +6070,10 @@ msgstr "这条线写在引擎工作区 katana.toml 的 [risk.drawdown]（warn_pc
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "这次启动带回撤线 {ownLine} {ownUnit}。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。"
 msgstr "这次启动带回撤线 {ownLine} {ownUnit}。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "这次回测没算表单里的 {left}，带上它们跑出来会不一样。"
+msgstr "这次回测没算表单里的 {left}，带上它们跑出来会不一样。"
 
 #: src/panels/run-center/DrawdownGateSettings.tsx
 msgid "这次改动是放宽。放宽不解除已经开着的停止单，那张单要人处理。"

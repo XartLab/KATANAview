@@ -21,6 +21,7 @@ msgstr ", trigger {0}"
 msgid "，限价 {0}"
 msgstr ", limit {0}"
 
+#: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/ExitInputs.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -576,13 +577,11 @@ msgstr "{split} to {end}"
 msgid "{start} 至 {split}"
 msgstr "{start} to {split}"
 
-#: src/panels/run-center/BacktestGrids.tsx
-#: src/panels/run-center/BacktestRuns.tsx
+#: src/panels/run-center/Backtest.tsx
 msgid "{symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。"
 msgstr "{symbol} has no funding data from {from} to {to}; counted as 0."
 
-#: src/panels/run-center/BacktestGrids.tsx
-#: src/panels/run-center/BacktestRuns.tsx
+#: src/panels/run-center/Backtest.tsx
 msgid "{symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。"
 msgstr "{symbol} has no funding data from {from} to {to}; this span was left out of the backtest."
 
@@ -6071,6 +6070,10 @@ msgstr "The lines are in [risk.drawdown] (warn_pct, stop_pct) of the engine work
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "这次启动带回撤线 {ownLine} {ownUnit}。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。"
 msgstr "This start carries a drawdown line of {ownLine} {ownUnit}. When it is hit, the engine only lets this instance reduce and cancels unfilled add orders, and the local service pauses the instance."
+
+#: src/panels/run-center/Backtest.tsx
+msgid "这次回测没算表单里的 {left}，带上它们跑出来会不一样。"
+msgstr "This backtest ignores these form settings: {left}. Results will differ with them on."
 
 #: src/panels/run-center/DrawdownGateSettings.tsx
 msgid "这次改动是放宽。放宽不解除已经开着的停止单，那张单要人处理。"

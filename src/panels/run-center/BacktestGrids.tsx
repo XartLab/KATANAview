@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 参数扫描记录：`katana backtest grid list / get`（k-atana#4060/#4061，契约 contracts/backtest/grid.v1.schema.json）。
 // 只看不起扫描；这里只排版，数字全是引擎给的。
+import { FundingGaps } from './Backtest'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
 
@@ -235,26 +236,7 @@ function WalkForward({ report, times }: { report: Obj; times: (value: unknown) =
             })}
         </tbody>
       </table>
-      {list(report.funding_gaps)
-        .map(obj)
-        .map((gap, at) => {
-          const symbol = text(gap.symbol)
-          const from = text(gap.from)
-          const to = text(gap.to)
-          return (
-            <p key={at} className="kc-run-warn">
-              {gap.effect === 'zero' ? (
-                <Trans>
-                  {symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。
-                </Trans>
-              ) : (
-                <Trans>
-                  {symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。
-                </Trans>
-              )}
-            </p>
-          )
-        })}
+      <FundingGaps gaps={report.funding_gaps} />
     </>
   )
 }

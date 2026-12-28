@@ -73,6 +73,30 @@ describe('回测记录', () => {
     expect(renderToStaticMarkup(<RunList rows={[]} onPick={() => {}} />)).toContain('先回测')
   })
 
+  it('启动前那份结果也写明：缺资金费的段、做了哪些近似、表单里哪些没算进去', () => {
+    const out = renderToStaticMarkup(
+      <Backtest
+        notIncluded={['回撤线', '分批止盈']}
+        state={{
+          running: false,
+          outcome: {
+            ok: true,
+            result: {
+              metrics: { total_return: 0.1, trades: 3 },
+              funding_gaps: [
+                { symbol: 'BTCUSDT', from: 'a', to: 'b', effect: 'zero' },
+                { symbol: 'BTCUSDT', from: 'c', to: 'd', effect: 'excluded' },
+              ],
+              assumptions: ['涨停按收盘价成交'],
+            },
+          },
+        }}
+      />,
+    )
+    for (const piece of ['按 0 算', '这段没进回测', '涨停按收盘价成交', '没算表单里的 回撤线、分批止盈'])
+      expect(out).toContain(piece)
+  })
+
   it('详情带换手、费用、资金费缺口和成交', () => {
     const out = renderToStaticMarkup(
       <RunDetail

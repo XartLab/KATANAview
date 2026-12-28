@@ -12,7 +12,32 @@ const text = (value: unknown): string => (typeof value === 'string' || typeof va
 const percent = (value: unknown): string => (typeof value === 'number' ? `${(value * 100).toFixed(2)}%` : '—')
 const ratio = (value: unknown): string => (typeof value === 'number' ? value.toFixed(2) : '—')
 
-export function Backtest({ state }: { state: BacktestState }) {
+/** 缺资金费的段：按 0 算或没进回测，收益会显得比实际好。 */
+export function FundingGaps({ gaps }: { gaps: unknown }) {
+  return list(gaps)
+    .map(obj)
+    .map((gap, at) => {
+      const symbol = text(gap.symbol)
+      const from = text(gap.from)
+      const to = text(gap.to)
+      return (
+        <p key={at} className="kc-run-warn">
+          {gap.effect === 'zero' ? (
+            <Trans>
+              {symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。
+            </Trans>
+          ) : (
+            <Trans>
+              {symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。
+            </Trans>
+          )}
+        </p>
+      )
+    })
+}
+
+/** notIncluded：启动表单里填了、但引擎回测不算的项（回测只收策略、品种和参数）。 */
+export function Backtest({ state, notIncluded = [] }: { state: BacktestState; notIncluded?: readonly string[] }) {
   const { t } = useLingui()
   if (state.running)
     return (
@@ -68,6 +93,7 @@ export function Backtest({ state }: { state: BacktestState }) {
   const taker = percent(typeof costs.taker === 'string' ? Number(costs.taker) : null)
   const slippage = text(costs.slippage_bps)
   const run = text(result.run_id)
+  const left = notIncluded.join(t`、`)
   const feeSource = typeof costs.fee_source === 'string' ? costs.fee_source : null
   return (
     <section className="kc-run-backtest" aria-label={t`回测结果`}>
@@ -76,6 +102,17 @@ export function Backtest({ state }: { state: BacktestState }) {
           回测 {symbol}，{from} 到 {to}
         </Trans>
       </p>
+      {left !== '' && (
+        <p className="kc-run-warn">
+          <Trans>这次回测没算表单里的 {left}，带上它们跑出来会不一样。</Trans>
+        </p>
+      )}
+      <FundingGaps gaps={result.funding_gaps} />
+      {list(result.assumptions).map((line, at) => (
+        <p key={at} className="kc-run-warn">
+          {text(line)}
+        </p>
+      ))}
       {idle && <p className="kc-run-warn">{why === null ? <Trans>没有成交</Trans> : <Trans>没有成交：{why}</Trans>}</p>}
       <dl className="kc-run-backtest-metrics">
         {rows.map(([name, value]) => (
