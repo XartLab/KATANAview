@@ -12247,6 +12247,10 @@ msgstr "合计"
 msgid "合起来的绘图太多，存不下了"
 msgstr "合起来的绘图太多，存不下了"
 
+#: src/workspace/backup/backup-sources.ts
+msgid "合起来超过 {MAX_USER_PAGES} 张自建页面，先删几张再导入"
+msgstr "合起来超过 {MAX_USER_PAGES} 张自建页面，先删几张再导入"
+
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
 msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"

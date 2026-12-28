@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { pageHasSecret } from '../../analysis/user-page'
+import { MAX_USER_PAGES, pageHasSecret } from '../../analysis/user-page'
 import { t } from '@lingui/core/macro'
 import type { AlertAction, AlertBook, AlertDraft } from '@katanaview/alerts'
 import type { ActionResult } from '../../panels/kit/types'
@@ -144,16 +144,50 @@ function shareablePrefs(items: PrefItem[]): { items: PrefItem[]; skippedPages: s
   return { items: kept, skippedPages }
 }
 
-/** 写一组偏好（values 里没有的键删掉）；写完让控制器重读。 */
+/**
+ * 正向导入后本机该有的自建页：带密钥的页没进任何备份，留在本机，排在清单前面。
+ * 合起来超过上限回 null：读偏好时多出的页会被截掉，下一次写回就真丢了。
+ */
+function mergeImportedPages(local: unknown, incoming: unknown): StoredPage[] | null {
+  const imported = storedPages(incoming)
+  const ids = new Set(imported.map((page) => page.id))
+  const kept = storedPages(local).filter((page) => pageHasSecret(page?.definition) && !ids.has(page.id))
+  const merged = [...kept, ...imported]
+  return merged.length > MAX_USER_PAGES ? null : merged
+}
+
+/** 正向导入一组偏好：收藏组要先并上本机留下的页。 */
+function importPrefs(context: Context, item: PrefItem) {
+  return writePrefs(context, item, {
+    prepare: (values, prefs) => {
+      if (item.group !== 'library') return values
+      const userPages = mergeImportedPages(prefs.userPages, values.userPages)
+      if (!userPages) return { error: t`合起来超过 ${MAX_USER_PAGES} 张自建页面，先删几张再导入` }
+      return userPages.length > 0 || 'userPages' in values ? { ...values, userPages } : values
+    },
+  })
+}
+
+/** 撤回：把本批之前的原稿原样写回（空的就是删掉），不并任何现有内容。脚本另由 merge 保住之后改过的。 */
+function restorePrefs(context: Context, item: PrefItem, merge: (current: SavedScript[]) => SavedScript[]) {
+  return writePrefs(context, item, { merge })
+}
+
+/** 写一组偏好（values 里没有的键删掉）；写完让控制器重读。只给上面两个入口用。 */
 const localPref = (storage: StoragePort, group: PrefItem['group']) =>
   localPrefs(storage).find((item) => item.group === group) ?? null
 
-/** 写一组偏好，回写之前那一刻的内容；写不进去回 null。`merge` 在脚本库的锁里算最终要写的脚本。 */
+/** 回写之前那一刻的内容；没写成回 error。`merge` 在脚本库的锁里算最终要写的脚本。 */
 async function writePrefs(
   { controller, storage }: Context,
   item: PrefItem,
-  merge?: (current: SavedScript[]) => SavedScript[],
-): Promise<{ previous: PrefItem | null } | null> {
+  options: {
+    prepare?: (values: PrefItem['values'], prefs: Record<string, unknown>) => PrefItem['values'] | { error: string }
+    merge?: (current: SavedScript[]) => SavedScript[]
+  },
+): Promise<{ previous: PrefItem | null } | { error: string }> {
+  const { merge, prepare = (values: PrefItem['values']) => values } = options
+  const unwritable = { error: t`本机存储写不进去` }
   let previous = localPref(storage, item.group)
   try {
     if (item.group === 'panelTemplates') {
@@ -162,18 +196,16 @@ async function writePrefs(
       return { previous }
     }
     const { scripts, ...values } = item.values
-    const savePrefs = () => {
+    // 落盘前算好要写的内容：算不出来（超上限）就什么都不动。
+    const plan = () => {
       const prefs = readJsonKey(storage, PREFS_STORAGE_KEY)
-      // 带密钥的页没进任何备份：导入别的清单时它们留在本机，排在前面免得被张数上限截掉。
-      const local =
-        item.group === 'library' ? storedPages(prefs.userPages).filter((p) => pageHasSecret(p?.definition)) : []
-      for (const key of Object.keys(previous?.values ?? {})) delete prefs[key]
-      const next: Record<string, unknown> = { ...prefs, ...values }
-      if (local.length > 0) {
-        const ids = new Set(storedPages(values.userPages).map((page) => page.id))
-        next.userPages = [...local.filter((page) => !ids.has(page.id)), ...storedPages(values.userPages)]
+      const next = prepare(values, prefs)
+      if ('error' in next && typeof next.error === 'string') return { error: next.error }
+      return () => {
+        // 留着原来就有的键的位置，撤回后跟原稿一字不差。
+        for (const key of Object.keys(previous?.values ?? {})) if (!(key in next)) delete prefs[key]
+        storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...prefs, ...next }))
       }
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(next))
     }
     if (item.group === 'library') {
       const result = await editLibrary(() => {
@@ -181,7 +213,9 @@ async function writePrefs(
         previous = localPref(storage, item.group)
         const library = readLibrary(storage, PREFS_STORAGE_KEY)
         const next = merge ? merge(library.scripts) : decodeSavedScripts(scripts)
-        if (next.length > MAX_SAVED_SCRIPTS) return { ok: false, message: '' }
+        if (next.length > MAX_SAVED_SCRIPTS) return { ok: false, message: unwritable.error }
+        const savePrefs = plan()
+        if (typeof savePrefs !== 'function') return { ok: false, message: savePrefs.error }
         const old = storage.getItem(SCRIPT_STORAGE_KEY) ?? JSON.stringify({ scripts: library.scripts })
         writeLibrary(storage, library, next)
         try {
@@ -192,12 +226,16 @@ async function writePrefs(
         }
         return { ok: true }
       })
-      if (!result.ok) return null
-    } else savePrefs()
+      if (!result.ok) return { error: result.message || unwritable.error }
+    } else {
+      const savePrefs = plan()
+      if (typeof savePrefs !== 'function') return savePrefs
+      savePrefs()
+    }
     controller.receivePrefs()
     return { previous }
   } catch {
-    return null
+    return unwritable
   }
 }
 
@@ -560,8 +598,8 @@ function applyLedger(controller: ConsoleController, step: ImportStep, file: stri
 
 async function applyPrefs(context: Context, step: ImportStep): Promise<Applied> {
   const item = step.row.payload as PrefItem
-  const written = await writePrefs(context, item)
-  if (!written) return failed(t`本机存储写不进去`)
+  const written = await importPrefs(context, item)
+  if ('error' in written) return failed(written.error)
   const { previous } = written
   const scripts = item.group === 'library' ? { scripts: decodeSavedScripts(item.values.scripts).map(importedKey) } : {}
   const entry = { category: 'prefs', ref: item.group, label: step.row.label, ...scripts } as const
@@ -611,7 +649,8 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
       if (!localPref(context.storage, group)) return done
       const cleared: PrefItem = { group, values: {} }
       const merge = (current: SavedScript[]) => withoutImport(current, entry.scripts ?? [], [])
-      if (!(await writePrefs(context, cleared, merge))) return notOk(t`本机存储写不进去`)
+      const written = await restorePrefs(context, cleared, merge)
+      if ('error' in written) return notOk(written.error)
       return group === 'library' && !entry.scripts ? notOk(UNLISTED_SCRIPTS()) : done
     }
     case 'extensions':
@@ -656,7 +695,8 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
       const previous = entry.previous as PrefItem
       const merge = (current: SavedScript[]) =>
         withoutImport(current, entry.scripts ?? [], decodeSavedScripts(previous.values.scripts))
-      if (!(await writePrefs(context, previous, merge))) return notOk(t`本机存储写不进去`)
+      const written = await restorePrefs(context, previous, merge)
+      if ('error' in written) return notOk(written.error)
       return previous.group === 'library' && !entry.scripts ? notOk(UNLISTED_SCRIPTS()) : done
     }
     case 'extensions':
