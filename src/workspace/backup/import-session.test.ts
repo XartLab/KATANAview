@@ -615,7 +615,7 @@ describe('自建页导入与撤回（张数上限 50）', () => {
       },
     } as const
     const step: ImportStep =
-      original.length > 0 ? { op: 'replace', ref: 'library', ...base } : { op: 'create', ...base }
+      original.length > 0 ? { op: 'replace', ref: 'library', ...base } : { op: 'create', rename: null, ...base }
     const applied = await applyStep(target, step, 'backup.zip')
     if (!applied.ok) throw new Error(applied.message)
     const { entry } = applied
