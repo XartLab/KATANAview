@@ -53,6 +53,7 @@
 | [05 运行策略、追查异常](05-execution.md) | QC-04 至 QC-06、VA-03、OM-14 | 运行中心、实例控制、执行账户、交易锁与审计 |
 | [06 看多条曲线、事件和数据来源](06-analysis.md) | PM-01 至 PM-05、OM-01 | 分析工具、数据契约与可定位的图表事件 |
 | [07 从执行成本回看一笔交易](07-review.md) | VA-01、VA-02、VA-04、VA-05 | 原始意图、台账、订单追踪和交易日志 |
+| [08 A 股看盘与复盘](08-ashare.md) | 复盘吧与 TSP 的文字拆解，没有原图 | 分析工具、`cn.*` 数据集和我们自己的指标口径 |
 
 本机目录 `docs/product/ard/images/` 有 48 张原图，`images/README.md` 可按图号直接打开。先看 `images/openmarket/workspace-book.jpg`。仓库保留[出处和图号](sources.md)，不上传原图。原图和各分篇初次核对在 2026-12-24，代码基线为 `fecf37a00`，组件库为 KatanaUI 0.8.0。
 
