@@ -5,6 +5,7 @@ import { useLingui } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
+import { tradingDayClockOf, type TradingDayClock } from '@katanaview/market/rules'
 import { FIELD_GROUPING_SHARE, GROUPING_SHARE, priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { PaintSurface } from '../kit/paint/PaintSurface'
 import { missingReason } from '../kit/market/missing-reason'
@@ -45,6 +46,7 @@ const INITIAL: HeatmapStatus = {
   span: 0,
   pxPerLevel: 0,
   history: 'loading',
+  notice: null,
   gpuError: null,
   legend: null,
   summary: null,
@@ -78,6 +80,8 @@ function readColors(element: Element): HeatmapColors {
 export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
   useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
+  // 交易日起点按打开时的规则取一次就够（同设置里取涨跌幅的做法）。
+  const [openedAt] = useState(() => Date.now())
   if (resolved.state !== 'ready')
     return (
       <SymbolState
@@ -89,7 +93,16 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
     )
   const { feed, source, symbol, instrument, quote } = resolved
   // 成交量场只要 K 线（每个数据源都有）；挂单要实时订单簿。
-  if (ctx.settings.source !== 'volumeField' && !feed.subscribeDepth) {
+  if (ctx.settings.source === 'orders' && !(feed.getOrderEvents && feed.subscribeOrderEvents)) {
+    const why = missingReason(source, 'orders')
+    return (
+      <PanelState tag={t`不支持`} title={t`这个数据源不提供逐笔委托`}>
+        <p>{t`逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。`}</p>
+        {why && <p>{why}</p>}
+      </PanelState>
+    )
+  }
+  if (ctx.settings.source !== 'orders' && ctx.settings.source !== 'volumeField' && !feed.subscribeDepth) {
     const why = missingReason(source, 'depth')
     return (
       <PanelState tag={t`不支持`} title={t`这个数据源不提供订单簿`}>
@@ -108,6 +121,7 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
       unit={amountUnitOf(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
+      tradingDay={tradingDayClockOf(instrument, openedAt)}
     />
   )
 }
@@ -120,6 +134,7 @@ function HeatmapPlot({
   unit,
   tick,
   price,
+  tradingDay,
 }: {
   ctx: PanelContext
   source: string
@@ -129,6 +144,8 @@ function HeatmapPlot({
   unit: string | null
   tick: number
   price: number | null
+  /** 品种的交易日起点（逐笔委托模式从当天开盘重建盘口）；交易所没有规则是 null。 */
+  tradingDay: TradingDayClock | null
 }) {
   useLingui()
   const { settings, instance } = ctx
@@ -150,7 +167,7 @@ function HeatmapPlot({
   const step = fieldStep ?? grouping.step
   const interval = String(settings.barInterval)
   const view = (element: HTMLElement): HeatmapView => ({
-    source: field ? 'volumeField' : 'book',
+    source: field ? 'volumeField' : settings.source === 'orders' ? 'orders' : 'book',
     field: {
       grouping: autoGrouping ? null : grouping.step,
       interval,
@@ -180,6 +197,13 @@ function HeatmapPlot({
     bubbleCalc: settings.bubbleCalc === 'volume' ? 'volume' : 'delta',
     bubbleFill: settings.bubbleFill === 'dominant' ? 'dominant' : 'pie',
     mode: settings.mode === '3d' ? '3d' : '2d',
+    tradingDay,
+    orderTexts: {
+      loading: t`正在从交易日开盘重建逐笔委托盘口`,
+      gap: t`逐笔委托续传有缺口，正在从交易日开盘重建盘口`,
+      failed: t`逐笔委托历史没取到：${'{error}'}。连接恢复后重取`,
+      noDay: t`不知道这个品种的交易日从几点开始，没法从开盘重建盘口`,
+    },
     legend: settings.legend === true,
     names: { last: t`最新`, bid: t`买一`, ask: t`卖一` },
     fieldNames: { poc: t`POC`, valueHigh: t`VAH`, valueLow: t`VAL` },
@@ -217,6 +241,8 @@ function HeatmapPlot({
       data-px-per-level={status.pxPerLevel.toFixed(2)}
     >
       <PaintSurface
+        // 换数据来源要重新订阅：画家按创建时的来源取数，换了就重建。
+        key={settings.source === 'orders' ? 'orders' : 'book'}
         kind={HEATMAP_PAINTER}
         source={source}
         symbol={symbol}
@@ -267,6 +293,13 @@ function HeatmapPlot({
           <PanelState tag={t`不支持`} title={t`这个浏览器画不了热力图`}>
             <p>{t`热力图要 WebGL2：${gpuError}`}</p>
           </PanelState>
+        ) : settings.source === 'orders' && !status.live && status.notice !== null ? (
+          // 逐笔委托是有状态的增量：重建中、有缺口、历史没取到时盘口不完整，盖住不给看（#2638）。
+          <div className="kc-heatmap-unavailable">
+            <PanelState tag={t`未就绪`} title={t`逐笔委托盘口不可用`}>
+              <p>{status.notice}</p>
+            </PanelState>
+          </div>
         ) : field && status.history === 'error' && !status.ready ? (
           <PanelState tag={t`出错`} title={t`取不到 K 线`}>
             <p>{t`成交量场要这个品种的 K 线；数据源没给，或计算模块没加载上。`}</p>

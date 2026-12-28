@@ -2,7 +2,7 @@
 import { coreMetrics, type FinancialReport, type Metric } from '@katanaview/market/cn-financials'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useState } from 'react'
+import { use, useMemo, useState } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { StaleNote } from '../../ui/StaleNote'
@@ -32,12 +32,14 @@ import {
   type Line,
   type StatementId,
 } from '../financials-model'
+import { FinAiContext } from '../fin-brief/slot'
 import '../../styles/financials.css'
 
 // 财务分析（#2756，TSP C01–C03）：品种详情的「财务」与看板内置工具「财务分析」共用这一个件。
 // 上面一行写清是哪一期、哪天公布、按哪天对齐；下面九张核心指标卡；再下面是三表与报告期对比的页签（报告期为列、科目为行，首列冻结、横向滚）。
 // 窄格（容器宽 ≤ 420px，看板 380px 的格、品种详情）由 financials.css 的容器查询降级：指标卡两列、表字小一档。
 // 行情类的面不加装饰动效（AGENTS.md 界面技能表的取舍）：切页签、切口径都是即时的。
+// 「AI 财务分析」（#3009）：给了 symbol、面板又放了插口（fin-brief/slot.ts）时，工具条右端一个按钮，点开在工具条下面展开那一块。
 
 type Tab = StatementId | 'compare'
 
@@ -54,6 +56,8 @@ export type FinancialsViewProps = {
   bounded?: boolean
   /** 定时重取失败、画的是上一次的表：顶上写停在什么时候和为什么（决策记录 0037）。 */
   stale?: Stale | null
+  /** 哪只票（「AI 财务分析」按它请 Agent 写、找历史稿）；不给就没有那个按钮。 */
+  symbol?: string | null
 }
 
 export function FinancialsView({
@@ -63,6 +67,7 @@ export function FinancialsView({
   replay = false,
   bounded = false,
   stale = null,
+  symbol = null,
 }: FinancialsViewProps) {
   const { t } = useLingui()
   const data = useMemo(() => (rows ? financialsAt(rows, date) : null), [rows, date])
@@ -80,7 +85,15 @@ export function FinancialsView({
         <p className="kc-fin-empty">{t`正在取财务报表…`}</p>
       </div>
     )
-  const view = <Loaded data={data} date={date} replay={replay} bounded={bounded} />
+  const view = (
+    <Loaded
+      data={data}
+      date={date}
+      replay={replay}
+      bounded={bounded}
+      ai={symbol && rows ? { symbol, rows, date } : null}
+    />
+  )
   if (!stale) return view
   return (
     <div className="kc-fin-stale">
@@ -95,13 +108,16 @@ function Loaded({
   date,
   replay,
   bounded,
+  ai,
 }: {
   data: FinancialsAt
   date: string | null
   replay: boolean
   bounded: boolean
+  ai: { symbol: string; rows: readonly DatasetRow[]; date: string | null } | null
 }) {
   const { t } = useLingui()
+  const slot = use(FinAiContext)
   const [tab, setTab] = useState<Tab>('income')
   const [basis, setBasis] = useState<Basis>('cumulative')
   const latest = data.cumulative[0]
@@ -172,7 +188,9 @@ function Loaded({
           disabled={basisOn ? undefined : { quarter: t`资产负债表是期末时点数，不分累计与单季` }}
           onValue={(value) => setBasis(value as Basis)}
         />
+        {slot && ai && <slot.Button {...ai} />}
       </div>
+      {slot && ai && <slot.Panel {...ai} />}
       {statement === null ? (
         <Compare reports={reports} basis={basis} />
       ) : (

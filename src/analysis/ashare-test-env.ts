@@ -7,6 +7,7 @@ import {
   isSimCnDragonTiger,
   isSimCnHistory,
   isSimCnIntraday,
+  isSimCnMarketStats,
   isSimCnPool,
   isSimCnPremarket,
   isSimCnSnapshot,
@@ -17,6 +18,7 @@ import {
   querySimCnDragonTiger,
   querySimCnHistory,
   querySimCnIntraday,
+  querySimCnMarketStats,
   querySimCnPool,
   querySimCnPremarket,
   querySimCnSnapshot,
@@ -27,6 +29,7 @@ import {
   simCnDragonTigerSpecs,
   simCnHistorySpecs,
   simCnIntradaySpecs,
+  simCnMarketStatsSpecs,
   simCnPoolSpecs,
   simCnPremarketSpecs,
   simCnSnapshotSpecs,
@@ -56,6 +59,7 @@ const SPECS = [
   ...simCnAttentionSpecs(),
   ...simCnIntradaySpecs(),
   ...simCnHistorySpecs(),
+  ...simCnMarketStatsSpecs(),
   ...simCnSignalSpecs(),
 ]
 
@@ -78,16 +82,20 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
                   ? querySimCnIntraday(clock, dataset, params)
                   : isSimCnHistory(dataset)
                     ? querySimCnHistory(clock, dataset, params)
-                    : isSimCnSignals(dataset)
-                      ? querySimCnSignals(clock, dataset, params)
-                      : Promise.reject(new Error(`no dataset ${dataset}`))
+                    : isSimCnMarketStats(dataset)
+                      ? querySimCnMarketStats(clock, dataset, params)
+                      : isSimCnSignals(dataset)
+                        ? querySimCnSignals(clock, dataset, params)
+                        : Promise.reject(new Error(`no dataset ${dataset}`))
 
 export const env: AnalysisEnv = {
   source: () => null,
   link: () => {},
   dataset: (id) => {
     const spec = SPECS.find((item) => item.id === id)
-    return spec ? { source: 'service:sim', spec, query: (dataset, params) => querySim(dataset, params) } : null
+    return spec
+      ? { source: 'service:sim', clock: 'live', spec, query: (dataset, params) => querySim(dataset, params) }
+      : null
   },
 }
 

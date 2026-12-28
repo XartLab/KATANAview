@@ -35,6 +35,7 @@ export class HeatmapReporter {
       span: viewport.span,
       pxPerLevel: viewport.pxPerLevel,
       history: 'loading',
+      notice: null,
       gpuError: null,
       legend: null,
       summary: null,

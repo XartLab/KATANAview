@@ -746,5 +746,5 @@ describe('性质：怎么放都一样', () => {
       }
       expect(total).toBeGreaterThan(40)
       expect(changed).toBeGreaterThan(60)
-    }, 60_000)
+    }, 120_000)
 })

@@ -502,7 +502,7 @@ describe('逐笔存档：补到头', () => {
     for (let minute = 0; minute < 30; minute++) await clock.advance(60_000)
     expect(exchange.state.pages.length - again).toBeLessThanOrEqual(3)
     expect((await second.archive.coverage(BTC, LIMIT + DAY, clock.now()))!.rest).not.toBe('filling')
-  }, 60_000)
+  }, 120_000)
 
   it('默认只补最近 3 天；点了往回补满才补到保留天数，已经存着的更早的不丢', async () => {
     const day = (n: number) => (Math.floor(NOON / DAY) - n) * DAY

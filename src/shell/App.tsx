@@ -21,7 +21,7 @@ import { useReplay } from '../connections/sources/data-sources'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { Tooltip } from '../ui/Tooltip'
 import { tabLabels, useWorkspaceStrip } from './workspace/workspace-strip'
-import { matchHotkey } from '../hotkeys/match'
+import { isTextEntry, matchHotkey } from '../hotkeys/match'
 import {
   alertChartTarget,
   focusedPanelOwnsTyping,
@@ -29,7 +29,7 @@ import {
   wizardKey,
   wizardTarget,
 } from './settings/keyboard-wizard'
-import { agentReady, askAgent, focusAgentInput, isAskAgentKey, isTextEntry } from '../panels/kit/ask-agent'
+import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import { createCatalogHostStore } from '../panels/catalog-host'

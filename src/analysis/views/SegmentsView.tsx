@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { sentenceReasons, type HeadlineSegment } from '../headline'
+import { ReasonPhrase } from './ReasonGroup'
 import { splitByMarks, type TextMark as Mark } from '../../ui/text-marks'
 import { TextMark } from '../../ui/TextMark'
 
@@ -50,7 +51,9 @@ export function SegmentsView({
       {reasons.length > 0 && (
         <span className="kc-an-headline-reason is-inline">
           {reasons.map((reason) => (
-            <span key={reason}>{reason}</span>
+            <span key={reason}>
+              <ReasonPhrase text={reason} />
+            </span>
           ))}
         </span>
       )}

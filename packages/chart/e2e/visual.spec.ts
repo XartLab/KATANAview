@@ -455,16 +455,19 @@ test('overlay-scale', async ({ page }) => {
     const chart = window.harness.chart!
     return { top: chart.priceToCoordinate(window.harness.history.at(-1)!.close) }
   })
+  const { width, height } = await size(page)
+  // 不透明画布上的文字用子像素抗锯齿，字边本来就带一点蓝：比加面积前后，不数绝对个数。
+  const onAxis = () => countIn(page, { x0: width - 80, x1: width, y0: 0, y1: height }, 'blue')
+  const fringe = await onAxis()
   await page.evaluate(async () => {
     window.harness.chart!.addSeries('area', { color: '#4fa3ff', priceScaleId: 'cvd' }).setData(window.harness.cvd)
     await window.harness.frames(3)
   })
-  const { width, height } = await size(page)
   expect(await countIn(page, { x0: 0, x1: width - 80, y0: 0, y1: height }, 'blue')).toBeGreaterThan(800)
   // 主图价格轴没被它改：收盘价还在原来的位置；轴上（右 80px）没有这条面积的蓝。
   const after = await page.evaluate(() => window.harness.chart!.priceToCoordinate(window.harness.history.at(-1)!.close))
   expect(after).toBeCloseTo(base.top!, 0)
-  expect(await countIn(page, { x0: width - 80, x1: width, y0: 0, y1: height }, 'blue')).toBeLessThan(40)
+  expect(Math.abs((await onAxis()) - fringe)).toBeLessThan(40)
 })
 
 test('left-axis', async ({ page }) => {
