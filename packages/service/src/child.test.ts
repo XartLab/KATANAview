@@ -67,7 +67,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
     await until(() => exits.length === 1)
   })
 
-  it('正式运行的数据源是 OKX、内置的币安、A 股公开数据与美股 Alpaca：sources.watch 里只有这几个（加美股 Alpaca，没配密钥时 needs_setup），没有模拟行情（#404、#325、#462、#1995）', async () => {
+  it('正式运行的数据源含 BIT 美股和 Alpaca，未配置时提示设置，不带模拟行情', async () => {
     const { port, sent, emit } = fakePort()
     const exits: number[] = []
     runChild(port, { exit: (code) => void exits.push(code) })
@@ -88,9 +88,18 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
       'binance/BINANCE',
       'ashare/XSHG,XSHE,BJSE',
       'nasdaq/macro',
+      'bit/BIT',
+      'reference-us/XNAS,XNYS,XASE,ARCX,BATS,TXSE',
+      'reference-hk/XHKG',
+      'reference-fx/FX',
+      'reference-us-yield/UST',
+      'reference-cn-yield/CGB',
+      'reference-us-bonds/UST',
+      'reference-cn-bonds/CGB',
       // 美股 Alpaca 没配密钥也在清单里：状态是 needs_setup（#1995）
       'alpaca/XNAS,XNYS,ARCX,XASE,BATS',
     ])
+    expect(lists[0].sources.find((source) => source.id === 'bit')).toMatchObject({ state: 'needs_setup' })
     ws.close()
     emit({ type: 'shutdown' })
     await until(() => exits.length === 1)
@@ -177,6 +186,7 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
 
   // A 股异动源（#2236）盘中会把 A 股数据源建起来、向外取数，日序列存档的补报与取数失败都走同一个 report，结果就随跑的钟点与网络变。
   // 这两条都跟钟点和网络无关（production.ts 的 cnWatch）：一条把异动源的钟点钉在周六（盘外：不建数据源、不取数），一条把它关掉。
+  // 盘后管道（#2998）开机补跑也会建 A 股数据源，两条都关掉它开机就起的调度（closePipelineAtStart: false）。
   // 反面（人工验过）：把钟点钉在交易日 10:00 而不关它，两条断言都红：出网取数、报告里多出补报与「cn watch: … 连不上」。
   const secondInit = async (production: ChildHooks['production']) => {
     const fetched: string[] = []
@@ -209,11 +219,11 @@ describe('服务进程入口（utilityProcess 里的那一端）', () => {
   }
 
   it('init 来了第二次：不再起第二个服务，报告并以 1 退出（异动源的钟点在周六盘外）', async () => {
-    await secondInit({ cnWatch: { now: () => Date.parse('2026-11-28T10:00:00+08:00') } })
+    await secondInit({ cnWatch: { now: () => Date.parse('2026-11-28T10:00:00+08:00') }, closePipelineAtStart: false })
   })
 
   it('同一条在异动源关着时：盘中也不向外取数，报告里只有这一条', async () => {
-    await secondInit({ cnWatch: false })
+    await secondInit({ cnWatch: false, closePipelineAtStart: false })
   })
 
   it('还没 init 就收到 shutdown：直接以 0 退出', async () => {

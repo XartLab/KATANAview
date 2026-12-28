@@ -5,8 +5,9 @@ import { log } from '../../logging/log'
 
 // 无人值守任务（#1915 第五刀）：任务与运行存在本机服务里（packages/service/src/tasks/，接口形状见 route.ts 的文件头；
 // 服务的包不进前端依赖图，响应的形状在这里自己校验）。到点由服务触发，模型循环也在服务里跑；
-// 工具要用页面里的状态（工作区、台账），所以页面开着时由这里的「运行宿主」把服务等着的工具调用取走、经 0018 的 guard 执行（写一律先问）、结果交回。
-// 页面没开着：工具调用等到这次运行的时长上限，运行停下并记原因（服务没开同理：不跑）。
+// 四个只读数据集工具由服务直接执行（决策记录 0064），按页面同步过去的来源选择取数（agent/dataset-sources-sync.ts 经 syncDatasetSources 同步）；
+// 别的工具要用页面里的状态（工作区、台账），所以页面开着时由这里的「运行宿主」把服务等着的工具调用取走、经 0018 的 guard 执行（写一律先问）、结果交回。
+// 页面没开着：等页面的那一步一直等到这次运行的时长上限，运行停下并记原因（服务没开同理：不跑）。
 // 等页面执行的调用在服务的页面待执行队列里（packages/service/src/page-calls/），任务与 MCP 端点（#451，决策记录 0060）共用：GET /page-calls 取走、POST /page-calls/<id>/result 交回；
 // 每个调用带身份（自带助手 builtin:<供应商>/<模型>，MCP 来的命令行 Agent cli:<令牌名>）与是否无人值守。
 
@@ -40,6 +41,9 @@ export type Task = TaskInput & { id: string; createdAt: number }
 
 export type StopCode = 'maxSteps' | 'maxTokens' | 'maxDuration' | 'user' | 'noModel' | 'error' | 'restart'
 
+/** 服务执行的那一步按什么取的数：页面在 syncedAt 那一刻同步的来源选择，或者从没同步过、按服务默认（服务的 tasks/service-tools.ts）。 */
+export type SourcesBasis = { kind: 'page'; syncedAt: number } | { kind: 'default' }
+
 export type RunStep = {
   callId: string
   tool: string
@@ -48,6 +52,24 @@ export type RunStep = {
   startedAt: number
   ms: number | null
   isError: boolean | null
+  /** 谁执行的：本机服务直接执行（四个只读数据集工具），还是页面执行。 */
+  executedBy: 'service' | 'page'
+  sources?: SourcesBasis
+}
+
+/**
+ * 同步给服务的来源选择与读数据集要的几张表（服务的 tasks/service-tools.ts 的 DatasetSourcesSnapshot）：
+ * 开着的连接、要开着才能取的自定义数据源、「数据集来源」的选择、显示时区、数据集可信度、形状能画的组件、连接名、被拒「读界面状态」的自带助手。
+ */
+export type DatasetSourcesSnapshot = {
+  open: string[]
+  gated: string[]
+  choices: Record<string, string>
+  zone: string
+  trust: Record<string, 'platform' | 'external'>
+  views: Record<string, string[]>
+  names: Record<string, string>
+  denied: string[]
 }
 
 /** 报告推到一个渠道的结果（服务的 tasks/runs.ts PushRecord）。 */
@@ -172,13 +194,33 @@ function parseChannel(value: unknown): PushChannel | null {
   }
 }
 
+function parseStep(value: unknown): RunStep | null {
+  if (!isRecord(value) || typeof value.callId !== 'string' || typeof value.tool !== 'string') return null
+  const sources = value.sources
+  return {
+    callId: value.callId,
+    tool: value.tool,
+    args: value.args,
+    turn: num(value.turn),
+    startedAt: num(value.startedAt),
+    ms: typeof value.ms === 'number' ? value.ms : null,
+    isError: typeof value.isError === 'boolean' ? value.isError : null,
+    executedBy: value.executedBy === 'service' ? 'service' : 'page',
+    ...(isRecord(sources) && sources.kind === 'page' && typeof sources.syncedAt === 'number'
+      ? { sources: { kind: 'page' as const, syncedAt: sources.syncedAt } }
+      : isRecord(sources) && sources.kind === 'default'
+        ? { sources: { kind: 'default' as const } }
+        : {}),
+  }
+}
+
 export function parseRun(value: unknown): Run | null {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.taskId !== 'string') return null
   const caps = parseCaps(value.caps)
   if (!caps) return null
   const status = value.status
   if (status !== 'running' && status !== 'done' && status !== 'stopped' && status !== 'failed') return null
-  const steps = Array.isArray(value.steps) ? (value.steps as RunStep[]) : []
+  const steps = Array.isArray(value.steps) ? value.steps.flatMap((step) => parseStep(step) ?? []) : []
   const stop = isRecord(value.stop) && typeof value.stop.code === 'string' ? (value.stop as Run['stop']) : null
   return {
     id: value.id,
@@ -345,6 +387,11 @@ export function createTasksClient(
       return isRecord(data) && data.available === true && typeof data.provider === 'string'
         ? `${data.provider}/${String(data.model)}`
         : undefined
+    },
+    /** 把来源选择同步给服务（PUT /tasks/dataset-sources）：无人值守运行里服务直接执行的数据集工具按它取数。回 null 是没连上。 */
+    syncDatasetSources: async (snapshot: DatasetSourcesSnapshot): Promise<{ status: number } | null> => {
+      const res = await call('/tasks/dataset-sources', { method: 'PUT', body: JSON.stringify(snapshot) })
+      return res ? { status: res.status } : null
     },
     /** 把当前的工具说明交给服务（PUT /mcp/tools）：MCP 的 tools/list 回它，页面没开时也回得出。回 null 是没连上。 */
     publishTools: async (tools: readonly ToolSpec[]): Promise<{ status: number } | null> => {

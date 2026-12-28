@@ -57,6 +57,10 @@ function holds(rule: AlertRule, price: number, trail: Trail): boolean {
       return price > rule.price
     case 'less':
       return price < rule.price
+    case 'atLeast':
+      return price >= rule.price
+    case 'atMost':
+      return price <= rule.price
     case 'inside':
       return inside(rule, price)
     case 'outside':
@@ -92,7 +96,7 @@ export function findTriggers(
   ticks: readonly Tick[],
 ): { id: string; at: number; last: number }[] {
   const out: { id: string; at: number; last: number }[] = []
-  const mine = alerts.filter((alert) => alert.status === 'active' && alert.symbol === symbol)
+  const mine = alerts.filter((alert) => alert.status === 'active' && alert.symbol === symbol && !alert.watch)
   // 成立与否按「告警 + 生效时刻」记：改过、恢复过的重新算，生效那一刻已经成立的照样触发。
   const key = (alert: PriceAlert) => `${alert.id}@${alert.armedAt}`
   for (const held of watch.held.keys()) if (!mine.some((alert) => key(alert) === held)) watch.held.delete(held)
@@ -101,6 +105,8 @@ export function findTriggers(
     for (const alert of mine) {
       if (tick.time < alert.armedAt || out.some((hit) => hit.id === alert.id)) continue
       if (alert.expiresAt !== null && tick.time >= alert.expiresAt) continue
+      // 持仓提醒（#3067）：停牌、没开盘的行情把缺的价给成 0，不能当成跌破止损。
+      if (alert.lot && !(tick.price > 0)) continue
       const cooled =
         alert.triggeredAt === null || alert.triggeredAt < alert.armedAt || tick.time - alert.triggeredAt >= MINUTE
       let fire: boolean

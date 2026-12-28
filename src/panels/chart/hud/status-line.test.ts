@@ -106,6 +106,17 @@ describe('设置 › 状态栏', () => {
     expect(TITLE_MODES.map(([id]) => id)).toEqual(['ticker', 'description', 'both'])
   })
 
+  it('A 股的图例标题写「名字 代码」（默认的只写代码那一档也是），别的市场不变', () => {
+    const stock = { base: '002101', quote: 'CNY', product: 'spot', venue: 'XSHE', name: '广东鸿图' } as const
+    expect(legendTitle('ticker', '002101', stock)).toBe('广东鸿图 002101')
+    expect(legendTitle('both', '002101', stock)).toBe('广东鸿图 002101')
+    expect(legendTitle('description', '002101', stock)).toBe('广东鸿图')
+    // 没有简称（指数、目录没带）：照旧只有代码。
+    expect(legendTitle('ticker', '000001', { ...stock, name: undefined })).toBe('000001')
+    // 港股有名字也不改。
+    expect(legendTitle('ticker', '00700', { ...stock, venue: 'XHKG', name: '腾讯控股' })).toBe('00700')
+  })
+
   it('设置窗里有「状态栏」一页，每一项都在（页名、分组、项的名字）', () => {
     const page = settingsObjects(chartSpec, emptyConfig(), () => '')[0]
     const section = page.tabs.find((item) => item.id === 'statusLine')

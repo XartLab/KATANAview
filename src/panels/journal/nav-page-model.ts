@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { NAV_YEAR_DAYS, type Account, type Batch, type NavFill, type Trade } from '@katanaview/ledger'
+import { NAV_YEAR_DAYS, type Account, type Batch, type NavFill, type NavPoint, type Trade } from '@katanaview/ledger'
 import { benchmarkSymbol, isAshare, type BenchmarkChoice } from '../ledger-tables/nav-view'
 
 // 交易日志的「净值」页（#2728）：一个带初始资金的账户（模拟盘、回放交易）的每日定版净值对基准与 FIFO 回合。
@@ -135,4 +135,17 @@ export function navLastPrices(
     else prices.set(instrument, price)
   }
   return { source, prices, missing }
+}
+
+// 水下图与净值图使用同一起点与定版日。比例由台账按历史峰值计算，缺价留断点，不能用回撤金额补比例。
+export function underwaterPoints(
+  points: readonly Pick<NavPoint, 'time' | 'day' | 'settled' | 'drawdownRatio'>[],
+  start: number,
+) {
+  const settled = points.filter((point) => point.settled)
+  if (!settled.some((point) => point.drawdownRatio !== null)) return []
+  return [
+    { time: start, day: '', drawdown: 0 },
+    ...settled.map((point) => ({ time: point.time, day: point.day, drawdown: point.drawdownRatio })),
+  ]
 }

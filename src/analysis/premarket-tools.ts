@@ -8,7 +8,7 @@ import type { AnalysisDefinition } from './definition'
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以这里的百分比列一律按小数写。
 
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
-const ROWS = { auction: 60, announcements: 90 } as const
+const ROWS = { announcements: 90 } as const
 
 const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
@@ -48,7 +48,8 @@ export const cnOverseas = (): AnalysisDefinition => ({
           },
         },
         { key: 'last', label: t`最新`, format: 'price', signed: false },
-        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        // 窄格先收报价时刻和类别，涨跌幅留着。
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar', pin: true },
         { key: 'quoteTime', label: t`报价时刻`, format: 'datetime' },
       ],
     },
@@ -205,239 +206,74 @@ export const cnFuturesOI = (): AnalysisDefinition => {
 }
 
 /** 公告与增减持：最近一次收盘以来（或联动组选的那天）披露的公告，新的在上面；下拉选全部或增减持。 */
-export const cnAnnouncements = (): AnalysisDefinition => ({
-  title: t`公告与增减持`,
-  dataModel: { params: { kind: 'all' } },
-  components: [
-    { id: 'root', component: 'Column', children: ['kind', 'table', 'note'] },
-    {
-      id: 'kind',
-      component: 'Select',
-      label: t`范围`,
-      value: { '@path': '/params/kind' },
-      options: [
-        { value: 'all', label: t`全部公告` },
-        { value: 'holdings', label: t`增减持` },
-      ],
-    },
-    {
-      id: 'table',
-      component: 'Table',
-      rows: query('cn.announcements', { ...DATE, kind: { '@path': '/params/kind' } }),
-      link: 'symbol',
-      limit: ROWS.announcements,
-      empty: t`这段时间没有公告`,
-      columns: [
-        { key: 'time', label: t`时间`, format: 'datetime' },
-        { key: 'name', label: t`公司`, format: 'text' },
-        { key: 'title', label: t`公告`, format: 'text' },
-      ],
-    },
-    note(
-      'note',
-      t`没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。`,
-    ),
-  ],
-})
-
-/**
- * 「今日重要提醒」的四类，按标题关键字归（#2474）：cn.announcements 的 category 是巨潮的类别码原文（如 01010503||010112），
- * 分不出监管、停牌、复牌，所以看标题。关键字是按巨潮公告标题的常见写法定的，没有逐条核对（待核对）；
- * 一条只归一类，按这里的次序取第一个对上的：「异常波动暨停牌」归监管，「停牌进展暨复牌」归复牌。归不进任何一类的公告不进这个工具。
- * 停牌另有一份排除词：标题写「不停牌」「无需停牌」「不申请停牌」的说的是没有停牌，不归进停牌（也不归别的类，除非对上别的关键字）。
- */
-/* oxlint-disable katana-i18n/no-cjk-literal -- 关键字是拿来对公告标题（上游数据）的，不是界面文案 */
-const REMINDER_KINDS = [
-  { id: 'regulatory', words: ['异常波动', '问询函', '关注函', '监管'] },
-  { id: 'resume', words: ['复牌'] },
-  { id: 'suspend', words: ['停牌'], not: ['不停牌', '无需停牌', '不申请停牌'] },
-  { id: 'holdings', words: ['增持', '减持'] },
-] as const
-/* oxlint-enable katana-i18n/no-cjk-literal */
-
-const has = (word: string) => `indexof(datum.t, ${JSON.stringify(word)}) >= 0`
-/**
- * 归类的三步（给 transform）：标题取成 t（空的当空串）→ 每个带排除词的类先算一列「说的是没有」→ 按 REMINDER_KINDS 的次序取第一个对上的类，
- * 都对不上是 null。拆成几步是因为一条表达式最长 500 个字符（definition.ts 的 MAX_EXPRESSION_CHARS）。
- */
-export const reminderKindSteps = () => [
-  { calculate: "datum.title || ''", as: 't' },
-  ...REMINDER_KINDS.flatMap((kind) =>
-    'not' in kind ? [{ calculate: kind.not.map(has).join(' || '), as: `${kind.id}Denied` }] : [],
-  ),
-  {
-    calculate: `${REMINDER_KINDS.map((kind) => {
-      const hit = `(${kind.words.map(has).join(' || ')})`
-      return `${hit}${'not' in kind ? ` && !datum.${kind.id}Denied` : ''} ? '${kind.id}' : `
-    }).join('')}null`,
-    as: 'kind',
-  },
-]
-
-/**
- * 今日重要提醒：公告里的监管 / 异常波动、停牌、复牌、增减持（功能参照复盘吧「今日重要提醒」，2026-11-30 读，页面当时是空的、只读到结构）。
- * 药丸是多选（不选是全部），值放在 /params 下（决策记录 0039：点一行换了联动品种、面板重建时选中的还在）；
- * 三个读数与表是同一份「按药丸筛过的行」，药丸上的条数是不筛的各类条数。
- */
-export const cnReminders = (): AnalysisDefinition => {
-  const classified = transform(query('cn.announcements', { ...DATE, kind: 'all' }), [
-    ...reminderKindSteps(),
-    { filter: 'datum.kind !== null' },
-  ])
-  const picked = transform(classified, [{ filter: 'length(kinds) === 0 || indexof(kinds, datum.kind) >= 0' }], {
-    kinds: { '@path': '/params/kinds' },
-  })
-  const total = (op: 'count' | 'distinct', column?: string) =>
-    field(transform(picked, [{ aggregate: [{ op, ...(column ? { field: column } : {}), as: 'n' }] }]), 'n')
-  const ids = REMINDER_KINDS.map(({ id }) => id)
+export const cnAnnouncements = (): AnalysisDefinition => {
+  const rows = query('cn.announcements', { ...DATE, kind: { '@path': '/params/kind' } })
   return {
-    title: t`今日重要提醒`,
-    dataModel: { params: { kinds: [] } },
+    title: t`公告与增减持`,
+    dataModel: { params: { kind: 'all' } },
     components: [
-      { id: 'root', component: 'Column', children: ['stats', 'kinds', 'table', 'note'] },
-      { id: 'stats', component: 'Row', children: ['count', 'categories', 'symbols'] },
+      { id: 'root', component: 'Column', children: ['head', 'table', 'note'] },
+      { id: 'head', component: 'Row', children: ['kind', 'count'] },
+      // 表只列最新的 90 条，一共几条写在读数里，不悄悄截断。
       {
         id: 'count',
         component: 'Readout',
-        label: t`重要提醒`,
-        value: total('count'),
-        format: 'number',
-        digits: 0,
-        size: 'lg',
-      },
-      {
-        id: 'categories',
-        component: 'Readout',
-        label: t`涉及类别`,
-        value: total('distinct', 'kind'),
+        label: t`公告条数`,
+        value: field(transform(rows, [{ aggregate: [{ op: 'count', as: 'n' }] }]), 'n'),
         format: 'number',
         digits: 0,
       },
       {
-        id: 'symbols',
-        component: 'Readout',
-        label: t`关联证券`,
-        value: total('distinct', 'symbol'),
-        format: 'number',
-        digits: 0,
-      },
-      {
-        id: 'kinds',
-        component: 'FilterPills',
-        label: t`类别`,
-        value: { '@path': '/params/kinds' },
-        multiple: true,
-        counts: transform(classified, [
-          ...ids.map((id) => ({ calculate: `datum.kind === '${id}' ? 1 : 0`, as: id })),
-          { aggregate: ids.map((id) => ({ op: 'sum', field: id, as: id })) },
-        ]),
+        id: 'kind',
+        component: 'Select',
+        label: t`范围`,
+        value: { '@path': '/params/kind' },
         options: [
-          { value: 'regulatory', label: t`监管 / 异常波动` },
-          { value: 'suspend', label: t`停牌` },
-          { value: 'resume', label: t`复牌` },
+          { value: 'all', label: t`全部公告` },
           { value: 'holdings', label: t`增减持` },
         ],
       },
       {
         id: 'table',
         component: 'Table',
-        rows: picked,
+        rows,
         link: 'symbol',
-        sortBy: 'time',
-        descending: true,
         limit: ROWS.announcements,
-        empty: t`这段时间没有重要提醒`,
+        empty: t`这段时间没有公告`,
         columns: [
           { key: 'time', label: t`时间`, format: 'datetime' },
           { key: 'name', label: t`公司`, format: 'text' },
-          {
-            key: 'kind',
-            label: t`类别`,
-            format: 'text',
-            map: {
-              regulatory: t`监管 / 异常波动`,
-              suspend: t`停牌`,
-              resume: t`复牌`,
-              holdings: t`增减持`,
-            },
-          },
           { key: 'title', label: t`公告`, format: 'text' },
         ],
       },
       note(
         'note',
-        t`只列公告标题里写着异常波动、问询函、关注函、监管、停牌、复牌、增持、减持的，一条只归一类，其余公告在「公告与增减持」里；归类是按标题的常见写法定的，不是上游的分类，会有漏的和错的。没选交易日时是最近一次收盘（15:00）以来披露的，只取最新的 90 条公告来挑。数据来自巨潮资讯的公开网页接口。`,
+        t`没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。表里列最新的 90 条，一共几条看上面的读数。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。`,
       ),
     ],
   }
 }
 
-/** 集合竞价：明细榜按竞价金额排，上面是几个统计读数；点一行联动品种。 */
-export const cnAuction = (): AnalysisDefinition => {
-  const rows = query('cn.auction', DATE)
-  const total = transform(rows, [
+/**
+ * 集合竞价（#2666）：一个 AuctionDesk 件（竞价对照卡、层级 / 盘面 / 板块药丸、自选置顶、竞价榜与走势大图，auction-catalog.tsx），
+ * 交易日绑联动组的 /tradeDate；药丸与置顶存在 dataModel 的 params 里（默认自选置顶）。
+ */
+export const cnAuction = (): AnalysisDefinition => ({
+  title: t`竞价`,
+  dataModel: { params: { tiers: [], sides: [], boards: [], pin: true } },
+  components: [
+    { id: 'root', component: 'Column', children: ['desk', 'note'] },
     {
-      aggregate: [
-        { op: 'count', as: 'count' },
-        { op: 'sum', field: 'amount', as: 'amount' },
-      ],
+      id: 'desk',
+      component: 'AuctionDesk',
+      rows: query('cn.auction', DATE),
+      date: { '@path': '/tradeDate' },
+      watchlist: { '@path': '/watchlist' },
+      params: { '@path': '/params' },
     },
-  ])
-  const side = (filter: string) => transform(rows, [{ filter }, { aggregate: [{ op: 'count', as: 'count' }] }])
-  return {
-    title: t`竞价`,
-    components: [
-      { id: 'root', component: 'Column', children: ['stats', 'table', 'note'] },
-      { id: 'stats', component: 'Row', children: ['amount', 'up', 'down'] },
-      {
-        id: 'amount',
-        component: 'Readout',
-        label: t`竞价总额`,
-        value: field(total, 'amount'),
-        format: 'cnAmount',
-        signed: false,
-        size: 'lg',
-      },
-      {
-        id: 'up',
-        component: 'Readout',
-        label: t`高开家数`,
-        value: field(side('datum.changePercent > 0'), 'count'),
-        format: 'number',
-        digits: 0,
-        signed: false,
-      },
-      {
-        id: 'down',
-        component: 'Readout',
-        label: t`低开家数`,
-        value: field(side('datum.changePercent < 0'), 'count'),
-        format: 'number',
-        digits: 0,
-        signed: false,
-      },
-      {
-        id: 'table',
-        component: 'Table',
-        rows,
-        link: 'symbol',
-        sortBy: 'amount',
-        descending: true,
-        limit: ROWS.auction,
-        empty: t`这一天没有竞价数据`,
-        columns: [
-          { key: 'name', label: t`名称`, item: 'symbol' },
-          { key: 'price', label: t`竞价价`, format: 'price', signed: false },
-          { key: 'changePercent', label: t`竞价涨幅`, format: 'percent', item: 'centerBar' },
-          { key: 'amount', label: t`竞价金额`, format: 'cnAmount', signed: false },
-          { key: 'lateAmount', label: t`09:20 后新增`, format: 'cnAmount', signed: false },
-          { key: 'volume', label: t`竞价量`, format: 'cnAmount', signed: false },
-        ],
-      },
-      note(
-        'note',
-        t`竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。`,
-      ),
-    ],
-  }
-}
+    note(
+      'note',
+      t`竞价的数由本机服务在 09:15–09:25 每分钟存一份，服务没开着的日子没有。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机日线存档，收盘前按现价。`,
+    ),
+  ],
+})
