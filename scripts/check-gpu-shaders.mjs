@@ -64,6 +64,10 @@ export function computeWgslStructBytes(source, structName) {
   return roundUp(offset, maxAlign)
 }
 
+/**
+ * @param {string} source
+ * @param {{ file?: string, expectedUniformBytes?: number | null }} [options]
+ */
 export function checkWgslSource(source, { file = '<inline>', expectedUniformBytes = null } = {}) {
   const problems = []
   const clean = stripWgslComments(source)
@@ -127,7 +131,8 @@ export function checkWgslSource(source, { file = '<inline>', expectedUniformByte
       problems.push({
         file,
         rule: 'wgsl-indirect-atomic-cap',
-        message: 'DrawIndirectArgs 的 atomicAdd(&indirect.instance_count) 必须配合 atomicMin 或有界 CAS 封顶于 params.max_visible',
+        message:
+          'DrawIndirectArgs 的 atomicAdd(&indirect.instance_count) 必须配合 atomicMin 或有界 CAS 封顶于 params.max_visible',
       })
     }
   }
@@ -144,7 +149,8 @@ export function checkComputeEngineSource(source, file = 'packages/chart/src/gpu/
       problems.push({
         file,
         rule: 'gpu-no-unawaited-uniform-destroy',
-        message: 'dispatchFootprintCullIndirect 禁止在未等待 GPU 完成的情况下同步 destroy Uniform 缓冲（Chart ADR 0017）',
+        message:
+          'dispatchFootprintCullIndirect 禁止在未等待 GPU 完成的情况下同步 destroy Uniform 缓冲（Chart ADR 0017）',
       })
     }
   }
@@ -154,7 +160,10 @@ export function checkComputeEngineSource(source, file = 'packages/chart/src/gpu/
 function extractTsExportedTemplate(tsSource, exportName) {
   const match = tsSource.match(new RegExp(`export const ${exportName} = \`([\\s\\S]*?)\``))
   if (!match) return null
-  return match[1].replace(/\\`/g, '`').replace(/\\\$\{/g, '${').replace(/\\\\/g, '\\')
+  return match[1]
+    .replace(/\\`/g, '`')
+    .replace(/\\\$\{/g, '${')
+    .replace(/\\\\/g, '\\')
 }
 
 function extractConstNumber(tsSource, constName) {

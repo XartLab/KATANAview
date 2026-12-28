@@ -362,12 +362,7 @@ export function normalizeHeatmapTileCpu(rawTile: Float32Array, params: HeatmapNo
   const unwritten = params.unwrittenSentinel ?? HEAT_UNWRITTEN
   const out = new Float32Array(width * height * NORMALIZED_CELL_FLOATS)
 
-  const sampleNeighbor = (
-    inBounds: boolean,
-    x: number,
-    y: number,
-    fallbackH: number,
-  ): readonly [number, number] => {
+  const sampleNeighbor = (inBounds: boolean, x: number, y: number, fallbackH: number): readonly [number, number] => {
     if (!inBounds) return [fallbackH, 0.0]
     const t = normalizeAmountCpu(rawTile[y * width + x], params.minAmount, params.maxAmount, gamma, useLog, unwritten)
     return t < 0 ? [fallbackH, 0.0] : [t * t * heightScale, 1.0]
