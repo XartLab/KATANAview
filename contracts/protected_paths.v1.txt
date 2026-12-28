@@ -1,0 +1,49 @@
+# 改到这里的 PR，要由作者以外的 AI 会话审过才合；其余的门禁全过就由合并机器人合（用户 2026-12-28 裁决）。
+# 机器人读默认分支上的这一份，PR 改不了评判自己的规则。
+# 写法：以 / 结尾是整个目录；含 * 的是整条路径的通配，* 跨 /；其余是一个文件。
+
+# 下单、撮合、风控
+packages/execution/
+src/execution/
+packages/service/src/trading/
+packages/service/src/engines/
+packages/service/src/account-service*
+src/panels/accounts/
+src/panels/limit-up-orders/
+src/panels/loss-limits/
+src/panels/order-ticket/
+src/panels/orders/
+src/panels/positions/
+src/panels/risk-board/
+
+# agent 能不能下单
+src/agent/gate*
+src/agent/ops*
+src/agent/paper-cycle*
+src/agent/single-gate*
+packages/service/src/mcp/tokens*
+packages/service/src/access*
+
+# 密钥与凭据
+packages/service/src/secrets/
+packages/service/src/exchanges/*/account/*
+src/connections/connect/
+*credential*
+*Credential*
+*vault*
+*secret*
+*Secret*
+
+# 合并规则与门禁自己
+contracts/protected_paths.v1.txt
+.github/
+AGENTS.md
+package.json
+pnpm-workspace.yaml
+playwright.config.ts
+vite.config.ts
+scripts/check-*
+scripts/decisions/
+scripts/decisions-guard*
+scripts/e2e.mjs
+scripts/run-parallel-gates.mjs
