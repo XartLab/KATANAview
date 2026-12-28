@@ -37,6 +37,7 @@ import {
   DEFAULT_VENUE_CONFIG,
   reject,
   type AccountVenueConfig,
+  type GatewayResult,
   type RawBar,
   type RawPrint,
   type ReplayFeedState,
@@ -144,8 +145,7 @@ function toPrint(raw: RawPrint): Print {
 export type LiquidationHook = {
   /** 这个品种是永续。 */
   applies: (instrument: string) => boolean
-  transaction: (run: () => void) => void
-  onFailure: (reason: Message, error: unknown) => void
+  batch: <T>(run: () => T, stop: () => Message, command: boolean) => T | Extract<GatewayResult, { ok: false }>
   execute: (fill: VenueFill) => { qty: Dec; cost: Dec; reason: string | undefined }
   bracketRoom: (parentId: string) => Dec
   /** 有这个品种仓位的模拟盘账户（回放场所只管自己那一个账户，不问）。 */
@@ -155,7 +155,12 @@ export type LiquidationHook = {
   /** 按这个价平掉这么多（算上手续费），钱还够：够就让先碰到的止损成交，不够按强平处理。 */
   affords: (accountId: string, instrument: string, qty: Dec, price: Dec) => boolean
   /** 重算一遍，已经到线、价又是现在的就强平；动过手是 true。 */
-  run: (accountId: string, at: { time: number; gap: boolean }, emit: (update: VenueUpdate) => void) => boolean
+  run: (
+    accountId: string,
+    at: { time: number; gap: boolean },
+    emit: (update: VenueUpdate) => void,
+    before?: (accountId: string) => void,
+  ) => boolean
 }
 
 export type ReplayVenueDeps = {
@@ -182,6 +187,8 @@ export type ReplayVenueDeps = {
 }
 
 type ReplayVenue = Venue & {
+  command: <T>(run: () => T) => T | Extract<GatewayResult, { ok: false }>
+  volume: (ref: string, accountId: string) => { left: Dec } | undefined
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
   bindRef: () => string | null
   /** 撮合这个账户的这个品种用的行情现在怎么样；null 是跟得上（或没在收）。 */
@@ -202,6 +209,17 @@ export function createReplayVenue({
   liquidation,
 }: ReplayVenueDeps): ReplayVenue {
   let stopped: Message | null = null
+  // 同一笔逐笔里的优先止损、强平、普通撮合和同步回报共用余量。不同账户各看完整的一笔。
+  let current: { instrument: string; amount: Dec; accounts: Map<string, { left: Dec }> } | undefined
+  function volume(ref: string, accountId: string) {
+    if (!current || current.instrument !== ref) return undefined
+    let budget = current.accounts.get(accountId)
+    if (!budget) {
+      budget = { left: current.amount }
+      current.accounts.set(accountId, budget)
+    }
+    return budget
+  }
   const slots = new Map<string, Slot>()
   const configs = new Map<string, AccountVenueConfig>()
   const tapes = new Map<
@@ -800,8 +818,7 @@ export function createReplayVenue({
     tape.gap = false
     for (const accountId of paper ? liquidation!.holders(instrument) : [owner]) {
       if (!lineHit(accountId, instrument, now.price, now.price)) continue
-      before(accountId)
-      liquidation!.run(accountId, { time, gap }, emit)
+      liquidation!.run(accountId, { time, gap }, emit, before)
     }
   }
   /** 来了一条新的标记价：不等下一笔成交，当场判。 */
@@ -820,7 +837,8 @@ export function createReplayVenue({
     const balances = new Map<string, Dec>()
     const spent: BatchSpent = new Map()
     const watched = liquidation?.applies(instrument) === true
-    /** 强平前先回报委托变化，正常撮合沿用一批行情一次回报的事件顺序。 */
+    const tick = watched ? { instrument, amount: ZERO, accounts: new Map<string, { left: Dec }>() } : null
+    /** 永续在推进下一笔价格前回报，其他品种仍按批回报。 */
     const flush = (time?: number) => {
       advance(owner, instrument, time)
       if (!touched.size && !fills.length) return
@@ -866,10 +884,11 @@ export function createReplayVenue({
         if (mine.length === 0) continue
         // 同一笔行情的集合竞价可能已经把仓位平光。
         const net = watched ? null : netFor(accountId, instrument, every, balances)
+        const remaining = volume(instrument, accountId)?.left
         const hits = noting(mine, touched, (recorded) =>
           matchPrint(
             mine.map((slot) => slot.order),
-            print,
+            remaining && remaining !== print.amount ? { ...print, amount: remaining } : print,
             rules,
             watched ? perpRoom : net === null ? room : paperRoom(mine, net),
             watched ? (fill) => record(fill, fills, recorded, liquidation) : undefined,
@@ -893,16 +912,12 @@ export function createReplayVenue({
             touched.add(slot)
           }
     }
-    // 撮合前先看价是否到线；成交与撤单入账以后由网关按剩余仓位重判。
-    const liquidate = (raw: RawPrint, print: Print) => {
-      if (!watched || raw.only !== undefined) return
-      forceOut(tape, instrument, owner, print.time, (accountId) => {
-        flush(print.time)
-        matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
-        flush(print.time)
-      })
-    }
-    for (const raw of raws) {
+    const ordered =
+      watched && raws.some((raw, i) => i > 0 && raw.time < raws[i - 1]!.time)
+        ? [...raws].sort((a, b) => a.time - b.time)
+        : raws
+    let lastTrade: number | undefined
+    for (const raw of ordered) {
       const print = toPrint(raw)
       tape.last = print.price
       tape.at = print.time
@@ -910,13 +925,32 @@ export function createReplayVenue({
       tape.oldTrades = raw.reference === true && raw.oldTrades === true
       if (raw.reference) continue
       tape.real = true
+      lastTrade = print.time
       paper?.judge?.traded(instrument, raw.price, raw.time)
-      liquidate(raw, print)
       lastSeen.set(session, print.time)
-      matchOne(raw, print)
+      if (!tick || raw.only !== undefined) {
+        matchOne(raw, print)
+        continue
+      }
+      const previous = current
+      tick.accounts.clear()
+      tick.amount = print.amount
+      current = tick
+      try {
+        advance(owner, instrument, print.time)
+        forceOut(tape, instrument, owner, print.time, (accountId) => {
+          matchOne(raw, print, accountId, stopsAhead(accountId, instrument, print.price))
+          flush(print.time)
+        })
+        matchOne(raw, print)
+        // 回放确认到的时刻随本批一起提交，成交时间仍取各笔的交易所时间。
+        flush(through ?? print.time)
+      } finally {
+        current = previous
+      }
     }
     expireThrough(session, owner, instrument, through, touched)
-    flush(through ?? raws.filter((raw) => !raw.reference).at(-1)?.time)
+    flush(through ?? lastTrade)
     // 成交先进台账再说价变了：听的人这时算的是成交以后的账户
     if (tape.last !== was.last || tape.book !== was.book) for (const listener of priceListeners) listener(instrument)
   }
@@ -1064,25 +1098,24 @@ export function createReplayVenue({
     lastSeen.clear()
   }
 
-  /** 事务已回滚。丢弃整个场所的未提交状态，退出回放时也不能把进度写回去。 */
-  function batch(run: () => void) {
-    if (stopped) return
-    if (!liquidation) return run()
-    try {
-      liquidation.transaction(run)
-    } catch (error) {
-      stopped = paper
-        ? /*i18n*/ {
-            id: 'execution.venue.paperStopped',
-            message: '存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续',
-          }
-        : /*i18n*/ {
-            id: 'execution.venue.replayStopped',
-            message: '存盘失败，模拟撮合已停；重新打开这次回放后从上次存好的状态继续',
-          }
-      stopMatching()
-      liquidation.onFailure(stopped, error)
-    }
+  function failStop(): Message {
+    if (stopped) return stopped
+    stopped = paper
+      ? /*i18n*/ {
+          id: 'execution.venue.paperStopped',
+          message: '存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续',
+        }
+      : /*i18n*/ {
+          id: 'execution.venue.replayStopped',
+          message: '存盘失败，模拟撮合已停；重新打开这次回放后从上次存好的状态继续',
+        }
+    stopMatching()
+    return stopped
+  }
+
+  function batch<T>(run: () => T, command = false) {
+    if (stopped) return reject('venue', stopped)
+    return liquidation ? liquidation.batch(run, failStop, command) : run()
   }
 
   /** 开始收 after 之后的行情。没有挂单时从当下起就行：没有单，之前的行情撮合不出什么。 */
@@ -1292,6 +1325,8 @@ export function createReplayVenue({
   const venue = {
     ...common,
     stopped: () => stopped,
+    command: (run) => batch(run, true),
+    volume,
     limitRole,
     reduceOnly: true,
     // 标记价：逐笔上有就看它，没有按最新价（RawPrint.mark）；没有指数价
@@ -1503,7 +1538,7 @@ export function createReplayVenue({
           const slot = slots.get(order.id)
           if (slot && isLive(slot)) expireDay(slot, current.time, missed)
         }
-      if (missed.size > 0) emit({ fills: [], orders: [...missed].map((slot) => changeOf(slot)) })
+      if (missed.size > 0) batch(() => emit({ fills: [], orders: [...missed].map((slot) => changeOf(slot)) }))
       return { ok: true }
     },
     feed(account, instrument) {

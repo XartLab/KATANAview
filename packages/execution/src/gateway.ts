@@ -449,6 +449,8 @@ export type PaperSettingsInput = Partial<
   Pick<PaperAccountInput, 'commissionRate' | 'commissionMin' | 'stampRate' | 'transferRate' | 'slippageBps' | 'fees'>
 >
 
+export type MatchingBatch = { atomic: boolean; rollback: (error: unknown) => Message }
+
 export type GatewayDeps = {
   ledger: Ledger
   storage: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }
@@ -482,7 +484,7 @@ export type GatewayDeps = {
    * 把一组写入放进一个事务（服务里是 SQLite 的 BEGIN IMMEDIATE）；已经在事务里就直接跑。场所的一批动静写进台账、
    * 一次命令的所有写入都经它，要么全有要么全无。不给就直接跑。
    */
-  transaction?: <T>(run: () => T, scope?: 'matching') => T
+  transaction?: <T>(run: () => T, batch?: MatchingBatch) => T
   /** 服务在共享行情分发处单独报告撮合失败。未接入时原样抛出。 */
   onMatchingError?: (reason: Message, error: unknown) => void
   /**
@@ -557,7 +559,7 @@ export function createGateway(deps: GatewayDeps) {
   const token = newId().slice(0, 8)
   // 台账里这些记录只有这个写入口写得了（占不到第二次）。
   const record = ledger.claimAdapter('replay')
-  let matching = false
+  let matching: MatchingBatch | undefined
   const write: typeof record = (action) => {
     const result = record(action)
     // 同步落盘异常由台账转成失败结果。撮合中任何一笔失败，必须让最外层事务回滚。
@@ -629,19 +631,28 @@ export function createGateway(deps: GatewayDeps) {
   const liquidating = new Set<string>()
   const liquidation: LiquidationHook = {
     applies: (instrument) => fact(`applies|${instrument}`, () => hasMargin(specKnown(instrument))),
-    transaction(run) {
+    batch(run, stop, command) {
       if (matching) return run()
-      matching = true
-      try {
-        transaction(run, 'matching')
-      } finally {
-        matching = false
+      // 下单仍需在发单前保存「在途」。行情和已经触发强平的命令不允许中途提交。
+      const { pending, ended } = store.state
+      const scope: MatchingBatch = {
+        atomic: !command,
+        rollback(error) {
+          const reason = stop()
+          deps.onMatchingError?.(reason, error)
+          bump({ pending, ended })
+          if (!command && !deps.onMatchingError) throw error
+          return reason
+        },
       }
-    },
-    onFailure(reason, error) {
-      bump()
-      if (!deps.onMatchingError) throw error
-      deps.onMatchingError(reason, error)
+      matching = scope
+      try {
+        return transaction(run, scope)
+      } catch (error) {
+        return reject('venue', scope.rollback(error))
+      } finally {
+        matching = undefined
+      }
     },
     execute,
     bracketRoom(parentId) {
@@ -669,11 +680,13 @@ export function createGateway(deps: GatewayDeps) {
       const closing = closingOf(account, { instrument, side, qty: canon(qty), price: canon(price), liquidity: 'taker' })
       return closing !== null && affordable({ ...closing, allowance: allowanceOf(pool, row, closing) })
     },
-    run: (accountId, when, emit) => {
+    run: (accountId, when, emit, before) => {
       if (liquidating.has(accountId)) return false
       liquidating.add(accountId)
       try {
-        return transaction(() => liquidate(accountId, when, emit))
+        // 优先止损的同步回报也在这一轮里，不能抢先按普通成交再判一次。
+        before?.(accountId)
+        return liquidate(accountId, when, emit)
       } finally {
         liquidating.delete(accountId)
       }
@@ -689,11 +702,15 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(accountId)
     if (!account || (account.source !== 'paper' && account.source !== 'replay')) return false
     let acted = false
+    let exhausted: string | undefined
     // 每一轮先撤这一池会开仓的挂单再重算；还在线上就平一步，再从头算
     for (let i = 0; i < 1000; i += 1) {
       const input = judgedInput(account)
-      const pool = poolsOf(input).find(isDue)
+      const pool = poolsOf(input).find(
+        (item) => (item.mode !== 'isolated' || item.rows[0]!.ref !== exhausted) && isDue(item),
+      )
       if (!pool) return acted
+      if (matching) matching.atomic = true
       const cross = pool.mode === 'cross'
       const opening = openingOrders(accountId, cross ? undefined : pool.rows[0]!.ref)
       let canceled = false
@@ -707,10 +724,16 @@ export function createGateway(deps: GatewayDeps) {
         return {
           tickSize: dec(spec.tickSize),
           qtyStep: dec(spec.qtyStep),
+          available: localVenue(account)?.volume(ref, accountId)?.left,
           lots: heldRow(accountId, ref)!.lots,
           takerFee: (side, price, qty) => feeTotal(feeFor(account, spec, canon(price), canon(qty), side, 'taker')),
         }
       })
+      if (!step) {
+        if (cross) return acted
+        exhausted = pool.rows[0]!.ref
+        continue
+      }
       if (!step.partial)
         for (const order of ordersOf(accountId))
           if (isLiveOrder(order) && order.instrument === step.ref && hasMargin(specKnown(order.instrument)))
@@ -884,6 +907,25 @@ export function createGateway(deps: GatewayDeps) {
             (account.external?.provider === 'qmt' ? item.provider === 'qmt' : item.provider === undefined),
         )
 
+  function localVenue(account: Account | undefined) {
+    if (deps.copy) return null
+    return account?.source === 'paper' ? paperMade : account?.source === 'replay' ? venue : null
+  }
+
+  // 本地命令和它同步引起的撤单、成交与重判共用最外层事务。交易所保留原有发单提交点。
+  function command<T>(accountId: unknown, run: () => T) {
+    const target = matching ? null : localVenue(accountOf(accountId))
+    return target ? target.command(run) : run()
+  }
+
+  function accountCommand<A extends unknown[]>(run: (accountId: string, ...args: A) => GatewayResult) {
+    return (accountId: string, ...args: A) => command(accountId, () => run(accountId, ...args))
+  }
+
+  function orderCommand<A extends unknown[]>(run: (orderId: string, ...args: A) => GatewayResult) {
+    return (id: string, ...args: A) => command(ledger.orderById(id)?.accountId, () => run(id, ...args))
+  }
+
   function stoppedFor(accountId: unknown) {
     if (!venue.stopped?.() && !paperMade?.stopped?.()) return null
     const account = accountOf(accountId)
@@ -1051,15 +1093,18 @@ export function createGateway(deps: GatewayDeps) {
     accountOf,
     venueFor,
     cancelIncreasing: (accountId, why) => {
-      let cancelled = 0
-      for (const order of ordersOf(accountId)) {
-        if (!isLiveOrder(order) || exitLegOf(order) !== null) continue
-        const held = dec(netQty(accountId, order.instrument))
-        // 会加仓的挂单：买在多头或空仓上，卖在空头或空仓上
-        if (order.side === 'buy' ? held.lt(0) : held.gt(0)) continue
-        if (cancelOrder(order, why).ok) cancelled += 1
-      }
-      return cancelled
+      const result = command(accountId, () => {
+        let cancelled = 0
+        for (const order of ordersOf(accountId)) {
+          if (!isLiveOrder(order) || exitLegOf(order) !== null) continue
+          const held = dec(netQty(accountId, order.instrument))
+          // 会加仓的挂单：买在多头或空仓上，卖在空头或空仓上
+          if (order.side === 'buy' ? held.lt(0) : held.gt(0)) continue
+          if (cancelOrder(order, why).ok) cancelled += 1
+        }
+        return cancelled
+      })
+      return typeof result === 'number' ? result : 0
     },
     onChange: () => bump(),
     notionalPriceOf: (account, ref) => notionalPrice(venueFor(account), account, ref).mark,
@@ -2142,7 +2187,10 @@ export function createGateway(deps: GatewayDeps) {
       const result = addTrades(account, rows, cover)
       if (!result.ok) throw new Error(messageText(result.message))
       const cost = rows.reduce((sum, row) => sum.plus(dec(row.qty).times(row.price)), ZERO)
-      return { qty: reason ? closing!.qty : qty, cost, reason }
+      const filled = reason ? closing!.qty : qty
+      const budget = localVenue(account)?.volume(fill.instrument, account.id)
+      if (budget) budget.left = budget.left.minus(filled)
+      return { qty: filled, cost, reason }
     }
     const whole = tradeRow(account, fill, execId)
     if (fill.index === 1 && fill.liquidationFee === undefined) {
@@ -2309,6 +2357,7 @@ export function createGateway(deps: GatewayDeps) {
 
   /** 回报委托终态、风控和撮合进度。本机永续的实成量已在同一事务内逐张入账。 */
   function persist(update: VenueUpdate) {
+    if (matching) return persistNow(update)
     transaction(() => persistNow(update))
   }
 
@@ -2961,7 +3010,14 @@ export function createGateway(deps: GatewayDeps) {
   const extraVenues = [...(deps.venues ?? []).map((make) => make(lookup)), ...(paperVenue ? [paperVenue] : [])]
   venues.push(...extraVenues)
   const stopUpdates = [decorated, ...extraVenues].map((item) => item.onUpdate(persist))
-  const stopWithdrawals = ledger.onWithdrawal(rejudge)
+  const stopWithdrawals = ledger.onWithdrawal((accountId, save) =>
+    command(accountId, () => {
+      const result = save()
+      if (!result.ok && matching) throw new Error(messageText(result.message))
+      if (result.ok) rejudge(accountId)
+      return result
+    }),
+  )
 
   // 交易所账户的平仓、反手（要等回报的那几步）
   const exits = createVenueExits({
@@ -3289,7 +3345,9 @@ export function createGateway(deps: GatewayDeps) {
   ): string | null {
     const time = target?.now(account) ?? wallNow()
     const assistant = trace.by === 'assistant_approved'
-    const written = write({
+    // 被拒的请求本身可能无法存为意图，保留原来的业务拒绝原因。
+    const saveIntent = verdict === 'rejected' ? record : write
+    const written = saveIntent({
       type: 'intent.add',
       account: account.id,
       intents: [
@@ -4459,7 +4517,7 @@ export function createGateway(deps: GatewayDeps) {
         legs: [],
       }
     const legs = unique.map((target): FlattenLeg => {
-      const result = close(target.accountId, target.instrument, by)
+      const result = command(target.accountId, () => close(target.accountId, target.instrument, by))
       return {
         ...target,
         ok: result.ok,
@@ -5743,8 +5801,8 @@ export function createGateway(deps: GatewayDeps) {
   function rejoinSession() {
     const bound = replayAccount()
     if (!bound) return
-    const resumed = resumeReplayAccount(bound.id)
-    if (resumed.ok) return
+    const resumed = command(bound.id, () => resumeReplayAccount(bound.id))
+    if (resumed.ok || stoppedFor(bound.id)) return
     log.warn('execution', `回放账户「${bound.name}」没能自动接回：${messageText(resumed.message)}`)
     write({
       type: 'account.update',
@@ -5882,6 +5940,8 @@ export function createGateway(deps: GatewayDeps) {
     if (Object.keys(patch).length === 0) return { ok: true, id: accountId }
     const updated = write({ type: 'account.update', account: accountId, patch: { paper: patch } })
     if (!updated.ok) return reject('ledger', updated.message)
+    if (table || checked.rates.commissionRate !== undefined || checked.rates.commissionMin !== undefined)
+      rejudge(accountId)
     bump()
     log.info('execution', `改了模拟盘账户「${account.name}」的费率`)
     return { ok: true, id: accountId }
@@ -6281,10 +6341,8 @@ export function createGateway(deps: GatewayDeps) {
       }),
     /** 每秒一次（服务的时钟驱动）：风控评估、待确认订单过期、重做入账后没做成的动作。 */
     tick() {
-      transaction(() => {
-        guard.syncAll()
-        sweepPending()
-      })
+      guard.syncAll()
+      sweepPending()
       if (!followUpsDue) return
       followUps()
       attempt('notify', bump)
@@ -6297,14 +6355,14 @@ export function createGateway(deps: GatewayDeps) {
       }),
     /** 待确认订单过期的清理（服务在读队列之前调）。 */
     sweepPending,
-    place,
+    place: (...args: Parameters<typeof place>) => command(args[0]?.account, () => place(...args)),
     placeLimitUp,
-    amend,
-    cancel,
+    amend: orderCommand(amend),
+    cancel: orderCommand(cancel),
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
     engineOrderId,
     engineBook,
-    cancelAll,
+    cancelAll: accountCommand(cancelAll),
     /** 急停用：这张挂单可能护着仓位的话，说它确不确认只减仓；确定会开仓、加仓的（或没有这张单）是 null。 */
     protection(orderId: string): { reduceOnly: boolean } | null {
       const order = orderOf(orderId)
@@ -6316,14 +6374,14 @@ export function createGateway(deps: GatewayDeps) {
       by: By,
       seen?: readonly SeenPosition[],
       opts?: ClosePositionOptions,
-    ) => close(accountId, instrument, by, false, seen, opts),
+    ) => command(accountId, () => close(accountId, instrument, by, false, seen, opts)),
     reverse: (
       accountId: string,
       instrument: string,
       by: By,
       seen?: readonly SeenPosition[],
       opts?: ClosePositionOptions,
-    ) => close(accountId, instrument, by, true, seen, opts),
+    ) => command(accountId, () => close(accountId, instrument, by, true, seen, opts)),
     /** 记进台账、还没发给场所的单（平仓以后要挂回的、反手的后一半……）。 */
     isStaged: (orderId: string) => exits.isStaged(orderId),
     /** 急停、锁着时：还没发给交易所的开仓单（反手的后一半……）不发了。 */
@@ -6340,23 +6398,27 @@ export function createGateway(deps: GatewayDeps) {
       const account = accountOf(accountId)
       return account ? [...restingOn(account, instrument)].map((id) => orderOf(id)!) : []
     },
-    submitPending,
+    submitPending: (...args: Parameters<typeof submitPending>) =>
+      command(args[0]?.account, () => submitPending(...args)),
     submitPendingMargin,
-    acceptPending,
+    acceptPending(id: string) {
+      const item = store.state.pending.find((entry) => entry.id === id)
+      return command(item?.kind === 'margin' ? item.change.account : item?.request.account, () => acceptPending(id))
+    },
     rejectPending,
     openReplayAccount,
     openPaperAccount,
-    updatePaperSettings,
-    resetPaperAccount,
-    resumeReplayAccount,
-    finishReplayAccount,
-    deleteReplayRecord,
-    setProtection,
+    updatePaperSettings: accountCommand(updatePaperSettings),
+    resetPaperAccount: accountCommand(resetPaperAccount),
+    resumeReplayAccount: accountCommand(resumeReplayAccount),
+    finishReplayAccount: accountCommand(finishReplayAccount),
+    deleteReplayRecord: accountCommand(deleteReplayRecord),
+    setProtection: accountCommand(setProtection),
     /** 挂着的入场单上挂、改、撤止盈止损（图上从委托药丸拖出 TP / SL，下单面板的改单卡）。 */
-    setBrackets,
+    setBrackets: orderCommand(setBrackets),
     /** 改杠杆、改保证金模式（决策记录 0026）：受交易锁和 actor 约束；Agent 走 submitPendingMargin。 */
-    setLeverage,
-    setMarginMode,
+    setLeverage: accountCommand(setLeverage),
+    setMarginMode: accountCommand(setMarginMode),
     /** 现在这一段回放对应的回放账户（没结束的）。 */
     replayAccount,
     /** 现在这个回放账户撮合用的行情怎么样；null 是跟得上，或没有回放账户。 */

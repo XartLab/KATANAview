@@ -18,7 +18,11 @@ const minute = 60_000
 const sources = ['paper', 'tick', 'bar'] as const
 const modes = ['cross', 'isolated'] as const
 // 回放走真实预取、确认与命令队列。模拟盘保留已退订的回调，模拟在途推送。
-async function run(source: (typeof sources)[number], mode: (typeof modes)[number], failAt = 0) {
+async function run(
+  source: (typeof sources)[number],
+  mode: (typeof modes)[number],
+  failAt: number | 'withdraw' | 'finish' | 'delete' = 0,
+) {
   const store = openTradingStore({ path: ':memory:' })
   const paper = source === 'paper'
   let now = noon - minute
@@ -40,7 +44,10 @@ async function run(source: (typeof sources)[number], mode: (typeof modes)[number
     side: 'buy',
   })
   const entry = trade(noon - 1000, initial, 100)
-  const first = [trade(noon + 100_000, 1020, 100), trade(noon + 100_001, 880, 100)]
+  const ending = failAt === 'finish' || failAt === 'delete'
+  const first = ending
+    ? [trade(noon + 100_000, 900, 1)]
+    : [trade(noon + 100_000, 1020, 100), trade(noon + 100_001, 880, 100)]
   const next = trade(noon + 210_000, 100, 100)
   const bar = (time: number, price: number): Bar => ({
     time,
@@ -102,6 +109,14 @@ async function run(source: (typeof sources)[number], mode: (typeof modes)[number
     open: async () => ({
       ...store.ledgerPort,
       commitSync(changes) {
+        if (
+          armed &&
+          typeof failAt === 'string' &&
+          changes.orders?.some((order) => order.liquidation && order.state === 'filled')
+        ) {
+          faults++
+          throw new Error('强平委托更新失败')
+        }
         writing()
         return store.ledgerPort.commitSync!(changes)
       },
@@ -175,8 +190,40 @@ async function run(source: (typeof sources)[number], mode: (typeof modes)[number
     )
     if (!placed.ok || !placed.id) throw new Error(JSON.stringify(placed))
     now = noon + (source === 'bar' ? 195_000 : 135_000)
+    if (ending) {
+      // 第一笔只够强平一份。结束或删除回放时撤挂单，会按现价重判余仓。
+      replays.seen(1, now)
+      await flush()
+      expect(ledger.derive().positions(account)[0]?.qty).toBe('9')
+    }
     const before = await store.ledgerPort.load()
     armed = true
+    if (typeof failAt === 'string') {
+      const orders = ledger.queryAll({ kind: 'orders' })
+      const positions = ledger.derive().positions(account)
+      const result =
+        failAt === 'finish'
+          ? gateway.finishReplayAccount(account)
+          : failAt === 'delete'
+            ? gateway.deleteReplayRecord(account)
+            : ledger.claimAdapter('transfer')({
+                type: 'cashflow.add',
+                account,
+                cashflows: [{ kind: 'withdraw', amount: '-965', time: now, currency: 'USDT' }],
+              })
+      expect(faults).toBe(1)
+      expect(result.ok).toBe(false)
+      expect(gateway.venues().find((v) => v.source === 'replay')?.state).toBe('stopped')
+      expect(gateway.venues().find((v) => v.source === 'paper')?.state).toBe('ready')
+      expect(await store.ledgerPort.load()).toEqual(before)
+      expect(ledger.queryAll({ kind: 'orders' })).toEqual(orders)
+      expect(ledger.derive().positions(account)).toEqual(positions)
+      return {
+        balance: ledger.derive().summary(account)!.balance,
+        states: before.records.orders.map((o) => o.state),
+        writes,
+      }
+    }
     const send = () => (paper ? push(first) : replays.seen(1, now))
     if (failAt) {
       expect(send).toThrow('模拟落盘失败')
@@ -221,6 +268,14 @@ async function run(source: (typeof sources)[number], mode: (typeof modes)[number
     store.close()
   }
 }
+
+it.each(['tick', 'bar'] as const)('%s 回放转出触发强平失败，只停回放，撤单和转出一并回滚', async (source) => {
+  await run(source, 'cross', 'withdraw')
+})
+
+it.each(['finish', 'delete'] as const)('回放 %s 撤单触发强平失败时保留回放账户、余仓和挂单', async (action) => {
+  await run('tick', 'cross', action)
+})
 
 describe.each(sources)('%s 写盘失败即停', (source) => {
   describe.each(modes)('%s', (mode) => {

@@ -2,9 +2,10 @@
 import { createGateway } from '@katanaview/execution'
 import { createJudgePrices, MAX_AGE_MS, SETTLE_MS } from '@katanaview/execution/judge-price'
 import { createLedger, createMemoryPort, type Account, type Cashflow, type Order, type Trade } from '@katanaview/ledger'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createPaper } from './paper.ts'
+import { openTradingStore, type TradingStore } from './store.ts'
 import type { ReplayScope } from './venues.ts'
 
 // 真的行情接线接真的网关：断线、重连、补发旧价、乱着来时，强平该不该动（#3260）。规则在 packages/execution/src/judge-price.ts。
@@ -29,6 +30,7 @@ const TIERS = [
   { upTo: null, rate: '0.01', cum: '380' },
 ]
 type Options = {
+  store?: TradingStore
   cash?: string
   /** 本机时钟比交易所快多少毫秒。 */
   skew?: number
@@ -38,11 +40,18 @@ type Options = {
   judged?: boolean
 }
 
-async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = false, judged = true }: Options = {}) {
+async function setup({
+  cash = '1000',
+  skew = 0,
+  settleMs = SETTLE_MS,
+  tiers = false,
+  judged = true,
+  store,
+}: Options = {}) {
   let now = START
   let ids = 0
   let gatewayIds = 0
-  const port = createMemoryPort()
+  const port = store?.ledgerPort ?? createMemoryPort()
   const local = () => now + skew
   const boot = async () => {
     const trades = new Map<string, Link<Print[]>>()
@@ -82,7 +91,8 @@ async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = fa
     await ledger.ready
     const gateway = createGateway({
       ledger,
-      storage: { getItem: () => null, setItem: () => {} },
+      transaction: store?.transaction,
+      storage: store?.kv ?? { getItem: () => null, setItem: () => {} },
       replay: {
         current: () => null,
         subscribe: () => () => {},
@@ -124,6 +134,11 @@ async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = fa
   const orders = () => live.ledger.queryAll({ kind: 'orders' }) as Order[]
   const view = () => live.gateway.margin.account(account)!
   return {
+    account,
+    get gateway() {
+      return live.gateway
+    },
+    batch: (items: Print[]) => live.trades.get(refs.oBTC)!.push(items),
     now: () => now,
     wait: (ms: number) => void (now += ms),
     /** 一笔成交；ago 是几毫秒以前的（交易所的时间）。 */
@@ -193,6 +208,250 @@ async function setup({ cash = '1000', skew = 0, settleMs = SETTLE_MS, tiers = fa
     balance: () => Number(live.ledger.derive().summary(account)!.balance),
   }
 }
+
+describe('强平和触发它的操作一起入账', () => {
+  it.each([
+    '撤单首写',
+    '撤单',
+    '全撤',
+    '平仓',
+    '一键平仓',
+    '反手',
+    '重置',
+    '撤保护',
+    '撤随单止损',
+    '改佣金',
+    '改分档费率',
+    '转出',
+    '逐仓改杠杆',
+    '接受待确认杠杆',
+    '风控检查',
+    '风控时钟',
+    '风控下单',
+    '风控改单',
+    '标记价',
+    '逐笔',
+  ])('%s 引起强平，强平委托写入失败时整批回滚并停机', async (action) => {
+    const store = openTradingStore({ path: ':memory:' })
+    const env = await setup({ store, settleMs: 0, tiers: true })
+    const { gateway, account } = env
+    const name = action === '标记价' ? 'bBTC' : 'oBTC'
+    const instrument = refs[name]
+    try {
+      if (action.includes('杠杆')) expect(env.isolate(name).ok).toBe(true)
+      long(env, { [name]: '19' })
+      const order = env.place(name, 'buy', '0.01', '800', action === '撤随单止损' ? { stopLoss: '750' } : {})
+      if (!order.ok) throw new Error(JSON.stringify(order))
+      if (action === '撤保护') expect(env.stop(name, '980').ok).toBe(true)
+      if (action.startsWith('风控')) {
+        env.trade(name, 965)
+        expect(
+          gateway.risk.action({
+            type: 'limit.set',
+            limit: { accountId: account, kind: 'dailyLoss', value: '1', action: 'lock', lossThreshold: null },
+            confirmed: true,
+          }).ok,
+        ).toBe(true)
+      }
+      if (action === '改佣金' || action === '改分档费率' || action === '转出') env.trade(name, 954)
+      else if (action !== '逐笔' && action !== '标记价') env.judgedTrade(name, 900)
+      const before = await store.ledgerPort.load()
+      const save = store.ledgerPort.commitSync!
+      let failed = false
+      vi.spyOn(store.ledgerPort, 'commitSync').mockImplementation((changes) => {
+        if (changes.orders?.some((o) => o.liquidation && o.state === (action === '撤单首写' ? 'working' : 'filled'))) {
+          failed = true
+          throw new Error('强平写入失败')
+        }
+        return save(changes)
+      })
+      const trigger = () => {
+        switch (action) {
+          case '撤单首写':
+          case '撤单':
+            return env.cancel(order.id!)
+          case '全撤':
+            return gateway.cancelAll(account, instrument, 'ui')
+          case '平仓':
+            return gateway.close(account, instrument, 'ui')
+          case '一键平仓':
+            return gateway.flatten([{ accountId: account, instrument }], 'ui')
+          case '反手':
+            return gateway.reverse(account, instrument, 'ui')
+          case '重置':
+            return gateway.resetPaperAccount(account)
+          case '撤保护':
+            return gateway.setProtection(account, instrument, { stopLoss: null }, 'ui')
+          case '撤随单止损':
+            return gateway.setBrackets(order.id!, { stopLoss: null }, 'ui')
+          case '改佣金':
+            return gateway.updatePaperSettings(account, { commissionRate: '0.005' })
+          case '改分档费率':
+            return gateway.updatePaperSettings(account, {
+              fees: { spot: { maker: '0.001', taker: '0.001' }, perp: { maker: '0.001', taker: '0.005' } },
+            })
+          case '风控检查':
+            return gateway.risk.sync(account)
+          case '风控时钟':
+            return gateway.tick()
+          case '风控下单':
+            return env.place(name, 'buy', '0.01', '800')
+          case '风控改单':
+            return gateway.amend(order.id!, { price: '801' }, 'ui')
+          case '转出':
+            return env.withdraw('-50')
+          case '逐仓改杠杆':
+            return gateway.setLeverage(account, instrument, 21, 'ui')
+          case '接受待确认杠杆': {
+            const pending = gateway.submitPendingMargin(
+              { kind: 'leverage', account, instrument, leverage: 21 },
+              'test',
+              'test',
+            )
+            if (!pending.ok) throw new Error(JSON.stringify(pending))
+            return gateway.acceptPending(pending.id!)
+          }
+          case '标记价':
+            return env.mark(name, 900)
+          case '逐笔':
+            return env.trade(name, 900)
+        }
+      }
+      if (action === '标记价' || action === '逐笔') expect(trigger).toThrow('强平写入失败')
+      else if (action === '风控检查' || action === '风控时钟') trigger()
+      else expect.soft(trigger()).toMatchObject({ ok: false })
+      expect(failed).toBe(true)
+      expect(gateway.venues().find((v) => v.source === 'paper')?.state).toBe('stopped')
+      expect(env.cancel(order.id!)).toMatchObject({ ok: false, code: 'venue' })
+      env.trade(name, 899)
+      expect(await store.ledgerPort.load()).toEqual(before)
+      expect(env.orders()).toEqual(before.records.orders)
+      expect(env.trades()).toEqual(before.records.trades)
+      expect(env.cashflows()).toEqual(before.records.cashflows)
+      expect(env.held(name)).toBe('19')
+    } finally {
+      gateway.dispose()
+      store.close()
+    }
+  })
+})
+
+describe('永续逐笔撮合', () => {
+  const play = async (prints: readonly (readonly [number, number])[], cuts: boolean[]) => {
+    const env = await setup({ settleMs: 0 })
+    expect(env.place('oBTC', 'buy', '19', undefined, { stopLoss: '980' }).ok).toBe(true)
+    const batch: Print[] = []
+    for (const [i, [price, amount]] of prints.entries()) {
+      batch.push({ id: `p${i}`, time: START + i + 1, price, amount, side: 'buy' })
+      if (cuts[i] || i === prints.length - 1) env.batch(batch.splice(0))
+    }
+    return { trades: env.trades(), balance: env.balance(), forced: env.forced() }
+  }
+  it('同批开仓后下一笔先止损，按第二笔的时间入账', async () => {
+    const result = await play(
+      [
+        [1000, 100],
+        [951, 100],
+      ],
+      [],
+    )
+    expect(result.forced).toEqual([])
+    expect(result.trades).toMatchObject([{ time: START + 1 }, { time: START + 2, qty: '19', price: '951' }])
+    expect(result.balance).toBe(50.4655)
+  })
+  it('随机切批与逐笔送达的成交、手续费、时间和余额相同', async () => {
+    let seed = 3260
+    const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    for (let i = 0; i < 48; i++) {
+      const prints = [
+        [1000, 1 + draw(22)],
+        ...Array.from({ length: 7 }, () => [930 + draw(100), 1 + draw(20)] as const),
+      ] as const
+      const cuts = prints.map(() => draw(2) === 1)
+      expect(await play(prints, cuts), JSON.stringify({ prints, cuts })).toEqual(
+        await play(
+          prints,
+          prints.map(() => true),
+        ),
+      )
+    }
+  })
+  it('乱序送达的一批先按交易所时间撮合，时间相同的保持输入顺序', async () => {
+    const env = await setup({ settleMs: 0 })
+    expect(env.place('oBTC', 'buy', '19', undefined, { stopLoss: '980' }).ok).toBe(true)
+    env.batch([
+      { id: 'b', price: 951, time: START + 2, side: 'buy', amount: 10 },
+      { id: 'a', price: 1000, time: START + 1, side: 'buy', amount: 100 },
+      { id: 'c', price: 952, time: START + 2, side: 'buy', amount: 9 },
+    ])
+    expect(env.trades().map(({ price, qty }) => [price, qty])).toEqual([
+      ['1000', '19'],
+      ['951', '10'],
+      ['952', '9'],
+    ])
+  })
+  it.each(['保护止损', 'closeOnTrigger', '随单止损', '强平'])('%s 和后续撮合共用一笔行情的量', async (kind) => {
+    const env = await setup({ settleMs: 0 })
+    expect(env.place('oBTC', 'buy', '19', undefined, kind === '随单止损' ? { stopLoss: '980' } : {}).ok).toBe(true)
+    env.trade('oBTC', 1000)
+    if (kind === '保护止损') expect(env.stop('oBTC', '980').ok).toBe(true)
+    if (kind === 'closeOnTrigger')
+      expect(
+        env.gateway.place(
+          {
+            account: env.account,
+            instrument: refs.oBTC,
+            side: 'sell',
+            type: 'stop',
+            stopPrice: '980',
+            qty: '19',
+            closeOnTrigger: true,
+          },
+          'ui',
+        ).ok,
+      ).toBe(true)
+    env.wait(1)
+    env.trade('oBTC', 951, 0, 10)
+    expect(
+      env
+        .trades()
+        .slice(1)
+        .map((t) => t.qty),
+    ).toEqual(['10'])
+    expect(env.held('oBTC')).toBe('9')
+    expect(env.forced()).toHaveLength(kind === '强平' ? 1 : 0)
+  })
+  it('止损用掉十份后强平只用余量，下一笔另算', async () => {
+    const env = await setup({ settleMs: 0 })
+    long(env, { oBTC: '19' })
+    expect(
+      env.gateway.place(
+        {
+          account: env.account,
+          instrument: refs.oBTC,
+          side: 'sell',
+          type: 'stop',
+          stopPrice: '980',
+          qty: '10',
+          reduceOnly: true,
+        },
+        'ui',
+      ).ok,
+    ).toBe(true)
+    env.wait(1)
+    env.trade('oBTC', 949, 0, 12)
+    expect(
+      env
+        .trades()
+        .slice(1)
+        .map((t) => t.qty),
+    ).toEqual(['10', '2'])
+    expect(env.forced()).toMatchObject([{ filledQty: '2' }])
+    env.wait(1)
+    env.trade('oBTC', 940, 0, 7)
+    expect(env.held('oBTC')).toBe('0')
+  })
+})
 type Env = Awaited<ReturnType<typeof setup>>
 
 /** 来一条这家拿来判的那种价。 */
