@@ -39,7 +39,8 @@ export function nextStep(status, report) {
 }
 
 /**
- * 单独重跑后还有哪几条没过。原来红的每一条都要真的跑过；分组或文件级钩子挂了的，里面每一条都要跑过。
+ * 单独重跑后还有哪几条没过。第一遍收集到的用例一条都不能少（同名的按条数比）；原来红的每一条都要真的跑过，
+ * 分组或文件级钩子挂了的，里面每一条都要跑过。对不上就算红。
  * @param {string} file
  * @param {Report} first
  * @param {number | null} status
@@ -49,19 +50,22 @@ export function nextStep(status, report) {
 export function stillRed(file, first, status, again) {
   if (nextStep(status, again).kind !== 'green') return ['单独重跑没过']
   const left = []
-  for (const before of first.files.filter((row) => row.file === file && row.failed)) {
-    const after = again.files.find((row) => row.file === file && row.project === before.project)
-    const inBroken = (name) =>
-      before.brokenSuites.some((suite) => suite === '' || name === suite || name.startsWith(`${suite} > `))
-    const names = new Set([
-      ...before.tests.filter((test) => test.state === 'failed').map((test) => test.name),
-      ...(after?.tests ?? []).map((test) => test.name).filter(inBroken),
-    ])
-    if (names.size === 0) left.push('重跑时找不到原来红的用例')
-    for (const name of names) {
-      const rows = (after?.tests ?? []).filter((test) => test.name === name)
-      if (rows.length === 0 || rows.some((test) => test.state !== 'passed')) left.push(`${name}（重跑时没跑或没过）`)
+  for (const before of first.files.filter((row) => row.file === file)) {
+    const after = again.files.find((row) => row.file === file && row.project === before.project)?.tests ?? []
+    const named = (rows, name) => rows.filter((test) => test.name === name)
+    const inside = (suite) => (test) => suite === '' || test.name.startsWith(`${suite} > `)
+    for (const name of new Set(before.tests.map((test) => test.name)))
+      if (named(after, name).length < named(before.tests, name).length) left.push(`${name}（重跑时少了）`)
+    if (!before.failed) continue
+    const must = new Set(before.tests.filter((test) => test.state === 'failed').map((test) => test.name))
+    for (const suite of before.brokenSuites) {
+      const members = after.filter(inside(suite))
+      if (members.length === 0) left.push(`${suite || '整个文件'}（重跑时里面没有用例）`)
+      for (const test of members) must.add(test.name)
     }
+    if (must.size === 0 && left.length === 0) left.push('找不到原来红的是哪条')
+    for (const name of must)
+      if (named(after, name).some((test) => test.state !== 'passed')) left.push(`${name}（重跑时没跑或没过）`)
   }
   return left
 }

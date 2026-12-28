@@ -55,6 +55,18 @@ describe('单独重跑以后', () => {
     expect(stillRed(file, first, 0, null)).toHaveLength(1)
   })
 
+  it('第一遍有的用例少了一条就算红，同名的按条数比', () => {
+    const rows = (...tests: [string, string][]) => ({ tests: tests.map(([name, state]) => ({ name, state })) })
+    const twins = report([row(file, {}, { failed: true, ...rows(['x', 'failed'], ['x', 'passed']) })])
+    expect(stillRed(file, twins, 0, report([row(file, { x: 'passed' })]))).toHaveLength(1)
+    expect(stillRed(file, twins, 0, report([row(file, {}, rows(['x', 'passed'], ['x', 'passed']))]))).toEqual([])
+    expect(stillRed(file, twins, 0, report([row(file, {}, rows(['x', 'passed'], ['x', 'skipped']))]))).toHaveLength(1)
+    const group = report([row(file, { 'g > x': 'skipped', 'g > y': 'skipped' }, { failed: true, brokenSuites: ['g'] })])
+    expect(stillRed(file, group, 0, report([row(file, { 'g > y': 'passed' })]))).toHaveLength(1)
+    const gone = report([row(file, { x: 'failed' }, { brokenSuites: ['g'] })])
+    expect(stillRed(file, gone, 0, report([row(file, { x: 'passed' })]))).toHaveLength(1)
+  })
+
   it('钩子挂了的：那一组里每一条都要跑过', () => {
     const broken = report([row(file, { 'g > x': 'skipped', y: 'passed' }, { failed: true, brokenSuites: ['g'] })])
     expect(stillRed(file, broken, 0, report([row(file, { 'g > x': 'passed', y: 'skipped' })]))).toEqual([])
