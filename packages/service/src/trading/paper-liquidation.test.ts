@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createGateway } from '@katanaview/execution'
 import { createJudgePrices, MAX_AGE_MS, SETTLE_MS } from '@katanaview/execution/judge-price'
-import { createLedger, createMemoryPort, type Account, type Cashflow, type Order, type Trade } from '@katanaview/ledger'
+import {
+  createLedger,
+  createMemoryPort,
+  LEDGER_FORMAT,
+  serializeBackup,
+  silentLogger,
+  type Account,
+  type Cashflow,
+  type Order,
+  type Trade,
+} from '@katanaview/ledger'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createPairing } from '../exchanges/binance/top-of-book.ts'
@@ -646,7 +656,7 @@ describe('触发后等成交量', () => {
     expect(env.forced()).toEqual([])
   })
 
-  it.each([0, 2])('旧台账的最新价止损已成交 %i 份，重启后只续撮已触发的单', async (filled) => {
+  async function oldLedger(filled: number, change?: (order: Order, trades: Trade[], time: number) => void) {
     const env = await setup()
     long(env, { bBTC: '19' })
     await env.flush()
@@ -670,8 +680,9 @@ describe('触发后等成交量', () => {
       endedAt: null,
       exchangeOrderId: null,
       comment: '',
+      events: [{ time: env.now(), kind: 'sent', note: '' }],
     }
-    env.wait(1)
+    env.wait(101)
     const trades: Trade[] = filled
       ? [
           {
@@ -694,31 +705,47 @@ describe('触发后等成交量', () => {
           },
         ]
       : []
+    if (filled) stop.events!.push({ time: env.now(), kind: 'partial', note: '' })
+    env.wait(1)
+    change?.(stop, trades, env.now())
+    const batch = {
+      ...meta,
+      state: 'applied' as const,
+      added: 1,
+      skipped: 0,
+      file: null,
+      ids: { cashflows: [], intents: [], strategyVersions: [], accountSnapshots: [], reconcileRuns: [] },
+    }
+    const fills = trades.map((trade) => {
+      trade.batchId = `batch-${trade.id}`
+      return {
+        ...batch,
+        id: trade.batchId,
+        time: trade.time,
+        actionType: 'trade.add',
+        ids: { ...batch.ids, orders: [], trades: [trade.id] },
+      }
+    })
     await env.port.commit({
       orders: [stop],
-      trades,
+      // 行情时钟比本机慢，不能拿它和改单的本机时间直接比较。
+      trades: trades.map((trade) => ({ ...trade, time: trade.time - 100 })),
       batches: [
         {
-          ...meta,
+          ...batch,
           id: row.batchId,
-          time: env.now(),
-          state: 'applied',
+          time: stop.createdAt,
           actionType: 'order.add',
-          added: 1 + trades.length,
-          skipped: 0,
-          file: null,
-          ids: {
-            orders: [stop.id],
-            trades: trades.map((trade) => trade.id),
-            cashflows: [],
-            intents: [],
-            strategyVersions: [],
-            accountSnapshots: [],
-            reconcileRuns: [],
-          },
+          ids: { ...batch.ids, orders: [stop.id], trades: [] },
         },
+        ...fills,
       ],
     })
+    return { env, stop }
+  }
+
+  it.each([0, 2])('旧台账的最新价止损已成交 %i 份，重启后只续撮已触发的单', async (filled) => {
+    const { env, stop } = await oldLedger(filled)
     await env.restart(0)
     expect(env.held('bBTC')).toBe(String(19 - filled))
     env.wait(SETTLE_MS)
@@ -730,6 +757,111 @@ describe('触发后等成交量', () => {
       expect(env.trades()).toContainEqual(expect.objectContaining({ orderId: stop.id, price: '1000', qty: '17' }))
     } else expect(restored).toMatchObject({ state: 'working', triggered: false })
   })
+
+  it('旧台账 385c49ffa 的止盈部分成交后改价，重启和备份导入都等新标记价', async () => {
+    const { env, stop } = await oldLedger(2, (order, trades, time) => {
+      order.type = 'limit'
+      order.exit = { leg: 'takeProfit', protection: true }
+      order.price = '1005'
+      order.stopPrice = null
+      order.triggerPxType = 'mark'
+      order.avgPrice = '1001'
+      trades[0]!.price = '1001'
+      order.events!.push({ time, kind: 'amended', note: 'price 1001 → 1005; trigger last → mark' })
+    })
+    const { records } = await env.port.dump()
+    await env.restart(0)
+    expect(env.held('bBTC')).toBe('17')
+    env.wait(SETTLE_MS)
+    env.mark('bBTC', 1000)
+    env.trade('bBTC', 1006, 0, 19)
+    expect(env.held('bBTC')).toBe('17')
+    env.mark('bBTC', 1005)
+    env.trade('bBTC', 1006, 0, 19)
+    expect(env.held('bBTC')).toBe('0')
+
+    const port = createMemoryPort()
+    const imported = createLedger({ open: async () => port })
+    expect(await imported.importAll(serializeBackup(records, LEDGER_FORMAT, env.now()))).toMatchObject({ ok: true })
+    expect(imported.orderById(stop.id)?.triggered).toBe(false)
+    expect((await port.dump()).records.orders.find((order) => order.id === stop.id)?.triggered).toBe(false)
+  })
+
+  it.each([
+    ['665a9b642 的止损改价', 'stop 990 → 970', { stopPrice: '970' }, 969, '9'],
+    ['止损改量', 'qty 19 → 7', { qty: '7' }, 989, '12'],
+    ['止损改触发价类型', 'trigger mark → last', {}, 989, '9'],
+  ] as const)('旧台账%s后重启，价格重新到线才续撮', async (_, note, patch, price, left) => {
+    const { env } = await oldLedger(2, (order, _trades, time) => {
+      delete order.exit
+      Object.assign(order, { qty: '10' }, patch)
+      order.events!.push({ time, kind: 'amended', note })
+    })
+    await env.restart(0)
+    expect(env.held('bBTC')).toBe('17')
+    env.wait(SETTLE_MS)
+    env.trade('bBTC', 1000)
+    expect(env.held('bBTC')).toBe('17')
+    env.trade('bBTC', price)
+    expect(env.held('bBTC')).toBe(left)
+  })
+
+  it('旧台账改量后再次部分成交，重启按最后一笔成交续撮', async () => {
+    const { env } = await oldLedger(2, (order, trades, time) => {
+      order.qty = '10'
+      order.filledQty = '4'
+      order.events!.push({ time, kind: 'amended', note: 'qty 19 → 10' })
+      trades.push({ ...trades[0]!, id: 'old-second', seq: 3, time: time + 1 })
+    })
+    await env.restart(1)
+    expect(env.held('bBTC')).toBe('15')
+    env.wait(SETTLE_MS)
+    env.trade('bBTC', 1000)
+    expect(env.held('bBTC')).toBe('9')
+  })
+
+  it.each([true, false])('旧台账同毫秒成交与改量，先成交=%s', async (fillFirst) => {
+    const { env } = await oldLedger(2, (order, trades) => {
+      order.qty = '10'
+      order.events!.splice(fillFirst ? 2 : 1, 0, { time: trades[0]!.time, kind: 'amended', note: 'qty 19 → 10' })
+    })
+    await env.restart(0)
+    env.wait(SETTLE_MS)
+    env.trade('bBTC', 1000)
+    expect(env.held('bBTC')).toBe(fillFirst ? '17' : '9')
+  })
+
+  it('旧台账只改止盈止损腿，不重置本单触发状态', async () => {
+    const { env } = await oldLedger(2, (order, _trades, time) => {
+      order.events!.push({ time, kind: 'amended', note: 'takeProfit 1010 → 1020; stopLoss 980 → 970' })
+    })
+    await env.restart(0)
+    env.wait(SETTLE_MS)
+    env.trade('bBTC', 1000)
+    expect(env.held('bBTC')).toBe('0')
+  })
+
+  it.each(['缺少事件', '缺少成交', '改单内容不明', '再次成交与改单同毫秒且无事件'])(
+    '旧台账%s，等重新触发并记录一次警告',
+    async (why) => {
+      const { env, stop } = await oldLedger(2, (order, trades, time) => {
+        if (why === '缺少事件') delete order.events
+        else if (why === '缺少成交') trades.length = 0
+        else if (why === '改单内容不明') order.events!.push({ time, kind: 'amended', note: '' })
+        else {
+          order.qty = '10'
+          order.filledQty = '4'
+          order.events!.push({ time, kind: 'amended', note: 'qty 19 → 10' })
+          trades.push({ ...trades[0]!, id: 'old-second', seq: 3, time })
+        }
+      })
+      const warn = vi.fn()
+      const ledger = createLedger({ open: async () => env.port, log: { ...silentLogger, warn } })
+      await ledger.ready
+      expect(ledger.orderById(stop.id)?.triggered).toBe(false)
+      expect(warn).toHaveBeenCalledExactlyOnceWith('ledger', expect.stringContaining(stop.id))
+    },
+  )
 
   it('条件单每次落盘都明确写触发状态，包括改条件、撤单和重挂', async () => {
     const env = await setup()

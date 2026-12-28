@@ -263,7 +263,7 @@ export function createLedger(deps: LedgerDeps) {
   async function sync(): Promise<void> {
     if (!port) return
     const { changes } = await port.since(data.rev)
-    applyLoaded(data, changes)
+    applyLoaded(data, changes, log)
     claimSpecs(changes)
     touch()
   }
@@ -271,7 +271,7 @@ export function createLedger(deps: LedgerDeps) {
   async function reload(): Promise<void> {
     if (!port) return
     const loaded = await port.load()
-    install(loadData(loaded.records, loaded.rev))
+    install(loadData(loaded.records, loaded.rev, log))
     touch()
   }
 
@@ -292,11 +292,11 @@ export function createLedger(deps: LedgerDeps) {
       setStatus('locked', loaded.format)
       return
     }
-    install(loadData(loaded.records, loaded.rev))
+    install(loadData(loaded.records, loaded.rev, log))
     setStatus('ready')
     touch()
     port.onRollback?.((reloaded) => {
-      install(loadData(reloaded.records, reloaded.rev))
+      install(loadData(reloaded.records, reloaded.rev, log))
       touch()
     })
     if (deps.channel) {
@@ -499,7 +499,7 @@ export function createLedger(deps: LedgerDeps) {
     const parsed = parseBackup(text)
     if (!parsed.ok) return parsed
     const changes: Changes = parsed.records
-    applyLoaded(data, changes)
+    applyLoaded(data, changes, log)
     claimSpecs(changes)
     touch()
     persist(changes)
