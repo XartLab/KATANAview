@@ -44,7 +44,8 @@ import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
-import { useSpotSellable } from '../ledger-tables/spot-sellable'
+import { noSellableNote, useSpotSellable } from '../ledger-tables/spot-sellable'
+import { BlockedSell } from './BlockedSell'
 import { spotTicketLabels, paperTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
@@ -111,9 +112,10 @@ export function PaperOrderTicket({
   // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
   const now = useNow(5_000, clockNow)
   const phase = ashare?.phase(now) ?? null
-  // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）
-  const sellable = useSpotSellable(account.id, instrument, now)?.qty ?? null
-  const noSell = sellable === '0'
+  // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时卖出钮灰着写原因
+  const spotSell = useSpotSellable(account.id, instrument, now)
+  const sellable = spotSell?.qty ?? null
+  const noSell = spotSell?.blocked ?? null
   const ticketLabels =
     sellable === null
       ? labels
@@ -337,7 +339,7 @@ export function PaperOrderTicket({
       className="kc-ot kc-paper-ticket"
       data-fees-open={feesOpen || undefined}
       data-sellable={sellable ?? undefined}
-      data-no-sell={noSell || undefined}
+      data-no-sell={noSell ? true : undefined}
     >
       <header className="kc-ot-top">
         <span className="kc-ot-symbol">{code}</span>
@@ -506,6 +508,7 @@ export function PaperOrderTicket({
             onSubmit={(draft) => void submit(draft)}
           />
         )}
+        {noSell && <BlockedSell root={chart.root} label={labels.sell} reason={noSellableNote(noSell)} />}
         {closeLater && !locked && (
           <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">
             {t`行情断开着：平仓单现在就收，恢复后按第一笔行情成交；上面的金额按停住的价估。`}

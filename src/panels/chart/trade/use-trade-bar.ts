@@ -91,7 +91,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
       onChange: (value) => set(ctx, 'orderQty', value),
     },
     blocked,
-    noSell: sellable?.qty === '0',
+    sellBlocked: sellable?.blocked ? noSellableNote(sellable.blocked) : undefined,
     locked: trading.locked,
     note: note?.text ?? null,
     onTrade: go,
