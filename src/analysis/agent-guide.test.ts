@@ -39,6 +39,8 @@ describe('给 Agent 看的分析工具说明', () => {
       'DeskFocus',
       'PrevSealed',
       'RecapHead',
+      'AuctionDesk',
+      'AuctionScore',
       'IntradaySignals',
       'SpeedBoard',
       'QuotesGrid',
