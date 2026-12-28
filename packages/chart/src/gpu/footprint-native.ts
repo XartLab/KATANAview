@@ -428,11 +428,7 @@ export class NativeFootprintRenderer {
       this.cellBindGroup = this.buildCellBindGroup()
     }
     if (count > 0) {
-      this.device.queue.writeBuffer(
-        this.cellStream.srcBuf,
-        0,
-        instances.subarray(0, count * FOOTPRINT_INSTANCE_FLOATS),
-      )
+      this.device.queue.writeBuffer(this.cellStream.srcBuf, 0, instances.subarray(0, count * FOOTPRINT_INSTANCE_FLOATS))
     }
     this.cellStream.count = count
   }

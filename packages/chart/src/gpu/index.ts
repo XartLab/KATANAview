@@ -85,7 +85,12 @@ export {
   type GlyphDirtyRect,
   type ShelfGlyphAtlasOptions,
 } from './glyph-atlas'
-export { CLUSTER_SCAN_WGSL, FOOTPRINT_CULL_WGSL, FOOTPRINT_RENDER_WGSL, HEATMAP_NORMALIZE_WGSL } from './shaders/wgsl-sources'
+export {
+  CLUSTER_SCAN_WGSL,
+  FOOTPRINT_CULL_WGSL,
+  FOOTPRINT_RENDER_WGSL,
+  HEATMAP_NORMALIZE_WGSL,
+} from './shaders/wgsl-sources'
 export {
   HeatmapLayer,
   MAX_BUBBLES,
