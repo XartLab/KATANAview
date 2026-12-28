@@ -126,12 +126,16 @@ fn 写一天读回来_值与类型都对() {
     // 没给的可空列是空，不是 0 也不是空串。
     assert_eq!(frame.column("connector_version").unwrap().null_count(), 2);
     // 文件在分区目录里。
-    let files = parquet_files(&dir.path().join("files"));
+    let root = dir.path().join("files");
+    let files = parquet_files(&root);
     assert_eq!(files.len(), 1);
+    let partition = root.join("main").join("daily_raw").join("date=2026-11-27");
+    assert_eq!(files[0].parent(), Some(partition.as_path()));
     assert!(
         files[0]
-            .to_string_lossy()
-            .contains("main/daily_raw/date=2026-11-27/ducklake-"),
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("ducklake-")),
         "{files:?}"
     );
 }

@@ -14,6 +14,7 @@
 
 ## 开工前读
 - AGENTS.md。
+- `pnpm decisions --issue <N>` 的适用条款和反例。审查时加 `--diff` 重算，按原文核实修订。
 - issue #<N> 正文与评论：`gh api repos/XartLab/katanaview/issues/<N> --jq .body`。
 - 参照：<#参照单 / 帮助页链接>，照它做，不另想设计。
 - 要碰的代码：<目录与文件>；分层规则 .dependency-cruiser.cjs。

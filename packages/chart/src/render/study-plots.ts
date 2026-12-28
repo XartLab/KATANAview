@@ -21,6 +21,20 @@ function pointAt(plot: Plot, target: number): number | null {
   return value === undefined ? null : value
 }
 
+/** 线另起一段的那些根（换算成画布上的序号，算上平移）；没有是 null。按数组缓存成集合，每帧不重建。 */
+const breakSets = new WeakMap<readonly number[], Set<number>>()
+function breaksOf(plot: Plot): Set<number> | null {
+  if (!plot.breaks || plot.breaks.length === 0) return null
+  const offset = plot.offset ?? 0
+  let set = breakSets.get(plot.breaks)
+  if (!set) {
+    set = new Set(plot.breaks)
+    breakSets.set(plot.breaks, set)
+  }
+  if (offset === 0) return set
+  return new Set([...set].map((index) => index + offset))
+}
+
 export function drawStudy(ctx: Ctx, frame: Frame, output: StudyOutput) {
   if (output.table) {
     drawTable(ctx, frame, output.table)
@@ -125,12 +139,14 @@ function strokePlot(ctx: Ctx, frame: Frame, plot: Plot, range: { from: number; t
   ctx.beginPath()
   let drawing = false
   let previousY = 0
+  const breaks = breaksOf(plot)
   for (let target = range.from; target <= range.to; target++) {
     const value = pointAt(plot, target)
     if (value === null) {
       drawing = false
       continue
     }
+    if (breaks?.has(target)) drawing = false
     const x = frame.time.xOf(target) * dpr
     const y = frame.price.yOf(value) * dpr
     if (!drawing) ctx.moveTo(x, y)
@@ -149,12 +165,14 @@ function strokeSegments(ctx: Ctx, frame: Frame, plot: Plot, range: { from: numbe
   const { dpr } = frame.layout
   const paths = new Map<string, number[]>()
   let previous: { x: number; y: number } | null = null
+  const breaks = breaksOf(plot)
   for (let target = range.from; target <= range.to; target++) {
     const value = pointAt(plot, target)
     if (value === null) {
       previous = null
       continue
     }
+    if (breaks?.has(target)) previous = null
     const point = { x: frame.time.xOf(target) * dpr, y: frame.price.yOf(value) * dpr }
     if (previous) {
       const color = plot.colors?.[target - (plot.offset ?? 0)] ?? plot.color

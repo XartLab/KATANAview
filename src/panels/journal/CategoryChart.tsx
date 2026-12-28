@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
 import { useEffect, useMemo, useRef } from 'react'
-import { readStatsPalette } from '../kit/stats-chart'
+import { readStatsPalette } from '../kit/table/stats-chart'
 
 // 类目柱图（按品种、按小时、按星期的盈亏与成交额占比）：用图表包的类目横轴画——类目按次序编号当 Bar.time，
 // 横轴刻度与十字线的时间标签写类目名（timeFormatter），十字线吸到柱顶，价格轴上的标签就是这根柱的值（priceFormatter）。

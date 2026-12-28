@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 import { CN_BOARD_TYPES } from './boards.ts'
 import { cnTradeDateParams } from './pools.ts'
 
@@ -40,8 +40,8 @@ export const CN_FUND_FLOW: DatasetDefinition<typeof cnFundFlowParams> = {
     field('code', 'Code', 'text', 'key'),
     field('name', 'Name', 'text', 'label'),
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
-    field('inflow', 'Inflow', 'number', 'value', CNY),
-    field('outflow', 'Outflow', 'number', 'value', CNY),
+    additive(field('inflow', 'Inflow', 'number', 'value', CNY)),
+    additive(field('outflow', 'Outflow', 'number', 'value', CNY)),
     field('netInflow', 'Net inflow', 'number', 'value', CNY),
     field('netRatio', 'Net inflow / turnover', 'number', 'percent', PERCENT),
     field('leader', 'Leader', 'text', 'label'),
@@ -73,7 +73,7 @@ export const CN_STOCK_FLOW: DatasetDefinition<typeof cnStockFlowParams> = {
     field('name', 'Name', 'text', 'label'),
     field('price', 'Price', 'number', 'value', CNY),
     field('changePercent', 'Change', 'number', 'percent', PERCENT),
-    field('amount', 'Turnover value', 'number', 'value', CNY),
+    additive(field('amount', 'Turnover value', 'number', 'value', CNY)),
     field('netInflow', 'Net inflow', 'number', 'value', CNY),
     field('mainNetInflow', 'Main net inflow', 'number', 'value', CNY),
     field('mainNetRatio', 'Main net inflow / turnover', 'number', 'percent', PERCENT),

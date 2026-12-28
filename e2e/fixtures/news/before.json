@@ -1,0 +1,5844 @@
+{
+ "newsnow": "eba18ff3d16caf8203d2733ec737497ed3bf7e72",
+ "recordedAt": "2026-11-27T13:13:01.022Z",
+ "phase": "before",
+ "note": "标注（影响类型、方向、要点、题材）与标的是写进 newsnow 库的，不是模型的输出；响应原样录自 newsnow 的 node-server。",
+ "constants": {
+  "MAX_LIMIT": 200,
+  "DEFAULT_LIMIT": 50,
+  "MAX_KEYWORDS": 5,
+  "MAX_KEYWORD_LENGTH": 64,
+  "MAX_ITEM_LENGTH": 100,
+  "MAX_DAYS_SPAN": 800
+ },
+ "entries": [
+  {
+   "method": "GET",
+   "path": "/api/feed/meta",
+   "query": {},
+   "body": null,
+   "status": 200,
+   "response": {
+    "markets": [
+     {
+      "id": "cn",
+      "label": "A 股",
+      "impactTypes": [
+       {
+        "name": "公告",
+        "hint": "上市公司公告：业绩（年报、季报、预告、快报）、重组并购、增减持、回购、解禁、定增、分红、中标合同等"
+       },
+       {
+        "name": "政策与监管",
+        "hint": "国务院与部委政策、央行与货币政策、证监会与交易所的监管措施、处罚与问询、法规草案"
+       },
+       {
+        "name": "行业与题材",
+        "hint": "行业景气与数据、产业链价格、技术突破、概念题材炒作、行业协会与展会消息"
+       },
+       {
+        "name": "公司经营",
+        "hint": "非公告类的公司动态：产品、订单、合作、人事、融资、传闻、突发事件"
+       },
+       {
+        "name": "外盘与宏观",
+        "hint": "海外市场与美联储等海外央行、汇率与大宗商品、国内外宏观数据（CPI、PMI、GDP、就业）、地缘事件"
+       },
+       {
+        "name": "市场情绪",
+        "hint": "盘面异动、资金流向（北向资金、主力资金）、涨停跌停潮、板块轮动、收盘总结"
+       },
+       {
+        "name": "其他",
+        "hint": "以上都不合适"
+       }
+      ]
+     },
+     {
+      "id": "us",
+      "label": "美股",
+      "impactTypes": [
+       {
+        "name": "财报与指引",
+        "hint": "季报年报、业绩预告与公司指引、同店销售等经营数据"
+       },
+       {
+        "name": "公司事件",
+        "hint": "并购重组、回购分红、增发融资、管理层变动、产品发布、订单与合作、突发事件"
+       },
+       {
+        "name": "监管与诉讼",
+        "hint": "SEC 等监管措施、反垄断、诉讼与和解、关税与出口管制对具体公司的影响"
+       },
+       {
+        "name": "宏观与央行",
+        "hint": "美联储与利率、通胀与就业等宏观数据、财政与政策、地缘事件"
+       },
+       {
+        "name": "行业与题材",
+        "hint": "行业景气、技术趋势（AI、芯片等）、供应链、大宗商品价格"
+       },
+       {
+        "name": "分析师与评级",
+        "hint": "评级调整、目标价、机构观点"
+       },
+       {
+        "name": "市场情绪",
+        "hint": "盘面异动、资金流向、指数与板块表现、期权与做空、收盘总结"
+       },
+       {
+        "name": "其他",
+        "hint": "以上都不合适"
+       }
+      ]
+     },
+     {
+      "id": "crypto",
+      "label": "加密币",
+      "impactTypes": [
+       {
+        "name": "项目与协议",
+        "hint": "协议升级与硬分叉、代币解锁与空投、项目融资、主网上线、团队动态"
+       },
+       {
+        "name": "监管与合规",
+        "hint": "各国监管表态与立法、ETF 申请与批准、执法与诉讼、稳定币合规"
+       },
+       {
+        "name": "交易所与托管",
+        "hint": "交易所上下币、被盗与故障、托管与清算、做市商事件"
+       },
+       {
+        "name": "链上与资金流",
+        "hint": "巨鲸转账、ETF 资金流、链上数据、矿工与质押变化"
+       },
+       {
+        "name": "宏观与跨市场",
+        "hint": "美联储与宏观数据、美股与黄金联动、地缘事件"
+       },
+       {
+        "name": "市场情绪",
+        "hint": "价格异动、爆仓、资金费率、恐慌贪婪指数、社交媒体热点"
+       },
+       {
+        "name": "其他",
+        "hint": "以上都不合适"
+       }
+      ]
+     }
+    ],
+    "directions": [
+     "positive",
+     "negative",
+     "neutral"
+    ],
+    "sessions": [
+     "pre",
+     "open",
+     "lunch",
+     "post",
+     "closed"
+    ],
+    "filterReasons": [
+     {
+      "id": "advert",
+      "label": "广告 / 推广"
+     },
+     {
+      "id": "stock_tout",
+      "label": "荐股软文"
+     },
+     {
+      "id": "ranking_list",
+      "label": "榜单水文"
+     },
+     {
+      "id": "market_roundup",
+      "label": "行情罗列"
+     }
+    ],
+    "tagging": {
+     "configured": false
+    },
+    "deep": {
+     "configured": false
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "category": "finance,财经",
+    "limit": "200"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 68,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-55",
+      "title": "世界数据组织医疗健康专业委员会在京启动运行",
+      "cleanTitle": "世界数据组织医疗健康专业委员会在京启动运行",
+      "url": "https://example.com/filler/55",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 68,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795759800000,
+      "firstSeenAt": 1795759800000,
+      "feedTs": 1795759800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 67,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-54",
+      "title": "伊朗革命卫队总司令艾哈迈德·瓦希迪表示，敌人面临的事件只是开始，强调敌人将目睹更多的屈辱和失败。",
+      "cleanTitle": "伊朗革命卫队总司令艾哈迈德·瓦希迪表示，敌人面临的事件只是开始，强调敌人将目睹更多的屈辱和失败。",
+      "url": "https://example.com/filler/54",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 67,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795759500000,
+      "firstSeenAt": 1795759500000,
+      "feedTs": 1795759500000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗革命卫队总司令艾哈迈德·瓦希迪表示，敌人面临的事件只是开始，强调敌人将目睹更",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 66,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-53",
+      "title": "欧盟再对乌提供10亿欧元军事支持",
+      "cleanTitle": "欧盟再对乌提供10亿欧元军事支持",
+      "url": "https://example.com/filler/53",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 66,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795759200000,
+      "firstSeenAt": 1795759200000,
+      "feedTs": 1795759200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "欧盟再对乌提供10亿欧元军事支持",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 65,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-52",
+      "title": "东方港湾：中国股市值得更强信心",
+      "cleanTitle": "东方港湾：中国股市值得更强信心",
+      "url": "https://example.com/filler/52",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 65,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795758900000,
+      "firstSeenAt": 1795758900000,
+      "feedTs": 1795758900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "东方港湾：中国股市值得更强信心",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 63,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-50",
+      "title": "泽连斯基：在基辅与英国国防大臣会晤，英方提供超5亿英镑新援助",
+      "cleanTitle": "泽连斯基：在基辅与英国国防大臣会晤，英方提供超5亿英镑新援助",
+      "url": "https://example.com/filler/50",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 63,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795758300000,
+      "firstSeenAt": 1795758300000,
+      "feedTs": 1795758300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "泽连斯基：在基辅与英国国防大臣会晤，英方提供超5亿英镑新援助",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 62,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-49",
+      "title": "北约秘书长吕特：北约将保卫波兰领土的每一寸土地。",
+      "cleanTitle": "北约秘书长吕特：北约将保卫波兰领土的每一寸土地。",
+      "url": "https://example.com/filler/49",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 62,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795758000000,
+      "firstSeenAt": 1795758000000,
+      "feedTs": 1795758000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "北约秘书长吕特：北约将保卫波兰领土的每一寸土地。",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 61,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-48",
+      "title": "芬兰边防警卫队：已知货船“斯巴达二号”与俄罗斯武装部队有关联。",
+      "cleanTitle": "芬兰边防警卫队：已知货船“斯巴达二号”与俄罗斯武装部队有关联。",
+      "url": "https://example.com/filler/48",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 61,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795757700000,
+      "firstSeenAt": 1795757700000,
+      "feedTs": 1795757700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 60,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-47",
+      "title": "金十数据整理：周六重要消息汇总",
+      "cleanTitle": "金十数据整理：周六重要消息汇总",
+      "url": "https://example.com/filler/47",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 60,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795757400000,
+      "firstSeenAt": 1795757400000,
+      "feedTs": 1795757400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "金十数据整理：周六重要消息汇总",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 59,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-46",
+      "title": "美军中央司令部：伊朗击伤美军F-16战机说法不实",
+      "cleanTitle": "美军中央司令部：伊朗击伤美军F-16战机说法不实",
+      "url": "https://example.com/filler/46",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 59,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795757100000,
+      "firstSeenAt": 1795757100000,
+      "feedTs": 1795757100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "美军中央司令部：伊朗击伤美军F-16战机说法不实",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 58,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-45",
+      "title": "美国中央司令部：伊朗革命卫队声称昨日击中并损坏一架美国F-16战斗机，迫使其紧急降落。此说法不实。事实是，伊朗昨日根本没有攻击美国F-16战斗机。美国在中东的所有军用战斗机均安全无恙，全部可查。",
+      "cleanTitle": "美国中央司令部：伊朗革命卫队声称昨日击中并损坏一架美国F-16战斗机，迫使其紧急降落。此说法不实。事实是，伊朗昨日根本没有攻击美国F-16战斗机。美国在中东的所有军用战斗机均安全无恙，全部可查。",
+      "url": "https://example.com/filler/45",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 58,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795756800000,
+      "firstSeenAt": 1795756800000,
+      "feedTs": 1795756800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "美国中央司令部：伊朗革命卫队声称昨日击中并损坏一架美国F-16战斗机，迫使其紧急",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 55,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-42",
+      "title": "伊朗称一油轮在霍尔木兹海峡以东海域起火",
+      "cleanTitle": "伊朗称一油轮在霍尔木兹海峡以东海域起火",
+      "url": "https://example.com/filler/42",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 55,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795755900000,
+      "firstSeenAt": 1795755900000,
+      "feedTs": 1795755900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗称一油轮在霍尔木兹海峡以东海域起火",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 54,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-41",
+      "title": "胡塞武装称沙特过去24小时发动71次空袭和导弹袭击",
+      "cleanTitle": "胡塞武装称沙特过去24小时发动71次空袭和导弹袭击",
+      "url": "https://example.com/filler/41",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 54,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795755600000,
+      "firstSeenAt": 1795755600000,
+      "feedTs": 1795755600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 53,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-40",
+      "title": "比特币涨穿60000美元，日内涨2.53%。\n\n以太坊涨穿1700美元，日内涨5.24%。",
+      "cleanTitle": "比特币涨穿60000美元，日内涨2.53%。 以太坊涨穿1700美元，日内涨5.24%。",
+      "url": "https://example.com/filler/40",
+      "origUrl": null,
+      "symbols": [
+       "BTCUSDT.BINANCE",
+       "ETHUSDT.BINANCE"
+      ],
+      "groupId": 53,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795755300000,
+      "firstSeenAt": 1795755300000,
+      "feedTs": 1795755300000,
+      "align": [
+       {
+        "market": "crypto",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "外盘与宏观",
+       "direction": "neutral",
+       "gist": "比特币涨穿60000美元，日内涨2.53%。\n\n以太坊涨穿1700美元，日内涨5",
+       "themes": [
+        "外盘与宏观"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 51,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-38",
+      "title": "伊朗革命卫队称击落第19架美军MQ-1型无人机",
+      "cleanTitle": "伊朗革命卫队称击落第19架美军MQ-1型无人机",
+      "url": "https://example.com/filler/38",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 51,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795754700000,
+      "firstSeenAt": 1795754700000,
+      "feedTs": 1795754700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗革命卫队称击落第19架美军MQ-1型无人机",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 50,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-37",
+      "title": "伊朗外交部长：浓缩铀不会被运出伊朗境外",
+      "cleanTitle": "伊朗外交部长：浓缩铀不会被运出伊朗境外",
+      "url": "https://example.com/filler/37",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 50,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795754400000,
+      "firstSeenAt": 1795754400000,
+      "feedTs": 1795754400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗外交部长：浓缩铀不会被运出伊朗境外",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 49,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-36",
+      "title": "黄河内蒙古段进入2026至2027年度凌汛期",
+      "cleanTitle": "黄河内蒙古段进入2026至2027年度凌汛期",
+      "url": "https://example.com/filler/36",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 49,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795754100000,
+      "firstSeenAt": 1795754100000,
+      "feedTs": 1795754100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "黄河内蒙古段进入2026至2027年度凌汛期",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 48,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-35",
+      "title": "卡塔尔代表团访问德黑兰，推动美伊恢复谈判",
+      "cleanTitle": "卡塔尔代表团访问德黑兰，推动美伊恢复谈判",
+      "url": "https://example.com/filler/35",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 48,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795753800000,
+      "firstSeenAt": 1795753800000,
+      "feedTs": 1795753800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "卡塔尔代表团访问德黑兰，推动美伊恢复谈判",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 46,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-33",
+      "title": "两艘油轮接连在驶出霍尔木兹海峡时遇袭",
+      "cleanTitle": "两艘油轮接连在驶出霍尔木兹海峡时遇袭",
+      "url": "https://example.com/filler/33",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 46,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 47,
+        "sourceId": "jin10",
+        "sourceName": "金十数据",
+        "itemId": "filler-34",
+        "url": "https://example.com/filler/34",
+        "origUrl": null,
+        "pubDate": 1795753500000,
+        "firstSeenAt": 1795753500000
+       },
+       {
+        "seq": 56,
+        "sourceId": "jin10",
+        "sourceName": "金十数据",
+        "itemId": "filler-43",
+        "url": "https://example.com/filler/43",
+        "origUrl": null,
+        "pubDate": 1795756200000,
+        "firstSeenAt": 1795756200000
+       }
+      ],
+      "pubDate": 1795753200000,
+      "firstSeenAt": 1795753200000,
+      "feedTs": 1795753200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "两艘油轮接连在驶出霍尔木兹海峡时遇袭",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 44,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-31",
+      "title": "芬兰边防警卫队：对俄罗斯船只的袭击很可能是乌克兰所为。",
+      "cleanTitle": "芬兰边防警卫队：对俄罗斯船只的袭击很可能是乌克兰所为。",
+      "url": "https://example.com/filler/31",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 44,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795752600000,
+      "firstSeenAt": 1795752600000,
+      "feedTs": 1795752600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "芬兰边防警卫队：对俄罗斯船只的袭击很可能是乌克兰所为。",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 43,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-30",
+      "title": "卡塔尔代表团抵伊朗磋商两小时",
+      "cleanTitle": "卡塔尔代表团抵伊朗磋商两小时",
+      "url": "https://example.com/filler/30",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 43,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795752300000,
+      "firstSeenAt": 1795752300000,
+      "feedTs": 1795752300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "卡塔尔代表团抵伊朗磋商两小时",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 42,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-29",
+      "title": "重庆发布86项低空产业发展机会清单 总投资约289亿元",
+      "cleanTitle": "重庆发布86项低空产业发展机会清单 总投资约289亿元",
+      "url": "https://example.com/filler/29",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 42,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [
+       {
+        "seq": 57,
+        "sourceId": "cls-telegraph",
+        "sourceName": "财联社 电报",
+        "itemId": "filler-44",
+        "url": "https://example.com/filler/44",
+        "origUrl": null,
+        "pubDate": 1795756500000,
+        "firstSeenAt": 1795756500000
+       }
+      ],
+      "pubDate": 1795752000000,
+      "firstSeenAt": 1795752000000,
+      "feedTs": 1795752000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "重庆发布86项低空产业发展机会清单 总投资约289亿元",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 41,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-28",
+      "title": "卡塔尔与德国联合声明：呼吁伊朗停止向胡塞武装提供武器和支持，并重申对也门的统一与主权的承诺。",
+      "cleanTitle": "卡塔尔与德国联合声明：呼吁伊朗停止向胡塞武装提供武器和支持，并重申对也门的统一与主权的承诺。",
+      "url": "https://example.com/filler/28",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 41,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795751700000,
+      "firstSeenAt": 1795751700000,
+      "feedTs": 1795751700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "卡塔尔与德国联合声明：呼吁伊朗停止向胡塞武装提供武器和支持，并重申对也门的统一与",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 40,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-27",
+      "title": "泽连斯基会见英国国防大臣 讨论乌防空能力建设",
+      "cleanTitle": "泽连斯基会见英国国防大臣 讨论乌防空能力建设",
+      "url": "https://example.com/filler/27",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 40,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 45,
+        "sourceId": "cls-telegraph",
+        "sourceName": "财联社 电报",
+        "itemId": "filler-32",
+        "url": "https://example.com/filler/32",
+        "origUrl": null,
+        "pubDate": 1795752900000,
+        "firstSeenAt": 1795752900000
+       }
+      ],
+      "pubDate": 1795751400000,
+      "firstSeenAt": 1795751400000,
+      "feedTs": 1795751400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "泽连斯基会见英国国防大臣 讨论乌防空能力建设",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 39,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-26",
+      "title": "南水北调“天河”大模型完成升级",
+      "cleanTitle": "南水北调“天河”大模型完成升级",
+      "url": "https://example.com/filler/26",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 39,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795751100000,
+      "firstSeenAt": 1795751100000,
+      "feedTs": 1795751100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "南水北调“天河”大模型完成升级",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 38,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-25",
+      "title": "印尼西南群岛附近发生6.6级左右地震",
+      "cleanTitle": "印尼西南群岛附近发生6.6级左右地震",
+      "url": "https://example.com/filler/25",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 38,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795750800000,
+      "firstSeenAt": 1795750800000,
+      "feedTs": 1795750800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "印尼西南群岛附近发生6.6级左右地震",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 36,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-23",
+      "title": "英国海上贸易行动办公室：一艘油轮在霍尔木兹海峡遭袭",
+      "cleanTitle": "英国海上贸易行动办公室：一艘油轮在霍尔木兹海峡遭袭",
+      "url": "https://example.com/filler/23",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 36,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795750200000,
+      "firstSeenAt": 1795750200000,
+      "feedTs": 1795750200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "英国海上贸易行动办公室：一艘油轮在霍尔木兹海峡遭袭",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 35,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-22",
+      "title": "多家品牌宣布：下调金饰克价",
+      "cleanTitle": "多家品牌宣布：下调金饰克价",
+      "url": "https://example.com/filler/22",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 35,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795749900000,
+      "firstSeenAt": 1795749900000,
+      "feedTs": 1795749900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "多家品牌宣布：下调金饰克价",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 34,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-21",
+      "title": "行业报告：中国脑机接口产业集聚于三大城市群",
+      "cleanTitle": "行业报告：中国脑机接口产业集聚于三大城市群",
+      "url": "https://example.com/filler/21",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 34,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795749600000,
+      "firstSeenAt": 1795749600000,
+      "feedTs": 1795749600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "行业报告：中国脑机接口产业集聚于三大城市群",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 33,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-20",
+      "title": "泽连斯基：打击克里米亚大桥是对俄军袭击乌桥梁的回应",
+      "cleanTitle": "泽连斯基：打击克里米亚大桥是对俄军袭击乌桥梁的回应",
+      "url": "https://example.com/filler/20",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 33,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 37,
+        "sourceId": "ths",
+        "sourceName": "同花顺 快讯",
+        "itemId": "filler-24",
+        "url": "https://example.com/filler/24",
+        "origUrl": null,
+        "pubDate": 1795750500000,
+        "firstSeenAt": 1795750500000
+       }
+      ],
+      "pubDate": 1795749300000,
+      "firstSeenAt": 1795749300000,
+      "feedTs": 1795749300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "泽连斯基：打击克里米亚大桥是对俄军袭击乌桥梁的回应",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 32,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-19",
+      "title": "青海海西州德令哈市发生5.6级地震",
+      "cleanTitle": "青海海西州德令哈市发生5.6级地震",
+      "url": "https://example.com/filler/19",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 32,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 64,
+        "sourceId": "ths",
+        "sourceName": "同花顺 快讯",
+        "itemId": "filler-51",
+        "url": "https://example.com/filler/51",
+        "origUrl": null,
+        "pubDate": 1795758600000,
+        "firstSeenAt": 1795758600000
+       }
+      ],
+      "pubDate": 1795749000000,
+      "firstSeenAt": 1795749000000,
+      "feedTs": 1795749000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "青海海西州德令哈市发生5.6级地震",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 31,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-18",
+      "title": "伊朗称击中一架F-16战机",
+      "cleanTitle": "伊朗称击中一架F-16战机",
+      "url": "https://example.com/filler/18",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 31,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795748700000,
+      "firstSeenAt": 1795748700000,
+      "feedTs": 1795748700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗称击中一架F-16战机",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 30,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-17",
+      "title": "英国政府：乌克兰将能够在英国设立生产设施。",
+      "cleanTitle": "英国政府：乌克兰将能够在英国设立生产设施。",
+      "url": "https://example.com/filler/17",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 30,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795748400000,
+      "firstSeenAt": 1795748400000,
+      "feedTs": 1795748400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "英国政府：乌克兰将能够在英国设立生产设施。",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 29,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-16",
+      "title": "段永平：不碰非上市公司，字节估值在6000亿美元会有兴趣的潜台词是上市后",
+      "cleanTitle": "段永平：不碰非上市公司，字节估值在6000亿美元会有兴趣的潜台词是上市后",
+      "url": "https://example.com/filler/16",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 29,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795748100000,
+      "firstSeenAt": 1795748100000,
+      "feedTs": 1795748100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "外盘与宏观",
+       "direction": "neutral",
+       "gist": "段永平：不碰非上市公司，字节估值在6000亿美元会有兴趣的潜台词是上市后",
+       "themes": [
+        "外盘与宏观"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 28,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-15",
+      "title": "伊朗称美军掩护油轮非法通行，霍尔木兹海峡触雷事故不断",
+      "cleanTitle": "伊朗称美军掩护油轮非法通行，霍尔木兹海峡触雷事故不断",
+      "url": "https://example.com/filler/15",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 28,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795747800000,
+      "firstSeenAt": 1795747800000,
+      "feedTs": 1795747800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗称美军掩护油轮非法通行，霍尔木兹海峡触雷事故不断",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 27,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-14",
+      "title": "国家数据局：积极拓展词元服务应用场景 健全词元计量计费、质量测评等标准规范",
+      "cleanTitle": "国家数据局：积极拓展词元服务应用场景 健全词元计量计费、质量测评等标准规范",
+      "url": "https://example.com/filler/14",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 27,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795747500000,
+      "firstSeenAt": 1795747500000,
+      "feedTs": 1795747500000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "国家数据局：积极拓展词元服务应用场景 健全词元计量计费、质量测评等标准规范",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 26,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-13",
+      "title": "2026脑机接口十五项标志性成果发布",
+      "cleanTitle": "2026脑机接口十五项标志性成果发布",
+      "url": "https://example.com/filler/13",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 26,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795747200000,
+      "firstSeenAt": 1795747200000,
+      "feedTs": 1795747200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 25,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-12",
+      "title": "俄罗斯列宁格勒州州长：遭袭货船上的情况已得到控制，目前正采取措施，力争使其恢复航行，继续前往加里宁格勒。",
+      "cleanTitle": "俄罗斯列宁格勒州州长：遭袭货船上的情况已得到控制，目前正采取措施，力争使其恢复航行，继续前往加里宁格勒。",
+      "url": "https://example.com/filler/12",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 25,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795746900000,
+      "firstSeenAt": 1795746900000,
+      "feedTs": 1795746900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "俄罗斯列宁格勒州州长：遭袭货船上的情况已得到控制，目前正采取措施，力争使其恢复航",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 24,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-11",
+      "title": "北约秘书长吕特在华沙承诺，在俄罗斯导弹和无人机进入波兰领空后，北约将保卫波兰的“每一寸”领土，并称这一事件“危险”。",
+      "cleanTitle": "北约秘书长吕特在华沙承诺，在俄罗斯导弹和无人机进入波兰领空后，北约将保卫波兰的“每一寸”领土，并称这一事件“危险”。",
+      "url": "https://example.com/filler/11",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 24,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795746600000,
+      "firstSeenAt": 1795746600000,
+      "feedTs": 1795746600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "北约秘书长吕特在华沙承诺，在俄罗斯导弹和无人机进入波兰领空后，北约将保卫波兰的“",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 23,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-10",
+      "title": "美货运“龙”飞船脱离空间站启程返回地球",
+      "cleanTitle": "美货运“龙”飞船脱离空间站启程返回地球",
+      "url": "https://example.com/filler/10",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 23,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795746300000,
+      "firstSeenAt": 1795746300000,
+      "feedTs": 1795746300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "美货运“龙”飞船脱离空间站启程返回地球",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 22,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-09",
+      "title": "亿纬锂能董事长：锂电池消费税落地后会有相当一部分企业退出市场",
+      "cleanTitle": "亿纬锂能董事长：锂电池消费税落地后会有相当一部分企业退出市场",
+      "url": "https://example.com/filler/9",
+      "origUrl": null,
+      "symbols": [
+       "300014.XSHE"
+      ],
+      "groupId": 22,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795746000000,
+      "firstSeenAt": 1795746000000,
+      "feedTs": 1795746000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "亿纬锂能董事长：锂电池消费税落地后会有相当一部分企业退出市场",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 21,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-08",
+      "title": "神舟二十四号任务完成最后一次全区合练，发射场做好发射前各项准备。（新华社）",
+      "cleanTitle": "神舟二十四号任务完成最后一次全区合练，发射场做好发射前各项准备。（新华社）",
+      "url": "https://example.com/filler/8",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 21,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 52,
+        "sourceId": "ths",
+        "sourceName": "同花顺 快讯",
+        "itemId": "filler-39",
+        "url": "https://example.com/filler/39",
+        "origUrl": null,
+        "pubDate": 1795755000000,
+        "firstSeenAt": 1795755000000
+       }
+      ],
+      "pubDate": 1795745700000,
+      "firstSeenAt": 1795745700000,
+      "feedTs": 1795745700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "神舟二十四号任务完成最后一次全区合练，发射场做好发射前各项准备",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 20,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-07",
+      "title": "卡塔尔与德国联合声明：我们谴责胡塞组织在也门和对沙特阿拉伯的攻击，并呼吁该组织立即停止一切军事行动。",
+      "cleanTitle": "卡塔尔与德国联合声明：我们谴责胡塞组织在也门和对沙特阿拉伯的攻击，并呼吁该组织立即停止一切军事行动。",
+      "url": "https://example.com/filler/7",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 20,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795745400000,
+      "firstSeenAt": 1795745400000,
+      "feedTs": 1795745400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "卡塔尔与德国联合声明：我们谴责胡塞组织在也门和对沙特阿拉伯的攻击，并呼吁该组织立",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 19,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-06",
+      "title": "伊朗外长：伊方仍愿通过外交途径解决与美国的争端",
+      "cleanTitle": "伊朗外长：伊方仍愿通过外交途径解决与美国的争端",
+      "url": "https://example.com/filler/6",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 19,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795745100000,
+      "firstSeenAt": 1795745100000,
+      "feedTs": 1795745100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 18,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-05",
+      "title": "俄方称克里米亚大桥铁路运输已全面恢复",
+      "cleanTitle": "俄方称克里米亚大桥铁路运输已全面恢复",
+      "url": "https://example.com/filler/5",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 18,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795744800000,
+      "firstSeenAt": 1795744800000,
+      "feedTs": 1795744800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "俄方称克里米亚大桥铁路运输已全面恢复",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 17,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-04",
+      "title": "伊朗伊斯兰革命卫队：在波斯湾北部击落一架敌方侦察无人机。",
+      "cleanTitle": "伊朗伊斯兰革命卫队：在波斯湾北部击落一架敌方侦察无人机。",
+      "url": "https://example.com/filler/4",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 17,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795744500000,
+      "firstSeenAt": 1795744500000,
+      "feedTs": 1795744500000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗伊斯兰革命卫队：在波斯湾北部击落一架敌方侦察无人机。",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 16,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-03",
+      "title": "美国今年麻疹确诊病例已超5800例",
+      "cleanTitle": "美国今年麻疹确诊病例已超5800例",
+      "url": "https://example.com/filler/3",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 16,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795744200000,
+      "firstSeenAt": 1795744200000,
+      "feedTs": 1795744200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "美国今年麻疹确诊病例已超5800例",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 15,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-02",
+      "title": "VIP立减600解锁新功能！",
+      "cleanTitle": "VIP立减600解锁新功能！",
+      "url": "https://example.com/filler/2",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 15,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795743900000,
+      "firstSeenAt": 1795743900000,
+      "feedTs": 1795743900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "VIP立减600解锁新功能！",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 14,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-01",
+      "title": "重大突破！量子计算机“高速内存”全球首次真机实现",
+      "cleanTitle": "重大突破！量子计算机“高速内存”全球首次真机实现",
+      "url": "https://example.com/filler/1",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 14,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795743600000,
+      "firstSeenAt": 1795743600000,
+      "feedTs": 1795743600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "positive",
+       "gist": "重大突破！量子计算机“高速内存”全球首次真机实现",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 13,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-00",
+      "title": "芬兰边防警卫队：我们尚未掌握“斯巴达二号”所载货物的确认信息，但不能排除船上有军事物资。",
+      "cleanTitle": "芬兰边防警卫队：我们尚未掌握“斯巴达二号”所载货物的确认信息，但不能排除船上有军事物资。",
+      "url": "https://example.com/filler/0",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 13,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795743300000,
+      "firstSeenAt": 1795743300000,
+      "feedTs": 1795743300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "芬兰边防警卫队：我们尚未掌握“斯巴达二号”所载货物的确认信息，但不能排除船上有军",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 12,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-8",
+      "title": "三季度宏观数据解读：工业增加值与社会消费品零售总额同步回升",
+      "cleanTitle": "三季度宏观数据解读：工业增加值与社会消费品零售总额同步回升",
+      "url": "https://example.com/golden/8",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 12,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795675200000,
+      "firstSeenAt": 1795675200000,
+      "feedTs": 1795675200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 11,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-7",
+      "title": "央行今日开展逆回购操作，净投放资金",
+      "cleanTitle": "央行今日开展逆回购操作，净投放资金",
+      "url": "https://example.com/golden/7",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 11,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795674000000,
+      "firstSeenAt": 1795674000000,
+      "feedTs": 1795674000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "政策与监管",
+       "direction": "neutral",
+       "gist": "央行开展逆回购操作",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 10,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "golden-6",
+      "title": "多家算力公司披露智算中心建设进展，AI服务器订单持续增长",
+      "cleanTitle": "多家算力公司披露智算中心建设进展，AI服务器订单持续增长",
+      "url": "https://example.com/golden/6",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 10,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795671300000,
+      "firstSeenAt": 1795671300000,
+      "feedTs": 1795671300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "positive",
+       "gist": "智算中心建设推进，服务器订单增长",
+       "themes": [
+        "AI"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 9,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "golden-5",
+      "title": "贵州茅台：召开三季度业绩说明会，回应渠道库存与价格问题",
+      "cleanTitle": "贵州茅台：召开三季度业绩说明会，回应渠道库存与价格问题",
+      "url": "https://example.com/golden/5",
+      "origUrl": null,
+      "symbols": [
+       "600519.XSHG"
+      ],
+      "groupId": 9,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795662120000,
+      "firstSeenAt": 1795662120000,
+      "feedTs": 1795662120000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "召开三季度业绩说明会",
+       "themes": [
+        "白酒"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 8,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-4",
+      "title": "模拟沪主板披露三季度经营数据",
+      "cleanTitle": "模拟沪主板披露三季度经营数据",
+      "url": "https://example.com/golden/4",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 8,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795658700000,
+      "firstSeenAt": 1795658700000,
+      "feedTs": 1795658700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "披露三季度经营数据",
+       "themes": [
+        "白酒"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 7,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-3",
+      "title": "模拟沪主板所在行业协会发布年度景气报告",
+      "cleanTitle": "模拟沪主板所在行业协会发布年度景气报告",
+      "url": "https://example.com/golden/3",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 7,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795506000000,
+      "firstSeenAt": 1795506000000,
+      "feedTs": 1795506000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-25",
+        "session": "post"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "行业协会发布年度景气报告",
+       "themes": [
+        "行业景气"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 6,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2d",
+      "title": "模拟沪主板：互动平台回复投资者关于新产线进展的提问",
+      "cleanTitle": "模拟沪主板：互动平台回复投资者关于新产线进展的提问",
+      "url": "https://example.com/golden/2d",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 6,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795500600000,
+      "firstSeenAt": 1795500600000,
+      "feedTs": 1795500600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 5,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "golden-2c",
+      "title": "模拟沪主板午后快速回落，成交放大",
+      "cleanTitle": "模拟沪主板午后快速回落，成交放大",
+      "url": "https://example.com/golden/2c",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 5,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795497600000,
+      "firstSeenAt": 1795497600000,
+      "feedTs": 1795497600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "市场情绪",
+       "direction": "negative",
+       "gist": "午后快速回落，成交放大",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 4,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "golden-2b",
+      "title": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "cleanTitle": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "url": "https://example.com/golden/2b",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 4,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795487400000,
+      "firstSeenAt": 1795487400000,
+      "feedTs": 1795487400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "中标省级项目，合同约2.3亿元",
+       "themes": [
+        "中标"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 3,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2a",
+      "title": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "cleanTitle": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "url": "https://example.com/golden/2a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 3,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795485000000,
+      "firstSeenAt": 1795485000000,
+      "feedTs": 1795485000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "前三季度净利润预增60%至80%",
+       "themes": [
+        "业绩预增"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 1,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-1a",
+      "title": "模拟沪主板：控股股东拟增持不低于1亿元",
+      "cleanTitle": "模拟沪主板：控股股东拟增持不低于1亿元",
+      "url": "https://example.com/golden/1a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 1,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 2,
+        "sourceId": "jin10",
+        "sourceName": "金十数据",
+        "itemId": "golden-1b",
+        "url": "https://example.com/golden/1b",
+        "origUrl": null,
+        "pubDate": 1795400040000,
+        "firstSeenAt": 1795400040000
+       }
+      ],
+      "pubDate": 1795399920000,
+      "firstSeenAt": 1795399920000,
+      "feedTs": 1795399920000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-23",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "控股股东拟增持不低于1亿元",
+       "themes": [
+        "增持"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149340
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "category": "finance,财经",
+    "impact": "公告",
+    "limit": "200"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 4,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "golden-2b",
+      "title": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "cleanTitle": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "url": "https://example.com/golden/2b",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 4,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795487400000,
+      "firstSeenAt": 1795487400000,
+      "feedTs": 1795487400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "中标省级项目，合同约2.3亿元",
+       "themes": [
+        "中标"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 3,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2a",
+      "title": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "cleanTitle": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "url": "https://example.com/golden/2a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 3,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795485000000,
+      "firstSeenAt": 1795485000000,
+      "feedTs": 1795485000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "前三季度净利润预增60%至80%",
+       "themes": [
+        "业绩预增"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 1,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-1a",
+      "title": "模拟沪主板：控股股东拟增持不低于1亿元",
+      "cleanTitle": "模拟沪主板：控股股东拟增持不低于1亿元",
+      "url": "https://example.com/golden/1a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 1,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 2,
+        "sourceId": "jin10",
+        "sourceName": "金十数据",
+        "itemId": "golden-1b",
+        "url": "https://example.com/golden/1b",
+        "origUrl": null,
+        "pubDate": 1795400040000,
+        "firstSeenAt": 1795400040000
+       }
+      ],
+      "pubDate": 1795399920000,
+      "firstSeenAt": 1795399920000,
+      "feedTs": 1795399920000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-23",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "控股股东拟增持不低于1亿元",
+       "themes": [
+        "增持"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149347
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "200",
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDate": "2026-11-23"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 1,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-1a",
+      "title": "模拟沪主板：控股股东拟增持不低于1亿元",
+      "cleanTitle": "模拟沪主板：控股股东拟增持不低于1亿元",
+      "url": "https://example.com/golden/1a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 1,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 2,
+        "sourceId": "jin10",
+        "sourceName": "金十数据",
+        "itemId": "golden-1b",
+        "url": "https://example.com/golden/1b",
+        "origUrl": null,
+        "pubDate": 1795400040000,
+        "firstSeenAt": 1795400040000
+       }
+      ],
+      "pubDate": 1795399920000,
+      "firstSeenAt": 1795399920000,
+      "feedTs": 1795399920000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-23",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "控股股东拟增持不低于1亿元",
+       "themes": [
+        "增持"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149351
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "200",
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDate": "2026-11-24"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 6,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2d",
+      "title": "模拟沪主板：互动平台回复投资者关于新产线进展的提问",
+      "cleanTitle": "模拟沪主板：互动平台回复投资者关于新产线进展的提问",
+      "url": "https://example.com/golden/2d",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 6,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795500600000,
+      "firstSeenAt": 1795500600000,
+      "feedTs": 1795500600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 5,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "golden-2c",
+      "title": "模拟沪主板午后快速回落，成交放大",
+      "cleanTitle": "模拟沪主板午后快速回落，成交放大",
+      "url": "https://example.com/golden/2c",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 5,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795497600000,
+      "firstSeenAt": 1795497600000,
+      "feedTs": 1795497600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "市场情绪",
+       "direction": "negative",
+       "gist": "午后快速回落，成交放大",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 4,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "golden-2b",
+      "title": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "cleanTitle": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "url": "https://example.com/golden/2b",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 4,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795487400000,
+      "firstSeenAt": 1795487400000,
+      "feedTs": 1795487400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "中标省级项目，合同约2.3亿元",
+       "themes": [
+        "中标"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 3,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2a",
+      "title": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "cleanTitle": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "url": "https://example.com/golden/2a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 3,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795485000000,
+      "firstSeenAt": 1795485000000,
+      "feedTs": 1795485000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "前三季度净利润预增60%至80%",
+       "themes": [
+        "业绩预增"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149355
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "200",
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDate": "2026-11-25"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 7,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-3",
+      "title": "模拟沪主板所在行业协会发布年度景气报告",
+      "cleanTitle": "模拟沪主板所在行业协会发布年度景气报告",
+      "url": "https://example.com/golden/3",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 7,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795506000000,
+      "firstSeenAt": 1795506000000,
+      "feedTs": 1795506000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-25",
+        "session": "post"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "行业协会发布年度景气报告",
+       "themes": [
+        "行业景气"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149360
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "200",
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDate": "2026-11-26"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 8,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-4",
+      "title": "模拟沪主板披露三季度经营数据",
+      "cleanTitle": "模拟沪主板披露三季度经营数据",
+      "url": "https://example.com/golden/4",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 8,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795658700000,
+      "firstSeenAt": 1795658700000,
+      "feedTs": 1795658700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "披露三季度经营数据",
+       "themes": [
+        "白酒"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149365
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "200",
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDate": "2026-11-27"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149370
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "impact": "公告",
+    "limit": "200",
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDate": "2026-11-24"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 4,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "golden-2b",
+      "title": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "cleanTitle": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "url": "https://example.com/golden/2b",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 4,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795487400000,
+      "firstSeenAt": 1795487400000,
+      "feedTs": 1795487400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "中标省级项目，合同约2.3亿元",
+       "themes": [
+        "中标"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 3,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2a",
+      "title": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "cleanTitle": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "url": "https://example.com/golden/2a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 3,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795485000000,
+      "firstSeenAt": 1795485000000,
+      "feedTs": 1795485000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "前三季度净利润预增60%至80%",
+       "themes": [
+        "业绩预增"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149374
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "200",
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDateFrom": "2026-11-23",
+    "tradeDateTo": "2026-11-26"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 8,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-4",
+      "title": "模拟沪主板披露三季度经营数据",
+      "cleanTitle": "模拟沪主板披露三季度经营数据",
+      "url": "https://example.com/golden/4",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 8,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795658700000,
+      "firstSeenAt": 1795658700000,
+      "feedTs": 1795658700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "披露三季度经营数据",
+       "themes": [
+        "白酒"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 7,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-3",
+      "title": "模拟沪主板所在行业协会发布年度景气报告",
+      "cleanTitle": "模拟沪主板所在行业协会发布年度景气报告",
+      "url": "https://example.com/golden/3",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 7,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795506000000,
+      "firstSeenAt": 1795506000000,
+      "feedTs": 1795506000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-25",
+        "session": "post"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "行业协会发布年度景气报告",
+       "themes": [
+        "行业景气"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 6,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2d",
+      "title": "模拟沪主板：互动平台回复投资者关于新产线进展的提问",
+      "cleanTitle": "模拟沪主板：互动平台回复投资者关于新产线进展的提问",
+      "url": "https://example.com/golden/2d",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 6,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795500600000,
+      "firstSeenAt": 1795500600000,
+      "feedTs": 1795500600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 5,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "golden-2c",
+      "title": "模拟沪主板午后快速回落，成交放大",
+      "cleanTitle": "模拟沪主板午后快速回落，成交放大",
+      "url": "https://example.com/golden/2c",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 5,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795497600000,
+      "firstSeenAt": 1795497600000,
+      "feedTs": 1795497600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "市场情绪",
+       "direction": "negative",
+       "gist": "午后快速回落，成交放大",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 4,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "golden-2b",
+      "title": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "cleanTitle": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "url": "https://example.com/golden/2b",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 4,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795487400000,
+      "firstSeenAt": 1795487400000,
+      "feedTs": 1795487400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "中标省级项目，合同约2.3亿元",
+       "themes": [
+        "中标"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 3,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2a",
+      "title": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "cleanTitle": "模拟沪主板：披露前三季度业绩预增公告，净利润同比预增60%至80%",
+      "url": "https://example.com/golden/2a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 3,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795485000000,
+      "firstSeenAt": 1795485000000,
+      "feedTs": 1795485000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "前三季度净利润预增60%至80%",
+       "themes": [
+        "业绩预增"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 1,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-1a",
+      "title": "模拟沪主板：控股股东拟增持不低于1亿元",
+      "cleanTitle": "模拟沪主板：控股股东拟增持不低于1亿元",
+      "url": "https://example.com/golden/1a",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 1,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 2,
+        "sourceId": "jin10",
+        "sourceName": "金十数据",
+        "itemId": "golden-1b",
+        "url": "https://example.com/golden/1b",
+        "origUrl": null,
+        "pubDate": 1795400040000,
+        "firstSeenAt": 1795400040000
+       }
+      ],
+      "pubDate": 1795399920000,
+      "firstSeenAt": 1795399920000,
+      "feedTs": 1795399920000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-23",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "控股股东拟增持不低于1亿元",
+       "themes": [
+        "增持"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149379
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "200",
+    "market": "cn",
+    "tradeDate": "2026-11-26"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 12,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-8",
+      "title": "三季度宏观数据解读：工业增加值与社会消费品零售总额同步回升",
+      "cleanTitle": "三季度宏观数据解读：工业增加值与社会消费品零售总额同步回升",
+      "url": "https://example.com/golden/8",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 12,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795675200000,
+      "firstSeenAt": 1795675200000,
+      "feedTs": 1795675200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 11,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-7",
+      "title": "央行今日开展逆回购操作，净投放资金",
+      "cleanTitle": "央行今日开展逆回购操作，净投放资金",
+      "url": "https://example.com/golden/7",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 11,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795674000000,
+      "firstSeenAt": 1795674000000,
+      "feedTs": 1795674000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "政策与监管",
+       "direction": "neutral",
+       "gist": "央行开展逆回购操作",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 10,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "golden-6",
+      "title": "多家算力公司披露智算中心建设进展，AI服务器订单持续增长",
+      "cleanTitle": "多家算力公司披露智算中心建设进展，AI服务器订单持续增长",
+      "url": "https://example.com/golden/6",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 10,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795671300000,
+      "firstSeenAt": 1795671300000,
+      "feedTs": 1795671300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "positive",
+       "gist": "智算中心建设推进，服务器订单增长",
+       "themes": [
+        "AI"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 9,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "golden-5",
+      "title": "贵州茅台：召开三季度业绩说明会，回应渠道库存与价格问题",
+      "cleanTitle": "贵州茅台：召开三季度业绩说明会，回应渠道库存与价格问题",
+      "url": "https://example.com/golden/5",
+      "origUrl": null,
+      "symbols": [
+       "600519.XSHG"
+      ],
+      "groupId": 9,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795662120000,
+      "firstSeenAt": 1795662120000,
+      "feedTs": 1795662120000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "召开三季度业绩说明会",
+       "themes": [
+        "白酒"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 8,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-4",
+      "title": "模拟沪主板披露三季度经营数据",
+      "cleanTitle": "模拟沪主板披露三季度经营数据",
+      "url": "https://example.com/golden/4",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 8,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795658700000,
+      "firstSeenAt": 1795658700000,
+      "feedTs": 1795658700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "披露三季度经营数据",
+       "themes": [
+        "白酒"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149384
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "200",
+    "market": "cn",
+    "tradeDate": "2026-11-27"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 68,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-55",
+      "title": "世界数据组织医疗健康专业委员会在京启动运行",
+      "cleanTitle": "世界数据组织医疗健康专业委员会在京启动运行",
+      "url": "https://example.com/filler/55",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 68,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795759800000,
+      "firstSeenAt": 1795759800000,
+      "feedTs": 1795759800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 67,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-54",
+      "title": "伊朗革命卫队总司令艾哈迈德·瓦希迪表示，敌人面临的事件只是开始，强调敌人将目睹更多的屈辱和失败。",
+      "cleanTitle": "伊朗革命卫队总司令艾哈迈德·瓦希迪表示，敌人面临的事件只是开始，强调敌人将目睹更多的屈辱和失败。",
+      "url": "https://example.com/filler/54",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 67,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795759500000,
+      "firstSeenAt": 1795759500000,
+      "feedTs": 1795759500000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗革命卫队总司令艾哈迈德·瓦希迪表示，敌人面临的事件只是开始，强调敌人将目睹更",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 66,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-53",
+      "title": "欧盟再对乌提供10亿欧元军事支持",
+      "cleanTitle": "欧盟再对乌提供10亿欧元军事支持",
+      "url": "https://example.com/filler/53",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 66,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795759200000,
+      "firstSeenAt": 1795759200000,
+      "feedTs": 1795759200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "欧盟再对乌提供10亿欧元军事支持",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 65,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-52",
+      "title": "东方港湾：中国股市值得更强信心",
+      "cleanTitle": "东方港湾：中国股市值得更强信心",
+      "url": "https://example.com/filler/52",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 65,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795758900000,
+      "firstSeenAt": 1795758900000,
+      "feedTs": 1795758900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "东方港湾：中国股市值得更强信心",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 63,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-50",
+      "title": "泽连斯基：在基辅与英国国防大臣会晤，英方提供超5亿英镑新援助",
+      "cleanTitle": "泽连斯基：在基辅与英国国防大臣会晤，英方提供超5亿英镑新援助",
+      "url": "https://example.com/filler/50",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 63,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795758300000,
+      "firstSeenAt": 1795758300000,
+      "feedTs": 1795758300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "泽连斯基：在基辅与英国国防大臣会晤，英方提供超5亿英镑新援助",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 62,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-49",
+      "title": "北约秘书长吕特：北约将保卫波兰领土的每一寸土地。",
+      "cleanTitle": "北约秘书长吕特：北约将保卫波兰领土的每一寸土地。",
+      "url": "https://example.com/filler/49",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 62,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795758000000,
+      "firstSeenAt": 1795758000000,
+      "feedTs": 1795758000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "北约秘书长吕特：北约将保卫波兰领土的每一寸土地。",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 61,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-48",
+      "title": "芬兰边防警卫队：已知货船“斯巴达二号”与俄罗斯武装部队有关联。",
+      "cleanTitle": "芬兰边防警卫队：已知货船“斯巴达二号”与俄罗斯武装部队有关联。",
+      "url": "https://example.com/filler/48",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 61,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795757700000,
+      "firstSeenAt": 1795757700000,
+      "feedTs": 1795757700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 60,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-47",
+      "title": "金十数据整理：周六重要消息汇总",
+      "cleanTitle": "金十数据整理：周六重要消息汇总",
+      "url": "https://example.com/filler/47",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 60,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795757400000,
+      "firstSeenAt": 1795757400000,
+      "feedTs": 1795757400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "金十数据整理：周六重要消息汇总",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 59,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-46",
+      "title": "美军中央司令部：伊朗击伤美军F-16战机说法不实",
+      "cleanTitle": "美军中央司令部：伊朗击伤美军F-16战机说法不实",
+      "url": "https://example.com/filler/46",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 59,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795757100000,
+      "firstSeenAt": 1795757100000,
+      "feedTs": 1795757100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "美军中央司令部：伊朗击伤美军F-16战机说法不实",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 58,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-45",
+      "title": "美国中央司令部：伊朗革命卫队声称昨日击中并损坏一架美国F-16战斗机，迫使其紧急降落。此说法不实。事实是，伊朗昨日根本没有攻击美国F-16战斗机。美国在中东的所有军用战斗机均安全无恙，全部可查。",
+      "cleanTitle": "美国中央司令部：伊朗革命卫队声称昨日击中并损坏一架美国F-16战斗机，迫使其紧急降落。此说法不实。事实是，伊朗昨日根本没有攻击美国F-16战斗机。美国在中东的所有军用战斗机均安全无恙，全部可查。",
+      "url": "https://example.com/filler/45",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 58,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795756800000,
+      "firstSeenAt": 1795756800000,
+      "feedTs": 1795756800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "美国中央司令部：伊朗革命卫队声称昨日击中并损坏一架美国F-16战斗机，迫使其紧急",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 55,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-42",
+      "title": "伊朗称一油轮在霍尔木兹海峡以东海域起火",
+      "cleanTitle": "伊朗称一油轮在霍尔木兹海峡以东海域起火",
+      "url": "https://example.com/filler/42",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 55,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795755900000,
+      "firstSeenAt": 1795755900000,
+      "feedTs": 1795755900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗称一油轮在霍尔木兹海峡以东海域起火",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 54,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-41",
+      "title": "胡塞武装称沙特过去24小时发动71次空袭和导弹袭击",
+      "cleanTitle": "胡塞武装称沙特过去24小时发动71次空袭和导弹袭击",
+      "url": "https://example.com/filler/41",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 54,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795755600000,
+      "firstSeenAt": 1795755600000,
+      "feedTs": 1795755600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 51,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-38",
+      "title": "伊朗革命卫队称击落第19架美军MQ-1型无人机",
+      "cleanTitle": "伊朗革命卫队称击落第19架美军MQ-1型无人机",
+      "url": "https://example.com/filler/38",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 51,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795754700000,
+      "firstSeenAt": 1795754700000,
+      "feedTs": 1795754700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗革命卫队称击落第19架美军MQ-1型无人机",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 50,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-37",
+      "title": "伊朗外交部长：浓缩铀不会被运出伊朗境外",
+      "cleanTitle": "伊朗外交部长：浓缩铀不会被运出伊朗境外",
+      "url": "https://example.com/filler/37",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 50,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795754400000,
+      "firstSeenAt": 1795754400000,
+      "feedTs": 1795754400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗外交部长：浓缩铀不会被运出伊朗境外",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 49,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-36",
+      "title": "黄河内蒙古段进入2026至2027年度凌汛期",
+      "cleanTitle": "黄河内蒙古段进入2026至2027年度凌汛期",
+      "url": "https://example.com/filler/36",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 49,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795754100000,
+      "firstSeenAt": 1795754100000,
+      "feedTs": 1795754100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "黄河内蒙古段进入2026至2027年度凌汛期",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 48,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-35",
+      "title": "卡塔尔代表团访问德黑兰，推动美伊恢复谈判",
+      "cleanTitle": "卡塔尔代表团访问德黑兰，推动美伊恢复谈判",
+      "url": "https://example.com/filler/35",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 48,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795753800000,
+      "firstSeenAt": 1795753800000,
+      "feedTs": 1795753800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "卡塔尔代表团访问德黑兰，推动美伊恢复谈判",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 46,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-33",
+      "title": "两艘油轮接连在驶出霍尔木兹海峡时遇袭",
+      "cleanTitle": "两艘油轮接连在驶出霍尔木兹海峡时遇袭",
+      "url": "https://example.com/filler/33",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 46,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 47,
+        "sourceId": "jin10",
+        "sourceName": "金十数据",
+        "itemId": "filler-34",
+        "url": "https://example.com/filler/34",
+        "origUrl": null,
+        "pubDate": 1795753500000,
+        "firstSeenAt": 1795753500000
+       },
+       {
+        "seq": 56,
+        "sourceId": "jin10",
+        "sourceName": "金十数据",
+        "itemId": "filler-43",
+        "url": "https://example.com/filler/43",
+        "origUrl": null,
+        "pubDate": 1795756200000,
+        "firstSeenAt": 1795756200000
+       }
+      ],
+      "pubDate": 1795753200000,
+      "firstSeenAt": 1795753200000,
+      "feedTs": 1795753200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "两艘油轮接连在驶出霍尔木兹海峡时遇袭",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 44,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-31",
+      "title": "芬兰边防警卫队：对俄罗斯船只的袭击很可能是乌克兰所为。",
+      "cleanTitle": "芬兰边防警卫队：对俄罗斯船只的袭击很可能是乌克兰所为。",
+      "url": "https://example.com/filler/31",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 44,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795752600000,
+      "firstSeenAt": 1795752600000,
+      "feedTs": 1795752600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "芬兰边防警卫队：对俄罗斯船只的袭击很可能是乌克兰所为。",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 43,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-30",
+      "title": "卡塔尔代表团抵伊朗磋商两小时",
+      "cleanTitle": "卡塔尔代表团抵伊朗磋商两小时",
+      "url": "https://example.com/filler/30",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 43,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795752300000,
+      "firstSeenAt": 1795752300000,
+      "feedTs": 1795752300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "卡塔尔代表团抵伊朗磋商两小时",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 42,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-29",
+      "title": "重庆发布86项低空产业发展机会清单 总投资约289亿元",
+      "cleanTitle": "重庆发布86项低空产业发展机会清单 总投资约289亿元",
+      "url": "https://example.com/filler/29",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 42,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [
+       {
+        "seq": 57,
+        "sourceId": "cls-telegraph",
+        "sourceName": "财联社 电报",
+        "itemId": "filler-44",
+        "url": "https://example.com/filler/44",
+        "origUrl": null,
+        "pubDate": 1795756500000,
+        "firstSeenAt": 1795756500000
+       }
+      ],
+      "pubDate": 1795752000000,
+      "firstSeenAt": 1795752000000,
+      "feedTs": 1795752000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "重庆发布86项低空产业发展机会清单 总投资约289亿元",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 41,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-28",
+      "title": "卡塔尔与德国联合声明：呼吁伊朗停止向胡塞武装提供武器和支持，并重申对也门的统一与主权的承诺。",
+      "cleanTitle": "卡塔尔与德国联合声明：呼吁伊朗停止向胡塞武装提供武器和支持，并重申对也门的统一与主权的承诺。",
+      "url": "https://example.com/filler/28",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 41,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795751700000,
+      "firstSeenAt": 1795751700000,
+      "feedTs": 1795751700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "卡塔尔与德国联合声明：呼吁伊朗停止向胡塞武装提供武器和支持，并重申对也门的统一与",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 40,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-27",
+      "title": "泽连斯基会见英国国防大臣 讨论乌防空能力建设",
+      "cleanTitle": "泽连斯基会见英国国防大臣 讨论乌防空能力建设",
+      "url": "https://example.com/filler/27",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 40,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 45,
+        "sourceId": "cls-telegraph",
+        "sourceName": "财联社 电报",
+        "itemId": "filler-32",
+        "url": "https://example.com/filler/32",
+        "origUrl": null,
+        "pubDate": 1795752900000,
+        "firstSeenAt": 1795752900000
+       }
+      ],
+      "pubDate": 1795751400000,
+      "firstSeenAt": 1795751400000,
+      "feedTs": 1795751400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "泽连斯基会见英国国防大臣 讨论乌防空能力建设",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 39,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-26",
+      "title": "南水北调“天河”大模型完成升级",
+      "cleanTitle": "南水北调“天河”大模型完成升级",
+      "url": "https://example.com/filler/26",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 39,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795751100000,
+      "firstSeenAt": 1795751100000,
+      "feedTs": 1795751100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "南水北调“天河”大模型完成升级",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 38,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-25",
+      "title": "印尼西南群岛附近发生6.6级左右地震",
+      "cleanTitle": "印尼西南群岛附近发生6.6级左右地震",
+      "url": "https://example.com/filler/25",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 38,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795750800000,
+      "firstSeenAt": 1795750800000,
+      "feedTs": 1795750800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "印尼西南群岛附近发生6.6级左右地震",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 36,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-23",
+      "title": "英国海上贸易行动办公室：一艘油轮在霍尔木兹海峡遭袭",
+      "cleanTitle": "英国海上贸易行动办公室：一艘油轮在霍尔木兹海峡遭袭",
+      "url": "https://example.com/filler/23",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 36,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795750200000,
+      "firstSeenAt": 1795750200000,
+      "feedTs": 1795750200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "lunch"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "英国海上贸易行动办公室：一艘油轮在霍尔木兹海峡遭袭",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 35,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-22",
+      "title": "多家品牌宣布：下调金饰克价",
+      "cleanTitle": "多家品牌宣布：下调金饰克价",
+      "url": "https://example.com/filler/22",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 35,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795749900000,
+      "firstSeenAt": 1795749900000,
+      "feedTs": 1795749900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "多家品牌宣布：下调金饰克价",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 34,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-21",
+      "title": "行业报告：中国脑机接口产业集聚于三大城市群",
+      "cleanTitle": "行业报告：中国脑机接口产业集聚于三大城市群",
+      "url": "https://example.com/filler/21",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 34,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795749600000,
+      "firstSeenAt": 1795749600000,
+      "feedTs": 1795749600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "行业报告：中国脑机接口产业集聚于三大城市群",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 33,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-20",
+      "title": "泽连斯基：打击克里米亚大桥是对俄军袭击乌桥梁的回应",
+      "cleanTitle": "泽连斯基：打击克里米亚大桥是对俄军袭击乌桥梁的回应",
+      "url": "https://example.com/filler/20",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 33,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 37,
+        "sourceId": "ths",
+        "sourceName": "同花顺 快讯",
+        "itemId": "filler-24",
+        "url": "https://example.com/filler/24",
+        "origUrl": null,
+        "pubDate": 1795750500000,
+        "firstSeenAt": 1795750500000
+       }
+      ],
+      "pubDate": 1795749300000,
+      "firstSeenAt": 1795749300000,
+      "feedTs": 1795749300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "泽连斯基：打击克里米亚大桥是对俄军袭击乌桥梁的回应",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 32,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-19",
+      "title": "青海海西州德令哈市发生5.6级地震",
+      "cleanTitle": "青海海西州德令哈市发生5.6级地震",
+      "url": "https://example.com/filler/19",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 32,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 64,
+        "sourceId": "ths",
+        "sourceName": "同花顺 快讯",
+        "itemId": "filler-51",
+        "url": "https://example.com/filler/51",
+        "origUrl": null,
+        "pubDate": 1795758600000,
+        "firstSeenAt": 1795758600000
+       }
+      ],
+      "pubDate": 1795749000000,
+      "firstSeenAt": 1795749000000,
+      "feedTs": 1795749000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "青海海西州德令哈市发生5.6级地震",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 31,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-18",
+      "title": "伊朗称击中一架F-16战机",
+      "cleanTitle": "伊朗称击中一架F-16战机",
+      "url": "https://example.com/filler/18",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 31,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795748700000,
+      "firstSeenAt": 1795748700000,
+      "feedTs": 1795748700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗称击中一架F-16战机",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 30,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-17",
+      "title": "英国政府：乌克兰将能够在英国设立生产设施。",
+      "cleanTitle": "英国政府：乌克兰将能够在英国设立生产设施。",
+      "url": "https://example.com/filler/17",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 30,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795748400000,
+      "firstSeenAt": 1795748400000,
+      "feedTs": 1795748400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "英国政府：乌克兰将能够在英国设立生产设施。",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 29,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-16",
+      "title": "段永平：不碰非上市公司，字节估值在6000亿美元会有兴趣的潜台词是上市后",
+      "cleanTitle": "段永平：不碰非上市公司，字节估值在6000亿美元会有兴趣的潜台词是上市后",
+      "url": "https://example.com/filler/16",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 29,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795748100000,
+      "firstSeenAt": 1795748100000,
+      "feedTs": 1795748100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "外盘与宏观",
+       "direction": "neutral",
+       "gist": "段永平：不碰非上市公司，字节估值在6000亿美元会有兴趣的潜台词是上市后",
+       "themes": [
+        "外盘与宏观"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 28,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-15",
+      "title": "伊朗称美军掩护油轮非法通行，霍尔木兹海峡触雷事故不断",
+      "cleanTitle": "伊朗称美军掩护油轮非法通行，霍尔木兹海峡触雷事故不断",
+      "url": "https://example.com/filler/15",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 28,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795747800000,
+      "firstSeenAt": 1795747800000,
+      "feedTs": 1795747800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗称美军掩护油轮非法通行，霍尔木兹海峡触雷事故不断",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 27,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-14",
+      "title": "国家数据局：积极拓展词元服务应用场景 健全词元计量计费、质量测评等标准规范",
+      "cleanTitle": "国家数据局：积极拓展词元服务应用场景 健全词元计量计费、质量测评等标准规范",
+      "url": "https://example.com/filler/14",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 27,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795747500000,
+      "firstSeenAt": 1795747500000,
+      "feedTs": 1795747500000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "国家数据局：积极拓展词元服务应用场景 健全词元计量计费、质量测评等标准规范",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 26,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-13",
+      "title": "2026脑机接口十五项标志性成果发布",
+      "cleanTitle": "2026脑机接口十五项标志性成果发布",
+      "url": "https://example.com/filler/13",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 26,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795747200000,
+      "firstSeenAt": 1795747200000,
+      "feedTs": 1795747200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 25,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-12",
+      "title": "俄罗斯列宁格勒州州长：遭袭货船上的情况已得到控制，目前正采取措施，力争使其恢复航行，继续前往加里宁格勒。",
+      "cleanTitle": "俄罗斯列宁格勒州州长：遭袭货船上的情况已得到控制，目前正采取措施，力争使其恢复航行，继续前往加里宁格勒。",
+      "url": "https://example.com/filler/12",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 25,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795746900000,
+      "firstSeenAt": 1795746900000,
+      "feedTs": 1795746900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "俄罗斯列宁格勒州州长：遭袭货船上的情况已得到控制，目前正采取措施，力争使其恢复航",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 24,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-11",
+      "title": "北约秘书长吕特在华沙承诺，在俄罗斯导弹和无人机进入波兰领空后，北约将保卫波兰的“每一寸”领土，并称这一事件“危险”。",
+      "cleanTitle": "北约秘书长吕特在华沙承诺，在俄罗斯导弹和无人机进入波兰领空后，北约将保卫波兰的“每一寸”领土，并称这一事件“危险”。",
+      "url": "https://example.com/filler/11",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 24,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795746600000,
+      "firstSeenAt": 1795746600000,
+      "feedTs": 1795746600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "北约秘书长吕特在华沙承诺，在俄罗斯导弹和无人机进入波兰领空后，北约将保卫波兰的“",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 23,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-10",
+      "title": "美货运“龙”飞船脱离空间站启程返回地球",
+      "cleanTitle": "美货运“龙”飞船脱离空间站启程返回地球",
+      "url": "https://example.com/filler/10",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 23,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795746300000,
+      "firstSeenAt": 1795746300000,
+      "feedTs": 1795746300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "美货运“龙”飞船脱离空间站启程返回地球",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 22,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-09",
+      "title": "亿纬锂能董事长：锂电池消费税落地后会有相当一部分企业退出市场",
+      "cleanTitle": "亿纬锂能董事长：锂电池消费税落地后会有相当一部分企业退出市场",
+      "url": "https://example.com/filler/9",
+      "origUrl": null,
+      "symbols": [
+       "300014.XSHE"
+      ],
+      "groupId": 22,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795746000000,
+      "firstSeenAt": 1795746000000,
+      "feedTs": 1795746000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "亿纬锂能董事长：锂电池消费税落地后会有相当一部分企业退出市场",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 21,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-08",
+      "title": "神舟二十四号任务完成最后一次全区合练，发射场做好发射前各项准备。（新华社）",
+      "cleanTitle": "神舟二十四号任务完成最后一次全区合练，发射场做好发射前各项准备。（新华社）",
+      "url": "https://example.com/filler/8",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 21,
+      "dupOf": null,
+      "sourcesCount": 2,
+      "members": [
+       {
+        "seq": 52,
+        "sourceId": "ths",
+        "sourceName": "同花顺 快讯",
+        "itemId": "filler-39",
+        "url": "https://example.com/filler/39",
+        "origUrl": null,
+        "pubDate": 1795755000000,
+        "firstSeenAt": 1795755000000
+       }
+      ],
+      "pubDate": 1795745700000,
+      "firstSeenAt": 1795745700000,
+      "feedTs": 1795745700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "神舟二十四号任务完成最后一次全区合练，发射场做好发射前各项准备",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 20,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-07",
+      "title": "卡塔尔与德国联合声明：我们谴责胡塞组织在也门和对沙特阿拉伯的攻击，并呼吁该组织立即停止一切军事行动。",
+      "cleanTitle": "卡塔尔与德国联合声明：我们谴责胡塞组织在也门和对沙特阿拉伯的攻击，并呼吁该组织立即停止一切军事行动。",
+      "url": "https://example.com/filler/7",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 20,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795745400000,
+      "firstSeenAt": 1795745400000,
+      "feedTs": 1795745400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "卡塔尔与德国联合声明：我们谴责胡塞组织在也门和对沙特阿拉伯的攻击，并呼吁该组织立",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 19,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-06",
+      "title": "伊朗外长：伊方仍愿通过外交途径解决与美国的争端",
+      "cleanTitle": "伊朗外长：伊方仍愿通过外交途径解决与美国的争端",
+      "url": "https://example.com/filler/6",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 19,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795745100000,
+      "firstSeenAt": 1795745100000,
+      "feedTs": 1795745100000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 18,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-05",
+      "title": "俄方称克里米亚大桥铁路运输已全面恢复",
+      "cleanTitle": "俄方称克里米亚大桥铁路运输已全面恢复",
+      "url": "https://example.com/filler/5",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 18,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795744800000,
+      "firstSeenAt": 1795744800000,
+      "feedTs": 1795744800000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "俄方称克里米亚大桥铁路运输已全面恢复",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 17,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-04",
+      "title": "伊朗伊斯兰革命卫队：在波斯湾北部击落一架敌方侦察无人机。",
+      "cleanTitle": "伊朗伊斯兰革命卫队：在波斯湾北部击落一架敌方侦察无人机。",
+      "url": "https://example.com/filler/4",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 17,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795744500000,
+      "firstSeenAt": 1795744500000,
+      "feedTs": 1795744500000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "伊朗伊斯兰革命卫队：在波斯湾北部击落一架敌方侦察无人机。",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 16,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-03",
+      "title": "美国今年麻疹确诊病例已超5800例",
+      "cleanTitle": "美国今年麻疹确诊病例已超5800例",
+      "url": "https://example.com/filler/3",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 16,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795744200000,
+      "firstSeenAt": 1795744200000,
+      "feedTs": 1795744200000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "美国今年麻疹确诊病例已超5800例",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 15,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "filler-02",
+      "title": "VIP立减600解锁新功能！",
+      "cleanTitle": "VIP立减600解锁新功能！",
+      "url": "https://example.com/filler/2",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 15,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795743900000,
+      "firstSeenAt": 1795743900000,
+      "feedTs": 1795743900000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "VIP立减600解锁新功能！",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 14,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "filler-01",
+      "title": "重大突破！量子计算机“高速内存”全球首次真机实现",
+      "cleanTitle": "重大突破！量子计算机“高速内存”全球首次真机实现",
+      "url": "https://example.com/filler/1",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 14,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795743600000,
+      "firstSeenAt": 1795743600000,
+      "feedTs": 1795743600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "positive",
+       "gist": "重大突破！量子计算机“高速内存”全球首次真机实现",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 13,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "filler-00",
+      "title": "芬兰边防警卫队：我们尚未掌握“斯巴达二号”所载货物的确认信息，但不能排除船上有军事物资。",
+      "cleanTitle": "芬兰边防警卫队：我们尚未掌握“斯巴达二号”所载货物的确认信息，但不能排除船上有军事物资。",
+      "url": "https://example.com/filler/0",
+      "origUrl": null,
+      "symbols": [],
+      "groupId": 13,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795743300000,
+      "firstSeenAt": 1795743300000,
+      "feedTs": 1795743300000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-27",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "芬兰边防警卫队：我们尚未掌握“斯巴达二号”所载货物的确认信息，但不能排除船上有军",
+       "themes": [
+        "行业与题材"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": null,
+    "latestSeq": 68,
+    "now": 1795785149388
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed",
+   "query": {
+    "limit": "5",
+    "symbol": "605990.XSHG"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "items": [
+     {
+      "seq": 8,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-4",
+      "title": "模拟沪主板披露三季度经营数据",
+      "cleanTitle": "模拟沪主板披露三季度经营数据",
+      "url": "https://example.com/golden/4",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 8,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795658700000,
+      "firstSeenAt": 1795658700000,
+      "feedTs": 1795658700000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-26",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公司经营",
+       "direction": "neutral",
+       "gist": "披露三季度经营数据",
+       "themes": [
+        "白酒"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 7,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-3",
+      "title": "模拟沪主板所在行业协会发布年度景气报告",
+      "cleanTitle": "模拟沪主板所在行业协会发布年度景气报告",
+      "url": "https://example.com/golden/3",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 7,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795506000000,
+      "firstSeenAt": 1795506000000,
+      "feedTs": 1795506000000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-25",
+        "session": "post"
+       }
+      ],
+      "tags": {
+       "impact": "行业与题材",
+       "direction": "neutral",
+       "gist": "行业协会发布年度景气报告",
+       "themes": [
+        "行业景气"
+       ]
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 6,
+      "sourceId": "ths",
+      "sourceName": "同花顺 快讯",
+      "category": "finance",
+      "itemId": "golden-2d",
+      "title": "模拟沪主板：互动平台回复投资者关于新产线进展的提问",
+      "cleanTitle": "模拟沪主板：互动平台回复投资者关于新产线进展的提问",
+      "url": "https://example.com/golden/2d",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 6,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795500600000,
+      "firstSeenAt": 1795500600000,
+      "feedTs": 1795500600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": null,
+      "filterReason": null
+     },
+     {
+      "seq": 5,
+      "sourceId": "jin10",
+      "sourceName": "金十数据",
+      "category": "finance",
+      "itemId": "golden-2c",
+      "title": "模拟沪主板午后快速回落，成交放大",
+      "cleanTitle": "模拟沪主板午后快速回落，成交放大",
+      "url": "https://example.com/golden/2c",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 5,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795497600000,
+      "firstSeenAt": 1795497600000,
+      "feedTs": 1795497600000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "市场情绪",
+       "direction": "negative",
+       "gist": "午后快速回落，成交放大",
+       "themes": []
+      },
+      "filterReason": null
+     },
+     {
+      "seq": 4,
+      "sourceId": "cls-telegraph",
+      "sourceName": "财联社 电报",
+      "category": "finance",
+      "itemId": "golden-2b",
+      "title": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "cleanTitle": "模拟沪主板：中标某省级项目，合同金额约2.3亿元",
+      "url": "https://example.com/golden/2b",
+      "origUrl": null,
+      "symbols": [
+       "605990.XSHG"
+      ],
+      "groupId": 4,
+      "dupOf": null,
+      "sourcesCount": 1,
+      "members": [],
+      "pubDate": 1795487400000,
+      "firstSeenAt": 1795487400000,
+      "feedTs": 1795487400000,
+      "align": [
+       {
+        "market": "cn",
+        "tradeDate": "2026-11-24",
+        "session": "open"
+       }
+      ],
+      "tags": {
+       "impact": "公告",
+       "direction": "positive",
+       "gist": "中标省级项目，合同约2.3亿元",
+       "themes": [
+        "中标"
+       ]
+      },
+      "filterReason": null
+     }
+    ],
+    "nextCursor": "WzE3OTU0ODc0MDAwMDAsImNscy10ZWxlZ3JhcGgiLCJnb2xkZW4tMmIiXQ",
+    "latestSeq": 68,
+    "now": 1795785149393
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed/days",
+   "query": {
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDateFrom": "2026-06-01",
+    "tradeDateTo": "2026-11-27"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "market": "cn",
+    "tradeDateFrom": "2026-06-01",
+    "tradeDateTo": "2026-11-27",
+    "days": [
+     {
+      "tradeDate": "2026-11-23",
+      "count": 1,
+      "byImpact": {
+       "公告": 1
+      },
+      "byDirection": {
+       "positive": 1
+      },
+      "untagged": 0
+     },
+     {
+      "tradeDate": "2026-11-24",
+      "count": 4,
+      "byImpact": {
+       "公告": 2,
+       "市场情绪": 1
+      },
+      "byDirection": {
+       "positive": 2,
+       "negative": 1
+      },
+      "untagged": 1
+     },
+     {
+      "tradeDate": "2026-11-25",
+      "count": 1,
+      "byImpact": {
+       "行业与题材": 1
+      },
+      "byDirection": {
+       "neutral": 1
+      },
+      "untagged": 0
+     },
+     {
+      "tradeDate": "2026-11-26",
+      "count": 1,
+      "byImpact": {
+       "公司经营": 1
+      },
+      "byDirection": {
+       "neutral": 1
+      },
+      "untagged": 0
+     }
+    ],
+    "now": 1795785149399
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/feed/days",
+   "query": {
+    "impact": "公告",
+    "market": "cn",
+    "symbol": "605990.XSHG",
+    "tradeDateFrom": "2026-06-01",
+    "tradeDateTo": "2026-11-27"
+   },
+   "body": null,
+   "status": 200,
+   "response": {
+    "market": "cn",
+    "tradeDateFrom": "2026-06-01",
+    "tradeDateTo": "2026-11-27",
+    "days": [
+     {
+      "tradeDate": "2026-11-23",
+      "count": 1,
+      "byImpact": {
+       "公告": 1
+      },
+      "byDirection": {
+       "positive": 1
+      },
+      "untagged": 0
+     },
+     {
+      "tradeDate": "2026-11-24",
+      "count": 2,
+      "byImpact": {
+       "公告": 2
+      },
+      "byDirection": {
+       "positive": 2
+      },
+      "untagged": 0
+     }
+    ],
+    "now": 1795785149402
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/collector/sources",
+   "query": {},
+   "body": null,
+   "status": 200,
+   "response": {
+    "sources": []
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/collector/presets",
+   "query": {},
+   "body": null,
+   "status": 200,
+   "response": {
+    "sources": [
+     {
+      "id": "user:preset-bloomberg-markets",
+      "slug": "preset-bloomberg-markets",
+      "name": "Bloomberg Markets",
+      "category": "财经",
+      "interval": 600000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://feeds.bloomberg.com/markets/news.rss"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://feeds.bloomberg.com/markets/news.rss",
+       "readAt": "2026-11-21"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-bloomberg-economics",
+      "slug": "preset-bloomberg-economics",
+      "name": "Bloomberg Economics",
+      "category": "财经",
+      "interval": 600000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://feeds.bloomberg.com/economics/news.rss"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://feeds.bloomberg.com/economics/news.rss",
+       "readAt": "2026-11-21"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-bloomberg-technology",
+      "slug": "preset-bloomberg-technology",
+      "name": "Bloomberg Technology",
+      "category": "财经",
+      "interval": 600000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://feeds.bloomberg.com/technology/news.rss"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://feeds.bloomberg.com/technology/news.rss",
+       "readAt": "2026-11-21"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-reuters-markets",
+      "slug": "preset-reuters-markets",
+      "name": "Reuters Markets",
+      "category": "财经",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://news.google.com/rss/search?q=site:reuters.com+(intitle:stocks+OR+intitle:markets+OR+intitle:%22Wall+Street%22+OR+intitle:bitcoin+OR+intitle:Fed+OR+intitle:yields+OR+intitle:Nasdaq)+when:1d&hl=en-US&gl=US&ceid=US:en"
+      },
+      "origin": {
+       "channel": "google-news",
+       "source": "https://news.google.com/rss/search?q=site:reuters.com+(intitle:stocks+OR+intitle:markets+OR+intitle:\"Wall+Street\"+OR+intitle:bitcoin+OR+intitle:Fed+OR+intitle:yields+OR+intitle:Nasdaq)+when:1d&hl=en-US&gl=US&ceid=US:en",
+       "readAt": "2026-11-21",
+       "note": "Reuters 与 AP 已无官方 RSS，RSSHub 路由在内置实例上取不到（Reuters 上游接口 404、AP 拒绝该实例）；这里用 Google News 的 site: 搜索 RSS，条目链接是 news.google.com 的跳转链接，标题带来源后缀。关键词必须写 intitle:：不带 intitle 的 (markets OR stocks OR economy) 匹配的是页面任意位置（导航、推荐栏），2026-11-21 实测大半是体育与国际要闻（审阅抽样 Reuters Markets 33 条里约 3 条相关）。Google 按相关度而不是时间排序、最多 100 条，when: 限时间窗；窗太短会是空的，空结果采集器按失败算。本源：一天窗，周六实测 16 条（工作日更多，7 天窗 91 条已近 100 上限，所以不用更长的窗）。相关率：2026-11-21 经采集器入库的 16 条，相关 14 条（87.5%）；不相关 2 条：「Wall Street Journal reports」（关键词撞上报刊名）、ETF 报价页（标题含「Stock Price & Latest News」）。。另试过「Reuters Business」（公司与宏观，intitle:earnings OR shares OR profit …）：入库 13 条里相关 10 条（77%，低于 80%：皇马收入、非洲足联利润、ETF 报价页），而加排除词（-intitle:\"Stock Price\"）或更多短语后 Google 会不再遵守 when: 窗（返回 100 条、跨 5 天），所以不收"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-ap-markets",
+      "slug": "preset-ap-markets",
+      "name": "AP Markets & Economy",
+      "category": "财经",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://news.google.com/rss/search?q=site:apnews.com+(intitle:stocks+OR+intitle:%22Wall+Street%22+OR+intitle:%22stock+market%22+OR+intitle:%22S%26P%22+OR+intitle:economy+OR+intitle:inflation+OR+intitle:Fed+OR+intitle:bitcoin+OR+intitle:Nasdaq)+when:3d&hl=en-US&gl=US&ceid=US:en"
+      },
+      "origin": {
+       "channel": "google-news",
+       "source": "https://news.google.com/rss/search?q=site:apnews.com+(intitle:stocks+OR+intitle:\"Wall+Street\"+OR+intitle:\"stock+market\"+OR+intitle:\"S%26P\"+OR+intitle:economy+OR+intitle:inflation+OR+intitle:Fed+OR+intitle:bitcoin+OR+intitle:Nasdaq)+when:3d&hl=en-US&gl=US&ceid=US:en",
+       "readAt": "2026-11-21",
+       "note": "Reuters 与 AP 已无官方 RSS，RSSHub 路由在内置实例上取不到（Reuters 上游接口 404、AP 拒绝该实例）；这里用 Google News 的 site: 搜索 RSS，条目链接是 news.google.com 的跳转链接，标题带来源后缀。关键词必须写 intitle:：不带 intitle 的 (markets OR stocks OR economy) 匹配的是页面任意位置（导航、推荐栏），2026-11-21 实测大半是体育与国际要闻（审阅抽样 Reuters Markets 33 条里约 3 条相关）。Google 按相关度而不是时间排序、最多 100 条，when: 限时间窗；窗太短会是空的，空结果采集器按失败算。本源：AP 的市场稿少（周六一天窗只有 3 条），所以用 3 天窗，周六实测 6 条。注意关键词里的 S&P 要写成 S%26P，否则 & 会把后面的 when: 截掉，时间窗失效（实测会返回去年的老稿）。相关率：2026-11-21 经采集器入库的 6 条，相关 6 条（100%，样本小）。AP 的栏目页（标题只有一个栏目名 + 「- AP News」）没有办法在查询里过滤；本次抽样里没有出现，但标题含 economy 的栏目页可能混入。"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-techcrunch",
+      "slug": "preset-techcrunch",
+      "name": "TechCrunch",
+      "category": "科技",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://techcrunch.com/feed/"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://techcrunch.com/feed/",
+       "readAt": "2026-11-21"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-techcrunch-ai",
+      "slug": "preset-techcrunch-ai",
+      "name": "TechCrunch AI",
+      "category": "科技",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://techcrunch.com/category/artificial-intelligence/feed/"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://techcrunch.com/category/artificial-intelligence/feed/",
+       "readAt": "2026-11-21"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-arxiv-q-fin",
+      "slug": "preset-arxiv-q-fin",
+      "name": "arXiv q-fin",
+      "category": "学术",
+      "interval": 21600000,
+      "spec": {
+       "kind": "rule",
+       "url": "https://export.arxiv.org/api/query?search_query=cat:q-fin.TR+OR+cat:q-fin.ST+OR+cat:q-fin.PM+OR+cat:q-fin.CP+OR+cat:q-fin.RM&sortBy=submittedDate&sortOrder=descending&max_results=50",
+       "item": "entry",
+       "fields": {
+        "title": "title",
+        "url": "link[rel=alternate]@href",
+        "id": "id",
+        "pubDate": "published"
+       },
+       "idStripVersion": true
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://export.arxiv.org/api/query",
+       "readAt": "2026-11-21",
+       "note": "子类：TR 交易与市场微观结构、ST 统计金融、PM 投资组合管理、CP 计算金融、RM 风险管理。官方 API（Atom），用 rule 解析：官方 RSS（rss.arxiv.org）周末与假日是空的，会被采集器当成失败；API 总有最近提交的论文；条目 id 去掉结尾的版本号（idStripVersion），论文修订成 v2 后不会被当成新条目重复入库"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-arxiv-cs-ai-lg",
+      "slug": "preset-arxiv-cs-ai-lg",
+      "name": "arXiv cs.AI / cs.LG",
+      "category": "学术",
+      "interval": 3600000,
+      "spec": {
+       "kind": "rule",
+       "url": "https://export.arxiv.org/api/query?search_query=cat:cs.AI+OR+cat:cs.LG&sortBy=submittedDate&sortOrder=descending&max_results=100",
+       "item": "entry",
+       "fields": {
+        "title": "title",
+        "url": "link[rel=alternate]@href",
+        "id": "id",
+        "pubDate": "published"
+       },
+       "idStripVersion": true
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://export.arxiv.org/api/query",
+       "readAt": "2026-11-21",
+       "note": "官方 API（Atom），用 rule 解析：官方 RSS（rss.arxiv.org）周末与假日是空的，会被采集器当成失败；API 总有最近提交的论文；间隔 1 小时：实测 100 条只覆盖 4.3 小时的提交（周四下午），工作日更密，3 小时一抓会漏；条目 id 去掉结尾的版本号（idStripVersion），论文修订成 v2 后不会被当成新条目重复入库"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-reddit-wallstreetbets",
+      "slug": "preset-reddit-wallstreetbets",
+      "name": "r/wallstreetbets",
+      "category": "社区",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://www.reddit.com/r/wallstreetbets/.rss"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://www.reddit.com/r/wallstreetbets/.rss",
+       "readAt": "2026-11-21",
+       "note": "官方 .rss。2026-11-21 沙箱里 HTTP 404 / 429（采集器的真实请求；curl 同），未验证。"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-reddit-investing",
+      "slug": "preset-reddit-investing",
+      "name": "r/investing",
+      "category": "社区",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://www.reddit.com/r/investing/.rss"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://www.reddit.com/r/investing/.rss",
+       "readAt": "2026-11-21",
+       "note": "官方 .rss。2026-11-21 沙箱里 HTTP 404 / 429（采集器的真实请求；curl 同），未验证。"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-reddit-stocks",
+      "slug": "preset-reddit-stocks",
+      "name": "r/stocks",
+      "category": "社区",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://www.reddit.com/r/stocks/.rss"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://www.reddit.com/r/stocks/.rss",
+       "readAt": "2026-11-21",
+       "note": "官方 .rss。2026-11-21 沙箱里 HTTP 404 / 429（采集器的真实请求；curl 同），未验证。"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-reddit-machinelearning",
+      "slug": "preset-reddit-machinelearning",
+      "name": "r/MachineLearning",
+      "category": "社区",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://www.reddit.com/r/MachineLearning/.rss"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://www.reddit.com/r/MachineLearning/.rss",
+       "readAt": "2026-11-21",
+       "note": "官方 .rss。2026-11-21 沙箱里 HTTP 404 / 429（采集器的真实请求；curl 同），未验证。"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-youtube-bloomberg-television",
+      "slug": "preset-youtube-bloomberg-television",
+      "name": "YouTube · Bloomberg Television",
+      "category": "视频",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIALMKvObZNtJ6AmdCLP7Lg"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://www.youtube.com/feeds/videos.xml?channel_id=UCIALMKvObZNtJ6AmdCLP7Lg",
+       "readAt": "2026-11-21",
+       "note": "频道 id 取自该频道 feed 自身返回的频道名（2026-11-21 读取核对）"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-youtube-cnbc-television",
+      "slug": "preset-youtube-cnbc-television",
+      "name": "YouTube · CNBC Television",
+      "category": "视频",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCrp_UI8XtuYfpiqluWLD7Lw"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://www.youtube.com/feeds/videos.xml?channel_id=UCrp_UI8XtuYfpiqluWLD7Lw",
+       "readAt": "2026-11-21",
+       "note": "频道 id 取自该频道 feed 自身返回的频道名（2026-11-21 读取核对）"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     },
+     {
+      "id": "user:preset-youtube-yahoo-finance",
+      "slug": "preset-youtube-yahoo-finance",
+      "name": "YouTube · Yahoo Finance",
+      "category": "视频",
+      "interval": 1800000,
+      "spec": {
+       "kind": "rss",
+       "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCEAZeUIeJs0IjQiqTCdVSIg"
+      },
+      "origin": {
+       "channel": "official",
+       "source": "https://www.youtube.com/feeds/videos.xml?channel_id=UCEAZeUIeJs0IjQiqTCdVSIg",
+       "readAt": "2026-11-21",
+       "note": "频道 id 取自该频道 feed 自身返回的频道名（2026-11-21 读取核对）"
+      },
+      "state": "available",
+      "modified": false,
+      "health": null
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/collector/sources/preview",
+   "query": {},
+   "body": {
+    "url": "http://127.0.0.1:47831/katana-e2e.rss"
+   },
+   "status": 200,
+   "response": {
+    "spec": {
+     "kind": "rss",
+     "url": "http://127.0.0.1:47831/katana-e2e.rss"
+    },
+    "name": "Katana E2E 订阅源",
+    "items": [
+     {
+      "title": "Katana E2E 样例条目 1",
+      "url": "https://example.com/katana-e2e/1",
+      "id": "https://example.com/katana-e2e/1",
+      "pubDate": "Fri, 27 Nov 2026 15:21:00 +0800"
+     },
+     {
+      "title": "Katana E2E 样例条目 2",
+      "url": "https://example.com/katana-e2e/2",
+      "id": "https://example.com/katana-e2e/2",
+      "pubDate": "Fri, 27 Nov 2026 15:22:00 +0800"
+     },
+     {
+      "title": "Katana E2E 样例条目 3",
+      "url": "https://example.com/katana-e2e/3",
+      "id": "https://example.com/katana-e2e/3",
+      "pubDate": "Fri, 27 Nov 2026 15:23:00 +0800"
+     },
+     {
+      "title": "Katana E2E 样例条目 4",
+      "url": "https://example.com/katana-e2e/4",
+      "id": "https://example.com/katana-e2e/4",
+      "pubDate": "Fri, 27 Nov 2026 15:24:00 +0800"
+     },
+     {
+      "title": "Katana E2E 样例条目 5",
+      "url": "https://example.com/katana-e2e/5",
+      "id": "https://example.com/katana-e2e/5",
+      "pubDate": "Fri, 27 Nov 2026 15:25:00 +0800"
+     }
+    ],
+    "total": 6,
+    "note": "按 RSS / Atom 识别"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/collector/sources",
+   "query": {},
+   "body": {
+    "name": "Katana E2E 订阅源",
+    "category": "finance",
+    "slug": "katana-e2e",
+    "spec": {
+     "kind": "rss",
+     "url": "http://127.0.0.1:47831/katana-e2e.rss"
+    }
+   },
+   "status": 201,
+   "response": {
+    "slug": "katana-e2e",
+    "name": "Katana E2E 订阅源",
+    "category": "finance",
+    "interval": 600000,
+    "enabled": true,
+    "spec": {
+     "kind": "rss",
+     "url": "http://127.0.0.1:47831/katana-e2e.rss"
+    },
+    "createdAt": 1795785149474,
+    "updatedAt": 1795785149474,
+    "id": "user:katana-e2e",
+    "health": null,
+    "auditId": 1
+   },
+   "switchesTo": "after"
+  }
+ ]
+}

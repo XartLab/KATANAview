@@ -1,0 +1,2230 @@
+{
+  "source": "tick-stock-panel 039b859 frontend/src/custom/concept-analysis/Page.tsx 的 leaderScore / calcConceptStat / statSort（MIT），2026-12-15 在 Node 里原样跑出；输入是我们的单位（百分数），进 TSP 前 change_pct = changePercent / 100。tsp 是原实现的输出，ours 只在有缺数、我们有意不同的样例里有，why 写为什么不同。",
+  "factors": ["momentum", "turnover", "amount", "cap", "volume", "boards"],
+  "boards": [
+    {
+      "name": "常规八只",
+      "members": [
+        {
+          "symbol": "600001.XSHG",
+          "name": "甲股份",
+          "changePercent": 3.21,
+          "turnoverRate": 4.5,
+          "amount": 1200000000,
+          "floatMarketCap": 15000000000,
+          "marketCap": 18000000000,
+          "volumeRatio": 1.8,
+          "streak": 0
+        },
+        {
+          "symbol": "600002.XSHG",
+          "name": "乙科技",
+          "changePercent": 10.01,
+          "turnoverRate": 18.2,
+          "amount": 3500000000,
+          "floatMarketCap": 9000000000,
+          "marketCap": 12000000000,
+          "volumeRatio": 3.4,
+          "streak": 2
+        },
+        {
+          "symbol": "000003.XSHE",
+          "name": "丙电子",
+          "changePercent": -1.5,
+          "turnoverRate": 2.1,
+          "amount": 330000000,
+          "floatMarketCap": 6000000000,
+          "marketCap": 7500000000,
+          "volumeRatio": 0.9,
+          "streak": 0
+        },
+        {
+          "symbol": "000004.XSHE",
+          "name": "丁新材",
+          "changePercent": 0,
+          "turnoverRate": 1.2,
+          "amount": 80000000,
+          "floatMarketCap": 4000000000,
+          "marketCap": 4400000000,
+          "volumeRatio": 1,
+          "streak": 0
+        },
+        {
+          "symbol": "300005.XSHE",
+          "name": "戊智能",
+          "changePercent": 19.98,
+          "turnoverRate": 25.6,
+          "amount": 2200000000,
+          "floatMarketCap": 7000000000,
+          "marketCap": 8800000000,
+          "volumeRatio": 4.2,
+          "streak": 1
+        },
+        {
+          "symbol": "688006.XSHG",
+          "name": "己芯片",
+          "changePercent": -6.2,
+          "turnoverRate": 6.6,
+          "amount": 910000000,
+          "floatMarketCap": 30000000000,
+          "marketCap": 42000000000,
+          "volumeRatio": 1.3,
+          "streak": 0
+        },
+        {
+          "symbol": "600007.XSHG",
+          "name": "庚能源",
+          "changePercent": 1.05,
+          "turnoverRate": 0.7,
+          "amount": 220000000.00000003,
+          "floatMarketCap": 80000000000,
+          "marketCap": 120000000000,
+          "volumeRatio": 0.7,
+          "streak": 0
+        },
+        {
+          "symbol": "002008.XSHE",
+          "name": "辛医药",
+          "changePercent": 5.6,
+          "turnoverRate": 9.9,
+          "amount": 770000000,
+          "floatMarketCap": 5500000000,
+          "marketCap": 6000000000,
+          "volumeRatio": 2.1,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "300005.XSHE",
+            "score": 91.41127354384899,
+            "parts": [1, 0.9554232501223185, 0.9069406345707596, 0.8578020412589543, 0.8, 0.2]
+          },
+          {
+            "symbol": "600002.XSHG",
+            "score": 89.01773412050936,
+            "parts": [1, 0.860489600885616, 0.9265158968056235, 0.8673117839016388, 0.6, 0.4]
+          },
+          {
+            "symbol": "002008.XSHE",
+            "score": 67.65377122229215,
+            "parts": [0.6333333333333333, 0.6956236721310796, 0.8626798222564506, 0.8486764645417083, 0.275, 0]
+          },
+          {
+            "symbol": "600001.XSHG",
+            "score": 56.6819472704224,
+            "parts": [0.43416666666666665, 0.4964340257330738, 0.8813857692106618, 0.8866414350113015, 0.2, 0]
+          },
+          {
+            "symbol": "688006.XSHG",
+            "score": 42.86649057450348,
+            "parts": [0, 0.5906103099753288, 0.8697228720380962, 0.9128701372240342, 0.07500000000000001, 0]
+          },
+          {
+            "symbol": "600007.XSHG",
+            "score": 41.122632463060235,
+            "parts": [0.25416666666666665, 0.15452248930022638, 0.8098629638288859, 0.9499847344134654, 0, 0]
+          },
+          {
+            "symbol": "000004.XSHE",
+            "score": 37.24385916519857,
+            "parts": [0.16666666666666669, 0.22960404725284428, 0.7672135694906836, 0.8366261694313574, 0, 0]
+          },
+          {
+            "symbol": "000003.XSHE",
+            "score": 36.37148352227061,
+            "parts": [0.04166666666666668, 0.3294718483555708, 0.8269574930625071, 0.8519689766659725, 0, 0]
+          }
+        ],
+        "count": 8,
+        "avgChange": 4.01875,
+        "medianChange": 2.13,
+        "up": 5,
+        "down": 2,
+        "flat": 1,
+        "upRate": 0.625,
+        "strong": 3,
+        "weak": 1,
+        "totalAmount": 9210000000,
+        "leader": "300005.XSHE",
+        "strength": 75.17679651139015,
+        "risk": 31.25
+      }
+    },
+    {
+      "name": "单只",
+      "members": [
+        {
+          "symbol": "600010.XSHG",
+          "name": "独一股",
+          "changePercent": 2.5,
+          "turnoverRate": 3.3,
+          "amount": 500000000,
+          "floatMarketCap": 10000000000,
+          "marketCap": 13000000000,
+          "volumeRatio": 1.5,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600010.XSHG",
+            "score": 51.61472838907082,
+            "parts": [0.375, 0.4247584326448314, 0.8444757474590341, 0.8712986277747944, 0.125, 0]
+          }
+        ],
+        "count": 1,
+        "avgChange": 2.5,
+        "medianChange": 2.5,
+        "up": 1,
+        "down": 0,
+        "flat": 0,
+        "upRate": 1,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": 500000000,
+        "leader": "600010.XSHG",
+        "strength": 55.80019556292458,
+        "risk": 0
+      }
+    },
+    {
+      "name": "ST 与涨停",
+      "members": [
+        {
+          "symbol": "600011.XSHG",
+          "name": "*ST 退市",
+          "changePercent": 5,
+          "turnoverRate": 3.2,
+          "amount": 30000000,
+          "floatMarketCap": 800000000,
+          "marketCap": 900000000,
+          "volumeRatio": 2.6,
+          "streak": 3
+        },
+        {
+          "symbol": "600012.XSHG",
+          "name": "ST 明星",
+          "changePercent": -5,
+          "turnoverRate": 1.1,
+          "amount": 20000000,
+          "floatMarketCap": 600000000,
+          "marketCap": 700000000,
+          "volumeRatio": 0.5,
+          "streak": 0
+        },
+        {
+          "symbol": "600013.XSHG",
+          "name": "主板涨停",
+          "changePercent": 10,
+          "turnoverRate": 12.4,
+          "amount": 1800000000,
+          "floatMarketCap": 12000000000,
+          "marketCap": 15000000000,
+          "volumeRatio": 3.1,
+          "streak": 1
+        },
+        {
+          "symbol": "300014.XSHE",
+          "name": "创业涨停",
+          "changePercent": 20,
+          "turnoverRate": 30.5,
+          "amount": 4000000000,
+          "floatMarketCap": 20000000000,
+          "marketCap": 26000000000,
+          "volumeRatio": 5.5,
+          "streak": 4
+        },
+        {
+          "symbol": "830015.XBSE",
+          "name": "北交涨停",
+          "changePercent": 29.99,
+          "turnoverRate": 41,
+          "amount": 400000000,
+          "floatMarketCap": 1500000000,
+          "marketCap": 2000000000,
+          "volumeRatio": 6,
+          "streak": 1
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "300014.XSHE",
+            "score": 96.64153110887644,
+            "parts": [1, 1, 0.9321456199484999, 0.8975273299868964, 1, 0.8]
+          },
+          {
+            "symbol": "830015.XBSE",
+            "score": 91.62389666817579,
+            "parts": [1, 1, 0.8350679491290129, 0.7995115722569045, 1, 0.2]
+          },
+          {
+            "symbol": "600013.XSHG",
+            "score": 85.24723149354499,
+            "parts": [1, 0.7557554971571215, 0.8984802984964511, 0.8781976788768132, 0.525, 0.2]
+          },
+          {
+            "symbol": "600011.XSHG",
+            "score": 58.91198540698903,
+            "parts": [0.5833333333333334, 0.4179061947042063, 0.7258615179576928, 0.7757250089060904, 0.4, 0.6]
+          },
+          {
+            "symbol": "600012.XSHG",
+            "score": 28.983648896402364,
+            "parts": [0, 0.21605710812210646, 0.7087669893628639, 0.7648391139456315, 0, 0]
+          }
+        ],
+        "count": 5,
+        "avgChange": 11.998000000000001,
+        "medianChange": 10,
+        "up": 4,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.8,
+        "strong": 4,
+        "weak": 1,
+        "totalAmount": 6250000000,
+        "leader": "300014.XSHE",
+        "strength": 94.67484941861916,
+        "risk": 45
+      }
+    },
+    {
+      "name": "全跌",
+      "members": [
+        {
+          "symbol": "600021.XSHG",
+          "name": "跌一",
+          "changePercent": -2.1,
+          "turnoverRate": 1.4,
+          "amount": 300000000,
+          "floatMarketCap": 7000000000,
+          "marketCap": 9000000000,
+          "volumeRatio": 0.8,
+          "streak": 0
+        },
+        {
+          "symbol": "600022.XSHG",
+          "name": "跌二",
+          "changePercent": -9.98,
+          "turnoverRate": 8.4,
+          "amount": 900000000,
+          "floatMarketCap": 5000000000,
+          "marketCap": 6000000000,
+          "volumeRatio": 2.2,
+          "streak": 0
+        },
+        {
+          "symbol": "600023.XSHG",
+          "name": "跌三",
+          "changePercent": -4.99,
+          "turnoverRate": 3.3,
+          "amount": 400000000,
+          "floatMarketCap": 3000000000,
+          "marketCap": 3500000000,
+          "volumeRatio": 1.1,
+          "streak": 0
+        },
+        {
+          "symbol": "300024.XSHE",
+          "name": "跌四",
+          "changePercent": -19.99,
+          "turnoverRate": 20.1,
+          "amount": 1200000000,
+          "floatMarketCap": 2500000000,
+          "marketCap": 3000000000,
+          "volumeRatio": 3.3,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "300024.XSHE",
+            "score": 51.70787287029427,
+            "parts": [0, 0.8879686670059083, 0.8813857692106618, 0.8188412233581585, 0.575, 0]
+          },
+          {
+            "symbol": "600022.XSHG",
+            "score": 44.77788668318118,
+            "parts": [0, 0.6525096209879166, 0.8692570076654581, 0.8450699255645844, 0.30000000000000004, 0]
+          },
+          {
+            "symbol": "600023.XSHG",
+            "score": 36.9370127193828,
+            "parts": [0, 0.4247584326448314, 0.8350679491290129, 0.8257402744582852, 0.025000000000000022, 0]
+          },
+          {
+            "symbol": "600021.XSHG",
+            "score": 33.28866750087944,
+            "parts": [0, 0.25494234113931646, 0.8229391876072316, 0.8578020412589543, 0, 0]
+          }
+        ],
+        "count": 4,
+        "avgChange": -9.265,
+        "medianChange": -7.485,
+        "up": 0,
+        "down": 4,
+        "flat": 0,
+        "upRate": 0,
+        "strong": 0,
+        "weak": 2,
+        "totalAmount": 2800000000,
+        "leader": "300024.XSHE",
+        "strength": 17.63669559171177,
+        "risk": 100
+      }
+    },
+    {
+      "name": "高连板",
+      "members": [
+        {
+          "symbol": "600031.XSHG",
+          "name": "三连板",
+          "changePercent": 10.02,
+          "turnoverRate": 15.5,
+          "amount": 2000000000,
+          "floatMarketCap": 8000000000,
+          "marketCap": 9000000000,
+          "volumeRatio": 2.5,
+          "streak": 3
+        },
+        {
+          "symbol": "600032.XSHG",
+          "name": "五连板",
+          "changePercent": 9.99,
+          "turnoverRate": 22.2,
+          "amount": 3000000000,
+          "floatMarketCap": 6000000000,
+          "marketCap": 7000000000,
+          "volumeRatio": 2,
+          "streak": 5
+        },
+        {
+          "symbol": "600033.XSHG",
+          "name": "七连板",
+          "changePercent": 10,
+          "turnoverRate": 35,
+          "amount": 4500000000,
+          "floatMarketCap": 4000000000,
+          "marketCap": 5000000000,
+          "volumeRatio": 1.6,
+          "streak": 7
+        },
+        {
+          "symbol": "600034.XSHG",
+          "name": "跟风",
+          "changePercent": 3.3,
+          "turnoverRate": 4.4,
+          "amount": 200000000,
+          "floatMarketCap": 3000000000,
+          "marketCap": 3200000000,
+          "volumeRatio": 1.2,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600033.XSHG",
+            "score": 90.46739751985281,
+            "parts": [1, 1, 0.9371113876879145, 0.8366261694313574, 0.15000000000000002, 1]
+          },
+          {
+            "symbol": "600032.XSHG",
+            "score": 89.20383039566926,
+            "parts": [0.9991666666666668, 0.9155981346015711, 0.9200168583950984, 0.8519689766659725, 0.25, 1]
+          },
+          {
+            "symbol": "600031.XSHG",
+            "score": 86.58028469144399,
+            "parts": [1, 0.8163572587705199, 0.9029223291046244, 0.8628548716406214, 0.375, 0.6]
+          },
+          {
+            "symbol": "600034.XSHG",
+            "score": 53.503635250147774,
+            "parts": [
+              0.4416666666666667, 0.4910906340500091, 0.8058446583799982, 0.8257402744582852, 0.04999999999999999, 0
+            ]
+          }
+        ],
+        "count": 4,
+        "avgChange": 8.327500000000002,
+        "medianChange": 9.995000000000001,
+        "up": 4,
+        "down": 0,
+        "flat": 0,
+        "upRate": 1,
+        "strong": 3,
+        "weak": 0,
+        "totalAmount": 9700000000,
+        "leader": "600033.XSHG",
+        "strength": 97.65693081191782,
+        "risk": 0
+      }
+    },
+    {
+      "name": "去重与空代码",
+      "members": [
+        {
+          "symbol": "600041.XSHG",
+          "name": "重复一",
+          "changePercent": 1.1,
+          "turnoverRate": 2.2,
+          "amount": 300000000,
+          "floatMarketCap": 4000000000,
+          "marketCap": 5000000000,
+          "volumeRatio": 1.1,
+          "streak": 0
+        },
+        {
+          "symbol": "600041.XSHG",
+          "name": "重复一（后来的）",
+          "changePercent": 9.9,
+          "turnoverRate": 9.9,
+          "amount": 900000000,
+          "floatMarketCap": 9000000000,
+          "marketCap": 9900000000,
+          "volumeRatio": 3.3,
+          "streak": 1
+        },
+        {
+          "symbol": "",
+          "name": "没有代码",
+          "changePercent": 5,
+          "turnoverRate": 5,
+          "amount": 500000000,
+          "floatMarketCap": 5000000000,
+          "marketCap": 5500000000,
+          "volumeRatio": 1.5,
+          "streak": 0
+        },
+        {
+          "symbol": "600042.XSHG",
+          "name": "正常",
+          "changePercent": -0.5,
+          "turnoverRate": 1,
+          "amount": 100000000,
+          "floatMarketCap": 2000000000,
+          "marketCap": 2500000000,
+          "volumeRatio": 0.9,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600041.XSHG",
+            "score": 44.03074477292074,
+            "parts": [
+              0.25833333333333336, 0.33871728126607004, 0.8229391876072316, 0.8366261694313574, 0.025000000000000022, 0
+            ]
+          },
+          {
+            "symbol": "600042.XSHG",
+            "score": 34.95082653246346,
+            "parts": [0.125, 0.20184908658209985, 0.7766213677363841, 0.8103974672268234, 0, 0]
+          }
+        ],
+        "count": 2,
+        "avgChange": 0.30000000000000004,
+        "medianChange": 0.30000000000000004,
+        "up": 1,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.5,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": 400000000,
+        "leader": "600041.XSHG",
+        "strength": 30.797434736407446,
+        "risk": 4.8125
+      }
+    },
+    {
+      "name": "极端值",
+      "members": [
+        {
+          "symbol": "600051.XSHG",
+          "name": "零换手",
+          "changePercent": 0.01,
+          "turnoverRate": 0,
+          "amount": 0,
+          "floatMarketCap": 0,
+          "marketCap": 0,
+          "volumeRatio": 0,
+          "streak": 0
+        },
+        {
+          "symbol": "600052.XSHG",
+          "name": "超大盘",
+          "changePercent": 1.2,
+          "turnoverRate": 0.3,
+          "amount": 30000000000,
+          "floatMarketCap": 2000000000000,
+          "marketCap": 2500000000000,
+          "volumeRatio": 1,
+          "streak": 0
+        },
+        {
+          "symbol": "600053.XSHG",
+          "name": "负量比",
+          "changePercent": -0.01,
+          "turnoverRate": -1,
+          "amount": -5,
+          "floatMarketCap": -10,
+          "marketCap": -10,
+          "volumeRatio": -3,
+          "streak": 0
+        },
+        {
+          "symbol": "600054.XSHG",
+          "name": "巨量",
+          "changePercent": 7.77,
+          "turnoverRate": 88.8,
+          "amount": 50000000000,
+          "floatMarketCap": 500000000000,
+          "marketCap": 600000000000,
+          "volumeRatio": 12.5,
+          "streak": 9
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600054.XSHG",
+            "score": 93.49583333333334,
+            "parts": [0.8141666666666667, 1, 1, 1, 1, 1]
+          },
+          {
+            "symbol": "600052.XSHG",
+            "score": 44.01418229245174,
+            "parts": [0.26666666666666666, 0.07640222541447327, 1, 1, 0, 0]
+          },
+          {
+            "symbol": "600051.XSHG",
+            "score": 5.8625,
+            "parts": [0.1675, 0, 0, 0, 0, 0]
+          },
+          {
+            "symbol": "600053.XSHG",
+            "score": 5.804166666666667,
+            "parts": [0.16583333333333336, 0, 0, 0, 0, 0]
+          }
+        ],
+        "count": 4,
+        "avgChange": 2.2424999999999997,
+        "medianChange": 0.605,
+        "up": 3,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.75,
+        "strong": 1,
+        "weak": 0,
+        "totalAmount": 79999999995,
+        "leader": "600054.XSHG",
+        "strength": 73.54764898986912,
+        "risk": 0
+      }
+    },
+    {
+      "name": "全平",
+      "members": [
+        {
+          "symbol": "600061.XSHG",
+          "name": "平一",
+          "changePercent": 0,
+          "turnoverRate": 1,
+          "amount": 100000000,
+          "floatMarketCap": 1000000000,
+          "marketCap": 1100000000,
+          "volumeRatio": 1,
+          "streak": 0
+        },
+        {
+          "symbol": "600062.XSHG",
+          "name": "平二",
+          "changePercent": 0,
+          "turnoverRate": 2,
+          "amount": 200000000,
+          "floatMarketCap": 2000000000,
+          "marketCap": 2200000000,
+          "volumeRatio": 1,
+          "streak": 0
+        },
+        {
+          "symbol": "600063.XSHG",
+          "name": "平三",
+          "changePercent": 0,
+          "turnoverRate": 3,
+          "amount": 300000000,
+          "floatMarketCap": 3000000000,
+          "marketCap": 3300000000,
+          "volumeRatio": 1,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600063.XSHG",
+            "score": 41.91370263675017,
+            "parts": [0.16666666666666669, 0.4036981731641997, 0.8229391876072316, 0.8257402744582852, 0, 0]
+          },
+          {
+            "symbol": "600062.XSHG",
+            "score": 39.532810319399466,
+            "parts": [0.16666666666666669, 0.31992323303744613, 0.8058446583799982, 0.8103974672268234, 0, 0]
+          },
+          {
+            "symbol": "600061.XSHG",
+            "score": 36.015729332870684,
+            "parts": [0.16666666666666669, 0.20184908658209985, 0.7766213677363841, 0.7841687650317494, 0, 0]
+          }
+        ],
+        "count": 3,
+        "avgChange": 0,
+        "medianChange": 0,
+        "up": 0,
+        "down": 0,
+        "flat": 3,
+        "upRate": 0,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": 600000000,
+        "leader": "600063.XSHG",
+        "strength": 23.973643710923316,
+        "risk": 6.875000000000001
+      }
+    },
+    {
+      "name": "三十只",
+      "members": [
+        {
+          "symbol": "600000.XSHG",
+          "name": "成分0",
+          "changePercent": -10,
+          "turnoverRate": 0.5,
+          "amount": 50000000,
+          "floatMarketCap": 2000000000,
+          "marketCap": 3000000000,
+          "volumeRatio": 0.6,
+          "streak": 2
+        },
+        {
+          "symbol": "600001.XSHG",
+          "name": "成分1",
+          "changePercent": 4,
+          "turnoverRate": 13.5,
+          "amount": 2150000000,
+          "floatMarketCap": 57000000000,
+          "marketCap": 91000000000,
+          "volumeRatio": 1.35,
+          "streak": 0
+        },
+        {
+          "symbol": "600002.XSHG",
+          "name": "成分2",
+          "changePercent": -5,
+          "turnoverRate": 26.5,
+          "amount": 4250000000,
+          "floatMarketCap": 27000000000,
+          "marketCap": 43000000000,
+          "volumeRatio": 2.1,
+          "streak": 0
+        },
+        {
+          "symbol": "600003.XSHG",
+          "name": "成分3",
+          "changePercent": 9,
+          "turnoverRate": 10.5,
+          "amount": 6350000000,
+          "floatMarketCap": 82000000000,
+          "marketCap": 131000000000,
+          "volumeRatio": 2.85,
+          "streak": 0
+        },
+        {
+          "symbol": "600004.XSHG",
+          "name": "成分4",
+          "changePercent": 0,
+          "turnoverRate": 23.5,
+          "amount": 8450000000,
+          "floatMarketCap": 52000000000,
+          "marketCap": 83000000000,
+          "volumeRatio": 3.6,
+          "streak": 0
+        },
+        {
+          "symbol": "600005.XSHG",
+          "name": "成分5",
+          "changePercent": -9,
+          "turnoverRate": 7.5,
+          "amount": 1250000000,
+          "floatMarketCap": 22000000000,
+          "marketCap": 35000000000,
+          "volumeRatio": 1.1,
+          "streak": 0
+        },
+        {
+          "symbol": "600006.XSHG",
+          "name": "成分6",
+          "changePercent": 5,
+          "turnoverRate": 20.5,
+          "amount": 3350000000,
+          "floatMarketCap": 77000000000,
+          "marketCap": 123000000000,
+          "volumeRatio": 1.85,
+          "streak": 0
+        },
+        {
+          "symbol": "600007.XSHG",
+          "name": "成分7",
+          "changePercent": -4,
+          "turnoverRate": 4.5,
+          "amount": 5450000000,
+          "floatMarketCap": 47000000000,
+          "marketCap": 75000000000,
+          "volumeRatio": 2.6,
+          "streak": 0
+        },
+        {
+          "symbol": "600008.XSHG",
+          "name": "成分8",
+          "changePercent": 10,
+          "turnoverRate": 17.5,
+          "amount": 7550000000,
+          "floatMarketCap": 17000000000,
+          "marketCap": 27000000000,
+          "volumeRatio": 3.35,
+          "streak": 0
+        },
+        {
+          "symbol": "600009.XSHG",
+          "name": "成分9",
+          "changePercent": 1,
+          "turnoverRate": 1.5,
+          "amount": 350000000,
+          "floatMarketCap": 72000000000,
+          "marketCap": 115000000000,
+          "volumeRatio": 0.85,
+          "streak": 2
+        },
+        {
+          "symbol": "600010.XSHG",
+          "name": "成分10",
+          "changePercent": -8,
+          "turnoverRate": 14.5,
+          "amount": 2450000000,
+          "floatMarketCap": 42000000000,
+          "marketCap": 67000000000,
+          "volumeRatio": 1.6,
+          "streak": 0
+        },
+        {
+          "symbol": "600011.XSHG",
+          "name": "成分11",
+          "changePercent": 6,
+          "turnoverRate": 27.5,
+          "amount": 4550000000,
+          "floatMarketCap": 12000000000,
+          "marketCap": 19000000000,
+          "volumeRatio": 2.35,
+          "streak": 0
+        },
+        {
+          "symbol": "600012.XSHG",
+          "name": "成分12",
+          "changePercent": -3,
+          "turnoverRate": 11.5,
+          "amount": 6650000000,
+          "floatMarketCap": 67000000000,
+          "marketCap": 107000000000,
+          "volumeRatio": 3.1,
+          "streak": 0
+        },
+        {
+          "symbol": "600013.XSHG",
+          "name": "成分13",
+          "changePercent": 11,
+          "turnoverRate": 24.5,
+          "amount": 8750000000,
+          "floatMarketCap": 37000000000,
+          "marketCap": 59000000000,
+          "volumeRatio": 0.6,
+          "streak": 0
+        },
+        {
+          "symbol": "600014.XSHG",
+          "name": "成分14",
+          "changePercent": 2,
+          "turnoverRate": 8.5,
+          "amount": 1550000000,
+          "floatMarketCap": 7000000000,
+          "marketCap": 11000000000,
+          "volumeRatio": 1.35,
+          "streak": 0
+        },
+        {
+          "symbol": "600015.XSHG",
+          "name": "成分15",
+          "changePercent": -7,
+          "turnoverRate": 21.5,
+          "amount": 3650000000,
+          "floatMarketCap": 62000000000,
+          "marketCap": 99000000000,
+          "volumeRatio": 2.1,
+          "streak": 0
+        },
+        {
+          "symbol": "600016.XSHG",
+          "name": "成分16",
+          "changePercent": 7,
+          "turnoverRate": 5.5,
+          "amount": 5750000000,
+          "floatMarketCap": 32000000000,
+          "marketCap": 51000000000,
+          "volumeRatio": 2.85,
+          "streak": 0
+        },
+        {
+          "symbol": "600017.XSHG",
+          "name": "成分17",
+          "changePercent": -2,
+          "turnoverRate": 18.5,
+          "amount": 7850000000,
+          "floatMarketCap": 2000000000,
+          "marketCap": 3000000000,
+          "volumeRatio": 3.6,
+          "streak": 0
+        },
+        {
+          "symbol": "600018.XSHG",
+          "name": "成分18",
+          "changePercent": 12,
+          "turnoverRate": 2.5,
+          "amount": 650000000,
+          "floatMarketCap": 57000000000,
+          "marketCap": 91000000000,
+          "volumeRatio": 1.1,
+          "streak": 2
+        },
+        {
+          "symbol": "600019.XSHG",
+          "name": "成分19",
+          "changePercent": 3,
+          "turnoverRate": 15.5,
+          "amount": 2750000000,
+          "floatMarketCap": 27000000000,
+          "marketCap": 43000000000,
+          "volumeRatio": 1.85,
+          "streak": 0
+        },
+        {
+          "symbol": "600020.XSHG",
+          "name": "成分20",
+          "changePercent": -6,
+          "turnoverRate": 28.5,
+          "amount": 4850000000,
+          "floatMarketCap": 82000000000,
+          "marketCap": 131000000000,
+          "volumeRatio": 2.6,
+          "streak": 0
+        },
+        {
+          "symbol": "600021.XSHG",
+          "name": "成分21",
+          "changePercent": 8,
+          "turnoverRate": 12.5,
+          "amount": 6950000000,
+          "floatMarketCap": 52000000000,
+          "marketCap": 83000000000,
+          "volumeRatio": 3.35,
+          "streak": 0
+        },
+        {
+          "symbol": "600022.XSHG",
+          "name": "成分22",
+          "changePercent": -1,
+          "turnoverRate": 25.5,
+          "amount": 9050000000,
+          "floatMarketCap": 22000000000,
+          "marketCap": 35000000000,
+          "volumeRatio": 0.85,
+          "streak": 0
+        },
+        {
+          "symbol": "600023.XSHG",
+          "name": "成分23",
+          "changePercent": -10,
+          "turnoverRate": 9.5,
+          "amount": 1850000000,
+          "floatMarketCap": 77000000000,
+          "marketCap": 123000000000,
+          "volumeRatio": 1.6,
+          "streak": 0
+        },
+        {
+          "symbol": "600024.XSHG",
+          "name": "成分24",
+          "changePercent": 4,
+          "turnoverRate": 22.5,
+          "amount": 3950000000,
+          "floatMarketCap": 47000000000,
+          "marketCap": 75000000000,
+          "volumeRatio": 2.35,
+          "streak": 0
+        },
+        {
+          "symbol": "600025.XSHG",
+          "name": "成分25",
+          "changePercent": -5,
+          "turnoverRate": 6.5,
+          "amount": 6050000000,
+          "floatMarketCap": 17000000000,
+          "marketCap": 27000000000,
+          "volumeRatio": 3.1,
+          "streak": 0
+        },
+        {
+          "symbol": "600026.XSHG",
+          "name": "成分26",
+          "changePercent": 9,
+          "turnoverRate": 19.5,
+          "amount": 8150000000,
+          "floatMarketCap": 72000000000,
+          "marketCap": 115000000000,
+          "volumeRatio": 0.6,
+          "streak": 0
+        },
+        {
+          "symbol": "600027.XSHG",
+          "name": "成分27",
+          "changePercent": 0,
+          "turnoverRate": 3.5,
+          "amount": 950000000,
+          "floatMarketCap": 42000000000,
+          "marketCap": 67000000000,
+          "volumeRatio": 1.35,
+          "streak": 2
+        },
+        {
+          "symbol": "600028.XSHG",
+          "name": "成分28",
+          "changePercent": -9,
+          "turnoverRate": 16.5,
+          "amount": 3050000000,
+          "floatMarketCap": 12000000000,
+          "marketCap": 19000000000,
+          "volumeRatio": 2.1,
+          "streak": 0
+        },
+        {
+          "symbol": "600029.XSHG",
+          "name": "成分29",
+          "changePercent": 5,
+          "turnoverRate": 0.5,
+          "amount": 5150000000,
+          "floatMarketCap": 67000000000,
+          "marketCap": 107000000000,
+          "volumeRatio": 2.85,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600008.XSHG",
+            "score": 88.43670463375219,
+            "parts": [1, 0.8496743168621494, 0.9589280834852261, 0.8913776106700563, 0.5875, 0]
+          },
+          {
+            "symbol": "600013.XSHG",
+            "score": 86.93348056116601,
+            "parts": [1, 0.9431247874000018, 0.9651469860039126, 0.9208059660197025, 0, 0]
+          },
+          {
+            "symbol": "600026.XSHG",
+            "score": 82.94253305356793,
+            "parts": [0.9166666666666667, 0.8795678918661584, 0.9621520967266654, 0.9459978905399419, 0, 0]
+          },
+          {
+            "symbol": "600003.XSHG",
+            "score": 82.36097860658778,
+            "parts": [0.9166666666666667, 0.7112277623455451, 0.9516304417583475, 0.9509191033334792, 0.4625, 0]
+          },
+          {
+            "symbol": "600021.XSHG",
+            "score": 81.15654397127203,
+            "parts": [0.8333333333333334, 0.7579206125302386, 0.9554369620100756, 0.9336839008505836, 0.5875, 0]
+          },
+          {
+            "symbol": "600011.XSHG",
+            "score": 77.2065066216228,
+            "parts": [0.6666666666666667, 0.9755144349109047, 0.9375772520609643, 0.8781976788768132, 0.3375, 0]
+          },
+          {
+            "symbol": "600018.XSHG",
+            "score": 73.8579210351385,
+            "parts": [1, 0.3648129401469897, 0.8555371026976961, 0.9371579002230795, 0.025000000000000022, 0.4]
+          },
+          {
+            "symbol": "600006.XSHG",
+            "score": 72.43191323557994,
+            "parts": [
+              0.5833333333333334, 0.8934374977071606, 0.9246691652345241, 0.9485384430089531, 0.21250000000000002, 0
+            ]
+          },
+          {
+            "symbol": "600016.XSHG",
+            "score": 72.26299735027975,
+            "parts": [0.7500000000000001, 0.5450812904768026, 0.9474458232674527, 0.9153122760650619, 0.4625, 0]
+          },
+          {
+            "symbol": "600024.XSHG",
+            "score": 70.80492282253198,
+            "parts": [0.5, 0.919339599468146, 0.9316152947574834, 0.9298584219065382, 0.3375, 0]
+          },
+          {
+            "symbol": "600001.XSHG",
+            "score": 65.60941219540798,
+            "parts": [0.5, 0.7787299399176011, 0.905971389659698, 0.9371579002230795, 0.08750000000000002, 0]
+          },
+          {
+            "symbol": "600019.XSHG",
+            "score": 64.15821421906824,
+            "parts": [
+              0.4166666666666667, 0.8163572587705199, 0.9163484329180279, 0.9088832933505983, 0.21250000000000002, 0
+            ]
+          },
+          {
+            "symbol": "600004.XSHG",
+            "score": 62.22721143595108,
+            "parts": [0.16666666666666669, 0.9314749668760792, 0.9636761288102919, 0.9336839008505836, 0.65, 0]
+          },
+          {
+            "symbol": "600029.XSHG",
+            "score": 57.371307339409405,
+            "parts": [0.5833333333333334, 0.11807414645534631, 0.9427996261726297, 0.9432744119745191, 0.4625, 0]
+          },
+          {
+            "symbol": "600020.XSHG",
+            "score": 55.67088790490649,
+            "parts": [0, 0.9855570396201264, 0.9402692490700849, 0.9509191033334792, 0.4, 0]
+          },
+          {
+            "symbol": "600014.XSHG",
+            "score": 55.628371658652796,
+            "parts": [
+              0.33333333333333337, 0.6555912018734587, 0.8921759962158736, 0.8578020412589543, 0.08750000000000002, 0
+            ]
+          },
+          {
+            "symbol": "600022.XSHG",
+            "score": 54.82708463059356,
+            "parts": [0.08333333333333334, 0.9543264251864081, 0.9665682541865485, 0.9011338689645363, 0, 0]
+          },
+          {
+            "symbol": "600002.XSHG",
+            "score": 53.6153656936983,
+            "parts": [0, 0.9651130907954032, 0.9347015719966921, 0.9088832933505983, 0.275, 0]
+          },
+          {
+            "symbol": "600017.XSHG",
+            "score": 53.02633773081433,
+            "parts": [0, 0.8650045235142487, 0.9605709002832505, 0.8103974672268234, 0.65, 0]
+          },
+          {
+            "symbol": "600015.XSHG",
+            "score": 52.68610804245214,
+            "parts": [0, 0.9066764445551218, 0.9282851198938712, 0.9403396069433189, 0.275, 0]
+          },
+          {
+            "symbol": "600012.XSHG",
+            "score": 51.16969478606339,
+            "parts": [0, 0.7355090435425589, 0.9535766471394056, 0.9432744119745191, 0.525, 0]
+          },
+          {
+            "symbol": "600028.XSHG",
+            "score": 50.00763659383397,
+            "parts": [0, 0.8334920052093191, 0.9207137386709306, 0.8781976788768132, 0.275, 0]
+          },
+          {
+            "symbol": "600010.XSHG",
+            "score": 48.89996464467234,
+            "parts": [0, 0.7981509134179001, 0.9114783753153025, 0.9256022529202061, 0.15000000000000002, 0]
+          },
+          {
+            "symbol": "600025.XSHG",
+            "score": 47.04685533961809,
+            "parts": [0, 0.5867532115176757, 0.9495900292321325, 0.8913776106700563, 0.525, 0]
+          },
+          {
+            "symbol": "600027.XSHG",
+            "score": 46.85346643563231,
+            "parts": [
+              0.16666666666666669, 0.4379973794927925, 0.8715364977585808, 0.9256022529202061, 0.08750000000000002, 0.4
+            ]
+          },
+          {
+            "symbol": "600023.XSHG",
+            "score": 46.535710508021864,
+            "parts": [0, 0.6847361731844358, 0.8996354473794435, 0.9485384430089531, 0.15000000000000002, 0]
+          },
+          {
+            "symbol": "600009.XSHG",
+            "score": 44.94011595265855,
+            "parts": [0.25, 0.26682997848022955, 0.829438225999688, 0.9459978905399419, 0, 0.4]
+          },
+          {
+            "symbol": "600007.XSHG",
+            "score": 44.68278541457805,
+            "parts": [0, 0.4964340257330738, 0.9451866955473532, 0.9298584219065382, 0.4, 0]
+          },
+          {
+            "symbol": "600005.XSHG",
+            "score": 43.29836528949552,
+            "parts": [0, 0.6232015543625558, 0.8831068366139583, 0.9011338689645363, 0.025000000000000022, 0]
+          },
+          {
+            "symbol": "600000.XSHG",
+            "score": 29.40675862188426,
+            "parts": [0, 0.11807414645534631, 0.7473980773035718, 0.8103974672268234, 0, 0.4]
+          }
+        ],
+        "count": 30,
+        "avgChange": 0.5666666666666667,
+        "medianChange": 0.5,
+        "up": 15,
+        "down": 13,
+        "flat": 2,
+        "upRate": 0.5,
+        "strong": 10,
+        "weak": 9,
+        "totalAmount": 133800000000,
+        "leader": "600008.XSHG",
+        "strength": 56.6727211403078,
+        "risk": 47.979166666666664
+      }
+    },
+    {
+      "name": "阈值正好",
+      "members": [
+        {
+          "symbol": "600071.XSHG",
+          "name": "正五",
+          "changePercent": 5,
+          "turnoverRate": 2,
+          "amount": 100000000,
+          "floatMarketCap": 1000000000,
+          "marketCap": 1100000000,
+          "volumeRatio": 1.2,
+          "streak": 0
+        },
+        {
+          "symbol": "600072.XSHG",
+          "name": "负五",
+          "changePercent": -5,
+          "turnoverRate": 2,
+          "amount": 100000000,
+          "floatMarketCap": 1000000000,
+          "marketCap": 1100000000,
+          "volumeRatio": 1.2,
+          "streak": 0
+        },
+        {
+          "symbol": "600073.XSHG",
+          "name": "零",
+          "changePercent": 0,
+          "turnoverRate": 2,
+          "amount": 100000000,
+          "floatMarketCap": 1000000000,
+          "marketCap": 1100000000,
+          "volumeRatio": 1.2,
+          "streak": 0
+        },
+        {
+          "symbol": "600074.XSHG",
+          "name": "负二",
+          "changePercent": -2,
+          "turnoverRate": 2,
+          "amount": 100000000,
+          "floatMarketCap": 1000000000,
+          "marketCap": 1100000000,
+          "volumeRatio": 1.2,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600071.XSHG",
+            "score": 53.54669388822163,
+            "parts": [
+              0.5833333333333334, 0.31992323303744613, 0.7766213677363841, 0.7841687650317494, 0.04999999999999999, 0
+            ]
+          },
+          {
+            "symbol": "600073.XSHG",
+            "score": 38.963360554888304,
+            "parts": [
+              0.16666666666666669, 0.31992323303744613, 0.7766213677363841, 0.7841687650317494, 0.04999999999999999, 0
+            ]
+          },
+          {
+            "symbol": "600072.XSHG",
+            "score": 33.13002722155497,
+            "parts": [0, 0.31992323303744613, 0.7766213677363841, 0.7841687650317494, 0.04999999999999999, 0]
+          },
+          {
+            "symbol": "600074.XSHG",
+            "score": 33.13002722155497,
+            "parts": [0, 0.31992323303744613, 0.7766213677363841, 0.7841687650317494, 0.04999999999999999, 0]
+          }
+        ],
+        "count": 4,
+        "avgChange": -0.5,
+        "medianChange": -1,
+        "up": 1,
+        "down": 2,
+        "flat": 1,
+        "upRate": 0.25,
+        "strong": 1,
+        "weak": 1,
+        "totalAmount": 400000000,
+        "leader": "600071.XSHG",
+        "strength": 39.29734438022634,
+        "risk": 55.3125
+      }
+    },
+    {
+      "name": "同分",
+      "members": [
+        {
+          "symbol": "600081.XSHG",
+          "name": "同分甲",
+          "changePercent": 2,
+          "turnoverRate": 3,
+          "amount": 400000000,
+          "floatMarketCap": 5000000000,
+          "marketCap": 6000000000,
+          "volumeRatio": 1.5,
+          "streak": 0
+        },
+        {
+          "symbol": "600082.XSHG",
+          "name": "同分乙",
+          "changePercent": 2,
+          "turnoverRate": 3,
+          "amount": 400000000,
+          "floatMarketCap": 5000000000,
+          "marketCap": 6000000000,
+          "volumeRatio": 1.5,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600081.XSHG",
+            "score": 49.13029844407005,
+            "parts": [0.33333333333333337, 0.4036981731641997, 0.8350679491290129, 0.8450699255645844, 0.125, 0]
+          },
+          {
+            "symbol": "600082.XSHG",
+            "score": 49.13029844407005,
+            "parts": [0.33333333333333337, 0.4036981731641997, 0.8350679491290129, 0.8450699255645844, 0.125, 0]
+          }
+        ],
+        "count": 2,
+        "avgChange": 2,
+        "medianChange": 2,
+        "up": 2,
+        "down": 0,
+        "flat": 0,
+        "upRate": 1,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": 800000000,
+        "leader": "600081.XSHG",
+        "strength": 53.56591981962372,
+        "risk": 0
+      }
+    },
+    {
+      "name": "只有总市值",
+      "members": [
+        {
+          "symbol": "600091.XSHG",
+          "name": "缺流通",
+          "changePercent": 4.4,
+          "turnoverRate": 6.6,
+          "amount": 800000000,
+          "floatMarketCap": null,
+          "marketCap": 15000000000,
+          "volumeRatio": 1.9,
+          "streak": 0
+        },
+        {
+          "symbol": "600092.XSHG",
+          "name": "都有",
+          "changePercent": -1.1,
+          "turnoverRate": 2.2,
+          "amount": 300000000,
+          "floatMarketCap": 6000000000,
+          "marketCap": 7000000000,
+          "volumeRatio": 0.8,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600091.XSHG",
+            "score": 62.09195733004653,
+            "parts": [
+              0.5333333333333333, 0.5906103099753288, 0.8642912399307281, 0.8866414350113015, 0.22499999999999998, 0
+            ]
+          },
+          {
+            "symbol": "600092.XSHG",
+            "score": 37.6692202147733,
+            "parts": [0.075, 0.33871728126607004, 0.8229391876072316, 0.8519689766659725, 0, 0]
+          }
+        ],
+        "count": 2,
+        "avgChange": 1.6500000000000001,
+        "medianChange": 1.6500000000000001,
+        "up": 1,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.5,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": 1100000000,
+        "leader": "600091.XSHG",
+        "strength": 39.509536440299236,
+        "risk": 0
+      }
+    },
+    {
+      "name": "量比整列缺",
+      "members": [
+        {
+          "symbol": "600101.XSHG",
+          "name": "缺量比一",
+          "changePercent": 6.6,
+          "turnoverRate": 12.1,
+          "amount": 1500000000,
+          "floatMarketCap": 10000000000,
+          "marketCap": 12000000000,
+          "volumeRatio": null,
+          "streak": 0
+        },
+        {
+          "symbol": "600102.XSHG",
+          "name": "缺量比二",
+          "changePercent": -2.2,
+          "turnoverRate": 3.3,
+          "amount": 400000000,
+          "floatMarketCap": 4000000000,
+          "marketCap": 4500000000,
+          "volumeRatio": null,
+          "streak": 0
+        },
+        {
+          "symbol": "600103.XSHG",
+          "name": "缺量比三",
+          "changePercent": 10,
+          "turnoverRate": 20,
+          "amount": 2500000000,
+          "floatMarketCap": 7000000000,
+          "marketCap": 8000000000,
+          "volumeRatio": null,
+          "streak": 2
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600103.XSHG",
+            "score": 84.99384862787527,
+            "parts": [1, 0.8865852597665357, 0.9123301274515098, 0.8578020412589543, 0, 0.4]
+          },
+          {
+            "symbol": "600101.XSHG",
+            "score": 70.6686578146921,
+            "parts": [0.7166666666666668, 0.7491618567614362, 0.8907935675547363, 0.8712986277747944, 0, 0]
+          },
+          {
+            "symbol": "600102.XSHG",
+            "score": 36.925301143978885,
+            "parts": [0, 0.4247584326448314, 0.8350679491290129, 0.8366261694313574, 0, 0]
+          }
+        ],
+        "count": 3,
+        "avgChange": 4.800000000000001,
+        "medianChange": 6.6000000000000005,
+        "up": 2,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.6666666666666666,
+        "strong": 2,
+        "weak": 0,
+        "totalAmount": 4400000000,
+        "leader": "600103.XSHG",
+        "strength": 78.73903777551648,
+        "risk": 0
+      },
+      "why": "数据源（新浪板块成分）整列没有量比。TSP 把缺的量比当 1（折成 0 分），我们这一项不进分，在其余 5 项之间重新归一（按 5/6 项算）。",
+      "ours": {
+        "members": [
+          {
+            "symbol": "600103.XSHG",
+            "score": 91.39123508373685,
+            "parts": [1, 0.8865852597665357, 0.9123301274515098, 0.8578020412589543, null, 0.4],
+            "used": 5
+          },
+          {
+            "symbol": "600101.XSHG",
+            "score": 75.98780410181945,
+            "parts": [0.7166666666666668, 0.7491618567614362, 0.8907935675547363, 0.8712986277747944, null, 0],
+            "used": 5
+          },
+          {
+            "symbol": "600102.XSHG",
+            "score": 39.7046248859988,
+            "parts": [0, 0.4247584326448314, 0.8350679491290129, 0.8366261694313574, null, 0],
+            "used": 5
+          }
+        ],
+        "count": 3,
+        "priced": 3,
+        "coverage": 1,
+        "avgChange": 4.800000000000001,
+        "medianChange": 6.6000000000000005,
+        "up": 2,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.6666666666666666,
+        "strong": 2,
+        "weak": 0,
+        "totalAmount": 4400000000,
+        "leader": "600103.XSHG",
+        "strength": 79.63467187933709,
+        "risk": 0
+      }
+    },
+    {
+      "name": "连板缺",
+      "members": [
+        {
+          "symbol": "600111.XSHG",
+          "name": "涨停缺连板",
+          "changePercent": 10,
+          "turnoverRate": 16.6,
+          "amount": 2000000000,
+          "floatMarketCap": 6000000000,
+          "marketCap": 7000000000,
+          "volumeRatio": 2.4,
+          "streak": null
+        },
+        {
+          "symbol": "600112.XSHG",
+          "name": "普通",
+          "changePercent": 1,
+          "turnoverRate": 2,
+          "amount": 200000000,
+          "floatMarketCap": 3000000000,
+          "marketCap": 3500000000,
+          "volumeRatio": 1.1,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600111.XSHG",
+            "score": 84.85546532785399,
+            "parts": [1, 0.8351513069991439, 0.9029223291046244, 0.8519689766659725, 0.35, 0]
+          },
+          {
+            "symbol": "600112.XSHG",
+            "score": 42.85461909453806,
+            "parts": [0.25, 0.31992323303744613, 0.8058446583799982, 0.8257402744582852, 0.025000000000000022, 0]
+          }
+        ],
+        "count": 2,
+        "avgChange": 5.5,
+        "medianChange": 5.5,
+        "up": 2,
+        "down": 0,
+        "flat": 0,
+        "upRate": 1,
+        "strong": 1,
+        "weak": 0,
+        "totalAmount": 2200000000,
+        "leader": "600111.XSHG",
+        "strength": 89.82875290740564,
+        "risk": 0
+      },
+      "why": "涨停池取不到时连板数是 null。TSP 当 0；我们这一项不进分，并写缺连板。",
+      "ours": {
+        "members": [
+          {
+            "symbol": "600111.XSHG",
+            "score": 87.47986116273607,
+            "parts": [1, 0.8351513069991439, 0.9029223291046244, 0.8519689766659725, 0.35, null],
+            "used": 5
+          },
+          {
+            "symbol": "600112.XSHG",
+            "score": 42.85461909453806,
+            "parts": [0.25, 0.31992323303744613, 0.8058446583799982, 0.8257402744582852, 0.025000000000000022, 0],
+            "used": 6
+          }
+        ],
+        "count": 2,
+        "priced": 2,
+        "coverage": 1,
+        "avgChange": 5.5,
+        "medianChange": 5.5,
+        "up": 2,
+        "down": 0,
+        "flat": 0,
+        "upRate": 1,
+        "strong": 1,
+        "weak": 0,
+        "totalAmount": 2200000000,
+        "leader": "600111.XSHG",
+        "strength": 90.19616832428913,
+        "risk": 0
+      }
+    },
+    {
+      "name": "一只停牌",
+      "members": [
+        {
+          "symbol": "600121.XSHG",
+          "name": "停牌",
+          "changePercent": null,
+          "turnoverRate": null,
+          "amount": null,
+          "floatMarketCap": 30000000000,
+          "marketCap": 35000000000,
+          "volumeRatio": null,
+          "streak": 0
+        },
+        {
+          "symbol": "600122.XSHG",
+          "name": "大涨",
+          "changePercent": 8.8,
+          "turnoverRate": 11.1,
+          "amount": 1300000000,
+          "floatMarketCap": 8000000000,
+          "marketCap": 9000000000,
+          "volumeRatio": 2.2,
+          "streak": 0
+        },
+        {
+          "symbol": "600123.XSHG",
+          "name": "小涨",
+          "changePercent": 1.1,
+          "turnoverRate": 2.2,
+          "amount": 300000000,
+          "floatMarketCap": 4000000000,
+          "marketCap": 4500000000,
+          "volumeRatio": 1,
+          "streak": 0
+        },
+        {
+          "symbol": "600124.XSHG",
+          "name": "大跌",
+          "changePercent": -7.7,
+          "turnoverRate": 9.9,
+          "amount": 800000000,
+          "floatMarketCap": 3500000000,
+          "marketCap": 4000000000,
+          "volumeRatio": 2,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600122.XSHG",
+            "score": 78.44134776365378,
+            "parts": [
+              0.9000000000000001, 0.726038072985918, 0.8847603935196806, 0.8628548716406214, 0.30000000000000004, 0
+            ]
+          },
+          {
+            "symbol": "600124.XSHG",
+            "score": 45.08456319139235,
+            "parts": [0, 0.6956236721310796, 0.8642912399307281, 0.8315733390503661, 0.25, 0]
+          },
+          {
+            "symbol": "600123.XSHG",
+            "score": 43.85574477292074,
+            "parts": [0.25833333333333336, 0.33871728126607004, 0.8229391876072316, 0.8366261694313574, 0, 0]
+          },
+          {
+            "symbol": "600121.XSHG",
+            "score": 19.526385391693847,
+            "parts": [0.16666666666666669, 0, 0, 0.9128701372240342, 0, 0]
+          }
+        ],
+        "count": 4,
+        "avgChange": 0.7333333333333335,
+        "medianChange": 1.1,
+        "up": 2,
+        "down": 1,
+        "flat": 1,
+        "upRate": 0.6666666666666666,
+        "strong": 1,
+        "weak": 1,
+        "totalAmount": 2400000000,
+        "leader": "600122.XSHG",
+        "strength": 60.361592332781186,
+        "risk": 46.833333333333336
+      },
+      "why": "停牌（缺涨跌幅）的票 TSP 按涨幅 0 打分（动能 1/6），算平盘，也算进强弱势股占比的分母；我们算没有行情：不打分、不算平盘，覆盖率 3/4。",
+      "ours": {
+        "members": [
+          {
+            "symbol": "600122.XSHG",
+            "score": 78.44134776365378,
+            "parts": [
+              0.9000000000000001, 0.726038072985918, 0.8847603935196806, 0.8628548716406214, 0.30000000000000004, 0
+            ],
+            "used": 6
+          },
+          {
+            "symbol": "600124.XSHG",
+            "score": 45.08456319139235,
+            "parts": [0, 0.6956236721310796, 0.8642912399307281, 0.8315733390503661, 0.25, 0],
+            "used": 6
+          },
+          {
+            "symbol": "600123.XSHG",
+            "score": 43.85574477292074,
+            "parts": [0.25833333333333336, 0.33871728126607004, 0.8229391876072316, 0.8366261694313574, 0, 0],
+            "used": 6
+          },
+          {
+            "symbol": "600121.XSHG",
+            "score": null,
+            "parts": [null, null, null, 0.9128701372240342, null, 0],
+            "used": 2
+          }
+        ],
+        "count": 4,
+        "priced": 3,
+        "coverage": 0.75,
+        "avgChange": 0.7333333333333335,
+        "medianChange": 1.1,
+        "up": 2,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.6666666666666666,
+        "strong": 1,
+        "weak": 1,
+        "totalAmount": 2400000000,
+        "leader": "600122.XSHG",
+        "strength": 60.361592332781186,
+        "risk": 46.833333333333336
+      }
+    },
+    {
+      "name": "全空",
+      "members": [
+        {
+          "symbol": "600131.XSHG",
+          "name": "无行情一",
+          "changePercent": null,
+          "turnoverRate": null,
+          "amount": null,
+          "floatMarketCap": null,
+          "marketCap": null,
+          "volumeRatio": null,
+          "streak": null
+        },
+        {
+          "symbol": "600132.XSHG",
+          "name": "无行情二",
+          "changePercent": null,
+          "turnoverRate": null,
+          "amount": null,
+          "floatMarketCap": null,
+          "marketCap": null,
+          "volumeRatio": null,
+          "streak": null
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600131.XSHG",
+            "score": 5.833333333333333,
+            "parts": [0.16666666666666669, 0, 0, 0, 0, 0]
+          },
+          {
+            "symbol": "600132.XSHG",
+            "score": 5.833333333333333,
+            "parts": [0.16666666666666669, 0, 0, 0, 0, 0]
+          }
+        ],
+        "count": 2,
+        "avgChange": null,
+        "medianChange": null,
+        "up": 0,
+        "down": 0,
+        "flat": 2,
+        "upRate": 0,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": 0,
+        "leader": "600131.XSHG",
+        "strength": 9.261111111111111,
+        "risk": 6.875000000000001
+      },
+      "why": "一只有行情的都没有：TSP 照样给强度（均涨幅按 0、龙头分按缺值打出的分）；我们强度、风险、龙头都是 null，覆盖率 0。",
+      "ours": {
+        "members": [
+          {
+            "symbol": "600131.XSHG",
+            "score": null,
+            "parts": [null, null, null, null, null, null],
+            "used": 0
+          },
+          {
+            "symbol": "600132.XSHG",
+            "score": null,
+            "parts": [null, null, null, null, null, null],
+            "used": 0
+          }
+        ],
+        "count": 2,
+        "priced": 0,
+        "coverage": 0,
+        "avgChange": null,
+        "medianChange": null,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "upRate": null,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": null,
+        "leader": null,
+        "strength": null,
+        "risk": null
+      }
+    },
+    {
+      "name": "空板块",
+      "members": [],
+      "tsp": {
+        "members": [],
+        "count": 0,
+        "avgChange": null,
+        "medianChange": null,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "upRate": 0,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": 0,
+        "leader": null,
+        "strength": 8.444444444444445,
+        "risk": 6.875000000000001
+      },
+      "why": "没有成分：TSP 的页面先滤掉它（count > 0），算出来强度是 avgPart 与 upPart 按 0 的值；我们覆盖率、强度、风险都是 null。",
+      "ours": {
+        "members": [],
+        "count": 0,
+        "priced": 0,
+        "coverage": null,
+        "avgChange": null,
+        "medianChange": null,
+        "up": 0,
+        "down": 0,
+        "flat": 0,
+        "upRate": null,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": null,
+        "leader": null,
+        "strength": null,
+        "risk": null
+      }
+    },
+    {
+      "name": "成交额整列缺",
+      "members": [
+        {
+          "symbol": "600141.XSHG",
+          "name": "缺额一",
+          "changePercent": 3.3,
+          "turnoverRate": 5.5,
+          "amount": null,
+          "floatMarketCap": 5000000000,
+          "marketCap": 6000000000,
+          "volumeRatio": 1.4,
+          "streak": 0
+        },
+        {
+          "symbol": "600142.XSHG",
+          "name": "缺额二",
+          "changePercent": -0.8,
+          "turnoverRate": 1.6,
+          "amount": null,
+          "floatMarketCap": 2000000000,
+          "marketCap": 2500000000,
+          "volumeRatio": 0.9,
+          "streak": 0
+        }
+      ],
+      "tsp": {
+        "members": [
+          {
+            "symbol": "600141.XSHG",
+            "score": 40.826170607291765,
+            "parts": [0.4416666666666667, 0.5450812904768026, 0, 0.8450699255645844, 0.09999999999999998, 0]
+          },
+          {
+            "symbol": "600142.XSHG",
+            "score": 21.77749087232696,
+            "parts": [0.1, 0.27825131199657316, 0, 0.8103974672268234, 0, 0]
+          }
+        ],
+        "count": 2,
+        "avgChange": 1.25,
+        "medianChange": 1.25,
+        "up": 1,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.5,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": 0,
+        "leader": "600141.XSHG",
+        "strength": 24.89243156178853,
+        "risk": 0
+      },
+      "why": "成交额都缺：TSP 当 0（板块成交额 0、个股成交额因子 0）；我们个股的成交额因子与板块的成交额子项都不进分，板块成交额是 null。",
+      "ours": {
+        "members": [
+          {
+            "symbol": "600141.XSHG",
+            "score": 49.78801293572166,
+            "parts": [0.4416666666666667, 0.5450812904768026, null, 0.8450699255645844, 0.09999999999999998, 0],
+            "used": 5
+          },
+          {
+            "symbol": "600142.XSHG",
+            "score": 26.557915697959707,
+            "parts": [0.1, 0.27825131199657316, null, 0.8103974672268234, 0, 0],
+            "used": 5
+          }
+        ],
+        "count": 2,
+        "priced": 2,
+        "coverage": 1,
+        "avgChange": 1.25,
+        "medianChange": 1.25,
+        "up": 1,
+        "down": 1,
+        "flat": 0,
+        "upRate": 0.5,
+        "strong": 0,
+        "weak": 0,
+        "totalAmount": null,
+        "leader": "600141.XSHG",
+        "strength": 29.712601690646267,
+        "risk": 0
+      }
+    }
+  ],
+  "sorts": {
+    "boards": [
+      "常规八只",
+      "单只",
+      "ST 与涨停",
+      "全跌",
+      "高连板",
+      "去重与空代码",
+      "极端值",
+      "全平",
+      "三十只",
+      "阈值正好",
+      "同分",
+      "只有总市值"
+    ],
+    "tsp": {
+      "strength": [
+        "高连板",
+        "ST 与涨停",
+        "常规八只",
+        "极端值",
+        "三十只",
+        "单只",
+        "同分",
+        "只有总市值",
+        "阈值正好",
+        "去重与空代码",
+        "全平",
+        "全跌"
+      ],
+      "change": [
+        "ST 与涨停",
+        "高连板",
+        "常规八只",
+        "单只",
+        "极端值",
+        "同分",
+        "只有总市值",
+        "三十只",
+        "去重与空代码",
+        "全平",
+        "阈值正好",
+        "全跌"
+      ],
+      "leader": [
+        "ST 与涨停",
+        "极端值",
+        "常规八只",
+        "高连板",
+        "三十只",
+        "只有总市值",
+        "阈值正好",
+        "全跌",
+        "单只",
+        "同分",
+        "去重与空代码",
+        "全平"
+      ],
+      "amount": [
+        "三十只",
+        "极端值",
+        "高连板",
+        "常规八只",
+        "ST 与涨停",
+        "全跌",
+        "只有总市值",
+        "同分",
+        "全平",
+        "单只",
+        "去重与空代码",
+        "阈值正好"
+      ],
+      "drop": [
+        "全跌",
+        "阈值正好",
+        "全平",
+        "去重与空代码",
+        "三十只",
+        "只有总市值",
+        "同分",
+        "极端值",
+        "单只",
+        "常规八只",
+        "高连板",
+        "ST 与涨停"
+      ]
+    },
+    "ours": {
+      "boards": [
+        "常规八只",
+        "单只",
+        "ST 与涨停",
+        "全跌",
+        "高连板",
+        "去重与空代码",
+        "极端值",
+        "全平",
+        "三十只",
+        "阈值正好",
+        "同分",
+        "只有总市值",
+        "量比整列缺",
+        "连板缺",
+        "一只停牌",
+        "全空",
+        "空板块",
+        "成交额整列缺"
+      ],
+      "strength": [
+        "高连板",
+        "ST 与涨停",
+        "连板缺",
+        "量比整列缺",
+        "常规八只",
+        "极端值",
+        "一只停牌",
+        "三十只",
+        "单只",
+        "同分",
+        "只有总市值",
+        "阈值正好",
+        "去重与空代码",
+        "成交额整列缺",
+        "全平",
+        "全跌",
+        "全空",
+        "空板块"
+      ],
+      "change": [
+        "ST 与涨停",
+        "高连板",
+        "连板缺",
+        "量比整列缺",
+        "常规八只",
+        "单只",
+        "极端值",
+        "同分",
+        "只有总市值",
+        "成交额整列缺",
+        "一只停牌",
+        "三十只",
+        "去重与空代码",
+        "全平",
+        "阈值正好",
+        "全跌",
+        "全空",
+        "空板块"
+      ],
+      "leader": [
+        "ST 与涨停",
+        "极端值",
+        "常规八只",
+        "量比整列缺",
+        "高连板",
+        "三十只",
+        "连板缺",
+        "一只停牌",
+        "只有总市值",
+        "阈值正好",
+        "全跌",
+        "单只",
+        "成交额整列缺",
+        "同分",
+        "去重与空代码",
+        "全平",
+        "全空",
+        "空板块"
+      ],
+      "amount": [
+        "三十只",
+        "极端值",
+        "高连板",
+        "常规八只",
+        "ST 与涨停",
+        "量比整列缺",
+        "全跌",
+        "一只停牌",
+        "连板缺",
+        "只有总市值",
+        "同分",
+        "全平",
+        "单只",
+        "去重与空代码",
+        "阈值正好",
+        "全空",
+        "空板块",
+        "成交额整列缺"
+      ],
+      "drop": [
+        "全跌",
+        "阈值正好",
+        "全平",
+        "去重与空代码",
+        "三十只",
+        "一只停牌",
+        "成交额整列缺",
+        "只有总市值",
+        "同分",
+        "极端值",
+        "单只",
+        "常规八只",
+        "量比整列缺",
+        "连板缺",
+        "高连板",
+        "ST 与涨停",
+        "全空",
+        "空板块"
+      ]
+    }
+  },
+  "pulse": {
+    "size": 6,
+    "why": "TSP 两榜各按强度、按跌幅取前 size 个，不看正负：普涨的日子「领跌方向」里是上涨的板块，同一个板块还会两边都出现。我们领涨主线只收均涨幅 > 0 的板块，领跌方向只收 < 0 的，一边没有就是空的，不拿另一边的去填。",
+    "cases": [
+      {
+        "label": "全部完整板块",
+        "boards": [
+          "常规八只",
+          "单只",
+          "ST 与涨停",
+          "全跌",
+          "高连板",
+          "去重与空代码",
+          "极端值",
+          "全平",
+          "三十只",
+          "阈值正好",
+          "同分",
+          "只有总市值"
+        ],
+        "tsp": {
+          "leading": ["高连板", "ST 与涨停", "常规八只", "极端值", "三十只", "单只"],
+          "falling": ["全跌", "阈值正好", "全平", "去重与空代码", "三十只", "只有总市值"]
+        },
+        "ours": {
+          "leading": ["高连板", "ST 与涨停", "常规八只", "极端值", "三十只", "单只"],
+          "falling": ["全跌", "阈值正好"]
+        }
+      },
+      {
+        "label": "全涨",
+        "boards": ["常规八只", "单只", "高连板", "ST 与涨停"],
+        "tsp": {
+          "leading": ["高连板", "ST 与涨停", "常规八只", "单只"],
+          "falling": ["单只", "常规八只", "高连板", "ST 与涨停"]
+        },
+        "ours": {
+          "leading": ["高连板", "ST 与涨停", "常规八只", "单只"],
+          "falling": []
+        }
+      },
+      {
+        "label": "全跌",
+        "boards": ["全跌"],
+        "tsp": {
+          "leading": ["全跌"],
+          "falling": ["全跌"]
+        },
+        "ours": {
+          "leading": [],
+          "falling": ["全跌"]
+        }
+      },
+      {
+        "label": "全平",
+        "boards": ["全平"],
+        "tsp": {
+          "leading": ["全平"],
+          "falling": ["全平"]
+        },
+        "ours": {
+          "leading": [],
+          "falling": []
+        }
+      }
+    ]
+  }
+}

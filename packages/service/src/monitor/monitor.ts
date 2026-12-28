@@ -9,9 +9,16 @@
 // - 延迟：只收真测到的——引擎帧间隔（桥每 0.5 秒推一帧，间隔拉长就是桥慢了）与行情到达延迟（由告警盯盘那一侧报，本机时钟减成交时间）。
 //   下单到回报的延迟网关还没有计时点，不报，界面写「无数据」。
 
-import { engineFresh, type EngineHost, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import {
+  engineFresh,
+  shownInstanceState,
+  type EngineHost,
+  type EngineSnapshot,
+  type EngineView,
+} from '@katanaview/market/wire/engine'
 import { hasCapability, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { textOf } from '@katanaview/market/wire/message'
+import { subtractDecimal } from '@katanaview/market/wire/engine-amount'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { createEventLog, type EventLog, type MonitorEvent } from './events.ts'
 import {
@@ -21,7 +28,7 @@ import {
   type Dimensions,
   type HealthRegistry,
 } from './health.ts'
-import { checkSync, type InstanceSync } from './sync.ts'
+import { belongsTo, checkSync, type InstanceSync } from './sync.ts'
 
 /** 刷新一遍状态的间隔：服务的墙钟每 5 秒看一次（桥帧新不新要靠它发现「没有回音」）；起步值，待定（#1996）。 */
 export const REFRESH_MS = 5000
@@ -51,10 +58,9 @@ export type InstanceRow = {
   sync: InstanceSync
   /** 持仓数量合计（桥给的十进制字符串相加，只用来显示与比额度的占用，不入账）。 */
   position: string | null
+  unclaimed?: number
   health: ComponentHealth | null
   budget: {
-    maxPosition: string | null
-    maxOrderNotional: string | null
     drawdownStop: string | null
     drawdown: string | null
     /** 回撤占线的比例（0 到 1 以上）；没设线或没算过是 null。显示用的浮点，不参与任何判定。 */
@@ -222,7 +228,11 @@ export function createMonitor(
 
   const instanceKey = (id: string) => `instance:${id}`
 
+  /** 这条连接的头一帧的接收时刻；还没收到是 null。 */
+  let firstFrameAt: number | null = null
+
   const refreshEngine = () => {
+    if (view?.link !== 'connected' || !view.snapshot) firstFrameAt = null
     if (!view || view.link === 'off') {
       health.forget('engine')
       return
@@ -240,27 +250,37 @@ export function createMonitor(
     const snapshot = view.snapshot
     if (!snapshot || !fresh) return
     health.beat('engine')
-    observeInstances(snapshot)
+    firstFrameAt ??= view.receivedAt
+    // 节点退出前的最后一帧（engine.state stopped 而没有 halted）把实例都报成停了，没人停它们：不记实例状态，
+    // 引擎走了由断线那一条说。面板发停止的有 halted，照记。
+    if (snapshot.engine.state === 'stopped' && !snapshot.engine.halted) return
+    observeInstances(snapshot, view.receivedAt === firstFrameAt)
   }
 
-  const observeInstances = (snapshot: EngineSnapshot) => {
+  const observeInstances = (snapshot: EngineSnapshot, starting: boolean) => {
     const ids = new Set<string>()
     const syncs = new Map(checkSync(snapshot).map((item) => [item.instanceId, item]))
     for (const instance of snapshot.instances) {
       const id = instanceKey(instance.id)
       ids.add(id)
-      const down = instance.state === 'error' || instance.state === 'risk_paused'
+      // 节点起来的头一帧，策略还没开跑（全是 READY）就被报成 stopped：这一帧不算数。下一帧还是这样就是没起来，照记。
+      const rows = snapshot.strategies.filter((strategy) => belongsTo(instance, strategy))
+      if (starting && instance.state === 'stopped' && rows.length > 0 && rows.every((row) => row.state === 'READY'))
+        continue
+      // 回撤线锁着（引擎只许减仓，实例状态不变）按「风控暂停」记：健康组件报停、发 instance.riskPaused。
+      const shown = shownInstanceState(instance)
+      const down = shown === 'error' || shown === 'risk_paused'
       const before = health.get(id)?.detail
       health.observe(id, {
         kind: 'instance',
         name: instance.id,
         state: down ? 'down' : 'up',
-        detail: instance.state,
-        ...(down ? { reason: instance.state } : {}),
+        detail: shown,
+        ...(down ? { reason: shown } : {}),
       })
       health.beat(id)
-      if (before !== instance.state) {
-        if (instance.state === 'error') {
+      if (before !== shown) {
+        if (shown === 'error') {
           health.fail(id, 'instance entered error state')
           events.append({
             tier: 'action',
@@ -269,7 +289,7 @@ export function createMonitor(
             detail: 'instance state: error',
             key: `instance.error:${instance.id}`,
           })
-        } else if (instance.state === 'risk_paused') {
+        } else if (shown === 'risk_paused') {
           events.append({
             tier: 'action',
             code: 'instance.riskPaused',
@@ -281,16 +301,22 @@ export function createMonitor(
           events.resolve(`instance.error:${instance.id}`)
           events.resolve(`instance.riskPaused:${instance.id}`)
           events.append({
-            tier: instance.state === 'stopped' || instance.state === 'paused' ? 'notice' : 'record',
+            tier: shown === 'stopped' || shown === 'paused' ? 'notice' : 'record',
             code: 'instance.state',
             subject: instance.id,
-            detail: `${before} -> ${instance.state}`,
+            detail: `${before} -> ${shown}`,
           })
         }
       }
       const sync = syncs.get(instance.id)
       const syncKey = `instance.unsynced:${instance.id}`
-      if (sync?.state === 'unsynced' && !events.open(syncKey))
+      // 只有真的对上了才解除；这一帧认不出策略不等于恢复。已经停了、名下也没仓的除外，它不会再有策略可对。
+      const settled =
+        sync?.state === 'synced' ||
+        (instance.state === 'stopped' &&
+          !snapshot.positions.some((position) => belongsTo(instance, position) && Number(position.quantity) > 0))
+      if (settled) events.resolve(syncKey)
+      else if (sync?.state === 'unsynced' && !events.open(syncKey))
         events.append({
           tier: 'action',
           code: 'instance.unsynced',
@@ -298,11 +324,10 @@ export function createMonitor(
           detail: sync.detail ?? '',
           key: syncKey,
         })
-      else if (sync?.state !== 'unsynced') events.resolve(syncKey)
       // 策略报的错：每个策略的错误数涨了几个就记几次（桥的 errors 是累积的列表，最多 100 条；变短当作清空重来）。
       for (const strategy of snapshot.strategies) {
-        if (!(strategy.strategyId.includes(instance.id) || instance.symbols.includes(strategy.instrumentId))) continue
-        const key = `${instance.id}|${strategy.strategyId}`
+        if (!belongsTo(instance, strategy)) continue
+        const key = `${strategy.strategyId}|${strategy.instrumentId}`
         const known = errorsSeen.get(key)
         const count = strategy.errors.length
         errorsSeen.set(key, count)
@@ -319,7 +344,12 @@ export function createMonitor(
       }
     }
     for (const component of health.snapshot())
-      if (component.kind === 'instance' && !ids.has(component.id)) health.forget(component.id)
+      if (component.kind === 'instance' && !ids.has(component.id)) {
+        health.forget(component.id)
+        // 实例删了，它的告警没有对象了；留下的仓由运行中心的余仓列表接着提示。
+        for (const code of ['instance.error', 'instance.riskPaused', 'instance.unsynced'])
+          events.resolve(`${code}:${component.name}`)
+      }
   }
 
   if (inputs.engine) {
@@ -363,13 +393,13 @@ export function createMonitor(
       const components = health.snapshot().filter((item) => item.kind !== 'instance')
       const frame = view?.snapshot ?? null
       const instances: InstanceRow[] = (frame?.instances ?? []).map((instance) => {
-        const budgetState = view?.budgets[instance.id]
-        const budget = budgetState?.budget ?? null
-        const drawdown = budgetState?.drawdown ?? null
-        const line = budget ? String(budget.drawdownStop) : null
+        // 回撤线和盈亏都是引擎快照里的；「回撤占线」只为显示，高点减现值。
+        const own = instance.drawdown
+        const line = own?.stop ?? null
+        const drawdown = own?.peakPnl != null && own.pnl != null ? subtractDecimal(own.peakPnl, own.pnl) : null
         const used = line !== null && drawdown !== null && Number(line) > 0 ? Number(drawdown) / Number(line) : null
         const positions = frame!.positions.filter(
-          (position) => instance.symbols.includes(position.instrumentId) && Number(position.quantity) > 0,
+          (position) => belongsTo(instance, position) && Number(position.quantity) > 0,
         )
         return {
           id: instance.id,
@@ -382,14 +412,14 @@ export function createMonitor(
             state: 'unknown',
           },
           position: sumDecimal(positions.map((position) => position.quantity)),
+          // 认不出来源、等用户认领的仓有几条；没有不带这个键。启动页的交班摘要要用。
+          ...(instance.unclaimed?.length ? { unclaimed: instance.unclaimed.length } : {}),
           health: health.get(instanceKey(instance.id)),
           budget: {
-            maxPosition: budget ? String(budget.maxPosition) : null,
-            maxOrderNotional: budget ? String(budget.maxOrderNotional) : null,
             drawdownStop: line,
             drawdown,
             drawdownUsed: used !== null && Number.isFinite(used) ? used : null,
-            riskPaused: budgetState?.riskPaused != null,
+            riskPaused: own?.tripped === true,
           },
         }
       })

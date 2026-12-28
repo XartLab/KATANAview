@@ -98,7 +98,7 @@ describe('连上模拟盘账户', () => {
     expect(state.config).toMatchObject({ positionMode: 'net_mode', demo: true, permissions: ['read_only'] })
     expect(state.balances.map((item) => item.ccy).sort()).toEqual(['BTC', 'USDT'])
     expect(state.equityUsd).toBeGreaterThan(10_000)
-    expect(state.positions).toMatchObject([{ id: 'P1', ref: 'BTCUSDT-PERP.OKX', side: 'long', size: 2 }])
+    expect(state.positions).toMatchObject([{ id: 'P1', ref: 'BTCUSDT-PERP.OKX', qty: 2 }])
     expect(state.orders).toMatchObject([{ id: 'O1', ref: 'BTCUSDT.OKX', external: false, clientId: 'mine1' }])
     expect(state.syncedAt).not.toBeNull()
     expect(watch.statuses.at(-1)).toEqual({ live: true })
@@ -130,7 +130,7 @@ describe('连上模拟盘账户', () => {
 
     const state = watch.state()
     expect(state.balances.find((item) => item.ccy === 'USDT')?.equity).toBe(12345.5)
-    expect(state.positions.find((item) => item.id === 'P2')).toMatchObject({ side: 'short', size: 3 })
+    expect(state.positions.find((item) => item.id === 'P2')).toMatchObject({ qty: -3 })
     expect(state.orders.find((item) => item.id === 'O2')).toMatchObject({ state: 'partially_filled', filled: 0.4 })
     expect(state.fills).toMatchObject([{ id: 'BTC-USDT:T1', price: 59000, size: 0.4, external: false }])
   })
@@ -200,6 +200,26 @@ describe('密钥被拒', () => {
   })
 })
 
+describe('实盘连接', () => {
+  it('实盘密钥、实盘环境：能连，请求不带模拟盘头（假 OKX 是实盘环境，头不对会回 50101），私有推送登录成功', async () => {
+    const rig = await open({ credentials: null, autoConnect: false })
+    rig.fake.account.environment = 'live'
+    rig.manager.start()
+    const saved = await rig.manager.configure(RIG_CONNECTION, {
+      provider: 'okx',
+      env: 'live',
+      credentials: FAKE_CREDENTIALS,
+    })
+    expect(saved.connection).toMatchObject({ env: 'live', stored: 'ok' })
+    const connected = rig.manager.connect(RIG_CONNECTION)
+    expect(connected).not.toBeNull()
+    await live(rig)
+    expect(rig.manager.status()).toMatchObject({ connection: RIG_CONNECTION, link: 'live' })
+    expect(rig.manager.connections()[0]).toMatchObject({ env: 'live', active: true, link: 'live' })
+    expect(rig.fake.account.counts.loginOk).toBeGreaterThan(0)
+  })
+})
+
 describe('填密钥、删密钥', () => {
   it('连接开着但密钥还没有（服务重启后保险箱在内存里）：之后填密钥保存，账户通道自己打开，不用断开再连', async () => {
     const rig = await open({ credentials: null, autoConnect: false })
@@ -249,7 +269,7 @@ describe('填密钥、删密钥', () => {
 })
 
 describe('连接行带账户 uid（#1670：界面按它把台账账户对回连接名）', () => {
-  it('保存验过密钥就有；删掉就没有；重启后没验过、没连过的没有，连上以后有', async () => {
+  it('保存验过密钥就有，重启后还在（存进了保险箱）；删掉就没有', async () => {
     const rig = await open({ credentials: null })
     rig.manager.start()
     const saved = await rig.manager.configure(RIG_CONNECTION, demo(FAKE_CREDENTIALS))
@@ -259,7 +279,7 @@ describe('连接行带账户 uid（#1670：界面按它把台账账户对回连�
 
     const again = await createAccountRig({ vault: rig.vault, fake: rig.fake })
     rigs.push(again)
-    expect(again.manager.connections()[0]).not.toHaveProperty('uid')
+    expect(again.manager.connections()[0]?.uid).toBe('7700123456')
     again.manager.start()
     await live(again)
     expect(again.manager.connections()[0]?.uid).toBe('7700123456')

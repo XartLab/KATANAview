@@ -162,13 +162,15 @@ function closePath(
   extent: { from: number; to: number },
   value: (bar: Bar) => number,
   step = false,
+  /** 描线时缺了成交的地方断开；填充要首尾相接，不断。 */
+  broken = false,
 ) {
   const { dpr } = frame.layout
   let previousY = 0
   for (let index = extent.from; index <= extent.to; index++) {
     const x = frame.time.xOf(index) * dpr
     const y = frame.price.yOf(value(frame.bars[index])) * dpr
-    if (index === extent.from) ctx.moveTo(x, y)
+    if (index === extent.from || (broken && frame.bars[index - 1].gapAfter)) ctx.moveTo(x, y)
     else if (step) {
       ctx.lineTo(x, previousY)
       ctx.lineTo(x, y)
@@ -191,7 +193,7 @@ function drawLine(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) 
   ctx.lineJoin = 'round'
   ctx.globalAlpha = lineOpacity
   ctx.beginPath()
-  closePath(ctx, frame, range, (bar) => bar.close, frame.options.seriesType === 'step')
+  closePath(ctx, frame, range, (bar) => bar.close, frame.options.seriesType === 'step', true)
   ctx.stroke()
   ctx.globalAlpha = 1
   if (frame.options.seriesType !== 'lineMarkers') return
@@ -255,10 +257,14 @@ function drawHlcArea(ctx: Ctx, frame: Frame, extent: { from: number; to: number 
   ] as const) {
     ctx.strokeStyle = color
     ctx.beginPath()
-    closePath(ctx, frame, range, value)
+    closePath(ctx, frame, range, value, false, true)
     ctx.stroke()
   }
 }
+
+/** 基线图填充的不透明度：离基准最远处与贴着基准处（依据见 drawBaseline 里的注释）。 */
+const BASELINE_FILL_FAR = 0.14
+const BASELINE_FILL_NEAR = 0.02
 
 function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number }) {
   const { dpr, paneWidth, paneHeight } = frame.layout
@@ -276,7 +282,13 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
     ctx.beginPath()
     ctx.rect(0, above ? 0 : baseY, paneWidth * dpr, above ? baseY : paneHeight * dpr - baseY)
     ctx.clip()
-    ctx.fillStyle = withAlpha(color, 0.18)
+    // 淡填充：离基准越远越浓（远端 BASELINE_FILL_FAR，贴着基准 BASELINE_FILL_NEAR），照 lightweight-charts 基线图默认的渐变形状
+    // （topFillColor1/2 是 0.28 → 0.05，2026-12-05 凭其文档的默认值，版本待核对），整体压到一半左右：原来整块 0.18 的实色在分时多日图里
+    // 基准离价格远时盖住整张图、抢了价格线（K16 截图评审）。
+    const gradient = ctx.createLinearGradient(0, above ? 0 : paneHeight * dpr, 0, baseY)
+    gradient.addColorStop(0, withAlpha(color, BASELINE_FILL_FAR))
+    gradient.addColorStop(1, withAlpha(color, BASELINE_FILL_NEAR))
+    ctx.fillStyle = gradient
     ctx.beginPath()
     closePath(ctx, frame, range, (bar) => bar.close)
     ctx.lineTo(frame.time.xOf(range.to) * dpr, baseY)
@@ -286,7 +298,7 @@ function drawBaseline(ctx: Ctx, frame: Frame, extent: { from: number; to: number
     ctx.strokeStyle = color
     ctx.lineWidth = 2 * dpr
     ctx.beginPath()
-    closePath(ctx, frame, range, (bar) => bar.close)
+    closePath(ctx, frame, range, (bar) => bar.close, false, true)
     ctx.stroke()
     ctx.restore()
   }

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Start the strategy engine from Connections.** Add a Strategy engine connection, point it at your k-atana folder, and KATANA starts the engine, restarts it if it exits and stops it when you disconnect — no command line or environment variables. Every connection form now has the same shape: the required fields first, optional ones under Advanced. A new Strategy run workspace template shows the run center next to accounts, orders, trades, logs and the P&L calendar."
+time: 2026-12-17T17:00:00Z

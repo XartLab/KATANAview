@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Orders no longer jump backwards when exchange reports arrive late.** A stale snapshot or an out-of-order push could set a partly filled order back to working or lower its filled quantity, which made the remaining quantity look too large."
+time: 2026-12-20T12:00:00Z

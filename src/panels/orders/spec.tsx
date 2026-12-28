@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { groupTool } from '../kit/common-tools'
+import { lazyBody } from '../kit/lazy-body'
+import { groupTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'
 import type { PanelSpec } from '../kit/types'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
 import { addExecutionTool, importCsvTool, tableSettingsTool } from '../ledger-tables/ledger-tools'
 import { orderColumnSpecs, orderFields } from '../ledger-tables/orders-columns'
-import { OrdersBody } from './OrdersBody'
 
 // 订单：目录「表格」组的「订单」（ATAS X 新小部件 › 表格 › 订单，#237）。列见 orders-columns.tsx。
 
@@ -17,7 +17,7 @@ export const ordersSpec: PanelSpec = {
   fields: orderFields,
   columns: orderColumnSpecs,
   tools: [groupTool, addExecutionTool, importCsvTool, tableSettingsTool],
-  Body: OrdersBody,
+  Body: lazyBody(() => import('./OrdersBody'), 'OrdersBody'),
   dialogs: LEDGER_DIALOGS,
   status: () => 'ready',
   // 新成交会改委托的状态：哪个账户的都算（面板不按账户筛灯，#2291）。

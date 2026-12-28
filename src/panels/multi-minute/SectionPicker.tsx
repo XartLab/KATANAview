@@ -2,10 +2,10 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { usePanelHost } from '../kit/host'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { resolveWatchlist, watchlistGroups } from '../kit/watchlists'
-import { watchlistName } from '../kit/watchlist-name'
+import { resolveWatchlist, watchlistGroups } from '../kit/symbol/watchlists'
+import { watchlistName } from '../kit/symbol/watchlist-name'
 
 /** 工具条上选「看列表里的哪个分组」（设置 section；空是整个列表）。分组在自选面板里建。 */
 export function SectionPicker({ ctx }: { ctx: PanelContext }) {

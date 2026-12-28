@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Replay the limit-up ladder through the day.** The new "Ladder replay" tool shows which stocks were sealed at any minute, which had opened, and which of yesterday''s limit-ups had not followed through. Drag the time back or replay the session in 12 seconds; it also tells you how many of the stocks sealed at that minute stayed sealed. Filter by theme or industry, and click a stock to open it.'
+time: 2026-12-25T08:55:00.0000000+08:00

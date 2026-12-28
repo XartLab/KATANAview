@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "**Price line handles, tick snapping and glide.** A price line's tag chips can be `draggable` handles that report drags with a `handle` key while the line stays put, `step` snaps dragged prices to the tick, `opacity` fades the whole line, and `glideTo` moves a line to a new price with a critically damped spring."
+time: 2026-12-18T01:00:00Z

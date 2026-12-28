@@ -3,7 +3,7 @@ import type { ChartModel } from '../model/chart-model'
 import { paneAt, resizePanes, separatorAt } from '../model/panes'
 import type { ChartMouseEvent } from '../model/types'
 import { VelocityTracker } from '../motion/motion'
-import type { ChartPrimitive, PrimitiveDrag, PrimitiveHit } from '../primitives/primitive'
+import { hitPrimitives, type ChartPrimitive, type PrimitiveDrag, type PrimitiveHit } from '../primitives/primitive'
 import type { Layout } from '../render/frame'
 import { wheelAction, wheelPixels, WheelResidue } from './wheel'
 
@@ -60,7 +60,6 @@ const CURSORS: Record<Exclude<Region, 'pane'>, string> = {
   corner: 'default',
   separator: 'row-resize',
 }
-const LAYERS = ['top', 'normal', 'bottom'] as const
 
 type Drag =
   | { kind: 'pan'; pane: number; x: number; y: number; dy: number; vertical: boolean; moved: boolean; button?: 2 }
@@ -153,21 +152,11 @@ export function attachInteraction(host: InteractionHost): Interaction {
   function hitAt(x: number, y: number): PrimitiveHit | null {
     const pane = model.panes[paneIndex(y)]
     if (!pane || pane.collapsed) return null
-    const primitives = host.primitives()
-    for (const layer of LAYERS) {
-      for (let k = primitives.length - 1; k >= 0; k--) {
-        const primitive = primitives[k]
-        if (!primitive.hitTest || (primitive.layer ?? 'normal') !== layer || (primitive.pane ?? 'main') !== pane.id)
-          continue
-        const hit = primitive.hitTest(x, y - pane.box.top)
-        if (hit) return hit
-      }
-    }
-    return null
+    return hitPrimitives(host.primitives(), pane.id, x, y - pane.box.top)
   }
 
   /** 图表区域里某点的单击 / 双击事件；坐标轴、分隔线上返回 null。 */
-  function mouseEvent(x: number, y: number): ChartMouseEvent | null {
+  function mouseEvent(x: number, y: number, ctrl = false): ChartMouseEvent | null {
     if (region(x, y) !== 'pane') return null
     const logical = model.time.indexAt(x)
     const index = Math.round(logical)
@@ -184,6 +173,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
       pane: pane?.id ?? null,
       price: pane ? pane.price.priceAt(y - pane.box.top) : null,
       hovered: hitAt(x, y)?.id ?? null,
+      ctrl,
     }
   }
 
@@ -347,7 +337,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   overlay.addEventListener('click', (event) => {
     if (press?.moved) return
     const point = local(event)
-    const info = mouseEvent(point.x, point.y)
+    const info = mouseEvent(point.x, point.y, event.ctrlKey || event.metaKey)
     if (info) host.click(info)
   })
 
@@ -355,7 +345,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
   overlay.addEventListener('auxclick', (event) => {
     if (event.button !== 1 || press?.moved) return
     const point = local(event)
-    const info = mouseEvent(point.x, point.y)
+    const info = mouseEvent(point.x, point.y, event.ctrlKey || event.metaKey)
     if (info) host.middleClick(info)
   })
 
@@ -363,7 +353,7 @@ export function attachInteraction(host: InteractionHost): Interaction {
     const point = local(event)
     const where = region(point.x, point.y)
     if (where === 'pane') {
-      const info = mouseEvent(point.x, point.y)
+      const info = mouseEvent(point.x, point.y, event.ctrlKey || event.metaKey)
       if (info) host.dblClick(info)
       return
     }

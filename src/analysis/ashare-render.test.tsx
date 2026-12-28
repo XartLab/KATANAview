@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { EmphasisProvider, type Emphasis } from '@katana-ui/react'
 import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
@@ -30,7 +31,7 @@ async function rendered(id: string): Promise<{ tables: string[]; values: string[
   const values: string[] = []
   for (const item of tool.definition.components) {
     const spec = component(item.id)
-    if (item.component === 'Table' || item.component === 'GroupedList') {
+    if (item.component === 'Table' || item.component === 'GroupedList' || item.component === 'ThemePool') {
       const raw = await resolve<unknown>(context, spec.rows, (got) => got !== undefined)
       const data = tableData(raw)
       const columns = (spec.columns as TableColumn[] | undefined) ?? autoColumns(data.fields ?? [])
@@ -82,16 +83,23 @@ async function rendered(id: string): Promise<{ tables: string[]; values: string[
 }
 
 describe('A 股工具的渲染输出：金额与读数写万 / 亿，不出现 M / B', () => {
-  it('每个 A 股工具渲染出来的表与读数里没有英文量级写法', async () => {
+  // 一个工具一条（#2743）：原来 54 个工具挤在一条里约 2.6 秒，CI 负载下翻倍就越过 5 秒默认超时；
+  // 拆开后单条最慢的 cn-similar-days 本机约 0.5 秒。各条按声明顺序串行跑，下面的汇总条读它们记下的数。
+  const amountsByTool = new Map<string, number>()
+
+  it.each(ashareTools.map((tool) => tool.id))('%s 渲染出来的表与读数里没有英文量级写法', async (id) => {
+    const out = await rendered(id)
     let amounts = 0
-    for (const tool of ashareTools) {
-      const out = await rendered(tool.id)
-      for (const chunk of [...out.tables, ...out.values]) {
-        expect(chunk, `${tool.id}: ${chunk.slice(0, 200)}`).not.toMatch(ENGLISH_UNIT)
-        if (/[万亿]/.test(chunk)) amounts += 1
-      }
+    for (const chunk of [...out.tables, ...out.values]) {
+      expect(chunk, `${id}: ${chunk.slice(0, 200)}`).not.toMatch(ENGLISH_UNIT)
+      if (/[万亿]/.test(chunk)) amounts += 1
     }
-    // 防的是整个扫描什么都没扫到：好几个工具的表与读数里真有万 / 亿。
+    amountsByTool.set(id, amounts)
+  })
+
+  it('上面每个工具都扫到了，且好几个工具的表与读数里真有万 / 亿（防整个扫描什么都没扫到）', () => {
+    expect(amountsByTool.size).toBe(ashareTools.length)
+    const amounts = [...amountsByTool.values()].reduce((sum, count) => sum + count, 0)
     expect(amounts).toBeGreaterThan(8)
   })
 
@@ -118,10 +126,36 @@ describe('市场全景条的分布柱档名', () => {
     )
 
   it('区间档上下两行写两端，开口档去掉百分号，完整写法放悬停；件的省略号截不到它们', () => {
-    const out = html(['<-7%', '-7~-5%', '0~3%', '>7%', '平'])
-    expect(out).toContain('<span class="kc-an-bin" title="-7~-5%"><span>-7</span><span>-5</span></span>')
-    expect(out).toContain('<span title="&lt;-7%">&lt;-7</span>')
-    expect(out).toContain('<span title="&gt;7%">&gt;7</span>')
+    const out = html(['<-7%', '-7~-5%', '0~3%', '>7%', '平', '跌停'])
+    expect(out).toContain('<span class="kc-an-bin" title="-7~-5%"><span>-7~</span><span>-5</span></span>')
+    // 开口档与两个字的档名拆成两段：平时一行，柱区窄了折成上下两行（#2870）。
+    expect(out).toContain('<span class="kc-an-bin is-fold" title="&lt;-7%"><span>&lt;</span><span>-7</span></span>')
+    expect(out).toContain('<span class="kc-an-bin is-fold" title="&gt;7%"><span>&gt;</span><span>7</span></span>')
+    expect(out).toContain('<span class="kc-an-bin is-fold"><span>跌</span><span>停</span></span>')
     expect(out).toContain('>平<')
+  })
+})
+
+describe('报头格里的分布柱高（1600×900 下三行高的报头只有约 90px）', () => {
+  const plotHeight = (emphasis: Emphasis | null) => {
+    const pulse = (
+      <PulseView
+        counts={{ rising: 1, falling: 1, limitUp: 1, limitDown: 1, flat: 1 }}
+        readings={{}}
+        buckets={[{ label: '平', count: 3, tone: 'neutral' as const }]}
+      />
+    )
+    const html = renderToStaticMarkup(
+      <I18nProvider i18n={i18n}>
+        {emphasis ? <EmphasisProvider value={emphasis}>{pulse}</EmphasisProvider> : pulse}
+      </I18nProvider>,
+    )
+    return /class="k-dist-plot"[^>]*style="[^"]*height:(\d+)px/.exec(html)?.[1]
+  }
+
+  it('报头（hero）的柱区 36px，不像别处用件默认的 52px：加柱顶家数与两行档名共 82px，装得进格子，最高柱顶的数与档名第二行不被裁', () => {
+    expect(plotHeight('hero')).toBe('36')
+    expect(plotHeight('standard')).toBe('52')
+    expect(plotHeight(null)).toBe('52')
   })
 })

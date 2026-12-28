@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../i18n/test-locale'
 import { describe, expect, it } from 'vite-plus/test'
-import type { InboxEntry } from '../../connections/inbox'
+import type { InboxEntry } from '../../connections/agent/inbox'
 import { entryTitle, jumpSession, mergePages, sourceLabel } from './inbox-view'
 
 const entry = (patch: Partial<InboxEntry> = {}): InboxEntry => ({

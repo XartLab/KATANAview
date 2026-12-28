@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { OPEN_PENDING_TTL_MS, peekOpenPending, requestOpenPending, takeOpenPending } from './entry-request'
+import { OPEN_PENDING_TTL_MS, peekOpenPending, requestOpenPending, takeOpenPending } from './connections/entry-request'
 import { LAST_SEEN_KEY, readLastSeen, writeLastSeen } from './last-seen'
 
 const memory = () => {

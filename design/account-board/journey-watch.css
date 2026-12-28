@@ -1,0 +1,90 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.journey-watch {
+  --watch-head: 28px;
+  --watch-row: 40px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 8px 10px;
+  gap: 6px;
+  overflow-y: auto;
+  background: #0f0f0f;
+  color: var(--k-content-body-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.journey-watch > header,
+.journey-watch-pending,
+.journey-watch-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.journey-watch > header button,
+.journey-watch-pending button + button {
+  margin-inline-start: auto;
+}
+.journey-watch > header span,
+.journey-watch .k-quote-footer,
+.journey-watch-table p {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.journey-watch-table {
+  position: relative;
+  margin-inline: -6px;
+}
+.journey-watch .k-watch th,
+.journey-watch .k-watch td {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.journey-watch .k-watch-sym {
+  gap: 4px;
+}
+/* 公共行情只给 24h 涨跌幅，不用它反推绝对涨跌额。 */
+.journey-watch .k-watch tr > :nth-child(3),
+.journey-watch .k-watch-caret:empty {
+  display: none;
+}
+.journey-watch .k-watch thead th {
+  height: var(--watch-head);
+}
+.journey-watch .k-watch tbody tr {
+  height: var(--watch-row);
+}
+.journey-watch .k-watch-flag {
+  color: var(--k-content-secondary-foreground);
+  width: 20px;
+  height: 24px;
+  padding: 3px;
+}
+.journey-watch-active,
+.journey-watch-pending[data-current='true'] {
+  background: var(--alpha-white-5);
+  box-shadow: inset 2px 0 var(--ink-200);
+}
+.journey-watch-active {
+  position: absolute;
+  inset-inline: 2px;
+  height: var(--watch-row);
+  pointer-events: none;
+}
+.journey-watch .k-quote-card {
+  margin-block-start: auto;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--alpha-white-10);
+  background: transparent;
+  padding: 10px 2px 4px;
+}
+.journey-watch .k-quote-spark {
+  height: 38px;
+}
+.journey-watch .k-live-flash[data-flash],
+.journey-watch .k-live-enter {
+  animation: none;
+}

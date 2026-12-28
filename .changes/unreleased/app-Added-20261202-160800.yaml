@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Alert and Fullscreen buttons on the chart toolbar.** The bell opens the new-alert window for the chart\u0027s symbol. The fullscreen button makes the chart fill the whole screen; press Esc or click it again to return to your layout. When a chart pane is very small and the Side bars setting is Auto, the toolbar tools move into the overflow menu so the pane shows just the chart."
+time: 2026-12-02T16:08:00Z

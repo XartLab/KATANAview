@@ -2,8 +2,7 @@
 import { ALERT_WINDOWS, EVENTS, MINUTE } from './rules.ts'
 import type { AlertRule, PriceAlert, Tick } from './types.ts'
 
-// 告警的判定：一个品种的一串新价格里，哪些生效的告警触发了。现在由前端的 src/workspace/alert-monitor.ts 调用，
-// 将来本机服务加载同一份（决策记录 0041）。
+// 告警的判定：一个品种的一串新价格里，哪些生效的告警触发了。由本机服务（packages/service/src/monitor/service.ts）调用（决策记录 0041）。
 
 /** 价格从 before 走到 after，有没有朝这个方向穿过这个价（碰到也算）。跳空直接越过的也算：只看前后两个价在线的哪一边。 */
 export function crossed(direction: 'above' | 'below', level: number, before: number, after: number): boolean {
@@ -19,12 +18,12 @@ export const createTrail = (): Trail => new Map(ALERT_WINDOWS.map((ms) => [ms, {
 
 function pushTrail(trail: Trail, tick: Tick) {
   for (const [ms, { lows, highs }] of trail) {
-    while (lows.length && lows[lows.length - 1].price >= tick.price) lows.pop()
+    for (let last = lows.at(-1); last && last.price >= tick.price; last = lows.at(-1)) lows.pop()
     lows.push(tick)
-    while (highs.length && highs[highs.length - 1].price <= tick.price) highs.pop()
+    for (let last = highs.at(-1); last && last.price <= tick.price; last = highs.at(-1)) highs.pop()
     highs.push(tick)
-    while (lows[0].time < tick.time - ms) lows.shift()
-    while (highs[0].time < tick.time - ms) highs.shift()
+    for (let first = lows[0]; first && first.time < tick.time - ms; first = lows[0]) lows.shift()
+    for (let first = highs[0]; first && first.time < tick.time - ms; first = highs[0]) highs.shift()
   }
 }
 
@@ -58,18 +57,24 @@ function holds(rule: AlertRule, price: number, trail: Trail): boolean {
       return price > rule.price
     case 'less':
       return price < rule.price
+    case 'atLeast':
+      return price >= rule.price
+    case 'atMost':
+      return price <= rule.price
     case 'inside':
       return inside(rule, price)
     case 'outside':
       return !inside(rule, price)
     case 'up':
     case 'upPct': {
-      const low = trail.get(rule.window!)!.lows[0].price
+      const low = trail.get(rule.window!)?.lows[0]?.price
+      if (low === undefined) return false
       return rule.condition === 'up' ? price - low >= rule.price : ((price - low) / low) * 100 >= rule.price
     }
     case 'down':
     case 'downPct': {
-      const high = trail.get(rule.window!)!.highs[0].price
+      const high = trail.get(rule.window!)?.highs[0]?.price
+      if (high === undefined) return false
       return rule.condition === 'down' ? high - price >= rule.price : ((high - price) / high) * 100 >= rule.price
     }
     default:
@@ -91,7 +96,7 @@ export function findTriggers(
   ticks: readonly Tick[],
 ): { id: string; at: number; last: number }[] {
   const out: { id: string; at: number; last: number }[] = []
-  const mine = alerts.filter((alert) => alert.status === 'active' && alert.symbol === symbol)
+  const mine = alerts.filter((alert) => alert.status === 'active' && alert.symbol === symbol && !alert.watch)
   // 成立与否按「告警 + 生效时刻」记：改过、恢复过的重新算，生效那一刻已经成立的照样触发。
   const key = (alert: PriceAlert) => `${alert.id}@${alert.armedAt}`
   for (const held of watch.held.keys()) if (!mine.some((alert) => key(alert) === held)) watch.held.delete(held)
@@ -100,6 +105,8 @@ export function findTriggers(
     for (const alert of mine) {
       if (tick.time < alert.armedAt || out.some((hit) => hit.id === alert.id)) continue
       if (alert.expiresAt !== null && tick.time >= alert.expiresAt) continue
+      // 持仓提醒（#3067）：停牌、没开盘的行情把缺的价给成 0，不能当成跌破止损。
+      if (alert.lot && !(tick.price > 0)) continue
       const cooled =
         alert.triggeredAt === null || alert.triggeredAt < alert.armedAt || tick.time - alert.triggeredAt >= MINUTE
       let fire: boolean

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HeatBubble } from '@katanaview/chart/gpu'
 import type { Trade } from '@katanaview/chart'
-import { askBucket, bidBucket, groupSide } from '../kit/grouping'
+import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
 import { MIN_BUBBLE_RADIUS } from './heatmap-view'
 
 // 热力图的数据整理：纯函数与小容器，画家（Worker）用。
@@ -40,7 +40,10 @@ export class TradeLog {
   private trades: Trade[] = []
   private readonly ids = new Set<string>()
 
-  constructor(readonly capacity: number) {}
+  readonly capacity: number
+  constructor(capacity: number) {
+    this.capacity = capacity
+  }
 
   get size(): number {
     return this.trades.length

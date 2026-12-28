@@ -44,17 +44,21 @@ describe('连接列表', () => {
   it('全新安装自带币安公开行情，数据目录里落盘；重启后还在', () => {
     const dir = tempDir()
     const first = createConnectionList({ dataDir: dir })
-    expect(rows(first.list(MAIN_PRINCIPAL)).map((item) => [item.id, item.on])).toEqual([['binance-public', true]])
+    expect(rows(first.list(MAIN_PRINCIPAL)).map((item) => [item.id, item.on])).toEqual([
+      ['binance-public', true],
+      ['okx-public', true],
+    ])
     first.put(MAIN_PRINCIPAL, 'c1', okx)
     const second = createConnectionList({ dataDir: dir })
-    expect(rows(second.list(MAIN_PRINCIPAL)).map((item) => item.id)).toEqual(['binance-public', 'c1'])
-    expect(JSON.parse(readFileSync(join(dir, 'connections.json'), 'utf8')).connections).toHaveLength(2)
+    expect(rows(second.list(MAIN_PRINCIPAL)).map((item) => item.id)).toEqual(['binance-public', 'okx-public', 'c1'])
+    expect(JSON.parse(readFileSync(join(dir, 'connections.json'), 'utf8')).connections).toHaveLength(3)
   })
 
   it('删光了重启不会又冒出默认的一行', () => {
     const dir = tempDir()
     const first = createConnectionList({ dataDir: dir })
     first.remove(MAIN_PRINCIPAL, 'binance-public')
+    first.remove(MAIN_PRINCIPAL, 'okx-public')
     expect(rows(createConnectionList({ dataDir: dir }).list(MAIN_PRINCIPAL))).toEqual([])
   })
 
@@ -95,7 +99,7 @@ describe('连接列表', () => {
     expect(rows(admin.list(MAIN_PRINCIPAL)).find((item) => item.id === 'c1')).toMatchObject({ on: false, manual: true })
   })
 
-  it('改名不改提供方与环境；删除放掉账户通道；实盘要密钥的连不上', () => {
+  it('改名不改提供方与环境；删除放掉账户通道；实盘连接也能连', () => {
     const { channel, calls } = fakeChannel()
     const admin = createConnectionList({ channel })
     admin.put(MAIN_PRINCIPAL, 'c1', okx)
@@ -109,7 +113,8 @@ describe('连接列表', () => {
     admin.remove(MAIN_PRINCIPAL, 'c1')
     expect(calls.at(-1)).toBe('disconnect c1')
     admin.put(MAIN_PRINCIPAL, 'c2', { ...okx, env: 'live' })
-    expect(admin.setOn(MAIN_PRINCIPAL, 'c2', { on: true }).status).toBe(409)
+    expect(admin.setOn(MAIN_PRINCIPAL, 'c2', { on: true }).status).toBe(200)
+    expect(calls.at(-1)).toBe('connect c2')
   })
 
   it('保险箱里有、列表里没有的 OKX 连接补一行：占着通道的连接看得见、删得掉', () => {
@@ -127,6 +132,6 @@ describe('连接列表', () => {
     expect(admin.put(MAIN_PRINCIPAL, 'BAD', okx).status).toBe(400)
     expect(admin.setOn(MAIN_PRINCIPAL, 'nope', { on: true }).status).toBe(404)
     admin.put('lane-1', 'c1', okx)
-    expect(rows(admin.list('lane-2')).map((item) => item.id)).toEqual(['binance-public'])
+    expect(rows(admin.list('lane-2')).map((item) => item.id)).toEqual(['binance-public', 'okx-public'])
   })
 })

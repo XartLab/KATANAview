@@ -2,11 +2,12 @@
 import { plural, t } from '@lingui/core/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
 import { askAgentEntry } from '../kit/ask-agent'
-import { templateEntries } from '../kit/TemplatesDialog'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { drawingEntries, type DrawingMenuEnv } from './drawing-context-menu'
-import { isCompare } from './compare'
-import { rescaledHint } from './adjust-mode'
+import { removeAllDrawings } from './drawings/chart-drawings'
+import { drawingEntries, type DrawingMenuEnv } from './drawings/drawing-context-menu'
+import { isCompare } from './appearance/compare'
+import { rescaledHint } from './appearance/adjust-mode'
 import { priceCopyText, priceLabel } from './copy-price'
 import { toggle } from './shared'
 
@@ -41,8 +42,10 @@ export type ContextEnv = {
   exportData: () => void
   /** 右键落在绘图上：菜单最上面多出画图那一节（复制、克隆、层次、锁定、隐藏、删除、设置），再接图表自己的项。 */
   drawing?: DrawingMenuEnv
-  /** 右键落在标记上：它的说明与价；菜单最前面多一项「对这个条件挂告警」，打开建提醒窗、价位填标记的价（现在只有价位类提醒，条件本身挂告警等 #1991 的服务端告警）。 */
+  /** 右键落在标记上：它的说明与价；多一项「在标记的价加提醒」，打开建提醒窗、价位填标记的价（对标记本身加提醒是 alerts 里那一项）。 */
   mark?: { tooltip: string | null; value: number } | null
+  /** 右键落在指标、画线、策略信号上：给它加提醒（alerts/alert-menu.ts），排在最前面。 */
+  alerts?: MenuEntry[]
 }
 
 /** 「转到日期」菜单项：工具条放不下时的 ⋮ 菜单用（右键菜单里没有，#1832）。 */
@@ -60,7 +63,7 @@ export const goToDateEntry = (ctx: PanelContext, label = t`转到日期`): MenuE
  * 「删除 N 个绘图」要等绘图有了数据模型（现在图上画不出绘图，数量恒为 0）才有，等有了在这里加一项。
  */
 function removeEntries(ctx: PanelContext): MenuEntry[] {
-  const indicators = ctx.instance.config.layers.filter((layer) => !isCompare(layer))
+  const indicators = indicatorLayers(ctx)
   if (indicators.length === 0) return []
   return [
     {
@@ -73,17 +76,31 @@ function removeEntries(ctx: PanelContext): MenuEntry[] {
   ]
 }
 
+/** 图上的指标（比较的品种不算，它们在图例里自己移除）。 */
+export const indicatorLayers = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer))
+
+/**
+ * 绘图栏「清除 › 删除全部绘图和指标」（照 TradingView 的 Remove 菜单「Remove drawings & indicators」）：
+ * 删掉没锁定的绘图（开着「锁定全部绘图」时一个也不删）和全部指标，比较的品种留着（同右键「删除 N 个指标」）。
+ * 撤销时绘图一步、每个指标各一步：指标是逐个删的（面板动作里没有「只删这几个图层」的一步，加它要改枢纽文件 kit/types.ts，排在 #2528）。
+ */
+export function removeDrawingsAndIndicators(ctx: PanelContext): void {
+  if (ctx.settings.lockDrawings !== true) removeAllDrawings(ctx.instance.id)
+  for (const layer of indicatorLayers(ctx)) ctx.dispatch({ type: 'layer', id: layer.id, remove: true })
+}
+
 export function contextEntries(ctx: PanelContext, env: ContextEnv): MenuEntry[] {
   const { price } = env
   const priceText = price === null ? null : priceLabel(price)
   const mark = env.mark
   const groups: MenuEntry[][] = [
+    env.alerts ?? [],
     env.drawing ? drawingEntries(ctx, env.drawing) : [],
     mark
       ? [
           {
             type: 'item',
-            label: t`对这个条件挂告警…`,
+            label: t`在标记的价加提醒…`,
             hint: mark.tooltip ?? undefined,
             disabled: ctx.instance.symbol === null || env.rescaled,
             onSelect: () => env.addAlert(mark.value),

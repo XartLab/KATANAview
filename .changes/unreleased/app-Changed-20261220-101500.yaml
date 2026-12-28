@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The workbench opens faster.** The first screen now loads about a third less code (2.79 MB to 1.86 MB compressed): panels, the chart and its dialogs, and coin icons are fetched when first used."
+time: 2026-12-20T10:15:00Z

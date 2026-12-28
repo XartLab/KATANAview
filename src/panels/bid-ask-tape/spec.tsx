@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
-import { clearTool, freezeTool, groupTool, symbolTool } from '../kit/common-tools'
-import { DropdownTool } from '../kit/MenuEntries'
-import { ToolButton } from '../kit/PanelToolbar'
-import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
-import { templateEntries } from '../kit/TemplatesDialog'
+import { clearTool, freezeTool, groupTool, symbolTool } from '../kit/toolbar/common-tools'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table/table-appearance'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { ColumnSpec, FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
-import { BidAskBody } from './BidAskBody'
+import { lazyBody } from '../kit/lazy-body'
+
+const BidAskBody = lazyBody(() => import('./BidAskBody'), 'BidAskBody')
 
 // Bid/Ask Tape：目录里的「Bid/Ask Tape」（ATAS，KB 2025-06-24 版，2026-10-08 读自 help.atas.net；8.0.15 的 Reset / Ctrl+R
 // 读自 feedback.atas.net）。七列照 ATAS；冻结、清空照 ATAS 的工具条，导出 CSV、设置照 ATAS 的右键菜单。

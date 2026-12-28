@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Next-day checks on indices, sectors and market breadth.** The next-day check tile can now judge conditions on the major indices (that day''s closing level, change and turnover from the daily bar), Eastmoney concept and industry sectors (change, gain rank, sector index, advancers and decliners) and market breadth (advancers, decliners, unchanged, limit-up and limit-down counts). Writing a check by hand starts by picking what to check, with a searchable sector picker and a preview of the sentence; judged checks show the actual value and how far it was from the threshold. Sector boards and breadth are only published for the current day, so a day the local service did not save after 15:05 is marked as cannot verify, with the reason.'
+time: 2026-12-06T22:15:38.915217451+08:00

@@ -2,7 +2,7 @@
 import { useAuiState, type ToolCallMessagePartProps } from '@assistant-ui/react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, LoaderCircle, X } from 'lucide-react'
-import { formatDuration } from '../kit/trace/trace-layout'
+import { formatDuration } from '../kit/order/trace/trace-layout'
 import type { ToolArtifact } from './chat-messages'
 
 // Agent 调用的一次工具（#181）：收成一行（调了什么、参数摘要、成没成），点开看参数与结果。assistant-ui 的工具调用段都交给它画。
@@ -12,9 +12,12 @@ import type { ToolArtifact } from './chat-messages'
 export function ToolStep({ toolName, argsText, artifact, result, isError }: ToolCallMessagePartProps) {
   const { t } = useLingui()
   const live = useAuiState((state) => state.message.status?.type === 'running')
-  const { summary, durationMs, rows } = (artifact ?? {}) as Partial<ToolArtifact>
+  const { summary, durationMs, rows, lookup } = (artifact ?? {}) as Partial<ToolArtifact>
   const facts = [
     rows ? (rows.shown === rows.total ? t`${rows.shown} 行` : t`${rows.shown} / ${rows.total} 行`) : null,
+    // 按品种查遍（#2773）：几张表里有这只票、几张没扫（没扫的原因点开结果看 skipped）。
+    lookup ? t`${lookup.tables} 张表有` : null,
+    lookup && lookup.skipped > 0 ? t`${lookup.skipped} 张没扫` : null,
     durationMs == null ? null : formatDuration(durationMs),
   ].filter((fact) => fact !== null)
   const state = result === undefined ? (live ? 'running' : 'none') : isError ? 'failed' : 'done'

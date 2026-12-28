@@ -6,9 +6,9 @@ import { resolveSettings } from './kit/config'
 import type { MenuEntry, PanelContext, PanelSpec } from './kit/types'
 import { CATALOG_ITEMS } from './catalog'
 import { contextEntries, type ContextEnv } from './chart/context-menu'
-import { drawingEntries } from './chart/drawing-context-menu'
-import { priceAxisEntries, secondaryAxisEntries } from './chart/price-scale'
-import { timeAxisEntries } from './chart/time-axis-menu'
+import { drawingEntries } from './chart/drawings/drawing-context-menu'
+import { priceAxisEntries, secondaryAxisEntries } from './chart/appearance/price-scale'
+import { timeAxisEntries } from './chart/appearance/time-axis-menu'
 import { panelMenuEntries, type PanelWindow } from './panel-menu'
 import { isBuilt, specFor } from './registry'
 
@@ -48,6 +48,7 @@ const fakeCtx = (spec: PanelSpec): PanelContext =>
     templates: { items: {}, defaultName: null },
     dispatch: () => ({ ok: true }),
     openPanelDialog: () => {},
+    pane: { fullscreen: false, toggleFullscreen: () => {} },
     openSettings: () => {},
     history: { undo: null, redo: null },
   }) as unknown as PanelContext

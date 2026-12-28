@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Multi-day intraday chart and picking a day from the daily chart.** In the Intraday chart type, the bar under the chart now switches between 1, 3 and 5 trading days and steps to the previous or next trading day. Several days are joined without gaps for the lunch break or overnight, each day is separated by a line with its date and change on top, and each day has its own average-price line. The header says which previous close the price axis is centered on, and says so when only some of the days could be loaded and why. In a linked group, clicking a candle on a daily chart (or pressing Left / Right after picking one) shows that day on the intraday chart; when that day cannot be loaded you get a neutral notice with Back to today."
+time: 2026-12-05T13:00:00Z
