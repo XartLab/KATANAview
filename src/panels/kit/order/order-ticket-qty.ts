@@ -193,16 +193,6 @@ export function requestText(request: string, unit: QtyUnit, basis: QtyBasis, qty
   return shown ? unitText(shown, unit, basis, qtyStep) : ''
 }
 
-/** 切单位：已填的数按当前价格和杠杆换成新单位的字；空着或换不了是空串。 */
-export function switchUnit(typed: string, from: QtyUnit, to: QtyUnit, basis: QtyBasis, qtyStep: string): string {
-  const value = parseDec(typed.trim())
-  if (!value) return ''
-  const contracts = toContracts(value, from, basis)
-  const next = contracts ? fromContracts(contracts, to, basis) : null
-  // 换成金额时向上取整：换回张时 orderContracts 向下取整，四舍五入会让 5 张来回换成 4 张（#1757 审查）。
-  return next ? unitText(next, to, basis, qtyStep, isMoneyUnit(to) ? 'up' : 'nearest') : ''
-}
-
 /** 滑块的档位（用户 2026-10-18 定：0 / 25 / 50 / 75 / 100%）。 */
 export const PCT_STOPS: readonly number[] = [0, 25, 50, 75, 100]
 
@@ -231,15 +221,4 @@ export function pctOfAvailable(contracts: Dec | null, available: string | null, 
   if (!contracts) return 0
   const funds = contracts.times(size).times(price).div(leverage)
   return funds.div(avail).times(100).toNumber()
-}
-
-/** 换单位时存着的数量跟着换算。本来就要重填的、换算不出来的（没价、没止损）、
- * 换过去下单数量会变的（金额进到分，小单会差几倍）留着旧值：单位对不上，接着要人重填。 */
-export function switchQty(saved: unknown, from: QtyUnit, to: QtyUnit, basis: QtyBasis, qtyStep: string): string {
-  const { typed } = readQty(saved, from)
-  const moved = typed === '' ? '' : switchUnit(typed, from, to, basis, qtyStep)
-  const before = orderContracts(typed, from, basis, qtyStep)
-  const after = orderContracts(moved, to, basis, qtyStep)
-  if (before && after?.eq(before)) return writeQty(moved, to)
-  return typeof saved === 'string' ? saved : ''
 }

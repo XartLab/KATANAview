@@ -47,6 +47,12 @@ test('换品种把单位从张换成币：数量清空、写明、买卖点不�
   await qty.fill('0.5')
   await expect(ticket.getByText(/请重新填数量/)).toBeHidden()
 
+  // 填着数切单位：不按价格换算，要重填；切回原来的单位，原来的数还在。
+  await setUnit(/^名义价值/)
+  await expect(qty).toHaveValue('')
+  await setUnit(/^BTC/)
+  await expect(qty).toHaveValue('0.5')
+
   // 单位没被换掉：数量照旧留着。
   await pick('BTCUSDT', /^BTCUSDT\.P OKX 永续/)
   await expect(unit).toContainText('BTC')

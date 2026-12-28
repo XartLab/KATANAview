@@ -56,7 +56,6 @@ import {
   toContracts,
   UNIT_NAMES,
   readQty,
-  switchQty,
   writeQty,
   unitFor,
   unitsOf,
@@ -318,16 +317,9 @@ export function OrderTicketForm({
   }
   const setCloseTyped = (value: string, clear = false) =>
     dispatch({ type: 'setCloseTyped', value: writeQty(value, closeUnit), clearError: clear })
+  // 单位变了，填的数就要重填（#3460）：不按价格换算，换算会让下单数量悄悄变。
   const changeUnit = (next: string) => {
-    if (!isQtyUnit(next)) return
-    ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
-    // 另一页（开仓 / 平仓）填过的数不换算，回去时要重填。
-    if (closing) {
-      dispatch({ type: 'setCloseTyped', value: switchQty(closeEntry, closeUnit, next, neutral, qtyStep) })
-    } else {
-      const value = switchQty(ctx.settings.qtyEntry, unit, next, neutral, qtyStep)
-      ctx.dispatch({ type: 'set', key: 'qtyEntry', value })
-    }
+    if (isQtyUnit(next)) ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
   }
   const closeBase = held ? held.abs() : null
   const closeQty = parseDec(closeTyped.trim())
