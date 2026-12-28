@@ -62,6 +62,8 @@ function fakeUpstream(clock: ServiceClock) {
   const state = {
     fail: new Set<string>(),
     snapshotAt: null as number | null,
+    /** 快照以外各表的行情时间（不写是「现在」）。 */
+    tablesAt: null as number | null,
     /** 某个数据集「取到了、但来源写着不全」：数据集 → 原因（#2374 审查：情绪表在市场维度没取到时就是这样）。 */
     incomplete: new Map<string, string>(),
     /** 换掉快照的行（不写是默认那六只）。 */
@@ -69,7 +71,7 @@ function fakeUpstream(clock: ServiceClock) {
     /** 换掉情绪表的行（不写是涨停 30、情绪分 61.5 那一行）。 */
     sentiment: null as DatasetRow[] | null,
   }
-  const table = (dataset: string, rows: DatasetRow[], asOf = clock.now()): DatasetTable => ({
+  const table = (dataset: string, rows: DatasetRow[], asOf = state.tablesAt ?? clock.now()): DatasetTable => ({
     dataset,
     asOf,
     availableAt: clock.now(),
@@ -116,6 +118,17 @@ function fakeUpstream(clock: ServiceClock) {
   const adapter: SourceAdapter = { info: () => ({ datasets: [] }) as never, open: () => source }
   return { adapter, calls, state }
 }
+
+/** 一行列全的存档行（THU 这一天）。 */
+const fullRow = (clock: string) =>
+  intradayRow({
+    date: THU,
+    time: at(`${THU}T${clock}:00`),
+    snapshot: [stock('A.XSHG', 1, 100, 1e8)],
+    sentiment: 'x',
+    prevLimitUp: 'x',
+    prevBroken: 'x',
+  })
 
 let folder: string | undefined
 afterEach(async () => {
@@ -221,17 +234,19 @@ describe('一分钟的行（纯函数）', () => {
 })
 
 describe('存档', () => {
-  it('写进数据目录的文件，换一个 store 读回来逐字段相同；同一分钟后存的覆盖先存的', async () => {
+  it('写进数据目录的文件，换一个 store 读回来逐字段相同；同一分钟先存的留着', async () => {
     folder = await mkdtemp(join(tmpdir(), 'intraday-'))
     const first = createIntradayStore({ dataDir: folder })
-    const row = (rising: number) => ({ time: at(`${THU}T09:31:00`), rising }) as DatasetRow
-    await first.put(THU, { row: { time: at(`${THU}T09:32:00`), rising: 9 }, availableAt: 2 })
-    await first.put(THU, { row: row(1), availableAt: 1 })
-    await first.put(THU, { row: row(5), availableAt: 3 })
+    const later = { ...fullRow('09:31'), rising: 5 }
+    await first.put(THU, { row: fullRow('09:32'), availableAt: 2 })
+    expect(await first.put(THU, { row: fullRow('09:31'), availableAt: 1 })).toBe(true)
+    expect(await first.put(THU, { row: later, availableAt: 3 })).toBe(false)
     const second = createIntradayStore({ dataDir: folder })
     const back = await second.get(THU)
-    expect(back.map((entry) => entry.row.rising)).toEqual([5, 9])
-    expect(back.map((entry) => entry.availableAt)).toEqual([3, 2])
+    expect(back).toEqual([
+      { row: fullRow('09:31'), availableAt: 1 },
+      { row: fullRow('09:32'), availableAt: 2 },
+    ])
     expect(
       JSON.parse(await readFile(join(folder, 'ashare', 'intraday-series', `${THU}.json`), 'utf8')).rows,
     ).toHaveLength(2)
@@ -325,6 +340,7 @@ describe('每分钟存', () => {
     const run = setup(`${THU}T09:29:00`)
     run.set(at(`${THU}T09:30:50`))
     run.state.snapshotAt = at(`${THU}T09:31:08`)
+    run.state.tablesAt = at(`${THU}T09:31:02`)
     await run.tick()
     // 同一分钟（09:31）再响：这一分钟已经有行了，不再取、不覆盖。
     const before = run.calls.length
@@ -335,6 +351,40 @@ describe('每分钟存', () => {
     expect(table.rows.map((row) => row.clock)).toEqual(['09:31'])
     expect(table.availableAt).toBe(at(`${THU}T09:30:50`))
     expect(run.calls).toHaveLength(before)
+  })
+
+  it('快照落到下一分钟、别的表还是上一分钟的：不存，等新表；那几分钟对不上就留空', async () => {
+    const run = setup(`${THU}T09:29:00`)
+    // 情绪与昨日涨停 09:30:50 返回，快照的行情时间已经是 09:31:08。
+    run.set(at(`${THU}T09:30:50`))
+    run.state.snapshotAt = at(`${THU}T09:31:08`)
+    await run.tick()
+    await expect(seriesOf(run)).rejects.toThrow(/还没存到第一分钟/)
+    // 新表拿到了才存。
+    run.set(at(`${THU}T09:31:09`))
+    await run.tick()
+    expect((await seriesOf(run)).rows.map((row) => row.clock)).toEqual(['09:31'])
+    // 反过来：别的表比快照新一分钟，也不是同一分钟。
+    run.set(at(`${THU}T09:32:01`))
+    run.state.snapshotAt = at(`${THU}T09:32:00`)
+    run.state.tablesAt = at(`${THU}T09:33:00`)
+    await run.tick()
+    expect((await seriesOf(run)).rows.map((row) => row.clock)).toEqual(['09:31'])
+  })
+
+  it('服务在同一分钟里重开：先存的那一行留着', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+    const first = setup(`${THU}T09:29:00`, folder)
+    first.state.sentiment = [{ limitUp: 7 }]
+    first.set(at(`${THU}T09:30:05`))
+    await first.tick()
+    const second = setup(`${THU}T09:29:00`, folder)
+    second.state.sentiment = [{ limitUp: 9 }]
+    second.set(at(`${THU}T09:30:20`))
+    await second.tick()
+    const table = await seriesOf(second)
+    expect(table.rows.map((row) => row.limitUp)).toEqual([7])
+    expect(table.availableAt).toBe(at(`${THU}T09:30:05`))
   })
 
   it('休市日与盘前盘后不取', async () => {
@@ -359,8 +409,42 @@ describe('存档读不出来（#2374 审查）', () => {
     return join(folder, 'ashare', 'intraday-series', `${THU}.json`)
   }
   const goodRow = (clock: string) => ({
-    row: { time: at(`${THU}T${clock}:00`), clock, date: THU, rising: 1 } as DatasetRow,
+    row: fullRow(clock),
     availableAt: at(`${THU}T${clock}:05`),
+  })
+
+  it('形状像行、内容不对的坏行和重复的分钟：读不出来，原文件不动，不盖掉正常的行', async () => {
+    const file = await dir()
+    const good = goodRow('09:30')
+    const bad: Record<string, DatasetRow> = {
+      '只有 time 和一个错类型的列': { time: good.row.time!, rising: 'bad' },
+      错类型的列: { ...good.row, rising: 'bad' },
+      日期对不上文件: { ...good.row, date: WED },
+      钟点对不上时间: { ...good.row, clock: '09:31' },
+      时间不是整分钟: { ...good.row, time: Number(good.row.time) + 1 },
+      时间是别的日子: { ...good.row, time: at(`${WED}T09:30:00`) },
+      重复的分钟: good.row,
+    }
+    for (const [name, row] of Object.entries(bad)) {
+      const text = JSON.stringify({ rows: [good, { row, availableAt: good.availableAt }] })
+      await writeFile(file, text)
+      const store = createIntradayStore({ dataDir: folder })
+      await expect(store.put(THU, goodRow('09:31')), name).rejects.toBeInstanceOf(IntradayArchiveError)
+      await expect(store.get(THU), name).rejects.toBeInstanceOf(IntradayArchiveError)
+      expect(await readFile(file, 'utf8'), name).toBe(text)
+    }
+  })
+
+  it('写盘失败：内存里不当它存过，跟重启后从磁盘读到的一样', async () => {
+    const file = await dir()
+    const store = createIntradayStore({ dataDir: folder })
+    await store.put(THU, goodRow('09:30'))
+    await store.put(THU, goodRow('09:31'))
+    await mkdir(`${file}.tmp`)
+    await expect(store.put(THU, goodRow('09:32'))).rejects.toThrow(/EISDIR/)
+    const reopened = await createIntradayStore({ dataDir: folder }).get(THU)
+    expect(reopened).toHaveLength(2)
+    expect(await store.get(THU)).toEqual(reopened)
   })
 
   it('只有文件不存在当那天还没有；坏文件与读不出来的都抛 IntradayArchiveError，原文件一个字不动', async () => {

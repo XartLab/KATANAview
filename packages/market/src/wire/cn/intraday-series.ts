@@ -32,7 +32,7 @@ const STOCKS = 'stocks'
  * - prevLimitUp*：昨日涨停的票今天的表现（cn.prevLimitUp）：只数、平均涨幅、成交额合计；prevStreak*：其中昨天连板（2 板及以上）的；
  *   prevBroken*：昨天炸板池里的票，今天的涨幅与成交额取全市场快照里的同一只。「破板」按炸板池理解，复盘吧的口径没公开，待核对。
  *   平均涨幅是等权平均；成交额是这些票今天到这一分钟的累计成交额之和。
- * 没有新高、新低家数：快照没有日内最高最低价，要全市场日线存档，不在这一版里。
+ * 没有新高、新低家数：要拿今天的最高最低价跟往日的日线比，需要全市场日线存档，不在这一版里。
  */
 export const CN_INTRADAY_SERIES: DatasetDefinition = {
   id: 'cn.intradaySeries',

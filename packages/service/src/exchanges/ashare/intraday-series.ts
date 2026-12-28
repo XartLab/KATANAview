@@ -9,8 +9,8 @@
 // - 什么时候存：交易日北京时间 09:30–11:30、13:00–15:00（含两头，同分时 cn.intraday 的约定）每分钟一次；午休与盘前盘后不取
 //   （午休取到的还是 11:30 的数，只会反复覆盖那一行）。数据源对象第一次被用到（有面板或工具读 A 股）时才打开（sources.ts 的 resolve），打开了才开始存：
 //   这次启动后没人用过 A 股源，就不会开始存。这一轮不让位给前台请求（不走 runInBackground）：错过的那一分钟补不回来，同竞价快照（daily.ts）。
-// - 怎么对齐上游的 60 秒缓存（#2374 复查）：定时器每秒响一次，换了一分钟才开始这一分钟的一轮，一轮开始时四张表一起问；四张表的行情时间（asOf）有一张早于这一分钟的开头，
-//   说明拿到的是上一轮缓存里的旧表，这一轮不存、这一分钟也不算取过，下一秒再问（命中缓存，不多发请求；缓存一过期就拿到新表）。所以每一行的四块数都是这一分钟里新取的，
+// - 怎么对齐上游的 60 秒缓存（#2374 复查）：定时器每秒响一次，换了一分钟才开始这一分钟的一轮，一轮开始时四张表一起问；快照与两张当日表的行情时间（asOf）有一张不在这一行的分钟（快照行情时间那一分钟，不早于这一轮的分钟），
+//   说明几张表对不上（多半是拿到了上一轮缓存里的旧表），这一轮不存、这一分钟也不算取过，下一秒再问（命中缓存，不多发请求；缓存一过期就拿到新表）。所以每一行的当日数都是同一分钟的，
 //   定时器早响晚响几毫秒不影响，数据源在一分钟的哪一秒打开也不影响；一轮因为上游慢而超过一分钟，下一轮自己会对齐回来。
 //   对齐不了的一种情况：缓存正好在这一分钟中间才过期、新取的表又要二十来秒才回来，行情时间落到下一分钟，那一分钟没有行（缺的分钟写在来源里，不补、不插值）。
 //   「依据」每秒一次：分钟边界的误差最多 1 秒（推导），再问命中缓存、不多发上游请求（datasets.ts 的 cachedSnapshot、table-cache.ts）；Node 的 setInterval 早响 1 毫秒是 11-30 复查里实测的（空回调 300 次里 8 次）。
@@ -72,18 +72,29 @@ export type IntradayEntry = { row: DatasetRow; availableAt: number }
 export type IntradayStore = {
   /** 某天存下的行，按分钟从早到晚；没存过是空数组。 */
   get(date: string): Promise<IntradayEntry[]>
-  /** 存一行：同一分钟已有的被覆盖。 */
-  put(date: string, entry: IntradayEntry): Promise<void>
+  /** 存一行：同一分钟已有行的话先存的留着，不写，返回 false。 */
+  put(date: string, entry: IntradayEntry): Promise<boolean>
 }
 
-const isEntry = (value: unknown): value is IntradayEntry => {
+/** 存档里的一行对不对：每一列都在、类型对（数可以是 null，missing 可以是 null），是这一天交易时段里的整分钟，date、clock 跟 time 对得上。 */
+const isEntry = (value: unknown, date: string): value is IntradayEntry => {
   const entry = value as Partial<IntradayEntry> | null
+  if (!entry || typeof entry.availableAt !== 'number' || !entry.row || typeof entry.row !== 'object') return false
+  const row = entry.row
+  const typed = CN_INTRADAY_SERIES.fields.every(({ name, type }) => {
+    const cell = row[name]
+    if (type === 'time') return typeof cell === 'number'
+    if (type === 'number') return cell === null || Number.isFinite(cell)
+    return typeof cell === 'string' || (name === 'missing' && cell === null)
+  })
+  if (!typed) return false
+  const time = row.time as number
   return (
-    !!entry &&
-    typeof entry.availableAt === 'number' &&
-    !!entry.row &&
-    typeof entry.row === 'object' &&
-    typeof entry.row.time === 'number'
+    time % MINUTE === 0 &&
+    inSession(minuteOfDay(time)) &&
+    row.date === date &&
+    beijingDate(time) === date &&
+    row.clock === clockText(time)
   )
 }
 
@@ -104,7 +115,7 @@ export function createIntradayStore(options: { dataDir?: string }): IntradayStor
   let writing: Promise<void> = Promise.resolve()
 
   /**
-   * 读那一天的存档。只有文件不存在（ENOENT）才是「那天还没有」；别的读错（权限、占用、IO）与解析错（坏文件、不是数组、有坏行）都抛出来，
+   * 读那一天的存档。只有文件不存在（ENOENT）才是「那天还没有」；别的读错（权限、占用、IO）与解析错（坏文件、不是数组、有坏行、同一分钟两行）都抛出来，
    * 不当成空：当成空会让下一次存档用只有新一行的文件盖掉原来的一整天（#2374 审查）。失败的读不进内存缓存，下一次照常重读。
    */
   async function load(date: string): Promise<Map<number, IntradayEntry>> {
@@ -123,7 +134,8 @@ export function createIntradayStore(options: { dataDir?: string }): IntradayStor
       const list = (JSON.parse(text) as { rows?: unknown } | null)?.rows
       if (!Array.isArray(list)) throw new Error('rows 不是数组')
       for (const entry of list) {
-        if (!isEntry(entry)) throw new Error('有一行的形状不对')
+        if (!isEntry(entry, date)) throw new Error('有一行的内容不对')
+        if (entries.has(Number(entry.row.time))) throw new Error(`同一分钟有两行：${clockText(Number(entry.row.time))}`)
         entries.set(Number(entry.row.time), entry)
       }
     } catch (error) {
@@ -141,22 +153,26 @@ export function createIntradayStore(options: { dataDir?: string }): IntradayStor
     put(date, entry) {
       // 写盘排队：同一时刻只有一个在写，后写的带上先写的。
       const run = async () => {
-        const entries = await load(date)
-        entries.set(Number(entry.row.time), entry)
-        if (!folder) {
-          memory.set(date, entries)
-          return
+        const current = await load(date)
+        if (current.has(Number(entry.row.time))) return false
+        // 改一份副本：写盘成功以前，查询看到的还是磁盘上的那一份。
+        const entries = new Map(current).set(Number(entry.row.time), entry)
+        if (folder) {
+          await mkdir(folder, { recursive: true })
+          const file = fileOf(date)
+          await writeFile(`${file}.tmp`, JSON.stringify({ rows: sorted(entries) }))
+          await rename(`${file}.tmp`, file)
+          // 只留在写的这一天：换了新的一天，旧的日子释放掉。
+          for (const key of memory.keys()) if (key !== date) memory.delete(key)
         }
-        // 只留在写的这一天：换了新的一天，旧的日子释放掉。
-        for (const key of memory.keys()) if (key !== date) memory.delete(key)
         memory.set(date, entries)
-        await mkdir(folder, { recursive: true })
-        const file = fileOf(date)
-        await writeFile(`${file}.tmp`, JSON.stringify({ rows: sorted(entries) }))
-        await rename(`${file}.tmp`, file)
+        return true
       }
       const next = writing.then(run, run)
-      writing = next.catch(() => {})
+      writing = next.then(
+        () => {},
+        () => {},
+      )
       return next
     },
   }
@@ -278,7 +294,7 @@ const gaveUpText = (today: string, minute: number, retry: boolean, reason: strin
   `A 股盘中序列：${today} ${clockText(minute)} 还没存${retry ? '，下一秒再问' : '，这一分钟放弃'}：${reason}`
 const incompleteNote = (label: string, text: string) => `${label}不全：${text}`
 const staleNote = (label: string, asOf: number, minute: number) =>
-  `${label}的行情时间 ${clockText(asOf)} 早于 ${clockText(minute)}（拿到的是上一轮缓存里的旧表）`
+  `${label}的行情时间 ${clockText(asOf)} 不在 ${clockText(minute)} 这一分钟（拿到的是上一轮缓存里的旧表）`
 const noQuoteNote = (asOf: number) =>
   `全市场快照里没有一只票有报价（行情时间 ${clockText(asOf)} 是抓取时刻、不是行情时间），不存`
 /* oxlint-enable katana-i18n/no-cjk-literal */
@@ -366,20 +382,23 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
         // 腾讯成功返回了空结果：快照的 asOf 是抓取时刻（datasets.ts），不是行情时间。没有任何一只票有报价的，不存这一分钟。
         if (!snapshot.rows.some((row) => numberOf(row.changePercent) !== null || numberOf(row.last) !== null))
           return { stored: false, retry: !failed, reason: noQuoteNote(snapshot.asOf) }
-        // 四块数都要是这一分钟里新取的：行情时间早于这一分钟开头的，是上一轮缓存里的旧表。
+        // 四块数要是同一分钟的：这一行记在快照行情时间那一分钟，它不早于这一轮的分钟；别的表的行情时间要落在同一分钟（昨日炸板池是往日定了的，不比）。
+        const time = Math.floor(snapshot.asOf / MINUTE) * MINUTE
         const tables: [string, DatasetTable | Gap][] = [
           [LABEL.snapshot, snapshot],
           [LABEL.sentiment, sentiment],
           [LABEL.prevLimitUp, prevLimitUp],
         ]
-        for (const [label, got] of tables)
-          if (typeof got !== 'string' && got.asOf < minute)
-            return { stored: false, retry: !failed, reason: staleNote(label, got.asOf, minute) }
+        for (const [label, got] of tables) {
+          if (typeof got === 'string') continue
+          const wanted = Math.max(minute, time)
+          if (Math.floor(got.asOf / MINUTE) * MINUTE !== wanted)
+            return { stored: false, retry: !failed, reason: staleNote(label, got.asOf, wanted) }
+        }
 
         note(LABEL.snapshot, snapshot)
         if (typeof sentiment !== 'string') note(LABEL.sentiment, sentiment)
         if (typeof prevLimitUp !== 'string') note(LABEL.prevLimitUp, prevLimitUp)
-        const time = Math.floor(snapshot.asOf / MINUTE) * MINUTE
         const row = intradayRow({
           date: today,
           time,
@@ -389,9 +408,9 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
           prevBroken,
           incomplete: notes,
         })
-        await store.put(today, { row, availableAt: clock.now() })
+        const written = await store.put(today, { row, availableAt: clock.now() })
         lastStored = Math.max(lastStored, time)
-        log?.(`A 股盘中序列：存下了 ${today} ${clockText(time)}`)
+        if (written) log?.(`A 股盘中序列：存下了 ${today} ${clockText(time)}`)
         return { stored: true }
       }
 
