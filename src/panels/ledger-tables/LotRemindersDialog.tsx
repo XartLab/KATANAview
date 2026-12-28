@@ -157,8 +157,11 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
 
   const status = (line: LotLine) => {
     if (line.reminders.length === 0) return t`未设`
-    const stalled = line.reminders.map((alert) => mirror.faults[alert.id]).find((fault) => fault?.code === 'stalled')
-    if (stalled) return faultText(stalled, 'live')
+    const faults = line.reminders.map((alert) => mirror.faults[alert.id])
+    const fault = ['stalled', 'noexright', 'lasttrade']
+      .map((code) => faults.find((item) => item?.code === code))
+      .find(Boolean)
+    if (fault) return faultText(fault, 'live')
     const worst = STATUS_ORDER.find((item) => line.reminders.some((alert) => alert.status === item))!
     const hit = line.reminders.filter((alert) => alert.status === 'triggered')
     return hit.length > 0

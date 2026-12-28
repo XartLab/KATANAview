@@ -15,7 +15,7 @@ export {
   conditionKind,
   isPercent,
 } from './rules.ts'
-export { applyAlertAction, decodeAlerts, dueAlerts, markSeen, recordAlerts } from './book.ts'
+export { applyAlertAction, decodeAlerts, dueAlerts, markSeen, recordAlerts, recordNotice } from './book.ts'
 export {
   MAX_SKIPPED,
   MAX_WATCH_LABEL,

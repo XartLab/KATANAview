@@ -38,6 +38,7 @@ import {
   newAlert,
   detailText,
   missedText,
+  noticeLogText,
   symbolCode,
   tapeAlertRows,
   timeText,
@@ -176,7 +177,12 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
                     <span className="kc-alerts-num">{conditionText(item, precision(item.symbol))}</span>
                   </span>
                   <small>
-                    {[t`成交价 ${formatLevel(item.last, precision(item.symbol))}`, missedText(item)]
+                    {[
+                      item.notice
+                        ? noticeLogText(item.notice)
+                        : t`成交价 ${formatLevel(item.last, precision(item.symbol))}`,
+                      missedText(item),
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </small>
@@ -311,7 +317,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             lotRoleText(alert),
             alert.condition === 'date' ? t`北京时间` : null,
             lotCostText(alert, precision(alert.symbol)),
-            unwatched(alert) ? why(alert) : null,
+            unwatched(alert) || mirror.faults[alert.id] ? why(alert) : null,
             !alert.lot.ended && absent.has(`${alert.lot.account}\n${alert.lot.trade}`)
               ? t`这本台账里没有这笔买入，提醒照常在盯；不要了就删掉`
               : null,

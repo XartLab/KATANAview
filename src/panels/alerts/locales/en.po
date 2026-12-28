@@ -383,6 +383,10 @@ msgid "编辑：{code} {condition}"
 msgstr "Edit: {code} {condition}"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "行情停了，没在盯"
+msgstr "Quotes stopped; not watching"
+
+#: src/panels/alerts/alerts-view.ts
 msgid "触发一次"
 msgstr "Trigger once"
 
@@ -425,3 +429,7 @@ msgstr "This recovers once the service is reachable; alerts do not fire while it
 #: src/panels/alerts/AlertsBody.tsx
 msgid "量按{unit}"
 msgstr "Size in {unit}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "除权除息，已停下，请重新设"
+msgstr "Ex-rights: stopped; set it again"

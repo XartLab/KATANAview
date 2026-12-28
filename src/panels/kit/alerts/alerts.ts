@@ -142,6 +142,9 @@ const brief = (detail: string) => {
 }
 
 /** 为什么没在看这条提醒（本机服务的 WatchFault），面板上写在「没在监控」后面。 */
+/** 今天的只写时:分，别的日子带上月日。 */
+const clockText = (at: number) => (sameDay(at, Date.now()) ? formatHourMinute(at) : formatMonthDayMinute(at))
+
 export function faultText({ code, detail, since }: WatchFault, timing: WatchTiming): string {
   const live = timing === 'live'
   switch (code) {
@@ -178,10 +181,15 @@ export function faultText({ code, detail, since }: WatchFault, timing: WatchTimi
     case 'noprice':
       return t`还没收到这个品种的行情价`
     case 'stalled': {
-      const at = since === undefined ? 0 : since
-      const clock = sameDay(at, Date.now()) ? formatHourMinute(at) : formatMonthDayMinute(at)
+      const clock = clockText(since ?? 0)
       return t`行情停在 ${clock}，现在没在盯`
     }
+    case 'lasttrade': {
+      const clock = clockText(since ?? 0)
+      return t`最后成交 ${clock}`
+    }
+    case 'noexright':
+      return t`今天除权除息没查成`
   }
 }
 

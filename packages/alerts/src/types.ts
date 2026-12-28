@@ -68,7 +68,11 @@ export type AlertTrigger = AlertRule & {
   at: number
   last: number
   watch?: TriggerWatch
+  /** 不是价格碰到了，是持仓提醒要告诉用户的一件事：除权除息停下了、行情断了没在盯。 */
+  notice?: LotNotice
 }
+
+export type LotNotice = 'exRight' | 'stalled'
 
 /** 判定那一侧报上来的一次触发。 */
 export type AlertHit = { id: string; at: number; last: number; watch?: TriggerWatch }

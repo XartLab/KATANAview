@@ -134,6 +134,10 @@ export type WatchFaultCode =
   | 'noprice'
   /** 持仓提醒：开市时间里行情价不再更新了，since 是最后一次更新的时刻。 */
   | 'stalled'
+  /** 持仓提醒：行情还在来，但最后一笔成交是 since 那时候的；照常在判。 */
+  | 'lasttrade'
+  /** 持仓提醒：今天除权除息查不成；照常在判。 */
+  | 'noexright'
 export type WatchFault = { code: WatchFaultCode; detail?: string; since?: number }
 
 export const MAX_WATCH_LABEL = 120

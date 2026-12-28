@@ -23386,6 +23386,10 @@ msgstr "行情没取到"
 msgid "service.alpaca.badFeed"
 msgstr "行情源只能是 iex 或 sip"
 
+#: src/shell/alerts/alert-notify.ts
+msgid "行情超过 90 秒没来，现在没在盯"
+msgstr "行情超过 90 秒没来，现在没在盯"
+
 #: src/connections/connect/connection-view.ts
 msgid "行情通道"
 msgstr "行情通道"
@@ -27323,6 +27327,10 @@ msgstr "限额已生效"
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "除权除息"
 msgstr "除权除息"
+
+#: src/shell/alerts/alert-notify.ts
+msgid "除权除息，止盈止损已停下，请重新设"
+msgstr "除权除息，止盈止损已停下，请重新设"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "隐藏 {range} 的格子"

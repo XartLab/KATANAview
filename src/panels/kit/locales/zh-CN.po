@@ -488,6 +488,10 @@ msgstr "交易日"
 msgid "仅一次"
 msgstr "仅一次"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "今天除权除息没查成"
+msgstr "今天除权除息没查成"
+
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "今日收盘"
 msgstr "今日收盘"
@@ -651,6 +655,10 @@ msgstr "最后一个列表不能删"
 #: src/panels/kit/order/FillNotice.tsx
 msgid "最后一根才有信号，延长回测区间"
 msgstr "最后一根才有信号，延长回测区间"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "最后成交 {clock}"
+msgstr "最后成交 {clock}"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AlertStatus, AlertTrigger, Late, PriceAlert, WatchFault } from '@katanaview/alerts'
+import type { AlertStatus, AlertTrigger, Late, LotNotice, PriceAlert, WatchFault } from '@katanaview/alerts'
 import { msg, plural, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant/format'
@@ -84,7 +84,13 @@ export const repeatText = (alert: PriceAlert) => {
 export function detailText(alert: PriceAlert, fault: WatchFault | null): string {
   const { watch } = alert
   const why = fault && faultText(fault, watch?.timing ?? 'close')
-  if (why && (fault.code === 'changing' || fault.code === 'settling' || fault.code === 'stalled')) return why
+  if (
+    why &&
+    (fault.code === 'changing' ||
+      fault.code === 'settling' ||
+      ['stalled', 'lasttrade', 'noexright'].includes(fault.code))
+  )
+    return why
   // 刚连上，几秒就好，不写从几点起。
   const since = fault?.since !== undefined && fault.code !== 'loading' ? fault.since : null
   const parts =
@@ -110,6 +116,10 @@ function lateText({ count, from, to, hits }: Late): string {
     ? t`${first} 到 ${last} 的 ${bars}后来才到，按完整数据应响 ${times}`
     : t`${first} 到 ${last} 的 ${bars}后来才到，按完整数据不应响`
 }
+
+/** 持仓提醒记下的事（不是价格碰到了）。 */
+export const noticeLogText = (notice: LotNotice) =>
+  notice === 'exRight' ? t`除权除息，已停下，请重新设` : t`行情停了，没在盯`
 
 /** 断线、停机期间错过、合并成一条的：发生过几次、最近在哪根；后来才到的写该不该响；都不是是空的。 */
 export function missedText({ watch }: Pick<AlertTrigger, 'watch'>): string {

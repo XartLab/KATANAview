@@ -27,6 +27,7 @@ import type {
   AlertResult,
   AlertRule,
   AlertTrigger,
+  LotNotice,
   Message,
   PriceAlert,
 } from './types.ts'
@@ -139,6 +140,7 @@ export function decodeAlerts(value: unknown): AlertBook {
       at: entry.at,
       last: entry.last,
       ...(watch ? { watch } : {}),
+      ...(entry.notice === 'exRight' || entry.notice === 'stalled' ? { notice: entry.notice } : {}),
     })
   }
   return { alerts, log }
@@ -367,6 +369,19 @@ export function recordAlerts(
     return expired.includes(alert.id) ? { ...alert, status: 'expired' as const } : alert
   })
   return { alerts, log: log.slice(0, MAX_ALERT_LOG) }
+}
+
+/** 给一条提醒在触发记录里记一件事（不改它的状态）：跟触发走同一条路通知到人。 */
+export function recordNotice(
+  book: AlertBook,
+  alert: PriceAlert,
+  notice: LotNotice,
+  at: number,
+  last: number,
+  newId: () => string,
+): AlertBook {
+  const entry = { id: newId(), alert: alert.id, symbol: alert.symbol, ...ruleOf(alert), at, last, notice }
+  return { ...book, log: [entry, ...book.log].slice(0, MAX_ALERT_LOG) }
 }
 
 /** 判断到哪一根了：把 seen 往前推（只进不退）；skipped 是跳过去、还没补上的缺口，给了就整份换掉；改过的提醒（armedAt 换了）不动。 */

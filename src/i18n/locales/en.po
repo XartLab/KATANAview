@@ -23386,6 +23386,10 @@ msgstr "Quotes could not be loaded"
 msgid "service.alpaca.badFeed"
 msgstr "Market data feed must be iex or sip"
 
+#: src/shell/alerts/alert-notify.ts
+msgid "行情超过 90 秒没来，现在没在盯"
+msgstr "No quote for over 90 seconds; not watching now"
+
 #: src/connections/connect/connection-view.ts
 msgid "行情通道"
 msgstr "Market data channel"
@@ -27323,6 +27327,10 @@ msgstr "Limit applied"
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "除权除息"
 msgstr "Ex-date"
+
+#: src/shell/alerts/alert-notify.ts
+msgid "除权除息，止盈止损已停下，请重新设"
+msgstr "Ex-rights: take-profit and stop-loss have stopped; set them again"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "隐藏 {range} 的格子"

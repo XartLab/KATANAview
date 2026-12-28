@@ -155,7 +155,8 @@ const announceAlerts = () => {
   const stopFired = alertMirror.onFired((fired) => {
     playEvent('priceAlert')
     notifyDesktop(controller, fired)
-    voice.fired(fired)
+    // 持仓提醒记下的事（除权除息、行情停了）不是价格碰到了，不按「现价」念。
+    voice.fired(fired.filter((item) => !item.notice))
   })
   return () => {
     stopFired()

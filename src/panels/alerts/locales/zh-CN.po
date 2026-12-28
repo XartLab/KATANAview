@@ -383,6 +383,10 @@ msgid "编辑：{code} {condition}"
 msgstr "编辑：{code} {condition}"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "行情停了，没在盯"
+msgstr "行情停了，没在盯"
+
+#: src/panels/alerts/alerts-view.ts
 msgid "触发一次"
 msgstr "触发一次"
 
@@ -425,3 +429,7 @@ msgstr "连上以后这里自己恢复；服务没开时提醒不会触发。"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "量按{unit}"
 msgstr "量按{unit}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "除权除息，已停下，请重新设"
+msgstr "除权除息，已停下，请重新设"

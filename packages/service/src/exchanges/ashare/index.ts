@@ -847,6 +847,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       },
       subscribeQuotes: quotes.subscribe,
       orderQuotes: quotes.subscribeTicks,
+      watchQuotes: quotes.subscribeEvery,
       factors: async (symbol) =>
         (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
     }),
