@@ -1899,8 +1899,16 @@ msgid "按比例"
 msgstr "按比例"
 
 #: src/panels/ledger-tables/position-risk.ts
+msgid "按现在的资金，价格涨 10 倍也够维持保证金"
+msgstr "按现在的资金，价格涨 10 倍也够维持保证金"
+
+#: src/panels/ledger-tables/position-risk.ts
 msgid "按现在的资金，价格跌到 0 也够维持保证金"
 msgstr "按现在的资金，价格跌到 0 也够维持保证金"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "按现在的资金，其他仓位价格不变时，价格涨 10 倍也够维持保证金"
+msgstr "按现在的资金，其他仓位价格不变时，价格涨 10 倍也够维持保证金"
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "按现在的资金，其他仓位价格不变时，这个价格跌到 0 也够维持保证金"

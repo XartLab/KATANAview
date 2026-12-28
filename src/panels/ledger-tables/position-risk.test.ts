@@ -124,14 +124,12 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
       { liquidationPrice: null, liquidationReason: 'never', distancePercent: null, distanceGap: null, level: 'none' },
     )
     expect([liquidationText(never), distanceText(never), riskWord(never.level)]).toEqual(['不会触发', '不会触发', null])
-    expect(
-      distanceText(
-        of(
-          { qty: '-0.01' },
-          { qty: '-0.01', liquidationPrice: '99000000', distancePercent: '154587.5', distanceGap: '98936000' },
-        ),
-      ),
-    ).toBe('>999%')
+    const far = of(
+      { qty: '-0.01' },
+      { qty: '-0.01', liquidationPrice: '99000000', distancePercent: '154587.5', distanceGap: '98936000' },
+    )
+    expect([liquidationText(far), distanceText(far)]).toEqual(['不会触发', '不会触发'])
+    expect(liquidationHint(far)).toContain('价格涨 10 倍')
   })
 
   it('全仓另有仓位要写明其他仓位价格不变', () => {
