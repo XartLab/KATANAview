@@ -54,10 +54,10 @@ export type HeatmapColors = {
   crosshair: string
   /** 价格轴上彩色标签里的字。 */
   labelText: string
-  /** 十字线两块标签（底是 crosshair）上的字色，不透明。 */
-  crosshairInk: string
-  /** 价格轴色块标签的字色，按色块的底色查（labelInk）。 */
-  chipInk: Record<string, string>
+  /** 十字线标签想用的字色：面色压成不透明。 */
+  axisInk: string
+  /** 标签填色 → 叠在面色上压成不透明后的颜色；画标签用它铺底、按它选字色。 */
+  opaque: Record<string, string>
   /**
    * 浅色主题（Paper，#2734）：热力的画面铺色板最冷的那一档当底，整块是深色的数据岛，跟 LCD 窗一样。
    * 色板两端多是深色（palettes.ts），铺在浅色的面板底上，没挂单的空格露出浅底，一格深一格浅，看着像没画完。深色主题照旧用面板底色。

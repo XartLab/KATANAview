@@ -83,8 +83,8 @@ function recorder() {
 const colors: HeatmapColors = {
   background: '#101010',
   axis: '#111111',
-  crosshairInk: '#121212',
-  chipInk: {},
+  axisInk: '#121212',
+  opaque: {},
   text: '#eeeeee',
   muted: '#888888',
   grid: '#222222',
@@ -267,7 +267,7 @@ describe('热力图的文字层', () => {
     const { g, strokes, texts } = recorder()
     drawOverlay(g, { ...base, crosshair: { x: 200, y: 110 } })
     expect(strokes.some((stroke) => stroke.color === colors.crosshair && stroke.dashed)).toBe(true)
-    expect(texts.some((text) => text.text === '52.0' && text.fill === colors.crosshairInk)).toBe(true)
+    expect(texts.some((text) => text.text === '52.0' && text.fill === colors.axisInk)).toBe(true)
     expect(texts.some((text) => text.text === formatTime(5_000, true))).toBe(true)
     // 光标在坐标轴区：不画十字线。
     const off = recorder()

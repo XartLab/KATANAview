@@ -88,11 +88,73 @@ export function readableOn(color: string): string {
 /** 线类图（折线、带标记折线、阶梯线、面积图）的线、面积与最新点脉冲的颜色：colors.lineSeries，没给（null）跟 colors.line。 */
 export const lineSeriesColor = (colors: ChartColors) => colors.lineSeries ?? colors.line
 
-/** 十字线在价格轴与时间轴上的标签的底色与字色：colors.crosshairAxisLabel（Text），没给（null）跟 crosshairLabel（Text）。 */
-export const crosshairAxisColors = (colors: ChartColors) => ({
-  background: colors.crosshairAxisLabel ?? colors.crosshairLabel,
-  text: colors.crosshairAxisLabelText ?? colors.crosshairLabelText,
-})
+type Rgba = [number, number, number, number]
+
+const resolved = new Map<string, Rgba | null>()
+
+/** 任意写法的 CSS 颜色拆成通道（alpha 0–1）：交给画布换算。认不出的、没有画布的环境是 null。 */
+function rgbaOf(color: string): Rgba | null {
+  let value = resolved.get(color)
+  if (value !== undefined || typeof OffscreenCanvas === 'undefined') return value ?? null
+  const g = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
+  if (!g) return null
+  // 画布对认不出的颜色保持上一个 fillStyle：从两个起点各设一次，结果不同就是没认出来。
+  const read = (start: string) => {
+    g.fillStyle = start
+    g.fillStyle = color
+    return g.fillStyle
+  }
+  value = null
+  if (read('#000000') === read('#ffffff')) {
+    g.fillRect(0, 0, 1, 1)
+    const [r, gr, b, a] = g.getImageData(0, 0, 1, 1).data
+    value = [r!, gr!, b!, a! / 255]
+  }
+  resolved.set(color, value)
+  return value
+}
+
+const over = (top: Rgba, below: Rgba): Rgba => [
+  ...([0, 1, 2].map((i) => Math.round(top[i]! * top[3] + below[i]! * (1 - top[3]))) as [number, number, number]),
+  1,
+]
+
+/** WCAG 2.1 的相对亮度与对比度。 */
+function luminance(color: Rgba) {
+  const [r, g, b] = color.slice(0, 3).map((value) => {
+    const unit = value / 255
+    return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+const contrast = (a: Rgba, b: Rgba) => {
+  const [x, y] = [luminance(a), luminance(b)]
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+
+/**
+ * 十字线在价格轴与时间轴上的标签的底色与字色：colors.crosshairAxisLabel（Text），没给（null）跟 crosshairLabel（Text）。
+ * 底色半透明的先叠到图底上压成不透明（底下压着别的标签也不影响字）。用户设的字色照用；没设的用主题字色，
+ * 在最终这块底上不到 4.5:1 就换黑或白里更清楚的那个。
+ */
+export function crosshairAxisColors(colors: ChartColors): { background: string; text: string } {
+  let background = colors.crosshairAxisLabel ?? colors.crosshairLabel
+  const text = colors.crosshairAxisLabelText ?? colors.crosshairLabelText
+  let solid = rgbaOf(background)
+  if (!solid) return { background, text }
+  if (solid[3] < 1) {
+    // 图底自己也半透明时不知道再下面是什么：按主题字色的反面垫黑或垫白。
+    const ink = rgbaOf(text)
+    const base: Rgba = ink && luminance(ink) > 0.18 ? [0, 0, 0, 1] : [255, 255, 255, 1]
+    const chart = rgbaOf(colors.background)
+    solid = over(solid, chart ? over(chart, base) : base)
+    background = `rgb(${solid[0]}, ${solid[1]}, ${solid[2]})`
+  }
+  const ink = colors.crosshairAxisLabelText === null ? rgbaOf(text) : null
+  if (!ink || contrast(over(ink, solid), solid) >= 4.5) return { background, text }
+  const white = contrast([255, 255, 255, 1], solid) >= contrast([0, 0, 0, 1], solid)
+  return { background, text: white ? '#ffffff' : '#000000' }
+}
 
 /**
  * 横贯窗格的一条线（现价线、最高 / 最低价线、价格线）：y 是窗格内 CSS 像素，线宽取整到设备像素并对齐到整像素。

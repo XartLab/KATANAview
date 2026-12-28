@@ -32,17 +32,26 @@ test('半透明的面色：热力图价格轴底原样留着透明度，铺给 G
   expect(dark.background).toMatch(/^#[0-9a-f]{6}$/)
 })
 
-test('字压在另一种底色上：热力图十字线的价格与时间画得出来，日志小图的轴标签跟自己的底色分得开', async ({ page }) => {
+test('热力图十字线的价格与时间画得出来；压在买一标签上时不透出下面的字', async ({ page }) => {
   await openPanel(page, { kind: 'inbox', symbol: null, width: 400, height: 300, time: EVENING })
-  const probe = (tokens: Record<string, string>, mode: 'light' | 'dark') =>
-    page.evaluate(([value, scheme]) => window.panelHarness.probeLabelInk(value, scheme), [tokens, mode] as const)
-  const clear = await probe({ 'kc-surface': 'transparent', 'ink-200': '#eeeeee' }, 'dark')
+  const probe = (tokens: Record<string, string>, mode: 'light' | 'dark', quotes: { bid: number; ask: number } | null) =>
+    page.evaluate(([value, scheme, labels]) => window.panelHarness.probeLabelInk(value, scheme, labels), [
+      tokens,
+      mode,
+      quotes,
+    ] as const)
+  const clear = await probe({ 'kc-surface': 'transparent', 'ink-200': '#eeeeee' }, 'dark', null)
   expect(clear.price, '价格').toBeGreaterThan(20)
   expect(clear.time, '时间').toBeGreaterThan(20)
-  const same = await probe(
-    { 'kc-surface': '#ffffff', 'kc-chart-label': '#757575', 'ink-100': 'rgba(0, 0, 0, 0.54)', 'ink-300': '#666666' },
-    'light',
-  )
-  // #757575 上纯白 4.61:1、纯黑 4.56:1，取更清楚的白。
-  expect(same.chart).toEqual({ background: '#757575', text: 'rgb(255, 255, 255)' })
+  // 买一避让到十字线 120.00 的正下方，十字线标签底是半透明的、买一的底很暗。
+  const tokens = {
+    'kc-surface': '#ffffff',
+    'ink-200': 'rgba(0, 0, 0, 0.5)',
+    'pnl-up-area': '#004000',
+    'bg-000': '#ffffff',
+  }
+  const alone = await probe(tokens, 'light', null)
+  const stacked = await probe(tokens, 'light', { bid: 135, ask: 136 })
+  expect(alone.price, '价格').toBeGreaterThan(20)
+  expect(stacked.pixels, '下面的读数没有透上来').toBe(alone.pixels)
 })

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { labelInk } from '../../../styles/legible-ink'
 import { currentRendering } from '../../../styles/appearance'
 import {
   barTimeParts,
@@ -91,12 +90,7 @@ export function chartOptions(
       text: token('--ink-300', '#8f887a'),
       textMuted: token('--ink-300', '#8f887a'),
       crosshairLabel: token('--kc-chart-label', '#26231e'),
-      crosshairLabelText: labelInk(
-        globalThis.document?.documentElement,
-        token('--ink-100', '#ede6d6'),
-        token('--kc-surface', '#141311'),
-        token('--kc-chart-label', '#26231e'),
-      ),
+      crosshairLabelText: token('--ink-100', '#ede6d6'),
       up: upBody,
       down: downBody,
       upBorder: pick(settings.upBorder, upBody),

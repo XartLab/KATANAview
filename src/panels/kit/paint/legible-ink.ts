@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { toHexColor } from './css-color'
 
 // 画在画布上的文字要选一个对底色够清楚的颜色（#473，WCAG 1.4.3：10px 以上的正文 ≥ 4.5:1）。DOM 里的文字靠 CSS 变量保证，
 // 画布上的文字压在随数据变色的色条上，底色是算出来的，所以要在画的时候按底色选字色。
@@ -83,17 +82,9 @@ export function legibleInk(preferred: string, backdrops: readonly Rgb[]): string
   return best ? css(best.color) : null
 }
 
-/**
- * 轴上、色块上的标签字（字压在另一种底色上，#2991）：preferred 在这块底色上 ≥ 4.5:1 就用它，否则换成纯黑或纯白里更清楚的那个。
- * layers 是从下往上叠出这块底色的几层（面板底、标签底），半透明的照叠成不透明的再量；画布认不出的颜色算不了，preferred 原样给。
- */
-export function labelInk(element: Element | undefined, preferred: string, ...layers: string[]): string {
-  if (!element) return preferred
-  const doc = element.ownerDocument
-  let background = getComputedStyle(element).colorScheme === 'light' ? '#ffffff' : '#000000'
-  for (const layer of layers) background = toHexColor(doc, layer, background) ?? background
-  const ink = toHexColor(doc, preferred, background)
-  const [fg, bg] = [ink && parseColor(ink), parseColor(background)!]
-  if (!fg) return preferred
-  return contrast(fg, bg) >= AA ? ink! : css(opposite(bg))
+/** 画标签时选字色：preferred 在这块不透明的底上 ≥ 4.5:1 就用它，否则换纯黑或纯白里更清楚的；认不出的颜色原样给。 */
+export function inkOn(background: string, preferred: string): string {
+  const [bg, ink] = [parseColor(background), parseColor(preferred)]
+  if (!bg || (ink && contrast(ink, bg) >= AA)) return preferred
+  return css(opposite(bg))
 }

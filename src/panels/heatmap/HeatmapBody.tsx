@@ -15,7 +15,6 @@ import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { HeatmapLegend } from './HeatmapLegend'
 import { toHexColor } from '../../styles/css-color'
-import { labelInk } from '../../styles/legible-ink'
 import { amountUnitOf } from './heatmap-legend'
 import { heatmapSummary, volumeFieldSummary } from './heatmap-summary'
 import {
@@ -86,17 +85,20 @@ export function readColors(element: Element): HeatmapColors {
   }
   const lcd = hex(css(style, '--lcd-bg'), solid)
   const island = light ? { fg: hex(css(style, '--lcd-fg'), lcd), bg: lcd } : null
-  // 轴底保留透明度，压在色块上的字另算：十字线标签想用面色当字色，色块标签想用 bg-000。
-  const ink = (preferred: string, fill: string) => labelInk(element, preferred, surface, fill)
-  const chipInk = Object.fromEntries(
-    [outer.ask, outer.bid, outer.text, outer.poc, outer.valueArea].map((fill) => [fill, ink(outer.labelText, fill)]),
+  // 轴底保留透明度；标签的底一律不透明，盖住下面的东西，字色在画标签时按这块底选。
+  const opaque = Object.fromEntries(
+    [outer.ask, outer.bid, outer.text, outer.poc, outer.valueArea, outer.crosshair].map((fill) => [
+      fill,
+      hex(fill, solid),
+    ]),
   )
   // plot 是热力区（GPU 那层）的一套：没有深色岛时底色也要不透明。
   return {
     ...outer,
     light,
-    crosshairInk: ink(solid, outer.crosshair),
-    chipInk,
+    labelText: hex(outer.labelText, solid),
+    axisInk: solid,
+    opaque,
     plot: plotColors({ ...outer, background: solid }, island),
   }
 }

@@ -15,7 +15,6 @@ import { createExecutionClient, type ExecutionClient } from '../../src/execution
 import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
 import { drawOverlay } from '../../src/panels/heatmap/heatmap-draw'
-import { chartThemeColors } from '../../src/panels/kit/table/chart-theme'
 import { createConsoleController } from '../../src/workspace/store'
 import {
   drawingSyncOf,
@@ -1317,11 +1316,12 @@ export type PanelHarness = {
   ): { background: string; grid: string; axis: string; muted: string; sent: unknown }
   /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
   crashPaintWorker(message: string): void
-  /** 热力图十字线两块标签里画出的字的像素数，和日志小图轴标签的底色、字色。 */
+  /** 热力图十字线两块标签里画出的字的像素数；quotes 是盘口标签（档），画在十字线下面。 */
   probeLabelInk(
     tokens: Record<string, string>,
     mode: 'light' | 'dark',
-  ): { price: number; time: number; chart: { background: string; text: string } }
+    quotes?: { bid: number; ask: number } | null,
+  ): { price: number; time: number; pixels: string }
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
   setDisplayZone: (zone: string) => void
   /** 界面语言（界面上在设置 › 外观里）：测「切语言后图上的文字当场变」用；应用里是 followLanguage 做的。 */
@@ -1439,7 +1439,7 @@ const harness: PanelHarness = {
       sent,
     }
   },
-  probeLabelInk(tokens, mode) {
+  probeLabelInk(tokens, mode, quotes = null) {
     setPackPalettes([{ key: 'probe', name: 'probe', pack: 'probe', mode, tokens }])
     applyAppearance(document.documentElement, { ...DEFAULT_APPEARANCE, palette: 'probe' }, false)
     const canvas = document.createElement('canvas')
@@ -1459,7 +1459,7 @@ const harness: PanelHarness = {
       font: '11px monospace',
       ratio: 1,
       now: null,
-      labels: null,
+      labels: quotes,
       depth: null,
       volume: null,
       volumeMode: 'split',
@@ -1476,11 +1476,11 @@ const harness: PanelHarness = {
         if (Math.max(...[0, 1, 2].map((c) => Math.abs(data[i + c]! - data[c]!))) > 60) count += 1
       return count
     }
-    const chart = chartThemeColors(document.body)
     return {
       price: inked(322, 94, 70, 12),
       time: inked(132, 223, 36, 14),
-      chart: { background: chart.crosshairLabel!, text: chart.crosshairLabelText! },
+      // 价格标签那一块的像素：有没有盘口压在下面，都该一模一样。
+      pixels: Array.from(g.getImageData(322, 94, 70, 12).data).join(),
     }
   },
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartColors } from '@katanaview/chart'
 import { toHexColor } from '../../../styles/css-color'
-import { labelInk } from '../../../styles/legible-ink'
 
 // 小图（复盘日志的绩效曲线、类目柱图）用图表包画时的底色、字、网格、十字线：图表包自带的默认色是深色主题的（白色网格、深色十字线标签），
 // 浅色主题（Paper）下看不清。这里从 CSS 变量读当前主题的颜色；调用方订阅 useThemeRevision，变了 applyOptions 重发一遍。
@@ -24,7 +23,7 @@ export function chartThemeColors(element: Element): Partial<ChartColors> {
     axisLine: tint(8),
     crosshair: tint(40),
     crosshairLabel: css('--kc-chart-label'),
-    crosshairLabelText: labelInk(element, value, css('--kc-surface'), css('--kc-chart-label')),
+    crosshairLabelText: ink,
     watermark: tint(10),
   }
 }
