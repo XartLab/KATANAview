@@ -19,6 +19,7 @@ describe('katana 目录', () => {
       'closes',
       'stats',
       'sessionStats',
+      'technicalRating',
       'query',
       'returns',
       'volatility',

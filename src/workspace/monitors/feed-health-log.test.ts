@@ -71,7 +71,7 @@ const lines = (log: ReturnType<typeof createLog>) =>
   log.entries().map((entry) => `${entry.level} ${entry.source} ${entry.message}`)
 
 // 每个测试重新载入 store 这一串模块，冷启动时第一次要几秒：放宽超时。
-describe('行情源事件写进日志', { timeout: 30_000 }, () => {
+describe('行情源事件写进日志', { timeout: 90_000 }, () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
     vi.setSystemTime(1_000_000)

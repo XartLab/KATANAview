@@ -6,6 +6,7 @@ import type {
   DepthUpdate,
   FeedStatusListener,
   Liquidation,
+  OrderEvent,
   Trade,
 } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments.ts'
@@ -25,6 +26,7 @@ export type ServedFeed = Pick<
   | 'getBars'
   | 'getTrades'
   | 'getLiquidations'
+  | 'getOrderEvents'
   | 'getDepthHistory'
   | 'getVolumeAtPrice'
   | 'getTradeCoverage'
@@ -45,6 +47,11 @@ export type ServedFeed = Pick<
   subscribeLiquidations?(
     request: { symbol: string },
     onLiquidations: (liquidations: Liquidation[]) => void,
+    onStatus?: ServedStatusListener,
+  ): () => void
+  subscribeOrderEvents?(
+    request: { symbol: string },
+    onEvents: (events: OrderEvent[]) => void,
     onStatus?: ServedStatusListener,
   ): () => void
   subscribeDepth?(

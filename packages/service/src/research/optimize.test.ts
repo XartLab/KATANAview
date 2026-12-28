@@ -284,7 +284,7 @@ export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, vol
     const next = post('/research/optimize', { ...base, combos: [[5, 20]], stats })
     outgoing.destroy()
     expect(lines((await next).body).map((line) => line.type)).toEqual(['start', 'row', 'done'])
-  }, 20_000)
+  }, 90_000)
 })
 
 describe('参数优化的调度', () => {

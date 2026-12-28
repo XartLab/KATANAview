@@ -11,6 +11,9 @@ import type { RunQmtcli } from '../exchanges/qmt/qmtcli.ts'
 import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
 import { createTrading, type Trading } from './ops.ts'
 
+/** 等轮询结果的上限：pollMs 要是没传下去会退回每 5 秒读一次（实测 4.94 秒起），这里得先红。 */
+const POLL_LOST_MS = 4000
+
 // QMT 经 qmtcli 下单与撤单：假的 qmtcli 命令行 → QMT 管理器 → QMT 场所 → 网关（A 股规则）→ 台账。
 // 假命令行照 qmtcli 的约定：2xx 打 {ok:true,data}，非 2xx 打 {ok:false,error:"bridge refused <path>: HTTP <码> <回答>"}。数字是编的。
 const NOW = Date.parse('2026-11-06T10:00:00+08:00')
@@ -211,7 +214,11 @@ describe('QMT 经 qmtcli 下单', () => {
     t.cli.state.mode = 'duplicate'
     const placed = await t.place()
     expect(placed.ok).toBe(true)
-    await until(() => t.orders().some((order) => order.exchangeOrderId === 'S1'), '按备注核实后认领委托号')
+    await until(
+      () => t.orders().some((order) => order.exchangeOrderId === 'S1'),
+      '按备注核实后认领委托号',
+      POLL_LOST_MS,
+    )
     await until(() => t.unverified().length === 0, '待核实清掉')
     expect(t.placed()).toHaveLength(1)
   })
@@ -233,6 +240,7 @@ describe('QMT 经 qmtcli 下单', () => {
     await until(
       () => t.orders().some((order) => order.exchangeOrderId === 'S1' && order.state === 'working'),
       '核实认领',
+      POLL_LOST_MS,
     )
     expect(t.unverified().some((item) => item.orderId === placed.id)).toBe(false)
     expect(t.placed()).toHaveLength(1)
@@ -243,7 +251,11 @@ describe('QMT 经 qmtcli 下单', () => {
     t.cli.state.mode = 'unknown_lost'
     const placed = await t.place()
     expect(placed.ok).toBe(true)
-    await until(() => t.orders().some((order) => order.id === placed.id && order.state === 'rejected'), '标未送达')
+    await until(
+      () => t.orders().some((order) => order.id === placed.id && order.state === 'rejected'),
+      '标未送达',
+      POLL_LOST_MS,
+    )
     expect(t.orders()[0]?.comment).toContain('未送达')
     expect(t.placed()).toHaveLength(1)
   })
@@ -285,7 +297,7 @@ describe('QMT 经 qmtcli 下单', () => {
     expect(t.orders()[0]?.state).toBe('working')
     t.cli.state.cancelMode = 'ok'
     expect((await t.send('order.cancel', { order: placed.id })).ok).toBe(true)
-    await until(() => t.orders()[0]?.state === 'canceled', '撤单写进台账')
+    await until(() => t.orders()[0]?.state === 'canceled', '撤单写进台账', POLL_LOST_MS)
     expect(t.cli.calls.filter((argv) => argv[1] === 'cancel').map((argv) => argv[2])).toEqual(['S1', 'S1'])
   })
 
