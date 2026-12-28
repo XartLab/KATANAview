@@ -420,6 +420,18 @@ msgstr "{0} {1} {2}"
 msgid "{0} {1} {text}：看是哪几只票"
 msgstr "{0} {1} {text}: show which stocks"
 
+#. placeholder {0}: axis.label
+#. placeholder {1}: axis.value
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0} {1} 分"
+msgstr ""
+
+#. placeholder {0}: axis.label
+#. placeholder {1}: axis.value
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0} {1} 分 · 权重 {weight}"
+msgstr "{0} {1} · weight {weight}"
+
 #. placeholder {0}: pick.date
 #. placeholder {1}: pick.theme
 #: src/analysis/adapters/DailyDigestView.tsx
@@ -1056,6 +1068,12 @@ msgstr "{0}: {1} sealed, {2} open"
 msgid "{0}：小柱是近 {1} 个交易日"
 msgstr "{0}: bars cover the last {1} sessions"
 
+#. placeholder {0}: axis.label
+#. placeholder {1}: why ? `（${why}）` : ''
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0}：缺数{1}"
+msgstr "{0}: no data{1}"
+
 #. placeholder {0}: group.title
 #. placeholder {1}: group.more
 #: src/shell/Gate.tsx
@@ -1194,6 +1212,11 @@ msgstr "{0} unavailable for now"
 msgid "{0}暂缺"
 msgstr "{0} unavailable"
 
+#. placeholder {0}: names[key]
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0}权重"
+msgstr "{0} weight"
+
 #. placeholder {0}: mark.streak
 #. placeholder {0}: member.streak
 #. placeholder {0}: stock.streak
@@ -1211,6 +1234,11 @@ msgstr "{0} build"
 #: src/shell/App.tsx
 msgid "{0}标签菜单"
 msgstr "{0} tab menu"
+
+#. placeholder {0}: levels[key]
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0}档位线"
+msgstr "{0} line"
 
 #. placeholder {0}: factorName[factor]
 #: src/analysis/adapters/AuctionRulesDialog.tsx
@@ -6131,6 +6159,10 @@ msgstr "Review {id} in tripReviews points to a playbook that does not exist"
 msgid "ledger.backup.reviewNoTag"
 msgstr "Review {id} in tripReviews points to a tag that does not exist"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "TSP 出厂口径"
+msgstr "TSP factory basis"
+
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 msgid "TSP 竞价扫描的量比阈值是 10"
 msgstr "TSP's auction scan uses a volume-ratio threshold of 10"
@@ -7425,7 +7457,7 @@ msgid "主板"
 msgstr "Main board"
 
 #: src/analysis/adapters/BoardQuadrantView.tsx
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "主线"
 msgstr "Mainline"
@@ -8761,14 +8793,14 @@ msgid "偏好"
 msgstr "Preferences"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "偏弱"
 msgstr "Weak"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
@@ -9493,6 +9525,11 @@ msgstr "Confirm before closing panels"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.preview.close.name"
 msgstr "Close preview"
+
+#. placeholder {0}: levels.frozen
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "其下为{0}"
+msgstr "Below is {0}"
 
 #. placeholder {0}: moment.again
 #: src/analysis/adapters/NearLimitView.tsx
@@ -11755,6 +11792,14 @@ msgstr "Method: money effect is read in three parts (limit-up comparison, averag
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权"
 msgstr "Method: weighted sum of gap vs price limit, turnover ratio, after-09:20 bidding and yesterday's streak"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "口径参数读不懂，不给总分"
+msgstr "The saved settings cannot be read; no total score"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "口径无效"
+msgstr "Invalid settings"
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
@@ -16227,7 +16272,7 @@ msgstr "References row {0}"
 msgid "引的是整张表（{0} 行）"
 msgstr "References full table ({0} rows)"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/market-trend-tools.ts
 #: src/analysis/regime-tools.ts
@@ -16268,7 +16313,7 @@ msgstr "Strong bullish"
 msgid "强偏空"
 msgstr "Strong bearish"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/market-trend-tools.ts
 #: src/analysis/regime-tools.ts
@@ -16536,8 +16581,8 @@ msgid "往日没有"
 msgstr "Not kept for past days"
 
 #: src/analysis/ashare-tools.ts
-msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
-msgstr "Past days have advancers, decliners and the distribution only if this machine stored them that day. Advancers, unchanged and decliners are the sum of the distribution bins, the same number as the bars total, and exclude the Beijing exchange; the same basis is used intraday, after the close and for past days. The sentiment score needs a snapshot of more than five thousand stocks: in the first two or three minutes after connecting only Speculation is available and the total is empty, then it fills in by itself. The ranges and tiers of the six dimensions are factory defaults, not our conclusion. Indices and the distribution come from Tencent and Eastmoney public web endpoints, not an official API."
+msgid "往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论；「调口径」改的只在这一格。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。"
+msgstr ""
 
 #: src/analysis/adapters/SealBookView.tsx
 msgid "往日的盘口没有存，封板状态待定，往日补不回来。"
@@ -16667,6 +16712,10 @@ msgstr "How it is computed"
 msgid "急停会停什么"
 msgstr "What the emergency stop does"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "总分按自定义权重算"
+msgstr "Total uses custom weights"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -16724,6 +16773,10 @@ msgstr "Fear & greed reading and trend, breadth structure, and sentiment trend"
 msgid "恐贪读数逐日走势，{count} 个交易日；方向键移动，回车翻到那一天"
 msgstr "Daily fear & greed reading, {count} trading days; arrow keys move, Enter jumps to that day"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "恢复 TSP 出厂口径"
+msgstr "Restore TSP factory basis"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.dom.restoreTrades.name"
@@ -16758,6 +16811,10 @@ msgstr "Reset layout…"
 msgid "悉尼"
 msgstr "Sydney"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "悬停或用方向键看一维"
+msgstr "Hover or use the arrow keys to read a dimension"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
 msgid "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
@@ -16776,6 +16833,10 @@ msgstr "Sentiment"
 #: src/connections/agent/alice-sim.ts
 msgid "情绪与接力"
 msgstr "Sentiment & follow-through"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "情绪六维"
+msgstr "Six sentiment dimensions"
 
 #: src/analysis/adapters/RecapHeadView.tsx
 #: src/analysis/review-tools.ts
@@ -16855,6 +16916,10 @@ msgstr "Sentiment trend on top; today's sentiment, advance-decline structure and
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "情绪走势的存档里还没有这一天及以前的数据，算不了恐贪读数。"
 msgstr "The sentiment archive has no data up to this day, so there is no fear & greed reading."
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "情绪雷达"
+msgstr "Sentiment radar"
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "想再看一遍：菜单 › 帮助 › 工作区教程。"
@@ -17425,7 +17490,7 @@ msgctxt "tooltip"
 msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，比如 Claude Code、Codex、Cursor）。"
 msgstr "Send this text to your Agent. It must be able to run scripts in a browser, such as Claude Code, Codex or Cursor."
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/regime-tools.ts
 msgid "投机"
 msgstr "Speculation"
@@ -17439,7 +17504,7 @@ msgstr "Speculation score"
 msgid "投资活动现金流净额"
 msgstr "Investing cash flow"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/regime-tools.ts
 msgid "抗跌"
 msgstr "Resilience"
@@ -17658,6 +17723,7 @@ msgstr "Resting orders were canceled first, and the position changed meanwhile; 
 msgid "指定"
 msgstr "Custom"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
 #: src/analysis/premarket-tools.ts
@@ -18663,6 +18729,10 @@ msgstr "Collapse {0}'s permissions"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "收起，用默认费率"
 msgstr "Hide, use default fees"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "收起口径"
+msgstr "Hide basis"
 
 #: src/shell/TradeDesk.tsx
 msgid "收起右栏"
@@ -20863,6 +20933,10 @@ msgstr "Institution seats"
 msgid "权重"
 msgstr "Weight"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "权重为 0 的维度不算进总分（全设 0 时六维等权）；档位线填乱了按大小重排（同 TSP）。"
+msgstr "Dimensions with weight 0 are left out of the total (if all are 0, the six are weighted equally); level lines entered out of order are re-sorted by size (as in TSP)."
+
 #: src/shell/settings/PackDetail.tsx
 msgid "权限"
 msgstr "Permissions"
@@ -21411,6 +21485,10 @@ msgstr "The desktop app uses a new port on each launch and must be re-registered
 #: src/analysis/cycle-tools.ts
 msgid "档位"
 msgstr "Levels"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "档位线（总分 ≥）"
+msgstr "Level lines (total ≥)"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -22615,6 +22693,10 @@ msgstr "Failed"
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "没变"
 msgstr "Unchanged"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "没叠昨日：往日只存了涨停四池（投机一维），另外五维要当天的全市场快照，没有存档。"
+msgstr "No overlay for yesterday: past days only keep the four limit-up pools (the Speculation dimension); the other five need that day's full-market snapshot, which is not archived."
 
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "没在录：{why}"
@@ -26426,6 +26508,10 @@ msgstr "Continue"
 msgid "维度"
 msgstr "Dimension"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "维度权重"
+msgstr "Dimension weights"
+
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/rating-tool.ts
 msgid "综合"
@@ -26535,6 +26621,16 @@ msgstr "Token missing: open Settings, enter the token and save."
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "缺：{0}"
 msgstr "Missing: {0}"
+
+#. placeholder {0}: missing.join('、')
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "缺{0}，不给总分（不拿 50 充数）"
+msgstr "Missing {0}, so no total (50 is not used as a stand-in)"
+
+#. placeholder {0}: missing.length
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "缺{0}维"
+msgstr "{0} missing"
 
 #: src/analysis/financials-model.ts
 msgid "缺上一期，单季算不出"
@@ -27021,6 +27117,10 @@ msgstr "Custom API…"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "自定义代理 {via}"
 msgstr "Custom proxy {via}"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "自定义口径"
+msgstr "Custom basis"
 
 #: src/panels/panel-menu.tsx
 msgid "自定义工具条…"
@@ -27701,6 +27801,7 @@ msgstr "Rule badges"
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "规则评分 · 未历史校准"
 msgstr "Rule-based score · not calibrated on history"
@@ -28268,6 +28369,10 @@ msgstr "Read app state"
 msgid "读过外部内容：{names}"
 msgstr "Read external content: {names}"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "调口径"
+msgstr "Adjust basis"
+
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "调整上下分割线"
 msgstr "Resize top/bottom divider"
@@ -28585,7 +28690,7 @@ msgid "资讯与稿件"
 msgstr "News and briefs"
 
 #: src/analysis/adapters/BoardRotationView.tsx
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 msgid "资金"
 msgstr "Money"
 
@@ -28639,7 +28744,7 @@ msgstr "Capital"
 msgid "资金面（指数涨跌幅）"
 msgstr "Capital (index change)"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/regime-tools.ts
 msgid "赚钱"
 msgstr "Profit"
@@ -32117,7 +32222,7 @@ msgstr "Watch out"
 msgid "service.alpaca.note"
 msgstr "Requires Alpaca API keys (free or paper account works). Defaults to IEX (~2.5% of volume; subscribe to SIP for full-market data); top-of-book quote only (no depth); trades have no aggressor side; history is split-adjusted; no replay or order execution"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts

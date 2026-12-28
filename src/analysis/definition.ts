@@ -87,6 +87,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'LimitTimeline',
   'ScoreCycle',
   'Sentiment',
+  'EmotionRadar',
   'RpsBoard',
   'FearGreedBoard',
   'BoardRotation',
@@ -393,6 +394,7 @@ const CN_NESTED_CALLS: Readonly<Record<string, readonly (readonly string[])[]>> 
 const CN_VALUE_MAPS: Readonly<Record<string, readonly string[]>> = {
   MarketPulse: ['counts', 'readings'],
   Sentiment: ['today', 'yesterday'],
+  EmotionRadar: ['dimensions'],
 }
 
 function checkCnPieces(item: AnalysisComponent): Problem[] {

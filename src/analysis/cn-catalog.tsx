@@ -20,6 +20,7 @@ import { poolBuckets } from './pulse-buckets'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import { useBoardFocus } from './adapters/board-focus'
 import type { HoverInfo } from './adapters/HoverLayer'
+import { EMOTION_DIMENSIONS, EmotionRadarView } from './adapters/EmotionRadarView'
 import { TableLoading } from './views/TableLoading'
 import { PulseView } from './adapters/PulseView'
 import { FearGreedBoardView } from './adapters/FearGreedBoardView'
@@ -95,7 +96,7 @@ const MarketPulseApi = {
   name: 'MarketPulse',
   schema: z
     .object({
-      counts: VALUE.describe('五个大数（家数）：{ rising, falling, limitUp, limitDown, flat }，每项用 field 取'),
+      counts: VALUE.describe('家数 { rising, falling, limitUp, limitDown, flat }，各用 field 取'),
       readings: VALUE.optional().describe(
         '小字读数：键可选 nonStLimitUp、broken、highestBoard、limitUpAmount、sealEstimate、yesterdayLimitUp、yesterdayLimitDown、yesterdayBroken、turnover、turnoverForecast、mainNetInflow；金额是元',
       ),
@@ -129,12 +130,12 @@ const ThemeCardsApi = {
           rows: VALUE.describe('涨停原因表（如 cn.limitUpReasons）：一只票一行'),
           codeField: z.string().describe('代码的字段，点成员联动'),
           nameField: z.string().describe('名称的字段'),
-          timeField: z.string().describe('首次封板时刻的字段（毫秒时间戳）'),
+          timeField: z.string().describe('首封时刻字段（毫秒）'),
           streakField: z.string().optional().describe('连板的字段：数，或「首板」「3天2板」这类文字'),
           reasonsField: z.string().describe('涨停原因的字段，题材用「+」连；成员按它归题材，龙头的原因当催化'),
         })
         .strict(),
-      hover: HOVER.optional().describe('悬停成员行出小卡的字段'),
+      hover: HOVER.optional().describe('小卡字段'),
       stocks: z
         .object({
           rows: VALUE.describe('个股表（如 cn.ladder）'),
@@ -144,10 +145,8 @@ const ThemeCardsApi = {
         })
         .strict()
         .optional()
-        .describe('给了卡上多成交额条与成员分时'),
-      value: DynamicStringListSchema.optional().describe(
-        '点卡把题材写进这个路径（{ "@path": "/theme" }），别的组件按它筛',
-      ),
+        .describe('卡上多成交额条与分时'),
+      value: DynamicStringListSchema.optional().describe('点卡写题材进此路径，别的组件按它筛'),
       limit: z.number().int().min(1).max(50).optional().describe('最多几张卡，默认 12'),
     })
     .strict(),
@@ -172,8 +171,8 @@ const LimitTimelineApi = {
         })
         .strict()
         .optional()
-        .describe('小卡上的成交额按代码从这张表补'),
-      hover: HOVER.optional().describe('悬停个股小卡出小卡的字段'),
+        .describe('按代码补小卡成交额'),
+      hover: HOVER.optional().describe('小卡字段'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -189,6 +188,19 @@ const SentimentApi = {
       basis: DynamicStringSchema.optional().describe('评分口径'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
       yesterday: VALUE.optional().describe('昨日四项，同 today'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/** 情绪雷达（#2670）：六维情绪分画成雷达，中心总分与档位；value 绑 /params 下一个文字参数存自定义权重与档位线。 */
+const EmotionRadarApi = {
+  name: 'EmotionRadar',
+  schema: z
+    .object({
+      dimensions: VALUE.describe('六维 { index, profit, money, speculation, resilience, mainline }'),
+      // 六个维度取自的那张表（cn.sentiment）：没有总分时据它写还在取、往日没有还是没取到。
+      rows: VALUE.optional(),
+      value: DynamicStringSchema.optional().describe('口径，绑 /params'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -566,6 +578,24 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           today={stats(props.today)}
           yesterday={stats(props.yesterday)}
           stale={staleIn([props.score, props.today, props.yesterday])}
+        />
+      )
+    }),
+    createComponentImplementation(EmotionRadarApi, ({ props }) => {
+      const { i18n } = useLingui()
+      const reason = (problem: unknown) => renderProblem(problem as Parameters<typeof renderProblem>[0], i18n)
+      const record = asRecord(isStaleValue(props.dimensions) ? props.dimensions.value : props.dimensions)
+      const read = EMOTION_DIMENSIONS.map((key) => [key, valueOf(record[key], reason)] as const)
+      // 绑到 /params 的路径时渲染器给 setValue（同 ThemeCards）；没绑就只看不调。
+      const set: unknown = (props as { setValue?: unknown }).setValue
+      return (
+        <EmotionRadarView
+          values={Object.fromEntries(read.map(([key, item]) => [key, item.value]))}
+          reasons={Object.fromEntries(read.map(([key, item]) => [key, item.reason]))}
+          tuning={typeof props.value === 'string' ? props.value : ''}
+          lack={'rows' in props ? moodLack(props.rows) : null}
+          stale={staleIn([props.dimensions, props.rows])}
+          onTuning={typeof set === 'function' ? (text) => (set as (value: string) => void)(text) : undefined}
         />
       )
     }),
