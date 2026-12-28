@@ -30,6 +30,8 @@ import { IconButton } from '../../ui/IconButton'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
+import { webEnv, WebPageView } from '../../panels/analysis/WebPageView'
+import { checkTemplate, DEFAULT_ZOOM, PLACEHOLDERS } from '../../analysis/web-page'
 import type { ConsoleController } from '../../workspace/store'
 import { datasetChoices, issuesAt } from './page-editor-model'
 import { PageColumnsField } from './PageColumnsField'
@@ -40,6 +42,8 @@ import { PageFiltersField } from './PageFiltersField'
 const UserPageView = lazy(() =>
   import('../../analysis/UserPageView').then((module) => ({ default: module.UserPageView })),
 )
+
+const PLACEHOLDER_LIST = PLACEHOLDERS.map((name) => `{${name}}`).join(' ')
 
 export function PageEditor({
   controller,
@@ -63,6 +67,10 @@ export function PageEditor({
     [i18n, connections, service],
   )
   const [draft, setDraft] = useState<PageDefinition>(initial)
+  // URL 嵌入页的预览只在离开网址框后换：边打边嵌会向半截域名发请求。
+  const [previewUrl, setPreviewUrl] = useState(initial.url ?? '')
+  const [previewZoom, setPreviewZoom] = useState(DEFAULT_ZOOM)
+  const embed = draft.template === 'embed'
   // 点过保存才把所有问题摊开；之前只写跟所选字段有关的（名字空着这类不在一打开就标红）。
   const [tried, setTried] = useState(false)
   const [saveIssues, setSaveIssues] = useState<readonly PageIssue[]>([])
@@ -78,7 +86,16 @@ export function PageEditor({
   const chosen = datasets.find((item) => item.id === draft.dataset)
   const fields: readonly DatasetField[] = chosen?.spec.fields ?? []
   const shape = checkPageShape(draft)
-  const fieldIssues = shape.ok && chosen ? checkPageFields(shape.definition, fields) : []
+  // 网页地址再按这里的实际环境查一遍（本应用自己的页面、正式版的本机 http 嵌不了）。
+  const target =
+    embed && shape.ok ? checkTemplate({ preset: null, url: draft.url ?? '', zoom: previewZoom }, webEnv()) : null
+  const fieldIssues = target
+    ? target.ok
+      ? []
+      : [{ path: 'url', problem: target.reason }]
+    : shape.ok && chosen
+      ? checkPageFields(shape.definition, fields)
+      : []
   const issues = tried ? [...(shape.ok ? [] : shape.issues), ...fieldIssues, ...saveIssues] : fieldIssues
   const at = (path: string) => issuesAt(i18n, issues, path)
 
@@ -99,6 +116,7 @@ export function PageEditor({
     const spec = datasets.find((item) => item.id === dataset)?.spec
     const next = startingPage(template, dataset, spec?.fields ?? [])
     setSaveIssues([])
+    setPreviewUrl('')
     setDraft((current) => ({
       ...next,
       name: current.name,
@@ -186,26 +204,45 @@ export function PageEditor({
               ['dimension', t`维度热度榜`],
               ['ranking', t`指标排名榜`],
               ['table', t`明细表`],
+              ['embed', t`URL 嵌入页`],
             ]}
             onValue={(template) => restart(template as PageTemplate, draft.dataset)}
           />
         </div>
-        <div className="kc-upage-field">
-          <span className="kc-upage-label">{t`数据集`}</span>
-          {datasets.length === 0 ? (
-            <p className="kc-upage-hint">{t`连上本机服务后才有数据集可选。`}</p>
-          ) : (
-            <Select
-              label={t`数据集`}
-              value={chosen ? draft.dataset : null}
-              placeholder={t`选一个数据集`}
-              options={datasetOptions}
-              disabledOptions={paramOnly}
-              onValue={(dataset) => restart(draft.template, dataset)}
+        {embed && (
+          <label className="kc-upage-field">
+            <span className="kc-upage-label">{t`网址`}</span>
+            <TextInput
+              aria-label={t`网址`}
+              inputMode="url"
+              value={draft.url ?? ''}
+              placeholder="https://"
+              aria-invalid={at('url').length > 0 || undefined}
+              onChange={(event) => update({ url: event.target.value })}
+              onBlur={() => setPreviewUrl(draft.url ?? '')}
             />
-          )}
-          {errors('dataset')}
-        </div>
+            <span className="kc-upage-hint">{t`只收 https。网址里写 ${PLACEHOLDER_LIST} 会换成联动品种。`}</span>
+            {errors('url')}
+          </label>
+        )}
+        {!embed && (
+          <div className="kc-upage-field">
+            <span className="kc-upage-label">{t`数据集`}</span>
+            {datasets.length === 0 ? (
+              <p className="kc-upage-hint">{t`连上本机服务后才有数据集可选。`}</p>
+            ) : (
+              <Select
+                label={t`数据集`}
+                value={chosen ? draft.dataset : null}
+                placeholder={t`选一个数据集`}
+                options={datasetOptions}
+                disabledOptions={paramOnly}
+                onValue={(dataset) => restart(draft.template, dataset)}
+              />
+            )}
+            {errors('dataset')}
+          </div>
+        )}
 
         {chosen && draft.template === 'dimension' && (
           <>
@@ -403,7 +440,20 @@ export function PageEditor({
         <header>
           <h4>{t`预览`}</h4>
         </header>
-        {!chosen ? (
+        {embed ? (
+          previewUrl.trim() === '' ? (
+            <p className="kc-upage-hint">{t`填好网址、离开输入框后预览。`}</p>
+          ) : (
+            <div className="kc-upage-panel">
+              <WebPageView
+                params={{ preset: null, url: previewUrl, zoom: previewZoom }}
+                symbol={null}
+                onZoom={setPreviewZoom}
+                onEdit={() => form.current?.querySelector<HTMLElement>('input[inputmode="url"]')?.focus()}
+              />
+            </div>
+          )
+        ) : !chosen ? (
           <p className="kc-upage-hint">{t`选好数据集后预览。`}</p>
         ) : previewing.ok ? (
           <Suspense fallback={<p className="kc-upage-hint">{t`正在载入预览…`}</p>}>

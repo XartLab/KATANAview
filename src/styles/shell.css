@@ -1945,6 +1945,10 @@ html.is-pane-dragging * {
   min-width: 0;
   padding: var(--space-1) 0 var(--space-4) var(--space-4);
 }
+/* 嵌入页没有内容高度可撑（iframe 默认只有 150px 高），按窗口高给一半。 */
+.kc-upage-preview > .kc-upage-panel {
+  height: 50vh;
+}
 .kc-upage-preview > header {
   display: flex;
   align-items: baseline;

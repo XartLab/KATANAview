@@ -1308,7 +1308,7 @@ export function activeTool(
       problems: page ? [] : [msg`这张自建页面已经删了；在工具条上换一份`],
       keys: new Set(),
       feed: false,
-      datasets: new Set(page ? [page.definition.dataset] : []),
+      datasets: new Set(page?.definition.dataset ? [page.definition.dataset] : []),
     }
   }
   // 存档里写了一个不在内置表里的工具名（例：经济日历搬进扩展包前存的 economic-calendar）：不悄悄落到第一份，照实说（不保留兼容层）。

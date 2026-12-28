@@ -5599,6 +5599,12 @@ msgstr "Invalid type"
 msgid "URL 参数 {0}"
 msgstr "URL parameter {0}"
 
+#: src/shell/settings/PageEditor.tsx
+#: src/shell/settings/PagesSettingsPage.tsx
+#: src/shell/settings/PageTemplateCards.tsx
+msgid "URL 嵌入页"
+msgstr "Embedded URL"
+
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "URL 用户名与密码"
 msgstr "URL user name and password"
@@ -10992,6 +10998,10 @@ msgstr "Only https URLs are accepted; {scheme} is not supported"
 msgid "只收 https：http 是明文传输，对方的页面可能被中途改掉"
 msgstr "Only https is accepted: http is sent in plaintext and the page could be tampered with in transit"
 
+#: src/shell/settings/PageEditor.tsx
+msgid "只收 https。网址里写 {PLACEHOLDER_LIST} 会换成联动品种。"
+msgstr "https only. {PLACEHOLDER_LIST} in the URL is replaced with the linked symbol."
+
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
 msgid "只数"
@@ -12433,6 +12443,10 @@ msgstr "vipdoc path needed"
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "Fill {n} color"
+
+#: src/shell/settings/PageEditor.tsx
+msgid "填好网址、离开输入框后预览。"
+msgstr "Enter a URL and leave the field to preview it."
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "填费率…"
@@ -16511,6 +16525,10 @@ msgstr "All shortcuts, grouped by category. Rebind, clear or restore defaults. A
 msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
 msgstr "Scores each stock's opening auction with editable rules into four tiers (rule-based, not calibrated against history): minimum score, high-open volatility and volume-gap badges, click a row for the breakdown; past days and CSV export"
 
+#: src/shell/settings/PageTemplateCards.tsx
+msgid "按名字和网址嵌一个 https 网页，只做参考。"
+msgstr "Embed an https page under a name, for reference only."
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
 msgid "按名称搜索"
@@ -20214,8 +20232,8 @@ msgid "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 msgstr "Templates are full ({MAX_MY_TEMPLATES} at most). Delete some first"
 
 #: src/analysis/user-page.ts
-msgid "模板要是维度热度榜、指标排名榜或明细表"
-msgstr "Template must be a category heat list, ranking or table"
+msgid "模板要是维度热度榜、指标排名榜、明细表或 URL 嵌入页"
+msgstr "The template must be Dimension heat, Metric ranking, Table, or Embedded URL"
 
 #: src/workspace/templates/pack-boards.ts
 msgid "模板要有 name 和 layout"
@@ -24772,6 +24790,10 @@ msgstr "The account or limit type is missing"
 #: packages/execution/src/gateway.ts
 msgid "execution.brackets.heldTriggerLast"
 msgstr "A take-profit held by the gateway is a reduce-only limit order and can only trigger on the last price. To trigger on mark or index price, attach it to the order (turn on \"Native attached TP/SL\" while the order is unfilled)"
+
+#: src/shell/settings/PageEditor.tsx
+msgid "网址"
+msgstr "URL"
 
 #. placeholder {0}: raw.length
 #. placeholder {0}: template.length

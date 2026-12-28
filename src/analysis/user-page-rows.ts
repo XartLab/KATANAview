@@ -11,7 +11,7 @@ import type { DatasetCell, DatasetField, DatasetRow } from '@katanaview/market/w
 // - 截了前几行就把截掉多少交出去（total），由界面写「另有 N 行」，不悄悄截断（决策记录 0030）。
 // 文字比较按码点（不按语言的排序规则）：同一份输入在任何机器、任何语言上排出同一个次序，Rust 版照样能对上。
 
-export const PAGE_TEMPLATES = ['dimension', 'ranking', 'table'] as const
+export const PAGE_TEMPLATES = ['dimension', 'ranking', 'table', 'embed'] as const
 export type PageTemplate = (typeof PAGE_TEMPLATES)[number]
 
 export const PAGE_AGGREGATES = ['avg', 'max', 'min'] as const
@@ -30,12 +30,16 @@ export type PageSort = { field: string; descending: boolean }
  * - dimension：维度热度榜，按 dimension 分组，每组一行：组名、行数、metrics 里的每一项；
  * - ranking：指标排名榜，按 rankBy 排（descending 默认从大到小），每行前面加名次，列是 columns（rankBy 不在其中就补在最后）；
  * - table：明细表，列是 columns，sort 给了就按它排。
+ * - embed：URL 嵌入页，只嵌 url 那个网页，不绑数据集，下面这些筛选、排序都用不上。
  * filters 都满足才留（且）；limit 给了只留前几行，截掉的行数在结果的 total 里。
  */
 export type PageDefinition = {
   name: string
   template: PageTemplate
+  /** embed 不取数，是空串。 */
   dataset: string
+  /** embed 用：要嵌的 https 网址，可带联动品种占位（同看板「网页」格）。 */
+  url?: string
   dimension?: string
   metrics?: PageMetric[]
   rankBy?: string

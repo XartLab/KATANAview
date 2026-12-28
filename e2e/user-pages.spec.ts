@@ -96,3 +96,44 @@ test('自建分析页：建排名榜、预览真实数据、保存进目录并�
   })
   expect(errors).toEqual([])
 })
+
+// 第四种模板 URL 嵌入页：嵌预览服务器自己的一页，用 localhost 这个主机名（跟测试台的 127.0.0.1 不同源，不连外网），同 web-page-tile.spec。
+test('自建分析页：建 URL 嵌入页、拒非法网址、预览、保存进目录并打开、停用后从目录消失', async ({
+  page,
+  lane: _lane,
+}) => {
+  test.setTimeout(120_000)
+  const name = '外部行情页'
+  const url = `http://localhost:${Number(process.env.E2E_PORT ?? 5330)}/llms.txt`
+  await openAndConnect(page)
+
+  const dialog = await settings(page)
+  await dialog.getByRole('button', { name: '新建页面…' }).click()
+  await dialog.getByRole('button', { name: /^URL 嵌入页/ }).click()
+  await expect(dialog.getByRole('combobox', { name: '数据集' })).toHaveCount(0)
+  await dialog.getByRole('textbox', { name: '页面名字' }).fill(name)
+  const address = dialog.getByRole('textbox', { name: '网址' })
+  await address.fill('http://example.com/')
+  await dialog.getByRole('button', { name: '保存并启用' }).click()
+  await expect(dialog.getByRole('alert')).toContainText('只收 https')
+  await address.fill(url)
+  await address.blur()
+  const preview = dialog.getByRole('region', { name: '预览' })
+  await expect(preview.locator('iframe')).toHaveAttribute('src', url)
+  await dialog.getByRole('button', { name: '保存并启用' }).click()
+  const list = dialog.getByRole('list', { name: '自建页面' })
+  await expect(list.getByText(name)).toBeVisible()
+  await dialog.getByRole('button', { name: '完成' }).click()
+
+  const item = await searchCatalog(page, name)
+  await item.click()
+  const panel = page.getByRole('region', { name: /^分析组件/ })
+  await expect(panel.locator('iframe')).toHaveAttribute('src', url)
+  await expect(panel.frameLocator('iframe').locator('body')).toContainText('KATANA')
+
+  const again = await settings(page)
+  await again.getByRole('switch', { name: `启用「${name}」` }).click()
+  await again.getByRole('button', { name: '完成' }).click()
+  await expect(panel.locator('iframe')).toHaveCount(0)
+  await expect(await searchCatalog(page, name)).toHaveCount(0)
+})

@@ -178,6 +178,78 @@ describe('扩展包启停', () => {
     expect(await entry(a)).toMatchObject({ state: 'active', error: null })
   })
 
+  // 停用记录写不下去：内存与登记项都不能先改，否则同一请求重试会直接返回成功、重启后又装回来。
+  const blockWrite = (packRoot: string) => mkdirSync(join(packRoot, 'disabled.json.tmp'))
+  const unblockWrite = (packRoot: string) => rmSync(join(packRoot, 'disabled.json.tmp'), { recursive: true })
+  const toolThere = async (a: PackAdmin) => (await a.view()).items.tools?.some((item) => item.pack === 'demo-pack')
+
+  it('停用时记录写盘失败：还是装着的；重试成功后重启仍停用', async () => {
+    const { packRoot, open } = rig()
+    let a = await open()
+    admin = a
+    blockWrite(packRoot)
+    await expect(a.setEnabled('demo-pack', false)).rejects.toThrow()
+    expect(await entry(a)).toMatchObject({ state: 'active' })
+    expect(await toolThere(a)).toBe(true)
+    unblockWrite(packRoot)
+    await a.setEnabled('demo-pack', false)
+    await a.close()
+    a = await open()
+    admin = a
+    expect(await entry(a)).toMatchObject({ state: 'disabled' })
+    expect(await toolThere(a)).toBeFalsy()
+  })
+
+  it('启用时记录写盘失败：还是停用的；重试成功后重启仍启用', async () => {
+    const { packRoot, open } = rig()
+    let a = await open()
+    admin = a
+    await a.setEnabled('demo-pack', false)
+    blockWrite(packRoot)
+    await expect(a.setEnabled('demo-pack', true)).rejects.toThrow()
+    expect(await entry(a)).toMatchObject({ state: 'disabled' })
+    expect(await toolThere(a)).toBeFalsy()
+    unblockWrite(packRoot)
+    await a.setEnabled('demo-pack', true)
+    await a.close()
+    a = await open()
+    admin = a
+    expect(await entry(a)).toMatchObject({ state: 'active' })
+    expect(await toolThere(a)).toBe(true)
+  })
+
+  it.each([
+    ['半截 JSON', '{'],
+    ['没有 packs', '{}'],
+    ['packs 不是对象', '{"packs":[]}'],
+    ['条目缺停用时刻', '{"packs":{"demo-pack":{}}}'],
+  ])('停用记录读坏了（%s）：不装任何包、写明原因、开关不改记录；修好重启后照记录来', async (_name, text) => {
+    const { packRoot, open } = rig()
+    const record = join(packRoot, 'disabled.json')
+    writeFileSync(record, text)
+    let a = await open()
+    admin = a
+    expect(await entry(a)).toMatchObject({ state: 'failed', error: expect.stringContaining('disabled.json') })
+    expect(await toolThere(a)).toBeFalsy()
+    await expect(a.setEnabled('demo-pack', true)).rejects.toThrow('disabled.json')
+    await expect(a.setEnabled('demo-pack', false)).rejects.toThrow('disabled.json')
+    expect(readFileSync(record, 'utf8')).toBe(text)
+    await a.close()
+    writeFileSync(record, JSON.stringify({ packs: { 'demo-pack': { at: 7 } } }))
+    a = await open()
+    admin = a
+    expect(await entry(a)).toMatchObject({ state: 'disabled', disabledAt: 7 })
+  })
+
+  it('停用记录读不了（不是「没有这个文件」）：同样不装', async () => {
+    const { packRoot, open } = rig()
+    mkdirSync(join(packRoot, 'disabled.json'))
+    const a = await open()
+    admin = a
+    expect(await entry(a)).toMatchObject({ state: 'failed' })
+    expect(await toolThere(a)).toBeFalsy()
+  })
+
   it('没有数据目录时也能停用（只记在这次运行里）；没有的包报错', async () => {
     const { builtinDir } = rig()
     const a = createPackAdmin({ builtinDir })

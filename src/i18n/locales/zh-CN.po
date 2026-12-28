@@ -5599,6 +5599,12 @@ msgstr "type 不合法"
 msgid "URL 参数 {0}"
 msgstr "URL 参数 {0}"
 
+#: src/shell/settings/PageEditor.tsx
+#: src/shell/settings/PagesSettingsPage.tsx
+#: src/shell/settings/PageTemplateCards.tsx
+msgid "URL 嵌入页"
+msgstr "URL 嵌入页"
+
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "URL 用户名与密码"
 msgstr "URL 用户名与密码"
@@ -10992,6 +10998,10 @@ msgstr "只收 https 网址，不收 {scheme} 开头的"
 msgid "只收 https：http 是明文传输，对方的页面可能被中途改掉"
 msgstr "只收 https：http 是明文传输，对方的页面可能被中途改掉"
 
+#: src/shell/settings/PageEditor.tsx
+msgid "只收 https。网址里写 {PLACEHOLDER_LIST} 会换成联动品种。"
+msgstr "只收 https。网址里写 {PLACEHOLDER_LIST} 会换成联动品种。"
+
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
 msgid "只数"
@@ -12433,6 +12443,10 @@ msgstr "填 vipdoc 路径"
 #: src/analysis/script/study.ts
 msgid "填充 {n} 的颜色"
 msgstr "填充 {n} 的颜色"
+
+#: src/shell/settings/PageEditor.tsx
+msgid "填好网址、离开输入框后预览。"
+msgstr "填好网址、离开输入框后预览。"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "填费率…"
@@ -16511,6 +16525,10 @@ msgstr "按分类列出全部快捷键，能改键、清除、恢复默认；跟
 msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
 msgstr "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
 
+#: src/shell/settings/PageTemplateCards.tsx
+msgid "按名字和网址嵌一个 https 网页，只做参考。"
+msgstr "按名字和网址嵌一个 https 网页，只做参考。"
+
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
 msgid "按名称搜索"
@@ -20214,8 +20232,8 @@ msgid "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 msgstr "模板满了（最多 {MAX_MY_TEMPLATES} 份），先删几份"
 
 #: src/analysis/user-page.ts
-msgid "模板要是维度热度榜、指标排名榜或明细表"
-msgstr "模板要是维度热度榜、指标排名榜或明细表"
+msgid "模板要是维度热度榜、指标排名榜、明细表或 URL 嵌入页"
+msgstr "模板要是维度热度榜、指标排名榜、明细表或 URL 嵌入页"
 
 #: src/workspace/templates/pack-boards.ts
 msgid "模板要有 name 和 layout"
@@ -24772,6 +24790,10 @@ msgstr "缺账户或限额类型"
 #: packages/execution/src/gateway.ts
 msgid "execution.brackets.heldTriggerLast"
 msgstr "网关代管的止盈是只减仓限价单，只能按最新价；要按标记价、指数价触发，得随单挂（打开「原生随单止盈止损」，且这张单没成交）"
+
+#: src/shell/settings/PageEditor.tsx
+msgid "网址"
+msgstr "网址"
 
 #. placeholder {0}: raw.length
 #. placeholder {0}: template.length

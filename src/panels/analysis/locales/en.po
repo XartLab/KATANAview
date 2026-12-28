@@ -72,7 +72,7 @@ msgid "{0} {1} 只"
 msgstr "{0} {1}"
 
 #. placeholder {0}: target.host
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "{0} 不让别的网站嵌它的页面"
 msgstr "{0} does not allow embedding its pages"
 
@@ -933,7 +933,7 @@ msgstr "See everything in the inbox"
 
 #: src/panels/analysis/WebPageBar.tsx
 #: src/panels/analysis/WebPageFrame.tsx
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "在浏览器打开"
 msgstr "Open in browser"
 
@@ -982,7 +982,7 @@ msgstr "stocks"
 msgid "对"
 msgstr "Pass"
 
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
 msgstr "The site's response header restricts embedding to its own domain (frame-ancestors), so the tile will only show a browser error page. Open in browser:"
 
@@ -1308,7 +1308,7 @@ msgid "改完了"
 msgstr "Done editing"
 
 #: src/panels/analysis/WebPageBar.tsx
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "改网址"
 msgstr "Change URL"
 
@@ -1945,7 +1945,7 @@ msgstr "Floor opened"
 msgid "翘板预警"
 msgstr "Lift warn"
 
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "联动品种对不上"
 msgstr "Linked instrument mismatch"
 
@@ -2143,7 +2143,7 @@ msgstr "None yet: copy a built-in tool first"
 msgid "还没有明天要验证的条件。"
 msgstr "No check conditions for tomorrow yet."
 
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "还没选品种"
 msgstr "No instrument selected"
 
@@ -2167,7 +2167,7 @@ msgstr "No index intraday data for this day (only the latest trading day is avai
 msgid "这一格的组件"
 msgstr "Components in this tile"
 
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "这个网址嵌不了"
 msgstr "Cannot embed this URL"
 

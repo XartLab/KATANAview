@@ -33,6 +33,7 @@ const TEMPLATE_NAMES: Readonly<Record<PageTemplate, MessageDescriptor>> = {
   dimension: msg`维度热度榜`,
   ranking: msg`指标排名榜`,
   table: msg`明细表`,
+  embed: msg`URL 嵌入页`,
 }
 
 export function PagesSettingsPage({ controller, show }: SettingsPageProps) {
@@ -117,7 +118,11 @@ export function PagesSettingsPage({ controller, show }: SettingsPageProps) {
       <ul className="kc-upage-list" aria-label={t`自建页面`}>
         {pages.map((page) => {
           const { definition } = page
-          const dataset = datasetName(i18n, definition.dataset, knownDataset(definition.dataset)?.spec.name)
+          // URL 嵌入页没有数据集，这一行写网址。
+          const dataset =
+            definition.template === 'embed'
+              ? (definition.url ?? '')
+              : datasetName(i18n, definition.dataset, knownDataset(definition.dataset)?.spec.name)
           return (
             <li key={page.id} className={page.enabled ? undefined : 'is-off'}>
               <Toggle
@@ -130,7 +135,10 @@ export function PagesSettingsPage({ controller, show }: SettingsPageProps) {
                   {definition.name}
                 </span>
                 <span className="kc-packs-badge">{i18n._(TEMPLATE_NAMES[definition.template])}</span>
-                <span className="kc-upage-row-meta" title={definition.dataset}>
+                <span
+                  className="kc-upage-row-meta"
+                  title={definition.template === 'embed' ? definition.url : definition.dataset}
+                >
                   {dataset}
                 </span>
                 {!page.enabled && (

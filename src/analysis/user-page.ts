@@ -14,6 +14,7 @@ import {
   type PageMetric,
   type PageTemplate,
 } from './user-page-rows'
+import { checkTemplate, DEFAULT_ZOOM } from './web-page'
 
 // 自建分析页（#2783，TSP U03/U02）：把一个数据集的字段拼成一张页，不写代码。定义是纯数据（user-page-rows.ts 的 PageDefinition），
 // 这里管：形状与字段的校验（错误逐项指到字段）、按字段的类型与单位给候选、存在个人偏好里的那一份清单（启停与停用原因）、导出与导入。
@@ -83,6 +84,7 @@ export function startingPage(template: PageTemplate, dataset: string, fields: re
   const symbol = symbolField(fields)
   const lead = [symbol?.name, label?.name].filter((name): name is string => name !== undefined)
   const base = { name: '', dataset, filters: [] as PageFilter[] }
+  if (template === 'embed') return { ...base, template, dataset: '', url: '', columns: [] }
   if (template === 'dimension')
     return {
       ...base,
@@ -100,6 +102,22 @@ export function startingPage(template: PageTemplate, dataset: string, fields: re
 // ---- 校验 ----
 
 /**
+ * URL 嵌入页只有名字和网址。网址照看板「网页」格查（analysis/web-page.ts 的 checkTemplate）；这里不知道应用自己的来源，
+ * 也不分开发与正式构建，那两条在编辑器保存和面板打开时按实际环境再查。
+ */
+function checkEmbed(
+  name: string,
+  value: unknown,
+  issues: PageIssue[],
+): { ok: true; definition: PageDefinition } | { ok: false; issues: PageIssue[] } {
+  const url = typeof value === 'string' ? value.trim() : ''
+  const checked = checkTemplate({ preset: null, url, zoom: DEFAULT_ZOOM }, { appOrigin: '', loopbackHttp: true })
+  if (!checked.ok) issues.push({ path: 'url', problem: checked.reason })
+  if (issues.length > 0) return { ok: false, issues }
+  return { ok: true, definition: { name, template: 'embed', dataset: '', url, columns: [], filters: [] } }
+}
+
+/**
  * 只看形状（不知道数据集的字段时也能查）：名字、模板、数据集编号、各项的写法与上限。
  * 导入与解码存档时用它；字段对不对得上由 checkPageFields 在拿到数据集说明后再查。
  */
@@ -112,7 +130,9 @@ export function checkPageShape(
   const name = typeof value.name === 'string' ? value.name.trim() : ''
   if (name.length === 0 || name.length > MAX_PAGE_NAME) add('name', msg`名字要 1 到 ${MAX_PAGE_NAME} 个字`)
   const template = value.template
-  if (!PAGE_TEMPLATES.includes(template as PageTemplate)) add('template', msg`模板要是维度热度榜、指标排名榜或明细表`)
+  if (!PAGE_TEMPLATES.includes(template as PageTemplate))
+    add('template', msg`模板要是维度热度榜、指标排名榜、明细表或 URL 嵌入页`)
+  if (template === 'embed') return checkEmbed(name, value.url, issues)
   if (typeof value.dataset !== 'string' || !DATASET_ID.test(value.dataset)) add('dataset', msg`要选一个数据集`)
   const columns = Array.isArray(value.columns) ? value.columns : []
   if (value.columns !== undefined && !Array.isArray(value.columns)) add('columns', msg`列要是一串字段名`)
@@ -192,6 +212,7 @@ export function checkPageShape(
  * 模板要的项有没有给。错误逐项指到那一项（path）。
  */
 export function checkPageFields(definition: PageDefinition, fields: readonly DatasetField[]): PageIssue[] {
+  if (definition.template === 'embed') return []
   const issues: PageIssue[] = []
   const add = (path: string, problem: Problem) => issues.push({ path, problem })
   const byName = new Map(fields.map((field) => [field.name, field]))
@@ -257,10 +278,12 @@ export function decodeUserPages(value: unknown): UserPage[] {
   for (const item of value) {
     if (!isRecord(item) || typeof item.id !== 'string' || !PAGE_ID.test(item.id)) continue
     if (out.some((page) => page.id === item.id)) continue
+    // 启停是必填布尔：缺了或写错就当坏项，不猜成启用（猜错会把停掉的页面放回目录）。
+    if (typeof item.enabled !== 'boolean') continue
     const check = checkPageShape(item.definition)
     if (!check.ok) continue
     const off = decodeOff(item.off)
-    const enabled = item.enabled !== false
+    const { enabled } = item
     out.push({ id: item.id, enabled, ...(!enabled && off ? { off } : {}), definition: check.definition })
     if (out.length >= MAX_USER_PAGES) break
   }
@@ -336,9 +359,8 @@ export function applyUserPageAction(
   }
   if (action.type === 'fail') {
     if (!found.enabled) return { list: list as UserPage[], result: { ok: true, id: found.id } }
-    const reason = action.reason.slice(0, 500)
     return {
-      list: replace({ ...found, enabled: false, off: { by: 'load', at: now, reason } }),
+      list: replace({ ...found, enabled: false, off: { by: 'load', at: now, reason: action.reason } }),
       result: { ok: true, id: found.id },
     }
   }

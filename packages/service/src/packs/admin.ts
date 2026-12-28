@@ -7,7 +7,7 @@
 // 打开开关就再装一次。照 TSP 的页面插件启停（backend/app/services/ext_pages.py 的 set_enabled 与 update_manifest：试载出错就停用并记错误，
 // 提交 ef7a9c9c，2026-12-08 读，只看口径）；TSP 把停用状态写在每个插件自己的 page.json 里，我们的包目录归 pnpm 管，所以另放一份。
 import { readdir, readFile, realpath, rename, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import type { RunnerHost } from '../runners/host.ts'
 import { createDefaultPackRegistry } from './index.ts'
 import { createPackManager, type PackManager } from './manager.ts'
@@ -96,6 +96,17 @@ export type PackAdmin = {
   close(): Promise<void>
 }
 
+/** 停用记录的内容；形状不对就抛（读成空清单等于把停用过的全装回来）。 */
+function parseDisabled(value: unknown): [string, number][] {
+  const packs = (value as { packs?: unknown } | null)?.packs
+  if (typeof packs !== 'object' || packs === null || Array.isArray(packs)) throw new Error('缺 packs 对象')
+  return Object.entries(packs as Record<string, { at?: unknown } | null>).map(([id, item]) => {
+    const at = item?.at
+    if (typeof at !== 'number' || !Number.isFinite(at)) throw new Error(`${id} 缺停用时刻`)
+    return [id, at]
+  })
+}
+
 export function createPackAdmin(options: {
   /** 装包的根（<数据目录>/packs）；不给就只有内置包。 */
   root?: string
@@ -122,27 +133,44 @@ export function createPackAdmin(options: {
   /** 装载失败的包（注册表里没有它，权限待确认的那种在注册表里另算）：原因与目录，打开开关就照这个目录再装。 */
   const broken = new Map<string, Unloaded & { error: string }>()
   const disabledPath = options.root ? join(options.root, 'disabled.json') : null
+  /**
+   * 兜底：记录在那儿但读不了或读不懂时，分不清哪些包是人停用的，一个都不装（列表里记成装载失败、写这句原因），
+   * 开关也拒绝，免得拿空清单盖掉原记录。修好或删掉文件、重启服务后照常。没有这个文件（首次启动）不算。
+   */
+  let unreadable: string | null = null
   async function readDisabled(): Promise<void> {
     if (!disabledPath) return
-    const text = await readFile(disabledPath, 'utf8').catch(() => null)
-    if (text === null) return
     try {
-      const value = JSON.parse(text) as { packs?: Record<string, { at?: unknown }> }
-      for (const [id, item] of Object.entries(value.packs ?? {}))
-        if (typeof item?.at === 'number' && Number.isFinite(item.at)) wanted.set(id, item.at)
+      const text = await readFile(disabledPath, 'utf8')
+      for (const [id, at] of parseDisabled(JSON.parse(text))) wanted.set(id, at)
     } catch (error) {
-      options.log?.(`${disabledPath} 读不懂，当作没有停用的包`, error)
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+      const reason = error instanceof Error ? error.message : String(error)
+      unreadable = `停用记录 ${disabledPath} 读不懂（${reason}）；修好或删掉它再重启服务`
+      options.log?.(unreadable, error)
     }
   }
-  async function writeDisabled(): Promise<void> {
-    if (!disabledPath) return
-    const packs = Object.fromEntries([...wanted].map(([id, at]) => [id, { at }]))
-    // 先写临时文件再改名，同 manager.ts 的 writeAtomic。
-    await writeFile(`${disabledPath}.tmp`, JSON.stringify({ packs }, null, 2), { mode: 0o600 })
-    await rename(`${disabledPath}.tmp`, disabledPath)
+  /** 改一个包的停用记录（at 为 null 是去掉）。先写盘、成了才改内存：写失败时状态原样，同一个请求可以重试。 */
+  async function record(id: string, at: number | null): Promise<void> {
+    if (at === null && !wanted.has(id)) return
+    const next = new Map(wanted)
+    if (at === null) next.delete(id)
+    else next.set(id, at)
+    if (disabledPath) {
+      const packs = Object.fromEntries([...next].map(([key, time]) => [key, { at: time }]))
+      // 先写临时文件再改名，同 manager.ts 的 writeAtomic。
+      await writeFile(`${disabledPath}.tmp`, JSON.stringify({ packs }, null, 2), { mode: 0o600 })
+      await rename(`${disabledPath}.tmp`, disabledPath)
+    }
+    if (at === null) wanted.delete(id)
+    else wanted.set(id, at)
   }
-  /** 启动时这个目录的包要不要跳过：人停用过的跳过，并记进 off（列表里要列出来）。 */
+  /** 启动时这个目录的包要不要跳过：人停用过的跳过，并记进 off（列表里要列出来）；停用记录读不懂时全部跳过。 */
   async function skipped(dir: string, builtin: boolean): Promise<boolean> {
+    if (unreadable) {
+      await remember(dir, basename(dir), builtin, unreadable)
+      return true
+    }
     if (wanted.size === 0) return false
     const inspection = await registry.inspect(dir).catch(() => null)
     if (!inspection || !wanted.has(inspection.id)) return false
@@ -399,17 +427,22 @@ export function createPackAdmin(options: {
       // 停用着或装载失败的包卸掉以后，列表里也不再列它，停用记录一并清掉。真实目录要在卸之前解：卸完链接就没了。
       const dir = options.root ? join(options.root, 'node_modules', name) : ''
       const real = await realpath(dir).catch(() => dir)
-      await exclusive(() => manager.remove(name))
-      for (const map of [off, broken])
-        for (const [id, item] of map)
-          if (item.dir === dir || item.dir === real) {
-            map.delete(id)
-            if (wanted.delete(id)) await writeDisabled()
-          }
-      changed()
+      await exclusive(async () => {
+        await manager.remove(name)
+        const gone: string[] = []
+        for (const map of [off, broken])
+          for (const [id, item] of map)
+            if (item.dir === dir || item.dir === real) {
+              map.delete(id)
+              gone.push(id)
+            }
+        changed()
+        for (const id of gone) await record(id, null)
+      })
     },
     async setEnabled(id, enabled) {
       await exclusive(async () => {
+        if (unreadable) throw new PackError(unreadable)
         if (!enabled) {
           if (off.has(id)) return
           const status = registry.list().find((item) => item.id === id)
@@ -417,11 +450,10 @@ export function createPackAdmin(options: {
           if (!status && !failed) throw new PackError(`没有扩展包 ${id}`)
           const dir = status?.dir ?? failed!.dir
           const builtin = [...builtinDirs].some((root) => dir === root || dir.startsWith(`${root}/`))
+          await record(id, now())
           if (status) await registry.unload(id)
           broken.delete(id)
           off.set(id, { id, dir, version: status?.version ?? failed?.version ?? null, builtin })
-          wanted.set(id, now())
-          await writeDisabled()
           return changed()
         }
         const item = off.get(id) ?? broken.get(id)
@@ -432,9 +464,9 @@ export function createPackAdmin(options: {
             throw new PackError('这个扩展要的权限变了，先在详情里「查看并确认」')
           throw new PackError(`没有停用的扩展包 ${id}`)
         }
+        await record(id, null)
         off.delete(id)
         broken.delete(id)
-        if (wanted.delete(id)) await writeDisabled()
         // 装过的包按 profile 里人确认过的权限装（权限比确认过的多就停在「待确认」）；内置包不问权限。
         const name = item.builtin ? null : ((await names()).get(item.dir) ?? null)
         const confirmed = name ? (await manager?.list())?.find((entry) => entry.name === name)?.confirmed : undefined

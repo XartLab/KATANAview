@@ -5,6 +5,7 @@ import { lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import { openSourceIds } from '../../connections/connect/connection'
 import { renderProblem } from '../../i18n/problem'
 import { pageIdOf, type PageIssue } from '../../analysis/user-page'
+import { readWebParams, webParamsText } from '../../analysis/web-page'
 import { formatMonthDayMinute } from '../../time/format'
 import { Button } from '../../ui/Button'
 import { LoadingBoundary } from '../../ui/LoadingBoundary'
@@ -13,6 +14,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { resolveWatchlist } from '../kit/symbol/watchlists'
 import { watchlistName } from '../kit/symbol/watchlist-name'
+import { WebPageView } from './WebPageView'
 
 // 表格那一摊（DataTable 与分析组件的样式）按需加载，同 AnalysisBody 的 AnalysisSurface。
 const UserPageView = lazy(() =>
@@ -84,6 +86,23 @@ export function PageBody({ ctx }: { ctx: PanelContext }) {
           {off?.by === 'load' ? t`${when} 装载失败，自动停用：${off.reason}` : off ? t`你在 ${when} 停用` : t`已停用`}
         </p>
       </PanelState>
+    )
+  }
+  if (page.definition.template === 'embed') {
+    // URL 嵌入页：不取数，画面同看板「网页」格；缩放跟网页格一样存在这一格的输入值里，改网址回设置。
+    const url = page.definition.url ?? ''
+    const { zoom } = readWebParams(String(ctx.settings.params ?? ''))
+    return (
+      <div className="kc-upage-panel">
+        <WebPageView
+          params={{ preset: null, url, zoom }}
+          symbol={ctx.instance.symbol}
+          onZoom={(next) =>
+            dispatch.current({ type: 'set', key: 'params', value: webParamsText({ preset: null, url, zoom: next }) })
+          }
+          onEdit={() => openDialog.current({ type: 'settings', page: 'pages' })}
+        />
+      </div>
     )
   }
   const fail = (issues: readonly PageIssue[]) =>

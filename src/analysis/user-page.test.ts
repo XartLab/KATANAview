@@ -163,6 +163,20 @@ describe('自建分析页的清单', () => {
     ] satisfies UserPage[])
   })
 
+  it('解码存档：启停值不是布尔的整项丢掉，不当成启用', () => {
+    const item = { id: 'pg-good1', off: { by: 'user', at: 1 }, definition: ranking }
+    for (const bad of [{}, { enabled: 'false' }, { enabled: 0 }, { enabled: null }])
+      expect(decodeUserPages([{ ...item, ...bad }]), JSON.stringify(bad)).toEqual([])
+  })
+
+  it('装载失败原因整段留着，不截断', () => {
+    const on = applyUserPageAction([], { type: 'create', definition: ranking }, ids()).list
+    const reason = `${'没'.repeat(600)}末尾的字段名`
+    const failed = applyUserPageAction(on, { type: 'fail', id: on[0]!.id, reason }, ids(), 7).list
+    expect(failed[0]!.off).toEqual({ by: 'load', at: 7, reason })
+    expect(decodeUserPages(JSON.parse(JSON.stringify(failed)))).toEqual(failed)
+  })
+
   it('导出再导入是同一份定义；不是页面文件、版本不对、形状不对都说清', () => {
     const text = exportPage({ definition: ranking })
     expect(text).not.toMatch(/token|secret|key/i)
@@ -181,5 +195,39 @@ describe('自建分析页的清单', () => {
     expect(isPageKey('page:pg-abcd')).toBe(true)
     expect(isPageKey('page:../x')).toBe(false)
     expect(pageIdOf('page:pg-abcd')).toBe('pg-abcd')
+  })
+})
+
+// 第四种模板（#2783 对齐卡、#2753 合入后）：按名称和网址拼一页，网址的规矩同看板「网页」格。
+describe('URL 嵌入页', () => {
+  const embed: PageDefinition = {
+    name: '东财行情',
+    template: 'embed',
+    dataset: '',
+    url: 'https://quote.example.com/{code}',
+    columns: [],
+    filters: [],
+  }
+
+  it('起点是空网址、不绑数据集；建页、停用、导出再导入都是同一份', () => {
+    expect(startingPage('embed', 'cn.snapshot', fields)).toEqual({ ...embed, name: '', url: '' })
+    const made = applyUserPageAction([], { type: 'create', definition: embed }, ids())
+    expect(made.result).toMatchObject({ ok: true })
+    expect(made.list[0]!.definition).toEqual(embed)
+    expect(parsePageFile(exportPage({ definition: embed }))).toEqual({ ok: true, definition: embed })
+    expect(decodeUserPages(JSON.parse(JSON.stringify(made.list)))).toEqual(made.list)
+  })
+
+  it('网址没填、不是 https、带用户名、占位认不得：指到网址这一项', () => {
+    for (const url of [undefined, '', 'http://example.com/', 'https://user@example.com/', 'https://a.example/{nope}']) {
+      const checked = checkPageShape({ ...embed, url })
+      expect(checked.ok ? [] : paths(checked.issues), String(url)).toEqual(['url'])
+    }
+  })
+
+  it('不按数据集查字段；别的模板不带网址', () => {
+    expect(checkPageFields(embed, fields)).toEqual([])
+    const checked = checkPageShape({ ...ranking, url: 'https://example.com/' })
+    expect(checked.ok && checked.definition).toEqual(ranking)
   })
 })
