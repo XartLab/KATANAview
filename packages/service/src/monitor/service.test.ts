@@ -566,13 +566,28 @@ describe('邮件渠道（#3089）', () => {
     expect(JSON.stringify(rest)).not.toMatch(/(bot|me|you)@example/)
   })
 
-  it.each(['ops/@example.test', 'o"p:s@example.test', '值班=o（二）@example.test'])(
-    '地址里带少见的符号也打码：%s',
-    (address) => {
-      expect(maskAddresses(address)).toBe(`${address[0]}***@example.test`)
-      expect(maskAddresses(`bot@example.test，${address}`)).toBe(`b***@example.test，${address[0]}***@example.test`)
-    },
-  )
+  it.each([
+    '!!!@example.test',
+    '+a@example.test',
+    '，，x@example.test',
+    'ops/@example.test',
+    'o"p:s@example.test',
+    '值班=o（二）@example.test',
+  ])('地址里带少见的符号也打码：%s', (address) => {
+    expect(maskAddresses(address)).toBe(`${address[0]}***@example.test`)
+    expect(maskAddresses(`bot@example.test，${address}`)).toBe(`b***@example.test，${address[0]}***@example.test`)
+  })
+
+  it('随机拼的地址：每个 @ 前最多露一个字，前面隔着符号时再加一个', () => {
+    const pick = (list: string, n: number) => list[n % list.length]
+    let seed = 7
+    const next = () => (seed = (seed * 48271) % 2147483647)
+    for (let round = 0; round < 4000; round += 1) {
+      const local = Array.from({ length: 2 + (next() % 6) }, () => pick('ab1!+/_-.=，；、。|', next())).join('')
+      const masked = maskAddresses(`bot@example.test${pick(',;，；、。/|', next())}${local}@example.test`)
+      expect(masked).toMatch(/^b\*{3}@(example\.test.)?[^*]\*{3}@example\.test$/)
+    }
+  })
 
   it.each(['，', '；', '、', ',', ' ', '。', '/'])('渠道名里写了两个地址，用「%s」隔开：两个都打码', async (gap) => {
     const { service, smtp, add, trade, advance } = await withMail('none')

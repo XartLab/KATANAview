@@ -64,8 +64,8 @@ export function maskAddress(address: string): string {
 }
 
 // 每个 @ 前面那一段整个盖掉，只露第一个字：不去猜地址里允许哪些字符，猜漏一个就把地址放出去。
-// 前一个地址的域名和隔开两个地址的符号照原样留着（`a@x.test，b@y.test`），好认出是哪家。
-const BEFORE_AT = /(?<=@)([\p{L}\p{N}._-]+[^\p{L}\p{N}._\s@-]+)?([^\s@]*)(?=@)|()([^\s@]+)(?=@)/gu
+// 只有「前一个地址的域名 + 一个隔开用的符号」照原样留着（`a@x.test，b@y.test`），认不出就连它一起盖。
+const BEFORE_AT = /(?<=@)([\p{L}\p{N}.-]+[,;，；、。/|])([^\s@]*)(?=@)|()([^\s@]+)(?=@)/gu
 
 /** 一段文字里像邮箱地址的部分都打码（渠道名会进失败原因、投递记录和事件流）。 */
 export const maskAddresses = (text: string) =>
