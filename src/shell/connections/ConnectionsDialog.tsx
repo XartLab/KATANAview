@@ -51,7 +51,7 @@ export function ConnectionsDialog({
   /** 打开时直接展开这个连接的设置。 */
   connection?: string
   /** 给了就直接打开「添加」表单（provider 预选提供方）。 */
-  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto' }
+  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox' }
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -96,7 +96,7 @@ function ConnectionsBody({
 }: {
   initial: ConnectionsPage
   connection: string | undefined
-  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto' }
+  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox' }
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void

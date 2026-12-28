@@ -27,6 +27,8 @@ import { TextInput } from '../../ui/TextInput'
 import { CapInputs } from './InstanceLimits'
 import { AccountLineNotes } from './AccountLineNotes'
 import { PreviewEstimate } from './PreviewEstimate'
+import { TrialBar } from './TrialBar'
+import { capSuggestion } from './launch-suggestions'
 import {
   attachFieldError,
   capDraftOf,
@@ -46,7 +48,6 @@ import {
   limitsUnsaved,
   enumLabel,
   fillSuggested,
-  suggestedCaps,
   launchRecord,
   quoteCurrencyOf,
   refusedParam,
@@ -213,7 +214,7 @@ export function AttachStrategyForm({
     if (filledFor === asked) return
     setFilledFor(asked)
     // 只在这张新实例的启动窗口里预填；在跑的、存着的实例从不代填。
-    setCaps((old) => fillSuggested(old, typedCaps, suggestedCaps(result.ok ? result.preview : null)))
+    setCaps((old) => fillSuggested(old, typedCaps, capSuggestion(result, catalogId, draft)?.values ?? null))
   })
 
   useEffect(() => {
@@ -230,13 +231,19 @@ export function AttachStrategyForm({
 
   const ownLine = caps.drawdownStop.trim()
   const ownUnit = (shownPreview?.ok && shownPreview.preview.currency) || ''
+  const suggestion = capSuggestion(shownPreview, catalogId, draft)
   const suggestedFields = ENGINE_CAP_FIELDS.filter(
-    (field) =>
-      !typedCaps.includes(field) &&
-      shownPreview?.ok === true &&
-      caps[field] !== '' &&
-      caps[field] === shownPreview.preview.suggested?.[field],
+    (field) => !typedCaps.includes(field) && caps[field] !== '' && caps[field] === suggestion?.values[field],
   )
+  const equity = shownPreview?.ok ? shownPreview.preview.equity : null
+  const basis = (field: EngineCapField) => {
+    const value = suggestion?.values[field] ?? ''
+    if (suggestion?.source === 'dca')
+      return field === 'maxNotional'
+        ? t`建议值 ${value} = 每期金额。引擎按下单时的价格核对，价格跳动可能略超被拒，可调高。`
+        : t`建议值 ${value} = 总投入上限。持仓按市价算，涨价后接近上限会提前停买，可调高。`
+    return equity == null ? t`建议值，可改` : t`建议值：引擎按账户权益 ${equity} ${ownUnit} 换算，可改`
+  }
 
   const pick = (next: EngineAttachCatalog, id: string) => {
     const chosen = next.strategies.find((item) => item.id === id)
@@ -606,6 +613,21 @@ export function AttachStrategyForm({
                       {key === 'bar' && typeof value === 'string' && barHint(value) && (
                         <p className="kc-run-field-help">{barHint(value)}</p>
                       )}
+                      {key === 'bar' &&
+                        exec === 'sandbox' &&
+                        !research &&
+                        !property.enum &&
+                        typeof value === 'string' && (
+                          <TrialBar
+                            value={value}
+                            fallback={String(property.default ?? '')}
+                            interval={entry.id === 'dca' ? String(draft.interval_days ?? '') : null}
+                            onChange={(next) => {
+                              setDraft((old) => ({ ...old, [key]: next }))
+                              clear(key)
+                            }}
+                          />
+                        )}
                       {fieldError(key)}
                     </div>
                   )
@@ -619,6 +641,8 @@ export function AttachStrategyForm({
                   : t`启动预估与限额（两项必填）`}
               </legend>
               <PreviewEstimate
+                catalogId={catalogId}
+                suggested={suggestion !== null}
                 result={shownPreview}
                 pending={context !== null && shownPreview === null}
                 onRetry={() => {
@@ -631,6 +655,7 @@ export function AttachStrategyForm({
                 fields={SIZE_FIELDS}
                 errors={errors as CapValues}
                 suggested={suggestedFields}
+                basis={basis}
                 onChange={(field, value) => {
                   setCaps((old) => ({ ...old, [field]: value }))
                   setTypedCaps((old) => (old.includes(field) ? old : [...old, field]))

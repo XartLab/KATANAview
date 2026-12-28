@@ -236,7 +236,7 @@ describe('启动预估', () => {
     const html = render(<PreviewEstimate result={late} pending={false} onRetry={() => {}} />)
     expect(html).toContain('先不能启动：no preview')
     expect(html).toContain('重新预估')
-    expect(render(<PreviewEstimate result={none} pending={false} />)).toContain('两项限额自己填好再启动')
+    expect(render(<PreviewEstimate result={none} pending={false} />)).toContain('按你能接受的单笔金额和总持仓自己填')
   })
 
   it('挂上了但限额没生效：写明引擎报的是什么、停下没有', () => {

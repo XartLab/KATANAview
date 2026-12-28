@@ -271,6 +271,7 @@ export function createProductionSources({
   const okxConnections = createConnectionStore(vault)
   const engineProcess = createEngineConnections({
     dataDir,
+    bridge: external.engine,
     log,
     okxSecrets: okxSecretsFrom(okxConnections),
   })

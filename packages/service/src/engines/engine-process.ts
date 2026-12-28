@@ -11,9 +11,11 @@ import { type EngineHost } from '@katanaview/market/wire/engine'
 import { readBacktests, runBacktest, type BacktestCommand } from './backtest.ts'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
+import { ENGINE_BRIDGE_URL } from '@katanaview/market/wire/engine'
 import type { Message } from '@katanaview/market/wire/message'
 import { bundledLaunch, bundledScript, bundleRoot, type EngineBundle } from './engine-bundle.ts'
 import { credentialsReply, type OkxSecrets } from './engine-creds.ts'
+import { answersWebSocket, freePort } from './engine-port.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
 import { signalTree } from '../runners/process-tree.ts'
@@ -75,10 +77,14 @@ balance = "10000"
 kind = "sandbox"
 `
 
-function sandboxSetup(dir: string): { config: string; stateRoot: string } {
+const DEFAULT_PORT = Number(new URL(ENGINE_BRIDGE_URL).port)
+
+function sandboxSetup(dir: string, port: number | null): { config: string; stateRoot: string } {
   mkdirSync(dir, { recursive: true })
   const config = join(dir, 'sandbox.toml')
-  writeFileSync(config, SANDBOX_CONFIG)
+  // port 是顶层键，要写在 [[venues]] 前面。
+  const line = port === null || port === DEFAULT_PORT ? '' : `port = ${port}\n`
+  writeFileSync(config, SANDBOX_CONFIG.replace('balance', `${line}balance`))
   return { config, stateRoot: join(dir, 'state-sandbox') }
 }
 
@@ -94,10 +100,10 @@ function sandboxEnv(parent: NodeJS.ProcessEnv, stateRoot: string): NodeJS.Proces
 }
 
 /** 选了本机撮合时换成服务写的那份配置。没地方写就报错：绝不能悄悄按默认配置连账户。 */
-function withSandbox(settings: EngineSettings, dir: string | undefined) {
+function withSandbox(settings: EngineSettings, dir: string | undefined, port: number | null = null) {
   if (settings.matching !== 'sandbox') return { effective: settings, sandbox: null }
   if (!dir) throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
-  const sandbox = sandboxSetup(dir)
+  const sandbox = sandboxSetup(dir, port)
   return { effective: { ...settings, config: sandbox.config }, sandbox }
 }
 
@@ -146,6 +152,15 @@ export type SupervisorOptions = {
   bundle?: EngineBundle | undefined
   /** 本机模拟撮合的配置和状态放哪。 */
   sandboxDir?: string
+  /** 引擎桥的端口：没给就照引擎默认。 */
+  bridgePort?: {
+    /** 本机模拟撮合起进程前挑一个空闲端口。 */
+    choose(): Promise<number>
+    /** 这次起的引擎听哪个端口；null 是照原来配的地址。 */
+    use(port: number | null): void
+    /** 停了：桥回到原来的地址。 */
+    release(): void
+  }
   timers?: Timers
   now?: () => number
   /** 杀整棵进程树（uv run 会再起 python）；默认按进程组发信号。 */
@@ -285,14 +300,38 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
   }
   const reason = () => lastLines(tail + partial)
 
+  const fail = (error: unknown) =>
+    publish({ link: 'failed', reason: error instanceof Error ? error.message : String(error) })
+
   const launch = () => {
     pending = null
     if (!settings) return
     const own = ++generation
+    const bridge = options.bridgePort
+    if (!bridge || settings.matching !== 'sandbox') {
+      bridge?.use(null)
+      return run(own, null)
+    }
+    publish({ link: 'starting' })
+    bridge.choose().then(
+      (port) => {
+        // 挑端口这一会儿又停了或改了设置：听后来的那次。
+        if (own !== generation) return
+        bridge.use(port)
+        run(own, port)
+      },
+      (error: unknown) => {
+        if (own === generation) fail(error)
+      },
+    )
+  }
+
+  const run = (own: number, port: number | null) => {
+    if (!settings) return
     let spawned: ChildLike
     let command = ''
     try {
-      const { effective, sandbox } = withSandbox(settings, options.sandboxDir)
+      const { effective, sandbox } = withSandbox(settings, options.sandboxDir, port)
       const plan =
         effective.folder === '' && options.bundle
           ? bundledLaunch(options.bundle, configPath(effective))
@@ -301,7 +340,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       command = plan.command
       spawned = spawnEngine(plan.command, plan.args, plan.cwd, plan.env)
     } catch (error) {
-      publish({ link: 'failed', reason: error instanceof Error ? error.message : String(error) })
+      fail(error)
       return
     }
     child = spawned
@@ -475,7 +514,10 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       settings = null
       await halt()
       // 收进程的时候又点了启动：状态归那次启动，这里不盖成 stopped。
-      if (settings === null) publish({ link: 'stopped' })
+      if (settings === null) {
+        options.bridgePort?.release()
+        publish({ link: 'stopped' })
+      }
     },
     state: () => state,
   }
@@ -585,6 +627,8 @@ export type EngineConnectionsOptions = {
   supervisor?: (supervisorOptions: SupervisorOptions) => EngineSupervisor
   /** 引擎要密钥时从哪里取（#3198 判据 2，engine-creds.ts）。 */
   okxSecrets?: () => readonly OkxSecrets[]
+  /** 面板用的引擎桥：本机模拟撮合换了端口时让它跟过去；不给（KATANA_ENGINE_URL=off）就不换端口。 */
+  bridge?: { readonly baseUrl: string; moveTo(url: string | null): void; attached(): boolean } | undefined
   log?: (message: string, error?: unknown) => void
 }
 
@@ -638,12 +682,38 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     }
   }
 
+  const bridge = options.bridge
+  const bridgePort: SupervisorOptions['bridgePort'] = bridge && {
+    choose: async () => {
+      const preferred = Number(new URL(bridge.baseUrl).port)
+      const port = await freePort(preferred)
+      // 占着端口的是引擎就不换：桥只有一条，挪走了那台还在跑，急停和交易锁却够不着它。
+      if (port !== preferred && (bridge.attached() || (await answersWebSocket(bridge.baseUrl))))
+        throw new Error(
+          `端口已被正在运行的引擎占用（${preferred}）：本机模拟撮合没有启动，面板没有换到别处。要用本机模拟，先关掉那台引擎的进程，再断开并重新连接这个连接。`,
+        )
+      return port
+    },
+    use: (port) => {
+      if (port === null) return bridge.moveTo(null)
+      const url = new URL(bridge.baseUrl)
+      if (url.port === String(port)) return bridge.moveTo(null)
+      url.port = String(port)
+      bridge.moveTo(url.href.replace(/\/$/, ''))
+    },
+    // 上一个还没收完、下一个已经在起时，不能把桥挪回去。
+    release: () => {
+      if (wanted.size === 0) bridge.moveTo(null)
+    },
+  }
+
   const supervisorOf = (id: string) => {
     let found = supervisors.get(id)
     if (!found) {
       found = makeSupervisor({
         log,
         bundle,
+        ...(bridgePort ? { bridgePort } : {}),
         ...(options.dataDir ? { sandboxDir: join(options.dataDir, 'engine') } : {}),
         credentials: (env, settings) => credentialsReply(env, options.okxSecrets?.() ?? [], settings.account),
       })

@@ -374,3 +374,24 @@ describe('解锁 (lock.release)', () => {
     expect(fake.commands).toEqual([])
   })
 })
+
+describe('引擎桥换地址（#3324）', () => {
+  it('跟到另一台引擎，上一台的末帧不留；null 回到配的地址；不认外机地址', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.some((view) => view.snapshot !== null))
+    const other = await startFakeEngine()
+    const movable = bridge as ReturnType<typeof createEngineBridge>
+    try {
+      movable.moveTo(other.url)
+      await until(() => views.at(-1)?.link === 'connected' && views.at(-1)?.url === other.url, '没跟过去', 8000)
+      expect(views.at(-1)?.snapshot).toBeNull()
+      movable.moveTo(null)
+      await until(() => views.at(-1)?.link === 'connected' && views.at(-1)?.url === fake.url, '没回来', 8000)
+      expect(() => movable.moveTo('ws://example.com:47710')).toThrow()
+    } finally {
+      movable.close()
+      await other.close()
+    }
+  })
+})

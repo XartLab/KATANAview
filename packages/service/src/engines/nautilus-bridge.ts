@@ -156,7 +156,7 @@ export function engineFromEnv(
   log: EngineBridgeOptions['log'],
   /** 启动时要求的限额存在数据目录下的 engine-budgets.json，运行记录在 engine-history/；没有数据目录，要求只在内存里、运行记录不记。 */
   dataDir: string | undefined,
-): { engine?: EngineBridge; engineOff?: string } {
+): { engine?: MovableEngineBridge; engineOff?: string } {
   const url = engineUrlFromEnv(env)
   if (!url) {
     const mark = testRunnerMark(env)
@@ -201,11 +201,26 @@ const NO_ACCOUNT = 'the engine has not reported its account yet; try again in a 
 /** 引擎没答应暂停：这么久以后的下一帧再叫。引擎每 0.5 秒一帧，隔一帧；不设间隔，每条拒绝都会马上换来下一条指令。 */
 const PAUSE_RETRY_MS = 500
 
-export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
-  const url = options.url ?? ENGINE_BRIDGE_URL
+/** 桥能换地址：本机模拟撮合挑了别的端口时跟过去（#3324）。 */
+export type MovableEngineBridge = EngineBridge & {
+  /** 配的地址。 */
+  readonly baseUrl: string
+  /** null 回到配的地址；只认本机地址。 */
+  moveTo(url: string | null): void
+  /** 眼下是不是连着配的地址上的引擎：连着就不能挪走，急停和交易锁只到桥连着的那一台。 */
+  attached(): boolean
+}
+
+const checkLocal = (url: string) => {
   const parsed = new URL(url)
   if (parsed.protocol !== 'ws:' || !LOCAL_HOSTS.has(parsed.hostname))
     throw new Error(`引擎桥只连本机的 ws:// 地址：${url}`)
+}
+
+export function createEngineBridge(options: EngineBridgeOptions): MovableEngineBridge {
+  const baseUrl = options.url ?? ENGINE_BRIDGE_URL
+  checkLocal(baseUrl)
+  let url = baseUrl
   const now = options.now ?? Date.now
   const stopTimeoutMs = options.stopTimeoutMs ?? 5000
   // 依据：k-atana 办一次挂策略最长 10 秒校验 + 8 秒等品种行情 + 10 秒登记启动（snapshot.create_command，本机实测 2~3 秒），这里留 30 秒。
@@ -966,6 +981,17 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
   socket.start()
 
   return {
+    baseUrl,
+    attached: () => url === baseUrl && view.link === 'connected',
+    moveTo(next) {
+      const target = next ?? baseUrl
+      if (target === url) return
+      checkLocal(target)
+      url = target
+      // 换了一台引擎：上一台的末帧不留。
+      view = { ...view, url, snapshot: null, receivedAt: null }
+      socket.restart()
+    },
     watch(push) {
       listeners.add(push)
       push(view)

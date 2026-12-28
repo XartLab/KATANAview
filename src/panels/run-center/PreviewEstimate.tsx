@@ -9,7 +9,12 @@ export function PreviewEstimate({
   result,
   pending,
   onRetry,
+  catalogId = null,
+  suggested: hasSuggestion = false,
 }: {
+  catalogId?: string | null
+  /** 两项限额眼下有没有建议值。 */
+  suggested?: boolean
   result: EnginePreviewResult | null
   pending: boolean
   onRetry?: () => void
@@ -27,7 +32,11 @@ export function PreviewEstimate({
     if (kind === 'no_estimate')
       return (
         <p className="kc-run-note-inline is-warn" role="status">
-          {t`引擎没有这个策略的预估，两项限额自己填好再启动。`}
+          {catalogId !== 'dca'
+            ? t`引擎算不出这个策略第一笔开多大，给不出建议值。按你能接受的单笔金额和总持仓自己填。`
+            : hasSuggestion
+              ? t`引擎不预估定投，下面的限额建议值按你填的参数给。`
+              : t`引擎不预估定投。每期金额和总投入上限填好以后给限额建议值。`}
         </p>
       )
     return (
@@ -43,6 +52,9 @@ export function PreviewEstimate({
   return (
     <div className="kc-run-preview" role="status">
       {reason && <p className="kc-run-note-inline is-warn">{reason}</p>}
+      {!suggested && result.preview.equity == null && (
+        <p className="kc-run-note-inline is-warn">{t`引擎没报账户权益，给不出限额建议值，自己填。`}</p>
+      )}
       {estimate?.noOrderReason != null && (
         <p className="kc-run-note-inline is-warn">
           <strong>{t`不会下单`}</strong> · {estimate.noOrderReason}

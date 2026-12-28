@@ -302,7 +302,7 @@ export type ShellDialog =
       type: 'connections'
       page?: ConnectionsPage
       connection?: string
-      add?: { provider?: string; paperMarket?: 'ashare' | 'crypto' }
+      add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox' }
     }
   /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页；entry 是翻译页选中的文案 id（检查模式右键「编辑翻译…」）。 */
   | { type: 'settings'; page?: string; entry?: string }
