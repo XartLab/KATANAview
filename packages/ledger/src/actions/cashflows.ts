@@ -12,6 +12,7 @@ export const CASHFLOW_KINDS: readonly CashflowKind[] = [
   'interest',
   'dividend',
   'fee_adjust',
+  'platform_cover',
   'other',
 ]
 

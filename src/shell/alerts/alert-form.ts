@@ -42,6 +42,8 @@ export type AlertDraft = {
   expiryTime: string
   expiryTouched: boolean
   note: string
+  /** 提示音：'follow' 跟随设置。 */
+  sound: string
 }
 
 /** 价格在现价下面是下穿，其余（上面、等于、不知道现价）是上穿。 */
@@ -66,6 +68,7 @@ export function initialDraft(target: AlertTarget, editing: PriceAlert | null, zo
       expiryTime: expiry?.time ?? '',
       expiryTouched: false,
       note: editing.note,
+      sound: editing.sound ?? 'follow',
     }
   }
   return {
@@ -82,6 +85,7 @@ export function initialDraft(target: AlertTarget, editing: PriceAlert | null, zo
     expiryTime: '',
     expiryTouched: false,
     note: '',
+    sound: 'follow',
   }
 }
 

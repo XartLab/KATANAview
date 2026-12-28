@@ -10,6 +10,7 @@ import {
   type IntentBy,
   type Order,
   type OrderState,
+  type LiquidationMark,
   type TriggerPxType,
   type OrderType,
 } from '../types.ts'
@@ -27,6 +28,21 @@ export function exitOf(value: unknown): ExitMark | undefined {
   return mark.watchMode === undefined
     ? { leg: mark.leg, protection: mark.protection }
     : { leg: mark.leg, protection: mark.protection, watchMode: mark.watchMode }
+}
+
+/** 不是强平单的标记是 undefined。 */
+function liquidationOf(value: unknown): LiquidationMark | undefined {
+  if (!isRecord(value) || (value.source !== 'mark' && value.source !== 'last')) return undefined
+  const mark = normalize(value.mark)
+  const shortfall = value.shortfall === undefined ? null : (normalize(value.shortfall) ?? undefined)
+  if (mark === null || shortfall === undefined) return undefined
+  return {
+    mark,
+    source: value.source,
+    ...(value.partial === true ? { partial: true as const } : {}),
+    ...(value.gap === true ? { gap: true as const } : {}),
+    ...(shortfall === null ? {} : { shortfall }),
+  }
 }
 
 /** 不是委托号的列表就是 null。 */
@@ -143,6 +159,13 @@ export function parseOrder(
       message: '{where}：exit 要写明是止盈还是止损、是不是保护单',
       values: { where },
     }
+  const liquidation = input.liquidation === undefined ? null : liquidationOf(input.liquidation)
+  if (liquidation === undefined)
+    return /*i18n*/ {
+      id: 'ledger.order.badLiquidation',
+      message: '{where}：liquidation 要写明触发价和它是标记价还是最新价',
+      values: { where },
+    }
   const ocoGroupId = input.ocoGroupId === undefined || input.ocoGroupId === null ? null : text(input.ocoGroupId, MAX_ID)
   if (ocoGroupId === null && input.ocoGroupId !== undefined && input.ocoGroupId !== null)
     return /*i18n*/ {
@@ -176,7 +199,9 @@ export function parseOrder(
     ...(parentId !== null ? { parentId } : {}),
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
     ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),
+    ...(input.marginDeferred ? { marginDeferred: true as const } : {}),
     ...(exit ? { exit } : {}),
+    ...(liquidation ? { liquidation } : {}),
     ...(ocoGroupId !== null ? { ocoGroupId } : {}),
     ...(input.closeOnTrigger === true ? { closeOnTrigger: true as const } : {}),
     ...(freed.length > 0 ? { freed } : {}),

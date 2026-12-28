@@ -225,9 +225,9 @@ export function createReplayPort(
         { symbol: instrument, after },
         {
           onItems: (trades, to) => {
+            onPrints(trades.map(toRaw), to)
             started ||= trades.length > 0
             through = to
-            onPrints(trades.map(toRaw), to)
             tell()
           },
           onState: (state) => {
@@ -290,10 +290,10 @@ export function createReplayPort(
         { symbol: instrument, interval: finest, after },
         {
           onItems: (bars, to) => {
+            onBars(bars, to)
             started ||= bars.length > 0
             newest = Math.max(newest, bars.at(-1)?.end ?? newest)
             through = to
-            onBars(bars, to)
             tell()
           },
           onState: (state) => {
