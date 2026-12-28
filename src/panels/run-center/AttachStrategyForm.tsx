@@ -26,7 +26,7 @@ import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { CapInputs } from './InstanceLimits'
 import { AccountLineNotes } from './AccountLineNotes'
-import { AI_PARAMS, refusedAiInput } from './ai-params'
+import { AI_PARAMS, aiKeyNameError, aiKeyNameHelp, refusedAiInput } from './ai-params'
 import { PreviewEstimate, RiskNote } from './PreviewEstimate'
 import { TrialBar } from './TrialBar'
 import { SignalFileNote } from './SignalFileNote'
@@ -503,7 +503,8 @@ export function AttachStrategyForm({
     if (!refused || refused.clear) setDraft((old) => ({ ...old, [key]: refused ? '' : next }))
     if (key === 'risk') setAutoRisk(false)
     clear(key)
-    if (refused) setErrors((old) => ({ ...old, [key]: refused.message }))
+    const message = refused?.message ?? (key === 'model_key_env' ? aiKeyNameError(next) : null)
+    if (message) setErrors((old) => ({ ...old, [key]: message }))
   }
 
   const renderField = ([key, property]: (typeof fields)[number]) => {
@@ -544,12 +545,14 @@ export function AttachStrategyForm({
                 value={typeof value === 'string' ? value : ''}
                 autoComplete="off"
                 spellCheck={false}
+                placeholder={key === 'model_key_env' ? 'AI_MODEL_KEY' : undefined}
                 onChange={(event) => type(key, event.target.value)}
               />
             )}
           </label>
         )}
         {description && <p className="kc-run-field-help">{description}</p>}
+        {key === 'model_key_env' && <p className="kc-run-field-help">{aiKeyNameHelp()}</p>}
         {key === 'risk' && autoRisk && <RiskNote advice={risk?.advice ?? null} unit={ownUnit} />}
         {key === 'bar' && typeof value === 'string' && barHint(value) && (
           <p className="kc-run-field-help">{barHint(value)}</p>

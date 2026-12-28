@@ -7,6 +7,8 @@
 
 import { join } from 'node:path'
 import {
+  AI_KEY_ENV_REFUSED,
+  aiKeyEnvRefused,
   checkCreate,
   checkSetParams,
   engineCatalogFrameSchema,
@@ -1297,6 +1299,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       })
     },
     preview(input) {
+      if (aiKeyEnvRefused(input.params))
+        return Promise.resolve({ ok: false, message: `model_key_env: ${AI_KEY_ENV_REFUSED}` })
       const id = `preview-${++previewCount}`
       const frame = {
         type: 'preview',

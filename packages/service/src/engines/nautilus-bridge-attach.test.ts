@@ -62,6 +62,21 @@ describe('挂策略', () => {
     await until(() => latest().snapshot?.instances.some((item) => item.id === 'Trend-sol') === true)
   })
 
+  it('别的密钥的变量名不发给引擎：预估和挂策略都在服务这里拒', async () => {
+    const { bridge } = await setup()
+    const request = {
+      catalogId: 'tv_signal',
+      name: 'ai',
+      instrument: 'SOL-USDT-SWAP.OKX',
+      params: { model_key_env: 'OKX_API_KEY' },
+    }
+    await bridge.catalog()
+    const sent = fake.commands.length
+    expect(await bridge.preview(request)).toMatchObject({ ok: false, message: /^model_key_env: / })
+    expect(await bridge.create(request)).toMatchObject({ ok: false, error: 'invalid' })
+    expect(fake.commands).toHaveLength(sent)
+  })
+
   it('volumes：引擎排好的名次原样回；旧引擎说读不到', async () => {
     const { bridge } = await setup()
     const result = await bridge.volumes()
