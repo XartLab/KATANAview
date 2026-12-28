@@ -76,6 +76,8 @@ const clippedCells = (cell: Locator) =>
       '.kc-an-feed-time',
       '.kc-an-feed-type',
       '.kc-an-feed-value',
+      '.k-move-value',
+      '.k-move-type',
     ]
     const bad: string[] = []
     for (const node of el.querySelectorAll<HTMLElement>(reads.join(', ')))
@@ -141,7 +143,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   // 再把两格各压到 210px（看板一格最窄的宽）：照样不裁、整行不出格，涨跌幅照旧涨红跌绿带正负号。
   const changes = tile(page, '盘中异动')
   await expect(ladder.locator('[data-row] [data-col="status"]').first()).toBeVisible()
-  await expect(changes.locator('.kc-an-feed-value').first()).toBeVisible()
+  await expect(changes.locator('[data-row] [data-col="changePercent"]').first()).toBeVisible()
   for (const cell of [ladder, changes]) await expect.poll(() => clippedCells(cell)).toEqual([])
   for (const cell of [ladder, changes]) {
     const restore = await narrowTile(cell, 210)
@@ -150,14 +152,20 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
     // 210px 的连板梯队：涨跌幅的小条在窄格里不画，列宽不给它留地方，状态列留得下（名字先省略，状态最后才收）。
     if (cell === ladder) await expect(ladder.locator('[data-row] [data-col="status"]').first()).toBeVisible()
     if (cell === changes) {
-      const up = changes.locator('.kc-an-feed-value.is-up').first()
-      const down = changes.locator('.kc-an-feed-value.is-down').first()
-      await expect(up).toHaveText(/^\+\d/)
-      await expect(down).toHaveText(/^[−-]\d/)
+      // 信号聚合（#2689）默认按信号优先级排：名称跟信号是主列，210px 里涨跌幅收进「+N 列」；时间流里照旧涨红跌绿带正负号。
+      await changes.getByRole('button', { name: '时间流', exact: true }).click()
+      const value = (direction: string) =>
+        changes.locator(`[data-slot="move-value"][data-direction="${direction}"]`).first()
+      await expect(value('up')).toHaveText(/^\+\d/)
+      await expect(value('down')).toHaveText(/^[−-]\d/)
       // 涨红跌绿（A 股）：两种颜色都在、不一样，也不是名字的白字。
-      const colorOf = (value: Locator) => value.evaluate((el) => getComputedStyle(el).color)
-      const name = await colorOf(changes.locator('.kc-an-feed-name').first())
-      await expect.poll(async () => new Set([await colorOf(up), await colorOf(down), name]).size).toBe(3)
+      const colorOf = (node: Locator) => node.evaluate((el) => getComputedStyle(el).color)
+      const name = await colorOf(changes.locator('.k-move-name').first())
+      await expect
+        .poll(async () => new Set([await colorOf(value('up')), await colorOf(value('down')), name]).size)
+        .toBe(3)
+      await expect.poll(() => clippedCells(cell)).toEqual([])
+      await changes.getByRole('button', { name: '信号', exact: true }).click()
     }
     await restore()
   }
@@ -769,6 +777,19 @@ test('「盘前盘中盘后」点题材整屏亮出它的票，点股票右边�
   await expect(replay.locator('.kc-lr-cell[data-related]').first()).toContainText('模拟沪主板')
   await expect(note('涨停明细')).toHaveText('3 只里 1 只是「模拟题材 B」的，亮着；其余变暗')
   await expect(strip).toContainText(/认出 1 只.*腾讯板块里没有同名的/)
+  // 盘中异动的时间流也跟题材（#2689）：无关的变暗，有关的排到前面。
+  await withTab(page, '盘中异动').getByRole('tab', { name: '盘中异动' }).click()
+  const moves = tile(page, '盘中异动')
+  await moves.getByRole('button', { name: '时间流', exact: true }).click()
+  const moveRows = moves.locator('[data-slot="move-row"]')
+  await expect(moveRows.and(moves.locator('[data-dim]')).first()).toBeVisible()
+  await expect(moveRows.and(moves.locator('[data-related]')).first()).toBeVisible()
+  const tops = async (mark: string) =>
+    moves
+      .locator(`[data-slot="move-row"][${mark}]`)
+      .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().top))
+  expect(Math.max(...(await tops('data-related')))).toBeLessThan(Math.min(...(await tops('data-dim'))))
+  await withTab(page, '涨停明细').getByRole('tab', { name: '涨停明细' }).click()
   // 分不了题材的格子也写了一句，没有一格默默不变。
   await expect(note('预测成交')).toHaveText('这格是全市场的数，不分题材')
   await expect

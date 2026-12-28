@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { activateLocale } from '../../i18n/i18n'
 import { beforeAll, expect, it } from 'vite-plus/test'
-import { exitConflict, readPaperFields } from './use-paper-chart'
+import { exitConflict, onCloseMarket, readPaperFields } from './use-paper-chart'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -23,6 +23,12 @@ function ticket(amount: string, unit: string, exits: boolean | null, market = fa
   ])
   return { querySelector: (selector: string) => controls.get(selector) ?? null } as HTMLElement
 }
+
+it('只有平仓页的市价单算「行情断开也能提交」：开仓页、限价平仓都不算', () => {
+  expect(onCloseMarket(ticket('0.01', '数量', null, true))).toBe(true)
+  expect(onCloseMarket(ticket('0.01', '数量', null, false))).toBe(false)
+  expect(onCloseMarket(ticket('0.01', '数量', false, true))).toBe(false)
+})
 
 it('限价、数量与两条价格保护腿按票据原值投影', () => {
   expect(readPaperFields(ticket('0.01', '数量', true), labels)).toMatchObject({

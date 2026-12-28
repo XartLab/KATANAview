@@ -25,6 +25,11 @@ import { DateTimeInput } from '../../ui/DateTimeInput'
 import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
+import { alertMirror } from '../../connections/service/alerts-mirror'
+import { announceConnected } from '../connections/connected-notice'
+import { previewSounds } from '../../panels/kit/alerts/alert-sound'
+import { alertChoice, eventSound } from '../../panels/kit/alerts/sound-events'
+import { soundOptions } from '../settings/sound-options'
 import { TextInput } from '../../ui/TextInput'
 import { Toggle } from '../../ui/Toggle'
 import { VenueLogo } from '../../ui/VenueLogo'
@@ -64,6 +69,7 @@ export function AlertDialog({
 }) {
   const { t } = useLingui()
   useDisplayZone()
+  const priceSound = useSelector(controller.store, (state) => state.prefs.soundEvents.priceAlert)
   const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections))
   const mirror = useAlertMirror()
   const alerts = mirror.book.alerts
@@ -119,6 +125,8 @@ export function AlertDialog({
         : draftRule(draft, last, precision, instrument?.tickSize ?? null)),
       repeat: draft.repeat,
       note: draft.note,
+      // 跟随设置不写进新建的提醒；编辑时给空串，清掉原来选的。
+      ...(draft.sound !== 'follow' ? { sound: draft.sound } : editing ? { sound: '' } : {}),
       ...(expiresAt !== undefined ? { expiresAt } : {}),
     }
     setSaving(true)
@@ -126,8 +134,13 @@ export function AlertDialog({
       ? controller.alertAction({ type: 'edit', id: editingId, patch: fields })
       : controller.alertAction({ type: 'create', symbol, ...fields }))
     setSaving(false)
-    if (result.ok) onClose()
-    else setMessage(result.message)
+    if (!result.ok) return setMessage(result.message)
+    // 旧版本机服务不认提醒上的声音字段，存下来的没有它：照实说一句。
+    const id = editingId ?? result.id
+    const saved = alertMirror.get().book.alerts.find((alert) => alert.id === id)
+    if (draft.sound !== 'follow' && saved && saved.sound !== draft.sound)
+      announceConnected(t`本机服务版本旧，这条提醒选的声音没存下来，触发时按设置里的响`, 'warning')
+    onClose()
   }
   // 输入法上屏的那一下回车不算提交。
   const onNoteKey = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -321,6 +334,21 @@ export function AlertDialog({
               />
             )}
           </span>
+        </div>
+        <div className="kc-alert-row">
+          <span className="kc-alert-label">{t`声音`}</span>
+          <Select
+            label={t`声音`}
+            value={draft.sound}
+            width={160}
+            options={[['follow', t`跟随设置`], ...soundOptions(priceSound.file)]}
+            onValue={(value) => {
+              setDraft({ ...draft, sound: value })
+              // 选了就放一遍（开关关着也放：这是在挑声音）。
+              const set = controller.store.state.prefs.sound.set
+              void previewSounds([eventSound('priceAlert', alertChoice(priceSound, value), set)])
+            }}
+          />
         </div>
         <label className="kc-alert-row">
           <span className="kc-alert-label">{t`消息`}</span>

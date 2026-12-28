@@ -22,7 +22,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { levelSnapshot } from '../ledger-tables/position-levels'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
-import { pricingText, pricingTitle } from '../ledger-tables/ledger-view'
+import { isLiquidation, pricingText, pricingTitle, tradeSideText } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
 import { CashEquity } from './CashEquity'
 import { stoppedText } from '../ledger-tables/position-risk'
@@ -158,7 +158,13 @@ export function AccountPanel({
   const amount = (value: number) => (Number.isFinite(value) ? formatMoneyAmount(String(value), equity.currency) : '—')
   const columns: GridColumn<MergedFill>[] = [
     { id: 'symbol', type: 'symbol', value: (row) => row.symbol },
-    { id: 'side', type: 'side', value: (row) => row.side, format: { labels: labels.ORDERS_LABELS.side } },
+    {
+      id: 'side',
+      type: 'side',
+      value: (row) => row.side,
+      // 窄窗里「成交价依据」会收起来，强平要在方向这一格就看得出
+      text: (row) => (isLiquidation(row) ? tradeSideText(row) : labels.ORDERS_LABELS.side[row.side]),
+    },
     {
       id: 'price',
       type: 'price',

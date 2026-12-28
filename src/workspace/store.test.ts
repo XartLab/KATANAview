@@ -1951,29 +1951,50 @@ describe('控制台状态', () => {
 
   it('提示音的总音量与静音存进个人偏好：刷新后还在，坏值用默认，从存储现读再改', () => {
     const { storage, controller } = setup()
-    expect(controller.store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+    expect(controller.store.state.prefs.sound).toEqual({ muted: false, volume: 70, set: 'wood' })
     controller.setSound({ volume: 140.6 })
-    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 100 })
+    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 100, set: 'wood' })
+    // 只换套装也存得下。
+    controller.setSound({ set: 'jazz' })
+    expect(createConsoleController(storage).store.state.prefs.sound.set).toBe('jazz')
     // 别的标签页刚静音：这里改音量不会把静音盖掉。
     createConsoleController(storage).setSound({ muted: true })
     controller.setSound({ volume: 30 })
-    expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30 })
-    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud' } }))
-    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70 })
+    expect(controller.store.state.prefs.sound).toEqual({ muted: true, volume: 30, set: 'jazz' })
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ sound: { muted: 'yes', volume: 'loud', set: 'harp' } }))
+    expect(createConsoleController(storage).store.state.prefs.sound).toEqual({ muted: false, volume: 70, set: 'wood' })
   })
 
   it('逐事件的提示音（#744）：存进个人偏好，刷新后还在；改一个事件不盖掉别的标签页刚改的另一个；不能选的音不改', () => {
     const { storage, controller } = setup()
-    expect(controller.store.state.prefs.soundEvents.sourceDown).toEqual({ on: true, sound: 'urgent' })
+    expect(controller.store.state.prefs.soundEvents.sourceDown).toEqual({ on: true, sound: 'follow' })
     controller.setSoundEvent('sourceDown', { on: false })
     createConsoleController(storage).setSoundEvent('priceAlert', { sound: 'tick-high' })
     controller.setSoundEvent('sourceUp', { sound: 'alert' })
-    controller.setSoundEvent('sourceUp', { sound: 'own' })
+    controller.setSoundEvent('sourceUp', { sound: 'own' as never })
     const reloaded = createConsoleController(storage).store.state.prefs.soundEvents
     expect([reloaded.sourceDown, reloaded.priceAlert, reloaded.sourceUp]).toEqual([
-      { on: false, sound: 'urgent' },
+      { on: false, sound: 'follow' },
       { on: true, sound: 'tick-high' },
       { on: true, sound: 'alert' },
+    ])
+  })
+
+  it('换套装不动单独换过的事件；「全部跟随套装」清掉单独换的，开关和导入过的文件留着', () => {
+    const { storage, controller } = setup()
+    const file = { name: 'ding.wav', rev: 1 }
+    controller.setSoundEvent('sourceDown', { sound: 'metal', on: false })
+    controller.setSoundEvent('priceAlert', { sound: 'mine', file })
+    controller.setSound({ set: 'neon' })
+    const reload = () => createConsoleController(storage).store.state.prefs.soundEvents
+    expect([reload().sourceDown, reload().priceAlert]).toEqual([
+      { on: false, sound: 'metal' },
+      { on: true, sound: 'mine', file },
+    ])
+    controller.followSoundSet()
+    expect([reload().sourceDown, reload().priceAlert]).toEqual([
+      { on: false, sound: 'follow' },
+      { on: true, sound: 'follow', file },
     ])
   })
 
