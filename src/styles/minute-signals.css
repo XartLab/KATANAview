@@ -296,7 +296,7 @@
 .kc-ms-chart-axis {
   display: flex;
   justify-content: space-between;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-micro) var(--font-num);
 }
 
