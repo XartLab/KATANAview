@@ -13,9 +13,12 @@
 
 ## 失败与边界
 
+公开函数不返回 `Infinity`、`NaN`（`finite.test.ts` 用极端输入扫全部公开函数）。
+
 - 返回 `Result` 的函数（反解、到期盈亏形状、零 Gamma 位、偏度、已实现波动率）算不出来时给 `{ ok: false, reason }`。
-- 返回数的函数（`price`、`greeks`、`higherGreeks`、`positionPnl`、`positionGreeks`、`dealerGamma`）对无效输入给 `NaN`，
-  界面显示前要判。
-- 未到期而波动率为 0 按 σ→0 的极限算：正好平值时 Gamma 是 `Infinity`。
+- 返回数或一组读数的函数（`price`、`greeks`、`higherGreeks`、`toSettle`、`positionPnl`、`positionGreeks`、
+  `deltaHedge`、`dealerGamma`）算不出来时给 `null`；`scenarioGrid` 逐格给 `null`。界面显示「—」。
+- 到期盈亏无界时 `maxProfit`、`maxLoss` 是 `'unbounded'`。
+- 未到期而波动率为 0 按 σ→0 的极限算。正好平值时 Gamma 发散，`greeks` 与 `dealerGamma` 给 `null`。
 - 情景里把波动率平移到非正时代用 `MIN_VOL`（见 `Scenario.volShift`）。
 - `gammaFlip` 只认区间下端为负、上端为正；做市商持仓方向是假设，界面必须常驻显示（见 `dealer-gamma.ts` 文件头）。

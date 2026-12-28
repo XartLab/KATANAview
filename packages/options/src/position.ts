@@ -3,7 +3,8 @@
 // 信息结构参照 OpenAlgo（AGPL-3.0，提交 31a37b7）frontend/src/components/strategy-builder/ 的收益图与盈亏平衡点，
 // 它只有单一维度的模拟；现价 × 波动率的二维网格照专业工具的做法补（Deribit 组合保证金的风险矩阵也是这两个轴，
 // 出处见 #2448，原文待核对）。这里没有搬它的代码。
-import { MIN_VOL, greeks, price } from './black76.ts'
+import { MIN_VOL, rawGreeks, rawPrice } from './black76.ts'
+import { allFinite, finiteOrNull } from './finite.ts'
 import type { Leg, PositionGreeks, Result, Scenario } from './types.ts'
 
 type OptionLeg = Extract<Leg, { type: 'option' }>
@@ -31,18 +32,22 @@ function optionInput(leg: OptionLeg, scenario: Scenario) {
 
 /** 一条腿在情景下每一份标的的价值，计价货币。 */
 function unitValue(leg: Leg, scenario: Scenario): number {
-  return leg.type === 'linear' ? scenario.spot : price(optionInput(leg, scenario))
+  return leg.type === 'linear' ? scenario.spot : rawPrice(optionInput(leg, scenario))
 }
 
-/** 仓位在情景下相对开仓价的盈亏，计价货币。 */
-export function positionPnl(legs: readonly Leg[], scenario: Scenario): number {
+/** 仓位在情景下相对开仓价的盈亏，计价货币。有一条腿算不出来返回 null。 */
+export function positionPnl(legs: readonly Leg[], scenario: Scenario): number | null {
+  return finiteOrNull(rawPnl(legs, scenario))
+}
+
+function rawPnl(legs: readonly Leg[], scenario: Scenario): number {
   let total = 0
   for (const leg of legs) total += size(leg) * (unitValue(leg, scenario) - leg.entryPrice)
   return total
 }
 
-/** 仓位在情景下的合计希腊值（每腿 × 数量 × 乘数 × 方向）。线性腿的 Delta 是 1，其余为 0。 */
-export function positionGreeks(legs: readonly Leg[], scenario: Scenario): PositionGreeks {
+/** 仓位在情景下的合计希腊值（每腿 × 数量 × 乘数 × 方向）。线性腿的 Delta 是 1，其余为 0。算不出来返回 null。 */
+export function positionGreeks(legs: readonly Leg[], scenario: Scenario): PositionGreeks | null {
   const total: PositionGreeks = { delta: 0, gamma: 0, vega: 0, theta: 0 }
   for (const leg of legs) {
     const scale = size(leg)
@@ -51,21 +56,23 @@ export function positionGreeks(legs: readonly Leg[], scenario: Scenario): Positi
       continue
     }
     const ratio = leg.forwardRatio
-    const value = greeks(optionInput(leg, scenario))
+    const value = rawGreeks(optionInput(leg, scenario))
     // 包里的 Delta、Gamma 是对远期价的导数；合计按现价报，远期价 = 现价 × 比例，所以各乘一次、两次比例。
     total.delta += scale * value.delta * ratio
     total.gamma += scale * value.gamma * ratio * ratio
     total.vega += scale * value.vega
     total.theta += scale * value.theta
   }
-  return total
+  return allFinite(total)
 }
 
-/** 仓位里最近的一个期权到期日（年数）；没有期权腿返回 null。 */
+/** 仓位里最近的一个期权到期日（年数）；没有期权腿、或有一条期权腿的到期年数不是有限数返回 null。 */
 export function nearestExpiry(legs: readonly Leg[]): number | null {
   let nearest: number | null = null
   for (const leg of legs) {
-    if (leg.type === 'option' && (nearest === null || leg.years < nearest)) nearest = leg.years
+    if (leg.type !== 'option') continue
+    if (!Number.isFinite(leg.years)) return null
+    if (nearest === null || leg.years < nearest) nearest = leg.years
   }
   return nearest
 }
@@ -74,10 +81,10 @@ export function nearestExpiry(legs: readonly Leg[]): number | null {
 export type ExpiryProfile = {
   /** 到期盈亏为 0 的现价，从小到大。 */
   breakevens: number[]
-  /** 最大盈利；向上或向下无界时是 Infinity。 */
-  maxProfit: number
-  /** 最大亏损（负数或 0）；无界时是 -Infinity。 */
-  maxLoss: number
+  /** 最大盈利；向上无界写 'unbounded'。 */
+  maxProfit: number | 'unbounded'
+  /** 最大亏损（负数或 0）；无界写 'unbounded'。 */
+  maxLoss: number | 'unbounded'
 }
 
 /**
@@ -109,7 +116,7 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
     let gross = 0
     for (const leg of legs)
       gross += Math.abs(size(leg)) * (Math.abs(unitValue(leg, scenario)) + Math.abs(leg.entryPrice) + spot)
-    return settled(positionPnl(legs, scenario), gross)
+    return settled(rawPnl(legs, scenario), gross)
   }
   const kinks = [...strikes].sort((a, b) => a - b)
   // 现价的下界是 0；公式里现价与远期价要大于 0，用一个极小的正数代表（乘上远期价比例后仍不下溢成 0）。
@@ -129,6 +136,7 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
     slope += part
     gross += Math.abs(part)
   }
+  if (!Number.isFinite(gross)) return { ok: false, reason: 'bad-input' }
   const tailSlope = settled(slope, gross)
   const breakevens: number[] = []
   for (let i = 0; i + 1 < xs.length; i++) {
@@ -145,12 +153,13 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
     breakevens.push(beyond - far / tailSlope)
   }
   const inner = ys.slice(0, -1)
+  if (!breakevens.every(Number.isFinite)) return { ok: false, reason: 'bad-input' }
   return {
     ok: true,
     value: {
       breakevens,
-      maxProfit: tailSlope > 0 ? Number.POSITIVE_INFINITY : Math.max(...inner),
-      maxLoss: tailSlope < 0 ? Number.NEGATIVE_INFINITY : Math.min(...inner),
+      maxProfit: tailSlope > 0 ? 'unbounded' : Math.max(...inner),
+      maxLoss: tailSlope < 0 ? 'unbounded' : Math.min(...inner),
     },
   }
 }
@@ -158,7 +167,7 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
 export type ScenarioCell = PositionGreeks & { pnl: number }
 
 /**
- * 情景网格：行是现价变动（比例，0.1 是涨 10%），列是波动率变动（绝对值，0.1 是加 10 个波动率点）。
+ * 情景网格（算不出来的格子是 null）：行是现价变动（比例，0.1 是涨 10%），列是波动率变动（绝对值，0.1 是加 10 个波动率点）。
  * 档位由调用方给，包里不写死；返回 cells[行][列]。波动率平移到非正的那一格按 MIN_VOL 算（契约见 Scenario.volShift）。
  */
 export function scenarioGrid(
@@ -166,25 +175,28 @@ export function scenarioGrid(
   base: { spot: number; rate: number; yearsForward?: number },
   spotMoves: readonly number[],
   volMoves: readonly number[],
-): ScenarioCell[][] {
+): (ScenarioCell | null)[][] {
   return spotMoves.map((move) =>
     volMoves.map((volShift) => {
       const scenario: Scenario = { ...base, spot: base.spot * (1 + move), volShift }
-      return { pnl: positionPnl(legs, scenario), ...positionGreeks(legs, scenario) }
+      const pnl = positionPnl(legs, scenario)
+      const sums = positionGreeks(legs, scenario)
+      return pnl === null || sums === null ? null : { pnl, ...sums }
     }),
   )
 }
 
 /**
  * 用线性品种（永续、期货、现货）把合计 Delta 对冲到零要多少张：正数是买，负数是卖。
- * 按整张取整（向最接近的整数），同时给出取整后剩下的 Delta。
+ * 按整张取整（向最接近的整数），同时给出取整后剩下的 Delta。合约乘数不是有限正数、或结果算不出有限值返回 null。
  */
 export function deltaHedge(
   positionDelta: number,
   hedgeMultiplier: number,
-): { contracts: number; residualDelta: number } {
+): { contracts: number; residualDelta: number } | null {
+  if (!(hedgeMultiplier > 0 && Number.isFinite(hedgeMultiplier))) return null
   const contracts = Math.round(-positionDelta / hedgeMultiplier)
   // Math.round(-0) 是 -0；对外一律给 0。
   const whole = contracts === 0 ? 0 : contracts
-  return { contracts: whole, residualDelta: positionDelta + whole * hedgeMultiplier }
+  return allFinite({ contracts: whole, residualDelta: positionDelta + whole * hedgeMultiplier })
 }

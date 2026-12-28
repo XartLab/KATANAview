@@ -6,7 +6,7 @@
 //
 // **假设**：做市商持有看涨多头、看跌空头（客户卖看涨、买看跌）。这是这类读数的惯用假设，不是事实；
 // 调用这两个函数的界面必须把这句话常驻显示（#2451 实现决定第 4 条）。
-import { greeks } from './black76.ts'
+import { rawGreeks } from './black76.ts'
 import type { Result } from './types.ts'
 
 export type ChainStrike = {
@@ -31,11 +31,19 @@ export type ChainInput = {
 /** 「现价变 1%」里的 1%。 */
 const ONE_PERCENT = 0.01
 
-/** 每个行权价在给定现价下的敞口：Gamma ×（看涨持仓量 − 看跌持仓量）× 乘数 × 现价² × 1%，计价货币。 */
-export function dealerGamma(chain: ChainInput, spot: number): { byStrike: number[]; total: number } {
+/**
+ * 每个行权价在给定现价下的敞口：Gamma ×（看涨持仓量 − 看跌持仓量）× 乘数 × 现价² × 1%，计价货币。
+ * 有一行算不出来（输入无效，或波动率 0 且现价正好等于行权价）返回 null。
+ */
+export function dealerGamma(chain: ChainInput, spot: number): { byStrike: number[]; total: number } | null {
+  const exposure = rawExposure(chain, spot)
+  return exposure.byStrike.every(Number.isFinite) && Number.isFinite(exposure.total) ? exposure : null
+}
+
+function rawExposure(chain: ChainInput, spot: number): { byStrike: number[]; total: number } {
   const byStrike = chain.strikes.map((row) => {
     // 同一行权价的看涨与看跌 Gamma 相同，算一次。
-    const { gamma } = greeks({
+    const { gamma } = rawGreeks({
       forward: spot,
       strike: row.strike,
       years: chain.years,
@@ -61,13 +69,14 @@ const FLIP_ITERATIONS = 60
 export function gammaFlip(chain: ChainInput, low: number, high: number): Result<number> {
   if (!(low > 0) || !(high > low) || !Number.isFinite(high)) return { ok: false, reason: 'bad-input' }
   let [a, b] = [low, high]
-  const fa = dealerGamma(chain, a).total
-  const fb = dealerGamma(chain, b).total
+  const fa = rawExposure(chain, a).total
+  const fb = rawExposure(chain, b).total
   if (!Number.isFinite(fa) || !Number.isFinite(fb)) return { ok: false, reason: 'bad-input' }
   if (!(fa < 0 && fb > 0)) return { ok: false, reason: 'no-sign-change' }
   for (let step = 0; step < FLIP_ITERATIONS; step++) {
-    const middle = 0.5 * (a + b)
-    const fm = dealerGamma(chain, middle).total
+    const middle = a + 0.5 * (b - a)
+    const fm = rawExposure(chain, middle).total
+    if (!Number.isFinite(fm)) return { ok: false, reason: 'bad-input' }
     if (fm === 0) return { ok: true, value: middle }
     if (fm < 0) {
       a = middle
@@ -75,5 +84,5 @@ export function gammaFlip(chain: ChainInput, low: number, high: number): Result<
       b = middle
     }
   }
-  return { ok: true, value: 0.5 * (a + b) }
+  return { ok: true, value: a + 0.5 * (b - a) }
 }

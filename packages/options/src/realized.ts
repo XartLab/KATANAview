@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 已实现波动率（#2448，给 #2452 的波动率锥用）：收盘价对数收益的样本标准差，年化。
+import { finiteResult } from './finite.ts'
 import type { Result } from './types.ts'
 
 /**
@@ -22,5 +23,5 @@ export function realizedVol(closes: readonly number[], annualDays: number): Resu
   mean /= returns.length
   let squares = 0
   for (const value of returns) squares += (value - mean) * (value - mean)
-  return { ok: true, value: Math.sqrt(squares / (returns.length - 1)) * Math.sqrt(annualDays) }
+  return finiteResult(Math.sqrt(squares / (returns.length - 1)) * Math.sqrt(annualDays))
 }

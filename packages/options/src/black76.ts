@@ -4,6 +4,7 @@
 // Black-76，各到期日用合成期货作远期。它调的是 opengreeks 库，这里按公式用 TypeScript 写，没有搬它的代码；
 // 公式是 Black (1976) "The pricing of commodity contracts" 的标准式。Vanna、Volga、Charm 它没有，这里补。
 // 金样例在 options.test.ts，由独立的 Python 按同一公式算出并用差分核过（见 #2448 正文）。
+import { allFinite, finiteOrNull } from './finite.ts'
 import { normCdf, normPdf } from './normal.ts'
 import type { Black76Input, Greeks, HigherGreeks, OptionKind, Result } from './types.ts'
 
@@ -44,9 +45,9 @@ function validInput({ forward, strike, years, rate, vol }: Black76Input): boolea
 
 /**
  * 期权的理论价，计价货币、每一份标的。已到期（years ≤ 0）时是内在价值，未到期而波动率为 0 时是内在价值的折现值。
- * 输入不合法返回 NaN。
+ * 包内用的原始值：输入不合法是 NaN，溢出是 Infinity。对外用 price。
  */
-export function price(input: Black76Input): number {
+export function rawPrice(input: Black76Input): number {
   if (!validInput(input)) return Number.NaN
   const { forward, strike, years, rate, vol, kind } = input
   if (years <= 0) return intrinsic(forward, strike, kind)
@@ -68,16 +69,16 @@ function expiredDelta(forward: number, strike: number, kind: OptionKind): number
 /**
  * 一阶希腊值与 Gamma。已到期时除 Delta 外都是 0。
  * 未到期而波动率为 0 时给 σ→0 的极限：Delta、Rho、Theta 来自折现内在价值；正好平值时 Vega 不为 0，Gamma 发散（Infinity）。
- * 输入不合法时各项都是 NaN。
+ * 包内用的原始值：输入不合法时各项是 NaN。对外用 greeks。
  */
-export function greeks(input: Black76Input): Greeks {
+export function rawGreeks(input: Black76Input): Greeks {
   if (!validInput(input)) return { delta: NaN, gamma: NaN, vega: NaN, theta: NaN, rho: NaN }
   const { forward, strike, years, rate, vol, kind } = input
   if (years <= 0) return { delta: expiredDelta(forward, strike, kind), gamma: 0, vega: 0, theta: 0, rho: 0 }
   if (vol === 0) {
     const df = Math.exp(-rate * years)
     const atMoney = forward === strike
-    const value = price(input)
+    const value = rawPrice(input)
     return {
       delta: df * expiredDelta(forward, strike, kind),
       gamma: atMoney ? Number.POSITIVE_INFINITY : 0,
@@ -89,7 +90,7 @@ export function greeks(input: Black76Input): Greeks {
   const { d1 } = d1d2(input)
   const df = Math.exp(-rate * years)
   const density = normPdf(d1)
-  const value = price(input)
+  const value = rawPrice(input)
   const sqrtYears = Math.sqrt(years)
   return {
     delta: kind === 'call' ? df * normCdf(d1) : -df * normCdf(-d1),
@@ -102,8 +103,16 @@ export function greeks(input: Black76Input): Greeks {
   }
 }
 
-/** 二阶希腊值。已到期时都是 0；波动率为 0 时给 σ→0 的极限；输入不合法时都是 NaN。 */
-export function higherGreeks(input: Black76Input): HigherGreeks {
+/** 期权的理论价；输入不合法或算不出有限值返回 null。 */
+export const price = (input: Black76Input): number | null => finiteOrNull(rawPrice(input))
+
+/** 一阶希腊值与 Gamma。输入不合法、或有一项发散（波动率 0 且正好平值时的 Gamma）返回 null。 */
+export const greeks = (input: Black76Input): Greeks | null => allFinite(rawGreeks(input))
+
+/** 二阶希腊值。已到期时都是 0；波动率为 0 时给 σ→0 的极限；输入不合法返回 null。 */
+export const higherGreeks = (input: Black76Input): HigherGreeks | null => allFinite(rawHigherGreeks(input))
+
+function rawHigherGreeks(input: Black76Input): HigherGreeks {
   if (!validInput(input)) return { vanna: NaN, volga: NaN, charm: NaN }
   const { forward, strike, years, rate, vol, kind } = input
   if (years <= 0) return { vanna: 0, volga: 0, charm: 0 }
@@ -142,14 +151,16 @@ export function impliedVol(input: Omit<Black76Input, 'vol'> & { price: number })
   }
   if (!(years > 0)) return { ok: false, reason: 'expired' }
   const df = Math.exp(-rate * years)
+  if (!finitePositive(df)) return { ok: false, reason: 'bad-input' }
   if (target <= df * intrinsic(forward, strike, kind)) return { ok: false, reason: 'below-intrinsic' }
   if (target >= df * (kind === 'call' ? forward : strike)) return { ok: false, reason: 'above-bound' }
   let [low, high]: [number, number] = [IV_RANGE[0], IV_RANGE[1]]
-  if (price({ ...input, vol: low }) > target) return { ok: false, reason: 'below-intrinsic' }
-  if (price({ ...input, vol: high }) < target) return { ok: false, reason: 'above-bound' }
+  if (!Number.isFinite(rawPrice({ ...input, vol: high }))) return { ok: false, reason: 'bad-input' }
+  if (rawPrice({ ...input, vol: low }) > target) return { ok: false, reason: 'below-intrinsic' }
+  if (rawPrice({ ...input, vol: high }) < target) return { ok: false, reason: 'above-bound' }
   for (let step = 0; step < IV_MAX_ITERATIONS; step++) {
     const middle = 0.5 * (low + high)
-    if (price({ ...input, vol: middle }) > target) high = middle
+    if (rawPrice({ ...input, vol: middle }) > target) high = middle
     else low = middle
     if (high - low < IV_TOLERANCE) return { ok: true, value: 0.5 * (low + high) }
   }
@@ -158,8 +169,9 @@ export function impliedVol(input: Omit<Black76Input, 'vol'> & { price: number })
 
 /**
  * 把计价货币（美元）的金额换成结算币种（币本位、反向期权用币结算）：除以远期价。
+ * 远期价不是有限正数返回 null。
  * 这个包里别的函数一律按计价货币算；要币的口径，调用方显式调这个函数，界面上标明单位。
  */
-export function toSettle(quoteAmount: number, forward: number): number {
-  return quoteAmount / forward
+export function toSettle(quoteAmount: number, forward: number): number | null {
+  return finitePositive(forward) ? finiteOrNull(quoteAmount / forward) : null
 }
