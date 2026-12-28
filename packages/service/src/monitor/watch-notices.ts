@@ -33,6 +33,10 @@ const TEXT: Record<WatchFaultCode, string> = {
   novalue: '算不出值',
   anchor: '画线的起点太早，取不到那时的 K 线',
   ended: '画的线已经走到头',
+  noprice: '还没收到这个品种的行情价',
+  stalled: '行情价停了',
+  lasttrade: '最后成交是早先的',
+  noexright: '今天除权除息查不成',
 }
 
 type State = {

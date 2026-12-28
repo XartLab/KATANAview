@@ -346,6 +346,12 @@
 .kc-run-note-inline.is-warn {
   color: var(--signal-amber);
 }
+.kc-run-gate-settings {
+  padding-inline: var(--inset-x);
+}
+.kc-run-gate-settings > .kc-run-params {
+  padding-inline: 0;
+}
 .kc-run-warn {
   color: var(--signal-amber);
 }
@@ -1265,6 +1271,22 @@ label.kc-run-field {
   font-size: var(--text-caption-size);
 }
 
+.kc-run-backtest-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+.kc-run-backtest-metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-backtest-error {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .kc-run-stale {
   flex-basis: 100%;
   margin: 0;
@@ -1318,4 +1340,72 @@ label.kc-run-field {
   .kc-run-reject {
     transition: none;
   }
+}
+
+.kc-run-runs-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px var(--inset-x);
+  border-top: 1px solid var(--line-100);
+}
+.kc-run-runs-head strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-run-runs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-data-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-runs th,
+.kc-run-runs td {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--line-100);
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-run-runs th {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-run-runs :is(th, td):first-child {
+  text-align: left;
+}
+.kc-run-runs-curve {
+  flex: none;
+  height: 120px;
+  margin: 0;
+}
+.kc-run-runs-curve figcaption {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-run-runs-curve svg {
+  width: 100%;
+  height: 100px;
+}
+.kc-run-runs tr[data-errors] {
+  box-shadow: inset 2px 0 0 var(--signal-amber);
+}
+.kc-run-runs-error {
+  margin-left: 6px;
+  color: var(--signal-amber);
+}
+.kc-run-runs-bad {
+  color: var(--signal-amber);
+}
+.kc-run-runs td.kc-run-runs-why {
+  text-align: left;
+  white-space: normal;
+}
+.kc-run-runs-unknown {
+  margin-left: 6px;
+  color: var(--ink-300);
+}
+.kc-run-runs-scroll {
+  flex: none;
+  overflow-x: auto;
 }

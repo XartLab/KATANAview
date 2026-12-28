@@ -8,6 +8,7 @@ import { activateLocale, i18n } from '../../i18n/i18n'
 import { instanceAlerts } from './instance-alerts'
 import { InstanceDetail } from './InstanceDetail'
 import { InstancesView } from './InstancesView'
+import { attentionItems } from './attention-model'
 import { RejectedOrders } from './RejectedOrders'
 import { instanceRows } from './run-center-model'
 import { watchRows } from './watch-model'
@@ -71,8 +72,8 @@ const render = (instances: EngineInstance[], strategies: unknown[] = []) => {
 }
 
 describe('选中一行后的细节', () => {
-  const detail = (patch: Partial<EngineInstance>) => {
-    const snapshot = snapshotOf([instance('x', patch)])
+  const detail = (patch: Partial<EngineInstance>, positions: EngineSnapshot['positions'] = []) => {
+    const snapshot = { ...snapshotOf([instance('x', patch)]), positions }
     const item = watchRows(instanceRows(snapshot), snapshot, {}, Date.now())[0]!
     return renderToString(
       <I18nProvider i18n={i18n}>
@@ -100,6 +101,15 @@ describe('选中一行后的细节', () => {
     expect(old).toContain('引擎版本旧，不支持回撤线')
     expect(old).not.toContain('到线后')
   })
+  it('没挂保护止损的原因在细节里只写一遍', () => {
+    const reason = '持仓里没有本策略委托号成交的数量'
+    const held = { instrumentId: 'BTC-USDT-SWAP.OKX', strategyId: 'x', quantity: '2' }
+    const positions = [held] as unknown as EngineSnapshot['positions']
+    expect(detail({}, positions)).toContain('场上没有止损单')
+    const text = detail({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason, byDesign: false }] }, positions)
+    expect(text.split(reason)).toHaveLength(2)
+    expect(text).not.toContain('场上没有止损单')
+  })
   it('状态不明的写整句，不藏', () => {
     expect(detail({ state: 'unknown', stateRaw: 'hibernating' })).toContain(
       '引擎报的状态「hibernating」这个版本不认识，按不能开仓处理',
@@ -122,12 +132,13 @@ describe('实例行直接写离停手还差多少', () => {
     expect(html.indexOf('data-instance="calm"')).toBeLessThan(html.indexOf('data-instance="bare"'))
   })
 
-  it('数据源没回的实例写没回音，并排到前面', () => {
-    const html = render(
-      [instance('calm'), instance('quiet')],
-      [{ strategyId: 'quiet', errors: [], dataFeeds: [{ waitingFor: 'BTC 1m K 线', ok: false }] }],
-    )
-    expect(html).toContain('没回音：在等 BTC 1m K 线')
+  it('数据源没回的实例只在「要处理」里说，行上不重复，仍排到前面', () => {
+    const instances = [instance('calm'), instance('quiet')]
+    const strategies = [{ strategyId: 'quiet', errors: [], dataFeeds: [{ waitingFor: 'BTC 1m K 线', ok: false }] }]
+    const html = render(instances, strategies)
+    expect(html).not.toContain('没回音：在等')
+    const top = attentionItems(snapshotOf(instances, strategies), {}, [])
+    expect(top.map((item) => item.text).join()).toContain('quiet 行情断了')
     expect(html.indexOf('data-instance="quiet"')).toBeLessThan(html.indexOf('data-instance="calm"'))
   })
 })
