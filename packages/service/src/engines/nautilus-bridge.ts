@@ -1016,13 +1016,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           error: 'trading_locked' as const,
           message: 'trading is locked; unlock before releasing an engine lock',
         })
-      // 回执认不出是哪把锁，一次只能有一条在等。
-      if (waiting.some((item) => item.key === 'lock.release'))
+      // 回执认不出是哪把锁：上一条还没回（含超时后仍可能晚到的）就不发下一条，免得认错。
+      if (lateAnswers.has('lock.release') || waiting.some((item) => item.key === 'lock.release'))
         return Promise.resolve({ ok: false, message: 'another lock release is still waiting for the engine' })
       const trimmed = stopReason(reason)
       return send(
         { type: 'lock.release', lock, ...(id === null ? {} : { id }), token, ...(trimmed ? { reason: trimmed } : {}) },
         'lock release',
+        stopTimeoutMs,
+        () => {},
       )
     },
     resolve({ id, token, reason }) {
@@ -1033,13 +1035,15 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           error: 'trading_locked' as const,
           message: 'trading is locked; unlock before resolving an exception ticket',
         })
-      // 回执认不出是哪张单子，一次只能有一条在等。
-      if (waiting.some((item) => item.key === 'exception.resolve'))
+      // 回执认不出是哪张单子，同上。
+      if (lateAnswers.has('exception.resolve') || waiting.some((item) => item.key === 'exception.resolve'))
         return Promise.resolve({ ok: false, message: 'another exception ticket is still waiting for the engine' })
       const trimmed = stopReason(reason)
       return send(
         { type: 'exception.resolve', id, token, ...(trimmed ? { reason: trimmed } : {}) },
         'exception resolve',
+        stopTimeoutMs,
+        () => {},
       )
     },
     setDrawdownGate({ enabled, warnPct, stopPct, confirmed, reason }) {

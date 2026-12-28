@@ -165,9 +165,9 @@ describe('处理账户回撤停止单', () => {
     next_stop_pct: null,
   })
 
-  async function stopped() {
+  async function stopped(stopTimeoutMs = 2000) {
     fake = await startFakeEngine()
-    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 2000 })
+    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs })
     const views: EngineView[] = []
     bridge.watch((view) => views.push(view))
     const frame = bridgeFrame()
@@ -197,6 +197,17 @@ describe('处理账户回撤停止单', () => {
       message: '情况变了, 看最新的再确认',
     })
     expect(rows()).toHaveLength(2)
+  })
+
+  it('没等到回执时标出来；晚到的回执不会记到下一张单子或下一把锁上', async () => {
+    const { bridge } = await stopped(100)
+    fake.ack = { mode: 'silent' }
+    expect(await bridge.resolve({ id: 'ex-1', token: 'k1' })).toMatchObject({ ok: false, unanswered: true })
+    expect(await bridge.release({ lock: 'halt', id: null, token: 't1' })).toMatchObject({ ok: false, unanswered: true })
+    const sent = fake.commands.length
+    expect((await bridge.resolve({ id: 'ex-2', token: 'k2' })).message).toContain('still waiting')
+    expect((await bridge.release({ lock: 'halt', id: null, token: 't1' })).message).toContain('still waiting')
+    expect(fake.commands.length).toBe(sent)
   })
 
   it('交易锁锁着时服务拒，不发给引擎', async () => {

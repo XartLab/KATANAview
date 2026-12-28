@@ -13840,6 +13840,10 @@ msgid "引擎桥断了，下面是最后一帧"
 msgstr "引擎桥断了，下面是最后一帧"
 
 #: src/connections/service/engine.ts
+msgid "引擎没在时限内答复，可能已经改了，以上面显示的为准。"
+msgstr "引擎没在时限内答复，可能已经改了，以上面显示的为准。"
+
+#: src/connections/service/engine.ts
 msgid "引擎没在时限内答复，可能已经改了。"
 msgstr "引擎没在时限内答复，可能已经改了。"
 
