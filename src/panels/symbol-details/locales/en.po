@@ -65,7 +65,7 @@ msgstr "{value} bars"
 #. placeholder {0}: request.name
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "「{0}」不在联动组里：只换它自己的品种"
-msgstr "“{0}” is not in a link group: only its own symbol changes"
+msgstr "\"{0}\" is not in a link group: only its own symbol changes"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -259,6 +259,10 @@ msgstr "Close preview"
 msgid "最低"
 msgstr "Low"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "最小变动价位"
+msgstr "Min tick"
+
 #. placeholder {0}: candles.length
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "最近 {0} 根日 K"
@@ -267,10 +271,6 @@ msgstr "Last {0} daily bars"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "最高"
 msgstr "High"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "写笔记"
-msgstr "Write a note"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "分时"
@@ -320,7 +320,7 @@ msgstr "Only A-share stocks have financial statements; ETFs, indexes and other m
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "可卖"
-msgstr "Sellable"
+msgstr "Can sell"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "向上缺口"
@@ -345,21 +345,21 @@ msgstr "Create a price alert at {price}"
 #. placeholder {0}: request.name
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "在「{0}」的联动组里换到这只，图表跟着换"
-msgstr "Switch the link group of “{0}” to this symbol; its charts follow"
+msgstr "Switch the link group of \"{0}\" to this symbol; its charts follow"
 
 #. placeholder {0}: request.name
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "在「{0}」里切换品种"
-msgstr "Switch symbols in “{0}”"
+msgstr "Switch symbols in \"{0}\""
 
 #. placeholder {0}: request.name
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打开，Esc 关闭"
-msgstr "Use the arrow keys or J and K to move through “{0}”, Enter to open in the linked chart, Esc to close"
+msgstr "Use the arrow keys or J and K to move through \"{0}\", Enter to open in the linked chart, Esc to close"
 
 #: src/panels/symbol-details/SequenceNav.tsx
 msgid "在「{name}」里切换品种"
-msgstr "Switch symbols in “{name}”"
+msgstr "Switch symbols in \"{name}\""
 
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "在图表中打开"
@@ -380,10 +380,6 @@ msgstr "Sealed volume"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单额"
 msgstr "Seal value"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "市值、财报要基本面数据，还没有数据源"
-msgstr "Market cap and earnings need fundamentals data; no source yet"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "布林上轨"
@@ -435,6 +431,7 @@ msgid "成交量 {volumeText}，30 日均量 {averageText}"
 msgstr "Volume {volumeText}, average volume (30D) {averageText}"
 
 #: src/panels/symbol-details/PreviewPane.tsx
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "成交额"
 msgstr "Turnover"
 
@@ -445,6 +442,10 @@ msgstr "No financial report published as of {0}"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "持仓"
+msgstr "Open interest"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "持仓量"
 msgstr "Open interest"
 
 #: src/panels/symbol-details/PreviewPane.tsx
@@ -506,19 +507,16 @@ msgstr "Daily bars unavailable"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "日 K 根数"
-msgstr "Daily bar count"
+msgstr "Daily bars"
 
 #: src/panels/symbol-details/PreviewPane.tsx
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "昨收"
 msgstr "Previous close"
 
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "More"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未实装"
-msgstr "Not built"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未接数据源"
@@ -531,6 +529,10 @@ msgstr "Pivot P"
 #: src/panels/symbol-details/key-level-names.ts
 msgid "枢轴点"
 msgstr "Pivot points"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "标记价"
+msgstr "Mark price"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -674,6 +676,10 @@ msgstr "Financials"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "财务摘要"
 msgstr "Financial summary"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "资金费率"
+msgstr "Funding rate"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SealLine.tsx

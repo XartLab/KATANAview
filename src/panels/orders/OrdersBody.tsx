@@ -10,6 +10,7 @@ import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import {
+  markOrderRows,
   orderRows,
   readAccounts,
   readOrders,
@@ -39,15 +40,13 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
   const places = useInstrumentPlaces()
   const host = usePanelHost()
   const unverified = useSelector(host.execution.store, (state) => state.unverified)
+  const stalled = useSelector(host.execution.store, (state) => state.stalled)
   const rows = useMemo(() => {
-    const waiting = new Set(unverified.map((item) => item.orderId))
     return [
-      ...orderRows(orders, accounts, places, intentStrategy).map((row) =>
-        waiting.has(row.id) ? { ...row, unverified: true } : row,
-      ),
+      ...markOrderRows(orderRows(orders, accounts, places, intentStrategy), { unverified, stalled }),
       ...rejectedIntentRows(rejected, accounts, places),
     ]
-  }, [orders, rejected, accounts, places, unverified, intentStrategy])
+  }, [orders, rejected, accounts, places, unverified, stalled, intentStrategy])
   const owner = typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
   const shown = useMemo(() => filterByOwner(rows, owner), [rows, owner])
   useSelector(host.execution.store, (state) => state.version)

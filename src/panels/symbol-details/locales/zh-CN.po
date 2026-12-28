@@ -259,6 +259,10 @@ msgstr "关闭预览"
 msgid "最低"
 msgstr "最低"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "最小变动价位"
+msgstr "最小变动价位"
+
 #. placeholder {0}: candles.length
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "最近 {0} 根日 K"
@@ -267,10 +271,6 @@ msgstr "最近 {0} 根日 K"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "最高"
 msgstr "最高"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "写笔记"
-msgstr "写笔记"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "分时"
@@ -381,10 +381,6 @@ msgstr "封单量"
 msgid "封单额"
 msgstr "封单额"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "市值、财报要基本面数据，还没有数据源"
-msgstr "市值、财报要基本面数据，还没有数据源"
-
 #: src/panels/symbol-details/key-level-names.ts
 msgid "布林上轨"
 msgstr "布林上轨"
@@ -435,6 +431,7 @@ msgid "成交量 {volumeText}，30 日均量 {averageText}"
 msgstr "成交量 {volumeText}，30 日均量 {averageText}"
 
 #: src/panels/symbol-details/PreviewPane.tsx
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "成交额"
 msgstr "成交额"
 
@@ -446,6 +443,10 @@ msgstr "截至 {0} 还没有已公布的财务报告"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "持仓"
 msgstr "持仓"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "持仓量"
+msgstr "持仓量"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "挂着的卖单占用的已扣掉"
@@ -509,16 +510,13 @@ msgid "日 K 根数"
 msgstr "日 K 根数"
 
 #: src/panels/symbol-details/PreviewPane.tsx
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "昨收"
 msgstr "昨收"
 
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "更多"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未实装"
-msgstr "未实装"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未接数据源"
@@ -531,6 +529,10 @@ msgstr "枢轴位 P"
 #: src/panels/symbol-details/key-level-names.ts
 msgid "枢轴点"
 msgstr "枢轴点"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "标记价"
+msgstr "标记价"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -674,6 +676,10 @@ msgstr "财务"
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "财务摘要"
 msgstr "财务摘要"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "资金费率"
+msgstr "资金费率"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SealLine.tsx

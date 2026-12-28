@@ -14,10 +14,10 @@ const render = (tools: string[]) =>
     </I18nProvider>,
   )
 
-describe('看板底下的「还没接上」', () => {
+describe('看板底下的「未接入」', () => {
   it('每个没接上的块一个可点的名字，前面一个标签；点开的缺口写在弹层里（cn-pending.ts）', () => {
     const html = render(['cn-us-themes', 'cn-bull-history'])
-    expect(html).toContain('还没接上')
+    expect(html).toContain('未接入')
     expect(html).toContain('data-waiting="cn-us-themes"')
     expect(html).toContain('美股主题')
     expect(html).toContain('data-waiting="cn-bull-history"')

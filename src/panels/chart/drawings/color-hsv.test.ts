@@ -21,4 +21,13 @@ describe('HSV 与十六进制互转', () => {
     expect(hsvToHex(359.9, 1, 1)).toBe('#FF0000')
     expect(hsvToHex(300, 1, 1)).toBe('#FF00FF')
   })
+
+  it('越界色相与饱和度/明度归一化夹紧，始终输出合法 6 位十六进制', () => {
+    expect(hsvToHex(-60, 1, 1)).toBe('#FF00FF')
+    expect(hsvToHex(400, 1, 1)).toBe(hsvToHex(40, 1, 1))
+    expect(hsvToHex(120, 1.5, 1)).toBe('#00FF00')
+    expect(hsvToHex(0, 1, 1.5)).toBe('#FF0000')
+    expect(hsvToHex(200, -0.2, 1)).toBe('#FFFFFF')
+    expect(hsvToHex(Number.NaN, Number.NaN, Number.NaN)).toBe('#000000')
+  })
 })

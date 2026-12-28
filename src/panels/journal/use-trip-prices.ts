@@ -39,9 +39,11 @@ export const tripPriceKey = (trip: Pick<Trip, 'id' | 'openTime' | 'closeTime' | 
 function startLoad(trip: Trip, { source, product }: Env): Promise<TripPrices> {
   const now = source.now()
   // 有回溯上限的数据源（币安永续、OKX）：开仓那一刻已经超出逐笔范围就不取逐笔；目录里还不认得这个品种时同样不取，宁可退到 K 线
-  const history = source.replayHistory
+  // 这里只取一小段、慢一点也等得起，本机没存着的（stored）照样现取
+  const history = source.replayHistory?.map((item) => ({ ...item, stored: undefined }))
   const ticksReach =
-    !history?.length || (product !== undefined && replayTradesGap(history, product, trip.openTime, now) === null)
+    !history?.length ||
+    (product !== undefined && replayTradesGap(history, product, trip.instrument, trip.openTime, now) === null)
   return loadTripPrices({
     feed: source.feed(),
     ref: trip.instrument,

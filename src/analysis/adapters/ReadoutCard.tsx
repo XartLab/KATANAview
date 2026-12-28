@@ -3,10 +3,9 @@ import { useEmphasis } from '@katana-ui/react'
 import { MetricCard } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
-import { StaleNote } from '../../ui/StaleNote'
 import type { Formatted } from '../format'
 import { useGroupReasons } from '../views/reason-group'
-import { ReasonLine } from '../views/ReasonGroup'
+import { ReasonLine, StaleLine } from '../views/ReasonGroup'
 import { useInBoardCell } from './board-cell'
 
 /**
@@ -46,7 +45,7 @@ export function ReadoutCard({
         (value.stale || !grouped) && (
           <>
             {!grouped && <ReasonLine reasons={reasons} />}
-            {value.stale && <StaleNote className="is-inline" at={value.stale.at} reason={value.stale.reason} />}
+            <StaleLine stale={value.stale} />
           </>
         )
       }

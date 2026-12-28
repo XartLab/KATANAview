@@ -94,7 +94,19 @@ fn job<T: Send + 'static, J: napi::bindgen_prelude::ToNapiValue + napi::bindgen_
 
 #[napi]
 pub struct NativeLake {
-    inner: Arc<LocalLake>,
+    /// 关掉以后是 `None`。
+    inner: Holder,
+}
+
+type Holder = Arc<std::sync::Mutex<Option<Arc<LocalLake>>>>;
+
+/// 取出开着的湖；已经关了就报错（湖的状态，不是调用方给错了东西）。
+fn held(holder: &Holder) -> crate::Result<Arc<LocalLake>> {
+    holder
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
+        .ok_or_else(|| EngineError::Lake("湖已经关了".into()))
 }
 
 #[napi]
@@ -103,14 +115,24 @@ impl NativeLake {
     #[napi(factory)]
     pub fn open(dir: String) -> napi::Result<NativeLake> {
         Ok(NativeLake {
-            inner: Arc::new(LocalLake::open(dir)?),
+            inner: Arc::new(std::sync::Mutex::new(Some(Arc::new(LocalLake::open(dir)?)))),
         })
+    }
+
+    /// 关掉湖、放开它的独占锁。正在跑的读写照样跑完（它们各自拿着湖），之后再调读写会报错。
+    /// 进程退出时锁自己会放；要在进程里再开同一个湖、或要删它的目录（Windows 上开着删不掉）时才用得着。
+    #[napi]
+    pub fn close(&self) {
+        self.inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
     }
 
     #[napi]
     pub fn days(&self, table: String) -> AsyncTask<Job<Vec<String>, Vec<String>>> {
-        let lake = self.inner.clone();
-        job(move || lake.days(&table), |days| days)
+        let holder = self.inner.clone();
+        job(move || held(&holder)?.days(&table), |days| days)
     }
 
     #[napi]
@@ -122,10 +144,11 @@ impl NativeLake {
     ) -> napi::Result<AsyncTask<Job<(usize, bool), NativeAppendResult>>> {
         // JS 的值只能在 JS 线程上读：这里先抄成帧，写文件与提交放到线程池。
         let frame = frame_of(&table, columns)?;
-        let lake = self.inner.clone();
+        let holder = self.inner.clone();
         Ok(job(
             move || {
-                lake.append(&table, &day, frame)
+                held(&holder)?
+                    .append(&table, &day, frame)
                     .map(|outcome| (outcome.rows, outcome.replaced))
             },
             |(rows, replaced)| NativeAppendResult {
@@ -141,10 +164,10 @@ impl NativeLake {
         table: String,
         options: NativeScanOptions,
     ) -> AsyncTask<Job<Vec<PlainColumnBox>, Vec<NativeColumn>>> {
-        let lake = self.inner.clone();
+        let holder = self.inner.clone();
         let (wanted, request) = scan_request(options);
         job(
-            move || plain_columns(&sorted_scan(&lake, &table, &wanted, &request)?),
+            move || plain_columns(&sorted_scan(&*held(&holder)?, &table, &wanted, &request)?),
             |columns| columns.into_iter().map(|column| column.0.into()).collect(),
         )
     }
@@ -153,11 +176,11 @@ impl NativeLake {
     /// 读的那一头用任何 Arrow 的实现解（apache-arrow、DuckDB、Polars），也可以原样转发出去。
     #[napi]
     pub fn scan_arrow(&self, table: String, options: NativeScanOptions) -> AsyncTask<Job<Vec<u8>, Buffer>> {
-        let lake = self.inner.clone();
+        let holder = self.inner.clone();
         let (wanted, request) = scan_request(options);
         job(
             move || {
-                let mut frame = sorted_scan(&lake, &table, &wanted, &request)?;
+                let mut frame = sorted_scan(&*held(&holder)?, &table, &wanted, &request)?;
                 let mut bytes = Vec::new();
                 // 用老一档的 Arrow 类型（LargeUtf8，不用 Utf8View）：JS 那边的 Arrow 实现不一定认新的视图类型。
                 IpcStreamWriter::new(&mut bytes)
@@ -389,27 +412,6 @@ pub struct NativeMainlineRow {
     pub leader_name: Option<String>,
 }
 
-#[napi(object)]
-pub struct NativeEdgeRow {
-    pub symbol: String,
-    pub name: String,
-    pub board: String,
-    pub st: bool,
-    pub close: Option<f64>,
-    pub change: Option<f64>,
-    pub deviate3: Option<f64>,
-    pub threshold3: Option<f64>,
-    pub closeness3: Option<f64>,
-    pub deviate10: Option<f64>,
-    pub threshold10: Option<f64>,
-    pub closeness10: Option<f64>,
-    pub deviate30: Option<f64>,
-    pub threshold30: Option<f64>,
-    pub closeness30: Option<f64>,
-    pub max_closeness: f64,
-    pub status: String,
-}
-
 /// `dates` 从早到晚、含预热的交易日；回最后 `keep` 天。
 #[napi]
 pub fn sim_ashare_market_phase(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativePhaseDay>> {
@@ -458,35 +460,6 @@ pub fn sim_ashare_mainline(
             boards_sum: row.boards_sum,
             rungs_filled: row.rungs_filled,
             leader_symbol: row.leader_symbol,
-        })
-        .collect())
-}
-
-#[napi]
-pub fn sim_ashare_abnormal_edge(dates: Vec<String>) -> napi::Result<Vec<NativeEdgeRow>> {
-    Ok(crate::ashare::sim::abnormal_edge(&dates)?
-        .into_iter()
-        .map(|row| {
-            let [w3, w10, w30] = row.windows;
-            NativeEdgeRow {
-                symbol: row.symbol,
-                name: row.name,
-                board: row.board.key().to_string(),
-                st: row.st,
-                close: row.close,
-                change: row.change,
-                deviate3: w3.map(|w| w.value),
-                threshold3: w3.map(|w| w.threshold),
-                closeness3: w3.map(|w| w.closeness),
-                deviate10: w10.map(|w| w.value),
-                threshold10: w10.map(|w| w.threshold),
-                closeness10: w10.map(|w| w.closeness),
-                deviate30: w30.map(|w| w.value),
-                threshold30: w30.map(|w| w.threshold),
-                closeness30: w30.map(|w| w.closeness),
-                max_closeness: row.max_closeness,
-                status: row.status.to_string(),
-            }
         })
         .collect())
 }
@@ -653,8 +626,34 @@ pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) ->
         "industry" => crate::ashare::mainline::Kind::Industry,
         other => return Err(EngineError::Invalid(format!("不认识的板块维度：{other}")).into()),
     };
+    Ok(rotation_rows(crate::ashare::sim::board_rotation(
+        &dates,
+        keep as usize,
+        kind,
+    )?))
+}
+
+#[napi(object)]
+pub struct NativeRotationDay {
+    pub date: String,
+    pub members: Vec<String>,
+    /// 与 members 一一对应的涨幅（小数）。
+    pub changes: Vec<f64>,
+}
+
+/// 从早到晚的每日板块涨幅 → 每个板块一行，算法同模拟源；当天没数的板块不写进那天。
+#[napi]
+pub fn ashare_board_rotation(days: Vec<NativeRotationDay>) -> Vec<NativeRotationRow> {
+    let columns: Vec<_> = days
+        .into_iter()
+        .map(|day| crate::ashare::rotation::column(day.date, day.members.into_iter().zip(day.changes).collect()))
+        .collect();
+    rotation_rows(crate::ashare::rotation::trends(&columns))
+}
+
+fn rotation_rows(trends: Vec<crate::ashare::rotation::MemberTrend>) -> Vec<NativeRotationRow> {
     let json = |values: Vec<String>| format!("[{}]", values.join(","));
-    Ok(crate::ashare::sim::board_rotation(&dates, keep as usize, kind)?
+    trends
         .into_iter()
         .map(|t| {
             let latest = *t.ranks.last().unwrap_or(&0);
@@ -683,7 +682,7 @@ pub fn sim_ashare_board_rotation(dates: Vec<String>, keep: u32, kind: String) ->
                 member: t.member,
             }
         })
-        .collect())
+        .collect()
 }
 
 /// `dates` 最后一天一个概念（行业）的成分股。
@@ -896,6 +895,26 @@ pub fn sim_ashare_history(symbol: String, dates: Vec<String>) -> napi::Result<Ve
         .collect())
 }
 
+/// 全市场 `dates` 最后 keep 天（最多 SHARED_KEEP）的收盘与成交量：一只票接一只票（次序同 listing），每只从早到晚。
+#[napi(object)]
+pub struct NativeRecentDays {
+    pub days: u32,
+    pub closes: Float64Array,
+    pub volumes: Float64Array,
+}
+
+#[napi]
+pub fn sim_ashare_recent_days(dates: Vec<String>, keep: u32) -> napi::Result<NativeRecentDays> {
+    let market = crate::ashare::market::Market::shared(&dates)?;
+    let from = market.tail(keep as usize);
+    let bars = || market.bars.iter().flat_map(|bars| &bars[from..]);
+    Ok(NativeRecentDays {
+        days: (market.bars[0].len() - from) as u32,
+        closes: Float64Array::new(bars().map(|b| b.close).collect()),
+        volumes: Float64Array::new(bars().map(|b| b.volume).collect()),
+    })
+}
+
 /// 一只票 `dates` 最后一天的 240 根分钟 K，按列：开、高、低、收、量。
 #[napi(object)]
 pub struct NativeMinutes {
@@ -917,6 +936,30 @@ pub fn sim_ashare_minutes(symbol: String, dates: Vec<String>) -> napi::Result<Na
         low: col(2),
         close: col(3),
         volume: col(4),
+    })
+}
+
+/// 与 sim_ashare_listing 同序，只传盘中快照需要的几列。
+#[napi(object)]
+pub struct NativeIntradayQuotes {
+    pub open: Float64Array,
+    pub high: Float64Array,
+    pub low: Float64Array,
+    pub last: Float64Array,
+    pub volume: Float64Array,
+    pub amount: Float64Array,
+}
+
+#[napi]
+pub fn sim_ashare_intraday_quotes(dates: Vec<String>, count: u32) -> napi::Result<NativeIntradayQuotes> {
+    let quotes = crate::ashare::market::intraday_quotes(&dates, count as usize)?;
+    Ok(NativeIntradayQuotes {
+        open: Float64Array::new(quotes.open),
+        high: Float64Array::new(quotes.high),
+        low: Float64Array::new(quotes.low),
+        last: Float64Array::new(quotes.last),
+        volume: Float64Array::new(quotes.volume),
+        amount: Float64Array::new(quotes.amount),
     })
 }
 
@@ -1653,6 +1696,16 @@ pub struct NativeNewsEvent {
 /// 快讯与公告归并成一件件的事，新的在前；reasons 是 flagged、regulation、policy 里命中的。
 #[napi]
 pub fn ashare_key_news(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
+    merged_news(items, news::key_news)
+}
+
+/// 大盘直播：几家快讯里说法一样的合成一行，规则比重点资讯严。
+#[napi]
+pub fn ashare_news_reports(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
+    merged_news(items, news::news_reports)
+}
+
+fn merged_news(items: Vec<NativeNewsItem>, merge: fn(&[news::Item]) -> Vec<news::Event>) -> Vec<NativeNewsEvent> {
     let items: Vec<news::Item> = items
         .into_iter()
         .map(|item| news::Item {
@@ -1665,7 +1718,7 @@ pub fn ashare_key_news(items: Vec<NativeNewsItem>) -> Vec<NativeNewsEvent> {
             source: item.source,
         })
         .collect();
-    news::key_news(&items)
+    merge(&items)
         .into_iter()
         .map(|event| NativeNewsEvent {
             id: event.id,

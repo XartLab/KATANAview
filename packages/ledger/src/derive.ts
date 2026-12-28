@@ -13,7 +13,7 @@ import {
   type SpecIn,
 } from './pairing.ts'
 import { buildTrips, type Trip, type TripFill } from './trips.ts'
-import type { Account, Money, Trade } from './types.ts'
+import type { Account, InstrumentSpec, Money, Trade } from './types.ts'
 
 // 派生：持仓、开平仓配对、账户汇总。按（账户，品种）缓存配对结果，缓存键是分组的版本戳加账户的记账方法 / 持仓模式：
 // 补录、导入一批成交只重算受影响的那几个分组（决策记录 0014）。
@@ -25,6 +25,8 @@ export type PositionRow = {
   accountId: string
   instrument: string
   leg: Leg
+  /** OKX 的永续：全仓还是逐仓（rowsByBook 才有）。 */
+  mode?: 'cross' | 'isolated'
   qty: string
   avgPrice: string | null
   lots: Lot[]
@@ -54,13 +56,18 @@ const asFill = (trade: Trade): FillIn => ({
   fees: trade.fees,
 })
 
-/** 分笔要交易所成交号（算一笔交易的稳定 id，见 trips.ts）。 */
-const asTripFill = (trade: Trade): TripFill => ({ ...asFill(trade), execId: trade.execId })
-
 export function createDerivation(data: LedgerData) {
+  const asTripFill = (trade: Trade): TripFill => ({
+    ...asFill(trade),
+    execId: trade.execId,
+    liquidated: !!trade.orderId && !!data.orders.get(trade.orderId)?.liquidation,
+  })
   const cache = new Map<string, { key: string; value: GroupResult }>()
   const tripCache = new Map<string, { key: string; value: Trip[] }>()
   const stats = { computed: 0 }
+
+  /** 小于它的数量交易所下不了单：数量步长；步长是 0（不校验，交易所品种）的用交易所的最小可交易量（dustBelow，#1702）。 */
+  const floorOf = (spec: InstrumentSpec): string => (dec(spec.qtyStep).gt(0) ? spec.qtyStep : (spec.dustBelow ?? '0'))
 
   const specOf = (instrument: string): SpecIn | null => {
     const spec = data.instruments.get(instrument)
@@ -72,6 +79,7 @@ export function createDerivation(data: LedgerData) {
           tickSize: spec.tickSize,
           contractSize: spec.contractSize,
           allowShort: spec.allowShort,
+          dustBelow: floorOf(spec),
         }
       : null
   }
@@ -146,12 +154,12 @@ export function createDerivation(data: LedgerData) {
   /**
    * 不足一个数量步长的零头当作平了（#407 跟进：现货买 0.001 扣手续费后剩 0.00099899001，平 0.00099899 后留下 0.00000000001，
    * 交易所下不了这么小的单，表里却是一行「多头 0」）。步长是 0（不校验）的品种照旧。
+   * 只认现货（同 trips.ts）：合约、股票报多少就持有多少。目录里的最小下单量可能比成交场所的大（两处行情源、步长调过），
+   * 当零头抹掉会显示空仓、标「与交易所不符」，对账还会每次再补一笔。
    */
   const isDust = (instrument: string, qty: string): boolean => {
     const spec = data.instruments.get(instrument)
-    const step = dec(spec?.qtyStep ?? '0')
-    // qtyStep 是 0（不校验，交易所品种）的，用交易所的最小可交易量（dustBelow，#1702）
-    const floor = step.gt(0) ? step : dec(spec?.dustBelow ?? '0')
+    const floor = dec(spec?.kind === 'spot' ? floorOf(spec) : '0')
     const size = dec(qty).abs()
     return floor.gt(0) && size.gt(0) && size.lt(floor)
   }

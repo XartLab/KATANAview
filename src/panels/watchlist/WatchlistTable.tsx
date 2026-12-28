@@ -7,6 +7,8 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from '@katana-ui/react'
+import { snappy } from '@katana-ui/react/motion'
+import type { Quote24h } from '@katanaview/market/instruments'
 import { plural, t } from '@lingui/core/macro'
 import { i18n } from '@lingui/core'
 import { useLingui } from '@lingui/react'
@@ -15,7 +17,8 @@ import { translateText } from '../../i18n/translate-message'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../hotkeys/match'
 import { useSelector } from '@tanstack/react-store'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
-import { Bell, Flag, StickyNote } from 'lucide-react'
+import { Bell, Flag } from 'lucide-react'
+import { motion } from 'motion/react'
 import { productName, venueById } from '@katanaview/market/catalog'
 import {
   useEffect,
@@ -30,8 +33,13 @@ import {
 } from 'react'
 import { AssetIcon } from '../../ui/AssetIcon'
 import { Badges } from '../../ui/Badges'
+import { useNow } from '../../ui/use-now'
 import { VenueLogo } from '../../ui/VenueLogo'
 import { DailyStatusTag } from './DailyStatusTag'
+import { MiniDaily } from './MiniDaily'
+import { MiniIntraday } from './MiniIntraday'
+import { createViewWindow, type ViewWindow } from './view-window'
+import type { DataSource } from '../../connections/sources/source-types'
 import { finCellText, finTip, finTipMissing } from './fin-columns'
 import { SourcedNumberCard } from '../../ui/SourcedNumberCard'
 import type { FinReadingKey } from '@katanaview/market/cn-fin-reading'
@@ -66,6 +74,7 @@ import {
   formatPrice,
   GROUP_STATS,
   gapToLimitUp,
+  isChartColumn,
   isFinColumn,
   moveCursor,
   rowBoard,
@@ -86,11 +95,13 @@ import {
   type WatchRow,
 } from '../kit/symbol/watchlist-model'
 import { orderBlock, orderBlockText, stepPlace } from './watchlist-order'
+import { rowTops, rowWindow, WINDOW_MIN } from './row-window'
 import { BOARD_NAME } from '../kit/table/cn-columns'
 import { watchlistName } from '../kit/symbol/watchlist-name'
 import { publishSequence, retractSequence, touchSequence } from '../kit/symbol/symbol-sequence'
 import { usePreviewSource } from '../kit/symbol/stock-preview'
 import { symbolTip } from '../kit/symbol/symbol-identity'
+import { InlineSymbolNote } from '../kit/symbol/InlineSymbolNote'
 import { flagName } from '../kit/symbol/watchlist-name'
 
 // 自选的表（照 OpenMarket Watchlist）：一行一个品种，点列头排序（按列表各自记住）。键盘照它的键位表：
@@ -141,6 +152,21 @@ const dayText = (time: number): string => {
   const date = new Date(time)
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function referenceCell(
+  row: WatchRow,
+  quote: Quote24h | null,
+  source: string,
+): ReturnType<typeof cell> & { label: string } {
+  if (!quote) return { label: t`未接行情`, text: '—', title: t`未接行情` }
+  const venue = row.venue ?? row.ref.split('.').at(-1)
+  const unit = venue === 'UST' || venue === 'CGB' ? '%' : ''
+  return {
+    label: t`参考`,
+    text: formatPrice(quote.last, row.precision) + unit,
+    title: t`${source} · 参考值（非实时）`,
+  }
 }
 
 /** 一格的字与样子；没有的数写「—」，悬停说为什么。 */
@@ -220,6 +246,10 @@ function cell(row: WatchRow, column: ColumnId): { text: string; tone?: 'up' | 'd
         ? dash(dashHint('sinceAdded'))
         : { text: formatChange(change), tone: change > 0 ? 'up' : change < 0 ? 'down' : undefined }
     }
+    case 'intraday':
+    case 'dailyK':
+      // 小图列在 renderRow 里画图，不走这里。
+      return { text: '' }
     case 'funding': {
       if (row.product && row.product !== 'perp') {
         const product = translateText(productName(row.product))
@@ -282,20 +312,48 @@ type Props = {
   lists: readonly Watchlist[]
   /** 按分组切开、筛选排序之后要显示的行（WatchlistBody 用 groupRows 算）。 */
   groups: readonly RowGroup[]
+  references: ReadonlyMap<string, Quote24h | null>
   tableRef: RefObject<HTMLDivElement | null>
   onAdd: () => void
+  onOpen: (symbol: string) => void
   /** 改列表的结果说一句（复制、挪到别的列表放不下这种失败不能悄悄地）。 */
   onMessage: (message: string, bad: boolean) => void
   /** 搜索或筛选开着：看到的不是整张列表，不能手动排顺序。 */
   filtered: boolean
   /** 缺日 K 的标记与重试（W19）；不给就不标。 */
   daily?: DailyView
+  /** 「图」一组的小图从哪个数据源取（#2978）；不给就不画。 */
+  sourceOf?: (ref: string) => DataSource | null
+}
+
+/** 列的最小宽度（像素），没写的 76；为什么是这些数见 columnMin 处的注释。 */
+const COLUMN_MIN: Readonly<Record<string, number>> = {
+  symbol: 128,
+  price: 84,
+  addedAt: 96,
+  mcap: 88,
+  fmcap: 88,
+  intraday: 112,
+  dailyK: 84,
 }
 
 /** 拖动中的品种的 MIME：只认自己表里拖出来的，别的东西拖进来不接。 */
 const DRAG_TYPE = 'application/x-katana-watchlist'
 
-export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMessage, filtered, daily }: Props) {
+export function WatchlistTable({
+  ctx,
+  list,
+  lists,
+  groups,
+  references,
+  tableRef,
+  onAdd,
+  onOpen,
+  onMessage,
+  filtered,
+  daily,
+  sourceOf,
+}: Props) {
   useLingui()
   const host = usePanelHost()
   const notes = useSelector(host.store, (state) => state.prefs.symbolNotes)
@@ -333,9 +391,8 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const armed = new Map<string, number>()
   for (const alert of alertBook.alerts)
     if (alert.status === 'active') armed.set(alert.symbol, (armed.get(alert.symbol) ?? 0) + 1)
-  // 亮不亮看告警触发了多久，要读当下的时间；行情每秒都在重画，过了 3 秒下一次重画就不亮了（亮本身是 CSS 动画，只播 3 秒）。
-  // oxlint-disable-next-line react/purity
-  const now = Date.now()
+  // 按秒检查告警时效，只有参考数据、自选没有行情推送时也能熄灭。
+  const now = useNow(1000)
   const fired = new Set(alertBook.log.filter((item) => now - item.at < FIRED_MS).map((item) => item.symbol))
   /** 键盘打开菜单时自己发的那个 contextmenu：落在表本身上，但菜单对行生效（鼠标点在空白处是面板的菜单）。 */
   const keyboardMenu = useRef(false)
@@ -348,6 +405,25 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   const columns = resolveColumns(ctx.spec.columns, ctx.instance.config.columns).filter(
     (column) => column.visible && (!standard || ['symbol', 'price', 'change'].includes(column.id)),
   )
+  // 「图」一组（#2978）：有小图列显示着才按滚动位置算看得见哪几行（整张表一个窗口，滚动区是表的父元素 .kc-wl-body），
+  // 只有窗口里的行挂小图（view-window.ts）。行情每秒重渲染、行增删排序之后都再算一次（二分查行，几微秒）。
+  const charted = columns.some((column) => isChartColumn(column.id))
+  const [view, setView] = useState<ViewWindow | null>(null)
+  useEffect(() => {
+    const grid = tableRef.current
+    const body = grid?.parentElement
+    if (!charted || !grid || !body) return
+    const created = createViewWindow(body, grid)
+    setView(created)
+    return () => {
+      created.disconnect()
+      setView(null)
+    }
+  }, [charted, tableRef])
+  useEffect(() => view?.update())
+  const intradayAxis = ctx.settings.intradayAxis === 'limit' ? 'limit' : 'auto'
+  const auctionPane = ctx.settings.auction === true
+  const dailyBars = ctx.settings.dailyBars === '60' ? 60 : 20
   const stat: SummaryStat = SUMMARY_STATS.find((item) => item === ctx.settings.summaryStat) ?? 'avg'
   const showSummary = ctx.settings.summary !== false
   const statKey: GroupStatKey = GROUP_STATS.find((item) => item === ctx.settings.groupStat) ?? 'avg'
@@ -380,9 +456,82 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     if (opened !== null && order.includes(opened))
       setSelection((current) => (current.cursor === opened ? current : { ...current, cursor: opened, anchor: opened }))
   }
-  const scrollTo = useEffectEvent((ref: string) =>
-    document.getElementById(rowId(ref))?.scrollIntoView({ block: 'nearest' }),
-  )
+  // 行窗口（row-window.ts）：行多（「全部」视图几张列表合起来）时只渲染看得见的一段，上下各用一块空白顶住高度。
+  // 每一项是分组标题行或品种行，按显示的次序排；高度取渲染出来的第一行、第一个标题行量到的（密度、主题换了跟着变）。
+  const itemKeys: string[] = []
+  const itemKinds: ('section' | 'row')[] = []
+  for (const group of groups) {
+    if (group.section) {
+      itemKeys.push(`section-${group.section.id}`)
+      itemKinds.push('section')
+    }
+    if (!group.section?.collapsed)
+      for (const row of group.rows) {
+        itemKeys.push(row.ref)
+        itemKinds.push('row')
+      }
+  }
+  const windowed = itemKeys.length > WINDOW_MIN
+  // 起步的猜测值（宽松 40、紧凑 26，标题行 28，列头 26），渲染出来以后按量到的改。
+  const [sizes, setSizes] = useState({ head: 26, row: comfortable ? 40 : 26, section: 28 })
+  const headPx = sizes.head
+  const itemTops = rowTops(itemKinds.map((kind) => (kind === 'row' ? sizes.row : sizes.section)))
+  const [span, setSpan] = useState<{ start: number; end: number }>({ start: 0, end: 0 })
+  const measureWindow = useEffectEvent(() => {
+    const grid = tableRef.current
+    const body = grid?.parentElement
+    if (!grid || !body) return
+    const px = (selector: string, fallback: number) =>
+      (grid.querySelector<HTMLElement>(selector)?.offsetHeight ?? 0) || fallback
+    const measured = {
+      head: standard ? 0 : px('.kc-wl-head', sizes.head),
+      row: px('.kc-wl-row', sizes.row),
+      section: px('.kc-wl-section', sizes.section),
+    }
+    if (measured.head !== sizes.head || measured.row !== sizes.row || measured.section !== sizes.section) {
+      setSizes(measured)
+      return
+    }
+    const next = rowWindow(itemTops, body.scrollTop - headPx, body.clientHeight)
+    setSpan((before) => (before.start === next.start && before.end === next.end ? before : next))
+  })
+  useEffect(() => {
+    const body = tableRef.current?.parentElement
+    if (!windowed || !body) return
+    let frame = 0
+    const schedule = () => {
+      if (frame === 0)
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          measureWindow()
+        })
+    }
+    const resize = new ResizeObserver(schedule)
+    resize.observe(body)
+    body.addEventListener('scroll', schedule, { passive: true })
+    schedule()
+    return () => {
+      cancelAnimationFrame(frame)
+      resize.disconnect()
+      body.removeEventListener('scroll', schedule)
+    }
+  }, [windowed, tableRef])
+  // 行变了（筛选、排序、换列表、折叠）窗口按新的行重算；没变时 setSpan 不重渲染。
+  useEffect(() => {
+    if (windowed) measureWindow()
+  })
+  const scrollTo = useEffectEvent((ref: string) => {
+    const element = document.getElementById(rowId(ref))
+    if (element) {
+      element.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    // 行窗口开着、这一行还没渲染：按行高算出它在哪，滚到视口中间，窗口跟着渲染出来。
+    const item = itemKeys.indexOf(ref)
+    const body = tableRef.current?.parentElement
+    if (item < 0 || !body) return
+    body.scrollTo({ top: Math.max(0, headPx + itemTops[item] - body.clientHeight / 2) })
+  })
   // 只在键盘所在的行变了时滚过去：行情每秒重画，不能每次都把用户滚开的表拉回来。手动顺序里键盘那一行被挪了位置（Alt+↑↓）也跟过去；
   // 按列排序时行情会把行换来换去，不跟。
   const cursorAt = block === null && cursor !== null ? order.indexOf(cursor) : -1
@@ -413,7 +562,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
 
   const open = (ref: string) => {
     touchSequence(panelId)
-    if (ref !== opened) ctx.dispatch({ type: 'symbol', symbol: ref })
+    if (ref !== opened) onOpen(ref)
   }
   /** 右键菜单与 Delete 作用的行：有选择是选择，没有是键盘所在的那一行。 */
   const targets = (): string[] => {
@@ -893,10 +1042,15 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
   ]
   // 列宽按设置的比例分，每列有放得下自己内容的最小宽度（日期 10 个字、市值带「亿」要宽一些）；总宽超出面板时表横着滚，列不重叠。
   // 最小宽度按 12px 数字字体下内容的实际宽度加两侧 8px 内边距取整，待定（返工时在 Chrome 里量，无出处）。
-  const columnMin = (id: string) =>
-    id === 'symbol' ? 140 : id === 'price' ? 88 : id === 'addedAt' ? 96 : id === 'mcap' || id === 'fmcap' ? 88 : 76
-  const template = columns.map((column) => `minmax(${columnMin(column.id)}px, ${column.width}fr)`).join(' ')
-  const minWidth = columns.reduce((sum, column) => sum + columnMin(column.id), 0)
+  // 小图列（#2978）：分时 112（开竞价窄栏时它占 24，连续竞价那一段还剩 80 多像素，240 分钟一像素不到三分钟）、日 K 84（60 根一根 1.4 像素，实体至少 1 像素）。
+  // 品种与涨跌两列可由样式里的 --wl-symbol-min、--wl-change-min 压窄（交易栏的窄面板）。
+  const columnMin = (id: string) => {
+    const px = `${COLUMN_MIN[id] ?? 76}px`
+    return id === 'symbol' || id === 'change' ? `var(--wl-${id}-min, ${px})` : px
+  }
+  const widths = columns.map((column) => columnMin(column.id))
+  const template = columns.map((column, i) => `minmax(${widths[i]}, ${column.width}fr)`).join(' ')
+  const minWidth = `calc(${widths.join(' + ')})`
   const listName = watchlistName(list)
   const moveUpKeys = hotkeyText('watchlist.moveUp')
   const moveDownKeys = hotkeyText('watchlist.moveDown')
@@ -918,12 +1072,22 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
     ) +
     (showSummary ? 1 : 0)
 
+  const start = windowed ? Math.min(span.start, itemKeys.length) : 0
+  const end = windowed ? Math.min(Math.max(span.end, start), itemKeys.length) : itemKeys.length
+
   const renderRow = (row: WatchRow, index: number) => {
     const selected = selection.selected.has(row.ref)
     const venue = row.venue ? venueById(row.venue) : undefined
+    const venueName = venue ? translateText(venue.name) : (row.venue ?? '')
+    const shortName = row.name?.split(/ · |[（(]/, 1)[0]
+    const instrumentLabel = row.name ? row.name + ' · ' + venueName : venueName
+    const quote = references.get(row.ref)
+    const hasChange = columns.some((column) => column.id === 'change')
+    const reference = quote === undefined ? null : referenceCell(row, quote, instrumentLabel || row.ref)
     const flash = flashes.get(row.ref)
     const classes = [
       'kc-wl-row',
+      'k-row-host',
       selected ? 'is-selected' : '',
       row.ref === cursor ? 'is-cursor' : '',
       row.ref === opened ? 'is-opened' : '',
@@ -960,17 +1124,30 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
         {columns.map((column) => {
           const columnId = column.id as ColumnId
           if (columnId === 'symbol') {
-            const details = symbolTip(row.ref, row)
+            const details = row.name ? row.name + ' · ' + symbolTip(row.ref, row) : symbolTip(row.ref, row)
+            const useVenueLogo = !!venue && !!row.category && row.category !== 'crypto'
             return (
               <div key={column.id} role="gridcell" className="kc-wl-symbol" title={details}>
+                {row.ref === opened && (
+                  <motion.span
+                    aria-hidden="true"
+                    className="kc-wl-opened-marker"
+                    layoutId={id}
+                    layout="position"
+                    layoutDependency={opened}
+                    transition={snappy}
+                  />
+                )}
                 {showLogo && (
                   <span className="kc-wl-logo">
-                    {row.base ? (
+                    {useVenueLogo ? (
+                      <VenueLogo venue={venue} size={comfortable ? 22 : 16} />
+                    ) : row.base ? (
                       <AssetIcon base={row.base} size={comfortable ? 22 : 16} />
                     ) : (
                       <span className="kc-wl-logo-blank" />
                     )}
-                    {venue && (
+                    {venue && !useVenueLogo && (
                       <span className="kc-wl-venue-mark">
                         <VenueLogo venue={venue} size={comfortable ? 11 : 9} />
                       </span>
@@ -1003,16 +1180,22 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       )}
                     </span>
                     {/* 永续的 P 已经写在名字后面（.P），不再重复一个字母徽标；别的产品类型照旧。 */}
-                    {row.product && (
-                      <>
-                        {row.product !== 'perp' && (
-                          <i className="kc-wl-type" aria-hidden="true">
-                            {MARKET_LETTER[row.product]}
-                          </i>
+                    {reference
+                      ? !hasChange && (
+                          <span className="kc-wl-type" title={reference.title}>
+                            {reference.label}
+                          </span>
+                        )
+                      : row.product && (
+                          <>
+                            {row.product !== 'perp' && (
+                              <i className="kc-wl-type" aria-hidden="true">
+                                {MARKET_LETTER[row.product]}
+                              </i>
+                            )}
+                            <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
+                          </>
                         )}
-                        <span className="kc-visually-hidden">{translateText(productName(row.product))}</span>
-                      </>
-                    )}
                     {rowFlag && (
                       <span className={`kc-wl-flag is-flag-${rowFlag}`} title={flagName(rowFlag)}>
                         <Flag aria-hidden="true" />
@@ -1028,10 +1211,23 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         <span className="kc-visually-hidden">{t`也在：${alsoIn}`}</span>
                       </span>
                     )}
-                    {notes[row.ref] !== undefined && (
-                      <span className="kc-wl-note" title={notes[row.ref]}>
-                        <StickyNote aria-hidden="true" />
-                        <span className="kc-visually-hidden">{t`有笔记`}</span>
+                    {(!row.members || notes[row.ref] !== undefined) && (
+                      // 浏览器会从最近的 draggable 祖先起拖，在笔记处截住，避免拖动整行。
+                      <span
+                        draggable
+                        title=""
+                        onDragStart={(event) => {
+                          event.preventDefault()
+                          event.stopPropagation()
+                        }}
+                      >
+                        <InlineSymbolNote
+                          key={row.ref}
+                          symbol={row.ref}
+                          value={notes[row.ref]}
+                          label={t`有笔记`}
+                          readOnly={!!row.members}
+                        />
                       </span>
                     )}
                     {dailyEntry && <DailyStatusTag entry={dailyEntry} onRetry={() => daily?.retry(row.ref)} />}
@@ -1046,8 +1242,41 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                       </span>
                     )}
                   </span>
-                  {comfortable && <small>{venue ? translateText(venue.name) : (row.venue ?? '')}</small>}
+                  {comfortable && <small title={instrumentLabel}>{shortName ?? venueName}</small>}
                 </span>
+              </div>
+            )
+          }
+          if (isChartColumn(columnId)) {
+            const source = sourceOf?.(row.ref) ?? null
+            return (
+              <div key={column.id} role="gridcell" className="kc-wl-chart">
+                {columnId === 'intraday' ? (
+                  <MiniIntraday
+                    view={view}
+                    index={index}
+                    symbol={row.ref}
+                    venue={row.venue}
+                    source={source}
+                    prevClose={row.data?.prevClose ?? null}
+                    limitUp={row.limit?.up ?? null}
+                    limitDown={row.limit?.down ?? null}
+                    precision={row.precision}
+                    axis={intradayAxis}
+                    auction={auctionPane}
+                  />
+                ) : (
+                  <MiniDaily
+                    view={view}
+                    index={index}
+                    symbol={row.ref}
+                    source={source}
+                    count={dailyBars}
+                    precision={row.precision}
+                    last={row.data?.last ?? null}
+                    prevClose={row.data?.prevClose ?? null}
+                  />
+                )}
               </div>
             )
           }
@@ -1084,7 +1313,16 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
               </div>
             )
           }
-          const { text, tone, title } = cell(row, columnId)
+          if (reference && columnId === 'change') {
+            return (
+              <div key={column.id} role="gridcell" className="kc-wl-num">
+                <span className="kc-wl-type" title={reference.title}>
+                  {reference.label}
+                </span>
+              </div>
+            )
+          }
+          const { text, tone, title } = reference && columnId === 'price' ? reference : cell(row, columnId)
           const flashClass = columnId === 'price' && flash ? ` is-flash-${flash.up ? 'up' : 'down'}` : ''
           return (
             <div key={column.id} role="gridcell" className={`kc-wl-num${tone ? ` is-${tone}` : ''}`} title={title}>
@@ -1137,6 +1375,43 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
               {columns.map((column) => {
                 const sorted = list.sort?.column === column.id ? list.sort : null
                 const columnId = column.id as ColumnId
+                if (isChartColumn(columnId)) {
+                  // 小图列不排序：点列头换分时的纵轴、日 K 的根数（设置里也能改）。
+                  const intraday = columnId === 'intraday'
+                  const mode = intraday
+                    ? intradayAxis === 'limit'
+                      ? t({ message: '涨跌停', context: '分时纵轴' })
+                      : t({ message: '自适应', context: '分时纵轴' })
+                    : String(dailyBars)
+                  return (
+                    <div key={column.id} role="columnheader" className="kc-wl-col is-chart">
+                      <button
+                        type="button"
+                        data-testid={`wl-chart-head-${columnId}`}
+                        onClick={() => {
+                          ctx.dispatch(
+                            intraday
+                              ? { type: 'set', key: 'intradayAxis', value: intradayAxis === 'limit' ? 'auto' : 'limit' }
+                              : { type: 'set', key: 'dailyBars', value: dailyBars === 60 ? '20' : '60' },
+                          )
+                          tableRef.current?.focus()
+                        }}
+                        title={
+                          intraday
+                            ? t({
+                                message:
+                                  '分时纵轴：点一下在「自适应」与「涨跌停对称」之间换（涨跌停对称时上下沿是涨停价、跌停价）',
+                                context: 'tooltip',
+                              })
+                            : t({ message: '日 K 小图：点一下在近 20 根与近 60 根之间换', context: 'tooltip' })
+                        }
+                      >
+                        {label(column.id)}
+                        <span className="kc-wl-col-mode">{mode}</span>
+                      </button>
+                    </div>
+                  )
+                }
                 return (
                   <div
                     key={column.id}
@@ -1167,46 +1442,65 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                 )
               })}
             </div>
-            {groups.map((group, g) => [
-              group.section && (
-                <WatchlistSectionRow
-                  key={`section-${group.section.id}`}
-                  section={group.section}
-                  total={group.total}
-                  average={group.average}
-                  stat={{ key: statKey, stats: group.stats }}
-                  rowIndex={firstRowOf[g]}
-                  columns={columns.map((column) => column.id)}
-                  editing={editing === group.section.id}
-                  drop={dropMark({ section: group.section.id })}
-                  onToggle={() =>
-                    group.section &&
-                    act({
-                      type: 'collapseSection',
-                      list: list.id,
-                      section: group.section.id,
-                      collapsed: !group.section.collapsed,
-                    })
-                  }
-                  onStartEdit={() => group.section && setEditing(group.section.id)}
-                  onRename={(name) => {
-                    if (!group.section) return false
-                    const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok
-                    if (ok) {
-                      setEditing(null)
-                      tableRef.current?.focus()
-                    }
-                    return ok
-                  }}
-                  onCancelEdit={() => setEditing(null)}
-                  onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
-                  onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
-                />
-              ),
-              ...(group.section?.collapsed ? [] : group.rows).map((row, k) =>
-                renderRow(row, firstRowOf[g] + (group.section ? 1 : 0) + k),
-              ),
-            ])}
+            {windowed && start > 0 && (
+              <div
+                role="presentation"
+                className="kc-wl-gap"
+                style={{ gridColumn: '1 / -1', height: itemTops[start] }}
+              />
+            )}
+            {groups
+              .flatMap((group, g) => [
+                ...(group.section
+                  ? [
+                      <WatchlistSectionRow
+                        key={`section-${group.section.id}`}
+                        section={group.section}
+                        total={group.total}
+                        average={group.average}
+                        stat={{ key: statKey, stats: group.stats }}
+                        rowIndex={firstRowOf[g]}
+                        columns={columns.map((column) => column.id)}
+                        editing={editing === group.section.id}
+                        drop={dropMark({ section: group.section.id })}
+                        onToggle={() =>
+                          group.section &&
+                          act({
+                            type: 'collapseSection',
+                            list: list.id,
+                            section: group.section.id,
+                            collapsed: !group.section.collapsed,
+                          })
+                        }
+                        onStartEdit={() => group.section && setEditing(group.section.id)}
+                        onRename={(name) => {
+                          if (!group.section) return false
+                          const ok = act({ type: 'renameSection', list: list.id, section: group.section.id, name }).ok
+                          if (ok) {
+                            setEditing(null)
+                            tableRef.current?.focus()
+                          }
+                          return ok
+                        }}
+                        onCancelEdit={() => setEditing(null)}
+                        onDragOver={(event) => group.section && onDragOver(event, { section: group.section.id })}
+                        onDrop={(event) => group.section && onDrop(event, { section: group.section.id })}
+                      />,
+                    ]
+                  : []),
+                ...(group.section?.collapsed ? [] : group.rows).map(
+                  (row, k) => () => renderRow(row, firstRowOf[g] + (group.section ? 1 : 0) + k),
+                ),
+              ])
+              .slice(start, end)
+              .map((item) => (typeof item === 'function' ? item() : item))}
+            {windowed && end < itemKeys.length && (
+              <div
+                role="presentation"
+                className="kc-wl-gap"
+                style={{ gridColumn: '1 / -1', height: itemTops[itemKeys.length] - itemTops[end] }}
+              />
+            )}
             {showSummary && (
               <div role="row" aria-rowindex={rowCount} className="kc-wl-sum">
                 {columns.map((column) => {
@@ -1227,6 +1521,7 @@ export function WatchlistTable({ ctx, list, lists, groups, tableRef, onAdd, onMe
                         </button>
                       </div>
                     )
+                  if (isChartColumn(columnId)) return <div key={column.id} role="gridcell" className="kc-wl-chart" />
                   const value = SUMMARY_COLUMNS.includes(columnId) ? summarize(rows, columnId, stat) : null
                   const text =
                     value === null

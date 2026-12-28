@@ -211,7 +211,7 @@ export async function tradingState(client: TradingClient): Promise<TradingState>
 export async function trader(port: number, options: { now?: number; account?: string; at?: number } = {}) {
   const l = await lane(port, options.now)
   let rev = 1
-  let at = options.at ?? T0 - 60_000
+  let at = options.at ?? T0 - 3_600_000
   const advance = async (ms = 5_000) => {
     at += ms
     await l.ui.request('replay.set', {

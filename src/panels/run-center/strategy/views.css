@@ -1,0 +1,376 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-run-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex: 1;
+  color: var(--k-content-body-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-run-pane .k-grid.is-auto .k-grid-cell {
+  padding-inline: 4px;
+  line-height: 1.3;
+}
+
+.kc-run-pane .k-grid-head-text {
+  padding-inline: 4px;
+}
+
+/* 狭窄的订单表保留区分委托的尾号，完整编号仍可悬停查看、选中复制。 */
+.kc-run-pane [data-col='order'] .kc-run-pair > :last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+}
+
+.kc-run-pane .k-grid-cell.is-end,
+.kc-run-total > :last-child {
+  font-family: var(--font-num);
+}
+
+.kc-run-pane .k-grid-cell[data-col='state'] {
+  font-family: inherit;
+}
+
+/* DataGrid 的键盘光标与已打开行独立。其他格切换联查时，旧选择不再保留底色。 */
+.kc-run-grid .k-grid-row.is-opened,
+.kc-run-pane .k-grid-row.is-opened {
+  --dt-tint: var(--alpha-white-6_5);
+  background: var(--dt-tint);
+}
+
+.kc-run-grid .k-grid-body:not(:focus-visible) .k-grid-row.is-selected:not(.is-opened, :hover),
+.kc-run-pane .k-grid-body:not(:focus-visible) .k-grid-row.is-selected:not(.is-opened, :hover) {
+  --dt-tint: transparent;
+  background: transparent;
+}
+
+.kc-run-pair {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  padding-block: 2px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.kc-run-pair > :last-child {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.kc-run-pane .k-grid-cell[data-col='trace'] {
+  justify-content: center;
+  padding-inline: 2px;
+}
+
+.kc-run-partial,
+.kc-run-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+}
+
+.kc-run-partial {
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor);
+}
+
+.kc-run-total > :first-child {
+  flex-shrink: 0;
+}
+
+.kc-run-total {
+  border-top: 1px solid var(--k-separable-tertiary-borderColor);
+}
+
+.kc-run-total > :last-child {
+  color: var(--k-content-primary-foreground);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.kc-run-tabs {
+  min-width: 0;
+}
+.kc-run-tabs > [data-slot='tabs-list'] {
+  max-width: 100%;
+  justify-content: flex-start;
+  overflow-x: auto;
+}
+
+.kc-run-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.kc-run-partial {
+  overflow-wrap: anywhere;
+}
+
+/* #3138 实测 12px 数据字号：表头 30px、四行各 47px、费用合计 25px，共 243px。 */
+.kc-run-tabs .kc-run-pane {
+  height: 20.25em;
+}
+.kc-run-activity-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--k-content-body-foreground);
+}
+
+/* 成交与成本：成本视图自己滚动，窄栏和矮面板里字和数都换行、不裁。 */
+.kc-run-tabs .kc-run-pane[data-view='trades']:has(.kc-cost, .kc-cost-empty) {
+  height: auto;
+  min-height: 20.25em;
+}
+.kc-cost-mode {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 12px 2px;
+}
+/* 内边距让字不贴边；表宽收在 960 以内，宽屏时数字不会离批次名太远、对不上行。 */
+.kc-cost {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  max-width: 960px;
+  padding: 6px 12px 12px;
+}
+.kc-cost .k-stat[data-stat='cost'] .k-stat-value {
+  font-size: calc(var(--text-title-size) * 1.25);
+}
+.kc-cost-empty {
+  margin: 8px 12px;
+  color: var(--k-content-secondary-foreground);
+}
+.kc-cost-headline {
+  margin: 0;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-title) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.kc-cost-note {
+  margin: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  overflow-wrap: anywhere;
+}
+.kc-cost .k-stat-value,
+.kc-cost .k-stat-hint {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.kc-cost-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.kc-cost-chips .k-btn {
+  color: var(--k-content-secondary-foreground);
+}
+.kc-cost-chips .k-btn[aria-pressed='true'] {
+  background: var(--alpha-white-12, var(--alpha-white-6_5));
+  color: var(--k-content-primary-foreground);
+  box-shadow: inset 0 -2px 0 var(--k-status-info-foreground);
+}
+.kc-cost-crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--k-content-primary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  overflow-wrap: anywhere;
+}
+.kc-cost-table {
+  display: grid;
+  min-width: 0;
+}
+.kc-cost-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3em 4.6em 5.4em;
+  align-items: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--k-separable-tertiary-borderColor);
+  background: transparent;
+  color: var(--k-content-body-foreground);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.kc-cost-row[data-fill] {
+  grid-template-columns: minmax(0, 1fr) 4.2em minmax(4em, auto);
+}
+button.kc-cost-row {
+  cursor: pointer;
+}
+button.kc-cost-row:hover:not(:disabled),
+button.kc-cost-row:focus-visible {
+  background: var(--alpha-white-6_5);
+}
+.kc-cost-row[data-head] {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-cost-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-cost-row [data-end] {
+  text-align: end;
+  font-family: var(--font-num);
+}
+.kc-cost-row [data-tone='danger'] {
+  color: var(--k-status-danger-foreground);
+}
+.kc-cost-row [data-tone='ok'] {
+  color: var(--k-status-ok-foreground);
+}
+.kc-cost-name {
+  display: grid;
+  gap: 2px;
+}
+/* 批次名和「样本少」在同一行。 */
+.kc-cost-name[data-inline] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.kc-cost-name small {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-cost-order {
+  display: grid;
+  gap: 6px;
+}
+
+/* 复盘：收益/回撤曲线、选一段后的提示行、一笔交易的经过（InstanceReturns）。 */
+.kc-run-curve {
+  min-width: 0;
+}
+.kc-run-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 4px 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-run-journey {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  animation: kc-run-journey-in 160ms ease-out;
+}
+.kc-run-journey > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans-small);
+}
+/* 开仓、平仓两栏并排，窄了上下排，开仓在前。 */
+.kc-run-journey-phases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px 20px;
+}
+.kc-run-journey-phases > section {
+  min-width: 0;
+}
+.kc-run-journey :is(h5, h6) {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans-small);
+}
+.kc-run-journey h5 {
+  margin-block-end: 6px;
+  padding-block-end: 4px;
+  border-block-end: 1px solid var(--line-100);
+  font-weight: 600;
+}
+.kc-run-journey h6 {
+  color: var(--ink-300);
+}
+.kc-run-journey ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-journey li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 2px 8px;
+}
+.kc-run-journey li > :not(h6) {
+  grid-column: 2;
+}
+.kc-run-journey li > h6 {
+  grid-row: 1;
+}
+.kc-run-journey p {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kc-run-journey time {
+  flex: none;
+  color: var(--ink-300);
+}
+.kc-run-journey small {
+  margin-inline-start: 6px;
+  color: var(--ink-300);
+  font: inherit;
+}
+.kc-run-journey .kc-run-journey-missing {
+  color: var(--ink-300);
+}
+@keyframes kc-run-journey-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-run-journey {
+    animation: none;
+  }
+}

@@ -58,10 +58,37 @@ export type ChatSnapshot = {
   requests: readonly ChatRequest[]
   error: string | null
   revision: number
+  /** 这一轮里有几个工具调用正在另一个浏览器或设备上执行（自带后端，#3023）：这里不重复执行，等那边交回结果。 */
+  elsewhere?: number
 }
 
 /** 面板记住的会话（存在工作区里）：后端里的工作区 id 与会话 id。 */
 export type ChatSession = { wsId: string; sessionId: string }
+
+/** 会话历史的一行（#3022，TSP H06）：后端那头的会话清单，以后端为准（换浏览器、换设备、清了本地存储都从这里取）。
+ * title 是人改的名字或第一句话（titled 说明是不是人改的）；messages 是人和 Agent 说的话的条数；phase 是 working 等时正在写；
+ * match 是按关键字搜时内容里命中的那一段（标题命中或没搜是 null）。 */
+export type ChatSessionSummary = {
+  session: ChatSession
+  title: string
+  titled: boolean
+  createdAt: number
+  updatedAt: number
+  messages: number
+  phase: ChatPhase
+  agent: string
+  match: string | null
+}
+
+/** 会话目录：列出、搜、改名、删除。后端有清单接口才有（自带后端有；OpenAlice 的 Web 对话接口没有列会话的，#3022 遗留）。 */
+export type ChatDirectory = {
+  /** 最后更新的在前；query 不空时只留标题或内容里有它的。 */
+  list(query: string, signal?: AbortSignal): Promise<readonly ChatSessionSummary[]>
+  /** 空白是改回用第一句话。 */
+  rename(session: ChatSession, title: string): Promise<void>
+  /** 删掉后端里的这个会话（所有设备上都没了）。 */
+  remove(session: ChatSession): Promise<void>
+}
 
 /** 闲时多久拉一次（对话面板的会话与报告格子共用，照 OpenAlice 自己页面的 1.5 秒）。 */
 export const CHAT_IDLE_MS = 1500
@@ -89,6 +116,8 @@ export type ChatBackend = {
   abort(session: ChatSession): Promise<ChatSnapshot>
   /** 回答一个请求：选项 id；允许自己写的提问传空选项与文字。 */
   respond(session: ChatSession, requestId: string, optionId: string, text?: string): Promise<ChatSnapshot>
+  /** 会话目录；没有就是这个后端列不出会话。 */
+  readonly directory?: ChatDirectory
 }
 
 /** 正在一轮里：等人回答（awaiting-input）也算，这时输入框是「停止」，回答卡才是往下走的路。照 OpenAlice 的 isBusy。 */

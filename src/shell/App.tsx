@@ -16,41 +16,53 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useDerivativesWatch } from './connections/derivatives-watch'
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/sources/data-sources'
+import type { HotkeyId } from '../hotkeys/hotkey-table'
+import { Tooltip } from '../ui/Tooltip'
+import { tabLabels, useWorkspaceStrip } from './workspace/workspace-strip'
 import { matchHotkey } from '../hotkeys/match'
-import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './settings/keyboard-wizard'
-import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
+import {
+  alertChartTarget,
+  focusedPanelOwnsTyping,
+  openSymbolDetails,
+  wizardKey,
+  wizardTarget,
+} from './settings/keyboard-wizard'
+import { agentReady, askAgent, focusAgentInput, isAskAgentKey, isTextEntry } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
 import { createCatalogHostStore } from '../panels/catalog-host'
 import type { MyWorkspaceTemplate } from '../panels/kit/host'
 import type { ShellDialog } from '../panels/kit/types'
 import { MENU_CATALOG } from '../panels/registry'
-import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas } from '../workspace/pane/WorkspaceCanvas'
+import { preloadPanels } from '../workspace/preload-panels'
+import { MAIN_ID, NARROW_WIDTH, WorkspaceCanvas as Canvas } from '../workspace/pane/WorkspaceCanvas'
 import { CloseConfirmDialog } from '../workspace/close/CloseConfirmDialog'
 import { useCloseConfirm } from '../workspace/close/use-close-confirm'
 import { useWorkspaceName } from '../panels/kit/use-workspace-name'
 import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
+import { isTradingDesk } from '../workspace/templates/trading-desk'
+import { DockSync } from './workspace/DockSync'
+import { DockBook } from '../workspace/pane/DockBook'
+import { TradeDesk } from './TradeDesk'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
-import { WorkspaceManagerDialog } from './workspace/WorkspaceManagerDialog'
 import { WorkspaceQuickMenu } from './menus/WorkspaceQuickMenu'
 import { AlertToasts } from './alerts/AlertToasts'
 import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { StockPreview } from '../panels/symbol-details/StockPreview'
-import { SaveTemplateDialog } from './workspace/SaveTemplateDialog'
-import { TemplateLibraryDialog } from './workspace/TemplateLibraryDialog'
+import { ReplayOrderDialog } from './ReplayOrderDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
-import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
-import { WorkspaceTour } from './workspace/WorkspaceTour'
 import { InspectContextMenu } from './menus/InspectContextMenu'
+import { DayBoardButton } from './menus/DayBoardButton'
 import { PinnedTools } from './menus/PinnedTools'
 import { LocalServiceStatus } from './connections/LocalServiceStatus'
+import { PreferredVenues } from '../connections/connect/connection-capabilities'
 import { useConnectionSummary } from './connections/use-connection-summary'
 import { MainMenu } from './menus/MainMenu'
 import { layoutKeyStep } from './workspace/layout-keys'
@@ -58,11 +70,31 @@ import { ResetLayoutDialog } from './workspace/ResetLayoutDialog'
 import { maximizeKeyApplies } from './workspace/maximize-key'
 import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
+// 快速搜索与 ShellDialogs（里面有品种搜索、改周期）不按需加载：在图上直接打字会弹出它们，晚一拍前几个字就漏了
+import { ShellDialogs } from './ShellDialogs'
 import { QuickSearch } from './menus/QuickSearch'
+import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
+import { CnWatchListSync } from './CnWatchListSync'
+import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
+
+const WorkspaceManagerDialog = lazy(() =>
+  import('./workspace/WorkspaceManagerDialog').then((module) => ({ default: module.WorkspaceManagerDialog })),
+)
+const TemplateLibraryDialog = lazy(() =>
+  import('./workspace/TemplateLibraryDialog').then((module) => ({ default: module.TemplateLibraryDialog })),
+)
+const SaveTemplateDialog = lazy(() =>
+  import('./workspace/SaveTemplateDialog').then((module) => ({ default: module.SaveTemplateDialog })),
+)
+const WorkspaceTour = lazy(() =>
+  import('./workspace/WorkspaceTour').then((module) => ({ default: module.WorkspaceTour })),
+)
 import { usePendingExpiry } from './agents/use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
+import { fitTopbar } from './fit-topbar'
+import { GlobalEstop } from './GlobalEstop'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
@@ -78,6 +110,9 @@ const openWindow = (id?: string) =>
   )
 
 // 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
+// 申请窗口锁时顶栏和路由先后更新，工作区与回调没变时不重画旧画布。
+const WorkspaceCanvas = memo(Canvas)
+
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
   const { t } = useLingui()
   const navigate = useNavigate()
@@ -115,20 +150,28 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   // 关工作区标签时，里面有改过的面板先问一次（#750），不一个一个问。
   const closing = useCloseConfirm(controller)
   const connectionSummary = useConnectionSummary(controller)
-  const [quickSearch, setQuickSearch] = useState(false)
+  // 搜索关闭时不量画布、不建命令索引。等 Radix 退场并归还焦点后再卸载。
+  const [searchState, setSearchState] = useState<'closed' | 'open' | 'closing'>('closed')
+  const quickSearch = searchState === 'open'
   // 工作区教程（#2290）：没看过的第一次进工作区自己弹；菜单 › 帮助 › 工作区教程 再看（session 换 key，每次从第 1 步开始）。
   const tourSeen = useSelector(controller.store, (current) => current.prefs.workspaceTourSeen)
   const [tourAgain, setTourAgain] = useState<{ session: number } | null>(null)
   // 对话框关上以后焦点回到打开它的控件（#471）：从没有对话框到有的那一刻记下是谁点的；对话框之间互相跳（品种搜索里点「连接」）不改记录。
   const dialogOpener = useRef<HTMLElement | null>(null)
-  const showDialog = (next: ShellDialog) => {
-    if (dialog === null) dialogOpener.current = activeOpener()
-    setDialog(next)
-  }
+  const showDialog = useCallback(
+    (next: ShellDialog) => {
+      if (dialog === null) dialogOpener.current = activeOpener()
+      setDialog(next)
+    },
+    [dialog],
+  )
   const workspace = state.workspaces.find((item) => item.id === workspaceId)
-  const go = (id: string) => {
-    void navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })
-  }
+  const go = useCallback(
+    (id: string) => {
+      void navigate({ to: '/w/$workspaceId', params: { workspaceId: id } })
+    },
+    [navigate],
+  )
 
   useEffect(() => {
     if (!workspace)
@@ -137,6 +180,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
 
   // 页面标题带当前工作区名（WCAG 2.4.2），格式「<工作区名> · KATANA Console」，跟 TradingView 图表页标题「品种 · 产品名」同形；没有工作区时回到 index.html 的原标题。
   const nameOf = useWorkspaceName()
+  const labels = tabLabels(state.workspaces, nameOf)
+  const strip = useWorkspaceStrip(controller, workspace?.id, state.workspaces.map((item) => item.id).join('|'))
   const workspaceTitle = workspace ? nameOf(workspace) : undefined
   useEffect(() => {
     document.title = workspaceTitle ? `${workspaceTitle} · KATANA Console` : 'KATANA Console'
@@ -161,6 +206,31 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         event.preventDefault()
         askAgent(controller, showDialog, null)
         return
+      }
+      // Alt+A 在现价添加提醒：焦点在图里时图自己办过了（preventDefault）；刚打开页面、没点过图时落到这里，对当前这张图生效。
+      // 输入框、对话框、菜单里不抢键。
+      if (
+        !event.defaultPrevented &&
+        workspace &&
+        dialog === null &&
+        !quickSearch &&
+        !quickMenu &&
+        !managerOpen &&
+        matchHotkey(event, ['chart']) === 'chart.addAlert' &&
+        !isTextEntry(event.target) &&
+        !(event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+      ) {
+        const chart = alertChartTarget(workspace)
+        if (chart?.symbol) {
+          event.preventDefault()
+          const { id, symbol } = chart
+          // 图表那一包是懒加载的：用到才取，现价从图上最后一根读
+          void import('../panels/chart/LiveChart').then(({ chartLastPrice }) => {
+            const price = chartLastPrice(id)
+            showDialog({ type: 'alert', symbol, ...(price != null ? { price } : {}) })
+          })
+          return
+        }
       }
       // 布局的撤销、重做（#2278）：焦点不在图表、输入框、菜单、对话框里时，撤的是当前工作区的布局（见 layout-keys.ts）。
       const layoutStep = layoutKeyStep(event)
@@ -211,7 +281,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         if (!quickSearch && dialog !== null) return
         event.preventDefault()
         if (!quickSearch) dialogOpener.current = activeOpener()
-        setQuickSearch(!quickSearch)
+        setSearchState(quickSearch ? 'closing' : 'open')
         return
       }
       if (action === 'workspace.menu') {
@@ -296,6 +366,21 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const catalog = usePackCatalog(MENU_CATALOG)
   // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
   const [catalogHost] = useState(createCatalogHostStore)
+  // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
+  const openWorkspace = useCallback(
+    (id: string, newWindow: boolean) => {
+      if (newWindow && controller.saveArchive()) openWindow(id)
+      else go(id)
+    },
+    [controller, go],
+  )
+  // 交易台与普通工作区的画布不在同一个挂载点，只共享上一次的工作区编号与顺序。
+  const sceneHistory = useRef<{ id: string; ids: string } | null>(null)
+  const rememberScene = useCallback((id: string, ids: string) => {
+    const previous = sceneHistory.current
+    sceneHistory.current = { id, ids }
+    return previous
+  }, [])
   if (!workspace)
     return (
       <div className="console-mode kc-app kc-route-message" role="alert">
@@ -330,16 +415,24 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     setEditingId(item.id)
   }
   const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
-  // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
-  const openWorkspace = (id: string, newWindow: boolean) => {
-    if (newWindow && controller.saveArchive()) openWindow(id)
-    else go(id)
-  }
+  const tradingDesk = isTradingDesk(workspace)
+  const canvas = (hiddenPanes: readonly string[] = []) => (
+    <WorkspaceCanvas
+      workspace={workspace}
+      controller={controller}
+      openDialog={showDialog}
+      onOpenWorkspace={openWorkspace}
+      catalogHost={catalogHost}
+      hiddenPanes={hiddenPanes}
+      rememberScene={rememberScene}
+      tradingDesk={tradingDesk}
+    />
+  )
 
-  return (
-    <div className="console-mode kc-app">
+  const view = (
+    <div className="console-mode kc-app kc-dock-board">
       <SkipLink />
-      <header className="kc-topbar">
+      <header className="kc-topbar" ref={fitTopbar}>
         <h1 className="kc-visually-hidden">KATANA Console</h1>
         <MainMenu
           controller={controller}
@@ -352,149 +445,133 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onRemoveWorkspace={removeFromMine}
           onOpenInNewWindow={(id) => openWorkspace(id, true)}
           openDialog={showDialog}
+          dialogOpen={dialog !== null || managerOpen}
           onOpenPanel={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
           onOpenHelp={(address) => void controller.openHelp(address)}
           onResetLayout={() => setResetId(workspaceId)}
         />
         <nav className="kc-workspaces" aria-label={t`工作区`}>
-          {state.workspaces.map((item, index) => (
-            <ContextMenu key={item.id}>
-              <ContextMenuTrigger
-                className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
-                draggable={editingId !== item.id}
-                onDragStart={(event) => {
-                  if ((event.target as HTMLElement).closest('button, input')) {
-                    event.preventDefault()
-                    return
-                  }
-                  event.dataTransfer.setData('application/x-katana-workspace', item.id)
-                  event.dataTransfer.effectAllowed = 'move'
-                }}
-                onDragOver={(event) => {
-                  if (Array.from(event.dataTransfer.types).includes('application/x-katana-workspace'))
-                    event.preventDefault()
-                }}
-                onDrop={(event) => {
-                  const sourceId = event.dataTransfer.getData('application/x-katana-workspace')
-                  if (!sourceId) return
-                  event.preventDefault()
-                  controller.reorderWorkspaceTabs(sourceId, item.id)
-                }}
-              >
-                {editingId === item.id ? (
-                  <form
-                    className="kc-tab-rename"
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      // 没改动就不动（动了就成了用户写的名字，不再跟着语言变）。
-                      if (draftName !== nameOf(item)) controller.renameWorkspaceTab(item.id, draftName)
-                      setEditingId(null)
-                    }}
-                  >
-                    <input
-                      autoFocus
-                      aria-label={t`标签名称`}
-                      value={draftName}
-                      maxLength={64}
-                      onChange={(event) => setDraftName(event.target.value)}
-                      onBlur={() => setEditingId(null)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Escape') {
-                          event.stopPropagation()
-                          setEditingId(null)
-                        }
+          <div className="kc-workspace-strip" ref={strip}>
+            {state.workspaces.map((item, index) => (
+              <ContextMenu key={item.id}>
+                <ContextMenuTrigger
+                  className={`kc-tab-shell${item.id === workspaceId ? ' active' : ''}`}
+                  data-workspace-tab={editingId === item.id ? undefined : item.id}
+                >
+                  {editingId === item.id ? (
+                    <form
+                      className="kc-tab-rename"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        // 没改动就不动（动了就成了用户写的名字，不再跟着语言变）。
+                        if (draftName !== nameOf(item)) controller.renameWorkspaceTab(item.id, draftName)
+                        setEditingId(null)
                       }}
-                    />
-                  </form>
-                ) : (
-                  <>
-                    <Link
-                      to="/w/$workspaceId"
-                      params={{ workspaceId: item.id }}
-                      className="kc-tab"
-                      aria-current={item.id === workspaceId ? 'page' : undefined}
-                      title={nameOf(item)}
-                      onDoubleClick={() => startRename(item)}
                     >
-                      {nameOf(item)}
-                      {item.market !== 'all' && (
-                        <small className="kc-tab-market">
-                          {MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}
-                        </small>
-                      )}
-                      {index < 9 && (
-                        <small className="kc-tab-hotkey" aria-hidden="true">
-                          ⌘{index + 1}
-                        </small>
-                      )}
-                    </Link>
-                    <button
-                      type="button"
-                      className="kc-tab-close"
-                      onClick={() => closeTab(item.id)}
-                      disabled={state.workspaces.length === 1}
-                      aria-label={t`关闭${nameOf(item)}`}
-                      title={
-                        state.workspaces.length === 1
-                          ? t({ message: '至少保留一个标签', context: 'tooltip' })
-                          : t({ message: '关闭', context: 'tooltip' })
-                      }
-                    >
-                      <X />
-                    </button>
-                  </>
-                )}
-              </ContextMenuTrigger>
-              <ContextMenuContent aria-label={t`${nameOf(item)}标签菜单`}>
-                <ContextMenuItem onSelect={() => startRename(item)}>{t`重命名标签`}</ContextMenuItem>
-                <ContextMenuItem onSelect={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>
-                  {t`关闭`}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onSelect={() => cloneTab(item.id)}
-                  disabled={state.workspaces.length >= MAX_WORKSPACES}
-                >
-                  {t`克隆`}
-                </ContextMenuItem>
-                <ContextMenuItem onSelect={() => setTemplateOf(item)}>{t`存为模板…`}</ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  onSelect={() => controller.undoLayout(item.id)}
-                  disabled={(layoutHistory[item.id]?.undo ?? 0) === 0}
-                >
-                  {t`撤销布局`}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onSelect={() => controller.redoLayout(item.id)}
-                  disabled={(layoutHistory[item.id]?.redo ?? 0) === 0}
-                >
-                  {t`重做布局`}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  onSelect={() => setResetId(item.id)}
-                  disabled={controller.resetLayoutBlocker(item.id) !== null}
-                  title={controller.resetLayoutBlocker(item.id) ?? undefined}
-                >
-                  {t`恢复默认布局…`}
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuSub>
-                  <ContextMenuSubTrigger>{t`市场`}</ContextMenuSubTrigger>
-                  <ContextMenuSubContent aria-label={t`工作区市场`}>
-                    {MARKET_SCOPES.map((scope) => (
-                      <ContextMenuCheckboxItem
-                        key={scope.id}
-                        checked={item.market === scope.id}
-                        onCheckedChange={() => controller.setMarket(item.id, scope.id)}
+                      <input
+                        autoFocus
+                        aria-label={t`标签名称`}
+                        value={draftName}
+                        maxLength={64}
+                        onChange={(event) => setDraftName(event.target.value)}
+                        onBlur={() => setEditingId(null)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Escape') {
+                            event.stopPropagation()
+                            setEditingId(null)
+                          }
+                        }}
+                      />
+                    </form>
+                  ) : (
+                    <>
+                      <Tooltip label={labels[index]} hotkey={`workspace.switch.${index + 1}` as HotkeyId}>
+                        <Link
+                          to="/w/$workspaceId"
+                          params={{ workspaceId: item.id }}
+                          className="kc-tab"
+                          onPointerEnter={() => preloadPanels(item)}
+                          onFocus={() => preloadPanels(item)}
+                          draggable={false}
+                          aria-current={item.id === workspaceId ? 'page' : undefined}
+                          onDoubleClick={() => startRename(item)}
+                        >
+                          <span className="kc-tab-name">{labels[index]}</span>
+                          {item.market !== 'all' && (
+                            <small className="kc-tab-market">
+                              {MARKET_SCOPES.find((scope) => scope.id === item.market)?.name}
+                            </small>
+                          )}
+                        </Link>
+                      </Tooltip>
+                      <button
+                        type="button"
+                        className="kc-tab-close"
+                        onClick={() => closeTab(item.id)}
+                        disabled={state.workspaces.length === 1}
+                        aria-label={t`关闭${labels[index]}`}
+                        title={
+                          state.workspaces.length === 1
+                            ? t({ message: '至少保留一个标签', context: 'tooltip' })
+                            : t({ message: '关闭', context: 'tooltip' })
+                        }
                       >
-                        <MenuItemLabel>{scope.name}</MenuItemLabel>
-                      </ContextMenuCheckboxItem>
-                    ))}
-                  </ContextMenuSubContent>
-                </ContextMenuSub>
-              </ContextMenuContent>
-            </ContextMenu>
-          ))}
+                        <X />
+                      </button>
+                    </>
+                  )}
+                </ContextMenuTrigger>
+                <ContextMenuContent aria-label={t`${nameOf(item)}标签菜单`}>
+                  <ContextMenuItem onSelect={() => startRename(item)}>{t`重命名标签`}</ContextMenuItem>
+                  <ContextMenuItem onSelect={() => closeTab(item.id)} disabled={state.workspaces.length === 1}>
+                    {t`关闭`}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => cloneTab(item.id)}
+                    disabled={state.workspaces.length >= MAX_WORKSPACES}
+                  >
+                    {t`克隆`}
+                  </ContextMenuItem>
+                  <ContextMenuItem onSelect={() => setTemplateOf(item)}>{t`存为模板…`}</ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    onSelect={() => controller.undoLayout(item.id)}
+                    disabled={(layoutHistory[item.id]?.undo ?? 0) === 0}
+                  >
+                    {t`撤销布局`}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => controller.redoLayout(item.id)}
+                    disabled={(layoutHistory[item.id]?.redo ?? 0) === 0}
+                  >
+                    {t`重做布局`}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => setResetId(item.id)}
+                    disabled={controller.resetLayoutBlocker(item.id) !== null}
+                    title={controller.resetLayoutBlocker(item.id) ?? undefined}
+                  >
+                    {t`恢复默认布局…`}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuSub>
+                    <ContextMenuSubTrigger>{t`市场`}</ContextMenuSubTrigger>
+                    <ContextMenuSubContent aria-label={t`工作区市场`}>
+                      {MARKET_SCOPES.map((scope) => (
+                        <ContextMenuCheckboxItem
+                          key={scope.id}
+                          checked={item.market === scope.id}
+                          onCheckedChange={() => controller.setMarket(item.id, scope.id)}
+                        >
+                          <MenuItemLabel>{scope.name}</MenuItemLabel>
+                        </ContextMenuCheckboxItem>
+                      ))}
+                    </ContextMenuSubContent>
+                  </ContextMenuSub>
+                </ContextMenuContent>
+              </ContextMenu>
+            ))}
+          </div>
           <AddMenu
             catalog={catalog}
             catalogHost={catalogHost}
@@ -531,11 +608,15 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             opener={quickOpener}
           />
         </nav>
+        <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
+        <RunCenterButton controller={controller} workspaceId={workspaceId} onGo={go} />
         <PinnedTools
           pinned={workspace.pinned}
           onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
           onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
         />
+        <DockBook controller={controller} ws={workspaceId} />
+        <DockSync controller={controller} ws={workspaceId} />
         <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
         <LocalServiceStatus
           summary={connectionSummary}
@@ -544,16 +625,22 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
+        <GlobalEstop
+          controller={controller}
+          onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
+        />
       </header>
       <TrialBar controller={controller} />
+      <WatchlistSubscriptions controller={controller} workspace={workspace} />
+      <CnWatchListSync controller={controller} />
       <DerivativesWatchNotice />
-      <WorkspaceCanvas
-        workspace={workspace}
-        controller={controller}
-        openDialog={showDialog}
-        onOpenWorkspace={openWorkspace}
-        catalogHost={catalogHost}
-      />
+      {tradingDesk ? (
+        <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
+          {canvas}
+        </TradeDesk>
+      ) : (
+        canvas()
+      )}
       <InspectContextMenu
         controller={controller}
         onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}
@@ -563,51 +650,62 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         {/* 个股预览（#2985）：单例浮层，任何列表经 PanelHost.stockPreview 请求打开。 */}
         <StockPreview openDialog={showDialog} />
         {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
-        <QuickSearch
-          open={quickSearch}
-          onClose={() => setQuickSearch(false)}
-          controller={controller}
-          workspace={workspace}
-          openDialog={setDialog}
-          onResetLayout={setResetId}
-        />
+        {searchState !== 'closed' && (
+          <QuickSearch
+            open={quickSearch}
+            onClose={() => setSearchState('closing')}
+            onClosed={() => setSearchState((state) => (state === 'closing' ? 'closed' : state))}
+            controller={controller}
+            workspace={workspace}
+            openDialog={setDialog}
+            onResetLayout={setResetId}
+          />
+        )}
       </FocusReturnContext.Provider>
       <FocusReturnContext.Provider value={() => managerOpener.current}>
-        <WorkspaceManagerDialog
-          key={managerSession}
-          open={managerOpen}
-          onOpenChange={setManagerOpen}
-          controller={controller}
-          workspaceId={workspaceId}
-          workspaces={state.workspaces}
-          archiveStatus={archiveStatus}
-          onCreate={createTab}
-          onLoad={go}
-        />
+        {managerSession > 0 && (
+          <Suspense fallback={null}>
+            <WorkspaceManagerDialog
+              key={managerSession}
+              open={managerOpen}
+              onOpenChange={setManagerOpen}
+              controller={controller}
+              workspaceId={workspaceId}
+              workspaces={state.workspaces}
+              archiveStatus={archiveStatus}
+              onCreate={createTab}
+              onLoad={go}
+            />
+          </Suspense>
+        )}
       </FocusReturnContext.Provider>
       {libraryOpen && (
-        <TemplateLibraryDialog
-          market={workspace.market}
-          myTemplates={myTemplates}
-          favorites={templateFavorites}
-          recents={templateRecents}
-          onToggleFavorite={(templateId) => controller.toggleTemplateFavorite(templateId)}
-          onRemoveMine={(templateId) => controller.removeWorkspaceTemplate(templateId)}
-          onPick={(templateId) => {
-            const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
-            if (!id) return
-            setLibraryOpen(false)
-            go(id)
-          }}
-          onClose={() => setLibraryOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <TemplateLibraryDialog
+            market={workspace.market}
+            myTemplates={myTemplates}
+            favorites={templateFavorites}
+            recents={templateRecents}
+            onToggleFavorite={(templateId) => controller.toggleTemplateFavorite(templateId)}
+            onRemoveMine={(templateId) => controller.removeWorkspaceTemplate(templateId)}
+            onPick={(templateId) => {
+              const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
+              if (!id) return
+              setLibraryOpen(false)
+              go(id)
+            }}
+            onClose={() => setLibraryOpen(false)}
+          />
+        </Suspense>
       )}
       {templateOf && (
-        <SaveTemplateDialog
-          initialName={nameOf(templateOf)}
-          onSave={(name) => controller.saveWorkspaceTemplate(templateOf.id, name)}
-          onClose={() => setTemplateOf(null)}
-        />
+        <Suspense fallback={null}>
+          <SaveTemplateDialog
+            initialName={nameOf(templateOf)}
+            onSave={(name) => controller.saveWorkspaceTemplate(templateOf.id, name)}
+            onClose={() => setTemplateOf(null)}
+          />
+        </Suspense>
       )}
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
       <ResetLayoutDialog
@@ -619,6 +717,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         }}
       />
       <AlertToasts controller={controller} />
+      <ReplayOrderDialog controller={controller} />
       <ReplayResultDialog
         execution={controller.execution}
         ledger={controller.ledger}
@@ -626,20 +725,23 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         zoneFor={(instrument) => replayZoneOf(state.workspaces, replay?.owner ?? null, instrument)}
       />
       {(tourAgain !== null || !tourSeen) && (
-        <WorkspaceTour
-          key={tourAgain?.session ?? 0}
-          store={controller.store}
-          takeFocus={tourAgain !== null}
-          onClose={() => {
-            controller.setWorkspaceTourSeen(true)
-            setTourAgain(null)
-          }}
-          // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
-          returnFocus={() =>
-            tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
-          }
-        />
+        <Suspense fallback={null}>
+          <WorkspaceTour
+            key={tourAgain?.session ?? 0}
+            store={controller.store}
+            takeFocus={tourAgain !== null}
+            onClose={() => {
+              controller.setWorkspaceTourSeen(true)
+              setTourAgain(null)
+            }}
+            // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
+            returnFocus={() =>
+              tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
+            }
+          />
+        </Suspense>
       )}
     </div>
   )
+  return <PreferredVenues value={connectionSummary.preferredVenues}>{view}</PreferredVenues>
 }

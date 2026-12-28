@@ -247,6 +247,7 @@ export function TemplateLibraryDialog({
       description={t`搜索、筛选、收藏模板，选一份照它新建工作区`}
       width={1080}
       height={760}
+      initialFocus={search}
       className="kc-tlib"
       footer={
         <>
@@ -278,7 +279,6 @@ export function TemplateLibraryDialog({
             <TextInput
               ref={search}
               type="search"
-              autoFocus
               aria-label={t`搜索模板`}
               placeholder={t`搜模板名、说明或里面的工具，如「龙虎榜」`}
               value={text}

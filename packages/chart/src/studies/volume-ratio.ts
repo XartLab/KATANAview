@@ -29,7 +29,7 @@ const minutesOf = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clo
 const formatters = new Map<string, Intl.DateTimeFormat>()
 
 /** 这一刻在交易所当地是哪天（'YYYY-MM-DD'）、当天第几分钟（带秒的小数）。指标层不引 model/zone.ts（依赖规则），这里用 Intl 自己换。 */
-function localTime(time: number, timeZone: string): { date: string; minute: number } {
+export function localTime(time: number, timeZone: string): { date: string; minute: number } {
   let formatter = formatters.get(timeZone)
   if (!formatter) {
     formatter = new Intl.DateTimeFormat('en-CA', {
