@@ -32,6 +32,7 @@ import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'
 import { BitOrders } from './BitOrders'
+import { LotReminderStrip } from '../ledger-tables/LotReminderStrip'
 import { bitOrders, mergeFills, type MergedFill, type accountDetails, type accountFills } from './account-data'
 import { sortHeads } from '../kit/table/data-table-model'
 import type { EngineMarks } from './engine-pnl'
@@ -389,6 +390,13 @@ export function AccountPanel({
           }
           hideTotals={engine !== null || positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
         />
+        {!bit && (
+          <LotReminderStrip
+            account={account}
+            legs={positions.flatMap((p) => (p.closeLeg ? [p.closeLeg] : []))}
+            onOpen={(leg) => ctx.openPanelDialog('lots', leg)}
+          />
+        )}
       </TabsContent>
       {active ? (
         <TabsContent value="orders">

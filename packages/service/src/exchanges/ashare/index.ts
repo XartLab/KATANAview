@@ -79,6 +79,7 @@ import {
   type RoutingStore,
 } from './routing.ts'
 import { createArchive } from './archive.ts'
+import { TDX_LOCAL_PROVIDER_ID } from '../tdx-local/index.ts'
 import type { PollingSettings } from '../../refresh/settings.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
@@ -132,7 +133,9 @@ import {
   SINA_QUOTE_HEADERS,
   SINA_QUOTE_URL,
 } from './global-quotes.ts'
-import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
+import { ashareDatasetSpecs, createDatasets, isMarketDataset, speedSpec } from './datasets.ts'
+import { createIntradaySignals, intradaySignalsSpec } from './signals.ts'
+import { CN_INTRADAY_SIGNALS, CN_SPEED } from '@katanaview/market/wire/cn/signals'
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
@@ -152,6 +155,7 @@ import {
   type PoolId,
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
+import { ASHARE_MINUTE_ORIGIN, ashareMinuteLoader, createMinuteSignals, minuteSignalSpecs } from './minute-signals.ts'
 import { createNews, newsSpec } from './news.ts'
 import { CLS_NEWS_URL } from './cls.ts'
 import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
@@ -287,6 +291,7 @@ export function ashareInfo(): SourceInfo {
         sinaFlowSpecs(),
         thsHotSpec(),
         intradaySpec(),
+        ...minuteSignalSpecs(ASHARE_MINUTE_ORIGIN),
         turnoverProjectionSpec(),
         newsSpec(),
         keyNewsSpec('jin10+cls+eastmoney+cninfo'),
@@ -302,6 +307,8 @@ export function ashareInfo(): SourceInfo {
         financialsSpec(),
         eventsSpec(),
         dailyDigestSpecs(),
+        intradaySignalsSpec(),
+        speedSpec(),
       ),
   }
 }
@@ -512,6 +519,24 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     log: options.log,
   })
+  // 盘中分钟信号（#3043）：腾讯分时加一分钟 K（同一套 K 线取数，腾讯失败转东方财富），读数与回放在市场包算。
+  const minuteSignals = createMinuteSignals({
+    load: ashareMinuteLoader({
+      tencent,
+      minuteBars: async (symbol, request) => (await bars.getBarsFrom({ symbol, interval: 'M1', ...request })).bars,
+      dailyBars: async (symbol, request) => (await bars.getBarsFrom({ symbol, interval: 'D', ...request })).bars,
+      localBars: () => {
+        const tdx = options.providers?.list().find((provider) => provider.id === TDX_LOCAL_PROVIDER_ID)
+        if (!tdx || tdx.unavailable?.('bars.minute')) return null
+        const { feed } = tdx.open(options.schedule ?? { now: options.now ?? Date.now, every: () => () => {} })
+        return feed ? (symbol, request) => feed.getBars({ symbol, interval: 'M1', ...request }) : null
+      },
+      now: options.now,
+    }),
+    now: options.now,
+    provider: 'tencent',
+    origin: ASHARE_MINUTE_ORIGIN,
+  })
   // 新浪限频很严：串行、至少隔 5 秒（sina.ts）；复权因子与资金流向共用这一个口。
   const sinaProvider = createProvider({
     ...common,
@@ -670,6 +695,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       )
     return { matrix, end }
   }
+  // 盘中异动聚合（#2689）：缓存的全市场快照 + 日线存档的前 59 天收盘。
+  const intradaySignals = createIntradaySignals({ snapshot: datasets.snapshot, matrix: matrixOf })
   const sentimentHistory = createSentimentHistory({
     archive,
     series: options.daySeries,
@@ -847,8 +874,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       },
       subscribeQuotes: quotes.subscribe,
       orderQuotes: quotes.subscribeTicks,
-      factors: async (symbol) =>
-        (await factors.query({ symbol })).rows.map((row) => ({ time: Number(row.date), factor: Number(row.factor) })),
+      watchQuotes: quotes.subscribeEvery,
+      factors: async (symbol, signal) =>
+        (await factors.query({ symbol }, signal)).rows.map((row) => ({
+          time: Number(row.date),
+          factor: Number(row.factor),
+        })),
     }),
   }
   const query: AshareBuiltin['query'] = async (
@@ -857,6 +888,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     signal: AbortSignal,
   ) => {
     if (isMarketDataset(dataset)) return datasets.query(dataset, params)
+    if (dataset === CN_INTRADAY_SIGNALS.id || dataset === CN_SPEED.id) {
+      if (!CN_SPEED.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
+      return dataset === CN_SPEED.id ? datasets.speed() : intradaySignals.query()
+    }
+    if (minuteSignals.handles(dataset)) return withReason(() => minuteSignals.query(dataset, params, signal))
     if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
     if (dataset === CN_CHANGES.id) {
       const parsed = CN_CHANGES.params.safeParse(params)

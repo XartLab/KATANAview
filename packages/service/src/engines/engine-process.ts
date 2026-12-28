@@ -7,10 +7,12 @@
 // 引擎的 stderr 里有几种现状行（k-atana backend/app/engine）：要密钥、就绪、网关掉线与恢复；密钥只经它的 stdin 回过去。
 
 import { spawn, spawnSync } from 'node:child_process'
+import { type EngineHost } from '@katanaview/market/wire/engine'
+import { readBacktests, runBacktest, type BacktestCommand } from './backtest.ts'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
 import type { Message } from '@katanaview/market/wire/message'
-import { bundledLaunch, bundleRoot, type EngineBundle } from './engine-bundle.ts'
+import { bundledLaunch, bundledScript, bundleRoot, type EngineBundle } from './engine-bundle.ts'
 import { credentialsReply, type OkxSecrets } from './engine-creds.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
@@ -78,6 +80,43 @@ function sandboxSetup(dir: string): { config: string; stateRoot: string } {
   const config = join(dir, 'sandbox.toml')
   writeFileSync(config, SANDBOX_CONFIG)
   return { config, stateRoot: join(dir, 'state-sandbox') }
+}
+
+const REAL_ACCOUNT_RECORDS = new Set(['KATANA_RISK_DIR', 'KATANA_EXCEPTIONS'])
+
+/**
+ * 本机撮合的环境：停止记号、亏损账跟着自己的状态目录走。风控目录和例外单队列必须拿掉，它们指着
+ * 真账户的记录：模拟盘亏到线会停掉真账户，在模拟盘解除也会解除真账户的。
+ */
+function sandboxEnv(parent: NodeJS.ProcessEnv, stateRoot: string): NodeJS.ProcessEnv {
+  const own = Object.entries(parent).filter(([key]) => !REAL_ACCOUNT_RECORDS.has(key.toUpperCase()))
+  return { ...Object.fromEntries(own), KATANA_STATE_ROOT: stateRoot }
+}
+
+/** 选了本机撮合时换成服务写的那份配置。没地方写就报错：绝不能悄悄按默认配置连账户。 */
+function withSandbox(settings: EngineSettings, dir: string | undefined) {
+  if (settings.matching !== 'sandbox') return { effective: settings, sandbox: null }
+  if (!dir) throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
+  const sandbox = sandboxSetup(dir)
+  return { effective: { ...settings, config: sandbox.config }, sandbox }
+}
+
+/**
+ * 回测怎么起：解释器和配置跟起引擎时一致，限额和费率才对得上（k-atana#4061）。
+ * 状态目录不跟着本机撮合换：引擎把回测结果和下载的历史数据放在里面，换了就看不到旧结果、数据也要重下。
+ */
+function backtestBase(
+  settings: EngineSettings,
+  bundle: EngineBundle | undefined,
+  dir: string | undefined,
+): BacktestCommand {
+  const { effective } = withSandbox(settings, dir)
+  if (effective.folder === '' && bundle) {
+    const { config, ...launch } = bundledScript(bundle, 'backtest.py', configPath(effective))
+    return { ...launch, tail: ['--config', config] }
+  }
+  const { command, args, config } = katanaLauncher(effective, realHasUv)
+  return { command, args: [...args, 'backtest'], tail: config, cwd: effective.folder, env: process.env }
 }
 
 export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | 'stopped'
@@ -163,8 +202,11 @@ export const configPath = (settings: EngineSettings): string | null => {
   return isAbsolute(config) ? config : join(settings.folder, config)
 }
 
-/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
-export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
+/** katana.py 怎么起（解释器和脚本）以及 --config 那一对参数；起引擎和回测共用，各自拼自己认识的参数。 */
+export function katanaLauncher(
+  settings: EngineSettings,
+  hasUv: () => boolean,
+): { command: string; args: string[]; config: string[] } {
   // 完整解释器路径（Windows 常带空格，如 C:\Program Files\Python313\python.exe）整段当一条命令；存在这个文件就不按空格切。
   const pythonRaw = settings.python?.trim()
   const python =
@@ -173,15 +215,15 @@ export function engineCommand(settings: EngineSettings, hasUv: () => boolean): {
   const config = configPath(settings)
   return {
     command: base[0]!,
-    args: [
-      ...base.slice(1),
-      join('scripts', 'katana.py'),
-      'engine',
-      '--credentials-stdin',
-      '--config',
-      ...(config === null ? [] : [config]),
-    ],
+    args: [...base.slice(1), join('scripts', 'katana.py')],
+    config: ['--config', ...(config === null ? [] : [config])],
   }
+}
+
+/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
+export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
+  const { command, args, config } = katanaLauncher(settings, hasUv)
+  return { command, args: [...args, 'engine', '--credentials-stdin', ...config] }
 }
 
 const lastLines = (text: string): string | undefined => {
@@ -250,16 +292,12 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     let spawned: ChildLike
     let command = ''
     try {
-      // 选了本机撮合却没地方写配置，就报错：绝不能悄悄按默认配置连账户。
-      if (settings.matching === 'sandbox' && !options.sandboxDir)
-        throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
-      const sandbox = settings.matching === 'sandbox' ? sandboxSetup(options.sandboxDir!) : null
-      const effective = sandbox ? { ...settings, config: sandbox.config } : settings
+      const { effective, sandbox } = withSandbox(settings, options.sandboxDir)
       const plan =
         effective.folder === '' && options.bundle
           ? bundledLaunch(options.bundle, configPath(effective))
           : { ...engineCommand(effective, hasUv), cwd: effective.folder, env: undefined }
-      if (sandbox) plan.env = { ...(plan.env ?? process.env), KATANA_STATE_ROOT: sandbox.stateRoot }
+      if (sandbox) plan.env = sandboxEnv(plan.env ?? process.env, sandbox.stateRoot)
       command = plan.command
       spawned = spawnEngine(plan.command, plan.args, plan.cwd, plan.env)
     } catch (error) {
@@ -553,6 +591,10 @@ export type EngineConnectionsOptions = {
 export type EngineConnections = {
   admin: ConnectionAdmin
   channel: AccountChannel
+  /** 启动前回测：用正在连的（或唯一一条）连接填的文件夹和 python。 */
+  backtest: NonNullable<EngineHost['backtest']>
+  /** 读回测记录：同一个文件夹和 python；引擎不用在跑。 */
+  backtestRead: NonNullable<EngineHost['backtestRead']>
   close(): Promise<void>
 }
 
@@ -707,10 +749,47 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     disconnect,
   }
 
+  const running = new Set<() => void>()
+  /** 用正在连的（或唯一一条）连接起一次回测类命令；记着它，服务关掉时一起取消。 */
+  const inFolder = (
+    start: (base: Parameters<typeof runBacktest>[0], done: Parameters<typeof runBacktest>[2]) => () => void,
+    done: Parameters<typeof runBacktest>[2],
+  ) => {
+    const settings = stored[[...wanted][0] ?? Object.keys(stored)[0] ?? '']
+    if (!settings) {
+      done({ ok: false, code: 'no_connection', message: '' })
+      return () => {}
+    }
+    let base: Parameters<typeof runBacktest>[0]
+    try {
+      base = backtestBase(settings, bundle, options.dataDir ? join(options.dataDir, 'engine') : undefined)
+    } catch (error) {
+      done({ ok: false, message: error instanceof Error ? error.message : String(error) })
+      return () => {}
+    }
+    const cancel = start(base, (outcome) => {
+      running.delete(cancel)
+      done(outcome)
+    })
+    running.add(cancel)
+    return () => {
+      running.delete(cancel)
+      cancel()
+    }
+  }
+  const backtest: EngineConnections['backtest'] = (input, done) =>
+    inFolder((base, finish) => runBacktest(base, input, finish), done)
+  const backtestRead: EngineConnections['backtestRead'] = (run, done, grid) =>
+    inFolder((base, finish) => readBacktests(base, run, finish, grid), done)
+
   return {
     admin,
     channel,
+    backtest,
+    backtestRead,
     async close() {
+      for (const cancel of running) cancel()
+      running.clear()
       wanted.clear()
       await Promise.all([...supervisors.values()].map((item) => item.stop()))
     },

@@ -378,6 +378,10 @@ msgstr "下跌"
 msgid "下跌 %"
 msgstr "下跌 %"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "不低于"
+msgstr "不低于"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "不再提示"
 msgstr "不再提示"
@@ -398,6 +402,10 @@ msgstr "不认识的旗标颜色"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "不认识的颜色"
 msgstr "不认识的颜色"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "不高于"
+msgstr "不高于"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "东方财富"
@@ -479,6 +487,10 @@ msgstr "交易日"
 #: src/panels/kit/alerts/alerts.ts
 msgid "仅一次"
 msgstr "仅一次"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "今天除权除息没查成"
+msgstr "今天除权除息没查成"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "今日收盘"
@@ -644,6 +656,10 @@ msgstr "最后一个列表不能删"
 msgid "最后一根才有信号，延长回测区间"
 msgstr "最后一根才有信号，延长回测区间"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "最后成交 {clock}"
+msgstr "最后成交 {clock}"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.maxLayers"
@@ -801,6 +817,15 @@ msgstr "利好"
 #: src/panels/kit/news/news-data.ts
 msgid "利空"
 msgstr "利空"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "到期"
+msgstr "到期"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "到期提醒"
+msgstr "到期提醒"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
@@ -1135,18 +1160,23 @@ msgstr "失败"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托发出时"
-msgstr "委托发出时"
+msgid "委托全部成交时（含止盈）"
+msgstr "委托全部成交时（含止盈）"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托成交时"
-msgstr "委托成交时"
+msgid "委托成交了一部分时"
+msgstr "委托成交了一部分时"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托撤掉时"
-msgstr "委托撤掉时"
+msgid "委托挂出时"
+msgstr "委托挂出时"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "委托撤掉或过期时"
+msgstr "委托撤掉或过期时"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1471,6 +1501,11 @@ msgctxt "qty unit"
 msgid "张"
 msgstr "张"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "强平"
+msgstr "强平"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "当前更改没保存，丢弃并应用「{name}」？"
@@ -1558,9 +1593,22 @@ msgstr "打开 {0}"
 msgid "打开 {0} 永续"
 msgstr "打开 {0} 永续"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次已卖完"
+msgstr "批次已卖完"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次的成本、买入日或记账方式改过，请重新设"
+msgstr "批次的成本、买入日或记账方式改过，请重新设"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
 msgstr "把当前设置存成新模板…"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "拇指琴"
+msgstr "拇指琴"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
@@ -1574,6 +1622,11 @@ msgstr "挂单量"
 #: src/panels/kit/market/volume-unit.ts
 msgid "挂单量 ({base})"
 msgstr "挂单量 ({base})"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "挂着的委托改了价或量时"
+msgstr "挂着的委托改了价或量时"
 
 #: src/panels/kit/alerts/trigger-names.ts
 msgid "指数价"
@@ -1591,10 +1644,6 @@ msgstr "指标模板满了（最多 {MAX_INDICATOR_TEMPLATES} 个），先删几
 #: src/panels/kit/EstimateBadge.tsx
 msgid "按 K 线估算"
 msgstr "按 K 线估算"
-
-#: src/panels/kit/alerts/sound-events.ts
-msgid "按提醒自己的音高"
-msgstr "按提醒自己的音高"
 
 #: src/panels/kit/order/FillNotice.tsx
 msgid "按本金的 50% 回测"
@@ -1658,6 +1707,11 @@ msgstr "收藏：{0}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "收起"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "改单"
+msgstr "改单"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "改名"
@@ -1754,6 +1808,11 @@ msgstr "文件格式不兼容：缺少 settings"
 #: src/panels/kit/settings/templates.ts
 msgid "文件格式不兼容：这不是 {0} 的模板"
 msgstr "文件格式不兼容：这不是 {0} 的模板"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "断开过的交易所账户恢复时"
+msgstr "断开过的交易所账户恢复时"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1871,6 +1930,11 @@ msgstr "有账户不在台账里"
 #: src/panels/kit/market/missing-reason.ts
 msgid "服务说：{0}"
 msgstr "服务说：{0}"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "木"
+msgstr "木"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "自选视图"
@@ -2006,13 +2070,9 @@ msgid "模式不对"
 msgstr "模式不对"
 
 #: src/panels/kit/alerts/sound-events.ts
-msgid "模拟盘强平"
-msgstr "模拟盘强平"
-
-#: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "模拟盘或回放的仓位被强平时"
-msgstr "模拟盘或回放的仓位被强平时"
+msgid "模拟盘、回放的仓位被强平时（实盘不报）"
+msgstr "模拟盘、回放的仓位被强平时（实盘不报）"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "模拟行情"
@@ -2041,14 +2101,34 @@ msgstr "次日开盘"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止损"
+msgstr "止损"
+
 #. placeholder {0}: request.stopLoss
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
 msgstr "止损 {0}"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "止损单全部成交时"
+msgstr "止损单全部成交时"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "止损成交"
+msgstr "止损成交"
+
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
 msgstr "止损限价"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止盈"
+msgstr "止盈"
 
 #. placeholder {0}: request.takeProfit
 #: src/panels/kit/order/order-ticket-model.ts
@@ -2317,6 +2397,11 @@ msgstr "点一下重新取数"
 msgid "点一下隐藏这条线"
 msgstr "点一下隐藏这条线"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "爵士夜"
+msgstr "爵士夜"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"
 msgstr "生效"
@@ -2503,6 +2588,11 @@ msgstr "组内同步：{0}"
 msgid "组内同步：品种"
 msgstr "组内同步：品种"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "经典"
+msgstr "经典"
+
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "结果"
 msgstr "结果"
@@ -2676,6 +2766,10 @@ msgid "蓝旗"
 msgstr "蓝旗"
 
 #: src/panels/kit/alerts/alerts.ts
+msgid "行情停在 {clock}，现在没在盯"
+msgstr "行情停在 {clock}，现在没在盯"
+
+#: src/panels/kit/alerts/alerts.ts
 msgid "行情断了，接上后从头看起，断开那段不补"
 msgstr "行情断了，接上后从头看起，断开那段不补"
 
@@ -2772,6 +2866,14 @@ msgstr "调整设置栏宽度"
 msgid "财联社"
 msgstr "财联社"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户断开"
+msgstr "账户断开"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户连上"
+msgstr "账户连上"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "资产代码不对"
@@ -2815,6 +2917,10 @@ msgstr "运行时间线"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "还没取到"
 msgstr "还没取到"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "还没收到这个品种的行情价"
+msgstr "还没收到这个品种的行情价"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "还没有模板"
@@ -2980,6 +3086,11 @@ msgstr "连接行情，开始看图"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
+msgid "连着的交易所账户断开时"
+msgstr "连着的交易所账户断开时"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "连着的本机服务断开时"
 
@@ -3012,6 +3123,11 @@ msgstr "逐笔成交已补到 {0}前，还在后台往回补"
 msgid "通达信"
 msgstr "通达信"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "部分成交"
+msgstr "部分成交"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"
 msgstr "重置"
@@ -3034,6 +3150,11 @@ msgstr "重试{name}"
 msgid "金十"
 msgstr "金十"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "金属"
+msgstr "金属"
+
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "锁定"
@@ -3051,6 +3172,10 @@ msgstr "问 Agent"
 msgid "限价"
 msgstr "限价"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "除权除息了，提醒价是除权前算的，请重新设"
+msgstr "除权除息了，提醒价是除权前算的，请重新设"
+
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "隐藏"
@@ -3062,6 +3187,11 @@ msgstr "隔行背景"
 #: src/panels/kit/market/market-status.ts
 msgid "集合竞价"
 msgstr "集合竞价"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "霓虹"
+msgstr "霓虹"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"

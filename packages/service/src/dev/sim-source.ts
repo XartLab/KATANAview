@@ -30,6 +30,7 @@ import {
   isSimCnPremarket,
   isSimCnPool,
   isSimCnSnapshot,
+  isSimCnSignals,
   loadSimDirectory,
   querySimCnChanges,
   querySimCnBoards,
@@ -40,6 +41,7 @@ import {
   querySimCnPremarket,
   querySimCnPool,
   querySimCnSnapshot,
+  querySimCnSignals,
   querySimDataset,
   SIM_EPOCH,
   SIM_INSTRUMENTS,
@@ -54,6 +56,7 @@ import {
   simFactors,
   simCnPoolSpecs,
   simCnSnapshotSpecs,
+  simCnSignalSpecs,
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
@@ -67,6 +70,8 @@ import { isSimCnKeyNews, querySimCnKeyNews, simCnKeyNewsSpecs } from './sim-asha
 import { isSimCnEmotion, querySimCnEmotion, simCnEmotionSpecs, withSimEmotion } from './sim-ashare-emotion.ts'
 import { hasNativeEngine } from '@katanaview/data-engine'
 import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
+import { minuteSignalSpecs } from '../exchanges/ashare/minute-signals.ts'
+import { SIM_MINUTE_ORIGIN, withSimMinuteSignals } from './sim-ashare-minute.ts'
 import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
 import { isSimCnSeals, querySimCnSeals, simCnSealsSpecs } from './sim-ashare-seals.ts'
 import { isSimCnEvents, querySimCnEvents, simCnEventsSpecs } from './sim-ashare-events.ts'
@@ -124,6 +129,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnPoolSpecs(),
       ...simCnBoardSpecs(),
       ...simCnSnapshotSpecs(),
+      ...simCnSignalSpecs(),
       ...simCnChangesSpecs(),
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
@@ -141,6 +147,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnTurnoverSpecs(),
       ...simCnSealsSpecs(),
       ...simCnEventsSpecs(),
+      ...minuteSignalSpecs(SIM_MINUTE_ORIGIN),
     ],
   }
 }
@@ -201,7 +208,7 @@ export function simAdapter({
 } = {}): SourceAdapter {
   const info = simSourceInfo({ barsOnly })
   const source = universe
-  return {
+  return withSimMinuteSignals(fault, {
     info: () => info,
     open: (clock) => ({
       liquidationPrice: 'last',
@@ -274,6 +281,8 @@ export function simAdapter({
         if (isSimCnTurnover(dataset)) return querySimCnTurnover(clock, dataset, params)
         // 封板盘口（sim-ashare-seals.ts）：按脚本造五档，判定与记录在 Rust。
         if (isSimCnSeals(dataset)) return querySimCnSeals(clock, params)
+        // 盘中异动聚合与 5 分钟涨速：跟真实源同一份纯函数。
+        if (isSimCnSignals(dataset)) return querySimCnSignals(clock, dataset, params, source)
         // A 股事件日历（sim-ashare-events.ts）：确定性的事件，归一在 Rust。
         if (isSimCnEvents(dataset)) return querySimCnEvents(clock, dataset, params)
         return isSimCnPool(dataset)
@@ -297,7 +306,7 @@ export function simAdapter({
                           : querySimDataset(clock, dataset, params)
       },
     }),
-  }
+  })
 }
 
 /** 模拟行情里没有的 A 股报 not_found（没有模拟全市场时，模拟的 A 股只有几只）。 */

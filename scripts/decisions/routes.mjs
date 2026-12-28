@@ -152,7 +152,7 @@ export const routes = [
     file: /^src\/(?:analysis|panels\/(?:analysis|whiteboard))\//,
     ids: '0011 0030 0039 0058 0059',
     tests: ['src/analysis/board.test.ts', 'src/analysis/table-rows.test.ts'],
-    owns: 'src/analysis src/panels/analysis src/panels/whiteboard src/panels/screener src/panels/market-stats',
+    owns: 'src/analysis src/panels/analysis src/panels/whiteboard src/panels/screener src/panels/market-stats src/panels/cn-watch-rules',
     probe: '换视图、截断和改变分量后，复制、导出、Agent 仍读全量。核对表头重复和字段单位。',
   },
   {
@@ -340,6 +340,17 @@ export const routes = [
     owns: 'packages/volume-field packages/orderflow-wasm packages/book-wasm src/flow-worker.ts src/panels/heatmap',
     flows: 'J04',
     docs: [journeys, guide('rust-and-gpu')],
+  },
+  {
+    task: /原生\s*WebGPU|混合\s*GPU|字形图集|零拷贝|glyph-atlas|footprint-native|zero-copy-ring|drawDirect/i,
+    file: /(?:footprint-native|glyph-atlas|footprint_render\.wgsl|zero-copy-ring|paint-(?:host|protocol)|check-gpu)/,
+    ids: 'c0018',
+    tests: [
+      'packages/chart/src/gpu/footprint-native.test.ts',
+      'packages/chart/src/gpu/glyph-atlas.test.ts',
+      'src/panels/kit/paint/zero-copy-ring.test.ts',
+      'scripts/check-gpu-shaders.test.ts',
+    ],
   },
   {
     task: /逐笔|深度|盘口|订单流|datafeed|建柱/i,

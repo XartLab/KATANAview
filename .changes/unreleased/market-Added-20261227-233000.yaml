@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Holdings without a protective stop.** Engine snapshot instances carry `noStop` (`instrumentId`, `reason`) from the engine's `no_stop`; the run center writes each reason on the instance row and card. Absent on older engines, where nothing is claimed about stop coverage."
+time: 2026-12-27T23:30:00.000000+08:00

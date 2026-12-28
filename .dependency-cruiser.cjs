@@ -404,10 +404,16 @@ module.exports = {
       comment:
         'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
       from: { path: '^src/main\\.tsx$' },
-      // 例外：足迹的 GPU 层（图表包决策记录 0016，#1944）。图表在主线程，足迹要画在主层里；它由 render/footprint-gpu.ts 动态引入，首屏不带 three.js。
+      // 例外：足迹的 GPU 层（图表包决策记录 0016，#1944）及零 Three.js 原生 WebGPU 足迹管线（图表包决策记录 0018）。
+      // footprint-layer / stage 由 render/footprint-gpu.ts 动态引入，首屏不带 three.js；
+      // footprint-native / glyph-atlas / compute-engine / shaders/wgsl-sources 均不依赖 three.js。
       to: {
         path: '^packages/chart/src/gpu/',
-        pathNot: '^packages/chart/src/gpu/(footprint-layer|stage)\\.ts$',
+        pathNot: [
+          '^packages/chart/src/gpu/(footprint-layer|stage)\\.ts$',
+          '^packages/chart/src/gpu/(footprint-native|glyph-atlas|compute-engine)\\.ts$',
+          '^packages/chart/src/gpu/shaders/wgsl-sources\\.ts$',
+        ],
         reachable: true,
       },
     },
@@ -697,7 +703,7 @@ module.exports = {
       severity: 'error',
       comment:
         'gpu 只经它自己的出口（@katanaview/chart/gpu）给出去；包里别的地方不引入它，主出口才不带 three.js。' +
-        '例外：render/footprint-gpu.ts 动态引入足迹的 GPU 层（图表包决策记录 0016，#1944）。',
+        '例外：render/footprint-gpu.ts 动态引入足迹的 GPU 层（图表包决策记录 0016，#1944）与零 Three.js 原生 WebGPU 足迹（0018）。',
       from: { path: '^packages/chart/src/(?!gpu/|render/footprint-gpu.ts$)' },
       to: { path: '^packages/chart/src/gpu/' },
     },

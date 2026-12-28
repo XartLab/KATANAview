@@ -85,6 +85,7 @@ test('OKX 全仓多 2、逐仓空 2 逐行平，现货先问卖多少', async ({
     await expect(row('逐仓')).toHaveCount(1)
     await expect(row('全仓')).toContainText('多 0.02')
     await expect(row('逐仓')).toContainText('空 0.02')
+    // browser-practice-allow fixed-wait: 只为截图前等高亮过渡走完
     await page.waitForTimeout(600)
     await shot('1-rows')
   })

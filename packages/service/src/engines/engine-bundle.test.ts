@@ -32,6 +32,8 @@ test('随包引擎：直接起 run_node.py，工作区和状态在数据目录�
   expect(launch.args.slice(1)).toEqual(['--credentials-stdin', '--config', join(dataDir, 'engine.toml')])
   expect(launch.env.KATANA_WORKSPACE).toBe(join(dataDir, 'workspace'))
   expect(launch.env.KATANA_STATE_ROOT).toBe(join(dataDir, 'state'))
+  // 风控记录不放在引擎自己的状态目录里。
+  expect(launch.env.KATANA_RISK_DIR).not.toContain(dataDir)
   const path = Object.entries(launch.env).find(([key]) => key.toUpperCase() === 'PATH')![1]!
   expect(path.split(delimiter)[0]).toBe(join(root, 'uta'))
   expect(readFileSync(join(dataDir, 'engine.toml'), 'utf8')).toContain('mode = "demo"')

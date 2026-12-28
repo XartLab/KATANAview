@@ -28,7 +28,12 @@ import {
   type WebGpuComputePipelineLike,
   type WebGpuDeviceLike,
 } from './compute-engine'
-import { CLUSTER_SCAN_WGSL, FOOTPRINT_CULL_WGSL, HEATMAP_NORMALIZE_WGSL } from './shaders/wgsl-sources'
+import {
+  CLUSTER_SCAN_WGSL,
+  FOOTPRINT_CULL_WGSL,
+  FOOTPRINT_RENDER_WGSL,
+  HEATMAP_NORMALIZE_WGSL,
+} from './shaders/wgsl-sources'
 
 interface RecordedDispatch {
   readonly label: string
@@ -212,6 +217,7 @@ describe('WGSL shader sources & uniform packing contracts', () => {
     expect(HEATMAP_NORMALIZE_WGSL).toBe(readFileSync(join(dir, 'heatmap_normalize.wgsl'), 'utf8'))
     expect(CLUSTER_SCAN_WGSL).toBe(readFileSync(join(dir, 'cluster_scan.wgsl'), 'utf8'))
     expect(FOOTPRINT_CULL_WGSL).toBe(readFileSync(join(dir, 'footprint_cull.wgsl'), 'utf8'))
+    expect(FOOTPRINT_RENDER_WGSL).toBe(readFileSync(join(dir, 'footprint_render.wgsl'), 'utf8'))
   })
 
   it('packs 16-byte aligned uniform structs for all three compute shaders', () => {
