@@ -2,6 +2,7 @@
 // 复权因子数据集 cn.adjustFactors：股票用新浪 hfq.js；ETF、LOF 用东方财富分红与拆分记录加不复权日线合成（市场包 fundFactors）。
 // 每只一天只问一次，缓存到北京时间换日；指数没有除权，回空表。
 
+import { isBackground } from '../../priority.ts'
 import { fundFactors, type FundEvent } from '@katanaview/market/adjust'
 import type { Bar } from '@katanaview/market/datafeed'
 import { CN_ADJUST_FACTORS } from '@katanaview/market/wire/cn/market'
@@ -72,11 +73,15 @@ export function createFactors(options: FactorsOptions) {
     }
   }
 
-  async function load(ref: string): Promise<DatasetTable> {
+  async function load(ref: string, signal?: AbortSignal): Promise<DatasetTable> {
     const symbol = parseRef(ref)!
     const kind = kindOf(symbol)?.kind
     const factors =
-      kind === 'stock' ? await options.sina.factors(symbol) : kind === 'fund' ? await loadFund(ref, symbol.code) : []
+      kind === 'stock'
+        ? await options.sina.factors(symbol, signal)
+        : kind === 'fund'
+          ? await loadFund(ref, symbol.code)
+          : []
     const fetchedAt = now()
     return {
       dataset: CN_ADJUST_FACTORS.id,
@@ -88,7 +93,7 @@ export function createFactors(options: FactorsOptions) {
   }
 
   return {
-    async query(params: Record<string, unknown>): Promise<DatasetTable> {
+    async query(params: Record<string, unknown>, signal?: AbortSignal): Promise<DatasetTable> {
       const parsed = CN_ADJUST_FACTORS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const symbol = parseRef(parsed.data.symbol)!
@@ -103,7 +108,10 @@ export function createFactors(options: FactorsOptions) {
       const ref = refOf(symbol)
       const day = beijingDate(now())
       let entry = cache.get(ref)
-      if (!entry || entry.day !== day) {
+      // 后台查询（持仓提醒查除权）自己取、带自己的取消信号：图表不搭它的车，免得跟着排后面、跟着被取消。取回来照样进缓存。
+      const alone = isBackground() && entry?.day !== day
+      if (alone) entry = { day, table: load(ref, signal) }
+      else if (!entry || entry.day !== day) {
         for (const [key, old] of cache) if (old.day !== day) cache.delete(key)
         const created: Entry = { day, table: load(ref) }
         entry = created
@@ -113,7 +121,9 @@ export function createFactors(options: FactorsOptions) {
         })
       }
       try {
-        return await entry.table
+        const table = await entry.table
+        if (alone && cache.get(ref)?.day !== day) cache.set(ref, entry)
+        return table
       } catch (error) {
         if (!(error instanceof UpstreamError)) throw error
         throw new WireError('source_error', error.message, { code: error.failure, text: error.message })
