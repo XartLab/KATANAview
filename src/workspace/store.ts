@@ -192,7 +192,8 @@ import {
   alignSyncedDrawings,
   drawingOps,
   holdDrawings,
-  replayDrawingOps,
+  acceptDrawings,
+  linesElsewhere,
   stopDrawingSync,
   type DrawingOp,
   stampPlacement,
@@ -229,6 +230,7 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
+import type { Drawing } from '@katanaview/chart'
 import { sharedDrawings } from '../panels/kit/drawing/drawing-scope'
 import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
 import { heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
@@ -600,6 +602,8 @@ export function createConsoleController(
   let heldBroadcasts: BridgeMessage[] = []
   /** 试穿里在全局同步下画、挪、删过的线，接受时依次做到别的工作区；还原时丢掉。 */
   let trialOps: DrawingOp[] = []
+  /** 试穿开始时别的全局工作区已经有条目的品种：之后没了是被删光了，一直没有则以试穿前的正式布局为准。 */
+  let trialElsewhere = new Set<string>()
   /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
   let writingAs: AgentOrigin | null = null
   const broadcast = (workspaceId: string, raw: BridgeMessage) => {
@@ -852,6 +856,12 @@ export function createConsoleController(
       trialBase = base
       trialHistories = new Map(widgetIds(base).map((id) => [id, histories.get(id) ?? EMPTY_HISTORY]))
       trialLayoutHistory = layoutHistories.get(base.id) ?? EMPTY_LAYOUT_HISTORY
+      trialElsewhere = new Set(
+        base.layout.panes
+          .flatMap((pane) => pane.widgets)
+          .flatMap((widget) => Object.keys(widget.drawings ?? {}))
+          .filter((symbol) => linesElsewhere(store.state.workspace, base.id, symbol)),
+      )
       store.setState((state) => ({
         ...state,
         trial: { ...who, changes: 0, marked: [] },
@@ -880,47 +890,56 @@ export function createConsoleController(
   }
 
   /**
-   * 接受试穿后把画图交出去：记下的步骤做到别的全局工作区；试穿的工作区眼下开着同步就跟它们合一次（同 id 以它们为准）；
-   * 最后按合好的结果告诉别的窗口。哪一步存不下就关掉试穿那个工作区的同步，线各自留着。
+   * 试穿中的工作区打开全局同步：它独有的线（别处没有、试穿前也不是共用的）记成新增，接受时给别处。
    */
-  function shareTrialDrawings(previous: WorkspaceState, workspaceId: string, ops: readonly DrawingOp[]) {
+  function joinedInTrial(workspaceId: string) {
+    const base = trialBase
+    if (!base || store.state.trial?.workspaceId !== workspaceId) return
+    const state = store.state.workspace
+    const widgets = state.workspaces
+      .find((item) => item.id === workspaceId)
+      ?.layout.panes.flatMap((pane) => pane.widgets)
+    for (const widget of widgets ?? [])
+      for (const [symbol, list] of Object.entries(widget.drawings ?? {})) {
+        const known = new Set(latestLines(state, base, symbol).map((drawing) => drawing.id))
+        trialOps.push(
+          ...drawingOps(
+            symbol,
+            [],
+            list.filter((drawing) => !known.has(drawing.id)),
+          ),
+        )
+      }
+  }
+
+  /** 别处最新的线；别处从来没有过这个品种时，取试穿前就开着全局同步的正式布局里那份。 */
+  function latestLines(state: WorkspaceState, base: ConsoleWorkspace, symbol: string): readonly Drawing[] {
+    const there = linesElsewhere(state, base.id, symbol)
+    if (there || trialElsewhere.has(symbol) || base.drawingSync !== 'global') return there ?? []
+    const widgets = base.layout.panes.flatMap((pane) => pane.widgets)
+    return widgets.find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ?? []
+  }
+
+  /** 接受试穿后把画图交出去（acceptDrawings）。合不下就关掉试穿那个工作区的同步，线各自留着。 */
+  function shareTrialDrawings(base: ConsoleWorkspace, ops: readonly DrawingOp[]) {
     const current = store.state.workspace
-    const replayed = replayDrawingOps(current, workspaceId, ops)
-    if (!replayed) for (const listener of syncDroppedListeners) listener()
-    const others = { ...current, workspaces: current.workspaces.filter((item) => item.id !== workspaceId) }
-    const shared = replayed ? alignDrawings(others, replayed) : stopDrawingSync(current, workspaceId)
-    store.setState((state) => ({ ...state, workspace: shared }))
-    // 别的工作区排前面：试穿的那个关着同步时，它那份不代表大家的。
-    const widgetsOf = (state: WorkspaceState, only: (item: ConsoleWorkspace) => boolean) =>
-      state.workspaces
-        .filter(only)
-        .sort((left, right) => Number(left.id === workspaceId) - Number(right.id === workspaceId))
-        .flatMap((item) => item.layout.panes.flatMap((pane) => pane.widgets))
-    const listOf = (widgets: readonly PanelInstance[], symbol: string) =>
-      widgets.find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ?? []
-    const now = widgetsOf(shared, (item) => item.drawingSync === 'global')
-    if (now.length === 0) return
-    const had = [
-      widgetsOf(previous, (item) => item.id === workspaceId),
-      widgetsOf(previous, (item) => item.id !== workspaceId && item.drawingSync === 'global'),
-    ]
-    const symbols = new Set([...ops.map((op) => op.symbol), ...now.flatMap((w) => Object.keys(w.drawings ?? {}))])
-    for (const symbol of symbols) {
-      const drawings = [...listOf(now, symbol)]
-      if (had.some((widgets) => JSON.stringify(listOf(widgets, symbol)) !== JSON.stringify(drawings)))
-        bridge.send({ type: 'drawings', symbol, drawings })
-    }
+    const shared = acceptDrawings(current, base.id, ops, (symbol) => latestLines(current, base, symbol))
+    if (!shared) for (const listener of syncDroppedListeners) listener()
+    store.setState((state) => ({ ...state, workspace: shared?.state ?? stopDrawingSync(current, base.id) }))
+    for (const [symbol, drawings] of shared?.changed ?? []) bridge.send({ type: 'drawings', symbol, drawings })
   }
 
   /** 人接受试穿：现在的样子写进存档。 */
   const acceptTrial = (): ActionResult => {
     if (!store.state.trial) return fail(t`没有在试穿的改动`)
+    // 先收下别的窗口最新写的（它们的广播可能还没到）。
+    receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
     const previous = archived(store.state.workspace)
-    const { workspaceId } = store.state.trial
+    const base = trialBase
     const ops = trialOps
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('接受了', true)
-    shareTrialDrawings(previous, workspaceId, ops)
+    if (base) shareTrialDrawings(base, ops)
     // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
     if (store.state.archiveStatus === 'invalid') return ok()
     const written = persist(previous, store.state.workspace)
@@ -1591,6 +1610,7 @@ export function createConsoleController(
         const next = setDrawingSync(store.state.workspace, found.workspace.id, action.mode)
         if (!next) return fail(t`合起来的绘图太多，存不下了`)
         update(() => next)
+        if (action.mode === 'global' && found.workspace.drawingSync !== 'global') joinedInTrial(found.workspace.id)
         // 开全局同步合出来的那一份也告诉别的窗口：它们拥有的全局工作区换成同一份
         // （范围里的图合完都是同一份，读发起的这张图就行）
         if (action.mode === 'global' && found.workspace.drawingSync !== 'global')
@@ -1793,10 +1813,23 @@ export function createConsoleController(
     },
   )
 
+  /** 试穿中的工作区不收别处的画图，但存档里它的正式布局照常收。 */
+  function receiveIntoTrialBase(symbol: string, drawings: readonly Drawing[]) {
+    const base = trialBase
+    if (!store.state.trial || !base) return
+    const only = { ...store.state.workspace, workspaces: [base] }
+    const received = receiveGlobalDrawings(only, owned(), symbol, drawings)?.workspaces[0]
+    if (!received || received === base) return
+    const before = archived(store.state.workspace)
+    trialBase = received
+    if (store.state.archiveStatus !== 'invalid') persist(before, archived(store.state.workspace))
+  }
+
   /** 别的窗口里联动组发生的事：落到本窗口拥有的工作区里同组的面板上。收到的不再往外发，所以窗口之间不回声。 */
   const receiveBridge = (message: BridgeMessage) => {
     if (message.type === 'drawings') {
       update((current) => receiveGlobalDrawings(current, owned(), message.symbol, message.drawings) ?? current)
+      receiveIntoTrialBase(message.symbol, message.drawings)
       return
     }
     const mine = store.state.workspace.workspaces.filter((workspace) => owned().has(workspace.id))

@@ -510,31 +510,59 @@ export function drawingOps(symbol: string, had: readonly Drawing[], now: readonl
   ]
 }
 
-/** 接受试穿：把记下的步骤依次做到别的全局同步工作区的图上。哪张图存不下返回 null。 */
-export function replayDrawingOps(
+/** 别的全局同步工作区（不含试穿的那个）里，这个品种眼下的线；谁都没有这个品种的条目是 undefined。 */
+export function linesElsewhere(state: WorkspaceState, trialWorkspaceId: string, symbol: string) {
+  return chartsIn(state, elsewhere(state, trialWorkspaceId)).find((widget) => widget.drawings?.[symbol])?.drawings?.[
+    symbol
+  ]
+}
+
+function elsewhere(state: WorkspaceState, trialWorkspaceId: string): Set<string> {
+  return new Set(
+    state.workspaces.filter((w) => w.drawingSync === 'global' && w.id !== trialWorkspaceId).map((w) => w.id),
+  )
+}
+
+/**
+ * 接受试穿：取别处当下最新的线，把试穿里记下的步骤依次做上去，写给别的全局工作区；试穿的工作区眼下开着同步就写同一份
+ * （它自己的旧副本不当来源）。没记到步骤的品种不写别处。latest 给出某品种「别处最新的那份」。
+ * changed 是别处因此变了的品种与结果（要告诉别的窗口的）。哪张图存不下返回 null。
+ */
+export function acceptDrawings(
   state: WorkspaceState,
   trialWorkspaceId: string,
   ops: readonly DrawingOp[],
-): WorkspaceState | null {
-  const scope = new Set(
-    state.workspaces.filter((w) => w.drawingSync === 'global' && w.id !== trialWorkspaceId).map((w) => w.id),
-  )
+  latest: (symbol: string) => readonly Drawing[],
+): { state: WorkspaceState; changed: (readonly [string, Drawing[]])[] } | null {
+  const scope = elsewhere(state, trialWorkspaceId)
+  const changed: (readonly [string, Drawing[]])[] = []
+  // 别处一张图都没有：没有可取的最新，也没有要写的。关掉图不算删线。
+  if (chartsIn(state, scope).length === 0) return { state, changed }
+  const joined = state.workspaces.find((w) => w.id === trialWorkspaceId)?.drawingSync === 'global'
+  const mine = joined ? chartsIn(state, new Set([trialWorkspaceId])) : []
+  const theirs = chartsIn(state, scope)
+  const symbols = new Set([
+    ...ops.map((op) => op.symbol),
+    ...(joined ? [...theirs, ...mine].flatMap((widget) => Object.keys(widget.drawings ?? {})) : []),
+  ])
   let next = state
-  for (const symbol of new Set(ops.map((op) => op.symbol))) {
-    const charts = chartsIn(next, scope)
-    const lines = new Map(
-      (charts.find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ?? []).map((item) => [item.id, item]),
-    )
+  for (const symbol of symbols) {
+    const had = latest(symbol)
+    const lines = new Map(had.map((drawing) => [drawing.id, drawing]))
     for (const op of ops) {
       if (op.symbol !== symbol) continue
       if (op.drawing) lines.set(op.id, op.drawing)
       else lines.delete(op.id)
     }
-    const written = writeTo(next, new Set(charts.map((widget) => widget.id)), symbol, [...lines.values()])
+    const list = [...lines.values()]
+    const wrote = JSON.stringify(list) !== JSON.stringify(had)
+    const targets = [...(wrote ? theirs : []), ...mine]
+    const written = writeTo(next, new Set(targets.map((widget) => widget.id)), symbol, list)
     if (!written) return null
     next = written
+    if (wrote) changed.push([symbol, list])
   }
-  return next
+  return { state: next, changed }
 }
 
 /** 关掉这个工作区的画图同步（合不下时），画图原样留着。 */
@@ -552,7 +580,8 @@ export function receiveGlobalDrawings(
 ): WorkspaceState | null {
   const scope = new Set(
     state.workspaces
-      .filter((workspace) => owned.has(workspace.id) && workspace.drawingSync === 'global')
+      // 试穿中的工作区不收（drawingsHeld）：接受时再取别处最新的。
+      .filter((w) => owned.has(w.id) && w.drawingSync === 'global' && !w.drawingsHeld)
       .map((workspace) => workspace.id),
   )
   return writeTo(state, new Set(chartsIn(state, scope).map((widget) => widget.id)), symbol, drawings)

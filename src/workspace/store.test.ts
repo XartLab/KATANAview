@@ -646,7 +646,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     const sent: unknown[] = []
     const channel = {
       postMessage: (message: unknown) => void sent.push(structuredClone(message)),
-      onmessage: null,
+      onmessage: null as ((event: { data: unknown }) => void) | null,
       close: () => {},
     }
     const controller = withServiceConnections(
@@ -673,7 +673,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
       own(from, id)
         ?.map((item) => `${item.id}@${item.points[0].price}`)
         .sort() ?? []
-    return { storage, controller, workspaceId, a, far, put, sync, tryNothing, shapes, sent }
+    return { storage, controller, channel, workspaceId, a, far, put, sync, tryNothing, shapes, sent }
   }
 
   it('试穿里挪了线又换掉原图，接受：新坐标留着', () => {
@@ -727,6 +727,69 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     for (const id of [a, far]) expect(shapes(reload(storage), id)).toEqual([])
   })
 
+  // 两个窗口共用一份存档：这个窗口在甲上试穿，另一个窗口开着乙。
+  function secondWindow(storage: StoragePort, other: string) {
+    const sent: unknown[] = []
+    const channel = {
+      postMessage: (message: unknown) => void sent.push(structuredClone(message)),
+      onmessage: null as ((event: { data: unknown }) => void) | null,
+      close: () => {},
+    }
+    const controller = withServiceConnections(
+      createConsoleController(storage, undefined, undefined, { bridge: createLinkBridge(channel) }),
+    )
+    controller.activateWorkspace(other)
+    return { controller, sent, channel }
+  }
+
+  function twoWindows(mine: Drawing[], mode: 'off' | 'global') {
+    const env = trialPair(mine, [at('x', 10)], mode)
+    const other = env.controller.store.state.workspace.workspaces.find((item) => item.id !== env.workspaceId)!.id
+    const second = secondWindow(env.storage, other)
+    // 另一个窗口在乙上画完，存档和广播按给定次序到这边。
+    const drawThere = (order: 'archive' | 'message', add: Drawing) => {
+      second.sent.length = 0
+      const had = sharedDrawings(second.controller.store.state.workspace.workspaces, env.far, one) ?? []
+      second.controller.panelAction(env.far, { type: 'drawings', symbol: one, drawings: [...had, add] })
+      const archive = () => env.controller.receiveArchive(env.storage.getItem(WORKSPACE_STORAGE_KEY))
+      const message = () => second.sent.forEach((data) => env.channel.onmessage?.({ data }))
+      if (order === 'archive') [archive, message].forEach((deliver) => deliver())
+      else [message, archive].forEach((deliver) => deliver())
+    }
+    return { ...env, second, drawThere }
+  }
+
+  it.each(['archive', 'message'] as const)('试穿里首次开全局同步，另一窗同时画了线（%s 先到）：三条都在', (order) => {
+    const { storage, controller, a, far, sync, tryNothing, shapes, drawThere } = twoWindows([at('y', 30)], 'off')
+    tryNothing()
+    sync(a, 'global')
+    drawThere(order, at('z', 40))
+    expect(controller.acceptTrial().ok).toBe(true)
+    for (const id of [a, far]) expect(shapes(reload(storage), id)).toEqual(['x@10', 'y@30', 'z@40'])
+  })
+
+  it.each(['archive', 'message'] as const)('试穿里删光了线，另一窗同时加线（%s 先到）：只剩新加的', (order) => {
+    const { storage, controller, a, far, put, tryNothing, shapes, drawThere } = twoWindows([at('x', 10)], 'global')
+    tryNothing()
+    put(a, [])
+    drawThere(order, at('z', 40))
+    expect(sharedDrawings(controller.store.state.workspace.workspaces, a, one)).toBeUndefined()
+    expect(controller.acceptTrial().ok).toBe(true)
+    for (const id of [a, far]) expect(shapes(reload(storage), id)).toEqual(['z@40'])
+  })
+
+  it('甲一直关着同步，接受加图的试穿：不发画图消息，另一窗刚画的线不被盖掉', () => {
+    const { storage, controller, workspaceId, far, sent, tryNothing, shapes, second, drawThere } = twoWindows([], 'off')
+    tryNothing()
+    controller.addWidget(workspaceId, 'p2', 'chart')
+    sent.length = 0
+    expect(controller.acceptTrial().ok).toBe(true)
+    expect(sent.filter((message) => (message as { type: string }).type === 'drawings')).toEqual([])
+    drawThere('archive', at('z', 40))
+    for (const data of sent) second.channel.onmessage?.({ data })
+    expect(shapes(reload(storage), far)).toEqual(['x@10', 'z@40'])
+  })
+
   // 带固定种子的随机操作。DRAWING_SYNC_SEEDS 调大可以多跑。
   it('随机画、关、开、撤销、换同步方式、重开：线不丢、坐标不回滚、范围内各图一致', () => {
     const seeds = Number(process.env.DRAWING_SYNC_SEEDS ?? 600)
@@ -757,8 +820,19 @@ describe('带着旧绘图快照回到同步范围的图', () => {
       from.onDrawingSyncDropped(() => dropped++)
       return from
     }
-    const open = () => listen(reload(storage))
-    let controller: Controller = listen(env.controller)
+    let incoming: unknown = () => {}
+    const open = () => {
+      const channel = { postMessage: () => {}, onmessage: null as unknown, close: () => {} }
+      const opened = listen(
+        withServiceConnections(
+          createConsoleController(storage, undefined, undefined, { bridge: createLinkBridge(channel as never) }),
+        ),
+      )
+      incoming = channel.onmessage
+      return opened
+    }
+    env.controller.dispose()
+    let controller: Controller = open()
     const other = controller.createWorkspace('ws-other')!
     const workspaces = () => controller.store.state.workspace.workspaces
     const panesOf = (id: string) => workspaces().find((item) => item.id === id)?.layout.panes ?? []
@@ -799,16 +873,19 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     let drawnAtTrial = lists()
     let deletedAtTrial = new Set<string>()
     // 试穿里在同步范围内做过的画、挪（价格）、删（null），按线 id 记最后一次。
+    // 另一个窗口画的：试穿还原不该把它们拿掉。
+    const remote = new Set<string>()
     let inSync = new Map<string, number | null>()
     const OPS =
-      'draw draw move delete close close closePane add undo undo undo redo mode mode reload workspace diverge import collide trial trial trial switch'
+      'draw draw move delete close close closePane add undo undo undo redo mode mode reload workspace diverge import collide remote remote trial trial trial switch'
     for (let step = 0; step < steps; step++) {
       const op = pick(OPS.split(' '))
       const before = lists()
       const moved = new Set<string>()
       let accepted = false
       const draw = (id: string, symbol: string, drawings: Drawing[]) => {
-        const inside = chart?.workspace.drawingSync === 'global' && chart.workspace.id === trial?.workspaceId
+        const now = workspaces().find((item) => item.id === chart?.workspace.id)
+        const inside = now?.drawingSync === 'global' && now.id === trial?.workspaceId
         const had = sharedDrawings(workspaces(), id, symbol) ?? []
         const done = controller.panelAction(id, { type: 'drawings', symbol, drawings }).ok
         if (done && inside) {
@@ -889,6 +966,39 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           })
         } else if (random(3)) controller.revertTrial()
         else accepted = controller.acceptTrial().ok
+      } else if (op === 'remote') {
+        // 只在另一个窗口开着乙、全局同步只涉及这两个工作区时做（别的没开着的工作区本来就要等下次打开）。
+        const active = controller.store.state.workspace.activeWorkspaceId
+        const global = workspaces()
+          .filter((item) => item.drawingSync === 'global')
+          .map((item) => item.id)
+        const theirs = chartsOf().filter(({ workspace }) => workspace.id === other)
+        if (
+          active !== other &&
+          theirs.length &&
+          global.includes(other) &&
+          global.every((id) => id === active || id === other)
+        ) {
+          const posted: unknown[] = []
+          const channel = {
+            postMessage: (message: unknown) => void posted.push(structuredClone(message)),
+            onmessage: null,
+            close: () => {},
+          }
+          const second = withServiceConnections(
+            createConsoleController(storage, undefined, undefined, { bridge: createLinkBridge(channel) }),
+          )
+          second.activateWorkspace(other)
+          const symbol = pick([one, two])
+          const id = theirs[0].widget.id
+          const had = sharedDrawings(second.store.state.workspace.workspaces, id, symbol) ?? []
+          remote.add(`dw_${++next}`)
+          second.panelAction(id, { type: 'drawings', symbol, drawings: [...had, at(`dw_${next}`, 10)] })
+          second.dispose()
+          const archive = () => controller.receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+          const message = () => posted.forEach((data) => (incoming as (event: { data: unknown }) => void)({ data }))
+          ;(random(2) ? [archive, message] : [message, archive]).forEach((deliver) => deliver())
+        }
       } else if (op === 'switch') controller.activateWorkspace(target)
       else if (op === 'mode') setMode()
       else if (op === 'reload') {
@@ -925,7 +1035,12 @@ describe('带着旧绘图快照回到同步范围的图', () => {
       // 只是还原试穿（手动、切走、重开）：每张图的线和坐标跟试穿前一模一样。
       if (reverted && ['trial', 'switch', 'reload'].includes(op)) {
         const shape = (drawings: Record<string, readonly Drawing[]>) =>
-          [one, two].map((symbol) => (drawings[symbol] ?? []).map((d) => `${d.id}@${d.points[0].price}`).sort())
+          [one, two].map((symbol) =>
+            (drawings[symbol] ?? [])
+              .filter((d) => !remote.has(d.id))
+              .map((d) => `${d.id}@${d.points[0].price}`)
+              .sort(),
+          )
         for (const [id, drawings] of after)
           if (drawnAtTrial.has(id)) expect(shape(drawings), why).toEqual(shape(drawnAtTrial.get(id)!))
       }
