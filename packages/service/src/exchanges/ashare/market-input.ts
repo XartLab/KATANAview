@@ -5,7 +5,7 @@
 // 所以不让 cn.sentiment 等它们：在后台取，取到了下一次查询才用；没取到之前照实说还没有，情绪行只有投机一维、总分为空。
 // 多久重取一次同全市场快照的缓存（datasets.ts：盘中 60 秒、盘后 10 分钟），不另定一个数。
 
-import type { CnMarket } from '@katanaview/market/cn-pools-derived'
+import { MOOD_LACK, type CnMarket } from '@katanaview/market/cn-pools-derived'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { IDLE_TTL, LIVE_TTL } from './datasets.ts'
 import { beijingDate, marketHours } from './periods.ts'
@@ -70,7 +70,7 @@ export function createMarketInput(options: MarketInputOptions): (date: string) =
     if (!pending && (!latest || expired)) refresh()
     // 问的不是缓存里那一天：不管缓存新旧，原因都是上游只有最近一个交易日的（重取失败不是这一问的原因，#1761 独立审）。
     if (latest && latest.date !== date)
-      return { missing: new Error(`全市场行情是 ${latest.date} 的，上游只有最近一个交易日的，没有 ${date} 的`).message }
+      return { missing: new Error(`全市场行情是 ${latest.date} 的，${MOOD_LACK.past}，没有 ${date} 的`).message }
     // 过了缓存时长、上一次重取又失败：旧行情不再当成完整的拿去算总分，重取成功前一直照实说（#1761 独立审）。
     // 过期后第一次重取还在路上、还没失败过时，照旧先给旧的。
     if (expired && failure) return { missing: new Error(`全市场行情过期后重取失败：${failure}`).message }
@@ -78,7 +78,7 @@ export function createMarketInput(options: MarketInputOptions): (date: string) =
     return {
       missing: failure
         ? new Error(`全市场行情没取到：${failure}`).message
-        : new Error('全市场行情还在取（五千多只，约两三分钟），取到后才有另外五个维度和总分').message,
+        : new Error(`${MOOD_LACK.loading}（五千多只，约两三分钟），取到后才有另外五个维度和总分`).message,
     }
   }
 }

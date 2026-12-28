@@ -5,6 +5,7 @@
 // 字段的取舍参照（2026-10-11，其中交易所的列名为凭文档记忆，待用真实导出文件核对）：ATAS X 的 Accounts / Orders / Trades /
 // Journal / Executions 列（#232 实测）、TradingView Broker API 的 Order / Position / Execution、币安 userTrades、OKX fills、
 // Bybit execution、A 股券商对账单、Beancount 的批次与记账方法。
+import type { ExitMark } from './legs.ts'
 
 // 4：加了意图（intents）、策略版本（strategyVersions）、账户快照（accountSnapshots）、对账记录（reconcileRuns）四类记录，
 // 委托多了三个可选字段 by / intentId / clientId，批次的 ids 多了四组（#429，决策记录 0014、调研 #428 第 3 节）；
@@ -44,6 +45,11 @@ export type ReplayMeta = {
    */
   fidelity?: 'bar'
   lastTime: number
+  /**
+   * 每个品种已经撮合到哪一刻（含）：这一刻之前的行情都吃过了，接着继续从它往后吃（决策记录 0032）。没有这个字段、或没有这个品种，从 lastTime 起。
+   * 加这个字段不升格式版本。
+   */
+  matchedTo?: Record<string, number>
   endedAt: number | null
 }
 
@@ -59,9 +65,22 @@ export type PaperMeta = {
   commissionMin: string
   stampRate: string
   transferRate: string
+  /**
+   * 比例滑点（#3044，基点，「5」= 万分之 5）：市价、止损与集合竞价单的成交价按它往不利方向挪（买加卖减），A 股按最小价位取整、不越过涨跌停价。
+   * 可选字段、不升格式版本：旧账户没有它，读成 0（开户时没有这一项）。改了只影响之后的成交，旧成交不重算。
+   */
+  slippageBps?: string
+  /**
+   * 加密账户按「现货 / 永续 × 挂单 / 吃单」分开的佣金率（#3255，默认取 fee-defaults.ts 的 OKX 普通档）。
+   * 可选字段、不升格式版本：没有它的账户（以前开的、自己填过单一费率的）四档都按 commissionRate 收，不静默改钱。
+   */
+  fees?: PaperFeeTable
   resets: number
   lastResetAt: number | null
 }
+
+/** 佣金率表：品种走哪一栏（现货、永续）× 挂单还是吃单，十进制字符串。 */
+export type PaperFeeTable = Record<'spot' | 'perp', Record<'maker' | 'taker', string>>
 
 /** 保证金模式：全仓（账户里的可用资金共用）/ 逐仓（每个仓位只押自己那份保证金）。 */
 export type MarginMode = 'cross' | 'isolated'
@@ -73,6 +92,49 @@ export const MARGIN_MODES: readonly MarginMode[] = ['cross', 'isolated']
  */
 export type MarginSetting = { instrument: string; mode: MarginMode; leverage: number }
 
+/** BIT 美股只读回报。持仓和委托是上游快照，成交只能来自独立的成交明细。 */
+export type BitPosition = {
+  symbol: string
+  qty: string
+  available?: string | null
+  avgPrice?: string | null
+}
+
+export type BitOrder = {
+  id: string
+  symbol: string
+  side: Side
+  state: OrderState | 'pending' | 'unknown'
+  type: OrderType | null
+  qty: string
+  price: string | null
+  filledQty: string
+  avgPrice: string | null
+  createdAt?: number | null
+  updatedAt?: number | null
+}
+
+export type BitFill = {
+  id: string
+  orderId: string | null
+  symbol: string
+  side: Side
+  qty: string
+  price: string
+  time: number
+  fee?: string | null
+}
+
+export type BitSnapshot = {
+  at: number
+  cash: string
+  available: string | null
+  equityUsd?: string | null
+  positions: BitPosition[]
+  orders: BitOrder[]
+  fills?: BitFill[]
+}
+
 /**
  * 交易所账户（source 为 sim / live、由适配器经回报写入的那些）的通道状态与对账结果（#1459，决策记录 0006、0029）。
  * 只由适配器写。link 由服务按账户通道的连接状态写（已连 / 断开），不用时间阈值；linkAt 只给人看「从什么时候起」。
@@ -82,6 +144,34 @@ export type MarginSetting = { instrument: string; mode: MarginMode; leverage: nu
  * balances：交易所最近一次报来的余额与权益（#1660，照 NautilusTrader 的 AccountState），只存最新一份，不存历史（净值曲线另开票）；没报过是没有。
  * 加这个字段不升格式版本（同 replay、margin）：没有它的账户读成「不是交易所账户」。
  */
+/** 交易所报的一份合约仓位：同一个合约的全仓、逐仓各是一份，双向持仓的多、空两条腿也各是一份。 */
+export type VenuePosition = {
+  instrument: string
+  mode: MarginMode
+  leg: 'net' | 'long' | 'short'
+  /** 带符号：多为正、空为负。 */
+  qty: string
+  avgPrice: string | null
+  /** 交易所给的强平与保证金读数，原样记，不自己算。可选字段、不升格式版本：没有它就是没报过。 */
+  risk?: VenuePositionRisk
+}
+/** 交易所一份仓位的强平与保证金读数；没返回的那一项是 null。 */
+export type VenuePositionRisk = {
+  liquidationPrice: string | null
+  /** 维持保证金率，1 就是 100%；跌到 1 开始强平（OKX mgnRatio）。 */
+  marginRatio: string | null
+  /** 占用保证金：全仓是 imr，逐仓是这个仓位自己的 margin。 */
+  margin: string | null
+  leverage: string | null
+  /**
+   * 交易所同一条回报里的标记价，和服务按它算好的强平距离（到强平价还有百分之几、差多少钱、算不算近）。界面只显示，不拿别处的最新价再算。
+   * 可选字段、不升格式版本：以前同步的没有。
+   */
+  mark?: string | null
+  distancePercent?: string | null
+  distanceGap?: string | null
+  level?: 'none' | 'warn' | 'danger' | 'reached'
+}
 export type VenueMeta = {
   link: 'connected' | 'disconnected'
   linkAt: number
@@ -89,8 +179,20 @@ export type VenueMeta = {
   hedge: boolean
   mismatch: { instrument: string; ours: string; theirs: string }[]
   balances?: VenueBalances | null
+  /** 交易所现在报的每一份合约仓位；台账按成交算的只有净数。没报过是没有这一项。 */
+  positions?: VenuePosition[]
+  bit?: BitSnapshot
   /** 交易所的账户层级原值（OKX acctLv：'1' 是现货模式，不能下合约单）；没读到是没有这一项。可选字段、不升格式版本。 */
   level?: string
+  /** 成交已核全到哪一刻（epoch 毫秒）：只有读全并逐笔比过才往前推，断开、重启都不改它。没核全过是没有这一项。可选字段、不升格式版本。 */
+  checkedTo?: number
+  /**
+   * 第一次同步没读全时，期初仓位是推断在哪一刻的（epoch 毫秒）：这一刻和更早的成交已经算在期初里，不再入账。
+   * 0 是读全了，没有这条界线。可选字段、不升格式版本；没有这一项是以前同步的账户。
+   */
+  baseAt?: number
+  /** 从哪一刻开始管这个账户（epoch 毫秒）：第一次同步读成交的时刻，不管那次核没核全。可选字段、不升格式版本。 */
+  managedFrom?: number
 }
 
 /** 交易所账户的一个币种：权益、可用、冻结（这个币种自己的数量），以及折合美元的权益。 */
@@ -106,6 +208,15 @@ export type VenueBalance = {
 
 /** 交易所报来的账户余额快照：at 是我们收到它的时刻；equityUsd 是交易所给的折美元总权益（没给是 null）。 */
 export type VenueBalances = { at: number; equityUsd: string | null; items: VenueBalance[] }
+
+/** 强平已判定但本步量未取完。保存该池判定时的价格，停机后也能按原依据结算。 */
+export type PendingLiquidation = {
+  instrument: string
+  side: Side
+  qty: string
+  gap: boolean
+  prices: { ref: string; mark: string; markSource: 'mark' | 'last' }[]
+}
 
 export type Account = Meta & {
   id: string
@@ -125,6 +236,7 @@ export type Account = Meta & {
    * 加这个字段不升格式版本（同 replay）：旧库里的账户没有它，读成「都用默认」，不需要迁移。
    */
   margin?: MarginSetting[] | null
+  pendingLiquidations?: PendingLiquidation[]
   /** 交易所账户的通道状态与对账结果（只由适配器写）；别的账户没有。 */
   venue?: VenueMeta | null
   archivedAt: number | null
@@ -156,10 +268,23 @@ export type InstrumentSpec = Meta & {
   allowShort: boolean
 }
 
-export type FeeKind = 'commission' | 'tax' | 'exchange' | 'other'
+/** liquidation 是强平费（只有本机模拟盘、回放会收）。 */
+export type FeeKind = 'commission' | 'tax' | 'exchange' | 'liquidation' | 'other'
+export const FEE_KINDS: readonly FeeKind[] = ['commission', 'tax', 'exchange', 'liquidation', 'other']
 /** 扣费为正，返佣为负。 */
 export type Fee = { kind: FeeKind; amount: string; currency: string }
 export type Money = { currency: string; amount: string }
+
+/**
+ * 一笔成交按哪个价成交（#3044，模拟盘写）：basis 是价的来历——open_auction 开盘集合竞价、close_auction 收盘集合竞价、
+ * last 盘中最新价（市价、止损触发后）、limit 限价单按限价或更好的价、liquidation 强平（raw 是触发时的标记价，没有标记价是最新价）；raw 是加滑点之前的那个价，slippageBps 是当时账户的比例滑点。
+ * 逐仓限损时 price 是封顶后的入账价，原始来历不变。只有强平委托的成交用 liquidation。
+ */
+export type TradePricing = {
+  basis: 'open_auction' | 'close_auction' | 'last' | 'limit' | 'liquidation'
+  raw: string
+  slippageBps: string
+}
 
 export type Trade = Meta & {
   id: string
@@ -182,6 +307,8 @@ export type Trade = Meta & {
   effectHint: 'open' | 'close' | null
   note: string
   playbookId: string | null
+  /** 成交价的来历（模拟盘写，可选字段、不升格式版本）；别的来源没有。 */
+  pricing?: TradePricing | null
   batchId: string
   origin: Origin
   /** 去重键（ledger 内唯一）；墓碑上是 null，让同一笔以后还能再导入。 */
@@ -202,6 +329,23 @@ export const LIVE_ORDER_STATES: readonly OrderState[] = ['working', 'partial']
 export type IntentBy = 'human' | 'assistant_approved' | 'strategy' | 'external'
 export const INTENT_BYS: readonly IntentBy[] = ['human', 'assistant_approved', 'strategy', 'external']
 
+/** 止盈止损的触发价看哪种价：最新价、标记价、指数价（场所有才能选）。不写就是最新价。 */
+export type TriggerPxType = 'last' | 'mark' | 'index'
+export const TRIGGER_PX_TYPES: readonly TriggerPxType[] = ['last', 'mark', 'index']
+
+/** 强平单上记的（#3260，只有本机模拟盘、回放写）。 */
+export type LiquidationMark = {
+  /** 触发时的价；source 说它是标记价还是最新价（数据源没有标记价）。 */
+  mark: string
+  source: 'mark' | 'last'
+  /** 只减了一部分仓位。 */
+  partial?: true
+  /** 行情断开期间越过的强平价，恢复后按第一笔行情处理。 */
+  gap?: true
+  /** 穿仓：按触发价平掉还差多少钱，这部分不算用户的（成交价按破产价记）。 */
+  shortfall?: string
+}
+
 export type Order = Meta & {
   id: string
   accountId: string
@@ -212,10 +356,44 @@ export type Order = Meta & {
   qty: string
   price: string | null
   stopPrice: string | null
+  /** 止盈止损腿的触发价看哪种价（可选字段、不升格式版本）；不写是最新价。 */
+  triggerPxType?: TriggerPxType | null
+  /** 只减仓（可选字段、不升格式版本）：止盈止损、平仓单写 true，服务重启后据此接着撮合。不写不等于「不是」，旧单没有这个字段。 */
+  reduceOnly?: true
+  /** 本机永续下单时还没有报价，首笔成交前须补检保证金。 */
+  marginDeferred?: true
+  /** 这张单是强平单（#3260）。可选字段、不升格式版本。 */
+  liquidation?: LiquidationMark
+  /** 止盈止损的标记：网关下单时写的，认保护单只看它（exitLegOf）；备注用户也能填。旧单没有这个字段。 */
+  exit?: ExitMark
+  /** 任意委托互撤组编号（ATAS #843 OCO 组）：同账户同组任一单全部成交时撤销其余活跃同组单。可选字段、不升格式版本。 */
+  ocoGroupId?: string
+  /** 触发即平仓（ATAS #843 Close-on-Trigger）：成交量以净仓为上限，触发成交时自动撤掉同品种竞争性非保护挂单。可选字段、不升格式版本。 */
+  closeOnTrigger?: true
+  /**
+   * 交易所现货平仓要先撤的卖单：记在平仓单上，处理完清空。gone 是交易所确认为这次平仓撤掉了、没触发也没成交，
+   * 没卖掉时只有这种才挂回。挂回的那张也用它记着顶替的是哪一张。
+   */
+  freed?: { id: string; gone?: true }[]
+  /** 现货平仓没成、原来的止盈止损也没挂回的原因（记在平仓单上）；界面据此提醒这笔没有止损。 */
+  lostStop?: string
+  /** 仓位已经没了、这张单却还挂在交易所的原因（撤不掉，或者不是只减仓、到价会开新仓）；界面据此一直提醒。 */
+  cancelFailed?: string
   state: OrderState
   filledQty: string
   avgPrice: string | null
   createdAt: number
+  /** 回放委托改过价以后从哪一刻起重新排队：这一刻之后的行情才撮合它。没改过价没有这个字段，从 createdAt 起。可选字段、不升格式版本。 */
+  activeFrom?: number
+  /** 回放委托排队的号，越小越先：下单时给，改价换新号。回放暂停时几张单的时刻一样，同价谁先成交靠它。可选字段、不升格式版本。 */
+  queue?: number
+  /** 条件单是否已触发、仍待成交。改条件后明确写 false，旧台账可能缺字段。 */
+  triggered?: boolean
+  /**
+   * 回放、模拟盘的限价单：true 是提交（或改价）时已经越过对手价、还没吃完，按市场价成交、收吃单费；false 是挂着；
+   * 那一刻没有现在的价也是挂着。没有是还没挂出去（止损限价、随单腿等），旧单也没有。可选字段、不升格式版本。
+   */
+  crossing?: boolean
   endedAt: number | null
   exchangeOrderId: string | null
   comment: string
@@ -241,8 +419,25 @@ export type Order = Meta & {
   origin: Origin
 }
 
-/** 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化。 */
-export type OrderEventKind = 'sent' | 'ack' | 'amended' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
+export const isConditionalOrder = (order: Pick<Order, 'type' | 'triggerPxType' | 'exit'>): boolean =>
+  order.type === 'stop' ||
+  order.type === 'stop_limit' ||
+  (order.type === 'limit' && (order.triggerPxType === 'mark' || order.exit?.leg === 'takeProfit'))
+
+/**
+ * 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化；
+ * deferred 场所把这张单顺延到下一个时机（#3044：模拟盘的集合竞价单碰到一字涨停买不进 / 一字跌停卖不出，排到下一交易日开盘），note 写原因与第几次。
+ */
+export type OrderEventKind =
+  | 'sent'
+  | 'ack'
+  | 'amended'
+  | 'deferred'
+  | 'partial'
+  | 'filled'
+  | 'canceled'
+  | 'rejected'
+  | 'expired'
 export type OrderEvent = {
   time: number
   kind: OrderEventKind
@@ -250,7 +445,16 @@ export type OrderEvent = {
   note: string
 }
 
-export type CashflowKind = 'deposit' | 'withdraw' | 'funding' | 'interest' | 'dividend' | 'fee_adjust' | 'other'
+/** platform_cover：模拟盘、回放全仓平光时补齐余额与逐仓锁额的缺口（#3260），算进余额和收益，不算入金。 */
+export type CashflowKind =
+  | 'deposit'
+  | 'withdraw'
+  | 'funding'
+  | 'interest'
+  | 'dividend'
+  | 'fee_adjust'
+  | 'platform_cover'
+  | 'other'
 
 export type Cashflow = Meta & {
   id: string
@@ -452,6 +656,50 @@ export type ReconcileDiff = {
   field: string | null
   ours: string | null
   theirs: string | null
+  /** 这笔成交是哪一笔（成交层的差异才有，值取交易所报的）。可选字段、不升格式版本。 */
+  trade?: ReconcileTrade
+  /** 手续费差异两边各自的币种；那一边没有手续费是 null。可选字段、不升格式版本。 */
+  currency?: { ours: string | null; theirs: string | null }
+  /** 缺的那笔台账为什么没收下（写入口的原话）。可选字段、不升格式版本。 */
+  reason?: Message
+}
+
+/** 差异指着的那笔成交。orderId 是交易所的委托号（台账没有这笔成交时靠它找到原委托）。 */
+export type ReconcileTrade = {
+  instrument: string
+  side: Side
+  qty: string
+  price: string
+  time: number
+  orderId: string | null
+  /** 交易所报的手续费（付出为负），零费是 null；没有这一项是交易所没给。下一次核对拿它再比。 */
+  fee?: { amount: string; currency: string } | null
+}
+
+/**
+ * 没核全的原因：truncated 翻页到上限还没读完；window 断开得比交易所给的时段还久；no_spec 缺合约规格换算不了；
+ * no_fee 交易所没给手续费；unreadable 成交缺关键字段读不出来；unread 还没读完，或收到过又丢掉的还没读回来（from 起）；hedge 双向持仓模式的成交不进台账。
+ */
+export type ReconcileGapKind = 'truncated' | 'window' | 'no_spec' | 'no_fee' | 'unreadable' | 'unread' | 'hedge'
+export const RECONCILE_GAP_KINDS: readonly ReconcileGapKind[] = [
+  'truncated',
+  'window',
+  'no_spec',
+  'no_fee',
+  'unreadable',
+  'unread',
+  'hedge',
+]
+/** 一个没核全的原因和它影响的成交笔数（说不出几笔是 0）。 */
+export type ReconcileGap = {
+  kind: ReconcileGapKind
+  count: number
+  instruments?: string[]
+  /** 这一段（毫秒）没核、以后也核不了：window 一定有；truncated 只有第一次连上时有（那段算在期初仓位里），没有就是下次接着读。 */
+  from?: number
+  to?: number
+  /** unread 才有：收到过、没进台账就丢掉的成交（品种:成交号），一笔一笔读回来才算补齐。 */
+  fills?: string[]
 }
 
 /** 对账记录（#429）：永久，「对过账」本身也要能查。 */
@@ -465,6 +713,10 @@ export type ReconcileRun = Meta & {
   /** 各类计数：我们这边几条、交易所那边几条、对上几条。 */
   counts: { ours: number; theirs: number; matched: number }
   diffs: ReconcileDiff[]
+  /** 没核全的原因（status 是 incomplete 时有）。可选字段、不升格式版本。 */
+  gaps?: ReconcileGap[]
+  /** 这一次补进台账的成交笔数。可选字段、不升格式版本。 */
+  added?: number
   /** 对账发生的时刻。 */
   at: number
   /** 调的交易所接口名。 */

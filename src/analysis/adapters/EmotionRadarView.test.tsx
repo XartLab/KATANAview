@@ -62,4 +62,23 @@ describe('EmotionRadarView', () => {
     expect(html).toContain('恢复 TSP 出厂口径')
     expect(html).not.toContain('调口径')
   })
+
+  // 主线的情绪温度件写「往日没有 / 取数中」并标停住的表（决策记录 0037），换成雷达后两样都要留着。
+  it.each([
+    ['loading', '取数中'],
+    ['past', '往日没有'],
+    ['failed', '行情没取到'],
+  ] as const)('没有总分且知道原因（%s）：中心写「%s」，不写缺几维', (kind, word) => {
+    const empty = Object.fromEntries(Object.keys(values).map((key) => [key, null]))
+    const html = render(<EmotionRadarView values={empty} tuning="" lack={{ kind, detail: '' }} />)
+    expect(score(html)).toBe('—')
+    expect(level(html)).toBe(word)
+  })
+
+  it('分数取自停住的表：照画，下面写停住的说明', () => {
+    const stale = { at: 0, reason: { id: 'x', message: '上游超时' } }
+    const html = render(<EmotionRadarView values={values} tuning="" stale={stale} />)
+    expect(score(html)).toBe('48')
+    expect(html).toContain('上游超时')
+  })
 })

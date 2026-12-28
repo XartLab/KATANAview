@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Switch accounts in one panel.** Equity, positions, orders, fills and the trading journal now follow the selected account. Profit and return figures update without flashing. New workspace layouts keep these views together.'
+time: 2026-12-22T14:14:36.8288931+08:00

@@ -63,8 +63,32 @@ function reason(code: string, changePercent: number): DatasetRow {
   }
 }
 
-/** 某个池子某一天的模拟行（cn.limitUp、cn.broken、cn.limitDown、cn.prevLimitUp、cn.limitUpReasons；别的数据集是空）。 */
-export function simPoolRows(dataset: string, date: string): DatasetRow[] {
+/**
+ * 那一刻已经发生了的行（产品盘点「时间光标」）：回放到盘中时，还没封板的票不在涨停池里，还没封跌停的不在跌停池里。
+ * 涨停、涨停原因、炸板按首次封板时刻，跌停按最后封板时刻；昨日涨停是昨天的事，整天都在。
+ */
+export function happenedBy(dataset: string, row: DatasetRow, now: number): boolean {
+  switch (dataset) {
+    case 'cn.limitUp':
+    case 'cn.limitUpReasons':
+    case 'cn.broken':
+      return (row.firstSealedAt as number) <= now
+    case 'cn.limitDown':
+      return (row.lastSealedAt as number) <= now
+    default:
+      return true
+  }
+}
+
+/**
+ * 某个池子某一天的模拟行（cn.limitUp、cn.broken、cn.limitDown、cn.prevLimitUp、cn.limitUpReasons；别的数据集是空）。
+ * now 是取数的时刻（服务的时钟，回放时是回放时刻）：只留那一刻已经发生的行；不给是整天的。
+ */
+export function simPoolRows(dataset: string, date: string, now = Number.POSITIVE_INFINITY): DatasetRow[] {
+  return dayPoolRows(dataset, date).filter((row) => happenedBy(dataset, row, now))
+}
+
+function dayPoolRows(dataset: string, date: string): DatasetRow[] {
   const streak = 1 + (Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 3)
   switch (dataset) {
     case 'cn.limitUp':
@@ -86,8 +110,9 @@ export function simPoolRows(dataset: string, date: string): DatasetRow[] {
           lastSealedAt: at(date, 9, 25),
           sealAmount: 8e7,
           breaks: 0,
-          statDays: 1,
-          statCount: 1,
+          // 几天几板（#3004）：今天首板，但前天也涨停过、昨天断了一天，所以是「3 天 2 板」；池子明细的几天几板列与连板列在这只上不一样。
+          statDays: 3,
+          statCount: 2,
         },
       ]
     case 'cn.broken':

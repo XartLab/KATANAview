@@ -33,26 +33,39 @@ function periodOf(anchor: unknown): (time: number) => number {
  * 「Standard Deviation」带（照仓库里搬来的 `pine/vendor/standard/vwap.ts` 文件头的公式，那是它的 MIT 移植）。 */
 function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (time: number) => number) {
   let current = Number.NaN
-  let pv = 0
-  let pv2 = 0
   let volume = 0
+  let pv = 0
+  let mean = 0
+  let m2 = 0
   const vwap: Series = []
   const deviation: Series = []
+  const starts: number[] = []
   bars.forEach((bar, index) => {
     if (period(bar.time) !== current) {
+      if (index > 0) starts.push(index)
       current = period(bar.time)
-      pv = 0
-      pv2 = 0
       volume = 0
+      pv = 0
+      mean = 0
+      m2 = 0
     }
-    pv += price[index] * bar.volume
-    pv2 += price[index] * price[index] * bar.volume
-    volume += bar.volume
-    const mean = volume > 0 ? pv / volume : null
-    vwap.push(mean)
-    deviation.push(mean === null ? null : Math.sqrt(Math.max(0, pv2 / volume - mean * mean)))
+    // West (1979) 加权递推：与 Σv·p² / Σv − VWAP² 代数等价，但高价窄幅品种不会因平方相减丢精度。
+    const vol = Number.isFinite(bar.volume) && bar.volume > 0 ? bar.volume : 0
+    if (vol > 0) {
+      const p = price[index]
+      const nextV = volume + vol
+      const delta = p - mean
+      const nextMean = mean + (vol / nextV) * delta
+      m2 += vol * delta * (p - nextMean)
+      pv += p * vol
+      volume = nextV
+      mean = nextMean
+    }
+    // 均价直接用 Σv·p / Σv（没有相减，不丢精度）；递推的 mean 只给方差用
+    vwap.push(volume > 0 ? pv / volume : null)
+    deviation.push(volume > 0 ? Math.sqrt(Math.max(0, m2 / volume)) : null)
   })
-  return { vwap, deviation }
+  return { vwap, deviation, starts }
 }
 
 export const VWAP_TWAP: StudyDef = {
@@ -69,8 +82,9 @@ export const VWAP_TWAP: StudyDef = {
   ],
   compute: (bars, inputs) => {
     const price = source(bars, inputs.source as Source)
-    const { vwap, deviation } = anchoredVwap(bars, price, periodOf(inputs.anchor))
-    const plots = [line('vwap', 'VWAP', vwap, VIOLET, { width: 2 })]
+    const { vwap, deviation, starts } = anchoredVwap(bars, price, periodOf(inputs.anchor))
+    // 每个周期从头算，线在周期之间断开（多日分时里每天一条自己的均价线）。
+    const plots = [line('vwap', 'VWAP', vwap, VIOLET, { width: 2, breaks: starts })]
     const bands: StudyOutput['bands'] = []
     for (const [index, key] of ['band1', 'band2'].entries()) {
       const mult = n(inputs, key)
@@ -79,8 +93,8 @@ export const VWAP_TWAP: StudyDef = {
         vwap.map((value, bar) => (value === null ? null : value + sign * mult * deviation[bar]!))
       const tag = index + 1
       plots.push(
-        line(`upper${tag}`, `Upper band ${tag}`, offset(1), VWAP_BAND),
-        line(`lower${tag}`, `Lower band ${tag}`, offset(-1), VWAP_BAND),
+        line(`upper${tag}`, `Upper band ${tag}`, offset(1), VWAP_BAND, { breaks: starts }),
+        line(`lower${tag}`, `Lower band ${tag}`, offset(-1), VWAP_BAND, { breaks: starts }),
       )
       bands.push({ upper: `upper${tag}`, lower: `lower${tag}`, color: 'rgba(154,111,224,0.06)' })
     }

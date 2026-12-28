@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Per-agent rate limits for MCP tokens.** Each MCP token now has a calls-per-minute limit (120 by default, 0 for no limit) that you can change in Connections › Agent › MCP tokens; the change takes effect at once. An agent that goes over the limit gets an HTTP 429 telling it how many seconds to wait, and the token''s row shows how many times it was limited and when it last happened. A machine-readable list of the MCP tools, with each tool''s arguments and whether it only reads or also changes things, now ships with the docs.'
+time: 2026-12-24T06:52:55.67537694+08:00

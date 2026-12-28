@@ -10,20 +10,20 @@ export type { TimeZoneMode }
 
 const parts = zonedParts
 
-const enum Weight {
-  Second = 10,
-  Minute = 20,
-  Minute5 = 22,
-  Minute15 = 24,
-  Minute30 = 26,
-  Hour = 30,
-  Hour3 = 32,
-  Hour6 = 34,
-  Hour12 = 36,
-  Day = 50,
-  Month = 60,
-  Year = 70,
-}
+const Weight = {
+  Second: 10,
+  Minute: 20,
+  Minute5: 22,
+  Minute15: 24,
+  Minute30: 26,
+  Hour: 30,
+  Hour3: 32,
+  Hour6: 34,
+  Hour12: 36,
+  Day: 50,
+  Month: 60,
+  Year: 70,
+} as const
 
 const MINUTE_MS = 60_000
 const HOUR_MS = 60 * MINUTE_MS

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share minute charts now reach further back: beyond Tencent''s latest 320 bars, older bars are fetched from Eastmoney in segments; complete trading days you have viewed are cached by the local service (1-minute bars on disk) so they reopen without going online, and when you reach the oldest bar the chart says which source and date it stops at and points to local TDX files.**'
+time: 2026-12-23T18:54:52.636336999+08:00

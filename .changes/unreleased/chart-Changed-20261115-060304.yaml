@@ -1,0 +1,4 @@
+project: chart
+kind: Changed
+body: '**Breaking: mouse events carry the Ctrl / Cmd key.** Click, double-click and middle-click events (`ChartMouseEvent`) now have `ctrl`, true while Ctrl (or Cmd on macOS) is held. Code that builds a `ChartMouseEvent` itself must set it.'
+time: 2026-11-15T06:03:04.910249396Z

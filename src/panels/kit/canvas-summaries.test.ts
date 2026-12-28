@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { chartSummary } from '../chart/chart-summary'
+import { chartSummary } from '../chart/hud/chart-summary'
 import type { LegendValues } from '../chart/LiveChart'
 import { domSummary } from '../dom/dom-summary'
 import { heatmapSummary } from '../heatmap/heatmap-summary'
@@ -68,9 +68,12 @@ describe('热力图摘要', () => {
     span: 0,
     pxPerLevel: 0,
     history: 'ready',
+    notice: null,
     gpuError: null,
     legend: null,
     summary: { price: 99.5, amount: 40, side: 'bid' },
+    step: null,
+    clipped: 0,
   }
 
   it('先说明是挂单热度不是成交，再给最大挂单价位与现价', () => {

@@ -1,9 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 热力图主线程与画图 Worker 两边共用的东西：画家的名字、命令、画法参数与回报的形状。不引画法与 three.js，主线程的包才轻。
+import type { OrderBookTexts } from '@katanaview/market/order-events'
+import type { TradingDayClock } from '@katanaview/market/rules'
 
 export const HEATMAP_PAINTER = 'heatmap'
 /** 命令：回到实时（工具条按钮）。 */
 export const HEATMAP_LIVE = 'live'
+
+/** 数据源：挂单（盘口热力，默认）或成交量场（由 K 线估算的价位 × 时间 × 成交量，#2819）。 */
+export const HEATMAP_SOURCES = ['book', 'orders', 'volumeField'] as const
+export type HeatmapSource = (typeof HEATMAP_SOURCES)[number]
+
+/** 成交量场的参数（设置里的「K 线周期」「影线权重」「剖面根数」「价值区比例」）。 */
+export type VolumeFieldParams = {
+  /** K 线周期（数据源的周期写法，如 M5）。 */
+  interval: string
+  /** 手选的合并档位（最小变动价位的倍数）；自动是 null，由画家按 K 线挑。 */
+  grouping: number | null
+  /** 影线的密度（实体是 1），0–1。 */
+  wickWeight: number
+  /** 滚动剖面算最近几根。 */
+  window: number
+  /** 价值区占剖面总量的比例，0–1（设置里是百分数，主线程换好）。 */
+  valueArea: number
+}
 
 /** 底部量柱的模式：总量 / 买卖分开 / 只看主动买 / 只看主动卖 / 笔数。 */
 export const VOLUME_MODES = ['total', 'split', 'buys', 'sells', 'ticks'] as const
@@ -26,6 +46,10 @@ export type HeatmapColors = {
   sell: string
   /** 「现在」线。 */
   now: string
+  /** 成交量场的 POC 线与标签。 */
+  poc: string
+  /** 成交量场的价值区上下沿。 */
+  valueArea: string
   crosshair: string
   /** 价格轴上彩色标签里的字。 */
   labelText: string
@@ -33,9 +57,14 @@ export type HeatmapColors = {
 
 /** 价格线的短名：最新成交价线、买一线、卖一线；画在价格轴标签旁。 */
 export type LineNames = { last: string; bid: string; ask: string }
+/** 成交量场的价格线短名：POC、价值区上沿、下沿。 */
+export type FieldNames = { poc: string; valueHigh: string; valueLow: string }
 
 /** 主线程算好的画法参数：档位已按品种解析，设置已解析成值，颜色与字体已从 CSS 变量读出。 */
 export type HeatmapView = {
+  source: HeatmapSource
+  /** 成交量场的参数；挂单模式不看。 */
+  field: VolumeFieldParams
   tick: number
   /** 合并档位（最小变动价位的倍数）。 */
   step: number
@@ -64,10 +93,16 @@ export type HeatmapView = {
   bubbleFill: 'pie' | 'dominant'
   /** 视图模式：2D（时间 × 价格）或 3D（挂单量立成地形）。 */
   mode: '2d' | '3d'
+  /** 逐笔委托模式从哪一刻重建（品种的交易日起点，Worker 里没有品种）；不知道是 null，盘口报不可用（#2638）。 */
+  tradingDay: TradingDayClock | null
+  /** 逐笔委托盘口重建中、不可用时的说明（主线程翻译好交过来）。 */
+  orderTexts: OrderBookTexts
   /** 显示图例：开着时画家才算图例要的读数并回报（status.legend）。 */
   legend: boolean
   /** 价格线标签上的短名（主线程翻译好交过来，Worker 里没有翻译）。 */
   names: LineNames
+  /** 成交量场的价格线短名（同上，主线程翻译好）。 */
+  fieldNames: FieldNames
   colors: HeatmapColors
   /** 坐标轴的字（等宽，照 ATAS Web）。 */
   font: string
@@ -113,7 +148,7 @@ export const HEATMAP_LEGEND_MS = 500
 
 /** 回报给主线程。 */
 export type HeatmapStatus = {
-  /** 盘口到了没有。 */
+  /** 盘口（成交量场：K 线）到了没有。 */
   ready: boolean
   /** 实时订阅连着没有。 */
   live: boolean
@@ -122,12 +157,18 @@ export type HeatmapStatus = {
   /** 画面宽度对应多少毫秒、每档多少像素（主体把它们写在元素的 data 属性上，浏览器测试读得到）。 */
   span: number
   pxPerLevel: number
-  /** 打开时补的 15 分钟盘口历史。 */
+  /** 打开时补的 15 分钟盘口历史（成交量场：K 线历史；重取失败时是 error，画面留着之前的、实时照常）。 */
   history: 'loading' | 'ready' | 'none' | 'error'
+  /** 实时没连上时数据源说的原因（逐笔委托模式：缺口重建中、历史没取到等，#2638）；连着是 null。 */
+  notice: string | null
   /** GPU 画不了时的原因。 */
   gpuError: string | null
   /** 图例的读数（view.legend 关着时是 null；变化经限频，见 HEATMAP_LEGEND_MS）。 */
   legend: HeatmapLegend | null
   /** 最大挂单所在的价位（读屏摘要；没有盘口时是 null；每 HEATMAP_SUMMARY_MS 最多报一次，没变不报）。 */
   summary: HeatmapSummary | null
+  /** 成交量场在用的合并档位（最小变动价位的倍数，自动时是按 K 线挑的）；挂单与还没数据时是 null。 */
+  step: number | null
+  /** 成交量场里没画全的 K 线有几根（手选的档太细：比一列宽、上游拒收、一段走太远超出瓦片）。 */
+  clipped: number
 }

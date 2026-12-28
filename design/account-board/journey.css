@@ -1,0 +1,206 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 同 OpenMarket 对照页的底色。白板中完整保留一个交易现场，单独预览时贴合浏览器宽高。 */
+body > main > .tc-frame:has(.journey),
+body > .tc-frame:has(.journey) {
+  width: max(960px, 100%) !important;
+  height: max(690px, 100dvh) !important;
+}
+
+.tc-preview:has(.journey) {
+  min-height: 0;
+  flex: 1 1 0;
+}
+
+.journey {
+  --journey-line: rgb(255 255 255 / 10%);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-100);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+
+.journey-header,
+.journey-account,
+.journey-side-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.journey-header {
+  height: 44px;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--journey-line);
+  padding-inline: var(--space-3);
+  gap: var(--space-4);
+}
+
+.journey-brand {
+  font-size: 13px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.055em;
+  border-left: 3px solid var(--accent);
+  padding-inline-start: 7px;
+}
+
+.journey-count {
+  padding-inline: 4px;
+  border-radius: var(--radius-inner);
+  background: rgb(128 128 128 / 24%);
+  font-variant-numeric: tabular-nums;
+}
+
+.journey-account {
+  margin-left: auto;
+  color: var(--ink-200);
+}
+
+.journey-account > span {
+  border: 1px solid currentColor;
+  color: var(--signal-blue);
+  border-radius: var(--radius-inner);
+  padding: 1px 5px;
+}
+
+.journey-stage {
+  container-type: inline-size;
+}
+
+.journey-stage,
+.journey-side-body {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  flex: 1;
+}
+
+.journey-scene {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.journey-scene[inert] {
+  pointer-events: none;
+}
+
+.journey-grid {
+  --watch-width: clamp(260px, 20cqw, 330px);
+  --watch-rail: 42px;
+  display: grid;
+  height: 100%;
+  grid-template-columns: var(--watch-width) minmax(0, 1fr) clamp(300px, 24%, 416px);
+  grid-template-rows: minmax(0, 1fr) clamp(206px, 29%, 340px);
+  grid-template-areas:
+    'side chart ticket'
+    'account account ticket';
+  background: var(--journey-line);
+  gap: 1px;
+}
+
+/* 仓位表十列加操作区共 1112px（KatanaUI PositionsTable）。右侧票据占 24%，
+   留下的空间不够放整张表时，账户横跨底部，数量和开仓均价不再优先被折叠。 */
+@container (max-width: 1465px) {
+  .journey-grid {
+    grid-template-rows: minmax(0, 1fr) clamp(164px, 21%, 214px);
+    grid-template-areas:
+      'side chart ticket'
+      'account account account';
+  }
+}
+
+.journey-grid[data-narrow='true'] {
+  grid-template-columns: var(--watch-rail) minmax(0, 1fr) clamp(300px, 24%, 416px);
+}
+
+.journey-sidebar,
+.journey-pane {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-100);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.journey-sidebar {
+  grid-area: side;
+  width: var(--watch-width);
+  z-index: 1;
+  background: transparent;
+}
+
+/* 收折时只改变可视宽度，盘口的列宽和按钮位置保持不变。 */
+.journey-sidebar > * {
+  box-sizing: border-box;
+  width: var(--watch-width);
+}
+
+.journey-grid[data-narrow='true'] .journey-sidebar {
+  pointer-events: none;
+  background: linear-gradient(to right, var(--bg-100) var(--watch-rail), transparent var(--watch-rail));
+}
+
+.journey-grid[data-narrow='true'] .journey-side-tabs {
+  width: var(--watch-rail);
+  height: 45px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.journey-grid[data-narrow='true'] .journey-side-tabs > button {
+  flex-shrink: 0;
+}
+.journey-chart {
+  grid-area: chart;
+}
+.journey-ledger {
+  grid-area: account;
+}
+.journey-ticket {
+  grid-area: ticket;
+}
+.journey-side-body .journey-pane {
+  height: 100%;
+}
+
+.journey-side-tabs {
+  background: var(--bg-100);
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--journey-line);
+  flex-shrink: 0;
+}
+
+.journey-grid[data-narrow='true'] .journey-side-tabs [role='group'] {
+  display: none;
+}
+
+.journey-side-body {
+  background: var(--bg-100);
+  transition:
+    transform var(--dur-snappy) var(--ease-snappy),
+    opacity var(--dur-snappy) var(--ease-snappy);
+}
+
+.journey-side-body[inert] {
+  transform: translateX(calc(var(--watch-rail) - 100%));
+  opacity: 0;
+}
+
+.journey .kc-panel-header {
+  background: var(--bg-200);
+}
+
+/* 固定画板只有四个联动窗格，没有工作台的「添加面板」菜单可把它们加回来。 */
+.journey .kc-panel-header button[aria-label='关闭'] {
+  display: none;
+}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 
 // A 股涨停四池的标准数据集（#627，跟踪票 #626）：涨停、炸板、跌停、昨日涨停今日表现。字段与单位只在这里定义，哪个连接能提供就在能力声明里写上。
 // 字段照 stock-sdk 的 ZTPoolItem（chengzuopeng/stock-sdk 2.4.6，src/types/marketEvent.ts，ISC，2026-10-23 读）与 #447 调研笔记第 3 节，
@@ -35,9 +35,9 @@ const COMMON: readonly DatasetField[] = [
   field('name', 'Name', 'text', 'label'),
   field('price', 'Price', 'number', 'value', CNY),
   field('changePercent', 'Change', 'number', 'percent', PERCENT),
-  field('amount', 'Turnover value', 'number', 'value', CNY),
-  field('floatMarketCap', 'Float market cap', 'number', 'value', CNY),
-  field('marketCap', 'Market cap', 'number', 'value', CNY),
+  additive(field('amount', 'Turnover value', 'number', 'value', CNY)),
+  additive(field('floatMarketCap', 'Float market cap', 'number', 'value', CNY)),
+  additive(field('marketCap', 'Market cap', 'number', 'value', CNY)),
   field('turnoverRate', 'Turnover rate', 'number', 'percent', PERCENT),
   field('industry', 'Industry', 'text', 'category'),
 ]
@@ -52,7 +52,7 @@ export const CN_LIMIT_UP: DatasetDefinition = {
     field('streak', 'Consecutive limit-ups', 'number', 'value'),
     field('firstSealedAt', 'First sealed', 'time', 'time'),
     field('lastSealedAt', 'Last sealed', 'time', 'time'),
-    field('sealAmount', 'Seal order value', 'number', 'value', CNY),
+    additive(field('sealAmount', 'Seal order value', 'number', 'value', CNY)),
     field('breaks', 'Times opened', 'number', 'value'),
     /** 「N 天 M 板」：近 statDays 天里涨停 statCount 次。 */
     field('statDays', 'Window days', 'number', 'value'),
@@ -84,7 +84,7 @@ export const CN_LIMIT_DOWN: DatasetDefinition = {
     ...COMMON,
     field('streak', 'Consecutive limit-downs', 'number', 'value'),
     field('lastSealedAt', 'Last sealed', 'time', 'time'),
-    field('sealAmount', 'Seal order value', 'number', 'value', CNY),
+    additive(field('sealAmount', 'Seal order value', 'number', 'value', CNY)),
     field('opens', 'Times opened', 'number', 'value'),
   ],
 }
@@ -134,7 +134,7 @@ export const CN_LIMIT_UP_REASONS: DatasetDefinition = {
     field('firstSealedAt', 'First sealed', 'time', 'time'),
     field('lastSealedAt', 'Last sealed', 'time', 'time'),
     field('opens', 'Times opened', 'number', 'value'),
-    field('sealAmount', 'Seal order value', 'number', 'value', CNY),
+    additive(field('sealAmount', 'Seal order value', 'number', 'value', CNY)),
     field('turnoverRate', 'Turnover rate', 'number', 'percent', PERCENT),
     /** 上游的「封板成功率」：近一段时间这只票摸到涨停后封住的比例，口径上游没写。 */
     field('sealSuccessRate', 'Seal success rate', 'number', 'percent', PERCENT),

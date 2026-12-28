@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { GaugeBar, useEmphasis, type GaugeTone } from '@katana-ui/react'
-import type { Problem } from '../../i18n/problem'
-import { ReasonText } from '../../ui/ReasonText'
+import { useLingui } from '@lingui/react/macro'
+import { renderProblem, type Problem } from '../../i18n/problem'
 import type { BadgeTone } from '../table-rows'
+import { useGroupReasons } from '../views/reason-group'
 
 /** value 是这一段的家数；null 是取不到（段名后写「—」、不占轨道），跟 Histogram 的档一样不当成 0（决策记录 0005）。 */
 export type Segment = { label: string; value: number | null; tone: BadgeTone }
@@ -34,14 +35,19 @@ export function SegmentGauge({
   segments: readonly Segment[]
   reason?: string | Problem | null
 }) {
+  const { i18n } = useLingui()
   const compact = useEmphasis() === 'compact'
   const counts = segments.map((segment) => countOf(segment.value))
   const total = counts.reduce<number>((sum, count) => sum + (count ?? 0), 0)
+  // 取不到的原因：在一排读数里（横排 Row，views/reason-group.ts）交给这一排写一次，条这里只写「—」，
+  // 同一张表取不到时不在每根条、每格读数下面各写一遍（#2654：大盘指标没有存档的那天原因写了 12 遍）。
+  const reasonText = total > 0 || !reason ? null : typeof reason === 'string' ? reason : renderProblem(reason, i18n)
+  const grouped = useGroupReasons(reasonText ? [reasonText] : [])
   if (total <= 0)
     return (
       <figure className="kc-an-segbar">
         {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
-        <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+        <p className="kc-an-table-reason">{reasonText && !grouped ? reasonText : '—'}</p>
       </figure>
     )
   const parts = segments.map((segment, i) => {

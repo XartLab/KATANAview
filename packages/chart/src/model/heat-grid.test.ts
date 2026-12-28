@@ -102,6 +102,24 @@ describe('订单簿热力格子', () => {
     expect(grid.has(0)).toBe(false)
   })
 
+  it('按列范围走瓦片：两端都算，范围比网格大也只走有的；丢了最老的能查出来', () => {
+    const grid = new HeatGrid(100, 2)
+    const indexes = (from: number, to: number) => {
+      const seen: number[] = []
+      grid.forEachVisibleTile(from, to, (tile) => seen.push(tile.index))
+      return [...new Set(seen)].sort((a, b) => a - b)
+    }
+    grid.write(0, [], null, null, 200)
+    grid.write(HEAT_TILE_COLUMNS, [], null, null, 200)
+    const oldest = grid.tilesAt(0)[0]
+    expect(indexes(HEAT_TILE_COLUMNS - 1, HEAT_TILE_COLUMNS)).toEqual([0, 1])
+    expect(indexes(HEAT_TILE_COLUMNS, HEAT_TILE_COLUMNS)).toEqual([1])
+    expect(indexes(-1e6, 1e6)).toEqual([0, 1])
+    expect([grid.evictions, grid.hasTile(oldest)]).toEqual([0, true])
+    grid.write(HEAT_TILE_COLUMNS * 2, [], null, null, 200)
+    expect([grid.evictions, grid.hasTile(oldest)]).toEqual([1, false])
+  })
+
   it('百分位只算区域里写过的非零格', () => {
     const grid = new HeatGrid(100, 4)
     for (let column = 0; column < 10; column += 1)
@@ -118,5 +136,21 @@ describe('订单簿热力格子', () => {
     expect(grid.percentiles(0, 9, 100, 101, [0, 50, 100])).toEqual([1, 6, 10])
     expect(grid.percentiles(0, 4, 100, 100, [100])).toEqual([5])
     expect(grid.percentiles(20, 30, 100, 101, [50])).toBeNull()
+  })
+
+  it('写空列：已有瓦片里那一列回到没写过、记成写过，不建新瓦片；先空再写能清掉上一次落在别的瓦片里的', () => {
+    const grid = new HeatGrid(1000, 4)
+    grid.write(0, [[1000, 3]], null, null, 1000)
+    const bases = grid.allTiles().map((tile) => tile.base)
+    grid.blank(1)
+    expect(grid.allTiles().map((tile) => tile.base)).toEqual(bases)
+    expect(grid.has(1)).toBe(true)
+    expect(grid.latest).toBe(1)
+    expect(cell(grid, 1, 1000)).toBe(HEAT_UNWRITTEN)
+    // 第 0 列改到 5000 档附近：整列换写只清新范围，先空一次，1000 档那格才回到没写过。
+    grid.blank(0)
+    grid.write(0, [[5_000, 2]], null, null, 5_000)
+    expect(cell(grid, 0, 1000)).toBe(HEAT_UNWRITTEN)
+    expect(grid.amount(0, 5_000)).toBe(2)
   })
 })

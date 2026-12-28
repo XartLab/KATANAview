@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { useSelector } from '@tanstack/react-store'
+import { pricePrecision } from '@katanaview/market/rules'
+import { openSourceIds } from '../../connections/connect/connection'
+import { useDirectory } from '../../connections/sources/data-sources'
+import { usePanelHost } from '../kit/host'
 import { formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { selectWatchlistSymbol } from './watchlist-actions'
 import { HotListTable } from './HotListTable'
 import { CN_VENUE_PILLS, hotListById, HOT_MARKETS, rankHot, type HotSelection } from './hot-lists'
 import { useHotData } from './use-hot-data'
@@ -16,7 +22,16 @@ import { useHotData } from './use-hot-data'
 export function HotListBody({ ctx, selection }: { ctx: PanelContext; selection: HotSelection }) {
   const { t, i18n } = useLingui()
   useDisplayZone()
+  const [error, setError] = useState<string | null>(null)
   const data = useHotData(selection)
+  const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const directory = useDirectory(connections)
+  // 价格小数位按品种目录走同一个 pricePrecision（ETF 3 位、股票 2 位）；目录里还没有的 A 股按股票 2 位，加密按有效数字。
+  const precisionOf = (ref: string) => {
+    const instrument = directory?.byRef.get(ref)
+    return instrument ? pricePrecision(instrument) : selection.market === 'cn' ? 2 : null
+  }
   const def = hotListById(selection.list)
   const listName = def ? i18n._(def.name) : selection.list
   const ranked = useMemo(
@@ -81,8 +96,9 @@ export function HotListBody({ ctx, selection }: { ctx: PanelContext; selection: 
         ctx={ctx}
         rows={ranked.rows}
         metricLabel={first ? i18n._(first.label) : listName}
-        precision={selection.market === 'cn' ? 2 : null}
+        precisionOf={precisionOf}
         listName={listName}
+        onOpen={(symbol) => setError(selectWatchlistSymbol(ctx, symbol))}
       />
     )
   }
@@ -108,6 +124,9 @@ export function HotListBody({ ctx, selection }: { ctx: PanelContext; selection: 
         </span>
       </div>
       <div className="kc-wl-body">{content}</div>
+      <p className="kc-wl-message is-bad" role="status">
+        {error}
+      </p>
       {ctx.instance.group === null && ranked && ranked.rows.length > 0 && (
         <p className="kc-wl-note is-foot">
           {t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`}

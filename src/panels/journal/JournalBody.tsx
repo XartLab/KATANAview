@@ -3,31 +3,26 @@ import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
-import {
-  filterBy,
-  filterRows,
-  statsByCurrency,
-  type Account,
-  type Order,
-  type Playbook,
-  type Tag,
-  type Trade,
-  type Trip,
-  type TripReview,
-} from '@katanaview/ledger'
+import { filterBy, filterRows, statsByCurrency } from '@katanaview/ledger'
 import { zonedClock } from '../../time/clock'
 import { useDisplayZone } from '../../time/use-display-zone'
+import { TableDensityContext } from '../../analysis/adapters/density'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import '../../styles/journal.css'
 import { usePanelHost } from '../kit/host'
+import { TableFootHintContext } from '../kit/table/table-foot-hint'
+import { useShortPanel } from '../kit/use-short-panel'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'
 import { ExecutionsPage } from './ExecutionsPage'
+import { readJournalData } from './journal-data'
 import { JournalFilterBar } from './JournalFilterBar'
 import { JournalTable } from './JournalTable'
+import { NavPage } from './NavPage'
 import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } from '../ledger-tables/journal-view'
 import { textOptions } from '../../i18n/text'
 import { OrdersPage } from './OrdersPage'
@@ -41,8 +36,6 @@ import { NO_FILTER, tripRows } from './trips-view'
 // 数据全从台账来（PanelHost.ledger，订阅它的 version 再读），统计在 ledger/journal-stats.ts 里算；改动一律经 ledgerAction。
 // 过滤和当前页是面板自己的设置（经 ctx.dispatch，跟着面板存、Agent 也能改）。不同币种的盈亏分开算，统计页、剧本页一次看一种币种。
 // 不画假数据：台账里没有成交就是空态。
-
-const READ_ALL = { kind: 'accounts' } as const
 
 export function JournalBody({ ctx }: { ctx: PanelContext }) {
   return (
@@ -58,6 +51,10 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   const { ledger } = host
   const version = useSelector(ledger.store, (state) => state.version)
   const [restoreRow, setRestoreRow] = useState<string | null>(null)
+  // 矮面板：表用最紧的一档行高，底部那句说明收成页签行里的「?」（筛选并成一个按钮在 journal.css 的容器查询里）
+  const [root, setRoot] = useState<HTMLElement | null>(null)
+  const short = useShortPanel(root)
+  const [hint, setHint] = useState<string | null>(null)
   // 「今天」「近 7 天」跟着钟走：一分钟刷新一次
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -65,24 +62,14 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
     return () => clearInterval(timer)
   }, [])
 
+  const filter = filterOf(ctx.settings)
+  const fixedAccount = ctx.instance.kind === 'accounts' ? filter.account : undefined
   const data = useMemo(
-    () => ({
-      rows: ledger.journalRows(),
-      accounts: ledger.queryAll(READ_ALL) as Account[],
-      playbooks: ledger.queryAll({ kind: 'playbooks' }) as Playbook[],
-      trips: ledger.queryAll({ kind: 'trips' }) as Trip[],
-      reviews: ledger.queryAll({ kind: 'tripReviews' }) as TripReview[],
-      tags: ledger.queryAll({ kind: 'tags' }) as Tag[],
-      trades: ledger.queryAll({ kind: 'trades' }) as Trade[],
-      pending: ledger.queryAll({ kind: 'trades', pending: true }) as Trade[],
-      orders: ledger.queryAll({ kind: 'orders' }) as Order[],
-      instruments: (ledger.queryAll({ kind: 'instruments' }) as { ref: string }[]).map((s) => s.ref),
-    }),
+    () => readJournalData(ledger, fixedAccount),
     // 台账变了（version）才重新读
     // oxlint-disable-next-line react/exhaustive-deps
-    [ledger, version],
+    [ledger, version, fixedAccount],
   )
-  const filter = filterOf(ctx.settings)
   const annualDays = annualDaysOf(ctx.settings)
   const clock = zonedClock(useDisplayZone())
   // 日志页的行（一次平仓对一次开仓一行）；统计页、剧本页按「一笔」算，用下面的 statTrips（#579）
@@ -334,14 +321,14 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
     setRestoreRow(tripId || null)
     openTrip('')
   }
-  const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'stats'
+  const page: JournalPage = isPage(ctx.settings.page) ? ctx.settings.page : 'trips'
   const byTrip = page === 'stats' || page === 'playbooks'
   const hiddenEstimated = byTrip ? hiddenEstimatedTrips : hiddenEstimatedRows
   const act = (action: Parameters<typeof host.ledgerAction>[0]) => host.ledgerAction(action, 'ui')
 
   const pendingCount = data.pending.length
   const hasRecords = data.accounts.length > 0 || data.trades.length > 0 || data.pending.length > 0
-  if (!hasRecords && data.playbooks.length === 0) return <NoAccountsHint />
+  if (!hasRecords && data.playbooks.length === 0) return <NoAccountsHint ctx={ctx} />
 
   const showCurrency = (page === 'stats' || page === 'playbooks') && groups.length > 1
   let content
@@ -355,6 +342,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
             ? t`盈亏是平仓时才落袋的：开仓以后再平掉（回到空仓），就有一笔。到「成交」页看台账里已有的成交。`
             : t`台账里一共有 ${plural(closedTotal, { other: '# 笔已平的交易' })}，被时段、账户、品种或剧本筛掉了。`}
         </p>
+        {closedTotal === 0 && <ConnectSuggestion provider="qmt" ctx={ctx} />}
       </PanelState>
     )
   else if (page === 'trips' && tripId) {
@@ -371,6 +359,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
           review={data.reviews.find((item) => item.id === tripId)}
           reviews={data.reviews}
           trades={data.trades}
+          cashflows={data.cashflows}
           accounts={data.accounts}
           playbooks={data.playbooks}
           tags={data.tags}
@@ -385,9 +374,11 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
   } else if (page === 'trips')
     content = (
       <TripsPage
+        key={String(ctx.settings.focus ?? '')}
         ctx={ctx}
         rows={shownTrips}
         trips={data.trips}
+        trades={data.trades}
         total={allTrips.length}
         accounts={data.accounts}
         playbooks={data.playbooks}
@@ -416,66 +407,84 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
         act={act}
       />
     )
+  else if (page === 'nav')
+    content = (
+      <NavPage ctx={ctx} accounts={data.accounts} trades={data.trades} now={now} filteredAccount={filter.account} />
+    )
   else if (page === 'orders') content = <OrdersPage ctx={ctx} orders={shownOrders} accounts={data.accounts} />
   else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />
 
   return (
-    <div className="kc-jr">
-      <PendingNotice ctx={ctx} count={pendingCount} />
-      <div className="kc-jr-top">
-        <JournalFilterBar
-          ctx={ctx}
-          filter={filter}
-          now={now}
-          accounts={data.accounts}
-          instruments={data.instruments}
-          playbooks={data.playbooks}
-          hasEstimated={estimated.size > 0}
-        />
-      </div>
-      <nav className="kc-jr-tabs" aria-label={t`页`}>
-        <Segmented
-          label={t`页`}
-          value={page}
-          options={textOptions(PAGES)}
-          onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
-        />
-        {showCurrency && (
-          <span className="kc-jr-currency">
-            <span>{t`币种`}</span>
-            <Segmented
-              size="sm"
-              label={t`币种`}
-              value={stats?.currency ?? null}
-              options={groups.map((g) => [g.currency, g.currency] as const)}
-              onValue={(value) => ctx.dispatch({ type: 'set', key: 'currency', value })}
-            />
-          </span>
-        )}
-        {missingRows > 0 && (page === 'stats' || page === 'journal') && (
-          <span
-            className="kc-jr-incomplete"
-            title={t({ message: '平仓的数量比仓位多，多出来的那段没有对应的开仓记录，不算盈亏', context: 'tooltip' })}
-          >
-            {t`${plural(missingRows, { other: '# 笔缺开仓数据，没进统计' })}`}
-          </span>
-        )}
-        {hiddenEstimated > 0 && (
-          <span
-            className="kc-jr-incomplete"
-            title={t({
-              message:
-                '按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看',
-              context: 'tooltip',
-            })}
-          >
-            {byTrip
-              ? t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放交易没进统计' })}`
-              : t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放平仓没进统计' })}`}
-          </span>
-        )}
-      </nav>
-      <div className={`kc-jr-page is-${page === 'trips' && tripId ? 'trip' : page}`}>{content}</div>
-    </div>
+    <TableDensityContext value={short ? 'compact' : 'default'}>
+      <TableFootHintContext value={short ? setHint : null}>
+        <div className="kc-jr" ref={setRoot}>
+          <PendingNotice ctx={ctx} count={pendingCount} />
+          <div className="kc-jr-bar">
+            <div className="kc-jr-top">
+              <JournalFilterBar
+                ctx={ctx}
+                filter={filter}
+                now={now}
+                accounts={data.accounts}
+                instruments={data.instruments}
+                playbooks={data.playbooks}
+                hasEstimated={estimated.size > 0}
+              />
+            </div>
+            <nav className="kc-jr-tabs" aria-label={t`页`}>
+              <Segmented
+                label={t`页`}
+                value={page}
+                options={textOptions(PAGES)}
+                onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
+              />
+              {showCurrency && (
+                <span className="kc-jr-currency">
+                  <span>{t`币种`}</span>
+                  <Segmented
+                    size="sm"
+                    label={t`币种`}
+                    value={stats?.currency ?? null}
+                    options={groups.map((g) => [g.currency, g.currency] as const)}
+                    onValue={(value) => ctx.dispatch({ type: 'set', key: 'currency', value })}
+                  />
+                </span>
+              )}
+              {missingRows > 0 && (page === 'stats' || page === 'journal') && (
+                <span
+                  className="kc-jr-incomplete"
+                  title={t({
+                    message: '平仓的数量比仓位多，多出来的那段没有对应的开仓记录，不算盈亏',
+                    context: 'tooltip',
+                  })}
+                >
+                  {t`${plural(missingRows, { other: '# 笔缺开仓数据，没进统计' })}`}
+                </span>
+              )}
+              {hiddenEstimated > 0 && (
+                <span
+                  className="kc-jr-incomplete"
+                  title={t({
+                    message:
+                      '按 K 线估算的回放交易不是交易所的真实成交，默认不和真实成交一起统计；在「成交精度」里选「按 K 线估算」单独看',
+                    context: 'tooltip',
+                  })}
+                >
+                  {byTrip
+                    ? t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放交易没进统计' })}`
+                    : t`${plural(hiddenEstimated, { other: '# 笔按 K 线估算的回放平仓没进统计' })}`}
+                </span>
+              )}
+              {short && hint !== null && (
+                <span className="kc-jr-hint" role="note" tabIndex={0} title={hint} aria-label={hint}>
+                  ?
+                </span>
+              )}
+            </nav>
+          </div>
+          <div className={`kc-jr-page is-${page === 'trips' && tripId ? 'trip' : page}`}>{content}</div>
+        </div>
+      </TableFootHintContext>
+    </TableDensityContext>
   )
 }

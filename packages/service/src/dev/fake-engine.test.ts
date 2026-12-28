@@ -19,7 +19,7 @@ async function send(command: Record<string, unknown>): Promise<Ack> {
   const ack = new Promise<Ack>((resolve) =>
     socket.on('message', (data: Buffer) => {
       const frame = JSON.parse(data.toString('utf8')) as { type: string } & Ack
-      if (frame.type === 'ack') resolve(frame)
+      if (frame.type === 'ack' || frame.type === 'catalog') resolve(frame)
     }),
   )
   await new Promise((resolve) => socket.once('open', resolve))
@@ -29,11 +29,31 @@ async function send(command: Record<string, unknown>): Promise<Ack> {
   return result
 }
 
-const STATES: EngineInstanceState[] = ['running', 'paused', 'entries_stopped', 'risk_paused', 'stopped', 'error']
+const STATES: EngineInstanceState[] = [
+  'running',
+  'paused',
+  'entries_stopped',
+  'needs_setup',
+  'risk_paused',
+  'stopped',
+  'error',
+]
 
-// null = 非法迁移
-const EXPECTED: Record<EngineInstanceCommand, Record<EngineInstanceState, EngineInstanceState | null>> = {
-  pause: { running: 'paused', paused: null, entries_stopped: 'paused', risk_paused: null, stopped: null, error: null },
+// null = 非法迁移；删（remove）把实例从帧里拿掉，单独测
+const EXPECTED: Record<
+  Exclude<EngineInstanceCommand, 'remove'>,
+  Record<EngineInstanceState, EngineInstanceState | null>
+> = {
+  pause: {
+    running: 'paused',
+    paused: null,
+    entries_stopped: 'paused',
+    risk_paused: null,
+    stopped: null,
+    error: null,
+    needs_setup: null,
+    unknown: null,
+  },
   stop_entries: {
     running: 'entries_stopped',
     paused: null,
@@ -41,6 +61,8 @@ const EXPECTED: Record<EngineInstanceCommand, Record<EngineInstanceState, Engine
     risk_paused: null,
     stopped: null,
     error: null,
+    needs_setup: null,
+    unknown: null,
   },
   resume: {
     running: null,
@@ -49,6 +71,8 @@ const EXPECTED: Record<EngineInstanceCommand, Record<EngineInstanceState, Engine
     risk_paused: 'running',
     stopped: null,
     error: null,
+    needs_setup: null,
+    unknown: null,
   },
   stop: {
     running: 'stopped',
@@ -57,6 +81,8 @@ const EXPECTED: Record<EngineInstanceCommand, Record<EngineInstanceState, Engine
     risk_paused: 'stopped',
     stopped: null,
     error: 'stopped',
+    needs_setup: 'stopped',
+    unknown: null,
   },
 }
 
@@ -68,7 +94,10 @@ describe('假引擎的实例', () => {
     expect(bridgeFrame().instances).toEqual(defaultInstances())
   })
 
-  for (const [command, table] of Object.entries(EXPECTED) as [EngineInstanceCommand, (typeof EXPECTED)['pause']][])
+  for (const [command, table] of Object.entries(EXPECTED) as [
+    Exclude<EngineInstanceCommand, 'remove'>,
+    (typeof EXPECTED)['pause'],
+  ][])
     for (const from of STATES)
       it(`${command} 从 ${from}：${table[from] ?? '非法，回失败、状态不变'}`, async () => {
         fake = await startFakeEngine()
@@ -81,6 +110,26 @@ describe('假引擎的实例', () => {
         expect(fake.interventions).toHaveLength(table[from] === null ? 0 : 1)
       })
 
+  it('认领仓位：带来的要和待认领的逐条一致，不一致或没有待认领的就拒', async () => {
+    fake = await startFakeEngine()
+    const leg = { instrument_id: 'BTC-USDT-SWAP.OKX', quantity: '-1E+2', avg_price: '45720.1' }
+    fake.instances[0]!.unclaimed = [leg]
+    const answer = (quantity: string) =>
+      send({
+        type: 'instance.adopt_position',
+        id: 'trend-btc',
+        positions: [{ instrument_id: leg.instrument_id, quantity }],
+      })
+    expect(await answer('-70')).toMatchObject({
+      ok: false,
+      message: '仓位已从 BTC-USDT-SWAP.OKX -70 变成 BTC-USDT-SWAP.OKX -100, 请重新确认',
+    })
+    expect(fake.instances[0]!.unclaimed).toEqual([leg])
+    expect(await answer('-100')).toMatchObject({ cmd: 'instance.adopt_position', ok: true })
+    expect(fake.instances[0]).not.toHaveProperty('unclaimed')
+    expect(await answer('-100')).toMatchObject({ ok: false, message: '实例 trend-btc 没有待认领的仓位' })
+  })
+
   it('干预日志：原因去空白，没填记「未填」', async () => {
     fake = await startFakeEngine()
     await send({ type: 'instance.pause', id: 'trend-btc', reason: ' 核对 ' })
@@ -89,6 +138,30 @@ describe('假引擎的实例', () => {
       { action: 'instance.pause', source: 'panel', instance: 'trend-btc', reason: '核对', after: { state: 'paused' } },
       { action: 'instance.resume', reason: 'panel instance.resume (未填)', before: { state: 'paused' } },
     ])
+  })
+
+  it('挂策略：catalog 原样回；create 挂上运行中的实例、回执带编号，重名与品种被占回失败；remove 只删停了的', async () => {
+    fake = await startFakeEngine()
+    const catalog = await send({ type: 'catalog' })
+    expect(catalog).toMatchObject({ type: 'catalog', venues: [{ account: 'OKX-001' }] })
+    const created = await send({
+      type: 'instance.create',
+      id: 'sol',
+      catalog_id: 'trend_donchian',
+      instrument: 'SOL-USDT-SWAP.OKX',
+    })
+    expect(created).toMatchObject({ cmd: 'instance.create', id: 'sol', ok: true, instance: 'Trend-sol' })
+    expect(fake.instances.at(-1)).toMatchObject({ id: 'Trend-sol', state: 'running', symbols: ['SOL-USDT-SWAP.OKX'] })
+    expect(
+      await send({ type: 'instance.create', id: 'sol', catalog_id: 'trend_donchian', instrument: 'ETH-USDT-SWAP.OKX' }),
+    ).toMatchObject({ ok: false })
+    expect(
+      await send({ type: 'instance.create', id: 'x', catalog_id: 'trend_donchian', instrument: 'BTC-USDT-SWAP.OKX' }),
+    ).toMatchObject({ ok: false })
+    expect(await send({ type: 'instance.remove', id: 'Trend-sol' })).toMatchObject({ ok: false })
+    await send({ type: 'instance.stop', id: 'Trend-sol' })
+    expect(await send({ type: 'instance.remove', id: 'Trend-sol' })).toMatchObject({ cmd: 'instance.remove', ok: true })
+    expect(fake.instances.map((item) => item.id)).toEqual(['trend-btc', 'trend-eth'])
   })
 
   it('不认识的实例回失败', async () => {

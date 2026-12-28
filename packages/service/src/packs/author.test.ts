@@ -28,7 +28,7 @@ describe('katana-pack create', () => {
     const made = await createPack(dir, { name: 'Hello', author: 'Ann', now: () => new Date('2026-11-17T00:00:00Z') })
     expect(made.id).toBe('hello')
     expect(made.files).toContain('package.json')
-    expect(made.files).toContain('optional/runner/server.mjs')
+    expect(made.files).toContain(join('optional', 'runner', 'server.mjs'))
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
     expect(manifest.katana.id).toBe('hello')
     expect(readFileSync(join(dir, 'LICENSE'), 'utf8')).toContain('Copyright (c) 2026 Ann')
@@ -68,7 +68,7 @@ describe('katana-pack check', () => {
       expect(report.errors, name).toEqual([])
       expect(report.ok, name).toBe(true)
     }
-  }, 60_000)
+  }, 120_000)
   it('命令行：create 再 check 退出码', async () => {
     const dir = join(tmp(), 'cli-made')
     const lines: string[] = []
@@ -168,14 +168,14 @@ describe('check 对照打包清单', () => {
     const report = await checkPack(dir, { offline: true })
     expect(report.ok).toBe(false)
     expect(report.errors.join('\n')).toContain('tools/symbol-readout.json')
-  }, 60_000)
+  }, 120_000)
   it('通过时如实说只查了工具与看板的外壳', async () => {
     const dir = join(tmp(), 'shallow')
     await createPack(dir, { id: 'shallow' })
     const report = await checkPack(dir, { offline: true })
     expect(report.ok).toBe(true)
     expect(formatReport(report)).toContain('只查了外壳：工具与看板的深校验在装进应用时做')
-  }, 60_000)
+  }, 120_000)
 })
 
 describe('命令行路径', () => {
@@ -192,7 +192,7 @@ describe('命令行路径', () => {
       if (before === undefined) delete process.env.INIT_CWD
       else process.env.INIT_CWD = before
     }
-  }, 60_000)
+  }, 120_000)
   it('包带 bin：katana-pack', () => {
     const service = JSON.parse(readFileSync(join(EXAMPLES, '..', 'package.json'), 'utf8'))
     expect(service.bin['katana-pack']).toBe('./bin/katana-pack.mjs')

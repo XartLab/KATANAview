@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Unattended tasks no longer need the page open to read data.** Scheduled reviews that only read datasets now run to the end and file their report in the inbox even when KATANAview is closed; data is read with the same sources you picked in the workbench, synced from the last time the page was open. Steps that change things still wait for the page and only ever create proposals you confirm. The run log marks each step as run by the local service or by the page, and a step waiting for the page shows how long it has waited.'
+time: 2026-12-23T21:47:59.282947803+08:00

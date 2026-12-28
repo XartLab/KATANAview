@@ -24,8 +24,8 @@ export type ChildHooks = {
   exit?: (code: number) => void
   /** 出错的报告处；默认 console.error（不会带 token：错误里不放它）。 */
   report?: (message: string) => void
-  /** 数据源装配的选项（测试用）：目前只有 A 股异动源的开关与钟点（production.ts 的 cnWatch）；默认不传，照正式的来。 */
-  production?: Pick<ProductionOptions, 'cnWatch'>
+  /** 数据源装配的选项（测试用）：A 股异动源的开关与钟点（production.ts 的 cnWatch）、盘后管道开机起不起（closePipelineAtStart）；默认不传，照正式的来。 */
+  production?: Pick<ProductionOptions, 'cnWatch' | 'closePipelineAtStart'>
 }
 
 export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
@@ -69,15 +69,19 @@ export function runChild(port: ParentPort, hooks: ChildHooks = {}): void {
         connectionList: production.connectionList,
         dataSources: production.dataSources,
         network: production.network,
+        refresh: production.refresh,
         chat: production.chat,
         inbox: production.inbox,
+        cnWatch: production.cnWatch,
         dataStatus: production.dataStatus,
         tasks: production.tasks,
         pageCalls: production.pageCalls,
         mcp: production.mcp,
+        closePipeline: production.closePipeline,
         monitor: production.monitor,
         widgets: production.widgets,
         packs: production.packs,
+        backup: production.backup,
         ashareRouting: production.ashareRouting,
         historyCache: production.historyControl,
       })

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PANE_SEPARATOR } from '../model/panes'
-import { backgroundFill, fontSize, px, scaleFont, type Ctx } from './canvas'
+import { backgroundFill, fontSize, px, scaleFont, type Ctx, writeText } from './canvas'
 import { visibleExtent, type FadedPriceTick, type FadedTimeTick, type Frame, type Layout, type PaneView } from './frame'
 import { labelBand, paintValueLabels, PILL, type PlacedLabel } from './price-labels'
 
@@ -146,15 +146,17 @@ export function drawAxes(
       const y = pane.price.yOf(tick.price)
       if (y < 6 || y > pane.height - 6 || tickHidden(y, size, occupied[index] ?? [])) continue
       ctx.globalAlpha = tick.alpha
-      ctx.fillText(pane.format(tick.price), text.x, px(pane.top + y, dpr))
+      writeText(ctx, pane.format(tick.price), text.x, px(pane.top + y, dpr), frame.options.snapText)
     }
   })
   ctx.textAlign = 'center'
   for (const tick of timeTicks) {
     const x = time.xOf(tick.index)
-    if (x < 0 || x > layout.paneWidth) continue
+    // 居中写的字伸出绘图区左右边就整个不写，不画被裁掉一半的字（分时最左那天的「2日」只剩「日」，K16 截图评审）。
+    const half = ctx.measureText(tick.label).width / dpr / 2
+    if (x - half < 0 || x + half > layout.paneWidth) continue
     ctx.globalAlpha = tick.alpha
-    ctx.fillText(tick.label, px(x, dpr), px(layout.paneHeight + layout.axisHeight / 2, dpr))
+    writeText(ctx, tick.label, px(x, dpr), px(layout.paneHeight + layout.axisHeight / 2, dpr), frame.options.snapText)
   }
   ctx.globalAlpha = 1
 }
@@ -188,7 +190,7 @@ export function drawSecondaryAxis(
     const y = axis.price.yOf(tick.price)
     if (y < 6 || y > main.height - 6 || tickHidden(y, size, bands)) continue
     ctx.globalAlpha = tick.alpha
-    ctx.fillText(axis.format(tick.price), text.x, px(main.top + y, dpr))
+    writeText(ctx, axis.format(tick.price), text.x, px(main.top + y, dpr), frame.options.snapText)
   }
   ctx.globalAlpha = 1
   ctx.save()

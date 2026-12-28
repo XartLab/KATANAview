@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vite-plus/test'
 import { CATALOG_ITEMS } from '../catalog'
 import { accountColumns, accountColumnSpecs } from '../accounts/accounts-columns'
 import { accountsSpec } from '../accounts/spec'
-import { resolveSettings } from '../kit/config'
+import { tradingAccountSpec } from '../packs/core-trading'
+import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
 import { textOf } from '../../i18n/text'
 import type { MenuEntry, PanelAction, PanelContext, PanelSpec } from '../kit/types'
 import { orderColumns } from './orders-columns'
@@ -14,10 +15,10 @@ import { isBuilt, specFor } from '../registry'
 import { tradesSpec } from '../trades/spec'
 import { tradeColumns } from './trades-columns'
 import { LEDGER_DIALOGS } from './ledger-dialogs'
-import { DASH, accountRows, orderRows, tradeRows } from './ledger-view'
+import { DASH, accountRows, markOrderRows, orderRows, tradeRows } from './ledger-view'
 
 const SPECS: [string, PanelSpec][] = [
-  ['accounts', accountsSpec],
+  ['accounts', tradingAccountSpec],
   ['positions', positionsSpec],
   ['orders', ordersSpec],
   ['trades', tradesSpec],
@@ -50,11 +51,26 @@ describe('交易表四个面板的契约', () => {
     expect(specFor(kind as never)).toBe(spec)
   })
 
+  it('切换账户只重置与账户相关的日志筛选，保留页签、时段和排序', () => {
+    const keys = tradingAccountSpec.fields.map((field) => field.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    const base = { account: 'A', accountTab: 'journal', page: 'stats', period: 'today', sort: 'account:asc' }
+    const config = {
+      ...emptyConfig(),
+      settings: { ...base, trip: 'A-1', currency: 'USD', instrument: 'AAA', playbook: 'breakout' },
+    }
+    expect(setSetting(tradingAccountSpec, config, 'account', 'A')).toEqual(config)
+    const result = setSetting(tradingAccountSpec, config, 'account', 'B')
+    expect(result).toEqual({ ...config, settings: { ...base, account: 'B' } })
+    expect(tradingAccountSpec.columnInView?.('trips-account', config)).toBe(true)
+    expect(tradingAccountSpec.columnInView?.('balance', config)).toBe(false)
+  })
+
   it('每个面板都挂同一组对话框：补录、导入、待确认、整库导出 / 导入 / 重置', () => {
-    // 仓位簿另有自己的平仓确认框（close）、保护框与盈亏构成框（pnl），其余面板就是这一组
+    // 仓位簿另有自己的平仓确认框（close）、保护框、盈亏构成框（pnl）与持仓提醒框（lots，#3067），其余面板就是这一组
     for (const [, spec] of SPECS) expect(spec.dialogs).toMatchObject(LEDGER_DIALOGS)
     expect(Object.keys(positionsSpec.dialogs!).sort()).toEqual(
-      [...Object.keys(LEDGER_DIALOGS), 'close', 'pnl', 'protect'].sort(),
+      [...Object.keys(LEDGER_DIALOGS), 'close', 'lots', 'pnl', 'protect'].sort(),
     )
     expect(Object.keys(LEDGER_DIALOGS).sort()).toEqual([
       'execution',
@@ -82,9 +98,10 @@ describe('交易表四个面板的契约', () => {
     expect(resolveSettings(positionsSpec, {}).sort).toBe('')
   })
 
-  it('交易表默认只显示 6 列，手续费和备注要在设置里打开', () => {
+  it('交易表默认显示 7 列（账户后面是策略），手续费和备注要在设置里打开', () => {
     expect(tradesSpec.columns!.filter((column) => column.visible !== false).map((column) => column.id)).toEqual([
       'account',
+      'strategy',
       'instrument',
       'side',
       'qty',
@@ -118,6 +135,7 @@ describe('交易表的工具条', () => {
       'pending',
       'execution',
       'import',
+      'exportCsv',
       'data',
       'settings',
     ])
@@ -129,6 +147,13 @@ describe('交易表的工具条', () => {
     expect(items.map((item) => item.label)).toEqual(['补录成交…', '导入 CSV…', '整库导出…', '整库导入…', '重置台账…'])
     for (const item of items) item.onSelect()
     expect(dialogs).toEqual(['execution', 'import', 'export', 'restore', 'reset'])
+  })
+
+  it('交易：「导出 CSV」打开按账户导出全部成交的对话框，对话框挂在交易表上', () => {
+    const { ctx, dialogs } = fakeCtx(tradesSpec)
+    entry(tool(tradesSpec, 'exportCsv').menu!(ctx)).onSelect()
+    expect(dialogs).toEqual(['exportCsv'])
+    expect(tradesSpec.dialogs?.exportCsv).toBeDefined()
   })
 
   it('补录成交、导入 CSV 打开各自的对话框', () => {
@@ -164,6 +189,39 @@ describe('列里的文字（用固定的行）', () => {
       expect(column.title?.(row)).toContain('不猜')
     }
     expect(textOf(accountColumnSpecs.find((item) => item.id === 'openPnl')!.label)).toBe('浮动盈亏')
+  })
+
+  it('账户表：隐私模式下的悬停说明不会露出各币种余额和其他币种盈亏', () => {
+    const hidden = {
+      ...row,
+      privacy: true,
+      otherCurrencies: '已平盈亏 123 USD',
+      venueBalances: {
+        at: 1,
+        equityUsd: '456',
+        items: [{ ccy: 'USDT', equity: '456', available: '450', frozen: '6', equityUsd: '456' }],
+      },
+    }
+    for (const id of ['balance', 'holdings', 'openPnl']) {
+      const column = accountColumns.find((item) => item.id === id)!
+      expect(column.title?.(hidden)).toBeUndefined()
+    }
+  })
+
+  it('撮合行情断着的模拟盘挂单：状态与备注写明，恢复以后照旧', () => {
+    const [row] = orderRows(
+      [
+        { id: 'o1', accountId: 'a1', instrument: 'X', state: 'working', side: 'buy', type: 'limit', comment: '备' },
+      ] as never,
+      [account],
+      () => ({ price: 2, qty: 0 }),
+    )
+    const cells = (stalled: string[]) => {
+      const [marked] = markOrderRows([row], { unverified: [], stalled })
+      return ['state', 'comment'].map((id) => orderColumns.find((item) => item.id === id)!.text(marked))
+    }
+    expect(cells(['o1'])).toEqual(['行情断了', '撮合行情断了，恢复后再撮合'])
+    expect(cells([])).toEqual(['挂单', '备'])
   })
 
   it('订单与交易表：排序键是数值 / 时间，不是显示出来的字', () => {

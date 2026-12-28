@@ -13,6 +13,10 @@ import { useLingui } from '@lingui/react/macro'
 import { useId, useState } from 'react'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
+import { StaleNote } from '../../ui/StaleNote'
+import type { Stale } from '../format'
+import type { MoodLack } from '../mood-lack'
+import { useMoodLackWord } from './SentimentView'
 
 // 情绪雷达（#2670，TSP 对齐表 D06 / E02，复盘吧 Z02）：六个维度分画成雷达，中心写总分与档位；权重与档位线可在格子里调，存为该格的参数（/params），
 // 改了就按六个维度分实时重算（emotion-score.ts 的 tunedScore，出厂口径跟服务算的逐位一致）。画法照 tick-stock-panel 的 EmotionRadar（MIT），件是 KatanaUI 的 RadarChart。
@@ -36,6 +40,8 @@ export function EmotionRadarView({
   reasons,
   tuning: tuningText,
   onTuning,
+  lack = null,
+  stale,
 }: {
   /** 六个维度分（0–100），缺数是 null。 */
   values: Readonly<Record<string, number | null>>
@@ -45,7 +51,12 @@ export function EmotionRadarView({
   tuning: string
   /** 改口径：整份口径的 JSON 文字，空串是恢复出厂。没给（没绑参数）就不能调。 */
   onTuning?: (text: string) => void
+  /** 没有总分是因为还在取、往日没有还是没取到（cn.sentiment 那张表说的）。 */
+  lack?: MoodLack | null
+  /** 维度分取自停住的表（决策记录 0037）：照最后一次的画，下面写停在什么时候、为什么。 */
+  stale?: Stale
 }) {
+  const moodWord = useMoodLackWord()
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const panelId = useId()
@@ -86,7 +97,7 @@ export function EmotionRadarView({
         {result.score ?? '—'}
       </b>
       <span className="kc-emo-level" data-slot="emotion-level">
-        {result.level ? levels[result.level] : invalid ? t`口径无效` : t`缺${missing.length}维`}
+        {result.level ? levels[result.level] : invalid ? t`口径无效` : lack ? moodWord(lack) : t`缺${missing.length}维`}
       </span>
     </div>
   )
@@ -137,11 +148,13 @@ export function EmotionRadarView({
           idle={
             invalid
               ? t`口径参数读不懂，不给总分`
-              : result.score === null
-                ? t`缺${missing.join('、')}，不给总分（不拿 50 充数）`
-                : custom
-                  ? t`总分按自定义权重算`
-                  : t`悬停或用方向键看一维`
+              : result.score === null && lack
+                ? lack.detail || moodWord(lack)
+                : result.score === null
+                  ? t`缺${missing.join('、')}，不给总分（不拿 50 充数）`
+                  : custom
+                    ? t`总分按自定义权重算`
+                    : t`悬停或用方向键看一维`
           }
           note={t`没叠昨日：往日只存了涨停四池（投机一维），另外五维要当天的全市场快照，没有存档。`}
         />
@@ -193,6 +206,7 @@ export function EmotionRadarView({
           </div>
         )}
       </div>
+      {stale && <StaleNote className="is-inline kc-an-pulse-stale" at={stale.at} reason={stale.reason} />}
     </section>
   )
 }

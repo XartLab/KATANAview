@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Bull history for A-shares.** A new built-in tool ranks each stock''s biggest 10-, 20- or 60-day run in the local daily archive (forward-adjusted closes, suspended days not counted, newly listed stocks cannot start a run in their first days), with the start and top dates, limit-ups and the highest streak inside the run, the main limit-up theme, and the drawdown in the five days after the top. Filter by the top''s year and month, by theme and by board tags (main, ChiNext, STAR, Beijing, ST); pick a row to see a small chart with the start, the top and the limit-up days marked, and the other stocks whose runs overlap it by at least half. The lookback range is the archive''s own dates, written above the table; when the archive is too short it says how many days it covers instead of drawing anything.'
+time: 2026-12-22T16:30:46.780048411+08:00

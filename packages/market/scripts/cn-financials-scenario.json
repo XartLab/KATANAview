@@ -1,0 +1,232 @@
+{
+  "note": "Golden scenario for cn-financials (#2756). Hand-made numbers, not a real company. Dates are Beijing calendar dates. Covers: announce-day visibility (strict <), a correction announced later for the same period, a missing Q3 (single quarter of the annual report cannot be derived), a loss year (YoY base negative), a zero base, upstream-vs-derived EPS/BPS/ROE and a null field.",
+  "symbol": "000000.XSHE",
+  "fields": [
+    "revenue",
+    "operatingCost",
+    "netIncome",
+    "netIncomeParent",
+    "operatingCashFlow",
+    "totalAssets",
+    "totalLiabilities",
+    "equityParent",
+    "totalShares",
+    "inventory",
+    "eps",
+    "bps",
+    "roe"
+  ],
+  "reports": [
+    {
+      "periodEnd": "2023-12-31",
+      "announceDate": "2024-03-28",
+      "revised": false,
+      "values": {
+        "revenue": 400,
+        "operatingCost": 240,
+        "netIncome": 40,
+        "netIncomeParent": 38,
+        "operatingCashFlow": 50,
+        "totalAssets": 1000,
+        "totalLiabilities": 600,
+        "equityParent": 380,
+        "totalShares": 100,
+        "inventory": 30,
+        "eps": 0.38,
+        "bps": null,
+        "roe": 10.5
+      }
+    },
+    {
+      "periodEnd": "2024-03-31",
+      "announceDate": "2024-04-25",
+      "revised": false,
+      "values": {
+        "revenue": 110,
+        "operatingCost": 70,
+        "netIncome": 12,
+        "netIncomeParent": 11,
+        "operatingCashFlow": 5,
+        "totalAssets": 1050,
+        "totalLiabilities": 640,
+        "equityParent": 392,
+        "totalShares": 100,
+        "inventory": 31,
+        "eps": 0.11,
+        "bps": 3.92,
+        "roe": null
+      }
+    },
+    {
+      "periodEnd": "2024-06-30",
+      "announceDate": "2024-08-20",
+      "revised": false,
+      "values": {
+        "revenue": 230,
+        "operatingCost": 150,
+        "netIncome": 20,
+        "netIncomeParent": 19,
+        "operatingCashFlow": 18,
+        "totalAssets": 1080,
+        "totalLiabilities": 660,
+        "equityParent": 399,
+        "totalShares": 100,
+        "inventory": null,
+        "eps": 0.19,
+        "bps": 3.99,
+        "roe": 4.8
+      }
+    },
+    {
+      "periodEnd": "2024-09-30",
+      "announceDate": "2024-10-28",
+      "revised": false,
+      "values": {
+        "revenue": 300,
+        "operatingCost": 200,
+        "netIncome": -6,
+        "netIncomeParent": -8,
+        "operatingCashFlow": 9,
+        "totalAssets": 1070,
+        "totalLiabilities": 680,
+        "equityParent": 372,
+        "totalShares": 100,
+        "inventory": 35,
+        "eps": -0.08,
+        "bps": 3.72,
+        "roe": -2.1
+      }
+    },
+    {
+      "periodEnd": "2024-12-31",
+      "announceDate": "2025-03-30",
+      "revised": false,
+      "values": {
+        "revenue": 420,
+        "operatingCost": 290,
+        "netIncome": -20,
+        "netIncomeParent": -22,
+        "operatingCashFlow": 30,
+        "totalAssets": 1060,
+        "totalLiabilities": 690,
+        "equityParent": 358,
+        "totalShares": 100,
+        "inventory": 33,
+        "eps": -0.22,
+        "bps": 3.58,
+        "roe": -5.9
+      }
+    },
+    {
+      "periodEnd": "2024-12-31",
+      "announceDate": "2025-05-10",
+      "revised": true,
+      "values": {
+        "revenue": 415,
+        "operatingCost": 290,
+        "netIncome": -25,
+        "netIncomeParent": -27,
+        "operatingCashFlow": 30,
+        "totalAssets": 1055,
+        "totalLiabilities": 690,
+        "equityParent": 353,
+        "totalShares": 100,
+        "inventory": 33,
+        "eps": -0.27,
+        "bps": 3.53,
+        "roe": -7.3
+      }
+    },
+    {
+      "periodEnd": "2025-03-31",
+      "announceDate": "2025-04-28",
+      "revised": false,
+      "values": {
+        "revenue": 120,
+        "operatingCost": 75,
+        "netIncome": 9,
+        "netIncomeParent": 7,
+        "operatingCashFlow": 6,
+        "totalAssets": 1065,
+        "totalLiabilities": 700,
+        "equityParent": 360,
+        "totalShares": 100,
+        "inventory": 34,
+        "eps": 0.07,
+        "bps": 3.6,
+        "roe": 1.9
+      }
+    },
+    {
+      "periodEnd": "2025-06-30",
+      "announceDate": "2025-08-25",
+      "revised": false,
+      "values": {
+        "revenue": 250,
+        "operatingCost": 150,
+        "netIncome": 17,
+        "netIncomeParent": 15,
+        "operatingCashFlow": 20,
+        "totalAssets": 1090,
+        "totalLiabilities": 715,
+        "equityParent": 368,
+        "totalShares": 100,
+        "inventory": 36,
+        "eps": 0.15,
+        "bps": 3.68,
+        "roe": 4.1
+      }
+    },
+    {
+      "periodEnd": "2025-12-31",
+      "announceDate": "2026-03-25",
+      "revised": false,
+      "values": {
+        "revenue": 500,
+        "operatingCost": 300,
+        "netIncome": 7,
+        "netIncomeParent": 5,
+        "operatingCashFlow": 44,
+        "totalAssets": 1100,
+        "totalLiabilities": 720,
+        "equityParent": 358,
+        "totalShares": 120,
+        "inventory": 37,
+        "eps": 0.05,
+        "bps": null,
+        "roe": null
+      }
+    },
+    {
+      "periodEnd": "2026-03-31",
+      "announceDate": "2026-04-20",
+      "revised": false,
+      "values": {
+        "revenue": 120,
+        "operatingCost": 80,
+        "netIncome": 0,
+        "netIncomeParent": 0,
+        "operatingCashFlow": -3,
+        "totalAssets": 1110,
+        "totalLiabilities": 730,
+        "equityParent": 0,
+        "totalShares": 0,
+        "inventory": 38,
+        "eps": null,
+        "bps": null,
+        "roe": null
+      }
+    }
+  ],
+  "dates": [
+    "2024-03-28",
+    "2024-03-29",
+    "2025-03-30",
+    "2025-03-31",
+    "2025-05-10",
+    "2025-05-11",
+    "2026-04-20",
+    "2026-04-21",
+    null
+  ]
+}

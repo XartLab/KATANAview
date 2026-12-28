@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/journal/ExecutionsPage.tsx
+msgid "、"
+msgstr ", "
+
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "（已删除的剧本）"
 msgstr "(deleted playbook)"
@@ -27,6 +31,12 @@ msgstr "{0, plural, one {# day} other {# days}}"
 msgctxt "交易"
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, one {# trade} other {# trades}}"
+
+#. placeholder {0}: stats.trades
+#: src/panels/journal/StatCards.tsx
+msgctxt "交易"
+msgid "{0, plural, other {每笔，共 # 笔}}"
+msgstr "{0, plural, one {per trade, # trade} other {per trade, # trades}}"
 
 #. placeholder {0}: state.length
 #. placeholder {1}: state.limit
@@ -51,10 +61,17 @@ msgstr "{0} wins / {1} losses / {2} breakeven"
 #. placeholder {1}: formatPnlMoney(day.net, stats.currency)
 #. placeholder {2}: stats.currency
 #. placeholder {3}: day.trades
+#. placeholder {4}: day.wins
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "tooltip"
-msgid "{0}：{1} {2}，{3, plural, other {# 笔}}"
-msgstr "{0}: {1} {2}, {3, plural, one {# trade} other {# trades}}"
+msgid "{0}：{1} {2}，{3, plural, other {# 笔}}，盈利 {4} 笔"
+msgstr "{0}: {1} {2}, {3, plural, one {# trade} other {# trades}}, {4} winning"
+
+#. placeholder {0}: row.account
+#. placeholder {1}: row.accountId.slice(-4)
+#: src/panels/journal/ExecutionsPage.tsx
+msgid "{0}（{1}）"
+msgstr "{0} ({1})"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "{hiddenEstimated, plural, other {# 笔按 K 线估算的回放交易没进统计}}"
@@ -93,7 +110,7 @@ msgstr "{month} {year}"
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
-msgstr "New name for “{0}”"
+msgstr "New name for \"{0}\""
 
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "星期"
@@ -120,6 +137,10 @@ msgstr "Next month"
 #: src/panels/journal/ExportDialog.tsx
 msgid "下载"
 msgstr "Download"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "买"
+msgstr "Buy"
 
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "星期"
@@ -164,6 +185,10 @@ msgstr "Trades table sort"
 msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 msgstr "Started from an opening position: the entry price comes from the statement, not from a real fill."
 
+#: src/panels/journal/TradingCalendar.tsx
+msgid "休"
+msgstr "Closed"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgid "佣金合计"
 msgstr "Total commission"
@@ -188,6 +213,17 @@ msgstr "Link first"
 #: src/panels/journal/trip-focus.ts
 msgid "先联动：给日志和图表选同一个联动组（面板左上角的圆点），才能在图上打开。"
 msgstr "Link first: give the journal and a chart the same link group (the dot at the panel's top left) to open a trade on the chart."
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "全屏"
+msgstr "Full screen"
+
+#. placeholder {0}: formatPnlMoney(total, stats.currency)
+#. placeholder {1}: stats.currency
+#: src/panels/journal/TradingCalendar.tsx
+msgid "全月 {0} {1}"
+msgstr "Monthly total: {0} {1}"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "全部减仓、平仓的加权均价"
@@ -218,6 +254,11 @@ msgctxt "星期"
 msgid "六"
 msgstr "Sat"
 
+#. placeholder {0}: feesText(row.closedFees)
+#: src/panels/journal/TripReviewPage.tsx
+msgid "其中已平部分分摊 {0}"
+msgstr "{0} of it belongs to the closed part"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
 msgid "最后一笔平仓的本地日期"
@@ -235,6 +276,7 @@ msgstr "Max consecutive losses"
 msgid "最多连赢"
 msgstr "Max consecutive wins"
 
+#: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/StatCards.tsx
 msgid "最大回撤"
 msgstr "Max drawdown"
@@ -255,7 +297,24 @@ msgstr "Best trade"
 msgid "最差一笔"
 msgstr "Worst trade"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "净值"
+msgstr "NAV"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "净值图"
+msgstr "NAV chart"
+
+#: src/panels/journal/spec.tsx
+msgid "净值的基准"
+msgstr "NAV benchmark"
+
+#: src/panels/journal/spec.tsx
+msgid "净值页的账户"
+msgstr "Account for NAV view"
+
 #: src/panels/journal/StatCards.tsx
+#: src/panels/journal/TradingCalendar.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "净盈亏"
 msgstr "Net P&L"
@@ -269,6 +328,11 @@ msgstr "Net P&L ÷ trading days (days with closed trades)"
 msgctxt "tooltip"
 msgid "净盈亏 ÷ 最大回撤；没有回撤时算不出"
 msgstr "Net P&L ÷ max drawdown; not computable without a drawdown"
+
+#: src/panels/journal/StatCards.tsx
+msgctxt "tooltip"
+msgid "净盈亏 ÷ 总笔数：平均每笔赚多少（Expectancy）"
+msgstr "Net P&L ÷ number of trades: the average result per trade"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/PlaybooksPage.tsx
@@ -291,10 +355,10 @@ msgstr "Create playbooks to see how each trading approach performs. Assign a pla
 msgid "删除"
 msgstr "Delete"
 
-#. placeholder {0}: picked.length
+#. placeholder {0}: ids.length
 #: src/panels/journal/ExecutionsPage.tsx
-msgid "删除 {0} 笔成交"
-msgstr "Delete {0} executions"
+msgid "删除 {0} 笔成交（账户 {owners}）"
+msgstr "Delete {0} fills (account {owners})"
 
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
@@ -307,8 +371,18 @@ msgid "删除剧本：{0}"
 msgstr "Delete playbook: {0}"
 
 #: src/panels/journal/ExecutionsPage.tsx
-msgid "删除成交"
-msgstr "Delete execution"
+msgid "删除成交（账户 {owners}）"
+msgstr "Delete fill (account {owners})"
+
+#. placeholder {0}: feesFullText(row.fees)
+#. placeholder {1}: feesFullText(row.closedFees)
+#: src/panels/journal/trips-columns.tsx
+msgid "到现在一共花的手续费 {0}，其中已平部分分摊 {1}"
+msgstr "Fees so far {0}, of which the closed part is {1}"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "前高到谷底"
+msgstr "Peak to trough"
 
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/PlaybooksPage.tsx
@@ -335,11 +409,31 @@ msgstr "Smallest net P&L of a single trade"
 msgid "单笔成交表排序"
 msgstr "Trip executions table sort"
 
+#: src/panels/journal/trips-columns.tsx
+msgid "卖"
+msgstr "Sell"
+
+#. placeholder {0}: trip.carriedIn
+#. placeholder {1}: spec?.base ?? ''
+#: src/panels/journal/TripReviewPage.tsx
+msgid "卖出里含以前留下的零头 {0} {1}，按它原来的买价算盈亏。"
+msgstr "The sale includes {0} {1} left over from earlier trades, with P&L based on its original buy price."
+
+#. placeholder {0}: trip.residue
+#. placeholder {1}: spec?.base ?? ''
+#: src/panels/journal/TripReviewPage.tsx
+msgid "卖完还剩零头 {0} {1}：不足一个数量步长，交易所卖不掉，这一笔算平完。"
+msgstr "{0} {1} is left over. That is less than one quantity step, so the exchange cannot sell it, and this trade counts as closed."
+
 #: src/panels/journal/ExportDialog.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "取消"
 msgstr "Cancel"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "只含已平部分，扣了它分摊的手续费"
+msgstr "Closed part only, after its share of fees"
 
 #: src/panels/journal/JournalBody.tsx
 msgid "台账里一共有 {closedTotal, plural, other {# 笔已平的交易}}，被时段、账户、品种或剧本筛掉了。"
@@ -352,14 +446,6 @@ msgstr "The ledger has {total} trades in total; the period, account, instrument,
 #: src/panels/journal/trip-excursion-view.ts
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "The ledger has no contract spec for this instrument, so it cannot be computed"
-
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "台账里还没有符合过滤条件的成交。手工补录一笔，或者导入交易所的成交文件。"
-msgstr "No executions in the ledger match the filters yet. Add one by hand, or import an exchange execution file."
-
-#: src/panels/journal/OrdersPage.tsx
-msgid "台账里还没有符合过滤条件的订单。补录成交和 CSV 导入不带订单；订单由 Agent 补录，或将来接了 API 的账户写进来。"
-msgstr "No orders in the ledger match the filters yet. Adding executions and CSV import do not bring orders; the Agent adds them, or accounts connected through an API will."
 
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
@@ -412,9 +498,40 @@ msgctxt "星期"
 msgid "四"
 msgstr "Thu"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同"
+msgstr "Rounds are split by FIFO lots (each close consumes part of an opening lot); the \"Stats\" and \"Trades\" tabs count flat-to-flat trades, so trade count and win rate differ"
+
+#: src/panels/journal/spec.tsx
+msgid "回合排序"
+msgstr "Round trip sort"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "回撤"
+msgstr "Drawdown"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "回撤表"
+msgstr "Drawdown table"
+
+#. placeholder {0}: meta.cash
+#. placeholder {1}: account.currency
+#: src/panels/journal/AccountNav.tsx
+msgid "回放交易 · 初始 {0} {1}"
+msgstr "Replay trading · Initial {0} {1}"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "回放最新价"
+msgstr "Replay last price"
+
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "图标"
 msgstr "Icons"
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "图表操作"
+msgstr "Chart actions"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/TripsPage.tsx
@@ -451,6 +568,11 @@ msgstr "Long"
 msgid "天"
 msgstr "days"
 
+#. placeholder {0}: row.order.fills.length
+#: src/panels/journal/trips-columns.tsx
+msgid "委托 · {0} 笔成交"
+msgstr "Order · {0} fills"
+
 #: src/panels/journal/JournalBody.tsx
 msgid "它可能被删掉了，或者所在的账户已归档。"
 msgstr "It may have been deleted, or its account may be archived."
@@ -459,9 +581,14 @@ msgstr "It may have been deleted, or its account may be archived."
 msgid "完成"
 msgstr "Done"
 
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "导入 CSV…"
-msgstr "Import CSV…"
+#: src/panels/journal/AccountNav.tsx
+msgid "实时最新价"
+msgstr "Live last price"
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
 
 #: src/panels/journal/spec.tsx
 msgctxt "tooltip"
@@ -481,6 +608,10 @@ msgstr "Export executions CSV…"
 msgid "导出的是台账里的成交（不是上面的统计）：KATANA 自家的 CSV 格式，时间是 UTC，手续费、备注、剧本都在，能原样导回台账。Excel 可以直接打开。"
 msgstr "Exports the executions in the ledger (not the statistics above): KATANA's own CSV format, times in UTC, with commission, notes and playbook, so it can be imported back into the ledger unchanged. Excel opens it directly."
 
+#: src/panels/journal/AccountNav.tsx
+msgid "尚未恢复"
+msgstr "Not yet recovered"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "已保存"
 msgstr "Saved"
@@ -490,8 +621,21 @@ msgid "已平"
 msgstr "Closed"
 
 #: src/panels/journal/trips-view.ts
+msgid "已平（强平）"
+msgstr "Closed (liquidated)"
+
+#: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "Closed (entry missing)"
+
+#. placeholder {0}: row.residue
+#: src/panels/journal/trips-view.ts
+msgid "已平（零头 {0}）"
+msgstr "Closed ({0} left over)"
+
+#: src/panels/journal/StatCards.tsx
+msgid "已平仓交易统计"
+msgstr "Closed trade statistics"
 
 #: src/panels/journal/StatCards.tsx
 msgctxt "tooltip"
@@ -509,7 +653,7 @@ msgstr "Largest drop from a peak to a later trough on the cumulative realized P&
 
 #: src/panels/journal/trip-review-view.ts
 msgid "已经有叫「{trimmed}」的错误类型"
-msgstr "There is already a mistake type named “{trimmed}”"
+msgstr "There is already a mistake type named \"{trimmed}\""
 
 #: src/panels/journal/JournalBody.tsx
 msgid "币种"
@@ -559,6 +703,16 @@ msgstr "Create, rename and delete your own mistake types."
 msgid "开仓与平仓两边，占比"
 msgstr "Open and close sides, share"
 
+#: src/panels/journal/trips-columns.tsx
+msgctxt "成交来历"
+msgid "强平"
+msgstr "Liquidation"
+
+#. placeholder {0}: row.order.fills.length
+#: src/panels/journal/trips-columns.tsx
+msgid "强平 · {0} 笔成交"
+msgstr "Liquidation · {0} fills"
+
 #: src/panels/journal/ExportDialog.tsx
 msgid "当前过滤条件下有"
 msgstr "Under the current filters there are"
@@ -568,6 +722,16 @@ msgctxt "tooltip"
 msgid "当天净盈亏大于 0 的天数 / 交易日数"
 msgstr "Days with net P&L above 0 ÷ trading days"
 
+#. placeholder {0}: last.missing.map(nameOf).join('、')
+#: src/panels/journal/AccountNav.tsx
+msgid "当日估算点不画：{0} 没有这个回放账户自己的回放价（回放已结束或正在回放别的账户）"
+msgstr "Today's estimate omitted: {0} has no replay price for this replay account (replay ended or another account is replaying)"
+
+#. placeholder {0}: last.missing.map(nameOf).join('、')
+#: src/panels/journal/AccountNav.tsx
+msgid "当日估算点不画：{0} 还没有实时价（实时数据源没连上或还没报价）"
+msgstr "Today's estimate omitted: {0} has no live price yet (live feed disconnected or no quote yet)"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgid "恢复系数"
 msgstr "Recovery factor"
@@ -576,6 +740,10 @@ msgstr "Recovery factor"
 #: src/panels/journal/StatCards.tsx
 msgid "恢复系数 {0}"
 msgstr "Recovery factor {0}"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "成交"
+msgstr "Fills"
 
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
@@ -601,6 +769,10 @@ msgstr "End date"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "手续费"
 msgstr "Fee"
+
+#: src/panels/journal/TripsPage.tsx
+msgid "打开复盘页"
+msgstr "Open review"
 
 #: src/panels/journal/spec.tsx
 msgid "打开的交易"
@@ -721,6 +893,11 @@ msgstr "Journal table"
 msgid "日志表排序"
 msgstr "Journal table sort"
 
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "日期"
+msgstr "Date"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
 msgid "日盈亏的平均 ÷ 样本标准差 × √{annualDays}，无风险利率 0；没有本金，用日盈亏金额代替日收益率；少于 2 个交易日算不出"
@@ -730,6 +907,14 @@ msgstr "Mean daily P&L ÷ sample standard deviation × √{annualDays}, risk-fre
 #: src/panels/journal/spec.tsx
 msgid "时段"
 msgstr "Period"
+
+#. placeholder {0}: off.gross
+#. placeholder {1}: off.fee
+#. placeholder {2}: off.net
+#. placeholder {3}: off.diff
+#: src/panels/journal/trips-columns.tsx
+msgid "显示的毛盈亏 {0} − 手续费 {1} 与净盈亏 {2} 差 {3}：各数先按完整值算再取整，以净盈亏为准。"
+msgstr "Shown gross {0} − fee {1} differs from net {2} by {3}: each number is rounded from its full value; the net P&L is authoritative."
 
 #: src/panels/journal/StatsPage.tsx
 msgid "曲线显示"
@@ -749,6 +934,14 @@ msgctxt "tooltip"
 msgid "有盈亏的那些笔分摊到的手续费，不同币种分开写、不换算"
 msgstr "Commission allocated to trades with P&L; shown per currency, not converted"
 
+#: src/panels/journal/StatCards.tsx
+msgid "期望值"
+msgstr "Expectancy"
+
+#: src/panels/journal/trips-columns.tsx
+msgid "未扣手续费的盈亏；进行中的只含已平掉的部分"
+msgstr "P&L before fees; for open trades only the closed part"
+
 #: src/panels/journal/TradingCalendar.tsx
 msgid "本月"
 msgstr "This month"
@@ -766,6 +959,16 @@ msgstr "Fills in this trade table"
 msgid "来源"
 msgstr "Source"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "来自 {orderCount} 张委托，每次成交的手续费在表里"
+msgstr "from {orderCount} orders; the fee of each fill is in the table"
+
+#. placeholder {0}: meta.cash
+#. placeholder {1}: account.currency
+#: src/panels/journal/AccountNav.tsx
+msgid "模拟盘 · 初始 {0} {1}"
+msgstr "Paper · Initial {0} {1}"
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "正在取行情…"
 msgstr "Loading market data…"
@@ -773,6 +976,15 @@ msgstr "Loading market data…"
 #: src/panels/journal/StatsPage.tsx
 msgid "每日"
 msgstr "Daily"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "每日定版净值相对历史峰值的回撤率"
+msgstr "Daily closing NAV drawdown from its previous peak"
+
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/spec.tsx
+msgid "水下回撤"
+msgstr "Underwater"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "没人用"
@@ -782,6 +994,10 @@ msgstr "Not used"
 #: src/panels/journal/PlaybooksPage.tsx
 msgid "没有剧本"
 msgstr "No playbook"
+
+#: src/panels/journal/AccountNav.tsx
+msgid "没有回撤"
+msgstr "No drawdown"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有已平的交易"
@@ -803,13 +1019,29 @@ msgstr "No trades match the filters"
 msgid "没有符合过滤条件的平仓成交"
 msgstr "No closed trades match the filters"
 
+#: src/panels/journal/NavPage.tsx
+msgid "没有能算净值的账户"
+msgstr "No accounts available for NAV calculation"
+
 #: src/panels/journal/OrdersPage.tsx
 msgid "没有订单记录"
 msgstr "No orders"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没有记录"
+msgstr "No records"
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
 msgstr "No mistake type"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没算进净盈亏"
+msgstr "Not included in net P&L"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "没算进净盈亏；多空两边合在一起记"
+msgstr "Not included in net P&L; long and short sides are combined"
 
 #: src/panels/journal/AdvancedStats.tsx
 msgid "活跃周期（天）"
@@ -818,6 +1050,14 @@ msgstr "Active period (days)"
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
 msgstr "Add"
+
+#: src/panels/journal/JournalFilterBar.tsx
+msgid "清除筛选"
+msgstr "Clear filters"
+
+#: src/panels/journal/TripsPage.tsx
+msgid "点一笔展开它的委托，再点一张委托看逐笔成交；右键「打开复盘页」写复盘。"
+msgstr "Click a trade to expand its orders, then an order to see its fills; right-click \"Open review\" to write the review."
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "状态"
@@ -863,7 +1103,7 @@ msgstr "Confirm delete?"
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "确认删除「{0}」？"
-msgstr "Delete “{0}”?"
+msgstr "Delete \"{0}\"?"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
@@ -873,6 +1113,10 @@ msgstr "saved when you leave the box"
 #: src/panels/journal/trips-columns.tsx
 msgid "空"
 msgstr "Short"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "穿仓由平台承担"
+msgstr "Loss beyond balance, covered by the platform"
 
 #: src/panels/journal/ExportDialog.tsx
 msgid "笔成交。"
@@ -901,6 +1145,10 @@ msgstr "Week {0}"
 msgctxt "tooltip"
 msgid "第一个到最后一个交易日之间的日历天数，含两头"
 msgstr "Calendar days from the first to the last trading day, inclusive"
+
+#: src/panels/journal/JournalFilterBar.tsx
+msgid "筛选"
+msgstr "Filters"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "管理错误类型…"
@@ -955,6 +1203,10 @@ msgstr "Edit playbook"
 msgid "编辑剧本：{0}"
 msgstr "Edit playbook: {0}"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "缺少有效的初始资金或定版净值，无法计算回撤率。"
+msgstr "Drawdown requires valid starting capital and closing NAV."
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。"
 msgstr "Entry missing: more was closed than was held, and the excess has no matching entry fill, so it carries no P&L."
@@ -969,6 +1221,10 @@ msgstr "Entry missing: more was closed than was held, and the excess has no matc
 msgid "胜率"
 msgstr "Win rate"
 
+#: src/panels/journal/spec.tsx
+msgid "落到哪一笔"
+msgstr "Focused trade"
+
 #. placeholder {0}: prices.message ?? ''
 #: src/panels/journal/trip-excursion-view.ts
 msgid "行情没取到（{0}）。不用成交价顶替。"
@@ -978,9 +1234,10 @@ msgstr "Market data could not be loaded ({0}). Fill prices are not used as a sub
 msgid "行情源没有这一笔持仓期间的数据（超出回溯范围）。不用成交价顶替。"
 msgstr "The data source has no data for the time this trade was held (outside its history range). Fill prices are not used as a substitute."
 
-#: src/panels/journal/ExecutionsPage.tsx
-msgid "补录成交…"
-msgstr "Add trade…"
+#: src/panels/journal/AccountNav.tsx
+#: src/panels/journal/TradingCalendar.tsx
+msgid "表格视图"
+msgstr "Table view"
 
 #: src/panels/journal/OrdersPage.tsx
 msgid "订单表"
@@ -994,6 +1251,11 @@ msgstr "Orders table sort"
 msgid "说明"
 msgstr "Description"
 
+#: src/panels/journal/AccountNav.tsx
+msgid "谷底到恢复"
+msgstr "Trough to recovery"
+
+#: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TripReviewPage.tsx
@@ -1003,6 +1265,10 @@ msgstr "Account"
 #: src/panels/journal/AdvancedStats.tsx
 msgid "账户信息"
 msgstr "Account info"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "资金费"
+msgstr "Funding"
 
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "起始"
@@ -1049,7 +1315,11 @@ msgstr "No mistake types yet."
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
-msgstr "No mistake types yet. Create some with “Manage mistake types”, then tick them here."
+msgstr "No mistake types yet. Create some with \"Manage mistake types\", then tick them here."
+
+#: src/panels/journal/trips-columns.tsx
+msgid "这一笔持仓量最大的时候（分批开、加仓的看总量）"
+msgstr "Largest position held during this trade (scaled-in trades show the total)"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这一笔的剧本"
@@ -1080,8 +1350,12 @@ msgstr "Open"
 
 #. placeholder {0}: row.pnlCurrency
 #: src/panels/journal/trips-columns.tsx
-msgid "进行中：只含已经平掉的部分（{0}，盈亏减同币种手续费）"
-msgstr "Open: only the part already closed counts ({0}, P&L minus fees in the same currency)"
+msgid "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
+msgstr "Open: covers only the closed part ({0}, P&L minus that part's share of fees in the same currency)"
+
+#: src/panels/journal/trips-view.ts
+msgid "进行中（部分强平）"
+msgstr "Open (partly liquidated)"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx

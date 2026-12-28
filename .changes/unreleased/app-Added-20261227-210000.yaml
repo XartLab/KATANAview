@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Backtest reports now include exit trials, Monte Carlo simulations and monthly returns.** Exit trials replay fills in order and apply stops and targets to the remaining position. A gap through either level fills at the open. The simulation chart counts results below, equal to and above the selected value separately. The monthly heatmap leaves months outside the backtest blank.'
+time: 2026-12-27T21:00:00+08:00

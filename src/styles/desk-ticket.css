@@ -1,0 +1,159 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 对照 OpenMarket 的资金行、同排价格与数量。保留票据原有步进、计量方式和错误边框。 */
+:is([data-market-desk='desk-orderTicket'], .kc-trade-desk [data-panel-kind='orderTicket']) [data-slot='order-ticket'] {
+  background: var(--bg-100);
+
+  & [role='tabpanel'] > div:has([data-slot='ticket-available']) {
+    order: -1;
+    margin: 0 0 12px;
+    gap: 6px;
+  }
+
+  & [role='tabpanel'] > div:has(:is([data-slot='ticket-price'], [data-slot='ticket-amount'])) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding: 4px 8px 4px 12px;
+    background: var(--alpha-white-10);
+    border-radius: var(--radius-overlay);
+
+    & > label {
+      color: var(--ink-300);
+    }
+
+    & > div {
+      min-width: 0;
+    }
+
+    & [data-slot='box-input'] {
+      background: transparent;
+      padding-left: 4px;
+    }
+
+    & input {
+      text-align: right;
+      padding-right: 6px;
+    }
+
+    & > div > button {
+      height: 30px;
+      min-width: 0;
+      padding: 0 8px;
+    }
+  }
+
+  & [data-slot='ticket-percent'] {
+    margin: 12px 0;
+  }
+}
+
+/* 右栏上下分盘口与下单后票据只有半栏高：收紧间距，下单钮贴着可见区底边，窗口再矮也按得到。
+   买蓝卖橙照设计稿 OrderTicket 组件卡（不用涨跌色）。 */
+:is([data-market-desk='desk-orderTicket'], .kc-trade-desk [data-panel-kind='orderTicket']) {
+  /* 品种名格子标题里已经有了。 */
+  & .kc-paper-ticket > .kc-ot-top {
+    padding-block: 2px;
+    min-height: 0;
+
+    & > .kc-ot-symbol {
+      display: none;
+    }
+  }
+
+  & [data-slot='order-ticket'] {
+    padding: 6px 12px;
+    /* 开仓/平仓与模式、杠杆并成一行，矮窗口里数量框才能和下单钮同屏。 */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    column-gap: 6px;
+    & > * {
+      grid-column: 1 / -1;
+    }
+    & > [data-slot='ticket-action'] {
+      grid-column: 1;
+    }
+    & > div:has(> [data-slot='ticket-margin-mode']) {
+      grid-column: 2;
+      margin: 0;
+    }
+    /* 可用、可开多、可开空排一行，放不下自动换行。 */
+    & [role='tabpanel'] > div:has([data-slot='ticket-available']) {
+      display: flex;
+      flex-flow: row wrap;
+      justify-content: space-between;
+      column-gap: 8px;
+      & > div {
+        display: contents;
+      }
+      & :is(dl, dt, dd, dd > *) {
+        font-size: var(--text-caption-size);
+      }
+    }
+    & [data-slot='ticket-type'],
+    & [data-slot='ticket-type'] button {
+      height: 28px;
+    }
+
+    & [data-slot='ticket-action'] {
+      height: 30px;
+      margin-bottom: 4px;
+    }
+
+    & [role='tabpanel'] > div:has([data-slot='ticket-available']) {
+      margin-bottom: 6px;
+      gap: 2px;
+    }
+
+    & [data-slot='ticket-percent'] {
+      margin: 0;
+    }
+
+    & [role='tabpanel'] > div:has(:is([data-slot='ticket-price'], [data-slot='ticket-amount'])) {
+      padding-block: 2px;
+    }
+
+    & div:has(> [data-slot='ticket-submit']) {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      margin-top: 6px;
+      padding-block: 4px;
+      background: var(--bg-100);
+    }
+
+    & [data-slot='ticket-submit'][data-side='buy'] {
+      background: var(--bid);
+    }
+
+    & [data-slot='ticket-submit'][data-side='sell'] {
+      background: var(--ask);
+    }
+  }
+
+  & .kc-ot-gos {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--bg-100);
+  }
+
+  & .kc-ot-submit.is-buy {
+    background: var(--bid);
+  }
+
+  & .kc-ot-submit.is-sell {
+    background: var(--ask);
+  }
+
+  /* 成交后强平价不用涨跌色：这栏买蓝卖橙，红绿会读成告警；到了强平线仍用告警色。 */
+  & .kc-ot-liq dd:not([data-risk='reached']) {
+    color: var(--ink-100);
+  }
+
+  /* 费用明细默认收起，点「费用明细」展开。 */
+  & .kc-paper-ticket:not([data-fees-open]) :is([data-slot='ticket-details'], [data-slot='ticket-fee-tiers']),
+  & .kc-paper-ticket:not([data-fees-open]) div:has(> [data-slot='ticket-fee-rate']) {
+    display: none;
+  }
+}

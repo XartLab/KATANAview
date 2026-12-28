@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**The assistant can look a stock up across every A-share dataset and check data freshness.** Ask about one symbol and it searches all tables that list stocks (limit-up pools, ladder, dragon-tiger list and seats, unusual moves, auction, RPS and more) in one go, accepting 600519, sh600519, 600519.SH or Beijing Exchange codes, and says which tables it could not search and why. It can also report how far behind each dataset is in A-share trading days, where weekends and exchange holidays do not count as stale. Under every answer, a quiet "Data basis" line now lists the dataset ids, sources and data times the answer actually read; it is written from the real tool calls, not by the model, and longer lists fold into "and N more".'
+time: 2026-12-07T06:46:53.675013741+08:00

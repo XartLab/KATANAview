@@ -17,7 +17,7 @@
 ## 决定
 
 - 目标组合存在个人偏好的 `Prefs.targets`，改动是一个 `TargetAction`，只经 `controller.targetAction`（面板经 `PanelHost.targetAction`）。
-  纯函数 `applyTargetAction` 与存档解码 `decodeTargets` 在 `src/panels/kit/targets.ts`（同 `watchlists.ts`）。
+  纯函数 `applyTargetAction` 与存档解码 `decodeTargets` 在 `src/panels/kit/order/targets.ts`（同 `watchlists.ts`）。
 - 一个目标组合带：名字、来源（现在只有 `手动`；优化 run 当来源等 Lab 有了再接）、模式（目标权重 / 目标数量）、**币种**、**范围（账户列表）**、目标项
   （品种、数值、是否锁定）。权重是百分数，数值都是规范化的十进制字符串（同台账，0014）。
 - 约束写在 `applyTargetAction`，不靠界面：范围里的账户必须同币种（权重不跨币种求和，0005）；**实盘类（手工、导入、实盘）、模拟、回放不混**

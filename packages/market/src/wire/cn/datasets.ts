@@ -8,10 +8,23 @@ import { CN_DRAGON_TIGER_DATASETS } from './dragon-tiger.ts'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from './pools.ts'
 import { CN_THEME_MATRIX, CN_THEMES } from './themes.ts'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from './flows.ts'
-import { CN_HOT_STOCKS, CN_NEWS } from './attention.ts'
-import { CN_INTRADAY } from './intraday.ts'
+import { CN_HOT_STOCKS, CN_KEY_NEWS, CN_NEWS } from './attention.ts'
+import { CN_DAILY_BARS, CN_INTRADAY } from './intraday.ts'
 import { CN_PREMARKET_DATASETS } from './premarket.ts'
 import { CN_HISTORY_DATASETS } from './history.ts'
+import { CN_CYCLE_DATASETS } from './cycle.ts'
+import { CN_CLOSE_COMPARE, CN_DAILY_DIGEST } from './digest.ts'
+import { CN_BOARD_INTRADAY_DATASETS } from './board-intraday.ts'
+import { CN_FORMULA_DATASETS } from './formulas.ts'
+import { CN_FINANCIALS } from './financials.ts'
+import { CN_TURNOVER_PROJECTION } from './turnover.ts'
+import { CN_SEALS } from './seals.ts'
+import { CN_MARKET_STATS_DATASETS } from './market-stats.ts'
+import { CN_NEAR_LIMIT } from './near-limit.ts'
+import { CN_EVENTS } from './events.ts'
+import { CN_BULL_DATASETS } from './bull.ts'
+import { CN_AUCTION_BASE } from './auction-base.ts'
+import { CN_INTRADAY_SIGNALS, CN_SPEED } from './signals.ts'
 
 // A 股的全部标准数据集（#450）：按配置接的数据源只能映射到这里列着的编号，新加一个标准数据集要在这里登记一项。
 
@@ -33,8 +46,26 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_HOT_STOCKS,
   CN_INTRADAY,
   CN_NEWS,
+  CN_KEY_NEWS,
   ...CN_PREMARKET_DATASETS,
   ...CN_HISTORY_DATASETS,
+  // 日 K（#2661）：追加在末尾。
+  CN_DAILY_BARS,
+  ...CN_CYCLE_DATASETS,
+  CN_DAILY_DIGEST,
+  CN_CLOSE_COMPARE,
+  ...CN_BOARD_INTRADAY_DATASETS,
+  ...CN_FORMULA_DATASETS,
+  CN_FINANCIALS,
+  CN_TURNOVER_PROJECTION,
+  CN_SEALS,
+  ...CN_MARKET_STATS_DATASETS,
+  CN_NEAR_LIMIT,
+  CN_EVENTS,
+  ...CN_BULL_DATASETS,
+  CN_AUCTION_BASE,
+  CN_INTRADAY_SIGNALS,
+  CN_SPEED,
 ]
 
 /** A 股数据集里的钟点（首封、回封、快讯、报价时刻）是哪个时区的墙上时间：交易所所在的上海，北京时间。 */

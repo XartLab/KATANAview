@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DistributionBin } from '@katana-ui/react/quant'
-import type { CustomSourceSummary } from '../../connections/custom-sources'
-import type { DatasetStatus, GapStatus } from '../../connections/data-status'
+import type { CustomSourceSummary } from '../../connections/sources/custom-sources'
+import type { DatasetStatus, GapStatus } from '../../connections/sources/data-status'
 
 // 「数据」面板的纯逻辑（#2377）：一行是什么、缺口怎么按月分档、总览数怎么算。文案由组件按 Lingui 写，这里只给结构。
 
