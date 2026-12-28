@@ -28,6 +28,7 @@
         "scripts/check-workspace-contracts.mjs",
         "scripts/check-dependency-hygiene.mjs",
         "scripts/check-design-lint.mjs",
+        "scripts/check-gpu-shaders.mjs",
         "scripts/run-parallel-gates.mjs",
         "scripts/audit-dev-velocity.mjs",
         "src/panels/kit/paint/zero-copy-ring.ts",

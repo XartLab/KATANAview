@@ -2,6 +2,9 @@
 // Persistent-VRAM footprint instance frustum culling & DrawIndexedIndirect compaction shader.
 // Operates directly on 16-float (4 x vec4<f32>) instances emitted by packages/orderflow-wasm
 // and consumed by packages/chart/src/gpu/footprint-layer.ts.
+// Conforms to Chart ADR 0017 (wait-free bounded indirect count, 2D dispatch, NaN-safe predicates).
+
+const WORKGROUP_SIZE: u32 = 64u;
 
 struct FootprintInstance {
   c0: vec4<f32>,
@@ -39,9 +42,12 @@ struct DrawIndirectArgs {
 @group(0) @binding(3) var<storage, read_write> indirect: DrawIndirectArgs;
 
 @compute @workgroup_size(64, 1, 1)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let idx = gid.x;
-  if (idx >= params.instance_count) {
+fn main(
+  @builtin(global_invocation_id) gid: vec3<u32>,
+  @builtin(num_workgroups) nwg: vec3<u32>,
+) {
+  let idx = gid.y * (nwg.x * WORKGROUP_SIZE) + gid.x;
+  if (idx >= params.instance_count || params.max_visible == 0u) {
     return;
   }
 
@@ -52,18 +58,32 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let ratio = inst.c1.z;
   let alpha = inst.c2.w;
 
-  if (bar_idx < params.min_bar || bar_idx > params.max_bar) {
+  // Reject NaN explicitly before min/max because WGSL min/max follow IEEE minNum/maxNum.
+  if (!(hi_rel == hi_rel && lo_rel == lo_rel)) {
     return;
   }
-  if (hi_rel < params.min_price_rel || lo_rel > params.max_price_rel) {
+  let cell_lo = min(hi_rel, lo_rel);
+  let cell_hi = max(hi_rel, lo_rel);
+
+  // Negated inclusion predicates reject NaN automatically.
+  if (!(bar_idx >= params.min_bar && bar_idx <= params.max_bar)) {
     return;
   }
-  if (alpha <= params.min_alpha || ratio < params.min_ratio) {
+  if (!(cell_hi >= params.min_price_rel && cell_lo <= params.max_price_rel)) {
+    return;
+  }
+  if (!(alpha > params.min_alpha && ratio >= params.min_ratio)) {
     return;
   }
 
+  // Wait-free bounded compaction: guarantees unique slots < max_visible and final instance_count <= max_visible.
+  if (atomicLoad(&indirect.instance_count) >= params.max_visible) {
+    return;
+  }
   let out_idx = atomicAdd(&indirect.instance_count, 1u);
   if (out_idx < params.max_visible) {
     dst_instances[out_idx] = inst;
+  } else {
+    atomicMin(&indirect.instance_count, params.max_visible);
   }
 }
