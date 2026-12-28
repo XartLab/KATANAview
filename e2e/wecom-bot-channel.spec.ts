@@ -108,6 +108,38 @@ test('智能机器人：连上后改了 BotID，旧草稿作废、会话与勾�
   await expect(dialog.getByText('还没有渠道，要人处理的事现在只进通知中心。')).toBeVisible()
 })
 
+test('智能机器人：重新连接还没回来时，旧草稿没了也不解锁；改不了 BotID，存的还是这个机器人', async ({ page, bot }) => {
+  const { form } = await connectAndPick(page, bot)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  let reached = () => {}
+  const connected = new Promise<void>((resolve) => (reached = resolve))
+  await page.route('**/monitor/wecom-bot/connect', async (route) => {
+    const response = await route.fetch()
+    reached()
+    await held
+    await route.fulfill({ response })
+  })
+  // 旧草稿晚到的「没了」：点重新连接之后，凡是还去问旧草稿的都答 404。
+  const polls: string[] = []
+  await page.route('**/monitor/wecom-bot/drafts/*', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    polls.push(route.request().url())
+    await route.fulfill({ status: 404, json: { error: 'not_found' } })
+  })
+  await form.getByRole('button', { name: '重新连接' }).click()
+  await connected
+  // 旧草稿被作废，不再轮询它：等过一轮轮询，输入框仍锁着。
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 2500)))
+  await expect(form.getByLabel('BotID')).toBeDisabled()
+  await expect(form.getByLabel('Secret')).toBeDisabled()
+  expect(polls.length).toBeLessThanOrEqual(1)
+  await page.unroute('**/monitor/wecom-bot/drafts/*')
+  release()
+  await expect(form.getByText('已连上', { exact: true })).toBeVisible()
+  await expect(form.getByLabel('BotID')).toHaveValue('katana-bot')
+})
+
 test('智能机器人：被别处挤下线，列表写明、不自动抢回；点重新连接后又连上', async ({ page, bot }) => {
   const { dialog, save } = await connectAndPick(page, bot)
   await save.click()

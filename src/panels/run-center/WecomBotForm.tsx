@@ -72,6 +72,16 @@ export function WecomBotForm({
     [],
   )
 
+  /** 作废现在的草稿：关掉服务那边的连接，清掉会话与勾选。 */
+  const dropDraft = () => {
+    if (draftId) void monitorClient.cancelWecomBot(draftId)
+    open.current = null
+    setDraftId(null)
+    setDraft(null)
+    setPicked([])
+    setFailure(null)
+  }
+
   /**
    * BotID 或 Secret 一改，连着的那条草稿就不是表单上写的这个机器人了：作废它、清掉会话与勾选，重新连接才能保存
    * （不然保存的是旧机器人，名字却写着新的）。
@@ -80,12 +90,7 @@ export function WecomBotForm({
     set(value)
     setConnectError(null)
     if (!draftId) return
-    void monitorClient.cancelWecomBot(draftId)
-    open.current = null
-    setDraftId(null)
-    setDraft(null)
-    setPicked([])
-    setFailure(null)
+    dropDraft()
     setPhase('idle')
   }
   /** 请求在路上时锁住：回来的结果得对得上表单上写的凭证。 */
@@ -93,13 +98,14 @@ export function WecomBotForm({
 
   const connect = async () => {
     onStart?.()
+    // 重新连接：先丢掉旧草稿（轮询随之停掉），它晚到的「没了」就不会解开输入锁，让人改了 BotID 却存成旧机器人。
+    dropDraft()
     setPhase('connecting')
     setConnectError(null)
-    setFailure(null)
     const result = await monitorClient.connectWecomBot({ botId: botId.trim(), secret: secret.trim() })
     const id = result.ok ? (result.value as { id?: string } | null)?.id : undefined
     if (!id) {
-      setPhase(draftId ? 'draft' : 'idle')
+      setPhase('idle')
       setConnectError(
         !result.ok && result.error === 'bot_exists'
           ? t`这个机器人已经加过了：一个机器人只能连一处，在上面的列表里管它`
@@ -109,8 +115,6 @@ export function WecomBotForm({
     }
     open.current = id
     setDraftId(id)
-    setDraft(null)
-    setPicked([])
     setPhase('draft')
   }
 
