@@ -1178,6 +1178,27 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(sent.filter((message) => (message as { type: string }).type === 'drawings')).toEqual([])
   })
 
+  it('别处放不下、甲关掉同步换成空图：新增的线没处放，接受不成功', () => {
+    const { storage, controller, workspaceId, a, far, shapes, sync, sent } = nearlyFull()
+    const pane = controller
+      .activeWorkspace()
+      .layout.panes.find((item) => item.widgets.some((widget) => widget.id === a))!
+    sync(a, 'off')
+    const empty = controller.addWidget(workspaceId, pane.id, 'chart')!
+    const widgets = controller.activeWorkspace().layout.panes.find((item) => item.id === pane.id)!.widgets
+    controller.closeWidgetTab(
+      workspaceId,
+      pane.id,
+      widgets.findIndex((widget) => widget.id === a),
+    )
+    sent.length = 0
+    expect(controller.acceptTrial()).toMatchObject({ ok: false, message: expect.stringContaining('没处放') })
+    expect(controller.store.state.trial).not.toBeNull()
+    expect(shapes(controller, empty)).toEqual([])
+    expect(shapes(reload(storage), far)).toEqual(['x@12345.12345678901'])
+    expect(sent.filter((message) => (message as { type: string }).type === 'drawings')).toEqual([])
+  })
+
   it('别处放不下、甲的图又已关掉：接受不成功，还原后一条不丢', () => {
     const { storage, controller, workspaceId, a, far, shapes, prompted } = nearlyFull()
     const pane = controller
@@ -1583,11 +1604,11 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           for (const ids of pending ? [] : sets)
             expect(ids, `seed ${seed} step ${step}\n${trail.join('\n')}`).toEqual(sets[0])
         }
-        // 关图、撤销、还原本来就会去掉线；接受按「别处的线、甲的正式布局、步骤」算。
-        const drops = ['close', 'closePane', 'undo', 'redo', 'workspace', 'import'].includes(op)
-        const reverted = trial !== null && !controller.store.state.trial && !accepted
-        // 开试穿那一步会关一张图。
-        if (!drops && !reverted && !(op === 'trial' && !trial)) {
+        // 人关掉的图上的线不算丢；接受、还原时试穿工作区的图按正式布局重写，改由下面的正式布局算。
+        const after = lists()
+        const ended = trial !== null && !controller.store.state.trial
+        const rewritten = new Set(ended ? panesOf(trial.workspaceId).flatMap((p) => p.widgets.map((w) => w.id)) : [])
+        {
           const survivors = (from: Iterable<Record<string, readonly Drawing[]>>) =>
             new Set(
               [...from].flatMap((drawings) =>
@@ -1595,11 +1616,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
               ),
             )
           const had = survivors(
-            [...before]
-              .filter(
-                ([id]) => !accepted || panesOf(trial!.workspaceId).every((p) => p.widgets.every((w) => w.id !== id)),
-              )
-              .map(([, d]) => d),
+            [...before].filter(([id]) => after.has(id) && !rewritten.has(id)).map(([, drawings]) => drawings),
           )
           if (
             accepted &&
@@ -1608,7 +1625,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
             panesOf(trial!.workspaceId).some((p) => p.widgets.some((w) => w.kind === 'chart'))
           )
             for (const [symbol, list] of formal) for (const d of list) had.add(`${symbol} ${d.id}`)
-          const now = survivors(lists().values())
+          const now = survivors(after.values())
           for (const key of had) {
             const id = key.slice(key.indexOf(' ') + 1)
             if (deleted.has(id) || (accepted && inSync.get(key) === null)) continue

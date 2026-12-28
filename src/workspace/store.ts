@@ -192,6 +192,7 @@ import {
   alignSyncedDrawings,
   drawingOps,
   holdDrawings,
+  losesDrawings,
   settleDrawings,
   writeTrialDrawings,
   globalChartsElsewhere,
@@ -840,6 +841,7 @@ export function createConsoleController(
       case 'settled':
         return { state: result.state, changed: result.changed, left: false }
       case 'overflow':
+      case 'lost':
         for (const listener of syncDroppedListeners) listener()
         return { state: returning.reduce(stopDrawingSync, state), changed: [] as string[], left: true }
     }
@@ -991,7 +993,9 @@ export function createConsoleController(
   ): { state: WorkspaceState; symbols: string[] } | null {
     // 试穿前就开着全局同步的，正式布局一直在收别处的画图；试穿里才开的没有，它的线都在步骤里。
     const formal = new Map(base.drawingSync === 'global' ? drawnIn(base) : [])
-    const trial = { workspaceId: base.id, formal }
+    const now = current.workspaces.find((workspace) => workspace.id === base.id)
+    const open = new Set(now ? widgetIds(now) : [])
+    const trial = { workspaceId: base.id, formal, kept: widgetIds(base).some((id) => open.has(id)) }
     const result = settleDrawings(current, ops, trial)
     switch (result.kind) {
       case 'none':
@@ -1004,9 +1008,11 @@ export function createConsoleController(
           symbols: result.changed.filter((symbol) => lines(current, symbol) !== lines(result.state, symbol)),
         }
       }
+      case 'lost':
+        return null
       case 'overflow': {
         const own = writeTrialDrawings(current, trial, ops)
-        if (!own) return null
+        if (!own || losesDrawings(current, own, ops, trial)) return null
         for (const listener of syncDroppedListeners) listener()
         return { state: stopDrawingSync(own, base.id), symbols: [] }
       }
@@ -1025,6 +1031,16 @@ export function createConsoleController(
     }
   }
 
+  /** 画线没处放、接受不了时告诉人怎么办。 */
+  function whyNotAccepted(state: WorkspaceState, workspaceId: string) {
+    const workspace = state.workspaces.find((item) => item.id === workspaceId)
+    const widgets = workspace?.layout.panes.flatMap((pane) => pane.widgets) ?? []
+    if (!widgets.some((widget) => widget.kind === 'chart')) return t`这个工作区没有图可以放新画的线，先加一张图再接受`
+    if (workspace?.drawingSync !== 'global')
+      return t`新画的线没处放：打开这个工作区的全局画图同步，或删掉一些线，再接受`
+    return t`画线太多放不下，先删掉一些再接受`
+  }
+
   /** 人接受试穿：现在的样子写进存档。 */
   const acceptTrial = (): ActionResult => {
     if (!store.state.trial) return fail(t`没有在试穿的改动`)
@@ -1041,7 +1057,7 @@ export function createConsoleController(
     // 画图的结果先算好：放不下又没处放时不接受，留在试穿里。
     const unheld = holdDrawings(store.state.workspace, store.state.trial.workspaceId, false)
     const settled = base ? settleAccept(unheld, base, trialOps) : null
-    if (base && !settled) return fail(t`画线太多放不下，先删掉一些再接受`)
+    if (base && !settled) return fail(whyNotAccepted(unheld, base.id))
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('接受了', true)
     if (settled) store.setState((state) => ({ ...state, workspace: settled.state }))

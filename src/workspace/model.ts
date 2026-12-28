@@ -529,24 +529,51 @@ export type DrawingSettlement =
   | { kind: 'none' }
   | { kind: 'settled'; state: WorkspaceState; changed: string[] }
   | { kind: 'overflow' }
+  | { kind: 'lost' }
 
 /** 试穿的工作区与它试穿前正式布局的线（只有接受时用）。 */
 export interface TrialLines {
   workspaceId: string
   formal: ReadonlyMap<string, readonly Drawing[]>
+  /** 正式布局里的图还有没有留着的：全关掉了，那些线就算人自己删的。 */
+  kept: boolean
 }
 
 /**
- * 接受试穿时它自己的图：formal 重放步骤。没开全局同步的不动（图上本来就是结果）。
- * 有步骤却没有图可放、或放不下时返回 null。
+ * 换上结果之前的核对：该留的线有没有哪条一张图都不剩。该留的 = 眼下各图上的线（试穿工作区开着全局同步时，它的
+ * 图接受后按正式布局重写，改拿正式布局的线算，前提是那些图还留着）加步骤新增的，去掉步骤明确删掉的。
+ * 人自己关掉的图不在眼下各图里，上面的线不算丢。
  */
+export function losesDrawings(
+  before: WorkspaceState,
+  after: WorkspaceState,
+  ops: readonly DrawingOp[] = [],
+  trial?: TrialLines,
+): boolean {
+  const rewritten = before.workspaces.find((w) => w.id === trial?.workspaceId && w.drawingSync === 'global')
+  const keys = (state: WorkspaceState, skip?: string) =>
+    new Set(
+      chartsIn(state, new Set(state.workspaces.filter((w) => w.id !== skip).map((w) => w.id))).flatMap((widget) =>
+        Object.entries(widget.drawings ?? {}).flatMap(([symbol, list]) => list.map((d) => `${symbol} ${d.id}`)),
+      ),
+    )
+  const expected = keys(before, rewritten?.id)
+  if (rewritten && trial?.kept)
+    for (const [symbol, list] of trial.formal) for (const drawing of list) expected.add(`${symbol} ${drawing.id}`)
+  for (const op of ops)
+    if (op.drawing) expected.add(`${op.symbol} ${op.id}`)
+    else expected.delete(`${op.symbol} ${op.id}`)
+  const left = keys(after)
+  return [...expected].some((key) => !left.has(key))
+}
+
+/** 接受试穿时它自己的图：formal 重放步骤。没开全局同步的不动。放不下返回 null。 */
 export function writeTrialDrawings(
   state: WorkspaceState,
   trial: TrialLines,
   ops: readonly DrawingOp[],
 ): WorkspaceState | null {
   const mine = chartsIn(state, new Set([trial.workspaceId]))
-  if (mine.length === 0) return ops.length ? null : state
   if (state.workspaces.find((w) => w.id === trial.workspaceId)?.drawingSync !== 'global') return state
   const targets = new Set(mine.map((widget) => widget.id))
   const symbols = new Set([
@@ -567,7 +594,8 @@ export function writeTrialDrawings(
  * 试穿收尾（接受、还原、切走、试穿里恢复或导入）时结算全局同步的图，全有或全无：
  * 1. 接受时试穿的工作区取 writeTrialDrawings，别处各图在自己当下的线上重放步骤。
  * 2. 全部图互相补上别的图有、自己没有的线，只补不删，步骤删掉的 id 不补回；同一个 id 坐标不同的各留各的。
- * 任何一张放不下就整个不要。changed 是有图变了的品种。
+ * 任何一张放不下就整个不要（overflow）；换上之前核对一遍（losesDrawings），丢线的也整个不要（lost）。
+ * changed 是有图变了的品种。
  */
 export function settleDrawings(
   state: WorkspaceState,
@@ -611,6 +639,7 @@ export function settleDrawings(
       next = written
       changed.add(symbol)
     }
+  if (losesDrawings(state, next, ops, trial)) return { kind: 'lost' }
   if (next === state) return { kind: 'none' }
   return { kind: 'settled', state: next, changed: [...changed] }
 }
