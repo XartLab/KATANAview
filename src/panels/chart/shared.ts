@@ -15,14 +15,14 @@ import {
 } from '@katanaview/chart'
 import { chartZoneSettings } from '../../time/zone'
 import { frameMs } from '@katanaview/market/frames'
-import { type Instrument } from '@katanaview/market/instruments'
+import { pricePrecision, tickSizeOf, type PricedInstrument } from '@katanaview/market/rules'
 import { frameTag } from './frame-tag'
 import { HOTKEYS, type HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyKeys } from '../../hotkeys/match'
 import type { Layer, MenuEntry, PanelContext, Settings } from '../kit/types'
 import { textOf, type Text } from '../../i18n/text'
 import { chartLabel } from './chart-labels'
-import { layerDef } from './studies'
+import { layerDef } from './indicators/studies'
 
 // 图表的常量与菜单项：工具条（spec）和主体（ChartBody 的右键菜单、快捷键）共用。
 
@@ -172,8 +172,8 @@ export const PRICE_MERGE = [
   ['100', msg`100 个`],
 ] as const
 
-/** 图上要用的品种信息：价格精度（显示几位）与最小价位（品种目录的 tickSize）。 */
-export type PriceGrid = Pick<Instrument, 'precision' | 'tickSize'>
+/** 图上要用的品种信息：价格精度与最小价位都按交易规则取（市场包 rules.ts 的 pricePrecision、tickSizeOf）。 */
+export type PriceGrid = PricedInstrument
 
 /**
  * 这张图的价格步长：品种的最小价位乘价位合并（照 ATAS 在加密币上放大最小价位）。逐笔建柱按它汇总价位明细、
@@ -182,7 +182,13 @@ export type PriceGrid = Pick<Instrument, 'precision' | 'tickSize'>
 export function priceStep(settings: Record<string, unknown>, grid: PriceGrid | null): number | null {
   if (grid === null) return null
   const merge = Math.max(1, Math.round(Number(settings.priceMerge) || 1))
-  return Number((grid.tickSize * merge).toFixed(grid.precision))
+  return Number((tickSizeOf(grid) * merge).toFixed(pricePrecision(grid)))
+}
+
+/** 价格轴与图上价格的小数位：设置里「精度」选了自动就按品种（pricePrecision），选了几位就几位；品种还不知道时 null（引擎按柱推）。 */
+export function axisPrecision(settings: Record<string, unknown>, grid: PriceGrid | null): number | null {
+  if (settings.precision !== 'auto' && settings.precision !== undefined) return Number(settings.precision)
+  return grid ? pricePrecision(grid) : null
 }
 
 export const TPO_PERIODS = [
@@ -416,6 +422,7 @@ export const CURSORS = [
   ['crosshair', msg({ message: '十字线', context: '光标' })],
   ['dot', msg`圆点`],
   ['arrow', msg`箭头`],
+  ['eraser', msg`橡皮擦`],
 ] as const
 
 /** 弱磁吸的范围（屏幕像素，设置 › 绘图的「磁吸范围」）：不是 10–100 之间的数就回到默认 50。 */
@@ -424,12 +431,19 @@ export function magnetRadius(settings: Record<string, unknown>): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(10, value)) : 50
 }
 /**
- * 光标与磁吸设置 → 引擎的十字线选项（照 TradingView 的 Cursors 与 Magnets）：十字线画线；圆点、箭头都不画线，指针各是点和系统箭头。
+ * 光标与磁吸设置 → 引擎的十字线选项（照 TradingView 的 Cursors 与 Magnets）：十字线画线；圆点、箭头、橡皮擦都不画线，指针各是点、系统箭头和橡皮擦。
  * 磁吸（绘图栏 / 设置 › 绘图的 magnet）关 / 弱 / 强同时管十字线吸附（引擎只在画着十字线时吸）。「磁吸范围」不管十字线（它的弱吸附固定 10px），只管画图的落点。
  */
 export function crosshairOptions(settings: Record<string, unknown>): Pick<ChartOptions['crosshair'], 'mode' | 'snap'> {
   return {
-    mode: settings.cursor === 'dot' ? 'dot' : settings.cursor === 'arrow' ? 'hidden' : 'normal',
+    mode:
+      settings.cursor === 'dot'
+        ? 'dot'
+        : settings.cursor === 'arrow'
+          ? 'hidden'
+          : settings.cursor === 'eraser'
+            ? 'eraser'
+            : 'normal',
     snap: settings.magnet === 'weak' || settings.magnet === 'strong' ? settings.magnet : 'off',
   }
 }
@@ -472,7 +486,7 @@ export const valuesTooltipEntry = (ctx: PanelContext): MenuEntry => ({
   onSelect: () => set(ctx, 'valuesTooltip', ctx.settings.valuesTooltip === false),
 })
 
-/** 光标菜单：三种指针，一条分隔线，再是浮动数据窗的开关。 */
+/** 光标菜单：四种指针（十字线、圆点、箭头、橡皮擦），一条分隔线，再是浮动数据窗的开关。 */
 export const cursorEntries = (ctx: PanelContext): MenuEntry[] => [
   ...choice(ctx, 'cursor', CURSORS),
   { type: 'separator' },

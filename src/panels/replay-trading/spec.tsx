@@ -4,8 +4,12 @@ import type { FieldSpec, PanelSpec } from '../kit/types'
 import { journalColumnSpecs, JOURNAL_SORT } from '../ledger-tables/journal-columns'
 import { CloseDialog } from '../ledger-tables/CloseDialog'
 import { LEDGER_DIALOGS } from '../ledger-tables/ledger-dialogs'
-import { ReplayTradingBody } from './ReplayTradingBody'
 import { PAGES } from './replay-trading-view'
+import { BENCHMARKS, ROUND_SORT } from '../ledger-tables/nav-view'
+import { roundColumnSpecs } from '../ledger-tables/round-columns'
+import { lazyBody } from '../kit/lazy-body'
+
+const ReplayTradingBody = lazyBody(() => import('./ReplayTradingBody'), 'ReplayTradingBody')
 
 // 回放交易：目录「量化」组的「回放交易」（照 TradingView 的 Replay Trading 面板，#253）。
 // 开账户的几项（初始资金、佣金、滑点）存成面板设置，下次打开还是这几个数；开始回放交易时才读它们。
@@ -15,6 +19,8 @@ import { PAGES } from './replay-trading-view'
 const fields: FieldSpec[] = [
   { key: 'page', label: msg`页`, tab: 'view', type: 'enum', default: 'overview', options: PAGES },
   { key: 'sortTrades', label: msg`交易列表排序`, tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
+  { key: 'sortRounds', label: msg`回合排序`, tab: 'view', type: 'text', default: ROUND_SORT, maxLength: 40 },
+  { key: 'benchmark', label: msg`净值的基准`, tab: 'view', type: 'enum', default: 'auto', options: BENCHMARKS },
   {
     key: 'cash',
     label: msg`初始资金`,
@@ -24,8 +30,7 @@ const fields: FieldSpec[] = [
     min: 0,
     step: 1000,
     tip: msg({
-      message:
-        '开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对',
+      message: '开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率',
       context: 'tooltip',
     }),
   },
@@ -34,13 +39,15 @@ const fields: FieldSpec[] = [
     label: msg`佣金（按成交额）`,
     tab: 'account',
     type: 'number',
-    default: 0,
-    min: 0,
+    default: -1,
+    min: -1,
     max: 100,
     step: 0.01,
     unit: '%',
+    auto: -1,
     tip: msg({
-      message: '每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣',
+      message:
+        '每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣。自动：加密品种按 OKX 普通用户费率（吃单），A 股按 A 股佣金',
       context: 'tooltip',
     }),
   },
@@ -68,7 +75,7 @@ const fields: FieldSpec[] = [
     step: 1,
     unit: msg`跳`,
     tip: msg({
-      message: '市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对',
+      message: '市价单、止损单比成交价多走几个最小价位（对自己不利）',
       context: 'tooltip',
     }),
   },
@@ -109,7 +116,7 @@ export const replayTradingSpec: PanelSpec = {
     ['stats', msg`统计`],
   ],
   fields,
-  columns: journalColumnSpecs,
+  columns: [...journalColumnSpecs, ...roundColumnSpecs],
   tools: [],
   Body: ReplayTradingBody,
   dialogs: { ...LEDGER_DIALOGS, close: CloseDialog },

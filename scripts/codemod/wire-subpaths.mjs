@@ -6,7 +6,7 @@
 // 别的 PR 合进来以后又带来了总出口的引入：在合并后的分支上跑一遍这个命令，再 `pnpm exec vp check --fix`，冲突的 import 行就解了。
 //
 // 做法与保留、不碰的写法见 barrel-subpaths.mjs（共用部分，市场包根出口的 market-subpaths.mjs 也用它）。
-// 这里不碰 `import * as wire from …`（要整个出口的名字表，例如 src/connections/dataset-names.test.ts）。
+// 这里不碰 `import * as wire from …`（要整个出口的名字表，例如 src/connections/sources/dataset-names.test.ts）。
 // 用法：node scripts/codemod/wire-subpaths.mjs [--check]   --check 只列要改的文件，有就退出码 1，不写文件
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

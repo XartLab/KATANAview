@@ -62,6 +62,22 @@ describe('回放段登记', () => {
     expect(ran).toEqual(['1a'])
   })
 
+  it('结束了的那一段又回来（页面从前进后退缓存里恢复，rev 没变）：还是同一个时钟，拿着它的订阅接着走', () => {
+    const base = manualClock(START)
+    const registry = createReplayRegistry(base)
+    registry.set(params({ wall: START, time: START - 5000, playing: false }))
+    const clock = registry.clockFor(1)!
+    let ticks = 0
+    clock.every(100, () => (ticks += 1))
+    registry.end(1)
+    expect(registry.clockFor(1)).toBeNull()
+    expect(registry.set(params({ wall: START, time: START - 5000, playing: false }))).toBe(true)
+    expect(registry.clockFor(1)).toBe(clock)
+    registry.set(params({ rev: 2, wall: START, time: START - 1000, playing: false }))
+    expect(clock.now()).toBe(START - 1000)
+    expect(ticks).toBe(2)
+  })
+
   it('定时最勤 100ms（一步一步走时 K 线要及时跟上）；最多留 keep 段，丢最久没用的', () => {
     const base = manualClock(START)
     const registry = createReplayRegistry(base, 2)

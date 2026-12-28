@@ -7,6 +7,19 @@ export type Ctx = CanvasRenderingContext2D
 
 export const px = (value: number, dpr: number) => Math.round(value * dpr)
 
+/**
+ * 写字，起点对到整像素（选项 snapText）。画布坐标已经是设备像素，左对齐时坐标本来就是整数；
+ * 右对齐、居中时起点是按字宽算出来的小数，换成左对齐后取整。
+ */
+export function writeText(ctx: Ctx, text: string, x: number, y: number, snap: boolean) {
+  const align = ctx.textAlign
+  if (!snap || (align !== 'right' && align !== 'end' && align !== 'center')) return ctx.fillText(text, x, y)
+  const width = ctx.measureText(text).width
+  ctx.textAlign = 'left'
+  ctx.fillText(text, Math.round(x - (align === 'center' ? width / 2 : width)), y)
+  ctx.textAlign = align
+}
+
 export function scaleFont(font: string, dpr: number): string {
   return font.replace(/(\d+(?:\.\d+)?)px/, (_, size) => `${Number(size) * dpr}px`)
 }
@@ -93,6 +106,8 @@ export function strokeRow(
   color: string,
   lineWidth = 1,
   style: LineStyle = 'dashed',
+  /** 线在这一段（窗格内 CSS 像素的 x 范围）断开：一字板横条所在，线不能盖住它。 */
+  gap?: { from: number; to: number },
 ) {
   const line = Math.max(1, Math.floor(lineWidth * dpr))
   const row = Math.round(y * dpr) + (line % 2) / 2
@@ -102,8 +117,15 @@ export function strokeRow(
     style === 'solid' ? [] : style === 'dotted' ? [line, 2 * line] : [2 * dpr * lineWidth, 3 * dpr * lineWidth],
   )
   ctx.beginPath()
-  ctx.moveTo(0, row)
-  ctx.lineTo(width * dpr, row)
+  if (gap) {
+    ctx.moveTo(0, row)
+    ctx.lineTo(Math.max(0, gap.from) * dpr, row)
+    ctx.moveTo(Math.min(width, gap.to) * dpr, row)
+    ctx.lineTo(width * dpr, row)
+  } else {
+    ctx.moveTo(0, row)
+    ctx.lineTo(width * dpr, row)
+  }
   ctx.stroke()
   ctx.setLineDash([])
 }

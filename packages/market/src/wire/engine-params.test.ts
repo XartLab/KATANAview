@@ -6,7 +6,7 @@ const RAW = {
   type: 'object',
   title: 'Trend',
   properties: {
-    risk: { type: 'string', title: 'Risk', default: '30' },
+    risk: { type: 'string', title: 'Risk', unit: 'USDT', default: '30' },
     entry_period: { type: 'integer', minimum: 2, maximum: 200, default: 20 },
     ratio: { type: 'number', minimum: 0, maximum: 1 },
     mode: { type: 'string', enum: ['fast', 'slow'] },

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Context2D } from '../kit/paint-protocol'
+import type { Context2D } from '../kit/paint/paint-protocol'
 import { formatTime } from '../../time/format'
 import type { CvdPoint } from './heatmap-data'
 import {
@@ -35,6 +35,31 @@ const TIME_TICK_GAP = 120
 /** 盘口条最长多少像素、占画面宽度的几成。 */
 const DEPTH_MAX = 80
 const DEPTH_SHARE = 0.08
+
+/**
+ * 时间轴怎么标。挂单：视图时间就是毫秒时间，刻度隔整数时长、标到毫秒（CLOCK_AXIS）。成交量场：视图时间是根序号 × 每根的单位，
+ * 刻度隔整数根、标那一根的真实时间（volume-field-painter.ts 的 barAxis）。
+ */
+export type TimeAxis = {
+  /** 刻度隔多少视图时间单位：unitsPerPx 是每像素多少单位（刻度至少隔 TIME_TICK_GAP 像素）。 */
+  every(unitsPerPx: number): number
+  /** 刻度上的字（every 是刻度间隔）；空串不标（那一刻没有数据）。 */
+  label(at: number, every: number): string
+  /** 十字线在时间轴上的字；空串不标。 */
+  cursor(at: number): string
+  /** 量标签多宽用的样字（3D 按它挑刻度间隔）。 */
+  sample: string
+}
+
+export const CLOCK_AXIS: TimeAxis = {
+  every: (msPerPx) => timeTickEvery(msPerPx),
+  label: (time) => formatTime(time, true),
+  cursor: (time) => formatTime(time, true),
+  sample: formatTime(0, true),
+}
+
+/** 价格轴上另加的彩色标签（成交量场的 POC、价值区上下沿）：档、短名、底色。 */
+export type AxisMark = { level: number; name?: string; fill: string }
 
 export type DepthBar = { level: number; amount: number; side: 'bid' | 'ask' }
 export type VolumeBar = { x: number; width: number; buy: number; sell: number; count: number }
@@ -107,6 +132,10 @@ export type OverlayInput = {
   /** CVD 条：窗口左边那一刻的累计值与之后每桶的累计值；不显示是 null。 */
   cvd: { base: number; points: readonly CvdPoint[] } | null
   crosshair: { x: number; y: number } | null
+  /** 时间轴怎么标；不给是按毫秒时间（挂单）。 */
+  timeAxis?: TimeAxis
+  /** 价格轴上另加的标签；不给没有。 */
+  marks?: readonly AxisMark[]
 }
 
 export type Ticks3dInput = {
@@ -127,6 +156,8 @@ export type Ticks3dInput = {
   target: { x: number; z: number }
   /** 买一、卖一标签（档），标在价格刻度那条边上；不显示是 null。 */
   labels: { bid: number | null; ask: number | null } | null
+  /** 时间轴怎么标；不给是按毫秒时间（挂单）。 */
+  timeAxis?: TimeAxis
   /** 价格线的短名：写在买一卖一标签里、价格前面；不给就只写价格。 */
   names?: LineNames
   /** 设备像素比：标签的底按它对齐到整物理像素。 */
@@ -168,6 +199,7 @@ type LinePlan = { ticks: TickLabel[]; quotes: TickLabel[] }
  */
 export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
   const { width, height, window, colors } = input
+  const axis = input.timeAxis ?? CLOCK_AXIS
   const snap = snapTo(input.ratio)
   const xOf = (time: number) => ((time - window.left) / (window.right - window.left)) * width
   const zOf = (level: number) => -((level - window.bottom) / (window.top - window.bottom)) * height
@@ -257,13 +289,13 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
     const at = (time: number) => input.project(xOf(time), 0, z)
     const spacing = spacingOf(at, window.left, window.right)
     if (!spacing) return { ticks: [], quotes: [] }
-    const sample = g.measureText(formatTime(window.left, true)).width
-    const step = timeTickEvery(needed(spacing, sample) / spacing.px / TIME_TICK_GAP)
+    const sample = g.measureText(axis.sample).width
+    const step = axis.every(needed(spacing, sample) / spacing.px / TIME_TICK_GAP)
     const ticks: TickLabel[] = []
     for (let time = Math.ceil(window.left / step) * step; time <= window.right; time += step) {
       const point = at(time)
-      if (!point) continue
-      const text = formatTime(time, true)
+      const text = axis.label(time, step)
+      if (!point || !text) continue
       const w = g.measureText(text).width
       const box = [point[0] - w / 2, point[1] + TICK_OFFSET_3D, w, LABEL_HEIGHT] as const
       if (free(box) && !ticks.some((other) => overlaps(other.box, box)))
@@ -428,6 +460,11 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
     chips.push({ y: yOf(labels.ask), text: priceText(labels.ask), name: input.names?.ask, fill: colors.ask })
   if (labels?.bid != null)
     chips.push({ y: yOf(labels.bid), text: priceText(labels.bid), name: input.names?.bid, fill: colors.bid })
+  for (const mark of input.marks ?? []) {
+    const y = yOf(mark.level)
+    if (y >= LABEL_HEIGHT / 2 && y <= plotHeight - LABEL_HEIGHT / 2)
+      chips.push({ y, text: priceText(mark.level), name: mark.name, fill: mark.fill })
+  }
   if (input.lastPrice !== null) {
     const y = yOf(input.lastPrice / input.levelPrice)
     // 出了热力区的不标（标签会压到时间轴上）。
@@ -440,14 +477,15 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
   )
 
   // 时间轴。
-  const msPerPx = (window.right - window.left) / plotWidth
-  const step = timeTickEvery(msPerPx)
+  const axis = input.timeAxis ?? CLOCK_AXIS
+  const step = axis.every((window.right - window.left) / plotWidth)
   g.fillStyle = colors.muted
   g.textAlign = 'center'
   for (let time = Math.ceil(window.left / step) * step; time <= window.right; time += step) {
     const x = xOf(time)
-    if (x < 30 || x > plotWidth - 30) continue
-    g.fillText(formatTime(time, true), x, plotHeight + TIME_AXIS_HEIGHT / 2)
+    const text = axis.label(time, step)
+    if (x < 30 || x > plotWidth - 30 || !text) continue
+    g.fillText(text, x, plotHeight + TIME_AXIS_HEIGHT / 2)
   }
 
   if (input.crosshair) drawCrosshair(g, input, yOf, priceText, snap, hair)
@@ -652,7 +690,8 @@ function drawCrosshair(
     snap,
   )
   const time = window.left + (x / plotWidth) * (window.right - window.left)
-  const text = formatTime(time, true)
+  const text = (input.timeAxis ?? CLOCK_AXIS).cursor(time)
+  if (!text) return
   const labelWidth = g.measureText(text).width + AXIS_PAD * 2
   const left = snap(Math.min(Math.max(0, x - labelWidth / 2), plotWidth - labelWidth))
   g.fillStyle = colors.crosshair

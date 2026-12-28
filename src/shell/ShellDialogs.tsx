@@ -1,24 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { openSourceIds } from '../connections/connection'
+import { openSourceIds } from '../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
-import { loadDirectory, useDirectory } from '../connections/data-sources'
+import { useSearchDirectory } from '../connections/sources/search-directory'
+import { loadDirectory } from '../connections/sources/data-sources'
 import { PanelState } from '../panels/kit/PanelState'
-import { searchMarket } from '../panels/kit/search-market'
+import { searchMarket } from '../panels/kit/symbol/search-market'
 import type { ShellDialog } from '../panels/kit/types'
-import { watchlistName } from '../panels/kit/watchlist-name'
-import { resolveWatchlist, toggleSymbol, watchlistSymbols, type Watchlist } from '../panels/kit/watchlists'
+import { watchlistName } from '../panels/kit/symbol/watchlist-name'
+import {
+  homeList,
+  isVirtualView,
+  listColor,
+  resolveWatchlist,
+  toggleSymbol,
+  watchlistSymbols,
+  type Watchlist,
+} from '../panels/kit/symbol/watchlists'
 import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
 import { activeWorkspace, findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
-import { AboutDialog } from './AboutDialog'
-import { AlertDialog } from './AlertDialog'
-import { AppSettingsDialog } from './AppSettingsDialog'
-import { ConnectionsDialog } from './ConnectionsDialog'
-import { SymbolSearch } from './SymbolSearch'
-import { placeWizardChart } from './keyboard-wizard'
+import { AlertDialog } from './alerts/AlertDialog'
+import { AppSettingsDialog } from './settings/AppSettingsDialog'
+import { ConnectionsDialog } from './connections/ConnectionsDialog'
+import { SymbolSearch } from './menus/SymbolSearch'
+import { placeWizardChart } from './settings/keyboard-wizard'
 
 // 外壳级对话框：连接、设置、关于、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
 
@@ -39,7 +47,10 @@ export function ShellDialogs({
   }
   const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections))
   const agent = useSelector(controller.store, (state) => state.prefs.agent)
-  const directory = useDirectory(dialog?.type === 'instruments' ? connections : [])
+  const directory = useSearchDirectory(
+    dialog?.type === 'instruments' ? connections : [],
+    dialog?.type === 'instruments',
+  )
   const instruments = dialog?.type === 'instruments' ? dialog : null
   const lists = useSelector(controller.store, (state) => state.prefs.watchlists)
   const favorites = useSelector(controller.store, (state) => state.prefs.symbolFavorites)
@@ -48,7 +59,13 @@ export function ShellDialogs({
   const from = instruments?.mode === 'watchlist' ? (instruments.list ?? '') : null
   if (from === null && chosen) setChosen(null)
   const targetId = chosen && chosen.from === from ? chosen.id : from
-  const adding = instruments?.mode === 'watchlist' ? resolveWatchlist(lists, targetId) : null
+  // 从「全部」「未分组」打开的：加进第一个普通列表（W12），页脚能换
+  const adding =
+    instruments?.mode === 'watchlist'
+      ? isVirtualView(targetId)
+        ? homeList(lists)
+        : resolveWatchlist(lists, targetId)
+      : null
   const picked = adding ? new Set(watchlistSymbols(adding)) : undefined
   // 打开品种搜索的面板：能对比的（图表）出「图表对比」那一栏，选了就按面板自己的做法加上去。
   const target = instruments?.widgetId
@@ -82,11 +99,29 @@ export function ShellDialogs({
         lists={adding ? lists.map((list) => [list.id, watchlistName(list)] as const) : undefined}
         listId={adding?.id}
         onList={(id) => from !== null && setChosen({ from, id })}
+        membership={
+          adding
+            ? {
+                lists: lists.map((list) => ({ id: list.id, name: watchlistName(list), color: listColor(list) })),
+                of: (ref) =>
+                  new Set(lists.filter((list) => watchlistSymbols(list).includes(ref)).map((list) => list.id)),
+                toggle: (ref, id) => {
+                  const list = lists.find((item) => item.id === id)
+                  return list ? toggle(list, ref) : ''
+                },
+              }
+            : undefined
+        }
         favorites={favorites}
         onFavorite={(base) => controller.symbolFavoriteAction({ type: 'toggle', base })}
         canCompare={compare !== undefined}
         onOpenChange={close}
         onConnect={() => onOpen({ type: 'connections' })}
+        onEnableAshare={() => {
+          controller.setConnection('service:ashare', true)
+          if (!openSourceIds(controller.store.state.prefs.connections).includes('service:ashare'))
+            onOpen({ type: 'connections' })
+        }}
         onAddConnection={(provider) => onOpen({ type: 'connections', add: { provider } })}
         onFormula={() =>
           onOpen({
@@ -121,7 +156,6 @@ export function ShellDialogs({
           onClose={onClose}
         />
       )}
-      <AboutDialog open={dialog?.type === 'about'} onOpenChange={close} />
       <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
       <ConsoleDialog
         open={dialog?.type === 'unbuilt'}

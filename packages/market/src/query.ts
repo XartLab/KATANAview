@@ -23,6 +23,10 @@ export type ParsedQuery = {
   classes: AssetClass[]
   views: string[]
   ratio: boolean
+  /** 原生代码（BTC-USDT-SWAP）：有它就只认目录里原生代码正好相同的品种，别的条件不参与。 */
+  native: string | null
+  /** BTC/USDT、BTC_USDT：币和计价币（大写），没写产品。 */
+  pair: { base: string; quote: string } | null
 }
 
 type Token =
@@ -48,7 +52,9 @@ const CLASS_WORDS: Partial<Record<AssetClass, readonly string[]>> = {
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   stocks: ['stocks', 'stock', 'equities', '股票'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
-  forex: ['forex', 'fx', '外汇'],
+  forex: ['forex', 'fx', '外汇', '汇率'],
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，搜索别名。
+  bonds: ['bond', 'bonds', '国债', '债券', '国债收益率'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
   commodities: ['commodities', '商品', '大宗商品'],
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 搜索词表：用户输入这个词（中文也行）就认出条件，不是显示的文字
@@ -82,7 +88,7 @@ export const TOKEN_LEGEND: readonly (readonly [Message, readonly string[]])[] = 
 ]
 
 /** 快速下拉里那一行常用词。 */
-export const QUICK_TOKENS = ['perp', 'spot', 'futures', 'cme', 'usdt', 'binance', 'okx', 'ashare'] as const
+export const QUICK_TOKENS = ['ashare', 'hk', 'us', 'fx', 'bonds', 'perp', 'spot', 'futures'] as const
 
 const DICTIONARY = (() => {
   const map = new Map<string, Token>()
@@ -114,10 +120,51 @@ const push = <T>(list: T[], value: T) => {
   if (!list.includes(value)) list.push(value)
 }
 
+const NATIVE_ID = /^([A-Za-z0-9]{1,15})-([A-Za-z0-9]{2,10})(?:-(SWAP|PERP|SPOT|FUTURES?|OPTION|\d{6,8}))?$/i
+const PAIR = /^([A-Za-z0-9]{1,15})[_/]([A-Za-z0-9]{1,15})$/
+
+/**
+ * 带 - 的交易所原生写法（OKX 的 instId）：BTC-USDT 现货、BTC-USDT-SWAP 永续、BTC-USDT-270326 某一期交割。整个当一个原生代码，
+ * 币、计价币、产品都要对上，任何计价币都认；对不上就是没有这个品种，不拆开去模糊搜。返回规范写法（大写，SPOT 后缀去掉，PERP 写成 SWAP）。
+ */
+function nativeId(word: string): string | null {
+  const match = NATIVE_ID.exec(word)
+  if (!match) return null
+  const [, base, quote, suffix] = match
+  const tail = suffix?.toUpperCase()
+  const product = tail === undefined || tail === 'SPOT' ? '' : tail === 'PERP' ? '-SWAP' : '-' + tail
+  return `${base}-${quote}${product}`.toUpperCase()
+}
+
 export function parseSymbolQuery(input: string): ParsedQuery {
-  const parsed: ParsedQuery = { text: '', products: [], venues: [], quote: null, classes: [], views: [], ratio: false }
+  const parsed: ParsedQuery = {
+    text: '',
+    products: [],
+    venues: [],
+    quote: null,
+    classes: [],
+    views: [],
+    ratio: false,
+    native: null,
+    pair: null,
+  }
   const rest: string[] = []
-  for (const word of input.trim().split(/\s+/).filter(Boolean)) {
+  // 允许把界面上显示的「A 股」连同中间空格一起粘贴进来。
+  const normalized = input.trim().replace(/(^|\s)a\s+股(?=\s|$)/gi, '$1ashare')
+  for (const word of normalized.split(/\s+/).filter(Boolean)) {
+    const native = nativeId(word)
+    if (native) {
+      parsed.native = native
+      continue
+    }
+    const pair = PAIR.exec(word)
+    if (pair) {
+      // 币和计价币两边都要精确对上（searchInstruments）；/ 写法同时留着「比值」的身份：目录里没有这个币对时界面按比值画。
+      parsed.pair = { base: pair[1].toUpperCase(), quote: pair[2].toUpperCase() }
+      if (word.includes('/')) parsed.ratio = true
+      rest.push(word)
+      continue
+    }
     if (word.includes('/')) {
       parsed.ratio = true
       rest.push(word)

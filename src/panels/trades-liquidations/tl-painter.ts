@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Liquidation, Trade } from '@katanaview/chart'
-import type { PaintSize, Painter, PainterEnv } from '../kit/paint-protocol'
+import type { PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import type { SizeFormat } from '@katana-ui/react/quant/format'
 import { mergeTrades } from '../kit/tape-model'
 import { drawFlow, type FlowPalette } from './tl-draw'

@@ -40,9 +40,22 @@ const fieldSchema = z
      */
     unit: z.string().min(1).max(32).optional(),
     role: z.enum(FIELD_ROLES),
+    /**
+     * 可相加（决策记录 0058）：这一列的值按行相加有意义，部分之和就是整体（成交额、市值、封单额、持仓量、资金流入流出）。
+     * 价格、涨跌幅、比率、排名、次数、累计值、有正有负的净额不是。矩形树的大小只从可相加的字段里挑，字段角色（value、percent）区分不了这件事。
+     * 只能写在数值、value 角色的字段上；可不写（不写 = 不知道或不能相加，不自动当成能相加）。
+     */
+    additive: z.literal(true).optional(),
   })
   .strict()
+  .refine((field) => field.additive === undefined || (field.type === 'number' && field.role === 'value'), {
+    message: 'additive is only allowed on a number field with role value',
+    path: ['additive'],
+  })
 export type DatasetField = z.infer<typeof fieldSchema>
+
+/** 把一个字段标成可相加（标准数据集里逐个字段用）。 */
+export const additive = (field: DatasetField): DatasetField => ({ ...field, additive: true })
 
 /** 刷新方式：推送（以后加订阅）、定时（每多少秒取一次）、只取一次。 */
 const refreshSchema = z.discriminatedUnion('kind', [

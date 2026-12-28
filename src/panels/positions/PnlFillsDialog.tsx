@@ -15,7 +15,7 @@ import {
 import { useMemo } from 'react'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { ListTable, type ListColumn } from '../kit/ListTable'
+import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import type { PanelDialogProps } from '../kit/types'
 import { feeSummary } from '../ledger-tables/order-trace-view'
 import { SIDE_NAMES, instrumentCode } from '../ledger-tables/ledger-view'

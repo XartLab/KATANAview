@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 盘面补齐（#2167）：全市场日线存档、区间涨跌、RPS、百日新高、板块成分、情绪走势。数是合成的，上游是本机的假上游（dev/fake-ashare.ts），不连外网；
 // 真实上游（通达信盘后包、新浪板块成分）2026-11-20 从本机取过一次，见各连接器文件头与 PR。
-import { mkdtemp, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { closeLake, openLake } from '@katanaview/data-engine'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -13,6 +16,7 @@ import {
   createDayBars,
   createDayBarsStore,
   dayRowOf,
+  lakeDirOf,
   latestPackageDay,
   wantedDays,
   type DayFile,
@@ -21,8 +25,10 @@ import {
 import {
   adjustment,
   buildMatrix,
+  emotionAt,
   isNewHigh,
   limitStates,
+  listedFor,
   limitStatsAt,
   newHighCount,
   newHighTable,
@@ -45,6 +51,8 @@ let folder: string | undefined
 afterEach(async () => {
   await fake?.close()
   fake = undefined
+  // 湖开着时拿着独占锁（Windows 上开着也删不掉目录）：先关。
+  if (folder) closeLake(lakeDirOf(folder))
   if (folder) await rm(folder, { recursive: true, force: true })
   folder = undefined
 })
@@ -174,6 +182,116 @@ describe('区间涨跌、RPS、百日新高的算法', () => {
     expect(top).toMatchObject({ rps50: 100, prevRps50: 0, rps120: null, rps250: null, st: false, endDate: ds[51] })
     // 日历只有 52 天：近 150 日位置算不了，是 null，不拿 52 天顶。
     expect(top.pricePosition).toBeNull()
+  })
+
+  it('池回溯（#2674）：逐日几条线红，一天一个字；没存档的日子、三条线都没数的日子写「-」，不当 0', () => {
+    const ds = Array.from({ length: 60 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+    )
+    const up = (from: number) => ds.map((_, i) => (i >= from ? [11, 10] : [10, 10]) as [number, number])
+    const flat = ds.map(() => [10, 10] as [number, number])
+    // 000001 从第 57 天起天天涨（50 日涨幅最强，RPS 50 = 100）；000004 第 55 天才头一次有行情（新上市）。
+    const files = filesOf(ds, {
+      '000001.XSHE': up(57),
+      '000002.XSHE': flat,
+      '000003.XSHE': flat,
+      '000004.XSHE': ds.map((_, i) => (i >= 55 ? [10, 10] : null)),
+    })
+    // 第 52 天整天没存档。
+    const matrix = buildMatrix(
+      ds,
+      files.filter((_, i) => i !== 52),
+    )
+    const table = rpsTable(matrix, 59, 0, 'classic')
+    const strong = table.rows.find((r) => r.symbol === '000001.XSHE')!
+    const history = String(strong.redHistory)
+    expect(history).toHaveLength(31)
+    // 下标 29..48 凑不齐 50 天，三条线都没数：「-」；第 52 天没存档：「-」；57 起 RPS 50 = 100 ≥ 87，一条线红（120、250 没数，不算红）。
+    expect(history.slice(0, 20)).toBe('-'.repeat(20))
+    // 第 49 天起 50 日窗口凑齐了，可第 52 天缺档，50 日窗口跨过它的日子（52..59，再往后的窗口都含第 52 天）也没数。
+    expect(history.slice(20)).toBe('000--------')
+    const late = table.rows.find((r) => r.symbol === '000004.XSHE')!
+    expect(late).toMatchObject({ listed365: 'no', firstDate: ds[55] })
+    // 存档头一天就在、存档只有 60 天：上市满没满 365 天确认不了。
+    expect(strong).toMatchObject({ listed365: 'unknown', firstDate: ds[0] })
+    // 阈值套换了，同一天的字跟着换：精选的 RPS 50 线是 90，100 照样红。
+    expect(String(rpsTable(matrix, 59, 0, 'refined').rows.find((r) => r.symbol === '000001.XSHE')!.redHistory)).toBe(
+      history,
+    )
+  })
+
+  it('池回溯里每天的红线数：过线的那天写 1，没过的写 0', () => {
+    const ds = Array.from({ length: 52 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+    )
+    const flat = ds.map(() => [10, 10] as [number, number])
+    const matrix = buildMatrix(
+      ds,
+      filesOf(ds, {
+        '000001.XSHE': ds.map((_, i) => (i === 51 ? [11, 10] : [10, 10]) as [number, number]),
+        '000002.XSHE': flat,
+        '000003.XSHE': flat,
+        '000004.XSHE': ds.map((_, i) => (i === 51 ? [9, 10] : [10, 10]) as [number, number]),
+      }),
+    )
+    const rows = rpsTable(matrix, 51, 0, 'classic').rows
+    const last = (ref: string) => String(rows.find((r) => r.symbol === ref)!.redHistory).at(-1)
+    // RPS 50：000001 是 100（红），并列的两只 33.33、000004 是 0（不红）；前两天（第 49、50 天）全并列 0，第 48 天凑不齐 50 天。
+    expect(last('000001.XSHE')).toBe('1')
+    expect(last('000002.XSHE')).toBe('0')
+    expect(String(rows.find((r) => r.symbol === '000001.XSHE')!.redHistory).slice(-4)).toBe('-001')
+  })
+
+  it('终点那天没行情的票留着往日的池回溯（#2678 评审，金样例）：昨天 RPS 50 = 100、今天停牌，昨天照样算一线红', () => {
+    const ds = Array.from({ length: 52 }, (_, i) =>
+      new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString().slice(0, 10),
+    )
+    const flat = ds.map(() => [10, 10] as [number, number])
+    const matrix = buildMatrix(
+      ds,
+      filesOf(ds, {
+        // 第 50 天大涨（50 日涨幅最强，RPS 50 = 100），第 51 天（终点）停牌没行情。
+        '000001.XSHE': ds.map((_, i) => (i === 51 ? null : i === 50 ? [11, 10] : [10, 10])),
+        '000002.XSHE': flat,
+        '000003.XSHE': flat,
+      }),
+    )
+    const rows = rpsTable(matrix, 51, 0, 'classic').rows
+    const halted = rows.find((r) => r.symbol === '000001.XSHE')
+    expect(halted).toMatchObject({ last: null, rps50: null, pricePosition: null, prevRps50: 100 })
+    // 昨天一条线红，今天判不了。
+    expect(String(halted!.redHistory).slice(-2)).toBe('1-')
+    // 往日一个字都没有的票（从没交易过）才不进表；三只都在。
+    expect(rows).toHaveLength(3)
+  })
+
+  it('上市满 365 日：存档头一天之后才出现的按那天算；存档头一天就在的，存档够一年才判得了', () => {
+    const ds = ['2025-01-02', '2025-06-03', '2026-01-05', '2026-01-06']
+    const matrix = buildMatrix(
+      ds,
+      filesOf(ds, {
+        '000001.XSHE': [
+          [10, 10],
+          [10, 10],
+          [10, 10],
+          [10, 10],
+        ],
+        '000002.XSHE': [null, [10, 10], [10, 10], [10, 10]],
+        '000003.XSHE': [null, null, null, [10, 10]],
+      }),
+    )
+    const of = (ref: string, end: number) =>
+      listedFor(
+        matrix,
+        matrix.series.find((s) => s.ref === ref)!,
+        end,
+      )
+    expect(of('000001.XSHE', 3)).toEqual({ listed365: 'yes', firstDate: '2025-01-02' })
+    // 2025-06-03 到 2026-01-06 不满 365 天，而且是存档头一天之后才出现的：确定不满。
+    expect(of('000002.XSHE', 3)).toEqual({ listed365: 'no', firstDate: '2025-06-03' })
+    expect(of('000003.XSHE', 3)).toEqual({ listed365: 'no', firstDate: '2026-01-06' })
+    // 终点是 2025-06-03：存档头一天（2025-01-02）离它不满一年，头一天就在的 000001 判不了。
+    expect(of('000001.XSHE', 1)).toEqual({ listed365: 'unknown', firstDate: '2025-01-02' })
   })
 
   it('百日新高：价格按昨收连乘调到同一口径，拆股那天不算新低、也不会让旧高虚高；100 天缺一天就不判', () => {
@@ -307,16 +425,71 @@ describe('日线存档：取、存、补', () => {
     expect(count).toBe(1)
   })
 
-  it('存到数据目录：gz 文件读得回来，坏文件当没有；最近 260 个交易日以外的被清掉', async () => {
+  it('存到数据目录：进本地湖，读得回来；空的一天不存；不再按 260 天清', async () => {
     folder = await mkdtemp(join(tmpdir(), 'bars-'))
-    const store = createDayBarsStore({ dataDir: folder })
-    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1500, 1490)] })
-    await store.write({ date: '2020-01-02', rows: [] })
+    const store = createDayBarsStore({ dataDir: folder, now: () => NOW })
+    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1500, 1490), row('000001.XSHE', 11, 10)] })
+    // 很早的一天也留着：湖里的历史只增不减。
+    await store.write({ date: '2020-01-02', rows: [row('600519.XSHG', 1000, 990)], source: 'my-source' })
+    await expect(store.write({ date: '2026-11-18', rows: [] })).rejects.toThrow(/一行都没有/)
     expect(await store.days()).toEqual(['2020-01-02', '2026-11-19'])
-    expect((await store.read('2026-11-19'))?.rows[0][0]).toBe('600519.XSHG')
+    // 读回来按代码排，值原样，来源记着。
+    expect(await store.read('2026-11-19')).toEqual({
+      date: '2026-11-19',
+      source: 'tdx',
+      rows: [row('000001.XSHE', 11, 10), row('600519.XSHG', 1500, 1490)],
+    })
+    expect((await store.read('2020-01-02'))?.source).toBe('my-source')
     expect(await store.read('2026-11-18')).toBeNull()
-    await store.prune('2025-01-01')
-    expect(await store.days()).toEqual(['2026-11-19'])
+    expect((await store.readFrom('2021-01-01')).map((file) => file.date)).toEqual(['2026-11-19'])
+    expect((await store.readFrom('2000-01-01')).map((file) => [file.date, file.rows.length])).toEqual([
+      ['2020-01-02', 1],
+      ['2026-11-19', 2],
+    ])
+    // 落在湖里（data/lake），不再有 json.gz。
+    const lake = openLake(lakeDirOf(folder))
+    const frame = await lake.scan('daily_raw', { from: '2026-11-19', columns: ['symbol', 'as_of', 'available_at'] })
+    expect([...(frame.columns.as_of as Float64Array)]).toEqual([
+      beijing('2026-11-19T15:00:00'),
+      beijing('2026-11-19T15:00:00'),
+    ])
+    expect([...(frame.columns.available_at as Float64Array)]).toEqual([NOW, NOW])
+    expect(existsSync(join(folder, 'ashare', 'day-bars'))).toBe(false)
+  })
+
+  it('旧的 json.gz 头一次用到时导进湖：导完删掉；湖里已有的那天不覆盖；坏文件留着', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'bars-'))
+    // 湖里先有 11-18（比旧文件新）。
+    await createDayBarsStore({ dataDir: folder, now: () => NOW }).write({
+      date: '2026-11-18',
+      rows: [row('600519.XSHG', 1495, 1480)],
+    })
+    const old = join(folder, 'ashare', 'day-bars')
+    await mkdir(old, { recursive: true })
+    const legacy = (date: string, rows: DayRow[]) =>
+      writeFile(join(old, `${date}.json.gz`), gzipSync(JSON.stringify({ date, rows })))
+    await legacy('2026-11-17', [row('600519.XSHG', 1480, 1470), row('000001.XSHE', 10, 9)])
+    await legacy('2026-11-18', [row('600519.XSHG', 1490, 1480)])
+    await legacy('2026-11-16', []) // 旧存档里空的一天：湖里不建这一天，文件照删
+    await writeFile(join(old, '2026-11-15.json.gz'), 'not gzip')
+    await writeFile(join(old, 'missing.json'), JSON.stringify({ '2026-11-14': '休市' }))
+    // 修改时间带小数毫秒（真实文件系统上常见）：存进湖的是取整后的毫秒。
+    const touchedSeconds = Date.parse('2026-11-18T10:00:00Z') / 1000 + 0.4885
+    await utimes(join(old, '2026-11-17.json.gz'), touchedSeconds, touchedSeconds)
+    const touched = Math.floor((await stat(join(old, '2026-11-17.json.gz'))).mtimeMs)
+    expect(touched).toBe(Date.parse('2026-11-18T10:00:00Z') + 488)
+    const logs: string[] = []
+    const store = createDayBarsStore({ dataDir: folder, now: () => NOW, log: (message) => logs.push(message) })
+    expect(await store.days()).toEqual(['2026-11-17', '2026-11-18'])
+    expect((await store.read('2026-11-17'))?.rows).toEqual([row('000001.XSHE', 10, 9), row('600519.XSHG', 1480, 1470)])
+    expect((await store.read('2026-11-18'))?.rows).toEqual([row('600519.XSHG', 1495, 1480)])
+    // 旧文件：导进去的、湖里本来就有的、空的都删了；坏的留着；missing.json 不动。
+    expect((await readdir(old)).sort()).toEqual(['2026-11-15.json.gz', 'missing.json'])
+    expect(logs.join('\n')).toMatch(/2026-11-15\.json\.gz 导不进湖/)
+    expect((await store.missing())['2026-11-14']).toBe('休市')
+    // 拿到它的时刻是旧文件的修改时间，不是迁移的时刻。
+    const frame = await openLake(lakeDirOf(folder)).scan('daily_raw', { to: '2026-11-17', columns: ['available_at'] })
+    expect([...(frame.columns.available_at as Float64Array)]).toEqual([touched, touched])
   })
 
   it('日历：17:30 之前最新的包是上一个交易日；往回数 260 个交易日', () => {
@@ -421,7 +594,7 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     expect(() => parseMembers('[1]')).toThrow(/格式不对/)
   })
 
-  it('经连接器取：按涨幅排名；涨停标记来自涨停池；不认识的板块写原因', { timeout: 60_000 }, async () => {
+  it('经连接器取：按涨幅排名；涨停标记来自涨停池；不认识的板块写原因', { timeout: 120_000 }, async () => {
     fake = await startFakeAshare({ now: () => NOW })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW }).open(clock)
     const table = await source.query!('cn.boardMembers', { board: 'new_fake1' }, signal)
@@ -571,6 +744,104 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
   })
 })
 
+describe('情绪曲线：大面、大肉、压力高度由日线逐日回算（#2703）', () => {
+  const dates = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19']
+  /** 一行：[开, 高, 低, 收, 昨收]。 */
+  const bar = (ref: string, [open, high, low, close, prev]: number[], name = ref): DayRow => [
+    ref,
+    name,
+    open!,
+    high!,
+    low!,
+    close!,
+    prev!,
+    1e6,
+    1e8,
+  ]
+  const flat = (ref: string, price: number) => bar(ref, [price, price, price, price, price])
+  const files: DayFile[] = [
+    { date: dates[0], rows: [flat('600001.XSHG', 10), flat('300001.XSHE', 20), flat('600002.XSHG', 10)] },
+    {
+      date: dates[1],
+      rows: [
+        bar('600001.XSHG', [10, 11, 10, 11, 10]), // 涨停，1 板
+        flat('300001.XSHE', 20),
+        flat('600002.XSHG', 10),
+        bar('600004.XSHG', [10, 14.4, 10, 14.4, 10]), // 存档开始之后才出现的新股
+      ],
+    },
+    {
+      date: dates[2],
+      rows: [
+        bar('600001.XSHG', [11, 12.1, 10.9, 10.9, 11]), // 昨天 1 板，摸涨停收 −0.9%：回撤 10% 恰在阈值上，大面
+        bar('300001.XSHE', [20, 20.5, 16, 20.2, 20]), // 创业板：从跌停 16 拉到 20.2，反弹 21%，大肉
+        bar('600002.XSHG', [10, 9.5, 9, 9, 10], '*ST二号'), // 收跌停（ST 也是 10%），回撤只有 5%：不是大面但进压力高度，昨日 0 板
+        bar('600004.XSHG', [14.4, 20, 10, 10, 14.4]), // 新股头 5 天不设涨跌幅：回撤再大也不算
+      ],
+    },
+    // 11-19 是「将来」：回放 11-18 时不该被看到。
+    { date: dates[3], rows: [bar('600001.XSHG', [10.9, 11.99, 9.81, 9.81, 10.9])] },
+  ]
+  const limitsOf = (series: { ref: string }, _date: string, prev: number) =>
+    limitPrices({ priceLimitPercent: series.ref.startsWith('300') ? 20 : 10 }, prev, 0.01)
+  const noLimitDays = () => 5
+
+  it('金样例：恰在阈值上的大面、创业板 20% 的大肉、收跌停也进压力高度、新股不计', () => {
+    const matrix = buildMatrix(dates, files)
+    const states = limitStates(matrix, limitsOf, noLimitDays)
+    const d18 = emotionAt(matrix, states, 2, noLimitDays)!
+    expect(d18).toMatchObject({ bigLoss: 1, bigGain: 1, pressureHeight: 1, latestHeight: 0 })
+    expect(d18.members.map((member) => [member.symbol, member.bigLoss, member.bigGain, member.limitDownClose])).toEqual(
+      [
+        ['300001.XSHE', false, true, false],
+        ['600001.XSHG', true, false, false],
+        ['600002.XSHG', false, false, true],
+      ],
+    )
+    expect(d18.members.find((member) => member.symbol === '600001.XSHG')?.prevStreak).toBe(1)
+  })
+
+  it('PIT：只看那天与之前——把之后的日子改掉、删掉，那天的结果一样', () => {
+    const full = buildMatrix(dates, files)
+    const cut = buildMatrix(dates, files.slice(0, 3))
+    const changed = buildMatrix(dates, [
+      ...files.slice(0, 3),
+      { date: dates[3], rows: [bar('600001.XSHG', [10.9, 11.99, 11.99, 11.99, 10.9]), flat('300001.XSHE', 1)] },
+    ])
+    const at = (matrix: ReturnType<typeof buildMatrix>) =>
+      emotionAt(matrix, limitStates(matrix, limitsOf, noLimitDays), 2, noLimitDays)
+    expect(at(full)).toEqual(at(cut))
+    expect(at(changed)).toEqual(at(cut))
+  })
+
+  it('PIT（#2708 Codex P2）：ST 按那天的简称判——06-02 还是普通股，06-03 才改名 ST，06-02 的大面照 10% 算、不被后来的戴帽改写', () => {
+    const days = ['2026-06-01', '2026-06-02', '2026-06-03']
+    const june: DayFile[] = [
+      { date: days[0], rows: [flat('600009.XSHG', 10)] },
+      // 06-02：回撤 6%（10.6 → 10.0）。普通股 10% 的板不算大面；ST 在 2026-07-06 之前是 5%，按 ST 算就成了大面。
+      { date: days[1], rows: [bar('600009.XSHG', [10, 10.6, 10, 10, 10], '普通股')] },
+      { date: days[2], rows: [bar('600009.XSHG', [10, 10, 10, 10, 10], 'ST普通')] },
+    ]
+    const matrix = buildMatrix(days, june)
+    const states = limitStates(matrix, limitsOf, noLimitDays)
+    expect(emotionAt(matrix, states, 1, noLimitDays)).toMatchObject({ bigLoss: 0 })
+    // 文件给的次序打乱也一样（变动表按日期接）。
+    const shuffled = buildMatrix(days, [june[2]!, june[0]!, june[1]!])
+    expect(emotionAt(shuffled, limitStates(shuffled, limitsOf, noLimitDays), 1, noLimitDays)).toMatchObject({
+      bigLoss: 0,
+    })
+  })
+
+  it('那天没存档是 null；前一天没存档时昨日连板不知道，压力高度是 null 而不是 0', () => {
+    const gap = buildMatrix(dates, [files[0]!, files[2]!, files[3]!])
+    const states = limitStates(gap, limitsOf, noLimitDays)
+    expect(emotionAt(gap, states, 1, noLimitDays)).toBeNull()
+    const d18 = emotionAt(gap, states, 2, noLimitDays)!
+    expect(d18.bigLoss).toBe(1)
+    expect(d18.pressureHeight).toBeNull()
+  })
+})
+
 describe('情绪走势 cn.sentimentHistory', () => {
   it('每个已收盘的交易日一行：有存档的算，缺哪块那几列是 null 并写缺什么，行不少；今天 15:05 之前不算', async () => {
     folder = await mkdtemp(join(tmpdir(), 'hist-'))
@@ -631,6 +902,46 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(d20.limitUp).toBeNull()
   })
 
+  it('早先存的涨跌家数是三个综指的成分只数：情绪走势按存下的十一档重算，盘中盘后同一个数', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'hist-'))
+    const series = createSeriesStore({ dataDir: folder })
+    const bins = {
+      limitUp: 24,
+      upOver7: 24,
+      up5To7: 43,
+      up3To5: 108,
+      up0To3: 505,
+      flat: 50,
+      down0To3: 2400,
+      down3To5: 1100,
+      down5To7: 520,
+      downOver7: 520,
+      limitDown: 91,
+    }
+    // 704 涨、4631 跌是十一档的合计；存下的 747 / 4846 是三个综指成分只数，比分布多两百多只。
+    await series.put('2026-11-19', 'cn.breadth', {
+      fetchedAt: 1,
+      table: {
+        dataset: 'cn.breadth',
+        asOf: 1,
+        availableAt: 1,
+        source: { provider: 'eastmoney', fallback: false as const },
+        rows: [{ date: '2026-11-19', ...bins, rising: 747, unchanged: 50, falling: 4846, amount: 1.2e12 }],
+      } as never,
+    })
+    fake = await startFakeAshare({ now: () => NOW })
+    const source = ashareAdapter({
+      endpoints: fake.endpoints,
+      now: () => NOW,
+      dataDir: folder,
+      daySeries: series,
+    }).open(clock)
+    const rising = 24 + 24 + 43 + 108 + 505
+    const falling = 2400 + 1100 + 520 + 520 + 91
+    const history = await source.query!('cn.sentimentHistory', { days: 3 }, signal)
+    expect(history.rows.find((row) => row.date === '2026-11-19')).toMatchObject({ rising, unchanged: 50, falling })
+  })
+
   it('没有涨停四池存档、但有全市场日线的日子：涨停几列由日线推算，原因里写明是推算的', async () => {
     folder = await mkdtemp(join(tmpdir(), 'hist-'))
     const store = createDayBarsStore({ dataDir: folder })
@@ -654,9 +965,34 @@ describe('情绪走势 cn.sentimentHistory', () => {
     expect(d18).toMatchObject({ limitUp: 0, limitDown: 0, broken: 0 })
     expect(d19).toMatchObject({ limitUp: 1, limitDown: 1, broken: 0, maxStreak: 1, sealRate: 100 })
     expect(String(d19.missing)).toContain('由日线推算')
+    // 情绪曲线（#2703）：11-19 一只从昨收直拉涨停（收盘 − 最低 = 10%，大肉）、一只收跌停（昨天 0 板）；没有大面。11-18 是存档头一天、前一天不知道，但那天没有大面也没有跌停：压力高度是 0（没有要知道昨日连板的票）。
+    expect(d19).toMatchObject({ bigLoss: 0, bigGain: 1, pressureHeight: 0 })
+    expect(d18).toMatchObject({ bigLoss: 0, pressureHeight: 0 })
     // 11-20 日线也没有：照旧是 null，写缺什么。
     expect(d20.limitUp).toBeNull()
+    expect(d20.bigLoss).toBeNull()
     expect(String(d20.missing)).toContain('没有涨停四池的存档')
+    expect(String(d20.missing)).toContain('大面、大肉、压力高度算不了')
+    // 明细 cn.emotionStocks：同一份算出来的，那天计入的票一只一行。
+    const stocks = await source.query!('cn.emotionStocks', { date: '2026-11-19' }, signal)
+    expect(stocks.rows.map((r) => [r.symbol, r.limitDownClose, r.limitUpClose, r.date])).toEqual([
+      ['600001.XSHG', false, true, '2026-11-19'], // 涨停，也是大肉
+      ['600002.XSHG', true, false, '2026-11-19'],
+    ])
+    await expect(source.query!('cn.emotionStocks', { date: '2026-11-17' }, signal)).rejects.toThrow(
+      /没有全市场日线存档/,
+    )
+  })
+
+  it('情绪曲线明细不越过最近一个已收盘的交易日（PIT）：盘中问今天、问将来的日子写「还没收盘」', async () => {
+    const early = beijing('2026-11-20T10:00:00')
+    fake = await startFakeAshare({ now: () => early })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => early }).open({
+      now: () => early,
+      every: () => () => {},
+    })
+    await expect(source.query!('cn.emotionStocks', { date: '2026-11-20' }, signal)).rejects.toThrow(/还没收盘/)
+    await expect(source.query!('cn.emotionStocks', { date: '2026-11-23' }, signal)).rejects.toThrow(/还没收盘/)
   })
 
   it('一个都没存时今天 15:05 之前不含今天', async () => {

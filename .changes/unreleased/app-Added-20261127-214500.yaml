@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**News marks on the chart.** Trading days that have news now get a small circle just above the time axis, with the day's count inside (99+ for a hundred or more). The colour follows the most common impact type of the day, a thin outer ring means more than one type, and a hollow circle means none of the day's news has been tagged yet. Hover for the day's breakdown by type and direction plus the price move that day, the next day and five days later, all worked out from the bars on the chart. Click a mark to open an event list on the right with that day's news, without moving the chart. Turn the marks on or off, or filter them by impact type and direction, in the new Events page of the chart settings. Marks are not shown during replay, and the chart says why when there is no news source."
+time: 2026-11-27T21:45:00Z

@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: '**Limit-up and limit-down marks on A-share daily charts.** A new indicator labels each daily bar that closed at the limit (first board, then 2 boards, 3 boards and so on), broke the limit, hit limit down, rebounded off it, or swung floor-to-ceiling or ceiling-to-floor. Limits follow the rules in force on each day (board, ST status, ChiNext''s 2020 reform, no limits in a new listing''s first days), suspended days don''t break a streak, and the labels use the chart''s up and down colors. Hovering a label shows the limit prices and the board count. Intraday charts are not marked.'
+time: 2026-12-20T17:50:01+08:00

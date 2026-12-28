@@ -59,6 +59,7 @@ function scope(): { scope: PrimitiveScope; calls: { op: string; args: unknown[] 
       format: String,
       overlayValues: () => [],
       legend: null,
+      covers: [],
       studyShapes: () => [],
     },
   }

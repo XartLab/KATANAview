@@ -2,7 +2,7 @@
 import { DistributionBars } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import type { CSSProperties } from 'react'
-import type { DatasetStatus, GapStatus } from '../../connections/data-status'
+import type { DatasetStatus, GapStatus } from '../../connections/sources/data-status'
 import { formatDate, formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'

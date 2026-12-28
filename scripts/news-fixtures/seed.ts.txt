@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 往 newsnow 的库里写样本（record-news-fixtures.mjs 把它临时放进 newsnow 的 scripts/ 再用 tsx 跑，跑完删掉；
+// 不是 KATANAview 的源码，所以存成 .txt，不进 KATANAview 的类型检查和代码检查）。
+// 走 newsnow 自己的写库路径（ObservationStore.recordObservations + 富化器），所以清洗标题、去重分组、对齐交易日都是它真算的；
+// 只有两样是直接写的：标的（词典里没有模拟的 605990）与标注（库里没配模型）。
+import { readFileSync } from "node:fs"
+import process from "node:process"
+import { createDatabase } from "db0"
+import sqlite from "db0/connectors/better-sqlite3"
+import { ObservationStore } from "../server/collector/store"
+import { createEnricher } from "../server/enrich/enrich"
+import { TAG_VERSION } from "../server/enrich/tagger"
+
+const [dbPath, planPath] = process.argv.slice(2)
+const plan = JSON.parse(readFileSync(planPath, "utf8"))
+const db = createDatabase(sqlite({ path: dbPath }))
+const store = new ObservationStore(db)
+await store.init()
+const enricher = createEnricher(db)
+store.setEnricher(enricher)
+
+const rows = (r: any): any[] => (Array.isArray(r) ? r : (r?.rows ?? []))
+for (const item of plan.items) {
+  const at = Date.parse(item.at)
+  await store.recordObservations(item.source, [{ itemId: item.id, title: item.title, url: item.url ?? null, pubDate: at, rank: 1, extra: null }], at)
+  const [found] = rows(await db.prepare("SELECT seq, dup_of FROM items WHERE source_id = ? AND item_id = ?").all(item.source, item.id))
+  if (!found) throw new Error(`没写进去：${item.source}/${item.id}`)
+  for (const symbol of item.symbols ?? [])
+    await db.prepare("INSERT OR IGNORE INTO item_symbols (symbol, seq) VALUES (?, ?)").run(symbol, found.seq)
+  if (item.tags) {
+    const main = found.dup_of ?? found.seq
+    await enricher.store.saveTags([{ seq: main, impact: item.tags.impact, direction: item.tags.direction, gist: item.tags.gist, themes: item.tags.themes }], TAG_VERSION)
+  }
+}
+console.log(`写了 ${plan.items.length} 条`)

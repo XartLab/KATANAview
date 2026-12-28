@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Table headers and small labels no longer shout.** Column headers and field labels that were forced to ALL CAPS now keep the case you wrote them in, and the assistant's 'thinking' note is no longer italic."
+time: 2026-12-06T07:45:00Z

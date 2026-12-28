@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import '../styles/skip-link.css'
-import { MAIN_ID } from '../workspace/WorkspaceCanvas'
+import { MAIN_ID } from '../workspace/pane/WorkspaceCanvas'
 
 // 跳到主内容：WCAG 2.4.1（Bypass Blocks）的 skip link 惯例（W3C WAI 技术 G1，2026-10-22 读自 w3.org/WAI/WCAG22/Techniques/general/G1）：
 // 页面里第一个可聚焦的元素，平时藏起来，键盘聚焦时才显示，回车后焦点移到主区域。

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The engine now enforces each instance's drawdown stop.** Set it in the Start strategy window or under the instance's limits. At the line the instance can only reduce its position and its unfilled entry orders are cancelled, also after an engine restart, until you release the lock; raising or removing the line follows the engine's loosening rules. A drawdown stop saved by the panel before is not carried over: instances without a line say so, and you enter it again. An engine without this feature has no drawdown stop, and the Run Center says so."
+time: 2026-12-27T11:00:00.000000+08:00

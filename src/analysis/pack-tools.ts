@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { useSyncExternalStore } from 'react'
-import { packsStore, type PackEntry, type PacksState } from '../connections/packs'
+import { packsStore, type PackEntry, type PacksState } from '../connections/service/packs'
 import { catalogs, i18n } from '../i18n/i18n'
 import { packPrefix } from '../i18n/catalogs'
 import type { Problem } from '../i18n/problem'

@@ -412,9 +412,16 @@ test('heatmap-terrain', async ({ page }) => {
     let cyan = 0
     let green = 0
     let red = 0
+    // 与 heat.pixel 取同一个设备像素；一帧只回读一次，避免逐点调用 getImageData 12 万次。
+    const canvas = document.querySelector<HTMLCanvasElement>('#stage')!
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data
+    const ratio = window.devicePixelRatio || 1
     for (let y = 0; y < 300; y++)
       for (let x = 0; x < 400; x++) {
-        const [r, g, b] = window.heat.pixel(x, y)
+        const at = 4 * (Math.round(y * ratio) * canvas.width + Math.round(x * ratio))
+        const r = data[at]
+        const g = data[at + 1]
+        const b = data[at + 2]
         if (r > 110 && g < 30 && b < 30) wall++
         if (g > 200 && b > 200 && r < 80) cyan++
         if (g - r > 60 && g - b > 40) green++
@@ -448,16 +455,19 @@ test('overlay-scale', async ({ page }) => {
     const chart = window.harness.chart!
     return { top: chart.priceToCoordinate(window.harness.history.at(-1)!.close) }
   })
+  const { width, height } = await size(page)
+  // 不透明画布上的文字用子像素抗锯齿，字边本来就带一点蓝：比加面积前后，不数绝对个数。
+  const onAxis = () => countIn(page, { x0: width - 80, x1: width, y0: 0, y1: height }, 'blue')
+  const fringe = await onAxis()
   await page.evaluate(async () => {
     window.harness.chart!.addSeries('area', { color: '#4fa3ff', priceScaleId: 'cvd' }).setData(window.harness.cvd)
     await window.harness.frames(3)
   })
-  const { width, height } = await size(page)
   expect(await countIn(page, { x0: 0, x1: width - 80, y0: 0, y1: height }, 'blue')).toBeGreaterThan(800)
   // 主图价格轴没被它改：收盘价还在原来的位置；轴上（右 80px）没有这条面积的蓝。
   const after = await page.evaluate(() => window.harness.chart!.priceToCoordinate(window.harness.history.at(-1)!.close))
   expect(after).toBeCloseTo(base.top!, 0)
-  expect(await countIn(page, { x0: width - 80, x1: width, y0: 0, y1: height }, 'blue')).toBeLessThan(40)
+  expect(Math.abs((await onAxis()) - fringe)).toBeLessThan(40)
 })
 
 test('left-axis', async ({ page }) => {

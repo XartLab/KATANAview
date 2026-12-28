@@ -11,6 +11,7 @@ import { CATALOG_ITEMS, catalogItem } from '../catalog'
 import { resolveSettings } from '../kit/config'
 import type { MenuEntry, PanelAction, PanelContext } from '../kit/types'
 import { isBuilt, specFor } from '../registry'
+import { LogsBody } from './LogsBody'
 import { logsSpec } from './spec'
 
 /** 摘要读偏好里开着的数据源，宿主只要有这一块。 */
@@ -145,7 +146,7 @@ describe('日志面板的工具', () => {
 describe('日志面板的主体', () => {
   const body = (settings: Record<string, string | boolean | string[]> = {}) => {
     const { ctx } = fakeCtx(settings)
-    const Body = logsSpec.Body
+    const Body = LogsBody
     return renderToStaticMarkup(
       <PanelHostContext value={host()}>
         <Body ctx={ctx} />
@@ -207,7 +208,7 @@ describe('日志面板切到英文', () => {
 
   it('空态、级别开关的读屏名与工具名都是英文；日志行本身不翻', () => {
     const { ctx } = fakeCtx()
-    const Body = logsSpec.Body
+    const Body = LogsBody
     const empty = renderToStaticMarkup(
       <PanelHostContext value={host()}>
         <Body ctx={ctx} />

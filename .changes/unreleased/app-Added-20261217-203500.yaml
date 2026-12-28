@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Strategy Run shows every running strategy with today's P&L and fills, and you can order by hand on the same screen.** The run center lists each engine instance with its status light, today's P&L and fill count, plus pause / stop entries / resume / stop; click one to see only its orders, fills and positions. Engine orders and fills now land in the ledger under an Engine account, so the orders and trades tables, the journal and the P&L calendar include them. The order ticket in the Strategy Run layout picks its own symbol."
+time: 2026-12-17T12:35:00Z

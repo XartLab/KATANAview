@@ -62,10 +62,10 @@ describe('日志表的列', () => {
     expect(col('journal-open').sort?.(missing)).toBe(missing.closeTime)
     expect(col('journal-account').title?.(missing)).toContain('缺开仓数据')
   })
-  it('方向与数量一格写：多 0.5 / 空 0.5，空头标红', () => {
+  it('方向与数量一格写：多 0.5 / 空 0.5，空头用卖色', () => {
     expect(col('journal-qty').text(row({}))).toBe('多 0.500')
     expect(col('journal-qty').text(row({ direction: 'short' }))).toBe('空 0.500')
-    expect(col('journal-qty').tone?.(row({ direction: 'short' }))).toBe('down')
+    expect(col('journal-qty').tone?.(row({ direction: 'short' }))).toBe('sell')
   })
   it('开仓价、平仓价按品种精度写、带千分位；缺开仓数据的开仓价写破折号（#336）', () => {
     expect(col('journal-openPrice').text(row({}))).toBe('60,000.0')

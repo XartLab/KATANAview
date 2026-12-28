@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { PacksState, PacksView } from '../connections/packs'
+import type { PacksState, PacksView } from '../connections/service/packs'
 import {
   buildPackTools,
   isPackToolKey,

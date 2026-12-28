@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Financials for A-share stocks.** Symbol details now show a Financials section for A-share stocks, and the board has a built-in Financials tool that follows the linked symbol. You get nine key metrics, the income statement, balance sheet and cash flow statement with periods as columns (year-to-date or quarterly, with year-over-year change colored up or down), and a period comparison of two to eight reports with differences and change rates. Every number is aligned to its announcement date: a report becomes visible the trading day after it is published, so replay never shows figures that were not public yet. Data comes from Eastmoney''s free F10 pages, or from your own source mapped to the same shape.'
+time: 2026-12-06T22:45:08.001365071+08:00

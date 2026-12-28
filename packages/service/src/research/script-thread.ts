@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parentPort } from 'node:worker_threads'
-import { simulateStrategy, type StrategyBar } from '@katanaview/execution/strategy'
+import { findBreakEven, runBacktest } from '@katanaview/execution/backtest'
+import type { StrategyBar } from '@katanaview/execution/strategy'
 import { BAR_FIELDS, type StrategyIntent } from '@katanaview/script'
 import type { ThreadReply, ThreadRun } from './script-runner.ts'
+import { splitStats } from './split-stats.ts'
 
 // 服务里跑脚本的 Worker 线程（决策记录 2026-11-15「脚本策略接口」）：跟浏览器的脚本 Worker（src/script-worker.ts）用同一份运行时 @katanaview/script。
 // 回测时模拟成交（执行包的 simulateStrategy）也在这里跑，受同一个超时管住。编译结果按源码缓存；跑超时由主线程整个结束这个线程（死循环停不下来，只能这样），见 script-runner.ts。
@@ -39,15 +41,27 @@ port.on('message', async (job: ThreadRun) => {
   const reply = (message: ThreadReply) => port.postMessage(message)
   if (!module.ok) return reply({ type: 'error', id: job.id, error: module.error })
   reply({ type: 'started', id: job.id })
+  const began = performance.now()
   try {
-    const { outputs, intents } = runScript(module.module, job.bars, job.slots, job.inputs)
+    const run = (bars: Float64Array) => runScript(module.module, bars, job.slots, job.inputs)
+    const { outputs, intents } = run(job.bars)
     if (!job.strategy) return reply({ type: 'result', id: job.id, outputs, intents })
     const bars: StrategyBar[] = []
     for (let at = 0; at + BAR_FIELDS <= job.bars.length; at += BAR_FIELDS) {
       const [time, open, high, low, close, volume] = job.bars.subarray(at, at + BAR_FIELDS)
       bars.push({ time: time!, open: open!, high: high!, low: low!, close: close!, volume: volume! })
     }
-    reply({ type: 'backtest', id: job.id, result: simulateStrategy(bars, intents, job.strategy) })
+    reply({ type: 'simulating', id: job.id })
+    if (job.breakEven)
+      return reply({ type: 'break-even', id: job.id, breakEven: findBreakEven(bars, intents, job.strategy) })
+    if (!job.stats) return reply({ type: 'backtest', id: job.id, result: runBacktest(bars, intents, job.strategy) })
+    const stats = splitStats(
+      bars,
+      (count) => (count === bars.length ? intents : run(job.bars.slice(0, count * BAR_FIELDS)).intents),
+      job.strategy,
+      job.stats,
+    )
+    reply({ type: 'stats', id: job.id, stats: { ms: performance.now() - began, ...stats } })
   } catch (error) {
     reply({ type: 'error', id: job.id, error: error instanceof Error ? error.message : String(error) })
   }

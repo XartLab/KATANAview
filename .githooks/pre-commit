@@ -1,0 +1,7 @@
+#!/bin/sh
+# 空仓库、旧分支和钩子单测没有项目脚本。已有检查被删除时不能静默跳过。
+if [ ! -f scripts/decisions.mjs ] && ! git cat-file -e HEAD:scripts/decisions.mjs 2>/dev/null; then
+  exit 0
+fi
+git diff --cached --quiet -- src packages && exit 0
+exec node scripts/decisions.mjs --staged

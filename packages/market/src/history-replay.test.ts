@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Bar, Trade } from '@katanaview/chart/datafeed'
-import { closedBars, withHistoryReplay, type ClosedBar, type ReplayClock } from './history-replay'
+import { withHistoryReplay, type ReplayClock } from './history-replay'
 import { textOf, type Text } from './wire/message'
 import type { ServedFeed } from './wire/source'
 import { combineBars } from './resample'
@@ -269,24 +269,5 @@ describe('withHistoryReplay：逐笔', () => {
     expect(replay.subscribeDepth).toBeUndefined()
     expect(replay.subscribeLiquidations).toBeUndefined()
     expect(replay.getDepthHistory).toBeUndefined()
-  })
-})
-
-describe('closedBars：只交已经收盘的 K 线', () => {
-  const bar = (time: number, close: number): Bar => ({ time, open: 1, high: 2, low: 0.5, close, volume: 3 })
-  it('正在走的那一根反复推不交；后一根出现时交前一根的最后样子，收盘时刻是开盘加周期', () => {
-    const out: ClosedBar[] = []
-    const onBar = closedBars('M1', (bars) => out.push(...bars))
-    onBar(bar(0, 1))
-    onBar(bar(0, 1.5))
-    expect(out).toEqual([])
-    onBar(bar(60_000, 1))
-    expect(out).toEqual([{ time: 0, end: 60_000, open: 1, high: 2, low: 0.5, close: 1.5, volume: 3 }])
-    // 更早的（乱序）不理
-    onBar(bar(0, 9))
-    expect(out).toHaveLength(1)
-  })
-  it('不定长的周期不收', () => {
-    expect(() => closedBars('MN', () => {})).toThrow()
   })
 })

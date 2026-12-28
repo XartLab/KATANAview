@@ -24,7 +24,7 @@
 | `styles/` | 设计 token、动效曲线、应用样式表。 |
 | `hotkeys/` | 快捷键表（决策记录 0015）：全应用键盘命令的动作 ID、中文名、分类、作用范围、默认键；按键匹配（`Mod` 在 macOS 是 ⌘、别处是 Ctrl）与显示。最底层，各处按键处理都查它。 |
 | `ui/` | 组件卡的实现：控件、对话框、状态灯、LCD 读数、品种与交易所图标；一个组件一个文件；皮肤在 `ui.css`。 |
-| `connections/` | 本机服务的发现与健康检查（`local-service.ts`，顶栏的状态灯与它的弹出层显示状态，文案在 `connection-view.ts`）；数据源（连接窗「行情数据源」里一张卡一个数据源、能连接 / 断开的只读行情）与品种目录；行情回放（`replay.ts`：回放开着时，跟着回放的面板（单图只有发起的那张，全部图表时所有面板）接管回放的交易所，主线程改了发给两个 Worker）。 |
+| `connections/` | 本机服务的发现与健康检查（`local-service.ts`，顶栏的状态灯与它的弹出层显示状态，文案在 `connection-view.ts`）；数据源（连接窗「行情数据源」里一张卡一个数据源、能连接 / 断开的只读行情）与品种目录；行情回放（`replay.ts`：回放开着时，跟着回放的面板（单图只有发起的那张，全部图表时所有面板）接管回放的交易所，主线程改了发给两个 Worker；全部图表时数据集也按回放时刻取（`sources.ts` 的 `datasetProvider`，服务用这一段回放的时钟出表））。 |
 | `ledger/` | 交易台账在浏览器里的部分（决策记录 0014）：IndexedDB 存储与多标签页同步（`browser.ts` 把它们接给 `@katanaview/ledger` 的 `createLedger`）、CSV 导入导出。台账的记录格式、校验、配对与盈亏、分笔与 MAE / MFE（决策记录 0027）、持仓聚合（#338）都在 `@katanaview/ledger`，没有界面；四张表与交易日志面板读它。 |
 | `execution/` | 前端这一侧的执行客户端（`client.ts`，决策记录 0029）：把下单、撤单、锁、待确认、限额、回放交易的命令发给服务，读服务推来的状态；限额的名字与校验话在 `risk.ts`，回放账户的接线在 `replay-hints.ts`。Execution Gateway 本体（决策记录 0006、0016：唯一能下单、改单、撤单的地方；全局交易锁、账户绑场所、Agent 的待确认订单队列；回放场所按回放到的真实逐笔撮合，成交经台账的适配器写入口写进台账）、风险限额（决策记录 0021：限额模型、当前值、使用度、放宽的冷却、本机存储，只有 `risk-guard.ts` 能写它的存储）、永续合约的保证金模式与杠杆（决策记录 0026：`margin.ts` 的纯函数）都在 `@katanaview/execution`，运行在服务里。没有界面。 |
 | `analysis/` | 分析组件（决策记录 0011）：A2UI 的 katana 目录（组件用 UI 件画）、平台函数（取数返回 signal、纯计算配金样例）、定义校验、渲染面；按需加载，不进首屏。见 [分析组件](../user/analysis-components.md)。 |
@@ -51,12 +51,12 @@
 市场深度、磁带这类 Canvas2D 面板的画布用 `transferControlToOffscreen` 整块交给一个画图 Worker，行情也在 Worker 里收；
 主线程只留 DOM（工具条、列头、状态）和输入转发。主线程忙的时候，靠数据推着走的帧照常出。
 
-- **主线程**：`panels/kit/PaintSurface.tsx` 建画布交出去，报尺寸（按浏览器报的物理像素对齐，`paint-size.ts`）与可见性、转滚轮；画法参数（档位、颜色、字体）每次渲染重算，
-  变了才发。`panels/kit/paint-client.ts` 是跟 Worker 说话的客户端，面板经 `usePaint()` 拿到它。
-- **Worker**：`panels/kit/paint-host.ts` 按面板种类建「画家」（例：`panels/dom/dom-painter.ts`），交给 `paint-scheduler.ts`：
+- **主线程**：`panels/kit/paint/PaintSurface.tsx` 建画布交出去，报尺寸（按浏览器报的物理像素对齐，`paint-size.ts`）与可见性、转滚轮；画法参数（档位、颜色、字体）每次渲染重算，
+  变了才发。`panels/kit/paint/paint-client.ts` 是跟 Worker 说话的客户端，面板经 `usePaint()` 拿到它。
+- **Worker**：`panels/kit/paint/paint-host.ts` 按面板种类建「画家」（例：`panels/dom/dom-painter.ts`），交给 `paint-scheduler.ts`：
   全局一个帧回调（跟着屏幕刷新走，最高 240 帧，`kit/frame-cap.ts`），同一帧的重画请求合并，只画标了脏、看得见的面板。数据源按 id 在 Worker 里另建一份（`connections/sources.ts`），
   两个线程各订各的。
-- 消息与画家的接口在 `panels/kit/paint-protocol.ts`。Worker 看不到页面用 CSS 加载的字体，Inter 在 Worker 里再加载一次。
+- 消息与画家的接口在 `panels/kit/paint/paint-protocol.ts`。Worker 看不到页面用 CSS 加载的字体，Inter 在 Worker 里再加载一次。
 - 改画布尺寸会清空画布：Worker 收到尺寸变化先记下，到这块画布重画的那一刻才改，清空与重画在同一帧里。
 - **GPU**（热力图这类面板）：Worker 里只有一个 three.js 渲染器（图表包的 `GpuStage`），画在一块不显示的画布上，第一次有画家要画
   GPU 层时才建。画家 `env.gpu.draw()` 一层，渲染器画完马上拷进这个面板自己的画布，坐标轴、线、文字接着画在同一块画布上：
@@ -69,12 +69,12 @@
 [0011](../../packages/chart/docs/architecture/adr/0011-trade-bars-and-ordinal-bars.md)）：模拟行情一天的逐笔要算好几秒，
 放在主线程会卡，放在画图 Worker 会挤掉别的面板的帧，所以单独一个 Worker，第一次用到时才建。
 
-- **主线程**：`panels/kit/flow-client.ts` 是客户端，面板经 `useFlow()` 拿到它；图表面板的 `panels/chart/trade-feed.ts` 开一条柱序列，
+- **主线程**：`panels/kit/paint/flow-client.ts` 是客户端，面板经 `useFlow()` 拿到它；图表面板的 `panels/chart/trade/trade-feed.ts` 开一条柱序列，
   建好的柱放到图的主序列上（今天的整份 `setData`，实时的按序号 `update(bar, 'append' | 'replace')`，更早的一天 `prependData`）。
-- **Worker**：`panels/kit/flow-host.ts` 按序列 id 管开关，`panels/kit/trade-series.ts` 是服务本身：先订实时，再按一分钟的时间窗取今天
+- **Worker**：`panels/kit/paint/flow-host.ts` 按序列 id 管开关，`panels/kit/order/trade-series.ts` 是服务本身：先订实时，再按一分钟的时间窗取今天
   0 点（UTC）到现在的逐笔建柱、报进度，建完接上排着的实时成交（按最后一毫秒的成交 id 去重），再一天一天往前补到「加载天数」。
   一天超过 2 万根就停下来报「柱太密」。数据源跟画图 Worker 一样按 id 在 Worker 里另建一份。
-- 消息在 `panels/kit/flow-protocol.ts`。柱的价位明细是平铺的 `Float64Array`，一天的柱传过来主线程不卡（实测帧间隔 p95 16.8ms）。
+- 消息在 `panels/kit/paint/flow-protocol.ts`。柱的价位明细是平铺的 `Float64Array`，一天的柱传过来主线程不卡（实测帧间隔 p95 16.8ms）。
 
 ## 周期合成
 

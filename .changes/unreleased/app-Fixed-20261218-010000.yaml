@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The DOM ladder, time & sales and depth chart load again** when KatanaUI is linked from a local checkout: the painting worker no longer pulls in React components."
+time: 2026-12-18T01:00:00Z

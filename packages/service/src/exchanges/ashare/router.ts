@@ -7,12 +7,17 @@
 // 改了路由只管新开的取数：已经订着的 K 线、行情不会中途换源（重新打开图表生效）。
 // 请求时才查路由，不在 open 时定死：一个时钟上的数据源对象建一次，路由怎么变它都不用重建。
 
+import { CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { snapshotQuery } from './datasets.ts'
 import { withAdjustment } from '@katanaview/market/adjust'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError, type Capability, type Reason, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'
+import type { DailyArchive, ResearchSource } from '../../research/market-data.ts'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourceAdapter } from '../../sources.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
+import { createAshareProbe, type AshareProbe } from './probe.ts'
 import {
   capabilityOfInterval,
   CAPABILITY_LABELS,
@@ -27,6 +32,7 @@ import {
   type AshareProviderSource,
   type RouteRow,
   type RoutingStore,
+  type RoutingChoices,
 } from './routing.ts'
 import { ASHARE_VENUES } from './symbols.ts'
 
@@ -42,18 +48,45 @@ export type SelectResult =
   | { ok: false; error: 'unknown_source' | 'not_declared' }
   | { ok: false; error: 'not_ready'; reason: Reason }
 
-export type AshareRouter = SourceAdapter & { routing: AshareRouting }
+/** probe：设置页的「重新检测」（#2784，probe.ts），对能力路由里的每个源逐数据集真取一次。 */
+/**
+ * 封板盘口（seal-book.ts）批量取五档的入口：按 depth5 的路由找生效源；生效源取不到或不能批量取时是原因（不换源）。
+ * 每次调都重新查路由：用户中途换了五档源，下一轮就跟着换。
+ */
+export type SealDepth = (
+  clock: ServiceClock,
+) =>
+  | { ok: true; batch: NonNullable<AshareProviderSource['depthBatch']> }
+  | { ok: false; reason: Reason; unsupported: boolean }
+
+export type AshareRouter = SourceAdapter & { routing: AshareRouting; probe: AshareProbe; sealDepth: SealDepth }
 
 export type RouterOptions = {
   /** 不带路由的能力声明（ashareInfo()）：数据集、目录与行情之外的缺项原样用它。 */
   base: SourceInfo
   /** 内置的 A 股公开数据：永远在候选里，默认路由指向它。 */
   builtin: AshareProvider
-  /** 数据集（query.get）一直由内置的取：它们是标准数据集，选源另有一套（偏好 datasetSources），不跟能力路由走。 */
+  /** 内置的数据集入口，只有声明了全市场快照的报价源覆盖 cn.snapshot。 */
   query: NonNullable<ServedSource['query']>
+  /** 全市场日线存档的读口：挂在数据源对象上给脚本扫描用（research/market-data.ts），不进线上协议；跟日K 的路由无关，读的就是本机存档。 */
+  dailyArchive?: DailyArchive
   /** 内置之外的 provider（开发入口的模拟行情、本地通达信目录、按配置接的行情源）。 */
   providers?: AshareProviderSet
   store: RoutingStore
+  defaults?: RoutingChoices
+  /** 检测用的时钟（取数方法在它上面开）；不给是墙钟。 */
+  clock?: ServiceClock
+  /** 检测记录存在这里的 ashare/probe.json；不给只在内存里。 */
+  dataDir?: string
+  log?: (message: string, error?: unknown) => void
+}
+
+const wallClock: ServiceClock = {
+  now: () => Date.now(),
+  every(ms, tick) {
+    const timer = setInterval(tick, ms)
+    return () => clearInterval(timer)
+  },
 }
 
 /** 一条路由的原因拼成能力声明的错误：原因码与说明原样给前端。 */
@@ -74,7 +107,8 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
   const { base, builtin, store } = options
   const extra: AshareProviderSet = options.providers ?? { list: () => [], watch: () => () => {} }
   const providers = (): readonly AshareProvider[] => [builtin, ...extra.list()]
-  const resolve = (capability: AshareCapabilityId) => resolveRoute(providers(), store.choices(), capability)
+  const resolve = (capability: AshareCapabilityId) =>
+    resolveRoute(providers(), { ...options.defaults, ...store.choices() }, capability)
 
   function intervalsOf(capability: 'bars.daily' | 'bars.minute'): string[] {
     const resolved = resolve(capability)
@@ -92,7 +126,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     }
     capabilities.directory = gate('directory')
     capabilities.quotes = gate('quotes')
-    // 默认的内置源没有五档：沿用原来的写法（腾讯快照只有五档，这一版没接订单簿）。
+    // 五档：#2768 起内置源也有（腾讯行情快照的五档）；生效源是内置、又没声明五档时（测试里的内置桩）沿用 base 的写法。
     const depth = resolve('depth5')
     if (depth.ok || depth.effective !== DEFAULT_ROUTE) capabilities.depth = gate('depth5')
     const usable = new Set([...intervalsOf('bars.daily'), ...intervalsOf('bars.minute')])
@@ -114,7 +148,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         ),
       }
     }
-    const routed = routingMatrix(providers(), store.choices())
+    const routed = routingMatrix(providers(), store.choices(), options.defaults)
       .filter((row) => row.effective !== DEFAULT_ROUTE)
       .map((row): Message => {
         return /*i18n*/ {
@@ -125,11 +159,15 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
       })
     const note: Text =
       routed.length === 0 ? base.note : withRoutes(base.note, routed.slice(1).reduce<Text>(andThen, routed[0]))
-    return { ...base, note, capabilities }
+    const origin = resolve('quotes').provider?.snapshot?.origin
+    const datasets = origin
+      ? base.datasets?.map((spec) => (spec.id === CN_SNAPSHOT.id ? { ...spec, origin } : spec))
+      : base.datasets
+    return { ...base, note, capabilities, datasets }
   }
 
   const routing: AshareRouting = {
-    matrix: () => routingMatrix(providers(), store.choices()),
+    matrix: () => routingMatrix(providers(), store.choices(), options.defaults),
     async select(capability, source) {
       // 恢复默认永远选得上，哪怕内置没有这项能力（五档）：那一行回到「内置，没有这项数据」。
       if (source === DEFAULT_ROUTE) {
@@ -146,9 +184,43 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     },
   }
 
+  const probe = createAshareProbe({
+    providers,
+    clock: options.clock ?? wallClock,
+    ...(options.dataDir ? { dataDir: options.dataDir } : {}),
+    ...(options.log ? { log: options.log } : {}),
+  })
+  // 一个时钟上的 provider 取数方法只造一份（同 open 里的 route）：封板盘口每轮都来问，不能每轮新开。
+  const sealOpened = new WeakMap<ServiceClock, WeakMap<AshareProvider, AshareProviderSource>>()
+  const sealDepth: SealDepth = (clock) => {
+    const resolved = resolve('depth5')
+    if (!resolved.ok)
+      return { ok: false, reason: resolved.reason, unsupported: resolved.reason.code === 'source_unsupported' }
+    let byProvider = sealOpened.get(clock)
+    if (!byProvider) sealOpened.set(clock, (byProvider = new WeakMap()))
+    let source = byProvider.get(resolved.provider)
+    if (!source) byProvider.set(resolved.provider, (source = resolved.provider.open(clock)))
+    if (!source.depthBatch)
+      return {
+        ok: false,
+        unsupported: true,
+        reason: {
+          code: 'source_unsupported',
+          text: /*i18n*/ {
+            id: 'service.ashare.route.noDepthBatch',
+            message: '选定的五档源 {source} 只能逐只订阅，不能批量取涨跌停池的五档',
+            values: { source: resolved.provider.name },
+          },
+        },
+      }
+    return { ok: true, batch: source.depthBatch }
+  }
+
   return {
     info,
     routing,
+    probe,
+    sealDepth,
     watch(listener) {
       const watchAll = () => providers().flatMap((provider) => provider.watch?.(listener) ?? [])
       let stops = watchAll()
@@ -164,7 +236,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         for (const stop of stops) stop()
       }
     },
-    open(clock) {
+    open(clock): ResearchSource {
       // 同一个（provider，时钟）只造一份取数方法；按 provider 对象记，按配置接的那组换掉一个源时旧的跟着作废。
       const opened = new WeakMap<AshareProvider, AshareProviderSource>()
       const route = (capability: AshareCapabilityId): AshareProviderSource => {
@@ -172,6 +244,11 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         if (!resolved.ok) throw failure(resolved.reason)
         let source = opened.get(resolved.provider)
         if (!source) opened.set(resolved.provider, (source = resolved.provider.open(clock)))
+        return source
+      }
+      const fallback = (): AshareProviderSource => {
+        let source = opened.get(builtin)
+        if (!source) opened.set(builtin, (source = builtin.open(clock)))
         return source
       }
       const unsupported = (capability: AshareCapabilityId) =>
@@ -188,17 +265,16 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         if (!feed) throw unsupported(capability)
         return feed
       }
-      const depthFeed = (): ServedFeed => {
-        const { feed } = route('depth5')
-        if (!feed?.subscribeDepth) throw unsupported('depth5')
-        return feed
-      }
-      // 里面只有不复权的：复权包在最外面，因子按 adjustFactors 的路由取。
       const raw: ServedFeed = {
         getBars: async (request) => feedFor(request.interval).getBars(request),
         subscribeBars: (request, onBar, onStatus, onReset) =>
           feedFor(request.interval).subscribeBars(request, onBar, onStatus, onReset),
-        subscribeDepth: (request, onDepth, onStatus) => depthFeed().subscribeDepth!(request, onDepth, onStatus),
+        subscribeDepth: (request, onDepth, onStatus) => {
+          const source = route('depth5')
+          const subscribe = source.subscribeDepth ?? source.feed?.subscribeDepth
+          if (!subscribe) throw unsupported('depth5')
+          return subscribe(request, onDepth, onStatus)
+        },
       }
       const feed = withAdjustment(raw, {
         factors: async (symbol, signal) => {
@@ -220,12 +296,39 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
             quotes: found.quotes,
           }
         },
-        subscribeQuotes: (refs, onQuotes) => {
+        subscribeQuotes: (refs, onQuotes, onStatus) => {
           const { subscribeQuotes } = route('quotes')
           if (!subscribeQuotes) throw unsupported('quotes')
-          return subscribeQuotes(refs, onQuotes)
+          return subscribeQuotes(refs, onQuotes, onStatus)
         },
-        query: options.query,
+        watchQuotes: (refs, onQuotes, onStatus) => {
+          const source = route('quotes')
+          const subscribe = source.watchQuotes ?? source.subscribeQuotes
+          if (!subscribe) throw unsupported('quotes')
+          return subscribe(refs, onQuotes, onStatus)
+        },
+        factors: async (symbol, signal) => {
+          const { factors } = route('adjustFactors')
+          if (!factors) throw unsupported('adjustFactors')
+          return factors(symbol, signal)
+        },
+        orderQuotes: (refs, onQuotes, onStatus) => {
+          const resolved = resolve('quotes')
+          const source = resolved.ok && resolved.provider.exchangeTimed ? route('quotes') : fallback()
+          const subscribe = source.orderQuotes ?? source.subscribeQuotes
+          if (!subscribe) throw unsupported('quotes')
+          return subscribe(refs, onQuotes, onStatus)
+        },
+        query: async (dataset, params, signal) => {
+          if (dataset === CN_SNAPSHOT.id) {
+            const resolved = resolve('quotes')
+            if (!resolved.ok && resolved.provider?.snapshot) throw failure(resolved.reason)
+            const snapshot = resolved.provider?.snapshot
+            if (snapshot) return snapshotQuery(params, () => snapshot.load(signal))
+          }
+          return options.query(dataset, params, signal)
+        },
+        dailyArchive: options.dailyArchive,
       }
     },
   }

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**See how fresh each tile's data is, reload it, and step through symbols in the details panel.** Every board tile and every analysis panel now shows a small light and how long ago its data last arrived (\"3 s ago\"): green while it refreshes on schedule, yellow once more than two refresh periods have passed without new data, red after five. Data that is only fetched once, and A-share data outside trading hours, reads \"Closing data\" without a light. Hover the badge for the source, refresh period, last success and last error; click it to fetch again. The log panel's feed summary and the analysis Raw view use the same reading. Symbol Details gains previous / next buttons (and the [ and ] keys) that walk the watchlist in the order it is currently shown, sorting included, with a \"3 of 48\" counter; it stops at either end."
+time: 2026-12-06T06:00:00Z

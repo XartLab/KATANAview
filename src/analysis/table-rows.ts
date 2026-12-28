@@ -20,10 +20,22 @@ export const CELL_ITEMS = [
   'limitStatus',
   'board',
   'seats',
+  'seatName',
+  'stocks',
   'spark',
   'symbol',
+  'dayStrip',
 ] as const
-export type CellItem = (typeof CELL_ITEMS)[number]
+/**
+ * 只给内置工具用的格子（#3004「最强题材」的池子明细，目录的 Table 不收，所以不进 Agent 的说明）：
+ * window 几天几板（值是「天数/板数」文字，如 3/2），themes 一排题材药丸（值是「A+B」的涨停原因，第一个是主题材）。
+ */
+export const POOL_CELL_ITEMS = ['window', 'themes'] as const
+/**
+ * signals：盘中异动的一排信号徽标（#2689，值是逗号连起来的信号编号，按优先级）。只给内置工具用，目录的 schema 不收（不进 CELL_ITEMS，
+ * 给 Agent 的说明有字数上限）。
+ */
+export type CellItem = (typeof CELL_ITEMS)[number] | (typeof POOL_CELL_ITEMS)[number] | 'signals'
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
 export type BadgeTone = (typeof BADGE_TONES)[number]
 
@@ -46,12 +58,23 @@ export type TableColumn = {
   toneVs?: string
   /** 点这一格把它的值写进联动组的哪个通道（#444）：题材列写板块。只用在文字与徽标列上。 */
   channel?: CellChannel
-  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。 */
+  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。seats 列：弹层头上的票名字段（默认 name）；stocks 列：席位名字段（默认 seat）。 */
   nameKey?: string
   /** symbol 列：代码在这一行的哪个字段（默认 symbol）；这一列自己的值是名称。 */
   codeKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
+  /** 这一列顶替第一个数值列当主列（窄格里跟名称一起留到最后）。只给内置工具用，目录的 schema 不收。 */
+  lead?: boolean
+  /** 品种列不画圆标，只写名称（窄格里省 24px）。只给内置工具用。 */
+  mark?: false
+  /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
+  maxWidth?: number
+  /**
+   * window 列（几天几板）：这一行的哪个字段是连板数。几天几板就是这个连板（天数等于板数、板数等于它）时格子留空，
+   * 只在真的断过板（「N天M板」）或连板列没有数（昨天涨停今天没接上的）时画；复制、导出与排序照旧用几天几板。只给内置工具用。
+   */
+  sameAs?: string
   /**
    * 规则上色（#2194，学 OpenBB Workspace 的 columnsDefs colorRules：#2194 的补充评论引它的 widgets.json 文档，2026-11-21 读，只学契约，没抄代码）：按这一格的数，第一条满足的生效，
    * 字用语义色调（涨、跌、弱），fill 为真时整格铺底色。不收色值。只用在数列上。
@@ -74,8 +97,8 @@ export function ruleFor(rules: readonly ColumnRule[] | undefined, value: unknown
       (rule.lte === undefined || value <= rule.lte),
   )
 }
-/** 一格能写的联动通道：品种走行的 link，这里是板块与交易日。 */
-export const CELL_CHANNELS = ['sector', 'tradeDate'] as const
+/** 一格能写的联动通道：板块与交易日；品种一般走行的 link，营业部 Top5 那一格的票名小块（#2663）写品种。 */
+export const CELL_CHANNELS = ['sector', 'tradeDate', 'symbol'] as const
 export type CellChannel = (typeof CELL_CHANNELS)[number]
 /** 点了一格：通道与那一格的值。 */
 export type CellPick = {
@@ -182,4 +205,14 @@ export function columnScale(rows: readonly TableRow[], key: string): number {
     if (typeof value === 'number' && Number.isFinite(value)) max = Math.max(max, Math.abs(value))
   }
   return max || 1
+}
+
+/** 东方财富涨停池的行业最多给四个汉字（汽车零部件写成「汽车零部」）。2026-12-26 核对：124 个申万二级截到四个字没有重名的。 */
+const INDUSTRY_CUT = 4
+
+/** 只留 field 等于 value 的行；按行业筛时，上游截到四个字的也算同一个。没给字段或值就不筛。 */
+export function matchRows(rows: readonly TableRow[], field: string | undefined, value: string): TableRow[] {
+  if (!field || !value) return [...rows]
+  const cut = field === 'industry' ? value.slice(0, INDUSTRY_CUT) : value
+  return rows.filter((row) => row[field] === value || row[field] === cut)
 }

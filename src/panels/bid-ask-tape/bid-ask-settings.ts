@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { tableAppearance, type TableAppearance } from '../kit/table-appearance'
+import { tableAppearance, type TableAppearance } from '../kit/table/table-appearance'
 import type { ColumnState, Settings } from '../kit/types'
 import type { SpreadColors } from './bid-ask-draw'
 

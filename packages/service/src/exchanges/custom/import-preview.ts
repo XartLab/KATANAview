@@ -29,6 +29,15 @@ export function renameConfigId(text: string, id: string): string | null {
     : null
 }
 
+/** 配置 id 的最长位数（config.ts 的 id 规则：2–32 位）。建议的标识也得守它，长 id 先截短再加后缀（#3015 在 32 位的 id 上撞到过 34 位的建议）。 */
+const MAX_ID = 32
+
+/** `<id>-<n>`，超长时把 id 截短（截掉末尾的短横线）再加后缀。 */
+const withSuffix = (id: string, n: number) => {
+  const suffix = `-${n}`
+  return `${id.slice(0, MAX_ID - suffix.length).replace(/-+$/, '')}${suffix}`
+}
+
 /** `<id>-2` 起往后试，到这个数为止；用户要的是「换个不撞的名」，找不到就让他自己起一个。试多少个没有实测依据，起步值，待定（#2388）。 */
 const SUGGEST_LIMIT = 20
 
@@ -61,8 +70,10 @@ export function previewImport(
   const idState = stateOf(config.id)
   let suggestedId: string | null = null
   if (idState !== 'free')
-    for (let n = 2; n < 2 + SUGGEST_LIMIT && suggestedId === null; n++)
-      if (stateOf(`${config.id}-${n}`) === 'free') suggestedId = `${config.id}-${n}`
+    for (let n = 2; n < 2 + SUGGEST_LIMIT && suggestedId === null; n++) {
+      const candidate = withSuffix(config.id, n)
+      if (stateOf(candidate) === 'free') suggestedId = candidate
+    }
   return {
     ok: true,
     preview: {

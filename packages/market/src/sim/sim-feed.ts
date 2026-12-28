@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments'
+import { hasSessions } from './ashare'
 import { simDepth } from './depth'
 import { simLiquidations } from './liquidations'
 import { MINUTE, SIM_EPOCH, type SimInstrument } from './minute'
+import { simOrderEvents } from './orders'
 import { SIM_INSTRUMENTS, simBars, simInstrumentByRef, simLiveBar, simQuote } from './sim-market'
 import { simTrades } from './trades'
 import { addVolumeAtPrice, volumeRows, type PriceTally } from './volume-at-price'
@@ -147,6 +149,30 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
         })
         sent = now
         if (items.length) onLiquidations(items)
+      })
+    },
+    async getOrderEvents({ symbol, start, end, limit, signal }) {
+      signal.throwIfAborted()
+      const instrument = resolve(symbol)
+      return hasSessions(instrument) ? simOrderEvents(instrument, { start, end, limit, now: clock.now() }) : []
+    },
+    subscribeOrderEvents({ symbol }, onEvents, onStatus) {
+      const instrument = resolve(symbol)
+      // 跟逐笔一样：每次推 (上次推到的时刻, 现在]。只有按交易所时段开市的品种（A 股）有逐笔委托。
+      let sent = Math.floor(clock.now())
+      onStatus?.(true)
+      if (!hasSessions(instrument)) return () => {}
+      return clock.every(STREAM_TICK_MS, () => {
+        const now = Math.floor(clock.now())
+        if (now <= sent) return
+        const events = simOrderEvents(instrument, {
+          start: Math.max(sent + 1, now - STREAM_CATCHUP_MS),
+          end: now,
+          limit: Infinity,
+          now,
+        })
+        sent = now
+        if (events.length) onEvents(events)
       })
     },
     subscribeDepth({ symbol }, onDepth, onStatus) {

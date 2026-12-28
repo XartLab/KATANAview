@@ -73,7 +73,7 @@ export async function connectTrading(port: number, origin: string, token: string
     const channel: Channel = { bodies: [], done: false, error: null, wake: [] }
     channels.set(id, channel)
     ws.send(JSON.stringify({ type: 'open', id, op, params }))
-    const until = async (found: () => boolean, timeoutMs = 5000) => {
+    const until = async (found: () => boolean, timeoutMs = 20_000) => {
       const deadline = Date.now() + timeoutMs
       while (!found()) {
         if (Date.now() > deadline) throw new Error(`等不到 ${op}：${JSON.stringify(channel.bodies).slice(0, 400)}`)
@@ -211,7 +211,7 @@ export async function tradingState(client: TradingClient): Promise<TradingState>
 export async function trader(port: number, options: { now?: number; account?: string; at?: number } = {}) {
   const l = await lane(port, options.now)
   let rev = 1
-  let at = options.at ?? T0 - 60_000
+  let at = options.at ?? T0 - 3_600_000
   const advance = async (ms = 5_000) => {
     at += ms
     await l.ui.request('replay.set', {

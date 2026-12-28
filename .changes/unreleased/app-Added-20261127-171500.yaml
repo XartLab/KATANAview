@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Live cards and conclusions on the research whiteboard.** An analysis tool the assistant gives you in the chat can now be put on the whiteboard with *Put on whiteboard*: it becomes a card that keeps calculating from live data for the whiteboard's linked symbol, instead of a picture. The assistant can also suggest a conclusion node with its sources; it appears dashed until you accept it, and then shows who proposed it and when."
+time: 2026-11-27T17:15:00Z

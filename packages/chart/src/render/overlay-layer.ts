@@ -3,10 +3,10 @@ import { formatRelativeTime } from '../model/format'
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
 import { formatBarTime } from '../model/time-ticks'
 import type { LineStyle } from '../model/types'
-import { crosshairAxisColors, px, scaleFont, withAlpha, type Ctx } from './canvas'
+import { crosshairAxisColors, px, scaleFont, withAlpha, type Ctx, writeText } from './canvas'
 import { panesOf, paneTable, scoped, type Crosshair, type Frame, type PaneView } from './frame'
-import { axisLabel } from './price-labels'
-import { drawPrimitives } from './primitive-layer'
+import { crosshairAxisLabel } from './price-labels'
+import { drawPrimitives, onPane } from './primitive-layer'
 import { drawTableHover } from './study-table'
 
 // 上层：换图型时淡出的旧画面、顶层可画层、分隔线高亮、十字线。有左价格轴时跟主层一样平移到绘图区左边画；
@@ -64,11 +64,11 @@ function drawSecondaryLabel(ctx: Ctx, frame: Frame, panes: readonly PaneView[], 
   const tag = crosshairAxisColors(options.colors)
   ctx.save()
   ctx.translate(0, px(main.top, layout.dpr))
-  axisLabel(
+  crosshairAxisLabel(
     ctx,
     scoped(frame, main),
     y,
-    [secondary.format(secondary.price.priceAt(y))],
+    secondary.format(secondary.price.priceAt(y)),
     tag.background,
     tag.text,
     options.priceScale.side === 'right' ? 'left' : 'right',
@@ -124,6 +124,8 @@ function drawShifted(
   // 线宽取整到设备像素，对齐照网格（+0.5）；线宽 1 时跟之前一样。
   const { width: lineCss, style } = options.crosshair
   const line = Math.max(1, Math.floor(lineCss * dpr))
+  ctx.save()
+  clipGaps(ctx, frame, panes)
   ctx.strokeStyle = colors.crosshair
   ctx.lineWidth = line
   ctx.setLineDash(crosshairDash(style, lineCss, line, dpr))
@@ -141,14 +143,15 @@ function drawShifted(
   }
   ctx.stroke()
   ctx.setLineDash([])
+  ctx.restore()
   if (label) {
     ctx.save()
     ctx.translate(0, px(label.pane.top, dpr))
-    axisLabel(
+    crosshairAxisLabel(
       ctx,
       scoped(frame, label.pane),
       label.y,
-      [label.pane.format(label.pane.price.priceAt(label.y))],
+      label.pane.format(label.pane.price.priceAt(label.y)),
       tag.background,
       tag.text,
       options.priceScale.side,
@@ -165,6 +168,25 @@ function drawShifted(
     timeFormatter ? '' : formatRelativeTime(frame.now - bar.time, options.localization.locale),
     tag,
   )
+}
+
+/** 可画层说十字线要让开的地方挖掉（奇偶规则：整块绘图区减去这些矩形）；没有就不裁。 */
+function clipGaps(ctx: Ctx, frame: Frame, panes: readonly PaneView[]) {
+  const { dpr, paneWidth, paneHeight } = frame.layout
+  const gaps = panes.flatMap((pane) =>
+    pane.collapsed
+      ? []
+      : (frame.primitives ?? [])
+          .filter((primitive) => primitive.crosshairGaps && onPane(primitive, pane))
+          .flatMap((primitive) => primitive.crosshairGaps!())
+          .map((gap) => ({ ...gap, top: gap.top + pane.top, bottom: gap.bottom + pane.top })),
+  )
+  if (gaps.length === 0) return
+  ctx.beginPath()
+  ctx.rect(0, 0, px(paneWidth, dpr), px(paneHeight, dpr))
+  for (const gap of gaps)
+    ctx.rect(px(gap.left, dpr), px(gap.top, dpr), px(gap.right - gap.left, dpr), px(gap.bottom - gap.top, dpr))
+  ctx.clip('evenodd')
 }
 
 /**
@@ -198,9 +220,15 @@ function drawTimeLabel(
   const centre = px(left + width / 2, dpr)
   ctx.font = scaleFont(options.font, dpr)
   ctx.fillStyle = tag.text
-  ctx.fillText(text, centre, px(layout.paneHeight + layout.axisHeight * (ago ? 0.36 : 0.5), dpr))
+  writeText(
+    ctx,
+    text,
+    centre,
+    px(layout.paneHeight + layout.axisHeight * (ago ? 0.36 : 0.5), dpr),
+    frame.options.snapText,
+  )
   if (!ago) return
   ctx.font = scaleFont(small, dpr)
   ctx.fillStyle = withAlpha(tag.text, 0.62)
-  ctx.fillText(ago, centre, px(layout.paneHeight + layout.axisHeight * 0.76, dpr))
+  writeText(ctx, ago, centre, px(layout.paneHeight + layout.axisHeight * 0.76, dpr), frame.options.snapText)
 }

@@ -3,11 +3,12 @@ import { msg, t } from '@lingui/core/macro'
 import { createStore, type Store } from '@tanstack/react-store'
 import { isTradingDay } from '@katanaview/market/rules'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { type DatasetSpec } from '@katanaview/market/wire/dataset'
+import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { log } from '../../logging/log'
 import type { Problem } from '../../i18n/problem'
 import { parseBrief, placeholdersOf, type BriefDoc, type BriefModule, type Compare } from './doc'
-import { JUDGEABLE, judgeCheck, settledAt, type CheckResult } from './judge'
+import { cleanFocus } from './focus'
+import { JUDGEABLE, judgeCheck, settledAt, subjectParamsProblem, type CheckResult } from './judge'
 import {
   pickCites,
   resolveBrief,
@@ -19,7 +20,10 @@ import {
   type HiddenSentence,
   type StoredCheck,
   type StoredSection,
+  unitOf,
 } from './resolve'
+import { createRangeBook, type RangeBook } from './range-book'
+import { createFinBook, type FinBook, type FinPort } from '../fin-brief/book'
 
 // 稿件库（规格 #1802）：三个模块各交易日的稿（各个版本）与明日验证的条件、判定结果。
 // 只经这里改：收稿（人在对话里点「放进看板」的 Agent 代码块）、接受、改、退回、手写明日验证、判定；每一下记一条日志（谁、什么时候、哪一篇），给 #267 的采纳统计留底。
@@ -49,6 +53,8 @@ export type BriefEntry = {
   sections: StoredSection[]
   hidden: HiddenSentence[]
   cites: Record<string, FrozenCite>
+  /** 写稿前填的「特别关注的方向」（#3014，≤ 80 字）；没填没有这个字段。点「改」复制的新版照抄。 */
+  focus?: string
 }
 
 export type CheckState = 'draft' | 'accepted' | 'rejected'
@@ -90,6 +96,8 @@ export type BriefPort = {
   load(): Promise<BriefData>
   putEntry(entry: BriefEntry): Promise<void>
   putCheck(check: CheckEntry): Promise<void>
+  /** AI 财务分析稿（#3009）存在同一个库里；不给就只在内存里。 */
+  fin?: FinPort
 }
 
 export const memoryBriefPort = (): BriefPort => {
@@ -118,6 +126,8 @@ export type BriefState = BriefData & {
   waiting: Record<string, number>
   /** 判不了、下次再试的原因：条件 id → 原因（只在内存里）。 */
   pending: Record<string, Problem>
+  /** 请 Agent 写时填的关注方向：模块:交易日 → 方向（只在内存里，#3014）。收稿时记到稿上。 */
+  focus: Record<string, string>
 }
 
 export type BriefAction =
@@ -139,13 +149,16 @@ export type BriefAction =
       writtenOn: string
       target: string
       dataset: string
+      /** 除交易日以外的参数（板块的 type）。 */
+      params?: Record<string, string>
       key: string | null
       column: string
       op: Compare
       value: number
       text: string
     }
-  | { type: 'wait'; module: BriefModule; date: string }
+  /** focus：这次填的关注方向（#3014）；没填或空串把先前记下的清掉。 */
+  | { type: 'wait'; module: BriefModule; date: string; focus?: string | null }
   | { type: 'unwait'; module: BriefModule; date: string }
 
 export type BriefResult = { ok: true; id?: string } | { ok: false; problems: Problem[] }
@@ -166,8 +179,14 @@ export type BriefBook = {
   ): Promise<{ ok: true; doc: BriefDoc; resolved: ResolvedBrief } | { ok: false; problems: Problem[] }>
   /** 现在有连接提供的那个数据集的描述（手写条件的表单按它列可选的列）；没有连接提供时是 null。 */
   specOf(dataset: string): DatasetSpec | null
+  /** 此刻取一张表（手写条件的表单列可选的板块用，#2755）；没有连接提供时是 null。 */
+  table(dataset: string, params: Record<string, unknown>, signal: AbortSignal): Promise<DatasetTable> | null
   /** 判到点了的条件（目标日 15:05 以后、接受了、还没判的）。 */
   judge(): Promise<void>
+  /** K 线「区间事件」栏的 Agent 总结（#2189）：只在内存里，不进上面的稿件库。 */
+  range: RangeBook
+  /** AI 财务分析稿（#3009）：一只票一个报告期一档，同样先是草稿、人接受才算数。 */
+  financials: FinBook
 }
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
@@ -182,7 +201,14 @@ export function createBriefBook({
   lookup: BriefLookup
   now?: () => number
 }): BriefBook {
-  const store = createStore<BriefState>({ entries: [], checks: [], ready: false, waiting: {}, pending: {} })
+  const store = createStore<BriefState>({
+    entries: [],
+    checks: [],
+    ready: false,
+    waiting: {},
+    pending: {},
+    focus: {},
+  })
   const save = (task: Promise<void>) =>
     task.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
@@ -226,6 +252,8 @@ export function createBriefBook({
     if (store.state.entries.some((entry) => entry.origin === origin))
       return { ok: true as const, duplicate: true, module: doc.module, tradeDate: doc.tradeDate, shown: 0, hidden: 0 }
     const at = now()
+    // 关注方向（#3014，#2770 实现决定 3）：先用请求时记下的，没有再用稿里回写的；都没有就不写。
+    const focus = cleanFocus(store.state.focus[waitKey(doc.module, doc.tradeDate)] ?? doc.focus)
     // 同一模块同一天还没处理的草稿被新的这份替下（它带的还没接受的条件一起作废）。
     for (const old of store.state.entries)
       if (old.module === doc.module && old.tradeDate === doc.tradeDate && old.state === 'draft') {
@@ -249,6 +277,7 @@ export function createBriefBook({
       sections: resolved.sections,
       hidden: resolved.hidden,
       cites: resolved.cites,
+      ...(focus ? { focus } : {}),
     }
     putEntry(entry)
     const base = store.state.checks.length
@@ -400,7 +429,16 @@ export function createBriefBook({
           const waiting = { ...state.waiting }
           if (action.type === 'wait') waiting[key] = at
           else delete waiting[key]
-          return { ...state, waiting }
+          if (action.type === 'unwait') return { ...state, waiting }
+          // 复盘的请求顺带要同一天的明日验证（brief-request.ts），那份稿也记同一个方向。
+          const focus = { ...state.focus }
+          const text = cleanFocus(action.focus)
+          for (const module of action.module === 'recap' ? (['recap', 'nextDay'] as const) : [action.module]) {
+            const slot = waitKey(module, action.date)
+            if (text) focus[slot] = text
+            else delete focus[slot]
+          }
+          return { ...state, waiting, focus }
         })
         return { ok: true }
       }
@@ -418,6 +456,8 @@ export function createBriefBook({
     else if (!provider) problems.push(msg`没有连接提供数据集 ${dataset}`)
     else if (!field) problems.push(msg`数据集 ${dataset} 没有字段 ${column}`)
     else if (field.type !== 'number') problems.push(msg`那一列不是数，比不了`)
+    const missing = subjectParamsProblem({ dataset, params: action.params })
+    if (missing) problems.push(missing)
     if (!DATE.test(target) || !isTradingDay(target, 'cn')) problems.push(msg`${target} 不是交易日`)
     else if (target <= writtenOn) problems.push(msg`目标交易日要在 ${writtenOn} 之后`)
     if (!Number.isFinite(action.value)) problems.push(msg`阈值要是一个数`)
@@ -440,13 +480,29 @@ export function createBriefBook({
       edited: false,
       check: {
         text: action.text,
-        slots: { n: { threshold: true } },
+        // 阈值按那一列的单位写：% 列写成百分比、金额写万 / 亿（#2755），别的照数写。
+        slots: {
+          n: {
+            threshold: true,
+            ...(field.unit === '%'
+              ? { format: 'percent' as const }
+              : field.unit === 'CNY'
+                ? { format: 'cnAmount' as const }
+                : {}),
+          },
+        },
         cites: [],
-        subject: { dataset, column, ...(key ? { key } : {}) },
+        subject: {
+          dataset,
+          ...(action.params && Object.keys(action.params).length > 0 ? { params: action.params } : {}),
+          column,
+          ...(key ? { key } : {}),
+        },
         op: action.op,
         threshold: action.value,
         thresholdFrom: null,
         percent: field.unit === '%',
+        ...unitOf(field.unit),
       },
       cites: {},
       result: null,
@@ -471,7 +527,8 @@ export function createBriefBook({
         continue
       }
       try {
-        const table = await provider.query({ date: check.target }, new AbortController().signal)
+        const params = { ...check.check.subject.params, date: check.target }
+        const table = await provider.query(params, new AbortController().signal)
         const result = judgeCheck(check.check, check.target, table, provider.spec, now())
         putCheck({ ...check, result })
       } catch (error) {
@@ -480,7 +537,14 @@ export function createBriefBook({
             ...check,
             result: { verdict: 'void', actual: null, at: now(), reason: msg`那天不是交易日`, cite: null },
           })
-        else {
+        // 上游只给当天、服务那天没存下（板块、涨跌分布，#2755）：再等也不会有，判「无法核对」，原因照服务写的（哪天、为什么没存）。
+        else if (error instanceof WireError && error.reason?.code === 'source_unsupported') {
+          const reason = error.message
+          putCheck({
+            ...check,
+            result: { verdict: 'void', actual: null, at: now(), reason: msg`没有那天的数：${reason}`, cite: null },
+          })
+        } else {
           const reason = error instanceof Error ? error.message : String(error)
           pending[check.id] = msg`取数失败，下次再判：${reason}`
         }
@@ -492,9 +556,12 @@ export function createBriefBook({
   return {
     store,
     ready,
+    range: createRangeBook({ lookup, now }),
+    financials: createFinBook({ port: port.fin, lookup, now }),
     receive,
     act,
     specOf: (dataset) => lookup(dataset)?.spec ?? null,
+    table: (dataset, params, signal) => lookup(dataset)?.query(params, signal) ?? null,
     preview: async (source) => {
       const parsed = parseBrief(source)
       if (!parsed.ok) return parsed
