@@ -510,11 +510,12 @@ export function drawingOps(symbol: string, had: readonly Drawing[], now: readonl
   ]
 }
 
-/** 别的全局同步工作区（不含试穿的那个）里，这个品种眼下的线；谁都没有这个品种的条目是 undefined。 */
-export function linesElsewhere(state: WorkspaceState, trialWorkspaceId: string, symbol: string) {
-  return chartsIn(state, elsewhere(state, trialWorkspaceId)).find((widget) => widget.drawings?.[symbol])?.drawings?.[
-    symbol
-  ]
+/** 别的全局同步工作区（不含 trialWorkspaceId）里各品种眼下的线。全局同步下各图一份，取第一张有条目的。 */
+export function linesElsewhere(state: WorkspaceState, trialWorkspaceId: string): Map<string, readonly Drawing[]> {
+  const lines = new Map<string, readonly Drawing[]>()
+  for (const widget of chartsIn(state, elsewhere(state, trialWorkspaceId)))
+    for (const [symbol, list] of Object.entries(widget.drawings ?? {})) if (!lines.has(symbol)) lines.set(symbol, list)
+  return lines
 }
 
 function elsewhere(state: WorkspaceState, trialWorkspaceId: string): Set<string> {
@@ -524,43 +525,41 @@ function elsewhere(state: WorkspaceState, trialWorkspaceId: string): Set<string>
 }
 
 /**
- * 接受试穿：取别处当下最新的线，把试穿里记下的步骤依次做上去，写给别的全局工作区；试穿的工作区眼下开着同步就写同一份
- * （它自己的旧副本不当来源）。没记到步骤的品种不写别处。latest 给出某品种「别处最新的那份」。
+ * 接受试穿：每个品种的结果 = 底 + 依次重放试穿里记下的步骤（底怎么取见 store 的 trialBase）。
+ * 试穿的工作区眼下开着全局同步就把结果写给它；有步骤的品种同一份还写给别的全局工作区。
  * changed 是别处因此变了的品种与结果（要告诉别的窗口的）。哪张图存不下返回 null。
  */
 export function acceptDrawings(
   state: WorkspaceState,
   trialWorkspaceId: string,
   ops: readonly DrawingOp[],
-  latest: (symbol: string) => readonly Drawing[],
+  base: ReadonlyMap<string, readonly Drawing[]>,
 ): { state: WorkspaceState; changed: (readonly [string, Drawing[]])[] } | null {
-  const scope = elsewhere(state, trialWorkspaceId)
-  const changed: (readonly [string, Drawing[]])[] = []
-  // 别处一张图都没有：没有可取的最新，也没有要写的。关掉图不算删线。
-  if (chartsIn(state, scope).length === 0) return { state, changed }
   const joined = state.workspaces.find((w) => w.id === trialWorkspaceId)?.drawingSync === 'global'
   const mine = joined ? chartsIn(state, new Set([trialWorkspaceId])) : []
-  const theirs = chartsIn(state, scope)
+  const theirs = chartsIn(state, elsewhere(state, trialWorkspaceId))
   const symbols = new Set([
     ...ops.map((op) => op.symbol),
-    ...(joined ? [...theirs, ...mine].flatMap((widget) => Object.keys(widget.drawings ?? {})) : []),
+    ...(joined ? [...base.keys(), ...mine.flatMap((widget) => Object.keys(widget.drawings ?? {}))] : []),
   ])
+  const changed: (readonly [string, Drawing[]])[] = []
   let next = state
   for (const symbol of symbols) {
-    const had = latest(symbol)
-    const lines = new Map(had.map((drawing) => [drawing.id, drawing]))
+    const lines = new Map((base.get(symbol) ?? []).map((drawing) => [drawing.id, drawing]))
+    let touched = false
     for (const op of ops) {
       if (op.symbol !== symbol) continue
+      touched = true
       if (op.drawing) lines.set(op.id, op.drawing)
       else lines.delete(op.id)
     }
     const list = [...lines.values()]
-    const wrote = JSON.stringify(list) !== JSON.stringify(had)
-    const targets = [...(wrote ? theirs : []), ...mine]
-    const written = writeTo(next, new Set(targets.map((widget) => widget.id)), symbol, list)
+    const text = JSON.stringify(list)
+    const stale = touched ? theirs.filter((widget) => JSON.stringify(widget.drawings?.[symbol] ?? []) !== text) : []
+    const written = writeTo(next, new Set([...stale, ...mine].map((widget) => widget.id)), symbol, list)
     if (!written) return null
     next = written
-    if (wrote) changed.push([symbol, list])
+    if (stale.length) changed.push([symbol, list])
   }
   return { state: next, changed }
 }

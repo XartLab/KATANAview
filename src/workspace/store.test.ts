@@ -883,6 +883,35 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(sent.filter((message) => (message as { type: string }).type === 'drawings')).toEqual([])
   })
 
+  const leave = (env: ReturnType<typeof twoWindows>) =>
+    there(env, (other) => other.panelAction(env.far, { type: 'drawingSync', mode: 'off' }))
+
+  it('甲试穿时乙画了线、退出同步再清空：甲接受后那条线还在', () => {
+    const env = twoWindows([at('x', 10)], 'global')
+    const { storage, controller, a, far, tryNothing, shapes, sent } = env
+    tryNothing()
+    there(env, (other) =>
+      other.panelAction(far, { type: 'drawings', symbol: one, drawings: [at('x', 10), at('z', 40)] }),
+    )
+    leave(env)
+    clear(env)
+    sent.length = 0
+    expect(controller.acceptTrial().ok).toBe(true)
+    expect(shapes(reload(storage), a)).toEqual(['x@10', 'z@40'])
+    expect(shapes(reload(storage), far)).toEqual([])
+    expect(sent.filter((message) => (message as { type: string }).type === 'drawings')).toEqual([])
+  })
+
+  it('甲试穿时乙同步着删光、再退出：甲接受后那条线不回来', () => {
+    const env = twoWindows([at('x', 10)], 'global')
+    const { storage, controller, a, far, tryNothing, shapes } = env
+    tryNothing()
+    clear(env)
+    leave(env)
+    expect(controller.acceptTrial().ok).toBe(true)
+    for (const id of [a, far]) expect(shapes(reload(storage), id)).toEqual([])
+  })
+
   // 带固定种子的随机操作。DRAWING_SYNC_SEEDS 调大可以多跑。
   it('随机画、关、开、撤销、换同步方式、重开：线不丢、坐标不回滚、范围内各图一致', () => {
     const seeds = Number(process.env.DRAWING_SYNC_SEEDS ?? 600)
@@ -994,12 +1023,29 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     let sharedAtTrial = new Set<string>()
     let clearedThere = new Set<string>()
     let toggledThere = false
+    // 试穿里记下的步骤：键是「品种 线id」，值是价格，删了是 null。
     let inSync = new Map<string, number | null>()
+    // 试穿开始时甲开没开全局同步；没开的话，试穿里开的那一刻别处全局图的线（之后收广播）。
+    let globalAtTrial = false
+    let joined = new Map<string, readonly Drawing[]>()
+    const linesIn = (where: (workspace: ReturnType<typeof workspaces>[number]) => boolean, from = workspaces()) => {
+      const lines = new Map<string, readonly Drawing[]>()
+      for (const workspace of from.filter(where))
+        for (const widget of workspace.layout.panes.flatMap((pane) => pane.widgets))
+          for (const [symbol, list] of Object.entries(widget.drawings ?? {}))
+            if (!lines.has(symbol)) lines.set(symbol, list)
+      return lines
+    }
+    const prices = (list: readonly Drawing[] | undefined) =>
+      (list ?? []).map((d) => `${d.id}@${d.points[0].price}`).sort()
     const OPS =
       'draw draw move delete close close closePane add undo undo undo redo mode mode reload workspace diverge import collide remote remote remote deliver failRead trial trial trial switch'
     for (let step = 0; step < steps; step++) {
       const op = pick(OPS.split(' '))
+      // 开试穿、接受、还原之前，别的窗口写的都已经收到。
+      if (op === 'trial') receive()
       const before = lists()
+      let formal: Map<string, readonly Drawing[]> | null = null
       const moved = new Set<string>()
       let accepted = false
       // 另一窗这一步开关了同步：和 mode 一样，会换坐标。
@@ -1010,10 +1056,11 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         const had = sharedDrawings(workspaces(), id, symbol) ?? []
         const done = controller.panelAction(id, { type: 'drawings', symbol, drawings }).ok
         if (done && inside) {
-          for (const item of had) if (!drawings.some((next) => next.id === item.id)) inSync.set(item.id, null)
+          for (const item of had)
+            if (!drawings.some((next) => next.id === item.id)) inSync.set(`${symbol} ${item.id}`, null)
           for (const item of drawings)
             if (had.find((old) => old.id === item.id)?.points[0].price !== item.points[0].price)
-              inSync.set(item.id, item.points[0].price)
+              inSync.set(`${symbol} ${item.id}`, item.points[0].price)
         }
         return done
       }
@@ -1092,6 +1139,9 @@ describe('带着旧绘图快照回到同步范围的图', () => {
             ),
           )
           inSync = new Map()
+          joined = linesIn((w) => w.drawingSync === 'global' && w.id !== id)
+          clearedThere = new Set()
+          globalAtTrial = tried.length > 0
           const inside = chartsOf().filter(({ workspace }) => workspace.id === id)
           controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId: id }, () => {
             if (inside.length && random(3)) {
@@ -1102,7 +1152,15 @@ describe('带着旧绘图快照回到同步范围的图', () => {
             return { ok: true }
           })
         } else if (random(3)) controller.revertTrial()
-        else accepted = controller.acceptTrial().ok
+        else {
+          // 底：开始时就全局同步的是正式布局（存档里那份），试穿里才开的是 joined。
+          const saved = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!) as {
+            workspaces: ReturnType<typeof workspaces>
+          }
+          const own = linesIn((w) => w.id === trial.workspaceId, saved.workspaces)
+          formal = globalAtTrial ? new Map([...joined, ...own]) : joined
+          accepted = controller.acceptTrial().ok
+        }
       } else if (op === 'remote') {
         // 只在另一个窗口开着乙、全局同步只涉及这两个工作区时做（别的没开着的工作区本来就要等下次打开）。
         const active = controller.store.state.workspace.activeWorkspaceId
@@ -1125,7 +1183,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           const symbol = pick([one, two])
           const id = theirs[0].widget.id
           const had = sharedDrawings(second.store.state.workspace.workspaces, id, symbol) ?? []
-          const kind = global.includes(other) ? pick(['add', 'add', 'clear', 'off']) : pick(['join', 'add'])
+          const kind = global.includes(other) ? pick(['add', 'add', 'clear', 'off']) : pick(['join', 'add', 'clear'])
           if (kind === 'join' || kind === 'off') {
             second.panelAction(id, { type: 'drawingSync', mode: kind === 'join' ? 'global' : 'off' })
             switched = true
@@ -1135,6 +1193,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
               for (const item of had) {
                 deleted.add(item.id)
                 clearedThere.add(item.id)
+                theirLines.delete(item.id)
               }
           } else {
             remote.add(`dw_${++next}`)
@@ -1142,7 +1201,12 @@ describe('带着旧绘图快照回到同步范围的图', () => {
             theirLines.set(`dw_${next}`, id)
           }
           second.dispose()
-          const message = () => posted.forEach((data) => (incoming as (event: { data: unknown }) => void)({ data }))
+          const message = () =>
+            posted.forEach((data) => {
+              const sent = data as { type: string; symbol: string; drawings: Drawing[] }
+              if (trial && sent.type === 'drawings') joined.set(sent.symbol, sent.drawings)
+              ;(incoming as (event: { data: unknown }) => void)({ data })
+            })
           // 两种到达顺序；有时只到广播，存档事件留到以后（中间这边照常操作）。
           // 开关同步只写在存档里，广播带不过来：这种改动存档事件当场到。
           const order = random(kind === 'join' || kind === 'off' ? 2 : 3)
@@ -1168,8 +1232,19 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           expect(read(WORKSPACE_STORAGE_KEY), trail.join('\n')).toBe(before)
         }
       } else if (op === 'switch') controller.activateWorkspace(target)
-      else if (op === 'mode') setMode()
-      else if (op === 'reload') {
+      else if (op === 'mode') {
+        const tried = () => workspaces().find((item) => item.id === trial?.workspaceId)
+        const was = tried()?.drawingSync
+        const elsewhere = linesIn((w) => w.drawingSync === 'global' && w.id !== trial?.workspaceId)
+        setMode()
+        // 试穿里开了全局同步：记下开之前别处的线；甲有、开始时没共用的算新增。
+        if (trial && was !== 'global' && tried()?.drawingSync === 'global') {
+          if (!globalAtTrial) joined = new Map(elsewhere)
+          for (const [symbol, list] of linesIn((w) => w.id === trial.workspaceId))
+            for (const item of list)
+              if (!sharedAtTrial.has(item.id)) inSync.set(`${symbol} ${item.id}`, item.points[0].price)
+        }
+      } else if (op === 'reload') {
         controller.dispose()
         controller = open()
         if (trial) for (const [id, drawings] of atTrial) known.set(id, drawings)
@@ -1202,6 +1277,8 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           item.layout.panes.flatMap((pane) => pane.widgets.map((widget) => [widget.id, widget] as const)),
         ),
       )
+      // 已知、与试穿无关：另一窗的存档事件还没到，这边撤销重做对齐全局范围，会用旧副本盖掉它刚画的线。
+      if (pending && (op === 'undo' || op === 'redo')) theirLines.clear()
       for (const [line, chartId] of theirLines) {
         const widget = storedCharts.get(chartId)
         if (!widget) theirLines.delete(line)
@@ -1234,32 +1311,31 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         for (const [id, drawings] of after)
           if (drawnAtTrial.has(id)) expect(shape(drawings), why).toEqual(shape(drawnAtTrial.get(id)!))
       }
-      // 接受：别的工作区原有的线只少同步时删掉的那些，同步时画、挪的是最后那个样子。
-      if (accepted && trial)
-        for (const { workspace, widget } of chartsOf()) {
-          if (workspace.id === trial.workspaceId || workspace.drawingSync !== 'global') continue
-          const now = [one, two].flatMap((symbol) => widget.drawings?.[symbol] ?? [])
-          for (const item of [one, two].flatMap((symbol) => before.get(widget.id)?.[symbol] ?? []))
-            if (inSync.get(item.id) !== null && !clearedThere.has(item.id))
-              expect(
-                now.map((d) => d.id),
-                why,
-              ).toContain(item.id)
-          for (const item of now) if (inSync.has(item.id)) expect(item.points[0].price, why).toBe(inSync.get(item.id))
-          // 另一窗删掉的共用线，这边没动过它就不回来。
-          for (const item of now)
-            if (sharedAtTrial.has(item.id) && clearedThere.has(item.id)) expect(inSync.has(item.id), why).toBe(true)
+      // 接受 = 底 + 记下的步骤：甲开着全局同步就写给它；有步骤的品种同一份写给全局图，没步骤的别处不动。
+      if (accepted && trial && formal) {
+        const symbols = new Set([one, two])
+        for (const symbol of symbols) {
+          const want = new Map((formal.get(symbol) ?? []).map((d) => [d.id, d.points[0].price]))
+          let touched = false
+          for (const [key, price] of inSync) {
+            const [at, id] = key.split(' ')
+            if (at !== symbol) continue
+            touched = true
+            if (price === null) want.delete(id)
+            else want.set(id, price)
+          }
+          const expected = [...want].map(([id, price]) => `${id}@${price}`).sort()
+          const global = chartsOf().filter(({ workspace }) => workspace.drawingSync === 'global')
+          const open = global.some(({ workspace }) => workspace.id === trial.workspaceId)
+          for (const { workspace, widget } of global) {
+            const mine = workspace.id === trial.workspaceId
+            if (mine || touched) expect(prices(widget.drawings?.[symbol]), why).toEqual(expected)
+            else expect(prices(widget.drawings?.[symbol]), why).toEqual(prices(before.get(widget.id)?.[symbol]))
+          }
+          // 甲这次写回了底，之前在试穿里见过的线不再算数。
+          if (open)
+            for (const { workspace, widget } of global) if (workspace.id === trial.workspaceId) known.delete(widget.id)
         }
-      // 接受时甲开着全局同步：试穿开始时没共用的线，别处的全局图也得有，坐标以甲的为准。
-      if (accepted && trial) {
-        const all = chartsOf()
-        const global = all.filter(({ workspace }) => workspace.drawingSync === 'global')
-        const mine = global.find(({ workspace }) => workspace.id === trial.workspaceId)
-        for (const symbol of mine ? [one, two] : [])
-          for (const item of mine!.widget.drawings?.[symbol] ?? [])
-            if (!sharedAtTrial.has(item.id))
-              for (const { widget } of global)
-                expect(widget.drawings?.[symbol]?.find((d) => d.id === item.id)?.points, why).toEqual(item.points)
       }
       // 没被导入、恢复到的工作区，同步开关不变。collide 自己改开关，mode 就是改开关。
       if (['undo', 'redo', 'import', 'workspace', 'switch', 'trial'].includes(op))
