@@ -245,7 +245,7 @@ export function AuctionScoreView({
   }
 
   const prev = model.date ? previousTradingDay(model.date, 'cn') : null
-  const snapshot = model.auctionAsOf === null ? null : auctionSnapshotState(model.auctionAsOf, now)
+  const snapshot = model.auctionAsOf === null ? null : auctionSnapshotState(model.auctionAsOf, now, model.matched)
   const relayScored = model.scored.some((row) => row.prevStreak !== null)
   const risk = t`风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。`
   // 窄格里整句放不下：写短句（不裁字），全文在悬停里。
@@ -264,6 +264,7 @@ export function AuctionScoreView({
             {t`竞价 ${model.date} ${snapshot.clock}`}
             {snapshot.state === 'cancellable' && <> · {t`还没结束，委托可撤`}</>}
             {snapshot.state === 'matching' && <> · {t`还没结束`}</>}
+            {snapshot.state === 'pending' && <> · {t`09:25 的结果还没到`}</>}
             {snapshot.state === 'missed' && <> · {t`没存到 09:25 的结果`}</>}
           </span>
         )}
@@ -288,6 +289,19 @@ export function AuctionScoreView({
       </p>
     </footer>
   )
+
+  // 空的竞价榜（没有一行）不算没撮合，落到下面的「竞价榜是空的」。
+  if (model.reason === null && snapshot && snapshot.state !== 'final' && !model.matched)
+    return (
+      <div className="kc-as" ref={setRoot}>
+        <p className="kc-as-empty" role="status">
+          {snapshot.state === 'missed'
+            ? t`没存到 09:25 的结果，这一天打不了分`
+            : t`竞价结果还没到（09:25 撮合），现在还不能打分`}
+        </p>
+        {footer}
+      </div>
+    )
 
   if (model.reason !== null)
     return (

@@ -61,7 +61,7 @@ function memberText(recap: AuctionRecap): string {
 /** 写进「让 Agent 写」请求的几行：来源与时点、风向标汇总、全部竞价票参照、名单；取不到写原因。 */
 export function auctionLines(load: AuctionLoad): string[] {
   if (!load.ok) return [t`竞价对照（cn.auctionRecap）取不到：${load.reason}。稿里不要写竞价对照。`]
-  const snapshot = auctionSnapshotState(load.asOf, Date.now())
+  const snapshot = auctionSnapshotState(load.asOf, Date.now(), true)
   if (snapshot.state !== 'final')
     return [
       t`竞价对照（cn.auctionRecap，${load.date}）取不到：没有 09:25 的竞价结果（最后一份是 ${snapshot.clock}）。稿里不要写竞价对照。`,

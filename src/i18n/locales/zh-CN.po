@@ -3080,6 +3080,14 @@ msgid "09:20 起不可撤单"
 msgstr "09:20 起不可撤单"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:25 的撮合结果还没到，下面是撮合前的数"
+msgstr "09:25 的撮合结果还没到，下面是撮合前的数"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "09:25 的结果还没到"
+msgstr "09:25 的结果还没到"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
 msgid "09:30 开盘以后才有，开盘后按现价算"
 msgstr "09:30 开盘以后才有，开盘后按现价算"
 
@@ -20261,6 +20269,10 @@ msgstr "没存到 09:25 的竞价结果（最后一份 {missedAt}），对照算
 msgid "没存到 09:25 的结果"
 msgstr "没存到 09:25 的结果"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没存到 09:25 的结果，这一天打不了分"
+msgstr "没存到 09:25 的结果，这一天打不了分"
+
 #: src/analysis/digest-tools.ts
 msgid "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
 msgstr "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
@@ -23091,6 +23103,10 @@ msgstr "竞价涨幅台阶与每分钟竞价金额"
 #: src/analysis/premarket-tools.ts
 msgid "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照；服务没开着的日子没有数据，写原因、不补。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机的全市场日线存档，收盘前按现价。未匹配量与竞价评分这一版没有。"
 msgstr "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照；服务没开着的日子没有数据，写原因、不补。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机的全市场日线存档，收盘前按现价。未匹配量与竞价评分这一版没有。"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价结果还没到（09:25 撮合），现在还不能打分"
+msgstr "竞价结果还没到（09:25 撮合），现在还不能打分"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/ashare-tools.ts

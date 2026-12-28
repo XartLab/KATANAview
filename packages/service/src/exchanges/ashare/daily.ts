@@ -109,8 +109,12 @@ export function startDailyArchive(options: DailyOptions): () => void {
       const gone =
         error instanceof WireError &&
         (error.reason?.code === 'non_trading_day' || error.reason?.code === 'source_unsupported')
-      settled.set(id, gone ? Infinity : clock.now() + RETRY_MS)
-      log?.(`A 股存档：${date} 的 ${key} 这次没存上${gone ? '，上游没有这一天，不再问' : '，过 30 分钟再试'}`, error)
+      // retryMs 是 0 的（09:25 那份竞价结果，过了 09:30 就取不到）出错也下一分钟再取。
+      settled.set(id, gone ? Infinity : clock.now() + (retryMs === 0 ? 0 : RETRY_MS))
+      log?.(
+        `A 股存档：${date} 的 ${key} 这次没存上${gone ? '，上游没有这一天，不再问' : retryMs === 0 ? '，下一分钟再试' : '，过 30 分钟再试'}`,
+        error,
+      )
     }
   }
 

@@ -376,7 +376,14 @@ export function AuctionDeskView(props: AuctionDeskProps) {
   const today = beijingClock(props.now).date
   const nowPhase = auctionPhase(today, props.now)
   const phase = props.date ? auctionPhase(props.date, props.now) : null
-  const snapshot = props.asOf === null ? null : auctionSnapshotState(props.asOf, props.now)
+  const snapshot =
+    props.asOf === null
+      ? null
+      : auctionSnapshotState(
+          props.asOf,
+          props.now,
+          props.items.some((item) => (item.amount ?? 0) > 0),
+        )
   const asOfClock = snapshot?.clock ?? null
   const missedAt = snapshot?.state === 'missed' ? snapshot.clock : null
   const strip: string[] = []
@@ -385,6 +392,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
   if (props.date && props.date !== today && nowPhase === 'before' && !props.requested)
     strip.push(t`还没到今天的竞价时段（09:15 开始），下面是上一交易日 ${props.date.slice(5)} 的`)
   if (phase === 'live') strip.push(t`竞价进行中 · 已存到 ${asOfClock ?? '—'} · 09:25 出结果`)
+  if (snapshot?.state === 'pending') strip.push(t`09:25 的撮合结果还没到，下面是撮合前的数`)
   if (missedAt) strip.push(t`没存到 09:25 的竞价结果（最后一份 ${missedAt}，那时委托没撮合）`)
   if (phase === 'intraday') strip.push(t`盘中：全天与开盘到收盘按现价，15:05 收盘定稿`)
 

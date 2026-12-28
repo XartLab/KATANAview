@@ -13,6 +13,7 @@
 
 import {
   auctionSnapshotState,
+  hasTurnover,
   AUCTION_FIRST,
   AUCTION_LAST,
   auctionDay,
@@ -204,8 +205,9 @@ export function createAuction(options: { archive: Archive; now?: () => number } 
     /** 竞价对照：同一天的竞价榜算风向标与参照两组（cn-auction.ts 的 auctionRecapRows），时刻同竞价榜。 */
     async recap(requested: string | undefined): Promise<DatasetTable> {
       const { table, minute, date } = await load(requested)
-      if (minute < AUCTION_LAST) {
-        const open = auctionSnapshotState(table.asOf, now()).state !== 'missed'
+      const matched = table.rows.some(hasTurnover)
+      if (minute < AUCTION_LAST || !matched) {
+        const open = auctionSnapshotState(table.asOf, now(), matched).state !== 'missed'
         throw new PoolUnavailableError(
           open ? 'not_ready' : 'source_unsupported',
           open

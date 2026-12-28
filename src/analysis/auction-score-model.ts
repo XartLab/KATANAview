@@ -9,6 +9,8 @@ import {
   type AuctionScored,
   type AuctionTier,
 } from '@katanaview/market/cn-auction-score'
+import { hasTurnover } from '@katanaview/market/cn-auction'
+import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { previousTradingDay } from '@katanaview/market/rules'
 import type { Problem } from '../i18n/problem'
 import { isUnavailable } from './format'
@@ -72,6 +74,8 @@ export type AuctionModel = {
   baseMismatch: boolean
   scored: AuctionScored[]
   idle: AuctionIdle[]
+  /** 全市场有没有成交额：没有是撮合结果没到，scored 与 idle 都空着。 */
+  matched: boolean
   /** 各档家数（含数据不足），不按最低分筛。 */
   counts: Record<AuctionTier, number>
 }
@@ -121,9 +125,12 @@ export function auctionModel(auction: unknown, base: unknown, rules: AuctionRule
   const auctionAsOf = asOfOf(auction)
   const baseAsOf = asOfOf(base)
   const date = auctionAsOf === null ? null : beijingDay(auctionAsOf)
+  // 全市场成交额都是 0 是撮合结果没到（上游 09:25 前不给）：这时不打分。单只没成交照常记无竞价成交。
+  const matched = auctionTable.rows.some((row) => hasTurnover(row as DatasetRow))
   const counts = Object.fromEntries([...AUCTION_TIERS, 'thin'].map((tier) => [tier, 0])) as Record<AuctionTier, number>
   if (auctionTable.reason !== null || date === null)
     return {
+      matched,
       date,
       auctionAsOf,
       baseAsOf,
@@ -141,9 +148,10 @@ export function auctionModel(auction: unknown, base: unknown, rules: AuctionRule
       : baseTable.rows.flatMap((row) => (typeof row.symbol === 'string' ? [[row.symbol, baseOf(row)]] : [])),
   )
   const inputs = auctionTable.rows.map(inputOf).filter((row): row is AuctionInput => row !== null)
-  const { scored, idle } = scoreAuction(inputs, bases, rules, date)
+  const { scored, idle } = matched ? scoreAuction(inputs, bases, rules, date) : { scored: [], idle: [] }
   for (const row of scored) counts[row.tier] += 1
   return {
+    matched,
     date,
     auctionAsOf,
     baseAsOf: mismatch ? null : baseAsOf,

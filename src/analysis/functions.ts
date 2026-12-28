@@ -527,6 +527,8 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
           typeof args.params === 'object' && args.params !== null && !Array.isArray(args.params) ? args.params : {},
         ).filter(([, value]) => value !== null),
       )
+      // 日期是空串：绑的日子还没定（竞价评分的基准日等竞价榜到了才知道），先不取。
+      if (params.date === '') return out
       if (!provider) {
         if (dataset) {
           const reason = unavailable(msg`没有连接提供数据集 ${dataset}`)

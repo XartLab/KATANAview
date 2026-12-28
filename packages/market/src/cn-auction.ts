@@ -278,15 +278,21 @@ export const hasTurnover = (row: DatasetRow): boolean => (numberOf(row.amount) ?
 
 /**
  * 竞价那份快照的时刻与成色：final 是 09:25 的撮合结果；之前的快照，当天还在竞价时段是 cancellable（09:20 前，委托可撤）或
- * matching（09:20 起），时段过了还停在那里就是 missed（没存到 09:25 的结果）。clock 是北京时间的 HH:MM。
+ * matching（09:20 起），时段过了还停在那里就是 missed（没存到 09:25 的结果）。到了 09:25 但全市场成交额还是 0（matched
+ * 是 false）：撮合结果没到，09:30 前是 pending，之后没人再取，也是 missed。clock 是北京时间的 HH:MM。
  */
 export function auctionSnapshotState(
   asOf: number,
   now: number,
-): { clock: string; state: 'final' | 'cancellable' | 'matching' | 'missed' } {
+  matched: boolean,
+): { clock: string; state: 'final' | 'cancellable' | 'matching' | 'pending' | 'missed' } {
   const { date, minute } = beijingClock(asOf)
   const clock = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
-  if (minute >= AUCTION_LAST) return { clock, state: 'final' }
+  if (minute >= AUCTION_LAST) {
+    if (matched) return { clock, state: 'final' }
+    const at = beijingClock(now)
+    return { clock, state: at.date === date && at.minute < AUCTION_OPEN ? 'pending' : 'missed' }
+  }
   if (auctionPhase(date, now) !== 'live') return { clock, state: 'missed' }
   return { clock, state: minute < AUCTION_NO_CANCEL ? 'cancellable' : 'matching' }
 }

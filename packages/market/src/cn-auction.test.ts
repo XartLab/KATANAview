@@ -197,8 +197,14 @@ describe('09:25 撮合之前上游的成交额一直是 0（#3182）', () => {
 it('快照时刻与成色：09:20 前委托可撤、09:25 前没结束、过了时段还停在那里是没存到结果', () => {
   const beijing = (clock: string) => Date.parse(`2026-09-30T${clock}+08:00`)
   const now = beijing('09:24:00')
-  expect(auctionSnapshotState(beijing('09:18:30'), now)).toEqual({ clock: '09:18', state: 'cancellable' })
-  expect(auctionSnapshotState(beijing('09:23:30'), now)).toEqual({ clock: '09:23', state: 'matching' })
-  expect(auctionSnapshotState(beijing('09:24:30'), beijing('20:00:00'))).toEqual({ clock: '09:24', state: 'missed' })
-  expect(auctionSnapshotState(beijing('09:25:30'), now)).toEqual({ clock: '09:25', state: 'final' })
+  expect(auctionSnapshotState(beijing('09:18:30'), now, false)).toEqual({ clock: '09:18', state: 'cancellable' })
+  expect(auctionSnapshotState(beijing('09:23:30'), now, false)).toEqual({ clock: '09:23', state: 'matching' })
+  expect(auctionSnapshotState(beijing('09:24:30'), beijing('20:00:00'), false)).toEqual({
+    clock: '09:24',
+    state: 'missed',
+  })
+  expect(auctionSnapshotState(beijing('09:25:30'), now, true)).toEqual({ clock: '09:25', state: 'final' })
+  // 到了 09:25 全市场成交额还是 0：撮合结果没到，不算终稿；09:30 起没人再取，算没存到。
+  expect(auctionSnapshotState(beijing('09:25:30'), beijing('09:26:00'), false).state).toBe('pending')
+  expect(auctionSnapshotState(beijing('09:29:30'), beijing('09:30:00'), false).state).toBe('missed')
 })

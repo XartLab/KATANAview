@@ -14,7 +14,8 @@ import '../../styles/auction.css'
 type Query = (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => Promise<DatasetTable>
 
 const missed = (asOf: number, now: number): string | null => {
-  const snapshot = auctionSnapshotState(asOf, now)
+  // 全市场没成交额的那份，本机服务的竞价对照直接不给（auction.ts 的 recap），到这儿的都是撮合过的。
+  const snapshot = auctionSnapshotState(asOf, now, true)
   return snapshot.state === 'missed' ? snapshot.clock : null
 }
 

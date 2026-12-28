@@ -3080,6 +3080,14 @@ msgid "09:20 起不可撤单"
 msgstr "No cancels from 09:20"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:25 的撮合结果还没到，下面是撮合前的数"
+msgstr "09:25 matching result not in yet; figures below are pre-match"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "09:25 的结果还没到"
+msgstr "09:25 result not in yet"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
 msgid "09:30 开盘以后才有，开盘后按现价算"
 msgstr "Available after the 09:30 open, then at the last price"
 
@@ -20261,6 +20269,10 @@ msgstr "The 09:25 auction result was not saved (last snapshot {missedAt}), so th
 msgid "没存到 09:25 的结果"
 msgstr "09:25 result not saved"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没存到 09:25 的结果，这一天打不了分"
+msgstr "No 09:25 result was saved; this day cannot be scored"
+
 #: src/analysis/digest-tools.ts
 msgid "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
 msgstr "Days not stored show —; hover the date to see what is missing. Broken rate = broken ÷ (limit-ups + broken); money effect is the average change today of yesterday's limit-ups."
@@ -23091,6 +23103,10 @@ msgstr "Auction change steps and turnover per minute"
 #: src/analysis/premarket-tools.ts
 msgid "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照；服务没开着的日子没有数据，写原因、不补。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机的全市场日线存档，收盘前按现价。未匹配量与竞价评分这一版没有。"
 msgstr "Public endpoints only give auction figures between 09:15 and 09:25, so these are whole-market snapshots this local service saves every minute in that window; days it was not running have no data and say why, nothing is filled in. Themes are the previous day's limit-up reasons; open to close, day and next day come from the local daily bar archive, at the last price before the close. Unmatched volume and an auction score are not in this version."
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价结果还没到（09:25 撮合），现在还不能打分"
+msgstr "No auction result yet (matching at 09:25); scoring has to wait"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/ashare-tools.ts

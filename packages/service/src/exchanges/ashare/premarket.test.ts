@@ -441,6 +441,41 @@ describe('集合竞价 cn.auction', () => {
     })
   })
 
+  it('09:25 那份全市场成交额是 0：竞价对照按没出结果报，不当终稿', async () => {
+    const archive = createArchive({})
+    const zero = snapshot('25', 0)
+    await archive.write(day, 'cn.auction.0925', { ...zero, rows: zero.rows.map((row) => ({ ...row, amount: 0 })) })
+    let at = beijing(`${day}T09:26:00`)
+    const auction = createAuction({ archive, now: () => at })
+    await expect(auction.recap(day)).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+    at = beijing(`${day}T10:00:00`)
+    await expect(auction.recap(day)).rejects.toMatchObject({ reason: { code: 'source_unsupported' } })
+  })
+
+  it('09:25 这份取数出错：下一分钟再取，不等 30 分钟', async () => {
+    const archive = createArchive({})
+    let at = beijing(`${day}T09:25:05`)
+    const ticks: (() => void)[] = []
+    const fakeClock: ServiceClock = { now: () => at, every: (_ms, tick) => (ticks.push(tick), () => {}) }
+    let fail = true
+    startDailyArchive({
+      clock: fakeClock,
+      archive,
+      jobs: [],
+      auctionSnapshot: async () => {
+        if (fail) throw new Error('上游超时')
+        return snapshot('25', 2e8)
+      },
+    })
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
+    await settle()
+    fail = false
+    at = beijing(`${day}T09:26:05`)
+    ticks.forEach((tick) => tick())
+    await settle()
+    expect(await archive.read(day, 'cn.auction.0925')).not.toBeNull()
+  })
+
   it('09:25 第一份成交额还是 0：接着取到 09:30 之前，取到真数就换掉', async () => {
     const archive = createArchive({})
     let at = beijing(`${day}T09:25:05`)

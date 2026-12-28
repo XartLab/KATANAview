@@ -49,6 +49,13 @@ const BASES = [
 ]
 
 describe('竞价评分件的模型', () => {
+  it('全市场竞价金额都是 0（撮合结果没到）：不打分，也不把每只记成无竞价成交', () => {
+    const rows = ROWS.map((row) => ({ ...row, amount: 0 }))
+    const model = auctionModel(auctionTable(rows), baseTable(BASES), DEFAULT_AUCTION_RULES)
+    expect(model).toMatchObject({ matched: false, scored: [], idle: [] })
+    expect(auctionModel(auctionTable(ROWS), baseTable(BASES), DEFAULT_AUCTION_RULES).matched).toBe(true)
+  })
+
   it('两张表按品种对上：各档家数、无竞价成交单列', () => {
     const model = auctionModel(auctionTable(ROWS), baseTable(BASES), DEFAULT_AUCTION_RULES)
     expect(model.date).toBe('2026-09-30')

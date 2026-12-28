@@ -57,7 +57,8 @@ export function createAuctionScoreComponents(env: AnalysisEnv): ReactComponentIm
       }, [model.date, baseDate, setBaseDate])
       return (
         <TableLoading
-          pending={props.auction === undefined || props.base === undefined}
+          // 基准日跟着竞价榜走，竞价榜取不到就不会去要基准：这时别一直转，写竞价榜的原因。
+          pending={props.auction === undefined || (props.base === undefined && model.reason === null)}
           fetching={env.fetching}
           onRetry={env.retry}
         >
