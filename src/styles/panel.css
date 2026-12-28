@@ -4516,7 +4516,7 @@ button.kc-object-name:hover {
   color: var(--pnl-down);
 }
 .kc-wl-col-mode {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font-weight: 400;
 }
 .kc-wl-value {
