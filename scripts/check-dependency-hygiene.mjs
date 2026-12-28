@@ -74,34 +74,20 @@ const PLAYWRIGHT_PIN = new RegExp(
   String.raw`(?:\/playwright:v|(?<![\w@/-])(?:playwright(?:-core)?|@playwright\/test)@v?)${VERSION}`,
   'g',
 )
-const VERSION_ASSERT = new RegExp(String.raw`\bVersion ${VERSION}`, 'g')
-const PLAYWRIGHT_VERSION_CMD = /playwright\S*\s+--version/
-const ASSERT_WITHIN = 3
-const STEP_START = /^\s*- /
-
-/** `Version x.y.z` 是通用写法，只有同一步里、前几行跑过 `playwright … --version` 时才算 Playwright 的。 */
-function assertsPlaywright(lines, index) {
-  for (let at = index; at >= Math.max(0, index - ASSERT_WITHIN); at--) {
-    if (PLAYWRIGHT_VERSION_CMD.test(lines[at])) return true
-    if (STEP_START.test(lines[at])) return false
-  }
-  return false
-}
 
 /**
  * 工作流里的 Playwright 版本必须等于 npm 包版本：镜像里只有它那一版的浏览器，
  * 对不上时所有浏览器测试都报 `Executable doesn't exist`（#1708）。
+ * 只认镜像标签和 npm 包版本。`Version x.y.z` 这种输出比较看不出是哪个工具，工作流里不手写，从这两处取。
  * @param {string} expected 根 package.json 的 @playwright/test 版本
  * @param {{ file: string, text: string }[]} workflows
  */
 export function findPlaywrightPinDrift(expected, workflows) {
   const errors = []
   for (const { file, text } of workflows) {
-    const lines = text.split(/\r?\n/).map((line) => line.replace(/(^|\s)#.*$/, ''))
-    lines.forEach((line, index) => {
-      const asserted = assertsPlaywright(lines, index) ? line.matchAll(VERSION_ASSERT) : []
-      const pins = [...line.matchAll(PLAYWRIGHT_PIN), ...asserted]
-      for (const [, version] of pins) {
+    text.split(/\r?\n/).forEach((line, index) => {
+      if (/^\s*#/.test(line)) return
+      for (const [, version] of line.matchAll(PLAYWRIGHT_PIN)) {
         if (version === expected) continue
         errors.push(
           `[playwright-pin] ${file}:${index + 1} 写的是 Playwright ${version}，npm 包是 ${expected}\n` +
