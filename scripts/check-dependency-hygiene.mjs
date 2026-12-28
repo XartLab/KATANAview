@@ -67,13 +67,10 @@ function isAllowedException(scope, section, dep, spec) {
   return spec === rule
 }
 
-// 预发布后缀也算版本的一部分；镜像标签末尾的系统代号不算。
-const VERSION = String.raw`(\d+\.\d+\.\d+(?:-(?!noble|jammy|resolute)[\w.]+)?)`
-// 镜像（不管从哪个镜像站拉）与 npm 包名；eslint-plugin-playwright 这类别的包不算。
-const PLAYWRIGHT_PIN = new RegExp(
-  String.raw`(?:\/playwright:v|(?<![\w@/-])(?:playwright(?:-core)?|@playwright\/test)@v?)${VERSION}`,
-  'g',
-)
+// 镜像不管从哪个镜像站拉都认，标签末尾的系统代号（-noble）不算版本。
+const IMAGE_PIN = /\/playwright:v(\d+\.\d+\.\d+)/g
+// npm 包连预发布后缀一起比；eslint-plugin-playwright 这类别的包不算。
+const PACKAGE_PIN = /(?<![\w@/-])(?:playwright(?:-core)?|@playwright\/test)@v?(\d+\.\d+\.\d+(?:-[\w.-]+)?)/g
 // 引号里的 # 不是注释；引号不配对时整行照查，宁可误报不漏报。
 const COMMENT = /^((?:'[^']*'|"[^"]*"|[^'"])*?)(?:^|\s)#.*$/
 
@@ -88,7 +85,8 @@ export function findPlaywrightPinDrift(expected, workflows) {
   const errors = []
   for (const { file, text } of workflows) {
     text.split(/\r?\n/).forEach((line, index) => {
-      for (const [, version] of line.replace(COMMENT, '$1').matchAll(PLAYWRIGHT_PIN)) {
+      const code = line.replace(COMMENT, '$1')
+      for (const [, version] of [...code.matchAll(IMAGE_PIN), ...code.matchAll(PACKAGE_PIN)]) {
         if (version === expected) continue
         errors.push(
           `[playwright-pin] ${file}:${index + 1} 写的是 Playwright ${version}，npm 包是 ${expected}\n` +

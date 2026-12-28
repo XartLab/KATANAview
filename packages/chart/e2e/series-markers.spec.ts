@@ -35,6 +35,7 @@ function count(page: Page, color: string, region: Region) {
  * 可见范围里靠中间的两根：序号、时间、高低点，以及它们的像素位置。
  * 箭头会避开相邻 K 线的影线（marker-layout 的 arrowPrice），所以第一根取低点不高于两边的，第二根取高点不低于两边的：
  * 正中是哪一根随字宽变（Linux 1 倍缩放下字宽取整），直接取的话箭头可能被邻柱推到几十像素外。
+ * 只比左右各一根：箭头长 8、柱距 8，arrowPrice 看的范围是 floor(4 / 8 + 0.5) = 1 根。
  */
 async function pick(page: Page) {
   return page.evaluate(() => {
@@ -43,9 +44,13 @@ async function pick(page: Page) {
     const range = chart.visibleLogicalRange()!
     const mid = Math.floor((range.from + range.to) / 2)
     const near = (from: number, clear: (at: number, side: number) => boolean) => {
-      for (let step = 0; step <= 12; step++)
-        for (const at of [from + step, from - step]) if ([-2, -1, 1, 2].every((side) => clear(at, at + side))) return at
-      throw new Error(`第 ${from} 根附近没有合适的 K 线`)
+      let best: number | undefined
+      const last = Math.min(Math.floor(range.to), bars.length - 1) - 1
+      for (let at = Math.max(Math.ceil(range.from), 0) + 1; at <= last; at++)
+        if ([-1, 1].every((side) => clear(at, at + side)))
+          if (best === undefined || Math.abs(at - from) < Math.abs(best - from)) best = at
+      if (best === undefined) throw new Error('可见范围里没有合适的 K 线')
+      return best
     }
     const one = (index: number) => ({
       time: bars[index].time,

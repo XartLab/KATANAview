@@ -30,6 +30,7 @@ describe('check-dependency-hygiene', () => {
     ['npx playwright@v1.56.1 --version', 1],
     ["echo 'check #1708' && npx playwright@1.56.1 --version", 1],
     ['pin=playwright@1.56.1', 1],
+    ['npx playwright@1.66.1-noble.1 --version', 1],
     ['image: mcr.microsoft.com/playwright:v1.66.1-noble # was mcr.microsoft.com/playwright:v1.56.1-noble', 0],
     ['image: mcr.microsoft.com/playwright:v1.56.1-noble # keep', 1],
   ])('%s → %i', (text, count) => {

@@ -163,7 +163,7 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
 })
 
 test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async ({ page, rig: _rig }) => {
-  // 从连接到撤单、平仓一路走完：本机 15 到 20 秒，4 核的 CI 机器 23 到 30 秒，默认的 30 秒不够。下面几条同理。
+  // 从连接到撤单、平仓一路走完：本机 15 到 20 秒，4 核的 CI 机器 23 到 30 秒，默认的 30 秒不够，取最长的三倍。下面几条同理。
   test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
   await connectSim(page)
