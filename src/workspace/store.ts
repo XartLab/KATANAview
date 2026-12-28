@@ -740,9 +740,10 @@ export function createConsoleController(
     // 还在试穿（这次改动没结束它）：试穿中的工作区画图仍不出去。改动可能整个换了工作区对象，这里补挂。
     const trying = store.state.trial
     const held = trying ? holdDrawings(grouped, trying.workspaceId, true) : grouped
-    const aligned = panesChanged ? alignDrawings(formal, held, restoredFrom) : held
-    const stamped = panesChanged ? stampPlacement(previous.workspace, aligned) : aligned
-    const { next, sendRestored } = alignRestoredInTrial(previous.workspace, stamped)
+    const { state: aligned, send: sendRestored } = panesChanged
+      ? calibrate(previous.workspace, formal, held, restoredFrom)
+      : { state: held, send: undefined }
+    const next = panesChanged ? stampPlacement(previous.workspace, aligned) : aligned
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
@@ -948,25 +949,34 @@ export function createConsoleController(
   }
 
   /**
-   * 试穿中恢复、导入了工作区：试穿的工作区隔离着不参与对齐，重开页面又直接丢掉试穿，所以当场把正式布局
-   * 和别处的全局图对齐（alignOrLeave），补进的线记到 trialBase 上。
+   * 版面变了之后的画图校准（alignDrawings）。试穿中恢复、导入了工作区时多一步：试穿的工作区隔离着不参与，
+   * 重开页面又直接丢掉试穿，所以当场再和它的正式布局对齐。两步都在副本上算完：任何一步合不下就整个不要，
+   * 各图原样留着，只关掉回来那个工作区的同步，提示一次。
    */
-  function alignRestoredInTrial(
-    previous: WorkspaceState,
-    next: WorkspaceState,
-  ): { next: WorkspaceState; sendRestored?: () => void } {
+  function calibrate(
+    before: WorkspaceState,
+    formal: WorkspaceState,
+    held: WorkspaceState,
+    restoredFrom?: WorkspaceLayout,
+  ): { state: WorkspaceState; send?: () => void } {
     const trial = store.state.trial
     const base = trialBase
-    if (!trial || !base) return { next }
-    const had = new Set(previous.workspaces.map((workspace) => workspace.id))
-    const returning = next.workspaces.filter((workspace) => !had.has(workspace.id)).map((workspace) => workspace.id)
-    if (returning.length === 0) return { next }
-    const aligned = alignOrLeave(archived(next), returning)
-    if (!aligned.left && aligned.changed.length === 0) return { next }
-    const formal = new Map(aligned.state.workspaces.map((workspace) => [workspace.id, workspace]))
-    trialBase = formal.get(trial.workspaceId) ?? base
-    const workspaces = next.workspaces.map((item) => (item.id === trial.workspaceId ? item : formal.get(item.id)!))
-    return { next: { ...next, workspaces }, sendRestored: () => sendShared(trial.workspaceId, aligned.changed) }
+    const had = new Set(before.workspaces.map((workspace) => workspace.id))
+    const returning = held.workspaces.filter((workspace) => !had.has(workspace.id)).map((workspace) => workspace.id)
+    if (!trial || !base || returning.length === 0) return { state: alignDrawings(formal, held, restoredFrom) }
+    const merged = alignSyncedDrawings(formal, held, restoredFrom)
+    // 这一步就合不下的话，它已经自己关掉了回来那个的同步，各图没动。
+    if (merged.workspaces.some((workspace, index) => workspace.drawingSync !== held.workspaces[index]?.drawingSync)) {
+      for (const listener of syncDroppedListeners) listener()
+      return { state: merged }
+    }
+    const aligned = alignOrLeave(archived(merged), returning)
+    if (aligned.left) return { state: returning.reduce(stopDrawingSync, held) }
+    if (aligned.changed.length === 0) return { state: merged }
+    const whole = new Map(aligned.state.workspaces.map((workspace) => [workspace.id, workspace]))
+    trialBase = whole.get(trial.workspaceId) ?? base
+    const workspaces = merged.workspaces.map((item) => (item.id === trial.workspaceId ? item : whole.get(item.id)!))
+    return { state: { ...merged, workspaces }, send: () => sendShared(trial.workspaceId, aligned.changed) }
   }
 
   /**
@@ -977,12 +987,11 @@ export function createConsoleController(
     // 试穿前就开着全局同步的，正式布局一直在收别处的画图；试穿里才开的没有，它的线都在步骤里。
     const formal = new Map(base.drawingSync === 'global' ? drawnIn(base) : [])
     const shared = acceptDrawings(current, base.id, ops, formal)
-    if (!shared) {
-      for (const listener of syncDroppedListeners) listener()
-      store.setState((state) => ({ ...state, workspace: stopDrawingSync(current, base.id) }))
-      return []
-    }
-    const aligned = alignOrLeave(shared.state, [base.id], ops)
+    // 步骤就放不下的：放得下的图照做，甲退出同步，不再对齐。
+    if (shared.overflow) for (const listener of syncDroppedListeners) listener()
+    const aligned = shared.overflow
+      ? { state: stopDrawingSync(shared.state, base.id), changed: [] as string[] }
+      : alignOrLeave(shared.state, [base.id], ops)
     store.setState((state) => ({ ...state, workspace: aligned.state }))
     // 对齐里别处补进了线的品种也要发出去。
     const lines = (state: WorkspaceState, symbol: string) =>

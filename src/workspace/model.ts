@@ -559,39 +559,44 @@ export function alignGlobalDrawings(state: WorkspaceState, removed: readonly Dra
  * 接受试穿，没有任何整份覆盖别处：
  * - 别的全局同步图各在自己当下的线上重放步骤，步骤没碰过的线一条不动。
  * - 试穿的工作区眼下开着全局同步时，它的图 = formal（它试穿前正式布局的线）重放步骤。没开同步就不动它。
- * 之后的对齐（alignGlobalDrawings）由调用方做。changed 是别处因此变了的品种（要告诉别的窗口的）。哪张图存不下返回 null。
+ * 之后的对齐（alignGlobalDrawings）由调用方做。changed 是别处因此变了的品种（要告诉别的窗口的）。
+ * 哪张图存不下它就原样留着，其余照做，overflow 记为 true。
  */
 export function acceptDrawings(
   state: WorkspaceState,
   trialWorkspaceId: string,
   ops: readonly DrawingOp[],
   formal: ReadonlyMap<string, readonly Drawing[]>,
-): { state: WorkspaceState; changed: string[] } | null {
+): { state: WorkspaceState; changed: string[]; overflow: boolean } {
   const joined = state.workspaces.find((w) => w.id === trialWorkspaceId)?.drawingSync === 'global'
   const mine = chartsIn(state, new Set([trialWorkspaceId]))
   const theirs = globalChartsElsewhere(state, trialWorkspaceId)
   const touched = new Set(ops.map((op) => op.symbol))
   const changed = new Set<string>()
-  let next: WorkspaceState | null = state
+  let next = state
+  let overflow = false
+  const write = (widgetId: ReadonlySet<string>, symbol: string, lines: Drawing[]) => {
+    const written = writeTo(next, widgetId, symbol, lines)
+    if (written) next = written
+    else overflow = true
+    return !!written
+  }
   for (const symbol of touched) {
     for (const widget of theirs) {
       const had = widget.drawings?.[symbol] ?? []
       const now = replay(had, symbol, ops)
       if (JSON.stringify(now) === JSON.stringify(had)) continue
-      next = writeTo(next, new Set([widget.id]), symbol, now)
-      if (!next) return null
-      changed.add(symbol)
+      if (write(new Set([widget.id]), symbol, now)) changed.add(symbol)
     }
   }
   if (joined) {
     const symbols = new Set([...touched, ...formal.keys(), ...mine.flatMap((w) => Object.keys(w.drawings ?? {}))])
     for (const symbol of symbols) {
       const lines = replay(formal.get(symbol) ?? [], symbol, ops)
-      next = writeTo(next, new Set(mine.map((widget) => widget.id)), symbol, lines)
-      if (!next) return null
+      write(new Set(mine.map((widget) => widget.id)), symbol, lines)
     }
   }
-  return { state: next, changed: [...changed] }
+  return { state: next, changed: [...changed], overflow }
 }
 
 /** 别的全局同步工作区（不含 workspaceId）里的图。 */

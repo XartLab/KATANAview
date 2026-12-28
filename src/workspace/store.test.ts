@@ -1023,6 +1023,104 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     for (const id of [a, far]) expect(shapes(reload(storage), id).sort()).toEqual(['y@30', 'z@40'])
   })
 
+  describe('试穿中接连恢复两个全局工作区：要么整个合进来，要么像没发生', () => {
+    const many = (prefix: string, count: number, price: number) =>
+      Array.from({ length: count }, (_, index) => at(prefix + index, price))
+
+    // 甲 1000 条 x（坐标位数长），乙同样的 id 另一套坐标，丙是 z。甲加丙超限，甲加乙不超。
+    function run(order: ('乙' | '丙')[], zCount: number, end: '重开' | '接受' | '还原' | '切走') {
+      const { storage, controller, workspaceId } = setup()
+      const sync = (id: string) => controller.panelAction(id, { type: 'drawingSync', mode: 'global' })
+      const put = (id: string, drawings: Drawing[]) =>
+        expect(controller.panelAction(id, { type: 'drawings', symbol: one, drawings }).ok).toBe(true)
+      const away = (name: string, drawings: Drawing[]) => {
+        const id = controller.createWorkspace(name)!
+        const chart = controller.addWidget(id, controller.activeWorkspace().layout.panes[0].id, 'chart')!
+        sync(chart)
+        put(chart, drawings)
+        const saved = controller.store.state.workspace.workspaces.find((workspace) => workspace.id === id)!
+        controller.removeWorkspace(id)
+        return { id, chart, saved }
+      }
+      const others = { 乙: away('ws-b', many('x', 1000, 20)), 丙: away('ws-c', many('z', zCount, 10)) }
+      controller.activateWorkspace(workspaceId)
+      const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+      put(a, many('x', 1000, 12345.12345678901))
+      sync(a)
+      let prompts = 0
+      controller.onDrawingSyncDropped(() => prompts++)
+      controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId }, () => ({ ok: true }))
+      order.forEach((name, index) => expect(controller.restoreWorkspace(others[name].saved, index + 1)).toBe(true))
+      if (end === '接受') expect(controller.acceptTrial().ok).toBe(true)
+      if (end === '还原') expect(controller.revertTrial().ok).toBe(true)
+      if (end === '切走') controller.activateWorkspace(others.乙.id)
+      const read = () => {
+        const from = reload(storage)
+        return [a, others.乙.chart, others.丙.chart].map((id) => ({
+          sync: from.store.state.workspace.workspaces.find((workspace) =>
+            workspace.layout.panes.some((pane) => pane.widgets.some((widget) => widget.id === id)),
+          )!.drawingSync,
+          ids: (own(from, id) ?? []).map((drawing) => drawing.id).sort(),
+        }))
+      }
+      const after = read()
+      // 重开后从乙挪一条：各图一条不少。
+      const reopened = reload(storage)
+      reopened.activateWorkspace(others.乙.id)
+      const [first, ...rest] = sharedDrawings(reopened.store.state.workspace.workspaces, others.乙.chart, one)!
+      const moved = [at(first.id, 30), ...rest]
+      expect(reopened.panelAction(others.乙.chart, { type: 'drawings', symbol: one, drawings: moved }).ok).toBe(true)
+      expect(read()).toEqual(after)
+      return { after, prompts }
+    }
+
+    const ids = (...lists: Drawing[][]) =>
+      lists
+        .flat()
+        .map((drawing) => drawing.id)
+        .sort()
+    const x = many('x', 1000, 1)
+    const on = (lines: string[]) => ({ sync: 'global', ids: lines })
+    const off = (lines: string[]) => ({ sync: undefined, ids: lines })
+
+    it.each(['重开', '接受', '还原', '切走'] as const)('先乙后丙，%s：只有丙退出，各图原样', (end) => {
+      expect(run(['乙', '丙'], 981, end)).toEqual({
+        after: [on(ids(x)), on(ids(x)), off(ids(many('z', 981, 1)))],
+        prompts: 1,
+      })
+    })
+
+    it('先丙后乙：丙退出，乙照常合进来', () => {
+      expect(run(['丙', '乙'], 981, '重开')).toEqual({
+        after: [on(ids(x)), on(ids(x)), off(ids(many('z', 981, 1)))],
+        prompts: 1,
+      })
+    })
+
+    it('丙减到合得下：三张图同一组线，不提示', () => {
+      const all = on(ids(x, many('z', 870, 1)))
+      expect(run(['乙', '丙'], 870, '重开')).toEqual({ after: [all, all, all], prompts: 0 })
+    })
+  })
+
+  it('接受时光是记下的步骤就放不下：各图原样，只关掉甲的同步，提示一次', () => {
+    const many = (prefix: string) => Array.from({ length: 1000 }, (_, index) => at(prefix + index, 10))
+    const env = twoWindows([], 'global')
+    const { storage, controller, a, far, put, tryNothing } = env
+    let prompts = 0
+    controller.onDrawingSyncDropped(() => prompts++)
+    tryNothing()
+    put(a, many('m'))
+    there(env, (other) => other.panelAction(far, { type: 'drawings', symbol: one, drawings: many('o') }))
+    expect(controller.acceptTrial().ok).toBe(true)
+    const reopened = reload(storage)
+    expect(prompts).toBe(1)
+    expect(own(reopened, a)!.every((drawing) => drawing.id.startsWith('m'))).toBe(true)
+    expect(own(reopened, a)).toHaveLength(1000)
+    expect(own(reopened, far)!.every((drawing) => drawing.id.startsWith('o'))).toBe(true)
+    expect(own(reopened, far)).toHaveLength(1000)
+  })
+
   // 带固定种子的随机操作。DRAWING_SYNC_SEEDS 调大可以多跑。
   it('随机画、关、开、撤销、换同步方式、重开：线不丢、坐标不回滚、范围内各图一致', () => {
     const seeds = Number(process.env.DRAWING_SYNC_SEEDS ?? 600)
