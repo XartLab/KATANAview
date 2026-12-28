@@ -55,7 +55,12 @@ const initWorkspace = (bundle: EngineBundle, env: NodeJS.ProcessEnv) => {
   if (done.status !== 0) throw new Error(`建引擎工作区失败：${(done.stderr || done.error?.message || '').trim()}`)
 }
 
-export function bundledLaunch(bundle: EngineBundle, config: string | null): BundledLaunch {
+/** 自带引擎里起一个脚本要的解释器、脚本、环境和配置；起引擎和回测共用，各自拼自己的参数。 */
+export function bundledScript(
+  bundle: EngineBundle,
+  script: 'run_node.py' | 'backtest.py',
+  config: string | null,
+): BundledLaunch & { config: string } {
   const env = bundleEnv(bundle, process.env)
   mkdirSync(bundle.dataDir, { recursive: true })
   initWorkspace(bundle, env)
@@ -66,8 +71,14 @@ export function bundledLaunch(bundle: EngineBundle, config: string | null): Bund
   }
   return {
     command: python(bundle.root),
-    args: [join(bundle.root, 'k-atana', 'scripts', 'engine', 'run_node.py'), '--credentials-stdin', '--config', toml],
+    args: [join(bundle.root, 'k-atana', 'scripts', 'engine', script)],
+    config: toml,
     cwd: bundle.dataDir,
     env,
   }
+}
+
+export function bundledLaunch(bundle: EngineBundle, config: string | null): BundledLaunch {
+  const { config: toml, args, ...rest } = bundledScript(bundle, 'run_node.py', config)
+  return { ...rest, args: [...args, '--credentials-stdin', '--config', toml] }
 }

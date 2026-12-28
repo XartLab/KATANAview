@@ -17,6 +17,8 @@ import {
   ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   engineFresh,
+  type EngineBacktestInput,
+  type EngineBacktestOutcome,
   stopReason,
   type EngineCatalogResult,
   type EngineCreateInput,
@@ -84,6 +86,10 @@ export type EngineStore = {
   setParams(id: string, params: Record<string, unknown>): Promise<EngineSetParamsResult>
   /** 挂策略的表单数据：引擎能挂哪些策略、参数 schema、账户与品种。 */
   catalog(): Promise<EngineCatalogResult>
+  /** 启动前回测：跑完回一次；返回取消函数。 */
+  backtest(input: EngineBacktestInput, done: (outcome: EngineBacktestOutcome) => void): () => void
+  /** 读回测记录：不给 run 回 `{ runs }`，给了回那一次的结果包；grid 读参数扫描。回一次，返回取消函数。 */
+  backtestRead(run: string | undefined, done: (outcome: EngineBacktestOutcome) => void, grid?: boolean): () => void
   /** 挂策略：服务先查（不过回 invalid 与按字段的原因），过了转给引擎；引擎在运行中的节点上登记启动（不重建、别的实例的挂单不动），新实例几秒内出现在帧里。 */
   create(input: EngineCreateInput): Promise<EngineCreateResult>
   /** 运行记录（时间带）：服务记的 [from, to] 里的状态变化。取不到抛 WireError。 */
@@ -238,6 +244,34 @@ const failure = (error: unknown) => ({
   message: error instanceof WireError ? error.message : String(error),
 })
 
+/** 只回一次结果的通道：拿到就关；返回的函数取消它，取消后不再回调。 */
+function once(
+  open: (handlers: Parameters<Link['open']>[2]) => { close(): void },
+  empty: string,
+  done: (outcome: EngineBacktestOutcome) => void,
+): () => void {
+  let settled = false
+  const settle = (outcome: EngineBacktestOutcome) => {
+    if (settled) return
+    settled = true
+    channel.close()
+    done(outcome)
+  }
+  const channel = open({
+    data: (body) => {
+      const outcome = (Array.isArray(body) ? body.at(-1) : body) as EngineBacktestOutcome | undefined
+      if (outcome) settle(outcome)
+    },
+    status: () => {},
+    done: () => settle({ ok: false, message: empty }),
+    error: (error) => settle({ ok: false, message: error.message }),
+  })
+  return () => {
+    settled = true
+    channel.close()
+  }
+}
+
 export function createEngineStore(link: Link, now: () => number = Date.now): EngineStore {
   let state: EngineState = INITIAL
   const listeners = new Set<() => void>()
@@ -379,6 +413,19 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         return failure(error)
       }
     },
+    backtest: (input, done) =>
+      once((handlers) => link.open('engine.backtest', input, handlers), t`回测没有给出结果`, done),
+    backtestRead: (run, done, grid) =>
+      once(
+        (handlers) =>
+          link.open(
+            'engine.backtest.read',
+            { ...(run === undefined ? {} : { run }), ...(grid ? { grid: true as const } : {}) },
+            handlers,
+          ),
+        t`本机服务没有给出回测记录`,
+        done,
+      ),
     async catalog() {
       try {
         const [body] = await request(link, 'engine.catalog', {})

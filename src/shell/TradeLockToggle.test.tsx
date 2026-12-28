@@ -109,6 +109,8 @@ describe('顶栏的交易锁', () => {
       resolve: async () => ({ ok: true }),
       setDrawdownGate: async () => ({ ok: true }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+      backtest: () => () => {},
+      backtestRead: () => () => {},
       create: async () => ({ ok: false as const, message: 'no create' }),
     })
     const render = (lockStop?: { at: number; ok: boolean; message?: string }) =>

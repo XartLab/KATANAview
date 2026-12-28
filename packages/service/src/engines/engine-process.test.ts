@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { EventEmitter } from 'node:events'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import {
   createEngineConnections,
@@ -530,6 +530,85 @@ describe('策略引擎连接的管理接口', () => {
     expect(fake.log.at(-1)).toBe('stop')
     expect(engines.admin.get('e1')).toBeNull()
     expect(engines.channel.connect('e1')).toBeNull()
+  })
+})
+
+describe('先回测传给子进程的参数', () => {
+  it('只带回测认识的参数：没有起引擎用的 --credentials-stdin', async () => {
+    const folder = katanaFolder()
+    // 解释器用 node，假的 katana.py 把收到的参数打回来
+    writeFileSync(
+      join(folder, 'scripts', 'katana.py'),
+      'console.log(JSON.stringify({ metrics: {}, argv: process.argv.slice(2) }))',
+    )
+    const engines = createEngineConnections({ dataDir: folder })
+    const saved = await engines.admin.put('e1', {
+      provider: 'engine',
+      folder,
+      python: process.execPath,
+      config: 'config/engine.toml',
+    })
+    expect(saved.status).toBe(200)
+    const outcome = await new Promise<{ ok: boolean; result?: unknown }>((done) =>
+      engines.backtest({ strategy: 'trend', instrument: 'BTC-USDT-SWAP', params: {} }, done),
+    )
+    await engines.close()
+    const { argv } = (outcome as { result: { argv: string[] } }).result
+    expect(argv.filter((arg) => !arg.startsWith('--params='))).toEqual([
+      'backtest',
+      '--strategy=trend',
+      '--instrument=BTC-USDT-SWAP',
+      '--config',
+      join(folder, 'config', 'engine.toml'),
+      '--actor=human',
+      '--json',
+    ])
+  })
+
+  it('选了本机模拟撮合：--config 指向服务写的那份，不落到引擎默认位置', async () => {
+    const folder = katanaFolder()
+    writeFileSync(
+      join(folder, 'scripts', 'katana.py'),
+      'console.log(JSON.stringify({ metrics: {}, argv: process.argv.slice(2) }))',
+    )
+    const engines = createEngineConnections({ dataDir: folder })
+    await engines.admin.put('e1', { provider: 'engine', folder, python: process.execPath, matching: 'sandbox' })
+    const outcome = await new Promise<{ ok: boolean; result?: unknown }>((done) =>
+      engines.backtest({ strategy: 'dca', params: {} }, done),
+    )
+    await engines.close()
+    const { argv } = (outcome as { result: { argv: string[] } }).result
+    expect(argv[argv.indexOf('--config') + 1]).toBe(join(folder, 'engine', 'sandbox.toml'))
+  })
+
+  it('没填文件夹、用安装包自带的引擎：直接起 backtest.py，配置和状态目录跟起引擎时一样', async () => {
+    const dataDir = katanaFolder()
+    const root = join(dataDir, 'bundle')
+    const scripts = join(root, 'k-atana', 'scripts', 'engine')
+    mkdirSync(scripts, { recursive: true })
+    const python =
+      process.platform === 'win32' ? join(root, 'python', 'python.exe') : join(root, 'python', 'bin', 'python3')
+    mkdirSync(dirname(python), { recursive: true })
+    copyFileSync(process.execPath, python)
+    if (process.platform !== 'win32') chmodSync(python, 0o755)
+    writeFileSync(join(scripts, 'run_node.py'), '')
+    writeFileSync(
+      join(scripts, 'backtest.py'),
+      'console.log(JSON.stringify({ metrics: {}, argv: process.argv.slice(2), state: process.env.KATANA_STATE_ROOT }))',
+    )
+    mkdirSync(join(dataDir, 'engine', 'workspace'), { recursive: true })
+    writeFileSync(join(dataDir, 'engine', 'workspace', 'katana.toml'), '')
+    const engines = createEngineConnections({ dataDir, bundle: root })
+    await engines.admin.put('e1', { provider: 'engine' })
+    const outcome = await new Promise<{ ok: boolean; message?: string; result?: unknown }>((done) =>
+      engines.backtest({ strategy: 'dca', params: {} }, done),
+    )
+    await engines.close()
+    expect(outcome.ok, outcome.message).toBe(true)
+    const { argv, state } = (outcome as { result: { argv: string[]; state: string } }).result
+    expect(argv[0]).toBe('--strategy=dca')
+    expect(argv[argv.indexOf('--config') + 1]).toBe(join(dataDir, 'engine', 'engine.toml'))
+    expect(state).toBe(join(dataDir, 'engine', 'state'))
   })
 })
 
