@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katanaview.local/contracts/json-schema/replay-engine-vectors.schema.json",
+  "title": "KATANAview Replay Engine Fixed-Point Golden Vectors",
+  "description": "Single-source-of-truth contract validating packages/replay-engine/src/replay-engine.vectors.json shared by TypeScript and Rust replay engines.",
+  "type": "object",
+  "required": [
+    "description",
+    "commissionRate",
+    "commissionPerUnit",
+    "scenarios"
+  ],
+  "properties": {
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commissionRate": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "commissionPerUnit": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "orders",
+          "prints",
+          "expectedEvents"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "side",
+                "type",
+                "qty",
+                "placedAtMs"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "side": {
+                  "type": "string",
+                  "enum": [
+                    "buy",
+                    "sell"
+                  ]
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "limit",
+                    "stop"
+                  ]
+                },
+                "qty": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?$"
+                },
+                "price": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                },
+                "stopPrice": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                },
+                "tif": {
+                  "type": "string",
+                  "enum": [
+                    "DAY",
+                    "GTC"
+                  ]
+                },
+                "placedAtMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "closeOnTrigger": {
+                  "type": "boolean"
+                },
+                "ocoGroupId": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "prints": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "timeMs",
+                "price",
+                "qty"
+              ],
+              "properties": {
+                "timeMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "price": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                },
+                "qty": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?$"
+                }
+              }
+            }
+          },
+          "expectedEvents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "orderId",
+                "timeMs"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "cancel",
+                    "expire",
+                    "fill"
+                  ]
+                },
+                "orderId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "price": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                },
+                "qty": {
+                  "type": "string",
+                  "pattern": "^\\d+(\\.\\d+)?$"
+                },
+                "commission": {
+                  "type": "string",
+                  "pattern": "^-?\\d+(\\.\\d+)?$"
+                },
+                "timeMs": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katanaview.local/contracts/json-schema/mcp-tools-envelope.schema.json",
+  "title": "KATANAview MCP Tools Contract Envelope",
+  "description": "Single-source-of-truth contract validating docs/architecture/mcp-tools.contract.json.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "endpoint",
+    "tools"
+  ],
+  "properties": {
+    "format": {
+      "const": "katana-mcp-tools"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "endpoint": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "inputSchema"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inputSchema": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "object"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

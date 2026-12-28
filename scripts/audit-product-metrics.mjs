@@ -11,6 +11,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { measureArchFitness } from './check-arch-fitness.mjs'
+import { verifyContracts } from './check-contracts.mjs'
 import { measureRepo } from './check-ratchet.mjs'
 import { configs as specConfigs } from './check-specs.mjs'
 import { readJourneys, summarize as summarizeJourneys } from './journeys-report.mjs'
@@ -75,6 +76,11 @@ export function collectProductMetrics(repoRoot = ROOT) {
   const l0Specs = inspectSpecs(repoRoot)
   const l1Arch = measureArchFitness(repoRoot)
   const l1Ratchet = measureRepo(repoRoot).metrics
+  const l1Contracts = verifyContracts(repoRoot)
+  const knownViolPath = join(repoRoot, '.dependency-cruiser-known-violations.json')
+  const knownDepcruiseViolations = existsSync(knownViolPath)
+    ? JSON.parse(readFileSync(knownViolPath, 'utf8')).length
+    : null
   const budgetPath = join(repoRoot, 'scripts', 'first-screen-budget.json')
   const firstScreenBudget = existsSync(budgetPath)
     ? JSON.parse(readFileSync(budgetPath, 'utf8')).maxGzipBytes
@@ -88,7 +94,9 @@ export function collectProductMetrics(repoRoot = ROOT) {
       L0_formalInvariants: l0Specs,
       L1_architectureFitness: {
         ...l1Arch.metrics,
+        knownDepcruiseViolations,
         debtRatchet: l1Ratchet,
+        polyglotContracts: l1Contracts,
       },
       L2_runtimeAndDelivery: {
         firstScreenMaxGzipBytes: firstScreenBudget,
@@ -123,6 +131,8 @@ function renderMarkdown(scorecard) {
     `| L1 Architecture | Package / File runtime cycles | ${l1.packageRuntimeCycles} / ${l1.srcFileRuntimeTwoCycles} | measured |`,
     `| L1 Architecture | Packages ICD / src Modules ICD | ${l1.packagesIcd} / ${l1.srcModuleIcd} | measured |`,
     `| L1 Architecture | src depth-3 bi-edges (all / sibling) | ${l1.srcDirDepth3AllBiEdges} / ${l1.srcDirDepth3SiblingBiEdges} | measured |`,
+    `| L1 Boundaries | Known depcruise violations / rawJsonParse | ${l1.knownDepcruiseViolations ?? '—'} / ${l1.debtRatchet.rawJsonParse} | measured |`,
+    `| L1 Polyglot Contracts | Schemas / QMT golden / Replay / MCP tools | ${l1.polyglotContracts.schemasCount} / ${l1.polyglotContracts.qmtGoldenValid}+${l1.polyglotContracts.qmtGoldenInvalid} / ${l1.polyglotContracts.replayScenarios} / ${l1.polyglotContracts.mcpTools} (${l1.polyglotContracts.passed ? 'ok' : 'fail'}) | measured |`,
     `| L1 Debt Ratchet | explicitAny / tsIgnore / >500 LOC | ${l1.debtRatchet.explicitAny} / ${l1.debtRatchet.tsIgnoreOrNoCheck} / ${l1.debtRatchet.filesOver500Loc} | measured |`,
     `| L2 Delivery | First-screen gzip budget ceiling | ${l2.firstScreenMaxGzipBytes ?? '—'} bytes | budget-locked |`,
     `| L3 Quality in Use | User journeys (docs/product/journeys.md) | ${journeyVal} | ${l3.journeys.status} |`,

@@ -1,0 +1,211 @@
+{
+  "description": "Canonical QMT bridge wire frames validated identically by scripts/check-contracts.mjs (TS/Node) and bridges/qmt/tests/test_contract_parity.py (Python).",
+  "validFrames": [
+    {
+      "name": "hello_sim_connected",
+      "frame": {
+        "type": "hello",
+        "v": 2,
+        "account": "8800",
+        "env": "sim",
+        "xt": "connected",
+        "time": 1700000000000
+      }
+    },
+    {
+      "name": "snapshot_basic",
+      "frame": {
+        "type": "snapshot",
+        "id": 1,
+        "time": 1700000000100,
+        "asset": {
+          "cash": "100000.00",
+          "frozen": "0",
+          "market_value": "10500.00",
+          "total": "110500.00"
+        },
+        "positions": [
+          {
+            "code": "600000.SH",
+            "volume": 1000,
+            "can_use": 1000,
+            "avg_price": "10.50",
+            "market_value": "10500.00"
+          }
+        ],
+        "orders": [
+          {
+            "order_id": "1001",
+            "sysid": "S1",
+            "code": "600000.SH",
+            "side": "buy",
+            "qty": 100,
+            "price": "10.50",
+            "traded": 0,
+            "avg_price": "0",
+            "status": "working",
+            "status_msg": "",
+            "remark": "kc1",
+            "strategy_name": "katana",
+            "time": 1700000000050
+          }
+        ],
+        "trades": [
+          {
+            "trade_id": "T1",
+            "order_id": "1001",
+            "sysid": "S1",
+            "code": "600000.SH",
+            "side": "buy",
+            "qty": 100,
+            "price": "10.50",
+            "amount": "1050.00",
+            "remark": "kc1",
+            "strategy_name": "katana",
+            "time": 1700000000090
+          }
+        ]
+      }
+    },
+    {
+      "name": "ack_ok_order",
+      "frame": {
+        "type": "ack",
+        "id": 2,
+        "ok": true,
+        "order_id": "1001"
+      }
+    },
+    {
+      "name": "ack_err_auth",
+      "frame": {
+        "type": "ack",
+        "id": 3,
+        "ok": false,
+        "code": "missing_auth",
+        "message": "missing auth token"
+      }
+    },
+    {
+      "name": "limits_present",
+      "frame": {
+        "type": "limits",
+        "id": 4,
+        "code": "600000.SH",
+        "limits": {
+          "up": "11.55",
+          "down": "9.45",
+          "pre_close": "10.50"
+        }
+      }
+    },
+    {
+      "name": "limits_null",
+      "frame": {
+        "type": "limits",
+        "id": 5,
+        "code": "600000.SH",
+        "limits": null
+      }
+    },
+    {
+      "name": "pong_basic",
+      "frame": {
+        "type": "pong",
+        "id": 6,
+        "time": 1700000000200
+      }
+    },
+    {
+      "name": "event_xt_disconnected",
+      "frame": {
+        "type": "event",
+        "seq": 1,
+        "kind": "xt",
+        "data": {
+          "state": "disconnected"
+        }
+      }
+    },
+    {
+      "name": "event_order_error",
+      "frame": {
+        "type": "event",
+        "seq": 2,
+        "kind": "order_error",
+        "data": {
+          "order_id": "1001",
+          "remark": "kc1",
+          "message": "rejected"
+        }
+      }
+    },
+    {
+      "name": "error_unauthorized",
+      "frame": {
+        "type": "error",
+        "code": "unauthorized",
+        "message": "invalid token"
+      }
+    }
+  ],
+  "invalidFrames": [
+    {
+      "name": "hello_wrong_version",
+      "frame": {
+        "type": "hello",
+        "v": 1,
+        "account": "8800",
+        "env": "sim",
+        "xt": "connected",
+        "time": 1
+      }
+    },
+    {
+      "name": "ack_error_missing_code",
+      "frame": {
+        "type": "ack",
+        "id": 1,
+        "ok": false,
+        "message": "no code"
+      }
+    },
+    {
+      "name": "snapshot_non_decimal_cash",
+      "frame": {
+        "type": "snapshot",
+        "id": 1,
+        "time": 1,
+        "asset": {
+          "cash": "NaN",
+          "frozen": "0",
+          "market_value": "0",
+          "total": "0"
+        },
+        "positions": [],
+        "orders": [],
+        "trades": []
+      }
+    },
+    {
+      "name": "event_unknown_kind",
+      "frame": {
+        "type": "event",
+        "seq": 1,
+        "kind": "mystery",
+        "data": {}
+      }
+    },
+    {
+      "name": "event_zero_seq",
+      "frame": {
+        "type": "event",
+        "seq": 0,
+        "kind": "xt",
+        "data": {
+          "state": "connected"
+        }
+      }
+    }
+  ]
+}

@@ -39,6 +39,7 @@
     "typecheck:tsrs": "tsrs -p tsconfig.json && tsrs -p packages/alerts/tsconfig.json && tsrs -p packages/attention/tsconfig.json && tsrs -p packages/widget-sdk/tsconfig.json && tsrs -p packages/script/tsconfig.json && tsrs -p packages/pine-wasm/tsconfig.json && tsrs -p packages/volume-field/tsconfig.json && tsrs -p packages/data-engine/tsconfig.json && tsrs -p packages/domain-primitives/tsconfig.json && tsrs -p packages/orderflow-wasm/tsconfig.json && tsrs -p packages/book-wasm/tsconfig.json && tsrs -p packages/replay-engine/tsconfig.json && tsrs -p packages/ledger/tsconfig.json && tsrs -p packages/rfq-core/tsconfig.json && tsrs -p packages/options/tsconfig.json && tsrs -p packages/options-wasm/tsconfig.json && tsrs -p packages/execution/tsconfig.json && tsrs -p packages/chart/tsconfig.json && tsrs -p packages/service/tsconfig.json && tsrs -p packages/desktop/tsconfig.json",
     "lint:ratchet": "node scripts/check-ratchet.mjs",
     "lint:arch-fitness": "node scripts/check-arch-fitness.mjs",
+    "lint:contracts": "node scripts/check-contracts.mjs",
     "lint:fast": "node scripts/run-parallel-gates.mjs --group=lint",
     "audit:velocity": "node scripts/audit-dev-velocity.mjs",
     "audit:convergence": "node scripts/audit-issue-convergence.mjs",

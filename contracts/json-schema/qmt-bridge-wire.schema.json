@@ -1,0 +1,470 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://katanaview.local/contracts/json-schema/qmt-bridge-wire.schema.json",
+  "title": "KATANAview QMT Bridge Wire Protocol v2",
+  "description": "Single-source-of-truth wire contract shared between bridges/qmt/katanaqmt/core.py (Python) and packages/service/src/exchanges/qmt/protocol.ts (TypeScript).",
+  "x-protocol-version": 2,
+  "type": "object",
+  "$defs": {
+    "decimalString": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "side": {
+      "type": "string",
+      "enum": [
+        "buy",
+        "sell",
+        "unknown"
+      ]
+    },
+    "orderStatus": {
+      "type": "string",
+      "enum": [
+        "working",
+        "cancelling",
+        "partial",
+        "filled",
+        "canceled",
+        "rejected",
+        "unknown"
+      ]
+    },
+    "bridgeOrder": {
+      "type": "object",
+      "required": [
+        "order_id",
+        "code",
+        "side",
+        "qty",
+        "price",
+        "traded",
+        "avg_price",
+        "status",
+        "time"
+      ],
+      "properties": {
+        "order_id": {
+          "type": "string"
+        },
+        "sysid": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/side"
+        },
+        "qty": {
+          "type": "integer"
+        },
+        "price": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "traded": {
+          "type": "integer"
+        },
+        "avg_price": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "status": {
+          "$ref": "#/$defs/orderStatus"
+        },
+        "status_code": {
+          "type": "integer"
+        },
+        "status_msg": {
+          "type": "string"
+        },
+        "remark": {
+          "type": "string"
+        },
+        "strategy_name": {
+          "type": "string"
+        },
+        "time": {
+          "type": "number"
+        }
+      }
+    },
+    "bridgeTrade": {
+      "type": "object",
+      "required": [
+        "trade_id",
+        "order_id",
+        "code",
+        "side",
+        "qty",
+        "price",
+        "time"
+      ],
+      "properties": {
+        "trade_id": {
+          "type": "string"
+        },
+        "order_id": {
+          "type": "string"
+        },
+        "sysid": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/side"
+        },
+        "qty": {
+          "type": "integer"
+        },
+        "price": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "amount": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "remark": {
+          "type": "string"
+        },
+        "strategy_name": {
+          "type": "string"
+        },
+        "time": {
+          "type": "number"
+        }
+      }
+    },
+    "bridgePosition": {
+      "type": "object",
+      "required": [
+        "code",
+        "volume",
+        "can_use",
+        "avg_price",
+        "market_value"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "volume": {
+          "type": "integer"
+        },
+        "can_use": {
+          "type": "integer"
+        },
+        "avg_price": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "market_value": {
+          "$ref": "#/$defs/decimalString"
+        }
+      }
+    },
+    "bridgeAsset": {
+      "type": "object",
+      "required": [
+        "cash",
+        "frozen",
+        "market_value",
+        "total"
+      ],
+      "properties": {
+        "cash": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "frozen": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "market_value": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "total": {
+          "$ref": "#/$defs/decimalString"
+        }
+      }
+    },
+    "bridgeLimits": {
+      "type": "object",
+      "required": [
+        "up",
+        "down",
+        "pre_close"
+      ],
+      "properties": {
+        "up": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "down": {
+          "$ref": "#/$defs/decimalString"
+        },
+        "pre_close": {
+          "$ref": "#/$defs/decimalString"
+        }
+      }
+    },
+    "helloFrame": {
+      "type": "object",
+      "required": [
+        "type",
+        "v",
+        "account",
+        "env",
+        "xt",
+        "time"
+      ],
+      "properties": {
+        "type": {
+          "const": "hello"
+        },
+        "v": {
+          "type": "integer",
+          "const": 2
+        },
+        "account": {
+          "type": "string"
+        },
+        "env": {
+          "type": "string",
+          "enum": [
+            "sim",
+            "live"
+          ]
+        },
+        "xt": {
+          "type": "string",
+          "enum": [
+            "connected",
+            "disconnected"
+          ]
+        },
+        "time": {
+          "type": "number"
+        }
+      }
+    },
+    "snapshotFrame": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "time",
+        "asset",
+        "positions",
+        "orders",
+        "trades"
+      ],
+      "properties": {
+        "type": {
+          "const": "snapshot"
+        },
+        "id": {
+          "type": "number"
+        },
+        "time": {
+          "type": "number"
+        },
+        "asset": {
+          "$ref": "#/$defs/bridgeAsset"
+        },
+        "positions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bridgePosition"
+          }
+        },
+        "orders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bridgeOrder"
+          }
+        },
+        "trades": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bridgeTrade"
+          }
+        }
+      }
+    },
+    "ackFrame": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "ok"
+          ],
+          "properties": {
+            "type": {
+              "const": "ack"
+            },
+            "id": {
+              "type": "number"
+            },
+            "ok": {
+              "const": true
+            },
+            "order_id": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "ok",
+            "code",
+            "message"
+          ],
+          "properties": {
+            "type": {
+              "const": "ack"
+            },
+            "id": {
+              "type": "number"
+            },
+            "ok": {
+              "const": false
+            },
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "limitsFrame": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "code",
+        "limits"
+      ],
+      "properties": {
+        "type": {
+          "const": "limits"
+        },
+        "id": {
+          "type": "number"
+        },
+        "code": {
+          "type": "string"
+        },
+        "limits": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/bridgeLimits"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "pongFrame": {
+      "type": "object",
+      "required": [
+        "type",
+        "time"
+      ],
+      "properties": {
+        "type": {
+          "const": "pong"
+        },
+        "id": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "time": {
+          "type": "number"
+        }
+      }
+    },
+    "eventFrame": {
+      "type": "object",
+      "required": [
+        "type",
+        "seq",
+        "kind",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "event"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "asset",
+            "position",
+            "order",
+            "trade",
+            "xt",
+            "order_error",
+            "cancel_error"
+          ]
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    },
+    "errorFrame": {
+      "type": "object",
+      "required": [
+        "type",
+        "code"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/helloFrame"
+    },
+    {
+      "$ref": "#/$defs/snapshotFrame"
+    },
+    {
+      "$ref": "#/$defs/ackFrame"
+    },
+    {
+      "$ref": "#/$defs/limitsFrame"
+    },
+    {
+      "$ref": "#/$defs/pongFrame"
+    },
+    {
+      "$ref": "#/$defs/eventFrame"
+    },
+    {
+      "$ref": "#/$defs/errorFrame"
+    }
+  ]
+}
