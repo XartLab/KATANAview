@@ -72,8 +72,8 @@ export function DomQuickTrade({
         </Button>
         <Button
           className="kc-dom-mkt is-sell"
-          disabled={!placeable || sellable === '0'}
-          title={sellable === '0' ? noSellableNote() : undefined}
+          disabled={!placeable || sellable?.qty === '0'}
+          title={sellable?.blocked ? noSellableNote(sellable.blocked) : undefined}
           onClick={() => trading.market('sell')}
         >
           {t`市价卖出 ${shown} ${base}`}

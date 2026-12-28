@@ -232,6 +232,24 @@
 .kc-paper-ticket[data-no-sell] [data-slot='ticket-submit'][data-side='buy'] {
   grid-column: 1 / -1;
 }
+.kc-paper-ticket [data-slot='order-ticket'] {
+  row-gap: 0;
+  padding: var(--space-1) var(--space-2);
+}
+.kc-paper-ticket [data-slot='order-ticket'] > [data-slot='collapsible'] {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+}
+.kc-paper-ticket [data-slot='order-ticket'] > [role='group']:has(> [data-slot='ticket-submit']) {
+  margin-top: var(--space-2);
+}
+.kc-paper-ticket [data-slot='order-ticket'] [data-slot='ticket-details'] {
+  column-gap: var(--space-1);
+  row-gap: 0;
+}
+.kc-paper-ticket [data-slot='order-ticket'] > [data-slot='ticket-summary'] + :has([data-slot='ticket-fee-rate']) {
+  margin-top: var(--space-1);
+}
 .kc-paper-ticket > .kc-ot-top,
 .kc-paper-ticket > .kc-ot-feedback {
   align-items: center;
@@ -814,7 +832,7 @@
   gap: 6px;
   align-items: center;
 }
-/* 快捷买卖（照 TradingView 2026-12 版）：实色两块，价在上、方向在下；颜色是我们的买卖语义（涨跌色），跟下单面板的提交钮同一套 */
+/* 快捷买卖（照 TradingView 2026-12 版）：实色两块，价在上、方向在下；买蓝卖橙（--bid、--ask），跟下单面板的提交钮、盘口同一套，不跟「涨跌颜色」设置走 */
 .kc-trade-tile {
   --tile: var(--bid);
   display: inline-flex;

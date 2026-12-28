@@ -556,6 +556,10 @@ msgstr "仅提示 · 拦不住下单"
 msgid "仅通知"
 msgstr "仅通知"
 
+#: src/panels/ledger-tables/spot-sellable.ts
+msgid "今天买的股下一个交易日才能卖（A 股 T+1）"
+msgstr "今天买的股下一个交易日才能卖（A 股 T+1）"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "今天到期"
 msgstr "今天到期"
@@ -1822,6 +1826,10 @@ msgctxt "tooltip"
 msgid "持仓期间的行情还没取到或取不到：不估"
 msgstr "持仓期间的行情还没取到或取不到：不估"
 
+#: src/panels/ledger-tables/spot-sellable.ts
+msgid "持仓都被挂着的卖单占住了：先撤单再卖"
+msgstr "持仓都被挂着的卖单占住了：先撤单再卖"
+
 #: src/panels/ledger-tables/round-columns.ts
 msgid "持有"
 msgstr "持有"
@@ -2444,8 +2452,8 @@ msgid "没有判定记录"
 msgstr "没有判定记录"
 
 #: src/panels/ledger-tables/spot-sellable.ts
-msgid "没有可卖的持仓：现货和股票不能卖空（A 股当天买的下一个交易日才能卖）"
-msgstr "没有可卖的持仓：现货和股票不能卖空（A 股当天买的下一个交易日才能卖）"
+msgid "没有可卖的持仓：现货和股票不能卖空"
+msgstr "没有可卖的持仓：现货和股票不能卖空"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"

@@ -112,7 +112,7 @@ export function PaperOrderTicket({
   const now = useNow(5_000, clockNow)
   const phase = ashare?.phase(now) ?? null
   // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）
-  const sellable = useSpotSellable(account.id, instrument, now)
+  const sellable = useSpotSellable(account.id, instrument, now)?.qty ?? null
   const noSell = sellable === '0'
   const ticketLabels =
     sellable === null

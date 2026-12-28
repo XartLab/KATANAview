@@ -55,7 +55,7 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
 
   it('A 股一股都卖不了时不摆卖出块（不能卖空）', () => {
     scopeWith('20')
-    vi.mocked(useSpotSellable).mockReturnValueOnce('0')
+    vi.mocked(useSpotSellable).mockReturnValueOnce({ qty: '0', blocked: 'none' })
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
     expect(html).not.toContain('is-sell')
     expect(html).toContain('is-buy')

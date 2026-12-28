@@ -5,6 +5,15 @@
 KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAlice 是可选后端（[0038 修订](docs/architecture/adr/0038-agents-are-deployed-separately-and-connect-by-protocol.md)）。它的很多行为只有在浏览器里跑起来才看得到，
 读代码确认不了。文档入口是 [docs/index.md](docs/index.md)。
 
+## 当前方向（2026-12-19 用户定，开工先读）
+
+- **核心是程序化交易的心流**：配 API、挂策略、机器人下单，前端看运行中的策略、买卖、盈亏。别的功能都为这条线服务。
+- **交给用户设定，不替用户定**：仓位、风险、限额、过滤条件、面板内容这类参数由用户配置。不写防御性默认值、不偷偷加上限或闸门；用户没配就不生效。
+- **A 股只做两件事**：交易规则（一手 100 股、涨跌停、T+1）进引擎，数据（日线、分钟、复权、因子）进 Rust 数据层（Polars）。不逐个面板照搬 TSP / 复盘吧。
+- **面板是可配置的数据汇总**：已有的 A 股面板当默认模板；新数据用声明式工具/数据集让用户自己拼，不为每种数据写新面板。
+- **参考项目只取功能和算法口径**，界面按我们的设计（KatanaUI，表达对齐 TradingView）；计算不用 Python，放 Rust。
+- **做完立刻合**：一个模块一个 PR，检查只跑 typecheck、改到的单测，再在浏览器里看一眼；不跑全量和 e2e。
+
 ## 开工前
 
 - **自动查决定。** 拿到任务先看本次切分支的「开工与复核」，没有时自己在仓库根跑 `pnpm decisions "任务原意"`。按用户最终要看到的结果核对流程索引，自己查票。写代码前把相关流程编号、生产端和消费端一起查（如 `pnpm decisions J05 --issue <票号> --file <路径>`，参数按需取）。按[领域指引](docs/agents/domain.md)核对修订与冲突，已定事项不重问用户。派活带上决定与反例，审查用 `pnpm decisions --diff` 独立复查。未装依赖用 `node scripts/decisions.mjs` 查。提交查暂存区，快检按实际改动选测。交付分清静态检查、行为测试和仍未验证的结果。
@@ -13,6 +22,7 @@ KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAli
   仓库里的代码、测试、文档不引用它（`pnpm lint:scratchpad` 查）。
 - **浏览器。** 驱动真实浏览器用 agent-browser（开发依赖：`node node_modules/agent-browser/bin/agent-browser.js`，要本机有 Chrome 或 Chromium）。
   起不来也能干活，但要先告诉用户这次的验证弱。
+- **A 股功能。** 先读 [A 股看盘与复盘](docs/product/ard/08-ashare.md)：复盘吧（站点已用不了）和 TSP 都拆解完了，页面、组件、口径都在那里，不要重新去找。
 - **范围。** 只改这个仓库；改别的仓库要用户明确同意。
 - **先读。** 这件事的 issue 与相关 PR、[docs/product/README.md](docs/product/README.md)（产品设计，以它为准；最后的「待定」不当成已定去做）、
   [decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。

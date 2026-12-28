@@ -135,10 +135,17 @@ export function binanceInfo(): SourceInfo {
 }
 
 export function binanceAdapter(
-  options: MarketOptions & { historyCache?: HistoryCache; derivatives?: DerivativesStore } = {},
+  options: MarketOptions & {
+    historyCache?: HistoryCache
+    derivatives?: DerivativesStore
+    perpBannedUntil?: number
+  } = {},
 ): SourceAdapter {
   const tuning = options.tuning ?? BINANCE_TUNING
   const markets = { spot: createMarket('spot', options), perp: createMarket('perp', options) }
+  // 服务重启不应提前结束先前收到的 418 暂停。时间戳来自交易所响应，单位为毫秒。
+  if (options.perpBannedUntil && options.perpBannedUntil > Date.now())
+    markets.perp.rest.limiter.pause(options.perpBannedUntil)
   const log = options.log
   const catalog = createCatalog(markets)
   const quotes = createQuotes(markets, { log })
