@@ -2869,6 +2869,23 @@ button.kc-object-name:hover {
   font-weight: 600;
   color: var(--ink-100);
 }
+/* 窄盘口：工具条收紧到一行，中间那行只留最新价和价差。 */
+.kc-book-tools,
+.kc-ob-mid {
+  container-type: inline-size;
+}
+@container (max-width: 340px) {
+  .kc-book-tools .k-seg button {
+    padding: 0 2px;
+  }
+  .kc-book-actions > * {
+    min-width: 0;
+    padding-inline: 2px;
+  }
+  .kc-ob-share {
+    display: none;
+  }
+}
 .kc-order-book {
   display: flex;
   flex: 1;

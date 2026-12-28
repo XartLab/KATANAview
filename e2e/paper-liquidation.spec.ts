@@ -22,7 +22,6 @@ test('仓位表写出强平价：全仓小仓不会触发，逐仓跟预估一�
   await connectSim(page)
   await openCryptoPaper(await openConnections(page, '连接'))
   await closeConnections(page)
-  await page.getByRole('tab', { name: '下单', exact: true }).click()
   const ticket = page.locator('.kc-paper-ticket')
   const estimate = ticket.locator('.kc-ot-liq dd').first()
   const amount = ticket.getByRole('textbox', { name: '按数量', exact: true })
@@ -107,7 +106,6 @@ test('以前开的加密模拟盘：写明永续按现货费率收，点了才�
   await openOldAccount(page, rig.handoff)
   await connectSim(page)
   await closeConnections(page)
-  await page.getByRole('tab', { name: '下单', exact: true }).click()
   const fees = page.locator('.kc-ot-fees')
   await expect(fees).toHaveText('永续费率：挂单 0.1% · 吃单 0.1%')
   const note = page.locator('[data-slot="old-paper-fees"]')
@@ -167,7 +165,6 @@ test('到了强平线：全仓、逐仓、断线期间越过都真的强平，�
     await paper.getByRole('textbox', { name: '初始资金' }).fill('1000')
     await openCryptoPaper(paper)
     await closeConnections(page)
-    await page.getByRole('tab', { name: '下单', exact: true }).click()
 
     await test.step('逐仓：只亏这一份保证金，账户里剩下的钱还在', async () => {
       await ticket.locator('[data-slot="ticket-margin-mode"]').click()

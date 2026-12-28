@@ -13332,8 +13332,8 @@ msgid "左上"
 msgstr "Top left"
 
 #: src/workspace/templates/templates.ts
-msgid "左上主图、左下账户，右侧切换订单簿、下单与自选"
-msgstr "Chart above account, with order book, order entry and watchlist tabs on the right"
+msgid "左上主图、左下账户，右上订单簿、逐笔交易与自选，右下下单"
+msgstr "Chart above account on the left; order book, trades and watchlist top right, order entry below"
 
 #: src/workspace/templates/templates.ts
 msgid "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
