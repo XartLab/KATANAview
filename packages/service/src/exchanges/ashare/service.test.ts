@@ -337,6 +337,7 @@ describe('数据集', () => {
       'cn.dragonTigerSeats',
       'cn.dragonTigerDay',
       'cn.dragonTigerStocks',
+      'cn.dragonTigerSeatTrades',
       'cn.snapshot',
       'cn.indices',
       'cn.adjustFactors',

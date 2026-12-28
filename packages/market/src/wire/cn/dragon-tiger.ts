@@ -52,6 +52,19 @@ export const CN_DRAGON_TIGER: DatasetDefinition = {
   ],
 }
 
+/**
+ * 席位的类别与上游给的战绩（#2663），席位表与全日席位共用。
+ * kind：institution 机构专用、northbound 沪股通 / 深股通专用、branch 营业部（cn-dragon-tiger-derived.ts 的 seatKindOf）。
+ * buyTimes3m、riseRate3d 是东方财富席位报表的 TOTAL_BUYER_SALESTIMES_3DAY、RISE_PROBABILITY_3DAY，口径照它个股龙虎榜页的说明
+ * （data.eastmoney.com/newstatic/js/lhb/stockdetail.js，2026-12-05 读）：「近三月内，该营业部买入个股的上榜次数，以及所买个股上榜后 3 天的上涨概率」。
+ * 机构专用与北向的这两个数是所有机构（所有北向）合起来的，界面只给营业部写。上游没给是 null。
+ */
+const SEAT_KIND_AND_RECORD: readonly DatasetField[] = [
+  field('kind', 'Seat kind', 'text', 'category'),
+  field('buyTimes3m', 'Listings bought, 3 months', 'number', 'value'),
+  field('riseRate3d', 'Rise rate 3 days after', 'number', 'percent', PERCENT),
+]
+
 /** 一只票某个交易日的买入前五与卖出前五席位（同一天几条上榜原因就有几组，用 reason 分）；机构专用席位 institution 为 true。 */
 export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
   id: 'cn.dragonTigerSeats',
@@ -59,8 +72,12 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
   shape: 'table',
   params: cnTradeDateParams
     .extend({
-      /** 品种（600519.XSHG 这种写法）；场所是 XSHG / XSHE / BJSE；模拟源的模拟 A 股用的也是这三个。 */
-      symbol: z.string().regex(/^\d{6}\.[A-Z]+$/),
+      /**
+       * 品种（600519.XSHG 这种写法）；场所是 XSHG / XSHE / BJSE；模拟源的模拟 A 股用的也是这三个。
+       * 这里只要求非空：联动组的品种常是别的市场的（图表默认的加密品种），由数据源回一句「不是 A 股股票」，
+       * 不让界面上出现校验库的英文正则（#2663 在浏览器里看到的）。
+       */
+      symbol: z.string().min(1).max(64),
     })
     .strict(),
   fields: [
@@ -69,6 +86,8 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
     field('side', 'Side', 'text', 'category'),
     field('rank', 'Rank', 'number', 'value'),
     field('seat', 'Seat', 'text', 'label'),
+    /** 营业部简称（#2663，cn-dragon-tiger-derived.ts 的 seatShortOf）；机构与北向是空串。 */
+    field('seatShort', 'Seat short name', 'text', 'label'),
     /** 上游的营业部代码；机构专用席位是 0。 */
     field('seatCode', 'Seat code', 'text', 'category'),
     /** 机构专用席位（上游不给具体机构）。 */
@@ -79,6 +98,7 @@ export const CN_DRAGON_TIGER_SEATS: DatasetDefinition = {
     field('sellRatio', 'Sell / turnover', 'number', 'percent', PERCENT),
     field('netAmount', 'Net', 'number', 'value', CNY),
     field('reason', 'Listing reason', 'text', 'category'),
+    ...SEAT_KIND_AND_RECORD,
   ],
 }
 
@@ -100,17 +120,21 @@ export const CN_DRAGON_TIGER_DAY: DatasetDefinition<typeof cnTradeDateParams> = 
     field('seat', 'Seat', 'text', 'label'),
     field('seatShort', 'Seat short name', 'text', 'label'),
     field('seatCode', 'Seat code', 'text', 'category'),
-    field('kind', 'Seat kind', 'text', 'category'),
     field('buyAmount', 'Buy', 'number', 'value', CNY),
     field('sellAmount', 'Sell', 'number', 'value', CNY),
     field('netAmount', 'Net', 'number', 'value', CNY),
+    /** 在买入前五、卖出前五里的名次（同一只票同一条上榜原因里，按金额从大到小）；不在那一榜是 null。 */
+    field('buyRank', 'Buy rank', 'number', 'value'),
+    field('sellRank', 'Sell rank', 'number', 'value'),
+    ...SEAT_KIND_AND_RECORD,
   ],
 }
 
 /**
  * 上榜个股（#2463）：一只票一行，后面带那一排席位。sealed、streak 来自当天的涨停池，theme 来自涨停原因；池子取不到时这三列是 null（不知道），不写 false / 0。
  * institutionNet、northboundNet、branchNet 是三类席位各自的净额合计；branchBuyers 是净买入的营业部席位数（「合力」按不少于两个算，复盘吧没写它的口径，待核对）。
- * seats 是席位数组的 JSON 文字：[{ seat, short, kind, net }]，按净额的绝对值从大到小；表格的 seats 列类型把它画成一排小块。
+ * seats 是席位数组的 JSON 文字：[{ seat, short, kind, net, buy, sell, buyRank, sellRank, times, rise }]（后六项 #2663 加，旧存档里没有，读作 null），
+ * 按净额的绝对值从大到小；表格的 seats 列类型把它画成一排小块，点开是买入前五、卖出前五。
  */
 export const CN_DRAGON_TIGER_STOCKS: DatasetDefinition<typeof cnTradeDateParams> = {
   id: 'cn.dragonTigerStocks',
@@ -127,6 +151,8 @@ export const CN_DRAGON_TIGER_STOCKS: DatasetDefinition<typeof cnTradeDateParams>
     field('streak', 'Consecutive limit-ups', 'number', 'value'),
     field('theme', 'Theme', 'text', 'category'),
     field('institutionNet', 'Institution net', 'number', 'value', CNY),
+    field('institutionBuy', 'Institution buy', 'number', 'value', CNY),
+    field('institutionSell', 'Institution sell', 'number', 'value', CNY),
     field('northboundNet', 'Northbound net', 'number', 'value', CNY),
     field('branchNet', 'Branch net', 'number', 'value', CNY),
     field('institutionSeats', 'Institution seats', 'number', 'value'),
@@ -136,9 +162,48 @@ export const CN_DRAGON_TIGER_STOCKS: DatasetDefinition<typeof cnTradeDateParams>
   ],
 }
 
+/**
+ * 一个营业部近一段日子的上榜记录（席位透视，#2663）：截至 date（含）往前 SEAT_TRADES_DAYS 个自然日，它在哪天上了哪只票的榜、买卖多少。
+ * seat 是营业部代码（cn.dragonTigerDay 的 seatCode）；不写是空表（界面先让人选营业部）。机构专用（代码 0）不收：所有机构合在一个代码上，近一月几千行，不是「一个席位」。
+ * 同一天同一只票几条上榜原因、数一样的只留一行（原因取第一条）。新的在前。
+ */
+export const CN_DRAGON_TIGER_SEAT_TRADES: DatasetDefinition = {
+  id: 'cn.dragonTigerSeatTrades',
+  name: 'Dragon-tiger trades of a branch',
+  shape: 'table',
+  params: cnTradeDateParams
+    .extend({
+      /** 营业部代码（上游的 OPERATEDEPT_CODE，8 位上下的数字，不是 0）。 */
+      seat: z
+        .string()
+        .regex(/^[1-9]\d{0,11}$/)
+        .optional(),
+    })
+    .strict(),
+  fields: [
+    field('date', 'Trade date', 'text', 'category'),
+    field('symbol', 'Symbol', 'text', 'key'),
+    field('name', 'Name', 'text', 'label'),
+    field('reason', 'Listing reason', 'text', 'category'),
+    field('changePercent', 'Change', 'number', 'percent', PERCENT),
+    field('buyAmount', 'Buy', 'number', 'value', CNY),
+    field('sellAmount', 'Sell', 'number', 'value', CNY),
+    field('netAmount', 'Net', 'number', 'value', CNY),
+    field('seat', 'Seat', 'text', 'label'),
+    field('seatCode', 'Seat code', 'text', 'category'),
+  ],
+}
+
+/**
+ * 席位透视往前看几个自然日。依据：东方财富营业部统计的「统计周期」最短一档是「近一月」（个股龙虎榜页 stockdetail.js 的统计周期表头，
+ * 2026-12-05 读）；30 个自然日约 20 个交易日，实测 10025080 与 10026937 两个活跃营业部 11-05 到 12-04 合计 431 行（2026-12-05），取的时候照样翻页取完。
+ */
+export const SEAT_TRADES_DAYS = 30
+
 export const CN_DRAGON_TIGER_DATASETS: readonly DatasetDefinition[] = [
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_SEATS,
   CN_DRAGON_TIGER_DAY,
   CN_DRAGON_TIGER_STOCKS,
+  CN_DRAGON_TIGER_SEAT_TRADES,
 ]
