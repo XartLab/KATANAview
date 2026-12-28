@@ -841,7 +841,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-fast',
     'live',
     () => t`快速涨跌`,
-    () => t`四条时间流并排：涨速、跌速、大单异动、全部盘口异动`,
+    () => t`四列并排：涨速、跌速、大单异动、盘中异动`,
     () => [
       tile('up', [0, 0, 10, 24], ['cn-speed-up'], 'lead'),
       tile('down', [10, 0, 10, 24], ['cn-speed-down'], 'lead'),

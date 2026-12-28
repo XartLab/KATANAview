@@ -100,6 +100,10 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   ReminderList: ['event'],
   // 最强题材的池子明细（#3004）：只认 cn.ladder 的列（涨停原因、连板、成交额、几天几板），同上不进「换个画法」的候选。
   ThemePool: ['table'],
+  // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：只认各自数据集的列（signals、speed 与 sampleMinutes），同上不进「换个画法」的候选。
+  IntradaySignals: ['table'],
+  SpeedBoard: ['table'],
+  QuotesGrid: ['table'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

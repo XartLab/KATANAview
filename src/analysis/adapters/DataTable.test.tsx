@@ -139,3 +139,42 @@ describe('看板选中的题材（#3124）：一行一只票的表', () => {
     expect(table(null)).not.toContain('data-dim')
   })
 })
+
+it('标了 lead 的列当主列：窄格里跟名称一起留到最后', () => {
+  const ranks = columnPriorities([
+    { key: 'name', label: '名称' },
+    { key: 'signals', label: '信号', item: 'signals', lead: true },
+    { key: 'changePercent', label: '涨跌幅', format: 'percent' },
+  ])
+  expect(ranks.map((rank) => rank.core)).toEqual([true, true, false])
+})
+
+describe('表头排序', () => {
+  it('点的是带条的数值列：表里从高到低就是数从高到低', () => {
+    const html = render(
+      <DataTable
+        columns={[
+          { key: 'name', label: '名称' },
+          { key: 'change', label: '涨跌幅', format: 'percent', item: 'centerBar' },
+        ]}
+        sections={[
+          {
+            key: 'all',
+            rows: [
+              { name: '小', change: 0.02 },
+              { name: '负', change: -0.3 },
+              { name: '大', change: 0.1 },
+            ],
+          },
+        ]}
+        reason={null}
+        stale={null}
+        sort={{ id: 'change', desc: true }}
+        onSortChange={() => {}}
+      />,
+    )
+    const at = ['大', '小', '负'].map((name) => html.indexOf(`>${name}<`))
+    expect(at.every((index) => index > 0)).toBe(true)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
+  })
+})
