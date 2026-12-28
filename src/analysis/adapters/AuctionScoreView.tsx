@@ -282,7 +282,7 @@ export function AuctionScoreView({
                 : t`基准缺，额比与接力两项没算：${problemText(model.baseReason)}`}
           </span>
         )}
-        <span className="kc-as-recipe">{t`口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权（#2762）`}</span>
+        <span className="kc-as-recipe">{t`口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权`}</span>
       </p>
       <p className="kc-as-risk" title={risk}>
         {narrow ? riskShort : risk}

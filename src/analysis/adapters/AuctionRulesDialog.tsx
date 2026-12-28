@@ -88,7 +88,7 @@ export function AuctionRulesDialog({
       onOpenChange={onOpenChange}
       title={t`竞价评分规则`}
       meta={<span className="kc-as-basis">{t`规则评分 · 未历史校准`}</span>}
-      description={t`改了立刻按新规则重算；数都有默认值和依据（#2762），校准见测量票 #2763`}
+      description={t`改了立刻按新规则重算；每个数都有默认值`}
       width={620}
       footer={
         <>

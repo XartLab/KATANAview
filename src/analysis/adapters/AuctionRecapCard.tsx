@@ -116,7 +116,7 @@ export function AuctionRecapCard({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="kc-auc-rule">
-        {t`风向标：竞价涨幅不低于 3% 的票里，按竞价金额取前 10 只。收红：开盘买入、收盘价高于开盘价（开盘价就是 09:25 的竞价价）；竞价就封住涨停的开盘买不进，不算进分母，另外写只数。次日：次日收盘对次日的昨收（除权日不把分红算成跌）。收盘 15:05 之前按现价算。`}
+        {t`风向标：竞价涨幅不低于 3% 的票里，按竞价金额取前 10 只。收红：开盘买入、收盘高于开盘；竞价就封住涨停的买不进，不算。次日：次日收盘对次日昨收。15:05 之前按现价算。`}
       </PopoverContent>
     </Popover>
   )
