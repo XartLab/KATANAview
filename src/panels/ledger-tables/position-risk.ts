@@ -117,19 +117,18 @@ export const earliest = (list: readonly (number | null)[]): number | null => {
 /** 服务快照里的一行，照写。全仓跟别的仓位的价有关：任何一个停了都算停。 */
 const fromRow = (base: PositionRisk, row: AccountPositionMargin, view: AccountMarginView): PositionRisk => {
   const stoppedAt = row.priceStoppedAt ?? (row.mode === 'cross' ? (view.priceStoppedAt ?? null) : null)
+  // 空单要涨超过 10 倍才到强平线的，写「不会触发」：账户资金远大于仓位时算出来的价（几十亿）没有参考意义。
+  const far = row.distancePercent !== null && Number(row.distancePercent) > 999
+  const price = far ? null : row.liquidationPrice
+  const reason = far ? 'never' : (row.liquidationReason ?? 'noPrice')
   return {
     ...base,
     mode: row.mode,
-    liquidationPrice: row.liquidationPrice,
+    liquidationPrice: price,
     // 行情断了不下「不会触发」的结论
-    why:
-      row.liquidationPrice !== null
-        ? null
-        : stoppedAt !== null && row.liquidationReason === 'never'
-          ? 'stale'
-          : (row.liquidationReason ?? 'noPrice'),
-    percent: row.distancePercent === null ? null : Number(row.distancePercent),
-    gap: row.distanceGap,
+    why: price !== null ? null : stoppedAt !== null && reason === 'never' ? 'stale' : reason,
+    percent: far || row.distancePercent === null ? null : Number(row.distancePercent),
+    gap: far ? null : row.distanceGap,
     level: row.level,
     mark: row.mark,
     markSource: row.markSource,
@@ -255,6 +254,10 @@ export function liquidationHint(risk: PositionRisk): string {
     case 'spot':
       return t`现货和股票用自己的钱全额买，没有强平`
     case 'never':
+      if (!risk.long)
+        return risk.peers > 0
+          ? t`按现在的资金，其他仓位价格不变时，价格涨 10 倍也够维持保证金`
+          : t`按现在的资金，价格涨 10 倍也够维持保证金`
       return risk.peers > 0
         ? t`按现在的资金，其他仓位价格不变时，这个价格跌到 0 也够维持保证金`
         : t`按现在的资金，价格跌到 0 也够维持保证金`
