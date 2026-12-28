@@ -170,43 +170,50 @@ export function factoryTuning(config: EmotionConfig = TSP_EMOTION_CONFIG): Emoti
 
 /**
  * 档位线夹到 0–100 并保证降序（原 _normalize_thresholds）：用户把「强势」填得比「偏强」还低时按数值重排回填，
- * 保留相对关系，映射才单调。不是有限数的取中性 50。
+ * 保留相对关系，映射才单调。
  */
-export function normalizeThresholds(thresholds: Readonly<Record<string, unknown>>): EmotionConfig['thresholds'] {
-  const values = THRESHOLD_KEYS.map((key) => {
-    const value = thresholds[key]
-    return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : EMOTION_NEUTRAL
-  }).sort((a, b) => b - a)
+export function normalizeThresholds(thresholds: EmotionConfig['thresholds']): EmotionConfig['thresholds'] {
+  const values = THRESHOLD_KEYS.map((key) => Math.max(0, Math.min(100, thresholds[key]))).sort((a, b) => b - a)
   return { strong: values[0], warm: values[1], neutral: values[2], cold: values[3] }
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** 这一段口径能读懂：没给，或是只含认得的键、值都过检查的对象。 */
+const readable = (
+  section: unknown,
+  keys: readonly string[],
+  accepts: (value: number) => boolean,
+): section is Record<string, number> | undefined =>
+  section === undefined ||
+  (isObject(section) &&
+    Object.entries(section).every(
+      ([key, value]) => keys.includes(key) && finite(value as number) && accepts(value as number),
+    ))
+
 /**
- * 存在格子参数里的口径文字（JSON）→ 完整口径（原 merge_config 的维度权重与档位部分）：空、坏的 JSON 是出厂口径；
- * 权重只认有限的非负数，档位线只认有限数，其余沿用出厂值；出厂里没有的维度键丢掉。
+ * 存在格子参数里的口径文字（JSON）→ 完整口径（原 merge_config 的维度权重与档位部分）：空串是出厂口径，
+ * 没给的维度与档位线用出厂值，档位线夹到 0–100 并按降序重排。
+ * 读不懂的（坏 JSON、不认识的键、非数、负权重）返回 null：不能拿出厂口径顶替用户存的口径。
  */
-export function parseTuning(text: unknown, config: EmotionConfig = TSP_EMOTION_CONFIG): EmotionTuning {
+export function parseTuning(text: string, config: EmotionConfig = TSP_EMOTION_CONFIG): EmotionTuning | null {
   const base = factoryTuning(config)
+  if (text === '') return base
   let raw: unknown
   try {
-    raw = typeof text === 'string' && text ? JSON.parse(text) : null
+    raw = JSON.parse(text)
   } catch {
-    raw = null
+    return null
   }
-  if (typeof raw !== 'object' || raw === null) return base
-  const given = raw as { weights?: unknown; thresholds?: unknown }
-  const weights = { ...base.weights }
-  if (typeof given.weights === 'object' && given.weights !== null)
-    for (const key of Object.keys(weights)) {
-      const value = (given.weights as Record<string, unknown>)[key]
-      if (typeof value === 'number' && Number.isFinite(value) && value >= 0) weights[key] = value
-    }
-  const thresholds: Record<string, unknown> = { ...base.thresholds }
-  if (typeof given.thresholds === 'object' && given.thresholds !== null)
-    for (const key of THRESHOLD_KEYS) {
-      const value = (given.thresholds as Record<string, unknown>)[key]
-      if (typeof value === 'number' && Number.isFinite(value)) thresholds[key] = value
-    }
-  return { weights, thresholds: normalizeThresholds(thresholds) }
+  if (!isObject(raw) || !Object.keys(raw).every((key) => key === 'weights' || key === 'thresholds')) return null
+  const { weights, thresholds } = raw
+  if (!readable(weights, Object.keys(base.weights), (value) => value >= 0)) return null
+  if (!readable(thresholds, THRESHOLD_KEYS, () => true)) return null
+  return {
+    weights: { ...base.weights, ...weights },
+    thresholds: normalizeThresholds({ ...base.thresholds, ...thresholds }),
+  }
 }
 
 /** 跟出厂口径一样吗（权重与档位线逐个比）。 */
@@ -221,23 +228,16 @@ export function isFactoryTuning(tuning: EmotionTuning, config: EmotionConfig = T
 export type TunedScore = { score: number | null; level: EmotionLevel | null; missing: string[] }
 
 /**
- * 六个维度分 + 口径 → 总分与档位。权重为正的维度有一个缺数就不给总分（同 cn-pools-derived：不拿中性 50 充数）；
- * 权重为 0 的维度缺数不影响。权重全为 0 时照原实现等权平均，这时任一维度缺数都不给。
+ * 六个维度分 + 口径 → 总分与档位。任一维度缺数就不给总分（#2670 第 4 点，不拿中性 50 充数），
+ * 权重设为 0 也一样：权重只决定齐全的数据怎么加权。权重全为 0 时照原实现等权平均。
  */
 export function tunedScore(
   values: Readonly<Record<string, number | null | undefined>>,
   tuning: EmotionTuning,
 ): TunedScore {
   const keys = Object.keys(tuning.weights)
-  const allZero = keys.every((key) => tuning.weights[key] <= 0)
-  const counted = keys.filter((key) => allZero || tuning.weights[key] > 0)
-  const missing = counted.filter((key) => {
-    const value = values[key]
-    return typeof value !== 'number' || !Number.isFinite(value)
-  })
+  const missing = keys.filter((key) => !finite(values[key]))
   if (keys.length === 0 || missing.length > 0) return { score: null, level: null, missing }
-  const score = combinedScore(
-    keys.map((key) => ({ value: (values[key] as number | undefined) ?? EMOTION_NEUTRAL, weight: tuning.weights[key] })),
-  )
+  const score = combinedScore(keys.map((key) => ({ value: values[key] as number, weight: tuning.weights[key] })))
   return { score, level: levelOf(score, tuning.thresholds), missing }
 }

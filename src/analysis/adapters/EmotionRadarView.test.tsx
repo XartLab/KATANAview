@@ -44,4 +44,22 @@ describe('EmotionRadarView', () => {
     expect(html).toContain('缺资金')
     expect(html).not.toContain('aria-expanded')
   })
+
+  it('缺数维度的权重设为 0 也不给总分', () => {
+    const tuning = JSON.stringify({ weights: { money: 0 } })
+    const html = render(<EmotionRadarView values={{ ...values, money: null }} tuning={tuning} onTuning={() => {}} />)
+    expect(score(html)).toBe('—')
+    expect(level(html)).toBe('缺1维')
+    expect(html).toContain('缺资金')
+  })
+
+  it.each(['{oops', '{"weights":{"index":-1}}'])('读不懂的口径 %s：不给总分、不标出厂，给恢复出厂', (tuning) => {
+    const html = render(<EmotionRadarView values={values} tuning={tuning} onTuning={() => {}} />)
+    expect(score(html)).toBe('—')
+    expect(level(html)).toBe('口径无效')
+    expect(html).not.toContain('TSP 出厂口径<span')
+    expect(html).toContain('data-slot="emotion-invalid"')
+    expect(html).toContain('恢复 TSP 出厂口径')
+    expect(html).not.toContain('调口径')
+  })
 })

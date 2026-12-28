@@ -6781,6 +6781,14 @@ msgstr "叠加品种"
 msgid "service.credentials.passphraseLabel"
 msgstr "口令（Passphrase）"
 
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "口径参数读不懂，不给总分"
+msgstr "口径参数读不懂，不给总分"
+
+#: src/analysis/adapters/EmotionRadarView.tsx
+msgid "口径无效"
+msgstr "口径无效"
+
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 msgstr "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
@@ -11753,8 +11761,8 @@ msgid "机构净买"
 msgstr "机构净买"
 
 #: src/analysis/adapters/EmotionRadarView.tsx
-msgid "权重为 0 的维度不算进总分；档位线填乱了按大小重排（同 TSP）。"
-msgstr "权重为 0 的维度不算进总分；档位线填乱了按大小重排（同 TSP）。"
+msgid "权重为 0 的维度不算进总分（全设 0 时六维等权）；档位线填乱了按大小重排（同 TSP）。"
+msgstr "权重为 0 的维度不算进总分（全设 0 时六维等权）；档位线填乱了按大小重排（同 TSP）。"
 
 #: src/shell/PackDetail.tsx
 msgid "权限"

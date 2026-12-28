@@ -3,6 +3,7 @@ import { RadarChart } from '@katana-ui/react/quant'
 import {
   factoryTuning,
   isFactoryTuning,
+  normalizeThresholds,
   parseTuning,
   tunedScore,
   type EmotionLevel,
@@ -48,9 +49,13 @@ export function EmotionRadarView({
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const panelId = useId()
-  const tuning = parseTuning(tuningText)
+  // 读不懂的口径是 null：不给总分、不标出厂，只给恢复出厂（下面的调节控件要从一份读得懂的口径起步）。
+  const parsed = parseTuning(tuningText)
+  const invalid = parsed === null
+  const tuning = parsed ?? factoryTuning()
   const custom = !isFactoryTuning(tuning)
-  const result = tunedScore(values, tuning)
+  const scored = tunedScore(values, tuning)
+  const result = invalid ? { ...scored, score: null, level: null } : scored
   const names: Record<Dimension, string> = {
     index: t`指数`,
     profit: t`赚钱`,
@@ -70,7 +75,7 @@ export function EmotionRadarView({
   const setWeight = (key: Dimension, weight: number) =>
     save({ ...tuning, weights: { ...tuning.weights, [key]: weight } })
   const setLine = (key: (typeof THRESHOLDS)[number], line: number) =>
-    save(parseTuning(JSON.stringify({ ...tuning, thresholds: { ...tuning.thresholds, [key]: line } })))
+    save({ ...tuning, thresholds: normalizeThresholds({ ...tuning.thresholds, [key]: line }) })
   const axes = EMOTION_DIMENSIONS.map((key) => ({ key, label: names[key], value: values[key] ?? null }))
   const weightOf = (key: Dimension) => Number(tuning.weights[key].toFixed(2))
   const missing = result.missing.map((key) => names[key as Dimension] ?? key)
@@ -81,7 +86,7 @@ export function EmotionRadarView({
         {result.score ?? '—'}
       </b>
       <span className="kc-emo-level" data-slot="emotion-level">
-        {result.level ? levels[result.level] : t`缺${missing.length}维`}
+        {result.level ? levels[result.level] : invalid ? t`口径无效` : t`缺${missing.length}维`}
       </span>
     </div>
   )
@@ -90,7 +95,11 @@ export function EmotionRadarView({
     <section className="kc-emo" data-custom={custom ? 'true' : undefined} aria-label={t`情绪雷达`}>
       <header className="kc-emo-head">
         <span className="kc-emo-basis">
-          {custom ? (
+          {invalid ? (
+            <span className="kc-emo-custom" data-slot="emotion-invalid">
+              {t`口径参数读不懂，不给总分`}
+            </span>
+          ) : custom ? (
             <span className="kc-emo-custom" data-slot="emotion-custom">
               {t`自定义口径`}
             </span>
@@ -102,13 +111,18 @@ export function EmotionRadarView({
           </span>
           {t`规则评分 · 未历史校准`}
         </span>
-        {onTuning && (
+        {onTuning && invalid && (
+          <Button size="sm" onClick={() => save(factoryTuning())}>
+            {t`恢复 TSP 出厂口径`}
+          </Button>
+        )}
+        {onTuning && !invalid && (
           <Button size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
             {open ? t`收起口径` : t`调口径`}
           </Button>
         )}
       </header>
-      <div className="kc-emo-main" data-open={open && onTuning ? 'true' : undefined}>
+      <div className="kc-emo-main" data-open={open && onTuning && !invalid ? 'true' : undefined}>
         <RadarChart
           axes={axes}
           label={t`情绪六维`}
@@ -121,15 +135,17 @@ export function EmotionRadarView({
               : t`${axis.label} ${axis.value} 分 · 权重 ${weight}`
           }}
           idle={
-            result.score === null
-              ? t`缺${missing.join('、')}，不给总分（不拿 50 充数）`
-              : custom
-                ? t`总分按自定义权重算`
-                : t`悬停或用方向键看一维`
+            invalid
+              ? t`口径参数读不懂，不给总分`
+              : result.score === null
+                ? t`缺${missing.join('、')}，不给总分（不拿 50 充数）`
+                : custom
+                  ? t`总分按自定义权重算`
+                  : t`悬停或用方向键看一维`
           }
           note={t`没叠昨日：往日只存了涨停四池（投机一维），另外五维要当天的全市场快照，没有存档。`}
         />
-        {open && onTuning && (
+        {open && onTuning && !invalid && (
           <div className="kc-emo-tune" id={panelId} data-slot="emotion-tune">
             <fieldset className="kc-emo-group">
               <legend>{t`维度权重`}</legend>
@@ -169,7 +185,7 @@ export function EmotionRadarView({
               <span className="kc-emo-below">{t`其下为${levels.frozen}`}</span>
             </fieldset>
             <div className="kc-emo-actions">
-              <span className="kc-emo-hint">{t`权重为 0 的维度不算进总分；档位线填乱了按大小重排（同 TSP）。`}</span>
+              <span className="kc-emo-hint">{t`权重为 0 的维度不算进总分（全设 0 时六维等权）；档位线填乱了按大小重排（同 TSP）。`}</span>
               <Button size="sm" disabled={!custom} onClick={() => save(factoryTuning())}>
                 {t`恢复 TSP 出厂口径`}
               </Button>
