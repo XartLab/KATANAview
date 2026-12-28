@@ -44,6 +44,35 @@ export const INSTANCE_TRANSITIONS: Record<
   remove: { stopped: 'stopped', error: 'stopped' },
 }
 
+/** tv_signal 参数表里问模型的那几项和必填项，照 k-atana attach.form_schema 的样子（d56c27afb）。 */
+const TV_SIGNAL_PARAMS_SCHEMA = {
+  type: 'object',
+  properties: {
+    instrument_id: { type: 'string', default: 'BTC-USDT-SWAP.OKX', title: '品种' },
+    amount: { type: 'string', default: '50', title: '每次金额', unit: 'USDT' },
+    model_url: {
+      type: 'string',
+      default: '',
+      title: 'AI 接口地址',
+      description: 'OpenAI 兼容接口, 到 /v1; 留空不问模型',
+    },
+    model: { type: 'string', default: '', title: 'AI 模型名', description: '和接口地址一起填' },
+    model_key_env: {
+      type: 'string',
+      default: '',
+      title: 'AI 密钥环境变量名',
+      description: '放接口密钥的环境变量名, 这里不填密钥本身; 接口不要密钥就留空',
+    },
+    model_every_secs: {
+      type: 'integer',
+      default: 3600,
+      title: 'AI 询问间隔',
+      unit: '秒',
+      description: '多久问一次模型',
+    },
+  },
+}
+
 /** 挂策略的 catalog 回答（k-atana attach.catalog_reply 的样子）：一个能挂、一个市场不对挂不了。 */
 export function catalogFrame(): Frame {
   return {
@@ -58,6 +87,17 @@ export function catalogFrame(): Frame {
         markets: ['crypto'],
         summary: 'Close breaks the prior N-bar channel; initial stop 2 ATR, trailing stop 3 ATR',
         params_schema: FAKE_PARAMS_SCHEMA,
+        instrument_param: 'instrument_id',
+        attachable: true,
+      },
+      {
+        id: 'tv_signal',
+        name: 'TradingView 信号触发',
+        version: '1.0.0',
+        status: 'research',
+        markets: ['crypto'],
+        summary: '本机收件目录里出现登记过的告警信号 (或配了模型时模型给出方向) 时买一份或全部卖出',
+        params_schema: TV_SIGNAL_PARAMS_SCHEMA,
         instrument_param: 'instrument_id',
         attachable: true,
       },
@@ -86,6 +126,21 @@ export function catalogFrame(): Frame {
   }
 }
 
+/** market.volumes 的回答：数是编的，照 k-atana attach.volumes_reply 从大到小。 */
+export function volumesFrame(): Frame {
+  return {
+    v: 2,
+    type: 'market.volumes',
+    ok: true,
+    instruments: [
+      { instrument: 'BTC-USDT-SWAP.OKX', quote_volume_24h: '4200000000' },
+      { instrument: 'ETH-USDT-SWAP.OKX', quote_volume_24h: '2100000000' },
+      { instrument: 'BTC-USDT.OKX', quote_volume_24h: '900000000' },
+      { instrument: 'SOL-USDT-SWAP.OKX', quote_volume_24h: '650000000' },
+    ],
+  }
+}
+
 /** 桥上的实例（snake_case）。 */
 export type FakeInstance = {
   id: string
@@ -104,6 +159,7 @@ export type FakeInstance = {
     loss_pause_minutes?: string | null
     max_hold_minutes?: string | null
     take_profit_steps?: string | null
+    volume_top?: string | null
   }
   /** 实例回撤线（k-atana#3831）；没设线也没锁是 null。 */
   drawdown?: {
@@ -116,6 +172,8 @@ export type FakeInstance = {
   } | null
   consecutive_losses?: number
   take_profit_supported?: boolean
+  /** 等确认的放宽（k-atana instance.limits）。 */
+  limits_pending?: Record<string, { value: string | null; confirmable_at: string; expires_at: string }>
   holdings?: { instrument_id: string; max_hold_until: number | null; take_profit_done: number }[]
   no_stop?: { instrument_id: string; reason: string; by_design?: boolean }[]
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
@@ -126,6 +184,7 @@ const NO_EXITS = {
   loss_pause_minutes: null,
   max_hold_minutes: null,
   take_profit_steps: null,
+  volume_top: null,
 }
 const EXIT_KEYS = Object.keys(NO_EXITS) as (keyof typeof NO_EXITS)[]
 const NO_CAPS = { max_notional: null, max_position_notional: null, drawdown_stop: null, ...NO_EXITS }
@@ -470,7 +529,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         const [old, now] = [before[key], (next as typeof before)[key]]
         if (old == null || old === now) continue
         const smaller = key === 'loss_pause_minutes'
-        if (now == null || key === 'take_profit_steps' || (smaller ? +now < +old : +now > +old)) loosens.push(key)
+        if (now == null || key === 'take_profit_steps' || key === 'volume_top' || (smaller ? +now < +old : +now > +old))
+          loosens.push(key)
       }
       if (loosens.length > 0 && command.confirmed !== true)
         return { ok: false, message: `放宽要确认: ${loosens.join(', ')}`, loosens }
@@ -601,6 +661,14 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       }
       if (command.type === 'catalog') {
         client.send(JSON.stringify(fake.catalog))
+        return
+      }
+      if (command.type === 'market.volumes') {
+        client.send(
+          JSON.stringify(
+            fake.limits === 'old' ? { v: 2, type: 'error', message: `不认识的指令: 'market.volumes'` } : volumesFrame(),
+          ),
+        )
         return
       }
       if (command.type === 'preview') {

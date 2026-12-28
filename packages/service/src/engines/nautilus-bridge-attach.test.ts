@@ -41,6 +41,7 @@ describe('挂策略', () => {
     const result = await bridge.catalog()
     expect(result.ok && result.catalog.strategies.map((item) => [item.id, item.attachable])).toEqual([
       ['trend_donchian', true],
+      ['tv_signal', true],
       ['gold_tsmom', false],
     ])
     expect(result.ok && result.catalog.venues[0]?.account).toBe('OKX-001')
@@ -59,6 +60,45 @@ describe('挂策略', () => {
       drawdown_stop: '100',
     })
     await until(() => latest().snapshot?.instances.some((item) => item.id === 'Trend-sol') === true)
+  })
+
+  it('别的密钥的变量名不发给引擎：预估和挂策略都在服务这里拒', async () => {
+    const { bridge } = await setup()
+    const request = {
+      catalogId: 'tv_signal',
+      name: 'ai',
+      instrument: 'SOL-USDT-SWAP.OKX',
+      params: { model_key_env: 'OKX_API_KEY' },
+    }
+    await bridge.catalog()
+    const sent = fake.commands.length
+    expect(await bridge.preview(request)).toMatchObject({ ok: false, message: /^model_key_env: / })
+    expect(await bridge.create(request)).toMatchObject({ ok: false, error: 'invalid' })
+    expect(fake.commands).toHaveLength(sent)
+  })
+
+  it('volumes：引擎排好的名次原样回；旧引擎说读不到', async () => {
+    const { bridge } = await setup()
+    const result = await bridge.volumes()
+    expect(result.ok && result.instruments.slice(0, 2)).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', quoteVolume24h: '4200000000' },
+      { instrumentId: 'ETH-USDT-SWAP.OKX', quoteVolume24h: '2100000000' },
+    ])
+    expect(fake.commands.at(-1)).toEqual({ type: 'market.volumes' })
+    fake.limits = 'old'
+    expect(await bridge.volumes()).toMatchObject({ ok: false, kind: 'too_old' })
+  })
+
+  it('create：成交额名次按桥上的名字 volume_top 发，快照里读回', async () => {
+    const { bridge, latest } = await setup()
+    const volumeTop = '1:SOL-USDT-SWAP.OKX,BTC-USDT-SWAP.OKX'
+    expect(await bridge.create({ ...REQUEST, volumeTop })).toMatchObject({ ok: true })
+    expect(fake.commands.find((command) => (command as { type?: string }).type === 'instance.create')).toMatchObject({
+      volume_top: volumeTop,
+    })
+    const made = () => latest().snapshot?.instances.find((item) => item.id === 'Trend-sol')
+    await until(() => made() !== undefined)
+    expect(made()?.ownLimits?.volumeTop).toBe(volumeTop)
   })
 
   it('create：参数、品种不对的服务自己拦下，按字段回原因，不发给引擎', async () => {
@@ -254,7 +294,13 @@ describe('启动时的回测凭据', () => {
 
 describe('挂上以后核对限额', () => {
   const CAPPED = { ...REQUEST, maxNotional: '500', maxPositionNotional: '2000' }
-  const UNSET = { maxConsecutiveLosses: null, lossPauseMinutes: null, maxHoldMinutes: null, takeProfitSteps: null }
+  const UNSET = {
+    maxConsecutiveLosses: null,
+    lossPauseMinutes: null,
+    maxHoldMinutes: null,
+    takeProfitSteps: null,
+    volumeTop: null,
+  }
   const types = () => fake.commands.map((command) => (command as { type: string }).type)
   const start = async () => {
     fake = await startFakeEngine()

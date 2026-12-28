@@ -27,6 +27,11 @@ msgctxt "原因之间的分隔符"
 msgid "；"
 msgstr "; "
 
+#: src/panels/analysis/auction-context.ts
+msgctxt "名单里各只之间的分隔符"
+msgid "；"
+msgstr "; "
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "· {target} 收盘定稿（15:05）后判"
 msgstr "· checked after {target} settles (15:05)"
@@ -220,6 +225,12 @@ msgstr "{0}: no data for this day, showing the next one"
 #: src/panels/analysis/CheckForm.tsx
 msgid "{0}（{1}）"
 msgstr "{0} ({1})"
+
+#. placeholder {0}: member.name
+#. placeholder {1}: member.symbol
+#: src/panels/analysis/auction-context.ts
+msgid "{0}({1}) {auction} → {open}，{next}"
+msgstr "{0}({1}) {auction} → {open}, {next}"
 
 #. placeholder {0}: datasetName(i18n, dataset, spec?.name)
 #: src/panels/analysis/CheckForm.tsx
@@ -445,6 +456,10 @@ msgstr "SSE Composite"
 msgid "下午"
 msgstr "Afternoon"
 
+#: src/panels/analysis/MonitorTile.tsx
+msgid "下跌"
+msgstr "Down"
+
 #: src/panels/analysis/CheckForm.tsx
 msgid "下跌家数"
 msgstr "Decliners"
@@ -467,7 +482,7 @@ msgstr "Not equal to"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "不高于"
-msgstr "At most"
+msgstr "At or below"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "中证 1000"
@@ -822,6 +837,11 @@ msgstr "Same theme \"{0}\" · {1} more"
 msgid "名"
 msgstr "places"
 
+#. placeholder {0}: memberText(vane)
+#: src/panels/analysis/auction-context.ts
+msgid "名单：{0}。"
+msgstr "Members: {0}."
+
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "名字"
 msgstr "Name"
@@ -1018,6 +1038,11 @@ msgstr "Unchanged count"
 msgid "并排"
 msgstr "Side by side"
 
+#. placeholder {0}: pct(member.fromOpen)
+#: src/panels/analysis/auction-context.ts
+msgid "开收 {0}"
+msgstr "open-close {0}"
+
 #: src/panels/analysis/StockRail.tsx
 msgid "开板"
 msgstr "Opens"
@@ -1029,6 +1054,10 @@ msgstr "Market open"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "异动太多，只列最近的；更早的在收件箱里。"
 msgstr "Too many moves to list; showing the latest. Older ones are in the inbox."
+
+#: src/panels/analysis/auction-context.ts
+msgid "引这些数用槽位：汇总引 cn.auctionRecap（key 写 vane 或 all），个股引 cn.auction（key 写品种代码）。"
+msgstr "Cite these numbers through slots: totals from cn.auctionRecap (key is vane or all), single stocks from cn.auction (key is the instrument code)."
 
 #: src/panels/analysis/StockRail.tsx
 msgid "当天最高板"
@@ -1438,6 +1467,34 @@ msgstr "Concept"
 msgid "概念板块行情"
 msgstr "Concept boards"
 
+#. placeholder {0}: pct(member.nextChange)
+#: src/panels/analysis/auction-context.ts
+msgid "次日 {0}"
+msgstr "next day {0}"
+
+#. placeholder {0}: vane.nextUp
+#. placeholder {1}: vane.nextCount
+#. placeholder {2}: pct(vane.avgNextChange)
+#: src/panels/analysis/auction-context.ts
+msgid "次日 {0}/{1} 只收红、平均 {2}"
+msgstr "next day {0}/{1} closed up, average {2}"
+
+#: src/panels/analysis/auction-context.ts
+msgid "次日停牌"
+msgstr "suspended next day"
+
+#: src/panels/analysis/auction-context.ts
+msgid "次日未收盘"
+msgstr "Next day not closed"
+
+#: src/panels/analysis/auction-context.ts
+msgid "次日没有数"
+msgstr "no next-day data"
+
+#: src/panels/analysis/auction-context.ts
+msgid "次日还没有数"
+msgstr "next day not available yet"
+
 #: src/panels/analysis/theme-text.ts
 msgid "正在认「{name}」的票"
 msgstr "Finding \"{name}\" stocks"
@@ -1524,6 +1581,10 @@ msgstr "No such sector"
 #: src/panels/analysis/MonitorTile.tsx
 msgid "没有连上本机服务"
 msgstr "Not connected to the local service"
+
+#: src/panels/analysis/auction-context.ts
+msgid "没有连接提供 cn.auction"
+msgstr "no connection provides cn.auction"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "没有连接提供板块数据"
@@ -1625,6 +1686,10 @@ msgstr "The seal broke, so there are no seal orders; the source gives no streak 
 #: src/panels/analysis/theme-text.ts
 msgid "炸板池"
 msgstr "Broken limit-up pool"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "炸板预警"
+msgstr "Break warn"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "点"
@@ -1752,6 +1817,38 @@ msgstr "Narrow range"
 msgid "窗口窄，这一栏盖住了右边的格子"
 msgstr "Narrow window: this rail covers the tiles on the right"
 
+#. placeholder {0}: pct(member.changePercent)
+#: src/panels/analysis/auction-context.ts
+msgid "竞价 {0}"
+msgstr "auction {0}"
+
+#. placeholder {0}: load.date
+#. placeholder {1}: clock(load.asOf)
+#. placeholder {2}: clock(load.availableAt)
+#: src/panels/analysis/auction-context.ts
+msgid "竞价对照（cn.auctionRecap，{0}）：来源是本机服务 09:15–09:25 每分钟存的竞价快照（腾讯行情），收益取本机全市场日线存档，收盘 15:05 前按现价；行情时刻 {1}，拿到时刻 {2}（北京时间）。"
+msgstr "Auction comparison (cn.auctionRecap, {0}): from the auction snapshots this local service saves every minute 09:15–09:25 (Tencent quotes); returns come from the local whole-market daily archive, and before 15:05 use the current price. Quote time {1}, received {2} (Beijing time)."
+
+#. placeholder {0}: load.date
+#. placeholder {1}: snapshot.clock
+#: src/panels/analysis/auction-context.ts
+msgid "竞价对照（cn.auctionRecap，{0}）取不到：没有 09:25 的竞价结果（最后一份是 {1}）。稿里不要写竞价对照。"
+msgstr "The auction comparison (cn.auctionRecap, {0}) is unavailable: no 09:25 auction result (last snapshot {1}). Do not write an auction comparison in the draft."
+
+#. placeholder {0}: load.reason
+#: src/panels/analysis/auction-context.ts
+msgid "竞价对照（cn.auctionRecap）取不到：{0}。稿里不要写竞价对照。"
+msgstr "The auction comparison (cn.auctionRecap) is unavailable: {0}. Do not write an auction comparison in the draft."
+
+#. placeholder {0}: load.reason
+#: src/panels/analysis/AuctionRecapStrip.tsx
+msgid "竞价对照取不到：{0}"
+msgstr "Auction recap unavailable: {0}"
+
+#: src/panels/analysis/auction-context.ts
+msgid "竞价封涨停"
+msgstr "Sealed limit-up in the auction"
+
 #: src/panels/analysis/BriefBody.tsx
 msgid "等 Agent"
 msgstr "Waiting for Agent"
@@ -1805,6 +1902,14 @@ msgstr "Web page: {host}"
 #: src/panels/analysis/WebPageForm.tsx
 msgid "网页格的网址"
 msgstr "Web page tile URL"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "翘板"
+msgstr "Floor opened"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "翘板预警"
+msgstr "Lift warn"
 
 #: src/panels/analysis/WebPageTile.tsx
 msgid "联动品种对不上"
@@ -1942,6 +2047,10 @@ msgstr "Incomplete day"
 #: src/panels/analysis/BoardTile.tsx
 msgid "超时：{0} 秒没有回应"
 msgstr "Timed out: no response in {0} s"
+
+#: src/panels/analysis/MonitorTile.tsx
+msgid "跌停"
+msgstr "Limit down"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "跌停家数"
@@ -2155,6 +2264,22 @@ msgstr "Theme"
 #: src/panels/analysis/ThemeStrip.tsx
 msgid "题材没取到：{0}"
 msgstr "Could not load themes: {0}"
+
+#. placeholder {0}: vane.count
+#. placeholder {1}: vane.hits
+#. placeholder {2}: vane.buyable
+#. placeholder {3}: vane.hitRate === null ? '—' : `${vane.hitRate}%`
+#. placeholder {4}: pct(vane.avgFromOpen)
+#. placeholder {5}: pct(all.avgFromOpen)
+#. placeholder {6}: vane.sealed
+#: src/panels/analysis/auction-context.ts
+msgid "风向标 {0} 只（竞价涨幅 ≥3% 里按竞价金额前 10）：开盘买入收红 {1}/{2}（{3}），开盘到收盘平均 {4}（全部竞价票 {5}）；竞价封涨停买不进 {6} 只；{next}。"
+msgstr "Bellwethers: {0} (top 10 by auction turnover among auction gain ≥3%): bought at the open and closed up {1}/{2} ({3}), average open-to-close {4} (all auction stocks {5}); locked limit-up in the auction and unbuyable: {6}; {next}."
+
+#. placeholder {0}: pct(all.avgFromOpen)
+#: src/panels/analysis/auction-context.ts
+msgid "风向标（竞价涨幅 ≥3% 里按竞价金额前 10）是空的；全部竞价票开盘到收盘平均 {0}。"
+msgstr "No bellwethers (top 10 by auction turnover among auction gain ≥3%); all auction stocks averaged {0} from open to close."
 
 #: src/panels/analysis/StockRail.tsx
 msgid "首封"

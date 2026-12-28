@@ -70,6 +70,7 @@ export type EngineCapField = keyof typeof ENGINE_CAP_WIRE
 export const ENGINE_CAP_FIELDS = Object.keys(ENGINE_CAP_WIRE) as EngineCapField[]
 /**
  * 实例的出场设置（k-atana#3881）：连亏暂停（两项一起设、一起撤）、持仓超时、分批止盈。同样由引擎存、守、判放宽。
+ * 成交额名次 volume_top（"N:品种,品种,…"）管的是开仓，走同一套存取和确认，也在这张表里。
  * 快照里不带这个键的是旧引擎，它会把 instance.create 里不认识的键悄悄丢掉。
  */
 export const ENGINE_EXIT_WIRE = {
@@ -77,6 +78,7 @@ export const ENGINE_EXIT_WIRE = {
   lossPauseMinutes: 'loss_pause_minutes',
   maxHoldMinutes: 'max_hold_minutes',
   takeProfitSteps: 'take_profit_steps',
+  volumeTop: 'volume_top',
 } as const
 export type EngineExitField = keyof typeof ENGINE_EXIT_WIRE
 export const ENGINE_EXIT_FIELDS = Object.keys(ENGINE_EXIT_WIRE) as EngineExitField[]
@@ -86,11 +88,19 @@ export const ENGINE_LIMIT_FIELDS: readonly EngineLimitField[] = [...ENGINE_CAP_F
 /** 正整数（笔数、分钟）与分批止盈的写法 "盈利比例:卖出比例,…"；大小和顺序对不对由引擎判。 */
 const count = z.string().regex(/^[1-9]\d{0,8}$/, 'must be a positive integer')
 const steps = z.string().min(3).max(512)
+/**
+ * 出场设置这类文字值的长度上限。成交额名次的长度随候选个数走（30 个就过 512），
+ * 指令、快照（own_limits、limits_pending）和本机存档共用这一个，哪一处更短都会读不回来。
+ */
+export const ENGINE_TEXT_MAX = 20_000
+// 写法由引擎查（risk.parse_volume_top）。
+const volumeTop = z.string().min(3).max(ENGINE_TEXT_MAX)
 const exitShape = {
   maxConsecutiveLosses: count.optional(),
   lossPauseMinutes: count.optional(),
   maxHoldMinutes: count.optional(),
   takeProfitSteps: steps.optional(),
+  volumeTop: volumeTop.optional(),
 }
 /** 发给 instance.limits 的值：出场设置的 null 是撤掉。 */
 export type EngineLimitValues = Partial<Record<Exclude<EngineCapField, 'drawdownStop'>, string>> &
@@ -105,6 +115,7 @@ const limitField = z.enum([
   'lossPauseMinutes',
   'maxHoldMinutes',
   'takeProfitSteps',
+  'volumeTop',
 ])
 const limitValues = z
   .object({
@@ -116,6 +127,7 @@ const limitValues = z
     lossPauseMinutes: count.nullable().optional(),
     maxHoldMinutes: count.nullable().optional(),
     takeProfitSteps: steps.nullable().optional(),
+    volumeTop: volumeTop.nullable().optional(),
   })
   .strict()
   .refine((value) => Object.values(value).some((item) => item !== undefined), 'give at least one limit')
@@ -252,6 +264,8 @@ export const ENGINE_OPS = {
   },
   // 挂策略的表单要的：引擎能挂哪些策略、每个的参数 schema、节点的账户与能交易的品种。只读。
   'engine.catalog': { kind: 'request', roles: UI, params: z.object({}).strict() },
+  // 能交易的品种按 24 小时成交额从大到小（桥的 market.volumes，k-atana#4157）。只读。
+  'engine.volumes': { kind: 'request', roles: UI, params: z.object({}).strict() },
   // 挂策略：服务按最近一次 catalog 先查（checkCreate），过了转给引擎；引擎在运行中的节点上登记启动，新实例随后几帧出现。额度由服务存。
   'engine.instance.create': { kind: 'request', roles: UI, params: engineCreateSchema },
   // 启动前回测（k-atana#3755）：开通道就在本机起一次，跑完推一条结果；关通道就取消。不经引擎桥，不下单。
@@ -451,6 +465,7 @@ type WireCaps = {
   loss_pause_minutes?: string | null | undefined
   max_hold_minutes?: string | null | undefined
   take_profit_steps?: string | null | undefined
+  volume_top?: string | null | undefined
 }
 const capsOf = (caps: WireCaps): EngineOwnLimits => ({
   maxNotional: caps.max_notional ?? null,
@@ -466,7 +481,7 @@ const capsOf = (caps: WireCaps): EngineOwnLimits => ({
 
 // 快照里出场设置的写法：引擎给字符串，整数也收。
 const exitValue = z
-  .union([z.number().int(), z.string().max(512)])
+  .union([z.number().int(), z.string().max(ENGINE_TEXT_MAX)])
   .transform(String)
   .nullable()
   .optional()
@@ -475,6 +490,7 @@ const wireExitShape = {
   loss_pause_minutes: exitValue,
   max_hold_minutes: exitValue,
   take_profit_steps: exitValue,
+  volume_top: exitValue,
 }
 
 // 策略对最近一根 K 线的决定（k-atana#3839）：没下单看 reason。后面的数因策略和原因而异，引擎给什么带什么。
@@ -492,6 +508,18 @@ const decisionSchema = z.object({
 })
 
 export type EngineDecision = z.output<typeof decisionSchema>
+
+// 问模型的实例（k-atana#4180）最近的回答，从旧到新；action null 是没拿到，ordered null 是在途订单还没处理完。
+const aiAnswerSchema = z
+  .object({
+    time: ms,
+    bar_ts: ms,
+    action: z.enum(['buy', 'sell', 'hold']).nullable(),
+    ordered: z.boolean().nullable(),
+    why: prose(ENGINE_PROSE_MAX).nullable(),
+  })
+  .transform(({ bar_ts, ...answer }) => ({ ...answer, barTs: bar_ts }))
+export type EngineAiAnswer = z.output<typeof aiAnswerSchema>
 
 const strategySchema = z
   .object({
@@ -546,6 +574,8 @@ const strategySchema = z
       .optional(),
     // null 是还没评估过；旧引擎不带这个键。
     decision: decisionSchema.nullable().optional().catch(undefined),
+    // 没配 AI 的实例、旧引擎都不带。
+    ai_answers: z.array(aiAnswerSchema).max(20).optional().catch(undefined),
   })
   .transform((s) => ({
     ...(s.decision === undefined ? {} : { decision: s.decision }),
@@ -567,6 +597,7 @@ const strategySchema = z
     ...(s.blocked_reason !== undefined ? { blockedReason: s.blocked_reason } : {}),
     ...(s.stop_distance_pct !== undefined ? { stopDistancePct: s.stop_distance_pct } : {}),
     ...(s.data_feeds ? { dataFeeds: s.data_feeds } : {}),
+    ...(s.ai_answers ? { aiAnswers: s.ai_answers } : {}),
   }))
 
 const paramsSchemaField = z.unknown().transform((value, ctx): ParamsSchema => {
@@ -1099,6 +1130,24 @@ export const engineAckSchema = z.object({
   loosens: z.array(name).max(20).optional(),
 })
 
+/** 桥对 market.volumes 的回答（k-atana attach.volumes_reply）；顺序就是引擎排的名次。 */
+export const engineVolumesFrameSchema = z.object({
+  ok: z.boolean(),
+  message: z.string().max(2000).optional(),
+  instruments: z
+    .array(
+      z
+        .object({ instrument: name, quote_volume_24h: z.string().min(1).max(64) })
+        .transform((r) => ({ instrumentId: r.instrument, quoteVolume24h: r.quote_volume_24h })),
+    )
+    .max(20_000)
+    .optional(),
+})
+export type EngineVolumeRow = { instrumentId: string; quoteVolume24h: string }
+export type EngineVolumesResult =
+  | { ok: true; instruments: EngineVolumeRow[] }
+  | { ok: false; message: string; kind?: 'too_old' }
+
 // 启动预估的回答（k-atana preview.py）：金额是十进制字符串；ok=false 只带原因。引擎算的数原样给界面。
 export const enginePreviewFrameSchema = z
   .object({
@@ -1290,6 +1339,19 @@ export type EngineCreateResult =
     }
 
 /**
+ * tv_signal 的 model_key_env 只能是空，或给 AI 用的专用变量名（k-atana 同一条规则）：引擎会把这个变量的值发给模型接口，
+ * 填了别的名字（比如交易所密钥的）就把那把密钥送出去了。所以服务在挂、预估、改参数时都先查，不过不发给引擎。
+ */
+export const AI_KEY_ENV_NAME = /^(AI_MODEL_KEY(_[A-Z0-9_]{1,32})?)?$/
+/** 服务拒绝时的说明；不带填进来的值。 */
+export const AI_KEY_ENV_REFUSED = 'must be empty, AI_MODEL_KEY, or AI_MODEL_KEY_ followed by 1-32 of A-Z, 0-9 and _'
+export const aiKeyEnvRefused = (params: Record<string, unknown>): boolean => {
+  if (!Object.hasOwn(params, 'model_key_env')) return false
+  const name = params.model_key_env
+  return typeof name !== 'string' || !AI_KEY_ENV_NAME.test(name)
+}
+
+/**
  * 挂策略转发之前的检查（纯函数，服务用最近一次 catalog 调它；界面也用它在提交前标字段）：
  * 策略能挂、实例名合规、品种在节点的品种里、账户对得上、参数合它那份 schema（只发改了的、已知的键）。
  * 过了返回 null；不过返回按字段的错误（键是参数名，或 name / instrument / account / catalogId）。
@@ -1318,6 +1380,7 @@ export function checkCreate(catalog: EngineAttachCatalog, input: EngineCreateInp
       const at = line.indexOf(': ')
       errors[at > 0 ? line.slice(0, at) : 'params'] = at > 0 ? line.slice(at + 2) : line
     }
+  if (aiKeyEnvRefused(params)) errors.model_key_env = AI_KEY_ENV_REFUSED
   return Object.keys(errors).length > 0 ? errors : null
 }
 
@@ -1418,6 +1481,8 @@ export function checkSetParams(
       error: snapshot?.catalog.some((item) => item.id === instance.catalogId) ? 'old_code' : 'invalid_params',
       message: `no catalog entry ${instance.catalogId}@${instance.catalogVersion} to validate against`,
     }
+  if (aiKeyEnvRefused(params))
+    return { ok: false, error: 'invalid_params', message: `model_key_env: ${AI_KEY_ENV_REFUSED}` }
   const checked = checkParams(entry.paramsSchema, params)
   return checked.ok ? null : { ok: false, error: 'invalid_params', message: checked.errors.join('; ') }
 }
@@ -1455,6 +1520,7 @@ export type EngineHost = {
   create(input: EngineCreateInput): Promise<EngineCreateResult>
   /** 启动前预估：原样问引擎，不挂实例。 */
   preview(input: EnginePreviewInput): Promise<EnginePreviewResult>
+  volumes(): Promise<EngineVolumesResult>
   /** 改实例自己的单笔与持仓名义上限、确认或取消待生效的放宽；规则全在引擎。 */
   setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>
   confirmLimits(id: string, fields: EngineLimitField[], expected: EngineLimitValues): Promise<EngineLimitsResult>

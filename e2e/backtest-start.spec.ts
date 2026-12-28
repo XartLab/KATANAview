@@ -535,7 +535,7 @@ test.describe('引擎没起', () => {
     await startFromBacktest(page)
     const waiting = page.getByRole('status').filter({ hasText: '还没启动 crypto_tsmom' })
     await expect(waiting).toContainText('引擎没在运行。让引擎跑起来，启动窗口会自动打开', { timeout: 20_000 })
-    await expect(waiting.getByRole('link', { name: '怎么启动' })).toBeVisible()
+    await expect(waiting.getByRole('button', { name: '怎么启动' })).toBeVisible()
     await expect(dialogOf(page)).toHaveCount(0)
     await shot(page, 'engine-off')
   })
@@ -549,7 +549,7 @@ test.describe('引擎没回音', () => {
     await startFromBacktest(page)
     const waiting = page.getByRole('status').filter({ hasText: '还没启动 crypto_tsmom' })
     await expect(waiting).toContainText('让引擎跑起来，启动窗口会自动打开')
-    await expect(waiting.getByRole('link', { name: '怎么启动' })).toBeVisible()
+    await expect(waiting.getByRole('button', { name: '怎么启动' })).toBeVisible()
     await page.getByRole('button', { name: '交易锁' }).click()
     engine.running = true
     await expect(waiting).toContainText('交易已锁定。解开交易锁后会自动打开启动窗口')

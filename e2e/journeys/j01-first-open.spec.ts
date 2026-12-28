@@ -139,9 +139,9 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(main.getByRole('region', { name: /^收件箱/ })).toContainText('还没有新消息')
     await expect(accounts).toBeVisible()
     const run = main.getByRole('region', { name: /^运行中心/ })
-    // 引擎没起不是故障：一行灰字，带「怎么启动」的链接，一屏内看得到，没有停止钮。
+    // 引擎没起不是故障：一行灰字，带「怎么启动」的按钮（打开应用内帮助），一屏内看得到，没有停止钮。
     await expect(run.getByText(/^引擎没在运行 ·/).first()).toBeInViewport()
-    await expect(run.getByRole('link', { name: '怎么启动' })).toHaveAttribute('href', /docs\/user\/engine\.md/)
+    await expect(run.getByRole('button', { name: '怎么启动' })).toBeVisible()
     await expect(run.getByRole('button', { name: '停止引擎' })).toHaveCount(0)
     // 同一件事不在底部再摆一块大卡：没有 ENGINE 卡，也没有 python 命令（命令只在链到的文档里）。
     await expect(run.getByText('katana.py')).toHaveCount(0)

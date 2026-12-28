@@ -13,7 +13,7 @@ const SPECS: Record<string, InstrumentInput> = {
 const DAY_MS = 24 * 3600_000
 const START = T0 + 1000
 
-async function setupReplay() {
+async function setupReplay(bars = false) {
   let counter = 0
   const port = createMemoryPort()
   const ledger = createLedger({
@@ -36,6 +36,7 @@ async function setupReplay() {
     specFor: (ref) => SPECS[ref] ?? null,
     newId: () => `g${++ids}`,
   })
+  fake.barsOnly(PERP, bars)
   fake.start(1, START)
   const opened = gateway.openReplayAccount({ name: 'ATAS-Replay', currency: 'USDT', instrument: PERP })
   if (!opened.ok || !opened.id) throw new Error(why(opened))
@@ -183,4 +184,32 @@ describe('ATAS #843 execution semantics', () => {
       expect(leg.triggerPxType).toBe('mark')
     }
   })
+})
+
+it('永续回放先让 DAY 单跨日过期，再撮合下一天的 K 线', async () => {
+  const { ledger, gateway, fake, account } = await setupReplay(true)
+  const id = idOf(gateway.place(req(account, { price: '95', tif: 'DAY' }), 'ui'))
+  const time = START + DAY_MS
+  fake.feedBars(PERP, [{ time, end: time + 60000, open: 90, high: 96, low: 85, close: 91, volume: 10 }])
+  expect(ordersOf(ledger, account).find((o) => o.id === id)).toMatchObject({ state: 'expired', filledQty: '0' })
+})
+
+it('同一笔逐笔行情同时越过两张永续 OCO 委托，只成交排在前面的那张', async () => {
+  const { ledger, gateway, fake, account } = await setupReplay()
+  for (const price of ['95', '94']) idOf(gateway.place(req(account, { price, ocoGroupId: 'pair' }), 'ui'))
+  fake.feed(PERP, [rawPrint(START + 1000, 90, 10)])
+  expect(ordersOf(ledger, account).map((o) => [o.price, o.state])).toEqual([
+    ['95', 'filled'],
+    ['94', 'canceled'],
+  ])
+})
+
+it('跨日重开回放时，DAY 单仍可成交在退出当日尚未播放的行情里', async () => {
+  const { ledger, gateway, fake, account } = await setupReplay()
+  const id = idOf(gateway.place(req(account, { price: '95', tif: 'DAY' }), 'ui'))
+  fake.stop()
+  fake.start(2, START + DAY_MS)
+  expect(gateway.resumeReplayAccount(account)).toMatchObject({ ok: true })
+  fake.feed(PERP, [rawPrint(START + 1000, 90, 2), rawPrint(START + DAY_MS, 89, 2)])
+  expect(ordersOf(ledger, account).find((o) => o.id === id)).toMatchObject({ state: 'filled', endedAt: START + 1000 })
 })

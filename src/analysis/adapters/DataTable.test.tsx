@@ -73,25 +73,42 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     expect(html).not.toContain('行业')
   })
 
+  it('分组的表（两节以上）收了列，写明收起的是哪几列', () => {
+    const sections = [
+      { key: 'a', rows },
+      { key: 'b', rows },
+    ]
+    const html = render(<DataTable columns={columns} sections={sections} containerWidth={240} />)
+    expect(html).toMatch(/\+\d+ 列没显示：[^<]*换手/)
+    expect(render(<DataTable columns={columns} sections={sections} containerWidth={4000} />)).not.toContain('列没显示')
+  })
+
   it('放得下就不收，也没有胶囊', () => {
     const html = render(<DataTable columns={columns} sections={[{ key: 's', rows }]} containerWidth={4000} />)
     expect(html).not.toMatch(/\+\d+ 列/)
     expect(html).toContain('换手')
   })
 
-  it('有两节以上带行的表（按日分组、分组列表）不收列：后面的节没有表头，收了会对不齐', () => {
-    const html = render(
-      <DataTable
-        columns={columns}
-        sections={[
-          { key: 'a', rows },
-          { key: 'b', rows },
-        ]}
-        containerWidth={240}
-      />,
-    )
+  it('有两节以上带行的表（按日分组、分组列表）各节收同样的列，没有胶囊（后面的节没有表头）；放得下就不收（#2878）', () => {
+    const grouped = (containerWidth: number) =>
+      render(
+        <DataTable
+          columns={columns}
+          sections={[
+            { key: 'a', rows },
+            { key: 'b', rows },
+          ]}
+          containerWidth={containerWidth}
+        />,
+      )
+    // 表上面那行「+N 列没显示：…」另有用例，这里只看表本身。
+    const html = grouped(240).replace(/<p class="[^"]*kc-an-table-hidden".*?<\/p>/, '')
     expect(html).not.toMatch(/\+\d+ 列/)
-    expect(html).toContain('换手')
+    expect(html).not.toContain('换手')
+    // 两节都只留名称与涨跌幅：每节一行，「模拟科创板」与「+12.50%」各出现两次。
+    expect(html.match(/模拟科创板/g)).toHaveLength(2)
+    expect(html.match(/\+12\.50%/g)).toHaveLength(2)
+    expect(grouped(4000)).toContain('换手')
   })
 })
 
@@ -137,5 +154,44 @@ describe('看板选中的题材（#3124）：一行一只票的表', () => {
     expect(table(['Z']).match(/data-dim/g)).toHaveLength(3)
     expect(order(table(null))).toBe('甲乙丙')
     expect(table(null)).not.toContain('data-dim')
+  })
+})
+
+it('标了 lead 的列当主列：窄格里跟名称一起留到最后', () => {
+  const ranks = columnPriorities([
+    { key: 'name', label: '名称' },
+    { key: 'signals', label: '信号', item: 'signals', lead: true },
+    { key: 'changePercent', label: '涨跌幅', format: 'percent' },
+  ])
+  expect(ranks.map((rank) => rank.core)).toEqual([true, true, false])
+})
+
+describe('表头排序', () => {
+  it('点的是带条的数值列：表里从高到低就是数从高到低', () => {
+    const html = render(
+      <DataTable
+        columns={[
+          { key: 'name', label: '名称' },
+          { key: 'change', label: '涨跌幅', format: 'percent', item: 'centerBar' },
+        ]}
+        sections={[
+          {
+            key: 'all',
+            rows: [
+              { name: '小', change: 0.02 },
+              { name: '负', change: -0.3 },
+              { name: '大', change: 0.1 },
+            ],
+          },
+        ]}
+        reason={null}
+        stale={null}
+        sort={{ id: 'change', desc: true }}
+        onSortChange={() => {}}
+      />,
+    )
+    const at = ['大', '小', '负'].map((name) => html.indexOf(`>${name}<`))
+    expect(at.every((index) => index > 0)).toBe(true)
+    expect(at).toEqual([...at].sort((a, b) => a - b))
   })
 })

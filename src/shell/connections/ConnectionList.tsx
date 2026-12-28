@@ -63,7 +63,7 @@ export function ConnectionList({
   /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
   initialEditing?: string | undefined
   /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
-  add?: { provider?: string }
+  add?: { provider?: string; matching?: 'sandbox' }
   /** 从空态入口（add 打开的）连上以后关掉连接窗，回到原面板。 */
   onClose: () => void
 }) {
@@ -315,7 +315,12 @@ export function ConnectionList({
       )}
       {adding && pick !== null && pick !== CUSTOM_PROVIDER && (
         <ConnectionForm
-          mode={{ kind: 'add', provider: pick, ...(pickEnv ? { env: pickEnv } : {}) }}
+          mode={{
+            kind: 'add',
+            provider: pick,
+            ...(pickEnv ? { env: pickEnv } : {}),
+            ...(add?.matching && pick === add.provider ? { matching: add.matching } : {}),
+          }}
           providers={providers}
           vault={vaultState}
           controller={controller}

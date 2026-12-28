@@ -102,6 +102,26 @@ const caps = (max_notional: string | null, max_position_notional: string | null 
   own_limits: { max_notional, max_position_notional, drawdown_stop: '100' },
 })
 
+describe('成交额名次候选很多', () => {
+  it('30 个候选：服务重启后存档读得回来，实例不因此停；待确认的长设置界面读得到', async () => {
+    const { bridge, disk } = await setup()
+    const candidates = Array.from({ length: 30 }, (_, index) => `COIN${index}-USDT-SWAP.OKX`)
+    const volumeTop = `10:SOL-USDT-SWAP.OKX,${candidates.join(',')}`
+    expect(volumeTop.length).toBeGreaterThan(512)
+    expect(await bridge.create({ ...START, volumeTop })).toMatchObject({ ok: true, id: ID })
+    expect(demand(disk)?.volumeTop).toBe(volumeTop)
+    const again = await connect(disk)
+    expect(again.sol()?.state).toBe('running')
+    expect(again.sol()?.ownLimits?.volumeTop).toBe(volumeTop)
+    push({
+      limits_pending: {
+        volume_top: { value: volumeTop, confirmable_at: '2026-12-29T00:00:00Z', expires_at: '2026-12-30T00:00:00Z' },
+      },
+    })
+    await until(() => again.sol()?.limitsPending?.[0]?.value === volumeTop)
+  })
+})
+
 describe('审查单里的四种', () => {
   it('回执前断线，重连认出实例、还没停住又断线：再连上照样叫停', async () => {
     const { bridge, disk, latest, sol } = await setup()

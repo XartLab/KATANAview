@@ -1,0 +1,3 @@
+kind: Fixed
+body: Running the unit tests no longer connects to a running local strategy engine and stops it with a trade lock.
+time: 2026-12-28T07:45:00+08:00

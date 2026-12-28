@@ -94,6 +94,8 @@ export type ChannelServerOptions = {
   trading?: TradingHost
   /** 外部引擎这一族 op 的处理（engine.ts，#409）；没有就回 unavailable。 */
   engine?: EngineHost
+  /** 因为环境里有测试记号而没接引擎时的变量名：给界面说清原因。 */
+  engineOff?: string
   /** 本机服务存的历史的管理（historyCache.*，决策记录 0045）；没有就回 unavailable。 */
   historyCache?: HistoryCacheControl
   /** 强平常驻订阅（derivatives.watch，#1995）：把要盯的永续品种换成这一批，回 { watching: 实际订上几个, requested: 列表里的永续几个 }；没有（比如非 main 范围的连接）就回 unavailable。 */
@@ -655,7 +657,15 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       }
       if (engine) {
         const host = options.engine
-        if (!host) throw new WireError('unavailable', '本机服务没有配外部引擎')
+        if (!host) {
+          const mark = options.engineOff
+          throw new WireError(
+            'unavailable',
+            mark
+              ? `本机服务没有接引擎：环境变量 ${mark} 表示在跑测试。要连就设 KATANA_ENGINE_URL，或去掉 ${mark}`
+              : '本机服务没有配外部引擎',
+          )
+        }
         // 参数已按 ENGINE_OPS[engine] 校验过；OpParams 只覆盖 OPS，引擎 op 的形状按 op 名取
         const input: unknown = params
         if (engine === 'engine.watch') {
@@ -703,27 +713,29 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
                             )
                           : engine === 'engine.preview'
                             ? host.preview(input as EngineOpInput<'engine.preview'>)
-                            : engine === 'engine.catalog'
-                              ? host.catalog()
-                              : engine === 'engine.instance.create'
-                                ? host.create(input as EngineOpInput<'engine.instance.create'>)
-                                : engine === 'engine.instance.setParams'
-                                  ? host.setParams(
-                                      (input as EngineOpInput<'engine.instance.setParams'>).id,
-                                      (input as EngineOpInput<'engine.instance.setParams'>).params,
-                                    )
-                                  : engine === 'engine.instance.adoptPosition' ||
-                                      engine === 'engine.instance.leavePosition'
-                                    ? host.claim(
-                                        ENGINE_CLAIM_OPS[engine],
-                                        (input as EngineOpInput<typeof engine>).id,
-                                        (input as EngineOpInput<typeof engine>).positions,
+                            : engine === 'engine.volumes'
+                              ? host.volumes()
+                              : engine === 'engine.catalog'
+                                ? host.catalog()
+                                : engine === 'engine.instance.create'
+                                  ? host.create(input as EngineOpInput<'engine.instance.create'>)
+                                  : engine === 'engine.instance.setParams'
+                                    ? host.setParams(
+                                        (input as EngineOpInput<'engine.instance.setParams'>).id,
+                                        (input as EngineOpInput<'engine.instance.setParams'>).params,
                                       )
-                                    : host.instance(
-                                        ENGINE_INSTANCE_OPS[engine],
-                                        (input as EngineOpInput<'engine.instance.pause'>).id,
-                                        stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                                      )
+                                    : engine === 'engine.instance.adoptPosition' ||
+                                        engine === 'engine.instance.leavePosition'
+                                      ? host.claim(
+                                          ENGINE_CLAIM_OPS[engine],
+                                          (input as EngineOpInput<typeof engine>).id,
+                                          (input as EngineOpInput<typeof engine>).positions,
+                                        )
+                                      : host.instance(
+                                          ENGINE_INSTANCE_OPS[engine],
+                                          (input as EngineOpInput<'engine.instance.pause'>).id,
+                                          stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                                        )
         run.then(
           (result) => {
             inFlight -= 1

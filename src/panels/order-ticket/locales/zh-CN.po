@@ -11,6 +11,12 @@ msgstr ""
 msgid "— {baseName}"
 msgstr "— {baseName}"
 
+#. placeholder {0}: labels.submitClose.buy
+#. placeholder {0}: labels.submitClose.sell
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "{0} · 恢复后成交"
+msgstr "{0} · 恢复后成交"
+
 #. placeholder {0}: textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])
 #. placeholder {1}: filled(leg.price)
 #: src/panels/order-ticket/OrderTicketForm.tsx
@@ -1148,6 +1154,14 @@ msgstr "行情从 {0} 起断开，现在没有最新价。恢复后才能下单�
 #: src/panels/order-ticket/LiquidationAfter.tsx
 msgid "行情断了，算不准"
 msgstr "行情断了，算不准"
+
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "行情断开着，市价平仓照样能提交。"
+msgstr "行情断开着，市价平仓照样能提交。"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "行情断开着：平仓单现在就收，恢复后按第一笔行情成交；上面的金额按停住的价估。"
+msgstr "行情断开着：平仓单现在就收，恢复后按第一笔行情成交；上面的金额按停住的价估。"
 
 #. placeholder {0}: filled(stopPrice)
 #: src/panels/order-ticket/OrderTicketForm.tsx

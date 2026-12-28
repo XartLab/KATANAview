@@ -37,6 +37,8 @@ function missingDate(value: unknown, tool = ''): string[] {
       if (tool === 'cn-sentiment-history' && dataset === 'cn.emotionStocks' && path === '/params/day') return []
       // 「看上一天估得准不准」读工作区交易日的前一个交易日；换了日子对不上时件里不用它（next-seal-catalog.tsx）。
       if (tool === 'cn-next-seal' && path === '/params/back') return []
+      // 竞价基准跟竞价榜那一天：件把竞价榜（读工作区交易日）的日子写进 baseDate（auction-score-catalog.tsx）。
+      if (tool === 'cn-auction-score' && path === '/params/baseDate') return []
       if (path !== '/tradeDate') {
         if (typeof dataset === 'string' && dated.has(dataset)) return [dataset]
         if (record(dataset) && dataset['@path'] === '/params/pool') return ['/params/pool']
