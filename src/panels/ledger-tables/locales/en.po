@@ -2443,9 +2443,9 @@ msgstr "No latest price, left out: {0}."
 msgid "没有判定记录"
 msgstr "No gateway verdict recorded"
 
-#: src/panels/ledger-tables/ashare-sellable.ts
-msgid "没有可卖的股：A 股不能卖空，当天买的下一个交易日才能卖"
-msgstr "No sellable shares: A-shares can't be shorted, and shares bought today can be sold from the next trading day"
+#: src/panels/ledger-tables/spot-sellable.ts
+msgid "没有可卖的持仓：现货和股票不能卖空（A 股当天买的下一个交易日才能卖）"
+msgstr "Nothing to sell: spot and stocks can't be shorted (A-shares bought today can be sold from the next trading day)"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"

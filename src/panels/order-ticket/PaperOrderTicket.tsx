@@ -14,6 +14,7 @@ import {
   paperRatesFor,
   type Account,
   type Dec,
+  formatQty,
 } from '@katanaview/ledger'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
@@ -43,8 +44,8 @@ import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
-import { useAshareSellable } from '../ledger-tables/ashare-sellable'
-import { ashareTicketLabels, paperTicketLabels } from './paper-ticket-labels'
+import { useSpotSellable } from '../ledger-tables/spot-sellable'
+import { spotTicketLabels, paperTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
@@ -110,11 +111,13 @@ export function PaperOrderTicket({
   // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
   const now = useNow(5_000, clockNow)
   const phase = ashare?.phase(now) ?? null
-  // A 股不能卖空：卖出侧只写现在能卖几股，一股都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）
-  const sellable = useAshareSellable(account.id, instrument, now)
+  // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）
+  const sellable = useSpotSellable(account.id, instrument, now)
   const noSell = sellable === '0'
   const ticketLabels =
-    sellable === null ? labels : ashareTicketLabels(labels, new Intl.NumberFormat(i18n.locale).format(Number(sellable)))
+    sellable === null
+      ? labels
+      : spotTicketLabels(labels, formatQty(sellable, null), account.paper?.market === 'ashare' ? t`股` : spec.base)
   // 今日收盘单只在交易时段收（同网关的 A 股规则）：午休、收盘以后、不开市的日子选不了，悬停写为什么
   const closeBlocked =
     ashare === null

@@ -308,10 +308,6 @@ msgstr "5 分钟"
 msgid "A 股分类"
 msgstr "A 股分类"
 
-#: src/panels/kit/order/position-action.ts
-msgid "A 股股票不能卖空，没有反手"
-msgstr "A 股股票不能卖空，没有反手"
-
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "Ask（主动买）"
 msgstr "Ask（主动买）"
@@ -2405,6 +2401,10 @@ msgstr "点一下隐藏这条线"
 msgctxt "提示音套装"
 msgid "爵士夜"
 msgstr "爵士夜"
+
+#: src/panels/kit/order/position-action.ts
+msgid "现货、股票不能卖空，没有反手"
+msgstr "现货、股票不能卖空，没有反手"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"

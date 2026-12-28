@@ -308,10 +308,6 @@ msgstr "5 minutes"
 msgid "A 股分类"
 msgstr "A-share categories"
 
-#: src/panels/kit/order/position-action.ts
-msgid "A 股股票不能卖空，没有反手"
-msgstr "A-share stocks can't be shorted, so there is no reverse"
-
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "Ask（主动买）"
 msgstr "Ask (aggressive buy)"
@@ -2405,6 +2401,10 @@ msgstr "Click to hide this line"
 msgctxt "提示音套装"
 msgid "爵士夜"
 msgstr "Jazz night"
+
+#: src/panels/kit/order/position-action.ts
+msgid "现货、股票不能卖空，没有反手"
+msgstr "Spot and stocks can't be shorted, so there is no reverse"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"

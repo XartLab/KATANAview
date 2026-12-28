@@ -2,7 +2,8 @@
 import type { Order, Trade } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
-import { ashareSellableOf } from './ashare-sellable'
+import { canShort } from '../kit/order/can-short'
+import { spotSellableOf } from './spot-sellable'
 
 const STOCK = '605990.XSHG'
 const NOW = Date.parse('2026-10-08T10:30:00+08:00')
@@ -16,7 +17,7 @@ const sell = (qty: string) =>
   ({ accountId: 'a1', instrument: STOCK, side: 'sell', qty, filledQty: '0' }) as unknown as Order
 
 const sellable = (fills: Trade[], liveOrders: Order[] = [], held: string | null = null) =>
-  ashareSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, held, now: NOW })
+  spotSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, held, now: NOW })
 
 describe('A 股模拟盘现在能卖几股', () => {
   it('没有持仓是 0：不能卖空', () => {
@@ -32,14 +33,26 @@ describe('A 股模拟盘现在能卖几股', () => {
 
   it('品种目录认不得时按持仓减挂着的卖单', () => {
     const input = { account, instrument: STOCK, fills: [], liveOrders: [sell('100')], held: '300', now: NOW }
-    expect(ashareSellableOf({ ...input, instrumentOf: () => undefined })).toBe('200')
+    expect(spotSellableOf({ ...input, instrumentOf: () => undefined })).toBe('200')
   })
 
-  it('别的账户不设限', () => {
-    const crypto = { id: 'a1', source: 'paper', paper: { market: 'crypto' } } as never
+  it('加密现货同样不能卖空，能卖的是持仓减挂着的卖单', () => {
+    const coin = { id: 'a1', source: 'paper', paper: { market: 'crypto' } } as never
+    const spot = () => ({ product: 'spot' }) as unknown as Instrument
+    const input = { account: coin, instrument: STOCK, fills: [], instrumentOf: spot, now: NOW }
+    expect(spotSellableOf({ ...input, liveOrders: [], held: null })).toBe('0')
+    expect(spotSellableOf({ ...input, liveOrders: [sell('0.4')], held: '1' })).toBe('0.6')
+  })
+
+  it('能开空的不设限：合约、规格写了能做空的现货（借币）；别的账户也不设限', () => {
+    expect(canShort('crypto', undefined, { product: 'perp' })).toBe(true)
+    expect(canShort('crypto', { allowShort: true }, { product: 'spot' })).toBe(true)
+    expect(canShort('crypto', { allowShort: false }, undefined)).toBe(false)
+    expect(canShort('ashare', undefined, undefined)).toBe(false)
+    const sim = { id: 'a1', source: 'sim' } as never
     expect(
-      ashareSellableOf({
-        account: crypto,
+      spotSellableOf({
+        account: sim,
         instrument: STOCK,
         fills: [],
         liveOrders: [],

@@ -14,7 +14,7 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { useLastClose } from '../hud/last-close'
 import { set } from '../shared'
-import { ashareSellableNow, noSellableNote, useAshareSellable } from '../../ledger-tables/ashare-sellable'
+import { spotSellableNow, noSellableNote, useSpotSellable } from '../../ledger-tables/spot-sellable'
 import { placeMarket, tradeQty } from './trade-actions'
 import type { TradeBarProps, TradeSide } from './trade-bar/trade-bar-contract'
 import { useTradeScope } from './use-trade-scope'
@@ -28,7 +28,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const { t } = useLingui()
   const { host, trading, scope } = useTradeScope(ctx)
   const note = useTradeNote(ctx.instance.id)
-  const sellable = useAshareSellable(scope?.accountId, scope?.instrument)
+  const sellable = useSpotSellable(scope?.accountId, scope?.instrument)
   const close = useLastClose(ctx.instance.id)
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   const replaying = scope !== null && scope.accountId === trading.account?.id
@@ -46,8 +46,8 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
       : undefined
   const go = (side: TradeSide) => {
     if (busy || !scope || blocked !== undefined) return
-    // A 股不能卖空：快捷键到这里时卖出块可能根本没摆出来
-    if (side === 'sell' && ashareSellableNow(host, scope.accountId, scope.instrument) === '0')
+    // 不能开空的品种：快捷键到这里时卖出块可能根本没摆出来
+    if (side === 'sell' && spotSellableNow(host, scope.accountId, scope.instrument) === '0')
       return void noteResult(
         ctx.instance.id,
         Promise.resolve({ ok: false, code: 'position', message: noSellableNote() }),

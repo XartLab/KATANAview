@@ -24,7 +24,7 @@ export type TradeBarProps = {
   qty: TradeQtyProps
   /** 下不了单的原因（未连接、没有价）；块照样能聚焦，悬停写原因。 */
   blocked?: string
-  /** 一股都卖不了（A 股不能卖空）：不摆卖出块。 */
+  /** 一股都卖不了（现货、股票不能卖空）：不摆卖出块。 */
   noSell?: boolean
   /** 交易锁着：只许减仓，悬停写出来。 */
   locked: boolean

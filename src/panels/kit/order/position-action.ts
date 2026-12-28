@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { isPerpRef, type Account } from '@katanaview/ledger'
+import { isPerpRef, type Account, type InstrumentSpec } from '@katanaview/ledger'
 import type { ExecutionResult, PositionView } from '../../../execution/client'
+import { knownInstrument } from '../../../connections/sources/data-sources'
+import { canShort } from './can-short'
 import { heldBooks } from './held-books'
 import { needsConfirm, positionNotional } from './confirm-rule'
 import type { PanelHost } from '../host'
@@ -58,11 +60,14 @@ export function requestPositionAction(
   }
   // 没有持仓：交给 Gateway 拒，原因写在交易条上
   if (held.length === 0) return void noteResult(ctx.instance.id, run())
-  // A 股股票不能卖空：按钮不摆反手，快捷键到这里时照实说
+  // 现货、股票不能卖空：按钮不摆反手，快捷键到这里时照实说
   const accounts = host.ledger.queryAll({ kind: 'accounts' }) as Account[]
   const account = accounts.find((item) => item.id === accountId)
-  if (action === 'reverse' && account?.paper?.market === 'ashare') {
-    const message = t`A 股股票不能卖空，没有反手`
+  const specs = host.ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]
+  const spec = specs.find((item) => item.ref === instrument)
+  const market = account?.source === 'paper' ? account.paper?.market : undefined
+  if (action === 'reverse' && market && !canShort(market, spec, knownInstrument(instrument))) {
+    const message = t`现货、股票不能卖空，没有反手`
     return void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'position', message }))
   }
   if (action === 'reverse' && held.length > 1) {

@@ -24,7 +24,7 @@ import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
 import { requestPositionAction } from '../../kit/order/position-action'
 import { noteResult } from '../../kit/order/trade-note'
-import { ashareSellableNow, noSellableNote } from '../../ledger-tables/ashare-sellable'
+import { spotSellableNow, noSellableNote } from '../../ledger-tables/spot-sellable'
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
@@ -84,7 +84,7 @@ export function tradeOrderEntries(
           [t`卖出`, 'sell', 'stop'],
         ]
   ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
-  const noSell = scope !== null && ashareSellableNow(host, scope.accountId, scope.instrument) === '0'
+  const noSell = scope !== null && spotSellableNow(host, scope.accountId, scope.instrument) === '0'
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
     label: type === 'limit' ? t`${label} ${amount}${where} 限价` : t`${label} ${amount}${where} 止损`,
@@ -279,8 +279,8 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
   )
   return [
     { type: 'item', label: t`平仓`, onSelect: () => requestPositionAction(host, ctx, scope, 'close') },
-    // A 股股票不能卖空，没有反手
-    ...(ashareSellableNow(host, scope.accountId, scope.instrument) === null
+    // 现货、股票不能卖空，没有反手
+    ...(spotSellableNow(host, scope.accountId, scope.instrument) === null
       ? [
           {
             type: 'item' as const,
