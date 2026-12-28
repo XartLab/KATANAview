@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { checkDependencyHygiene, findPlaywrightPinDrift } from './check-dependency-hygiene.mjs'
+import {
+  checkDependencyHygiene,
+  findPlaywrightPackageDrift,
+  findPlaywrightPinDrift,
+} from './check-dependency-hygiene.mjs'
 
 describe('check-dependency-hygiene', () => {
   it('detects zero unintended version drift across workspace packages', () => {
@@ -19,6 +23,15 @@ describe('check-dependency-hygiene', () => {
     expect(errors[1]).toContain('ci.yml:3')
   })
 
+  it('reports a Playwright CLI package left behind by an upgrade', () => {
+    const errors = findPlaywrightPackageDrift('1.66.1', [
+      { scope: 'root', dep: '@playwright/test', version: '1.66.1' },
+      { scope: 'root', dep: 'playwright', version: '1.56.1' },
+    ])
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toContain('root 的 playwright 是 1.56.1')
+  })
+
   it.each([
     ['npx @playwright/test@1.56.1 --version', 1],
     ['npx playwright@1.66.1-beta.1 --version', 1],
@@ -30,6 +43,8 @@ describe('check-dependency-hygiene', () => {
     ['npx playwright@v1.56.1 --version', 1],
     ["echo 'check #1708' && npx playwright@1.56.1 --version", 1],
     ['pin=playwright@1.56.1', 1],
+    ['image: mcr.microsoft.com/playwright:v1.66.1-beta.1-noble', 1],
+    ['image: mcr.microsoft.com/playwright:v1.66.1-noble-arm64', 0],
     ['npx playwright@1.66.1-noble.1 --version', 1],
     ['image: mcr.microsoft.com/playwright:v1.66.1-noble # was mcr.microsoft.com/playwright:v1.56.1-noble', 0],
     ['image: mcr.microsoft.com/playwright:v1.56.1-noble # keep', 1],

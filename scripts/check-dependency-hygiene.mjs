@@ -17,7 +17,6 @@ export const ALIGNED_PACKAGES = [
   '@types/three',
   '@types/node',
   '@types/react',
-  '@playwright/test',
   '@modelcontextprotocol/sdk',
   'hyparquet',
   'zod',
@@ -67,8 +66,8 @@ function isAllowedException(scope, section, dep, spec) {
   return spec === rule
 }
 
-// 镜像不管从哪个镜像站拉都认，标签末尾的系统代号（-noble）不算版本。
-const IMAGE_PIN = /\/playwright:v(\d+\.\d+\.\d+)/g
+// 镜像不管从哪个镜像站拉都认，标签末尾的系统代号（-noble）不算版本，预发布后缀算。
+const IMAGE_PIN = /\/playwright:v(\d+\.\d+\.\d+(?:-(?!(?:focal|jammy|noble|resolute)\b)[\w.]+)?)/g
 // npm 包连预发布后缀一起比；eslint-plugin-playwright 这类别的包不算。
 const PACKAGE_PIN = /(?<![\w@/-])(?:playwright(?:-core)?|@playwright\/test)@v?(\d+\.\d+\.\d+(?:-[\w.-]+)?)/g
 // 引号里的 # 不是注释；引号不配对时整行照查，宁可误报不漏报。
@@ -96,6 +95,24 @@ export function findPlaywrightPinDrift(expected, workflows) {
     })
   }
   return errors
+}
+
+/** `playwright test` 实际跑的是 playwright 包，它与 playwright-core 单独写版本，升级漏改一个，CI 就会去找镜像里没有的浏览器。 */
+const PLAYWRIGHT_PACKAGES = ['@playwright/test', 'playwright', 'playwright-core']
+
+/**
+ * 各 package.json 直接依赖的 Playwright 包必须是同一版。
+ * @param {string} expected 根 package.json 的 @playwright/test 版本
+ * @param {{ scope: string, dep: string, version: string }[]} entries
+ */
+export function findPlaywrightPackageDrift(expected, entries) {
+  return entries
+    .filter(({ version }) => version !== expected)
+    .map(
+      ({ scope, dep, version }) =>
+        `[playwright-pin] ${scope} 的 ${dep} 是 ${version}，根 @playwright/test 是 ${expected}\n` +
+        `  [FIX] 把 ${dep} 改成 ${expected}，再跑 pnpm install；三个包（${PLAYWRIGHT_PACKAGES.join('、')}）要一起升。`,
+    )
 }
 
 function readWorkflows(root) {
@@ -127,6 +144,7 @@ export function checkDependencyHygiene(root = REPO) {
   }
 
   const seen = new Map()
+  const playwrightEntries = []
   for (const dep of ALIGNED_PACKAGES) seen.set(dep, [])
 
   for (const [scope, file] of manifests) {
@@ -134,6 +152,8 @@ export function checkDependencyHygiene(root = REPO) {
     for (const section of ['dependencies', 'devDependencies', 'peerDependencies']) {
       const group = pkg[section]
       if (!group) continue
+      for (const dep of PLAYWRIGHT_PACKAGES)
+        if (dep in group) playwrightEntries.push({ scope, dep, version: normalizeVersion(group[dep], dep, catalog) })
       for (const dep of ALIGNED_PACKAGES) {
         if (!(dep in group)) continue
         const spec = group[dep]
@@ -162,6 +182,7 @@ export function checkDependencyHygiene(root = REPO) {
 
   const rootPkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const playwright = normalizeVersion(rootPkg.devDependencies['@playwright/test'], '@playwright/test', catalog)
+  errors.push(...findPlaywrightPackageDrift(playwright, playwrightEntries))
   errors.push(...findPlaywrightPinDrift(playwright, readWorkflows(root)))
   return errors
 }
