@@ -968,3 +968,51 @@ test('「盘前盘中盘后」盘中页报头里，涨跌分布每档的家数�
   // 11 档的家数都写了（柱再矮也不丢数），档名两行都在。
   await expect(masthead.locator('.k-dist-count')).toHaveCount(11)
 })
+
+// #3467：「市场宽度」里的涨跌分布，家数、档名、横轴互不压着，图用满格子的宽。按元素边框判。
+test('A 股复盘的涨跌分布：家数与档名不重叠，图用满格子宽', async ({ page }) => {
+  test.setTimeout(180_000)
+  await openBoard(page)
+  for (const [width, height] of [
+    [1600, 900],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    const chart = tile(page, '市场宽度').locator('.k-pulse-dist')
+    await expect(chart.locator('.k-dist-col').first()).toBeVisible()
+    const problems = () =>
+      chart.evaluate((root) => {
+        const text = (el: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return range.getBoundingClientRect()
+        }
+        const shown = (selector: string) =>
+          [...root.querySelectorAll(selector)]
+            .filter((el) => getComputedStyle(el).visibility !== 'hidden' && el.textContent)
+            .map((el) => ({ name: el.textContent, box: text(el) }))
+            .filter((item) => item.box.width > 0)
+        const counts = shown('.k-dist-count')
+        const labels = shown('.k-dist-label')
+        const all = [...counts, ...labels, ...shown('.k-pulse-dist-title'), ...shown('.k-dist-totals')]
+        const found: string[] = []
+        for (const [at, a] of all.entries())
+          for (const b of all.slice(at + 1))
+            if (
+              Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 &&
+              Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1
+            )
+              found.push(`${a.name} 压着 ${b.name}`)
+        // 横轴是柱区的下边：家数不能掉到它下面。
+        const axis = root.querySelector('.k-dist-plot')!.getBoundingClientRect().bottom
+        for (const count of counts) if (count.box.bottom > axis + 1) found.push(`${count.name} 越过横轴`)
+        const cell = root.closest('.k-pulse')!.getBoundingClientRect()
+        const own = root.getBoundingClientRect()
+        if (own.left - cell.left > 12 || cell.right - own.right > 12)
+          found.push(`左右空着 ${own.left - cell.left} / ${cell.right - own.right}`)
+        return found
+      })
+    await expect.poll(problems, { message: `${width}×${height}` }).toEqual([])
+    await page.screenshot({ path: test.info().outputPath(`dist-${width}.png`) })
+  }
+})

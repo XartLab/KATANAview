@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Up/down distribution in the A-share review board is readable again.** The bars now use the full width of the market breadth cell, and the counts no longer sit on top of the bin names and the axis."
+time: 2026-12-29T12:02:00Z
