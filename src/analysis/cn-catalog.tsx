@@ -38,6 +38,7 @@ import { createMoneyShiftComponents } from './money-shift-catalog'
 import { createNextSealComponents } from './next-seal-catalog'
 import { createBoardStrengthComponents } from './board-strength-catalog'
 import { createDigestComponents } from './digest-catalog'
+import { createFormulaComponents } from './formula-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 import { createLimitDeskComponents } from './limit-desk-catalog'
 import { createDeskComponents } from './desk-catalog'
@@ -45,6 +46,7 @@ import { createSealBookComponents } from './seal-book-catalog'
 import { createEmotionCurvesComponents } from './emotion-curves-catalog'
 import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
+import { createBullHistoryComponents } from './bull-history-catalog'
 import { createReminderComponents } from './reminder-catalog'
 import { createThemePoolComponents } from './theme-pool-catalog'
 import { createAuctionComponents } from './auction-catalog'
@@ -522,6 +524,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createBoardDensityComponents(env),
     // 概念强度（BoardStrength）：登记与实现在 board-strength-catalog.tsx。
     ...createBoardStrengthComponents(env),
+    // 选股公式（FormulaScreen）：登记与实现在 formula-catalog.tsx。
+    ...createFormulaComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
     ...createFinancialsComponents(),
     // 题材涨停（LimitDesk、TurnoverForecast，#2739）：登记与实现在 limit-desk-catalog.tsx。
@@ -538,6 +542,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createDigestComponents(env),
     // 重点资讯（KeyNews）：登记与实现在 key-news-catalog.tsx。
     ...createKeyNewsComponents(env),
+    // 历史牛股（BullHistory，#2990）：登记与实现在 bull-history-catalog.tsx。
+    ...createBullHistoryComponents(env),
     // 今日重要提醒（ReminderList）：登记与实现在 reminder-catalog.tsx。
     ...createReminderComponents(env),
     // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。

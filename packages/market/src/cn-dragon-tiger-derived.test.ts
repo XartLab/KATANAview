@@ -54,9 +54,10 @@ describe('席位的类别与简称', () => {
     expect(seatKindOf(`Broker${LIMITED}${place}${BRANCH}`, false)).toBe('branch')
   })
 
-  it('营业部简称：去掉券商全称与「证券营业部 / 分公司」后缀；认不出就用原名；机构与北向没有简称', () => {
+  it('营业部简称：去掉券商全称与「证券营业部」后缀、分公司留着；认不出就用原名；机构与北向没有简称', () => {
     expect(seatShortOf(`Broker${LIMITED}${place}${BRANCH}`, 'branch')).toBe(place)
-    expect(seatShortOf(`Broker${LIMITED}${place}${SUB}`, 'branch')).toBe(place)
+    // 分公司留着（#2663 设计评审）：只剩地名像个类别。
+    expect(seatShortOf(`Broker${LIMITED}${place}${SUB}`, 'branch')).toBe(`${place}${SUB}`)
     expect(seatShortOf('Sim securities branch 2', 'branch')).toBe('Sim securities branch 2')
     // 去完是空的（席位名就是公司全称）：用原名，不留空。
     expect(seatShortOf(`Broker${LIMITED}`, 'branch')).toBe(`Broker${LIMITED}`)
@@ -157,7 +158,67 @@ describe('全日席位与上榜个股', () => {
     expect(parseSeatChips('{"a":1}')).toEqual([])
     expect(parseSeatChips(null)).toEqual([])
     expect(parseSeatChips('[{"seat":"S","kind":"other","net":1},{"seat":"T","kind":"branch","net":"x"}]')).toEqual([
-      { seat: 'T', short: '', kind: 'branch', net: null },
+      // 旧存档的席位只有四项（#2663 之前）：其余读作 null，不当 0。
+      {
+        seat: 'T',
+        short: '',
+        kind: 'branch',
+        net: null,
+        buy: null,
+        sell: null,
+        buyRank: null,
+        sellRank: null,
+        times: null,
+        rise: null,
+      },
     ])
+  })
+})
+
+describe('席位的名次、战绩与机构买卖（#2663）', () => {
+  const A = '600001.XSHG'
+  const ranked = (row: DatasetRow, rank: number, extra: DatasetRow = {}): DatasetRow => ({ ...row, rank, ...extra })
+  const board = [daily(A, 'one-day', 5e7)]
+  const seats = new Map<string, DatasetRow[]>([
+    [
+      A,
+      [
+        ranked(seat(A, INSTITUTION, '0', 6e7, 1e7, 'one-day'), 1),
+        ranked(seat(A, 'Branch X', '9001', 2e7, 5e6, 'one-day'), 2, { buyTimes3m: 86, riseRate3d: 45.35 }),
+        ranked(seat(A, 'Branch Y', '9002', 0, 3e7, 'one-day', 'sell'), 1),
+        // 同一个席位也在卖出榜：只留一行，卖出名次记上。
+        ranked(seat(A, 'Branch X', '9001', 2e7, 5e6, 'one-day', 'sell'), 3, { buyTimes3m: 86, riseRate3d: 45.35 }),
+        ranked(seat(A, INSTITUTION, '0', 0, 2e7, 'one-day', 'sell'), 2),
+      ],
+    ],
+  ])
+
+  it('全日席位：又买又卖的席位一行带两个名次；只在一边的另一边是 null；营业部的近三月次数与 3 日涨率照传', () => {
+    const rows = dragonTigerDayRows(board, seats)
+    expect(rows.map((row) => [row.seat, row.buyRank, row.sellRank, row.buyTimes3m, row.riseRate3d])).toEqual([
+      [INSTITUTION, 1, null, null, null],
+      ['Branch X', 2, 3, 86, 45.35],
+      ['Branch Y', null, 1, null, null],
+      [INSTITUTION, null, 2, null, null],
+    ])
+  })
+
+  it('上榜个股：机构买入、卖出是各机构专用席位之和；席位小块带买卖额、名次与战绩', () => {
+    const day = dragonTigerDayRows(board, seats)
+    const [a] = dragonTigerStockRows(board, day)
+    expect(a).toMatchObject({ institutionBuy: 6e7, institutionSell: 3e7, institutionNet: 3e7 })
+    const x = parseSeatChips(a!.seats).find((chip) => chip.seat === 'Branch X')
+    expect(x).toEqual({
+      seat: 'Branch X',
+      short: 'Branch X',
+      kind: 'branch',
+      net: 1.5e7,
+      buy: 2e7,
+      sell: 5e6,
+      buyRank: 2,
+      sellRank: 3,
+      times: 86,
+      rise: 45.35,
+    })
   })
 })

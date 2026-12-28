@@ -73,6 +73,39 @@ export function barSpans(instrument: SimInstrument, dayStart: number): readonly 
 
 const dayOf = (time: number) => Math.floor(time / DAY) * DAY
 
+/** 这一天里可以报单的时段（集合竞价与连续竞价），带阶段与能不能撤单；不开市是空。时刻换算同 barSpans。 */
+export type PhaseSpan = { from: number; to: number; phase: SessionPhase; cancellable: boolean }
+const ORDER_PHASES: ReadonlySet<SessionPhase> = new Set(['open_auction', 'continuous', 'close_auction'])
+const phaseCache = new Map<string, readonly PhaseSpan[]>()
+
+export function orderPhases(instrument: SimInstrument, dayStart: number): readonly PhaseSpan[] {
+  const key = `${instrument.ref}:${dayStart}`
+  let spans = phaseCache.get(key)
+  if (spans) return spans
+  const out: PhaseSpan[] = []
+  const noon = dayStart + DAY / 2
+  const rules = rulesFor(instrument, noon)
+  if (rules) {
+    const local = localClock(noon, rules.timeZone)
+    if (isTradingDay(local.date, rules.calendar)) {
+      const offset = Date.parse(`${local.date}T${local.clock}:00Z`) - noon
+      const midnight = Date.parse(`${local.date}T00:00:00Z`) - offset
+      for (const session of rules.sessions) {
+        if (!ORDER_PHASES.has(session.phase)) continue
+        out.push({
+          from: midnight + clockMs(session.from),
+          to: midnight + clockMs(session.to),
+          phase: session.phase,
+          cancellable: session.cancellable,
+        })
+      }
+    }
+  }
+  spans = out
+  phaseCache.set(key, spans)
+  return spans
+}
+
 /** 这一分钟（开始时间 time）出不出柱。 */
 export const isBarMinute = (instrument: SimInstrument, time: number): boolean =>
   barSpans(instrument, dayOf(time)).some(([from, to]) => time >= from && time < to)

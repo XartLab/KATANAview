@@ -50,6 +50,9 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Sentiment: 'value',
   ThemeCards: ['table'],
   LimitTimeline: ['table'],
+  // 指数页（#2661）：日 K 要开高低收、分时要昨收，字段角色推不出，不进「换个画法」的候选（同上）。
+  Candles: ['series'],
+  Intraday: ['series'],
   // RPS 强度的整格（#2674）：只认 cn.rps 的列（redHistory、listed365），同样不进「换个画法」的候选。
   RpsBoard: ['table'],
   // 恐贪指数的整格（#2679）：只认 cn.sentimentHistory 的列，同样不进「换个画法」的候选。
@@ -79,6 +82,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   SealOutcome: ['table'],
   // 概念强度（#2856）：只认 cn.fundFlow 的列（板块代码与涨跌幅），成分由件自己取，同上不进「换个画法」的候选。
   BoardStrength: ['table'],
+  // 选股公式（#2733）：命中表与命中数两张一起画，只认 cn.formulaHits / cn.formulaCounts 的列，同上不进「换个画法」的候选。
+  FormulaScreen: ['table'],
   // 财务分析（#2756）：只认 cn.financials 的列（报告期、公告日、三表科目），同上不进「换个画法」的候选。
   Financials: ['table'],
   // 题材涨停（#2739）：四池一起画、预测成交只认 cn.turnoverProjection 的列，同上不进「换个画法」的候选。
@@ -96,6 +101,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   CnEvents: ['event'],
   // 重点资讯：只认 cn.keyNews 的列，同上不进「换个画法」的候选。
   KeyNews: ['event'],
+  // 历史牛股（#2990）：排行加选中那只的走势两张表，只认 cn.bullHistory / cn.bullPath 的列，同上不进「换个画法」的候选。
+  BullHistory: ['table'],
   // 今日重要提醒（#2745）：只认 cn.announcements 的列与表头的 coverage，同上不进「换个画法」的候选。
   ReminderList: ['event'],
   // 最强题材的池子明细（#3004）：只认 cn.ladder 的列（涨停原因、连板、成交额、几天几板），同上不进「换个画法」的候选。

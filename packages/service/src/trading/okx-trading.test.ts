@@ -1059,7 +1059,8 @@ describe('保护单的结束与认腿（#2332 复审）', () => {
       const { tp, sl, algo } = await placeProtected(t)
       release = t.okx.account.holdAlgoQueries()
       t.okx.account.triggerAlgo(algo, 'sl', { ordersFirst: true, algoPush: false })
-      await until(() => stateOf(t, sl) === 'filled', '超时以后按成交价认到止损')
+      // 上限写死 3 秒：sideLookupTimeoutMs 要是没传下去，每次查询会等 5 秒，这里就得红
+      await until(() => stateOf(t, sl) === 'filled', '超时以后按成交价认到止损', 3000)
       await until(() => stateOf(t, tp) === 'canceled', '对侧止盈作废')
       // 超时的查询不缓存：每条要认腿的回报再查一次，所以不止一次，但查的都是这个号
       const queries = t.okx.account.algoQueries()

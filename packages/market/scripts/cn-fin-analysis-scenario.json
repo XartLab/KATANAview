@@ -1,0 +1,410 @@
+{
+  "note": "Golden scenario for cn-fin-analysis (#3009, TSP C06). Hand-made numbers, not a real company. Covers: a missing half-year report (2025 H1: single quarters of 2025 Q3 cannot be derived), a loss quarter (QoQ / YoY base negative), a correction announced later, Q1 QoQ against last year's Q4 single quarter, point-in-time fields, core metrics through fact refs, coverage windows, risk-warning names and BSE codes.",
+  "symbol": "000000.XSHE",
+  "reports": [
+    {
+      "periodEnd": "2024-03-31",
+      "announceDate": "2024-04-26",
+      "revised": false,
+      "values": {
+        "revenue": 100,
+        "operatingCost": 60,
+        "netIncome": 10,
+        "netIncomeParent": 9,
+        "operatingCashFlow": 4,
+        "totalAssets": 1000,
+        "totalLiabilities": 500,
+        "equityParent": 450,
+        "totalShares": 100,
+        "inventory": 40,
+        "eps": 0.09,
+        "bps": 4.5,
+        "roe": 2.0
+      }
+    },
+    {
+      "periodEnd": "2024-06-30",
+      "announceDate": "2024-08-23",
+      "revised": false,
+      "values": {
+        "revenue": 210,
+        "operatingCost": 128,
+        "netIncome": 22,
+        "netIncomeParent": 20,
+        "operatingCashFlow": 15,
+        "totalAssets": 1040,
+        "totalLiabilities": 520,
+        "equityParent": 460,
+        "totalShares": 100,
+        "inventory": 42,
+        "eps": 0.2,
+        "bps": 4.6,
+        "roe": 4.4
+      }
+    },
+    {
+      "periodEnd": "2024-09-30",
+      "announceDate": "2024-10-25",
+      "revised": false,
+      "values": {
+        "revenue": 330,
+        "operatingCost": 200,
+        "netIncome": 30,
+        "netIncomeParent": 27,
+        "operatingCashFlow": 26,
+        "totalAssets": 1060,
+        "totalLiabilities": 530,
+        "equityParent": 470,
+        "totalShares": 100,
+        "inventory": 45,
+        "eps": 0.27,
+        "bps": 4.7,
+        "roe": 5.8
+      }
+    },
+    {
+      "periodEnd": "2024-12-31",
+      "announceDate": "2025-03-28",
+      "revised": false,
+      "values": {
+        "revenue": 460,
+        "operatingCost": 280,
+        "netIncome": 38,
+        "netIncomeParent": 34,
+        "operatingCashFlow": 41,
+        "totalAssets": 1100,
+        "totalLiabilities": 560,
+        "equityParent": 480,
+        "totalShares": 100,
+        "inventory": null,
+        "eps": 0.34,
+        "bps": 4.8,
+        "roe": 7.1
+      }
+    },
+    {
+      "periodEnd": "2025-03-31",
+      "announceDate": "2025-04-25",
+      "revised": false,
+      "values": {
+        "revenue": 90,
+        "operatingCost": 70,
+        "netIncome": -6,
+        "netIncomeParent": -7,
+        "operatingCashFlow": -3,
+        "totalAssets": 1090,
+        "totalLiabilities": 570,
+        "equityParent": 470,
+        "totalShares": 100,
+        "inventory": 50,
+        "eps": -0.07,
+        "bps": 4.7,
+        "roe": -1.5
+      }
+    },
+    {
+      "periodEnd": "2025-09-30",
+      "announceDate": "2025-10-28",
+      "revised": false,
+      "values": {
+        "revenue": 320,
+        "operatingCost": 215,
+        "netIncome": 8,
+        "netIncomeParent": 6,
+        "operatingCashFlow": 12,
+        "totalAssets": 1120,
+        "totalLiabilities": 600,
+        "equityParent": 476,
+        "totalShares": 100,
+        "inventory": 55,
+        "eps": 0.06,
+        "bps": 4.76,
+        "roe": 1.3
+      }
+    },
+    {
+      "periodEnd": "2025-12-31",
+      "announceDate": "2026-03-27",
+      "revised": false,
+      "values": {
+        "revenue": 450,
+        "operatingCost": 300,
+        "netIncome": 20,
+        "netIncomeParent": 17,
+        "operatingCashFlow": 30,
+        "totalAssets": 1150,
+        "totalLiabilities": 620,
+        "equityParent": 488,
+        "totalShares": 100,
+        "inventory": 52,
+        "eps": 0.17,
+        "bps": 4.88,
+        "roe": 3.5
+      }
+    },
+    {
+      "periodEnd": "2026-03-31",
+      "announceDate": "2026-04-28",
+      "revised": false,
+      "values": {
+        "revenue": 120,
+        "operatingCost": 75,
+        "netIncome": 12,
+        "netIncomeParent": 11,
+        "operatingCashFlow": 6,
+        "totalAssets": 1180,
+        "totalLiabilities": 630,
+        "equityParent": 499,
+        "totalShares": 100,
+        "inventory": 51,
+        "eps": 0.11,
+        "bps": 4.99,
+        "roe": 2.2
+      }
+    },
+    {
+      "periodEnd": "2026-06-30",
+      "announceDate": "2026-08-21",
+      "revised": false,
+      "values": {
+        "revenue": 250,
+        "operatingCost": 150,
+        "netIncome": 26,
+        "netIncomeParent": 24,
+        "operatingCashFlow": 19,
+        "totalAssets": 1210,
+        "totalLiabilities": 640,
+        "equityParent": 512,
+        "totalShares": 100,
+        "inventory": 49,
+        "eps": 0.24,
+        "bps": 5.12,
+        "roe": 4.7
+      }
+    },
+    {
+      "periodEnd": "2026-06-30",
+      "announceDate": "2026-09-15",
+      "revised": true,
+      "values": {
+        "revenue": 245,
+        "operatingCost": 150,
+        "netIncome": 24,
+        "netIncomeParent": 22,
+        "operatingCashFlow": 19,
+        "totalAssets": 1210,
+        "totalLiabilities": 640,
+        "equityParent": 510,
+        "totalShares": 100,
+        "inventory": 49,
+        "eps": 0.22,
+        "bps": 5.1,
+        "roe": 4.3
+      }
+    }
+  ],
+  "dates": ["2024-04-26", "2025-04-30", "2026-08-25", "2026-09-16", null],
+  "facts": [
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "value"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "yoy"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "qoq"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "cumulative",
+      "measure": "yoy"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30",
+      "basis": "cumulative",
+      "measure": "qoq"
+    },
+    {
+      "field": "revenue",
+      "period": "2026-06-30"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2026-03-31",
+      "basis": "quarter",
+      "measure": "qoq"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2026-03-31",
+      "basis": "quarter",
+      "measure": "yoy"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-03-31",
+      "basis": "quarter",
+      "measure": "qoq"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-09-30",
+      "basis": "quarter",
+      "measure": "value"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-09-30",
+      "basis": "quarter",
+      "measure": "yoy"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-12-31",
+      "basis": "quarter",
+      "measure": "qoq"
+    },
+    {
+      "field": "netIncomeParent",
+      "period": "2025-12-31",
+      "basis": "cumulative",
+      "measure": "yoy"
+    },
+    {
+      "field": "operatingCashFlow",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "value"
+    },
+    {
+      "field": "totalLiabilities",
+      "period": "2026-06-30",
+      "basis": "quarter",
+      "measure": "value"
+    },
+    {
+      "field": "totalLiabilities",
+      "period": "2026-06-30",
+      "measure": "qoq"
+    },
+    {
+      "field": "inventory",
+      "period": "2025-03-31",
+      "measure": "qoq"
+    },
+    {
+      "field": "inventory",
+      "period": "2024-12-31"
+    },
+    {
+      "field": "eps",
+      "period": "2026-06-30",
+      "basis": "quarter"
+    },
+    {
+      "field": "roe",
+      "period": "2026-06-30"
+    },
+    {
+      "field": "roe",
+      "period": "2026-06-30",
+      "measure": "yoy"
+    },
+    {
+      "field": "roe",
+      "period": "2026-06-30",
+      "basis": "quarter"
+    },
+    {
+      "field": "bps",
+      "period": "2026-06-30",
+      "measure": "qoq"
+    },
+    {
+      "field": "totalShares",
+      "period": "2026-06-30"
+    },
+    {
+      "field": "revenue",
+      "period": "2025-06-30"
+    },
+    {
+      "field": "goodwill",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "grossMargin",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "revenueYoy",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "netIncomeParentYoy",
+      "period": "2025-03-31"
+    },
+    {
+      "metric": "cashToProfit",
+      "period": "2025-03-31"
+    },
+    {
+      "metric": "debtRatio",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "eps",
+      "period": "2026-06-30"
+    },
+    {
+      "metric": "roe",
+      "period": "2024-03-31"
+    },
+    {
+      "metric": "grossMargin",
+      "period": "2023-12-31"
+    }
+  ],
+  "windows": [8, 4, 12],
+  "names": [
+    "ST模拟主板",
+    "*ST海润",
+    "S*ST前锋",
+    "SST华新",
+    "st 小写",
+    " ST空格",
+    "模拟沪主板",
+    "BEST科技",
+    "退市ST",
+    "",
+    null
+  ],
+  "codes": [
+    "920999",
+    "830799",
+    "430047.BJ",
+    "BJ872808",
+    "bj920799",
+    "870001.BJSE",
+    "600519",
+    "sh688001",
+    "300750.SZ",
+    "000001",
+    "159915",
+    "510300",
+    "abc",
+    "12345",
+    "123456"
+  ]
+}

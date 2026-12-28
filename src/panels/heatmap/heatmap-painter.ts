@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
+import { orderDerivedFeed } from '@katanaview/market/order-events'
 import { HeatmapLayer } from '@katanaview/chart/gpu'
-import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
+import type { Painter, PainterEnv, PaintInput, PaintSize } from '../kit/paint/paint-protocol'
 import { TradeLog, bookColumn, clusterWithStats, cvdPoints, ladderWindow, volumeBins } from './heatmap-data'
 import { drawOverlay, drawTicks3d, timeTickEvery, type DepthBar, type VolumeBar } from './heatmap-draw'
 import { Cutoffs, FrameClock, GroundCache, HeatmapReporter, VOLUME_BIN_PX, beginFrame } from './heatmap-frame'
@@ -108,17 +109,31 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
   const { status } = reporter
   const report = reporter.report.bind(reporter)
 
-  const stopDepth = env.feed.subscribeDepth!(
+  // 逐笔委托模式（#2637）：盘口、成交、盘口历史都从委托事件重建，其余照旧。
+  const { getOrderEvents, subscribeOrderEvents } = env.feed
+  const feed =
+    view.source === 'orders' && getOrderEvents && subscribeOrderEvents
+      ? orderDerivedFeed(
+          {
+            getOrderEvents: getOrderEvents.bind(env.feed),
+            subscribeOrderEvents: subscribeOrderEvents.bind(env.feed),
+          },
+          env.now,
+          view.tradingDay,
+          view.orderTexts,
+        )
+      : env.feed
+  const stopDepth = feed.subscribeDepth!(
     { symbol: env.symbol },
     (update) => {
       book.apply(update)
       if (book.time !== null) report({ ready: true })
     },
-    (connected) => report({ live: connected }),
+    (connected, message) => report({ live: connected, notice: connected ? null : (message ?? null) }),
   )
   // 先订再拉：历史回来之前到的实时成交按 id 去重并进来，不重不漏。
   const stopTrades =
-    env.feed.subscribeTrades?.({ symbol: env.symbol }, (batch) => {
+    feed.subscribeTrades?.({ symbol: env.symbol }, (batch) => {
       if (trades.add(batch)) env.invalidate()
     }) ?? (() => {})
 
@@ -160,9 +175,9 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
     const end = env.now()
     const start = Math.floor((end - HISTORY_MS) / HISTORY_COLUMN_MS) * HISTORY_COLUMN_MS
     const levelPrice = view.tick * view.step
-    if (env.feed.getDepthHistory) {
+    if (feed.getDepthHistory) {
       report({ history: 'loading' })
-      env.feed
+      feed
         .getDepthHistory({
           symbol: env.symbol,
           start,
@@ -186,7 +201,7 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
     } else {
       report({ history: 'none' })
     }
-    env.feed.getTrades?.({ symbol: env.symbol, start, end, limit: HISTORY_TRADES, signal }).then(
+    feed.getTrades?.({ symbol: env.symbol, start, end, limit: HISTORY_TRADES, signal }).then(
       (past) => {
         if (!signal.aborted && trades.add(past)) env.invalidate()
       },

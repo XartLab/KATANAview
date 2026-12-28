@@ -28,6 +28,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.dragonTigerSeats': msg`龙虎榜席位`,
   'cn.dragonTigerDay': msg`龙虎榜全日席位`,
   'cn.dragonTigerStocks': msg`龙虎榜上榜个股`,
+  'cn.dragonTigerSeatTrades': msg`营业部近一月上榜`,
   'cn.fundFlow': msg`板块资金流向`,
   'cn.stockFlow': msg`个股资金流向`,
   'cn.hotStocks': msg`个股人气排行`,
@@ -48,8 +49,13 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.periodRank': msg`区间涨跌`,
   'cn.rps': msg`RPS 相对强度`,
   'cn.newHigh': msg`百日新高`,
+  'cn.bullHistory': msg`历史牛股`,
+  'cn.bullPath': msg`历史牛股走势`,
   'cn.boardMembers': msg`板块成分`,
   'cn.sentimentHistory': msg`情绪走势`,
+  'cn.marketStats': msg`大盘指标`,
+  'cn.marketTrend': msg`趋势强度`,
+  'cn.dailyBars': msg`日 K（按日期区间）`,
   'cn.marketPhase': msg`情绪周期`,
   'cn.mainline': msg`市场主线`,
   'cn.abnormalEdge': msg`异动边缘`,
@@ -63,6 +69,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.boardIntraday': msg`板块盘中曲线`,
   'cn.boardRotation': msg`板块切换走势`,
   'cn.boardIntradayRank': msg`盘中板块榜`,
+  'cn.formulaHits': msg`选股公式命中`,
+  'cn.formulaCounts': msg`选股公式命中数`,
   'cn.boardRelay': msg`板块领涨接力`,
   'cn.boardFlowTrail': msg`板块资金流水`,
   'cn.financials': msg`财务报表`,
@@ -76,6 +84,15 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
 export function datasetName(i18n: I18n, id: string, reported?: string): string {
   const descriptor = NAMES[id]
   return descriptor ? i18n._(descriptor) : (reported ?? id)
+}
+
+/**
+ * 同上，但给描述符：嵌进取不到的原因里（「市场宽度：上游超时」），显示时才按当前语言翻，给 Agent 的是中文（#2869）。
+ * 服务报的名字不在目录里，id 就是原文，没有译文时 Lingui 原样返回它（同 i18n/problem.ts 的 serverProblem）。
+ */
+export function datasetNameMessage(id: string, reported?: string): MessageDescriptor {
+  const text = reported ?? id
+  return NAMES[id] ?? { id: text, message: text }
 }
 
 // 能事后核的那几张 A 股表（涨停四池、连板梯队、市场情绪、龙虎榜）的数值列：手写明日验证（#1802）的表单与那句话里用。

@@ -15,8 +15,9 @@ import { HOTKEYS, type HotkeyDef, type HotkeyId, type HotkeyScope } from './hotk
 // （只用这几个函数，不用它的全局管理器：监听仍然挂在各处原来挂的地方，只是判断改成查这张表）。
 // 评估记录见 #239 的 PR：自己写要重做 Mod / 死键 / 隐含 Shift / 显示这几块，它们恰好也是设置窗口改键要用的。
 
-/** 按键事件里这里用到的几项（浏览器的、React 的键盘事件和测试里手写的都行）。 */
-export type KeyEventLike = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey'>
+/** 按键事件里这里用到的几项（浏览器的、React 的键盘事件和测试里手写的都行）。target 用来认出「这一下是在输入框里打字」。 */
+export type KeyEventLike = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'altKey' | 'ctrlKey' | 'metaKey'> &
+  Partial<Pick<KeyboardEvent, 'target'>>
 
 export type HotkeyPlatform = 'mac' | 'windows' | 'linux'
 
@@ -30,8 +31,41 @@ const parsed = (keys: string, platform: HotkeyPlatform): ParsedHotkeyChord => {
   return value
 }
 
+/** 焦点在文字输入框里（输入框、文本域、下拉、可编辑区域）。只看事件目标的几个字段，单测不用起 DOM。 */
+export function isTextEntry(target: EventTarget | null): boolean {
+  const node = target as {
+    tagName?: string
+    isContentEditable?: boolean
+    closest?: (selector: string) => unknown
+  } | null
+  if (!node) return false
+  if (node.isContentEditable === true) return true
+  const tag = typeof node.tagName === 'string' ? node.tagName.toUpperCase() : ''
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+  return typeof node.closest === 'function' && node.closest('[contenteditable]:not([contenteditable="false"])') != null
+}
+
+const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Backspace', 'Delete'])
+const EDIT_COMMANDS = new Set(['a', 'c', 'v', 'x', 'y', 'z'])
+
+// 输入框自己要用的键：打字、移光标、删字，和 Mod 加 A / C / V / X / Y / Z。面板的快捷键监听挂在外框上，输入框里的键会冒泡
+// 上去；认成快捷键就会 preventDefault，全选失效，新打的数接在旧数后面（盘口数量 100 打成 100200）。
+// Enter、Escape、Tab、功能键和其余组合键不算，输入框里照样能用来呼出功能。
+function editsText(event: KeyEventLike, platform: HotkeyPlatform): boolean {
+  if (!isTextEntry(event.target ?? null)) return false
+  const mac = platform === 'mac'
+  const mod = mac ? event.metaKey : event.ctrlKey
+  const other = mac ? event.ctrlKey : event.metaKey
+  if (other || (mod && event.altKey)) return false
+  if (mod) return CARET_KEYS.has(event.key) || EDIT_COMMANDS.has(event.key.toLowerCase())
+  // macOS 上 Option 是打字用的（组字符、按词移动）；别处 Alt 组合不打字。
+  if (event.altKey && !mac) return false
+  return event.key.length === 1 || CARET_KEYS.has(event.key)
+}
+
 // 键一律经 keysOf 读：用户在设置里改过的（bindings.ts）优先，没改过的用表里的默认键。
 const matches = (event: KeyEventLike, id: string, platform: HotkeyPlatform) =>
+  !editsText(event, platform) &&
   keysOf(id).some((keys) => matchesKeyboardEvent(event as KeyboardEvent, parsed(keys, platform), platform))
 
 /** 这次按键在给定的范围里是哪个动作；不是表里的键是 null。同一范围内没有两个动作共用一个键（单测守着），所以结果唯一。 */

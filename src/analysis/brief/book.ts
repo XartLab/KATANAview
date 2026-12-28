@@ -7,6 +7,7 @@ import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dat
 import { log } from '../../logging/log'
 import type { Problem } from '../../i18n/problem'
 import { parseBrief, placeholdersOf, type BriefDoc, type BriefModule, type Compare } from './doc'
+import { cleanFocus } from './focus'
 import { JUDGEABLE, judgeCheck, settledAt, subjectParamsProblem, type CheckResult } from './judge'
 import {
   pickCites,
@@ -22,6 +23,7 @@ import {
   unitOf,
 } from './resolve'
 import { createRangeBook, type RangeBook } from './range-book'
+import { createFinBook, type FinBook, type FinPort } from '../fin-brief/book'
 
 // 稿件库（规格 #1802）：三个模块各交易日的稿（各个版本）与明日验证的条件、判定结果。
 // 只经这里改：收稿（人在对话里点「放进看板」的 Agent 代码块）、接受、改、退回、手写明日验证、判定；每一下记一条日志（谁、什么时候、哪一篇），给 #267 的采纳统计留底。
@@ -51,6 +53,8 @@ export type BriefEntry = {
   sections: StoredSection[]
   hidden: HiddenSentence[]
   cites: Record<string, FrozenCite>
+  /** 写稿前填的「特别关注的方向」（#3014，≤ 80 字）；没填没有这个字段。点「改」复制的新版照抄。 */
+  focus?: string
 }
 
 export type CheckState = 'draft' | 'accepted' | 'rejected'
@@ -92,6 +96,8 @@ export type BriefPort = {
   load(): Promise<BriefData>
   putEntry(entry: BriefEntry): Promise<void>
   putCheck(check: CheckEntry): Promise<void>
+  /** AI 财务分析稿（#3009）存在同一个库里；不给就只在内存里。 */
+  fin?: FinPort
 }
 
 export const memoryBriefPort = (): BriefPort => {
@@ -120,6 +126,8 @@ export type BriefState = BriefData & {
   waiting: Record<string, number>
   /** 判不了、下次再试的原因：条件 id → 原因（只在内存里）。 */
   pending: Record<string, Problem>
+  /** 请 Agent 写时填的关注方向：模块:交易日 → 方向（只在内存里，#3014）。收稿时记到稿上。 */
+  focus: Record<string, string>
 }
 
 export type BriefAction =
@@ -149,7 +157,8 @@ export type BriefAction =
       value: number
       text: string
     }
-  | { type: 'wait'; module: BriefModule; date: string }
+  /** focus：这次填的关注方向（#3014）；没填或空串把先前记下的清掉。 */
+  | { type: 'wait'; module: BriefModule; date: string; focus?: string | null }
   | { type: 'unwait'; module: BriefModule; date: string }
 
 export type BriefResult = { ok: true; id?: string } | { ok: false; problems: Problem[] }
@@ -176,6 +185,8 @@ export type BriefBook = {
   judge(): Promise<void>
   /** K 线「区间事件」栏的 Agent 总结（#2189）：只在内存里，不进上面的稿件库。 */
   range: RangeBook
+  /** AI 财务分析稿（#3009）：一只票一个报告期一档，同样先是草稿、人接受才算数。 */
+  financials: FinBook
 }
 
 const newId = (prefix: string) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
@@ -190,7 +201,14 @@ export function createBriefBook({
   lookup: BriefLookup
   now?: () => number
 }): BriefBook {
-  const store = createStore<BriefState>({ entries: [], checks: [], ready: false, waiting: {}, pending: {} })
+  const store = createStore<BriefState>({
+    entries: [],
+    checks: [],
+    ready: false,
+    waiting: {},
+    pending: {},
+    focus: {},
+  })
   const save = (task: Promise<void>) =>
     task.catch((error: unknown) => {
       const reason = error instanceof Error ? error.message : String(error)
@@ -234,6 +252,8 @@ export function createBriefBook({
     if (store.state.entries.some((entry) => entry.origin === origin))
       return { ok: true as const, duplicate: true, module: doc.module, tradeDate: doc.tradeDate, shown: 0, hidden: 0 }
     const at = now()
+    // 关注方向（#3014，#2770 实现决定 3）：先用请求时记下的，没有再用稿里回写的；都没有就不写。
+    const focus = cleanFocus(store.state.focus[waitKey(doc.module, doc.tradeDate)] ?? doc.focus)
     // 同一模块同一天还没处理的草稿被新的这份替下（它带的还没接受的条件一起作废）。
     for (const old of store.state.entries)
       if (old.module === doc.module && old.tradeDate === doc.tradeDate && old.state === 'draft') {
@@ -257,6 +277,7 @@ export function createBriefBook({
       sections: resolved.sections,
       hidden: resolved.hidden,
       cites: resolved.cites,
+      ...(focus ? { focus } : {}),
     }
     putEntry(entry)
     const base = store.state.checks.length
@@ -408,7 +429,16 @@ export function createBriefBook({
           const waiting = { ...state.waiting }
           if (action.type === 'wait') waiting[key] = at
           else delete waiting[key]
-          return { ...state, waiting }
+          if (action.type === 'unwait') return { ...state, waiting }
+          // 复盘的请求顺带要同一天的明日验证（brief-request.ts），那份稿也记同一个方向。
+          const focus = { ...state.focus }
+          const text = cleanFocus(action.focus)
+          for (const module of action.module === 'recap' ? (['recap', 'nextDay'] as const) : [action.module]) {
+            const slot = waitKey(module, action.date)
+            if (text) focus[slot] = text
+            else delete focus[slot]
+          }
+          return { ...state, waiting, focus }
         })
         return { ok: true }
       }
@@ -527,6 +557,7 @@ export function createBriefBook({
     store,
     ready,
     range: createRangeBook({ lookup, now }),
+    financials: createFinBook({ port: port.fin, lookup, now }),
     receive,
     act,
     specOf: (dataset) => lookup(dataset)?.spec ?? null,
