@@ -7,11 +7,14 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
 import { adjustment, buildMatrix, isNewHigh, NEW_HIGH_DAYS, type Series } from './day-bars-calc.ts'
+import { directoryOfSteps } from './directory.ts'
 import { createDayBarsStore, latestPackageDay, wantedDays, type DayRow } from './day-bars.ts'
 import { createHeavyQueue, oncePerDay } from './heavy-queue.ts'
 import { ashareAdapter } from './index.ts'
+import type { PackageRow } from './tdx-package.ts'
 
 const emotionCalls: number[] = []
+const pinyinTurns: number[] = []
 let turns = 0
 
 vi.mock('@katanaview/data-engine', async (original) => {
@@ -21,6 +24,19 @@ vi.mock('@katanaview/data-engine', async (original) => {
     ashareEmotionDay: (...args: Parameters<typeof real.ashareEmotionDay>) => {
       emotionCalls.push(turns)
       return real.ashareEmotionDay(...args)
+    },
+  }
+})
+
+vi.mock('../../pinyin.ts', async (original) => {
+  const real = await original<typeof import('../../pinyin.ts')>()
+  return {
+    ...real,
+    // 每只占住 1 ms：几百只就超过一段的时长。
+    withPinyin: (...args: Parameters<typeof real.withPinyin>) => {
+      spin(1)
+      pinyinTurns.push(turns)
+      return real.withPinyin(...args)
     },
   }
 })
@@ -74,6 +90,21 @@ describe('全市场计算排成一队', () => {
       const second = await source.query!('cn.sentimentHistory', { days: 30 }, signal)
       expect(emotionCalls).toHaveLength(30)
       expect(second.rows).toEqual(first.rows)
+    } finally {
+      stop()
+    }
+  })
+
+  it('品种目录逐只算拼音时中途让出（冷启动时它挡在看板前面）', async () => {
+    const rows = Array.from({ length: 600 }, (_, i): PackageRow => {
+      const code = String(600000 + i)
+      return { venue: 'XSHG', code, name: '股', prevClose: 1, open: 1, high: 1, low: 1, close: 1, volume: 1, amount: 1 }
+    })
+    const stop = countTurns()
+    try {
+      const { instruments } = await createHeavyQueue().steps(() => directoryOfSteps(rows))
+      expect(instruments).toHaveLength(600)
+      expect(new Set(pinyinTurns).size).toBeGreaterThanOrEqual(3)
     } finally {
       stop()
     }

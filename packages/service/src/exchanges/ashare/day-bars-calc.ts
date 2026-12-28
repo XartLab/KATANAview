@@ -374,11 +374,16 @@ export function rpsTable(matrix: Matrix, end: number, now: number, preset: CnRps
   return tableOf({ matrix, end, now, dataset: 'cn.rps' }, rows)
 }
 
-export function newHighTable(matrix: Matrix, end: number, now: number): DatasetTable {
+export function newHighTable(
+  matrix: Matrix,
+  end: number,
+  now: number,
+  judged: readonly (boolean | null)[] = newHighJudged(matrix, end),
+): DatasetTable {
   const rows = matrix.series
-    .flatMap((series): { row: DatasetRow; change: number }[] => {
+    .flatMap((series, index): { row: DatasetRow; change: number }[] => {
       // 日涨幅用 periodChange 自己查收盘与昨收有没有数，不靠 isNewHigh 判过的隐含前提挡 NaN（#2181 独立审）。
-      const change = isNewHigh(series, end) === true ? periodChange(series, end, 1) : null
+      const change = judged[index] === true ? periodChange(series, end, 1) : null
       if (change === null) return []
       return [
         {
@@ -400,16 +405,18 @@ export function newHighTable(matrix: Matrix, end: number, now: number): DatasetT
   return tableOf({ matrix, end, now, dataset: 'cn.newHigh' }, rows)
 }
 
+/** 每只票这一天是不是百日新高（按 matrix.series 的次序）：家数与明细共用这一次判定。 */
+export function newHighJudged(matrix: Matrix, end: number): (boolean | null)[] {
+  return matrix.series.map((series) => isNewHigh(series, end))
+}
+
 /** 当天的百日新高只数（情绪走势里的一列）；一只票都判不了（日线不够 100 天）是 null，不写 0。 */
-export function newHighCount(matrix: Matrix, end: number): number | null {
-  let count = 0
-  let judged = 0
-  for (const series of matrix.series) {
-    const result = isNewHigh(series, end)
-    if (result !== null) judged++
-    if (result === true) count++
-  }
-  return judged > 0 ? count : null
+export function newHighCount(
+  matrix: Matrix,
+  end: number,
+  judged: readonly (boolean | null)[] = newHighJudged(matrix, end),
+): number | null {
+  return judged.every((result) => result === null) ? null : judged.filter((result) => result === true).length
 }
 
 /**

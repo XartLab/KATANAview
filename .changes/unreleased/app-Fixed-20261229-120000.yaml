@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: "**A-share whole-market calculations no longer freeze the local service.** Sentiment history, new highs, formula screening, RPS and loading the daily-bar archive now run in one queue that hands the thread back between slices, so quotes and order updates keep flowing while they compute. Past trading days are computed once per archive."
+body: "**A-share whole-market calculations no longer freeze the local service.** Sentiment history, new highs, formula screening, RPS, loading the daily-bar archive and building the instrument list now run in one queue that hands the thread back between slices, so quotes and order updates keep flowing while they compute. Past trading days are computed once per archive."
 time: 2026-12-29T12:00:00Z

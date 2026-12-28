@@ -108,6 +108,7 @@ import {
   limitStateSteps,
   limitStatsAt,
   newHighCount,
+  newHighJudged,
   newHighTable,
   rpsDay,
   periodRankTable,
@@ -166,7 +167,7 @@ import {
 import { ashareDatasetSpecs, createDatasets, isMarketDataset, speedSpec } from './datasets.ts'
 import { createIntradaySignals, intradaySignalsSpec } from './signals.ts'
 import { CN_INTRADAY_SIGNALS, CN_SPEED } from '@katanaview/market/wire/cn/signals'
-import { createPackageSource, directoryOf } from './directory.ts'
+import { createPackageSource, directoryOfSteps } from './directory.ts'
 import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
@@ -511,7 +512,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   }
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   const tdxProvider = createProvider({ ...common, name: '通达信盘后包', gapMs: TDX_GAP_MS, timeoutMs: 90_000 })
+  // 全市场的计算都走这一队，段与段之间让出事件循环（#3465）。
+  const heavy = createHeavyQueue()
   const packages = createPackageSource({
+    heavy,
     tdx: tdxProvider,
     dataDir: options.dataDir,
     url: endpoints.tdxPackage,
@@ -735,8 +739,6 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     log: options.log,
   })
   if (options.schedule) dayBars.start(options.schedule)
-  // 全市场的计算都走这一队，段与段之间让出事件循环（#3465）。
-  const heavy = createHeavyQueue()
   const matrices = new WeakMap<object, Promise<Matrix>>()
   /** 全市场日线存档摆成矩阵；存档里一天都没有就抛原因（后台还在回补）。 */
   async function matrixOf(): Promise<Matrix> {
@@ -823,7 +825,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     return states
   }
   // 往日的结果按（矩阵、那天）只算一次（#3465）：情绪走势、汇总、看板来回问的是同一批日子。
-  const newHighOf = oncePerDay(heavy, () => null, newHighCount)
+  const newHighJudgedOf = oncePerDay(heavy, () => null, newHighJudged)
+  const newHighOf = async (matrix: Matrix, end: number) => newHighCount(matrix, end, await newHighJudgedOf(matrix, end))
   const limitStatsOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) => limitStatsAt(matrix, states, end))
   /** 某天的情绪曲线（#2703）；那天没有日线存档是 null。 */
   const emotionOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) =>
@@ -1107,7 +1110,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       depthBatch: depth.batch,
       directory: async () => {
         const day = await packages.latest()
-        const directory = directoryOf(day.rows)
+        const directory = await heavy.steps(() => directoryOfSteps(day.rows))
         try {
           for (const { symbol, name } of await events.listingsSince(day.date)) {
             if (directory.quotes.has(symbol)) continue
@@ -1302,7 +1305,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
             text: '日线存档不够',
           },
         )
-      return newHighTable(matrix, end, (options.now ?? Date.now)())
+      return newHighTable(matrix, end, (options.now ?? Date.now)(), await newHighJudgedOf(matrix, end))
     }
     if (dataset === CN_FORMULA_HITS.id || dataset === CN_FORMULA_COUNTS.id) {
       const parsed = cnFormulaParamsSchema.safeParse(params)
