@@ -613,7 +613,7 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             const reason = reasonText(error)
             // 涨速说还没开盘：手里那份是上一个交易日的，撤掉，不能标着「停了」摆在今天。
             if (dataset === CN_SPEED.id && (error as { reason?: Reason }).reason?.code === 'not_ready') last = null
-            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
+            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」；预期的限制（没有这一天）另记，看板画中性空态。
             done(
               last
                 ? { rows: last.result.rows.length, error: reason, absent: isAbsent(error), asOf: last.result.asOf }

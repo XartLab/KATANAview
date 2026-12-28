@@ -9,7 +9,7 @@ import { CN_LIMIT_UP_REASONS, CN_POOLS } from './pools.ts'
 import { CN_THEME_MATRIX, CN_THEMES } from './themes.ts'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from './flows.ts'
 import { CN_HOT_STOCKS, CN_KEY_NEWS, CN_NEWS } from './attention.ts'
-import { CN_INTRADAY } from './intraday.ts'
+import { CN_DAILY_BARS, CN_INTRADAY } from './intraday.ts'
 import { CN_PREMARKET_DATASETS } from './premarket.ts'
 import { CN_HISTORY_DATASETS } from './history.ts'
 import { CN_CYCLE_DATASETS } from './cycle.ts'
@@ -47,6 +47,8 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   CN_KEY_NEWS,
   ...CN_PREMARKET_DATASETS,
   ...CN_HISTORY_DATASETS,
+  // 日 K（#2661）：追加在末尾。
+  CN_DAILY_BARS,
   ...CN_CYCLE_DATASETS,
   CN_DAILY_DIGEST,
   CN_CLOSE_COMPARE,

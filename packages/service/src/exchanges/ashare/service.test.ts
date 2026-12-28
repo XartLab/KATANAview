@@ -374,6 +374,7 @@ describe('数据集', () => {
       'cn.sentimentHistory',
       'cn.marketStats',
       'cn.marketTrend',
+      'cn.dailyBars',
       'cn.financials',
       'cn.events',
       'cn.dailyDigest',

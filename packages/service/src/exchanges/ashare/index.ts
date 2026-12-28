@@ -36,7 +36,7 @@ import {
 } from '@katanaview/market/wire/cn/dragon-tiger'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
 import { CN_HOT_STOCKS, CN_KEY_NEWS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
-import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { CN_DAILY_BARS, CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
 import { CN_TURNOVER_PROJECTION } from '@katanaview/market/wire/cn/turnover'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
@@ -171,8 +171,9 @@ import {
   type PoolId,
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
-import { ASHARE_MINUTE_ORIGIN, ashareMinuteLoader, createMinuteSignals, minuteSignalSpecs } from './minute-signals.ts'
+import { createDailyBars, dailyBarsSpec } from './daily-bars.ts'
 import { createNews, newsSpec } from './news.ts'
+import { ASHARE_MINUTE_ORIGIN, ashareMinuteLoader, createMinuteSignals, minuteSignalSpecs } from './minute-signals.ts'
 import { CLS_NEWS_URL } from './cls.ts'
 import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
 import { JIN10_NEWS_URL } from './jin10.ts'
@@ -324,6 +325,8 @@ export function ashareInfo(): SourceInfo {
         boardMembersSpec(),
         sentimentHistorySpec(),
         marketTrendSpecs(),
+        // 日 K（#2661）
+        dailyBarsSpec(),
         financialsSpec(),
         eventsSpec(),
         dailyDigestSpecs(),
@@ -525,6 +528,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const intraday = createIntraday({ tencent, now: options.now })
+  const dailyBars = createDailyBars({ bars, now: options.now })
   // 一百来只的分时单开一条队（跟全市场报价不是一个域名）：排在同一条里，要跟一百多个报价请求轮着等，2026-12-25 实测两分半以上。
   const nearTencent = createTencent(
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
@@ -1077,7 +1081,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_INTRADAY.id) {
       const parsed = CN_INTRADAY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      return withReason(() => intraday.query(parsed.data.symbol))
+      return withReason(() => intraday.query(parsed.data.symbol, parsed.data.date))
+    }
+    if (dataset === CN_DAILY_BARS.id) {
+      const parsed = CN_DAILY_BARS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => dailyBars.query(parsed.data))
     }
     if (dataset === CN_TURNOVER_PROJECTION.id) {
       const parsed = CN_TURNOVER_PROJECTION.params.safeParse(params)

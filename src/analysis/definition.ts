@@ -120,6 +120,9 @@ export const COMPONENT_NAMES: readonly string[] = [
   'SpeedBoard',
   'QuotesGrid',
   'MinuteSignals',
+  // 指数页（#2661）
+  'Candles',
+  'Intraday',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -161,6 +164,8 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   ThemeCards: ['rows'],
   LimitTimeline: ['rows'],
   Sentiment: ['score'],
+  Candles: ['rows'],
+  Intraday: ['rows'],
   BoardRotation: ['lines', 'rotation', 'rank'],
   MoneyShift: ['flow'],
   LadderReplay: ['ladder'],

@@ -52,6 +52,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.futuresOI', {}],
   ['cn.announcements', {}],
   ['cn.auction', {}],
+  // 指数页（#2661）：日 K。
+  ['cn.dailyBars', { symbol: '000001.XSHG' }],
   ['cn.auctionRecap', {}],
   // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
   ['cn.financials', { symbol: '600519.XSHG' }],

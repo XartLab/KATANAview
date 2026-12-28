@@ -50,6 +50,9 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Sentiment: 'value',
   ThemeCards: ['table'],
   LimitTimeline: ['table'],
+  // 指数页（#2661）：日 K 要开高低收、分时要昨收，字段角色推不出，不进「换个画法」的候选（同上）。
+  Candles: ['series'],
+  Intraday: ['series'],
   // RPS 强度的整格（#2674）：只认 cn.rps 的列（redHistory、listed365），同样不进「换个画法」的候选。
   RpsBoard: ['table'],
   // 恐贪指数的整格（#2679）：只认 cn.sentimentHistory 的列，同样不进「换个画法」的候选。
