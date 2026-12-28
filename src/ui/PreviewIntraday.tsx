@@ -25,7 +25,8 @@ export type PreviewIntradayProps = {
   /** 一分钟占横轴多宽（0 到 1）。 */
   step: number
   /** 纵轴：基准（昨收）与上下沿（围绕基准对称）。 */
-  base: number
+  /** 昨收；数据源没给是 null：不画基准线、不分涨跌色、不写百分比。 */
+  base: number | null
   low: number
   high: number
   /** 横轴刻度（0 到 1 的位置与字）。 */
@@ -73,7 +74,7 @@ export function PreviewIntraday({
   const priceH = plot - volumeH - GAP
   const y = (price: number) => BAND + ((high - price) / (high - low || 1)) * (priceH - BAND * 2)
   const x = (minute: PreviewIntradayMinute) => (minute.x + step / 2) * width
-  const baseY = y(base)
+  const baseY = base === null ? null : y(base)
   const line = minutes.map((minute) => `${x(minute).toFixed(1)},${y(minute.close).toFixed(1)}`).join(' ')
   const avg = minutes
     .filter((minute) => minute.avg !== null)
@@ -82,7 +83,7 @@ export function PreviewIntraday({
   const first = minutes[0]
   const last = minutes.at(-1)
   const area =
-    first && last
+    baseY !== null && first && last
       ? `M${x(first).toFixed(1)},${baseY.toFixed(1)} L${line} L${x(last).toFixed(1)},${baseY.toFixed(1)}Z`
       : ''
   const maxVolume = Math.max(0, ...minutes.map((minute) => minute.volume))
@@ -111,20 +112,22 @@ export function PreviewIntraday({
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >
-        <defs>
-          <clipPath id={`${id}-above`}>
-            <rect x={0} y={0} width={width} height={Math.max(0, baseY)} />
-          </clipPath>
-          <clipPath id={`${id}-below`}>
-            <rect x={0} y={baseY} width={width} height={Math.max(0, priceH - baseY)} />
-          </clipPath>
-        </defs>
+        {baseY !== null && (
+          <defs>
+            <clipPath id={`${id}-above`}>
+              <rect x={0} y={0} width={width} height={Math.max(0, baseY)} />
+            </clipPath>
+            <clipPath id={`${id}-below`}>
+              <rect x={0} y={baseY} width={width} height={Math.max(0, priceH - baseY)} />
+            </clipPath>
+          </defs>
+        )}
         {ticks.map((tick) => (
           <line key={tick.at} className="kc-pv-grid" x1={tick.at * width} x2={tick.at * width} y1={0} y2={plot} />
         ))}
         <line className="kc-pv-grid" x1={0} x2={width} y1={0.5} y2={0.5} />
         <line className="kc-pv-grid" x1={0} x2={width} y1={priceH - 0.5} y2={priceH - 0.5} />
-        <line className="kc-pv-base" x1={0} x2={width} y1={baseY} y2={baseY} />
+        {baseY !== null && <line className="kc-pv-base" x1={0} x2={width} y1={baseY} y2={baseY} />}
         {area && (
           <>
             <path className="kc-pv-area is-up" d={area} clipPath={`url(#${id}-above)`} />
@@ -153,11 +156,11 @@ export function PreviewIntraday({
         {shown && <line className="kc-pv-cross" x1={x(shown)} x2={x(shown)} y1={0} y2={plot} />}
         {shown && <circle className="kc-pv-dot is-hover" cx={x(shown)} cy={y(shown.close)} r={3} />}
       </svg>
-      <span className="kc-pv-edge is-top is-up">
+      <span className={`kc-pv-edge is-top${base === null ? '' : ' is-up'}`}>
         <b>{format.price(high)}</b>
         <span>{format.percent(high)}</span>
       </span>
-      <span className="kc-pv-edge is-bottom is-down" style={{ top: priceH - BAND }}>
+      <span className={`kc-pv-edge is-bottom${base === null ? '' : ' is-down'}`} style={{ top: priceH - BAND }}>
         <b>{format.price(low)}</b>
         <span>{format.percent(low)}</span>
       </span>
@@ -181,7 +184,7 @@ export function PreviewIntraday({
           <span className="kc-pv-readout-time">{format.time(shown.time)}</span>
           <span>
             {names.price}
-            <b className={shown.close > base ? 'is-up' : shown.close < base ? 'is-down' : undefined}>
+            <b className={base === null || shown.close === base ? undefined : shown.close > base ? 'is-up' : 'is-down'}>
               {format.price(shown.close)} {format.percent(shown.close)}
             </b>
           </span>

@@ -161,6 +161,8 @@ export function usePreviewSource({
   useEffect(() => {
     preview.update(source, key === '' ? [] : key.split('\n'))
   }, [preview, source, key])
+  // 来源列表卸掉了：同看板表的撤回，旧顺序不留着翻。
+  useEffect(() => () => preview.update(source, []), [preview, source])
   return (symbol, anchor) => {
     preview.open({
       symbol,

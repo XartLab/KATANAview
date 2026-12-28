@@ -603,7 +603,8 @@ export function DataTable({
   const previewFrom = (target: EventTarget, keyboard = false) => {
     const active = keyboard ? (target as Element).getAttribute?.('aria-activedescendant') : null
     const from = active ? document.getElementById(active) : (target as HTMLElement)
-    const symbol = from?.closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
+    // 刚从预览回来：标着选中的是最后看的那只，键盘开的也是它（键盘所在的行还停在打开前；一挪就清掉，见下面的 onCursorChange）。
+    const symbol = (keyboard && returned) || from?.closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
     if (symbol) showPreview(symbol)
     return symbol !== undefined
   }
@@ -769,6 +770,7 @@ export function DataTable({
                   onOpen={open ? (item) => open(item.row) : undefined}
                   isOpened={isOpened}
                   rowProps={rowProps}
+                  onCursorChange={() => setReturned(null)}
                   rowActions={
                     open
                       ? (item) => {

@@ -14,6 +14,12 @@ msgstr "— / {0}"
 
 #. placeholder {0}: symbolCode(symbol)
 #. placeholder {1}: series.date
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "{0} {1} 分时"
+msgstr "{0} {1} intraday"
+
+#. placeholder {0}: symbolCode(symbol)
+#. placeholder {1}: series.date
 #. placeholder {2}: formatPrice(base, places)
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "{0} {1} 分时，昨收 {2}"
@@ -470,6 +476,10 @@ msgid "收"
 msgstr "C"
 
 #: src/panels/symbol-details/PreviewPane.tsx
+msgid "数据源标记停牌"
+msgstr "Flagged as halted by the data source"
+
+#: src/panels/symbol-details/PreviewPane.tsx
 msgid "数据源没给昨收"
 msgstr "The source gave no previous close"
 
@@ -571,6 +581,10 @@ msgstr "Loading financial statements…"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "Not at a limit-up or limit-down price"
+
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "没有今天（{day}）的 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）。"
+msgstr "No 1-minute bars for today ({day}): pre-market, market holiday, or the source has none."
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "没有分钟线"
@@ -690,6 +704,10 @@ msgstr "Limit down"
 msgid "跌停价"
 msgstr "Limit-down price"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "还没有今天的日 K（盘前或休市日）"
+msgstr "No daily bar for today yet (pre-market or market holiday)"
+
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "这个品种还没有新闻"
 msgstr "No news for this symbol yet"
@@ -703,16 +721,12 @@ msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把
 msgstr "This data source has no five-level order book: in Connections › A-share data sources, point \"Five-level depth\" at a source that has one"
 
 #: src/panels/symbol-details/PreviewPane.tsx
-msgid "这个数据源没给今天的 1 分钟 K 线（盘前、休市日，或源不提供分钟线）。"
-msgstr "This source gave no 1-minute bars for today (pre-market, a market holiday, or the source has no minute bars)."
-
-#: src/panels/symbol-details/PreviewPane.tsx
 msgid "这个数据源没给这只品种的日 K（新股，或源不提供）。"
 msgstr "This source gave no daily bars for the symbol (a new listing, or the source does not provide them)."
 
 #: src/panels/symbol-details/PreviewPane.tsx
-msgid "这只今天停牌，开市以后没有成交。"
-msgstr "Halted today: no trade since the open."
+msgid "这只今天停牌，没有分钟线。"
+msgstr "Halted today; there are no minute bars."
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "这只品种的数据源还没连接，预览里不显示任何数字。"

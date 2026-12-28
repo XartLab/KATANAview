@@ -2,7 +2,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle, Kbd } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { ChartCandlestick, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { HotkeyId } from '../../hotkeys/hotkey-table'
 import { hotkeyAria, hotkeyKeys, keyParts, keysText, matchHotkey } from '../../hotkeys/match'
 import '../../styles/stock-preview.css'
@@ -87,6 +87,7 @@ function Card({
   const position = previewPosition(symbols, symbol)
   // 入场原点按打开那一刻算一次（窗口之后变了不追）。
   const [origin] = useState(() => originStyle(request.origin))
+  const bar = useRef<HTMLElement>(null)
   const go = (next: string | null) => {
     if (next !== null) preview.go(next)
   }
@@ -123,14 +124,15 @@ function Card({
       onEscapeKeyDown={(event) => event.preventDefault()}
       onKeyDown={onKeyDown}
       onOpenAutoFocus={(event) => {
-        // 焦点放在卡片本身：方向键、J / K 直接翻页，不先落到「上一只」按钮上。
+        // 焦点放在卡片本身：方向键、J / K 直接翻页，不先落到「上一只」按钮上。KatanaUI 给回调的事件是仿的，
+        // 没有 currentTarget，卡片从自己里面的元素往上找。
         event.preventDefault()
-        ;(event.currentTarget as HTMLElement | null)?.focus()
+        bar.current?.closest<HTMLElement>('.kc-pv')?.focus()
       }}
       tabIndex={-1}
       data-testid="stock-preview"
     >
-      <header className="kc-pv-bar">
+      <header ref={bar} className="kc-pv-bar">
         <span className="kc-pv-where" data-testid="pv-position">
           <b className="kc-pv-count" aria-live="polite">
             {count}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Datafeed } from '@katanaview/chart'
+import type { Bar, Datafeed } from '@katanaview/chart'
 import { coreMetrics } from '@katanaview/market/cn-financials'
 import { parseSymbolRef, productName } from '@katanaview/market/catalog'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
@@ -42,6 +42,7 @@ import {
   axisTicks,
   DAILY_COUNTS,
   haltOf,
+  todayBar,
   intradayRange,
   intradaySeries,
   lastDaily,
@@ -169,7 +170,7 @@ function Ready({
   const now = source.now()
   const limit = ashare ? limitOf(instrument, quote, now) : undefined
   const timeZone = axisOf(instrument, now).timeZone
-  const today = daily.state === 'ready' ? (daily.bars.at(-1) ?? null) : null
+  const today = todayBar(daily.state === 'ready' ? (daily.bars.at(-1) ?? null) : null, now, timeZone)
   const halt = haltOf(stock, status, quote, today, now, timeZone)
   const holding = useHolding(instrument, now)
   return (
@@ -203,7 +204,14 @@ function Ready({
           />
         </div>
         <aside className="kc-pv-side">
-          <StatsSection daily={daily} quote={quote} instrument={instrument} cn={stock ? cn : null} symbol={symbol} />
+          <StatsSection
+            daily={daily}
+            today={today}
+            quote={quote}
+            instrument={instrument}
+            cn={stock ? cn : null}
+            symbol={symbol}
+          />
           <PerformanceSection daily={daily} last={quote?.last ?? null} />
           {stock ? <FinancialsSection symbol={symbol} source={source} /> : <NoFinancials />}
         </aside>
@@ -279,9 +287,11 @@ function Info({
             className="kc-pv-chip is-halt"
             data-testid="pv-halt"
             title={
-              halt.basis === 'no-trade'
-                ? t`开市以后这只一笔成交也没有（数据源不直接报停牌，按成交额为 0 认）`
-                : t`今天的日 K 是零量平价（数据源停牌日给昨收）`
+              halt.basis === 'source'
+                ? t`数据源标记停牌`
+                : halt.basis === 'no-trade'
+                  ? t`开市以后这只一笔成交也没有（数据源不直接报停牌，按成交额为 0 认）`
+                  : t`今天的日 K 是零量平价（数据源停牌日给昨收）`
             }
           >
             {t`停牌`}
@@ -340,10 +350,9 @@ function IntradaySection({
   const { t } = useLingui()
   const axis = axisOf(instrument, source.now())
   const bars = useIntradayBars(feed, source.id, symbol, axisMinutes(axis) + SLACK)
-  const series = useMemo(
-    () => (bars.state === 'ready' ? intradaySeries(bars.bars, instrument) : null),
-    [bars, instrument],
-  )
+  const now = source.now()
+  const day = localClock(now, axis.timeZone).date
+  const series = bars.state === 'ready' ? intradaySeries(bars.bars, instrument, now) : null
   const places = pricePrecision(instrument)
   const range = series ? intradayRange(series.minutes, quote?.prevClose, limit) : null
   const heading = (
@@ -369,8 +378,8 @@ function IntradaySection({
         title={halt.state === 'halted' ? t`停牌：今天没有分时` : t`没有分钟线`}
         reason={
           halt.state === 'halted'
-            ? t`这只今天停牌，开市以后没有成交。`
-            : t`这个数据源没给今天的 1 分钟 K 线（盘前、休市日，或源不提供分钟线）。`
+            ? t`这只今天停牌，没有分钟线。`
+            : t`没有今天（${day}）的 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）。`
         }
       />
     )
@@ -385,10 +394,14 @@ function IntradaySection({
         high={high}
         ticks={axisTicks(series.axis)}
         height={INTRADAY_H}
-        label={t`${symbolCode(symbol)} ${series.date} 分时，昨收 ${formatPrice(base, places)}`}
+        label={
+          base === null
+            ? t`${symbolCode(symbol)} ${series.date} 分时`
+            : t`${symbolCode(symbol)} ${series.date} 分时，昨收 ${formatPrice(base, places)}`
+        }
         format={{
           price: (value) => formatPrice(value, places),
-          percent: (value) => formatChange(((value - base) / base) * 100),
+          percent: (value) => (base === null ? '' : formatChange(((value - base) / base) * 100)),
           volume: (value) => formatCompact(value, 'base'),
           time: (time) => localClock(time, series.axis.timeZone).clock,
         }}
@@ -470,12 +483,15 @@ function DailySection({
 /** 关键统计：今开、最高、最低、昨收、振幅、成交额（行情与最近一根日 K），A 股股票加换手、量比、市值（全市场快照）。取不到的写「—」，悬停写原因。 */
 function StatsSection({
   daily,
+  today,
   quote,
   instrument,
   cn,
   symbol,
 }: {
   daily: DailyBars
+  /** 今天的日 K；还没有是 null。 */
+  today: Bar | null
   quote: Quote24h | null
   instrument: Instrument
   /** A 股快照；不是 A 股股票是 null（不列那几格）。 */
@@ -484,7 +500,7 @@ function StatsSection({
 }) {
   const { t } = useLingui()
   const places = pricePrecision(instrument)
-  const bar = daily.state === 'ready' ? daily.bars.at(-1) : undefined
+  const bar = today ?? undefined
   const prev = quote?.prevClose
   const price = (value: number | undefined) => (value === undefined ? null : formatPrice(value, places))
   const amplitude = bar && prev ? `${(((bar.high - bar.low) / prev) * 100).toFixed(2)}%` : null
@@ -495,12 +511,13 @@ function StatsSection({
       : (cn.why.snapshot ?? (cn.status === 'loading' ? t`正在取 A 股快照…` : t`A 股快照里没有这只品种`))
     : undefined
   const dailyWhy = daily.state === 'loading' ? t`正在取日 K…` : daily.state === 'error' ? daily.message : undefined
+  const barWhy = dailyWhy ?? (today ? undefined : t`还没有今天的日 K（盘前或休市日）`)
   const cells: [string, string | null, string | undefined][] = [
-    [t`今开`, price(bar?.open), dailyWhy],
-    [t`最高`, price(bar?.high), dailyWhy],
-    [t`最低`, price(bar?.low), dailyWhy],
+    [t`今开`, price(bar?.open), barWhy],
+    [t`最高`, price(bar?.high), barWhy],
+    [t`最低`, price(bar?.low), barWhy],
     [t`昨收`, price(prev), t`数据源没给昨收`],
-    [t`振幅`, amplitude, dailyWhy ?? t`数据源没给昨收`],
+    [t`振幅`, amplitude, barWhy ?? t`数据源没给昨收`],
     [t`成交额`, quote ? formatCompact(quote.quoteVolume, 'base') : null, t`没有行情`],
   ]
   if (cn)

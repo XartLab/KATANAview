@@ -116,5 +116,25 @@ test('行情明细：方向键挑一行再按空格，打开的是键盘所在�
   await expect(preview).toBeVisible()
   await expect(preview.locator('.kc-pv-pane:not([data-hidden])')).toHaveAttribute('data-symbol', symbol!)
   await expect(preview.getByTestId('pv-position')).toContainText('行情明细')
+  // 翻到下一只再关掉：标着选中的是最后看的那只，再按空格开的也是它（不是键盘原来停的那一行）。
+  const shown = preview.locator('.kc-pv-pane:not([data-hidden])')
+  await page.keyboard.press('j')
+  await expect(shown).not.toHaveAttribute('data-symbol', symbol!)
+  const last = (await shown.getAttribute('data-symbol'))!
+  await page.keyboard.press('Escape')
+  await expect(preview).toBeHidden()
+  await expect(page.locator(`.kc-an-grid .k-grid-row.is-selected[data-symbol="${last}"]`)).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(shown).toHaveAttribute('data-symbol', last)
+  // 关掉后用方向键挪了键盘所在的行：空格跟键盘走。
+  await page.keyboard.press('Escape')
+  await expect(preview).toBeHidden()
+  await page.keyboard.press('ArrowUp')
+  // 一挪键盘所在的行，「最后看的那只」的选中就撤掉。
+  await expect(page.locator(`.kc-an-grid .k-grid-row.is-selected[data-symbol="${last}"]`)).toHaveCount(0)
+  const moved = await grid.getAttribute('aria-activedescendant')
+  const under = (await page.locator(`[id="${moved}"]`).getAttribute('data-symbol'))!
+  await page.keyboard.press('Space')
+  await expect(shown).toHaveAttribute('data-symbol', under)
   expect(errors).toEqual([])
 })

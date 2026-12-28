@@ -58,6 +58,8 @@ export function createTableSequence(panel: string, preview?: StockPreview): Tabl
     retract: (table) => {
       tables.delete(table)
       retractSequence(tableKey(panel, table))
+      // 表空了或卸掉了：开着的个股预览停在这一只，序号与前后邻居不能还是旧表的。
+      preview?.update(tableKey(panel, table), [])
     },
     touch: (table) => touchSequence(tableKey(panel, table)),
     configure: (nextGroup, nextName) => {
@@ -67,9 +69,12 @@ export function createTableSequence(panel: string, preview?: StockPreview): Tabl
       for (const [table, symbols] of tables) publish(table, symbols)
     },
     openPreview: (table, symbol, anchor, onReturn) => {
+      // 能点到行的表一定报过顺序。
+      const symbols = tables.get(table)
+      if (!symbols) return
       preview?.open({
         symbol,
-        symbols: tables.get(table) ?? [symbol],
+        symbols,
         name,
         source: tableKey(panel, table),
         widget: panel,

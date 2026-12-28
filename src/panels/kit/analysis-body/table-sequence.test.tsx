@@ -8,6 +8,7 @@ import { FeedView } from '../../../analysis/views/FeedView'
 import { ladderOrder } from '../../../analysis/adapters/LadderBoard'
 import type { TableRow } from '../../../analysis/table-rows'
 import { retractSequence, sequencePosition, useSequencePosition, type SymbolSequence } from '../symbol/symbol-sequence'
+import { createStockPreview, previewPosition } from '../symbol/stock-preview'
 import { createTableSequence, tableKey } from './table-sequence'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -41,6 +42,20 @@ describe('看板表报顺序的宿主', () => {
     expect(seen('000002.SZ')).toBe('涨停池 2/3')
     board.retract('t1')
     expect(seen('000002.SZ')).toBe('none')
+  })
+
+  it('开着个股预览时表空了（撤回）：预览的序列跟着清空，还停在这一只', () => {
+    const preview = createStockPreview()
+    const board = createTableSequence('quotes', preview)
+    board.configure('A', '行情明细')
+    track('quotes', 't1')
+    board.publish('t1', ['A', 'B', 'C'])
+    board.openPreview('t1', 'B', null, () => {})
+    board.retract('t1')
+    const state = preview.get()!
+    expect(state.symbol).toBe('B')
+    expect(state.symbols).toEqual([])
+    expect(previewPosition(state.symbols, state.symbol)).toBeNull()
   })
 
   it('同组两张表都有这只：最近点过的那张优先，写的是那张表的名字', () => {
