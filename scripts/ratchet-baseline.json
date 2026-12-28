@@ -7,9 +7,9 @@
     "explicitAny": 5,
     "asUnknownAs": 103,
     "lintDisable": 508,
-    "rawJsonParse": 158,
+    "rawJsonParse": 130,
     "filesOver500Loc": 162,
     "tsIgnoreOrNoCheck": 0
   },
-  "notes": "Calibrated to unified convergence stack (main 8e2c024d + 13-patch execution/TS/Rust frontier + chart ablation 01-04 + RFQ/options/WASM 13-22). Tightens asUnknownAs (105->103) and filesOver500Loc (163->162) while aligning rawJsonParse (158)."
+  "notes": "Calibrated after unified convergence stack + service safe-json boundary consolidation: tightens rawJsonParse (158->130), asUnknownAs (105->103), filesOver500Loc (163->162)."
 }

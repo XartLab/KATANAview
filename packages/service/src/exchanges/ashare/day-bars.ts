@@ -24,6 +24,7 @@ import { beijingDate, isoDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 import { refOf, toInstrument } from './symbols.ts'
 import { parsePackage, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
+import { parseJsonUnknown } from '../../safe-json.ts'
 
 const DAY = 86_400_000
 const MINUTE = 60_000
@@ -156,7 +157,7 @@ export function createDayBarsStore(options: {
     if (loaded || !folder) return
     loaded = true
     try {
-      Object.assign(absent, JSON.parse(await readFile(missingFile(), 'utf8')))
+      Object.assign(absent, parseJsonUnknown(await readFile(missingFile(), 'utf8')))
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
         options.log?.('A 股日线存档：missing.json 读不出来，当作没有', error)
@@ -184,7 +185,7 @@ export function createDayBarsStore(options: {
       const path = join(folder!, name)
       try {
         if (!have.has(date)) {
-          const parsed = JSON.parse(gunzipSync(await readFile(path)).toString('utf8')) as Partial<DayFile> | null
+          const parsed = parseJsonUnknown(gunzipSync(await readFile(path)).toString('utf8')) as Partial<DayFile> | null
           if (parsed?.date !== date || !Array.isArray(parsed.rows)) throw new Error('not a day-bars file')
           // 旧存档允许空的一天；湖里没有数就是没有这一天。
           // 修改时间在有的文件系统上带小数毫秒；湖里的时刻是整数毫秒。

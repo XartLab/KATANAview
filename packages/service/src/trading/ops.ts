@@ -100,6 +100,7 @@ import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 /** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
 /** 放宽的时间窗规则（0021 的那一份，实例额度共用；桥不能自己引 execution，由入口传进去）。 */
@@ -733,7 +734,7 @@ export function createTrading(options: TradingOptions): Trading {
     try {
       const raw = store.kv.getItem(LOCK_META_KEY)
       if (raw === null) return { at: null, by: null }
-      const parsed = JSON.parse(raw) as { at?: unknown; by?: unknown }
+      const parsed = parseJsonUnknown(raw) as { at?: unknown; by?: unknown }
       return {
         at: typeof parsed.at === 'number' ? parsed.at : null,
         by: parsed.by === 'ui' || parsed.by === 'agent' ? parsed.by : null,
@@ -798,7 +799,7 @@ export function createTrading(options: TradingOptions): Trading {
     if (known) {
       if (known.op !== op || known.params !== canonical)
         return reject('invalid', /*i18n*/ { id: 'service.trading.cidReused', message: '这个 cid 已经用于另一个请求' })
-      if (known.state === 'done' && known.result !== null) return JSON.parse(known.result) as unknown
+      if (known.state === 'done' && known.result !== null) return parseJsonUnknown(known.result)
       return reject(
         'unknown',
         /*i18n*/ {
