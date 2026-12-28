@@ -459,7 +459,7 @@ msgstr "Download .md"
 
 #: src/panels/analysis/CheckForm.tsx
 msgid "不低于"
-msgstr "at least"
+msgstr "At least"
 
 #: src/panels/analysis/CheckRow.tsx
 msgid "不在"
