@@ -5,6 +5,7 @@ import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { replayFollows } from '../../../connections/sources/replay'
 import type { FetchSummary } from '../../../analysis/fetching'
 import type { AnalysisEnv } from '../../../analysis/functions'
 import { sourceTableDefinition } from '../../../analysis/cite-wiring'
@@ -265,6 +266,17 @@ export function AnalysisBody({
       </PanelState>
     )
   }
+  // 全部图表的回放开着、这张表的来源不能回放：它只有实时的数，拿来当回放时刻的数就是看到了未来，所以回放期间不显示（产品盘点「时间光标」）。
+  const live = [...tool.datasets].find((id) => datasetProvider(id, connections, choices)?.clock === 'liveDuringReplay')
+  if (live) {
+    const name = datasetName(i18n, live, knownDataset(live)?.spec.name)
+    if (compact) return <TileLack tag={t`回放中`} text={t`「${name}」的来源不能回放`} />
+    return (
+      <PanelState title={t`回放中：「${name}」的来源不能回放`}>
+        <p>{t`这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。`}</p>
+      </PanelState>
+    )
+  }
   const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.feed
   if (needsFeed && !anyConnected(connections)) {
     return (
@@ -309,7 +321,8 @@ export function AnalysisBody({
     >
       <RowSequenceContext value={sequence}>
         <AnalysisSurface
-          key={replay?.session ?? ''}
+          // 全部图表的回放换了一段（开始、换起点、退出）：整块重建，表按新的时刻重取。单图回放只管那张图，看板不跟。
+          key={replayFollows(replay) ? replay.session : ''}
           definition={worded ?? tool.definition}
           env={env}
           data={data}

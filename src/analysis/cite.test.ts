@@ -29,6 +29,7 @@ function ticking() {
       id === spec.id
         ? {
             source: 'service:t',
+            clock: 'live',
             spec,
             query: async (_dataset, params) => {
               calls.push(params)

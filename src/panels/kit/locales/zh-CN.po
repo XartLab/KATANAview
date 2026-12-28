@@ -296,6 +296,10 @@ msgstr "「{0}」放不下（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个
 msgid "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 msgstr "「{0}」满了（{MAX_WATCHLIST_SYMBOLS, plural, other {最多 # 个}}）"
 
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "「{name}」的来源不能回放"
+msgstr "「{name}」的来源不能回放"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "1 分钟"
 msgstr "1 分钟"
@@ -1125,6 +1129,14 @@ msgstr "响一声"
 #: src/panels/kit/table/EquityCurve.tsx
 msgid "回撤"
 msgstr "回撤"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "回放中"
+msgstr "回放中"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "回放中：「{name}」的来源不能回放"
+msgstr "回放中：「{name}」的来源不能回放"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "固定"
@@ -3202,6 +3214,10 @@ msgstr "这只票还没有分析稿。"
 #: src/panels/kit/order/ConfirmOrder.tsx
 msgid "这张单"
 msgstr "这张单"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。"
+msgstr "这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。"
 
 #: src/panels/kit/order/FillNotice.tsx
 msgid "这段时间没有成交，检查入场条件或回测区间"

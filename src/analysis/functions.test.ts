@@ -261,6 +261,7 @@ describe('query：按数据集取表（#442）', () => {
         id === of.id
           ? {
               source: 'service:sim',
+              clock: 'live',
               spec: { ...of, refresh },
               query: (_dataset, params, signal) => {
                 calls.push({ params, signal })
@@ -347,6 +348,7 @@ describe('query：按数据集取表（#442）', () => {
         id === spec.id
           ? {
               source: 'service:sim',
+              clock: 'live',
               name: '本机服务',
               spec,
               query: () => new Promise<DatasetTable>((resolve) => (finish = resolve)),
@@ -367,7 +369,7 @@ describe('query：按数据集取表（#442）', () => {
       source: () => null,
       link: () => {},
       fetching,
-      dataset: () => ({ source: 'service:sim', spec, query: () => Promise.reject(new Error('超时')) }),
+      dataset: () => ({ source: 'service:sim', clock: 'live', spec, query: () => Promise.reject(new Error('超时')) }),
     }
     run(byName(createFunctions(env), 'query'), { dataset: spec.id })
     await settle()
@@ -382,6 +384,7 @@ describe('query：按数据集取表（#442）', () => {
       fetching,
       dataset: () => ({
         source: 'service:sim',
+        clock: 'live',
         spec,
         query: async (_id, params) => {
           const table = await querySimDataset(clock, spec.id, { count: 2 })
@@ -407,7 +410,7 @@ describe('query：按数据集取表（#442）', () => {
         source: () => null,
         link: () => {},
         fetching,
-        dataset: () => ({ source: 'service:sim', spec, query: () => Promise.reject(error) }),
+        dataset: () => ({ source: 'service:sim', clock: 'live', spec, query: () => Promise.reject(error) }),
       }
       run(byName(createFunctions(env), 'query'), { dataset: spec.id })
       await new Promise((resolve) => setTimeout(resolve, 0))
@@ -429,7 +432,7 @@ describe('query：按数据集取表（#442）', () => {
         link: () => {},
         fetching,
         pastDay,
-        dataset: () => ({ source: 'service:sim', spec: cn, query: () => Promise.resolve(table) }),
+        dataset: () => ({ source: 'service:sim', clock: 'live', spec: cn, query: () => Promise.resolve(table) }),
       }
       const abort = new AbortController()
       const out = run(byName(createFunctions(env), 'query'), { dataset: 'cn.changes', params }, abort.signal)
