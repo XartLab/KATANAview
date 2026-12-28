@@ -147,3 +147,84 @@ for (const gray of ['#777777', '#767676'])
     expect(lit).toHaveLength(2)
     for (const bright of lit) expect(bright).toBeGreaterThan(20)
   })
+
+/** 主层与上层叠成一张图。 */
+const sheetUrl = (page: Page) =>
+  page.evaluate(() => {
+    const layers = [...window.harness.chart!.element.querySelectorAll('canvas')]
+    const sheet = document.createElement('canvas')
+    sheet.width = layers[1]!.width
+    sheet.height = layers[1]!.height
+    const g = sheet.getContext('2d')!
+    for (const layer of layers) g.drawImage(layer, 0, 0)
+    return sheet.toDataURL()
+  })
+
+test('极值标注框：同一个颜色换种写法，画出来一样', async ({ page }) => {
+  const draw = async (label: string) => {
+    await open(
+      page,
+      { colors: { ...colors, background: '#000000', crosshairLabel: label, crosshairLabelText: '#ffffff' } },
+      { spacing: 8 },
+    )
+    await waitFrames(page, 3)
+    return sheetUrl(page)
+  }
+  const hex = await draw('#ffffff')
+  for (const other of ['rgb(255 255 255)', 'hsl(0 0% 100%)', 'white', 'rgb(100% 100% 100% / 1)'])
+    expect((await draw(other)) === hex, other).toBe(true)
+})
+
+test('极值标注框：上黑下白的渐变图底，最高价和最低价的字都看得见', async ({ page }) => {
+  // 记下标注写字的位置（居中写的价格），画完按那一块的像素看字跟框分没分开。
+  await page.addInitScript(() => {
+    const seen: { text: string; x: number; y: number; width: number }[] = []
+    Object.assign(window, { written: seen })
+    const fillText = CanvasRenderingContext2D.prototype.fillText
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, max) {
+      if (this.textAlign === 'center' && /^\d+\.\d\d$/.test(text)) {
+        const at = this.getTransform().transformPoint({ x, y })
+        seen.push({ text, x: at.x, y: at.y, width: this.measureText(text).width * this.getTransform().a })
+      }
+      fillText.call(this, text, x, y, max)
+    }
+  })
+  await open(
+    page,
+    {
+      colors: {
+        ...colors,
+        background: '#000000',
+        backgroundEnd: '#ffffff',
+        crosshairLabel: '#ffffff',
+        crosshairLabelText: '#ffffff',
+      },
+    },
+    { spacing: 8 },
+  )
+  await waitFrames(page, 3)
+  const read = await page.evaluate(
+    async (url) => {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      const sheet = document.createElement('canvas')
+      sheet.width = image.width
+      sheet.height = image.height
+      const g = sheet.getContext('2d', { willReadFrequently: true })!
+      g.drawImage(image, 0, 0)
+      const written = (window as unknown as { written: { text: string; x: number; y: number; width: number }[] })
+        .written
+      const labels = new Map(written.map((item) => [item.text, item]))
+      return [...labels.values()].map(({ text, x, y, width }) => {
+        const { data } = g.getImageData(x - width / 2, y - 8, width, 14)
+        const reds = [...data].filter((_, i) => i % 4 === 0)
+        const ground = [...reds].sort((a, b) => a - b)[reds.length >> 1]!
+        return { text, y, inked: reds.filter((red) => Math.abs(red - ground) > 60).length }
+      })
+    },
+    await sheetUrl(page),
+  )
+  expect(read).toHaveLength(2)
+  for (const label of read) expect(label.inked, `${label.text} @${label.y}`).toBeGreaterThan(20)
+})

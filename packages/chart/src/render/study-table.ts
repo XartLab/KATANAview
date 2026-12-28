@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { rgbaOf } from '../model/color'
 import { formatTableValue } from '../model/format'
 import type { StudyTable, TableRow } from '../studies/types'
 import { px, scaleFont, type Ctx, paintLabelBox, themeInk } from './canvas'
@@ -27,24 +28,9 @@ export function tableRate(weight: number, max: number): number {
   return Math.min(1, Math.max(MIN_RATE, weight / (max * FULL_AT)))
 }
 
-function rgb(color: string): [number, number, number] {
-  const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-  if (hex) {
-    const value =
-      hex[1].length === 3
-        ? hex[1]
-            .split('')
-            .map((c) => c + c)
-            .join('')
-        : hex[1]
-    const n = parseInt(value, 16)
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  }
-  const parts = color
-    .match(/^rgba?\(([^)]+)\)$/i)?.[1]
-    .split(',')
-    .map((part) => Number(part.trim()))
-  return parts ? [parts[0], parts[1], parts[2]] : [0, 0, 0]
+const rgb = (color: string): [number, number, number] => {
+  const [r, g, b] = rgbaOf(color) ?? [0, 0, 0]
+  return [r, g, b]
 }
 
 /** 把 color 按 amount（0–1）混进 background，不透明。 */

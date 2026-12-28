@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { rgbaOf, withAlpha, type Rgba } from '../model/color'
+
+export { withAlpha }
 import type { ChartColors, LineStyle } from '../model/types'
 
 // 画布上的基本件：设备像素取整、字体按缩放放大、颜色加透明度、横贯窗格的线。
@@ -27,39 +30,15 @@ export function scaleFont(font: string, dpr: number): string {
 /** 字号（CSS 像素）：取字体串里的 px 数，没写就当 11px（默认字体的字号）。 */
 export const fontSize = (font: string) => Number(font.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? 11)
 
-export function withAlpha(color: string, alpha: number): string {
-  const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-  if (hex) {
-    const value =
-      hex[1].length === 3
-        ? hex[1]
-            .split('')
-            .map((c) => c + c)
-            .join('')
-        : hex[1]
-    const n = parseInt(value, 16)
-    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`
-  }
-  const rgb = color.match(/^rgba?\(([^)]+)\)$/i)
-  if (rgb) {
-    const [r, g, b] = rgb[1].split(',').map((part) => part.trim())
-    return `rgba(${r},${g},${b},${alpha})`
-  }
-  return color
-}
+/** 完全透明的颜色：transparent、alpha 为 0 的任何写法。 */
+export const isTransparent = (color: string) => rgbaOf(color)?.[3] === 0
 
-/** 完全透明的颜色：transparent、alpha 为 0 的 rgba()、#rrggbb00、#rgb0。别的写法（含 hsl）一律当不透明。 */
-export function isTransparent(color: string): boolean {
-  const text = color.trim().toLowerCase()
-  if (text === 'transparent') return true
-  const rgba = text.match(/^rgba\(([^)]+)\)$/)
-  if (rgba) {
-    const alpha = rgba[1].split(',')[3]
-    return alpha !== undefined && Number(alpha.trim()) === 0
-  }
-  const hex = text.match(/^#(?:[0-9a-f]{3}([0-9a-f])|[0-9a-f]{6}([0-9a-f]{2}))$/)
-  return hex !== null && (hex[1] === '0' || hex[2] === '00')
-}
+/** 图底渐变两端的位置与颜色（整张图的高为 0–1）：画背景与按高度取色共用。 */
+const backgroundStops = (background: string, end: string) =>
+  [
+    [0, background],
+    [1, end],
+  ] as const
 
 /**
  * 图表背景的填充：给了 colors.backgroundEnd 就是从上到下（整张图的高）由 background 渐变到它，否则是纯色 background。
@@ -72,47 +51,43 @@ export function backgroundFill(
   const { background, backgroundEnd } = frame.options.colors
   if (backgroundEnd === null) return background
   const gradient = ctx.createLinearGradient(0, 0, 0, px(frame.layout.height, frame.layout.dpr))
-  gradient.addColorStop(0, background)
-  gradient.addColorStop(1, backgroundEnd)
+  for (const [at, color] of backgroundStops(background, backgroundEnd)) gradient.addColorStop(at, color)
   return gradient
+}
+
+/** 图底在高 height 的整张图上 y 处的颜色（同 backgroundFill 的渐变，两个单位一致即可）。 */
+export function backgroundAt(
+  colors: { background?: string; backgroundEnd?: string | null },
+  y: number,
+  height: number,
+): string {
+  const { background = 'transparent', backgroundEnd = null } = colors
+  if (backgroundEnd === null) return background
+  const [[from, top], [to, bottom]] = backgroundStops(background, backgroundEnd)
+  const [a, b] = [rgbaOf(top), rgbaOf(bottom)]
+  if (!a || !b) return background
+  const t = Math.min(1, Math.max(0, (y / height - from) / (to - from)))
+  const [r, g, blue, alpha] = a.map((value, i) => value + (b[i]! - value) * t)
+  return `rgba(${Math.round(r!)},${Math.round(g!)},${Math.round(blue!)},${alpha})`
+}
+
+/** ctx 坐标里 (x, y) 这一点下面的图底色。 */
+export function backgroundUnder(ctx: Ctx, colors: ChartColors, x: number, y: number): string {
+  if (colors.backgroundEnd === null) return colors.background
+  const m = ctx.getTransform()
+  return backgroundAt(colors, m.b * x + m.d * y + m.f, ctx.canvas.height)
 }
 
 /** 标签底色上的文字：亮底用深字，暗底用白字。 */
 export function readableOn(color: string): string {
-  const rgb = withAlpha(color, 1).match(/^rgba\((\d+),(\d+),(\d+)/)
+  const rgb = rgbaOf(color)
   if (!rgb) return '#ffffff'
-  const [r, g, b] = rgb.slice(1).map(Number)
+  const [r, g, b] = rgb
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#141311' : '#ffffff'
 }
 
 /** 线类图（折线、带标记折线、阶梯线、面积图）的线、面积与最新点脉冲的颜色：colors.lineSeries，没给（null）跟 colors.line。 */
 export const lineSeriesColor = (colors: ChartColors) => colors.lineSeries ?? colors.line
-
-type Rgba = [number, number, number, number]
-
-const resolved = new Map<string, Rgba | null>()
-
-/** 任意写法的 CSS 颜色拆成通道（alpha 0–1）：交给画布换算。认不出的、没有画布的环境是 null。 */
-function rgbaOf(color: string): Rgba | null {
-  let value = resolved.get(color)
-  if (value !== undefined || typeof OffscreenCanvas === 'undefined') return value ?? null
-  const g = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
-  if (!g) return null
-  // 画布对认不出的颜色保持上一个 fillStyle：从两个起点各设一次，结果不同就是没认出来。
-  const read = (start: string) => {
-    g.fillStyle = start
-    g.fillStyle = color
-    return g.fillStyle
-  }
-  value = null
-  if (read('#000000') === read('#ffffff')) {
-    g.fillRect(0, 0, 1, 1)
-    const [r, gr, b, a] = g.getImageData(0, 0, 1, 1).data
-    value = [r!, gr!, b!, a! / 255]
-  }
-  resolved.set(color, value)
-  return value
-}
 
 const over = (top: Rgba, below: Rgba): Rgba => [
   ...([0, 1, 2].map((i) => Math.round(top[i]! * top[3] + below[i]! * (1 - top[3]))) as [number, number, number]),
@@ -186,16 +161,17 @@ export function paintLabelBox(
   radius = 0,
   opacity = 1,
 ): string {
-  const { background, text } = readable(colors, colors.crosshairLabel, colors.crosshairLabelText, 4.5, false, opacity)
-  const channels = opacity < 1 ? rgbaOf(background) : null
-  // 颜色名、oklch 这类 withAlpha 拆不开，用画布换算出的通道拼。
-  const faded = withAlpha(background, opacity)
-  ctx.fillStyle =
-    opacity >= 1
-      ? background
-      : faded !== background || !channels
-        ? faded
-        : `rgba(${channels[0]},${channels[1]},${channels[2]},${opacity})`
+  // 图底按框中心所在的高度取（渐变图底上下两端不一样）。
+  const ground = backgroundUnder(ctx, colors, left + width / 2, top + height / 2)
+  const { background, text } = readable(
+    { background: ground },
+    colors.crosshairLabel,
+    colors.crosshairLabelText,
+    4.5,
+    false,
+    opacity,
+  )
+  ctx.fillStyle = opacity < 1 ? withAlpha(background, opacity) : background
   if (radius > 0) {
     ctx.beginPath()
     ctx.roundRect(left, top, width, height, radius)

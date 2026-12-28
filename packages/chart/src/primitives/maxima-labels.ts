@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { swingPoints, visibleExtremes } from '../model/maxima'
 import { wickWidth } from '../render/candle-geometry'
-import { paintLabelBox, themeInk } from '../render/canvas'
+import { backgroundUnder, paintLabelBox, themeInk } from '../render/canvas'
 import type { ChartPrimitive, PrimitiveScope } from './primitive'
 
 // 内置可画层：极值标注（可见范围的最高最低，或波段高低点）。
@@ -134,7 +134,7 @@ function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: stri
     ctx.clip('evenodd')
   }
   // 引线和点画在图上，按图底选色。
-  const mark = themeInk(colors)
+  const mark = themeInk(colors, backgroundUnder(ctx, colors, x, level))
   ctx.strokeStyle = mark
   ctx.lineWidth = line
   ctx.beginPath()
