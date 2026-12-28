@@ -500,7 +500,7 @@ export function AttachStrategyForm({
                 value={typeof value === 'string' ? value : ''}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder={key === 'model_key_env' ? 'KATANA_AI_KEY' : undefined}
+                placeholder={key === 'model_key_env' ? 'AI_MODEL_KEY' : undefined}
                 onChange={(event) => type(key, event.target.value)}
               />
             )}

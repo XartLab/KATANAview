@@ -7,18 +7,19 @@ import { changedParams } from './run-center-model'
 // 问模型的参数（k-atana#4178）：变量名那一格收名字、拒收像密钥的内容，接口地址里不带密码。下面的"密钥"都是编的。
 
 describe('AI 参数', () => {
-  const GOOD = ['', 'KATANA_AI_KEY', 'KATANA_AI_KEY_DEEPSEEK', 'KATANA_AI_KEY_2', `KATANA_AI_KEY_${'A1'.repeat(16)}`]
+  const GOOD = ['', 'AI_MODEL_KEY', 'AI_MODEL_KEY_DEEPSEEK', 'AI_MODEL_KEY_2', `AI_MODEL_KEY_${'A1'.repeat(16)}`]
   // 打得进格子但不许发的名字：别的密钥的变量名、大小写或后缀不对
   const BAD = [
     'OKX_API_KEY',
     'OPENAI_API_KEY',
     'MY_AI_KEY',
-    'katana_ai_key',
-    'KATANA_AI_KEY_',
-    'KATANA_AI_KEYX',
-    'KATANA_AI_KEY_low',
-    `KATANA_AI_KEY_${'A'.repeat(33)}`,
-    'XKATANA_AI_KEY',
+    'KATANA_AI_KEY',
+    'ai_model_key',
+    'AI_MODEL_KEY_',
+    'AI_MODEL_KEYX',
+    'AI_MODEL_KEY_low',
+    `AI_MODEL_KEY_${'A'.repeat(33)}`,
+    'XAI_MODEL_KEY',
   ]
   const schema = { type: 'object' as const, properties: { model_key_env: { type: 'string' as const, default: '' } } }
   const catalog = {

@@ -1169,9 +1169,9 @@ export type EngineCreateResult =
  * tv_signal 的 model_key_env 只能是空，或给 AI 用的专用变量名（k-atana 同一条规则）：引擎会把这个变量的值发给模型接口，
  * 填了别的名字（比如交易所密钥的）就把那把密钥送出去了。所以服务在挂、预估、改参数时都先查，不过不发给引擎。
  */
-export const AI_KEY_ENV_NAME = /^(KATANA_AI_KEY(_[A-Z0-9_]{1,32})?)?$/
+export const AI_KEY_ENV_NAME = /^(AI_MODEL_KEY(_[A-Z0-9_]{1,32})?)?$/
 /** 服务拒绝时的说明；不带填进来的值。 */
-export const AI_KEY_ENV_REFUSED = 'must be empty, KATANA_AI_KEY, or KATANA_AI_KEY_ followed by 1-32 of A-Z, 0-9 and _'
+export const AI_KEY_ENV_REFUSED = 'must be empty, AI_MODEL_KEY, or AI_MODEL_KEY_ followed by 1-32 of A-Z, 0-9 and _'
 export const aiKeyEnvRefused = (params: Record<string, unknown>): boolean => {
   if (!Object.hasOwn(params, 'model_key_env')) return false
   const name = params.model_key_env
