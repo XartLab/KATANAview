@@ -129,7 +129,8 @@ describe('急停（#1991 M1）', () => {
     expect(result.kept.map((row) => row.id)).toEqual(placed.ids.slice(1))
     expect(result.canceled).toHaveLength(3)
     expect(result.failed).toEqual([])
-    expect((await t.working()).map((row) => row.id)).toEqual(placed.ids.slice(1))
+    // 台账按版本号排，两张谁先谁后不算数；要紧的是一张不少
+    expect(new Set((await t.working()).map((row) => row.id))).toEqual(new Set(placed.ids.slice(1)))
   })
 
   it('已经锁着再急停：照样撤单，标明之前就锁着', async () => {
