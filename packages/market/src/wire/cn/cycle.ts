@@ -231,7 +231,8 @@ export const cnAbnormalEdgeParams = cnTradeDateParams
  * 公告过异动后下一个交易日起重新起算。阈值、基准按板块和日期取自交易规则（rules-cn.ts，那里写着条号与链接）。
  * 接近度 = |偏离| ÷ 那个方向的阈值：≥ 1 已触发（triggered），≥ 0.7 边缘（edge），其余观察（watch）；判不了是 na。
  * reason：suspended 停牌、newListing 新股不设涨跌幅、archiveGap 缺日线、noBenchmark 指数缺数据、oldRules 旧规则未核对。
- * nextMove：明天再涨（正）或跌（负）这么多会触发，指数按不动估；涨跌停以内够不着是 null。
+ * nextMove：明天再涨（正）或跌（负）这么多会触发，指数按不动估；涨跌停以内够不着是 null，date（这行数据的日期）不是最后一个收完盘的交易日也是 null。
+ * 判不了的每种原因最多列 20 只，其余合成一行（symbol、name 空，count 是只数）。
  */
 export const CN_ABNORMAL_EDGE: DatasetDefinition<typeof cnAbnormalEdgeParams> = {
   id: 'cn.abnormalEdge',
@@ -259,6 +260,8 @@ export const CN_ABNORMAL_EDGE: DatasetDefinition<typeof cnAbnormalEdgeParams> = 
     field('nextMove', 'Move to trigger tomorrow', 'number', 'percent', RATIO),
     field('benchmark', 'Benchmark', 'text', 'category'),
     field('reason', 'Reason', 'text', 'category'),
+    field('date', 'Data date', 'text', 'category'),
+    field('count', 'More stocks', 'number', 'value'),
   ],
 }
 

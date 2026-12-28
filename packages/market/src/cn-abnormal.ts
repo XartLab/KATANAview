@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument } from './instruments'
 import { boardOf, flagsOf, isTradingDay, limitPrices, rulesFor, type DeviationRule, type TradingRules } from './rules'
+import { CN_ABNORMAL_EDGE } from './wire/cn/cycle'
 import type { DatasetRow } from './wire/dataset'
 
 // 异动边缘（cn.abnormalEdge）的算法：纯函数，本机服务拿全市场日线存档调它，模拟源拿合成日线调它。
@@ -11,6 +12,12 @@ export const ABNORMAL_EDGE = 0.7
 export const ABNORMAL_WATCH = 0.5
 /** 判得了的最多列多少行（判不了的另列，不占名额）。 */
 export const ABNORMAL_LIMIT = 200
+/** 判不了的每种原因最多列几只，其余合成一行写只数。 */
+export const ABNORMAL_UNJUDGED_LIMIT = 20
+/** 从头回放只看最近这么多个交易日：重新起算最多牵连三个 30 日窗口。 */
+const REPLAY_DAYS = 90
+/** 每算这么多只让出一次，本机服务别被这一张表占住。 */
+const STOCKS_PER_STEP = 200
 
 /** 一只票的日线：与 calendar 对齐，没有行情是 NaN（amount 为 0 也当停牌）。names 是简称的变动（认往日的 ST）。 */
 export type AbnormalSeries = {
@@ -36,8 +43,9 @@ export type AbnormalInput = {
 
 type Reason = 'suspended' | 'newListing' | 'archiveGap' | 'noBenchmark' | 'oldRules'
 type Level = { sum: Float64Array; missing: Int32Array }
-type Windowed = { days: number; value: number; threshold: number; closeness: number; benchmark: string } | null
-type Judged = { windows: Windowed[]; reason: Reason | null }
+type Windowed = { days: number; value: number; threshold: number; closeness: number } | null
+/** blind：有要用的那段基准指数缺数。 */
+type Judged = { windows: Windowed[]; reason: Reason | null; blind: boolean }
 type Restart = Record<'abnormal' | 'severe', number>
 
 const EPS = 1e-9
@@ -64,7 +72,18 @@ function levelOf(calendar: readonly string[], changes: ReadonlyMap<string, numbe
   return { sum, missing }
 }
 
-export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; computed: number } {
+export type AbnormalResult = { rows: DatasetRow[]; computed: number }
+
+/** 一口气算完（模拟源、测试用）。 */
+export function abnormalRows(input: AbnormalInput): AbnormalResult {
+  const steps = abnormalSteps(input)
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/** 分段算：每段之间可以让出去干别的。 */
+export function* abnormalSteps(input: AbnormalInput): Generator<undefined, AbnormalResult> {
   const { calendar, stored, end } = input
   const date = calendar[end]!
   const tomorrow = nextTradingDay(date)
@@ -73,10 +92,18 @@ export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; comput
   const cache = new Map<string, TradingRules | null>()
 
   const judged: DatasetRow[] = []
-  const unjudged: DatasetRow[] = []
+  const unjudged: { row: DatasetRow; closeness: number }[] = []
+  /** 判不了的行不给接近度和档位，只记下用来挑先列谁。 */
+  const leave = (item: DatasetRow) =>
+    unjudged.push({
+      closeness: (item.maxCloseness as number | null) ?? 0,
+      row: { ...item, status: 'na', maxCloseness: null, nextMove: null },
+    })
   let computed = 0
+  let seen = 0
 
   for (const series of input.series) {
+    if (++seen % STOCKS_PER_STEP === 0) yield undefined
     const [code = '', venue = ''] = series.ref.split('.')
     const board = boardOf(venue, code)
     if (!board) continue
@@ -120,8 +147,14 @@ export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; comput
     if (first < 0) continue
     const todayRules = rulesOn(date, nameAt(end))
     if (!todayRules || todayRules.deviation === undefined) continue
-    // 存档头一天之后才出现的票当新上市：头几个交易日不设涨跌幅，这几天不纳入计算。
-    const unlimitedUntil = first > firstStored ? first + (todayRules.noLimitListingDays ?? 0) : -1
+    // 存档头一天之后才出现、又像新上市的（简称带 N / C，或头一天涨跌超出了涨跌幅限制）才当新股；头一天正好停牌的老股不算。
+    // 新股头几个交易日不设涨跌幅，这几天不纳入计算。
+    const isNew =
+      first > firstStored &&
+      (/^[NC](?![A-Za-z])/.test(nameAt(first)) ||
+        Math.abs(series.close[first]! / series.prev[first]! - 1) >
+          (rulesOn(calendar[first]!, nameAt(first))?.priceLimitPercent ?? 100) / 100 + 0.005)
+    const unlimitedUntil = isNew ? first + (todayRules.noLimitListingDays ?? 0) : -1
 
     const restart: Restart = { abnormal: 0, severe: 0 }
     /** 到 t 为止、从 from 起的有行情日子（从近到远），最多 max 个；complete 是没有因为缺存档而断掉。 */
@@ -135,20 +168,18 @@ export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; comput
         days.push(i)
       }
       // 走到存档开头还没数够：存档头一天就在的老股，更早的日子是缺的；后来才上市的到头就是全部。
-      return { days, complete: days.length >= max || from > 0 || first > firstStored }
+      return { days, complete: days.length >= max || from > 0 || isNew }
     }
-    /** 从 start 到 t 的基准区间点位比；取不到用回退，都缺是 null。 */
+    /** 从 start 到 t 的基准区间点位比；中间缺任何一天是 null，不拿别的指数顶。 */
     const benchmarkSpan = (rule: DeviationRule, start: number, t: number) => {
-      for (const ref of rule.benchmarks) {
-        const level = levels.get(ref)
-        if (level && level.missing[t + 1]! === level.missing[start]!)
-          return { ref, ratio: level.sum[t + 1]! / level.sum[start]! }
-      }
-      return null
+      const level = levels.get(rule.benchmark)
+      if (!level || level.missing[t + 1]! !== level.missing[start]!) return null
+      return level.sum[t + 1]! / level.sum[start]!
     }
 
     const judge = (t: number, rule: DeviationRule): Judged => {
       let reason: Reason | null = null
+      let blind = false
       const windows = rule.windows.map((window): Windowed => {
         const { days, complete } = walk(t, restart[window.group], window.days)
         let best: Windowed = null
@@ -156,16 +187,16 @@ export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; comput
         let product = 1
         for (const start of days) {
           product *= series.close[start]! / series.prev[start]!
-          const bench = benchmarkSpan(rule, start, t)
-          if (!bench) {
+          const ratio = benchmarkSpan(rule, start, t)
+          if (ratio === null) {
             gap = 'noBenchmark'
+            blind = true
             continue
           }
-          const value = product - bench.ratio
+          const value = product - ratio
           const threshold = value >= 0 ? window.up : window.down
           const closeness = Math.abs(value) / threshold
-          if (!best || closeness > best.closeness)
-            best = { days: window.days, value, threshold, closeness, benchmark: bench.ref }
+          if (!best || closeness > best.closeness) best = { days: window.days, value, threshold, closeness }
         }
         // 数据不全又没到阈值：不能说没触发。
         if (gap && !(best && best.closeness >= 1 - EPS)) {
@@ -174,7 +205,7 @@ export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; comput
         }
         return best
       })
-      return { windows, reason }
+      return { windows, reason: blind ? 'noBenchmark' : reason, blind }
     }
 
     /** 明天收盘涨跌多少会触发（指数按不动估）：涨跌停以内够得着的里面最小的那个。 */
@@ -193,9 +224,9 @@ export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; comput
           if (n > 0) {
             const start = days[n - 1]!
             product *= series.close[start]! / series.prev[start]!
-            const bench = benchmarkSpan(rule, start, end)
-            if (!bench) continue
-            ratio = bench.ratio
+            const span = benchmarkSpan(rule, start, end)
+            if (span === null) continue
+            ratio = span
           }
           up = Math.min(up, (window.up + ratio) / product - 1)
           down = Math.max(down, (ratio - window.down) / product - 1)
@@ -236,20 +267,25 @@ export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; comput
         threshold30: value(w30, 'threshold'),
         closeness30: value(w30, 'closeness'),
         nextMove: null,
-        benchmark: top?.benchmark ?? null,
+        benchmark: rulesOn(calendar[at]!, name)?.deviation?.benchmark ?? null,
         reason,
+        date: calendar[at]!,
+        count: null,
       }
     }
 
-    // 从头回放，记下每次公告后重新起算的那天。停牌的票算到最后一个有行情的日子。
+    // 回放最近一段，记下每次公告后重新起算的那天。停牌的票算到最后一个有行情的日子。
     let last = end
     while (last >= 0 && !traded(last)) last--
     let result: Judged | null = null
-    for (let t = first; t <= last; t++) {
+    // 回放里靠得住的最后一段也缺指数：重新起算从哪天算就不知道了。
+    let blind = false
+    for (let t = Math.max(first, end - REPLAY_DAYS); t <= last; t++) {
       if (!traded(t) || t < unlimitedUntil) continue
       const rule = rulesOn(calendar[t]!, nameAt(t))?.deviation
       if (!rule) continue
       const now = judge(t, rule)
+      if (t >= last - 30) blind ||= now.blind
       if (t === last) result = now
       rule.windows.forEach((window, i) => {
         if ((now.windows[i]?.closeness ?? 0) >= 1 - EPS) restart[window.group] = t + 1
@@ -257,32 +293,53 @@ export function abnormalRows(input: AbnormalInput): { rows: DatasetRow[]; comput
     }
 
     if (last < end) {
-      // 停牌：停牌前已在观察以上的照停牌前的数列出。停牌中间缺存档的认不出是不是停牌，也走这里。
-      const before = row(last, result, stored.slice(last + 1, end + 1).every(Boolean) ? 'suspended' : 'archiveGap')
-      if (((before.maxCloseness as number | null) ?? 0) >= ABNORMAL_WATCH)
-        unjudged.push({ ...before, maxCloseness: null })
+      // 停牌：停牌前已在观察以上、或指数缺数认不出的照停牌前的数列出。停牌中间缺存档的认不出是不是停牌，也走这里。
+      const why = blind ? 'noBenchmark' : stored.slice(last + 1, end + 1).every(Boolean) ? 'suspended' : 'archiveGap'
+      const before = row(last, result, why)
+      if (blind || ((before.maxCloseness as number | null) ?? 0) >= ABNORMAL_WATCH) leave(before)
       continue
     }
     if (end < unlimitedUntil) {
-      unjudged.push(row(end, null, 'newListing'))
+      leave(row(end, null, 'newListing'))
       continue
     }
     if (!todayRules.deviation) {
-      unjudged.push(row(end, null, 'oldRules'))
+      leave(row(end, null, 'oldRules'))
       continue
     }
     if (!result) continue
     if (result.windows.some((window) => window !== null)) computed++
-    const full = row(end, result, result.reason)
+    const full = row(end, result, blind ? 'noBenchmark' : result.reason)
     const closeness = (full.maxCloseness as number | null) ?? 0
-    if (closeness >= ABNORMAL_WATCH) {
+    if (blind) leave(full)
+    else if (closeness >= ABNORMAL_WATCH) {
       full.status = closeness >= 1 ? 'triggered' : closeness >= ABNORMAL_EDGE ? 'edge' : 'watch'
       full.nextMove = result.reason ? null : nextMove()
       judged.push(full)
-    } else if (result.reason) unjudged.push({ ...full, maxCloseness: null })
+    } else if (result.reason) leave(full)
   }
 
   const order = (a: DatasetRow, b: DatasetRow) =>
     Number(b.maxCloseness) - Number(a.maxCloseness) || String(a.symbol).localeCompare(String(b.symbol))
-  return { rows: [...judged.sort(order).slice(0, ABNORMAL_LIMIT), ...unjudged.sort(order)], computed }
+  const listed: DatasetRow[] = []
+  const groups = new Map<string, typeof unjudged>()
+  for (const item of unjudged) {
+    const reason = String(item.row.reason)
+    let group = groups.get(reason)
+    if (!group) groups.set(reason, (group = []))
+    group.push(item)
+  }
+  for (const [reason, group] of groups) {
+    // 已知接近度高的列出来，其余只写只数。
+    group.sort((a, b) => b.closeness - a.closeness || String(a.row.symbol).localeCompare(String(b.row.symbol)))
+    listed.push(...group.slice(0, ABNORMAL_UNJUDGED_LIMIT).map((item) => item.row))
+    const rest = group.length - ABNORMAL_UNJUDGED_LIMIT
+    if (rest > 0) listed.push(summary(reason, rest))
+  }
+  return { rows: [...judged.sort(order).slice(0, ABNORMAL_LIMIT), ...listed], computed }
+
+  function summary(reason: string, count: number): DatasetRow {
+    const blank = Object.fromEntries(CN_ABNORMAL_EDGE.fields.map((field) => [field.name, null]))
+    return { ...blank, symbol: '', name: '', board: '', st: false, status: 'na', reason, date, count }
+  }
 }

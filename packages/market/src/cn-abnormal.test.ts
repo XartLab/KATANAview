@@ -126,17 +126,63 @@ describe('异动边缘（交易所异常波动口径）', () => {
     expect(down?.nextMove).toBeCloseTo(0.8 / 0.8836 - 1, 3)
   })
 
-  it('基准取不到时用回退指数并写在行上；都没有写原因', () => {
+  it('每个板块只有一个指数：缺了、缺最新一天或缺要用的某天都写判不了，留在列表里，不拿别的指数顶', () => {
     const calendar = calendarTo('2026-12-25', 60)
     const flat = new Map(calendar.map((date) => [date, 0]))
+    const all = new Map(REFS.map((ref) => [ref, flat]))
     const series = stock('600000.XSHG', [0.1, 0.05], 60)
     expect(only(series)?.benchmark).toBe('000002.XSHG')
-    expect(only(series, { index: new Map([['000001.XSHG', flat]]) })?.benchmark).toBe('000001.XSHG')
-    expect(only(series, { index: new Map() })).toMatchObject({
-      status: 'na',
-      reason: 'noBenchmark',
-      maxCloseness: null,
+    for (const lacking of [undefined, calendar[59]!, calendar[50]!]) {
+      const index = new Map(all)
+      if (lacking === undefined) index.delete('000002.XSHG')
+      else index.set('000002.XSHG', new Map([...flat].filter(([date]) => date !== lacking)))
+      expect(only(series, { index })).toMatchObject({
+        status: 'na',
+        reason: 'noBenchmark',
+        maxCloseness: null,
+        nextMove: null,
+        benchmark: '000002.XSHG',
+      })
+    }
+    // 平静的票也照样列出。
+    expect(only(stock('920001.BJSE', [0.01], 60), { index: new Map() })).toMatchObject({ reason: 'noBenchmark' })
+  })
+
+  it('存档头一天停牌的老股不算新股', () => {
+    const old = stock('600000.XSHG', [], 4)
+    const late = stock('600001.XSHG', [0.08, 0.08], 4)
+    const close = [...(late.close as number[])].map((value, at) => (at === 0 ? Number.NaN : value))
+    expect(run([old, { ...late, close }], { days: 4 }).find((row) => row.symbol === '600001.XSHG')?.reason).not.toBe(
+      'newListing',
+    )
+    // 上市首日简称带 N：就算第一天涨得不出格也认成新股。
+    const base = stock('600000.XSHG', [], 60)
+    const marked = stock('600002.XSHG', [0.08, 0.08], 60, {
+      names: [
+        { at: 57, name: 'N某股' },
+        { at: 58, name: 'C某股' },
+      ],
     })
+    const fresh = [...(marked.close as number[])].map((value, at) => (at < 57 ? Number.NaN : value))
+    expect(run([base, { ...marked, close: fresh }]).find((row) => row.symbol === '600002.XSHG')?.reason).toBe(
+      'newListing',
+    )
+  })
+
+  it('一天缺包波及很多平静的票：判得了的排前面，判不了的每种原因最多列 20 只，其余合成一行写只数', () => {
+    const calendar = calendarTo('2026-12-25', 60)
+    const series = Array.from({ length: 30 }, (_, i) => stock(`${600000 + i}.XSHG`, [0.001], 60))
+    const loud = stock('600100.XSHG', [0.1, 0.1], 60)
+    const rows = abnormalRows({
+      calendar,
+      stored: calendar.map((_, at) => at !== 50),
+      end: 59,
+      series: [...series, loud],
+      benchmarks: new Map(REFS.map((ref) => [ref, new Map(calendar.map((date) => [date, 0]))])),
+    }).rows
+    expect(rows[0]).toMatchObject({ symbol: '600100.XSHG', status: 'triggered', date: '2026-12-25', count: null })
+    expect(rows).toHaveLength(22)
+    expect(rows.at(-1)).toMatchObject({ reason: 'archiveGap', count: 10, status: 'na' })
   })
 
   it('停牌、新股、缺日线、旧北交所规则写原因，不当成没触发', () => {

@@ -63,7 +63,7 @@ const ST_RULE =
 
 /** 异常波动 3 日阈值 three；严重异常波动 10 日、30 日的正负阈值 severe。 */
 function deviation(
-  benchmarks: readonly string[],
+  benchmark: string,
   three: number,
   severe: readonly [readonly [number, number], readonly [number, number]] = [
     [1, 0.5],
@@ -71,7 +71,7 @@ function deviation(
   ],
 ): DeviationRule {
   return {
-    benchmarks,
+    benchmark,
     windows: [
       { days: 3, group: 'abnormal', up: three, down: three },
       { days: 10, group: 'severe', up: severe[0][0], down: severe[0][1] },
@@ -80,15 +80,19 @@ function deviation(
   }
 }
 
-/** 基准指数（头一个是交易所规定的，第二个是取不到时的回退）：上证 A 指、深证 A 指、科创 50、创业板综、北证 50。 */
-const SH_MAIN_BENCH = ['000002.XSHG', '000001.XSHG']
-const SZ_MAIN_BENCH = ['399107.XSHE', '399001.XSHE']
-const STAR_BENCH = ['000688.XSHG', '000002.XSHG']
-const CHINEXT_BENCH = ['399102.XSHE', '399107.XSHE']
-const BSE_BENCH = ['899050.BJSE', '000001.XSHG']
+/** 各板块交易所指定的基准指数：上证 A 指、深证 A 指、科创 50、创业板综、北证 50。没有替代。 */
+const SH_MAIN_BENCH = '000002.XSHG'
+const SZ_MAIN_BENCH = '399107.XSHE'
+const STAR_BENCH = '000688.XSHG'
+const CHINEXT_BENCH = '399102.XSHE'
+const BSE_BENCH = '899050.BJSE'
 
 export const DEVIATION_BENCHMARKS: readonly string[] = [
-  ...new Set([...SH_MAIN_BENCH, ...SZ_MAIN_BENCH, ...STAR_BENCH, ...CHINEXT_BENCH, ...BSE_BENCH]),
+  SH_MAIN_BENCH,
+  SZ_MAIN_BENCH,
+  STAR_BENCH,
+  CHINEXT_BENCH,
+  BSE_BENCH,
 ]
 
 /** 异常波动的分层：阈值与基准按板块，主板 ST 按日期。 */

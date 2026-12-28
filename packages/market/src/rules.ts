@@ -43,12 +43,12 @@ export type TradingRules = {
 }
 
 /**
- * 偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅。benchmarks 按优先次序，头一个取不到用下一个。
+ * 偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅。benchmark 是交易所指定的那一个指数，缺数就判不了，不拿别的顶。
  * 每个窗口是「连续 days 个交易日内」，up / down 是向上、向下的阈值（小数，都写正数）；
  * group 是一起重新起算的一组：交易所公告过异常波动（严重异常波动）之后，那一组从下一个交易日起重新计算。
  */
 export type DeviationRule = {
-  benchmarks: readonly string[]
+  benchmark: string
   windows: readonly { days: number; group: 'abnormal' | 'severe'; up: number; down: number }[]
 }
 

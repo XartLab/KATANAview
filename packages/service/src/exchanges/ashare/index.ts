@@ -745,13 +745,25 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const abnormalEdge = createAbnormalEdge({
     matrixAt,
     indexChanges: async (symbol) => {
-      const { bars: daily } = await bars.getBarsFrom({
-        symbol,
-        interval: 'D',
-        end: (options.now ?? Date.now)(),
-        limit: ABNORMAL_INDEX_BARS,
-        signal: new AbortController().signal,
-      })
+      const ref = parseRef(symbol)!
+      // 北证 50 的日 K：K 线路由只给北交所用东方财富；这里先问腾讯的同一个指数（跟新浪 60 个交易日收盘逐日核过），不行再走东财。
+      const fromTencent =
+        ref.venue === 'BJSE'
+          ? await tencent
+              .daily(ref, 'day', { from: '', to: '', count: ABNORMAL_INDEX_BARS }, new AbortController().signal)
+              .catch(() => null)
+          : null
+      const daily =
+        fromTencent ??
+        (
+          await bars.getBarsFrom({
+            symbol,
+            interval: 'D',
+            end: (options.now ?? Date.now)(),
+            limit: ABNORMAL_INDEX_BARS,
+            signal: new AbortController().signal,
+          })
+        ).bars
       return new Map(
         daily
           .slice(1)

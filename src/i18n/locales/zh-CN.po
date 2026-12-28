@@ -2991,11 +2991,11 @@ msgstr "1 进 2 晋级率"
 msgid "10 日"
 msgstr "10 日"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "10 日偏离"
 msgstr "10 日偏离"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "10 日接近度"
 msgstr "10 日接近度"
 
@@ -3103,11 +3103,11 @@ msgstr "3 列 × 2 行"
 msgid "3 日"
 msgstr "3 日"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "3 日偏离"
 msgstr "3 日偏离"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "3 日接近度"
 msgstr "3 日接近度"
 
@@ -3138,11 +3138,11 @@ msgstr "3×3"
 msgid "30 日"
 msgstr "30 日"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "30 日偏离"
 msgstr "30 日偏离"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "30 日接近度"
 msgstr "30 日接近度"
 
@@ -5819,15 +5819,15 @@ msgstr "上证 50（IH）"
 msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 msgstr "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "上证A指"
 msgstr "上证A指"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/emotion-curves-catalog.tsx
 msgid "上证指数"
 msgstr "上证指数"
@@ -6449,6 +6449,7 @@ msgstr "主导主线（进前 5 天数）"
 msgid "主机"
 msgstr "主机"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/cycle-tools.ts
@@ -7715,9 +7716,9 @@ msgstr "偏弱"
 msgid "偏强"
 msgstr "偏强"
 
-#: src/analysis/cycle-tools.ts
-msgid "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着。换手率和「10 日内多次同向异动」两条没算。"
-msgstr "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着。换手率和「10 日内多次同向异动」两条没算。"
+#: src/analysis/abnormal-edge-tool.ts
+msgid "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。"
+msgstr "偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅，看连续 3、10、30 个交易日内最接近阈值的一段；公告过异动后重新起算。接近度 = |偏离| ÷ 交易所阈值，≥ 100% 已触发、≥ 70% 边缘，判得了的只列 ≥ 50% 的、最多 200 只。明日触发按指数不动估，空着是涨跌停以内够不着，或数据日期已落后。换手率和「10 日内多次同向异动」两条没算。"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做多"
@@ -7761,12 +7762,12 @@ msgstr "停止、已触发、已过期的不画"
 msgid "停止重放"
 msgstr "停止重放"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/minute-labels.ts
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/SealHoldView.tsx
-#: src/analysis/cycle-tools.ts
 msgid "停牌"
 msgstr "停牌"
 
@@ -9198,6 +9199,7 @@ msgstr "刚才"
 msgid "market.badge.chinext.label"
 msgstr "创"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -9228,7 +9230,7 @@ msgstr "创业板指"
 msgid "创业板指（%）"
 msgstr "创业板指（%）"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "创业板综"
 msgstr "创业板综"
 
@@ -9339,11 +9341,11 @@ msgstr "删除这种语言"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "判不了"
 msgstr "判不了"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "判不了的原因"
 msgstr "判不了的原因"
 
@@ -9648,6 +9650,7 @@ msgstr "北"
 msgid "market.venue.bse.mark"
 msgstr "北"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
@@ -9678,7 +9681,7 @@ msgstr "北向净买"
 msgid "北证 50"
 msgstr "北证 50"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "北证50"
 msgstr "北证50"
 
@@ -10354,6 +10357,10 @@ msgstr "另有 {cross} 只主归其他题材，淡显"
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "另有只数"
+msgstr "另有只数"
+
 #. placeholder {0}: row.eventCount - row.events.length
 #: src/analysis/adapters/SealBookView.tsx
 msgid "另有更早的 {0} 件"
@@ -10891,6 +10898,7 @@ msgstr "名次变化"
 msgid "名次波动"
 msgstr "名次波动"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -11740,7 +11748,7 @@ msgstr "均线交叉"
 msgid "均线交叉（策略）"
 msgstr "均线交叉（策略）"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "基准指数"
 msgstr "基准指数"
 
@@ -13543,7 +13551,7 @@ msgctxt "tooltip"
 msgid "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 msgstr "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "已触发"
 msgstr "已触发"
 
@@ -14189,8 +14197,8 @@ msgstr "开高低齐全"
 msgid "异动"
 msgstr "异动"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "异动边缘"
@@ -15513,7 +15521,7 @@ msgstr "指数"
 msgid "market.segment.index"
 msgstr "指数"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "指数缺数据"
 msgstr "指数缺数据"
 
@@ -15837,7 +15845,7 @@ msgstr "接棒时跟，拿到现在"
 msgid "接着查。"
 msgstr "接着查。"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "接近度"
 msgstr "接近度"
 
@@ -16514,6 +16522,10 @@ msgstr "数据与扩展"
 msgid "service.okx.depthMalformed"
 msgstr "数据异常"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "数据日期"
+msgstr "数据日期"
+
 #: src/analysis/RawDataView.tsx
 #: src/ui/Cite.tsx
 msgid "数据时点"
@@ -16900,7 +16912,7 @@ msgstr "新窗口"
 msgid "新股"
 msgstr "新股"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "新股不设涨跌幅"
 msgstr "新股不设涨跌幅"
 
@@ -17068,7 +17080,7 @@ msgstr "日线梯队"
 msgid "日线连板梯队"
 msgstr "日线连板梯队"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "旧规则未核对"
 msgstr "旧规则未核对"
 
@@ -17148,7 +17160,7 @@ msgstr "明天"
 msgid "明日 {day} 事件"
 msgstr "明日 {day} 事件"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "明日触发"
 msgstr "明日触发"
 
@@ -18335,6 +18347,7 @@ msgstr "板"
 msgid "板上无单"
 msgstr "板上无单"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
@@ -21121,6 +21134,7 @@ msgstr "涨跌家数"
 msgid "涨跌家数暂时取不到，{seconds} 秒后再试"
 msgstr "涨跌家数暂时取不到，{seconds} 秒后再试"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
@@ -21185,15 +21199,15 @@ msgstr "深度曲线"
 msgid "深成"
 msgstr "深成"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "深证A指"
 msgstr "深证A指"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/emotion-curves-catalog.tsx
 msgid "深证成指"
 msgstr "深证成指"
@@ -21580,6 +21594,7 @@ msgstr "物价"
 msgid "特征"
 msgstr "特征"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -22363,10 +22378,11 @@ msgstr "科"
 msgid "科创 50"
 msgstr "科创 50"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "科创50"
 msgstr "科创50"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/cycle-tools.ts
@@ -23196,7 +23212,7 @@ msgstr "缺数据"
 msgid "缺数据 {0} 项"
 msgstr "缺数据 {0} 项"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "缺日线"
 msgstr "缺日线"
 
@@ -24172,7 +24188,7 @@ msgstr "覆盖"
 msgid "覆盖：标的 × 日"
 msgstr "覆盖：标的 × 日"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "观察"
 msgstr "观察"
 
@@ -25597,7 +25613,7 @@ msgstr "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值�
 msgid "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
 msgstr "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "边缘"
 msgstr "边缘"
 
@@ -26049,7 +26065,7 @@ msgstr "这一天没有封住的票，或者上游没给封单额"
 msgid "这一天没有持仓排名"
 msgstr "这一天没有持仓排名"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "这一天没有接近异常波动阈值的票"
 msgstr "这一天没有接近异常波动阈值的票"
 
