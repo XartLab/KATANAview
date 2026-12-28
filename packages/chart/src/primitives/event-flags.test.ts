@@ -117,6 +117,15 @@ describe('事件旗可画层（#2423）', () => {
     expect(flags.primitive.autoscaleMargins!(bars, 0, 39)).toEqual({ above: 56, below: 0 })
   })
 
+  it('窗格比旗还窄：旗收进窗格里，不伸出左边', () => {
+    const flags = eventFlagsPrimitive()
+    flags.set([item('0', 2, '模拟概念板块名字很长 +7.8% 龙头 模拟股份')])
+    flags.primitive.draw!(scope(100, 180).value)
+    expect(flags.primitive.hitTest!(0, 8)).not.toBeNull()
+    expect(flags.primitive.hitTest!(-1, 8)).toBeNull()
+    expect(flags.primitive.hitTest!(101, 8)).toBeNull()
+  })
+
   it('二十条超出窗格宽高（300×180）：翻页，每一条都能在窗格里点到', () => {
     const flags = eventFlagsPrimitive()
     flags.set(

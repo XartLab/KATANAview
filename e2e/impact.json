@@ -7,6 +7,7 @@
     "e2e/ashare-ai-financials.spec.ts",
     "e2e/ashare-auction-score.spec.ts",
     "e2e/ashare-board.spec.ts",
+    "e2e/ashare-daily-review.spec.ts",
     "e2e/ashare-day-series.spec.ts",
     "e2e/ashare-financials.spec.ts",
     "e2e/ashare-first-screen.spec.ts",

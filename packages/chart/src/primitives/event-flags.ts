@@ -52,7 +52,7 @@ const SPACE = 2
 const MAX_WIDTH = 120
 
 type Box = { left: number; top: number; right: number; bottom: number }
-type Flag = { index: number; lane: number; x: number; end: boolean; width: number; items: EventFlagItem[] }
+type Flag = { index: number; lane: number; x: number; left: number; width: number; items: EventFlagItem[] }
 type Placed = Flag & { box: Box }
 
 /** 开盘时间不晚于 time 的最后一根的序号；比第一根还早是 -1。 */
@@ -109,16 +109,16 @@ export function eventFlagsPrimitive() {
       }
       const x = scope.x(index)
       // 「+9」预留给后来叠进来的条数。
-      const width = Math.min(MAX_WIDTH, ctx.measureText(`${headerText([item])} +9`).width / dpr + PAD * 2)
-      const end = x + width > scope.width
-      const left = end ? x - width : x
+      const width = Math.min(MAX_WIDTH, scope.width, ctx.measureText(`${headerText([item])} +9`).width / dpr + PAD * 2)
+      // 右边放不下就向左摆；窗格比旗还窄时贴着左边，不伸出去（伸出去的画不出也读不到）。
+      const left = x + width > scope.width ? Math.max(0, x - width) : x
       const lane = edges.findIndex((edge) => left >= edge)
       if (lane < 0 && last) {
         last.items.push(item)
         continue
       }
       edges[Math.max(0, lane)] = left + width + SPACE
-      flags.push({ index, lane: Math.max(0, lane), x, end, width, items: [item] })
+      flags.push({ index, lane: Math.max(0, lane), x, left, width, items: [item] })
     }
     return flags
   }
@@ -154,9 +154,8 @@ export function eventFlagsPrimitive() {
     ctx.font = scaleFont(options.font, dpr)
     const flags = layout(scope)
     for (const flag of flags) {
-      const left = flag.end ? flag.x - flag.width : flag.x
       const top = flag.lane * LANE
-      const box = { left, top, right: left + flag.width, bottom: top + HEIGHT }
+      const box = { left: flag.left, top, right: flag.left + flag.width, bottom: top + HEIGHT }
       placed.push({ ...flag, box })
     }
     // 虚线先画：别的旗压在上面。

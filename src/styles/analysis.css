@@ -1150,6 +1150,7 @@
   margin-left: auto;
 }
 .kc-an-series > .kc-an-series-plot,
+.kc-an-series > .kc-an-series-events-chart,
 .kc-an-series > .kc-an-series-note {
   flex: 1 1 100%;
   order: 1;

@@ -5,6 +5,7 @@ import type { PanelContext } from '../../kit/types'
 import { useReplayMode } from '../../kit/replay/replay-mode'
 import { drawingLayers } from '../drawings/chart-drawings'
 import type { ChartFeatureEnv } from '../feature-env'
+import { loadChartHistory } from '../timeframe/go-to'
 import { centeredOn } from '../timeframe/go-to-date'
 import { tradeDateOf } from '../intraday/intraday-days'
 import { isIntradayMode } from '../intraday/intraday-view'
@@ -59,12 +60,13 @@ const offscreen = (index: number, range: { from: number; to: number }) =>
 
 /**
  * 交易日换了（多半是别的面板换的，#2423 整页换日）：那根不在视野里就挪到正中，看得见的根数不变；看得见就不动。
- * date 是 null（回到最近一个交易日）看最新那根。柱还没到返回 false（到了再办）；这天没有柱就不动。
+ * date 是 null（回到最近一个交易日）看最新那根。柱还没到、或这天比已经到的柱都早（更早的历史还没分页到）返回 false（到了再办）；
+ * 这天在已到的柱之内或之后但没有柱就不动。
  */
 export function revealDay(chart: ChartApi, date: string | null): boolean {
   const bars = chart.mainSeries().bars()
   const range = chart.visibleLogicalRange()
-  if (bars.length === 0 || !range) return false
+  if (bars.length === 0 || !range || (date !== null && date < dateOf(bars[0]))) return false
   const at = date === null ? bars.length - 1 : indexOfDate(bars, date)
   if (at >= 0 && offscreen(at, range)) chart.setVisibleLogicalRange(centeredOn(at, range))
   return true
@@ -117,12 +119,19 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
   // 换过日子、还没把它挪进视野（柱没到）。办过一次就不再管，之后用户自己拖走不拽回来。
   const shown = useRef<string | null>(null)
   const pending = useRef(false)
+  const asked = useRef<string | null>(null)
   const follow = useEffectEvent((chart: ChartApi) => {
     if (date !== shown.current) {
       shown.current = date
       pending.current = true
     }
-    if (pending.current && revealDay(chart, date)) pending.current = false
+    if (!pending.current) return
+    if (revealDay(chart, date)) pending.current = false
+    // 比图上最早一根还早：没人往左拖就不会分页，这里替它补到那天（一天只补一次）；柱到了序号一变再走到这里。
+    else if (date !== null && date !== asked.current && chart.mainSeries().bars().length > 0) {
+      asked.current = date
+      void loadChartHistory(ctx.instance.id, Date.parse(`${date}T00:00:00Z`))
+    }
   })
 
   useEffect(() => {

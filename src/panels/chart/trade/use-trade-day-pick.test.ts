@@ -99,8 +99,15 @@ describe('别处换了交易日', () => {
   it('已经看得见、这天没有柱：不动；柱还没到时说还没办', () => {
     const seen = chartAt({ from: -0.5, to: 4.5 })
     expect(revealDay(seen.chart, '2026-12-02')).toBe(true)
-    expect(revealDay(seen.chart, '2020-01-02')).toBe(true)
+    // 这天在已经到的柱之内但不是交易日：没有柱，办完了。
+    expect(revealDay(chartAt({ from: -0.5, to: 4.5 }, [bars[0], bars[2]]).chart, '2026-12-01')).toBe(true)
     expect(seen.ranges).toEqual([])
     expect(revealDay(chartAt(null, []).chart, '2026-12-02')).toBe(false)
+  })
+
+  it('那天比已经到的柱都早（更早的历史还在分页）：算没办，柱到了再挪', () => {
+    const early = chartAt({ from: -0.5, to: 4.5 })
+    expect(revealDay(early.chart, '2026-11-02')).toBe(false)
+    expect(early.ranges).toEqual([])
   })
 })

@@ -80,8 +80,9 @@ export function EventSeriesChart({
       volume: { visible: false },
       lastPrice: { line: false, label: 'off', countdown: false, pulse: false, momentum: false },
       maxima: 'off',
-      buttons: { navigation: 'hover', pane: 'hidden' },
-      timeScale: { rightOffset: 1, minBarSpacing: 0.5 },
+      // 悬停导航按钮压在图的下部，窄窗格里正盖住旗子列表的翻页行；这张图的一段是固定的，用不着平移缩放按钮。
+      buttons: { navigation: 'hidden', pane: 'hidden' },
+      timeScale: { rightOffset: 1, minBarSpacing: 0.1 },
       timeFormatter: (time) => latest.current.labels[time] ?? '',
       priceFormatter: (value) => latest.current.formatTick(value),
       colors: { background: css('--bg-100'), up, down, lineSeries: css('--series-1') },
@@ -93,7 +94,11 @@ export function EventSeriesChart({
       if (!flags.click(event.hovered)) pickEvent(latest.current.events, event.hovered)
     })
     chart.current = { api, flags }
+    // 横轴是固定的一段（分时的一整天）：窗格换宽后整段重新铺满，不然收窄只剩最后几分钟，前面的线和旗都出了视野。
+    const resize = new ResizeObserver(() => api.fitContent())
+    resize.observe(element)
     return () => {
+      resize.disconnect()
       chart.current = null
       api.remove()
     }
