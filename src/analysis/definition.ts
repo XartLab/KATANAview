@@ -657,49 +657,6 @@ export function boundDatasets(definition: AnalysisDefinition): Set<string> {
   return datasets
 }
 
-/**
- * 定义里每个 query 可能取到的数据集，给涨跌配色认市场用（缺源检查用上面的 boundDatasets，两件事）。写成字面量的取本身；
- * 绑在路径上的取当前值（saved 是面板存下的控件值，盖在定义的默认值上）加上绑同一路径的控件的全部可选值；认不出的记 undefined。
- */
-export function queriedDatasets(
-  definition: AnalysisDefinition,
-  saved: Record<string, unknown> = {},
-): (string | undefined)[] {
-  const bound: unknown[] = []
-  const options = new Map<string, unknown[]>()
-  const walk = (value: unknown) => {
-    if (Array.isArray(value)) {
-      for (const item of value) walk(item)
-      return
-    }
-    if (!isObject(value)) return
-    if (callName(value) === 'query') bound.push(isObject(value.args) ? value.args.dataset : undefined)
-    const path = pathOf(value.value)
-    if (path !== undefined && Array.isArray(value.options))
-      options.set(path, [
-        ...(options.get(path) ?? []),
-        ...value.options.map((option) => (isObject(option) ? option.value : undefined)),
-      ])
-    for (const key of Object.keys(value)) walk(value[key])
-  }
-  walk(definition.components)
-  const params = definition.dataModel?.params
-  const model: Record<string, unknown> = {
-    ...definition.dataModel,
-    params: { ...(isObject(params) ? params : {}), ...saved },
-  }
-  const at = (path: string) =>
-    path
-      .slice(1)
-      .split('/')
-      .reduce<unknown>((value, key) => (isObject(value) ? value[key] : undefined), model)
-  return bound.flatMap((dataset) => {
-    const path = pathOf(dataset)
-    const found = path === undefined ? [dataset] : [at(path), ...(options.get(path) ?? [])]
-    return found.map((item) => (typeof item === 'string' && item !== '' ? item : undefined))
-  })
-}
-
 /** 从 JSON 文字读一份定义再校验：对话里 Agent 交的、面板设置里存的都是文字。 */
 export function parseDefinition(json: string): DefinitionCheck {
   let value: unknown

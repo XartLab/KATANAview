@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: "**A-share tools opened on their own now use the A-share colours.** With up/down colours left on automatic, a single A-share panel or whiteboard card shows red for up and green for down, like the A-share boards, including its hover cards and popovers. Other tools and an explicit colour choice are unchanged."
+body: "**A-share tools opened on their own now use the A-share colours.** With up/down colours left on automatic, a single A-share panel shows red for up and green for down, like the A-share boards, including its hover cards and popovers. Other tools and an explicit colour choice are unchanged."
 time: 2026-12-29T12:01:00Z
