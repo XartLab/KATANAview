@@ -111,6 +111,8 @@ export type MonitorService = {
 export type ReportChannels = {
   list(): DestinationView[]
   push(message: DirectMessage): Promise<DirectOutcome[]>
+  /** 这件事此刻是不是在静默里（静默中的不推，记录里要写明）。 */
+  silenced(event: { code: string; subject: string; at: number }): { note: string } | undefined
 }
 
 /** 价格告警事件的键：没人确认就按路由的规矩升级；删掉这条告警或清空日志算处理掉。 */
@@ -496,7 +498,11 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       )
     },
     telegramChats: (token) => findTelegramChats(token, options.sendOptions?.fetch),
-    reports: { list: () => store.destinations(), push: (message) => router.push(message) },
+    reports: {
+      list: () => store.destinations(),
+      push: (message) => router.push(message),
+      silenced: (event) => router.silenced(event),
+    },
     async settled() {
       await bars.settled()
       await router.settled()

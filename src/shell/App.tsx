@@ -77,6 +77,7 @@ import { PendingQueue } from './agents/PendingQueue'
 import { QuickSearch } from './menus/QuickSearch'
 import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
+import { CnWatchListSync } from './CnWatchListSync'
 import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
 import { usePendingExpiry } from './agents/use-pending-expiry'
@@ -620,6 +621,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       </header>
       <TrialBar controller={controller} />
       <WatchlistSubscriptions controller={controller} workspace={workspace} />
+      <CnWatchListSync controller={controller} />
       <DerivativesWatchNotice />
       {tradingDesk ? (
         <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
