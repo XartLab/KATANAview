@@ -132,6 +132,19 @@ describe('/data-sources', () => {
     // 已有的那份原样
     expect((await call('GET', '/data-sources')).body).toHaveLength(1)
 
+    // 32 位的 id 撞了：建议截短再加后缀，仍然守 32 位的规则（#3015）
+    const long = 'my-indices-with-a-very-long-id-x'
+    expect(long).toHaveLength(32)
+    await call('POST', '/data-sources', { text: CONFIG.replace('my-indices', long) })
+    const longTaken = await call('POST', '/data-sources/import-preview', { text: CONFIG.replace('my-indices', long) })
+    expect(longTaken.body).toMatchObject({ idState: 'exists', suggestedId: 'my-indices-with-a-very-long-id-2' })
+    const suggested = (longTaken.body as unknown as { suggestedId: string }).suggestedId
+    expect(suggested.length).toBeLessThanOrEqual(32)
+    expect(
+      (await call('POST', '/data-sources/import-preview', { text: CONFIG.replace('my-indices', long), id: suggested }))
+        .body,
+    ).toMatchObject({ idState: 'free' })
+
     const builtin = await call('POST', '/data-sources/import-preview', { text: CONFIG.replace('my-indices', 'ashare') })
     expect(builtin.body).toMatchObject({ idState: 'reserved', suggestedId: 'ashare-2' })
     // 路由名也不能当 id

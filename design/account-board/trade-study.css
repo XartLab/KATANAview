@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.trade-study,
+.study-wait {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg-100);
+  color: var(--ink-200);
+  font: 13px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-direction: column;
+}
+.study-wait {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.trade-study > header,
+.trade-study > footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  padding: 0 12px;
+  white-space: nowrap;
+  color: var(--ink-300);
+}
+.trade-study > header {
+  height: 42px;
+  border-bottom: 1px solid var(--bg-400);
+}
+.trade-study > footer {
+  height: 36px;
+  border-top: 1px solid var(--bg-400);
+}
+.trade-study strong,
+.trade-study b {
+  color: var(--ink-100);
+  font-weight: 550;
+}
+.trade-study header button[aria-label] {
+  font-size: 18px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+}
+.trade-study .study-main {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.trade-study .study-gap {
+  flex: 1;
+}
+.trade-study .study-replay {
+  padding: 4px 10px;
+  gap: 3px;
+}
+.trade-study .study-replay .k-replay-row:last-child {
+  display: none;
+}

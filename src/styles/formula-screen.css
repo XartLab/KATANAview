@@ -101,6 +101,7 @@
 .kc-fs-rail-label {
   min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .kc-fs-rail-watched {

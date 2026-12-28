@@ -82,11 +82,19 @@ export function tripExcursion(
     const price = dec(step.price)
     const delta = qty.times(step.effect === 'open' ? direction : -direction)
     cash = cash.minus(delta.times(g(price)))
+    // 卖出里含以前留下的零头：它的买价也是成本，不减掉就凭空多出一截浮盈
+    for (const lot of step.carried ?? [])
+      cash = cash.minus(
+        dec(lot.qty)
+          .times(direction)
+          .times(g(dec(lot.price))),
+      )
     if (step.effect === 'open') entryCost = entryCost.plus(qty.times(g(price).abs()))
     const next = trip.steps[index + 1]
     states.push({
       from: step.time,
-      to: next ? next.time : (trip.closeTime ?? Number.POSITIVE_INFINITY),
+      // 平完以后才卖掉的零头也是一步，这一笔的浮动只看到平完为止
+      to: Math.min(next?.time ?? Number.POSITIVE_INFINITY, trip.closeTime ?? Number.POSITIVE_INFINITY),
       signed: dec(step.qtyAfter).times(direction),
       cash,
     })
@@ -120,8 +128,11 @@ export function tripExcursion(
   }
   if (!covered) return null
 
-  for (const [index, step] of trip.steps.entries())
+  for (const [index, step] of trip.steps.entries()) {
+    // 平完以后才卖掉的零头不在持仓期间
+    if (trip.closeTime !== null && step.time > trip.closeTime) continue
     see(valueAt(at(states, index), dec(step.price)), dec(step.price), step.time)
+  }
 
   const { low: lowest, high: highest } = extreme
   if (!lowest || !highest) return null

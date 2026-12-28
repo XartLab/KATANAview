@@ -18,7 +18,10 @@ export function NavNotes({
   noCash,
   lastMissing,
 }: {
-  provisional: { text: string } | null
+  provisional: {
+    text: string
+    versus?: { day: string; text: string; diff: string; ratio: number | null } | null
+  } | null
   /** 估算点按什么价估（「回放最新价」「最新价」）。 */
   lastLabel: string
   asOfText: string
@@ -36,6 +39,16 @@ export function NavNotes({
   const notes: string[] = []
   if (lastMissing) notes.push(lastMissing)
   if (provisional) notes.push(t`未定版：当日还没收盘，按${lastLabel}估 ${provisional.text}（${asOfText}），收盘后定版`)
+  // 估与定版的差（#3044，P12）：估算跟上一个定版点比了多少；估按最新价，定版按收盘价，收盘后补记、删掉的成交只记冲正、不改定版值
+  if (provisional?.versus) {
+    const { day, text, diff, ratio } = provisional.versus
+    const signed =
+      ratio === null ? '' : `${ratio > 0 ? '+' : ratio < 0 ? '−' : ''}${(Math.abs(ratio) * 100).toFixed(2)}%`
+    const percent = ratio === null ? '' : t`（${signed}）`
+    notes.push(
+      t`估比上一个定版点（${day} 定版 ${text}）${diff}${percent}。估按最新价，定版按 15:00 收盘集合竞价的收盘价、在 15:05 定下；两者的差来自收盘前最后几分钟的价变，收盘后补记或删掉的成交记成冲正，不改定版值`,
+    )
+  }
   if (stale.length > 0)
     notes.push(
       t`${plural(stale.length, { other: '# 个交易日' })}没有收盘价（停牌：${stale.join(', ')}），按最近收盘价计`,

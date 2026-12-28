@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AlertRule, AlertStatus, AlertTrigger, PriceAlert } from '@katanaview/alerts'
-import { msg, t } from '@lingui/core/macro'
+import type { AlertStatus, AlertTrigger, Late, LotNotice, PriceAlert, WatchFault } from '@katanaview/alerts'
+import { msg, plural, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { formatPrice } from '@katana-ui/react/quant/format'
 import type { LedState } from '../../ui/Led'
 import { PITCHES } from '../kit/alerts/alert-sound'
 import { textOf, type Text } from '../../i18n/text'
-import { describeRule } from '../kit/alerts/alerts'
+import { basisText, describeRule, faultText, LOT_ENDS, LOT_ROLES } from '../kit/alerts/alerts'
 import { tableCsv } from '@katana-ui/react/blocks'
 import type { HostWorkspaces } from '../kit/host'
 import { workspaceName } from '../kit/workspace-name'
@@ -53,14 +53,84 @@ export const formatLevel = (value: number, precision: number | null) => formatPr
 export const symbolCode = (ref: string) => parseSymbolRef(ref).code
 
 /** 「上穿 96,500.0」「进入通道 95,000.0–96,000.0」「上涨 2% / 1 小时」。 */
-export const conditionText = (alert: AlertRule, precision: number | null) =>
+export const conditionText = (alert: Parameters<typeof describeRule>[0], precision: number | null) =>
   describeRule(alert, (value) => formatLevel(value, precision))
+
+/** 持仓提醒（#3067）在告警面板里认批次：品种下的小标签写「09-30 买入」，条件下写「止损 · 成本 21.50」；不是持仓提醒是 null。 */
+export const lotLabel = (alert: PriceAlert): string | null => {
+  if (!alert.lot) return null
+  const day = alert.lot.day.slice(5)
+  return t`${day} 买入`
+}
+export const lotCostText = (alert: PriceAlert, precision: number | null): string | null => {
+  if (!alert.lot) return null
+  const cost = formatLevel(alert.lot.cost, precision)
+  return t`成本 ${cost}`
+}
+
+/** 持仓提醒是哪一条（止盈、止损、到期）；批次卖完的写原因。 */
+export const lotRoleText = (alert: PriceAlert): string | null => (alert.lot ? textOf(LOT_ROLES[alert.lot.role]) : null)
+export const lotEndText = (alert: PriceAlert): string | null =>
+  alert.lot?.ended ? textOf(LOT_ENDS[alert.lot.ended]) : null
 
 /** 条件格子下面那一行：触发方式。 */
 export const repeatText = (alert: PriceAlert) => {
   if (alert.repeat === 'once') return t`触发一次`
   if (alert.repeat === 'every') return t`每次都触发`
   return t`每分钟最多一次`
+}
+
+/** 条件下面那一行：没在看的写原因；指标、画线改过的写明跟着换了；其余是触发方式。 */
+export function detailText(alert: PriceAlert, fault: WatchFault | null): string {
+  const { watch } = alert
+  const why = fault && faultText(fault, watch?.timing ?? 'close')
+  if (
+    why &&
+    (fault.code === 'changing' ||
+      fault.code === 'settling' ||
+      ['stalled', 'lasttrade', 'noexright'].includes(fault.code))
+  )
+    return why
+  // 刚连上，几秒就好，不写从几点起。
+  const since = fault?.since !== undefined && fault.code !== 'loading' ? fault.since : null
+  const parts =
+    why && fault.code !== 'polling'
+      ? [...(since === null ? [] : [t`从 ${formatDayMinute(since)} 起`]), why]
+      : [...(watch ? [basisText(watch)] : []), repeatText(alert), ...(why ? [why] : [])]
+  if (watch?.orphan) parts.push(t`图上已经删了，按最后的样子继续看`)
+  else if (watch?.followed) {
+    const { from } = watch.followed
+    const now = watch.against ? `${watch.label} / ${watch.against}` : watch.label
+    parts.push(from === now ? t`跟着图上改了` : t`跟着图上改了（原来是 ${from}）`)
+  }
+  return parts.join(' · ')
+}
+
+/** 当作没有成交跳过去的 K 线后来又到了：哪根、按完整的数据该不该响。不出声，只写在记录里。 */
+function lateText({ count, from, to, hits }: Late): string {
+  const [first, last] = [formatDayMinute(from), formatDayMinute(to)]
+  if (count === 1) return hits > 0 ? t`${last} 那根后来才到，按完整数据应响` : t`${last} 那根后来才到，按完整数据不应响`
+  const bars = plural(count, { other: '# 根' })
+  const times = plural(hits, { other: '# 次' })
+  return hits > 0
+    ? t`${first} 到 ${last} 的 ${bars}后来才到，按完整数据应响 ${times}`
+    : t`${first} 到 ${last} 的 ${bars}后来才到，按完整数据不应响`
+}
+
+/** 持仓提醒记下的事（不是价格碰到了）。 */
+export const noticeLogText = (notice: LotNotice) =>
+  notice === 'exRight' ? t`除权除息，已停下，请重新设` : t`行情停了，没在盯`
+
+/** 断线、停机期间错过、合并成一条的：发生过几次、最近在哪根；后来才到的写该不该响；都不是是空的。 */
+export function missedText({ watch }: Pick<AlertTrigger, 'watch'>): string {
+  if (watch?.late) return lateText(watch.late)
+  const missed = watch?.missed
+  if (!missed) return ''
+  const times = plural(missed.count, { other: '# 次' })
+  const at = formatDayMinute(missed.to)
+  return missed.partial
+    ? t`没看着时发生过 ${times}，最近在 ${at} 那根，更早的查不到了`
+    : t`没看着时发生过 ${times}，最近在 ${at} 那根`
 }
 
 /**
@@ -70,15 +140,22 @@ export const repeatText = (alert: PriceAlert) => {
 export function logCsv(log: readonly AlertTrigger[]): string {
   return tableCsv(
     [t`时刻`, t`品种`, t({ message: '条件', context: '列头' }), t`成交价`],
-    log.map((item) => [formatIso(item.at), item.symbol, describeRule(item, String), String(item.last)]),
+    log.map((item) => [
+      formatIso(item.at),
+      item.symbol,
+      [describeRule(item, String), missedText(item)].filter(Boolean).join(' · '),
+      String(item.last),
+    ]),
   )
 }
 
 /** 导出触发记录的文件名：katana-alert-log-20261022.csv（显示时区里的日期）。 */
 export const logFileName = (now: number) => `katana-alert-log-${formatDate(now).replaceAll('-', '')}.csv`
 
+/** 「到期」列（告警自己的过期时间）。持仓提醒没有过期时间，跟着批次走：写「—」，悬停说「批次卖完自动停」，免得和「到期提醒」看着矛盾。 */
 export const expiryText = (alert: PriceAlert) =>
-  alert.expiresAt === null ? t`不过期` : formatDayMinute(alert.expiresAt)
+  alert.lot ? '—' : alert.expiresAt === null ? t`不过期` : formatDayMinute(alert.expiresAt)
+export const expiryTitle = (alert: PriceAlert) => (alert.lot ? t`持仓提醒不过期，批次卖完自动停` : expiryText(alert))
 
 export const timeText = (time: number | null) => (time === null ? '—' : formatDayMinute(time))
 

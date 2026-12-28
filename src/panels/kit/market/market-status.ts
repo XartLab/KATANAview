@@ -24,13 +24,13 @@ export function marketStatusName(status: MarketStatus): string {
 }
 
 /** 灯色：开盘绿；集合竞价、午休、盘后这些「今天还会动或刚动过」的琥珀；休市熄灭。 */
-export const MARKET_STATUS_LED: Readonly<Record<MarketStatus, LedState>> = {
+export const MARKET_STATUS_LED = {
   open: 'ok',
   auction: 'warn',
   break: 'warn',
   post: 'warn',
   closed: 'off',
-}
+} as const satisfies Readonly<Record<MarketStatus, LedState>>
 
 /** 悬停说明：状态按哪个交易所的时段算。 */
 export const marketStatusTitle = (status: MarketStatus, roundTheClock: boolean): string =>

@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Meter } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { Lcd } from '../../ui/Lcd'
 import { ENFORCE_TEXT, ENFORCE_TIP } from '../ledger-tables/loss-limits-model'
 import { LEVEL_TEXT, type RiskCell } from './risk-board-model'
 
-// 一格：点阵标签（限额名 + 账户短码）· LCD 当前值 + 小字限额 · 点阵纹理条（预警线 80% 琥珀 1px，硬限在右端红 2px）· 档位文字。
-// 三档：正常 / 接近 / 越限；颜色之外还有文字。越限整格边框红，接近边框琥珀（设计卡 RiskBoard）。
-
+// 预警与越限同 execution/risk/evaluate.ts 的 levelOf（2026-12-23 读）。超额时按实际使用度扩大量程。
 export function RiskCellBox({ cell }: { cell: RiskCell }) {
   const { i18n, t } = useLingui()
-  const percent = cell.usage === null ? null : Math.round(cell.usage * 100)
+  const percent = cell.usage === null ? null : cell.usage * 100
   return (
     <li className={`kc-rb-cell is-${cell.level}`} data-testid={`cell-${cell.kind}-${cell.code}`}>
       <div className="kc-rb-label">
@@ -34,23 +33,17 @@ export function RiskCellBox({ cell }: { cell: RiskCell }) {
             <Lcd label={cell.estimate ? t`当前 · 估算` : t`当前`} value={cell.current} />
             <span className="kc-rb-limit">{t`限额 ${cell.limitText}`}</span>
           </div>
-          <span
+          <Meter
             className="kc-rb-meter"
-            role="meter"
-            aria-label={t`${cell.name}使用度（${cell.code}）`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.min(percent, 100)}
-            aria-valuetext={`${percent}%`}
-          >
-            <span className="kc-rb-fill" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
-            <span className="kc-rb-warn" aria-hidden="true" />
-            <span className="kc-rb-hard" aria-hidden="true" />
-          </span>
+            label={t`${cell.name}使用度（${cell.code}）`}
+            value={percent}
+            valueText={`${i18n._(LEVEL_TEXT[cell.level])} ${Math.round(percent)}%`}
+            warnAt={80}
+            hardAt={100}
+            limitLabels={{ warn: t`预警 80%`, hard: t`限额 100%` }}
+            tone="ok"
+          />
           <div className="kc-rb-foot">
-            <span className={`kc-rb-level is-${cell.level}`}>
-              {i18n._(LEVEL_TEXT[cell.level])} {percent}%
-            </span>
             <span className="kc-rb-action">
               {cell.actionText}
               {cell.locking && t` · 已锁`}

@@ -65,22 +65,29 @@ export function positionNotional(
   accountId: string,
   instrument: string,
   times = 1,
+  /** 只算其中一份（OKX 的全仓 / 逐仓、方向腿）；不给是几份的合计。 */
+  only?: { mode?: 'cross' | 'isolated'; leg: string },
 ): Dec | null {
-  const row = host.execution.positions(accountId).find((item) => item.instrument === instrument)
-  if (!row || dec(row.qty).isZero()) return dec('0')
-  const notional = notionalOf(row.qty, row.last ?? row.avgPrice)
-  return notional ? notional.times(times) : null
+  let total = dec('0')
+  for (const row of host.execution.positions(accountId)) {
+    if (row.instrument !== instrument || dec(row.qty).isZero()) continue
+    if (only?.mode && (row.mode !== only.mode || row.leg !== only.leg)) continue
+    const notional = notionalOf(row.qty, row.last ?? row.avgPrice)
+    if (!notional) return null
+    total = total.plus(notional.abs().times(times))
+  }
+  return total
 }
 
 /** 几条仓位一起平 / 反手的名义价值合计；有一条算不出就是 null。 */
 export function legsNotional(
   host: Pick<PanelHost, 'execution'>,
-  legs: readonly { accountId: string; instrument: string }[],
+  legs: readonly { accountId: string; instrument: string; leg: string; mode?: 'cross' | 'isolated' }[],
   times = 1,
 ): Dec | null {
   let total = dec('0')
   for (const leg of legs) {
-    const one = positionNotional(host, leg.accountId, leg.instrument, times)
+    const one = positionNotional(host, leg.accountId, leg.instrument, times, leg)
     if (one === null) return null
     total = total.plus(one)
   }

@@ -46,6 +46,10 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-breadth-distribution': meta('market'),
   'cn-breadth-day': meta('market'),
   'cn-market-strip': meta('market'),
+  'cn-focus-today': meta('theme', { w: 24, h: 11 }),
+  'cn-prev-today': meta('limit', { w: 14, h: 7 }),
+  'cn-recap-head': meta('market', { w: 40, h: 3 }),
+  'cn-desk-pulse': meta('market', { w: 40, h: 3 }),
   'cn-intraday': meta('market'),
   'cn-sentiment-history': meta('market'),
   'cn-daily-digest': meta('market', { w: 24, h: 12 }),
@@ -80,6 +84,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-market-changes': meta('rank'),
   'cn-speed-up': meta('rank'),
   'cn-speed-down': meta('rank'),
+  'cn-rocket-changes': meta('rank'),
+  'cn-dive-changes': meta('rank'),
   'cn-big-orders': meta('rank'),
   'cn-period-rank': meta('rank'),
   'cn-dragon-tiger': meta('flow'),
@@ -88,6 +94,15 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-fund-flow': meta('flow'),
   // 24 × 14：「盘中资金动向」里它整宽 40 × 14；单独加进别的看板时取一半多的宽，右端标签与右栏榜单放得下（BoardRotationView 的 WIDE_MIN）。
   'cn-board-rotation': meta('theme', { w: 24, h: 14 }),
+  'cn-money-shift': meta('flow', { w: 20, h: 14 }),
+  'cn-ladder-replay': meta('limit', { w: 20, h: 14 }),
+  'cn-next-seal': meta('limit', { w: 20, h: 14 }),
+  'cn-auction-hold': meta('pre', { w: 20, h: 14 }),
+  'cn-near-limit': meta('limit', { w: 20, h: 14 }),
+  'cn-theme-lanes': meta('theme', { w: 20, h: 14 }),
+  'cn-seal-outcome': meta('limit', { w: 20, h: 14 }),
+  'cn-limit-up-list': meta('limit', { w: 12, h: 18 }),
+  'cn-board-quadrant': meta('theme', { w: 20, h: 14 }),
   // 题材涨停 40 × 19：「题材涨停」里整宽；题材卡一排加瀑布图至少要 12 行才看得到二三十根条。预测成交 10 × 5：顶条右边那一格，大数、一行读数、小图、昨日涨停四行。
   'cn-limit-desk': meta('theme', { w: 24, h: 14 }),
   'cn-turnover-forecast': meta('theme', { w: 10, h: 5 }),
@@ -95,6 +110,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-news': meta('news', { w: 10, h: 11 }),
   // 20 × 16：半宽（40 列网格的 20 列），首屏两行卡片下面再露几行「更多」；起步值，没在不同屏宽下量过，同上表其他格子是取看板里的样子。
   'cn-key-news': meta('news', { w: 20, h: 16 }),
+  // 24 × 20：读数四组一行、分时小图与逐分钟表、回放的三行表单放得下；窄了表自己收列（minute-signals.css）。
+  'cn-minute-signals': meta('rank', { w: 24, h: 20 }),
   'cn-announcements': meta('news', { w: 10, h: 11 }),
   'cn-reminders': meta('news', { w: 12, h: 11 }),
   // 16 × 14：周视图一行五个交易日格，每格要放得下三四类计数与解禁市值（约 120px 宽），16 列在 1600 宽下约 640px。
@@ -103,6 +120,8 @@ const META: Readonly<Record<string, Meta>> = {
   'cn-recap': meta('news'),
   'cn-next-day': meta('news'),
   'cn-auction': meta('pre'),
+  // 18 × 14：名称、分、涨幅、金额、额比、抢筹、连板、徽记八列与上面一排工具放得下（AuctionScoreView 的 NARROW_PX 560 以上不收列）。
+  'cn-auction-score': meta('pre', { w: 18, h: 14 }),
   'cn-overseas': meta('pre'),
   'cn-global-indices': meta('global'),
   'cn-futures': meta('global'),

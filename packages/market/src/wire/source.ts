@@ -22,11 +22,18 @@ export type ServedStatusListener = (live: boolean, message?: Text) => void
 /** 服务里的 Datafeed：形状同图表包的 Datafeed，只是订阅的状态回调带消息描述符。 */
 export type ServedFeed = Pick<
   Datafeed,
-  'getBars' | 'getTrades' | 'getLiquidations' | 'getDepthHistory' | 'getVolumeAtPrice'
+  | 'getBars'
+  | 'getTrades'
+  | 'getLiquidations'
+  | 'getDepthHistory'
+  | 'getVolumeAtPrice'
+  | 'getTradeCoverage'
+  | 'getTradeBars'
 > & {
   subscribeBars(
     request: BarsSubscription,
-    onBar: (bar: Bar) => void,
+    /** backfill：不是刚推来的，是断线重连后补的、订阅时给的现成的一根。按 K 线判提醒的不把它当成现在的一笔。 */
+    onBar: (bar: Bar, backfill?: boolean) => void,
     onStatus?: ServedStatusListener,
     onResetCacheNeeded?: () => void,
   ): () => void
@@ -71,6 +78,11 @@ export type SourceOf<Feed, Status> = {
   query?: (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => Promise<DatasetTable>
 }
 
-export type ServedSource = SourceOf<ServedFeed, ServedStatusListener>
+export type ServedSource = SourceOf<ServedFeed, ServedStatusListener> & {
+  /** 模拟盘的永续按哪种价判强平（#3260）：实时行情带标记价的用标记价，没有的用成交价。没写的数据源模拟盘不强平。 */
+  liquidationPrice?: 'mark' | 'last'
+  /** 按时间取历史的数据源在回放里另给一份不按回放时刻截的历史：只给回放撮合读（history-follow.ts 自己截），不给界面。 */
+  history?: Pick<ServedFeed, 'getBars' | 'getTrades'>
+}
 /** 前端一侧：状态文字已经翻成界面语言。 */
 export type RemoteSource = SourceOf<Datafeed, FeedStatusListener>

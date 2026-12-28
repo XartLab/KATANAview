@@ -53,7 +53,7 @@ const ctx = (extra: Partial<EvalContext> = {}): EvalContext => ({
   trades: [],
   leaves: [],
   specs: new Map([['P', PERP]]),
-  prices: new Map(),
+  lossPrices: new Map(),
   clock: utcClock,
   now: DAY + 5 * 3600_000,
   ...extra,

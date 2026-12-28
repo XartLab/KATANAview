@@ -10,7 +10,7 @@ describe('添加表单的纯函数', () => {
         { id: 'sim', name: '模拟行情' },
         { id: 'okx', name: 'OKX（本机服务）' },
       ]).map((item) => item.id),
-    ).toEqual(['okx', 'binance', 'qmt', 'alpaca', 'tdx-local', 'engine', 'sim'])
+    ).toEqual(['okx', 'binance', 'qmt', 'bit', 'alpaca', 'tdx-local', 'engine', 'sim'])
   })
   it('表单：只看必填项；全空才算没换；可选项没填不交给服务', () => {
     const okx = providerInfo('okx').fields

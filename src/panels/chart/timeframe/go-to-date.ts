@@ -213,6 +213,12 @@ export function centeredOn(index: number, visible: { from: number; to: number })
   return { from: index - half, to: index + half }
 }
 
+/** 柱距已到下限时，优先舍弃定位区间两侧的留白。整笔仍放不下就保住进场。 */
+export function fitFocus(entry: number, exit: number, visible: { from: number; to: number }) {
+  const fits = exit - entry + 1 <= visible.to - visible.from
+  return centeredOn(fits ? (entry + exit) / 2 : entry, visible)
+}
+
 /**
  * 换周期后把图的左边缘放回原来的时刻（设置「换周期时图表靠左」）：新周期的柱里，开盘时间 ≤ time 的最后一根（新柱比旧柱粗时 time
  * 落在它里面）放在左边缘，没有这么早的取第一根；保持现在看得见的根数。逻辑序号，给 setVisibleLogicalRange。

@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import fixture from './cn-events.fixture.json'
 import { describe, expect, it } from 'vite-plus/test'
-import { anchorOf, categoryCounts, dayGroups, eventsOf, pickKinds, readoutsOf, weekGrid } from './cn-events-model'
+import {
+  anchorOf,
+  categoryCounts,
+  dayGroups,
+  dayWord,
+  eventsOf,
+  pickKinds,
+  readoutsOf,
+  weekGrid,
+} from './cn-events-model'
 
 // 锚定 2026-12-08（周二）的模拟事件（market sim/cn-events.ts）：本周 12-07..12-11，下周 12-14..12-18。
 const ANCHOR = '2026-12-08'
@@ -74,5 +83,21 @@ describe('A 股事件日历的摆法', () => {
     expect(anchorOf('2026-12-01', refreshed, opened)).toBe('2026-12-01')
     expect(anchorOf('', undefined, opened)).toBe('2026-12-08')
     expect(anchorOf('', { unavailable: 'x' }, opened)).toBe('2026-12-08')
+  })
+})
+
+describe('日子前面的词', () => {
+  it.each([
+    ['周四看周五', '2026-12-25', '2026-12-24', 'tomorrow'],
+    ['当天', '2026-12-25', '2026-12-25', 'today'],
+    ['周五看下周一', '2026-12-28', '2026-12-25', 'nextTrading'],
+    ['周六看下周一', '2026-12-28', '2026-12-26', 'nextTrading'],
+    ['周日看周一，就是明天', '2026-12-28', '2026-12-27', 'tomorrow'],
+    ['国庆前看节后', '2026-10-08', '2026-09-30', 'nextTrading'],
+    ['节里看节后', '2026-10-08', '2026-10-03', 'nextTrading'],
+    ['再后面一天只写日期', '2026-12-29', '2026-12-26', null],
+    ['往日只写日期', '2026-12-09', '2026-12-26', null],
+  ])('%s', (_, date, today, word) => {
+    expect(dayWord(date, today)).toBe(word)
   })
 })

@@ -211,7 +211,7 @@ function subscribeAdjusted(
   feed: ServedFeed,
   factorsOf: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>,
   request: { symbol: string; interval: string; adjust?: Adjust },
-  onBar: (bar: Bar) => void,
+  onBar: (bar: Bar, backfill?: boolean) => void,
   onStatus?: ServedStatusListener,
   onResetCacheNeeded?: () => void,
 ): () => void {
@@ -219,13 +219,13 @@ function subscribeAdjusted(
   const abort = new AbortController()
   let factors: readonly AdjustFactor[] | null = null
   let failed = false
-  const queue: Bar[] = []
-  const emit = (bar: Bar) => onBar(adjustBars([bar], factors!, adjust)[0])
+  const queue: [Bar, boolean | undefined][] = []
+  const emit = (bar: Bar, backfill?: boolean) => onBar(adjustBars([bar], factors!, adjust)[0], backfill)
   const unsubscribe = feed.subscribeBars(
     { symbol: request.symbol, interval: request.interval },
-    (bar) => {
-      if (factors) emit(bar)
-      else if (!failed) queue.push(bar)
+    (bar, backfill) => {
+      if (factors) emit(bar, backfill)
+      else if (!failed) queue.push([bar, backfill])
     },
     (live, message) => {
       if (!failed) onStatus?.(live, message)
@@ -236,7 +236,7 @@ function subscribeAdjusted(
     (loaded) => {
       if (abort.signal.aborted) return
       factors = loaded
-      for (const bar of queue.splice(0)) emit(bar)
+      for (const item of queue.splice(0)) emit(...item)
     },
     (error: unknown) => {
       if (abort.signal.aborted) return

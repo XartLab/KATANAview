@@ -126,7 +126,7 @@ export function createBars(deps: BarsDeps) {
 
     subscribeBars(
       request: { symbol: string; interval: string },
-      onBar: (bar: Bar) => void,
+      onBar: (bar: Bar, backfill?: boolean) => void,
       onStatus?: ServedStatusListener,
     ): () => void {
       let at: Target
@@ -144,10 +144,10 @@ export function createBars(deps: BarsDeps) {
       let again = false
       let queue: Bar[] = []
 
-      const emit = (bar: Bar) => {
+      const emit = (bar: Bar, backfill = false) => {
         if (closed || (last && (bar.time < last.time || sameBar(last, bar)))) return
         last = bar
-        onBar(bar)
+        onBar(bar, backfill)
       }
 
       async function backfill() {
@@ -167,7 +167,7 @@ export function createBars(deps: BarsDeps) {
                 backoffMs: deps.retryMs,
                 signal: abort.signal,
               })
-              for (const bar of rows) emit(bar)
+              for (const bar of rows) emit(bar, true)
               if (rows.length < PAGE_MAX) break
               cursor = rows[rows.length - 1].time + 1
             }

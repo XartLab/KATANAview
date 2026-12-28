@@ -24,6 +24,10 @@ asarUnpack:
   - dist/service.cjs
   # 内置扩展包：服务进程按普通文件读，不赌 asar 里读得到（同 service.cjs）。
   - dist/builtin-packs/**
+  # 原生模块（BIT 的 longbridge）要解出来才装得上。
+  - dist/assets/*.node
+# 带引擎的包在打包时另给目录，（引擎目录由 k-atana 的 scripts/release/engine_bundle.py 打）：
+#   electron-builder ... -c.extraResources.from=<引擎目录> -c.extraResources.to=engine
 npmRebuild: false
 publish: null
 linux:
@@ -35,10 +39,10 @@ win:
   target:
     - nsis
   signAndEditExecutable: false
+# 双击就装到当前用户目录，装完直接打开；不问路径，不要管理员权限。
 nsis:
-  oneClick: false
+  oneClick: true
   perMachine: false
-  allowToChangeInstallationDirectory: true
 mac:
   target:
     - dmg

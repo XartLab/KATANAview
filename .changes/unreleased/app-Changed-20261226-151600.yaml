@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Clearer backtest report.** With under 2 days of data, annualized return, Sharpe and Sortino show a dash. Sharpe appears once, based on equity, and the comparison table moved into Equity and drawdown. Crypto reports no longer mention the CSI 300, and the Constraints and By symbol tabs show only when they have content. (#1105)'
+time: 2026-12-26T15:16:00.0000000+08:00

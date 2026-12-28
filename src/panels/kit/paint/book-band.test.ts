@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { bandGrouping, bandSides, levelsOf } from './book-band'
+import { bandGrouping, bandReach, bandSides, levelsOf } from './book-band'
 
 const level = (price: number, amount: number) => ({ price, amount })
 
@@ -20,5 +20,12 @@ describe('统计面板的订单簿深度（中间价 ±2.5%）', () => {
     expect(bandGrouping(60_000, 0.1)).toEqual({ group: 7.5, depth: 202 })
     expect(bandGrouping(0.5, 0.00001)).toEqual({ group: 0.00006, depth: 211 })
     expect(bandGrouping(null, 0.1)).toEqual({ group: 0.1, depth: 400 })
+  })
+
+  it('推来的档够不到 ±2.5% 时写实际够到多宽：两边取窄的；够得到就是 2.5%，缺一边是 0', () => {
+    const book = (...prices: number[]) => new Map(prices.map((price) => [price, 1]))
+    expect(bandReach(book(99.95, 99.5), book(100.05, 100.2))).toBeCloseTo(0.002, 6)
+    expect(bandReach(book(99.95, 90), book(100.05, 110))).toBe(0.025)
+    expect(bandReach(book(), book(100))).toBe(0)
   })
 })

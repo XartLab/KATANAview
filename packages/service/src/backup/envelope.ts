@@ -10,6 +10,7 @@ import {
   scrypt as scryptCallback,
   type ScryptOptions,
 } from 'node:crypto'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 export const ENVELOPE_FORMAT = 'katana-secrets'
 export const ENVELOPE_VERSION = 1
@@ -82,7 +83,7 @@ const positiveInt = (value: unknown, max: number): value is number =>
 function parseEnvelope(text: string): Envelope {
   let value: unknown
   try {
-    value = JSON.parse(text)
+    value = parseJsonUnknown(text)
   } catch {
     throw new EnvelopeError('invalid_envelope')
   }
@@ -115,7 +116,7 @@ export async function openSecrets(passphrase: string, text: string): Promise<unk
     decipher.setAAD(AAD)
     decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'))
     const plain = Buffer.concat([decipher.update(Buffer.from(envelope.data, 'base64')), decipher.final()])
-    return JSON.parse(plain.toString('utf8')) as unknown
+    return parseJsonUnknown(plain.toString('utf8'))
   } catch {
     throw new EnvelopeError('bad_passphrase')
   }

@@ -142,12 +142,11 @@ export function WorkspaceTour({
   }
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || !isHotkey(event, 'workspaceTour.focus')) return
-    // 模态窗口开着时不切：它外面的界面是惰性的，切出去也会被它抢回去。Radix 的模态窗口把外面的节点标成 aria-hidden（aria-hidden 包的 hideOthers），
-    // 但它不藏 aria-live 区域和它的上级（aria-hidden 1.2.6 的 hideOthers 把 [aria-live] 加进保留名单）：卡片里有换步的通告区，卡片本身不会被标上，
-    // 所以看要放焦点的「下一步」被没被标上。
+    // KatanaUI 0.8.0 的模态窗口用 popover 展示，开着时标有 aria-modal，但不会命中 :modal。
+    if (document.querySelector('dialog:modal, [aria-modal="true"][data-state="open"]')) return
     const container = card.current
     const into = container?.querySelector<HTMLElement>('.kc-tour-next')
-    if (!container || !into || into.closest('[aria-hidden="true"]')) return
+    if (!container || !into || into.closest('[aria-hidden="true"],[inert]')) return
     event.preventDefault()
     if (container.contains(document.activeElement)) back()?.focus()
     else into.focus()

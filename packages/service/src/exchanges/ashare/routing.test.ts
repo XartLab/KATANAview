@@ -484,3 +484,25 @@ describe('HTTP：/ashare/routing', () => {
     expect(await route(request, '/ashare/routingx', 'ui')).toBeNull()
   })
 })
+
+it('转发实时报价断流和恢复，不让旧价挂在自选', async () => {
+  const mine = stub('my-feed', ['quotes'], 1, {
+    open: () => ({
+      subscribeQuotes: (_refs, _quotes, status) => {
+        status?.(false)
+        status?.(true)
+        return () => {}
+      },
+    }),
+  })
+  const { router, source } = setup([mine])
+  await router.routing.select('quotes', 'my-feed')
+  const states: boolean[] = []
+  const stop = source.subscribeQuotes!(
+    ['600519.XSHG'],
+    () => {},
+    (up) => states.push(up),
+  )
+  stop()
+  expect(states).toEqual([false, true])
+})

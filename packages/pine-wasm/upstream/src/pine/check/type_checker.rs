@@ -5,13 +5,14 @@ use std::collections::{HashMap, HashSet};
 
 use super::builtin_types::{self, value_type_name};
 use super::callables::{Callables, Given, NoFit, Resolution};
-use super::types::{Ty, TyId, Types};
+use super::types::{Ty, TyId, Types, qualifier_fits};
+use crate::pine::builtins::ta::call::MACD_PARAMS;
 use crate::pine::compiler::registry;
 use crate::pine::syntax::ast::{
     Argument, AssignmentOperator, BinaryOperator, DeclarationMode, Expression, FunctionKind,
     Literal, Qualifier, Statement, TypeAnnotation, TypeRef, UnaryOperator,
 };
-use crate::pine::syntax::traversal::assigned_names;
+use crate::pine::syntax::traversal::for_each_nested_block;
 use crate::pine::{Diagnostic, DiagnosticCategory, SourceRange, ValueType};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -58,9 +59,64 @@ pub struct Checked {
 
 type Scope = HashMap<String, Inferred>;
 
+/// Collect writes before checking calls, including writes after a use. An inner
+/// declaration with the same spelling must not promote an outer length to series.
+fn reassigned_declarations(statements: &[Statement]) -> HashSet<usize> {
+    fn visit<'a>(
+        statements: &'a [Statement],
+        visible: &mut Vec<(&'a str, usize)>,
+        writes: &mut HashSet<usize>,
+    ) {
+        let start = visible.len();
+        for statement in statements {
+            let offset = statement.range().start.offset;
+            let outer = visible.len();
+            match statement {
+                Statement::Assignment { name, .. } => {
+                    if let Some((_, declaration)) = visible.iter().rev().find(|(id, _)| *id == name) {
+                        writes.insert(*declaration);
+                    }
+                }
+                Statement::Function { parameters, .. } => {
+                    visible.extend(parameters.iter().map(|p| (p.name.as_str(), offset)));
+                }
+                Statement::ForRange { variable, .. } => visible.push((variable, offset)),
+                Statement::ForIn { index, value, .. } => {
+                    if let Some(index) = index {
+                        visible.push((index, offset));
+                    }
+                    visible.push((value, offset));
+                }
+                _ => {}
+            }
+            for_each_nested_block(statement, |body| visit(body, visible, writes));
+            visible.truncate(outer);
+            if let Statement::Declaration { value, .. }
+                | Statement::TupleDeclaration { value, .. }
+                | Statement::Assignment { value, .. }
+                | Statement::Expression(value) = statement
+                && let Expression::Statement(inner, _) = value
+            {
+                visit(std::slice::from_ref(inner.as_ref()), visible, writes);
+            }
+            match statement {
+                Statement::Declaration { name, .. } => visible.push((name, offset)),
+                Statement::TupleDeclaration { names, .. } => {
+                    visible.extend(names.iter().map(|n| (n.as_str(), offset)));
+                }
+                _ => {}
+            }
+        }
+        visible.truncate(start);
+    }
+    let mut writes = HashSet::new();
+    visit(statements, &mut Vec::new(), &mut writes);
+    writes
+}
+
 pub struct TypeChecker {
     diagnostics: Vec<Diagnostic>,
-    reassigned: HashSet<String>,
+    reassigned: HashSet<usize>,
     types: Types,
     enums: HashSet<String>,
     /// The fields of each user type the script declares, in order.
@@ -115,7 +171,7 @@ impl TypeChecker {
         let callables = Callables::collect(statements, &enums);
         let mut checker = Self {
             diagnostics: Vec::new(),
-            reassigned: assigned_names(statements),
+            reassigned: reassigned_declarations(statements),
             types: Types::default(),
             enums,
             udts,
@@ -171,9 +227,11 @@ impl TypeChecker {
                     type_ref,
                     mode,
                     value,
-                    ..
+                    range,
                 } => {
-                    self.declare(name, *annotation, type_ref.as_ref(), *mode, value, scope);
+                    let series = *mode == DeclarationMode::Intrabar
+                        || self.reassigned.contains(&range.start.offset);
+                    self.declare(name, *annotation, type_ref.as_ref(), series, value, scope);
                     let declared = scope.get(name).copied().unwrap_or(Inferred::Unknown);
                     self.last = declared;
                 }
@@ -194,8 +252,9 @@ impl TypeChecker {
                 } => {
                     let value = self.infer(condition, scope);
                     self.require_bool(value, "if condition", condition.range());
-                    self.block(when_true, scope);
-                    self.block(when_false, scope);
+                    let yes = self.block(when_true, scope);
+                    let no = self.block(when_false, scope);
+                    self.last = unify(yes, no, value.qualifier());
                 }
                 Statement::ForRange {
                     variable,
@@ -263,18 +322,21 @@ impl TypeChecker {
                     self.block(body, scope);
                 }
                 Statement::Switch { subject, arms, .. } => {
-                    if let Some(subject) = subject {
-                        self.infer(subject, scope);
-                    }
+                    let mut qualifier = subject.as_ref().map_or(Some(Qualifier::Constant), |expr| {
+                        self.infer(expr, scope).qualifier()
+                    });
+                    let mut result = Inferred::Na;
                     for arm in arms {
                         if let Some(condition) = &arm.condition {
                             let value = self.infer(condition, scope);
+                            qualifier = max_qualifier(qualifier, value.qualifier());
                             if subject.is_none() {
                                 self.require_bool(value, "switch arm condition", condition.range());
                             }
                         }
-                        self.block(&arm.body, scope);
+                        result = unify(result, self.block(&arm.body, scope), qualifier);
                     }
+                    self.last = result;
                 }
                 Statement::TupleDeclaration { names, value, .. } => {
                     self.infer(value, scope);
@@ -323,19 +385,23 @@ impl TypeChecker {
                 | Statement::TypeDeclaration { .. }
                 | Statement::EnumDeclaration { .. } => {}
             }
-            // Only an expression or a declaration hands its value to the function around it.
             if !matches!(
                 statement,
                 Statement::Expression(_) | Statement::Declaration { .. }
+                    | Statement::Conditional { .. } | Statement::Switch { .. }
             ) {
                 self.last = Inferred::Unknown;
             }
         }
     }
 
-    fn block(&mut self, statements: &[Statement], scope: &Scope) {
+    fn block(&mut self, statements: &[Statement], scope: &Scope) -> Inferred {
+        if statements.is_empty() {
+            return Inferred::Na;
+        }
         let mut inner = scope.clone();
         self.check_statements(statements, &mut inner);
+        self.last
     }
 
     fn declare(
@@ -343,12 +409,11 @@ impl TypeChecker {
         name: &str,
         annotation: TypeAnnotation,
         type_ref: Option<&TypeRef>,
-        mode: DeclarationMode,
+        series: bool,
         expression: &Expression,
         scope: &mut Scope,
     ) {
         let value = self.infer(expression, scope);
-        let series = mode != DeclarationMode::Ordinary || self.reassigned.contains(name);
 
         if let Some(wanted) = annotation.qualifier
             && let Some(actual) = value.qualifier()
@@ -405,11 +470,11 @@ impl TypeChecker {
                 name.to_owned(),
                 Inferred::Known(
                     declared,
-                    annotation.qualifier.or(if series {
+                    if series {
                         Some(Qualifier::Series)
                     } else {
-                        value.qualifier()
-                    }),
+                        annotation.qualifier.or(value.qualifier())
+                    },
                 ),
             );
         } else if let Inferred::Known(kind, qualifier) = value {
@@ -614,8 +679,7 @@ impl TypeChecker {
                 self.method_call(receiver, name, arguments, &values, *site, *range)
             }
             Expression::Statement(statement, _) => {
-                self.block(std::slice::from_ref(statement.as_ref()), scope);
-                Inferred::Unknown
+                self.block(std::slice::from_ref(statement.as_ref()), scope)
             }
         }
     }
@@ -801,6 +865,22 @@ impl TypeChecker {
         }
         if name == "alert" || name == "alertcondition" {
             self.check_alert_message(name, arguments, &values, range);
+        }
+        if name == "ta.macd" {
+            for (index, (arg, &value)) in arguments.iter().zip(&values).enumerate() {
+                let label = arg.name.as_deref().or_else(|| MACD_PARAMS.get(index).copied());
+                if let Some(param) = label.filter(|name| MACD_PARAMS[1..].contains(name))
+                    && (!qualifier_fits(Some(Qualifier::Simple), value.qualifier())
+                        || !fits(value, ValueType::Int))
+                {
+                    let qualifier = value.qualifier().map(describe_qualifier).unwrap_or("");
+                    self.error(
+                        "PINE3031",
+                        format!("Cannot call 'ta.macd' with '{param}' of type '{qualifier} {}'. Expected 'simple int'.", describe(value)),
+                        arg.value.range(),
+                    );
+                }
+            }
         }
         let mut qualifier = Some(Qualifier::Constant);
         for value in &values {
@@ -993,7 +1073,9 @@ impl TypeChecker {
                     && reasons
                         .iter()
                         .all(|(id, _)| self.callables.get(*id).kind == FunctionKind::Method);
-                if only_methods {
+                if only_methods || reasons.iter().any(|(_, reason)| {
+                    matches!(reason, NoFit::Qualifier { expected: Qualifier::Simple, .. })
+                }) {
                     self.refused(name, &reasons, arguments, false, range);
                 }
                 Inferred::Unknown

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**See which sector is leading right now.** Sector rotation has a new view that shows who took the lead, for how long, and who it was handed to. It also shows how following each handoff would have turned out. Drag the minutes needed to count as a handoff, or drag the time axis back; click a sector to see its limit-ups today.'
+time: 2026-12-25T01:21:59.7571702+08:00

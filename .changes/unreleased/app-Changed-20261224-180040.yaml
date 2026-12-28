@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Show the target account on pending orders, fit paper ticket details more closely and localize account table controls.
+time: 2026-12-24T18:00:40.1472091+08:00
