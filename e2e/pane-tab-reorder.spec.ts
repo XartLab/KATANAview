@@ -47,7 +47,7 @@ async function grabPoint(panel: Locator) {
   const spot = await panel.locator('.kc-panel-header').evaluate((element) => {
     const rect = element.getBoundingClientRect()
     const controls = Array.from(
-      element.querySelectorAll('button,input,select,textarea,[role="button"],.kc-tool-slot'),
+      element.querySelectorAll('button,input,select,textarea,[role="button"],[role="tab"],.kc-tool-slot'),
     ).map((item) => item.getBoundingClientRect())
     const y = rect.top + rect.height / 2
     const row = controls.filter((c) => y >= c.top && y <= c.bottom && c.width > 0).sort((p, q) => p.left - q.left)
@@ -280,8 +280,8 @@ test('head-rows-toolless: 没有工具条的格子（选中 tools 为空的面�
   const pane = panes(page).filter({ has: page.getByRole('tab', { name: '市场深度' }) })
   // 面板菜单把「对象树」（tools 为空）加进右下格：第 5 个页签；选中它，这一格没有工具条。
   // （原来用「数据」，#2789 给它加了「页」的分段工具，不再是没有工具条的面板。）
-  const spot = await grabPoint(pane)
-  await page.mouse.click(spot.x, spot.y, { button: 'right' })
+  // 右键点当前页签开面板菜单：四个页签铺满了标题栏，没有空白可点；点别的页签是先切过去、不出菜单。
+  await pane.getByRole('tab', { selected: true }).click({ button: 'right' })
   await page.getByRole('menuitem', { name: '添加面板' }).click()
   await page.getByRole('menuitem', { name: '对象树', exact: true }).click()
   await expect(tabsOf(page)).toHaveCount(5)
@@ -294,13 +294,15 @@ test('head-rows-toolless: 没有工具条的格子（选中 tools 为空的面�
   await page.mouse.down()
   await page.mouse.move(1400, grip.y + 100, { steps: 10 })
   await page.mouse.up()
-  const more = pane.getByRole('button', { name: /^更多页签（\d+）$/ })
+  // 这一格收得只剩当前页签，「市场深度」也进了「…」：往下按「…N」按钮认格子。
+  const more = page.getByRole('button', { name: /^更多页签（\d+）$/ })
+  const folding = panes(page).filter({ has: more })
   await expect(more).toBeVisible()
   const folded = Number((await more.getAttribute('aria-label'))!.match(/\d+/)![0])
   await expect(more).toHaveText(`…${folded}`)
   await expect(tabsOf(page)).toHaveCount(5 - folded)
-  await expect(pane.getByRole('tab', { selected: true })).toBeVisible()
-  await expect(pane.getByRole('tab', { selected: true })).toHaveAttribute('aria-setsize', '5')
+  await expect(folding.getByRole('tab', { selected: true })).toBeVisible()
+  await expect(folding.getByRole('tab', { selected: true })).toHaveAttribute('aria-setsize', '5')
 })
 
 test('merge-to-tabs: 面板菜单里让自选那格跟下边的品种详情合并：少一格，两个面板并成标签、自选在前并选中', async ({
