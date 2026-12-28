@@ -301,6 +301,17 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           if (!subscribeQuotes) throw unsupported('quotes')
           return subscribeQuotes(refs, onQuotes, onStatus)
         },
+        watchQuotes: (refs, onQuotes, onStatus) => {
+          const source = route('quotes')
+          const subscribe = source.watchQuotes ?? source.subscribeQuotes
+          if (!subscribe) throw unsupported('quotes')
+          return subscribe(refs, onQuotes, onStatus)
+        },
+        factors: async (symbol, signal) => {
+          const { factors } = route('adjustFactors')
+          if (!factors) throw unsupported('adjustFactors')
+          return factors(symbol, signal)
+        },
         orderQuotes: (refs, onQuotes, onStatus) => {
           const resolved = resolve('quotes')
           const source = resolved.ok && resolved.provider.exchangeTimed ? route('quotes') : fallback()

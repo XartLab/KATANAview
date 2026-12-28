@@ -31,3 +31,17 @@ it('收盘竞价时价量不动：交易所时刻往前走就给撮合再推一�
   expect(shown).toHaveBeenCalledTimes(1)
   expect(pushed).toEqual([AUCTION - 2_000, AUCTION + 3_000])
 })
+
+it('盯价的订阅每一轮都推，价和时刻都没变也推', async () => {
+  let pushes = 0
+  const quotes = pollQuotes(
+    {
+      now: () => Date.parse('2026-09-28T02:00:00Z'),
+      polling: { enabled: () => true, quoteMs: () => 5, onChange: () => () => {} } as never,
+    },
+    async (batch) => new Map(batch.map(([ref]) => [ref, { last: 10, changePercent: 0, quoteVolume: 1 }])),
+  )
+  const stop = quotes.subscribeEvery(['600519.XSHG'], () => (pushes += 1))
+  await vi.waitFor(() => expect(pushes).toBeGreaterThan(2))
+  stop()
+})

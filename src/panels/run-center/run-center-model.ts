@@ -947,10 +947,10 @@ export const noLineText = (accountStop: string | null): string =>
 /** 改限额时选「不设」回撤线的后果。 */
 export const noLineDropText = (): string => t`不设回撤线：这个策略亏损再大也不会因回撤而暂停。`
 
-/** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。 */
+/** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。已停止加仓时闸仍在管，缺项不算。 */
 export const accountStopOf = (
-  gate: { stopPct: string | null; missing: readonly string[] } | undefined,
-): string | null => (gate && gate.missing.length === 0 ? gate.stopPct : null)
+  gate: { stopPct: string | null; missing: readonly string[]; status?: string | null | undefined } | undefined,
+): string | null => (gate && (gate.missing.length === 0 || gate.status === 'stopped') ? gate.stopPct : null)
 
 /** 到线会怎样。引擎只许减仓、撤加仓单；撤单那一步本机服务另外叫一次暂停兜着。 */
 export const drawdownHelp = (): string =>
@@ -995,6 +995,24 @@ export function refusedParam(reason: string, draft: Record<string, unknown>): st
   )
   return hit?.[0] ?? null
 }
+
+/**
+ * 引擎说没挂场上保护止损的品种，原因照原样带出。byDesign 是引擎明说「本来就不设」的，只算知会；其余要人处理。
+ * 旧引擎不报：什么都不写，也不当作都有止损。
+ */
+export function noStopLines(instance: EngineInstance): { instrumentId: string; byDesign: boolean; text: string }[] {
+  return (instance.noStop ?? []).map(({ instrumentId, reason, byDesign }) => ({
+    instrumentId,
+    byDesign,
+    text: byDesign
+      ? t`${instrumentId}：这个策略本来就不设场上止损，${reason}`
+      : t`${instrumentId}：没挂场上保护止损，${reason}`,
+  }))
+}
+
+/** 引擎列了持仓、而且每一个都是「本来就不设」。 */
+export const noStopAllByDesign = (instance: EngineInstance): boolean =>
+  !!instance.noStop?.length && instance.noStop.every((item) => item.byDesign)
 
 /** 引擎报的出场实时状态（k-atana#4071）；旧引擎不带就什么都不写。倒计时按引擎给的时刻算。 */
 export function exitStateLines(instance: EngineInstance, limits: EngineStrategy['limits'], now: number): string[] {

@@ -107,6 +107,8 @@ export type DirectOutcome = {
 export type Router = {
   /** 点名发给几个渠道（任务报告推送）；每个渠道一个结果，不抛错。 */
   push(message: DirectMessage): Promise<DirectOutcome[]>
+  /** 这件事此刻落在哪条静默里（点名推送前先问，记录里好写明没推）。 */
+  silenced(event: Pick<MonitorEvent, 'code' | 'subject' | 'at'>): Silence | undefined
   /** 一个事件来了（订阅事件流时调）。 */
   handle(event: MonitorEvent): void
   /** 定时调（每几秒一次）：升级没解除的。 */
@@ -225,6 +227,7 @@ export function createRouter(options: RouterOptions): Router {
   }
 
   return {
+    silenced: (event) => silenced(event),
     push(message) {
       const all = options.destinations()
       const quiet = message.ignoreSilence ? undefined : silenced(message)

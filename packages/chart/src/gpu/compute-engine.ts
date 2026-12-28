@@ -31,6 +31,18 @@ export const FOOTPRINT_CELL_BYTES = 32
 const INSTANCE_FLOATS = 16
 export const NORMALIZED_CELL_FLOATS = 4
 export const DRAW_INDIRECT_BYTES = 20
+/** Guaranteed WebGPU minimum for maxComputeWorkgroupsPerDimension (Chart ADR 0017). */
+export const MAX_WORKGROUPS_PER_DIM = 65_535
+const LOG_LINEAR_CROSSOVER = 1e-3
+
+/** Splits a 1D element count into (x, y) workgroups obeying WebGPU's 65,535 per-dimension cap. */
+export function compute2dDispatch(elementCount: number, workgroupSize = 64): readonly [number, number] {
+  if (elementCount <= 0) return [0, 0]
+  const totalWorkgroups = Math.ceil(elementCount / workgroupSize)
+  if (totalWorkgroups <= MAX_WORKGROUPS_PER_DIM) return [totalWorkgroups, 1]
+  const y = Math.ceil(totalWorkgroups / MAX_WORKGROUPS_PER_DIM)
+  return [MAX_WORKGROUPS_PER_DIM, y]
+}
 
 export const CLUSTER_ZONE_BIT = {
   BODY: 1 << 0,
@@ -318,19 +330,24 @@ function normalizeAmountCpu(
   useLog: boolean,
   unwritten: number,
 ): number {
-  if (value <= unwritten + 0.5) {
+  if (!(value > unwritten + 0.5)) {
     return -1.0
   }
   const span = maxAmount - minAmount
-  if (value < minAmount || span <= 1e-9) {
+  if (!(value >= minAmount) || !(span > 1e-9)) {
     return 0.0
   }
+  const delta = Math.max(value - minAmount, 0.0)
   let t: number
   if (useLog) {
-    const denom = Math.log(1.0 + Math.max(span, 1e-6))
-    t = Math.min(1.0, Math.max(0.0, Math.log(1.0 + (value - minAmount)) / denom))
+    if (span < LOG_LINEAR_CROSSOVER) {
+      t = Math.min(1.0, Math.max(0.0, delta / span))
+    } else {
+      const denom = Math.log(1.0 + span)
+      t = Math.min(1.0, Math.max(0.0, Math.log(1.0 + delta) / denom))
+    }
   } else {
-    t = Math.min(1.0, Math.max(0.0, (value - minAmount) / span))
+    t = Math.min(1.0, Math.max(0.0, delta / span))
   }
   return Math.pow(t, Math.max(gamma, 1e-4))
 }
@@ -345,9 +362,10 @@ export function normalizeHeatmapTileCpu(rawTile: Float32Array, params: HeatmapNo
   const unwritten = params.unwrittenSentinel ?? HEAT_UNWRITTEN
   const out = new Float32Array(width * height * NORMALIZED_CELL_FLOATS)
 
-  const heightAt = (x: number, y: number, fallbackH: number): number => {
+  const sampleNeighbor = (inBounds: boolean, x: number, y: number, fallbackH: number): readonly [number, number] => {
+    if (!inBounds) return [fallbackH, 0.0]
     const t = normalizeAmountCpu(rawTile[y * width + x], params.minAmount, params.maxAmount, gamma, useLog, unwritten)
-    return t < 0 ? fallbackH : t * t * heightScale
+    return t < 0 ? [fallbackH, 0.0] : [t * t * heightScale, 1.0]
   }
 
   for (let y = 0; y < height; y += 1) {
@@ -363,12 +381,14 @@ export function normalizeHeatmapTileCpu(rawTile: Float32Array, params: HeatmapNo
         continue
       }
       const h = t * t * heightScale
-      const xL = x > 0 ? x - 1 : 0
-      const xR = x + 1 < width ? x + 1 : width - 1
-      const yD = y > 0 ? y - 1 : 0
-      const yU = y + 1 < height ? y + 1 : height - 1
-      const dhdx = (heightAt(xR, y, h) - heightAt(xL, y, h)) * 0.5
-      const dhdz = (heightAt(x, yU, h) - heightAt(x, yD, h)) * 0.5
+      const [hL, stepL] = sampleNeighbor(x > 0, x - 1, y, h)
+      const [hR, stepR] = sampleNeighbor(x + 1 < width, x + 1, y, h)
+      const [hD, stepD] = sampleNeighbor(y > 0, x, y - 1, h)
+      const [hU, stepU] = sampleNeighbor(y + 1 < height, x, y + 1, h)
+      const dxStep = stepL + stepR
+      const dzStep = stepD + stepU
+      const dhdx = dxStep > 0 ? (hR - hL) / dxStep : 0.0
+      const dhdz = dzStep > 0 ? (hU - hD) / dzStep : 0.0
       const nx = -dhdx
       const ny = 1.0
       const nz = -dhdz
@@ -407,22 +427,25 @@ export function scanClustersCpu(cellsBuffer: ArrayBuffer, params: ClusterScanPar
     const trades = view.getUint32(off + 24, true)
     const zoneMask = view.getUint32(off + 28, true)
 
-    if (minVolume > 0 && totalVol < minVolume) continue
-    if (maxVolume > 0 && totalVol > maxVolume) continue
-    if (minAbsDelta > 0 && Math.abs(delta) < minAbsDelta) continue
-    if (deltaSign > 0 && delta <= 0) continue
-    if (deltaSign < 0 && delta >= 0) continue
+    if (!(totalVol === totalVol && delta === delta && buyVol === buyVol && sellVol === sellVol)) continue
+    if (minVolume > 0 && !(totalVol >= minVolume)) continue
+    if (maxVolume > 0 && !(totalVol <= maxVolume)) continue
+    if (minAbsDelta > 0 && !(Math.abs(delta) >= minAbsDelta)) continue
+    if (deltaSign > 0 && !(delta > 0)) continue
+    if (deltaSign < 0 && !(delta < 0)) continue
     if (minTrades > 0 && trades < minTrades) continue
     if (requiredZoneMask !== 0 && (zoneMask & requiredZoneMask) === 0) continue
 
     if (minImbalancePct > 0) {
-      const hi = Math.max(buyVol, sellVol)
-      const lo = Math.min(buyVol, sellVol)
+      const buy = Math.max(buyVol, 0)
+      const sell = Math.max(sellVol, 0)
+      const hi = Math.max(buy, sell)
+      const lo = Math.min(buy, sell)
       let ratioPct = 0
       if (hi > 1e-9) {
         ratioPct = lo > 1e-9 ? (hi / lo) * 100.0 : 1e9
       }
-      if (ratioPct < minImbalancePct) continue
+      if (!(ratioPct >= minImbalancePct)) continue
     }
 
     if (totalMatches < params.maxMatches) {
@@ -453,6 +476,7 @@ export function cullFootprintInstancesCpu(
   let visibleCount = 0
 
   for (let i = 0; i < count; i += 1) {
+    if (visibleCount >= params.maxVisible) break
     const srcOff = i * INSTANCE_FLOATS
     const barIdx = srcInstances[srcOff + 0]
     const hiRel = srcInstances[srcOff + 1]
@@ -460,19 +484,20 @@ export function cullFootprintInstancesCpu(
     const ratio = srcInstances[srcOff + 6]
     const alpha = srcInstances[srcOff + 11]
 
-    if (barIdx < params.minBar || barIdx > params.maxBar) continue
-    if (hiRel < params.minPriceRel || loRel > params.maxPriceRel) continue
-    if (alpha <= minAlpha || ratio < minRatio) continue
+    if (!(hiRel === hiRel && loRel === loRel)) continue
+    const cellLo = Math.min(hiRel, loRel)
+    const cellHi = Math.max(hiRel, loRel)
 
-    if (visibleCount < params.maxVisible) {
-      out.set(srcInstances.subarray(srcOff, srcOff + INSTANCE_FLOATS), visibleCount * INSTANCE_FLOATS)
-    }
+    if (!(barIdx >= params.minBar && barIdx <= params.maxBar)) continue
+    if (!(cellHi >= params.minPriceRel && cellLo <= params.maxPriceRel)) continue
+    if (!(alpha > minAlpha && ratio >= minRatio)) continue
+
+    out.set(srcInstances.subarray(srcOff, srcOff + INSTANCE_FLOATS), visibleCount * INSTANCE_FLOATS)
     visibleCount += 1
   }
 
-  const copied = Math.min(visibleCount, params.maxVisible)
   return {
-    visibleInstances: out.slice(0, copied * INSTANCE_FLOATS),
+    visibleInstances: out.slice(0, visibleCount * INSTANCE_FLOATS),
     visibleCount,
     backend: 'cpu',
   }
@@ -484,6 +509,7 @@ export class WebGpuComputeEngine {
   private heatmapPipeline: WebGpuComputePipelineLike | null = null
   private clusterPipeline: WebGpuComputePipelineLike | null = null
   private cullPipeline: WebGpuComputePipelineLike | null = null
+  private cullUniformBuf: WebGpuBufferLike | null = null
   private readonly lostListeners = new Set<(reason: string) => void>()
   private disposed = false
 
@@ -498,6 +524,7 @@ export class WebGpuComputeEngine {
           this.heatmapPipeline = null
           this.clusterPipeline = null
           this.cullPipeline = null
+          this.cullUniformBuf = null
           const reason = info.message || info.reason || 'device-lost'
           for (const listener of this.lostListeners) {
             listener(reason)
@@ -711,7 +738,8 @@ export class WebGpuComputeEngine {
       const pass = encoder.beginComputePass({ label: 'cluster_scan_pass' })
       pass.setPipeline(this.clusterPipeline)
       pass.setBindGroup(0, bindGroup)
-      pass.dispatchWorkgroups(Math.ceil(params.cellCount / 64), 1, 1)
+      const [wgX, wgY] = compute2dDispatch(params.cellCount, 64)
+      pass.dispatchWorkgroups(wgX, wgY, 1)
       pass.end()
       encoder.copyBufferToBuffer(matchesBuf, 0, readMatchesBuf, 0, matchBytes)
       encoder.copyBufferToBuffer(counterBuf, 0, readCounterBuf, 0, counterBytes)
@@ -755,38 +783,38 @@ export class WebGpuComputeEngine {
       return false
     }
     const device = this.device
-    const uniformBuf = device.createBuffer({
+    // Reuse a persistent streaming uniform buffer (Chart ADR 0017 / Tern lib/gfx webgpu pattern)
+    // so submitted command buffers never reference a synchronously destroyed GPUBuffer.
+    this.cullUniformBuf ??= device.createBuffer({
       label: 'footprint_cull_params',
       size: FOOTPRINT_CULL_PARAMS_BYTES,
       usage: GPU_BUFFER_USAGE.UNIFORM | GPU_BUFFER_USAGE.COPY_DST,
     })
+    const uniformBuf = this.cullUniformBuf
 
-    try {
-      device.queue.writeBuffer(uniformBuf, 0, packFootprintCullParams(dispatch.params))
-      device.queue.writeBuffer(dispatch.indirectBuffer, 0, new Uint32Array([6, 0, 0, 0, 0]))
+    device.queue.writeBuffer(uniformBuf, 0, packFootprintCullParams(dispatch.params))
+    device.queue.writeBuffer(dispatch.indirectBuffer, 0, new Uint32Array([6, 0, 0, 0, 0]))
 
-      const bindGroup = device.createBindGroup({
-        label: 'footprint_cull_bg',
-        layout: this.cullPipeline.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: uniformBuf } },
-          { binding: 1, resource: { buffer: dispatch.srcBuffer } },
-          { binding: 2, resource: { buffer: dispatch.dstBuffer } },
-          { binding: 3, resource: { buffer: dispatch.indirectBuffer } },
-        ],
-      })
+    const bindGroup = device.createBindGroup({
+      label: 'footprint_cull_bg',
+      layout: this.cullPipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: uniformBuf } },
+        { binding: 1, resource: { buffer: dispatch.srcBuffer } },
+        { binding: 2, resource: { buffer: dispatch.dstBuffer } },
+        { binding: 3, resource: { buffer: dispatch.indirectBuffer } },
+      ],
+    })
 
-      const encoder = device.createCommandEncoder({ label: 'footprint_cull_enc' })
-      const pass = encoder.beginComputePass({ label: 'footprint_cull_pass' })
-      pass.setPipeline(this.cullPipeline)
-      pass.setBindGroup(0, bindGroup)
-      pass.dispatchWorkgroups(Math.ceil(dispatch.params.instanceCount / 64), 1, 1)
-      pass.end()
-      device.queue.submit([encoder.finish()])
-      return true
-    } finally {
-      uniformBuf.destroy()
-    }
+    const encoder = device.createCommandEncoder({ label: 'footprint_cull_enc' })
+    const pass = encoder.beginComputePass({ label: 'footprint_cull_pass' })
+    pass.setPipeline(this.cullPipeline)
+    pass.setBindGroup(0, bindGroup)
+    const [wgX, wgY] = compute2dDispatch(dispatch.params.instanceCount, 64)
+    pass.dispatchWorkgroups(wgX, wgY, 1)
+    pass.end()
+    device.queue.submit([encoder.finish()])
+    return true
   }
 
   /** Frustum-culls packed 16-float footprint instances with readback (or CPU fallback). */
@@ -869,6 +897,8 @@ export class WebGpuComputeEngine {
   dispose(): void {
     this.disposed = true
     this.lostListeners.clear()
+    this.cullUniformBuf?.destroy()
+    this.cullUniformBuf = null
     this.heatmapPipeline = null
     this.clusterPipeline = null
     this.cullPipeline = null

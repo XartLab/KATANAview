@@ -37,6 +37,7 @@ import {
 import { cnLimitDesk, cnTurnoverForecast } from './limit-desk-tool'
 import { cnFocusToday, cnPrevToday, cnRecapHead } from './desk-tools'
 import { cnSealBook } from './seal-book-tool'
+import { cnMinuteSignals } from './minute-signals-tool'
 import { cnEvents } from './cn-events-tool'
 import { cnKeyNews } from './key-news-tool'
 import { cnReminders } from './reminder-tool'
@@ -245,7 +246,8 @@ function ladder(forMasthead = false): AnalysisDefinition {
           { key: 'sealAmount', label: t`封单额`, format: 'cnAmount' },
           { key: 'breaks', label: t`开板`, format: 'number', digits: 0 },
           { key: 'industry', label: t`行业`, format: 'text' },
-          { key: 'status', label: t`状态`, item: 'limitStatus', map: { missed: t`没涨停` } },
+          // 状态是梯队要读的那一列（#2878）：格子窄要收列时先收题材、行业这些，它排在名称与涨跌幅之后。
+          { key: 'status', label: t`状态`, item: 'limitStatus', map: { missed: t`没涨停` }, pin: true },
         ],
       },
       {
@@ -2468,6 +2470,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () =>
       t`快讯与公告去重归并后分出重点（来源标红、监管政策关键字、涉及自选持仓），首屏 6 张卡加更多，可按来源、重点、自选与关键字筛；点品种联动`,
     cnKeyNews,
+  ),
+  tool(
+    'cn-minute-signals',
+    () => t`分钟信号`,
+    () =>
+      t`一分钟 K 逐分钟的分时均价、涨跌幅、1 / 3 / 5 分钟放量比、距高低与距涨停；条件回放写触发时刻、读数与依据，按标的 × 日写覆盖`,
+    cnMinuteSignals,
   ),
 ]
 

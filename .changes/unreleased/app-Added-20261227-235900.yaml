@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Exception tickets that block new entries now show in the run center's attention list.** Each says what happened, which market it blocks and what to do; tickets that wait on you can be closed there, so clearing them no longer needs the command line."
+time: 2026-12-27T23:59:00.000000+08:00
