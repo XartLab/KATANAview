@@ -22,7 +22,11 @@ const test = base.extend<{ smtp: FakeSmtp; openRelay: boolean; authDelayMs: numb
       async (endpoint, smtp) => {
         await page.addInitScript((service) => {
           Object.assign(window, {
-            katanaDesktop: { service: () => Promise.resolve(service), onServiceChanged: () => () => {} },
+            katanaDesktop: {
+              service: () => Promise.resolve(service),
+              onServiceChanged: () => () => {},
+              setAppearance: () => {},
+            },
           })
         }, endpoint)
         await use(smtp)

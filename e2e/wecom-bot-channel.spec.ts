@@ -16,7 +16,11 @@ const test = base.extend<{ bot: FakeWecomBot }>({
     await withWecomBotService(APP_ORIGIN, FIXED_TIME, async (endpoint, bot) => {
       await page.addInitScript((service) => {
         Object.assign(window, {
-          katanaDesktop: { service: () => Promise.resolve(service), onServiceChanged: () => () => {} },
+          katanaDesktop: {
+            service: () => Promise.resolve(service),
+            onServiceChanged: () => () => {},
+            setAppearance: () => {},
+          },
         })
       }, endpoint)
       await use(bot)
