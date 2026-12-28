@@ -1,0 +1,833 @@
+{
+  "source": "packages/market/scripts/cn_bull_history_reference.py over cn-bull-history-scenario.json (#2990)",
+  "cases": [
+    {
+      "window": 10,
+      "runs": [
+        {
+          "symbol": "600001.XSHG",
+          "run": {
+            "start": 4,
+            "top": 12,
+            "startDate": "2026-01-09",
+            "topDate": "2026-01-21",
+            "days": 8,
+            "gain": 0.518676627534685,
+            "limitUps": 4,
+            "limitUpDates": ["2026-01-12", "2026-01-13", "2026-01-14", "2026-01-16"],
+            "maxStreak": 3,
+            "drawdown": -0.09697821503865056,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": "机器人",
+            "count": 3,
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "000002.XSHE",
+          "run": {
+            "start": 0,
+            "top": 10,
+            "startDate": "2026-01-05",
+            "topDate": "2026-01-19",
+            "days": 10,
+            "gain": 0.17821782178217815,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": -0.022268907563025242,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "000003.XSHE",
+          "run": {
+            "start": 2,
+            "top": 12,
+            "startDate": "2026-01-07",
+            "topDate": "2026-01-29",
+            "days": 10,
+            "gain": 0.4776315789473682,
+            "limitUps": 2,
+            "limitUpDates": ["2026-01-12", "2026-01-13"],
+            "maxStreak": 2,
+            "drawdown": -0.0017809439002669514,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 2
+          }
+        },
+        {
+          "symbol": "600004.XSHG",
+          "run": {
+            "start": 0,
+            "top": 3,
+            "startDate": "2026-01-05",
+            "topDate": "2026-01-08",
+            "days": 3,
+            "gain": 0.17843137254901964,
+            "limitUps": 1,
+            "limitUpDates": ["2026-01-08"],
+            "maxStreak": 1,
+            "drawdown": null,
+            "afterDays": 4
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        },
+        {
+          "symbol": "301005.XSHE",
+          "run": {
+            "start": 7,
+            "top": 15,
+            "startDate": "2026-02-11",
+            "topDate": "2026-02-23",
+            "days": 8,
+            "gain": 0.28471888515137,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": -0.050121563493547794,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        },
+        {
+          "symbol": "920006.BJSE",
+          "run": {
+            "start": 1,
+            "top": 10,
+            "startDate": "2026-03-31",
+            "topDate": "2026-04-13",
+            "days": 9,
+            "gain": 0.7285714285714293,
+            "limitUps": 1,
+            "limitUpDates": ["2026-04-01"],
+            "maxStreak": 1,
+            "drawdown": -0.02066115702479354,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": "低空经济",
+            "count": 2,
+            "archivedDays": 10
+          }
+        },
+        {
+          "symbol": "600007.XSHG",
+          "run": null,
+          "theme": null
+        },
+        {
+          "symbol": "600008.XSHG",
+          "run": {
+            "start": 1,
+            "top": 5,
+            "startDate": "2026-01-06",
+            "topDate": "2026-01-12",
+            "days": 4,
+            "gain": 0.21548821548821562,
+            "limitUps": 4,
+            "limitUpDates": ["2026-01-07", "2026-01-08", "2026-01-09", "2026-01-12"],
+            "maxStreak": 4,
+            "drawdown": -0.030470914127423754,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 1
+          }
+        },
+        {
+          "symbol": "688009.XSHG",
+          "run": {
+            "start": 23,
+            "top": 27,
+            "startDate": "2026-02-05",
+            "topDate": "2026-02-11",
+            "days": 4,
+            "gain": 0.4967999999999999,
+            "limitUps": 1,
+            "limitUpDates": ["2026-02-09"],
+            "maxStreak": 1,
+            "drawdown": null,
+            "afterDays": 2
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        },
+        {
+          "symbol": "000010.XSHE",
+          "run": {
+            "start": 3,
+            "top": 13,
+            "startDate": "2026-01-08",
+            "topDate": "2026-01-22",
+            "days": 10,
+            "gain": 0.34444444444444455,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": 0.0,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "600011.XSHG",
+          "run": {
+            "start": 3,
+            "top": 5,
+            "startDate": "2026-01-08",
+            "topDate": "2026-01-12",
+            "days": 2,
+            "gain": 0.2000000000000004,
+            "limitUps": 1,
+            "limitUpDates": ["2026-01-09"],
+            "maxStreak": 1,
+            "drawdown": -0.06481481481481488,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 1
+          }
+        },
+        {
+          "symbol": "002012.XSHE",
+          "run": {
+            "start": 66,
+            "top": 76,
+            "startDate": "2026-04-07",
+            "topDate": "2026-04-21",
+            "days": 10,
+            "gain": 0.14665592264302996,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": 0.0,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": "算力",
+            "count": 1,
+            "archivedDays": 11
+          }
+        },
+        {
+          "symbol": "600013.XSHG",
+          "run": {
+            "start": 10,
+            "top": 19,
+            "startDate": "2026-01-19",
+            "topDate": "2026-01-30",
+            "days": 9,
+            "gain": 0.42286245353159857,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 0
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        }
+      ],
+      "peers": {
+        "600001.XSHG": ["000003.XSHE", "000010.XSHE", "000002.XSHE"],
+        "000002.XSHE": ["600001.XSHG", "000003.XSHE", "000010.XSHE"],
+        "000003.XSHE": ["600001.XSHG", "600013.XSHG", "000010.XSHE", "000002.XSHE"],
+        "600004.XSHG": ["000003.XSHE", "600008.XSHG", "000002.XSHE"],
+        "301005.XSHE": [],
+        "920006.BJSE": ["002012.XSHE"],
+        "600008.XSHG": ["000003.XSHE", "000010.XSHE", "600011.XSHG", "600004.XSHG", "000002.XSHE"],
+        "688009.XSHG": [],
+        "000010.XSHE": ["600001.XSHG", "000003.XSHE", "000002.XSHE"],
+        "600011.XSHG": ["600001.XSHG", "000003.XSHE", "000010.XSHE", "600008.XSHG", "000002.XSHE"],
+        "002012.XSHE": [],
+        "600013.XSHG": ["000003.XSHE"]
+      }
+    },
+    {
+      "window": 20,
+      "runs": [
+        {
+          "symbol": "600001.XSHG",
+          "run": {
+            "start": 4,
+            "top": 12,
+            "startDate": "2026-01-09",
+            "topDate": "2026-01-21",
+            "days": 8,
+            "gain": 0.518676627534685,
+            "limitUps": 4,
+            "limitUpDates": ["2026-01-12", "2026-01-13", "2026-01-14", "2026-01-16"],
+            "maxStreak": 3,
+            "drawdown": -0.09697821503865056,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": "机器人",
+            "count": 3,
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "000002.XSHE",
+          "run": {
+            "start": 0,
+            "top": 19,
+            "startDate": "2026-01-05",
+            "topDate": "2026-01-30",
+            "days": 19,
+            "gain": 0.19207920792079158,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": -0.020764119601328734,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "000003.XSHE",
+          "run": {
+            "start": 2,
+            "top": 18,
+            "startDate": "2026-01-07",
+            "topDate": "2026-02-06",
+            "days": 16,
+            "gain": 0.5263157894736843,
+            "limitUps": 2,
+            "limitUpDates": ["2026-01-12", "2026-01-13"],
+            "maxStreak": 2,
+            "drawdown": -0.05258620689655169,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 2
+          }
+        },
+        {
+          "symbol": "600004.XSHG",
+          "run": {
+            "start": 8,
+            "top": 24,
+            "startDate": "2026-01-15",
+            "topDate": "2026-02-06",
+            "days": 16,
+            "gain": 0.19417475728155398,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": -0.01490514905149043,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 1
+          }
+        },
+        {
+          "symbol": "301005.XSHE",
+          "run": {
+            "start": 8,
+            "top": 28,
+            "startDate": "2026-02-12",
+            "topDate": "2026-03-12",
+            "days": 20,
+            "gain": 0.34982332155477036,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 1
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        },
+        {
+          "symbol": "920006.BJSE",
+          "run": {
+            "start": 1,
+            "top": 10,
+            "startDate": "2026-03-31",
+            "topDate": "2026-04-13",
+            "days": 9,
+            "gain": 0.7285714285714293,
+            "limitUps": 1,
+            "limitUpDates": ["2026-04-01"],
+            "maxStreak": 1,
+            "drawdown": -0.02066115702479354,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": "低空经济",
+            "count": 2,
+            "archivedDays": 10
+          }
+        },
+        {
+          "symbol": "600007.XSHG",
+          "run": null,
+          "theme": null
+        },
+        {
+          "symbol": "600008.XSHG",
+          "run": {
+            "start": 1,
+            "top": 5,
+            "startDate": "2026-01-06",
+            "topDate": "2026-01-12",
+            "days": 4,
+            "gain": 0.21548821548821562,
+            "limitUps": 4,
+            "limitUpDates": ["2026-01-07", "2026-01-08", "2026-01-09", "2026-01-12"],
+            "maxStreak": 4,
+            "drawdown": -0.030470914127423754,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 1
+          }
+        },
+        {
+          "symbol": "688009.XSHG",
+          "run": {
+            "start": 23,
+            "top": 27,
+            "startDate": "2026-02-05",
+            "topDate": "2026-02-11",
+            "days": 4,
+            "gain": 0.4967999999999999,
+            "limitUps": 1,
+            "limitUpDates": ["2026-02-09"],
+            "maxStreak": 1,
+            "drawdown": null,
+            "afterDays": 2
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        },
+        {
+          "symbol": "000010.XSHE",
+          "run": {
+            "start": 3,
+            "top": 23,
+            "startDate": "2026-01-08",
+            "topDate": "2026-02-05",
+            "days": 20,
+            "gain": 0.8059259259259264,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": 0.0,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "600011.XSHG",
+          "run": {
+            "start": 3,
+            "top": 5,
+            "startDate": "2026-01-08",
+            "topDate": "2026-01-12",
+            "days": 2,
+            "gain": 0.2000000000000004,
+            "limitUps": 1,
+            "limitUpDates": ["2026-01-09"],
+            "maxStreak": 1,
+            "drawdown": -0.06481481481481488,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 1
+          }
+        },
+        {
+          "symbol": "002012.XSHE",
+          "run": {
+            "start": 67,
+            "top": 87,
+            "startDate": "2026-04-08",
+            "topDate": "2026-05-06",
+            "days": 20,
+            "gain": 0.2810509554140126,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 2
+          },
+          "theme": {
+            "theme": "算力",
+            "count": 1,
+            "archivedDays": 21
+          }
+        },
+        {
+          "symbol": "600013.XSHG",
+          "run": {
+            "start": 10,
+            "top": 19,
+            "startDate": "2026-01-19",
+            "topDate": "2026-01-30",
+            "days": 9,
+            "gain": 0.42286245353159857,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 0
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        }
+      ],
+      "peers": {
+        "600001.XSHG": ["000010.XSHE", "000003.XSHE", "600004.XSHG", "000002.XSHE"],
+        "000002.XSHE": ["000010.XSHE", "000003.XSHE", "600013.XSHG", "600004.XSHG"],
+        "000003.XSHE": ["000010.XSHE", "600004.XSHG", "000002.XSHE"],
+        "600004.XSHG": ["000010.XSHE", "000003.XSHE", "600013.XSHG", "000002.XSHE"],
+        "301005.XSHE": [],
+        "920006.BJSE": [],
+        "600008.XSHG": ["000010.XSHE", "000003.XSHE", "600011.XSHG", "000002.XSHE"],
+        "688009.XSHG": [],
+        "000010.XSHE": ["000003.XSHE", "600004.XSHG", "000002.XSHE"],
+        "600011.XSHG": ["000010.XSHE", "000003.XSHE", "600001.XSHG", "600008.XSHG", "000002.XSHE"],
+        "002012.XSHE": [],
+        "600013.XSHG": ["000010.XSHE", "000003.XSHE", "600004.XSHG", "000002.XSHE"]
+      }
+    },
+    {
+      "window": 60,
+      "runs": [
+        {
+          "symbol": "600001.XSHG",
+          "run": {
+            "start": 4,
+            "top": 12,
+            "startDate": "2026-01-09",
+            "topDate": "2026-01-21",
+            "days": 8,
+            "gain": 0.518676627534685,
+            "limitUps": 4,
+            "limitUpDates": ["2026-01-12", "2026-01-13", "2026-01-14", "2026-01-16"],
+            "maxStreak": 3,
+            "drawdown": -0.09697821503865056,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": "机器人",
+            "count": 3,
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "000002.XSHE",
+          "run": {
+            "start": 0,
+            "top": 38,
+            "startDate": "2026-01-05",
+            "topDate": "2026-02-26",
+            "days": 38,
+            "gain": 0.26732673267326756,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 1
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "000003.XSHE",
+          "run": {
+            "start": 2,
+            "top": 35,
+            "startDate": "2026-01-07",
+            "topDate": "2026-03-03",
+            "days": 33,
+            "gain": 0.5355263157894734,
+            "limitUps": 2,
+            "limitUpDates": ["2026-01-12", "2026-01-13"],
+            "maxStreak": 2,
+            "drawdown": null,
+            "afterDays": 4
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 2
+          }
+        },
+        {
+          "symbol": "600004.XSHG",
+          "run": {
+            "start": 8,
+            "top": 29,
+            "startDate": "2026-01-15",
+            "topDate": "2026-02-13",
+            "days": 21,
+            "gain": 0.21682847896440216,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 0
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 1
+          }
+        },
+        {
+          "symbol": "301005.XSHE",
+          "run": {
+            "start": 7,
+            "top": 29,
+            "startDate": "2026-02-11",
+            "topDate": "2026-03-13",
+            "days": 22,
+            "gain": 0.3803459875060067,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 0
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        },
+        {
+          "symbol": "920006.BJSE",
+          "run": {
+            "start": 1,
+            "top": 10,
+            "startDate": "2026-03-31",
+            "topDate": "2026-04-13",
+            "days": 9,
+            "gain": 0.7285714285714293,
+            "limitUps": 1,
+            "limitUpDates": ["2026-04-01"],
+            "maxStreak": 1,
+            "drawdown": -0.02066115702479354,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": "低空经济",
+            "count": 2,
+            "archivedDays": 10
+          }
+        },
+        {
+          "symbol": "600007.XSHG",
+          "run": null,
+          "theme": null
+        },
+        {
+          "symbol": "600008.XSHG",
+          "run": {
+            "start": 1,
+            "top": 5,
+            "startDate": "2026-01-06",
+            "topDate": "2026-01-12",
+            "days": 4,
+            "gain": 0.21548821548821562,
+            "limitUps": 4,
+            "limitUpDates": ["2026-01-07", "2026-01-08", "2026-01-09", "2026-01-12"],
+            "maxStreak": 4,
+            "drawdown": -0.030470914127423754,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 1
+          }
+        },
+        {
+          "symbol": "688009.XSHG",
+          "run": {
+            "start": 23,
+            "top": 27,
+            "startDate": "2026-02-05",
+            "topDate": "2026-02-11",
+            "days": 4,
+            "gain": 0.4967999999999999,
+            "limitUps": 1,
+            "limitUpDates": ["2026-02-09"],
+            "maxStreak": 1,
+            "drawdown": null,
+            "afterDays": 2
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        },
+        {
+          "symbol": "000010.XSHE",
+          "run": {
+            "start": 0,
+            "top": 39,
+            "startDate": "2026-01-05",
+            "topDate": "2026-02-27",
+            "days": 39,
+            "gain": 2.1642394822006485,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 0
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 4
+          }
+        },
+        {
+          "symbol": "600011.XSHG",
+          "run": {
+            "start": 3,
+            "top": 5,
+            "startDate": "2026-01-08",
+            "topDate": "2026-01-12",
+            "days": 2,
+            "gain": 0.2000000000000004,
+            "limitUps": 1,
+            "limitUpDates": ["2026-01-09"],
+            "maxStreak": 1,
+            "drawdown": -0.06481481481481488,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": null,
+            "note": "noReason",
+            "archivedDays": 1
+          }
+        },
+        {
+          "symbol": "002012.XSHE",
+          "run": {
+            "start": 12,
+            "top": 72,
+            "startDate": "2026-01-21",
+            "topDate": "2026-04-15",
+            "days": 60,
+            "gain": 0.9825581395348848,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": 0.0,
+            "afterDays": 5
+          },
+          "theme": {
+            "theme": "算力",
+            "count": 1,
+            "archivedDays": 13
+          }
+        },
+        {
+          "symbol": "600013.XSHG",
+          "run": {
+            "start": 10,
+            "top": 19,
+            "startDate": "2026-01-19",
+            "topDate": "2026-01-30",
+            "days": 9,
+            "gain": 0.42286245353159857,
+            "limitUps": 0,
+            "limitUpDates": [],
+            "maxStreak": 0,
+            "drawdown": null,
+            "afterDays": 0
+          },
+          "theme": {
+            "theme": null,
+            "note": "noArchive",
+            "archivedDays": 0
+          }
+        }
+      ],
+      "peers": {
+        "600001.XSHG": ["000010.XSHE", "000003.XSHE", "000002.XSHE", "600004.XSHG"],
+        "000002.XSHE": ["000010.XSHE", "002012.XSHE", "000003.XSHE", "600004.XSHG"],
+        "000003.XSHE": ["000010.XSHE", "002012.XSHE", "000002.XSHE", "600004.XSHG"],
+        "600004.XSHG": ["000010.XSHE", "002012.XSHE", "000003.XSHE", "000002.XSHE"],
+        "301005.XSHE": ["000010.XSHE", "002012.XSHE", "000003.XSHE", "000002.XSHE"],
+        "920006.BJSE": ["002012.XSHE"],
+        "600008.XSHG": ["000010.XSHE", "000003.XSHE", "000002.XSHE", "600011.XSHG"],
+        "688009.XSHG": ["000010.XSHE", "002012.XSHE", "000003.XSHE", "000002.XSHE", "600004.XSHG"],
+        "000010.XSHE": ["002012.XSHE", "000003.XSHE", "000002.XSHE", "600004.XSHG"],
+        "600011.XSHG": ["000010.XSHE", "000003.XSHE", "600001.XSHG", "000002.XSHE", "600008.XSHG"],
+        "002012.XSHE": [],
+        "600013.XSHG": ["000010.XSHE", "002012.XSHE", "000003.XSHE", "000002.XSHE", "600004.XSHG"]
+      }
+    }
+  ]
+}

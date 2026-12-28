@@ -11,13 +11,23 @@ import { AttributionChart } from './adapters/AttributionChart'
 import { DateRangeField, asRange } from './adapters/DateRangeField'
 import { EventCalendarView } from './adapters/EventCalendarView'
 import { LadderBoard } from './adapters/LadderBoard'
+import { RatingBreakdown } from './adapters/RatingBreakdown'
 import { RatingDial } from './adapters/RatingDial'
 import { TimelineStrip } from './adapters/TimelineStrip'
 import { analysisGuide } from './agent-guide'
 import { checkDefinition, COMPONENT_NAMES } from './definition'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { PIECE_SAMPLES } from './piece-samples'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
+import {
+  attributionItems,
+  calendarEvents,
+  ladderLevels,
+  ratingGroups,
+  ratingItems,
+  seriesRegimes,
+  timelineEvents,
+} from './pieces'
+import { ratingRow, technicalRating } from './technical-rating'
 
 const render = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const env = { source: () => null, link: () => {}, dataset: () => null }
@@ -463,6 +473,53 @@ describe('新增件：行 → 件的数据', () => {
     expect(groups.map((group) => group.label)).toEqual(['综合'])
     expect(ratingGroups(undefined, [])).toEqual([])
     const html = render(<RatingDial groups={groups} />)
-    expect(html).toContain('强烈买入')
+    expect(html).toContain('强偏多')
+    expect(html).not.toContain('买入')
+  })
+
+  it('Rating 的每项明细（#2665）：形状对不上的项跳过，数据不够的保留为 null', () => {
+    const row = { items: [...ratingRow(technicalRating(line(150))).items, { key: 'x' }, { ...base, verdict: 2 }] }
+    const items = ratingItems(row, 'items')
+    expect(items).toHaveLength(26)
+    expect(items.find((item) => item.key === 'sma200')).toMatchObject({ verdict: null, value: null, need: 200 })
+    expect(ratingItems(row, undefined)).toEqual([])
+    expect(ratingItems({ items: 'nope' }, 'items')).toEqual([])
+  })
+
+  it('Rating 的明细：组头写参与几项、几项数据不够与平均分；展开后按贡献排，数据不够的排最后、读数是「—」', () => {
+    const items = ratingItems({ items: ratingRow(technicalRating(line(150))).items }, 'items')
+    const collapsed = render(
+      <RatingDial
+        groups={[{ key: '0', label: '综合', value: 0.5, counts: { sell: 0, neutral: 3, buy: 9 } }]}
+        items={items}
+      />,
+    )
+    expect(collapsed).toContain('13 / 15 项参与')
+    expect(collapsed).toContain('2 项数据不够')
+    expect(collapsed).toContain('不是买卖建议')
+    expect(collapsed).not.toContain('<table')
+    const open = render(<RatingBreakdown items={items} open={new Set(['ma'] as const)} onOpenChange={() => {}} />)
+    expect(open.match(/<table/g)).toHaveLength(1)
+    const names = [...open.matchAll(/class="kc-an-rating-name"[^>]*>([^<]+)</g)].map((match) => match[1])
+    expect(names.slice(0, 11).every((name) => name !== 'SMA (200)' && name !== 'EMA (200)')).toBe(true)
+    expect(names.slice(-2).sort()).toEqual(['EMA (200)', 'SMA (200)'])
+    expect(open).toContain('数据不够')
+    expect(open).toContain('+0.038')
   })
 })
+
+/** 收盘每根涨 1 的直线，高低各离收盘 1。 */
+function line(count: number) {
+  return Array.from({ length: count }, (_, i) => {
+    const close = 500 + i
+    return {
+      time: 1_700_000_000_000 + i * 86_400_000,
+      open: close,
+      high: close + 1,
+      low: close - 1,
+      close,
+      volume: 1000,
+    }
+  })
+}
+const base = { key: 'y', name: 'Y', group: 'ma', rule: 'ma', value: 1, contribution: 0, need: 1 }

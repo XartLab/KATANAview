@@ -63,6 +63,16 @@
 .kc-an-stack.is-row > .kc-an-slot {
   flex: 0 1 auto;
 }
+/* 横排里放等宽格（Grid）的那一格占满一行（#2654）：外面包一层横排只为让几格读数成一组、原因只写一次（views/reason-group.ts），
+   不包的话这一格按内容收窄，等宽格就排不开。 */
+.kc-an-stack.is-row > .kc-an-slot:has(.k-grid-layout) {
+  flex: 1 1 100%;
+}
+/* 看板里格是 flex 容器（横排），里面那一列也要撑满，不然按内容收窄（A2UI 的外层元素是 display: contents）。 */
+.kc-an-stack.is-row > .kc-an-slot:has(.k-grid-layout) > * > .kc-an-stack {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
 .kc-an-text {
   margin: 0;
@@ -1136,6 +1146,15 @@
   display: block;
   max-width: 100%;
 }
+/* 画好以后按图自己的高（规格里的 height 或默认高）占地方：240px 只是画出来之前的占位，留着时矮图下面空一大块（#2654）。
+   图的高不跟容器走（vega/plot.ts 的 sizedSpec），所以去掉占位不会让图变矮。 */
+.kc-an-plot:has(canvas) {
+  min-height: 0;
+}
+/* 比例条取不到时画成 <figure>（SegmentGauge）：去掉浏览器给 figure 的默认外边距，跟画出条时左边对齐（#2654）。 */
+figure.kc-an-segbar {
+  margin: 0;
+}
 /* ChartGPU 的散点（#1900）：它的坐标轴文字是 DOM 叠层，不继承上面给 canvas 用的 line-height: 0。 */
 .kc-an-plot-gpu {
   line-height: normal;
@@ -1150,6 +1169,10 @@
 }
 
 /* 结论句（Headline，#1029）：工具最上面的一句话，比正文大一档；算出来的数用读数的写法，涨跌用语义色。 */
+/* 整句只有一个取不到的数（如大盘指标没存档那天的口径行）：只剩一个「—」，不说任何事，整行不画；原因照旧由这一句自己的原因行或所在的一排写（#2654 评审）。 */
+.kc-an-headline:has(> .kc-an-headline-value.is-unavailable:only-child) {
+  display: none;
+}
 .kc-an-headline {
   margin: 0;
   color: var(--ink-200);
@@ -1194,6 +1217,18 @@
 }
 .kc-an-headline-reason > span {
   min-width: 0;
+}
+/* 原因里的一小段（ReasonPhrase：表名、「上游超时，」「60 秒后重试」）：行内块，放不下时整段换到下一行，不在字间拆开（#2869）。
+   比一行还宽时 max-width 让它在块里照常折，不溢出；块里不继承外面的悬挂缩进。 */
+.kc-an-reason-clause {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+}
+/* 每条原因以表名开头（#2869）；窄格子里一条折成几行时，续行缩进一个字，几条之间看得出哪行是新的一条。 */
+.kc-an-headline-reason:not(.is-inline) > span {
+  padding-inline-start: 1em;
+  text-indent: -1em;
 }
 /* 稿件句子里（句子在别人的 <p> 里）：原因接在句末，行内。 */
 .kc-an-headline-reason.is-inline {
@@ -1487,6 +1522,397 @@
   flex: 1 1 auto;
 }
 
+/* 指数页的日 K 与分时（#2661）：上面一行读数，下面图表包的图撑满剩下的高；读数的大数只到标题档（决策记录 0059：大字档只给报头）。
+   数字等宽、涨跌色跟涨跌配色走；高频刷新的面，不加装饰动效。 */
+.kc-an-stack.is-column:has(> .kc-an-slot > * > :is(.kc-an-idx, .kc-an-idx-empty)) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 图要撑满格子剩下的高：放它的那一格（与外面那一列）跟着伸，读数与说明行不伸。 */
+.kc-an-slot:has(> * > :is(.kc-an-idx, .kc-an-idx-empty)) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-an-idx {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  outline: none;
+}
+.kc-an-idx:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--line-200);
+}
+.kc-an-idx-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-when {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-when em {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--bg-400);
+  color: var(--ink-200);
+  font: var(--text-tag) var(--font-sans);
+  font-style: normal;
+}
+.kc-an-idx-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.kc-an-idx-reset {
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-an-idx-reset:hover {
+  background: var(--bg-300);
+  color: var(--ink-100);
+}
+.kc-an-idx-big {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-chg {
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-big.is-up,
+.kc-an-idx-chg.is-up,
+.kc-an-idx-num.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-idx-big.is-down,
+.kc-an-idx-chg.is-down,
+.kc-an-idx-num.is-down {
+  color: var(--pnl-down);
+}
+.kc-an-idx-ohlc {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 0;
+  color: var(--ink-200);
+}
+.kc-an-idx-ohlc {
+  column-gap: 12px;
+}
+/* 一对「名 数」不拆行：窄格子里整对折到下一行。 */
+.kc-an-idx-ohlc > div {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-an-idx-ohlc dt {
+  color: var(--ink-300);
+}
+.kc-an-idx-ohlc dt.is-avg::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 2px;
+  margin-right: 4px;
+  background: var(--signal-amber);
+  vertical-align: middle;
+}
+.kc-an-idx-ohlc dd {
+  margin: 0;
+}
+.kc-an-idx-note {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-idx-chart {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 140px;
+  min-width: 0;
+}
+.kc-an-candles .kc-an-idx-chart {
+  cursor: pointer;
+}
+.kc-an-idx-hint {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-split {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 0;
+}
+.kc-an-idx-split .kc-an-idx-chart {
+  height: 100%;
+}
+.kc-an-idx-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 112px;
+  max-width: 160px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-rank li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-200);
+}
+.kc-an-idx-rank li::before {
+  content: '';
+  width: 10px;
+  height: 2px;
+  background: var(--kc-idx-line);
+}
+.kc-an-idx-rank li.is-on {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-an-idx-rank li.is-on::before {
+  height: 3px;
+}
+.kc-an-idx-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-num {
+  text-align: right;
+}
+.kc-an-idx-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 120px;
+  padding: 12px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: center;
+}
+.kc-an-idx-empty b {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-an-idx-empty span {
+  max-width: 44ch;
+  overflow-wrap: anywhere;
+}
+
+/* 技术评级的每项明细（#2665，adapters/RatingBreakdown.tsx）：组头照分组表的组头（kc-an-group），表格手感照 KatanaUI TechnicalRating 的明细表
+   （无衬线等宽数字、右对齐、极淡分隔线、判定是低饱和胶囊）。偏多 / 偏空用涨跌色（跟随设置的涨跌配色），数据不够用辅助色，不用报错红。 */
+.kc-an-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-an-rating-detail {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* 宽格里不铺满：1600 宽时读数离指标名太远（2026-12-05 截图），收到 760px 跟上面居中的三个盘对齐。 */
+  max-width: 760px;
+  margin-inline: auto;
+  border-top: 1px solid var(--line-100);
+}
+.kc-an-rating-group {
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-an-rating-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-an-rating-head:hover {
+  background: color-mix(in srgb, var(--ink-100) 3.5%, transparent);
+}
+.kc-an-rating-head:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+.kc-an-rating-head[aria-expanded='false'] .kc-an-group-chevron {
+  transform: none;
+}
+.kc-an-rating-title {
+  font-weight: 600;
+}
+.kc-an-rating-meta {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-rating-avg {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.kc-an-rating-avg[data-sign='up'],
+.kc-an-rating-contrib[data-sign='up'] {
+  color: var(--pnl-up);
+}
+.kc-an-rating-avg[data-sign='down'],
+.kc-an-rating-contrib[data-sign='down'] {
+  color: var(--pnl-down);
+}
+.kc-an-rating-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rating-table th,
+.kc-an-rating-table td {
+  height: 26px;
+  padding: 0 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-100) 4%, transparent);
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-an-rating-table thead th {
+  height: 24px;
+  border-top: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+}
+.kc-an-rating-table tbody th {
+  overflow: hidden;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 两组的表列宽一样，上下对得齐：读数、判定、贡献定宽，指标名占剩下的。 */
+.kc-an-rating-table thead th:nth-child(2) {
+  width: 32%;
+}
+.kc-an-rating-table thead th:nth-child(3) {
+  width: 72px;
+}
+.kc-an-rating-table thead th:nth-child(4) {
+  width: 64px;
+}
+.kc-an-rating-table tbody tr:hover {
+  background: color-mix(in srgb, var(--ink-100) 3.5%, transparent);
+}
+.kc-an-rating-table .is-num {
+  text-align: right;
+}
+.kc-an-rating-table .is-end {
+  text-align: right;
+}
+.kc-an-rating-table tr[data-verdict='none'] th,
+.kc-an-rating-table tr[data-verdict='none'] td {
+  color: var(--ink-300);
+}
+.kc-an-rating-name {
+  border-bottom: 1px dotted var(--ink-400);
+  cursor: help;
+}
+.kc-an-rating-name:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-an-rating-verdict {
+  display: inline-block;
+  min-width: 44px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink-100) 5%, transparent);
+  color: var(--ink-200);
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+  text-align: center;
+}
+.kc-an-rating-verdict[data-verdict='1'] {
+  background: color-mix(in srgb, var(--pnl-up) 14%, transparent);
+  color: var(--pnl-up);
+}
+.kc-an-rating-verdict[data-verdict='-1'] {
+  background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
+  color: var(--pnl-down);
+}
+.kc-an-rating-verdict[data-verdict='none'] {
+  background: transparent;
+  color: var(--ink-300);
+}
+/* 盘名（带分数）与主盘顶上的「中性」刻度分开一点，免得读成「综合 中性」；分数用等宽数字。 */
+.kc-an-rating .k-trating-name {
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rating .k-trating-dial.is-primary .k-trating-name {
+  margin-bottom: 8px;
+}
+/* 三个盘一排要约 600px（两个小盘各 ~180px 才放得下「偏空 中性 偏多」三格不折行，2026-12-05 在 820×640 的浏览器里看到 460px 宽时折成竖排）；
+   KatanaUI 在 440px 才把总评换到独占一行，这里提前到 600px。应搬到 KatanaUI（PR 里列着）。 */
+@container (max-width: 600px) {
+  /* 用两列网格换行：flex 换行时 max-width 先把总评夹回 300px，它就又挤回同一行了（KatanaUI 440px 那条也是这样）。 */
+  .kc-an-rating .k-trating-dials {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+  }
+  .kc-an-rating .k-trating-dial {
+    width: 100%;
+  }
+  .kc-an-rating .k-trating-dial.is-primary {
+    grid-column: 1 / -1;
+    order: -1;
+    max-width: 240px;
+  }
+}
 /* ---- RPS 强度（#2674）：池回溯小格、汇总条、悬停卡、情绪趋势线 ---- */
 
 /* 逐日小格（dayStrip 列）：格 4px、间隔 2px（间距刻度里最小的一档；cn-columns.tsx 的 DAY_STRIP_STEP 跟着它，30 天 180px）。实格在池（涨色，跟涨跌配色走），

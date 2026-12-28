@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentRendering } from '../../../styles/appearance'
 import { msg } from '@lingui/core/macro'
 import type { CSSProperties } from 'react'
 import type { SizeFormat } from '@katana-ui/react/quant/format'
@@ -118,7 +119,10 @@ export function tableAppearance(settings: Settings): TableAppearance {
     headerBackground: color(settings.headerBackground),
     headerText: color(settings.headerText),
     fontSize,
-    rowHeight: Math.max(Number(settings.rowHeight ?? DEFAULT_ROW_HEIGHT), fontSize + ROW_GAP),
+    rowHeight: Math.max(
+      Number(settings.rowHeight ?? DEFAULT_ROW_HEIGHT),
+      Math.round(fontSize * currentRendering().textScale) + ROW_GAP,
+    ),
     priceDigits: digits(settings.priceDigits),
     size: { abbreviate: settings.abbreviate !== false, digits: digits(settings.sizeDigits) },
   }

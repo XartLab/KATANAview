@@ -27,6 +27,7 @@ describe('给 Agent 看的分析工具说明', () => {
       'ThemeLanes',
       'SealOutcome',
       'BoardStrength',
+      'FormulaScreen',
       'LimitDesk',
       'TurnoverForecast',
       'EmotionCurves',
@@ -34,6 +35,7 @@ describe('给 Agent 看的分析工具说明', () => {
       'DailyDigest',
       'CloseCompare',
       'KeyNews',
+      'BullHistory',
       'ReminderList',
       'ThemePool',
       'DeskFocus',
@@ -87,6 +89,7 @@ describe('给 Agent 看的分析工具说明', () => {
     // 14400 → 14500（#2463）：表格多了 seats 列类型、FilterPills 多了 counts，各一句说明。
     // 14500 → 14550（#2470）：绑定键加了 @（@path、@call），说明与例子里共 29 处各多一个字，14493 → 14522。
     // 14550 → 14600（#2958）：FilterPills 多了 labelField，实测 14558 字，说明已压到最短。
-    expect(guide.length).toBeLessThan(14600)
+    // 14600 → 15100：#2662（指数看板）与 #2667（技术评级）一起合入，各自在分支上量过 14850、14800 以内；合起来实测 15062 字。
+    expect(guide.length).toBeLessThan(15100)
   })
 })

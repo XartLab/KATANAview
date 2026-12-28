@@ -250,8 +250,11 @@ export function createTapePainter(env: PainterEnv, initial: unknown, initialSize
         : undefined
       const { average, max } = recentStats(rows)
       report({ filteredOut: rows.length > 0 && visible.length === 0 })
-      const g = env.canvas.getContext('2d')!
+      // 不透明画布：Chrome 才给文字做子像素抗锯齿（跟页面文字一样清楚），透明画布只有灰度抗锯齿。
+      const g = env.canvas.getContext('2d', { alpha: false })!
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
+      // 文字对齐整像素要知道像素比（tape-draw）。
+      Object.assign(g, { ratio: size.ratio })
       drawTape(g, visible, layoutTapeColumns(view.columns, size.width), {
         width: size.width,
         height: size.height,
