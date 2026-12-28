@@ -193,6 +193,7 @@ import {
   drawingOps,
   holdDrawings,
   acceptDrawings,
+  alignGlobalDrawings,
   globalChartsElsewhere,
   stopDrawingSync,
   type DrawingOp,
@@ -728,7 +729,7 @@ export function createConsoleController(
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
     // 这次改动结束了试穿时，「哪些图是新回来的」以还原后的正式布局为准：试穿里关掉的图并不算。
-    const { next: changed, formal } = leaveTrial(change)
+    const { next: changed, formal, send } = leaveTrial(change)
     // 拖动分隔条会逐帧提交，格子没换时不扫描面板。
     const panesChanged = changed.workspaces.some(
       (workspace, index) => workspace.layout.panes !== previous.workspace.workspaces[index]?.layout.panes,
@@ -740,7 +741,8 @@ export function createConsoleController(
     const trying = store.state.trial
     const held = trying ? holdDrawings(grouped, trying.workspaceId, true) : grouped
     const aligned = panesChanged ? alignDrawings(formal, held, restoredFrom) : held
-    const next = panesChanged ? stampPlacement(previous.workspace, aligned) : aligned
+    const stamped = panesChanged ? stampPlacement(previous.workspace, aligned) : aligned
+    const { next, sendRestored } = alignRestoredInTrial(previous.workspace, stamped)
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
@@ -757,6 +759,8 @@ export function createConsoleController(
       if (scriptChange) return false
       store.setState((current) => ({ ...current, workspace: next, prefs, archiveStatus: 'unsaved' }))
     }
+    send?.()
+    sendRestored?.()
     return true
   }
 
@@ -823,17 +827,26 @@ export function createConsoleController(
    * 把试穿中的工作区换回试穿前。试穿期间画的线可能已经跟着全局同步落到别的工作区，换回来的图是旧的那份，
    * 所以它们按「刚回来的图」对齐一次。
    */
-  function withoutTrial(state: WorkspaceState, workspaceId: string, base: ConsoleWorkspace): WorkspaceState {
+  function withoutTrial(state: WorkspaceState, workspaceId: string, base: ConsoleWorkspace) {
     const swap = (item: ConsoleWorkspace) => (item.id === workspaceId ? base : item)
     const others = { ...state, workspaces: state.workspaces.filter((item) => item.id !== workspaceId) }
-    return alignDrawings(others, { ...state, workspaces: state.workspaces.map(swap) }, base.layout)
+    const reverted = alignDrawings(others, { ...state, workspaces: state.workspaces.map(swap) }, base.layout)
+    // 试穿里别处可能恢复、加入过图：还原后全局同步的图也对齐成同一组线。补不下就关掉这个工作区的同步。
+    const aligned = alignGlobalDrawings(reverted)
+    if (aligned) return aligned
+    for (const listener of syncDroppedListeners) listener()
+    return { state: stopDrawingSync(reverted, workspaceId), changed: [] as string[] }
   }
 
   /**
    * 切走了试穿中的工作区（或删了它）：试穿还原。next 是还原后接上这次改动的结果，formal 是还原后、改动前的正式状态。
    * 这次改动没碰过的工作区取还原时对齐过的那份。
    */
-  function leaveTrial(next: WorkspaceState): { next: WorkspaceState; formal: WorkspaceState } {
+  function leaveTrial(next: WorkspaceState): {
+    next: WorkspaceState
+    formal: WorkspaceState
+    send?: () => void
+  } {
     const current = store.state.workspace
     const trial = store.state.trial
     if (!trial || next.activeWorkspaceId === trial.workspaceId) return { next, formal: current }
@@ -841,13 +854,13 @@ export function createConsoleController(
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('切走了工作区，还原了')
     if (!base) return { next, formal: current }
-    const formal = withoutTrial(current, trial.workspaceId, base)
+    const { state: formal, changed } = withoutTrial(current, trial.workspaceId, base)
     const workspaces = next.workspaces.map((item) =>
       item.id === trial.workspaceId || current.workspaces.includes(item)
         ? (formal.workspaces.find((other) => other.id === item.id) ?? item)
         : item,
     )
-    return { next: { ...next, workspaces }, formal }
+    return { next: { ...next, workspaces }, formal, send: () => sendShared(trial.workspaceId, changed) }
   }
 
   /**
@@ -920,6 +933,27 @@ export function createConsoleController(
   }
 
   /**
+   * 试穿中恢复、导入了工作区：试穿的工作区隔离着不参与对齐，重开页面又直接丢掉试穿，所以当场把正式布局
+   * 和别处的全局图对齐（alignGlobalDrawings），补进的线记到 trialBase 上。补不下就不补。
+   */
+  function alignRestoredInTrial(
+    previous: WorkspaceState,
+    next: WorkspaceState,
+  ): { next: WorkspaceState; sendRestored?: () => void } {
+    const trial = store.state.trial
+    const base = trialBase
+    if (!trial || !base) return { next }
+    const had = new Set(previous.workspaces.map((workspace) => workspace.id))
+    if (next.workspaces.every((workspace) => had.has(workspace.id))) return { next }
+    const aligned = alignGlobalDrawings(archived(next))
+    if (!aligned || aligned.changed.length === 0) return { next }
+    const formal = new Map(aligned.state.workspaces.map((workspace) => [workspace.id, workspace]))
+    trialBase = formal.get(trial.workspaceId) ?? base
+    const workspaces = next.workspaces.map((item) => (item.id === trial.workspaceId ? item : formal.get(item.id)!))
+    return { next: { ...next, workspaces }, sendRestored: () => sendShared(trial.workspaceId, aligned.changed) }
+  }
+
+  /**
    * 接受试穿后把画图交出去（acceptDrawings），回要告诉别的窗口的品种。合不下就关掉试穿那个工作区的同步，线各自留着。
    */
   function shareTrialDrawings(base: ConsoleWorkspace, ops: readonly DrawingOp[]): string[] {
@@ -977,11 +1011,12 @@ export function createConsoleController(
     endTrial('还原了')
     if (base) {
       const current = store.state.workspace
-      const reverted = withoutTrial(current, trial.workspaceId, base)
+      const { state: reverted, changed } = withoutTrial(current, trial.workspaceId, base)
       // 先换成存档里现在的样子，对齐带来的改动再按普通改动写进存档。
       const swap = (workspace: ConsoleWorkspace) => (workspace.id === trial.workspaceId ? base : workspace)
       store.setState((state) => ({ ...state, workspace: { ...current, workspaces: current.workspaces.map(swap) } }))
       commit(reverted)
+      sendShared(trial.workspaceId, changed)
     }
     return ok()
   }

@@ -522,11 +522,41 @@ function replay(list: readonly Drawing[], symbol: string, ops: readonly DrawingO
 }
 
 /**
- * 接受试穿，没有任何整份覆盖：
+ * 试穿结束时把所有全局同步的图对齐成同一组线：互相补上别的图有、自己没有的线，只补不删，removed 里删掉的 id 不补回。
+ * 同一个 id 坐标不同的各留各的。changed 是补进过线的品种。哪张图存不下返回 null。
+ */
+export function alignGlobalDrawings(
+  state: WorkspaceState,
+  removed: readonly DrawingOp[] = [],
+): { state: WorkspaceState; changed: string[] } | null {
+  const charts = chartsIn(state, new Set(state.workspaces.filter((w) => w.drawingSync === 'global').map((w) => w.id)))
+  const changed: string[] = []
+  let next: WorkspaceState | null = state
+  for (const symbol of new Set(charts.flatMap((widget) => Object.keys(widget.drawings ?? {})))) {
+    const gone = new Set(removed.filter((op) => op.symbol === symbol && !op.drawing).map((op) => op.id))
+    const all = new Map<string, Drawing>()
+    for (const widget of charts)
+      for (const drawing of widget.drawings?.[symbol] ?? [])
+        if (!all.has(drawing.id) && !gone.has(drawing.id)) all.set(drawing.id, drawing)
+    for (const widget of charts) {
+      const had = widget.drawings?.[symbol] ?? []
+      const ids = new Set(had.map((drawing) => drawing.id))
+      const missing = [...all.values()].filter((drawing) => !ids.has(drawing.id))
+      if (!missing.length) continue
+      next = writeTo(next, new Set([widget.id]), symbol, [...had, ...missing])
+      if (!next) return null
+      if (!changed.includes(symbol)) changed.push(symbol)
+    }
+  }
+  return { state: next, changed }
+}
+
+/**
+ * 接受试穿，没有任何整份覆盖别处：
  * - 别的全局同步图各在自己当下的线上重放步骤，步骤没碰过的线一条不动。
- * - 试穿的工作区眼下开着全局同步时，它的图 = formal（它试穿前正式布局的线）重放步骤，再并入别处全局图里它没有、
- *   步骤也没删过的线。没开同步就不动它。
- * changed 是别处因此变了、或别处有而 formal 没有的品种（要告诉别的窗口的）。哪张图存不下返回 null。
+ * - 试穿的工作区眼下开着全局同步时，它的图 = formal（它试穿前正式布局的线）重放步骤。没开同步就不动它。
+ * - 之后所有全局同步的图对齐（alignGlobalDrawings）。
+ * changed 是别处因此变了的品种（要告诉别的窗口的）。哪张图存不下返回 null。
  */
 export function acceptDrawings(
   state: WorkspaceState,
@@ -537,36 +567,36 @@ export function acceptDrawings(
   const joined = state.workspaces.find((w) => w.id === trialWorkspaceId)?.drawingSync === 'global'
   const mine = chartsIn(state, new Set([trialWorkspaceId]))
   const theirs = globalChartsElsewhere(state, trialWorkspaceId)
-  const symbols = new Set([
-    ...ops.map((op) => op.symbol),
-    ...(joined ? [...formal.keys(), ...[...mine, ...theirs].flatMap((w) => Object.keys(w.drawings ?? {}))] : []),
-  ])
-  const changed: string[] = []
+  const touched = new Set(ops.map((op) => op.symbol))
+  const changed = new Set<string>()
   let next: WorkspaceState | null = state
-  for (const symbol of symbols) {
-    let spread = false
-    const lines = new Map(replay(formal.get(symbol) ?? [], symbol, ops).map((drawing) => [drawing.id, drawing]))
-    const deleted = new Set(ops.filter((op) => op.symbol === symbol && !op.drawing).map((op) => op.id))
-    const known = new Set((formal.get(symbol) ?? []).map((drawing) => drawing.id))
+  for (const symbol of touched) {
     for (const widget of theirs) {
       const had = widget.drawings?.[symbol] ?? []
       const now = replay(had, symbol, ops)
-      if (JSON.stringify(now) !== JSON.stringify(had)) {
-        next = writeTo(next, new Set([widget.id]), symbol, now)
-        if (!next) return null
-        spread = true
-      }
-      for (const drawing of now) {
-        if (lines.has(drawing.id) || deleted.has(drawing.id)) continue
-        lines.set(drawing.id, drawing)
-        if (joined && !known.has(drawing.id)) spread = true
-      }
+      if (JSON.stringify(now) === JSON.stringify(had)) continue
+      next = writeTo(next, new Set([widget.id]), symbol, now)
+      if (!next) return null
+      changed.add(symbol)
     }
-    if (joined) next = writeTo(next, new Set(mine.map((widget) => widget.id)), symbol, [...lines.values()])
-    if (!next) return null
-    if (spread && theirs.length) changed.push(symbol)
   }
-  return { state: next, changed }
+  if (joined) {
+    const symbols = new Set([...touched, ...formal.keys(), ...mine.flatMap((w) => Object.keys(w.drawings ?? {}))])
+    for (const symbol of symbols) {
+      const lines = replay(formal.get(symbol) ?? [], symbol, ops)
+      next = writeTo(next, new Set(mine.map((widget) => widget.id)), symbol, lines)
+      if (!next) return null
+    }
+  }
+  const aligned = alignGlobalDrawings(next, ops)
+  if (!aligned) return null
+  // 对齐里别处补进的线也要发出去。
+  for (const widget of theirs)
+    for (const symbol of aligned.changed) {
+      const now = globalChartsElsewhere(aligned.state, trialWorkspaceId).find((w) => w.id === widget.id)
+      if (JSON.stringify(now?.drawings?.[symbol]) !== JSON.stringify(widget.drawings?.[symbol])) changed.add(symbol)
+    }
+  return { state: aligned.state, changed: theirs.length ? [...changed] : [] }
 }
 
 /** 别的全局同步工作区（不含 workspaceId）里的图。 */

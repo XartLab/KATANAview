@@ -943,6 +943,53 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(shapes(reload(storage), a)).toEqual(['y@30', 'z@40'])
   })
 
+  // 甲开着全局同步试穿，期间恢复删掉的全局工作区乙。
+  function restoredInTrial(theirs: Drawing[]) {
+    const env = trialPair([at('x', 10)], theirs, 'off')
+    const { controller, a, far, sync, tryNothing } = env
+    const saved = controller.store.state.workspace.workspaces.find((workspace) =>
+      workspace.layout.panes.some((pane) => pane.widgets.some((widget) => widget.id === far)),
+    )!
+    controller.removeWorkspace(saved.id)
+    sync(a, 'global')
+    tryNothing()
+    return { ...env, saved, restore: () => expect(controller.restoreWorkspace(saved, 1)).toBe(true) }
+  }
+
+  it.each([
+    ['空的乙', [], ['x@10', 'y@30'], ['x@10']],
+    ['有 z 的乙', [at('z', 40)], ['x@10', 'y@30', 'z@40'], ['x@10', 'z@40']],
+  ])('试穿中恢复全局工作区（%s）：接受、还原后两边同一组线，再从乙追加不丢线', (_name, theirs, kept, undone) => {
+    for (const accept of [true, false]) {
+      const { storage, controller, a, far, put, shapes, saved, restore } = restoredInTrial(theirs)
+      put(a, [at('x', 10), at('y', 30)])
+      restore()
+      if (accept) expect(controller.acceptTrial().ok).toBe(true)
+      else expect(controller.revertTrial().ok).toBe(true)
+      const want = accept ? kept : undone
+      for (const id of [a, far]) expect(shapes(controller, id).sort()).toEqual(want)
+      controller.activateWorkspace(saved.id)
+      const had = sharedDrawings(controller.store.state.workspace.workspaces, far, one) ?? []
+      put(far, [...had, at('w', 50)])
+      for (const id of [a, far]) expect(shapes(reload(storage), id).sort()).toEqual([...want, 'w@50'].sort())
+    }
+  })
+
+  it('试穿中恢复全局工作区后直接重开页面：两边同一组线', () => {
+    const { storage, a, far, put, shapes, restore } = restoredInTrial([at('z', 40)])
+    put(a, [at('x', 10), at('y', 30)])
+    restore()
+    for (const id of [a, far]) expect(shapes(reload(storage), id).sort()).toEqual(['x@10', 'z@40'])
+  })
+
+  it('对齐不把试穿里明确删掉的线补回来', () => {
+    const { storage, controller, a, far, put, shapes, restore } = restoredInTrial([at('x', 10), at('z', 40)])
+    put(a, [at('y', 30)])
+    restore()
+    expect(controller.acceptTrial().ok).toBe(true)
+    for (const id of [a, far]) expect(shapes(reload(storage), id).sort()).toEqual(['y@30', 'z@40'])
+  })
+
   // 带固定种子的随机操作。DRAWING_SYNC_SEEDS 调大可以多跑。
   it('随机画、关、开、撤销、换同步方式、重开：线不丢、坐标不回滚、范围内各图一致', () => {
     const seeds = Number(process.env.DRAWING_SYNC_SEEDS ?? 600)
@@ -1054,21 +1101,16 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     let sharedAtTrial = new Set<string>()
     let clearedThere = new Set<string>()
     let toggledThere = false
+    // 试穿里恢复过工作区：还原时按撤销重做的老规矩重新对齐，同一条线可能换成另一份坐标。
+    let restoredThere = false
     // 试穿里记下的步骤：键是「品种 线id」，值是价格，删了是 null。
     let inSync = new Map<string, number | null>()
     // 试穿开始时甲开没开全局同步。
     let globalAtTrial = false
-    // 接受后只有甲有的线：试穿里别处恢复、加入的图拿不到甲没改过的线，要等下一次画这个品种才对齐。
+    // 试穿结束时对齐后，同一个 id 各图坐标不同的（各自独立画的）：之后只比它在不在。
+    const forked = new Set<string>()
     const prices = (list: readonly Drawing[] | undefined) =>
       (list ?? []).map((d) => `${d.id}@${d.points[0].price}`).sort()
-    const loose = new Set<string>()
-    const markLoose = (charts: Record<string, readonly Drawing[]>[]) => {
-      for (const symbol of [one, two]) {
-        const lists = charts.map((drawings) => prices(drawings[symbol]))
-        for (const line of lists.flat())
-          if (!lists.every((list) => list.includes(line))) loose.add(`${symbol} ${line.split('@')[0]}`)
-      }
-    }
     const linesIn = (where: (workspace: ReturnType<typeof workspaces>[number]) => boolean, from = workspaces()) => {
       const lines = new Map<string, readonly Drawing[]>()
       for (const workspace of from.filter(where))
@@ -1189,6 +1231,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           atTrial = new Map(known)
           drawnAtTrial = lists()
           toggledThere = false
+          restoredThere = false
           deletedAtTrial = new Set(deleted)
           // 试穿开始时甲已经全局共用的线。
           const tried = chartsOf().filter(({ workspace }) => workspace.id === id && workspace.drawingSync === 'global')
@@ -1308,19 +1351,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         if (saved) {
           expect(controller.restoreWorkspace(saved.workspace, saved.index), trail.join('\n')).toBe(true)
           saved = null
-          // 恢复回来的图参与对齐：试穿结束时坐标可以跟试穿前不一样。
-          if (trial) {
-            toggledThere = true
-            // 恢复时甲隔离着、不参与对齐：它正式布局与恢复回来的图眼下不一样的线，同样等下一次画才对齐。
-            const archive = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!) as {
-              workspaces: ReturnType<typeof workspaces>
-            }
-            markLoose(
-              archive.workspaces
-                .filter((w) => w.drawingSync === 'global')
-                .flatMap((w) => w.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.drawings ?? {}))),
-            )
-          }
+          if (trial) restoredThere = true
         } else {
           const index = workspaces().findIndex((item) => item.id === other)
           const workspace = structuredClone(workspaces()[index])
@@ -1361,47 +1392,79 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         deleted = new Set([...deletedAtTrial, ...clearedThere])
       }
       // 只是还原试穿（手动、切走、重开）：每张图的线和坐标跟试穿前一模一样。
-      // 试穿里另一窗开关过同步、或恢复过工作区的不比：那是正式改动，会换坐标。
+      // 试穿里另一窗开关过同步的不比：那是正式改动，会换坐标。全局同步的图可以多出对齐补进来的线。
       if (reverted && !toggledThere && ['trial', 'switch', 'reload'].includes(op)) {
         const shape = (drawings: Record<string, readonly Drawing[]>) =>
           [one, two].map((symbol) =>
             (drawings[symbol] ?? [])
-              .filter((d) => !remote.has(d.id) && !clearedThere.has(d.id) && !loose.has(`${symbol} ${d.id}`))
-              .map((d) => `${d.id}@${d.points[0].price}`)
+              .filter((d) => !remote.has(d.id) && !clearedThere.has(d.id))
+              .map((d) => (restoredThere ? d.id : `${d.id}@${d.points[0].price}`))
               .sort(),
           )
         for (const [id, drawings] of after)
-          if (drawnAtTrial.has(id)) expect(shape(drawings), why).toEqual(shape(drawnAtTrial.get(id)!))
-      }
-      // 接受：别处图里步骤没碰过的线一条不变，碰过的是步骤的结果；甲开着全局同步时 = 正式布局重放步骤，并上别处的。
-      if (accepted && trial && formal) {
-        const global = chartsOf().filter(({ workspace }) => workspace.drawingSync === 'global')
-        const theirs = global.filter(({ workspace }) => workspace.id !== trial.workspaceId)
-        const mine = global.filter(({ workspace }) => workspace.id === trial.workspaceId)
-        for (const symbol of [one, two]) {
-          const ops = new Map(
-            [...inSync]
-              .filter(([key]) => key.startsWith(`${symbol} `))
-              .map(([key, price]) => [key.slice(symbol.length + 1), price]),
-          )
-          const untouched = (list: readonly Drawing[] | undefined) => prices((list ?? []).filter((d) => !ops.has(d.id)))
-          const want = new Map((formal.get(symbol) ?? []).map((d) => [d.id, d.points[0].price]))
-          for (const [id, price] of ops)
-            if (price === null) want.delete(id)
-            else want.set(id, price)
-          for (const { widget } of theirs) {
-            const now = widget.drawings?.[symbol] ?? []
-            expect(untouched(now), why).toEqual(untouched(before.get(widget.id)?.[symbol]))
-            for (const [id, price] of ops)
-              expect(now.find((d) => d.id === id)?.points[0].price ?? null, why).toBe(price)
-            for (const d of now) if (!want.has(d.id)) want.set(d.id, d.points[0].price)
+          if (drawnAtTrial.has(id)) {
+            const now = shape(drawings)
+            const was = shape(drawnAtTrial.get(id)!)
+            const global = chartsOf().find(({ widget }) => widget.id === id)!.workspace.drawingSync === 'global'
+            if (global) was.forEach((lines, index) => expect(now[index], why).toEqual(expect.arrayContaining(lines)))
+            else expect(now, why).toEqual(was)
           }
-          const expected = [...want].map(([id, price]) => `${id}@${price}`).sort()
-          for (const { widget } of mine) expect(prices(widget.drawings?.[symbol]), why).toEqual(expected)
+      }
+      // 接受或还原之后：全局图的线 id 一样多；没被步骤删掉的一条不少；从任意一张接着画一条、重开，还是一条不少。
+      const global = chartsOf().filter(({ workspace }) => workspace.drawingSync === 'global')
+      if ((accepted || (reverted && ['trial', 'switch', 'reload'].includes(op))) && global.length) {
+        const ids = (drawings: Record<string, readonly Drawing[]> | undefined, symbol: string) =>
+          (drawings?.[symbol] ?? []).map((d) => d.id).sort()
+        for (const symbol of [one, two]) {
+          const ops = accepted
+            ? [...inSync]
+                .filter(([key]) => key.startsWith(`${symbol} `))
+                .map(([key, price]) => [key.slice(symbol.length + 1), price] as const)
+            : []
+          const deletedByOps = new Set(ops.filter(([, price]) => price === null).map(([id]) => id))
+          // 之前就在的：别处全局图的线，加甲的正式布局。
+          const had = new Set([
+            ...global
+              .filter(({ workspace }) => workspace.id !== trial?.workspaceId)
+              .flatMap(({ widget }) => ids(before.get(widget.id), symbol)),
+            ...(formal?.get(symbol) ?? []).map((d) => d.id),
+          ])
+          for (const id of deletedByOps) had.delete(id)
+          for (const { widget } of global) {
+            expect(ids(widget.drawings, symbol), why).toEqual(ids(global[0].widget.drawings, symbol))
+            expect(ids(widget.drawings, symbol), why).toEqual(expect.arrayContaining([...had]))
+            for (const [id, price] of ops)
+              expect(widget.drawings?.[symbol]?.find((d) => d.id === id)?.points[0].price ?? null, why).toBe(price)
+          }
+          const lists = global.map(({ widget }) => prices(widget.drawings?.[symbol]))
+          for (const line of lists.flat())
+            if (!lists.every((list) => list.includes(line))) forked.add(`${symbol} ${line.split('@')[0]}`)
         }
-        markLoose(global.map(({ widget }) => widget.drawings ?? {}))
-        // 甲这次写回了正式布局，试穿里见过的线不再算数。
-        for (const { widget } of mine) known.delete(widget.id)
+        // 甲的图按正式布局重写过：试穿里见过的不再算数。
+        if (accepted)
+          for (const { workspace, widget } of global) if (workspace.id === trial!.workspaceId) known.delete(widget.id)
+        const copy = memory()
+        copy.setItem(WORKSPACE_STORAGE_KEY, storage.getItem(WORKSPACE_STORAGE_KEY)!)
+        const appender = withServiceConnections(createConsoleController(copy))
+        const from = global[step % global.length]
+        appender.activateWorkspace(from.workspace.id)
+        const had = sharedDrawings(appender.store.state.workspace.workspaces, from.widget.id, one) ?? []
+        const done = appender.panelAction(from.widget.id, {
+          type: 'drawings',
+          symbol: one,
+          drawings: [...had, at('appended', 1)],
+        })
+        appender.dispose()
+        if (done.ok) {
+          const want = [...(from.widget.drawings?.[one] ?? []), at('appended', 1)].map((d) => d.id).sort()
+          const reopened = JSON.parse(copy.getItem(WORKSPACE_STORAGE_KEY)!) as {
+            workspaces: ReturnType<typeof workspaces>
+          }
+          for (const workspace of reopened.workspaces.filter((w) => w.drawingSync === 'global'))
+            for (const widget of workspace.layout.panes.flatMap((pane) => pane.widgets))
+              if (global.some((chart) => chart.widget.id === widget.id))
+                expect(ids(widget.drawings, one), why).toEqual(want)
+        }
       }
       // 没被导入、恢复到的工作区，同步开关不变。collide 自己改开关，mode 就是改开关。
       if (['undo', 'redo', 'import', 'workspace', 'switch', 'trial'].includes(op))
@@ -1444,8 +1507,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         const canonical = members.map(({ widget }) =>
           [one, two].map((symbol) =>
             (widget.drawings?.[symbol] ?? [])
-              .filter((d) => !loose.has(`${symbol} ${d.id}`))
-              .map((d) => `${d.id}@${d.points[0].price}`)
+              .map((d) => (forked.has(`${symbol} ${d.id}`) ? d.id : `${d.id}@${d.points[0].price}`))
               .sort(),
           ),
         )
