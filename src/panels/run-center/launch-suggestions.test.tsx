@@ -64,18 +64,25 @@ describe('单笔风险建议值', () => {
   // 走查实测：默认风险 30 的第一笔名义 12688.49，上限 999.96
   const first = preview({ notional: '12688.49' })
 
-  it('按两项名义上限里较小的反推，向下取到 0.01', () => {
+  it('按两项名义上限里较小那个的 95% 反推，向下取到 0.01', () => {
     expect(riskSuggestion(first, ['999.96', '2999.88'], '30', '30')).toEqual({
-      value: '2.36',
+      value: '2.24',
       cap: '999.96',
       isDefault: false,
     })
-    expect(riskSuggestion(first, ['999.96', '500'], '30', '30').value).toBe('1.18')
+    expect(riskSuggestion(first, ['999.96', '500'], '30', '30').value).toBe('1.12')
   })
 
   it('取整后仍略超时，拿新的预估再算只会变小', () => {
     const again = riskSuggestion(preview({ notional: '1001.44' }), ['1000'], '18.12', '30')
-    expect(again.value).toBe('18.09')
+    expect(again.value).toBe('17.18')
+  })
+
+  it('默认值只超过上限的 95% 时也往下收', () => {
+    expect(riskSuggestion(preview({ notional: '960' }), ['1000'], '30', '30')).toMatchObject({
+      value: '29.68',
+      isDefault: false,
+    })
   })
 
   it('放得下时不高过策略默认值', () => {
@@ -99,7 +106,7 @@ describe('单笔风险建议值', () => {
 
   it('字段下面写明来历，给不出时写为什么', () => {
     expect(render(<RiskNote advice={{ value: '2.35', cap: '999.96', isDefault: false }} unit="USDT" />)).toContain(
-      '999.96 USDT 反推',
+      '999.96 USDT 的 95% 反推',
     )
     expect(render(<RiskNote advice={{ value: null, why: 'no_cap', reason: null }} unit="" />)).toContain('没报账户权益')
     expect(render(<RiskNote advice={null} unit="" />)).toContain('正在按账户额度算')
