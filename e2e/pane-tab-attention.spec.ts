@@ -51,13 +51,11 @@ test('tab-attention-folded: 收起的页签来了提醒，「…N」点灯并说
   const dialog = page.getByRole('dialog', { name: '新建提醒' })
   await dialog.getByRole('button', { name: '创建提醒' }).click()
   await expect(dialog).toHaveCount(0)
+  let step = 0
   await expect(async () => {
-    for (let step = 1; step <= 48; step++) {
-      await setTime(FIXED_TIME + step * 15 * 60_000)
-      if (await more.locator('.k-led').count()) return
-      await page.waitForTimeout(300)
-    }
-    expect(await more.locator('.k-led').count()).toBe(1)
+    step += 1
+    await setTime(FIXED_TIME + step * 15 * 60_000)
+    await expect(more.locator('.k-led')).toHaveCount(1, { timeout: 300 })
   }).toPass({ timeout: 60_000 })
   await expect(more).toHaveAccessibleName(/^更多页签（\d+）：提醒.*（\d+ 次告警）/)
 
