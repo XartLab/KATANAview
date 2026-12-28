@@ -61,6 +61,20 @@ interface NativeNavigatorGpuLike {
   getPreferredCanvasFormat?(): string
 }
 
+// 本地接口和内置 GPU 类型对不上（queue.writeTexture 的参数更窄），按实际有没有要用的方法认。
+function isNativeGpu(value: unknown): value is NativeNavigatorGpuLike {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'requestAdapter' in value &&
+    typeof value.requestAdapter === 'function'
+  )
+}
+
+function isNativeContext(value: unknown): value is NativeWebGpuCanvasContextLike {
+  return typeof value === 'object' && value !== null && 'configure' in value && typeof value.configure === 'function'
+}
+
 interface NativeHostRuntime {
   readonly renderer: NativeFootprintRenderer
   readonly canvas: HTMLCanvasElement
@@ -166,11 +180,8 @@ export class FootprintGpuHost {
 
   private async loadNative() {
     try {
-      const navGpu =
-        typeof navigator !== 'undefined'
-          ? (navigator as unknown as { readonly gpu?: NativeNavigatorGpuLike }).gpu
-          : undefined
-      if (!navGpu || typeof navGpu.requestAdapter !== 'function' || typeof document === 'undefined') {
+      const navGpu: unknown = typeof navigator !== 'undefined' && 'gpu' in navigator ? navigator.gpu : undefined
+      if (!isNativeGpu(navGpu) || typeof document === 'undefined') {
         if (!this.isFailed()) this.loadStage()
         return
       }
@@ -183,8 +194,8 @@ export class FootprintGpuHost {
         return
       }
       const canvas = document.createElement('canvas')
-      const context = canvas.getContext('webgpu') as unknown as NativeWebGpuCanvasContextLike | null
-      if (!context || typeof context.configure !== 'function') {
+      const context: unknown = canvas.getContext('webgpu')
+      if (!isNativeContext(context)) {
         this.loadStage()
         return
       }
