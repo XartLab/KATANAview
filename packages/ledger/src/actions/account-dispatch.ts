@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dedupeIndexKey, type LedgerData } from '../data.ts'
 import { isMessage } from '../message.ts'
-import {
-  ACCOUNT_SOURCES,
-  type Account,
-  type Changes,
-  type PaperMeta,
-  type ReplayMeta,
-} from '../types.ts'
+import { ACCOUNT_SOURCES, type Account, type Changes, type PaperMeta, type ReplayMeta } from '../types.ts'
 import {
   MAX_ACCOUNTS,
   MAX_NAME,
@@ -18,22 +12,8 @@ import {
   type LedgerResult,
   type ActionContext,
 } from './types.ts'
-import {
-  fail,
-  done,
-  isRecord,
-  text,
-  optText,
-  isAdapter,
-  writeDenied,
-  dead,
-} from './helpers.ts'
-import {
-  venueMetaFrom,
-  marginSettingFrom,
-  replayMetaFrom,
-  paperMetaFrom,
-} from './account-meta.ts'
+import { fail, done, isRecord, text, optText, isAdapter, writeDenied, dead } from './helpers.ts'
+import { venueMetaFrom, marginSettingFrom, replayMetaFrom, paperMetaFrom } from './account-meta.ts'
 import { parseTrade, dedupeKeyOf, specFrom } from './trades.ts'
 
 export type AccountAndTradeMutationAction = Extract<
@@ -52,7 +32,6 @@ export function applyAccountOrTradeMutation(
   action: AccountAndTradeMutationAction,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  const { now, origin } = ctx
   switch (action.type) {
     case 'account.create': {
       const name = text(action.name, MAX_NAME)

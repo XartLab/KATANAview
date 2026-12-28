@@ -119,9 +119,7 @@ export function TicketSubmitFooter({
         <div className="kc-ot-feedback">
           <FormMessage
             text={
-              message.paused && message.paused === replayNow
-                ? t`${message.text}。回放往前走才会成交`
-                : message.text
+              message.paused && message.paused === replayNow ? t`${message.text}。回放往前走才会成交` : message.text
             }
             bad={message.bad}
           />
@@ -153,8 +151,7 @@ export function TicketSubmitFooter({
       {position && held && (
         <p className="kc-ot-position">
           <span className="kc-ot-label">{t`仓位`}</span> {bookTag(position, others.length > 0)}{' '}
-          {held.gt(0) ? t`多` : t`空`} {formatQty(held.abs().times(dec(contractSize)).toFixed(), qtyPlaces)}{' '}
-          {baseName}
+          {held.gt(0) ? t`多` : t`空`} {formatQty(held.abs().times(dec(contractSize)).toFixed(), qtyPlaces)} {baseName}
           {position.avgPrice ? ` @ ${formatPrice(position.avgPrice, pricePlaces)}` : ''}
           {others.length > 0 &&
             ` · ${otherBooks(

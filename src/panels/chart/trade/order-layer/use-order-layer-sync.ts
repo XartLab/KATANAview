@@ -224,19 +224,19 @@ export function useOrderLayerSync({
     })
   }, [api])
 
-
   const hasDraft = liveDraft !== null || pending !== null
+  const escape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    const target = event.target as HTMLElement | null
+    const chart = listRef.current?.closest('.kc-chart')
+    if (!target || !chart?.contains(target)) return
+    if (target.closest('input,textarea,select,[contenteditable],[role="menu"],[role="dialog"]')) return
+    onSetDraft(null)
+    onRevertPending()
+  })
   useEffect(() => {
     if (!hasDraft) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      const target = event.target as HTMLElement | null
-      const chart = listRef.current?.closest('.kc-chart')
-      if (!target || !chart?.contains(target)) return
-      if (target.closest('input,textarea,select,[contenteditable],[role="menu"],[role="dialog"]')) return
-      onSetDraft(null)
-      onRevertPending()
-    }
+    const onKey = (event: KeyboardEvent) => escape(event)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [hasDraft])

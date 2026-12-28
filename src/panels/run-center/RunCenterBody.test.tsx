@@ -47,6 +47,7 @@ const SNAPSHOT: EngineSnapshot = {
       errors: [],
       catalogId: null,
       catalogVersion: null,
+      canOpen: true,
     },
   ],
   catalog: [],
@@ -130,7 +131,11 @@ const fixed = (state: EngineState): EngineStore => ({
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
   release: async () => ({ ok: true }),
+  resolve: async () => ({ ok: true }),
+  setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+  backtest: () => () => {},
+  backtestRead: () => () => {},
   create: async () => ({ ok: false as const, message: 'no create' }),
 })
 

@@ -2,6 +2,9 @@
 // Heatmap tile normalization, noise-floor clamping, and finite-difference terrain normal compute shader.
 // Matches packages/chart/src/model/heat-grid.ts (128x256 f32, HEAT_UNWRITTEN = -1.0)
 // and packages/chart/src/gpu/heatmap-terrain.ts (height = t^2 * height_scale).
+// Conforms to Chart ADR 0017 (exact one-sided boundary stencils, smooth small-span log, NaN rejection).
+
+const LOG_LINEAR_CROSSOVER: f32 = 1e-3;
 
 struct HeatmapParams {
   width: u32,
@@ -26,29 +29,42 @@ struct NormalizedCell {
 @group(0) @binding(2) var<storage, read_write> out_cells: array<NormalizedCell>;
 
 fn normalize_amount(v: f32) -> f32 {
-  if (v <= params.unwritten_sentinel + 0.5) {
+  // Negated comparison rejects both NaN and unwritten sentinels as -1.0.
+  if (!(v > params.unwritten_sentinel + 0.5)) {
     return -1.0;
   }
   let span = params.max_amount - params.min_amount;
-  if (v < params.min_amount || span <= 1e-9) {
+  if (!(v >= params.min_amount) || !(span > 1e-9)) {
     return 0.0;
   }
+  let delta = max(v - params.min_amount, 0.0);
   var t: f32 = 0.0;
   if (params.use_log != 0u) {
-    let denom = log(1.0 + max(span, 1e-6));
-    t = clamp(log(1.0 + (v - params.min_amount)) / denom, 0.0, 1.0);
+    // Below LOG_LINEAR_CROSSOVER, f32 log(1 + span) suffers catastrophic mantissa loss while
+    // first-order asymptotic log(1 + delta) / log(1 + span) = delta / span is exact within 0.013%.
+    if (span < LOG_LINEAR_CROSSOVER) {
+      t = clamp(delta / span, 0.0, 1.0);
+    } else {
+      let denom = log(1.0 + span);
+      t = clamp(log(1.0 + delta) / denom, 0.0, 1.0);
+    }
   } else {
-    t = clamp((v - params.min_amount) / span, 0.0, 1.0);
+    t = clamp(delta / span, 0.0, 1.0);
   }
   return pow(t, max(params.gamma, 1e-4));
 }
 
-fn height_at(x: u32, y: u32, fallback_h: f32) -> f32 {
+// Returns vec2(height, valid_step) so border/hole stencils use exact 1-step one-sided differences
+// instead of halving slopes with a 2-step central-difference factor.
+fn sample_neighbor(in_bounds: bool, x: u32, y: u32, fallback_h: f32) -> vec2<f32> {
+  if (!in_bounds) {
+    return vec2<f32>(fallback_h, 0.0);
+  }
   let t = normalize_amount(raw_tile[y * params.width + x]);
   if (t < 0.0) {
-    return fallback_h;
+    return vec2<f32>(fallback_h, 0.0);
   }
-  return t * t * params.height_scale;
+  return vec2<f32>(t * t * params.height_scale, 1.0);
 }
 
 @compute @workgroup_size(16, 16, 1)
@@ -64,18 +80,25 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
 
   let h = t * t * params.height_scale;
-  let x_l = select(0u, gid.x - 1u, gid.x > 0u);
-  let x_r = select(params.width - 1u, gid.x + 1u, gid.x + 1u < params.width);
-  let y_d = select(0u, gid.y - 1u, gid.y > 0u);
-  let y_u = select(params.height - 1u, gid.y + 1u, gid.y + 1u < params.height);
+  let has_l = gid.x > 0u;
+  let has_r = gid.x + 1u < params.width;
+  let has_d = gid.y > 0u;
+  let has_u = gid.y + 1u < params.height;
 
-  let h_l = height_at(x_l, gid.y, h);
-  let h_r = height_at(x_r, gid.y, h);
-  let h_d = height_at(gid.x, y_d, h);
-  let h_u = height_at(gid.x, y_u, h);
+  let x_l = select(0u, gid.x - 1u, has_l);
+  let x_r = select(params.width - 1u, gid.x + 1u, has_r);
+  let y_d = select(0u, gid.y - 1u, has_d);
+  let y_u = select(params.height - 1u, gid.y + 1u, has_u);
 
-  let dhdx = (h_r - h_l) * 0.5;
-  let dhdz = (h_u - h_d) * 0.5;
+  let s_l = sample_neighbor(has_l, x_l, gid.y, h);
+  let s_r = sample_neighbor(has_r, x_r, gid.y, h);
+  let s_d = sample_neighbor(has_d, gid.x, y_d, h);
+  let s_u = sample_neighbor(has_u, gid.x, y_u, h);
+
+  let dx_step = s_l.y + s_r.y;
+  let dz_step = s_d.y + s_u.y;
+  let dhdx = select(0.0, (s_r.x - s_l.x) / dx_step, dx_step > 0.0);
+  let dhdz = select(0.0, (s_u.x - s_d.x) / dz_step, dz_step > 0.0);
   let n = normalize(vec3<f32>(-dhdx, 1.0, -dhdz));
 
   out_cells[idx] = NormalizedCell(t, h, n.x, n.z);

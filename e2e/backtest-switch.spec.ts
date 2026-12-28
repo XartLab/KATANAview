@@ -6,9 +6,27 @@ import { openPanel, SIM1 } from './support'
 const ma = JSON.stringify(MA_CROSS_SCRIPT)
 const macd = PINE_STRATEGY_EXAMPLES.find((item) => item.id === 'tv-macd')!.script
 
+/** 「运行详情」里才有「选择策略」和「跟上一次比」；开着就不再点（再点是收起）。 */
+async function openDetails(page: Page) {
+  const button = page.locator('#pane2').getByRole('button', { name: '运行详情' })
+  await expect(button).toBeVisible({ timeout: 60_000 })
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
+}
+
+/** 「跟上一次比」点开以后才看得到改了什么和「切回上一次」。 */
+async function openBefore(page: Page) {
+  await openDetails(page)
+  const tag = page.locator('#pane2').getByRole('button', { name: '跟上一次比', exact: true })
+  if ((await tag.getAttribute('aria-expanded')) !== 'true') await tag.click()
+}
+
+/** 报告顶上一份回测一个策略按钮，按下的那个是正在看的；标题就是策略名。 */
+const strategyButtons = (page: Page) => page.locator('#pane2 .kc-tester-tabs button[aria-pressed]')
+
 async function choose(page: Page, name: string) {
   const report = page.locator('#pane2')
-  await report.getByRole('button', { name: '选择策略' }).click({ timeout: 60_000 })
+  await openDetails(page)
+  await report.getByRole('button', { name: '选择策略' }).click()
   await report.getByRole('combobox', { name: '更多回测策略' }).click()
   await page.getByPlaceholder('搜索策略，中英文名都行').fill(name)
   const first = page.getByRole('option').first()
@@ -42,19 +60,27 @@ for (const [label, ref, script, builtin, title, change] of [
       })
       const report = page.locator('#pane2')
       const restore = report.getByRole('button', { name: '切回上一次' })
-      const picker = report.getByRole('combobox', { name: '哪个策略' })
+      const picker = strategyButtons(page).and(page.locator('[aria-pressed="true"]'))
       const reverted = path === '切回后换'
-      if (reverted) await restore.click({ timeout: 60_000 })
+      if (reverted) {
+        await openBefore(page)
+        await restore.click({ timeout: 60_000 })
+      }
       await choose(page, 'RSI')
       await expect(picker).toContainText('RSI Strategy', { timeout: 30_000 })
       if (path === '换两次') {
         await choose(page, 'Supertrend')
         await expect(picker).toContainText('Supertrend', { timeout: 30_000 })
       }
-      await picker.click()
-      await page.getByRole('option', { name: reverted && ref === 'script' ? /MA Cross|均线交叉/ : title }).click()
-      if (reverted) await restore.click()
+      await strategyButtons(page)
+        .filter({ hasText: reverted && ref === 'script' ? /MA Cross|均线交叉/ : title })
+        .click()
+      if (reverted) {
+        await openBefore(page)
+        await restore.click()
+      }
       await expect(picker).toContainText(title)
+      await openBefore(page)
       await report.getByRole('button', { name: '看改了哪几行' }).click()
       await expect(report.getByRole('region', { name: '跟上一次比' })).toContainText(change)
     })
@@ -80,14 +106,15 @@ for (const [label, ref, script, params, keep] of [
     })
     const report = page.locator('#pane2')
     await choose(page, 'RSI')
-    const picker = report.getByRole('combobox', { name: '哪个策略' })
+    const picker = strategyButtons(page).and(page.locator('[aria-pressed="true"]'))
+    await expect(picker).toContainText('RSI Strategy', { timeout: 30_000 })
     if (keep) {
-      await expect(picker).toContainText('RSI Strategy', { timeout: 30_000 })
-      await picker.click()
-      await expect(page.getByRole('option', { name: ref === 'pine' ? /MACD/ : /MA Cross|均线交叉/ })).toHaveCount(1)
+      await expect(
+        strategyButtons(page).filter({ hasText: ref === 'pine' ? /MACD/ : /MA Cross|均线交叉/ }),
+      ).toHaveCount(1)
     } else {
-      await expect(report.getByTitle(/RSI Strategy/)).toBeVisible({ timeout: 30_000 })
-      await expect(picker).toHaveCount(0)
+      await expect(report.getByTitle(/RSI Strategy/)).toBeVisible()
+      await expect(strategyButtons(page)).toHaveCount(1)
     }
   })
 }

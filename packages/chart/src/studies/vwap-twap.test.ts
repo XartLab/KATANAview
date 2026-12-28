@@ -16,7 +16,11 @@ describe('VWAP/TWAP 指标数值稳定性与周期切分', () => {
   it('高基数窄幅品种（如 BTC 100000 ± 0.01）标准差带不因平方相减失真', () => {
     const t0 = Date.UTC(2026, 0, 5, 0, 0)
     const bars = Array.from({ length: 2000 }, (_, i) => bar(t0 + i * 1000, 100_000 + (i % 2 === 0 ? 0.01 : -0.01), 2))
-    const out = VWAP_TWAP.compute(bars, { source: 'close', anchor: 'day', band1: 1, band2: 2 })
+    const out = VWAP_TWAP.compute(
+      bars,
+      { source: 'close', anchor: 'day', band1: 1, band2: 2 },
+      { tick: 0.01, visible: null },
+    )
     const vwap = out.plots.find((p) => p.key === 'vwap')!.values
     const upper1 = out.plots.find((p) => p.key === 'upper1')!.values
     const lower2 = out.plots.find((p) => p.key === 'lower2')!.values
@@ -36,7 +40,11 @@ describe('VWAP/TWAP 指标数值稳定性与周期切分', () => {
       bar(d1 + 180_000, 106, 2),
       bar(d2, 200, 3),
     ]
-    const out = VWAP_TWAP.compute(bars, { source: 'close', anchor: 'day', band1: 1, band2: 0 })
+    const out = VWAP_TWAP.compute(
+      bars,
+      { source: 'close', anchor: 'day', band1: 1, band2: 0 },
+      { tick: 0.01, visible: null },
+    )
     const vwap = out.plots.find((p) => p.key === 'vwap')!.values
     const upper1 = out.plots.find((p) => p.key === 'upper1')!.values
     expect(vwap[0]).toBeNull()

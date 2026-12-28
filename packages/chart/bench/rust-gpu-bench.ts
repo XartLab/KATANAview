@@ -83,7 +83,7 @@ function makeSyntheticInstances(count: number): Float32Array {
     arr[off + 0] = Math.floor(i / 40)
     arr[off + 1] = (i % 40) + 1
     arr[off + 2] = i % 40
-    arr[off + 6] = 0.25 + ((i % 75) / 100)
+    arr[off + 6] = 0.25 + (i % 75) / 100
     arr[off + 11] = 0.85
   }
   return arr
@@ -145,9 +145,7 @@ export async function runRustGpuBench(): Promise<readonly BenchRow[]> {
 }
 
 const isDirectEntry =
-  typeof process !== 'undefined' &&
-  Array.isArray(process.argv) &&
-  process.argv[1]?.endsWith('rust-gpu-bench.ts')
+  typeof process !== 'undefined' && Array.isArray(process.argv) && process.argv[1]?.endsWith('rust-gpu-bench.ts')
 
 if (isDirectEntry) {
   void runRustGpuBench().then((rows) => {

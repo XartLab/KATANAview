@@ -2,13 +2,7 @@
 // 图表包的 GPU 出口（第二个出口 `@katanaview/chart/gpu`）：用了 three.js，只给画图 Worker 引入，主线程的包里不带它。
 // 决策记录 0006：画图 Worker 里一个渲染器、一块不显示的画布，每层画完拷进面板自己的画布。
 
-export {
-  GpuStage,
-  type StageBackend,
-  type StageLayer,
-  type StageOptions,
-  type StageTarget,
-} from './stage'
+export { GpuStage, type StageBackend, type StageLayer, type StageOptions, type StageTarget } from './stage'
 export {
   CLUSTER_SCAN_PARAMS_BYTES,
   CLUSTER_ZONE_BIT,
@@ -18,8 +12,10 @@ export {
   GPU_BUFFER_USAGE,
   GPU_MAP_MODE,
   HEATMAP_PARAMS_BYTES,
+  MAX_WORKGROUPS_PER_DIM,
   NORMALIZED_CELL_FLOATS,
   WebGpuComputeEngine,
+  compute2dDispatch,
   cullFootprintInstancesCpu,
   isWebGpuAvailable,
   normalizeHeatmapTileCpu,
@@ -51,8 +47,48 @@ export {
   type WebGpuShaderModuleLike,
 } from './compute-engine'
 export {
+  FOOTPRINT_INSTANCE_BYTES,
+  FOOTPRINT_INSTANCE_FLOATS,
+  FOOTPRINT_VIEW_UNIFORMS_BYTES,
+  GPU_TEXTURE_USAGE,
+  NativeFootprintRenderer,
+  QUAD_INDICES,
+  QUAD_INDEX_COUNT,
+  isNativeWebGpuFootprintEnabled,
+  packFootprintViewUniforms,
+  type FootprintViewUniformsInput,
+  type NativeFootprintAtlasDirtyRect,
+  type NativeFootprintCullRange,
+  type NativeFootprintFrameInput,
+  type NativeFootprintFrameStats,
+  type NativeFootprintRendererOptions,
+  type NativeWebGpuBindGroupResource,
+  type NativeWebGpuCommandEncoderLike,
+  type NativeWebGpuDeviceLike,
+  type NativeWebGpuQueueLike,
+  type NativeWebGpuRenderPassDescriptor,
+  type NativeWebGpuRenderPassEncoderLike,
+  type NativeWebGpuRenderPipelineDescriptor,
+  type NativeWebGpuRenderPipelineLike,
+  type NativeWebGpuSamplerDescriptor,
+  type NativeWebGpuSamplerLike,
+  type NativeWebGpuTextureDescriptor,
+  type NativeWebGpuTextureLike,
+  type NativeWebGpuTextureViewLike,
+} from './footprint-native'
+export {
+  ATLAS_PADDING,
+  DEFAULT_ATLAS_SIZE,
+  INITIAL_ATLAS_ROWS,
+  ShelfGlyphAtlas,
+  type GlyphAllocation,
+  type GlyphDirtyRect,
+  type ShelfGlyphAtlasOptions,
+} from './glyph-atlas'
+export {
   CLUSTER_SCAN_WGSL,
   FOOTPRINT_CULL_WGSL,
+  FOOTPRINT_RENDER_WGSL,
   HEATMAP_NORMALIZE_WGSL,
 } from './shaders/wgsl-sources'
 export {

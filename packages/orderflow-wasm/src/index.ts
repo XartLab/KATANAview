@@ -135,7 +135,7 @@ function resolveWasmExports(raw: WebAssembly.Exports): WasmExports {
   if (!(raw.memory instanceof WebAssembly.Memory)) {
     throw new Error('orderflow.wasm missing exported WebAssembly.Memory')
   }
-  return raw as WasmExports
+  return raw as unknown as WasmExports
 }
 
 export async function loadOrderflowWasm(wasm: BufferSource): Promise<OrderflowModule> {

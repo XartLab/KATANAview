@@ -86,28 +86,36 @@ export class SpscFloat32Ring {
 
     const writePos = Atomics.load(this.control, WRITE_CURSOR_I32_INDEX)
     const readPos = Atomics.load(this.control, READ_CURSOR_I32_INDEX)
-    const freeBytes =
-      writePos >= readPos ? this.capacity - (writePos - readPos) - 1 : readPos - writePos - 1
+    let targetWrite: number
+    let nextWrite: number
 
-    const tailSpace = this.capacity - writePos
-    let targetWrite = writePos
-    let needed = frameBytes
-
-    // Avoid splitting frame header or payload across end of ring by writing a wrap sentinel.
-    if (tailSpace < frameBytes) {
-      if (tailSpace >= 4 && freeBytes < tailSpace + frameBytes) {
+    if (writePos < readPos) {
+      // Wrapping is forbidden while writePos trails readPos; keep a 1-byte sentinel gap.
+      if (frameBytes > readPos - writePos - 1) {
         return false
       }
-      if (readPos === 0 || readPos <= frameBytes) {
-        return false
+      targetWrite = writePos
+      nextWrite = writePos + frameBytes
+    } else {
+      const tailSpace = this.capacity - writePos
+      if (tailSpace >= frameBytes) {
+        // Preserve a 1-byte sentinel gap so publishing nextWrite = 0 cannot collide with readPos = 0.
+        if (tailSpace === frameBytes && readPos === 0) {
+          return false
+        }
+        targetWrite = writePos
+        nextWrite = (writePos + frameBytes) % this.capacity
+      } else {
+        // Must wrap to 0: require [0..frameBytes) free with >= 1 sentinel byte before readPos.
+        if (readPos <= frameBytes) {
+          return false
+        }
+        if (tailSpace >= FRAME_HEADER_BYTES) {
+          this.dataView.setUint32(writePos, ZERO_COPY_WRAP_MAGIC, true)
+        }
+        targetWrite = 0
+        nextWrite = frameBytes
       }
-      if (tailSpace >= 4) {
-        this.dataView.setUint32(writePos, ZERO_COPY_WRAP_MAGIC, true)
-      }
-      targetWrite = 0
-      needed = frameBytes
-    } else if (freeBytes < needed) {
-      return false
     }
 
     this.dataView.setUint32(targetWrite + 0, ZERO_COPY_MAGIC, true)
@@ -115,11 +123,12 @@ export class SpscFloat32Ring {
     this.dataView.setUint32(targetWrite + 8, payloadBytes >>> 0, true)
     this.dataView.setUint32(targetWrite + 12, traceId >>> 0, true)
 
-    const srcBytes = new Uint8Array(payload.buffer, payload.byteOffset, payloadBytes)
-    this.dataBytes.set(srcBytes, targetWrite + FRAME_HEADER_BYTES)
+    if (payloadBytes > 0) {
+      const srcBytes = new Uint8Array(payload.buffer, payload.byteOffset, payloadBytes)
+      this.dataBytes.set(srcBytes, targetWrite + FRAME_HEADER_BYTES)
+    }
 
-    const nextWrite = targetWrite + frameBytes
-    Atomics.store(this.control, WRITE_CURSOR_I32_INDEX, nextWrite === this.capacity ? 0 : nextWrite)
+    Atomics.store(this.control, WRITE_CURSOR_I32_INDEX, nextWrite)
     Atomics.notify(this.control, WRITE_CURSOR_I32_INDEX, 1)
     return true
   }
@@ -134,7 +143,10 @@ export class SpscFloat32Ring {
 
     if (this.capacity - readPos < FRAME_HEADER_BYTES) {
       readPos = 0
-      if (readPos === writePos) return null
+      if (readPos === writePos) {
+        Atomics.store(this.control, READ_CURSOR_I32_INDEX, 0)
+        return null
+      }
     }
 
     let magic = this.dataView.getUint32(readPos, true)
@@ -157,11 +169,20 @@ export class SpscFloat32Ring {
     const payloadBytes = this.dataView.getUint32(readPos + 8, true)
     const traceId = this.dataView.getUint32(readPos + 12, true)
     const start = readPos + FRAME_HEADER_BYTES
-    const copy = this.dataBytes.slice(start, start + payloadBytes)
-    const payload = new Float32Array(copy.buffer, 0, Math.floor(payloadBytes / 4))
+    if (
+      payloadBytes % 4 !== 0 ||
+      start + payloadBytes > this.capacity ||
+      (readPos < writePos && start + payloadBytes > writePos)
+    ) {
+      Atomics.store(this.control, READ_CURSOR_I32_INDEX, writePos)
+      return null
+    }
 
-    const nextRead = start + payloadBytes
-    Atomics.store(this.control, READ_CURSOR_I32_INDEX, nextRead === this.capacity ? 0 : nextRead)
+    const copy = this.dataBytes.slice(start, start + payloadBytes)
+    const payload = new Float32Array(copy.buffer, 0, payloadBytes / 4)
+
+    const nextRead = (start + payloadBytes) % this.capacity
+    Atomics.store(this.control, READ_CURSOR_I32_INDEX, nextRead)
     return { kind, traceId, payload }
   }
 }

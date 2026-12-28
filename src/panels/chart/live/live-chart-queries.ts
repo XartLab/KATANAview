@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  inferPrecision,
-  SERIES_TYPES,
-  type ChartRegion,
-  type SeriesType,
-} from '@katanaview/chart'
+import { inferPrecision, SERIES_TYPES, type ChartRegion, type SeriesType } from '@katanaview/chart'
 import { liveCharts } from '../live-charts'
 
 /**
@@ -88,4 +83,3 @@ export const chartLastPrice = (id: string): number | null =>
   liveCharts.get(id)?.mainSeries().bars().at(-1)?.close ?? null
 
 export const isNativeSeries = (type: unknown): type is SeriesType => (SERIES_TYPES as readonly unknown[]).includes(type)
-

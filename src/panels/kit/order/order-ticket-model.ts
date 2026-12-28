@@ -53,8 +53,7 @@ export const needsStop = (type: OrderType): boolean => type === 'stop' || type =
 /** 这种单有有效期可选（#1046）：限价单支持全部 TIF；市价单无有效期。 */
 export const hasTif = (type: OrderType): boolean => type === 'limit'
 /** 检查当前订单类型是否允许携带指定 TIF（条件单额外允许当日有效 DAY，其余 TIF 仅限价单携带）。 */
-export const allowsTif = (type: OrderType, tif: Tif): boolean =>
-  hasTif(type) || (tif === 'DAY' && type !== 'market')
+export const allowsTif = (type: OrderType, tif: Tif): boolean => hasTif(type) || (tif === 'DAY' && type !== 'market')
 
 /** 能不能随入场单带止盈止损：条件单（止损、止损限价）不带，照 TradingView（用户 2026-10-18 定，#387）。 */
 export const exitsAllowed = (type: OrderType) => type === 'market' || type === 'limit'

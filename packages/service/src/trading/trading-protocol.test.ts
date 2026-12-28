@@ -55,6 +55,7 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
       claim: async () => ({ ok: true as const }),
       setParams: async () => ({ ok: true as const }),
       release: async () => ({ ok: true as const }),
+      resolve: async () => ({ ok: true as const }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
       tradeLocked: async () => void (calls += 1),
@@ -62,6 +63,7 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
       setLimits: async () => ({ ok: true as const }),
       confirmLimits: async () => ({ ok: true as const }),
       cancelLimits: async () => ({ ok: true as const }),
+      setDrawdownGate: async () => ({ ok: true as const }),
     }
     const { port } = await start({ engine })
     const t = await trader(port)
@@ -384,13 +386,20 @@ describe('四条订阅', () => {
         .map((item) => item.state)
     expect(states()[0]).toMatchObject({ locked: { locked: false }, storage: { state: 'ok' } })
     expect(states()[0].venues).toEqual([
-      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
+      {
+        id: 'replay',
+        source: 'replay',
+        amend: true,
+        tifs: ['GTC', 'DAY'],
+        triggerPxTypes: ['last', 'mark'],
+        state: 'ready',
+      },
       // 模拟盘多两种：次日开盘、今日收盘（#3044，只有 A 股模拟盘的市价单能选，网关校验）
       {
         id: 'paper',
         source: 'paper',
         amend: true,
-        tifs: ['GTC', 'at_open', 'at_close'],
+        tifs: ['GTC', 'DAY', 'at_open', 'at_close'],
         triggerPxTypes: ['last', 'mark'],
         state: 'ready',
       },

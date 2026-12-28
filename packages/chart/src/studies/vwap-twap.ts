@@ -34,6 +34,7 @@ function periodOf(anchor: unknown): (time: number) => number {
 function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (time: number) => number) {
   let current = Number.NaN
   let volume = 0
+  let pv = 0
   let mean = 0
   let m2 = 0
   const vwap: Series = []
@@ -44,6 +45,7 @@ function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (t
       if (index > 0) starts.push(index)
       current = period(bar.time)
       volume = 0
+      pv = 0
       mean = 0
       m2 = 0
     }
@@ -55,10 +57,12 @@ function anchoredVwap(bars: readonly Bar[], price: readonly number[], period: (t
       const delta = p - mean
       const nextMean = mean + (vol / nextV) * delta
       m2 += vol * delta * (p - nextMean)
+      pv += p * vol
       volume = nextV
       mean = nextMean
     }
-    vwap.push(volume > 0 ? mean : null)
+    // 均价直接用 Σv·p / Σv（没有相减，不丢精度）；递推的 mean 只给方差用
+    vwap.push(volume > 0 ? pv / volume : null)
     deviation.push(volume > 0 ? Math.sqrt(Math.max(0, m2 / volume)) : null)
   })
   return { vwap, deviation, starts }

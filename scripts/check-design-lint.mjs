@@ -26,8 +26,7 @@ const TRANSITION_ALL = /\ball\b/
 const RADIUS_PX_FALLBACK = /var\(\s*--radius-[a-zA-Z0-9_-]+\s*,\s*[^)]*\d+(?:\.\d+)?px/
 
 /** 去掉注释，换行保留（行号不变）。 */
-export const stripComments = (text) =>
-  text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
+export const stripComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
 
 function walk(dir, test, out = []) {
   if (!existsSync(dir)) return out

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isMessage } from '../message.ts'
 import { normalize } from '../num.ts'
-import { at } from '../at.ts'
 import {
   RECONCILE_DIFF_KINDS,
   RECONCILE_GAP_KINDS,
@@ -20,18 +19,8 @@ import {
   type SnapshotSource,
 } from '../types.ts'
 import { MAX_NOTE, MAX_ID, FUTURE_SKEW } from './types.ts'
-import {
-  within,
-  isTime,
-  isRecord,
-  text,
-} from './helpers.ts'
-import {
-  type ProvBase,
-  MAX_DIFFS,
-  isCount,
-  optDecimal,
-} from './provenance-intent.ts'
+import { within, isTime, isRecord, text } from './helpers.ts'
+import { type ProvBase, MAX_DIFFS, isCount, optDecimal } from './provenance-intent.ts'
 
 export type SnapshotFields = Omit<AccountSnapshot, 'id' | ProvBase>
 
@@ -205,4 +194,3 @@ export function runConsistency(run: RunFields): Message | null {
     return /*i18n*/ { id: 'ledger.reconcile.diffNeedsDiffs', message: 'status 是 diff 要列出差异' }
   return null
 }
-

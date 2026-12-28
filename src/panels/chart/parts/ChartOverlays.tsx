@@ -160,9 +160,7 @@ export function ChartContextMenuBody({ ctx, host, uiState, chart }: ChartContext
     return clicked ? { clicked, selected: selectedDrawings(instance.id) } : undefined
   })()
   return (
-    <ContextMenuContent
-      aria-label={axisMenu === 'time' ? t`时间轴菜单` : axisMenu ? t`价格轴菜单` : t`图表菜单`}
-    >
+    <ContextMenuContent aria-label={axisMenu === 'time' ? t`时间轴菜单` : axisMenu ? t`价格轴菜单` : t`图表菜单`}>
       <MenuEntries
         entries={
           axisMenu === 'time'

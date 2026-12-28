@@ -43,12 +43,8 @@ describe('设计系统静态检查（design-pipeline）', () => {
     expect(
       checkCss('.a { overflow: hidden; text-overflow: ellipsis; }', defined).map((p: { rule: string }) => p.rule),
     ).toEqual(['ellipsis-incomplete'])
-    expect(
-      checkCss('.a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }', defined),
-    ).toEqual([])
-    expect(
-      checkCss('.a { overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 2; }', defined),
-    ).toEqual([])
+    expect(checkCss('.a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }', defined)).toEqual([])
+    expect(checkCss('.a { overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 2; }', defined)).toEqual([])
   })
 
   it('禁止 --radius-* 变量携带写死像素兜底', () => {

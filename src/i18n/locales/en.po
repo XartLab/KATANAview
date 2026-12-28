@@ -42,7 +42,7 @@ msgid "，"
 msgstr ", "
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.conflictsNotWritten"
 msgstr ", {conflicts, plural, one {# conflict} other {# conflicts}} not written"
 
@@ -62,7 +62,7 @@ msgid "execution.cancelAll.requested"
 msgstr ", {requested, plural, one {# order} other {# orders}} waiting for the exchange to confirm"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.skippedDuplicates"
 msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 
@@ -154,6 +154,10 @@ msgstr " (was {0})"
 #: src/workspace/store.ts
 msgid "（冲突副本）"
 msgstr " (conflict copy)"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "（剩几成跟今天到此刻最高的封单额比）"
+msgstr "(share left is measured against today's highest sealed value so far)"
 
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
@@ -1137,7 +1141,7 @@ msgid "{code} 现在没有止损"
 msgstr "{code} has no stop loss now"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.allConflict"
 msgstr "{conflicts, plural, one {# trade conflicts} other {# trades conflict}} with existing records (same execution ID but different price or quantity); nothing was written"
 
@@ -1267,12 +1271,12 @@ msgid "execution.invalid.badTick"
 msgstr "{field} {price} is not a multiple of the tick size {tickSize}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDecimalQty"
 msgstr "{field} is a decimal string (qty greater than 0)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDecimalOrNull"
 msgstr "{field} is a decimal string or null"
 
@@ -1429,22 +1433,22 @@ msgid "service.credentials.missing"
 msgstr "{label} is missing"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotWrite"
 msgstr "{label} is recorded by the gateway, service jobs and the interface; the Agent does not write it"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotDelete"
 msgstr "{label} is recorded by the gateway, service jobs and the interface; the Agent does not delete it"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotUpdate"
 msgstr "{label} is recorded by the gateway, service jobs and the interface; the Agent does not change it"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.fieldReadOnly"
 msgstr "{label} field {stray} cannot be changed (changeable: {list})"
 
@@ -1475,7 +1479,7 @@ msgid "execution.invalid.legSide"
 msgstr "The {leg} price must be {direction} the last price {last}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more} (nothing in the batch was written)"
 
@@ -1857,17 +1861,17 @@ msgid "{path}/fold：要是列名的数组"
 msgstr "{path}/fold: must be an array of column names"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.added"
 msgstr "{pending}Added {added, plural, one {# trade} other {# trades}}{skipped}{conflicts}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.added"
 msgstr "{pending}Added {length, plural, one {# entry} other {# entries}}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.added"
 msgstr "{pending}Added {length, plural, one {# {label} record} other {# {label} records}}"
 
@@ -2159,7 +2163,7 @@ msgid "execution.risk.countValue"
 msgstr "{value} trades"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.finished"
 msgstr "{what}; {removed, plural, one {# record} other {# records}} removed"
 
@@ -2190,7 +2194,7 @@ msgid "{where}：{detail} 这个写法不对"
 msgstr "{where}: invalid syntax for {detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.emptyField"
 msgstr "{where}: {key} must be a non-empty string"
 
@@ -2199,7 +2203,7 @@ msgid "{where}：{message}"
 msgstr "{where}: {message}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.parse.within"
 msgstr "{where}: {reason}"
 
@@ -2208,112 +2212,117 @@ msgid "{where}：{what}"
 msgstr "{where}: {what}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badApprovedAt"
 msgstr "{where}: approvedAt must be UTC milliseconds or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badAt"
 msgstr "{where}: at must be UTC milliseconds, not in the future"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badBy"
 msgstr "{where}: by is one of {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badClientId"
 msgstr "{where}: clientId must be a string of at most {MAX_ID} characters"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badCloseOnTrigger"
+msgstr "{where}: closeOnTrigger must be true or false"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTextFields"
 msgstr "{where}: comment, tif and exchangeOrderId must be strings"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badContractSize"
 msgstr "{where}: contractSize must be greater than 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badCreatedAt"
 msgstr "{where}: createdAt must be UTC milliseconds"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badAmount"
 msgstr "{where}: currency is not empty and amount is a non-zero decimal string (deposits are positive)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badDustBelow"
 msgstr "{where}: dustBelow must be a decimal string not less than 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badEffectHint"
 msgstr "{where}: invalid effectHint"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.noEndpoint"
 msgstr "{where}: endpoint must name the interface that was called"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badAmounts"
 msgstr "{where}: equity is a decimal string, wallet and unrealized are decimal strings or null, and currency is not empty"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badTextFields"
 msgstr "{where}: execId, orderId, note and playbookId must be strings within the length limit"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badExit"
 msgstr "{where}: exit must say take profit or stop loss, and whether it is a protection order"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feeShape"
 msgstr "{where}: each item of fees needs kind, amount and currency"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feesNotArray"
 msgstr "{where}: fees must be an array of at most 8 items"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badFirstSeen"
 msgstr "{where}: firstSeenAt must be UTC milliseconds, not in the future"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badFreed"
 msgstr "{where}: freed must be a list of order ids"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badRange"
 msgstr "{where}: from and to are UTC milliseconds, and from is not later than to"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badId"
 msgstr "{where}: id must be 1 to 32 letters or digits (it is also the client order ID sent to the exchange) and must be unused"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.noInstrument"
 msgstr "{where}: instrument needs an instrument"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badIntentId"
 msgstr "{where}: intentId must be a string of at most {MAX_ID} characters"
 
@@ -2322,17 +2331,18 @@ msgid "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页�
 msgstr "{where}: the single-page limit for candles cannot be less than {detail}. Each page requests two fewer bars than the limit, to allow for one extra bar at each end of the upstream's closed-interval window, so a smaller limit can fetch no bars at all"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badKind"
 msgstr "{where}: kind is one of {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badKind"
 msgstr "{where}: kind is fill or opening"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badLayer"
 msgstr "{where}: layer is one of {list}"
 
@@ -2341,146 +2351,157 @@ msgid "{where}：limit_order 只在 single_page 时有意义。配了 paginator�
 msgstr "{where}: limit_order only matters with single_page. With a paginator, each page's size is set by page_size"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badLiquidity"
 msgstr "{where}: invalid liquidity"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badNote"
 msgstr "{where}: note must be a string"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badOcoGroupId"
+msgstr "{where}: ocoGroupId must be a string of at most {MAX_ID} characters"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
 msgstr "{where}: write either paginator or single_page, not both. A paginator pages until the upstream is done; single_page is the one-page cap you declare when paging is not possible"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badParentId"
 msgstr "{where}: parentId must be a string of at most {MAX_ID} characters"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badParentId"
 msgstr "{where}: parentId must be a string or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPositionSide"
 msgstr "{where}: invalid positionSide"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.tickSize"
 msgstr "{where}: price {price} is not a multiple of the tick size {tickSize}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPrice"
 msgstr "{where}: price must be a decimal string greater than 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badPrices"
 msgstr "{where}: price, stopPrice, avgPrice and filledQty must be decimal strings"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPricing"
 msgstr "{where}: pricing requires basis (open_auction, close_auction, last, limit), raw (> 0), and slippageBps (>= 0)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.qtyStep"
 msgstr "{where}: qty {qty} is not a multiple of the quantity step {qtyStep}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badQty"
 msgstr "{where}: qty must be greater than 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badQty"
 msgstr "{where}: qty must be a decimal string greater than 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badQtyStep"
 msgstr "{where}: qtyStep must be a decimal string not less than 0 (0 means unchecked)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badReason"
 msgstr "{where}: reason is one of {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badReduceOnly"
 msgstr "{where}: reduceOnly must be true or false"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badRulesHit"
 msgstr "{where}: rulesHit must be an array of at most {MAX_RULES} rule names"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.parse.badSide"
 msgstr "{where}: side is buy or sell"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badSource"
 msgstr "{where}: source is one of {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badState"
 msgstr "{where}: invalid state"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.missingFields"
 msgstr "{where}: strategyId, engine and fingerprint must not be empty"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badTickSize"
 msgstr "{where}: tickSize must be a decimal string not less than 0 (0 means unknown)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badTime"
 msgstr "{where}: time must be UTC milliseconds"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.parse.badPastTime"
 msgstr "{where}: time must be UTC milliseconds, not in the future"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badTime"
 msgstr "{where}: time must be a UTC millisecond timestamp"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTriggerPxType"
 msgstr "{where}: triggerPxType is {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badType"
 msgstr "{where}: invalid type"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.parentMismatch"
 msgstr "{where}: the previous version is not the same strategy ID"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
+#: packages/ledger/src/actions/order-parse.ts
+#: packages/ledger/src/actions/provenance-intent.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.parse.notObject"
 msgstr "{where}: not an object"
 
@@ -2521,12 +2542,12 @@ msgid "{where}：准入窗口的起止要是带时区的时间，终点晚于起
 msgstr "{where}: admission window start and end must include a timezone, with end after start"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.unknownSpec"
 msgstr "{where}: the ledger has no spec for instrument {instrument}; run instrument.upsert first"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.unknownSpec"
 msgstr "{where}: the ledger has no spec for this instrument; run instrument.upsert first"
 
@@ -2535,7 +2556,7 @@ msgid "{where}：品种怎么传给上游要写明（partition.param，或 url �
 msgstr "{where}: specify how the instrument is passed upstream (partition.param, or {symbol} in url)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.hedgeNeedsSide"
 msgstr "{where}: a trade on a hedge account needs positionSide (long or short)"
 
@@ -2544,27 +2565,27 @@ msgid "{where}：必须映射 {detail}"
 msgstr "{where}: {detail} must be mapped"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.intentIdDuplicate"
 msgstr "{where}: intent ID {id} is duplicated in this batch"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.intentIdUsed"
 msgstr "{where}: intent ID {id} must be unused to be added"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.futureTime"
 msgstr "{where}: the trade time is in the future"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feeInvalid"
 msgstr "{where}: invalid fee (amount is a decimal string, currency is not empty)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.workingByAdapter"
 msgstr "{where}: working orders (working, partial) are written by the adapter only; the ledger records only what has happened"
 
@@ -2573,7 +2594,7 @@ msgid "{where}：文件名要以 {detail} 结尾，和 format 对上"
 msgstr "{where}: the file name must end with {detail}, matching format"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.futureTime"
 msgstr "{where}: the time is in the future"
 
@@ -2586,12 +2607,12 @@ msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}: the standard dataset has no field {detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.noParent"
 msgstr "{where}: no previous version ({parentId})"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.unknownIntent"
 msgstr "{where}: no such intent ({intentId}); run intent.add first"
 
@@ -2600,12 +2621,12 @@ msgid "{where}：没过一致性检查（{detail}）"
 msgstr "{where}: failed consistency check ({detail})"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.versionRegistered"
 msgstr "{where}: strategy version {id} is already registered (one version per code and config)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.noInstrument"
 msgstr "{where}: instrument is missing"
 
@@ -2626,17 +2647,17 @@ msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上�
 msgstr "{where}: set a paginator, or declare single_page with max_records (the upstream's one-page cap). With neither, only one request is sent and a window with more records than one page is silently cut short while looking complete"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.notObject"
 msgstr "{where}: the spec is not an object"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.missingFields"
 msgstr "{where}: the spec needs ref, base and quote"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.fundingNeedsInstrument"
 msgstr "{where}: a funding fee needs an instrument (one the ledger has)"
 
@@ -2857,6 +2878,10 @@ msgstr "+{0} more"
 #: src/ui/grid-texts.ts
 msgid "+{hidden} 列"
 msgstr "+{hidden} cols"
+
+#: src/analysis/adapters/DataTable.tsx
+msgid "+{hiddenCount} 列没显示：{hiddenNames}"
+msgstr "+{hiddenCount} cols not shown: {hiddenNames}"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
@@ -3262,6 +3287,11 @@ msgstr "A-share adjustment factors"
 msgid "A 股复盘"
 msgstr "A-share review"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.title"
+msgstr "A-share watch rules"
+
 #: src/connections/agent/agent-trust.ts
 msgid "A 股快照"
 msgstr "A-share snapshot"
@@ -3307,7 +3337,7 @@ msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots has an invalid snapshot: {id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badActiveFrom"
 msgstr "activeFrom must be a time"
 
@@ -3341,12 +3371,12 @@ msgid "Agent 不能下单：只能给出建议，由人确认后下"
 msgstr "The agent can't place orders: it can only suggest, and a person confirms"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.instrument.agentCannotChange"
 msgstr "The Agent cannot change the spec of an existing instrument (it would change historical P&L); change it in the interface"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.agentCannotChange"
 msgstr "The Agent cannot change the costing method, position mode or archive state; change them in the interface"
 
@@ -3356,7 +3386,7 @@ msgid "execution.actor.agentCannotPlace"
 msgstr "The Agent cannot place orders directly: submit a pending order, which only enters the Gateway after a person accepts it"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.agentCannot"
 msgstr "The Agent cannot confirm or undo batches"
 
@@ -3378,12 +3408,12 @@ msgid "Agent 只能给建议，或提交等你确认的操作，不能自己下�
 msgstr "Agents can only suggest, or submit actions that wait for your confirmation. They cannot place orders on their own."
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.agentCannot"
 msgstr "The Agent can only add records, not delete them; delete in the interface"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.agentCannotChange"
 msgstr "The Agent can only add records, not change existing trades; change them in the interface"
 
@@ -3441,7 +3471,7 @@ msgid "Agent 连接"
 msgstr "Agent connection"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.agentFieldsOnly"
 msgstr "agent, approvedBy and approvedAt belong to assistant_approved only"
 
@@ -3576,37 +3606,37 @@ msgid "API key（可不填）"
 msgstr "API key (optional)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadPrices"
 msgstr "arrival bid, ask, last and mark are decimal strings or null, and source is not empty"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalQuotePair"
 msgstr "arrival must have both bid and ask or neither"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadPrice"
 msgstr "arrival prices must be greater than 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalNotObject"
 msgstr "arrival must be an object or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadDataTime"
 msgstr "arrival.dataTime must be UTC milliseconds, not later than arrival.time"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadTime"
 msgstr "arrival.time must be UTC milliseconds, not in the future"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.needsAgent"
 msgstr "An assistant_approved intent must say which assistant proposed it (agent)"
 
@@ -3694,12 +3724,12 @@ msgid "BPS"
 msgstr "BPS"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badBy"
 msgstr "by is one of {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badCancelFailed"
 msgstr "cancelFailed must be a reason of up to 500 characters"
 
@@ -3710,21 +3740,26 @@ msgstr "cashflows has an invalid entry: {id}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+msgid "execution.invalid.badCloseOnTrigger"
+msgstr "closeOnTrigger must be true or false"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
 msgid "execution.invalid.commentTooLong"
 msgstr "comment is at most {MAX_COMMENT} characters"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.commentTooLong"
 msgstr "comment is at most 500 characters"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badCostMethod"
 msgstr "costMethod is fifo or average"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badCounts"
 msgstr "counts needs ours, theirs and matched, all non-negative integers"
 
@@ -3741,22 +3776,22 @@ msgid "dataModel 要是一个对象"
 msgstr "dataModel must be an object"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDeferred"
 msgstr "deferred must be a reason of at most 500 characters"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.tooManyDiffs"
 msgstr "diffs must be an array of at most {MAX_DIFFS} entries"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badEndedAt"
 msgstr "endedAt is UTC milliseconds or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.strategy.noEngine"
 msgstr "engine must not be empty"
 
@@ -3778,12 +3813,12 @@ msgid "market.segment.etf"
 msgstr "ETF"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badExchangeOrderId"
 msgstr "Invalid exchangeOrderId"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badExternal"
 msgstr "external needs provider and ref"
 
@@ -3796,12 +3831,12 @@ msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序�
 msgstr "fills[{index}].{field} must be the index of an output in outputs whose kind is one of {kinds}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badFreed"
 msgstr "freed is a list of order IDs"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badGaps"
 msgstr "gaps must give the reason and the number of fills; added must be a non-negative integer"
 
@@ -4449,6 +4484,11 @@ msgstr "KATANA Quant · TradingView Replay Trading"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.cnWatchRules.reference"
+msgstr "KATANA quant · server-side alerts on limit-ups, breaks, sectors and seals"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.riskBoard.reference"
 msgstr "KATANA Quant · Design card RiskBoard"
 
@@ -4482,7 +4522,7 @@ msgid "service.trading.store.kvRead"
 msgstr "Cannot read the key-value store: {detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badLostStop"
 msgstr "lostStop is a reason of up to 500 characters"
 
@@ -4495,27 +4535,27 @@ msgid "MACD 策略 · MACD Strategy"
 msgstr "MACD Strategy"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.notObject"
 msgstr "margin must be an object"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.noInstrument"
 msgstr "margin.instrument needs an instrument"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.badLeverage"
 msgstr "margin.leverage must be an integer from 1 to {MAX_LEVERAGE}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.badMode"
 msgstr "margin.mode is {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.matchedTooMany"
 msgstr "matched cannot exceed the count on either side"
 
@@ -4526,6 +4566,11 @@ msgstr "MCP tokens"
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name must be 1 to {MAX_NAME} characters"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badOcoGroupId"
+msgstr "ocoGroupId must be a non-empty string of at most 64 characters"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "OKX 公开行情"
@@ -4716,27 +4761,27 @@ msgid "overlay 要是 true 或 false"
 msgstr "overlay must be true or false"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.paper.badSetup"
 msgstr "Invalid paper account market, initial capital, or fee rates"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.tooManyParams"
 msgstr "params has at most {MAX_PARAMS} entries"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badParams"
 msgstr "params keys are at most {MAX_NAME} characters and values are strings of at most {MAX_NOTE} characters"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params must be a key-value object"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.badParentPatch"
 msgstr "parentId is invalid, or this order already has a different parent"
 
@@ -4745,7 +4790,7 @@ msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显�
 msgstr "The Passphrase is wrong: it is the one you set yourself when creating the API, OKX never shows it, and it is case-sensitive. If you forgot it, create a new key on OKX."
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.patchNotObject"
 msgstr "patch must be an object"
 
@@ -4754,22 +4799,22 @@ msgid "Pine 脚本"
 msgstr "Pine script"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadPrices"
 msgstr "plan entry, stop, target and initialRisk are decimal strings or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planNotObject"
 msgstr "plan must be an object or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadRisk"
 msgstr "plan.initialRisk must be greater than 0 (write null if missing; the R multiple then shows as not computable)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadReason"
 msgstr "plan.reason must be a string of at most {MAX_NOTE} characters"
 
@@ -4779,7 +4824,7 @@ msgid "ledger.backup.badPlaybook"
 msgstr "playbooks has an invalid playbook"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badPositionMode"
 msgstr "positionMode is netting or hedge"
 
@@ -4835,7 +4880,7 @@ msgid "execution.invalid.badQtyStep"
 msgstr "qty must be a decimal string greater than 0 that fits the quantity step"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badQueue"
 msgstr "queue must be a positive integer"
 
@@ -4850,62 +4895,62 @@ msgid "ledger.backup.reconcileInconsistent"
 msgstr "{id} in reconcileRuns: {inconsistent}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badSetup"
 msgstr "replay has an invalid instrument, commission or initial cash"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badTimes"
 msgstr "replay start and last time must be times"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.notObject"
 msgstr "replay must be an object"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badEndedAt"
 msgstr "replay.endedAt must be a time or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badMatchedTo"
 msgstr "replay.matchedTo must map symbols to times"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badSlippage"
 msgstr "replay.slippageTicks must be an integer from 0 to 100"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestNotObject"
 msgstr "request must be an object"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadPrices"
 msgstr "request.price and stopPrice are decimal strings or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadQty"
 msgstr "request.qty must be greater than 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadReduceOnly"
 msgstr "request.reduceOnly must be a boolean"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadSide"
 msgstr "request.side is buy or sell"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadType"
 msgstr "Invalid request.type"
 
@@ -5010,27 +5055,27 @@ msgid "ST"
 msgstr "ST"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badState"
 msgstr "Invalid state"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badStatus"
 msgstr "status is one of {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.diffNeedsDiffs"
 msgstr "status diff must list the differences"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.okHasDiffs"
 msgstr "status ok must have no differences"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.strategyNeedsId"
 msgstr "A strategy intent must give a strategy ID (strategyId)"
 
@@ -5089,7 +5134,7 @@ msgid "service.tdxcli.name"
 msgstr "TDXCLI local market snapshot"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
+#: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
 msgstr "tif must be GTC, DAY, IOC, FOK, post_only, at_open (next open) or at_close (today's close)"
 
@@ -5137,7 +5182,7 @@ msgid "ledger.backup.tradeNoPlaybook"
 msgstr "Trade {id} in trades points to a playbook that does not exist"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badTriggerPxType"
 msgstr "triggerPxType is {list} or null"
 
@@ -5184,28 +5229,33 @@ msgid "UTA 行情需另接数据源。"
 msgstr "UTA quotes need a separate data source."
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.venue.bad"
 msgstr "venue needs link, linkAt, baselined, hedge and mismatch"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.venue.badBalances"
 msgstr "venue.balances needs at, equityUsd and items (currency, equity, available, frozen, USD equity)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badVerdict"
 msgstr "verdict is one of {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.approvedNeedsAssistant"
 msgstr "An intent with verdict approved must be assistant_approved and give the approver and time"
 
 #: src/connections/connect/connection.ts
 msgid "vipdoc 路径"
 msgstr "vipdoc path"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badWatchMode"
+msgstr "watchMode must be last, mark, or bid_ask"
 
 #: src/logging/log.ts
 msgid "Worker"
@@ -5249,7 +5299,7 @@ msgid "一个数"
 msgstr "A number"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.tooManyMargins"
 msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} instruments"
 
@@ -5322,12 +5372,12 @@ msgid "一棒一般 {0} 分"
 msgstr "usually {0} min each"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.tooMany"
 msgstr "At most {MAX_ROWS} records at a time"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.tooManyTrades"
 msgstr "At most {MAX_ROWS} trades at a time"
 
@@ -6465,7 +6515,7 @@ msgid "交易复盘"
 msgstr "Trade review"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.uiOnly"
 msgstr "Trade reviews can only be written and deleted in the interface"
 
@@ -6554,13 +6604,18 @@ msgid "交易所账户，不从文件导"
 msgstr "Exchange account, not imported from files"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.venueByAdapter"
 msgstr "An exchange account's link state and reconciliation result are written only by adapters, on paper or live accounts"
 
 #: src/shell/workspace/DockSync.tsx
 msgid "交易日"
 msgstr "Trade date"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.noCalendar"
+msgstr "The trading calendar is too short to work out the due date"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7386,7 +7441,7 @@ msgid "execution.margin.insufficient"
 msgstr "Insufficient margin: this order needs {need} {currency} more, but only {available} {currency} is available ({mode} {leverage}x)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.marginByAdapter"
 msgstr "Margin mode and leverage are recorded on sim, paper, replay and live accounts by the adapter only"
 
@@ -7861,7 +7916,7 @@ msgid "全部恢复默认"
 msgstr "Reset all"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.allDuplicate"
 msgstr "All are duplicates; nothing was added"
 
@@ -8236,7 +8291,7 @@ msgid "最后封板"
 msgstr "Last seal"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.tooMany"
 msgstr "At most {MAX_ACCOUNTS} accounts"
 
@@ -8245,22 +8300,22 @@ msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "At most {MAX_PANES} panes; this layout has {panes}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.tooMany"
 msgstr "At most {MAX_PLAYBOOKS} playbooks"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.tooMany"
 msgstr "At most {MAX_ROWS} reviews"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.tooMany"
 msgstr "At most {MAX_ROWS} {label} records"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.tooMany"
 msgstr "At most {MAX_TAGS} tags"
 
@@ -8974,7 +9029,7 @@ msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgstr "Remove its record: if it connects again it starts fresh, read-only"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.deleteUiOnly"
 msgstr "Accounts can only be deleted in the interface"
 
@@ -8991,12 +9046,12 @@ msgid "删除 {0}"
 msgstr "Delete {0}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.done"
 msgstr "Deleted {length, plural, one {# record} other {# records}}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.deleted"
 msgstr "Deleted {length, plural, one {# {label} record} other {# {label} records}}"
 
@@ -9076,6 +9131,16 @@ msgid "到期"
 msgstr "Expiry"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badDate"
+msgstr "Write the due date as year-month-day"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.dateBeforeBuy"
+msgstr "The due date must be a trading day after the buy date"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.expiryPast"
 msgstr "Expiration time must be in the future"
@@ -9133,12 +9198,12 @@ msgid "前值"
 msgstr "Previous"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.uiOnly"
 msgstr "Playbooks can only be created, edited and deleted in the interface"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.needsName"
 msgstr "A playbook needs a name (1 to 64 characters)"
 
@@ -9259,7 +9324,7 @@ msgid "动作不合法"
 msgstr "Invalid action"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/dispatch.ts
 msgid "ledger.fail.badAction"
 msgstr "Invalid action"
 
@@ -10175,7 +10240,7 @@ msgid "service.okx.tradeNotLinear"
 msgstr "Only linear perpetuals can be recorded"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.onlyRejectPending"
 msgstr "Only pending batches can be rejected"
 
@@ -10184,7 +10249,7 @@ msgid "只能提交待确认的订单，人接受后才下单"
 msgstr "Can only submit orders pending confirmation; orders are placed only after a person accepts"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.onlyUndoApplied"
 msgstr "Only applied batches can be undone"
 
@@ -10480,7 +10545,7 @@ msgid "名字"
 msgstr "Name"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badName"
 msgstr "The name is 1 to 64 characters"
 
@@ -10656,6 +10721,10 @@ msgstr "Include auction seals"
 msgid "启动"
 msgstr "Start"
 
+#: src/shell/menus/RunCenterButton.tsx
+msgid "启动、盯着和停掉自动运行的策略"
+msgstr "Start, watch and stop automated strategies"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "Connect automatically on startup"
@@ -10771,7 +10840,7 @@ msgid "品种"
 msgstr "Instrument"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.where.instrument"
 msgstr "Instrument {ref}"
 
@@ -10811,7 +10880,7 @@ msgid "品种笔记"
 msgstr "Symbol notes"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.where.spec"
 msgstr "Instrument spec"
 
@@ -10933,7 +11002,7 @@ msgid "panel.replayTrading.title"
 msgstr "Replay Trading"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.replayByAdapter"
 msgstr "Replay trading settings are recorded on the replay account by the adapter only"
 
@@ -10970,9 +11039,13 @@ msgid "service.trading.replayBehind"
 msgstr "Fill data for the replay has not caught up with the current moment, so this was not carried out. Check your network and try again"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.replayBindByAdapter"
 msgstr "The binding and progress of a replay account are changed by the adapter only"
+
+#: src/connections/service/engine.ts
+msgid "回测没有给出结果"
+msgstr "The backtest returned no result"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
@@ -11079,7 +11152,7 @@ msgid "hotkey.chart.type.area.name"
 msgstr "Chart type: Area"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.badIcon"
 msgstr "The icon is one emoji"
 
@@ -11455,7 +11528,7 @@ msgid "备注"
 msgstr "Note"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.badNote"
 msgstr "The note is at most 500 characters and the playbook ID at most 64"
 
@@ -11538,12 +11611,12 @@ msgid "复盘总结"
 msgstr "After-market summary"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noteTooLong"
 msgstr "A review note is at most {MAX_REVIEW_NOTE} characters"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.needsTrip"
 msgstr "A review must say which trade (id) and its account"
 
@@ -12042,7 +12115,7 @@ msgid "panel.objects.title"
 msgstr "Object Tree"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.reconcileRuns"
 msgstr "reconciliation record"
 
@@ -12095,7 +12168,7 @@ msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。Z
 msgstr "Each config is previewed before importing. Only new sources are created; existing configs and tokens are left alone. ZIP: up to {MAX_SOURCES} configs, 4 MiB"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.needsImportAccount"
 msgstr "Imports can only go into accounts with the \"Import\" source"
 
@@ -12569,17 +12642,17 @@ msgid "巨潮资讯 · 个股公告"
 msgstr "CNINFO · Stock announcements"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffField"
 msgstr "The {key} of a difference must be a string or null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffKind"
 msgstr "The kind of a difference is one of {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffDetail"
 msgstr "The fill, currency or reason in a difference is invalid"
 
@@ -12635,7 +12708,7 @@ msgid "已再涨停"
 msgstr "Sealed again"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.written"
 msgstr "Review written"
 
@@ -12645,22 +12718,22 @@ msgid "已删「{0}」"
 msgstr "Deleted \"{0}\""
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.deleted"
 msgstr "Deleted playbook \"{name}\"; {trades} trades and {reviews} reviews no longer belong to any playbook"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.deleted"
 msgstr "Review deleted"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.deleted"
 msgstr "Deleted tag \"{name}\"; {reviews} reviews no longer carry it"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.deleted"
 msgstr "Deleted account \"{name}\""
 
@@ -12828,17 +12901,17 @@ msgid "已平仓交易"
 msgstr "Closed trades"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.created"
 msgstr "Playbook \"{name}\" created"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.created"
 msgstr "Tag \"{name}\" created"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.created"
 msgstr "Created account \"{name}\""
 
@@ -12887,7 +12960,7 @@ msgid "已成交"
 msgstr "Filled"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.overfilled"
 msgstr "The filled quantity cannot exceed the order quantity"
 
@@ -12907,7 +12980,7 @@ msgid "已把「{0}」套到图上"
 msgstr "Applied \"{0}\" to the chart"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.rejected"
 msgstr "Rejected"
 
@@ -12921,7 +12994,7 @@ msgid "已掉下"
 msgstr "Left"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.accepted"
 msgstr "Accepted {added, plural, one {# record} other {# records}}"
 
@@ -12949,7 +13022,7 @@ msgid "已撤回这一批"
 msgstr "This batch was undone"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.undone"
 msgstr "Undone"
 
@@ -12968,7 +13041,7 @@ msgid "已改"
 msgstr "Changed"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.updated"
 msgstr "Playbook \"{name}\" updated"
 
@@ -12982,12 +13055,12 @@ msgid "已改名为「{name}」"
 msgstr "Renamed to \"{name}\""
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.updated"
 msgstr "Review updated"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.updated"
 msgstr "Tag \"{name}\" updated"
 
@@ -13069,7 +13142,7 @@ msgid "service.engine.busy"
 msgstr "A strategy engine is already running: disconnect it first"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.nameTaken"
 msgstr "A playbook named \"{name}\" already exists"
 
@@ -13078,7 +13151,7 @@ msgid "已经有叫「{name}」的工具"
 msgstr "A tool named \"{name}\" already exists"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.nameTaken"
 msgstr "A tag named \"{name}\" already exists"
 
@@ -13087,7 +13160,7 @@ msgid "已经有叫「{name}」的模板"
 msgstr "A template named \"{name}\" already exists"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.hasTrades"
 msgstr "The position mode cannot be changed once the account has trades"
 
@@ -13310,6 +13383,11 @@ msgstr "Buy market"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.waitMarketFill"
 msgstr "The market entry is awaiting its final status. Take profit and stop loss were left unchanged. Check the fill and protective orders first."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.dayNeedsResting"
+msgstr "Market orders cannot use DAY time-in-force"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -13799,6 +13877,14 @@ msgid "引擎桥断了，下面是最后一帧"
 msgstr "The engine bridge is down; showing the last update"
 
 #: src/connections/service/engine.ts
+msgid "引擎没在时限内答复，可能已经改了，以上面显示的为准。"
+msgstr "The engine did not answer in time; the change may already be in place. Go by what is shown above."
+
+#: src/connections/service/engine.ts
+msgid "引擎没在时限内答复，可能已经改了。"
+msgstr "The engine did not answer in time; the change may already be in place."
+
+#: src/connections/service/engine.ts
 msgid "引擎没在运行"
 msgstr "Engine is not running"
 
@@ -14095,7 +14181,7 @@ msgid "待确认 {waiting}"
 msgstr "Pending {waiting}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.batch.pendingPrefix"
 msgstr "Pending: "
 
@@ -14137,7 +14223,7 @@ msgid "hotkey.app.shortcuts.name"
 msgstr "Keyboard shortcuts"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.snapshot"
 msgstr "snapshot"
 
@@ -14358,7 +14444,8 @@ msgid "想再看一遍：菜单 › 帮助 › 工作区教程。"
 msgstr "To see this again: Menu › Help › Workspace tour."
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.intents"
 msgstr "intent"
 
@@ -14409,7 +14496,7 @@ msgid "成交后持仓"
 msgstr "Position after fill"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.accountMissing"
 msgstr "The account of the trade does not exist"
 
@@ -14571,7 +14658,7 @@ msgid "ledger.source.manual"
 msgstr "Manual"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.manualNoExternal"
 msgstr "A manual account has no external"
 
@@ -14790,9 +14877,19 @@ msgid "扩展配色"
 msgstr "Extension palette"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.approvalPair"
 msgstr "Write both the approver and the approval time, or neither"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLot"
+msgstr "Unknown lot"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badCost"
+msgstr "The lot cost must be above 0"
 
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
@@ -15006,6 +15103,11 @@ msgstr "Open interest"
 msgid "execution.levels.stale"
 msgstr "The position or its exits changed. Refresh and try again."
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.editInLot"
+msgstr "Edit lot reminders together from Set lot reminders… on the position"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "持仓时长"
 msgstr "Holding time"
@@ -15017,6 +15119,11 @@ msgstr "Position mode"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "Short"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badHold"
+msgstr "Holding days must be a whole number of at least 1"
 
 #. placeholder {0}: rates.spotMaker
 #. placeholder {1}: rates.spotTaker
@@ -15405,6 +15512,11 @@ msgstr "Submit order"
 msgid "提供方"
 msgstr "Provider"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLead"
+msgstr "Days ahead must be a whole number of at least 0"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "提示"
 msgstr "Notifications"
@@ -15484,6 +15596,11 @@ msgstr "When an alert fires, also send an operating system notification, visible
 msgctxt "tooltip"
 msgid "提醒触发的弹出提示到时自己收起；关了一直留着"
 msgstr "Notices from fired alerts close on their own after the set time; when off they stay until dismissed"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.mismatch"
+msgstr "The reminders do not match the lot"
 
 #: src/connections/agent/alice-sim.ts
 msgid "提问场景只有这一轮，开新对话再试别的。"
@@ -15896,7 +16013,7 @@ msgid "改图层 {id}"
 msgstr "Change layer {id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.wouldDuplicate"
 msgstr "After the change it would duplicate another trade"
 
@@ -15915,7 +16032,7 @@ msgid "改自选与提醒"
 msgstr "Change watchlist and alerts"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.updateByAdapter"
 msgstr "Only the adapter can update orders (the state of a working order is the venue's state)"
 
@@ -16939,17 +17056,18 @@ msgid "更多"
 msgstr "More"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.updated"
 msgstr "Updated {size} orders"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.updated"
 msgstr "Updated {size} {label} records"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.update.needsIdAndPatch"
 msgstr "An update needs id and patch"
 
@@ -17018,7 +17136,7 @@ msgid "有新版 {version}"
 msgstr "New version {version} available"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.gapsNeedIncomplete"
 msgstr "status must be incomplete when gaps are listed"
 
@@ -17488,6 +17606,10 @@ msgstr "local service did not answer"
 msgid "本机服务没有答复。"
 msgstr "The local service did not answer."
 
+#: src/connections/service/engine.ts
+msgid "本机服务没有给出回测记录"
+msgstr "The local service returned no backtest records"
+
 #. js-lingui-explicit-id
 #: packages/service/src/monitor/service.ts
 msgid "service.alerts.noSource"
@@ -17773,7 +17895,7 @@ msgid "来源：{label}"
 msgstr "Source: {label}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badSource"
 msgstr "source is one of {list}"
 
@@ -18027,7 +18149,7 @@ msgid "标签"
 msgstr "Label"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.uiOnly"
 msgstr "Tags (mistake types) can only be created, edited and deleted in the interface"
 
@@ -18040,12 +18162,12 @@ msgid "标签已满，关掉一个再打开"
 msgstr "Too many tabs. Close one first"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.badGroup"
 msgstr "The tag group is {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
 
@@ -18358,7 +18480,7 @@ msgid "模拟 EMA"
 msgstr "Simulated EMA"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.adapterCreates"
 msgstr "Sim, replay and live accounts are created by the adapter only"
 
@@ -18409,7 +18531,7 @@ msgid "模拟盘 {account}：撤销委托 {order}"
 msgstr "Paper account {account}: cancel order {order}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.reset"
 msgstr "Paper account \"{name}\" reset"
 
@@ -18422,7 +18544,7 @@ msgid "模拟盘持仓已变化或不存在，请重新查询"
 msgstr "Paper position changed or no longer exists. Check positions again."
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.paperByAdapter"
 msgstr "Paper settings are recorded on the paper account only by the adapter"
 
@@ -18441,7 +18563,7 @@ msgid "模拟盘账户名"
 msgstr "Paper account name"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.resetByAdapter"
 msgstr "Paper account reset is handled only by the adapter"
 
@@ -18573,6 +18695,11 @@ msgstr "Stop"
 msgid "止损 {stopLoss}"
 msgstr "stop loss {stopLoss}"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopTooBig"
+msgstr "Stop loss % must be below 100"
+
 #: src/analysis/tools.ts
 msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
 msgstr "Stop, entry, 1R, 2R and 3R share one price axis: the stop-to-entry segment is the loss, entry-to-3R is the gain"
@@ -18580,6 +18707,11 @@ msgstr "Stop, entry, 1R, 2R and 3R share one price axis: the stop-to-entry segme
 #: src/analysis/tools.ts
 msgid "止损价"
 msgstr "Stop price"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopZero"
+msgstr "The stop price rounds to 0; use a smaller stop loss %"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -18598,6 +18730,16 @@ msgstr "take-profit"
 #: src/workspace/proposals.ts
 msgid "止盈 {takeProfit}"
 msgstr "take profit {takeProfit}"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.negativePct"
+msgstr "Take profit % and stop loss % cannot be negative"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.nothing"
+msgstr "Set at least one of take profit, stop loss or due date"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -19492,7 +19634,7 @@ msgid "没有待确认的东西。"
 msgstr "Nothing is pending."
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.noTrades"
 msgstr "No trades"
 
@@ -19516,17 +19658,18 @@ msgid "没有找到本机服务：请用桌面版打开 KATANA"
 msgstr "Local service not found: open KATANA with the desktop app"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.delete.noneSpecified"
 msgstr "No records specified to delete"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.noneToUpdate"
 msgstr "No orders specified to update"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.noneToUpdate"
 msgstr "No records specified to update"
 
@@ -19655,7 +19798,8 @@ msgid "execution.invalid.noProtection"
 msgstr "No take-profit or stop-loss to set"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.fail.noRecords"
 msgstr "No records"
 
@@ -19681,17 +19825,18 @@ msgid "没有这个 Agent"
 msgstr "No such Agent"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.notFound"
 msgstr "No such playbook"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noPlaybook"
 msgstr "No such playbook; run playbook.create first"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/dispatch.ts
 msgid "ledger.fail.unknownAction"
 msgstr "No such action: {type}"
 
@@ -19704,7 +19849,7 @@ msgid "没有这个工作区"
 msgstr "No such workspace"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.notFound"
 msgstr "No such batch"
 
@@ -19713,12 +19858,12 @@ msgid "没有这个数据源"
 msgstr "No such data source"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.notFound"
 msgstr "No such tag"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noTag"
 msgstr "No such tag; run tag.create first"
 
@@ -19731,7 +19876,7 @@ msgid "没有这个永续"
 msgstr "No such perpetual"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.unknownVersion"
 msgstr "No such strategy version ({strategyVersionId}); run strategyVersion.add first"
 
@@ -19746,7 +19891,10 @@ msgid "execution.account.notFound"
 msgstr "No such account"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.fail.noAccount"
 msgstr "No such account"
 
@@ -19771,7 +19919,7 @@ msgid "没有这些面板种类：{0}"
 msgstr "No such panel kinds: {0}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.notFound"
 msgstr "No such review"
 
@@ -19807,12 +19955,12 @@ msgid "service.okx.trade.noOrder"
 msgstr "No such order"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.notFound"
 msgstr "No such order: {id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.notFound"
 msgstr "No such {label}: {id}"
 
@@ -19832,7 +19980,7 @@ msgid "没有这条待确认"
 msgstr "No such pending item"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.notFound"
 msgstr "No such record: {id}"
 
@@ -19841,7 +19989,7 @@ msgid "没有这种面板"
 msgstr "No such panel"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.notFound"
 msgstr "No such trade"
 
@@ -21948,12 +22096,13 @@ msgid "第 {0} 页"
 msgstr "Page {0}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.where.recordNo"
 msgstr "Record {n}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.where.tradeNo"
 msgstr "Trade {n}"
 
@@ -22012,17 +22161,17 @@ msgid "策略报了 {errors} 个错误"
 msgstr "The strategy reported {errors} errors"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.strategyVersions"
 msgstr "strategy version"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.versionMismatch"
 msgstr "The strategy version does not belong to this strategy ID"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.strategyOnly"
 msgstr "Strategy ID and version belong to strategy intents only (a manual order says it has no strategy)"
 
@@ -22030,6 +22179,11 @@ msgstr "Strategy ID and version belong to strategy intents only (a manual order 
 #: src/workspace/templates/templates.ts
 msgid "策略运行"
 msgstr "Strategy runs"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.runCenter.keywords"
+msgstr "strategy runs, run strategy, attach strategy, start strategy, stop strategy, automated trading, live trading, paper trading"
 
 #. placeholder {0}: shown.length
 #. placeholder {1}: props.stocks.length
@@ -23250,6 +23404,10 @@ msgstr "Quotes could not be loaded"
 msgid "service.alpaca.badFeed"
 msgstr "Market data feed must be iex or sip"
 
+#: src/shell/alerts/alert-notify.ts
+msgid "行情超过 90 秒没来，现在没在盯"
+msgstr "No quote for over 90 seconds; not watching now"
+
 #: src/connections/connect/connection-view.ts
 msgid "行情通道"
 msgstr "Market data channel"
@@ -23526,6 +23684,11 @@ msgid "触发一次就停"
 msgstr "Fires once, then stops"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.closeOnTriggerNeedsResting"
+msgstr "closeOnTrigger can only be used on limit or conditional orders, not market orders"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.badRepeat"
 msgstr "Trigger must be once, every time or once per minute"
@@ -23569,7 +23732,7 @@ msgid "订单"
 msgstr "Order"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.alreadyEnded"
 msgstr "Order {id} has ended ({state}) and cannot be changed"
 
@@ -23578,7 +23741,7 @@ msgid "订单号"
 msgstr "Order ID"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.accountMissing"
 msgstr "The account of the order does not exist"
 
@@ -23676,7 +23839,8 @@ msgid "记录型 {0}（本地文件）"
 msgstr "Record schema {0} (local file)"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.delete.accountMissing"
 msgstr "The account of the record does not exist"
 
@@ -23838,7 +24002,7 @@ msgid "说明"
 msgstr "Description"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.fail.descriptionTooLong"
 msgstr "The description is at most 500 characters"
 
@@ -24088,7 +24252,7 @@ msgid "账户、持仓和订单只读，不可下单。行情需另接数据源�
 msgstr "Account, positions and orders are read-only; no order placement. Quotes need a separate data source; Alpaca can be configured on its own."
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.sourceRejectsWrite"
 msgstr "Account \"{name}\" ({source}) does not accept writes from this source"
 
@@ -24098,7 +24262,7 @@ msgid "execution.venue.wrongVenue"
 msgstr "Account \"{name}\" ({source}) can only use the {id} venue, not {venue}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.adapterOnly"
 msgstr "Records of account \"{name}\" ({source}) are written by the adapter only and cannot be edited by hand"
 
@@ -24118,7 +24282,7 @@ msgid "execution.account.archived"
 msgstr "Account \"{name}\" is archived"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.archived"
 msgstr "Account \"{name}\" is archived"
 
@@ -24158,7 +24322,7 @@ msgid "账户名"
 msgstr "Account name"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.accountSnapshots"
 msgstr "account snapshot"
 
@@ -24186,7 +24350,7 @@ msgid "service.okx.positionModeProblem"
 msgstr "The account's position mode is \"{mode}\". KATANA supports only net (net_mode) and long/short (long_short_mode); with any other mode it will not place orders, and it will not change the mode for you"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.needsNameAndCurrency"
 msgstr "An account needs a name (1 to 64 characters) and a currency"
 
@@ -24223,7 +24387,7 @@ msgid "service.okx.notOpened"
 msgstr "The account channel is not open yet: click \"Connect\" in the connection list"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.hasRecords"
 msgstr "The account still has records; to delete them together, pass withRecords: true"
 
@@ -24853,6 +25017,10 @@ msgstr "Running with errors"
 msgid "panel.runCenter.title"
 msgstr "Run Center"
 
+#: src/shell/menus/RunCenterButton.tsx
+msgid "运行中心"
+msgstr "Run Center"
+
 #: src/workspace/templates/templates.ts
 msgid "运行中心、收件箱、账户面板、一张小图表：先看系统怎么样、哪里要处理"
 msgstr "Run Center, Inbox, the account panel and a small chart: see how the system is doing and what needs attention first"
@@ -25424,7 +25592,7 @@ msgid "execution.paper.notPaper"
 msgstr "Not a paper account"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.notPaper"
 msgstr "Not a paper account; cannot reset"
 
@@ -25528,9 +25696,14 @@ msgid "这个扩展带代码部件：它能读到的数据，浏览器无法完�
 msgstr "This extension ships code widgets: the browser cannot fully stop them from sending out the data they can read, so only install it if you trust the author."
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.notPending"
 msgstr "This batch is not pending"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.ended"
+msgstr "This lot's reminders have stopped; set them again on the position"
 
 #: src/connections/connect/ashare-routing.ts
 msgid "这个数据源不提供这项数据"
@@ -25655,7 +25828,7 @@ msgid "execution.protection.hedge"
 msgstr "This account is in long/short position mode: take-profit and stop-loss cannot be set on an existing position yet. Attach them to the opening order instead"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.noReplaySettings"
 msgstr "This account has no replay trading settings"
 
@@ -26148,12 +26321,12 @@ msgid "这种面板没有指标"
 msgstr "This panel has no indicators"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.wrongAccount"
 msgstr "This trade does not belong to this account"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.where.thisTrade"
 msgstr "This trade"
 
@@ -26479,7 +26652,7 @@ msgid "退潮"
 msgstr "Ebbing"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.adapterNoManual"
 msgstr "The adapter does not create manual or import accounts"
 
@@ -27062,12 +27235,12 @@ msgid "错误数"
 msgstr "Errors"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.tooManyTags"
 msgstr "At most {MAX_REVIEW_TAGS} mistake types per review"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.duplicateTags"
 msgstr "Duplicate mistake types"
 
@@ -27172,6 +27345,10 @@ msgstr "Limit applied"
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "除权除息"
 msgstr "Ex-date"
+
+#: src/shell/alerts/alert-notify.ts
+msgid "除权除息，止盈止损已停下，请重新设"
+msgstr "Ex-rights: take-profit and stop-loss have stopped; set them again"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "隐藏 {range} 的格子"
@@ -27875,38 +28052,3 @@ msgstr "Dragon-Tiger List turnover share"
 #: src/connections/sources/dataset-names.ts
 msgid "龙虎榜成交额"
 msgstr "Dragon-Tiger List turnover"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
-msgid "execution.invalid.dayNeedsResting"
-msgstr "Market orders cannot use DAY time-in-force"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
-msgid "execution.invalid.badOcoGroupId"
-msgstr "ocoGroupId must be a non-empty string of at most 64 characters"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
-msgid "execution.invalid.badCloseOnTrigger"
-msgstr "closeOnTrigger must be true or false"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
-msgid "execution.invalid.closeOnTriggerNeedsResting"
-msgstr "closeOnTrigger can only be used on limit or conditional orders, not market orders"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/protection-brackets.ts
-msgid "execution.invalid.badWatchMode"
-msgstr "watchMode must be last, mark, or bid_ask"
-
-#. js-lingui-explicit-id
-#: packages/ledger/src/actions/order-parse.ts
-msgid "ledger.order.badOcoGroupId"
-msgstr "{where}: ocoGroupId must be a string of at most {MAX_ID} characters"
-
-#. js-lingui-explicit-id
-#: packages/ledger/src/actions/order-parse.ts
-msgid "ledger.order.badCloseOnTrigger"
-msgstr "{where}: closeOnTrigger must be true or false"

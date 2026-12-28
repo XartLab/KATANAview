@@ -12,7 +12,7 @@ import { useEffectEvent, useImperativeHandle, useRef } from 'react'
 import '../../../../styles/chart-trade-lines.css'
 import { Button } from '../../../../ui/Button'
 import { signedTicks } from '../../../kit/order/order-ticket-offset'
-import type { OrderLayerProps } from './order-layer-contract'
+import type { OrderLayerProps, TicketLines } from './order-layer-contract'
 import type { PillEvent } from './pill-state'
 import type { TradeLineEntry } from './trade-lines'
 import { useExitUndo } from './use-exit-undo'
@@ -101,10 +101,12 @@ export function OrderLayer({
     if (api && spec) drag.onDrag(api, spec, event)
   })
 
+  const ticketLinesFromOutside = useEffectEvent((next: TicketLines) => syncState.ticketLines(next))
+
   useImperativeHandle(
     ref,
     () => ({
-      ticketLines: (next) => syncState.ticketLines(next),
+      ticketLines: (next) => ticketLinesFromOutside(next),
       decide: (line, confirm) => decide(line, confirm),
       step: (line, event) => stepFromOutside(line, event),
       draft: (leg, price, entry) => draftFromOutside(leg, price, entry),
@@ -149,9 +151,7 @@ export function OrderLayer({
               {item.title} {item.body}
             </li>
           ))}
-          {exitUndo.liveDraft && (
-            <li key="draft">{t`草稿：${exitUndo.draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）`}</li>
-          )}
+          {exitUndo.liveDraft && <li key="draft">{t`草稿：${exitUndo.draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）`}</li>}
           {syncState.edit && (
             <li key="edit">{t`改单待确认：${syncState.edit.title} ${syncState.edit.from} → ${syncState.edit.price}（点线上的 ✓ 确认、⟲ 放回）`}</li>
           )}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { CatalogEntry, CatalogItem, MarketScope, PanelKind } from './catalog'
+import { catalogKeywords, type CatalogEntry, type CatalogItem, type MarketScope, type PanelKind } from './catalog'
 import type { PanelInstance } from './kit/types'
 
 // 面板目录怎么摆（#2280）：目录数据（catalog.ts）不动，这里只把它排成「一组一段」给 CatalogItems 画。
@@ -34,9 +34,11 @@ export function openPanels(
   return open
 }
 
-/** 搜索的别名：面板种类与工具编号（英文，界面是中文时敲英文也搜得到），扩展项再加包名。 */
+/** 搜索的别名：面板种类与工具编号（英文，界面是中文时敲英文也搜得到），扩展项再加包名，还有这一项自己登记的说法。 */
 const aliases = (item: CatalogItem): string[] =>
-  [item.kind, item.tool, item.pack?.id].filter((alias): alias is string => alias !== undefined)
+  [item.kind, item.tool, item.pack?.id, ...catalogKeywords(item)].filter(
+    (alias): alias is string => alias !== undefined,
+  )
 
 /**
  * 目录排成段：

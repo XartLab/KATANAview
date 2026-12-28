@@ -61,7 +61,7 @@ function resolveExports(raw: WebAssembly.Exports): WasmExports {
   if (!(raw.memory instanceof WebAssembly.Memory)) {
     throw new Error('book.wasm missing exported WebAssembly.Memory')
   }
-  return raw as WasmExports
+  return raw as unknown as WasmExports
 }
 
 /** Instantiates compiled `book.wasm` with zero-JSON linear-memory batching. */
@@ -172,10 +172,7 @@ export function createReferenceBookHeatEngine(
     writeHeatColumn(timeMs: number): readonly DirtyHeatTile[] {
       const bestBid = bids.size > 0 ? Math.max(...bids.keys()) : null
       const bestAsk = asks.size > 0 ? Math.min(...asks.keys()) : null
-      const center =
-        bestBid !== null && bestAsk !== null
-          ? Math.trunc((bestBid + bestAsk) / 2)
-          : (bestBid ?? bestAsk)
+      const center = bestBid !== null && bestAsk !== null ? Math.trunc((bestBid + bestAsk) / 2) : (bestBid ?? bestAsk)
       if (center === null) return []
 
       const colAbs = Math.floor(timeMs / columnMs)
@@ -204,7 +201,12 @@ export function createReferenceBookHeatEngine(
           tile.data[row * HEAT_TILE_COLUMNS + colInTile] = (bids.get(tick) ?? 0) + (asks.get(tick) ?? 0)
         }
         tile.version += 1
-        dirty.push({ spanIndex: tile.spanIndex, baseTick: tile.baseTick, version: tile.version, data: tile.data.slice() })
+        dirty.push({
+          spanIndex: tile.spanIndex,
+          baseTick: tile.baseTick,
+          version: tile.version,
+          data: tile.data.slice(),
+        })
       }
       return dirty
     },

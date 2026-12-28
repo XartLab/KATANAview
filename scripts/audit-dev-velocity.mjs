@@ -161,7 +161,9 @@ export function auditRepo(root = REPO, top = 20) {
   const ranked = computeBlastRadius(edges, testFiles)
   const overBudget = ranked.filter((item) => item.reachedTests >= QUICK_TEST_FILE_BUDGET)
 
-  const serviceTests = [...testFiles].filter((f) => f.startsWith('packages/service/')).sort()
+  const serviceTests = [...testFiles]
+    .filter((f) => f.startsWith('packages/service/'))
+    .sort((a, b) => a.localeCompare(b))
   const serviceZeroHazard = []
   const serviceHazardous = []
   for (const rel of serviceTests) {

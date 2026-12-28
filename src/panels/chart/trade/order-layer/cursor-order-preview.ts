@@ -39,17 +39,11 @@ export function inferChartCursorOrder(input: ChartCursorOrderInput): ChartCursor
 
   const tickSize = parseDec(input.tick.trim())
   const snapped =
-    tickSize && tickSize.gt(0)
-      ? cursor.div(tickSize).integerValue(D.ROUND_HALF_UP).times(tickSize)
-      : cursor
+    tickSize && tickSize.gt(0) ? cursor.div(tickSize).integerValue(D.ROUND_HALF_UP).times(tickSize) : cursor
   if (!snapped.gt(0)) return null
 
   const isLimit = input.side === 'buy' ? snapped.lt(market) : snapped.gt(market)
-  const orderType: Exclude<OrderType, 'market'> = isLimit
-    ? 'limit'
-    : input.stopLimit === true
-      ? 'stop_limit'
-      : 'stop'
+  const orderType: Exclude<OrderType, 'market'> = isLimit ? 'limit' : input.stopLimit === true ? 'stop_limit' : 'stop'
 
   return {
     side: input.side,

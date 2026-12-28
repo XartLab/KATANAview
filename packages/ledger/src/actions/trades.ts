@@ -26,17 +26,7 @@ import {
   type LedgerResult,
   type ActionContext,
 } from './types.ts'
-import {
-  pendingPrefix,
-  fail,
-  done,
-  isRecord,
-  text,
-  optText,
-  writeDenied,
-  emptyBatchIds,
-  newBatch,
-} from './helpers.ts'
+import { pendingPrefix, fail, done, isRecord, text, optText, writeDenied, emptyBatchIds, newBatch } from './helpers.ts'
 
 export function parseFees(value: unknown, where: Message): Fee[] | Message {
   if (value === undefined || value === null) return []
@@ -68,7 +58,10 @@ export function parseFees(value: unknown, where: Message): Fee[] | Message {
   return out
 }
 
-export type ParsedTrade = Omit<Trade, 'id' | 'batchId' | 'origin' | 'seq' | 'rev' | 'deletedAt' | 'dedupeKey' | 'accountId'>
+export type ParsedTrade = Omit<
+  Trade,
+  'id' | 'batchId' | 'origin' | 'seq' | 'rev' | 'deletedAt' | 'dedupeKey' | 'accountId'
+>
 
 export function parseTrade(
   input: unknown,
@@ -196,7 +189,11 @@ export function dedupeKeyOf(trade: ParsedTrade, ordinal: number): string {
 export const sameFact = (a: Trade, b: ParsedTrade) =>
   a.price === b.price && a.qty === b.qty && a.side === b.side && a.time === b.time
 
-export function specFrom(input: unknown, existing: InstrumentSpec | undefined, where: Message): InstrumentSpec | Message {
+export function specFrom(
+  input: unknown,
+  existing: InstrumentSpec | undefined,
+  where: Message,
+): InstrumentSpec | Message {
   if (!isRecord(input))
     return /*i18n*/ { id: 'ledger.instrument.notObject', message: '{where}：规格不是对象', values: { where } }
   const ref = text(input.ref, MAX_ID)
