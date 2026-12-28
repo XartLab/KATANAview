@@ -232,3 +232,10 @@ export function pctOfAvailable(contracts: Dec | null, available: string | null, 
   const funds = contracts.times(size).times(price).div(leverage)
   return funds.div(avail).times(100).toNumber()
 }
+
+/** 换单位时存着的数量跟着换算。本来就要重填的、换算不出来的（没价、没止损）留着旧值：单位对不上，接着要人重填。 */
+export function switchQty(saved: unknown, from: QtyUnit, to: QtyUnit, basis: QtyBasis, qtyStep: string): string {
+  const { typed } = readQty(saved, from)
+  const moved = typed === '' ? '' : switchUnit(typed, from, to, basis, qtyStep)
+  return moved === '' ? (typeof saved === 'string' ? saved : '') : writeQty(moved, to)
+}

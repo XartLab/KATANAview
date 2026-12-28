@@ -7,6 +7,7 @@ import {
   fromContracts,
   orderContracts,
   pctOfAvailable,
+  switchQty,
   switchUnit,
   toContracts,
   readQty,
@@ -224,5 +225,19 @@ describe('数字和单位存成一个值（#3460）', () => {
     expect(readQty('', 'base')).toEqual({ typed: '', refill: false })
     expect(readQty(undefined, 'base')).toEqual({ typed: '', refill: false })
     expect(readQty('2', 'contract')).toEqual({ typed: '', refill: true })
+  })
+
+  it('换单位时跟着换算；换算不出来、本来就要重填的，换完仍要重填', () => {
+    const fine = switchQty('2 contract', 'contract', 'base', perp, STEP)
+    expect(readQty(fine, 'base').refill).toBe(false)
+    expect(readQty(fine, 'base').typed).not.toBe('')
+    // 没开止损：算不出风险金额，不许变成「没填」去拿默认数量。
+    for (const basis of [perp, { ...perp, price: null }])
+      expect(readQty(switchQty('2 contract', 'contract', 'risk', basis, STEP), 'risk')).toEqual({
+        typed: '',
+        refill: true,
+      })
+    expect(readQty(switchQty('2 contract', 'base', 'notional', perp, STEP), 'notional').refill).toBe(true)
+    expect(switchQty('', 'contract', 'base', perp, STEP)).toBe('')
   })
 })

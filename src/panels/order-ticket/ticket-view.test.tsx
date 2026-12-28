@@ -10,6 +10,10 @@ import { orderTicketSpec } from './spec'
 beforeAll(() => activateLocale('zh-CN'))
 
 describe('下单栏显示设置', () => {
+  it('填的数量不进撤销历史：退成空的会拿默认数量顶上（#3460）', () => {
+    expect(orderTicketSpec.fields.find((field) => field.key === 'qtyEntry')?.noHistory).toBe(true)
+  })
+
   it('外观按面板存取，重开恢复设置，订单类型不受影响', () => {
     const original = emptyConfig()
     const view = { density: 'comfortable', showFunds: false, showPricePicks: false, showStrategy: false }

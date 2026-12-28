@@ -53,10 +53,10 @@ import {
   isQtyUnit,
   pctOfAvailable,
   requestText,
-  switchUnit,
   toContracts,
   UNIT_NAMES,
   readQty,
+  switchQty,
   writeQty,
   unitFor,
   unitsOf,
@@ -321,14 +321,12 @@ export function OrderTicketForm({
   const changeUnit = (next: string) => {
     if (!isQtyUnit(next)) return
     ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
-    // 要重填的只换单位，填之前一直拦着。另一页（开仓 / 平仓）填过的数不换算，回去时要重填。
-    if (refill) return
+    // 另一页（开仓 / 平仓）填过的数不换算，回去时要重填。
     if (closing) {
-      const value = switchUnit(closeTyped, closeUnit, next, neutral, qtyStep)
-      dispatch({ type: 'setCloseTyped', value: writeQty(value, next) })
+      dispatch({ type: 'setCloseTyped', value: switchQty(closeEntry, closeUnit, next, neutral, qtyStep) })
     } else {
-      const value = switchUnit(typed, unit, next, neutral, qtyStep)
-      ctx.dispatch({ type: 'set', key: 'qtyEntry', value: writeQty(value, next) })
+      const value = switchQty(ctx.settings.qtyEntry, unit, next, neutral, qtyStep)
+      ctx.dispatch({ type: 'set', key: 'qtyEntry', value })
     }
   }
   const closeBase = held ? held.abs() : null
