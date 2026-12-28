@@ -926,6 +926,26 @@ describe('#2457 四审：下溢不定位、不报成 0，转 number 只舍入一
     expect(gammaFlip(chain, low, high)).toEqual({ ok: false, reason: 'no-sign-change' })
   })
 
+  it('中间拐点的盈亏小到转不成 number，不影响交出的结果；多空都是', () => {
+    const a = 1e-200
+    const pair = (side: 1 | -1): Leg[] => {
+      const base = { side, quantity: 1, entryPrice: 0 }
+      const call = { strike: a, years: 0.1, vol: 0.5, forwardRatio: 1, multiplier: 1 }
+      return [
+        { ...base, type: 'linear', multiplier: a },
+        { ...base, ...call, type: 'option', kind: 'call' },
+      ]
+    }
+    expect(expiryProfile(pair(1))).toEqual({
+      ok: true,
+      value: { breakevens: [0], maxProfit: 'unbounded', maxLoss: 0 },
+    })
+    expect(expiryProfile(pair(-1))).toEqual({
+      ok: true,
+      value: { breakevens: [0], maxProfit: 0, maxLoss: 'unbounded' },
+    })
+  })
+
   it('非零的打平点下溢为 0 是超范围', () => {
     const leg = { ...call(1e-200, 1, 1e-200, 1), forwardRatio: 1e200, multiplier: 1e200 } as Leg
     expect(expiryProfile([leg])).toEqual({ ok: false, reason: 'bad-input' })

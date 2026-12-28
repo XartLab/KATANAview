@@ -148,10 +148,11 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
   const last = ys.at(-1)!
   if (sign(last) * sign(slope) < 0) crossings.push(sub(xs.at(-1)!, div(last, slope)))
 
-  const values = ys.map(toNumber)
+  // 先按精确值挑极值，只转交出去的数：别的拐点太小、转不成 number 不影响结果。
+  const extreme = (want: 1 | -1) => ys.reduce((best, y) => (sign(sub(y, best)) === want ? y : best))
   const breakevens = crossings.map(toNumber)
-  const maxProfit = sign(slope) > 0 ? 'unbounded' : Math.max(...values)
-  const maxLoss = sign(slope) < 0 ? 'unbounded' : Math.min(...values)
+  const maxProfit = sign(slope) > 0 ? 'unbounded' : toNumber(extreme(1))
+  const maxLoss = sign(slope) < 0 ? 'unbounded' : toNumber(extreme(-1))
   if (![...breakevens, maxProfit, maxLoss].every((item) => item === 'unbounded' || Number.isFinite(item))) return bad
   return { ok: true, value: { breakevens, maxProfit, maxLoss } }
 }
