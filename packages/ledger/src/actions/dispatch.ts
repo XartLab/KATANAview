@@ -2,15 +2,10 @@
 import { type LedgerData } from '../data.ts'
 import { type Changes } from '../types.ts'
 import { type LedgerAction, type LedgerResult, type ActionContext } from './types.ts'
-import { fail } from './helpers.ts'
+import { fail, isRecord } from './helpers.ts'
 import { addTrades } from './trades.ts'
 import { addSimple, updateOrders, deleteSimple } from './orders.ts'
-import {
-  batchAction,
-  playbookAction,
-  tagAction,
-  reviewAction,
-} from './journal-and-batches.ts'
+import { batchAction, playbookAction, tagAction, reviewAction } from './journal-and-batches.ts'
 import { addProvenance, updateProvenance, deleteProvenance } from './provenance-crud.ts'
 import { applyAccountOrTradeMutation } from './account-dispatch.ts'
 
@@ -19,7 +14,8 @@ export function applyLedgerAction(
   action: LedgerAction,
   ctx: ActionContext,
 ): { changes: Changes; result: LedgerResult } {
-  const { now, origin } = ctx
+  if (!isRecord(action) || typeof action.type !== 'string')
+    return fail(/*i18n*/ { id: 'ledger.fail.badAction', message: '动作不合法' })
   switch (action.type) {
     case 'account.create':
     case 'account.update':

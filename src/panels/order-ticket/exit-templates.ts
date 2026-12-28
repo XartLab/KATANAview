@@ -60,8 +60,8 @@ function resolveStorage(explicit?: TemplateStorage | null): TemplateStorage | nu
   if (explicit !== undefined) return explicit
   try {
     return typeof globalThis.localStorage !== 'undefined' ? globalThis.localStorage : null
-  } catch (err) {
-    void err
+  } catch {
+    // 存储读写不了（隐私模式、配额满、内容损坏）：退回内置模板，不挡下单。
     return null
   }
 }
@@ -95,8 +95,8 @@ export function loadExitTemplates(storage?: TemplateStorage | null): readonly Ex
     if (!Array.isArray(parsed)) return [...DEFAULT_EXIT_TEMPLATES]
     const custom = parsed.filter(isValidExitTemplate).filter((item) => !item.builtIn)
     return [...DEFAULT_EXIT_TEMPLATES, ...custom]
-  } catch (err) {
-    void err
+  } catch {
+    // 存储读写不了（隐私模式、配额满、内容损坏）：退回内置模板，不挡下单。
     return [...DEFAULT_EXIT_TEMPLATES]
   }
 }
@@ -121,25 +121,22 @@ export function saveExitTemplate(
   if (store) {
     try {
       store.setItem(EXIT_TEMPLATES_STORAGE_KEY, JSON.stringify(nextCustom))
-    } catch (err) {
-      void err
+    } catch {
+      // 存储读写不了（隐私模式、配额满、内容损坏）：退回内置模板，不挡下单。
     }
   }
   return [...DEFAULT_EXIT_TEMPLATES, ...nextCustom]
 }
 
 /** Deletes a user-defined exit template by id (built-in templates are preserved). */
-export function deleteExitTemplate(
-  id: string,
-  storage?: TemplateStorage | null,
-): readonly ExitStrategyTemplate[] {
+export function deleteExitTemplate(id: string, storage?: TemplateStorage | null): readonly ExitStrategyTemplate[] {
   const nextCustom = loadExitTemplates(storage).filter((item) => !item.builtIn && item.id !== id)
   const store = resolveStorage(storage)
   if (store) {
     try {
       store.setItem(EXIT_TEMPLATES_STORAGE_KEY, JSON.stringify(nextCustom))
-    } catch (err) {
-      void err
+    } catch {
+      // 存储读写不了（隐私模式、配额满、内容损坏）：退回内置模板，不挡下单。
     }
   }
   return [...DEFAULT_EXIT_TEMPLATES, ...nextCustom]

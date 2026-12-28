@@ -54,4 +54,3 @@ export function parseCashflow(
     return /*i18n*/ { id: 'ledger.cashflow.badNote', message: '{where}：note 要是字符串', values: { where } }
   return { time: input.time, kind, currency, amount, instrument, note: note ?? '' }
 }
-

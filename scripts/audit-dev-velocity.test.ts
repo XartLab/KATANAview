@@ -13,8 +13,9 @@ describe('audit-dev-velocity', () => {
     ])
     const tests = new Set(['src/mid.test.ts', 'src/leaf.test.ts'])
     const ranked = computeBlastRadius(edges, tests)
-    expect(ranked[0]).toEqual({ file: 'src/core.ts', directImporters: 1, reachedTests: 2 })
-    expect(ranked[1]).toEqual({ file: 'src/mid.ts', directImporters: 2, reachedTests: 2 })
+    // 波及到的测试一样多时，直接引用多的排前面
+    expect(ranked[0]).toEqual({ file: 'src/mid.ts', directImporters: 2, reachedTests: 2 })
+    expect(ranked[1]).toEqual({ file: 'src/core.ts', directImporters: 1, reachedTests: 2 })
     expect(ranked[2]).toEqual({ file: 'src/leaf.ts', directImporters: 1, reachedTests: 1 })
   })
 

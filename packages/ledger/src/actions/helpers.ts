@@ -22,13 +22,17 @@ export const fail = (message: Message): { changes: Changes; result: LedgerResult
   changes: {},
   result: { ok: false, message },
 })
-export const done = (changes: Changes, result: Partial<LedgerResult> = {}): { changes: Changes; result: LedgerResult } => ({
+export const done = (
+  changes: Changes,
+  result: Partial<LedgerResult> = {},
+): { changes: Changes; result: LedgerResult } => ({
   changes,
   result: { ok: true, ...result } as LedgerResult,
 })
 
 /** BIT 只有只读快照。入口与存档共用校验，保留缺失值，只挑公开字段，不把上游请求或凭据带进账户。 */
-export const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
+export const isTime = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0
 
 /** 回放账户的回放交易设置：形状不对返回原因。 */
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -103,11 +107,17 @@ export function newBatch(
   }
 }
 
-export const dead = <T extends { deletedAt: number | null }>(record: T, now: number): T => ({ ...record, deletedAt: now })
+export const dead = <T extends { deletedAt: number | null }>(record: T, now: number): T => ({
+  ...record,
+  deletedAt: now,
+})
 /** 批次名下还活着的记录，写成墓碑。 */
-export const removeAll = <T extends { deletedAt: number | null }>(map: Map<string, T>, ids: string[], now: number): T[] =>
+export const removeAll = <T extends { deletedAt: number | null }>(
+  map: Map<string, T>,
+  ids: string[],
+  now: number,
+): T[] =>
   ids.flatMap((id) => {
     const record = map.get(id)
     return record ? [dead(record, now)] : []
   })
-

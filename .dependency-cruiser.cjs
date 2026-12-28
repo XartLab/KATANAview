@@ -224,21 +224,24 @@ module.exports = {
     {
       name: 'book-wasm-standalone',
       severity: 'error',
-      comment: 'L2 盘口与热力图瓦片 Rust/WASM 核（packages/book-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
+      comment:
+        'L2 盘口与热力图瓦片 Rust/WASM 核（packages/book-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
       from: { path: '^packages/book-wasm/' },
       to: { path: '^(src|packages/(?!book-wasm/))' },
     },
     {
       name: 'orderflow-wasm-standalone',
       severity: 'error',
-      comment: '订单流聚合与足迹 Rust/WASM 核（packages/orderflow-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
+      comment:
+        '订单流聚合与足迹 Rust/WASM 核（packages/orderflow-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
       from: { path: '^packages/orderflow-wasm/' },
       to: { path: '^(src|packages/(?!orderflow-wasm/))' },
     },
     {
       name: 'replay-engine-standalone',
       severity: 'error',
-      comment: '定点数回放撮合引擎（packages/replay-engine）是 Rust NAPI-RS 原生包，不依赖应用或任何别的 @katanaview 包。',
+      comment:
+        '定点数回放撮合引擎（packages/replay-engine）是 Rust NAPI-RS 原生包，不依赖应用或任何别的 @katanaview 包。',
       from: { path: '^packages/replay-engine/' },
       to: { path: '^(src|packages/(?!replay-engine/))' },
     },

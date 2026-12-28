@@ -66,7 +66,8 @@ describe('回归趋势', () => {
   it('高基数窄幅序列与极小价序列不因平方相减失真（居中两遍最小二乘）', () => {
     const btc = Array.from({ length: 1000 }, (_, i) => 100_000 + 1e-5 * i + 0.001 * Math.sin(i))
     const btcFit = linregress(btc)!
-    expect(btcFit.m).toBeCloseTo(1e-5, 8)
+    // 正弦项本身也带一点斜率（约 1e-8），所以跟去掉基数后的同一串比，而不是跟 1e-5 比
+    expect(btcFit.m).toBeCloseTo(linregress(btc.map((value) => value - 100_000))!.m, 12)
     expect(btcFit.r).toBeGreaterThan(0.97)
     expect(btcFit.r).toBeLessThan(0.98)
 

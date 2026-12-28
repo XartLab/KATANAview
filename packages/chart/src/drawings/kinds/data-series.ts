@@ -48,9 +48,10 @@ export function linregress(ys: number[]): { m: number; b: number; sd: number; r:
   // Centered two-pass OLS avoids catastrophic cancellation in Σy² − (Σy)²/n
   // on high-baseline series (e.g. BTC ~100k, BRK.A ~700k) and micro-cap prices.
   const xMean = (n - 1) / 2
+  // 均值按相对第一根的偏差累加：全部相等时得到它本身，残差正好是 0
   let ySum = 0
-  for (let i = 0; i < n; i++) ySum += ys[i]
-  const yMean = ySum / n
+  for (let i = 0; i < n; i++) ySum += ys[i] - ys[0]
+  const yMean = ys[0] + ySum / n
   let sxx = 0
   let sxy = 0
   let syy = 0

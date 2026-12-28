@@ -51,30 +51,30 @@ describe('ticketFormReducer', () => {
   })
 })
 
-  it('applies exit templates and toggles percent/OCO/closeOnTrigger state deterministically', () => {
-    let state = createInitialTicketFormState()
-    state = ticketFormReducer(state, {
-      type: 'applyExitTemplate',
-      template: {
-        id: 't1',
-        name: 'Swing +2%/-1%',
-        mode: 'percent',
-        takeProfit: '2',
-        stopLoss: '1',
-        watchMode: 'mark',
-        autoCancel: true,
-      },
-    })
-    expect(state.exitsOn).toBe(true)
-    expect(state.byPercent).toBe(true)
-    expect(state.prices.takeProfit).toBe('2')
-    expect(state.prices.stopLoss).toBe('1')
-    expect(state.watchMode).toBe('mark')
-
-    state = ticketFormReducer(state, { type: 'setOcoEnabled', enabled: true })
-    state = ticketFormReducer(state, { type: 'setOcoGroupId', groupId: 'oco-a' })
-    state = ticketFormReducer(state, { type: 'setCloseOnTrigger', enabled: true })
-    expect(state.ocoEnabled).toBe(true)
-    expect(state.ocoGroupId).toBe('oco-a')
-    expect(state.closeOnTrigger).toBe(true)
+it('applies exit templates and toggles percent/OCO/closeOnTrigger state deterministically', () => {
+  let state = createInitialTicketFormState()
+  state = ticketFormReducer(state, {
+    type: 'applyExitTemplate',
+    template: {
+      id: 't1',
+      name: 'Swing +2%/-1%',
+      mode: 'percent',
+      takeProfit: '2',
+      stopLoss: '1',
+      watchMode: 'mark',
+      autoCancel: true,
+    },
   })
+  expect(state.exitsOn).toBe(true)
+  expect(state.byPercent).toBe(true)
+  expect(state.prices.takeProfit).toBe('2')
+  expect(state.prices.stopLoss).toBe('1')
+  expect(state.watchMode).toBe('mark')
+
+  state = ticketFormReducer(state, { type: 'setOcoEnabled', enabled: true })
+  state = ticketFormReducer(state, { type: 'setOcoGroupId', groupId: 'oco-a' })
+  state = ticketFormReducer(state, { type: 'setCloseOnTrigger', enabled: true })
+  expect(state.ocoEnabled).toBe(true)
+  expect(state.ocoGroupId).toBe('oco-a')
+  expect(state.closeOnTrigger).toBe(true)
+})

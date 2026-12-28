@@ -2878,8 +2878,7 @@ button.kc-object-name:hover {
   overflow: hidden;
   color: var(--ink-100);
   background: var(--ob-bg);
-  font:
-    400 var(--ob-font)/1 var(--font-sans);
+  font: 400 var(--ob-font)/1 var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
 .kc-book-tools,
@@ -5736,7 +5735,11 @@ button.kc-object-name:hover {
   bottom: 0;
   outline: 1px dashed var(--ink-100);
   outline-offset: -1px;
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink-100) 35%, transparent) 0 2px, transparent 2px 4px);
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ink-100) 35%, transparent) 0 2px,
+    transparent 2px 4px
+  );
 }
 .kc-rb-hollow {
   position: absolute;

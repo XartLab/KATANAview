@@ -134,7 +134,7 @@ export function extractIcuVariables(message) {
 
   const end = parseSegment(0, false)
   if (end < 0) return null
-  return [...vars].sort()
+  return [...vars].sort((a, b) => a.localeCompare(b))
 }
 
 const CURLY_QUOTES = /[\u2018\u2019\u201c\u201d]/

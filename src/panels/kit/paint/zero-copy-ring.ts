@@ -86,8 +86,7 @@ export class SpscFloat32Ring {
 
     const writePos = Atomics.load(this.control, WRITE_CURSOR_I32_INDEX)
     const readPos = Atomics.load(this.control, READ_CURSOR_I32_INDEX)
-    const freeBytes =
-      writePos >= readPos ? this.capacity - (writePos - readPos) - 1 : readPos - writePos - 1
+    const freeBytes = writePos >= readPos ? this.capacity - (writePos - readPos) - 1 : readPos - writePos - 1
 
     const tailSpace = this.capacity - writePos
     let targetWrite = writePos

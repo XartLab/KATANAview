@@ -51,12 +51,7 @@ export class GpuStage {
   backend = ''
 
   /** onReady：渲染器初始化好了（之前的 draw 都返回 false），宿主借此重画一遍。 */
-  constructor(
-    onReady: () => void,
-    onError: (error: unknown) => void,
-    encoded = false,
-    options: StageOptions = {},
-  ) {
+  constructor(onReady: () => void, onError: (error: unknown) => void, encoded = false, options: StageOptions = {}) {
     this.directPresentation = options.directSurface !== undefined
     this.canvas = options.directSurface ?? new OffscreenCanvas(1, 1)
     const forceWebGL = resolveForceWebGL(options.backend ?? 'webgl2')

@@ -38,6 +38,7 @@ import {
 } from '../shared'
 import { isDaily } from '../timeframe/go-to-date'
 import type { ChartStatus } from '../trade/trade-feed'
+import { isNativeSeries } from './live-chart-queries'
 
 const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || value === 'hidden' ? value : 'hover')
 
@@ -233,4 +234,3 @@ export type CompareEntry = { key: string; series: SeriesApi; detach: (() => void
 
 /** 把数据接到图上，返回断开函数；状态经 onStatus 报。 */
 export type ChartConnect = (chart: ChartApi, onStatus: (status: ChartStatus) => void) => () => void
-

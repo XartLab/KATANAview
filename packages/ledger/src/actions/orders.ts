@@ -14,13 +14,7 @@ import {
   type TriggerPxType,
   type Trade,
 } from '../types.ts'
-import {
-  MAX_ROWS,
-  MAX_NOTE,
-  MAX_ID,
-  type LedgerResult,
-  type ActionContext,
-} from './types.ts'
+import { MAX_ROWS, MAX_NOTE, MAX_ID, type LedgerResult, type ActionContext } from './types.ts'
 import {
   pendingPrefix,
   fail,
@@ -291,4 +285,3 @@ export function deleteSimple(
     message: /*i18n*/ { id: 'ledger.delete.done', message: '删除 {length} 条', values: { length: removed.length } },
   })
 }
-
