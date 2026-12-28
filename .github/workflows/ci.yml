@@ -130,6 +130,8 @@ jobs:
       # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
       - if: ${{ github.event_name == 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test:quick
+      # test:quick 只跑受改动影响的单测，只改工作流或 package.json 时选不到这条检查，所以单独跑。
+      - run: bash scripts/ci/annotate.sh node scripts/check-dependency-hygiene.mjs
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test
       - if: ${{ github.event_name != 'pull_request' }}
@@ -145,11 +147,9 @@ jobs:
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm --filter @katanaview/desktop build
 
-  # 浏览器测试固定分 4 片（Playwright 的 --shard，图表包与面板两套配置都按它分），分片数不随在线机器数变：池里有几个空闲 runner
-  # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
   native:
     name: Data engine (Linux)
-    # A 股看板等用例要用 Rust 写的数据引擎，产物不进仓库（#2501）。编一次给所有浏览器分片用，按 Rust 源码缓存。
+    # A 股看板等用例要用 Rust 写的数据引擎，产物不进仓库（#2501）。编一次给所有浏览器分片用，按源码、构建参数和工具链版本缓存。
     needs: dco
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
     runs-on: ubuntu-latest
@@ -159,28 +159,37 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Rust toolchain and cache key
+        id: key
+        # 键用构建脚本自己的 buildKey（含文件路径和构建参数），再加实际的 rustc 版本：stable 会自己升级。
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          key="$(node --input-type=module -e "import { buildKey } from './packages/data-engine/scripts/native-cache.mjs'; console.log(buildKey('packages/data-engine'))")"
+          rustc="$(rustc -vV | sha256sum | cut -c1-16)"
+          echo "value=data-engine-$key-$rustc" >> "$GITHUB_OUTPUT"
       - id: cache
         uses: actions/cache@v6
         with:
           path: packages/data-engine/native
-          key: data-engine-linux-x64-${{ hashFiles('packages/data-engine/Cargo.toml', 'packages/data-engine/Cargo.lock', 'packages/data-engine/build.rs', 'packages/data-engine/src/**/*.rs') }}
+          key: ${{ steps.key.outputs.value }}
       - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          node packages/data-engine/scripts/build-native.mjs
+        run: node packages/data-engine/scripts/build-native.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: data-engine-linux-x64
           path: packages/data-engine/native/*.node
-          retention-days: 1
+          # 隔几天只重跑失败的分片时还要能下到它。
+          retention-days: 7
           if-no-files-found: error
 
+  # 浏览器测试固定分 4 片（Playwright 的 --shard，图表包与面板两套配置都按它分），分片数不随在线机器数变：池里有几个空闲 runner
+  # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
   browser-shard:
     name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     # PR 上只在改了界面时跑；dco 没跑出结果（输出为空）也照跑。推到 main 时 dco 是 skipped，靠 !cancelled() 照跑。
     needs: [dco, native]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
+    if: ${{ !cancelled() && needs.native.result == 'success' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-docker' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
     timeout-minutes: 30
     strategy:
@@ -241,9 +250,10 @@ jobs:
   # 任何一片没过它就不过；合并 blob 报告也在这里。不在容器里跑，只装依赖、合报告，所以和 dco 一样读 RUNS_ON_LIGHT。
   browser:
     name: Browser tests
-    needs: browser-shard
+    needs: [native, browser-shard]
     # 分片整体被跳过（PR 没改界面、草稿）时汇总也跳过，不把 skipped 当成失败。
-    if: ${{ !cancelled() && needs.browser-shard.result != 'skipped' }}
+    # 看 native 有没有跑：它失败时分片全跳过，这里仍要跑并报红，不能跟着跳过。
+    if: ${{ !cancelled() && needs.native.result != 'skipped' }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     env:

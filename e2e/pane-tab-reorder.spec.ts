@@ -111,6 +111,7 @@ test('reorder-in-bar: 同一条标签条里拖：越过中线就换到那条缝�
   const shown = await boxOf(line(page))
   expect(shown.height, '插入线跟标签条一样高').toBeGreaterThanOrEqual(bar.height - 1)
   expect(shown.width, '线 2px 粗').toBeLessThanOrEqual(3)
+  expect(shown.x + shown.width, '线不出标签条').toBeLessThanOrEqual(bar.x + bar.width + 1)
   await page.mouse.up()
   await expect(line(page)).toHaveCount(0)
   await expect(labelsOf(page)).toHaveText([b, c, d, a])

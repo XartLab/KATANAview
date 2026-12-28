@@ -18,4 +18,16 @@ describe('check-dependency-hygiene', () => {
     expect(errors[0]).toContain('ci.yml:1')
     expect(errors[1]).toContain('ci.yml:3')
   })
+
+  it.each([
+    ['npx @playwright/test@1.56.1 --version', 1],
+    ['npx playwright@1.66.1-beta.1 --version', 1],
+    ['image: mirror.example.com/playwright:v1.56.1-noble', 1],
+    ["out=$(npx playwright --version)\necho x\necho $out | grep 'Version 1.56.1'", 1],
+    ["tsc --version | grep -F 'Version 5.9.3'", 0],
+    ['npx eslint-plugin-playwright@2.1.0', 0],
+    ['image: mcr.microsoft.com/playwright:v1.66.1-noble', 0],
+  ])('%s → %i', (text, count) => {
+    expect(findPlaywrightPinDrift('1.66.1', [{ file: 'ci.yml', text }])).toHaveLength(count)
+  })
 })
