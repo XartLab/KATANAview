@@ -85,22 +85,23 @@ export function pollDepth(
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let last: DepthUpdate | null = null
-    let live = false
+    // null 是还没有过结果：第一轮就取不到也要报一次断开。
+    let live: boolean | null = null
     const controller = new AbortController()
     async function round() {
       try {
         const quote = (await batch([request.symbol], controller.signal)).get(request.symbol)
         if (stopped) return
-        if (quote) {
-          const update: DepthUpdate = {
-            time: quote.time,
-            snapshot: true,
-            bids: quote.bids.map((level) => ({ price: level.price, amount: level.qty })),
-            asks: quote.asks.map((level) => ({ price: level.price, amount: level.qty })),
-          }
-          if (!last || !same(last, update)) onDepth(update)
-          last = update
+        // 上游回了但没有这只，也是没取到：不能报恢复。
+        if (!quote) throw new Error('腾讯没回这只的五档')
+        const update: DepthUpdate = {
+          time: quote.time,
+          snapshot: true,
+          bids: quote.bids.map((level) => ({ price: level.price, amount: level.qty })),
+          asks: quote.asks.map((level) => ({ price: level.price, amount: level.qty })),
         }
+        if (!last || !same(last, update)) onDepth(update)
+        last = update
         if (!live) {
           live = true
           onStatus?.(true)
@@ -108,9 +109,9 @@ export function pollDepth(
       } catch (error) {
         if (stopped) return
         options.log?.('A 股五档这一轮没取到', error)
-        if (live) {
+        if (live !== false) {
           live = false
-          onStatus?.(false)
+          onStatus?.(false, error instanceof Error ? error.message : String(error))
         }
       }
       if (!stopped) timer = setTimeout(() => void round(), marketHours(now()) ? liveMs : idleMs)

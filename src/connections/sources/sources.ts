@@ -11,6 +11,7 @@ import { type DatasetSpec } from '@katanaview/market/wire/dataset'
 import { translateText } from '../../i18n/translate-message'
 import { connectionGatedSources } from '../connect/connection-gate'
 import { now } from '../clock'
+import { recordDatasetFetch } from './dataset-fetches'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
 import type { DataSource } from './source-types'
@@ -150,14 +151,27 @@ export function datasetProvider(
   if (!found) return null
   const query = serviceSources.query(found.source)
   if (!query) return null
-  const provider = { source: found.source, name: found.name, spec: found.spec }
+  const source = found.source
+  // 每次取表记一笔（设置 › 数据源每行写「最近一次」，#3021）。回放取的是存档，不算数据源眼下通不通，不记。
+  const tracked: typeof query = async (id, params, signal) => {
+    const at = now()
+    try {
+      const table = await query(id, params, signal)
+      recordDatasetFetch(id, source, at, { provider: table.source.provider })
+      return table
+    } catch (error) {
+      recordDatasetFetch(id, source, at, { error })
+      throw error
+    }
+  }
+  const provider = { source, name: found.name, spec: found.spec }
   // 全部图表的回放开着：整个工作区共用回放时刻，表也按回放时刻取（服务用这一段回放的时钟出表）。单图回放只管那张图，表照旧取实时的。
   const replay = currentReplay()
-  if (!replayFollows(replay)) return { ...provider, query, clock: 'live' }
-  const replayed = serviceSources.replayQuery(found.source, replay.session)
+  if (!replayFollows(replay)) return { ...provider, query: tracked, clock: 'live' }
+  const replayed = serviceSources.replayQuery(source, replay.session)
   return replayed
     ? { ...provider, query: replayed, clock: 'replay' }
-    : { ...provider, query, clock: 'liveDuringReplay' }
+    : { ...provider, query: tracked, clock: 'liveDuringReplay' }
 }
 
 /** 服务报过的这个数据集的说明（不管连没连上）：空态里写缺的是哪个数据集、哪个连接提供它。 */

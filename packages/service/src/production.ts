@@ -14,6 +14,7 @@ import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/
 import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
+import { customFinancialProviders } from './exchanges/custom/ashare-financials.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -218,7 +219,8 @@ export function createProductionSources({
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
-    providers: ashareProviderSet([tdxLocal.provider]),
+    // 按配置接的数据源里接了 cn.financials 的，进「财务报表」的候选（#3021）。
+    providers: ashareProviderSet([tdxLocal.provider], customFinancialProviders(custom)),
     tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })

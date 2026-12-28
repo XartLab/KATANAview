@@ -8,11 +8,12 @@ import type { Bar } from '@katanaview/market/datafeed'
 import { textOf } from '@katanaview/market/wire/message'
 import { WireError, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { generateToken } from '../../access.ts'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createService, type Service } from '../../server.ts'
 import { goodHeaders, send } from '../../test-support.ts'
+import { createDepth } from './depth.ts'
 import { ashareAdapter, ashareInfo } from './index.ts'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createAshareRoutingAdmin } from './routing-admin.ts'
@@ -94,7 +95,7 @@ const reasonOf = async (run: () => Promise<unknown>) => {
 }
 
 describe('默认路由', () => {
-  it('六项能力都指向内置的；note 不加路由；五档内置没有，原因照旧', () => {
+  it('七项能力都指向内置的；note 不加路由；五档、财务这个内置桩没有，原因照旧', () => {
     const { router } = setup([stub('mine', ['bars.daily'], 20)])
     const rows = router.routing.matrix()
     expect(rows.map((row) => row.id)).toEqual([
@@ -104,6 +105,7 @@ describe('默认路由', () => {
       'quotes',
       'bars.minute',
       'depth5',
+      'financials',
     ])
     expect(rows.every((row) => row.effective === 'ashare')).toBe(true)
     expect(rows.filter((row) => row.usable).map((row) => row.id)).toEqual([
@@ -364,6 +366,192 @@ describe('目录与行情', () => {
   })
 })
 
+describe('财务报表（#3021）', () => {
+  const table = (id: string) => ({ dataset: 'cn.financials', rows: [{ symbol: '600519.XSHG', from: id }] }) as never
+  /** 只给财务的 provider：financials 回一张标了来源的表；calls 记下被问过什么。 */
+  function financial(id: string, extra: Partial<AshareProvider> = {}) {
+    const calls: unknown[] = []
+    const provider: AshareProvider = {
+      id,
+      name: `Source ${id}`,
+      provides: ['financials'],
+      open: () => ({
+        financials: async (params) => {
+          calls.push(params)
+          return table(id)
+        },
+      }),
+      ...extra,
+    }
+    return { provider, calls }
+  }
+  function setupFinancials(extras: AshareProvider[]) {
+    const builtinCalls: unknown[] = []
+    const builtin = stub('ashare', [...BUILTIN_PROVIDES, 'financials'], 10, {
+      upstream: { financials: 'Eastmoney F10' },
+    })
+    const opened = builtin.open
+    builtin.open = (c) => ({
+      ...opened(c),
+      financials: async (params) => {
+        builtinCalls.push(params)
+        return table('ashare')
+      },
+    })
+    const datasets: string[] = []
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async (dataset) => {
+        datasets.push(dataset)
+        return { dataset, rows: [] } as never
+      },
+      providers: ashareProviderSet(extras),
+      store: createRoutingStore({}),
+    })
+    return { router, builtinCalls, datasets, source: router.open(clock) }
+  }
+
+  it('默认取内置的；矩阵里这一行写内置背后的上游；别的数据集照旧给内置的 query，不跟路由走', async () => {
+    const mine = financial('mine')
+    const { router, source, builtinCalls, datasets } = setupFinancials([mine.provider])
+    const row = router.routing.matrix().find((item) => item.id === 'financials')!
+    expect(row).toMatchObject({ effective: 'ashare', usable: true, effectiveUpstream: 'Eastmoney F10' })
+    expect(row.candidates.map((item) => item.id)).toEqual(['ashare', 'mine'])
+    const got = await source.query!('cn.financials', { symbol: '600519.XSHG' }, signal)
+    expect(got.rows[0]).toMatchObject({ from: 'ashare' })
+    expect(builtinCalls).toEqual([{ symbol: '600519.XSHG' }])
+    await source.query!('cn.dragonTiger', {}, signal)
+    expect(datasets).toEqual(['cn.dragonTiger'])
+    expect(mine.calls).toEqual([])
+  })
+
+  it('选 mine 取 mine：内置的一次也没被问，note 写「财务报表 ← Source mine」', async () => {
+    const mine = financial('mine')
+    const { router, source, builtinCalls } = setupFinancials([mine.provider])
+    expect(await router.routing.select('financials', 'mine')).toEqual({ ok: true })
+    const got = await source.query!('cn.financials', { symbol: '000001.XSHE' }, signal)
+    expect(got.rows[0]).toMatchObject({ from: 'mine' })
+    expect(mine.calls).toEqual([{ symbol: '000001.XSHE' }])
+    expect(builtinCalls).toEqual([])
+    expect(note(router.info())).toContain('财务报表 ← Source mine')
+  })
+
+  it('选定的没就绪：报它的原因，不退回内置；矩阵里 usable 为假、最近一次取数记下没成与原因', async () => {
+    let ready = true
+    const mine = financial('mine', {
+      unavailable: () => (ready ? null : { code: 'not_configured', text: 'token missing' }),
+    })
+    const { router, source, builtinCalls } = setupFinancials([mine.provider])
+    await router.routing.select('financials', 'mine')
+    ready = false
+    const error = await reasonOf(() => source.query!('cn.financials', { symbol: '600519.XSHG' }, signal))
+    expect(error.reason).toEqual({ code: 'not_configured', text: 'token missing' })
+    expect(builtinCalls).toEqual([])
+    expect(mine.calls).toEqual([])
+    expect(router.routing.matrix().find((item) => item.id === 'financials')).toMatchObject({
+      effective: 'mine',
+      usable: false,
+      reason: { code: 'not_configured', text: 'token missing' },
+      lastFetch: { source: 'mine', ok: false, error: 'token missing' },
+    })
+  })
+
+  it('选定的取数抛错：错误原样传出去，不换源；成了以后最近一次改记成', async () => {
+    let fail = true
+    const flaky: AshareProvider = {
+      id: 'flaky',
+      name: 'Flaky',
+      provides: ['financials'],
+      open: () => ({
+        financials: async () => {
+          if (fail) throw new WireError('source_error', 'upstream 503')
+          return table('flaky')
+        },
+      }),
+    }
+    const { router, source, builtinCalls } = setupFinancials([flaky])
+    await router.routing.select('financials', 'flaky')
+    expect((await reasonOf(() => source.query!('cn.financials', { symbol: '600519.XSHG' }, signal))).message).toBe(
+      'upstream 503',
+    )
+    expect(builtinCalls).toEqual([])
+    expect(router.routing.matrix().find((item) => item.id === 'financials')!.lastFetch).toEqual({
+      source: 'flaky',
+      at: 0,
+      ok: false,
+      error: 'upstream 503',
+    })
+    fail = false
+    await source.query!('cn.financials', { symbol: '600519.XSHG' }, signal)
+    expect(router.routing.matrix().find((item) => item.id === 'financials')!.lastFetch).toEqual({
+      source: 'flaky',
+      at: 0,
+      ok: true,
+    })
+  })
+
+  it('请求进行中换了源：最近一次记在发起时的源名下，不记到新选的源（Codex P2，#3024）', async () => {
+    let release: () => void = () => {}
+    const slow: AshareProvider = {
+      id: 'slow',
+      name: 'Slow',
+      provides: ['financials'],
+      open: () => ({
+        financials: () =>
+          new Promise((resolve, reject) => {
+            release = () => reject(new WireError('source_error', 'slow 503'))
+          }),
+      }),
+    }
+    const { router, source } = setupFinancials([slow])
+    await router.routing.select('financials', 'slow')
+    const pending = source.query!('cn.financials', { symbol: '600519.XSHG' }, signal).catch(() => null)
+    await router.routing.select('financials', 'ashare')
+    release()
+    await pending
+    expect(router.routing.matrix().find((item) => item.id === 'financials')!.lastFetch).toEqual({
+      source: 'slow',
+      at: 0,
+      ok: false,
+      error: 'slow 503',
+    })
+  })
+
+  it('五档订阅建立后换了源：后来的推送仍记在订阅时的源名下', async () => {
+    let push: (levels: number) => void = () => {}
+    const depthSource = (id: string): AshareProvider => ({
+      id,
+      name: id,
+      provides: ['depth5'],
+      open: () => ({
+        feed: {
+          getBars: async () => [],
+          subscribeBars: () => () => {},
+          subscribeDepth: (_request, onDepth) => {
+            push = (levels) => onDepth({ bids: Array(levels).fill([1, 1]), asks: [] } as never)
+            return () => {}
+          },
+        },
+      }),
+    })
+    const { router, source } = setupFinancials([depthSource('book-a'), depthSource('book-b')])
+    await router.routing.select('depth5', 'book-a')
+    source.feed!.subscribeDepth!({ symbol: '600519.XSHG' }, () => {})
+    await router.routing.select('depth5', 'book-b')
+    push(5)
+    expect(router.routing.matrix().find((item) => item.id === 'depth5')!.lastFetch).toMatchObject({
+      source: 'book-a',
+      ok: true,
+    })
+  })
+
+  it('没声明财务的源选不上', async () => {
+    const { router } = setupFinancials([stub('bars-only', ['bars.daily'], 20)])
+    expect(await router.routing.select('financials', 'bars-only')).toEqual({ ok: false, error: 'not_declared' })
+  })
+})
+
 describe('路由存取', () => {
   let folder: string | undefined
   afterEach(async () => {
@@ -459,6 +647,7 @@ describe('HTTP：/ashare/routing', () => {
       'quotes',
       'bars.minute',
       'depth5',
+      'financials',
     ])
     const picked = await call('PUT', '/ashare/routing/bars.daily', { source: 'mine' })
     expect(picked.status).toBe(200)
@@ -578,4 +767,173 @@ it('转发实时报价断流和恢复，不让旧价挂在自选', async () => {
   )
   stop()
   expect(states).toEqual([false, true])
+})
+
+/** 一个推送由测试手动驱动的 provider：行情、五档、K 线各自的数据与状态回调都能单独触发。 */
+function pushSource(id: string) {
+  const hooks = {
+    quotes: { data: () => {}, status: (_live: boolean, _message?: string) => {} },
+    depth5: { data: () => {}, status: (_live: boolean, _message?: string) => {} },
+    'bars.daily': { data: () => {}, status: (_live: boolean, _message?: string) => {} },
+  }
+  const provider: AshareProvider = {
+    id,
+    name: id,
+    provides: ['quotes', 'depth5', 'bars.daily'],
+    open: () => ({
+      feed: {
+        getBars: async () => [bar(1)],
+        subscribeBars: (_request, onBar, onStatus) => {
+          hooks['bars.daily'] = { data: () => onBar(bar(1)), status: (live, message) => onStatus?.(live, message) }
+          return () => {}
+        },
+        subscribeDepth: (_request, onDepth, onStatus) => {
+          hooks.depth5 = {
+            data: () => onDepth({ bids: [], asks: [] } as never),
+            status: (live, message) => onStatus?.(live, message),
+          }
+          return () => {}
+        },
+      },
+      subscribeQuotes: (_refs, onQuotes, onStatus) => {
+        hooks.quotes = { data: () => onQuotes(new Map()), status: (live, message) => onStatus?.(live, message) }
+        return () => {}
+      },
+    }),
+  }
+  return { provider, hooks }
+}
+
+describe('最近一次取数（#3024 审查）', () => {
+  const lastOf = (router: AshareRouter, id: AshareCapabilityId) =>
+    router.routing.matrix().find((item) => item.id === id)!.lastFetch
+
+  const barsOf = (interval: string) => ({ symbol: '600519.XSHG', interval, limit: 2, signal })
+
+  it('不认识的周期、源没有的周期：没问源，日 K 与分钟 K 原有记录不变', async () => {
+    let now = 10
+    const builtin = stub('ashare', BUILTIN_PROVIDES, 10, { intervals: ['D', 'M1'] })
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async () => {
+        throw new WireError('not_found', 'none')
+      },
+      providers: ashareProviderSet([]),
+      store: createRoutingStore({}),
+    })
+    const { feed } = router.open({ now: () => now, every: () => () => {} })
+    await feed!.getBars(barsOf('D'))
+    await feed!.getBars(barsOf('M1'))
+    now = 20
+    for (const interval of ['M2', 'S1', 'M5', 'W'])
+      expect((await reasonOf(() => feed!.getBars(barsOf(interval)))).code).toBe('unsupported')
+    expect(lastOf(router, 'bars.daily')).toEqual({ source: 'ashare', at: 10, ok: true })
+    expect(lastOf(router, 'bars.minute')).toEqual({ source: 'ashare', at: 10, ok: true })
+  })
+
+  it('请求本身不合法（参数不对、不是 A 股股票）：不记到数据源名下', async () => {
+    let problem: WireError | null = null
+    const picky: AshareProvider = {
+      id: 'picky',
+      name: 'Picky',
+      provides: ['financials'],
+      open: () => ({
+        financials: async () => {
+          if (problem) throw problem
+          return { dataset: 'cn.financials', rows: [] } as never
+        },
+      }),
+    }
+    const { router, source } = setup([picky])
+    await router.routing.select('financials', 'picky')
+    await source.query!('cn.financials', { symbol: '600519.XSHG' }, signal)
+    for (const rejected of [
+      new WireError('invalid_request', '参数不对'),
+      new WireError('source_error', '不是 A 股股票', { code: 'source_unsupported', text: '不是 A 股股票' }),
+    ]) {
+      problem = rejected
+      await reasonOf(() => source.query!('cn.financials', { symbol: 'x' }, signal))
+      expect(lastOf(router, 'financials')).toEqual({ source: 'picky', at: 0, ok: true })
+    }
+  })
+
+  it('内置五档：断线后缺这只的那一轮，矩阵仍记没成', async () => {
+    vi.useFakeTimers()
+    try {
+      let answer: 'error' | 'missing' = 'error'
+      const depth = createDepth({
+        tencent: {
+          depth: async () => {
+            if (answer === 'error') throw new Error('503')
+            return new Map()
+          },
+        } as never,
+      })
+      const builtin: AshareProvider = {
+        id: 'ashare',
+        name: 'Builtin',
+        provides: ['depth5'],
+        open: () => ({
+          feed: { getBars: async () => [], subscribeBars: () => () => {}, subscribeDepth: depth.subscribe },
+        }),
+      }
+      const router = createAshareRouter({
+        base: ashareInfo(),
+        builtin,
+        query: async () => {
+          throw new WireError('not_found', 'none')
+        },
+        providers: ashareProviderSet([]),
+        store: createRoutingStore({}),
+      })
+      const stop = router.open(clock).feed!.subscribeDepth!({ symbol: '600519.XSHG' }, () => {})
+      await vi.advanceTimersByTimeAsync(0)
+      answer = 'missing'
+      // 非交易时段的间隔也在这段里走得到。
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      expect(lastOf(router, 'depth5')).toMatchObject({ source: 'ashare', ok: false, error: '503' })
+      stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.each(['quotes', 'depth5', 'bars.daily'] as const)(
+    '%s 订阅：成功、断线记原因、断线中的数据不算恢复、恢复记成功，来源一直是订阅时的',
+    async (capability) => {
+      let now = 1
+      const mine = pushSource('mine')
+      const { router } = setup([mine.provider])
+      await router.routing.select(capability, 'mine')
+      const source = router.open({ now: () => now, every: () => () => {} })
+      const forwarded: boolean[] = []
+      const status = (live: boolean) => void forwarded.push(live)
+      if (capability === 'quotes') source.subscribeQuotes!([], () => {}, status)
+      else if (capability === 'depth5') source.feed!.subscribeDepth!({ symbol: '600519.XSHG' }, () => {}, status)
+      else source.feed!.subscribeBars({ symbol: '600519.XSHG', interval: 'D' }, () => {}, status)
+      const push = mine.hooks[capability]
+      push.status(true)
+      expect(lastOf(router, capability)).toBeUndefined()
+      push.data()
+      expect(lastOf(router, capability)).toEqual({ source: 'mine', at: 1, ok: true })
+      await router.routing.select(capability, 'ashare')
+      now = 2
+      push.status(false, 'offline')
+      push.data()
+      expect(lastOf(router, capability)).toEqual({ source: 'mine', at: 2, ok: false, error: 'offline' })
+      now = 3
+      push.status(true)
+      expect(lastOf(router, capability)).toEqual({ source: 'mine', at: 3, ok: true })
+      now = 4
+      push.status(false)
+      expect(lastOf(router, capability)).toMatchObject({
+        source: 'mine',
+        at: 4,
+        ok: false,
+        error: { message: '推送断开' },
+      })
+      expect(forwarded).toEqual([true, false, true, false])
+    },
+  )
 })
