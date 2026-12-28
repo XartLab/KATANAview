@@ -29398,12 +29398,12 @@ msgstr "Merged screening results"
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "选股公式命中"
-msgstr "Screening formula hits"
+msgstr "Stock screening formula hits"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "选股公式命中数"
-msgstr "Screening formula hit counts"
+msgstr "Stock screening formula hit counts"
 
 #: src/analysis/board.ts
 msgid "选股分析"
