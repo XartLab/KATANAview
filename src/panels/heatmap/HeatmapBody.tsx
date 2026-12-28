@@ -62,16 +62,15 @@ const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue
 export function readColors(element: Element): HeatmapColors {
   const style = getComputedStyle(element)
   const light = style.colorScheme === 'light'
-  // 按通道算的那几个（面板底、正文字、深色岛的字与底）统一成 #rrggbb：扩展配色可以用别的写法。
-  const hex = (name: string, under?: string) => {
-    const value = css(style, name)
-    return toHexColor(element.ownerDocument, value, under) ?? value
-  }
-  const surface = hex('--kc-surface')
+  // 二维画的（价格轴底、刻度字）照原样用 CSS 写法，半透明的面色不能丢透明度；只有按通道算的和铺给 GPU 的换成不透明的
+  // #rrggbb（扩展配色可以用别的写法）。
+  const hex = (value: string, under: string) => toHexColor(element.ownerDocument, value, under) ?? value
+  const surface = css(style, '--kc-surface')
+  const solid = hex(surface, light ? '#ffffff' : '#000000')
   const outer = {
     background: surface,
     axis: surface,
-    text: hex('--ink-100', surface),
+    text: css(style, '--ink-100'),
     muted: css(style, '--ink-300'),
     grid: css(style, '--line-100'),
     ask: css(style, '--pnl-down-area'),
@@ -84,9 +83,10 @@ export function readColors(element: Element): HeatmapColors {
     crosshair: css(style, '--ink-200'),
     labelText: css(style, '--bg-000'),
   }
-  const lcd = hex('--lcd-bg', surface)
-  const island = light ? { fg: hex('--lcd-fg', lcd), bg: lcd } : null
-  return { ...outer, light, plot: plotColors(outer, island) }
+  const lcd = hex(css(style, '--lcd-bg'), solid)
+  const island = light ? { fg: hex(css(style, '--lcd-fg'), lcd), bg: lcd } : null
+  // plot 是热力区（GPU 那层）的一套：没有深色岛时底色也要不透明。
+  return { ...outer, light, plot: plotColors({ ...outer, background: solid }, island) }
 }
 
 export function HeatmapBody({ ctx }: { ctx: PanelContext }) {

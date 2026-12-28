@@ -599,7 +599,10 @@ describe('浅色主题：热力区是深色岛，岛里的线与字和外面的�
         expect(contrast(line, ground), `${palette.id} ${ground} ${line}`).toBeGreaterThanOrEqual(3)
     }
     // 深色主题不铺色板，用面板底。
-    expect(heatBackground({ ...paper, light: false }, PALETTES[0]!.stops)).toBe(paper.background)
+    // 深色主题铺的是热力区自己那套的底（没有深色岛时就是面板底的不透明色）。
+    expect(heatBackground({ ...paper, light: false, plot: plotColors(outer, null) }, PALETTES[0]!.stops)).toBe(
+      outer.background,
+    )
   })
 
   it('深色主题：岛里岛外同一套颜色', () => {

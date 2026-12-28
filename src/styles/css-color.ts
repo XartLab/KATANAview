@@ -3,7 +3,7 @@
 // 读色的地方先过这里，交给浏览器的画布换算。
 
 /** 换成不透明的 #rrggbb，半透明的叠在 under 上；浏览器认不出的、空串是 null。 */
-export function toHexColor(doc: Document, color: string, under = '#000000'): string | null {
+export function toHexColor(doc: Document, color: string, under: string): string | null {
   if (/^#[0-9a-f]{6}$/i.test(color)) return color
   if (color === '') return null
   const ctx = doc.createElement('canvas').getContext('2d', { willReadFrequently: true })

@@ -1309,7 +1309,10 @@ export type PanelHarness = {
   /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
   setConfirmAbove: (value: string) => void
   /** 套一套扩展配色（浅色），交回热力图读到的底色、网格色和桌面外壳收到的消息：颜色换算要真画布，只能在浏览器里量（#2734）。 */
-  probePalette(tokens: Record<string, string>): { background: string; grid: string; sent: unknown }
+  probePalette(
+    tokens: Record<string, string>,
+    mode?: 'light' | 'dark',
+  ): { background: string; grid: string; axis: string; muted: string; sent: unknown }
   /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
   crashPaintWorker(message: string): void
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
@@ -1406,14 +1409,14 @@ const harness: PanelHarness = {
   },
   /** 确认门槛（界面上在图表设置 › 交易里）：空串不确认。 */
   setConfirmAbove: (value: string) => host.setConfirmAbove(value),
-  probePalette(tokens) {
+  probePalette(tokens, mode = 'light') {
     let sent: unknown = null
     window.katanaDesktop = {
       service: () => Promise.resolve(null),
       onServiceChanged: () => () => {},
       setAppearance: (value) => void (sent = value),
     }
-    setPackPalettes([{ key: 'probe', name: 'probe', pack: 'probe', mode: 'light', tokens }])
+    setPackPalettes([{ key: 'probe', name: 'probe', pack: 'probe', mode, tokens }])
     applyAppearance(document.documentElement, { ...DEFAULT_APPEARANCE, palette: 'probe' }, false)
     const colors = readColors(document.body)
     const stops = [
@@ -1421,7 +1424,13 @@ const harness: PanelHarness = {
       [0.5, '#f5f5f5'],
       [1, '#1b7f3b'],
     ] as const
-    return { background: heatBackground(colors, stops), grid: colors.plot.grid, sent }
+    return {
+      background: heatBackground(colors, stops),
+      grid: colors.plot.grid,
+      axis: colors.axis,
+      muted: colors.muted,
+      sent,
+    }
   },
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
   crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),

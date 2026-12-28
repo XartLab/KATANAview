@@ -11,7 +11,9 @@ export function chartThemeColors(element: Element): Partial<ChartColors> {
   const css = (name: string) => style.getPropertyValue(name).trim()
   const value = css('--ink-100')
   // 图表包里有按 rgb 解析颜色的地方，压透明度要先统一成 #rrggbb（扩展配色可以用别的写法）。
-  const ink = toHexColor(element.ownerDocument, value) ?? value
+  const under = style.colorScheme === 'light' ? '#ffffff' : '#000000'
+  const surface = toHexColor(element.ownerDocument, css('--kc-surface'), under) ?? under
+  const ink = toHexColor(element.ownerDocument, value, surface) ?? value
   const tint = (percent: number) => inkAlpha(ink, percent)
   return {
     background: css('--kc-surface'),

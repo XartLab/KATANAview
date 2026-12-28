@@ -19,3 +19,15 @@ test('扩展配色换一种颜色写法：热力图铺的底色不变，外壳�
     expect(parseWindowAppearance(sent), surface).toEqual({ scheme: 'light', background: '#ffffff' })
   }
 })
+
+test('半透明的面色：热力图价格轴底原样留着透明度，铺给 GPU 的底是不透明色', async ({ page }) => {
+  await openPanel(page, { kind: 'inbox', symbol: null, width: 400, height: 300, time: EVENING })
+  const probe = (tokens: Record<string, string>, mode: 'light' | 'dark') =>
+    page.evaluate(([value, scheme]) => window.panelHarness.probePalette(value, scheme), [tokens, mode] as const)
+  const light = await probe({ 'kc-surface': 'rgba(255, 255, 255, 0.4)', 'ink-300': '#666666' }, 'light')
+  expect(light.axis).toBe('rgba(255, 255, 255, 0.4)')
+  expect(light.muted).toBe('#666666')
+  const dark = await probe({ 'kc-surface': 'rgba(255, 255, 255, 0.1)' }, 'dark')
+  expect(dark.axis).toBe('rgba(255, 255, 255, 0.1)')
+  expect(dark.background).toMatch(/^#[0-9a-f]{6}$/)
+})

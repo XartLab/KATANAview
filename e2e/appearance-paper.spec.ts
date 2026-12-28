@@ -69,37 +69,42 @@ const lowContrastText = (scope: Locator, canvasUnder?: [number, number, number])
       })
       return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
     }
-    const backdrop = (el: Element) => {
-      const layers: (readonly [number, number, number, number])[] = []
+    type Rgba = readonly number[]
+    const over = (top: Rgba, under: Rgba): Rgba => {
+      const a = top[3] + under[3] * (1 - top[3])
+      if (a === 0) return [0, 0, 0, 0]
+      return [...[0, 1, 2].map((i) => (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / a), a]
+    }
+    /**
+     * 浏览器的合成顺序：带 opacity 的元素连自己的底和里面的内容先合成一组，整组再按 opacity 叠到后面。
+     * 从最里面往外叠：start 是字色（量字）或全透明（量底）。
+     */
+    const composite = (el: Element, start: Rgba, canvasColor?: readonly number[]) => {
       const box = el.getBoundingClientRect()
       const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
       const covers = (node: Element) => {
         const rect = node.getBoundingClientRect()
         return rect.left <= x && x <= rect.right && rect.top <= y && y <= rect.bottom
       }
+      const paint = (acc: Rgba, node: Element) => {
+        const style = getComputedStyle(node)
+        const [r, g, b, a] = over(acc, rgba(style.backgroundColor))
+        return [r, g, b, a * Number(style.opacity)]
+      }
+      let acc = start
       for (let at: Element | null = el; at; at = at.parentElement) {
         // 图上的读数压在画布上：画布不是 CSS 背景，由调用方给它的底色。
-        if (canvas && at.classList.contains('kc-chart-plot')) {
-          layers.push([...canvas, 1])
-          break
-        }
+        if (canvasColor && at.classList.contains('kc-chart-plot')) acc = over(acc, [...canvasColor, 1])
+        acc = paint(acc, at)
         // 分段控件的选中底块是字前面的兄弟节点（绝对定位垫在下面），不在祖先链上。
-        const under = [...(at.parentElement?.children ?? [])]
-          .slice(0, [...(at.parentElement?.children ?? [])].indexOf(at))
-          .filter((node) => getComputedStyle(node).position === 'absolute' && covers(node))
-        const found = [at, ...under.reverse()]
-          .map((node) => rgba(getComputedStyle(node).backgroundColor))
-          .filter((layer) => layer[3] > 0)
-        layers.push(...found)
-        if (found.some((layer) => layer[3] >= 1)) break
+        const siblings = [...(at.parentElement?.children ?? [])]
+        for (const node of siblings.slice(0, siblings.indexOf(at)).reverse()) {
+          if (getComputedStyle(node).position !== 'absolute' || !covers(node)) continue
+          const [r, g, b, a] = paint([0, 0, 0, 0], node)
+          acc = over(acc, [r, g, b, a])
+        }
       }
-      let [r, g, b] = [255, 255, 255]
-      for (const [lr, lg, lb, la] of layers.reverse()) {
-        r = lr * la + r * (1 - la)
-        g = lg * la + g * (1 - la)
-        b = lb * la + b * (1 - la)
-      }
-      return [r, g, b]
+      return over(acc, [255, 255, 255, 1]).slice(0, 3)
     }
     const rootStyle = getComputedStyle(document.documentElement)
     const signals = new Set(
@@ -125,9 +130,8 @@ const lowContrastText = (scope: Locator, canvasUnder?: [number, number, number])
       if (el.closest(':disabled, [aria-disabled="true"], .kc-visually-hidden')) continue
       const [r, g, b, alpha] = rgba(style.color)
       if (signals.has([r, g, b].join())) continue
-      const a = alpha * opacity
-      const back = backdrop(el)
-      const fg = [r * a + back[0] * (1 - a), g * a + back[1] * (1 - a), b * a + back[2] * (1 - a)]
+      const back = composite(el, [0, 0, 0, 0], canvas)
+      const fg = composite(el, [r, g, b, alpha], canvas)
       const [hi, lo] = [lum(fg), lum(back)].sort((x, y) => y - x)
       const ratio = (hi + 0.05) / (lo + 0.05)
       checked += 1
@@ -174,6 +178,16 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   })
   expect((await lowContrastText(board(page))).bad.join()).toContain('看不清的正文')
   await page.locator('#faint-probe').evaluate((el) => el.remove())
+  // 半透明的一组（自带黑底白字）整组叠到白底上，黑底和白字一起变淡：只按字色乘透明度会漏。
+  await board(page).evaluate((root) => {
+    const box = document.createElement('div')
+    box.id = 'group-probe'
+    box.style.background = 'white'
+    box.innerHTML = '<p style="background:black;color:white;opacity:.5">半透明组里的正文</p>'
+    root.prepend(box)
+  })
+  expect((await lowContrastText(board(page))).bad.join()).toContain('半透明组里的正文')
+  await page.locator('#group-probe').evaluate((el) => el.remove())
 
   // 四格交易的主图自带深底（#0f0f0f），浅色主题下图上的读数也要看得清。
   // 先回到第一页：新开的交易页带上当前页的品种，订单簿才有内容。

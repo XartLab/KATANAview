@@ -105,7 +105,7 @@ export function heatBackground(
   colors: Pick<HeatmapColors, 'light' | 'background' | 'plot'>,
   stops: readonly HeatStop[],
 ): string {
-  if (!colors.light) return colors.background
+  if (!colors.light) return colors.plot.background
   const darkest = stops
     .map(([, color]) => color)
     .filter((color) => rgbOf(color) !== null)
