@@ -9,6 +9,7 @@ import { PINE_TITLES } from '../panels/chart/indicators/pine-titles'
 import { activateLocale, catalogs } from './i18n'
 import { INSPECT_LOCALE } from './locale'
 import { otherNames } from './names'
+import { UNTRANSLATED } from './test-untranslated'
 
 // 指标、画图工具、面板、快捷键的名字（#1505，规格 #1460）：显式 id 进 .po，中文是源文，英文在 en.po。
 // 每一类的 id 规则：study.<ref>.title、study.preset.<id>.title / .description、drawing.<id>.title、panel.<kind>.title
@@ -92,11 +93,6 @@ describe('功能名字的文案 id', () => {
   })
 
   it('切到英文：译过的显示英文名；没译的显示中文，不算错（先做中文）', async () => {
-    // 直接读 en.po：空的 msgstr 经构建编译后会补上中文源文，从编译结果里看不出空。
-    const po = Object.values(
-      import.meta.glob<string>('../**/locales/en.po', { query: '?raw', import: 'default', eager: true }),
-    ).join('\n')
-    const untranslated = new Set([...po.matchAll(/^msgid "([^"]+)"\nmsgstr ""\n(?!")/gm)].map((match) => match[1]))
     await activateLocale('en')
     try {
       expect(INDICATORS.find((item) => item.ref === 'volume-profile-tpo')?.name).toBe('Volume profile & TPO')
@@ -104,7 +100,7 @@ describe('功能名字的文案 id', () => {
       expect(CATALOG_ITEMS.find((item) => item.kind === 'journal')?.name).toBe('Trading Journal')
       expect(HOTKEYS.find((def) => def.id === 'chart.goToDate')?.name).toBe('Go to date')
       expect(PRESETS.find((item) => item.id === 'absorption')?.purpose).toContain('absorbed')
-      for (const item of all) if (!untranslated.has(item.id)) expect(item.shown(), item.id).not.toMatch(/[一-鿿]/)
+      for (const item of all) if (!UNTRANSLATED.has(item.id)) expect(item.shown(), item.id).not.toMatch(/[一-鿿]/)
     } finally {
       await activateLocale('zh-CN')
     }
