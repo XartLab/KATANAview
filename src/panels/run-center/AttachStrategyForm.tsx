@@ -30,7 +30,7 @@ import { AI_PARAMS, aiKeyNameError, aiKeyNameHelp, refusedAiInput } from './ai-p
 import { PreviewEstimate, RiskNote } from './PreviewEstimate'
 import { TrialBar } from './TrialBar'
 import { SignalFileNote } from './SignalFileNote'
-import { capSuggestion, riskSuggestion, type RiskSuggestion } from './launch-suggestions'
+import { capSuggestion, fillRisk, riskSuggestion, type RiskSuggestion } from './launch-suggestions'
 import {
   attachFieldError,
   capDraftOf,
@@ -266,7 +266,7 @@ export function AttachStrategyForm({
         String(initialDraft(entry.paramsSchema, {}).risk),
       )
       setRisk({ key: result.ok ? riskKey : null, advice })
-      setDraft((old) => ({ ...old, risk: advice.value ?? '' }))
+      setDraft((old) => fillRisk(old, draft.risk, advice.value ?? ''))
       setErrors(({ risk: _, ...rest }) => rest)
     }
     if (filledFor === asked) return

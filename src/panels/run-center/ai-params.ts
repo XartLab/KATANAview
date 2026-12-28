@@ -22,7 +22,10 @@ const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
 const KEY_PREFIX =
   /(^|[^A-Za-z0-9])sk-|^(sk|pk|rk)_(live|test|proj)|^gh[pousr]_|^github_pat_|^AIza|^AKIA|^eyJ|^xox[abp]-/
 
-/** 像密钥本身：常见前缀，或连着 20 个以上字母数字混排（变量名靠下划线分词，不会这样）。 */
+/**
+ * 像密钥本身：常见前缀，或连着 20 个以上字母数字混排。20 这个长度待定（测量票 #3349）。
+ * 只用来给不合规的输入挑提示、定清不清格：合规名字先按 AI_KEY_ENV_NAME 放行，后缀再长也不走这里。
+ */
 export function looksLikeSecret(value: string): boolean {
   const text = value.trim()
   return (

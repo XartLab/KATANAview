@@ -59,3 +59,11 @@ export function riskSuggestion(
 
 /** 本机模拟撮合下试跑用的 K 线：只为当场看到下单，不改策略默认。 */
 export const TRIAL_BAR = '1-MINUTE-LAST-EXTERNAL'
+
+/**
+ * 把单笔风险的建议写进草稿。asked 是发预估时那一格的值：对不上说明人在等答复时接手了（手填策略默认值时请求不变，
+ * 那次预估照样有效），不动它。
+ */
+export function fillRisk<T>(draft: Record<string, T>, asked: T | undefined, value: string): Record<string, T | string> {
+  return draft.risk === asked ? { ...draft, risk: value } : draft
+}
