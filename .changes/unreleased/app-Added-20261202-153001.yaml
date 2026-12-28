@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Key levels in symbol details.** The symbol details panel has a new Key Levels block: the three nearest resistances above the last price and the three nearest supports below it, each with its distance from the last price in percent and the group it comes from, plus the limit-up and limit-down prices for A-shares. Click a level to create a price alert at exactly that price, and add the Key Levels indicator to a chart to see the same levels drawn there; right-click a level line on the chart to alert on it."
+time: 2026-12-02T15:30:01Z

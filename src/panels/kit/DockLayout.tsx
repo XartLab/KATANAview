@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { SettingsDock } from './SettingsDock'
-import { DOCK_WIDTH_DEFAULT, clampDockWidth, dockMode } from './settings-model'
-import { restoreOpener } from './settings-opener'
+import { SettingsDock } from './settings/SettingsDock'
+import { DOCK_WIDTH_DEFAULT, clampDockWidth, dockMode } from './settings/settings-model'
+import { restoreOpener } from './settings/settings-opener'
 import type { PanelContext } from './types'
 
 // 面板的主体加设置栏的布局（#352）。主体始终是同一个节点（开关设置栏不重建它，图表不会重新初始化），栏开着时在右边另占一列、

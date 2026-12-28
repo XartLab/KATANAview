@@ -152,10 +152,12 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
 
   // 添加先给提供方卡片（#1671）：本地通达信要填路径，点卡片进表单，不像别的免密钥提供方那样点一下就连。
   await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
-  await expect(dialog(page).getByRole('button', { name: '本地通达信', exact: true })).toHaveAccessibleDescription(
-    '填 vipdoc 路径',
-  )
-  await dialog(page).getByRole('button', { name: '本地通达信', exact: true }).click()
+  // 只在提供方卡片组里找：连接窗下方「检测」的源切换里也有一个叫「本地通达信」的按钮（#2784）。
+  const tdxCard = dialog(page)
+    .getByRole('group', { name: '选一个提供方', exact: true })
+    .getByRole('button', { name: '本地通达信', exact: true })
+  await expect(tdxCard).toHaveAccessibleDescription('填 vipdoc 路径')
+  await tdxCard.click()
   // 读本机文件夹：有路径框，没有密钥框也没有环境；路径没填「连接」是灰的。
   await expect(form(page).getByLabel('vipdoc 路径')).toBeVisible()
   await expect(form(page).getByLabel('API Key', { exact: true })).toHaveCount(0)
@@ -183,7 +185,7 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready' })
   // 本机服务只有一份路径：已经有这个提供方的连接，不让再加第二个。
   await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
-  await dialog(page).getByRole('button', { name: '本地通达信', exact: true }).click()
+  await tdxCard.click()
   await expect(form(page).getByRole('alert')).toContainText('已经有一个本地通达信连接了')
   await expect(save).toBeDisabled()
   await form(page).getByRole('button', { name: '取消' }).click()

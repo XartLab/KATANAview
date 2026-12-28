@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[package]
+name = "katana-orderflow-wasm"
+description = "Zero-dependency Rust/WASM orderflow bar aggregator, footprint calculator, and GPU instance packer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"

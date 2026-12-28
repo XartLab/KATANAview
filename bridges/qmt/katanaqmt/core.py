@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only AND MIT
 """桥的核心：协议命令怎么处理。不碰网络也不碰 xtquant（经 XtPort 接口），所以能用假对象单测。
 
-默认锁住、两道开关（照 qmtserver / qmtlink 的默认关加双开关，见 docs/architecture/trading/channels.md）：
-命令行 --enable-trading 与环境变量 KATANA_QMT_ALLOW_TRADING=1 都有，才接下单与撤单；否则一律回 locked。
-即使开了，每条命令还要带网关签的一次性令牌（auth.py），先写审计日志再发给 QMT。
+桥默认可下单（decisions 2026-12-17：实盘直接连、不设默认锁）；只读锁是 KATANA 连接里的一项，由本机服务一侧拦，桥不再有开关。
+每条命令要带网关签的一次性令牌（auth.py），先写审计日志再发给 QMT。
 """
 
 from __future__ import annotations
@@ -14,8 +13,6 @@ from typing import Any, Callable, Protocol
 from . import PROTOCOL_VERSION
 from .audit import AuditLog
 from .auth import AuthVerifier
-
-LOCKED_MESSAGE = "桥是锁住的：要下单，启动时同时加 --enable-trading 和环境变量 KATANA_QMT_ALLOW_TRADING=1"
 
 
 class XtPort(Protocol):
@@ -42,7 +39,6 @@ class BridgeCore:
         verifier: AuthVerifier,
         audit: AuditLog,
         clock: Callable[[], int],
-        trading_enabled: bool,
     ):
         self.xt = xt
         self._token = token
@@ -51,7 +47,6 @@ class BridgeCore:
         self._verifier = verifier
         self._audit = audit
         self._clock = clock
-        self.trading_enabled = trading_enabled
         self._seq = 0
 
     # ---- 连接 ----
@@ -68,7 +63,6 @@ class BridgeCore:
             "v": PROTOCOL_VERSION,
             "account": self.account,
             "env": self.env,
-            "trading": "enabled" if self.trading_enabled else "locked",
             "xt": "connected" if self.xt.connected() else "disconnected",
             # 桥的时钟：服务据此估两边的时钟差，按桥的时钟签令牌
             "time": self._clock(),
@@ -117,11 +111,8 @@ class BridgeCore:
         return reply
 
     def _gate(self, op: str, frame: dict[str, Any]) -> dict[str, Any] | None:
-        """锁、令牌、审计：任何一道不过都不碰 QMT。通过返回 None。顺序是先锁、再令牌、最后审计。"""
+        """令牌、审计：任何一道不过都不碰 QMT。通过返回 None。"""
         ident = frame.get("id")
-        if not self.trading_enabled:
-            self._try_audit("refused", op=op, reason="locked", command=_loggable(frame))
-            return self._ack(ident, False, "locked", LOCKED_MESSAGE)
         checked = self._verifier.verify(op, frame)
         if not checked.ok:
             self._try_audit("refused", op=op, reason=checked.code, command=_loggable(frame))

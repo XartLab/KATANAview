@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Datasets can mark a column as additive.** A numeric column such as turnover, market capitalisation, seal order value or open interest can now be declared additive, meaning its values add up across rows into a meaningful total. The standard A-share and crypto datasets mark theirs; prices, percentages, ranks, counts, cumulative figures and signed net amounts are left unmarked. Extension packs can set `additive` on their own columns."
+time: 2026-11-22T10:00:00Z

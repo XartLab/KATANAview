@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
+import { tradeArchiveInputSchema } from './trade-archive.ts'
 import { datasetSpecSchema } from './dataset.ts'
 import type { Message, Text } from './message.ts'
 import type { Role } from './trading.ts'
@@ -57,7 +58,7 @@ export type CapabilityId = (typeof CAPABILITY_IDS)[number]
 
 /**
  * 缺什么、取不到的原因：not_configured 缺 Key 或没登录；source_unsupported 这个源本来就没有；tier_insufficient 套餐不够；disconnected 源现在断了（未连接）；
- * 后四个是数据集取不到时（query.get，dataset.ts）：timeout 上游超时；format_changed 上游格式变了；non_trading_day 非交易日；not_ready 数据还没出。error 其他。
+ * 后五个是数据集取不到时（query.get，dataset.ts）：timeout 上游超时；format_changed 上游格式变了；non_trading_day 非交易日；not_ready 数据还没出；preparing 第一次要的数据服务正在后台取，取完就有。error 其他。
  */
 export const REASON_CODES = [
   'not_configured',
@@ -68,6 +69,7 @@ export const REASON_CODES = [
   'format_changed',
   'non_trading_day',
   'not_ready',
+  'preparing',
   'error',
 ] as const
 export type ReasonCode = (typeof REASON_CODES)[number]
@@ -85,8 +87,19 @@ export const messageSchema: z.ZodType<Message> = z.lazy(() =>
 /** 给人看的一段话：字符串（专名、数据源给的原话）或消息描述符。 */
 export const textSchema = (max: number): z.ZodType<Text> => z.union([z.string().max(max), messageSchema])
 
-const reasonSchema = z.object({ code: z.enum(REASON_CODES), text: textSchema(500) })
-export type Reason = { code: ReasonCode; text: Text }
+/** 后台正在取的进度：取到几个、一共几个（还不知道总数是 null）。只跟 preparing 一起给。 */
+export type ReasonProgress = { done: number; total: number | null }
+const progressSchema = z.object({
+  done: z.number().int().nonnegative(),
+  total: z.number().int().positive().nullable(),
+})
+
+const reasonSchema = z.object({
+  code: z.enum(REASON_CODES),
+  text: textSchema(500),
+  progress: progressSchema.optional(),
+})
+export type Reason = { code: ReasonCode; text: Text; progress?: ReasonProgress }
 
 /** bars 的 intervals：'all' 任何合法周期都能给；或列出能给的，synthesized 是其中从更小周期合出来的。 */
 const intervalsSchema = z.union([
@@ -109,6 +122,8 @@ const capabilitySchema = z.object({
    * 行情能回放不等于表能回放：币安、OKX 的回放只放 K 线与逐笔，回放对象上没有 query，表只有实时的（PR #2642 评审）。
    */
   replay: z.boolean().optional(),
+  /** 只在 trades 上：true 是本机存着逐笔，能直接要足迹柱与覆盖情况（tradeBars.get、tradeCoverage.get，#1786）。 */
+  archive: z.boolean().optional(),
 })
 export type Capability = z.infer<typeof capabilitySchema>
 
@@ -124,6 +139,14 @@ const replayHistorySchema = z
     finest: z.string().min(1).max(32),
     tradesWindowMs: z.number().positive().nullable(),
     text: textSchema(500),
+    /**
+     * 写了就是：现取逐笔赶不上回放（OKX 每页 100 笔，BTC 永续 5 分钟要一百多页、十几秒），只有本机存着的这几段能按逐笔撮合，别处按 K 线估算；
+     * 逐笔面板不受影响，照旧现取。to 是 null：一直录到现在。
+     */
+    stored: z
+      .array(z.object({ instrument: z.string().min(1).max(128), from: z.number(), to: z.number().nullable() }).strict())
+      .max(256)
+      .optional(),
   })
   .strict()
 export type ReplayHistory = z.infer<typeof replayHistorySchema>
@@ -179,16 +202,21 @@ export const servesBars = (info: SourceInfo): boolean => {
 
 /**
  * 这类产品回放到 at 这一刻（墙钟 wall）还有没有逐笔：没有就只能按 K 线估算，给出估算用的最细周期与原因；有是 null。
- * 逐笔能取的区间是 [wall − tradesWindowMs, …)，随墙钟往前走。
+ * 逐笔能取的区间是 [wall − tradesWindowMs, …)，随墙钟往前走；写了 stored 的，还得在本机存着的那一段里。
  */
 export function replayTradesGap(
   history: readonly ReplayHistory[] | undefined,
   product: string,
+  instrument: string,
   at: number,
   wall: number,
 ): { finest: string; text: Text } | null {
   const entry = history?.find((item) => item.product === product)
-  if (!entry || entry.tradesWindowMs === null || at >= wall - entry.tradesWindowMs) return null
+  if (!entry) return null
+  const kept =
+    !entry.stored ||
+    entry.stored.some((item) => item.instrument === instrument && at >= item.from && at <= (item.to ?? wall))
+  if (kept && (entry.tradesWindowMs === null || at >= wall - entry.tradesWindowMs)) return null
   return { finest: entry.finest, text: entry.text }
 }
 
@@ -239,10 +267,24 @@ type OpDef = { kind: OpKind; capability: CapabilityId | null; roles?: readonly R
 export const OPS = {
   'sources.watch': { kind: 'stream', capability: null, params: z.object({}).strict() },
   'replay.set': { kind: 'request', capability: null, params: replayClockSchema },
-  'replay.end': { kind: 'request', capability: null, params: z.object({ session: z.number().int().min(1) }).strict() },
+  /** 页面播到了 time：回放撮合只走到这里（replay-matching.ts）。只由发起回放的那一页的主线程发。 */
+  'replay.seen': {
+    kind: 'request',
+    capability: null,
+    params: z.object({ session: z.number().int().min(1), time: z.number().finite() }).strict(),
+  },
+  /** time 是退出时页面停在的那一刻。 */
+  'replay.end': {
+    kind: 'request',
+    capability: null,
+    params: z.object({ session: z.number().int().min(1), time: z.number().finite().optional() }).strict(),
+  },
   // 本机服务存的历史（决策记录 0045，取代 0033 的块缓存与它的上限）：看占用、清空（只清本地仓库）。只给 ui：这是用户在设置里做的事，Agent 不碰。回 HistoryCacheStatus。
   'historyCache.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
   'historyCache.clear': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
+  // 逐笔存档（#1786）：录哪些品种、留几天、最多占多少，和现在的进度、缺口、占用。同上只给 ui。
+  'tradeArchive.get': { kind: 'request', capability: null, roles: ['ui'], params: z.object({}).strict() },
+  'tradeArchive.set': { kind: 'request', capability: null, roles: ['ui'], params: tradeArchiveInputSchema },
   // 强平常驻订阅（#1995）：界面把自选与工作区里的永续品种全量交给本机服务，服务常驻订阅它们的强平流并存档（面板关了也在攒）。
   // 只给 ui；回 { watching }（实际订了几个，超过上限的被截掉）。
   'derivatives.watch': {
@@ -270,6 +312,26 @@ export const OPS = {
       .strict(),
   },
   'trades.get': { kind: 'request', capability: 'trades', params: z.object(historyShape).strict() },
+  // 存着的逐笔（#1786）：覆盖到哪儿、建好的时间柱（带价位明细，trade-archive.ts 的 WireBar）。这个品种没有在存时回 null。
+  'tradeCoverage.get': {
+    kind: 'request',
+    capability: 'trades',
+    params: z.object({ ...sourceShape, symbol: text(64), start: finite, end: finite }).strict(),
+  },
+  'tradeBars.get': {
+    kind: 'request',
+    capability: 'trades',
+    params: z
+      .object({
+        ...sourceShape,
+        symbol: text(64),
+        ms: z.number().int().positive().max(86_400_000),
+        tickSize: finite.positive(),
+        start: finite,
+        end: finite.optional(),
+      })
+      .strict(),
+  },
   'trades.subscribe': {
     kind: 'stream',
     capability: 'trades',

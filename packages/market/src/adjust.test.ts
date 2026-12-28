@@ -5,7 +5,7 @@ import { adjustBars, exRightsRatio, factorAt, withAdjustment, type AdjustFactor 
 import { textOf, type Text } from './wire/message'
 import { dayReference } from './sim/ashare'
 import { isTradingDay } from './rules'
-import { SIM_EX_RIGHTS_DATE, SIM_INSTRUMENTS, simBars, simFactors } from './sim/sim-market'
+import { SIM_EX_RIGHTS_DATE, SIM_FUND_SPLIT_DATE, SIM_INSTRUMENTS, simBars, simFactors } from './sim/sim-market'
 
 // 比例复权（#460）。金样例是手算的一只股票，两次除权除息（数是为了好算挑的，不是哪只真股票）：
 // - 2025-06-16 除权除息「10 送 3 派 5」：每股送 0.3 股、派现 0.5 元，除权前一天（06-13）收盘 20.00。
@@ -102,7 +102,7 @@ describe('比例复权的算法（手算金样例）', () => {
 function rawFeed(daily: readonly Bar[]) {
   const requests: BarsRequest[] = []
   const subscriptions: { symbol: string; interval: string; adjust?: string }[] = []
-  let push: ((item: Bar) => void) | null = null
+  let push: ((item: Bar, backfill?: boolean) => void) | null = null
   const feed: Datafeed = {
     async getBars(request) {
       requests.push(request)
@@ -122,7 +122,7 @@ function rawFeed(daily: readonly Bar[]) {
       }
     },
   }
-  return { feed, requests, subscriptions, push: (item: Bar) => push?.(item) }
+  return { feed, requests, subscriptions, push: (item: Bar, backfill?: boolean) => push?.(item, backfill) }
 }
 
 describe('withAdjustment：在数据源外面套上复权', () => {
@@ -178,9 +178,13 @@ describe('withAdjustment：在数据源外面套上复权', () => {
       factors: () => new Promise<AdjustFactor[]>((resolve) => (resolveFactors = resolve)),
     })
     const got: Bar[] = []
-    const stop = adjusted.subscribeBars({ symbol: 'X', interval: 'D', adjust: 'backward' }, (item) => got.push(item))
+    const backfills: unknown[] = []
+    const stop = adjusted.subscribeBars({ symbol: 'X', interval: 'D', adjust: 'backward' }, (item, backfill) => {
+      got.push(item)
+      backfills.push(backfill)
+    })
     expect(raw.subscriptions).toEqual([{ symbol: 'X', interval: 'D' }])
-    raw.push(WEEK[4])
+    raw.push(WEEK[4], true)
     expect(got).toEqual([])
     resolveFactors(halving)
     await Promise.resolve()
@@ -188,6 +192,8 @@ describe('withAdjustment：在数据源外面套上复权', () => {
     expect(got.map((item) => item.close)).toEqual([21.6])
     raw.push({ ...WEEK[4], close: 11 })
     expect(got.map((item) => item.close)).toEqual([21.6, 22])
+    // 补来的那根经过复权还是标明补来的。
+    expect(backfills).toEqual([true, undefined])
     stop()
 
     const failing = withAdjustment(rawFeed(WEEK).feed, { factors: async () => Promise.reject(new Error('上游拒绝')) })
@@ -233,7 +239,26 @@ describe('模拟 A 股的除权事件（模拟深主板）', () => {
     expect(reference).toBeCloseTo((close - 0.5) / 1.3, 2)
     expect(factors[0].factor).toBe(close / reference)
     expect(factors[0].factor).toBeGreaterThan(1.3)
-    for (const other of SIM_INSTRUMENTS.filter((item) => item !== instrument)) expect(simFactors(other.ref)).toEqual([])
+    const withEvents = SIM_INSTRUMENTS.filter((item) => item.sim.exRights).map((item) => item.code)
+    expect(withEvents).toEqual(['004998', '589990'])
+    for (const other of SIM_INSTRUMENTS.filter((item) => !item.sim.exRights)) expect(simFactors(other.ref)).toEqual([])
+  })
+
+  it('模拟 ETF：1 拆 2 派 0.02，参考价按 0.001 取整，因子略大于 2；前复权后拆分前后接得上', () => {
+    const fund = SIM_INSTRUMENTS.find((item) => item.code === '589990')!
+    const splitDay = day(SIM_FUND_SPLIT_DATE)
+    const [factor] = simFactors(fund.ref)
+    expect(factor.time).toBe(splitDay)
+    const reference = dayReference(fund, splitDay)!.prevClose
+    expect(Number(reference.toFixed(3))).toBe(reference)
+    expect(factor.factor).toBeGreaterThan(2)
+    expect(factor.factor).toBeLessThan(2.1)
+    const raw = simBars(fund, 'D', { start: splitDay - 5 * DAY, end: splitDay + 5 * DAY, limit: 20, now })
+    const forward = adjustBars(raw, [factor], 'forward')
+    const last = raw.findLastIndex((item) => item.time < splitDay)
+    // 不复权在拆分日跳下一半；前复权后前一天收盘与拆分日开盘差不到 10%（涨跌停幅度）。
+    expect(raw[last + 1].open / raw[last].close).toBeLessThan(0.6)
+    expect(Math.abs(forward[last + 1].open / forward[last].close - 1)).toBeLessThan(0.1)
   })
 
   it('不复权的日线在除权日跳下来；前复权后除权日之前的按比例变了，之后的不变', () => {

@@ -22,7 +22,7 @@
 | [0003](./0003-primitives-are-the-only-extension-point.md) | 往图上加东西只走可画层 | 已采纳 |
 | [0004](./0004-candle-geometry-from-openmarket.md) | K 线几何照 OpenMarket，与画法分开 | 已采纳 |
 | [0005](./0005-motion-measured-from-openmarket.md) | 动效与手感照 OpenMarket 实测 | 已采纳 |
-| [0006](./0006-gpu-via-threejs-orderflow-first.md) | GPU 用 Three.js，订单流先上，K 线暂留 Canvas2D | 已采纳（足迹那半句被 0012 改了） |
+| [0006](./0006-gpu-via-threejs-orderflow-first.md) | GPU 用 Three.js，足迹主线程例外见 0016 | 已采纳 |
 | [0007](./0007-datafeed-modelled-on-tradingview.md) | 数据源接口照 TradingView Datafeed，引擎不带交易所 | 已采纳 |
 | [0008](./0008-source-in-console-split-with-history.md) | 源头在 Console，带历史拆到图表仓库 | 已采纳 |
 | [0009](./0009-trades-and-depth-in-datafeed.md) | 逐笔与盘口进同一个数据源接口，盘口给绝对量、断档由数据源负责 | 已采纳 |
@@ -33,3 +33,5 @@
 | [0014](./0014-main-series-owns-time-scale.md) | 主序列定时间轴，加上的序列对到主序列的 K 线上 | 已采纳 |
 | [0015](./0015-price-scale-ids-are-sides.md) | 价格轴的 id 指边，主价格轴能放左或右，一边一列 | 已采纳 |
 | [0016](./0016-footprint-on-gpu-layer-main-thread.md) | 足迹改走主线程里的 GPU 层，字形图集贴字，贴进主层 | 已采纳 |
+| [0017](./0017-webgpu-wgsl-numerical-and-portability-standard.md) | WebGPU/WGSL 数值精度、硬件可移植性与计算内核不变量标准 | 已采纳 |
+| [0018](./0018-hybrid-native-webgpu-footprint-and-shared-stage.md) | 混合原生 WebGPU 足迹管线、共享舞台设备与零拷贝通信不变量 | 已采纳 |

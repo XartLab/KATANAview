@@ -113,6 +113,18 @@ export function positionLevels(d: Drawing, pip: number): { stop: number; profit:
   }
 }
 
+/** TV "Reverse" (position context menu and floating toolbar; blog
+ *  "Reversing long and short positions", read 2026-11-15: "The profit level
+ *  will become the stop level and vice versa"): long <-> short with the two
+ *  offsets swapped, so the zones keep their prices and only change roles.
+ *  Null for any other kind. */
+export function reversePosition(d: Drawing, pip: number): Drawing | null {
+  if (d.kind !== 'long-position' && d.kind !== 'short-position') return null
+  const { stop, profit } = positionLevels(d, pip)
+  const kind = d.kind === 'long-position' ? 'short-position' : 'long-position'
+  return { ...d, kind, style: { ...d.style, stopLevel: profit, profitLevel: stop } } as Drawing
+}
+
 /** TV riskSize: the money at risk. */
 export function positionRiskSize(s: DrawingStyle): number {
   const account = s.accountSize ?? POSITION_DEFAULTS.accountSize

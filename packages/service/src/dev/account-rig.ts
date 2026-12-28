@@ -55,8 +55,14 @@ export async function createAccountRig(
   const base = createOkxAccountManager({
     vault,
     makeRest: (credentials, env) => createOkxPrivateRest({ credentials, env, baseUrl: fake.url, timeoutMs: 2000 }),
-    makeStream: (credentials) =>
-      createOkxPrivateStream({ credentials, wsUrl: fake.wsUrl, reconnectMs: 20, log: (message) => logs.push(message) }),
+    makeStream: (credentials, env) =>
+      createOkxPrivateStream({
+        credentials,
+        env,
+        wsUrl: fake.wsUrl,
+        reconnectMs: 20,
+        log: (message) => logs.push(message),
+      }),
     retryMs: () => 20,
     log: (message) => logs.push(message),
   })

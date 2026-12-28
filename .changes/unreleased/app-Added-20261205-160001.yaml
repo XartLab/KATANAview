@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Intraday sector rotation.** A new built-in A-share tool, and a new \"Intraday fund flow\" board template around it, shows how money and prices rotate across sectors during the session. The local service saves a minute snapshot of the sector fund-flow table while the market is open; the tool draws the cumulative net inflow (or change) of the ten strongest and ten weakest sectors over a dashed index line, with names written at the line ends instead of a legend. Hover a line to bring it forward and read every sector's rank at that minute, drag or press play to replay the day in 12 seconds, and sort the intraday ranking by activity, score, change, rank gain or flow; clicking a row or a line links that sector to the rest of the board. Minutes the service was not running show as gaps rather than being filled in, and days without saved snapshots say why."
+time: 2026-12-05T16:00:00Z

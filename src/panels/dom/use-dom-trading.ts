@@ -4,12 +4,13 @@ import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { dec, formatPrice, formatQty, parseDec, type Account, type Order, type Side } from '@katanaview/ledger'
 import type { OrderRequest } from '../../execution/client'
-import { appDefaultQty } from '../../execution/replay-hints'
+import { notionalOf, needsConfirm } from '../kit/order/confirm-rule'
 import { usePanelHost } from '../kit/host'
-import { rememberedQty, rememberQty } from '../kit/last-qty'
-import { typeName } from '../kit/order-ticket-model'
-import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
-import { noteResult } from '../kit/trade-note'
+import { rememberQty } from '../kit/order/last-qty'
+import { defaultQty } from '../kit/order/order-qty'
+import { typeName } from '../kit/order/order-ticket-model'
+import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
+import { noteResult } from '../kit/order/trade-note'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
@@ -18,7 +19,7 @@ import { clickOrder } from './dom-orders'
 import { orderMarks, priceOfTicks, qtyPresets } from './dom-trading'
 
 // 盘口点价下单的状态与动作（#1700）。账户、下单、改单、撤单都经 host.execution（唯一入口，决策记录 0016、0029），
-// 先预检（order.check，被拒把原因写在盘口顶部的提示条上）、再按「一键交易」开关决定弹不弹确认框（共用下单面板的确认框与开关）。
+// 先预检（order.check，被拒把原因写在盘口顶部的提示条上）、再按「超过这个名义价值要确认」决定弹不弹确认框（共用下单面板的确认框与那一项设置）。
 // 订阅只订阅台账与执行客户端的版本、锁与连接状态，不订阅最新价（每一笔逐笔一次）：盘口梯跟着这个钩子重渲，要显示最新价的（持仓盈亏）在提示条自己里订阅。
 
 export type DomInstrument = { tickSize: number; minQty?: number; qtyStep?: number; base: string }
@@ -45,10 +46,20 @@ export type DomTrading = {
   /** 画图 Worker 回报的点价动作。 */
   act: (action: DomAction) => void
   cancelAll: () => void
+  /** 撤这个品种上一边的全部挂单（照 TradingView 盘口底部买量、卖量两边的 ×）。 */
+  cancelSide: (side: Side) => void
+  /** 按交易条的数量下市价单（照 TradingView 盘口底部的 Buy Mkt / Sell Mkt）。 */
+  market: (side: Side) => void
   pickAccount: (id: string) => void
 }
 
-export function useDomTrading(ctx: PanelContext, symbol: string, instrument: DomInstrument): DomTrading {
+/** last 是品种的最新价：市价单按它估名义价值。 */
+export function useDomTrading(
+  ctx: PanelContext,
+  symbol: string,
+  instrument: DomInstrument,
+  last: number | null,
+): DomTrading {
   const host = usePanelHost()
   const accounts = useLedgerRead(readAccounts)
   const live = useLedgerRead(readLiveOrders)
@@ -61,7 +72,7 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
   const account = pickTradeAccount(choices, tradeAccount)
   const [typed, setTyped] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<DomConfirm | null>(null)
-  const fallbackQty = rememberedQty(symbol) ?? (instrument.minQty ? String(instrument.minQty) : appDefaultQty(symbol))
+  const fallbackQty = defaultQty(symbol, instrument.minQty)
   const qty = typed ?? fallbackQty
   const reason = !account
     ? t`没有能下单的账户`
@@ -87,7 +98,8 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
   const submit = async (request: OrderRequest, side: Side, lines: string[]) => {
     const checked = await host.execution.check(request)
     if (!checked.ok) return note(checked.message)
-    if (host.store.get().prefs.oneTap) return send(request)
+    const price = request.type === 'limit' ? request.price : request.type === 'market' ? last : request.stopPrice
+    if (!needsConfirm(host, notionalOf(request.qty, price))) return send(request)
     const code = instrumentCode(symbol)
     setConfirming({
       request,
@@ -116,6 +128,14 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     void submit(request, chosen.side, [head, account.name])
   }
 
+  const market = (side: Side) => {
+    if (!account) return
+    if (!parseDec(qty.trim())) return note(t`填数量`)
+    const request: OrderRequest = { account: account.id, instrument: symbol, side, type: 'market', qty: qty.trim() }
+    const head = `${side === 'buy' ? t`买入` : t`卖出`} ${instrumentCode(symbol)} · ${typeName('market')} ${formatQty(qty.trim(), places.qty)}`
+    void submit(request, side, [head, account.name])
+  }
+
   const cancel = (ids: readonly string[]) => {
     for (const id of ids) void noteResult(chart, host.execution.cancel(id))
   }
@@ -131,7 +151,7 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
         void noteResult(chart, host.execution.amend(id, { [field]: price }))
         continue
       }
-      // 场所不支持改单：先预检新价的那张单，过了才撤旧的再下新的（预检没过就什么都不动，旧单不会白撤）；界面上是一次改价
+      // 场所不支持改单：撤旧的再下新的，界面上是一次改价
       const request: OrderRequest = {
         account: order.accountId,
         instrument: order.instrument,
@@ -143,13 +163,7 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
           : {}),
         ...(order.type === 'stop' || order.type === 'stop_limit' ? { stopPrice: price } : {}),
       }
-      void (async () => {
-        const checked = await host.execution.check(request)
-        if (!checked.ok) return note(checked.message)
-        const canceled = await host.execution.cancel(id)
-        if (!canceled.ok) return void noteResult(chart, Promise.resolve(canceled))
-        await send(request)
-      })()
+      void noteResult(chart, host.execution.replace(id, request))
     }
   }
 
@@ -180,6 +194,12 @@ export function useDomTrading(ctx: PanelContext, symbol: string, instrument: Dom
     cancelAll: () => {
       if (!account) return
       void noteResult(chart, host.execution.cancelAll(account.id, symbol))
+    },
+    cancelSide: (side) => {
+      if (ready) cancel(marks.filter((mark) => mark.side === side).map((mark) => mark.id))
+    },
+    market: (side) => {
+      if (placeable) market(side)
     },
     pickAccount: host.setTradeAccount,
   }

@@ -6,6 +6,17 @@ import { copiesToFill, loopSeconds, speedOf, tapeItems } from './ticker-tape-mod
 const quote = (last: number, changePercent: number): Quote24h => ({ last, changePercent, quoteVolume: 0 })
 
 describe('tapeItems', () => {
+  it('同名品种保留各自的来源和联动身份', () => {
+    const refs = ['BTCUSDT.OKX', 'BTCUSDT.BINANCE']
+    const rows = tapeItems(
+      refs,
+      () => undefined,
+      (ref) => (ref === refs[0] ? quote(110, 10) : null),
+    )
+    expect(rows.map((row) => row.id)).toEqual(refs)
+    expect(rows[0].change).toBeCloseTo(10)
+    expect(rows[1].last).toBeNaN()
+  })
   it('每个品种写代码、价格、涨跌，按涨跌着色；没有行情写「—」', () => {
     const quotes = new Map([
       ['AAAUSDT.SIM', quote(101.5, 1.234)],
@@ -17,11 +28,11 @@ describe('tapeItems', () => {
       () => undefined,
       (ref) => quotes.get(ref) ?? null,
     )
-    expect(items.map((item) => [item.code, item.change, item.direction])).toEqual([
-      ['AAAUSDT', '+1.23%', 'up'],
-      ['BBBUSDT', '-0.50%', 'down'],
-      ['CCCUSDT', '0.00%', 'flat'],
-      ['DDDUSDT', '—', 'flat'],
+    expect(items.map((item) => [item.symbol, item.changePct])).toEqual([
+      ['AAAUSDT', 1.234],
+      ['BBBUSDT', -0.5],
+      ['CCCUSDT', 0],
+      ['DDDUSDT', Number.NaN],
     ])
     expect(items[0].price).toBe('101.5')
     expect(items[3].price).toBe('—')

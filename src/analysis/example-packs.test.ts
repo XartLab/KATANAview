@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { checkBoard } from '../workspace/pack-boards'
+import { checkBoard } from '../workspace/templates/pack-boards'
 import { checkDefinition } from './definition'
 
 // 样板包与模板的深校验（#2060）：服务只查外壳，这里把每份分析工具过 checkDefinition、每份看板模板过工作区导入的校验，

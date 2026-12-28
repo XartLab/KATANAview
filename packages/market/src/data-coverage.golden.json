@@ -1,0 +1,400 @@
+{
+  "$comment": [
+    "#2859 单标的停更、全市场停在哪、增强表覆盖的金样例：期望值是 tick-stock-panel（MIT）提交 636be1b 的",
+    "backend/app/custom/assistant/tools.py 里 _biz_days_behind、_coverage_section、_symbol_coverage、_check_data_coverage 跑出来的，没有手改。",
+    "生成：python3 -I packages/market/scripts/data_coverage_golden.py <tick-stock-panel> <本文件>（polars 1.44.1）；脚本按源码原样取出这几个函数执行，",
+    "函数里 import 的 financial_sync.get_financial_df、pipeline_jobs.job_store 换成只给数据的桩，cn_today 换成每条的 today；",
+    "_check_data_coverage 读的 date=YYYY-MM-DD 分区目录写在临时目录里。TSP 按周一到周五近似交易日，所以测试对它时给周一到周五的日历。"
+  ],
+  "tsp": "636be1b",
+  "behind": [
+    {
+      "name": "同一天",
+      "latest": "2026-10-09",
+      "today": "2026-10-09",
+      "behind": 0
+    },
+    {
+      "name": "周四的数，周五看",
+      "latest": "2026-10-08",
+      "today": "2026-10-09",
+      "behind": 1
+    },
+    {
+      "name": "周五的数，周六看",
+      "latest": "2026-10-09",
+      "today": "2026-10-10",
+      "behind": 0
+    },
+    {
+      "name": "周五的数，周日看",
+      "latest": "2026-10-09",
+      "today": "2026-10-11",
+      "behind": 0
+    },
+    {
+      "name": "周五的数，周一看",
+      "latest": "2026-10-09",
+      "today": "2026-10-12",
+      "behind": 1
+    },
+    {
+      "name": "跨国庆（工作日近似会高估）",
+      "latest": "2026-09-30",
+      "today": "2026-10-09",
+      "behind": 7
+    },
+    {
+      "name": "最新日晚于今天",
+      "latest": "2026-10-12",
+      "today": "2026-10-09",
+      "behind": 0
+    },
+    {
+      "name": "带时刻的字符串只取前 10 位",
+      "latest": "2026-10-07T15:00:00",
+      "today": "2026-10-09",
+      "behind": 2
+    },
+    {
+      "name": "没有最新日",
+      "latest": null,
+      "today": "2026-10-09",
+      "behind": 0
+    },
+    {
+      "name": "日期写坏",
+      "latest": "2026-13-40",
+      "today": "2026-10-09",
+      "behind": 0
+    },
+    {
+      "name": "跨年",
+      "latest": "2025-12-26",
+      "today": "2026-01-05",
+      "behind": 6
+    }
+  ],
+  "section": [
+    {
+      "name": "没有分区",
+      "dates": [],
+      "section": {
+        "present": false
+      }
+    },
+    {
+      "name": "一天",
+      "dates": ["2026-10-09"],
+      "section": {
+        "present": true,
+        "earliest_date": "2026-10-09",
+        "latest_date": "2026-10-09",
+        "trading_days": 1
+      }
+    },
+    {
+      "name": "几天",
+      "dates": ["2026-09-28", "2026-09-29", "2026-09-30", "2026-10-09"],
+      "section": {
+        "present": true,
+        "earliest_date": "2026-09-28",
+        "latest_date": "2026-10-09",
+        "trading_days": 4
+      }
+    }
+  ],
+  "symbol": [
+    {
+      "name": "跟上了全市场",
+      "rows": ["2026-09-30", "2026-10-09"],
+      "marketLatest": "2026-10-09",
+      "today": "2026-10-09",
+      "latest": "2026-10-09",
+      "missing": false
+    },
+    {
+      "name": "落后全市场一个交易日",
+      "rows": ["2026-09-30", "2026-10-08"],
+      "marketLatest": "2026-10-09",
+      "today": "2026-10-09",
+      "latest": "2026-10-08",
+      "missing": true
+    },
+    {
+      "name": "落后几天（国庆前停的）",
+      "rows": ["2026-09-29", "2026-09-30"],
+      "marketLatest": "2026-10-09",
+      "today": "2026-10-12",
+      "latest": "2026-09-30",
+      "missing": true
+    },
+    {
+      "name": "比全市场还新",
+      "rows": ["2026-10-09", "2026-10-12"],
+      "marketLatest": "2026-10-09",
+      "today": "2026-10-12",
+      "latest": "2026-10-12",
+      "missing": false
+    },
+    {
+      "name": "近 30 天一根都没有",
+      "rows": ["2026-08-03"],
+      "marketLatest": "2026-10-09",
+      "today": "2026-10-12",
+      "latest": null,
+      "missing": true
+    },
+    {
+      "name": "全市场也没有日 K",
+      "rows": ["2026-10-09"],
+      "marketLatest": null,
+      "today": "2026-10-12",
+      "latest": "2026-10-09",
+      "missing": false
+    }
+  ],
+  "check": [
+    {
+      "name": "日 K 跟上、指标跟上",
+      "today": "2026-10-09",
+      "daily": ["2026-09-30", "2026-10-08", "2026-10-09"],
+      "enriched": ["2026-09-30", "2026-10-08", "2026-10-09"],
+      "minute": ["2026-10-09"],
+      "financials": {
+        "metrics": ["2026-06-30", "2025-12-31"]
+      },
+      "result": {
+        "daily": {
+          "present": true,
+          "earliest_date": "2026-09-30",
+          "latest_date": "2026-10-09",
+          "trading_days": 3
+        },
+        "enriched": {
+          "present": true,
+          "earliest_date": "2026-09-30",
+          "latest_date": "2026-10-09",
+          "trading_days": 3
+        },
+        "minute": {
+          "present": true,
+          "earliest_date": "2026-10-09",
+          "latest_date": "2026-10-09",
+          "trading_days": 1
+        },
+        "financials": {
+          "metrics": {
+            "present": true,
+            "rows": 2,
+            "latest_period": "2026-06-30"
+          },
+          "income": {
+            "present": false
+          },
+          "balance_sheet": {
+            "present": false
+          },
+          "cash_flow": {
+            "present": false
+          },
+          "shares": {
+            "present": false
+          }
+        },
+        "issues": []
+      }
+    },
+    {
+      "name": "日 K 停在国庆前",
+      "today": "2026-10-09",
+      "daily": ["2026-09-29", "2026-09-30"],
+      "enriched": ["2026-09-29", "2026-09-30"],
+      "minute": [],
+      "financials": {
+        "income": ["2026-06-30"]
+      },
+      "result": {
+        "daily": {
+          "present": true,
+          "earliest_date": "2026-09-29",
+          "latest_date": "2026-09-30",
+          "trading_days": 2
+        },
+        "enriched": {
+          "present": true,
+          "earliest_date": "2026-09-29",
+          "latest_date": "2026-09-30",
+          "trading_days": 2
+        },
+        "minute": {
+          "present": false
+        },
+        "financials": {
+          "metrics": {
+            "present": false
+          },
+          "income": {
+            "present": true,
+            "rows": 1,
+            "latest_period": "2026-06-30"
+          },
+          "balance_sheet": {
+            "present": false
+          },
+          "cash_flow": {
+            "present": false
+          },
+          "shares": {
+            "present": false
+          }
+        },
+        "issues": [
+          "日线停留在 2026-09-30, 落后最近工作日约 7 天(节假日可能高估), 建议补全。",
+          "本地无分钟K数据(分时图/盘中信号依赖; 未开启分钟同步可忽略)。"
+        ]
+      }
+    },
+    {
+      "name": "指标落后日 K",
+      "today": "2026-10-12",
+      "daily": ["2026-10-08", "2026-10-09"],
+      "enriched": ["2026-10-08"],
+      "minute": ["2026-10-09"],
+      "financials": {},
+      "result": {
+        "daily": {
+          "present": true,
+          "earliest_date": "2026-10-08",
+          "latest_date": "2026-10-09",
+          "trading_days": 2
+        },
+        "enriched": {
+          "present": true,
+          "earliest_date": "2026-10-08",
+          "latest_date": "2026-10-08",
+          "trading_days": 1
+        },
+        "minute": {
+          "present": true,
+          "earliest_date": "2026-10-09",
+          "latest_date": "2026-10-09",
+          "trading_days": 1
+        },
+        "financials": {
+          "metrics": {
+            "present": false
+          },
+          "income": {
+            "present": false
+          },
+          "balance_sheet": {
+            "present": false
+          },
+          "cash_flow": {
+            "present": false
+          },
+          "shares": {
+            "present": false
+          }
+        },
+        "issues": [
+          "日线停留在 2026-10-09, 落后最近工作日约 1 天(节假日可能高估), 建议补全。",
+          "指标(enriched)停留在 2026-10-08, 落后日线 2026-10-09, 建议重跑盘后管道。",
+          "本地没有任何财务数据, 财务问答需先同步财务表。"
+        ]
+      }
+    },
+    {
+      "name": "指标还没生成",
+      "today": "2026-10-12",
+      "daily": ["2026-10-09"],
+      "enriched": [],
+      "minute": ["2026-10-09"],
+      "financials": {
+        "shares": ["2026-03-31"]
+      },
+      "result": {
+        "daily": {
+          "present": true,
+          "earliest_date": "2026-10-09",
+          "latest_date": "2026-10-09",
+          "trading_days": 1
+        },
+        "enriched": {
+          "present": false
+        },
+        "minute": {
+          "present": true,
+          "earliest_date": "2026-10-09",
+          "latest_date": "2026-10-09",
+          "trading_days": 1
+        },
+        "financials": {
+          "metrics": {
+            "present": false
+          },
+          "income": {
+            "present": false
+          },
+          "balance_sheet": {
+            "present": false
+          },
+          "cash_flow": {
+            "present": false
+          },
+          "shares": {
+            "present": true,
+            "rows": 1,
+            "latest_period": "2026-03-31"
+          }
+        },
+        "issues": [
+          "日线停留在 2026-10-09, 落后最近工作日约 1 天(节假日可能高估), 建议补全。",
+          "指标数据(enriched)尚未生成, 多数分析页与策略依赖它, 建议运行盘后管道。"
+        ]
+      }
+    },
+    {
+      "name": "什么都没有",
+      "today": "2026-10-12",
+      "daily": [],
+      "enriched": [],
+      "minute": [],
+      "financials": {},
+      "result": {
+        "daily": {
+          "present": false
+        },
+        "enriched": {
+          "present": false
+        },
+        "minute": {
+          "present": false
+        },
+        "financials": {
+          "metrics": {
+            "present": false
+          },
+          "income": {
+            "present": false
+          },
+          "balance_sheet": {
+            "present": false
+          },
+          "cash_flow": {
+            "present": false
+          },
+          "shares": {
+            "present": false
+          }
+        },
+        "issues": [
+          "本地没有任何股票日线数据, 请先执行数据同步(盘后管道)。",
+          "本地无分钟K数据(分时图/盘中信号依赖; 未开启分钟同步可忽略)。",
+          "本地没有任何财务数据, 财务问答需先同步财务表。"
+        ]
+      }
+    }
+  ]
+}

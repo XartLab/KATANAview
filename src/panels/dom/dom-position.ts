@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { bidBucket } from '../kit/grouping'
+import { bidBucket } from '../kit/toolbar/grouping'
 
 // 盘口上的持仓（#1732 F8）：纯函数，画图 Worker 与主线程共用。
 // 价格列在开仓均价那一档标持仓（ATAS Smart DOM 的 Price 列显示持仓的数量、方向与价，help.atas.net smart-dom-window-columns，

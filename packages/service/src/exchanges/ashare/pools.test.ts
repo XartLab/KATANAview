@@ -4,10 +4,12 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { CN_POOLS } from '@katanaview/market/wire/cn/pools'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
+import { type DatasetRow, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { startFakeAshare, type FakeAshare } from '../../dev/fake-ashare.ts'
-import { UpstreamError } from '../http.ts'
+import { createProvider, UpstreamError } from '../http.ts'
+import { createArchive } from './archive.ts'
 import { ashareAdapter, ashareInfo } from './index.ts'
-import { parsePool, sealTime, stockRef, tradeDate } from './pools.ts'
+import { closeOf, createPools, parsePool, sealTime, stockRef, tradeDate } from './pools.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 /** 2026-10-22（周四）北京时间 20:00。 */
@@ -277,6 +279,66 @@ describe('连接器', () => {
     expect(code).toBe('source_error')
     expect(reason?.code).toBe('non_trading_day')
     expect(reason?.text).toContain('20260918')
+  })
+
+  it('上游回的几只各写两遍、另外几只不见了：再问并起来；一直不齐就写明缺几只，不出重复行', async () => {
+    const row = (code: string) => ({ ...ZT_ROW, c: code })
+    const answer = (codes: string[]) => json({ rc: 0, data: { qdate: 20261022, pool: codes.map(row) } })
+    const bad = ['600519', '600519', '000001']
+    const make = (answers: string[][]) => {
+      let asked = 0
+      const fetch = (async () => answer(answers[Math.min(asked++, answers.length - 1)])) as typeof globalThis.fetch
+      return { asked: () => asked, source: ashareAdapter({ fetch, now: () => EVENING }).open(clock) }
+    }
+    const healed = make([bad, ['600519', '000002', '000001']])
+    const table = await healed.source.query!('cn.limitUp', {}, signal)
+    expect(table.rows.map((item) => item.symbol)).toEqual(['600519.XSHG', '000001.XSHE', '000002.XSHE'])
+    expect(table.source.incomplete).toBeUndefined()
+    expect(healed.asked()).toBe(2)
+
+    const stuck = make([bad])
+    const part = await stuck.source.query!('cn.limitUp', {}, signal)
+    expect(part.rows).toHaveLength(2)
+    expect(part.source.incomplete).toContain('2 of 3')
+    expect(stuck.asked()).toBe(3)
+  }, 30_000) // 东方财富的请求口两次之间至少 1.2 秒
+
+  it('不全的一份不存；旧存档里有重复行的：上游还有就重取，过了保留期就去掉重复照给、写明', async () => {
+    const day = '2026-10-15'
+    const row = (symbol: string): DatasetRow => ({ symbol, name: symbol })
+    const stored: DatasetTable = {
+      dataset: 'cn.limitUp',
+      asOf: closeOf(day),
+      availableAt: closeOf(day),
+      source: { provider: 'eastmoney', fallback: false },
+      rows: [row('600519.XSHG'), row('600519.XSHG'), row('000001.XSHE')],
+    }
+    const make = async (answer: { qdate: number; pool: unknown[] }, old: DatasetTable | null) => {
+      const archive = createArchive({ now: () => EVENING })
+      if (old) await archive.write(day, 'cn.limitUp', old)
+      const fetch = (async () => json({ rc: 0, data: answer })) as typeof globalThis.fetch
+      const provider = createProvider({ name: 'test', gapMs: 0, fetch, now: () => EVENING, sleep: async () => {} })
+      return { archive, pools: createPools(provider, { now: () => EVENING, archive }) }
+    }
+    const gone = await make({ qdate: 20261022, pool: [] }, stored)
+    const table = await gone.pools.query('cn.limitUp', day)
+    expect(table.rows.map((item) => item.symbol)).toEqual(['600519.XSHG', '000001.XSHE'])
+    expect(table.source.incomplete).toMatch(/^2 of 3 stocks/)
+    expect(await gone.archive.read(day, 'cn.limitUp')).toEqual(stored)
+    // 由四池算出来的表也写着是哪个池子不全。
+    for (const id of ['cn.broken', 'cn.limitDown', 'cn.prevLimitUp'])
+      await gone.archive.write(day, id, { ...stored, dataset: id, rows: [] })
+    expect((await gone.pools.derived('cn.sentiment', day)).source.incomplete).toMatch(/cn\.limitUp: 2 of 3 stocks/)
+    expect((await gone.pools.derived('cn.ladder', day)).source.incomplete).toMatch(/cn\.limitUp: 2 of 3 stocks/)
+
+    const twice = (code: string) => ({ ...ZT_ROW, c: code })
+    const part = await make({ qdate: 20261015, pool: ['600519', '600519', '000001'].map(twice) }, null)
+    expect((await part.pools.query('cn.limitUp', day)).source.incomplete).toMatch(/^2 of 3 stocks/)
+    expect(await part.archive.read(day, 'cn.limitUp')).toBeNull()
+
+    const back = await make({ qdate: 20261015, pool: ['600519', '000001', '000002'].map(twice) }, stored)
+    expect((await back.pools.query('cn.limitUp', day)).rows).toHaveLength(3)
+    expect((await back.archive.read(day, 'cn.limitUp'))!.rows).toHaveLength(3)
   })
 
   it('写了周末、还没到的日子、当天 09:25 之前：不发请求，直接说原因', async () => {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import type { PanelContext } from '../kit/types'
 import { columnEntries } from './screener-menus'
 

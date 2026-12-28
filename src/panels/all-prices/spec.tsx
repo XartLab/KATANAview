@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
-import { groupTool, symbolTool } from '../kit/common-tools'
-import { GroupingTool } from '../kit/GroupingTool'
-import { DropdownTool } from '../kit/MenuEntries'
-import { ToolButton } from '../kit/PanelToolbar'
-import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table-appearance'
-import { templateEntries } from '../kit/TemplatesDialog'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
+import { GroupingTool } from '../kit/toolbar/GroupingTool'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { tableColorFields, tableNumberFields, tableTextFields } from '../kit/table/table-appearance'
+import { templateEntries } from '../kit/settings/TemplatesDialog'
 import { textOf } from '../../i18n/text'
 import type { ColumnSpec, FieldSpec, MenuEntry, PanelContext, PanelSpec, ToolSpec } from '../kit/types'
-import { AllPricesBody } from './AllPricesBody'
 import { PERIODS } from './all-prices-model'
+import { lazyBody } from '../kit/lazy-body'
+
+const AllPricesBody = lazyBody(() => import('./AllPricesBody'), 'AllPricesBody')
 
 // 所有价格：目录里的「所有价格」（ATAS All Prices，2026-10-08 读自 help.atas.net 与 atas.net/blog/all-prices-module）。
 // 照 ATAS：六列（价格、成交量、笔数、Bid、Ask、Delta）、时段（当前与上一个日、周、月，自定义起止）、Price Scale（我们叫价位合并，

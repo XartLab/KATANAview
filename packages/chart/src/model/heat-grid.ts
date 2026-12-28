@@ -35,12 +35,16 @@ export class HeatGrid {
   private readonly spans = new Map<number, Columns>()
   /** 写过的最新一列；没写过是 null。 */
   latest: number | null = null
+  /** 淘汰计数：只有最老 span 被删时递增，渲染层据此按需清理已淘汰瓦片。 */
+  evictions = 0
 
   /** columnMs：一列多长（毫秒）；maxSpans：最多留几段时间（每段 HEAT_TILE_COLUMNS 列），多了丢最老的。 */
-  constructor(
-    readonly columnMs: number,
-    readonly maxSpans: number,
-  ) {}
+  readonly columnMs: number
+  readonly maxSpans: number
+  constructor(columnMs: number, maxSpans: number) {
+    this.columnMs = columnMs
+    this.maxSpans = maxSpans
+  }
 
   columnOf(time: number): number {
     return Math.floor(time / this.columnMs)
@@ -53,6 +57,30 @@ export class HeatGrid {
   /** 这一列所在那段时间的价位瓦片。 */
   tilesAt(column: number): HeatTile[] {
     return [...(this.spans.get(Math.floor(column / HEAT_TILE_COLUMNS))?.bands.values() ?? [])]
+  }
+
+  /** 判断某瓦片是否仍在当前网格中（用于淘汰后按需清理 GPU 纹理）。 */
+  hasTile(tile: HeatTile): boolean {
+    const span = this.spans.get(tile.index)
+    return span !== undefined && span.bands.get(Math.floor(tile.base / HEAT_ROWS)) === tile
+  }
+
+  /** 遍历落在 [fromColumn, toColumn] 闭区间内的瓦片：免去每帧全量 allTiles() 数组分配与 O(N log N) 排序。 */
+  forEachVisibleTile(fromColumn: number, toColumn: number, visit: (tile: HeatTile) => void): void {
+    const fromSpan = Math.floor(fromColumn / HEAT_TILE_COLUMNS)
+    const toSpan = Math.floor(toColumn / HEAT_TILE_COLUMNS)
+    if (toSpan - fromSpan <= this.spans.size) {
+      for (let index = fromSpan; index <= toSpan; index++) {
+        const span = this.spans.get(index)
+        if (!span) continue
+        for (const tile of span.bands.values()) visit(tile)
+      }
+      return
+    }
+    for (const [index, span] of this.spans) {
+      if (index < fromSpan || index > toSpan) continue
+      for (const tile of span.bands.values()) visit(tile)
+    }
   }
 
   /** 所有瓦片，按时间、价位升序。 */
@@ -113,6 +141,25 @@ export class HeatGrid {
     for (const tile of touched) tile.version += 1
     span.bid[col] = bid ?? Number.NaN
     span.ask[col] = ask ?? Number.NaN
+    span.written[col] = 1
+    if (this.latest === null || column > this.latest) this.latest = column
+  }
+
+  /**
+   * 写一列空的（这一刻什么都没有）：已有瓦片里这一列回到 HEAT_UNWRITTEN，记成写过，不建新瓦片、不占瓦片名额。
+   * 整列换写之前先调它，能把上一次落在别的瓦片里的那部分也清掉。
+   */
+  blank(column: number): void {
+    const index = Math.floor(column / HEAT_TILE_COLUMNS)
+    const span = this.spanFor(index)
+    if (!span) return
+    const col = column - index * HEAT_TILE_COLUMNS
+    for (const tile of span.bands.values()) {
+      for (let row = 0; row < HEAT_ROWS; row += 1) tile.data[row * HEAT_TILE_COLUMNS + col] = HEAT_UNWRITTEN
+      tile.version += 1
+    }
+    span.bid[col] = Number.NaN
+    span.ask[col] = Number.NaN
     span.written[col] = 1
     if (this.latest === null || column > this.latest) this.latest = column
   }
@@ -197,7 +244,10 @@ export class HeatGrid {
       bands: new Map(),
     }
     this.spans.set(index, span)
-    if (this.spans.size > this.maxSpans) this.spans.delete(Math.min(...this.spans.keys()))
+    if (this.spans.size > this.maxSpans) {
+      this.spans.delete(Math.min(...this.spans.keys()))
+      this.evictions += 1
+    }
     return span
   }
 

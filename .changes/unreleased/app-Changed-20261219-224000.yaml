@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Stricter array and switch checks in the type system.** Reading an array element by index now counts as possibly missing, and a `switch` case that falls through is an error. The packages that were already clean (alerts, attention, widget-sdk, script, pine-wasm, volume-field, data-engine, desktop) have it on now; chart, market, service, ledger, execution and the app itself stay off until each is cleaned. A price alert whose move window was edited into one the app does not track no longer throws, it just does not fire, and a corrupt saved-preferences value or a foreign drag payload on the watchlist is ignored instead of trusted."
+time: 2026-12-19T14:40:00Z

@@ -19,11 +19,10 @@ export type FakeQmtBridge = {
   url: string
   token: string
   readonly account: string
-  /** 收到的下单与撤单命令（含被拒的），按到达次序；锁上时测试据此证明「一个命令也没发出」。 */
+  /** 收到的下单与撤单命令（含被拒的），按到达次序；测试据此证明「一个命令也没发出」。 */
   readonly commands: Frame[]
   /** 通过了令牌校验、真正交给「QMT」的单。 */
   readonly accepted: Frame[]
-  trading: 'enabled' | 'locked'
   xtConnected: boolean
   /** 设最新价（也是前收盘，涨跌停按它 ±10% 算）；挂着的单价格到了就成交。 */
   setPrice(code: string, price: string, preClose?: string): void
@@ -56,7 +55,6 @@ export async function startFakeQmtBridge(
   options: {
     account?: string
     token?: string
-    trading?: 'enabled' | 'locked'
     port?: number
     env?: 'sim' | 'live'
   } = {},
@@ -204,7 +202,6 @@ export async function startFakeQmtBridge(
       case 'order':
       case 'cancel': {
         fake.commands.push(frame)
-        if (fake.trading === 'locked') return ack(false, { code: 'locked', message: 'locked' })
         const problem = verify(frame.op, frame)
         if (problem) return ack(false, { code: problem, message: problem })
         if (!fake.xtConnected) return ack(false, { code: 'xt_down', message: 'QMT 客户端没连上' })
@@ -268,10 +265,9 @@ export async function startFakeQmtBridge(
           clients.add(client)
           return send(client, {
             type: 'hello',
-            v: 1,
+            v: 2,
             account: fake.account,
             env: options.env ?? 'sim',
-            trading: fake.trading,
             xt: fake.xtConnected ? 'connected' : 'disconnected',
             time: Date.now(),
           })
@@ -290,7 +286,6 @@ export async function startFakeQmtBridge(
     account: options.account ?? '8800123456',
     commands: [],
     accepted: [],
-    trading: options.trading ?? 'enabled',
     xtConnected: true,
     setPrice(code, price, preClose) {
       prices.set(code, { price: Number(price), preClose: Number(preClose ?? prices.get(code)?.preClose ?? price) })

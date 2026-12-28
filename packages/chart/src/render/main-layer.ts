@@ -2,7 +2,17 @@
 import { drawAddedSeries } from './added-series'
 import { drawAxes, drawGrid, drawSecondaryAxis } from './axes'
 import { backgroundFill, px, strokeRow, type Ctx } from './canvas'
-import { hasLine, lastColor, panesOf, scoped, tickCandidates, visibleExtent, type Frame } from './frame'
+import {
+  barWidth,
+  hasLine,
+  isFlat,
+  lastColor,
+  panesOf,
+  scoped,
+  tickCandidates,
+  visibleExtent,
+  type Frame,
+} from './frame'
 import { labelBand, paintValueLabels, placeSecondaryLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
@@ -46,6 +56,19 @@ export function drawMain(ctx: Ctx, frame: Frame) {
   panes.forEach((pane, index) => {
     if (pane.collapsed) return
     const view = scoped(frame, pane)
+    const drawLastLine = () => {
+      if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
+        strokeRow(
+          ctx,
+          dpr,
+          layout.paneWidth,
+          view.price.yOf(view.bars[view.bars.length - 1].close),
+          lastColor(view),
+          1,
+          options.lastPrice.lineStyle,
+          options.limitBoard ? lastBarGap(view) : undefined,
+        )
+    }
     ctx.save()
     ctx.translate(0, px(pane.top, dpr))
     drawGrid(ctx, view, ticks.price[index] ?? [], ticks.time, pane.main)
@@ -56,6 +79,8 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     for (const study of pane.studies) if (study.visible) drawStudyBackground(ctx, view, study.output)
     if (pane.main) drawProfiles(ctx, view, marks, extent)
     if (pane.main) drawRects(ctx, view, marks, extent)
+    // A 股一字板：现价线画在 K 线下面（最新一根正好落在现价上时，线不能盖住它）；别的市场照原来画在后面。
+    if (options.limitBoard) drawLastLine()
     if (pane.main) {
       if (options.volume.visible && options.seriesType !== 'volumeBars') drawVolume(ctx, view, extent)
       drawSeries(ctx, view, extent, marks)
@@ -67,16 +92,7 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     )
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
-    if (pane.main && options.lastPrice.line && hasLine(options.lastPrice.label))
-      strokeRow(
-        ctx,
-        dpr,
-        layout.paneWidth,
-        view.price.yOf(view.bars[view.bars.length - 1].close),
-        lastColor(view),
-        1,
-        options.lastPrice.lineStyle,
-      )
+    if (!options.limitBoard) drawLastLine()
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })
@@ -119,4 +135,13 @@ export function drawMain(ctx: Ctx, frame: Frame) {
       mainOpen ? placeSecondaryLabels(frame, panes[0]) : [],
     )
   ctx.restore()
+}
+
+/** 最后一根是一字板时，现价线在它左右各让开 3 个 CSS 像素（再窄的柱也让开 2 + 3）：线不压住横条，缩小了也看得出它在线上。 */
+function lastBarGap(view: Frame): { from: number; to: number } | undefined {
+  const index = view.bars.length - 1
+  if (!isFlat(view.bars[index])) return undefined
+  const half = Math.max(2, barWidth(view) / view.layout.dpr / 2) + 3
+  const x = view.time.xOf(index)
+  return { from: x - half, to: x + half }
 }

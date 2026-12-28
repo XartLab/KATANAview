@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent-permissions'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { RSI_SCRIPT } from '../analysis/script/golden-scripts'
+import { agentKey, RESOURCE_INFO, RESOURCES, type Level, type Levels } from '../connections/agent/agent-permissions'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
-import { summarizeDenials } from '../connections/agent-denials'
+import { summarizeDenials } from '../connections/agent/agent-denials'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { messageId } from '../i18n/message-id'
 import { log } from '../logging/log'
@@ -16,9 +17,10 @@ import {
 import { createConsoleController, type ConsoleController } from '../workspace/store'
 import { createWindowLocks, type WindowLocks } from '../workspace/window-locks'
 import { createAgentApi } from './bridge'
+import { publishCapabilities } from '../connections/connect/connection-capabilities'
 import { AgentDenied } from './gate'
-import { ANALYSIS_DEFINITIONS } from '../connections/agent-trust'
-import { ExternalReason } from '../shell/ExternalReason'
+import { ANALYSIS_DEFINITIONS } from '../connections/agent/agent-trust'
+import { ExternalReason } from '../shell/connections/ExternalReason'
 import { I18nProvider } from '@lingui/react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -77,6 +79,10 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'packs.get': { args: ['macro-calendar'] },
   'datasets.list': { args: [] },
   'datasets.read': { args: ['sim.movers'] },
+  'datasets.lookup': { args: ['600519'] },
+  'datasets.health': { args: [] },
+  'market.search': { args: ['600519'] },
+  'market.bars': { args: ['600519', { count: 20 }] },
   history: { args: [] },
   pending: { args: [] },
   permissions: { args: [] },
@@ -103,6 +109,11 @@ const SAMPLES = (widgetId: string): Record<string, { args: unknown[]; ask?: 'tri
   'ledger.read': { args: [{ kind: 'accounts' }] },
   'ledger.action': { args: [{ type: 'account.create', name: '手工', currency: 'USDT' }], ask: 'queued' },
   'risk.status': { args: [] },
+  'execution.search': { args: ['BTC'] },
+  'execution.requestPaperCycle': { args: ['nope', 'ETHUSDT.OKX', '0.01', '1500'], ask: 'queued' },
+  'execution.requestCancel': { args: ['nope', 'nope'], ask: 'queued' },
+  'execution.requestClose': { args: ['nope', 'nope', '1'], ask: 'queued' },
+  'execution.connections': { args: [] },
   'execution.status': { args: [] },
   'execution.orders': { args: [] },
   'execution.positions': { args: [] },
@@ -116,6 +127,16 @@ const kindOf = (result: unknown): 'denied' | 'trial' | 'queued' | 'ran' => {
   const r = result as { ok?: boolean; code?: string; status?: string }
   return r?.code === 'denied' ? 'denied' : r?.status === 'pending' ? 'queued' : r?.status === 'trial' ? 'trial' : 'ran'
 }
+
+const scriptLayer = { type: 'addLayer', ref: 'script', script: JSON.stringify(RSI_SCRIPT) } as const
+const trialReason = (controller: ConsoleController) =>
+  renderToStaticMarkup(
+    createElement(
+      I18nProvider,
+      { i18n },
+      createElement(ExternalReason, { ids: controller.store.state.trial?.external }),
+    ),
+  )
 
 beforeAll(() => activateLocale('zh-CN'))
 beforeEach(() => log.clear())
@@ -178,7 +199,10 @@ describe('权限矩阵：每个调用 × 它那项资源的每一档', () => {
     for (const level of RESOURCE_INFO[spec.resource].levels) {
       it(`${name}（${spec.resource} = ${level}）`, async () => {
         const { connect, widgetId } = await setup()
-        const agent = connect('a', { [spec.resource]: level })
+        const agent = connect('a', {
+          ...(name === 'execution.requestPaperCycle' ? { tradeRead: 'allow' } : {}),
+          [spec.resource]: level,
+        })
         const sample = SAMPLES(widgetId)[name]
         const call = name.split('.').reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], agent) as (
           ...a: unknown[]
@@ -314,6 +338,41 @@ describe('先问', () => {
     expect(b.pending()).toMatchObject([{ state: 'pending' }])
   })
 
+  it('模拟计划排队前检查读交易权限，不查账户名称', async () => {
+    const { controller, connect } = await setup()
+    const agent = connect('a', { orders: 'ask', tradeRead: 'deny' })
+    using read = vi.spyOn(controller.ledger, 'queryAll')
+    const result = await agent.execution.requestPaperCycle('id', 'ETHUSDT.OKX', '0.01', '90')
+    expect(read).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ ok: false, code: 'denied', message: expect.stringContaining('读交易数据') })
+    expect(controller.proposals.store.state.items).toEqual([])
+  })
+
+  it('连接诊断遵守读交易权限，不改账户与交易锁', async () => {
+    const { controller, connect } = await setup()
+    const locked = controller.execution.store.state.locked
+    const stop = publishCapabilities(controller, [
+      {
+        provider: 'okx',
+        env: 'demo',
+        venues: ['OKX'],
+        preferred: false,
+        market: { state: 'connected' },
+        account: { state: 'missingCredentials' },
+        trading: { state: 'unconfigured' },
+      },
+    ])
+    const denied = connect('no-access', { tradeRead: 'deny' })
+    expect(() => denied.execution.connections()).toThrow(AgentDenied)
+    const agent = connect('read-only', { tradeRead: 'allow' })
+    expect(agent.execution.connections()).toMatchObject({
+      locked,
+      connections: [{ provider: 'okx', preferred: false, account: { state: 'missingCredentials' } }],
+    })
+    stop()
+    expect(agent.execution.connections()).toEqual({ locked, connections: [] })
+  })
+
   it('台账：成交补录自己进待确认批次（带上是哪个 Agent）；开账户、加品种、写备注走通用待确认', async () => {
     const { connect, controller } = await setup()
     const agent = connect('a', { ledgerWrite: 'ask', tradeRead: 'allow' })
@@ -367,6 +426,26 @@ describe('试穿（决策记录 0037）', () => {
     findWidget(controller.store.state.workspace, widgetId)?.widget.config.toolbar?.hidden ?? []
   /** 存档里的样子：用同一份存储新开一个控制器（等于刷新页面）。 */
   const reloaded = (storage: StoragePort) => createConsoleController(storage)
+
+  it.each([
+    ['describe', scriptLayer],
+    ['widget', { type: 'addLayer', ref: 'pine', script: '//@version=5\nindicator("Close")\nplot(close)' }],
+  ] as const)('%s 读回自己写在人的图上、未核对的脚本，允许改面板也要接受才存档（#2304）', async (read, layer) => {
+    const { connect, api, controller, widgetId, storage } = await setup()
+    const agent = connect('a', { panels: 'allow' })
+    expect(agent.exec(widgetId, layer)).toMatchObject({ ok: true })
+    const next = api.connect({ kind: 'script', name: 'a', session: 'next' })
+    if (read === 'describe') next.describe()
+    else next.widget(widgetId)
+
+    const tried = next.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })
+    expect(tried).toMatchObject({ ok: true, status: 'trial', message: expect.stringContaining('读过外部内容') })
+    expect(trialReason(controller)).toContain('读过外部内容：指标脚本')
+    expect(hiddenTools(controller, widgetId)).toEqual(['screenshot'])
+    expect(hiddenTools(reloaded(storage), widgetId)).toEqual([])
+    expect(controller.acceptTrial()).toMatchObject({ ok: true })
+    expect(hiddenTools(reloaded(storage), widgetId)).toEqual(['screenshot'])
+  })
 
   it('改当前工作区的面板：立刻画出来、带标记，存档里还没有；人接受才存进去', async () => {
     const { connect, controller, widgetId, storage } = await setup()
@@ -537,8 +616,7 @@ describe('读过外部内容（#713）', () => {
   })
 })
 
-describe('读回的分析工具定义可能是外部文字（#1272）', () => {
-  // 「功能不在就会失败」：把 ops.ts 里 describe / widget 的 definitionsTrust 换回 PLATFORM，头两条立刻红（直接执行了）。
+describe('读回的图层脚本和分析工具定义（#2304、#1272）', () => {
   const WIDE: Partial<Levels> = { panels: 'allow', watch: 'allow' }
   const DEFINITION = JSON.stringify({ version: 1, title: '别人给的工具', data: [], view: { type: 'table' } })
   /** 工作台上放一个分析组件，写好定义：by 是 Agent 时带未核对的标记（#712），是 null 时是人写的。 */
@@ -565,14 +643,34 @@ describe('读回的分析工具定义可能是外部文字（#1272）', () => {
     const tried = agent.addPanel('chart')
     expect(tried).toMatchObject({ ok: true, status: 'trial' })
     expect(controller.store.state.trial).toMatchObject({ agent: 'script:a', external: [ANALYSIS_DEFINITIONS] })
-    const reason = renderToStaticMarkup(
-      createElement(
-        I18nProvider,
-        { i18n },
-        createElement(ExternalReason, { ids: controller.store.state.trial!.external }),
-      ),
-    )
-    expect(reason).toContain('读过外部内容：分析工具定义')
+    expect(trialReason(controller)).toContain('读过外部内容：分析工具定义')
+  })
+
+  it('同一次 describe 读到分析工具定义和多个未核对的脚本，每类原因只列一次', async () => {
+    const { controller, connect, widgetId } = await setup()
+    const maker = connect('maker', WIDE)
+    analysisBy(controller, maker)
+    expect(maker.exec(widgetId, scriptLayer)).toMatchObject({ ok: true })
+    expect(maker.exec(widgetId, scriptLayer)).toMatchObject({ ok: true })
+    const agent = connect('a', WIDE)
+    agent.describe()
+    expect(agent.addPanel('chart')).toMatchObject({ status: 'trial' })
+    expect(trialReason(controller)).toContain('读过外部内容：分析工具定义、指标脚本')
+  })
+
+  it('人写的脚本、核对过的脚本和没有脚本文本的 Agent 图层都照原权限', async () => {
+    const { controller, connect, widgetId } = await setup()
+    const maker = connect('maker', WIDE)
+    expect(controller.panelAction(widgetId, scriptLayer)).toMatchObject({ ok: true })
+    const checked = maker.exec(widgetId, scriptLayer) as { id: string }
+    expect(controller.verifyAgentWork(widgetId, checked.id)).toEqual({ ok: true })
+    expect(maker.exec(widgetId, { type: 'addLayer', ref: 'rsi' })).toMatchObject({ ok: true })
+    expect(maker.exec(widgetId, { ...scriptLayer, script: '' })).toMatchObject({ ok: true })
+    const agent = connect('a', WIDE)
+    agent.describe()
+    agent.widget(widgetId)
+    expect(agent.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })).toEqual({ ok: true })
+    expect(controller.store.state.trial).toBeNull()
   })
 
   it('widget(id) 读回那一个带未核对标记的分析组件：同样算读过外部内容', async () => {
@@ -673,6 +771,19 @@ describe('范围', () => {
     expect(agent.widget(other)).toBeNull()
     const full = connect('b')
     expect(full.describe().workspaces).toHaveLength(2)
+  })
+
+  it('只读另一张图或读不到范围外的脚本，不收紧改面板权限（#2304）', async () => {
+    const { connect, workspaceId, widgetId, other } = await twoWorkspaces()
+    const maker = connect('maker', { panels: 'allow' })
+    expect(maker.exec(other, scriptLayer)).toMatchObject({ ok: true })
+    const scoped = connect('a', { panels: 'allow' }, [workspaceId])
+    scoped.describe()
+    expect(scoped.widget(other)).toBeNull()
+    expect(scoped.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: true })).toEqual({ ok: true })
+    const full = connect('b', { panels: 'allow' })
+    expect(full.widget(widgetId)).not.toBeNull()
+    expect(full.exec(widgetId, { type: 'tool', id: 'screenshot', hidden: false })).toEqual({ ok: true })
   })
 
   it('范围外的面板改不了、范围外加不了面板，不悄悄改去别处', async () => {

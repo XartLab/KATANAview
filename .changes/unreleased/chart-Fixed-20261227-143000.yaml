@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: The chart no longer covers its newest bars with a permanent *No news data source* notice. The reason stays in the settings page, next to the news marks switch.
+time: 2026-12-27T14:30:00Z

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 本机服务的 HTTP 服务器（决策记录 0020）：只听 127.0.0.1，端口由系统挑（每次启动不同），每个请求先过 access.ts 的三关，
-// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
+// 过了才路由：GET /health 健康检查、/monitor 监控与告警（monitor/route.ts）、/watch/cn/rules A 股异动规则（watch/cn-watch-route.ts，#3038）、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/connections 交易所连接与密钥、/network/proxy 出网代理的设置（#1609，network/admin.ts）、/refresh/settings 行情刷新的设置（#2926，refresh/admin.ts）、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 过了才路由：GET /health 健康检查、POST /ticket 换 WebSocket 的一次性票据、/data-sources 按配置接的数据源（#450）、/ashare/routing A 股能力路由（#1614）、/connections 交易所连接与密钥、/credentials/<名字> 数据源 token 的配置（credential-admin.ts，
 // 密钥只走这一条 HTTP，不走 WebSocket）。行情、账户等一切数据走 GET /ws 升级出来的那一条 WebSocket
 // （消息约定在市场包 wire，连接上的事在 connection.ts）。下单后续开票接上。
@@ -10,6 +10,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { MAX_CLIENT_FRAME_BYTES, SUBPROTOCOL, TICKET_SUBPROTOCOL_PREFIX } from '@katanaview/market/wire/protocol'
+import type { CompressKind } from '@katanaview/market/wire/compress'
 import { type HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { WebSocketServer } from 'ws'
 import {
@@ -28,11 +29,17 @@ import { routeConnections, routeCredentials, type ConnectionAdmin, type Credenti
 import type { AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import type { DataSourceAdmin } from './exchanges/custom/admin.ts'
 import { routeNetwork, type NetworkAdmin } from './network/admin.ts'
+import { routeRefresh } from './refresh/admin.ts'
+import type { RefreshStore } from './refresh/settings.ts'
 import { routeChat, type ChatService } from './chat/route.ts'
 import { routeDataStatus, type DataStatusService } from './data-status/route.ts'
+import { routeDataHealth } from './data-status/health-route.ts'
 import { routeInbox, type InboxService } from './inbox/route.ts'
+import { routeCnWatch, type CnWatchHub } from './watch/cn-watch-route.ts'
 import { routeMonitor, type MonitorAdmin } from './monitor/route.ts'
 import { routeResearch } from './research/route.ts'
+import { routeClosePipeline } from './close-pipeline/route.ts'
+import { createClosePipelineService, type ClosePipelineService } from './close-pipeline/service.ts'
 import { createScriptRunner, type ScriptRunner } from './research/script-runner.ts'
 import { routeTasks, type TasksService } from './tasks/route.ts'
 import { handleMcp, MCP_PATH, routeMcpAdmin } from './mcp/route.ts'
@@ -40,13 +47,14 @@ import type { McpService } from './mcp/service.ts'
 import { routePageCalls } from './page-calls/route.ts'
 import type { PageCallsService } from './page-calls/queue.ts'
 import { routePacks, type PacksAdmin } from './packs/route.ts'
+import { routeBackup, type BackupAdmin } from './backup/route.ts'
 import { createDerivativesWatch } from './derivatives-watch.ts'
 import { HEALTH_PATH, PROTOCOL_VERSION, SERVICE_NAME, TICKET_PATH, WS_PATH, type HealthResponse } from './protocol.ts'
 import { LAUNCH_PATH, type Site } from './site.ts'
 import { createMainHub, type SourceHub } from './sources.ts'
 
-/** 只绑回环地址，不开放配置：本机服务不给局域网用。 */
-export const LISTEN_HOST = '127.0.0.1'
+import { listenHttp, LISTEN_HOST } from './listen-http.ts'
+export { LISTEN_HOST }
 
 /** 同时最多多少条 WebSocket 连接：主线程、两个 Worker，加上开发热更新留下的；起步值。 */
 export const MAX_CONNECTIONS = 16
@@ -55,6 +63,9 @@ export const MAX_CONNECTIONS = 16
 export type DevExtension = {
   /** 车道的 token 对应哪条车道；不认识返回 null。 */
   resolveToken(token: string): Credential | null
+  sourceManagementOf?(
+    principal: Credential['principal'],
+  ): Required<Pick<ServiceOptions, 'dataSources' | 'credentials'>> | undefined
   /** 处理 /__test/ 下的请求（自己验管理 token）；返回 true 表示处理了。 */
   route(request: IncomingMessage, response: ServerResponse, port: number): Promise<boolean>
   /** 服务要关了。 */
@@ -75,10 +86,14 @@ export type ServiceOptions = {
   connectionList?: ConnectionListAdmin
   /** 出网代理的设置接口（#1609），挂在 /network/proxy；不给就没有这一族路由。 */
   network?: NetworkAdmin
+  /** 行情刷新的设置（#2926），挂在 /refresh/settings；也定分时、日 K 的帧压不压。不给就没有这一族路由，压缩按默认（都压）。 */
+  refresh?: RefreshStore
   /** 自带对话（#1915），挂在 /chat；不给就没有这一族路由。 */
   chat?: ChatService
   /** 收件箱（#1915 第四刀），挂在 /inbox；不给就没有这一族路由。 */
   inbox?: InboxService
+  /** A 股异动规则（#3038），挂在 /watch/cn/rules；不给就没有这一族路由。 */
+  cnWatch?: CnWatchHub
   /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」，挂在 /data-status；不给就没有这一族路由。 */
   dataStatus?: DataStatusService
   /** 无人值守任务（#1915 第五刀），挂在 /tasks；不给就没有这一族路由。 */
@@ -93,6 +108,13 @@ export type ServiceOptions = {
   monitor?: MonitorAdmin
   /** 扩展包（#2058，决策记录 0055），挂在 /packs；不给就没有这一族路由。 */
   packs?: PacksAdmin
+  /** 备份里的密钥（#2925），挂在 /backup/secrets；不给就没有这一族路由。 */
+  backup?: BackupAdmin
+  /**
+   * 盘后管道（#2998），挂在 /close-pipeline：不给就按 hub 造一个只在内存里的（第一次有人看时那个范围才起调度）；正式入口给落盘的那个并让主范围开机就起。
+   * 给 false 没有这一族路由。
+   */
+  closePipeline?: ClosePipelineService | false
   /** 研究工作流（脚本回测与扫描，#1993），挂在 /research：不给就用一个自己的脚本线程（第一次用到才起）；给 false 没有这一族路由。 */
   research?: ScriptRunner | false
   /** 按配置接的数据源的管理接口（#450）：挂在 /data-sources 下；不给就没有这一族路由。 */
@@ -168,6 +190,8 @@ export function createService(options: ServiceOptions): Service {
   const hub = options.hub ?? createMainHub()
   // 脚本线程第一次用到才起（script-runner.ts），不用研究工作流的服务不多一个线程。
   const research = options.research === false ? undefined : (options.research ?? createScriptRunner())
+  const closePipeline =
+    options.closePipeline === false ? undefined : (options.closePipeline ?? createClosePipelineService({ hub }))
   const tuning = options.tuning ?? {}
   const access: Access = createAccess({ ...options, resolveToken: options.dev?.resolveToken })
   const tickets: TicketStore = createTicketStore({ now: tuning.now, ttlMs: tuning.ticketTtlMs })
@@ -177,10 +201,17 @@ export function createService(options: ServiceOptions): Service {
     console.error(message, error instanceof Error ? error.message : ''),
   )
   const maxConnections = tuning.maxConnections ?? MAX_CONNECTIONS
+  const { refresh } = options
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: MAX_CLIENT_FRAME_BYTES,
-    perMessageDeflate: false,
+    // 谈成了 permessage-deflate 也只压分时与日 K 的帧（connection.ts 逐帧按设置定），别的帧照旧不压；
+    // 两头都不带上下文（每帧各压各的），一条连接不留压缩窗口。门槛 1 KiB：ws 的默认值，更小的帧压了不划算。
+    perMessageDeflate: {
+      serverNoContextTakeover: true,
+      clientNoContextTakeover: true,
+      threshold: 1024,
+    },
     // 服务回的子协议只有 katana.vN，不回票据。
     handleProtocols: () => SUBPROTOCOL,
   })
@@ -245,7 +276,9 @@ export function createService(options: ServiceOptions): Service {
         return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: 'POST, OPTIONS' })
       return send(response, 200, { url: options.site.launchUrl(port) }, cors)
     }
-    const dataSources = await options.dataSources?.(request, pathname, decision.role)
+    const management =
+      decision.principal === MAIN_PRINCIPAL ? options : options.dev?.sourceManagementOf?.(decision.principal)
+    const dataSources = await management?.dataSources?.(request, pathname, decision.role)
     if (dataSources) return send(response, dataSources.status, dataSources.body, cors)
     const listReply = await routeConnectionList(
       options.connectionList,
@@ -261,20 +294,30 @@ export function createService(options: ServiceOptions): Service {
     if (connectionsReply) return send(response, connectionsReply.status, connectionsReply.body, cors)
     const networkReply = await routeNetwork(options.network, request, pathname, decision.role)
     if (networkReply) return send(response, networkReply.status, networkReply.body, cors)
+    const refreshReply = await routeRefresh(options.refresh, request, pathname, decision.role)
+    if (refreshReply) return send(response, refreshReply.status, refreshReply.body, cors)
     if (await routeChat(options.chat, request, response, pathname, decision.role, cors)) return
     if (await routeInbox(options.inbox, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeCnWatch(options.cnWatch, request, response, pathname, decision.role, decision.principal, cors))
+      return
+    // 体检（#2787）在 /data-status 下面，要排在 routeDataStatus 之前（它认整族路径）
+    if (await routeDataHealth(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
+      return
     if (await routeDataStatus(options.dataStatus, request, response, pathname, decision.role, decision.principal, cors))
       return
     if (await routeMonitor(options.monitor, request, response, pathname, decision.role, decision.principal, cors))
       return
     if (await routePacks(options.packs, request, response, pathname, decision.role, decision.principal, cors)) return
+    if (await routeBackup(options.backup, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routeTasks(options.tasks, request, response, pathname, decision.role, decision.principal, cors)) return
     if (await routePageCalls(options.pageCalls, request, response, pathname, decision.role, decision.principal, cors))
       return
     if (await routeMcpAdmin(options.mcp, request, response, pathname, decision.role, decision.principal, port, cors))
       return
     if (await routeResearch(research, hub, request, response, pathname, decision.role, decision.principal, cors)) return
-    const credentials = await routeCredentials(options.credentials ?? [], request, pathname, decision.role)
+    if (await routeClosePipeline(closePipeline, request, response, pathname, decision.role, decision.principal, cors))
+      return
+    const credentials = await routeCredentials(management?.credentials ?? [], request, pathname, decision.role)
     if (credentials) return send(response, credentials.status, credentials.body, cors)
     if (request.method !== 'GET')
       return send(response, 405, { error: 'method_not_allowed' }, { ...cors, allow: CORS_METHODS })
@@ -306,6 +349,7 @@ export function createService(options: ServiceOptions): Service {
         ...(credential.principal === MAIN_PRINCIPAL
           ? { watchDerivatives: (symbols: readonly string[]) => derivativesWatch.set(symbols, scope) }
           : {}),
+        ...(refresh ? { compress: (kind: CompressKind) => refresh.get().compress[kind] } : {}),
         ...tuning.connection,
         log: (message, error) => console.error(message, error instanceof Error ? error.message : ''),
       })
@@ -329,19 +373,11 @@ export function createService(options: ServiceOptions): Service {
       server.on('upgrade', upgrade)
       listening = server
       try {
-        await new Promise<void>((resolve, reject) => {
-          server.once('error', reject)
-          // 端口 0：让系统挑一个空闲的，每次启动不同。
-          server.listen(port, LISTEN_HOST, () => {
-            server.off('error', reject)
-            resolve()
-          })
-        })
+        return await listenHttp(server, port)
       } catch (error) {
         listening = null
         throw error
       }
-      return (server.address() as AddressInfo).port
     },
     async close() {
       const server = listening
@@ -360,6 +396,7 @@ export function createService(options: ServiceOptions): Service {
       })
       derivativesWatch.close()
       // 连接都关了再关交易模块的库（释放独占锁），免得关库时还有命令在跑
+      await closePipeline?.close()
       hub.close?.()
       await research?.close()
     },

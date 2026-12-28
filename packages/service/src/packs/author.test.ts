@@ -28,7 +28,7 @@ describe('katana-pack create', () => {
     const made = await createPack(dir, { name: 'Hello', author: 'Ann', now: () => new Date('2026-11-17T00:00:00Z') })
     expect(made.id).toBe('hello')
     expect(made.files).toContain('package.json')
-    expect(made.files).toContain('optional/runner/server.mjs')
+    expect(made.files).toContain(join('optional', 'runner', 'server.mjs'))
     const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
     expect(manifest.katana.id).toBe('hello')
     expect(readFileSync(join(dir, 'LICENSE'), 'utf8')).toContain('Copyright (c) 2026 Ann')

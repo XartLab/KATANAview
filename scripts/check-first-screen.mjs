@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 首屏体积检查：dist/index.html 静态引的全部 js 与 css（含 modulepreload）压缩后合计，不超过 scripts/first-screen-budget.json 的上限。
+// 先 `pnpm build`，再 `pnpm check:first-screen`。按需加载的面板、对话框、图标不算（它们不在 index.html 里）。
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+
+export const ASSET_REF = /(?:src|href)="\.\/(assets\/[^"]+\.(?:js|css))"/g
+
+/** index.html 里引到的资源，去重、排好序。 */
+export const firstScreenAssets = (html) =>
+  [...new Set([...html.matchAll(ASSET_REF)].map((match) => match[1]))].sort((a, b) => a.localeCompare(b))
+
+/** 每个资源压缩后的字节数，从大到小。 */
+export const firstScreenSizes = (dist, html) =>
+  firstScreenAssets(html)
+    .map((file) => ({ file, bytes: gzipSync(readFileSync(join(dist, file))).length }))
+    .sort((a, b) => b.bytes - a.bytes)
+
+export const mb = (bytes) => (bytes / 1e6).toFixed(2)
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const dist = process.argv[2] ?? 'dist'
+  const { maxGzipBytes } = JSON.parse(readFileSync('scripts/first-screen-budget.json', 'utf8'))
+  const sizes = firstScreenSizes(dist, readFileSync(join(dist, 'index.html'), 'utf8'))
+  const total = sizes.reduce((sum, item) => sum + item.bytes, 0)
+  console.log(`首屏 gzip ${mb(total)} MB（${sizes.length} 个文件），上限 ${mb(maxGzipBytes)} MB`)
+  for (const item of sizes.slice(0, 5)) console.log(`  ${mb(item.bytes)} MB  ${item.file}`)
+  if (total > maxGzipBytes) {
+    console.error(
+      '首屏超了：新加的静态引用把东西带进了首屏。面板主体用 lazyBody、对话框用 lazyDialog，大依赖用 import() 按需取。',
+    )
+    process.exit(1)
+  }
+}

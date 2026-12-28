@@ -67,7 +67,7 @@ function reason(code: string, changePercent: number): DatasetRow {
  * 那一刻已经发生了的行（产品盘点「时间光标」）：回放到盘中时，还没封板的票不在涨停池里，还没封跌停的不在跌停池里。
  * 涨停、涨停原因、炸板按首次封板时刻，跌停按最后封板时刻；昨日涨停是昨天的事，整天都在。
  */
-function happenedBy(dataset: string, row: DatasetRow, now: number): boolean {
+export function happenedBy(dataset: string, row: DatasetRow, now: number): boolean {
   switch (dataset) {
     case 'cn.limitUp':
     case 'cn.limitUpReasons':
@@ -110,8 +110,9 @@ function dayPoolRows(dataset: string, date: string): DatasetRow[] {
           lastSealedAt: at(date, 9, 25),
           sealAmount: 8e7,
           breaks: 0,
-          statDays: 1,
-          statCount: 1,
+          // 几天几板（#3004）：今天首板，但前天也涨停过、昨天断了一天，所以是「3 天 2 板」；池子明细的几天几板列与连板列在这只上不一样。
+          statDays: 3,
+          statCount: 2,
         },
       ]
     case 'cn.broken':

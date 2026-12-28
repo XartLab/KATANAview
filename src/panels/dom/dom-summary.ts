@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { formatQuantity } from '@katana-ui/react/quant/format'
-import { joinClauses } from '../kit/summary-text'
+import { joinClauses } from '../kit/table/summary-text'
 import type { DomOrderMark } from './dom-orders'
 import type { DomStatus } from './dom-painter'
 

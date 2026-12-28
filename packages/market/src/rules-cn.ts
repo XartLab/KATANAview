@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { RuleLayer, SessionSpan, TradingRules } from './rules'
+import type { DeviationRule, RuleLayer, SessionSpan, TradingRules } from './rules'
 
 // A 股（沪、深、北）的交易规则数据：交易所默认值、板块 / 标记 / 类别的分层、休市日历。事实与出处见 #454 的调研笔记（2026-10-21 读）；
 // 规则的形状与计算在 rules.ts。加别的市场照这个文件另写一份，不改 rules.ts。
@@ -52,19 +52,132 @@ export const BSE_RULES: TradingRules = {
   lot: { min: 100, step: 1, max: 1_000_000 },
 }
 
+const SSE_RULE =
+  'SSE Trading Rules (2026), 5.4 and 6.10-6.12, effective 2026-07-06: https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'
+const SZSE_RULE =
+  'SZSE Trading Rules (2026), 5.4.3-5.4.5, effective 2026-07-06: https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'
+const BSE_RULE =
+  'BSE Trading Rules (2026), 5.4.2-5.4.5, effective 2026-07-06: https://www.bse.cn/jygl_list/200028217.html'
+const ST_RULE =
+  'Main board ST 3-day 12% before 2026-07-06. SSE Trading Rules (2023) 4.4.11: https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml ; SZSE: https://investor.szse.cn/knowledge/t20230406_599705.html'
+
+/** 异常波动 3 日阈值 three；严重异常波动 10 日、30 日的正负阈值 severe。 */
+function deviation(
+  benchmark: string,
+  three: number,
+  severe: readonly [readonly [number, number], readonly [number, number]] = [
+    [1, 0.5],
+    [2, 0.7],
+  ],
+): DeviationRule {
+  return {
+    benchmark,
+    windows: [
+      { days: 3, group: 'abnormal', up: three, down: three },
+      { days: 10, group: 'severe', up: severe[0][0], down: severe[0][1] },
+      { days: 30, group: 'severe', up: severe[1][0], down: severe[1][1] },
+    ],
+  }
+}
+
+/** 各板块交易所指定的基准指数：上证 A 指、深证 A 指、科创 50、创业板综、北证 50。没有替代。 */
+const SH_MAIN_BENCH = '000002.XSHG'
+const SZ_MAIN_BENCH = '399107.XSHE'
+const STAR_BENCH = '000688.XSHG'
+const CHINEXT_BENCH = '399102.XSHE'
+const BSE_BENCH = '899050.BJSE'
+
+export const DEVIATION_BENCHMARKS: readonly string[] = [
+  SH_MAIN_BENCH,
+  SZ_MAIN_BENCH,
+  STAR_BENCH,
+  CHINEXT_BENCH,
+  BSE_BENCH,
+]
+
+/** 异常波动的分层：阈值与基准按板块，主板 ST 按日期。 */
+const DEVIATION_LAYERS: readonly RuleLayer[] = [
+  {
+    when: { venues: ['XSHG'], boards: ['main'] },
+    rules: { deviation: deviation(SH_MAIN_BENCH, 0.2) },
+    source: SSE_RULE,
+  },
+  { when: { boards: ['star'] }, rules: { deviation: deviation(STAR_BENCH, 0.3) }, source: SSE_RULE },
+  {
+    when: { venues: ['XSHE'], boards: ['main'] },
+    rules: { deviation: deviation(SZ_MAIN_BENCH, 0.2) },
+    source: SZSE_RULE,
+  },
+  { when: { boards: ['chinext'] }, rules: { deviation: deviation(CHINEXT_BENCH, 0.3) }, source: SZSE_RULE },
+  {
+    when: { venues: ['XSHG'], boards: ['main'], flags: ['st', 'delist_risk'] },
+    until: '2026-07-06',
+    rules: { deviation: deviation(SH_MAIN_BENCH, 0.12) },
+    source: ST_RULE,
+  },
+  {
+    when: { venues: ['XSHE'], boards: ['main'], flags: ['st', 'delist_risk'] },
+    until: '2026-07-06',
+    rules: { deviation: deviation(SZ_MAIN_BENCH, 0.12) },
+    source: ST_RULE,
+  },
+  {
+    when: { boards: ['bse'] },
+    rules: {
+      deviation: deviation(BSE_BENCH, 0.4, [
+        [1.5, 0.6],
+        [3, 0.75],
+      ]),
+    },
+    source: BSE_RULE,
+  },
+  // 北交所 2026-07-06 以前的异常波动规则没对过原文，不判。
+  { when: { boards: ['bse'] }, until: '2026-07-06', rules: { deviation: null }, source: BSE_RULE },
+]
+
 /** 板块、标记、品种类别的分层，按顺序叠（后面的盖前面的）。 */
 export const RULE_LAYERS: readonly RuleLayer[] = [
   {
     when: { boards: ['chinext'] },
+    from: '2020-08-24',
     rules: { priceLimitPercent: 20, lot: { min: 100, step: 100, max: 300_000 } },
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
-    source: '深交所《交易规则（2026年修订）》3.3.13（20%）、3.3.9（创业板限价单笔 30 万股）',
+    source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+      '深交所《交易规则（2026年修订）》3.3.13（20%）、3.3.9（创业板限价单笔 30 万股）；2020-08-24 注册制改革起（TSP price_limits.py，2026-12-05 读）',
+  },
+  // 创业板 2020-08-24 以前：ST 与 *ST 是 5%（TSP price_limits.py，2026-12-05 读）；非 ST 的 10% 由交易所默认值给。
+  {
+    when: { boards: ['chinext'], flags: ['st', 'delist_risk'] },
+    until: '2020-08-24',
+    rules: { priceLimitPercent: 5 },
+    source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+      '创业板注册制改革前（2020-08-24 以前）的 ST、*ST 为 5%，非 ST 为 10%（TSP backend/app/price_limits.py，条号待核对）',
+  },
+  {
+    when: { boards: ['chinext'], listedBefore: '2020-08-24' },
+    rules: { noLimitListingDays: 0 },
+    source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+      '创业板注册制首批 2020-08-24 起才有上市初期不设涨跌幅的窗口；更早上市的老股不适用（TSP price_limits.py，2026-12-05 读）',
   },
   {
     when: { boards: ['star'] },
     rules: { priceLimitPercent: 20, lot: { min: 200, step: 1, max: 100_000 } },
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
     source: '科创板 20%；限价 200 股起、超出部分 1 股递增、单笔 10 万股（上交所投教，2019 规则；2026 版条号待核对）',
+  },
+  {
+    when: { boards: ['star'], listedBefore: '2019-07-22' },
+    rules: { noLimitListingDays: 0 },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '科创板开板即注册制，2019-07-22 起才有上市初期不设涨跌幅的窗口（TSP price_limits.py，2026-12-05 读）',
+  },
+  {
+    when: { boards: ['main'], listedBefore: '2023-02-17' },
+    rules: { noLimitListingDays: 0 },
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+    source: '沪深主板 2023-02-17 全面注册制起才有上市初期不设涨跌幅的窗口（TSP price_limits.py，2026-12-05 读）',
   },
   // 主板 ST：2026-07-06 起 5% → 10%（三所 2026-04-24 定稿）；创业板、科创板、北交所的 ST 不变。
   {
@@ -73,6 +186,13 @@ export const RULE_LAYERS: readonly RuleLayer[] = [
     rules: { priceLimitPercent: 5 },
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
     source: '上证发〔2026〕41号、深交所《交易规则（2026年修订）》10.9（2026-07-06 施行）',
+  },
+  {
+    when: { boards: ['bse'], listedBefore: '2021-11-15' },
+    rules: { noLimitListingDays: 0 },
+    source:
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
+      '北交所 2021-11-15 开市即注册制才有上市首日不设涨跌幅；更早上市的老股不适用（TSP price_limits.py，2026-12-05 读）',
   },
   {
     when: { kinds: ['fund'] },
@@ -94,10 +214,14 @@ export const RULE_LAYERS: readonly RuleLayer[] = [
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与来源），写给读代码的人，不进界面
       '深交所《可转换公司债券交易实施细则（2025年修订）》第5、6、13、17条；首日 +57.3%/−43.3% 由数据源覆盖（沪市原文待核对）',
   },
+  ...DEVIATION_LAYERS,
 ]
 
 /**
  * 休市日历：每年交易所公告的休市日（周末本来就不开，不列）。没有机器可读的官方源，所以写成这张表。
+ * 2027：预排，待交易所公告核对（#2791）。由国务院办公厅《关于2027年部分节假日安排的通知》（国办发明电〔2026〕10号，2026-11-05，
+ * gov.cn/zhengce/content/202611/content_7085101.htm）换算：放假的日子休市，调休上班的周六、周日照常不开市——2015–2026 每年的交易所公告都是这个规矩。
+ * 交易所的正式公告往年在 12 月下旬（2026 年那份是 2025-12-22），出来后逐日核对，对不上以公告为准。
  * 2026：上证公告〔2025〕45号、〔2026〕22号（深交所同步），手写。
  * 2015–2025：照搬 exchange_calendars 4.13.2（Apache-2.0）的 XSHG 预置休市日（exchange_calendar_xshg.py，2026-10-22 读）；
  * 它的 2026 年与上面手写的工作日逐日一致。K 线、盘后包按交易日找上一个交易日要用到；更早的年份按周一至周五算（isTradingDay）。
@@ -330,6 +454,15 @@ export const TRADING_CALENDARS: Readonly<Record<string, Readonly<Record<number, 
       ...range('2026-06-19', '2026-06-21'),
       ...range('2026-09-25', '2026-09-27'),
       ...range('2026-10-01', '2026-10-07'),
+    ],
+    2027: [
+      ...range('2027-01-01', '2027-01-03'),
+      ...range('2027-02-05', '2027-02-13'),
+      ...range('2027-04-03', '2027-04-05'),
+      ...range('2027-05-01', '2027-05-05'),
+      '2027-06-09',
+      '2027-09-15',
+      ...range('2027-10-01', '2027-10-07'),
     ],
   },
 }

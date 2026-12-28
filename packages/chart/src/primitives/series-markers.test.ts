@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { DEFAULT_OPTIONS, type Bar, type SeriesMarker } from '../model/types'
 import { seriesMarkersPrimitive } from './series-markers'
+import { fillMarkersPrimitive } from './fill-markers'
+import { mergeArrows } from './marker-layout'
 import type { PrimitiveScope } from './primitive'
 
 const bars: Bar[] = [0, 1, 2, 3].map((index) => ({
@@ -53,6 +55,7 @@ function scope(): { scope: PrimitiveScope; fills: () => number; texts: string[] 
       format: String,
       overlayValues: () => [],
       legend: null,
+      covers: [],
       studyShapes: () => [],
     },
   }
@@ -193,4 +196,54 @@ describe('序列标记（#1820）', () => {
     ])
     expect(item.markers().map((one) => one.id)).toEqual(['ok'])
   })
+})
+
+it('密集箭头让开邻柱，放大后恢复每次成交的命中', () => {
+  const item = seriesMarkersPrimitive()
+  const compact = (n: number) => `${n} fills`
+  item.set([marker({ compact }), marker({ compact, id: 'b', time: 120_000 })])
+  const dense = scope()
+  drawAll(item, { ...dense.scope, barSpacing: 3, x: (index) => 100 + 3 * index })
+  expect(dense.fills()).toBe(1)
+  expect(item.primitive.hitTest!(103, 128)?.id).toBe('mark:series:a')
+  expect(item.primitive.hitTest!(103, 118)).toBeNull()
+  expect(item.primitive.describeHit!('mark:series:a')?.tooltip).toBe('2 fills')
+  const wide = scope()
+  drawAll(item, wide.scope)
+  expect(wide.fills()).toBe(2)
+  expect(item.primitive.hitTest!(180, 108)?.id).toBe('mark:series:b')
+})
+
+it('同柱两种成交分开命中，成交合并按实际笔数，放大重算', () => {
+  expect(mergeArrows(14.9, 10)).toBe(true)
+  expect(mergeArrows(15, 10)).toBe(false)
+  const series = seriesMarkersPrimitive()
+  const account = fillMarkersPrimitive(undefined, series)
+  const compact = (n: number) => `${n} fills`
+  series.set([marker({ compact, hollow: true })])
+  const buy = { id: 'b', time: 60_000, price: 11, side: 'buy' as const, text: '', compact, tooltip: '1 @ 11' }
+  account.set([buy, { ...buy, time: 120_000, id: 'c', count: 2 }])
+  const view = scope()
+  const dense = { ...view.scope, barSpacing: 3, x: (i: number) => 100 + 3 * i, column: (i: number) => 100 + 3 * i }
+  drawAll(series, dense)
+  account.primitive.draw!(dense)
+  expect(series.primitive.hitTest!(103, 128)?.id).toBe('mark:series:a')
+  expect(account.primitive.hitTest!(103, 128)).toBeNull()
+  expect(account.primitive.hitTest!(103, 141)?.id).toBe('fill:b')
+  account.primitive.hoverChanged!('fill:b')
+  account.tip.draw!(dense)
+  expect(view.texts).toContain('3 fills')
+  drawAll(series, view.scope)
+  account.primitive.draw!(view.scope)
+  account.tip.draw!(view.scope)
+  expect(view.texts).toContain('1 @ 11')
+})
+
+it('极值价格标注挡住箭头时，命中跟着箭头外移', () => {
+  const item = seriesMarkersPrimitive()
+  item.set([marker({ compact: String })])
+  const view = scope()
+  drawAll(item, { ...view.scope, labels: [{ left: 120, right: 165, top: 113, bottom: 129 }] })
+  expect(item.primitive.hitTest!(140, 118)).toBeNull()
+  expect(item.primitive.hitTest!(140, 137)?.id).toBe('mark:series:a')
 })

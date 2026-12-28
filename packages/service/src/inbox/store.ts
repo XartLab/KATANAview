@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 /** 出处：interactive 是有人看着的会话（能跳回去，sessionId 是那个会话），headless 是无人值守的运行（runId），manual 是手动放进来的。 */
 export type InboxOrigin = {
@@ -16,6 +17,16 @@ export type InboxOrigin = {
   /** 会话所在的工作区（OpenAlice 的会话要用它定位）。 */
   workspaceId?: string
   runId?: string
+}
+
+/** 条目的结构化要点：看板「监控通知」格认类型、联动品种、写数值，不拆正文。kind 是来源的事件码（cn.limit_up 这类），subject 是品种引用或板块代码。 */
+export type InboxFacts = {
+  kind: string
+  subject: string
+  name?: string
+  price?: number
+  /** 涨跌幅（%）。 */
+  changePercent?: number
 }
 
 export type InboxInput = {
@@ -31,6 +42,7 @@ export type InboxInput = {
   key?: string
   /** 条目的时间（毫秒）；不给就是现在。镜像别处的条目时给它原来的时间。 */
   ts?: number
+  facts?: InboxFacts
 }
 
 export type InboxEntry = {
@@ -43,6 +55,7 @@ export type InboxEntry = {
   /** 读的时刻（毫秒）；null 是未读。 */
   readAt: number | null
   origin: InboxOrigin
+  facts?: InboxFacts
 }
 
 export type InboxPage = {
@@ -102,7 +115,7 @@ export function createInboxStore(options: InboxStoreOptions = {}): InboxStore {
   if (options.dir && entriesFile && readFile) {
     mkdirSync(options.dir, { recursive: true })
     const state: Record<string, number> = existsSync(readFile)
-      ? ((JSON.parse(readFileSync(readFile, 'utf-8')) as { read?: Record<string, number> }).read ?? {})
+      ? ((parseJsonUnknown(readFileSync(readFile, 'utf-8')) as { read?: Record<string, number> }).read ?? {})
       : {}
     if (existsSync(entriesFile)) {
       // 文件是追加的，按写入顺序读回来；坏行跳过（不让一行坏数据挡住整个收件箱）。
@@ -110,7 +123,7 @@ export function createInboxStore(options: InboxStoreOptions = {}): InboxStore {
       for (const line of lines) {
         if (!line.trim()) continue
         try {
-          const entry = JSON.parse(line) as Stored
+          const entry = parseJsonUnknown(line) as Stored
           if (typeof entry.id === 'string' && !byId.has(entry.id))
             insert({ ...entry, readAt: state[entry.id] ?? entry.readAt ?? null })
         } catch {
@@ -149,6 +162,7 @@ export function createInboxStore(options: InboxStoreOptions = {}): InboxStore {
         files: [...(input.files ?? [])],
         readAt: null,
         origin: input.origin ?? { kind: 'manual' },
+        ...(input.facts ? { facts: input.facts } : {}),
         ...(input.key === undefined ? {} : { key: input.key }),
       }
       insert(entry)
