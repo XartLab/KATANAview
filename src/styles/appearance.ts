@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { toHexColor } from './css-color'
 import { useSyncExternalStore } from 'react'
 
 // 外观：主题、涨跌颜色与「减少透明度」。主题只换根节点上的 data-theme，颜色、圆角、玻璃都是 CSS 变量（@katana-ui/tokens 的 tokens.json 生成的 tokens.css），
@@ -99,7 +100,11 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   const meta = root.ownerDocument.querySelector('meta[name="theme-color"]')
   if (ground && meta) meta.setAttribute('content', ground)
   const scheme = computed.colorScheme === 'light' ? 'light' : 'dark'
-  root.ownerDocument.defaultView?.katanaDesktop?.setAppearance?.({ scheme, background: ground })
+  // 外壳只收 #rrggbb；换算不出（不是颜色）的原样发，由外壳那边的校验拒掉。
+  root.ownerDocument.defaultView?.katanaDesktop?.setAppearance({
+    scheme,
+    background: toHexColor(root.ownerDocument, ground, scheme === 'light' ? '#ffffff' : '#000000') ?? ground,
+  })
   revision += 1
   for (const listener of listeners) listener()
 }

@@ -23,7 +23,11 @@ test('J12 多屏与恢复', async ({ page, lane }) => {
   // 新窗口不经夹具开，要自己接上这条流程的车道（跟夹具给第一个窗口放的是同一份）。
   await page.context().addInitScript((endpoint) => {
     Object.assign(window, {
-      katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      katanaDesktop: {
+        service: () => Promise.resolve(endpoint),
+        onServiceChanged: () => () => {},
+        setAppearance: () => {},
+      },
     })
   }, lane.endpoint)
   const rows = page.getByRole('region', { name: /^自选/ }).getByRole('row')

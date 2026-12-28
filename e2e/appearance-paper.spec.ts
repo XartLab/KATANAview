@@ -48,7 +48,8 @@ const colorScheme = (page: Page) => page.evaluate(() => getComputedStyle(documen
 
 /**
  * 区域里每一段正文字（叶子元素、看得见、有字）的对比度：文字色对它一路往上叠出来的底色（半透明的底按 alpha 叠在下一层上，叠到 body 的底色为止）。
- * 颜色经画布换成 sRGB（color-mix、oklab 这些写法浏览器都认）。文字色是涨跌、信号这些带色调的（R、G、B 差得多）不算正文，跳过。
+ * 颜色经画布换成 sRGB（color-mix、oklab 这些写法浏览器都认）。自己和上面各层的 opacity 乘进字色的 alpha；停用的控件不算（WCAG 不要求）。
+ * 字色正好是涨跌、信号 token 的不算正文（不够的列给 KatanaUI），别的带色调的字照样量。
  */
 const lowContrastText = (scope: Locator) =>
   scope.evaluate((root) => {
@@ -70,10 +71,22 @@ const lowContrastText = (scope: Locator) =>
     }
     const backdrop = (el: Element) => {
       const layers: (readonly [number, number, number, number])[] = []
+      const box = el.getBoundingClientRect()
+      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2]
+      const covers = (node: Element) => {
+        const rect = node.getBoundingClientRect()
+        return rect.left <= x && x <= rect.right && rect.top <= y && y <= rect.bottom
+      }
       for (let at: Element | null = el; at; at = at.parentElement) {
-        const layer = rgba(getComputedStyle(at).backgroundColor)
-        if (layer[3] > 0) layers.push(layer)
-        if (layer[3] >= 1) break
+        // 分段控件的选中底块是字前面的兄弟节点（绝对定位垫在下面），不在祖先链上。
+        const under = [...(at.parentElement?.children ?? [])]
+          .slice(0, [...(at.parentElement?.children ?? [])].indexOf(at))
+          .filter((node) => getComputedStyle(node).position === 'absolute' && covers(node))
+        const found = [at, ...under.reverse()]
+          .map((node) => rgba(getComputedStyle(node).backgroundColor))
+          .filter((layer) => layer[3] > 0)
+        layers.push(...found)
+        if (found.some((layer) => layer[3] >= 1)) break
       }
       let [r, g, b] = [255, 255, 255]
       for (const [lr, lg, lb, la] of layers.reverse()) {
@@ -83,6 +96,18 @@ const lowContrastText = (scope: Locator) =>
       }
       return [r, g, b]
     }
+    const rootStyle = getComputedStyle(document.documentElement)
+    const signals = new Set(
+      ['--pnl-up', '--pnl-down', '--signal-amber', '--signal-orange', '--signal-red', '--signal-green', '--signal-blue']
+        .map((name) => rootStyle.getPropertyValue(name).trim())
+        .filter(Boolean)
+        .map((value) => rgba(value).slice(0, 3).join()),
+    )
+    const opacityOf = (el: Element) => {
+      let opacity = 1
+      for (let at: Element | null = el; at; at = at.parentElement) opacity *= Number(getComputedStyle(at).opacity)
+      return opacity
+    }
     const bad: string[] = []
     let checked = 0
     for (const el of root.querySelectorAll('*')) {
@@ -90,9 +115,12 @@ const lowContrastText = (scope: Locator) =>
       if (!own) continue
       const box = el.getBoundingClientRect()
       const style = getComputedStyle(el)
-      if (box.width === 0 || box.height === 0 || style.visibility === 'hidden' || Number(style.opacity) < 1) continue
-      const [r, g, b, a] = rgba(style.color)
-      if (Math.max(r, g, b) - Math.min(r, g, b) > 40) continue
+      const opacity = opacityOf(el)
+      if (box.width === 0 || box.height === 0 || style.visibility === 'hidden' || opacity === 0) continue
+      if (el.closest(':disabled, [aria-disabled="true"]')) continue
+      const [r, g, b, alpha] = rgba(style.color)
+      if (signals.has([r, g, b].join())) continue
+      const a = alpha * opacity
       const back = backdrop(el)
       const fg = [r * a + back[0] * (1 - a), g * a + back[1] * (1 - a), b * a + back[2] * (1 - a)]
       const [hi, lo] = [lum(fg), lum(back)].sort((x, y) => y - x)
@@ -131,6 +159,16 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   // 量到的正文字段数要够（看板真的画出来了），没有一段低于 4.5:1。
   await expect.poll(async () => (await lowContrastText(board(page))).checked).toBeGreaterThan(20)
   await expect.poll(async () => (await lowContrastText(board(page))).bad).toEqual([])
+  // 量法自查：半透明到看不清的正文要报出来，不是跳过。
+  await board(page).evaluate((root) => {
+    const faint = document.createElement('p')
+    faint.id = 'faint-probe'
+    faint.textContent = '看不清的正文'
+    faint.style.opacity = '0.2'
+    root.prepend(faint)
+  })
+  expect((await lowContrastText(board(page))).bad.join()).toContain('看不清的正文')
+  await page.locator('#faint-probe').evaluate((el) => el.remove())
 
   await pickTheme(page, 'Graphite')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite')

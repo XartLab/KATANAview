@@ -124,10 +124,10 @@ function oklabLightness(hex: string): number {
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
   return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s
 }
-/** WCAG 对比度；有一个不是 #rrggbb 就当作够（不拦）。 */
+/** WCAG 对比度；有一个不是 #rrggbb 就当作不够（算不出不能当通过）。 */
 function contrastOf(a: string, b: string): number {
   const [x, y] = [rgbOf(a), rgbOf(b)]
-  if (!x || !y) return Infinity
+  if (!x || !y) return 0
   const lum = (rgb: number[]) => 0.2126 * linear(rgb[0]!) + 0.7152 * linear(rgb[1]!) + 0.0722 * linear(rgb[2]!)
   const [hi, lo] = [lum(x), lum(y)].sort((p, q) => q - p) as [number, number]
   return (hi + 0.05) / (lo + 0.05)

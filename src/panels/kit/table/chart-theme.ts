@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartColors } from '@katanaview/chart'
+import { toHexColor } from '../../../styles/css-color'
 
 // 小图（复盘日志的绩效曲线、类目柱图）用图表包画时的底色、字、网格、十字线：图表包自带的默认色是深色主题的（白色网格、深色十字线标签），
 // 浅色主题（Paper）下看不清。这里从 CSS 变量读当前主题的颜色；调用方订阅 useThemeRevision，变了 applyOptions 重发一遍。
@@ -8,7 +9,9 @@ import type { ChartColors } from '@katanaview/chart'
 export function chartThemeColors(element: Element): Partial<ChartColors> {
   const style = getComputedStyle(element)
   const css = (name: string) => style.getPropertyValue(name).trim()
-  const ink = css('--ink-100')
+  const value = css('--ink-100')
+  // 图表包里有按 rgb 解析颜色的地方，压透明度要先统一成 #rrggbb（扩展配色可以用别的写法）。
+  const ink = toHexColor(element.ownerDocument, value) ?? value
   const tint = (percent: number) => inkAlpha(ink, percent)
   return {
     background: css('--kc-surface'),
@@ -23,9 +26,9 @@ export function chartThemeColors(element: Element): Partial<ChartColors> {
   }
 }
 
-/** #rrggbb 压透明度写成 rgba（图表包里有按 rgb 解析颜色的地方）；别的写法交给浏览器的 color-mix。 */
+/** #rrggbb 压透明度写成 rgba；认不出的颜色原样给（画布会忽略它）。 */
 function inkAlpha(color: string, percent: number): string {
   const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color)
-  if (hex) return `rgba(${parseInt(hex[1], 16)},${parseInt(hex[2], 16)},${parseInt(hex[3], 16)},${percent / 100})`
-  return `color-mix(in srgb, ${color} ${percent}%, transparent)`
+  if (!hex) return color
+  return `rgba(${parseInt(hex[1], 16)},${parseInt(hex[2], 16)},${parseInt(hex[3], 16)},${percent / 100})`
 }

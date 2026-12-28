@@ -13,6 +13,7 @@ import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { HeatmapLegend } from './HeatmapLegend'
+import { toHexColor } from '../../styles/css-color'
 import { amountUnitOf } from './heatmap-legend'
 import { heatmapSummary, volumeFieldSummary } from './heatmap-summary'
 import {
@@ -56,13 +57,19 @@ const INITIAL: HeatmapStatus = {
 const css = (style: CSSStyleDeclaration, name: string) => style.getPropertyValue(name).trim()
 
 /** 从元素上读颜色（Worker 读不到 CSS 变量）。 */
-function readColors(element: Element): HeatmapColors {
+export function readColors(element: Element): HeatmapColors {
   const style = getComputedStyle(element)
   const light = style.colorScheme === 'light'
+  // 按通道算的那几个（面板底、正文字、深色岛的字与底）统一成 #rrggbb：扩展配色可以用别的写法。
+  const hex = (name: string, under?: string) => {
+    const value = css(style, name)
+    return toHexColor(element.ownerDocument, value, under) ?? value
+  }
+  const surface = hex('--kc-surface')
   const outer = {
-    background: css(style, '--kc-surface'),
-    axis: css(style, '--kc-surface'),
-    text: css(style, '--ink-100'),
+    background: surface,
+    axis: surface,
+    text: hex('--ink-100', surface),
     muted: css(style, '--ink-300'),
     grid: css(style, '--line-100'),
     ask: css(style, '--pnl-down-area'),
@@ -75,7 +82,8 @@ function readColors(element: Element): HeatmapColors {
     crosshair: css(style, '--ink-200'),
     labelText: css(style, '--bg-000'),
   }
-  const island = light ? { fg: css(style, '--lcd-fg'), bg: css(style, '--lcd-bg') } : null
+  const lcd = hex('--lcd-bg', surface)
+  const island = light ? { fg: hex('--lcd-fg', lcd), bg: lcd } : null
   return { ...outer, light, plot: plotColors(outer, island) }
 }
 

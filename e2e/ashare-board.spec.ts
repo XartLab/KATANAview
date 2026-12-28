@@ -27,7 +27,11 @@ async function connect(page: Page) {
   lane = await lanes.create(EVENING)
   await page.addInitScript((endpoint) => {
     Object.assign(window, {
-      katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      katanaDesktop: {
+        service: () => Promise.resolve(endpoint),
+        onServiceChanged: () => () => {},
+        setAppearance: () => {},
+      },
     })
   }, lane.endpoint)
   await page.clock.setFixedTime(EVENING)

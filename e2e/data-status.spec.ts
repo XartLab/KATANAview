@@ -17,7 +17,9 @@ test('预置一个缺口：缺口数 1、灯是黄的；点重新取，缺口数
   // 数据状态存在本机服务里：把页面里的「找服务」交给面板（桌面壳那条路），指向这条车道。
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   await openPanel(page, { kind: 'dataStatus', symbol: null, width: 1100, height: 640, time: FIXED_TIME })
 
