@@ -33,6 +33,17 @@ test('换品种把单位从张换成币：数量清空、写明、买卖点不�
   await expect(ticket.getByText('填数量').first()).toBeVisible()
   expect(orders()).toHaveLength(0)
 
+  // 只切单位不算重填：不许拿默认数量顶上（没重填就下单、单切单位，都是审查找到的路）。
+  const setUnit = async (name: string | RegExp) => {
+    await unit.click()
+    await page.getByRole('option', { name }).click()
+  }
+  await setUnit(/^名义价值/)
+  await expect(qty).toHaveValue('')
+  await expect(ticket.getByText(/^单位已换成 名义价值.*请重新填数量$/)).toBeVisible()
+  await setUnit(/^BTC/)
+  await expect(ticket.getByText('单位已换成 BTC，请重新填数量')).toBeVisible()
+
   await qty.fill('0.5')
   await expect(ticket.getByText(/请重新填数量/)).toBeHidden()
 
@@ -40,4 +51,37 @@ test('换品种把单位从张换成币：数量清空、写明、买卖点不�
   await pick('BTCUSDT', /^BTCUSDT\.P OKX 永续/)
   await expect(unit).toContainText('BTC')
   await expect(qty).toHaveValue('0.5')
+})
+
+test('双向持仓：开仓、平仓两页共用单位，一页换了单位，另一页填的数要重填', async ({ page, rig }) => {
+  test.setTimeout(120_000)
+  rig.fake.account.setConfig({ posMode: 'long_short_mode' })
+  await openApp(page)
+  await connectOkx(page)
+  await openDefaultPerp(page)
+  await addPanelInDepthCell(page, '下单面板')
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  const qty = ticket.getByLabel('数量', { exact: true })
+  const setUnit = async (name: string | RegExp) => {
+    await ticket.getByRole('combobox', { name: '数量单位' }).click()
+    await page.getByRole('option', { name }).click()
+  }
+  await qty.fill('2')
+  const side = ticket.getByRole('group', { name: '开仓或平仓' })
+  await side.getByRole('button', { name: '平仓' }).click()
+  await setUnit(/^BTC/)
+  await side.getByRole('button', { name: '开仓' }).click()
+  await expect(qty).toHaveValue('')
+  await expect(ticket.getByText('单位已换成 BTC，请重新填数量')).toBeVisible()
+  // 反过来：平仓页填的数，在开仓页换了单位再回来，不许当成「全部平掉」。
+  await setUnit('张')
+  await side.getByRole('button', { name: '平仓' }).click()
+  await qty.fill('2')
+  await side.getByRole('button', { name: '开仓' }).click()
+  await setUnit(/^BTC/)
+  await side.getByRole('button', { name: '平仓' }).click()
+  await expect(qty).toHaveValue('')
+  await expect(ticket.getByText('单位已换成 BTC，请重新填数量')).toBeVisible()
+  await expect(qty).not.toHaveAttribute('placeholder', /全部/)
+  expect(rig.fake.account.writes().filter((item) => item.path === '/api/v5/trade/order')).toHaveLength(0)
 })

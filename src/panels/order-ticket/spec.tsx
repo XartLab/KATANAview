@@ -14,19 +14,8 @@ const OrderTicketBody = lazyBody(() => import('./OrderTicketBody'), 'OrderTicket
 
 const fields: FieldSpec[] = [
   { key: 'type', label: msg`订单类型`, tab: 'order', type: 'enum', default: 'limit', options: ORDER_TYPES },
-  {
-    key: 'qty',
-    label: msg`数量`,
-    tab: 'order',
-    type: 'text',
-    default: '',
-    maxLength: 24,
-    placeholder: msg`默认`,
-    tip: msg({
-      message: '空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数',
-      context: 'tooltip',
-    }),
-  },
+  // 数量连单位一个值（kit/order/order-ticket-qty.ts 的 writeQty），只在面板上填，不进设置窗（tab 不在 tabs 里）。
+  { key: 'qtyEntry', label: msg`数量`, tab: 'ticket', type: 'text', default: '', maxLength: 40 },
   { key: 'qtyUnit', label: msg`数量单位`, tab: 'order', type: 'enum', default: 'contract', options: UNIT_NAMES },
   // 照 TradingView 下单面板 ⋮ 里的「SL enables quantity in risk」（2026-12-17 截图）：开了数量单位多「风险金额」，填打到止损亏多少，面板反算数量
   {

@@ -41,12 +41,16 @@ export const unitFor = (saved: unknown, margin: boolean, faceKnown = true, risk 
 }
 
 /**
- * 数量和单位分开存着，数字只在填它时的单位上有意义：单位在这个品种上被换掉了（张 → 币），数字当没填，`refill` 要人重新填。
- * 读的时候判，不去改存着的设置：换品种、联动、撤销关闭、套模板都走这里，规格还没到时临时换的单位也不会把数冲掉。
+ * 填的数量连单位存成一个值（`2 contract`）：数字只在填它时的单位上有意义。分成两项存，撤销一步、只切单位、
+ * 只写进去一项，都会让旧数字换个单位活过来（2 张成 2 个币，#3460）。空着就是没填。
  */
-export const typedIn = (saved: string, savedUnit: unknown, unit: QtyUnit): { typed: string; refill: boolean } => {
-  const refill = saved.trim() !== '' && savedUnit !== unit
-  return { typed: refill ? '' : saved, refill }
+export const writeQty = (text: string, unit: QtyUnit): string => (text.trim() === '' ? '' : `${text.trim()} ${unit}`)
+
+/** 读出填的数量。单位跟现在的对不上（或没写单位）：当没填，`refill` 要人重新填，这时不能拿默认数量顶上。 */
+export const readQty = (saved: unknown, unit: QtyUnit): { typed: string; refill: boolean } => {
+  if (typeof saved !== 'string' || saved.trim() === '') return { typed: '', refill: false }
+  const [, typed, was] = /^(.*) (\S+)$/.exec(saved) ?? []
+  return was === unit ? { typed, refill: false } : { typed: '', refill: true }
 }
 
 /** 品种目录里一张合约折多少基础币（`contractSize`，决策记录 0044 的 2026-11-15 修订）；数据源没给就是 null，这时没有「张」可选。 */
