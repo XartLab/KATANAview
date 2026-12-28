@@ -906,6 +906,28 @@
       }
     },
     {
+      "name": "execution_requestPaperCycle",
+      "description": "KATANA platform function execution.requestPaperCycle (write, resource orders). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Arguments: [paper account ID, OKX USDT spot ref, quantity string, limit price string]. One approval for a single cycle: limit buy, cancel unfilled, market buy, reduce-only market sell. Never retry automatically. Pass its positional arguments, in order, as args.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {},
+            "description": "Positional arguments of the function, in order"
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": false
+      },
+      "katana": {
+        "function": "execution.requestPaperCycle",
+        "access": "write",
+        "resource": "orders"
+      }
+    },
+    {
       "name": "execution_requestCancel",
       "description": "KATANA platform function execution.requestCancel (write, resource orders). This changes things. At the ask permission level interface changes appear as a trial the person accepts or reverts, and watchlist, alert and ledger changes wait for the person to confirm; at the allow level they take effect at once. Orders always wait for the person to confirm. The result says which happened; tell the person. Arguments: [account, orderId]. Request cancellation of one working paper order. Wait for human approval. Pass its positional arguments, in order, as args.",
       "inputSchema": {

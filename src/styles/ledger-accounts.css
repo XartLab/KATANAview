@@ -53,6 +53,9 @@
 .kc-account-bar > [role='tablist'][data-more-right] {
   --tabs-end: var(--space-3);
 }
+.kc-account-bar:not(:has([role='tablist']:is([data-more-left], [data-more-right]))) .kc-account-more {
+  display: none;
+}
 .kc-account-bar [role='tab'] {
   flex: none;
   padding-inline: var(--space-2);
