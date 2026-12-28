@@ -64,15 +64,17 @@ export function createReplayMatching(base: ServiceClock) {
   function drain() {
     while (!busy && queue.length > 0) {
       busy = true
-      const running = queue.shift()!()
-      if (running) {
-        void running.finally(() => {
-          busy = false
-          drain()
-        })
-        return
+      let running: void | Promise<void> = undefined
+      try {
+        running = queue.shift()!()
+        if (running)
+          return void running.finally(() => {
+            busy = false
+            drain()
+          })
+      } finally {
+        if (!running) busy = false
       }
-      busy = false
     }
   }
   const push = (job: () => void | Promise<void>) => {
@@ -168,11 +170,16 @@ export function createReplayMatching(base: ServiceClock) {
     end: (session: number, time?: number) =>
       push(() => {
         if (now?.session !== session) return
-        if (time !== undefined) advance(session, time)
         const close = () => {
           last = now
           now = null
           notify()
+        }
+        try {
+          if (time !== undefined) advance(session, time)
+        } catch (error) {
+          close()
+          throw error
         }
         const reached = reach(END_WAIT_MS)
         if (typeof reached === 'boolean') return close()

@@ -39,6 +39,8 @@ export const DATASET_TRUST = {
   'cn.dragonTigerStocks': { trust: 'platform', name: msg`龙虎榜上榜个股` },
   // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
+  'cn.intradaySignals': { trust: 'platform', name: msg`盘中异动` },
+  'cn.speed': { trust: 'platform', name: msg`5 分钟涨速` },
   'cn.boards': { trust: 'platform', name: msg`板块` },
   'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
   // 资金流向（#1801）：板块名是新浪的板块分类名，数是上游算的金额，都不是第三方写的评论。
@@ -58,9 +60,13 @@ export const DATASET_TRUST = {
   'cn.announcements': { trust: 'external', name: msg`上市公司公告` },
   // 事件日历（#2699）：日子与数是上游报表的数据，解禁类型、分配方案、停牌原因是上游写的原文，按外部内容算。
   'cn.events': { trust: 'external', name: msg`A 股事件日历` },
-  'cn.auction': { trust: 'platform', name: msg`集合竞价` },
+  // 竞价榜带题材一列（#2666）：上一交易日的涨停原因，同 cn.limitUpReasons 是上游写的原文，整张表按外部内容算；竞价对照只有数与品种。
+  'cn.auction': { trust: 'external', name: msg`集合竞价` },
+  'cn.auctionRecap': { trust: 'platform', name: msg`竞价对照` },
   'cn.auctionQueue': { trust: 'platform', name: msg`竞价涨停挂单` },
   'cn.nearLimit': { trust: 'platform', name: msg`临近涨停` },
+  // 竞价基准（#2762）：本机服务由全市场日线存档算的 D−1 收盘、日均成交额与昨日连板。
+  'cn.auctionBase': { trust: 'platform', name: msg`竞价基准` },
   // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
   'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
   'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },

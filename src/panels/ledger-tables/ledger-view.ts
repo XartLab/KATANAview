@@ -81,6 +81,17 @@ export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
   paper: msg({ message: '模拟', context: 'paper' }),
 }
 export const SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`买入`, sell: msg`卖出` }
+/** 本机模拟盘强平掉的那一张、那一笔，各处都写它，不写成普通的买卖。 */
+const LIQUIDATION_SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`强平买入`, sell: msg`强平卖出` }
+export const isLiquidation = (row: Pick<Trade, 'pricing'>): boolean => row.pricing?.basis === 'liquidation'
+/** 一笔成交的方向：买入 / 卖出，强平的写「强平卖出」。 */
+export const tradeSideText = (row: Pick<Trade, 'side' | 'pricing'>): string =>
+  i18n._((isLiquidation(row) ? LIQUIDATION_SIDE_NAMES : SIDE_NAMES)[row.side])
+/** 一张委托的方向和类型：「买入限价」，强平的写「强平卖出」。 */
+export const orderKindText = (order: Pick<Order, 'side' | 'type'> & { liquidation?: unknown }): string =>
+  order.liquidation
+    ? i18n._(LIQUIDATION_SIDE_NAMES[order.side])
+    : `${i18n._(SIDE_NAMES[order.side])}${i18n._(ORDER_TYPE_NAMES[order.type])}`
 export const ORDER_TYPE_NAMES: Record<OrderType, MessageDescriptor> = {
   market: msg`市价`,
   limit: msg`限价`,
@@ -396,6 +407,8 @@ export type OrderTableRow = {
   stopPrice: string | null
   /** 触发价看哪种价：止损（触发价）单、止盈止损腿才有，别的单是 null；台账没记的腿是最新价。 */
   triggerPxType: TriggerPxType | null
+  /** 本机模拟盘强平的单；不是就没有这一项。 */
+  liquidation?: true
   qty: string
   filledQty: string
   /** 成交均价：没成交是 null（市价单的价格列是「— / —」，机器人下的单看成交价要看这一格）。 */
@@ -488,6 +501,7 @@ export function orderRows(
     filledQty: order.filledQty,
     avgPrice: order.avgPrice,
     comment: order.comment,
+    ...(order.liquidation ? { liquidation: true as const } : {}),
     by: order.by ?? null,
     owner: orderOwner(order, intentStrategy),
     intentId: null,
@@ -576,6 +590,7 @@ const FEE_KIND_NAMES: Record<FeeKind, MessageDescriptor> = {
   commission: msg`佣金`,
   tax: msg`印花税`,
   exchange: msg`过户费`,
+  liquidation: msg`强平费`,
   other: msg`其他`,
 }
 
@@ -602,6 +617,7 @@ const BASIS_NAMES: Record<TradePricing['basis'], MessageDescriptor> = {
   close_auction: msg`收盘集合竞价价`,
   last: msg`最新价`,
   limit: msg`限价或更好`,
+  liquidation: msg({ message: '强平', context: '成交来历' }),
 }
 
 /** 成交价按哪个价来的，短写（「开盘集合竞价 · 滑点 5 bp」）；没有来历是「—」。 */
@@ -609,7 +625,9 @@ export function pricingText(row: Pick<TradeTableRow, 'pricing'>): string {
   const pricing = row.pricing
   if (!pricing) return DASH
   const name = i18n._(BASIS_NAMES[pricing.basis])
-  return pricing.basis === 'limit' ? name : t`${name} · 滑点 ${pricing.slippageBps} bp`
+  return pricing.basis === 'limit' || pricing.basis === 'liquidation'
+    ? name
+    : t`${name} · 滑点 ${pricing.slippageBps} bp`
 }
 
 /**
@@ -627,6 +645,13 @@ export function pricingTitle(
   const move = new D(row.price).minus(pricing.raw)
   const signed = `${move.gte(0) ? '+' : ''}${formatAmount(move.toFixed())}`
   const fees = feeItemsText(row.fees)
+  // 强平没有滑点这一说：价差是穿仓那一段，按破产价成交
+  if (pricing.basis === 'liquidation')
+    return move.isZero()
+      ? t`到强平线，按 ${raw} 强平；${fees}`
+      : t`到强平线时价格是 ${raw}，已经穿仓，按破产价 ${price} 成交，差额不算在账户上；${fees}`
+  if (!move.isZero() && (row.side === 'sell' ? move.gt(0) : move.lt(0)))
+    return t`逐仓限损前的参考价为 ${raw}，按 ${price} 入账；${fees}`
   return move.isZero()
     ? t`按${name} ${raw} 成交，没有滑点；${fees}`
     : t`按${name} ${raw} 成交，滑点 ${pricing.slippageBps} bp 挪到 ${price}（每股 ${signed}）；${fees}`

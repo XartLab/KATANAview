@@ -16,6 +16,15 @@
 import { indexDayRow, type DayClose } from '@katanaview/market/cn-next-day'
 import { isTradingDay } from '@katanaview/market/rules'
 import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { CN_SPEED } from '@katanaview/market/wire/cn/signals'
+import {
+  cnSpeedRows,
+  pushSample,
+  sampleOf,
+  speedNotOpen,
+  speedSlot,
+  type MarketSample,
+} from '@katanaview/market/cn-speed'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import type { PackageDay } from './directory.ts'
@@ -59,6 +68,10 @@ const ORIGIN = {
 
 /** 这个文件管的数据集（别的走 pools.ts）。 */
 export const isMarketDataset = (dataset: string): boolean => dataset === CN_SNAPSHOT.id || dataset === CN_INDICES.id
+
+/** 5 分钟涨速（#2689）：缓冲在这个文件里，随全市场快照攒。 */
+export const speedSpec = (): DatasetSpec =>
+  describeDataset(CN_SPEED, { refresh: { kind: 'interval', seconds: 60 }, origin: ORIGIN })
 
 export function ashareDatasetSpecs(): DatasetSpec[] {
   return [
@@ -127,6 +140,7 @@ export function createDatasets(options: DatasetsOptions) {
   const now = options.now ?? Date.now
   let snapshot: Snapshot | null = null
   const cachedIndices = createTableCache(now)
+  let ring: MarketSample[] = []
 
   /** 一组品种的快照，按批问；有一批不行整组失败。 */
   async function quotesOf(symbols: readonly AshareSymbol[]): Promise<Map<string, TencentQuote>> {
@@ -161,10 +175,15 @@ export function createDatasets(options: DatasetsOptions) {
       if (quote) stamps.push(stampTime(quote.stamp))
       return {
         symbol: refOf(symbol),
-        name,
+        // 简称取快照里当日的：代码表来自盘后包，17:30 前是上一个交易日的，新股去掉 N / C、戴帽摘帽当天还是旧名，会漏判涨跌停。
+        name: quote?.name.trim() || name,
         board,
         last: quote?.last ?? null,
         changePercent: quote?.changePercent ?? null,
+        open: quote?.open ?? null,
+        high: quote?.high ?? null,
+        low: quote?.low ?? null,
+        prevClose: quote?.prevClose ?? null,
         amount: quote?.quoteVolume ?? null,
         volume: quote?.volume ?? null,
         turnoverRate: quote?.turnoverRate ?? null,
@@ -174,6 +193,8 @@ export function createDatasets(options: DatasetsOptions) {
       }
     })
     const snapshotTable = table(CN_SNAPSHOT.id, rows, stamps)
+    // 5 分钟涨速的缓冲（cn-speed.ts）：每取到一张快照存一份。有面板在看快照、涨速或盘中异动才攒得起来，没人看就样本不足。
+    ring = pushSample(ring, sampleOf(snapshotTable.asOf, rows))
     const queue = queueSnapshot(
       stocks.map(({ symbol, name }) => ({
         symbol: refOf(symbol),
@@ -201,7 +222,9 @@ export function createDatasets(options: DatasetsOptions) {
     // 一百多个请求，慢的时候一遍不止 60 秒：没取完不叠着再起一遍；后台起的那次过了期，前台不跟着等（同 table-cache.ts）。
     const background = isBackground()
     const waits = snapshot !== null && snapshot.busy && (background || !snapshot.background)
-    if (!snapshot || (!waits && at - snapshot.at >= (live ? LIVE_TTL : IDLE_TTL))) {
+    // 开盘前取的那份到了盘中就作废：它的行情时间还是开盘前的（或上一交易日的），不能再顶 60 秒。
+    const opened = snapshot !== null && speedSlot(snapshot.at) === null && speedSlot(at) !== null
+    if (!snapshot || (!waits && (opened || at - snapshot.at >= (live ? LIVE_TTL : IDLE_TTL)))) {
       const pending = loadSnapshot()
       const entry = { at, background, busy: true, loaded: pending }
       snapshot = entry
@@ -289,6 +312,15 @@ export function createDatasets(options: DatasetsOptions) {
   }
 
   return {
+    /** 走缓存的全市场快照（盘中异动聚合用，同 cn.snapshot 的缓存）。 */
+    snapshot: async (): Promise<DatasetTable> => (await reasoned(cachedSnapshot)).table,
+    /** 5 分钟涨速（cn.speed）：先取一次缓存的快照（过期就刷新、顺带存进缓冲），再按缓冲算。 */
+    async speed(): Promise<DatasetTable> {
+      const latest = (await reasoned(cachedSnapshot)).table
+      const closed = speedNotOpen(latest.asOf, now())
+      if (closed) throw closed
+      return { ...latest, dataset: CN_SPEED.id, rows: cnSpeedRows(ring, latest.rows, latest.asOf) }
+    },
     /**
      * 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。
      * queue 是同一次请求里挂在涨停价上的票（auction-queue.ts）。

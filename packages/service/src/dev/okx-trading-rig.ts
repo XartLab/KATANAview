@@ -44,7 +44,8 @@ export async function start(options: { hedge?: boolean; acctLv?: string; sideLoo
     vault: createMemoryVault(),
     trading: (scope, venues) => createTrading({ scope, path: ':memory:', replayVenues: ['okx'], venues }),
   })
-  const trading: Trading = live.hub.scope(MAIN_PRINCIPAL)!.trading!
+  const scope = live.hub.scope(MAIN_PRINCIPAL)!
+  const trading: Trading = scope.trading!
   await trading.ready
   const records = {
     accounts: new Map<string, Account>(),
@@ -109,6 +110,7 @@ export async function start(options: { hedge?: boolean; acctLv?: string; sideLoo
   const trades = () => [...records.trades.values()]
   return {
     okx: fake,
+    scope,
     manager,
     records,
     accountId,
