@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import type { TrialTrade } from '@katanaview/market/backtest-exit-trial'
+import type { SegmentStats } from '@katanaview/market/backtest-stats'
 import type { ServiceEndpoint } from '../service/local-service'
 import { serviceLink } from './service-sources'
 
@@ -18,8 +20,11 @@ export type StrategySettingsIn = {
 /** 一笔交易（形状同执行包的 StrategyTrade，字段照 KatanaUI StrategyReport 的 ReportTrade）。 */
 export type BacktestTrade = {
   id: number
+  pine?: TrialTrade['pine']
   side: 'long' | 'short'
   signal: number
+  entryComment?: string
+  exitComment?: string
   exitSignal: number | null
   entryBar: number
   entryTime: number
@@ -33,7 +38,58 @@ export type BacktestTrade = {
   maxRunup: number
   maxDrawdown: number
   open: boolean
+  /** 出场原因、止损止盈的触发价、被推迟的原因与原定的价（执行包 strategy-sim 的 X5，#3039）；Pine 路径没有，未平的是 null。 */
+  exitReason?: BacktestExitReason | null
+  exitTrigger?: number | null
+  exitDeferred?: BacktestBlock['reason'] | null
+  exitIntended?: number | null
 }
+
+export const EXIT_REASONS = ['signal', 'stop-loss', 'take-profit', 'max-hold', 'ruined', 'margin-call'] as const
+export type BacktestExitReason = (typeof EXIT_REASONS)[number]
+
+/** 回测面板里设的离场规则（百分数、交易日数，null 是不开），随请求交给服务。 */
+export type BacktestExits = {
+  stopLossPercent: number | null
+  takeProfitPercent: number | null
+  maxHoldDays: number | null
+}
+
+/** 一次回测要的全部东西；参数优化拿图上那次的这一份，只换参数（#1105）。 */
+export type BacktestRequest = {
+  source: string
+  slots: number
+  inputs: number[]
+  bars: readonly Bar[]
+  strategy: StrategySettingsIn
+  tickSize: string
+  qtyStep: string
+  /** A 股约束（T+1、涨跌停、申报单位、费率）：不给就不约束。 */
+  ashare?: AshareConstraints
+  /** 离场规则（止损止盈、最长持有）：不给就只按信号出场。 */
+  exits?: BacktestExits
+  /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
+  benchmark?: { source: string; symbol: string; interval: string | null }
+  /** 同向调仓按净变化量收费、不算平仓。只有参数优化要；图上的回测不给。 */
+  netRebalance?: boolean
+  /** 永续的资金费历史：[结算时刻毫秒, 费率百分数]，按时刻升序。给了就边撮合边结算。 */
+  funding?: readonly (readonly [number, number])[]
+}
+
+/** 参数优化里的一组（#1105）：整段、样本内、样本外三份读数；ms 是这一组跑了多久。跑不出来的只有 error。 */
+export type OptimizeRow =
+  | {
+      index: number
+      ms: number
+      whole: SegmentStats
+      inSample: SegmentStats
+      outSample: SegmentStats
+      /** 资金费历史盖不住这一组的持仓，这一组没算。 */
+      fundingShort?: 'inSample' | 'whole'
+    }
+  | { index: number; error: string }
+/** threads 是这次开了几个线程，limit 是这台机器最多开几个。 */
+export type OptimizeStart = { total: number; threads: number; limit: number }
 
 export type BacktestFill = {
   bar: number
@@ -44,26 +100,71 @@ export type BacktestFill = {
   commission: number
   trade: number
   role: 'entry' | 'exit'
+  /** 挂单成交，没有滑点。 */
+  maker?: true
+}
+
+/** 三段读数怎么算：split 是样本外从第几根起；perYear 是一年几期，按品种的交易日历；daily 是有没有日频收益。 */
+export type OptimizeStats = {
+  split: number
+  perYear: { inSample: number; whole: number }
+  riskFreePercent: number
+  daily: boolean
+  wholeFunding?: boolean
 }
 
 /** 没下单或没成交完的意图（形状同执行包的 StrategyResult.skipped）：量一直不够（数据源没给成交量）时是 unfilled。 */
-export type BacktestSkip = { bar: number; reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' }
+export type BacktestSkip = {
+  bar: number
+  reason: 'zero-qty' | 'last-bar' | 'unfilled' | 'limit-up' | 'no-short' | 'no-cash'
+}
 
 /** A 股约束拦下的出场（这一根没卖成、留到下一根）：跌停卖不掉、T+1 当天不能卖。 */
 export type BacktestBlock = { bar: number; reason: 'limit-down' | 't1' }
 
-/** 手续费的三个部分：佣金、印花税、过户费（没开 A 股约束时只有佣金）。 */
-export type BacktestCosts = { commission: number; stamp: number; transfer: number }
+/** 手续费的三个部分：佣金、印花税、过户费（没开 A 股约束时只有佣金）；slippage 是滑点让成交价变差的金额（已在成交价里，不是手续费）。 */
+export type BacktestCosts = { commission: number; stamp: number; transfer: number; slippage?: number }
 
 /** 日线基准对齐到每根 K 线的收盘（closes 与 K 线等长，起点之前没有是 null）；取不到时是 error 加原因。 */
 export type BacktestBenchmark =
   | { symbol: string; closes: (number | null)[]; mode: 'same-day' | 'previous-close' }
   | { symbol: string; error: string; message?: string }
 
+/** 一次资金费结算：哪根 K 线、归哪笔交易、收到多少（负数是付出）。 */
+export type BacktestFunding =
+  | { kind: 'ok'; charges: { bar: number; trade: number; amount: number }[] }
+  /** 历史没盖住持仓，一期都没算；from 是历史从什么时候开始，need 是从什么时候起的持仓补不上。 */
+  | { kind: 'missing'; from: number | null; need: number }
+
+/** 平衡点：不计滑点，手续费收到 commission（百分比）时重跑一遍盈亏正好是零；不收也不赚是 null。 */
+export type BacktestBreakEven = {
+  /** 一分成本不收时的盈亏，和其中的资金费（没算是 null）。 */
+  net: number
+  funding: number | null
+  commission: number | null
+  /** 假：盈亏在这里由正变负，但没有正好是零的那一点。 */
+  exact: boolean
+  /** 真：成交数量不随成本变。 */
+  fixed: boolean
+}
+
 export type BacktestFees = { commissionRate: number; commissionMin: number; stampRate: number; transferRate: number }
 
 export type BacktestResult = {
   trades: BacktestTrade[]
+  pending?: {
+    id: string
+    kind: string
+    long?: boolean
+    quantity?: number
+    limit?: number
+    stop?: number
+    comment?: string
+    from?: string
+    profit?: number
+    loss?: number
+    percent?: number
+  }[]
   fills: BacktestFill[]
   equity: number[]
   skipped: BacktestSkip[]
@@ -73,6 +174,13 @@ export type BacktestResult = {
   /** 这次用的费率（服务取模拟盘默认值）。 */
   fees?: BacktestFees
   benchmark?: BacktestBenchmark
+  /** 请求带了资金费历史才有；已经算进权益和每笔盈亏。 */
+  funding?: BacktestFunding
+  /** 本金在第几根亏光，当场强平，后面停止交易。 */
+  /** short 是跳空亏过头、没记到账户的。 */
+  ruined?: { bar: number; short: number }
+  /** 只有 Pine 路径有：脚本按几成保证金检查（多、空；0 是不查），脚本自己写了没有。服务里的脚本策略用 `ruined` 与现金，没有这一项。 */
+  margin?: { long: number; short: number; declared: boolean }
 }
 
 /** 请求里的 A 股约束：规则从规则表（market/rules）取、费率从模拟盘默认值取，服务只照着算（router 头注释）。 */
@@ -142,7 +250,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isNum = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const isNumOrNull = (value: unknown) => value === null || isNum(value)
 
-const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled', 'limit-up', 'no-short']
+const SKIP_REASONS: readonly string[] = ['zero-qty', 'last-bar', 'unfilled', 'limit-up', 'no-short', 'no-cash']
 const BLOCK_REASONS: readonly string[] = ['limit-down', 't1']
 const isSkip = (value: unknown): value is BacktestSkip =>
   isRecord(value) && isNum(value.bar) && typeof value.reason === 'string' && SKIP_REASONS.includes(value.reason)
@@ -164,6 +272,13 @@ function isTrade(value: unknown): value is BacktestTrade {
       'maxDrawdown',
     ].every((key) => isNum(value[key])) &&
     ['exitSignal', 'exitBar', 'exitTime', 'exitPrice'].every((key) => isNumOrNull(value[key])) &&
+    ['exitTrigger', 'exitIntended'].every((key) => value[key] === undefined || isNumOrNull(value[key])) &&
+    (value.exitReason === undefined ||
+      value.exitReason === null ||
+      (EXIT_REASONS as readonly unknown[]).includes(value.exitReason)) &&
+    (value.exitDeferred === undefined ||
+      value.exitDeferred === null ||
+      (BLOCK_REASONS as readonly unknown[]).includes(value.exitDeferred)) &&
     typeof value.open === 'boolean'
   )
 }
@@ -193,9 +308,32 @@ function parseBenchmark(value: unknown): BacktestBenchmark | null {
   return { symbol: value.symbol, closes: value.closes as (number | null)[], mode: value.mode }
 }
 
+function parseFunding(value: unknown): BacktestFunding | null {
+  if (!isRecord(value)) return null
+  if (value.kind === 'missing' && isNumOrNull(value.from) && isNum(value.need)) return value as BacktestFunding
+  const { charges } = value
+  return value.kind === 'ok' &&
+    Array.isArray(charges) &&
+    charges.every((item) => isRecord(item) && isNum(item.bar) && isNum(item.trade) && isNum(item.amount))
+    ? (value as BacktestFunding)
+    : null
+}
+
+export function parseBreakEven(value: unknown): BacktestBreakEven | null {
+  if (!isRecord(value)) return null
+  const { net, funding, commission, exact, fixed } = value
+  return isNum(net) &&
+    isNumOrNull(funding) &&
+    isNumOrNull(commission) &&
+    typeof exact === 'boolean' &&
+    typeof fixed === 'boolean'
+    ? (value as BacktestBreakEven)
+    : null
+}
+
 export function parseBacktest(value: unknown): BacktestResult | null {
   if (!isRecord(value)) return null
-  const { trades, fills, equity, skipped, blocks, costs, fees, benchmark } = value
+  const { trades, fills, equity, skipped, blocks, costs, fees, benchmark, funding, ruined } = value
   if (!Array.isArray(trades) || !trades.every(isTrade)) return null
   if (!Array.isArray(fills) || !fills.every(isFill)) return null
   if (!Array.isArray(equity) || !equity.every(isNum)) return null
@@ -203,7 +341,13 @@ export function parseBacktest(value: unknown): BacktestResult | null {
   if (blocks !== undefined && (!Array.isArray(blocks) || !blocks.every(isBlock))) return null
   if (
     costs !== undefined &&
-    !(isRecord(costs) && isNum(costs.commission) && isNum(costs.stamp) && isNum(costs.transfer))
+    !(
+      isRecord(costs) &&
+      isNum(costs.commission) &&
+      isNum(costs.stamp) &&
+      isNum(costs.transfer) &&
+      (costs.slippage === undefined || isNum(costs.slippage))
+    )
   )
     return null
   if (
@@ -219,6 +363,8 @@ export function parseBacktest(value: unknown): BacktestResult | null {
     return null
   const parsedBenchmark = benchmark === undefined ? undefined : parseBenchmark(benchmark)
   if (parsedBenchmark === null) return null
+  const parsedFunding = funding === undefined ? undefined : parseFunding(funding)
+  if (parsedFunding === null || (ruined !== undefined && !isRuin(ruined))) return null
   return {
     trades,
     fills,
@@ -228,6 +374,8 @@ export function parseBacktest(value: unknown): BacktestResult | null {
     ...(costs ? { costs: costs as BacktestCosts } : {}),
     ...(fees ? { fees: fees as BacktestFees } : {}),
     ...(parsedBenchmark ? { benchmark: parsedBenchmark } : {}),
+    ...(parsedFunding ? { funding: parsedFunding } : {}),
+    ...(isRuin(ruined) ? { ruined } : {}),
   }
 }
 
@@ -288,6 +436,26 @@ export function parseScan(value: unknown): ScanRow[] | null {
   return rows
 }
 
+const isSegment = (value: unknown): value is SegmentStats =>
+  isRecord(value) &&
+  ['profit', 'maxDrawdown', 'maxDrawdownRate', 'trades'].every((key) => isNum(value[key])) &&
+  ['returnRate', 'sharpe', 'profitFactor', 'winRate'].every((key) => isNumOrNull(value[key]))
+
+const isRuin = (value: unknown): value is { bar: number; short: number } =>
+  isRecord(value) && isNum(value.bar) && isNum(value.short)
+
+function parseOptimizeRow(value: Record<string, unknown>): OptimizeRow | null {
+  const { index, ms, whole, inSample, outSample, error } = value
+  if (!isNum(index)) return null
+  if (typeof error === 'string') return { index, error }
+  if (!isNum(ms) || !isSegment(whole) || !isSegment(inSample) || !isSegment(outSample)) return null
+  const short: Pick<Extract<OptimizeRow, { ms: number }>, 'fundingShort'> = value.fundingShort === 'inSample' ||
+  value.fundingShort === 'whole'
+    ? { fundingShort: value.fundingShort }
+    : {}
+  return { index, ms, whole, inSample, outSample, ...short }
+}
+
 export function parseUniverse(value: unknown): UniverseReply | null {
   if (!isRecord(value)) return null
   if (value.ok === false)
@@ -307,6 +475,30 @@ export function parseUniverse(value: unknown): UniverseReply | null {
     ...(typeof value.note === 'string' ? { note: value.note } : {}),
   }
 }
+
+/** 响应体按行切开；最后一行没有换行也算。 */
+async function* readLines(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let rest = ''
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      rest += done ? decoder.decode() : decoder.decode(value, { stream: true })
+      const lines = rest.split('\n')
+      rest = lines.pop()!
+      yield* lines
+      if (done) break
+    }
+    if (rest) yield rest
+  } finally {
+    // 半路不读了（形状不对）就断开，服务那头跟着停。
+    void reader.cancel().catch(() => {})
+  }
+}
+
+const wireBars = (bars: readonly Bar[]) =>
+  bars.map((bar) => [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume])
 
 export function createResearchClient(
   endpoint: () => Promise<ServiceEndpoint | null> = async () => serviceLink.endpoint(),
@@ -335,29 +527,54 @@ export function createResearchClient(
 
   return {
     /** 拿图上同一段 K 线跑一遍策略（K 线随请求交过去，标记与图上的根一一对得上）。 */
-    backtest(
-      request: {
-        source: string
-        slots: number
-        inputs: number[]
-        bars: readonly Bar[]
-        strategy: StrategySettingsIn
-        tickSize: string
-        qtyStep: string
-        /** A 股约束（T+1、涨跌停、申报单位、费率）：不给就不约束。 */
-        ashare?: AshareConstraints
-        /** 日线基准：数据源 id、品种与实际图表周期（非时间柱传 null）。 */
-        benchmark?: { source: string; symbol: string; interval: string | null }
-      },
-      signal?: AbortSignal,
-    ): Promise<ResearchReply<BacktestResult>> {
+    backtest(request: BacktestRequest, signal?: AbortSignal): Promise<ResearchReply<BacktestResult>> {
       const { bars, ...rest } = request
-      return post(
-        '/research/backtest',
-        { ...rest, bars: bars.map((bar) => [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume]) },
-        parseBacktest,
-        signal,
-      )
+      return post('/research/backtest', { ...rest, bars: wireBars(bars) }, parseBacktest, signal)
+    },
+    /** 同一次回测的平衡点；request 里的手续费和滑点不影响结果。signal 中止就断开，那头立刻停。 */
+    breakEven(request: BacktestRequest, signal?: AbortSignal): Promise<ResearchReply<BacktestBreakEven>> {
+      const { bars, benchmark: _benchmark, ...rest } = request
+      return post('/research/break-even', { ...rest, bars: wireBars(bars) }, parseBreakEven, signal)
+    },
+    /**
+     * 同一次回测换多组参数各跑一遍（#1105）：跑完一组交回一组，先跑完的先到。signal 中止就断开，服务那头的线程立刻结束。
+     * 收到结尾才算跑完；半路断了回 network，已经到的那些行仍然有效。
+     */
+    async optimize(
+      request: BacktestRequest,
+      combos: readonly (readonly number[])[],
+      stats: OptimizeStats,
+      on: { start?: (start: OptimizeStart) => void; row: (row: OptimizeRow) => void },
+      signal?: AbortSignal,
+    ): Promise<ResearchReply<null>> {
+      const at = await endpoint()
+      if (!at) return { ok: false, reason: 'absent', message: '' }
+      const { bars, inputs: _inputs, benchmark: _benchmark, ...rest } = request
+      try {
+        const response = await fetchImpl(`${at.url}/research/optimize`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${at.token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...rest, bars: wireBars(bars), combos, stats }),
+          ...(signal ? { signal } : {}),
+        })
+        if (!response.ok || !response.body) return { ok: false, reason: 'failed', message: `HTTP ${response.status}` }
+        for await (const line of readLines(response.body)) {
+          const event: unknown = JSON.parse(line)
+          if (!isRecord(event)) return { ok: false, reason: 'failed', message: 'bad event' }
+          if (event.type === 'done') return { ok: true, value: null }
+          if (event.type === 'start') {
+            const { total, threads, limit } = event
+            if (isNum(total) && isNum(threads) && isNum(limit)) on.start?.({ total, threads, limit })
+            continue
+          }
+          const row = parseOptimizeRow(event)
+          if (!row) return { ok: false, reason: 'failed', message: 'bad event' }
+          on.row(row)
+        }
+        return { ok: false, reason: 'network', message: 'stream ended early' }
+      } catch (error) {
+        return { ok: false, reason: 'network', message: error instanceof Error ? error.message : String(error) }
+      }
     },
     /** 服务按品种自己取 K 线跑同一份脚本，交回最后两根每个输出的值与最后一根的行情；asOf 是看哪个交易日（只配日线）。 */
     scan(

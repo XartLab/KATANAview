@@ -66,7 +66,8 @@ export function parseCredentials(body: unknown): ParsedCredentials {
 export type ConnectionEnv = 'demo' | 'live'
 
 /** 一个连接在保险箱里存的东西：提供方、环境、三段密钥。名字（给人看的）不在这里，它是界面存档里的事。 */
-export type ConnectionRecord = { provider: 'okx'; env: ConnectionEnv; credentials: OkxCredentials }
+/** uid 不是密钥：保存时用这三段验账户读到的，起引擎时拿它核对账户。 */
+export type ConnectionRecord = { provider: 'okx'; env: ConnectionEnv; credentials: OkxCredentials; uid?: string }
 
 /**
  * 连接 id：界面造的，小写字母开头，小写字母、数字、短横线，最长 43（保险箱的名字是 conn-<id>，整个不超过保险箱的 48）。
@@ -124,14 +125,15 @@ export function createConnectionStore(vault: SecretVault): ConnectionStore {
       return { state: read.reason, message: read.message }
     }
     // 存的是 { provider, env, credentials: {...} }，请求体是摊平的；读出来摊平了再过同一道校验。
-    const stored = read.value as { provider?: unknown; env?: unknown; credentials?: unknown } | null
+    const stored = read.value as { provider?: unknown; env?: unknown; credentials?: unknown; uid?: unknown } | null
     const parsed = parseRecord({
       provider: stored?.provider,
       env: stored?.env,
       ...(typeof stored?.credentials === 'object' && stored.credentials !== null ? stored.credentials : {}),
     })
+    const uid = typeof stored?.uid === 'string' && stored.uid !== '' ? stored.uid : undefined
     return parsed.ok
-      ? { state: 'ok', record: parsed.record }
+      ? { state: 'ok', record: { ...parsed.record, ...(uid === undefined ? {} : { uid }) } }
       : {
           state: 'unreadable',
           message: /*i18n*/ { id: 'service.credentials.badStored', message: '已保存的密钥格式不对，需要重新填写' },

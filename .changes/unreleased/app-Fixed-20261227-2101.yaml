@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Symbol search closes after you pick and on Esc.** The quick hover panel no longer reopens under a resting mouse, and focus returns to the chart so you can keep typing codes.'
+time: 2026-12-27T21:01:00+08:00

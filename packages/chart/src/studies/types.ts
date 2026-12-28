@@ -166,7 +166,19 @@ export type MarkDot = {
  * 描一圈背景色；value 按成交量的写法缩写后写在圆里（放不下时不写）。同一份标注里的气泡大的先画，小的叠在上面。
  */
 /** shift 为 -1 / 1 时圆心往左 / 右挪半个直径（同一价位的卖、买两个气泡各占 K 线一边，照足迹图卖左买右，不互相盖住）。 */
-export type MarkBubble = { index: number; price: number; color: string; size: number; value?: number; shift?: -1 | 1 }
+export type MarkBubble = {
+  index: number
+  price: number
+  color: string
+  size: number
+  value?: number
+  shift?: -1 | 1
+  /** 给了 id（指标内唯一）的能被指针命中，悬停或点一下出 tooltip（一行一句，宿主有翻译时换成当前语言）。 */
+  id?: string
+  tooltip?: readonly MarkText[]
+  /** 标的是一格价位（找大单）：画成足迹时不画圆，把这一格框起来，不挡里面的数字；别的图型照画圆。 */
+  row?: { low: number; high: number }
+}
 /**
  * 贴着右边的水平线（照 ATAS MaxLevels）：在 price 处从图的右边往左画 length（CSS 像素），线宽 width；text 与 value（按成交量的写法缩写）
  * 写在线上方、右对齐到离右边 textOffset（再多留 4px）处；axis 为真时价格轴上用 color 标出价格。
@@ -256,6 +268,9 @@ export type MarkRect = {
   text?: string
   textColor?: string
   textAlign?: 'left' | 'center' | 'right'
+  /** 顶边短标签，独立于框高，窄框也能标出正在走的时段。 */
+  textTop?: boolean
+  textId?: StudyLabelId
   /** 画在 K 线下面（照 TradingView 缺口指标的底色区域）；不给是画在 K 线上面。 */
   below?: boolean
 }
@@ -300,7 +315,13 @@ export type HudColor = 'up' | 'down' | 'accent' | 'warn' | 'neutral'
 /** HUD 卡里的一格：名称与已经排好的值（指标自己格式化，宿主照写）。 */
 export type HudTile = { label: string; text: string; color?: HudColor }
 /** 一张 HUD 读数卡（照 OpenMarket wrun 的 HUD：一张卡几格「名称 + 值」）：title 是卡头，不给就不写。 */
-export type StudyHud = { anchor: HudAnchor; title?: string; tiles: HudTile[] }
+export type StudyHud = {
+  anchor: HudAnchor
+  title?: string
+  titleId?: StudyLabelId
+  titleValues?: MarkText['values']
+  tiles: HudTile[]
+}
 
 /**
  * table 给了时这一格画成表格，不画线、不要价格轴的刻度。marks 是画在主图上的标注。

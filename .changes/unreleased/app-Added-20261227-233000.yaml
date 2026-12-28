@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**An account-level drawdown stop can be released from the run center.** With an engine that supports it, each stopped account has its own restore button next to the drawdown gate; the confirmation shows the engine's own words, and nothing is offered when the engine says the stop cannot be released."
+time: 2026-12-27T23:30:00.000000+08:00

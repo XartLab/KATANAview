@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
 
-// 情绪周期阶段、市场主线、异动边缘（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py、abnormal_moves.py，MIT）。
+// 情绪周期阶段、市场主线（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py，MIT）。
 // 数来自标准数据集（市场包 wire/cn/cycle.ts），计算在 Rust（data-engine src/ashare/）；这里只排版。比例列是小数，按 percent 显示。
 
 const DATE = { date: { '@path': '/tradeDate' } }
@@ -33,7 +33,6 @@ const stateNames = () => ({
   lean_weak: t`偏弱`,
   weak: t`弱势`,
 })
-const boardNames = () => ({ main: t`主板`, chinext: t`创业板`, star: t`科创板`, bse: t`北交所` })
 
 /** 情绪周期阶段：最近一天的阶段与驱动量，加逐日表。 */
 export const cnMarketPhase = (): AnalysisDefinition => {
@@ -256,56 +255,6 @@ export const cnMainline = (): AnalysisDefinition => ({
   ],
 })
 
-/** 异动边缘：离交易所异常波动披露阈值近的票。 */
-export const cnAbnormalEdge = (): AnalysisDefinition => ({
-  title: t`异动边缘`,
-  components: [
-    { id: 'root', component: 'Column', children: ['table', 'note'] },
-    {
-      id: 'table',
-      component: 'Table',
-      rows: query('cn.abnormalEdge', DATE),
-      link: 'symbol',
-      sortBy: 'maxCloseness',
-      descending: true,
-      limit: 200,
-      empty: t`这一天没有接近异常波动阈值的票`,
-      columns: [
-        { key: 'name', label: t`名称`, item: 'symbol' },
-        { key: 'board', label: t`板块`, item: 'badge', map: boardNames() },
-        {
-          key: 'status',
-          label: t`状态`,
-          item: 'badge',
-          map: { triggered: t`已触发`, edge: t`边缘`, watch: t`观察` },
-        },
-        {
-          key: 'maxCloseness',
-          label: t`接近度`,
-          format: 'percent',
-          signed: false,
-          pin: true,
-          rules: [
-            { gte: 1, tone: 'down', fill: true },
-            { lt: 0.7, tone: 'muted' },
-          ],
-        },
-        { key: 'change', label: t`涨跌幅`, format: 'percent' },
-        { key: 'deviate3', label: t`3 日偏离`, format: 'percent' },
-        { key: 'closeness3', label: t`3 日接近度`, format: 'percent', signed: false },
-        { key: 'deviate10', label: t`10 日偏离`, format: 'percent' },
-        { key: 'closeness10', label: t`10 日接近度`, format: 'percent', signed: false },
-        { key: 'deviate30', label: t`30 日偏离`, format: 'percent' },
-        { key: 'closeness30', label: t`30 日接近度`, format: 'percent', signed: false },
-      ],
-    },
-    note(
-      'note',
-      t`偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。`,
-    ),
-  ],
-})
-
 /** 由日线推的连板 / 连跌梯队：涨停一侧看封住、炸板、断板，跌停一侧看跌停、翘板、止跌。 */
 export const cnDayLadder = (): AnalysisDefinition => ({
   title: t`日线梯队`,
@@ -375,7 +324,7 @@ const signalNames = () => ({
   hot_money: t`波动`,
 })
 
-/** 板块涨幅轮动：每天把概念（行业）按成分股平均涨幅排名，看谁稳在前排、谁冲上来、谁掉下去。点一行把板块写进联动组。 */
+/** 板块涨幅轮动：每天把概念（行业）按板块涨幅排名，看谁稳在前排、谁冲上来、谁掉下去。点一行把板块写进联动组。 */
 export const cnBoardRankRotation = (): AnalysisDefinition => ({
   title: t`板块涨幅轮动`,
   dataModel: { params: { kind: 'concept', window: '12' } },
@@ -441,7 +390,7 @@ export const cnBoardRankRotation = (): AnalysisDefinition => ({
     },
     note(
       'note',
-      t`每天按成分股平均涨幅给板块排名，名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组，「题材成分」跟着换。现在只有模拟行情提供这张表。`,
+      t`每天按板块指数的涨跌幅给全部板块排名，盘中最后一天是此刻的。概念不含昨日涨停、融资融券这类不是题材的，行业是申万二级。名次变化 = 区间首日名次 − 最新名次（正的是往前冲）。信号分主线、新晋、退潮、稳定、波动，每类只标前 8 个。点一行把板块写进联动组。第一次打开要取往日的日线，约几分钟。`,
     ),
   ],
 })

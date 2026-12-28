@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
+import type { BookVenue } from '../market/aggregate-book'
 import type { WorkerErrorMessage } from '../../../logging/worker-errors'
 import type { PackageMessage } from '../../../i18n/translate-message'
 
@@ -41,6 +42,7 @@ export type PaintMount = {
   canvas: OffscreenCanvas
   /** 数据源 id（connections/sources.ts）；Worker 按它在自己的线程里建数据源。 */
   source: string
+  bookVenues?: readonly BookVenue[]
   symbol: string
   size: PaintSize
   view: unknown
@@ -73,6 +75,10 @@ export type FromPaint =
 export type PaintGpu = {
   /** 画一层，拷进 target 左上角 width × height（CSS 像素，像素比 ratio）；GPU 还没好或用不了时返回 false。 */
   draw(layer: unknown, target: Context2D, width: number, height: number, ratio: number): boolean
+  /** 零拷贝直出（舞台支持直出画布时跳过 2D drawImage 拷贝）；不支持或未就绪时返回 false。 */
+  drawDirect?(layer: unknown, width: number, height: number, ratio: number): boolean
+  /** 返回底层 WebGPU 共享设备（未初始化或 WebGL2 后端时返回 null）。 */
+  sharedDevice?(): unknown
   /** GPU 用不了（浏览器给不了 WebGL2）时的原因；好的时候是 null。 */
   error(): string | null
 }

@@ -39,6 +39,20 @@ describe('分标的统计与 CSV', () => {
     expect(rows[1]).toMatchObject({ trades: 0, winRate: null, netProfit: 0 })
   })
 
+  it('有没平的：净盈亏和收益率都算到期末，跟概要页一样', () => {
+    // 本金 1000，已平赚 5，没平的浮亏 10。
+    const rows = symbolRows([
+      {
+        symbol: 'X',
+        name: '',
+        initialCapital: 1000,
+        trades: [trade(5), { ...trade(-10), open: true }],
+        equity: [1005, 995],
+      },
+    ])
+    expect(rows[0]).toMatchObject({ trades: 1, netProfit: -5, totalReturn: expect.closeTo(-0.005) })
+  })
+
   it('CSV：段标题、表头、数据行；含逗号、引号、换行的格子加引号；没有的值留空', () => {
     const text = sectionsCsv([
       {

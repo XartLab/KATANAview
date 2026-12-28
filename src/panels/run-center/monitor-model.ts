@@ -81,6 +81,27 @@ export const EVENTS_SHOWN = 5
 /** 展开后最多列几条（服务一次给的上限就是这个量级，列表再长也看不过来）；超出的不悄悄丢，界面写明「另有 M 条」（#2358 审查）。取值没有出处，同 #2361 一并量。 */
 export const EVENTS_MAX = 50
 
+/** 只折叠能在展开列表里逐条核对的恢复通知。事件按时间倒序，保留首条的时间和 ID。 */
+export function monitorWindow(events: readonly MonitorEvent[], expanded: boolean) {
+  const full = eventWindow(events, true)
+  const counts = new Map<string, number>()
+  if (expanded) return { ...full, counts }
+  const latest = new Map<string, string>()
+  const rows = full.shown.filter((event) => {
+    if (event.code !== 'link.up' || event.needsAction || event.tier === 'action' || !event.subject) return true
+    const key = JSON.stringify([event.subject, event.detail, event.key, event.tier, event.resolvedAt !== null])
+    const id = latest.get(key)
+    if (id === undefined) {
+      latest.set(key, event.id)
+      return true
+    }
+    counts.set(id, (counts.get(id) ?? 1) + 1)
+    return false
+  })
+  const shown = rows.slice(0, EVENTS_SHOWN)
+  return { shown, counts, beyond: full.beyond, canExpand: events.length > shown.length }
+}
+
 /** 事件流现在列哪几条：收起列最近 EVENTS_SHOWN 条，展开列最近 EVENTS_MAX 条；beyond 是列不下的条数（只在总数超过 EVENTS_MAX 时大于 0）。 */
 export function eventWindow<T>(
   events: readonly T[],

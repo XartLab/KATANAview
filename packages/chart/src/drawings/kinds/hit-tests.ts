@@ -21,6 +21,7 @@ import {
   type HitResult,
   type Pt,
 } from '../shared'
+import { channelEdge, channelOffset, lineExtends } from '../line-geometry'
 import { glyphHitTest } from './glyph'
 import { rotatedRectCorners } from '../rotated-rect'
 import type { Drawing } from '../types'
@@ -158,8 +159,7 @@ function extendableLineHit(d: Drawing, pts: Pt[], cursor: Pt, width: number, hei
   const h = endpointHit(pts, cursor)
   if (h) return h
   const s = d.style
-  const extL = s.extendLeft ?? d.kind === 'extended-line'
-  const extR = s.extendRight ?? (d.kind === 'ray' || d.kind === 'extended-line')
+  const [extL, extR] = lineExtends(d.kind, s)
   const [a, b] = pts
   let A = a
   let B = b
@@ -357,11 +357,9 @@ function parallelChannelHit(
   width: number,
   height: number,
 ): HitResult | null {
-  const [a, b, c] = pts
-  const t = b.x - a.x === 0 ? 0 : (c.x - a.x) / (b.x - a.x)
-  const dy = c.y - (a.y + (b.y - a.y) * t)
-  const a2 = { x: a.x, y: a.y + dy }
-  const b2 = { x: b.x, y: b.y + dy }
+  const [a, b] = pts
+  const dy = channelOffset(pts)
+  const [a2, b2] = channelEdge(a, b, dy, 1)
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
   const anchors: Pt[] = [a, b, a2, b2, { x: mid.x, y: mid.y + dy }, mid]
   const ah = endpointHit(anchors, cursor)
@@ -374,8 +372,7 @@ function parallelChannelHit(
   if (vis.length === 0) return null
   const big = (width + height) * 2
   for (const l of vis) {
-    const o = dy * l.coeff
-    const [p, q] = extendHitSeg({ x: a.x, y: a.y + o }, { x: b.x, y: b.y + o }, !!s.extendLeft, !!s.extendRight, big)
+    const [p, q] = extendHitSeg(...channelEdge(a, b, dy, l.coeff), !!s.extendLeft, !!s.extendRight, big)
     if (distToSegment(cursor.x, cursor.y, p, q) <= tol) return { hit: 'body' }
   }
   if (

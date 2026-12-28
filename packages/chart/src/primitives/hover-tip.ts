@@ -148,7 +148,7 @@ export function wrapTipLine(
 }
 
 /** 在 anchor（窗格内的 CSS 像素）旁画说明；支持换行与带颜色的段（Tooltip）。窗格窄时长行折行，牌永远在窗格里。 */
-export function drawTip(scope: PrimitiveScope, anchor: TipAnchor, tip: Tooltip) {
+export function drawTip(scope: PrimitiveScope, anchor: TipAnchor, tip: Tooltip, avoidBars = false) {
   const { ctx, dpr, options } = scope
   const size = fontSize(options.font)
   const lineHeight = Math.round(size * 1.35)
@@ -165,7 +165,20 @@ export function drawTip(scope: PrimitiveScope, anchor: TipAnchor, tip: Tooltip) 
     row.runs.reduce((sum, run) => sum + measure(run), 0) + (row.indent ? indent : 0)
   const width = Math.max(...rows.map((row) => rowWidth(row) / dpr)) + PAD_X * 2
   const height = rows.length * lineHeight + PAD_Y * 2
-  const obstacles = scope.legend ? [scope.legend, ...scope.covers] : scope.covers
+  let obstacles = scope.legend ? [scope.legend, ...scope.covers] : scope.covers
+  if (avoidBars && scope.bars.length) {
+    const left = Math.max(2, Math.min(scope.width - width - 2, (anchor.left + anchor.right - width) / 2))
+    const first = Math.max(0, Math.floor(scope.logicalAt(left)))
+    const last = Math.min(scope.bars.length - 1, Math.ceil(scope.logicalAt(left + width)))
+    let top = Infinity
+    let bottom = -Infinity
+    for (let i = first; i <= last; i++) {
+      const { high, low } = scope.bars[i]
+      top = Math.min(top, scope.y(high))
+      bottom = Math.max(bottom, scope.y(low))
+    }
+    if (top <= bottom) obstacles = [...obstacles, { left, right: left + width, top, bottom }]
+  }
   const { left, top } = placeTip(anchor, { width, height }, scope, obstacles)
   ctx.fillStyle = withAlpha(options.colors.crosshairLabel, 0.96)
   ctx.beginPath()

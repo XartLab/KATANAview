@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, useContext } from 'react'
-import type { FromPaint, PaintInput, PaintSamples, PaintSize, ToPaint } from './paint-protocol'
+import type { FromPaint, PaintInput, PaintMount, PaintSamples, PaintSize, ToPaint } from './paint-protocol'
 import { translateText } from '../../../i18n/translate-message'
 
 // 主线程这边跟画图 Worker 说话的客户端：面板挂上画布、改画法参数、报尺寸与可见性、转输入；Worker 回报的状态按面板分发。
@@ -20,14 +20,7 @@ export type PaintHandle = {
   dispose(): void
 }
 
-export type PaintMountInit = {
-  kind: string
-  canvas: OffscreenCanvas
-  source: string
-  symbol: string
-  size: PaintSize
-  view: unknown
-}
+export type PaintMountInit = Omit<PaintMount, 'id'>
 
 export type PaintClient = {
   mount(init: PaintMountInit, onStatus: (status: unknown) => void, onError?: (message: string) => void): PaintHandle

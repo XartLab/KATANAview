@@ -137,11 +137,11 @@ export class Ramp {
   private from: number
   private target: number
   private start = 0
-  constructor(
-    value: number,
-    private readonly ms: number,
-    private readonly ease: (t: number) => number,
-  ) {
+  private readonly ms: number
+  private readonly ease: (t: number) => number
+  constructor(value: number, ms: number, ease: (t: number) => number) {
+    this.ms = ms
+    this.ease = ease
     this.from = value
     this.target = value
   }
@@ -244,12 +244,16 @@ export class Fling {
 
 /** 定时补间：从 from 到 to，duration 毫秒，ease-out。 */
 export class Tween {
-  constructor(
-    readonly from: number,
-    readonly to: number,
-    readonly start: number,
-    readonly duration: number,
-  ) {}
+  readonly from: number
+  readonly to: number
+  readonly start: number
+  readonly duration: number
+  constructor(from: number, to: number, start: number, duration: number) {
+    this.from = from
+    this.to = to
+    this.start = start
+    this.duration = duration
+  }
 
   progress(now: number) {
     return this.duration <= 0 ? 1 : Math.min(1, (now - this.start) / this.duration)
@@ -266,7 +270,10 @@ export class Tween {
 export class Fader<T> {
   private items = new Map<string, { value: T; from: number; to: number; start: number }>()
 
-  constructor(private duration: number = MOTION.labelFadeMs) {}
+  private duration: number
+  constructor(duration: number = MOTION.labelFadeMs) {
+    this.duration = duration
+  }
 
   private alphaOf(item: { from: number; to: number; start: number }, now: number) {
     const p = this.duration <= 0 ? 1 : Math.min(1, (now - item.start) / this.duration)

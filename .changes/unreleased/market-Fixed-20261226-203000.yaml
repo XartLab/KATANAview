@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Trade history from OKX fills in much faster when other programs share your connection.** A request that OKX turns away for rate limiting now waits and is sent again, instead of throwing away the whole batch'
+time: 2026-12-26T20:30:00+08:00

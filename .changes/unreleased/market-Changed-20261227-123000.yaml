@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: '**Paper limit orders fill as taker or maker by where they were placed.** A limit that already reaches the opposite quote (or crosses the last price when there is no book) when you submit or amend it fills at the market price and pays the taker fee; otherwise it rests, fills at its limit and pays the maker fee. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+time: 2026-12-27T12:30:00+08:00

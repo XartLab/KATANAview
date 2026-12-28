@@ -64,7 +64,10 @@ describe.skipIf(!hasNativeEngine())('重点资讯：归并与分层（Rust）', 
       ],
       320,
     )
-    const result = keyNewsTable({ status: 'fulfilled', value: news }, { status: 'fulfilled', value: announcements })
+    const result = keyNewsTable([{ provider: 'eastmoney', result: { status: 'fulfilled', value: news } }], {
+      status: 'fulfilled',
+      value: announcements,
+    })
     expect(result.source).toEqual({ provider: 'eastmoney+cninfo', fallback: false })
     expect(result.availableAt).toBe(320)
     expect(result.rows).toEqual([
@@ -86,9 +89,11 @@ describe.skipIf(!hasNativeEngine())('重点资讯：归并与分层（Rust）', 
       310,
     )
     const failed = { status: 'rejected' as const, reason: new Error('timeout') }
-    const partial = keyNewsTable({ status: 'fulfilled', value: news }, failed)
+    const partial = keyNewsTable([{ provider: 'eastmoney', result: { status: 'fulfilled', value: news } }], failed)
     expect(partial.rows).toHaveLength(1)
     expect(partial.source.incomplete).toBe('Announcements unavailable: timeout')
-    expect(() => keyNewsTable({ status: 'rejected', reason: new Error('down') }, failed)).toThrow('down')
+    expect(() =>
+      keyNewsTable([{ provider: 'cls', result: { status: 'rejected', reason: new Error('down') } }], failed),
+    ).toThrow('down')
   })
 })
