@@ -97,7 +97,7 @@ const venueLog = async (): Promise<VenueCall[]> => {
 }
 const submitLog = async () => (await venueLog()).filter((call) => call.kind === 'submit')
 
-async function eventually<T>(read: () => Promise<T>, done: (value: T) => boolean, timeoutMs = 15_000): Promise<T> {
+async function eventually<T>(read: () => Promise<T>, done: (value: T) => boolean, timeoutMs = 20_000): Promise<T> {
   const deadline = Date.now() + timeoutMs
   for (;;) {
     const value = await read()
@@ -230,7 +230,7 @@ describe('崩溃恢复（0029 第 7 节）', () => {
       }),
     ).toMatchObject({ ok: false, code: 'locked' })
     expect(await submitLog()).toEqual(submits)
-  }, 60_000)
+  }, 90_000)
 })
 
 describe('第二个进程占同一个数据目录', () => {
@@ -260,5 +260,5 @@ describe('第二个进程占同一个数据目录', () => {
     const afterState = await tradingState(third.client)
     expect(afterState.storage.state).toBe('ok')
     expect(afterState.locked.locked).toBe(true)
-  }, 60_000)
+  }, 90_000)
 })

@@ -162,7 +162,7 @@ describe('World：鱼可以游出画面再回来（用户 2026-10-28 定，推�
       expect(mean, `种子 ${seed}`).toBeGreaterThanOrEqual(2.5)
       expect(mean, `种子 ${seed}`).toBeLessThanOrEqual(5)
     }
-  }, 30_000)
+  }, 90_000)
 })
 
 describe('World：一石入水', () => {

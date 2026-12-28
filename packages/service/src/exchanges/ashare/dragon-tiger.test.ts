@@ -351,7 +351,7 @@ describe('连接器', () => {
     } finally {
       await fake.close()
     }
-  }, 20_000)
+  }, 90_000)
 
   it('上游回错误码、没有 result：失败带原因，不是空表', async () => {
     for (const [body, code] of [

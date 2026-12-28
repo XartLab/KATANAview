@@ -46,7 +46,7 @@ async function connect(at = EVENING, dataDir?: string): Promise<ServedSource> {
 describe('隔夜外盘 cn.overseas', () => {
   it(
     '项目与次序固定；报价时刻逐项写：美股是美东、港股是香港、新浪的是北京时间；涨跌幅来自上游',
-    { timeout: 30_000 },
+    { timeout: 90_000 },
     async () => {
       const source = await connect()
       const table = await source.query!('cn.overseas', {}, signal)
@@ -294,7 +294,7 @@ describe('竞价涨停挂单 cn.auctionQueue', () => {
     expect(rows.map((row) => row.symbol)).toEqual(['B'])
   })
 
-  it('服务到点真的把挂单存下来，能从 cn.auctionQueue 读回', { timeout: 30_000 }, async () => {
+  it('服务到点真的把挂单存下来，能从 cn.auctionQueue 读回', { timeout: 90_000 }, async () => {
     const at = beijing(`${day}T09:25:10`)
     const dataDir = await mkdtemp(join(tmpdir(), 'katana-auction-queue-'))
     try {

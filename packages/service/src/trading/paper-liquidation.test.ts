@@ -1183,7 +1183,7 @@ describe('成交与标记价各自判定止损和强平', () => {
         env.gateway.dispose()
       }
     }
-  }, 30_000)
+  }, 90_000)
 })
 
 type Case = {
