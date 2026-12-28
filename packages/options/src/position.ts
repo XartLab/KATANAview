@@ -4,6 +4,7 @@
 // 它只有单一维度的模拟；现价 × 波动率的二维网格照专业工具的做法补（Deribit 组合保证金的风险矩阵也是这两个轴，
 // 出处见 #2448，原文待核对）。这里没有搬它的代码。
 import { MIN_VOL, rawGreeks, rawPrice } from './black76.ts'
+import { add, div, exact, type Exact, mul, sign, sub, toNumber } from './exact.ts'
 import { allFinite, finiteOrNull } from './finite.ts'
 import type { Leg, PositionGreeks, Result, Scenario } from './types.ts'
 
@@ -87,89 +88,72 @@ export type ExpiryProfile = {
   maxLoss: number | 'unbounded'
 }
 
-/** 一组带符号项的和，连同各项参与运算的量级之和与项数。 */
-type Sum = { value: number; magnitude: number; terms: number }
-
-/**
- * 只把舍入误差归零：和的绝对值不超过各项舍入误差的上界（量级 × 机器精度，连加法再按项数放大）才是 0。
- * 可精确表示的净额（净空一张、远小于现价的权利金）比这个界大，原样保留。原始和或量级不是有限数时给 NaN，调用方按算不出来处理。
- */
-function settled({ value, magnitude, terms }: Sum): number {
-  if (!Number.isFinite(value) || !Number.isFinite(magnitude)) return Number.NaN
-  return Math.abs(value) <= magnitude * Number.EPSILON * (terms + 4) ? 0 : value
-}
-
 /**
  * 到期盈亏的盈亏平衡点、最大盈利与最大亏损。
- * 到期盈亏只在各行权价处拐弯，所以在 0、各行权价、最高行权价之上各取一点就能精确求出，不用扫网格。
+ * 到期盈亏只在各行权价处拐弯，是现价的分段直线，只有加减乘（拐点与过零点各一次除）：按输入的十进制写法精确算（exact.ts），
+ * 是否打平就是精确等于零，最后才转回 number。在现价 0、各拐点处取值，最高拐点之上按尾部斜率外推。
  * 期权腿不止一个到期日时返回 mixed-expiries（那时「到期盈亏」还依赖剩下那些腿的波动率，不是一条固定的折线）。
- * 某条腿算不出价值（远期价比例、行权价等无效）时返回 bad-input。
+ * 某条腿算不出价值（远期价比例、行权价等无效）或结果超出 number 的范围时返回 bad-input。
  */
 export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProfile> {
+  const bad = { ok: false, reason: 'bad-input' } as const
   const expiries = new Set<number>()
-  const strikes = new Set<number>()
-  for (const leg of legs) {
-    if (leg.type !== 'option') continue
-    expiries.add(leg.years)
-    // 到期时用的是远期价对行权价；换成现价，拐点在 行权价 ÷ 比例。
-    strikes.add(leg.strike / leg.forwardRatio)
-  }
+  for (const leg of legs) if (leg.type === 'option') expiries.add(leg.years)
   if (expiries.size > 1) return { ok: false, reason: 'mixed-expiries' }
   const yearsForward = expiries.size === 1 ? [...expiries][0] : 0
-  const at = (spot: number): number => {
-    const scenario: Scenario = { spot, rate, yearsForward }
-    let magnitude = 0
-    for (const leg of legs) {
-      // 远期价比例不是 1 时，现价 × 比例本身带舍入（拐点处 行权价 ÷ 比例 × 比例 未必回到行权价）。
-      const forward = leg.type === 'option' && leg.forwardRatio !== 1 ? spot * leg.forwardRatio : 0
-      magnitude += Math.abs(size(leg)) * (Math.abs(unitValue(leg, scenario)) + Math.abs(leg.entryPrice) + forward)
-    }
-    return settled({ value: rawPnl(legs, scenario), magnitude, terms: legs.length })
-  }
-  const kinks = [...strikes].sort((a, b) => a - b)
-  // 现价的下界是 0；公式里现价与远期价要大于 0，用一个极小的正数代表（乘上远期价比例后仍不下溢成 0）。
-  const floor = 1e-300
-  const top = kinks.at(-1) ?? 1
-  const beyond = top * 2
-  const xs = [floor, ...kinks, beyond]
-  const ys = xs.map(at)
-  if (!ys.every(Number.isFinite)) return { ok: false, reason: 'bad-input' }
-  // 最高行权价之上的斜率直接由腿的构成得出（线性腿 1、看涨是比例、看跌 0），不用两点相减。
-  // 各腿相加本身也会留下浮点残差（0.1 + 0.2 − 0.3），按舍入误差界归零；盈亏平衡点与最大盈亏共用这一个值。
-  let slope = 0
-  let gross = 0
+  // 哪些输入算无效跟逐点估值同一套：在现价 1 处估得出来、各项是有限数。
   for (const leg of legs) {
-    if (leg.type === 'option' && leg.kind !== 'call') continue
-    const part = leg.type === 'linear' ? size(leg) : size(leg) * leg.forwardRatio
-    slope += part
-    gross += Math.abs(part)
+    const parts = [leg.side, leg.quantity, leg.multiplier, leg.entryPrice]
+    if (leg.type === 'option') parts.push(leg.strike, leg.forwardRatio)
+    if (!parts.every(Number.isFinite) || !Number.isFinite(unitValue(leg, { spot: 1, rate, yearsForward }))) return bad
   }
-  const tailSlope = settled({ value: slope, magnitude: gross, terms: legs.length })
-  if (!Number.isFinite(tailSlope)) return { ok: false, reason: 'bad-input' }
-  const breakevens: number[] = []
-  for (let i = 0; i + 1 < xs.length; i++) {
-    const [x0, x1, y0, y1] = [xs[i]!, xs[i + 1]!, ys[i]!, ys[i + 1]!]
-    if (y0 === 0 && (i === 0 || ys[i - 1] !== 0)) breakevens.push(i === 0 ? 0 : x0)
-    if ((y0 < 0 && y1 > 0) || (y0 > 0 && y1 < 0)) breakevens.push(x0 + ((x1 - x0) * -y0) / (y1 - y0))
+  const terms = legs.map((leg) => {
+    const held = mul(mul(exact(leg.side), exact(leg.quantity)), exact(leg.multiplier))
+    const entry = exact(leg.entryPrice)
+    if (leg.type === 'linear') return { held, entry, option: null }
+    return { held, entry, option: { kind: leg.kind, strike: exact(leg.strike), ratio: exact(leg.forwardRatio) } }
+  })
+  const zero = exact(0)
+  const at = (spot: Exact): Exact =>
+    terms.reduce((total, { held, entry, option }) => {
+      let value = spot
+      if (option) {
+        const forward = mul(spot, option.ratio)
+        const intrinsic = option.kind === 'call' ? sub(forward, option.strike) : sub(option.strike, forward)
+        value = sign(intrinsic) > 0 ? intrinsic : zero
+      }
+      return add(total, mul(held, sub(value, entry)))
+    }, zero)
+  // 到期时用的是远期价对行权价；换成现价，拐点在 行权价 ÷ 比例。
+  const kinks = terms
+    .flatMap(({ option }) => (option ? [div(option.strike, option.ratio)] : []))
+    .sort((a, b) => sign(sub(a, b)))
+    .filter((kink, i, all) => i === 0 || sign(sub(kink, all[i - 1]!)) !== 0)
+  const xs = [zero, ...kinks]
+  const ys = xs.map(at)
+  // 最高拐点之上的斜率直接由腿的构成得出（线性腿 1、看涨是比例、看跌 0）。
+  const slope = terms.reduce((total, { held, option }) => {
+    if (option?.kind === 'put') return total
+    return add(total, option ? mul(held, option.ratio) : held)
+  }, zero)
+
+  const crossings: Exact[] = []
+  for (let i = 0; i < xs.length; i++) {
+    const [x, y] = [xs[i]!, ys[i]!]
+    // 一段全是 0 时只记它的起点。
+    if (sign(y) === 0 && (i === 0 || sign(ys[i - 1]!) !== 0)) crossings.push(x)
+    const next = ys[i + 1]
+    if (next && sign(y) * sign(next) < 0) crossings.push(sub(x, div(mul(y, sub(xs[i + 1]!, x)), sub(next, y))))
   }
-  // 取样点之上还是同一条直线：它在更高处过零的话也是盈亏平衡点。
-  const far = ys.at(-1)!
-  if (far === 0) {
-    // 最末取样点自己就是盈亏平衡点：上面的循环只收每段的左端点，这一段没人收（#2457 审查）。
-    if (ys[ys.length - 2] !== 0) breakevens.push(beyond)
-  } else if (tailSlope !== 0 && far / tailSlope < 0) {
-    breakevens.push(beyond - far / tailSlope)
-  }
-  const inner = ys.slice(0, -1)
-  if (!breakevens.every(Number.isFinite)) return { ok: false, reason: 'bad-input' }
-  return {
-    ok: true,
-    value: {
-      breakevens,
-      maxProfit: tailSlope > 0 ? 'unbounded' : Math.max(...inner),
-      maxLoss: tailSlope < 0 ? 'unbounded' : Math.min(...inner),
-    },
-  }
+  const last = ys.at(-1)!
+  if (sign(last) * sign(slope) < 0) crossings.push(sub(xs.at(-1)!, div(last, slope)))
+
+  const values = ys.map(toNumber)
+  const breakevens = crossings.map(toNumber)
+  const maxProfit = sign(slope) > 0 ? 'unbounded' : Math.max(...values)
+  const maxLoss = sign(slope) < 0 ? 'unbounded' : Math.min(...values)
+  if (![...breakevens, maxProfit, maxLoss].every((item) => item === 'unbounded' || Number.isFinite(item))) return bad
+  return { ok: true, value: { breakevens, maxProfit, maxLoss } }
 }
 
 export type ScenarioCell = PositionGreeks & { pnl: number }

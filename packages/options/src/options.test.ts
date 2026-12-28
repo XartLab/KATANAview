@@ -811,3 +811,98 @@ describe('#2457 复审：零值处要两侧符号确认方向', () => {
     expect(gammaFlip(chain([0, 2]), 99.99, 100.01)).toEqual({ ok: true, value: 100 })
   })
 })
+
+describe('#2457 三审：到期盈亏按十进制精确算，是否打平就是精确等于零', () => {
+  it('看涨价差 100 / 100.1：打平从拐点 100.1 起，不是辅助采样价', () => {
+    const profile = expiryProfile([call(100, 1, 0.15, 1), call(100.1, -1, 0.05, 1)])
+    expect(profile.ok).toBe(true)
+    if (!profile.ok) return
+    expect(profile.value.breakevens).toEqual([100.1])
+    expect(profile.value.maxProfit).toBe(0)
+    expect(profile.value.maxLoss).toBe(-0.1)
+  })
+
+  const linear = (side: 1 | -1, quantity: number): Leg => ({
+    type: 'linear',
+    side,
+    quantity,
+    multiplier: 1,
+    entryPrice: 1,
+  })
+  it.each([1, -1] as const)('2^49 对 2^49 + 1 张净一张，和单张同形（方向 %s）', (side) => {
+    const net = [linear(side, 2 ** 49), linear(-side as 1 | -1, 2 ** 49 + 1)]
+    const single = expiryProfile([linear(-side as 1 | -1, 1)])
+    expect(expiryProfile(net)).toEqual(single)
+    expect(single).toEqual({
+      ok: true,
+      value: {
+        breakevens: [1],
+        maxProfit: side > 0 ? 1 : 'unbounded',
+        maxLoss: side > 0 ? 'unbounded' : -1,
+      },
+    })
+  })
+
+  it('远期价比例 2 的看跌：现价 50000 处实亏一点权利金，不是打平', () => {
+    const put = { ...call(100_000, 1, 2 ** -34, 1), kind: 'put', forwardRatio: 2 } as Leg
+    const profile = expiryProfile([put])
+    expect(profile.ok).toBe(true)
+    if (!profile.ok) return
+    expect(profile.value.maxLoss).toBe(-(2 ** -34))
+    expect(profile.value.breakevens).toHaveLength(1)
+    expect(profile.value.breakevens[0]).toBeLessThan(50_000)
+  })
+})
+
+describe('#2457 三审：零值处看相邻可表示数，不跨过邻近行权价与区间', () => {
+  const d = 2 ** -36
+  const chain = (strikes: number[], calls: number[]): ChainInput => ({
+    years: 1,
+    rate: 0,
+    multiplier: 1,
+    strikes: strikes.map((strike, i) => ({
+      strike,
+      vol: d,
+      callOpenInterest: calls.includes(i) ? 1 : 0,
+      putOpenInterest: calls.includes(i) ? 0 : 1,
+    })),
+  })
+
+  it('外侧两档方向相反也不能盖过中点的正转负', () => {
+    const c = chain([1 - 1e-9, 1 - d, 1 + d, 1 + 1e-9], [1, 3])
+    expect(dealerGamma(c, 1 - Number.EPSILON / 2)!.total).toBeGreaterThan(0)
+    expect(dealerGamma(c, 1 + Number.EPSILON)!.total).toBeLessThan(0)
+    expect(gammaFlip(c, 1 - 1e-9, 1 + 1e-9)).toEqual({ ok: false, reason: 'no-sign-change' })
+  })
+
+  it('撞上的零两侧紧邻值同号（舍入抵消）时接着找，不漏掉穿越', () => {
+    const rows = [
+      [97, 0.3995009388306648, 1, 87],
+      [76, 0.7799485765304177, 19, 79],
+      [102, 0.4815646205477252, 61, 39],
+      [124, 0.7118036392199824, 34, 2],
+    ] as const
+    const found = gammaFlip(
+      {
+        years: 30 / 365,
+        rate: 0,
+        multiplier: 1,
+        strikes: rows.map(([strike, vol, callOpenInterest, putOpenInterest]) => ({
+          strike,
+          vol,
+          callOpenInterest,
+          putOpenInterest,
+        })),
+      },
+      80,
+      120,
+    )
+    expect(found.ok).toBe(true)
+    if (found.ok) expect(found.value).toBeCloseTo(115.534199745978, 9)
+  })
+
+  it('两档贴得很近的负转正穿越不漏报', () => {
+    const c = chain([1 - d, 1 + d], [1])
+    expect(gammaFlip(c, 1 - d, 1 + d)).toEqual({ ok: true, value: 1 })
+  })
+})

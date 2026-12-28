@@ -60,8 +60,28 @@ function rawExposure(chain: ChainInput, spot: number): { byStrike: number[]; tot
 
 /** 求根的迭代上限与容差。依据：推导，区间每次减半，60 次后宽度是原来的 2⁻⁶⁰，远小于价格的最小变动。 */
 const FLIP_ITERATIONS = 60
-/** 零值处向两侧各走现价的这么多确认方向。依据：推导，远小于行权价间距，又远大于现价的舍入步长（约 1e-16）。 */
-const PROBE = 1e-9
+
+const bits = new DataView(new ArrayBuffer(8))
+
+/** 正数 value 往上（steps > 0）或往下数第 |steps| 个可表示数。 */
+function neighbour(value: number, steps: bigint): number {
+  bits.setFloat64(0, value)
+  bits.setBigInt64(0, bits.getBigInt64(0) + steps)
+  return bits.getFloat64(0)
+}
+
+/** 从敞口为零的现价 from 往 bound 一侧逐步外扩（1、2、4… 个可表示数，最远到 bound），第一个非零敞口的符号与所在现价；一路都是零给 0。 */
+function firstSign(chain: ChainInput, from: number, bound: number): { sign: number; spot: number } {
+  const direction = bound > from ? 1n : -1n
+  for (let step = 1n; from !== bound; step *= 2n) {
+    let spot = neighbour(from, direction * step)
+    if (direction > 0n ? spot >= bound : spot <= bound) spot = bound
+    const { total } = rawExposure(chain, spot)
+    if (total !== 0) return { sign: Math.sign(total), spot }
+    if (spot === bound) break
+  }
+  return { sign: 0, spot: from }
+}
 
 /**
  * 零 Gamma 位：合计敞口由负转正的现价，在 [low, high] 里用二分法找。
@@ -81,9 +101,19 @@ export function gammaFlip(chain: ChainInput, low: number, high: number): Result<
     const fm = rawExposure(chain, middle).total
     if (!Number.isFinite(fm)) return { ok: false, reason: 'bad-input' }
     if (fm === 0) {
-      const rising =
-        rawExposure(chain, middle * (1 - PROBE)).total < 0 && rawExposure(chain, middle * (1 + PROBE)).total > 0
-      return rising ? { ok: true, value: middle } : { ok: false, reason: 'no-sign-change' }
+      // 两侧各自最远看到当前二分区间的端点，再收到紧邻的行权价上。
+      let [low, high] = [a, b]
+      for (const { strike } of chain.strikes) {
+        if (strike < middle) low = Math.max(low, strike)
+        if (strike > middle) high = Math.min(high, strike)
+      }
+      const [left, right] = [firstSign(chain, middle, low), firstSign(chain, middle, high)]
+      if (left.sign < 0 && right.sign > 0) return { ok: true, value: middle }
+      // 同号：撞上的零是舍入抵消或只碰一下，穿越在异号端点那一侧，接着二分；其余是正转负或两侧看不出符号。
+      if (left.sign > 0 && right.sign > 0) b = left.spot
+      else if (left.sign < 0 && right.sign < 0) a = right.spot
+      else return { ok: false, reason: 'no-sign-change' }
+      continue
     }
     if (fm < 0) {
       a = middle
