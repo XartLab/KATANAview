@@ -47,7 +47,7 @@ type Missing =
 
 export type PositionRisk = {
   long: boolean
-  /** 本机撮合的账户（模拟、回放）：到了强平价不会自动平仓，要写明。 */
+  /** 本机撮合的账户（模拟、回放）：到了强平线本机真的会强平，要写明按哪种价。 */
   paper: boolean
   currency: string
   pricePlaces: number | null
@@ -117,19 +117,18 @@ export const earliest = (list: readonly (number | null)[]): number | null => {
 /** 服务快照里的一行，照写。全仓跟别的仓位的价有关：任何一个停了都算停。 */
 const fromRow = (base: PositionRisk, row: AccountPositionMargin, view: AccountMarginView): PositionRisk => {
   const stoppedAt = row.priceStoppedAt ?? (row.mode === 'cross' ? (view.priceStoppedAt ?? null) : null)
+  // 空单要涨超过 10 倍才到强平线的，写「不会触发」：账户资金远大于仓位时算出来的价（几十亿）没有参考意义。
+  const far = row.distancePercent !== null && Number(row.distancePercent) > 999
+  const price = far ? null : row.liquidationPrice
+  const reason = far ? 'never' : (row.liquidationReason ?? 'noPrice')
   return {
     ...base,
     mode: row.mode,
-    liquidationPrice: row.liquidationPrice,
+    liquidationPrice: price,
     // 行情断了不下「不会触发」的结论
-    why:
-      row.liquidationPrice !== null
-        ? null
-        : stoppedAt !== null && row.liquidationReason === 'never'
-          ? 'stale'
-          : (row.liquidationReason ?? 'noPrice'),
-    percent: row.distancePercent === null ? null : Number(row.distancePercent),
-    gap: row.distanceGap,
+    why: price !== null ? null : stoppedAt !== null && reason === 'never' ? 'stale' : reason,
+    percent: far || row.distancePercent === null ? null : Number(row.distancePercent),
+    gap: far ? null : row.distanceGap,
     level: row.level,
     mark: row.mark,
     markSource: row.markSource,
@@ -255,6 +254,10 @@ export function liquidationHint(risk: PositionRisk): string {
     case 'spot':
       return t`现货和股票用自己的钱全额买，没有强平`
     case 'never':
+      if (!risk.long)
+        return risk.peers > 0
+          ? t`按现在的资金，其他仓位价格不变时，价格涨 10 倍也够维持保证金`
+          : t`按现在的资金，价格涨 10 倍也够维持保证金`
       return risk.peers > 0
         ? t`按现在的资金，其他仓位价格不变时，这个价格跌到 0 也够维持保证金`
         : t`按现在的资金，价格跌到 0 也够维持保证金`
@@ -280,9 +283,11 @@ export function liquidationHint(risk: PositionRisk): string {
   const parts = [
     risk.mode === 'isolated'
       ? t`逐仓：只赔这份保证金`
-      : risk.peers > 0
-        ? t`全仓：按整个账户的钱算，其他 ${risk.peers} 个仓位价格不变时`
-        : t`全仓：按整个账户的钱算`,
+      : !risk.paper
+        ? t`全仓：按整个账户的钱算`
+        : risk.peers > 0
+          ? t`全仓：扣除逐仓保证金，其他 ${risk.peers} 个仓位价格不变时`
+          : t`全仓：扣除逐仓保证金`,
     t`维持保证金率跌到 100% 就到强平线`,
   ]
   const stopped = stoppedText(risk.stoppedAt)
@@ -347,8 +352,13 @@ export const ratioHint = (risk: PositionRisk): string =>
       ? t`维持保证金率 = 这份保证金加浮盈 ÷ 维持保证金；越高越安全，100% 到强平线`
       : t`维持保证金率 = 账户权益 ÷ 维持保证金（全仓仓位共用一个数）；越高越安全，100% 到强平线`
 
-/** 强平距离的说明：近了补一句本机模拟盘不会真的强平（撮合里没有强平这一步），免得人以为会自动平掉。 */
+/** 强平距离的说明：近了补一句本机模拟盘到线会真的平掉，按标记价还是最新价也写清楚。 */
 export const distanceHint = (risk: PositionRisk): string =>
   risk.level !== 'none' && risk.paper
-    ? [liquidationHint(risk), t`模拟盘到强平线不会自动平仓，只提示`].join(t`；`)
+    ? [
+        liquidationHint(risk),
+        risk.markSource === 'last'
+          ? t`模拟盘到强平线会自动强平，这个品种没有标记价，按最新价判断`
+          : t`模拟盘到强平线会自动强平，按标记价判断`,
+      ].join(t`；`)
     : liquidationHint(risk)

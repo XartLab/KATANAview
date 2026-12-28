@@ -29,7 +29,7 @@ import { mistakeTags, noteHint, noteState, toggleTagId } from './trip-review-vie
 import { showTripOnChart } from './trip-focus'
 import { excursionItems } from './trip-excursion-view'
 import { useTripExcursion } from './use-trip-prices'
-import { feesText, tripFills, tripFunding, tripStatusText, type TripRow } from './trips-view'
+import { feesText, tripFills, tripFlows, tripStatusText, type TripRow } from './trips-view'
 import type { LedgerOutcome } from '../../ledger/outcome'
 
 // 单笔复盘页（#576，#390，决策记录 0027）：从「交易」页点一笔进来。上面是概要，中间是这一笔的成交，下面是人写的复盘：
@@ -105,7 +105,8 @@ export function TripReviewPage({
   const net = formatSignedMoney(row.net, row.pnlCurrency)
   const priceDp = places(row.instrument).price
   const open = row.status === 'open'
-  const funding = tripFunding(trip, cashflows)
+  const funding = tripFlows('funding', trip, cashflows)
+  const covered = tripFlows('platform_cover', trip, cashflows)
   const spec = specs.get(trip.instrument)
   // 现货没有资金费；合约没记到也写出来，免得以为漏了
   const hasFunding = funding.length > 0 || (spec !== undefined && ['linear', 'inverse'].includes(spec.kind))
@@ -149,6 +150,18 @@ export function TripReviewPage({
               : t`没有记录`,
             note: trip.leg === 'net' ? t`没算进净盈亏` : t`没算进净盈亏；多空两边合在一起记`,
             test: 'trip-funding',
+          },
+        ]
+      : []),
+    ...(covered.length > 0
+      ? [
+          {
+            label: t`穿仓由平台承担`,
+            value: covered
+              .map((item) => `${formatSignedMoney(item.amount, item.currency)} ${item.currency}`)
+              .join(', '),
+            note: t`没算进净盈亏`,
+            test: 'trip-platform-cover',
           },
         ]
       : []),

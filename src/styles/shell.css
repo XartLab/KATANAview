@@ -1683,18 +1683,22 @@ html.is-pane-dragging * {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.kc-sound-tests {
-  display: flex;
+/* 窄窗里套装和事件行的控件换到下一行，不把字挤成一条、也不顶出窗外。 */
+.kc-sound-set,
+.kc-alert-row.kc-sound-event {
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  row-gap: 6px;
 }
-.kc-sound-group {
-  margin-left: 6px;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 1;
+.kc-sound-set .k-seg {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.kc-alert-row.kc-sound-event {
+  padding-block: 4px;
+}
+.kc-sound-event > .kc-alert-label {
+  flex: 1 1 180px;
+  min-width: 0;
 }
 /* 「设置 › 行情刷新」（#2926）：间隔滑块带读数；一个开关带几个子开关的一节，子行缩进。 */
 .kc-refresh-slider {
@@ -1730,6 +1734,12 @@ html.is-pane-dragging * {
   padding-top: 8px;
   border-top: 1px solid var(--line-100);
 }
+.kc-sound-events-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .kc-sound-events-title {
   margin: 4px 0;
   color: var(--ink-300);
@@ -1738,8 +1748,19 @@ html.is-pane-dragging * {
 }
 .kc-sound-event-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  max-width: 100%;
+  margin-left: auto;
+}
+/* 单独换过声音的行：下拉里的字换成强调色。 */
+.kc-sound-event.is-own .k-sel {
+  color: var(--accent);
+}
+.kc-alert-label .kc-sound-error {
+  color: var(--signal-red);
 }
 .kc-alert-symbol {
   display: inline-flex;
