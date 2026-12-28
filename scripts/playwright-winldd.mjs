@@ -69,9 +69,8 @@ export function prepareBrowserHost() {
     console.log('Playwright 使用 ' + runtime + '，只影响本次浏览器测试')
   }
   // 按当前 Playwright 的注册表定位，包含 PLAYWRIGHT_BROWSERS_PATH 和本地安装。
-  const require = createRequire(import.meta.url)
-  const core = dirname(require.resolve('playwright-core/package.json'))
-  const { registry } = require(join(core, 'lib/server/registry/index.js'))
+  // 1.66 起注册表打进了 coreBundle，走它公开的导出。
+  const { registry } = createRequire(import.meta.url)('playwright-core/lib/coreBundle').registry
   const tool = registry.findExecutable('winldd')
   const file = tool.executablePath()
   if (basename(dirname(file)) !== 'winldd-1007') return

@@ -11,24 +11,8 @@ import {
   type StrategyVersion,
 } from '../types.ts'
 import { MAX_ROWS, type LedgerResult, type ActionContext } from './types.ts'
-import {
-  pendingPrefix,
-  fail,
-  done,
-  isRecord,
-  text,
-  writeDenied,
-  emptyBatchIds,
-  newBatch,
-  dead,
-} from './helpers.ts'
-import {
-  type ProvKind,
-  type ProvRecord,
-  PROV_LABEL,
-  intentFrom,
-  versionFrom,
-} from './provenance-intent.ts'
+import { pendingPrefix, fail, done, isRecord, text, writeDenied, emptyBatchIds, newBatch, dead } from './helpers.ts'
+import { type ProvKind, type ProvRecord, PROV_LABEL, intentFrom, versionFrom } from './provenance-intent.ts'
 import { snapshotFrom, runFrom, runConsistency } from './provenance-reconcile.ts'
 
 export function addProvenance(
@@ -284,4 +268,3 @@ export function deleteProvenance(
     },
   })
 }
-

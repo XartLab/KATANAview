@@ -18,6 +18,7 @@ import {
   exitSummary,
   exitValueText,
   parseExitDraft,
+  volumeAllowed,
   type ExitDraft,
   type ExitErrors,
 } from './exit-limits-model'
@@ -35,6 +36,8 @@ import {
   exitStateLines,
   noLineDropText,
   noLineText,
+  noStopAllByDesign,
+  noStopLines,
   engineTooOld,
   changedCaps,
   expectedCaps,
@@ -102,7 +105,14 @@ export function InstanceLimits({
         <div key={line}>{line}</div>
       ))}
       {instance.drawdown?.tripped && <p className="kc-run-note-inline is-warn">{t`回撤到线，只许减仓`}</p>}
-      {strategy?.placesStop === false && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}
+      {strategy?.placesStop === false && !noStopAllByDesign(instance) && (
+        <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>
+      )}
+      {noStopLines(instance).map((line) => (
+        <p key={line.instrumentId} className={`kc-run-note-inline${line.byDesign ? '' : ' is-warn'}`}>
+          {line.text}
+        </p>
+      ))}
       {pendingRows(instance.limitsPending).map((item) => {
         const name = item.fields.map(capFieldName).join(t`和`)
         const value = item.value === null ? t`不设上限` : limitText(item.field, item.value)
@@ -172,8 +182,11 @@ export function CapInputs({
   errors,
   suggested = [],
   fields = ENGINE_CAP_FIELDS,
+  basis,
   onChange,
 }: {
+  /** 建议值是按什么给的；不给就只写「建议值，可改」。 */
+  basis?: (field: EngineCapField) => string
   fields?: readonly EngineCapField[]
   draft: CapDraft
   errors: CapValues
@@ -201,7 +214,7 @@ export function CapInputs({
             onChange={(event) => onChange(field, event.target.value)}
           />
         </label>
-        {suggested.includes(field) && <p className="kc-run-field-help">{t`建议值，可改`}</p>}
+        {suggested.includes(field) && <p className="kc-run-field-help">{basis?.(field) ?? t`建议值，可改`}</p>}
         {errors[field] && (
           <p className="kc-run-field-error" role="alert">
             {errors[field]}
@@ -242,6 +255,7 @@ export function InstanceLimitsForm({
     instance.takeProfitSupported === false &&
     ownLimits?.takeProfitSteps === null &&
     !unsupported.includes('takeProfitSteps')
+  const noVolume = !volumeAllowed(instance.symbols)
   const [notice, setNotice] = useState<Notice>(null)
   const [confirming, setConfirming] = useState<{
     values: EngineLimitValues
@@ -283,14 +297,15 @@ export function InstanceLimitsForm({
       dropLine ? { ...draft, drawdownStop: '' } : draft,
       dropLine ? required.filter((field) => field !== 'drawdownStop') : required,
     )
-    const checked = parseExitDraft(exits)
+    const checked = parseExitDraft(exits, noVolume ? [] : instance.symbols)
+    if (noVolume) delete checked.errors.volumeTop
     setExitErrors(checked.errors)
     if (!parsed.ok) return setErrors(parsed.errors)
     setErrors({})
     if (Object.keys(checked.errors).length > 0) return
     const values: EngineLimitValues = {
       ...changedCaps(parsed.values, ownLimits),
-      ...changedExits(exits, ownLimits),
+      ...changedExits(exits, ownLimits, instance.symbols),
       ...(dropLine ? { drawdownStop: null } : {}),
     }
     if (Object.keys(values).length === 0) return setNotice({ ok: false, text: t`没有改动` })
@@ -325,7 +340,8 @@ export function InstanceLimitsForm({
             draft={exits}
             errors={exitErrors}
             unsupported={unsupported}
-            hidden={noSteps ? ['takeProfitSteps'] : undefined}
+            hidden={[...(noSteps ? (['takeProfitSteps'] as const) : []), ...(noVolume ? (['volumeTop'] as const) : [])]}
+            volume={{ store, instruments: instance.symbols }}
             onChange={(field, value) => {
               setExits((old) => ({ ...old, [field]: value }))
               setExitErrors({})

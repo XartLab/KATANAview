@@ -7,11 +7,15 @@
 // 引擎的 stderr 里有几种现状行（k-atana backend/app/engine）：要密钥、就绪、网关掉线与恢复；密钥只经它的 stdin 回过去。
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, isAbsolute, join } from 'node:path'
+import { type EngineHost } from '@katanaview/market/wire/engine'
+import { readBacktests, runBacktest, type BacktestCommand } from './backtest.ts'
+import { existsSync, realpathSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { ENGINE_BRIDGE_URL } from '@katanaview/market/wire/engine'
 import type { Message } from '@katanaview/market/wire/message'
-import { bundledLaunch, bundleRoot, type EngineBundle } from './engine-bundle.ts'
+import { bundledLaunch, bundledScript, bundleRoot, type EngineBundle } from './engine-bundle.ts'
 import { credentialsReply, type OkxSecrets } from './engine-creds.ts'
+import { answersWebSocket, freePort } from './engine-port.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
 import { signalTree } from '../runners/process-tree.ts'
@@ -73,11 +77,72 @@ balance = "10000"
 kind = "sandbox"
 `
 
-function sandboxSetup(dir: string): { config: string; stateRoot: string } {
+const DEFAULT_PORT = Number(new URL(ENGINE_BRIDGE_URL).port)
+
+/**
+ * 本机撮合的工作区兜底：k-atana 缺 katana.toml 就不起（k-atana#3754），没用过命令行的人卡在第一步。
+ * 环境变量已指、或 k-atana 文件夹往上找得到的照原样用（里面可能有自己的风控线），都没有才在撮合目录里建一个。
+ * 写的内容同 `katana.py init`（除注释外只有 version = 1）。
+ */
+function sandboxWorkspace(dir: string, folder: string): Record<string, string> {
+  if (process.env.KATANA_WORKSPACE?.trim()) return {}
+  // 同引擎那边的 Path.resolve()：链接和目录联接先解开再往上找。
+  const start = existsSync(folder) ? realpathSync(folder) : resolve(folder)
+  for (let at = start, last = ''; at !== last; last = at, at = dirname(at))
+    if (existsSync(join(at, 'katana.toml'))) return {}
+  const workspace = join(dir, 'workspace')
+  mkdirSync(workspace, { recursive: true })
+  const file = join(workspace, 'katana.toml')
+  if (!existsSync(file)) writeFileSync(file, 'version = 1\n')
+  return { KATANA_WORKSPACE: workspace }
+}
+
+function sandboxSetup(dir: string, port: number | null): { config: string; stateRoot: string } {
   mkdirSync(dir, { recursive: true })
   const config = join(dir, 'sandbox.toml')
-  writeFileSync(config, SANDBOX_CONFIG)
+  // port 是顶层键，要写在 [[venues]] 前面。
+  const line = port === null || port === DEFAULT_PORT ? '' : `port = ${port}\n`
+  writeFileSync(config, SANDBOX_CONFIG.replace('balance', `${line}balance`))
   return { config, stateRoot: join(dir, 'state-sandbox') }
+}
+
+const REAL_ACCOUNT_RECORDS = new Set(['KATANA_RISK_DIR', 'KATANA_EXCEPTIONS'])
+
+/**
+ * 本机撮合的环境：停止记号、亏损账跟着自己的状态目录走。风控目录和例外单队列必须拿掉，它们指着
+ * 真账户的记录：模拟盘亏到线会停掉真账户，在模拟盘解除也会解除真账户的。
+ */
+function sandboxEnv(parent: NodeJS.ProcessEnv, stateRoot: string): NodeJS.ProcessEnv {
+  const own = Object.entries(parent).filter(([key]) => !REAL_ACCOUNT_RECORDS.has(key.toUpperCase()))
+  return { ...Object.fromEntries(own), KATANA_STATE_ROOT: stateRoot }
+}
+
+/** 选了本机撮合时换成服务写的那份配置。没地方写就报错：绝不能悄悄按默认配置连账户。 */
+function withSandbox(settings: EngineSettings, dir: string | undefined, port: number | null = null) {
+  if (settings.matching !== 'sandbox') return { effective: settings, sandbox: null }
+  if (!dir) throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
+  const sandbox = sandboxSetup(dir, port)
+  return { effective: { ...settings, config: sandbox.config }, sandbox }
+}
+
+/**
+ * 回测怎么起：解释器和配置跟起引擎时一致，限额和费率才对得上（k-atana#4061）。
+ * 状态目录不跟着本机撮合换：引擎把回测结果和下载的历史数据放在里面，换了就看不到旧结果、数据也要重下。
+ */
+function backtestBase(
+  settings: EngineSettings,
+  bundle: EngineBundle | undefined,
+  dir: string | undefined,
+  port: number | null,
+): BacktestCommand {
+  // 这里也会重写 sandbox.toml：端口照引擎这次起的写，否则在跑（或正要读它）的引擎那行就没了。
+  const { effective } = withSandbox(settings, dir, port)
+  if (effective.folder === '' && bundle) {
+    const { config, ...launch } = bundledScript(bundle, 'backtest.py', configPath(effective))
+    return { ...launch, tail: ['--config', config] }
+  }
+  const { command, args, config } = katanaLauncher(effective, realHasUv)
+  return { command, args: [...args, 'backtest'], tail: config, cwd: effective.folder, env: process.env }
 }
 
 export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | 'stopped'
@@ -107,6 +172,15 @@ export type SupervisorOptions = {
   bundle?: EngineBundle | undefined
   /** 本机模拟撮合的配置和状态放哪。 */
   sandboxDir?: string
+  /** 引擎桥的端口：没给就照引擎默认。 */
+  bridgePort?: {
+    /** 本机模拟撮合起进程前挑一个空闲端口。 */
+    choose(): Promise<number>
+    /** 这次起的引擎听哪个端口；null 是照原来配的地址。 */
+    use(port: number | null): void
+    /** 停了：桥回到原来的地址。 */
+    release(): void
+  }
   timers?: Timers
   now?: () => number
   /** 杀整棵进程树（uv run 会再起 python）；默认按进程组发信号。 */
@@ -163,8 +237,11 @@ export const configPath = (settings: EngineSettings): string | null => {
   return isAbsolute(config) ? config : join(settings.folder, config)
 }
 
-/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
-export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
+/** katana.py 怎么起（解释器和脚本）以及 --config 那一对参数；起引擎和回测共用，各自拼自己认识的参数。 */
+export function katanaLauncher(
+  settings: EngineSettings,
+  hasUv: () => boolean,
+): { command: string; args: string[]; config: string[] } {
   // 完整解释器路径（Windows 常带空格，如 C:\Program Files\Python313\python.exe）整段当一条命令；存在这个文件就不按空格切。
   const pythonRaw = settings.python?.trim()
   const python =
@@ -173,15 +250,15 @@ export function engineCommand(settings: EngineSettings, hasUv: () => boolean): {
   const config = configPath(settings)
   return {
     command: base[0]!,
-    args: [
-      ...base.slice(1),
-      join('scripts', 'katana.py'),
-      'engine',
-      '--credentials-stdin',
-      '--config',
-      ...(config === null ? [] : [config]),
-    ],
+    args: [...base.slice(1), join('scripts', 'katana.py')],
+    config: ['--config', ...(config === null ? [] : [config])],
   }
+}
+
+/** 要起的命令：python 命令 + scripts/katana.py engine --credentials-stdin --config [<toml>]。 */
+export function engineCommand(settings: EngineSettings, hasUv: () => boolean): { command: string; args: string[] } {
+  const { command, args, config } = katanaLauncher(settings, hasUv)
+  return { command, args: [...args, 'engine', '--credentials-stdin', ...config] }
 }
 
 const lastLines = (text: string): string | undefined => {
@@ -243,27 +320,51 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
   }
   const reason = () => lastLines(tail + partial)
 
+  const fail = (error: unknown) =>
+    publish({ link: 'failed', reason: error instanceof Error ? error.message : String(error) })
+
   const launch = () => {
     pending = null
     if (!settings) return
     const own = ++generation
+    const bridge = options.bridgePort
+    if (!bridge || settings.matching !== 'sandbox') {
+      bridge?.use(null)
+      return run(own, null)
+    }
+    publish({ link: 'starting' })
+    bridge.choose().then(
+      (port) => {
+        // 挑端口这一会儿又停了或改了设置：听后来的那次。
+        if (own !== generation) return
+        bridge.use(port)
+        run(own, port)
+      },
+      (error: unknown) => {
+        if (own === generation) fail(error)
+      },
+    )
+  }
+
+  const run = (own: number, port: number | null) => {
+    if (!settings) return
     let spawned: ChildLike
     let command = ''
     try {
-      // 选了本机撮合却没地方写配置，就报错：绝不能悄悄按默认配置连账户。
-      if (settings.matching === 'sandbox' && !options.sandboxDir)
-        throw new Error('本机服务没有数据目录，起不了本机模拟撮合')
-      const sandbox = settings.matching === 'sandbox' ? sandboxSetup(options.sandboxDir!) : null
-      const effective = sandbox ? { ...settings, config: sandbox.config } : settings
+      const { effective, sandbox } = withSandbox(settings, options.sandboxDir, port)
       const plan =
         effective.folder === '' && options.bundle
           ? bundledLaunch(options.bundle, configPath(effective))
           : { ...engineCommand(effective, hasUv), cwd: effective.folder, env: undefined }
-      if (sandbox) plan.env = { ...(plan.env ?? process.env), KATANA_STATE_ROOT: sandbox.stateRoot }
+      if (sandbox) {
+        // 自带引擎的工作区由 bundledLaunch 建好了（plan.env 有值）。
+        const workspace = plan.env ? {} : sandboxWorkspace(options.sandboxDir!, effective.folder)
+        plan.env = sandboxEnv({ ...(plan.env ?? process.env), ...workspace }, sandbox.stateRoot)
+      }
       command = plan.command
       spawned = spawnEngine(plan.command, plan.args, plan.cwd, plan.env)
     } catch (error) {
-      publish({ link: 'failed', reason: error instanceof Error ? error.message : String(error) })
+      fail(error)
       return
     }
     child = spawned
@@ -437,7 +538,10 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       settings = null
       await halt()
       // 收进程的时候又点了启动：状态归那次启动，这里不盖成 stopped。
-      if (settings === null) publish({ link: 'stopped' })
+      if (settings === null) {
+        options.bridgePort?.release()
+        publish({ link: 'stopped' })
+      }
     },
     state: () => state,
   }
@@ -547,12 +651,18 @@ export type EngineConnectionsOptions = {
   supervisor?: (supervisorOptions: SupervisorOptions) => EngineSupervisor
   /** 引擎要密钥时从哪里取（#3198 判据 2，engine-creds.ts）。 */
   okxSecrets?: () => readonly OkxSecrets[]
+  /** 面板用的引擎桥：本机模拟撮合换了端口时让它跟过去；不给（KATANA_ENGINE_URL=off）就不换端口。 */
+  bridge?: { readonly baseUrl: string; moveTo(url: string | null): void; attached(): boolean } | undefined
   log?: (message: string, error?: unknown) => void
 }
 
 export type EngineConnections = {
   admin: ConnectionAdmin
   channel: AccountChannel
+  /** 启动前回测：用正在连的（或唯一一条）连接填的文件夹和 python。 */
+  backtest: NonNullable<EngineHost['backtest']>
+  /** 读回测记录：同一个文件夹和 python；引擎不用在跑。 */
+  backtestRead: NonNullable<EngineHost['backtestRead']>
   close(): Promise<void>
 }
 
@@ -596,12 +706,41 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     }
   }
 
+  const bridge = options.bridge
+  /** 最近一次给本机模拟撮合挑的端口。 */
+  let sandboxPort: number | null = null
+  const bridgePort: SupervisorOptions['bridgePort'] = bridge && {
+    choose: async () => {
+      const preferred = Number(new URL(bridge.baseUrl).port)
+      const port = await freePort(preferred)
+      // 占着端口的是引擎就不换：桥只有一条，挪走了那台还在跑，急停和交易锁却够不着它。
+      if (port !== preferred && (bridge.attached() || (await answersWebSocket(bridge.baseUrl))))
+        throw new Error(
+          `端口已被正在运行的引擎占用（${preferred}）：本机模拟撮合没有启动，面板没有换到别处。要用本机模拟，先关掉那台引擎的进程，再断开并重新连接这个连接。`,
+        )
+      return port
+    },
+    use: (port) => {
+      if (port === null) return bridge.moveTo(null)
+      sandboxPort = port
+      const url = new URL(bridge.baseUrl)
+      if (url.port === String(port)) return bridge.moveTo(null)
+      url.port = String(port)
+      bridge.moveTo(url.href.replace(/\/$/, ''))
+    },
+    // 上一个还没收完、下一个已经在起时，不能把桥挪回去。
+    release: () => {
+      if (wanted.size === 0) bridge.moveTo(null)
+    },
+  }
+
   const supervisorOf = (id: string) => {
     let found = supervisors.get(id)
     if (!found) {
       found = makeSupervisor({
         log,
         bundle,
+        ...(bridgePort ? { bridgePort } : {}),
         ...(options.dataDir ? { sandboxDir: join(options.dataDir, 'engine') } : {}),
         credentials: (env, settings) => credentialsReply(env, options.okxSecrets?.() ?? [], settings.account),
       })
@@ -707,10 +846,48 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     disconnect,
   }
 
+  const running = new Set<() => void>()
+  /** 用正在连的（或唯一一条）连接起一次回测类命令；记着它，服务关掉时一起取消。 */
+  const inFolder = (
+    start: (base: Parameters<typeof runBacktest>[0], done: Parameters<typeof runBacktest>[2]) => () => void,
+    done: Parameters<typeof runBacktest>[2],
+  ) => {
+    const settings = stored[[...wanted][0] ?? Object.keys(stored)[0] ?? '']
+    if (!settings) {
+      done({ ok: false, code: 'no_connection', message: '' })
+      return () => {}
+    }
+    let base: Parameters<typeof runBacktest>[0]
+    try {
+      const dir = options.dataDir ? join(options.dataDir, 'engine') : undefined
+      base = backtestBase(settings, bundle, dir, sandboxPort)
+    } catch (error) {
+      done({ ok: false, message: error instanceof Error ? error.message : String(error) })
+      return () => {}
+    }
+    const cancel = start(base, (outcome) => {
+      running.delete(cancel)
+      done(outcome)
+    })
+    running.add(cancel)
+    return () => {
+      running.delete(cancel)
+      cancel()
+    }
+  }
+  const backtest: EngineConnections['backtest'] = (input, done) =>
+    inFolder((base, finish) => runBacktest(base, input, finish), done)
+  const backtestRead: EngineConnections['backtestRead'] = (run, done, grid) =>
+    inFolder((base, finish) => readBacktests(base, run, finish, grid), done)
+
   return {
     admin,
     channel,
+    backtest,
+    backtestRead,
     async close() {
+      for (const cancel of running) cancel()
+      running.clear()
       wanted.clear()
       await Promise.all([...supervisors.values()].map((item) => item.stop()))
     },

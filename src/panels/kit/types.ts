@@ -302,7 +302,7 @@ export type ShellDialog =
       type: 'connections'
       page?: ConnectionsPage
       connection?: string
-      add?: { provider?: string; paperMarket?: 'ashare' | 'crypto' }
+      add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox' }
     }
   /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页；entry 是翻译页选中的文案 id（检查模式右键「编辑翻译…」）。 */
   | { type: 'settings'; page?: string; entry?: string }
@@ -320,6 +320,8 @@ export type ShellDialog =
       placeChart?: boolean
     }
   | { type: 'unbuilt'; name: string; reference: string }
+  /** 应用内帮助：不是弹窗，工作区直接打开帮助面板（地址写法见 panels/help/help-address.ts）。 */
+  | { type: 'help'; address: string }
   /** 建提醒（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条；watch 是图上的指标、画线、策略信号（#1991）。 */
   | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string; watch?: WatchOffer }
 

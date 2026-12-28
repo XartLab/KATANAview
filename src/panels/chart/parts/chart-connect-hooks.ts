@@ -64,7 +64,6 @@ export const READOUT_KEYS: Partial<Record<string, ReadoutMove>> = {
   'chart.readout.forward10': 'forward10',
 }
 
-
 export function compareNote(resolved: ResolvedSymbol): string | null {
   switch (resolved.state) {
     case 'ready':

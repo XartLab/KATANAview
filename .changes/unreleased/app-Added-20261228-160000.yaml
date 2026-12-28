@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Order and account sounds.** Placing, filling (including partial and stop fills), cancelling, modifying and rejecting orders now sound, as do exchange accounts dropping and coming back; each price alert can have its own sound.'
+time: 2026-12-28T16:00:00+08:00

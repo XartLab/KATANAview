@@ -11,8 +11,10 @@ import { AccountLineNotes } from './AccountLineNotes'
 import { CapInputs, InstanceLimitsForm, InstanceLimits } from './InstanceLimits'
 import { PreviewEstimate } from './PreviewEstimate'
 import {
+  stoppedHolder,
   capDraftOf,
   accountLine,
+  accountStopOf,
   changedCaps,
   equityShare,
   lineSum,
@@ -200,6 +202,16 @@ const PREVIEW: EnginePreview = {
 const preview = (value: EnginePreview) =>
   render(<PreviewEstimate result={{ ok: true, preview: value }} pending={false} />)
 
+it('停掉或出错、还占着所填品种的实例被指出来；在跑的、别的品种不指', () => {
+  const rows = [
+    { id: 'Grid-grid', state: 'stopped', symbols: ['BTC-USDT-SWAP.OKX'] },
+    { id: 'Dca-dca', state: 'running', symbols: ['ETH-USDT-SWAP.OKX'] },
+  ]
+  expect(stoppedHolder(rows, ['btc-usdt-swap.okx'])?.id).toBe('Grid-grid')
+  expect(stoppedHolder(rows, ['', 'SOL-USDT-SWAP.OKX, BTC-USDT-SWAP.OKX'])?.id).toBe('Grid-grid')
+  expect(stoppedHolder(rows, ['ETH-USDT-SWAP.OKX', 3])).toBeNull()
+})
+
 describe('启动预估', () => {
   it('数量、名义、1 倍杠杆保证金上限、止损和最大亏损原样摆出', () => {
     const html = preview(PREVIEW)
@@ -222,7 +234,7 @@ describe('启动预估', () => {
     })
     expect(html).toContain('数量低于最小下单量')
     expect(html).toContain('这个策略没有止损')
-    expect(html).toContain('超过单笔名义上限')
+    expect(html).toContain('超过单笔名义上限：这样启动，开仓单会被引擎拦下')
     expect(html).not.toContain('止损价')
   })
 
@@ -235,7 +247,7 @@ describe('启动预估', () => {
     const html = render(<PreviewEstimate result={late} pending={false} onRetry={() => {}} />)
     expect(html).toContain('先不能启动：no preview')
     expect(html).toContain('重新预估')
-    expect(render(<PreviewEstimate result={none} pending={false} />)).toContain('两项限额自己填好再启动')
+    expect(render(<PreviewEstimate result={none} pending={false} />)).toContain('按你能接受的单笔金额和总持仓自己填')
   })
 
   it('挂上了但限额没生效：写明引擎报的是什么、停下没有', () => {
@@ -305,6 +317,42 @@ describe('出场设置', () => {
     expect(form(none)).toContain('aria-label="最长持仓分钟数"')
   })
 
+  it('按成交额挑品种：默认关、不发；开了把实例自己的品种并进候选，拼成引擎的写法', () => {
+    const own = ['BTC-USDT-SWAP.OKX']
+    const off = exitDraftOf(undefined)
+    expect(off.volumeTop.on).toBe(false)
+    expect(parseExitDraft(off, own).values.volumeTop).toBeNull()
+    const on = { ...off, volumeTop: { on: true, count: '1', picked: ['ETH-USDT-SWAP.OKX'] } }
+    expect(parseExitDraft(on, own).values.volumeTop).toBe('1:BTC-USDT-SWAP.OKX,ETH-USDT-SWAP.OKX')
+    for (const count of ['', '0', '3']) {
+      const bad = parseExitDraft({ ...on, volumeTop: { ...on.volumeTop, count } }, own)
+      expect([bad.values.volumeTop, Object.keys(bad.errors)]).toEqual([null, ['volumeTop']])
+    }
+  })
+
+  it('按成交额挑品种：没动过不算改，关掉是撤掉；旧引擎不发；卡上写前几名', () => {
+    const set = { ...none, volumeTop: '1:ETH-USDT-SWAP.OKX,SOL-USDT-SWAP.OKX' }
+    const own = ['BTC-USDT-SWAP.OKX']
+    expect(changedExits(exitDraftOf(set), set, own)).toEqual({})
+    const closed = { ...exitDraftOf(set), volumeTop: { on: false, count: '', picked: [] } }
+    expect(changedExits(closed, set, own)).toEqual({ volumeTop: null })
+    const opened = { ...exitDraftOf(none), volumeTop: { on: true, count: '1', picked: [] } }
+    expect(changedExits(opened, none, own)).toEqual({})
+    expect(exitSummary(set)).toEqual(['只在成交额前 1 名开新仓（候选 2 个）'])
+  })
+
+  it('按成交额挑品种：默认没勾；只对 OKX 永续给，旧引擎直说', () => {
+    const form = (patch: Partial<EngineInstance>) =>
+      render(<InstanceLimitsForm instance={instance(patch)} realMoney store={store} />)
+    const html = form({ ownLimits: { ...none, volumeTop: null } })
+    expect(html).toContain('按成交额挑品种')
+    expect(html).not.toContain('只在前几名开新仓')
+    expect(form({ ownLimits: { ...none, volumeTop: null }, symbols: ['BTCUSDT-PERP.BINANCE'] })).not.toContain(
+      '按成交额挑品种',
+    )
+    expect(form({ ownLimits: none })).toContain('不支持这几项：按成交额挑品种')
+  })
+
   it('旧引擎的限额表单不给回撤线；要求过、引擎没有的线才给「不设」', () => {
     const own = { maxNotional: '1000', maxPositionNotional: '2000', drawdownStop: null }
     const gaps = [{ field: 'drawdownStop' as const, required: '100', actual: null }]
@@ -353,6 +401,24 @@ describe('出场设置', () => {
     expect(form).toContain('这个策略不支持分批止盈')
     expect(form).not.toContain('第 1 档盈利')
   })
+
+  it('本来就不设的写法不同、不标黄；没有另一句「这个策略没有止损」', () => {
+    const noStop = [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '没设回撤线', byDesign: true }]
+    const html = status(instance({ noStop }), strategy({ placesStop: false }))
+    expect(html).toContain('BTC-USDT-SWAP.OKX：这个策略本来就不设场上止损，没设回撤线')
+    expect(html).not.toContain('这个策略没有止损')
+    expect(html).not.toMatch(/is-warn">[^<]*本来就不设/)
+  })
+
+  it('没挂保护止损的品种照引擎原因写；空数组和旧引擎什么都不写', () => {
+    const reason = '持仓里没有本策略委托号成交的数量'
+    const line = `BTC-USDT-SWAP.OKX：没挂场上保护止损，${reason}`
+    const row = instance({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason, byDesign: false }] })
+    expect(status(row, strategy())).toContain(line)
+    for (const quiet of [instance({ noStop: [] }), instance()]) {
+      expect(status(quiet, strategy())).not.toContain('止损')
+    }
+  })
 })
 
 describe('启动时的回撤线', () => {
@@ -392,6 +458,8 @@ describe('启动时的回撤线', () => {
     const stopped = { kind: 'on', warnPct: '10', stopPct: '15', stopped: true }
     expect(accountLine(gate({ status: 'stopped' }))).toEqual(stopped)
     expect(accountLine(gate({ status: 'stopped', missing: ['没权益'] }))).toEqual(stopped)
+    expect(accountStopOf(gate({ status: 'stopped', missing: ['没权益'] }))).toBe('15')
+    expect(accountStopOf(gate({ status: 'unknown', missing: ['没权益'] }))).toBeNull()
     expect(accountLine(undefined)).toEqual({ kind: 'unknown' })
     expect(accountLine(gate({ status: 'unknown' }))).toEqual({ kind: 'unknown' })
     expect(accountLine(gate({ status: undefined }))).toEqual({ kind: 'unknown' })
@@ -420,6 +488,7 @@ describe('启动时的回撤线', () => {
     const stopped = notes({ gate: gate({ status: 'stopped', missing: ['没权益'] }) })
     expect(stopped).toContain('已经到了：引擎停止加仓')
     expect(stopped).not.toContain('账户没有总回撤线')
+    expect(notes({ gate: gate({ missing: ['执行模式 replay 没有实时回撤闸'] }) })).not.toContain('katana.toml')
     expect(notes({ gate: undefined })).toContain('不能确认账户有没有总回撤线')
   })
 

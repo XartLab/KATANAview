@@ -2,10 +2,13 @@
 // Thin backward-compatible facade over decomposed ledger action modules under ./actions/.
 // Preserves all 22 public exports verbatim with zero behavioral changes.
 
+import { MAX_NAME } from './actions/types.ts'
+
+/** 标签（错误类型）名字的字数上限（界面的输入框用同一个数）。 */
+export const MAX_TAG_NAME = MAX_NAME
 export {
   MAX_REVIEW_NOTE,
   MAX_ROWS,
-  MAX_TAG_NAME,
   type AccountSnapshotInput,
   type AccountSnapshotPatch,
   type ActionContext,

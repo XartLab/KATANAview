@@ -102,11 +102,16 @@ describe('顶栏的交易锁', () => {
       history: () => new Promise(() => {}),
       setParams: async () => ({ ok: true }),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
+      volumes: async () => ({ ok: false as const, message: 'no volumes' }),
       setLimits: async () => ({ ok: true }),
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),
       release: async () => ({ ok: true }),
+      resolve: async () => ({ ok: true }),
+      setDrawdownGate: async () => ({ ok: true }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+      backtest: () => () => {},
+      backtestRead: () => () => {},
       create: async () => ({ ok: false as const, message: 'no create' }),
     })
     const render = (lockStop?: { at: number; ok: boolean; message?: string }) =>

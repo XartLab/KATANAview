@@ -119,9 +119,7 @@ export function parseScaledDecimal8(raw: string): Result<ScaledDecimal8, Trading
   const wholePart = match[2] ?? '0'
   const fracRaw = match[3] ?? ''
   if (fracRaw.length > DECIMAL8_DIGITS) {
-    return err(
-      tradingError('DECIMAL_OVERFLOW', `Fractional precision exceeds ${DECIMAL8_DIGITS} digits`, 'decimal'),
-    )
+    return err(tradingError('DECIMAL_OVERFLOW', `Fractional precision exceeds ${DECIMAL8_DIGITS} digits`, 'decimal'))
   }
   const fracPadded = fracRaw.padEnd(DECIMAL8_DIGITS, '0')
   const scaled = sign * (BigInt(wholePart) * DECIMAL8_SCALE + BigInt(fracPadded))

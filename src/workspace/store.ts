@@ -501,14 +501,14 @@ export function createConsoleController(
       const result = applyTemplateAction(spec, emptyBook(), config, {
         type: 'template',
         op: 'preset',
-        name: 'OpenMarket',
+        name: 'KATANA',
       })
       if (typeof result !== 'string') config = result.config
     }
     const settings: Settings =
       item.kind === 'chart'
         ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
-        : { ticker: false }
+        : { ticker: false, flash: false }
     for (const [key, value] of Object.entries(settings)) {
       const next = setSetting(spec, config, key, value)
       if (typeof next !== 'string') config = next
@@ -2314,13 +2314,24 @@ export function createConsoleController(
     setSound: (patch: Partial<SoundSettings>) => {
       const prefs = freshPrefs()
       const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
-      if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
+      if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume || sound.set !== prefs.sound.set)
+        commitPrefs({ ...prefs, sound })
     },
     /** 一个事件的提示音（开关、选音，#744）：从存储现读再改，只动这一个事件（别的标签页刚改的别的事件不盖掉）。 */
     setSoundEvent: (id: SoundEventId, patch: Partial<EventChoice>) => {
       const prefs = freshPrefs()
-      if (patch.sound !== undefined && !allowsSound(id, patch.sound)) return
+      if (patch.sound !== undefined && !allowsSound(patch.sound)) return
       const soundEvents = decodeSoundEvents({ ...prefs.soundEvents, [id]: { ...prefs.soundEvents[id], ...patch } })
+      if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
+    },
+    /** 所有事件改回跟随套装；开关和导入过的音频留着。 */
+    followSoundSet: () => {
+      const prefs = freshPrefs()
+      const soundEvents = decodeSoundEvents(
+        Object.fromEntries(
+          Object.entries(prefs.soundEvents).map(([id, choice]) => [id, { ...choice, sound: 'follow' }]),
+        ),
+      )
       if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
     },
     /** 语音播报的设置（#3048）：从存储现读再改。 */

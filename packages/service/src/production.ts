@@ -67,6 +67,8 @@ import { accountsOf } from './monitor/accounts.ts'
 import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
 import { createMonitorService, type MonitorService } from './monitor/service.ts'
 import { createCnWatchService, type CnWatchService } from './watch/cn-watch.ts'
+import { createCnWatchHub, type CnWatchHub } from './watch/cn-watch-route.ts'
+import { createCnWatchStore } from './watch/cn-watch-store.ts'
 import { createPackAdmin } from './packs/admin.ts'
 import { builtinPacksDir } from './packs/builtin-dir.ts'
 import { mainOnlyPacks, type PacksAdmin } from './packs/route.ts'
@@ -105,6 +107,8 @@ export type ProductionSources = {
   chat: ChatService
   /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
   inbox: InboxService
+  /** A 股异动规则（#3038）：规则存在数据目录的 cn-watch-rules.json，只有主范围有；挂在 /watch/cn/rules。 */
+  cnWatch: CnWatchHub
   /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」。 */
   dataStatus: DataStatusService
   /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
@@ -206,6 +210,7 @@ export function createProductionSources({
     tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })
+  const external = engineFromEnv(process.env, log, dataDir)
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
     derivatives,
@@ -243,7 +248,7 @@ export function createProductionSources({
       }),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
-    ...engineFromEnv(process.env, log, dataDir),
+    ...external,
     trading: dataDir
       ? (scope, venues) => {
           const made = createTrading({
@@ -266,9 +271,14 @@ export function createProductionSources({
   const okxConnections = createConnectionStore(vault)
   const engineProcess = createEngineConnections({
     dataDir,
+    bridge: external.engine,
     log,
     okxSecrets: okxSecretsFrom(okxConnections),
   })
+  if (external.engine) {
+    external.engine.backtest = engineProcess.backtest
+    external.engine.backtestRead = engineProcess.backtestRead
+  }
   const closeSources = sources.close
   sources.close = () => {
     bitMarket.dispose()
@@ -307,16 +317,25 @@ export function createProductionSources({
         log,
       })
     : null
-  // A 股异动事件源（#2236）：只有主范围有（车道在 dev/lanes.ts 里各自起一份）；没连 A 股数据源就一直空转。
+  // A 股异动事件源（#2236）与规则（#3038）：只有主范围有（车道在 dev/lanes.ts 里各自起一份）；没连 A 股数据源就一直空转。
+  // 需要处理的规则推到监控的通知渠道（同任务报告推送，#2774）。
+  const cnWatchHub = createCnWatchHub()
   const cnWatch: CnWatchService | null =
     mainScope && cnWatchOption !== false
       ? createCnWatchService({
           scope: mainScope,
           inbox: inbox.of(MAIN_PRINCIPAL),
+          store: createCnWatchStore({
+            ...(dataDir ? { file: join(dataDir, 'cn-watch-rules.json') } : {}),
+            now: Date.now,
+            log,
+          }),
+          channels: () => monitor?.reports ?? null,
           log,
           ...(cnWatchOption?.now ? { now: cnWatchOption.now } : {}),
         })
       : null
+  if (cnWatch) cnWatchHub.set(MAIN_PRINCIPAL, cnWatch)
   const packAdmin = createPackAdmin({
     ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
     builtinDir: builtinPacksDir(),
@@ -363,6 +382,7 @@ export function createProductionSources({
     refresh,
     chat,
     inbox,
+    cnWatch: cnWatchHub,
     // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
     dataStatus: withHealthSources(
       createMainDataStatus({

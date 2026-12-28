@@ -10,8 +10,10 @@ import {
   FOOTPRINT_CELL_BYTES,
   FOOTPRINT_CULL_PARAMS_BYTES,
   HEATMAP_PARAMS_BYTES,
+  MAX_WORKGROUPS_PER_DIM,
   NORMALIZED_CELL_FLOATS,
   WebGpuComputeEngine,
+  compute2dDispatch,
   cullFootprintInstancesCpu,
   normalizeHeatmapTileCpu,
   packClusterScanParams,
@@ -29,6 +31,7 @@ import {
 import {
   CLUSTER_SCAN_WGSL,
   FOOTPRINT_CULL_WGSL,
+  FOOTPRINT_RENDER_WGSL,
   HEATMAP_NORMALIZE_WGSL,
 } from './shaders/wgsl-sources'
 
@@ -75,7 +78,10 @@ function createMockGpuHarness(): MockGpuHarness {
   }
 
   let currentLabel = ''
-  const bindGroupEntries = new Map<WebGpuBindGroupLike, readonly { readonly binding: number; readonly resource: { readonly buffer: WebGpuBufferLike } }[]>()
+  const bindGroupEntries = new Map<
+    WebGpuBindGroupLike,
+    readonly { readonly binding: number; readonly resource: { readonly buffer: WebGpuBufferLike } }[]
+  >()
 
   const device: WebGpuDeviceLike = {
     queue: {
@@ -144,7 +150,7 @@ function createMockGpuHarness(): MockGpuHarness {
                 buffers.get(entries[2].resource.buffer)!.set(new Uint8Array(out.buffer))
               } else if (currentLabel === 'cluster_scan_pass') {
                 const u = new DataView(buffers.get(entries[0].resource.buffer)!.buffer)
-                const cells = buffers.get(entries[1].resource.buffer)!.buffer
+                const cells = buffers.get(entries[1].resource.buffer)!.buffer as ArrayBuffer
                 const res = scanClustersCpu(cells, {
                   cellCount: u.getUint32(0, true),
                   maxMatches: u.getUint32(4, true),
@@ -211,6 +217,7 @@ describe('WGSL shader sources & uniform packing contracts', () => {
     expect(HEATMAP_NORMALIZE_WGSL).toBe(readFileSync(join(dir, 'heatmap_normalize.wgsl'), 'utf8'))
     expect(CLUSTER_SCAN_WGSL).toBe(readFileSync(join(dir, 'cluster_scan.wgsl'), 'utf8'))
     expect(FOOTPRINT_CULL_WGSL).toBe(readFileSync(join(dir, 'footprint_cull.wgsl'), 'utf8'))
+    expect(FOOTPRINT_RENDER_WGSL).toBe(readFileSync(join(dir, 'footprint_render.wgsl'), 'utf8'))
   })
 
   it('packs 16-byte aligned uniform structs for all three compute shaders', () => {
@@ -241,11 +248,7 @@ describe('WebGpuComputeEngine mock GPU & CPU fallback parity', () => {
     const harness = createMockGpuHarness()
     const engine = await WebGpuComputeEngine.create({ device: harness.device })
     expect(engine.getBackend()).toBe('webgpu')
-    expect(harness.createdShaders).toEqual([
-      'heatmap_normalize.wgsl',
-      'cluster_scan.wgsl',
-      'footprint_cull.wgsl',
-    ])
+    expect(harness.createdShaders).toEqual(['heatmap_normalize.wgsl', 'cluster_scan.wgsl', 'footprint_cull.wgsl'])
 
     const width = 4
     const height = 4
@@ -386,5 +389,191 @@ describe('WebGpuComputeEngine mock GPU & CPU fallback parity', () => {
     expect(out[8]).toBeCloseTo(1.0, 5)
     expect(out[12]).toBe(-1)
     engine.dispose()
+  })
+})
+
+describe('Chart ADR 0017 GPU/CPU numerical invariants & resource lifecycle', () => {
+  it('uses exact 1-step one-sided finite differences on tile borders and hole boundaries (G4)', () => {
+    // 3x1 ramp: heights at t = 0, 0.5, 1.0 with heightScale = 4 -> h = [0, 1, 4]
+    const tile = new Float32Array([0, 50, 100])
+    const out = normalizeHeatmapTileCpu(tile, {
+      width: 3,
+      height: 1,
+      minAmount: 0,
+      maxAmount: 100,
+      gamma: 1.0,
+      useLog: false,
+      heightScale: 4.0,
+    })
+    // Left border (x=0): forward difference dhdx = (1 - 0) / 1 = 1 -> nx = -1 / sqrt(2)
+    expect(out[2]).toBeCloseTo(-1 / Math.SQRT2, 5)
+    // Interior (x=1): central difference dhdx = (4 - 0) / 2 = 2 -> nx = -2 / sqrt(5)
+    expect(out[1 * 4 + 2]).toBeCloseTo(-2 / Math.sqrt(5), 5)
+    // Right border (x=2): backward difference dhdx = (4 - 1) / 1 = 3 -> nx = -3 / sqrt(10)
+    expect(out[2 * 4 + 2]).toBeCloseTo(-3 / Math.sqrt(10), 5)
+
+    // Hole-adjacent cell: [-1 (hole), 50 (h=1), 100 (h=4)] -> x=1 has only right neighbor -> dhdx = 3
+    const withHole = new Float32Array([-1, 50, 100])
+    const holeOut = normalizeHeatmapTileCpu(withHole, {
+      width: 3,
+      height: 1,
+      minAmount: 0,
+      maxAmount: 100,
+      gamma: 1.0,
+      useLog: false,
+      heightScale: 4.0,
+    })
+    expect(holeOut[1 * 4 + 2]).toBeCloseTo(-3 / Math.sqrt(10), 5)
+  })
+
+  it('maintains smooth log-scale normalization for small spans and rejects NaN cells (G4)', () => {
+    const tile = new Float32Array([0, 0.5e-7, 1e-7, Number.NaN])
+    const out = normalizeHeatmapTileCpu(tile, {
+      width: 4,
+      height: 1,
+      minAmount: 0,
+      maxAmount: 1e-7,
+      gamma: 1.0,
+      useLog: true,
+      heightScale: 10.0,
+    })
+    expect(out[0]).toBeCloseTo(0, 5)
+    expect(out[1 * 4 + 0]).toBeCloseTo(0.5, 4)
+    expect(out[2 * 4 + 0]).toBeCloseTo(1.0, 5)
+    // NaN cell must map to unwritten sentinel -1.0, never propagate NaN
+    expect(out[3 * 4 + 0]).toBe(-1)
+    expect(Number.isFinite(out[3 * 4 + 1])).toBe(true)
+  })
+
+  it('rejects NaN fields and clamps negative buy/sell volumes in cluster scan (G3)', () => {
+    const packed = packFootprintCells([
+      {
+        barIndex: 0,
+        priceTick: 100,
+        buyVol: Number.NaN,
+        sellVol: 50,
+        totalVol: 500,
+        delta: 200,
+        trades: 30,
+        zoneMask: CLUSTER_ZONE_BIT.BODY,
+      },
+      {
+        barIndex: 1,
+        priceTick: 101,
+        buyVol: 300,
+        sellVol: 50,
+        totalVol: Number.NaN,
+        delta: 250,
+        trades: 30,
+        zoneMask: CLUSTER_ZONE_BIT.BODY,
+      },
+      {
+        barIndex: 2,
+        priceTick: 102,
+        buyVol: 300,
+        sellVol: 50,
+        totalVol: 350,
+        delta: Number.NaN,
+        trades: 30,
+        zoneMask: CLUSTER_ZONE_BIT.BODY,
+      },
+      {
+        barIndex: 3,
+        priceTick: 103,
+        buyVol: 300,
+        sellVol: 50,
+        totalVol: 350,
+        delta: 250,
+        trades: 30,
+        zoneMask: CLUSTER_ZONE_BIT.BODY,
+      },
+    ])
+    const res = scanClustersCpu(packed, {
+      cellCount: 4,
+      maxMatches: 8,
+      minVolume: 100,
+      minAbsDelta: 50,
+      deltaSign: 1,
+      minImbalancePct: 200,
+    })
+    expect(res.totalMatches).toBe(1)
+    expect(Array.from(res.matchIndices)).toEqual([3])
+  })
+
+  it('accepts inverted price intervals, rejects NaN instances, and caps visibleCount at maxVisible (G1, G2)', () => {
+    const instances = new Float32Array(4 * INSTANCE_FLOATS)
+    // 0: inverted hiRel < loRel inside window -> must survive
+    instances[0] = 12
+    instances[1] = 2
+    instances[2] = 6
+    instances[6] = 0.8
+    instances[11] = 0.9
+    // 1: NaN bar index -> must be rejected
+    instances[INSTANCE_FLOATS + 0] = Number.NaN
+    instances[INSTANCE_FLOATS + 1] = 5
+    instances[INSTANCE_FLOATS + 2] = 4
+    instances[INSTANCE_FLOATS + 6] = 0.8
+    instances[INSTANCE_FLOATS + 11] = 0.9
+    // 2: valid inside window -> must survive (cap = 2 reached)
+    instances[2 * INSTANCE_FLOATS + 0] = 14
+    instances[2 * INSTANCE_FLOATS + 1] = 5
+    instances[2 * INSTANCE_FLOATS + 2] = 4
+    instances[2 * INSTANCE_FLOATS + 6] = 0.8
+    instances[2 * INSTANCE_FLOATS + 11] = 0.9
+    // 3: valid inside window -> exceeds maxVisible = 2, must not overflow visibleCount
+    instances[3 * INSTANCE_FLOATS + 0] = 15
+    instances[3 * INSTANCE_FLOATS + 1] = 5
+    instances[3 * INSTANCE_FLOATS + 2] = 4
+    instances[3 * INSTANCE_FLOATS + 6] = 0.8
+    instances[3 * INSTANCE_FLOATS + 11] = 0.9
+
+    const res = cullFootprintInstancesCpu(instances, {
+      instanceCount: 4,
+      maxVisible: 2,
+      minBar: 10,
+      maxBar: 20,
+      minPriceRel: 0,
+      maxPriceRel: 10,
+      minAlpha: 0.01,
+      minRatio: 0.1,
+    })
+    expect(res.visibleCount).toBe(2)
+    expect(res.visibleInstances.length).toBe(2 * INSTANCE_FLOATS)
+    expect(res.visibleInstances[0]).toBe(12)
+    expect(res.visibleInstances[INSTANCE_FLOATS]).toBe(14)
+  })
+
+  it('splits large dispatches into 2D grids (<= 65535) and reuses cullUniformBuf (G5)', async () => {
+    expect(compute2dDispatch(0, 64)).toEqual([0, 0])
+    expect(compute2dDispatch(64, 64)).toEqual([1, 1])
+    expect(compute2dDispatch(MAX_WORKGROUPS_PER_DIM * 64, 64)).toEqual([MAX_WORKGROUPS_PER_DIM, 1])
+    expect(compute2dDispatch(MAX_WORKGROUPS_PER_DIM * 64 + 1, 64)).toEqual([MAX_WORKGROUPS_PER_DIM, 2])
+
+    const harness = createMockGpuHarness()
+    const engine = await WebGpuComputeEngine.create({ device: harness.device })
+    const srcBuf = harness.device.createBuffer({ size: 64, usage: 0 })
+    const dstBuf = harness.device.createBuffer({ size: 64, usage: 0 })
+    const indirectBuf = harness.device.createBuffer({ size: DRAW_INDIRECT_BYTES, usage: 0 })
+
+    const beforeDestroyCount = harness.destroyedBuffers
+    expect(
+      engine.dispatchFootprintCullIndirect({
+        srcBuffer: srcBuf,
+        dstBuffer: dstBuf,
+        indirectBuffer: indirectBuf,
+        params: {
+          instanceCount: 1,
+          maxVisible: 1,
+          minBar: 0,
+          maxBar: 10,
+          minPriceRel: 0,
+          maxPriceRel: 10,
+        },
+      }),
+    ).toBe(true)
+    // Persistent uniform buffer must NOT be destroyed immediately after queue.submit
+    expect(harness.destroyedBuffers).toBe(beforeDestroyCount)
+    engine.dispose()
+    expect(harness.destroyedBuffers).toBe(beforeDestroyCount + 1)
   })
 })

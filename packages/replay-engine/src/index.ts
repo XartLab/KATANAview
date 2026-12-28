@@ -124,10 +124,7 @@ function tryLoadNative(): NativeBinding | null {
 }
 
 /** Creates a Rust NAPI engine when the native binary is built, otherwise returns `null`. */
-export function createNativeReplayEngine(
-  commissionRate: string,
-  commissionPerUnit: string,
-): ReplayEngineHandle | null {
+export function createNativeReplayEngine(commissionRate: string, commissionPerUnit: string): ReplayEngineHandle | null {
   const binding = tryLoadNative()
   if (!binding) return null
   const engine = new binding.NativeReplayEngine(commissionRate, commissionPerUnit)
@@ -165,10 +162,7 @@ export function createNativeReplayEngine(
 }
 
 /** Pure BigInt `10^8` reference matching engine mirroring `src/engine.rs`. */
-export function createReferenceReplayEngine(
-  commissionRate: string,
-  commissionPerUnit: string,
-): ReplayEngineHandle {
+export function createReferenceReplayEngine(commissionRate: string, commissionPerUnit: string): ReplayEngineHandle {
   const rate = parseFixed8(commissionRate)
   const perUnit = parseFixed8(commissionPerUnit)
   const orders = new Map<string, ReplayOrderSpec & { triggered: boolean }>()
@@ -186,14 +180,14 @@ export function createReferenceReplayEngine(
         const tickPx = parseFixed8(tick.price)
         const nowDay = utcDay(tick.timeMs)
 
-        for (const [id, ord] of [...orders.entries()]) {
+        for (const [id, ord] of orders.entries()) {
           if (ord.tif === 'DAY' && nowDay > utcDay(ord.placedAtMs)) {
             orders.delete(id)
             events.push({ kind: 'expire', orderId: id, reason: 'day_expired', timeMs: tick.timeMs })
           }
         }
 
-        for (const id of [...orders.keys()]) {
+        for (const id of orders.keys()) {
           const ord = orders.get(id)
           if (!ord) continue
           let fillPx: bigint | null = null
@@ -235,7 +229,7 @@ export function createReferenceReplayEngine(
               timeMs: tick.timeMs,
             })
             if (ord.ocoGroupId) {
-              for (const [otherId, other] of [...orders.entries()]) {
+              for (const [otherId, other] of orders.entries()) {
                 if (other.ocoGroupId === ord.ocoGroupId) {
                   orders.delete(otherId)
                   events.push({ kind: 'cancel', orderId: otherId, reason: 'oco_rival_filled', timeMs: tick.timeMs })
@@ -243,7 +237,7 @@ export function createReferenceReplayEngine(
               }
             }
             if (ord.closeOnTrigger) {
-              for (const otherId of [...orders.keys()]) {
+              for (const otherId of orders.keys()) {
                 orders.delete(otherId)
                 events.push({ kind: 'cancel', orderId: otherId, reason: 'close_on_trigger', timeMs: tick.timeMs })
               }
@@ -258,6 +252,8 @@ export function createReferenceReplayEngine(
 
 /** Returns the native Rust NAPI engine when compiled, otherwise falls back to the BigInt engine. */
 export function createReplayEngine(commissionRate: string, commissionPerUnit: string): ReplayEngineHandle {
-  return createNativeReplayEngine(commissionRate, commissionPerUnit) ??
+  return (
+    createNativeReplayEngine(commissionRate, commissionPerUnit) ??
     createReferenceReplayEngine(commissionRate, commissionPerUnit)
+  )
 }

@@ -469,7 +469,8 @@ export function OrderTicketForm({
   }
   const submit = async (side: Side) => {
     const leg = legs[side]
-    if (typeof leg.request === 'string') return dispatch({ type: 'setMessage', message: { text: leg.request, bad: true } })
+    if (typeof leg.request === 'string')
+      return dispatch({ type: 'setMessage', message: { text: leg.request, bad: true } })
     if (leg.blockedBy) return dispatch({ type: 'setMessage', message: { text: leg.blockedBy, bad: true } })
     const gone = priceBlock(leg.request)
     if (gone) return dispatch({ type: 'setMessage', message: { text: gone, bad: true } })
@@ -607,14 +608,12 @@ export function OrderTicketForm({
           format={(value) => formatPrice(value, pricePlaces)}
           onDecide={decide}
           onLegs={(order, change) =>
-            void host.execution
-              .setBrackets(order, { ...change, nativeAttach: nativeBracketAttach })
-              .then((result) =>
-                dispatch({
-                  type: 'setMessage',
-                  message: result.ok ? { text: t`止盈止损已改`, bad: false } : { text: result.message, bad: true },
-                }),
-              )
+            void host.execution.setBrackets(order, { ...change, nativeAttach: nativeBracketAttach }).then((result) =>
+              dispatch({
+                type: 'setMessage',
+                message: result.ok ? { text: t`止盈止损已改`, bad: false } : { text: result.message, bad: true },
+              }),
+            )
           }
         />
       )}
@@ -689,11 +688,7 @@ export function OrderTicketForm({
               .map((id) => [id, unitName(id)] as const)}
             onUnit={changeUnit}
             typed={closing ? closeTyped : typed}
-            onTyped={
-              closing
-                ? (value) => dispatch({ type: 'setCloseTyped', value, clearError: true })
-                : setTyped
-            }
+            onTyped={closing ? (value) => dispatch({ type: 'setCloseTyped', value, clearError: true }) : setTyped}
             step={stepIn(shownUnit)}
             base={closing ? null : placeholderQty || null}
             placeholder={placeholderQty}
@@ -743,19 +738,12 @@ export function OrderTicketForm({
               </Checkbox>
             )}
             {layout === 'reduce' && (
-              <Checkbox
-                checked={reduceChecked}
-                onChange={(checked) => dispatch({ type: 'setReduceChecked', checked })}
-              >
+              <Checkbox checked={reduceChecked} onChange={(checked) => dispatch({ type: 'setReduceChecked', checked })}>
                 {t`只减仓`}
               </Checkbox>
             )}
             {hasTif(type) && (
-              <TifRow
-                options={tifs}
-                value={tif}
-                onValue={(next) => dispatch({ type: 'setPickedTif', tif: next })}
-              />
+              <TifRow options={tifs} value={tif} onValue={(next) => dispatch({ type: 'setPickedTif', tif: next })} />
             )}
             {showConditionalTif && (
               <TifRow
@@ -799,7 +787,7 @@ export function OrderTicketForm({
             connected={trading.connected}
             locked={trading.locked}
             blocked={blocked}
-            noPrice={noPrice}
+            noPrice={noPrice !== null && reducing && type === 'market' ? t`行情断开着，市价平仓照样能提交。` : noPrice}
             isReplay={Boolean(account.replay)}
             message={message}
             replayNow={replayNow}

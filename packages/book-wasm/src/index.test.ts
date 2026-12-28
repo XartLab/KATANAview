@@ -3,12 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
 import vectors from './book.vectors.json' with { type: 'json' }
-import {
-  createReferenceBookHeatEngine,
-  HEAT_TILE_COLUMNS,
-  loadBookWasm,
-  type DepthDiffInput,
-} from './index'
+import { createReferenceBookHeatEngine, HEAT_TILE_COLUMNS, loadBookWasm, type DepthDiffInput } from './index'
 
 const wasmPath = resolve(import.meta.dirname, '../wasm/book.wasm')
 

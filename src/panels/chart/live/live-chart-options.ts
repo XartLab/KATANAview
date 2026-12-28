@@ -38,6 +38,7 @@ import {
 } from '../shared'
 import { isDaily } from '../timeframe/go-to-date'
 import type { ChartStatus } from '../trade/trade-feed'
+import { isNativeSeries } from './live-chart-queries'
 
 const buttonsMode = (value: unknown): ButtonsMode => (value === 'always' || value === 'hidden' ? value : 'hover')
 
@@ -101,8 +102,8 @@ export function chartOptions(
       bid: pick(settings.bidColor, token('--bid', '#3c86d8')),
       ask: pick(settings.askColor, token('--ask', '#e85a12')),
       // 成交箭头：买蓝、卖红（照 TradingView 的 Executions），跟涨跌色脱钩。
-      fillBuy: token('--fill-buy', '#3c86d8'),
-      fillSell: token('--fill-sell', '#ff5a5a'),
+      fillBuy: token('--bid', '#3c86d8'),
+      fillSell: token('--ask', '#e85a12'),
       ...canvas.colors,
       ...style.colors,
       // 背景渐变：从上端（「背景」）到下端；纯色时下端是 null。
@@ -233,4 +234,3 @@ export type CompareEntry = { key: string; series: SeriesApi; detach: (() => void
 
 /** 把数据接到图上，返回断开函数；状态经 onStatus 报。 */
 export type ChartConnect = (chart: ChartApi, onStatus: (status: ChartStatus) => void) => () => void
-

@@ -17,18 +17,8 @@ import {
   type ReconcileRun,
   type StrategyVersion,
 } from '../types.ts'
-import {
-  MAX_NAME,
-  MAX_NOTE,
-  MAX_ID,
-  FUTURE_SKEW,
-} from './types.ts'
-import {
-  within,
-  isTime,
-  isRecord,
-  text,
-} from './helpers.ts'
+import { MAX_NAME, MAX_NOTE, MAX_ID, FUTURE_SKEW } from './types.ts'
+import { within, isTime, isRecord, text } from './helpers.ts'
 
 export type ProvKind = 'intents' | 'strategyVersions' | 'accountSnapshots' | 'reconcileRuns'
 export type ProvRecord = Intent | StrategyVersion | AccountSnapshot | ReconcileRun
@@ -340,4 +330,3 @@ export function paramsFrom(value: unknown): Record<string, string> | Message {
   }
   return out
 }
-

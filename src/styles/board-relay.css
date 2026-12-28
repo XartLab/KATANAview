@@ -55,6 +55,7 @@
   font: var(--text-title) var(--font-sans);
   font-weight: 700;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-rl-now b[data-none] {
   color: var(--ink-200);

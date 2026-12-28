@@ -22,13 +22,7 @@ import {
 } from '@katanaview/ledger'
 import type { OrderRequest, Tif } from '../../execution/client'
 import { textOf } from '../../i18n/text'
-import {
-  entryOf,
-  feeOf,
-  planOf,
-  ticketRequest,
-  type TicketDraft,
-} from '../kit/order/order-ticket-model'
+import { entryOf, feeOf, planOf, ticketRequest, type TicketDraft } from '../kit/order/order-ticket-model'
 import {
   exitPriceAt,
   exitPriceAtPercent,

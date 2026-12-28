@@ -235,17 +235,24 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'master',
         title: msg`提示音`,
         description: msg({
-          message: '价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧',
+          message: '提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'set',
+        title: msg`套装`,
+        description: msg({
+          message: '提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听',
           context: 'tooltip',
         }),
       },
       { id: 'volume', title: msg`音量`, description: msg({ message: '提示音的大小', context: 'tooltip' }) },
-      { id: 'preview', title: msg`试听`, description: msg({ message: '试听提醒与各档轻提醒', context: 'tooltip' }) },
       {
         id: 'events',
         title: msg`按事件`,
         description: msg({
-          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听',
+          message: '提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音',
           context: 'tooltip',
         }),
       },

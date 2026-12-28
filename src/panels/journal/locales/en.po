@@ -110,7 +110,7 @@ msgstr "{month} {year}"
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "「{0}」的新名字"
-msgstr "New name for “{0}”"
+msgstr "New name for \"{0}\""
 
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "星期"
@@ -311,7 +311,7 @@ msgstr "NAV benchmark"
 
 #: src/panels/journal/spec.tsx
 msgid "净值页的账户"
-msgstr ""
+msgstr "Account for NAV view"
 
 #: src/panels/journal/StatCards.tsx
 #: src/panels/journal/TradingCalendar.tsx
@@ -500,7 +500,7 @@ msgstr "Thu"
 
 #: src/panels/journal/AccountNav.tsx
 msgid "回合按先进先出批次切（一次平仓吃掉一个开仓批次的一段）；「统计」「交易」页按空仓到空仓算一笔，两种切法的笔数、胜率不同"
-msgstr ""
+msgstr "Rounds are split by FIFO lots (each close consumes part of an opening lot); the \"Stats\" and \"Trades\" tabs count flat-to-flat trades, so trade count and win rate differ"
 
 #: src/panels/journal/spec.tsx
 msgid "回合排序"
@@ -518,11 +518,11 @@ msgstr "Drawdown table"
 #. placeholder {1}: account.currency
 #: src/panels/journal/AccountNav.tsx
 msgid "回放交易 · 初始 {0} {1}"
-msgstr ""
+msgstr "Replay trading · Initial {0} {1}"
 
 #: src/panels/journal/AccountNav.tsx
 msgid "回放最新价"
-msgstr ""
+msgstr "Replay last price"
 
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "图标"
@@ -583,7 +583,7 @@ msgstr "Done"
 
 #: src/panels/journal/AccountNav.tsx
 msgid "实时最新价"
-msgstr ""
+msgstr "Live last price"
 
 #: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/TradingCalendar.tsx
@@ -621,6 +621,10 @@ msgid "已平"
 msgstr "Closed"
 
 #: src/panels/journal/trips-view.ts
+msgid "已平（强平）"
+msgstr "Closed (liquidated)"
+
+#: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "Closed (entry missing)"
 
@@ -649,7 +653,7 @@ msgstr "Largest drop from a peak to a later trough on the cumulative realized P&
 
 #: src/panels/journal/trip-review-view.ts
 msgid "已经有叫「{trimmed}」的错误类型"
-msgstr "There is already a mistake type named “{trimmed}”"
+msgstr "There is already a mistake type named \"{trimmed}\""
 
 #: src/panels/journal/JournalBody.tsx
 msgid "币种"
@@ -699,6 +703,16 @@ msgstr "Create, rename and delete your own mistake types."
 msgid "开仓与平仓两边，占比"
 msgstr "Open and close sides, share"
 
+#: src/panels/journal/trips-columns.tsx
+msgctxt "成交来历"
+msgid "强平"
+msgstr "Liquidation"
+
+#. placeholder {0}: row.order.fills.length
+#: src/panels/journal/trips-columns.tsx
+msgid "强平 · {0} 笔成交"
+msgstr "Liquidation · {0} fills"
+
 #: src/panels/journal/ExportDialog.tsx
 msgid "当前过滤条件下有"
 msgstr "Under the current filters there are"
@@ -711,12 +725,12 @@ msgstr "Days with net P&L above 0 ÷ trading days"
 #. placeholder {0}: last.missing.map(nameOf).join('、')
 #: src/panels/journal/AccountNav.tsx
 msgid "当日估算点不画：{0} 没有这个回放账户自己的回放价（回放已结束或正在回放别的账户）"
-msgstr ""
+msgstr "Today's estimate omitted: {0} has no replay price for this replay account (replay ended or another account is replaying)"
 
 #. placeholder {0}: last.missing.map(nameOf).join('、')
 #: src/panels/journal/AccountNav.tsx
 msgid "当日估算点不画：{0} 还没有实时价（实时数据源没连上或还没报价）"
-msgstr ""
+msgstr "Today's estimate omitted: {0} has no live price yet (live feed disconnected or no quote yet)"
 
 #: src/panels/journal/AdvancedStats.tsx
 msgid "恢复系数"
@@ -953,7 +967,7 @@ msgstr "from {orderCount} orders; the fee of each fill is in the table"
 #. placeholder {1}: account.currency
 #: src/panels/journal/AccountNav.tsx
 msgid "模拟盘 · 初始 {0} {1}"
-msgstr ""
+msgstr "Paper · Initial {0} {1}"
 
 #: src/panels/journal/trip-excursion-view.ts
 msgid "正在取行情…"
@@ -1007,7 +1021,7 @@ msgstr "No closed trades match the filters"
 
 #: src/panels/journal/NavPage.tsx
 msgid "没有能算净值的账户"
-msgstr ""
+msgstr "No accounts available for NAV calculation"
 
 #: src/panels/journal/OrdersPage.tsx
 msgid "没有订单记录"
@@ -1089,7 +1103,7 @@ msgstr "Confirm delete?"
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "确认删除「{0}」？"
-msgstr "Delete “{0}”?"
+msgstr "Delete \"{0}\"?"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "离开输入框时保存"
@@ -1099,6 +1113,10 @@ msgstr "saved when you leave the box"
 #: src/panels/journal/trips-columns.tsx
 msgid "空"
 msgstr "Short"
+
+#: src/panels/journal/TripReviewPage.tsx
+msgid "穿仓由平台承担"
+msgstr "Loss beyond balance, covered by the platform"
 
 #: src/panels/journal/ExportDialog.tsx
 msgid "笔成交。"
@@ -1297,7 +1315,7 @@ msgstr "No mistake types yet."
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
-msgstr "No mistake types yet. Create some with “Manage mistake types”, then tick them here."
+msgstr "No mistake types yet. Create some with \"Manage mistake types\", then tick them here."
 
 #: src/panels/journal/trips-columns.tsx
 msgid "这一笔持仓量最大的时候（分批开、加仓的看总量）"
@@ -1334,6 +1352,10 @@ msgstr "Open"
 #: src/panels/journal/trips-columns.tsx
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
 msgstr "Open: covers only the closed part ({0}, P&L minus that part's share of fees in the same currency)"
+
+#: src/panels/journal/trips-view.ts
+msgid "进行中（部分强平）"
+msgstr "Open (partly liquidated)"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx

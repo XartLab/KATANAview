@@ -41,7 +41,7 @@ const SNAPSHOT: EngineSnapshot = {
   interventions: null,
 }
 
-function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
+function setup(stop: EngineHost['stop'] = async () => ({ ok: true }), more: Partial<EngineHost> = {}) {
   let push: (view: EngineView) => void = () => {}
   let watches = 0
   const host: EngineHost = {
@@ -53,16 +53,20 @@ function setup(stop: EngineHost['stop'] = async () => ({ ok: true })) {
     },
     stop,
     preview: async () => ({ ok: false as const, message: 'no preview' }),
+    volumes: async () => ({ ok: false as const, message: 'no volumes' }),
     setLimits: async () => ({ ok: true }),
     confirmLimits: async () => ({ ok: true }),
     cancelLimits: async () => ({ ok: true }),
     release: async () => ({ ok: true }),
+    resolve: async () => ({ ok: true }),
+    setDrawdownGate: async () => ({ ok: true }),
     catalog: async () => ({ ok: false as const, message: 'no catalog' }),
     create: async () => ({ ok: false as const, message: 'no create' }),
     tradeLocked: async () => {},
     instance: async () => ({ ok: true }),
     claim: async () => ({ ok: true }),
     setParams: async () => ({ ok: true }),
+    ...more,
   }
   const transport = createMemoryTransport((io) => {
     const clock = { now: () => T0, every: () => () => {} }
@@ -132,6 +136,14 @@ describe('createEngineStore', () => {
     await store.stop('   ')
     await store.stop()
     expect(reasons).toEqual(['交易锁', undefined, undefined])
+  })
+
+  it('解锁、处理例外单没等到回执：说可能已经改了，不当成没做', async () => {
+    const silent = async () => ({ ok: false as const, message: 'no acknowledgement', unanswered: true })
+    const { store } = setup(undefined, { release: silent, resolve: silent })
+    const maybe = { ok: false, message: expect.stringContaining('可能已经改了') as string }
+    expect(await store.release({ lock: 'halt', id: null, token: 't1' })).toEqual(maybe)
+    expect(await store.resolve({ id: 'ex-1', token: 'k1' })).toEqual(maybe)
   })
 
   it('服务没配引擎：停止不记成「未确认」', async () => {

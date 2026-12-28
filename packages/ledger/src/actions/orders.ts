@@ -4,6 +4,7 @@ import { isMessage } from '../message.ts'
 import { normalize, parseDec } from '../num.ts'
 import { at } from '../at.ts'
 import {
+  isConditionalOrder,
   TERMINAL_ORDER_STATES,
   TRIGGER_PX_TYPES,
   type Cashflow,
@@ -14,13 +15,7 @@ import {
   type TriggerPxType,
   type Trade,
 } from '../types.ts'
-import {
-  MAX_ROWS,
-  MAX_NOTE,
-  MAX_ID,
-  type LedgerResult,
-  type ActionContext,
-} from './types.ts'
+import { MAX_ROWS, MAX_NOTE, MAX_ID, type LedgerResult, type ActionContext } from './types.ts'
 import {
   pendingPrefix,
   fail,
@@ -37,6 +32,23 @@ import {
 } from './helpers.ts'
 import { freedOf, parseOrder } from './order-parse.ts'
 import { parseCashflow } from './cashflows.ts'
+
+/** 新挂、改条件和终态都不沿用旧触发。场所重复回报相同数量时保留触发。 */
+function resetTrigger(
+  next: Pick<Order, 'type' | 'exit' | 'state' | 'qty' | 'price' | 'stopPrice' | 'triggerPxType' | 'triggered'>,
+  previous?: Order,
+) {
+  if (!isConditionalOrder(next) && previous?.triggered === undefined) return
+  if (
+    !previous ||
+    TERMINAL_ORDER_STATES.includes(next.state) ||
+    next.qty !== previous.qty ||
+    next.price !== previous.price ||
+    next.stopPrice !== previous.stopPrice ||
+    next.triggerPxType !== previous.triggerPxType
+  )
+    next.triggered = false
+}
 
 export function addSimple<K extends 'orders' | 'cashflows'>(
   data: LedgerData,
@@ -62,6 +74,7 @@ export function addSimple<K extends 'orders' | 'cashflows'>(
     if (kind === 'orders') {
       const parsed = parseOrder(list[index], where, data, ctx)
       if (isMessage(parsed)) return fail(parsed)
+      resetTrigger(parsed)
       // 适配器写的挂单从「发出」记起（#1992）；补录与导入的已结束的单没有过程可记。
       const events: OrderEvent[] = TERMINAL_ORDER_STATES.includes(parsed.state)
         ? []
@@ -196,6 +209,7 @@ export function updateOrders(
       next.queue = patch.queue as number
     }
     if (patch.triggered === true) next.triggered = true
+    resetTrigger(next, order)
     if (typeof patch.crossing === 'boolean') next.crossing = patch.crossing
     else if (patch.crossing === null) delete next.crossing
     if (patch.lostStop !== undefined) {
@@ -291,4 +305,3 @@ export function deleteSimple(
     message: /*i18n*/ { id: 'ledger.delete.done', message: '删除 {length} 条', values: { length: removed.length } },
   })
 }
-

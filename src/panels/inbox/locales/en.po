@@ -10,7 +10,7 @@ msgstr ""
 #: src/panels/inbox/BriefBlock.tsx
 msgctxt "原因之间的分隔符"
 msgid "；"
-msgstr ""
+msgstr "; "
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "（没有标题）"
@@ -51,11 +51,11 @@ msgstr "All"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "全部标为已读"
-msgstr ""
+msgstr "Mark all as read"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "回到会话"
-msgstr ""
+msgstr "Back to conversation"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "复制 Markdown"
@@ -72,15 +72,15 @@ msgstr "Accepted"
 #. placeholder {0}: STATES[placed]
 #: src/panels/inbox/BriefBlock.tsx
 msgid "已放进看板（{0}）：到那一格里接受、改或退回"
-msgstr ""
+msgstr "Added to board ({0}): accept, edit, or return it in that tile"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "已被替换"
-msgstr ""
+msgstr "Replaced"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "已退回"
-msgstr ""
+msgstr "Returned"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "引用的文件"
@@ -88,7 +88,7 @@ msgstr "Referenced files"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "按来源筛选"
-msgstr ""
+msgstr "Filter by source"
 
 #: src/panels/inbox/InboxBody.tsx
 #: src/panels/inbox/spec.tsx
@@ -97,11 +97,11 @@ msgstr "Inbox"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
-msgstr ""
+msgstr "Inbox is stored in the local service: use the desktop app, or start both UI and service with pnpm dev:all."
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "放进看板"
-msgstr ""
+msgstr "Add to board"
 
 #: src/panels/inbox/inbox-view.ts
 msgid "无人值守任务"
@@ -118,7 +118,7 @@ msgstr "Unread"
 #. placeholder {0}: inbox.page.unreadCount
 #: src/panels/inbox/InboxBody.tsx
 msgid "未读 {0}"
-msgstr ""
+msgstr "Unread {0}"
 
 #: src/panels/inbox/inbox-view.ts
 msgid "本机服务"
@@ -147,12 +147,12 @@ msgstr "Draft"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "要验证的条件"
-msgstr ""
+msgstr "Conditions to verify"
 
 #. placeholder {0}: formatDateTime(inbox.updatedAt)
 #: src/panels/inbox/InboxBody.tsx
 msgid "读不到本机服务。列表停在 {0}"
-msgstr ""
+msgstr "Cannot reach local service. List paused at {0}"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "还没有新消息"

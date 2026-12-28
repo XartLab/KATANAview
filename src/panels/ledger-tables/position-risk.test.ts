@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { Account, VenuePositionRisk } from '@katanaview/ledger'
 import type { AccountMarginView, AccountPositionMargin } from '@katanaview/market/wire/trading'
 import {
+  distanceHint,
   distanceText,
   estimateLiquidation,
   leverageText,
@@ -88,6 +89,12 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
     expect(liquidationHint(of({}, { markSource: 'mark' }))).toContain('按标记价 64,000.0 算')
   })
 
+  it('模拟盘写明到线会自动强平、按哪种价；交易所账户不写', () => {
+    expect(distanceHint(of())).toContain('会自动强平，这个品种没有标记价，按最新价判断')
+    expect(distanceHint(of({}, { markSource: 'mark' }))).toContain('会自动强平，按标记价判断')
+    expect(distanceHint({ ...of(), paper: false })).not.toContain('自动强平')
+  })
+
   it('行情断了：强平价留着最后的数并写停在几点；「不会触发」和预估不再下结论', () => {
     const at = Date.now()
     expect(liquidationText(of({}, { priceStoppedAt: at }))).toBe(liquidationText(of()))
@@ -117,14 +124,12 @@ describe('仓位的强平价、距离、保证金写成什么字', () => {
       { liquidationPrice: null, liquidationReason: 'never', distancePercent: null, distanceGap: null, level: 'none' },
     )
     expect([liquidationText(never), distanceText(never), riskWord(never.level)]).toEqual(['不会触发', '不会触发', null])
-    expect(
-      distanceText(
-        of(
-          { qty: '-0.01' },
-          { qty: '-0.01', liquidationPrice: '99000000', distancePercent: '154587.5', distanceGap: '98936000' },
-        ),
-      ),
-    ).toBe('>999%')
+    const far = of(
+      { qty: '-0.01' },
+      { qty: '-0.01', liquidationPrice: '99000000', distancePercent: '154587.5', distanceGap: '98936000' },
+    )
+    expect([liquidationText(far), distanceText(far)]).toEqual(['不会触发', '不会触发'])
+    expect(liquidationHint(far)).toContain('价格涨 10 倍')
   })
 
   it('全仓另有仓位要写明其他仓位价格不变', () => {

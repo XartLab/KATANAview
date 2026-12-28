@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { at } from '../at.ts'
 import { type ExitMark } from '../legs.ts'
 import {
   type AccountSnapshot,
@@ -18,6 +17,8 @@ import {
   type IntentRequest,
   type IntentVerdict,
   type OrderState,
+  type LiquidationMark,
+  type PendingLiquidation,
   type TriggerPxType,
   type OrderType,
   type Origin,
@@ -43,8 +44,6 @@ import {
 export const MAX_ROWS = 100_000
 export const MAX_ACCOUNTS = 100
 export const MAX_NAME = 64
-/** 标签（错误类型）名字的字数上限（界面的输入框用同一个数）。 */
-export const MAX_TAG_NAME = MAX_NAME
 export const MAX_NOTE = 500
 export const MAX_PLAYBOOKS = 200
 export const MAX_TAGS = 200
@@ -94,6 +93,8 @@ export type OrderInput = {
   reduceOnly?: boolean
   /** 见 Order.exit。 */
   exit?: ExitMark
+  marginDeferred?: true
+  liquidation?: LiquidationMark
   /** 见 Order.ocoGroupId。 */
   ocoGroupId?: string | null
   /** 见 Order.closeOnTrigger；true 才落字段。 */
@@ -265,6 +266,7 @@ export type LedgerAction =
         replay?: Partial<Pick<ReplayMeta, 'lastTime' | 'matchedTo' | 'endedAt'>>
         /** 记（或改）一个品种的保证金模式与杠杆（只由适配器改，决策记录 0026）；一次一个品种，整条替换。 */
         margin?: MarginSetting
+        pendingLiquidations?: PendingLiquidation[]
         /** 交易所账户的通道状态与对账结果（只由适配器改，只在模拟、实盘账户上；整条替换）。 */
         venue?: VenueMeta
         /** 模拟盘的费率与滑点（只由适配器改，只在模拟盘账户上；#3044）：给了的项替换，只影响之后的成交。 */
@@ -280,7 +282,7 @@ export type LedgerAction =
   /** 模拟盘重置（只由适配器做，只在模拟盘账户上）：成交、委托、资金流水清掉，账户设置里的重置次数加一；重新入初始资金由网关紧跟着记（同一个事务）。 */
   | { type: 'account.reset'; account: string }
   | { type: 'instrument.upsert'; spec: InstrumentInput }
-  | { type: 'trade.add'; account: string; trades: TradeInput[] }
+  | { type: 'trade.add'; account: string; trades: TradeInput[]; platformCover?: string }
   | { type: 'trade.update'; id: string; patch: Partial<Omit<TradeInput, 'instrument'>> }
   | { type: 'trade.annotate'; id: string; note?: string; playbookId?: string | null }
   | { type: 'trade.delete'; ids: string[] }

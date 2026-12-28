@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '../../time/format'
 import type { LedState } from '../../ui/Led'
 import { compareDecimal, engineAmountSchema } from '@katanaview/market/wire/engine-amount'
 import {
+  AI_KEY_ENV_REFUSED,
   ENGINE_CAP_FIELDS,
   type EngineCapField,
   type EngineExitField,
@@ -17,6 +18,7 @@ import {
   UNREADABLE_GATE,
 } from '@katanaview/market/wire/engine'
 import { exitFieldName, stepRows } from './exit-limits-model'
+import { aiKeyNameError, aiKeyNameHelp } from './ai-params'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import type { EngineOrderCheck } from '@katanaview/market/wire/engine-orders'
 import type {
@@ -143,6 +145,10 @@ export function decisionText(decision: EngineDecision | null): string {
     entry_submitted: () => t`已发入场单（收盘 ${close}，上轨 ${upper}，下轨 ${lower}）`,
     entry_refused: () => t`没下单：入场单被拒`,
     entry_deferred: () => t`没下单：入场推迟`,
+    ai_buy: () => t`AI 说买`,
+    ai_sell: () => t`AI 说卖`,
+    ai_hold: () => t`AI 说观望`,
+    ai_none: () => t`没拿到 AI 的回答`,
   }
   return words[reason]?.() ?? reason
 }
@@ -528,6 +534,13 @@ export function changedParams(
     if (parsed.ok) values[key] = parsed.value
     else errors[key] = parsed.message
   }
+  // 不合规的密钥变量名不进 values：预估和启动都因此不发
+  const keyName = values.model_key_env
+  const refused = typeof keyName === 'string' ? aiKeyNameError(keyName) : null
+  if (refused) {
+    delete values.model_key_env
+    errors.model_key_env = refused
+  }
   return { values, errors }
 }
 
@@ -543,6 +556,7 @@ export function paramErrors(message: string): Record<string, string> {
 }
 
 function paramErrorText(text: string): string {
+  if (text === AI_KEY_ENV_REFUSED) return aiKeyNameHelp()
   const least = /^must be >= (.+)$/.exec(text)
   if (least) return t`不能小于 ${least[1]}`
   const most = /^must be <= (.+)$/.exec(text)
@@ -947,10 +961,10 @@ export const noLineText = (accountStop: string | null): string =>
 /** 改限额时选「不设」回撤线的后果。 */
 export const noLineDropText = (): string => t`不设回撤线：这个策略亏损再大也不会因回撤而暂停。`
 
-/** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。 */
+/** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。已停止加仓时闸仍在管，缺项不算。 */
 export const accountStopOf = (
-  gate: { stopPct: string | null; missing: readonly string[] } | undefined,
-): string | null => (gate && gate.missing.length === 0 ? gate.stopPct : null)
+  gate: { stopPct: string | null; missing: readonly string[]; status?: string | null | undefined } | undefined,
+): string | null => (gate && (gate.missing.length === 0 || gate.status === 'stopped') ? gate.stopPct : null)
 
 /** 到线会怎样。引擎只许减仓、撤加仓单；撤单那一步本机服务另外叫一次暂停兜着。 */
 export const drawdownHelp = (): string =>
@@ -995,6 +1009,24 @@ export function refusedParam(reason: string, draft: Record<string, unknown>): st
   )
   return hit?.[0] ?? null
 }
+
+/**
+ * 引擎说没挂场上保护止损的品种，原因照原样带出。byDesign 是引擎明说「本来就不设」的，只算知会；其余要人处理。
+ * 旧引擎不报：什么都不写，也不当作都有止损。
+ */
+export function noStopLines(instance: EngineInstance): { instrumentId: string; byDesign: boolean; text: string }[] {
+  return (instance.noStop ?? []).map(({ instrumentId, reason, byDesign }) => ({
+    instrumentId,
+    byDesign,
+    text: byDesign
+      ? t`${instrumentId}：这个策略本来就不设场上止损，${reason}`
+      : t`${instrumentId}：没挂场上保护止损，${reason}`,
+  }))
+}
+
+/** 引擎列了持仓、而且每一个都是「本来就不设」。 */
+export const noStopAllByDesign = (instance: EngineInstance): boolean =>
+  !!instance.noStop?.length && instance.noStop.every((item) => item.byDesign)
 
 /** 引擎报的出场实时状态（k-atana#4071）；旧引擎不带就什么都不写。倒计时按引擎给的时刻算。 */
 export function exitStateLines(instance: EngineInstance, limits: EngineStrategy['limits'], now: number): string[] {
@@ -1082,3 +1114,18 @@ export function lineSum(
 }
 
 const DECIMAL = /^\d+(\.\d+)?$/
+
+/** 停掉或出错、又占着填的某个品种的实例。`texts` 是品种框与各参数的原值，多品种的参数用逗号分开。 */
+export function stoppedHolder<T extends { state: string; symbols: readonly string[] }>(
+  instances: readonly T[],
+  texts: readonly unknown[],
+): T | null {
+  const picked = texts.flatMap((text) =>
+    typeof text === 'string' ? text.split(',').map((part) => part.trim().toUpperCase()) : [],
+  )
+  return (
+    instances.find(
+      (row) => (row.state === 'stopped' || row.state === 'error') && row.symbols.some((id) => picked.includes(id)),
+    ) ?? null
+  )
+}

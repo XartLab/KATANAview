@@ -24,8 +24,9 @@ import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { AttachStrategyForm } from './AttachStrategyForm'
+import { BacktestRuns } from './BacktestRuns'
 import { EngineProcessControl } from './EngineProcessControl'
-import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
+import { engineConfigHelp, engineStartHelp } from './engine-guide'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
@@ -57,6 +58,9 @@ import { orderTypeName } from './strategy/activity'
 import { RunTimeline } from './timeline/RunTimeline'
 import { AttentionList, useEngineCurrent } from './AttentionList'
 import { DrawdownGate } from './DrawdownGate'
+import { DrawdownGateSettings } from './DrawdownGateSettings'
+import { DrawdownStops } from './DrawdownStops'
+import { isQueueUnreadable } from './ExceptionFacts'
 import { EngineLocks } from './EngineLocks'
 import { DrawdownRulers } from './risk/DrawdownRulers'
 import { StaleSnapshot } from './StaleSnapshot'
@@ -219,12 +223,13 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const idleLabel = idleKind ? idleText[idleKind] : ''
   const idleLink =
     idleKind === 'not-running'
-      ? { href: ENGINE_START_URL, label: t`怎么启动` }
+      ? { address: engineStartHelp(), label: t`怎么启动` }
       : idleKind === 'not-configured'
-        ? { href: ENGINE_CONFIG_URL, label: t`怎么配` }
+        ? { address: engineConfigHelp(), label: t`怎么配` }
         : null
   // 从回测来、引擎还不能接：写哪种「不能」。
   const researchBlock = idleLabel || t`引擎${light.text}`
+  const openHelp = (address: string) => ctx.openDialog({ type: 'help', address })
   const confirmStop = () => {
     setConfirming(false)
     void store.stop(reason)
@@ -242,9 +247,9 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
                 <>
                   {' '}
                   ·{' '}
-                  <a href={idleLink.href} target="_blank" rel="noreferrer noopener">
+                  <Button variant="link" size="sm" onClick={() => openHelp(idleLink.address)}>
                     {idleLink.label}
-                  </a>
+                  </Button>
                 </>
               )}
             </span>
@@ -302,9 +307,32 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
       </header>
-      {snapshot && <AttentionList snapshot={snapshot} store={store} current={engineCurrent} onSelect={showInstance} />}
+      {snapshot && (
+        <AttentionList
+          snapshot={snapshot}
+          store={store}
+          current={engineCurrent}
+          locked={locked}
+          onSelect={showInstance}
+        />
+      )}
       <StopLine state={state.stop} />
-      {snapshot && <DrawdownGate gate={snapshot.engine.drawdownGate} current={engineCurrent} />}
+      {snapshot && (
+        <DrawdownGate
+          gate={snapshot.engine.drawdownGate}
+          current={engineCurrent}
+          ticketsUnreadable={snapshot.engine.exceptions?.some(isQueueUnreadable)}
+        />
+      )}
+      {snapshot && <DrawdownStops exceptions={snapshot.engine.exceptions} current={engineCurrent} />}
+      {snapshot && (
+        <DrawdownGateSettings
+          gate={snapshot.engine.drawdownGate}
+          realMoney={snapshot.engine.realMoney}
+          current={engineCurrent}
+          store={store}
+        />
+      )}
       {snapshot && <EngineLocks locks={snapshot.engine.locks} store={store} current={engineCurrent} locked={locked} />}
       {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">
@@ -312,9 +340,9 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             ? t`还没启动 ${research.strategyId}：交易已锁定。解开交易锁后会自动打开启动窗口。`
             : t`还没启动 ${research.strategyId}：${researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。`}{' '}
           {!engineReady && (
-            <a href={idleLink?.href ?? ENGINE_START_URL} target="_blank" rel="noreferrer noopener">
+            <Button variant="link" size="sm" onClick={() => openHelp(idleLink?.address ?? engineStartHelp())}>
               {idleLink?.label ?? t`怎么启动`}
-            </a>
+            </Button>
           )}{' '}
           <Button size="sm" onClick={() => clearStrategyRunDraft(ctx.workspaceId)}>{t`取消`}</Button>
         </p>
@@ -399,6 +427,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       ) : (
         <div className="kc-run-body">{instances}</div>
       )}
+      {hosted && <BacktestRuns store={store} />}
       {hosted && <TaskRuns />}
       {snapshot && light.raw && (
         <details className="kc-run-details">

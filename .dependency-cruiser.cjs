@@ -224,21 +224,24 @@ module.exports = {
     {
       name: 'book-wasm-standalone',
       severity: 'error',
-      comment: 'L2 盘口与热力图瓦片 Rust/WASM 核（packages/book-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
+      comment:
+        'L2 盘口与热力图瓦片 Rust/WASM 核（packages/book-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
       from: { path: '^packages/book-wasm/' },
       to: { path: '^(src|packages/(?!book-wasm/))' },
     },
     {
       name: 'orderflow-wasm-standalone',
       severity: 'error',
-      comment: '订单流聚合与足迹 Rust/WASM 核（packages/orderflow-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
+      comment:
+        '订单流聚合与足迹 Rust/WASM 核（packages/orderflow-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
       from: { path: '^packages/orderflow-wasm/' },
       to: { path: '^(src|packages/(?!orderflow-wasm/))' },
     },
     {
       name: 'replay-engine-standalone',
       severity: 'error',
-      comment: '定点数回放撮合引擎（packages/replay-engine）是 Rust NAPI-RS 原生包，不依赖应用或任何别的 @katanaview 包。',
+      comment:
+        '定点数回放撮合引擎（packages/replay-engine）是 Rust NAPI-RS 原生包，不依赖应用或任何别的 @katanaview 包。',
       from: { path: '^packages/replay-engine/' },
       to: { path: '^(src|packages/(?!replay-engine/))' },
     },
@@ -389,9 +392,10 @@ module.exports = {
         // 执行包的 ./strategy 只出脚本策略的模拟成交（strategy-sim.ts：意图 → matchBar，不碰网关、场所与台账），服务的研究接口用（#1993）。
         // ./backtest 是一次回测从意图到报告（./strategy 的模拟成交加调仓抵差额、资金费、亏光停下、找平衡点，纯函数），服务的研究接口用（#1105）。
         // 执行包的 ./paper-defaults 只出模拟盘默认费率（paper-defaults.ts，纯常量）：服务的研究接口回测按它算 A 股费用，不另抄一份（#2170）。
+        // 执行包的 ./judge-price 只出判强平用的价（judge-price.ts，不带场所和台账）：服务把行情喂给它，网关读它（#3260）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim|backtest-run|paper-defaults)\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim|backtest-run|paper-defaults|judge-price)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -400,10 +404,16 @@ module.exports = {
       comment:
         'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
       from: { path: '^src/main\\.tsx$' },
-      // 例外：足迹的 GPU 层（图表包决策记录 0016，#1944）。图表在主线程，足迹要画在主层里；它由 render/footprint-gpu.ts 动态引入，首屏不带 three.js。
+      // 例外：足迹的 GPU 层（图表包决策记录 0016，#1944）及零 Three.js 原生 WebGPU 足迹管线（图表包决策记录 0018）。
+      // footprint-layer / stage 由 render/footprint-gpu.ts 动态引入，首屏不带 three.js；
+      // footprint-native / glyph-atlas / compute-engine / shaders/wgsl-sources 均不依赖 three.js。
       to: {
         path: '^packages/chart/src/gpu/',
-        pathNot: '^packages/chart/src/gpu/(footprint-layer|stage)\\.ts$',
+        pathNot: [
+          '^packages/chart/src/gpu/(footprint-layer|stage)\\.ts$',
+          '^packages/chart/src/gpu/(footprint-native|glyph-atlas|compute-engine)\\.ts$',
+          '^packages/chart/src/gpu/shaders/wgsl-sources\\.ts$',
+        ],
         reachable: true,
       },
     },
@@ -693,7 +703,7 @@ module.exports = {
       severity: 'error',
       comment:
         'gpu 只经它自己的出口（@katanaview/chart/gpu）给出去；包里别的地方不引入它，主出口才不带 three.js。' +
-        '例外：render/footprint-gpu.ts 动态引入足迹的 GPU 层（图表包决策记录 0016，#1944）。',
+        '例外：render/footprint-gpu.ts 动态引入足迹的 GPU 层（图表包决策记录 0016，#1944）与零 Three.js 原生 WebGPU 足迹（0018）。',
       from: { path: '^packages/chart/src/(?!gpu/|render/footprint-gpu.ts$)' },
       to: { path: '^packages/chart/src/gpu/' },
     },

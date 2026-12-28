@@ -38,7 +38,15 @@ import { ChartTradeBar } from '../trade/ChartTradeBar'
 /** 绘图栏上的组：正式构建不列还画不了的工具（#722）。 */
 const RAIL_GROUPS = visibleTools(import.meta.env.PROD)
 
-export function ChartDrawingRail({ ctx, armed, onArm }: { ctx: PanelContext; armed: Armed; onArm: (armed: Armed) => void }) {
+export function ChartDrawingRail({
+  ctx,
+  armed,
+  onArm,
+}: {
+  ctx: PanelContext
+  armed: Armed
+  onArm: (armed: Armed) => void
+}) {
   return <DrawingRail groups={RAIL_GROUPS} armed={armed} onArm={onArm} {...useDrawingRail(ctx)} />
 }
 

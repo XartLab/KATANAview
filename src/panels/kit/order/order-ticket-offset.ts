@@ -75,14 +75,3 @@ export function exitPriceAtPercent(
   const snapped = raw.div(size).integerValue(D.ROUND_HALF_UP).times(size)
   return snapped.gt(0) ? snapped.toFixed() : null
 }
-
-/**
- * Computes the signed percentage distance from entry toward the expected exit leg direction.
- * Returns a 2-decimal string or null when entry/price cannot be parsed.
- */
-export function percentFromExit(side: Side, leg: ExitLeg, entry: string, price: string): string | null {
-  const base = parseDec(entry.trim())
-  const target = parseDec(price.trim())
-  if (!base || !base.gt(0) || !target || !target.gt(0)) return null
-  return target.minus(base).div(base).times(100).times(exitSign(side, leg)).toFixed(2)
-}

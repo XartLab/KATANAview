@@ -27,9 +27,9 @@ describe('提示音跟着个人偏好走', () => {
     createConsoleController(storage).setSound({ volume: 30 })
     controller.receivePrefs()
     expect(applied).toEqual([
-      { muted: false, volume: 70 },
-      { muted: true, volume: 70 },
-      { muted: true, volume: 30 },
+      { muted: false, volume: 70, set: 'wood' },
+      { muted: true, volume: 70, set: 'wood' },
+      { muted: true, volume: 30, set: 'wood' },
     ])
     stop()
     controller.setSound({ muted: false })

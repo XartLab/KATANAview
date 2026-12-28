@@ -3,6 +3,7 @@ import { hasNativeEngine } from '@katanaview/data-engine'
 import { expect, it, vi } from 'vite-plus/test'
 import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { ashareAdapter } from '../ashare/index.ts'
+import type { ResearchSource } from '../../research/market-data.ts'
 import type { OrderSource } from '../../trading/venues.ts'
 
 const clock = { now: () => 0, every: () => () => {} }
@@ -159,4 +160,31 @@ it('停牌标记带上；委托依据不问 TDXCLI（它的时刻是采集时刻
   off()
   expect(urls.every((url) => !url.startsWith(tdxcliUrl))).toBe(true)
   expect(orders).not.toHaveBeenCalled()
+})
+
+it('盯价的订阅：价没变也每轮推，持仓提醒靠它知道行情还在来', async () => {
+  const at = Date.parse('2026-09-28T02:00:00Z')
+  const router = ashareAdapter({
+    tdxcliUrl,
+    now: () => at,
+    polling: { enabled: () => true, quoteMs: () => 5, onChange: () => () => {} } as never,
+    fetch: async (input) => {
+      if (!(input instanceof Request ? input.url : String(input)).startsWith(tdxcliUrl)) throw new Error('offline')
+      return Response.json({
+        ok: true,
+        schema: 'tdx-serve.cached-quote.v2',
+        items: [bank],
+        partial: false,
+        freshness: 'live',
+      })
+    },
+  })
+  const source = router.open(clock) as ResearchSource
+  const pushes = vi.fn()
+  const stop = source.watchQuotes!(['000001.XSHE'], pushes)
+  try {
+    await vi.waitFor(() => expect(pushes.mock.calls.length).toBeGreaterThan(2))
+  } finally {
+    stop()
+  }
 })

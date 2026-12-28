@@ -23,14 +23,14 @@ describe('Ledger applyLedgerAction property-based financial invariants', () => {
         fc.array(
           fc.record({
             amount: fc.integer({ min: 1, max: 500_000 }).map((n) => (n / 100).toFixed(2)),
-            kind: fc.constantFrom('deposit' as const, 'withdrawal' as const),
+            kind: fc.constantFrom('deposit' as const, 'withdraw' as const),
           }),
           { minLength: 1, maxLength: 20 },
         ),
         (ops) => {
           const baseTime = 1_750_000_000_000
           const runSequence = () => {
-            let data = emptyData()
+            const data = emptyData()
             const create = applyLedgerAction(
               data,
               {
@@ -42,17 +42,17 @@ describe('Ledger applyLedgerAction property-based financial invariants', () => {
               makeContext(baseTime, 'acc'),
             )
             expect(create.result.ok).toBe(true)
-            data = applyChanges(data, create.changes)
+            applyChanges(data, create.changes)
             const accountId = create.result.ok ? create.result.id! : ''
 
             for (let i = 0; i < ops.length; i += 1) {
               const op = ops[i]!
               const action: LedgerAction = {
                 type: 'cashflow.add',
-                accountId,
-                rows: [
+                account: accountId,
+                cashflows: [
                   {
-                    ts: baseTime + (i + 1) * 1000,
+                    time: baseTime + (i + 1) * 1000,
                     kind: op.kind,
                     amount: op.amount,
                     currency: 'USD',
@@ -61,7 +61,7 @@ describe('Ledger applyLedgerAction property-based financial invariants', () => {
               }
               const step = applyLedgerAction(data, action, makeContext(baseTime + (i + 1) * 1000, `cf-${i}`))
               expect(step.result.ok).toBe(true)
-              data = applyChanges(data, step.changes)
+              applyChanges(data, step.changes)
             }
             return data
           }
@@ -82,57 +82,74 @@ describe('Ledger applyLedgerAction property-based financial invariants', () => {
 
   it('rejects malformed numeric payloads without mutating ledger changes', () => {
     fc.assert(
-      fc.property(
-        fc.constantFrom('NaN', 'Infinity', '-Infinity', '', 'abc', '1e9999'),
-        (badAmount) => {
-          let data = emptyData()
-          const now = 1_750_000_000_000
-          const created = applyLedgerAction(
-            data,
-            { type: 'account.create', name: 'Guard', source: 'manual', currency: 'USD' },
-            makeContext(now, 'g'),
-          )
-          data = applyChanges(data, created.changes)
-          const accountId = created.result.ok ? created.result.id! : ''
+      fc.property(fc.constantFrom('NaN', 'Infinity', '-Infinity', '', 'abc', '1e9999'), (badAmount) => {
+        const data = emptyData()
+        const now = 1_750_000_000_000
+        const created = applyLedgerAction(
+          data,
+          { type: 'account.create', name: 'Guard', source: 'manual', currency: 'USD' },
+          makeContext(now, 'g'),
+        )
+        applyChanges(data, created.changes)
+        const accountId = created.result.ok ? created.result.id! : ''
 
-          const rejected = applyLedgerAction(
-            data,
-            {
-              type: 'cashflow.add',
-              accountId,
-              rows: [{ ts: now + 1000, kind: 'deposit', amount: badAmount, currency: 'USD' }],
-            },
-            makeContext(now + 1000, 'bad'),
-          )
-          expect(rejected.result.ok).toBe(false)
-          expect(Object.keys(rejected.changes)).toHaveLength(0)
-        },
-      ),
+        const rejected = applyLedgerAction(
+          data,
+          {
+            type: 'cashflow.add',
+            account: accountId,
+            cashflows: [{ time: now + 1000, kind: 'deposit', amount: badAmount, currency: 'USD' }],
+          },
+          makeContext(now + 1000, 'bad'),
+        )
+        expect(rejected.result.ok).toBe(false)
+        expect(Object.keys(rejected.changes)).toHaveLength(0)
+      }),
       { numRuns: 12 },
     )
   })
 
   it('preserves ATAS #843 DAY, ocoGroupId, and closeOnTrigger fields through order.add and order.update', () => {
     const now = 1_750_000_000_000
-    let data = emptyData()
+    const data = emptyData()
     const acc = applyLedgerAction(
       data,
-      { type: 'account.create', name: 'Sim', source: 'manual', currency: 'USD' },
-      makeContext(now, 'a'),
+      { type: 'account.create', name: 'Sim', source: 'replay', currency: 'USD' },
+      { ...makeContext(now, 'a'), origin: 'adapter:replay' },
     )
-    data = applyChanges(data, acc.changes)
+    applyChanges(data, acc.changes)
+    expect(acc.result).toMatchObject({ ok: true })
     const accountId = acc.result.ok ? acc.result.id! : ''
+
+    const spec = applyLedgerAction(
+      data,
+      {
+        type: 'instrument.upsert',
+        spec: {
+          ref: 'BTCUSDT',
+          kind: 'linear',
+          base: 'BTC',
+          quote: 'USDT',
+          tickSize: '1',
+          contractSize: '1',
+          qtyStep: '1',
+        },
+      },
+      makeContext(now, 'i'),
+    )
+    expect(spec.result).toMatchObject({ ok: true })
+    applyChanges(data, spec.changes)
 
     const added = applyLedgerAction(
       data,
       {
         type: 'order.add',
-        accountId,
-        rows: [
+        account: accountId,
+        orders: [
           {
-            symbol: 'BTCUSDT',
+            instrument: 'BTCUSDT',
             side: 'buy',
-            orderType: 'limit',
+            type: 'limit',
             qty: '1',
             price: '100000',
             tif: 'DAY',
@@ -140,14 +157,14 @@ describe('Ledger applyLedgerAction property-based financial invariants', () => {
             closeOnTrigger: true,
             state: 'working',
             createdAt: now,
-            updatedAt: now,
           },
         ],
       },
-      makeContext(now, 'ord'),
+      // 挂单只有适配器能写进台账
+      { ...makeContext(now, 'ord'), origin: 'adapter:replay' },
     )
-    expect(added.result.ok).toBe(true)
-    data = applyChanges(data, added.changes)
+    expect(added.result).toMatchObject({ ok: true })
+    applyChanges(data, added.changes)
     const [order] = [...data.orders.values()]
     expect(order).toBeDefined()
     expect(order!.tif).toBe('DAY')

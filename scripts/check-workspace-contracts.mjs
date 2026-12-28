@@ -185,7 +185,12 @@ export function checkWorkspaceContracts(root = REPO) {
         fail('rust-edition', cargoLabel, 'edition 不是 "2024"', `在 ${cargoLabel} 的 [package] 设置 edition = "2024"。`)
       }
       if (!/publish\s*=\s*false/.test(toml)) {
-        fail('rust-publish', cargoLabel, '未设置 publish = false', `在 ${cargoLabel} 的 [package] 添加 publish = false。`)
+        fail(
+          'rust-publish',
+          cargoLabel,
+          '未设置 publish = false',
+          `在 ${cargoLabel} 的 [package] 添加 publish = false。`,
+        )
       }
       const msrvMatch = toml.match(/rust-version\s*=\s*"([^"]+)"/)
       if (!msrvMatch || msrvMatch[1] !== EXPECTED_RUST_VERSION) {

@@ -14,9 +14,10 @@ import {
   type EngineInstance,
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
-import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import { money, percent } from '../kit/number-text'
+import { Backtest, type BacktestState } from './Backtest'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
@@ -25,7 +26,11 @@ import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { CapInputs } from './InstanceLimits'
 import { AccountLineNotes } from './AccountLineNotes'
-import { PreviewEstimate } from './PreviewEstimate'
+import { AI_PARAMS, aiKeyNameError, aiKeyNameHelp, refusedAiInput } from './ai-params'
+import { PreviewEstimate, RiskNote } from './PreviewEstimate'
+import { TrialBar } from './TrialBar'
+import { SignalFileNote } from './SignalFileNote'
+import { capSuggestion, riskSuggestion, type RiskSuggestion } from './launch-suggestions'
 import {
   attachFieldError,
   capDraftOf,
@@ -36,6 +41,7 @@ import {
   type CapValues,
   changedParams,
   engineInstrumentFor,
+  stoppedHolder,
   initialDraft,
   instanceNameOf,
   paramLabel,
@@ -45,7 +51,6 @@ import {
   limitsUnsaved,
   enumLabel,
   fillSuggested,
-  suggestedCaps,
   launchRecord,
   quoteCurrencyOf,
   refusedParam,
@@ -61,7 +66,7 @@ import {
   versionLabel,
 } from './run-center-model'
 import { ExitInputs } from './ExitInputs'
-import { exitDraftOf, parseExitDraft, type ExitDraft, type ExitErrors } from './exit-limits-model'
+import { exitDraftOf, parseExitDraft, volumeAllowed, type ExitDraft, type ExitErrors } from './exit-limits-model'
 
 // 挂策略（k-atana attach.py）：从引擎的策略库挑一个，配品种、实例名、参数（默认值与可选值来自引擎给的 schema）、单笔与持仓名义上限（引擎给预估和建议值）和回撤线，挂上就跑。
 // 品种先取联动组里图表的品种（引擎认得的才用），否则用策略的默认品种。参数只发改过的（没改的跟着策略库的默认走）。
@@ -118,6 +123,8 @@ export function AttachStrategyForm({
   const [catalogId, setCatalogId] = useState<string | null>(null)
   const [instrument, setInstrument] = useState('')
   const [name, setName] = useState('')
+  // 人没改过实例名时，建议名跟着品种走
+  const [typedName, setTypedName] = useState(false)
   const [draft, setDraft] = useState<Record<string, ParamDraft>>({})
   /** 说了不设回撤线。 */
   const [noLine, setNoLine] = useState(false)
@@ -134,9 +141,20 @@ export function AttachStrategyForm({
   /** 人点了几次「重新预估」。 */
   const [attempt, setAttempt] = useState(0)
   const [filledFor, setFilledFor] = useState<string | null>(null)
+  // 单笔风险不用策略默认值起步，按账户额度给建议（见 riskSuggestion）；人一改就不再代填。
+  const [autoRisk, setAutoRisk] = useState(false)
+  const [risk, setRisk] = useState<{ key: string | null; advice: RiskSuggestion } | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [backtest, setBacktest] = useState<BacktestState | null>(null)
+  const cancelBacktest = useRef<(() => void) | null>(null)
+  /** 表单一改，上一次的回测就不算数了；关上表单也一样。 */
+  const dropBacktest = () => {
+    cancelBacktest.current?.()
+    cancelBacktest.current = null
+    setBacktest(null)
+  }
   /** 从回测来时，引擎这一版跟回测的差别；没勾「仍要启动」不能启动。 */
   const [differences, setDifferences] = useState<readonly string[]>([])
   const [accepted, setAccepted] = useState(false)
@@ -165,13 +183,34 @@ export function AttachStrategyForm({
     !unverified &&
     (!entry.instrumentParam || !!venue?.instruments.includes(typed))
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
+  // 停掉的实例在删掉之前还占着它的品种，引擎只在点「启动」后才说；这里先指出是哪一个。
+  const holder = entry ? (stoppedHolder(instances, [typed, ...Object.values(draft)])?.id ?? null) : null
   const byBar = barCountParams(entry?.id, draft.bar)
   const fields = entry
     ? Object.entries(entry.paramsSchema.properties).filter(([key]) => key !== entry.instrumentParam)
     : []
+  const asksAi = !!entry && 'model_url' in entry.paramsSchema.properties
+  const aiFields = asksAi ? fields.filter(([key]) => AI_PARAMS.has(key)) : []
+  const plainFields = asksAi ? fields.filter(([key]) => !AI_PARAMS.has(key)) : fields
+
+  // 这个实例自己的品种：单独的品种参数，或参数里写的那几个。成交额挑品种时它们一定在候选里。
+  const ownInstruments = !entry
+    ? []
+    : (entry.instrumentParam ? [typed] : Object.values(draft).flatMap((value) => String(value).split(',')))
+        .map((id) => id.trim())
+        .filter((id) => venue?.instruments.includes(id))
+  const volumeOk = volumeAllowed(ownInstruments, venue?.instruments)
 
   // 启动预估：策略、品种、参数齐了就问引擎；上限一起带上，超单笔上限由引擎判。
-  const checkedDraft = entry ? changedParams(entry.paramsSchema, {}, draft) : null
+  // 建议值要先有一份预估：还空着时拿策略默认值去问，问回来的数不摆给人看。
+  const riskEmpty = autoRisk && draft.risk === ''
+  const checkedDraft = entry
+    ? changedParams(
+        entry.paramsSchema,
+        {},
+        riskEmpty ? { ...draft, risk: initialDraft(entry.paramsSchema, {}).risk } : draft,
+      )
+    : null
   const previewable =
     !!entry?.attachable &&
     !!checkedDraft &&
@@ -190,6 +229,17 @@ export function AttachStrategyForm({
     context === null
       ? null
       : JSON.stringify({ ...(JSON.parse(context) as object), ...(parsedCaps.ok ? parsedCaps.values : {}) })
+  // 除单笔风险外的输入变了，才重算它的建议值
+  const riskKey =
+    autoRisk && context !== null
+      ? JSON.stringify([
+          catalogId,
+          typed,
+          { ...checkedDraft?.values, risk: undefined },
+          typedCaps.includes('maxNotional') ? caps.maxNotional : null,
+          typedCaps.includes('maxPositionNotional') ? caps.maxPositionNotional : null,
+        ])
+      : null
   const shownPreview = preview && preview.context === context ? preview.result : null
   // 改了上限、新的一份还没回来：旧的数留着看（弹窗不跳），标题写明在重新预估，但不算数
   const currentPreview = preview?.request === request ? shownPreview : null
@@ -201,10 +251,30 @@ export function AttachStrategyForm({
     const result = await store.preview(JSON.parse(sent) as EnginePreviewInput)
     if (!live()) return
     setPreview({ context: asked, request: sent, result })
+    const over = result.ok && !!result.preview.estimate?.exceedsMaxNotional && draft.risk !== ''
+    // 同样的输入已经算过、这次只是刷新没成：留着算好的值。没成的不记账，重新预估成功后再算。
+    const stale = risk?.key !== riskKey || over
+    if (entry && riskKey !== null && stale) {
+      const suggested = capSuggestion(result, catalogId, draft)?.values
+      const cap = (field: 'maxNotional' | 'maxPositionNotional') =>
+        typedCaps.includes(field) ? caps[field] : suggested?.[field]
+      const sentRisk = riskEmpty ? initialDraft(entry.paramsSchema, {}).risk : draft.risk
+      const advice = riskSuggestion(
+        result,
+        [cap('maxNotional'), cap('maxPositionNotional')],
+        String(sentRisk),
+        String(initialDraft(entry.paramsSchema, {}).risk),
+      )
+      setRisk({ key: result.ok ? riskKey : null, advice })
+      setDraft((old) => ({ ...old, risk: advice.value ?? '' }))
+      setErrors(({ risk: _, ...rest }) => rest)
+    }
     if (filledFor === asked) return
-    setFilledFor(asked)
+    const filled = capSuggestion(result, catalogId, draft)?.values ?? null
+    // 预估没成、也没别的建议值时不记账：重新预估成功后照样预填。
+    if (result.ok || filled) setFilledFor(asked)
     // 只在这张新实例的启动窗口里预填；在跑的、存着的实例从不代填。
-    setCaps((old) => fillSuggested(old, typedCaps, suggestedCaps(result.ok ? result.preview : null)))
+    setCaps((old) => fillSuggested(old, typedCaps, filled))
   })
 
   useEffect(() => {
@@ -221,24 +291,35 @@ export function AttachStrategyForm({
 
   const ownLine = caps.drawdownStop.trim()
   const ownUnit = (shownPreview?.ok && shownPreview.preview.currency) || ''
+  const suggestion = capSuggestion(shownPreview, catalogId, draft)
   const suggestedFields = ENGINE_CAP_FIELDS.filter(
-    (field) =>
-      !typedCaps.includes(field) &&
-      shownPreview?.ok === true &&
-      caps[field] !== '' &&
-      caps[field] === shownPreview.preview.suggested?.[field],
+    (field) => !typedCaps.includes(field) && caps[field] !== '' && caps[field] === suggestion?.values[field],
   )
+  const equity = shownPreview?.ok ? shownPreview.preview.equity : null
+  const basis = (field: EngineCapField) => {
+    const value = suggestion?.values[field] ?? ''
+    if (suggestion?.source === 'dca')
+      return field === 'maxNotional'
+        ? t`建议值 ${value} = 每期金额。引擎按下单时的价格核对，价格跳动可能略超被拒，可调高。`
+        : t`建议值 ${value} = 总投入上限。持仓按市价算，涨价后接近上限会提前停买，可调高。`
+    return equity == null ? t`建议值，可改` : t`建议值：引擎按账户权益 ${equity} ${ownUnit} 换算，可改`
+  }
 
   const pick = (next: EngineAttachCatalog, id: string) => {
     const chosen = next.strategies.find((item) => item.id === id)
     if (!chosen?.attachable) return
+    dropBacktest()
     const param = chosen.instrumentParam
     const fromChart = engineInstrumentFor(symbol, next.venues[0]?.instruments ?? [])
     const start = param ? (fromChart ?? '') : ''
     setCatalogId(id)
     setInstrument(start)
     setName(suggestInstanceName(id, start || null, names))
-    setDraft(initialDraft(chosen.paramsSchema, {}))
+    setTypedName(false)
+    const hasRisk = 'risk' in chosen.paramsSchema.properties
+    setDraft({ ...initialDraft(chosen.paramsSchema, {}), ...(hasRisk ? { risk: '' } : {}) })
+    setAutoRisk(hasRisk)
+    setRisk(null)
     setErrors({})
     setNotice(null)
   }
@@ -249,7 +330,9 @@ export function AttachStrategyForm({
     setCatalogId(incoming.strategyId)
     setInstrument(checked.instrument)
     setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
+    setTypedName(false)
     setDraft(checked.params)
+    setAutoRisk(false)
     setDifferences(checked.differences)
     setErrors({})
   }
@@ -264,6 +347,8 @@ export function AttachStrategyForm({
   const reverified = useEffectEvent((result: EngineCatalogResult) => {
     if (!result.ok || JSON.stringify(result.catalog) !== JSON.stringify(catalog)) {
       setAccepted(false)
+      // 策略可能换了版本，手上那份回测（和还在跑的）不是它的
+      dropBacktest()
       setCatalogId(null)
       loaded(result)
     }
@@ -291,6 +376,9 @@ export function AttachStrategyForm({
       setInstrument('')
       setNotice(null)
       setLoadError(null)
+      cancelBacktest.current?.()
+      cancelBacktest.current = null
+      setBacktest(null)
       setDifferences([])
       setAccepted(false)
       setUnverified(false)
@@ -300,10 +388,42 @@ export function AttachStrategyForm({
       setTypedCaps([])
       setPreview(null)
       setFilledFor(null)
+      setAutoRisk(false)
+      setRisk(null)
     }
   }, [open, store, research, exec])
 
+  useEffect(() => () => cancelBacktest.current?.(), [])
+
+  const repick = () => {
+    dropBacktest()
+    setCatalogId(null)
+  }
+
+  /** 填了、但引擎回测不算的项：结果旁要写明，不然会以为算进去了。 */
+  const exitValues = parseExitDraft(exits).values
+  const notBacktested = [
+    ...ENGINE_CAP_FIELDS.filter((field) => caps[field].trim() !== '' && !(field === 'drawdownStop' && noLine)),
+    ...ENGINE_EXIT_FIELDS.filter((field) => exitValues[field] != null),
+  ].map(capFieldName)
+
+  const runBacktest = () => {
+    if (!entry || !ready) return
+    const { values, errors: draftErrors } = changedParams(entry.paramsSchema, {}, draft)
+    if (Object.keys(draftErrors).length > 0) return setErrors(draftErrors)
+    dropBacktest()
+    setBacktest({ running: true })
+    cancelBacktest.current = store.backtest(
+      { strategy: entry.id, ...(entry.instrumentParam ? { instrument: typed } : {}), params: values },
+      (outcome) => {
+        cancelBacktest.current = null
+        setBacktest({ running: false, outcome })
+      },
+    )
+  }
+
   const clear = (key: string) => {
+    dropBacktest()
     setErrors((old) => (key in old ? Object.fromEntries(Object.entries(old).filter(([k]) => k !== key)) : old))
     setNotice(null)
   }
@@ -318,7 +438,10 @@ export function AttachStrategyForm({
       withoutLine ? { ...caps, drawdownStop: '' } : caps,
       withoutLine ? SIZE_FIELDS : ENGINE_CAP_FIELDS,
     )
-    const checked = parseExitDraft(exits)
+    const checked = parseExitDraft(
+      volumeOk ? exits : { ...exits, volumeTop: exitDraftOf(undefined).volumeTop },
+      ownInstruments,
+    )
     const local: Errors = {
       ...draftErrors,
       ...checked.errors,
@@ -374,6 +497,82 @@ export function AttachStrategyForm({
       </p>
     ) : null
 
+  // 像密钥的输入不进草稿：草稿会随启动预估发出去
+  const type = (key: string, next: string) => {
+    const refused = refusedAiInput(key, next)
+    if (!refused || refused.clear) setDraft((old) => ({ ...old, [key]: refused ? '' : next }))
+    if (key === 'risk') setAutoRisk(false)
+    clear(key)
+    const message = refused?.message ?? (key === 'model_key_env' ? aiKeyNameError(next) : null)
+    if (message) setErrors((old) => ({ ...old, [key]: message }))
+  }
+
+  const renderField = ([key, property]: (typeof fields)[number]) => {
+    const window = byBar && (key === 'lookback' || key === 'vol_window')
+    const label = window ? (key === 'lookback' ? t`回看窗口（根）` : t`波动率窗口（根）`) : paramLabel(key, property)
+    const description = window ? undefined : property.description
+    const value = draft[key]
+    return (
+      <div key={key} className="kc-run-field" title={description}>
+        {property.type === 'boolean' ? (
+          <Checkbox
+            checked={value === true}
+            onChange={(next) => {
+              setDraft((old) => ({ ...old, [key]: next }))
+              clear(key)
+            }}
+          >
+            {label}
+          </Checkbox>
+        ) : (
+          <label>
+            <span>{label}</span>
+            {property.enum ? (
+              <Select
+                label={label}
+                value={typeof value === 'string' ? value : null}
+                options={property.enum.map((option) => [String(option), enumLabel(String(option))] as const)}
+                onValue={(next) => {
+                  setDraft((old) => ({ ...old, [key]: next }))
+                  clear(key)
+                }}
+              />
+            ) : (
+              <TextInput
+                aria-label={label}
+                aria-invalid={errors[key] ? true : undefined}
+                inputMode={property.type === 'string' ? undefined : 'decimal'}
+                value={typeof value === 'string' ? value : ''}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={key === 'model_key_env' ? 'AI_MODEL_KEY' : undefined}
+                onChange={(event) => type(key, event.target.value)}
+              />
+            )}
+          </label>
+        )}
+        {description && <p className="kc-run-field-help">{description}</p>}
+        {key === 'model_key_env' && <p className="kc-run-field-help">{aiKeyNameHelp()}</p>}
+        {key === 'risk' && autoRisk && <RiskNote advice={risk?.advice ?? null} unit={ownUnit} />}
+        {key === 'bar' && typeof value === 'string' && barHint(value) && (
+          <p className="kc-run-field-help">{barHint(value)}</p>
+        )}
+        {key === 'bar' && exec === 'sandbox' && !research && !property.enum && typeof value === 'string' && (
+          <TrialBar
+            value={value}
+            fallback={String(property.default ?? '')}
+            interval={entry?.id === 'dca' ? String(draft.interval_days ?? '') : null}
+            onChange={(next) => {
+              setDraft((old) => ({ ...old, [key]: next }))
+              clear(key)
+            }}
+          />
+        )}
+        {fieldError(key)}
+      </div>
+    )
+  }
+
   return (
     <ConsoleDialog
       open={open}
@@ -391,6 +590,11 @@ export function AttachStrategyForm({
             </p>
           )}
           <Button onClick={() => onOpenChange(false)}>{t`取消`}</Button>
+          {backtest?.running ? (
+            <Button onClick={dropBacktest}>{t`取消回测`}</Button>
+          ) : (
+            <Button disabled={!ready} onClick={runBacktest}>{t`先回测`}</Button>
+          )}
           <Button variant={live ? 'danger' : 'primary'} disabled={!ready} onClick={() => void submit()}>
             {busy ? t`正在启动…` : live ? t`启动（实盘）` : t`启动`}
           </Button>
@@ -432,13 +636,21 @@ export function AttachStrategyForm({
         )}
         {catalog && entry && (
           <>
-            {!research && entry.instrumentParam && !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
+            {holder && (
               <p className="kc-run-note-inline is-warn">
-                {symbol
-                  ? t`当前品种 ${symbol} 与执行端不匹配，请另选执行品种。`
-                  : t`请从执行端选择品种，核对交易所与合约类型。`}
+                {t`停掉的实例 ${holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。`}
               </p>
             )}
+            {!research &&
+              entry.instrumentParam &&
+              !venue?.instruments.includes(typed) &&
+              !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
+                <p className="kc-run-note-inline is-warn">
+                  {symbol
+                    ? t`当前品种 ${symbol} 与执行端不匹配，请另选执行品种。`
+                    : t`请从执行端选择品种，核对交易所与合约类型。`}
+                </p>
+              )}
             <div className="kc-run-attach-head">
               <div className="kc-run-field">
                 <span>{t`策略`}</span>
@@ -447,7 +659,7 @@ export function AttachStrategyForm({
                     {entry.name} · {versionLabel(entry.version, entry.versionDate)}
                   </strong>
                 ) : (
-                  <Button type="button" disabled={busy} onClick={() => setCatalogId(null)}>
+                  <Button type="button" disabled={busy} onClick={repick}>
                     {entry.name} · {t`更换`}
                   </Button>
                 )}
@@ -466,6 +678,11 @@ export function AttachStrategyForm({
                     onChange={(event) => {
                       setInstrument(event.target.value)
                       clear('instrument')
+                      const next = event.target.value.trim().toUpperCase()
+                      if (!typedName && venue?.instruments.includes(next)) {
+                        setName(suggestInstanceName(entry.id, next, names))
+                        clear('name')
+                      }
                     }}
                   />
                   <datalist id={listId}>
@@ -487,6 +704,7 @@ export function AttachStrategyForm({
                   spellCheck={false}
                   onChange={(event) => {
                     setName(event.target.value)
+                    setTypedName(true)
                     clear('name')
                   }}
                 />
@@ -494,72 +712,26 @@ export function AttachStrategyForm({
               </label>
             </div>
             {entry && (
-              <p className="kc-run-strategy-summary">
-                {byBar ? t`按每根 K 线的收盘价计算动量并调整仓位` : entry.summary}
-              </p>
+              <>
+                <p className="kc-run-strategy-summary">
+                  {byBar ? t`按每根 K 线的收盘价计算动量并调整仓位` : entry.summary}
+                </p>
+                {entry.id === 'tv_signal' && <SignalFileNote exec={exec} />}
+              </>
             )}
-            {fields.length > 0 && (
+            {plainFields.length > 0 && (
               <fieldset className="kc-run-fields">
                 <legend>{t`参数`}</legend>
-                {fields.map(([key, property]) => {
-                  const window = byBar && (key === 'lookback' || key === 'vol_window')
-                  const label = window
-                    ? key === 'lookback'
-                      ? t`回看窗口（根）`
-                      : t`波动率窗口（根）`
-                    : paramLabel(key, property)
-                  const description = window ? undefined : property.description
-                  const value = draft[key]
-                  return (
-                    <div key={key} className="kc-run-field" title={description}>
-                      {property.type === 'boolean' ? (
-                        <Checkbox
-                          checked={value === true}
-                          onChange={(next) => {
-                            setDraft((old) => ({ ...old, [key]: next }))
-                            clear(key)
-                          }}
-                        >
-                          {label}
-                        </Checkbox>
-                      ) : (
-                        <label>
-                          <span>{label}</span>
-                          {property.enum ? (
-                            <Select
-                              label={label}
-                              value={typeof value === 'string' ? value : null}
-                              options={property.enum.map(
-                                (option) => [String(option), enumLabel(String(option))] as const,
-                              )}
-                              onValue={(next) => {
-                                setDraft((old) => ({ ...old, [key]: next }))
-                                clear(key)
-                              }}
-                            />
-                          ) : (
-                            <TextInput
-                              aria-label={label}
-                              aria-invalid={errors[key] ? true : undefined}
-                              inputMode={property.type === 'string' ? undefined : 'decimal'}
-                              value={typeof value === 'string' ? value : ''}
-                              autoComplete="off"
-                              onChange={(event) => {
-                                setDraft((old) => ({ ...old, [key]: event.target.value }))
-                                clear(key)
-                              }}
-                            />
-                          )}
-                        </label>
-                      )}
-                      {description && <p className="kc-run-field-help">{description}</p>}
-                      {key === 'bar' && typeof value === 'string' && barHint(value) && (
-                        <p className="kc-run-field-help">{barHint(value)}</p>
-                      )}
-                      {fieldError(key)}
-                    </div>
-                  )
-                })}
+                {plainFields.map(renderField)}
+              </fieldset>
+            )}
+            {aiFields.length > 0 && (
+              <fieldset className="kc-run-fields">
+                <legend>{t`AI 信号（可不填）`}</legend>
+                <p className="kc-run-note-inline kc-run-ai-note">
+                  {t`接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。`}
+                </p>
+                {aiFields.map(renderField)}
               </fieldset>
             )}
             <fieldset className="kc-run-fields">
@@ -569,7 +741,9 @@ export function AttachStrategyForm({
                   : t`启动预估与限额（两项必填）`}
               </legend>
               <PreviewEstimate
-                result={shownPreview}
+                catalogId={catalogId}
+                suggested={suggestion !== null}
+                result={riskEmpty && shownPreview?.ok ? null : shownPreview}
                 pending={context !== null && shownPreview === null}
                 onRetry={() => {
                   setPreview(null)
@@ -581,6 +755,7 @@ export function AttachStrategyForm({
                 fields={SIZE_FIELDS}
                 errors={errors as CapValues}
                 suggested={suggestedFields}
+                basis={basis}
                 onChange={(field, value) => {
                   setCaps((old) => ({ ...old, [field]: value }))
                   setTypedCaps((old) => (old.includes(field) ? old : [...old, field]))
@@ -650,6 +825,8 @@ export function AttachStrategyForm({
                 draft={exits}
                 errors={errors as ExitErrors}
                 unsupported={exitsUnsupported}
+                hidden={volumeOk ? [] : ['volumeTop']}
+                volume={{ store, instruments: ownInstruments }}
                 onChange={(field, value) => {
                   setExits((old) => ({ ...old, [field]: value }))
                   for (const key of ['maxConsecutiveLosses', 'lossPauseMinutes', field]) clear(key)
@@ -695,6 +872,7 @@ export function AttachStrategyForm({
               })()}
           </>
         )}
+        {backtest && <Backtest state={backtest} notIncluded={notBacktested} />}
       </form>
     </ConsoleDialog>
   )

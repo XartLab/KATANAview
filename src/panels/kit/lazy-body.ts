@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createElement, lazy, type ComponentType } from 'react'
+import { createElement, lazy, useState, type ComponentType } from 'react'
 import type { PanelContext, PanelDialogProps } from './types'
 
 type Body = ComponentType<{ ctx: PanelContext }>
@@ -29,7 +29,11 @@ export function lazyBody<K extends string>(load: () => Promise<Record<K, Body>>,
   }
   const Lazy = lazy(resolve)
   // 面板宿主持有同一个入口。预取已完成时，第一次渲染就能显示内容。
-  const DeferredBody: Body = (props) => createElement(loaded ?? Lazy, props)
+  // 每个面板打开时选定一个，之后不换：Lazy 和 loaded 是两个组件类型，中途换掉，React 会拆了重建，填到一半的内容全丢。
+  const DeferredBody: Body = (props) => {
+    const [Shown] = useState<Body>(() => loaded ?? (Lazy as Body))
+    return createElement(Shown, props)
+  }
   loaders.set(DeferredBody, resolve)
   return DeferredBody
 }

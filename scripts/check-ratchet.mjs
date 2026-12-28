@@ -23,7 +23,12 @@ function walkProdTs(dir, out = []) {
     }
     const ext = extname(entry)
     if (ext !== '.ts' && ext !== '.tsx') continue
-    if (entry.endsWith('.test.ts') || entry.endsWith('.test.tsx') || entry.endsWith('.spec.ts') || entry.endsWith('.d.ts')) {
+    if (
+      entry.endsWith('.test.ts') ||
+      entry.endsWith('.test.tsx') ||
+      entry.endsWith('.spec.ts') ||
+      entry.endsWith('.d.ts')
+    ) {
       continue
     }
     out.push(full)

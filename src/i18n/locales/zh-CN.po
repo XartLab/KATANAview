@@ -42,7 +42,7 @@ msgid "，"
 msgstr "，"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.conflictsNotWritten"
 msgstr "，{conflicts} 笔冲突未写入"
 
@@ -61,8 +61,13 @@ msgstr "，{kept} 张保护单因交易锁定没撤"
 msgid "execution.cancelAll.requested"
 msgstr "，{requested} 张等交易所确认"
 
+#. placeholder {0}: day.upTo
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "，盘中算到 {0}"
+msgstr "，盘中算到 {0}"
+
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.skippedDuplicates"
 msgstr "，跳过重复 {skipped} 笔"
 
@@ -85,6 +90,11 @@ msgctxt "列举"
 msgid "、"
 msgstr "、"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "列举的分隔"
+msgid "、"
+msgstr "、"
+
 #: src/ui/Cite.tsx
 msgctxt "清单分隔符"
 msgid "、"
@@ -93,6 +103,7 @@ msgstr "、"
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/connections/sources/custom-source-state.ts
 #: src/shell/alerts/alert-notify.ts
+#: src/shell/alerts/liquidation-notice.ts
 #: src/shell/connections/CustomVenues.tsx
 #: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
@@ -119,6 +130,8 @@ msgid "；运行器命令："
 msgstr "；运行器命令："
 
 #. placeholder {0}: item.message ?? ''
+#. placeholder {0}: one.error
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/connections/SourcesImport.tsx
 msgid "：{0}"
 msgstr "：{0}"
@@ -138,6 +151,16 @@ msgstr "…还有 {0, plural, other {# 条}}"
 msgid "（{0} {1}）"
 msgstr "（{0} {1}）"
 
+#. placeholder {0}: tally.undecidable
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（{0} 判断不了）"
+msgstr "（{0} 判断不了）"
+
+#. placeholder {0}: tally.flagged
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（{0} 有问题）"
+msgstr "（{0} 有问题）"
+
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
 msgstr "（{joined}）"
@@ -151,9 +174,17 @@ msgstr "（一次最多 {MAX_SOURCES} 份）"
 msgid "（之前 {0}）"
 msgstr "（之前 {0}）"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（其中 {closeOnlyHits} 次只有每分钟收盘价）"
+msgstr "（其中 {closeOnlyHits} 次只有每分钟收盘价）"
+
 #: src/workspace/store.ts
 msgid "（冲突副本）"
 msgstr "（冲突副本）"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "（剩几成跟今天到此刻最高的封单额比）"
+msgstr "（剩几成跟今天到此刻最高的封单额比）"
 
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
@@ -301,6 +332,31 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, other {# 格}}"
 
+#. placeholder {0}: roleText[role]
+#. placeholder {1}: members.length
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "{0} · {1} 只"
+msgstr "{0} · {1} 只"
+
+#. placeholder {0}: day.date
+#. placeholder {1}: day.rows.length
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "{0} · 全天 {1} 根"
+msgstr "{0} · 全天 {1} 根"
+
+#. placeholder {0}: day.date
+#. placeholder {1}: day.rows.at(-1)?.clock ?? '—'
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "{0} · 算到 {1}"
+msgstr "{0} · 算到 {1}"
+
+#. placeholder {0}: labels.feature[done.feature]
+#. placeholder {1}: labels.op[done.op]
+#. placeholder {2}: readingText(done.feature, done.threshold)
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0} {1} {2}"
+msgstr "{0} {1} {2}"
+
 #. placeholder {0}: day.date
 #. placeholder {1}: kindNames[kind]
 #: src/analysis/adapters/EmotionCurvesView.tsx
@@ -320,6 +376,40 @@ msgstr "{0} {1} 的涨停个股"
 msgid "{0} {1}，{2} 件"
 msgstr "{0} {1}，{2} 件"
 
+#. placeholder {0}: countText(shown.length)
+#. placeholder {0}: vane.hits
+#. placeholder {1}: countText(data.rows.length)
+#. placeholder {1}: vane.buyable
+#: src/analysis/adapters/AuctionRecapCard.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} / {1} 只"
+msgstr "{0} / {1} 只"
+
+#. placeholder {0}: vane.nextUp
+#. placeholder {1}: vane.nextCount
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "{0} / {1} 只收红"
+msgstr "{0} / {1} 只收红"
+
+#. placeholder {0}: countText(drawn)
+#. placeholder {1}: countText(moves.total)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} / {1} 条"
+msgstr "{0} / {1} 条"
+
+#. placeholder {0}: pct(row.changePercent)
+#. placeholder {1}: pct(row.limitPercent, false)
+#. placeholder {2}: fixed(part.raw ?? 0)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} ÷ 涨跌幅 {1} = {2}"
+msgstr "{0} ÷ 涨跌幅 {1} = {2}"
+
+#. placeholder {0}: cnAmountText(row.amount)
+#. placeholder {1}: fixed(part.raw, 1)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} × 240 ÷ 5 日均额 = {1} 倍"
+msgstr "{0} × 240 ÷ 5 日均额 = {1} 倍"
+
 #. placeholder {0}: testedAt()
 #: src/shell/connections/ConnectionList.tsx
 msgid "{0} BIT 账户已连接，只读同步。"
@@ -335,6 +425,12 @@ msgstr "{0} 上涨"
 #: src/analysis/pack-tools.ts
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} 不再提供工具 {1}"
+
+#. placeholder {0}: props.requested
+#. placeholder {1}: props.date
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "{0} 不是交易日，下面是 {1} 的"
+msgstr "{0} 不是交易日，下面是 {1} 的"
 
 #. placeholder {0}: entry.tools.length
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -419,16 +515,26 @@ msgstr "{0} 公告"
 msgid "{0} 分钟前"
 msgstr "{0} 分钟前"
 
-#. placeholder {0}: first.sealed.length
-#. placeholder {0}: group.count
-#. placeholder {0}: item.count
+#. placeholder {0}: countText(board.rows.length)
+#. placeholder {0}: countText(data.rows.length)
+#. placeholder {0}: countText(rows.length)
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/SealOutcomeView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/adapters/ThemePoolTable.tsx
 msgid "{0} 只"
 msgstr "{0} 只"
+
+#. placeholder {0}: failed.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0} 只有数据没取到：{failedReason}"
+msgstr "{0} 只有数据没取到：{failedReason}"
 
 #. placeholder {0}: stat.total
 #. placeholder {1}: stat.up
@@ -508,9 +614,13 @@ msgid "{0} 是内置数据源的 id，不能用：改个标识"
 msgstr "{0} 是内置数据源的 id，不能用：改个标识"
 
 #. placeholder {0}: clock(now)
+#. placeholder {0}: clockMinute(asOf)
 #. placeholder {0}: formatHourMinute(readAt, zone)
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 msgid "{0} 更新"
 msgstr "{0} 更新"
 
@@ -524,6 +634,11 @@ msgstr "{0} 期的更正公告 {1} 发布，次日起换成更正版"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} 未连接"
+
+#. placeholder {0}: countText(moves.total)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} 条"
+msgstr "{0} 条"
 
 #. placeholder {0}: moment.top.tier
 #. placeholder {0}: row.streak
@@ -585,6 +700,11 @@ msgstr "{0} 测试通过：读到了通达信的 vipdoc 文件夹。"
 msgid "{0} 测试通过：进程在跑。"
 msgstr "{0} 测试通过：进程在跑。"
 
+#. placeholder {0}: row.name
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} 的分项构成"
+msgstr "{0} 的分项构成"
+
 #. placeholder {0}: grant.name
 #: src/shell/agents/AgentRow.tsx
 msgid "{0} 的工作区范围"
@@ -618,6 +738,11 @@ msgstr "{0} 秒后收起"
 msgid "{0} 移到第 {1} 位，共 {2} 项"
 msgstr "{0} 移到第 {1} 位，共 {2} 项"
 
+#. placeholder {0}: item.name
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "{0} 竞价走势"
+msgstr "{0} 竞价走势"
+
 #. placeholder {0}: row.date
 #. placeholder {1}: row.missing
 #: src/analysis/adapters/DailyDigestView.tsx
@@ -649,6 +774,11 @@ msgstr "{0} 账户"
 #: src/workspace/backup/backup-entries.ts
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} 账户的记录由适配器写，不从文件导入"
+
+#. placeholder {0}: row.clock
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "{0} 走完时的读数"
+msgstr "{0} 走完时的读数"
 
 #. placeholder {0}: formatMonthDayMinute(item.reached, zone)
 #: src/shell/settings/TradeArchiveSettings.tsx
@@ -703,6 +833,13 @@ msgstr "{0} 项没写进"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "{0} 首次触板，中间打开过"
 msgstr "{0} 首次触板，中间打开过"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: row.score === null ? '—' : row.score.toFixed(2)
+#. placeholder {2}: tierName[row.tier]
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "{0}，{1} 分，{2}"
+msgstr "{0}，{1} 分，{2}"
 
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
@@ -833,6 +970,20 @@ msgstr "{0}（虚线）"
 msgid "{0}（还没配置）"
 msgstr "{0}（还没配置）"
 
+#. placeholder {0}: day.present
+#. placeholder {1}: day.expected
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0}/{1} 分钟"
+msgstr "{0}/{1} 分钟"
+
+#. placeholder {0}: day.present
+#. placeholder {1}: day.expected
+#. placeholder {2}: day.missing
+#. placeholder {3}: day.firstMissing ?? '—'
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0}/{1} 分钟，缺 {2}（自 {3}）"
+msgstr "{0}/{1} 分钟，缺 {2}（自 {3}）"
+
 #. placeholder {0}: row.limits.rpm
 #: src/shell/connections/ProbeMatrix.tsx
 msgid "{0}/分"
@@ -875,6 +1026,11 @@ msgstr "{0}构建"
 #: src/shell/App.tsx
 msgid "{0}标签菜单"
 msgstr "{0}标签菜单"
+
+#. placeholder {0}: factorName[factor]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "{0}的权重"
+msgstr "{0}的权重"
 
 #. placeholder {0}: page.title
 #: src/shell/menus/quick-search-model.ts
@@ -1124,6 +1280,11 @@ msgstr "{code} 仓位已平，还有挂单"
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "{code} 加进哪些列表（在 {count} 个里）"
 
+#. placeholder {0}: order.qty
+#: src/shell/alerts/liquidation-notice.ts
+msgid "{code} 多 {0}"
+msgstr "{code} 多 {0}"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 止损没发出去，正在重试"
 msgstr "{code} 止损没发出去，正在重试"
@@ -1136,8 +1297,13 @@ msgstr "{code} 止盈没发出去，正在重试"
 msgid "{code} 现在没有止损"
 msgstr "{code} 现在没有止损"
 
+#. placeholder {0}: order.qty
+#: src/shell/alerts/liquidation-notice.ts
+msgid "{code} 空 {0}"
+msgstr "{code} 空 {0}"
+
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.allConflict"
 msgstr "{conflicts} 笔与已有记录冲突（同一成交号但价格或数量不同），没有写入"
 
@@ -1239,6 +1405,11 @@ msgstr "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
 msgid "{date} 的分时取不到"
 msgstr "{date} 的分时取不到"
 
+#. placeholder {0}: vane.count
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "{day} · 风向标 {0} 只"
+msgstr "{day} · 风向标 {0} 只"
+
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "{day} 事件"
 msgstr "{day} 事件"
@@ -1267,12 +1438,12 @@ msgid "execution.invalid.badTick"
 msgstr "{field} {price} 不是最小价位 {tickSize} 的整数倍"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDecimalQty"
 msgstr "{field} 是十进制字符串（qty 大于 0）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDecimalOrNull"
 msgstr "{field} 是十进制字符串或 null"
 
@@ -1406,6 +1577,10 @@ msgstr "{label} 的数据源"
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} 的走势，{points} 个点"
 
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "{label}，展开看大图"
+msgstr "{label}，展开看大图"
+
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "{label}，版本 {serviceVersion}"
 msgstr "{label}，版本 {serviceVersion}"
@@ -1418,6 +1593,10 @@ msgstr "{label}：{message}"
 msgid "{label}：没有走势数据"
 msgstr "{label}：没有走势数据"
 
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "{label}（缺 {missing} 分钟），展开看大图"
+msgstr "{label}（缺 {missing} 分钟），展开看大图"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.tooLong"
@@ -1429,22 +1608,22 @@ msgid "service.credentials.missing"
 msgstr "{label}没填"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotWrite"
 msgstr "{label}由网关、服务里的作业和界面记，Agent 不写"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotDelete"
 msgstr "{label}由网关、服务里的作业和界面记，Agent 不删"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotUpdate"
 msgstr "{label}由网关、服务里的作业和界面记，Agent 不改"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.fieldReadOnly"
 msgstr "{label}的 {stray} 不能改（可改：{list}）"
 
@@ -1475,7 +1654,7 @@ msgid "execution.invalid.legSide"
 msgstr "{leg}价要{direction}最新价 {last}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more}（整批没有写入）"
 
@@ -1566,6 +1745,17 @@ msgstr "{n} 次成交"
 msgid "market.frame.label.S"
 msgstr "{n} 秒"
 
+#. placeholder {0}: span.min
+#. placeholder {1}: span.max
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "{name} · {0}–{1}分"
+msgstr "{name} · {0}–{1}分"
+
+#. placeholder {0}: span.min
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "{name} · {0}分"
+msgstr "{name} · {0}分"
+
 #: src/shell/agents/handover-model.ts
 msgid "{name} · 净值 {equity}"
 msgstr "{name} · 净值 {equity}"
@@ -1593,6 +1783,10 @@ msgstr "{name} {value}：这张单成交后 {instrument} 会占 {share}%（估�
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}：这张单成交后会到 {after} {currency}（估算）"
+
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "{name} 09:15–09:25 竞价走势"
+msgstr "{name} 09:15–09:25 竞价走势"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/limit-up.ts
@@ -1857,17 +2051,17 @@ msgid "{path}/fold：要是列名的数组"
 msgstr "{path}/fold：要是列名的数组"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.added"
 msgstr "{pending}新增 {added} 笔{skipped}{conflicts}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.added"
 msgstr "{pending}新增 {length} 条"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.added"
 msgstr "{pending}新增 {length} 条{label}"
 
@@ -2022,6 +2216,10 @@ msgstr "{running, plural, other {# 个在运行}}"
 msgid "{seconds} 秒前"
 msgstr "{seconds} 秒前"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{sentence}（只有每分钟收盘价）"
+msgstr "{sentence}（只有每分钟收盘价）"
+
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "{shown} / {total} 条"
 msgstr "{shown} / {total} 条"
@@ -2091,7 +2289,7 @@ msgstr "{title} 的来源"
 msgid "{title}（窗格 {position}）"
 msgstr "{title}（窗格 {position}）"
 
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "{title}的声音"
 msgstr "{title}的声音"
 
@@ -2159,7 +2357,7 @@ msgid "execution.risk.countValue"
 msgstr "{value} 笔"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.finished"
 msgstr "{what}，{removed} 条记录去掉"
 
@@ -2190,7 +2388,7 @@ msgid "{where}：{detail} 这个写法不对"
 msgstr "{where}：{detail} 这个写法不对"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.emptyField"
 msgstr "{where}：{key} 要是非空字符串"
 
@@ -2199,7 +2397,7 @@ msgid "{where}：{message}"
 msgstr "{where}：{message}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.parse.within"
 msgstr "{where}：{reason}"
 
@@ -2208,112 +2406,117 @@ msgid "{where}：{what}"
 msgstr "{where}：{what}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badApprovedAt"
 msgstr "{where}：approvedAt 要是 UTC 毫秒或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badAt"
 msgstr "{where}：at 是 UTC 毫秒，不在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badBy"
 msgstr "{where}：by 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badClientId"
 msgstr "{where}：clientId 要是不超过 {MAX_ID} 字的字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badCloseOnTrigger"
+msgstr "{where}：closeOnTrigger 是 true 或 false"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTextFields"
 msgstr "{where}：comment、tif、exchangeOrderId 要是字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badContractSize"
 msgstr "{where}：contractSize 要大于 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badCreatedAt"
 msgstr "{where}：createdAt 是 UTC 毫秒"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badAmount"
 msgstr "{where}：currency 非空，amount 是不为 0 的十进制字符串（进账为正）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badDustBelow"
 msgstr "{where}：dustBelow 是不小于 0 的十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badEffectHint"
 msgstr "{where}：effectHint 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.noEndpoint"
 msgstr "{where}：endpoint 要写调的接口名"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badAmounts"
 msgstr "{where}：equity 是十进制字符串，wallet、unrealized 是十进制字符串或 null，currency 非空"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badTextFields"
 msgstr "{where}：execId、orderId、note、playbookId 是不超长的字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badExit"
 msgstr "{where}：exit 要写明是止盈还是止损、是不是保护单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feeShape"
 msgstr "{where}：fees 的每一项要有 kind、amount、currency"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feesNotArray"
 msgstr "{where}：fees 要是不超过 8 项的数组"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badFirstSeen"
 msgstr "{where}：firstSeenAt 是 UTC 毫秒，不在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badFreed"
 msgstr "{where}：freed 是委托号的列表"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badRange"
 msgstr "{where}：from、to 是 UTC 毫秒，from 不晚于 to"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badId"
 msgstr "{where}：id 要是 1 到 32 位字母数字（它同时是发给交易所的客户端订单号），而且没用过"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.noInstrument"
 msgstr "{where}：instrument 要有品种"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badIntentId"
 msgstr "{where}：intentId 要是不超过 {MAX_ID} 字的字符串"
 
@@ -2322,17 +2525,18 @@ msgid "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页�
 msgstr "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badKind"
 msgstr "{where}：kind 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badKind"
 msgstr "{where}：kind 是 fill 或 opening"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badLayer"
 msgstr "{where}：layer 是 {list}"
 
@@ -2341,146 +2545,162 @@ msgid "{where}：limit_order 只在 single_page 时有意义。配了 paginator�
 msgstr "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badLiquidation"
+msgstr "{where}：liquidation 要写明触发价和它是标记价还是最新价"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badLiquidity"
 msgstr "{where}：liquidity 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badNote"
 msgstr "{where}：note 要是字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badOcoGroupId"
+msgstr "{where}：ocoGroupId 要是不超过 {MAX_ID} 字的字符串"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
 msgstr "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badParentId"
 msgstr "{where}：parentId 要是不超过 {MAX_ID} 字的字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badParentId"
 msgstr "{where}：parentId 要是字符串或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPositionSide"
 msgstr "{where}：positionSide 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.tickSize"
 msgstr "{where}：price {price} 不是最小价位 {tickSize} 的整数倍"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPrice"
 msgstr "{where}：price 要是大于 0 的十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badPrices"
 msgstr "{where}：price、stopPrice、avgPrice、filledQty 是十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPricing"
-msgstr "{where}：pricing 要有 basis（open_auction、close_auction、last、limit）、raw（大于 0）与 slippageBps（不小于 0）"
+msgstr "{where}：pricing 要有 basis（open_auction、close_auction、last、limit、liquidation）、raw（大于 0）与 slippageBps（不小于 0）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.qtyStep"
 msgstr "{where}：qty {qty} 不是数量步长 {qtyStep} 的整数倍"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badQty"
 msgstr "{where}：qty 要大于 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badQty"
 msgstr "{where}：qty 要是大于 0 的十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badQtyStep"
 msgstr "{where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badReason"
 msgstr "{where}：reason 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badReduceOnly"
 msgstr "{where}：reduceOnly 是 true 或 false"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badRulesHit"
 msgstr "{where}：rulesHit 要是不超过 {MAX_RULES} 条规则名的数组"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.parse.badSide"
 msgstr "{where}：side 是 buy 或 sell"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badSource"
 msgstr "{where}：source 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badState"
 msgstr "{where}：state 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.missingFields"
 msgstr "{where}：strategyId、engine、fingerprint 要非空"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badTickSize"
 msgstr "{where}：tickSize 是不小于 0 的十进制字符串（0 是不知道）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badTime"
 msgstr "{where}：time 是 UTC 毫秒"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.parse.badPastTime"
 msgstr "{where}：time 是 UTC 毫秒，不在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badTime"
 msgstr "{where}：time 是 UTC 毫秒时间戳"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTriggerPxType"
 msgstr "{where}：triggerPxType 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badType"
 msgstr "{where}：type 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.parentMismatch"
 msgstr "{where}：上一个版本不是同一个策略编号"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
+#: packages/ledger/src/actions/order-parse.ts
+#: packages/ledger/src/actions/provenance-intent.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.parse.notObject"
 msgstr "{where}：不是对象"
 
@@ -2521,12 +2741,12 @@ msgid "{where}：准入窗口的起止要是带时区的时间，终点晚于起
 msgstr "{where}：准入窗口的起止要是带时区的时间，终点晚于起点"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.unknownSpec"
 msgstr "{where}：台账里没有品种 {instrument} 的规格，先 instrument.upsert"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.unknownSpec"
 msgstr "{where}：台账里没有这个品种的规格，先 instrument.upsert"
 
@@ -2535,7 +2755,7 @@ msgid "{where}：品种怎么传给上游要写明（partition.param，或 url �
 msgstr "{where}：品种怎么传给上游要写明（partition.param，或 url 里写 {symbol}）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.hedgeNeedsSide"
 msgstr "{where}：对冲账户的成交要写 positionSide（long 或 short）"
 
@@ -2544,27 +2764,27 @@ msgid "{where}：必须映射 {detail}"
 msgstr "{where}：必须映射 {detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.intentIdDuplicate"
 msgstr "{where}：意图 id {id} 在这一批里重复"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.intentIdUsed"
 msgstr "{where}：意图 id {id} 没用过才可新增"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.futureTime"
 msgstr "{where}：成交时间在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feeInvalid"
 msgstr "{where}：手续费不合法（amount 是十进制字符串，currency 非空）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.workingByAdapter"
 msgstr "{where}：挂单（working、partial）只由适配器写，台账只记已经发生的事"
 
@@ -2573,7 +2793,7 @@ msgid "{where}：文件名要以 {detail} 结尾，和 format 对上"
 msgstr "{where}：文件名要以 {detail} 结尾，和 format 对上"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.futureTime"
 msgstr "{where}：时间在未来"
 
@@ -2586,12 +2806,12 @@ msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}：标准数据集里没有字段 {detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.noParent"
 msgstr "{where}：没有上一个版本（{parentId}）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.unknownIntent"
 msgstr "{where}：没有这条意图（{intentId}），先 intent.add"
 
@@ -2600,12 +2820,12 @@ msgid "{where}：没过一致性检查（{detail}）"
 msgstr "{where}：没过一致性检查（{detail}）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.versionRegistered"
 msgstr "{where}：策略版本 {id} 已经登记过（同一份代码加配置只有一个版本）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.noInstrument"
 msgstr "{where}：缺 instrument"
 
@@ -2626,17 +2846,17 @@ msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上�
 msgstr "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.notObject"
 msgstr "{where}：规格不是对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.missingFields"
 msgstr "{where}：规格要有 ref、base、quote"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.fundingNeedsInstrument"
 msgstr "{where}：资金费要写 instrument（台账里有的品种）"
 
@@ -2738,6 +2958,12 @@ msgstr "{year} 年报"
 #: src/time/zone.ts
 msgid "{zone}（{0}）"
 msgstr "{zone}（{0}）"
+
+#. placeholder {0}: flagName[flag]
+#. placeholder {1}: fieldName[condition.field]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "「{0}」的{1}门槛"
+msgstr "「{0}」的{1}门槛"
 
 #. placeholder {0}: issued.name
 #: src/shell/settings/McpTokens.tsx
@@ -2858,6 +3084,18 @@ msgstr "+{0} 条"
 msgid "+{hidden} 列"
 msgstr "+{hidden} 列"
 
+#: src/analysis/adapters/DataTable.tsx
+msgid "+{hiddenCount} 列没显示：{hiddenNames}"
+msgstr "+{hiddenCount} 列没显示：{hiddenNames}"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid ">3%"
+msgstr ">3%"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid ">5%"
+msgstr ">5%"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
 msgstr "≥ 85%"
@@ -2866,9 +3104,44 @@ msgstr "≥ 85%"
 msgid "0 个合约"
 msgstr "0 个合约"
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:20 后"
+msgstr "09:20 后"
+
+#. placeholder {0}: cnAmountText(row.lateAmount)
+#. placeholder {1}: cnAmountText(row.amount)
+#. placeholder {2}: pct(part.raw, false)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "09:20 后 {0} ÷ {1} = {2}"
+msgstr "09:20 后 {0} ÷ {1} = {2}"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "09:20 后新增"
 msgstr "09:20 后新增"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给成交额），分不出之后新增多少"
+msgstr "09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给成交额），分不出之后新增多少"
+
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "09:20 起不可撤单"
+msgstr "09:20 起不可撤单"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:25 的撮合结果还没到，下面是撮合前的数"
+msgstr "09:25 的撮合结果还没到，下面是撮合前的数"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "09:25 的结果还没到"
+msgstr "09:25 的结果还没到"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:30 开盘以后才有，开盘后按现价算"
+msgstr "09:30 开盘以后才有，开盘后按现价算"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "1 分钟放量比"
+msgstr "1 分钟放量比"
 
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
@@ -2888,11 +3161,11 @@ msgstr "1 进 2 晋级率"
 msgid "10 日"
 msgstr "10 日"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "10 日偏离"
 msgstr "10 日偏离"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "10 日接近度"
 msgstr "10 日接近度"
 
@@ -2965,6 +3238,7 @@ msgstr "2×2"
 msgid "2×2 四张图表，同在联动组 A，各自切周期"
 msgstr "2×2 四张图表，同在联动组 A，各自切周期"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/history-tools.ts
 msgid "20 日"
 msgstr "20 日"
@@ -2983,6 +3257,10 @@ msgstr "24 小时涨跌"
 msgid "2R 目标价"
 msgstr "2R 目标价"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "3 分钟放量比"
+msgstr "3 分钟放量比"
+
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3 列"
 msgstr "3 列"
@@ -2995,11 +3273,11 @@ msgstr "3 列 × 2 行"
 msgid "3 日"
 msgstr "3 日"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "3 日偏离"
 msgstr "3 日偏离"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "3 日接近度"
 msgstr "3 日接近度"
 
@@ -3030,11 +3308,11 @@ msgstr "3×3"
 msgid "30 日"
 msgstr "30 日"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "30 日偏离"
 msgstr "30 日偏离"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "30 日接近度"
 msgstr "30 日接近度"
 
@@ -3063,14 +3341,27 @@ msgstr "4 小时"
 msgid "4 行"
 msgstr "4 行"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "40 日"
+msgstr "40 日"
+
 #: src/analysis/tools.ts
 msgid "5 分钟"
 msgstr "5 分钟"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "5 分钟放量比"
+msgstr "5 分钟放量比"
+
+#: src/connections/agent/agent-trust.ts
+msgid "5 分钟涨速"
+msgstr "5 分钟涨速"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "5 列"
 msgstr "5 列"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/history-tools.ts
 msgid "5 日"
 msgstr "5 日"
@@ -3114,6 +3405,18 @@ msgstr "60 日新低"
 #: src/analysis/ashare-tools.ts
 msgid "60 日新高"
 msgstr "60 日新高"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "600519 000001 sh688981…"
+msgstr "600519 000001 sh688981…"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "60日新低"
+msgstr "60日新低"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "60日新高"
+msgstr "60日新高"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "7 列"
@@ -3262,6 +3565,11 @@ msgstr "A 股复权因子"
 msgid "A 股复盘"
 msgstr "A 股复盘"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.title"
+msgstr "A 股异动规则"
+
 #: src/connections/agent/agent-trust.ts
 msgid "A 股快照"
 msgstr "A 股快照"
@@ -3307,7 +3615,7 @@ msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots 里有不合法的快照：{id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badActiveFrom"
 msgstr "activeFrom 要是时间"
 
@@ -3341,12 +3649,12 @@ msgid "Agent 不能下单：只能给出建议，由人确认后下"
 msgstr "Agent 不能下单：只能给出建议，由人确认后下"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.instrument.agentCannotChange"
 msgstr "Agent 不能改已有品种的规格（会改变历史盈亏）；请在界面上改"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.agentCannotChange"
 msgstr "Agent 不能改记账方法、仓位模式或归档；请在界面上改"
 
@@ -3356,7 +3664,7 @@ msgid "execution.actor.agentCannotPlace"
 msgstr "Agent 不能直接下单：提交待确认的订单，由人接受后才进 Gateway"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.agentCannot"
 msgstr "Agent 不能确认、撤销批次"
 
@@ -3378,12 +3686,12 @@ msgid "Agent 只能给建议，或提交等你确认的操作，不能自己下�
 msgstr "Agent 只能给建议，或提交等你确认的操作，不能自己下单。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.agentCannot"
 msgstr "Agent 只能补录，不能删记录；请在界面上删"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.agentCannotChange"
 msgstr "Agent 只能补录，不能改已有成交；请在界面上改"
 
@@ -3441,7 +3749,7 @@ msgid "Agent 连接"
 msgstr "Agent 连接"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.agentFieldsOnly"
 msgstr "agent、approvedBy、approvedAt 只属于 assistant_approved"
 
@@ -3576,37 +3884,37 @@ msgid "API key（可不填）"
 msgstr "API key（可不填）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadPrices"
 msgstr "arrival 的 bid、ask、last、mark 是十进制字符串或 null，source 非空"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalQuotePair"
 msgstr "arrival 的买一卖一要么都有，要么都没有"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadPrice"
 msgstr "arrival 的价格要大于 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalNotObject"
 msgstr "arrival 要是对象或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadDataTime"
 msgstr "arrival.dataTime 要是 UTC 毫秒，不晚于 arrival.time"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadTime"
 msgstr "arrival.time 要是 UTC 毫秒，不在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.needsAgent"
 msgstr "assistant_approved 的意图要写是哪个助手提的（agent）"
 
@@ -3694,12 +4002,12 @@ msgid "BPS"
 msgstr "BPS"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badBy"
 msgstr "by 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badCancelFailed"
 msgstr "cancelFailed 是不超过 500 字的原因"
 
@@ -3710,21 +4018,26 @@ msgstr "cashflows 里有不合法的流水：{id}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+msgid "execution.invalid.badCloseOnTrigger"
+msgstr "closeOnTrigger 是 true 或 false"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
 msgid "execution.invalid.commentTooLong"
 msgstr "comment 不超过 {MAX_COMMENT} 字"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.commentTooLong"
 msgstr "comment 不超过 500 字"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badCostMethod"
 msgstr "costMethod 是 fifo 或 average"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badCounts"
 msgstr "counts 要有 ours、theirs、matched 三个非负整数"
 
@@ -3741,22 +4054,22 @@ msgid "dataModel 要是一个对象"
 msgstr "dataModel 要是一个对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDeferred"
 msgstr "deferred 是不超过 500 字的原因"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.tooManyDiffs"
 msgstr "diffs 要是不超过 {MAX_DIFFS} 条的数组"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badEndedAt"
 msgstr "endedAt 是 UTC 毫秒或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.strategy.noEngine"
 msgstr "engine 要非空"
 
@@ -3778,12 +4091,12 @@ msgid "market.segment.etf"
 msgstr "ETF"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badExchangeOrderId"
 msgstr "exchangeOrderId 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badExternal"
 msgstr "external 要有 provider 与 ref"
 
@@ -3796,12 +4109,12 @@ msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序�
 msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badFreed"
 msgstr "freed 是委托号的列表"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badGaps"
 msgstr "gaps 要写没核全的原因和笔数，added 是非负整数"
 
@@ -3965,6 +4278,11 @@ msgstr "KATANA 内置分析工具 · 一个交易日一行的涨跌家数、涨�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-minute-signals.reference"
+msgstr "KATANA 内置分析工具 · 一分钟 K 逐分钟的均价、涨跌幅、放量比、距高低与距涨停，条件回放写触发时刻、读数与依据（功能参照 tick-stock-panel 盘中信号）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-popularity.reference"
 msgstr "KATANA 内置分析工具 · 一小时热度前 100，带几天几板与概念（照复盘吧人气榜，数据来自同花顺热榜）"
 
@@ -4035,6 +4353,16 @@ msgstr "KATANA 内置分析工具 · 今天涨停的个股按封板时刻和封�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-up.reference"
+msgstr "KATANA 内置分析工具 · 全市场 5 分钟涨幅排行（照复盘吧看盘工作台的短时异动）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-down.reference"
+msgstr "KATANA 内置分析工具 · 全市场 5 分钟跌幅排行（照复盘吧看盘工作台的短时异动）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA 内置分析工具 · 全市场成交额前 50（照 tick-stock-panel 的看板）"
 
@@ -4051,7 +4379,7 @@ msgstr "KATANA 内置分析工具 · 全市场涨幅前 50（照 tick-stock-pane
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-quotes.reference"
-msgstr "KATANA 内置分析工具 · 全市场行情一张表，排序列与交易所可选（列照 TradingView 筛选器的概览）"
+msgstr "KATANA 内置分析工具 · 全市场行情全表，点表头排序、可只看一个交易所（列照 TradingView 筛选器的概览）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4077,11 +4405,6 @@ msgstr "KATANA 内置分析工具 · 四个指数的分时与两市成交今昨�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.reference"
 msgstr "KATANA 内置分析工具 · 国内期货主连按今日、3 日、7 日涨幅排（照复盘吧全球与期货，数据来自新浪行情）"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-market-changes.reference"
-msgstr "KATANA 内置分析工具 · 封板、开板、拉升、跳水、大单的时间流（功能参照 tick-stock-panel 异动监控）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4215,6 +4538,11 @@ msgstr "KATANA 内置分析工具 · 每个交易日的最新高度、压力高�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-changes.reference"
+msgstr "KATANA 内置分析工具 · 涨停、炸板、翘板、跌停、新高新低、放量的信号聚合，可切到盘口异动时间流（功能参照 tick-stock-panel 异动监控）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA 内置分析工具 · 涨停、炸板、跌停、昨日涨停四个池子"
 
@@ -4275,13 +4603,13 @@ msgstr "KATANA 内置分析工具 · 盘中大单异动的时间流（照复盘�
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-up.reference"
-msgstr "KATANA 内置分析工具 · 盘中拉升的异动（照复盘吧看盘工作台的短时异动）"
+msgid "panel.analysis-tool.cn-dive-changes.reference"
+msgstr "KATANA 内置分析工具 · 盘口异动里的加速下跌与高台跳水"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-down.reference"
-msgstr "KATANA 内置分析工具 · 盘中跳水的异动（照复盘吧看盘工作台的短时异动）"
+msgid "panel.analysis-tool.cn-rocket-changes.reference"
+msgstr "KATANA 内置分析工具 · 盘口异动里的火箭发射与快速反弹"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4292,6 +4620,16 @@ msgstr "KATANA 内置分析工具 · 离交易所异常波动阈值近的票（�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-near-limit.reference"
 msgstr "KATANA 内置分析工具 · 离涨停价只差一点、还没封住的票，拖门槛和时间看谁冲上去了（价格来自腾讯公开行情）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-score.reference"
+msgstr "KATANA 内置分析工具 · 竞价按可改的规则打分、分四档，高开波动与放量高开徽记（规则评分 · 未历史校准；功能参照复盘吧竞价牛与 TSP 高开标记，口径我们自定）"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction.reference"
+msgstr "KATANA 内置分析工具 · 竞价榜带题材、层级、走势与当日 / 次日收益，竞价强的票后来怎样（照复盘吧集合竞价与 TSP 风向标，数据来自本机服务竞价时段存下的快照）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4357,11 +4695,6 @@ msgstr "KATANA 内置分析工具 · 选一个交易日看本机存档的涨跌�
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-events.reference"
 msgstr "KATANA 内置分析工具 · 限售解禁、新股、分红送转、业绩预约、停复牌，按交易日排的两周"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-auction.reference"
-msgstr "KATANA 内置分析工具 · 集合竞价明细榜与高开低开统计（照复盘吧集合竞价，数据来自本机服务竞价时段存下的快照）"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4449,6 +4782,11 @@ msgstr "KATANA 量化 · TradingView Replay Trading"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.cnWatchRules.reference"
+msgstr "KATANA 量化 · 涨停、炸板、板块与封单的服务端提醒"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.riskBoard.reference"
 msgstr "KATANA 量化 · 设计卡 RiskBoard"
 
@@ -4482,7 +4820,7 @@ msgid "service.trading.store.kvRead"
 msgstr "kv 读不出来：{detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badLostStop"
 msgstr "lostStop 是不超过 500 字的原因"
 
@@ -4495,27 +4833,27 @@ msgid "MACD 策略 · MACD Strategy"
 msgstr "MACD 策略 · MACD Strategy"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.notObject"
 msgstr "margin 要是对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.noInstrument"
 msgstr "margin.instrument 要有品种"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.badLeverage"
 msgstr "margin.leverage 是 1 到 {MAX_LEVERAGE} 的整数"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.badMode"
 msgstr "margin.mode 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.matchedTooMany"
 msgstr "matched 不能比任何一边的条数多"
 
@@ -4526,6 +4864,11 @@ msgstr "MCP 令牌"
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badOcoGroupId"
+msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "OKX 公开行情"
@@ -4716,27 +5059,27 @@ msgid "overlay 要是 true 或 false"
 msgstr "overlay 要是 true 或 false"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.paper.badSetup"
 msgstr "paper 的市场、初始资金、费率不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.tooManyParams"
 msgstr "params 最多 {MAX_PARAMS} 项"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badParams"
 msgstr "params 的键不超过 {MAX_NAME} 字，值是不超过 {MAX_NOTE} 字的字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params 要是键值对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.badParentPatch"
 msgstr "parentId 不合法，或这张订单已经有别的父单"
 
@@ -4745,7 +5088,7 @@ msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显�
 msgstr "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.patchNotObject"
 msgstr "patch 要是对象"
 
@@ -4754,22 +5097,22 @@ msgid "Pine 脚本"
 msgstr "Pine 脚本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadPrices"
 msgstr "plan 的 entry、stop、target、initialRisk 是十进制字符串或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planNotObject"
 msgstr "plan 要是对象或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadRisk"
 msgstr "plan.initialRisk 要大于 0（缺就写 null，R 倍数显示不可计算）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadReason"
 msgstr "plan.reason 要是不超过 {MAX_NOTE} 字的字符串"
 
@@ -4779,7 +5122,7 @@ msgid "ledger.backup.badPlaybook"
 msgstr "playbooks 里有不合法的剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badPositionMode"
 msgstr "positionMode 是 netting 或 hedge"
 
@@ -4835,7 +5178,7 @@ msgid "execution.invalid.badQtyStep"
 msgstr "qty 要是大于 0、符合数量步长的十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badQueue"
 msgstr "queue 要是正整数"
 
@@ -4850,62 +5193,62 @@ msgid "ledger.backup.reconcileInconsistent"
 msgstr "reconcileRuns 里的 {id}：{inconsistent}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badSetup"
 msgstr "replay 的品种、佣金、初始资金不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badTimes"
 msgstr "replay 的起点、最后一刻要是时间"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.notObject"
 msgstr "replay 要是对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badEndedAt"
 msgstr "replay.endedAt 要是时间或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badMatchedTo"
 msgstr "replay.matchedTo 要是品种到时间的表"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badSlippage"
 msgstr "replay.slippageTicks 是 0 到 100 的整数"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestNotObject"
 msgstr "request 要是对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadPrices"
 msgstr "request.price、stopPrice 是十进制字符串或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadQty"
 msgstr "request.qty 要大于 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadReduceOnly"
 msgstr "request.reduceOnly 要是布尔值"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadSide"
 msgstr "request.side 是 buy 或 sell"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
 
@@ -5010,27 +5353,27 @@ msgid "ST"
 msgstr "ST"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badState"
 msgstr "state 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badStatus"
 msgstr "status 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.diffNeedsDiffs"
 msgstr "status 是 diff 要列出差异"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.okHasDiffs"
 msgstr "status 是 ok 就不该有差异"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.strategyNeedsId"
 msgstr "strategy 的意图要写策略编号（strategyId）"
 
@@ -5089,7 +5432,7 @@ msgid "service.tdxcli.name"
 msgstr "TDXCLI 本机行情快照"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
+#: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
 msgstr "tif 是 GTC、DAY、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）"
 
@@ -5137,7 +5480,7 @@ msgid "ledger.backup.tradeNoPlaybook"
 msgstr "trades 里的成交 {id} 指着不存在的剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badTriggerPxType"
 msgstr "triggerPxType 是 {list} 或 null"
 
@@ -5155,6 +5498,10 @@ msgstr "tripReviews 里的复盘 {id} 指着不存在的剧本"
 #: packages/ledger/src/backup.ts
 msgid "ledger.backup.reviewNoTag"
 msgstr "tripReviews 里的复盘 {id} 指着不存在的标签"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "TSP 竞价扫描的量比阈值是 10"
+msgstr "TSP 竞价扫描的量比阈值是 10"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5184,28 +5531,33 @@ msgid "UTA 行情需另接数据源。"
 msgstr "UTA 行情需另接数据源。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.venue.bad"
 msgstr "venue 要有 link、linkAt、baselined、hedge、mismatch"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.venue.badBalances"
 msgstr "venue.balances 要有 at、equityUsd、items（币种、权益、可用、冻结、折美元权益）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badVerdict"
 msgstr "verdict 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.approvedNeedsAssistant"
 msgstr "verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间"
 
 #: src/connections/connect/connection.ts
 msgid "vipdoc 路径"
 msgstr "vipdoc 路径"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badWatchMode"
+msgstr "watchMode 是 last、mark 或 bid_ask"
 
 #: src/logging/log.ts
 msgid "Worker"
@@ -5249,9 +5601,18 @@ msgid "一个数"
 msgstr "一个数"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.tooManyMargins"
 msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
+
+#. placeholder {0}: day.barsError
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "一分钟 K 没取到：{0}"
+msgstr "一分钟 K 没取到：{0}"
+
+#: src/analysis/ashare-tools.ts
+msgid "一分钟 K 逐分钟的分时均价、涨跌幅、1 / 3 / 5 分钟放量比、距高低与距涨停；条件回放写触发时刻、读数与依据，按标的 × 日写覆盖"
+msgstr "一分钟 K 逐分钟的分时均价、涨跌幅、1 / 3 / 5 分钟放量比、距高低与距涨停；条件回放写触发时刻、读数与依据，按标的 × 日写覆盖"
 
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "一分钟内触板又打开的，无法确定时刻，回看时不计入"
@@ -5268,6 +5629,14 @@ msgstr "一只票一行：同一天有几条上榜原因的，取日榜里排最
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "一周前"
 msgstr "一周前"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "一字板"
+msgstr "一字板"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "一字板：放量比与距高低照实写。"
+msgstr "一字板：放量比与距高低照实写。"
 
 #: src/analysis/financials-model.ts
 msgid "一季报"
@@ -5322,12 +5691,12 @@ msgid "一棒一般 {0} 分"
 msgstr "一棒一般 {0} 分"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.tooMany"
 msgstr "一次最多 {MAX_ROWS} 条"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.tooManyTrades"
 msgstr "一次最多 {MAX_ROWS} 笔"
 
@@ -5363,6 +5732,14 @@ msgstr "一线红+"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "一线红及以上"
 msgstr "一线红及以上"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "一般关注"
+msgstr "一般关注"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "一般关注 ≥"
+msgstr "一般关注 ≥"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "一进二"
@@ -5464,10 +5841,6 @@ msgstr "上下文"
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "上个月"
-
-#: src/analysis/ashare-tools.ts
-msgid "上交所"
-msgstr "上交所"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -5591,6 +5964,10 @@ msgstr "上涨家数占全市场的比例"
 msgid "上涨比例"
 msgstr "上涨比例"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "上游不给成交额，分时均价没有。"
+msgstr "上游不给成交额，分时均价没有。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.hint.blocked"
@@ -5626,6 +6003,10 @@ msgstr "上游没给，按 归母所有者权益 ÷ 总股本 推算"
 msgid "service.ashare.probe.hint.upstream"
 msgstr "上游自己出错了（5xx）：多半是暂时的，过几分钟再检测"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "上穿"
+msgstr "上穿"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "上证"
@@ -5643,6 +6024,11 @@ msgstr "上证 50（IH）"
 msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 msgstr "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "上证A指"
+msgstr "上证A指"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
@@ -5679,6 +6065,10 @@ msgstr "下一个工作区"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "下一周"
 msgstr "下一周"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "下一收盘触发"
+msgstr "下一收盘触发"
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "下一步"
@@ -5740,6 +6130,10 @@ msgstr "下次发布"
 msgid "下沿"
 msgstr "下沿"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "下穿"
+msgstr "下穿"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
@@ -5762,6 +6156,14 @@ msgstr "下载并启动 KATANA 本机服务后，这里会自动连上。没有�
 #: src/shell/menus/quick-search-model.ts
 msgid "下边"
 msgstr "下边"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "不中"
+msgstr "不中"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "不低于"
+msgstr "不低于"
 
 #. placeholder {0}: nameOf(item.symbol)
 #: src/shell/settings/TradeArchiveSettings.tsx
@@ -5800,6 +6202,10 @@ msgstr "不可用"
 #: src/shell/connections/CapabilityTable.tsx
 msgid "不合格"
 msgstr "不合格"
+
+#: src/shell/settings/BackupSection.tsx
+msgid "不含自己导入的提示音文件"
+msgstr "不含自己导入的提示音文件"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "不在池"
@@ -5983,6 +6389,10 @@ msgstr "不能用 data.sphere 生成数据"
 msgid "不能用（{0}）"
 msgstr "不能用（{0}）"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "不能算"
+msgstr "不能算"
+
 #: src/analysis/expression.ts
 msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 msgstr "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
@@ -6030,6 +6440,10 @@ msgstr "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VER
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "不认识这个品种：{ref}（要写成「代码.场所」）"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "不设涨跌幅（新股上市初期），高开占不了档位"
+msgstr "不设涨跌幅（新股上市初期），高开占不了档位"
+
 #: src/shell/connections/ImportPreview.tsx
 msgid "不载入"
 msgstr "不载入"
@@ -6054,6 +6468,10 @@ msgstr "不限市场"
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "不限自选"
 msgstr "不限自选"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "不高于"
+msgstr "不高于"
 
 #: src/workspace/templates/templates.ts
 msgid "专业（盘口在右）"
@@ -6252,9 +6670,10 @@ msgstr "主导主线（进前 5 天数）"
 msgid "主机"
 msgstr "主机"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "主板"
@@ -6330,6 +6749,10 @@ msgstr "买"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "买 {0}"
 msgstr "买 {0}"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "买不进"
+msgstr "买不进"
 
 #: src/analysis/adapters/RatingDial.tsx
 #: src/shell/trade-review/TradeReview.tsx
@@ -6465,7 +6888,7 @@ msgid "交易复盘"
 msgstr "交易复盘"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.uiOnly"
 msgstr "交易复盘只能在界面上写、删"
 
@@ -6503,7 +6926,7 @@ msgid "service.trading.store.unreadable"
 msgstr "交易库读不出来：{detail}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/shell/menus/SymbolSearch.tsx
 #: src/time/zone.ts
@@ -6554,13 +6977,24 @@ msgid "交易所账户，不从文件导"
 msgstr "交易所账户，不从文件导"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.venueByAdapter"
 msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上"
 
 #: src/shell/workspace/DockSync.tsx
 msgid "交易日"
 msgstr "交易日"
+
+#. placeholder {0}: beijingDay(asOf)
+#. placeholder {1}: clockMinute(asOf)
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "交易日 {0} · {1} 更新"
+msgstr "交易日 {0} · {1} 更新"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.noCalendar"
+msgstr "交易日历不够长，算不出到期日"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -6617,6 +7051,10 @@ msgstr "交给引擎的 OKX 账户"
 msgid "产品类型"
 msgstr "产品类型"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "京"
+msgstr "京"
+
 #: src/workspace/store.ts
 msgid "人"
 msgstr "人"
@@ -6657,6 +7095,7 @@ msgstr "今天"
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "今天"
@@ -6811,6 +7250,10 @@ msgstr "今天高 {delta}"
 msgid "今年以来"
 msgstr "今年以来"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "今开"
+msgstr "今开"
+
 #: src/analysis/premarket-tools.ts
 msgid "今日"
 msgstr "今日"
@@ -6906,10 +7349,6 @@ msgstr "仍按现在的行情挂"
 msgid "从 {0} 起减少"
 msgstr "从 {0} 起减少"
 
-#: src/analysis/ashare-tools.ts
-msgid "从低到高"
-msgstr "从低到高"
-
 #: src/analysis/adapters/SpanScrub.tsx
 msgid "从几点"
 msgstr "从几点"
@@ -6945,10 +7384,6 @@ msgstr "从模板新建…"
 msgctxt "tooltip"
 msgid "从顶栏隐藏（仍固定着）"
 msgstr "从顶栏隐藏（仍固定着）"
-
-#: src/analysis/ashare-tools.ts
-msgid "从高到低"
-msgstr "从高到低"
 
 #: src/shell/AccountSummary.tsx
 msgid "仓位"
@@ -7038,9 +7473,14 @@ msgstr "代理设置不对：检查类型、主机和端口"
 msgid "service.network.writeFailed"
 msgstr "代理设置没能写到本机"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "代码"
 msgstr "代码"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "代码，空格或逗号隔开"
+msgstr "代码，空格或逗号隔开"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "代码、拼音首字母或名称，如 600519、gzmt"
@@ -7057,6 +7497,24 @@ msgstr "令牌已经发满了，先作废不用的。"
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "以后都不问"
+
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "价"
+msgstr "价"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
+msgid "价"
+msgstr "价"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "价"
+msgstr "价"
+
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "价与分时均价，昨收为基线"
+msgstr "价与分时均价，昨收为基线"
 
 #: src/analysis/tools.ts
 msgid "价位"
@@ -7116,21 +7574,6 @@ msgstr "价格告警"
 msgctxt "tooltip"
 msgid "价格提醒"
 msgstr "价格提醒"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
-msgstr "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒触发时响"
-msgstr "价格提醒、Smart Tape 提醒触发时响"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧"
-msgstr "价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧"
 
 #: src/agent/ops.ts
 msgid "价格提醒：{type}"
@@ -7252,6 +7695,11 @@ msgstr "伦敦"
 msgid "估算 · 按近 {days} 日分时节奏"
 msgstr "估算 · 按近 {days} 日分时节奏"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
+msgid "位置"
+msgstr "位置"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
@@ -7260,10 +7708,6 @@ msgstr "低于"
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
 msgstr "低开 5 日线"
-
-#: src/analysis/premarket-tools.ts
-msgid "低开家数"
-msgstr "低开家数"
 
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "低点反弹"
@@ -7323,6 +7767,10 @@ msgstr "例：D:/new_tdx/vipdoc"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "供应商"
 msgstr "供应商"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "依据"
+msgstr "依据"
 
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
@@ -7386,7 +7834,7 @@ msgid "execution.margin.insufficient"
 msgstr "保证金不够：这张单要多押 {need} {currency}，可用保证金只有 {available} {currency}（{mode} {leverage}x）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.marginByAdapter"
 msgstr "保证金模式与杠杆只由适配器记在模拟盘、回放、实盘账户上"
 
@@ -7417,6 +7865,7 @@ msgstr "保险箱用不了，只有桌面版能存密钥"
 msgid "service.qmt.vaultUnavailable"
 msgstr "保险箱用不了，没有保存"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "信号"
 msgstr "信号"
@@ -7443,7 +7892,13 @@ msgctxt "tooltip"
 msgid "修改此面板的名称，留空恢复默认名称。"
 msgstr "修改此面板的名称，留空恢复默认名称。"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/FinancialsView.tsx
+msgid "倍"
+msgstr "倍"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "阈值的单位"
 msgid "倍"
 msgstr "倍"
 
@@ -7466,6 +7921,7 @@ msgstr "假封"
 msgid "偏好"
 msgstr "偏好"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "偏弱"
@@ -7476,9 +7932,9 @@ msgstr "偏弱"
 msgid "偏强"
 msgstr "偏强"
 
-#: src/analysis/cycle-tools.ts
-msgid "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。"
-msgstr "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。"
+#: src/analysis/abnormal-edge-tool.ts
+msgid "偏离值 = 个股涨跌幅 − 基准指数涨跌幅。触发涨跌按指数不动估，空着是够不着或数据没到。没算换手率和「10 日内多次异动」；回看 90 个交易日，判不了的每种原因最多列 20 只。"
+msgstr "偏离值 = 个股涨跌幅 − 基准指数涨跌幅。触发涨跌按指数不动估，空着是够不着或数据没到。没算换手率和「10 日内多次异动」；回看 90 个交易日，判不了的每种原因最多列 20 只。"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做多"
@@ -7522,12 +7978,20 @@ msgstr "停止、已触发、已过期的不画"
 msgid "停止重放"
 msgstr "停止重放"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionRecapCard.tsx
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/minute-labels.ts
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "停牌"
 msgstr "停牌"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "停牌或不能算"
+msgstr "停牌或不能算"
 
 #: src/shell/settings/PackDetail.tsx
 msgid "停用"
@@ -7585,6 +8049,10 @@ msgstr "先在本机启动引擎，本机服务会自己连上它"
 #: src/connections/sources/detected.ts
 msgid "先在连接表单里选模拟还是实盘"
 msgstr "先在连接表单里选模拟还是实盘"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "先填代码（600519、000001.XSHE、sh688981 都认）。"
+msgstr "先填代码（600519、000001.XSHE、sh688981 都认）。"
 
 #: src/shell/menus/quick-search-model.ts
 msgid "先打开一张图表"
@@ -7664,6 +8132,7 @@ msgstr "全仓多仓"
 msgid "execution.position.book.crossShort"
 msgstr "全仓空仓"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "全天"
@@ -7705,8 +8174,16 @@ msgid "全屏"
 msgstr "全屏"
 
 #: src/analysis/ashare-tools.ts
-msgid "全市场快照按选的列排，只列前 50 行；排序列没有数的票不列。行业、地域这一版快照里没有。"
-msgstr "全市场快照按选的列排，只列前 50 行；排序列没有数的票不列。行业、地域这一版快照里没有。"
+msgid "全市场 5 分钟涨幅从高到低"
+msgstr "全市场 5 分钟涨幅从高到低"
+
+#: src/connections/sources/dataset-names.ts
+msgid "全市场 5 分钟涨速"
+msgstr "全市场 5 分钟涨速"
+
+#: src/analysis/ashare-tools.ts
+msgid "全市场 5 分钟跌幅从大到小"
+msgstr "全市场 5 分钟跌幅从大到小"
 
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
@@ -7733,8 +8210,8 @@ msgid "全市场日线现在有了，但只存最近 260 个交易日（约一�
 msgstr "全市场日线现在有了，但只存最近 260 个交易日（约一年），按年份归档没有素材；「历史上」要回溯多远、按题材归档的题材从哪来，规格没定，待定。"
 
 #: src/analysis/ashare-tools.ts
-msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
-msgstr "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
+msgid "全市场行情，点表头按任一列排，可只看一个交易所"
+msgstr "全市场行情，点表头按任一列排，可只看一个交易所"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7789,7 +8266,6 @@ msgstr "全选"
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/NextSealView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/shell/agents/AgentRow.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -7861,7 +8337,7 @@ msgid "全部恢复默认"
 msgstr "全部恢复默认"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.allDuplicate"
 msgstr "全部是重复的，没有新增"
 
@@ -7884,6 +8360,18 @@ msgstr "全部涨停"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "全部清除"
 msgstr "全部清除"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "全部竞价票"
+msgstr "全部竞价票"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "全部竞价票开盘到收盘平均"
+msgstr "全部竞价票开盘到收盘平均"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "全部跟随套装"
+msgstr "全部跟随套装"
 
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "全部隐藏了"
@@ -7979,6 +8467,11 @@ msgstr "共 {0} 份"
 msgid "共 {0} 份 / {1}"
 msgstr "共 {0} 份 / {1}"
 
+#. placeholder {0}: items.length
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "共 {0} 只"
+msgstr "共 {0} 只"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "共 {n} 份"
 msgstr "共 {n} 份"
@@ -8031,11 +8524,6 @@ msgstr "关掉工作区「{workspace}」的格子 {paneId}"
 msgid "关掉这条提示"
 msgstr "关掉这条提示"
 
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧"
-msgstr "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧"
-
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "关着：提醒照常弹出与响提示音，只是不念"
@@ -8043,8 +8531,8 @@ msgstr "关着：提醒照常弹出与响提示音，只是不念"
 
 #: src/shell/settings/SoundSettingsPage.tsx
 msgctxt "tooltip"
-msgid "关着时不响"
-msgstr "关着时不响"
+msgid "关着：都不响，画面上的提示照旧"
+msgstr "关着：都不响，画面上的提示照旧"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "关联"
@@ -8204,6 +8692,11 @@ msgstr "再平衡台"
 msgid "再念一遍"
 msgstr "再念一遍"
 
+#. placeholder {0}: Math.min(view === 'tiers' ? GROUP_PAGE : PAGE, group.rows.length - limitOf(group.tier ?? 'all'))
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "再显示 {0} 只"
+msgstr "再显示 {0} 只"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "再来新的，最旧的一条先收起；触发记录照旧留着"
 msgstr "再来新的，最旧的一条先收起；触发记录照旧留着"
@@ -8222,6 +8715,14 @@ msgstr "再涨停 = 次日收盘仍封住涨停，按同花顺 {0} 到 {1} 的�
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "最低"
+msgstr "最低"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "最低分"
+msgstr "最低分"
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "最后一次取到盘口的时刻（北京时间）"
 msgstr "最后一次取到盘口的时刻（北京时间）"
@@ -8235,8 +8736,14 @@ msgstr "最后一次接棒到这一刻"
 msgid "最后封板"
 msgstr "最后封板"
 
+#. placeholder {0}: REPLAY_LIMITS.symbols
+#. placeholder {1}: props.manual.dropped
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "最多 {0} 只，另有 {1} 只没进"
+msgstr "最多 {0} 只，另有 {1} 只没进"
+
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.tooMany"
 msgstr "最多 {MAX_ACCOUNTS} 个账户"
 
@@ -8245,22 +8752,22 @@ msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.tooMany"
 msgstr "最多 {MAX_PLAYBOOKS} 个剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.tooMany"
 msgstr "最多 {MAX_ROWS} 份复盘"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.tooMany"
 msgstr "最多 {MAX_ROWS} 条{label}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.tooMany"
 msgstr "最多 {MAX_TAGS} 个标签"
 
@@ -8324,6 +8831,10 @@ msgstr "最大回撤"
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "最大笔数"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "最好 / 最差"
+msgstr "最好 / 最差"
+
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "最强"
 msgstr "最强"
@@ -8341,8 +8852,11 @@ msgstr "最强题材"
 msgid "最快"
 msgstr "最快"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -8395,9 +8909,9 @@ msgstr "最近 {n} 次"
 msgid "最近 5 个交易日涨停只数：{0}"
 msgstr "最近 5 个交易日涨停只数：{0}"
 
-#: src/analysis/ashare-tools.ts
-msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
-msgstr "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "最近一个交易日的盘口异动，新的在上。右边的数是那一刻的涨跌幅。"
+msgstr "最近一个交易日的盘口异动，新的在上。右边的数是那一刻的涨跌幅。"
 
 #. placeholder {0}: toast.spoken
 #: src/shell/alerts/AlertToasts.tsx
@@ -8451,6 +8965,10 @@ msgstr "最近错误"
 #: src/connections/service/engine.ts
 msgid "最长持仓分钟数"
 msgstr "最长持仓分钟数"
+
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "最高"
+msgstr "最高"
 
 #. placeholder {0}: card.highest
 #. placeholder {0}: group.maxBoards
@@ -8605,6 +9123,8 @@ msgstr "出错"
 msgid "出错：{0}"
 msgstr "出错：{0}"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "分"
 msgstr "分"
@@ -8628,6 +9148,11 @@ msgstr "分布柱"
 #: src/connections/service/engine.ts
 msgid "分批止盈"
 msgstr "分批止盈"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "分数"
+msgstr "分数"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8659,6 +9184,11 @@ msgstr "分时与日 K 发给页面时压缩，本机使用可以关"
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "分时压缩"
 msgstr "分时压缩"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "分时均价"
+msgstr "分时均价"
 
 #: src/connections/sources/dataset-names.ts
 msgid "分时数据"
@@ -8707,6 +9237,7 @@ msgstr "分红"
 msgid "分红送转"
 msgstr "分红送转"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -8731,10 +9262,43 @@ msgstr "分钟"
 msgid "service.ashare.cap.minute"
 msgstr "分钟K"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/minute-signals-tool.ts
+msgid "分钟信号"
+msgstr "分钟信号"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-minute-signals.title"
+msgstr "分钟信号"
+
+#. placeholder {0}: props.symbol
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "分钟信号只看沪深京 A 股；{0} 不是。"
+msgstr "分钟信号只看沪深京 A 股；{0} 不是。"
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "分钟信号回放"
+msgstr "分钟信号回放"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "分钟信号的页"
+msgstr "分钟信号的页"
+
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "分钟线间隔"
 msgstr "分钟线间隔"
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "分钟读数"
+msgstr "分钟读数"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "分项构成"
+msgstr "分项构成"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "切入"
@@ -8909,11 +9473,12 @@ msgstr "刚才"
 msgid "market.badge.chinext.label"
 msgstr "创"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "创业板"
 msgstr "创业板"
@@ -8938,6 +9503,10 @@ msgstr "创业板指"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "创业板指（%）"
 msgstr "创业板指（%）"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "创业板综"
+msgstr "创业板综"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "创建"
@@ -8968,16 +9537,26 @@ msgstr "删掉 {0}"
 msgid "删掉 {locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。"
 msgstr "删掉 {locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。"
 
+#. placeholder {0}: item.name
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "删掉「{0}」"
+msgstr "删掉「{0}」"
+
 #: src/shell/agents/AgentRow.tsx
 msgctxt "tooltip"
 msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgstr "删掉它的登记：再连上来就是新的，只能读界面状态"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "删掉我的音频"
+msgstr "删掉我的音频"
+
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.deleteUiOnly"
 msgstr "删账户只能在界面上做"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "删除"
 msgstr "删除"
@@ -8991,12 +9570,12 @@ msgid "删除 {0}"
 msgstr "删除 {0}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.done"
 msgstr "删除 {length} 条"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.deleted"
 msgstr "删除 {length} 条{label}"
 
@@ -9046,10 +9625,32 @@ msgstr "删除这种语言"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "删除选中的绘图"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "判不了"
+msgstr "判不了"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "判不了昨日是否涨停"
+msgstr "判不了昨日是否涨停"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "判不了的原因"
+msgstr "判不了的原因"
+
 #: src/analysis/adapters/RatingDial.tsx
 #: src/shell/alerts/WatchFields.tsx
 msgid "判断"
 msgstr "判断"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "判断不了"
+msgstr "判断不了"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "判断不了：09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给），分不出之后新增多少"
+msgstr "判断不了：09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给），分不出之后新增多少"
 
 #: src/analysis/financials-model.ts
 msgid "利润总额"
@@ -9074,6 +9675,16 @@ msgstr "到几点"
 #: src/shell/alerts/AlertDialog.tsx
 msgid "到期"
 msgstr "到期"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badDate"
+msgstr "到期日要写成 年-月-日"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.dateBeforeBuy"
+msgstr "到期日要在买入日之后的交易日"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -9112,6 +9723,10 @@ msgstr "前 3 日"
 msgid "前 4 日"
 msgstr "前 4 日"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "前 5 个交易日凑不齐成交额（新股、停过牌或存档缺日）"
+msgstr "前 5 个交易日凑不齐成交额（新股、停过牌或存档缺日）"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "前一个交易日在池"
 msgstr "前一个交易日在池"
@@ -9128,17 +9743,25 @@ msgstr "前一个交易日涨停的票，按那天几板分档；底色越深，
 msgid "前一个交易日涨停的票按几板分档，一只一块，底色按今天涨跌深浅，点一只联动品种"
 msgstr "前一个交易日涨停的票按几板分档，一只一块，底色按今天涨跌深浅，点一只联动品种"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "前一根"
+msgstr "前一根"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "前一根 {prev} {before} {threshold} {after} 这一根 {value}"
+msgstr "前一根 {prev} {before} {threshold} {after} 这一根 {value}"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
 msgstr "前值"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.uiOnly"
 msgstr "剧本只能在界面上建、改、删"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.needsName"
 msgstr "剧本要有名字（1 到 64 个字）"
 
@@ -9259,7 +9882,7 @@ msgid "动作不合法"
 msgstr "动作不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/dispatch.ts
 msgid "ledger.fail.badAction"
 msgstr "动作不合法"
 
@@ -9324,10 +9947,10 @@ msgstr "北"
 msgid "market.venue.bse.mark"
 msgstr "北"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
 msgstr "北交所"
@@ -9354,11 +9977,16 @@ msgstr "北向净买"
 msgid "北证 50"
 msgstr "北证 50"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "北证50"
+msgstr "北证50"
+
 #: src/shell/menus/QuickSearch.tsx
 msgid "匹配 {alias}"
 msgstr "匹配 {alias}"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/digest-tools.ts
@@ -9383,6 +10011,11 @@ msgstr "区间下限"
 #: src/analysis/board.ts
 msgid "区间与榜单"
 msgstr "区间与榜单"
+
+#. placeholder {0}: REPLAY_LIMITS.days
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "区间最长 {0} 天（TSP 同样的上限）。"
+msgstr "区间最长 {0} 天（TSP 同样的上限）。"
 
 #: src/analysis/brief/resolve.ts
 msgid "区间总结只能引某一条新闻，不能引整张表"
@@ -9426,9 +10059,18 @@ msgstr "区间涨跌（%）"
 msgid "区间走势"
 msgstr "区间走势"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "区间里一次都没触发。"
+msgstr "区间里一次都没触发。"
+
 #: src/analysis/cycle-tools.ts
 msgid "区间里当过第一的主线"
 msgstr "区间里当过第一的主线"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "区间里没有分钟数据"
+msgstr "区间里没有分钟数据"
 
 #: src/analysis/cycle-tools.ts
 msgid "区间里没有当过第一的主线"
@@ -9459,6 +10101,10 @@ msgstr "十字线"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.break"
 msgstr "午间休市（11:30–13:00），不收单：13:00 以后再下"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "半天市"
+msgstr "半天市"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "协作"
@@ -9791,6 +10437,10 @@ msgstr "取不到 {symbol} 的日 K：{text}"
 msgid "取不到："
 msgstr "取不到："
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "取不到分钟 K。"
+msgstr "取不到分钟 K。"
+
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/connections/CustomSourceEditor.tsx
@@ -9800,6 +10450,11 @@ msgstr "取到 {0} 行，下面是前 {1} 行（已换成标准列）"
 #: src/analysis/adapters/SentimentView.tsx
 msgid "取数中"
 msgstr "取数中"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "取数出错"
+msgstr "取数出错"
 
 #: src/analysis/brief/book.ts
 msgid "取数失败，下次再判：{reason}"
@@ -9931,8 +10586,13 @@ msgstr "口令至少 8 个字符"
 #: src/analysis/adapters/FinancialsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
+#: src/analysis/adapters/RuleInfo.tsx
 msgid "口径"
 msgstr "口径"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权"
+msgstr "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权"
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
@@ -9963,6 +10623,19 @@ msgstr "另一个服务进程占着这个数据目录，这个进程不启用交
 msgid "另一个本机服务正在录，到它那边改；它退出后这里会接着录。"
 msgstr "另一个本机服务正在录，到它那边改；它退出后这里会接着录。"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "另存为"
+msgstr "另存为"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "另存的规则"
+msgstr "另存的规则"
+
+#. placeholder {0}: missed.length - MISSED_SHOWN
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "另有 {0} 只"
+msgstr "另有 {0} 只"
+
 #. placeholder {0}: stat.members.length - MEMBER_ROWS
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "另有 {0} 只未列出"
@@ -9992,6 +10665,10 @@ msgstr "另有 {cross} 只主归其他题材，淡显"
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "另有 {hidden, plural, other {# 行}}"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "另有只数"
+msgstr "另有只数"
 
 #. placeholder {0}: row.eventCount - row.events.length
 #: src/analysis/adapters/SealBookView.tsx
@@ -10044,10 +10721,6 @@ msgstr "只减仓的单不能带止盈止损"
 #: src/analysis/near-limit-tool.ts
 msgid "只列今天最高价距涨停 3% 以内的个股，每分钟取一次价格。价格到涨停价就算触板，不看封单；一分钟内触板又打开的，回看时不计入。「今天进过这个范围」里，开盘就涨停的个股打开后才计入。"
 msgstr "只列今天最高价距涨停 3% 以内的个股，每分钟取一次价格。价格到涨停价就算触板，不看封单；一分钟内触板又打开的，回看时不计入。「今天进过这个范围」里，开盘就涨停的个股打开后才计入。"
-
-#: src/analysis/ashare-tools.ts
-msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/ashare-tools.ts
 msgid "只列涨幅最高的 200 个板块，涨跌幅是板块指数的：概念不含昨日涨停这类不是题材的，行业是申万二级。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
@@ -10104,9 +10777,19 @@ msgid "只有已接受的稿能改"
 msgstr "只有已接受的稿能改"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/account-dispatch.ts
+msgid "ledger.account.localLiquidation"
+msgstr "只有本机撮合能记录待强平仓位"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.triggerOnlyLegs"
 msgstr "只有止盈止损单能选触发价类型"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "只有每分钟收盘价"
+msgstr "只有每分钟收盘价"
 
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
@@ -10175,7 +10858,7 @@ msgid "service.okx.tradeNotLinear"
 msgstr "只能录正向的永续合约"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.onlyRejectPending"
 msgstr "只能拒绝待确认的批次"
 
@@ -10184,7 +10867,7 @@ msgid "只能提交待确认的订单，人接受后才下单"
 msgstr "只能提交待确认的订单，人接受后才下单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.onlyUndoApplied"
 msgstr "只能撤销已应用的批次"
 
@@ -10480,7 +11163,7 @@ msgid "名字"
 msgstr "名字"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badName"
 msgstr "名字 1 到 64 个字"
 
@@ -10525,10 +11208,16 @@ msgstr "名次变化"
 msgid "名次波动"
 msgstr "名次波动"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/adapters/SealBookView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-density-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -10656,6 +11345,10 @@ msgstr "含竞价涨停"
 msgid "启动"
 msgstr "启动"
 
+#: src/shell/menus/RunCenterButton.tsx
+msgid "启动、盯着和停掉自动运行的策略"
+msgstr "启动、盯着和停掉自动运行的策略"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "启动时自动连接"
@@ -10733,6 +11426,10 @@ msgstr "周期"
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "命中"
+msgstr "命中"
+
 #: src/analysis/tools.ts
 msgid "命中天数"
 msgstr "命中天数"
@@ -10771,7 +11468,7 @@ msgid "品种"
 msgstr "品种"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.where.instrument"
 msgstr "品种 {ref}"
 
@@ -10811,7 +11508,7 @@ msgid "品种笔记"
 msgstr "品种笔记"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.where.spec"
 msgstr "品种规格"
 
@@ -10848,12 +11545,24 @@ msgid "四个池子的列不全一样：炸板池没有连板和封单额，跌�
 msgstr "四个池子的列不全一样：炸板池没有连板和封单额，跌停池的首封是空的、连板那一列换成连跌停，昨日涨停没有封单与状态；没有的格子写「—」。回封是开过板又封回的涨停。封单额大于 1 亿的标涨色。昨日涨停的涨跌幅是今天的表现。数据来自东方财富的公开网页接口，不是官方 API。"
 
 #: src/analysis/board.ts
-msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
-msgstr "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
+msgid "四列并排：涨速、跌速、大单异动、盘中异动"
+msgstr "四列并排：涨速、跌速、大单异动、盘中异动"
 
 #: src/workspace/templates/templates.ts
 msgid "四格交易"
 msgstr "四格交易"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "四进五+"
+msgstr "四进五+"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "四项合计 {total}，按占比算（不必凑 100）"
+msgstr "四项合计 {total}，按占比算（不必凑 100）"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "四项都是 0：没有分，全部算「数据不足」"
+msgstr "四项都是 0：没有分，全部算「数据不足」"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10908,6 +11617,8 @@ msgid "ledger.source.replay"
 msgstr "回放"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/connections/sources/service-sources.ts
 #: src/shell/settings/settings-pages.ts
 msgid "回放"
@@ -10933,7 +11644,7 @@ msgid "panel.replayTrading.title"
 msgstr "回放交易"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.replayByAdapter"
 msgstr "回放交易的设置只由适配器记在回放账户上"
 
@@ -10970,14 +11681,22 @@ msgid "service.trading.replayBehind"
 msgstr "回放的成交数据还没取到现在这一刻，这次操作没有执行：检查网络，稍后再试"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.replayBindByAdapter"
 msgstr "回放账户的绑定与进度只由适配器改"
+
+#: src/connections/service/engine.ts
+msgid "回测没有给出结果"
+msgstr "回测没有给出结果"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
 msgstr "回滚后台账读不出来：{detail}"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "回看到 {earliest}：数据源只给最近几个交易日的分钟 K，更早的标「超出回看范围」"
+msgstr "回看到 {earliest}：数据源只给最近几个交易日的分钟 K，更早的标「超出回看范围」"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -11079,7 +11798,7 @@ msgid "hotkey.chart.type.area.name"
 msgstr "图型：面积"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.badIcon"
 msgstr "图标是一个表情符号"
 
@@ -11256,6 +11975,10 @@ msgstr "在终端里运行这条命令登记到 Claude Code（别的 Agent 照�
 msgid "在联动组里换到 {value}"
 msgstr "在联动组里换到 {value}"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "在联动组里选一只沪深京 A 股，这里逐分钟写它今天的读数。"
+msgstr "在联动组里选一只沪深京 A 股，这里逐分钟写它今天的读数。"
+
 #: src/connections/connect/connection.ts
 msgid "在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。"
 msgstr "在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。"
@@ -11327,6 +12050,15 @@ msgstr "场所里没有这张订单"
 msgid "execution.ended.venueLostOrder"
 msgstr "场所里没有这张订单（上一次页面留下的），撤掉它"
 
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "均价"
+msgstr "均价"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "均价"
+msgstr "均价"
+
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "均值"
@@ -11346,6 +12078,36 @@ msgstr "均线交叉"
 #: src/analysis/script/strategy-labels.ts
 msgid "均线交叉（策略）"
 msgstr "均线交叉（策略）"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准 {prev} 收盘"
+msgstr "基准 {prev} 收盘"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "基准指数"
+msgstr "基准指数"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准的日子对不上，额比与接力两项没算"
+msgstr "基准的日子对不上，额比与接力两项没算"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准的日子对不上，额比没算"
+msgstr "基准的日子对不上，额比没算"
+
+#. placeholder {0}: problemText(model.baseReason)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准缺，额比与接力两项没算：{0}"
+msgstr "基准缺，额比与接力两项没算：{0}"
+
+#. placeholder {0}: problemText(model.baseReason)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准缺，额比没算：{0}"
+msgstr "基准缺，额比没算：{0}"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "基准里没有这只（新股，或基准没取到）"
+msgstr "基准里没有这只（新股，或基准没取到）"
 
 #: src/analysis/financials-model.ts
 msgid "基数为负，不算"
@@ -11405,6 +12167,7 @@ msgstr "增减持"
 msgid "增持与不减持"
 msgstr "增持与不减持"
 
+#: src/shell/alerts/AlertDialog.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "声音"
 msgstr "声音"
@@ -11412,6 +12175,10 @@ msgstr "声音"
 #: src/workspace/backup/backup-entries.ts
 msgid "声音与提醒"
 msgstr "声音与提醒"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "声音太小，几乎听不见，没有导入"
+msgstr "声音太小，几乎听不见，没有导入"
 
 #: src/shell/settings/BackupSection.tsx
 #: src/shell/settings/settings-pages.ts
@@ -11455,7 +12222,7 @@ msgid "备注"
 msgstr "备注"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.badNote"
 msgstr "备注不超过 500 字，剧本 id 不超过 64 字"
 
@@ -11473,6 +12240,7 @@ msgstr "备用来源，口径差：{0}"
 msgid "备用来源，口径差：{difference}"
 msgstr "备用来源，口径差：{difference}"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "复制"
@@ -11538,12 +12306,12 @@ msgid "复盘总结"
 msgstr "复盘总结"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noteTooLong"
 msgstr "复盘笔记不超过 {MAX_REVIEW_NOTE} 字"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.needsTrip"
 msgstr "复盘要写明是哪一笔交易（id）和它的账户"
 
@@ -11675,7 +12443,11 @@ msgctxt "unlock tier"
 msgid "大"
 msgstr "大"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/minute-labels.ts
+msgid "大于"
+msgstr "大于"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "大单"
 msgstr "大单"
 
@@ -11759,6 +12531,15 @@ msgstr "失败"
 msgid "套到当前的图上"
 msgstr "套到当前的图上"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "套用"
+msgstr "套用"
+
+#: src/shell/settings/settings-pages.ts
+#: src/shell/settings/SoundSettingsPage.tsx
+msgid "套装"
+msgstr "套装"
+
 #: src/connections/agent/agent-permissions.ts
 msgctxt "preset"
 msgid "委托"
@@ -11797,6 +12578,10 @@ msgstr "存为模板"
 msgid "存为模板…"
 msgstr "存为模板…"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "存档没有"
+msgstr "存档没有"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "存档里头一天"
 msgstr "存档里头一天"
@@ -11804,6 +12589,16 @@ msgstr "存档里头一天"
 #: src/analysis/history-tools.ts
 msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 msgstr "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.paperStopped"
+msgstr "存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayStopped"
+msgstr "存盘失败，模拟撮合已停；重新打开这次回放后从上次存好的状态继续"
 
 #: src/analysis/financials-model.ts
 msgid "存货"
@@ -11835,6 +12630,7 @@ msgstr "安装扩展"
 msgid "安装版直接连"
 msgstr "安装版直接连"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/connections/SourcesImport.tsx
 #: src/shell/menus/SymbolSearch.tsx
@@ -12042,7 +12838,7 @@ msgid "panel.objects.title"
 msgstr "对象树"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.reconcileRuns"
 msgstr "对账记录"
 
@@ -12095,7 +12891,7 @@ msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。Z
 msgstr "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.needsImportAccount"
 msgstr "导入只能进「导入」来源的账户"
 
@@ -12136,7 +12932,9 @@ msgid "导出 .po"
 msgstr "导出 .po"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "导出 CSV"
 msgstr "导出 CSV"
@@ -12253,6 +13051,11 @@ msgstr "封成比"
 msgid "封板"
 msgstr "封板"
 
+#. placeholder {0}: vane.sealed
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "封板 {0}"
+msgstr "封板 {0}"
+
 #: src/analysis/ashare-tools.ts
 msgid "封板上榜"
 msgstr "封板上榜"
@@ -12328,6 +13131,10 @@ msgctxt "unlock tier"
 msgid "小"
 msgstr "小"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "小于"
+msgstr "小于"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.H"
@@ -12344,6 +13151,10 @@ msgstr "就业"
 #: src/analysis/adapters/RecapHeadView.tsx
 msgid "尾盘"
 msgstr "尾盘"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "层级"
+msgstr "层级"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "屏幕"
@@ -12521,8 +13332,8 @@ msgid "左上"
 msgstr "左上"
 
 #: src/workspace/templates/templates.ts
-msgid "左上主图、左下账户，右侧切换订单簿、下单与自选"
-msgstr "左上主图、左下账户，右侧切换订单簿、下单与自选"
+msgid "左上主图、左下账户，右上订单簿、逐笔交易与自选，右下下单"
+msgstr "左上主图、左下账户，右上订单簿、逐笔交易与自选，右下下单"
 
 #: src/workspace/templates/templates.ts
 msgid "左上可切换图表、深度曲线与自选，左下账户与交易日志，右侧订单簿内含 Delta 和 DOM"
@@ -12569,17 +13380,17 @@ msgid "巨潮资讯 · 个股公告"
 msgstr "巨潮资讯 · 个股公告"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffField"
 msgstr "差异的 {key} 要是字符串或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffKind"
 msgstr "差异的 kind 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffDetail"
 msgstr "差异里的成交、币种或原因不合法"
 
@@ -12630,12 +13441,16 @@ msgstr "已停"
 msgid "已停止"
 msgstr "已停止"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "已关"
+msgstr "已关"
+
 #: src/analysis/adapters/NextSealView.tsx
 msgid "已再涨停"
 msgstr "已再涨停"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.written"
 msgstr "已写复盘"
 
@@ -12645,22 +13460,22 @@ msgid "已删「{0}」"
 msgstr "已删「{0}」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.deleted"
 msgstr "已删剧本「{name}」，{trades} 笔成交、{reviews} 份复盘不再属于任何剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.deleted"
 msgstr "已删复盘"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.deleted"
 msgstr "已删标签「{name}」，{reviews} 份复盘不再带它"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.deleted"
 msgstr "已删账户「{name}」"
 
@@ -12713,7 +13528,9 @@ msgstr "已复制"
 msgid "已复制 {0} 个代码"
 msgstr "已复制 {0} 个代码"
 
+#. placeholder {0}: filtered.length
 #. placeholder {0}: rows.length
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "已复制 {0} 行"
 msgstr "已复制 {0} 行"
@@ -12777,8 +13594,10 @@ msgstr "已导出 {0} 只，放进通达信的 T0002/blocknew 目录"
 msgid "已导出 {0} 只；{1} 只认不出交易所，没写进去"
 msgstr "已导出 {0} 只；{1} 只认不出交易所，没写进去"
 
+#. placeholder {0}: filtered.length
 #. placeholder {0}: rows.length
 #. placeholder {0}: sheet.lines.length
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "已导出 {0} 行"
@@ -12828,17 +13647,17 @@ msgid "已平仓交易"
 msgstr "已平仓交易"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.created"
 msgstr "已建剧本「{name}」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.created"
 msgstr "已建标签「{name}」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.created"
 msgstr "已建账户「{name}」"
 
@@ -12887,7 +13706,7 @@ msgid "已成交"
 msgstr "已成交"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.overfilled"
 msgstr "已成交量不能大于订单量"
 
@@ -12907,7 +13726,7 @@ msgid "已把「{0}」套到图上"
 msgstr "已把「{0}」套到图上"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.rejected"
 msgstr "已拒绝"
 
@@ -12921,7 +13740,7 @@ msgid "已掉下"
 msgstr "已掉下"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.accepted"
 msgstr "已接受 {added} 条"
 
@@ -12949,7 +13768,7 @@ msgid "已撤回这一批"
 msgstr "已撤回这一批"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.undone"
 msgstr "已撤销"
 
@@ -12959,16 +13778,21 @@ msgstr "已撤销"
 msgid "已撮合 {0}，未撮合 {1}"
 msgstr "已撮合 {0}，未撮合 {1}"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "已攒 {pending} 分钟的行情，满 5 分钟后给出涨速"
+msgstr "已攒 {pending} 分钟的行情，满 5 分钟后给出涨速"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "已收藏"
 msgstr "已收藏"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "已改"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.updated"
 msgstr "已改剧本「{name}」"
 
@@ -12982,12 +13806,12 @@ msgid "已改名为「{name}」"
 msgstr "已改名为「{name}」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.updated"
 msgstr "已改复盘"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.updated"
 msgstr "已改标签「{name}」"
 
@@ -13045,6 +13869,11 @@ msgstr "已用 {used}"
 msgid "已用 {used}，上限 {cap}；到了上限先删最旧的一天"
 msgstr "已用 {used}，上限 {cap}；到了上限先删最旧的一天"
 
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "已算"
+msgstr "已算"
+
 #: src/workspace/proposals.ts
 msgid "已经接受了，正在执行"
 msgstr "已经接受了，正在执行"
@@ -13069,7 +13898,7 @@ msgid "service.engine.busy"
 msgstr "已经有一个策略引擎在跑：先断开它"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.nameTaken"
 msgstr "已经有叫「{name}」的剧本"
 
@@ -13078,7 +13907,7 @@ msgid "已经有叫「{name}」的工具"
 msgstr "已经有叫「{name}」的工具"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.nameTaken"
 msgstr "已经有叫「{name}」的标签"
 
@@ -13087,7 +13916,7 @@ msgid "已经有叫「{name}」的模板"
 msgstr "已经有叫「{name}」的模板"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.hasTrades"
 msgstr "已经有成交的账户不能改仓位模式"
 
@@ -13102,11 +13931,6 @@ msgstr "已经有这个连接了"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "已经有这种语言了"
 msgstr "已经有这种语言了"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/replay-venue.ts
-msgid "execution.venue.alreadyTriggered"
-msgstr "已经触发了，不能再改触发价"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -13132,7 +13956,7 @@ msgctxt "tooltip"
 msgid "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 msgstr "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "已触发"
 msgstr "已触发"
 
@@ -13310,6 +14134,11 @@ msgstr "市价买"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.waitMarketFill"
 msgstr "市价入场单还没收到最终回报，本次未改动止盈止损。请先核对成交和保护单状态。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.dayNeedsResting"
+msgstr "市价单不能选 DAY 有效期"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -13542,6 +14371,11 @@ msgstr "平仓没有成交，{side} {qty} 的仓位还开着，原来的止盈�
 msgid "平台函数出错"
 msgstr "平台函数出错"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/trades.ts
+msgid "ledger.fail.invalidCover"
+msgstr "平台补款只随一笔模拟盘或回放成交写入，金额必须大于 0"
+
 #: src/analysis/cycle-tools.ts
 msgid "平均主线分"
 msgstr "平均主线分"
@@ -13718,6 +14552,18 @@ msgstr "开板次数"
 msgid "开模拟盘账户"
 msgstr "开模拟盘账户"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "开盘→收盘"
+msgstr "开盘→收盘"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "开盘买入收红"
+msgstr "开盘买入收红"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "开盘到收盘 · 均值"
+msgstr "开盘到收盘 · 均值"
+
 #: src/analysis/adapters/RecapHeadView.tsx
 msgid "开盘半小时"
 msgstr "开盘半小时"
@@ -13763,14 +14609,18 @@ msgstr "开过板"
 msgid "开过板又封回涨停的票，最近封住的在上面"
 msgstr "开过板又封回涨停的票，最近封住的在上面"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "开高低齐全"
+msgstr "开高低齐全"
+
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/trade-review/TradeReview.tsx
 msgid "异动"
 msgstr "异动"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "异动边缘"
@@ -13797,6 +14647,14 @@ msgstr "引擎来的单要带实例编号"
 #: src/connections/service/engine.ts
 msgid "引擎桥断了，下面是最后一帧"
 msgstr "引擎桥断了，下面是最后一帧"
+
+#: src/connections/service/engine.ts
+msgid "引擎没在时限内答复，可能已经改了，以上面显示的为准。"
+msgstr "引擎没在时限内答复，可能已经改了，以上面显示的为准。"
+
+#: src/connections/service/engine.ts
+msgid "引擎没在时限内答复，可能已经改了。"
+msgstr "引擎没在时限内答复，可能已经改了。"
 
 #: src/connections/service/engine.ts
 msgid "引擎没在运行"
@@ -13870,6 +14728,14 @@ msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "强信号"
+msgstr "强信号"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "强信号 ≥"
+msgstr "强信号 ≥"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "强势"
@@ -13915,6 +14781,14 @@ msgstr "强烈买入"
 #: src/analysis/adapters/RatingDial.tsx
 msgid "强烈卖出"
 msgstr "强烈卖出"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "归一"
+msgstr "归一"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "归一与分档"
+msgstr "归一与分档"
 
 #: src/analysis/financials-model.ts
 msgid "归母净利润"
@@ -13984,6 +14858,10 @@ msgstr "当天上榜的每个席位碰了几只票、买卖与净额，可只看
 msgid "当天最高连板数"
 msgstr "当天最高连板数"
 
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "当天分时走势"
+msgstr "当天分时走势"
+
 #: src/analysis/history-tools.ts
 msgid "当天封板率"
 msgstr "当天封板率"
@@ -14023,6 +14901,10 @@ msgstr "当天龙虎榜按净买额排，点一只票看它的买卖席位"
 #: src/analysis/ashare-tools.ts
 msgid "当日"
 msgstr "当日"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "当日没有数"
+msgstr "当日没有数"
 
 #: src/analysis/cycle-tools.ts
 msgid "当日涨幅"
@@ -14095,7 +14977,7 @@ msgid "待确认 {waiting}"
 msgstr "待确认 {waiting}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.batch.pendingPrefix"
 msgstr "待确认："
 
@@ -14137,7 +15019,7 @@ msgid "hotkey.app.shortcuts.name"
 msgstr "快捷键列表"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.snapshot"
 msgstr "快照"
 
@@ -14171,6 +15053,10 @@ msgstr "快速拉升、板块异动"
 msgid "快速涨跌"
 msgstr "快速涨跌"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "快速选区间"
+msgstr "快速选区间"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgid "念哪几档"
 msgstr "念哪几档"
@@ -14184,6 +15070,10 @@ msgstr "念完了。没听到：看系统音量与上面的音量"
 msgid "怎么在 OKX 建 API"
 msgstr "怎么在 OKX 建 API"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "怎么算"
+msgstr "怎么算"
+
 #: src/shell/GlobalEstop.tsx
 msgid "急停会停什么"
 msgstr "急停会停什么"
@@ -14194,6 +15084,7 @@ msgstr "急停会停什么"
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "总名义敞口"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "总市值"
@@ -14249,6 +15140,7 @@ msgstr "恢复主动买卖"
 msgid "恢复交易栏默认设置"
 msgstr "恢复交易栏默认设置"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "恢复默认"
 msgstr "恢复默认"
@@ -14358,7 +15250,8 @@ msgid "想再看一遍：菜单 › 帮助 › 工作区教程。"
 msgstr "想再看一遍：菜单 › 帮助 › 工作区教程。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.intents"
 msgstr "意图"
 
@@ -14409,7 +15302,7 @@ msgid "成交后持仓"
 msgstr "成交后持仓"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.accountMissing"
 msgstr "成交所属的账户不存在"
 
@@ -14433,7 +15326,7 @@ msgstr "成交明细"
 msgid "成交没取到"
 msgstr "成交没取到"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "成交量"
 msgstr "成交量"
 
@@ -14444,6 +15337,9 @@ msgstr "成交量统计"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -14514,6 +15410,10 @@ msgstr "我的模板"
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "我的音频…"
+msgstr "我的音频…"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.screenshot"
@@ -14565,13 +15465,17 @@ msgstr "所选下移一行"
 msgid "手写了一条明日验证（判 {target}）"
 msgstr "手写了一条明日验证（判 {target}）"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "手填"
+msgstr "手填"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
 msgid "ledger.source.manual"
 msgstr "手工"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.manualNoExternal"
 msgstr "手工账户不带 external"
 
@@ -14790,9 +15694,19 @@ msgid "扩展配色"
 msgstr "扩展配色"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.approvalPair"
 msgstr "批准人和批准时间要么都写，要么都不写"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLot"
+msgstr "批次不认识"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badCost"
+msgstr "批次的成本要大于 0"
 
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
@@ -14877,6 +15791,21 @@ msgstr "抛物线转向策略"
 msgid "抛物线转向策略 · Parabolic SAR Strategy"
 msgstr "抛物线转向策略 · Parabolic SAR Strategy"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹"
+msgstr "抢筹"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹占比"
+msgstr "抢筹占比"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹贡献"
+msgstr "抢筹贡献"
+
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
 msgstr "报价时刻"
@@ -14939,9 +15868,18 @@ msgstr "拆到左侧"
 msgid "拆解"
 msgstr "拆解"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "拉升与新高"
 msgstr "拉升与新高"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-rocket-changes.title"
+msgstr "拉升异动"
+
+#: src/analysis/ashare-tools.ts
+msgid "拉升异动"
+msgstr "拉升异动"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "拒绝"
@@ -15006,6 +15944,11 @@ msgstr "持仓"
 msgid "execution.levels.stale"
 msgstr "持仓或保护单已变化，请刷新后重试"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.editInLot"
+msgstr "持仓提醒在仓位的「设持仓提醒…」里按批次一起改"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "持仓时长"
 msgstr "持仓时长"
@@ -15017,6 +15960,11 @@ msgstr "持仓模式"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "持卖"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badHold"
+msgstr "持有天数要是不小于 1 的整数"
 
 #. placeholder {0}: rates.spotMaker
 #. placeholder {1}: rates.spotTaker
@@ -15051,6 +15999,10 @@ msgstr "指数"
 #: packages/market/src/catalog.ts
 msgid "market.segment.index"
 msgstr "指数"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "指数缺数据"
+msgstr "指数缺数据"
 
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/RatingDial.tsx
@@ -15101,7 +16053,7 @@ msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "按下新的组合键（Esc 取消，Backspace 清除）"
 
 #: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "按事件"
 msgstr "按事件"
 
@@ -15132,6 +16084,10 @@ msgstr "按住「全局急停」{0} 秒触发，中途松手就取消。键盘�
 msgid "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
 msgstr "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "按信号筛"
+msgstr "按信号筛"
+
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
 msgstr "按偏移排"
@@ -15148,10 +16104,18 @@ msgstr "按公告日对齐：交易日只看得到前一天及以前公告的报
 msgid "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
 msgstr "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "按分"
+msgstr "按分"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
 msgstr "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
+
+#: src/analysis/ashare-tools.ts
+msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
+msgstr "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
@@ -15166,9 +16130,17 @@ msgstr "按回放时刻重放的行情（经本机服务），不是实时行情
 msgid "按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线。现在只有模拟行情提供这张表。"
 msgstr "按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线。现在只有模拟行情提供这张表。"
 
+#: src/connections/service/engine.ts
+msgid "按成交额挑品种"
+msgstr "按成交额挑品种"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "按标签筛选"
 msgstr "按标签筛选"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "按档位筛"
+msgstr "按档位筛"
 
 #: src/analysis/ashare-tools.ts
 msgid "按概念或行业聚合当天的涨停梯队，涨停家数、最高板、档位、二板以上加权成主线分，前 30；点一行联动龙头"
@@ -15178,11 +16150,6 @@ msgstr "按概念或行业聚合当天的涨停梯队，涨停家数、最高板
 msgctxt "tooltip"
 msgid "按现在的语音、语速、音量念一句"
 msgstr "按现在的语音、语速、音量念一句"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "按现在的音量"
-msgstr "按现在的音量"
 
 #: src/workspace/templates/templates.ts
 msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
@@ -15196,6 +16163,10 @@ msgstr "按类别分组"
 msgctxt "tooltip"
 msgid "按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令"
 msgstr "按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "按类筛"
+msgstr "按类筛"
 
 #: src/analysis/tools.ts
 msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
@@ -15234,6 +16205,7 @@ msgstr "按题材分组"
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
 msgstr "挤不下的线没标名字，悬停线或看十字线读数"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "振幅"
@@ -15272,6 +16244,9 @@ msgid "换品种为 {symbol}"
 msgstr "换品种为 {symbol}"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "换手"
@@ -15300,12 +16275,12 @@ msgstr "排名"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/SealBookView.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "排序"
 msgstr "排序"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "排法"
@@ -15326,6 +16301,15 @@ msgstr "排除题材"
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "接了 {turns} 次棒"
 msgstr "接了 {turns} 次棒"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "接力"
+msgstr "接力"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "接力贡献"
+msgstr "接力贡献"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -15372,7 +16356,7 @@ msgstr "接棒时跟，拿到现在"
 msgid "接着查。"
 msgstr "接着查。"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "接近度"
 msgstr "接近度"
 
@@ -15404,6 +16388,11 @@ msgstr "提交订单"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "提供方"
 msgstr "提供方"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLead"
+msgstr "提前天数要是不小于 0 的整数"
 
 #: src/shell/alerts/AlertToasts.tsx
 msgid "提示"
@@ -15442,6 +16431,11 @@ msgstr "提示音关着：点一下打开，右键调音量"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
+msgid "提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听"
+msgstr "提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
 msgid "提示音的大小"
 msgstr "提示音的大小"
 
@@ -15452,7 +16446,7 @@ msgstr "提示音静音"
 #: src/logging/log.ts
 #: src/shell/menus/MainMenu.tsx
 #: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "提醒"
 msgstr "提醒"
 
@@ -15460,6 +16454,21 @@ msgstr "提醒"
 #: src/panels/catalog.ts
 msgid "panel.alerts.title"
 msgstr "提醒"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音"
+msgstr "提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音"
+
+#: src/shell/settings/SoundSettingsPage.tsx
+msgctxt "tooltip"
+msgid "提醒、订单和连接变化时响"
+msgstr "提醒、订单和连接变化时响"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧"
+msgstr "提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -15484,6 +16493,11 @@ msgstr "提醒触发时也发一条操作系统的通知，页面在后台也看
 msgctxt "tooltip"
 msgid "提醒触发的弹出提示到时自己收起；关了一直留着"
 msgstr "提醒触发的弹出提示到时自己收起；关了一直留着"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.mismatch"
+msgstr "提醒跟批次对不上"
 
 #: src/connections/agent/alice-sim.ts
 msgid "提问场景只有这一轮，开新对话再试别的。"
@@ -15790,6 +16804,10 @@ msgstr "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
 msgid "收盘连续 3 根高于前收进多，连续 3 根低于前收进空"
 msgstr "收盘连续 3 根高于前收进多，连续 3 根低于前收进空"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "收红"
+msgstr "收红"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.tightenApplied"
@@ -15831,6 +16849,7 @@ msgstr "收藏里没有匹配的品种"
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/connections/SourcesImport.tsx
 #: src/shell/GlobalEstop.tsx
 msgid "收起"
@@ -15874,6 +16893,10 @@ msgstr "改为全部工作区"
 msgid "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
 msgstr "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "改了立刻按新规则重算；每个数都有默认值"
+msgstr "改了立刻按新规则重算；每个数都有默认值"
+
 #: src/agent/ops.ts
 msgid "改列 {id}"
 msgstr "改列 {id}"
@@ -15896,7 +16919,7 @@ msgid "改图层 {id}"
 msgstr "改图层 {id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.wouldDuplicate"
 msgstr "改完会和另一笔成交重复"
 
@@ -15915,7 +16938,7 @@ msgid "改自选与提醒"
 msgstr "改自选与提醒"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.updateByAdapter"
 msgstr "改订单只由适配器做（挂单的状态是场所的状态）"
 
@@ -15996,6 +17019,21 @@ msgstr "放宽已生效"
 msgid "execution.risk.cooling"
 msgstr "放宽要冷却 24 小时：期间旧限额继续管用，到点后再确认一次才生效"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "放量"
+msgstr "放量"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "放量比"
+msgstr "放量比"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "放量高开"
+msgstr "放量高开"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
 msgstr "政府"
@@ -16025,6 +17063,10 @@ msgstr "数据"
 msgid "panel.dataStatus.title"
 msgstr "数据"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "数据不足"
+msgstr "数据不足"
+
 #: src/shell/settings/settings-pages.ts
 msgid "数据与扩展"
 msgstr "数据与扩展"
@@ -16033,6 +17075,10 @@ msgstr "数据与扩展"
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthMalformed"
 msgstr "数据异常"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "数据日期"
+msgstr "数据日期"
 
 #: src/analysis/RawDataView.tsx
 #: src/ui/Cite.tsx
@@ -16260,6 +17306,10 @@ msgstr "断线太久，中间的成交没补上"
 msgid "新价格坐标轴"
 msgstr "新价格坐标轴"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "新低"
+msgstr "新低"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "新入池"
 msgstr "新入池"
@@ -16420,6 +17470,10 @@ msgstr "新窗口"
 msgid "新股"
 msgstr "新股"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "新股不设涨跌幅"
+msgstr "新股不设涨跌幅"
+
 #: src/connections/agent/agent-trust.ts
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "新闻"
@@ -16438,6 +17492,10 @@ msgstr "新闻 · {source} · {when} · {title}"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "新面板"
 msgstr "新面板"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "新高"
+msgstr "新高"
 
 #: src/analysis/RawDataView.tsx
 msgid "新鲜度"
@@ -16485,6 +17543,11 @@ msgstr "无异常"
 msgid "无法并入，请腾出页签位置"
 msgstr "无法并入，请腾出页签位置"
 
+#. placeholder {0}: model.idle.length
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "无竞价成交 {0}"
+msgstr "无竞价成交 {0}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
@@ -16506,6 +17569,11 @@ msgstr "日 K 压缩"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "日 K 没取到"
 msgstr "日 K 没取到"
+
+#. placeholder {0}: day.limitError
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "日 K 没取到，涨跌停价判断不了：{0}"
+msgstr "日 K 没取到，涨跌停价判断不了：{0}"
 
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
@@ -16560,6 +17628,10 @@ msgstr "日盈上限"
 msgid "日线"
 msgstr "日线"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "日线存档还没备齐，60 日新高新低暂缺"
+msgstr "日线存档还没备齐，60 日新高新低暂缺"
+
 #: src/analysis/script/strategy-labels.ts
 msgid "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
 msgstr "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
@@ -16579,10 +17651,16 @@ msgstr "日线梯队"
 msgid "日线连板梯队"
 msgstr "日线连板梯队"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "旧规则未核对"
+msgstr "旧规则未核对"
+
 #: src/analysis/tools.ts
 msgid "早报"
 msgstr "早报"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "时刻"
 msgstr "时刻"
@@ -16632,6 +17710,10 @@ msgstr "时间「{textValue}」在 {zone} 的夏令时切换里不存在，请�
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "时间次序"
 msgstr "时间次序"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "时间流"
+msgstr "时间流"
 
 #: src/analysis/view-switch.ts
 msgid "时间线"
@@ -16784,10 +17866,29 @@ msgstr "昨天连板数未知"
 msgid "昨天首板"
 msgstr "昨天首板"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "昨收"
+msgstr "昨收"
+
+#. placeholder {0}: prevClose.toFixed(2)
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "昨收 {0}"
+msgstr "昨收 {0}"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "昨日"
 msgstr "昨日"
 
+#. placeholder {0}: part.raw
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "昨日 {0} 连板"
+msgstr "昨日 {0} 连板"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "昨日没涨停"
+msgstr "昨日没涨停"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent/agent-trust.ts
 msgid "昨日涨停"
@@ -16828,6 +17929,8 @@ msgstr "昨日涨停表现"
 msgid "昨日盘面"
 msgstr "昨日盘面"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "昨日连板"
 msgstr "昨日连板"
@@ -16861,6 +17964,11 @@ msgstr "显示 / 隐藏热力"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "显示{name}"
 msgstr "显示{name}"
+
+#. placeholder {0}: flagName[flag]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "显示「{0}」"
+msgstr "显示「{0}」"
 
 #. placeholder {0}: log.length
 #. placeholder {1}: log.length - LOG_PREVIEW
@@ -16934,22 +18042,28 @@ msgstr "曲线"
 msgid "曲线读数"
 msgstr "曲线读数"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "更多"
 msgstr "更多"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "更多：规则徽记、复制、导出"
+msgstr "更多：规则徽记、复制、导出"
+
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.updated"
 msgstr "更新 {size} 张订单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.updated"
 msgstr "更新 {size} 条{label}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.update.needsIdAndPatch"
 msgstr "更新要有 id 与 patch"
 
@@ -17009,16 +18123,32 @@ msgstr "有大卖盘"
 msgid "有数据源用到本机服务时才连"
 msgstr "有数据源用到本机服务时才连"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "有数据的日子都不能算"
+msgstr "有数据的日子都不能算"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "有数的票"
 msgstr "有数的票"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "有数的项不到覆盖门槛，分数不作数"
+msgstr "有数的项不到覆盖门槛，分数不作数"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "有数的项占权重 {coverage}%，按在的项重新归一"
+msgstr "有数的项占权重 {coverage}%，按在的项重新归一"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "有数的项占权重低于它不分档"
+msgstr "有数的项占权重低于它不分档"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "有新版 {version}"
 msgstr "有新版 {version}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.gapsNeedIncomplete"
 msgstr "有没核全的原因时 status 是 incomplete"
 
@@ -17038,6 +18168,11 @@ msgstr "有缺的分钟（照实断开，不补）：{0}"
 msgid "有行情的成分 {0} / {1}"
 msgstr "有行情的成分 {0} / {1}"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "有触发"
+msgstr "有触发"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "有问题"
 msgstr "有问题"
@@ -17161,6 +18296,10 @@ msgstr "未实装"
 msgid "未封住"
 msgstr "未封住"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "未开盘"
+msgstr "未开盘"
+
 #: src/agent/ops.ts
 msgid "未找到可撤销的模拟盘委托"
 msgstr "未找到可撤销的模拟盘委托"
@@ -17176,6 +18315,11 @@ msgstr "未接行情"
 #: src/analysis/adapters/AuctionHoldView.tsx
 msgid "未撮合买单"
 msgstr "未撮合买单"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "未收盘"
+msgstr "未收盘"
 
 #: src/analysis/ashare-tools.ts
 msgid "未晋级"
@@ -17316,9 +18460,17 @@ msgstr "本机"
 msgid "本机：{existingDetail}"
 msgstr "本机：{existingDetail}"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "本机存不下，没有导入"
+msgstr "本机存不下，没有导入"
+
 #: src/workspace/backup/backup-sources.ts
 msgid "本机存储写不进去"
 msgstr "本机存储写不进去"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "本机存储写不进去，没有删掉"
+msgstr "本机存储写不进去，没有删掉"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
@@ -17446,6 +18598,10 @@ msgctxt "tooltip"
 msgid "本机服务有没有连上，和它的版本"
 msgstr "本机服务有没有连上，和它的版本"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "本机服务没存到 09:25 的最终竞价，开盘价不知道，不拿更早的指示价顶；收盘定稿后按日线的开盘价补上"
+msgstr "本机服务没存到 09:25 的最终竞价，开盘价不知道，不拿更早的指示价顶；收盘定稿后按日线的开盘价补上"
+
 #: src/shell/settings/backup-texts.ts
 msgid "本机服务没接受（{code}）"
 msgstr "本机服务没接受（{code}）"
@@ -17487,6 +18643,10 @@ msgstr "本机服务没有答回来"
 #: src/shell/settings/McpTokens.tsx
 msgid "本机服务没有答复。"
 msgstr "本机服务没有答复。"
+
+#: src/connections/service/engine.ts
+msgid "本机服务没有给出回测记录"
+msgstr "本机服务没有给出回测记录"
 
 #. js-lingui-explicit-id
 #: packages/service/src/monitor/service.ts
@@ -17546,6 +18706,10 @@ msgstr "本机服务没连上：连上以后才能看和改网络设置。"
 msgid "本机服务没连上：连上以后才能看和清空本地历史。"
 msgstr "本机服务没连上：连上以后才能看和清空本地历史。"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "本机服务版本旧，这条提醒选的声音没存下来，触发时按设置里的响"
+msgstr "本机服务版本旧，这条提醒选的声音没存下来，触发时按设置里的响"
+
 #: src/connections/service/local-service.ts
 msgid "本机服务的回答不是 JSON"
 msgstr "本机服务的回答不是 JSON"
@@ -17599,6 +18763,10 @@ msgstr "本机的 http 页面只在开发时能嵌，正式版只收 https"
 msgctxt "tooltip"
 msgid "本机的 OpenAlice，在对话面板里跟你聊天"
 msgstr "本机的 OpenAlice，在对话面板里跟你聊天"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "本机的全市场日线存档里没有那一天"
+msgstr "本机的全市场日线存档里没有那一天"
 
 #: src/connections/connect/connection-state.ts
 msgid "本机进程，没有账户和下单"
@@ -17682,6 +18850,8 @@ msgstr "机构"
 msgid "机构净买"
 msgstr "机构净买"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "权重"
 msgstr "权重"
@@ -17721,6 +18891,11 @@ msgstr "条"
 msgid "条件"
 msgstr "条件"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "分钟信号回放的表单"
+msgid "条件"
+msgstr "条件"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 #: packages/alerts/src/watch.ts
@@ -17730,6 +18905,10 @@ msgstr "条件不认识"
 #: src/analysis/brief/resolve.ts
 msgid "条件只能二选一：比某一列，或看那一行在不在"
 msgstr "条件只能二选一：比某一列，或看那一行在不在"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "条件没成立过"
+msgstr "条件没成立过"
 
 #: src/analysis/brief/resolve.ts
 msgid "条件要写比哪一列，或写 exists"
@@ -17773,7 +18952,7 @@ msgid "来源：{label}"
 msgstr "来源：{label}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badSource"
 msgstr "来源是 {list}"
 
@@ -17793,9 +18972,15 @@ msgstr "极度恐慌"
 msgid "极度贪婪"
 msgstr "极度贪婪"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/PrevSealedView.tsx
 #: src/analysis/ashare-tools.ts
+msgid "板"
+msgstr "板"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
 msgid "板"
 msgstr "板"
 
@@ -17803,8 +18988,12 @@ msgstr "板"
 msgid "板上无单"
 msgstr "板上无单"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -18022,12 +19211,20 @@ msgstr "标为已核对"
 msgid "标准"
 msgstr "标准"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "标的"
+msgstr "标的"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "标的从哪来"
+msgstr "标的从哪来"
+
 #: src/analysis/ashare-tools.ts
 msgid "标签"
 msgstr "标签"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.uiOnly"
 msgstr "标签（错误类型）只能在界面上建、改、删"
 
@@ -18040,14 +19237,18 @@ msgid "标签已满，关掉一个再打开"
 msgstr "标签已满，关掉一个再打开"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.badGroup"
 msgstr "标签的组是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.needsName"
 msgstr "标签要有名字（1 到 64 个字）"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "标记"
+msgstr "标记"
 
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "标识不合规"
@@ -18081,6 +19282,10 @@ msgstr "样本 {0} · 上次检测 {1}"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "样本 {0} · 还没检测过"
 msgstr "样本 {0} · 还没检测过"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "样本 {pending} 分钟"
+msgstr "样本 {pending} 分钟"
 
 #. placeholder {0}: part.sample
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -18148,6 +19353,7 @@ msgstr "框选一段时间，看哪些板块资金流出、哪些流入、各有
 msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 msgstr "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "档位"
 msgstr "档位"
@@ -18358,7 +19564,7 @@ msgid "模拟 EMA"
 msgstr "模拟 EMA"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.adapterCreates"
 msgstr "模拟、回放、实盘的账户只由适配器创建"
 
@@ -18409,7 +19615,7 @@ msgid "模拟盘 {account}：撤销委托 {order}"
 msgstr "模拟盘 {account}：撤销委托 {order}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.reset"
 msgstr "模拟盘「{name}」已重置"
 
@@ -18417,12 +19623,22 @@ msgstr "模拟盘「{name}」已重置"
 msgid "模拟盘市场"
 msgstr "模拟盘市场"
 
+#. placeholder {0}: what(orders[0]!)
+#: src/shell/alerts/liquidation-notice.ts
+msgid "模拟盘强平：{0}"
+msgstr "模拟盘强平：{0}"
+
+#. placeholder {0}: orders.length
+#: src/shell/alerts/liquidation-notice.ts
+msgid "模拟盘强平：同一次平掉 {0} 张单"
+msgstr "模拟盘强平：同一次平掉 {0} 张单"
+
 #: src/agent/ops.ts
 msgid "模拟盘持仓已变化或不存在，请重新查询"
 msgstr "模拟盘持仓已变化或不存在，请重新查询"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.paperByAdapter"
 msgstr "模拟盘的设置只由适配器记在模拟盘账户上"
 
@@ -18441,7 +19657,7 @@ msgid "模拟盘账户名"
 msgstr "模拟盘账户名"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.resetByAdapter"
 msgstr "模拟盘重置只由适配器做"
 
@@ -18496,9 +19712,10 @@ msgstr "横轴：封板时刻"
 msgid "次/分"
 msgstr "次/分"
 
-#: src/analysis/ashare-tools.ts
-msgid "次序"
-msgstr "次序"
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "次日"
+msgstr "次日"
 
 #: src/analysis/history-tools.ts
 msgid "次日封板率"
@@ -18531,6 +19748,10 @@ msgstr "次日打板溢价"
 msgid "次日打板溢价（均值）"
 msgstr "次日打板溢价（均值）"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "次日未收盘"
+msgstr "次日未收盘"
+
 #: src/analysis/history-tools.ts
 msgid "次日涨停"
 msgstr "次日涨停"
@@ -18546,6 +19767,14 @@ msgstr "次日炸板"
 #: src/analysis/history-tools.ts
 msgid "次日炸板（均值）"
 msgstr "次日炸板（均值）"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "次日还没收盘"
+msgstr "次日还没收盘"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "次日还没收盘，收盘定稿后补上"
+msgstr "次日还没收盘，收盘定稿后补上"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -18573,6 +19802,11 @@ msgstr "止损"
 msgid "止损 {stopLoss}"
 msgstr "止损 {stopLoss}"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopTooBig"
+msgstr "止损 % 要小于 100"
+
 #: src/analysis/tools.ts
 msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
 msgstr "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
@@ -18580,6 +19814,11 @@ msgstr "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：�
 #: src/analysis/tools.ts
 msgid "止损价"
 msgstr "止损价"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopZero"
+msgstr "止损价取整后是 0，止损 % 设小一点"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -18600,6 +19839,16 @@ msgid "止盈 {takeProfit}"
 msgstr "止盈 {takeProfit}"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.negativePct"
+msgstr "止盈 %、止损 % 不能是负数"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.nothing"
+msgstr "止盈、止损、到期至少设一项"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.takeProfitSide"
 msgstr "止盈价要{direction}入场价 {reference}"
@@ -18617,9 +19866,18 @@ msgstr "止盈止损单上不能再挂止盈止损"
 msgid "止跌"
 msgstr "止跌"
 
+#. placeholder {0}: symbols.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
+msgstr "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "正在取 K 线…"
 msgstr "正在取 K 线…"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "正在取分钟 K…"
+msgstr "正在取分钟 K…"
 
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/workspace/SavedViewOption.tsx
@@ -18719,6 +19977,10 @@ msgstr "正在检查…"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "正在测试…"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "正在用"
+msgstr "正在用"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在登记…"
@@ -18868,6 +20130,10 @@ msgstr "此刻封住的，现在仍封住 {0} 只"
 msgid "此刻没有开板后回封的"
 msgstr "此刻没有开板后回封的"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "此刻没有异动"
+msgstr "此刻没有异动"
+
 #: src/analysis/ashare-tools.ts
 msgid "此刻没有炸板"
 msgstr "此刻没有炸板"
@@ -18875,6 +20141,10 @@ msgstr "此刻没有炸板"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "此刻没有距涨停 3% 以内的个股"
 msgstr "此刻没有距涨停 3% 以内的个股"
+
+#: src/analysis/ashare-tools.ts
+msgid "此刻的涨停、炸板、翘板、跌停、60 日新高新低与放量，一只票一行，可按信号筛；也能看盘口异动的时间流"
+msgstr "此刻的涨停、炸板、翘板、跌停、60 日新高新低与放量，一只票一行，可按信号筛；也能看盘口异动的时间流"
 
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "此刻还没有封住的个股"
@@ -19027,6 +20297,20 @@ msgstr "比值"
 msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
 msgstr "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
 
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "比开盘"
+msgstr "比开盘"
+
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "比昨收"
+msgstr "比昨收"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "比昨收"
+msgstr "比昨收"
+
 #: src/analysis/ashare-tools.ts
 msgid "比板价"
 msgstr "比板价"
@@ -19034,6 +20318,10 @@ msgstr "比板价"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "比率看差额（百分点），不算变化率"
 msgstr "比率看差额（百分点），不算变化率"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "比较"
+msgstr "比较"
 
 #: src/analysis/brief/display.ts
 msgid "比阈值低 {amount}"
@@ -19145,6 +20433,10 @@ msgstr "池子上游给的封单额（快照值，不分真假）"
 msgid "池封单"
 msgstr "池封单"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "没从开盘给起"
+msgstr "没从开盘给起"
+
 #: src/analysis/adapters/NextSealView.tsx
 msgid "没再涨停"
 msgstr "没再涨停"
@@ -19216,6 +20508,7 @@ msgstr "没复制上，点一下上面的文字全选后手动复制"
 msgid "没复制上，点一下上面的文字全选后手动复制。"
 msgstr "没复制上，点一下上面的文字全选后手动复制。"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/shell/settings/AboutSettingsPage.tsx
@@ -19226,9 +20519,29 @@ msgstr "没复制上：浏览器不让写剪贴板"
 msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
 msgstr "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "没存到 09:25 的竞价结果（最后一份 {missedAt}，那时委托没撮合）"
+msgstr "没存到 09:25 的竞价结果（最后一份 {missedAt}，那时委托没撮合）"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "没存到 09:25 的竞价结果（最后一份 {missedAt}），对照算不了。"
+msgstr "没存到 09:25 的竞价结果（最后一份 {missedAt}），对照算不了。"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没存到 09:25 的结果"
+msgstr "没存到 09:25 的结果"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没存到 09:25 的结果，这一天打不了分"
+msgstr "没存到 09:25 的结果，这一天打不了分"
+
 #: src/analysis/digest-tools.ts
 msgid "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
 msgstr "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "没存档"
+msgstr "没存档"
 
 #. placeholder {0}: status.error
 #: src/shell/settings/TradeArchiveSettings.tsx
@@ -19276,6 +20589,10 @@ msgstr "没成功"
 msgid "没撤成 {0, plural, other {# 项}}：{1}"
 msgstr "没撤成 {0, plural, other {# 项}}：{1}"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "没收红"
+msgstr "没收红"
+
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "没改成"
 msgstr "没改成"
@@ -19283,6 +20600,11 @@ msgstr "没改成"
 #: src/shell/settings/BackupSection.tsx
 msgid "没有"
 msgstr "没有"
+
+#. placeholder {0}: top.toFixed(2)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没有 {min} 分及以上的票：今天最高 {0} 分"
+msgstr "没有 {min} 分及以上的票：今天最高 {0} 分"
 
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "没有上榜个股"
@@ -19492,13 +20814,17 @@ msgid "没有待确认的东西。"
 msgstr "没有待确认的东西。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.noTrades"
 msgstr "没有成交"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "没有成交"
 msgstr "没有成交"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "没有成交额"
+msgstr "没有成交额"
 
 #. placeholder {0}: item.outcome
 #: src/shell/agents/PendingQueueDialog.tsx
@@ -19516,17 +20842,18 @@ msgid "没有找到本机服务：请用桌面版打开 KATANA"
 msgstr "没有找到本机服务：请用桌面版打开 KATANA"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.delete.noneSpecified"
 msgstr "没有指定要删的记录"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.noneToUpdate"
 msgstr "没有指定要改的订单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.noneToUpdate"
 msgstr "没有指定要改的记录"
 
@@ -19553,6 +20880,10 @@ msgstr "没有日 K"
 #: src/analysis/adapters/RecapHeadView.tsx
 msgid "没有昨天的可比"
 msgstr "没有昨天的可比"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "没有昨收"
+msgstr "没有昨收"
 
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
@@ -19597,9 +20928,17 @@ msgstr "没有满足条件的票（换档位、范围或上市满一年的筛选
 msgid "没有版本行"
 msgstr "没有版本行"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "没有票命中选的信号"
+msgstr "没有票命中选的信号"
+
 #: src/workspace/store.ts
 msgid "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
 msgstr "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "没有竞价涨幅"
+msgstr "没有竞价涨幅"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "没有符合筛选的提醒"
@@ -19655,7 +20994,8 @@ msgid "execution.invalid.noProtection"
 msgstr "没有要设置的止盈止损"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.fail.noRecords"
 msgstr "没有记录"
 
@@ -19681,17 +21021,18 @@ msgid "没有这个 Agent"
 msgstr "没有这个 Agent"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.notFound"
 msgstr "没有这个剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noPlaybook"
 msgstr "没有这个剧本；先 playbook.create"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/dispatch.ts
 msgid "ledger.fail.unknownAction"
 msgstr "没有这个动作：{type}"
 
@@ -19704,7 +21045,7 @@ msgid "没有这个工作区"
 msgstr "没有这个工作区"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.notFound"
 msgstr "没有这个批次"
 
@@ -19713,12 +21054,12 @@ msgid "没有这个数据源"
 msgstr "没有这个数据源"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.notFound"
 msgstr "没有这个标签"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noTag"
 msgstr "没有这个标签；先 tag.create"
 
@@ -19731,7 +21072,7 @@ msgid "没有这个永续"
 msgstr "没有这个永续"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.unknownVersion"
 msgstr "没有这个策略版本（{strategyVersionId}），先 strategyVersion.add"
 
@@ -19746,7 +21087,10 @@ msgid "execution.account.notFound"
 msgstr "没有这个账户"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.fail.noAccount"
 msgstr "没有这个账户"
 
@@ -19771,7 +21115,7 @@ msgid "没有这些面板种类：{0}"
 msgstr "没有这些面板种类：{0}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.notFound"
 msgstr "没有这份复盘"
 
@@ -19807,12 +21151,12 @@ msgid "service.okx.trade.noOrder"
 msgstr "没有这张订单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.notFound"
 msgstr "没有这张订单：{id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.notFound"
 msgstr "没有这条{label}：{id}"
 
@@ -19832,7 +21176,7 @@ msgid "没有这条待确认"
 msgstr "没有这条待确认"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.notFound"
 msgstr "没有这条记录：{id}"
 
@@ -19841,7 +21185,7 @@ msgid "没有这种面板"
 msgstr "没有这种面板"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.notFound"
 msgstr "没有这笔成交"
 
@@ -19894,6 +21238,10 @@ msgstr "没有连接提供 {symbol} 的日 K"
 #: src/analysis/functions.ts
 msgid "没有连接提供 {symbol} 的行情"
 msgstr "没有连接提供 {symbol} 的行情"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "没有连接提供「分钟信号回放」（cn.minuteReplay）：连上 A 股公开数据或模拟行情。"
+msgstr "没有连接提供「分钟信号回放」（cn.minuteReplay）：连上 A 股公开数据或模拟行情。"
 
 #. placeholder {0}: cite.dataset
 #. placeholder {0}: reason.missing
@@ -20004,6 +21352,15 @@ msgstr "没装上"
 msgid "没装上：连不上本机服务"
 msgstr "没装上：连不上本机服务"
 
+#. placeholder {0}: missed.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "没触发 · {0} 只"
+msgstr "没触发 · {0} 只"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "没触发的标的"
+msgstr "没触发的标的"
+
 #: src/shell/settings/AboutDocDialog.tsx
 msgid "没读到：刷新页面再试一次。"
 msgstr "没读到：刷新页面再试一次。"
@@ -20019,6 +21376,10 @@ msgstr "没连行情时面板是空的：在 菜单 › 连接 接上数据源�
 #: src/analysis/premarket-tools.ts
 msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。表里列最新的 90 条，一共几条看上面的读数。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
 msgstr "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。表里列最新的 90 条，一共几条看上面的读数。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
+
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "沪"
+msgstr "沪"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -20038,7 +21399,7 @@ msgstr "沪深 300"
 msgid "沪深 300（IF）"
 msgstr "沪深 300（IF）"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "沪深京"
 msgstr "沪深京"
 
@@ -20124,6 +21485,7 @@ msgid "流动资产"
 msgstr "流动资产"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/sources/dataset-names.ts
@@ -20236,10 +21598,13 @@ msgstr "涨 / 平 / 跌"
 msgid "涨 5% 以上"
 msgstr "涨 5% 以上"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
@@ -20464,9 +21829,18 @@ msgstr "涨跌"
 msgid "涨跌与成交额"
 msgstr "涨跌与成交额"
 
-#: src/analysis/ashare-tools.ts
-msgid "涨跌停（封板、开板）"
-msgstr "涨跌停（封板、开板）"
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "涨跌停"
+msgstr "涨跌停"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "涨跌停价按板块与 ST 规则；翘板是摸过跌停后收在开盘价之上；新高新低比前 59 个交易日的复权收盘；放量是量比不低于 2。停牌与不设涨跌幅的新股不判涨跌停。"
+msgstr "涨跌停价按板块与 ST 规则；翘板是摸过跌停后收在开盘价之上；新高新低比前 59 个交易日的复权收盘；放量是量比不低于 2。停牌与不设涨跌幅的新股不判涨跌停。"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "涨跌停按现在的名字算"
+msgstr "涨跌停按现在的名字算"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布"
@@ -20498,10 +21872,14 @@ msgstr "涨跌家数"
 msgid "涨跌家数暂时取不到，{seconds} 秒后再试"
 msgstr "涨跌家数暂时取不到，{seconds} 秒后再试"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -20514,6 +21892,10 @@ msgstr "涨跌幅"
 msgid "涨跌幅分布（家数）"
 msgstr "涨跌幅分布（家数）"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "涨跌幅档位"
+msgstr "涨跌幅档位"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "涨跌颜色"
@@ -20524,10 +21906,15 @@ msgstr "涨跌颜色"
 msgid "panel.analysis-tool.cn-speed-up.title"
 msgstr "涨速"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "涨速"
 msgstr "涨速"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "涨速 = 此刻价 ÷ 5 分钟前的快照价 − 1，表头写实际比的是几分钟前。不跨午休与隔夜，样本不满 5 分钟不算。"
+msgstr "涨速 = 此刻价 ÷ 5 分钟前的快照价 − 1，表头写实际比的是几分钟前。不跨午休与隔夜，样本不满 5 分钟不算。"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -20539,13 +21926,13 @@ msgstr "深"
 msgid "market.venue.szse.mark"
 msgstr "深"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "深"
+msgstr "深"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
-msgstr "深交所"
-
-#: src/analysis/ashare-tools.ts
-msgid "深交所"
 msgstr "深交所"
 
 #: src/analysis/web-page.ts
@@ -20562,6 +21949,11 @@ msgstr "深度曲线"
 msgid "深成"
 msgstr "深成"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "深证A指"
+msgstr "深证A指"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
@@ -20665,6 +22057,9 @@ msgstr "清除"
 msgid "清除：{0}"
 msgstr "清除：{0}"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -20756,6 +22151,7 @@ msgstr "炸了 {n}"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -20948,6 +22344,11 @@ msgstr "版本对不上"
 msgid "物价"
 msgstr "物价"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "特征"
+msgstr "特征"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -20994,6 +22395,7 @@ msgstr "环境要是 demo（模拟）或 live（实盘）"
 msgid "现代 90/90/90"
 msgstr "现代 90/90/90"
 
+#: src/analysis/adapters/minute-labels.ts
 #: src/analysis/ashare-tools.ts
 msgid "现价"
 msgstr "现价"
@@ -21335,6 +22737,7 @@ msgctxt "tooltip"
 msgid "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
 msgstr "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
 msgid "盘中"
@@ -21344,6 +22747,14 @@ msgstr "盘中"
 msgctxt "模板分组短名"
 msgid "盘中"
 msgstr "盘中"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "盘中 · 按现价"
+msgstr "盘中 · 按现价"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "盘中：全天与开盘到收盘按现价，15:05 收盘定稿"
+msgstr "盘中：全天与开盘到收盘按现价，15:05 收盘定稿"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "盘中取分钟线的间隔"
@@ -21368,7 +22779,7 @@ msgid "盘中封单还会变，收盘后再看更准"
 msgstr "盘中封单还会变，收盘后再看更准"
 
 #: src/analysis/ashare-tools.ts
-#: src/connections/sources/dataset-names.ts
+#: src/connections/agent/agent-trust.ts
 msgid "盘中异动"
 msgstr "盘中异动"
 
@@ -21376,6 +22787,14 @@ msgstr "盘中异动"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-changes.title"
 msgstr "盘中异动"
+
+#: src/connections/sources/dataset-names.ts
+msgid "盘中异动聚合"
+msgstr "盘中异动聚合"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "盘中才有涨速"
+msgstr "盘中才有涨速"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -21418,6 +22837,7 @@ msgid "盘口 {0}"
 msgstr "盘口 {0}"
 
 #: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
 msgid "盘口异动"
 msgstr "盘口异动"
 
@@ -21447,6 +22867,10 @@ msgctxt "模板分组短名"
 msgid "盘后"
 msgstr "盘后"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "盘面"
+msgstr "盘面"
+
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "目前封住"
 msgstr "目前封住"
@@ -21471,6 +22895,14 @@ msgstr "直连"
 msgid "相同百分比坐标轴"
 msgstr "相同百分比坐标轴"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "相对开盘"
+msgstr "相对开盘"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "相对昨收"
+msgstr "相对昨收"
+
 #. placeholder {0}: row.date
 #. placeholder {1}: theme.name
 #: src/analysis/adapters/DailyDigestView.tsx
@@ -21492,10 +22924,6 @@ msgstr "看哪一刻领到谁"
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "看哪一天"
 msgstr "看哪一天"
-
-#: src/analysis/ashare-tools.ts
-msgid "看哪一类"
-msgstr "看哪一类"
 
 #: src/shell/alerts/WatchFields.tsx
 msgid "看哪条"
@@ -21522,6 +22950,7 @@ msgstr "看板"
 msgid "看板模板"
 msgstr "看板模板"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "看法"
 msgstr "看法"
@@ -21722,9 +23151,14 @@ msgstr "科"
 msgid "科创 50"
 msgstr "科创 50"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "科创50"
+msgstr "科创50"
+
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "科创板"
@@ -21890,6 +23324,12 @@ msgstr "竞价"
 msgid "panel.analysis-tool.cn-auction.title"
 msgstr "竞价"
 
+#. placeholder {0}: model.date
+#. placeholder {1}: snapshot.clock
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价 {0} {1}"
+msgstr "竞价 {0} {1}"
+
 #: src/analysis/ashare-tools.ts
 msgid "竞价上涨"
 msgstr "竞价上涨"
@@ -21898,34 +23338,115 @@ msgstr "竞价上涨"
 msgid "竞价下跌"
 msgstr "竞价下跌"
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "竞价价"
 msgstr "竞价价"
 
-#: src/analysis/premarket-tools.ts
-msgid "竞价总额"
-msgstr "竞价总额"
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "竞价基准"
+msgstr "竞价基准"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "竞价对照"
+msgstr "竞价对照"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "竞价对照的口径"
+msgstr "竞价对照的口径"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "竞价封涨停"
+msgstr "竞价封涨停"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "竞价封涨停，买不进"
+msgstr "竞价封涨停，买不进"
+
+#. placeholder {0}: model.date ?? ''
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价未结束，下面是 {0} 的"
+msgstr "竞价未结束，下面是 {0} 的"
+
+#. placeholder {0}: model.date ?? ''
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价未结束：今天的竞价 09:25 出结果，下面是 {0} 的竞价"
+msgstr "竞价未结束：今天的竞价 09:25 出结果，下面是 {0} 的竞价"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "竞价榜"
+msgstr "竞价榜"
+
+#: src/analysis/ashare-tools.ts
+msgid "竞价榜带题材、层级、09:15–09:25 走势与当日 / 次日收益，按层级、盘面、板块筛，自选置顶；上面是竞价强的票后来怎样；点一行联动"
+msgstr "竞价榜带题材、层级、09:15–09:25 走势与当日 / 次日收益，按层级、盘面、板块筛，自选置顶；上面是竞价强的票后来怎样；点一行联动"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价涨停"
+msgstr "竞价涨停"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "竞价涨停挂单"
 msgstr "竞价涨停挂单"
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "竞价涨幅"
 msgstr "竞价涨幅"
 
-#: src/analysis/premarket-tools.ts
-msgid "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。"
-msgstr "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。"
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "竞价涨幅台阶与每分钟竞价金额"
+msgstr "竞价涨幅台阶与每分钟竞价金额"
 
 #: src/analysis/premarket-tools.ts
-msgid "竞价量"
-msgstr "竞价量"
+msgid "竞价的数由本机服务在 09:15–09:25 每分钟存一份，服务没开着的日子没有。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机日线存档，收盘前按现价。"
+msgstr "竞价的数由本机服务在 09:15–09:25 每分钟存一份，服务没开着的日子没有。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机日线存档，收盘前按现价。"
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价结果还没到（09:25 撮合），现在还不能打分"
+msgstr "竞价结果还没到（09:25 撮合），现在还不能打分"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/ashare-tools.ts
+#: src/analysis/auction-score-tool.ts
+msgid "竞价评分"
+msgstr "竞价评分"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-score.title"
+msgstr "竞价评分"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "竞价评分规则"
+msgstr "竞价评分规则"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "竞价跌停"
+msgstr "竞价跌停"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "竞价还在进行，09:25 出结果后才有对照。"
+msgstr "竞价还在进行，09:25 出结果后才有对照。"
+
+#. placeholder {0}: asOfClock ?? '—'
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "竞价进行中 · 已存到 {0} · 09:25 出结果"
+msgstr "竞价进行中 · 已存到 {0} · 09:25 出结果"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "竞价金额"
 msgstr "竞价金额"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价额"
+msgstr "竞价额"
 
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "端口"
@@ -21948,12 +23469,13 @@ msgid "第 {0} 页"
 msgstr "第 {0} 页"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.where.recordNo"
 msgstr "第 {n} 条"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.where.tradeNo"
 msgstr "第 {n} 笔"
 
@@ -22012,17 +23534,17 @@ msgid "策略报了 {errors} 个错误"
 msgstr "策略报了 {errors} 个错误"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.strategyVersions"
 msgstr "策略版本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.versionMismatch"
 msgstr "策略版本不属于这个策略编号"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.strategyOnly"
 msgstr "策略编号和版本只属于 strategy 的意图（人工单明写没有策略）"
 
@@ -22031,11 +23553,22 @@ msgstr "策略编号和版本只属于 strategy 的意图（人工单明写没�
 msgid "策略运行"
 msgstr "策略运行"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.runCenter.keywords"
+msgstr "策略运行、运行策略、挂策略、启动策略、停止策略、自动交易、实盘、模拟盘"
+
 #. placeholder {0}: shown.length
 #. placeholder {1}: props.stocks.length
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "筛出 {0} / {1}"
 msgstr "筛出 {0} / {1}"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: items.length
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "筛出 {0} / {1} 只"
+msgstr "筛出 {0} / {1} 只"
 
 #. placeholder {0}: shown.length
 #. placeholder {1}: items.length
@@ -22047,6 +23580,10 @@ msgstr "筛出 {0} / {1} 条"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "筛选"
 msgstr "筛选"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "筛选下没有票"
+msgstr "筛选下没有票"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "筛选交易所"
@@ -22073,6 +23610,10 @@ msgstr "简单交易模式"
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "算不稳"
 msgstr "算不稳"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "算了的只 × 日 / 区间里全部的只 × 日；有问题的照算并标出"
+msgstr "算了的只 × 日 / 区间里全部的只 × 日；有问题的照算并标出"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "算接棒"
@@ -22172,6 +23713,10 @@ msgstr "系统钥匙串出错，不能保存密钥（详情见桌面外壳的日
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "红涨绿跌"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "红盘"
+msgstr "红盘"
 
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "红盘率"
@@ -22345,6 +23890,10 @@ msgstr "组合保证金模式"
 msgid "panel.group.terminal.title"
 msgstr "终端"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "经典 · {name}"
+msgstr "经典 · {name}"
+
 #: src/analysis/history-tools.ts
 msgid "经典 87/87/87"
 msgstr "经典 87/87/87"
@@ -22369,6 +23918,10 @@ msgstr "经营活动现金流净额"
 #: src/analysis/financials-model.ts
 msgid "经营活动现金流净额 ÷ 净利润"
 msgstr "经营活动现金流净额 ÷ 净利润"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "结束"
+msgstr "结束"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "结束日期"
@@ -22397,6 +23950,10 @@ msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」
 msgid "给成交 {id} 写备注"
 msgstr "给成交 {id} 写备注"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "给现在这套规则起个名字"
+msgstr "给现在这套规则起个名字"
+
 #: src/connections/sources/dataset-names.ts
 msgid "统计天数"
 msgstr "统计天数"
@@ -22421,6 +23978,10 @@ msgstr "综合分"
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
 msgstr "绿涨红跌"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "绿盘"
+msgstr "绿盘"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/book-sync.ts
@@ -22470,6 +24031,10 @@ msgstr "缺 {days} 日"
 msgid "ledger.backup.missingKind"
 msgstr "缺 {kind}"
 
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "缺 {missing} 分钟，断开不补"
+msgstr "缺 {missing} 分钟，断开不补"
+
 #: src/shell/workspace/SavedViewOption.tsx
 msgid "缺 {name} 连接"
 msgstr "缺 {name} 连接"
@@ -22492,6 +24057,10 @@ msgstr "缺上一期，单季算不出"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺什么"
 msgstr "缺什么"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "缺分钟"
+msgstr "缺分钟"
 
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
@@ -22520,6 +24089,10 @@ msgstr "缺少 {0}"
 msgid "execution.levels.noLast"
 msgstr "缺少最新价，无法判断分档保护方向"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "缺开盘价"
+msgstr "缺开盘价"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺数"
 msgstr "缺数"
@@ -22533,9 +24106,17 @@ msgstr "缺数据"
 msgid "缺数据 {0} 项"
 msgstr "缺数据 {0} 项"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "缺日线"
+msgstr "缺日线"
+
 #: src/analysis/definition.ts
 msgid "缺标题（title）"
 msgstr "缺标题（title）"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "缺的分钟不补零量，放量比按实有的柱往前数。"
+msgstr "缺的分钟不补零量，放量比按实有的柱往前数。"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -22653,6 +24234,7 @@ msgstr "翘了"
 msgid "翘了 {n}"
 msgstr "翘了 {n}"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "翘板"
@@ -22698,7 +24280,10 @@ msgstr "联动"
 #. placeholder {0}: String(row.name)
 #. placeholder {0}: event.name
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 msgid "联动到 {0}"
 msgstr "联动到 {0}"
 
@@ -22940,6 +24525,7 @@ msgstr "自带助手的模型凭据"
 msgid "自带助手里没有这个会话了"
 msgstr "自带助手里没有这个会话了"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
@@ -22956,6 +24542,11 @@ msgstr "自选"
 #: src/panels/catalog.ts
 msgid "panel.watchlist.title"
 msgstr "自选"
+
+#. placeholder {0}: props.watchlist.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "自选 · {0} 只"
+msgstr "自选 · {0} 只"
 
 #: src/workspace/templates/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
@@ -23013,6 +24604,10 @@ msgstr "自选的波动与回撤"
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "自选相关"
 msgstr "自选相关"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "自选置顶"
+msgstr "自选置顶"
 
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
@@ -23250,6 +24845,10 @@ msgstr "行情没取到"
 msgid "service.alpaca.badFeed"
 msgstr "行情源只能是 iex 或 sip"
 
+#: src/shell/alerts/alert-notify.ts
+msgid "行情超过 90 秒没来，现在没在盯"
+msgstr "行情超过 90 秒没来，现在没在盯"
+
 #: src/connections/connect/connection-view.ts
 msgid "行情通道"
 msgstr "行情通道"
@@ -23483,14 +25082,43 @@ msgstr "要选模拟或实盘"
 msgid "service.alpaca.badEnv"
 msgstr "要选模拟盘"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
 msgid "覆盖"
 msgstr "覆盖"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "覆盖：标的 × 日"
+msgstr "覆盖：标的 × 日"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "覆盖门槛"
+msgstr "覆盖门槛"
+
+#: src/analysis/abnormal-edge-tool.ts
 msgid "观察"
 msgstr "观察"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则"
+msgstr "规则"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则（已改）"
+msgstr "规则（已改）"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "规则名"
+msgstr "规则名"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则徽记"
+msgstr "规则徽记"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "规则评分 · 未历史校准"
 msgstr "规则评分 · 未历史校准"
@@ -23498,6 +25126,10 @@ msgstr "规则评分 · 未历史校准"
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "规格要是一个对象：要有 layout，可带 name、sync"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "解不开这个文件，没有导入"
+msgstr "解不开这个文件，没有导入"
 
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "解开"
@@ -23516,6 +25148,16 @@ msgstr "解禁 {0}"
 msgid "触发"
 msgstr "触发"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "分钟信号回放的小结"
+msgid "触发"
+msgstr "触发"
+
+#. placeholder {0}: day.hits
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "触发 {0} 次"
+msgstr "触发 {0} 次"
+
 #: src/workspace/proposals.ts
 msgid "触发 {stopPrice}"
 msgstr "触发 {stopPrice}"
@@ -23524,6 +25166,19 @@ msgstr "触发 {stopPrice}"
 msgctxt "tooltip"
 msgid "触发一次就停"
 msgstr "触发一次就停"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "触发交易日"
+msgstr "触发交易日"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "触发列表"
+msgstr "触发列表"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.closeOnTriggerNeedsResting"
+msgstr "触发即平仓（closeOnTrigger）只能用于限价单或条件单，不能用于市价单"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -23537,6 +25192,10 @@ msgstr "触发时也弹一条系统通知，页面在后台也看得到"
 #: src/shell/alerts/AlertDialog.tsx
 msgid "触发时写在提示里"
 msgstr "触发时写在提示里"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "触发的标的"
+msgstr "触发的标的"
 
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "触板"
@@ -23565,11 +25224,12 @@ msgid "panel.orders.title"
 msgstr "订单"
 
 #: src/shell/agents/PendingQueueDialog.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "订单"
 msgstr "订单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.alreadyEnded"
 msgstr "订单 {id} 已结束（{state}），不能再改"
 
@@ -23578,7 +25238,7 @@ msgid "订单号"
 msgstr "订单号"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.accountMissing"
 msgstr "订单所属的账户不存在"
 
@@ -23625,6 +25285,11 @@ msgstr "订单簿热力"
 #: packages/service/src/exchanges/binance/depth.ts
 msgid "service.binance.depthBufferFull"
 msgstr "订单簿缓冲太多"
+
+#. placeholder {0}: props.manual.bad.slice(0, 3).join(t({ message: '、', context: '列举的分隔' }))
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "认不出：{0}"
+msgstr "认不出：{0}"
 
 #: src/shell/settings/backup-texts.ts
 msgid "认不出这个文件"
@@ -23676,7 +25341,8 @@ msgid "记录型 {0}（本地文件）"
 msgstr "记录型 {0}（本地文件）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.delete.accountMissing"
 msgstr "记录所属的账户不存在"
 
@@ -23757,20 +25423,14 @@ msgstr "试取的数据集"
 msgid "试取结果"
 msgstr "试取结果"
 
-#: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 #: src/shell/settings/VoiceSettings.tsx
 msgid "试听"
 msgstr "试听"
 
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "试听{title}"
 msgstr "试听{title}"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "试听提醒与各档轻提醒"
-msgstr "试听提醒与各档轻提醒"
 
 #: src/workspace/TrialMark.tsx
 msgid "试穿"
@@ -23838,7 +25498,7 @@ msgid "说明"
 msgstr "说明"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
@@ -23964,6 +25624,7 @@ msgstr "读取中…"
 msgid "读取你的自选列表"
 msgstr "读取你的自选列表"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "读数"
 msgstr "读数"
@@ -24032,10 +25693,15 @@ msgstr "警报"
 msgid "负债率"
 msgstr "负债率"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "贡献"
 msgstr "贡献"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "贡献 = 100 × 归一 × 权重 ÷ 有数的项的权重和"
+msgstr "贡献 = 100 × 归一 × 权重 ÷ 有数的项的权重和"
 
 #: src/analysis/view-switch.ts
 msgid "贡献条"
@@ -24088,7 +25754,7 @@ msgid "账户、持仓和订单只读，不可下单。行情需另接数据源�
 msgstr "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.sourceRejectsWrite"
 msgstr "账户「{name}」（{source}）不接受这个来源的写入"
 
@@ -24098,7 +25764,7 @@ msgid "execution.venue.wrongVenue"
 msgstr "账户「{name}」（{source}）只能用 {id} 场所，不能用 {venue}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.adapterOnly"
 msgstr "账户「{name}」（{source}）的记录只由适配器写入，不能手工改"
 
@@ -24118,7 +25784,7 @@ msgid "execution.account.archived"
 msgstr "账户「{name}」已归档"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.archived"
 msgstr "账户「{name}」已归档"
 
@@ -24158,7 +25824,7 @@ msgid "账户名"
 msgstr "账户名"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.accountSnapshots"
 msgstr "账户快照"
 
@@ -24186,7 +25852,7 @@ msgid "service.okx.positionModeProblem"
 msgstr "账户的持仓模式是「{mode}」，KATANA 只认净仓位（net_mode）和双向持仓（long_short_mode）；不认得的模式不敢下单，本程序也不会替你改"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.needsNameAndCurrency"
 msgstr "账户要有名字（1 到 64 个字）和币种"
 
@@ -24223,7 +25889,7 @@ msgid "service.okx.notOpened"
 msgstr "账户通道还没打开：在连接列表里点「连接」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.hasRecords"
 msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: true"
 
@@ -24348,6 +26014,7 @@ msgstr "赚钱效应"
 msgid "赚钱效应：昨日涨停今日平均涨幅（%）"
 msgstr "赚钱效应：昨日涨停今日平均涨幅（%）"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -24373,6 +26040,14 @@ msgstr "走弱"
 msgid "起"
 msgstr "起"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "起始"
+msgstr "起始"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "起始日晚于结束日。"
+msgstr "起始日晚于结束日。"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badStartCash"
@@ -24381,6 +26056,11 @@ msgstr "起始资金要是大于 0 的十进制字符串"
 #: src/workspace/store.ts
 msgid "起止时间要是数，起不晚于止"
 msgstr "起止时间要是数，起不晚于止"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "超出回看范围"
+msgstr "超出回看范围"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -24402,6 +26082,10 @@ msgstr "超级趋势线（ATR 10、倍数 3）翻到价格下方进多、翻到�
 #: src/workspace/store.ts
 msgid "超过 {minutes} 分钟没人处理，已自动撤回"
 msgstr "超过 {minutes} 分钟没人处理，已自动撤回"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "超过 1 MB，没有导入"
+msgstr "超过 1 MB，没有导入"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -24446,10 +26130,12 @@ msgstr "足迹显示：Delta 分布"
 msgid "跌 5% 以上"
 msgstr "跌 5% 以上"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/RecapHeadView.tsx
@@ -24499,6 +26185,7 @@ msgstr "跌或平"
 msgid "跌破前一日最低价"
 msgstr "跌破前一日最低价"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "跌速"
 msgstr "跌速"
@@ -24518,7 +26205,44 @@ msgstr "跑不起 qmtcli：确认本机装了 qmtcli，命令或路径填得对"
 msgid "panel.tickerTape.title"
 msgstr "跑马灯"
 
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距低"
+msgstr "距低"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距开 30 低"
+msgstr "距开 30 低"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距开 30 高"
+msgstr "距开 30 高"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距开盘 30 分钟低点"
+msgstr "距开盘 30 分钟低点"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距开盘 30 分钟高点"
+msgstr "距开盘 30 分钟高点"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距日内低点"
+msgstr "距日内低点"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距日内高点"
+msgstr "距日内高点"
+
+#: src/analysis/adapters/minute-labels.ts
 #: src/analysis/adapters/NearLimitView.tsx
+msgid "距涨停"
+msgstr "距涨停"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
 msgid "距涨停"
 msgstr "距涨停"
 
@@ -24534,6 +26258,20 @@ msgstr "距涨停 {withinText} 以内"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "距涨停的范围"
 msgstr "距涨停的范围"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距跌停"
+msgstr "距跌停"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距跌停"
+msgstr "距跌停"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距高"
+msgstr "距高"
 
 #: src/panels/panel-menu.tsx
 msgid "跟上边的格子合并"
@@ -24597,6 +26335,10 @@ msgstr "跟阈值持平"
 msgid "跟随全局"
 msgstr "跟随全局"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "跟随套装"
+msgstr "跟随套装"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "跟随界面"
 msgstr "跟随界面"
@@ -24621,6 +26363,10 @@ msgctxt "tooltip"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "跟随设置"
+msgstr "跟随设置"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.3"
@@ -24640,9 +26386,18 @@ msgstr "跳到主内容"
 msgid "跳到已开的{0}"
 msgstr "跳到已开的{0}"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "跳水与新低"
 msgstr "跳水与新低"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dive-changes.title"
+msgstr "跳水异动"
+
+#: src/analysis/ashare-tools.ts
+msgid "跳水异动"
+msgstr "跳水异动"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "跳空顺势进场，同色 K 线加仓，止盈止损各 10 个最小价位，每天最多成交 5 笔"
@@ -24686,15 +26441,6 @@ msgstr "轮询，间隔 {0} 秒"
 msgid "软件许可"
 msgstr "软件许可"
 
-#: src/shell/settings/SoundSettingsPage.tsx
-msgid "轻提醒"
-msgstr "轻提醒"
-
-#. placeholder {0}: textOf(name)
-#: src/shell/settings/SoundSettingsPage.tsx
-msgid "轻提醒 · {0}"
-msgstr "轻提醒 · {0}"
-
 #: src/shell/connections/ImportPreview.tsx
 msgid "载入到配置框"
 msgstr "载入到配置框"
@@ -24707,6 +26453,14 @@ msgstr "较 {0}"
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "较上一交易日"
 msgstr "较上一交易日"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "较强信号"
+msgstr "较强信号"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "较强信号 ≥"
+msgstr "较强信号 ≥"
 
 #: src/analysis/tools.ts
 msgid "较早一半"
@@ -24818,7 +26572,7 @@ msgstr "输出 {index} 给了 colors，还要给 color_by（按哪个槽的值�
 msgid "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
 msgstr "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "边缘"
 msgstr "边缘"
 
@@ -24851,6 +26605,10 @@ msgstr "运行中，有错误"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.runCenter.title"
+msgstr "运行中心"
+
+#: src/shell/menus/RunCenterButton.tsx
+msgid "运行中心"
 msgstr "运行中心"
 
 #: src/workspace/templates/templates.ts
@@ -25065,6 +26823,15 @@ msgstr "还有 {n} 张止盈止损没撤掉"
 msgid "还有数据源在用它：{usedBy}"
 msgstr "还有数据源在用它：{usedBy}"
 
+#. placeholder {0}: props.date.slice(5)
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "还没到今天的竞价时段（09:15 开始），下面是上一交易日 {0} 的"
+msgstr "还没到今天的竞价时段（09:15 开始），下面是上一交易日 {0} 的"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "还没到竞价时段（09:15 开始）。"
+msgstr "还没到竞价时段（09:15 开始）。"
+
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
@@ -25088,6 +26855,10 @@ msgstr "还没填网址"
 #: packages/service/src/trading/paper.ts
 msgid "service.paper.quoteLoading"
 msgstr "还没收到 {ref} 的实时行情（算涨跌停价要昨收）：稍等一下再下"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "还没收盘"
+msgstr "还没收盘"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "还没有"
@@ -25118,6 +26889,10 @@ msgstr "还没有发布过版本。"
 #: src/shell/settings/McpTokens.tsx
 msgid "还没有发过令牌。"
 msgstr "还没有发过令牌。"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "还没有另存的规则；最多存 {SAVED_MAX} 套，存满后最早的那套被挤掉"
+msgstr "还没有另存的规则；最多存 {SAVED_MAX} 套，存满后最早的那套被挤掉"
 
 #: src/analysis/cycle-tools.ts
 msgid "还没有可判阶段的交易日"
@@ -25211,6 +26986,14 @@ msgstr "还没检测过"
 msgid "还没用过"
 msgstr "还没用过"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "还没结束"
+msgstr "还没结束"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "还没结束，委托可撤"
+msgstr "还没结束，委托可撤"
+
 #: src/connections/connect/connection-view.ts
 msgid "还没配置"
 msgstr "还没配置"
@@ -25228,6 +27011,10 @@ msgstr "这 5 个交易日都没有涨停题材"
 msgid "这一分钟对照的是 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
 msgstr "这一分钟对照的是 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
 
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "这一分钟没存快照"
+msgstr "这一分钟没存快照"
+
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "这一分钟的累计成交取不到"
 msgstr "这一分钟的累计成交取不到"
@@ -25235,6 +27022,10 @@ msgstr "这一分钟的累计成交取不到"
 #: src/analysis/brief/book.ts
 msgid "这一句已经不在了"
 msgstr "这一句已经不在了"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "这一天只有每分钟收盘价：距日内与开盘 30 分钟高低点判断不了。"
+msgstr "这一天只有每分钟收盘价：距日内与开盘 30 分钟高低点判断不了。"
 
 #: src/analysis/cycle-tools.ts
 msgid "这一天没有 3 家以上涨停的题材"
@@ -25262,7 +27053,7 @@ msgstr "这一天没有封住的票，或者上游没给封单额"
 msgid "这一天没有持仓排名"
 msgstr "这一天没有持仓排名"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "这一天没有接近异常波动阈值的票"
 msgstr "这一天没有接近异常波动阈值的票"
 
@@ -25291,9 +27082,9 @@ msgstr "这一天没有涨停或跌停"
 msgid "这一天没有炸板"
 msgstr "这一天没有炸板"
 
-#: src/analysis/premarket-tools.ts
-msgid "这一天没有竞价数据"
-msgstr "这一天没有竞价数据"
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "这一天没有竞价涨幅到 3% 的票，风向标是空的。"
+msgstr "这一天没有竞价涨幅到 3% 的票，风向标是空的。"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这一天没有读数，各成分照实列出"
@@ -25314,6 +27105,14 @@ msgstr "这一天没有选中类别的事件"
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "这一天没有逐笔的封、开时刻"
 msgstr "这一天没有逐笔的封、开时刻"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "这一天的竞价快照里没有股票"
+msgstr "这一天的竞价快照里没有股票"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一天的竞价榜是空的"
+msgstr "这一天的竞价榜是空的"
 
 #: src/analysis/auction-hold-catalog.tsx
 msgid "这一天竞价里没有挂在涨停价上的票"
@@ -25359,9 +27158,17 @@ msgstr "这一条没有阈值"
 msgid "这一条看的是在不在，没有阈值"
 msgstr "这一条看的是在不在，没有阈值"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "这一根 {value} {sign} {threshold}（前一根 {prev}）"
+msgstr "这一根 {value} {sign} {threshold}（前一根 {prev}）"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "这一格放不下了"
 msgstr "这一格放不下了"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一档没有票"
+msgstr "这一档没有票"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -25385,6 +27192,11 @@ msgstr "这一版没有写更新说明。"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "这一组其余的线没标名字，悬停线或看十字线读数"
 msgstr "这一组其余的线没标名字，悬停线或看十字线读数"
+
+#. placeholder {0}: group.rows.length - limitOf(group.tier ?? 'all')
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一组另有 {0} 只没显示；复制与导出含全部"
+msgstr "这一组另有 {0} 只没显示；复制与导出含全部"
 
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "这一组都没有封板时点"
@@ -25424,7 +27236,7 @@ msgid "execution.paper.notPaper"
 msgstr "这不是模拟盘账户"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.notPaper"
 msgstr "这不是模拟盘账户，不能重置"
 
@@ -25528,9 +27340,14 @@ msgid "这个扩展带代码部件：它能读到的数据，浏览器无法完�
 msgstr "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.notPending"
 msgstr "这个批次不在待确认"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.ended"
+msgstr "这个批次的提醒已经停了，在仓位里重新设"
 
 #: src/connections/connect/ashare-routing.ts
 msgid "这个数据源不提供这项数据"
@@ -25635,7 +27452,7 @@ msgstr "这个网址要联动品种的代码：在同一联动组里选一个品
 msgid "service.custom.noLive"
 msgstr "这个自定义数据源只有历史 K 线，没有实时更新"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "这个范围里没有票"
 msgstr "这个范围里没有票"
 
@@ -25655,7 +27472,7 @@ msgid "execution.protection.hedge"
 msgstr "这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.noReplaySettings"
 msgstr "这个账户没有回放交易的设置"
 
@@ -25750,6 +27567,10 @@ msgstr "这个面板没有可数的东西"
 #: src/workspace/store.ts
 msgid "这个面板没有绘图工具"
 msgstr "这个面板没有绘图工具"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "这个面板跟的自选列表里没有 A 股。"
+msgstr "这个面板跟的自选列表里没有 A 股。"
 
 #: src/analysis/web-page.ts
 msgid "这个预设只认 {allowed} 的代码，联动品种 {code} 不是"
@@ -26097,6 +27918,10 @@ msgstr "这次操作没有完成，请重试"
 msgid "service.limitUp.noPass"
 msgstr "这次确认没有对应的核对，或者核对完过了 {seconds} 秒：重新核对过再确认"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "这段 {seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，没有导入"
+msgstr "这段 {seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，没有导入"
+
 #: src/shell/ReplayOrderDialog.tsx
 msgid "这段回放还没有开回放账户，先开一个才能照图上的价练。"
 msgstr "这段回放还没有开回放账户，先开一个才能照图上的价练。"
@@ -26148,12 +27973,12 @@ msgid "这种面板没有指标"
 msgstr "这种面板没有指标"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.wrongAccount"
 msgstr "这笔交易不属于这个账户"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.where.thisTrade"
 msgstr "这笔成交"
 
@@ -26287,6 +28112,7 @@ msgstr "连亏阈值"
 #: src/shell/connections/ConnectionsDialog.tsx
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/menus/MainMenu.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "连接"
 msgstr "连接"
 
@@ -26347,6 +28173,7 @@ msgstr "连接管理"
 msgid "连接要有名字"
 msgstr "连接要有名字"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -26479,7 +28306,7 @@ msgid "退潮"
 msgstr "退潮"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.adapterNoManual"
 msgstr "适配器不创建手工、导入账户"
 
@@ -26540,6 +28367,10 @@ msgstr "选了本机模拟撮合就不用填 engine.toml：清掉一个"
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "选了自定义就要填类型、主机和端口"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "选好条件、标的与区间，点「回放」：用历史分钟 K 重放这个条件在哪几分钟触发（条件由不成立变成立的那一根，当天第一根不算）。"
+msgstr "选好条件、标的与区间，点「回放」：用历史分钟 K 重放这个条件在哪几分钟触发（条件由不成立变成立的那一根，当天第一根不算）。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
@@ -26695,6 +28526,10 @@ msgstr "逐仓多仓"
 msgid "execution.position.book.isolatedShort"
 msgstr "逐仓空仓"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "逐分钟读数"
+msgstr "逐分钟读数"
+
 #: src/analysis/ashare-tools.ts
 msgid "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"
 msgstr "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"
@@ -26789,6 +28624,10 @@ msgstr "那个工作区在另一个窗口里开着，先在那边关掉"
 #: src/analysis/brief/book.ts
 msgid "那天不是交易日"
 msgstr "那天不是交易日"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "那天停牌，没有成交"
+msgstr "那天停牌，没有成交"
 
 #: src/analysis/brief/judge.ts
 msgid "那天没有 {key} 这一行"
@@ -26989,6 +28828,7 @@ msgstr "重要"
 msgid "重要程度 {level}"
 msgstr "重要程度 {level}"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/shell/Gate.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"
@@ -27018,9 +28858,30 @@ msgid "量化研究"
 msgstr "量化研究"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "量比"
 msgstr "量比"
+
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "量比 1"
+msgstr "量比 1"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "量比 1"
+msgstr "量比 1"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "量比 3"
+msgstr "量比 3"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "量比 5"
+msgstr "量比 5"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
@@ -27038,6 +28899,11 @@ msgstr "量能较前日"
 #: src/analysis/news-source.ts
 msgid "金十"
 msgstr "金十"
+
+#. placeholder {0}: cnAmountText(amount)
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "金额 {0}"
+msgstr "金额 {0}"
 
 #: src/analysis/financials-model.ts
 msgid "销售费用"
@@ -27062,12 +28928,12 @@ msgid "错误数"
 msgstr "错误数"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.tooManyTags"
 msgstr "错误类型最多挂 {MAX_REVIEW_TAGS} 个"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.duplicateTags"
 msgstr "错误类型有重复"
 
@@ -27101,6 +28967,7 @@ msgstr "问不到本机服务里的路径现状"
 msgid "问题"
 msgstr "问题"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/history-tools.ts
 msgid "阈值"
 msgstr "阈值"
@@ -27173,6 +29040,10 @@ msgstr "限额已生效"
 msgid "除权除息"
 msgstr "除权除息"
 
+#: src/shell/alerts/alert-notify.ts
+msgid "除权除息，止盈止损已停下，请重新设"
+msgstr "除权除息，止盈止损已停下，请重新设"
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "隐藏 {range} 的格子"
 msgstr "隐藏 {range} 的格子"
@@ -27236,10 +29107,6 @@ msgstr "集合竞价"
 #: src/analysis/adapters/NextSealView.tsx
 msgid "集合竞价（9:25）就封住的个股，多半买不到"
 msgstr "集合竞价（9:25）就封住的个股，多半买不到"
-
-#: src/analysis/ashare-tools.ts
-msgid "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
-msgstr "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "零头"
@@ -27329,6 +29196,10 @@ msgstr "面板菜单"
 msgid "音量"
 msgstr "音量"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "音频不在这台电脑上"
+msgstr "音频不在这台电脑上"
+
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "顶层"
 msgstr "顶层"
@@ -27354,6 +29225,10 @@ msgstr "顶栏菜单项"
 #: src/shell/settings/VoiceSettings.tsx
 msgid "顶栏静音开着"
 msgstr "顶栏静音开着"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "项"
+msgstr "项"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/AccountSummary.tsx
@@ -27452,6 +29327,7 @@ msgstr "领跌"
 msgid "领跌方向"
 msgstr "领跌方向"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
@@ -27577,6 +29453,42 @@ msgstr "颜色来自"
 msgid "额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复"
 msgstr "额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "额比"
+msgstr "额比"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "额比满分线"
+msgstr "额比满分线"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "额比贡献"
+msgstr "额比贡献"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标：竞价涨幅不低于 3% 的票里，按竞价金额取前 10 只。收红：开盘买入、收盘高于开盘；竞价就封住涨停的买不进，不算。次日：次日收盘对次日昨收。15:05 之前按现价算。"
+msgstr "风向标：竞价涨幅不低于 3% 的票里，按竞价金额取前 10 只。收红：开盘买入、收盘高于开盘；竞价就封住涨停的买不进，不算。次日：次日收盘对次日昨收。15:05 之前按现价算。"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标每只的开盘到收盘"
+msgstr "风向标每只的开盘到收盘"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标每只的开盘到收盘（不含买不进的）"
+msgstr "风向标每只的开盘到收盘（不含买不进的）"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标的次日涨跌（次日收盘对次日昨收）"
+msgstr "风向标的次日涨跌（次日收盘对次日昨收）"
+
+#. placeholder {0}: vane.buyable
+#. placeholder {1}: vane.hits
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标里开盘买入的 {0} 只，收红 {1} 只"
+msgstr "风向标里开盘买入的 {0} 只，收红 {1} 只"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"
@@ -27600,6 +29512,14 @@ msgstr "风控暂停"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "风险"
 msgstr "风险"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "风险提示：不预示涨跌，不构成投资建议。"
+msgstr "风险提示：不预示涨跌，不构成投资建议。"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。"
+msgstr "风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。"
 
 #: src/analysis/tools.ts
 msgid "风险比例"
@@ -27651,6 +29571,7 @@ msgstr "飙升榜"
 msgid "首封"
 msgstr "首封"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/NextSealView.tsx
@@ -27700,6 +29621,12 @@ msgstr "验证时出了意外"
 msgid "骤减"
 msgstr "骤减"
 
+#. placeholder {0}: percent(high)
+#. placeholder {1}: percent(low)
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "高 {0} · 低 {1}"
+msgstr "高 {0} · 低 {1}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.above"
@@ -27713,13 +29640,42 @@ msgstr "高台跳水"
 msgid "高度"
 msgstr "高度"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开"
+msgstr "高开"
+
 #: src/analysis/ashare-tools.ts
 msgid "高开 5 日线"
 msgstr "高开 5 日线"
 
-#: src/analysis/premarket-tools.ts
-msgid "高开家数"
-msgstr "高开家数"
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开到涨跌幅的这一比例记满分"
+msgstr "高开到涨跌幅的这一比例记满分"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开占涨跌幅"
+msgstr "高开占涨跌幅"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开波动"
+msgstr "高开波动"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开满分线"
+msgstr "高开满分线"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开满分线（占涨跌幅）"
+msgstr "高开满分线（占涨跌幅）"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开贡献"
+msgstr "高开贡献"
 
 #: src/analysis/cycle-tools.ts
 msgid "高潮"
@@ -27785,6 +29741,18 @@ msgstr "默认开着，录 BTC、ETH、SOL 三个 USDT 永续，一天约占 32 
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "默认阈值出自 TSP 的竞价扫描（高开 5% 且量比 10），我们用额代量"
+msgstr "默认阈值出自 TSP 的竞价扫描（高开 5% 且量比 10），我们用额代量"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "默认阈值是 TSP 高开标记的 5%（它按历史样本统计定的）；它的统计结论没有内置"
+msgstr "默认阈值是 TSP 高开标记的 5%（它按历史样本统计定的）；它的统计结论没有内置"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
+msgstr "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
@@ -27875,38 +29843,3 @@ msgstr "龙虎榜成交占比"
 #: src/connections/sources/dataset-names.ts
 msgid "龙虎榜成交额"
 msgstr "龙虎榜成交额"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
-msgid "execution.invalid.dayNeedsResting"
-msgstr "市价单不能选 DAY 有效期"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
-msgid "execution.invalid.badOcoGroupId"
-msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
-msgid "execution.invalid.badCloseOnTrigger"
-msgstr "closeOnTrigger 是 true 或 false"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/order-validator.ts
-msgid "execution.invalid.closeOnTriggerNeedsResting"
-msgstr "触发即平仓（closeOnTrigger）只能用于限价单或条件单，不能用于市价单"
-
-#. js-lingui-explicit-id
-#: packages/execution/src/gateway/protection-brackets.ts
-msgid "execution.invalid.badWatchMode"
-msgstr "watchMode 是 last、mark 或 bid_ask"
-
-#. js-lingui-explicit-id
-#: packages/ledger/src/actions/order-parse.ts
-msgid "ledger.order.badOcoGroupId"
-msgstr "{where}：ocoGroupId 要是不超过 {MAX_ID} 字的字符串"
-
-#. js-lingui-explicit-id
-#: packages/ledger/src/actions/order-parse.ts
-msgid "ledger.order.badCloseOnTrigger"
-msgstr "{where}：closeOnTrigger 是 true 或 false"

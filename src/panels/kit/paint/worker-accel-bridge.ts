@@ -3,11 +3,7 @@
 // latency telemetry, and opt-in WebGPU backend configuration for flow-worker and paint-worker.
 
 import type { StageBackend } from '@katanaview/chart/gpu'
-import {
-  ZeroCopyChannel,
-  type TransferPoster,
-  type TransferableFrameEnvelope,
-} from './zero-copy-ring.ts'
+import { ZeroCopyChannel, type TransferPoster, type TransferableFrameEnvelope } from './zero-copy-ring.ts'
 import { WorkerLatencyTracker, type WorkerLatencySnapshot } from './worker-telemetry.ts'
 
 export type WorkerAccelControlMessage =
@@ -48,7 +44,7 @@ export class WorkerAccelBridge {
   }
 
   /** Handles control messages; returns true when consumed so workers fall through cleanly otherwise. */
-  handleControl(data: unknown): boolean {
+  handleControl(data: unknown): data is WorkerAccelControlMessage {
     if (typeof data !== 'object' || data === null || !('type' in data)) {
       return false
     }
