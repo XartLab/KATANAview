@@ -30,7 +30,7 @@ export function LotNote({
     <div className="kc-run-note-inline">
       <p>{t`最少买 ${min} 股，超过的部分每次加 ${step} 股。`}</p>
       <p>{cost === null ? t`还没有现价，算不出买这些要多少钱。` : t`按现价 ${each}，至少 ${least} CNY。`}</p>
-      {filled && <p>{t`每期金额按涨停价上的最少股数代填，总投入按 5 期，可改。`}</p>}
+      {filled && <p>{t`每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。`}</p>}
     </div>
   )
 }

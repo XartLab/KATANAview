@@ -19,7 +19,14 @@ import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import { money, percent } from '../kit/number-text'
 import { AshareLotWatch, type LotQuote } from './AshareLotWatch'
 import { LotNote, shortfallText } from './LotNote'
-import { amountShortfall, ashareDefaults, ashareProperty, CRYPTO_MONEY_PARAMS, lotCost } from './ashare-launch'
+import {
+  amountShortfall,
+  ashareDefaults,
+  ashareProperty,
+  buyCount,
+  CRYPTO_MONEY_PARAMS,
+  lotCost,
+} from './ashare-launch'
 import { Backtest, type BacktestState } from './Backtest'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
@@ -201,8 +208,9 @@ export function AttachStrategyForm({
   const cost = lot ? lotCost(lot, price) : null
   const buysByAmount = ashare && !!entry && 'amount' in entry.paramsSchema.properties
   const shortfall = buysByAmount && amountShortfall(draft.amount, cost)
+  const periods = ashare && entry?.id === 'dca' ? buyCount(draft.amount, draft.capital) : null
   if (buysByAmount && !research && !typedMoney && lotRef !== moneyFor) {
-    const money = lot ? ashareDefaults(lot, price) : null
+    const money = lot ? ashareDefaults(lot, price, entry.paramsSchema.properties) : null
     // 换了品种、新的价还没到：先清掉上一只的金额
     if (money || (draft.amount ?? '') !== '') {
       setDraft((old) => ({
@@ -617,6 +625,7 @@ export function AttachStrategyForm({
             {shortfallText(lot, price!, cost!)}
           </p>
         )}
+        {key === 'capital' && periods !== null && <p className="kc-run-field-help">{t`约买 ${periods} 期后停`}</p>}
         {fieldError(key)}
       </div>
     )

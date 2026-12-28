@@ -4608,8 +4608,8 @@ msgid "每一行两个数都要填大于 0 的数"
 msgstr "每一行两个数都要填大于 0 的数"
 
 #: src/panels/run-center/LotNote.tsx
-msgid "每期金额按涨停价上的最少股数代填，总投入按 5 期，可改。"
-msgstr "每期金额按涨停价上的最少股数代填，总投入按 5 期，可改。"
+msgid "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
+msgstr "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
@@ -5502,6 +5502,10 @@ msgstr "粘贴机器人地址"
 #: src/panels/run-center/MonitorView.tsx
 msgid "系统监控"
 msgstr "系统监控"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "约买 {periods} 期后停"
+msgstr "约买 {periods} 期后停"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "累计净盈亏与回撤"

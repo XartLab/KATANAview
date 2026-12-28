@@ -32,11 +32,20 @@ export const CRYPTO_MONEY_PARAMS = ['amount', 'capital', 'lower', 'upper'] as co
 export const lotCost = (lot: BoardLot, price: number | null): string | null =>
   price !== null && price > 0 ? new D(price).times(lot.min).toFixed() : null
 
-// 默认总投入 = 5 期，照引擎定投默认参数的说明（strategy.toml：总投入取五倍）。
-const PERIODS = 5
+const positive = (value: unknown) =>
+  typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) && new D(value.trim()).gt(0)
+    ? new D(value.trim())
+    : null
 
-/** 默认金额：涨停价上的一手向上取整到百元（下一个交易日高开到涨停也还买得起一手）。没有现价不给。 */
-export function ashareDefaults(lot: BoardLot, price: number | null): { amount: string; capital: string } | null {
+/**
+ * 默认金额：涨停价上的一手向上取整到百元（下一个交易日高开到涨停也还买得起一手）。没有现价不给。
+ * 总投入照引擎两项默认值的比例（策略清单里的参数 schema），引擎没给出就留空。
+ */
+export function ashareDefaults(
+  lot: BoardLot,
+  price: number | null,
+  engine: { amount?: { default?: unknown }; capital?: { default?: unknown } },
+): { amount: string; capital: string } | null {
   const cost = lotCost(lot, price)
   if (cost === null) return null
   const amount = new D(cost)
@@ -44,7 +53,18 @@ export function ashareDefaults(lot: BoardLot, price: number | null): { amount: s
     .div(10_000)
     .integerValue(D.ROUND_CEIL)
     .times(100)
-  return { amount: amount.toFixed(), capital: amount.times(PERIODS).toFixed() }
+  const base = positive(engine.amount?.default)
+  const total = positive(engine.capital?.default)
+  const capital = base && total ? amount.times(total).div(base).integerValue(D.ROUND_FLOOR).toFixed() : ''
+  return { amount: amount.toFixed(), capital }
+}
+
+/** 按现在的每期金额和总投入上限，约买几期后停；填得不全或连一期都不够是 null。 */
+export function buyCount(amount: unknown, capital: unknown): number | null {
+  const each = positive(amount)
+  const total = positive(capital)
+  if (!each || !total || total.lt(each)) return null
+  return total.div(each).integerValue(D.ROUND_FLOOR).toNumber()
 }
 
 /** 填了金额但连一手都买不起。空着、填得不是数、没有现价都不判。 */

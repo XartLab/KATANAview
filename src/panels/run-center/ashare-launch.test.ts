@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { amountShortfall, ashareDefaults, ashareInstrumentOf, ashareProperty, boardLot, lotCost } from './ashare-launch'
+import {
+  amountShortfall,
+  ashareDefaults,
+  ashareInstrumentOf,
+  ashareProperty,
+  boardLot,
+  buyCount,
+  lotCost,
+} from './ashare-launch'
 import { engineInstrumentFor } from './run-center-model'
 
 // A 股启动表单：单位是人民币，数量按一手；默认金额按这只票的一手和现价算，不沿用引擎给加密品种的 50 / 1000。
@@ -32,9 +40,24 @@ describe('单位与默认金额', () => {
     expect(lotCost(lot, 0)).toBeNull()
   })
 
-  it('默认每期金额买得起涨停价上的一手（向上取整到百元），总投入五期', () => {
-    expect(ashareDefaults(lot, 12.34)).toEqual({ amount: '1400', capital: '7000' })
-    expect(ashareDefaults(lot, null)).toBeNull()
+  it('默认每期金额买得起涨停价上的一手（向上取整到百元），总投入照引擎两项默认值的比例', () => {
+    const engine = { amount: { default: '50' }, capital: { default: '1000' } }
+    expect(ashareDefaults(lot, 12.34, engine)).toEqual({ amount: '1400', capital: '28000' })
+    expect(ashareDefaults(lot, 12.34, { ...engine, capital: { default: '200' } })?.capital).toBe('5600')
+    expect(ashareDefaults(lot, null, engine)).toBeNull()
+  })
+
+  it('引擎没给出两项默认值就不替人填总投入', () => {
+    expect(ashareDefaults(lot, 12.34, { amount: { default: '50' } })).toEqual({ amount: '1400', capital: '' })
+    expect(ashareDefaults(lot, 12.34, { amount: { default: '0' }, capital: { default: '1000' } })?.capital).toBe('')
+  })
+
+  it('约买几期后停按当前两格的值算', () => {
+    expect(buyCount('1400', '28000')).toBe(20)
+    expect(buyCount('1400', '5000')).toBe(3)
+    expect(buyCount('', '5000')).toBeNull()
+    expect(buyCount('1400', '1000')).toBeNull()
+    expect(buyCount('abc', '1000')).toBeNull()
   })
 
   it('金额买不起一手要指出来；空着或还没有现价不判', () => {

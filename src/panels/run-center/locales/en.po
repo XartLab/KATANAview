@@ -4608,8 +4608,8 @@ msgid "每一行两个数都要填大于 0 的数"
 msgstr "Fill both numbers in each row with a number greater than 0"
 
 #: src/panels/run-center/LotNote.tsx
-msgid "每期金额按涨停价上的最少股数代填，总投入按 5 期，可改。"
-msgstr "Amount per period is prefilled to cover the minimum shares at the limit-up price, total budget for 5 periods. You can change both."
+msgid "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
+msgstr "Amount per period is prefilled to cover the minimum shares at the limit-up price; total budget follows the engine's default ratio. You can change both."
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
@@ -5502,6 +5502,10 @@ msgstr "Paste the bot address"
 #: src/panels/run-center/MonitorView.tsx
 msgid "系统监控"
 msgstr "System monitor"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "约买 {periods} 期后停"
+msgstr "Stops after about {periods} buys"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "累计净盈亏与回撤"
