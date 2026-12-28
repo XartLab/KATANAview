@@ -881,7 +881,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 历史牛股（#2990）：同一份日线矩阵，题材读涨停原因的每日存档（上游只留约 30 天，存档里有几天就用几天）。
   const bullHistory = createBullHistory({
     matrixAt,
-    noLimitDays: noLimitDaysOf,
+    noLimitDays: (matrix) => limitRulesOf(matrix).noLimitDays,
     readReasons: async (date) => (await archive.read(date, CN_LIMIT_UP_REASONS.id))?.rows ?? null,
     now: () => (options.now ?? Date.now)(),
     provider: 'tdx',

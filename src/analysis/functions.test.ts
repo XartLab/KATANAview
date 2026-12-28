@@ -665,6 +665,7 @@ describe('query：按数据集取表（#442）', () => {
           id in failing
             ? {
                 source: 'service:sim',
+                clock: 'live',
                 spec: { ...spec, id, name: `reported ${id}`, refresh: { kind: 'interval', seconds: 5 } },
                 query: () => Promise.reject(new WireError('source_error', 'x', { code: 'timeout', text: failing[id] })),
               }

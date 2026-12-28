@@ -86,43 +86,17 @@
     "e2e/watchlist-minicharts.spec.ts",
     "e2e/web-page-tile.spec.ts"
   ],
-  "src/analysis/**/*ull*istory*": [
-    "e2e/ashare-bull-history.spec.ts"
-  ],
-  "src/analysis/adapters/BullPathChart.tsx": [
-    "e2e/ashare-bull-history.spec.ts"
-  ],
-  "packages/**/*bull*": [
-    "e2e/ashare-bull-history.spec.ts"
-  ],
-  "src/**": [
-    "*smoke*"
-  ],
-  "packages/**": [
-    "*smoke*"
-  ],
-  "e2e/**": [
-    "*smoke*"
-  ],
-  "scripts/e2e*": [
-    "*smoke*"
-  ],
-  "playwright.config.ts": [
-    "*smoke*"
-  ],
-  "vite.config.ts": [
-    "*smoke*"
-  ],
-  "package.json": [
-    "*smoke*"
-  ],
-  "pnpm-lock.yaml": [
-    "*smoke*"
-  ],
-  "src/analysis/**/*ormula*": [
-    "e2e/ashare-tools-formula-screen.spec.ts"
-  ],
-  "packages/market/src/**/*formula*": [
-    "e2e/ashare-tools-formula-screen.spec.ts"
-  ]
+  "src/analysis/**/*ull*istory*": ["e2e/ashare-bull-history.spec.ts"],
+  "src/analysis/adapters/BullPathChart.tsx": ["e2e/ashare-bull-history.spec.ts"],
+  "packages/**/*bull*": ["e2e/ashare-bull-history.spec.ts"],
+  "src/**": ["*smoke*"],
+  "packages/**": ["*smoke*"],
+  "e2e/**": ["*smoke*"],
+  "scripts/e2e*": ["*smoke*"],
+  "playwright.config.ts": ["*smoke*"],
+  "vite.config.ts": ["*smoke*"],
+  "package.json": ["*smoke*"],
+  "pnpm-lock.yaml": ["*smoke*"],
+  "src/analysis/**/*ormula*": ["e2e/ashare-tools-formula-screen.spec.ts"],
+  "packages/market/src/**/*formula*": ["e2e/ashare-tools-formula-screen.spec.ts"]
 }

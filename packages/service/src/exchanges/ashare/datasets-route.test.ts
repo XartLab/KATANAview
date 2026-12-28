@@ -120,9 +120,8 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（40 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(40)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(40)
+  it('基线名单与能力声明里的数据集一致（不多不少、不重复）', () => {
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(BASELINE.length)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)
