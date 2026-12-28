@@ -27,6 +27,7 @@ import {
   type EngineInstanceResult,
   type EngineLimitGap,
   type EngineLockRelease,
+  type EngineExceptionResolve,
   type EngineDrawdownGateInput,
   type EngineDrawdownGateResult,
   type EngineSetParamsResult,
@@ -74,6 +75,7 @@ export type EngineStore = {
   instance(command: EngineInstanceCommand, id: string, reason?: string): Promise<EngineStopResult>
   /** 解锁一把锁（token 是人看到的那一版）。回执的原话原样带回。 */
   release(input: EngineLockRelease): Promise<EngineStopResult>
+  resolve(input: EngineExceptionResolve): Promise<EngineStopResult>
   /** 改账户回撤闸；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
   setDrawdownGate(input: EngineDrawdownGateInput): Promise<EngineDrawdownGateResult>
   /** 回答认不出来源的仓（k-atana #3848）；positions 是用户看到的那一份。 */
@@ -103,6 +105,13 @@ const asStopResult = (body: unknown): EngineStopResult => {
   const message = value && typeof value.message === 'string' ? value.message : t`引擎没有说原因`
   return { ok: false, message }
 }
+
+/** 指令发出去了，没等到引擎回执：不等于没做成。 */
+const notAnswered = (body: unknown) => (body as { unanswered?: unknown } | null)?.unanswered === true
+const maybeDone = () => ({
+  ok: false as const,
+  message: t`引擎没在时限内答复，可能已经改了，以上面显示的为准。`,
+})
 
 const INSTANCE_OP = Object.fromEntries(
   Object.entries(ENGINE_INSTANCE_OPS).map(([op, command]) => [command, op]),
@@ -318,6 +327,8 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         const value = body as { ok?: unknown; message?: unknown; loosens?: unknown; error?: unknown } | null
         // 同解锁：服务的拒绝是给日志看的英文，换成界面同一句话。
         if (value?.error === 'trading_locked') return { ok: false, message: t`先解开顶栏的交易锁` }
+        if (value?.error === 'unanswered')
+          return { ok: false, error: 'unanswered', message: t`引擎没在时限内答复，可能已经改了。` }
         const ok = value?.ok === true
         const message = typeof value?.message === 'string' ? value.message : ok ? undefined : t`引擎没有说原因`
         const loosens = Array.isArray(value?.loosens) ? value.loosens.filter((item) => typeof item === 'string') : []
@@ -332,7 +343,22 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         // 服务的兜底拒绝是给日志看的英文，换成界面同一句话。
         if ((body as { error?: unknown } | null)?.error === 'trading_locked')
           return { ok: false, message: t`先解开顶栏的交易锁` }
+        if (notAnswered(body)) return maybeDone()
         return asStopResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async resolve(input) {
+      try {
+        const [body] = await request(link, 'engine.exception.resolve', input)
+        if ((body as { error?: unknown } | null)?.error === 'trading_locked')
+          return { ok: false, message: t`先解开顶栏的交易锁` }
+        if (notAnswered(body)) return maybeDone()
+        const result = asStopResult(body)
+        // 关掉后引擎说放开了什么，原样给界面。
+        const said = (body as { message?: unknown } | null)?.message
+        return result.ok && typeof said === 'string' ? { ok: true, message: said } : result
       } catch (error) {
         return failure(error)
       }

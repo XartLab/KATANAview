@@ -22,7 +22,7 @@ export type InstanceAlert = { key: string; text: string; full: string }
 
 /** 这个实例眼下要人知道的事，要紧的在前。每条都写在行上，不藏进悬停；没有就是空的。 */
 export function instanceAlerts(
-  { row, ruler, silentFor }: WatchRow,
+  { row, ruler }: WatchRow,
   snapshot: EngineSnapshot,
   record: EngineInstanceRecord | undefined,
   now: number,
@@ -37,7 +37,6 @@ export function instanceAlerts(
     const text = loose ? t`限额没落实，还没停下` : t`限额没落实，已暂停`
     add('limits', text, t`${text}：${what}`)
   }
-  if (silentFor !== null) add('silent', t`没回音：在等 ${silentFor}`)
   const unknown = unknownStateNote(instance)
   if (unknown) add('unknown', t`不认识引擎报的「${instance.stateRaw ?? '—'}」，按不能开仓处理`, unknown)
   if (instance.note) add('note', instance.note)

@@ -73,13 +73,15 @@ export function DrawdownGateSettings({
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
   // 引擎回了 ok 之后等快照读回；读回了才说保存了。
-  const [sent, setSent] = useState<(Draft & { since: number | null; message?: string }) | null>(null)
+  const [sent, setSent] = useState<(Draft & { since: number | null; message?: string; unanswered?: boolean }) | null>(
+    null,
+  )
   const [saved, setSaved] = useState<{ message?: string } | null>(null)
   const [confirming, setConfirming] = useState<{ draft: Draft; loosens: string[] } | null>(null)
 
   if (!gate || gate.enabled === undefined) return null
   if (sent && gateReadBack(gate, sent)) {
-    setSaved(sent)
+    setSaved(sent.unanswered ? {} : sent)
     setSent(null)
     setDraft(null)
   }
@@ -100,7 +102,9 @@ export function DrawdownGateSettings({
     }
     const result = await store.setDrawdownGate(input)
     setBusy(false)
-    if (result.ok) return setSent({ ...next, since, message: result.message })
+    // 没等到回执也可能已经改了：同样等快照读回，读回一致就算保存了。
+    if (result.ok || result.error === 'unanswered')
+      return setSent({ ...next, since, message: result.message, unanswered: !result.ok })
     if (result.loosens && !confirmed) return setConfirming({ draft: next, loosens: result.loosens })
     setRefused(result.message ?? t`引擎没有说原因`)
   }
@@ -202,6 +206,7 @@ export function DrawdownGateSettings({
             <Button ref={cancel} onClick={() => setConfirming(null)}>{t`取消`}</Button>
             <Button
               variant="danger"
+              disabled={!current}
               onClick={() => {
                 const next = confirming
                 setConfirming(null)

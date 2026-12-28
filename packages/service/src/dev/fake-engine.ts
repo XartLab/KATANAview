@@ -523,6 +523,23 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     lastFrame = { ...lastFrame, engine: { ...engine, locks: locks.filter((item) => item !== row) } }
     return null
   }
+  /** 照 k-atana#4117 snapshot._resolve_exception：单子在不在、能不能关、token 对不对。 */
+  const resolve = (command: Record<string, unknown>): { ok: boolean; message: string } => {
+    const engine = (lastFrame?.engine ?? {}) as Frame
+    const rows = (engine.exceptions ?? []) as {
+      id: string
+      missing: string | null
+      releases: string
+      releasable: boolean
+      token: string
+    }[]
+    const row = rows.find((item) => item.id === command.id)
+    if (!row) return { ok: false, message: '这张例外单已经关了, 或不挡开仓' }
+    if (!row.releasable) return { ok: false, message: row.missing ?? '' }
+    if (command.token !== row.token) return { ok: false, message: '情况变了, 看最新的再确认' }
+    lastFrame = { ...lastFrame, engine: { ...engine, exceptions: rows.filter((item) => item !== row) } }
+    return { ok: true, message: row.releases }
+  }
   const fake: FakeEngine = {
     url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
     commands: [],
@@ -608,6 +625,13 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           fake.ack.mode === 'ok'
             ? setDrawdownGate(engine, gate, command)
             : { ok: false, message: fake.ack.message ?? 'refused' }
+        client.send(JSON.stringify({ v: 2, type: 'ack', cmd: command.type, ...reply }))
+        if (lastFrame) emit(lastFrame)
+        return
+      }
+      if (command.type === 'exception.resolve') {
+        if (fake.ack.mode === 'silent') return
+        const reply = fake.ack.mode === 'ok' ? resolve(command) : { ok: false, message: fake.ack.message ?? 'refused' }
         client.send(JSON.stringify({ v: 2, type: 'ack', cmd: command.type, ...reply }))
         if (lastFrame) emit(lastFrame)
         return

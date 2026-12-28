@@ -68,6 +68,7 @@ const noInstance: Pick<
   | 'catalog'
   | 'create'
   | 'release'
+  | 'resolve'
   | 'preview'
   | 'setLimits'
   | 'confirmLimits'
@@ -79,6 +80,7 @@ const noInstance: Pick<
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
   release: async () => ({ ok: true }),
+  resolve: async () => ({ ok: true }),
   setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
@@ -191,6 +193,76 @@ describe('桥的帧', () => {
     expect(
       engineSnapshotSchema.parse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).strategies[0],
     ).toMatchObject({ side: 'unknown' })
+    // 旧引擎不带行情字段：解析出来也没有这三项。
+    expect(parsed.strategies[0]).not.toHaveProperty('canOpen')
+    const fed = engineSnapshotSchema.parse({
+      ...frame,
+      strategies: [
+        {
+          ...idle,
+          data_feeds: [{ waiting_for: 'funding:BTC', every_secs: 28_800, last_received_ms: null, ok: false }],
+          can_open: false,
+          blocked_reason: null,
+        },
+      ],
+    })
+    expect(fed.strategies[0]).toMatchObject({
+      dataFeeds: [{ waitingFor: 'funding:BTC', everySecs: 28_800, lastReceivedMs: null, ok: false }],
+      canOpen: false,
+      blockedReason: null,
+    })
+  })
+
+  it('例外单行带实例号和账户；没带或读不懂的当 null，不丢整帧', () => {
+    const row = {
+      id: 'ex-1',
+      kind: 'fill_throttle',
+      market: 'OKX',
+      why: '超频成交',
+      since: 1,
+      action: 'confirm',
+      todo: '确认超频成交已经停了',
+      releases: '放开这个市场的加仓单',
+      missing: null,
+      releasable: true,
+      token: 'k1',
+    }
+    const parse = (patch: object) =>
+      engineSnapshotSchema.parse({
+        v: 2,
+        type: 'snapshot',
+        engine: {
+          node: 'katana-engine',
+          exec: 'okx-demo',
+          venue: 'OKX',
+          state: 'running',
+          ts: START,
+          exceptions: [{ ...row, ...patch }],
+        },
+        account: { account_id: null, balances: [] },
+        strategies: [],
+        orders: [],
+        fills: [],
+        positions: [],
+        instances: [],
+      }).engine.exceptions![0]!
+    expect(parse({ strategy_id: 'trend-btc', account: 'OKX-001' })).toMatchObject({
+      strategy_id: 'trend-btc',
+      account: 'OKX-001',
+      releasable: true,
+    })
+    expect(parse({ strategy_id: null, account: null })).toMatchObject({ strategy_id: null, account: null })
+    expect(parse({})).toMatchObject({ strategy_id: null, account: null, releasable: true })
+    expect(parse({ strategy_id: 7 })).toMatchObject({ strategy_id: null, releasable: true })
+    // 队列读不出那一行 since 是 null：原样收下，不当成读不懂的行。
+    expect(parse({ kind: 'exception_queue_unreadable', since: null, action: 'none', releasable: false })).toMatchObject(
+      {
+        kind: 'exception_queue_unreadable',
+        since: null,
+        why: '超频成交',
+        todo: '确认超频成交已经停了',
+      },
+    )
   })
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
@@ -572,6 +644,7 @@ describe('实例的 op', () => {
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),
       release: async () => ({ ok: true }),
+      resolve: async () => ({ ok: true }),
       setDrawdownGate: async () => ({ ok: true }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
