@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { dec, parseDec } from '@katanaview/ledger'
+import { dec } from '@katanaview/ledger'
 import {
   type QtyBasis,
   type QtyUnit,
@@ -9,6 +9,7 @@ import {
   fromContracts,
   orderContracts,
   pctOfAvailable,
+  clearQty,
   readQty,
   requestText,
   toContracts,
@@ -20,7 +21,6 @@ import {
 // 永续：一张合约 0.01 币、价 60000、杠杆 20、最小下单量 1 张
 const perp: QtyBasis = { contractSize: '0.01', faceValue: '0.01', margin: true, price: '60000', leverage: 20 }
 const STEP = '1'
-const UNITS: QtyUnit[] = ['contract', 'base', 'notional', 'margin']
 
 describe('数量单位换算（#1044）', () => {
   it('四种单位对同一笔 5 张：币、名义价值、保证金', () => {
@@ -163,6 +163,11 @@ describe('数字和单位存成一个值（#3460）', () => {
     expect(readQty('', 'base')).toEqual({ typed: '', refill: false })
     expect(readQty(undefined, 'base')).toEqual({ typed: '', refill: false })
     expect(readQty('2', 'contract')).toEqual({ typed: '', refill: true })
+    // 手动切单位：清掉的在哪个单位上都要重填；没填过的不变成要重填
+    for (const id of ['contract', 'base', 'notional', 'margin', 'risk'] as const)
+      expect(readQty(clearQty(two), id)).toEqual({ typed: '', refill: true })
+    expect(clearQty(clearQty(two))).toBe(clearQty(two))
+    expect(clearQty('')).toBe('')
   })
 })
 
