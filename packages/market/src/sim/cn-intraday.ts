@@ -156,7 +156,7 @@ function recentDays(date: string, count: number): string[] {
 
 /**
  * 两市（上证 + 深证综指）这一天到 now 为止的分钟累计成交额（预测成交的模拟原料），跟 cn.intraday 的分时同一份数。
- * power 改这一天的成交节奏（累计 = 全天 × 进度^power，分时本身用 1.1）、scale 改全天：模拟的往日节奏用它造出每天不同的形状。
+ * 形状跟分时用同一个 cumAmountShare，两边不许各写一份；power 改这一天的成交节奏（累计 = 全天 × 占比^power，不写是 1，就是分时本身）、scale 改全天：模拟的往日节奏用它造出每天不同的形状。
  */
 export function simTwoMarketCum(
   date: string,
@@ -172,7 +172,12 @@ export function simTwoMarketCum(
   return minutes.flatMap((time, index) =>
     time > now
       ? []
-      : [{ clock: hhmm(time), cum: Math.round(total * (shape.scale ?? 1) * (index / last) ** (shape.power ?? 1.1)) }],
+      : [
+          {
+            clock: hhmm(time),
+            cum: Math.round(total * (shape.scale ?? 1) * cumAmountShare(index / last) ** (shape.power ?? 1)),
+          },
+        ],
   )
 }
 
