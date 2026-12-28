@@ -12,13 +12,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@katana-ui/react'
+import { DialogOverlay, raiseInDialog, useDialogOverlay } from '../../ui/DialogOverlay'
 import { Select } from '../../ui/Select'
 import { ChangeText, formatPrice } from '@katana-ui/react/quant'
 import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { translateText } from '../../i18n/translate-message'
 import { Check, ChevronDown, Coins, Globe, Plus, Search, SquareFunction, Star, X } from 'lucide-react'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CATEGORIES,
   CN_VENUES,
@@ -50,12 +51,14 @@ import { CnSegmentNav } from '../../panels/kit/table/CnSegmentNav'
 import { DirectoryFailures } from '../../panels/kit/market/DirectoryFailures'
 import { MenuEntries } from '../../panels/kit/toolbar/MenuEntries'
 import type { SearchMarket } from '../../panels/kit/symbol/search-market'
+import { focusChartPlot } from '../../panels/kit/symbol/hover-guard'
 import type { ShellDialog } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
 import { effectiveFilter, providerForView, viewDirectoryState, visibleViews } from '../workspace/saved-views'
 import { SavedViewOption } from '../workspace/SavedViewOption'
+import { autoEnterTarget } from './auto-enter'
 import { SymbolListsMenu, type SymbolListsOption } from './SymbolListsMenu'
 
 // 品种搜索照抄 OpenMarket：搜索框（当前品种 + 关键词 + 比值）· 分类页签 · 左栏 已保存视图 / 筛选 / 图表对比 ·
@@ -210,10 +213,33 @@ export function SymbolSearch({
   }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
   const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
+  // 选中关窗后焦点回到被换品种的那张图上（接着敲下一个代码），不是回到打开搜索的那个按钮。
+  const pickedFor = useRef<string | null>(null)
   const pick = (ref: string) => {
     const message = onPick(ref, compare === 'none' ? null : compare)
     if (message) setNote(message)
+    else pickedFor.current = dialog?.widgetId ?? null
   }
+  // 在图上敲完代码又敲了回车（dialog.enter）：结果出来再选，判断见 auto-enter.ts（只认现在框里的词、词再改过就作废）。
+  const autoEntered = useRef<typeof dialog>(null)
+  const editedFor = useRef<typeof dialog>(null)
+  const editQuery = (value: string) => {
+    editedFor.current = dialog
+    setQuery(value)
+  }
+  useEffect(() => {
+    if (!dialog?.enter || autoEntered.current === dialog || directory?.status !== 'ready') return
+    const target = autoEnterTarget({
+      typed: dialog.query ?? '',
+      query,
+      edited: editedFor.current === dialog,
+      first: rows[0]?.instruments[0]?.instrument ?? null,
+    })
+    if (target === 'wait') return
+    autoEntered.current = dialog
+    if (target) pick(target.ref)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dialog, directory?.status, rows, query])
   const adding = dialog?.mode === 'watchlist'
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (rows.length === 0) return
@@ -274,7 +300,12 @@ export function SymbolSearch({
             if (input === document.activeElement) input.setSelectionRange(input.value.length, input.value.length)
           })
         }}
-        onCloseAutoFocus={closeAutoFocus(returnFocus)}
+        onCloseAutoFocus={(event) => {
+          const panel = pickedFor.current
+          pickedFor.current = null
+          if (panel && focusChartPlot(panel)) return event.preventDefault()
+          closeAutoFocus(returnFocus)(event)
+        }}
       >
         <DialogTitle bare className="kc-visually-hidden">
           {dialog?.mode === 'compare' ? t`叠加品种` : adding ? t`加入自选` : t`品种搜索`}
@@ -306,13 +337,13 @@ export function SymbolSearch({
               }
               value={query}
               onChange={(event) => {
-                setQuery(event.target.value)
+                editQuery(event.target.value)
                 setActive(0)
               }}
               onKeyDown={onKeyDown}
             />
             {query && (
-              <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => setQuery('')}>
+              <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => editQuery('')}>
                 <X />
               </button>
             )}
@@ -470,6 +501,9 @@ export function SymbolSearch({
             <div className="kc-ss-list">
               <AssetList
                 directory={directory}
+                native={
+                  parsed.native ?? (parsed.pair && !parsed.ratio ? `${parsed.pair.base}_${parsed.pair.quote}` : null)
+                }
                 unavailable={
                   !cn && directory?.status === 'ready' && shown.category !== 'all' && !counts.has(shown.category)
                 }
@@ -681,26 +715,36 @@ function VenueFilter({
 function QuoteFilter({ value, onValue }: { value: Quote | null; onValue: (quote: Quote | null) => void }) {
   const { t } = useLingui()
   const label = value ?? t`任意计价货币`
+  const overlay = useDialogOverlay()
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger className="kc-ss-refine" aria-label={t`计价货币：${label}`}>
+    <DropdownMenu modal={false} onOpenChange={overlay.locate}>
+      <DropdownMenuTrigger ref={overlay.trigger} className="kc-ss-refine" aria-label={t`计价货币：${label}`}>
         <Coins />
         <span>{label}</span>
         <ChevronDown className="kc-ss-chevron" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="bottom" align="start" sideOffset={4} className="kc-quote-pop" aria-label={t`计价货币`}>
-        <MenuEntries
-          entries={[
-            { type: 'item', label: t`任意计价货币`, checked: value === null, onSelect: () => onValue(null) },
-            ...QUOTES.map((quote) => ({
-              type: 'item' as const,
-              label: quote,
-              checked: value === quote,
-              onSelect: () => onValue(quote),
-            })),
-          ]}
-        />
-      </DropdownMenuContent>
+      <DialogOverlay dialog={overlay.dialog}>
+        <DropdownMenuContent
+          ref={raiseInDialog}
+          side="bottom"
+          align="start"
+          sideOffset={4}
+          className="kc-quote-pop"
+          aria-label={t`计价货币`}
+        >
+          <MenuEntries
+            entries={[
+              { type: 'item', label: t`任意计价货币`, checked: value === null, onSelect: () => onValue(null) },
+              ...QUOTES.map((quote) => ({
+                type: 'item' as const,
+                label: quote,
+                checked: value === quote,
+                onSelect: () => onValue(quote),
+              })),
+            ]}
+          />
+        </DropdownMenuContent>
+      </DialogOverlay>
     </DropdownMenu>
   )
 }
@@ -709,6 +753,7 @@ const priceText = (value: number, precision: number) => formatPrice(value, { pre
 
 function AssetList({
   directory,
+  native,
   rows,
   unavailable,
   active,
@@ -723,6 +768,8 @@ function AssetList({
   onOtherMarkets,
 }: {
   directory: DirectoryState | null
+  /** 搜的是原生代码（BTC-USDT-SWAP）：目录里没有就明说，不退到别的品种。 */
+  native: string | null
   rows: AssetRow[]
   unavailable: boolean
   active: number
@@ -762,6 +809,12 @@ function AssetList({
       // 每个源的原因、重试和「去连接修」在窗口顶上那条横幅里（DirectoryFailures），这里只说结果。
       <PanelState title={t`品种目录没取到`}>
         <p>{t`已连的数据源都没取到，原因在上面。修好连接后点「重试」。`}</p>
+      </PanelState>
+    )
+  if (rows.length === 0 && native && directory.status === 'ready')
+    return (
+      <PanelState title={t`没有这个品种`}>
+        <p>{t({ message: '目录里没有这个原生代码：不会换成别的币或别的产品。' })}</p>
       </PanelState>
     )
   if (rows.length === 0 && unavailable)
@@ -813,7 +866,10 @@ function AssetList({
             role="row"
             aria-selected={index === active}
             className="kc-ss-asset"
-            onMouseEnter={() => onActive(index)}
+            // 鼠标真动了才换选中行：结果在静止的鼠标底下出现时浏览器会补发 mouseenter，用它会把回车要选的第一行抢走（打 ETH 回车开出 ETHFI）。
+            onMouseMove={(event) => {
+              if (event.movementX !== 0 || event.movementY !== 0) onActive(index)
+            }}
             onClick={() => onPick(lead.instrument.ref)}
           >
             <span role="gridcell" className="kc-ss-star-cell">

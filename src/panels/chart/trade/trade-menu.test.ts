@@ -190,7 +190,7 @@ describe('线上的右键菜单', () => {
         store: { get: () => ({ prefs: { tradeAccount: paper.id } }) },
         openOrderTicket,
       } as unknown as PanelHost
-      const ctx = { instance: { id: CHART, symbol: BTC_PERP.ref } } as PanelContext
+      const ctx = { instance: { id: CHART, symbol: BTC_PERP.ref, group: null } } as PanelContext
       const entry = (price: number | null, rescaled = false) => items([orderTicketEntry(host, ctx, price, rescaled)])[0]
       for (const disabled of [
         entry(null),
@@ -206,11 +206,16 @@ describe('线上的右键菜单', () => {
         disabled.onSelect()
       }
       expect(openOrderTicket).not.toHaveBeenCalled()
-      expect(entry(95.125)).toMatchObject({ label: '在 95.25 下单…', disabled: false })
+      expect(entry(95.125)).toMatchObject({
+        label: '在 95.25 下单…',
+        disabled: false,
+        hint: '仅填入独立票据，不联动图上草稿',
+      })
       entry(95.125).onSelect()
       expect(openOrderTicket).toHaveBeenCalledWith(CHART, {
         accountId: paper.id,
         instrument: BTC_PERP.ref,
+        group: null,
         price: '95.25',
       })
       openOrderTicket.mockReturnValueOnce({ ok: false, message: '没有空余位置' })

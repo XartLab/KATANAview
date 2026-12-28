@@ -109,6 +109,21 @@ export function paperMarginAvailable(
   return snapshot.available
 }
 
+/**
+ * 加密模拟盘现货票据的钱：free 是服务算的、买入真能花的（合约押着的不能花）。KatanaUI 的票据买卖共用一个可用数，
+ * 手里有这个币时压低它会挡住卖出，那时仍给余额。capped 是比余额少时要另外写出来的数。
+ */
+export function paperSpotFunds(
+  balance: string | null,
+  free: string | null,
+  held: boolean,
+): { available: string | null; capped: string | null } {
+  return {
+    available: held ? balance : free,
+    capped: free !== null && balance !== null && dec(free).lt(dec(balance)) ? free : null,
+  }
+}
+
 /** 平仓页这一颗按钮能平多少：卖钮平多头、买钮平空头；没有那一边的仓位是 0。held 是净持仓（多正空负）。 */
 export function closable(side: Side, held: Dec | null): Dec {
   if (!held) return dec('0')

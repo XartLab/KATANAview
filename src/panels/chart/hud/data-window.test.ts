@@ -129,7 +129,7 @@ describe('数据窗口里的指标', () => {
     }
   })
 
-  it('隐藏的指标写「已隐藏」并变淡；还不能算的写原因；表格副图没有一条条的线，不列', () => {
+  it('隐藏的指标写「已隐藏」并变淡；指标库里没有的写原因；表格副图没有一条条的线，不列', () => {
     const model = dataWindowModel(
       input({
         layers: [
@@ -142,7 +142,7 @@ describe('数据窗口里的指标', () => {
     )
     expect(model.sections.map((section) => section.id)).toEqual(['b1', 'x1'])
     expect(model.sections[0]).toMatchObject({ muted: true, note: '已隐藏', rows: [] })
-    expect(model.sections[1]).toMatchObject({ muted: false, note: '要逐笔成交，下一步做', rows: [] })
+    expect(model.sections[1]).toMatchObject({ muted: false, note: '指标库里没有这个指标了，可以从图上移除', rows: [] })
   })
 
   it('设置里隐藏了指标就不列指标，比较的品种仍在（跟图例一致）', () => {

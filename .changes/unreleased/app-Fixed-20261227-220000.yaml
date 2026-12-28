@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The exit rules asked for at start are checked like the other limits.** An instance that runs looser than asked, for example one that attached late without them, is paused and cannot be resumed until they are set. A drawdown stop required at start that the engine does not have can now be dropped with 「回撤线不设」 under the instance's limits, after confirming."
+time: 2026-12-27T22:00:00.000000+08:00

@@ -65,6 +65,7 @@ export function serveConnection(ws: WebSocket, options: ConnectionOptions): Conn
     role: options.role,
     trading: options.scope.trading?.host,
     engine: options.scope.engine,
+    engineOff: options.scope.engineOff,
     historyCache: options.historyCache,
     watchDerivatives: options.watchDerivatives,
     send: (text, channel, kind) => writer.push(text, channel, kind),

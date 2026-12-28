@@ -10,6 +10,7 @@ import {
   layoutOf,
   midpointPrice,
   paperMarginAvailable,
+  paperSpotFunds,
   demoMarginAvailable,
   reduceBlock,
   ticketKey,
@@ -146,5 +147,18 @@ describe('只减仓这一边下不下得了', () => {
     expect(reduceBlock(dec('2'), dec('2.5'))).toBe('over')
     expect(reduceBlock(dec('2'), dec('2'))).toBeNull()
     expect(reduceBlock(dec('2'), null)).toBeNull()
+  })
+})
+
+describe('加密模拟盘的现货：买入能花多少（#3255）', () => {
+  it('没有持仓：「可用」就是真能花的，不是余额；有钱被占着就写出来', () => {
+    expect(paperSpotFunds('2977', '736.5', false)).toEqual({ available: '736.5', capped: '736.5' })
+    expect(paperSpotFunds('3000', '3000', false)).toEqual({ available: '3000', capped: null })
+  })
+  it('手里有这个币：「可用」仍是余额，免得卖出被挡；真能花的另写', () => {
+    expect(paperSpotFunds('2977', '236', true)).toEqual({ available: '2977', capped: '236' })
+  })
+  it('服务还没算出来：没有持仓时先等，不拿余额充数', () => {
+    expect(paperSpotFunds('3000', null, false)).toEqual({ available: null, capped: null })
   })
 })

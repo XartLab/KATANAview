@@ -1,0 +1,4 @@
+project: chart
+kind: Added
+body: "`Bar.orderSizes` and `Bar.bigOrders` carry the aggressive orders of a trade-built bar, and three studies use them or the price volumes: `adaptive-big-trades`, `cvd-pro-multi` and `cluster-search`. `update(bar, 'replace', back)` replaces a closed bar, for an order that keeps filling after its bar closed; `pop(count)` removes the newest bars, for a provisional line-break bar that no longer holds."
+time: 2026-12-26T07:00:00Z

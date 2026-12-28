@@ -45,6 +45,8 @@ export type PrimitiveScope = {
    * 它们是 DOM、在画布上面：悬停牌这类临时的东西别压在下面（primitives/hover-tip.ts）。
    */
   covers: readonly { left: number; top: number; right: number; bottom: number }[]
+  /** 本帧同层先画的文字占用的区域，窗格内 CSS 像素。 */
+  labels?: { left: number; top: number; right: number; bottom: number }[]
   /**
    * 主图上指标的形状标注（StudyMarks.shapes）这一帧摆在哪：外框是窗格内的 CSS 像素。只有主图这一格有值，别的格是空数组；
    * 命中测试与悬停提示（primitives/study-mark-hits.ts）用它，指标自己的画法仍在 render/study-marks.ts。
@@ -116,6 +118,8 @@ export interface ChartPrimitive {
   readonly layer?: PrimitiveLayer
   draw?(scope: PrimitiveScope): void
   axisLabels?(scope: PrimitiveScope): readonly PrimitiveAxisLabel[]
+  /** 标记在可见区间高、低价外需要的 CSS 像素，价格轴倒置时跟随价格方向。 */
+  autoscaleMargins?(bars: readonly Bar[], from: number, to: number): { above: number; below: number } | null
   /** 自动缩放时要包进来的价格范围（第 from 到 to 根可见时）；不参与就返回 null。 */
   autoscale?(from: number, to: number): { low: number; high: number } | null
   /** 命中的东西的说明（悬停提示、右键挂告警用）：id 是 hitTest 给的；不认识这个 id 是 null。 */

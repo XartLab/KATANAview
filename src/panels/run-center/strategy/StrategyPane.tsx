@@ -3,16 +3,21 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@katana-ui/react'
 import { DataGrid, type DataGridProps } from '@katana-ui/react/blocks'
 import type { Fee } from '@katanaview/ledger'
 import type { EnginePosition } from '@katanaview/market/wire/engine'
-import { msg, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import type { ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { PanelState } from '../../kit/PanelState'
 import type { ListColumn } from '../../kit/table/ListTable'
 import { instrumentCode } from '../../ledger-tables/ledger-view'
-import { pnlTone, sideName } from '../run-center-model'
-import { formatDateTime, formatTime } from '../../../time/format'
+import { pnlTone, sideName, versionLabel } from '../run-center-model'
+import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
+import { fillKey, instanceKey, matchesOrder, orderKey } from './selection'
+import { averageText, inspectActivity, instanceActivity, orderStatus, orderTypeName, quantityText } from './activity'
+import { RunTimeline, type RunTimelineProps } from '../timeline/RunTimeline'
+import { CostPane, type GrossByCurrency } from './CostPane'
+import { closedReturns } from './closed-returns'
+import { InstanceReturns, type InstanceReview } from './InstanceReturns'
 import type { AuditRow, BoardFill, BoardOrder, StrategyView } from './types'
 import './views.css'
 
@@ -20,22 +25,8 @@ const dash = '—'
 const time = (ms: number | null) => (ms === null ? dash : formatTime(ms))
 const stamp = (ms: number | null) => (ms === null ? dash : formatDateTime(ms))
 const feesText = (fees?: Fee[]) => fees?.map((f) => `${f.amount} ${f.currency}`).join(' · ') || dash
-const units = (view: StrategyView, ref: string, qty: string) =>
-  view.selected?.rawQuantitySymbols?.includes(ref) ? t`${qty} 原量` : qty
 const direction = (side: string) =>
   side === 'BUY' || side === 'LONG' ? 'up' : side === 'SELL' || side === 'SHORT' ? 'down' : undefined
-
-const statusLabels = new Map([
-  ['ACCEPTED', msg`已接单`],
-  ['SUBMITTED', msg`已提交`],
-  ['PARTIALLY_FILLED', msg`部分成交`],
-  ['FILLED', msg`已成交`],
-  ['PENDING_CANCEL', msg`待撤`],
-  ['CANCELED', msg`已撤`],
-  ['REJECTED', msg`已拒绝`],
-  ['DENIED', msg`已拦截`],
-  ['EXPIRED', msg`已过期`],
-])
 
 function Pair({ main, sub }: { main: ReactNode; sub: ReactNode }) {
   return (
@@ -99,12 +90,19 @@ function Positions({ view }: { view: StrategyView }) {
           label: t`持仓量`,
           width: 56,
           align: 'end',
-          text: (r) => units(view, r.instrumentId, r.quantity),
+          text: (r) => quantityText(view.selected, r.instrumentId, r.quantity),
           title: (r) =>
             view.selected?.rawQuantitySymbols?.includes(r.instrumentId) ? t`缺合约乘数，显示引擎原始单位` : r.quantity,
           tone: (r) => direction(r.positionSide),
         },
-        { id: 'entry', label: t`均价`, width: 66, align: 'end', text: (r) => r.avgPxOpen ?? dash },
+        {
+          id: 'entry',
+          label: t`均价`,
+          width: 66,
+          align: 'end',
+          text: (r) => averageText(view.selected, r.instrumentId, r.avgPxOpen),
+          title: (r) => r.avgPxOpen ?? dash,
+        },
         {
           id: 'pnl',
           label: t`未实现`,
@@ -136,65 +134,69 @@ function Trace({ open, label }: { open: () => void; label: string }) {
 }
 
 function Orders({ view }: { view: StrategyView }) {
-  const { t, i18n } = useLingui()
-  const status = (value: string) => {
-    const label = statusLabels.get(value)
-    return label ? i18n._(label) : value
-  }
+  const { t } = useLingui()
   return (
     <Grid<BoardOrder>
       label={t`实例订单`}
       rows={view.scope.orders}
       empty={t`该实例暂无订单`}
-      rowId={(r) => r.clientOrderId}
-      onOpen={(r) => view.pickOrder(r.clientOrderId)}
-      restoreRow={view.orderId}
-      isOpened={(r) => r.clientOrderId === view.orderId}
+      rowId={orderKey}
+      onOpen={view.pickOrder}
+      restoreRow={view.order && orderKey(view.order)}
+      isOpened={(r) => !!view.order && matchesOrder(r, view.order)}
       columns={[
         {
           id: 'order',
           label: t`品种 / 单号`,
-          width: 98,
+          width: 70,
           text: (r) => r.clientOrderId,
           title: (r) => `${r.instrumentId} · ${r.clientOrderId} · ${stamp(r.tsLast)}`,
-          cell: (r) => <Pair main={instrumentCode(r.instrumentId)} sub={r.clientOrderId} />,
+          cell: (r) => <Pair main={instrumentCode(r.instrumentId)} sub={<bdi>{r.clientOrderId}</bdi>} />,
         },
         {
           id: 'status',
           label: t`状态`,
-          width: 70,
-          text: (r) => status(r.orderStatus),
-          cell: (r) => <Pair main={status(r.orderStatus)} sub={time(r.tsLast)} />,
+          width: 58,
+          text: (r) => orderStatus(r.orderStatus),
+          cell: (r) => <Pair main={orderStatus(r.orderStatus)} sub={time(r.tsLast)} />,
         },
         {
           id: 'qty',
           label: t`委托量`,
-          width: 65,
+          width: 58,
           align: 'end',
-          text: (r) => `${sideName(r.orderSide)} ${r.quantity}`,
+          text: (r) => `${sideName(r.orderSide)} ${quantityText(view.selected, r.instrumentId, r.quantity)}`,
           tone: (r) => direction(r.orderSide),
-          cell: (r) => (
-            <Pair
-              main={`${sideName(r.orderSide)} ${units(view, r.instrumentId, r.quantity)}`}
-              sub={t`成 ${units(view, r.instrumentId, r.filledQty)}`}
-            />
-          ),
+          cell: (r) => {
+            const side = sideName(r.orderSide)
+            const quantity = quantityText(view.selected, r.instrumentId, r.quantity)
+            if (r.orderStatus === 'FILLED' && r.quantity === r.filledQty) return <Pair main={side} sub={quantity} />
+            return (
+              <Pair
+                main={`${side} ${quantity}`}
+                sub={t`成 ${quantityText(view.selected, r.instrumentId, r.filledQty)}`}
+              />
+            )
+          },
         },
         {
           id: 'price',
           label: t`委托价`,
-          width: 74,
+          width: 65,
           align: 'end',
-          text: (r) => r.price ?? r.orderType,
-          title: (r) => t`${r.orderType} · 成交均价 ${r.avgPx ?? dash}`,
+          text: (r) => r.price ?? orderTypeName(r.orderType),
+          title: (r) => t`${orderTypeName(r.orderType)} · 成交均价 ${r.avgPx ?? dash}`,
           cell: (r) => (
-            <Pair main={r.price ?? (r.orderType === 'MARKET' ? t`市价` : r.orderType)} sub={r.avgPx ?? dash} />
+            <Pair
+              main={r.price ?? orderTypeName(r.orderType)}
+              sub={averageText(view.selected, r.instrumentId, r.avgPx)}
+            />
           ),
         },
         {
           id: 'trace',
           label: t`追踪`,
-          width: 55,
+          width: 45,
           title: (r) => (r.ledgerId ? t`查看订单追踪` : t`缺少对应台账记录`),
           cell: (r) =>
             r.ledgerId ? <Trace open={() => view.trace({ orderId: r.ledgerId! })} label={r.clientOrderId} /> : dash,
@@ -204,7 +206,11 @@ function Orders({ view }: { view: StrategyView }) {
   )
 }
 
-function Fills({ view }: { view: StrategyView }) {
+function Fills({ view, gross }: { view: StrategyView; gross: GrossByCurrency }) {
+  return <CostPane view={view} gross={gross} fills={<FillTable view={view} />} />
+}
+
+function FillTable({ view }: { view: StrategyView }) {
   const { t } = useLingui()
   const { fills, costs, fees } = view.scope
   const partial = fills.some((fill) => !costs.get(fill)?.fees.length)
@@ -213,16 +219,16 @@ function Fills({ view }: { view: StrategyView }) {
       <Grid<BoardFill>
         label={t`实例成交`}
         rows={fills}
-        empty={view.orderId ? t`此订单暂无成交` : t`该实例暂无成交`}
-        rowId={(r) => r.tradeId}
+        empty={view.order ? t`此订单暂无成交` : t`该实例暂无成交`}
+        rowId={fillKey}
         onOpen={view.pickFill}
-        restoreRow={view.fillId}
-        isOpened={(r) => r.tradeId === view.fillId}
+        restoreRow={view.fill ? fillKey(view.fill) : null}
+        isOpened={(r) => r === view.fill}
         columns={[
           {
             id: 'fill',
             label: t`品种 / 时间`,
-            width: 96,
+            width: 74,
             text: (r) => time(r.tsEvent),
             title: (r) => `${stamp(r.tsEvent)} · ${r.instrumentId} · ${r.clientOrderId} · ${r.tradeId}`,
             cell: (r) => (
@@ -242,28 +248,33 @@ function Fills({ view }: { view: StrategyView }) {
             cell: (r) => (
               <Pair
                 main={r.lastPx}
-                sub={`${sideName(r.orderSide)} ${r.fromLedger ? r.lastQty : units(view, r.instrumentId, r.lastQty)}`}
+                sub={`${sideName(r.orderSide)} ${quantityText(view.selected, r.instrumentId, r.lastQty, r.fromLedger)}`}
               />
             ),
           },
-          {
-            id: 'slip',
-            label: t`滑点 bp`,
-            width: 79,
-            align: 'end',
-            text: (r) => costs.get(r)?.bps ?? t`不可算`,
-            tone: (r) => costs.get(r)?.tone,
-            title: (r) => {
-              const cost = costs.get(r)
-              if (cost?.bps == null) return t`缺少到达价或计算依据`
-              const hint = t`正值为不利滑点，负值为有利滑点`
-              return cost.rawBps == null ? hint : `${cost.rawBps} bp · ${hint}`
-            },
-          },
+          // 引擎的单没有到达价，算不出滑点；一笔都没有时不摆这一列。
+          ...(fills.some((fill) => costs.get(fill)?.bps != null)
+            ? [
+                {
+                  id: 'slip',
+                  label: t`滑点 bp`,
+                  width: 60,
+                  align: 'end',
+                  text: (r) => costs.get(r)?.bps ?? t`缺基准价`,
+                  tone: (r) => costs.get(r)?.tone,
+                  title: (r) => {
+                    const cost = costs.get(r)
+                    if (cost?.bps == null) return t`没有可核实的订单到达价，无法计算滑点`
+                    const hint = t`正值为不利滑点，负值为有利滑点`
+                    return cost.rawBps == null ? hint : `${cost.rawBps} bp · ${hint}`
+                  },
+                } satisfies ListColumn<BoardFill>,
+              ]
+            : []),
           {
             id: 'fees',
             label: t`费用`,
-            width: 104,
+            width: 84,
             align: 'end',
             text: (r) => feesText(costs.get(r)?.fees),
           },
@@ -281,7 +292,7 @@ function Fills({ view }: { view: StrategyView }) {
   )
 }
 
-function Audit({ view }: { view: StrategyView }) {
+function Audit({ view, auditId }: { view: StrategyView; auditId?: string | null }) {
   const { t } = useLingui()
   return (
     <Grid<AuditRow>
@@ -289,9 +300,11 @@ function Audit({ view }: { view: StrategyView }) {
       rows={view.scope.audit}
       empty={t`暂无可归属的审计记录`}
       rowId={(r) => r.id}
+      restoreRow={auditId}
+      isOpened={(r) => r.id === auditId}
       onOpen={(r) => {
-        if (r.clientOrderId && view.scope.orders.some((o) => o.clientOrderId === r.clientOrderId))
-          view.pickOrder(r.clientOrderId)
+        const order = view.scope.orders.find((o) => matchesOrder(r, o))
+        if (order) view.pickOrder(order)
         else if (r.trace) view.trace(r.trace)
       }}
       columns={[
@@ -323,15 +336,39 @@ function Audit({ view }: { view: StrategyView }) {
   )
 }
 
-export function StrategyPane({ view }: { view: StrategyView }) {
+export function StrategyPane({
+  view,
+  review,
+  timeline,
+}: {
+  view: StrategyView
+  review?: InstanceReview
+  timeline: Omit<RunTimelineProps, 'selected'>
+}) {
   const { t } = useLingui()
-  const { selected, scope, orderId } = view
-  if (!selected)
+  const zone = useDisplayZone()
+  const [tab, setTab] = useState(review?.trips.some((trip) => trip.status === 'closed') ? 'returns' : 'activity')
+  const [picked, setPicked] = useState<{ key: string; id: string } | null>(null)
+  const { selected, scope } = view
+  const orderId = view.order?.clientOrderId
+  const activity = useMemo(() => selected && instanceActivity(selected), [selected])
+  const gross: GrossByCurrency = useMemo(
+    () => new Map(closedReturns(review?.trips ?? []).map((group) => [group.currency, group.gross])),
+    [review?.trips],
+  )
+  if (!selected || !activity)
     return (
-      <p className="kc-run-empty" role="status">
-        {view.empty || t`请选择策略实例`}
-      </p>
+      <>
+        <p className="kc-run-empty" role="status">
+          {view.empty || t`请选择策略实例`}
+        </p>
+        <RunTimeline {...timeline} selected={null} />
+      </>
     )
+  const key = instanceKey(selected)
+  const eventId = picked?.key === key ? picked.id : null
+  const latest = activity.events[0]
+  const [position] = selected.positions
   const panes = [
     { id: 'positions', label: t`持仓`, Pane: Positions },
     { id: 'orders', label: t`订单`, Pane: Orders },
@@ -339,28 +376,78 @@ export function StrategyPane({ view }: { view: StrategyView }) {
     { id: 'journal', label: t`审计`, Pane: Audit },
   ]
   return (
-    <Tabs defaultValue="positions" className="kc-run-tabs">
+    <Tabs value={tab} onValueChange={setTab} className="kc-run-tabs">
       <div className="kc-run-context">
         <span>
-          {selected.id} · {selected.account} · {selected.catalogVersion}
+          {selected.id} · {selected.account} ·{' '}
+          <span title={selected.catalogVersion}>{versionLabel(selected.catalogVersion, selected.versionDate)}</span> ·{' '}
+          {selected.state}
         </span>
         {orderId && <Button size="sm" onClick={() => view.pickOrder(null)}>{t`清除订单筛选`}</Button>}
       </div>
-      {orderId && <span className="kc-run-partial">{t`订单 ${orderId} · ${scope.fills.length} 笔成交`}</span>}
+      <div className="kc-run-activity-summary">
+        <span>
+          {t`订单 ${selected.orders.length}`} ·{' '}
+          {selected.fillsTruncated ? t`已知成交 ${activity.fillCount}` : t`成交 ${activity.fillCount}`}
+        </span>
+        {selected.positions.length === 1 && (
+          <span>
+            {instrumentCode(position.instrumentId)} · {sideName(position.positionSide)}{' '}
+            {quantityText(view.selected, position.instrumentId, position.quantity)}
+          </span>
+        )}
+        {selected.positions.length > 1 && <span>{t`持仓 ${selected.positions.length}`}</span>}
+        {latest && (
+          <span>
+            {t`最近事件`} {formatIso(latest.at, zone).replace('T', ' ')}
+          </span>
+        )}
+        {selected.fillsTruncated && tab !== 'trades' && <span>{t`引擎仅返回部分成交`}</span>}
+        {activity.missing > 0 && <span>{t`${activity.missing} 条缺少有效时间，未上轴`}</span>}
+      </div>
+      {orderId && (
+        <span className="kc-run-partial">
+          {t`订单 ${orderId} · ${scope.fills.length} 笔成交`}
+          {tab === 'activity' && t`（事件按整个实例显示）`}
+        </span>
+      )}
       <TabsList variant="line" aria-label={t`实例明细`}>
+        {review && <TabsTrigger value="returns">{t`盈亏`}</TabsTrigger>}
+        <TabsTrigger value="activity">{t`时间带`}</TabsTrigger>
         {panes.map(({ id, label }) => (
           <TabsTrigger key={id} value={id}>
             {label}
           </TabsTrigger>
         ))}
       </TabsList>
+      {review && (
+        <TabsContent value="returns">
+          <InstanceReturns key={key} view={view} review={review} />
+        </TabsContent>
+      )}
+      <TabsContent value="activity">
+        <RunTimeline
+          {...timeline}
+          selected={selected.id}
+          timeline={{
+            events: activity.events,
+            missing: activity.missing,
+            picked: eventId,
+            pick: (id) => setPicked({ key, id }),
+            inspect: (event) => {
+              setPicked({ key, id: event.id })
+              setTab(inspectActivity(event, view))
+            },
+          }}
+        />
+      </TabsContent>
       {panes.map(({ id, Pane }) => (
         <TabsContent key={id} value={id}>
           <div className="kc-run-pane" data-view={id}>
             {selected.fillsTruncated && id === 'trades' && (
               <span className="kc-run-partial">{t`引擎仅返回部分成交，已合并可核实的台账记录`}</span>
             )}
-            <Pane key={selected.id} view={view} />
+            <Pane key={key} view={view} auditId={eventId} gross={gross} />
           </div>
         </TabsContent>
       ))}

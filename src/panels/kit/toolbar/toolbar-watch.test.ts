@@ -7,7 +7,9 @@ import { watchToolbar } from './toolbar-watch'
 class FakeResizeObserver {
   static all: FakeResizeObserver[] = []
   observed = new Set<unknown>()
-  constructor(readonly callback: () => void) {
+  readonly callback: () => void
+  constructor(callback: () => void) {
+    this.callback = callback
     FakeResizeObserver.all.push(this)
   }
   observe(target: unknown) {
@@ -22,7 +24,9 @@ class FakeResizeObserver {
 }
 class FakeMutationObserver {
   static all: FakeMutationObserver[] = []
-  constructor(readonly callback: () => void) {
+  readonly callback: () => void
+  constructor(callback: () => void) {
+    this.callback = callback
     FakeMutationObserver.all.push(this)
   }
   observe() {}

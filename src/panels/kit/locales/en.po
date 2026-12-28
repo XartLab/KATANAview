@@ -72,6 +72,11 @@ msgstr "{0} · no market data"
 msgid "{0} / {1}"
 msgstr "{0} / {1}"
 
+#. placeholder {0}: formatMonthDayMinute(coverage.from)
+#: src/panels/kit/order/recorded-text.ts
+msgid "{0} 以前的逐笔成交没有存"
+msgstr "No trades stored before {0}"
+
 #. placeholder {0}: source.name
 #: src/panels/kit/screens.ts
 msgid "{0} 副本"
@@ -82,6 +87,16 @@ msgstr "{0} copy"
 msgctxt "newdata"
 msgid "{0} 副本"
 msgstr "{0} copy"
+
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "{0} 笔因本金不够没成交"
+msgstr "{0} orders rejected for insufficient capital"
+
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "{0} 笔因涨停没成交"
+msgstr "{0} orders blocked at the upper price limit"
 
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
@@ -120,6 +135,18 @@ msgstr "{base} imported"
 #: src/panels/kit/order/trade-series.ts
 msgid "flow.olderFailed"
 msgstr "Bars from {day} days ago couldn't be built: {reason}"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "{days, plural, other {# 天}}"
+msgstr "{days, plural, one {# day} other {# days}}"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "{from} 到 {to} 的成交没有存，这一段不画"
+msgstr "Trades from {from} to {to} are not stored; this part is left blank"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "{hours, plural, other {# 小时}}"
+msgstr "{hours, plural, one {# hour} other {# hours}}"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -185,6 +212,10 @@ msgstr "{MAX_WATCHLISTS, plural, other {Up to # lists}}"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "{MAX_WATCHLISTS, plural, other {最多 # 个列表}}，建不了「{0}」"
 msgstr "{MAX_WATCHLISTS, plural, other {Up to # lists}}; can't create \"{0}\""
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "{minutes, plural, other {# 分钟}}"
+msgstr "{minutes, plural, one {# minute} other {# minutes}}"
 
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "{mode} {min}–{max}"
@@ -289,14 +320,22 @@ msgstr "Bid (aggressive sell)"
 msgid "ETF"
 msgstr "ETF"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "K 线取不到，稍后再试"
+msgstr "Bars unavailable; will retry"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "K 线还不够长，这条线算不出值，够了再接着判"
+msgstr "Not enough bars to calculate this line. Checking resumes once there are"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "k-atana 引擎"
-msgstr ""
+msgstr "k-atana engine"
 
 #. placeholder {0}: suggestion.summary
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "QMT 账户 {0}"
-msgstr ""
+msgstr "QMT account {0}"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgid "Smart Tape 提醒"
@@ -323,6 +362,10 @@ msgctxt "提示音事件"
 msgid "下单"
 msgstr "Order placed"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "下单量为零，请调整仓位"
+msgstr "Order size is zero. Adjust the position size."
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "下穿"
 msgstr "Crosses below"
@@ -334,6 +377,10 @@ msgstr "Down"
 #: src/panels/kit/alerts/alerts.ts
 msgid "下跌 %"
 msgstr "Down by %"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "不低于"
+msgstr "At least"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "不再提示"
@@ -356,6 +403,10 @@ msgstr "Unknown flag color"
 msgid "不认识的颜色"
 msgstr "Unknown color"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "不高于"
+msgstr "At or below"
+
 #: src/panels/kit/symbol/provider-name.ts
 msgid "东方财富"
 msgstr "Eastmoney"
@@ -368,13 +419,25 @@ msgstr "Discard and apply"
 msgid "中性"
 msgstr "Neutral"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "中金所"
+msgstr "CFFEX"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "中间缺了 K 线，补齐后从缺的地方接着判"
+msgstr "Bars are missing. Checking resumes from the gap once they arrive"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "中间缺了 K 线，补齐后再开始看"
+msgstr "Bars are missing. Watching starts once they arrive"
+
 #: src/panels/kit/alerts/alert-sound.ts
 msgid "中音"
 msgstr "Mid pitch"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "为什么出现这一行"
-msgstr ""
+msgstr "Why this row appears"
 
 #: src/panels/kit/table/cn-columns.ts
 msgid "主板"
@@ -425,6 +488,10 @@ msgstr "Trade date"
 msgid "仅一次"
 msgstr "Only once"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "今天除权除息没查成"
+msgstr "Couldn't check for ex-rights today"
+
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "今日收盘"
 msgstr "Today's close"
@@ -436,6 +503,10 @@ msgstr "Remove from chart"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "代码、拼音首字母或名称…"
 msgstr "Code, pinyin initials or name…"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "代码已改，请先重新运行"
+msgstr "Code changed. Run it again first."
 
 #. placeholder {0}: label(shown)
 #: src/panels/kit/toolbar/GroupingTool.tsx
@@ -466,6 +537,10 @@ msgstr "Price alert"
 msgctxt "tooltip"
 msgid "价格提醒触发时"
 msgstr "When a price alert fires"
+
+#: src/panels/kit/order/order-qty.ts
+msgid "份"
+msgstr "units"
 
 #: src/panels/kit/market/market-status.ts
 #: src/panels/kit/news/news-data.ts
@@ -523,6 +598,10 @@ msgctxt "qty unit"
 msgid "保证金"
 msgstr "Margin"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "修改下单数量"
+msgstr "Edit order size"
+
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
 msgid "偶数行的底色；留空不分隔行"
@@ -539,6 +618,10 @@ msgstr "Select a template first"
 #: src/panels/kit/settings/templates.ts
 msgid "先选中或新建一个模板"
 msgstr "Select or create a template first"
+
+#: src/panels/kit/order/held-books.ts
+msgid "全仓"
+msgstr "Cross"
 
 #: src/panels/kit/table/CnSegmentNav.tsx
 msgid "全部"
@@ -568,6 +651,14 @@ msgstr "Other markets"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "最后一个列表不能删"
 msgstr "The last list can't be deleted"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "最后一根才有信号，延长回测区间"
+msgstr "Signal on the last bar. Extend the date range."
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "最后成交 {clock}"
+msgstr "Last trade {clock}"
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
@@ -601,7 +692,7 @@ msgstr "Recent"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "最近品种"
-msgstr ""
+msgstr "Recent instruments"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "最近成功"
@@ -628,6 +719,10 @@ msgstr "Freeze / unfreeze"
 msgctxt "tooltip"
 msgid "冻结：画面停住，成交照收"
 msgstr "Freeze: display stops, trades keep being recorded"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "出现"
+msgstr "Appears"
 
 #: src/panels/kit/order/trace/TraceDetail.tsx
 #: src/panels/kit/symbol/SymbolState.tsx
@@ -723,6 +818,15 @@ msgstr "Positive"
 msgid "利空"
 msgstr "Negative"
 
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "到期"
+msgstr "Due"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "到期提醒"
+msgstr "Due reminder"
+
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
 msgstr "Refresh period"
@@ -802,7 +906,7 @@ msgstr "Reference"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "发现 {found}"
-msgstr ""
+msgstr "Detected {found}"
 
 #: src/panels/kit/table/use-cn-columns.ts
 msgid "取数失败，服务没有说原因"
@@ -841,6 +945,11 @@ msgstr "Remove as default for new panels: {name}"
 msgid "另存为新模板…"
 msgstr "Save as new template…"
 
+#. placeholder {0}: each.join('、')
+#: src/panels/kit/order/held-books.ts
+msgid "另有{0}"
+msgstr "also {0}"
+
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "只取一次（不定时刷新）"
 msgstr "Fetched once (no scheduled refresh)"
@@ -848,6 +957,10 @@ msgstr "Fetched once (no scheduled refresh)"
 #: src/panels/kit/symbol/SymbolNoteDialog.tsx
 msgid "只有你自己看得到的笔记，跟账户走，所有工作区共用。清空再存就删掉。"
 msgstr "A private note only you can see. It follows your account across workspaces. Clear it and save to delete it."
+
+#: src/panels/kit/run-script.ts
+msgid "只有注释，缺少可运行的 Pine 代码"
+msgstr "Comments only. Add executable Pine code."
 
 #: src/panels/kit/order/targets.ts
 msgid "只有目标权重能拖着改"
@@ -966,6 +1079,10 @@ msgstr "Drawdown"
 msgid "固定"
 msgstr "Fixed"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "图上刚改过，换好前先不判"
+msgstr "Just changed on the chart. Paused until the new version is in"
+
 #: src/panels/kit/settings/indicator-templates.ts
 msgid "图上没有指标，没什么可存的"
 msgstr "No indicators on the chart to save"
@@ -987,6 +1104,10 @@ msgstr "Search other markets"
 msgid "在图上显示"
 msgstr "Show on chart"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "在外面"
+msgstr "Outside"
+
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "在自选面板里往这个列表加品种，这里就按它们现算。"
 msgstr "Add instruments to this list in the Watchlist panel and they are computed here."
@@ -998,6 +1119,10 @@ msgstr "Inside channel"
 #: src/panels/kit/alerts/alerts.ts
 msgid "在通道外"
 msgstr "Outside channel"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "在里面"
+msgstr "Inside"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "填数量"
@@ -1020,6 +1145,10 @@ msgstr "Copy"
 msgid "复制{label}"
 msgstr "Copy {label}"
 
+#: src/panels/kit/order/held-books.ts
+msgid "多 {size}"
+msgstr "Long {size}"
+
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
 msgid "大数写成 K / M：12,345 → 12.3K"
@@ -1031,18 +1160,23 @@ msgstr "Failed"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托发出时"
-msgstr "When an order is placed"
+msgid "委托全部成交时（含止盈）"
+msgstr "When an order is completely filled (take profit included)"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托成交时"
-msgstr "When an order is filled"
+msgid "委托成交了一部分时"
+msgstr "When an order is partly filled"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托撤掉时"
-msgstr "When an order is cancelled"
+msgid "委托挂出时"
+msgstr "When an order is working"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "委托撤掉或过期时"
+msgstr "When an order is cancelled or expires"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1074,6 +1208,10 @@ msgstr "Width"
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "导入…"
 msgstr "Import…"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "导入文件"
+msgstr "Import files"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "导入模板文件"
@@ -1128,6 +1266,10 @@ msgstr "Tool call"
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "左组"
 msgstr "Left group"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "巨潮资讯"
+msgstr "CNINFO"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "已不存在的账户"
@@ -1246,9 +1388,22 @@ msgstr "Created {name}"
 msgid "已新建「{0}」"
 msgstr "Created \"{0}\""
 
+#: src/panels/kit/run-script.ts
+msgid "已更新图层"
+msgstr "Layer updated"
+
+#. placeholder {0}: file.name
+#: src/panels/kit/run-script.ts
+msgid "已添加 {0}"
+msgstr "Added {0}"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "已清空收藏"
 msgstr "Favorites cleared"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "已经到期，等后面几根收了把最后一根判完就停"
+msgstr "Expired. Stops after the bars it still needs close and the last one is checked"
 
 #: src/panels/kit/symbol/watchlists.ts
 msgid "已经在列表里"
@@ -1268,7 +1423,11 @@ msgstr "Expired"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "已连上 {found}"
-msgstr ""
+msgstr "Connected to {found}"
+
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。"
+msgstr "Connected, but its symbol directory could not be fetched (network down or a proxy is needed). Click \"Choose symbol\" to retry, or open \"All connections…\" to see this connection's status."
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1342,6 +1501,11 @@ msgctxt "qty unit"
 msgid "张"
 msgstr "Contracts"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "强平"
+msgstr "Liquidation"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "当前更改没保存，丢弃并应用「{name}」？"
 msgstr "Unsaved changes. Discard and apply \"{name}\"?"
@@ -1374,6 +1538,15 @@ msgstr "Order filled"
 msgid "flow.tooDenseTrades"
 msgstr "Too many trades: over {max}. Load fewer minutes."
 
+#: src/panels/kit/EstimateBadge.tsx
+msgctxt "tooltip"
+msgid "成交按回放到的真实逐笔撮合"
+msgstr "Orders fill against the real trades being replayed"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "成交数据取不到"
+msgstr "Trade data unavailable"
+
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交量"
 msgstr "Volume"
@@ -1381,6 +1554,10 @@ msgstr "Volume"
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交量 ({base})"
 msgstr "Volume ({base})"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "成交量不足，换个回测区间"
+msgstr "Insufficient volume. Try another date range."
 
 #: src/panels/kit/market/volume-unit.ts
 msgid "成交额"
@@ -1390,9 +1567,48 @@ msgstr "Turnover"
 msgid "成交额 ({quote})"
 msgstr "Turnover ({quote})"
 
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按 A 股费率"
+msgstr "A-share fee schedule"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按 OKX 普通用户吃单费率 {commission}%"
+msgstr "Commission at the OKX regular taker rate, {commission}%"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费按脚本里的写法"
+msgstr "Commission as written in the script"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "手续费每笔成交 {commission}%"
+msgstr "Fee {commission}% per fill"
+
+#. placeholder {0}: target.label
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "打开 {0}"
+msgstr "Open {0}"
+
+#. placeholder {0}: target.label
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "打开 {0} 永续"
+msgstr "Open {0} perpetual"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次已卖完"
+msgstr "Lot sold out"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次的成本、买入日或记账方式改过，请重新设"
+msgstr "The lot's cost, buy date or cost method changed; set it again"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
 msgstr "Save current settings as a new template…"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "拇指琴"
+msgstr "Kalimba"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "提示音事件"
@@ -1407,10 +1623,16 @@ msgstr "Resting size"
 msgid "挂单量 ({base})"
 msgstr "Resting size ({base})"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "挂着的委托改了价或量时"
+msgstr "When a working order's price or quantity changes"
+
 #: src/panels/kit/alerts/trigger-names.ts
 msgid "指数价"
 msgstr "Index price"
 
+#: src/panels/kit/ScriptImports.tsx
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -1423,14 +1645,18 @@ msgstr "Indicator templates are full (at most {MAX_INDICATOR_TEMPLATES}); delete
 msgid "按 K 线估算"
 msgstr "Estimated from bars"
 
-#: src/panels/kit/alerts/sound-events.ts
-msgid "按提醒自己的音高"
-msgstr "The reminder's own pitch"
+#: src/panels/kit/order/FillNotice.tsx
+msgid "按本金的 50% 回测"
+msgstr "Backtest with 50% of equity"
 
 #: src/panels/kit/order/confirm-rule.ts
 msgctxt "tooltip"
 msgid "按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。"
 msgstr "Notional value in the account currency (price × quantity). Empty places orders directly; enter 1000 and orders above 1000 ask for confirmation first. Charts, the DOM, the positions table and the order ticket all share this setting."
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "按逐笔撮合"
+msgstr "Filled from trades"
 
 #: src/panels/kit/ChangeSymbolButton.tsx
 msgid "换一个品种"
@@ -1438,11 +1664,15 @@ msgstr "Change symbol"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "换成 {item}"
-msgstr ""
+msgstr "Switch to {item}"
 
 #: src/panels/kit/symbol/watchlists.ts
 msgid "排序的列不合法"
 msgstr "Invalid sort column"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "推送断了，靠定时取数，可能晚一会儿"
+msgstr "Live push is down. Polling instead, so alerts may be a little late"
 
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "提示音"
@@ -1461,6 +1691,14 @@ msgstr "Order cancelled"
 msgid "撤销本次修改"
 msgstr "Undo changes"
 
+#: src/panels/kit/EstimateBadge.tsx
+msgid "撮合还没跟上"
+msgstr "Fills catching up"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "收盘后"
+msgstr "On bar close"
+
 #. placeholder {0}: entry.label
 #: src/panels/kit/toolbar/MenuEntries.tsx
 msgid "收藏：{0}"
@@ -1469,6 +1707,11 @@ msgstr "Add to favorites: {0}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "Less"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "改单"
+msgstr "Order modified"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "改名"
@@ -1482,6 +1725,10 @@ msgstr "Rename"
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "改名：{name}"
 msgstr "Rename: {name}"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "改成按本金比例下单"
+msgstr "Size orders by equity"
 
 #: src/panels/kit/order/targets.ts
 msgid "数值不对"
@@ -1564,6 +1811,11 @@ msgstr "Incompatible file format: this is not a {0} template"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
+msgid "断开过的交易所账户恢复时"
+msgstr "When a lost exchange account comes back"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
 msgid "断开过的数据源恢复时（第一次连上不响）"
 msgstr "When a disconnected data source comes back (silent on the first connection)"
 
@@ -1575,6 +1827,10 @@ msgstr "When a disconnected local service comes back (silent on the first connec
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "新名字：{name}"
 msgstr "New name: {name}"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "新建"
+msgstr "New"
 
 #: src/panels/kit/settings/templates.ts
 msgid "新建面板将默认套用 {name}"
@@ -1617,6 +1873,10 @@ msgstr "No timing"
 msgid "无此品种"
 msgstr "Unknown instrument"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "无法确认策略声明，仓位未改"
+msgstr "Could not verify the strategy declaration. Position size unchanged."
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "无设置"
 msgstr "No settings"
@@ -1654,6 +1914,14 @@ msgstr "Change symbol"
 msgid "更换代码…"
 msgstr "Change symbol…"
 
+#: src/panels/kit/order/recorded-text.ts
+msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
+msgstr "{count} stretches of trades are not stored; the latest is {from} to {to}"
+
+#: src/panels/kit/order/position-action.ts
+msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+msgstr "There are cross and isolated positions. Reverse one at a time from the positions table."
+
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"
 msgstr "An account is not in the ledger"
@@ -1663,10 +1931,19 @@ msgstr "An account is not in the ledger"
 msgid "服务说：{0}"
 msgstr "The service says: {0}"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "木"
+msgstr "Wood"
+
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "自选视图"
 msgid "未分组"
 msgstr "Ungrouped"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "未命名"
+msgstr "Untitled"
 
 #: src/panels/kit/UnbuiltBody.tsx
 msgid "未实装"
@@ -1692,26 +1969,30 @@ msgstr "Not connected"
 msgid "未选择"
 msgstr "None selected"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "本机存档"
+msgstr "Local archive"
+
 #. placeholder {0}: suggestion.summary
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 {0}。"
-msgstr ""
+msgstr "Local service found qmtcli on PATH and read trading account {0}."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务在 PATH 上没找到 qmtcli，或它读不到资金账号。"
-msgstr ""
+msgstr "Local service could not find qmtcli on PATH, or failed to read the trading account."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务在它的目录附近和家目录下没找到含 scripts/katana.py 的文件夹。"
-msgstr ""
+msgstr "Local service found no folder containing scripts/katana.py near its directory or under the home directory."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务找到一个含 scripts/katana.py 的 k-atana 文件夹，引擎桥的端口上也没有在跑的引擎。"
-msgstr ""
+msgstr "Local service found a k-atana folder containing scripts/katana.py, and no engine is running on the engine bridge port."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务探到了 {name}。"
-msgstr ""
+msgstr "Local service detected {name}."
 
 #: src/panels/kit/alerts/sound-events.ts
 msgid "本机服务断开"
@@ -1719,7 +2000,7 @@ msgstr "Local service disconnected"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务没探到 {name}。"
-msgstr ""
+msgstr "Local service did not detect {name}."
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "本机服务的连接里没有这个数据集。"
@@ -1728,6 +2009,11 @@ msgstr "No local service connection provides this dataset."
 #: src/panels/kit/alerts/sound-events.ts
 msgid "本机服务连上"
 msgstr "Local service connected"
+
+#. placeholder {0}: issue.count
+#: src/panels/kit/order/FillNotice.tsx
+msgid "本金不足 · {0}"
+msgstr "Insufficient capital · {0}"
 
 #: src/panels/kit/order/targets.ts
 msgid "权重不能超过 100%"
@@ -1783,6 +2069,11 @@ msgstr "Model call"
 msgid "模式不对"
 msgstr "Invalid mode"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "模拟盘、回放的仓位被强平时（实盘不报）"
+msgstr "When a paper or replay position is liquidated (live accounts are not reported)"
+
 #: src/panels/kit/symbol/provider-name.ts
 msgid "模拟行情"
 msgstr "Simulated feed"
@@ -1810,19 +2101,43 @@ msgstr "Next open"
 msgid "止损"
 msgstr "Stop"
 
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止损"
+msgstr "Stop loss"
+
 #. placeholder {0}: request.stopLoss
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
 msgstr "Stop loss {0}"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "止损单全部成交时"
+msgstr "When a stop-loss order is completely filled"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "止损成交"
+msgstr "Stop filled"
+
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
 msgstr "Stop limit"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止盈"
+msgstr "Take profit"
 
 #. placeholder {0}: request.takeProfit
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止盈 {0}"
 msgstr "Take profit {0}"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "正在取 K 线"
+msgstr "Loading bars"
 
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "正在取品种信息"
@@ -1831,6 +2146,26 @@ msgstr "Loading instrument details"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "正在取品种目录"
 msgstr "Loading instrument list"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
+msgstr "Trade data is still loading, so fills are behind the replay. Pause for a moment or slow down; open orders fill in time order once it catches up."
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "正在取数据"
+msgstr "Loading data"
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "正在取这一段的成交数据，取到了才能下单。"
+msgstr "Loading trade data for this period. You can place orders once it is in."
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "正在补 {from} 到 {to} 的逐笔成交，补完自动画上"
+msgstr "Filling trades from {from} to {to}; they will be drawn when ready"
+
+#: src/panels/kit/order/recorded-text.ts
+msgid "正在补逐笔成交…"
+msgstr "Filling trades…"
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "正在载入分析组件"
@@ -1848,6 +2183,16 @@ msgstr "Every {0} s"
 #: src/panels/kit/alerts/alerts.ts
 msgid "每分钟"
 msgstr "Every minute"
+
+#. placeholder {0}: fixed.amount
+#: src/panels/kit/order/use-cost-text.ts
+msgid "每单佣金 {0}"
+msgstr "Commission per order {0}"
+
+#. placeholder {0}: fixed.amount
+#: src/panels/kit/order/use-cost-text.ts
+msgid "每张佣金 {0}"
+msgstr "Commission per contract {0}"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "每次"
@@ -1885,6 +2230,10 @@ msgstr "No layer {id}"
 msgid "config.noTool"
 msgstr "No tool {id}"
 
+#: src/panels/kit/EstimateBadge.tsx
+msgid "没有成交数据"
+msgstr "No trade data"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.noRef"
@@ -1902,6 +2251,10 @@ msgstr "No template {name}"
 #: src/panels/kit/order/trace/TraceDetail.tsx
 msgid "没有结果：这一轮结束时它还没回来。"
 msgstr "No result: it had not returned when this turn ended."
+
+#: src/panels/kit/run-script.ts
+msgid "没有联动的图表"
+msgstr "No linked chart"
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
 msgid "没有行情"
@@ -1959,14 +2312,38 @@ msgstr "No connection provides dataset {missing}"
 msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
 msgstr "No connection provides financial statements (dataset cn.financials): connect A-share public data, or add your own source in the same shape"
 
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算手续费"
+msgstr "Fees not counted"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算滑点"
+msgstr "Slippage not counted"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（Pine 引擎不支持）"
+msgstr "No funding (not supported by the Pine engine)"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（关了）"
+msgstr "No funding (switched off)"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（历史不够长）"
+msgstr "No funding (not enough history)"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "没算资金费（历史没取到）"
+msgstr "No funding (history could not be loaded)"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上 {found}"
-msgstr ""
+msgstr "Not connected to {found}"
 
 #. placeholder {0}: phase.message
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "没连上：{0}"
-msgstr ""
+msgstr "Connection failed: {0}"
 
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgctxt "button"
@@ -1992,21 +2369,50 @@ msgstr "Clear it and save to delete it."
 msgid "源列表和目标列表是同一个"
 msgstr "Source and target lists are the same"
 
+#: src/panels/kit/order/use-cost-text.ts
+msgid "滑点 {slippage} 跳"
+msgstr "Slippage {slippage} ticks"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "滑点按脚本里的写法"
+msgstr "Slippage as written in the script"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "点 × 这次打开页面期间不再出。"
-msgstr ""
+msgstr "Click × to hide this for the current session."
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
-msgstr ""
+msgstr "Clicking \"Connect\" follows the same path as saving in the Connections dialog: the local service verifies first, then saves and connects. Click × to hide this for the current session."
+
+#: src/panels/kit/table/EquityCurve.tsx
+msgid "点一下显示这条线"
+msgstr "Click to show this line"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "点一下重新取数"
 msgstr "Click to fetch again"
 
+#: src/panels/kit/table/EquityCurve.tsx
+msgid "点一下隐藏这条线"
+msgstr "Click to hide this line"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "爵士夜"
+msgstr "Jazz night"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "生效"
 msgstr "Active"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "画的线已经走到头，向右延长后接着看"
+msgstr "The line has ended; extend it to the right to keep watching"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "画线的起点太早，取不到那时的 K 线"
+msgstr "The drawing starts too far back to load bars for it"
 
 #: src/panels/kit/table/table-appearance.ts
 msgctxt "tooltip"
@@ -2016,6 +2422,14 @@ msgstr "Leave empty to use the theme color"
 #: src/panels/kit/news/news-data.ts
 msgid "盘中"
 msgstr "Intraday"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "盘中实时"
+msgstr "Intrabar"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "盘中来得太快没跟上，从现在重新看"
+msgstr "Updates came in too fast to keep up. Watching again from now"
 
 #: src/panels/kit/news/news-data.ts
 msgid "盘前"
@@ -2060,6 +2474,10 @@ msgid "磁带、成交与强平的提醒命中时"
 msgstr "When a tape, trades or liquidations reminder matches"
 
 #: src/panels/kit/alerts/alerts.ts
+msgid "离开"
+msgstr "Exits"
+
+#: src/panels/kit/alerts/alerts.ts
 msgid "离开通道"
 msgstr "Leave channel"
 
@@ -2070,6 +2488,10 @@ msgstr "STAR Market"
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "移除"
 msgstr "Remove"
+
+#: src/panels/kit/order/held-books.ts
+msgid "空 {size}"
+msgstr "Short {size}"
 
 #: src/panels/kit/order/confirm-rule.ts
 msgid "空着不确认"
@@ -2099,9 +2521,17 @@ msgstr "Notes are full (at most {MAX_NOTES} instruments); delete some first"
 msgid "等待"
 msgstr "Waiting"
 
+#: src/panels/kit/ScriptImports.tsx
+msgid "策略"
+msgstr "Strategy"
+
 #: src/panels/kit/screens.ts
 msgid "筛选方案满了（最多 {MAX_SCREENS} 个），先删几个"
 msgstr "Screens are full (up to {MAX_SCREENS}). Delete some first"
+
+#: src/panels/kit/order/use-cost-text.ts
+msgid "算了资金费"
+msgstr "Funding included"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "管理模板…"
@@ -2116,6 +2546,10 @@ msgstr "Pink"
 msgctxt "newdata"
 msgid "粉旗"
 msgstr "Pink flag"
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "粘贴"
+msgstr "Paste"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
@@ -2154,6 +2588,11 @@ msgstr "Sync within group: {0}"
 msgid "组内同步：品种"
 msgstr "Sync within group: instrument"
 
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "经典"
+msgstr "Classic"
+
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "结果"
 msgstr "Results"
@@ -2183,6 +2622,10 @@ msgstr "Green flag"
 #: src/panels/kit/symbol/InlineSymbolNote.tsx
 msgid "编辑"
 msgstr "Edit"
+
+#: src/panels/kit/order/FillNotice.tsx
+msgid "编辑策略"
+msgstr "Edit strategy"
 
 #: src/panels/kit/alerts/tape-alerts.ts
 msgid "美元"
@@ -2232,14 +2675,36 @@ msgctxt "tooltip"
 msgid "联动组同步"
 msgstr "Synced with link group"
 
+#: src/panels/kit/order/order-qty.ts
+msgid "股"
+msgstr "Shares"
+
 #: src/panels/kit/table/table-appearance.ts
 msgid "背景"
 msgstr "Background"
+
+#: src/panels/kit/run-script.ts
+msgid "脚本为空，请粘贴代码"
+msgstr "Empty script. Paste code."
 
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.scriptTooLong"
 msgstr "Script too long (up to {max} characters)"
+
+#: src/panels/kit/order/FillNotice.tsx
+#: src/panels/kit/ScriptImports.tsx
+msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
+msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "脚本跑不起来"
+msgstr "The script fails to run"
+
+#. placeholder {0}: brief(detail)
+#: src/panels/kit/alerts/alerts.ts
+msgid "脚本跑不起来：{0}"
+msgstr "The script fails to run: {0}"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "腾讯"
@@ -2286,6 +2751,10 @@ msgstr "At least {ROW_GAP}px taller than the font size"
 msgid "至少要选一个账户"
 msgstr "Select at least one account"
 
+#: src/panels/kit/ScriptImports.tsx
+msgid "草稿"
+msgstr "Draft"
+
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
 msgid "蓝"
@@ -2295,6 +2764,18 @@ msgstr "Blue"
 msgctxt "newdata"
 msgid "蓝旗"
 msgstr "Blue flag"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "行情停在 {clock}，现在没在盯"
+msgstr "Quote stopped at {clock}; not watching now"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "行情断了，接上后从头看起，断开那段不补"
+msgstr "Feed disconnected. Watching starts fresh on reconnect, without backfilling the gap"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "行情断了，接上后把断开那段补判一遍"
+msgstr "Feed is down; the gap is checked once it is back"
 
 #: src/panels/kit/table/table-appearance.ts
 msgid "行高"
@@ -2355,6 +2836,23 @@ msgstr "Settings object: {0}"
 msgid "设置页签"
 msgstr "Settings tabs"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "该来的行情没来，一直在重试"
+msgstr "Expected market data has not arrived. Retrying"
+
+#: src/panels/kit/run-script.ts
+msgid "请先选择图表品种"
+msgstr "Select a chart symbol first."
+
+#: src/panels/kit/ScriptImports.tsx
+msgid "请选择 .pine 文件"
+msgstr "Choose .pine files."
+
+#. placeholder {0}: file.name
+#: src/panels/kit/ScriptImports.tsx
+msgid "读不到文件 {0}"
+msgstr "Cannot read {0}"
+
 #. placeholder {0}: column.label
 #: src/panels/kit/table/DataTable.tsx
 msgid "调整「{0}」列宽"
@@ -2363,6 +2861,18 @@ msgstr "Resize column \"{0}\""
 #: src/panels/kit/settings/SettingsDock.tsx
 msgid "调整设置栏宽度"
 msgstr "Resize settings bar"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "财联社"
+msgstr "CLS"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户断开"
+msgstr "Account disconnected"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户连上"
+msgstr "Account connected"
 
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "资产代码不对"
@@ -2408,6 +2918,10 @@ msgstr "Run timeline"
 msgid "还没取到"
 msgstr "Not fetched yet"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "还没收到这个品种的行情价"
+msgstr "No price received for this symbol yet"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "还没有模板"
 msgstr "No templates yet"
@@ -2430,8 +2944,8 @@ msgid "这一步的详情"
 msgstr "Step details"
 
 #: src/panels/kit/EstimateBadge.tsx
-msgid "这一段回放没有逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
-msgstr "This part of the replay has no trades, so fills are estimated from closed 1-minute bars (1-second on spot when available): open → high → low → close when the open is nearer the high, otherwise open → low → high → close; stops fill at the trigger price, or at the open when the bar gaps past it; when a take-profit and a stop are both hit in one bar, the stop fills first; the bar in progress when the order is placed is skipped. Results can differ from real fills."
+msgid "这一段回放没有能用来撮合的逐笔，成交按已收盘的 1 分钟（现货可能是 1 秒）K 线估算：开盘价离最高价近就走开→高→低→收，否则开→低→高→收；止损按触发价成交，开盘就跳过的按开盘价；同一根里止盈止损都到价时算止损先成交；提交时正在走的那一根不参与。和真实成交会有出入。"
+msgstr "This part of the replay has no trades to fill against, so fills are estimated from closed 1-minute bars (1-second on spot when available): open → high → low → close when the open is nearer the high, otherwise open → low → high → close; stops fill at the trigger price, or at the open when the bar gaps past it; when a take-profit and a stop are both hit in one bar, the stop fills first; the bar in progress when the order is placed is skipped. Results can differ from real fills."
 
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "这一轮"
@@ -2445,6 +2959,14 @@ msgstr "No steps to draw for this turn yet."
 msgid "这一项锁着，先解锁"
 msgstr "This row is locked; unlock it first"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "这个品种不能做空，请改入场条件"
+msgstr "Shorting is unavailable. Change the entry conditions."
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "这个品种没有连上的数据源"
+msgstr "No connected data source for this symbol"
+
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "这个品种的数据源还没连接，{offline}。"
 msgstr "This instrument's data source isn't connected; {offline}."
@@ -2452,6 +2974,10 @@ msgstr "This instrument's data source isn't connected; {offline}."
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "这个图层没有参数"
 msgstr "This layer has no parameters"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "这个指标本机服务算不出"
+msgstr "The local service cannot compute this indicator"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "这个指标没有可调参数。"
@@ -2493,10 +3019,26 @@ msgstr "This tool needs dataset {missing}, provided by \"{0}\". Open it in the C
 msgid "这张单"
 msgstr "This order"
 
+#: src/panels/kit/order/FillNotice.tsx
+msgid "这段时间没有成交，检查入场条件或回测区间"
+msgstr "No fills. Check the entry conditions or date range."
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"
+msgstr "There is no trade data here, so orders will not fill. Play forward to where there are bars, or click \"Choose start again\" on the replay bar."
+
+#: src/panels/kit/EstimateBadge.tsx
+msgid "这段的成交数据取不到，单不会成交：{detail}。检查网络，取到了会自动恢复。"
+msgstr "The trade data here could not be loaded, so orders will not fill: {detail}. Check your network; it recovers on its own once the data loads."
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgctxt "tooltip"
 msgid "这类面板的模板：点一行应用；行尾可设为默认、改名、导出、删除；底部导入或恢复出厂。"
 msgstr "Templates for this kind of panel: click a row to apply; each row can be set as default, renamed, exported or deleted; at the bottom, import or restore factory settings."
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "进入"
+msgstr "Enters"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "进入通道"
@@ -2507,8 +3049,8 @@ msgid "进行中"
 msgstr "Open"
 
 #: src/panels/kit/symbol/SymbolState.tsx
-msgid "连上后直接打开第一个品种。"
-msgstr "Once connected, the first instrument opens directly."
+msgid "连上后直接打开成交最活跃的永续（BTC）。"
+msgstr "Once connected, the most active perpetual (BTC) opens right away."
 
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "连上行情后显示"
@@ -2536,11 +3078,16 @@ msgstr "Connect {0}"
 #. placeholder {0}: connections.find((item) => item.id === suggestion.id)?.name ?? name
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "连接列表里有「{0}」，现在没连上。"
-msgstr ""
+msgstr "\"{0}\" is in your connections list but is currently disconnected."
 
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "连接行情，开始看图"
 msgstr "Connect market data to start charting"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "连着的交易所账户断开时"
+msgstr "When a connected exchange account drops"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -2563,6 +3110,24 @@ msgstr "Select an instrument to see \"{0}\""
 msgid "选择品种"
 msgstr "Select instrument"
 
+#: src/panels/kit/order/held-books.ts
+msgid "逐仓"
+msgstr "Isolated"
+
+#. placeholder {0}: spanText(coverage.at - coverage.from)
+#: src/panels/kit/order/recorded-text.ts
+msgid "逐笔成交已补到 {0}前，还在后台往回补"
+msgstr "Trades filled back {0}, still filling in the background"
+
+#: src/panels/kit/symbol/provider-name.ts
+msgid "通达信"
+msgstr "TDX"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "部分成交"
+msgstr "Partially filled"
+
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"
 msgstr "Reset"
@@ -2581,6 +3146,15 @@ msgstr "Retry"
 msgid "重试{name}"
 msgstr "Retry {name}"
 
+#: src/panels/kit/symbol/provider-name.ts
+msgid "金十"
+msgstr "Jin10"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "金属"
+msgstr "Metal"
+
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "锁定"
 msgstr "Lock"
@@ -2598,6 +3172,10 @@ msgstr "Ask Agent"
 msgid "限价"
 msgstr "Limit"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "除权除息了，提醒价是除权前算的，请重新设"
+msgstr "Ex-rights: the alert prices were worked out before it; set them again"
+
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "隐藏"
 msgstr "Hide"
@@ -2609,6 +3187,11 @@ msgstr "Alternate row background"
 #: src/panels/kit/market/market-status.ts
 msgid "集合竞价"
 msgstr "Auction"
+
+#: src/panels/kit/alerts/alert-sound.ts
+msgctxt "提示音套装"
+msgid "霓虹"
+msgstr "Neon"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"

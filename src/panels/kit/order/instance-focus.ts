@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useContext, useLayoutEffect, useSyncExternalStore } from 'react'
+import type { Trip } from '@katanaview/ledger'
 import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market/wire/engine'
 import { PanelHostContext, type PanelHost } from '../host'
 import type { PanelContext } from '../types'
@@ -14,6 +15,8 @@ export type InstanceFocus = {
     rawQuantitySymbols?: readonly string[]
   } | null
   symbol: string | null
+  reviewKey?: string
+  trips?: readonly Trip[]
 }
 
 // undefined 表示普通图表。运行中心仍在、但快照过期或实例已消失时保留 null，禁止退回全账户。

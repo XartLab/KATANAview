@@ -35,7 +35,7 @@ import {
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { decodeJson, UpstreamError, type Provider } from '../http.ts'
 import { beijingDate } from './periods.ts'
-import { PoolUnavailableError, stockRef } from './pools.ts'
+import { PoolUnavailableError, PreparingError, stockRef } from './pools.ts'
 
 export const CNINFO_QUERY_URL = 'http://www.cninfo.com.cn/new/hisAnnouncement/query'
 export const CNINFO_FILE_URL = 'http://static.cninfo.com.cn/'
@@ -335,8 +335,7 @@ export function createCninfo(
         if (rows.length >= LATEST_ROWS) break
       }
       // 一页都没等到：不能当成「没有公告」，照实报没取到，重点资讯写明缺这一路。
-      if (days.every((feed) => feed.scan === null))
-        throw new PoolUnavailableError('not_ready', '公告还在取，第一页还没回来')
+      if (days.every((feed) => feed.scan === null)) throw new PreparingError('公告还在取，第一页还没回来')
       rows.sort((a, b) => b.time - a.time)
       const availableAt = readAt ?? now()
       // 凑够 90 条就是最新的 90 条；不够又没翻到收盘那一刻，写明只看到哪里。

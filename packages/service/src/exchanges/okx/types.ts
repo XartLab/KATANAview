@@ -58,6 +58,8 @@ export type OkxTrade = {
   /** 吃单方向。 */
   side: string
   ts: string
+  /** 实时频道才有：这一条合了几笔（同一张吃单在同一价位的），tradeId 是最后一笔的号；REST 一笔一条，没有。 */
+  count?: string
 }
 
 /** 盘口一档：[价格, 数量, 已废弃的强平单数, 订单数]；0 数量表示这一档没了。 */

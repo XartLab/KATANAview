@@ -10,14 +10,17 @@ import {
 } from '@katana-ui/react/blocks'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useTableDensity } from '../../../analysis/adapters/density'
 import { hotkeyKeys, hotkeyText, matchHotkey } from '../../../hotkeys/match'
 import { textOf } from '../../../i18n/text'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { useGridCountTexts } from '../../../ui/grid-texts'
 import { askAgent, isAskAgentKey } from '../ask-agent'
 import { resolveColumns } from '../config'
-import { formatSort, parseSort } from './data-table-model'
+import { fitWidth, formatSort, parseSort } from './data-table-model'
+import { useRevealRow } from './reveal-row'
+import { TableFootHintContext } from './table-foot-hint'
 import { downloadText } from '../download'
 import { usePanelHost } from '../host'
 import { MenuEntries } from '../toolbar/MenuEntries'
@@ -28,7 +31,8 @@ import type { ColumnSpec, MenuEntry, PanelContext } from '../types'
 // 列的排序、显隐、宽度、顺序由面板自己存（排序在面板设置 sort，列显隐 / 宽度 / 顺序在面板的列配置），所以改设置、Agent 的 panelAction 和表头上的操作是同一条路。
 // 行为出处：ATAS X 8.0.15 Tables 四张表，2026-10-11 实测（#232），见 DataGrid。
 
-export type Tone = 'up' | 'down' | 'muted'
+/** buy、sell 是买卖方向的颜色（买蓝卖橙，跟盘口、下单键一样），不随涨跌配色变；up、down 只给涨跌和盈亏。 */
+export type Tone = 'up' | 'down' | 'muted' | 'buy' | 'sell'
 
 export type DataColumn<Row extends object> = {
   id: string
@@ -73,6 +77,11 @@ type Props<Row extends object> = {
    * 只在挂上来那一刻管用；这一行不在表里（被过滤掉了）就什么也不做。
    */
   restoreRow?: string | null
+  /**
+   * 从别处打开这张表时落到的那一行：滚进可见区并留在那里，直到人自己滚这张表（规则见 reveal-row.ts）；不动选择与焦点。
+   * 行的次序按 rows 算，只给 presorted 的表用（表自己排序时画出来的次序和 rows 不一样）。
+   */
+  revealRow?: string | null
   /** 正开在图上的那一行（左边一道强调色）。 */
   isOpened?: (row: Row) => boolean
   rowClass?: (row: Row) => string | undefined
@@ -125,7 +134,8 @@ const toGridColumn = <Row extends object>(column: DataColumn<Row>): GridColumn<R
   type: column.kind ?? 'text',
   text: column.text,
   sort: column.sort,
-  tone: column.tone,
+  // 网格把 tone 原样拼成类名 is-<tone>；buy、sell 的颜色在 styles/panel.css。
+  tone: column.tone as GridColumn<Row>['tone'],
   fill: column.fill,
   title: column.title,
   render: column.render,
@@ -160,6 +170,7 @@ export function DataTable<Row extends object>({
   defaultSort = '',
   onOpen,
   restoreRow,
+  revealRow = null,
   isOpened,
   rowClass,
   menu,
@@ -184,6 +195,9 @@ export function DataTable<Row extends object>({
   const specs = (fixedLayout ? columnSpecs : ctx.spec.columns) ?? []
   const resolved = resolveColumns(columnSpecs ?? ctx.spec.columns, fixedLayout ? [] : ctx.instance.config.columns)
   const fixedIds = new Set((columnSpecs ?? specs).filter((spec) => spec.fixed).map((spec) => spec.id))
+  // 数字列（右对齐）放不下就加宽：量格子里实际的字（scrollWidth 比 clientWidth 宽就是被截了），把列宽写进列设置（同拖宽），
+  // 表自己横向滚动。用户拖窄、数字写长了都不截头几位。量的是 DOM，不调列的 text()（有的列取值会去拉行情）。
+  const measure = useRef<HTMLDivElement>(null)
   const layout: GridColumnLayout[] = resolved.map((column) => {
     const spec = specs.find((item) => item.id === column.id)
     return {
@@ -194,6 +208,35 @@ export function DataTable<Row extends object>({
     }
   })
 
+  useLayoutEffect(() => {
+    const rowsEl = measure.current?.querySelectorAll<HTMLElement>('.kc-dt-row')
+    if (!rowsEl || fixedLayout) return
+    const shown = layout.filter((column) => column.visible)
+    const wanted = new Map<string, number>()
+    let ruler: CanvasRenderingContext2D | null = null
+    for (const row of rowsEl)
+      row.querySelectorAll<HTMLElement>('.kc-dt-cell').forEach((cell, index) => {
+        const column = shown[index]
+        if (!column || column.align !== 'end' || cell.scrollWidth <= cell.clientWidth + 1) return
+        const style = getComputedStyle(cell)
+        const font = (ruler ??= document.createElement('canvas').getContext('2d'))
+        if (!font) return
+        font.font = style.font
+        const width = fitWidth(
+          {
+            text: font.measureText(cell.textContent ?? '').width,
+            padding: parseFloat(style.paddingLeft) + parseFloat(style.paddingRight),
+            content: cell.scrollWidth,
+          },
+          Math.max(column.width, wanted.get(column.id) ?? 0),
+        )
+        if (width !== null) wanted.set(column.id, width)
+      })
+    for (const [id, width] of wanted) ctx.dispatch({ type: 'column', id, width })
+  })
+
+  useRevealRow(measure, revealRow === null ? -1 : rows.findIndex((row) => rowId(row) === revealRow))
+
   const resetColumns = () => {
     for (const spec of columnSpecs ?? specs) {
       ctx.dispatch({ type: 'column', id: spec.id, visible: spec.visible ?? true, width: spec.width })
@@ -201,6 +244,16 @@ export function DataTable<Row extends object>({
     }
     ctx.dispatch({ type: 'set', key: sortKey, value: defaultSort })
   }
+
+  // 矮面板（面板用 TableDensityContext 给 compact）：行用 DataGrid 最紧的一档；底部说明交给面板收成「?」
+  const density = useTableDensity()
+  const hintSink = useContext(TableFootHintContext)
+  const hint = density === 'compact' && hintSink && typeof foot === 'string' ? foot : null
+  useEffect(() => {
+    if (hint === null || !hintSink) return
+    hintSink(hint)
+    return () => hintSink(null)
+  }, [hint, hintSink])
 
   const countTexts = useGridCountTexts()
   const gridHost: DataGridHost = {
@@ -225,39 +278,42 @@ export function DataTable<Row extends object>({
 
   return (
     <DataGridHostProvider value={gridHost}>
-      <DataGrid
-        columns={gridColumns}
-        layout={layout}
-        rows={rows}
-        rowId={rowId}
-        label={label}
-        sort={sort}
-        sortRemovable={defaultSort === ''}
-        onSortChange={(next) => ctx.dispatch({ type: 'set', key: sortKey, value: formatSort(next) })}
-        onResize={fixedLayout ? undefined : (id, width) => ctx.dispatch({ type: 'column', id, width })}
-        onResetColumns={fixedLayout ? undefined : resetColumns}
-        onOpen={onOpen}
-        restoreRow={restoreRow}
-        isOpened={isOpened}
-        rowClass={rowClass}
-        menu={menu as ((rows: Row[]) => readonly GridMenuEntry[]) | undefined}
-        extrasFirst={extrasFirst}
-        menuTail={menuTail}
-        panelMenu={panelMenu}
-        rowInfo={rowInfo}
-        askText={askText}
-        exportName={exportName}
-        onExport={downloadText}
-        foot={foot}
-        presorted={presorted}
-        rowTree={rowTree}
-        live={live}
-        // 台账表先不收列：按声明顺序收会最先收走「操作」（平仓按钮），看不见平仓比截半列更糟；各表的列优先级另做（#2277）。
-        collapseColumns={false}
-        timeZone={zone}
-        sortLocale="zh-CN"
-        classNames={HOOKS}
-      />
+      <div ref={measure} style={{ display: 'contents' }}>
+        <DataGrid
+          columns={gridColumns}
+          layout={layout}
+          rows={rows}
+          rowId={rowId}
+          label={label}
+          sort={sort}
+          sortRemovable={defaultSort === ''}
+          onSortChange={(next) => ctx.dispatch({ type: 'set', key: sortKey, value: formatSort(next) })}
+          onResize={fixedLayout ? undefined : (id, width) => ctx.dispatch({ type: 'column', id, width })}
+          onResetColumns={fixedLayout ? undefined : resetColumns}
+          onOpen={onOpen}
+          restoreRow={restoreRow}
+          isOpened={isOpened}
+          rowClass={rowClass}
+          menu={menu as ((rows: Row[]) => readonly GridMenuEntry[]) | undefined}
+          extrasFirst={extrasFirst}
+          menuTail={menuTail}
+          panelMenu={panelMenu}
+          rowInfo={rowInfo}
+          askText={askText}
+          exportName={exportName}
+          onExport={downloadText}
+          foot={hint === null ? foot : undefined}
+          density={density}
+          presorted={presorted}
+          rowTree={rowTree}
+          live={live}
+          // 台账表先不收列：按声明顺序收会最先收走「操作」（平仓按钮），看不见平仓比截半列更糟；各表的列优先级另做（#2277）。
+          collapseColumns={false}
+          timeZone={zone}
+          sortLocale="zh-CN"
+          classNames={HOOKS}
+        />
+      </div>
     </DataGridHostProvider>
   )
 }

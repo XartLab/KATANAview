@@ -298,7 +298,7 @@ msgstr "Market daily latest"
 #. placeholder {0}: text.kindName(group.kind)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "全选「{0}」"
-msgstr "Select all “{0}”"
+msgstr "Select all \"{0}\""
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "全部 A 股序列"
@@ -370,7 +370,7 @@ msgstr "High is missing or not finite"
 #. placeholder {0}: formatDateTime(issue.fetchedAt)
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
-msgstr "Written at {0}, before that day’s 15:30 Beijing time settlement line (intraday snapshot)"
+msgstr "Written at {0}, before that day's 15:30 Beijing time settlement line (intraday snapshot)"
 
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "分钟"
@@ -1038,7 +1038,7 @@ msgstr "Short"
 #. placeholder {0}: issue.name ?? '—'
 #: src/panels/data-status/CoverageSection.tsx
 msgid "简称「{0}」带退市标识：退市整理期，交易所在收尾，不算我们漏了（沪市上市规则 9.6.1：退市整理期简称前冠以「退市」）"
-msgstr "Name “{0}” carries the delisting mark: in the delisting period, not our gap (SSE listing rules 9.6.1: the name is prefixed with “退市” during the delisting period)"
+msgstr "Name \"{0}\" carries the delisting mark: in the delisting period, not our gap (SSE listing rules 9.6.1: the name is prefixed with \"退市\" during the delisting period)"
 
 #. placeholder {0}: issue.latest
 #. placeholder {1}: issue.behind

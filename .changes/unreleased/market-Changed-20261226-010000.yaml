@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: '`cn.news` rows gain `subjects` (themes) and `sources` (the outlets that reported it), and one row is now one event.'
+time: 2026-12-26T01:00:00.0000000+08:00

@@ -1,26 +1,46 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, it, vi } from 'vite-plus/test'
-import { marginReader } from './use-margin-account'
+import { afterEach, expect, it, vi } from 'vite-plus/test'
+import { PERP, tradingEnv, type TradingEnv } from '../../execution/test-env'
 
-it('A 的请求在途时立即切到 B，只交付 B 的结果', async () => {
-  const query = vi.fn(async (_id: string) => ({ ok: true as const, account: null }))
-  const old = vi.fn()
-  const next = vi.fn()
-  const first = marginReader(query, 'A', old)
-  const pending = first.refresh()
-  first.dispose()
-  const second = marginReader(query, 'B', next)
-  await Promise.all([pending, second.refresh()])
-  expect(query.mock.calls.map(([id]) => id)).toEqual(['A', 'B'])
-  expect(old).not.toHaveBeenCalled()
-  expect(next).toHaveBeenCalledOnce()
+// 真网关、真执行客户端（内存链路）：快照由服务推来，几处同时看只订一条，谁都不看了才退。
+let env: TradingEnv
+afterEach(() => env.dispose())
+
+it('几处看同一个账户只有一份快照；杠杆变了服务自己重推；最后一处走了才清掉', async () => {
+  env = await tradingEnv()
+  const account = await env.openReplay({ initialCash: '100000' })
+  const seen = () => env.client.store.state.margins[account]
+  expect(seen()).toBeUndefined()
+  const first = env.client.margin.watch(account)
+  const second = env.client.margin.watch(account)
+  await env.settle()
+  expect(seen()).toMatchObject({ accountId: account, balance: '100000', equity: '100000', positions: [] })
+  await env.client.place({ account, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '10' })
+  await vi.waitFor(() => expect(Number(seen()?.reserved)).toBeGreaterThan(0))
+  first()
+  first()
+  expect(seen()).toBeDefined()
+  second()
+  expect(seen()).toBeUndefined()
 })
 
-it('同账户在途时多次刷新合并为一次后续请求', async () => {
-  const query = vi.fn(async () => ({ ok: true as const, account: null }))
-  const reader = marginReader(query, 'A', vi.fn())
-  const pending = [reader.refresh(), reader.refresh(), reader.refresh()]
-  expect(query).toHaveBeenCalledOnce()
-  await Promise.all(pending)
-  expect(query).toHaveBeenCalledTimes(2)
+it('服务断开：最后一份快照留着，写明停在哪一刻；换个面板再看也还在；从来没收到过才是空的', async () => {
+  env = await tradingEnv()
+  const account = await env.openReplay({ initialCash: '100000' })
+  const seen = () => env.client.store.state.margins[account]
+  const stop = env.client.margin.watch(account)
+  await env.settle()
+  expect(seen()).toMatchObject({ equity: '100000', priceStoppedAt: null })
+  const before = Date.now()
+  env.wire.drop()
+  await vi.waitFor(() => expect(seen()?.priceStoppedAt).toBeGreaterThanOrEqual(before))
+  const at = seen()!.priceStoppedAt
+  expect(seen()).toMatchObject({ equity: '100000', balance: '100000' })
+  stop()
+  const again = env.client.margin.watch(account)
+  expect(seen()).toMatchObject({ equity: '100000', priceStoppedAt: at })
+  again()
+  const never = env.client.margin.watch('never-seen')
+  expect(env.client.store.state.margins['never-seen']).toBeUndefined()
+  never()
 })

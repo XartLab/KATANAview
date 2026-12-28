@@ -50,6 +50,8 @@ export function BackupSection({ context }: { context: Context }) {
   const workspaces = useSelector(context.controller.store, (state) => state.workspace.workspaces)
   const prefs = useSelector(context.controller.store, (state) => state.prefs)
   const alerts = useSelector(alertMirror.store, (state) => state.rev)
+  // 自己导入的提示音在本机的 IndexedDB 里，备份只带得走偏好里记的文件名。
+  const hasMySounds = Object.values(prefs.soundEvents).some((choice) => choice.file)
   const [focusCount, setFocusCount] = useState(0)
   useEffect(() => {
     const refresh = () => setFocusCount((count) => count + 1)
@@ -138,6 +140,7 @@ export function BackupSection({ context }: { context: Context }) {
             key={id}
             label={categoryName(id)}
             value={valueOf(id)}
+            note={id === 'prefs' && hasMySounds ? t`不含自己导入的提示音文件` : undefined}
             checked={selected.has(id) && usable(id)}
             disabled={!usable(id)}
             onChange={(on) => toggle(id, on)}

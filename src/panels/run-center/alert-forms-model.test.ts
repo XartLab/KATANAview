@@ -56,11 +56,12 @@ describe('targetOptions', () => {
 
 describe('ruleName', () => {
   it('写成人话', () => {
-    expect(ruleName('所有实例', 'errors', 3)).toBe('所有实例 · 5 分钟内错误 ≥ 3 次')
-    expect(ruleName('引擎', 'latencyP95', 800)).toBe('引擎 · 延迟 p95 ≥ 800 毫秒')
+    expect(ruleName('instance:*', '所有实例', 'errors', 3)).toBe('所有实例 · 5 分钟内错误 ≥ 3 次')
+    expect(ruleName('engine', '引擎', 'latencyP95', 800)).toBe('引擎 · 帧间隔 p95 ≥ 800 毫秒')
+    expect(ruleName('okx', 'OKX', 'latencyP95', 800)).toBe('OKX · 延迟 p95 ≥ 800 毫秒')
   })
   it('不超过服务的 100 字', () => {
-    expect(ruleName('x'.repeat(120), 'errors', 3)).toHaveLength(100)
+    expect(ruleName('okx', 'x'.repeat(120), 'errors', 3)).toHaveLength(100)
   })
 })
 

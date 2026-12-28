@@ -65,6 +65,12 @@ msgctxt "tooltip"
 msgid "{0, plural, other {平掉这一组的 # 条仓位}}"
 msgstr "{0, plural, one {Close # position in this group} other {Close # positions in this group}}"
 
+#. placeholder {0}: lots.count
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "{0, plural, other {按买入批次设了 # 条提醒}}"
+msgstr "{0, plural, one {# reminder set by buy lot} other {# reminders set by buy lot}}"
+
 #. placeholder {0}: i18n._(ACTION_NAME[action])
 #: src/panels/positions/PositionsBody.tsx
 msgid "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、两倍数量，价格填你实际成交的价。"
@@ -167,6 +173,14 @@ msgstr "Protect position (take profit, stop loss)"
 msgid "保本（止损移到开仓价）"
 msgstr "Breakeven (move stop to entry price)"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "保证金 / 杠杆"
+msgstr "Margin / leverage"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "保证金率"
+msgstr "Margin ratio"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "先联动"
 msgstr "Link first"
@@ -179,6 +193,11 @@ msgstr "Close"
 msgctxt "tooltip"
 msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
 msgstr "At the last reconciliation the exchange's position size differed from the one derived from fills. It is not changed automatically; check it on the exchange"
+
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "几个仓位的强平价和保证金合计不了：展开看每个仓位的"
+msgstr "Liquidation price and margin of several positions cannot be combined. Expand to see each one."
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -280,6 +299,10 @@ msgstr "Expand"
 msgid "展开全部"
 msgstr "Expand all"
 
+#: src/panels/positions/positions-columns.tsx
+msgid "展开看"
+msgstr "Expand"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "已平的分笔"
 msgstr "Closed round trips"
@@ -302,6 +325,19 @@ msgctxt "tooltip"
 msgid "平仓"
 msgstr "Close position"
 
+#: src/panels/positions/positions-columns.tsx
+msgctxt "tooltip"
+msgid "底下几个仓位里离强平最近的那个"
+msgstr "The position below that is closest to liquidation"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "强平价"
+msgstr "Liquidation price"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "强平距离"
+msgstr "Distance to liquidation"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "手续费"
@@ -319,6 +355,12 @@ msgstr "Collapse all"
 msgid "持仓中的分笔（含已部分平掉的）"
 msgstr "Open round trips (including partly closed ones)"
 
+#. placeholder {0}: lots.count
+#. placeholder {1}: row.main
+#: src/panels/positions/CloseButton.tsx
+msgid "持仓提醒（{0, plural, other {# 条生效}}）：{1}"
+msgstr "Lot reminders ({0, plural, other {# active}}): {1}"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位格：挂单占用可卖"
 msgid "挂单"
@@ -327,6 +369,11 @@ msgstr "ORD"
 #: src/panels/positions/positions-columns.tsx
 msgid "挂单占用 {reserved}"
 msgstr "held by working sell orders: {reserved}"
+
+#: src/panels/positions/CloseButton.tsx
+msgctxt "tooltip"
+msgid "按买入批次设止盈、止损、到期提醒"
+msgstr "Set take-profit, stop-loss and due reminders per buy lot"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "排序"
@@ -470,6 +517,15 @@ msgstr "Manually added fills have no order, so there is no chain to trace"
 #: src/panels/positions/spec.tsx
 msgid "表格"
 msgstr "Table"
+
+#. placeholder {0}: row.main
+#: src/panels/positions/CloseButton.tsx
+msgid "设持仓提醒：{0}"
+msgstr "Set lot reminders: {0}"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "设持仓提醒…"
+msgstr "Set lot reminders…"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "账户"
