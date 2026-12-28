@@ -130,6 +130,8 @@ const played = new Map<string, number>()
 /** 试听正在响、排着队的节点：点别的立刻停掉。 */
 let previewing: AudioScheduledSourceNode[] = []
 let previewTurn = 0
+/** 截尾的淡出时长（秒）。 */
+const TRIM_FADE = 0.05
 /** 试听里两段之间空多久（秒）。 */
 const PREVIEW_GAP = 0.15
 
@@ -143,14 +145,15 @@ export function setSoundSettings(next: SoundSettings): void {
 }
 
 const keyOf = (sound: Playable) => (typeof sound === 'string' ? sound : sound.key)
-const recently = (sound: Playable) => performance.now() - (played.get(keyOf(sound)) ?? -Infinity) < SOUND_GAP_MS
+const recently = (key: string) => performance.now() - (played.get(key) ?? -Infinity) < SOUND_GAP_MS
 
-export function playSound(sound: Playable): void {
+/** key 是冷却认的名字：没给时录音用它自己的，经典音用音名。 */
+export function playSound(sound: Playable, key: string = keyOf(sound)): void {
   if (soundOff(settings)) return
-  if (recently(sound)) return
+  if (recently(key)) return
   try {
     context ??= new AudioContext()
-    if (context.state === 'running') return fire(context, sound)
+    if (context.state === 'running') return fire(context, sound, key)
     // 还没被允许出声（页面没交互过）：现在不排（挂起时时钟不走，排进去的会在第一次点击时一齐响出来）。
     // 要求恢复；是点按钮触发的会马上恢复，那就补上这一声。
     const asked = performance.now()
@@ -158,7 +161,7 @@ export function playSound(sound: Playable): void {
     void waiting
       .resume()
       .then(() => {
-        if (performance.now() - asked < RESUME_WINDOW_MS && !soundOff(settings)) fire(waiting, sound)
+        if (performance.now() - asked < RESUME_WINDOW_MS && !soundOff(settings)) fire(waiting, sound, key)
       })
       .catch(() => {})
   } catch {
@@ -166,9 +169,9 @@ export function playSound(sound: Playable): void {
   }
 }
 
-function fire(audio: AudioContext, sound: Playable) {
-  if (recently(sound)) return
-  played.set(keyOf(sound), performance.now())
+function fire(audio: AudioContext, sound: Playable, key: string) {
+  if (recently(key)) return
+  played.set(key, performance.now())
   render(audio, sound, audio.currentTime)
 }
 
@@ -237,8 +240,16 @@ function render(audio: AudioContext, sound: Playable, at: number): Rendered {
     source.playbackRate.value = sound.rate
     gain.gain.value = clip.gain
     source.connect(gain).connect(master(audio))
-    source.start(at, clip.offset)
-    return { nodes: [source], seconds: (clip.buffer.duration - clip.offset) / sound.rate }
+    const length = (clip.end ?? clip.buffer.duration) - clip.offset
+    const seconds = length / sound.rate
+    if (clip.end === undefined) source.start(at, clip.offset)
+    else {
+      // 截了尾巴的：结束前淡出，不咔一下。
+      gain.gain.setValueAtTime(clip.gain, at + seconds - TRIM_FADE)
+      gain.gain.linearRampToValueAtTime(0, at + seconds)
+      source.start(at, clip.offset, length)
+    }
+    return { nodes: [source], seconds }
   } catch {
     return synth(audio, sound.fallback, at)
   }

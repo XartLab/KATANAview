@@ -33,7 +33,7 @@ import type { ConsoleController } from '../../workspace/store'
 const IMPORT_ERRORS: Record<Exclude<ImportFailure['reason'], 'tooLong'>, MessageDescriptor> = {
   tooBig: msg`超过 1 MB，没有导入`,
   unreadable: msg`解不开这个文件，没有导入`,
-  silent: msg`整段没有声音，没有导入`,
+  silent: msg`声音太小，几乎听不见，没有导入`,
   store: msg`本机存不下，没有导入`,
 }
 
@@ -81,7 +81,7 @@ export function SoundEventRows({ controller }: { controller: ConsoleController }
       setError({ id: event.id, text })
       return
     }
-    controller.setSoundEvent(event.id, { sound: 'mine', file: { name: file.name, rev: Date.now() } })
+    controller.setSoundEvent(event.id, { sound: 'mine', file: { name: file.name, rev: result.rev } })
     preview(event)
   }
 
@@ -131,10 +131,8 @@ export function SoundEventRows({ controller }: { controller: ConsoleController }
           const name = i18n._(legacy[1])
           options.push([legacy[0], t`经典 · ${name}`])
         }
-        if (choice.file) {
-          const name = choice.file.name
-          options.push(['mine', clipMissing(myClip(event.id, choice.file.rev)) ? t`${name}（这台电脑上没有）` : name])
-        }
+        if (choice.file) options.push(['mine', choice.file.name])
+        const missing = choice.sound === 'mine' && choice.file && clipMissing(myClip(event.id, choice.file.rev))
         options.push(['pick', t`我的音频…`])
         if (choice.file) options.push(['remove', t`删掉我的音频`])
         return (
@@ -146,6 +144,7 @@ export function SoundEventRows({ controller }: { controller: ConsoleController }
             <span className="kc-alert-label">
               {title}
               <small>{i18n._(event.hint)}</small>
+              {missing && <small className="kc-sound-error">{t`音频不在这台电脑上`}</small>}
               {error?.id === event.id && (
                 <small className="kc-sound-error" role="alert">
                   {error.text}

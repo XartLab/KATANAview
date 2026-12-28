@@ -102,6 +102,8 @@ const flush = async () => {
 
 describe('提示音', () => {
   beforeEach(() => {
+    // 这组单测与别的文件共用模块缓存：别的文件留下的冷却记录和音频上下文不能带进来。
+    vi.resetModules()
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'Date'] })
   })
   afterEach(() => {

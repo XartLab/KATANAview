@@ -193,13 +193,17 @@ export const sameSoundEvents = (a: SoundEventPrefs, b: SoundEventPrefs) =>
 /** 磁带提醒的三个音高用同一段录音变速：比例照经典音那三个音（以中音为 1）。 */
 const PITCH_RATE: Record<Pitch, number> = { low: 880 / 1108.73, mid: 1, high: 1318.51 / 1108.73 }
 
-/** 同一件事 0.4 秒内只响一次（本机服务断了数据源也跟着断，只响一声断开）。 */
-const cooldownKey = (id: SoundEventId, pitch: Pitch) => {
-  if (id === 'tape') return `tape-${pitch}`
+/**
+ * 本机服务断了数据源也跟着断（恢复也一样）：两个事件不管各选的是哪种声音，0.4 秒内只响一声。
+ * 同一次变化里先响本机服务的（connection-sounds.ts 先看它）。
+ */
+const connectionKey = (id: SoundEventId) => {
   if (id === 'sourceDown' || id === 'serviceDown') return 'down'
   if (id === 'sourceUp' || id === 'serviceUp') return 'up'
-  return id
+  return undefined
 }
+/** 录音的冷却认事件（换了哪段录音都算同一件事），磁带提醒再分音高。 */
+const cooldownKey = (id: SoundEventId, pitch: Pitch) => connectionKey(id) ?? (id === 'tape' ? `tape-${pitch}` : id)
 
 /** 事件实际响什么。set 是选的套装；own 是触发处自己的音（磁带提醒的音高），没给用中音。 */
 export function eventSound(id: SoundEventId, choice: EventChoice, set: SoundSetId, own?: Sound): Playable {
@@ -221,10 +225,15 @@ let events = DEFAULT_SOUND_EVENTS
 
 /** 把现在各事件要用的录音先读好解好，第一次响不迟到（套装或逐事件设置变了时调）。 */
 export function preloadEventSounds(): void {
-  for (const { id } of SOUND_EVENTS) {
-    const sound = eventSound(id, events[id], soundSet())
-    if (typeof sound !== 'string') void loadClip(sound.clip)
-  }
+  for (const { id } of SOUND_EVENTS) void preload(id)
+}
+
+async function preload(id: SoundEventId): Promise<void> {
+  const sound = eventSound(id, events[id], soundSet())
+  if (typeof sound === 'string') return
+  if (await loadClip(sound.clip)) return
+  // 自己的音频不在这台电脑上：现在就把套装那段读好，第一声就用套装的。
+  if (clipMissing(sound.clip)) await preload(id)
 }
 
 /** 换逐事件设置（个人偏好变了时由入口调）。 */
@@ -239,10 +248,10 @@ export const eventOn = (id: SoundEventId, prefs: SoundEventPrefs = events) =>
 /** 某个事件发生了：开着就按它选的音响一声；总开关、静音在 playSound 里判。own 是触发处自己的音（磁带提醒的音高）。 */
 export function playEvent(id: SoundEventId, own?: Sound): void {
   if (!eventOn(id)) return
-  playSound(eventSound(id, events[id], soundSet(), own))
+  playSound(eventSound(id, events[id], soundSet(), own), connectionKey(id))
 }
 
-/** 不归哪个事件的一声轻提醒（盘口的大单）：用磁带提醒现在的声音，不看那个事件的开关。 */
-export function playTick(pitch: Pitch): void {
-  playSound(eventSound('tape', events.tape, soundSet(), `tick-${pitch}`))
+/** 盘口的大单：不归哪个事件，还是一直以来那声经典轻提醒（中音），不跟套装和磁带提醒的选择走。 */
+export function playBigLot(): void {
+  playSound('tick-mid')
 }

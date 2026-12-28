@@ -1703,10 +1703,6 @@ msgstr "{name} ({news})"
 msgid "{name}（{why}）"
 msgstr "{name} ({why})"
 
-#: src/shell/settings/SoundEventRows.tsx
-msgid "{name}（这台电脑上没有）"
-msgstr "{name} (not on this computer)"
-
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "All matching {name}"
@@ -11497,6 +11493,10 @@ msgstr "Sound"
 msgid "声音与提醒"
 msgstr "Sounds and alerts"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "声音太小，几乎听不见，没有导入"
+msgstr "The sound is too quiet to hear, so it was not imported"
+
 #: src/shell/settings/BackupSection.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "备份"
@@ -16317,10 +16317,6 @@ msgstr "Highlight \"{0}\" across the whole board"
 #: src/analysis/brief/markdown.ts
 msgid "整张表（{0} 行）"
 msgstr "Full table ({0} rows)"
-
-#: src/shell/settings/SoundEventRows.tsx
-msgid "整段没有声音，没有导入"
-msgstr "The file is silent, so it was not imported"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
@@ -27541,6 +27537,10 @@ msgstr "Panel menu"
 #: src/shell/settings/VoiceSettings.tsx
 msgid "音量"
 msgstr "Volume"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "音频不在这台电脑上"
+msgstr "The audio file is not on this computer"
 
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "顶层"

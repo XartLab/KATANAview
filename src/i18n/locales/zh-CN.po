@@ -1703,10 +1703,6 @@ msgstr "{name}（{news}）"
 msgid "{name}（{why}）"
 msgstr "{name}（{why}）"
 
-#: src/shell/settings/SoundEventRows.tsx
-msgid "{name}（这台电脑上没有）"
-msgstr "{name}（这台电脑上没有）"
-
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "{name}同名的全部"
@@ -11497,6 +11493,10 @@ msgstr "声音"
 msgid "声音与提醒"
 msgstr "声音与提醒"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "声音太小，几乎听不见，没有导入"
+msgstr "声音太小，几乎听不见，没有导入"
+
 #: src/shell/settings/BackupSection.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "备份"
@@ -16317,10 +16317,6 @@ msgstr "整屏亮出「{0}」"
 #: src/analysis/brief/markdown.ts
 msgid "整张表（{0} 行）"
 msgstr "整张表（{0} 行）"
-
-#: src/shell/settings/SoundEventRows.tsx
-msgid "整段没有声音，没有导入"
-msgstr "整段没有声音，没有导入"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "整段贴进来（apikey = … secretkey = …），自动填好 Key 和 Secret"
@@ -27541,6 +27537,10 @@ msgstr "面板菜单"
 #: src/shell/settings/VoiceSettings.tsx
 msgid "音量"
 msgstr "音量"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "音频不在这台电脑上"
+msgstr "音频不在这台电脑上"
 
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "顶层"
