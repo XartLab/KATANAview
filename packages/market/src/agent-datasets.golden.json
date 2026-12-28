@@ -1140,7 +1140,8 @@
       "FearGreedBoard",
       "BoardRotation",
       "TurnoverForecast",
-      "EmotionCurves"
+      "EmotionCurves",
+      "MinuteSignals"
     ],
     "event": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews", "ReminderList"]
   },
@@ -1802,7 +1803,8 @@
             "FearGreedBoard",
             "BoardRotation",
             "TurnoverForecast",
-            "EmotionCurves"
+            "EmotionCurves",
+            "MinuteSignals"
           ]
         },
         {
@@ -2122,7 +2124,8 @@
             "FearGreedBoard",
             "BoardRotation",
             "TurnoverForecast",
-            "EmotionCurves"
+            "EmotionCurves",
+            "MinuteSignals"
           ]
         },
         {
