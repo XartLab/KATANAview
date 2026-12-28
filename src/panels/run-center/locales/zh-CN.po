@@ -1511,6 +1511,10 @@ msgstr "最大回撤 {drawdown}"
 msgid "最大持仓"
 msgstr "最大持仓"
 
+#: src/panels/run-center/LotNote.tsx
+msgid "最少买 {min} 股，超过的部分每次加 {step} 股。"
+msgstr "最少买 {min} 股，超过的部分每次加 {step} 股。"
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "最新成交价"
 msgstr "最新成交价"
@@ -4003,6 +4007,10 @@ msgstr "按每根 K 线的收盘价计算动量并调整仓位"
 msgid "按状态"
 msgstr "按状态"
 
+#: src/panels/run-center/LotNote.tsx
+msgid "按现价 {each}，至少 {least} CNY。"
+msgstr "按现价 {each}，至少 {least} CNY。"
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "挑参数用的"
 msgstr "挑参数用的"
@@ -4883,6 +4891,10 @@ msgstr "每一批都不到 5 笔，先不下结论，可以少分几项再看"
 #: src/panels/run-center/exit-limits-model.ts
 msgid "每一行两个数都要填大于 0 的数"
 msgstr "每一行两个数都要填大于 0 的数"
+
+#: src/panels/run-center/LotNote.tsx
+msgid "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
+msgstr "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
@@ -5813,6 +5825,10 @@ msgstr "粘贴机器人地址"
 msgid "系统监控"
 msgstr "系统监控"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "约买 {periods} 期后停"
+msgstr "约买 {periods} 期后停"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "累计净盈亏与回撤"
 msgstr "累计净盈亏与回撤"
@@ -6559,6 +6575,10 @@ msgstr "还没有推送过"
 msgid "还没有渠道，要人处理的事现在只进通知中心。"
 msgstr "还没有渠道，要人处理的事现在只进通知中心。"
 
+#: src/panels/run-center/LotNote.tsx
+msgid "还没有现价，算不出买这些要多少钱。"
+msgstr "还没有现价，算不出买这些要多少钱。"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有规则"
 msgstr "还没有规则"
@@ -6656,6 +6676,10 @@ msgstr "这个策略没有止损"
 #: src/panels/run-center/run-center-model.ts
 msgid "这个策略没有这项参数"
 msgstr "这个策略没有这项参数"
+
+#: src/panels/run-center/LotNote.tsx
+msgid "这个金额买不起一手：现价 {each}，{min} 股至少要 {least} CNY。"
+msgstr "这个金额买不起一手：现价 {each}，{min} 股至少要 {least} CNY。"
 
 #. placeholder {0}: badRecipients.join('、')
 #: src/panels/run-center/EmailChannelForm.tsx

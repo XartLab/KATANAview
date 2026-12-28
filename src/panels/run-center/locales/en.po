@@ -1511,6 +1511,10 @@ msgstr "Max DD {drawdown}"
 msgid "最大持仓"
 msgstr "Peak size"
 
+#: src/panels/run-center/LotNote.tsx
+msgid "最少买 {min} 股，超过的部分每次加 {step} 股。"
+msgstr "Minimum buy is {min} shares; above that, add {step} shares at a time."
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "最新成交价"
 msgstr "Last trade price"
@@ -4003,6 +4007,10 @@ msgstr "Calculate momentum and adjust the position at each bar close"
 msgid "按状态"
 msgstr "By status"
 
+#: src/panels/run-center/LotNote.tsx
+msgid "按现价 {each}，至少 {least} CNY。"
+msgstr "At the current price {each}, that is at least {least} CNY."
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "挑参数用的"
 msgstr "Used to pick parameters"
@@ -4883,6 +4891,10 @@ msgstr "Every group has under 5 fills, no conclusion yet; try fewer split keys"
 #: src/panels/run-center/exit-limits-model.ts
 msgid "每一行两个数都要填大于 0 的数"
 msgstr "Fill both numbers in each row with a number greater than 0"
+
+#: src/panels/run-center/LotNote.tsx
+msgid "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
+msgstr "Amount per period is prefilled to cover the minimum shares at the limit-up price; total budget follows the engine's default ratio. You can change both."
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
@@ -5813,6 +5825,10 @@ msgstr "Paste the bot address"
 msgid "系统监控"
 msgstr "System monitor"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "约买 {periods} 期后停"
+msgstr "Stops after about {periods} buys"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "累计净盈亏与回撤"
 msgstr "Cumulative net P&L and drawdown"
@@ -6559,6 +6575,10 @@ msgstr "Nothing pushed yet"
 msgid "还没有渠道，要人处理的事现在只进通知中心。"
 msgstr "No channels yet. Items that need attention only go to the notification center for now."
 
+#: src/panels/run-center/LotNote.tsx
+msgid "还没有现价，算不出买这些要多少钱。"
+msgstr "No live price yet, so the cost of the minimum cannot be worked out."
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有规则"
 msgstr "No rules yet"
@@ -6656,6 +6676,10 @@ msgstr "This strategy has no stop loss"
 #: src/panels/run-center/run-center-model.ts
 msgid "这个策略没有这项参数"
 msgstr "This strategy has no such parameter"
+
+#: src/panels/run-center/LotNote.tsx
+msgid "这个金额买不起一手：现价 {each}，{min} 股至少要 {least} CNY。"
+msgstr "This amount cannot buy the minimum lot: at the current price {each}, {min} shares need at least {least} CNY."
 
 #. placeholder {0}: badRecipients.join('、')
 #: src/panels/run-center/EmailChannelForm.tsx
