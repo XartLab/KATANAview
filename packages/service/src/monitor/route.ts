@@ -156,18 +156,17 @@ export async function routeMonitor(
           )
         )
           return reply(400, { error: 'invalid' })
-        return added(
-          service.destinations.addEmailDestination({
-            name: body.name,
-            host: body.host,
-            port: body.port,
-            security: body.security as never,
-            from: body.from,
-            to: body.to as string | string[],
-            ...(text(body.username) ? { username: text(body.username) } : {}),
-            ...(text(body.password) ? { password: text(body.password) } : {}),
-          }),
-        )
+        const result = await service.destinations.addEmailDestination({
+          name: body.name,
+          host: body.host,
+          port: body.port,
+          security: body.security as never,
+          from: body.from,
+          to: body.to as string | string[],
+          ...(text(body.username) ? { username: text(body.username) } : {}),
+          ...(text(body.password) ? { password: text(body.password) } : {}),
+        })
+        return 'failed' in result ? reply(200, { ok: false, reason: result.failed }) : added(result)
       }
       if (method === 'POST' && parts.length === 2 && parts[1] === 'telegram-chats') {
         const body = await readJson(request, 1024)

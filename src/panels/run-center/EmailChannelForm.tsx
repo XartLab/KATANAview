@@ -12,7 +12,7 @@ import { SecretInput } from './SecretInput'
 // 「设置 › 推送渠道」里加邮件渠道（#3089，TSP M18）。字段照 TSP 的 SMTP 设置（frontend/src/pages/settings/Monitoring.tsx 的邮件一节，
 // tick-stock-panel@2f9c84f，MIT，2026-12-24 读）：服务器、端口、加密方式、用户名、授权码、发件人、收件人。我们多了：
 // 常见邮箱预设（选了就填好服务器、端口、加密，授权码一栏写这家去哪生成）；登录用户名默认就是发件邮箱；
-// 保存时先发一封测试邮件，没发出去就不留这个渠道、表单不清空，原因写在按钮下（TSP 是先存再测，失败只说「详情见后端日志」）。
+// 保存时本机服务先发一封测试邮件，发出去了才存下并启用；没发出去什么都不留、表单不清空，原因写在按钮下（TSP 是先存再测，失败只说「详情见后端日志」）。
 // 授权码只经一次请求交给本机服务、存进保险箱，界面以后只看得到「已设置」。
 // 内网或本机的邮件服务器常常不要登录（TSP 的 send_email 也是用户名为空就不 login）：选「其他邮箱」时可以打开「不需要登录」，
 // 用户名与授权码两栏收起、都不发；公共邮箱的预设都要登录，不给这个开关（#3093 评审）。
@@ -20,7 +20,6 @@ import { SecretInput } from './SecretInput'
 const CUSTOM = 'custom'
 
 export function EmailChannelForm({
-  takenNames,
   updown,
   onStart,
   onSaved,
@@ -28,10 +27,9 @@ export function EmailChannelForm({
 }: {
   /** 开始保存：外面把表单钉住（保存后、测试回来前列表会刷新成「有渠道」，不能因此收起表单）。 */
   onStart?: () => void
-  takenNames: readonly string[]
   /** 服务记下的涨跌约定（外观设置同步过去的）；旧版服务没有。 */
   updown?: 'intl' | 'cn'
-  /** 存好且测试邮件发出去了：外面刷新列表、收起表单。 */
+  /** 测试邮件发出去、存好了：外面刷新列表、收起表单。 */
   onSaved: (note: string) => void
   onCancel?: () => void
 }) {
@@ -94,14 +92,10 @@ export function EmailChannelForm({
     onStart?.()
     setBusy(true)
     setFailure(null)
-    // 名字就用发件邮箱：几个邮件渠道并排时一眼分得清（「邮件」「邮件 2」分不清）。服务端名字最多 60 个字符。
+    // 名字就用发件邮箱：几个邮件渠道并排时一眼分得清（「邮件」「邮件 2」分不清）。服务会把地址打码、重名加序号。
     const sender = from.trim()
-    const base = sender.slice(0, 56)
-    const taken = new Set(takenNames)
-    let name = base
-    for (let n = 2; taken.has(name); n += 1) name = `${base} ${n}`
     const added = await monitorClient.addEmailDestination({
-      name,
+      name: sender,
       host: host.trim(),
       port: portNumber,
       security,
@@ -110,27 +104,19 @@ export function EmailChannelForm({
       // 不需要登录：两者都不带（服务端两者都空就不登录）；要登录时用户名不填就用发件邮箱。
       ...(withoutLogin ? {} : { username: username.trim() || sender, password }),
     })
-    const id = added.ok ? (added.value as { id?: string } | null)?.id : undefined
-    if (!added.ok || !id) {
+    if (!added.ok) {
       setBusy(false)
       setFailure(
-        !added.ok && added.error === 'vault_unavailable'
+        added.error === 'vault_unavailable'
           ? t`这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来`
-          : t`没有保存：${added.ok ? t`服务没回渠道号` : added.error}`,
+          : added.error,
       )
       return
     }
-    const tested = await monitorClient.testDestination(id)
-    const verdict = tested.ok
-      ? (tested.value as { ok?: boolean; reason?: string })
-      : { ok: false, reason: tested.error }
-    if (verdict.ok === false) {
-      // 测试没过：不留这个渠道（留着也发不出去），表单原样，改好再试。
-      await monitorClient.removeDestination(id)
+    const verdict = added.value as { ok?: boolean; reason?: string; id?: string } | null
+    if (!verdict?.id) {
       setBusy(false)
-      // 服务的原因带着渠道名前缀（「名字：原因」，同 webhook.ts），这里就在这个渠道的表单里，去掉前缀。
-      const reason = String(verdict.reason ?? '')
-      setFailure(reason.startsWith(name) ? reason.slice(name.length + 1) : reason)
+      setFailure(verdict?.ok === false ? String(verdict.reason ?? '') : t`服务没回渠道号`)
       return
     }
     setBusy(false)

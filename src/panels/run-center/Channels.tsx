@@ -262,7 +262,6 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
       )}
       {open && kind === 'email' && (
         <EmailChannelForm
-          takenNames={list.map((item) => item.name)}
           onStart={() => setAdding(true)}
           {...(view.alerts.updown ? { updown: view.alerts.updown } : {})}
           onSaved={(note) => {
