@@ -7,6 +7,7 @@ import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { autoNamed, decodeAutoName, derivedNamed, type AutoName } from '../panels/kit/workspace-auto-name'
+import { comparePairOf } from '../panels/kit/compare-link'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
@@ -1135,8 +1136,11 @@ export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol:
   const found = findWidget(state, widgetId)
   if (!found) return state
   const { workspace, widget } = found
+  // 没进联动组的多股对比图按「同一对」联（compare-link.ts）：进了别的组的那一张就算拆开了。
+  const pair = widget.group === null ? comparePairOf(widget) : null
   return mapWidgets(state, workspace.id, (item) =>
-    item.id === widgetId || (widget.group !== null && item.group === widget.group)
+    item.id === widgetId ||
+    (item.group === widget.group && (widget.group !== null || (pair !== null && comparePairOf(item) === pair)))
       ? changeWidgetSymbol(item, symbol)
       : item,
   )

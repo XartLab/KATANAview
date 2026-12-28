@@ -120,6 +120,40 @@ test('多股对比：自选多选 4 只一键排出 8 张图，十字线跨品�
     await shot('04-picked')
   })
 
+  await test.step('4b. 悬停第一只分时的一分钟：另外 3 张分时在同一分钟、4 张日 K 在那一天；关掉同步后别的图不再跟', async () => {
+    // 分时图上本来就有一条竖线（午休分隔）：没悬停时量到的是它，关掉同步后别的图要回到这个样子。
+    await page.mouse.move(5, 5)
+    const idle = (await crosshairX(pair(page, 1)[1]))!
+    const hover = async (x: number) => {
+      const plot = (await pair(page, 0)[1].locator('.kc-chart-plot').boundingBox())!
+      await page.mouse.move(plot.x + plot.width * x, plot.y + plot.height * 0.5)
+    }
+    await hover(0.3)
+    await expect.poll(() => crosshairX(pair(page, 0)[1])).not.toBeNull()
+    const minute = (await crosshairX(pair(page, 0)[1]))!
+    for (const index of [1, 2, 3])
+      await expect
+        .poll(async () => Math.abs(((await crosshairX(pair(page, index)[1])) ?? 9) - minute))
+        .toBeLessThan(0.02)
+    const days: number[] = []
+    for (const index of [0, 1, 2, 3]) {
+      await expect.poll(() => crosshairX(pair(page, index)[0])).not.toBeNull()
+      days.push((await crosshairX(pair(page, index)[0]))!)
+    }
+    expect(Math.max(...days) - Math.min(...days)).toBeLessThan(0.02)
+    await shot('04b-minute')
+
+    const toggle = page.getByRole('region', { name: '多股对比' }).getByRole('switch', { name: '十字线与时间同步' })
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await hover(0.6)
+    await expect.poll(() => crosshairX(pair(page, 0)[1])).not.toBeNull()
+    await expect.poll(async () => Math.abs((await crosshairX(pair(page, 0)[1]))! - 0.6)).toBeLessThan(0.02)
+    for (const index of [1, 2, 3])
+      await expect.poll(async () => Math.abs(((await crosshairX(pair(page, index)[1])) ?? 9) - idle)).toBeLessThan(0.02)
+    await toggle.click()
+  })
+
   await test.step('5. 多股对比条上切「周」：4 张日 K 都换成周线，分时还是 1 分钟', async () => {
     await page.getByRole('region', { name: '多股对比' }).getByRole('button', { name: '周', exact: true }).click()
     for (const [index, code] of shown.entries()) {
@@ -131,4 +165,21 @@ test('多股对比：自选多选 4 只一键排出 8 张图，十字线跨品�
   })
 
   expect(errors).toEqual([])
+})
+
+test('多股对比：命令搜索「多股对比…」手输两只代码，开出新的一页', async ({ page, lane }) => {
+  await setTime(page, lane, AFTER_CLOSE)
+  await openApp(page)
+  await page.getByRole('button', { name: '连接模拟行情' }).click()
+  await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('多股对比')
+  await page.getByRole('option', { name: /多股对比…/ }).click()
+  const dialog = page.getByRole('dialog', { name: '多股对比' })
+  await dialog.getByRole('textbox', { name: '代码' }).fill(`${STOCKS[0]} ${STOCKS[1]}`)
+  await dialog.getByRole('button', { name: '排出 2 只' }).click()
+  await expect(dialog).toHaveCount(0)
+  const tab = page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name: /^多股对比 · 2 只/ })
+  await expect(tab).toHaveAttribute('aria-current', 'page')
+  await expect(charts(page)).toHaveCount(4)
 })

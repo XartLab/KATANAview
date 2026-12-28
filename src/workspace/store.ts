@@ -243,7 +243,7 @@ import {
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
 import { buildCompareLayout, compareSymbols, type CompareRole } from './compare/compare-layout'
 import { comparePeers, unionPeers } from './compare/compare-peers'
-import { COMPARE_LINK } from '../panels/kit/compare-link'
+import { COMPARE_LINK, COMPARE_PAIR } from '../panels/kit/compare-link'
 import { LINK_GROUPS } from '../ui/Led'
 import { INTRADAY_AVERAGE, INTRADAY_AVERAGE_PARAMS, INTRADAY_SETTINGS } from '../panels/chart/intraday/intraday-preset'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
@@ -1969,8 +1969,8 @@ export function createConsoleController(
   const openCompare = (input: readonly string[]): ActionResult => {
     const { symbols, dropped } = compareSymbols(input)
     if (symbols.length === 0) return fail(t`没有要对比的品种`)
-    const id = `ws-${crypto.randomUUID()}`
-    if (created(addWorkspace(store.state.workspace, id), id) === null) return fail(t`工作区开满了：先关掉一个`)
+    let broken = false
+    const pairs = symbols.map(() => `p${crypto.randomUUID().slice(0, 8)}`)
     const make = (role: CompareRole, symbol: string, index: number): PanelInstance => {
       // 两张都不画新闻标记：十只同屏时每张日 K 都挂一条「没有新闻数据源…」之类的状态牌，八格里出现四次（评审 #3006）；
       // 分时格子窄，一分钟线上的标记挤成一排。要看新闻在那一张图的设置里打开。
@@ -1985,18 +1985,26 @@ export function createConsoleController(
               intradayDays: '1',
               newsMarks: false,
               [COMPARE_LINK]: true,
+              [COMPARE_PAIR]: pairs[index],
             }
-          : { ...INTRADAY_SETTINGS, newsMarks: false, [COMPARE_LINK]: true }
-      let instance = newInstanceWith('chart', settings) ?? newInstance('chart')
+          : { ...INTRADAY_SETTINGS, newsMarks: false, [COMPARE_LINK]: true, [COMPARE_PAIR]: pairs[index] }
+      const built = newInstanceWith('chart', settings)
+      // 预设里有一项装不上：整页不开，不拿默认图顶上（默认图不是成员，同步和图型都没有）。
+      broken ||= built === null
+      let instance = built ?? newInstance('chart')
       if (role === 'intraday' && !instance.config.layers.some((layer) => layer.ref === INTRADAY_AVERAGE)) {
         const config = addLayer(instance.config, INTRADAY_AVERAGE, `l-${crypto.randomUUID().slice(0, 8)}`, {
           ...INTRADAY_AVERAGE_PARAMS,
         })
-        if (typeof config !== 'string') instance = { ...instance, config }
+        if (typeof config === 'string') broken = true
+        else instance = { ...instance, config }
       }
       return { ...instance, symbol, group: LINK_GROUPS[index] ?? null }
     }
     const layout = buildCompareLayout(symbols, make)
+    if (broken) return fail(t`多股对比的图表预设装不上，没有开新页`)
+    const id = `ws-${crypto.randomUUID()}`
+    if (created(addWorkspace(store.state.workspace, id), id) === null) return fail(t`工作区开满了：先关掉一个`)
     const name = t`多股对比 · ${symbols.length} 只`
     update((current) => ({
       ...current,

@@ -31,7 +31,7 @@ const day = (date: string, close = 10): Bar[] =>
 const NOW = Date.parse('2026-12-04T15:00:00+08:00')
 const stock = loadSimDirectory({ now: () => NOW }).instruments.find((item) => item.ref === '605990.XSHG')!
 
-function setup(initial: Bar[]) {
+function setup(initial: Bar[], traded: boolean | null = null) {
   let bars = initial
   const calls = { ranges: [] as { from: number; to: number }[], options: 0, legend: [] as (number | null)[] }
   let visible: { from: number; to: number } | null = null
@@ -51,6 +51,7 @@ function setup(initial: Bar[]) {
   const layers: (IntradayDaysState | null)[] = []
   let finish: (result: HistoryResult) => void = () => {}
   const runner = new IntradayRunner(chart, {
+    traded: async () => traded,
     load: () =>
       new Promise<HistoryResult>((resolve) => {
         finish = resolve
@@ -139,5 +140,46 @@ describe('数据更新重算日读数', () => {
     env.runner.rangeChanged(480)
     expect(env.calls.ranges.length).toBe(ranges)
     expect(env.view()?.days[0].change).toBeCloseTo(-0.1, 9)
+  })
+})
+
+describe('多股对比点到这只没有分钟线的那天', () => {
+  const bars = () => [...day('2026-11-30'), ...day('2026-12-01'), ...day('2026-12-02')]
+  const pick = async (traded: boolean | null, target: string, exact: boolean) => {
+    const env = setup(bars(), traded)
+    env.runner.configure({ instrument: stock, wanted: 1, target, exact })
+    await tick()
+    return env
+  }
+
+  it('持续停牌（点的那天晚于最后一根）：写停牌、不摆旧的那天', async () => {
+    const env = await pick(false, '2026-12-03', true)
+    expect(env.view()?.limit?.title).toContain('停牌')
+    expect(env.view()?.days).toEqual([])
+    expect(env.calls.ranges).toEqual([])
+  })
+
+  it('日线那天有成交：写缺分钟线，不写停牌', async () => {
+    const env = await pick(true, '2026-12-03', true)
+    expect(env.view()?.limit?.title).toContain('缺分钟线')
+    expect(env.view()?.limit?.title).not.toContain('停牌')
+  })
+
+  it('查不到日线：写没有分钟线', async () => {
+    const env = await pick(null, '2026-12-03', true)
+    expect(env.view()?.limit?.title).toContain('没有分钟线')
+  })
+
+  it('那天的分钟线后来到了：照常画出来', async () => {
+    const env = await pick(null, '2026-12-03', true)
+    env.setBars([...bars(), ...day('2026-12-03')])
+    env.runner.rangeChanged(960)
+    await tick()
+    expect(env.view()?.days.map((item) => item.date)).toEqual(['2026-12-03'])
+  })
+
+  it('单张图（不精确匹配）照原样：晚于最后一根按最后一天', async () => {
+    const env = await pick(false, '2026-12-03', false)
+    expect(env.view()?.days.map((item) => item.date)).toEqual(['2026-12-02'])
   })
 })

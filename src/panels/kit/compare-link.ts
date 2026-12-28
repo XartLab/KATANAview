@@ -14,6 +14,19 @@ export const isCompareMember = (widget: Pick<PanelInstance, 'config'>): boolean 
   widget.config.settings[COMPARE_LINK] === true
 
 /**
+ * 同一只股票的那一对图（日 K + 分时）共用的标记：换其中一张的品种，另一张跟着换。前四对另有联动组 A–D 的圆点，
+ * 联动组只有四个字母，第五对起靠它（#3005「每只各自一个品种联动组」）。
+ */
+export const COMPARE_PAIR = 'comparePair'
+export const isComparePairId = (value: string) => /^p[0-9a-f]{8}$/.test(value)
+
+/** 这个面板属于哪一对；不是多股对比成员、或没有标记是 null。 */
+export const comparePairOf = (widget: Pick<PanelInstance, 'config'>): string | null => {
+  const pair = widget.config.settings[COMPARE_PAIR]
+  return isCompareMember(widget) && typeof pair === 'string' && isComparePairId(pair) ? pair : null
+}
+
+/**
  * 最多几只：复盘吧多股联动最多 10 只同屏（对齐表 Z97）。每只两张图，10 只是 20 格，工作区的格子上限 MAX_PANES 因此是 20。
  * 放在这里是因为面板（自选、选股的菜单）要写「只取前 10 只」，宿主（workspace/compare/compare-layout.ts）按它截。
  */

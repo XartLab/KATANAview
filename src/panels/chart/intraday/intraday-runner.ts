@@ -41,6 +41,8 @@ export type HistoryResult = {
 }
 
 export type RunnerEnv = {
+  /** 这只股票那天有没有成交（按日线）；查不到是 null。 */
+  traded(date: string, timeZone: string): Promise<boolean | null>
   /** 补到最早一根不晚于 time。 */
   load(time: number): Promise<HistoryResult>
   /** 写读数（null 收起）；current 读回现在的。 */
@@ -55,7 +57,13 @@ export type RunnerEnv = {
   weekdays(): readonly string[]
 }
 
-export type RunnerConfig = { instrument: Instrument | null; wanted: IntradayDays; target: string | null }
+export type RunnerConfig = {
+  instrument: Instrument | null
+  wanted: IntradayDays
+  target: string | null
+  /** 要的就是 target 那一天（多股对比成员），没有分钟线就写原因，不退到最近一天。 */
+  exact?: boolean
+}
 
 /** 引擎默认的柱距下限，单日或退出分时时换回去（同 @katanaview/chart 的 DEFAULT_OPTIONS.timeScale.minBarSpacing）。 */
 export const DEFAULT_MIN_SPACING = 0.5
@@ -91,7 +99,8 @@ function fitSpacing(chart: RunnerChart, bars: number): number {
 /** 那天没有分钟线时限制态写什么：停牌写「停牌」（多股对比里一眼看出哪只停了，#3005），休市写休市，说不清的照原来写。 */
 function missingLimit(day: string, reason: ReturnType<typeof missingDayReason>): { title: string; detail: string } {
   if (reason === 'suspended')
-    return { title: t`${day} 停牌`, detail: t`交易所这天开市，这只没有成交；也可能是数据源缺这一天` }
+    return { title: t`${day} 停牌`, detail: t`交易所这天开市，这只的日线和分钟线都没有这一天` }
+  if (reason === 'gap') return { title: t`${day} 缺分钟线`, detail: t`日线上这天有成交，数据源的分钟线缺这一天` }
   if (reason === 'closed') return { title: t`${day} 休市`, detail: t`交易所这天不开市` }
   return { title: t`${day} 没有分钟线`, detail: t`停牌，或数据源缺这一天` }
 }
@@ -236,15 +245,25 @@ export class IntradayRunner {
     const weekdays = env.weekdays()
     const year = days[days.length - 1].date.slice(0, 4)
     const why = reason ?? t`数据源最早只到 ${shortDay(days[0].date, weekdays, year)}`
-    const pick = pickDays(days, wanted, target)
+    const pick = pickDays(days, wanted, target, this.config.exact)
     const dates = days.map((day) => day.date)
     const newest = dates[dates.length - 1]
     const steps = (date: string) => ({
       prev: stepDate(date, -1, newest, rules?.calendar, rules !== null) ?? undefined,
       next: date >= newest ? undefined : stepDate(date, 1, newest, rules?.calendar, rules !== null),
     })
-    this.settled = true
+    // 要的那天比最后一根分钟线还晚：可能只是还没到，来新柱时再挑。
+    this.settled = !(pick.kind === 'missing' && pick.target > newest)
     if (pick.kind !== 'ok') {
+      let missing: ReturnType<typeof missingLimit> | null = null
+      if (pick.kind === 'missing') {
+        const traded = rules?.timeZone ? await env.traded(pick.target, rules.timeZone) : null
+        if (run !== this.epoch || this.stopped) return
+        missing = missingLimit(
+          shortDay(pick.target, weekdays, year),
+          missingDayReason(pick.target, rules?.calendar, rules !== null, traded),
+        )
+      }
       this.picked = null
       env.layer()?.set(null)
       env.legendRest(null)
@@ -254,12 +273,7 @@ export class IntradayRunner {
         ...(pick.kind === 'empty' ? {} : steps(pick.target)),
         dates,
         earliest: days[0].date,
-        limit:
-          pick.kind === 'before'
-            ? { title: t`${goalText} 的分钟线取不到`, detail: why }
-            : pick.kind === 'missing'
-              ? missingLimit(goalText, missingDayReason(pick.target, rules?.calendar, rules !== null))
-              : null,
+        limit: pick.kind === 'before' ? { title: t`${goalText} 的分钟线取不到`, detail: why } : missing,
       })
       return
     }

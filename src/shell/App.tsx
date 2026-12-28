@@ -665,6 +665,9 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           />
         )}
       </FocusReturnContext.Provider>
+      {compareOpen && (
+        <CompareDialog onCompare={(symbols) => controller.openCompare(symbols)} onClose={() => setCompareOpen(false)} />
+      )}
       <FocusReturnContext.Provider value={() => managerOpener.current}>
         {managerSession > 0 && (
           <Suspense fallback={null}>

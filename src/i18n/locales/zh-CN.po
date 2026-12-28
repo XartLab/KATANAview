@@ -12565,6 +12565,10 @@ msgstr "多股对比 · {0} 只"
 msgid "多股对比…"
 msgstr "多股对比…"
 
+#: src/workspace/store.ts
+msgid "多股对比的图表预设装不上，没有开新页"
+msgstr "多股对比的图表预设装不上，没有开新页"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "多股联动"
 msgstr "多股联动"

@@ -12565,6 +12565,10 @@ msgstr "Multi-stock compare · {0}"
 msgid "多股对比…"
 msgstr "Multi-stock compare…"
 
+#: src/workspace/store.ts
+msgid "多股对比的图表预设装不上，没有开新页"
+msgstr "The multi-stock chart preset could not be applied, so no page was opened"
+
 #: src/shell/menus/quick-search-model.ts
 msgid "多股联动"
 msgstr "Multi-stock link"

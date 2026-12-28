@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { isCompareMember } from '../../panels/kit/compare-link'
 import type { LinkMessage } from '../../panels/kit/link-bus'
@@ -36,7 +36,56 @@ function setup(seed?: (storage: StoragePort) => void) {
   return { controller, workspace, widgets, settings }
 }
 
+// 只给「预设装不上」那一条用：让某一个设置项被拒。
+const broken = vi.hoisted(() => ({ key: null as string | null }))
+vi.mock('../../panels/kit/config', async (original) => {
+  const real = await original<typeof import('../../panels/kit/config')>()
+  return {
+    ...real,
+    setSetting: (...args: Parameters<typeof real.setSetting>) =>
+      args[2] === broken.key ? '装不上' : real.setSetting(...args),
+  }
+})
+
 describe('一键排出一页', () => {
+  it('10 只各自成对：换任一张的品种，只有同一对的两张跟着换（第五只起没有联动组字母也一样）', () => {
+    const storage = memory()
+    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+    const controller = createConsoleController(storage)
+    const ten = Array.from({ length: 10 }, (_, index) => `6000${String(index).padStart(2, '0')}.XSHG`)
+    const result = controller.openCompare(ten)
+    if (!result.ok || !result.id) throw new Error('openCompare failed')
+    const widgets = () =>
+      controller.store.state.workspace.workspaces
+        .find((item) => item.id === result.id)!
+        .layout.panes.flatMap((pane) => pane.widgets)
+    for (let pair = 0; pair < 10; pair += 1) {
+      const before = widgets().map((widget) => widget.symbol)
+      const next = `30000${pair}.XSHE`
+      expect(controller.panelAction(widgets()[pair * 2]!.id, { type: 'symbol', symbol: next })).toMatchObject({
+        ok: true,
+      })
+      expect(widgets().map((widget) => widget.symbol)).toEqual(
+        before.map((symbol, index) => (Math.floor(index / 2) === pair ? next : symbol)),
+      )
+    }
+  })
+
+  for (const key of ['chartType', 'compareLink'])
+    it(`预设里 ${key} 装不上：整页不开，说明原因`, () => {
+      const storage = memory()
+      storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+      const controller = createConsoleController(storage)
+      const count = controller.store.state.workspace.workspaces.length
+      broken.key = key
+      try {
+        expect(controller.openCompare(SYMBOLS)).toMatchObject({ ok: false, message: expect.stringContaining('装不上') })
+      } finally {
+        broken.key = null
+      }
+      expect(controller.store.state.workspace.workspaces).toHaveLength(count)
+    })
+
   it('5 只是 10 张图：每只日 K + 分时，品种对得上；都是成员；前四只的那一对同组，第五只不进组', () => {
     const { workspace, widgets, settings } = setup()
     const all = widgets()

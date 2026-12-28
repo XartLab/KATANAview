@@ -250,6 +250,10 @@ msgstr "{day}: suspended"
 msgid "{day} 没有分钟线"
 msgstr "{day}: no minute bars"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 缺分钟线"
+msgstr "{day}: minute bars missing"
+
 #: src/panels/chart/intraday/IntradayBar.tsx
 msgid "{days}日"
 msgstr "{days}D"
@@ -1982,8 +1986,8 @@ msgid "交易所这天不开市"
 msgstr "The exchange is closed on this day"
 
 #: src/panels/chart/intraday/intraday-runner.ts
-msgid "交易所这天开市，这只没有成交；也可能是数据源缺这一天"
-msgstr "The exchange was open but this symbol did not trade; the data source may also be missing this day"
+msgid "交易所这天开市，这只的日线和分钟线都没有这一天"
+msgstr "The exchange was open, but this symbol has neither a daily nor a minute bar for this day"
 
 #: src/panels/chart/spec.tsx
 msgid "交易日"
@@ -5566,6 +5570,10 @@ msgstr "Long exit"
 msgid "多股对比成员"
 msgstr "Multi-stock compare member"
 
+#: src/panels/chart/spec.tsx
+msgid "多股对比的哪一对"
+msgstr "Multi-stock pair"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.ma-multiple.title"
@@ -8284,6 +8292,10 @@ msgstr "Day change"
 #: src/panels/chart/timeframe/go-to-date.ts
 msgid "日线"
 msgstr "Daily"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "日线上这天有成交，数据源的分钟线缺这一天"
+msgstr "The daily bar shows trading, but the data source has no minute bars for this day"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts

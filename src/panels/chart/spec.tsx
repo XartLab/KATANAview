@@ -2,7 +2,7 @@
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
-import { COMPARE_LINK } from '../kit/compare-link'
+import { COMPARE_LINK, COMPARE_PAIR, isComparePairId } from '../kit/compare-link'
 import {
   CalendarDays,
   Bell,
@@ -450,6 +450,16 @@ const fields: FieldSpec[] = [
     tab: 'interval',
     type: 'bool',
     default: false,
+  },
+  {
+    // 同一只股票那一对图的标记（kit/compare-link.ts），同上不在设置页里列。
+    key: COMPARE_PAIR,
+    label: msg`多股对比的哪一对`,
+    tab: 'interval',
+    type: 'enum',
+    default: '',
+    options: [['', msg`无`]],
+    accepts: isComparePairId,
   },
   {
     key: 'favoriteChartTypes',
