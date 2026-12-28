@@ -45,7 +45,13 @@ export class GpuStage {
   private readonly canvas: HTMLCanvasElement | OffscreenCanvas
   private readonly directPresentation: boolean
   private readonly renderer: THREE.WebGPURenderer
+  private readonly lostListeners = new Set<() => void>()
+  private readonly onWebGlContextLost = (): void => {
+    this.notifyContextLost()
+  }
+  private sharedDevice: unknown = null
   private ready = false
+  private contextLost = false
   private disposed = false
   /** 后端名（WebGL2 / WebGPU），开发调试用。 */
   backend = ''
@@ -54,6 +60,7 @@ export class GpuStage {
   constructor(onReady: () => void, onError: (error: unknown) => void, encoded = false, options: StageOptions = {}) {
     this.directPresentation = options.directSurface !== undefined
     this.canvas = options.directSurface ?? new OffscreenCanvas(1, 1)
+    this.canvas.addEventListener('webglcontextlost', this.onWebGlContextLost)
     const forceWebGL = resolveForceWebGL(options.backend ?? 'webgl2')
     this.renderer = new THREE.WebGPURenderer({
       canvas: this.canvas as HTMLCanvasElement,
@@ -69,9 +76,32 @@ export class GpuStage {
     this.renderer.init().then(() => {
       if (this.disposed) return
       this.ready = true
-      this.backend = (this.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2'
+      const backend: unknown = this.renderer.backend
+      const isWebGpu =
+        typeof backend === 'object' &&
+        backend !== null &&
+        Boolean((backend as { readonly isWebGPUBackend?: boolean }).isWebGPUBackend)
+      this.backend = isWebGpu ? 'WebGPU' : 'WebGL2'
+      if (typeof backend === 'object' && backend !== null && 'device' in backend) {
+        const device = (backend as { readonly device?: unknown }).device ?? null
+        this.sharedDevice = device
+        if (typeof device === 'object' && device !== null && 'lost' in device) {
+          const lost = (device as { readonly lost?: Promise<unknown> }).lost
+          if (lost && typeof lost.then === 'function') {
+            void lost.then(() => {
+              this.notifyContextLost()
+            })
+          }
+        }
+      }
       onReady()
     }, onError)
+  }
+
+  private notifyContextLost(): void {
+    if (this.disposed || this.contextLost) return
+    this.contextLost = true
+    for (const listener of this.lostListeners) listener()
   }
 
   /** Returns true when GpuStage was created with a dedicated zero-copy directSurface canvas. */
@@ -82,6 +112,11 @@ export class GpuStage {
   /** Returns the underlying rendering surface canvas. */
   getSurfaceCanvas(): HTMLCanvasElement | OffscreenCanvas {
     return this.canvas
+  }
+
+  /** Returns the initialized WebGPU GPUDevice when available, or null when using WebGL2 / not ready. */
+  getSharedDevice(): unknown {
+    return this.sharedDevice
   }
 
   /**
@@ -140,24 +175,23 @@ export class GpuStage {
   }
 
   /** 渲染器的 GPU 上下文丢了（显卡重置、被系统回收）：之后画的都是空的，宿主该换回别的画法。 */
-  onContextLost(listener: () => void): void {
-    this.canvas.addEventListener('webglcontextlost', listener)
-    const backend: unknown = this.renderer.backend
-    if (typeof backend === 'object' && backend !== null && 'device' in backend) {
-      const device = (backend as { readonly device?: unknown }).device
-      if (typeof device === 'object' && device !== null && 'lost' in device) {
-        const lost = (device as { readonly lost?: Promise<unknown> }).lost
-        if (lost && typeof lost.then === 'function') {
-          void lost.then(() => {
-            if (!this.disposed) listener()
-          })
-        }
-      }
+  onContextLost(listener: () => void): () => void {
+    if (this.disposed) return () => {}
+    if (this.contextLost) {
+      listener()
+      return () => {}
+    }
+    this.lostListeners.add(listener)
+    return () => {
+      this.lostListeners.delete(listener)
     }
   }
 
   dispose(): void {
     this.disposed = true
+    this.canvas.removeEventListener('webglcontextlost', this.onWebGlContextLost)
+    this.lostListeners.clear()
+    this.sharedDevice = null
     // three 的 WebGPU 渲染器 dispose 是异步的；拆掉时不等它。
     void this.renderer.dispose()
   }

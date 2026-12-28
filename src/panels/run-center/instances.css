@@ -404,3 +404,8 @@
   gap: var(--space-1);
   align-items: center;
 }
+
+/* 只剩知会（本来就不设的止损）时不用提醒色。 */
+.kc-ins-alerts.is-info {
+  color: var(--ink-300);
+}

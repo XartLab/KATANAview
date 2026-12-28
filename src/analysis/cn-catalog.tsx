@@ -47,6 +47,7 @@ import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
 import { createReminderComponents } from './reminder-catalog'
 import { createThemePoolComponents } from './theme-pool-catalog'
+import { createMinuteSignalsComponents } from './minute-signals-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -538,5 +539,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createReminderComponents(env),
     // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。
     ...createThemePoolComponents(env),
+    // 分钟信号（MinuteSignals，#3043）：登记与实现在 minute-signals-catalog.tsx。
+    ...createMinuteSignalsComponents(env),
   ]
 }
