@@ -378,6 +378,10 @@ msgstr "Down"
 msgid "下跌 %"
 msgstr "Down by %"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "不低于"
+msgstr "At least"
+
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "不再提示"
 msgstr "Don't show again"
@@ -398,6 +402,10 @@ msgstr "Unknown flag color"
 #: src/panels/kit/symbol/watchlists.ts
 msgid "不认识的颜色"
 msgstr "Unknown color"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "不高于"
+msgstr "At or below"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "东方财富"
@@ -479,6 +487,10 @@ msgstr "Trade date"
 #: src/panels/kit/alerts/alerts.ts
 msgid "仅一次"
 msgstr "Only once"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "今天除权除息没查成"
+msgstr "Couldn't check for ex-rights today"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "今日收盘"
@@ -644,6 +656,10 @@ msgstr "The last list can't be deleted"
 msgid "最后一根才有信号，延长回测区间"
 msgstr "Signal on the last bar. Extend the date range."
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "最后成交 {clock}"
+msgstr "Last trade {clock}"
+
 #. js-lingui-explicit-id
 #: src/panels/kit/config.ts
 msgid "config.maxLayers"
@@ -801,6 +817,15 @@ msgstr "Positive"
 #: src/panels/kit/news/news-data.ts
 msgid "利空"
 msgstr "Negative"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "到期"
+msgstr "Due"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "到期提醒"
+msgstr "Due reminder"
 
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "刷新周期"
@@ -1558,6 +1583,14 @@ msgstr "Open {0}"
 msgid "打开 {0} 永续"
 msgstr "Open {0} perpetual"
 
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次已卖完"
+msgstr "Lot sold out"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "批次的成本、买入日或记账方式改过，请重新设"
+msgstr "The lot's cost, buy date or cost method changed; set it again"
+
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
 msgstr "Save current settings as a new template…"
@@ -2032,6 +2065,11 @@ msgstr "Next open"
 msgid "止损"
 msgstr "Stop"
 
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止损"
+msgstr "Stop loss"
+
 #. placeholder {0}: request.stopLoss
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
@@ -2040,6 +2078,11 @@ msgstr "Stop loss {0}"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
 msgstr "Stop limit"
+
+#: src/panels/kit/alerts/alerts.ts
+msgctxt "持仓提醒"
+msgid "止盈"
+msgstr "Take profit"
 
 #. placeholder {0}: request.takeProfit
 #: src/panels/kit/order/order-ticket-model.ts
@@ -2667,6 +2710,10 @@ msgid "蓝旗"
 msgstr "Blue flag"
 
 #: src/panels/kit/alerts/alerts.ts
+msgid "行情停在 {clock}，现在没在盯"
+msgstr "Quote stopped at {clock}; not watching now"
+
+#: src/panels/kit/alerts/alerts.ts
 msgid "行情断了，接上后从头看起，断开那段不补"
 msgstr "Feed disconnected. Watching starts fresh on reconnect, without backfilling the gap"
 
@@ -2806,6 +2853,10 @@ msgstr "Run timeline"
 #: src/panels/kit/market/FreshnessIndicator.tsx
 msgid "还没取到"
 msgstr "Not fetched yet"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "还没收到这个品种的行情价"
+msgstr "No price received for this symbol yet"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "还没有模板"
@@ -3041,6 +3092,10 @@ msgstr "Ask Agent"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "限价"
 msgstr "Limit"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "除权除息了，提醒价是除权前算的，请重新设"
+msgstr "Ex-rights: the alert prices were worked out before it; set them again"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "隐藏"

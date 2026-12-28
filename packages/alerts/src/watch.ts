@@ -130,6 +130,14 @@ export type WatchFaultCode =
   | 'novalue'
   | 'anchor'
   | 'ended'
+  /** 持仓提醒（#3067）：这个品种还没收到过价，止盈止损判不了。 */
+  | 'noprice'
+  /** 持仓提醒：开市时间里行情价不再更新了，since 是最后一次更新的时刻。 */
+  | 'stalled'
+  /** 持仓提醒：行情还在来，但最后一笔成交是 since 那时候的；照常在判。 */
+  | 'lasttrade'
+  /** 持仓提醒：今天除权除息查不成；照常在判。 */
+  | 'noexright'
 export type WatchFault = { code: WatchFaultCode; detail?: string; since?: number }
 
 export const MAX_WATCH_LABEL = 120
@@ -219,6 +227,8 @@ export function checkWatch(rule: Partial<AlertRule>, watch: unknown): Message | 
     return broken
   const kind = conditionKind(rule.condition)
   const mismatch = /*i18n*/ { id: 'alerts.watch.mismatch', message: '这个条件配不上选的线' }
+  // 持仓提醒（#3067）的含等于与日期条件只按价格、时刻判，看线的提醒不认。
+  if (kind === 'date' || rule.condition === 'atLeast' || rule.condition === 'atMost') return mismatch
   if (isSignal(watch.left)) return kind === 'signal' && !watch.right && !watch.line ? null : mismatch
   // 脚本输出既可以比大小，也可以当「有值就算出现」的标记。
   if (kind === 'signal') return watch.left.kind === 'script' && !watch.right && !watch.line ? null : mismatch

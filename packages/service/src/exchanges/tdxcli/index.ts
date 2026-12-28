@@ -133,9 +133,8 @@ export function createTdxcli(
     id: 'tdxcli',
     name: /*i18n*/ { id: 'service.tdxcli.name', message: 'TDXCLI 本机行情快照' },
     provides: ['directory', 'quotes', 'depth5'],
-    open: () => ({
-      directory: async () => ({ instruments: await instruments(), quotes: new Map() }),
-      subscribeQuotes: pollQuotes(options, async (batch, signal) => {
+    open: () => {
+      const quotes = pollQuotes(options, async (batch, signal) => {
         const { rows } = await prices(
           batch.map(([ref]) => ref),
           signal,
@@ -154,14 +153,20 @@ export function createTdxcli(
             },
           ]),
         )
-      }).subscribe,
-      subscribeDepth: pollDepth(options, async (refs, signal) => {
-        const result = await depthBatch(refs, signal)
-        if (!result.size) throw new Error('TDXCLI 缺少所选品种的五档')
-        return result
-      }),
-      depthBatch,
-    }),
+      })
+      return {
+        directory: async () => ({ instruments: await instruments(), quotes: new Map() }),
+        subscribeQuotes: quotes.subscribe,
+        // 价没变也每轮推：持仓提醒靠它知道行情还在来。
+        watchQuotes: quotes.subscribeEvery,
+        subscribeDepth: pollDepth(options, async (refs, signal) => {
+          const result = await depthBatch(refs, signal)
+          if (!result.size) throw new Error('TDXCLI 缺少所选品种的五档')
+          return result
+        }),
+        depthBatch,
+      }
+    },
     snapshot: {
       origin: { provider: 'tdxcli', official: false, note: 'TDXCLI cached quotes, timestamped at collection' },
       async load(signal) {

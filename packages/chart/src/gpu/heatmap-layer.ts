@@ -12,6 +12,7 @@ import {
   dot,
   float,
   max,
+  min,
   mix,
   mod,
   positionGeometry,
@@ -611,7 +612,8 @@ export class HeatmapLayer implements StageLayer {
       const ex = eye.x - x
       const ey = eye.y - y
       const ez = eye.z - z
-      const pixels = (PATH_WIDTH / 2 + PATH_MARGIN) / Math.max(Math.abs(ey) / Math.hypot(ex, ey, ez), PATH_MIN_SINE)
+      const pixels =
+        (PATH_WIDTH / 2 + PATH_MARGIN) / Math.max(Math.abs(ey) / Math.max(Math.hypot(ex, ey, ez), 1e-9), PATH_MIN_SINE)
       const lift = Math.min(PATH_MAX_LIFT, perUnit * pixels)
       positions[k] = x + ex * lift
       positions[k + 1] = y + ey * lift
@@ -720,16 +722,23 @@ export class HeatmapLayer implements StageLayer {
       Discard(value.lessThan(0))
       const inRow = uv().y.mul(HEAT_ROWS).fract().mul(rowPixels)
       const base = this.heatColor(value)
-      const lighter = pow(pow(base, vec3(1 / 2.2)).add(SEAM_LIGHTEN), vec3(2.2))
+      const safeBase = max(base, vec3(1e-6))
+      const lighter = min(pow(pow(safeBase, vec3(1 / 2.2)).add(SEAM_LIGHTEN), vec3(2.2)), vec3(1))
       return select(rowPixels.greaterThanEqual(8).and(inRow.lessThan(1)), lighter, base)
     })()
   }
 
   /** 挂单量 → 颜色：0 或低于下限的是底色，上下限之间线性映射到色板。2D 与 3D 共用。 */
   private heatColor(value: THREE.Node<'float'>): THREE.Node<'vec3'> {
-    const t = clamp(value.sub(this.lower).div(this.upper.sub(this.lower)), 0, 1)
+    const span = this.upper.sub(this.lower)
+    const safeSpan = max(span, float(1e-9))
+    const t = clamp(value.sub(this.lower).div(safeSpan), 0, 1)
     const color = texture(this.lut, vec2(t.mul((HEAT_LUT_SIZE - 1) / HEAT_LUT_SIZE).add(0.5 / HEAT_LUT_SIZE), 0.5)).rgb
-    return select(value.lessThanEqual(0).or(value.lessThan(this.lower)), this.backgroundColor.rgb, color)
+    return select(
+      value.lessThanEqual(0).or(value.lessThan(this.lower)).or(span.lessThanEqual(1e-9)),
+      this.backgroundColor.rgb,
+      color,
+    )
   }
 
   private tileMesh(tile: HeatTile, perPixel: THREE.UniformNode<'float', number>): TileMesh {
@@ -797,7 +806,8 @@ export class HeatmapLayer implements StageLayer {
     const pattern = varying(attribute<'vec2'>('rectDash', 'vec2'))
     const tint = varying(attribute<'vec4'>('rectColor', 'vec4'))
     const shaded = Fn(() => {
-      Discard(pattern.x.greaterThan(0).and(mod(along, pattern.x.add(pattern.y)).greaterThanEqual(pattern.x)))
+      const period = max(pattern.x.add(pattern.y), float(1e-6))
+      Discard(pattern.x.greaterThan(0).and(mod(along, period).greaterThanEqual(pattern.x)))
       return tint
     })()
     material.colorNode = shaded.rgb
@@ -820,9 +830,11 @@ export class HeatmapLayer implements StageLayer {
     }
     geometry.instanceCount = count
     this.rects.mesh.visible = count > 0
-    box.needsUpdate = true
-    color.needsUpdate = true
-    dash.needsUpdate = true
+    for (const attr of [box, color, dash]) {
+      attr.clearUpdateRanges()
+      if (count > 0) attr.addUpdateRange(0, count * attr.itemSize)
+      attr.needsUpdate = count > 0
+    }
   }
 
   /**
@@ -906,16 +918,18 @@ export class HeatmapLayer implements StageLayer {
     const buyColor = this.buyColor
     const sellColor = this.sellColor
     return Fn(() => {
-      const r = sqrt(dot(local, local))
+      const rSq = dot(local, local)
+      const r = sqrt(rSq)
       // 屏幕导数要在丢片元之前取（WebGPU 的着色语言要求导数在一致的控制流里）。toVar 让它在这里就算成变量，
       // 不加的话 TSL 把表达式内联到用它的地方，也就是丢片元之后。
       const px = pixel(r).toVar()
       Discard(r.greaterThan(1))
       // 离正上方转过的角度占半圈的比例（左右对称）：上 0、左右 ½、下 1；卖出占比 s 的扇形就是这个比例小于 s 的部分。
-      const turn = abs(atan(local.x, local.y)).div(Math.PI)
+      const safeLocal = select(rSq.greaterThan(1e-12), local, vec2(0, 1))
+      const turn = abs(atan(safeLocal.x, safeLocal.y)).div(Math.PI)
       const base = select(turn.lessThan(share), sellColor, buyColor)
       // 正面光：越靠边越暗（按球面法线朝外的程度）。
-      const facing = sqrt(max(float(1).sub(r.mul(r)), 0))
+      const facing = sqrt(max(float(1).sub(rSq), 0))
       const lit = base.mul(facing.mul(1 - BUBBLE_EDGE).add(BUBBLE_EDGE))
       // 中间略偏下一块宽而柔的亮区。
       const glow = float(1).sub(
@@ -923,7 +937,8 @@ export class HeatmapLayer implements StageLayer {
       )
       const color = mix(lit.mul(glow.mul(BUBBLE_GLOW_GAIN).add(1)), vec3(1), glow.mul(BUBBLE_GLOW_WHITE))
       // 最外 1 像素抗锯齿，不描边。
-      const cover = float(1).sub(smoothstep(float(1).sub(px), 1, r))
+      const safePx = clamp(px, float(1e-4), float(1))
+      const cover = float(1).sub(smoothstep(float(1).sub(safePx), 1, r))
       return vec4(color, cover)
     })()
   }
@@ -939,9 +954,11 @@ function fillBubbles(target: BubbleMesh, count: number, place: (slot: number) =>
   }
   geometry.instanceCount = count
   target.mesh.visible = count > 0
-  center.needsUpdate = true
-  radius.needsUpdate = true
-  sell.needsUpdate = true
+  for (const attr of [center, radius, sell]) {
+    attr.clearUpdateRanges()
+    if (count > 0) attr.addUpdateRange(0, count * attr.itemSize)
+    attr.needsUpdate = count > 0
+  }
 }
 
 function heatTexture(data: Float32Array): THREE.DataTexture {
