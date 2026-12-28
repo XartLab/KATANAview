@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useSelector } from '@tanstack/react-store'
-import { useReplay } from '../../connections/data-sources'
-import { resolveSettings } from '../kit/config'
+import { useReplay } from '../../connections/sources/data-sources'
 import { usePanelHost, type HostWorkspaces } from '../kit/host'
-import { chartZoneOf } from '../kit/chart-zone'
-import { chartSpec } from '../chart/spec'
+import { chartZoneOf } from '../kit/drawing/chart-zone'
 import { displayZone } from '../../time/current'
 import { useDisplayZone } from '../../time/use-display-zone'
 import type { DisplayZone } from '../../time/zone'
@@ -27,11 +25,7 @@ export function replayZoneOf(
     (owner === null ? undefined : charts.find((widget) => widget.id === owner)) ??
     (instrument === null ? undefined : charts.find((widget) => widget.symbol === instrument)) ??
     charts[0]
-  return chartZoneOf(
-    resolveSettings(chartSpec, chart?.config.settings ?? {}),
-    instrument ?? chart?.symbol ?? null,
-    display,
-  )
+  return chartZoneOf(chart?.config.settings ?? {}, instrument ?? chart?.symbol ?? null, display)
 }
 
 /** 按品种取时区的函数（列表里每个账户的品种可能不同）。 */

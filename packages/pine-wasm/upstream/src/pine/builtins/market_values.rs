@@ -156,7 +156,7 @@ fn exchange_prefix(symbol: &SymbolInfo) -> Option<String> {
 }
 
 fn now_millis() -> i64 {
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use crate::clock::{SystemTime, UNIX_EPOCH};
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |duration| duration.as_millis() as i64)

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Boards can embed any https web page.** Add a *Web page* tile from the board's component library and type an address or pick a preset (Eastmoney stock quote and announcements, CNINFO announcements, SSE and SZSE company announcements). The address can contain `{code}`, `{exchange}` and `{EXCHANGE}`, which are filled from the board's linked symbol, so the page follows the stock you click. The tile always shows which site it is, with zoom, reload and *Open in browser*; it is for reference only and is never read by alerts, discipline rules or the agent. Only https addresses are accepted. Sites that refuse to be embedded show a blank or error page that cannot be detected, so *Open in browser* is always there, and a note appears if a page has not finished loading after 10 seconds."
+time: 2026-12-06T16:00:00Z

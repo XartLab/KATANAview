@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Keep the same account in view across workspaces.** Positions, orders, fills and journal entries follow the selected account without changing the order destination. Switch between compact and professional depth charts, see daily drawdowns in the journal and compare mini candlestick charts on a watchlist.'
+time: 2026-12-22T14:47:47.4235828+08:00

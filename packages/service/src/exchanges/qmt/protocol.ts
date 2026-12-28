@@ -6,8 +6,9 @@
 // 桥只做格式检查；A 股规则（手数、涨跌停、T+1、时段）在网关里。数量单位是股，价格与金额是十进制字符串。
 
 import { z } from 'zod'
+import { tryParseJsonUnknown } from '../../safe-json.ts'
 
-export const QMT_PROTOCOL_VERSION = 1
+export const QMT_PROTOCOL_VERSION = 2
 
 const decimal = z.string().regex(/^-?\d+(\.\d+)?$/)
 const side = z.enum(['buy', 'sell', 'unknown'])
@@ -70,7 +71,6 @@ const helloSchema = z.object({
   v: z.number(),
   account: z.string(),
   env: z.enum(['sim', 'live']),
-  trading: z.enum(['enabled', 'locked']),
   xt: z.enum(['connected', 'disconnected']),
   time: z.number(),
 })
@@ -137,12 +137,9 @@ export type BridgeFrame =
 
 /** 解一帧；不合形状是 null（调用方记一条日志，不当崩溃）。 */
 export function parseFrame(text: string): BridgeFrame | null {
-  let value: unknown
-  try {
-    value = JSON.parse(text)
-  } catch {
-    return null
-  }
+  const raw = tryParseJsonUnknown(text)
+  if (!raw.ok) return null
+  const value: unknown = raw.data
   const type = (value as { type?: unknown } | null)?.type
   if (type === 'hello') {
     const parsed = helloSchema.safeParse(value)

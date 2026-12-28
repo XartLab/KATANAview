@@ -15,6 +15,9 @@ import { eastmoneySecid, volumeScale, type AshareSymbol } from './symbols.ts'
 export const EASTMONEY_KLINE_URL = 'https://push2his.eastmoney.com/api/qt/stock/kline/get'
 export const EASTMONEY_HEADERS = { Referer: 'https://quote.eastmoney.com/' }
 
+/** 一次最多要几根（lmt）：沿用 bars.ts 原来的上限，未单独实测过更大的值（待核对）。 */
+export const EASTMONEY_MAX = 5000
+
 const KLT: Record<string, number> = { day: 101, week: 102, month: 103 }
 
 const kltOf = (period: Period) => (period.kind === 'daily' ? KLT[period.unit] : period.minutes)

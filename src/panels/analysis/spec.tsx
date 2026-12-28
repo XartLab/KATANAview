@@ -4,11 +4,11 @@ import { boardTools, isBoardPanel, MAX_BOARD_CHARS, parseBoard } from '../../ana
 import { MAX_DEFINITION_CHARS } from '../../analysis/definition'
 import { isPackToolKey } from '../../analysis/pack-tools'
 import { activeTool, BUILT_IN_TOOLS, isMyToolId } from '../../analysis/tools'
-import { groupTool, symbolTool } from '../kit/common-tools'
+import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { PanelContext, PanelSpec } from '../kit/types'
-import { AnalysisPanelBody } from './AnalysisPanelBody'
 import { BoardTools } from './BoardTools'
 import { setBoardUi } from './board-ui'
+import { IndexTool, pagedBoard, PagesTool } from './PagesTool'
 import { SectorTool } from './SectorTool'
 import { TradeDateTool } from './TradeDateTool'
 import { AnalysisListPicker } from './AnalysisListPicker'
@@ -17,8 +17,12 @@ import { intervals } from './intervals'
 import { MyToolDialog } from './MyToolDialog'
 import { AnalysisSymbolBlock } from './AnalysisSymbolBlock'
 import { FreshnessTool } from './FreshnessTool'
+import { freshnessEntries } from './panel-fetch'
 import { RawToggle } from './RawToggle'
 import { ViewTool, viewToolEntry } from './ViewTool'
+import { lazyBody } from '../kit/lazy-body'
+
+const AnalysisPanelBody = lazyBody(() => import('./AnalysisPanelBody'), 'AnalysisPanelBody')
 
 // 分析组件（#176、决策记录 0011）：KATANA 自有，参照对象里没有。一个面板放一份分析工具（A2UI 定义），
 // 数都由平台函数按联动组的品种、自选列表、周期与根数现算；点表里一行，同一联动组的面板换到那个品种。
@@ -96,11 +100,29 @@ export const analysisSpec: PanelSpec = {
     // 看板的布局（JSON，见 analysis/board.ts，#782）：有它这个面板就是一张网格、每格一份工具，tool / definition 不用。设置页里不列，
     // 在面板里直接改（编辑布局、组件库）。
     { key: 'board', label: msg`看板布局`, tab: 'view', type: 'text', default: '', maxLength: MAX_BOARD_CHARS },
+    // 换成新版面之前的布局（BoardUpdate.tsx）：存着刷新后也能撤销，点「知道了」才清。设置页里不列。
+    {
+      key: 'boardBefore',
+      label: msg`换新版面前的布局`,
+      tab: 'view',
+      type: 'text',
+      default: '',
+      maxLength: MAX_BOARD_CHARS,
+    },
     { key: 'sector', label: msg`板块`, tab: 'view', type: 'text', default: '', maxLength: 64, sync: 'sector' },
     { key: 'tradeDate', label: msg`交易日`, tab: 'view', type: 'text', default: '', maxLength: 10, sync: 'tradeDate' },
   ],
   tools: [
     groupTool,
+    // 分页看板的页（#3124）：放在工具条里，不另占一行。
+    {
+      id: 'pages',
+      label: msg`看板的页`,
+      side: 'left',
+      keep: true,
+      available: (ctx) => pagedBoard(ctx) !== null,
+      render: (ctx) => <PagesTool ctx={ctx} />,
+    },
     // 品种框只在工具真的按联动品种算时出现（跟自选列表的选择一样）：盘面类的工具（指数、广度、榜单）看的是全市场，
     // 放一个「选择品种」既用不上又占掉头上三分之一的宽度（#782：密度）。
     { ...symbolTool, available: notBoard, render: (ctx) => <AnalysisSymbolBlock ctx={ctx} /> },
@@ -131,13 +153,14 @@ export const analysisSpec: PanelSpec = {
       render: (ctx) => <ViewTool ctx={ctx} />,
       menu: viewToolEntry,
     },
-    // 新鲜度徽标（#2720）：只读的信息块，放不下就收起来，不进 ⋮（重取在正文的「重试」里也有）。
+    // 新鲜度徽标（#2720）：点一下重新取数；放不下就收起来，⋮ 里留一项「重新取数」。
     {
       id: 'freshness',
       label: msg`新鲜度`,
       side: 'right',
       available: notBoard,
       render: (ctx) => <FreshnessTool ctx={ctx} />,
+      menuItems: freshnessEntries,
     },
     {
       id: 'raw',
@@ -170,7 +193,8 @@ export const analysisSpec: PanelSpec = {
       label: msg`板块`,
       side: 'left',
       keep: true,
-      available: binds('sector'),
+      // 「盘前盘中盘后」的题材在题材条里选，不再放第二个入口。
+      available: (ctx) => binds('sector')(ctx) && pagedBoard(ctx) === null,
       render: (ctx) => <SectorTool ctx={ctx} />,
       menu: (ctx) => ({
         type: 'item',
@@ -178,6 +202,14 @@ export const analysisSpec: PanelSpec = {
         disabled: !ctx.settings.sector,
         onSelect: () => ctx.dispatch({ type: 'set', key: 'sector', value: '' }),
       }),
+    },
+    // 三个指数：窄了收起来，数在报头和「指数」那一格里也有。
+    {
+      id: 'indices',
+      label: msg`指数`,
+      side: 'left',
+      available: (ctx) => pagedBoard(ctx) !== null,
+      render: (ctx) => <IndexTool ctx={ctx} />,
     },
     {
       id: 'board',

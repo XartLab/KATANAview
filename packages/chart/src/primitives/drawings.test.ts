@@ -69,6 +69,7 @@ function scope(ctx: CanvasRenderingContext2D): PrimitiveScope {
     format: (value) => value.toFixed(2),
     overlayValues: () => overlay,
     legend: null,
+    covers: [],
     studyShapes: () => [],
   }
 }

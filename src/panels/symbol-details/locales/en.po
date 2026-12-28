@@ -149,8 +149,8 @@ msgid "关键统计"
 msgstr "Key stats"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "写笔记"
-msgstr "Write a note"
+msgid "最小变动价位"
+msgstr "Min tick"
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "切换封单量与封单额"
@@ -177,6 +177,10 @@ msgstr "Ask {0}"
 msgid "压力位 {id}"
 msgstr "Resistance {id}"
 
+#: src/panels/symbol-details/use-symbol-news.ts
+msgid "取数失败，服务没有说原因"
+msgstr "Loading failed and the service gave no reason"
+
 #: src/panels/symbol-details/key-level-names.ts
 msgid "向上缺口"
 msgstr "Gap up"
@@ -195,7 +199,7 @@ msgstr "Create a price alert at {price}"
 
 #: src/panels/symbol-details/SequenceNav.tsx
 msgid "在「{name}」里切换品种"
-msgstr "Switch symbols in “{name}”"
+msgstr "Switch symbols in \"{name}\""
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"
@@ -204,10 +208,6 @@ msgstr "Sealed volume"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单额"
 msgstr "Seal value"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "市值、财报要基本面数据，还没有数据源"
-msgstr "Market cap and earnings need fundamentals data; no source yet"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "布林上轨"
@@ -250,6 +250,14 @@ msgid "成交量 {volumeText}，30 日均量 {averageText}"
 msgstr "Volume {volumeText}, average volume (30D) {averageText}"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "成交额"
+msgstr "Turnover"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "持仓量"
+msgstr "Open interest"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "换手率"
 msgstr "Turnover rate"
 
@@ -269,7 +277,7 @@ msgstr "Fibonacci"
 msgid "斐波那契 {percent}%"
 msgstr "Fib {percent}%"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
+#: src/panels/symbol-details/SymbolNews.tsx
 msgid "新闻"
 msgstr "News"
 
@@ -278,8 +286,12 @@ msgid "无数据"
 msgstr "No data"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未实装"
-msgstr "Not built"
+msgid "昨收"
+msgstr "Previous close"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "更多"
+msgstr "More"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "未接数据源"
@@ -294,12 +306,20 @@ msgid "枢轴点"
 msgstr "Pivot points"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "标记价"
+msgstr "Mark price"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取 A 股快照…"
 msgstr "Loading the A-share snapshot…"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取五档…"
 msgstr "Loading the five levels…"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "正在取新闻…"
+msgstr "Loading news…"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "正在取日 K…"
@@ -312,6 +332,10 @@ msgstr "Loading limit-up reasons…"
 #: src/panels/symbol-details/SealLine.tsx
 msgid "没在涨停或跌停价上"
 msgstr "Not at a limit-up or limit-down price"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "没有新闻数据源：装新闻包并起新闻服务"
+msgstr "No news data source: install the news pack and start the news service"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "没有涨停原因"
@@ -391,6 +415,10 @@ msgstr "Gaps"
 msgid "财务"
 msgstr "Financials"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "资金费率"
+msgstr "Funding rate"
+
 #: src/panels/symbol-details/SealLine.tsx
 msgid "跌停"
 msgstr "Limit down"
@@ -399,9 +427,13 @@ msgstr "Limit down"
 msgid "跌停价"
 msgstr "Limit-down price"
 
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "还没有新闻数据源"
-msgstr "No news source yet"
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个品种还没有新闻"
+msgstr "No news for this symbol yet"
+
+#: src/panels/symbol-details/SymbolNews.tsx
+msgid "这个市场的品种没有新闻"
+msgstr "No news for symbols in this market"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"

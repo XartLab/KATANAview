@@ -7,6 +7,7 @@ import {
   parseDec,
   ZERO,
   type Fee,
+  FEE_KINDS,
   type FeeKind,
   type FileMeta,
   type InstrumentInput,
@@ -480,7 +481,7 @@ function parseFees(value: string): Fee[] | null {
   for (const part of value.split(';')) {
     const [kind, amount, currency] = part.split(':')
     const normalized = normalize(amount)
-    if (!['commission', 'tax', 'exchange', 'other'].includes(kind) || normalized === null || !currency) return null
+    if (!(FEE_KINDS as readonly string[]).includes(kind) || normalized === null || !currency) return null
     out.push({ kind: kind as FeeKind, amount: normalized, currency })
   }
   return out

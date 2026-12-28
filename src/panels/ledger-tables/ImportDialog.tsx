@@ -19,7 +19,7 @@ import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
-import { ListTable } from '../kit/ListTable'
+import { ListTable } from '../kit/table/ListTable'
 import type { PanelContext } from '../kit/types'
 import { FormMessage } from './FormMessage'
 import { FormRow } from './FormRow'
@@ -125,7 +125,8 @@ function ImportForm({ onClose }: { ctx: PanelContext; onClose: () => void }) {
   // 写入前的试算：同一套校验与去重，不提交。新账户还没有，全部是新增。
   const dry = useMemo(() => {
     if (!parsed || parsed.errors.length > 0 || parsed.rows.length === 0 || creating) return null
-    // version 变了（台账里的记录变了）要重新试算
+    // version 变了（台账里的记录变了）要重新试算；台账是可变的 store，useMemo 只能靠版本号知道它变了。
+    // oxlint-disable-next-line typescript/no-meaningless-void-operator -- 声明对版本号的依赖，不是丢返回值
     void version
     return ledgerOutcome(
       host.ledger.preview(

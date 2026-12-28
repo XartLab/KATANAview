@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { createTicketPriceInbox, TicketPrice } from './order/ticket-price'
 import type { Readable } from '@tanstack/react-store'
-import type { AgentPermissions } from '../../connections/agent-permissions'
-import type { Connection } from '../../connections/connection'
-import type { ConnectionAction } from '../../connections/connection-actions'
-import type { AgentPref } from '../../connections/agents'
-import type { ReplaySave, ReplayTemplate } from '../../connections/replay'
+import type { AgentPermissions } from '../../connections/agent/agent-permissions'
+import type { Connection } from '../../connections/connect/connection'
+import type { ConnectionAction } from '../../connections/connect/connection-actions'
+import type { AgentPref } from '../../connections/agent/agents'
+import type { ReplaySave, ReplayTemplate } from '../../connections/sources/replay'
+import type { LaunchBacktest, ReportRef } from '@katanaview/market/wire/engine-launch'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, RiskResult } from '../../execution/client'
 import type { LedgerAction, Ledger } from '@katanaview/ledger'
@@ -17,19 +19,20 @@ import type { AutoName } from './workspace-auto-name'
 import type { Language } from '../../i18n/locale'
 import type { TranslationOverrides } from '../../i18n/overrides'
 import type { Appearance } from '../../styles/appearance'
-import type { AlertPrefs } from './alert-prefs'
-import type { SoundSettings } from './alert-sound'
-import type { SoundEventPrefs } from './sound-events'
-import type { SymbolNotes } from './symbol-notes'
-import type { IndicatorTemplate } from './indicator-templates'
-import type { DrawingToolAction, DrawingToolPrefs } from './drawing-tools'
-import type { AlertAction, AlertBook } from '@katanaview/alerts'
+import type { VoicePrefs } from './alerts/voice-prefs'
+import type { AlertPrefs } from './alerts/alert-prefs'
+import type { SoundSettings } from './alerts/alert-sound'
+import type { SoundEventPrefs } from './alerts/sound-events'
+import type { SymbolNotes } from './symbol/symbol-notes'
+import type { IndicatorTemplate } from './settings/indicator-templates'
+import type { DrawingToolAction, DrawingToolPrefs } from './drawing/drawing-tools'
+import type { AlertAction } from '@katanaview/alerts'
 import type { LinkBus } from './link-bus'
 import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
-import type { TargetAction, TargetPortfolio } from './targets'
-import type { Watchlist, WatchlistAction } from './watchlists'
+import type { TargetAction, TargetPortfolio } from './order/targets'
+import type { Watchlist, WatchlistAction } from './symbol/watchlists'
 import type { Screen, ScreenAction } from './screens'
-import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
+import type { RemovedScript, SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
 import type { LedgerOutcome } from '../../ledger/outcome'
 import type { BriefBook } from '../../analysis/brief/book'
@@ -46,7 +49,7 @@ export const MAX_QUICK_SEARCH_RECENTS = 8
 
 /**
  * 跨工作区、跟账户走的个人数据：指标收藏与最近使用、品种收藏、图表周期面板里折叠的节与自定义的周期、开着的数据源连接、Agent 连接、自选列表、
- * 价格告警、目标组合（#337）、提示音的总音量与静音、一键交易开关、显示时区、界面语言。工作区负责存取，面板只读。
+ * 价格告警、目标组合（#337）、提示音的总音量与静音、确认门槛、显示时区、界面语言。工作区负责存取，面板只读。
  */
 export type Prefs = {
   indicatorFavorites: string[]
@@ -69,7 +72,6 @@ export type Prefs = {
   /** 各个 Agent 的权限（决策记录 0018）：只有界面能改。 */
   agentPermissions: AgentPermissions
   watchlists: Watchlist[]
-  alerts: AlertBook
   /** 告警线的颜色、只画生效的、弹出提示与系统通知（设置 › 告警）。 */
   alertPrefs: AlertPrefs
   /** 目标组合（Plans 层，决策记录 0022）：再平衡台读写，Cockpit 以后也读。 */
@@ -77,6 +79,8 @@ export type Prefs = {
   sound: SoundSettings
   /** 逐事件的提示音（#744，设置 › 声音）：每个事件开不开、响哪个音；总开关与音量在 sound 里，压过这里。 */
   soundEvents: SoundEventPrefs
+  /** 语音播报（#3048，设置 › 声音 › 语音播报）：开关、语音、语速、音量、念哪几档；顶栏静音压过它。 */
+  voice: VoicePrefs
   /** 主题与减少透明度（#370）：画在画布上的面板读 CSS 变量，主题变了要重读（styles/appearance.ts 的 useThemeRevision）。 */
   appearance: Appearance
   /**
@@ -86,10 +90,16 @@ export type Prefs = {
   closeMute: string | null
   /** 工作区教程看过了（#2290）：「跳过」「完成」或 Esc 关掉以后是 true，首次进工作区不再自动弹；菜单 › 帮助 › 工作区教程照样能再看。 */
   workspaceTourSeen: boolean
-  /** 一键交易（照 TradingView 的 One-tap trading）：开着时下单、平仓、反手点了就发，不弹确认；默认关。图、仓位簿共用这一个开关。 */
-  oneTap: boolean
+  /** 各工作区偏离默认交易栏的选项。与面板分格、联动组和交易权限分开保存。 */
+  tradeBars?: Record<string, readonly string[]>
+  /** 「超过这个名义价值要确认」（kit/confirm-rule.ts）：空串是不确认（默认），填了超过它的单先弹确认框。全应用共用这一项。 */
+  confirmAbove: string
+  /** 「原生随单止盈止损」（默认开）：交易所能随单挂、挂单没成交时，给它加止盈止损就撤了带随单止盈止损重挂，不由网关代管。 */
+  nativeBracketAttach: boolean
   /** 当前交易账户（账户号；空串是没选过）：下单面板与盘口共用这一个选择，改一处另一处跟着变（#1702）。不在能下单的账户里（断了、归档了）就退回第一个。 */
   tradeAccount: string
+  /** 各工作区账户面板共同查看的账户。与下单账户分开，未选时不自动查看实盘。 */
+  viewAccount?: string
   /** 显示时区（用户 2026-10-17 定的，默认本地）：所有面板、图表的时间都按它写；图表可以单独改（设置 › 时间轴 › 时区）。见 0023。 */
   displayZone: DisplayZone
   /** 用户改过的快捷键（#239，设置 › 快捷键）：只记改过的动作，没改过的用快捷键表里的默认键。见 0015。 */
@@ -140,9 +150,29 @@ export type HostWorkspaces = {
     /** 自动起的名字的标记（kit/workspace-auto-name.ts）：有就按当前语言翻。 */
     autoName?: AutoName
     drawingSync?: Exclude<DrawingSync, 'off'>
-    layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
+    layout: { panes: readonly { widgets: readonly PanelInstance[]; activeWidgetIndex?: number }[] }
     replay?: ReplaySave | null
   }[]
+}
+
+export type StrategyRunDraft = {
+  strategyId: string
+  instrumentId: string
+  symbol: string
+  /**
+   * 回测规则上次跟引擎哪一版核对过，那一版的策略说明和每个参数的 [标题, 单位, 说明]。
+   * 引擎现在的说明跟它不一样，启动前列出来等人确认。启动的版本以引擎的清单为准。
+   * versions：核对过的引擎版本，规则跟回测一样的和不一样的；change：不一样在哪，写给人看。
+   */
+  checked: {
+    version: string
+    declared: { summary: string; params: Record<string, readonly string[]> }
+    versions: { same: readonly string[]; different: readonly string[] }
+    change: string
+  }
+  params: Record<string, string | number | boolean>
+  /** 从哪份回测来的：填启动窗口时给人参考，启动后跟着实例走。 */
+  backtest: LaunchBacktest
 }
 
 export type PanelHost = {
@@ -152,13 +182,21 @@ export type PanelHost = {
   saveReplayTemplate: (template: ReplayTemplate) => ActionResult
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
-  scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
+  scriptLibraryAction: (action: ScriptLibraryAction) => Promise<ActionResult & { removed?: RemovedScript }>
+  saveStrategyLayer: (
+    chart: PanelInstance,
+    id: string,
+    script: string,
+    isCurrent: () => boolean,
+  ) => Promise<ActionResult>
   /** 我的工具的唯一修改入口：复制、改名、改参数、删；复制的结果 id 是新工具。 */
   myToolAction: (action: MyToolAction) => ActionResult
   /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
   screenAction: (action: ScreenAction) => ActionResult
-  /** 开关一键交易（全局唯一，只有界面能改，Agent 改不了）。 */
-  setOneTap: (on: boolean) => void
+  /** 改确认门槛（全局唯一，只有界面能改，Agent 改不了）。 */
+  setConfirmAbove: (value: string) => void
+  /** 改「原生随单止盈止损」（全局唯一）。 */
+  setNativeBracketAttach: (on: boolean) => void
   /** 选当前交易账户（下单面板、盘口共用，存在个人偏好里）。 */
   setTradeAccount: (id: string) => void
   /** 连上 / 断开一个数据源（连接窗的开关，也是图表空态「一键连接」的入口）。 */
@@ -180,10 +218,18 @@ export type PanelHost = {
   setSymbolNote: (symbol: string, text: string) => ActionResult
   /** 目标组合的唯一修改入口（决策记录 0022）。 */
   targetAction: (action: TargetAction) => ActionResult
-  /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它。 */
-  alertAction: (action: AlertAction) => ActionResult
+  /** 价格告警的唯一修改入口（建、改、停、恢复、删），Agent 的 window.katana.alert 也走它；告警在本机服务里，所以是异步的，连不上回失败。 */
+  alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  showScriptPanel: (chartId: string, kind: 'editor' | 'backtest', fileOrLayerId?: string) => ActionResult
+  /** 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种并停在 at 那一刻（没有图就开一张）；结果的 id 是那张图。 */
+  showAlertOnChart: (symbol: string, at: number, panel?: string) => ActionResult
+  openStrategyRun?: (draft: StrategyRunDraft) => ActionResult
+  /** 回到启动时记下的那份回测报告；图上已经不是那份了回失败，什么都不动。 */
+  openReport?: (report: ReportRef) => ActionResult
+  openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
+  ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**
    * 问 Agent（#786）：打开或聚焦对话面板；text 不是 null 时新开一个会话、把这段话放进输入框（不发送），是 null 只打开面板。
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。

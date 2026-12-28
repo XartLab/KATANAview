@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
-import { boundKeys, checkDefinition } from './definition'
+import { ashareTools } from './ashare-tools'
+import { cnBoardQuadrant } from './board-quadrant-tool'
+import { boundDatasets, boundKeys, callInputKeys, checkDefinition, type AnalysisDefinition } from './definition'
 const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 const NAMES = ['Column', 'Text', 'Readout']
@@ -319,5 +321,27 @@ describe('定义里的 Plot 与输入控件', () => {
     })
     expect(checkDefinition(select('a')).ok).toBe(true)
     expect(problems(select('z')).join()).toContain('options')
+  })
+})
+
+describe('喂给取数的顶层数据', () => {
+  it('只算平台函数参数里的路径，组件属性上的不算', () => {
+    const definition = {
+      title: 't',
+      components: [
+        { id: 'a', component: 'Table', rows: { '@call': 'quote', args: { symbols: { '@path': '/watchlist' } } } },
+        { id: 'b', component: 'Text', text: { '@path': '/tradeDate' } },
+      ],
+    } as unknown as AnalysisDefinition
+    expect([...callInputKeys(definition)]).toEqual(['watchlist'])
+  })
+})
+
+describe('要哪些数据集', () => {
+  it('板块强弱图只要板块涨幅：点中板块才看的成分没有数据源提供，不挡住整张图', () => {
+    expect([...boundDatasets(cnBoardQuadrant())]).toEqual(['cn.boardRankRotation'])
+    expect([...boundDatasets(ashareTools.find((tool) => tool.id === 'cn-board-rank')!.definition)]).not.toContain(
+      'cn.themeMembers',
+    )
   })
 })

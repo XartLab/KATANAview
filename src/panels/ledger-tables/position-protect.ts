@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { D, dec, parseDec, type Account, type ExitLegName } from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
+import type { LiveReplay } from './position-close'
 
 // 保护仓位（#1732 F3）的纯逻辑：一条仓位能不能挂止盈止损、对话框里填的价换成网关的 setProtection 输入、距均价多少跳、保本价。
 // 照 2026-10-17 TradingView Paper Trading 实测的 Protect Position（右侧面板 Exits：TP、SL 各一个开关 + 价格 + ticks + Confirm / Discard）；
@@ -21,13 +22,14 @@ export function asProtectRequest(value: unknown): ProtectRequest | null {
 export type ProtectAvailability = { ok: boolean; why: string }
 
 /**
- * 这条仓位能不能挂保护单：只有能经网关下单的回放账户（回放没结束）。手工 / 导入账户没有场所；模拟盘（OKX）交易所不支持给已有持仓单独加止盈止损（#1700）；
- * 对冲账户的分腿网关还不会分腿保护。replayId 是现在能下单的回放账户。
+ * 这条仓位能不能挂保护单：能经网关下单的回放账户（回放没结束）与本机模拟盘（场所装配了）。手工 / 导入账户没有场所；
+ * 交易所模拟盘（OKX）交易所不支持给已有持仓单独加止盈止损（#1700）；对冲账户的分腿网关还不会分腿保护。
+ * live 跟平仓同一份（position-close.ts 的 routeOf）：按来源分的路由两处一起改。
  */
 export function protectAvailability(
   legs: readonly CloseLeg[],
   account: Account | undefined,
-  replayId: string | null,
+  live: LiveReplay,
 ): ProtectAvailability {
   if (legs.length !== 1) return { ok: false, why: t`一次只能保护一条仓位` }
   const [leg] = legs
@@ -37,7 +39,7 @@ export function protectAvailability(
   if (account.archivedAt !== null) return { ok: false, why: t`账户已归档` }
   switch (account.source) {
     case 'replay':
-      return replayId === account.id
+      return live.accountId === account.id
         ? { ok: true, why: '' }
         : { ok: false, why: t`回放已经结束或暂停，这个回放账户不能再下单` }
     case 'manual':
@@ -45,6 +47,11 @@ export function protectAvailability(
       return { ok: false, why: t`手工 / 导入账户只记成交，没有场所挂止盈止损` }
     case 'sim':
       return { ok: false, why: t`交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带` }
+    // 本机服务的模拟盘（#1108）：保护单跟平仓一样经网关，以前落到 default 被当成实盘
+    case 'paper':
+      return live.tradable?.(account) === true
+        ? { ok: true, why: '' }
+        : { ok: false, why: t`本机服务没装模拟盘场所，现在不能下单` }
     default:
       return { ok: false, why: t`实盘账户的下单还没接` }
   }

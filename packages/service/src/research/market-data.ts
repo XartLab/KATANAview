@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { AdjustFactor } from '@katanaview/market/adjust'
 import type { ServedSource } from '@katanaview/market/wire/source'
 
 // 研究工作流取行情的两个口（#2170）：一个品种集合要跑脚本，得先知道集合里有谁（universe），再取每个成员的 K 线（bars）。
@@ -15,6 +16,10 @@ export type ScanBar = {
   close: number
   volume: number
   amount: number | null
+  /** 交易所口径的前收（除权除息日是参考价）：全市场日线存档给得了才有；日线基础读数按它逐日连乘，除权日不算成大跌。 */
+  prevClose?: number | null
+  /** 这一根与上一根之间缺了交易日（存档没存、或这只票那天没行情）：跨过它的 N 日窗口没有数（#2846）。 */
+  gapBefore?: boolean
 }
 
 /** 品种类型：股票或基金（ETF）。事实来源是品种目录的 kind；没查到就不知道，不猜。 */
@@ -48,4 +53,11 @@ export type DailyArchive = {
 }
 
 /** 带存档读口的数据源对象：服务这一侧的约定，不进线上协议（线上约定不动）。 */
-export type ResearchSource = ServedSource & { dailyArchive?: DailyArchive }
+export type ResearchSource = ServedSource & {
+  dailyArchive?: DailyArchive
+  /** 能当委托依据的报价（带交易所时刻），不进线上协议；用的人见 trading/venues.ts 的 OrderSource。 */
+  orderQuotes?: ServedSource['subscribeQuotes']
+  /** 每取到一次就推一次的报价、复权因子：只给服务里的持仓提醒用（monitor/service.ts）。 */
+  watchQuotes?: ServedSource['subscribeQuotes']
+  factors?: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>
+}

@@ -6,7 +6,7 @@ import { LIMIT_INFO, limitName, type HistoryEntry } from '../../execution/risk'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { formatDateTime } from '../../time/format'
-import { ListTable } from '../kit/ListTable'
+import { ListTable } from '../kit/table/ListTable'
 import { ACTION_NAMES } from '../ledger-tables/loss-limits-model'
 import { useDisplayZone } from '../../time/use-display-zone'
 

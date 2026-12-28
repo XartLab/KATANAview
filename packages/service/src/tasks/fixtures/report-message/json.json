@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "event": "task.report",
+  "test": false,
+  "task": {
+    "id": "t1",
+    "name": "A 股收盘后复盘"
+  },
+  "run": {
+    "id": "r1",
+    "finishedAt": 1796370060000
+  },
+  "tradingDay": "2026-12-04",
+  "title": "A 股收盘后复盘｜A 股交易日 2026-12-04",
+  "markdown": "## 一句话\n\n情绪回暖，涨停 68 家、跌停 9 家[^dataset:cn.limitUp]，封板率 74%[^dataset:cn.limitUp]。\n\n## 题材\n\n- **算力**：连板高度 4 板[^dataset:cn.ladder]\n- 北向资金净流入[^external:交易所披露]\n\n以上只是盘面描述，不是买卖建议。",
+  "sources": [
+    {
+      "kind": "dataset",
+      "id": "cn.limitUp"
+    },
+    {
+      "kind": "dataset",
+      "id": "cn.ladder"
+    },
+    {
+      "kind": "external",
+      "title": "交易所披露"
+    }
+  ],
+  "disclaimer": "AI 生成，仅供参考，不构成投资建议",
+  "text": "A 股收盘后复盘｜A 股交易日 2026-12-04\n\n## 一句话\n\n情绪回暖，涨停 68 家、跌停 9 家，封板率 74%。\n\n## 题材\n\n- **算力**：连板高度 4 板\n- 北向资金净流入\n\n以上只是盘面描述，不是买卖建议。\n\n来源：cn.limitUp、cn.ladder、交易所披露\nAI 生成，仅供参考，不构成投资建议"
+}

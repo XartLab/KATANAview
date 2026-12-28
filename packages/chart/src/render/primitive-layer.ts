@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChartPrimitive, PrimitiveLayer, PrimitiveScope, StudyShapeBox } from '../primitives/primitive'
+import type { LegendBox } from '../model/types'
 import { wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'
 import { scoped, visibleExtent, type Frame, type PaneView } from './frame'
-import { lineBoxes, shapeBoxes } from './study-marks'
+import { localText } from '../studies/study-labels'
+import { bubbleBoxes, lineBoxes, shapeBoxes } from './study-marks'
 
 // 可画层的调度：按窗格、按叠放层调各个可画层的 draw，给它们窗格里的视图（PrimitiveScope）。
 
@@ -39,6 +41,18 @@ function studyShapes(ctx: Ctx, frame: Frame, pane: PaneView): StudyShapeBox[] {
       value: line.price,
       ...(line.tooltip === undefined ? {} : { tooltip: line.tooltip }),
     })
+  // 气泡的说明只在悬停的那一个要用时才换成当前语言：一屏可能有几百个，每帧都翻一遍会拖慢拖动。
+  const { labels } = frame.options.localization
+  for (const { owner, bubble, box } of bubbleBoxes(scoped(frame, pane), owners, visibleExtent(frame)))
+    out.push({
+      id: `${owner}:${bubble.id}`,
+      index: bubble.index,
+      box,
+      value: bubble.price,
+      get tooltip() {
+        return bubble.tooltip?.map((line) => localText(labels, line)).join('\n')
+      },
+    })
   // 量字要换字体：别把调用方（可画层）正在用的字体带走。
   ctx.save()
   const placed = shapeBoxes(ctx, scoped(frame, pane), owners, visibleExtent(frame))
@@ -62,12 +76,14 @@ export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): Primitiv
   const { time } = frame
   const box = frame.options.legendBox
   // 图例的矩形是相对图表左上角的：换成这一格里的坐标，没碰到这一格就是 null。
-  const legend = box && {
-    left: box.left - frame.layout.leftWidth,
-    top: box.top - pane.top,
-    right: box.left + box.width - frame.layout.leftWidth,
-    bottom: box.top + box.height - pane.top,
-  }
+  const local = (rect: LegendBox) => ({
+    left: rect.left - frame.layout.leftWidth,
+    top: rect.top - pane.top,
+    right: rect.left + rect.width - frame.layout.leftWidth,
+    bottom: rect.top + rect.height - pane.top,
+  })
+  const onThisPane = (rect: { top: number; bottom: number }) => rect.bottom > 0 && rect.top < pane.height
+  const legend = box && local(box)
   return {
     ctx,
     dpr,
@@ -86,7 +102,8 @@ export function primitiveScope(ctx: Ctx, frame: Frame, pane: PaneView): Primitiv
     column: (index) => px(time.xOf(index), dpr) + (wickWidth(dpr) % 2) / 2,
     format: pane.format,
     overlayValues: (index) => overlayValues(pane, index),
-    legend: legend && legend.bottom > 0 && legend.top < pane.height ? legend : null,
+    legend: legend && onThisPane(legend) ? legend : null,
+    covers: (frame.covers ?? []).map(local).filter(onThisPane),
     studyShapes: () => studyShapes(ctx, frame, pane),
   }
 }
@@ -97,10 +114,12 @@ export const onPane = (primitive: ChartPrimitive, pane: PaneView) =>
 /** 画这一格、这一层的可画层（画布已平移到窗格并裁剪）。 */
 export function drawPrimitives(ctx: Ctx, frame: Frame, pane: PaneView, layer: PrimitiveLayer) {
   if (frame.bars.length === 0 || pane.collapsed) return
+  let scope: PrimitiveScope | undefined
   for (const primitive of frame.primitives ?? []) {
     if (!primitive.draw || (primitive.layer ?? 'normal') !== layer || !onPane(primitive, pane)) continue
     ctx.save()
-    primitive.draw(primitiveScope(ctx, frame, pane))
+    scope ??= primitiveScope(ctx, frame, pane)
+    primitive.draw(scope)
     ctx.restore()
   }
 }

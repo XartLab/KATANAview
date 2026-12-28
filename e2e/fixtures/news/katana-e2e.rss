@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Katana E2E 订阅源</title>
+    <link>https://example.com/katana-e2e</link>
+    <description>KATANAview 浏览器测试用的本地订阅源（6 条）。</description>
+    <item>
+      <title>Katana E2E 样例条目 1</title>
+      <link>https://example.com/katana-e2e/1</link>
+      <guid isPermaLink="false">katana-e2e-1</guid>
+      <pubDate>Fri, 27 Nov 2026 15:21:00 +0800</pubDate>
+      <description>浏览器测试用的本地订阅源，第 1 条。</description>
+    </item>
+    <item>
+      <title>Katana E2E 样例条目 2</title>
+      <link>https://example.com/katana-e2e/2</link>
+      <guid isPermaLink="false">katana-e2e-2</guid>
+      <pubDate>Fri, 27 Nov 2026 15:22:00 +0800</pubDate>
+      <description>浏览器测试用的本地订阅源，第 2 条。</description>
+    </item>
+    <item>
+      <title>Katana E2E 样例条目 3</title>
+      <link>https://example.com/katana-e2e/3</link>
+      <guid isPermaLink="false">katana-e2e-3</guid>
+      <pubDate>Fri, 27 Nov 2026 15:23:00 +0800</pubDate>
+      <description>浏览器测试用的本地订阅源，第 3 条。</description>
+    </item>
+    <item>
+      <title>Katana E2E 样例条目 4</title>
+      <link>https://example.com/katana-e2e/4</link>
+      <guid isPermaLink="false">katana-e2e-4</guid>
+      <pubDate>Fri, 27 Nov 2026 15:24:00 +0800</pubDate>
+      <description>浏览器测试用的本地订阅源，第 4 条。</description>
+    </item>
+    <item>
+      <title>Katana E2E 样例条目 5</title>
+      <link>https://example.com/katana-e2e/5</link>
+      <guid isPermaLink="false">katana-e2e-5</guid>
+      <pubDate>Fri, 27 Nov 2026 15:25:00 +0800</pubDate>
+      <description>浏览器测试用的本地订阅源，第 5 条。</description>
+    </item>
+    <item>
+      <title>Katana E2E 样例条目 6</title>
+      <link>https://example.com/katana-e2e/6</link>
+      <guid isPermaLink="false">katana-e2e-6</guid>
+      <pubDate>Fri, 27 Nov 2026 15:26:00 +0800</pubDate>
+      <description>浏览器测试用的本地订阅源，第 6 条。</description>
+    </item>
+  </channel>
+</rss>

@@ -28,7 +28,8 @@
 |---|---|
 | `setData(bars)` | 整份替换（换品种、换周期）；视图复位，自动缩放直接到位。 |
 | `prependData(bars)` | 往左补历史，返回实际补了几根；视图不动。 |
-| `update(bar, kind?)` | 实时更新：不给 `kind` 时按时间认（同一时间改最后一根，更晚的新开一根）；非时间柱几根可以同一时间开，给 `'append'`（新开一根）或 `'replace'`（改最后一根）。比最后一根早的忽略。 |
+| `update(bar, kind?, back?)` | 实时更新：不给 `kind` 时按时间认（同一时间改最后一根，更晚的新开一根）；非时间柱几根可以同一时间开，给 `'append'`（新开一根）或 `'replace'`（改最后一根）。比最后一根早的忽略。第三个参数 `back`（默认 0）配 `'replace'` 用：改倒数第 `back + 1` 根，时间要跟原来那根一样。 |
+| `pop(count)` | 拿掉最右边 `count` 根：Line break 暂定的那根线又不成立时用；拿光了等于清空。 |
 | `bars()` | 当前的 K 线（原始数据，不是平均 K 换算后的）。 |
 
 ## 加序列
@@ -72,6 +73,7 @@
 | `setAutoScale(on)` | 主图价格轴自动缩放开关；开的时候锁着价格与 K 线比例的，重新贴合一次再按新的比例锁上（锁不会被解开）。 |
 | `autoScale()` / `subscribeAutoScale(listener)` | 主图价格轴现在是不是自动缩放；开 / 关变了发一次 `listener(on)`（最多每帧一次，挂上后第一帧不发）：拖价格轴、竖直拖图、滚轮拉伸价格轴、`setVisiblePriceRange` 转手动；双击价格轴、`resetView()`、`setAutoScale(true)` 回自动；`applyOptions` 改 `priceScale.autoScale` 也发。宿主拿自己存的值比一下就知道是不是自己引起的，不一样才去改自己的设置。 |
 | `visibleLogicalRange()` / `setVisibleLogicalRange({ from, to })` | 左右边缘的逻辑序号；没有数据时读到 null。 |
+| `holdVisibleRange()` | 把现在的可见逻辑范围钉住：之后图变宽变窄（宿主在旁边开关一栏），首根末根不变、改的是柱宽。返回放开它的函数。 |
 | `visibleTimeRange()` / `setVisibleTimeRange({ from, to })` | 第一根、最后一根可见 K 线的开盘时间。 |
 | `subscribeVisibleRange(listener)` | 可见的整根序号范围与总根数（`{ from, to, count }`），数据源翻页用。边缘挪了不到一根也发（拖动、缩放时每帧一次），宿主据此跟到停下的那一刻。 |
 
@@ -143,6 +145,23 @@ ADX、成交量、成交量异动、多空力量平衡，订单流的 Delta、CV
 `compute(bars, inputs, env)` 的 `env.tick` 是图表的最小价位（`footprint.tickSize`，没给按价格精度）；按一档一档走的指标（衰竭、
 失衡比率、最大价位、成交量分布）用它，`computeStudy` 不给时是 0，按相邻的价位算。定义上 `range: 'visible'` 的指标按看得见的柱算：
 `env.visible` 是看得见的第一根、最后一根的序号，平移缩放后可见范围变了引擎就重算（别的指标不跟着重算，`env.visible` 是 null）。
+引擎还给 `env.colors`（图表的涨跌色 `colors.up` / `colors.down`，跟着宿主的红涨绿跌设置走）、`env.intervalMs` 与 `env.dayBars`（同选项）、
+`env.market`（选项 `market`）和 `env.now`（图表的「现在」，`setNow` 给了时钟就用它）；这几样变了引擎重算，定义上 `clock: 'minute'` 的指标
+每过一分钟也重算一次（量比的盘中折算）：图上有这类指标时引擎按图表时钟的整分自己排定时器，不靠新行情、操作或倒计时，重算后经 `subscribeStudyClock` 通知宿主重读 `studyReadout`。`computeStudy` 单独调时它们可以不给。指标要在某一根的读数旁写一句说明时给 `notes`（按根，
+`{ key, text, values }`），`studyReadout` 的 `note` 是换成当前语言（`study.<id>.text.<key>`）后的字；定义里的 `notes` 列出会给的键与英文默认。
+
+**振幅**（`amplitude`，A 股，口径同 tick-stock-panel）：每根（最高 − 最低）÷ 上一根收盘 × 100%（读数与轴带「%」，`StudyDef.unit`），柱按收 ≥ 开用涨跌色；`market.priceLimitPercent`
+有值时在 2 × 涨跌幅处画一条虚线（跌停到涨停）。**量比**（`volume-ratio`）：这一根的量 ÷ 前 `length`（默认 5）根的均量，只在日 K 上算
+（别的周期不出图、读数写说明）；最后一根是今天且在盘中时按 `market.tradingSessions` 的已交易分钟折算到全天，读数在值后写已过几分钟。
+**成交量**（`volume`）有两条均线（`ma` 默认 20、`ma2` 默认关）。
+**涨跌停标记**（`limit-board`，A 股，口径同 tick-stock-panel 的 `compute_limit_signals`）：只在日 K 上标，别的周期读数写说明。
+逐根按 `market.priceLimits` 取那天的涨跌幅，涨跌停价 = 上一根收盘 ×（1 ± 涨跌幅）在整数价位上四舍五入（离前收不足一个价位按一个价位），
+判定价 = 涨跌停价 ∓ 半个价位：收盘 ≥ 涨停判定价是涨停，≤ 跌停判定价是跌停；最高够到涨停判定价而收盘没到是炸板，最低够到跌停判定价而收盘在它上面是翘板；
+收在涨停而最低到过跌停是地天板，收在跌停而最高到过涨停是天地板。连板数按 K 线根数数（停牌缺日不断板），收在涨停（含地天板）才续。
+上一根就是前收：不复权的 K 线上除权除息日可能判错。
+输出主图的形状标注（`marks.shapes` 的 `label`：涨的贴在高点之上、跌的贴在低点之下，颜色取 `env.colors` 的涨跌色），悬停写第几板与涨跌停价、判定价，读数写这一根算什么、第几板。
+形状标注的字与说明带 `localized` 时，宿主的 `labels` 给了对应 id 就换成当前语言。参数 `downSide`（标跌停一侧）、`opened`（标炸板与翘板）默认开。
+`limitDays(bars, market)` 是同一套判定的纯函数（逐根 `{ percent, up, down, kind, ups, downs }`）。
 
 **Delta**（`delta`，照 ATAS Delta.cs）：默认蜡烛，开 0、收为这根的 Delta、高低为柱内 Delta 的最高最低；还有高低柱（多两组灰柱）、
 柱状、美国线；可以取绝对值（负的也往上画、用跌色），按 K 线方向、Delta 正负、最小 |Delta| 过滤（过滤掉的记 0），
@@ -202,11 +221,28 @@ Session Volume Profile）每个时段（默认 UTC 日，也可以 1 分钟到 6
 **吸收**（`absorption`，判据自拟，ATAS 帮助页的设置没加载出来）：按柱判，三条同时满足才打点——成交量 ≥ 前 20 根均量的 2 倍、
 |Delta| ÷ 成交量 ≥ 0.4、主动那边的价格推进（Delta 为正看收 − 开，为负看开 − 收）≤ 前 20 根均振幅的 0.6 倍（默认值按 BTCUSDT 1 分钟一整周的真实行情校准，约 2–5% 的柱命中，#1136）。主动买被吸收在最高价上方
 打跌色点，主动卖被吸收在最低价下方打涨色点。柱上没有主动买卖时不出点；不按价位找具体哪一档。
+**自适应大单**（`adaptive-big-trades`，照 ATAS Big Trades Adaptive 的用法）：每笔主动单跟这根柱开始之前 `hours`（默认 24）小时里的全部主动单比，
+排进最大的 `topPercent`%（默认 0.1%）就在成交价画气泡；悬停写多大、排前百分之几、现在多大起算大单。拿来比的不到 1000 笔时不画。要逐笔建的柱（`Bar.bigOrders`）。
+
+**大小单 CVD**（`cvd-pro-multi`，照 ATAS CVD Pro (Multi) 的用法）：小、中、大三档主动单各自的累计净买量，三条线加起来是全部的累计 Delta。
+一笔单跨几根柱时整笔算在它开始的那根。中间有柱没有 `orderSizes`、或自动界限之前不到 1000 笔时线断开，之后从 0 重新累计，说明写从什么时候起。
+默认最大的 1% 是大单、最小的 80% 是小单（跟之前 24 小时比）；`largeFrom`、`smallBelow` 填了数就用固定界限。
+
+**找大单**（`cluster-search`，照 ATAS Cluster Search 的用法）：在每根柱的价位里找满足全部条件的，足迹图上框住那一格，别的图上画圆。
+条件有成交量（排前百分之几、至少、至多）、买卖差、买卖比、笔数、哪边多、在柱的哪里；0 = 不看这一条。按排名找时，之前不到 300 格的柱不标；买卖相等或方向全不明的格子画灰色，不算哪边占优。`rowTicks` 是几个最小价位并成一格，0 = 自动。
+
 **大单**（`big-trades`，照 ATAS Big Trades）：在主图上把量在最小量与最大量之间的成交画成气泡，画在成交价、柱的中线上，买方涨色、卖方跌色，
 直径从 12px 到 40px 随量的平方根变，里面写量（放不下不写）。图表包的柱上没有单笔成交，只有每根柱每个价位的成交，所以「一笔」是一根柱里一个价位
 上的一边：算法 `separate`（分开）把每个价位的主动买、主动卖各算一个，`cumulative`（合并）把每个价位的买卖合在一起算一个、颜色看哪边多（相等不画）。
 最小量 0 是自动：全部候选平均量的 5 倍。输出是 `StudyOutput.marks.bubbles`（`{ index, price, color, size, value?, shift? }`，`size` 是直径 CSS 像素；分开算法下同一价位的卖、买气泡 `shift` 为 -1 / 1，圆心往左 / 右挪半个直径，各占 K 线一边）。
 还没做 Auto Filter、Zones、时间过滤、告警。
+
+以下四个主图指标参考 [OpenMarket Cookbook](https://openmarket.xyz/wrun/cookbook/overview)。
+
+- **趋势 K 线**（`trend-candles`）用收盘价与快慢 EMA（`fast`、`slow`，默认 9、18）比较。高于两线用涨色，低于两线用跌色，其余用琥珀色。进入涨、跌状态时在柱外打点，右上角显示当前状态持续根数。同一根上后加的非空颜色优先，隐藏后恢复前一层。
+- **时段框**（`session-color`）按开盘时间归入亚洲、伦敦和纽约，左闭右开。`asiaStart/End`、`londonStart/End`、`nyStart/End` 分别用 UTC 标准时的小时数，默认 0–6、8–16.5、14.5–21。伦敦和纽约各自在夏令时提前一小时。结束早于开始时跨午夜。日线及以上不画。
+- **供需区**（`supply-demand-zones`）按摆动高低点与实体边缘画区，左右根数 `left`、`right` 默认各 8。右侧收完才从确认根开始画。收盘严格越过摆动高低点时停止延伸并淡化。价格轴标出现价上方最近的供给高点和下方最近的需求低点。
+- **整点量热**（`volume-heat-hours`）只在小于 1 小时的时间柱上画。按开盘所属 UTC 小时累计成交量，除以前 24 个完整小时的平均成交量。达到 `threshold`（默认 2 倍）时标倍数。缺量或均量为零时，图例说明原因。
 
 **成交量异动**（`volume-spike`，照 OpenMarket wrun 示例库的 Volume spike detector）：每根的成交量对它之前的 N 根（默认 20，不含这根自己）
 算 z-score（(量 − 均量) ÷ 标准差，标准差按总体算）；前面不够 N 根、或前 N 根的量全一样时没有值。z 到阈值（默认 2.5）的根在主图 K 线上方
@@ -246,7 +282,8 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 |---|---|
 | `attachPrimitive(primitive)` | 挂一个可画层，返回摘掉它的函数。见 [可画层](primitives.md)。 |
 | `createPriceLine({ price, color, lineWidth?, lineStyle?, lineVisible?, axisLabelVisible?, title?, pane?, id?, draggable?, tag?, body?, bodyColor?, closable? })` | 加一条价格线，返回 `{ applyOptions, options, subscribeDrag, remove }`。线型 `solid` / `dashed` / `dotted`；给了 `id` 的线上下 4px 内能命中；再开 `draggable` 能拖着改价，`subscribeDrag` 收拖动的每一步（`start` / `move` / `end` / `cancel`）。`tag` 在线上画标签条（`title`、`body`、`closable` 的 ✕），`draggable: 'out'` 是线不动、只报拖到的价，见 [可画层](primitives.md#价格线)。 |
-| `setFillMarkers(markers)` | 成交箭头（TradingView 回放交易图上成交标记的取法，具体画法待核对，见 primitives/fill-markers.ts 的出处注释）：整份替换。每个标记 `{ id, time, price, side, text }`：买入向上的箭头画在这根 K 线最低价下方、卖出向下的画在最高价上方（留几像素空隙，不压在 K 线上），`text` 写在箭头外侧（如 `开多 1`、`平空 0.5`），空就只画箭头；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，箭头连文字一层一层往外叠。买用 `colors.fillBuy`（默认蓝）、卖用 `colors.fillSell`（默认红），照 TradingView 的 Executions，跟涨跌色脱钩。给空数组摘掉全部。 |
+| `setFillMarkers(markers)` | 成交箭头（TradingView 回放交易图上成交标记的取法，具体画法待核对，见 primitives/fill-markers.ts 的出处注释）：整份替换。每个标记 `{ id, time, price, side, text }`：买入向上的箭头画在这根 K 线最低价下方、卖出向下的画在最高价上方（留几像素空隙，不压在 K 线上），`text` 写在箭头外侧（如 `开多 1`、`平空 0.5`），空就只画箭头；画在开盘时间不晚于 `time` 的最后一根 K 线上，不在可见范围的不画；同一根同一侧的几笔，箭头连文字一层一层往外叠。自动缩放会按可见成交预留最多三层的空间，移除标记时恢复原边距。手动缩放、锁定比例或只按主图价格缩放时不调整。买用 `colors.fillBuy`（默认蓝）、卖用 `colors.fillSell`（默认红），照 TradingView 的 Executions，跟涨跌色脱钩。给空数组摘掉全部。 |
+| `setTimescaleMarks(marks, group?)` | 时间轴标记：整份替换。画在主图最下面、时间轴正上方一条 18px 的带里，不挂在 K 线上下（位置照 TradingView 的财报图标与时间轴标记，2026-11-27 读自其帮助页与 Charting Library 文档）。每个标记 `{ id, time, color, shape, size, text, ring?, ringColor?, hollow?, tooltip }`：`time` 毫秒，落在开盘时间不晚于它的最后一根上（按周期把日期换成那一根的时间、周线月线合并都由宿主做）；`color` 是 CSS 颜色字符串（画布读不了 CSS 变量，token 由宿主解析好再传）；`shape` 是 `circle`（`square` 留给公告）；`size` 是直径，夹在 6 到 16 CSS 像素之间；`text` 写在里面（一到两位数，「99+」由宿主写）；`ring` 为真外面再描一圈 1px 的环（颜色 `ringColor`，不给用 `color`）；`hollow` 画空心（描边是 `color`）；`tooltip` 是悬停时的说明牌：纯文本（可换行），或一行一项，每行是一串 `{ text, color?, tabular? }`（`color` 是这段字的 CSS 颜色，不给用牌的字色；`tabular` 让这段里的数字每个占同样宽），空的不出牌。命中给 `mark:time:${id}`（`hitInfo` 返回 `{ tooltip, value: null, time }`，`tooltip` 拼成纯文本，也可以用包出口的 `tooltipText(tooltip)` 自己拼），单击走 `subscribeClick` 的 `hovered`。不在可见范围的不画；`id` 或 `time` 不合法的丢掉；给空数组摘掉全部。标记还可带 `count`（代表几件事，不给算 1）。给了 `group`（`{ color, textColor, edge, size, font, pad, air, tooltip(members) }`，尺寸 CSS 像素、颜色 CSS 字符串）时，相邻标记的中心离得比「最宽的一项 + `air`」近就并成一簇（照 TradingView 挤不下时并成带数字的气泡）：画一个胶囊气泡写 `count` 合计（100 及以上「99+」），背后错开 2px 描一道 `edge` 色的边，气泡外沿再描 1px 的图背景色（跟背后的量柱分开）；气泡宽按等宽数字量（每个数字占 0–9 里最宽的那个），合计从 11 变成 18 气泡宽窄不变；分簇按这一帧的柱距算，平移不变，放大或图变宽自己拆开；命中给 `mark:time-group:` 加成员 id（用包出口的 `timescaleGroupIds(hit)` 拆成 id 数组），悬停牌取 `group.tooltip(成员)`。命中重叠处取中心离指针最近的那一个。悬停牌躲开盖在图上的导航按钮组、「回到最新」与宿主的图例（`legendBox`），不被它们盖住；窗格窄到一行放不下时折行（优先在「 · 」后断，带 `tabular` 的数字段不拆、不跟它前面的字分开，续行缩进），牌不出窗格。 |
 | `setTradeLinks(links)` | 一笔交易的连线：整份替换。每条 `{ id, fromTime, fromPrice, toTime, toPrice, profit, focus? }`：从进场到出场画一条虚线（在箭头下面），`profit` 为真用涨色 `colors.up`、否则用跌色 `colors.down`。给了 `focus: { title, body, exit }` 的是被聚焦的一笔：进出场之间多画一个淡色矩形（横向进场到出场所在的 K 线、两头各多半根柱宽，纵向进场价到出场价，赚淡涨色、亏淡跌色，透明度 0.14），出场点右侧画一块标签条（样式同价格线的标签条：`title` 是名字块，`body` 是第二段字，字色随赚亏；`exit` 是出场那笔成交的方向，出场是买（平空）标签条在出场价上方、卖（平多）在下方，躲开出场箭头的字；右边放不下翻到左侧），不给 `focus` 就只有虚线。跟成交箭头分开给：箭头是一次成交，连线是一笔交易（进场到出场）。给空数组摘掉全部。 |
 | `drawingLayer({ onChange, onToolDone, timeZone, onSelect?, onTextEdit?, onTableEdit? })` | 绘图层（照 TradingView 的画图工具，86 种，出厂样式；手势照 lightweight-charts-drawing 的 `DrawingManager`）：用 `attachPrimitive` 挂上，把主图上的单击交给 `click`、双击交给 `doubleClick`（窗格内坐标，来自 `subscribeClick` / `subscribeDblClick`），`setTool(kind, sticky?, { glyph? })` 拿起工具。落点时有预览；折线、路径双击（或再点最后一个顶点）结束，点回折线第一个顶点封闭；画笔、荧光笔按住拖着画（层的命中测试给 `drag`，所以按住不会平移图表）。锚点一按就能拖，悬停显示锚点，选中后能整体拖；Shift / Ctrl（Cmd）层自己听窗口按键（`setModifiers` 可由宿主给）：Shift 落点和拖锚点按工具约束（45°、正方形、江恩步长），整体拖锁水平 / 竖直；Ctrl 整体拖单个图形留一份复制；Shift 或 Ctrl 点选加选 / 减选，Ctrl（Cmd）在空白处按住拖出框选框、松手把锚点外框跟框相交的图形加进选中（照 TradingView），多选整组拖、`removeSelected()` 批量删（锁定的留下）。`setMagnet('off' \| 'weak' \| 'strong', radius?)`：Shift 在落了第一个点之后临时关，Ctrl 反转；`radius` 是弱磁吸的范围（屏幕像素，默认 50，不合法的回到默认）。`setSnapToIndicators(on)`：磁吸时也吸主图上叠加的指标（均线、布林带轨等的线、阶梯、圆点）在那根 K 线的值，默认关，磁吸关着时不起作用，十字线不变；副图里的指标、隐藏的指标和空值不算。`setInterval('30' \| '1D' …)` 按每个图形的周期可见性显示。`cancel()` 是 Esc（先撤落了一半的点，再放下工具，再取消选中），`setHidden` / `setLocked` 是隐藏 / 锁定全部，`setEraser(on)` 是橡皮擦（单击删掉点到的最上面那个绘图，锁定的不删、指针是 not-allowed；不能选中、拖动，双击不开编辑；空白处不拦，平移照旧；拿着工具时让位给落点；橡皮擦指针由选项 `crosshair.mode: 'eraser'` 给，宿主一起设），`hideLevelAt(point)` 去掉斐波那契回撤 / 趋势斐波那契扩展在那个点上的一档（宿主接 Ctrl / Cmd + 中键），`setDrawingHidden(id, …)` / `setDrawingLocked(id, …)` 管单个。`drawings()` / `setDrawings()` 读出和放回全部图形，`add` / `update` / `remove` 改单个，`parseDrawings(json)` 检查存档。文字类图形落点或双击时调 `onTextEdit(drawing, 位置, created)`（created 是刚落下的新图形还是双击已有的），宿主开编辑框，写回用 `setText(id, text)`；表格点一格调 `onTableEdit(drawing, 格, 框)`，写回用 `setTableCellText`，换格 `openTableCell(id, 格)`，关框 `endTableEdit()`，`tableState()` / `tableOp(id, op)` 读状态和增删行列；`addImage({ name, width, height })` 放图片（文件经 `cacheImage` / `setImageReader` 给引擎）；`toggleAnchored(id)` 锚定（只对文字、图钉、表格有效；哪些种类能锚定用 `isAnchorable(kind)` 判断）。`reversePosition(drawing, pip)` 把多头仓位换成空头（反过来也行），目标与止损对调，别的种类返回 null。`select(id \| ids \| null)` / `selection()` 读写选中。命中测试的 id 以 `DRAWING_HIT`（`drawing:`）开头。 |
 | `hitAt(x, y)` | 图表里 (x, y)（坐标同 `regionAt`）处命中的可画层的 id（标签条的 ✕ 是 `id:close`）；不在绘图区或没命中是 `null`。宿主的右键菜单据此认出点的是哪条线。 |
@@ -267,7 +304,7 @@ Duration），默认开 Delta、Session Delta、Volume。会话值在每个 UTC 
 
 | 接口 | 说明 |
 |---|---|
-| `new HeatGrid(columnMs, maxSpans)` | 时间 × 价位的挂单量。`write(column, levels, bid, ask, center, merge?)` 写一列（档 → 量，只记 `center` 上下各 128 档；`merge` 为真时每档取较大的），`percentiles(c0, c1, l0, l1, ranks)` 算可见区域的百分位，`quote(column)` 取买一卖一。列号 = 时间 ÷ `columnMs`。 |
+| `new HeatGrid(columnMs, maxSpans)` | 时间 × 价位的挂单量。`write(column, levels, bid, ask, center, merge?)` 写一列（档 → 量，只记 `center` 上下各 128 档；`merge` 为真时每档取较大的），`percentiles(c0, c1, l0, l1, ranks)` 算可见区域的百分位，`quote(column)` 取买一卖一。列号 = 时间 ÷ `columnMs`。`blank(column)` 写一列空的：已有瓦片里这一列回到没写过，记成写过，不建新瓦片；整列换写（`merge` 为假）之前先调它，才能清掉上一次落在别的瓦片里的那部分。`amount(column, level)` 取某列某档的量，`has(column)` 问写过没有。它会给这一段所有已有瓦片的版本号加一，GPU 那边这些瓦片要重传。 |
 | `heatColor(value, lower, upper, stops)` / `heatPosition` / `paletteColor` / `heatLut` | 挂单量 → 色板位置 → 颜色；`heatLut` 生成 GPU 用的 256 档颜色表。 |
 | `new GpuStage(onReady, onError)`（`/gpu`） | 唯一的渲染器（画在一块不显示的画布上）：`draw(layer, target, width, height, ratio)` 画一层并拷进 `target`（2D 上下文）左上角那块，没初始化好返回 `false`。 |
 | `new HeatmapLayer()`（`/gpu`） | 热力图层：`setPalette(lut)`，每帧 `update(scene)`，返回是不是还在动（宿主下一帧接着画）（画面大小、可见的时间与档位、上下限、格子、最新一列的延伸、线与网格的矩形、气泡、颜色、时钟 `clock`；给了 `camera` 就画成 3D 地形、气泡浮在地形上；3D 另外画 `paths`（贴着地形顶面走的线，给时间与档）与 `now`（「现在」那一刻的竖直平面））。 |

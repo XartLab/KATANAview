@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Breaking: MCP tokens need to be issued again.** Tokens issued before this version are not carried over, because each token now stores its own rate limit. After updating, issue a new token for each agent in Connections › Agent › MCP tokens and register it with the agent again.'
+time: 2026-12-24T06:53:01.05710613+08:00

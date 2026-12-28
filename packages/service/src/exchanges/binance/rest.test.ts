@@ -60,6 +60,24 @@ describe('币安 REST 客户端', () => {
     expect(await failure(rest.get('/x', {}, 1))).toMatchObject({ kind: 'rate_limited', retryAfterMs: 5000 })
   })
 
+  it('暂停期的目录和报价不重复请求，Retry-After 到期后恢复', async () => {
+    let at = 1_000_000
+    let limited = true
+    const { rest, seen } = client(
+      () => (limited ? json({}, { status: 429, headers: { 'retry-after': '7' } }) : json({ symbols: [] })),
+      { now: () => at },
+    )
+    await expect(rest.get('/api/v3/exchangeInfo', {}, 1)).rejects.toMatchObject({ status: 429 })
+    limited = false
+    at += 6999
+    await expect(rest.get('/api/v3/ticker/24hr', {}, 1)).rejects.toMatchObject({ status: 429 })
+    expect(seen).toHaveLength(1)
+    expect(rest.limiter.state().queued).toBe(0)
+    at += 1
+    await expect(rest.get('/api/v3/exchangeInfo', {}, 1)).resolves.toEqual({ symbols: [] })
+    expect(seen).toHaveLength(2)
+  })
+
   it('418（IP 被封）：单独一类，不会被当成可重试', async () => {
     const { rest } = client(() => json({}, { status: 418, headers: { 'retry-after': '120' } }))
     const error = await failure(rest.get('/x', {}, 1))

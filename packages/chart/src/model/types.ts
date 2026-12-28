@@ -33,6 +33,16 @@ export type Spreads = Float64Array
 /** 价差分段里第 i 段的四个数从 i × stride 起。 */
 export const SPREAD = { stride: 4, bid: 0, ask: 1, sellVolume: 2, buyVolume: 3 } as const
 
+/**
+ * 一根柱里每一笔主动单多大（同一毫秒、同一方向连着的几笔成交算一笔单，见 data/order-tally.ts）。
+ * OrderSizes 每行三个数：单的大小、这么大的买单几笔、卖单几笔，大小升序，一笔不漏；BigOrders 是最大的那些单，
+ * 每行五个数：时间、成交均价（收到最小价位）、大小、方向（1 买 −1 卖）、由几笔成交组成，从大到小。
+ */
+export type OrderSizes = Float64Array
+export type BigOrders = Float64Array
+export const ORDER_SIZE = { stride: 3, size: 0, buys: 1, sells: 2 } as const
+export const BIG_ORDER = { stride: 5, time: 0, price: 1, size: 2, side: 3, fills: 4 } as const
+
 /** 价位明细展开成对象（读起来方便；画图、算指标直接按 PRICE_VOLUME 读数组）。 */
 export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
   const out: PriceVolume[] = []
@@ -74,9 +84,14 @@ export type Bar = {
   priceVolumes?: PriceVolumes
   /** 按成交前买一卖一分的段（见 Spreads）；只有逐笔建、成交带报价的柱才有。 */
   spreads?: Spreads
+  /** 每一笔主动单的大小与最大的那些单（见 OrderSizes）；只有逐笔建的柱才有。 */
+  orderSizes?: OrderSizes
+  bigOrders?: BigOrders
   maxDelta?: number
   minDelta?: number
   lastTime?: number
+  /** 这一根后面缺了一段成交（没存着，#1786）：它和下一根之间画断开，线不连过去，累计的从下一根重新算。 */
+  gapAfter?: true
   /** Point & figure 的一列：一格的价格高度（high − low 是整数格）。画 X / O 要用；别的柱没有。 */
   box?: number
   /** Kagi 的一条线：线的末端是阳线（粗、涨色）为 true，阴线（细、跌色）为 false；别的柱没有。 */
@@ -285,7 +300,17 @@ export type BidAsk = { bid: number | null; ask: number | null }
  * （只用来找这笔成交落在哪根柱上，箭头本身画在那根柱的影线之外：买在最低价下方、卖在最高价上方）；side 买（向上的箭头）还是卖（向下）；
  * text 写在箭头外侧（如「开多 1」「平空 1」），空就只画箭头。
  */
-export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+export type FillMarker = {
+  id: string
+  time: number
+  price: number
+  side: 'buy' | 'sell'
+  text: string
+  tooltip?: string
+  /** 同一委托已经合并的实际成交笔数。 */
+  count?: number
+  compact?: (count: number) => string
+}
 
 /**
  * 序列标记（见 primitives/series-markers.ts 与 setSeriesMarkers）：挂在 K 线时间上的小标记，接口照 TradingView Lightweight Charts 的
@@ -305,9 +330,66 @@ export type SeriesMarker = {
   color: string
   price?: number
   size?: number
+  /** 密集的柱上、柱下标记按同侧间距合并显示，保留原始标记供查询。 */
+  compact?: (count: number) => string
+  /** 只描轮廓，区分回测成交和实心的账户成交。 */
+  hollow?: boolean
   text?: string
   tooltip?: string
 }
+
+/**
+ * 时间轴标记（见 primitives/timescale-marks.ts 与 setTimescaleMarks）：画在主图最下面、时间轴正上方一条 18px 的带里，不挂在 K 线上下
+ * （位置照 TradingView 的财报图标与时间轴标记，2026-11-27 读自其帮助页与 Charting Library 文档）。
+ * time 是毫秒，落在开盘时间不晚于它的最后一根上（宿主要按周期自己把日期换成那一根的时间，周线、月线合并也在宿主做）；
+ * color 是填充色（CSS 颜色字符串，画布读不了 CSS 变量，设计 token 由宿主解析好再传）；shape 是 circle，square 留给公告；
+ * size 是直径（CSS 像素，夹在 6 到 16 之间）；text 写在里面（一位到两位数，「99+」这类宿主自己写）；
+ * ring 为真时外面再描一圈 1px 的环，颜色是 ringColor（不给就用 color）；hollow 画空心（描边是 color，不填），ring 对空心的不起作用；
+ * tooltip 是悬停时出的说明（Tooltip：纯文本可换行，或一行一项、每行几段带颜色的字；空的不出牌）；id 在这一份标记里唯一，命中给 `mark:time:${id}`
+ * （hitInfo 认它，value 是 null，tooltip 拼成纯文本）。
+ * count 是这个标记代表几件事（新闻标记是当天的条数），挤不下并成一簇时簇里写它们的合计；不给算 1。
+ */
+export type TimescaleMark = {
+  id: string
+  time: number
+  color: string
+  shape: 'circle' | 'square'
+  size: number
+  text: string
+  ring?: boolean
+  ringColor?: string
+  hollow?: boolean
+  count?: number
+  tooltip: Tooltip
+}
+
+/**
+ * 时间轴标记挤不下时怎么并（setTimescaleMarks 的第二个参数；不给就不并，挨得近的照样叠着画）。
+ * 相邻标记的中心离得比「最宽的簇 + air」近，就并成一簇（primitives/mark-clusters.ts），画成一个胶囊气泡：高 size、左右各留 pad，
+ * 里面用 font 号字写合计（count 相加，100 及以上写「99+」），填 color、字用 textColor；背后错开 2px 描一道 edge 色的边，看得出是「一叠」。
+ * 尺寸、字号都是 CSS 像素，颜色是 CSS 颜色字符串（画布读不了 CSS 变量，token 由宿主解析好再传）。
+ * 悬停一簇时调 tooltip(成员) 取说明牌（成员按时间升序）；命中给 `mark:time-group:` 加成员 id（用 timescaleGroupIds 拆开）。
+ */
+export type TimescaleGroupStyle = {
+  color: string
+  textColor: string
+  edge: string
+  size: number
+  font: number
+  pad: number
+  air: number
+  tooltip(members: readonly TimescaleMark[]): Tooltip
+}
+
+/**
+ * 悬停牌里的一段字：color 给了就用它（CSS 颜色字符串，画布读不了 CSS 变量，宿主解析好再传），不给用牌的字色；
+ * tabular 为真时这一段里的数字每个占同样宽（取 0–9 里最宽的那个），换一个标记悬停、上下几行的数字不跟着字形宽窄跳。
+ */
+export type TipRun = { text: string; color?: string; tabular?: boolean }
+/** 悬停牌的一行：纯文本，或几段字（TipRun）。 */
+export type TipLine = string | readonly TipRun[]
+/** 悬停说明：纯文本（`\n` 换行），或一行一项。 */
+export type Tooltip = string | readonly TipLine[]
 
 /** 命中的标记的说明（chart.hitInfo）：tooltip 是悬停的那句话，value 是标记代表的价（挂告警用），time 是所在那根的开盘时间。 */
 export type MarkInfo = { tooltip: string | null; value: number | null; time: number | null }
@@ -470,6 +552,28 @@ export type Localization = {
   labels: ChartLabels | null
 }
 
+/**
+ * 指标要的品种交易规则（决策记录 0019：规则跟着品种走）。引擎不知道品种，由宿主从市场包的规则算好给（图表包不依赖市场包）：
+ * priceLimitPercent 是这一刻的涨跌幅百分数（10 = ±10%，null 不设涨跌幅，如新股前几天）；tradingSessions 是一天里算「已交易分钟」的几段
+ * （交易所当地的 'HH:MM'，含起点不含终点：连续竞价与收盘集合竞价，不含开盘集合竞价与午休），timeZone 是交易所的 IANA 时区。
+ */
+export type StudyMarket = {
+  priceLimitPercent: number | null
+  timeZone: string
+  tradingSessions: readonly { from: string; to: string }[]
+  /** 最小变动价位：涨跌停价按它取整，判定容差是它的一半（涨跌停标记用）；不给按 0.01（A 股股票）。 */
+  tickSize?: number
+  /**
+   * 涨跌幅按日期生效的沿革（涨跌停标记逐根取用）：按 from 升序，每段管到下一段的 from 之前；from 是 null 的那段管最早的日子。
+   * 宿主照市场包的规则表逐段算好（板别、ST、创业板 2020-08-24 改制、新股上市初期不设涨跌幅的那几个交易日）。
+   * 不给时每一根都按 priceLimitPercent。
+   */
+  priceLimits?: readonly PriceLimitSpan[]
+}
+
+/** 一段涨跌幅：from（交易所当地 'YYYY-MM-DD'，含）起的日子用 percent（百分数，null 是不设涨跌幅）。 */
+export type PriceLimitSpan = { from: string | null; percent: number | null }
+
 export type ChartOptions = {
   seriesType: SeriesType
   localization: Localization
@@ -536,6 +640,15 @@ export type ChartOptions = {
    * （第一根没有上一根，用开盘）。蜡烛、美国线、高低柱、成交量柱按它着色；空心蜡烛本来就按上一根收盘定颜色，不受影响。
    */
   candleDirection: 'openClose' | 'prevClose'
+  /**
+   * A 股一字板（开高低收同价）按本地规则判涨跌，不联网、不等数据：日线拿上一根收盘 P、分钟线拿上一个交易日最后一根收盘 P，
+   * 收盘等于 P 的涨停价（5%、10%、20%、30% 任一档，四舍五入到分，容差 limitTolerance）涨色、等于跌停价跌色，其余（含没有 P）画中性色
+   * （colors.prevClose）；周线月线不判涨跌停，直接按收盘跟上一根比。除权日的一字板因此多半是中性，不会画反。
+   * 默认 false：别的市场照 candleDirection 原来的规则。
+   */
+  limitBoard: boolean
+  /** limitBoard 判涨跌停价的容差（价格单位）：不复权 0.01，前后复权 0.02（复权价不是整分）。 */
+  limitTolerance: number
   /**
    * 网格的线型（照 ATAS 的 Grid Style，默认实线）、主图横线的自定步长（价格单位，null 按刻度自动）、主图竖线的自定步长（K 线根数，
    * null 按时间刻度自动；照 ATAS 8.0.15「竖网格按 K 线数」）。步长画出来的横线超过 200 条就当没给（挤成一片）。
@@ -632,6 +745,8 @@ export type ChartOptions = {
   footprint: FootprintOptions
   tpo: TpoOptions
   orderFlow: OrderFlowOptions
+  /** 品种的交易规则（振幅的涨跌停参考线、量比的盘中折算用）；null 是没有这些规则（加密货币等），默认 null。 */
+  market: StudyMarket | null
 }
 
 export const DEFAULT_COLORS: ChartColors = {
@@ -700,6 +815,8 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   lineWidth: 2,
   lineOpacity: 1,
   candleDirection: 'openClose',
+  limitBoard: false,
+  limitTolerance: 0.01,
   gridStyle: 'solid',
   gridStep: null,
   gridBars: null,
@@ -735,6 +852,7 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   footprint: DEFAULT_FOOTPRINT,
   tpo: DEFAULT_TPO,
   orderFlow: DEFAULT_ORDER_FLOW,
+  market: null,
 }
 
 /** 图表里的一个矩形：左上角与宽高（CSS 像素）。 */

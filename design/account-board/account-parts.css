@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kb-part-equity .k-lcd.fill {
+  flex: 1;
+}
+.kb-part-equity .k-lcd .t {
+  font-size: var(--text-tag-md-size);
+}
+.kb-part-limits {
+  display: contents;
+}
+.kb-part-limits .kc-ll-account {
+  max-height: 100%;
+  overflow: auto;
+}
+/* 限额部件只展示当前规则，不提供添加、修改、删除或批准。 */
+.kb-part-limits .kc-ll-acc-head .k-btn,
+.kb-part-limits .kc-ll-ops,
+.kb-part-limits .kc-ll-grid [data-col='ops'] {
+  display: none;
+}

@@ -2,9 +2,16 @@
 import type { SimClock } from './sim-feed'
 import { SIM_INSTRUMENTS, simQuote } from './sim-market'
 import { simTradeDate } from './cn-pools'
+import { simIntradayBoards } from './cn-board-intraday'
 import { simBoardRows } from './cn-boards'
 import { previousTradingDay } from '../rules'
-import { CN_HISTORY_DATASETS, CN_RPS_POOL_DAYS, CN_RPS_PRESETS, type CnRpsPreset } from '../wire/cn/history'
+import {
+  CN_EMOTION_STOCKS,
+  CN_HISTORY_DATASETS,
+  CN_RPS_POOL_DAYS,
+  CN_RPS_PRESETS,
+  type CnRpsPreset,
+} from '../wire/cn/history'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '../wire/dataset'
 import { WireError } from '../wire/protocol'
 
@@ -16,7 +23,8 @@ import { WireError } from '../wire/protocol'
 const PROVIDER = 'sim'
 const DAY = 86_400_000
 const ORIGIN = { provider: PROVIDER, official: false, note: 'Deterministic simulated data, not a real market' }
-const DEFINITIONS = CN_HISTORY_DATASETS
+/** 情绪曲线明细 cn.emotionStocks 在本机服务的模拟源里由 Rust 给（service/dev/sim-ashare-emotion.ts），这里不出。 */
+const DEFINITIONS = CN_HISTORY_DATASETS.filter((definition) => definition.id !== CN_EMOTION_STOCKS.id)
 
 export const simCnHistorySpecs = (): DatasetSpec[] =>
   DEFINITIONS.map((definition) =>
@@ -198,10 +206,10 @@ function newHigh(date: string): DatasetRow[] {
     .sort((a, b) => b.changePercent - a.changePercent)
 }
 
-/** 板块成分：认模拟板块排行里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
+/** 板块成分：认模拟板块排行与盘中轮动里的板块（代码或名字，行业与概念都认），模拟股票按板块代码末位分——奇数的放前半、偶数的放后半（排名每天转，按代码分才稳）；涨停标记是涨幅 ≥ 9.9 的那只。 */
 function boardMembers(board: string, now: number): DatasetRow[] {
   const date = simTradeDate(now, undefined)
-  const known = [...simBoardRows('industry', date), ...simBoardRows('concept', date)]
+  const known = [...simBoardRows('industry', date), ...simBoardRows('concept', date), ...simIntradayBoards()]
   const hit = known.find((item) => item.code === board || item.name === board)
   // 不认识的板块是请求不对，同真实源（board-members.ts）。
   if (!hit) throw new WireError('invalid_request', `模拟行情没有板块 ${board}`)
@@ -233,6 +241,10 @@ function boardMembers(board: string, now: number): DatasetRow[] {
  * 给恐贪指数（#2679）翻到很早的日子时看「校准样本不足」用。
  */
 const SIM_ARCHIVE_DAYS = 260
+
+/** 模拟情绪走势的 days 行（终点 end，存档头同 query），给本机服务的模拟每日数据汇总用。 */
+export const simSentimentHistory = (end: string, days: number): DatasetRow[] =>
+  sentimentHistory(end, days, windowStart(end, SIM_ARCHIVE_DAYS))
 
 /** 情绪走势：最近 days 个交易日（含终点），从早到晚；倒数第二天（days ≥ 3 时）什么都没存，存档头 head 以前也没存。 */
 function sentimentHistory(end: string, days: number, head: string): DatasetRow[] {
@@ -297,6 +309,8 @@ export async function querySimCnHistory(
       break
     case 'cn.sentimentHistory': {
       const end = simTradeDate(now, input.date)
+      // 同真服务：序列的 asOf 是最后一天的收盘，选往日时不是此刻。
+      asOf = Math.min(now, Date.parse(`${end}T07:00:00Z`))
       rows = sentimentHistory(
         end,
         typeof input.days === 'number' ? input.days : 30,

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share Strongest themes: group the pool by theme and see N-days-M-boards.** The pool table can be folded into one group per theme, each headed by its stock count, highest streak and total turnover; a stock that belongs to several themes is listed under its first theme and shown dimmed under the others. A new Days / boards column (for example 5 days 4 boards) sits next to the streak column, and any column header sorts the table within each group. Theme cards also show the strongest days / boards run."
+time: 2026-12-23T12:00:00Z
