@@ -797,7 +797,7 @@
   gap: 6px;
   align-items: center;
 }
-/* 快捷买卖（照 TradingView 2026-12 版）：实色两块，价在上、方向在下；颜色是我们的买卖语义（涨跌色），跟下单面板的提交钮同一套 */
+/* 快捷买卖（照 TradingView 2026-12 版）：实色两块，价在上、方向在下；买蓝卖橙（--bid、--ask），跟下单面板的提交钮、盘口同一套，不跟「涨跌颜色」设置走 */
 .kc-trade-tile {
   --tile: var(--bid);
   display: inline-flex;
