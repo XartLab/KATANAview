@@ -8662,6 +8662,10 @@ msgstr "Close pane {paneId} in workspace \"{workspace}\""
 msgid "关掉这条提示"
 msgstr "Dismiss this notice"
 
+#: src/analysis/brief/markdown.ts
+msgid "关注方向：{focus}"
+msgstr "Focus: {focus}"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "关着：提醒照常弹出与响提示音，只是不念"
