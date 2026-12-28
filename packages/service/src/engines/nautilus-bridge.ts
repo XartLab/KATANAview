@@ -35,6 +35,8 @@ import {
   type EngineLimitGap,
   type EngineLimitsResult,
   type EnginePreviewResult,
+  engineVolumesFrameSchema,
+  type EngineVolumesResult,
   type EngineCreateInput,
   type EngineCreateResult,
   type EngineFill,
@@ -232,6 +234,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   // 等 preview 回答的：按发出去的 id 对。
   let previewWaiting: { id: string; resolve: (result: EnginePreviewResult) => void }[] = []
   let previewCount = 0
+  // market.volumes 不带请求号：一份回答给所有在等的。
+  let volumesWaiting: ((result: EngineVolumesResult) => void)[] = []
   // 等 catalog 回答的（引擎一次只答一份，先到先得）；最近一份留着给 create 先查。
   let catalogWaiting: ((result: EngineCatalogResult) => void)[] = []
   let lastCatalog: EngineAttachCatalog | null = null
@@ -421,6 +425,11 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       }, attachTimeoutMs)
       catalogWaiting.push(done)
     })
+  }
+  const settleVolumes = (result: EngineVolumesResult) => {
+    const pending = volumesWaiting
+    volumesWaiting = []
+    for (const resolve of pending) resolve(result)
   }
   const settlePreview = (result: EnginePreviewResult, id?: string) => {
     const pending = previewWaiting.filter((item) => id === undefined || item.id === id)
@@ -882,6 +891,19 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
             id,
           )
         }
+        if (type === 'market.volumes') {
+          const parsed = engineVolumesFrameSchema.safeParse(frame)
+          if (!parsed.success) {
+            options.log?.('engine volumes have the wrong shape', parsed.error)
+            return settleVolumes({ ok: false, message: `engine volumes have the wrong shape: ${detail(parsed.error)}` })
+          }
+          const { ok, message, instruments } = parsed.data
+          return settleVolumes(
+            ok && instruments
+              ? { ok: true, instruments }
+              : { ok: false, message: message ?? 'the engine gave no reason' },
+          )
+        }
         if (type === 'catalog') {
           const parsed = engineCatalogFrameSchema.safeParse(frame)
           if (!parsed.success) {
@@ -909,6 +931,9 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         if (type === 'error') {
           // 引擎答不了 catalog（不接挂策略）也回 error：等着的 catalog 拿这条原因
           const reason = (frame as { message?: unknown }).message
+          // 不认识 market.volumes 的旧引擎回 error
+          if (volumesWaiting.length > 0 && typeof reason === 'string' && reason.includes('market.volumes'))
+            return settleVolumes({ ok: false, message: reason, kind: 'too_old' })
           if (catalogWaiting.length > 0 && typeof reason === 'string')
             return settleCatalog({ ok: false, message: reason })
           // 不认识 preview 的旧引擎回 error
@@ -1201,6 +1226,24 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       } finally {
         openCreates.delete(key)
       }
+    },
+    volumes() {
+      if (!socket.isOpen() || !socket.send(JSON.stringify({ type: 'market.volumes' })))
+        return Promise.resolve({ ok: false, message: 'not connected to the engine; cannot read trading volumes' })
+      return new Promise<EngineVolumesResult>((resolve) => {
+        const done = (result: EngineVolumesResult) => {
+          clearTimeout(timer)
+          resolve(result)
+        }
+        const timer = setTimeout(() => {
+          volumesWaiting = volumesWaiting.filter((other) => other !== done)
+          resolve({
+            ok: false,
+            message: `no trading volumes from the engine within ${Math.round(attachTimeoutMs / 1000)} s`,
+          })
+        }, attachTimeoutMs)
+        volumesWaiting.push(done)
+      })
     },
     preview(input) {
       const id = `preview-${++previewCount}`

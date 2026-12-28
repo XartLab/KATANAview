@@ -22,6 +22,7 @@ msgid "，限价 {0}"
 msgstr ", limit {0}"
 
 #: src/panels/run-center/EstopReport.tsx
+#: src/panels/run-center/exit-limits-model.ts
 #: src/panels/run-center/ExitInputs.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -396,6 +397,10 @@ msgstr "{id}: required limits not in place and not halted yet: {what}"
 msgid "{id}：{note}"
 msgstr "{id}: {note}"
 
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "{id}（本实例）"
+msgstr "{id} (this instance)"
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
 msgstr "{instrument}: stop orders are too small; {left} is unprotected."
@@ -589,6 +594,10 @@ msgstr "15 minutes"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "24 小时"
 msgstr "24-hour"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "24 小时 {shown} USDT"
+msgstr "24h {shown} USDT"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "4 小时"
@@ -1037,6 +1046,14 @@ msgstr "Margin"
 msgid "保证金上限（1 倍杠杆）"
 msgstr "Margin upper bound (1x leverage)"
 
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "候选 {total} 个"
+msgstr "Candidates: {total}"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "候选品种"
+msgstr "Candidate instruments"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "假如一起涨跌"
 msgstr "If all move together"
@@ -1432,6 +1449,10 @@ msgstr "At the stop the engine only allows reducing"
 msgid "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 msgstr "At the stop the engine only allows reducing and cancels unfilled entry orders; unlock it before adding to the position again"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "前几名要填 1 到候选个数（现在 {total} 个）之间的整数"
+msgstr "Enter a whole number from 1 to the number of candidates (currently {total})"
+
 #: src/panels/run-center/ExitInputs.tsx
 msgid "加一档"
 msgstr "Add a step"
@@ -1660,10 +1681,22 @@ msgstr "Fees only"
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "Run only on A-share trading days (skipped on closed days, not made up)"
 
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "只在前几名开新仓"
+msgstr "Open new positions only in the top N"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "只在成交额前 {top} 名开新仓（候选 {total} 个）"
+msgstr "Opens new positions only in the top {top} by volume ({total} candidates)"
+
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
 msgstr "Only {0} fills computable, under 5, no conclusion yet"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "只有实例的品种在候选里成交额排进前几名时才开新仓；跌出去只是不开新的，平仓和止损照常。名次按前天（UTC）一天的成交额排，取不到就不开仓。下面列的是最近 24 小时成交额，只用来挑候选。"
+msgstr "A new position opens only while this instance's instrument ranks in the top N of the candidates by trading volume. Falling out only blocks new entries; closing and stops still work. The rank uses the volume of the UTC day before yesterday, and nothing opens if it cannot be fetched. The list below shows last-24-hour volume, only to help you pick candidates."
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "只核对了这个实例自己的方向，数量没有核对"
@@ -2861,6 +2894,10 @@ msgstr "This engine is too old for: {names}. Nothing was started: upgrade the en
 msgid "引擎版本旧，不支持这几项：{names}。要用先升级引擎。"
 msgstr "This engine is too old for: {names}. Upgrade the engine to use them."
 
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "引擎版本旧，读不到成交额。要用先升级引擎。"
+msgstr "This engine is too old to report trading volumes. Upgrade the engine to use this."
+
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
@@ -3163,6 +3200,10 @@ msgstr "Fill details"
 msgid "成交笔数没报"
 msgstr "Fill count not reported"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "成交额前 {count} 名（候选 {list}）"
+msgstr "Top {count} by volume (candidates {list})"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
@@ -3369,6 +3410,11 @@ msgstr "Search by name or symbol"
 msgid "按成交时刻，只反映盘口跨价，不含等待成本"
 msgstr "Measured at fill time: spread crossing only, no waiting cost"
 
+#: src/panels/run-center/exit-limits-model.ts
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "按成交额挑品种"
+msgstr "Pick by trading volume"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按时间"
 msgstr "By time"
@@ -3459,6 +3505,10 @@ msgstr "Alert views"
 #: src/panels/run-center/MonitorView.tsx
 msgid "提醒触发"
 msgstr "Alert triggered"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "搜索候选品种"
+msgstr "Search candidates"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "搜索提醒"
@@ -4081,6 +4131,10 @@ msgstr "Reading tasks"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "正在读取提醒…"
 msgstr "Loading alerts…"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "正在读引擎的成交额…"
+msgstr "Reading trading volumes from the engine…"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "正在读引擎的策略库…"
@@ -5248,6 +5302,11 @@ msgstr "Select a strategy instance"
 msgid "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
 msgstr "Cannot read the engine's strategy list: {0}. Check that the engine is still running, then close this window and try again."
 
+#. placeholder {0}: result.message
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "读不到成交额：{0}"
+msgstr "Could not read trading volumes: {0}"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "读不到新的记录：{error}"
 msgstr "Cannot read new history: {error}"
@@ -5805,6 +5864,10 @@ msgstr "Partially filled"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
 msgstr "Configured lines: warning at {warn}%, stop at {stop}%"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "重新读取"
+msgstr "Read again"
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "重新预估"

@@ -70,6 +70,7 @@ export type EngineCapField = keyof typeof ENGINE_CAP_WIRE
 export const ENGINE_CAP_FIELDS = Object.keys(ENGINE_CAP_WIRE) as EngineCapField[]
 /**
  * 实例的出场设置（k-atana#3881）：连亏暂停（两项一起设、一起撤）、持仓超时、分批止盈。同样由引擎存、守、判放宽。
+ * 成交额名次 volume_top（"N:品种,品种,…"）管的是开仓，走同一套存取和确认，也在这张表里。
  * 快照里不带这个键的是旧引擎，它会把 instance.create 里不认识的键悄悄丢掉。
  */
 export const ENGINE_EXIT_WIRE = {
@@ -77,6 +78,7 @@ export const ENGINE_EXIT_WIRE = {
   lossPauseMinutes: 'loss_pause_minutes',
   maxHoldMinutes: 'max_hold_minutes',
   takeProfitSteps: 'take_profit_steps',
+  volumeTop: 'volume_top',
 } as const
 export type EngineExitField = keyof typeof ENGINE_EXIT_WIRE
 export const ENGINE_EXIT_FIELDS = Object.keys(ENGINE_EXIT_WIRE) as EngineExitField[]
@@ -86,11 +88,14 @@ export const ENGINE_LIMIT_FIELDS: readonly EngineLimitField[] = [...ENGINE_CAP_F
 /** 正整数（笔数、分钟）与分批止盈的写法 "盈利比例:卖出比例,…"；大小和顺序对不对由引擎判。 */
 const count = z.string().regex(/^[1-9]\d{0,8}$/, 'must be a positive integer')
 const steps = z.string().min(3).max(512)
+// 写法由引擎查（risk.parse_volume_top）；长度随候选个数走。
+const volumeTop = z.string().min(3).max(20_000)
 const exitShape = {
   maxConsecutiveLosses: count.optional(),
   lossPauseMinutes: count.optional(),
   maxHoldMinutes: count.optional(),
   takeProfitSteps: steps.optional(),
+  volumeTop: volumeTop.optional(),
 }
 /** 发给 instance.limits 的值：出场设置的 null 是撤掉。 */
 export type EngineLimitValues = Partial<Record<Exclude<EngineCapField, 'drawdownStop'>, string>> &
@@ -105,6 +110,7 @@ const limitField = z.enum([
   'lossPauseMinutes',
   'maxHoldMinutes',
   'takeProfitSteps',
+  'volumeTop',
 ])
 const limitValues = z
   .object({
@@ -116,6 +122,7 @@ const limitValues = z
     lossPauseMinutes: count.nullable().optional(),
     maxHoldMinutes: count.nullable().optional(),
     takeProfitSteps: steps.nullable().optional(),
+    volumeTop: volumeTop.nullable().optional(),
   })
   .strict()
   .refine((value) => Object.values(value).some((item) => item !== undefined), 'give at least one limit')
@@ -227,6 +234,8 @@ export const ENGINE_OPS = {
   },
   // 挂策略的表单要的：引擎能挂哪些策略、每个的参数 schema、节点的账户与能交易的品种。只读。
   'engine.catalog': { kind: 'request', roles: UI, params: z.object({}).strict() },
+  // 能交易的品种按 24 小时成交额从大到小（桥的 market.volumes，k-atana#4157）。只读。
+  'engine.volumes': { kind: 'request', roles: UI, params: z.object({}).strict() },
   // 挂策略：服务按最近一次 catalog 先查（checkCreate），过了转给引擎；引擎在运行中的节点上登记启动，新实例随后几帧出现。额度由服务存。
   'engine.instance.create': { kind: 'request', roles: UI, params: engineCreateSchema },
 } as const
@@ -392,6 +401,7 @@ type WireCaps = {
   loss_pause_minutes?: string | null | undefined
   max_hold_minutes?: string | null | undefined
   take_profit_steps?: string | null | undefined
+  volume_top?: string | null | undefined
 }
 const capsOf = (caps: WireCaps): EngineOwnLimits => ({
   maxNotional: caps.max_notional ?? null,
@@ -416,6 +426,7 @@ const wireExitShape = {
   loss_pause_minutes: exitValue,
   max_hold_minutes: exitValue,
   take_profit_steps: exitValue,
+  volume_top: z.string().max(20_000).nullable().optional(),
 }
 
 // 策略对最近一根 K 线的决定（k-atana#3839）：没下单看 reason。后面的数因策略和原因而异，引擎给什么带什么。
@@ -941,6 +952,24 @@ export const engineAckSchema = z.object({
   loosens: z.array(name).max(20).optional(),
 })
 
+/** 桥对 market.volumes 的回答（k-atana attach.volumes_reply）；顺序就是引擎排的名次。 */
+export const engineVolumesFrameSchema = z.object({
+  ok: z.boolean(),
+  message: z.string().max(2000).optional(),
+  instruments: z
+    .array(
+      z
+        .object({ instrument: name, quote_volume_24h: z.string().min(1).max(64) })
+        .transform((r) => ({ instrumentId: r.instrument, quoteVolume24h: r.quote_volume_24h })),
+    )
+    .max(20_000)
+    .optional(),
+})
+export type EngineVolumeRow = { instrumentId: string; quoteVolume24h: string }
+export type EngineVolumesResult =
+  | { ok: true; instruments: EngineVolumeRow[] }
+  | { ok: false; message: string; kind?: 'too_old' }
+
 // 启动预估的回答（k-atana preview.py）：金额是十进制字符串；ok=false 只带原因。引擎算的数原样给界面。
 export const enginePreviewFrameSchema = z
   .object({
@@ -1288,6 +1317,7 @@ export type EngineHost = {
   create(input: EngineCreateInput): Promise<EngineCreateResult>
   /** 启动前预估：原样问引擎，不挂实例。 */
   preview(input: EnginePreviewInput): Promise<EnginePreviewResult>
+  volumes(): Promise<EngineVolumesResult>
   /** 改实例自己的单笔与持仓名义上限、确认或取消待生效的放宽；规则全在引擎。 */
   setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>
   confirmLimits(id: string, fields: EngineLimitField[], expected: EngineLimitValues): Promise<EngineLimitsResult>

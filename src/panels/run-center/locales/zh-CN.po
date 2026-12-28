@@ -22,6 +22,7 @@ msgid "，限价 {0}"
 msgstr "，限价 {0}"
 
 #: src/panels/run-center/EstopReport.tsx
+#: src/panels/run-center/exit-limits-model.ts
 #: src/panels/run-center/ExitInputs.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -396,6 +397,10 @@ msgstr "{id} 限额没落实，还没停下：{what}"
 msgid "{id}：{note}"
 msgstr "{id}：{note}"
 
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "{id}（本实例）"
+msgstr "{id}（本实例）"
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
 msgstr "{instrument} 止损单不够：还有 {left} 没有保护。"
@@ -589,6 +594,10 @@ msgstr "15 分钟"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "24 小时"
 msgstr "24 小时"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "24 小时 {shown} USDT"
+msgstr "24 小时 {shown} USDT"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "4 小时"
@@ -1037,6 +1046,14 @@ msgstr "保证金"
 msgid "保证金上限（1 倍杠杆）"
 msgstr "保证金上限（1 倍杠杆）"
 
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "候选 {total} 个"
+msgstr "候选 {total} 个"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "候选品种"
+msgstr "候选品种"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "假如一起涨跌"
 msgstr "假如一起涨跌"
@@ -1432,6 +1449,10 @@ msgstr "到线后引擎只许减仓"
 msgid "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 msgstr "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "前几名要填 1 到候选个数（现在 {total} 个）之间的整数"
+msgstr "前几名要填 1 到候选个数（现在 {total} 个）之间的整数"
+
 #: src/panels/run-center/ExitInputs.tsx
 msgid "加一档"
 msgstr "加一档"
@@ -1660,10 +1681,22 @@ msgstr "只含手续费"
 msgid "只在 A 股交易日跑（休市日跳过，不补）"
 msgstr "只在 A 股交易日跑（休市日跳过，不补）"
 
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "只在前几名开新仓"
+msgstr "只在前几名开新仓"
+
+#: src/panels/run-center/exit-limits-model.ts
+msgid "只在成交额前 {top} 名开新仓（候选 {total} 个）"
+msgstr "只在成交额前 {top} 名开新仓（候选 {total} 个）"
+
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
 msgstr "只有 {0} 笔能算，不到 5 笔，先不下结论"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "只有实例的品种在候选里成交额排进前几名时才开新仓；跌出去只是不开新的，平仓和止损照常。名次按前天（UTC）一天的成交额排，取不到就不开仓。下面列的是最近 24 小时成交额，只用来挑候选。"
+msgstr "只有实例的品种在候选里成交额排进前几名时才开新仓；跌出去只是不开新的，平仓和止损照常。名次按前天（UTC）一天的成交额排，取不到就不开仓。下面列的是最近 24 小时成交额，只用来挑候选。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "只核对了这个实例自己的方向，数量没有核对"
@@ -2861,6 +2894,10 @@ msgstr "引擎版本旧，不支持这几项：{names}。没有启动：先升�
 msgid "引擎版本旧，不支持这几项：{names}。要用先升级引擎。"
 msgstr "引擎版本旧，不支持这几项：{names}。要用先升级引擎。"
 
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "引擎版本旧，读不到成交额。要用先升级引擎。"
+msgstr "引擎版本旧，读不到成交额。要用先升级引擎。"
+
 #. placeholder {0}: draft.strategyId
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎现在不能启动 {0}：{reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。"
@@ -3163,6 +3200,10 @@ msgstr "成交明细"
 msgid "成交笔数没报"
 msgstr "成交笔数没报"
 
+#: src/panels/run-center/exit-limits-model.ts
+msgid "成交额前 {count} 名（候选 {list}）"
+msgstr "成交额前 {count} 名（候选 {list}）"
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
 msgid "成功"
@@ -3369,6 +3410,11 @@ msgstr "按名称或品种搜索"
 msgid "按成交时刻，只反映盘口跨价，不含等待成本"
 msgstr "按成交时刻，只反映盘口跨价，不含等待成本"
 
+#: src/panels/run-center/exit-limits-model.ts
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "按成交额挑品种"
+msgstr "按成交额挑品种"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按时间"
 msgstr "按时间"
@@ -3459,6 +3505,10 @@ msgstr "提醒视图"
 #: src/panels/run-center/MonitorView.tsx
 msgid "提醒触发"
 msgstr "提醒触发"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "搜索候选品种"
+msgstr "搜索候选品种"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "搜索提醒"
@@ -4081,6 +4131,10 @@ msgstr "正在读任务"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "正在读取提醒…"
 msgstr "正在读取提醒…"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "正在读引擎的成交额…"
+msgstr "正在读引擎的成交额…"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "正在读引擎的策略库…"
@@ -5248,6 +5302,11 @@ msgstr "请选择策略实例"
 msgid "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
 msgstr "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
 
+#. placeholder {0}: result.message
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "读不到成交额：{0}"
+msgstr "读不到成交额：{0}"
+
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "读不到新的记录：{error}"
 msgstr "读不到新的记录：{error}"
@@ -5805,6 +5864,10 @@ msgstr "部分成交"
 #: src/panels/run-center/DrawdownGate.tsx
 msgid "配置的线：警戒线 {warn}%，停止线 {stop}%"
 msgstr "配置的线：警戒线 {warn}%，停止线 {stop}%"
+
+#: src/panels/run-center/VolumePickInput.tsx
+msgid "重新读取"
+msgstr "重新读取"
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "重新预估"

@@ -59,6 +59,7 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
       create: async () => ({ ok: false as const, message: 'no create' }),
       tradeLocked: async () => void (calls += 1),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
+      volumes: async () => ({ ok: false as const, message: 'no volumes' }),
       setLimits: async () => ({ ok: true as const }),
       confirmLimits: async () => ({ ok: true as const }),
       cancelLimits: async () => ({ ok: true as const }),

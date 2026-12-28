@@ -316,6 +316,42 @@ describe('出场设置', () => {
     expect(form(none)).toContain('aria-label="最长持仓分钟数"')
   })
 
+  it('按成交额挑品种：默认关、不发；开了把实例自己的品种并进候选，拼成引擎的写法', () => {
+    const own = ['BTC-USDT-SWAP.OKX']
+    const off = exitDraftOf(undefined)
+    expect(off.volumeTop.on).toBe(false)
+    expect(parseExitDraft(off, own).values.volumeTop).toBeNull()
+    const on = { ...off, volumeTop: { on: true, count: '1', picked: ['ETH-USDT-SWAP.OKX'] } }
+    expect(parseExitDraft(on, own).values.volumeTop).toBe('1:BTC-USDT-SWAP.OKX,ETH-USDT-SWAP.OKX')
+    for (const count of ['', '0', '3']) {
+      const bad = parseExitDraft({ ...on, volumeTop: { ...on.volumeTop, count } }, own)
+      expect([bad.values.volumeTop, Object.keys(bad.errors)]).toEqual([null, ['volumeTop']])
+    }
+  })
+
+  it('按成交额挑品种：没动过不算改，关掉是撤掉；旧引擎不发；卡上写前几名', () => {
+    const set = { ...none, volumeTop: '1:ETH-USDT-SWAP.OKX,SOL-USDT-SWAP.OKX' }
+    const own = ['BTC-USDT-SWAP.OKX']
+    expect(changedExits(exitDraftOf(set), set, own)).toEqual({})
+    const closed = { ...exitDraftOf(set), volumeTop: { on: false, count: '', picked: [] } }
+    expect(changedExits(closed, set, own)).toEqual({ volumeTop: null })
+    const opened = { ...exitDraftOf(none), volumeTop: { on: true, count: '1', picked: [] } }
+    expect(changedExits(opened, none, own)).toEqual({})
+    expect(exitSummary(set)).toEqual(['只在成交额前 1 名开新仓（候选 2 个）'])
+  })
+
+  it('按成交额挑品种：默认没勾；只对 OKX 永续给，旧引擎直说', () => {
+    const form = (patch: Partial<EngineInstance>) =>
+      render(<InstanceLimitsForm instance={instance(patch)} realMoney store={store} />)
+    const html = form({ ownLimits: { ...none, volumeTop: null } })
+    expect(html).toContain('按成交额挑品种')
+    expect(html).not.toContain('只在前几名开新仓')
+    expect(form({ ownLimits: { ...none, volumeTop: null }, symbols: ['BTCUSDT-PERP.BINANCE'] })).not.toContain(
+      '按成交额挑品种',
+    )
+    expect(form({ ownLimits: none })).toContain('不支持这几项：按成交额挑品种')
+  })
+
   it('旧引擎的限额表单不给回撤线；要求过、引擎没有的线才给「不设」', () => {
     const own = { maxNotional: '1000', maxPositionNotional: '2000', drawdownStop: null }
     const gaps = [{ field: 'drawdownStop' as const, required: '100', actual: null }]

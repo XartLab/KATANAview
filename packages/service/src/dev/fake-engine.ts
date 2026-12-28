@@ -86,6 +86,21 @@ export function catalogFrame(): Frame {
   }
 }
 
+/** market.volumes 的回答：数是编的，照 k-atana attach.volumes_reply 从大到小。 */
+export function volumesFrame(): Frame {
+  return {
+    v: 2,
+    type: 'market.volumes',
+    ok: true,
+    instruments: [
+      { instrument: 'BTC-USDT-SWAP.OKX', quote_volume_24h: '4200000000' },
+      { instrument: 'ETH-USDT-SWAP.OKX', quote_volume_24h: '2100000000' },
+      { instrument: 'BTC-USDT.OKX', quote_volume_24h: '900000000' },
+      { instrument: 'SOL-USDT-SWAP.OKX', quote_volume_24h: '650000000' },
+    ],
+  }
+}
+
 /** 桥上的实例（snake_case）。 */
 export type FakeInstance = {
   id: string
@@ -104,6 +119,7 @@ export type FakeInstance = {
     loss_pause_minutes?: string | null
     max_hold_minutes?: string | null
     take_profit_steps?: string | null
+    volume_top?: string | null
   }
   /** 实例回撤线（k-atana#3831）；没设线也没锁是 null。 */
   drawdown?: {
@@ -125,6 +141,7 @@ const NO_EXITS = {
   loss_pause_minutes: null,
   max_hold_minutes: null,
   take_profit_steps: null,
+  volume_top: null,
 }
 const EXIT_KEYS = Object.keys(NO_EXITS) as (keyof typeof NO_EXITS)[]
 const NO_CAPS = { max_notional: null, max_position_notional: null, drawdown_stop: null, ...NO_EXITS }
@@ -445,7 +462,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         const [old, now] = [before[key], (next as typeof before)[key]]
         if (old == null || old === now) continue
         const smaller = key === 'loss_pause_minutes'
-        if (now == null || key === 'take_profit_steps' || (smaller ? +now < +old : +now > +old)) loosens.push(key)
+        if (now == null || key === 'take_profit_steps' || key === 'volume_top' || (smaller ? +now < +old : +now > +old))
+          loosens.push(key)
       }
       if (loosens.length > 0 && command.confirmed !== true)
         return { ok: false, message: `放宽要确认: ${loosens.join(', ')}`, loosens }
@@ -559,6 +577,14 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       }
       if (command.type === 'catalog') {
         client.send(JSON.stringify(fake.catalog))
+        return
+      }
+      if (command.type === 'market.volumes') {
+        client.send(
+          JSON.stringify(
+            fake.limits === 'old' ? { v: 2, type: 'error', message: `不认识的指令: 'market.volumes'` } : volumesFrame(),
+          ),
+        )
         return
       }
       if (command.type === 'preview') {

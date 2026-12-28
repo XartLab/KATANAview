@@ -14,6 +14,7 @@ import {
   type EngineLimitsResult,
   type EnginePreviewInput,
   type EnginePreviewResult,
+  type EngineVolumesResult,
   ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   engineFresh,
@@ -84,6 +85,8 @@ export type EngineStore = {
   history(from: number, to: number): Promise<EngineHistory>
   /** 启动前预估：引擎算，界面原样显示。 */
   preview(input: EnginePreviewInput): Promise<EnginePreviewResult>
+  /** 能交易的品种按 24 小时成交额从大到小（引擎给的）。 */
+  volumes(): Promise<EngineVolumesResult>
   /** 改实例自己的单笔与持仓名义上限；放宽没确认时引擎回拒并带 loosens。现值以快照为准。 */
   setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>
   /** 冷却到了的放宽再确认一次；取消还在等的放宽。 */
@@ -196,6 +199,8 @@ function gapFieldName(field: EngineLimitField): string {
       return t`最长持仓分钟数`
     case 'takeProfitSteps':
       return t`分批止盈`
+    case 'volumeTop':
+      return t`按成交额挑品种`
   }
 }
 
@@ -350,6 +355,17 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
       try {
         const [body] = await request(link, 'engine.instance.create', input)
         return asCreateResult(body)
+      } catch (error) {
+        return failure(error)
+      }
+    },
+    async volumes() {
+      try {
+        const [body] = await request(link, 'engine.volumes', {})
+        const value = body as EngineVolumesResult | null
+        return value && (value.ok === true || typeof value.message === 'string')
+          ? value
+          : { ok: false, message: t`引擎没有说原因` }
       } catch (error) {
         return failure(error)
       }

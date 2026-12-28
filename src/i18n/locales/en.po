@@ -15204,6 +15204,10 @@ msgstr "Market data replayed at the replay time (via the local service), not liv
 msgid "按当天涨停家数、最高连板、梯队档数、二板以上家数排名加权，得 0–100 的主线分，至少 3 家涨停才排。龙头是连板最高、再比成交额的那只，点一行联动它。下表是区间里当过当天第一的主线。现在只有模拟行情提供这张表。"
 msgstr "The main-line score (0–100) weights the rank of limit-up count, highest streak, number of streak tiers and count of 2+ streaks; a theme needs at least 3 limit-ups to rank. The leader is the highest streak, ties broken by turnover; click a row to link it. The lower table lists main lines that ranked first on some day in the range. Only the simulated feed provides this table for now."
 
+#: src/connections/service/engine.ts
+msgid "按成交额挑品种"
+msgstr "Pick by trading volume"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "按标签筛选"
 msgstr "Filter by tag"
