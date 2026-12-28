@@ -402,6 +402,12 @@ msgstr "{0} {1} {text}: show which stocks"
 #. placeholder {0}: axis.label
 #. placeholder {1}: axis.value
 #: src/analysis/adapters/EmotionRadarView.tsx
+msgid "{0} {1} 分"
+msgstr ""
+
+#. placeholder {0}: axis.label
+#. placeholder {1}: axis.value
+#: src/analysis/adapters/EmotionRadarView.tsx
 msgid "{0} {1} 分 · 权重 {weight}"
 msgstr "{0} {1} · weight {weight}"
 

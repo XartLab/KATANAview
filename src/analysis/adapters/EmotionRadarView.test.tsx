@@ -81,4 +81,12 @@ describe('EmotionRadarView', () => {
     expect(score(html)).toBe('48')
     expect(html).toContain('上游超时')
   })
+
+  // 读不懂的口径不回退出厂：轴的读数（标签与悬停读数同一段话）只报分数或缺数原因，不报任何权重。
+  it.each(['{oops', '{"weights":{"index":3,"money":-1}}'])('口径无效 %s 时轴读数不带权重', (tuning) => {
+    const html = render(<EmotionRadarView values={{ ...values, money: null }} tuning={tuning} onTuning={() => {}} />)
+    expect(html).toContain('指数 20 分')
+    expect(html).toContain('资金：缺数')
+    expect(html).not.toContain('权重')
+  })
 })

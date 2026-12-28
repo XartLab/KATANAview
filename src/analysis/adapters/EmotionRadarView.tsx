@@ -141,9 +141,9 @@ export function EmotionRadarView({
           describe={(axis) => {
             const why = reasons?.[axis.key]
             const weight = weightOf(axis.key as Dimension)
-            return axis.value === null
-              ? t`${axis.label}：缺数${why ? `（${why}）` : ''}`
-              : t`${axis.label} ${axis.value} 分 · 权重 ${weight}`
+            if (axis.value === null) return t`${axis.label}：缺数${why ? `（${why}）` : ''}`
+            // 读不懂的口径没有权重可报（下面的 tuning 只是给控件兜形状的出厂值）。
+            return invalid ? t`${axis.label} ${axis.value} 分` : t`${axis.label} ${axis.value} 分 · 权重 ${weight}`
           }}
           idle={
             invalid
