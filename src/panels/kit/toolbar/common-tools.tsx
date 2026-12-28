@@ -9,6 +9,7 @@ import { clearPanel, toggleFreeze } from './freeze-clear'
 import { FreezeTool } from './FreezeTool'
 import { GroupTool } from './GroupTool'
 import { ToolButton } from './PanelToolbar'
+import { comparePairOf } from '../compare-link'
 import { SymbolBlock } from '../symbol/SymbolBlock'
 import type { MenuEntry, PanelContext, SyncFlag, ToolSpec } from '../types'
 
@@ -23,11 +24,17 @@ const SYNC_FLAGS: readonly (readonly [SyncFlag, Text])[] = [
   ['time', msg`时间`],
 ]
 
+/** 多股对比第五对起：不在联动组里，但同一只的两张默认一起换品种。 */
+const pairedOnly = (ctx: PanelContext) => ctx.instance.group === null && comparePairOf(ctx.instance) !== null
+
 export const groupEntries = (ctx: PanelContext): MenuEntry[] => [
+  ...(pairedOnly(ctx)
+    ? [{ type: 'item', label: t`同一只的两张一起换`, checked: true, onSelect: () => {} } satisfies MenuEntry]
+    : []),
   {
     type: 'item',
     label: t`不联动`,
-    checked: ctx.instance.group === null,
+    checked: ctx.instance.group === null && !pairedOnly(ctx),
     onSelect: () => ctx.dispatch({ type: 'group', group: null }),
   },
   ...LINK_GROUPS.map((group): MenuEntry => ({
@@ -51,7 +58,7 @@ export const groupTool: ToolSpec = {
   label: msg`联动组`,
   side: 'left',
   keep: true,
-  render: (ctx) => <GroupTool ctx={ctx} entries={groupEntries(ctx)} />,
+  render: (ctx) => <GroupTool ctx={ctx} paired={pairedOnly(ctx)} entries={groupEntries(ctx)} />,
   menu: (ctx) => ({ type: 'submenu', label: t`联动组`, entries: groupEntries(ctx) }),
 }
 

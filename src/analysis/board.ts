@@ -460,10 +460,13 @@ export const isBoardPanel = (settings: { board?: unknown; definition?: unknown }
 /** 看板里用到的工具编号（不重复）。 */
 export const boardTools = (board: Board): string[] => [...new Set(allTiles(board).flatMap((tile) => tile.tools))]
 
+/** 是不是 A 股工具。单独一份与看板按同一条认（#3466）。 */
+export const isAshareTool = (id: string): boolean => id.startsWith('cn-')
+
 /** 是不是 A 股看板：取行情的格子全是 A 股工具（网页格、监控通知格不分市场）。涨跌颜色没选过时按它定（决策记录 0019）。 */
 export const isAshareBoard = (board: Board): boolean => {
   const tools = boardTools(board).filter((id) => id !== WEB_PAGE_TOOL && id !== MONITOR_TOOL)
-  return tools.length > 0 && tools.every((id) => id.startsWith('cn-'))
+  return tools.length > 0 && tools.every(isAshareTool)
 }
 
 const tile = (
@@ -952,6 +955,19 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('history', [0, 0, 40, 12], ['cn-sentiment-history', 'cn-daily-digest', 'cn-similar-days'], 'lead'),
       tile('breadth', [0, 12, 27, 12], ['cn-market-breadth']),
       tile('prev', [27, 12, 13, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
+    ],
+  ),
+  // 市场环境（TSP 对齐表 E01–E08，照 tick-stock-panel 的市场环境页，regime-tools.ts）：左列主图「环境走势」在上、阶段规律在下，右列总览在上、梯队五项在下（两列都铺满，不留空洞）。
+  builtIn(
+    'cn-regime-desk',
+    'after',
+    () => t`市场环境`,
+    () => t`环境综合分与五档、情绪周期阶段、梯队五项，同档同阶段的日子之后怎么走`,
+    () => [
+      tile('trend', [0, 0, 27, 17], ['cn-regime-trend'], 'lead'),
+      tile('phases', [0, 17, 27, 11], ['cn-regime-phases']),
+      tile('overview', [27, 0, 13, 14], ['cn-market-regime']),
+      tile('ladder', [27, 14, 13, 14], ['cn-regime-ladder']),
     ],
   ),
   builtIn(

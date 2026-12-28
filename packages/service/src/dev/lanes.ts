@@ -7,6 +7,7 @@
 //   POST   /__test/lanes/<lane>/dataset-fault {code, text}  让这条车道的模拟数据集取不到（code 是线上的原因码，如 format_changed）；不带 code 恢复（决策记录 0037 的浏览器测试用）
 //   POST   /__test/lanes/<lane>/quote-time {at}  模拟 A 股的行情时刻停在 at（价照走），造「数据源给的是旧报价」；null 恢复（#2453）
 //   POST   /__test/lanes/<lane>/backfill-report {filled, skipped}  这条车道的收件箱收到一次仓库回补的结果（filled: 补了几段、每段几行；skipped: 跳过几个序列）
+//   POST   /__test/lanes/<lane>/rate-limit {requests, gapMs, latencyMs, fail?, coolMs?}  往这条车道的限频夹具里压一串请求（lane-rate-limit.ts，#3002）
 //   POST   /__test/lanes/<lane>/dataset-override {dataset, params, rows}  这条车道的模拟数据集按这个参数取时回这几行（rows 为 null 撤掉）：
 //          A 股异动规则（#3038）的浏览器测试用它让板块成分的涨跌幅、封板盘口随时间变（模拟源的这两张表一天里不变；封板盘口要 data-engine 的原生模块）
 //   DELETE /__test/lanes/<lane>                清理：关掉这条车道上的连接
@@ -35,6 +36,7 @@ import type { HealthScope } from '../data-status/health-coverage.ts'
 import { createLaneSources } from './lane-sources.ts'
 import { createLaneDataStatus, type DataStatusFixture } from './lane-data-status.ts'
 import { createLaneHealth, parseHealthFixture, seedDataHealth, type LaneHealth } from './lane-data-health.ts'
+import { createLaneRateLimits, parseRateLimitFixture } from './lane-rate-limit.ts'
 import { createCnWatchService, type CnWatchService } from '../watch/cn-watch.ts'
 import type { createCnWatchHub } from '../watch/cn-watch-route.ts'
 import { createCnWatchStore } from '../watch/cn-watch-store.ts'
@@ -190,6 +192,7 @@ export function createLanes({
   const admin = digest(adminToken)
   const lanes = new Map<string, Lane>()
   const laneData = createLaneDataStatus()
+  const laneRates = createLaneRateLimits()
   const simFeedOf = (lane: Lane) => lane.scope.resolve(SIM_SOURCE_ID, lane.scope.clock)?.feed
   /** 每条车道的体检来源（#2859：目录盖过简称与上市日、每日存档），删车道时一起删。 */
   const laneHealth = new Map<string, LaneHealth>()
@@ -275,6 +278,7 @@ export function createLanes({
     // 删车道的仓库失败（目录删不干净之类）只记一笔，不能变成未处理的拒绝把整个测试服务带倒（#2653 浏览器测试撞过）
     laneHealth.delete(lane.id)
     laneData.remove(lane.id).catch((error: unknown) => console.error(`[lanes] 删车道 ${lane.id} 的仓库失败`, error))
+    laneRates.remove(lane.id)
     pageCalls?.detach(lane.id)
     mcp?.detach(lane.id)
     lanes.delete(lane.id)
@@ -297,6 +301,7 @@ export function createLanes({
         ...scope,
         sourceOf: (series) => health.backfill(scope.sourceOf(series), series.instrument),
         health: health.sources(() => lane.scope.resolve(SIM_SOURCE_ID, lane.scope.clock)),
+        rate: () => laneRates.snapshots(lane.id),
       }
     },
     scope: (principal: Principal) => (principal === MAIN_PRINCIPAL ? main : (lanes.get(principal)?.scope ?? null)),
@@ -469,6 +474,17 @@ export function createLanes({
           return true
         }
         await laneData.seed(lane.id, fixture, feed, lane.clock.now)
+        reply(response, 200, { ok: true })
+        return true
+      }
+      // 往这条车道的限频夹具里压一串请求（#3002 的「限速排队」）
+      if (lane && request.method === 'POST' && parts.length === 4 && parts[3] === 'rate-limit') {
+        const fixture = parseRateLimitFixture(await readJson(request))
+        if (!fixture) {
+          reply(response, 400, { error: 'invalid_request' })
+          return true
+        }
+        laneRates.push(lane.id, fixture)
         reply(response, 200, { ok: true })
         return true
       }

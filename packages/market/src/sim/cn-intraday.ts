@@ -97,6 +97,18 @@ function changeAt(series: Series, progress: number): number {
   return series.changePercent * progress + wiggle
 }
 
+/**
+ * 累计成交额占全天的比例：progress 0 到 1，0 处是 0、1 处正好是 1。每分钟的量照 A 股常见的 U 形走：开盘最重、午间最轻、尾盘回升。
+ * 密度取 1 + 2(1 − p)^8 + 1.5p^8 再归一，算出首 30 分钟约占两成、开盘一分钟约是午间的 3 倍、收盘一分钟约是 2.5 倍。
+ * 形状是模拟用的近似，没有拿真实分时量过（待核对：接上真实 cn.intraday 后按几天的分钟成交额校一次）。原来按 progress^1.1，
+ * 每分钟的量从开盘到收盘一路变大，画成柱看着像累计额（第 97 轮审查）。
+ */
+function cumAmountShare(progress: number): number {
+  const open = (2 / 9) * (1 - (1 - progress) ** 9)
+  const close = (1.5 / 9) * progress ** 9
+  return (progress + open + close) / (1 + 2 / 9 + 1.5 / 9)
+}
+
 function rowsOf(series: Series, date: string, now: number): DatasetRow[] {
   const minutes = sessionMinutes(date)
   const last = minutes.length - 1
@@ -109,7 +121,7 @@ function rowsOf(series: Series, date: string, now: number): DatasetRow[] {
     if (time > now) return
     const progress = index / last
     const change = changeAt(series, progress)
-    const cum = series.amount === null ? null : Math.round(series.amount * progress ** 1.1)
+    const cum = series.amount === null ? null : Math.round(series.amount * cumAmountShare(progress))
     const price = round(series.base * (1 + change / 100), 2)
     // 第一点（09:30 开盘那一点）给全天的 0.8%，当集合竞价的量；不然它是 0，开盘那根柱是空的。
     const amount = cum === null ? null : index === 0 ? Math.round((series.amount ?? 0) * 0.008) : cum - previous
@@ -144,7 +156,7 @@ function recentDays(date: string, count: number): string[] {
 
 /**
  * 两市（上证 + 深证综指）这一天到 now 为止的分钟累计成交额（预测成交的模拟原料），跟 cn.intraday 的分时同一份数。
- * power 改这一天的成交节奏（累计 = 全天 × 进度^power，分时本身用 1.1）、scale 改全天：模拟的往日节奏用它造出每天不同的形状。
+ * 形状跟分时用同一个 cumAmountShare，两边不许各写一份；power 改这一天的成交节奏（累计 = 全天 × 占比^power，不写是 1，就是分时本身）、scale 改全天：模拟的往日节奏用它造出每天不同的形状。
  */
 export function simTwoMarketCum(
   date: string,
@@ -160,7 +172,12 @@ export function simTwoMarketCum(
   return minutes.flatMap((time, index) =>
     time > now
       ? []
-      : [{ clock: hhmm(time), cum: Math.round(total * (shape.scale ?? 1) * (index / last) ** (shape.power ?? 1.1)) }],
+      : [
+          {
+            clock: hhmm(time),
+            cum: Math.round(total * (shape.scale ?? 1) * cumAmountShare(index / last) ** (shape.power ?? 1)),
+          },
+        ],
   )
 }
 

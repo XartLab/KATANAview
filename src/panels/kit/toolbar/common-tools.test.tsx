@@ -65,7 +65,7 @@ describe('工具条的联动组（groupTool，#1647）', () => {
     renderToStaticMarkup(
       <>
         {groupTool.render!({
-          instance: { group },
+          instance: { group, config: { settings: {} } },
           sync: {},
           dispatch: () => ({ ok: true }),
         } as unknown as PanelContext)}

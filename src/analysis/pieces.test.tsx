@@ -24,6 +24,7 @@ import {
   ladderLevels,
   ratingGroups,
   ratingItems,
+  seriesEventPlaces,
   seriesRegimes,
   timelineEvents,
 } from './pieces'
@@ -505,6 +506,47 @@ describe('新增件：行 → 件的数据', () => {
     expect(names.slice(-2).sort()).toEqual(['EMA (200)', 'SMA (200)'])
     expect(open).toContain('数据不够')
     expect(open).toContain('+0.038')
+  })
+})
+
+describe('Series 的事件落点（#2423）', () => {
+  const rows = [0, 1, 2, 3].map((i) => ({ time: 1_000 + i * 60, v: i }))
+  const f = { xField: 'time', labelField: 'name', detailField: 'leader', toneField: 'dir' }
+  it('毫秒时间落在不晚于它的最后一行；早于第一行或晚过最后一行一格以上的数进 outside', () => {
+    const out = seriesEventPlaces(
+      rows,
+      'time',
+      [
+        { time: 1_000 + 60, name: 'A', leader: 'x', dir: 'up' },
+        { time: 1_000 + 100, name: 'B', dir: 'down' },
+        { time: 500, name: 'early' },
+        { time: 1_000 + 3 * 60 + 61, name: 'late' },
+        { time: 1_000 + 3 * 60 + 30, name: 'C', dir: 'odd' },
+        { time: 1_000 + 60 },
+      ],
+      f,
+    )
+    expect(out.places.map((place) => [place.label, place.index, place.tone, place.detail])).toEqual([
+      ['A', 1, 'up', 'x'],
+      ['B', 1, 'down', undefined],
+      ['C', 3, undefined, undefined],
+    ])
+    expect(out.outside).toBe(3)
+  })
+
+  it('日子文字按相等找行，找不到的算图外', () => {
+    const days = [{ d: '2026-11-25' }, { d: '2026-11-26' }]
+    const out = seriesEventPlaces(
+      days,
+      'd',
+      [
+        { d: '2026-11-26', name: 'A' },
+        { d: '2026-11-20', name: 'B' },
+      ],
+      { ...f, xField: 'd' },
+    )
+    expect(out.places.map((place) => place.index)).toEqual([1])
+    expect(out.outside).toBe(1)
   })
 })
 

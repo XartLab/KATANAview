@@ -18,13 +18,19 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { DatasetDetail } from './DatasetDetail'
 import { declaredRows, storedRows, totalsOf, type Row } from './data-status-model'
+import { RateLimitSection } from './RateLimitSection'
+import { RateQueueCell } from './RateQueueCell'
+import { limiterFor, queueCell } from './rate-limit-model'
+import { useRateLimits } from './use-rate-limits'
+import { useRateText } from './use-rate-text'
 import { useDataStatus } from './use-data-status'
 import { useOutcomeText } from './use-outcome-text'
 
 // 「数据」面板（#2377，TSP 数据页 X14、数据健康检查 X15、数据修补 X16 里只做「重新取这一段」）：本地仓库里每个序列一行——来源、覆盖区间、缺口数、最近一次取数；
 // 点一行展开缺口与最近的取数记录，缺口旁有「重新取」。数据来自本机服务读的 data:check 同一份逻辑（决策记录 0046），不另算。
 // 按配置接的数据源（本地文件、HTTP）的数据不进本地仓库（决策记录 0044、0045），所以只列它们声明了什么，覆盖、缺口、取数写「—」并说明原因。
-// 限速排队数：各数据源的限频器还没有对外的只读计数，写「—」（另开测量票，不编数）。
+// 限速排队（#3002）：每秒读本机服务各限频器的快照（use-rate-limits.ts），一行按来源与数据集对上它的限频器（rate-limit-model.ts）：
+// 空闲写「—」，排着队写「几条 · 约几秒」，冷却写「冷却 · 还几秒」带原因；点开一行有「限速」一段。对不上、读不到写「—」并说原因。
 
 const LIGHT: Record<DatasetLight, LedState> = { ok: 'ok', warn: 'warn', danger: 'danger' }
 
@@ -34,6 +40,8 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   // 时间按显示时区写：时区变了要重画。
   useDisplayZone()
   const data = useDataStatus()
+  const rate = useRateLimits()
+  const { cellText } = useRateText()
   /** 重新取的结果写成一句话。 */
   const describeRefetch = (result: RefetchResult): string => {
     const parts: string[] = []
@@ -123,7 +131,20 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
   const dash = '—'
   const declaredWhy = t`按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算`
   const fetchText = (outcome: OutcomeStatus) => `${formatDateTime(outcome.at)} · ${outcomeText(outcome)}`
-  const queueWhy = t`各数据源的限频器还没有对外的排队计数`
+  // 读不到快照时不拿上一份冒充现在的：整列写「—」，原因写在悬停与表下面。
+  const rateUnavailable =
+    rate.status === null
+      ? rate.failed
+        ? t`读不到本机服务的限频快照（没连上，或服务版本还没有这个接口）`
+        : t`正在读限频快照`
+      : rate.failed
+        ? t`读不到本机服务的限频快照，停在上一次读到的时候，不当成现在的数`
+        : null
+  const limiterOf = (row: Row) => (rate.status ? limiterFor(row, rate.status.limiters) : null)
+  const queueText = (row: Row) => {
+    const limiter = limiterOf(row)
+    return rateUnavailable !== null || !limiter ? dash : cellText(queueCell(limiter))
+  }
   const columns: GridColumn<Row>[] = [
     {
       id: 'state',
@@ -208,17 +229,23 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
           <span title={row.kind === 'declared' ? declaredWhy : t`这个序列没有取数记录`}>{dash}</span>
         ),
     },
-    { id: 'queue', type: 'custom', text: () => dash, cell: () => <span title={queueWhy}>{dash}</span> },
+    {
+      id: 'queue',
+      type: 'custom',
+      text: queueText,
+      cell: (row) => <RateQueueCell limiter={limiterOf(row)} unavailable={rateUnavailable} />,
+    },
   ]
-  // 各列宽度是版面取舍，合计 1000，没有实测依据，待定（#2388）。
+  // 各列宽度是版面取舍，合计 1000，没有实测依据，待定（#2388）。限速排队从 80 加到 140（#3002）：要放下「12 条 · 约 120 秒」与「冷却 · 还 120 秒」的标签，
+  // 从「最近一次取数」（240 → 200）与「数据集」（220 → 200）匀出来。
   const layout: GridColumnLayout[] = [
     { id: 'state', label: t`状态`, width: 110, visible: true },
-    { id: 'dataset', label: t`数据集`, width: 220, visible: true },
+    { id: 'dataset', label: t`数据集`, width: 200, visible: true },
     { id: 'source', label: t`来源`, width: 100, visible: true },
     { id: 'coverage', label: t`覆盖（UTC 日）`, width: 190, visible: true },
     { id: 'gaps', label: t`缺口`, width: 60, visible: true },
-    { id: 'fetch', label: t`最近一次取数`, width: 240, visible: true },
-    { id: 'queue', label: t`限速排队`, width: 80, visible: true },
+    { id: 'fetch', label: t`最近一次取数`, width: 200, visible: true },
+    { id: 'queue', label: t`限速排队`, width: 140, visible: true },
   ]
   const expanded = new Set(open ? [open] : [])
 
@@ -250,19 +277,24 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
         rowId={(row) => row.id}
         label={t`数据集`}
         rowProps={(row) => ({ 'data-dataset': row.id })}
-        renderSubRow={(row) =>
-          row.kind === 'stored' ? (
+        renderSubRow={(row) => {
+          const limit = <RateLimitSection row={row} limiter={limiterOf(row)} unavailable={rateUnavailable} />
+          return row.kind === 'stored' ? (
             <DatasetDetail
               dataset={row.status}
               busy={busy.has(row.id)}
               canRefetch={writable && row.status.source !== null}
               notice={notices[row.id] || null}
               onRefetch={(span) => void refetch(row.status, span)}
+              limit={limit}
             />
           ) : (
-            <p className="kc-data-muted kc-data-detail">{declaredWhy}</p>
+            <div className="kc-data-detail">
+              <p className="kc-data-muted">{declaredWhy}</p>
+              {limit}
+            </div>
           )
-        }
+        }}
         expanded={expanded}
         onOpen={(row) => setOpen(open === row.id ? null : row.id)}
         onExpandedChange={(id, next) => setOpen(next ? id : null)}
@@ -275,7 +307,11 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
       />
       <ul className="kc-data-notes kc-data-muted" aria-label={t`「—」的原因`}>
         {rows.some((row) => row.kind === 'declared') && <li>{t`没进仓库的行：${declaredWhy}`}</li>}
-        <li>{t`限速排队：${queueWhy}`}</li>
+        <li>
+          {rateUnavailable !== null
+            ? t`限速排队：${rateUnavailable}`
+            : t`限速排队：「—」是没在排队，或这个数据集的来源没有登记限频器（悬停看是哪一种）`}
+        </li>
       </ul>
     </div>
   )

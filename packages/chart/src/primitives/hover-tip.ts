@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fontSize, scaleFont, withAlpha } from '../render/canvas'
+import { fontSize, scaleFont, paintLabelBox } from '../render/canvas'
 import type { TipRun, Tooltip } from '../model/types'
 import type { PrimitiveScope } from './primitive'
 
@@ -180,16 +180,13 @@ export function drawTip(scope: PrimitiveScope, anchor: TipAnchor, tip: Tooltip, 
     if (top <= bottom) obstacles = [...obstacles, { left, right: left + width, top, bottom }]
   }
   const { left, top } = placeTip(anchor, { width, height }, scope, obstacles)
-  ctx.fillStyle = withAlpha(options.colors.crosshairLabel, 0.96)
-  ctx.beginPath()
-  ctx.roundRect(left * dpr, top * dpr, width * dpr, height * dpr, 3 * dpr)
-  ctx.fill()
+  const ink = paintLabelBox(ctx, options.colors, left * dpr, top * dpr, width * dpr, height * dpr, 3 * dpr, 0.96)
   ctx.textBaseline = 'middle'
   rows.forEach((row, index) => {
     let x = (left + PAD_X) * dpr + (row.indent ? indent : 0)
     const y = (top + PAD_Y + lineHeight * (index + 0.5)) * dpr
     for (const run of row.runs) {
-      ctx.fillStyle = run.color ?? options.colors.crosshairLabelText
+      ctx.fillStyle = run.color ?? ink
       if (!run.tabular) {
         ctx.textAlign = 'left'
         ctx.fillText(run.text, x, y)

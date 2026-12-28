@@ -4,7 +4,7 @@
 import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { describeDataset } from '@katanaview/market/wire/dataset'
 import { CN_INDICES } from '@katanaview/market/wire/cn/market'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { newConnection, openSourceIds } from './connect/connection'
 import { serviceSources } from './sources/service-sources'
 import { setReplay, startReplay } from './sources/replay'
@@ -99,11 +99,20 @@ describe('数据集跟时间光标走（产品盘点「时间光标」）', () =
   const replay = (scope: 'single' | 'all') =>
     setReplay(startReplay({ session: 7, scope, owner: 'chart-1', start: 1_000, step: 60_000, speed: 1 }, 2_000))
 
-  it('没在回放：取实时的表', () => {
+  /** 取一次表，问的是不是实时的取表方法（datasetProvider 在外面记一笔「最近一次」，函数本身不是同一个）。 */
+  const expectLive = async (get: () => ReturnType<typeof datasetProvider>) => {
+    const live = vi.fn(async () => ({ source: { provider: 'eastmoney', fallback: false } }) as never)
+    const spy = vi.spyOn(serviceSources, 'query').mockReturnValue(live)
+    const provider = get()
+    spy.mockRestore()
+    await provider!.query('cn.indices', {}, new AbortController().signal)
+    expect(live).toHaveBeenCalledOnce()
+  }
+
+  it('没在回放：取实时的表', async () => {
     serviceSources.set([info('ashare', true)])
-    const provider = datasetProvider('cn.indices', ['service:ashare'])
-    expect(provider?.clock).toBe('live')
-    expect(provider?.query).toBe(serviceSources.query('service:ashare'))
+    expect(datasetProvider('cn.indices', ['service:ashare'])?.clock).toBe('live')
+    await expectLive(() => datasetProvider('cn.indices', ['service:ashare']))
   })
 
   it('全部图表的回放开着、来源能回放：按回放时刻取（带这一段回放的编号，不是实时那一份）', () => {
@@ -129,13 +138,13 @@ describe('数据集跟时间光标走（产品盘点「时间光标」）', () =
     expect(serviceSources.replayQuery('service:my-indices', 7)).toBeNull()
   })
 
-  it('行情能回放、数据集不能回放（币安、OKX 的回放里没有 query）：不给回放的取表方法，照实标出来', () => {
+  it('行情能回放、数据集不能回放（币安、OKX 的回放里没有 query）：不给回放的取表方法，照实标出来', async () => {
     serviceSources.set([info('ashare', true)])
     replay('all')
     expect(serviceSources.canReplay('service:ashare')).toBe(true)
     expect(serviceSources.replayQuery('service:ashare', 7)).toBeNull()
     const provider = datasetProvider('cn.indices', ['service:ashare'])
     expect(provider?.clock).toBe('liveDuringReplay')
-    expect(provider?.query).toBe(serviceSources.query('service:ashare'))
+    await expectLive(() => datasetProvider('cn.indices', ['service:ashare']))
   })
 })

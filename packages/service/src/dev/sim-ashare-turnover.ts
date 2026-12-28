@@ -24,10 +24,10 @@ export const simCnTurnoverSpecs = (): DatasetSpec[] => [
 
 export const isSimCnTurnover = (dataset: string): boolean => dataset === CN_TURNOVER_PROJECTION.id
 
-/** 往日的节奏形状：由日子定死，每天不同。 */
+/** 往日的节奏形状：由日子定死，每天不同；power 在 1（跟今天一样的节奏）上下，有的天早盘重一点、有的天轻一点。 */
 function pastShape(date: string) {
   const index = Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY)
-  return { power: 1.04 + (index % 4) * 0.04, scale: 0.9 + ((index * 7) % 5) * 0.05 }
+  return { power: 0.94 + (index % 4) * 0.04, scale: 0.9 + ((index * 7) % 5) * 0.05 }
 }
 
 export async function querySimCnTurnover(

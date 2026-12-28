@@ -61,17 +61,33 @@ test('ashare-tools-breadth', async ({ page }) => {
   const counts = page.locator('[data-slot="distribution-bin"] .k-dist-count')
   await expect(counts).toHaveCount(11)
   for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d{1,3}(,\d{3})*$/)
-  // 情绪温度（KatanaUI 的 SentimentGauge）：总分是 0 到 100 的整数，口径写「规则评分 · 未历史校准」；六个维度各有一个数，没有哪个是「—」。
-  const sentiment = page.locator('[data-slot="sentiment-gauge"]')
-  await expect(sentiment.locator('[data-slot="sentiment-score"]')).toHaveText(/^\d{1,3}$/)
-  await expect(sentiment.locator('[data-slot="sentiment-basis"]')).toHaveText('规则评分 · 未历史校准')
-  const gauges = page.locator('.kc-an-gauge')
-  await expect(gauges).toHaveCount(6)
-  for (const name of ['指数', '赚钱', '资金', '投机', '抗跌', '主线'])
-    await expect(
-      gauges.filter({ has: page.getByText(name, { exact: true }) }).locator('.kc-an-gauge-value'),
-    ).toHaveText(/^\d{1,3}$/)
-  await expect(page.locator('.kc-an-gauge-fill').first()).toBeVisible()
+  // 情绪雷达（#2670，KatanaUI 的 RadarChart）：六根轴各写一个 0–100 的读数，中心是总分与档位，口径写「TSP 出厂口径」。
+  const emo = page.locator('.kc-emo')
+  const values = emo.locator('.k-radar-label-value')
+  await expect(values).toHaveCount(6)
+  for (const text of await values.allTextContents()) expect(text).toMatch(/^\d{1,3}$/)
+  await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(/^\d{1,3}$/)
+  await expect(emo.locator('[data-slot="emotion-level"]')).toHaveText(/^(强势|偏强|震荡|偏弱|弱势)$/)
+  await expect(emo).toContainText('TSP 出厂口径')
+  await expect(emo.locator('.k-radar-area')).toBeVisible()
+  // 悬停一维：读数行写这一维的分与权重。
+  await emo.locator('g.k-radar-axis[data-key="speculation"] .k-radar-hit').hover()
+  await expect(emo.locator('[data-slot="radar-readout"]')).toHaveText(/^投机 \d{1,3} 分 · 权重 1$/)
+  // 调口径：只留「投机」一维的权重，总分就等于投机分，格子标「自定义口径」；恢复出厂后回到原来的分。
+  const before = await emo.locator('[data-slot="emotion-score"]').textContent()
+  const speculation = await emo.locator('g.k-radar-axis[data-key="speculation"] .k-radar-label-value').textContent()
+  await emo.getByRole('button', { name: '调口径' }).click()
+  for (const name of ['指数', '赚钱', '资金', '抗跌', '主线']) {
+    const input = emo.getByLabel(`${name}权重`)
+    await input.fill('0')
+    await input.press('Enter')
+  }
+  await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(speculation!)
+  await expect(emo.locator('[data-slot="emotion-custom"]')).toHaveText('自定义口径')
+  await expect(emo.locator('[data-slot="radar-readout"]')).toHaveText('总分按自定义权重算')
+  await emo.getByRole('button', { name: '恢复 TSP 出厂口径' }).click()
+  await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(before!)
+  await expect(emo.locator('[data-slot="emotion-custom"]')).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -1592,16 +1608,16 @@ test('ashare-tools-market-stats-trend', async ({ page }) => {
     )
     expect(counts.reduce((sum, value) => sum + value, 0)).toBe(4980)
   }
-  // 涨的那段读语义 token（跟着涨跌颜色的约定走），跌的那段是另一种颜色。
+  // 涨的那段读语义 token（跟着涨跌颜色的约定走），跌的那段是另一种颜色。token 在格子里读：A 股格子自己定红涨绿跌（#3466），外面是另一套。
   const color = (tone: string) =>
     page
       .locator(`.kc-an-segbar-track .k-gauge-seg[data-tone="${tone}"]`)
       .first()
       .evaluate((el) => getComputedStyle(el).backgroundColor)
-  const upToken = await page.evaluate(() => {
+  const upToken = await legends.first().evaluate((legend) => {
     const probe = document.createElement('i')
     probe.style.color = 'var(--pnl-up)'
-    document.body.append(probe)
+    legend.append(probe)
     const value = getComputedStyle(probe).color
     probe.remove()
     return value

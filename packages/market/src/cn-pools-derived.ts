@@ -74,6 +74,22 @@ const STRONG_MOVE = 3
 const HIGH_VOLUME_RATIO = 1.5
 /** 主线取概念、行业各自涨幅最高的几个（TSP：concept_rank / industry_rank 的 leading[:3]）。 */
 const MAINLINE_TOP = 3
+/**
+ * 强势、弱势家数（#2423，TSP D04「强弱势家数」）：全市场里涨幅不低于 +3%、跌幅不低于 −3% 的只数，同 cnMarketMetrics 里算 strong_diff_pct 用的那条线
+ * （TSP：change_pct >= 0.03 / <= -0.03）。没有快照是 null。停牌（没有成交量、涨跌幅 0）的票不算，同 cnMarketMetrics。
+ */
+export function strongCounts(snapshot: readonly DatasetRow[]): {
+  strongUp: number
+  strongDown: number
+} | null {
+  const rows = snapshot.filter((row) => (numberOf(row.volume) ?? 0) > 0 || (numberOf(row.changePercent) ?? 0) !== 0)
+  if (rows.length === 0) return null
+  const changes = rows.map((row) => numberOf(row.changePercent)).filter((value) => value !== null)
+  return {
+    strongUp: changes.filter((value) => value >= STRONG_MOVE).length,
+    strongDown: changes.filter((value) => value <= -STRONG_MOVE).length,
+  }
+}
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 
 /**
@@ -166,6 +182,7 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
     ...(sealRate === null ? {} : { seal_rate: sealRate }),
   }
   const overall = emotionScore(metrics, config)
+  const strong = options.market ? strongCounts(options.market.snapshot) : null
   const complete = overall.missing.length === 0
   /** 一个维度的分；缺数（或口径里没有这个维度）是 null。 */
   const scoreOfDimension = (key: string) => {
@@ -194,6 +211,8 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
     mainlineScore: scoreOfDimension('mainline'),
     emotionScore: complete ? overall.score : null,
     emotionLabel: complete ? overall.level : null,
+    strongUp: strong?.strongUp ?? null,
+    strongDown: strong?.strongDown ?? null,
   }
 }
 

@@ -2,6 +2,7 @@
 /* oxlint-disable katana-i18n/no-cjk-literal -- 推到群里的正文这一版只有中文（同 alerts/webhook.ts 的说明：服务端还没有界面语言的偏好可读） */
 // 无人值守任务的报告推到通知渠道时的排版（#2774，TSP R06）：报告（Markdown）→ 各渠道的请求体。纯函数，只依赖市场包的交易日历，
 // 不碰 Node 与 DOM（以后搬进 Rust 也照这个形状），金样例在 fixtures/report-message/。
+// 邮件的 HTML 排版在 alerts/email-message.ts（同样是纯函数）。
 // 口径参考 TSP backend/app/services/webhook_adapter.py:176-238（send_feishu_card：interactive 卡片、lark_md 正文）
 // 与 :366-421（send_custom：稳定的 JSON 信封），读取提交 ef7a9c9，MIT，按本仓库架构重写。
 // 跟 TSP 不同的两处：超长不悄悄截（TSP 的 _truncate_card 截完只补一个「…」），写出原文多少字、这里给了多少、全文去哪看（不变量「不悄悄截断」）；
@@ -13,12 +14,15 @@
 // - Discord：Execute Webhook 的 content 最多 2000 个字符（https://docs.discord.com/developers/resources/webhook）。
 // - Telegram：sendMessage 的 text 1 到 4096 个字符（https://core.telegram.org/bots/api#sendmessage）。
 // - 企业微信群机器人（2026-12-20 读 developer.work.weixin.qq.com/document/path/91770）：markdown 的 content 最长 4096 字节（utf8）。
+// - 企业微信智能机器人（长连接主动发送，#3104）：markdown 的 content 按 20480 字节管，出处与「待核对」见 alerts/wecom-bot-message.ts。
 // - 钉钉自定义机器人：markdown 消息要 title 与 text；请求体 20000 字节是起步值，官方文档里的确切上限和单位没核对到，待核对，先按它管。
 // - Slack：text 建议不超过 4000 个字符，超过 40000 才被截（https://docs.slack.dev/reference/methods/chat.postMessage/，2026-12-20 读）。
 // 字符数按 JS 的 UTF-16 码元数算：一个码点至少占一个码元，按码元数不超，按字符数一定不超。
 // 通用 JSON：收的是用户自己的系统，没有外部上限，不截。
 
 import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market/rules'
+import { DEFAULT_UPDOWN, emailHtml, markdownToHtml, type EmailMessage, type UpDown } from '../alerts/email-message.ts'
+import { WECOM_BOT_MAX_BYTES } from '../alerts/wecom-bot-message.ts'
 
 export const DISCLAIMER = 'AI 生成，仅供参考，不构成投资建议'
 export const FULL_TEXT_AT = '全文见 KATANAview'
@@ -208,6 +212,21 @@ export function reportText(message: ReportMessage): string {
   return [reportTitle(message), text, `${sourcesLine(sources)}\n${DISCLAIMER}`].join('\n\n')
 }
 
+/**
+ * 邮件（#3089）：主题是报告标题（带 A 股交易日），正文纯文本与 HTML 各一份，不截（邮件没有群机器人那样的长度上限）。
+ * HTML 把 Markdown 的标题、列表、粗体排出来，带正负号的百分比按用户的涨跌配色上色（alerts/email-message.ts）；注脚写来源与合规行。
+ */
+export function reportEmail(message: ReportMessage, updown: UpDown = DEFAULT_UPDOWN): EmailMessage {
+  const { text, sources } = reportSources(message.markdown)
+  const title = reportTitle(message)
+  const footer = [sourcesLine(sources), DISCLAIMER]
+  return {
+    subject: title,
+    text: reportText(message),
+    html: emailHtml(title, markdownToHtml(text, updown), footer),
+  }
+}
+
 /** 通用 JSON 的信封：字段稳定，加字段不改版本号，删或改意思才加。 */
 export function reportEnvelope(message: ReportMessage) {
   const { sources } = reportSources(message.markdown)
@@ -233,8 +252,11 @@ export function reportEnvelope(message: ReportMessage) {
 export function formatReport(
   target: { preset: string; chatId?: string },
   message: ReportMessage,
+  updown: UpDown = DEFAULT_UPDOWN,
 ): FormattedReport | null {
   switch (target.preset) {
+    case 'email':
+      return { body: reportEmail(message, updown), truncated: null }
     case 'feishu':
       return feishu(message)
     case 'discord': {
@@ -253,6 +275,15 @@ export function formatReport(
         (built) => utf8Bytes((built as { markdown: { content: string } }).markdown.content),
         WECOM_MAX_BYTES,
         '4096 字节',
+      )
+    case 'wecom-bot':
+      // 发到哪个会话由长连接按渠道勾的会话填（chatid），这里只排 markdown。
+      return markdownOf(
+        message,
+        (content) => ({ msgtype: 'markdown', markdown: { content } }),
+        (built) => utf8Bytes((built as { markdown: { content: string } }).markdown.content),
+        WECOM_BOT_MAX_BYTES,
+        '20480 字节',
       )
     case 'dingtalk':
       return markdownOf(

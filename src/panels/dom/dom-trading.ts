@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { D, dec, type Order } from '@katanaview/ledger'
+import { D, dec, type Account, type Order } from '@katanaview/ledger'
+import { isCnVenue, parseSymbolRef } from '@katanaview/market/catalog'
 import type { DomOrderMark } from './dom-orders'
 
 // 盘口点价下单的纯函数（#1700）：委托 → 盘口标记、价位 → 价格串、数量预设、改价走改单还是撤了重下（走哪条看网关报的场所能力，host.execution.canAmend）。
@@ -42,4 +43,21 @@ export function qtyPresets(minQty: number | undefined, qtyStep: number | undefin
     label: times === 1 ? 'min' : `×${times}`,
     qty: new D(String(base)).times(times).toFixed(),
   }))
+}
+
+/** 人定过的数量（自己填、点预设、或在确认框里点过头），记在哪个品种上。 */
+export type ConfirmedQty = { symbol: string; qty: string }
+
+/**
+ * 沪深北实盘账户上点一下就下单：数量是预填的一手、人没定过时不直接发，先让人确认数量（确认门槛空着也一样）。
+ * 模拟盘和交易所的模拟账户不拦。
+ */
+export function needsQtyConfirm(order: {
+  symbol: string
+  source: Account['source']
+  qty: string
+  confirmed: ConfirmedQty | null
+}): boolean {
+  if (order.source !== 'live' || !isCnVenue(parseSymbolRef(order.symbol).venue?.id ?? '')) return false
+  return order.confirmed?.symbol !== order.symbol || order.confirmed.qty !== order.qty
 }

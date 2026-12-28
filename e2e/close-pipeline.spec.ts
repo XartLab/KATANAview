@@ -19,7 +19,9 @@ test('车道拨到收盘后：盘后管道补跑之前的交易日、等收盘�
   // 盘后页读本机服务：把页面里的「找服务」交给面板（桌面壳那条路），指向这条车道（同 data-status.spec.ts）。
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   await openPanel(page, {
     kind: 'dataStatus',

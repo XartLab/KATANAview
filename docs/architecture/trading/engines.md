@@ -108,7 +108,8 @@
   - 引擎：Nautilus 的 `LiveNode.add_strategy` 在节点跑着时报错，但同版本带 `Controller`：挂上 = 引擎校验、建好策略、经 Controller 在运行中的节点上登记并启动、成功后才记进配置旁的 `<配置名>.instances.json`；删已停止的实例 = Controller 摘掉策略。节点不重建，别的实例的挂单、编号、模拟账户都不动（旧做法停节点重建，会撤掉真场所上的入场挂单）。挂上的实例重启照装；面板停了的记成停止，重启后列成「已停」，只能删。
   - op：`engine.catalog`（`{}`）、`engine.instance.create`（`{catalogId, name, instrument?, account?, params, maxNotional?, maxPositionNotional?, drawdownStop?, maxConsecutiveLosses?, lossPauseMinutes?, maxHoldMinutes?, takeProfitSteps?}`）、`engine.instance.remove`（`{id, reason?}`，走实例指令那一路），只给 `ui`。
     `create` 转发前服务按最近一次 catalog 查一遍（`checkCreate`：能挂、实例名、品种在节点的品种里、账户、参数合 schema），不过回 `{ ok: false, error: 'invalid', fields, message }`，按字段写在表单里；过了才发给引擎，等回执 15 秒（引擎在节点线程里建策略、读品种主表）。三项上限随指令带给引擎。
-  - 界面：品种先取联动组里图表的品种（只在引擎给的 OKX 品种里对，不跨交易所猜），参数只发改过的；新实例的行进场时轻落一下。
+  - 界面：品种先取联动组里图表的品种（图表品种跟引擎给的品种写法一样就直接用，A 股如此；否则只在引擎给的 OKX 品种里对，不跨交易所猜），参数只发改过的；新实例的行进场时轻落一下。
+  - A 股节点（`venues[0].market` 是 `ashare`）：引擎的 schema 和清单还是按加密品种写的、也不带一手（k-atana#4199），面板补三处。单位 `USDT` 显示成 `CNY`；`amount`、`capital`、`lower`、`upper` 不沿用引擎默认值；一手取市场包 `rulesFor().lot`。有实时现价时，每期金额代填成涨停价上的最少股数（向上取整到百元），总投入按 schema 里 `capital.default / amount.default` 的比例代填（引擎没给出就留空），定投在总投入下面写约买几期后停；没有现价不代填。人改过金额就不再代填，从回测启动的参数也不覆盖。填了 `amount` 但买不起一手时「启动」「先回测」都禁用；没有现价不拦。
   - 从回测启动（#3198）：版本以 catalog 回答为准，界面不写死。清单里没有、挂不了、参数不认，三种都不启动并写下一步；引擎多了参数、改了策略说明或参数的标题、单位、说明，引擎的规则跟回测不同，或这个版本没核对过，都列出差别，勾选后才发 `instance.create`；核对过、规则一样的版本不用勾。
     回测脚本是照引擎规则另写的，一致性靠 `src/panels/backtest/tsmom-engine.json` 守：引擎源码逐根算出的仓位，默认参数和几组调过的，各在 1 分钟、1 小时、日线上跑，单测拿它对界面的脚本。k-atana 改了 `crypto_tsmom` 就跑 `python scripts/tsmom_engine_golden.py --repo <k-atana 目录>`：说「规则没变」就只加 `--write` 更新版本号；说「规则变了」会列出从哪根开始不同，先改脚本再 `--write`；退出码 1 只表示规则变了，2 是没法比（空壳不够用、读不到仓库等），先看报错。
 

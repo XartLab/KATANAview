@@ -1078,6 +1078,10 @@ msgstr "Recent trades"
 msgid "这个数据源不提供订单簿或逐笔"
 msgstr "This data source does not provide an order book or trades"
 
+#: src/panels/dom/use-dom-trading.ts
+msgid "这个数量是预填的，你还没有改过。核对后确认，这个品种按这个数量下单。"
+msgstr "This quantity was prefilled and you have not changed it. Check it and confirm; this symbol then trades at this quantity."
+
 #: src/panels/dom/DomTradeBar.tsx
 msgid "连接交易账户"
 msgstr "Connect trading account"

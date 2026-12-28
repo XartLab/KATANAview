@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from '../access.ts'
 import { createRouter, type Destination, type Silence } from '../alerts/router.ts'
 import type { DestinationView } from '../alerts/store.ts'
+import type { WebhookPreset } from '../alerts/webhook.ts'
 import { createChatService } from '../chat/route.ts'
 import { fakeChatAdapter } from '../dev/fake-chat-model.ts'
 import { createInboxService } from '../inbox/route.ts'
@@ -26,7 +27,7 @@ type Received = { url: string; body: Record<string, any> }
 function fakeChannels(options: { silences?: Silence[] } = {}) {
   const received: Received[] = []
   const failures: string[] = []
-  const destinations: Destination[] = [
+  const destinations: (Destination & { preset: WebhookPreset })[] = [
     { id: 'dfeishu1', name: '飞书群', preset: 'feishu', url: 'https://hooks.test/feishu', enabled: true },
     { id: 'djson001', name: '自建系统', preset: 'json', url: 'https://hooks.test/json', enabled: true },
     { id: 'dbroken1', name: '坏掉的', preset: 'discord', url: 'https://hooks.test/broken', enabled: true },

@@ -160,3 +160,22 @@ describe('合不出来的周期', () => {
     expect(textOf(statuses[0]!.message!)).toContain('1m')
   })
 })
+
+describe('限速快照登记的是在用的请求口（#3003 评审）', () => {
+  it('同一个连接再打开一次（「重新检测」会这样）：先打开、在用的那一份取数，快照里记得到', async () => {
+    const parsed = parseConfig(DEMO_YAML, { venues: ['DEMOEX'] })
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.problems))
+    const time = manualClock(FIRST_BAR + 180 * MINUTE + 10_000)
+    const exchange = createFakeExchange({ now: time.clock.now })
+    const adapter = customAdapter(parsed.config, { fetch: exchange.fetch, now: time.clock.now })
+    const live = adapter.open(time.clock)
+    adapter.open(time.clock)
+    await live.feed!.getBars({ symbol: ID, interval: 'M5', limit: 2, end: FIRST_BAR + 57 * MINUTE, signal })
+    const sent = adapter
+      .limiters()
+      .filter((item) => item.datasets.includes('ohlcv-1m'))
+      .map((item) => item.meter.rate().minute.sent)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toBeGreaterThan(0)
+  })
+})

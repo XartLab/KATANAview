@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { labelColors } from '../render/canvas'
 import type { ChartLabelId } from '../model/labels'
 import type { ChartColors, LegendBox } from '../model/types'
+import { floatShadow } from './button-kit'
 
 // 回到最新（照 TradingView 的「滚动到最新的 K 线」）：最新一根滚出视野时在主图右下角淡入，点了平滑滚回去。
 
@@ -51,10 +53,11 @@ export function createLatestButton(
   return {
     relabel,
     paint(colors) {
-      button.style.background = colors.crosshairLabel
-      button.style.color = colors.crosshairLabelText
+      const label = labelColors(colors)
+      button.style.background = label.background
+      button.style.color = label.text
       button.style.border = `1px solid ${colors.axisLine}`
-      button.style.boxShadow = '0 2px 8px rgba(0,0,0,.35)'
+      button.style.boxShadow = floatShadow(colors.background)
     },
     sync(away, axisWidth, axisHeight) {
       place = { right: axisWidth + BUTTON.gap, bottom: axisHeight + BUTTON.gap }

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A risk per trade you type while the estimate is loading stays yours.** Typing the strategy''s default value before the first estimate came back no longer gets replaced by the suggestion. ([#3329](https://github.com/XartLab/KATANAview/pull/3329))'
+time: 2026-12-28T14:00:00+08:00

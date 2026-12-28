@@ -53,9 +53,11 @@ import {
   isQtyUnit,
   pctOfAvailable,
   requestText,
-  switchUnit,
   toContracts,
   UNIT_NAMES,
+  clearQty,
+  readQty,
+  writeQty,
   unitFor,
   unitsOf,
   unitText,
@@ -172,7 +174,7 @@ export function OrderTicketForm({
     closeOnTrigger,
     watchMode,
     bbo,
-    closeTyped,
+    closeTyped: closeEntry,
     reduceChecked,
     message,
     confirming,
@@ -192,8 +194,6 @@ export function OrderTicketForm({
   const code = instrumentCode(instrument)
   const currency = account.currency
   const type: OrderType = isOrderType(ctx.settings.type) ? ctx.settings.type : 'limit'
-  const typed = typeof ctx.settings.qty === 'string' ? ctx.settings.qty : ''
-  const fallbackQty = defaultQty(instrument, given?.minQty)
   const tick = spec?.tickSize ?? '0'
   const exitsOk = exitsAllowed(type)
   const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
@@ -204,7 +204,11 @@ export function OrderTicketForm({
   const faceValue = given?.faceValue ?? null
   const riskQty = ctx.settings.riskQty === true
   const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null, riskQty)
+  const { typed, refill: openRefill } = readQty(ctx.settings.qtyEntry, unit)
+  const fallbackQty = defaultQty(instrument, given?.minQty)
   const closeUnit: QtyUnit = isMoneyUnit(unit) ? 'base' : unit
+  const { typed: closeTyped, refill: closeRefill } = readQty(closeEntry, closeUnit)
+  const refill = closing ? closeRefill : openRefill
   const { setting, reload: reloadMargin } = useMarginSetting(host.execution, account.id, instrument, trading.connected)
   const qtyStep = parseDec(spec?.qtyStep ?? '0')?.gt(0) ? spec!.qtyStep : (appQtyStep(instrument) ?? '0')
   const contractSize = spec?.contractSize ?? '1'
@@ -251,6 +255,7 @@ export function OrderTicketForm({
     otherBookCount: others.length,
     typed,
     closeTyped,
+    refill,
     fallbackQty,
     unit,
     closeUnit,
@@ -309,18 +314,26 @@ export function OrderTicketForm({
   const clearError = () => dispatch({ type: 'setMessage', message: null })
   const setTyped = (value: string) => {
     clearError()
-    ctx.dispatch({ type: 'set', key: 'qty', value })
+    ctx.dispatch({ type: 'set', key: 'qtyEntry', value: writeQty(value, unit) })
   }
+  const setCloseTyped = (value: string, clear = false) =>
+    dispatch({ type: 'setCloseTyped', value: writeQty(value, closeUnit), clearError: clear })
+  const shownUnit = closing ? closeUnit : unit
   const changeUnit = (next: string) => {
-    if (!isQtyUnit(next)) return
-    if (closing) {
-      dispatch({ type: 'setCloseTyped', value: switchUnit(closeTyped, closeUnit, next, neutral, qtyStep) })
-    } else setTyped(switchUnit(typed, unit, next, neutral, qtyStep))
-    ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
+    if (next !== shownUnit && isQtyUnit(next)) ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
   }
+  // 单位设置一变就清空填的数（#3460），不按价格换算，换算会让下单数量悄悄变。开仓的数存在面板设置里，由 spec 的
+  // resetOnChange 在写设置时清；平仓的数只在这张表单里，盯着设置清。换品种不改这项设置，由 readQty 按单位拦。
+  const savedUnit = ctx.settings.qtyUnit
+  const seenUnit = useRef(savedUnit)
+  useLayoutEffect(() => {
+    if (seenUnit.current === savedUnit) return
+    seenUnit.current = savedUnit
+    dispatch({ type: 'setCloseTyped', value: clearQty(closeEntry) })
+  })
   const closeBase = held ? held.abs() : null
   const closeQty = parseDec(closeTyped.trim())
-  const closeContracts = closeQty ? toContracts(closeQty, closeUnit, neutral) : closeBase
+  const closeContracts = closeQty ? toContracts(closeQty, closeUnit, neutral) : closeRefill ? dec('0') : closeBase
   const pct = closing
     ? closeBase && closeBase.gt(0)
       ? (closeContracts ?? closeBase).div(closeBase).times(100).toNumber()
@@ -331,7 +344,7 @@ export function OrderTicketForm({
       if (!closeBase) return
       const contracts = floorToStep(closeBase.times(value).div(100), qtyStep)
       const shown = fromContracts(contracts, closeUnit, neutral)
-      if (shown) dispatch({ type: 'setCloseTyped', value: unitText(shown, closeUnit, neutral, qtyStep, 'nearest') })
+      if (shown) setCloseTyped(unitText(shown, closeUnit, neutral, qtyStep, 'nearest'))
       return
     }
     const contracts = contractsForPct(value, available, neutral, qtyStep)
@@ -343,23 +356,26 @@ export function OrderTicketForm({
     const one = parseDec(qtyStep)?.gt(0) ? qtyStep : '1'
     return fromContracts(dec(one), to, neutral)?.toFixed() ?? '0'
   }
-  const placeholderQty = closing
-    ? closeBase
-      ? t`全部 ${requestText(closeBase.toFixed(), closeUnit, neutral, qtyStep)}`
-      : ''
-    : requestText(fallbackQty, unit, neutral, qtyStep)
-  const shownUnit = closing ? closeUnit : unit
-  const qtyHint = closing
-    ? null
-    : typed.trim() === '' || unit === 'base' || (unit === 'contract' && contractIsRequestUnit)
+  const placeholderQty = refill
+    ? ''
+    : closing
+      ? closeBase
+        ? t`全部 ${requestText(closeBase.toFixed(), closeUnit, neutral, qtyStep)}`
+        : ''
+      : requestText(fallbackQty, unit, neutral, qtyStep)
+  const qtyHint = refill
+    ? t`单位已换成 ${unitName(shownUnit)}，请重新填数量`
+    : closing
       ? null
-      : buy.coins && buy.quantity
-        ? t`实际下单 ${formatQty(buy.coins.toFixed(), qtyPlaces)} ${baseName}`
-        : unit === 'risk' && !exitsOn
-          ? t`开止盈止损、填止损才能按风险金额算数量`
-          : unit === 'risk'
-            ? t`按风险金额：开多、开空各按自己的止损算`
-            : t`换算不出数量：缺价格，或不足一个最小下单量`
+      : typed.trim() === '' || unit === 'base' || (unit === 'contract' && contractIsRequestUnit)
+        ? null
+        : buy.coins && buy.quantity
+          ? t`实际下单 ${formatQty(buy.coins.toFixed(), qtyPlaces)} ${baseName}`
+          : unit === 'risk' && !exitsOn
+            ? t`开止盈止损、填止损才能按风险金额算数量`
+            : unit === 'risk'
+              ? t`按风险金额：开多、开空各按自己的止损算`
+              : t`换算不出数量：缺价格，或不足一个最小下单量`
 
   const setPrice = (key: keyof TicketPrices) => (value: string) => dispatch({ type: 'setPrice', key, value })
   const setType = (value: string) => ctx.dispatch({ type: 'set', key: 'type', value })
@@ -688,7 +704,7 @@ export function OrderTicketForm({
               .map((id) => [id, unitName(id)] as const)}
             onUnit={changeUnit}
             typed={closing ? closeTyped : typed}
-            onTyped={closing ? (value) => dispatch({ type: 'setCloseTyped', value, clearError: true }) : setTyped}
+            onTyped={closing ? (value) => setCloseTyped(value, true) : setTyped}
             step={stepIn(shownUnit)}
             base={closing ? null : placeholderQty || null}
             placeholder={placeholderQty}

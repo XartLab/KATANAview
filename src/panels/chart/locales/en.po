@@ -238,13 +238,25 @@ msgstr "{count, plural, one {This range has too many bars for the panel; only th
 msgid "{dates} · {0} 条"
 msgstr "{dates} · {0, plural, one {# item} other {# items}}"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 休市"
+msgstr "{day}: market closed"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 停牌"
+msgstr "{day}: suspended"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 没有分钟线"
+msgstr "{day}: no minute bars"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 缺分钟线"
+msgstr "{day}: minute bars missing"
+
 #: src/panels/chart/intraday/IntradayBar.tsx
 msgid "{days}日"
 msgstr "{days}D"
-
-#: src/panels/chart/intraday/intraday-runner.ts
-msgid "{goalText} 没有分钟线"
-msgstr "No 1-minute bars for {goalText}"
 
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "{goalText} 的分钟线取不到"
@@ -1969,6 +1981,14 @@ msgstr "Exchange logo"
 msgid "交易所：{0}，换品种"
 msgstr "Exchange: {0}, change instrument"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "交易所这天不开市"
+msgstr "The exchange is closed on this day"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "交易所这天开市，这只的日线和分钟线都没有这一天"
+msgstr "The exchange was open, but this symbol has neither a daily nor a minute bar for this day"
+
 #: src/panels/chart/spec.tsx
 msgid "交易日"
 msgstr "Trade date"
@@ -2344,8 +2364,8 @@ msgstr "Background of the price scale and the time scale; leave empty to follow 
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
-msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白"
-msgstr "The line of the price scale and the time scale, also the color of the area chart baseline and table grid lines; empty is 8% white"
+msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的主题正文色"
+msgstr "The line of the price scale and the time scale, also the color of the area chart baseline and table grid lines; empty is the theme's text color at 8%"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -5546,6 +5566,14 @@ msgstr "Long position"
 msgid "study.chandelier-exit.plot.long"
 msgstr "Long exit"
 
+#: src/panels/chart/spec.tsx
+msgid "多股对比成员"
+msgstr "Multi-stock compare member"
+
+#: src/panels/chart/spec.tsx
+msgid "多股对比的哪一对"
+msgstr "Multi-stock pair"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.ma-multiple.title"
@@ -8265,6 +8293,10 @@ msgstr "Day change"
 msgid "日线"
 msgstr "Daily"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "日线上这天有成交，数据源的分钟线缺这一天"
+msgstr "The daily bar shows trading, but the data source has no minute bars for this day"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.daily-lines.title"
@@ -9423,6 +9455,10 @@ msgstr "Fetching the instrument directory…"
 msgid "正在取新闻…"
 msgstr "Loading news…"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "正在查是停牌还是缺数"
+msgstr ""
+
 #. placeholder {0}: Math.floor(status.building * 100)
 #: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在用逐笔建今天的柱 · {0}%"
@@ -10225,16 +10261,6 @@ msgstr "Brush"
 msgid "画线"
 msgstr "Drawing"
 
-#: src/panels/chart/appearance/canvas-appearance.ts
-msgctxt "tooltip"
-msgid "留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
-msgstr "Empty is white. The separator lies between the main chart and sub-panes (indicators) and is not visible when the chart has no sub-pane"
-
-#: src/panels/chart/appearance/canvas-appearance.ts
-msgctxt "tooltip"
-msgid "留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
-msgstr "Empty is white. Whether the grid is horizontal and vertical, horizontal only or vertical only is chosen under Grid on the Style page; not visible when None is selected"
-
 #: src/panels/chart/shared.ts
 msgctxt "tooltip"
 msgid "留空用主题的买方 / 卖方色（订单流里的 Bid / Ask，不跟涨跌约定走）"
@@ -10244,6 +10270,16 @@ msgstr "Leave empty to use the theme buyer / seller color (Bid / Ask in order fl
 msgctxt "tooltip"
 msgid "留空用主题的正文色"
 msgstr "Leave empty to use the theme text color"
+
+#: src/panels/chart/appearance/canvas-appearance.ts
+msgctxt "tooltip"
+msgid "留空用主题的正文色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
+msgstr "Empty uses the theme's text color. The separator lies between the main chart and sub-panes (indicators) and is not visible when the chart has no sub-pane"
+
+#: src/panels/chart/appearance/canvas-appearance.ts
+msgctxt "tooltip"
+msgid "留空用主题的正文色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
+msgstr "Empty uses the theme's text color. Whether the grid is horizontal and vertical, horizontal only or vertical only is chosen under Grid on the Style page; not visible when None is selected"
 
 #: src/panels/chart/shared.ts
 msgctxt "tooltip"

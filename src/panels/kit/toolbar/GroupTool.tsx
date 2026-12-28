@@ -13,7 +13,16 @@ import type { MenuEntry, PanelContext } from '../types'
  * 悬停就知道（#2357）。画布上只有组里的主面板画品种框（link-main.ts）；组里一个看得见的面板都画不出（映射里没有这个组，
  * 例如最大化了品种详情）时，这一格也没画，照样写（#2365 审查）。画布外（LinkMainContext 为 null）不写。
  */
-export function GroupTool({ ctx, entries }: { ctx: PanelContext; entries: readonly MenuEntry[] }) {
+export function GroupTool({
+  ctx,
+  paired,
+  entries,
+}: {
+  ctx: PanelContext
+  /** 没进联动组，但和同一只股票的另一张图一起换品种。 */
+  paired: boolean
+  entries: readonly MenuEntry[]
+}) {
   const { t } = useLingui()
   const { group, symbol } = ctx.instance
   const main = useContext(LinkMainContext)
@@ -32,7 +41,9 @@ export function GroupTool({ ctx, entries }: { ctx: PanelContext; entries: readon
           ? code
             ? t({ message: `联动组 ${group} · ${code}`, context: 'tooltip' })
             : t({ message: `联动组 ${group}`, context: 'tooltip' })
-          : t({ message: `联动组：不联动`, context: 'tooltip' })
+          : paired
+            ? t({ message: `联动组：同一只的两张一起换`, context: 'tooltip' })
+            : t({ message: `联动组：不联动`, context: 'tooltip' })
       }
       hint={
         group
@@ -45,7 +56,9 @@ export function GroupTool({ ctx, entries }: { ctx: PanelContext; entries: readon
                 message: `联动组 ${group}：同组的面板一起换品种，在这里点开换组`,
                 context: 'tooltip',
               })
-          : t({ message: `不联动：这个面板自己换品种，不带动别的面板；点开选联动组`, context: 'tooltip' })
+          : paired
+            ? t({ message: `同一只股票的日 K 与分时一起换品种；点开选「不联动」各换各的`, context: 'tooltip' })
+            : t({ message: `不联动：这个面板自己换品种，不带动别的面板；点开选联动组`, context: 'tooltip' })
       }
       label={
         <>

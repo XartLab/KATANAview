@@ -66,6 +66,8 @@ export interface TicketLegContext {
   readonly otherBookCount: number
   readonly typed: string
   readonly closeTyped: string
+  /** 单位换了、还没重新填：没有数量，不许当「全部平掉」或拿默认数量顶上。 */
+  readonly refill: boolean
   readonly fallbackQty: string
   readonly unit: QtyUnit
   readonly closeUnit: QtyUnit
@@ -137,7 +139,8 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
   }
   const canClose = closable(side, ctx.held)
   let qty: string
-  if (ctx.closing) {
+  if (ctx.refill) qty = ''
+  else if (ctx.closing) {
     const placed =
       ctx.closeTyped.trim() === '' ? canClose : orderContracts(ctx.closeTyped, ctx.closeUnit, basis, ctx.qtyStep)
     qty = placed && placed.gt(0) ? placed.toFixed() : ''

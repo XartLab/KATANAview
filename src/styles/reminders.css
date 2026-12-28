@@ -157,7 +157,7 @@
   overflow-x: auto;
   padding-inline-end: var(--space-6);
   scrollbar-width: none;
-  mask-image: linear-gradient(to right, #000 calc(100% - var(--space-6)), transparent);
+  mask-image: linear-gradient(to right, var(--bg-000) calc(100% - var(--space-6)), transparent);
 }
 .kc-rm[data-narrow] .k-chip {
   flex-shrink: 0;

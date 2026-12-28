@@ -140,7 +140,11 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   await page.addInitScript(
     (endpoint) => {
       Object.assign(window, {
-        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+        katanaDesktop: {
+          service: () => Promise.resolve(endpoint),
+          onServiceChanged: () => () => {},
+          setAppearance: () => {},
+        },
       })
     },
     { url: handoff.url, token: handoff.token },
@@ -228,7 +232,11 @@ test('「A 股数据源」里把日K、分钟K 指到本地通达信：没填路
   const endpoint = { url: handoff.url, token: handoff.token }
   await page.addInitScript((given) => {
     Object.assign(window, {
-      katanaDesktop: { service: () => Promise.resolve(given), onServiceChanged: () => () => {} },
+      katanaDesktop: {
+        service: () => Promise.resolve(given),
+        onServiceChanged: () => () => {},
+        setAppearance: () => {},
+      },
     })
   }, endpoint)
   await page.goto('/agents.html?connections&page=connections&service')
@@ -251,9 +259,9 @@ test('「A 股数据源」里把日K、分钟K 指到本地通达信：没填路
   await page.reload()
   await page.waitForFunction(() => window.agentsHarness !== undefined)
   await choose(page, '日K', '本地通达信')
-  await expect(routing(page).getByText('日K ← 本地通达信')).toBeVisible()
+  await expect(routing(page).locator('[data-capability="bars.daily"]')).toHaveAttribute('data-effective', 'tdx-local')
   await choose(page, '分钟K', '本地通达信')
-  await expect(routing(page).getByText('分钟K ← 本地通达信')).toBeVisible()
+  await expect(routing(page).locator('[data-capability="bars.minute"]')).toHaveAttribute('data-effective', 'tdx-local')
   // 实时行情本地通达信给不了：下拉里没有它。
   await routing(page).getByRole('combobox', { name: '实时行情 的数据源' }).click()
   await expect(page.getByRole('option', { name: /本地通达信/ })).toHaveCount(0)
