@@ -140,6 +140,12 @@ export function AttachStrategyForm({
   const [busy, setBusy] = useState(false)
   const [backtest, setBacktest] = useState<BacktestState | null>(null)
   const cancelBacktest = useRef<(() => void) | null>(null)
+  /** 表单一改，上一次的回测就不算数了；关上表单也一样。 */
+  const dropBacktest = () => {
+    cancelBacktest.current?.()
+    cancelBacktest.current = null
+    setBacktest(null)
+  }
   /** 从回测来时，引擎这一版跟回测的差别；没勾「仍要启动」不能启动。 */
   const [differences, setDifferences] = useState<readonly string[]>([])
   const [accepted, setAccepted] = useState(false)
@@ -312,12 +318,6 @@ export function AttachStrategyForm({
     }
   }, [open, store, research, exec])
 
-  /** 表单一改，上一次的回测就不算数了；关上表单也一样。 */
-  const dropBacktest = () => {
-    cancelBacktest.current?.()
-    cancelBacktest.current = null
-    setBacktest(null)
-  }
   useEffect(() => () => cancelBacktest.current?.(), [])
 
   const repick = () => {
