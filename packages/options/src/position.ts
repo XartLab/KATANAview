@@ -10,15 +10,21 @@ type OptionLeg = Extract<Leg, { type: 'option' }>
 
 const size = (leg: Leg): number => leg.side * leg.quantity * leg.multiplier
 
+/** 只有平移把合法的波动率推到非正时才代用 MIN_VOL；仍为正的照原值，腿自己的波动率无效时给 NaN。 */
+function shiftedVol(vol: number, shift: number): number {
+  if (!(vol >= 0)) return Number.NaN
+  const shifted = vol + shift
+  return shifted <= 0 ? MIN_VOL : shifted
+}
+
 function optionInput(leg: OptionLeg, scenario: Scenario) {
   return {
-    forward: scenario.spot * (leg.forwardRatio ?? 1),
+    forward: scenario.spot * leg.forwardRatio,
     strike: leg.strike,
     years: leg.years - (scenario.yearsForward ?? 0),
     rate: scenario.rate,
-    // 越界情景的契约：平移后非正的波动率取 MIN_VOL（σ→0 的极限是折现内在价值），
-    // 声明在 types.ts 的 Scenario.volShift 与本 PR 的「兜底」。
-    vol: Math.max(leg.vol + (scenario.volShift ?? 0), MIN_VOL),
+    // 越界情景的契约声明在 types.ts 的 Scenario.volShift。
+    vol: shiftedVol(leg.vol, scenario.volShift ?? 0),
     kind: leg.kind,
   }
 }
@@ -44,7 +50,7 @@ export function positionGreeks(legs: readonly Leg[], scenario: Scenario): Positi
       total.delta += scale
       continue
     }
-    const ratio = leg.forwardRatio ?? 1
+    const ratio = leg.forwardRatio
     const value = greeks(optionInput(leg, scenario))
     // 包里的 Delta、Gamma 是对远期价的导数；合计按现价报，远期价 = 现价 × 比例，所以各乘一次、两次比例。
     total.delta += scale * value.delta * ratio
@@ -75,9 +81,17 @@ export type ExpiryProfile = {
 }
 
 /**
+ * 浮点抵消的容差：一组带符号项之和的绝对值不超过各项绝对值之和的这么多倍，就当抵消成了 0。
+ * 依据：推导，单次舍入约 1e-16，几十条腿累不到 1e-12；真实的净敞口或盈亏不会比总量小十二个量级。
+ */
+const CANCEL_TOLERANCE = 1e-12
+const settled = (sum: number, gross: number): number => (Math.abs(sum) <= gross * CANCEL_TOLERANCE ? 0 : sum)
+
+/**
  * 到期盈亏的盈亏平衡点、最大盈利与最大亏损。
  * 到期盈亏只在各行权价处拐弯，所以在 0、各行权价、最高行权价之上各取一点就能精确求出，不用扫网格。
  * 期权腿不止一个到期日时返回 mixed-expiries（那时「到期盈亏」还依赖剩下那些腿的波动率，不是一条固定的折线）。
+ * 某条腿算不出价值（远期价比例、行权价等无效）时返回 bad-input。
  */
 export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProfile> {
   const expiries = new Set<number>()
@@ -86,25 +100,36 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
     if (leg.type !== 'option') continue
     expiries.add(leg.years)
     // 到期时用的是远期价对行权价；换成现价，拐点在 行权价 ÷ 比例。
-    strikes.add(leg.strike / (leg.forwardRatio ?? 1))
+    strikes.add(leg.strike / leg.forwardRatio)
   }
   if (expiries.size > 1) return { ok: false, reason: 'mixed-expiries' }
   const yearsForward = expiries.size === 1 ? [...expiries][0] : 0
-  const at = (spot: number): number => positionPnl(legs, { spot, rate, yearsForward })
+  const at = (spot: number): number => {
+    const scenario: Scenario = { spot, rate, yearsForward }
+    let gross = 0
+    for (const leg of legs)
+      gross += Math.abs(size(leg)) * (Math.abs(unitValue(leg, scenario)) + Math.abs(leg.entryPrice) + spot)
+    return settled(positionPnl(legs, scenario), gross)
+  }
   const kinks = [...strikes].sort((a, b) => a - b)
-  // 现价的下界是 0；公式里现价要大于 0，用一个极小的正数代表。
-  const floor = Number.MIN_VALUE
+  // 现价的下界是 0；公式里现价与远期价要大于 0，用一个极小的正数代表（乘上远期价比例后仍不下溢成 0）。
+  const floor = 1e-300
   const top = kinks.length > 0 ? kinks[kinks.length - 1] : 1
   const beyond = top * 2
   const xs = [floor, ...kinks, beyond]
   const ys = xs.map(at)
-  // 最高行权价之上的斜率直接由腿的构成得出（线性腿 1、看涨是比例、看跌 0），不用两点相减：相减会留下 1e-12 量级的
-  // 浮点残差，把有界的价差误判成无界。
-  let tailSlope = 0
+  if (!ys.every(Number.isFinite)) return { ok: false, reason: 'bad-input' }
+  // 最高行权价之上的斜率直接由腿的构成得出（线性腿 1、看涨是比例、看跌 0），不用两点相减。
+  // 各腿相加本身也会留下浮点残差（0.1 + 0.2 − 0.3），按容差归零；盈亏平衡点与最大盈亏共用这一个值。
+  let slope = 0
+  let gross = 0
   for (const leg of legs) {
-    if (leg.type === 'linear') tailSlope += size(leg)
-    else if (leg.kind === 'call') tailSlope += size(leg) * (leg.forwardRatio ?? 1)
+    if (leg.type === 'option' && leg.kind !== 'call') continue
+    const part = leg.type === 'linear' ? size(leg) : size(leg) * leg.forwardRatio
+    slope += part
+    gross += Math.abs(part)
   }
+  const tailSlope = settled(slope, gross)
   const breakevens: number[] = []
   for (let i = 0; i + 1 < xs.length; i++) {
     const [x0, x1, y0, y1] = [xs[i], xs[i + 1], ys[i], ys[i + 1]]

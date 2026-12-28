@@ -16,6 +16,7 @@ export type DeltaPoint = {
  * 目标落在已有报价之外返回 out-of-range，不外推。
  */
 export function volAtDelta(points: readonly DeltaPoint[], target: number): Result<number> {
+  if (!Number.isFinite(target)) return { ok: false, reason: 'bad-input' }
   const sorted = points
     .filter((p) => Number.isFinite(p.delta) && Number.isFinite(p.vol))
     .sort((a, b) => a.delta - b.delta)
@@ -45,6 +46,7 @@ export function butterfly(
   atmVol: number,
   target = 0.25,
 ): Result<number> {
+  if (!(Number.isFinite(atmVol) && atmVol > 0)) return { ok: false, reason: 'bad-input' }
   const call = volAtDelta(calls, target)
   if (!call.ok) return call
   const put = volAtDelta(puts, -target)

@@ -9,7 +9,7 @@ import type { Black76Input, Greeks, HigherGreeks, OptionKind, Result } from './t
 
 /** 一年的天数：Theta 与 Charm 的「每天」按它折（加密 7×24，按日历日）。 */
 export const DAYS_PER_YEAR = 365
-/** 情景里波动率平移后的下限：再低公式里要除以 0。依据：推导，0.01% 的年化波动率在任何市场都当作 0。 */
+/** 情景里波动率平移到非正时代用的值：公式里不能除以 0。依据：推导，0.01% 的年化波动率在任何市场都当作 0。 */
 export const MIN_VOL = 1e-4
 /** 反解隐含波动率的搜索区间（年化，小数）。依据：推导，上界 1000% 远高于加密期权见过的报价。 */
 export const IV_RANGE = [1e-6, 10] as const
@@ -30,15 +30,27 @@ function d1d2(input: Black76Input): { d1: number; d2: number; root: number } {
   return { d1, d2: d1 - root, root }
 }
 
-const live = (input: Black76Input): boolean => input.years > 0 && input.vol > 0
+/** 价格与希腊值共用的输入检查：不合法的一律给 NaN，不按已到期或零波动率处理。波动率 0 是合法的极限。 */
+function validInput({ forward, strike, years, rate, vol }: Black76Input): boolean {
+  return (
+    finitePositive(forward) &&
+    finitePositive(strike) &&
+    Number.isFinite(years) &&
+    Number.isFinite(rate) &&
+    Number.isFinite(vol) &&
+    vol >= 0
+  )
+}
 
-/** 期权的理论价，计价货币、每一份标的。已到期（years ≤ 0）或波动率为 0 时是内在价值的折现值。输入不合法返回 NaN。 */
+/**
+ * 期权的理论价，计价货币、每一份标的。已到期（years ≤ 0）时是内在价值，未到期而波动率为 0 时是内在价值的折现值。
+ * 输入不合法返回 NaN。
+ */
 export function price(input: Black76Input): number {
-  const { forward, strike, years, rate, kind } = input
-  if (!finitePositive(forward) || !finitePositive(strike) || !Number.isFinite(rate) || !Number.isFinite(input.vol)) {
-    return Number.NaN
-  }
-  if (!live(input)) return Math.exp(-rate * Math.max(years, 0)) * intrinsic(forward, strike, kind)
+  if (!validInput(input)) return Number.NaN
+  const { forward, strike, years, rate, vol, kind } = input
+  if (years <= 0) return intrinsic(forward, strike, kind)
+  if (vol === 0) return Math.exp(-rate * years) * intrinsic(forward, strike, kind)
   const { d1, d2 } = d1d2(input)
   const df = Math.exp(-rate * years)
   return kind === 'call'
@@ -53,11 +65,26 @@ function expiredDelta(forward: number, strike: number, kind: OptionKind): number
   return (kind === 'call' ? forward > strike : forward < strike) ? sign : 0
 }
 
-/** 一阶希腊值与 Gamma。已到期时除 Delta 外都是 0。 */
+/**
+ * 一阶希腊值与 Gamma。已到期时除 Delta 外都是 0。
+ * 未到期而波动率为 0 时给 σ→0 的极限：Delta、Rho、Theta 来自折现内在价值；正好平值时 Vega 不为 0，Gamma 发散（Infinity）。
+ * 输入不合法时各项都是 NaN。
+ */
 export function greeks(input: Black76Input): Greeks {
+  if (!validInput(input)) return { delta: NaN, gamma: NaN, vega: NaN, theta: NaN, rho: NaN }
   const { forward, strike, years, rate, vol, kind } = input
-  if (!live(input)) {
-    return { delta: expiredDelta(forward, strike, kind), gamma: 0, vega: 0, theta: 0, rho: 0 }
+  if (years <= 0) return { delta: expiredDelta(forward, strike, kind), gamma: 0, vega: 0, theta: 0, rho: 0 }
+  if (vol === 0) {
+    const df = Math.exp(-rate * years)
+    const atMoney = forward === strike
+    const value = price(input)
+    return {
+      delta: df * expiredDelta(forward, strike, kind),
+      gamma: atMoney ? Number.POSITIVE_INFINITY : 0,
+      vega: atMoney ? forward * df * normPdf(0) * Math.sqrt(years) : 0,
+      theta: (rate * value) / DAYS_PER_YEAR,
+      rho: -years * value,
+    }
   }
   const { d1 } = d1d2(input)
   const df = Math.exp(-rate * years)
@@ -75,10 +102,20 @@ export function greeks(input: Black76Input): Greeks {
   }
 }
 
-/** 二阶希腊值。已到期时都是 0。 */
+/** 二阶希腊值。已到期时都是 0；波动率为 0 时给 σ→0 的极限；输入不合法时都是 NaN。 */
 export function higherGreeks(input: Black76Input): HigherGreeks {
-  if (!live(input)) return { vanna: 0, volga: 0, charm: 0 }
-  const { forward, years, rate, vol, kind } = input
+  if (!validInput(input)) return { vanna: NaN, volga: NaN, charm: NaN }
+  const { forward, strike, years, rate, vol, kind } = input
+  if (years <= 0) return { vanna: 0, volga: 0, charm: 0 }
+  if (vol === 0) {
+    const df = Math.exp(-rate * years)
+    return {
+      // 平值时 d2 = −σ√T/2，与分母的 σ 约掉后不为 0。
+      vanna: forward === strike ? (df * normPdf(0) * Math.sqrt(years)) / 2 : 0,
+      volga: 0,
+      charm: (rate * df * expiredDelta(forward, strike, kind)) / DAYS_PER_YEAR,
+    }
+  }
   const { d1, d2 } = d1d2(input)
   const df = Math.exp(-rate * years)
   const density = normPdf(d1)
@@ -99,7 +136,8 @@ export function higherGreeks(input: Black76Input): HigherGreeks {
 export function impliedVol(input: Omit<Black76Input, 'vol'> & { price: number }): Result<number> {
   const { forward, strike, years, rate, kind } = input
   const target = input.price
-  if (!finitePositive(forward) || !finitePositive(strike) || !Number.isFinite(rate) || !Number.isFinite(target)) {
+  const finite = Number.isFinite(years) && Number.isFinite(rate) && Number.isFinite(target)
+  if (!finitePositive(forward) || !finitePositive(strike) || !finite) {
     return { ok: false, reason: 'bad-input' }
   }
   if (!(years > 0)) return { ok: false, reason: 'expired' }

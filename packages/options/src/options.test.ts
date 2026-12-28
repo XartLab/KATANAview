@@ -212,6 +212,7 @@ describe('反解隐含波动率的失败', () => {
 const straddle = (): Leg[] => [
   {
     type: 'option',
+    forwardRatio: 1,
     kind: 'call',
     strike: 100000,
     years: 30 * DAY,
@@ -223,6 +224,7 @@ const straddle = (): Leg[] => [
   },
   {
     type: 'option',
+    forwardRatio: 1,
     kind: 'put',
     strike: 100000,
     years: 30 * DAY,
@@ -297,6 +299,7 @@ describe('仓位：其他形状', () => {
     const legs: Leg[] = [
       {
         type: 'option',
+        forwardRatio: 1,
         kind: 'call',
         strike: 110000,
         years: 30 * DAY,
@@ -320,6 +323,7 @@ describe('仓位：其他形状', () => {
     const legs: Leg[] = [
       {
         type: 'option',
+        forwardRatio: 1,
         kind: 'call',
         strike: 100000,
         years: 30 * DAY,
@@ -331,6 +335,7 @@ describe('仓位：其他形状', () => {
       },
       {
         type: 'option',
+        forwardRatio: 1,
         kind: 'call',
         strike: 110000,
         years: 30 * DAY,
@@ -356,6 +361,7 @@ describe('仓位：其他形状', () => {
       { type: 'linear', side: 1, quantity: 1, multiplier: 1, entryPrice: 100000 },
       {
         type: 'option',
+        forwardRatio: 1,
         kind: 'put',
         strike: 90000,
         years: 7 * DAY,
@@ -522,5 +528,210 @@ describe('已实现波动率（#2452 金样例）', () => {
   it('样本太少或有非正的价格：带原因的失败', () => {
     expect(realizedVol([100, 101], 365)).toEqual({ ok: false, reason: 'too-few-samples' })
     expect(realizedVol([100, 0, 101], 365)).toEqual({ ok: false, reason: 'bad-input' })
+  })
+})
+
+/** 到期盈亏在密网格上的极值：独立于 expiryProfile 的分段线性推导，直接逐点取最大最小。 */
+const gridExtremes = (legs: Leg[], years: number): { max: number; min: number } => {
+  let max = -Infinity
+  let min = Infinity
+  for (let spot = 0.5; spot <= 400; spot += 0.5) {
+    const pnl = positionPnl(legs, { spot, rate: 0, yearsForward: years })
+    max = Math.max(max, pnl)
+    min = Math.min(min, pnl)
+  }
+  return { max, min }
+}
+
+const call = (strike: number, contracts: number, entryPrice: number, multiplier = 0.01): Leg => ({
+  type: 'option',
+  kind: 'call',
+  strike,
+  years: 0.1,
+  vol: 0.5,
+  forwardRatio: 1,
+  side: contracts > 0 ? 1 : -1,
+  quantity: Math.abs(contracts),
+  multiplier,
+  entryPrice,
+})
+
+describe('#2457 审查：净敞口抵消后的有界仓位', () => {
+  it.each([1, -1])('三条看涨腿净张数为零，两端都有界（方向 %s）', (flip) => {
+    const legs = [call(90, 10 * flip, 14), call(100, 20 * flip, 8), call(110, -30 * flip, 4)]
+    const profile = expiryProfile(legs)
+    const grid = gridExtremes(legs, 0.1)
+    expect(profile.ok).toBe(true)
+    if (!profile.ok) return
+    expect(profile.value.maxProfit).toBeCloseTo(grid.max, 9)
+    expect(profile.value.maxLoss).toBeCloseTo(grid.min, 9)
+    expect(profile.value.breakevens).toHaveLength(1)
+    expect(positionPnl(legs, { spot: profile.value.breakevens[0], rate: 0, yearsForward: 0.1 })).toBeCloseTo(0, 9)
+  })
+
+  it('拐点上的盈亏只剩浮点残差时算盈亏平衡点，不多给也不少给', () => {
+    // 权利金净支出 0.1×2 + 0.2×1.5 = 0.5；现价 95 处内在价值 0.1×5 = 0.5，正好打平，100 以上恒亏 1。
+    // 浮点下 95 处留下约 −5e-17 的残差，那不是亏损。
+    const legs = [call(90, 1, 2, 0.1), call(100, 1, 1.5, 0.2), call(95, -1, 0, 0.3)]
+    const profile = expiryProfile(legs)
+    expect(profile.ok).toBe(true)
+    if (!profile.ok) return
+    expect(profile.value.maxProfit).toBe(0.5 - 0.5)
+    expect(profile.value.maxLoss).toBeCloseTo(-1, 12)
+    expect(profile.value.breakevens).toEqual([95])
+  })
+
+  it('远期价远低于现价时下界仍算得出', () => {
+    const legs = [{ ...call(100, 1, 5), forwardRatio: 0.25 } as Leg]
+    const profile = expiryProfile(legs)
+    expect(profile.ok && profile.value.maxLoss).toBeCloseTo(-0.05, 12)
+  })
+})
+
+describe('#2457 审查：远期价比例必须给出', () => {
+  // @ts-expect-error 期权腿少了 forwardRatio 必须过不了类型检查。
+  const missing: Leg = {
+    type: 'option',
+    kind: 'call',
+    strike: 100,
+    years: 1,
+    vol: 0.5,
+    side: 1,
+    quantity: 1,
+    multiplier: 0.01,
+    entryPrice: 5,
+  }
+
+  it('运行时缺了它：不当成 1，给 NaN 与带原因的失败', () => {
+    expect(positionPnl([missing], { spot: 100, rate: 0 })).toBeNaN()
+    expect(positionGreeks([missing], { spot: 100, rate: 0 }).delta).toBeNaN()
+    expect(expiryProfile([missing])).toEqual({ ok: false, reason: 'bad-input' })
+  })
+})
+
+describe('#2457 审查：零 Gamma 位只认由负转正', () => {
+  const chainOf = (low: [number, number], high: [number, number]): ChainInput => ({
+    years: 30 * DAY,
+    rate: 0,
+    multiplier: 1,
+    strikes: [
+      { strike: 90, vol: 0.5, callOpenInterest: low[0], putOpenInterest: low[1] },
+      { strike: 110, vol: 0.5, callOpenInterest: high[0], putOpenInterest: high[1] },
+    ],
+  })
+
+  it('由正转负是失败，镜像的链能找到', () => {
+    const falling = chainOf([1, 0], [0, 1])
+    expect(dealerGamma(falling, 80).total).toBeGreaterThan(0)
+    expect(dealerGamma(falling, 120).total).toBeLessThan(0)
+    expect(gammaFlip(falling, 80, 120)).toEqual({ ok: false, reason: 'no-sign-change' })
+    const rising = gammaFlip(chainOf([0, 1], [1, 0]), 80, 120)
+    expect(rising.ok).toBe(true)
+    if (!rising.ok) return
+    expect(dealerGamma(chainOf([0, 1], [1, 0]), rising.value - 0.01).total).toBeLessThan(0)
+    expect(dealerGamma(chainOf([0, 1], [1, 0]), rising.value + 0.01).total).toBeGreaterThan(0)
+  })
+
+  it('敞口算不出来是输入错误', () => {
+    const broken = chainOf([0, 1], [Number.NaN, 0])
+    expect(gammaFlip(broken, 80, 120)).toEqual({ ok: false, reason: 'bad-input' })
+    expect(gammaFlip(chainOf([0, 1], [1, 0]), 80, Infinity)).toEqual({ ok: false, reason: 'bad-input' })
+  })
+})
+
+describe('#2457 审查：零波动率极限、已到期、无效输入分开', () => {
+  const states = [
+    { name: '实值看涨', forward: 110, strike: 100, kind: 'call' as const },
+    { name: '虚值看涨', forward: 90, strike: 100, kind: 'call' as const },
+    { name: '实值看跌', forward: 90, strike: 100, kind: 'put' as const },
+    { name: '平值看涨', forward: 100, strike: 100, kind: 'call' as const },
+    { name: '平值看跌', forward: 100, strike: 100, kind: 'put' as const },
+  ]
+
+  it.each(states)('vol = 0 是 σ→0 的极限（$name）', ({ forward, strike, kind }) => {
+    const zero: Black76Input = { forward, strike, years: 1, rate: 0.05, vol: 0, kind }
+    const near = { ...zero, vol: 1e-7 }
+    const g = greeks(zero)
+    const h = 1e-6
+    // Delta 与 Rho、Theta 对价格的差分核。平值处两侧斜率不等，中心差分给的正是一半，与极限一致。
+    expect(g.delta).toBeCloseTo(
+      (price({ ...near, forward: forward + h }) - price({ ...near, forward: forward - h })) / (2 * h),
+      4,
+    )
+    expect(g.rho).toBeCloseTo((price({ ...zero, rate: 0.05 + h }) - price({ ...zero, rate: 0.05 - h })) / (2 * h), 5)
+    expect(g.theta).toBeCloseTo(
+      (price({ ...zero, years: 1 - h }) - price({ ...zero, years: 1 + h })) / (2 * h) / 365,
+      7,
+    )
+    // Vega 是波动率从 0 往上的单侧差分。
+    expect(g.vega).toBeCloseTo((price({ ...zero, vol: h }) - price(zero)) / h, 4)
+    const higher = higherGreeks(zero)
+    const limit = higherGreeks(near)
+    expect(higher.vanna).toBeCloseTo(limit.vanna, 4)
+    expect(higher.volga).toBeCloseTo(limit.volga, 4)
+    expect(higher.charm).toBeCloseTo(limit.charm, 8)
+    if (forward === strike) expect(g.gamma).toBe(Number.POSITIVE_INFINITY)
+    else expect(g.gamma).toBe(0)
+  })
+
+  it('零波动率下看涨看跌平价', () => {
+    const base = { forward: 110, strike: 100, years: 1, rate: 0.05, vol: 0 }
+    const c = greeks({ ...base, kind: 'call' })
+    const p = greeks({ ...base, kind: 'put' })
+    expect(c.delta - p.delta).toBeCloseTo(Math.exp(-0.05), 12)
+    expect(c.vega).toBe(p.vega)
+  })
+
+  it.each([
+    { vol: Number.NaN },
+    { vol: -0.5 },
+    { vol: Infinity },
+    { years: Number.NaN },
+    { forward: 0 },
+    { strike: Number.NaN },
+    { rate: Number.NaN },
+  ])('无效输入 %o：价格与全部希腊值都是 NaN', (bad) => {
+    for (const years of [1, 0]) {
+      const broken: Black76Input = { forward: 110, strike: 100, years, rate: 0.05, vol: 0.5, kind: 'call', ...bad }
+      const all = [price(broken), ...Object.values(greeks(broken)), ...Object.values(higherGreeks(broken))]
+      expect(all.every(Number.isNaN)).toBe(true)
+    }
+  })
+})
+
+describe('#2457 审查：低于 MIN_VOL 的正波动率不抬高', () => {
+  const leg = (vol: number): Leg => ({ ...call(100, 1, 0, 1), years: 1, vol }) as Leg
+
+  it('不平移时按自己的波动率估值', () => {
+    const value = price({ forward: 100, strike: 100, years: 1, rate: 0, vol: 0.00005, kind: 'call' })
+    expect(positionPnl([leg(0.00005)], { spot: 100, rate: 0 })).toBe(value)
+    expect(positionPnl([leg(0.00005)], { spot: 100, rate: 0, volShift: 0 })).toBe(value)
+  })
+
+  it('腿的波动率本身无效时不套下限', () => {
+    expect(positionPnl([leg(-0.2)], { spot: 100, rate: 0 })).toBeNaN()
+    expect(positionPnl([leg(Number.NaN)], { spot: 100, rate: 0 })).toBeNaN()
+    expect(positionGreeks([leg(-0.2)], { spot: 100, rate: 0, volShift: 0.5 }).vega).toBeNaN()
+  })
+})
+
+describe('#2457 审查：无效输入带原因失败，不给 NaN 读数', () => {
+  const bad = { ok: false, reason: 'bad-input' }
+  const points = [
+    { delta: 0.1, vol: 0.5 },
+    { delta: 0.5, vol: 0.4 },
+  ]
+
+  it('已实现波动率', () => {
+    for (const days of [-1, 0, Number.NaN, Infinity]) expect(realizedVol([100, 101, 99], days)).toEqual(bad)
+    expect(realizedVol([100, Infinity, 99], 365)).toEqual(bad)
+  })
+
+  it('反解与偏度', () => {
+    const base = { forward: 100, strike: 100, rate: 0, kind: 'call' as const, price: 5 }
+    expect(impliedVol({ ...base, years: Number.NaN })).toEqual(bad)
+    expect(volAtDelta(points, Number.NaN)).toEqual(bad)
+    const puts = points.map((p) => ({ ...p, delta: -p.delta }))
+    expect(butterfly(points, puts, Number.NaN)).toEqual(bad)
   })
 })
