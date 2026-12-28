@@ -74,6 +74,8 @@ const PLAYWRIGHT_PIN = new RegExp(
   String.raw`(?:\/playwright:v|(?<![\w@/-])(?:playwright(?:-core)?|@playwright\/test)@v?)${VERSION}`,
   'g',
 )
+// 引号里的 # 不是注释；引号不配对时整行照查，宁可误报不漏报。
+const COMMENT = /^((?:'[^']*'|"[^"]*"|[^'"])*?)(?:^|\s)#.*$/
 
 /**
  * 工作流里的 Playwright 版本必须等于 npm 包版本：镜像里只有它那一版的浏览器，
@@ -86,8 +88,7 @@ export function findPlaywrightPinDrift(expected, workflows) {
   const errors = []
   for (const { file, text } of workflows) {
     text.split(/\r?\n/).forEach((line, index) => {
-      if (/^\s*#/.test(line)) return
-      for (const [, version] of line.matchAll(PLAYWRIGHT_PIN)) {
+      for (const [, version] of line.replace(COMMENT, '$1').matchAll(PLAYWRIGHT_PIN)) {
         if (version === expected) continue
         errors.push(
           `[playwright-pin] ${file}:${index + 1} 写的是 Playwright ${version}，npm 包是 ${expected}\n` +
