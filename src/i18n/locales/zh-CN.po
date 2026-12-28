@@ -7176,21 +7176,6 @@ msgctxt "tooltip"
 msgid "价格提醒"
 msgstr "价格提醒"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、试听、换声音或用我的音频"
-msgstr "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、试听、换声音或用我的音频"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒触发时响"
-msgstr "价格提醒、Smart Tape 提醒触发时响"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧"
-msgstr "价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧"
-
 #: src/agent/ops.ts
 msgid "价格提醒：{type}"
 msgstr "价格提醒：{type}"
@@ -8094,15 +8079,15 @@ msgstr "关掉工作区「{workspace}」的格子 {paneId}"
 msgid "关掉这条提示"
 msgstr "关掉这条提示"
 
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧"
-msgstr "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧"
-
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "关着：提醒照常弹出与响提示音，只是不念"
 msgstr "关着：提醒照常弹出与响提示音，只是不念"
+
+#: src/shell/settings/SoundSettingsPage.tsx
+msgctxt "tooltip"
+msgid "关着：都不响，画面上的提示照旧"
+msgstr "关着：都不响，画面上的提示照旧"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "关联"
@@ -11485,6 +11470,7 @@ msgstr "增减持"
 msgid "增持与不减持"
 msgstr "增持与不减持"
 
+#: src/shell/alerts/AlertDialog.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "声音"
 msgstr "声音"
@@ -15584,6 +15570,7 @@ msgstr "提示音静音"
 #: src/logging/log.ts
 #: src/shell/menus/MainMenu.tsx
 #: src/shell/settings/settings-pages.ts
+#: src/shell/settings/SoundEventRows.tsx
 msgid "提醒"
 msgstr "提醒"
 
@@ -15591,6 +15578,21 @@ msgstr "提醒"
 #: src/panels/catalog.ts
 msgid "panel.alerts.title"
 msgstr "提醒"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音"
+msgstr "提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音"
+
+#: src/shell/settings/SoundSettingsPage.tsx
+msgctxt "tooltip"
+msgid "提醒、订单和连接变化时响"
+msgstr "提醒、订单和连接变化时响"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧"
+msgstr "提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -23763,6 +23765,7 @@ msgid "panel.orders.title"
 msgstr "订单"
 
 #: src/shell/agents/PendingQueueDialog.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "订单"
 msgstr "订单"
 
@@ -24821,6 +24824,10 @@ msgstr "跟随系统、简体中文或 English；跟随系统时按浏览器的�
 msgctxt "tooltip"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "跟随设置"
+msgstr "跟随设置"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -26492,6 +26499,7 @@ msgstr "连亏阈值"
 #: src/shell/connections/ConnectionsDialog.tsx
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/menus/MainMenu.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "连接"
 msgstr "连接"
 

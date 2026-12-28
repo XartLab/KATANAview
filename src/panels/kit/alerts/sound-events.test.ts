@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import {
+  alertChoice,
   allowsSound,
   decodeSoundEvents,
   DEFAULT_SOUND_EVENTS,
@@ -15,24 +16,28 @@ import { SAMPLE_SETS } from './alert-sound'
 // 按事件分的提示音（#744）：事件表、存储读回来的解码、实际响哪个音。
 
 describe('按事件分的提示音', () => {
-  it('事件表：设置里出行的是价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开；订单类登记了但等交易接入', () => {
-    expect(SOUND_EVENTS.filter((event) => !event.pending).map((event) => event.id)).toEqual([
-      'priceAlert',
-      'tape',
-      'sourceUp',
-      'sourceDown',
-      'serviceUp',
-      'serviceDown',
-    ])
-    expect(SOUND_EVENTS.filter((event) => event.pending).map((event) => event.id)).toEqual([
+  it('事件表：提醒、订单、连接三组；默认都开着', () => {
+    const of = (group: string) => SOUND_EVENTS.filter((event) => event.group === group).map((event) => event.id)
+    expect(of('alert')).toEqual(['priceAlert', 'tape'])
+    expect(of('order')).toEqual([
       'orderPlaced',
       'orderFilled',
+      'orderPartial',
+      'orderStopFilled',
       'orderCancelled',
+      'orderModified',
       'orderRejected',
     ])
-    // 等交易接入的不响，哪怕存的是开着。
-    expect(eventOn('orderFilled', DEFAULT_SOUND_EVENTS)).toBe(false)
-    expect(eventOn('sourceDown', DEFAULT_SOUND_EVENTS)).toBe(true)
+    expect(of('connection')).toEqual(['sourceUp', 'sourceDown', 'serviceUp', 'serviceDown', 'accountUp', 'accountDown'])
+    expect(SOUND_EVENTS.every((event) => eventOn(event.id, DEFAULT_SOUND_EVENTS))).toBe(true)
+  })
+
+  it('单条提醒选的声音盖在设置上；没选、认不出、这台电脑上没有我的音频时照设置', () => {
+    const base = { on: true, sound: 'metal' } as const
+    expect(alertChoice(base, 'jazz').sound).toBe('jazz')
+    expect([undefined, 'harp', 'mine', 'follow'].map((sound) => alertChoice(base, sound).sound)).toEqual(
+      Array(4).fill('metal'),
+    )
   })
 
   it('默认都开着、跟随套装；坏值与认不出的项用默认', () => {
@@ -117,7 +122,7 @@ describe('按事件分的提示音', () => {
   })
 
   it('五套录音每个事件都有文件', () => {
-    const expected = SAMPLE_SETS.flatMap((set) => SOUND_EVENTS.map((event) => `${set}-${event.file}`))
-    expect([...BUILTIN_CLIPS].sort()).toEqual(expected.sort())
+    const expected = new Set(SAMPLE_SETS.flatMap((set) => SOUND_EVENTS.map((event) => `${set}-${event.file}`)))
+    expect([...BUILTIN_CLIPS].sort()).toEqual([...expected].sort())
   })
 })

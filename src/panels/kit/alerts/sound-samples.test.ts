@@ -95,7 +95,7 @@ describe('录音提示音', () => {
     const { playEvent, preloadEventSounds, loadClip } = await load()
     preloadEventSounds()
     await Promise.all(['wood-sourceDown', 'wood-serviceDown', 'wood-tape'].map(loadClip))
-    expect(fetch).toHaveBeenCalledTimes(10)
+    expect(fetch).toHaveBeenCalledTimes(13)
     playEvent('sourceDown')
     playEvent('serviceDown')
     expect([audio.samples.length, audio.oscillators.length]).toEqual([1, 0])

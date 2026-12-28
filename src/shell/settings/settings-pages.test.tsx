@@ -122,7 +122,7 @@ describe('设置窗口的页表', () => {
       expect(text(sound.title)).toBe('Sound')
       expect(text(sound.items[0].title)).toBe('Alert sound')
       expect(text(sound.items[0].description)).toBe(
-        'Master switch for sound on price alerts and Smart Tape alerts. When off, on-screen notices still show',
+        'Master switch for alert, order and connection sounds. When off, on-screen notices still show',
       )
       expect(text(sound.items[0].description)).not.toMatch(/[\u4e00-\u9fff]/)
     } finally {

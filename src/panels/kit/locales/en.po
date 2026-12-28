@@ -1160,18 +1160,23 @@ msgstr "Failed"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托发出时"
-msgstr "When an order is placed"
+msgid "委托全部成交时（含止盈）"
+msgstr "When an order is completely filled (take profit included)"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托成交时"
-msgstr "When an order is filled"
+msgid "委托成交了一部分时"
+msgstr "When an order is partly filled"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托撤掉时"
-msgstr "When an order is cancelled"
+msgid "委托挂出时"
+msgstr "When an order is working"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "委托撤掉或过期时"
+msgstr "When an order is cancelled or expires"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1613,6 +1618,11 @@ msgstr "Resting size"
 msgid "挂单量 ({base})"
 msgstr "Resting size ({base})"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "挂着的委托改了价或量时"
+msgstr "When a working order's price or quantity changes"
+
 #: src/panels/kit/alerts/trigger-names.ts
 msgid "指数价"
 msgstr "Index price"
@@ -1692,6 +1702,11 @@ msgstr "Add to favorites: {0}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "Less"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "改单"
+msgstr "Order modified"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "改名"
@@ -1788,6 +1803,11 @@ msgstr "Incompatible file format: missing settings"
 #: src/panels/kit/settings/templates.ts
 msgid "文件格式不兼容：这不是 {0} 的模板"
 msgstr "Incompatible file format: this is not a {0} template"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "断开过的交易所账户恢复时"
+msgstr "When a lost exchange account comes back"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -2080,6 +2100,16 @@ msgstr "Stop loss"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
 msgstr "Stop loss {0}"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "止损单全部成交时"
+msgstr "When a stop-loss order is completely filled"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "止损成交"
+msgstr "Stop filled"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
@@ -2826,6 +2856,14 @@ msgstr "Resize settings bar"
 msgid "财联社"
 msgstr "CLS"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户断开"
+msgstr "Account disconnected"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户连上"
+msgstr "Account connected"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "Invalid asset symbol"
@@ -3038,6 +3076,11 @@ msgstr "Connect market data to start charting"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
+msgid "连着的交易所账户断开时"
+msgstr "When a connected exchange account drops"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "When the connected local service disconnects"
 
@@ -3069,6 +3112,11 @@ msgstr "Trades filled back {0}, still filling in the background"
 #: src/panels/kit/symbol/provider-name.ts
 msgid "通达信"
 msgstr "TDX"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "部分成交"
+msgstr "Partially filled"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"

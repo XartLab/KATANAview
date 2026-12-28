@@ -59,8 +59,8 @@ export function SoundSettingsPage({ controller, show }: SettingsPageProps) {
             {t`提示音`}
             <small>
               {off
-                ? t({ message: '关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧', context: 'tooltip' })
-                : t({ message: '价格提醒、Smart Tape 提醒触发时响', context: 'tooltip' })}
+                ? t({ message: '关着：都不响，画面上的提示照旧', context: 'tooltip' })
+                : t({ message: '提醒、订单和连接变化时响', context: 'tooltip' })}
             </small>
           </span>
           <Toggle

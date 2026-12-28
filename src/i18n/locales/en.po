@@ -7176,21 +7176,6 @@ msgctxt "tooltip"
 msgid "价格提醒"
 msgstr "Price alerts"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、试听、换声音或用我的音频"
-msgstr "Price alerts, Smart Tape alerts, data source and local service connect and disconnect: switch, preview, change the sound or use your own audio for each"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒触发时响"
-msgstr "Price alerts and Smart Tape alerts ring when they fire"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧"
-msgstr "Master switch for sound on price alerts and Smart Tape alerts. When off, on-screen notices still show"
-
 #: src/agent/ops.ts
 msgid "价格提醒：{type}"
 msgstr "Price alert: {type}"
@@ -8094,15 +8079,15 @@ msgstr "Close pane {paneId} in workspace \"{workspace}\""
 msgid "关掉这条提示"
 msgstr "Dismiss this notice"
 
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧"
-msgstr "Off: price alerts and Smart Tape alerts make no sound; on-screen notices still show"
-
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "关着：提醒照常弹出与响提示音，只是不念"
 msgstr "Off: alerts still pop up and chime, they just aren't read aloud"
+
+#: src/shell/settings/SoundSettingsPage.tsx
+msgctxt "tooltip"
+msgid "关着：都不响，画面上的提示照旧"
+msgstr "Off: nothing sounds; on-screen notices still show"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "关联"
@@ -11485,6 +11470,7 @@ msgstr "Holdings changes"
 msgid "增持与不减持"
 msgstr "Buys and no-sale pledges"
 
+#: src/shell/alerts/AlertDialog.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "声音"
 msgstr "Sound"
@@ -15584,6 +15570,7 @@ msgstr "Mute alert sound"
 #: src/logging/log.ts
 #: src/shell/menus/MainMenu.tsx
 #: src/shell/settings/settings-pages.ts
+#: src/shell/settings/SoundEventRows.tsx
 msgid "提醒"
 msgstr "Alert"
 
@@ -15591,6 +15578,21 @@ msgstr "Alert"
 #: src/panels/catalog.ts
 msgid "panel.alerts.title"
 msgstr "Alerts"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音"
+msgstr "Alerts, orders (placed, filled, cancelled, rejected and more) and connections (data sources, local service, accounts): switch, preview and change each"
+
+#: src/shell/settings/SoundSettingsPage.tsx
+msgctxt "tooltip"
+msgid "提醒、订单和连接变化时响"
+msgstr "Sounds on alerts, orders and connection changes"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧"
+msgstr "Master switch for alert, order and connection sounds. When off, on-screen notices still show"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -23763,6 +23765,7 @@ msgid "panel.orders.title"
 msgstr "Orders"
 
 #: src/shell/agents/PendingQueueDialog.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "订单"
 msgstr "Order"
 
@@ -24821,6 +24824,10 @@ msgstr "Follow system, Simplified Chinese or English. Follow system uses the bro
 msgctxt "tooltip"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
+
+#: src/shell/alerts/AlertDialog.tsx
+msgid "跟随设置"
+msgstr "Follow settings"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -26492,6 +26499,7 @@ msgstr "Consecutive-loss threshold"
 #: src/shell/connections/ConnectionsDialog.tsx
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/menus/MainMenu.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "连接"
 msgstr "Connections"
 

@@ -20,7 +20,7 @@ import { createPaintClient, PaintContext } from './panels/kit/paint/paint-client
 import { createConsoleRouter } from './router'
 import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
-import { playEvent } from './panels/kit/alerts/sound-events'
+import { playAlert } from './panels/kit/alerts/sound-events'
 import { alertMirror } from './connections/service/alerts-mirror'
 import { followAlertLog } from './workspace/monitors/alert-log'
 import { followLotReminders } from './workspace/monitors/lot-reminders'
@@ -31,6 +31,7 @@ import { followDisplayZone } from './workspace/follow/follow-display-zone'
 import { followHotkeys } from './workspace/follow/follow-hotkeys'
 import { followPacks } from './workspace/follow/follow-packs'
 import { followSoundSettings } from './workspace/follow/follow-sound'
+import { followOrderSounds } from './workspace/monitors/order-sounds'
 import { followVoice } from './workspace/follow/follow-voice'
 import { announceConnected } from './shell/connections/connected-notice'
 import { followConnections } from './workspace/monitors/connection-sync'
@@ -153,13 +154,17 @@ const releaseAlerts = new AbortController()
 const announceAlerts = () => {
   const voice = followVoice(controller)
   const stopFired = alertMirror.onFired((fired) => {
-    playEvent('priceAlert')
+    // 几条一起触发时冷却只让第一条响。
+    for (const item of fired) playAlert(item.sound)
     notifyDesktop(controller, fired)
     // 持仓提醒记下的事（除权除息、行情停了）不是价格碰到了，不按「现价」念。
     voice.fired(fired.filter((item) => !item.notice))
   })
+  // 订单的提示音也只在这一个标签页响。
+  const stopOrders = followOrderSounds(controller)
   return () => {
     stopFired()
+    stopOrders()
     voice.stop()
   }
 }

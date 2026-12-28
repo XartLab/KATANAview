@@ -1160,18 +1160,23 @@ msgstr "失败"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托发出时"
-msgstr "委托发出时"
+msgid "委托全部成交时（含止盈）"
+msgstr "委托全部成交时（含止盈）"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托成交时"
-msgstr "委托成交时"
+msgid "委托成交了一部分时"
+msgstr "委托成交了一部分时"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
-msgid "委托撤掉时"
-msgstr "委托撤掉时"
+msgid "委托挂出时"
+msgstr "委托挂出时"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "委托撤掉或过期时"
+msgstr "委托撤掉或过期时"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1613,6 +1618,11 @@ msgstr "挂单量"
 msgid "挂单量 ({base})"
 msgstr "挂单量 ({base})"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "挂着的委托改了价或量时"
+msgstr "挂着的委托改了价或量时"
+
 #: src/panels/kit/alerts/trigger-names.ts
 msgid "指数价"
 msgstr "指数价"
@@ -1692,6 +1702,11 @@ msgstr "收藏：{0}"
 #: src/panels/kit/symbol/SymbolBlock.tsx
 msgid "收起"
 msgstr "收起"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "改单"
+msgstr "改单"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "改名"
@@ -1788,6 +1803,11 @@ msgstr "文件格式不兼容：缺少 settings"
 #: src/panels/kit/settings/templates.ts
 msgid "文件格式不兼容：这不是 {0} 的模板"
 msgstr "文件格式不兼容：这不是 {0} 的模板"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "断开过的交易所账户恢复时"
+msgstr "断开过的交易所账户恢复时"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -2080,6 +2100,16 @@ msgstr "止损"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损 {0}"
 msgstr "止损 {0}"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
+msgid "止损单全部成交时"
+msgstr "止损单全部成交时"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "止损成交"
+msgstr "止损成交"
 
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "止损限价"
@@ -2826,6 +2856,14 @@ msgstr "调整设置栏宽度"
 msgid "财联社"
 msgstr "财联社"
 
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户断开"
+msgstr "账户断开"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgid "账户连上"
+msgstr "账户连上"
+
 #: src/panels/kit/symbol/symbol-favorites.ts
 msgid "资产代码不对"
 msgstr "资产代码不对"
@@ -3038,6 +3076,11 @@ msgstr "连接行情，开始看图"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
+msgid "连着的交易所账户断开时"
+msgstr "连着的交易所账户断开时"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "tooltip"
 msgid "连着的本机服务断开时"
 msgstr "连着的本机服务断开时"
 
@@ -3069,6 +3112,11 @@ msgstr "逐笔成交已补到 {0}前，还在后台往回补"
 #: src/panels/kit/symbol/provider-name.ts
 msgid "通达信"
 msgstr "通达信"
+
+#: src/panels/kit/alerts/sound-events.ts
+msgctxt "提示音事件"
+msgid "部分成交"
+msgstr "部分成交"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgid "重置"
