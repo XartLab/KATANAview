@@ -104,6 +104,10 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   AuctionDesk: ['table'],
   // 竞价评分（#2762）：竞价榜与基准两张表一起打分，同上不进「换个画法」的候选。
   AuctionScore: ['table'],
+  // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：只认各自数据集的列（signals、speed 与 sampleMinutes），同上不进「换个画法」的候选。
+  IntradaySignals: ['table'],
+  SpeedBoard: ['table'],
+  QuotesGrid: ['table'],
   // 分钟信号（#3043）：只认 cn.minuteFeatures 的列，回放由件自己取，同上不进「换个画法」的候选。
   MinuteSignals: ['series'],
 }

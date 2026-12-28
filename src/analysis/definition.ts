@@ -116,6 +116,9 @@ export const COMPONENT_NAMES: readonly string[] = [
   'ThemePool',
   'AuctionDesk',
   'AuctionScore',
+  'IntradaySignals',
+  'SpeedBoard',
+  'QuotesGrid',
   'MinuteSignals',
 ]
 

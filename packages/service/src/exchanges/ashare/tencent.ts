@@ -108,6 +108,9 @@ export type TencentQuote = Quote24h & {
   /** 集合竞价要的几档，意思见市场包 cn-auction-queue.ts。 */
   auction: AuctionLevels
   name: string
+  /** 今开、最高、最低（元；没有成交的是 null，#2689 盘中异动判炸板、翘板用）。字段位置 5、33、34（2026-12-05 对照腾讯快照的字段表）。 */
+  open: number | null
+  low: number | null
   /** 成交量（股）。 */
   volume: number | null
   /** 换手率（%）、量比；没有的是 null。 */
@@ -174,6 +177,8 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
         ask2: lotsOf(fields[22]),
       },
       name: fields[1],
+      open: optional(fields[5]) || null,
+      low: optional(fields[34]) || null,
       volume: scaled(optional(fields[36]), lots),
       turnoverRate: optional(fields[38]),
       volumeRatio: optional(fields[49]),

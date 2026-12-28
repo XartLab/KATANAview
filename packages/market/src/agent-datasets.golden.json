@@ -1129,7 +1129,10 @@
       "RecapHead",
       "ThemePool",
       "AuctionDesk",
-      "AuctionScore"
+      "AuctionScore",
+      "IntradaySignals",
+      "SpeedBoard",
+      "QuotesGrid"
     ],
     "series": [
       "Table",
@@ -1638,7 +1641,10 @@
             "RecapHead",
             "ThemePool",
             "AuctionDesk",
-            "AuctionScore"
+            "AuctionScore",
+            "IntradaySignals",
+            "SpeedBoard",
+            "QuotesGrid"
           ]
         },
         {
@@ -1974,7 +1980,10 @@
             "RecapHead",
             "ThemePool",
             "AuctionDesk",
-            "AuctionScore"
+            "AuctionScore",
+            "IntradaySignals",
+            "SpeedBoard",
+            "QuotesGrid"
           ]
         },
         {
@@ -2390,7 +2399,10 @@
             "RecapHead",
             "ThemePool",
             "AuctionDesk",
-            "AuctionScore"
+            "AuctionScore",
+            "IntradaySignals",
+            "SpeedBoard",
+            "QuotesGrid"
           ]
         },
         {
@@ -2536,7 +2548,10 @@
             "RecapHead",
             "ThemePool",
             "AuctionDesk",
-            "AuctionScore"
+            "AuctionScore",
+            "IntradaySignals",
+            "SpeedBoard",
+            "QuotesGrid"
           ]
         }
       ]

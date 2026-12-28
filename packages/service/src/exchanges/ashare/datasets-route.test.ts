@@ -55,6 +55,9 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.financials', { symbol: '600519.XSHG' }],
   // A 股事件日历（#2699）。
   ['cn.events', {}],
+  // 盘中异动聚合与 5 分钟涨速（#2689）。
+  ['cn.intradaySignals', {}],
+  ['cn.speed', {}],
   // 盘中分钟信号（#3043）：腾讯分时加一分钟 K。
   ['cn.minuteFeatures', { symbol: '600519.XSHG' }],
   [
@@ -105,9 +108,9 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（37 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(37)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(37)
+  it('基线名单与能力声明里的数据集一致（39 个，不多不少）', () => {
+    expect(BASELINE).toHaveLength(39)
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(39)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)

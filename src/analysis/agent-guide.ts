@@ -157,6 +157,9 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'ThemePool',
   'AuctionDesk',
   'AuctionScore',
+  'IntradaySignals',
+  'SpeedBoard',
+  'QuotesGrid',
   'MinuteSignals',
 ])
 

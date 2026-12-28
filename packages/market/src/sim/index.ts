@@ -12,7 +12,13 @@ export { isSimCnBoards, querySimCnBoards, simCnBoardSpecs } from './cn-boards'
 export { isSimCnAttention, querySimCnAttention, simCnAttentionSpecs } from './cn-attention'
 export { isSimCnIntraday, querySimCnIntraday, simCnIntradaySpecs, simTwoMarketCum } from './cn-intraday'
 export { isSimCnPremarket, querySimCnPremarket, simCnPremarketSpecs, simLatestAnnouncements } from './cn-premarket'
-export { isSimCnSnapshot, querySimCnSnapshot, simCnIndexRows, simCnSnapshotSpecs } from './cn-snapshot'
+export {
+  isSimCnSnapshot,
+  querySimCnSnapshot,
+  simCnSnapshotRows,
+  simCnIndexRows,
+  simCnSnapshotSpecs,
+} from './cn-snapshot'
 export { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs } from './cn-adjust-factors'
 export { createSimDataSource, simInstrumentId } from './standard'
 export { isSimCnHistory, querySimCnHistory, simCnHistorySpecs, simSentimentHistory } from './cn-history'
@@ -28,3 +34,4 @@ export {
   querySimCnAuctionScored,
   simCnAuctionBaseSpecs,
 } from './cn-auction-base'
+export { isSimCnSignals, querySimCnSignals, simCnSignalSpecs } from './cn-signals'

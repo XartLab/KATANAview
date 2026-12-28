@@ -374,6 +374,8 @@ describe('数据集', () => {
       'cn.events',
       'cn.dailyDigest',
       'cn.closeCompare',
+      'cn.intradaySignals',
+      'cn.speed',
     ])
   })
 
@@ -428,6 +430,10 @@ describe('数据集', () => {
       board: 'main',
       last: null,
       changePercent: null,
+      open: null,
+      high: null,
+      low: null,
+      prevClose: null,
       amount: null,
       volume: null,
       turnoverRate: null,
