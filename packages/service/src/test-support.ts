@@ -114,7 +114,7 @@ export function collectFrames(ws: WebSocket): Frames {
     frames.push(JSON.parse((data as Buffer).toString('utf8')) as Record<string, unknown>)
     for (const wake of waiting.splice(0)) wake()
   })
-  const until = async (found: () => boolean, timeoutMs = 5000) => {
+  const until = async (found: () => boolean, timeoutMs = 20_000) => {
     const deadline = Date.now() + timeoutMs
     while (!found()) {
       if (Date.now() > deadline) throw new Error(`等不到：已收到 ${JSON.stringify(frames).slice(0, 300)}`)

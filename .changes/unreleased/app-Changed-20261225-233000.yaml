@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Faster displays are no longer held at 240 fps.** The order book, tape and heatmap now follow the display refresh rate. Whether a layer keeps up still depends on your hardware and how much is on screen."
+time: 2026-12-25T23:30:00Z

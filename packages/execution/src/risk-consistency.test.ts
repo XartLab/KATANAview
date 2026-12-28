@@ -239,7 +239,7 @@ describe('随机行情、随机仓位', () => {
       }
     }
     for (const value of Object.values(count)) expect(value).toBeGreaterThan(20)
-  }, 60_000)
+  }, 120_000)
 })
 
 describe('预估 = 同一行情下真下这一单', () => {

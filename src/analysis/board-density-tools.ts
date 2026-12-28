@@ -21,7 +21,7 @@ export const cnMarketStrip = (): AnalysisDefinition => ({
       breadth: query('cn.breadth', DATE),
       sentiment: query('cn.sentiment', DATE),
       history: query('cn.sentimentHistory', { ...DATE, days: 2 }),
-      intraday: query('cn.intraday'),
+      intraday: query('cn.intraday', DATE),
       ...DATE,
     },
   ],
