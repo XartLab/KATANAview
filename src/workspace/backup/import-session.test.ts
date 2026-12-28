@@ -12,9 +12,9 @@ import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, ty
 import { createConsoleController, PREFS_STORAGE_KEY } from '../store'
 import { applyStep, revertStep, type BackupServices } from './backup-sources'
 import { CATEGORY_IDS } from './backup-format'
-import { loadBatches, type RevertStep } from './import-batches'
+import { decodeBatches, IMPORT_BATCHES_KEY, loadBatches, type RevertStep } from './import-batches'
 import type { ImportStep } from './import-plan'
-import { commitImport, createBackup, previewImport, revertBatch, type Context } from './import-session'
+import { commitImport, createBackup, previewImport, revertableBatch, revertBatch, type Context } from './import-session'
 
 // 备份 → 换一台空的本机 → 导入同一个包 → 东西都回来；再导一次是冲突；按批次撤回只撤那一批（#2925）。
 // 用真的控制器（存储在内存里）与真的台账（内存库）；本机服务那几类换成内存里的假服务（任务），监控在这里「没有」（同测试车道）。
@@ -210,7 +210,7 @@ describe('备份与导入中心', () => {
     if (!applied.ok || applied.entry.op !== 'created') throw new Error('导入应当新建')
     const { scripts: _none, ...entry } = applied.entry
     const undone = await revertStep(target, { do: 'remove', entry })
-    expect(undone).toMatchObject({ ok: false, message: expect.stringContaining('多余的请自己删') })
+    expect(undone).toMatchObject({ ok: true, note: expect.stringContaining('多余的请自己删') })
     expect(saved(target.storage)).toEqual([['A', 'A']])
   })
 
@@ -626,47 +626,95 @@ describe('自建页导入与撤回（张数上限 50）', () => {
     if (before !== null) expect(raw(target)).toBe(before)
   })
 
-  // 同一组被较晚、还没撤回的批次写过：撤较早那批时这一组不动。
+  const importPrefsZip = async (target: Machine, values: Record<string, unknown>, now: number, payload?: unknown) => {
+    const source = await machine()
+    source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(values))
+    const backup = await createBackup(source, ['prefs'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    const shown = await previewImport(target, 'katana-backup.zip', backup.zip)
+    if (!shown.ok) throw new Error(shown.reason)
+    const rows = shown.preview.categories.flatMap((item) => item.rows)
+    // 旧版本打的包里可能带着密钥页：直接改预览里要写的内容。
+    for (const row of rows)
+      if (payload && (row.payload as { group: string }).group === 'library')
+        Object.assign(row, { payload: { group: 'library', values: { userPages: payload } } })
+    const choices = Object.fromEntries(rows.map((row) => [row.id, 'replace' as const]))
+    return (await commitImport(target, shown.preview, choices, now)).batch
+  }
+  const confirmOf = (target: Machine) => target.controller.store.state.prefs.confirmAbove
+  const latest = (target: Machine) => revertableBatch(loadBatches(target.storage))
+
   it.each([
     ['A 新建', []],
     ['A 替换', [page(3)]],
-  ])('先撤较早的批次不碰较晚批次写过的组（%s）；倒序撤完回到原稿', async (_name, original) => {
+  ])('只能从最近一次往前撤（%s）；更早的撤不动，倒序撤完回到原稿', async (_name, original) => {
     const target = await machine()
     if (original.length > 0) seed(target, original)
     const before = pagesOf(target)
-    const prefsNow = () => JSON.parse(raw(target) ?? '{}') as { confirmAbove?: string }
-
-    const load2 = async (values: Record<string, unknown>, now: number, payload?: unknown) => {
-      const source = await machine()
-      source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(values))
-      const backup = await createBackup(source, ['prefs'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
-      const shown = await previewImport(target, 'katana-backup.zip', backup.zip)
-      if (!shown.ok) throw new Error(shown.reason)
-      const rows = shown.preview.categories.flatMap((item) => item.rows)
-      // 旧版本打的包里可能带着密钥页：直接改预览里要写的内容。
-      for (const row of rows)
-        if (payload && (row.payload as { group: string }).group === 'library')
-          Object.assign(row, { payload: { group: 'library', values: { userPages: payload } } })
-      const choices = Object.fromEntries(rows.map((row) => [row.id, 'replace' as const]))
-      return (await commitImport(target, shown.preview, choices, now)).batch
-    }
-    const a = await load2({ userPages: [page(1)], confirmAbove: '100' }, 2000)
-    const b = await load2({ userPages: [page(2)] }, 3000, [secret])
-    expect(pagesOf(target)).toEqual([secret])
-    const current = pagesOf(target)
-
-    const early = await revertBatch(target, a.id, 4000)
-    expect(early?.revertFailed.map((note) => note.message)).toEqual(['先撤回较新的那次导入'])
-    expect(early?.revertedAt).toBeNull()
-    expect(pagesOf(target)).toEqual(current)
-    // 没被后写的那一组照常撤了。
-    expect(prefsNow().confirmAbove).not.toBe('100')
-
+    const a = await importPrefsZip(target, { userPages: [page(1)], confirmAbove: '100' }, 2000)
+    // 系统时钟往回调过：后导入的那批时间更早，照样算较新。
+    const b = await importPrefsZip(target, { userPages: [page(2)] }, 1000, [secret])
+    const current = raw(target)
+    expect(latest(target)).toBe(b.id)
+    expect(await revertBatch(target, a.id, 4000)).toBeNull()
+    expect(raw(target)).toBe(current)
     expect((await revertBatch(target, b.id, 5000))?.revertFailed).toEqual([])
     expect(pagesOf(target)).toEqual([page(1)])
-    const done = await revertBatch(target, a.id, 6000)
-    expect(done?.revertFailed).toEqual([])
-    expect(done?.revertedAt).toBe(6000)
+    expect(latest(target)).toBe(a.id)
+    expect((await revertBatch(target, a.id, 6000))?.revertFailed).toEqual([])
     expect(pagesOf(target)).toEqual(before)
+  })
+
+  it('撤回里有写不进去的：这批仍算没撤、继续挡住更早的，再点能撤成', async () => {
+    const target = await machine()
+    const a = await importPrefsZip(target, { userPages: [page(1)] }, 2000)
+    const b = await importPrefsZip(target, { userPages: [page(2)], confirmAbove: '100' }, 3000)
+    const write = target.storage.setItem
+    let full = true
+    target.storage.setItem = (key, value) => {
+      if (full && key === PREFS_STORAGE_KEY && value.includes('pg-0001')) throw new Error('quota')
+      write(key, value)
+    }
+    const failed = await revertBatch(target, b.id, 4000)
+    expect(failed?.revertedAt).toBeNull()
+    expect(failed?.revertFailed).toHaveLength(1)
+    expect(latest(target)).toBe(b.id)
+    expect(await revertBatch(target, a.id, 4500)).toBeNull()
+    full = false
+    const done = await revertBatch(target, b.id, 5000)
+    expect(done?.revertFailed).toEqual([])
+    expect(done?.revertedAt).toBe(5000)
+    expect(pagesOf(target)).toEqual([page(1)])
+  })
+
+  it('「已撤」存不下算没撤成；两次点击之间新改的设置不被盖掉', async () => {
+    const target = await machine()
+    await importPrefsZip(target, { confirmAbove: '50' }, 1000)
+    const b = await importPrefsZip(target, { confirmAbove: '100' }, 2000)
+    const write = target.storage.setItem
+    let full = true
+    target.storage.setItem = (key, value) => {
+      if (full && key === IMPORT_BATCHES_KEY) throw new Error('quota')
+      write(key, value)
+    }
+    const failed = await revertBatch(target, b.id, 3000)
+    expect(failed?.revertedAt).toBeNull()
+    expect(failed?.revertFailed.map((note) => note.message).join()).toContain('没存下')
+    expect(latest(target)).toBe(b.id)
+    full = false
+    expect(confirmOf(target)).toBe('50')
+    target.controller.setConfirmAbove('800')
+    const again = await revertBatch(target, b.id, 4000)
+    expect(confirmOf(target)).toBe('800')
+    expect(again?.revertedAt).toBe(4000)
+    expect(again?.revertFailed.map((note) => note.message).join()).toContain('改过')
+  })
+
+  it('旧记录没有序号：按存着的顺序补，不按时间排', () => {
+    const old = (id: string, at: number) => ({ id, at, file: id, kind: 'backup', entries: [], failed: [] })
+    const decoded = decodeBatches(JSON.stringify([old('后写的', 1), old('先写的', 9)]))
+    expect(decoded.map((item) => [item.id, item.seq])).toEqual([
+      ['后写的', 2],
+      ['先写的', 1],
+    ])
   })
 })

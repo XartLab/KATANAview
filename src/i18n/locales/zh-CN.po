@@ -8843,7 +8843,7 @@ msgstr "先填代码（600519、000001.XSHE、sh688981 都认）。"
 msgid "先打开一张图表"
 msgstr "先打开一张图表"
 
-#: src/workspace/backup/import-session.ts
+#: src/shell/settings/ImportBatchRow.tsx
 msgid "先撤回较新的那次导入"
 msgstr "先撤回较新的那次导入"
 
@@ -14260,6 +14260,10 @@ msgstr "导入…"
 msgid "导入与备份"
 msgstr "导入与备份"
 
+#: src/workspace/backup/import-session.ts
+msgid "导入之后改过了，没动"
+msgstr "导入之后改过了，没动"
+
 #: src/shell/connections/SourcesImport.tsx
 msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
 msgstr "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
@@ -18338,6 +18342,10 @@ msgstr "撤回"
 msgid "撤回 {0}"
 msgstr "撤回 {0}"
 
+#: src/workspace/backup/import-session.ts
+msgid "撤回记录没存下（本机存储满了），腾出空间后再撤一次"
+msgstr "撤回记录没存下（本机存储满了），腾出空间后再撤一次"
+
 #: src/shell/settings/ImportCenter.tsx
 msgid "撤回这一批"
 msgstr "撤回这一批"
@@ -20732,6 +20740,10 @@ msgstr "本机服务里没有这个数据源的配置，测不了。"
 #: src/connections/connect/connection-state.ts
 msgid "本机服务里没有这个数据源的配置：删掉这一行，重新添加。"
 msgstr "本机服务里没有这个数据源的配置：删掉这一行，重新添加。"
+
+#: src/workspace/backup/backup-sources.ts
+msgid "本机服务里没有这批密钥的旧值了，没动"
+msgstr "本机服务里没有这批密钥的旧值了，没动"
 
 #: src/connections/service/local-service.ts
 #: src/connections/service/service-link.ts

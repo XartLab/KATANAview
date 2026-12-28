@@ -11,8 +11,8 @@ import type { SourceKind } from './import-identify'
 
 export const IMPORT_BATCHES_KEY = 'katana.console.import-batches.v1'
 
-/** undone：这一条已经撤过（整批里别的条目还要等较新的批次先撤时用得上）。 */
-export type BatchEntry = { undone?: true } &
+/** was / wrote：导入前、导入后这一条的指纹（台账、密钥没有）。撤回靠它认出「之后又改过」。 */
+export type BatchEntry = { was?: string | null; wrote?: string } &
   /** scripts：导入脚本库时带来的每份脚本的指纹。撤回只收回没动过的，导入后新建、改过的不删。 */
   (
     | { category: CategoryId; op: 'created'; ref: string; label: string; scripts?: string[] }
@@ -26,6 +26,8 @@ export type BatchEntry = { undone?: true } &
 
 export type ImportBatch = {
   id: string
+  /** 写入顺序，递增；谁较新只看它，时间只用来显示。 */
+  seq: number
   at: number
   file: string
   kind: SourceKind
@@ -46,8 +48,7 @@ export type RevertStep =
 /** 撤回的计划：倒着撤（后写的先撤）；撤过的批次没有可撤的。 */
 export function revertPlan(batch: ImportBatch): RevertStep[] {
   if (batch.revertedAt !== null) return []
-  const pending = batch.entries.filter((entry) => !entry.undone)
-  return pending.reverse().map((entry): RevertStep => {
+  return [...batch.entries].reverse().map((entry): RevertStep => {
     if (entry.op === 'created') return { do: 'remove', entry }
     if (entry.op === 'replaced') return { do: 'restore', entry }
     if (entry.op === 'secrets') return { do: 'secrets', entry }
@@ -69,7 +70,8 @@ const KINDS: readonly SourceKind[] = ['backup', 'workspace', 'source', 'ledger',
 
 function decodeEntry(value: unknown): BatchEntry | null {
   const entry = decodeEntryBody(value)
-  return entry && isRecord(value) && value.undone === true ? { ...entry, undone: true } : entry
+  if (!entry || !isRecord(value) || !str(value.wrote)) return entry
+  return { ...entry, wrote: value.wrote, was: str(value.was) ? value.was : null }
 }
 
 function decodeEntryBody(value: unknown): BatchEntry | null {
@@ -106,7 +108,7 @@ const decodeNotes = (value: unknown) =>
       )
     : []
 
-/** 读导入记录：认不得的批次丢掉（不迁移旧格式），最新的在前。 */
+/** 读导入记录：认不得的批次丢掉（不迁移旧格式），最新的在前。没有序号的旧记录按存着的顺序补。 */
 export function decodeBatches(raw: string | null): ImportBatch[] {
   let value: unknown
   try {
@@ -116,12 +118,13 @@ export function decodeBatches(raw: string | null): ImportBatch[] {
   }
   if (!Array.isArray(value)) return []
   return value
-    .flatMap((item): ImportBatch[] => {
+    .flatMap((item, index, all): ImportBatch[] => {
       if (!isRecord(item) || !str(item.id) || typeof item.at !== 'number' || !str(item.file)) return []
       if (!KINDS.includes(item.kind as SourceKind) || !Array.isArray(item.entries)) return []
       return [
         {
           id: item.id,
+          seq: typeof item.seq === 'number' ? item.seq : all.length - index,
           at: item.at,
           file: item.file,
           kind: item.kind as SourceKind,
@@ -132,7 +135,7 @@ export function decodeBatches(raw: string | null): ImportBatch[] {
         },
       ]
     })
-    .sort((a, b) => b.at - a.at)
+    .sort((a, b) => b.seq - a.seq)
 }
 
 /** 浏览器的本机存储（取不到时读回 null、写抛错，调用处按「存不下」处理）。 */

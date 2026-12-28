@@ -8843,7 +8843,7 @@ msgstr "Enter codes first (600519, 000001.XSHE and sh688981 all work)."
 msgid "先打开一张图表"
 msgstr "Open a chart first"
 
-#: src/workspace/backup/import-session.ts
+#: src/shell/settings/ImportBatchRow.tsx
 msgid "先撤回较新的那次导入"
 msgstr ""
 
@@ -14260,6 +14260,10 @@ msgstr "Import…"
 msgid "导入与备份"
 msgstr "Import & backup"
 
+#: src/workspace/backup/import-session.ts
+msgid "导入之后改过了，没动"
+msgstr ""
+
 #: src/shell/connections/SourcesImport.tsx
 msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
 msgstr "Each config is previewed before importing. Only new sources are created; existing configs and tokens are left alone. ZIP: up to {MAX_SOURCES} configs, 4 MiB"
@@ -18338,6 +18342,10 @@ msgstr "Undo"
 msgid "撤回 {0}"
 msgstr "Undo {0}"
 
+#: src/workspace/backup/import-session.ts
+msgid "撤回记录没存下（本机存储满了），腾出空间后再撤一次"
+msgstr ""
+
 #: src/shell/settings/ImportCenter.tsx
 msgid "撤回这一批"
 msgstr "Undo this batch"
@@ -20732,6 +20740,10 @@ msgstr "The local service has no config for this data source, so it can't be tes
 #: src/connections/connect/connection-state.ts
 msgid "本机服务里没有这个数据源的配置：删掉这一行，重新添加。"
 msgstr "The local service has no config for this data source: delete this row and add it again."
+
+#: src/workspace/backup/backup-sources.ts
+msgid "本机服务里没有这批密钥的旧值了，没动"
+msgstr ""
 
 #: src/connections/service/local-service.ts
 #: src/connections/service/service-link.ts

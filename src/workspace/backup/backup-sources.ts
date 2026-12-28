@@ -335,6 +335,33 @@ export function collectedCount(id: CategoryId, items: readonly unknown[]): numbe
   return (first?.records?.accounts ?? []).filter((account) => account.deletedAt === null).length
 }
 
+/**
+ * 本机这一条现在的指纹（here，没有是 null）和这一类里所有条目的指纹。用导入预览认「内容相同」的那一套；
+ * 偏好按控制器读出来的值算（补过默认值的，别处写回一次不算改），脚本另有逐份的比对，不算在内。
+ * 台账、密钥、扩展没有可比的，读不到现状也回 null。
+ */
+export async function currentFingerprint(
+  context: Context,
+  category: CategoryId,
+  ref: string,
+): Promise<{ here: string | null; all: string[] } | null> {
+  if (category === 'ledger' || category === 'secrets' || category === 'extensions') return null
+  if (category === 'prefs') {
+    const group = ref as PrefItem['group']
+    const prefs = context.controller.store.state.prefs as unknown as Record<string, unknown>
+    const values =
+      group === 'panelTemplates'
+        ? readJsonKey(context.storage, TEMPLATE_STORAGE_KEY)
+        : Object.fromEntries(PREF_GROUPS[group].filter((key) => key !== 'scripts').map((key) => [key, prefs[key]]))
+    return { here: textHash(prefEntry({ group, values }).fingerprint ?? ''), all: [] }
+  }
+  const list = await existingEntries(context, category)
+  if (!list) return null
+  const hash = (entry: ExistingEntry) => textHash(entry.fingerprint ?? '')
+  const found = list.find((entry) => entry.ref === ref)
+  return { here: found ? hash(found) : null, all: list.map(hash) }
+}
+
 /** 本机这一类现在有的（预览比同名用）；读不到是 null，这一类整类不导。密钥类不跟本机比。 */
 export async function existingEntries(
   { controller, services, storage }: Context,
@@ -635,9 +662,11 @@ export async function applyStep(context: Context, step: ImportStep, file: string
 
 // ---- 撤回 ----
 
-type Reverted = { ok: true } | { ok: false; message: string }
+type Reverted = { ok: true; note?: string } | { ok: false; message: string }
 const done: Reverted = { ok: true }
 const notOk = (message: string): Reverted => ({ ok: false, message })
+/** 撤完了，但有话要说（不算失败）。 */
+const noted = (note: string): Reverted => ({ ok: true, note })
 /** 早先的导入记录没有脚本指纹，分不出哪些是带来的，宁可留着也不误删。 */
 const UNLISTED_SCRIPTS = () => t`这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删`
 
@@ -651,7 +680,7 @@ async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 
       const merge = (current: SavedScript[]) => withoutImport(current, entry.scripts ?? [], [])
       const written = await restorePrefs(context, cleared, merge)
       if ('error' in written) return notOk(written.error)
-      return group === 'library' && !entry.scripts ? notOk(UNLISTED_SCRIPTS()) : done
+      return group === 'library' && !entry.scripts ? noted(UNLISTED_SCRIPTS()) : done
     }
     case 'extensions':
       return done
@@ -697,13 +726,15 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
         withoutImport(current, entry.scripts ?? [], decodeSavedScripts(previous.values.scripts))
       const written = await restorePrefs(context, previous, merge)
       if ('error' in written) return notOk(written.error)
-      return previous.group === 'library' && !entry.scripts ? notOk(UNLISTED_SCRIPTS()) : done
+      return previous.group === 'library' && !entry.scripts ? noted(UNLISTED_SCRIPTS()) : done
     }
     case 'extensions':
       return done
     case 'workspaces': {
       const { workspace, index } = entry.previous as { workspace: ConsoleWorkspace; index: number }
-      if (controller.removeWorkspace(entry.ref) === null)
+      // 上一回删掉了、换回没成的，再点时导入的那个已经不在。
+      const imported = controller.store.state.workspace.workspaces.some((item) => item.id === entry.ref)
+      if (imported && controller.removeWorkspace(entry.ref) === null)
         return notOk(t`换不回去：导入的那个工作区删不掉（最后一个、已经不在了，或在另一个窗口里开着）`)
       return controller.restoreWorkspace(workspace, index) ? done : notOk(FULL_WORKSPACES())
     }
@@ -743,7 +774,9 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
 
 /** 台账：撤这一批（记录盖删除时刻，行留着），这一批新建的账户归档（不删）。 */
 function revertLedger(controller: ConsoleController, entry: Extract<BatchEntry, { op: 'ledger' }>): Reverted {
-  if (entry.ref) {
+  const batches = controller.ledger.queryAll({ kind: 'batches' }) as { id: string; state: string }[]
+  // 撤过的批次台账不让再撤；整批重试时当它已经成了。
+  if (entry.ref && batches.find((batch) => batch.id === entry.ref)?.state !== 'undone') {
     const undone = controller.ledgerAction({ type: 'batch.undo', batch: entry.ref })
     if (!undone.ok) return notOk(undone.message)
   }
@@ -763,6 +796,7 @@ export async function revertStep(context: Context, step: RevertStep): Promise<Re
   if (step.do === 'restore') return restoreReplaced(context, step.entry)
   if (step.do === 'secrets') {
     const undone = await context.services.secrets.undo(step.entry.ref)
+    if (!undone.ok && undone.error === 'no_undo') return noted(t`本机服务里没有这批密钥的旧值了，没动`)
     return undone.ok && undone.value.failed.length === 0
       ? done
       : notOk(undone.ok ? undone.value.failed.join(', ') : undone.error)
