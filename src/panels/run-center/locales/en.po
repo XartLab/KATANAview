@@ -664,6 +664,10 @@ msgstr "7 days"
 msgid "A 股复盘模板"
 msgstr "A-share review templates"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "A 股异动规则"
+msgstr "A-share watch rules"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股收盘后复盘"
 msgstr "A-share after-close review"
@@ -3474,6 +3478,10 @@ msgstr "Fees not recorded by the engine"
 msgid "手续费返还"
 msgstr "Fee rebate"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "打开 A 股异动规则"
+msgstr "Open A-share watch rules"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "打开 KATANAview 后会接着跑"
 msgstr "Continues once KATANAview is open"
@@ -4757,6 +4765,10 @@ msgstr "Message preview"
 msgid "消息预览（只排版，不发送）"
 msgstr "Message preview (formatted only, not sent)"
 
+#: src/panels/run-center/AlertRouting.tsx
+msgid "涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。"
+msgstr "Alerts on limit-ups, broken limits, sector moves and weak seals; checked by the local service, even with the page closed."
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"
 msgstr "Depth"
@@ -5468,7 +5480,7 @@ msgstr "Trigger"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "触发方式"
-msgstr "Trigger type"
+msgstr "Trigger"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "触发日志"

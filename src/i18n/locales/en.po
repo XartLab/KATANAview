@@ -155,6 +155,10 @@ msgstr " (was {0})"
 msgid "（冲突副本）"
 msgstr " (conflict copy)"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "（剩几成跟今天到此刻最高的封单额比）"
+msgstr "(share left is measured against today's highest sealed value so far)"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
@@ -3279,6 +3283,11 @@ msgstr "A-share adjustment factors"
 msgid "A 股复盘"
 msgstr "A-share review"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.title"
+msgstr "A-share watch rules"
+
 #: src/connections/agent/agent-trust.ts
 msgid "A 股快照"
 msgstr "A-share snapshot"
@@ -4468,6 +4477,11 @@ msgstr "KATANA Quant · OpenMarket Strategy Tester"
 #: src/panels/catalog.ts
 msgid "panel.replayTrading.reference"
 msgstr "KATANA Quant · TradingView Replay Trading"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.reference"
+msgstr "KATANA quant · server-side alerts on limit-ups, breaks, sectors and seals"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
