@@ -53,7 +53,7 @@
   font-weight: 600;
 }
 .kc-pv-dot {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-pv-source {
   overflow: hidden;
@@ -268,7 +268,7 @@
   font-weight: 600;
 }
 .kc-pv-date {
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-num);
   font-variant-numeric: tabular-nums;
 }
@@ -425,7 +425,7 @@
 .kc-pv-ticks {
   position: relative;
   height: 16px;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-micro) var(--font-num-small);
   font-variant-numeric: tabular-nums;
 }
@@ -526,7 +526,7 @@
   white-space: nowrap;
 }
 .kc-pv-stats dd.is-missing {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-pv-stats dd.is-up {
   color: var(--pnl-up);
@@ -565,14 +565,14 @@
 }
 .kc-pv-perf dd.is-flat,
 .kc-pv-perf dd.is-missing {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-pv-period {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-pv-period b {
@@ -638,7 +638,7 @@
   height: 32px;
   padding: 0 16px;
   border-top: 1px solid var(--line-100);
-  color: var(--ink-400);
+  color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 .kc-pv-hints span {
