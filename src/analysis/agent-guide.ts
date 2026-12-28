@@ -153,6 +153,7 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'DailyDigest',
   'CloseCompare',
   'KeyNews',
+  'BullHistory',
   'ReminderList',
   'ThemePool',
   'AuctionDesk',

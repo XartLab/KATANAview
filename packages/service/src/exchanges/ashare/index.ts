@@ -108,6 +108,7 @@ import {
 import { createSentimentHistory, sentimentHistorySpec, settledDay } from './sentiment-history.ts'
 import { createMarketTrend, marketTrendSpecs } from './market-trend.ts'
 import { CN_MARKET_STATS, CN_MARKET_TREND } from '@katanaview/market/wire/cn/market-stats'
+import { bullSpecs, createBullHistory, isBullDataset } from './bull-history.ts'
 import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
 import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest.ts'
 import type { SeriesStore } from './day-series.ts'
@@ -321,6 +322,11 @@ export function ashareInfo(): SourceInfo {
         auctionRecapSpec(),
         auctionBaseSpec(),
         dayBarsSpecs(),
+        bullSpecs({
+          provider: 'tdx',
+          official: false,
+          note: 'Derived from the local archive of Tongdaxin end-of-day packages (latest ~260 trading days) and the archived Tonghuashun limit-up reasons',
+        }),
         abnormalEdgeSpec(),
         boardMembersSpec(),
         sentimentHistorySpec(),
@@ -806,6 +812,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       )
     return { matrix, end }
   }
+  // 历史牛股（#2990）：同一份日线矩阵，题材读涨停原因的每日存档（上游只留约 30 天，存档里有几天就用几天）。
+  const bullHistory = createBullHistory({
+    matrixAt,
+    noLimitDays: noLimitDaysOf,
+    readReasons: async (date) => (await archive.read(date, CN_LIMIT_UP_REASONS.id))?.rows ?? null,
+    now: () => (options.now ?? Date.now)(),
+    provider: 'tdx',
+  })
   // 盘中异动聚合（#2689）：缓存的全市场快照 + 日线存档的前 59 天收盘。
   const intradaySignals = createIntradaySignals({ snapshot: datasets.snapshot, matrix: matrixOf })
   const sentimentHistory = createSentimentHistory({
@@ -1185,6 +1199,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         )
       return table
     }
+    if (isBullDataset(dataset)) return bullHistory.query(dataset, params)
     if (dataset === CN_NEW_HIGH.id) {
       const parsed = CN_NEW_HIGH.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)

@@ -35,6 +35,7 @@ import { cnMarketStatsTool, cnMarketTrendTool } from './market-trend-tools'
 import { cnMinuteSignals } from './minute-signals-tool'
 import { cnEvents } from './cn-events-tool'
 import { cnKeyNews } from './key-news-tool'
+import { cnBullHistory } from './bull-history-tool'
 import { cnReminders } from './reminder-tool'
 import { cnAuctionScore } from './auction-score-tool'
 
@@ -2829,6 +2830,13 @@ export const ashareTools: readonly BuiltInTool[] = [
     () => t`百日新高`,
     () => t`当天收盘创 100 个交易日新高的票，由本机存的全市场日线算`,
     cnNewHigh,
+  ),
+  tool(
+    'cn-bull-history',
+    () => t`历史牛股`,
+    () =>
+      t`日线存档里 10、20、60 日最大涨幅的票：启动与见顶、涨停与最高连板、题材、见顶后 5 日回撤，按年月题材板块筛，点一行看走势与同期对照`,
+    cnBullHistory,
   ),
   tool(
     'cn-sina-boards',

@@ -81,6 +81,9 @@ export const DATASET_TRUST = {
   // 大盘指标与趋势强度（#2654）：由全市场快照与本机日线存档算出来的数。
   'cn.marketStats': { trust: 'platform', name: msg`大盘指标` },
   'cn.marketTrend': { trust: 'platform', name: msg`趋势强度` },
+  // 历史牛股（#2990）：题材是同花顺涨停原因拆开的原文，跟题材热点一样算外部内容；走势只有价格。
+  'cn.bullHistory': { trust: 'external', name: msg`历史牛股` },
+  'cn.bullPath': { trust: 'platform', name: msg`历史牛股走势` },
   'cn.closeCompare': { trust: 'platform', name: msg`今昨对比` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },

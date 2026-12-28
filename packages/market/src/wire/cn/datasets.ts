@@ -21,6 +21,7 @@ import { CN_SEALS } from './seals.ts'
 import { CN_MARKET_STATS_DATASETS } from './market-stats.ts'
 import { CN_NEAR_LIMIT } from './near-limit.ts'
 import { CN_EVENTS } from './events.ts'
+import { CN_BULL_DATASETS } from './bull.ts'
 import { CN_AUCTION_BASE } from './auction-base.ts'
 import { CN_INTRADAY_SIGNALS, CN_SPEED } from './signals.ts'
 
@@ -59,6 +60,7 @@ export const CN_DATASETS: readonly DatasetDefinition[] = [
   ...CN_MARKET_STATS_DATASETS,
   CN_NEAR_LIMIT,
   CN_EVENTS,
+  ...CN_BULL_DATASETS,
   CN_AUCTION_BASE,
   CN_INTRADAY_SIGNALS,
   CN_SPEED,

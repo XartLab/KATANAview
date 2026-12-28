@@ -34,6 +34,7 @@ describe('给 Agent 看的分析工具说明', () => {
       'DailyDigest',
       'CloseCompare',
       'KeyNews',
+      'BullHistory',
       'ReminderList',
       'ThemePool',
       'DeskFocus',

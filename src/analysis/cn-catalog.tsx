@@ -45,6 +45,7 @@ import { createSealBookComponents } from './seal-book-catalog'
 import { createEmotionCurvesComponents } from './emotion-curves-catalog'
 import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
+import { createBullHistoryComponents } from './bull-history-catalog'
 import { createReminderComponents } from './reminder-catalog'
 import { createThemePoolComponents } from './theme-pool-catalog'
 import { createAuctionComponents } from './auction-catalog'
@@ -538,6 +539,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createDigestComponents(env),
     // 重点资讯（KeyNews）：登记与实现在 key-news-catalog.tsx。
     ...createKeyNewsComponents(env),
+    // 历史牛股（BullHistory，#2990）：登记与实现在 bull-history-catalog.tsx。
+    ...createBullHistoryComponents(env),
     // 今日重要提醒（ReminderList）：登记与实现在 reminder-catalog.tsx。
     ...createReminderComponents(env),
     // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。
