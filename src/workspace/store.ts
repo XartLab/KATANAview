@@ -193,7 +193,7 @@ import {
   drawingOps,
   holdDrawings,
   acceptDrawings,
-  linesElsewhere,
+  globalChartsElsewhere,
   stopDrawingSync,
   type DrawingOp,
   stampPlacement,
@@ -607,11 +607,6 @@ export function createConsoleController(
    * 试穿里打开全局同步时，甲图上不在这里的线算新增；在这里的只由记下的画、挪、删改动。
    */
   let trialShared = new Map<string, Set<string>>()
-  /**
-   * 接受试穿时重放步骤的底，按品种。开始试穿时是甲正式布局的线（它没有的品种取别处全局图的，甲可能一张图都没有）；
-   * 试穿里才开全局同步的，换成开的那一刻别处全局图的线。之后的入站画图照收；别处退出同步、清空都不影响它。
-   */
-  let trialLines = new Map<string, readonly Drawing[]>()
   /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
   let writingAs: AgentOrigin | null = null
   const broadcast = (workspaceId: string, raw: BridgeMessage) => {
@@ -875,7 +870,6 @@ export function createConsoleController(
       trialLayoutHistory = layoutHistories.get(base.id) ?? EMPTY_LAYOUT_HISTORY
       const lines = base.drawingSync === 'global' ? drawnIn(base) : []
       trialShared = new Map(lines.map(([symbol, list]) => [symbol, new Set(list.map((drawing) => drawing.id))]))
-      trialLines = new Map([...linesElsewhere(store.state.workspace, base.id), ...drawnIn(base)])
       store.setState((state) => ({
         ...state,
         trial: { ...who, changes: 0, marked: [] },
@@ -907,24 +901,47 @@ export function createConsoleController(
   const drawnIn = (workspace: ConsoleWorkspace) =>
     workspace.layout.panes.flatMap((pane) => pane.widgets).flatMap((widget) => Object.entries(widget.drawings ?? {}))
 
-  /** 试穿中的工作区打开全局同步：不在「已共用」里的线记成新增，接受时给别处。elsewhere 是开之前别处的线。 */
-  function joinedInTrial(workspaceId: string, elsewhere: Map<string, readonly Drawing[]>) {
+  /**
+   * 试穿中的工作区打开全局同步：开之前它图上（own）不在「已共用」里的线记成新增，接受时给别处。
+   * 同一个 id 各图坐标不同时以排在前面的图为准。
+   */
+  function joinedInTrial(workspaceId: string, own: ConsoleWorkspace) {
     if (store.state.trial?.workspaceId !== workspaceId) return
-    if (trialBase?.drawingSync !== 'global') trialLines = elsewhere
-    const workspace = store.state.workspace.workspaces.find((item) => item.id === workspaceId)
-    for (const [symbol, list] of workspace ? drawnIn(workspace) : []) {
-      const added = list.filter((drawing) => !trialShared.get(symbol)?.has(drawing.id))
+    const seen = new Set<string>()
+    for (const [symbol, list] of drawnIn(own)) {
+      const added = list.filter((drawing) => {
+        const key = `${symbol} ${drawing.id}`
+        if (seen.has(key) || trialShared.get(symbol)?.has(drawing.id)) return false
+        seen.add(key)
+        return true
+      })
       trialOps.push(...drawingOps(symbol, [], added))
     }
   }
 
-  /** 接受试穿后把画图交出去（acceptDrawings）。合不下就关掉试穿那个工作区的同步，线各自留着。 */
-  function shareTrialDrawings(base: ConsoleWorkspace, ops: readonly DrawingOp[]) {
+  /**
+   * 接受试穿后把画图交出去（acceptDrawings），回要告诉别的窗口的品种。合不下就关掉试穿那个工作区的同步，线各自留着。
+   */
+  function shareTrialDrawings(base: ConsoleWorkspace, ops: readonly DrawingOp[]): string[] {
     const current = store.state.workspace
-    const shared = acceptDrawings(current, base.id, ops, trialLines)
+    // 试穿前就开着全局同步的，正式布局一直在收别处的画图；试穿里才开的没有，它的线都在步骤里。
+    const formal = new Map(base.drawingSync === 'global' ? drawnIn(base) : [])
+    const shared = acceptDrawings(current, base.id, ops, formal)
     if (!shared) for (const listener of syncDroppedListeners) listener()
     store.setState((state) => ({ ...state, workspace: shared?.state ?? stopDrawingSync(current, base.id) }))
-    for (const [symbol, drawings] of shared?.changed ?? []) bridge.send({ type: 'drawings', symbol, drawings })
+    return shared?.changed ?? []
+  }
+
+  /** 存档写好、和别的窗口的改动并完之后，把这些品种眼下的线发给别的窗口（广播只能发整份）。 */
+  function sendShared(workspaceId: string, symbols: readonly string[]) {
+    const charts = globalChartsElsewhere(store.state.workspace, workspaceId)
+    for (const symbol of symbols) {
+      const lines = new Map<string, Drawing>()
+      for (const widget of charts)
+        for (const drawing of widget.drawings?.[symbol] ?? [])
+          if (!lines.has(drawing.id)) lines.set(drawing.id, drawing)
+      bridge.send({ type: 'drawings', symbol, drawings: [...lines.values()] })
+    }
   }
 
   /** 人接受试穿：现在的样子写进存档。 */
@@ -943,10 +960,11 @@ export function createConsoleController(
     const ops = trialOps
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('接受了', true)
-    if (base) shareTrialDrawings(base, ops)
+    const symbols = base ? shareTrialDrawings(base, ops) : []
     // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
-    if (store.state.archiveStatus === 'invalid') return ok()
-    if (!persist(previous, store.state.workspace)) store.setState((c) => ({ ...c, archiveStatus: 'unsaved' }))
+    if (store.state.archiveStatus !== 'invalid' && !persist(previous, store.state.workspace))
+      store.setState((c) => ({ ...c, archiveStatus: 'unsaved' }))
+    if (base) sendShared(base.id, symbols)
     return ok()
   }
 
@@ -1612,10 +1630,9 @@ export function createConsoleController(
           return fail(t`同步方式只有 off、layout、global`)
         const next = setDrawingSync(store.state.workspace, found.workspace.id, action.mode)
         if (!next) return fail(t`合起来的绘图太多，存不下了`)
-        const elsewhere = linesElsewhere(store.state.workspace, found.workspace.id)
         update(() => next)
         if (action.mode === 'global' && found.workspace.drawingSync !== 'global')
-          joinedInTrial(found.workspace.id, elsewhere)
+          joinedInTrial(found.workspace.id, found.workspace)
         // 开全局同步合出来的那一份也告诉别的窗口：它们拥有的全局工作区换成同一份
         // （范围里的图合完都是同一份，读发起的这张图就行）
         if (action.mode === 'global' && found.workspace.drawingSync !== 'global')
@@ -1822,7 +1839,6 @@ export function createConsoleController(
   function receiveIntoTrialBase(symbol: string, drawings: readonly Drawing[]) {
     const base = trialBase
     if (!store.state.trial || !base) return
-    trialLines.set(symbol, drawings)
     const only = { ...store.state.workspace, workspaces: [base] }
     const received = receiveGlobalDrawings(only, owned(), symbol, drawings)?.workspaces[0]
     if (!received || received === base) return
