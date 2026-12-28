@@ -189,8 +189,9 @@ export function createSecretsBackup(options: {
           left[name] = value
         }
       }
-      // 只留没放回去的几项供重试。全放回了留一个空快照：再撤一次算成，跟「快照丢了」分得开。
-      vault.write(undoName(batch), left)
+      // 全放回去了才删快照；有放不回的只留那几项供重试。
+      if (failed.length === 0) vault.remove(undoName(batch))
+      else vault.write(undoName(batch), left)
       return { restored, failed }
     },
   }

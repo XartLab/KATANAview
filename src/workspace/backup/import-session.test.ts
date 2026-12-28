@@ -716,7 +716,8 @@ describe('自建页导入与撤回（张数上限 50）', () => {
     expect(failed?.revertFailed.map((note) => note.message).join()).toContain('没存下')
     expect(latest(target)).toBe(b.id)
     full = false
-    expect(confirmOf(target)).toBe('50')
+    // 记不下进度就一步都不做。
+    expect(confirmOf(target)).toBe('100')
     target.controller.setConfirmAbove('800')
     const again = await revertBatch(target, b.id, 4000)
     expect(confirmOf(target)).toBe('50')
@@ -778,9 +779,6 @@ describe('撤回 = 恢复本批导入前的原稿、删掉本批新建的', () =
     await target.services.alerts.act(target.controller, { type: 'edit', id: alert.id, patch: { price: 1900 } })
     expect((await revertBatch(target, 'imp-1', 10))?.revertFailed).toEqual([])
     expect((await target.services.alerts.book())!.alerts).toEqual([])
-    // 已经不在的再撤一次算成了。
-    record(target, [{ category: 'alerts', op: 'created', ref: alert.id, label: '告警' }], 'imp-2', 2)
-    expect((await revertBatch(target, 'imp-2', 11))?.revertFailed).toEqual([])
   })
 
   it('空脚本库盖掉了原脚本，撤回把原脚本放回来', async () => {
@@ -831,7 +829,7 @@ describe('撤回 = 恢复本批导入前的原稿、删掉本批新建的', () =
     }
     record(target, [
       { category: 'workspaces', op: 'created', ref: workspaces(target)[0]!.id, label: '删不掉的' },
-      { category: 'monitorRules', op: 'replaced', ref: 'imported', label: '规则', previous: input, same: 1 },
+      { category: 'monitorRules', op: 'replaced', ref: 'imported', label: '规则', previous: input },
     ])
     expect((await revertBatch(target, 'imp-1', 10))?.revertedAt).toBeNull()
     expect((await revertBatch(target, 'imp-1', 11))?.revertedAt).toBeNull()
@@ -841,7 +839,14 @@ describe('撤回 = 恢复本批导入前的原稿、删掉本批新建的', () =
   it('密钥旧值丢了如实报；「不再撤这一批」后更早的能撤', async () => {
     const target = await machine()
     target.services.secrets = { ...fakeSecrets, undo: () => Promise.resolve({ ok: false, error: 'no_undo' }) }
-    record(target, [{ category: 'alerts', op: 'created', ref: 'gone', label: '告警' }], 'imp-a', 1)
+    await target.services.alerts.act(target.controller, {
+      type: 'create',
+      symbol: '600519.XSHG',
+      condition: 'above',
+      price: 1800,
+    })
+    const alert = (await target.services.alerts.book())!.alerts[0]!
+    record(target, [{ category: 'alerts', op: 'created', ref: alert.id, label: '告警' }], 'imp-a', 1)
     record(target, [{ category: 'secrets', op: 'secrets', ref: 'batch', label: 'source-test' }], 'imp-b', 2)
     const failed = await revertBatch(target, 'imp-b', 10)
     expect(failed?.revertedAt).toBeNull()
@@ -933,6 +938,30 @@ describe('撤回换掉的监控规则：按导入前同内容的条数补', () =
     expect((await revertBatch(target, 'imp-1', 2))?.revertedAt).toBeNull()
     state.addFails = false
     expect((await revertBatch(target, 'imp-1', 3))?.revertedAt).toBe(3)
+    expect(names(state.rules)).toEqual(['原规则', '原规则'])
+  })
+
+  it('早先写下的记录（没有进度）：别的项撤不成再点，恢复过的规则不再加一条', async () => {
+    const target = await machine()
+    const state = monitor(target, ['a'])
+    await replaceOne(target)
+    const batch = loadBatches(target.storage)[0]!
+    const task = { category: 'tasks' as const, op: 'created' as const, ref: 't-x', label: '任务' }
+    saveBatches(target.storage, [{ ...batch, entries: [task, ...batch.entries] }])
+    expect((await revertBatch(target, 'imp-1', 2))?.revertedAt).toBeNull()
+    expect(names(state.rules)).toEqual(['原规则'])
+    await target.services.tasks.create(TASK)
+    target.tasks.tasks[0]!.id = 't-x'
+    expect((await revertBatch(target, 'imp-1', 3))?.revertFailed).toEqual([])
+    expect(names(state.rules)).toEqual(['原规则'])
+  })
+
+  it('导入后另建的同内容规则不算已恢复：第一次撤回照样补回被换掉的那条', async () => {
+    const target = await machine()
+    const state = monitor(target, ['a'])
+    await replaceOne(target)
+    state.rules.push({ ...origin, id: 'mine' })
+    expect((await revertBatch(target, 'imp-1', 2))?.revertFailed).toEqual([])
     expect(names(state.rules)).toEqual(['原规则', '原规则'])
   })
 })

@@ -37,7 +37,6 @@ import {
   type LedgerAccountItem,
   type PrefItem,
   type RuleInput,
-  stableJson,
 } from './backup-entries'
 import type { CategoryId } from './backup-format'
 import type { BatchEntry, RevertStep } from './import-batches'
@@ -484,14 +483,10 @@ async function applyRule(services: BackupServices, step: ImportStep): Promise<Ap
   const source = step.row.payload as RuleInput
   const rule = step.op === 'create' && step.rename ? { ...source, name: step.rename } : source
   let previous: HealthRule | undefined
-  let same = 0
   if (step.op === 'replace') {
     const view = await services.monitor.viewOrAbsent()
     previous = view && view !== 'absent' ? view.alerts.rules.find((item) => item.id === step.ref) : undefined
     if (!previous) return failed(t`本机那条监控规则已经不在了`)
-    // 内容一字不差的规则可以有好几条：记下导入前有几条，撤回按这个数补。
-    const original = ruleContent(previous)
-    same = view && view !== 'absent' ? view.alerts.rules.filter((item) => ruleContent(item) === original).length : 0
     const removed = await services.monitor.removeRule(previous.id)
     if (!removed.ok) return failed(removed.error)
   }
@@ -506,11 +501,8 @@ async function applyRule(services: BackupServices, step: ImportStep): Promise<Ap
   }
   if (!previous) return { ok: true, entry: { category: 'monitorRules', op: 'created', ref: id, label: rule.name } }
   const { id: _old, ...back } = previous
-  const entry = { category: 'monitorRules', op: 'replaced', ref: id, label: rule.name, previous: back, same } as const
-  return { ok: true, entry }
+  return { ok: true, entry: { category: 'monitorRules', op: 'replaced', ref: id, label: rule.name, previous: back } }
 }
-
-const ruleContent = ({ id: _, ...rule }: HealthRule) => stableJson(rule)
 
 const taskFailure = (result: { ok: false; status: number; field?: string }) =>
   result.status === 0 ? OFFLINE() : t`本机服务不收（${result.status}${result.field ? ` · ${result.field}` : ''}）`
@@ -643,19 +635,14 @@ export async function applyStep(context: Context, step: ImportStep, file: string
 
 // ---- 撤回 ----
 
-type Reverted = { ok: true } | { ok: false; message: string }
+type Reverted = { ok: true } | { ok: false; message: string; half?: true }
 const done: Reverted = { ok: true }
-const notOk = (message: string): Reverted => ({ ok: false, message })
+const notOk = (message: string) => ({ ok: false as const, message })
 /** 早先的导入记录没有脚本指纹，分不出哪些是带来的，宁可留着也不误删。 */
 const UNLISTED_SCRIPTS = () => t`这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删`
 
 async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 'created' }>): Promise<Reverted> {
   const { controller, services } = context
-  // 整批重试：上一回已经删掉的算删成了（读不到现状的照常走下面，由那一步报原因）。
-  if (entry.category !== 'prefs') {
-    const list = await existingEntries(context, entry.category)
-    if (list && !list.some((item) => item.ref === entry.ref)) return done
-  }
   switch (entry.category) {
     case 'prefs': {
       const group = entry.ref as PrefItem['group']
@@ -717,13 +704,14 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
     case 'workspaces': {
       const { workspace, index } = entry.previous as { workspace: ConsoleWorkspace; index: number }
       // 先放回原稿再删导入的：导入的是唯一一个时，先删删不掉。放不下（满了）就删完再放。
-      // 整批重试时原稿可能已经回来、导入的可能已经删了，哪一步做过就跳过哪一步。
-      const ids = new Set(controller.store.state.workspace.workspaces.map((item) => item.id))
-      const imported = ids.has(entry.ref)
-      const restored =
-        entry.ref !== workspace.id && (ids.has(workspace.id) || controller.restoreWorkspace(workspace, index))
+      const restored = entry.half === true || controller.restoreWorkspace(workspace, index)
+      const half = restored ? { half: true as const } : {}
+      const imported = controller.store.state.workspace.workspaces.some((item) => item.id === entry.ref)
       if (imported && controller.removeWorkspace(entry.ref) === null)
-        return notOk(t`换不回去：导入的那个工作区删不掉（最后一个、已经不在了，或在另一个窗口里开着）`)
+        return {
+          ...notOk(t`换不回去：导入的那个工作区删不掉（最后一个、已经不在了，或在另一个窗口里开着）`),
+          ...half,
+        }
       return restored || controller.restoreWorkspace(workspace, index) ? done : notOk(FULL_WORKSPACES())
     }
     case 'watchlists': {
@@ -739,16 +727,17 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
       return result.ok ? done : notOk(result.message ?? '')
     }
     case 'monitorRules': {
-      // 读不到现状就什么都不动，留给重试：盲删盲加会多出一条或少一条。
-      const view = await services.monitor.viewOrAbsent()
-      if (!view || view === 'absent') return notOk(t`监控规则读不到，没动`)
-      await services.monitor.removeRule(entry.ref)
-      // 同内容的够导入前的条数了就不再加（整批重试）；早先的记录没记条数，直接加回。
-      const original = stableJson(entry.previous)
-      const have = view.alerts.rules.filter((rule) => rule.id !== entry.ref && ruleContent(rule) === original).length
-      if (entry.same !== undefined && have >= entry.same) return done
+      if (!entry.half) {
+        // 读不到现状就什么都不动，留给重试。
+        const view = await services.monitor.viewOrAbsent()
+        if (!view || view === 'absent') return notOk(t`监控规则读不到，没动`)
+        if (view.alerts.rules.some((rule) => rule.id === entry.ref)) {
+          const removed = await services.monitor.removeRule(entry.ref)
+          if (!removed.ok) return notOk(removed.error)
+        }
+      }
       const result = await services.monitor.addRule(entry.previous as RuleInput)
-      return result.ok ? done : notOk(result.error)
+      return result.ok ? done : { ...notOk(result.error), half: true }
     }
     case 'tasks': {
       const result = await services.tasks.update(entry.ref, entry.previous as TaskInput)
@@ -769,9 +758,8 @@ async function restoreReplaced(context: Context, entry: Extract<BatchEntry, { op
 
 /** 台账：撤这一批（记录盖删除时刻，行留着），这一批新建的账户归档（不删）。 */
 function revertLedger(controller: ConsoleController, entry: Extract<BatchEntry, { op: 'ledger' }>): Reverted {
-  const batches = controller.ledger.queryAll({ kind: 'batches' }) as { id: string; state: string }[]
-  // 撤过的批次台账不让再撤；整批重试时当它已经成了。
-  if (entry.ref && batches.find((batch) => batch.id === entry.ref)?.state !== 'undone') {
+  // 撤过的批次台账不让再撤：做成过就跳过。
+  if (entry.ref && !entry.half) {
     const undone = controller.ledgerAction({ type: 'batch.undo', batch: entry.ref })
     if (!undone.ok) return notOk(undone.message)
   }
@@ -781,7 +769,7 @@ function revertLedger(controller: ConsoleController, entry: Extract<BatchEntry, 
       account: entry.account,
       patch: { archived: true },
     })
-    if (!archived.ok) return notOk(archived.message)
+    if (!archived.ok) return { ...notOk(archived.message), half: true }
   }
   return done
 }

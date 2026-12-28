@@ -6,7 +6,7 @@ import { incomingRows, type ExistingEntry } from './backup-entries'
 import { buildBackup, CATEGORY_IDS, type CategoryId, type Envelope } from './backup-format'
 import { applyStep, collectCategory, existingEntries, revertStep, type BackupServices } from './backup-sources'
 import { identifyFile, type IdentifyFailure, type SourceKind } from './import-identify'
-import { loadBatches, revertPlan, saveBatches, type ImportBatch } from './import-batches'
+import { loadBatches, revertPlan, saveBatches, type ImportBatch, type BatchEntry } from './import-batches'
 import {
   planSteps,
   previewCategory,
@@ -209,22 +209,39 @@ export async function revertBatch(
   const batches = loadBatches(context.storage)
   const batch = batches.find((item) => item.id === batchId)
   if (!batch || batch.id !== revertableBatch(batches)) return null
+  const save = (next: ImportBatch) =>
+    saveBatches(
+      context.storage,
+      batches.map((item) => (item.id === batchId ? next : item)),
+    )
   const revertFailed: ImportBatch['revertFailed'] = []
-  let failed = false
-  for (const step of revertPlan(batch)) {
+  const unsaved = (current: ImportBatch) => ({
+    ...current,
+    revertedAt: null,
+    revertFailed: [
+      ...revertFailed,
+      { label: batch.file, message: t`撤回记录没存下（本机存储满了），腾出空间后再撤一次` },
+    ],
+  })
+  // 进度位先按 false 占好：做成一步改成 true 只会更短，一定存得下。占不下就一步都不做。
+  const entries = batch.entries.map((entry): BatchEntry => ({
+    ...entry,
+    done: entry.done === true,
+    half: entry.half === true,
+  }))
+  const progress: ImportBatch = { ...batch, entries }
+  if (!save(progress)) return unsaved(batch)
+  for (const step of revertPlan(progress)) {
     const result = await revertStep(context, step)
-    if (result.ok) continue
-    failed = true
-    revertFailed.push({ label: step.entry.label, message: result.message })
+    if (result.ok) step.entry.done = true
+    else {
+      if (result.half) step.entry.half = true
+      revertFailed.push({ label: step.entry.label, message: result.message })
+    }
+    save(progress)
   }
-  const next: ImportBatch = { ...batch, revertedAt: failed ? null : now, revertFailed }
-  const saved = saveBatches(
-    context.storage,
-    batches.map((item) => (item.id === batchId ? next : item)),
-  )
-  if (saved) return next
-  const unsaved = { label: batch.file, message: t`撤回记录没存下（本机存储满了），腾出空间后再撤一次` }
-  return { ...next, revertedAt: null, revertFailed: [...revertFailed, unsaved] }
+  const next: ImportBatch = { ...progress, revertedAt: revertFailed.length > 0 ? null : now, revertFailed }
+  return save(next) ? next : unsaved(progress)
 }
 
 /** 撤不成又不打算再试的那一批（比如密钥旧值已经没有了）：记成撤过、原因留着，更早的批次才撤得动。 */

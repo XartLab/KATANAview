@@ -88,13 +88,9 @@ describe('密钥的口令信封', () => {
 
     expect(to.backup.undo(replaced.batch)).toEqual({ restored: 1, failed: [] })
     expect(to.vault.read('source-a')).toEqual({ ok: true, value: { token: 'old' } })
-    // 全部放回过：再撤一次照样算成；快照里不再有任何值。
-    expect(to.backup.undo(replaced.batch)).toEqual({ restored: 0, failed: [] })
-    expect(to.vault.read(`backup-undo-${replaced.batch}`)).toEqual({ ok: true, value: {} })
-    expect(() => to.backup.undo('000000000000')).toThrow(expect.objectContaining({ code: 'no_undo' }))
-
+    expect(() => to.backup.undo(replaced.batch)).toThrow(expect.objectContaining({ code: 'no_undo' }))
     to.backup.undo(kept.batch)
-    expect(to.vault.list().filter((name) => !name.startsWith('backup-'))).toEqual(['source-a', 'source-c'])
+    expect(to.vault.list()).toEqual(['source-a', 'source-c'])
   })
 
   it('有一项放不回去：快照只留这一项，修好再撤能放回', async () => {

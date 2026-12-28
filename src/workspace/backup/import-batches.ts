@@ -11,7 +11,13 @@ import type { SourceKind } from './import-identify'
 
 export const IMPORT_BATCHES_KEY = 'katana.console.import-batches.v1'
 
-export type BatchEntry =
+/**
+ * done：这一条已经撤成；half：两步才撤完的做成了第一步（监控规则删掉了导入的、工作区放回了原稿、台账撤了批次）。
+ * 只用于整批没撤完时的重试：做过的不再做。早先的记录没有，就当都没做。
+ */
+export type BatchEntry = { done?: boolean; half?: boolean } & BatchChange
+
+type BatchChange =
   /** scripts：导入脚本库时带来的每份脚本的指纹。撤回只收回没动过的，导入后新建、改过的不删。 */
   | { category: CategoryId; op: 'created'; ref: string; label: string; scripts?: string[] }
   /** 换掉了本机原来那一条：previous 是原来的内容，撤回时换回去；ref 是现在那一条的标识（有的类换完标识会变）。 */
@@ -22,7 +28,6 @@ export type BatchEntry =
       label: string
       previous: unknown
       scripts?: string[]
-      same?: number
     }
   /** 台账：ref 是台账的批次（import.commit 写的，没有成交时是 null）；account 是这一批新建的账户（追加到已有账户时是 null）。 */
   | { category: 'ledger'; op: 'ledger'; ref: string | null; label: string; account: string | null }
@@ -53,7 +58,8 @@ export type RevertStep =
 /** 撤回的计划：倒着撤（后写的先撤）；撤过的批次没有可撤的。 */
 export function revertPlan(batch: ImportBatch): RevertStep[] {
   if (batch.revertedAt !== null) return []
-  return [...batch.entries].reverse().map((entry): RevertStep => {
+  const pending = batch.entries.filter((entry) => !entry.done)
+  return pending.reverse().map((entry): RevertStep => {
     if (entry.op === 'created') return { do: 'remove', entry }
     if (entry.op === 'replaced') return { do: 'restore', entry }
     if (entry.op === 'secrets') return { do: 'secrets', entry }
@@ -74,6 +80,13 @@ const str = (value: unknown): value is string => typeof value === 'string'
 const KINDS: readonly SourceKind[] = ['backup', 'workspace', 'source', 'ledger', 'category']
 
 function decodeEntry(value: unknown): BatchEntry | null {
+  const change = decodeChange(value)
+  if (!change || !isRecord(value)) return null
+  const done = value.done === true ? { done: true } : {}
+  return { ...change, ...done, ...(value.half === true ? { half: true } : {}) }
+}
+
+function decodeChange(value: unknown): BatchChange | null {
   if (!isRecord(value) || !isCategoryId(value.category) || !str(value.label)) return null
   const scripts = Array.isArray(value.scripts) ? { scripts: value.scripts.filter(str) } : {}
   if (value.op === 'created' && str(value.ref))
@@ -85,7 +98,6 @@ function decodeEntry(value: unknown): BatchEntry | null {
       ref: value.ref,
       label: value.label,
       previous: value.previous,
-      ...(typeof value.same === 'number' ? { same: value.same } : {}),
       ...scripts,
     }
   if (value.op === 'ledger' && value.category === 'ledger')
