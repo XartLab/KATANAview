@@ -20,6 +20,20 @@ describe('补日 K 的范围', () => {
       '601318.XSHG': { state: 'ready' },
     }
     const summary = summarizeDaily(Object.keys(entries), (ref) => entries[ref] ?? null)
-    expect(summary).toEqual({ preparing: ['300750.XSHE'], data: ['000001.XSHE'], config: ['600519.XSHG'] })
+    expect(summary).toEqual({
+      preparing: ['300750.XSHE'],
+      data: ['000001.XSHE'],
+      config: ['600519.XSHG'],
+      locked: { reason: '', refs: [] },
+    })
+  })
+  it('仓库只读不算待配置：单列一组，带上原因', () => {
+    for (const reason of ['read_only', 'no_hard_links', 'lock_failed'])
+      expect(summarizeDaily(['600519.XSHG', '000001.XSHE'], () => ({ state: 'unsupported', reason }))).toEqual({
+        preparing: [],
+        data: [],
+        config: [],
+        locked: { reason, refs: ['600519.XSHG', '000001.XSHE'] },
+      })
   })
 })

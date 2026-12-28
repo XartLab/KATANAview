@@ -33,8 +33,6 @@ describe('缺日 K 标记', () => {
     expect(render({ state: 'unsupported', reason: 'no_source' })).toContain('>待配置<')
     expect(render({ state: 'unsupported', reason: 'no_source' })).toContain('数据源不在本机服务里')
     expect(render({ state: 'unsupported', reason: 'read_only' })).toContain('只能读不能写')
-    expect(render({ state: 'unsupported', reason: 'no_hard_links' })).toContain('不支持硬链接')
-    expect(render({ state: 'unsupported', reason: 'lock_failed' })).toContain('写入锁建不了')
   })
   it('待数据：失败带原因原文，缺几天写天数，都能点重试', () => {
     const failed = render({ state: 'failed', reason: 'HTTP 429' })
