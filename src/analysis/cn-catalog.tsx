@@ -242,11 +242,11 @@ const ScoreCycleApi = {
   name: 'ScoreCycle',
   schema: z
     .object({
-      rows: VALUE.describe('逐日的表（如 cn.regimeHistory）'),
+      rows: VALUE.describe('逐日表（如 cn.regimeHistory）'),
       dateField: z.string(),
       scoreField: z.string().describe('0 到 100'),
-      stageField: z.string().describe('值是 stages 的 id'),
-      scoreName: z.string().describe('读数的名字'),
+      stageField: z.string().describe('stages 的 id'),
+      scoreName: z.string().describe('读数名'),
       stages: z
         .array(
           z
@@ -274,7 +274,7 @@ const ScoreCycleApi = {
         .max(8)
         .optional()
         .describe('阈值线 { value, label?, band? }'),
-      floorBand: z.string().optional().describe('分数低于最低一条线叫什么档，如「弱势」'),
+      floorBand: z.string().optional().describe('最低线以下的档名，如「弱势」'),
       metrics: z
         .array(
           z
