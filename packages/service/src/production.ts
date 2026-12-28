@@ -244,6 +244,7 @@ export function createProductionSources({
         withBoardIntraday(
           withIntradaySeries(withDaySeries(ashare, { store: daySeries, log }), {
             store: createIntradayStore({ dataDir, writer: history.writer }),
+            live: systemClock,
             log,
           }),
           {

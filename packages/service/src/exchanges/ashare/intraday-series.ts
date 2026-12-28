@@ -18,6 +18,7 @@
 //   一轮里有一块取失败、又等不到新表时，这一分钟放弃，不每秒重试（失败的请求不进缓存，每秒重试会每秒打上游）。
 // - 这一行是哪一分钟：取全市场快照里最新的行情时间（asOf）落到的那一分钟，不是定时器响的那一刻，所以快照取了十几秒也不会记错分钟；
 //   行情时间不在当天、或不在交易时段内的（上游还给着旧数）不存；快照里一只票都没有报价的（腾讯成功返回了空结果，asOf 是抓取时刻、不是行情时间）也不存。同一分钟只存一行。
+// - 谁采样（#2374 复审）：只有用主时钟（live）打开的数据源采样写档。回放钟打开的只读，只给 availableAt 不晚于回放时刻的行。
 // - 只有拿到数据目录写权限的进程写盘（同 day-series.ts 的 writer）；别的进程存的只在自己内存里。
 // - 存档：数据目录下 ashare/intraday-series/{日期}.json，一天一个文件（约 242 行、每行约 460 字节，按典型取值的 JSON 长度算，约 110 KB，没用真数据量过），整个文件先写临时文件再改名；
 //   没给数据目录只在内存里。读存档只有文件不存在（ENOENT）当那天还没有；别的读错、解析错都上报，并且不覆盖原文件（先读成功才往里加一行，读不出来就一行都不写）。保留天数同日序列存档（day-series.ts）与每日存档（archive.ts）：不清理，存多久留多久（它们都没有删除，这里照做；一年约 28 MB）。
@@ -339,12 +340,17 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 export type IntradaySeriesOptions = {
   store: IntradayStore
+  /**
+   * 这个范围的主时钟（正式服务与开发服务是 systemClock，测试车道是车道自己的钟）。只有用这个钟打开的数据源采样写档；
+   * 用别的钟打开的（回放，sources.ts 的 createScope）只读，看到的只有那一刻已经可用的行（0030）。
+   */
+  live: ServiceClock
   log?: (message: string, error?: unknown) => void
 }
 
-/** 一个适配器包上盘中分钟序列。数据源对象一打开就开始每分钟存；cn.intradaySeries 从存档读，别的数据集原样透传。 */
+/** 一个适配器包上盘中分钟序列。用主时钟打开的数据源对象一打开就开始每分钟存；cn.intradaySeries 从存档读，别的数据集原样透传。 */
 export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeriesOptions): SourceAdapter {
-  const { store, log } = options
+  const { store, live, log } = options
   return {
     ...adapter,
     info() {
@@ -487,8 +493,10 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
           })
         return round
       }
-      void run()
-      clock.every(SECOND, run)
+      if (clock === live) {
+        void run()
+        clock.every(SECOND, run)
+      }
 
       /** 不写 date：今天（交易日且过了 09:30），否则上一个交易日；写了的还没到、不是交易日、盘前的今天抛原因。 */
       function dateOf(requested: string | undefined, now: number): string {
@@ -510,10 +518,12 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
             throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
           const now = clock.now()
           const date = dateOf((parsed.data as { date?: string }).date, now)
-          const entries = await store.get(date).catch((error: unknown) => {
+          const stored = await store.get(date).catch((error: unknown) => {
             // 存档读不出来不是「那天没有」：写明是读不出来，原文件没动，不当成空。
             throw new WireError('source_error', messageOf(error), { code: 'error', text: messageOf(error) })
           })
+          // 那一刻还没存下的行不给：回放钟比主钟早，不能看到后来才有的数。
+          const entries = stored.filter((entry) => entry.availableAt <= now)
           if (entries.length === 0) {
             if (date === beijingDate(now) && now < settledAt(date))
               throw new NoSeriesError(

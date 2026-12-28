@@ -366,6 +366,7 @@ async function main() {
         withBoardIntraday(
           withIntradaySeries(withDaySeries(ashare, { store: daySeries }), {
             store: createIntradayStore({ dataDir, writer: history.writer }),
+            live: systemClock,
           }),
           {
             store: createBoardIntradayStore(dataDir ? { dataDir } : {}),

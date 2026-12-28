@@ -9,6 +9,7 @@ import type { DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { simAdapter } from '../../dev/sim-source.ts'
+import { createScope } from '../../sources.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { createDatasets } from './datasets.ts'
 import type { Tencent } from './tencent.ts'
@@ -151,7 +152,7 @@ function setup(start: string, dataDir?: string) {
   const time = manualClock(at(start))
   const upstream = fakeUpstream(time.clock)
   const store = createIntradayStore({ dataDir })
-  const source = withIntradaySeries(upstream.adapter, { store }).open(time.clock)
+  const source = withIntradaySeries(upstream.adapter, { store, live: time.clock }).open(time.clock)
   return { ...time, ...upstream, store, source }
 }
 
@@ -556,6 +557,7 @@ describe('存档读不出来（#2374 审查）', () => {
     const logs: string[] = []
     const source = withIntradaySeries(upstream.adapter, {
       store: createIntradayStore({ dataDir: folder }),
+      live: time.clock,
       log: (message) => logs.push(message),
     }).open(time.clock)
     await time.tick()
@@ -675,7 +677,7 @@ describe('快照没有实际行情不存（#2374 审查）', () => {
         }
       },
     }
-    const source = withIntradaySeries(mixed, { store: createIntradayStore({}) }).open(time.clock)
+    const source = withIntradaySeries(mixed, { store: createIntradayStore({}), live: time.clock }).open(time.clock)
     // 09:30 正常；09:31 腾讯返回空映射；09:32 正常。
     for (const [clock, emptyNow] of [
       ['09:30', false],
@@ -700,6 +702,7 @@ describe('快照没有实际行情不存（#2374 审查）', () => {
     upstream.state.snapshot = [blank('A.XSHG'), blank('B.XSHE')]
     const source = withIntradaySeries(upstream.adapter, {
       store: createIntradayStore({}),
+      live: time.clock,
       log: (message) => logs.push(message),
     }).open(time.clock)
     await time.tick()
@@ -755,9 +758,9 @@ describe('取一天的序列', () => {
 
   it('能力声明里带上这个数据集（没有时补上，已有的不重复）', () => {
     const upstream = fakeUpstream(manualClock(0).clock)
-    const wrapped = withIntradaySeries(upstream.adapter, { store: createIntradayStore({}) })
+    const wrapped = withIntradaySeries(upstream.adapter, { store: createIntradayStore({}), live: manualClock(0).clock })
     expect(wrapped.info().datasets?.map((spec) => spec.id)).toEqual(['cn.intradaySeries'])
-    const twice = withIntradaySeries(wrapped, { store: createIntradayStore({}) })
+    const twice = withIntradaySeries(wrapped, { store: createIntradayStore({}), live: manualClock(0).clock })
     expect(twice.info().datasets?.map((spec) => spec.id)).toEqual(['cn.intradaySeries'])
   })
 
@@ -767,10 +770,43 @@ describe('取一天的序列', () => {
   })
 })
 
+describe('回放只读、只看那一刻已经可用的行（#2374 复审，0030）', () => {
+  it('主钟的数据源采样写档；同一个范围里回放钟打开的不取数、不写档，看不到后来的行', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+    const main = manualClock(at(`${THU}T09:29:00`))
+    const replay = manualClock(at(`${THU}T09:29:00`))
+    const store = createIntradayStore({ dataDir: folder })
+    const scope = createScope([withIntradaySeries(simAdapter(), { store, live: main.clock })], main.clock)
+    const rows = async (clock: ServiceClock) => {
+      const table = await scope.resolve('sim', clock)!.query!(CN_INTRADAY_SERIES.id, {}, signal)
+      return { clocks: table.rows.map((row) => row.clock), availableAt: table.availableAt }
+    }
+    scope.resolve('sim', main.clock)
+    for (const clock of ['10:00', '10:01']) {
+      main.set(at(`${THU}T${clock}:05`))
+      await main.tick()
+    }
+    const file = join(folder, 'ashare', 'intraday-series', `${THU}.json`)
+    const before = await readFile(file, 'utf8')
+
+    replay.set(at(`${THU}T10:00:05`))
+    expect(await rows(replay.clock)).toEqual({ clocks: ['10:00'], availableAt: at(`${THU}T10:00:05`) })
+    // 回放走到没存过行的时刻也不补采。
+    replay.set(at(`${THU}T10:02:05`))
+    await replay.tick()
+    expect(await rows(replay.clock)).toEqual({ clocks: ['10:00', '10:01'], availableAt: at(`${THU}T10:01:05`) })
+    replay.set(at(`${THU}T10:00:04`))
+    await expect(rows(replay.clock)).rejects.toThrow(/还没存到第一分钟/)
+
+    expect(await rows(main.clock)).toEqual({ clocks: ['10:00', '10:01'], availableAt: at(`${THU}T10:01:05`) })
+    expect(await readFile(file, 'utf8')).toBe(before)
+  })
+})
+
 describe('模拟行情', () => {
   it('测试车道那样一分钟一分钟拨时间：跨午休拨完一个上午与下午的头几分钟，序列里每分钟一行、数是模拟的', async () => {
     const time = manualClock(at(`${THU}T09:20:00`))
-    const wrapped = withIntradaySeries(simAdapter(), { store: createIntradayStore({}) })
+    const wrapped = withIntradaySeries(simAdapter(), { store: createIntradayStore({}), live: time.clock })
     const source = wrapped.open(time.clock)
     const minutes = ['09:30', '09:31', '09:32', '11:29', '11:30', '12:00', '13:00', '13:01']
     for (const clock of minutes) {

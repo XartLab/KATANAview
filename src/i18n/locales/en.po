@@ -22874,7 +22874,7 @@ msgstr "Intraday fund flow"
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "盘中走势"
-msgstr "Intraday series"
+msgstr "Intraday market series"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts

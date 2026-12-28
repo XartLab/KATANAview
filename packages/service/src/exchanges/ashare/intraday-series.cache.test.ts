@@ -59,7 +59,7 @@ function cachedUpstream(start: number, snapshotTakes: (fetch: number) => number)
     },
   }
   const adapter: SourceAdapter = { info: () => ({ datasets: [] }) as never, open: () => source }
-  const series = withIntradaySeries(adapter, { store: createIntradayStore({}) }).open(clock)
+  const series = withIntradaySeries(adapter, { store: createIntradayStore({}), live: clock }).open(clock)
   return {
     fetched,
     /** 定时器每秒响一次（数据源现在就是这样登记的）：从现在逐秒走到这个时刻，每一响都等这一轮跑完；最后一响正好落在 time（可以不是整秒）。 */
@@ -179,7 +179,7 @@ describe('盘中分钟序列对上游表的共用缓存', () => {
           : shared(dataset, POOLS_REFRESH_SECONDS * 1000, async () => table(dataset, now)),
     }
     const adapter: SourceAdapter = { info: () => ({ datasets: [] }) as never, open: () => source }
-    const series = withIntradaySeries(adapter, { store: createIntradayStore({}) }).open(clock)
+    const series = withIntradaySeries(adapter, { store: createIntradayStore({}), live: clock }).open(clock)
     const flush = () => new Promise((resolve) => setImmediate(resolve))
     while (now < at(`${THU}T10:06:00`)) {
       await flush()
