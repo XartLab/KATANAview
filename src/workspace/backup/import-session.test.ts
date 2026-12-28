@@ -965,3 +965,57 @@ describe('撤回换掉的监控规则：按导入前同内容的条数补', () =
     expect(names(state.rules)).toEqual(['原规则', '原规则'])
   })
 })
+
+describe('撤回新建的：已经被手动删掉的算撤成', () => {
+  const revertGone = async (target: Machine, category: BatchEntry['category']) => {
+    saveBatches(target.storage, [
+      {
+        id: 'imp-1',
+        seq: 1,
+        at: 1,
+        file: 'backup.zip',
+        kind: 'backup',
+        entries: [{ category, op: 'created', ref: category === 'prefs' ? 'library' : 'gone', label: '删过的' }],
+        failed: [],
+        revertedAt: null,
+        revertFailed: [],
+      },
+    ])
+    return (await revertBatch(target, 'imp-1', 2))!
+  }
+  const missing = () => Promise.resolve({ ok: false as const, status: 404 })
+  // 每类给一个读得到、删不存在的就报错的现场。
+  const readable = async () => {
+    const target = await machine()
+    target.services.monitor = {
+      viewOrAbsent: () => Promise.resolve({ alerts: { rules: [] } } as never),
+      addRule: () => Promise.resolve({ ok: false as const, error: '404' }),
+      removeRule: () => Promise.resolve({ ok: false as const, error: '404' }),
+    }
+    target.services.tasks = { ...target.services.tasks, remove: missing }
+    target.services.sources = () =>
+      ({
+        list: () => Promise.resolve({ ok: true, value: [{ id: 'broken', text: '认不出的内容' }] }),
+        remove: () => Promise.resolve({ ok: false, message: '404' }),
+      }) as never
+    return target
+  }
+
+  it.each(['workspaces', 'watchlists', 'alerts', 'monitorRules', 'tasks', 'sources', 'prefs'] as const)(
+    '%s',
+    async (category) => {
+      const done = await revertGone(await readable(), category)
+      expect(done.revertFailed).toEqual([])
+      expect(done.revertedAt).toBe(2)
+    },
+  )
+
+  it.each(['alerts', 'monitorRules', 'tasks', 'sources'] as const)('%s 读不到现状：算失败', async (category) => {
+    const target = await readable()
+    target.services.alerts = { ...target.services.alerts, book: () => Promise.resolve(null) }
+    target.services.monitor = { ...target.services.monitor, viewOrAbsent: () => Promise.resolve(null) }
+    target.services.tasks = { ...target.services.tasks, list: () => Promise.resolve(null) }
+    target.services.sources = () => null
+    expect((await revertGone(target, category)).revertedAt).toBeNull()
+  })
+})

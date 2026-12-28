@@ -28307,6 +28307,10 @@ msgstr "读不到本机服务的 MCP 令牌（服务没连上，或不是这一�
 msgid "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
 msgstr "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
 
+#: src/workspace/backup/backup-sources.ts
+msgid "读不到现状，没动"
+msgstr "读不到现状，没动"
+
 #: src/connections/agent/agent-permissions.ts
 msgid "读交易数据"
 msgstr "读交易数据"

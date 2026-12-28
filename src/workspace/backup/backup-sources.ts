@@ -641,8 +641,24 @@ const notOk = (message: string) => ({ ok: false as const, message })
 /** 早先的导入记录没有脚本指纹，分不出哪些是带来的，宁可留着也不误删。 */
 const UNLISTED_SCRIPTS = () => t`这次导入较早，没记下带来了哪些脚本。脚本都留着，多余的请自己删`
 
+/** 这一类现在有哪些标识；读不到回 null。数据源按清单原样认：认不出内容的那条也算在。 */
+async function presentIds(context: Context, category: CategoryId): Promise<string[] | null> {
+  if (category === 'sources') {
+    const list = await context.services.sources()?.list()
+    return list?.ok ? list.value.map((item) => item.id) : null
+  }
+  return (await existingEntries(context, category))?.map((item) => item.ref) ?? null
+}
+
 async function removeCreated(context: Context, entry: Extract<BatchEntry, { op: 'created' }>): Promise<Reverted> {
   const { controller, services } = context
+  // 撤回新建的就是要它不在：读得到现状、里面没有，这一步就算做成（手动删过也一样）。读不到才算失败。
+  // 偏好按组清键、扩展撤回不动东西，各自那一支本来就不怕重复。
+  if (entry.category !== 'prefs' && entry.category !== 'extensions') {
+    const ids = await presentIds(context, entry.category)
+    if (!ids) return notOk(t`读不到现状，没动`)
+    if (!ids.includes(entry.ref)) return done
+  }
   switch (entry.category) {
     case 'prefs': {
       const group = entry.ref as PrefItem['group']
