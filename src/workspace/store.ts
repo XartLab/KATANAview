@@ -846,10 +846,11 @@ export function createConsoleController(
 
   function withoutTrial(state: WorkspaceState, workspaceId: string, base: ConsoleWorkspace) {
     const swap = (item: ConsoleWorkspace) => (item.id === workspaceId ? base : item)
+    const reverted = { ...state, workspaces: state.workspaces.map(swap) }
+    // 全局同步的 base 一直在收别处的画图，不是旧快照：只补缺的线，各图已有的坐标不动。按布局同步的照旧校准。
+    if (base.drawingSync === 'global') return alignOrLeave(reverted, [workspaceId])
     const others = { ...state, workspaces: state.workspaces.filter((item) => item.id !== workspaceId) }
-    const reverted = alignDrawings(others, { ...state, workspaces: state.workspaces.map(swap) }, base.layout)
-    // 试穿里别处可能恢复、加入过图：还原后全局同步的图也对齐成同一组线。
-    return alignOrLeave(reverted, [workspaceId])
+    return { state: alignDrawings(others, reverted, base.layout), changed: [] as string[] }
   }
 
   /**

@@ -1006,6 +1006,15 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(own(again, a)!.every((drawing) => drawing.id.startsWith('b'))).toBe(true)
   })
 
+  it.each(['还原', '切走'])('试穿中恢复全局工作区后%s：两边各自原来的坐标都留着', (how) => {
+    const { storage, controller, a, far, shapes, saved, restore } = restoredInTrial([at('x', 20), at('z', 40)])
+    restore()
+    if (how === '还原') expect(controller.revertTrial().ok).toBe(true)
+    else controller.activateWorkspace(saved.id)
+    expect(shapes(reload(storage), a)).toEqual(['x@10', 'z@40'])
+    expect(shapes(reload(storage), far)).toEqual(['x@20', 'z@40'])
+  })
+
   it('对齐不把试穿里明确删掉的线补回来', () => {
     const { storage, controller, a, far, put, shapes, restore } = restoredInTrial([at('x', 10), at('z', 40)])
     put(a, [at('y', 30)])
