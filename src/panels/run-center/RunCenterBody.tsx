@@ -443,7 +443,6 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           instances={attachTo.instances}
           instanceLimits={attachTo.instances.map((item) => item.ownLimits)}
           onCreated={created}
-          onHelp={openHelp}
           onOpenChange={(open) => {
             setAttaching(open)
             if (!open && research) clearStrategyRunDraft(ctx.workspaceId)

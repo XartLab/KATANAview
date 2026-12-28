@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: '**First local-matching strategy run no longer dead-ends.** With a source-checkout engine that has no `katana.toml`, local matching now creates a workspace of its own instead of refusing to start. The launch form names a stopped instance that still holds the symbol, says that an order over the per-order cap will be rejected, drops the "pick a symbol" note once one is picked, and explains where TradingView signal files go. ([#3215](https://github.com/XartLab/KATANAview/issues/3215))'
+body: '**First local-matching strategy run no longer dead-ends.** With a source-checkout engine that has no `katana.toml`, local matching now creates a workspace of its own instead of refusing to start. The launch form names a stopped instance that still holds the symbol, says that an order over the per-order cap will be rejected, drops the "pick a symbol" note once one is picked, and says in the form where TradingView signal files go. ([#3215](https://github.com/XartLab/KATANAview/issues/3215))'
 time: 2026-12-28T09:30:00+08:00

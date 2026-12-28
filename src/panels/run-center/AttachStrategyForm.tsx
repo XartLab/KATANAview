@@ -15,7 +15,6 @@ import {
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
-import { engineSignalHelp } from './engine-guide'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import { money, percent } from '../kit/number-text'
 import type { EngineStore } from '../../connections/service/engine'
@@ -26,9 +25,10 @@ import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { CapInputs } from './InstanceLimits'
 import { AccountLineNotes } from './AccountLineNotes'
-import { PreviewEstimate } from './PreviewEstimate'
+import { PreviewEstimate, RiskNote } from './PreviewEstimate'
 import { TrialBar } from './TrialBar'
-import { capSuggestion } from './launch-suggestions'
+import { SignalFileNote } from './SignalFileNote'
+import { capSuggestion, riskSuggestion, type RiskSuggestion } from './launch-suggestions'
 import {
   attachFieldError,
   capDraftOf,
@@ -91,7 +91,6 @@ export function AttachStrategyForm({
   instanceLimits,
   research,
   onCreated,
-  onHelp,
 }: {
   open: boolean
   /** 眼下不能启动的原因（引擎没回音、交易锁着）；能启动是 null。 */
@@ -115,8 +114,6 @@ export function AttachStrategyForm({
   instanceLimits: readonly (EngineOwnLimits | undefined)[]
   research: StrategyRunDraft | null
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
-  /** 打开应用内帮助的一节。 */
-  onHelp?: (address: string) => void
 }) {
   const { t } = useLingui()
   const [catalog, setCatalog] = useState<EngineAttachCatalog | null>(null)
@@ -140,6 +137,9 @@ export function AttachStrategyForm({
   /** 人点了几次「重新预估」。 */
   const [attempt, setAttempt] = useState(0)
   const [filledFor, setFilledFor] = useState<string | null>(null)
+  // 单笔风险不用策略默认值起步，按账户额度给建议（见 riskSuggestion）；人一改就不再代填。
+  const [autoRisk, setAutoRisk] = useState(false)
+  const [risk, setRisk] = useState<{ key: string; advice: RiskSuggestion } | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -179,7 +179,15 @@ export function AttachStrategyForm({
     : []
 
   // 启动预估：策略、品种、参数齐了就问引擎；上限一起带上，超单笔上限由引擎判。
-  const checkedDraft = entry ? changedParams(entry.paramsSchema, {}, draft) : null
+  // 建议值要先有一份预估：还空着时拿策略默认值去问，问回来的数不摆给人看。
+  const riskEmpty = autoRisk && draft.risk === ''
+  const checkedDraft = entry
+    ? changedParams(
+        entry.paramsSchema,
+        {},
+        riskEmpty ? { ...draft, risk: initialDraft(entry.paramsSchema, {}).risk } : draft,
+      )
+    : null
   const previewable =
     !!entry?.attachable &&
     !!checkedDraft &&
@@ -198,6 +206,17 @@ export function AttachStrategyForm({
     context === null
       ? null
       : JSON.stringify({ ...(JSON.parse(context) as object), ...(parsedCaps.ok ? parsedCaps.values : {}) })
+  // 除单笔风险外的输入变了，才重算它的建议值
+  const riskKey =
+    autoRisk && context !== null
+      ? JSON.stringify([
+          catalogId,
+          typed,
+          { ...checkedDraft?.values, risk: undefined },
+          typedCaps.includes('maxNotional') ? caps.maxNotional : null,
+          typedCaps.includes('maxPositionNotional') ? caps.maxPositionNotional : null,
+        ])
+      : null
   const shownPreview = preview && preview.context === context ? preview.result : null
   // 改了上限、新的一份还没回来：旧的数留着看（弹窗不跳），标题写明在重新预估，但不算数
   const currentPreview = preview?.request === request ? shownPreview : null
@@ -209,6 +228,15 @@ export function AttachStrategyForm({
     const result = await store.preview(JSON.parse(sent) as EnginePreviewInput)
     if (!live()) return
     setPreview({ context: asked, request: sent, result })
+    if (riskKey !== null && risk?.key !== riskKey) {
+      const suggested = capSuggestion(result, catalogId, draft)?.values
+      const cap = (field: 'maxNotional' | 'maxPositionNotional') =>
+        typedCaps.includes(field) ? caps[field] : suggested?.[field]
+      const advice = riskSuggestion(result, [cap('maxNotional'), cap('maxPositionNotional')])
+      setRisk({ key: riskKey, advice })
+      setDraft((old) => ({ ...old, risk: advice.value ?? '' }))
+      setErrors(({ risk: _, ...rest }) => rest)
+    }
     if (filledFor === asked) return
     setFilledFor(asked)
     // 只在这张新实例的启动窗口里预填；在跑的、存着的实例从不代填。
@@ -252,7 +280,10 @@ export function AttachStrategyForm({
     setCatalogId(id)
     setInstrument(start)
     setName(suggestInstanceName(id, start || null, names))
-    setDraft(initialDraft(chosen.paramsSchema, {}))
+    const hasRisk = 'risk' in chosen.paramsSchema.properties
+    setDraft({ ...initialDraft(chosen.paramsSchema, {}), ...(hasRisk ? { risk: '' } : {}) })
+    setAutoRisk(hasRisk)
+    setRisk(null)
     setErrors({})
     setNotice(null)
   }
@@ -264,6 +295,7 @@ export function AttachStrategyForm({
     setInstrument(checked.instrument)
     setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
     setDraft(checked.params)
+    setAutoRisk(false)
     setDifferences(checked.differences)
     setErrors({})
   }
@@ -314,6 +346,8 @@ export function AttachStrategyForm({
       setTypedCaps([])
       setPreview(null)
       setFilledFor(null)
+      setAutoRisk(false)
+      setRisk(null)
     }
   }, [open, store, research, exec])
 
@@ -520,16 +554,7 @@ export function AttachStrategyForm({
                 <p className="kc-run-strategy-summary">
                   {byBar ? t`按每根 K 线的收盘价计算动量并调整仓位` : entry.summary}
                 </p>
-                {entry.id === 'tv_signal' && (
-                  <p className="kc-run-note-inline is-warn">
-                    {t`这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。`}{' '}
-                    {onHelp && (
-                      <Button type="button" variant="link" size="sm" onClick={() => onHelp(engineSignalHelp())}>
-                        {t`信号文件怎么放`}
-                      </Button>
-                    )}
-                  </p>
-                )}
+                {entry.id === 'tv_signal' && <SignalFileNote exec={exec} />}
               </>
             )}
             {fields.length > 0 && (
@@ -580,6 +605,7 @@ export function AttachStrategyForm({
                               autoComplete="off"
                               onChange={(event) => {
                                 setDraft((old) => ({ ...old, [key]: event.target.value }))
+                                if (key === 'risk') setAutoRisk(false)
                                 clear(key)
                               }}
                             />
@@ -587,6 +613,7 @@ export function AttachStrategyForm({
                         </label>
                       )}
                       {description && <p className="kc-run-field-help">{description}</p>}
+                      {key === 'risk' && autoRisk && <RiskNote advice={risk?.advice ?? null} unit={ownUnit} />}
                       {key === 'bar' && typeof value === 'string' && barHint(value) && (
                         <p className="kc-run-field-help">{barHint(value)}</p>
                       )}
@@ -620,7 +647,7 @@ export function AttachStrategyForm({
               <PreviewEstimate
                 catalogId={catalogId}
                 suggested={suggestion !== null}
-                result={shownPreview}
+                result={riskEmpty && shownPreview?.ok ? null : shownPreview}
                 pending={context !== null && shownPreview === null}
                 onRetry={() => {
                   setPreview(null)

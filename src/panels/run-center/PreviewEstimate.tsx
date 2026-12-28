@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import type { EnginePreviewResult } from '@katanaview/market/wire/engine'
 import { Button } from '../../ui/Button'
+import type { RiskSuggestion } from './launch-suggestions'
 import { engineTooOld } from './run-center-model'
 
 // 启动前预估：数都是引擎算的（k-atana preview.py），这里原样摆出来，不算任何东西。
@@ -79,6 +80,32 @@ export function PreviewEstimate({
         <p className="kc-run-note-inline is-warn">{t`权益下不了一个最小单位，至少要 ${minEquity} ${unit}`}</p>
       )}
     </div>
+  )
+}
+
+/** 单笔风险字段下面的一行：建议值从哪来，给不出就说为什么。 */
+export function RiskNote({ advice, unit }: { advice: RiskSuggestion | null; unit: string }) {
+  const { t } = useLingui()
+  if (!advice) return <p className="kc-run-field-help">{t`正在按账户额度算建议值…`}</p>
+  if (advice.value !== null) {
+    const { cap } = advice
+    return (
+      <p className="kc-run-field-help">
+        {t`建议值：按名义上限 ${cap} ${unit} 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。`}
+      </p>
+    )
+  }
+  const { why, reason } = advice
+  return (
+    <p className="kc-run-note-inline is-warn" role="status">
+      {why === 'no_cap'
+        ? t`给不出建议值：引擎没报账户权益，也没填名义上限。自己填。`
+        : why === 'no_preview'
+          ? t`给不出建议值：引擎没给出预估。自己填。`
+          : reason !== null
+            ? t`给不出建议值：${reason}。自己填。`
+            : t`给不出建议值：引擎没给出第一笔的名义金额和最大亏损。自己填。`}
+    </p>
   )
 }
 

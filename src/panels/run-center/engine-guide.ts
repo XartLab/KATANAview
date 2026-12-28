@@ -13,6 +13,4 @@ export const engineConfigHelp = () =>
     '%E5%A4%B4%E4%B8%8A%E9%82%A3%E4%B8%80%E8%A1%8C%E6%98%AF%E5%93%AA%E7%A7%8D%E6%83%85%E5%86%B5',
     'what-the-line-at-the-top-means',
   )
-export const engineSignalHelp = () =>
-  engineHelp('%E4%BF%A1%E5%8F%B7%E6%96%87%E4%BB%B6%E6%80%8E%E4%B9%88%E6%94%BE', 'signal-files')
 export const ENGINE_CREATE_URL = `${ENGINE_DOC_URL}#%E6%80%8E%E4%B9%88%E5%BB%BA%E4%B8%80%E4%B8%AA%E7%AD%96%E7%95%A5%E5%AE%9E%E4%BE%8B`

@@ -7,7 +7,7 @@
 // 引擎的 stderr 里有几种现状行（k-atana backend/app/engine）：要密钥、就绪、网关掉线与恢复；密钥只经它的 stdin 回过去。
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, realpathSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { ENGINE_BRIDGE_URL } from '@katanaview/market/wire/engine'
 import type { Message } from '@katanaview/market/wire/message'
@@ -84,7 +84,9 @@ const DEFAULT_PORT = Number(new URL(ENGINE_BRIDGE_URL).port)
  */
 function sandboxWorkspace(dir: string, folder: string): Record<string, string> {
   if (process.env.KATANA_WORKSPACE?.trim()) return {}
-  for (let at = resolve(folder), last = ''; at !== last; last = at, at = dirname(at))
+  // 同引擎那边的 Path.resolve()：链接和目录联接先解开再往上找。
+  const start = existsSync(folder) ? realpathSync(folder) : resolve(folder)
+  for (let at = start, last = ''; at !== last; last = at, at = dirname(at))
     if (existsSync(join(at, 'katana.toml'))) return {}
   const workspace = join(dir, 'workspace')
   mkdirSync(workspace, { recursive: true })

@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
-import { capSuggestion, TRIAL_BAR } from './launch-suggestions'
-import { PreviewEstimate } from './PreviewEstimate'
+import { capSuggestion, riskSuggestion, TRIAL_BAR } from './launch-suggestions'
+import { PreviewEstimate, RiskNote } from './PreviewEstimate'
 import { TrialBar } from './TrialBar'
 
 // 启动表单（#3324）：定投的两项限额建议值从这次填的参数来；本机模拟撮合的 1 分钟试跑写明是试跑。
@@ -52,6 +52,40 @@ describe('限额建议值', () => {
     expect(render(<PreviewEstimate result={NONE} pending={false} catalogId="dca" suggested />)).toContain(
       '按你填的参数给',
     )
+  })
+})
+
+describe('单笔风险建议值', () => {
+  const preview = (estimate: object | null, reason: string | null = null) =>
+    ({
+      ok: true,
+      preview: { reason, currency: 'USDT', equity: '10000', price: '1', estimate, suggested: null },
+    }) as Parameters<typeof riskSuggestion>[0]
+  // 走查实测：默认风险 30 的第一笔名义 12688.49，上限 999.96
+  const first = preview({ notional: '12688.49', maxLoss: '29.9' })
+
+  it('按两项名义上限里较小的反推，向下取到 0.01，名义金额不超上限', () => {
+    const advice = riskSuggestion(first, ['999.96', '2999.88'])
+    expect(advice).toEqual({ value: '2.35', cap: '999.96' })
+    expect((Number(advice.value) / 29.9) * 12688.49).toBeLessThanOrEqual(999.96)
+    expect(riskSuggestion(first, ['999.96', '500']).value).toBe('1.17')
+  })
+
+  it('算不出就不给值，带原因', () => {
+    expect(riskSuggestion(first, [undefined, ''])).toMatchObject({ value: null, why: 'no_cap' })
+    expect(riskSuggestion(NONE, ['100'])).toMatchObject({ value: null, why: 'no_preview' })
+    expect(riskSuggestion(preview(null, '历史 K 线不够'), ['100'])).toEqual({
+      value: null,
+      why: 'no_estimate',
+      reason: '历史 K 线不够',
+    })
+    expect(riskSuggestion(preview({ notional: '0', maxLoss: '0' }), ['100']).value).toBeNull()
+  })
+
+  it('字段下面写明来历，给不出时写为什么', () => {
+    expect(render(<RiskNote advice={{ value: '2.35', cap: '999.96' }} unit="USDT" />)).toContain('999.96 USDT 反推')
+    expect(render(<RiskNote advice={{ value: null, why: 'no_cap', reason: null }} unit="" />)).toContain('没报账户权益')
+    expect(render(<RiskNote advice={null} unit="" />)).toContain('正在按账户额度算')
   })
 })
 

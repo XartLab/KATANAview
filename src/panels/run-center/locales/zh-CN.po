@@ -622,6 +622,10 @@ msgstr "A 股收盘后复盘"
 msgid "A 股盘前早报"
 msgstr "A 股盘前早报"
 
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
+msgstr "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式"
 msgstr "cron 表达式"
@@ -650,6 +654,10 @@ msgstr "Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给�
 #: src/panels/run-center/Channels.tsx
 msgid "Webhook 地址，或 Telegram 的 Bot Token"
 msgstr "Webhook 地址，或 Telegram 的 Bot Token"
+
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "一个文件一个信号，只能有这两个字段："
+msgstr "一个文件一个信号，只能有这两个字段："
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
@@ -1028,10 +1036,6 @@ msgstr "保证金"
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "保证金上限（1 倍杠杆）"
 msgstr "保证金上限（1 倍杠杆）"
-
-#: src/panels/run-center/AttachStrategyForm.tsx
-msgid "信号文件怎么放"
-msgstr "信号文件怎么放"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "假如一起涨跌"
@@ -1790,6 +1794,10 @@ msgstr "启动"
 msgid "启动（实盘）"
 msgstr "启动（实盘）"
 
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "启动后把 *.json 文件放进引擎状态目录下的："
+msgstr "启动后把 *.json 文件放进引擎状态目录下的："
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "启动后没核对参数"
 msgstr "启动后没核对参数"
@@ -2220,6 +2228,10 @@ msgstr "实例 {id} 恢复运行。"
 msgid "实例仓位未同步"
 msgstr "实例仓位未同步"
 
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "实例号"
+msgstr "实例号"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "实例名"
 msgstr "实例名"
@@ -2602,6 +2614,10 @@ msgstr "建议值，可改：{own}"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "建议值：引擎按账户权益 {equity} {ownUnit} 换算，可改"
 msgstr "建议值：引擎按账户权益 {equity} {ownUnit} 换算，可改"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "建议值：按名义上限 {cap} {unit} 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。"
+msgstr "建议值：按名义上限 {cap} {unit} 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。"
 
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "开仓"
@@ -3881,6 +3897,10 @@ msgstr "本机服务没配外部引擎"
 msgid "本机模拟撮合才有：不用等默认周期收盘就能看到下单。"
 msgstr "本机模拟撮合才有：不用等默认周期收盘就能看到下单。"
 
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "本机模拟撮合时，引擎状态目录在本机服务数据目录下："
+msgstr "本机模拟撮合时，引擎状态目录在本机服务数据目录下："
+
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
 msgstr "机器人开了签名校验才要填"
@@ -4037,6 +4057,10 @@ msgstr "正在启动"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "正在启动…"
 msgstr "正在启动…"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "正在按账户额度算建议值…"
+msgstr "正在按账户额度算建议值…"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "正在排版"
@@ -4892,6 +4916,22 @@ msgstr "累计净盈亏与回撤"
 msgid "结果"
 msgstr "结果"
 
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "给不出建议值：{reason}。自己填。"
+msgstr "给不出建议值：{reason}。自己填。"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "给不出建议值：引擎没报账户权益，也没填名义上限。自己填。"
+msgstr "给不出建议值：引擎没报账户权益，也没填名义上限。自己填。"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "给不出建议值：引擎没给出第一笔的名义金额和最大亏损。自己填。"
+msgstr "给不出建议值：引擎没给出第一笔的名义金额和最大亏损。自己填。"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "给不出建议值：引擎没给出预估。自己填。"
+msgstr "给不出建议值：引擎没给出预估。自己填。"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "缺合约乘数，显示引擎原始单位"
 msgstr "缺合约乘数，显示引擎原始单位"
@@ -5586,7 +5626,7 @@ msgstr "这次运行没有调用工具"
 msgid "这段时间没有记录"
 msgstr "这段时间没有记录"
 
-#: src/panels/run-center/AttachStrategyForm.tsx
+#: src/panels/run-center/SignalFileNote.tsx
 msgid "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
 msgstr "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
 
