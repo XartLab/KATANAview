@@ -1128,6 +1128,8 @@
       "PrevSealed",
       "RecapHead",
       "ThemePool",
+      "AuctionDesk",
+      "AuctionScore",
       "IntradaySignals",
       "SpeedBoard",
       "QuotesGrid"
@@ -1638,6 +1640,8 @@
             "PrevSealed",
             "RecapHead",
             "ThemePool",
+            "AuctionDesk",
+            "AuctionScore",
             "IntradaySignals",
             "SpeedBoard",
             "QuotesGrid"
@@ -1975,6 +1979,8 @@
             "PrevSealed",
             "RecapHead",
             "ThemePool",
+            "AuctionDesk",
+            "AuctionScore",
             "IntradaySignals",
             "SpeedBoard",
             "QuotesGrid"
@@ -2392,6 +2398,8 @@
             "PrevSealed",
             "RecapHead",
             "ThemePool",
+            "AuctionDesk",
+            "AuctionScore",
             "IntradaySignals",
             "SpeedBoard",
             "QuotesGrid"
@@ -2539,6 +2547,8 @@
             "PrevSealed",
             "RecapHead",
             "ThemePool",
+            "AuctionDesk",
+            "AuctionScore",
             "IntradaySignals",
             "SpeedBoard",
             "QuotesGrid"

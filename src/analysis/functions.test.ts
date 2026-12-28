@@ -292,6 +292,14 @@ describe('query：按数据集取表（#442）', () => {
     expect(result.rows[0].symbol).toBe(table.rows[0].symbol)
   })
 
+  it('日期参数是空串（绑的日子还没定）：先不取', async () => {
+    const { calls, fns } = provider((params) => querySimDataset(clock, spec.id, params))
+    const out = run<QueryResult>(byName(fns, 'query'), { dataset: spec.id, params: { date: '' } })
+    await settle()
+    expect(calls).toHaveLength(0)
+    expect(peekValue(out as Signal<QueryResult>)).toBeUndefined()
+  })
+
   it('看板数一格里几只有关：给组件的表原样不动，换了题材不重取（#3124）', async () => {
     const rows = [{ symbol: 'A' }, { symbol: 'B' }] as unknown as DatasetTable['rows']
     const counter = createThemeCounter({ kind: 'stocks', count: spec.id })

@@ -114,6 +114,8 @@ export const COMPONENT_NAMES: readonly string[] = [
   'KeyNews',
   'ReminderList',
   'ThemePool',
+  'AuctionDesk',
+  'AuctionScore',
   'IntradaySignals',
   'SpeedBoard',
   'QuotesGrid',
@@ -183,6 +185,8 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   KeyNews: ['news'],
   ReminderList: ['rows'],
   ThemePool: ['rows'],
+  AuctionDesk: ['rows'],
+  AuctionScore: ['auction', 'base'],
   MinuteSignals: ['rows'],
 }
 
