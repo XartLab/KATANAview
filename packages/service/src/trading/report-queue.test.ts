@@ -274,7 +274,8 @@ describe('读不到品种目录', () => {
     okx.trade('buy')
     // 目录还读不到：重试多少次都不装作连上了
     const before = okx.directoryReads()
-    await until(() => okx.directoryReads() > before + 3, '接着重试')
+    // 上限 10 秒：retryMs 要是没传下去会改走指数退避，实测要 15 秒，这里得先红
+    await until(() => okx.directoryReads() > before + 3, '接着重试', 10_000)
     expect(s.manager.status().link).toBe('failed')
     okx.failDirectory(0)
     await settle(okx, s)

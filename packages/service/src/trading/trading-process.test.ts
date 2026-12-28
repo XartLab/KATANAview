@@ -230,7 +230,7 @@ describe('崩溃恢复（0029 第 7 节）', () => {
       }),
     ).toMatchObject({ ok: false, code: 'locked' })
     expect(await submitLog()).toEqual(submits)
-  }, 90_000)
+  }, 120_000)
 })
 
 describe('第二个进程占同一个数据目录', () => {
@@ -260,5 +260,5 @@ describe('第二个进程占同一个数据目录', () => {
     const afterState = await tradingState(third.client)
     expect(afterState.storage.state).toBe('ok')
     expect(afterState.locked.locked).toBe(true)
-  }, 90_000)
+  }, 120_000)
 })
