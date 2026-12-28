@@ -12,9 +12,24 @@ import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, ty
 import { createConsoleController, PREFS_STORAGE_KEY } from '../store'
 import { applyStep, revertStep, type BackupServices } from './backup-sources'
 import { CATEGORY_IDS } from './backup-format'
-import { decodeBatches, IMPORT_BATCHES_KEY, loadBatches, type RevertStep } from './import-batches'
+import {
+  decodeBatches,
+  IMPORT_BATCHES_KEY,
+  loadBatches,
+  saveBatches,
+  type BatchEntry,
+  type RevertStep,
+} from './import-batches'
 import type { ImportStep } from './import-plan'
-import { commitImport, createBackup, previewImport, revertableBatch, revertBatch, type Context } from './import-session'
+import {
+  commitImport,
+  createBackup,
+  dismissBatch,
+  previewImport,
+  revertableBatch,
+  revertBatch,
+  type Context,
+} from './import-session'
 
 // 备份 → 换一台空的本机 → 导入同一个包 → 东西都回来；再导一次是冲突；按批次撤回只撤那一批（#2925）。
 // 用真的控制器（存储在内存里）与真的台账（内存库）；本机服务那几类换成内存里的假服务（任务），监控在这里「没有」（同测试车道）。
@@ -210,7 +225,7 @@ describe('备份与导入中心', () => {
     if (!applied.ok || applied.entry.op !== 'created') throw new Error('导入应当新建')
     const { scripts: _none, ...entry } = applied.entry
     const undone = await revertStep(target, { do: 'remove', entry })
-    expect(undone).toMatchObject({ ok: true, note: expect.stringContaining('多余的请自己删') })
+    expect(undone).toMatchObject({ ok: false, message: expect.stringContaining('多余的请自己删') })
     expect(saved(target.storage)).toEqual([['A', 'A']])
   })
 
@@ -686,7 +701,7 @@ describe('自建页导入与撤回（张数上限 50）', () => {
     expect(pagesOf(target)).toEqual([page(1)])
   })
 
-  it('「已撤」存不下算没撤成；两次点击之间新改的设置不被盖掉', async () => {
+  it('「已撤」存不下算没撤成；再撤一次回到导入前原稿（之后的修改一起撤掉）', async () => {
     const target = await machine()
     await importPrefsZip(target, { confirmAbove: '50' }, 1000)
     const b = await importPrefsZip(target, { confirmAbove: '100' }, 2000)
@@ -704,9 +719,9 @@ describe('自建页导入与撤回（张数上限 50）', () => {
     expect(confirmOf(target)).toBe('50')
     target.controller.setConfirmAbove('800')
     const again = await revertBatch(target, b.id, 4000)
-    expect(confirmOf(target)).toBe('800')
+    expect(confirmOf(target)).toBe('50')
     expect(again?.revertedAt).toBe(4000)
-    expect(again?.revertFailed.map((note) => note.message).join()).toContain('改过')
+    expect(again?.revertFailed).toEqual([])
   })
 
   it('旧记录没有序号：按存着的顺序补，不按时间排', () => {
@@ -716,5 +731,123 @@ describe('自建页导入与撤回（张数上限 50）', () => {
       ['后写的', 2],
       ['先写的', 1],
     ])
+  })
+})
+
+describe('撤回 = 恢复本批导入前的原稿、删掉本批新建的', () => {
+  const record = (target: Machine, entries: BatchEntry[], id = 'imp-1', seq = 1) =>
+    saveBatches(target.storage, [
+      { id, seq, at: seq, file: `${id}.zip`, kind: 'backup', entries, failed: [], revertedAt: null, revertFailed: [] },
+      ...loadBatches(target.storage),
+    ])
+  const workspaces = (target: Machine) => target.controller.store.state.workspace.workspaces
+  const seen = (target: Machine) => workspaces(target).map((item) => [item.id, item.name])
+
+  it.each(['新建', '替换'])('工作区（%s）之后改过也照撤，原工作区连同标识回来', async (kind) => {
+    const target = await machine()
+    const before = seen(target)
+    const original = workspaces(target)[0]!
+    expect(target.controller.restoreWorkspace({ ...original, id: 'ws-new', name: '导入的' }, 1)).toBe(true)
+    if (kind === '替换') {
+      target.controller.removeWorkspace(original.id)
+      record(target, [
+        {
+          category: 'workspaces',
+          op: 'replaced',
+          ref: 'ws-new',
+          label: '导入的',
+          previous: { workspace: original, index: 0 },
+        },
+      ])
+    } else record(target, [{ category: 'workspaces', op: 'created', ref: 'ws-new', label: '导入的' }])
+    target.controller.renameWorkspaceTab('ws-new', '改过名')
+    expect((await revertBatch(target, 'imp-1', 10))?.revertFailed).toEqual([])
+    expect(seen(target)).toEqual(before)
+  })
+
+  it('导入的告警改过价位，撤回照样删掉', async () => {
+    const target = await machine()
+    await target.services.alerts.act(target.controller, {
+      type: 'create',
+      symbol: '600519.XSHG',
+      condition: 'above',
+      price: 1800,
+    })
+    const alert = (await target.services.alerts.book())!.alerts[0]!
+    record(target, [{ category: 'alerts', op: 'created', ref: alert.id, label: '告警' }])
+    await target.services.alerts.act(target.controller, { type: 'edit', id: alert.id, patch: { price: 1900 } })
+    expect((await revertBatch(target, 'imp-1', 10))?.revertFailed).toEqual([])
+    expect((await target.services.alerts.book())!.alerts).toEqual([])
+    // 已经不在的再撤一次算成了。
+    record(target, [{ category: 'alerts', op: 'created', ref: alert.id, label: '告警' }], 'imp-2', 2)
+    expect((await revertBatch(target, 'imp-2', 11))?.revertFailed).toEqual([])
+  })
+
+  it('空脚本库盖掉了原脚本，撤回把原脚本放回来', async () => {
+    const target = await machine()
+    await target.controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'O', script: 'O' })
+    const applied = await applyStep(
+      target,
+      {
+        op: 'replace',
+        ref: 'library',
+        row: {
+          id: 'prefs:1',
+          category: 'prefs',
+          label: 'library',
+          detail: '',
+          key: 'library',
+          state: { status: 'new' },
+          payload: { group: 'library', values: { scripts: [] } },
+        },
+      },
+      'backup.zip',
+    )
+    if (!applied.ok) throw new Error(applied.message)
+    record(target, [applied.entry])
+    expect((await revertBatch(target, 'imp-1', 10))?.revertFailed).toEqual([])
+    expect(target.controller.store.state.prefs.scripts.map((file) => file.name)).toEqual(['O'])
+  })
+
+  it('监控规则第一次没撤全、再点：同参数不同名的另一条不算原稿；不重复加', async () => {
+    const target = await machine()
+    const input = { name: '原规则', metric: 'cpu', threshold: 1 } as never
+    const rules: { id: string; name: string }[] = [
+      { ...(input as object), id: 'other', name: '另一条' } as never,
+      { ...(input as object), id: 'imported', name: '导入的' } as never,
+    ]
+    let n = 0
+    target.services.monitor = {
+      viewOrAbsent: () => Promise.resolve({ alerts: { rules } } as never),
+      addRule: (rule) => {
+        rules.push({ ...(rule as object), id: `r${++n}` } as never)
+        return Promise.resolve({ ok: true as const, value: true as never })
+      },
+      removeRule: (id) => {
+        const index = rules.findIndex((rule) => rule.id === id)
+        if (index >= 0) rules.splice(index, 1)
+        return Promise.resolve({ ok: true as const, value: true as never })
+      },
+    }
+    record(target, [
+      { category: 'workspaces', op: 'created', ref: workspaces(target)[0]!.id, label: '删不掉的' },
+      { category: 'monitorRules', op: 'replaced', ref: 'imported', label: '规则', previous: input },
+    ])
+    expect((await revertBatch(target, 'imp-1', 10))?.revertedAt).toBeNull()
+    expect((await revertBatch(target, 'imp-1', 11))?.revertedAt).toBeNull()
+    expect(rules.map((rule) => rule.name)).toEqual(['另一条', '原规则'])
+  })
+
+  it('密钥旧值丢了如实报；「不再撤这一批」后更早的能撤', async () => {
+    const target = await machine()
+    target.services.secrets = { ...fakeSecrets, undo: () => Promise.resolve({ ok: false, error: 'no_undo' }) }
+    record(target, [{ category: 'alerts', op: 'created', ref: 'gone', label: '告警' }], 'imp-a', 1)
+    record(target, [{ category: 'secrets', op: 'secrets', ref: 'batch', label: 'source-test' }], 'imp-b', 2)
+    const failed = await revertBatch(target, 'imp-b', 10)
+    expect(failed?.revertedAt).toBeNull()
+    expect(failed?.revertFailed.map((note) => note.message)).toEqual(['旧值已经没有了'])
+    expect(await revertBatch(target, 'imp-a', 11)).toBeNull()
+    expect(dismissBatch(target, 'imp-b', 12)?.revertedAt).toBe(12)
+    expect((await revertBatch(target, 'imp-a', 13))?.revertedAt).toBe(13)
   })
 })

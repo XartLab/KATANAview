@@ -88,9 +88,34 @@ describe('密钥的口令信封', () => {
 
     expect(to.backup.undo(replaced.batch)).toEqual({ restored: 1, failed: [] })
     expect(to.vault.read('source-a')).toEqual({ ok: true, value: { token: 'old' } })
-    expect(() => to.backup.undo(replaced.batch)).toThrow(expect.objectContaining({ code: 'no_undo' }))
+    // 全部放回过：再撤一次照样算成；快照里不再有任何值。
+    expect(to.backup.undo(replaced.batch)).toEqual({ restored: 0, failed: [] })
+    expect(to.vault.read(`backup-undo-${replaced.batch}`)).toEqual({ ok: true, value: {} })
+    expect(() => to.backup.undo('000000000000')).toThrow(expect.objectContaining({ code: 'no_undo' }))
+
     to.backup.undo(kept.batch)
-    expect(to.vault.list()).toEqual(['source-a', 'source-c'])
+    expect(to.vault.list().filter((name) => !name.startsWith('backup-'))).toEqual(['source-a', 'source-c'])
+  })
+
+  it('有一项放不回去：快照只留这一项，修好再撤能放回', async () => {
+    const from = machine()
+    from.vault.write('source-a', { token: 'new' })
+    from.vault.write('source-b', { token: 'new' })
+    const { file } = await from.backup.export(PASS)
+    const to = machine()
+    to.vault.write('source-a', { token: 'old-a' })
+    to.vault.write('source-b', { token: 'old-b' })
+    const { batch } = await to.backup.apply(file, PASS, ['source-a', 'source-b'])
+    const write = to.vault.write
+    to.vault.write = (name, value) => {
+      if (name === 'source-b') throw new Error('disk')
+      write(name, value)
+    }
+    expect(to.backup.undo(batch)).toEqual({ restored: 1, failed: ['source-b'] })
+    to.vault.write = write
+    expect(to.vault.read(`backup-undo-${batch}`)).toEqual({ ok: true, value: { 'source-b': { token: 'old-b' } } })
+    expect(to.backup.undo(batch)).toEqual({ restored: 1, failed: [] })
+    expect(to.vault.read('source-b')).toEqual({ ok: true, value: { token: 'old-b' } })
   })
 
   it('撤回用的名字不进备份，包里写了也不认', async () => {

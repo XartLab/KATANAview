@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { log } from '../../logging/log'
 import type { ImportBatch } from '../../workspace/backup/import-batches'
-import { revertableBatch, revertBatch, type Context } from '../../workspace/backup/import-session'
+import { dismissBatch, revertableBatch, revertBatch, type Context } from '../../workspace/backup/import-session'
 import { ImportBatchRow } from './ImportBatchRow'
 
 // 导入记录（#2925，按批次撤回沿用 #2780）：每次导入一行，最新的在上面；撤回只撤那一批写进去的（台账是撤批次，行留着）。
@@ -44,6 +44,10 @@ export function ImportHistory({
               blocked={batch.id !== latest}
               busy={busy === batch.id}
               onRevert={() => void revert(batch)}
+              onDismiss={() => {
+                if (dismissBatch(context, batch.id)) setUnsaved(null)
+                onChanged()
+              }}
             />
           ))}
         </ul>

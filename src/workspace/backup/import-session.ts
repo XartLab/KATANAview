@@ -4,16 +4,9 @@ import type { ConsoleController } from '../store'
 import type { StoragePort } from '../model'
 import { incomingRows, type ExistingEntry } from './backup-entries'
 import { buildBackup, CATEGORY_IDS, type CategoryId, type Envelope } from './backup-format'
-import {
-  applyStep,
-  currentFingerprint,
-  collectCategory,
-  existingEntries,
-  revertStep,
-  type BackupServices,
-} from './backup-sources'
+import { applyStep, collectCategory, existingEntries, revertStep, type BackupServices } from './backup-sources'
 import { identifyFile, type IdentifyFailure, type SourceKind } from './import-identify'
-import { loadBatches, revertPlan, saveBatches, type ImportBatch, type RevertStep } from './import-batches'
+import { loadBatches, revertPlan, saveBatches, type ImportBatch } from './import-batches'
 import {
   planSteps,
   previewCategory,
@@ -191,16 +184,8 @@ export async function commitImport(
   }
   for (const step of steps) {
     if (step.row.category === 'secrets') continue
-    const { category } = step.row
-    const before =
-      category === 'prefs' ? (step.row.payload as { group: string }).group : step.op === 'replace' ? step.ref : null
-    const was = before === null ? null : ((await currentFingerprint(context, category, before))?.here ?? null)
     const result = await applyStep(context, step, preview.file)
-    const wrote =
-      result.ok && result.entry.ref !== null
-        ? (await currentFingerprint(context, category, result.entry.ref))?.here
-        : null
-    if (result.ok) batch.entries.push(wrote ? { ...result.entry, was, wrote } : result.entry)
+    if (result.ok) batch.entries.push(result.entry)
     else batch.failed.push({ label: step.row.label, message: result.message })
   }
   const saved = saveBatches(context.storage, [batch, ...loadBatches(context.storage)])
@@ -212,26 +197,8 @@ export function revertableBatch(batches: readonly ImportBatch[]): string | null 
   return batches.find((batch) => batch.revertedAt === null && batch.entries.length > 0)?.id ?? null
 }
 
-/** 撤一条之前先看现状：已经是原稿就算撤好了；既不是原稿也不是这批写进去的，是之后改过的，不盖。 */
-async function revertEntry(context: Context, step: RevertStep) {
-  const { entry } = step
-  const now = entry.wrote === undefined ? null : await currentFingerprint(context, entry.category, entry.ref!)
-  if (now) {
-    const was = entry.was ?? null
-    const original = now.here === was || (now.here === null && was !== null && now.all.includes(was))
-    // 脚本不在指纹里：带了脚本的那组照样走一遍，逐份的比对在撤回里。
-    if (original && !(entry.category === 'prefs' && 'scripts' in entry && entry.scripts?.length))
-      return { ok: true as const }
-    // 换回时要先删后加的两类：上一回删掉了、没加回去的，现在是空的，接着做完。
-    const halfway =
-      now.here === null && entry.op === 'replaced' && ['monitorRules', 'workspaces'].includes(entry.category)
-    if (!original && !halfway && now.here !== entry.wrote) return { ok: true as const, note: t`导入之后改过了，没动` }
-  }
-  return revertStep(context, step)
-}
-
 /**
- * 撤回最近一次导入：倒着撤这一批写进去的。有一条撤不成，这批就仍算没撤（继续挡着更早的），可以再点。
+ * 撤回最近一次导入：把这一批换掉的恢复成导入前的原稿、新建的删掉，之后改过也照撤。有一条撤不成，这批就仍算没撤（继续挡着更早的），可以再点。
  * 「已撤」的记录存不下也算没撤成。
  */
 export async function revertBatch(
@@ -245,10 +212,10 @@ export async function revertBatch(
   const revertFailed: ImportBatch['revertFailed'] = []
   let failed = false
   for (const step of revertPlan(batch)) {
-    const result = await revertEntry(context, step)
-    const message = result.ok ? result.note : result.message
-    failed ||= !result.ok
-    if (message !== undefined) revertFailed.push({ label: step.entry.label, message })
+    const result = await revertStep(context, step)
+    if (result.ok) continue
+    failed = true
+    revertFailed.push({ label: step.entry.label, message: result.message })
   }
   const next: ImportBatch = { ...batch, revertedAt: failed ? null : now, revertFailed }
   const saved = saveBatches(
@@ -258,4 +225,17 @@ export async function revertBatch(
   if (saved) return next
   const unsaved = { label: batch.file, message: t`撤回记录没存下（本机存储满了），腾出空间后再撤一次` }
   return { ...next, revertedAt: null, revertFailed: [...revertFailed, unsaved] }
+}
+
+/** 撤不成又不打算再试的那一批（比如密钥旧值已经没有了）：记成撤过、原因留着，更早的批次才撤得动。 */
+export function dismissBatch(context: Context, batchId: string, now: number = Date.now()): ImportBatch | null {
+  const batches = loadBatches(context.storage)
+  const batch = batches.find((item) => item.id === batchId)
+  if (!batch || batch.id !== revertableBatch(batches) || batch.revertFailed.length === 0) return null
+  const next: ImportBatch = { ...batch, revertedAt: now }
+  const saved = saveBatches(
+    context.storage,
+    batches.map((item) => (item.id === batchId ? next : item)),
+  )
+  return saved ? next : null
 }

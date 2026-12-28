@@ -14,12 +14,14 @@ export function ImportBatchRow({
   blocked,
   busy,
   onRevert,
+  onDismiss,
 }: {
   batch: ImportBatch
   /** 前面还有没撤的较新导入。 */
   blocked: boolean
   busy: boolean
   onRevert: () => void
+  onDismiss: () => void
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -39,6 +41,7 @@ export function ImportBatchRow({
         </span>
         <small>{[what, state].filter(Boolean).join(' · ')}</small>
         {!reverted && blocked && batch.entries.length > 0 && <small>{t`先撤回较新的那次导入`}</small>}
+        {confirming && <small className="is-bad">{t`导入之后对这些内容的修改也会一起撤掉`}</small>}
         {batch.revertFailed.length > 0 && (
           <small className="is-bad" role="alert">
             {batch.revertFailed.map((note) => t`${note.label}：${note.message}`).join(t`；`)}
@@ -50,6 +53,11 @@ export function ImportBatchRow({
           {confirming && (
             <Button size="sm" onClick={() => setConfirming(false)} disabled={busy}>
               {t`取消`}
+            </Button>
+          )}
+          {!blocked && batch.revertFailed.length > 0 && !confirming && (
+            <Button size="sm" onClick={onDismiss} disabled={busy}>
+              {t`不再撤这一批`}
             </Button>
           )}
           <Button

@@ -6783,6 +6783,10 @@ msgstr "At least"
 msgid "不再录 {0}（存过的留到过期）"
 msgstr "Stop recording {0} (what is stored stays until it expires)"
 
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "不再撤这一批"
+msgstr ""
+
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "不再询问"
 msgstr "Don't ask again"
@@ -14260,8 +14264,8 @@ msgstr "Import…"
 msgid "导入与备份"
 msgstr "Import & backup"
 
-#: src/workspace/backup/import-session.ts
-msgid "导入之后改过了，没动"
+#: src/shell/settings/ImportBatchRow.tsx
+msgid "导入之后对这些内容的修改也会一起撤掉"
 msgstr ""
 
 #: src/shell/connections/SourcesImport.tsx
@@ -19578,6 +19582,10 @@ msgstr "Day-bar ladder"
 msgid "日线连板梯队"
 msgstr "Limit-up streak ladder"
 
+#: src/workspace/backup/backup-sources.ts
+msgid "旧值已经没有了"
+msgstr ""
+
 #: src/ui/DiffMark.tsx
 msgid "旧的那份里没有这一条"
 msgstr ""
@@ -20740,10 +20748,6 @@ msgstr "The local service has no config for this data source, so it can't be tes
 #: src/connections/connect/connection-state.ts
 msgid "本机服务里没有这个数据源的配置：删掉这一行，重新添加。"
 msgstr "The local service has no config for this data source: delete this row and add it again."
-
-#: src/workspace/backup/backup-sources.ts
-msgid "本机服务里没有这批密钥的旧值了，没动"
-msgstr ""
 
 #: src/connections/service/local-service.ts
 #: src/connections/service/service-link.ts
