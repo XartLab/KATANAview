@@ -533,7 +533,9 @@ describe('邮件渠道（#3089）', () => {
 
   it('测试还没回来：渠道不在列表里、告警不走它；这时服务停了也不落盘', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'katana-mail-'))
-    const { service, input, smtp, trade, advance } = await withMail('none', dir, { delayMs: { data: 300 } })
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const { service, input, smtp, trade, advance } = await withMail('none', dir, { dataGate: gate })
     const pending = service.destinations.addEmailDestination(input)
     await smtp.waitFor(1)
     expect(service.view().alerts.destinations).toEqual([])
@@ -544,6 +546,7 @@ describe('邮件渠道（#3089）', () => {
     await wait(40)
     expect(smtp.received).toHaveLength(1)
     service.close()
+    release()
     expect(await pending).toEqual({ error: 'closed' })
     expect(readFileSync(join(dir, 'alerts.json'), 'utf8')).toContain('"destinations":[]')
   })

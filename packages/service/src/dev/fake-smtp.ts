@@ -40,6 +40,8 @@ export async function startFakeSmtp(
     password?: string
     /** 各步回话之前先停这么久（造超时）：连上后的问候、MAIL FROM、每个 RCPT TO、收完正文。 */
     delayMs?: { connect?: number; mailFrom?: number; rcptTo?: number; data?: number }
+    /** 收完正文后等它才回话（测「结果还没回来」：由测试放行，不靠掐时间）。 */
+    dataGate?: Promise<void>
     /** 这一步的头 times 次回这个状态码，之后放行（造「过一会再试」）。 */
     fail?: { step: 'auth' | 'mailFrom' | 'rcptTo'; code: number; times: number }
     /** 回登录结果之前先停这么久（造「测试发送要一会儿」：页面在这期间会刷新渠道列表）。 */
@@ -112,7 +114,8 @@ export async function startFakeSmtp(
             secure: session.secure,
           })
           for (const wake of waiters.splice(0)) wake()
-          delay('data', () => callback())
+          if (options.dataGate) void options.dataGate.then(() => callback())
+          else delay('data', () => callback())
         },
         (error: Error) => callback(error),
       )
