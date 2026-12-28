@@ -642,11 +642,13 @@ describe('风控记录放在哪', () => {
 
   it('自带引擎连账户：用账户的风控目录；本机撮合：不碰它，记在自己的状态目录', async () => {
     vi.stubEnv('KATANA_RISK_DIR', join(tmpdir(), 'real-account-risk'))
+    vi.stubEnv('KATANA_EXCEPTIONS', join(tmpdir(), 'real-exceptions.jsonl'))
     try {
       expect((await launchEnv({}, bundle())).env.KATANA_RISK_DIR).toBe(join(tmpdir(), 'real-account-risk'))
       for (const given of [undefined, bundle()]) {
         const { env, sandboxDir } = await launchEnv({ matching: 'sandbox' }, given)
         expect(env).not.toHaveProperty('KATANA_RISK_DIR')
+        expect(env).not.toHaveProperty('KATANA_EXCEPTIONS')
         expect(env.KATANA_STATE_ROOT).toBe(join(sandboxDir, 'state-sandbox'))
       }
     } finally {

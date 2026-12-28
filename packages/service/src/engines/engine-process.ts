@@ -82,12 +82,14 @@ function sandboxSetup(dir: string): { config: string; stateRoot: string } {
   return { config, stateRoot: join(dir, 'state-sandbox') }
 }
 
+const REAL_ACCOUNT_RECORDS = new Set(['KATANA_RISK_DIR', 'KATANA_EXCEPTIONS'])
+
 /**
- * 本机撮合的环境：停止记号、亏损账跟着自己的状态目录走。风控目录必须拿掉，它指着真账户的记录：
- * 模拟盘亏到线会停掉真账户，在模拟盘解除也会解除真账户的。
+ * 本机撮合的环境：停止记号、亏损账跟着自己的状态目录走。风控目录和例外单队列必须拿掉，它们指着
+ * 真账户的记录：模拟盘亏到线会停掉真账户，在模拟盘解除也会解除真账户的。
  */
 function sandboxEnv(parent: NodeJS.ProcessEnv, stateRoot: string): NodeJS.ProcessEnv {
-  const own = Object.entries(parent).filter(([key]) => key.toUpperCase() !== 'KATANA_RISK_DIR')
+  const own = Object.entries(parent).filter(([key]) => !REAL_ACCOUNT_RECORDS.has(key.toUpperCase()))
   return { ...Object.fromEntries(own), KATANA_STATE_ROOT: stateRoot }
 }
 
