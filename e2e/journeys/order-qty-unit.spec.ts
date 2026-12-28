@@ -15,7 +15,7 @@ test('换品种把单位从张换成币：数量清空、写明、买卖点不�
     await page.getByRole('dialog', { name: '品种搜索' }).getByRole('button', { name }).first().click()
   }
   await openApp(page)
-  await connectOkx(page, rig)
+  await connectOkx(page)
   await openDefaultPerp(page)
   await addPanelInDepthCell(page, '下单面板')
   const ticket = page.getByRole('region', { name: /^下单面板/ })
