@@ -130,7 +130,7 @@ export function ConnectionRow({
                         : connection.env
                     }
                   >
-                    {connectionEnvName(connection.provider, connection.env)}
+                    {connectionEnvName(connection.provider, connection.env, connection.id)}
                   </span>
                   {uid !== undefined && <span className="kc-conn-uid">UID {uid}</span>}
                 </>

@@ -15,6 +15,8 @@ import { sourcesOf } from './cite-source'
 import { staleIn, themeCardsOf, timelineItems, valueOf, windowOfRow } from './cn-pieces'
 import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
+import { moodLack } from './mood-lack'
+import { poolBuckets } from './pulse-buckets'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
 import { useBoardFocus } from './adapters/board-focus'
 import type { HoverInfo } from './adapters/HoverLayer'
@@ -38,12 +40,17 @@ import { createBoardStrengthComponents } from './board-strength-catalog'
 import { createDigestComponents } from './digest-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 import { createLimitDeskComponents } from './limit-desk-catalog'
+import { createDeskComponents } from './desk-catalog'
 import { createSealBookComponents } from './seal-book-catalog'
 import { createEmotionCurvesComponents } from './emotion-curves-catalog'
 import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
 import { createReminderComponents } from './reminder-catalog'
 import { createThemePoolComponents } from './theme-pool-catalog'
+import { createAuctionComponents } from './auction-catalog'
+import { createAuctionScoreComponents } from './auction-score-catalog'
+import { createIntradayComponents } from './intraday-catalog'
+import { createMinuteSignalsComponents } from './minute-signals-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -93,10 +100,12 @@ const MarketPulseApi = {
         .object({
           rows: VALUE.describe('分好档的分布：取第一行'),
           buckets: BUCKETS.describe('从左到右的档，每档一个字段'),
+          pool: VALUE.optional(),
         })
         .strict()
         .optional()
         .describe('最右的涨跌分布柱'),
+      sealRate: VALUE.optional().describe('封板率'),
       unavailable: z.record(z.string(), z.string()).optional().describe('没来源的读数：键同 readings，值是原因'),
       basis: DynamicStringSchema.optional().describe('昨日读数后的说明（如基准日）'),
     })
@@ -171,8 +180,10 @@ const SentimentApi = {
   name: 'Sentiment',
   schema: z
     .object({
-      score: VALUE.describe('评分 0 到 100，用 field 取'),
-      basis: DynamicStringSchema.optional().describe('评分口径一句话'),
+      score: VALUE.describe('0 到 100，用 field 取'),
+      // 评分取自的那张表（cn.sentiment）：没有评分时据它写还在取还是没取到。
+      rows: VALUE.optional(),
+      basis: DynamicStringSchema.optional().describe('评分口径'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
       yesterday: VALUE.optional().describe('昨日四项，同 today'),
     })
@@ -258,6 +269,12 @@ function hoverCards(
   return cards
 }
 
+/** 表的第一行写的是哪一天；没写是 null。 */
+const dayOfTable = (table: unknown): string | null => {
+  const date = tableData(table).rows[0]?.date
+  return typeof date === 'string' ? date : null
+}
+
 /** 这几个件的实现；env 给联动（点成员、点小卡换联动组的品种）。 */
 export function createCnComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
@@ -288,14 +305,22 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           ? t`数据时间 ${formatDateTime(asOf, datasetZone(display, data?.exchangeZone ?? null))}`
           : undefined
       // 取不到的档写「—」不画柱，不当成 0（决策记录 0005，同 Histogram 的档）；负数、非数不是家数，同样写「—」。
-      const buckets = distribution?.buckets.map((bucket) => {
+      const rough = distribution?.buckets.map((bucket) => {
         const count = first?.[bucket.field]
         return {
+          field: bucket.field,
           label: bucket.label,
           tone: bucket.tone ?? ('neutral' as const),
           count: typeof count === 'number' && Number.isFinite(count) && count >= 0 ? count : null,
         }
       })
+      const buckets =
+        rough &&
+        poolBuckets(
+          rough,
+          { limitUp: valueOf(counts.limitUp, reason).value, limitDown: valueOf(counts.limitDown, reason).value },
+          { buckets: dayOfTable(distribution?.rows), pool: dayOfTable(distribution?.pool) },
+        )
       return (
         <PulseView
           counts={{
@@ -310,6 +335,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           reason={data?.reason}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           asOf={asOfText}
+          dense={'sealRate' in props}
+          sealRate={valueOf(props.sealRate, reason).value}
           stale={staleIn([...Object.values(counts), ...Object.values(given), distribution?.rows])}
         />
       )
@@ -438,6 +465,7 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         <SentimentView
           score={score.value}
           reason={score.reason}
+          lack={'rows' in props && score.value === null ? moodLack(props.rows) : null}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           today={stats(props.today)}
           yesterday={stats(props.yesterday)}
@@ -500,6 +528,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createLimitDeskComponents(env),
     // 封板盘口（SealBook，#2768）：登记与实现在 seal-book-catalog.tsx。
     ...createSealBookComponents(env),
+    // 今天看什么、昨天涨停的、收盘一览（#3124）：登记与实现在 desk-catalog.tsx。
+    ...createDeskComponents(env),
     // 情绪走势（EmotionCurves，#2703）：登记与实现在 emotion-curves-catalog.tsx。
     ...createEmotionCurvesComponents(env),
     // A 股事件日历（CnEvents）：登记与实现在 cn-events-catalog.tsx。
@@ -512,5 +542,13 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createReminderComponents(env),
     // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。
     ...createThemePoolComponents(env),
+    // 竞价（AuctionDesk）：登记与实现在 auction-catalog.tsx。
+    ...createAuctionComponents(env),
+    // 竞价评分（AuctionScore，#2762）：登记与实现在 auction-score-catalog.tsx。
+    ...createAuctionScoreComponents(env),
+    // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：登记与实现在 intraday-catalog.tsx。
+    ...createIntradayComponents(env),
+    // 分钟信号（MinuteSignals，#3043）：登记与实现在 minute-signals-catalog.tsx。
+    ...createMinuteSignalsComponents(env),
   ]
 }

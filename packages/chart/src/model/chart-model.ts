@@ -197,13 +197,21 @@ export class ChartModel {
     return result.added
   }
 
-  update(bar: Bar, kind?: UpdateKind): 'append' | 'update' | 'ignored' {
-    const result = updateBarsInPlace(this.raw, bar, kind)
+  update(bar: Bar, kind?: UpdateKind, back?: number): 'append' | 'update' | 'ignored' {
+    const result = updateBarsInPlace(this.raw, bar, kind, back)
     if (result === 'ignored') return 'ignored'
     this.rebuildDisplay()
     this.dataChanged()
     if (result === 'append') this.time.setCount(this.raw.length)
     return result
+  }
+
+  /** 拿掉最右边 count 根。 */
+  pop(count: number) {
+    this.raw = this.raw.slice(0, -count)
+    this.rebuildDisplay()
+    this.dataChanged()
+    this.time.setCount(this.raw.length)
   }
 
   /** 数据或图型变了：重算显示用的 K 线与精度。 */
@@ -746,12 +754,15 @@ export class ChartModel {
       const format = state.def.overlay
         ? (value: number) => value.toFixed(digits)
         : (value: number) => formatValue(value, digits) + unit
+      const hud = state.spec.visible === false ? null : (output.hud?.[at] ?? null)
       return {
         id: state.spec.id,
         pane: this.studyOwnsPane(state) ? state.spec.id : 'main',
         missing:
           needsTrades(state.def, state.spec.inputs) && this.raw.length > 0 && !hasSides(this.raw) ? 'trades' : null,
-        hud: state.spec.visible === false ? null : (output.hud?.[at] ?? null),
+        hud: hud?.titleId
+          ? { ...hud, title: this.options.localization.labels?.(hud.titleId, hud.titleValues) ?? hud.title }
+          : hud,
         note:
           state.spec.visible === false
             ? null

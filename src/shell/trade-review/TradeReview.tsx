@@ -18,7 +18,8 @@ import {
 import { gentle, snappy } from '@katana-ui/react/motion'
 import { KeyStats, PnlText } from '@katana-ui/react/quotes'
 import {
-  formatAmount,
+  formatFeeAmount,
+  formatSignedMoney,
   formatAvgPrice,
   formatPrice,
   formatQty,
@@ -29,7 +30,7 @@ import {
   type Trip,
 } from '@katanaview/ledger'
 import { formatDuration } from '../../panels/ledger-tables/journal-view'
-import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
+import { instrumentCode, isLiquidation, tradeSideText } from '../../panels/ledger-tables/ledger-view'
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { localZoneName } from '../../time/zone-core'
@@ -69,8 +70,12 @@ export function useTradeRows(ledger: Ledger, accountId: string | null): Row[] {
 }
 
 const direction = (trip: Trip) => (trip.direction === 'long' ? t`做多` : t`做空`)
-const signed = (amount: string) => (Number(amount) > 0 ? '+' : '') + formatAmount(amount)
-const pnl = (amount: string) => <PnlText value={amount}>{signed(amount)}</PnlText>
+const signed = (amount: string, currency: string) => formatSignedMoney(amount, currency)
+const pnl = (amount: string, currency: string) => (
+  <span title={amount + ' ' + currency}>
+    <PnlText value={amount}>{signed(amount, currency)}</PnlText>
+  </span>
+)
 
 function Shared({ row, field }: { row: Row; field: 'symbol' | 'first' | 'entry' | 'exit' }) {
   return (
@@ -107,10 +112,10 @@ const listColumns: GridColumn<Row>[] = [
   { id: 'closed', text: (r) => formatDateTime(r.trip.closeTime!) },
   {
     id: 'net',
-    text: (r) => signed(r.trip.net) + ' ' + r.trip.pnlCurrency,
+    text: (r) => signed(r.trip.net, r.trip.pnlCurrency) + ' ' + r.trip.pnlCurrency,
     render: ({ trip }) => (
       <>
-        {pnl(trip.net)} {trip.pnlCurrency} <ChevronRight size={13} aria-hidden />
+        {pnl(trip.net, trip.pnlCurrency)} {trip.pnlCurrency} <ChevronRight size={13} aria-hidden />
       </>
     ),
   },
@@ -131,7 +136,8 @@ function tradesOf(ledger: Ledger, trip: Trip) {
     account: trip.accountId,
     instrument: trip.instrument,
     from: trip.openTime,
-    to: trip.closeTime! + 1, // ledger.queryAll 的毫秒区间右端不含，要带上最后一笔成交。
+    // 毫秒区间右端不含，要带上最后一步：平完以后才卖掉的零头也算在这一笔里，比平仓时间晚。
+    to: Math.max(trip.closeTime!, trip.steps.at(-1)!.time) + 1,
   }) as Trade[]
   return new Map(trades.map((trade) => [trade.id, trade]))
 }
@@ -139,15 +145,25 @@ function tradesOf(ledger: Ledger, trip: Trip) {
 function fillsOf({ trip, spec }: Row, byId: Map<string, Trade>) {
   const places = placesFor(spec)
   // 反手成交会跨两笔，数量和费用以台账分好的段为准，不把整笔成交重复算给两边。
+  // 平仓的是平仓时间之前的最后一步（可能还留着零头），再往后的是单独卖零头
+  const closing = trip.steps.findLastIndex((step) => step.time <= trip.closeTime!)
   return trip.steps.map((step, index) => {
     const trade = byId.get(step.fillId)
     const action =
-      step.effect === 'open' ? (index === 0 ? t`开仓` : t`加仓`) : step.qtyAfter === '0' ? t`平仓` : t`减仓`
-    const side = trade ? (trade.side === 'buy' ? t`买入` : t`卖出`) : '—'
+      step.effect === 'open'
+        ? index === 0
+          ? t`开仓`
+          : t`加仓`
+        : index < closing
+          ? t`减仓`
+          : index === closing
+            ? t`平仓`
+            : t`零头`
+    const side = trade ? tradeSideText(trade) : '—'
     return {
       ...step,
       side: trade?.side,
-      action: trade?.kind === 'opening' ? t`期初持仓` : t`${side}${action}`,
+      action: trade?.kind === 'opening' ? t`期初持仓` : trade && isLiquidation(trade) ? side : t`${side}${action}`,
       order: trade?.orderId ?? '—',
       amount: [formatQty(step.qty, places.qty), spec?.base].join(' '),
       value: formatPrice(step.price, places.price) + ' ' + trip.notionalCurrency,
@@ -210,13 +226,16 @@ function Summary({ row, recent }: { row: Row; recent: boolean }) {
       title={`${recent ? t`最近平仓` : t`本笔结算`} · ${row.symbol} · ${direction(trip)}`}
       columns={4}
       items={[
-        { label: t`净盈亏`, value: pnl(trip.net), unit: trip.pnlCurrency },
-        { label: t`毛盈亏`, value: pnl(trip.pnl), unit: trip.pnlCurrency },
+        { label: t`净盈亏`, value: pnl(trip.net, trip.pnlCurrency), unit: trip.pnlCurrency },
+        { label: t`毛盈亏`, value: pnl(trip.pnl, trip.pnlCurrency), unit: trip.pnlCurrency },
         {
           label: t`手续费`,
-          value:
-            trip.fees.map((fee) => formatAmount(fee.amount) + ' ' + fee.currency).join(' + ') ||
-            '0 ' + trip.pnlCurrency,
+          value: (
+            <span title={trip.fees.map((fee) => fee.amount + ' ' + fee.currency).join(' + ') || undefined}>
+              {trip.fees.map((fee) => formatFeeAmount(fee.amount) + ' ' + fee.currency).join(' + ') ||
+                '0 ' + trip.pnlCurrency}
+            </span>
+          ),
         },
         { label: t`持仓时长`, value: formatDuration(trip.holdMs) },
       ]}

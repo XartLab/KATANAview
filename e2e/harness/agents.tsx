@@ -9,6 +9,7 @@ import { serviceSources } from '../../src/connections/sources/service-sources'
 import { tasksClient } from '../../src/connections/sources/tasks'
 import { i18n } from '../../src/i18n/i18n'
 import { createBrowserLedger } from '../../src/ledger/browser'
+import { scriptPanel } from '../../src/workspace/script-panel'
 import { PanelHostContext } from '../../src/panels/kit/host'
 import type { ConnectionsPage } from '../../src/panels/kit/types'
 import { LocalServiceStatus } from '../../src/shell/connections/LocalServiceStatus'
@@ -70,7 +71,7 @@ const alertSymbol = new URLSearchParams(location.search).get('alert')
 const settingsPage = new URLSearchParams(location.search).get('settings')
 createRoot(document.getElementById('root')!).render(
   <I18nProvider i18n={i18n}>
-    <PanelHostContext value={controller}>
+    <PanelHostContext value={{ ...controller, showScriptPanel: scriptPanel(controller) }}>
       <header style={{ display: 'flex', alignItems: 'center', padding: 8 }}>
         <LocalServiceStatus onOpen={() => {}} />
         <PendingQueue controller={controller} />

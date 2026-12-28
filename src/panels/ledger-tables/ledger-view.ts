@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { earliest } from './position-risk'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { parseSymbolRef } from '@katanaview/market/catalog'
@@ -10,6 +11,7 @@ import {
   type PositionRow,
   type Ledger,
   formatAmount,
+  formatFeeAmount,
   formatMoneyAmount,
   formatPrice,
   formatQty,
@@ -17,9 +19,11 @@ import {
   type PlacesOf,
   dec,
   lastPriceOf,
-  positionPnlAt,
+  valuePosition,
+  rowsByBook,
   sumMoney,
   type OwnQuote,
+  type ValuationOf,
   type Prices,
   TERMINAL_ORDER_STATES,
   bracketEntryOf,
@@ -77,6 +81,17 @@ export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
   paper: msg({ message: '模拟', context: 'paper' }),
 }
 export const SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`买入`, sell: msg`卖出` }
+/** 本机模拟盘强平掉的那一张、那一笔，各处都写它，不写成普通的买卖。 */
+const LIQUIDATION_SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`强平买入`, sell: msg`强平卖出` }
+export const isLiquidation = (row: Pick<Trade, 'pricing'>): boolean => row.pricing?.basis === 'liquidation'
+/** 一笔成交的方向：买入 / 卖出，强平的写「强平卖出」。 */
+export const tradeSideText = (row: Pick<Trade, 'side' | 'pricing'>): string =>
+  i18n._((isLiquidation(row) ? LIQUIDATION_SIDE_NAMES : SIDE_NAMES)[row.side])
+/** 一张委托的方向和类型：「买入限价」，强平的写「强平卖出」。 */
+export const orderKindText = (order: Pick<Order, 'side' | 'type'> & { liquidation?: unknown }): string =>
+  order.liquidation
+    ? i18n._(LIQUIDATION_SIDE_NAMES[order.side])
+    : `${i18n._(SIDE_NAMES[order.side])}${i18n._(ORDER_TYPE_NAMES[order.type])}`
 export const ORDER_TYPE_NAMES: Record<OrderType, MessageDescriptor> = {
   market: msg`市价`,
   limit: msg`限价`,
@@ -110,7 +125,9 @@ export const readAccounts = (ledger: Ledger): Account[] =>
   })
 export const readSpecs = (ledger: Ledger): Map<string, InstrumentSpec> =>
   new Map(read<InstrumentSpec>(ledger, { kind: 'instruments' }).map((spec) => [spec.ref, spec]))
-export const readPositions = (ledger: Ledger): PositionRow[] => read<PositionRow>(ledger, { kind: 'positions' })
+/** 持仓行；OKX 的永续一份（全仓 / 逐仓）一行，抵成零也列。 */
+export const readPositions = (ledger: Ledger): PositionRow[] =>
+  rowsByBook(read<Account>(ledger, { kind: 'accounts' }), read<PositionRow>(ledger, { kind: 'positions' }))
 export const readSummaries = (ledger: Ledger): Map<string, AccountSummary> =>
   new Map(read<AccountSummary>(ledger, { kind: 'summary' }).map((summary) => [summary.accountId, summary]))
 export const readTrades = (ledger: Ledger): Trade[] =>
@@ -184,6 +201,8 @@ export type AccountRow = {
   closedPnl: string | null
   /** null：有仓位没有行情，算不出。 */
   openPnl: string | null
+  /** 浮动盈亏的价停在哪一刻；还在走是 null。 */
+  stoppedAt: number | null
   fees: string | null
   /** 已平净盈亏：账户币种的已平盈亏减手续费（机器人的单多，手续费常常吃掉毛利，单列一格看得见）。 */
   netPnl: string | null
@@ -210,6 +229,8 @@ export function accountRows(input: {
   prices: Prices
   /** 账户自己的行情：回放账户只能用回放到的价，不用实时价（#336）。 */
   ownQuote?: OwnQuote
+  /** 服务算好的浮动盈亏（snapshot-valuation.ts）。 */
+  valuation?: ValuationOf
   state: LedgerState
   privacy: boolean
 }): AccountRow[] {
@@ -220,7 +241,8 @@ export function accountRows(input: {
     let missing = 0
     for (const position of mine) {
       const last = lastPriceOf(input.prices, input.ownQuote, account.id, position.instrument)
-      const pnl = positionPnlAt(position, input.specs.get(position.instrument), last)
+      const known = input.valuation?.(account.id, position.instrument)
+      const pnl = valuePosition(position, input.specs.get(position.instrument), known, last).unrealized
       if (pnl) open.push(pnl)
       else missing += 1
     }
@@ -267,6 +289,7 @@ export function accountRows(input: {
           : (summary?.balance ?? '0'),
       venueBalances: account.venue?.balances ?? null,
       closedPnl: isBit ? null : inCurrency(closed, account.currency),
+      stoppedAt: earliest(mine.map((row) => input.valuation?.(account.id, row.instrument)?.priceStoppedAt ?? null)),
       openPnl: isBit || missing > 0 ? null : inCurrency(openTotals, account.currency),
       fees: isBit ? null : inCurrency(fees, account.currency),
       netPnl: isBit
@@ -375,6 +398,8 @@ export type OrderTableRow = {
   ended: boolean
   /** 发出后没收到交易所的回话、还没核实（#407）；由订单表按执行客户端的状态填，orderRows 先给 false。 */
   unverified: boolean
+  /** 模拟盘的撮合行情断着，恢复以前不会成交；填法同 unverified。 */
+  stalled: boolean
   side: Side
   type: OrderType
   time: number
@@ -382,6 +407,8 @@ export type OrderTableRow = {
   stopPrice: string | null
   /** 触发价看哪种价：止损（触发价）单、止盈止损腿才有，别的单是 null；台账没记的腿是最新价。 */
   triggerPxType: TriggerPxType | null
+  /** 本机模拟盘强平的单；不是就没有这一项。 */
+  liquidation?: true
   qty: string
   filledQty: string
   /** 成交均价：没成交是 null（市价单的价格列是「— / —」，机器人下的单看成交价要看这一格）。 */
@@ -420,6 +447,7 @@ export function rejectedIntentRows(
         state: 'rejected' as const,
         ended: true,
         unverified: false,
+        stalled: false,
         side: intent.request.side,
         type: intent.request.type,
         time: intent.time,
@@ -459,6 +487,7 @@ export function orderRows(
     state: order.state,
     ended: TERMINAL_ORDER_STATES.includes(order.state),
     unverified: false,
+    stalled: false,
     side: order.side,
     type: order.type,
     time: order.createdAt,
@@ -472,6 +501,7 @@ export function orderRows(
     filledQty: order.filledQty,
     avgPrice: order.avgPrice,
     comment: order.comment,
+    ...(order.liquidation ? { liquidation: true as const } : {}),
     by: order.by ?? null,
     owner: orderOwner(order, intentStrategy),
     intentId: null,
@@ -498,6 +528,8 @@ export type TradeTableRow = {
   id: string
   execId: string | null
   orderId: string | null
+  /** 账户的内部编号：合并、删除都认它，不认显示名（两个账户可以同名）。 */
+  accountId: string
   account: string
   /** 账户的来源：成交表每行写账户牌（实盘 / 模拟 / 回放）。 */
   accountSource: AccountSource
@@ -532,6 +564,7 @@ export function tradeRows(
     id: trade.id,
     execId: trade.execId,
     orderId: trade.orderId,
+    accountId: trade.accountId,
     account: names.get(trade.accountId) ?? trade.accountId,
     accountSource: byId.get(trade.accountId)?.source ?? 'manual',
     stale: byId.get(trade.accountId)?.venue?.link === 'disconnected',
@@ -549,14 +582,15 @@ export function tradeRows(
   }))
 }
 
-/** 手续费：不按币种位数截（小额的会写成 0.00），最多 8 位。 */
+/** 手续费：2 位小数，小于 0.01 的给 4 位有效数字（formatFeeAmount）；完整值在悬停里（费用逐项 feeItemsText，那里不取整）。 */
 export const feeText = (fees: readonly Fee[]): string =>
-  fees.length === 0 ? DASH : fees.map((fee) => `${formatAmount(fee.amount)} ${fee.currency}`).join(t`；`)
+  fees.length === 0 ? DASH : fees.map((fee) => `${formatFeeAmount(fee.amount)} ${fee.currency}`).join(t`；`)
 
 const FEE_KIND_NAMES: Record<FeeKind, MessageDescriptor> = {
   commission: msg`佣金`,
   tax: msg`印花税`,
   exchange: msg`过户费`,
+  liquidation: msg`强平费`,
   other: msg`其他`,
 }
 
@@ -575,7 +609,7 @@ export const feeTotalText = (fees: readonly Fee[]): string => {
   if (fees.length === 0) return DASH
   const sums = new Map<string, InstanceType<typeof D>>()
   for (const fee of fees) sums.set(fee.currency, (sums.get(fee.currency) ?? new D(0)).plus(fee.amount))
-  return [...sums].map(([currency, sum]) => `${formatMoneyAmount(sum.toFixed(), currency)} ${currency}`).join(t`；`)
+  return [...sums].map(([currency, sum]) => `${formatFeeAmount(sum.toFixed())} ${currency}`).join(t`；`)
 }
 
 const BASIS_NAMES: Record<TradePricing['basis'], MessageDescriptor> = {
@@ -583,6 +617,7 @@ const BASIS_NAMES: Record<TradePricing['basis'], MessageDescriptor> = {
   close_auction: msg`收盘集合竞价价`,
   last: msg`最新价`,
   limit: msg`限价或更好`,
+  liquidation: msg({ message: '强平', context: '成交来历' }),
 }
 
 /** 成交价按哪个价来的，短写（「开盘集合竞价 · 滑点 5 bp」）；没有来历是「—」。 */
@@ -590,7 +625,9 @@ export function pricingText(row: Pick<TradeTableRow, 'pricing'>): string {
   const pricing = row.pricing
   if (!pricing) return DASH
   const name = i18n._(BASIS_NAMES[pricing.basis])
-  return pricing.basis === 'limit' ? name : t`${name} · 滑点 ${pricing.slippageBps} bp`
+  return pricing.basis === 'limit' || pricing.basis === 'liquidation'
+    ? name
+    : t`${name} · 滑点 ${pricing.slippageBps} bp`
 }
 
 /**
@@ -608,6 +645,13 @@ export function pricingTitle(
   const move = new D(row.price).minus(pricing.raw)
   const signed = `${move.gte(0) ? '+' : ''}${formatAmount(move.toFixed())}`
   const fees = feeItemsText(row.fees)
+  // 强平没有滑点这一说：价差是穿仓那一段，按破产价成交
+  if (pricing.basis === 'liquidation')
+    return move.isZero()
+      ? t`到强平线，按 ${raw} 强平；${fees}`
+      : t`到强平线时价格是 ${raw}，已经穿仓，按破产价 ${price} 成交，差额不算在账户上；${fees}`
+  if (!move.isZero() && (row.side === 'sell' ? move.gt(0) : move.lt(0)))
+    return t`逐仓限损前的参考价为 ${raw}，按 ${price} 入账；${fees}`
   return move.isZero()
     ? t`按${name} ${raw} 成交，没有滑点；${fees}`
     : t`按${name} ${raw} 成交，滑点 ${pricing.slippageBps} bp 挪到 ${price}（每股 ${signed}）；${fees}`
@@ -615,3 +659,17 @@ export function pricingTitle(
 
 /** 右键菜单底部的灰字：Id 与 Exec id（ATAS 的 Trades 右键底部）。 */
 export const tradeInfo = (row: TradeTableRow): string => `Id ${row.id} · Exec id ${row.execId ?? DASH}`
+
+/** 执行客户端才知道的两样标到订单行上：待核实的、撮合行情断着的。 */
+export function markOrderRows(
+  rows: readonly OrderTableRow[],
+  state: { unverified: readonly { orderId: string }[]; stalled: readonly string[] },
+): OrderTableRow[] {
+  const waiting = new Set(state.unverified.map((item) => item.orderId))
+  const stalled = new Set(state.stalled)
+  return rows.map((row) =>
+    waiting.has(row.id) || stalled.has(row.id)
+      ? { ...row, unverified: waiting.has(row.id), stalled: stalled.has(row.id) }
+      : row,
+  )
+}

@@ -213,6 +213,7 @@ function ActivePanel({
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) => {
+      if (dialog.type === 'help') return void controller.openHelp(dialog.address)
       if (dialog.type === 'instruments') return openDialog({ ...dialog, widgetId: widget.id, symbol: widget.symbol })
       // 建提醒没带品种（运行中心这类自己没有品种的面板）：用工作区里在看的品种；一个都没有就先开品种搜索。
       if (dialog.type === 'alert' && !dialog.id && !dialog.symbol) {
@@ -445,6 +446,10 @@ export function WorkspaceCanvas({
     market: workspace.market,
     open,
     reveal: ({ paneId, index }) => {
+      if (layout.panes.find((pane) => pane.id === paneId)?.widgets[index]?.kind === 'backtest') {
+        controller.openBacktest(workspace.id, layout.focusedPaneId)
+        return
+      }
       // 别的格子最大化着时先还原，不然跳过去也看不见。
       if (layout.maximizedPaneId !== null && layout.maximizedPaneId !== paneId)
         controller.maximizePane(workspace.id, layout.maximizedPaneId)

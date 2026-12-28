@@ -2,17 +2,10 @@
 import { t } from '@lingui/core/macro'
 import { canon, dec, parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
 import { boardOf } from '@katanaview/market/rules'
-import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
 import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
-import {
-  allOrders,
-  effectiveState,
-  instanceRows,
-  instanceStateName,
-  orderCheckName,
-  scopedTo,
-} from '../run-center-model'
+import { allOrders, instanceRows, instanceStateName, orderCheckName, scopedTo } from '../run-center-model'
 import { engineKey, fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
@@ -137,12 +130,20 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
     }
     const raw = new Set<string>()
     const quantityUnits = new Map<string, string>()
+    const costSpecs = new Map<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>()
     const qty = (instrument: string, value: string) => {
       if (direct) return value
       const multiplier = scale.get(instrument)
       if (multiplier) {
-        const base = okxSymbol.exec(instrument)?.[1]
+        const match = okxSymbol.exec(instrument)
+        const base = match?.[1]
         if (base) quantityUnits.set(symbolRef(instrument), base)
+        // 数量已按引擎的乘数换成基础数量，面值就是 1；计价币从品种名来。认不出的（没有乘数、不是 OKX 的名字）不给规格。
+        if (match && ['USDT', 'USDC', 'USD'].includes(match[2]))
+          costSpecs.set(symbolRef(instrument), {
+            kind: match[3] ? (match[2] === 'USD' ? 'inverse' : 'linear') : 'spot',
+            quote: match[2],
+          })
         return canon(dec(value).times(multiplier))
       }
       raw.add(symbolRef(instrument))
@@ -179,7 +180,8 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       name,
       account,
       ledgerAccountId: index?.account,
-      state: instanceStateName(effectiveState(instance, view.budgets[id])),
+      // 回撤线锁着时引擎只许减仓、实例状态不变：分析里按风控暂停写。
+      state: instanceStateName(shownInstanceState(instance)),
       symbols: instance.symbols.map(symbolRef),
       positions,
       orders,
@@ -187,6 +189,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       fillsTruncated: snapshot.fillsTruncated,
       rawQuantitySymbols: [...raw],
       quantityUnits,
+      costSpecs,
       pricePlaces,
       audit: (view.orderRejects ?? [])
         .filter((reject) => reject.instance === id)

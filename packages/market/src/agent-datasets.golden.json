@@ -1124,7 +1124,15 @@
       "Financials",
       "LimitDesk",
       "SealBook",
-      "ThemePool"
+      "DeskFocus",
+      "PrevSealed",
+      "RecapHead",
+      "ThemePool",
+      "AuctionDesk",
+      "AuctionScore",
+      "IntradaySignals",
+      "SpeedBoard",
+      "QuotesGrid"
     ],
     "series": [
       "Table",
@@ -1134,7 +1142,8 @@
       "FearGreedBoard",
       "BoardRotation",
       "TurnoverForecast",
-      "EmotionCurves"
+      "EmotionCurves",
+      "MinuteSignals"
     ],
     "event": ["Table", "Feed", "Timeline", "Calendar", "CnEvents", "KeyNews", "ReminderList"]
   },
@@ -1627,7 +1636,15 @@
             "Financials",
             "LimitDesk",
             "SealBook",
-            "ThemePool"
+            "DeskFocus",
+            "PrevSealed",
+            "RecapHead",
+            "ThemePool",
+            "AuctionDesk",
+            "AuctionScore",
+            "IntradaySignals",
+            "SpeedBoard",
+            "QuotesGrid"
           ]
         },
         {
@@ -1790,7 +1807,8 @@
             "FearGreedBoard",
             "BoardRotation",
             "TurnoverForecast",
-            "EmotionCurves"
+            "EmotionCurves",
+            "MinuteSignals"
           ]
         },
         {
@@ -1957,7 +1975,15 @@
             "Financials",
             "LimitDesk",
             "SealBook",
-            "ThemePool"
+            "DeskFocus",
+            "PrevSealed",
+            "RecapHead",
+            "ThemePool",
+            "AuctionDesk",
+            "AuctionScore",
+            "IntradaySignals",
+            "SpeedBoard",
+            "QuotesGrid"
           ]
         },
         {
@@ -2104,7 +2130,8 @@
             "FearGreedBoard",
             "BoardRotation",
             "TurnoverForecast",
-            "EmotionCurves"
+            "EmotionCurves",
+            "MinuteSignals"
           ]
         },
         {
@@ -2367,7 +2394,15 @@
             "Financials",
             "LimitDesk",
             "SealBook",
-            "ThemePool"
+            "DeskFocus",
+            "PrevSealed",
+            "RecapHead",
+            "ThemePool",
+            "AuctionDesk",
+            "AuctionScore",
+            "IntradaySignals",
+            "SpeedBoard",
+            "QuotesGrid"
           ]
         },
         {
@@ -2508,7 +2543,15 @@
             "Financials",
             "LimitDesk",
             "SealBook",
-            "ThemePool"
+            "DeskFocus",
+            "PrevSealed",
+            "RecapHead",
+            "ThemePool",
+            "AuctionDesk",
+            "AuctionScore",
+            "IntradaySignals",
+            "SpeedBoard",
+            "QuotesGrid"
           ]
         }
       ]

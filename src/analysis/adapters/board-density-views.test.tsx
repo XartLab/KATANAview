@@ -18,7 +18,14 @@ const stale = <em>停在 14:32</em>
 
 describe('看板的三个新件（#3124）', () => {
   it('报头：没取到的数写「—」不写 0；取不到新的时带上停在几点', () => {
-    const head = marketHead({ indices: [], breadth: [], sentiment: [], history: [], intraday: [] })
+    const head = marketHead({
+      latest: '2026-12-25',
+      indices: [],
+      breadth: [],
+      sentiment: [],
+      history: [],
+      intraday: [],
+    })
     const html = render(<MarketHeadView head={head} stale={stale} />)
     expect(html).toContain('—')
     expect(html).toContain('停在 14:32')

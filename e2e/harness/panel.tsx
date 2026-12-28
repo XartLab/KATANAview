@@ -93,6 +93,7 @@ import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/paint/flow-client'
 import { createTicketPriceInbox } from '../../src/panels/kit/order/ticket-price'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
+import { waitFor } from '../../src/panels/kit/order/trade-series'
 import { createFlowHost } from '../../src/panels/kit/paint/flow-host'
 import type { FromFlow } from '../../src/panels/kit/paint/flow-protocol'
 import { createPaintClient, PaintContext, type PaintPort } from '../../src/panels/kit/paint/paint-client'
@@ -385,7 +386,11 @@ const flowHost = createFlowHost({
     queueMicrotask(() => {
       for (const listener of flowListeners) listener({ data: message } as MessageEvent<FromFlow>)
     }),
-  env: { clock: () => performance.now(), pause: () => new Promise((resolve) => setTimeout(resolve, 0)) },
+  env: {
+    clock: () => performance.now(),
+    pause: () => new Promise((resolve) => setTimeout(resolve, 0)),
+    wait: waitFor,
+  },
 })
 const flowPort: FlowPort = {
   postMessage: (message) => flowHost.handle(message),
@@ -585,10 +590,12 @@ const host: PanelHost = {
   ledgerAction: (action, origin = 'ui') => ledgerOutcome(ledger.action(action, origin)),
   riskAction: (action) => execution.risk.action(action),
   // 第二个面板正好是这种时把它当成「已有的那个」（报告格子点「回复」接着改对话面板的会话，#662）。
+  showScriptPanel: (_chart, kind) => host.showPanel(kind),
   showPanel: (kind) => {
     shownPanels.push(kind)
     return panels[1]?.kind === kind ? { ok: true, id: panels[1].id } : { ok: true }
   },
+  showAlertOnChart: () => ({ ok: true }),
   askAgent: (text) => {
     askedAgent.push(text)
     return { ok: true }
@@ -608,10 +615,21 @@ const host: PanelHost = {
   // 画图工具的个人设置照应用一样走同一个纯函数（只在页面里，不存）。
   drawingToolsAction: (action) =>
     setPrefs({ drawingTools: applyDrawingToolAction(store.state.prefs.drawingTools, action) }),
-  scriptLibraryAction: (action) => {
+  saveStrategyLayer: async (chart, id, script, isCurrent) => {
+    const layer = chart.config.layers.find((item) => item.id === id)
+    const file = store.state.prefs.scripts.find((item) => item.id === layer?.scriptId)
+    if (!layer || !isCurrent() || (layer.scriptId && file?.script !== layer.script))
+      return { ok: false, message: '脚本已改' }
+    const result = host.panelAction(chart.id, { type: 'layer', id, script })
+    if (result.ok && file)
+      setPrefs({ scripts: store.state.prefs.scripts.map((item) => (item === file ? { ...file, script } : item)) })
+    return result
+  },
+  scriptLibraryAction: async (action) => {
     const result = applyScriptLibraryAction(store.state.prefs.scripts, action, () => `s-${++savedScripts}`)
     if (!result.ok) return result
     setPrefs({ scripts: result.list })
+    if (result.removed) return { ok: true, removed: result.removed }
     return result.id ? { ok: true, id: result.id } : { ok: true }
   },
   myToolAction: (action) => {
@@ -967,7 +985,9 @@ function Harness({ init }: { init: PanelInit }) {
       const next = setDrawingSync(drawingStore.state, 'harness', action.mode)
       if (next) drawingStore.setState(() => next)
     }
-    applyOwn(action)
+    // 改设置、换品种也写进工作区存着的那份：别的面板（回测）从那儿读图表的设置，跟应用一样。
+    if (action.type === 'set' || action.type === 'symbol') host.panelAction(init.id, action)
+    else applyOwn(action)
     // 联动组的换品种与 showRange：跟应用的控制器一样，同组别的面板跟着换品种，同组的图收到「摆到这一段」。
     if (action.type === 'symbol' && init.group !== null)
       for (const other of panels)

@@ -3,14 +3,16 @@ import { describe, expect, it } from 'vite-plus/test'
 import type { BacktestTrade } from '../../connections/sources/research'
 import type { MessageDescriptor } from '@lingui/core'
 import { EXAMPLE_SCRIPTS } from '../../analysis/script/examples'
-import { exampleReportName } from '../chart/indicators/ExampleScripts'
+import { exampleReportName } from '../../analysis/script/strategy-labels'
 import {
   closedTrades,
+  drawdownAt,
   drawdownWindow,
   equityPoints,
   focusedTrade,
   overlappingTrades,
   reportTitle,
+  tradeAtTime,
   tradingHours,
 } from './report-model'
 import { reportStats } from '@katanaview/market/backtest-stats'
@@ -44,6 +46,20 @@ describe('策略报告的读数', () => {
     const unknown = { ...trade(0), entryTime: 1, exitTime: null }
     expect(overlappingTrades([before, carry, inside, open, later, unknown], 3, 5)).toEqual([carry, inside, open])
     expect(overlappingTrades([before, carry], 2, 2)).toEqual([before, carry])
+  })
+
+  it('框选回撤只用区间内前高，金额和比例从选区首点起算', () => {
+    const times = [1, 2, 3, 4, 5]
+    const range = { start: 2, end: 4 }
+    for (const outside of [150, 1000]) {
+      const equity = [100, outside, 130, 125, 151]
+      const points = equityPoints(times, equity, 100, 'amount', range)
+      expect(points.map((point) => point.drawdown)).toEqual([0, -5])
+      expect(drawdownWindow(points)).toEqual({ peak: 0, trough: 1, recovered: null })
+      expect(equityPoints(times, equity, 100, 'rate', range)[1]?.drawdown).toBeCloseTo(-5 / 130, 10)
+    }
+    const inside = equityPoints(times, [500, 90, 120, 100, 121], 100, 'amount', { start: 1, end: 5 })
+    expect(drawdownAt(inside, 2)).toEqual({ peak: 1, trough: 2, recovered: 3 })
   })
 
   it('按回撤金额找最近前高、最早谷底和首次收复，百分比最大的一段不一定相同', () => {
@@ -229,5 +245,36 @@ describe('报告标题：策略显示名 · 品种名称（#2271）', () => {
   it('三个内置策略示例都有报告用的名字，形态示例没有', () => {
     const named = EXAMPLE_SCRIPTS.filter((example) => exampleReportName(example.id) !== undefined).map((e) => e.id)
     expect(named).toEqual(['ma-cross', 'turtle', 'limit-up'])
+  })
+})
+
+describe('点图找回撤和交易（权益图联动）', () => {
+  const equity = [100, 80, 100, 200, 170, 150, 190, 201]
+  const points = equityPoints(
+    equity.map((_, i) => i),
+    equity,
+    100,
+  )
+
+  it('点到哪一根，就是包着它的那一段回撤：前高、谷底、收复；在前高上的点不属于任何一段', () => {
+    expect(drawdownAt(points, 1)).toEqual({ peak: 0, trough: 1, recovered: 2 })
+    expect(drawdownAt(points, 4)).toEqual({ peak: 3, trough: 5, recovered: 7 })
+    expect(drawdownAt(points, 5)).toEqual({ peak: 3, trough: 5, recovered: 7 })
+    expect(drawdownAt(points, 3)).toBeNull()
+    // 期末还没收复：recovered 是 null；一开始就亏时没有前高。
+    expect(drawdownAt(equityPoints([0, 1, 2], [100, 90, 95], 100), 2)).toEqual({ peak: 0, trough: 1, recovered: null })
+    expect(drawdownAt(equityPoints([0, 1], [80, 85], 100), 1)).toEqual({ peak: null, trough: 0, recovered: null })
+  })
+
+  it('点哪个时刻，就是那时持有的那笔；空仓时取离得最近的一笔；没有交易是空', () => {
+    const a = { ...trade(5), id: 0, entryTime: 10, exitTime: 20 }
+    const b = { ...trade(-3), id: 1, entryTime: 40, exitTime: 60 }
+    const c = { ...trade(1, true), id: 2, entryTime: 80 }
+    expect(tradeAtTime([a, b, c], 15)).toBe(a)
+    expect(tradeAtTime([a, b, c], 50)).toBe(b)
+    expect(tradeAtTime([a, b, c], 200)).toBe(c)
+    expect(tradeAtTime([a, b, c], 28)).toBe(a)
+    expect(tradeAtTime([a, b, c], 33)).toBe(b)
+    expect(tradeAtTime([], 5)).toBeNull()
   })
 })

@@ -16,20 +16,22 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
   const plot = main.getByRole('region').filter({ has: page.locator('.kc-chart-plot') })
   const ticket = main.getByRole('region', { name: /^下单(?:面板|（窗格)/ })
   const accounts = main.getByRole('region', { name: /^账户/ })
-  const orderTab = tabs.getByRole('tab', { name: '下单', exact: true })
   const book = main.getByRole('region', { name: /^订单簿/ })
-  await test.step('1. 主图下方显示账户，右栏全高，订单簿、下单、自选共用一格。', async () => {
+  await test.step('1. 主图下方显示账户，右栏全高，右栏上订单簿与自选，下单在下。', async () => {
     await openApp(page, '/', { firstScreen: true })
     await expect(book).toBeVisible()
     await expect(plot).toBeVisible()
     await expect(accounts).toBeVisible()
     await expect(tabs).toHaveCount(1)
-    await expect(tabs.getByRole('tab')).toHaveText([/^订单簿/, /^下单/, /^自选/])
+    await expect(tabs.getByRole('tab')).toHaveText([/^订单簿/, /^交易/, /^自选/])
+    await expect(ticket).toBeVisible()
     const [center, right, bottom] = await Promise.all([plot.boundingBox(), book.boundingBox(), accounts.boundingBox()])
     expect(center!.x + center!.width).toBeLessThanOrEqual(right!.x)
     expect(center!.y + center!.height).toBeLessThanOrEqual(bottom!.y)
     expect(center!.width).toBeCloseTo(bottom!.width, 0)
-    expect(right!.y + right!.height).toBeCloseTo(bottom!.y + bottom!.height, 0)
+    const order = (await ticket.boundingBox())!
+    expect(right!.y + right!.height).toBeLessThanOrEqual(order.y)
+    expect(order.y + order.height).toBeCloseTo(bottom!.y + bottom!.height, 0)
     await expect(chart(page).getByRole('button', { name: '连接模拟行情' })).toBeVisible()
   })
 
@@ -49,7 +51,6 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(main.getByRole('region', { name: /^订单簿 SIM2USDT\.P/ })).toBeVisible()
     await expect(plot.getByRole('group', { name: 'SIM2USDT.P 图表' })).toBeVisible()
     await expect(accounts).toBeVisible()
-    await orderTab.click()
     await expect(ticket.getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
   })
 
@@ -65,7 +66,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await page.keyboard.press('Escape')
   })
 
-  await test.step('4. 关掉下单页签，恢复默认布局后回到交易三格。', async () => {
+  await test.step('4. 关掉下单窗格，恢复默认布局后回到交易三格。', async () => {
     await ticket.getByRole('button', { name: '关闭', exact: true }).click()
     await expect(ticket).toHaveCount(0)
     await page.getByRole('navigation', { name: '工作区' }).getByRole('link').first().click({ button: 'right' })
@@ -75,7 +76,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
       .getByRole('button', { name: '恢复默认布局', exact: true })
       .click()
     await expect(book).toBeVisible()
-    await expect(orderTab).toBeVisible()
+    await expect(ticket).toBeVisible()
     await expect(accounts).toBeVisible()
     await expect(plot).toBeVisible()
     await expect(tabs.getByRole('tab', { name: /^订单簿/ })).toHaveAttribute('aria-selected', 'true')
@@ -138,9 +139,9 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(main.getByRole('region', { name: /^收件箱/ })).toContainText('还没有新消息')
     await expect(accounts).toBeVisible()
     const run = main.getByRole('region', { name: /^运行中心/ })
-    // 引擎没起不是故障：一行灰字，带「怎么启动」的链接，一屏内看得到，没有停止钮。
+    // 引擎没起不是故障：一行灰字，带「怎么启动」的按钮（打开应用内帮助），一屏内看得到，没有停止钮。
     await expect(run.getByText(/^引擎没在运行 ·/).first()).toBeInViewport()
-    await expect(run.getByRole('link', { name: '怎么启动' })).toHaveAttribute('href', /docs\/user\/engine\.md/)
+    await expect(run.getByRole('button', { name: '怎么启动' })).toBeVisible()
     await expect(run.getByRole('button', { name: '停止引擎' })).toHaveCount(0)
     // 同一件事不在底部再摆一块大卡：没有 ENGINE 卡，也没有 python 命令（命令只在链到的文档里）。
     await expect(run.getByText('katana.py')).toHaveCount(0)

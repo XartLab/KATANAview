@@ -199,7 +199,7 @@ msgstr "Create a price alert at {price}"
 
 #: src/panels/symbol-details/SequenceNav.tsx
 msgid "在「{name}」里切换品种"
-msgstr "Switch symbols in “{name}”"
+msgstr "Switch symbols in \"{name}\""
 
 #: src/panels/symbol-details/SealLine.tsx
 msgid "封单量"

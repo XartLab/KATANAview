@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, beforeAll } from 'vite-plus/test'
-import { editIntervalText, MAX_BARE_MINUTES, parseIntervalInput } from './interval-input'
+import { editIntervalText, MAX_BARE_MINUTES, parseIntervalInput, typingRoute } from './interval-input'
 import { activateLocale } from '../../../i18n/i18n'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -103,4 +103,28 @@ describe('框还没拿到焦点时到的键', () => {
     expect(editIntervalText('45', 'Tab')).toBeNull()
     expect(editIntervalText('45', ',')).toBeNull()
   })
+})
+
+// 图上敲的数字什么时候不再是周期而是股票代码（A 股代码 6 位，000、002、300、600 开头）。
+describe('敲的数字转成品种搜索', () => {
+  it.each([
+    ['1', 'interval'],
+    ['15', 'interval'],
+    ['120', 'interval'],
+    ['1440', 'interval'],
+    ['9999', 'search'],
+    ['1441', 'search'],
+    ['0', 'search'],
+    ['00', 'search'],
+    ['002', 'search'],
+    ['0021', 'search'],
+    ['00210', 'search'],
+    ['00210', 'search'],
+    ['12345', 'search'],
+    ['600519', 'search'],
+    ['', 'interval'],
+    ['45s', 'interval'],
+    ['3h', 'interval'],
+    ['9999s', 'interval'],
+  ] as const)('“%s” → %s', (text, route) => expect(typingRoute(text)).toBe(route))
 })

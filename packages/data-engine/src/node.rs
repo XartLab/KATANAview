@@ -412,27 +412,6 @@ pub struct NativeMainlineRow {
     pub leader_name: Option<String>,
 }
 
-#[napi(object)]
-pub struct NativeEdgeRow {
-    pub symbol: String,
-    pub name: String,
-    pub board: String,
-    pub st: bool,
-    pub close: Option<f64>,
-    pub change: Option<f64>,
-    pub deviate3: Option<f64>,
-    pub threshold3: Option<f64>,
-    pub closeness3: Option<f64>,
-    pub deviate10: Option<f64>,
-    pub threshold10: Option<f64>,
-    pub closeness10: Option<f64>,
-    pub deviate30: Option<f64>,
-    pub threshold30: Option<f64>,
-    pub closeness30: Option<f64>,
-    pub max_closeness: f64,
-    pub status: String,
-}
-
 /// `dates` 从早到晚、含预热的交易日；回最后 `keep` 天。
 #[napi]
 pub fn sim_ashare_market_phase(dates: Vec<String>, keep: u32) -> napi::Result<Vec<NativePhaseDay>> {
@@ -481,35 +460,6 @@ pub fn sim_ashare_mainline(
             boards_sum: row.boards_sum,
             rungs_filled: row.rungs_filled,
             leader_symbol: row.leader_symbol,
-        })
-        .collect())
-}
-
-#[napi]
-pub fn sim_ashare_abnormal_edge(dates: Vec<String>) -> napi::Result<Vec<NativeEdgeRow>> {
-    Ok(crate::ashare::sim::abnormal_edge(&dates)?
-        .into_iter()
-        .map(|row| {
-            let [w3, w10, w30] = row.windows;
-            NativeEdgeRow {
-                symbol: row.symbol,
-                name: row.name,
-                board: row.board.key().to_string(),
-                st: row.st,
-                close: row.close,
-                change: row.change,
-                deviate3: w3.map(|w| w.value),
-                threshold3: w3.map(|w| w.threshold),
-                closeness3: w3.map(|w| w.closeness),
-                deviate10: w10.map(|w| w.value),
-                threshold10: w10.map(|w| w.threshold),
-                closeness10: w10.map(|w| w.closeness),
-                deviate30: w30.map(|w| w.value),
-                threshold30: w30.map(|w| w.threshold),
-                closeness30: w30.map(|w| w.closeness),
-                max_closeness: row.max_closeness,
-                status: row.status.to_string(),
-            }
         })
         .collect())
 }
@@ -945,6 +895,26 @@ pub fn sim_ashare_history(symbol: String, dates: Vec<String>) -> napi::Result<Ve
         .collect())
 }
 
+/// 全市场 `dates` 最后 keep 天（最多 SHARED_KEEP）的收盘与成交量：一只票接一只票（次序同 listing），每只从早到晚。
+#[napi(object)]
+pub struct NativeRecentDays {
+    pub days: u32,
+    pub closes: Float64Array,
+    pub volumes: Float64Array,
+}
+
+#[napi]
+pub fn sim_ashare_recent_days(dates: Vec<String>, keep: u32) -> napi::Result<NativeRecentDays> {
+    let market = crate::ashare::market::Market::shared(&dates)?;
+    let from = market.tail(keep as usize);
+    let bars = || market.bars.iter().flat_map(|bars| &bars[from..]);
+    Ok(NativeRecentDays {
+        days: (market.bars[0].len() - from) as u32,
+        closes: Float64Array::new(bars().map(|b| b.close).collect()),
+        volumes: Float64Array::new(bars().map(|b| b.volume).collect()),
+    })
+}
+
 /// 一只票 `dates` 最后一天的 240 根分钟 K，按列：开、高、低、收、量。
 #[napi(object)]
 pub struct NativeMinutes {
@@ -969,19 +939,27 @@ pub fn sim_ashare_minutes(symbol: String, dates: Vec<String>) -> napi::Result<Na
     })
 }
 
-/// 与 sim_ashare_listing 同序，只传盘中快照需要的两列。
+/// 与 sim_ashare_listing 同序，只传盘中快照需要的几列。
 #[napi(object)]
 pub struct NativeIntradayQuotes {
+    pub open: Float64Array,
+    pub high: Float64Array,
+    pub low: Float64Array,
     pub last: Float64Array,
+    pub volume: Float64Array,
     pub amount: Float64Array,
 }
 
 #[napi]
 pub fn sim_ashare_intraday_quotes(dates: Vec<String>, count: u32) -> napi::Result<NativeIntradayQuotes> {
-    let (last, amount) = crate::ashare::market::intraday_quotes(&dates, count as usize)?;
+    let quotes = crate::ashare::market::intraday_quotes(&dates, count as usize)?;
     Ok(NativeIntradayQuotes {
-        last: Float64Array::new(last),
-        amount: Float64Array::new(amount),
+        open: Float64Array::new(quotes.open),
+        high: Float64Array::new(quotes.high),
+        low: Float64Array::new(quotes.low),
+        last: Float64Array::new(quotes.last),
+        volume: Float64Array::new(quotes.volume),
+        amount: Float64Array::new(quotes.amount),
     })
 }
 

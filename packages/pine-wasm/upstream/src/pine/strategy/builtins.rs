@@ -462,6 +462,8 @@ fn order(kind: OrderKind, id: String) -> Order {
         profit_ticks: None,
         loss_ticks: None,
         sequence: 0,
+        entry_key: Default::default(),
+        bindings: Vec::new(),
         comment: String::new(),
         comment_profit: None,
         comment_loss: None,
@@ -588,6 +590,7 @@ fn place_exit(
     placed.from_entry = b
         .get("from_entry")
         .and_then(RuntimeValue::text_value)
+        .filter(|id| !id.is_empty())
         .map(str::to_owned);
     placed.profit_ticks = positive(b.get("profit"));
     placed.loss_ticks = positive(b.get("loss"));

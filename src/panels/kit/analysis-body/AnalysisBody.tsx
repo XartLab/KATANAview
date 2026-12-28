@@ -56,6 +56,7 @@ export function AnalysisBody({
   onFetch,
   compact,
   watchRows,
+  pastDay = null,
 }: {
   ctx: PanelContext
   /** 在看板的格子里：缺数据源时只写一行原因，不给按钮（看板顶上的横幅给入口）。 */
@@ -64,6 +65,8 @@ export function AnalysisBody({
   onFetch?: (summary: FetchSummary | null, retry: () => void) => void
   /** 看板数一格里几只票跟选中的题材有关（#3124，analysis/theme-link.ts）；要稳定，换了整块重建。 */
   watchRows?: AnalysisEnv['watchRows']
+  /** 看板看的是哪个往日（analysis/off-day.ts）；看最近一天是 null。 */
+  pastDay?: string | null
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -129,9 +132,11 @@ export function AnalysisBody({
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
   const openDialog = useRef(ctx.openDialog)
+  const symbolNow = useRef(ctx.instance.symbol)
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
     openDialog.current = ctx.openDialog
+    symbolNow.current = ctx.instance.symbol
   })
   const listId = list.id
   const listName = watchlistName(list)
@@ -150,6 +155,7 @@ export function AnalysisBody({
       },
       dataset: (id) => datasetProvider(id, connections, choices),
       watchRows,
+      pastDay,
       // 行菜单的加自选与新建提醒（#2486）：都走宿主的唯一入口（自选的 watchlistAction、提醒对话框），不另开旁路。
       rowActions: {
         addToWatchlist: {
@@ -159,6 +165,15 @@ export function AnalysisBody({
         newAlert: (symbol) => openDialog.current({ type: 'alert', symbol }),
       },
       retry: () => setAttempt((value) => value + 1),
+      // 在图上看某一段（#3043）：先换品种再 showRange，同「数据」面板的「在图上看」（data-status/show-on-chart.ts）；没进联动组时 showRange 回原因。
+      showRange: (symbol, from, to) => {
+        if (symbolNow.current !== symbol) {
+          const changed = dispatch.current({ type: 'symbol', symbol })
+          if (!changed.ok) return changed
+        }
+        const shown = dispatch.current({ type: 'showRange', symbol, from, to })
+        return shown.ok ? { ok: true } : shown
+      },
       // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
       openTable: (dataset, params) =>
         host.placePanel(ctx.instance.id, 'analysis', {
@@ -168,7 +183,7 @@ export function AnalysisBody({
         }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id, listId, listName, watchRows],
+    [connections, choices, service, host, ctx.instance.id, listId, listName, watchRows, pastDay],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })

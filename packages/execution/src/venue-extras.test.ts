@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { createLedger, createMemoryPort, type Account, type InstrumentInput, type Order } from '@katanaview/ledger'
+import {
+  createLedger,
+  createMemoryPort,
+  type Account,
+  type InstrumentInput,
+  type Order,
+  type ReconcileRun,
+} from '@katanaview/ledger'
 import { createGateway } from './gateway.ts'
 import { createFakeReplayPort } from './test-port.ts'
 import type { Venue, VenueOrderIn } from './types.ts'
@@ -10,7 +17,9 @@ import type { ExchangeIdentity, VenueSnapshot } from './venue-reports.ts'
 // 场所用测试自己的桩（记下 submit 收到的每张单），不经 OKX 与网络。
 
 const PERP = 'BTCUSDT-PERP.OKX'
+const SPOT = 'BTCUSDT.OKX'
 const SPECS: Record<string, InstrumentInput> = {
+  [SPOT]: { ref: SPOT, kind: 'spot', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' },
   [PERP]: { ref: PERP, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' },
 }
 const T = Date.UTC(2026, 10, 7, 12, 0, 0)
@@ -25,12 +34,17 @@ const snapshot = (patch: Partial<VenueSnapshot> = {}): VenueSnapshot => ({
   ...patch,
 })
 
-async function setup(stub: Partial<Venue> = {}, hedge = false, initial: Partial<VenueSnapshot> = {}) {
+async function setup(
+  stub: Partial<Venue> = {},
+  hedge = false,
+  initial: Partial<VenueSnapshot> = {},
+  clock = { now: T + 1000 },
+) {
   const sent: VenueOrderIn[] = []
   let counter = 0
   const ledger = createLedger({
     open: () => Promise.resolve(createMemoryPort()),
-    now: () => T + 3_600_000,
+    now: () => clock.now + 3_600_000,
     newId: () => `l${++counter}`,
   })
   await ledger.ready
@@ -61,7 +75,7 @@ async function setup(stub: Partial<Venue> = {}, hedge = false, initial: Partial<
     storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
     replay: createFakeReplayPort().port,
     specFor: (ref) => SPECS[ref] ?? null,
-    wallNow: () => T + 1000,
+    wallNow: () => clock.now,
     riskPollMs: 0,
     venues: [() => venue],
   })
@@ -258,5 +272,111 @@ describe('只减仓与双向持仓的腿', () => {
     const net = await setup()
     net.gateway.place(limit(net.account), 'ui')
     expect(net.sent[0]!.posSide ?? null).toBeNull()
+  })
+})
+
+describe('仓位没了撤残留止损：拿不准就不撤（#1992）', () => {
+  const DAY = 24 * 3600_000
+  const fill = (execId: string, side: 'buy' | 'sell', time: number, instrument = SPOT) => ({
+    execId,
+    exchangeOrderId: null,
+    instrument,
+    side,
+    qty: '1',
+    price: '60000',
+    time,
+    fee: null,
+    liquidity: null,
+  })
+  const audited = (at: number, fills: VenueSnapshot['fills'], patch: Partial<VenueSnapshot> = {}) =>
+    snapshot({
+      at,
+      fills,
+      audit: { from: at - 3 * DAY, to: at, mark: at - 30_000, edge: at - 3 * DAY, endpoint: 'GET /x', fills, gaps: [] },
+      ...patch,
+    })
+  async function holdingWithStop(instrument: string) {
+    const canceled: string[] = []
+    const clock = { now: T + 1000 }
+    const positions = instrument === PERP ? [{ instrument: PERP, qty: '1', avgPrice: '60000' }] : []
+    const t = await setup(
+      { cancel: (id) => (canceled.push(id), { ok: true }) },
+      false,
+      { fills: [fill('F-1', 'buy', T - 5000, instrument)], positions },
+      clock,
+    )
+    expect(t.gateway.setProtection(t.account, instrument, { stopLoss: '55000' }, 'ui')).toMatchObject({ ok: true })
+    expect(t.orders()).toMatchObject([{ state: 'working', exit: { protection: true } }])
+    const runs = () => t.ledger.queryAll({ kind: 'reconcileRuns' }) as ReconcileRun[]
+    return { ...t, clock, canceled, runs }
+  }
+  /** 改成旧版存档的样子：同步过，但没有这几个后加的时刻。 */
+  function legacy(t: Awaited<ReturnType<typeof holdingWithStop>>) {
+    const {
+      managedFrom: _from,
+      checkedTo: _to,
+      baseAt: _base,
+      ...venue
+    } = (t.ledger.queryAll({ kind: 'accounts' }) as Account[])[0]!.venue!
+    const write = t.ledger.claimAdapter('legacy')
+    expect(write({ type: 'account.update', account: t.account, patch: { venue } } as never).ok).toBe(true)
+  }
+
+  for (const crashed of [false, true])
+    it(`旧版存档离线四天${crashed ? '（异常停机）' : ''}：不报一致，现货止损留着；之后照常核`, async () => {
+      const t = await holdingWithStop(SPOT)
+      legacy(t)
+      if (!crashed) t.gateway.reports.link(IDENTITY, 'disconnected', false)
+      t.clock.now = T + 4 * DAY
+      t.gateway.reports.startup()
+      // 离线期间先买后卖，买的那笔已经拉不到：台账是零，交易所其实还有
+      const sold = [fill('F-3', 'sell', T + 3.5 * DAY)]
+      t.gateway.reports.snapshot(IDENTITY, audited(t.clock.now, sold))
+      expect(t.runs().at(-1)).toMatchObject({
+        status: 'incomplete',
+        gaps: [{ kind: 'window', from: T - 5000, to: T + DAY }],
+      })
+      t.gateway.reports.snapshot(IDENTITY, audited(t.clock.now + 1000, sold))
+      expect(t.runs().at(-1)!.status).toBe('ok')
+      expect(t.canceled).toEqual([])
+    })
+
+  it('旧版存档离线一天：正常核全，真卖掉了就撤止损', async () => {
+    const t = await holdingWithStop(SPOT)
+    legacy(t)
+    t.clock.now = T + DAY
+    t.gateway.reports.startup()
+    t.gateway.reports.snapshot(
+      IDENTITY,
+      audited(t.clock.now, [fill('F-1', 'buy', T - 5000), fill('F-2', 'sell', T + 9000)]),
+    )
+    expect(t.runs().at(-1)!.status).toBe('ok')
+    expect(t.canceled).toHaveLength(1)
+  })
+
+  it('旧版存档没有交易所的成交：从最近一次断开算；异常停机没记断开，从连上那一刻算', async () => {
+    for (const crashed of [false, true]) {
+      const clock = { now: T + 1000 }
+      const t = await setup({}, false, {}, clock)
+      legacy({ ...t, clock, canceled: [], runs: () => [] })
+      if (!crashed) t.gateway.reports.link(IDENTITY, 'disconnected', false)
+      clock.now = T + 4 * DAY
+      t.gateway.reports.startup()
+      t.gateway.reports.snapshot(IDENTITY, audited(clock.now, []))
+      const [run] = t.ledger.queryAll({ kind: 'reconcileRuns' }) as ReconcileRun[]
+      expect(run).toMatchObject({ status: 'incomplete', gaps: [{ kind: 'window', from: crashed ? T : T + 1000 }] })
+    }
+  })
+
+  it('合约仓位换算不出数量、或连品种都认不出：不当成零，止损留着；真报了零才撤', async () => {
+    for (const unclear of [{ unsized: [PERP] }, { positionsUnsure: true as const }]) {
+      const t = await holdingWithStop(PERP)
+      const closed = [fill('F-2', 'sell', T, PERP)]
+      t.gateway.reports.snapshot(IDENTITY, audited(T + 1000, closed, unclear))
+      t.gateway.reports.update(IDENTITY, { hedge: false, orders: [], fills: [], positions: [], ...unclear })
+      expect(t.canceled).toEqual([])
+      t.gateway.reports.update(IDENTITY, { hedge: false, orders: [], fills: [], positions: [] })
+      expect(t.canceled).toHaveLength(1)
+    }
   })
 })

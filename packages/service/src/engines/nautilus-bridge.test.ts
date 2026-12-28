@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { WebSocket } from 'ws'
 import { ENGINE_STALE_MS, engineFresh, type EngineView } from '@katanaview/market/wire/engine'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
-import { RELAX_RULES } from '../trading/ops.ts'
 import { until } from '../dev/binance-test-support.ts'
 import { createEngineBridge, engineUrlFromEnv, type EngineBridge } from './nautilus-bridge.ts'
 
@@ -19,7 +18,7 @@ afterEach(async () => {
 
 async function setup(stopTimeoutMs = 2000, now = Date.now) {
   fake = await startFakeEngine()
-  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs, now, relax: RELAX_RULES })
+  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs, now })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
   return views
@@ -310,7 +309,7 @@ describe('引擎桥的客户端', () => {
   })
 
   it('只连本机；环境变量能改地址或关掉', () => {
-    expect(() => createEngineBridge({ url: 'ws://10.0.0.2:47710', relax: RELAX_RULES })).toThrow('只连本机')
+    expect(() => createEngineBridge({ url: 'ws://10.0.0.2:47710' })).toThrow('只连本机')
     expect(engineUrlFromEnv({})).toBe('ws://127.0.0.1:47710')
     expect(engineUrlFromEnv({ KATANA_ENGINE_URL: 'ws://127.0.0.1:5000' })).toBe('ws://127.0.0.1:5000')
     expect(engineUrlFromEnv({ KATANA_ENGINE_URL: 'off' })).toBeNull()
@@ -373,5 +372,26 @@ describe('解锁 (lock.release)', () => {
       error: 'trading_locked',
     })
     expect(fake.commands).toEqual([])
+  })
+})
+
+describe('引擎桥换地址（#3324）', () => {
+  it('跟到另一台引擎，上一台的末帧不留；null 回到配的地址；不认外机地址', async () => {
+    const views = await setup()
+    fake.push(bridgeFrame())
+    await until(() => views.some((view) => view.snapshot !== null))
+    const other = await startFakeEngine()
+    const movable = bridge as ReturnType<typeof createEngineBridge>
+    try {
+      movable.moveTo(other.url)
+      await until(() => views.at(-1)?.link === 'connected' && views.at(-1)?.url === other.url, '没跟过去', 8000)
+      expect(views.at(-1)?.snapshot).toBeNull()
+      movable.moveTo(null)
+      await until(() => views.at(-1)?.link === 'connected' && views.at(-1)?.url === fake.url, '没回来', 8000)
+      expect(() => movable.moveTo('ws://example.com:47710')).toThrow()
+    } finally {
+      movable.close()
+      await other.close()
+    }
   })
 })

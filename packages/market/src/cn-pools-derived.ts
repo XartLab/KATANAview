@@ -132,6 +132,14 @@ export function cnMarketMetrics(market: CnMarket): Metrics {
   return metrics
 }
 
+/** 没有情绪总分时，来源里（source.incomplete）写的是哪一种；界面按它写「取数中」还是「往日没有」。 */
+export const MOOD_LACK = {
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 服务写进来源里的原因，界面只拿它认是哪一种
+  loading: '全市场行情还在取',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  past: '上游只有最近一个交易日的',
+} as const
+
 export type SentimentOptions = {
   config?: EmotionConfig
   /** 同一个交易日的全市场行情：给了才有另外五个维度和总分。 */

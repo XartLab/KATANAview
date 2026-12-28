@@ -33,6 +33,7 @@ const BASELINE: readonly (readonly [string, string])[] = [
   ['news', '新闻'],
   ['editor', '脚本编辑器'],
   ['orderTicket', '下单面板'],
+  ['limitUpOrders', '打板'],
   ['alerts', '提醒'],
   ['orderBook', '订单簿'],
   ['bookDelta', '订单簿 Delta'],
@@ -49,6 +50,7 @@ const BASELINE: readonly (readonly [string, string])[] = [
   ['replayTrading', '回放交易'],
   ['riskBoard', '风险看板'],
   ['runCenter', '运行中心'],
+  ['cnWatchRules', 'A 股异动规则'],
   ['whiteboard', '研究白板'],
   ['inbox', '收件箱'],
   ['dataStatus', '数据'],
@@ -77,6 +79,7 @@ const PACK_PANELS: Readonly<Record<string, readonly string[]>> = {
   ],
   'core-trading': [
     'orderTicket',
+    'limitUpOrders',
     'accounts',
     'positions',
     'orders',
@@ -92,7 +95,7 @@ const PACK_PANELS: Readonly<Record<string, readonly string[]>> = {
   scripting: ['backtest', 'scriptScreener'],
   pine: ['editor'],
   agent: ['aliceSession'],
-  automation: ['runCenter'],
+  automation: ['runCenter', 'cnWatchRules'],
 }
 
 const activated = () => {

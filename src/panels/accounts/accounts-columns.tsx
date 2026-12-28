@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Stale } from '../ledger-tables/Stale'
 import { i18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import { Led } from '../../ui/Led'
@@ -157,6 +158,7 @@ export const accountColumns: DataColumn<AccountRow>[] = [
     kind: 'number',
     text: (row) => accountCell(row, 'openPnl'),
     sort: (row) => row.openPnl ?? undefined,
+    render: (row) => <Stale at={row.stoppedAt}>{accountCell(row, 'openPnl')}</Stale>,
     // 正数绿底、负数红底（ATAS 的 Open PnL 整格上色）；隐私模式下不露出正负
     fill: (row) => (row.privacy || row.openPnl === null ? undefined : sign(row.openPnl)),
     title: (row) =>

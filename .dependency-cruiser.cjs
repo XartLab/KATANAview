@@ -38,9 +38,14 @@ module.exports = {
     {
       name: 'market-chart-types-only',
       severity: 'error',
-      comment: '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码。',
+      comment:
+        '市场包只用图表包定义的接口类型（Bar、Datafeed，照 TradingView 的数据源适配器），不调用图表包的代码；只有两处例外，服务与图表用同一份：wire/order-tally.ts 转出单笔大小的算法，studies.ts 转出内置指标的计算（指标提醒由服务判断，#1991）。',
       from: { path: '^packages/market/src/' },
-      to: { path: '^packages/chart/', dependencyTypesNot: ['type-only'] },
+      to: {
+        path: '^packages/chart/',
+        pathNot: '^packages/chart/src/(data/order-tally|studies/index)\\.ts$',
+        dependencyTypesNot: ['type-only'],
+      },
     },
     {
       name: 'market-wire-pure',
@@ -202,6 +207,60 @@ module.exports = {
       to: { path: '^packages/data-engine/' },
     },
     {
+      name: 'domain-primitives-standalone',
+      severity: 'error',
+      comment:
+        '领域原语包（packages/domain-primitives，决策记录 0029）是最底层的零依赖纯类型与 ABI 契约包：不依赖应用或任何别的 @katanaview 包。',
+      from: { path: '^packages/domain-primitives/' },
+      to: { path: '^(src|packages/(?!domain-primitives/))' },
+    },
+    {
+      name: 'domain-primitives-no-node-builtins',
+      severity: 'error',
+      comment: '领域原语包不引入 Node 内置模块（node:*）：浏览器、Worker 与服务加载同一份。测试文件可以。',
+      from: { path: '^packages/domain-primitives/src/', pathNot: '\\.test\\.ts$' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'book-wasm-standalone',
+      severity: 'error',
+      comment:
+        'L2 盘口与热力图瓦片 Rust/WASM 核（packages/book-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
+      from: { path: '^packages/book-wasm/' },
+      to: { path: '^(src|packages/(?!book-wasm/))' },
+    },
+    {
+      name: 'orderflow-wasm-standalone',
+      severity: 'error',
+      comment:
+        '订单流聚合与足迹 Rust/WASM 核（packages/orderflow-wasm）是最底层计算包，不依赖应用或任何别的 @katanaview 包。',
+      from: { path: '^packages/orderflow-wasm/' },
+      to: { path: '^(src|packages/(?!orderflow-wasm/))' },
+    },
+    {
+      name: 'replay-engine-standalone',
+      severity: 'error',
+      comment:
+        '定点数回放撮合引擎（packages/replay-engine）是 Rust NAPI-RS 原生包，不依赖应用或任何别的 @katanaview 包。',
+      from: { path: '^packages/replay-engine/' },
+      to: { path: '^(src|packages/(?!replay-engine/))' },
+    },
+    {
+      name: 'replay-engine-only-from-service',
+      severity: 'error',
+      comment: '回放撮合引擎是 Node 原生模块，只许本机服务引用，浏览器与纯核心包不许碰它。',
+      from: { path: '^(src|packages/(?!service/|replay-engine/))' },
+      to: { path: '^packages/replay-engine/' },
+    },
+    {
+      name: 'packs-no-trading-internals',
+      severity: 'error',
+      comment:
+        '扩展包装载层（packages/service/src/packs，决策记录 0052 第 8 条与 0056）不许引入执行网关、台账或密钥库，确保第三方扩展永远无法触达交易与密钥边界。',
+      from: { path: '^packages/service/src/packs/' },
+      to: { path: '^(packages/(execution|ledger)|packages/service/src/(trading|secrets))/' },
+    },
+    {
       name: 'script-no-node-builtins',
       severity: 'error',
       comment: '脚本运行时不引入 Node 内置模块（node:*）：浏览器与服务加载同一份。测试文件可以。',
@@ -324,17 +383,19 @@ module.exports = {
       comment: '包与包之间也只走出口。',
       from: { path: '^packages/([^/]+)/' },
       to: {
-        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|data/datafeed\\.ts$)',
+        path: '^packages/[^/]+/src/(?!index\\.ts$|gpu/index\\.ts$|wire/index\\.ts$|sim/index\\.ts$|conformance/index\\.ts$|studies/index\\.ts$|data/(datafeed|order-tally)\\.ts$)',
         // 市场包按模块的子路径（@katanaview/market/<模块>，src 下一层的文件）与 wire/<模块> 一样放行；根出口 index.ts 仍只给仓库外（no-market-barrel）。
+        // 图表包的 ./studies 只出指标算法（纯函数，不碰画布）：市场包的 studies.ts 转给服务判定指标提醒（#1991）。
         // 市场包的 ./conformance（一致性审计，不引测试框架）只给服务包的体检命令用，不发布（决策记录 0046）。
         // 服务包除根出口外还有两个只含小东西的出口：access（token 生成，不带 ws）、protocol（外壳与服务之间的消息约定）。
         // 台账包与执行包各有一个只给测试用的出口（./testing）：样本成交（test-data.ts）、测试用的回放来源（test-port.ts）。
         // 执行包的 ./strategy 只出脚本策略的模拟成交（strategy-sim.ts：意图 → matchBar，不碰网关、场所与台账），服务的研究接口用（#1993）。
-        // ./net-rebalance 在 ./strategy 的结果上改账（同向调仓按净变化量算，纯函数），参数优化用（#1105）。
+        // ./backtest 是一次回测从意图到报告（./strategy 的模拟成交加调仓抵差额、资金费、亏光停下、找平衡点，纯函数），服务的研究接口用（#1105）。
         // 执行包的 ./paper-defaults 只出模拟盘默认费率（paper-defaults.ts，纯常量）：服务的研究接口回测按它算 A 股费用，不另抄一份（#2170）。
+        // 执行包的 ./judge-price 只出判强平用的价（judge-price.ts，不带场所和台账）：服务把行情喂给它，网关读它（#3260）。
         // 执行包的 ./venues 只出场所接口的类型（venues.ts，纯类型）：服务里的回放来源、场所间谍要按它实现；场所对象本身不出（execution-venues-only-via-gateway）。
         pathNot:
-          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim|net-rebalance|paper-defaults)\\.ts$|^packages/script/src/engine\\.ts$',
+          '^packages/$1/|^packages/market/src/wire/|^packages/market/src/[^/]+\\.ts$|^packages/service/src/(access|protocol)\\.ts$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|venues|strategy-sim|backtest-run|paper-defaults|judge-price)\\.ts$|^packages/script/src/engine\\.ts$',
       },
     },
     {
@@ -343,10 +404,16 @@ module.exports = {
       comment:
         'GPU 出口（three.js）只给画图 Worker 用：主线程的入口不许经任何一条引用链摸到它，主线程的包里才不带 three.js（决策记录 0006）。',
       from: { path: '^src/main\\.tsx$' },
-      // 例外：足迹的 GPU 层（图表包决策记录 0016，#1944）。图表在主线程，足迹要画在主层里；它由 render/footprint-gpu.ts 动态引入，首屏不带 three.js。
+      // 例外：足迹的 GPU 层（图表包决策记录 0016，#1944）及零 Three.js 原生 WebGPU 足迹管线（图表包决策记录 0018）。
+      // footprint-layer / stage 由 render/footprint-gpu.ts 动态引入，首屏不带 three.js；
+      // footprint-native / glyph-atlas / compute-engine / shaders/wgsl-sources 均不依赖 three.js。
       to: {
         path: '^packages/chart/src/gpu/',
-        pathNot: '^packages/chart/src/gpu/(footprint-layer|stage)\\.ts$',
+        pathNot: [
+          '^packages/chart/src/gpu/(footprint-layer|stage)\\.ts$',
+          '^packages/chart/src/gpu/(footprint-native|glyph-atlas|compute-engine)\\.ts$',
+          '^packages/chart/src/gpu/shaders/wgsl-sources\\.ts$',
+        ],
         reachable: true,
       },
     },
@@ -435,16 +502,16 @@ module.exports = {
       name: 'no-test-data-in-product',
       severity: 'error',
       comment:
-        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/service/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
+        '台账的样本成交（packages/ledger/src/test-data.ts）、回放场所的测试来源与内存里的交易主机（packages/execution/src/test-port.ts、test-host.ts）、模拟盘单测的共用环境（test-paper.ts）、前端执行相关单测的共用环境（src/execution/test-env.ts）、测试用的 Agent 连接（src/agent/test-agent.ts）与测试用的本机服务夹具（src/connections/service/test-service.ts，内存里的服务 + 模拟市场）只给测试用：产品代码不许引入，正式构建里没有任何样本账户或成交（决策记录 0005）。',
       // trade-test-env.ts 是图上交易几份单测共用的测试环境（服务一侧是内存里的交易主机，前端一侧是真的执行客户端，决策记录 0029），不是产品代码，只被 .test.ts 引入；loss-limits/risk-test-env.tsx 同理，给亏损限额与风险看板的单测用。
       // 服务包的 dev/（开发 / 测试入口：场所间谍 venue-spy.ts 包 test-port.ts 的间谍）和 trading/test-support.ts（协议测试的共用工具）是测试一侧的代码；
       // dev/ 本身进不了正式入口（no-sim-in-product）。
       from: {
         pathNot:
-          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
+          '\\.(test|spec)\\.tsx?$|^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host|test-paper)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$|^src/panels/chart/trade/trade-test-env\\.ts$|^src/panels/loss-limits/risk-test-env\\.tsx$|^packages/service/src/dev/|^packages/service/src/trading/test-support\\.ts$',
       },
       to: {
-        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$',
+        path: '^packages/ledger/src/test-data\\.ts$|^packages/execution/src/(test-port|test-host|test-paper)\\.ts$|^src/agent/test-agent\\.ts$|^src/connections/service/test-service\\.ts$|^src/execution/test-env\\.ts$',
       },
     },
     {
@@ -583,9 +650,10 @@ module.exports = {
     {
       name: 'chart-studies-below-model',
       severity: 'error',
-      comment: '指标计算只吃 K 线，只依赖 model 里的类型。',
+      comment:
+        '指标计算只吃 K 线，只依赖 model 里的类型。例外：子路径 ./studies 顺带转出画线的几何（line-geometry.ts，纯函数），服务判画线提醒用（#1991）。',
       from: { path: '^packages/chart/src/studies/', pathNot: '\\.test\\.ts$' },
-      to: { path: '^packages/chart/src/(?!studies/|model/types\\.ts$)' },
+      to: { path: '^packages/chart/src/(?!studies/|model/types\\.ts$|drawings/line-geometry\\.ts$)' },
     },
     {
       name: 'chart-model-is-pure',
@@ -635,7 +703,7 @@ module.exports = {
       severity: 'error',
       comment:
         'gpu 只经它自己的出口（@katanaview/chart/gpu）给出去；包里别的地方不引入它，主出口才不带 three.js。' +
-        '例外：render/footprint-gpu.ts 动态引入足迹的 GPU 层（图表包决策记录 0016，#1944）。',
+        '例外：render/footprint-gpu.ts 动态引入足迹的 GPU 层（图表包决策记录 0016，#1944）与零 Three.js 原生 WebGPU 足迹（0018）。',
       from: { path: '^packages/chart/src/(?!gpu/|render/footprint-gpu.ts$)' },
       to: { path: '^packages/chart/src/gpu/' },
     },

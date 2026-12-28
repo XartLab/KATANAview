@@ -129,8 +129,8 @@ describe('交易白板的本机模拟流程', () => {
         avgExit: '3430',
         maxQty: '0.1',
         pnl: '1',
-        fees: [{ currency: 'USDT', amount: '0.685' }],
-        net: '0.315',
+        fees: [{ currency: 'USDT', amount: '0.3425' }],
+        net: '0.6575',
       },
     ])
     print(btc, 97000, 1)
@@ -142,12 +142,12 @@ describe('交易白板的本机模拟流程', () => {
         avgEntry: '96000',
         avgExit: '97000',
         pnl: '100',
-        fees: [{ currency: 'USDT', amount: '19.3' }],
-        net: '80.7',
+        fees: [{ currency: 'USDT', amount: '6.74' }],
+        net: '93.26',
       },
     ])
-    expect(ledger.derive().summary(account)).toMatchObject({ balance: '75081.015' })
-    expect(execution.risk.view(account)?.evaluation.today.pnl).toBe('81.015')
+    expect(ledger.derive().summary(account)).toMatchObject({ balance: '75093.9175' })
+    expect(execution.risk.view(account)?.evaluation.today.pnl).toBe('93.9175')
   })
 
   it('保留账户展示的预置记录和原图表只收 BTC 的限制', async () => {

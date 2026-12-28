@@ -6,6 +6,7 @@ import { T0 } from '@katanaview/ledger/testing'
 import { currentReplay, subscribeReplay, type Replay } from '../connections/sources/replay'
 import { clockParams } from '../connections/sources/service-sources'
 import { tradingWire } from '../connections/service/test-service'
+import type { OrderGuard } from './order-guard'
 import { createExecutionClient, type ExecutionClient, type ExecutionHints, type ReplayAccountInput } from './client'
 
 // 前端执行相关单测共用的环境（不是产品代码，只被 .test 文件引入，依赖规则 no-test-data-in-product 放行）：
@@ -22,6 +23,8 @@ export type TradingEnvOptions = {
   paper?: Parameters<typeof createTestTrading>[0]['paper']
   specs?: Record<string, InstrumentInput>
   hints?: Partial<ExecutionHints>
+  /** 图在回放时拦实时单的那一关（order-guard.ts）；不给就不拦。 */
+  guard?: OrderGuard
   /** 服务的时钟（默认固定在 T0 后一天；待生效倒计时这类要和页面的 Date.now() 对上的传真时钟）。 */
   now?: () => number
 }
@@ -51,6 +54,7 @@ export async function tradingEnv(options: TradingEnvOptions = {}) {
     link: wire.link,
     ledger,
     hints: { specFor: (ref) => specs[ref] ?? null, fidelity: () => null, ...options.hints },
+    ...(options.guard ? { guard: options.guard } : {}),
   })
   /** 等在路上的帧、服务一侧的台账落盘、推送都静下来。 */
   const settle = async () => {

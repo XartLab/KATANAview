@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isLooseningBudget, sameBudget } from '@katanaview/market/wire/engine-budget'
+import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import {
   attachFieldError,
+  initialDraft,
+  launchRecord,
   researchPrefill,
-  budgetDraftOf,
   engineInstrumentFor,
   instanceActions,
   instanceNameOf,
   paramLabel,
   barCountParams,
-  parseBudgetDraft,
+  parseCapDraft,
   barHint,
   enumLabel,
   quoteCurrencyOf,
@@ -20,7 +21,7 @@ import {
   suggestInstanceName,
 } from './run-center-model'
 
-// 挂策略的表单逻辑（k-atana attach.py）：图表品种换成引擎的品种、实例名的建议、可不填的额度、删除只给停了的实例。
+// 挂策略的表单逻辑（k-atana attach.py）：图表品种换成引擎的品种、实例名的建议、回撤线、删除只给停了的实例。
 // 点击路径（挂上两个、停一个、重启引擎后恢复、删掉）在真浏览器里验过，截图在 PR。
 
 void activateLocale('zh-CN')
@@ -58,13 +59,12 @@ describe('实例名', () => {
   })
 })
 
-describe('额度只剩回撤线', () => {
-  it('回撤线必填；改高是放宽，改低是收紧', () => {
-    expect(parseBudgetDraft(budgetDraftOf(null)).ok).toBe(false)
-    expect(parseBudgetDraft({ drawdownStop: '50' })).toEqual({ ok: true, budget: { drawdownStop: '50' } })
-    expect(isLooseningBudget({ drawdownStop: '50' }, { drawdownStop: '60' })).toBe(true)
-    expect(isLooseningBudget({ drawdownStop: '60' }, { drawdownStop: '50' })).toBe(false)
-    expect(sameBudget({ drawdownStop: '50' }, { drawdownStop: '50.0' })).toBe(true)
+describe('启动时的回撤线', () => {
+  const draft = { maxNotional: '500', maxPositionNotional: '2000', drawdownStop: ' ' }
+  it('跟限额一起按引擎的字段走：可以不设；填了要大于 0', () => {
+    expect(parseCapDraft(draft)).toEqual({ ok: true, values: { maxNotional: '500', maxPositionNotional: '2000' } })
+    expect(parseCapDraft({ ...draft, drawdownStop: '100' })).toMatchObject({ values: { drawdownStop: '100' } })
+    expect(parseCapDraft({ ...draft, drawdownStop: '0' }).ok).toBe(false)
   })
 })
 
@@ -123,6 +123,8 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     instrumentId: INSTRUMENTS[0],
     symbol: 'BTCUSDT-PERP.OKX',
     params: { bar: '1-MINUTE-LAST-INTERNAL' },
+    backtest: TEST_BACKTEST,
+    backtestRead: () => () => {},
   }
   it('确认编号、版本、品种、参数后只给出表单初值', () => {
     expect(researchPrefill(catalog, draft, 'sandbox')).toMatchObject({
@@ -131,6 +133,12 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
       params: draft.params,
       differences: [],
     })
+  })
+  it('启动凭据写明表单里改过哪几项', () => {
+    const start = initialDraft(strategy.paramsSchema, draft.params)
+    expect(launchRecord(strategy.paramsSchema, draft, start)).toMatchObject({ params: draft.params, changed: {} })
+    const changed = { bar: '1-HOUR-LAST-INTERNAL' }
+    expect(launchRecord(strategy.paramsSchema, draft, { ...start, ...changed }).changed).toEqual(changed)
   })
   // 清单里认得出规则的只有版本号（代码指纹）：旧规则、没核对过的都要勾，核对过一样的不打扰。
   it('按引擎版本认规则：不同的说清差别，没核对过的说认不出，都算差别（#3220）', () => {

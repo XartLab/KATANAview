@@ -65,6 +65,14 @@ describe('面板标签', () => {
   it('自己改过名的照改的名字', () => {
     expect(widgetLabel({ ...widget('positions', null), title: '我的仓位' })).toBe('我的仓位')
   })
+  it('A 股的图表标签写「名字 代码」；别的市场、没有简称、别的面板不变', () => {
+    const stock = { venue: 'XSHE', name: '广东鸿图' }
+    expect(widgetLabel(widget('chart', '002101.XSHE'), stock)).toBe('广东鸿图 002101')
+    expect(tabLabel(widget('chart', '002101.XSHE'), stock)).toBe('广东鸿图 002101')
+    expect(widgetLabel(widget('chart', '002101.XSHE'))).toBe('002101')
+    expect(widgetLabel(widget('chart', 'SIM1USDT-PERP.SIM'), { venue: 'SIM', name: '模拟' })).toBe('SIM1USDT.P')
+    expect(widgetLabel(widget('dom', '002101.XSHE'), stock)).toBe('市场深度 002101')
+  })
 })
 
 describe('PaneFrame 的无障碍名字', () => {

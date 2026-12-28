@@ -1,22 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope, SeriesMarker } from '@katanaview/chart'
+import type { ChartApi, ChartMouseEvent, ChartPrimitive, PrimitiveScope } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import type { BacktestTrade } from '../../../connections/sources/research'
-import type { StrategyRun } from '../../kit/order/strategy-runs'
+import type { BacktestFill, BacktestTrade } from '../../../connections/sources/research'
+import { analyze } from '../../backtest/analysis-model'
+import { pruneStrategyRuns, publishStrategyRun, strategyRun, type StrategyRun } from '../../kit/order/strategy-runs'
 import { drawHoldingStrip } from './holding-strip'
+import { protectionRails, showProtection } from './protection-rails'
+import { ribbonOutput } from './ma-ribbon'
 import {
-  barSnapshot,
   intervalCadence,
-  runFingerprint,
-  setStrategyMarkers,
-  showStrategyMarkers,
+  publishWaiting,
+  strategyMarkers,
   strategyTradeLinks,
   strategyTradeSelection,
+  settledUntil,
+  tradesUntil,
 } from './strategy-overlay'
-import { adjustBars } from '@katanaview/market/adjust'
-import { simFactors } from '@katanaview/market/sim'
 
 describe('图表周期的粗细', () => {
+  it('多日线不拿每根收益当日收益，策略和买入持有都不年化', () => {
+    const equity = [100, 101, 99, 103]
+    const run = {
+      times: equity.map((_, index) => index * 3 * 86400000),
+      initialCapital: 100,
+      prices: { firstOpen: 100, closes: equity },
+      calendar: 'always' as const,
+      cadence: intervalCadence('D3'),
+    }
+    const analysis = analyze(run, { equity }, 2)
+    for (const reading of [analysis.strategy, analysis.buyHold?.reading]) {
+      expect(reading).toMatchObject({ annualReturn: null, sharpe: null, sortino: null })
+      expect(reading?.totalReturn).toBeCloseTo(0.03)
+    }
+    expect(intervalCadence('D2')).toBe('coarse')
+  })
   it('周、月（含年）是 coarse，日线是 daily，分钟小时与非时间柱按日内', () => {
     expect(intervalCadence('W')).toBe('coarse')
     expect(intervalCadence('MN')).toBe('coarse')
@@ -53,6 +70,7 @@ function result(layerId: string, trades = [closed]): StrategyRun {
     layerId,
     key: `c:${layerId}`,
     origin: 'script',
+    calendar: 'always',
     symbol: 'A',
     title: layerId,
     signals: [],
@@ -62,6 +80,113 @@ function result(layerId: string, trades = [closed]): StrategyRun {
   }
 }
 
+describe('K 线还没到', () => {
+  it('只换了区间或成本：旧报告留着，标成在重算', () => {
+    const run = {
+      ...result('waiting'),
+      span: { slot: 'A|M1', from: 0, to: 9, days: null, capped: false, chart: false },
+    }
+    publishStrategyRun(run)
+    publishWaiting([run], 'A|M1', null)
+    expect(strategyRun(run.key)).toMatchObject({ updating: true, status: run.status })
+    publishWaiting([run], 'A|M5', null)
+    expect(strategyRun(run.key)?.status).toEqual({ kind: 'running' })
+    pruneStrategyRuns(run.chartId, 'script', new Set())
+  })
+})
+
+describe('回测成交标记', () => {
+  const colors = { up: 'green', down: 'red' }
+  const entry: BacktestFill = {
+    bar: 0,
+    time: 10,
+    trade: 0,
+    side: 'sell',
+    role: 'entry',
+    qty: 1,
+    price: 100,
+    commission: 0,
+  }
+  const exit: BacktestFill = { ...entry, bar: 1, time: 20, side: 'buy', role: 'exit', price: 101 }
+
+  it.each([
+    ['arrow', 'arrowUp', 'arrowDown'],
+    ['bubble', 'circle', 'circle'],
+    ['badge', 'square', 'square'],
+  ] as const)('%s 保留空心、开下平上和原成交方向', (style, entryShape, exitShape) => {
+    const marks = strategyMarkers('s', [entry, exit], [closed], colors, undefined, style)
+    expect(marks).toMatchObject([
+      {
+        shape: entryShape,
+        hollow: true,
+        position: 'belowBar',
+        color: 'green',
+        tooltip: expect.stringContaining('开空'),
+      },
+      { shape: exitShape, hollow: true, position: 'aboveBar', color: 'red', tooltip: expect.stringContaining('平空') },
+    ])
+  })
+
+  it('150 笔逐笔显示，151 笔按柱分开平计成交数，未平仍逐笔显示', () => {
+    const trades = Array.from({ length: 152 }, (_, id) => ({
+      ...closed,
+      id,
+      entryBar: id * 2,
+      entryTime: id * 20 + 10,
+      exitBar: id * 2 + 1,
+      exitTime: id * 20 + 20,
+    }))
+    const fills = trades.flatMap(({ id, entryBar, entryTime, exitBar, exitTime }) => [
+      { ...entry, trade: id, bar: entryBar, time: entryTime },
+      { ...exit, trade: id, bar: exitBar, time: exitTime },
+    ])
+    // 第一笔分两次开仓，最后一笔还没有平仓。
+    fills[0]!.qty = 0.5
+    fills.splice(1, 0, { ...entry, qty: 0.5 })
+    const open = { ...trades[151]!, open: true, exitTime: null, exitPrice: null, exitBar: null, pnl: 8 }
+    fills.pop()
+    const visible = [...trades.slice(0, 151), open]
+    const at150 = strategyMarkers('s', fills, visible, colors, 3000)
+    expect(at150).toHaveLength(301)
+    expect(at150.every((mark) => mark.text === undefined && mark.time <= 3000)).toBe(true)
+
+    const marks = strategyMarkers('s', fills, visible, colors, undefined, 'bubble')
+    const blocks = marks.filter((mark) => mark.text !== undefined)
+    expect(blocks.length).toBeLessThanOrEqual(150)
+    expect(blocks.every((mark) => mark.shape === 'square' && mark.compact === undefined)).toBe(true)
+    const total = (position: string) =>
+      blocks.filter((mark) => mark.position === position).reduce((sum, mark) => sum + Number(mark.text), 0)
+    expect(total('belowBar')).toBe(152)
+    expect(total('aboveBar')).toBe(151)
+    expect(marks.filter((mark) => mark.text === undefined)).toMatchObject([
+      { id: 'strategy:s:303', time: 3030, shape: 'circle', tooltip: expect.stringContaining('+8') },
+    ])
+  })
+
+  it('回放未到平仓时不显示最终盈亏，未来交易不参与分段', () => {
+    const marks = strategyMarkers('s', [entry, exit], [{ ...closed, pnl: 12345 }], colors, 10)
+    expect(marks).toHaveLength(1)
+    expect(marks[0]!.tooltip).not.toContain('12345')
+    const trades = Array.from({ length: 151 }, (_, id) => ({ ...closed, id }))
+    const fills = trades.flatMap(({ id }) => [
+      { ...entry, trade: id },
+      { ...exit, trade: id },
+    ])
+    const future = { ...closed, id: 152, entryBar: 20000, exitBar: 20001, entryTime: 200010, exitTime: 200020 }
+    const current = strategyMarkers('s', fills, trades, colors, 20)
+    expect(current).toMatchObject([
+      { position: 'belowBar', text: '151', tooltip: expect.stringContaining('151') },
+      { position: 'aboveBar', text: '151', tooltip: expect.stringContaining('151') },
+    ])
+    const later = { ...closed, id: 151, entryBar: 100, exitBar: 101, entryTime: 1010, exitTime: 1020 }
+    const all = [...trades, later]
+    fills.push({ ...entry, trade: 151, bar: 100, time: 1010 }, { ...exit, trade: 151, bar: 101, time: 1020 })
+    const at1020 = strategyMarkers('s', fills, all, colors, 1020)
+    expect(at1020).toHaveLength(4)
+    expect(strategyMarkers('s', fills, [...all, future], colors, 1020)).toEqual(at1020)
+  })
+})
+
 describe('策略交易视图', () => {
   it('同图层修改参数后即使成交编号和时间相同也不能回放旧报告', () => {
     const run = { ...result('momentum'), configKey: 'new' }
@@ -70,23 +195,37 @@ describe('策略交易视图', () => {
     expect(strategyTradeSelection([run], 'c', 'A', { ...focus, configKey: 'new' })?.selected).toBe(0)
   })
 
-  it('默认只看价格，异步标记只在标记视图显示，切回来直接恢复两个来源的最新结果', () => {
-    const draw = vi.fn()
-    const api = { setSeriesMarkers: draw } as unknown as ChartApi
-    const marker: SeriesMarker = { id: 's', time: 10, position: 'belowBar', shape: 'arrowUp', color: 'red' }
-    const pine = { ...marker, id: 'p' }
-    setStrategyMarkers(api, 'script', [marker])
-    expect(draw).not.toHaveBeenCalled()
-    const hide = showStrategyMarkers(api)
-    expect(draw).toHaveBeenLastCalledWith([marker])
-    setStrategyMarkers(api, 'pine', [pine])
-    expect(draw).toHaveBeenLastCalledWith([marker, pine])
-    hide()
-    setStrategyMarkers(api, 'script', [])
-    expect(draw).toHaveBeenLastCalledWith([])
-    const stop = showStrategyMarkers(api)
-    expect(draw).toHaveBeenLastCalledWith([pine])
-    stop()
+  it('每笔成交各有一个箭头，做空、同柱分批和未平仓都按开平定位', () => {
+    const fill = {
+      bar: 0,
+      time: 10,
+      side: 'sell' as const,
+      qty: 1,
+      price: 100,
+      commission: 0,
+      trade: 0,
+      role: 'entry' as const,
+    }
+    const fills = [
+      fill,
+      { ...fill, qty: 2, price: 101 },
+      { ...fill, bar: 1, time: 20, role: 'exit' as const, side: 'buy' as const, qty: 3 },
+      { ...fill, trade: 1, time: 20, side: 'buy' as const },
+    ]
+    const marks = strategyMarkers('s', fills, [closed, { ...closed, id: 1, side: 'long', open: true, pnl: 3 }], {
+      up: 'green',
+      down: 'red',
+    })
+    expect(marks.map(({ time, id }) => [time, id])).toEqual(fills.map(({ time }, i) => [time, `strategy:s:${i}`]))
+    expect(marks.map(({ shape, position, text }) => [shape, position, text])).toEqual([
+      ['arrowUp', 'belowBar', undefined],
+      ['arrowUp', 'belowBar', undefined],
+      ['arrowDown', 'aboveBar', undefined],
+      ['arrowUp', 'belowBar', undefined],
+    ])
+    expect(marks[1].tooltip).toContain('2 @ 101')
+    expect(marks[2].tooltip).toContain('-1')
+    expect(marks[3].tooltip).toContain('+3')
   })
 
   it('只看本图本品种已完成的交易，默认跟最近的报告，点选后按策略和开仓时刻核对', () => {
@@ -108,32 +247,10 @@ describe('策略交易视图', () => {
     expect(strategyTradeSelection(runs, 'c', 'A', { ...focus, symbol: 'B' })?.selected).toBeNull()
   })
 
-  it('只给有完整出场的交易连线，允许同柱开平，只有焦点带方向和盈亏', () => {
-    const sameBar = { ...closed, id: 1, exitTime: closed.entryTime, exitBar: 0, pnl: 0 }
-    const links = strategyTradeLinks(
-      [closed, sameBar, { ...closed, open: true }, { ...closed, exitTime: null }, { ...closed, exitPrice: null }],
-      0,
-      'links',
-    )
-    expect(links).toHaveLength(2)
-    expect(links[0]).toMatchObject({
-      fromTime: 10,
-      fromPrice: 100,
-      toTime: 20,
-      toPrice: 101,
-      profit: false,
-      focus: { title: '空', body: '-1', exit: 'buy' },
-    })
-    expect(links[1]).toMatchObject({ fromTime: 10, toTime: 10, profit: true })
-    expect(links[1].focus).toBeUndefined()
-  })
-
-  it('只看价格时选中仅聚焦该笔，清空选择后不留下连线', () => {
+  it('选中仅聚焦该笔，清空选择后不留下连线', () => {
     const trades = [closed, { ...closed, id: 1, entryTime: 12, side: 'long' as const, pnl: 1 }]
-    expect(strategyTradeLinks(trades, null, 'price')).toEqual([])
-    expect(strategyTradeLinks(trades, 1, 'price')).toMatchObject([
-      { fromTime: 12, profit: true, focus: { title: '多', body: '+1', exit: 'sell' } },
-    ])
+    expect(strategyTradeLinks(trades, null)).toEqual([])
+    expect(strategyTradeLinks(trades, 1)).toMatchObject([{ fromTime: 12, toTime: 20, profit: true }])
   })
 
   it('向前补历史后按时间重定位持仓带，点击命中选中该笔，切换时卸下图层和监听', () => {
@@ -172,44 +289,133 @@ describe('策略交易视图', () => {
   })
 })
 
-describe('回测的重跑指纹（#3039：回测口径跟图上的复权开关一致）', () => {
-  // 模拟深主板 004998 在 2026-06-15 除权（10 送 3 派 5）：用模拟的后复权因子把同一段日线换成前复权，头尾时刻不变。
-  const DAY = 86_400_000
-  const start = Date.parse('2026-06-10T00:00:00Z')
-  const raw = Array.from({ length: 6 }, (_, index) => ({
-    time: start + index * DAY,
-    open: 10,
-    high: 10.2,
-    low: 9.8,
-    close: 10,
-    volume: 1000,
-  }))
-  const factors = simFactors('004998.XSHE')
-  const forward = adjustBars(raw, factors, 'forward')
-
-  it('切复权：头尾时刻不变，指纹也变（原来只看根数与头尾时刻，报告不重跑）', () => {
-    expect(forward[0]!.time).toBe(raw[0]!.time)
-    expect(forward[0]!.open).not.toBe(raw[0]!.open)
-    expect(runFingerprint(forward, 'forward')).not.toBe(runFingerprint(raw, 'none'))
-    // 先换方式、K 线还没到：也重跑一次（价没换时结果相同，报告上写的口径跟着变）。
-    expect(runFingerprint(raw, 'forward')).not.toBe(runFingerprint(raw, 'none'))
+describe('回放时图只走到一半', () => {
+  it('后面的成交不画：标记和连线都截到图上最后一根', () => {
+    const fills = [10, 20, 30].map((time) => ({
+      bar: 0,
+      time,
+      trade: 0,
+      role: 'entry' as const,
+      side: 'buy' as const,
+      qty: 1,
+      price: 100,
+      commission: 0,
+    }))
+    expect(strategyMarkers('s', fills, [closed], { up: 'green', down: 'red' }, 20).map((item) => item.time)).toEqual([
+      10, 20,
+    ])
+    expect(strategyTradeLinks([closed], 0, closed.exitTime! - 1)).toEqual([])
+    expect(strategyTradeLinks([closed], 0, closed.exitTime!)).toHaveLength(1)
   })
 
-  it('同一段 K 线、同一个方式：指纹不变，不重跑', () => {
-    expect(runFingerprint([...raw], 'none')).toBe(runFingerprint(raw, 'none'))
-    expect(runFingerprint([], 'none')).toBe('0')
+  it('回放在平仓前只显示当时的浮动盈亏，走到了才有平仓价', () => {
+    const long: BacktestTrade = {
+      ...closed,
+      side: 'long',
+      entryTime: 1,
+      exitTime: 4,
+      exitBar: 3,
+      exitPrice: 120,
+      quantity: 2,
+      commission: 0.5,
+      pnl: 39.5,
+    }
+    const fill = { bar: 0, qty: 2, trade: 0, commission: 0.2 }
+    const done = {
+      trades: [long],
+      equity: [],
+      skipped: [],
+      fills: [
+        { ...fill, time: 1, side: 'buy' as const, price: 100, role: 'entry' as const },
+        { ...fill, time: 4, side: 'sell' as const, price: 120, role: 'exit' as const, commission: 0.3 },
+      ],
+      funding: {
+        kind: 'ok' as const,
+        charges: [
+          { bar: 1, trade: 0, amount: -0.1 },
+          { bar: 3, trade: 0, amount: -7 },
+        ],
+      },
+    }
+    const bar = (time: number, price: number) => ({ time, price })
+    const at = (time: number, price: number) => tradesUntil(done, [1, 2, 3, 4], bar(time, price))
+    // 2 × (103 − 100) − 进场手续费 0.2 − 走到这时付过的资金费 0.1。
+    expect(at(2, 103)[0]).toMatchObject({ open: true, exitTime: null, exitPrice: null, exitBar: null })
+    expect(at(2, 103)[0]!.pnl).toBeCloseTo(5.7)
+    expect(at(4, 120)).toEqual([long])
+    const short = tradesUntil({ ...done, trades: [{ ...long, side: 'short' }] }, [1, 2, 3, 4], bar(2, 103))
+    expect(short[0]!.pnl).toBeCloseTo(-6.3)
+    // 最后一根还在走（回放此刻还在这根里）：这根里的平仓、分批成交都不算，走完才算。
+    const run = (openNow: number) => tradesUntil(done, [1, 2, 3, 4], bar(settledUntil(4, openNow), 120))[0]!
+    expect(run(4)).toMatchObject({ open: true, exitTime: null, exitPrice: null })
+    expect(run(5)).toEqual(long)
+    // 后面才加的仓不算进来：数量、均价都是当时的。
+    const added = {
+      ...done,
+      trades: [{ ...long, quantity: 12, entryPrice: 101.67 }],
+      fills: [
+        { ...done.fills[0]!, qty: 10, commission: 0 },
+        { ...done.fills[0]!, qty: 2, price: 110, time: 3 },
+      ],
+      funding: undefined,
+    }
+    expect(tradesUntil(added, [1, 2, 3, 4], bar(1, 100))[0]).toMatchObject({ quantity: 10, entryPrice: 100, pnl: 0 })
+    // 平时不在回放，原样给。
+    expect(tradesUntil(done, [1, 2, 3, 4], null)).toBe(done.trades)
   })
 })
 
-describe('回测用的那段行情', () => {
-  it('新 K 线到了、报告还没重算完：请求里的 K 线、时间和价格仍是发出去那一刻的，根数一样', () => {
-    const bar = (time: number, close: number) => ({ time, open: 1, high: 9, low: 1, close, volume: 1 })
-    const live = [bar(0, 2), bar(60_000, 3)]
-    const taken = barSnapshot(live)
-    live[1]!.close = 7
-    live.push(bar(120_000, 8))
-    expect(taken.bars).toEqual([bar(0, 2), bar(60_000, 3)])
-    expect(taken.times).toEqual([0, 60_000])
-    expect(taken.prices).toEqual({ firstOpen: 1, closes: [2, 3] })
-  })
+it('保护轨限于实际持仓，跳空用触发价，未触发、未平仓和没有价格的不画', () => {
+  const stop = { ...closed, exitReason: 'stop-loss' as const, exitTrigger: 103, exitIntended: 104 }
+  expect(protectionRails([stop], { up: 'green', down: 'red' }, 19, 0)).toEqual([])
+  expect(
+    protectionRails(
+      [
+        stop,
+        { ...stop, exitReason: 'take-profit', exitTrigger: 97 },
+        { ...stop, exitTrigger: null },
+        { ...stop, open: true },
+        closed,
+      ],
+      { up: 'green', down: 'red' },
+      Infinity,
+      1,
+    ),
+  ).toEqual([
+    { from: 10, to: 20, price: 103, color: 'red', selected: false },
+    { from: 10, to: 20, price: 97, color: 'green', selected: true },
+  ])
+})
+
+it('缩小和短持仓隐藏保护线，选中时不受缩放限制', () => {
+  expect(showProtection(2.9, 100, false)).toBe(false)
+  expect(showProtection(8, 19, false)).toBe(false)
+  expect(showProtection(3, 20, false)).toBe(true)
+  expect(showProtection(0.2, 0, true)).toBe(true)
+})
+
+it('均线反向时换带色，交点随两线位置变化，断线不产生交点', () => {
+  const plot = { title: '', color: '#ffffff', kind: 'line' as const }
+  const output = ribbonOutput(
+    {
+      plots: [
+        { ...plot, key: 'fast', values: [4, 8, 6, null, 9] },
+        { ...plot, key: 'slow', values: [5, 7, 8, 8, 8] },
+      ],
+      bands: [],
+      levels: [],
+      levelBands: [],
+    },
+    '#ffffff',
+    '#00ff00',
+    '#ff0000',
+  )
+  expect(output.marks?.dots).toMatchObject([
+    { index: 1, price: 6, color: '#00ff00' },
+    { index: 2, price: expect.closeTo(7 + 1 / 3), color: '#ff0000' },
+  ])
+  expect(output.anchors?.map((item) => item.values)).toEqual([
+    [5, 8, 8, null, 9],
+    [4, 7, 6, null, 8],
+  ])
 })

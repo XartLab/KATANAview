@@ -143,6 +143,8 @@ export function placeLabels(
   grip?: { x: number; y: number; half: number },
   /** 图上已经写了的字（四角的只数），一行高。 */
   taken: readonly Pick<QuadLabel, 'left' | 'top' | 'width'>[] = [],
+  /** 图上全部的点：几个位置都能放时，放盖住的点最少的那个。 */
+  crowd: readonly { x: number; y: number }[] = [],
 ): QuadLabel[] {
   const placed: QuadLabel[] = []
   const marks = [...dots.map(({ x, y }) => ({ x, y, half: 4 })), ...(grip ? [grip] : [])]
@@ -153,7 +155,7 @@ export function placeLabels(
       { left: dot.x - dot.width / 2, top: dot.y - 8 - LABEL_H },
       { left: dot.x - dot.width / 2, top: dot.y + 8 },
     ]
-    const free = spots.find(
+    const free = spots.filter(
       ({ left, top }) =>
         left >= 2 &&
         top >= 2 &&
@@ -171,7 +173,11 @@ export function placeLabels(
             x + half <= left || x - half >= left + dot.width || y + half <= top || y - half >= top + LABEL_H,
         ),
     )
-    if (free) placed.push({ index: dot.index, ...free, width: dot.width })
+    const hidden = ({ left, top }: { left: number; top: number }) =>
+      crowd.filter(({ x, y }) => x + 4 > left && x - 4 < left + dot.width && y + 4 > top && y - 4 < top + LABEL_H)
+        .length
+    const best = free.map((spot) => ({ spot, cost: hidden(spot) })).sort((a, b) => a.cost - b.cost)[0]
+    if (best) placed.push({ index: dot.index, ...best.spot, width: dot.width })
   }
   return placed
 }

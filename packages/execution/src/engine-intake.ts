@@ -12,7 +12,7 @@ export type EngineRule = 'instance' | 'instance_state' | 'reduce_only' | 'max_po
 export type EngineCall = {
   /** 实例编号；不带就拒（台账里每张引擎的单都要追得到是哪个实例下的）。 */
   instance?: string
-  /** 实例眼下的状态；服务把「引擎说 paused 但服务记了回撤暂停」的写成 risk_paused。 */
+  /** 实例眼下的状态；服务把「引擎说 paused 但服务记了回撤暂停」的写成 risk_paused，引擎还没报账户的写成 no_account。 */
   state?: string
   /** 实例额度里网关要用的两项；没设额度是 null（只查状态）。 */
   limits?: { maxPosition?: string | undefined; maxOrderNotional?: string | undefined } | null

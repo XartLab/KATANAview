@@ -108,6 +108,9 @@ export type TencentQuote = Quote24h & {
   /** 集合竞价要的几档，意思见市场包 cn-auction-queue.ts。 */
   auction: AuctionLevels
   name: string
+  /** 今开、最高、最低（元；没有成交的是 null，#2689 盘中异动判炸板、翘板用）。字段位置 5、33、34（2026-12-05 对照腾讯快照的字段表）。 */
+  open: number | null
+  low: number | null
   /** 成交量（股）。 */
   volume: number | null
   /** 换手率（%）、量比；没有的是 null。 */
@@ -162,6 +165,8 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       limitUp: priceOf(fields[47]),
       limitDown: priceOf(fields[48]),
       stamp: fields[30],
+      // 停牌的认法同五档（见文件头，待核对）；9:25 前谁都没有开盘价，只在连续竞价时段用它
+      ...(optional(fields[5]) === 0 && optional(fields[6]) === 0 ? { halted: true } : {}),
       auction: {
         volume: scaled(optional(fields[6]), lots) ?? 0,
         bid1: lotsOf(fields[10]),
@@ -172,6 +177,8 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
         ask2: lotsOf(fields[22]),
       },
       name: fields[1],
+      open: optional(fields[5]) || null,
+      low: optional(fields[34]) || null,
       volume: scaled(optional(fields[36]), lots),
       turnoverRate: optional(fields[38]),
       volumeRatio: optional(fields[49]),
@@ -234,7 +241,8 @@ export function parseDepth(text: string): Map<string, TencentDepth> {
 export type TencentDay = {
   date: string
   prevClose: number | null
-  points: readonly { clock: string; price: number; cumAmount: number | null }[]
+  /** cumVolume 是到这一分钟的累计量（上游的单位：手，科创板是股；盘中分钟信号 minute-signals.ts 换成股用）。 */
+  points: readonly { clock: string; price: number; cumVolume?: number | null; cumAmount: number | null }[]
 }
 export type TencentDays = { name: string | null; days: readonly TencentDay[] }
 
@@ -268,11 +276,13 @@ export function parseDays(payload: unknown, symbol: AshareSymbol): TencentDays {
       if (clock > '1500') continue
       const price = Number(cells[1])
       const amount = cells.length >= 4 ? Number(cells[3]) : Number.NaN
+      const volume = Number(cells[2])
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
       if (!Number.isFinite(price)) throw malformed('腾讯分时')
       points.push({
         clock: `${clock.slice(0, 2)}:${clock.slice(2)}`,
         price,
+        cumVolume: Number.isFinite(volume) ? volume : null,
         cumAmount: Number.isFinite(amount) ? amount : null,
       })
     }

@@ -50,7 +50,8 @@ describe('看板选中的题材（#3124）', () => {
         </BoardRelatedContext>
       </I18nProvider>,
     )
-    expect(html.match(/收评|隔夜外盘|龙头公告/g)).toEqual(['隔夜外盘', '龙头公告', '收评'])
+    // 只数正文：名字在悬停提示里还有一份。
+    expect(html.match(/(?<=>)(收评|隔夜外盘|龙头公告)(?=<)/g)).toEqual(['隔夜外盘', '龙头公告', '收评'])
     expect(html.match(/data-related/g)).toHaveLength(2)
     expect(html.match(/data-dim/g)).toHaveLength(1)
   })

@@ -54,16 +54,17 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
       instance: async () => ({ ok: true as const }),
       claim: async () => ({ ok: true as const }),
       setParams: async () => ({ ok: true as const }),
-      setBudget: async () => ({ ok: true as const, effect: 'applied' as const }),
       release: async () => ({ ok: true as const }),
-      confirmBudget: async () => ({ ok: true as const, effect: 'applied' as const }),
+      resolve: async () => ({ ok: true as const }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
       tradeLocked: async () => void (calls += 1),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
+      volumes: async () => ({ ok: false as const, message: 'no volumes' }),
       setLimits: async () => ({ ok: true as const }),
       confirmLimits: async () => ({ ok: true as const }),
       cancelLimits: async () => ({ ok: true as const }),
+      setDrawdownGate: async () => ({ ok: true as const }),
     }
     const { port } = await start({ engine })
     const t = await trader(port)
@@ -79,7 +80,7 @@ describe('锁上时叫外部引擎停（#1479，0042 第 4 条）', () => {
 })
 
 describe('急停（#1991 M1）', () => {
-  it('锁上交易、撤掉能撤的挂单、保护性止损留着，清单写明撤了什么、留着什么、剩下什么仓位', async () => {
+  it('锁上交易、撤掉开仓的挂单、止盈止损都留着，清单写明撤了什么、留着什么、剩下什么仓位', async () => {
     const { port } = await start()
     const t = await trader(port)
     await t.fill('buy', '1')
@@ -106,13 +107,30 @@ describe('急停（#1991 M1）', () => {
       positions: { qty: string; account: string }[]
     }
     expect(result).toMatchObject({ ok: true, alreadyLocked: false, engineRequested: false })
-    expect(result.canceled.map((order) => order.type).sort()).toEqual(['limit', 'limit'])
-    expect(result.kept.map((order) => order.type)).toEqual(['stop'])
+    expect(result.canceled.map((order) => order.type).sort()).toEqual(['limit'])
+    expect(result.kept.map((order) => order.type).sort()).toEqual(['limit', 'stop'])
     expect(result.positions).toMatchObject([{ account: t.account, qty: '1' }])
-    // 台账里真的只剩止损；锁真的锁上了：开仓被拒，仓位还在
-    expect((await t.working()).map((row) => row.type)).toEqual(['stop'])
+    // 台账里真的只剩止盈止损；锁真的锁上了：开仓被拒，仓位还在
+    expect(new Set((await t.working()).map((row) => row.type))).toEqual(new Set(['limit', 'stop']))
     expect(await t.place(t.order('buy', '1'))).toMatchObject(LOCKED)
     expect(await t.net()).toBeCloseTo(1)
+  })
+
+  it('随单带止盈止损的仓位急停：止盈、止损都留着；没成交的入场单连同它的两张一起算已撤，不算留着', async () => {
+    const { port } = await start()
+    const t = await trader(port)
+    const exits = { takeProfit: String(Math.round(t.last() * 1.1)), stopLoss: String(Math.round(t.last() * 0.8)) }
+    const placed = (await t.place(t.order('buy', '1', exits))) as { ids: string[] }
+    await t.advance()
+    await t.place(t.order('buy', '1', { type: 'limit', price: t.limitBelow(), ...exits }))
+    const id = cid()
+    const result = (await t.ui.request('risk.estop', { cid: id })) as Record<string, { id: string; state: string }[]>
+    expect(result.id).toBe(id)
+    expect(result.kept.map((row) => row.id)).toEqual(placed.ids.slice(1))
+    expect(result.canceled).toHaveLength(3)
+    expect(result.failed).toEqual([])
+    // 台账按版本号排，两张谁先谁后不算数；要紧的是一张不少
+    expect(new Set((await t.working()).map((row) => row.id))).toEqual(new Set(placed.ids.slice(1)))
   })
 
   it('已经锁着再急停：照样撤单，标明之前就锁着', async () => {
@@ -370,13 +388,20 @@ describe('四条订阅', () => {
         .map((item) => item.state)
     expect(states()[0]).toMatchObject({ locked: { locked: false }, storage: { state: 'ok' } })
     expect(states()[0].venues).toEqual([
-      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
+      {
+        id: 'replay',
+        source: 'replay',
+        amend: true,
+        tifs: ['GTC', 'DAY'],
+        triggerPxTypes: ['last', 'mark'],
+        state: 'ready',
+      },
       // 模拟盘多两种：次日开盘、今日收盘（#3044，只有 A 股模拟盘的市价单能选，网关校验）
       {
         id: 'paper',
         source: 'paper',
         amend: true,
-        tifs: ['GTC', 'at_open', 'at_close'],
+        tifs: ['GTC', 'DAY', 'at_open', 'at_close'],
         triggerPxTypes: ['last', 'mark'],
         state: 'ready',
       },
@@ -515,14 +540,22 @@ describe('前端切到服务以后要读的视图（0029 PR3 补的 op 与字段
     ).toMatchObject({ ok: false, code: 'account' })
   })
 
-  it('margin.account 给账户的保证金读数（余额、权益、可用、维持保证金、浮动盈亏）；没有这个账户是 null', async () => {
+  it('margin.watch 先推账户现在的保证金快照，成交以后整份重推；没有这个账户是 null', async () => {
     const { port } = await start()
     const t = await trader(port)
-    expect(await t.ui.request('margin.account', { account: t.account })).toMatchObject({
-      ok: true,
-      account: { accountId: t.account, maintenance: '0', unrealized: '0' },
+    type Item = { view: { positions: { qty: string; level: string; distancePercent: string | null }[] } | null }
+    const watch = t.ui.watch('margin.watch', { account: t.account })
+    await watch.until(() => watch.items.length > 0)
+    expect(watch.items[0]).toMatchObject({
+      account: t.account,
+      view: { accountId: t.account, maintenance: '0', unrealized: '0', positions: [] },
     })
-    expect(await t.ui.request('margin.account', { account: 'nope' })).toEqual({ ok: true, account: null })
+    await t.fill('buy', '1')
+    await watch.until(() => (watch.items.at(-1) as Item).view!.positions.length === 1)
+    expect((watch.items.at(-1) as Item).view!.positions[0]).toMatchObject({ qty: '1', markSource: 'last' })
+    const none = t.ui.watch('margin.watch', { account: 'nope' })
+    await none.until(() => none.items.length > 0)
+    expect(none.items).toEqual([{ account: 'nope', view: null }])
   })
 
   it('risk.watch 推的视图只有界面要用的字段，每条限额带着使用度', async () => {

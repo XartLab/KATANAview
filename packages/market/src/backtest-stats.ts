@@ -205,7 +205,8 @@ export function reportStats(
     peak = Math.max(peak, value)
     const drop = value - peak
     if (drop < maxDrawdown) maxDrawdown = drop
-    if (peak > 0 && drop / peak < maxDrawdownPct) maxDrawdownPct = drop / peak
+    // 亏光就是 100%：欠出去的不再往下写。
+    if (peak > 0) maxDrawdownPct = Math.max(-1, Math.min(maxDrawdownPct, drop / peak))
   }
   return {
     count: closed.length,

@@ -86,6 +86,10 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   TurnoverForecast: ['series'],
   // 封板盘口（#2768）：只认 cn.seals 的列，同上不进「换个画法」的候选。
   SealBook: ['table'],
+  // 「盘前盘中盘后」照样例加的三格（#3124）：只认各自那几张表的列，同上。
+  DeskFocus: ['table'],
+  PrevSealed: ['table'],
+  RecapHead: ['table'],
   // 情绪走势（#2703）：逐日序列加某天的明细两张表、叠指数日 K，同上不进「换个画法」的候选。
   EmotionCurves: ['series'],
   // A 股事件日历（#2699）：周视图、列表、读数都在件里，只认 cn.events 的列，同上不进「换个画法」的候选。
@@ -96,6 +100,16 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   ReminderList: ['event'],
   // 最强题材的池子明细（#3004）：只认 cn.ladder 的列（涨停原因、连板、成交额、几天几板），同上不进「换个画法」的候选。
   ThemePool: ['table'],
+  // 竞价（#2666）：对照卡、药丸、竞价榜都在件里，只认 cn.auction 的列，同上不进「换个画法」的候选。
+  AuctionDesk: ['table'],
+  // 竞价评分（#2762）：竞价榜与基准两张表一起打分，同上不进「换个画法」的候选。
+  AuctionScore: ['table'],
+  // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：只认各自数据集的列（signals、speed 与 sampleMinutes），同上不进「换个画法」的候选。
+  IntradaySignals: ['table'],
+  SpeedBoard: ['table'],
+  QuotesGrid: ['table'],
+  // 分钟信号（#3043）：只认 cn.minuteFeatures 的列，回放由件自己取，同上不进「换个画法」的候选。
+  MinuteSignals: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

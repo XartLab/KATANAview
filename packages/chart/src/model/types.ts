@@ -33,6 +33,16 @@ export type Spreads = Float64Array
 /** 价差分段里第 i 段的四个数从 i × stride 起。 */
 export const SPREAD = { stride: 4, bid: 0, ask: 1, sellVolume: 2, buyVolume: 3 } as const
 
+/**
+ * 一根柱里每一笔主动单多大（同一毫秒、同一方向连着的几笔成交算一笔单，见 data/order-tally.ts）。
+ * OrderSizes 每行三个数：单的大小、这么大的买单几笔、卖单几笔，大小升序，一笔不漏；BigOrders 是最大的那些单，
+ * 每行五个数：时间、成交均价（收到最小价位）、大小、方向（1 买 −1 卖）、由几笔成交组成，从大到小。
+ */
+export type OrderSizes = Float64Array
+export type BigOrders = Float64Array
+export const ORDER_SIZE = { stride: 3, size: 0, buys: 1, sells: 2 } as const
+export const BIG_ORDER = { stride: 5, time: 0, price: 1, size: 2, side: 3, fills: 4 } as const
+
 /** 价位明细展开成对象（读起来方便；画图、算指标直接按 PRICE_VOLUME 读数组）。 */
 export function priceVolumeRows(rows: PriceVolumes): PriceVolume[] {
   const out: PriceVolume[] = []
@@ -74,9 +84,14 @@ export type Bar = {
   priceVolumes?: PriceVolumes
   /** 按成交前买一卖一分的段（见 Spreads）；只有逐笔建、成交带报价的柱才有。 */
   spreads?: Spreads
+  /** 每一笔主动单的大小与最大的那些单（见 OrderSizes）；只有逐笔建的柱才有。 */
+  orderSizes?: OrderSizes
+  bigOrders?: BigOrders
   maxDelta?: number
   minDelta?: number
   lastTime?: number
+  /** 这一根后面缺了一段成交（没存着，#1786）：它和下一根之间画断开，线不连过去，累计的从下一根重新算。 */
+  gapAfter?: true
   /** Point & figure 的一列：一格的价格高度（high − low 是整数格）。画 X / O 要用；别的柱没有。 */
   box?: number
   /** Kagi 的一条线：线的末端是阳线（粗、涨色）为 true，阴线（细、跌色）为 false；别的柱没有。 */
@@ -285,7 +300,17 @@ export type BidAsk = { bid: number | null; ask: number | null }
  * （只用来找这笔成交落在哪根柱上，箭头本身画在那根柱的影线之外：买在最低价下方、卖在最高价上方）；side 买（向上的箭头）还是卖（向下）；
  * text 写在箭头外侧（如「开多 1」「平空 1」），空就只画箭头。
  */
-export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+export type FillMarker = {
+  id: string
+  time: number
+  price: number
+  side: 'buy' | 'sell'
+  text: string
+  tooltip?: string
+  /** 同一委托已经合并的实际成交笔数。 */
+  count?: number
+  compact?: (count: number) => string
+}
 
 /**
  * 序列标记（见 primitives/series-markers.ts 与 setSeriesMarkers）：挂在 K 线时间上的小标记，接口照 TradingView Lightweight Charts 的
@@ -305,6 +330,10 @@ export type SeriesMarker = {
   color: string
   price?: number
   size?: number
+  /** 密集的柱上、柱下标记按同侧间距合并显示，保留原始标记供查询。 */
+  compact?: (count: number) => string
+  /** 只描轮廓，区分回测成交和实心的账户成交。 */
+  hollow?: boolean
   text?: string
   tooltip?: string
 }
@@ -616,6 +645,15 @@ export type ChartOptions = {
    */
   candleDirection: 'openClose' | 'prevClose'
   /**
+   * A 股一字板（开高低收同价）按本地规则判涨跌，不联网、不等数据：日线拿上一根收盘 P、分钟线拿上一个交易日最后一根收盘 P，
+   * 收盘等于 P 的涨停价（5%、10%、20%、30% 任一档，四舍五入到分，容差 limitTolerance）涨色、等于跌停价跌色，其余（含没有 P）画中性色
+   * （colors.prevClose）；周线月线不判涨跌停，直接按收盘跟上一根比。除权日的一字板因此多半是中性，不会画反。
+   * 默认 false：别的市场照 candleDirection 原来的规则。
+   */
+  limitBoard: boolean
+  /** limitBoard 判涨跌停价的容差（价格单位）：不复权 0.01，前后复权 0.02（复权价不是整分）。 */
+  limitTolerance: number
+  /**
    * 网格的线型（照 ATAS 的 Grid Style，默认实线）、主图横线的自定步长（价格单位，null 按刻度自动）、主图竖线的自定步长（K 线根数，
    * null 按时间刻度自动；照 ATAS 8.0.15「竖网格按 K 线数」）。步长画出来的横线超过 200 条就当没给（挤成一片）。
    */
@@ -783,6 +821,8 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   lineWidth: 2,
   lineOpacity: 1,
   candleDirection: 'openClose',
+  limitBoard: false,
+  limitTolerance: 0.01,
   gridStyle: 'solid',
   gridStep: null,
   gridBars: null,

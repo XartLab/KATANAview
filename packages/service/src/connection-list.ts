@@ -133,13 +133,25 @@ function decodeOne(value: unknown, id?: string): Omit<StoredConnection, 'on' | '
 
 const startsConnected = (item: Pick<StoredConnection, 'autoConnect' | 'manual'>) => item.autoConnect && !item.manual
 
-/** 全新安装自带的一行：币安公开行情（免 key，默认连）。名字只是兜底，autoName 让界面按当前语言显示。 */
+/** 全新安装自带的两行：币安公开行情、OKX 公开行情（免 key，默认连）。名字只是兜底，autoName 让界面按当前语言显示。 */
 const defaultList = (): StoredConnection[] => [
   {
     id: 'binance-public',
     name: 'Binance public market data',
     autoName: true,
     provider: 'binance',
+    env: 'live',
+    autoConnect: true,
+    fields: {},
+    on: true,
+    manual: false,
+  },
+  // OKX 的行情本来就不要密钥：全新安装也带一行，第一次打开不填任何东西就能看 BTC 永续的真行情（要下单再加带密钥的 OKX）。
+  {
+    id: 'okx-public',
+    name: 'OKX public market data',
+    autoName: true,
+    provider: 'okx',
     env: 'live',
     autoConnect: true,
     fields: {},

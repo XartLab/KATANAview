@@ -106,6 +106,8 @@ export function strokeRow(
   color: string,
   lineWidth = 1,
   style: LineStyle = 'dashed',
+  /** 线在这一段（窗格内 CSS 像素的 x 范围）断开：一字板横条所在，线不能盖住它。 */
+  gap?: { from: number; to: number },
 ) {
   const line = Math.max(1, Math.floor(lineWidth * dpr))
   const row = Math.round(y * dpr) + (line % 2) / 2
@@ -115,8 +117,15 @@ export function strokeRow(
     style === 'solid' ? [] : style === 'dotted' ? [line, 2 * line] : [2 * dpr * lineWidth, 3 * dpr * lineWidth],
   )
   ctx.beginPath()
-  ctx.moveTo(0, row)
-  ctx.lineTo(width * dpr, row)
+  if (gap) {
+    ctx.moveTo(0, row)
+    ctx.lineTo(Math.max(0, gap.from) * dpr, row)
+    ctx.moveTo(Math.min(width, gap.to) * dpr, row)
+    ctx.lineTo(width * dpr, row)
+  } else {
+    ctx.moveTo(0, row)
+    ctx.lineTo(width * dpr, row)
+  }
   ctx.stroke()
   ctx.setLineDash([])
 }

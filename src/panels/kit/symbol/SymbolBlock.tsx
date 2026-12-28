@@ -7,7 +7,7 @@ import { translateText } from '../../../i18n/translate-message'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronDown, ChevronRight, ChevronUp, Maximize2, Search, X } from 'lucide-react'
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import {
   CATEGORIES,
   CN_VENUES,
@@ -29,6 +29,7 @@ import { loadDirectory, useDirectory } from '../../../connections/sources/data-s
 import { VenueLogo } from '../../../ui/VenueLogo'
 import { Button } from '../../../ui/Button'
 import { CnSegmentNav } from '../table/CnSegmentNav'
+import { focusChartPlot, useHoverGuard } from './hover-guard'
 import { listRecentSymbols } from './recent-symbols'
 import { searchMarket } from './search-market'
 import { usePanelHost } from '../host'
@@ -43,7 +44,19 @@ import type { PanelContext } from '../types'
 export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   // 悬停 200ms 开、离开 150ms 收（OpenMarket tb-symbol 的实测值，原 Base UI 的 delay / closeDelay 沿用）；点击不开浮层，直接开完整搜索。
-  const { open, onOpenChange, hover } = useHoverOpen({ openDelay: 200, closeDelay: 150 })
+  const { open, onOpenChange: setOpen, hover: hoverEvents } = useHoverOpen({ openDelay: 200, closeDelay: 150 })
+  // 用户把浮层关掉（选中、Esc、点开完整搜索）以后，停着的鼠标被浏览器补发「指针进入」会把它重开：鼠标真动过才放行（hover-guard.ts）。
+  const guard = useHoverGuard()
+  const onOpenChange = (next: boolean) => {
+    if (!next) guard.dismiss()
+    setOpen(next)
+  }
+  const hover = {
+    ...hoverEvents,
+    onPointerEnter: (event: PointerEvent) => {
+      if (guard.allows()) hoverEvents.onPointerEnter(event)
+    },
+  }
   const symbol = ctx.instance.symbol
   // 品种换了，品种块闪一次（#1647）：联动组里点一下自选，哪些面板跟着换了一眼看得出；不在这一组的面板不换，也就不闪。
   // 换一次加一，浮层的 key 跟着变，动画重新开始；首次渲染不闪。
@@ -161,6 +174,8 @@ function QuickSymbolSearch({
   const pick = (ref: string) => {
     ctx.dispatch({ type: 'symbol', symbol: ref })
     onPicked()
+    // 换完焦点回到图上：接着敲下一个代码；浮层关着时 Radix 不会把焦点还给谁（悬停打开的不抢焦点）。
+    focusChartPlot(ctx.instance.id)
   }
   const symbol = ctx.instance.symbol
   const ref = symbol ? parseSymbolRef(symbol) : null

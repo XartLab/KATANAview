@@ -36,6 +36,15 @@ describe('给 Agent 看的分析工具说明', () => {
       'KeyNews',
       'ReminderList',
       'ThemePool',
+      'DeskFocus',
+      'PrevSealed',
+      'RecapHead',
+      'AuctionDesk',
+      'AuctionScore',
+      'IntradaySignals',
+      'SpeedBoard',
+      'QuotesGrid',
+      'MinuteSignals',
     ]
     for (const name of COMPONENT_NAMES.filter((name) => !builtInOnly.includes(name)))
       expect(guide).toContain(`- ${name}：`)

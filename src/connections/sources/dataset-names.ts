@@ -7,6 +7,7 @@ import type { I18n, MessageDescriptor } from '@lingui/core'
 // 服务报了这里没有的数据集（按配置接的、以后新增的）仍用服务报的名字。
 const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.snapshot': msg`A 股行情快照`,
+  'cn.closeCompare': msg`今昨对比`,
   'cn.indices': msg`A 股主要指数`,
   'cn.adjustFactors': msg`A 股复权因子`,
   'cn.limitUp': msg`涨停池`,
@@ -20,7 +21,9 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.sentiment': msg`市场情绪`,
   'cn.boards': msg`板块`,
   'cn.breadth': msg`市场宽度`,
-  'cn.changes': msg`盘中异动`,
+  'cn.changes': msg`盘口异动`,
+  'cn.intradaySignals': msg`盘中异动聚合`,
+  'cn.speed': msg`全市场 5 分钟涨速`,
   'cn.dragonTiger': msg`龙虎榜`,
   'cn.dragonTigerSeats': msg`龙虎榜席位`,
   'cn.dragonTigerDay': msg`龙虎榜全日席位`,
@@ -40,6 +43,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.auction': msg`开盘集合竞价`,
   'cn.auctionQueue': msg`竞价涨停挂单`,
   'cn.nearLimit': msg`临近涨停`,
+  'cn.auctionRecap': msg`竞价对照`,
+  'cn.auctionBase': msg`竞价基准`,
   'cn.periodRank': msg`区间涨跌`,
   'cn.rps': msg`RPS 相对强度`,
   'cn.newHigh': msg`百日新高`,
@@ -63,6 +68,8 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.financials': msg`财务报表`,
   'cn.turnoverProjection': msg`预测成交`,
   'cn.seals': msg`封板盘口`,
+  'cn.minuteFeatures': msg`分钟读数`,
+  'cn.minuteReplay': msg`分钟信号回放`,
 }
 
 /** 数据集在界面上写什么：内置的按编号翻，别的用服务报的名字（再没有就是编号）。 */

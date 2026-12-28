@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**One row per trade in the journal.** The Trades page shows a trade from opening to flat as a single row with its direction, size (the largest position held, so scaled-in trades show the total), average entry and exit, net P&L after fees and holding time. A spot trade counts as closed once what is left is too small to sell, and the leftover is shown. While a trade is open, net P&L only subtracts the fees of the part already closed. Opening a trade, the fills table lists every fill with its fee and says how many orders they came from; a fill that reversed the position shows only its share of the size and fee, plus the full size. Funding is listed separately and is not part of net P&L. "Open in trading journal" after a replay now lands on the Trades page instead of the per-fill Journal page.'
+time: 2026-12-26T16:10:00Z

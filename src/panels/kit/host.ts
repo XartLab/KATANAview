@@ -6,6 +6,7 @@ import type { Connection } from '../../connections/connect/connection'
 import type { ConnectionAction } from '../../connections/connect/connection-actions'
 import type { AgentPref } from '../../connections/agent/agents'
 import type { ReplaySave, ReplayTemplate } from '../../connections/sources/replay'
+import type { LaunchBacktest, ReportRef } from '@katanaview/market/wire/engine-launch'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, RiskResult } from '../../execution/client'
 import type { LedgerAction, Ledger } from '@katanaview/ledger'
@@ -31,7 +32,7 @@ import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } 
 import type { TargetAction, TargetPortfolio } from './order/targets'
 import type { Watchlist, WatchlistAction } from './symbol/watchlists'
 import type { Screen, ScreenAction } from './screens'
-import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
+import type { RemovedScript, SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
 import type { LedgerOutcome } from '../../ledger/outcome'
 import type { BriefBook } from '../../analysis/brief/book'
@@ -170,6 +171,8 @@ export type StrategyRunDraft = {
     change: string
   }
   params: Record<string, string | number | boolean>
+  /** 从哪份回测来的：填启动窗口时给人参考，启动后跟着实例走。 */
+  backtest: LaunchBacktest
 }
 
 export type PanelHost = {
@@ -179,7 +182,13 @@ export type PanelHost = {
   saveReplayTemplate: (template: ReplayTemplate) => ActionResult
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
-  scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
+  scriptLibraryAction: (action: ScriptLibraryAction) => Promise<ActionResult & { removed?: RemovedScript }>
+  saveStrategyLayer: (
+    chart: PanelInstance,
+    id: string,
+    script: string,
+    isCurrent: () => boolean,
+  ) => Promise<ActionResult>
   /** 我的工具的唯一修改入口：复制、改名、改参数、删；复制的结果 id 是新工具。 */
   myToolAction: (action: MyToolAction) => ActionResult
   /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
@@ -213,7 +222,12 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  showScriptPanel: (chartId: string, kind: 'editor' | 'backtest', fileOrLayerId?: string) => ActionResult
+  /** 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种并停在 at 那一刻（没有图就开一张）；结果的 id 是那张图。 */
+  showAlertOnChart: (symbol: string, at: number, panel?: string) => ActionResult
   openStrategyRun?: (draft: StrategyRunDraft) => ActionResult
+  /** 回到启动时记下的那份回测报告；图上已经不是那份了回失败，什么都不动。 */
+  openReport?: (report: ReportRef) => ActionResult
   openOrderTicket: (chartId: string, quote: TicketPrice) => ActionResult
   ticketPrices: Pick<ReturnType<typeof createTicketPriceInbox>, 'subscribe'>
   /**
