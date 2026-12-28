@@ -23,6 +23,7 @@ const ROOT_WHITELIST: Record<string, string> = {
   'AGENTS.md': 'Agent 工作指南（单一来源）',
   'CLAUDE.md': 'Claude Code 从根目录导入 AGENTS.md，复用同一套开工规则（#3070）',
   bridges: '跑在别的机器上的桥（QMT 桥是 Windows 上的 Python 进程，#1697），不进 pnpm 工作区',
+  contracts: '合并机器人按路径读的规则：哪些改动要先由 AI 审（protected_paths.v1.txt）',
   // 变更记录与仓库元数据
   '.changie.yaml': 'changie 配置',
   '.changes': 'changie 变更片段目录',
