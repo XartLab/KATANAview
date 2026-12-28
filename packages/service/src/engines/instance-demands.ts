@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { compareDecimal } from '@katanaview/market/wire/engine-amount'
 import {
   ENGINE_LIMIT_FIELDS,
+  ENGINE_TEXT_MAX,
   type EngineLimitField,
   type EngineOwnLimits,
   type EngineInstance,
@@ -18,7 +19,7 @@ const amount = z
   .regex(/^\d+(\.\d+)?$/)
   .nullable()
 /** null：启动时没要求这一项，不拿它拦。 */
-const exit = z.string().max(512).nullable().optional()
+const exit = z.string().max(ENGINE_TEXT_MAX).nullable().optional()
 const exits = {
   maxConsecutiveLosses: exit,
   lossPauseMinutes: exit,

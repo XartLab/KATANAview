@@ -88,8 +88,13 @@ export const ENGINE_LIMIT_FIELDS: readonly EngineLimitField[] = [...ENGINE_CAP_F
 /** 正整数（笔数、分钟）与分批止盈的写法 "盈利比例:卖出比例,…"；大小和顺序对不对由引擎判。 */
 const count = z.string().regex(/^[1-9]\d{0,8}$/, 'must be a positive integer')
 const steps = z.string().min(3).max(512)
-// 写法由引擎查（risk.parse_volume_top）；长度随候选个数走。
-const volumeTop = z.string().min(3).max(20_000)
+/**
+ * 出场设置这类文字值的长度上限。成交额名次的长度随候选个数走（30 个就过 512），
+ * 指令、快照（own_limits、limits_pending）和本机存档共用这一个，哪一处更短都会读不回来。
+ */
+export const ENGINE_TEXT_MAX = 20_000
+// 写法由引擎查（risk.parse_volume_top）。
+const volumeTop = z.string().min(3).max(ENGINE_TEXT_MAX)
 const exitShape = {
   maxConsecutiveLosses: count.optional(),
   lossPauseMinutes: count.optional(),
@@ -417,7 +422,7 @@ const capsOf = (caps: WireCaps): EngineOwnLimits => ({
 
 // 快照里出场设置的写法：引擎给字符串，整数也收。
 const exitValue = z
-  .union([z.number().int(), z.string().max(512)])
+  .union([z.number().int(), z.string().max(ENGINE_TEXT_MAX)])
   .transform(String)
   .nullable()
   .optional()
@@ -426,7 +431,7 @@ const wireExitShape = {
   loss_pause_minutes: exitValue,
   max_hold_minutes: exitValue,
   take_profit_steps: exitValue,
-  volume_top: z.string().max(20_000).nullable().optional(),
+  volume_top: exitValue,
 }
 
 // 策略对最近一根 K 线的决定（k-atana#3839）：没下单看 reason。后面的数因策略和原因而异，引擎给什么带什么。

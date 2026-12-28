@@ -132,6 +132,8 @@ export type FakeInstance = {
   } | null
   consecutive_losses?: number
   take_profit_supported?: boolean
+  /** 等确认的放宽（k-atana instance.limits）。 */
+  limits_pending?: Record<string, { value: string | null; confirmable_at: string; expires_at: string }>
   holdings?: { instrument_id: string; max_hold_until: number | null; take_profit_done: number }[]
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
