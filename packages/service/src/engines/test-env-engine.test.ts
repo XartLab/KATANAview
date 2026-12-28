@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 测试里起的服务（含拉起来的子进程）没给地址就连不出去：从哪个目录起都一样，不靠某份测试配置。
 import { describe, expect, it } from 'vite-plus/test'
 import { engineFromEnv, engineUrlFromEnv } from './nautilus-bridge.ts'
