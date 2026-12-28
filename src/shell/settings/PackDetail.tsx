@@ -9,6 +9,7 @@ import type { ConsoleController } from '../../workspace/store'
 import { Button } from '../../ui/Button'
 import { renderProblem } from '../../i18n/problem'
 import { formatMonthDayMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { CATEGORY_NAMES, itemLabel, itemsOfPack, joinList } from './packs-model'
 
 /** 一个扩展的详情（#2058）：版本与来源、权限、每一类登记了什么（工具与看板模板过不了校验的带原因）、配色可以选用、非内置的可以卸载。 */
@@ -28,6 +29,7 @@ export function PackDetail({
   onReconfirm: (pack: PackEntry) => void
 }) {
   const { t, i18n } = useLingui()
+  useDisplayZone()
   // 卸载要再点一次确认：卸了用到它的格子都会变成「扩展已卸载」。
   const [confirmingRemove, setConfirmingRemove] = useState(false)
   const palette = useSelector(controller.store, (state) => state.prefs.appearance.palette)

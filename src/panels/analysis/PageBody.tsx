@@ -7,6 +7,7 @@ import { renderProblem } from '../../i18n/problem'
 import { pageIdOf, type PageIssue } from '../../analysis/user-page'
 import { readWebParams, webParamsText } from '../../analysis/web-page'
 import { formatMonthDayMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { LoadingBoundary } from '../../ui/LoadingBoundary'
 import { usePanelHost } from '../kit/host'
@@ -25,6 +26,7 @@ const UserPageView = lazy(() =>
 // 停用的不取数（U02），写清是谁停的、什么时候、为什么，给一个「启用」；数据集的字段对不上（装载失败）就自动停用并写原因。
 export function PageBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
+  useDisplayZone()
   const host = usePanelHost()
   const pages = useSelector(host.store, (state) => state.prefs.userPages)
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))

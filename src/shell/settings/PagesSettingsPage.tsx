@@ -19,6 +19,7 @@ import {
 import type { PageDefinition, PageTemplate } from '../../analysis/user-page-rows'
 import { downloadText } from '../../panels/kit/download'
 import { formatMonthDayMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button, buttonClass } from '../../ui/Button'
 import { Toggle } from '../../ui/Toggle'
 import { PageEditor } from './PageEditor'
@@ -38,6 +39,7 @@ const TEMPLATE_NAMES: Readonly<Record<PageTemplate, MessageDescriptor>> = {
 
 export function PagesSettingsPage({ controller, show }: SettingsPageProps) {
   const { t, i18n } = useLingui()
+  useDisplayZone()
   const pages = useSelector(controller.store, (state) => state.prefs.userPages)
   useServiceSources()
   const [mode, setMode] = useState<Mode>({ kind: 'list' })
