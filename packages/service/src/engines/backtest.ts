@@ -29,21 +29,28 @@ export function runBacktest(
   const dir = mkdtempSync(join(tmpdir(), 'kv-backtest-'))
   const params = join(dir, 'params.json')
   writeFileSync(params, JSON.stringify(input.params))
-  return launch(
-    base,
-    [
-      `--strategy=${input.strategy}`,
-      ...(input.instrument === undefined ? [] : [`--instrument=${input.instrument}`]),
-      `--params=${params}`,
-      ...base.tail,
-      '--actor=human',
-      '--json',
-    ],
-    MAX_OUTPUT,
-    readOutcome,
-    done,
-    () => rmSync(dir, { recursive: true, force: true }),
-  )
+  const cleanup = () => rmSync(dir, { recursive: true, force: true })
+  // spawn 可能当场抛错（python 填的是 .bat），那时没有「结束」事件来清临时目录
+  try {
+    return launch(
+      base,
+      [
+        `--strategy=${input.strategy}`,
+        ...(input.instrument === undefined ? [] : [`--instrument=${input.instrument}`]),
+        `--params=${params}`,
+        ...base.tail,
+        '--actor=human',
+        '--json',
+      ],
+      MAX_OUTPUT,
+      readOutcome,
+      done,
+      cleanup,
+    )
+  } catch (error) {
+    cleanup()
+    throw error
+  }
 }
 
 /**

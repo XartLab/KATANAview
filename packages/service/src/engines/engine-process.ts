@@ -82,6 +82,15 @@ function sandboxSetup(dir: string): { config: string; stateRoot: string } {
   return { config, stateRoot: join(dir, 'state-sandbox') }
 }
 
+/**
+ * 本机撮合的环境：停止记号、亏损账跟着自己的状态目录走。风控目录必须拿掉，它指着真账户的记录：
+ * 模拟盘亏到线会停掉真账户，在模拟盘解除也会解除真账户的。
+ */
+function sandboxEnv(parent: NodeJS.ProcessEnv, stateRoot: string): NodeJS.ProcessEnv {
+  const own = Object.entries(parent).filter(([key]) => key.toUpperCase() !== 'KATANA_RISK_DIR')
+  return { ...Object.fromEntries(own), KATANA_STATE_ROOT: stateRoot }
+}
+
 /** 选了本机撮合时换成服务写的那份配置。没地方写就报错：绝不能悄悄按默认配置连账户。 */
 function withSandbox(settings: EngineSettings, dir: string | undefined) {
   if (settings.matching !== 'sandbox') return { effective: settings, sandbox: null }
@@ -286,7 +295,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
         effective.folder === '' && options.bundle
           ? bundledLaunch(options.bundle, configPath(effective))
           : { ...engineCommand(effective, hasUv), cwd: effective.folder, env: undefined }
-      if (sandbox) plan.env = { ...(plan.env ?? process.env), KATANA_STATE_ROOT: sandbox.stateRoot }
+      if (sandbox) plan.env = sandboxEnv(plan.env ?? process.env, sandbox.stateRoot)
       command = plan.command
       spawned = spawnEngine(plan.command, plan.args, plan.cwd, plan.env)
     } catch (error) {

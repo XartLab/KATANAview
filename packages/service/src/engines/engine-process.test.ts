@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   createEngineConnections,
   createEngineSupervisor,
@@ -609,6 +609,49 @@ describe('先回测传给子进程的参数', () => {
     expect(argv[0]).toBe('--strategy=dca')
     expect(argv[argv.indexOf('--config') + 1]).toBe(join(dataDir, 'engine', 'engine.toml'))
     expect(state).toBe(join(dataDir, 'engine', 'state'))
+  })
+})
+
+describe('风控记录放在哪', () => {
+  const launchEnv = async (settings: { matching?: 'sandbox' }, bundle?: { root: string; dataDir: string }) => {
+    const sandboxDir = mkdtempSync(join(tmpdir(), 'katana-risk-'))
+    let env: NodeJS.ProcessEnv | undefined
+    let child: FakeChild | undefined
+    const supervisor = createEngineSupervisor({
+      hasUv: () => true,
+      sandboxDir,
+      ...(bundle ? { bundle } : {}),
+      spawn: (_command, _args, _cwd, given) => {
+        env = given
+        child = new FakeChild(1)
+        return child
+      },
+      killTree: () => child?.emit('exit', 0, null),
+    })
+    supervisor.start({ folder: bundle ? '' : katanaFolder(), ...settings })
+    await supervisor.stop()
+    return { env: env ?? process.env, sandboxDir }
+  }
+  const bundle = () => {
+    const root = mkdtempSync(join(tmpdir(), 'katana-bundle-'))
+    const dataDir = join(root, 'data')
+    mkdirSync(join(dataDir, 'workspace'), { recursive: true })
+    writeFileSync(join(dataDir, 'workspace', 'katana.toml'), '')
+    return { root, dataDir }
+  }
+
+  it('自带引擎连账户：用账户的风控目录；本机撮合：不碰它，记在自己的状态目录', async () => {
+    vi.stubEnv('KATANA_RISK_DIR', join(tmpdir(), 'real-account-risk'))
+    try {
+      expect((await launchEnv({}, bundle())).env.KATANA_RISK_DIR).toBe(join(tmpdir(), 'real-account-risk'))
+      for (const given of [undefined, bundle()]) {
+        const { env, sandboxDir } = await launchEnv({ matching: 'sandbox' }, given)
+        expect(env).not.toHaveProperty('KATANA_RISK_DIR')
+        expect(env.KATANA_STATE_ROOT).toBe(join(sandboxDir, 'state-sandbox'))
+      }
+    } finally {
+      vi.unstubAllEnvs()
+    }
   })
 })
 
