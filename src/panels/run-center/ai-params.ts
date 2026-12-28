@@ -2,6 +2,7 @@
 // 问模型的几项参数（k-atana#4178，tv_signal）。名称、单位、默认值照引擎给的参数表，其余校验也由引擎做；
 // 这里只挡一件引擎来不及挡的事：密钥本身被贴进表单。启动预估会随输入发给本机服务和引擎，所以要在进草稿之前拒收。
 
+import { looksLikeSecret } from '../../analysis/url-keys'
 import { t } from '@lingui/core/macro'
 import { AI_KEY_ENV_NAME } from '@katanaview/market/wire/engine'
 
@@ -18,19 +19,6 @@ export function aiKeyNameError(name: string): string | null {
 
 // 能当变量名打进格子里的写法；能不能用另看 aiKeyNameError（打到一半的名字要留得住）
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
-/** 常见服务商密钥的开头。 */
-const KEY_PREFIX =
-  /(^|[^A-Za-z0-9])sk-|^(sk|pk|rk)_(live|test|proj)|^gh[pousr]_|^github_pat_|^AIza|^AKIA|^eyJ|^xox[abp]-/
-
-/** 像密钥本身：常见前缀，或连着 20 个以上字母数字混排（变量名靠下划线分词，不会这样）。 */
-export function looksLikeSecret(value: string): boolean {
-  const text = value.trim()
-  return (
-    KEY_PREFIX.test(text) ||
-    text.split(/[^A-Za-z0-9]+/).some((part) => part.length >= 20 && /\d/.test(part) && /[A-Za-z]/.test(part))
-  )
-}
-
 /**
  * 这次输入收不收。null 是收；否则不进草稿，message 写在字段下，clear 时连格里原有的内容一起清掉
  * （像密钥的内容可能是一个字一个字打进来的）。message 里不带输入的值。
