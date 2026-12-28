@@ -61,6 +61,11 @@ msgstr ", {kept, plural, one {# protective order} other {# protective orders}} n
 msgid "execution.cancelAll.requested"
 msgstr ", {requested, plural, one {# order} other {# orders}} waiting for the exchange to confirm"
 
+#. placeholder {0}: day.upTo
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "，盘中算到 {0}"
+msgstr ", intraday up to {0}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.skippedDuplicates"
@@ -85,6 +90,11 @@ msgctxt "列举"
 msgid "、"
 msgstr ", "
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "列举的分隔"
+msgid "、"
+msgstr ", "
+
 #: src/ui/Cite.tsx
 msgctxt "清单分隔符"
 msgid "、"
@@ -93,6 +103,7 @@ msgstr ", "
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/connections/sources/custom-source-state.ts
 #: src/shell/alerts/alert-notify.ts
+#: src/shell/alerts/liquidation-notice.ts
 #: src/shell/connections/CustomVenues.tsx
 #: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
@@ -119,6 +130,8 @@ msgid "；运行器命令："
 msgstr "; runner commands: "
 
 #. placeholder {0}: item.message ?? ''
+#. placeholder {0}: one.error
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/connections/SourcesImport.tsx
 msgid "：{0}"
 msgstr ": {0}"
@@ -138,6 +151,16 @@ msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
 msgid "（{0} {1}）"
 msgstr " ({0} {1})"
 
+#. placeholder {0}: tally.undecidable
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（{0} 判断不了）"
+msgstr "({0} can't be judged)"
+
+#. placeholder {0}: tally.flagged
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（{0} 有问题）"
+msgstr " ({0} flagged)"
+
 #: src/workspace/proposals.ts
 msgid "（{joined}）"
 msgstr " ({joined})"
@@ -151,9 +174,17 @@ msgstr " (at most {MAX_SOURCES} at a time)"
 msgid "（之前 {0}）"
 msgstr " (was {0})"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（其中 {closeOnlyHits} 次只有每分钟收盘价）"
+msgstr "({closeOnlyHits} of them on minute closes only)"
+
 #: src/workspace/store.ts
 msgid "（冲突副本）"
 msgstr " (conflict copy)"
+
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "（剩几成跟今天到此刻最高的封单额比）"
+msgstr "(share left is measured against today's highest sealed value so far)"
 
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
@@ -301,6 +332,31 @@ msgstr "{0}"
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
 
+#. placeholder {0}: roleText[role]
+#. placeholder {1}: members.length
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "{0} · {1} 只"
+msgstr "{0} · {1}"
+
+#. placeholder {0}: day.date
+#. placeholder {1}: day.rows.length
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "{0} · 全天 {1} 根"
+msgstr "{0} · full day, {1} bars"
+
+#. placeholder {0}: day.date
+#. placeholder {1}: day.rows.at(-1)?.clock ?? '—'
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "{0} · 算到 {1}"
+msgstr "{0} · up to {1}"
+
+#. placeholder {0}: labels.feature[done.feature]
+#. placeholder {1}: labels.op[done.op]
+#. placeholder {2}: readingText(done.feature, done.threshold)
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0} {1} {2}"
+msgstr "{0} {1} {2}"
+
 #. placeholder {0}: day.date
 #. placeholder {1}: kindNames[kind]
 #: src/analysis/adapters/EmotionCurvesView.tsx
@@ -320,6 +376,40 @@ msgstr "{0} {1} limit-up stocks"
 msgid "{0} {1}，{2} 件"
 msgstr "{0} {1}, {2} events"
 
+#. placeholder {0}: countText(shown.length)
+#. placeholder {0}: vane.hits
+#. placeholder {1}: countText(data.rows.length)
+#. placeholder {1}: vane.buyable
+#: src/analysis/adapters/AuctionRecapCard.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} / {1} 只"
+msgstr "{0} / {1} stocks"
+
+#. placeholder {0}: vane.nextUp
+#. placeholder {1}: vane.nextCount
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "{0} / {1} 只收红"
+msgstr "{0} / {1} up"
+
+#. placeholder {0}: countText(drawn)
+#. placeholder {1}: countText(moves.total)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} / {1} 条"
+msgstr "{0} / {1} items"
+
+#. placeholder {0}: pct(row.changePercent)
+#. placeholder {1}: pct(row.limitPercent, false)
+#. placeholder {2}: fixed(part.raw ?? 0)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} ÷ 涨跌幅 {1} = {2}"
+msgstr "{0} ÷ price limit {1} = {2}"
+
+#. placeholder {0}: cnAmountText(row.amount)
+#. placeholder {1}: fixed(part.raw, 1)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} × 240 ÷ 5 日均额 = {1} 倍"
+msgstr "{0} × 240 ÷ 5-day average turnover = {1}x"
+
 #. placeholder {0}: testedAt()
 #: src/shell/connections/ConnectionList.tsx
 msgid "{0} BIT 账户已连接，只读同步。"
@@ -335,6 +425,12 @@ msgstr "{0} in profit"
 #: src/analysis/pack-tools.ts
 msgid "{0} 不再提供工具 {1}"
 msgstr "{0} no longer provides the tool {1}"
+
+#. placeholder {0}: props.requested
+#. placeholder {1}: props.date
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "{0} 不是交易日，下面是 {1} 的"
+msgstr "{0} is not a trading day; showing {1}"
 
 #. placeholder {0}: entry.tools.length
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -419,16 +515,26 @@ msgstr "Announced {0}"
 msgid "{0} 分钟前"
 msgstr "{0} min ago"
 
-#. placeholder {0}: first.sealed.length
-#. placeholder {0}: group.count
-#. placeholder {0}: item.count
+#. placeholder {0}: countText(board.rows.length)
+#. placeholder {0}: countText(data.rows.length)
+#. placeholder {0}: countText(rows.length)
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/SealOutcomeView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/adapters/ThemePoolTable.tsx
 msgid "{0} 只"
 msgstr "{0}"
+
+#. placeholder {0}: failed.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0} 只有数据没取到：{failedReason}"
+msgstr "Data missing for {0} symbols: {failedReason}"
 
 #. placeholder {0}: stat.total
 #. placeholder {1}: stat.up
@@ -508,9 +614,13 @@ msgid "{0} 是内置数据源的 id，不能用：改个标识"
 msgstr "{0} belongs to a built-in source. Pick another ID"
 
 #. placeholder {0}: clock(now)
+#. placeholder {0}: clockMinute(asOf)
 #. placeholder {0}: formatHourMinute(readAt, zone)
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 msgid "{0} 更新"
 msgstr "Updated {0}"
 
@@ -524,6 +634,11 @@ msgstr "Correction for the {0} period announced on {1}; the corrected version ap
 #: src/shell/menus/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} not connected"
+
+#. placeholder {0}: countText(moves.total)
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "{0} 条"
+msgstr "{0, plural, one {# item} other {# items}}"
 
 #. placeholder {0}: moment.top.tier
 #. placeholder {0}: row.streak
@@ -585,6 +700,11 @@ msgstr "{0} Test passed: the TDX vipdoc folder was read."
 msgid "{0} 测试通过：进程在跑。"
 msgstr "{0} Test passed: the process is running."
 
+#. placeholder {0}: row.name
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "{0} 的分项构成"
+msgstr "Score breakdown for {0}"
+
 #. placeholder {0}: grant.name
 #: src/shell/agents/AgentRow.tsx
 msgid "{0} 的工作区范围"
@@ -618,6 +738,11 @@ msgstr "Closes after {0} seconds"
 msgid "{0} 移到第 {1} 位，共 {2} 项"
 msgstr "{0} moved to position {1} of {2}"
 
+#. placeholder {0}: item.name
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "{0} 竞价走势"
+msgstr "{0} auction path"
+
 #. placeholder {0}: row.date
 #. placeholder {1}: row.missing
 #: src/analysis/adapters/DailyDigestView.tsx
@@ -649,6 +774,11 @@ msgstr "{0} account"
 #: src/workspace/backup/backup-entries.ts
 msgid "{0} 账户的记录由适配器写，不从文件导入"
 msgstr "{0} account records come from the adapter, not from files"
+
+#. placeholder {0}: row.clock
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "{0} 走完时的读数"
+msgstr "Readings as of {0}"
 
 #. placeholder {0}: formatMonthDayMinute(item.reached, zone)
 #: src/shell/settings/TradeArchiveSettings.tsx
@@ -703,6 +833,13 @@ msgstr "{0} not written"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "{0} 首次触板，中间打开过"
 msgstr "first reached the limit at {0}, then reopened"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: row.score === null ? '—' : row.score.toFixed(2)
+#. placeholder {2}: tierName[row.tier]
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "{0}，{1} 分，{2}"
+msgstr "{0}, {1} points, {2}"
 
 #. placeholder {0}: sub(reason)
 #: src/analysis/functions.ts
@@ -833,6 +970,20 @@ msgstr "{0} (dashed)"
 msgid "{0}（还没配置）"
 msgstr "{0} (not set up yet)"
 
+#. placeholder {0}: day.present
+#. placeholder {1}: day.expected
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0}/{1} 分钟"
+msgstr "{0}/{1} minutes"
+
+#. placeholder {0}: day.present
+#. placeholder {1}: day.expected
+#. placeholder {2}: day.missing
+#. placeholder {3}: day.firstMissing ?? '—'
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0}/{1} 分钟，缺 {2}（自 {3}）"
+msgstr "{0}/{1} minutes, {2} missing (from {3})"
+
 #. placeholder {0}: row.limits.rpm
 #: src/shell/connections/ProbeMatrix.tsx
 msgid "{0}/分"
@@ -875,6 +1026,11 @@ msgstr "{0} build"
 #: src/shell/App.tsx
 msgid "{0}标签菜单"
 msgstr "{0} tab menu"
+
+#. placeholder {0}: factorName[factor]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "{0}的权重"
+msgstr "Weight of {0}"
 
 #. placeholder {0}: page.title
 #: src/shell/menus/quick-search-model.ts
@@ -1124,6 +1280,11 @@ msgstr "{code}: position closed, orders still open"
 msgid "{code} 加进哪些列表（在 {count} 个里）"
 msgstr "Lists for {code} (in {count})"
 
+#. placeholder {0}: order.qty
+#: src/shell/alerts/liquidation-notice.ts
+msgid "{code} 多 {0}"
+msgstr "{code} long {0}"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 止损没发出去，正在重试"
 msgstr "{code} stop loss not sent, retrying"
@@ -1135,6 +1296,11 @@ msgstr "{code} take profit not sent, retrying"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "{code} 现在没有止损"
 msgstr "{code} has no stop loss now"
+
+#. placeholder {0}: order.qty
+#: src/shell/alerts/liquidation-notice.ts
+msgid "{code} 空 {0}"
+msgstr "{code} short {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
@@ -1238,6 +1404,11 @@ msgstr "{date} big drops: fall from high to close ≥ the board's price limit"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "{date} 的分时取不到"
 msgstr "Intraday data unavailable for {date}"
+
+#. placeholder {0}: vane.count
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "{day} · 风向标 {0} 只"
+msgstr "{day} · {0} leaders"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "{day} 事件"
@@ -1406,6 +1577,10 @@ msgstr "Data source for {label}"
 msgid "{label} 的走势，{points} 个点"
 msgstr "{label} trend, {points} points"
 
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "{label}，展开看大图"
+msgstr "{label}, expand for the full chart"
+
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "{label}，版本 {serviceVersion}"
 msgstr "{label}, version {serviceVersion}"
@@ -1417,6 +1592,10 @@ msgstr "{label}: {message}"
 #: src/analysis/adapters/KpiTile.tsx
 msgid "{label}：没有走势数据"
 msgstr "{label}: no trend data"
+
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "{label}（缺 {missing} 分钟），展开看大图"
+msgstr "{label} ({missing} minutes missing), expand for the full chart"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
@@ -1566,6 +1745,17 @@ msgstr "Fills: {n}"
 msgid "market.frame.label.S"
 msgstr "{n, plural, one {# second} other {# seconds}}"
 
+#. placeholder {0}: span.min
+#. placeholder {1}: span.max
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "{name} · {0}–{1}分"
+msgstr "{name} · {0}–{1} min"
+
+#. placeholder {0}: span.min
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "{name} · {0}分"
+msgstr "{name} · {0} min"
+
 #: src/shell/agents/handover-model.ts
 msgid "{name} · 净值 {equity}"
 msgstr "{name} · Equity {equity}"
@@ -1593,6 +1783,10 @@ msgstr "{name} {value}: after this order fills {instrument} would take {share}% 
 #: packages/execution/src/risk/evaluate.ts
 msgid "execution.risk.grossAfter"
 msgstr "{name} {value}: after this order fills it would reach {after} {currency} (estimated)"
+
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "{name} 09:15–09:25 竞价走势"
+msgstr "{name} auction path 09:15–09:25"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/limit-up.ts
@@ -2022,6 +2216,10 @@ msgstr "{running, plural, one {# running} other {# running}}"
 msgid "{seconds} 秒前"
 msgstr "{seconds}s ago"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{sentence}（只有每分钟收盘价）"
+msgstr "{sentence} (minute closes only)"
+
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "{shown} / {total} 条"
 msgstr "{shown} / {total}"
@@ -2091,7 +2289,7 @@ msgstr "Source for {title}"
 msgid "{title}（窗格 {position}）"
 msgstr "{title} (pane {position})"
 
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "{title}的声音"
 msgstr "{title} sound"
 
@@ -2345,6 +2543,11 @@ msgstr "{where}: layer is one of {list}"
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
 msgstr "{where}: limit_order only matters with single_page. With a paginator, each page's size is set by page_size"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badLiquidation"
+msgstr "{where}: liquidation must specify the trigger price and whether it is the mark or last price."
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
@@ -2756,6 +2959,12 @@ msgstr "{year} annual report"
 msgid "{zone}（{0}）"
 msgstr "{zone} ({0})"
 
+#. placeholder {0}: flagName[flag]
+#. placeholder {1}: fieldName[condition.field]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "「{0}」的{1}门槛"
+msgstr "{1} threshold for \"{0}\""
+
 #. placeholder {0}: issued.name
 #: src/shell/settings/McpTokens.tsx
 msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
@@ -2875,6 +3084,18 @@ msgstr "+{0} more"
 msgid "+{hidden} 列"
 msgstr "+{hidden} cols"
 
+#: src/analysis/adapters/DataTable.tsx
+msgid "+{hiddenCount} 列没显示：{hiddenNames}"
+msgstr "+{hiddenCount} cols not shown: {hiddenNames}"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid ">3%"
+msgstr ">3%"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid ">5%"
+msgstr ">5%"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
 msgstr "≥ 85%"
@@ -2883,9 +3104,44 @@ msgstr "≥ 85%"
 msgid "0 个合约"
 msgstr "0 contracts"
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:20 后"
+msgstr "After 09:20"
+
+#. placeholder {0}: cnAmountText(row.lateAmount)
+#. placeholder {1}: cnAmountText(row.amount)
+#. placeholder {2}: pct(part.raw, false)
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "09:20 后 {0} ÷ {1} = {2}"
+msgstr "After 09:20 {0} ÷ {1} = {2}"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "09:20 后新增"
 msgstr "Added after 09:20"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给成交额），分不出之后新增多少"
+msgstr "No 09:20 turnover (that snapshot was not saved, or it is still 0: the upstream gives no turnover before the 09:25 match), so the amount added afterwards is unknown"
+
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "09:20 起不可撤单"
+msgstr "No cancels from 09:20"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:25 的撮合结果还没到，下面是撮合前的数"
+msgstr "09:25 matching result not in yet; figures below are pre-match"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "09:25 的结果还没到"
+msgstr "09:25 result not in yet"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "09:30 开盘以后才有，开盘后按现价算"
+msgstr "Available after the 09:30 open, then at the last price"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "1 分钟放量比"
+msgstr "1-min volume ratio"
 
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
@@ -2905,11 +3161,11 @@ msgstr "1→2 promotion rate"
 msgid "10 日"
 msgstr "10 days"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "10 日偏离"
 msgstr "10D deviation"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "10 日接近度"
 msgstr "10D proximity"
 
@@ -2982,6 +3238,7 @@ msgstr "2×2"
 msgid "2×2 四张图表，同在联动组 A，各自切周期"
 msgstr "Four charts in a 2×2 grid, all in link group A, each with its own timeframe"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/history-tools.ts
 msgid "20 日"
 msgstr "20 days"
@@ -3000,6 +3257,10 @@ msgstr "24h change"
 msgid "2R 目标价"
 msgstr "2R target"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "3 分钟放量比"
+msgstr "3-min volume ratio"
+
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3 列"
 msgstr "3 columns"
@@ -3012,11 +3273,11 @@ msgstr "3 columns × 2 rows"
 msgid "3 日"
 msgstr "3 days"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "3 日偏离"
 msgstr "3D deviation"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "3 日接近度"
 msgstr "3D proximity"
 
@@ -3047,11 +3308,11 @@ msgstr "3×3"
 msgid "30 日"
 msgstr "30 days"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "30 日偏离"
 msgstr "30D deviation"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "30 日接近度"
 msgstr "30D proximity"
 
@@ -3080,14 +3341,27 @@ msgstr "4 hours"
 msgid "4 行"
 msgstr "4 rows"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "40 日"
+msgstr "40 days"
+
 #: src/analysis/tools.ts
 msgid "5 分钟"
 msgstr "5 minutes"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "5 分钟放量比"
+msgstr "5-min volume ratio"
+
+#: src/connections/agent/agent-trust.ts
+msgid "5 分钟涨速"
+msgstr "5-minute change"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "5 列"
 msgstr "5 columns"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/history-tools.ts
 msgid "5 日"
 msgstr "5 days"
@@ -3130,6 +3404,18 @@ msgstr "60-day low"
 
 #: src/analysis/ashare-tools.ts
 msgid "60 日新高"
+msgstr "60-day high"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "600519 000001 sh688981…"
+msgstr "600519 000001 sh688981…"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "60日新低"
+msgstr "60-day low"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "60日新高"
 msgstr "60-day high"
 
 #: src/shell/workspace/layout-preset-names.ts
@@ -3278,6 +3564,11 @@ msgstr "A-share adjustment factors"
 #: src/workspace/templates/templates.ts
 msgid "A 股复盘"
 msgstr "A-share review"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.title"
+msgstr "A-share watch rules"
 
 #: src/connections/agent/agent-trust.ts
 msgid "A 股快照"
@@ -3987,6 +4278,11 @@ msgstr "KATANA built-in analysis tool · One row per trading day: breadth, limit
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-minute-signals.reference"
+msgstr "KATANA built-in analysis tool · Average price, change, volume ratios, distance to highs, lows and limit up for each 1-minute bar; condition replay with trigger time, reading and basis (feature reference: tick-stock-panel intraday signals)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-popularity.reference"
 msgstr "KATANA built-in analysis tool · top 100 by one-hour heat, with streak tags and concepts (modeled on the fupanba Popularity list, data from the Tonghuashun hot list)"
 
@@ -4057,6 +4353,16 @@ msgstr "KATANA built-in analysis tool · Today's sealed limit-ups by seal time a
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-up.reference"
+msgstr "KATANA built-in tool · whole-market five-minute gainers (short-term moves on the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-speed-down.reference"
+msgstr "KATANA built-in tool · whole-market five-minute decliners (short-term moves on the 84x.cn live desk)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-amount.reference"
 msgstr "KATANA built-in tool · top 50 by turnover value across the market (after the tick-stock-panel dashboard)"
 
@@ -4073,7 +4379,7 @@ msgstr "KATANA built-in tool · top 50 gainers across the market (after the tick
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-quotes.reference"
-msgstr "KATANA built-in analysis tool · one whole-market quote table with selectable sort column and exchange (columns follow the TradingView screener overview)"
+msgstr "KATANA built-in analysis tool · every stock in one quote table, sort by any header, narrow to one exchange (columns follow the TradingView screener overview)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4099,11 +4405,6 @@ msgstr "KATANA built-in analysis tool · four index intraday lines and today vs 
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-futures.reference"
 msgstr "KATANA built-in analysis tool · Domestic futures main contracts ranked by 1-day, 3-day and 7-day change (after Fupanba's global and futures view; data from Sina quotes)"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-market-changes.reference"
-msgstr "KATANA built-in analysis tool · a feed of seals, breaks, spikes, dives and block trades (features after tick-stock-panel Abnormal moves)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4237,6 +4538,11 @@ msgstr "KATANA built-in analysis tool · latest height, pressure height, big los
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-changes.reference"
+msgstr "KATANA built-in analysis tool · limit-up, broken, rebound, limit-down, new high/low and volume-surge signals per stock, with the order-book event stream one click away (rules after tick-stock-panel Abnormal moves)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-limit-pools.reference"
 msgstr "KATANA built-in analysis tool · the limit-up, broken, limit-down and previous limit-up pools"
 
@@ -4297,13 +4603,13 @@ msgstr "KATANA built-in tool · Time stream of intraday large-order anomalies (a
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-up.reference"
-msgstr "KATANA built-in tool · intraday surges from the market changes (short-term moves on the 84x.cn live desk)"
+msgid "panel.analysis-tool.cn-dive-changes.reference"
+msgstr "KATANA built-in tool · accelerating drops and high dives from the order-book events"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-speed-down.reference"
-msgstr "KATANA built-in tool · intraday dives from the market changes (short-term moves on the 84x.cn live desk)"
+msgid "panel.analysis-tool.cn-rocket-changes.reference"
+msgstr "KATANA built-in tool · rocket launches and quick rebounds from the order-book events"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4314,6 +4620,16 @@ msgstr "KATANA built-in analysis tool · Stocks approaching exchange abnormal vo
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-near-limit.reference"
 msgstr "KATANA built-in analysis tool · Stocks just short of their limit and not sealed yet; drag the threshold and the time to see which made it (prices from Tencent public quotes)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-score.reference"
+msgstr "KATANA built-in analysis tool · Scores the opening auction with editable rules into four tiers, with high-open volatility and volume-gap badges (rule-based, not calibrated against history; after Fupanba's auction signals and TSP's high-open mark, scoring rules are our own)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction.reference"
+msgstr "KATANA built-in analysis tool · Opening auction board with themes, streak tier, path and same-day / next-day returns, and how the strongest auction stocks did (after Fupanba's auction page and TSP's benchmark; data are the snapshots this local service saves during the auction)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4379,11 +4695,6 @@ msgstr "KATANA built-in analysis tool · pick a trading day to see the locally a
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-events.reference"
 msgstr "KATANA built-in analysis tool · Lock-up expiries, IPOs, dividends and splits, earnings dates and trading halts over two weeks of trading days"
-
-#. js-lingui-explicit-id
-#: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-auction.reference"
-msgstr "KATANA built-in analysis tool · Call-auction detail board and up/down-open counts (after Fupanba's call auction view; data from snapshots this service saves during the auction)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4468,6 +4779,11 @@ msgstr "KATANA Quant · OpenMarket Strategy Tester"
 #: src/panels/catalog.ts
 msgid "panel.replayTrading.reference"
 msgstr "KATANA Quant · TradingView Replay Trading"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.reference"
+msgstr "KATANA quant · server-side alerts on limit-ups, breaks, sectors and seals"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -5183,6 +5499,10 @@ msgstr "Review {id} in tripReviews points to a playbook that does not exist"
 msgid "ledger.backup.reviewNoTag"
 msgstr "Review {id} in tripReviews points to a tag that does not exist"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "TSP 竞价扫描的量比阈值是 10"
+msgstr "TSP's auction scan uses a volume-ratio threshold of 10"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badType"
@@ -5285,6 +5605,15 @@ msgstr "A number"
 msgid "ledger.account.tooManyMargins"
 msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} instruments"
 
+#. placeholder {0}: day.barsError
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "一分钟 K 没取到：{0}"
+msgstr "1-minute bars failed to load: {0}"
+
+#: src/analysis/ashare-tools.ts
+msgid "一分钟 K 逐分钟的分时均价、涨跌幅、1 / 3 / 5 分钟放量比、距高低与距涨停；条件回放写触发时刻、读数与依据，按标的 × 日写覆盖"
+msgstr "Average price, change, 1 / 3 / 5-minute volume ratios, distance to highs, lows and limit up for each 1-minute bar; condition replay with trigger time, reading and basis, and coverage per symbol and day"
+
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "一分钟内触板又打开的，无法确定时刻，回看时不计入"
 msgstr "A touch shorter than a minute has no known time, so it is left out when you drag back"
@@ -5300,6 +5629,14 @@ msgstr "One row per stock: when it has several listing reasons on the day, the t
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "一周前"
 msgstr "A week ago"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "一字板"
+msgstr "One-price limit"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "一字板：放量比与距高低照实写。"
+msgstr "One-price limit day: volume ratios and distances are shown as they are."
 
 #: src/analysis/financials-model.ts
 msgid "一季报"
@@ -5395,6 +5732,14 @@ msgstr "1+ red line"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "一线红及以上"
 msgstr "1 red line or more"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "一般关注"
+msgstr "Watch"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "一般关注 ≥"
+msgstr "Watch ≥"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "一进二"
@@ -5496,10 +5841,6 @@ msgstr "Context"
 #: src/ui/DateTimeInput.tsx
 msgid "上个月"
 msgstr "Previous month"
-
-#: src/analysis/ashare-tools.ts
-msgid "上交所"
-msgstr "Shanghai"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -5623,6 +5964,10 @@ msgstr "Share of stocks that rose"
 msgid "上涨比例"
 msgstr "Rising share"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "上游不给成交额，分时均价没有。"
+msgstr "The source gives no turnover, so there is no average price."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/probe.ts
 msgid "service.ashare.probe.hint.blocked"
@@ -5658,6 +6003,10 @@ msgstr "Not provided; derived as parent equity ÷ total shares"
 msgid "service.ashare.probe.hint.upstream"
 msgstr "The upstream failed on its side (5xx): usually temporary, check again in a few minutes"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "上穿"
+msgstr "Crosses above"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "上证"
@@ -5675,6 +6024,11 @@ msgstr "SSE 50 (IH)"
 msgid "上证、深成、创业板、科创 50 的分时涨跌画在一张图上，下面是两市累计成交额今天对昨天同一时刻"
 msgstr "Intraday change of SSE, SZSE Component, ChiNext and STAR 50 on one chart, with both markets' cumulative turnover today vs the same time yesterday below"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "上证A指"
+msgstr "SSE A Share"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
@@ -5711,6 +6065,10 @@ msgstr "Next workspace"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "下一周"
 msgstr "Next week"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "下一收盘触发"
+msgstr "Triggers at next close"
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "下一步"
@@ -5772,6 +6130,10 @@ msgstr "Next release"
 msgid "下沿"
 msgstr "Lower"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "下穿"
+msgstr "Crosses below"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/ashare-tools.ts
@@ -5794,6 +6156,14 @@ msgstr "Download and start the KATANA local service and this page connects on it
 #: src/shell/menus/quick-search-model.ts
 msgid "下边"
 msgstr "Below"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "不中"
+msgstr "Missed"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "不低于"
+msgstr "At least"
 
 #. placeholder {0}: nameOf(item.symbol)
 #: src/shell/settings/TradeArchiveSettings.tsx
@@ -5832,6 +6202,10 @@ msgstr "Unavailable"
 #: src/shell/connections/CapabilityTable.tsx
 msgid "不合格"
 msgstr "Failed"
+
+#: src/shell/settings/BackupSection.tsx
+msgid "不含自己导入的提示音文件"
+msgstr "Sound files you imported are not included"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "不在池"
@@ -6015,6 +6389,10 @@ msgstr "data.sphere cannot be used to generate data"
 msgid "不能用（{0}）"
 msgstr "Unavailable ({0})"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "不能算"
+msgstr "Not usable"
+
 #: src/analysis/expression.ts
 msgid "不能调用方法 .{name}()：表达式只能用函数 {name}(…) 这种写法，且要在白名单里"
 msgstr "cannot call the method .{name}(): an expression may only call functions written as {name}(…) and on the allow list"
@@ -6062,6 +6440,10 @@ msgstr "Unknown format version \"{shown}\"; this build reads v{KATANA_CSV_VERSIO
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
 msgstr "Unknown instrument: {ref} (write it as SYMBOL.VENUE)"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "不设涨跌幅（新股上市初期），高开占不了档位"
+msgstr "No price limit (newly listed), so the gap has no share of a limit"
+
 #: src/shell/connections/ImportPreview.tsx
 msgid "不载入"
 msgstr "Do not load"
@@ -6086,6 +6468,10 @@ msgstr "Any market"
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "不限自选"
 msgstr "Any"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "不高于"
+msgstr "At or below"
 
 #: src/workspace/templates/templates.ts
 msgid "专业（盘口在右）"
@@ -6284,9 +6670,10 @@ msgstr "Dominant mainline (days in top 5)"
 msgid "主机"
 msgstr "Host"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "Main board"
@@ -6362,6 +6749,10 @@ msgstr "Buy"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "买 {0}"
 msgstr "Bid {0}"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "买不进"
+msgstr "Not buyable"
 
 #: src/analysis/adapters/RatingDial.tsx
 #: src/shell/trade-review/TradeReview.tsx
@@ -6535,7 +6926,7 @@ msgid "service.trading.store.unreadable"
 msgstr "The trading store cannot be read: {detail}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/connections/connect/connection-view.ts
 #: src/shell/menus/SymbolSearch.tsx
 #: src/time/zone.ts
@@ -6594,6 +6985,17 @@ msgstr "An exchange account's link state and reconciliation result are written o
 msgid "交易日"
 msgstr "Trade date"
 
+#. placeholder {0}: beijingDay(asOf)
+#. placeholder {1}: clockMinute(asOf)
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "交易日 {0} · {1} 更新"
+msgstr "Trading day {0} · updated {1}"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.noCalendar"
+msgstr "The trading calendar is too short to work out the due date"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.journal.title"
@@ -6649,6 +7051,10 @@ msgstr "OKX account for the engine"
 msgid "产品类型"
 msgstr "Product type"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "京"
+msgstr "BJ"
+
 #: src/workspace/store.ts
 msgid "人"
 msgstr "Person"
@@ -6689,6 +7095,7 @@ msgstr "Today"
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/DateRangeField.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "今天"
@@ -6843,6 +7250,10 @@ msgstr "{delta} higher today"
 msgid "今年以来"
 msgstr "Year to date"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "今开"
+msgstr "Open"
+
 #: src/analysis/premarket-tools.ts
 msgid "今日"
 msgstr "Today"
@@ -6938,10 +7349,6 @@ msgstr "Place on live market"
 msgid "从 {0} 起减少"
 msgstr "Left since {0}:"
 
-#: src/analysis/ashare-tools.ts
-msgid "从低到高"
-msgstr "Low to high"
-
 #: src/analysis/adapters/SpanScrub.tsx
 msgid "从几点"
 msgstr "From"
@@ -6977,10 +7384,6 @@ msgstr "New from template…"
 msgctxt "tooltip"
 msgid "从顶栏隐藏（仍固定着）"
 msgstr "Hide from the top bar (stays pinned)"
-
-#: src/analysis/ashare-tools.ts
-msgid "从高到低"
-msgstr "High to low"
 
 #: src/shell/AccountSummary.tsx
 msgid "仓位"
@@ -7070,9 +7473,14 @@ msgstr "Invalid proxy settings: check the type, host and port"
 msgid "service.network.writeFailed"
 msgstr "The proxy settings could not be saved on this machine"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "代码"
 msgstr "Symbol"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "代码，空格或逗号隔开"
+msgstr "Codes, separated by spaces or commas"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "代码、拼音首字母或名称，如 600519、gzmt"
@@ -7089,6 +7497,24 @@ msgstr "Token limit reached; revoke unused tokens first."
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "以后都不问"
 msgstr "Never ask"
+
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "价"
+msgstr "Price"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
+msgid "价"
+msgstr "Price"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "价"
+msgstr "Price"
+
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "价与分时均价，昨收为基线"
+msgstr "Price and average price, with the previous close as baseline"
 
 #: src/analysis/tools.ts
 msgid "价位"
@@ -7148,21 +7574,6 @@ msgstr "Price alerts"
 msgctxt "tooltip"
 msgid "价格提醒"
 msgstr "Price alerts"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听"
-msgstr "Price alerts, Smart Tape alerts, data source connected or disconnected, local service connected or disconnected: each has its own switch, sound and preview"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒触发时响"
-msgstr "Price alerts and Smart Tape alerts ring when they fire"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧"
-msgstr "Master switch for sound on price alerts and Smart Tape alerts. When off, on-screen notices still show"
 
 #: src/agent/ops.ts
 msgid "价格提醒：{type}"
@@ -7284,6 +7695,11 @@ msgstr "London"
 msgid "估算 · 按近 {days} 日分时节奏"
 msgstr "Estimate · pace of last {days} days"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
+msgid "位置"
+msgstr "Position"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.below"
@@ -7292,10 +7708,6 @@ msgstr "Below"
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
 msgstr "Open below 5-day MA"
-
-#: src/analysis/premarket-tools.ts
-msgid "低开家数"
-msgstr "Opened lower"
 
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "低点反弹"
@@ -7355,6 +7767,10 @@ msgstr "e.g. D:/new_tdx/vipdoc"
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "供应商"
 msgstr "Provider"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "依据"
+msgstr "Basis"
 
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
@@ -7449,6 +7865,7 @@ msgstr "The vault is unavailable; only the desktop app can store secrets"
 msgid "service.qmt.vaultUnavailable"
 msgstr "The vault is unavailable; nothing was saved"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "信号"
 msgstr "Signals"
@@ -7475,9 +7892,15 @@ msgctxt "tooltip"
 msgid "修改此面板的名称，留空恢复默认名称。"
 msgstr "Rename this panel; leave it empty to restore the default name."
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "倍"
 msgstr "×"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "阈值的单位"
+msgid "倍"
+msgstr "times"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -7498,6 +7921,7 @@ msgstr "Fake"
 msgid "偏好"
 msgstr "Preferences"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "偏弱"
@@ -7508,9 +7932,9 @@ msgstr "Weak"
 msgid "偏强"
 msgstr "Firm"
 
-#: src/analysis/cycle-tools.ts
-msgid "偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅。接近度 = |偏离| ÷ 交易所规定的异常波动阈值，≥ 100% 已触发、≥ 70% 边缘，只列 ≥ 50% 的，最多 200 只。现在只有模拟行情提供这张表。"
-msgstr "Deviation = the stock's 3, 10 and 30-day cumulative change − the sector benchmark's over the same span. Proximity = |deviation| ÷ the exchange's abnormal-move threshold: ≥ 100% triggered, ≥ 70% edge; only ≥ 50% is listed, up to 200 stocks. Only the simulated feed provides this table for now."
+#: src/analysis/abnormal-edge-tool.ts
+msgid "偏离值 = 个股涨跌幅 − 基准指数涨跌幅。触发涨跌按指数不动估，空着是够不着或数据没到。没算换手率和「10 日内多次异动」；回看 90 个交易日，判不了的每种原因最多列 20 只。"
+msgstr "Deviation = the stock's move minus its benchmark index's. The trigger move assumes a flat index; blank means out of reach or data not in yet. Turnover and repeated-fluctuation-in-10-days conditions are not computed. Looks back 90 trading days; unjudged rows show at most 20 per reason."
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做多"
@@ -7554,12 +7978,20 @@ msgstr "Stopped, triggered and expired alerts are not drawn"
 msgid "停止重放"
 msgstr "Stop replay"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionRecapCard.tsx
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/minute-labels.ts
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "停牌"
 msgstr "Trading halt"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "停牌或不能算"
+msgstr "Suspended or not usable"
 
 #: src/shell/settings/PackDetail.tsx
 msgid "停用"
@@ -7617,6 +8049,10 @@ msgstr "Start the engine on this machine; the local service will connect to it b
 #: src/connections/sources/detected.ts
 msgid "先在连接表单里选模拟还是实盘"
 msgstr "Choose demo or real money in the connection form first"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "先填代码（600519、000001.XSHE、sh688981 都认）。"
+msgstr "Enter codes first (600519, 000001.XSHE and sh688981 all work)."
 
 #: src/shell/menus/quick-search-model.ts
 msgid "先打开一张图表"
@@ -7696,6 +8132,7 @@ msgstr "Cross long"
 msgid "execution.position.book.crossShort"
 msgstr "Cross short"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "全天"
@@ -7737,8 +8174,16 @@ msgid "全屏"
 msgstr "Full screen"
 
 #: src/analysis/ashare-tools.ts
-msgid "全市场快照按选的列排，只列前 50 行；排序列没有数的票不列。行业、地域这一版快照里没有。"
-msgstr "The whole-market snapshot sorted by the chosen column, top 50 rows only; stocks with no value in the sort column are left out. This snapshot has no industry or region."
+msgid "全市场 5 分钟涨幅从高到低"
+msgstr "Whole-market 5-minute gainers, highest first"
+
+#: src/connections/sources/dataset-names.ts
+msgid "全市场 5 分钟涨速"
+msgstr "Five-minute speed"
+
+#: src/analysis/ashare-tools.ts
+msgid "全市场 5 分钟跌幅从大到小"
+msgstr "Whole-market 5-minute losers, largest drop first"
 
 #. placeholder {0}: BOARD_ROWS.rank
 #: src/analysis/ashare-tools.ts
@@ -7765,8 +8210,8 @@ msgid "全市场日线现在有了，但只存最近 260 个交易日（约一�
 msgstr "All-market daily bars now exist, but only the latest 260 trading days (about a year) are kept, so there is nothing to archive by year; how far back \"historical\" goes and where the themes for archiving by theme come from are not decided yet (TBD)."
 
 #: src/analysis/ashare-tools.ts
-msgid "全市场行情一张表：按涨跌幅、成交额、换手、量比、市值排，可只看一个交易所；点一行联动"
-msgstr "One table of whole-market quotes: sort by change, turnover, turnover rate, volume ratio or market cap, optionally one exchange; click a row to link"
+msgid "全市场行情，点表头按任一列排，可只看一个交易所"
+msgstr "Whole-market quotes; click a header to sort by any column, or show one exchange only"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7821,7 +8266,6 @@ msgstr "Select all"
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/NextSealView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/shell/agents/AgentRow.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -7917,6 +8361,18 @@ msgstr "All limit-ups"
 msgid "全部清除"
 msgstr "Clear all"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "全部竞价票"
+msgstr "All auction stocks"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "全部竞价票开盘到收盘平均"
+msgstr "All auction stocks, average open to close"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "全部跟随套装"
+msgstr "Use the set for all"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "全部隐藏了"
 msgstr "All hidden"
@@ -8011,6 +8467,11 @@ msgstr "{0} templates"
 msgid "共 {0} 份 / {1}"
 msgstr "{0} of {1} templates"
 
+#. placeholder {0}: items.length
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "共 {0} 只"
+msgstr "{0} stocks"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "共 {n} 份"
 msgstr "{n} documents"
@@ -8063,11 +8524,6 @@ msgstr "Close pane {paneId} in workspace \"{workspace}\""
 msgid "关掉这条提示"
 msgstr "Dismiss this notice"
 
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "关着：价格提醒、Smart Tape 提醒都不响，画面上的提示照旧"
-msgstr "Off: price alerts and Smart Tape alerts make no sound; on-screen notices still show"
-
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "关着：提醒照常弹出与响提示音，只是不念"
@@ -8075,8 +8531,8 @@ msgstr "Off: alerts still pop up and chime, they just aren't read aloud"
 
 #: src/shell/settings/SoundSettingsPage.tsx
 msgctxt "tooltip"
-msgid "关着时不响"
-msgstr "Silent while off"
+msgid "关着：都不响，画面上的提示照旧"
+msgstr "Off: nothing sounds; on-screen notices still show"
 
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "关联"
@@ -8236,6 +8692,11 @@ msgstr "Rebalance Desk"
 msgid "再念一遍"
 msgstr "Read again"
 
+#. placeholder {0}: Math.min(view === 'tiers' ? GROUP_PAGE : PAGE, group.rows.length - limitOf(group.tier ?? 'all'))
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "再显示 {0} 只"
+msgstr "Show {0} more"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "再来新的，最旧的一条先收起；触发记录照旧留着"
 msgstr "When a new one arrives, the oldest hides first; the trigger log keeps everything"
@@ -8254,6 +8715,14 @@ msgstr "Sealing again means closing at the limit the next day, counted from the 
 msgid "再运行一次 KATANA 程序，它会打开一个新的登录链接（终端里也打印了），用那个链接再开一次。"
 msgstr "Run the KATANA program once more. It opens a new sign-in link (also printed in the terminal); open the app again with that link."
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "最低"
+msgstr "Low"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "最低分"
+msgstr "Minimum score"
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "最后一次取到盘口的时刻（北京时间）"
 msgstr "When the order book was last fetched (Beijing time)"
@@ -8266,6 +8735,12 @@ msgstr "From the latest handoff to this moment"
 #: src/analysis/ashare-tools.ts
 msgid "最后封板"
 msgstr "Last seal"
+
+#. placeholder {0}: REPLAY_LIMITS.symbols
+#. placeholder {1}: props.manual.dropped
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "最多 {0} 只，另有 {1} 只没进"
+msgstr "At most {0} symbols; {1} more left out"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/account-dispatch.ts
@@ -8356,6 +8831,10 @@ msgstr "Max drawdown"
 msgid "execution.risk.limit.maxTrades.name"
 msgstr "Max trades"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "最好 / 最差"
+msgstr "Best / worst"
+
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "最强"
 msgstr "Strongest"
@@ -8373,8 +8852,11 @@ msgstr "Top themes"
 msgid "最快"
 msgstr "Fastest"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/premarket-tools.ts
@@ -8427,9 +8909,9 @@ msgstr "Last {n}"
 msgid "最近 5 个交易日涨停只数：{0}"
 msgstr "Limit-ups over the last 5 trading days: {0}"
 
-#: src/analysis/ashare-tools.ts
-msgid "最近一个交易日的盘口异动（封板、开板、拉升、跳水、大单），新的在上面，按类筛"
-msgstr "The latest session's intraday moves (seals, breaks, spikes, dives, block trades), newest first, filterable by kind"
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "最近一个交易日的盘口异动，新的在上。右边的数是那一刻的涨跌幅。"
+msgstr "Order-book moves from the latest trading day, newest first. The number on the right is the change at that moment."
 
 #. placeholder {0}: toast.spoken
 #: src/shell/alerts/AlertToasts.tsx
@@ -8483,6 +8965,10 @@ msgstr "Last error"
 #: src/connections/service/engine.ts
 msgid "最长持仓分钟数"
 msgstr "Maximum holding minutes"
+
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "最高"
+msgstr "High"
 
 #. placeholder {0}: card.highest
 #. placeholder {0}: group.maxBoards
@@ -8637,6 +9123,8 @@ msgstr "Faulted"
 msgid "出错：{0}"
 msgstr "Error: {0}"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "分"
 msgstr "Score"
@@ -8660,6 +9148,11 @@ msgstr "Histogram"
 #: src/connections/service/engine.ts
 msgid "分批止盈"
 msgstr "Staged take-profit"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "分数"
+msgstr "Score"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8691,6 +9184,11 @@ msgstr "Intraday and daily bars are compressed on the way to the page. Can be of
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "分时压缩"
 msgstr "Intraday compression"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "分时均价"
+msgstr "Average price"
 
 #: src/connections/sources/dataset-names.ts
 msgid "分时数据"
@@ -8739,6 +9237,7 @@ msgstr "Dividends"
 msgid "分红送转"
 msgstr "Dividends"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -8763,10 +9262,43 @@ msgstr "minutes"
 msgid "service.ashare.cap.minute"
 msgstr "Minute bars"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/minute-signals-tool.ts
+msgid "分钟信号"
+msgstr "Minute Signals"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-minute-signals.title"
+msgstr "Minute Signals"
+
+#. placeholder {0}: props.symbol
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "分钟信号只看沪深京 A 股；{0} 不是。"
+msgstr "Minute Signals covers China A-shares only; {0} is not one."
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "分钟信号回放"
+msgstr "Intraday minute signal replay"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "分钟信号的页"
+msgstr "Minute Signals page"
+
 #: src/shell/settings/RefreshSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "分钟线间隔"
 msgstr "Minute-bar interval"
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "分钟读数"
+msgstr "Intraday minute features"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "分项构成"
+msgstr "Breakdown"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "切入"
@@ -8941,11 +9473,12 @@ msgstr "Just now"
 msgid "market.badge.chinext.label"
 msgstr "C"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "创业板"
 msgstr "ChiNext"
@@ -8970,6 +9503,10 @@ msgstr "ChiNext"
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "创业板指（%）"
 msgstr "ChiNext (%)"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "创业板综"
+msgstr "ChiNext Composite"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "创建"
@@ -9000,16 +9537,26 @@ msgstr "Remove {0}"
 msgid "删掉 {locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。"
 msgstr "This deletes {locale} and all its translations and cannot be undone. If the interface is using it, it goes back to Chinese."
 
+#. placeholder {0}: item.name
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "删掉「{0}」"
+msgstr "Delete \"{0}\""
+
 #: src/shell/agents/AgentRow.tsx
 msgctxt "tooltip"
 msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgstr "Remove its record: if it connects again it starts fresh, read-only"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "删掉我的音频"
+msgstr "Delete my audio"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.deleteUiOnly"
 msgstr "Accounts can only be deleted in the interface"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "删除"
 msgstr "Delete"
@@ -9078,10 +9625,32 @@ msgstr "Delete this language"
 msgid "hotkey.chart.deleteDrawing.name"
 msgstr "Delete selected drawings"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "判不了"
+msgstr "Cannot judge"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "判不了昨日是否涨停"
+msgstr "Cannot tell whether it hit limit up yesterday"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "判不了的原因"
+msgstr "Why not judged"
+
 #: src/analysis/adapters/RatingDial.tsx
 #: src/shell/alerts/WatchFields.tsx
 msgid "判断"
 msgstr "Verdict"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "判断不了"
+msgstr "Cannot judge"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "判断不了：09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给），分不出之后新增多少"
+msgstr "Unknown: no 09:20 turnover (that snapshot was not saved, or it is still 0: the upstream gives none before the 09:25 match), so the amount added afterwards is unknown"
 
 #: src/analysis/financials-model.ts
 msgid "利润总额"
@@ -9106,6 +9675,16 @@ msgstr "To"
 #: src/shell/alerts/AlertDialog.tsx
 msgid "到期"
 msgstr "Expiry"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badDate"
+msgstr "Write the due date as year-month-day"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.dateBeforeBuy"
+msgstr "The due date must be a trading day after the buy date"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -9144,6 +9723,10 @@ msgstr "Day -3"
 msgid "前 4 日"
 msgstr "Day -4"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "前 5 个交易日凑不齐成交额（新股、停过牌或存档缺日）"
+msgstr "Turnover for the previous 5 sessions is incomplete (newly listed, suspended, or missing from the archive)"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "前一个交易日在池"
 msgstr "In pool on prior trading day"
@@ -9159,6 +9742,14 @@ msgstr "The previous session's limit-ups grouped by their streak that day. Deepe
 #: src/analysis/ashare-tools.ts
 msgid "前一个交易日涨停的票按几板分档，一只一块，底色按今天涨跌深浅，点一只联动品种"
 msgstr "The previous session's limit-ups grouped by streak, one cell each, shaded by today's change; click one to link the symbol"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "前一根"
+msgstr "Previous"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "前一根 {prev} {before} {threshold} {after} 这一根 {value}"
+msgstr "previous {prev} {before} {threshold} {after} this bar {value}"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "前值"
@@ -9356,10 +9947,10 @@ msgstr "BJ"
 msgid "market.venue.bse.mark"
 msgstr "BSE"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
 msgstr "BSE"
@@ -9386,11 +9977,16 @@ msgstr "Northbound net"
 msgid "北证 50"
 msgstr "BSE 50"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "北证50"
+msgstr "BSE 50"
+
 #: src/shell/menus/QuickSearch.tsx
 msgid "匹配 {alias}"
 msgstr "Matches {alias}"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/cycle-tools.ts
 #: src/analysis/digest-tools.ts
@@ -9415,6 +10011,11 @@ msgstr "Interval low"
 #: src/analysis/board.ts
 msgid "区间与榜单"
 msgstr "Ranges and rankings"
+
+#. placeholder {0}: REPLAY_LIMITS.days
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "区间最长 {0} 天（TSP 同样的上限）。"
+msgstr "The range can be at most {0} days (the same limit as TSP)."
 
 #: src/analysis/brief/resolve.ts
 msgid "区间总结只能引某一条新闻，不能引整张表"
@@ -9458,9 +10059,18 @@ msgstr "Range change (%)"
 msgid "区间走势"
 msgstr "Period trend"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "区间里一次都没触发。"
+msgstr "No triggers in this range."
+
 #: src/analysis/cycle-tools.ts
 msgid "区间里当过第一的主线"
 msgstr "Mainlines ranked #1 in period"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "区间里没有分钟数据"
+msgstr "No minute data in the range"
 
 #: src/analysis/cycle-tools.ts
 msgid "区间里没有当过第一的主线"
@@ -9491,6 +10101,10 @@ msgstr "Crosshair"
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.break"
 msgstr "Midday break (11:30-13:00), orders are not accepted: place the order after 13:00"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "半天市"
+msgstr "Half day"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "协作"
@@ -9823,6 +10437,10 @@ msgstr "Could not load daily bars for {symbol}: {text}"
 msgid "取不到："
 msgstr "Unavailable: "
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "取不到分钟 K。"
+msgstr "Could not get minute bars."
+
 #. placeholder {0}: preview.total
 #. placeholder {1}: preview.rows.length
 #: src/shell/connections/CustomSourceEditor.tsx
@@ -9832,6 +10450,11 @@ msgstr "Got {0} rows; the first {1} are below (in standard columns)"
 #: src/analysis/adapters/SentimentView.tsx
 msgid "取数中"
 msgstr "Loading"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "取数出错"
+msgstr "Fetch failed"
 
 #: src/analysis/brief/book.ts
 msgid "取数失败，下次再判：{reason}"
@@ -9963,8 +10586,13 @@ msgstr "The passphrase needs at least 8 characters"
 #: src/analysis/adapters/FinancialsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
+#: src/analysis/adapters/RuleInfo.tsx
 msgid "口径"
 msgstr "Basis"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权"
+msgstr "Method: weighted sum of gap vs price limit, turnover ratio, after-09:20 bidding and yesterday's streak"
 
 #: src/analysis/history-tools.ts
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
@@ -9995,6 +10623,19 @@ msgstr "Another service process is holding this data directory, so this process 
 msgid "另一个本机服务正在录，到它那边改；它退出后这里会接着录。"
 msgstr "Another local service is recording; change it there. This one takes over when it exits."
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "另存为"
+msgstr "Save as"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "另存的规则"
+msgstr "Saved rule sets"
+
+#. placeholder {0}: missed.length - MISSED_SHOWN
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "另有 {0} 只"
+msgstr "{0} more"
+
 #. placeholder {0}: stat.members.length - MEMBER_ROWS
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "另有 {0} 只未列出"
@@ -10024,6 +10665,10 @@ msgstr "{cross} more belong mainly to other themes (dimmed)"
 #: src/ui/grid-texts.ts
 msgid "另有 {hidden, plural, other {# 行}}"
 msgstr "{hidden, plural, one {# more row} other {# more rows}}"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "另有只数"
+msgstr "More stocks"
 
 #. placeholder {0}: row.eventCount - row.events.length
 #: src/analysis/adapters/SealBookView.tsx
@@ -10076,10 +10721,6 @@ msgstr "A reduce-only order can't carry take-profit or stop-loss"
 #: src/analysis/near-limit-tool.ts
 msgid "只列今天最高价距涨停 3% 以内的个股，每分钟取一次价格。价格到涨停价就算触板，不看封单；一分钟内触板又打开的，回看时不计入。「今天进过这个范围」里，开盘就涨停的个股打开后才计入。"
 msgstr "Lists only stocks whose high came within 3% of the limit today, checked once a minute. Touching the limit price counts as reaching it, whatever the queue; a touch shorter than a minute is left out when you drag back. Counts cover today; stocks that opened at the limit count only after they reopen."
-
-#: src/analysis/ashare-tools.ts
-msgid "只列最新的 200 条，约 30 秒重取一次。上游只有最近一个交易日的，没有往日。B 股这类不在品种目录里的证券不列。右边的数是那一刻的涨跌幅。数据来自东方财富的公开网页接口，不是官方 API。"
-msgstr "Only the latest 200 entries, refetched about every 30 seconds. The upstream only has the latest session, no earlier days. Securities outside the instrument directory, such as B-shares, are not listed. The number on the right is the change at that moment. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/ashare-tools.ts
 msgid "只列涨幅最高的 200 个板块，涨跌幅是板块指数的：概念不含昨日涨停这类不是题材的，行业是申万二级。上游只给上涨家数和成分股只数，没有下跌家数。点一行换的是联动组的板块。只有当天的行情。数据来自腾讯的公开网页接口，不是官方 API。"
@@ -10136,9 +10777,19 @@ msgid "只有已接受的稿能改"
 msgstr "Only accepted drafts can be edited"
 
 #. js-lingui-explicit-id
+#: packages/ledger/src/actions/account-dispatch.ts
+msgid "ledger.account.localLiquidation"
+msgstr "Only local matching can record positions waiting to be liquidated"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.triggerOnlyLegs"
 msgstr "Only take-profit and stop-loss orders can pick a trigger price type"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "只有每分钟收盘价"
+msgstr "Minute closes only"
 
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
@@ -10557,10 +11208,16 @@ msgstr "Rank change"
 msgid "名次波动"
 msgstr "Rank volatility"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/adapters/SealBookView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-density-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -10769,6 +11426,10 @@ msgstr "Interval"
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "命中"
+msgstr "Hit"
+
 #: src/analysis/tools.ts
 msgid "命中天数"
 msgstr "Days hit"
@@ -10884,12 +11545,24 @@ msgid "四个池子的列不全一样：炸板池没有连板和封单额，跌�
 msgstr "The four pools do not share all columns: the broken pool has no consecutive boards or seal value, the limit-down pool has no first-seal time and its board column is replaced by consecutive limit-downs, and previous limit-ups have no seal value or status; a missing cell shows \"—\". Resealed means a limit-up that opened and sealed again. A seal value above 100 million is shown in the rising colour. For previous limit-ups the change is today's performance. Data comes from Eastmoney public web endpoints, not an official API."
 
 #: src/analysis/board.ts
-msgid "四条时间流并排：涨速、跌速、大单异动、全部盘口异动"
-msgstr "Four time streams side by side: fast risers, fast fallers, large-order anomalies and all market changes"
+msgid "四列并排：涨速、跌速、大单异动、盘中异动"
+msgstr "Four columns side by side: gainers, losers, large orders, intraday moves"
 
 #: src/workspace/templates/templates.ts
 msgid "四格交易"
 msgstr "Four-pane trading"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "四进五+"
+msgstr "4→5+"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "四项合计 {total}，按占比算（不必凑 100）"
+msgstr "The four total {total}; shares are used (no need to add to 100)"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "四项都是 0：没有分，全部算「数据不足」"
+msgstr "All four are 0: no score, everything counts as \"Insufficient data\""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -10944,6 +11617,8 @@ msgid "ledger.source.replay"
 msgstr "Replay"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/connections/sources/service-sources.ts
 #: src/shell/settings/settings-pages.ts
 msgid "回放"
@@ -11018,6 +11693,10 @@ msgstr "The backtest returned no result"
 #: packages/service/src/trading/store.ts
 msgid "service.trading.store.rollbackUnreadable"
 msgstr "The ledger cannot be read after rollback: {detail}"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "回看到 {earliest}：数据源只给最近几个交易日的分钟 K，更早的标「超出回看范围」"
+msgstr "Looks back to {earliest}: the source only gives minute bars for the last few trading days; earlier days are marked \"out of range\""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -11296,6 +11975,10 @@ msgstr "Run this command in your terminal to register with Claude Code (for othe
 msgid "在联动组里换到 {value}"
 msgstr "Switch linked group to {value}"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "在联动组里选一只沪深京 A 股，这里逐分钟写它今天的读数。"
+msgstr "Pick a China A-share in the link group to see today's readings minute by minute."
+
 #: src/connections/connect/connection.ts
 msgid "在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。"
 msgstr "On the computer that runs QMT, install qmtcli, log in to QMT and start the strategy bridge (qmtcli doctor --accept all green), then enter the command here (usually just qmtcli). It shows the account and can place orders (orders go through the execution gateway)."
@@ -11367,6 +12050,15 @@ msgstr "The venue does not have this order"
 msgid "execution.ended.venueLostOrder"
 msgstr "The venue does not have this order (left over from the previous page); cancel it"
 
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "均价"
+msgstr "Avg price"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "均价"
+msgstr "Avg"
+
 #: src/analysis/tools.ts
 msgid "均值"
 msgstr "Mean"
@@ -11386,6 +12078,36 @@ msgstr "Moving average crossover"
 #: src/analysis/script/strategy-labels.ts
 msgid "均线交叉（策略）"
 msgstr "Moving average cross (strategy)"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准 {prev} 收盘"
+msgstr "Baseline {prev} close"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "基准指数"
+msgstr "Benchmark"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准的日子对不上，额比与接力两项没算"
+msgstr "The baseline is for a different day; turnover ratio and streak were not scored"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准的日子对不上，额比没算"
+msgstr "The baseline is for a different day; turnover ratio was not scored"
+
+#. placeholder {0}: problemText(model.baseReason)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准缺，额比与接力两项没算：{0}"
+msgstr "Baseline missing; turnover ratio and streak were not scored: {0}"
+
+#. placeholder {0}: problemText(model.baseReason)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "基准缺，额比没算：{0}"
+msgstr "Baseline missing; turnover ratio was not scored: {0}"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "基准里没有这只（新股，或基准没取到）"
+msgstr "Not in the baseline (newly listed, or the baseline was not fetched)"
 
 #: src/analysis/financials-model.ts
 msgid "基数为负，不算"
@@ -11445,6 +12167,7 @@ msgstr "Holdings changes"
 msgid "增持与不减持"
 msgstr "Buys and no-sale pledges"
 
+#: src/shell/alerts/AlertDialog.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "声音"
 msgstr "Sound"
@@ -11452,6 +12175,10 @@ msgstr "Sound"
 #: src/workspace/backup/backup-entries.ts
 msgid "声音与提醒"
 msgstr "Sounds and alerts"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "声音太小，几乎听不见，没有导入"
+msgstr "The sound is too quiet to hear, so it was not imported"
 
 #: src/shell/settings/BackupSection.tsx
 #: src/shell/settings/settings-pages.ts
@@ -11513,6 +12240,7 @@ msgstr "Fallback source, definition mismatch: {0}"
 msgid "备用来源，口径差：{difference}"
 msgstr "Fallback source. Difference in definition: {difference}"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "复制"
@@ -11715,7 +12443,11 @@ msgctxt "unlock tier"
 msgid "大"
 msgstr "L"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/minute-labels.ts
+msgid "大于"
+msgstr "above"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "大单"
 msgstr "Block trades"
 
@@ -11799,6 +12531,15 @@ msgstr "Failed"
 msgid "套到当前的图上"
 msgstr "Apply to the current chart"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "套用"
+msgstr "Apply"
+
+#: src/shell/settings/settings-pages.ts
+#: src/shell/settings/SoundSettingsPage.tsx
+msgid "套装"
+msgstr "Sound set"
+
 #: src/connections/agent/agent-permissions.ts
 msgctxt "preset"
 msgid "委托"
@@ -11837,6 +12578,10 @@ msgstr "Save as template"
 msgid "存为模板…"
 msgstr "Save as template…"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "存档没有"
+msgstr "Not archived"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "存档里头一天"
 msgstr "First day in archive"
@@ -11844,6 +12589,16 @@ msgstr "First day in archive"
 #: src/analysis/history-tools.ts
 msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 msgstr "No archived day is close to this one: widen the tolerance or pick another reading"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.paperStopped"
+msgstr "Saving failed. Simulated matching has stopped. Restart the local service to continue from the last saved state."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayStopped"
+msgstr "Saving failed. Simulated matching has stopped. Reopen this replay to continue from the last saved state."
 
 #: src/analysis/financials-model.ts
 msgid "存货"
@@ -11875,6 +12630,7 @@ msgstr "Install extension"
 msgid "安装版直接连"
 msgstr "Installed app: just connect"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/connections/SourcesImport.tsx
 #: src/shell/menus/SymbolSearch.tsx
@@ -12176,7 +12932,9 @@ msgid "导出 .po"
 msgstr "Export .po"
 
 #: src/analysis/adapters/AttributionChart.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "导出 CSV"
 msgstr "Export CSV"
@@ -12293,6 +13051,11 @@ msgstr "Seal / turnover"
 msgid "封板"
 msgstr "Sealed"
 
+#. placeholder {0}: vane.sealed
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "封板 {0}"
+msgstr "Sealed {0}"
+
 #: src/analysis/ashare-tools.ts
 msgid "封板上榜"
 msgstr "Listed and sealed"
@@ -12368,6 +13131,10 @@ msgctxt "unlock tier"
 msgid "小"
 msgstr "S"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "小于"
+msgstr "below"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.H"
@@ -12384,6 +13151,10 @@ msgstr "Labor"
 #: src/analysis/adapters/RecapHeadView.tsx
 msgid "尾盘"
 msgstr "Close"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "层级"
+msgstr "Tier"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "屏幕"
@@ -12670,6 +13441,10 @@ msgstr "stopped"
 msgid "已停止"
 msgstr "Stopped"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "已关"
+msgstr "Off"
+
 #: src/analysis/adapters/NextSealView.tsx
 msgid "已再涨停"
 msgstr "Sealed again"
@@ -12753,7 +13528,9 @@ msgstr "Copied"
 msgid "已复制 {0} 个代码"
 msgstr "Copied {0} codes"
 
+#. placeholder {0}: filtered.length
 #. placeholder {0}: rows.length
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "已复制 {0} 行"
 msgstr "Copied {0} rows"
@@ -12817,8 +13594,10 @@ msgstr "Exported {0} stocks; put the file in TDX's T0002/blocknew folder"
 msgid "已导出 {0} 只；{1} 只认不出交易所，没写进去"
 msgstr "Exported {0} stocks; {1} with an unknown exchange were left out"
 
+#. placeholder {0}: filtered.length
 #. placeholder {0}: rows.length
 #. placeholder {0}: sheet.lines.length
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "已导出 {0} 行"
@@ -12999,10 +13778,15 @@ msgstr "Undone"
 msgid "已撮合 {0}，未撮合 {1}"
 msgstr "Matched {0}, unmatched {1}"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "已攒 {pending} 分钟的行情，满 5 分钟后给出涨速"
+msgstr "{pending} min of quotes collected; speed appears after 5 minutes"
+
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "已收藏"
 msgstr "Starred"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "已改"
 msgstr "Changed"
@@ -13085,6 +13869,11 @@ msgstr "{used} used"
 msgid "已用 {used}，上限 {cap}；到了上限先删最旧的一天"
 msgstr "{used} used of {cap}; at the limit the oldest day is deleted first"
 
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "已算"
+msgstr "Evaluated"
+
 #: src/workspace/proposals.ts
 msgid "已经接受了，正在执行"
 msgstr "Already accepted, running now"
@@ -13144,11 +13933,6 @@ msgid "已经有这种语言了"
 msgstr "That language already exists"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/replay-venue.ts
-msgid "execution.venue.alreadyTriggered"
-msgstr "It has already triggered, so the trigger price cannot be changed"
-
-#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.action.expiredResume"
 msgstr "The expiration time has passed; set a new expiration time first"
@@ -13172,7 +13956,7 @@ msgctxt "tooltip"
 msgid "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 msgstr "Installed extension packs: version, permissions and what each registers (tools, board templates, datasets, palettes, language packs, help). You see the permissions before installing, and nothing installs until you approve; you can also uninstall."
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "已触发"
 msgstr "Triggered"
 
@@ -13587,6 +14371,11 @@ msgstr "The close did not fill. The {side} {qty} position is still open and its 
 msgid "平台函数出错"
 msgstr "Platform function failed"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/trades.ts
+msgid "ledger.fail.invalidCover"
+msgstr "Platform cover must be positive and accompany a single paper or replay fill."
+
 #: src/analysis/cycle-tools.ts
 msgid "平均主线分"
 msgstr "Avg mainline score"
@@ -13763,6 +14552,18 @@ msgstr "Limit-up break count"
 msgid "开模拟盘账户"
 msgstr "Open a paper account"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "开盘→收盘"
+msgstr "Open→close"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "开盘买入收红"
+msgstr "Bought at open, closed up"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "开盘到收盘 · 均值"
+msgstr "Open to close · average"
+
 #: src/analysis/adapters/RecapHeadView.tsx
 msgid "开盘半小时"
 msgstr "First 30 min"
@@ -13808,14 +14609,18 @@ msgstr "Reopened"
 msgid "开过板又封回涨停的票，最近封住的在上面"
 msgstr "Stocks that opened and sealed limit up again, latest seal on top"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "开高低齐全"
+msgstr "Full high/low bars"
+
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/trade-review/TradeReview.tsx
 msgid "异动"
 msgstr "Anomaly"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "异动边缘"
@@ -13923,6 +14728,14 @@ msgctxt "tooltip"
 msgid "弹出提示在窗口的哪个角：右下、左下、右上、左上"
 msgstr "Which corner of the window notices appear in: bottom right, bottom left, top right, top left"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "强信号"
+msgstr "Strong"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "强信号 ≥"
+msgstr "Strong ≥"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 msgid "强势"
@@ -13968,6 +14781,14 @@ msgstr "Strong buy"
 #: src/analysis/adapters/RatingDial.tsx
 msgid "强烈卖出"
 msgstr "Strong sell"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "归一"
+msgstr "Normalized"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "归一与分档"
+msgstr "Normalization and tiers"
 
 #: src/analysis/financials-model.ts
 msgid "归母净利润"
@@ -14037,6 +14858,10 @@ msgstr "Every seat on the day's board: how many stocks it touched, its buys, sel
 msgid "当天最高连板数"
 msgstr "Highest consecutive limit-up streak that day"
 
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "当天分时走势"
+msgstr "Intraday price today"
+
 #: src/analysis/history-tools.ts
 msgid "当天封板率"
 msgstr "Seal rate that day"
@@ -14076,6 +14901,10 @@ msgstr "Today's dragon-tiger board ranked by net buy amount. Click a stock to se
 #: src/analysis/ashare-tools.ts
 msgid "当日"
 msgstr "Day 0"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "当日没有数"
+msgstr "No data that day"
 
 #: src/analysis/cycle-tools.ts
 msgid "当日涨幅"
@@ -14224,6 +15053,10 @@ msgstr "Rapid rise, sector move"
 msgid "快速涨跌"
 msgstr "Fast risers and fallers"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "快速选区间"
+msgstr "Quick range"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgid "念哪几档"
 msgstr "Levels to read"
@@ -14237,6 +15070,10 @@ msgstr "Done. Heard nothing? Check the system volume and the volume above"
 msgid "怎么在 OKX 建 API"
 msgstr "How to create an API key on OKX"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "怎么算"
+msgstr "How it is computed"
+
 #: src/shell/GlobalEstop.tsx
 msgid "急停会停什么"
 msgstr "What the emergency stop does"
@@ -14247,6 +15084,7 @@ msgstr "What the emergency stop does"
 msgid "execution.risk.limit.grossExposure.name"
 msgstr "Gross notional exposure"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "总市值"
@@ -14302,6 +15140,7 @@ msgstr "Restore aggressive trades"
 msgid "恢复交易栏默认设置"
 msgstr "Reset trading bar"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "恢复默认"
 msgstr "Reset"
@@ -14487,7 +15326,7 @@ msgstr "Fill details"
 msgid "成交没取到"
 msgstr "Turnover unavailable"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "成交量"
 msgstr "Volume"
 
@@ -14498,6 +15337,9 @@ msgstr "Volume Stats"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -14568,6 +15410,10 @@ msgstr "My templates"
 msgid "我的脚本满了（最多 {MAX_SAVED_SCRIPTS} 个），先删几个"
 msgstr "My scripts is full (at most {MAX_SAVED_SCRIPTS}); delete some first"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "我的音频…"
+msgstr "My audio…"
+
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.category.screenshot"
@@ -14618,6 +15464,10 @@ msgstr "Move selected down one row"
 #: src/analysis/brief/book.ts
 msgid "手写了一条明日验证（判 {target}）"
 msgstr "Added a manual next-day check (evaluates {target})"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "手填"
+msgstr "Enter codes"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -14849,6 +15699,16 @@ msgid "ledger.intent.approvalPair"
 msgstr "Write both the approver and the approval time, or neither"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLot"
+msgstr "Unknown lot"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badCost"
+msgstr "The lot cost must be above 0"
+
+#. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
 msgid "service.engine.noConfig"
 msgstr "engine.toml not found"
@@ -14931,6 +15791,21 @@ msgstr "Parabolic SAR Strategy"
 msgid "抛物线转向策略 · Parabolic SAR Strategy"
 msgstr "Parabolic SAR Strategy"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹"
+msgstr "Late bidding"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹占比"
+msgstr "Late bidding share"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "抢筹贡献"
+msgstr "Late bidding points"
+
 #: src/analysis/premarket-tools.ts
 msgid "报价时刻"
 msgstr "Quote time"
@@ -14993,9 +15868,18 @@ msgstr "Split left"
 msgid "拆解"
 msgstr "Breakdown"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "拉升与新高"
 msgstr "Spikes and new highs"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-rocket-changes.title"
+msgstr "Rocket moves"
+
+#: src/analysis/ashare-tools.ts
+msgid "拉升异动"
+msgstr "Rocket moves"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "拒绝"
@@ -15060,6 +15944,11 @@ msgstr "Open interest"
 msgid "execution.levels.stale"
 msgstr "The position or its exits changed. Refresh and try again."
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.editInLot"
+msgstr "Edit lot reminders together from Set lot reminders… on the position"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "持仓时长"
 msgstr "Holding time"
@@ -15071,6 +15960,11 @@ msgstr "Position mode"
 #: src/analysis/premarket-tools.ts
 msgid "持卖"
 msgstr "Short"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badHold"
+msgstr "Holding days must be a whole number of at least 1"
 
 #. placeholder {0}: rates.spotMaker
 #. placeholder {1}: rates.spotTaker
@@ -15105,6 +15999,10 @@ msgstr "Indices"
 #: packages/market/src/catalog.ts
 msgid "market.segment.index"
 msgstr "Indices"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "指数缺数据"
+msgstr "Index data missing"
 
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/RatingDial.tsx
@@ -15155,7 +16053,7 @@ msgid "按下新的组合键（Esc 取消，Backspace 清除）"
 msgstr "Press the new keys (Esc cancels, Backspace clears)"
 
 #: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "按事件"
 msgstr "Per event"
 
@@ -15186,6 +16084,10 @@ msgstr "Hold \"E-stop\" for {0} s to trigger it; release early to cancel. Holdin
 msgid "按住面板标题或页签拖到别的格子：落在中间并成页签，落在上下左右边上拆出新的一格；Esc 取消。"
 msgstr "Drag a panel title or tab onto another pane: drop it in the middle to stack it as a tab, or on an edge to split off a new pane. Esc cancels."
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "按信号筛"
+msgstr "Filter by signal"
+
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 msgid "按偏移排"
 msgstr "By offset"
@@ -15202,10 +16104,18 @@ msgstr "Aligned by announcement date: a trading day only sees reports announced 
 msgid "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
 msgstr "Aligned to announcement dates: a trading day only sees numbers announced on earlier days (announcements usually come after the close, so they count from the next day). Replay never shows numbers that were not public yet; a correction also takes effect the next day."
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "按分"
+msgstr "By score"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
 msgstr "All shortcuts, grouped by category. Rebind, clear or restore defaults. A clash with another action is not saved. Changed keys apply to all workspaces"
+
+#: src/analysis/ashare-tools.ts
+msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
+msgstr "Scores each stock's opening auction with editable rules into four tiers (rule-based, not calibrated against history): minimum score, high-open volatility and volume-gap badges, click a row for the breakdown; past days and CSV export"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgctxt "tooltip"
@@ -15224,6 +16134,10 @@ msgstr "The main-line score (0–100) weights the rank of limit-up count, highes
 msgid "按标签筛选"
 msgstr "Filter by tag"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "按档位筛"
+msgstr "Filter by tier"
+
 #: src/analysis/ashare-tools.ts
 msgid "按概念或行业聚合当天的涨停梯队，涨停家数、最高板、档位、二板以上加权成主线分，前 30；点一行联动龙头"
 msgstr "Aggregates the day's limit-up ladder by concept or industry, weighting limit-up count, highest streak, tiers, and 2+ limit-ups into a mainline score (top 30). Click a row to link the leader"
@@ -15232,11 +16146,6 @@ msgstr "Aggregates the day's limit-up ladder by concept or industry, weighting l
 msgctxt "tooltip"
 msgid "按现在的语音、语速、音量念一句"
 msgstr "Reads one sentence with the current voice, rate and volume"
-
-#: src/shell/settings/SoundSettingsPage.tsx
-msgctxt "tooltip"
-msgid "按现在的音量"
-msgstr "At the current volume"
 
 #: src/workspace/templates/templates.ts
 msgid "按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板"
@@ -15250,6 +16159,10 @@ msgstr "Group by type"
 msgctxt "tooltip"
 msgid "按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令"
 msgstr "Creates a ZIP by category: workspaces, preferences, watchlists, alerts, rules, tasks, data sources, extension list, ledger. Secrets are off by default and need a passphrase"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "按类筛"
+msgstr "Filter by type"
 
 #: src/analysis/tools.ts
 msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
@@ -15288,6 +16201,7 @@ msgstr "Group by theme"
 msgid "挤不下的线没标名字，悬停线或看十字线读数"
 msgstr "Lines without room are not labeled; hover a line or read the crosshair"
 
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "振幅"
@@ -15326,6 +16240,9 @@ msgid "换品种为 {symbol}"
 msgstr "Change instrument to {symbol}"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 msgid "换手"
@@ -15354,12 +16271,12 @@ msgstr "Rank"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/SealBookView.tsx
-#: src/analysis/ashare-tools.ts
 #: src/analysis/premarket-tools.ts
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "排序"
 msgstr "Sort"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "排法"
@@ -15380,6 +16297,15 @@ msgstr "Exclude themes"
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "接了 {turns} 次棒"
 msgstr "Took the lead {turns} times"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "接力"
+msgstr "Streak"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "接力贡献"
+msgstr "Streak points"
 
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/TrialBar.tsx
@@ -15426,7 +16352,7 @@ msgstr "Follow, hold to now"
 msgid "接着查。"
 msgstr "Continuing the check."
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "接近度"
 msgstr "Proximity"
 
@@ -15458,6 +16384,11 @@ msgstr "Submit order"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "提供方"
 msgstr "Provider"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.badLead"
+msgstr "Days ahead must be a whole number of at least 0"
 
 #: src/shell/alerts/AlertToasts.tsx
 msgid "提示"
@@ -15496,6 +16427,11 @@ msgstr "Sound is off: click to turn on, right-click to set volume"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
+msgid "提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听"
+msgstr "Which sound set to use: Wood, Metal, Kalimba, Jazz night, Neon or Classic. Click one to switch and hear it"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
 msgid "提示音的大小"
 msgstr "Sound volume"
 
@@ -15506,7 +16442,7 @@ msgstr "Mute alert sound"
 #: src/logging/log.ts
 #: src/shell/menus/MainMenu.tsx
 #: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "提醒"
 msgstr "Alert"
 
@@ -15514,6 +16450,21 @@ msgstr "Alert"
 #: src/panels/catalog.ts
 msgid "panel.alerts.title"
 msgstr "Alerts"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音"
+msgstr "Alerts, orders (placed, filled, cancelled, rejected and more) and connections (data sources, local service, accounts): switch, preview and change each"
+
+#: src/shell/settings/SoundSettingsPage.tsx
+msgctxt "tooltip"
+msgid "提醒、订单和连接变化时响"
+msgstr "Sounds on alerts, orders and connection changes"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧"
+msgstr "Master switch for alert, order and connection sounds. When off, on-screen notices still show"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -15538,6 +16489,11 @@ msgstr "When an alert fires, also send an operating system notification, visible
 msgctxt "tooltip"
 msgid "提醒触发的弹出提示到时自己收起；关了一直留着"
 msgstr "Notices from fired alerts close on their own after the set time; when off they stay until dismissed"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.mismatch"
+msgstr "The reminders do not match the lot"
 
 #: src/connections/agent/alice-sim.ts
 msgid "提问场景只有这一轮，开新对话再试别的。"
@@ -15844,6 +16800,10 @@ msgstr "Go long on a close above the previous 20-bar high. Exit below the previo
 msgid "收盘连续 3 根高于前收进多，连续 3 根低于前收进空"
 msgstr "Long after 3 consecutive closes above the previous close, short after 3 below"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "收红"
+msgstr "Closed up"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
 msgid "execution.risk.tightenApplied"
@@ -15885,6 +16845,7 @@ msgstr "No favorite instruments match"
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/connections/SourcesImport.tsx
 #: src/shell/GlobalEstop.tsx
 msgid "收起"
@@ -15927,6 +16888,10 @@ msgstr "Change to all workspaces"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
 msgstr "Changes apply to later fills only: recorded fills, fees and NAV are not recalculated."
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "改了立刻按新规则重算；每个数都有默认值"
+msgstr "Changes are rescored at once; every number has a default"
 
 #: src/agent/ops.ts
 msgid "改列 {id}"
@@ -16050,6 +17015,21 @@ msgstr "Relaxation applied"
 msgid "execution.risk.cooling"
 msgstr "A relaxation cools down for 24 hours: the old limit stays in force meanwhile, and you confirm once more when the time is up for it to take effect"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "放量"
+msgstr "Volume surge"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "放量比"
+msgstr "Volume ratio"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "放量高开"
+msgstr "Volume-backed gap up"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "政府"
 msgstr "Government"
@@ -16079,6 +17059,10 @@ msgstr "Data"
 msgid "panel.dataStatus.title"
 msgstr "Data"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "数据不足"
+msgstr "Insufficient data"
+
 #: src/shell/settings/settings-pages.ts
 msgid "数据与扩展"
 msgstr "Data and extensions"
@@ -16087,6 +17071,10 @@ msgstr "Data and extensions"
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthMalformed"
 msgstr "malformed data"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "数据日期"
+msgstr "Data date"
 
 #: src/analysis/RawDataView.tsx
 #: src/ui/Cite.tsx
@@ -16314,6 +17302,10 @@ msgstr "Disconnected for too long; trades in between were not backfilled"
 msgid "新价格坐标轴"
 msgstr "New price scale"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "新低"
+msgstr "New low"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "新入池"
 msgstr "New to pool"
@@ -16474,6 +17466,10 @@ msgstr "New window"
 msgid "新股"
 msgstr "IPO"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "新股不设涨跌幅"
+msgstr "New listing, no price limit"
+
 #: src/connections/agent/agent-trust.ts
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "新闻"
@@ -16492,6 +17488,10 @@ msgstr "News · {source} · {when} · {title}"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "新面板"
 msgstr "New panel"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "新高"
+msgstr "New high"
 
 #: src/analysis/RawDataView.tsx
 msgid "新鲜度"
@@ -16539,6 +17539,11 @@ msgstr "No issues"
 msgid "无法并入，请腾出页签位置"
 msgstr "Make room for another tab to dock this panel."
 
+#. placeholder {0}: model.idle.length
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "无竞价成交 {0}"
+msgstr "No auction trades {0}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.D"
@@ -16560,6 +17565,11 @@ msgstr "Daily compression"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "日 K 没取到"
 msgstr "Daily candles unavailable"
+
+#. placeholder {0}: day.limitError
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "日 K 没取到，涨跌停价判断不了：{0}"
+msgstr "Daily bars failed to load, limit prices can't be judged: {0}"
 
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx
@@ -16614,6 +17624,10 @@ msgstr "Daily profit cap"
 msgid "日线"
 msgstr "Daily"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "日线存档还没备齐，60 日新高新低暂缺"
+msgstr "Daily bar archive is not complete yet; 60-day highs and lows are unavailable"
+
 #: src/analysis/script/strategy-labels.ts
 msgid "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
 msgstr "Buys at next day's open after a sealed daily limit-up close and sells at the following day's open; for A-share daily bars"
@@ -16633,10 +17647,16 @@ msgstr "Day-bar ladder"
 msgid "日线连板梯队"
 msgstr "Limit-up streak ladder"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "旧规则未核对"
+msgstr "Old rule not verified"
+
 #: src/analysis/tools.ts
 msgid "早报"
 msgstr "Morning brief"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "时刻"
 msgstr "Time"
@@ -16686,6 +17706,10 @@ msgstr "Time \"{textValue}\" does not exist in {zone} (DST gap); use a fixed off
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "时间次序"
 msgstr "Time order"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "时间流"
+msgstr "Event stream"
 
 #: src/analysis/view-switch.ts
 msgid "时间线"
@@ -16838,10 +17862,29 @@ msgstr "Yesterday's streak unknown"
 msgid "昨天首板"
 msgstr "First board yesterday"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "昨收"
+msgstr "Previous close"
+
+#. placeholder {0}: prevClose.toFixed(2)
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "昨收 {0}"
+msgstr "Prev close {0}"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "昨日"
 msgstr "Yesterday"
 
+#. placeholder {0}: part.raw
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "昨日 {0} 连板"
+msgstr "{0}-board streak yesterday"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "昨日没涨停"
+msgstr "Not limit up yesterday"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/agent/agent-trust.ts
 msgid "昨日涨停"
@@ -16882,6 +17925,8 @@ msgstr "Yesterday's limit-ups today"
 msgid "昨日盘面"
 msgstr "Yesterday's market"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 msgid "昨日连板"
 msgstr "Previous streak"
@@ -16915,6 +17960,11 @@ msgstr "Show / hide heatmap"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "显示{name}"
 msgstr "Show {name}"
+
+#. placeholder {0}: flagName[flag]
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "显示「{0}」"
+msgstr "Show \"{0}\""
 
 #. placeholder {0}: log.length
 #. placeholder {1}: log.length - LOG_PREVIEW
@@ -16988,9 +18038,14 @@ msgstr "Series"
 msgid "曲线读数"
 msgstr "Curve readings"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "更多"
 msgstr "More"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "更多：规则徽记、复制、导出"
+msgstr "More: rule badges, copy, export"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts
@@ -17064,9 +18119,25 @@ msgstr "Big sell order"
 msgid "有数据源用到本机服务时才连"
 msgstr "Connects when a data source needs the local service"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "有数据的日子都不能算"
+msgstr "No usable day in the data"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "有数的票"
 msgstr "Stocks with data"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "有数的项不到覆盖门槛，分数不作数"
+msgstr "Items with data are below the coverage threshold; the score does not count"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "有数的项占权重 {coverage}%，按在的项重新归一"
+msgstr "Items with data carry {coverage}% of the weight; rescaled over those"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "有数的项占权重低于它不分档"
+msgstr "No tier when items with data carry less weight than this"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "有新版 {version}"
@@ -17093,6 +18164,11 @@ msgstr "Missing minutes (lines break, nothing filled in): {0}"
 msgid "有行情的成分 {0} / {1}"
 msgstr "Members with quotes {0} / {1}"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "有触发"
+msgstr "Triggered"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "有问题"
 msgstr "Problems"
@@ -17216,6 +18292,10 @@ msgstr "Not built"
 msgid "未封住"
 msgstr "Not sealed"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "未开盘"
+msgstr "Not open"
+
 #: src/agent/ops.ts
 msgid "未找到可撤销的模拟盘委托"
 msgstr "No working paper order found to cancel"
@@ -17231,6 +18311,11 @@ msgstr "No live feed"
 #: src/analysis/adapters/AuctionHoldView.tsx
 msgid "未撮合买单"
 msgstr "Unmatched buys"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "未收盘"
+msgstr "Not closed"
 
 #: src/analysis/ashare-tools.ts
 msgid "未晋级"
@@ -17371,9 +18456,17 @@ msgstr "This machine"
 msgid "本机：{existingDetail}"
 msgstr "Local: {existingDetail}"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "本机存不下，没有导入"
+msgstr "Could not store the file on this computer, so it was not imported"
+
 #: src/workspace/backup/backup-sources.ts
 msgid "本机存储写不进去"
 msgstr "Local storage can't be written"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "本机存储写不进去，没有删掉"
+msgstr "Could not write to local storage, so the file was not deleted"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "本机工作区"
@@ -17501,6 +18594,10 @@ msgctxt "tooltip"
 msgid "本机服务有没有连上，和它的版本"
 msgstr "Whether the local service is connected, and its version"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "本机服务没存到 09:25 的最终竞价，开盘价不知道，不拿更早的指示价顶；收盘定稿后按日线的开盘价补上"
+msgstr "This service did not save the final 09:25 auction, so the open price is unknown and no earlier indicative price stands in for it; filled in from the daily bar open after the close is final"
+
 #: src/shell/settings/backup-texts.ts
 msgid "本机服务没接受（{code}）"
 msgstr "The local service didn't accept it ({code})"
@@ -17605,6 +18702,10 @@ msgstr "The local service is not connected: network settings can be viewed and c
 msgid "本机服务没连上：连上以后才能看和清空本地历史。"
 msgstr "The local service is not connected: connect to see and clear local history."
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "本机服务版本旧，这条提醒选的声音没存下来，触发时按设置里的响"
+msgstr "The local service is an older version: this alert's sound was not saved, so it will use the one in settings"
+
 #: src/connections/service/local-service.ts
 msgid "本机服务的回答不是 JSON"
 msgstr "The local service's reply is not JSON"
@@ -17658,6 +18759,10 @@ msgstr "Local http pages can only be embedded in development; production accepts
 msgctxt "tooltip"
 msgid "本机的 OpenAlice，在对话面板里跟你聊天"
 msgstr "The local OpenAlice, which chats with you in the chat panel"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "本机的全市场日线存档里没有那一天"
+msgstr "The local daily bar archive does not have that day"
 
 #: src/connections/connect/connection-state.ts
 msgid "本机进程，没有账户和下单"
@@ -17741,6 +18846,8 @@ msgstr "Institution"
 msgid "机构净买"
 msgstr "Institution net"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "权重"
 msgstr "Weight"
@@ -17780,6 +18887,11 @@ msgstr "Toasts"
 msgid "条件"
 msgstr "Filter"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "分钟信号回放的表单"
+msgid "条件"
+msgstr "Condition"
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 #: packages/alerts/src/watch.ts
@@ -17789,6 +18901,10 @@ msgstr "Unknown condition"
 #: src/analysis/brief/resolve.ts
 msgid "条件只能二选一：比某一列，或看那一行在不在"
 msgstr "Condition must choose one: compare a column, or check whether the row exists"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "条件没成立过"
+msgstr "Condition never held"
 
 #: src/analysis/brief/resolve.ts
 msgid "条件要写比哪一列，或写 exists"
@@ -17852,18 +18968,28 @@ msgstr "Extreme fear"
 msgid "极度贪婪"
 msgstr "Extreme greed"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/PrevSealedView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "板"
 msgstr "boards"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgctxt "分钟信号的读数组"
+msgid "板"
+msgstr "Limits"
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "板上无单"
 msgstr "No seal at limit"
 
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
@@ -18081,6 +19207,14 @@ msgstr "Mark as checked"
 msgid "标准"
 msgstr "Standard"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "标的"
+msgstr "Symbols"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "标的从哪来"
+msgstr "Symbols from"
+
 #: src/analysis/ashare-tools.ts
 msgid "标签"
 msgstr "Label"
@@ -18107,6 +19241,10 @@ msgstr "The tag group is {list}"
 #: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.needsName"
 msgstr "A tag needs a name (1 to 64 characters)"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "标记"
+msgstr "Mark"
 
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "标识不合规"
@@ -18140,6 +19278,10 @@ msgstr "Sample {0} · last checked {1}"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "样本 {0} · 还没检测过"
 msgstr "Sample {0} · not checked yet"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "样本 {pending} 分钟"
+msgstr "{pending} min sampled"
 
 #. placeholder {0}: part.sample
 #: src/analysis/adapters/FearGreedBoardView.tsx
@@ -18207,6 +19349,7 @@ msgstr "Pick a window to see which sectors lost or gained money and how much; dr
 msgid "桌面版每次启动，地址里的端口都会变，要重新登记；网页版的端口固定，登记一次就一直能用。"
 msgstr "The desktop app uses a new port on each launch and must be re-registered; the web version uses a fixed port and only needs to be registered once."
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "档位"
 msgstr "Levels"
@@ -18476,6 +19619,16 @@ msgstr "Paper account \"{name}\" reset"
 msgid "模拟盘市场"
 msgstr "Paper market"
 
+#. placeholder {0}: what(orders[0]!)
+#: src/shell/alerts/liquidation-notice.ts
+msgid "模拟盘强平：{0}"
+msgstr "Paper liquidation: {0}"
+
+#. placeholder {0}: orders.length
+#: src/shell/alerts/liquidation-notice.ts
+msgid "模拟盘强平：同一次平掉 {0} 张单"
+msgstr "Paper liquidation: {0} orders closed at once"
+
 #: src/agent/ops.ts
 msgid "模拟盘持仓已变化或不存在，请重新查询"
 msgstr "Paper position changed or no longer exists. Check positions again."
@@ -18555,9 +19708,10 @@ msgstr "Across: time sealed"
 msgid "次/分"
 msgstr "/min"
 
-#: src/analysis/ashare-tools.ts
-msgid "次序"
-msgstr "Order"
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "次日"
+msgstr "next day"
 
 #: src/analysis/history-tools.ts
 msgid "次日封板率"
@@ -18590,6 +19744,10 @@ msgstr "Next-day premium"
 msgid "次日打板溢价（均值）"
 msgstr "Next-day premium (mean)"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "次日未收盘"
+msgstr "Next day not closed"
+
 #: src/analysis/history-tools.ts
 msgid "次日涨停"
 msgstr "Next-day limit-ups"
@@ -18605,6 +19763,14 @@ msgstr "Next-day broken"
 #: src/analysis/history-tools.ts
 msgid "次日炸板（均值）"
 msgstr "Next-day broken (mean)"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "次日还没收盘"
+msgstr "The next day has not closed yet"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "次日还没收盘，收盘定稿后补上"
+msgstr "The next day has not closed; filled in after the close is final"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -18632,6 +19798,11 @@ msgstr "Stop"
 msgid "止损 {stopLoss}"
 msgstr "stop loss {stopLoss}"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopTooBig"
+msgstr "Stop loss % must be below 100"
+
 #: src/analysis/tools.ts
 msgid "止损、入场、1R、2R、3R 五个价位在同一根价格轴上：止损到入场是亏的一段，入场到 3R 是赚的一段"
 msgstr "Stop, entry, 1R, 2R and 3R share one price axis: the stop-to-entry segment is the loss, entry-to-3R is the gain"
@@ -18639,6 +19810,11 @@ msgstr "Stop, entry, 1R, 2R and 3R share one price axis: the stop-to-entry segme
 #: src/analysis/tools.ts
 msgid "止损价"
 msgstr "Stop price"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.stopZero"
+msgstr "The stop price rounds to 0; use a smaller stop loss %"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -18659,6 +19835,16 @@ msgid "止盈 {takeProfit}"
 msgstr "take profit {takeProfit}"
 
 #. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.negativePct"
+msgstr "Take profit % and stop loss % cannot be negative"
+
+#. js-lingui-explicit-id
+#: packages/alerts/src/lots.ts
+msgid "alerts.lot.nothing"
+msgstr "Set at least one of take profit, stop loss or due date"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.takeProfitSide"
 msgstr "The take-profit price must be {direction} the entry price {reference}"
@@ -18676,9 +19862,18 @@ msgstr "A take-profit or stop-loss order cannot carry its own take-profit or sto
 msgid "止跌"
 msgstr "Stabilized"
 
+#. placeholder {0}: symbols.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
+msgstr "Fetching minute bars for {0, plural, one {# symbol} other {# symbols}} and replaying…"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "正在取 K 线…"
 msgstr "Loading bars..."
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "正在取分钟 K…"
+msgstr "Fetching minute bars…"
 
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/workspace/SavedViewOption.tsx
@@ -18778,6 +19973,10 @@ msgstr "Checking…"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "Testing…"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "正在用"
+msgstr "In use"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在登记…"
@@ -18927,6 +20126,10 @@ msgstr "Of those sealed then, {0} are still sealed"
 msgid "此刻没有开板后回封的"
 msgstr "Nothing has resealed after opening yet"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "此刻没有异动"
+msgstr "No unusual moves right now"
+
 #: src/analysis/ashare-tools.ts
 msgid "此刻没有炸板"
 msgstr "No broken limit-ups right now"
@@ -18934,6 +20137,10 @@ msgstr "No broken limit-ups right now"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "此刻没有距涨停 3% 以内的个股"
 msgstr "Nothing within 3% of its limit at this minute"
+
+#: src/analysis/ashare-tools.ts
+msgid "此刻的涨停、炸板、翘板、跌停、60 日新高新低与放量，一只票一行，可按信号筛；也能看盘口异动的时间流"
+msgstr "Current limit-ups, broken limits, limit-down reversals, limit-downs, 60-day highs and lows and volume surges, one row per stock, filterable by signal; the order-book move timeline is also available"
 
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "此刻还没有封住的个股"
@@ -19086,6 +20293,20 @@ msgstr "Ratio"
 msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
 msgstr "Versus the market = the board index's change minus the average of all boards; concepts leave out groups that are not themes, such as limit up yesterday, and industries are Shenwan level 2. The chart shows which way strength is turning now, not what happens tomorrow: on real daily board data from 2024-05 to 2026-12, the next-day difference from the market was under 0.1% in all four corners."
 
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "比开盘"
+msgstr "vs open"
+
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "比昨收"
+msgstr "vs prev close"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "比昨收"
+msgstr "vs prev"
+
 #: src/analysis/ashare-tools.ts
 msgid "比板价"
 msgstr "vs. limit"
@@ -19093,6 +20314,10 @@ msgstr "vs. limit"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "比率看差额（百分点），不算变化率"
 msgstr "Ratios show the difference in percentage points; no change rate"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "比较"
+msgstr "Comparison"
 
 #: src/analysis/brief/display.ts
 msgid "比阈值低 {amount}"
@@ -19204,6 +20429,10 @@ msgstr "Seal value from the pool's upstream (a snapshot that does not tell real 
 msgid "池封单"
 msgstr "Pool seal"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "没从开盘给起"
+msgstr "Not from the open"
+
 #: src/analysis/adapters/NextSealView.tsx
 msgid "没再涨停"
 msgstr "Failed to follow"
@@ -19275,6 +20504,7 @@ msgstr "Copy failed. Click the text above to select it, then copy by hand"
 msgid "没复制上，点一下上面的文字全选后手动复制。"
 msgstr "Copy failed; click the text above to select all and copy manually."
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/shell/settings/AboutSettingsPage.tsx
@@ -19285,9 +20515,29 @@ msgstr "Not copied: the browser blocked clipboard access"
 msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
 msgstr "Not saved: the browser storage could not be written (full or disabled). The change has not taken effect; you can try again."
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "没存到 09:25 的竞价结果（最后一份 {missedAt}，那时委托没撮合）"
+msgstr "The 09:25 auction result was not saved (last snapshot {missedAt}, before orders were matched)"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "没存到 09:25 的竞价结果（最后一份 {missedAt}），对照算不了。"
+msgstr "The 09:25 auction result was not saved (last snapshot {missedAt}), so there is no comparison."
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没存到 09:25 的结果"
+msgstr "09:25 result not saved"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没存到 09:25 的结果，这一天打不了分"
+msgstr "No 09:25 result was saved; this day cannot be scored"
+
 #: src/analysis/digest-tools.ts
 msgid "没存到的日子写「—」，悬停日期看缺什么。炸板率 = 炸板 ÷（涨停 + 炸板），赚钱效应是昨日涨停今天的平均涨跌幅。"
 msgstr "Days not stored show —; hover the date to see what is missing. Broken rate = broken ÷ (limit-ups + broken); money effect is the average change today of yesterday's limit-ups."
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "没存档"
+msgstr "Not archived"
 
 #. placeholder {0}: status.error
 #: src/shell/settings/TradeArchiveSettings.tsx
@@ -19335,6 +20585,10 @@ msgstr "Did not work"
 msgid "没撤成 {0, plural, other {# 项}}：{1}"
 msgstr "{0, plural, one {# item} other {# items}} not undone: {1}"
 
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "没收红"
+msgstr "Did not close up"
+
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "没改成"
 msgstr "Could not change it"
@@ -19342,6 +20596,11 @@ msgstr "Could not change it"
 #: src/shell/settings/BackupSection.tsx
 msgid "没有"
 msgstr "None"
+
+#. placeholder {0}: top.toFixed(2)
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "没有 {min} 分及以上的票：今天最高 {0} 分"
+msgstr "No stock scores {min} or more: today's highest is {0}"
 
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "没有上榜个股"
@@ -19559,6 +20818,10 @@ msgstr "No trades"
 msgid "没有成交"
 msgstr "No executions"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "没有成交额"
+msgstr "No turnover"
+
 #. placeholder {0}: item.outcome
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "没有执行：{0}"
@@ -19614,6 +20877,10 @@ msgstr "No daily bars"
 msgid "没有昨天的可比"
 msgstr "Nothing to compare"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "没有昨收"
+msgstr "No previous close"
+
 #: src/shell/gate-model.ts
 msgid "没有本机服务"
 msgstr "No local service"
@@ -19657,9 +20924,17 @@ msgstr "No matching stocks (try changing the tier, range, or 1-year listing filt
 msgid "没有版本行"
 msgstr "no version line"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "没有票命中选的信号"
+msgstr "No stock matches the selected signals"
+
 #: src/workspace/store.ts
 msgid "没有移动：面板或格子不存在、拖在原地、放不下，或格子已满"
 msgstr "Not moved: the panel or cell does not exist, it is already there, it does not fit, or the cell is full"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "没有竞价涨幅"
+msgstr "No auction change"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "没有符合筛选的提醒"
@@ -19960,6 +21235,10 @@ msgstr "No connection provides daily bars for {symbol}"
 msgid "没有连接提供 {symbol} 的行情"
 msgstr "No feed for {symbol}"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "没有连接提供「分钟信号回放」（cn.minuteReplay）：连上 A 股公开数据或模拟行情。"
+msgstr "No connection provides \"Minute signal replay\" (cn.minuteReplay): connect China A-share public data or the simulated market."
+
 #. placeholder {0}: cite.dataset
 #. placeholder {0}: reason.missing
 #. placeholder {0}: subject.dataset
@@ -20069,6 +21348,15 @@ msgstr "Not installed"
 msgid "没装上：连不上本机服务"
 msgstr "Not installed: cannot reach the local service"
 
+#. placeholder {0}: missed.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "没触发 · {0} 只"
+msgstr "Not triggered · {0}"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "没触发的标的"
+msgstr "Symbols that never triggered"
+
 #: src/shell/settings/AboutDocDialog.tsx
 msgid "没读到：刷新页面再试一次。"
 msgstr "Could not read it. Reload the page and try again."
@@ -20084,6 +21372,10 @@ msgstr "Without market data, panels are empty: connect a data source in Menu ›
 #: src/analysis/premarket-tools.ts
 msgid "没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。表里列最新的 90 条，一共几条看上面的读数。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。"
 msgstr "With no trading day selected, covers disclosures since the last close (15:00); otherwise that day's. The table lists the latest 90; the total is above. Shareholder trades are equity-change announcements whose titles mention buying or selling. Titles are the companies' own. Data from CNINFO's public web interface."
+
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "沪"
+msgstr "SH"
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -20103,7 +21395,7 @@ msgstr "CSI 300"
 msgid "沪深 300（IF）"
 msgstr "CSI 300 (IF)"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "沪深京"
 msgstr "All"
 
@@ -20189,6 +21481,7 @@ msgid "流动资产"
 msgstr "Current assets"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/history-tools.ts
 #: src/connections/sources/dataset-names.ts
@@ -20301,10 +21594,13 @@ msgstr "Up / flat / down"
 msgid "涨 5% 以上"
 msgstr "Up over 5%"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/MoneyShiftView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
@@ -20529,9 +21825,18 @@ msgstr "Change"
 msgid "涨跌与成交额"
 msgstr "Change and turnover"
 
-#: src/analysis/ashare-tools.ts
-msgid "涨跌停（封板、开板）"
-msgstr "Limit moves (seals, opens)"
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "涨跌停"
+msgstr "Limit up / down"
+
+#: src/analysis/adapters/IntradaySignalsView.tsx
+msgid "涨跌停价按板块与 ST 规则；翘板是摸过跌停后收在开盘价之上；新高新低比前 59 个交易日的复权收盘；放量是量比不低于 2。停牌与不设涨跌幅的新股不判涨跌停。"
+msgstr "Limit prices follow board and ST rules. A limit-down reversal touched limit down and then stands above the open. New highs and lows compare with the adjusted closes of the previous 59 trading days. A volume surge is a volume ratio of at least 2. Suspended stocks and new listings without price limits are not checked for limits."
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "涨跌停按现在的名字算"
+msgstr "Limit prices use the current name"
 
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布"
@@ -20563,10 +21868,14 @@ msgstr "Market breadth"
 msgid "涨跌家数暂时取不到，{seconds} 秒后再试"
 msgstr "Advancer and decliner counts are unavailable; trying again in {seconds} s"
 
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
@@ -20579,6 +21888,10 @@ msgstr "Change"
 msgid "涨跌幅分布（家数）"
 msgstr "Change distribution (stocks)"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "涨跌幅档位"
+msgstr "Price limit band"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "涨跌颜色"
@@ -20589,10 +21902,15 @@ msgstr "Up/down colors"
 msgid "panel.analysis-tool.cn-speed-up.title"
 msgstr "Fast risers"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "涨速"
 msgstr "Fast risers"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "涨速 = 此刻价 ÷ 5 分钟前的快照价 − 1，表头写实际比的是几分钟前。不跨午休与隔夜，样本不满 5 分钟不算。"
+msgstr "Speed = current price ÷ snapshot price 5 minutes ago − 1; the header says how many minutes are actually compared. It does not span the lunch break or overnight, and is not computed with less than 5 minutes of samples."
 
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
@@ -20604,14 +21922,14 @@ msgstr "SZ"
 msgid "market.venue.szse.mark"
 msgstr "SZSE"
 
+#: src/analysis/adapters/QuotesGridView.tsx
+msgid "深"
+msgstr "SZ"
+
 #. js-lingui-explicit-id
 #: packages/market/src/catalog.ts
 msgid "market.venue.szse.name"
 msgstr "Shenzhen Stock Exchange"
-
-#: src/analysis/ashare-tools.ts
-msgid "深交所"
-msgstr "Shenzhen"
 
 #: src/analysis/web-page.ts
 msgid "深交所 · 公司公告"
@@ -20627,6 +21945,11 @@ msgstr "Depth Chart"
 msgid "深成"
 msgstr "SZSE"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "深证A指"
+msgstr "SZSE A Share"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/ashare-tools.ts
@@ -20730,6 +22053,9 @@ msgstr "Clear"
 msgid "清除：{0}"
 msgstr "Clear: {0}"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -20821,6 +22147,7 @@ msgstr "{n} broke"
 
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -21013,6 +22340,11 @@ msgstr "Version mismatch"
 msgid "物价"
 msgstr "Prices"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "特征"
+msgstr "Feature"
+
+#: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/SealBookView.tsx
@@ -21059,6 +22391,7 @@ msgstr "Environment must be demo (simulated) or live"
 msgid "现代 90/90/90"
 msgstr "Modern 90/90/90"
 
+#: src/analysis/adapters/minute-labels.ts
 #: src/analysis/ashare-tools.ts
 msgid "现价"
 msgstr "Last"
@@ -21400,6 +22733,7 @@ msgctxt "tooltip"
 msgid "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
 msgstr "A set of colors laid over the current theme, from an installed extension; choose None to go back to the theme's own colors."
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
 msgid "盘中"
@@ -21409,6 +22743,14 @@ msgstr "Intraday"
 msgctxt "模板分组短名"
 msgid "盘中"
 msgstr "Intraday"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "盘中 · 按现价"
+msgstr "Intraday · at last price"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "盘中：全天与开盘到收盘按现价，15:05 收盘定稿"
+msgstr "Intraday: day change and open to close use the last price; final at 15:05"
 
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "盘中取分钟线的间隔"
@@ -21433,7 +22775,7 @@ msgid "盘中封单还会变，收盘后再看更准"
 msgstr "Queues still change during the session; check again after the close"
 
 #: src/analysis/ashare-tools.ts
-#: src/connections/sources/dataset-names.ts
+#: src/connections/agent/agent-trust.ts
 msgid "盘中异动"
 msgstr "Market changes"
 
@@ -21441,6 +22783,14 @@ msgstr "Market changes"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-market-changes.title"
 msgstr "Intraday movers"
+
+#: src/connections/sources/dataset-names.ts
+msgid "盘中异动聚合"
+msgstr "Intraday signal board"
+
+#: src/analysis/adapters/SpeedBoardView.tsx
+msgid "盘中才有涨速"
+msgstr "Speed is only available during trading hours"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -21483,6 +22833,7 @@ msgid "盘口 {0}"
 msgstr "Book {0}"
 
 #: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
 msgid "盘口异动"
 msgstr "Market changes"
 
@@ -21512,6 +22863,10 @@ msgctxt "模板分组短名"
 msgid "盘后"
 msgstr "Post-market"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "盘面"
+msgstr "Tape"
+
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "目前封住"
 msgstr "sealed now"
@@ -21536,6 +22891,14 @@ msgstr "Direct"
 msgid "相同百分比坐标轴"
 msgstr "Same percent axis"
 
+#: src/analysis/adapters/minute-labels.ts
+msgid "相对开盘"
+msgstr "Change from open"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "相对昨收"
+msgstr "Change vs previous close"
+
 #. placeholder {0}: row.date
 #. placeholder {1}: theme.name
 #: src/analysis/adapters/DailyDigestView.tsx
@@ -21557,10 +22920,6 @@ msgstr "Time to look at"
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "看哪一天"
 msgstr "Day"
-
-#: src/analysis/ashare-tools.ts
-msgid "看哪一类"
-msgstr "Kind"
 
 #: src/shell/alerts/WatchFields.tsx
 msgid "看哪条"
@@ -21587,6 +22946,7 @@ msgstr "Board"
 msgid "看板模板"
 msgstr "Board templates"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "看法"
 msgstr "View"
@@ -21787,9 +23147,14 @@ msgstr "S"
 msgid "科创 50"
 msgstr "STAR 50"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "科创50"
+msgstr "STAR 50"
+
+#: src/analysis/abnormal-edge-tool.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "STAR Market"
@@ -21955,6 +23320,12 @@ msgstr "Call auction"
 msgid "panel.analysis-tool.cn-auction.title"
 msgstr "Call auction"
 
+#. placeholder {0}: model.date
+#. placeholder {1}: snapshot.clock
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价 {0} {1}"
+msgstr "Auction {0} {1}"
+
 #: src/analysis/ashare-tools.ts
 msgid "竞价上涨"
 msgstr "Auction up"
@@ -21963,33 +23334,114 @@ msgstr "Auction up"
 msgid "竞价下跌"
 msgstr "Auction down"
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "竞价价"
 msgstr "Auction price"
 
-#: src/analysis/premarket-tools.ts
-msgid "竞价总额"
-msgstr "Total auction turnover"
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "竞价基准"
+msgstr "Opening auction baseline"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "竞价对照"
+msgstr "Opening auction recap"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "竞价对照的口径"
+msgstr "How the auction recap is computed"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "竞价封涨停"
+msgstr "Sealed limit-up in the auction"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "竞价封涨停，买不进"
+msgstr "Sealed limit-up in the auction, not buyable"
+
+#. placeholder {0}: model.date ?? ''
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价未结束，下面是 {0} 的"
+msgstr "The auction has not ended; below is {0}"
+
+#. placeholder {0}: model.date ?? ''
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价未结束：今天的竞价 09:25 出结果，下面是 {0} 的竞价"
+msgstr "The auction has not ended: today's result comes at 09:25; below is the auction of {0}"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "竞价榜"
+msgstr "Auction board"
+
+#: src/analysis/ashare-tools.ts
+msgid "竞价榜带题材、层级、09:15–09:25 走势与当日 / 次日收益，按层级、盘面、板块筛，自选置顶；上面是竞价强的票后来怎样；点一行联动"
+msgstr "Auction board with themes, tier, the 09:15–09:25 path and same-day / next-day returns; filter by tier, tape and board, watchlist on top; the recap above shows how the strongest auction stocks did; click a row to link"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价涨停"
+msgstr "Auction limit-up"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 msgid "竞价涨停挂单"
 msgstr "Auction limit-up queue"
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "竞价涨幅"
 msgstr "Auction change"
 
-#: src/analysis/premarket-tools.ts
-msgid "竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。"
-msgstr "Public interfaces give auction figures only between 09:15 and 09:25, so these come from the full-market snapshots this service saves every minute in that window, using the last one. Days the service was not running have no data; the reason is shown and nothing is filled in. \"Added after 09:20\" is how much more the last snapshot shows than the 09:20 one (orders cannot be cancelled after 09:20). Unmatched volume and auction scoring are not in this version."
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "竞价涨幅台阶与每分钟竞价金额"
+msgstr "Auction change steps and turnover per minute"
 
 #: src/analysis/premarket-tools.ts
-msgid "竞价量"
-msgstr "Auction volume"
+msgid "竞价的数由本机服务在 09:15–09:25 每分钟存一份，服务没开着的日子没有。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机日线存档，收盘前按现价。"
+msgstr "This local service saves the auction figures every minute from 09:15 to 09:25; days it was not running have none. Themes are the previous day's limit-up reasons; open to close, day and next day come from the local daily bar archive, at the last price before the close."
 
-#: src/analysis/premarket-tools.ts
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价结果还没到（09:25 撮合），现在还不能打分"
+msgstr "No auction result yet (matching at 09:25); scoring has to wait"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+#: src/analysis/ashare-tools.ts
+#: src/analysis/auction-score-tool.ts
+msgid "竞价评分"
+msgstr "Auction score"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-auction-score.title"
+msgstr "Auction score"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "竞价评分规则"
+msgstr "Auction score rules"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "竞价跌停"
+msgstr "Auction limit-down"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "竞价还在进行，09:25 出结果后才有对照。"
+msgstr "The auction is still running; the recap comes after the 09:25 result."
+
+#. placeholder {0}: asOfClock ?? '—'
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "竞价进行中 · 已存到 {0} · 09:25 出结果"
+msgstr "Auction running · saved up to {0} · result at 09:25"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 msgid "竞价金额"
+msgstr "Auction turnover"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "竞价额"
 msgstr "Auction turnover"
 
 #: src/shell/settings/NetworkSettingsPage.tsx
@@ -22110,6 +23562,12 @@ msgstr "{0} of {1}"
 
 #. placeholder {0}: shown.length
 #. placeholder {1}: items.length
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "筛出 {0} / {1} 只"
+msgstr "{0} of {1} shown"
+
+#. placeholder {0}: shown.length
+#. placeholder {1}: items.length
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "筛出 {0} / {1} 条"
 msgstr "Showing {0} / {1}"
@@ -22118,6 +23576,10 @@ msgstr "Showing {0} / {1}"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "筛选"
 msgstr "Filters"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "筛选下没有票"
+msgstr "No stocks match the filters"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "筛选交易所"
@@ -22144,6 +23606,10 @@ msgstr "Simple trading mode"
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "算不稳"
 msgstr "or less is shaky"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "算了的只 × 日 / 区间里全部的只 × 日；有问题的照算并标出"
+msgstr "Evaluated symbol-days / all symbol-days in the range; flagged days are still evaluated"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "算接棒"
@@ -22243,6 +23709,10 @@ msgstr "The system keychain failed, so keys cannot be saved (see the desktop she
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "红涨绿跌"
 msgstr "Red up, green down"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "红盘"
+msgstr "Up"
 
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "红盘率"
@@ -22416,6 +23886,10 @@ msgstr "Portfolio margin mode"
 msgid "panel.group.terminal.title"
 msgstr "Terminal"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "经典 · {name}"
+msgstr "Classic · {name}"
+
 #: src/analysis/history-tools.ts
 msgid "经典 87/87/87"
 msgstr "Classic 87/87/87"
@@ -22440,6 +23914,10 @@ msgstr "Operating cash flow"
 #: src/analysis/financials-model.ts
 msgid "经营活动现金流净额 ÷ 净利润"
 msgstr "Operating cash flow ÷ net income"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "结束"
+msgstr "End"
 
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "结束日期"
@@ -22468,6 +23946,10 @@ msgstr "For translators: turns on a \"Message IDs\" option in the interface lang
 msgid "给成交 {id} 写备注"
 msgstr "Add a note to trade {id}"
 
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "给现在这套规则起个名字"
+msgstr "Name this rule set"
+
 #: src/connections/sources/dataset-names.ts
 msgid "统计天数"
 msgstr "Stat days"
@@ -22492,6 +23974,10 @@ msgstr "Score"
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
 msgstr "Green up, red down"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "绿盘"
+msgstr "Down"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/book-sync.ts
@@ -22541,6 +24027,10 @@ msgstr "{days}-day gap"
 msgid "ledger.backup.missingKind"
 msgstr "{kind} is missing"
 
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "缺 {missing} 分钟，断开不补"
+msgstr "{missing} minutes missing, left as gaps"
+
 #: src/shell/workspace/SavedViewOption.tsx
 msgid "缺 {name} 连接"
 msgstr "No {name} connection"
@@ -22563,6 +24053,10 @@ msgstr "Previous period missing; quarterly value cannot be derived"
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺什么"
 msgstr "What is missing"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "缺分钟"
+msgstr "Missing minutes"
 
 #: src/ledger/csv.ts
 msgid "缺列：{list}"
@@ -22591,6 +24085,10 @@ msgstr "missing {0}"
 msgid "execution.levels.noLast"
 msgstr "Waiting for the last price to check the exit levels"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "缺开盘价"
+msgstr "No open price"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "缺数"
 msgstr "Missing data"
@@ -22604,9 +24102,17 @@ msgstr "No data"
 msgid "缺数据 {0} 项"
 msgstr "{0} without data"
 
+#: src/analysis/abnormal-edge-tool.ts
+msgid "缺日线"
+msgstr "Missing daily bars"
+
 #: src/analysis/definition.ts
 msgid "缺标题（title）"
 msgstr "Missing title"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "缺的分钟不补零量，放量比按实有的柱往前数。"
+msgstr "Missing minutes are not filled with zero volume; volume ratios count back over the bars that exist."
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -22724,6 +24230,7 @@ msgstr "Opened"
 msgid "翘了 {n}"
 msgstr "{n} opened"
 
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/cycle-tools.ts
 msgid "翘板"
@@ -22769,7 +24276,10 @@ msgstr "Link"
 #. placeholder {0}: String(row.name)
 #. placeholder {0}: event.name
 #: src/analysis/adapters/CnEventsView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
+#: src/analysis/adapters/SpeedBoardView.tsx
 msgid "联动到 {0}"
 msgstr "Link to {0}"
 
@@ -23011,6 +24521,7 @@ msgstr "Built-in assistant model credentials"
 msgid "自带助手里没有这个会话了"
 msgstr "This session no longer exists in the built-in assistant"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/CnEventsView.tsx
 #: src/analysis/adapters/KeyNewsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
@@ -23027,6 +24538,11 @@ msgstr "Watchlist"
 #: src/panels/catalog.ts
 msgid "panel.watchlist.title"
 msgstr "Watchlist"
+
+#. placeholder {0}: props.watchlist.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "自选 · {0} 只"
+msgstr "Watchlist · {0}"
 
 #: src/workspace/templates/templates.ts
 msgid "自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换"
@@ -23084,6 +24600,10 @@ msgstr "Watchlist volatility & drawdown"
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "自选相关"
 msgstr "Watchlist"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "自选置顶"
+msgstr "Watchlist on top"
 
 #: src/analysis/tools.ts
 msgid "自选里每个品种的区间涨跌对每根波动：右边是涨、上边是波动大，横虚线是波动中位数"
@@ -23321,6 +24841,10 @@ msgstr "Quotes could not be loaded"
 msgid "service.alpaca.badFeed"
 msgstr "Market data feed must be iex or sip"
 
+#: src/shell/alerts/alert-notify.ts
+msgid "行情超过 90 秒没来，现在没在盯"
+msgstr "No quote for over 90 seconds; not watching now"
+
 #: src/connections/connect/connection-view.ts
 msgid "行情通道"
 msgstr "Market data channel"
@@ -23554,14 +25078,43 @@ msgstr "Choose demo or live"
 msgid "service.alpaca.badEnv"
 msgstr "Choose the paper environment"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/MinuteReplayView.tsx
 msgid "覆盖"
 msgstr "Coverage"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "覆盖：标的 × 日"
+msgstr "Coverage: symbol × day"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "覆盖门槛"
+msgstr "Coverage threshold"
+
+#: src/analysis/abnormal-edge-tool.ts
 msgid "观察"
 msgstr "Watch"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则"
+msgstr "Rule"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则（已改）"
+msgstr "Rules (edited)"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "规则名"
+msgstr "Rule set name"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "规则徽记"
+msgstr "Rule badges"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "规则评分 · 未历史校准"
 msgstr "Rule-based score · not calibrated on history"
@@ -23569,6 +25122,10 @@ msgstr "Rule-based score · not calibrated on history"
 #: src/workspace/workspace-spec.ts
 msgid "规格要是一个对象：要有 layout，可带 name、sync"
 msgstr "The spec must be an object with layout, and optionally name and sync"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "解不开这个文件，没有导入"
+msgstr "Could not decode this file, so it was not imported"
 
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "解开"
@@ -23587,6 +25144,16 @@ msgstr "Unlock {0}"
 msgid "触发"
 msgstr "Trigger"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgctxt "分钟信号回放的小结"
+msgid "触发"
+msgstr "Triggers"
+
+#. placeholder {0}: day.hits
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "触发 {0} 次"
+msgstr "{0} triggers"
+
 #: src/workspace/proposals.ts
 msgid "触发 {stopPrice}"
 msgstr "trigger {stopPrice}"
@@ -23595,6 +25162,14 @@ msgstr "trigger {stopPrice}"
 msgctxt "tooltip"
 msgid "触发一次就停"
 msgstr "Fires once, then stops"
+
+#: src/analysis/abnormal-edge-tool.ts
+msgid "触发交易日"
+msgstr "Trigger session"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "触发列表"
+msgstr "Triggers"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -23613,6 +25188,10 @@ msgstr "Also show a system notification when an alert fires, even when the page 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "触发时写在提示里"
 msgstr "Shown in the notice when it fires"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "触发的标的"
+msgstr "Symbols triggered"
 
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "触板"
@@ -23641,6 +25220,7 @@ msgid "panel.orders.title"
 msgstr "Orders"
 
 #: src/shell/agents/PendingQueueDialog.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "订单"
 msgstr "Order"
 
@@ -23701,6 +25281,11 @@ msgstr "Order book heatmap"
 #: packages/service/src/exchanges/binance/depth.ts
 msgid "service.binance.depthBufferFull"
 msgstr "Order book buffer overflow"
+
+#. placeholder {0}: props.manual.bad.slice(0, 3).join(t({ message: '、', context: '列举的分隔' }))
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "认不出：{0}"
+msgstr "Not recognized: {0}"
 
 #: src/shell/settings/backup-texts.ts
 msgid "认不出这个文件"
@@ -23834,20 +25419,14 @@ msgstr "Dataset to try"
 msgid "试取结果"
 msgstr "Try result"
 
-#: src/shell/settings/settings-pages.ts
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 #: src/shell/settings/VoiceSettings.tsx
 msgid "试听"
 msgstr "Preview"
 
-#: src/shell/settings/SoundSettingsPage.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "试听{title}"
 msgstr "Preview {title}"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "试听提醒与各档轻提醒"
-msgstr "Preview the alert and each light alert level"
 
 #: src/workspace/TrialMark.tsx
 msgid "试穿"
@@ -24041,6 +25620,7 @@ msgstr "Loading…"
 msgid "读取你的自选列表"
 msgstr "Read your watchlist"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "读数"
 msgstr "Reading"
@@ -24109,10 +25689,15 @@ msgstr "Alert"
 msgid "负债率"
 msgstr "Debt ratio"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "贡献"
 msgstr "Contribution"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "贡献 = 100 × 归一 × 权重 ÷ 有数的项的权重和"
+msgstr "Points = 100 × normalized × weight ÷ total weight of items with data"
 
 #: src/analysis/view-switch.ts
 msgid "贡献条"
@@ -24425,6 +26010,7 @@ msgstr "Money effect"
 msgid "赚钱效应：昨日涨停今日平均涨幅（%）"
 msgstr "Money effect: average change of yesterday's limit-ups (%)"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/ReadoutCard.tsx
 #: src/analysis/views/SparklineView.tsx
 msgid "走势"
@@ -24450,6 +26036,14 @@ msgstr "Fading"
 msgid "起"
 msgstr "From"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "起始"
+msgstr "From"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "起始日晚于结束日。"
+msgstr "The start date is after the end date."
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badStartCash"
@@ -24458,6 +26052,11 @@ msgstr "Starting cash must be a decimal string greater than 0"
 #: src/workspace/store.ts
 msgid "起止时间要是数，起不晚于止"
 msgstr "Start and end times must be numbers, start not after end"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "超出回看范围"
+msgstr "Out of range"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -24479,6 +26078,10 @@ msgstr "Long when the Supertrend line (ATR 10, factor 3) flips below price, shor
 #: src/workspace/store.ts
 msgid "超过 {minutes} 分钟没人处理，已自动撤回"
 msgstr "Withdrawn automatically: nobody handled it within {minutes} minutes"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "超过 1 MB，没有导入"
+msgstr "The file is over 1 MB, so it was not imported"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -24523,10 +26126,12 @@ msgstr "Footprint display: Delta profile"
 msgid "跌 5% 以上"
 msgstr "Down 5% or more"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/CloseCompareView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/EmotionMembers.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/RecapHeadView.tsx
@@ -24576,6 +26181,7 @@ msgstr "Down or flat"
 msgid "跌破前一日最低价"
 msgstr "Breaks the previous day's low"
 
+#: src/analysis/adapters/SpeedBoardView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "跌速"
 msgstr "Fast fallers"
@@ -24595,7 +26201,44 @@ msgstr "Failed to launch qmtcli: confirm qmtcli is installed locally and the com
 msgid "panel.tickerTape.title"
 msgstr "Ticker Tape"
 
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距低"
+msgstr "From low"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距开 30 低"
+msgstr "From 30m low"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距开 30 高"
+msgstr "From 30m high"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距开盘 30 分钟低点"
+msgstr "From the opening 30-minute low"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距开盘 30 分钟高点"
+msgstr "From the opening 30-minute high"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距日内低点"
+msgstr "From the day low"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距日内高点"
+msgstr "From the day high"
+
+#: src/analysis/adapters/minute-labels.ts
 #: src/analysis/adapters/NearLimitView.tsx
+msgid "距涨停"
+msgstr "To limit up"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
 msgid "距涨停"
 msgstr "To limit up"
 
@@ -24611,6 +26254,20 @@ msgstr "Within {withinText} of limit"
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "距涨停的范围"
 msgstr "How close to the limit counts"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "距跌停"
+msgstr "From limit down"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距跌停"
+msgstr "From limit down"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "距高"
+msgstr "From high"
 
 #: src/panels/panel-menu.tsx
 msgid "跟上边的格子合并"
@@ -24674,6 +26331,10 @@ msgstr "Level with the threshold"
 msgid "跟随全局"
 msgstr "Follow global"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "跟随套装"
+msgstr "Follow the set"
+
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "跟随界面"
 msgstr "Follow interface"
@@ -24698,6 +26359,10 @@ msgctxt "tooltip"
 msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
 msgstr "System uses your browser's language and falls back to Chinese when it isn't supported. Switching doesn't reload the page."
 
+#: src/shell/alerts/AlertDialog.tsx
+msgid "跟随设置"
+msgstr "Follow settings"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.level.3"
@@ -24717,9 +26382,18 @@ msgstr "Skip to main content"
 msgid "跳到已开的{0}"
 msgstr "Go to open {0}"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "跳水与新低"
 msgstr "Dives and new lows"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-dive-changes.title"
+msgstr "Dive moves"
+
+#: src/analysis/ashare-tools.ts
+msgid "跳水异动"
+msgstr "Dive moves"
 
 #: src/analysis/script/strategy-labels.ts
 msgid "跳空顺势进场，同色 K 线加仓，止盈止损各 10 个最小价位，每天最多成交 5 笔"
@@ -24763,15 +26437,6 @@ msgstr "Polling every {0} s"
 msgid "软件许可"
 msgstr "Software license"
 
-#: src/shell/settings/SoundSettingsPage.tsx
-msgid "轻提醒"
-msgstr "Light alert"
-
-#. placeholder {0}: textOf(name)
-#: src/shell/settings/SoundSettingsPage.tsx
-msgid "轻提醒 · {0}"
-msgstr "Light alert · {0}"
-
 #: src/shell/connections/ImportPreview.tsx
 msgid "载入到配置框"
 msgstr "Load into the config box"
@@ -24784,6 +26449,14 @@ msgstr "vs {0}"
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "较上一交易日"
 msgstr "vs previous day"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "较强信号"
+msgstr "Fairly strong"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "较强信号 ≥"
+msgstr "Fairly strong ≥"
 
 #: src/analysis/tools.ts
 msgid "较早一半"
@@ -24895,7 +26568,7 @@ msgstr "Output {index}: colors needs color_by (which output to read) too"
 msgid "边栏要贴右边（x + w = {BOARD_COLS}），这一格到第 {0} 列"
 msgstr "The rail must touch the right edge (x + w = {BOARD_COLS}); this tile ends at column {0}"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "边缘"
 msgstr "Fringe"
 
@@ -25146,6 +26819,15 @@ msgstr "{n} take-profit/stop-loss orders could not be canceled"
 msgid "还有数据源在用它：{usedBy}"
 msgstr "Still used by data sources: {usedBy}"
 
+#. placeholder {0}: props.date.slice(5)
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "还没到今天的竞价时段（09:15 开始），下面是上一交易日 {0} 的"
+msgstr "Today's auction has not started (09:15); showing the previous trading day {0}"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "还没到竞价时段（09:15 开始）。"
+msgstr "The auction has not started yet (09:15)."
+
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/RawDataView.tsx
 msgid "还没取到"
@@ -25169,6 +26851,10 @@ msgstr "Enter a URL"
 #: packages/service/src/trading/paper.ts
 msgid "service.paper.quoteLoading"
 msgstr "Waiting for live quote for {ref} (prior close needed to calculate price limits): try again shortly"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "还没收盘"
+msgstr "Not closed yet"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "还没有"
@@ -25199,6 +26885,10 @@ msgstr "No version has been published yet."
 #: src/shell/settings/McpTokens.tsx
 msgid "还没有发过令牌。"
 msgstr "No tokens issued yet."
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "还没有另存的规则；最多存 {SAVED_MAX} 套，存满后最早的那套被挤掉"
+msgstr "No saved rule sets yet; up to {SAVED_MAX}, after which the oldest is dropped"
 
 #: src/analysis/cycle-tools.ts
 msgid "还没有可判阶段的交易日"
@@ -25292,6 +26982,14 @@ msgstr "Not checked yet"
 msgid "还没用过"
 msgstr "Never used"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "还没结束"
+msgstr "not finished"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "还没结束，委托可撤"
+msgstr "not finished, orders can still be cancelled"
+
 #: src/connections/connect/connection-view.ts
 msgid "还没配置"
 msgstr "Not set up yet"
@@ -25309,6 +27007,10 @@ msgstr "No limit-up themes in these 5 trading days"
 msgid "这一分钟对照的是 {0} 分钟前（开盘不满 1 小时，拿当天最早一份比）"
 msgstr "This minute is compared with {0} min ago (under an hour since the open, so with the day's first snapshot)"
 
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "这一分钟没存快照"
+msgstr "No snapshot saved this minute"
+
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "这一分钟的累计成交取不到"
 msgstr "Cumulative turnover for this minute is unavailable"
@@ -25316,6 +27018,10 @@ msgstr "Cumulative turnover for this minute is unavailable"
 #: src/analysis/brief/book.ts
 msgid "这一句已经不在了"
 msgstr "This sentence no longer exists"
+
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "这一天只有每分钟收盘价：距日内与开盘 30 分钟高低点判断不了。"
+msgstr "This day has minute closes only: distances to the day and opening 30-minute high and low can't be judged."
 
 #: src/analysis/cycle-tools.ts
 msgid "这一天没有 3 家以上涨停的题材"
@@ -25343,7 +27049,7 @@ msgstr "No sealed stocks that day, or the source gave no queue size"
 msgid "这一天没有持仓排名"
 msgstr "No position rankings for this day"
 
-#: src/analysis/cycle-tools.ts
+#: src/analysis/abnormal-edge-tool.ts
 msgid "这一天没有接近异常波动阈值的票"
 msgstr "No stocks near abnormal volatility thresholds on this day"
 
@@ -25372,9 +27078,9 @@ msgstr "No limit-ups or limit-downs on this day"
 msgid "这一天没有炸板"
 msgstr "No opened boards on this day"
 
-#: src/analysis/premarket-tools.ts
-msgid "这一天没有竞价数据"
-msgstr "No auction data for this day"
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "这一天没有竞价涨幅到 3% 的票，风向标是空的。"
+msgstr "No stock opened 3% or more in the auction that day, so there are no leaders."
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "这一天没有读数，各成分照实列出"
@@ -25395,6 +27101,14 @@ msgstr "No events of the selected categories on this day"
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "这一天没有逐笔的封、开时刻"
 msgstr "No seal and open times for this day"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "这一天的竞价快照里没有股票"
+msgstr "The auction snapshots for this day have no stocks"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一天的竞价榜是空的"
+msgstr "The auction board for this day is empty"
 
 #: src/analysis/auction-hold-catalog.tsx
 msgid "这一天竞价里没有挂在涨停价上的票"
@@ -25440,9 +27154,17 @@ msgstr "This rule has no threshold"
 msgid "这一条看的是在不在，没有阈值"
 msgstr "This rule checks presence only and has no threshold"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "这一根 {value} {sign} {threshold}（前一根 {prev}）"
+msgstr "this bar {value} {sign} {threshold} (previous {prev})"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "这一格放不下了"
 msgstr "This pane is full"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一档没有票"
+msgstr "No stocks in this tier"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -25466,6 +27188,11 @@ msgstr "This release has no notes."
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "这一组其余的线没标名字，悬停线或看十字线读数"
 msgstr "The rest of this group is unlabeled; hover a line or read the crosshair"
+
+#. placeholder {0}: group.rows.length - limitOf(group.tier ?? 'all')
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "这一组另有 {0} 只没显示；复制与导出含全部"
+msgstr "{0} more in this group are not shown; copy and export include all"
 
 #: src/analysis/adapters/LimitDeskView.tsx
 msgid "这一组都没有封板时点"
@@ -25613,6 +27340,11 @@ msgstr "This extension ships code widgets: the browser cannot fully stop them fr
 msgid "ledger.batch.notPending"
 msgstr "This batch is not pending"
 
+#. js-lingui-explicit-id
+#: packages/alerts/src/book.ts
+msgid "alerts.lot.ended"
+msgstr "This lot's reminders have stopped; set them again on the position"
+
 #: src/connections/connect/ashare-routing.ts
 msgid "这个数据源不提供这项数据"
 msgstr "This data source does not provide this data"
@@ -25716,7 +27448,7 @@ msgstr "This URL requires a linked instrument symbol: select an instrument in th
 msgid "service.custom.noLive"
 msgstr "This custom data source only provides historical bars, with no live updates"
 
-#: src/analysis/ashare-tools.ts
+#: src/analysis/adapters/QuotesGridView.tsx
 msgid "这个范围里没有票"
 msgstr "No stocks in this range"
 
@@ -25831,6 +27563,10 @@ msgstr "This panel has nothing to count"
 #: src/workspace/store.ts
 msgid "这个面板没有绘图工具"
 msgstr "This panel has no drawing tools"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "这个面板跟的自选列表里没有 A 股。"
+msgstr "The watchlist this panel follows has no China A-shares."
 
 #: src/analysis/web-page.ts
 msgid "这个预设只认 {allowed} 的代码，联动品种 {code} 不是"
@@ -26178,6 +27914,10 @@ msgstr "The operation did not complete. Please retry"
 msgid "service.limitUp.noPass"
 msgstr "No matching verification for this confirmation, or more than {seconds} seconds elapsed: re-verify before confirming"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "这段 {seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，没有导入"
+msgstr "This clip is {seconds} s, over the {MAX_SOUND_SECONDS} s limit, so it was not imported"
+
 #: src/shell/ReplayOrderDialog.tsx
 msgid "这段回放还没有开回放账户，先开一个才能照图上的价练。"
 msgstr "This replay has no replay account yet. Open one to trade at the prices on the chart."
@@ -26368,6 +28108,7 @@ msgstr "Consecutive-loss threshold"
 #: src/shell/connections/ConnectionsDialog.tsx
 #: src/shell/connections/LocalServiceStatus.tsx
 #: src/shell/menus/MainMenu.tsx
+#: src/shell/settings/SoundEventRows.tsx
 msgid "连接"
 msgstr "Connections"
 
@@ -26428,6 +28169,7 @@ msgstr "Connection manager"
 msgid "连接要有名字"
 msgstr "A connection needs a name"
 
+#: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -26622,6 +28364,10 @@ msgstr "With local simulated matching, leave engine.toml empty: clear one of the
 msgid "service.network.needCustom"
 msgstr "Custom needs a type, a host and a port"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "选好条件、标的与区间，点「回放」：用历史分钟 K 重放这个条件在哪几分钟触发（条件由不成立变成立的那一根，当天第一根不算）。"
+msgstr "Pick a condition, symbols and a range, then Replay: historical minute bars show the minutes where the condition fired (the bar where it turns from false to true; never the first bar of a day)."
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.noDepthBatch"
@@ -26776,6 +28522,10 @@ msgstr "Isolated long"
 msgid "execution.position.book.isolatedShort"
 msgstr "Isolated short"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "逐分钟读数"
+msgstr "Readings by minute"
+
 #: src/analysis/ashare-tools.ts
 msgid "逐日曲线：最新高度与压力高度、大面与大肉，可加涨停、封板率等，可叠指数日 K；逐日表里点数看是哪几只票，缺存档的日子写原因"
 msgstr "Daily curves: highest tier against pressure tier, big drops against big rebounds, plus limit-ups, seal rate and more, with index daily bars alongside; click a count in the daily table to see which stocks; days without an archive say why"
@@ -26870,6 +28620,10 @@ msgstr "That workspace is open in another window; close it there first"
 #: src/analysis/brief/book.ts
 msgid "那天不是交易日"
 msgstr "That date is not a trading day"
+
+#: src/analysis/adapters/AuctionDeskView.tsx
+msgid "那天停牌，没有成交"
+msgstr "Suspended that day, no trades"
 
 #: src/analysis/brief/judge.ts
 msgid "那天没有 {key} 这一行"
@@ -27070,6 +28824,7 @@ msgstr "Important"
 msgid "重要程度 {level}"
 msgstr "Importance {level}"
 
+#: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/shell/Gate.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"
@@ -27099,9 +28854,30 @@ msgid "量化研究"
 msgstr "Quant research"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/adapters/IntradaySignalsView.tsx
+#: src/analysis/adapters/QuotesGridView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "量比"
 msgstr "Volume ratio"
+
+#: src/analysis/adapters/MinuteChart.tsx
+msgid "量比 1"
+msgstr "Vol ratio 1"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "量比 1"
+msgstr "Vol 1m"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "量比 3"
+msgstr "Vol 3m"
+
+#: src/analysis/adapters/minute-labels.ts
+msgctxt "分钟信号表头"
+msgid "量比 5"
+msgstr "Vol 5m"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
@@ -27119,6 +28895,11 @@ msgstr "Turnover vs prev."
 #: src/analysis/news-source.ts
 msgid "金十"
 msgstr "Jin10"
+
+#. placeholder {0}: cnAmountText(amount)
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "金额 {0}"
+msgstr "Amount {0}"
 
 #: src/analysis/financials-model.ts
 msgid "销售费用"
@@ -27182,6 +28963,7 @@ msgstr "Could not ask the local service about the path"
 msgid "问题"
 msgstr "Question"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
 #: src/analysis/history-tools.ts
 msgid "阈值"
 msgstr "Value"
@@ -27254,6 +29036,10 @@ msgstr "Limit applied"
 msgid "除权除息"
 msgstr "Ex-date"
 
+#: src/shell/alerts/alert-notify.ts
+msgid "除权除息，止盈止损已停下，请重新设"
+msgstr "Ex-rights: take-profit and stop-loss have stopped; set them again"
+
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "隐藏 {range} 的格子"
 msgstr "Hide cells in {range}"
@@ -27317,10 +29103,6 @@ msgstr "Auction"
 #: src/analysis/adapters/NextSealView.tsx
 msgid "集合竞价（9:25）就封住的个股，多半买不到"
 msgstr "Sealed in the 9:25 auction; usually impossible to buy"
-
-#: src/analysis/ashare-tools.ts
-msgid "集合竞价明细榜：竞价价、竞价涨幅、竞价金额、09:20 后新增金额，加高开低开家数；点一行联动"
-msgstr "Call-auction detail board: auction price, change, turnover and turnover added after 09:20, plus counts of higher and lower opens; click a row to link"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "零头"
@@ -27410,6 +29192,10 @@ msgstr "Panel menu"
 msgid "音量"
 msgstr "Volume"
 
+#: src/shell/settings/SoundEventRows.tsx
+msgid "音频不在这台电脑上"
+msgstr "The audio file is not on this computer"
+
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "顶层"
 msgstr "top level"
@@ -27435,6 +29221,10 @@ msgstr "Top bar items"
 #: src/shell/settings/VoiceSettings.tsx
 msgid "顶栏静音开着"
 msgstr "Top bar mute is on"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+msgid "项"
+msgstr "Item"
 
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/shell/AccountSummary.tsx
@@ -27533,6 +29323,7 @@ msgstr "Laggards"
 msgid "领跌方向"
 msgstr "Lagging"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/ashare-tools.ts
@@ -27658,6 +29449,42 @@ msgstr "Color by"
 msgid "额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复"
 msgstr "The budget file cannot be read, so the limits it was started with are unknown. Fix or move the budget file on this machine, then resume."
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "额比"
+msgstr "Turnover ratio"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "额比满分线"
+msgstr "Turnover ratio full mark"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "额比贡献"
+msgstr "Turnover ratio points"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标：竞价涨幅不低于 3% 的票里，按竞价金额取前 10 只。收红：开盘买入、收盘高于开盘；竞价就封住涨停的买不进，不算。次日：次日收盘对次日昨收。15:05 之前按现价算。"
+msgstr "Leaders: among stocks up 3% or more in the auction, the top 10 by auction turnover. Closed up: bought at the open and closed above it; stocks sealed limit-up in the auction cannot be bought and are left out. Next day: next close against its previous close. Before 15:05 the last price is used."
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标每只的开盘到收盘"
+msgstr "Open to close of each leader"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标每只的开盘到收盘（不含买不进的）"
+msgstr "Open to close of each leader (excluding unbuyable ones)"
+
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标的次日涨跌（次日收盘对次日昨收）"
+msgstr "Leaders' next-day change (next close against next previous close)"
+
+#. placeholder {0}: vane.buyable
+#. placeholder {1}: vane.hits
+#: src/analysis/adapters/AuctionRecapCard.tsx
+msgid "风向标里开盘买入的 {0} 只，收红 {1} 只"
+msgstr "{0} leaders bought at the open, {1} closed up"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk-guard.ts
 msgid "execution.risk.lockMessage"
@@ -27681,6 +29508,14 @@ msgstr "paused by risk control"
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "风险"
 msgstr "Risk"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "风险提示：不预示涨跌，不构成投资建议。"
+msgstr "Risk note: does not predict price moves and is not investment advice."
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "风险提示：分数只是把竞价数据按可改的规则加权，没有用历史收益校准，不预示当日或次日涨跌，不构成投资建议。"
+msgstr "Risk note: the score only weights auction data by editable rules; it is not calibrated against historical returns, does not predict moves today or tomorrow, and is not investment advice."
 
 #: src/analysis/tools.ts
 msgid "风险比例"
@@ -27732,6 +29567,7 @@ msgstr "Soaring"
 msgid "首封"
 msgstr "First seal"
 
+#: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/NextSealView.tsx
@@ -27781,6 +29617,12 @@ msgstr "Unexpected error during verification"
 msgid "骤减"
 msgstr "Drop"
 
+#. placeholder {0}: percent(high)
+#. placeholder {1}: percent(low)
+#: src/analysis/adapters/AuctionTrailChart.tsx
+msgid "高 {0} · 低 {1}"
+msgstr "High {0} · low {1}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.direction.above"
@@ -27794,13 +29636,42 @@ msgstr "High dive"
 msgid "高度"
 msgstr "Height"
 
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开"
+msgstr "Gap up, "
+
 #: src/analysis/ashare-tools.ts
 msgid "高开 5 日线"
 msgstr "Open above 5-day MA"
 
-#: src/analysis/premarket-tools.ts
-msgid "高开家数"
-msgstr "Opened higher"
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开到涨跌幅的这一比例记满分"
+msgstr "A gap of this share of the price limit gets full marks"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开占涨跌幅"
+msgstr "Gap vs price limit"
+
+#: src/analysis/adapters/AuctionBreakdown.tsx
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开波动"
+msgstr "High-open volatility"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开满分线"
+msgstr "Gap full mark"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "高开满分线（占涨跌幅）"
+msgstr "Gap full mark (share of price limit)"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "高开贡献"
+msgstr "Gap points"
 
 #: src/analysis/cycle-tools.ts
 msgid "高潮"
@@ -27866,6 +29737,18 @@ msgstr "On by default for the BTC, ETH and SOL USDT perpetuals, about 32 MB a da
 msgctxt "tooltip"
 msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 msgstr "Default names for workspaces, connections and the like, shown in the interface language (only names you have not changed follow it). When off, Chinese is shown"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "默认阈值出自 TSP 的竞价扫描（高开 5% 且量比 10），我们用额代量"
+msgstr "Default thresholds come from TSP's auction scan (gap 5% and volume ratio 10); we use turnover in place of volume"
+
+#: src/analysis/adapters/AuctionScoreView.tsx
+msgid "默认阈值是 TSP 高开标记的 5%（它按历史样本统计定的）；它的统计结论没有内置"
+msgstr "The default threshold is the 5% of TSP's high-open mark (set from its historical sample statistics); its statistical conclusion is not built in"
+
+#: src/analysis/adapters/AuctionRulesDialog.tsx
+msgid "默认阈值来自 TSP（高开波动：它历史样本统计用的高开 5%；放量高开：它竞价扫描的高开 5% 且量比 10，我们用额代量）。它的统计结论没有内置。"
+msgstr "Default thresholds come from TSP (high-open volatility: the 5% gap used in its historical sample; volume-backed gap up: its auction scan's 5% gap and volume ratio 10, with turnover in place of volume). Its statistical conclusions are not built in."
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/ThemeLanesView.tsx

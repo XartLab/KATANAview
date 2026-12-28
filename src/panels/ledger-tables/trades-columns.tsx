@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { i18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import { formatPrice, formatQty } from '@katanaview/ledger'
 import { formatDateTime } from '../../time/format'
@@ -9,7 +8,7 @@ import { ownerSort, ownerText } from './attribution'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import {
   DASH,
-  SIDE_NAMES,
+  tradeSideText,
   feeItemsText,
   feeText,
   instrumentCode,
@@ -61,7 +60,7 @@ export const tradeColumns: DataColumn<TradeTableRow>[] = [
     tone: (row) => (row.owner.kind === 'strategy' ? undefined : 'muted'),
   },
   { id: 'instrument', text: (row) => instrumentCode(row.instrument), title: (row) => row.instrument },
-  { id: 'side', text: (row) => i18n._(SIDE_NAMES[row.side]), tone: (row) => (row.side === 'buy' ? 'up' : 'down') },
+  { id: 'side', text: tradeSideText, tone: (row) => (row.side === 'buy' ? 'up' : 'down') },
   { id: 'qty', kind: 'number', text: (row) => formatQty(row.qty, row.places.qty), sort: (row) => row.qty },
   {
     id: 'price',

@@ -150,6 +150,7 @@ export const alertDraft = (alert: PriceAlert): AlertDraft => ({
   repeat: alert.repeat,
   expiresAt: alert.expiresAt,
   note: alert.note,
+  ...(alert.sound ? { sound: alert.sound } : {}),
   ...(alert.watch ? { watch: watchDraftOf(alert.watch) } : {}),
 })
 
@@ -158,7 +159,12 @@ export function alertEntry(alert: PriceAlert): Omit<ExistingEntry, 'ref'> {
     key: alertKey(alert),
     label: alert.symbol,
     detail: describeRule(alert, (value) => String(value)),
-    fingerprint: stableJson({ repeat: alert.repeat, expiresAt: alert.expiresAt, note: alert.note }),
+    fingerprint: stableJson({
+      repeat: alert.repeat,
+      expiresAt: alert.expiresAt,
+      note: alert.note,
+      ...(alert.sound ? { sound: alert.sound } : {}),
+    }),
   }
 }
 

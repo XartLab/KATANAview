@@ -126,6 +126,10 @@ export function computeWgslStructBytes(source, structName) {
   return roundUp(offset, maxAlign)
 }
 
+/**
+ * @param {string} source
+ * @param {{ file?: string, expectedUniformBytes?: number | null }} [options]
+ */
 export function checkWgslSource(source, { file = '<inline>', expectedUniformBytes = null } = {}) {
   const problems = []
   const clean = stripComments(source)

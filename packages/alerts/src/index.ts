@@ -15,7 +15,7 @@ export {
   conditionKind,
   isPercent,
 } from './rules.ts'
-export { applyAlertAction, decodeAlerts, dueAlerts, markSeen, recordAlerts } from './book.ts'
+export { applyAlertAction, decodeAlerts, dueAlerts, markSeen, recordAlerts, recordNotice } from './book.ts'
 export {
   MAX_SKIPPED,
   MAX_WATCH_LABEL,
@@ -45,3 +45,17 @@ export {
   type WatchTiming,
 } from './watch.ts'
 export { createTrail, createWatch, crossed, findTriggers, type Trail, type Watch } from './judge.ts'
+export {
+  decodeLotTag,
+  dueReminders,
+  lotReminderPlan,
+  blockStops,
+  endExRight,
+  rearmStops,
+  lotsToEnd,
+  roundToTick,
+  type LotDue,
+  type LotLevel,
+  type LotPlan,
+  type LotPlanInput,
+} from './lots.ts'

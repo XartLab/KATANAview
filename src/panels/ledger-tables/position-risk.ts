@@ -47,7 +47,7 @@ type Missing =
 
 export type PositionRisk = {
   long: boolean
-  /** 本机撮合的账户（模拟、回放）：到了强平价不会自动平仓，要写明。 */
+  /** 本机撮合的账户（模拟、回放）：到了强平线本机真的会强平，要写明按哪种价。 */
   paper: boolean
   currency: string
   pricePlaces: number | null
@@ -283,9 +283,11 @@ export function liquidationHint(risk: PositionRisk): string {
   const parts = [
     risk.mode === 'isolated'
       ? t`逐仓：只赔这份保证金`
-      : risk.peers > 0
-        ? t`全仓：按整个账户的钱算，其他 ${risk.peers} 个仓位价格不变时`
-        : t`全仓：按整个账户的钱算`,
+      : !risk.paper
+        ? t`全仓：按整个账户的钱算`
+        : risk.peers > 0
+          ? t`全仓：扣除逐仓保证金，其他 ${risk.peers} 个仓位价格不变时`
+          : t`全仓：扣除逐仓保证金`,
     t`维持保证金率跌到 100% 就到强平线`,
   ]
   const stopped = stoppedText(risk.stoppedAt)
@@ -350,8 +352,13 @@ export const ratioHint = (risk: PositionRisk): string =>
       ? t`维持保证金率 = 这份保证金加浮盈 ÷ 维持保证金；越高越安全，100% 到强平线`
       : t`维持保证金率 = 账户权益 ÷ 维持保证金（全仓仓位共用一个数）；越高越安全，100% 到强平线`
 
-/** 强平距离的说明：近了补一句本机模拟盘不会真的强平（撮合里没有强平这一步），免得人以为会自动平掉。 */
+/** 强平距离的说明：近了补一句本机模拟盘到线会真的平掉，按标记价还是最新价也写清楚。 */
 export const distanceHint = (risk: PositionRisk): string =>
   risk.level !== 'none' && risk.paper
-    ? [liquidationHint(risk), t`模拟盘到强平线不会自动平仓，只提示`].join(t`；`)
+    ? [
+        liquidationHint(risk),
+        risk.markSource === 'last'
+          ? t`模拟盘到强平线会自动强平，这个品种没有标记价，按最新价判断`
+          : t`模拟盘到强平线会自动强平，按标记价判断`,
+      ].join(t`；`)
     : liquidationHint(risk)

@@ -45,6 +45,13 @@ export function readPaperFields(root: HTMLElement, labels: Labels) {
   }
 }
 
+/** 停在「平仓」页的市价单上（平仓页没有保护开关，市价单没有价格框）。 */
+export const onCloseMarket = (root: HTMLElement) =>
+  !root.hidden &&
+  !switchOf(root) &&
+  root.querySelector('input[data-slot="ticket-amount"]') !== null &&
+  !root.querySelector('input[data-slot="ticket-price"]')
+
 function writeLeg(root: HTMLElement, leg: Leg, price: string, labels: Labels) {
   if (root.hidden || switchOf(root)?.getAttribute('aria-checked') !== 'true') return
   const input = legInput(root, leg, labels)
@@ -72,9 +79,11 @@ export function usePaperChart(
   } else if (last === null && limit !== null && limit === seed) setLimit(null)
   const price = limit ?? ''
   const [fields, setFields] = useState<ReturnType<typeof readPaperFields>>(null)
+  const [closing, setClosing] = useState(false)
   const refresh = useEffectEvent(() => {
     const next = root.current && readPaperFields(root.current, labels)
     setFields((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+    setClosing(root.current !== null && onCloseMarket(root.current))
   })
   useEffect(() => {
     const node = root.current
@@ -128,7 +137,18 @@ export function usePaperChart(
     setSent(null)
     setLimit(value)
   }
-  return { root, fields, price, conflict, onPriceChange: setLimit, quoteLimit, edit, decide, submitted: dismiss }
+  return {
+    root,
+    fields,
+    closing,
+    price,
+    conflict,
+    onPriceChange: setLimit,
+    quoteLimit,
+    edit,
+    decide,
+    submitted: dismiss,
+  }
 }
 
 /** 只约束新开单的提交，拖动可继续。持仓保护按触发参考价校验，与开仓成本无关。 */
