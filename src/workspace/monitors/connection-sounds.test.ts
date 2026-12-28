@@ -213,6 +213,54 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
     stop()
   })
 
+  it('交易所账户：打开时就断着不响；连上过再断开响断开音，恢复后补连接音', async () => {
+    const audio = countTones()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
+    const net = fakeConnections()
+    const controller = withServiceConnections(createConsoleController(memory()))
+    let account = { id: 'a', venue: { link: 'connected' }, archivedAt: null }
+    const idle = { id: 'b', venue: { link: 'disconnected' }, archivedAt: null }
+    const listeners = new Set<() => void>()
+    const ledger = {
+      queryAll: () => [account, idle],
+      store: {
+        subscribe: (listener: () => void) => {
+          listeners.add(listener)
+          return { unsubscribe: () => void listeners.delete(listener) }
+        },
+      },
+    } as unknown as typeof controller.ledger
+    const stop = followConnectionSounds({ ...controller, ledger }, net.deps)
+    const setLink = (link: string) => {
+      account = { ...account, venue: { link } }
+      for (const listener of listeners) listener()
+    }
+    expect(audio.tones).toBe(0)
+    setLink('disconnected')
+    expect(audio.tones).toBe(9)
+    vi.advanceTimersByTime(FLAP_WINDOW_MS)
+    setLink('connected')
+    expect(audio.tones).toBe(12)
+    stop()
+    expect(listeners.size).toBe(0)
+  })
+
+  it('不是出声的那个窗口：不响，页签上的灯照点', async () => {
+    const audio = countTones()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
+    const net = fakeConnections()
+    const lit: unknown[] = []
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), {
+      ...net.deps,
+      audible: () => false,
+      onAnnounce: (items) => void lit.push(...items),
+    })
+    net.setLink(false)
+    expect(audio.tones).toBe(0)
+    expect(lit).not.toEqual([])
+    stop()
+  })
+
   it('关掉「数据源断开」事件后不响', async () => {
     const audio = countTones()
     const {

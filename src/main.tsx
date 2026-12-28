@@ -20,7 +20,7 @@ import { createPaintClient, PaintContext } from './panels/kit/paint/paint-client
 import { createConsoleRouter } from './router'
 import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
-import { playEvent } from './panels/kit/alerts/sound-events'
+import { playAlert } from './panels/kit/alerts/sound-events'
 import { alertMirror } from './connections/service/alerts-mirror'
 import { followAlertLog } from './workspace/monitors/alert-log'
 import { followLotReminders } from './workspace/monitors/lot-reminders'
@@ -31,6 +31,8 @@ import { followDisplayZone } from './workspace/follow/follow-display-zone'
 import { followHotkeys } from './workspace/follow/follow-hotkeys'
 import { followPacks } from './workspace/follow/follow-packs'
 import { followSoundSettings } from './workspace/follow/follow-sound'
+import { followOrderSounds, followRefusedSounds } from './workspace/monitors/order-sounds'
+import { holdsSoundWindow, runInSoundWindow } from './workspace/monitors/sound-window'
 import { followVoice } from './workspace/follow/follow-voice'
 import { announceConnected } from './shell/connections/connected-notice'
 import { followConnections } from './workspace/monitors/connection-sync'
@@ -147,38 +149,29 @@ const stopLotReminders = followLotReminders({
   act: controller.alertAction,
 })
 import.meta.hot?.dispose(stopLotReminders)
-let stopAlertVoice = () => {}
-const releaseAlerts = new AbortController()
 // 语音播报（#3048）也挂在这里：价格告警的新触发跟提示音一起交给它，A 股异动由它自己拉收件箱；几个标签页只念一遍。
 const announceAlerts = () => {
   const voice = followVoice(controller)
   const stopFired = alertMirror.onFired((fired) => {
-    playEvent('priceAlert')
+    // 几条一起触发时冷却只让第一条响。
+    for (const item of fired) playAlert(item.sound)
     notifyDesktop(controller, fired)
     // 持仓提醒记下的事（除权除息、行情停了）不是价格碰到了，不按「现价」念。
     voice.fired(fired.filter((item) => !item.notice))
   })
+  // 订单的提示音也只在这一个标签页响（连接的提示音认同一个，见下面的 audible）。
+  const stopOrders = followOrderSounds(controller)
   return () => {
     stopFired()
+    stopOrders()
     voice.stop()
   }
 }
-if ('locks' in navigator) {
-  const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
-  navigator.locks
-    .request('katana.console.alert-voice', { signal: releaseAlerts.signal }, async () => {
-      stopAlertVoice = announceAlerts()
-      await released
-      stopAlertVoice()
-    })
-    .catch((error: unknown) => {
-      if (!releaseAlerts.signal.aborted) console.error('提醒的提示音与通知停了', error)
-    })
-} else stopAlertVoice = announceAlerts()
-import.meta.hot?.dispose(() => {
-  releaseAlerts.abort()
-  stopAlertVoice()
-})
+const stopAlertVoice = runInSoundWindow(announceAlerts)
+import.meta.hot?.dispose(stopAlertVoice)
+// 下单被挡回的那一声在发起下单的窗口响，每个窗口都听自己的。
+const stopRefusedSounds = followRefusedSounds(controller)
+import.meta.hot?.dispose(stopRefusedSounds)
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
 // Worker 里没人接住的异常记进日志（#748）。
@@ -197,7 +190,10 @@ const serviceFeeds = startServiceFeeds(localService)
 // 看不见的页签有事时点灯（#2291）：告警、成交、断线命中的面板在它的页签上点灯，切过去清掉；断线用的是提示音这条去抖后的结果。
 const tabAttention = followTabAttention(controller)
 import.meta.hot?.dispose(tabAttention.stop)
-const stopConnectionSounds = followConnectionSounds(controller, { onAnnounce: tabAttention.connections })
+const stopConnectionSounds = followConnectionSounds(controller, {
+  onAnnounce: tabAttention.connections,
+  audible: holdsSoundWindow,
+})
 import.meta.hot?.dispose(stopConnectionSounds)
 // 行情源的连上、断开、重连、没在更新写进日志（#1666）：日志面板里按来源看哪个源、哪一步出了问题。
 const stopFeedHealthLog = followFeedHealthLog(controller)

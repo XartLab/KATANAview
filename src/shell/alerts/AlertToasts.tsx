@@ -369,7 +369,9 @@ function UnsentStopFeed({
 
 // 从空态入口连上交易所以后连接窗自己关了，用这条提示说一声（#1671）；ConnectionList 经 connected-notice.ts 发。
 function ConnectedFeed({ show }: { show: Show }) {
-  const announce = useEffectEvent((text: string) => show({ title: text, description: '', status: 'success' }, false))
+  const announce = useEffectEvent((title: string, status: 'success' | 'warning') =>
+    show({ title, description: '', status }, false),
+  )
   useEffect(() => onConnected(announce), [])
   return null
 }
