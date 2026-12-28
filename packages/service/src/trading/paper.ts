@@ -61,6 +61,7 @@ export function createPaper(
     let marking = false
     /** 最近一条标记价收到的时刻；断过以后，比它新的才算数。 */
     let markedAt = -Infinity
+    let markServerTime = -Infinity
     let trading = true
     const report = () => onState?.(trading || marking)
     /** 最新价和盘口是不是现在的：只看成交逐笔，断后等到第一笔真成交才算。 */
@@ -104,6 +105,10 @@ export function createPaper(
           (batch) => {
             const quote = batch.get(instrument)
             if (quote?.markPrice === undefined || !(quote.markPrice > 0)) return
+            if (quote.markServerTime !== undefined) {
+              if (quote.markServerTime < markServerTime || (last && quote.markServerTime < last.time)) return
+              markServerTime = quote.markServerTime
+            }
             setMark(quote.markPrice, quote.markTime ?? 0)
             if (quote.markServerTime !== undefined) judge.marked(instrument, quote.markPrice, quote.markServerTime)
           },
@@ -122,11 +127,11 @@ export function createPaper(
           oldMark = mark
           mark = undefined
         }
-        const newest = prints.at(-1)
-        if (newest) {
-          last = newest
+        for (const print of prints) {
+          if (print.time < markServerTime || (last && print.time < last.time)) continue
+          last = print
           live = true
-          shownAt = newest.time
+          shownAt = print.time
         }
         onPrints(prints.map(marked))
       },

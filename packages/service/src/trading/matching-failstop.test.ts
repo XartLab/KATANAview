@@ -46,7 +46,7 @@ async function run(
   const entry = trade(noon - 1000, initial, 100)
   const ending = failAt === 'finish' || failAt === 'delete'
   const first = ending
-    ? [trade(noon + 100_000, 900, 1)]
+    ? [trade(noon + 100_000, 900, 1), trade(noon + 100_001, 910, 9)]
     : [trade(noon + 100_000, 1020, 100), trade(noon + 100_001, 880, 100)]
   const next = trade(noon + 210_000, 100, 100)
   const bar = (time: number, price: number): Bar => ({
@@ -148,6 +148,15 @@ async function run(
       contractSize: '1',
       qtyStep: '0',
     }),
+    marginRulesFor: () =>
+      ending && armed
+        ? {
+            maxLeverage: 20,
+            defaultLeverage: 20,
+            defaultMode: 'cross',
+            brackets: [{ upTo: null, rate: '0.02', cum: '0' }],
+          }
+        : null,
     replay: createReplayPort(scope, ['okx'], () => ({ kind: 'linear' })),
     paper: live,
   })
@@ -191,7 +200,8 @@ async function run(
     if (!placed.ok || !placed.id) throw new Error(JSON.stringify(placed))
     now = noon + (source === 'bar' ? 195_000 : 135_000)
     if (ending) {
-      // 第一笔只够强平一份。结束或删除回放时撤挂单，会按现价重判余仓。
+      // 第一笔只够平一份。第二笔反弹到 910，九份余仓暂时安全，九份量未用。
+      // 结束或删除前上调维持保证金率，让撤单重判触发强平，故障仍注入强平单的尾写。
       replays.seen(1, now)
       await flush()
       expect(ledger.derive().positions(account)[0]?.qty).toBe('9')

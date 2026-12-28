@@ -337,21 +337,28 @@ describe('强平和触发它的操作一起入账', () => {
 })
 
 describe('永续逐笔撮合', () => {
-  const play = async (prints: readonly (readonly [number, number])[], cuts: boolean[]) => {
+  type Tick = readonly [time: number, price: number, amount: number]
+  const play = async (prints: readonly Tick[], cuts: boolean[]) => {
     const env = await setup({ settleMs: 0 })
     expect(env.place('oBTC', 'buy', '19', undefined, { stopLoss: '980' }).ok).toBe(true)
     const batch: Print[] = []
-    for (const [i, [price, amount]] of prints.entries()) {
-      batch.push({ id: `p${i}`, time: START + i + 1, price, amount, side: 'buy' })
+    for (const [i, [time, price, amount]] of prints.entries()) {
+      batch.push({ id: `p${i}`, time: START + time, price, amount, side: 'buy' })
       if (cuts[i] || i === prints.length - 1) env.batch(batch.splice(0))
     }
-    return { trades: env.trades(), balance: env.balance(), forced: env.forced() }
+    return {
+      trades: env.trades(),
+      balance: env.balance(),
+      orders: env.orders(),
+      margin: env.view(),
+      forced: env.forced(),
+    }
   }
   it('同批开仓后下一笔先止损，按第二笔的时间入账', async () => {
     const result = await play(
       [
-        [1000, 100],
-        [951, 100],
+        [1, 1000, 100],
+        [2, 951, 100],
       ],
       [],
     )
@@ -359,13 +366,13 @@ describe('永续逐笔撮合', () => {
     expect(result.trades).toMatchObject([{ time: START + 1 }, { time: START + 2, qty: '19', price: '951' }])
     expect(result.balance).toBe(50.4655)
   })
-  it('随机切批与逐笔送达的成交、手续费、时间和余额相同', async () => {
+  it('任意乱序和切批与逐笔送达的成交、委托、仓位和余额相同', async () => {
     let seed = 3260
     const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
     for (let i = 0; i < 48; i++) {
       const prints = [
-        [1000, 1 + draw(22)],
-        ...Array.from({ length: 7 }, () => [930 + draw(100), 1 + draw(20)] as const),
+        [1 + draw(5), 1000, draw(23)],
+        ...Array.from({ length: 7 }, () => [1 + draw(7), 930 + draw(100), draw(21)] as const),
       ] as const
       const cuts = prints.map(() => draw(2) === 1)
       expect(await play(prints, cuts), JSON.stringify({ prints, cuts })).toEqual(
@@ -376,19 +383,77 @@ describe('永续逐笔撮合', () => {
       )
     }
   })
-  it('乱序送达的一批先按交易所时间撮合，时间相同的保持输入顺序', async () => {
-    const env = await setup({ settleMs: 0 })
-    expect(env.place('oBTC', 'buy', '19', undefined, { stopLoss: '980' }).ok).toBe(true)
-    env.batch([
-      { id: 'b', price: 951, time: START + 2, side: 'buy', amount: 10 },
-      { id: 'a', price: 1000, time: START + 1, side: 'buy', amount: 100 },
-      { id: 'c', price: 952, time: START + 2, side: 'buy', amount: 9 },
-    ])
-    expect(env.trades().map(({ price, qty }) => [price, qty])).toEqual([
-      ['1000', '19'],
+  it('按到达顺序处理同毫秒的两笔行情，忽略中间迟到的旧价', async () => {
+    const prints: Tick[] = [
+      [2, 951, 10],
+      [1, 1000, 100],
+      [2, 952, 9],
+    ]
+    const result = await play(prints, [])
+    expect(result).toEqual(await play(prints, [true, true, true]))
+    expect(result.trades.map(({ price, qty }) => [price, qty])).toEqual([
       ['951', '10'],
       ['952', '9'],
     ])
+  })
+  it('止损耗尽行情后撤单不补量，待强平仓位等下一笔', async () => {
+    const env = await setup({ settleMs: 0 })
+    expect(env.place('oBTC', 'buy', '19', undefined, { stopLoss: '980' }).ok).toBe(true)
+    env.trade('oBTC', 1000)
+    const sell = env.place('oBTC', 'sell', '1', '1100', { reduceOnly: true })
+    if (!sell.ok) throw new Error(JSON.stringify(sell))
+    env.trade('oBTC', 949, 0, 1)
+    expect(env.held('oBTC')).toBe('18')
+    env.wait(25)
+    expect(env.cancel(sell.id!).ok).toBe(true)
+    expect(env.held('oBTC')).toBe('18')
+    expect(env.row('oBTC')?.liquidationReason).toBe('reached')
+    expect(env.forced()).toEqual([])
+    env.trade('oBTC', 940, 0, 18)
+    expect(env.held('oBTC')).toBe('0')
+  })
+  it('上一笔成交之前的标记价不能强平，也不能随下一笔成交触发止损', async () => {
+    const env = await setup({ settleMs: 0 })
+    long(env, { bBTC: '19' })
+    expect(env.stop('bBTC', '980', 'mark').ok).toBe(true)
+    env.wait(10)
+    env.trade('bBTC', 1000)
+    env.mark('bBTC', 930, 5)
+    env.wait(1)
+    env.trade('bBTC', 1000)
+    expect(env.held('bBTC')).toBe('19')
+    expect(env.forced()).toEqual([])
+  })
+  it('两个逐仓都等下一笔量，第三个品种仍能按独立标记价强平', async () => {
+    const env = await setup({ settleMs: 0 })
+    for (const name of ['oBTC', 'oETH', 'bBTC'] as const) env.isolate(name)
+    long(env, { oBTC: '5', oETH: '5', bBTC: '5' })
+    env.wait(1)
+    env.trade('oBTC', 930, 0, 0)
+    env.trade('oETH', 930, 0, 0)
+    env.mark('bBTC', 930)
+    expect(env.forced()).toMatchObject([{ instrument: refs.bBTC, filledQty: '5' }])
+    expect(env.held('oBTC')).toBe('5')
+    expect(env.held('oETH')).toBe('5')
+  })
+  it('每次到达的全部成交合计不超过本笔的量，同毫秒也分开核算', async () => {
+    let seed = 3260
+    const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
+    for (let i = 0; i < 48; i++) {
+      const env = await setup({ settleMs: 0 })
+      expect(env.place('oBTC', 'buy', '19', undefined, { stopLoss: '980' }).ok).toBe(true)
+      for (let j = 0; j < 10; j++) {
+        const before = env.trades().length
+        const amount = draw(21)
+        env.trade('oBTC', j === 0 ? 1000 : 930 + draw(100), 0, amount)
+        const filled = env
+          .trades()
+          .slice(before)
+          .reduce((sum, trade) => sum + Number(trade.qty), 0)
+        expect(filled).toBeLessThanOrEqual(amount)
+        env.wait(draw(2))
+      }
+    }
   })
   it.each(['保护止损', 'closeOnTrigger', '随单止损', '强平'])('%s 和后续撮合共用一笔行情的量', async (kind) => {
     const env = await setup({ settleMs: 0 })

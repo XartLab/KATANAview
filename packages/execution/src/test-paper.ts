@@ -46,7 +46,7 @@ export async function setupPaper(
   const states = new Map<string, Set<(up: boolean) => void>>()
   /** 判强平用的价由测试直接给（print）：该不该等、哪个价算数在服务的 paper-liquidation.test.ts 里测。 */
   const judged = new Map<string, JudgedPrice>()
-  const marks = new Set<(instrument: string) => void>()
+  const marks = new Set<(instrument: string, price: number, time: number) => void>()
   /** 重连以后还没有过新价的品种。 */
   const gaps = new Set<string>()
   const judge: JudgePrices = {
@@ -153,7 +153,7 @@ export async function setupPaper(
       ...(more.oldTrades ? { oldTrades: true } : {}),
     }
     for (const listener of tapes.get(instrument) ?? []) listener([raw])
-    if (more.reference && !more.unjudged) for (const listener of marks) listener(instrument)
+    if (more.reference && !more.unjudged) for (const listener of marks) listener(instrument, mark ?? price, now)
   }
   const request = (instrument: string, side: 'buy' | 'sell', qty: string, price?: string) => ({
     account,

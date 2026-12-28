@@ -163,7 +163,7 @@ export const isDue = (pool: LiquidationPool): boolean => pool.rows.some((row) =>
 export type LiquidationRules = {
   tickSize: Dec
   qtyStep: Dec
-  available?: Dec
+  take: (want: Dec, step: Dec) => Dec
   lots: readonly Pick<Lot, 'qty' | 'price'>[]
   /** 这一笔的吃单手续费。 */
   takerFee: (side: Side, price: Dec, qty: Dec) => Dec
@@ -177,7 +177,7 @@ export function liquidationStep(
 ): LiquidationStep | null {
   const row = pool.rows.reduce((worst, item) => (dec(item.unrealized!).lt(dec(worst.unrealized!)) ? item : worst))
   const { contractSize, brackets } = input.instruments.get(row.ref)!
-  const { tickSize, qtyStep, lots, takerFee, available } = rulesOf(row.ref)
+  const { tickSize, qtyStep, lots, takerFee, take } = rulesOf(row.ref)
   const long = dec(row.qty).gt(0)
   const side: Side = long ? 'sell' : 'buy'
   const held = dec(row.qty).abs()
@@ -188,10 +188,8 @@ export function liquidationStep(
     const kept = toStep(dec(target.upTo).div(mark.times(contractSize)), qtyStep, D.ROUND_FLOOR)
     if (kept.gt(0) && kept.lt(held)) qty = held.minus(kept)
   }
-  if (available !== undefined && available.lt(qty)) {
-    qty = qtyStep.isZero() ? available : toStep(available, qtyStep, D.ROUND_FLOOR)
-    if (qty.lte(0)) return null
-  }
+  qty = take(qty, qtyStep)
+  if (qty.lte(0)) return null
   const size = qty.times(contractSize)
   const share = qty.div(held)
   let raw = toStep(mark, tickSize, long ? D.ROUND_FLOOR : D.ROUND_CEIL)

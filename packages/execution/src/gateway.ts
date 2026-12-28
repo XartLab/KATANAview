@@ -702,12 +702,12 @@ export function createGateway(deps: GatewayDeps) {
     const account = accountOf(accountId)
     if (!account || (account.source !== 'paper' && account.source !== 'replay')) return false
     let acted = false
-    let exhausted: string | undefined
+    let exhausted: Set<string> | undefined
     // 每一轮先撤这一池会开仓的挂单再重算；还在线上就平一步，再从头算
     for (let i = 0; i < 1000; i += 1) {
       const input = judgedInput(account)
       const pool = poolsOf(input).find(
-        (item) => (item.mode !== 'isolated' || item.rows[0]!.ref !== exhausted) && isDue(item),
+        (item) => (item.mode !== 'isolated' || !exhausted?.has(item.rows[0]!.ref)) && isDue(item),
       )
       if (!pool) return acted
       if (matching) matching.atomic = true
@@ -724,14 +724,15 @@ export function createGateway(deps: GatewayDeps) {
         return {
           tickSize: dec(spec.tickSize),
           qtyStep: dec(spec.qtyStep),
-          available: localVenue(account)?.volume(ref, accountId)?.left,
+          take: (want, step) => localVenue(account)?.take(account, ref, want, step) ?? ZERO,
           lots: heldRow(accountId, ref)!.lots,
           takerFee: (side, price, qty) => feeTotal(feeFor(account, spec, canon(price), canon(qty), side, 'taker')),
         }
       })
       if (!step) {
         if (cross) return acted
-        exhausted = pool.rows[0]!.ref
+        exhausted ??= new Set()
+        exhausted.add(pool.rows[0]!.ref)
         continue
       }
       if (!step.partial)
@@ -2188,8 +2189,6 @@ export function createGateway(deps: GatewayDeps) {
       if (!result.ok) throw new Error(messageText(result.message))
       const cost = rows.reduce((sum, row) => sum.plus(dec(row.qty).times(row.price)), ZERO)
       const filled = reason ? closing!.qty : qty
-      const budget = localVenue(account)?.volume(fill.instrument, account.id)
-      if (budget) budget.left = budget.left.minus(filled)
       return { qty: filled, cost, reason }
     }
     const whole = tradeRow(account, fill, execId)

@@ -417,11 +417,11 @@ describe('回放', () => {
     if (!opened.ok) throw new Error('开不了回放账户')
     const account = opened.id!
     let time = T0
-    const bars = (...rows: [number, number, number, number][]) =>
+    const bars = (...rows: [number, number, number, number, number?][]) =>
       env.replay.feedBars(
         BTC,
-        rows.map(([open, high, low, close]): RawBar => {
-          const row = { time, end: time + 60_000, open, high, low, close, volume: 1e9 }
+        rows.map(([open, high, low, close, volume = 1e9]): RawBar => {
+          const row = { time, end: time + 60_000, open, high, low, close, volume }
           time += 60_000
           return row
         }),
@@ -436,6 +436,22 @@ describe('回放', () => {
     const row = () => env.gateway.margin.account(account)!.positions[0]!
     return { env, account, bars, ticks, place, row }
   }
+
+  it('K 线总量 4，止损和强平在每个路径点合计只能成交 1', async () => {
+    const { env, account, bars, place } = await start(true)
+    place({ side: 'buy', type: 'market', qty: '19' })
+    bars([1000, 1000, 1000, 1000])
+    place({ side: 'sell', type: 'stop', stopPrice: '980', qty: '19', reduceOnly: true })
+    bars([950, 950, 950, 950, 4])
+    const fills = env.trades().filter((trade) => trade.side === 'sell')
+    expect(fills.map(({ time, qty }) => [time - T0, qty])).toEqual([
+      [60_000, '1'],
+      [80_000, '1'],
+      [100_000, '1'],
+      [119_999, '1'],
+    ])
+    expect(netOf(env, BTC, account)).toBe('15')
+  })
 
   it('逐笔：同一批行情里开仓、跌过强平价，在那一笔强平，后面几笔不再管它', async () => {
     const { env, account, ticks, place } = await start(false)

@@ -30,7 +30,7 @@ type Row = {
 /** now 是单调时钟（毫秒）。settleMs 只给测试改。 */
 export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
   const rows = new Map<string, Row>()
-  const listeners = new Set<(instrument: string) => void>()
+  const listeners = new Set<(instrument: string, price: number, time: number) => void>()
   const restart = (row: Row, reconnected: boolean) => Object.assign(row, { since: now(), held: null, reconnected })
   const clear = (exchange: string) => {
     for (const row of rows.values()) if (row.exchange === exchange) restart(row, true)
@@ -65,7 +65,7 @@ export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
     },
     /** 来了一条标记价。 */
     marked(instrument: string, price: number, at: number) {
-      if (accept(instrument, 'mark', price, at)) for (const listener of listeners) listener(instrument)
+      if (accept(instrument, 'mark', price, at)) for (const listener of listeners) listener(instrument, price, at)
     },
     /** 一笔成交轮到撮合了：撮合这一笔的地方自己接着判，不另外通知。 */
     traded(instrument: string, price: number, at: number) {
@@ -77,7 +77,7 @@ export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
       if (!row?.held || row.up[row.kind] === false || now() - row.held.heardAt > MAX_AGE_MS) return null
       return row.held
     },
-    onMark(listener: (instrument: string) => void) {
+    onMark(listener: (instrument: string, price: number, time: number) => void) {
       listeners.add(listener)
       return () => void listeners.delete(listener)
     },
