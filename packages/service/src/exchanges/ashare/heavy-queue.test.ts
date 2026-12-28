@@ -14,6 +14,8 @@ import { ashareAdapter } from './index.ts'
 import type { PackageRow } from './tdx-package.ts'
 
 const emotionCalls: number[] = []
+const regimeCalls: number[] = []
+const moodCalls: number[] = []
 const pinyinTurns: number[] = []
 let turns = 0
 
@@ -24,6 +26,28 @@ vi.mock('@katanaview/data-engine', async (original) => {
     ashareEmotionDay: (...args: Parameters<typeof real.ashareEmotionDay>) => {
       emotionCalls.push(turns)
       return real.ashareEmotionDay(...args)
+    },
+  }
+})
+
+vi.mock('./day-bars-calc.ts', async (original) => {
+  const real = await original<typeof import('./day-bars-calc.ts')>()
+  return {
+    ...real,
+    regimeDayAt: (...args: Parameters<typeof real.regimeDayAt>) => {
+      regimeCalls.push(turns)
+      return real.regimeDayAt(...args)
+    },
+  }
+})
+
+vi.mock('@katanaview/market/cn-mood', async (original) => {
+  const real = await original<typeof import('@katanaview/market/cn-mood')>()
+  return {
+    ...real,
+    dayMood: (...args: Parameters<typeof real.dayMood>) => {
+      moodCalls.push(turns)
+      return real.dayMood(...args)
     },
   }
 })
@@ -69,7 +93,8 @@ describe('全市场计算排成一队', () => {
     if (folder) await rm(folder, { recursive: true, force: true }).catch(() => {})
   })
 
-  it('情绪走势逐日计算之间让出事件循环，算过的日子不再算', { timeout: 120_000 }, async () => {
+  /** 四十天、五十只票的日线存档，与连着假上游的源。 */
+  async function openArchive() {
     folder = await mkdtemp(join(tmpdir(), 'heavy-'))
     const store = createDayBarsStore({ dataDir: folder, now: () => NOW })
     for (const date of wantedDays(latestPackageDay(NOW)).slice(0, 40)) {
@@ -80,7 +105,31 @@ describe('全市场计算排成一队', () => {
       await store.write({ date, rows })
     }
     fake = await startFakeAshare({ now: () => NOW })
-    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder }).open(clock)
+    return ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder }).open(clock)
+  }
+
+  it('市场环境走势、短线情绪逐日计算之间让出事件循环；市场环境走势算过的日子不再算', { timeout: 120_000 }, async () => {
+    const source = await openArchive()
+    const signal = new AbortController().signal
+    const stop = countTurns()
+    try {
+      const first = await source.query!('cn.regimeHistory', { days: 20 }, signal)
+      const days = regimeCalls.length
+      expect(days).toBeGreaterThanOrEqual(20)
+      expect(new Set(regimeCalls).size).toBe(days)
+      const second = await source.query!('cn.regimeHistory', { days: 20 }, signal)
+      expect(regimeCalls).toHaveLength(days)
+      expect(second.rows).toEqual(first.rows)
+      await source.query!('cn.shortTerm', { days: 20 }, signal)
+      expect(moodCalls.length).toBeGreaterThanOrEqual(20)
+      expect(new Set(moodCalls).size).toBe(moodCalls.length)
+    } finally {
+      stop()
+    }
+  })
+
+  it('情绪走势逐日计算之间让出事件循环，算过的日子不再算', { timeout: 120_000 }, async () => {
+    const source = await openArchive()
     const signal = new AbortController().signal
     const stop = countTurns()
     try {

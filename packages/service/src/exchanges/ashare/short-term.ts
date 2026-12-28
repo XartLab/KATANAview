@@ -36,6 +36,8 @@ export type ShortTermOptions = {
   archive: Archive
   /** 全市场日线存档摆成的矩阵（index.ts 的 matrixOf），要含 calendar 里的交易日；存档是空的会抛原因。 */
   matrix: (calendar: readonly string[]) => Promise<Matrix>
+  /** 一天的全市场计算放进队里（heavy-queue.ts 的 run），天与天之间让出事件循环。 */
+  run: <T>(job: () => T) => Promise<T>
   now?: () => number
 }
 
@@ -70,7 +72,7 @@ export function createShortTerm(options: ShortTermOptions) {
         let row: DatasetRow = { ...blank }
         if (i < 1 || !matrix.stored[i] || !matrix.stored[i - 1]) missing.push(NO_DAY)
         else {
-          const input = matrix.series.map((series): MoodRow => {
+          const moodRow = (series: Matrix['series'][number]): MoodRow => {
             const [venue, symbol] = [series.ref.split('.')[1] ?? '', series.ref.split('.')[0] ?? '']
             const change = (day: number) => {
               const close = finite(series.close[day]!)
@@ -85,8 +87,8 @@ export function createShortTerm(options: ShortTermOptions) {
               low: finite(series.low[i]!),
               close: finite(series.close[i]!),
             }
-          })
-          const mood = dayMood(input)
+          }
+          const mood = await options.run(() => dayMood(matrix.series.map(moodRow)))
           row = { ...blank, ...mood, mood: moodOf(mood.bigRiseAvg) }
         }
         // 压力高度：窗口 = 这一天往回 MOOD_WINDOW 个交易日（再往前多取一天作前一天的池）。

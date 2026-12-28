@@ -11,7 +11,7 @@ import { previousTradingDay } from '@katanaview/market/rules'
 import { CN_REGIME_HISTORY } from '@katanaview/market/wire/cn/history'
 import { describeDataset, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { endIndex, regimeDayAt, type Matrix } from './day-bars-calc.ts'
+import { endIndex, type Matrix, type regimeDayAt } from './day-bars-calc.ts'
 import { beijingDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 
@@ -40,9 +40,10 @@ export const regimeHistorySpec = (): DatasetSpec =>
   })
 
 export type RegimeHistoryOptions = {
-  /** 全市场日线矩阵与每只票每天的涨跌停状态（index.ts 里缓存着）。 */
+  /** 全市场日线矩阵（index.ts 里缓存着）。 */
   matrix: () => Promise<Matrix>
-  states: (matrix: Matrix) => readonly Uint8Array[] | Promise<readonly Uint8Array[]>
+  /** 一天的读数（regimeDayAt，指数涨幅先空着）；要在全市场的队里一天一段地算、记住结果（heavy-queue.ts），不然一次两百多天会卡住服务。 */
+  day: (matrix: Matrix, end: number) => Promise<ReturnType<typeof regimeDayAt>>
   /** 上证指数每个交易日的涨幅（%），键是 YYYY-MM-DD；取不到抛错。 */
   indexChanges: () => Promise<ReadonlyMap<string, number>>
   now?: () => number
@@ -66,12 +67,11 @@ export function createRegimeHistory(options: RegimeHistoryOptions) {
       } catch {
         index = null
       }
-      const states = await options.states(matrix)
       const regimeDays: RegimeDay[] = []
       for (let at = 0; at <= last; at++) {
         const date = matrix.calendar[at]!
         const indexChange = index?.get(date) ?? null
-        const day = regimeDayAt(matrix, states, at, indexChange)
+        const day = await options.day(matrix, at)
         // oxlint-disable katana-i18n/no-cjk-literal -- 缺什么、哪些数是补的，给人看的原因，不进界面的翻译（同情绪走势）
         if (!day) {
           regimeDays.push({
@@ -90,7 +90,7 @@ export function createRegimeHistory(options: RegimeHistoryOptions) {
         if (day.metrics.sealRate === null) missing.push('当天没有涨停也没有炸板，封板率按 0.5 算')
         if (day.metrics.aboveMa20 === null) missing.push('日线存档不够 20 天，站上 20 日线比例按 0.5 算')
         // oxlint-enable katana-i18n/no-cjk-literal
-        regimeDays.push({ date, ...day, missing })
+        regimeDays.push({ date, ...day, metrics: { ...day.metrics, indexChange }, missing })
       }
       const rows = regimeRows(regimeDays, days)
       const lastDate = matrix.calendar[last]!

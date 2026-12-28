@@ -125,6 +125,7 @@ import {
   newHighTable,
   rpsDay,
   periodRankTable,
+  regimeDayAt,
   RPS_WINDOWS,
   rpsTable,
   type LimitsOf,
@@ -874,6 +875,9 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 往日的结果按（矩阵、那天）只算一次（#3465）：情绪走势、汇总、看板来回问的是同一批日子。
   const newHighJudgedOf = oncePerDay(heavy, () => null, newHighJudged)
   const newHighOf = async (matrix: Matrix, end: number) => newHighCount(matrix, end, await newHighJudgedOf(matrix, end))
+  const regimeDayOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) =>
+    regimeDayAt(matrix, states, end, null),
+  )
   const limitStatsOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) => limitStatsAt(matrix, states, end))
   /** 某天的情绪曲线（#2703）；那天没有日线存档是 null。 */
   const emotionOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) =>
@@ -1080,7 +1084,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const regime = createRegime({ archive, series: options.daySeries, now: options.now })
   const earnings = createEarnings({ archive, series: options.daySeries, now: options.now })
-  const shortTerm = createShortTerm({ archive, matrix: matrixOf, now: options.now })
+  const shortTerm = createShortTerm({ archive, matrix: matrixOf, run: heavy.run, now: options.now })
   // 大盘指标与趋势强度（#2654）：当天读快照，往日读快照存档或日线存档。
   const marketTrend = createMarketTrend({
     snapshot: () => datasets.query(CN_SNAPSHOT.id, {}),
@@ -1151,7 +1155,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 市场环境走势（照 tick-stock-panel 的市场环境页）：读数由全市场日线算，趋势子分要的上证指数涨幅取指数日线（走上面的块缓存）。
   const regimeHistory = createRegimeHistory({
     matrix: matrixOf,
-    states: statesOf,
+    day: regimeDayOf,
     now: options.now,
     indexChanges: async () => {
       const bars = await plain.getBars({

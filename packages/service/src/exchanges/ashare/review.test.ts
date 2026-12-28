@@ -220,6 +220,7 @@ describe('赚钱效应 cn.earnings', () => {
 })
 
 describe('短线情绪 cn.shortTerm', () => {
+  const run = async <T>(job: () => T) => job()
   // 三天日线：每只票 [代码, 各天 [开, 高, 低, 收, 昨收]]。
   const rows = (date: string, spec: Record<string, [number, number, number, number, number]>) => ({
     date,
@@ -243,7 +244,7 @@ describe('短线情绪 cn.shortTerm', () => {
     await store(archive, '2026-11-24', [['a', 5]], [])
     await store(archive, '2026-11-25', [['a', 1]], [['a', 5, -3]]) // 5 板断了：压力高度 5
     await store(archive, '2026-11-26', [['a', 1]], [])
-    const result = await createShortTerm({ archive, matrix: async () => matrix, now: () => NOW }).query(3)
+    const result = await createShortTerm({ archive, matrix: async () => matrix, run, now: () => NOW }).query(3)
     expect(result.rows.map((row) => row.date)).toEqual(['2026-11-25', '2026-11-26', '2026-11-27'])
     const [, d26, d27] = result.rows
     expect(d26).toMatchObject({
@@ -264,6 +265,7 @@ describe('短线情绪 cn.shortTerm', () => {
   it('读日线按所选窗口要，含窗口第一天的前一个交易日：存着的历史日不报缺档', async () => {
     const asked: (readonly string[] | undefined)[] = []
     const result = await createShortTerm({
+      run,
       archive: createArchive({ now: () => NOW }),
       // 不说要哪几天时只给得出最近两天（线上是最近 260 个交易日的矩阵）。
       matrix: async (days) => {

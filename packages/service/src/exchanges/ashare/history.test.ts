@@ -750,7 +750,7 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
     const gap = buildMatrix(dates, [files[0], files[1], files[3]])
     const history = createRegimeHistory({
       matrix: async () => gap,
-      states: (m) => limitStates(m, limitsOf, noLimitDays),
+      day: async (m, at) => regimeDayAt(m, limitStates(m, limitsOf, noLimitDays), at, null),
       indexChanges: () => Promise.reject(new Error('offline')),
       now: () => NOW,
     })
