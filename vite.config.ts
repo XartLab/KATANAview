@@ -153,8 +153,10 @@ export default defineConfig({
     fsModuleCache: true,
     // 默认 5000ms 对整仓扫描类单测不够：2026-12-09 run 48338744336 里 check-typography 17.3 s、market-wire-purity 11.3 s、
     // shared-mock-leak 6.5 s，12-06 起 12 个失败的门禁运行里有 19 处 5000ms 超时。30 s 留够余量，仍能拦住真卡死的用例。
-    testTimeout: 30_000,
-    hookTimeout: 30_000,
+    // 30 s → 90 s（2026-12-28）：合并机器人那台一忙，report-queue 单独 14 s 内的用例撞过 30 s。只放宽等多久，断言不变；
+    // 真卡死照样拦，只是晚一分钟报。
+    testTimeout: 90_000,
+    hookTimeout: 90_000,
   },
   // Vite+ 任务图与缓存（#2088）：门禁拆成互不依赖的小任务并行跑，输入没变就命中缓存。
   // 不手写 cache.input：Vite+ 自动记录命令读过的文件（fspy），手列的路径漏一个就会误命中（#2088 实测改成自动）。

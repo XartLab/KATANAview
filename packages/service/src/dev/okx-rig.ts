@@ -45,7 +45,7 @@ export async function createRig(options: { reconnectMs?: number } = {}): Promise
 }
 
 /** 轮询等条件成立（假服务和 okx-api 都是异步的）。 */
-export async function until(condition: () => boolean, what: string, timeoutMs = 3000): Promise<void> {
+export async function until(condition: () => boolean, what: string, timeoutMs = 20_000): Promise<void> {
   const deadline = Date.now() + timeoutMs
   while (!condition()) {
     if (Date.now() > deadline) throw new Error(`等不到：${what}`)
