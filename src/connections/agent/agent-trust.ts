@@ -74,8 +74,16 @@ export const DATASET_TRUST = {
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  // 指数页（#2661）：日 K 是上游给的开高低收与成交量，同别的行情表。
+  'cn.dailyBars': { trust: 'platform', name: msg`日 K` },
   'cn.emotionStocks': { trust: 'platform', name: msg`情绪曲线明细` },
   'cn.dailyDigest': { trust: 'platform', name: msg`每日数据汇总` },
+  // 大盘指标与趋势强度（#2654）：由全市场快照与本机日线存档算出来的数。
+  'cn.marketStats': { trust: 'platform', name: msg`大盘指标` },
+  'cn.marketTrend': { trust: 'platform', name: msg`趋势强度` },
+  // 历史牛股（#2990）：题材是同花顺涨停原因拆开的原文，跟题材热点一样算外部内容；走势只有价格。
+  'cn.bullHistory': { trust: 'external', name: msg`历史牛股` },
+  'cn.bullPath': { trust: 'platform', name: msg`历史牛股走势` },
   'cn.closeCompare': { trust: 'platform', name: msg`今昨对比` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
@@ -97,6 +105,9 @@ export const DATASET_TRUST = {
   'cn.mainline': { trust: 'external', name: msg`主线题材` },
   'cn.mainlineLeaders': { trust: 'external', name: msg`主线龙头` },
   'cn.themeMembers': { trust: 'external', name: msg`题材成分` },
+  // 选股公式（#2733）：本机服务对全市场日线存档跑公式出的两张表。
+  'cn.formulaHits': { trust: 'platform', name: msg`选股公式命中` },
+  'cn.formulaCounts': { trust: 'platform', name: msg`选股公式命中数` },
   // 财务报表（#2756）：上游报表的数（东方财富 F10 或自接的源），平台换成标准字段。
   'cn.financials': { trust: 'platform', name: msg`财务报表` },
   // 两市预测成交（#2739）：本机服务由腾讯分时算出来的，跟 cn.intraday 同一个上游。

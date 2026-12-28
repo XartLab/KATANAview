@@ -124,6 +124,7 @@ let cached: string | null = null
 /**
  * 只给内置工具用、不写进说明的组件（#2674）：RpsBoard 是「RPS 强度」整格的件，只认 cn.rps 一张表，Agent 要看 RPS 用 Table 配 query 就够；
  * FearGreedBoard（#2679）同理：「恐贪指数」整格，只认 cn.sentimentHistory。
+ * FormulaScreen（#2733）同理：「选股公式」整格的件，Agent 看命中用 Table 配 cn.formulaHits。
  * 写进说明每个新对话都要多带它的属性（说明的预算见 agent-guide.test.ts）。定义里照样能用（checkDefinition 认它）。
  * CnEvents 是「A 股事件日历」整格的件（#2699），只认 cn.events 一张表，同理不写进说明。
  * BoardRotation 是「板块盘中轮动」整格的件，要绑七张指定的表（#3124 加「轮到谁」后），Agent 要看这些数用 Table、Plot 配 query 就够。
@@ -146,6 +147,7 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'ThemeLanes',
   'SealOutcome',
   'BoardStrength',
+  'FormulaScreen',
   'LimitDesk',
   'TurnoverForecast',
   'EmotionCurves',
@@ -153,6 +155,7 @@ const BUILT_IN_ONLY: ReadonlySet<string> = new Set([
   'DailyDigest',
   'CloseCompare',
   'KeyNews',
+  'BullHistory',
   'ReminderList',
   'ThemePool',
   'AuctionDesk',

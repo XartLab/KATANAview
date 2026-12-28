@@ -10,10 +10,10 @@ import {
   draftInput,
   focusAgentInput,
   isAskAgentKey,
-  isTextEntry,
   postDraft,
   takeDraft,
 } from './ask-agent'
+import { isTextEntry } from '../../hotkeys/match'
 import type { ShellDialog } from './types'
 
 // 「问 Agent」（#786）：快捷键只在不打字时触发；没连 Agent 时打开连接里的 Agent 一栏，不报错；摘要文字的短暂通道。

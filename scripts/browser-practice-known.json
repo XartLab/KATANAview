@@ -21,6 +21,6 @@
     "one-shot-read": 3
   },
   "packages/chart/e2e/visual.spec.ts": {
-    "one-shot-read": 4
+    "one-shot-read": 3
   }
 }

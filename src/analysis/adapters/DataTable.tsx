@@ -544,6 +544,7 @@ export function DataTable({
   stale,
   empty,
   onRow,
+  opened,
   rowLabel,
   symbolOf,
   actions,
@@ -564,6 +565,8 @@ export function DataTable({
   stale?: Stale | null
   empty?: string
   onRow?: (row: TableRow) => void
+  /** 联动组当前的那一行（左边一道强调色，KatanaUI DataGrid 的 isOpened）；跟点过、键盘停着的行（选中样式）分开。 */
+  opened?: (row: TableRow) => boolean
   rowLabel?: (row: TableRow) => string
   /** 这一行的品种编号（联动品种的表才有）：有了，行菜单里多出加自选、新建提醒（宿主给了的）与复制代码。 */
   symbolOf?: (row: TableRow) => string | undefined
@@ -692,7 +695,11 @@ export function DataTable({
           onRow(row)
         }
       : undefined
-  const isOpened = current !== null && symbolOf ? (item: Item) => symbolOf(item.row) === current : undefined
+  const isOpened = opened
+    ? (item: Item) => opened(item.row)
+    : current !== null && symbolOf
+      ? (item: Item) => symbolOf(item.row) === current
+      : undefined
   // 表的可用宽：量外面这层（各节的表与它同宽）；调用方给了 containerWidth（单测、服务端渲染）就用它。
   const [measured, setMeasured] = useState(0)
   useLayoutEffect(() => {

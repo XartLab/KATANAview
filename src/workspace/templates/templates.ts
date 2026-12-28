@@ -81,6 +81,8 @@ const BELOW_BOARD: Readonly<Record<string, readonly [string, string]>> = {
  * 2026-12-05 在 1600×900 的浏览器里量，七成宽时那一格约 660px、席位整列被收进「+N 列」；76% 时约 720px。
  */
 const BELOW_BOARD_RATIO = 0.76
+// 联动组一开始就选好品种的看板（#2661）：「指数」的日 K 与分时要一只品种，新建时先放上证指数，不让三格一起写「先选一只」。
+const BOARD_SYMBOL: Readonly<Record<string, string>> = { 'cn-index': '000001.XSHG' }
 const board = (id: string): WorkspaceSpec => {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
   const below = BELOW_BOARD[id]
@@ -122,7 +124,9 @@ const board = (id: string): WorkspaceSpec => {
     }
   return {
     name: found ? templateName(id, found.name) : undefined,
-    layout: { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+    layout: {
+      panels: [{ kind: 'analysis', board: id, group: 'A', ...(BOARD_SYMBOL[id] ? { symbol: BOARD_SYMBOL[id] } : {}) }],
+    },
   }
 }
 
