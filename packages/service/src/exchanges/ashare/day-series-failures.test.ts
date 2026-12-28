@@ -68,6 +68,26 @@ describe('日序列失败记录：旧的读不出来时不盖掉', () => {
     expect(await store.failures()).toContainEqual(failure('2026-12-28', 1))
   })
 
+  it.each([0, 1])('没锁时记的不补进盘：接过锁以后同一条再记 %i 次，只加在别的服务记的上面', async (attempts) => {
+    let held = false
+    const other = createSeriesStore({ dataDir })
+    const store = createSeriesStore({
+      dataDir,
+      writer: { held: () => held, write: async (work) => (held ? work() : undefined) },
+    })
+    await other.fail({ ...failure('2026-12-28', 8), reason: 'A' })
+    await store.fail({ ...failure('2026-12-28', 1), reason: 'B 没锁时' })
+    await other.fail({ ...failure('2026-12-28', 1), reason: 'A 更新的', at: 2 })
+    held = true
+    await store.fail({ ...failure('2026-12-28', attempts), reason: 'B 接手后', at: 3 })
+    const expected =
+      attempts === 0
+        ? { ...failure('2026-12-28', 9), reason: 'A 更新的', at: 2 }
+        : { ...failure('2026-12-28', 10), reason: 'B 接手后', at: 3 }
+    expect(JSON.parse(await readFile(file, 'utf8'))).toEqual([expected])
+    expect(await store.failures()).toEqual([expected])
+  })
+
   const good = JSON.stringify(failure('2026-12-24', 4))
   it.each(['{"date":', '{"other":1}', `[${good},{"date":["2026-12-24"],"key":"cn.breadth"}]`, `[${good},${good}]`])(
     '内容认不出来（%s）：不盖掉',

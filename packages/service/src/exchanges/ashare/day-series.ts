@@ -152,7 +152,9 @@ type FailureEdit = { reset: boolean; added: SeriesFailure | null }
 
 const addFailure = (old: SeriesFailure | null | undefined, added: SeriesFailure): SeriesFailure => {
   if (!old) return added
-  return added.attempts === 0 ? old : { ...added, attempts: old.attempts + added.attempts }
+  if (added.attempts === 0) return old
+  // 次数相加，时刻和原因留较晚那次的。
+  return { ...(added.at < old.at ? old : added), attempts: old.attempts + added.attempts }
 }
 
 export type SeriesStore = {
@@ -192,8 +194,10 @@ export function createSeriesStore(options: {
 }): SeriesStore {
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'day-series') : null
   const memory = new Map<string, SeriesEntry>()
-  /** 没写进盘的失败记录（没有数据目录、没拿着写权限、或没写成）。 */
-  const pending = new Map<string, FailureEdit>()
+  /** 拿着锁却没写成的失败记录：下次写时一起补。 */
+  const owed = new Map<string, FailureEdit>()
+  /** 没锁（或没有数据目录）时记的：只在本进程里看，不补进盘，那段时间别的服务可能记了更新的。 */
+  const local = new Map<string, FailureEdit>()
   const fileOf = (date: string, key: string) => join(folder!, date, `${key}.json.gz`)
   const failuresFile = () => join(folder!, 'failures.json')
   const writer = options.writer ?? ALWAYS_WRITABLE
@@ -219,8 +223,6 @@ export function createSeriesStore(options: {
     }
     return found
   }
-  /** pending 里拿着锁却没写成的：下次写时一起补。没锁时记的不补，那段时间别的服务可能记了更新的。 */
-  const owed = new Set<string>()
   /** 把一处改动加到列表上；返回有没有变。 */
   const edit = (list: Map<string, SeriesFailure>, id: string, { reset, added }: FailureEdit) => {
     const old = list.get(id)
@@ -230,35 +232,42 @@ export function createSeriesStore(options: {
     else list.delete(id)
     return next !== old
   }
+  /** 把一次没取到（null 是取到了）并进还没落盘的那份。 */
+  const note = (edits: Map<string, FailureEdit>, id: string, failure: SeriesFailure | null) => {
+    const waiting = edits.get(id)
+    edits.set(
+      id,
+      failure
+        ? { reset: waiting?.reset ?? false, added: addFailure(waiting?.added, failure) }
+        : { reset: true, added: null },
+    )
+  }
   let saving: Promise<void> = Promise.resolve()
-  /** 改一条：读、改、写整段持锁，进程内排队。没写成的留在 pending。 */
+  /** 改一条：读、改、写整段持锁，进程内排队。 */
   function saveFailure(id: string, failure: SeriesFailure | null): Promise<void> {
     saving = saving.then(async () => {
-      const waiting = pending.get(id)
-      pending.set(
-        id,
-        failure
-          ? { reset: waiting?.reset ?? false, added: addFailure(waiting?.added, failure) }
-          : { reset: true, added: null },
-      )
-      if (!folder) return
+      if (!folder) return note(local, id, failure)
       let locked = false
       try {
         await writer.write(async () => {
           locked = true
-          owed.add(id)
+          local.delete(id)
+          note(owed, id, failure)
           const list = await readFailures()
           let changed = false
-          for (const each of owed) changed = edit(list, each, pending.get(each)!) || changed
+          for (const [each, change] of owed) changed = edit(list, each, change) || changed
           if (changed) await replaceFile(failuresFile(), JSON.stringify([...list.values()]))
-          for (const each of owed) pending.delete(each)
           owed.clear()
           return true
         })
-        if (!locked) owed.clear()
       } catch (error) {
         options.log?.('A 股日序列存档：failures.json 这次没写成，原文件没动，下次一起补', error)
       }
+      if (locked) return
+      // 锁没了：欠着的也不再补，留在本进程里看。
+      for (const [each, change] of owed) local.set(each, change)
+      owed.clear()
+      note(local, id, failure)
     })
     return saving
   }
@@ -300,7 +309,7 @@ export function createSeriesStore(options: {
         options.log?.('A 股日序列存档：failures.json 读不出来，这次只给没落盘的', error)
         return new Map<string, SeriesFailure>()
       })
-      for (const [id, change] of pending) edit(list, id, change)
+      for (const [id, change] of [...local, ...owed]) edit(list, id, change)
       return [...list.values()]
     },
     fail: (failure) => saveFailure(failureId(failure.date, failure.key), failure),
