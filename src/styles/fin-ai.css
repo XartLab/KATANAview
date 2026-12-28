@@ -190,7 +190,7 @@
   list-style: disc;
 }
 .kc-finai-block li::marker {
-  color: var(--ink-400);
+  color: var(--ink-300);
 }
 .kc-finai-block.is-platform li {
   color: var(--ink-200);
