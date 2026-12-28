@@ -2442,7 +2442,7 @@ msgstr "Stopped"
 
 #: src/panels/run-center/DrawdownStops.tsx
 msgid "已停，去要处理里恢复"
-msgstr "Stopped — restore it under “Needs attention”"
+msgstr "Stopped — restore it under 'Needs attention'"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
