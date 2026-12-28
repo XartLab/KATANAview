@@ -6452,7 +6452,6 @@ msgstr "Host"
 #: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "主板"
 msgstr "Main board"
@@ -9204,7 +9203,6 @@ msgstr "C"
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "创业板"
 msgstr "ChiNext"
@@ -9654,7 +9652,6 @@ msgstr "BSE"
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
 #: src/analysis/ashare-tools.ts
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "北交所"
 msgstr "BSE"
@@ -22385,7 +22382,6 @@ msgstr "STAR 50"
 #: src/analysis/abnormal-edge-tool.ts
 #: src/analysis/adapters/EmotionMembers.tsx
 #: src/analysis/adapters/RpsBoardView.tsx
-#: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
 msgid "科创板"
 msgstr "STAR Market"
