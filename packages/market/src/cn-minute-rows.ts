@@ -116,6 +116,8 @@ export function minuteFeatureRows(
       limitUp: day.limitUp,
       limitDown: day.limitDown,
       issues,
+      barsError: day.barsError ?? null,
+      limitError: day.limitError ?? null,
     }
   })
   const last = rows.at(-1)
@@ -208,7 +210,8 @@ export function minuteReplayRows(
       firstMissing: day.coverage?.firstMissing ?? null,
       upTo: day.upTo,
       hits: day.hits,
-      note: noteOf(day.closeOnly),
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上：导出 CSV 的数据说明
+      note: noteOf(day.closeOnly, byName && day.error !== undefined ? `日 K 或一分钟 K 没取到：${day.error}` : null),
       error: day.error ?? null,
     })
   for (const [index, one] of result.symbols.entries()) {

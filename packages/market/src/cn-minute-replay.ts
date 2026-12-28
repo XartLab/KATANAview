@@ -83,7 +83,7 @@ export type SymbolHistory = {
  * - outOfRange：比能回看的最早一天还早（数据源给不到那么久，见数据集说明）；
  * - suspended：在能回看的范围里、交易日、却没有这一天的柱；
  * - inProgress：今天还没收盘，只算到走完的最后一分钟（upTo）；
- * - undecidable：这一天只有每分钟收盘价，而条件要真实高低价，判断不了，不算进次数。
+ * - undecidable：条件要真实高低价而这一天只有每分钟收盘价，或要涨跌停价而它不知道；判断不了，不算进次数。
  */
 export type ReplayDayStatus = 'ok' | 'outOfRange' | 'suspended' | 'unusable' | 'undecidable' | 'error'
 
@@ -165,31 +165,21 @@ export function replayMinuteSignal(
         days.push({ symbol: history.symbol, date, status, coverage: null, upTo, hits: 0, closeOnly: false })
         continue
       }
-      if (day.barsError !== undefined) {
-        failed ??= day.barsError
-        const error = day.barsError
-        days.push({
-          symbol: history.symbol,
-          date,
-          status: 'error',
-          coverage: null,
-          upTo,
-          hits: 0,
-          closeOnly: false,
-          error,
-        })
-        continue
-      }
       const coverage = dayCoverage(day, upTo)
       const closeOnly = day.ohlc === false
+      const error = day.barsError ?? day.limitError
+      failed ??= error
+      const why = error === undefined ? {} : { error }
       if (!coverage.usable || coverage.present === 0) {
         const status = coverage.issues.includes('suspended') ? 'suspended' : 'unusable'
-        days.push({ symbol: history.symbol, date, status, coverage, upTo, hits: 0, closeOnly })
+        days.push({ symbol: history.symbol, date, status, coverage, upTo, hits: 0, closeOnly, ...why })
         continue
       }
-      if (closeOnly && NEEDS_HIGH_LOW.includes(condition.feature)) {
+      const noLimit =
+        day.limitError !== undefined && (condition.feature === 'limitUpDist' || condition.feature === 'limitDownDist')
+      if (noLimit || (closeOnly && NEEDS_HIGH_LOW.includes(condition.feature))) {
         undecidable++
-        days.push({ symbol: history.symbol, date, status: 'undecidable', coverage, upTo, hits: 0, closeOnly })
+        days.push({ symbol: history.symbol, date, status: 'undecidable', coverage, upTo, hits: 0, closeOnly, ...why })
         continue
       }
       usable++
@@ -207,12 +197,12 @@ export function replayMinuteSignal(
         })
       if (closeOnly) closeOnlyHits += found.length
       hits += found.length
-      days.push({ symbol: history.symbol, date, status: 'ok', coverage, upTo, hits: found.length, closeOnly })
+      days.push({ symbol: history.symbol, date, status: 'ok', coverage, upTo, hits: found.length, closeOnly, ...why })
     }
     const reason: NoTriggerReason | null =
       hits > 0
         ? null
-        : failed !== undefined && usable === 0
+        : history.error !== undefined
           ? 'error'
           : history.days.length === 0 ||
               days.every((day) => day.symbol !== history.symbol || day.status === 'outOfRange')

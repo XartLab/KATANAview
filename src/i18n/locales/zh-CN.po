@@ -155,11 +155,6 @@ msgstr "（{0} {1}）"
 msgid "（{0} 判断不了）"
 msgstr "（{0} 判断不了）"
 
-#. placeholder {0}: tally.closeOnly
-#: src/analysis/adapters/MinuteReplayView.tsx
-msgid "（{0} 只有每分钟收盘价）"
-msgstr "（{0} 只有每分钟收盘价）"
-
 #. placeholder {0}: tally.flagged
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "（{0} 有问题）"
@@ -484,6 +479,11 @@ msgstr "{0} 分钟前"
 #: src/analysis/adapters/ThemePoolTable.tsx
 msgid "{0} 只"
 msgstr "{0} 只"
+
+#. placeholder {0}: failed.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0} 只有数据没取到：{failedReason}"
+msgstr "{0} 只有数据没取到：{failedReason}"
 
 #. placeholder {0}: stat.total
 #. placeholder {1}: stat.up
@@ -5399,6 +5399,11 @@ msgstr "一个数"
 #: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.tooManyMargins"
 msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
+
+#. placeholder {0}: day.barsError
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "一分钟 K 没取到：{0}"
+msgstr "一分钟 K 没取到：{0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "一分钟 K 逐分钟的分时均价、涨跌幅、1 / 3 / 5 分钟放量比、距高低与距涨停；条件回放写触发时刻、读数与依据，按标的 × 日写覆盖"
@@ -10428,10 +10433,6 @@ msgstr "只有止盈止损单能选触发价类型"
 msgid "只有每分钟收盘价"
 msgstr "只有每分钟收盘价"
 
-#: src/analysis/adapters/minute-labels.ts
-msgid "只有每分钟收盘价，判断不了"
-msgstr "只有每分钟收盘价，判断不了"
-
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
 msgstr "只有研究白板能收白板动作"
@@ -14133,6 +14134,10 @@ msgstr "开过板"
 msgid "开过板又封回涨停的票，最近封住的在上面"
 msgstr "开过板又封回涨停的票，最近封住的在上面"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "开高低齐全"
+msgstr "开高低齐全"
+
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/trade-review/TradeReview.tsx
@@ -16902,6 +16907,11 @@ msgstr "日 K 压缩"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "日 K 没取到"
 msgstr "日 K 没取到"
+
+#. placeholder {0}: day.limitError
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "日 K 没取到，涨跌停价判断不了：{0}"
+msgstr "日 K 没取到，涨跌停价判断不了：{0}"
 
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx

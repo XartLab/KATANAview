@@ -89,9 +89,13 @@ const TABLE: readonly { feature: MinuteFeature; priority: number; width: number;
   { feature: 'limitDownDist', priority: 10, width: WIDTH.pct },
 ]
 
-function ReadoutGroups({ row, labels, closeOnly }: { row: MinuteRowView; labels: MinuteLabels; closeOnly: boolean }) {
+function ReadoutGroups(props: {
+  row: MinuteRowView
+  labels: MinuteLabels
+  textOf: (feature: MinuteFeature, value: number | null) => string
+}) {
+  const { row, labels, textOf } = props
   const { t } = useLingui()
-  const undecidable = t`判断不了`
   const cell = (feature: MinuteFeature, kind: 'signed' | 'hot' | 'plain' = 'plain') => {
     const value = row[feature]
     const tone =
@@ -100,7 +104,7 @@ function ReadoutGroups({ row, labels, closeOnly }: { row: MinuteRowView; labels:
       <div className="kc-ms-read" key={feature}>
         <dt>{labels.short[feature]}</dt>
         <dd className={tone ? `is-${tone}` : undefined} title={labels.feature[feature]}>
-          {closeOnly && NEEDS_HIGH_LOW.includes(feature) ? undecidable : featureText(feature, value)}
+          {textOf(feature, value)}
         </dd>
       </div>
     )
@@ -144,8 +148,12 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
   const [selected, setSelected] = useState<number | null>(null)
   const { labels, day } = props
   const closeOnly = day?.issues.includes('closeOnly') ?? false
+  const noLimit = (day?.limitError ?? null) !== null
   const textOf = (feature: MinuteFeature, value: number | null) =>
-    closeOnly && NEEDS_HIGH_LOW.includes(feature) ? t`判断不了` : featureText(feature, value)
+    (closeOnly && NEEDS_HIGH_LOW.includes(feature)) ||
+    (noLimit && (feature === 'limitUpDist' || feature === 'limitDownDist'))
+      ? t`判断不了`
+      : featureText(feature, value)
   /* oxlint-disable react-hooks/exhaustive-deps -- 列只随语言与这一天有没有高低价变；读数从行里取 */
   const columns = useMemo(
     (): GridColumn<MinuteRowView>[] => [
@@ -171,7 +179,7 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
         title: () => labels.feature[one.feature],
       })),
     ],
-    [t, closeOnly],
+    [t, closeOnly, noLimit],
   )
   /* oxlint-enable react-hooks/exhaustive-deps */
   if (!props.symbol) return <p className="kc-ms-empty">{t`在联动组里选一只沪深京 A 股，这里逐分钟写它今天的读数。`}</p>
@@ -216,6 +224,8 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
           )}
         </StaleNote>
       )}
+      {day.barsError !== null && <p className="kc-ms-issues">{t`一分钟 K 没取到：${day.barsError}`}</p>}
+      {day.limitError !== null && <p className="kc-ms-issues">{t`日 K 没取到，涨跌停价判断不了：${day.limitError}`}</p>}
       {day.issues.length > 0 && (
         <p className="kc-ms-issues">
           {day.issues.map((issue) => (
@@ -236,7 +246,7 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
           </span>
         </p>
       )}
-      <ReadoutGroups row={latest} labels={labels} closeOnly={closeOnly} />
+      <ReadoutGroups row={latest} labels={labels} textOf={textOf} />
       <MinuteChart rows={day.rows} prevClose={day.prevClose} selected={selected} onPick={pick} />
       <DataGridHostProvider value={{ texts }}>
         <DataGrid<MinuteRowView>

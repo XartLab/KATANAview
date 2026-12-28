@@ -155,11 +155,6 @@ msgstr " ({0} {1})"
 msgid "（{0} 判断不了）"
 msgstr "({0} can't be judged)"
 
-#. placeholder {0}: tally.closeOnly
-#: src/analysis/adapters/MinuteReplayView.tsx
-msgid "（{0} 只有每分钟收盘价）"
-msgstr "({0} with minute closes only)"
-
 #. placeholder {0}: tally.flagged
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "（{0} 有问题）"
@@ -484,6 +479,11 @@ msgstr "{0} min ago"
 #: src/analysis/adapters/ThemePoolTable.tsx
 msgid "{0} 只"
 msgstr "{0}"
+
+#. placeholder {0}: failed.length
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{0} 只有数据没取到：{failedReason}"
+msgstr "Data missing for {0} symbols: {failedReason}"
 
 #. placeholder {0}: stat.total
 #. placeholder {1}: stat.up
@@ -5399,6 +5399,11 @@ msgstr "A number"
 #: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.tooManyMargins"
 msgstr "An account records margin settings for at most {MAX_MARGIN_SETTINGS} instruments"
+
+#. placeholder {0}: day.barsError
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "一分钟 K 没取到：{0}"
+msgstr "1-minute bars failed to load: {0}"
 
 #: src/analysis/ashare-tools.ts
 msgid "一分钟 K 逐分钟的分时均价、涨跌幅、1 / 3 / 5 分钟放量比、距高低与距涨停；条件回放写触发时刻、读数与依据，按标的 × 日写覆盖"
@@ -10428,10 +10433,6 @@ msgstr "Only take-profit and stop-loss orders can pick a trigger price type"
 msgid "只有每分钟收盘价"
 msgstr "Minute closes only"
 
-#: src/analysis/adapters/minute-labels.ts
-msgid "只有每分钟收盘价，判断不了"
-msgstr "Minute closes only, can't be judged"
-
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
 msgstr "Only a research whiteboard accepts whiteboard actions"
@@ -14133,6 +14134,10 @@ msgstr "Reopened"
 msgid "开过板又封回涨停的票，最近封住的在上面"
 msgstr "Stocks that opened and sealed limit up again, latest seal on top"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "开高低齐全"
+msgstr "Full high/low bars"
+
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 #: src/shell/trade-review/TradeReview.tsx
@@ -16902,6 +16907,11 @@ msgstr "Daily compression"
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "日 K 没取到"
 msgstr "Daily candles unavailable"
+
+#. placeholder {0}: day.limitError
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "日 K 没取到，涨跌停价判断不了：{0}"
+msgstr "Daily bars failed to load, limit prices can't be judged: {0}"
 
 #. placeholder {0}: candles.length
 #: src/analysis/adapters/RpsHoverCard.tsx

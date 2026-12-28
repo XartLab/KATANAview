@@ -71,7 +71,12 @@ describe('腾讯分时拼分钟柱', () => {
   const listedLongAgo = async () => Array.from({ length: 30 }, (_, i) => bar('2026-11-02', '15:00', 10, i))
   const loader = (
     minuteBars: (request: { end?: number }) => Promise<Bar[]>,
-    extra: { days?: TencentDay[]; daily?: () => Promise<Bar[]> } = {},
+    extra: {
+      days?: TencentDay[]
+      daily?: () => Promise<Bar[]>
+      local?: (request: { start?: number; end?: number }) => Promise<Bar[]>
+      now?: () => number
+    } = {},
   ) =>
     ashareMinuteLoader({
       tencent: {
@@ -79,15 +84,15 @@ describe('腾讯分时拼分钟柱', () => {
       },
       minuteBars: async (_, request) => minuteBars(request),
       dailyBars: extra.daily ?? listedLongAgo,
+      localBars: () => (extra.local ? async (_, request) => extra.local!(request) : null),
+      now: extra.now ?? (() => AFTER_CLOSE),
     })
 
   it('用一分钟 K 的那天，量与额算的是同一批成交（竞价的额并进 09:31），分时均价一直在当天最低与最高之间', async () => {
-    const load = loader(async (request) => (request.end === undefined ? served('2026-12-22') : served('2026-12-21')))
+    const load = loader(async () => served('2026-12-22'))
     const { days } = await load('600000.XSHG')
-    // 窗口之外那天向更长的分钟历史要到了开高低。
-    expect(days.map((one) => one.ohlc)).toEqual([true, true])
     const today = days.find((one) => one.date === '2026-12-22')!
-    expect(today).toMatchObject({ prevClose: 10, limitUp: 11, limitDown: 9 })
+    expect(today).toMatchObject({ ohlc: true, prevClose: 10, limitUp: 11, limitDown: 9 })
     expect(today.bars.map((one) => [one.clock, one.volume, one.amount])).toEqual([
       ['09:31', 15_000, 152_000],
       ['09:32', 1_000, 10_300],
@@ -102,16 +107,68 @@ describe('腾讯分时拼分钟柱', () => {
     }
   })
 
-  it('更早那段一分钟 K 取数失败：那几天写失败原因，不退成只有收盘价；今天照算', async () => {
-    const load = loader(async (request) => {
-      if (request.end !== undefined) throw new Error('东方财富超时')
+  it('320 根盖不到的那天：没接本地通达信就只有每分钟收盘价，只问一次一分钟 K', async () => {
+    let asked = 0
+    const load = loader(async () => {
+      asked++
       return served('2026-12-22')
     })
     const { days } = await load('600000.XSHG')
-    expect(days.map((one) => [one.date, one.barsError])).toEqual([
-      ['2026-12-22', undefined],
-      ['2026-12-21', '东方财富超时'],
+    expect(days.map((one) => one.ohlc)).toEqual([true, false])
+    expect(asked).toBe(1)
+  })
+
+  it('接了本地通达信：320 根盖不到的那天用它的开高低；它读失败写原因', async () => {
+    const load = loader(async () => served('2026-12-22'), { local: async () => served('2026-12-21') })
+    expect((await load('600000.XSHG')).days.map((one) => one.ohlc)).toEqual([true, true])
+    const broken = loader(async () => served('2026-12-22'), {
+      local: async () => {
+        throw new Error('vipdoc 读不了')
+      },
+    })
+    const { days } = await broken('600000.XSHG')
+    expect(days.map((one) => [one.ohlc, one.barsError])).toEqual([
+      [true, undefined],
+      [false, 'vipdoc 读不了'],
     ])
+  })
+
+  it('一分钟 K 取不到不整个失败：都按分时价算', async () => {
+    const load = loader(
+      async () => {
+        throw new UpstreamError('腾讯 K 线回了空响应')
+      },
+      { days: [day('2026-12-22', 10)] },
+    )
+    const { days } = await load('600000.XSHG')
+    expect(days[0]).toMatchObject({ ohlc: false, barsError: '腾讯 K 线回了空响应' })
+    expect(minuteFeatures(days[0]).at(-1)).toMatchObject({ price: 10.25, dayHighDist: null })
+    expect(minuteFeatures(days[0]).at(-1)!.vwap).not.toBeNull()
+  })
+
+  it('日 K 一只股票一个交易日只要一次；取不到只让涨跌停价判断不了，不丢这只', async () => {
+    let asked = 0
+    let at = AFTER_CLOSE
+    const daily = async () => {
+      asked++
+      return listedLongAgo()
+    }
+    const load = loader(async () => served('2026-12-22'), { daily, now: () => at })
+    await load('600000.XSHG')
+    await load('600000.XSHG')
+    expect(asked).toBe(1)
+    at += 24 * 3_600_000
+    await load('600000.XSHG')
+    expect(asked).toBe(2)
+
+    const failing = loader(async () => served('2026-12-22'), {
+      daily: async () => {
+        throw new Error('日 K 超时')
+      },
+    })
+    const { days } = await failing('600000.XSHG')
+    expect(days[0]).toMatchObject({ limitUp: null, limitDown: null, limitError: '日 K 超时' })
+    expect(days[0].bars.length).toBeGreaterThan(0)
   })
 
   it('上市头几天不设涨跌幅：上市日按日 K 的第一根认，不编涨跌停价', async () => {
@@ -167,10 +224,27 @@ describe('只有每分钟收盘价的日子与取数失败', () => {
     expect(rows.find((row) => row.kind === 'symbol')).toMatchObject({ reason: 'undecidable' })
   })
 
-  it('取数失败的那天写「取数出错」与原话，不当兜底的日子算', async () => {
-    const { rows } = await replay(closes('600000.XSHG', { barsError: '东方财富超时' }), 'pctVsPrevClose', 2)
-    expect(rows.filter((row) => row.kind === 'trigger')).toEqual([])
-    expect(rows.find((row) => row.kind === 'day')).toMatchObject({ status: 'error', error: '东方财富超时' })
+  it('一分钟 K 没取到的那天照算价量，标只有每分钟收盘价并写原因', async () => {
+    const failed = closes('600000.XSHG', { barsError: '东方财富超时' })
+    const { rows } = await replay(failed, 'pctVsPrevClose', 2)
+    expect(rows.filter((row) => row.kind === 'trigger')).toHaveLength(1)
+    expect(rows.find((row) => row.kind === 'day')).toMatchObject({ status: 'ok', error: '东方财富超时' })
+    const features = await createMinuteSignals({
+      load: async () => ({ name: '甲', days: [failed] }),
+      now: () => AFTER_CLOSE,
+      provider: 'tencent',
+      origin: ASHARE_MINUTE_ORIGIN,
+    }).query('cn.minuteFeatures', { symbol: '600000.XSHG' })
+    expect(features.rows[0]).toMatchObject({ price: 10, barsError: '东方财富超时' })
+  })
+
+  it('日 K 没取到：只有涨跌停那两个特征判断不了', async () => {
+    const unknown = closes('600000.XSHG', { limitUp: null, limitDown: null, limitError: '日 K 超时' })
+    const limit = await replay(unknown, 'limitUpDist', -7)
+    expect(limit.rows.find((row) => row.kind === 'day')).toMatchObject({ status: 'undecidable' })
+    expect(limit.rows.find((row) => row.kind === 'day')?.note).toContain('日 K 超时')
+    const price = await replay(unknown, 'pctVsPrevClose', 2)
+    expect(price.rows.filter((row) => row.kind === 'trigger')).toHaveLength(1)
   })
 
   it('用到涨跌停价的回放写明按现在的名字算', async () => {

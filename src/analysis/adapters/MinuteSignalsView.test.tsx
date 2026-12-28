@@ -194,4 +194,19 @@ describe('只有每分钟收盘价与涨跌停的算法', () => {
   it('回放用到涨跌停价时写明按现在的名字算', () => {
     expect(replay('limitUpDist', -6)).toContain('涨跌停按现在的名字算')
   })
+
+  it('小结写明几只 × 日开高低齐全、几只 × 日只有收盘价；一分钟 K 没取到写原因', () => {
+    const html = replay('pctVsPrevClose', 4)
+    expect(html).toContain('开高低齐全 <b>0</b>')
+    expect(html).toContain('只有每分钟收盘价 <b>1</b>')
+    const built = minuteFeatureRows(
+      '600001.XSHG',
+      '甲股份',
+      [{ ...closeOnly, barsError: '上游超时', limitUp: null, limitDown: null, limitError: '日 K 超时' }],
+      AFTER_CLOSE,
+    )!
+    const today = render(<MinuteSignalsView {...base} day={minuteDayOf(asQueried(built.rows))} />)
+    expect(today).toContain('上游超时')
+    expect(today).toContain('日 K 超时')
+  })
 })

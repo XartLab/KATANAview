@@ -73,7 +73,7 @@ export type MinuteBar = {
 /**
  * 一只股票一个交易日的分钟 K。prevClose 是交易所口径的昨收；limitUp / limitDown 是这一天的涨跌停价（没有涨跌幅限制的是 null）。
  * ohlc 为 false：这一天只有每分钟收盘价，开高低都按收盘价写，要真实高低价的特征（NEEDS_HIGH_LOW）没有读数。
- * barsError：这一天要一分钟 K 没要到（上游的原话）；这一天按取数出错算，不拿分时价顶。
+ * barsError：这一天要一分钟 K 没要到（上游的原话），照算价与量、按只有每分钟收盘价标。limitError：认上市日的日 K 没要到，涨跌停价不知道。
  * truncated：数据源没有从开盘给起（只给了这一天后半段），这一天不能算。
  */
 export type MinuteDay = {
@@ -86,6 +86,7 @@ export type MinuteDay = {
   ohlc?: boolean
   truncated?: boolean
   barsError?: string
+  limitError?: string
 }
 
 /** 要分钟内真实最高最低价的特征：只有每分钟收盘价的日子判断不了。 */

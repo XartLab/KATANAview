@@ -79,6 +79,7 @@ import {
   type RoutingStore,
 } from './routing.ts'
 import { createArchive } from './archive.ts'
+import { TDX_LOCAL_PROVIDER_ID } from '../tdx-local/index.ts'
 import type { PollingSettings } from '../../refresh/settings.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
@@ -520,6 +521,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       tencent,
       minuteBars: async (symbol, request) => (await bars.getBarsFrom({ symbol, interval: 'M1', ...request })).bars,
       dailyBars: async (symbol, request) => (await bars.getBarsFrom({ symbol, interval: 'D', ...request })).bars,
+      localBars: () => {
+        const tdx = options.providers?.list().find((provider) => provider.id === TDX_LOCAL_PROVIDER_ID)
+        if (!tdx || tdx.unavailable?.('bars.minute')) return null
+        const { feed } = tdx.open(options.schedule ?? { now: options.now ?? Date.now, every: () => () => {} })
+        return feed ? (symbol, request) => feed.getBars({ symbol, interval: 'M1', ...request }) : null
+      },
+      now: options.now,
     }),
     now: options.now,
     provider: 'tencent',

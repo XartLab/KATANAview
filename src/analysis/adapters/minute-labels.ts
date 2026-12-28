@@ -78,7 +78,7 @@ export function useMinuteLabels(): MinuteLabels {
       noData: t`区间里没有分钟数据`,
       notMet: t`条件没成立过`,
       unusable: t`有数据的日子都不能算`,
-      undecidable: t`只有每分钟收盘价，判断不了`,
+      undecidable: t`判断不了`,
       error: t`取数出错`,
     },
   }

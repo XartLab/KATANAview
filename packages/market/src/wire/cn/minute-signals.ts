@@ -58,6 +58,8 @@ export const CN_MINUTE_FEATURES: DatasetDefinition<typeof cnMinuteFeaturesParams
     field('limitUp', 'Limit up', 'number', 'value', 'CNY'),
     field('limitDown', 'Limit down', 'number', 'value', 'CNY'),
     field('issues', 'Day issues', 'text', 'category'),
+    field('barsError', '1-minute bar error', 'text', 'category'),
+    field('limitError', 'Limit price error', 'text', 'category'),
   ],
 }
 
@@ -106,7 +108,7 @@ export type CnMinuteReplayParams = z.infer<typeof cnMinuteReplayParams>
  * 条件回放：一张表三种行（kind）——
  * - trigger：一次触发。date、clock、time（那一分钟柱的开盘时刻），value 与 prev 是这一根与前一根的读数（跟阈值同一个写法）。
  * - day：一只 × 一个交易日的覆盖。status：ok 算了、outOfRange 比能回看的最早一天还早、suspended 能回看的范围里却没有柱（停牌）、
- *   undecidable 只有每分钟收盘价而条件要真实高低价（判断不了，不算次数）、
+ *   undecidable 条件要的高低价或涨跌停价不知道（判断不了，不算次数）、
  *   unusable 有柱但不能算（没从开盘给起）、error 取数出错；expected / present / missing 是应有、实有、缺的分钟数，firstMissing 第一处缺口，
  *   upTo 盘中算到哪一分钟；issues 同 cn.minuteFeatures；hits 这一天触发几次。
  * - symbol：一只的小结。hits 触发几次，reason 一次没触发的原因（noData 没有数据、notMet 条件没成立过、unusable 有柱的日子都不能算、error 取数出错），

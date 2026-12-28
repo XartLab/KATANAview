@@ -296,6 +296,8 @@ export function MinuteReplayView(props: MinuteReplayProps) {
   const missed = done ? done.symbols.filter((one) => one.hits === 0) : []
   const hitSymbols = done ? done.symbols.filter((one) => one.hits > 0).length : 0
   const MISSED_SHOWN = 12
+  const failed = done ? done.symbols.filter((one) => one.error !== null) : []
+  const failedReason = failed[0]?.error ?? ''
   const closeOnlyHits = done ? done.triggers.filter((one) => one.closeOnly).length : 0
 
   return (
@@ -456,9 +458,17 @@ export function MinuteReplayView(props: MinuteReplayProps) {
             <span className="kc-ms-stat" title={t`算了的只 × 日 / 区间里全部的只 × 日；有问题的照算并标出`}>
               {t`覆盖`} <b>{tally.ok}</b>/{tally.total}
               {tally.flagged > 0 && <em>{t`（${tally.flagged} 有问题）`}</em>}
-              {tally.closeOnly > 0 && <em>{t`（${tally.closeOnly} 只有每分钟收盘价）`}</em>}
               {tally.undecidable > 0 && <em>{t`（${tally.undecidable} 判断不了）`}</em>}
             </span>
+            <span className="kc-ms-stat">
+              {t`开高低齐全`} <b>{tally.full}</b>
+            </span>
+            <span className="kc-ms-stat">
+              {t`只有每分钟收盘价`} <b>{tally.closeOnly}</b>
+            </span>
+            {failed.length > 0 && (
+              <span className="kc-ms-stat">{t`${failed.length} 只有数据没取到：${failedReason}`}</span>
+            )}
             {(done.feature === 'limitUpDist' || done.feature === 'limitDownDist') && (
               <span className="kc-ms-stat">{t`涨跌停按现在的名字算`}</span>
             )}

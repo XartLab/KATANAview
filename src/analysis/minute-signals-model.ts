@@ -27,6 +27,9 @@ export type MinuteDayView = {
   limitUp: number | null
   limitDown: number | null
   issues: string[]
+  /** 一分钟 K、日 K 没取到的原话。 */
+  barsError: string | null
+  limitError: string | null
   rows: MinuteRowView[]
 }
 
@@ -53,6 +56,8 @@ export function minuteDayOf(rows: readonly TableRow[]): MinuteDayView | null {
     limitUp: num(first.limitUp),
     limitDown: num(first.limitDown),
     issues: (str(first.issues) ?? '').split(',').filter(Boolean),
+    barsError: str(first.barsError),
+    limitError: str(first.limitError),
     rows: parsed,
   }
 }
@@ -192,6 +197,9 @@ export function replayOf(rows: readonly DatasetRow[], fallback: ReplayParams): R
   }
 }
 
+/** 拿到了柱的只 × 日（算了的与判断不了的）。 */
+const judged = (day: ReplayDayView) => day.status === 'ok' || day.status === 'undecidable'
+
 /** 回放的覆盖小结：算了几只 × 几天、其中有问题的几天、够不到的几天。 */
 export function coverageTally(view: Pick<ReplayView, 'days'>): {
   total: number
@@ -199,6 +207,7 @@ export function coverageTally(view: Pick<ReplayView, 'days'>): {
   flagged: number
   outOfRange: number
   missingDays: number
+  full: number
   closeOnly: number
   undecidable: number
 } {
@@ -207,7 +216,8 @@ export function coverageTally(view: Pick<ReplayView, 'days'>): {
     total: view.days.length,
     ok: ok.length,
     flagged: ok.filter((day) => day.issues.length > 0).length,
-    closeOnly: ok.filter((day) => day.issues.includes('closeOnly')).length,
+    full: view.days.filter((day) => judged(day) && !day.issues.includes('closeOnly')).length,
+    closeOnly: view.days.filter((day) => judged(day) && day.issues.includes('closeOnly')).length,
     undecidable: view.days.filter((day) => day.status === 'undecidable').length,
     outOfRange: view.days.filter((day) => day.status === 'outOfRange').length,
     missingDays: view.days.filter((day) => day.status !== 'ok' && day.status !== 'outOfRange').length,
