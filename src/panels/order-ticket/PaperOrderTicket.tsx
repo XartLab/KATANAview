@@ -495,7 +495,13 @@ export function PaperOrderTicket({
           />
         )}
         {account.paper?.market === 'crypto' && <FeeTiers maker={maker} taker={taker} perp={!!margin} />}
-        <Button size="sm" variant="ghost" aria-expanded={feesOpen} onClick={() => setFeesOpen(!feesOpen)}>
+        <Button
+          className="kc-ot-fees-toggle"
+          size="sm"
+          variant="ghost"
+          aria-expanded={feesOpen}
+          onClick={() => setFeesOpen(!feesOpen)}
+        >
           {t`费用明细`}
         </Button>
       </div>
