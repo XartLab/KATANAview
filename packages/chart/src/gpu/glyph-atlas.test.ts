@@ -89,7 +89,8 @@ describe('ShelfGlyphAtlas', () => {
     let grewTo512 = false
     let grewTo1024 = false
     let grewTo2048 = false
-    for (let i = 0; i < 60; i += 1) {
+    // 每行 3 个，连 first 在内 15 行 1815px：长到 2048 而不淘汰（再多就按最久未用淘汰，first 会被换掉）。
+    for (let i = 0; i < 45; i += 1) {
       const alloc = atlas.allocate(`tile-${i}`, 600, 120)
       expect(alloc).not.toBeNull()
       if (atlas.height === 512) grewTo512 = true
