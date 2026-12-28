@@ -139,8 +139,10 @@ describe('角标和显示的数同源', { timeout: 30_000 }, () => {
     // transform 按需载入 vega，要真的等一会儿（用不了假时钟）。
     for (let waited = 0; value.value === undefined && waited < 8000; waited += 20)
       await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(value.value).toBe(1_002)
-    expect(citedFrom(cite.value)[0].asOf).toBe(1_001)
+    // 等的是真时间，机器慢时可能已经又取过一次数：核对显示的数与来源出自同一次，不写死第几次。
+    const shown = value.value as number
+    expect(shown).toBeGreaterThanOrEqual(1_002)
+    expect(citedFrom(cite.value)[0].asOf).toBe(shown - 1)
     value.unsubscribe()
     cite.unsubscribe()
   })
