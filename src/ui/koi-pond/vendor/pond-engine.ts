@@ -65,10 +65,9 @@ export class PondEngine {
     this.schedule()
   })
 
-  constructor(
-    private canvas: HTMLCanvasElement,
-    options: PondEngineOptions,
-  ) {
+  private canvas: HTMLCanvasElement
+  constructor(canvas: HTMLCanvasElement, options: PondEngineOptions) {
+    this.canvas = canvas
     this.world = new World({ goldenChance: options.goldenChance })
     this.world.autoLeap = options.leaps ?? false
     this.onSplashProgress = options.onSplashProgress

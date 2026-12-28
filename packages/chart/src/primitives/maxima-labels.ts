@@ -118,6 +118,8 @@ function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: stri
     }
   }
   const { left, top, centerY } = placed
+  const labels = (scope.labels ??= [])
+  labels.push({ left: left / dpr, right: (left + width) / dpr, top: top / dpr, bottom: (top + height) / dpr })
   // 点落在图例底下时，引线从图例的边上才开始画：不从图例的字上穿过去（点本身只有 4px，留着）。
   ctx.save()
   if (legend) {

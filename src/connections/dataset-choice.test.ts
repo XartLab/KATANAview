@@ -5,9 +5,9 @@ import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protoco
 import { describeDataset } from '@katanaview/market/wire/dataset'
 import { CN_INDICES } from '@katanaview/market/wire/cn/market'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { newConnection, openSourceIds } from './connection'
-import { serviceSources } from './service-sources'
-import { datasetCandidates, datasetProvider, decodeDatasetChoices } from './sources'
+import { newConnection, openSourceIds } from './connect/connection'
+import { serviceSources } from './sources/service-sources'
+import { datasetCandidates, datasetProvider, decodeDatasetChoices } from './sources/sources'
 
 const spec = (provider: string) =>
   describeDataset(CN_INDICES, {

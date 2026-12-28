@@ -8,7 +8,7 @@ import type { ReplayPort } from './types.ts'
 // 形状同 packages/service/src/trading/ops.ts 的 TradingHost（op 名、参数、结果、三条订阅推的元素都按线路约定，见 @katanaview/market/wire 的 trading.ts），
 // 但没有 SQLite、cid 去重、崩溃恢复、角色（这些在服务里，由 packages/service 的协议测试守着）；执行包不依赖市场包，所以类型在这里写成结构兼容的，
 // 服务包的 trading/host-parity.test.ts 把同一串 op 分别发给这里和服务里的真模块，比结果，防两份实现分叉。
-// 用法：把 host 交给 src/connections/test-service.ts 的 tradingWire，前端的执行客户端经内存里的链路（真帧、真校验）跟它说话。
+// 用法：把 host 交给 src/connections/service/test-service.ts 的 tradingWire，前端的执行客户端经内存里的链路（真帧、真校验）跟它说话。
 
 type Call = { role: string; signal: AbortSignal }
 type StreamCall = Call & { data(body: unknown): void; fail(error: unknown): void }
@@ -19,6 +19,7 @@ export type TestHost = {
 }
 
 export type TestTradingOptions = {
+  paper?: Parameters<typeof createGateway>[0]['paper']
   /** 回放的来源（测试自己决定回放到哪一刻、放哪几笔逐笔）：createFakeReplayPort().port。 */
   replay: ReplayPort
   /** 品种规格；认不得返回 null。 */
@@ -54,6 +55,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     ledger,
     storage: { getItem: (key) => kv.get(key) ?? null, setItem: (key, value) => void kv.set(key, value) },
     replay: options.replay,
+    ...(options.paper ? { paper: options.paper } : {}),
     specFor: options.specFor,
     wallNow: now,
     riskPollMs: 0,
@@ -77,6 +79,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     replay: { account: gateway.replayAccount()?.id ?? null, paused: gateway.pausedReplayAccounts().map((a) => a.id) },
     risk: gateway.risk.status(),
     unverified: [],
+    unsentStops: gateway.unsentStops(),
+    stalled: [],
     venues: gateway.venues().map((item) => ({ ...item, state: 'ready' as const })),
     storage: { state: 'ok' as const, reasons: [] },
     version: gateway.store.state.version,
@@ -94,14 +98,11 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     'position.close': (p) => gateway.close(p.account as string, p.instrument as string, 'ui'),
     'position.reverse': (p) => gateway.reverse(p.account as string, p.instrument as string, 'ui'),
     'position.flatten': (p) => gateway.flatten(p.targets as never, 'ui'),
-    'protection.set': (p) =>
+    'protection.set': ({ account, instrument, cid: _cid, ...protection }) =>
       gateway.setProtection(
-        p.account as string,
-        p.instrument as string,
-        {
-          ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit as string | null } : {}),
-          ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss as string | null } : {}),
-        },
+        account as string,
+        instrument as string,
+        protection as Parameters<typeof gateway.setProtection>[2],
         'ui',
       ),
     'order.brackets': (p) =>
@@ -119,6 +120,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
         ? gateway.setLeverage(change.account, change.instrument, change.leverage, 'ui')
         : gateway.setMarginMode(change.account, change.instrument, change.mode, 'ui')
     },
+    'account.paper.open': (p) => gateway.openPaperAccount(p.input as Parameters<typeof gateway.openPaperAccount>[0]),
     'account.replay.open': (p) => gateway.openReplayAccount(p.input as never),
     'account.replay.resume': (p) => gateway.resumeReplayAccount(p.account as string),
     'account.replay.finish': (p) => gateway.finishReplayAccount(p.account as string),
@@ -182,9 +184,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       ok: true,
       setting: gateway.margin.setting(p.account as string, p.instrument as string),
     }),
-    'margin.account': (p) => ({ ok: true, account: gateway.margin.account(p.account as string) }),
-    'margin.estimate': (p) => {
-      const estimate = gateway.margin.estimate(p.request as never)
+    'margin.estimate': async (p) => {
+      const estimate = await gateway.margin.estimate(p.request as never, p.margin as never)
       return 'ok' in estimate ? estimate : { ok: true, estimate }
     },
   }
@@ -319,8 +320,13 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       for (const stop of stops.splice(0)) stop()
       session = current
       if (current !== null)
-        for (const instrument of instruments)
-          stops.push(options.replay.tape(current, instrument, poke), options.replay.bars(current, instrument, poke))
+        for (const instrument of instruments) {
+          const { time } = options.replay.current()!
+          stops.push(
+            options.replay.tape(current, instrument, poke, () => {}, time),
+            options.replay.bars(current, instrument, poke, () => {}, time),
+          )
+        }
     }
     attach()
     const stopPort = options.replay.subscribe(() => {
@@ -357,6 +363,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
           return watchTrading(call)
         case 'risk.watch':
           return watchRisk(call)
+        case 'margin.watch':
+          return gateway.margin.watch(p.account as string, (view) => call.data([{ account: p.account, view }]))
         case 'account.quote.watch':
           return watchQuotes(p.account as string, p.instruments as string[], call)
         default:

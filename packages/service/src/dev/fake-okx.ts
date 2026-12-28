@@ -6,6 +6,7 @@
 // 假在哪里要说清楚：它只实现适配器用到的那几个接口，分页、限条数、「近期接口只留最新一段」这些行为是按记忆里的 OKX 规则写的（待核对），
 // 所以它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」，后者要本机连真行情验。
 
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
@@ -70,10 +71,14 @@ export type FakeOkx = {
   bookSeq(instId: string): number
   /** 断开 WebSocket（okx-api 会自己重连）。给了 channel 就只断订了这个频道的连接（私有或公共），其余连接不动。 */
   dropSockets(channel?: string): void
+  /** 打到 path 的读请求先不回话，返回放行。 */
+  holdPath(path: string): () => void
   /** 接下来 count 次 WebSocket 握手直接拒掉（HTTP 503），okx-api 会按重连间隔再试。 */
   refuseConnections(count: number): void
   /** 私有账户（#405）：验签、账户数据、推送。 */
   account: FakeAccount
+  /** 暂存委托频道的推送；返回的函数按原顺序放行，REST 与撮合照常。 */
+  holdOrders(): () => void
   /** WebSocket 登录请求的结果：登录成功 / 被拒的次数在 account.counts；这里是收到过多少条 login。 */
   logins(): number
   /** 接下来 times 次打到 path 的 REST 请求回 OKX 的错误体。 */
@@ -131,6 +136,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   const subscriptions: FakeSubscription[] = []
   const books = new Map<string, Book>()
   const failures = new Map<string, number>()
+  const heldPaths = new Map<string, Promise<void>>()
   const sockets = new Map<WebSocket, Set<string>>()
   /** 登录成功的连接（私有频道只推给它们）。 */
   const authed = new Set<WebSocket>()
@@ -158,9 +164,11 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       res.end(failure())
       return
     }
+    const heldPath = heldPaths.get(url.pathname)
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
     req.on('end', async () => {
+      await heldPath
       const privateReply = account.rest(
         req.method ?? 'GET',
         req.url ?? '/',
@@ -309,7 +317,13 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       send(socket, { arg: privateArg(channel), data })
     }
   }
-  const account = createFakeAccount({ push: pushPrivate })
+  let heldOrders: unknown[][] | null = null
+  const account = createFakeAccount({
+    push(channel, data) {
+      if (channel === 'orders' && heldOrders) heldOrders.push(data)
+      else pushPrivate(channel, data)
+    },
+  })
 
   const book = (instId: string): Book => {
     let current = books.get(instId)
@@ -395,7 +409,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     })
   })
 
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   const port = (server.address() as AddressInfo).port
 
   return {
@@ -405,6 +419,16 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     subscriptions,
     sockets: () => sockets.size,
     account: account.api,
+    holdOrders() {
+      if (heldOrders) throw new Error('委托推送已暂停')
+      const queue: unknown[][] = []
+      heldOrders = queue
+      return () => {
+        if (heldOrders !== queue) return
+        heldOrders = null
+        for (const data of queue) pushPrivate('orders', data)
+      }
+    },
     logins: () => logins,
     push,
     setBook(instId, bids, asks) {
@@ -428,6 +452,14 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       push('books', instId, bookFrame(current, previous, 'update', change, options.badChecksum === true))
     },
     bookSeq: (instId) => book(instId).seq,
+    holdPath(path) {
+      let release = () => {}
+      heldPaths.set(path, new Promise((resolve) => (release = resolve)))
+      return () => {
+        heldPaths.delete(path)
+        release()
+      }
+    },
     dropSockets(channel) {
       for (const [socket, topics] of sockets) {
         const hit =

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Symbol search prioritizes matching contracts on connected accounts. Agents with trade read access can check market, account and trading availability separately.
+time: 2026-12-24T15:44:39.0249909+08:00

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**OKX market data without an API key.** A fresh install already has an "OKX public market data" connection, and it is the first card in Add connection, so you can chart real BTC perpetual prices without entering anything. With nothing connected, one click connects OKX and opens the BTC USDT perpetual (or the most traded perpetual if BTC is missing) instead of the first symbol in the list. It never turns on a connection that holds an API key. If OKX cannot be reached, the connection says why and what to check next.'
+time: 2026-12-26T16:10:01Z

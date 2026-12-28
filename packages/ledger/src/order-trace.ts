@@ -105,6 +105,7 @@ const PHASE: Record<OrderEventKind, number> = {
   sent: 0,
   ack: 1,
   amended: 2,
+  deferred: 2,
   partial: 2,
   filled: 3,
   canceled: 3,

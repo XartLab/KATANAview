@@ -6,7 +6,7 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
-use super::abnormal::{Board, board_of};
+use super::board::{Board, board_of};
 use crate::Result;
 use crate::error::invalid;
 
@@ -294,11 +294,12 @@ impl Bar {
     }
 }
 
+/// 涨跌停价：按分取整、四舍五入（交易所口径，同市场包 rules.ts 的 limitPrices）；直接乘小数会让半分的价差一分。
 pub fn limit_prices(stock: &Stock, prev_close: f64) -> (f64, f64) {
-    (
-        round2(prev_close * (1.0 + stock.limit())),
-        round2(prev_close * (1.0 - stock.limit())),
-    )
+    let cents = (prev_close * 100.0).round() as i64;
+    let percent = (stock.limit() * 100.0).round() as i64;
+    let price = |numerator: i64| ((cents * numerator + 50) / 100) as f64 / 100.0;
+    (price(100 + percent), price(100 - percent))
 }
 
 /// 一只票在 n 这天的日 K。`prev` 是上一个交易日的（第一天没有）。
@@ -456,15 +457,12 @@ impl Market {
 
     /// 同一串交易日跑过一次就记下（留最后 SHARED_KEEP 天的日 K）：看板几格、几张表都要这个市场，服务里不重跑。
     pub fn shared(dates: &[String]) -> Result<Arc<Market>> {
-        static CACHE: Mutex<Option<(usize, String, Arc<Market>)>> = Mutex::new(None);
-        let key = (dates.len(), dates.last().cloned().unwrap_or_default());
-        if let Some((len, last, market)) = CACHE.lock().expect("缓存锁").as_ref() {
-            if (*len, last) == (key.0, &key.1) {
-                return Ok(Arc::clone(market));
-            }
+        static CACHE: Mutex<Option<Arc<Market>>> = Mutex::new(None);
+        if let Some(market) = CACHE.lock().expect("缓存锁").as_ref().filter(|m| m.dates == dates) {
+            return Ok(Arc::clone(market));
         }
         let market = Arc::new(Market::run(dates, SHARED_KEEP)?);
-        *CACHE.lock().expect("缓存锁") = Some((key.0, key.1, Arc::clone(&market)));
+        *CACHE.lock().expect("缓存锁") = Some(Arc::clone(&market));
         Ok(market)
     }
 
@@ -521,8 +519,44 @@ pub fn minutes(s: usize, dates: &[String]) -> Result<Vec<[f64; 5]>> {
     let Some(bar) = all.last().copied() else {
         return Ok(Vec::new());
     };
-    let stock = &universe()[s];
     let n = day_number(dates.last().expect("有一天"))?;
+    Ok(minutes_from_bar(s, n, bar))
+}
+
+/// 全市场到某一分钟为止的几列，与 universe 同序。
+#[derive(Default)]
+pub struct IntradayQuotes {
+    pub open: Vec<f64>,
+    pub high: Vec<f64>,
+    pub low: Vec<f64>,
+    pub last: Vec<f64>,
+    pub volume: Vec<f64>,
+    pub amount: Vec<f64>,
+}
+
+/// 快照和个股走同一条分钟路径。全市场已有每只票的日 K，不能再逐只从起点重放历史。
+pub fn intraday_quotes(dates: &[String], count: usize) -> Result<IntradayQuotes> {
+    if dates.is_empty() || !(1..=MINUTES).contains(&count) {
+        return invalid("需要交易日和当日已开始的分钟数");
+    }
+    let market = Market::shared(dates)?;
+    let mut out = IntradayQuotes::default();
+    for s in 0..UNIVERSE {
+        let bars = minutes_from_bar(s, market.last_day(), *market.last(s));
+        let so_far = &bars[..count];
+        out.open.push(bars[0][0]);
+        out.high.push(so_far.iter().fold(f64::NEG_INFINITY, |max, b| max.max(b[1])));
+        out.low.push(so_far.iter().fold(f64::INFINITY, |min, b| min.min(b[2])));
+        out.last.push(bars[count - 1][3]);
+        out.volume.push(so_far.iter().map(|b| b[4]).sum());
+        let total: f64 = so_far.iter().map(|b| b[4] * (b[0] + b[3]) / 2.0).sum();
+        out.amount.push(total.round());
+    }
+    Ok(out)
+}
+
+fn minutes_from_bar(s: usize, n: i64, bar: Bar) -> Vec<[f64; 5]> {
+    let stock = &universe()[s];
     let seed = mix(s as u64 ^ (n as u64) << 20);
     let mut p = vec![0.0; MINUTES + 1];
     let span = (bar.high - bar.low).max(0.01);
@@ -623,7 +657,7 @@ pub fn minutes(s: usize, dates: &[String]) -> Result<Vec<[f64; 5]>> {
         })
         .collect();
     let total: f64 = weights.iter().sum();
-    Ok((0..MINUTES)
+    (0..MINUTES)
         .map(|m| {
             let (o, c) = (p[m], p[m + 1]);
             let wiggle = span * 0.01 * unit(seed, m as u64, 66);
@@ -631,7 +665,7 @@ pub fn minutes(s: usize, dates: &[String]) -> Result<Vec<[f64; 5]>> {
             let low = round2((o.min(c) - wiggle).max(bar.low));
             [o, high, low, c, (bar.volume * weights[m] / total).round()]
         })
-        .collect())
+        .collect()
 }
 
 #[cfg(test)]
@@ -656,6 +690,46 @@ pub(crate) mod tests {
             n += 1;
         }
         out
+    }
+
+    #[test]
+    fn intraday_snapshot_matches_every_symbol() {
+        let dates = trading_days(6);
+        let count = MINUTES / 2 + 1; // 午后第一根
+        let quotes = intraday_quotes(&dates, count).unwrap();
+        for column in [&quotes.open, &quotes.high, &quotes.low, &quotes.last, &quotes.volume, &quotes.amount] {
+            assert_eq!(column.len(), UNIVERSE);
+        }
+        for s in 0..UNIVERSE {
+            let bars = minutes(s, &dates).unwrap();
+            let (mut total, mut sum, mut high, mut low) = (0.0, 0.0, f64::NEG_INFINITY, f64::INFINITY);
+            for [open, top, bottom, close, volume] in &bars[..count] {
+                total += volume * (open + close) / 2.0;
+                sum += volume;
+                high = top.max(high);
+                low = bottom.min(low);
+            }
+            assert_eq!(quotes.open[s], bars[0][0], "票 {s}");
+            assert_eq!((quotes.high[s], quotes.low[s]), (high, low), "票 {s}");
+            assert_eq!(quotes.volume[s], sum, "票 {s}");
+            assert_eq!(quotes.last[s], bars[count - 1][3], "票 {s}");
+            assert_eq!(quotes.amount[s], total.round(), "票 {s}");
+        }
+        assert!(intraday_quotes(&[], 1).is_err());
+        assert!(intraday_quotes(&dates, 0).is_err());
+        assert!(intraday_quotes(&dates, MINUTES + 1).is_err());
+    }
+
+    #[test]
+    fn shared_market_distinguishes_calendars_with_the_same_end_and_length() {
+        let dates = trading_days(3);
+        let earlier = vec![dates[0].clone(), dates[2].clone()];
+        let later = &dates[1..];
+        let first = Market::shared(&earlier).unwrap();
+        let second = Market::shared(later).unwrap();
+        assert_eq!(first.dates, earlier);
+        assert_eq!(second.dates, later);
+        assert_eq!(second.last(0).close, history(0, later).unwrap().last().unwrap().close);
     }
 
     #[test]

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { replayTradesGap } from '@katanaview/market/wire/protocol'
-import { currentReplay, replayTime } from '../connections/replay'
-import { knownInstrument } from '../connections/data-sources'
-import { replaySourceFor } from '../connections/sources'
+import { currentReplay, replayTime } from '../connections/sources/replay'
+import { knownInstrument } from '../connections/sources/data-sources'
+import { replaySourceFor } from '../connections/sources/sources'
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 
@@ -23,7 +23,8 @@ export function appFidelity(instrument: string): 'tick' | 'bar' | null {
   if (!replay) return null
   const history = historyOf(replay.session, instrument)
   if (!history) return 'tick'
-  return replayTradesGap([history], history.product, Math.floor(replayTime(replay, Date.now())), Date.now())
+  const now = Date.now()
+  return replayTradesGap([history], history.product, instrument, Math.floor(replayTime(replay, now)), now)
     ? 'bar'
     : 'tick'
 }

@@ -36,7 +36,7 @@
 | --- | --- | --- |
 | #1991 M1 事件流与通知路由（`packages/service/src/monitor/events.ts`、`packages/service/src/alerts/router.ts`） | 沿用并替换一处 | 事件码、三级（action / notice / record）、分组（group_wait）、静默、升级、渠道隔离都不动。替换的是「tier 直接决定推不推」这一步：改成下面的决策模型算出渠道。action 里的安全类仍然写死必推。 |
 | 收件箱（#1915、`src/panels/inbox/`） | 沿用 | 收件箱就是「静默收件箱」：所有事件至少落到这里，模型压下去的也在，带「为什么没推」。 |
-| 告警的显示设置（#535、#747、`src/panels/kit/alert-prefs.ts`） | 沿用 | 弹出提示的位置、条数、时长是**怎么显示**，留给用户；**推不推、用哪条**归路由。 |
+| 告警的显示设置（#535、#747、`src/panels/kit/alerts/alert-prefs.ts`） | 沿用 | 弹出提示的位置、条数、时长是**怎么显示**，留给用户；**推不推、用哪条**归路由。 |
 | [0018](./0018-agent-permissions-and-single-gate.md)、AGENTS.md「模型输出只能作为带来源的建议」 | 沿用 | 路由只决定**让人看见什么**，不替人做交易决定，也不改任何下单与风控状态。 |
 | [0056](./0056-everything-is-a-plugin.md) 一切皆插件 | 沿用 | 路由是内置包 `attention`；事件来源与渠道是两个扩展点（见「扩展点」）。 |
 | decisions.md 2026-11-17「出界只停新开仓」、熔断 | 沿用 | 这些动作发出的事件属于安全类，路由不参与学习。 |

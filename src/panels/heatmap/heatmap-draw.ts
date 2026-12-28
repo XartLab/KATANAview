@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Context2D } from '../kit/paint-protocol'
+import type { Context2D } from '../kit/paint/paint-protocol'
 import { formatTime } from '../../time/format'
 import type { CvdPoint } from './heatmap-data'
 import {

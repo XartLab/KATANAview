@@ -7,8 +7,8 @@ import { formatDateTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../time/zone'
 import { now as clockNow } from '../connections/clock'
-import { datasetName } from '../connections/dataset-names'
-import { freshnessByDataset, freshnessLabel } from '../connections/freshness'
+import { datasetName } from '../connections/sources/dataset-names'
+import { freshnessByDataset, freshnessLabel } from '../connections/sources/freshness'
 import { renderProblem } from '../i18n/problem'
 import { useNow } from '../ui/use-now'
 import type { AnalysisDefinition } from './definition'
@@ -146,7 +146,7 @@ function FreshnessRows({ queries, zone }: { queries: readonly FetchFreshness[]; 
           [source.dataset ? datasetName(i18n, source.dataset, source.name) : source.name, source.source]
             .filter(Boolean)
             .join(' · '),
-          freshnessLabel(state),
+          source.absent ? t`没有这份数据` : freshnessLabel(state),
           source.periodMs === null ? t`只取一次` : t`每 ${Math.round(source.periodMs / 1000)} 秒`,
           source.lastSuccessAt === null ? '—' : formatDateTime(source.lastSuccessAt, zone),
           source.lastErrorAt === null || source.lastError === null

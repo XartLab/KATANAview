@@ -4,13 +4,13 @@ import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
 import { dec, formatPrice, formatQty, parseDec, type Account, type Order, type Side } from '@katanaview/ledger'
 import type { OrderRequest } from '../../execution/client'
-import { appDefaultQty } from '../../execution/replay-hints'
-import { notionalOf, needsConfirm } from '../kit/confirm-rule'
+import { notionalOf, needsConfirm } from '../kit/order/confirm-rule'
 import { usePanelHost } from '../kit/host'
-import { rememberedQty, rememberQty } from '../kit/last-qty'
-import { typeName } from '../kit/order-ticket-model'
-import { pickTradeAccount, tradableAccounts } from '../kit/trade-accounts'
-import { noteResult } from '../kit/trade-note'
+import { rememberQty } from '../kit/order/last-qty'
+import { defaultQty } from '../kit/order/order-qty'
+import { typeName } from '../kit/order/order-ticket-model'
+import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
+import { noteResult } from '../kit/order/trade-note'
 import type { PanelContext } from '../kit/types'
 import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
@@ -72,7 +72,7 @@ export function useDomTrading(
   const account = pickTradeAccount(choices, tradeAccount)
   const [typed, setTyped] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<DomConfirm | null>(null)
-  const fallbackQty = rememberedQty(symbol) ?? (instrument.minQty ? String(instrument.minQty) : appDefaultQty(symbol))
+  const fallbackQty = defaultQty(symbol, instrument.minQty)
   const qty = typed ?? fallbackQty
   const reason = !account
     ? t`没有能下单的账户`
@@ -151,7 +151,7 @@ export function useDomTrading(
         void noteResult(chart, host.execution.amend(id, { [field]: price }))
         continue
       }
-      // 场所不支持改单：先预检新价的那张单，过了才撤旧的再下新的（预检没过就什么都不动，旧单不会白撤）；界面上是一次改价
+      // 场所不支持改单：撤旧的再下新的，界面上是一次改价
       const request: OrderRequest = {
         account: order.accountId,
         instrument: order.instrument,
@@ -163,13 +163,7 @@ export function useDomTrading(
           : {}),
         ...(order.type === 'stop' || order.type === 'stop_limit' ? { stopPrice: price } : {}),
       }
-      void (async () => {
-        const checked = await host.execution.check(request)
-        if (!checked.ok) return note(checked.message)
-        const canceled = await host.execution.cancel(id)
-        if (!canceled.ok) return void noteResult(chart, Promise.resolve(canceled))
-        await send(request)
-      })()
+      void noteResult(chart, host.execution.replace(id, request))
     }
   }
 

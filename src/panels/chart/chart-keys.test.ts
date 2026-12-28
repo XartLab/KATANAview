@@ -4,7 +4,7 @@ import { resolveSettings } from '../kit/config'
 import type { PanelAction, PanelContext } from '../kit/types'
 import { hotkeyKeys, matchHotkey, type KeyEventLike } from '../../hotkeys/match'
 import { chartModeKey, runChartModeKey } from './chart-keys'
-import { ALL_DRAWING_TOOLS } from './drawings'
+import { ALL_DRAWING_TOOLS } from './drawings/drawings'
 import { CHART_TYPE_HOTKEYS, FOOTPRINT_PRESETS } from './shared'
 import { chartSpec } from './spec'
 

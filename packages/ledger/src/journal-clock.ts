@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 交易日志按「一天」「一小时」「星期几」分组时用的时钟：默认是本机时区（跟现有面板一致），测试里传 UTC 的，结果不随运行机器的时区变。
 
+import { at } from './at.ts'
+
 export type ClockParts = {
   year: number
   /** 1 到 12。 */
@@ -27,7 +29,7 @@ export const localClock: Clock = {
       month: date.getMonth() + 1,
       day: date.getDate(),
       hour: date.getHours(),
-      weekday: MONDAY_FIRST[date.getDay()],
+      weekday: at(MONDAY_FIRST, date.getDay()),
     }
   },
   midnight: (year, month, day) => new Date(year, month - 1, day).getTime(),
@@ -41,7 +43,7 @@ export const utcClock: Clock = {
       month: date.getUTCMonth() + 1,
       day: date.getUTCDate(),
       hour: date.getUTCHours(),
-      weekday: MONDAY_FIRST[date.getUTCDay()],
+      weekday: at(MONDAY_FIRST, date.getUTCDay()),
     }
   },
   midnight: (year, month, day) => Date.UTC(year, month - 1, day),

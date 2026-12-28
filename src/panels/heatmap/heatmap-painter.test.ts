@@ -4,7 +4,7 @@ import type { Bar, BarsRequest, Datafeed, DepthSnapshot, DepthUpdate, HeatGrid, 
 import { groundPerPixel, type HeatmapScene } from '@katanaview/chart/gpu'
 import { loadVolumeField, type VolumeFieldBar, type VolumeFieldModule } from '@katanaview/volume-field'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { PaintGpu, PainterEnv } from '../kit/paint-protocol'
+import type { PaintGpu, PainterEnv } from '../kit/paint/paint-protocol'
 import { TIME_AXIS_HEIGHT } from './heatmap-view'
 import { defaultCamera } from './heatmap-camera'
 import { createHeatmapPainter } from './heatmap-painter'

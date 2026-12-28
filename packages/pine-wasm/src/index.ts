@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Pine Script v6 引擎（wasm/pine.wasm，来历见 README.md）的加载器。宿主把 .wasm 的字节交进来（浏览器 fetch、Node 读文件，
 // 这里不碰 DOM 与 Node 内置），拿回一个能反复跑脚本的引擎。
-// 引擎是 WASI 目标（wasm32-wasip1）：它用系统时钟给脚本计超时，裸的 wasm 目标上一调时钟就崩（2026-11-19 试过）。
-// 它向宿主只要下面六个函数；没有文件、没有网络。
+// 引擎是 wasm32-unknown-unknown：它用时钟给脚本计超时，裸目标的 std 没有时钟、一调就崩，所以时钟由宿主给（loadPine 里的 katana.now_ms、
+// katana.epoch_ms）。除此以外不向宿主要任何东西；没有文件、没有网络。
 
 /** 一根 K 线：开盘时间（毫秒）、开、高、低、收、量。 */
 export type PineBar = readonly [time: number, open: number, high: number, low: number, close: number, volume: number]
@@ -122,11 +122,17 @@ export type PineUnrendered = Record<
   number
 >
 
-/** 回测里的一笔交易：已平的（exit_* 有值）在前，没平的（exit_* 是 null，profit 按最后一根收盘估）在后；max_runup、max_drawdown 是正数（金额）。 */
+/** 已平的交易在前，没平的在后（出场编号、时间、位置和价格是 null，profit 按最后一根收盘估）。max_runup、max_drawdown 是正数（金额）。 */
 export type PineStrategyTrade = {
   id: number
   entry_id: string
+  /** 开仓单序号和不含滑点的路径位置。0 开盘，1–3 盘中，4 收盘。 */
+  entry_sequence: number
+  entry_point: [number, number]
+  exit_point: [number, number] | null
   exit_id: string | null
+  entry_comment?: string
+  exit_comment?: string
   long: boolean
   quantity: number
   entry_bar: number
@@ -146,11 +152,47 @@ export type PineStrategyTrade = {
 export type PineStrategy = {
   initial_capital: number
   trades: PineStrategyTrade[]
+  /** 最后一根结束时仍在挂的订单。kind 是 Pine 的函数名，long 只用于 entry 和 order。 */
+  pending?: {
+    id: string
+    kind: string
+    long?: boolean
+    quantity?: number
+    limit?: number
+    stop?: number
+    comment?: string
+    from?: string
+    /** 止盈、止损距离以最小价格变动的跳数计。 */
+    profit?: number
+    loss?: number
+    /** 平仓数量占仓位的百分比。 */
+    percent?: number
+  }[]
   /** trades 里前几笔是已平的。 */
   closed: number
   /** 每根收盘后的权益，跟 K 线一一对应。 */
   equity: (number | null)[]
   open_profit: number
+  /**
+   * 保证金：多、空各按百分之几检查（0 是不查），declared 是脚本自己写了 margin_long / margin_short。
+   * 没写的用 Pine v6 的默认 100：开仓要的钱超过权益的单子不成交，权益低于所需保证金按 TradingView 的公式强平（成交的 exit_id 是 "Margin call"）。
+   */
+  margin: { long: number; short: number; declared: boolean }
+  /** 权益到 0 或以下的那一根（time 是它的开盘时间）：当场按那个价全平（exit_id 是 "Ruined"），之后不再开仓。short 是亏过本金、不记到账户的部分。没亏光是 null。 */
+  ruin: { bar: number; time: number; short: number } | null
+  /** 资金不够没成交的入场单：needed 是成交后的仓位要的保证金，available 是那时的权益。 */
+  rejected: PineRejectedEntry[]
+}
+
+export type PineRejectedEntry = {
+  bar: number
+  time: number
+  id: string
+  long: boolean
+  quantity: number
+  price: number
+  needed: number
+  available: number
 }
 
 export type PineVisual = {
@@ -351,34 +393,12 @@ const FIELDS = 6
 /** now：单调时钟（毫秒），不给就用 performance.now；测试里可以换成固定的。 */
 export async function loadPine(wasm: BufferSource, now: () => number = () => performance.now()): Promise<PineEngine> {
   let exports: Exports | undefined
-  const view = () => new DataView(exports!.memory.buffer)
-  const wasi = {
-    clock_time_get: (_id: number, _precision: bigint, out: number) => {
-      view().setBigUint64(out, BigInt(Math.round(now() * 1e6)), true)
-      return 0
-    },
-    random_get: (pointer: number, len: number) => {
-      crypto.getRandomValues(new Uint8Array(exports!.memory.buffer, pointer, len))
-      return 0
-    },
-    environ_sizes_get: (count: number, size: number) => {
-      view().setUint32(count, 0, true)
-      view().setUint32(size, 0, true)
-      return 0
-    },
-    environ_get: () => 0,
-    // 引擎不往标准输出写东西；崩溃时 Rust 会写一行，这里收下不显示（照实报写了多少，不然它会重试）。
-    fd_write: (_fd: number, iovs: number, count: number, written: number) => {
-      let total = 0
-      for (let index = 0; index < count; index++) total += view().getUint32(iovs + index * 8 + 4, true)
-      view().setUint32(written, total, true)
-      return 0
-    },
-    proc_exit: (code: number) => {
-      throw new Error(`Pine 引擎退出（${code}）`)
-    },
+  // 引擎是 wasm32-unknown-unknown：裸目标的 std 没有时钟，一调就崩，所以时钟由宿主给（src/clock.rs）。
+  const host = {
+    now_ms: () => now(),
+    epoch_ms: () => Date.now(),
   }
-  const { instance } = await WebAssembly.instantiate(wasm, { wasi_snapshot_preview1: wasi })
+  const { instance } = await WebAssembly.instantiate(wasm, { katana: host })
   exports = instance.exports as unknown as Exports
   exports._initialize?.()
   const api = exports
@@ -444,12 +464,12 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
         let high = starts.length - 1
         while (low < high) {
           const mid = (low + high) >> 1
-          if (starts[mid] < position) low = mid + 1
+          if (at(starts, mid) < position) low = mid + 1
           else high = mid
         }
         return low
       }
-      const back = ([from, to]: [number, number]): [number, number] => [starts[from], starts[to]]
+      const back = ([from, to]: [number, number]): [number, number] => [at(starts, from), at(starts, to)]
       const sourceBytes = encoder.encode(source)
       const nameBytes = encoder.encode(newName)
       const sourcePointer = put(sourceBytes)
@@ -516,4 +536,11 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
       }
     },
   }
+}
+
+/** 下标一定在范围内的取值；越界是我们的 bug，别悄悄变成 undefined。 */
+function at(values: ArrayLike<number>, index: number): number {
+  const value = values[index]
+  if (value === undefined) throw new RangeError(`index ${index} out of range ${values.length}`)
+  return value
 }

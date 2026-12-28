@@ -50,6 +50,8 @@ export type NavButtons = {
 const NAV_COUNT = 5
 const GROUP_WIDTH = NAV_COUNT * BUTTON.nav + (NAV_COUNT - 1) * BUTTON.gap + 2 * BUTTON.padding + 2
 const GROUP_HEIGHT = BUTTON.nav + 2 * BUTTON.padding + 2
+/** 从绘图区底边到导航按钮上沿，悬停时也按此高度让位，避免移入图表引起价格轴跳动。 */
+export const NAV_INSET = NAV_GAP + GROUP_HEIGHT
 
 /** 放大 / 缩小一次的倍数：跟键盘 Ctrl+↑ / Ctrl+↓ 一样。 */
 export const NAV_ZOOM = 1.25

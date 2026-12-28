@@ -109,6 +109,28 @@ test('两块面板共用一个 GPU 舞台：每层画完拷进自己的画布，
   near(await pixel(page, 50, second(100), 1), hex('#a30700'))
 })
 
+test('3D：大小面板交换地形和空背景，清深度不影响另一块画布', async ({ page }) => {
+  await page.goto('/heatmap.html')
+  const profiles = await page.evaluate(async (background) => {
+    const terrain = {
+      rects: [],
+      bubbles: [],
+      camera: { yaw: Math.PI / 2, pitch: 0, distance: 1.2, target: { x: 0.5, z: 0.5 } },
+    }
+    const blank = { ...terrain, grids: [] }
+    const painted = (panel: 0 | 1) => window.heat.profile(background, panel).filter((top) => top !== null).length
+    await window.heat.drawBoth(terrain, blank)
+    const first = [painted(0), painted(1)]
+    await window.heat.drawBoth(blank, terrain)
+    return [first, [painted(0), painted(1)]]
+  }, BACKGROUND)
+  // 与下面的侧视测试相同，地形应超过 30 列；第二块面板的宽高各减半。
+  expect(profiles[0][0]).toBeGreaterThan(30)
+  expect(profiles[0][1]).toBe(0)
+  expect(profiles[1][0]).toBe(0)
+  expect(profiles[1][1]).toBeGreaterThan(15)
+})
+
 test('3D：有镜头时挂单量立成地形，越热越高；档与档之间是竖直的墙', async ({ page }) => {
   // 从右侧平视（偏航 90°、俯角 0，镜头在地面高度）：屏幕横向是档（价格往右变高）、纵向是高度，轮廓就是每档的高度；地面看成一条线。
   await draw(page, {

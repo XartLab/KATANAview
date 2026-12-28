@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { BacktestTrade } from '../../connections/research'
-import { reportStats, type ReportStats } from './report-model'
+import type { BacktestTrade } from '../../connections/sources/research'
+import { reportStats, type ReportStats } from '@katanaview/market/backtest-stats'
 
 // 策略报告的分标的统计与 CSV 导出（#2170；TSP B10、B13：概要、净值曲线、交易明细、分标的统计四段，带 BOM）。纯函数。
 // 分标的统计：同一个工作区里同一个策略（脚本标题相同）在各张图（各个品种）上的结果，一个品种一行；单品种回测只有一行。
@@ -11,6 +11,7 @@ export type SymbolRow = {
   name: string
   trades: number
   winRate: number | null
+  /** 期末权益减本金，含没平的浮动盈亏，跟概要页的净盈亏同一口径；收益率也是它除以本金。 */
   netProfit: number
   totalReturn: number
   maxDrawdownPct: number
@@ -33,8 +34,8 @@ export function symbolRows(runs: readonly SymbolRun[]): SymbolRow[] {
       name: run.name,
       trades: stats.count,
       winRate: stats.winRate,
-      netProfit: stats.netProfit,
-      totalReturn: stats.totalReturn,
+      netProfit: stats.finalEquity - run.initialCapital,
+      totalReturn: (stats.finalEquity - run.initialCapital) / run.initialCapital,
       maxDrawdownPct: stats.maxDrawdownPct,
       commission: stats.commission,
     }

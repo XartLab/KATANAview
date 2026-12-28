@@ -1,0 +1,438 @@
+{
+  "description": "Deterministic orderflow golden vectors verified by exact integer-tick oracle",
+  "tickSize": 0.5,
+  "valueArea": 0.7,
+  "trades": [
+    {
+      "time": 86400000,
+      "price": 100.0,
+      "qty": 2.0,
+      "side": 1
+    },
+    {
+      "time": 86400100,
+      "price": 100.5,
+      "qty": 5.0,
+      "side": 1
+    },
+    {
+      "time": 86400200,
+      "price": 100.5,
+      "qty": 3.0,
+      "side": -1
+    },
+    {
+      "time": 86400500,
+      "price": 101.0,
+      "qty": 4.0,
+      "side": 1
+    },
+    {
+      "time": 86401100,
+      "price": 101.5,
+      "qty": 6.0,
+      "side": -1
+    },
+    {
+      "time": 86401200,
+      "price": 100.0,
+      "qty": 4.0,
+      "side": -1
+    },
+    {
+      "time": 172800000,
+      "price": 102.0,
+      "qty": 3.0,
+      "side": 1
+    }
+  ],
+  "cases": [
+    {
+      "name": "time_1000ms_with_utc_eod_break",
+      "rule": {
+        "type": "time",
+        "ms": 1000
+      },
+      "expected": [
+        {
+          "openTimeMs": 86400000,
+          "closeTimeMs": 86400500,
+          "openTick": 200,
+          "highTick": 202,
+          "lowTick": 200,
+          "closeTick": 202,
+          "volume": 14.0,
+          "buyVolume": 11.0,
+          "sellVolume": 3.0,
+          "delta": 8.0,
+          "minDelta": 2.0,
+          "maxDelta": 8.0,
+          "trades": 4,
+          "pocTick": 201,
+          "vaLowTick": 201,
+          "vaHighTick": 202,
+          "levelCount": 3
+        },
+        {
+          "openTimeMs": 86401000,
+          "closeTimeMs": 86401200,
+          "openTick": 203,
+          "highTick": 203,
+          "lowTick": 200,
+          "closeTick": 200,
+          "volume": 10.0,
+          "buyVolume": 0.0,
+          "sellVolume": 10.0,
+          "delta": -10.0,
+          "minDelta": -10.0,
+          "maxDelta": -6.0,
+          "trades": 2,
+          "pocTick": 203,
+          "vaLowTick": 200,
+          "vaHighTick": 203,
+          "levelCount": 2
+        },
+        {
+          "openTimeMs": 172800000,
+          "closeTimeMs": 172800000,
+          "openTick": 204,
+          "highTick": 204,
+          "lowTick": 204,
+          "closeTick": 204,
+          "volume": 3.0,
+          "buyVolume": 3.0,
+          "sellVolume": 0.0,
+          "delta": 3.0,
+          "minDelta": 3.0,
+          "maxDelta": 3.0,
+          "trades": 1,
+          "pocTick": 204,
+          "vaLowTick": 204,
+          "vaHighTick": 204,
+          "levelCount": 1
+        }
+      ]
+    },
+    {
+      "name": "tick_3_with_utc_eod_break",
+      "rule": {
+        "type": "tick",
+        "trades": 3
+      },
+      "expected": [
+        {
+          "openTimeMs": 86400000,
+          "closeTimeMs": 86400200,
+          "openTick": 200,
+          "highTick": 201,
+          "lowTick": 200,
+          "closeTick": 201,
+          "volume": 10.0,
+          "buyVolume": 7.0,
+          "sellVolume": 3.0,
+          "delta": 4.0,
+          "minDelta": 2.0,
+          "maxDelta": 7.0,
+          "trades": 3,
+          "pocTick": 201,
+          "vaLowTick": 201,
+          "vaHighTick": 201,
+          "levelCount": 2
+        },
+        {
+          "openTimeMs": 86400500,
+          "closeTimeMs": 86401200,
+          "openTick": 202,
+          "highTick": 203,
+          "lowTick": 200,
+          "closeTick": 200,
+          "volume": 14.0,
+          "buyVolume": 4.0,
+          "sellVolume": 10.0,
+          "delta": -6.0,
+          "minDelta": -6.0,
+          "maxDelta": 4.0,
+          "trades": 3,
+          "pocTick": 203,
+          "vaLowTick": 202,
+          "vaHighTick": 203,
+          "levelCount": 3
+        },
+        {
+          "openTimeMs": 172800000,
+          "closeTimeMs": 172800000,
+          "openTick": 204,
+          "highTick": 204,
+          "lowTick": 204,
+          "closeTick": 204,
+          "volume": 3.0,
+          "buyVolume": 3.0,
+          "sellVolume": 0.0,
+          "delta": 3.0,
+          "minDelta": 3.0,
+          "maxDelta": 3.0,
+          "trades": 1,
+          "pocTick": 204,
+          "vaLowTick": 204,
+          "vaHighTick": 204,
+          "levelCount": 1
+        }
+      ]
+    },
+    {
+      "name": "volume_10_with_utc_eod_break",
+      "rule": {
+        "type": "volume",
+        "volume": 10
+      },
+      "expected": [
+        {
+          "openTimeMs": 86400000,
+          "closeTimeMs": 86400200,
+          "openTick": 200,
+          "highTick": 201,
+          "lowTick": 200,
+          "closeTick": 201,
+          "volume": 10.0,
+          "buyVolume": 7.0,
+          "sellVolume": 3.0,
+          "delta": 4.0,
+          "minDelta": 2.0,
+          "maxDelta": 7.0,
+          "trades": 3,
+          "pocTick": 201,
+          "vaLowTick": 201,
+          "vaHighTick": 201,
+          "levelCount": 2
+        },
+        {
+          "openTimeMs": 86400500,
+          "closeTimeMs": 86401100,
+          "openTick": 202,
+          "highTick": 203,
+          "lowTick": 202,
+          "closeTick": 203,
+          "volume": 10.0,
+          "buyVolume": 4.0,
+          "sellVolume": 6.0,
+          "delta": -2.0,
+          "minDelta": -2.0,
+          "maxDelta": 4.0,
+          "trades": 2,
+          "pocTick": 203,
+          "vaLowTick": 202,
+          "vaHighTick": 203,
+          "levelCount": 2
+        },
+        {
+          "openTimeMs": 86401200,
+          "closeTimeMs": 86401200,
+          "openTick": 200,
+          "highTick": 200,
+          "lowTick": 200,
+          "closeTick": 200,
+          "volume": 4.0,
+          "buyVolume": 0.0,
+          "sellVolume": 4.0,
+          "delta": -4.0,
+          "minDelta": -4.0,
+          "maxDelta": -4.0,
+          "trades": 1,
+          "pocTick": 200,
+          "vaLowTick": 200,
+          "vaHighTick": 200,
+          "levelCount": 1
+        },
+        {
+          "openTimeMs": 172800000,
+          "closeTimeMs": 172800000,
+          "openTick": 204,
+          "highTick": 204,
+          "lowTick": 204,
+          "closeTick": 204,
+          "volume": 3.0,
+          "buyVolume": 3.0,
+          "sellVolume": 0.0,
+          "delta": 3.0,
+          "minDelta": 3.0,
+          "maxDelta": 3.0,
+          "trades": 1,
+          "pocTick": 204,
+          "vaLowTick": 204,
+          "vaHighTick": 204,
+          "levelCount": 1
+        }
+      ]
+    },
+    {
+      "name": "delta_5_with_utc_eod_break",
+      "rule": {
+        "type": "delta",
+        "delta": 5
+      },
+      "expected": [
+        {
+          "openTimeMs": 86400000,
+          "closeTimeMs": 86400100,
+          "openTick": 200,
+          "highTick": 201,
+          "lowTick": 200,
+          "closeTick": 201,
+          "volume": 7.0,
+          "buyVolume": 7.0,
+          "sellVolume": 0.0,
+          "delta": 7.0,
+          "minDelta": 2.0,
+          "maxDelta": 7.0,
+          "trades": 2,
+          "pocTick": 201,
+          "vaLowTick": 201,
+          "vaHighTick": 201,
+          "levelCount": 2
+        },
+        {
+          "openTimeMs": 86400200,
+          "closeTimeMs": 86401100,
+          "openTick": 201,
+          "highTick": 203,
+          "lowTick": 201,
+          "closeTick": 203,
+          "volume": 13.0,
+          "buyVolume": 4.0,
+          "sellVolume": 9.0,
+          "delta": -5.0,
+          "minDelta": -5.0,
+          "maxDelta": 1.0,
+          "trades": 3,
+          "pocTick": 203,
+          "vaLowTick": 202,
+          "vaHighTick": 203,
+          "levelCount": 3
+        },
+        {
+          "openTimeMs": 86401200,
+          "closeTimeMs": 86401200,
+          "openTick": 200,
+          "highTick": 200,
+          "lowTick": 200,
+          "closeTick": 200,
+          "volume": 4.0,
+          "buyVolume": 0.0,
+          "sellVolume": 4.0,
+          "delta": -4.0,
+          "minDelta": -4.0,
+          "maxDelta": -4.0,
+          "trades": 1,
+          "pocTick": 200,
+          "vaLowTick": 200,
+          "vaHighTick": 200,
+          "levelCount": 1
+        },
+        {
+          "openTimeMs": 172800000,
+          "closeTimeMs": 172800000,
+          "openTick": 204,
+          "highTick": 204,
+          "lowTick": 204,
+          "closeTick": 204,
+          "volume": 3.0,
+          "buyVolume": 3.0,
+          "sellVolume": 0.0,
+          "delta": 3.0,
+          "minDelta": 3.0,
+          "maxDelta": 3.0,
+          "trades": 1,
+          "pocTick": 204,
+          "vaLowTick": 204,
+          "vaHighTick": 204,
+          "levelCount": 1
+        }
+      ]
+    },
+    {
+      "name": "range_2_ticks_with_utc_eod_break",
+      "rule": {
+        "type": "range",
+        "ticks": 2
+      },
+      "expected": [
+        {
+          "openTimeMs": 86400000,
+          "closeTimeMs": 86400500,
+          "openTick": 200,
+          "highTick": 202,
+          "lowTick": 200,
+          "closeTick": 202,
+          "volume": 14.0,
+          "buyVolume": 11.0,
+          "sellVolume": 3.0,
+          "delta": 8.0,
+          "minDelta": 2.0,
+          "maxDelta": 8.0,
+          "trades": 4,
+          "pocTick": 201,
+          "vaLowTick": 201,
+          "vaHighTick": 202,
+          "levelCount": 3
+        },
+        {
+          "openTimeMs": 86401100,
+          "closeTimeMs": 86401100,
+          "openTick": 203,
+          "highTick": 203,
+          "lowTick": 203,
+          "closeTick": 203,
+          "volume": 6.0,
+          "buyVolume": 0.0,
+          "sellVolume": 6.0,
+          "delta": -6.0,
+          "minDelta": -6.0,
+          "maxDelta": -6.0,
+          "trades": 1,
+          "pocTick": 203,
+          "vaLowTick": 203,
+          "vaHighTick": 203,
+          "levelCount": 1
+        },
+        {
+          "openTimeMs": 86401200,
+          "closeTimeMs": 86401200,
+          "openTick": 200,
+          "highTick": 200,
+          "lowTick": 200,
+          "closeTick": 200,
+          "volume": 4.0,
+          "buyVolume": 0.0,
+          "sellVolume": 4.0,
+          "delta": -4.0,
+          "minDelta": -4.0,
+          "maxDelta": -4.0,
+          "trades": 1,
+          "pocTick": 200,
+          "vaLowTick": 200,
+          "vaHighTick": 200,
+          "levelCount": 1
+        },
+        {
+          "openTimeMs": 172800000,
+          "closeTimeMs": 172800000,
+          "openTick": 204,
+          "highTick": 204,
+          "lowTick": 204,
+          "closeTick": 204,
+          "volume": 3.0,
+          "buyVolume": 3.0,
+          "sellVolume": 0.0,
+          "delta": 3.0,
+          "minDelta": 3.0,
+          "maxDelta": 3.0,
+          "trades": 1,
+          "pocTick": 204,
+          "vaLowTick": 204,
+          "vaHighTick": 204,
+          "levelCount": 1
+        }
+      ]
+    }
+  ]
+}

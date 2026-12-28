@@ -7,9 +7,9 @@ import { useDisplayZone } from '../time/use-display-zone'
 import { Button } from './Button'
 import { Led } from './Led'
 
-// 「Agent · 未核对」（#712）：Agent 做的面板、图层、分析工具上常驻的小药丸，人核对过、点「标为已核对」才消失。
+// 「Agent · 未核对」（#712）：Agent 做的面板、图层、分析工具上常驻的小角标，人核对过、点「标为已核对」才消失。
 // 皮肤照组件卡 StatusLED（design/katana-console/project/components/StatusLED）：6px 琥珀灯（warn = 需要人处理，不是「正常」），
-// 灯旁边写字（灯不单靠颜色）；药丸外形同来源角标（.k-cite）。KATANA 自有件，参照产品里没有这个东西。
+// 灯旁边写字（灯不单靠颜色）；外形同来源角标（.k-cite，小圆角，不做胶囊）。KATANA 自有件，参照产品里没有这个东西。
 // ui 不认识工作区：谁、什么时候由调用方给，「标为已核对」由调用方接到控制器上（只有界面能核对，Agent 的接口里没有）。
 
 export function AgentMark({

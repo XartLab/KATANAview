@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { textOf } from '../i18n/text'
 import { t } from '@lingui/core/macro'
-import type { LocalServiceState } from '../connections/local-service'
-import type { ServiceLinkState } from '../connections/service-link'
+import type { LocalServiceState } from '../connections/service/local-service'
+import type { ServiceLinkState } from '../connections/service/service-link'
 import type { LedState } from '../ui/Led'
 import type { PondMood } from '../ui/koi-pond/KoiPond'
 import { recentWorkspaces, type ConsoleWorkspace, type WorkspaceState } from '../workspace/model'

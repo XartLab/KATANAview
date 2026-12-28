@@ -8,8 +8,8 @@ import {
   WORKSPACE_STORAGE_KEY,
   type StoragePort,
 } from './model'
-import { dropZoneAt, DROP_ZONES, zoneFits, type DropZone } from './pane-drop'
-import { createMarketHomeTree, splitCells, splitLeaves, splitRects } from './split-tree'
+import { dropZoneAt, DROP_ZONES, zoneFits, type DropZone } from './pane/pane-drop'
+import { createMarketHomeTree, splitCells, splitLeaves, splitRects } from './pane/split-tree'
 import { createConsoleController } from './store'
 
 // 拖面板重排布局（#1840）：movePanel 五个区 × （同格 / 别格 / 原格只剩它）的树变换，和放不下时拒绝；落点几何。

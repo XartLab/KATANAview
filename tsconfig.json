@@ -1,12 +1,15 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
+    "erasableSyntaxOnly": true,
     "types": ["vite-plus/client"]
   },
   "include": [
     "src",
     "packages/*/src",
     "vite.config.ts",
+    "vite.workbench.config.ts",
     "e2e",
     "playwright.config.ts",
     "scripts/service-handoff-plugin.ts",

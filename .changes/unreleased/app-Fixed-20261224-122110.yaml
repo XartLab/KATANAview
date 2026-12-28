@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: OKX demo trading now tells you when it is too early to change protection on a market order. The change is never sent automatically after the fill.
+time: 2026-12-24T12:21:10.9819665+08:00

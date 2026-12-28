@@ -1,0 +1,172 @@
+{
+  "description": "Exact fixed-point replay matching golden vectors verified by Decimal oracle",
+  "commissionRate": "0.0005",
+  "commissionPerUnit": "0.1",
+  "scenarios": [
+    {
+      "name": "limit_fill_with_commission",
+      "orders": [
+        {
+          "id": "o1",
+          "side": "buy",
+          "type": "limit",
+          "qty": "2",
+          "price": "100.5",
+          "tif": "GTC",
+          "placedAtMs": 86400000
+        }
+      ],
+      "prints": [
+        {
+          "timeMs": 86400100,
+          "price": "101.0",
+          "qty": "5"
+        },
+        {
+          "timeMs": 86400200,
+          "price": "100.5",
+          "qty": "3"
+        }
+      ],
+      "expectedEvents": [
+        {
+          "kind": "fill",
+          "orderId": "o1",
+          "price": "100.5",
+          "qty": "2",
+          "commission": "0.3005",
+          "timeMs": 86400200
+        }
+      ]
+    },
+    {
+      "name": "day_tif_expires_across_utc_midnight",
+      "orders": [
+        {
+          "id": "day1",
+          "side": "buy",
+          "type": "limit",
+          "qty": "1",
+          "price": "95",
+          "tif": "DAY",
+          "placedAtMs": 86400000
+        }
+      ],
+      "prints": [
+        {
+          "timeMs": 86400500,
+          "price": "100",
+          "qty": "1"
+        },
+        {
+          "timeMs": 172800000,
+          "price": "94",
+          "qty": "1"
+        }
+      ],
+      "expectedEvents": [
+        {
+          "kind": "expire",
+          "orderId": "day1",
+          "reason": "day_expired",
+          "timeMs": 172800000
+        }
+      ]
+    },
+    {
+      "name": "oco_group_cancels_rival_on_fill",
+      "orders": [
+        {
+          "id": "tp1",
+          "side": "sell",
+          "type": "limit",
+          "qty": "1",
+          "price": "110",
+          "tif": "GTC",
+          "ocoGroupId": "g1",
+          "placedAtMs": 86400000
+        },
+        {
+          "id": "sl1",
+          "side": "sell",
+          "type": "stop",
+          "qty": "1",
+          "stopPrice": "95",
+          "tif": "GTC",
+          "ocoGroupId": "g1",
+          "placedAtMs": 86400000
+        }
+      ],
+      "prints": [
+        {
+          "timeMs": 86400300,
+          "price": "110.5",
+          "qty": "2"
+        }
+      ],
+      "expectedEvents": [
+        {
+          "kind": "fill",
+          "orderId": "tp1",
+          "price": "110",
+          "qty": "1",
+          "commission": "0.155",
+          "timeMs": 86400300
+        },
+        {
+          "kind": "cancel",
+          "orderId": "sl1",
+          "reason": "oco_rival_filled",
+          "timeMs": 86400300
+        }
+      ]
+    },
+    {
+      "name": "close_on_trigger_cancels_competing_orders",
+      "orders": [
+        {
+          "id": "rest1",
+          "side": "buy",
+          "type": "limit",
+          "qty": "1",
+          "price": "98",
+          "tif": "GTC",
+          "placedAtMs": 86400000
+        },
+        {
+          "id": "cot1",
+          "side": "sell",
+          "type": "stop",
+          "qty": "1",
+          "stopPrice": "99",
+          "tif": "GTC",
+          "closeOnTrigger": true,
+          "placedAtMs": 86400000
+        }
+      ],
+      "prints": [
+        {
+          "timeMs": 86400400,
+          "price": "99",
+          "qty": "2"
+        }
+      ],
+      "expectedEvents": [
+        {
+          "kind": "fill",
+          "orderId": "cot1",
+          "price": "99",
+          "qty": "1",
+          "commission": "0.1495",
+          "timeMs": 86400400
+        },
+        {
+          "kind": "cancel",
+          "orderId": "rest1",
+          "reason": "close_on_trigger",
+          "timeMs": 86400400
+        }
+      ]
+    }
+  ]
+}

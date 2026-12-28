@@ -2,9 +2,9 @@
 import { useSelector } from '@tanstack/react-store'
 import { useMemo } from 'react'
 import type { ViewSource } from '../../../analysis/view-switch'
-import { openSourceIds } from '../../../connections/connection'
-import { useServiceSources } from '../../../connections/data-sources'
-import { datasetProvider } from '../../../connections/sources'
+import { openSourceIds } from '../../../connections/connect/connection'
+import { useServiceSources } from '../../../connections/sources/data-sources'
+import { datasetProvider } from '../../../connections/sources/sources'
 import { usePanelHost } from '../host'
 
 /**

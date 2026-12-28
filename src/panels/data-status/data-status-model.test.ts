@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { CustomSourceSummary } from '../../connections/custom-sources'
-import type { DatasetStatus, GapStatus } from '../../connections/data-status'
+import type { CustomSourceSummary } from '../../connections/sources/custom-sources'
+import type { DatasetStatus, GapStatus } from '../../connections/sources/data-status'
 import { MONTH_BINS_MAX, declaredRows, gapBins, refetchSpan, totalsOf } from './data-status-model'
 
 const gap = (from: number, months: { month: string; days: number }[]): GapStatus => ({

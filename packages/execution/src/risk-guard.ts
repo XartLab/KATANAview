@@ -56,6 +56,9 @@ export type GuardDeps = {
   log: Logger
   accountOf: (id: string) => Account | undefined
   venueFor: (account: Account) => Venue | undefined
+  /** 估名义（总敞口、集中度）用的价，和估亏损（日亏）用的价：pick-price.ts。 */
+  notionalPriceOf: (account: Account, instrument: string) => string | null
+  lossPriceOf: (account: Account, instrument: string, qty: string) => string | null
   /** 撤掉这个账户还在场上、会加仓的挂单（出场单留着）；返回撤了几张。 */
   cancelIncreasing: (accountId: string, why: string) => number
   onChange: () => void
@@ -105,13 +108,17 @@ export function createRiskGuard(deps: GuardDeps) {
     const specs = specsMap()
     const positions = ledger.derive().positions(account.id)
     const orders = ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]
-    const target = deps.venueFor(account)
     const prices = new Map<string, string>()
+    const lossPrices = new Map<string, string>()
     const instruments = new Set(positions.map((row) => row.instrument))
     if (extra.instrument) instruments.add(extra.instrument)
     for (const instrument of instruments) {
-      const last = extra.prices?.get(instrument) ?? (target ? target.lastPrice(account, instrument) : null)
-      if (last !== null && last !== undefined) prices.set(instrument, last)
+      const price = extra.prices?.get(instrument) ?? deps.notionalPriceOf(account, instrument)
+      if (price !== null) prices.set(instrument, price)
+    }
+    for (const row of positions) {
+      const price = extra.prices?.get(row.instrument) ?? deps.lossPriceOf(account, row.instrument, row.qty)
+      if (price !== null) lossPrices.set(row.instrument, price)
     }
     const live = orders.filter((order) => order.state === 'working' || order.state === 'partial')
     return {
@@ -130,7 +137,7 @@ export function createRiskGuard(deps: GuardDeps) {
         classOf: () => null,
       }),
       specs,
-      prices,
+      lossPrices,
       clock,
       now: nowOf(account),
     }
@@ -250,7 +257,8 @@ export function createRiskGuard(deps: GuardDeps) {
   }
 
   /** 校验一张会成交的单（下单、接受待确认、反手、改大量）：null 是放行。 */
-  function check(account: Account, intent: OrderIntent, write = true): GatewayResult | null {
+  /** ownId：这张单已经先记进台账了，不把它自己算成挂着的单。 */
+  function check(account: Account, intent: OrderIntent, write = true, ownId?: string): GatewayResult | null {
     const { evaluation, context, lock } = sync(account, { instrument: intent.instrument }, write)
     const net = context.positions
       .filter((row) => row.instrument === intent.instrument)
@@ -258,7 +266,7 @@ export function createRiskGuard(deps: GuardDeps) {
     const increases = increasesPosition(
       intent,
       net,
-      restingSameSideQty(context.orders, account.id, intent.instrument, intent.side),
+      restingSameSideQty(context.orders, account.id, intent.instrument, intent.side, ownId),
     )
     if (lock) {
       const text = lockMessage(lock, evaluation.window)
@@ -424,6 +432,6 @@ const limitText = (limit: Limit, account: Account): Message | string => {
 const plain = (text: Message | string): string => (typeof text === 'string' ? text : messageText(text))
 
 const shortNumber = (value: string): string => {
-  const [whole, fraction] = value.split('.')
+  const [whole = '', fraction] = value.split('.')
   return fraction ? `${whole}.${fraction.slice(0, 2)}` : whole
 }

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 监控与告警的 HTTP 接口（#1991 M1），只给 ui 角色（agent 角色一律 403：告警的渠道与静默是人的事），只有主范围有（测试车道没有）：
 //   GET    /monitor                          现状：连接与引擎的灯、实例表（含同步与额度）、事件流（异常在前）、告警（价格告警簿、规则、静默、渠道、投递记录）
-//   POST   /monitor/alerts                   {action: AlertAction}  价格告警的增删改（同 @katanaview/alerts 的 applyAlertAction），回 AlertResult
+//   GET    /monitor/alerts[?rev=<指纹>]     页面只读的价格告警镜像（轻：{rev, at, alerts, log, escalated, unjudged, faults}）；rev（或 If-None-Match）跟现在的一样回 304、没有正文
+//   POST   /monitor/alerts                   {action: AlertAction}  价格告警的增删改（同 @katanaview/alerts 的 applyAlertAction，含持仓提醒的 setLot / endLots），回 AlertResult
 //   POST   /monitor/ack/<告警 id>           确认一条价格告警的触发（解除待处理事件，不再升级）
 //   POST   /monitor/rules                    {name, target, metric, threshold, tier} → 规则；DELETE /monitor/rules/<id>
 //   POST   /monitor/silences                 {from, to, code?, subject?, note?} → 静默；DELETE /monitor/silences/<id>
-//   POST   /monitor/destinations             {name, url, preset, chatId?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
+//   POST   /monitor/destinations             {name, url, preset, chatId?, secret?} → 渠道（回里没有 url）；DELETE /monitor/destinations/<id>
+//   POST   /monitor/destinations/telegram-chats {token}       机器人收到过消息的对话 → {ok, chats:[{id,title}]} 或 {ok:false, reason}
 //   POST   /monitor/destinations/<id>/enabled {enabled}       开关
 //   POST   /monitor/destinations/<id>/test                    发一条测试消息，回 {ok, reason?}
 // 错误回答是 {error} 加状态码：400 invalid（含渠道地址不合规的原因）、404 not_found、409/507 too_many、503 vault_unavailable。过的关同别的接口：Host、Origin、Bearer token（access.ts）。
@@ -17,6 +19,8 @@ import type { MonitorService } from './service.ts'
 
 export const MONITOR_PATH = '/monitor'
 const MAX_BODY = 8 * 1024
+/** 提醒的动作可能带两份指标脚本（左右各一，每份最多 32000 字，中文一个字三字节）。 */
+const MAX_ALERT_BODY = 256 * 1024
 
 export type MonitorAdmin = { of(principal: Principal): MonitorService | null }
 
@@ -63,8 +67,19 @@ export async function routeMonitor(
       return method === 'GET' ? reply(200, service.view()) : reply(405, { error: 'method_not_allowed' })
     const [kind, id, action] = parts
     if (kind === 'alerts' && parts.length === 1) {
+      if (method === 'GET') {
+        const view = service.alertsView()
+        const known = new URL(request.url ?? '', 'http://localhost').searchParams.get('rev')
+        const header = request.headers['if-none-match']
+        if (known === view.rev || header === view.rev || header === `"${view.rev}"`) {
+          response.writeHead(304, { 'cache-control': 'no-store', ...cors })
+          response.end()
+          return true
+        }
+        return reply(200, view)
+      }
       if (method !== 'POST') return reply(405, { error: 'method_not_allowed' })
-      const body = await readJson(request, MAX_BODY)
+      const body = await readJson(request, MAX_ALERT_BODY)
       if (!isRecord(body) || !isRecord(body.action) || typeof body.action.type !== 'string')
         return reply(400, { error: 'invalid' })
       // applyAlertAction 直接解构动作：缺字段会抛，在这里按动作类型挡成 400。
@@ -72,7 +87,28 @@ export async function routeMonitor(
       if (type === 'create' && typeof body.action.symbol !== 'string') return reply(400, { error: 'invalid' })
       if (type === 'edit' && (typeof body.action.id !== 'string' || !isRecord(body.action.patch)))
         return reply(400, { error: 'invalid' })
-      if ((type === 'stop' || type === 'resume' || type === 'delete') && typeof body.action.id !== 'string')
+      if (
+        (type === 'stop' || type === 'resume' || type === 'delete' || type === 'follow' || type === 'changing') &&
+        typeof body.action.id !== 'string'
+      )
+        return reply(400, { error: 'invalid' })
+      // 持仓提醒（#3067）：setLot 要批次与草稿列表，endLots 要批次列表。
+      if (
+        type === 'setLot' &&
+        (typeof body.action.account !== 'string' ||
+          typeof body.action.trade !== 'string' ||
+          typeof body.action.symbol !== 'string' ||
+          !Array.isArray(body.action.drafts) ||
+          !body.action.drafts.every(isRecord))
+      )
+        return reply(400, { error: 'invalid' })
+      if (
+        type === 'endLots' &&
+        (!Array.isArray(body.action.lots) ||
+          !body.action.lots.every(
+            (lot) => isRecord(lot) && typeof lot.account === 'string' && typeof lot.trade === 'string',
+          ))
+      )
         return reply(400, { error: 'invalid' })
       return reply(200, service.act(body.action as never))
     }
@@ -95,6 +131,11 @@ export async function routeMonitor(
         return service.silences.removeSilence(id) ? reply(200, { ok: true }) : reply(404, { error: 'not_found' })
     }
     if (kind === 'destinations') {
+      if (method === 'POST' && parts.length === 2 && parts[1] === 'telegram-chats') {
+        const body = await readJson(request, 1024)
+        if (!isRecord(body) || typeof body.token !== 'string') return reply(400, { error: 'invalid' })
+        return reply(200, await service.telegramChats(body.token))
+      }
       if (method === 'POST' && parts.length === 1) {
         const body = await readJson(request, MAX_BODY)
         if (
@@ -110,6 +151,7 @@ export async function routeMonitor(
             url: body.url,
             preset: body.preset as never,
             ...(typeof body.chatId === 'string' && body.chatId !== '' ? { chatId: body.chatId } : {}),
+            ...(typeof body.secret === 'string' && body.secret !== '' ? { secret: body.secret } : {}),
           }),
         )
       }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { loadSimDirectory } from '@katanaview/market/sim'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { loadDirectory } from '../connections/data-sources'
-import { serviceSources } from '../connections/service-sources'
-import { simInfo } from '../connections/test-service'
+import { loadDirectory } from '../connections/sources/data-sources'
+import { serviceSources } from '../connections/sources/service-sources'
+import { simInfo } from '../connections/service/test-service'
 import { appDefaultQty, appSpecFor, defaultQtyFor } from './replay-hints'
 
 // 下单的默认数量照 TradingView 帮助中心 Replay Trading（2026-10-11 读）：1，外汇 1000。

@@ -382,7 +382,11 @@ describe('可卖量', () => {
   it('品种有规则时按规则给：两个数并列，聚合行相加', () => {
     const input = base({
       positions: [position('a1', STOCK, '3000', '228.1'), position('a2', STOCK, '1800', '236.9')],
-      sellable: ({ accountId, qty }) => (accountId === 'a2' ? '1000' : qty),
+      sellable: ({ accountId, qty }) => ({
+        available: accountId === 'a2' ? '1000' : qty,
+        t1Locked: accountId === 'a2' ? '800' : '0',
+        reserved: '0',
+      }),
     })
     const [head, first, second] = flat(input, 'symbol')
     expect([sizeText(head), sizeText(first), sizeText(second)]).toEqual([
@@ -588,15 +592,19 @@ describe('排序与展开', () => {
 })
 
 describe('列', () => {
-  it('列 id 的顺序是卡片定的固定顺序，浮盈后面是浮盈 %（收起）、止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
+  it('列 id 的顺序是卡片定的固定顺序，现价后面是强平价与距离，浮盈后面是浮盈 %（收起）、保证金与保证金率、止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
     expect(positionColumns.map((column) => column.id)).toEqual([
       'instrument',
       'size',
       'inflight',
       'avgPrice',
       'last',
+      'liquidation',
+      'liqDistance',
       'openPnl',
       'openPnlPct',
+      'margin',
+      'marginRatio',
       'takeProfit',
       'stopLoss',
       'mv',
