@@ -1384,11 +1384,14 @@ export function createConsoleController(
         }
         const channel = spec.fields.find((item) => item.key === action.key)?.sync
         const synced = channel !== undefined && found.workspace.sync[channel]
-        const syncPeers = synced ? groupPeers(store.state.workspace, widgetId) : []
+        // 交易日是整页的：同组里工具换日，图表也跟着换（图上点日子同理）。别的通道只在同类间。
+        const syncPeers = synced ? groupPeers(store.state.workspace, widgetId, channel === 'tradeDate') : []
         update((current) => {
           let state = updateWidget(current, widgetId, (item) => ({ ...item, config: next }))
           for (const peer of syncPeers) {
-            const peerNext = setSetting(spec, peer.config, action.key, action.value)
+            const peerSpec = specFor(peer.kind)
+            if (peerSpec.fields.find((item) => item.key === action.key)?.sync !== channel) continue
+            const peerNext = setSetting(peerSpec, peer.config, action.key, action.value)
             if (typeof peerNext !== 'string')
               state = updateWidget(state, peer.id, (item) => ({ ...item, config: peerNext }))
           }
@@ -1746,11 +1749,13 @@ export function createConsoleController(
     const targets = mine
       .filter((workspace) => workspace.sync[channel])
       .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
-      .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+      .filter((widget) => widget.group === message.group && (channel === 'tradeDate' || widget.kind === message.kind))
     update((current) => {
       let state = current
       for (const target of targets) {
-        const config = setSetting(spec, target.config, message.key, message.value)
+        const targetSpec = specFor(target.kind)
+        if (targetSpec.fields.find((field) => field.key === message.key)?.sync !== channel) continue
+        const config = setSetting(targetSpec, target.config, message.key, message.value)
         if (typeof config !== 'string') state = updateWidget(state, target.id, (item) => ({ ...item, config }))
       }
       return markReceived(current, state, message.origin)

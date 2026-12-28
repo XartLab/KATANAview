@@ -1161,13 +1161,16 @@ export function setGroupSymbol(
   )
 }
 
-/** 同一工作区、同一联动组、同类面板（不含自己）。 */
-export function groupPeers(state: WorkspaceState, widgetId: string): PanelInstance[] {
+/** 同一工作区、同一联动组、同类面板（不含自己）；anyKind 时不分类型（整页换日，#2423）。 */
+export function groupPeers(state: WorkspaceState, widgetId: string, anyKind = false): PanelInstance[] {
   const found = findWidget(state, widgetId)
   if (!found || found.widget.group === null) return []
   return found.workspace.layout.panes
     .flatMap((pane) => pane.widgets)
-    .filter((item) => item.id !== widgetId && item.group === found.widget.group && item.kind === found.widget.kind)
+    .filter(
+      (item) =>
+        item.id !== widgetId && item.group === found.widget.group && (anyKind || item.kind === found.widget.kind),
+    )
 }
 
 export function setWidgetGroup(state: WorkspaceState, widgetId: string, group: LinkGroup | null): WorkspaceState {

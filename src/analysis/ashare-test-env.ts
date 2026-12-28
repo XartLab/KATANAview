@@ -10,6 +10,7 @@ import {
   isSimCnMarketStats,
   isSimCnPool,
   isSimCnPremarket,
+  isSimCnReview,
   isSimCnSnapshot,
   isSimCnSignals,
   querySimCnAttention,
@@ -21,6 +22,7 @@ import {
   querySimCnMarketStats,
   querySimCnPool,
   querySimCnPremarket,
+  querySimCnReview,
   querySimCnSnapshot,
   querySimCnSignals,
   simCnAttentionSpecs,
@@ -32,6 +34,7 @@ import {
   simCnMarketStatsSpecs,
   simCnPoolSpecs,
   simCnPremarketSpecs,
+  simCnReviewSpecs,
   simCnSnapshotSpecs,
   simCnSignalSpecs,
 } from '@katanaview/market/sim'
@@ -59,6 +62,7 @@ const SPECS = [
   ...simCnAttentionSpecs(),
   ...simCnIntradaySpecs(),
   ...simCnHistorySpecs(),
+  ...simCnReviewSpecs(),
   ...simCnMarketStatsSpecs(),
   ...simCnSignalSpecs(),
 ]
@@ -82,11 +86,13 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
                   ? querySimCnIntraday(clock, dataset, params)
                   : isSimCnHistory(dataset)
                     ? querySimCnHistory(clock, dataset, params)
-                    : isSimCnMarketStats(dataset)
-                      ? querySimCnMarketStats(clock, dataset, params)
-                      : isSimCnSignals(dataset)
-                        ? querySimCnSignals(clock, dataset, params)
-                        : Promise.reject(new Error(`no dataset ${dataset}`))
+                    : isSimCnReview(dataset)
+                      ? querySimCnReview(clock, dataset, params)
+                      : isSimCnMarketStats(dataset)
+                        ? querySimCnMarketStats(clock, dataset, params)
+                        : isSimCnSignals(dataset)
+                          ? querySimCnSignals(clock, dataset, params)
+                          : Promise.reject(new Error(`no dataset ${dataset}`))
 
 export const env: AnalysisEnv = {
   source: () => null,

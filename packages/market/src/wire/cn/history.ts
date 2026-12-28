@@ -137,7 +137,7 @@ export const CN_NEW_HIGH: DatasetDefinition<typeof cnNewHighParams> = {
  * 板块：新浪的板块代码（new_blhy、gn_rzrq，cn.fundFlow 的 code 列）或新浪的板块名（cn.fundFlow 的 name 列，联动组的板块写的是名字）。
  * 空串是还没选板块，回空表（不是错）。名字不是新浪的板块、或在行业与概念里各有一个同名的板块时回 invalid_request（写明原因，同名的请给代码）。
  */
-export const cnBoardMembersParams = z.object({ board: z.string().max(60) }).strict()
+export const cnBoardMembersParams = z.object({ board: z.string().max(60), date: cnTradeDateParams.shape.date }).strict()
 
 /**
  * 板块成分：新浪板块（行业与概念，代码同 cn.fundFlow 的 code）里的票，一只一行，按涨跌幅从高到低。行情也是新浪的，同一家，不跟东方财富的板块混。

@@ -208,10 +208,13 @@ export function createProductionSources({
     .catch((error: unknown) => log('tdx-local could not be read', error))
   // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
   const daySeries = createSeriesStore({ dataDir, writer: history.writer, log })
+  // 板块盘中快照也只开一份：外面的 withBoardIntraday 每分钟写，A 股连接器的板块异动读它排每分钟的涨跌榜（board-ranks.ts）。
+  const boardIntraday = createBoardIntradayStore({ dataDir, log })
   const ashare = ashareAdapter({
     dataDir,
     writer: history.writer,
     daySeries,
+    boardIntraday,
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
@@ -240,7 +243,7 @@ export function createProductionSources({
       // 封板盘口（seal-book.ts）在最外面：只读涨跌停池与目录，五档跟着 ashare 的 depth5 路由。
       withSealBook(
         withBoardIntraday(withDaySeries(ashare, { store: daySeries, log }), {
-          store: createBoardIntradayStore({ dataDir, log }),
+          store: boardIntraday,
           log,
         }),
         { depth: ashare.sealDepth, log },

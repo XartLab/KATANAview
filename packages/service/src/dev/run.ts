@@ -13,7 +13,11 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
-import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
+import {
+  createBoardIntradayStore,
+  withBoardIntraday,
+  type BoardIntradayStore,
+} from '../exchanges/ashare/board-intraday.ts'
 import { withSealBook } from '../exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from '../exchanges/ashare/probe-admin.ts'
@@ -156,6 +160,7 @@ function ashareFromEnv(
   { cache: historyCache, writer }: ServiceHistoryCache,
   extra: readonly AshareProvider[],
   daySeries: SeriesStore,
+  boardIntraday: BoardIntradayStore,
   polling: PollingSettings,
 ): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
@@ -170,10 +175,11 @@ function ashareFromEnv(
       providers,
       tdxcliUrl: env.KATANA_TDXCLI_URL,
       daySeries,
+      boardIntraday,
       polling,
     })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
-  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries, polling })
+  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries, boardIntraday, polling })
 }
 
 /**
@@ -356,14 +362,25 @@ async function main() {
     ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
     log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
   })
-  const ashare = ashareFromEnv(process.env, dataDir, history, [tdxLocal.provider], daySeries, pollingOf(refresh))
+  // 板块盘中快照只开一份：外面的 withBoardIntraday 写，A 股连接器的板块异动读（board-ranks.ts）。
+
+  const boardIntraday = createBoardIntradayStore(dataDir ? { dataDir } : {})
+  const ashare = ashareFromEnv(
+    process.env,
+    dataDir,
+    history,
+    [tdxLocal.provider],
+    daySeries,
+    boardIntraday,
+    pollingOf(refresh),
+  )
   // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
   // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
   if (ashare)
     adapters.push(
       withSealBook(
         withBoardIntraday(withDaySeries(ashare, { store: daySeries }), {
-          store: createBoardIntradayStore(dataDir ? { dataDir } : {}),
+          store: boardIntraday,
         }),
         { depth: ashare.sealDepth },
       ),

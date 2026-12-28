@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, ChartApi, ChartPrimitive, PrimitiveHost } from '@katanaview/chart'
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { PanelContext } from '../../kit/types'
 import { useReplayMode } from '../../kit/replay/replay-mode'
 import { drawingLayers } from '../drawings/chart-drawings'
 import type { ChartFeatureEnv } from '../feature-env'
+import { loadChartHistory } from '../timeframe/go-to'
+import { centeredOn } from '../timeframe/go-to-date'
 import { tradeDateOf } from '../intraday/intraday-days'
 import { isIntradayMode } from '../intraday/intraday-view'
 
@@ -49,8 +51,49 @@ export function stepPickedDay(ctx: PanelContext, chart: ChartApi | null | undefi
   const next = Math.min(bars.length - 1, Math.max(0, at + step))
   pick(ctx, bars, next)
   const range = chart.visibleLogicalRange()
-  if (range && (next < range.from + 0.5 || next > range.to - 0.5)) chart.scrollBars(step)
+  if (range && offscreen(next, range)) chart.scrollBars(step)
   return true
+}
+
+const offscreen = (index: number, range: { from: number; to: number }) =>
+  index < range.from + 0.5 || index > range.to - 0.5
+
+/**
+ * 交易日换了（多半是别的面板换的，#2423 整页换日）：那根不在视野里就挪到正中，看得见的根数不变；看得见就不动。
+ * date 是 null（回到最近一个交易日）看最新那根。柱还没到、或这天比已经到的柱都早（更早的历史还没分页到）返回 false（到了再办）；
+ * 这天在已到的柱之内或之后但没有柱就不动。
+ */
+export function revealDay(chart: ChartApi, date: string | null): boolean {
+  const bars = chart.mainSeries().bars()
+  const range = chart.visibleLogicalRange()
+  if (bars.length === 0 || !range || (date !== null && date < dateOf(bars[0]))) return false
+  const at = date === null ? bars.length - 1 : indexOfDate(bars, date)
+  if (at >= 0 && offscreen(at, range)) chart.setVisibleLogicalRange(centeredOn(at, range))
+  return true
+}
+
+/**
+ * 跟着别处换的交易日走：换过日子还没挪进视野（柱没到）就记着，到了再办；办过一次就不再管，之后用户自己拖走不拽回来。
+ * 那天比图上最早一根还早时没人往左拖就不会分页，经 load 替它补到那天。
+ */
+export function dayFollower(load: (time: number) => void) {
+  let shown: string | null = null
+  let pending = false
+  let asked = false
+  return (chart: ChartApi, date: string | null) => {
+    if (date !== shown) {
+      shown = date
+      pending = true
+      asked = false
+    }
+    if (!pending) return
+    if (revealDay(chart, date)) pending = false
+    // 一次选日只请求一次；请求发出后柱到了序号一变再走到这里。
+    else if (date !== null && !asked && chart.mainSeries().bars().length > 0) {
+      asked = true
+      load(Date.parse(`${date}T00:00:00Z`))
+    }
+  }
 }
 
 /** 选中那根的底色：一道跟柱同宽（至少 5 像素）的淡色竖带，每格都画，画在 K 线下面。 */
@@ -97,6 +140,8 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
     const at = date === null ? -1 : indexOfDate(chart.mainSeries().bars(), date)
     band.current?.set(at < 0 ? null : at)
   })
+  const [follower] = useState(() => dayFollower((time) => void loadChartHistory(ctx.instance.id, time)))
+  const follow = useEffectEvent((chart: ChartApi) => follower(chart, date))
 
   useEffect(() => {
     if (!api || !on) return
@@ -111,6 +156,7 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
       if (event.count === count) return
       count = event.count
       mark(api)
+      follow(api)
     })
     return () => {
       stopClick()
@@ -121,6 +167,8 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
   }, [api, on])
 
   useEffect(() => {
-    if (api && on) mark(api)
+    if (!api || !on) return
+    mark(api)
+    follow(api)
   }, [api, on, date])
 }

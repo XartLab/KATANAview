@@ -13,6 +13,15 @@ import {
   cnSimilarDays,
   cnSinaBoards,
 } from './history-tools'
+import {
+  cnEarningEffect,
+  cnHotOverview,
+  cnMarketRegime,
+  cnRealHeat,
+  cnShortTerm,
+  cnStrength,
+  cnTopConcepts,
+} from './review-tools'
 import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
 import { cnTechnicalRating } from './rating-tool'
 import { cnCloseCompare, cnDailyDigest } from './digest-tools'
@@ -1939,7 +1948,7 @@ const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinit
       id: 'root',
       component: 'Table',
       link: 'symbol',
-      rows: query('cn.hotStocks', { list }),
+      rows: query('cn.hotStocks', { list, ...DATE }),
       columns: [
         { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
         { key: 'name', label: t`名称`, item: 'symbol' },
@@ -1964,7 +1973,7 @@ const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinit
     },
   ],
 })
-const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
+export const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
 const cnSoaring = (): AnalysisDefinition => hotList(t`飙升榜`, 'soaring')
 
 // 跟联动组的交易日走（#2661）：没选是最近一个交易日（跟原来一样），选了是那一天（上游给最近 5 个交易日，更早的读本机存档）。
@@ -2854,6 +2863,51 @@ export const ashareTools: readonly BuiltInTool[] = [
   ),
   // 指数页（#2661）
   ...indexPageTools(),
+  tool(
+    'cn-hot-overview',
+    () => t`热点概览`,
+    () => t`上证分时加每分钟成交额，板块异动在那一分钟立旗：板块、涨跌幅、龙头股；同一分钟的叠起来，点一面旗联动板块`,
+    cnHotOverview,
+    { intent: 'change' },
+  ),
+  tool(
+    'cn-earning-effect',
+    () => t`赚钱效应`,
+    () => t`涨停对比、昨日涨停股平均涨幅与分段、市值分档涨幅，加近 30 个交易日昨日涨停股平均涨幅的面积图`,
+    cnEarningEffect,
+  ),
+  tool(
+    'cn-strength',
+    () => t`强弱对比`,
+    () => t`技术面（上涨家数占比）与资金面（指数涨跌幅）各 1 到 10 分，大于 5 走强；加强势、弱势家数与近 30 日曲线`,
+    cnStrength,
+  ),
+  tool(
+    'cn-short-term',
+    () => t`短线情绪`,
+    () => t`昨天大涨的票今天的平均涨跌幅与档位、大肉、大面、压力高度，加近 30 日曲线与情绪状态带`,
+    cnShortTerm,
+  ),
+  tool(
+    'cn-market-regime',
+    () => t`市场环境`,
+    () => t`情绪综合分与六个维度分可切换的曲线加档位状态带、涨停数柱、六个周期阶段与梯队五项指标的历史分位`,
+    cnMarketRegime,
+    { intent: 'change' },
+  ),
+  tool(
+    'cn-top-concepts',
+    () => t`前三概念`,
+    () => t`当天涨幅最高的三个概念板块，带领涨股`,
+    cnTopConcepts,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-real-heat',
+    () => t`市场真实热度`,
+    () => t`未实装：口径还没有出处与来源，只写原因，不放样本`,
+    cnRealHeat,
+  ),
   tool(
     'cn-board-rotation',
     () => t`板块盘中轮动`,

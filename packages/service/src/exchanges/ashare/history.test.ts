@@ -423,6 +423,16 @@ describe('日线存档：取、存、补', () => {
     expect(count).toBe(1)
   })
 
+  it('读日线默认只给最近 260 个交易日；说了从哪天起就读到那天（更早的湖里存着）', async () => {
+    const store = createDayBarsStore({})
+    await store.write({ date: '2020-01-02', rows: [row('600519.XSHG', 1000, 990)] })
+    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1500, 1490)] })
+    const bars = createDayBars({ store, now: () => NOW, fetchDay: async () => null })
+    expect((await bars.load()).map((file) => file.date)).toEqual(['2026-11-19'])
+    expect((await bars.load('2020-01-02')).map((file) => file.date)).toEqual(['2020-01-02', '2026-11-19'])
+    expect((await bars.load()).map((file) => file.date)).toEqual(['2026-11-19'])
+  })
+
   it('存到数据目录：进本地湖，读得回来；空的一天不存；不再按 260 天清', async () => {
     folder = await mkdtemp(join(tmpdir(), 'bars-'))
     const store = createDayBarsStore({ dataDir: folder, now: () => NOW })
@@ -604,6 +614,18 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     ])
     expect(table.rows.every((r) => typeof r.limitUp === 'boolean' || r.limitUp === null)).toBe(true)
     expect(paths('/sinamem/')).toHaveLength(1)
+    // 往日没有存档：成分与人气榜都不拿当前行情顶（#2423 整页换日）。
+    for (const [dataset, params] of [
+      ['cn.boardMembers', { board: 'new_fake1' }],
+      ['cn.hotStocks', { list: 'popularity' }],
+    ] as const)
+      await expect(source.query!(dataset, { ...params, date: '2026-11-19' }, signal)).rejects.toMatchObject({
+        code: 'source_error',
+        message: expect.stringMatching(/2026-11-19.*没有存档/),
+      })
+    expect(
+      (await source.query!('cn.boardMembers', { board: 'new_fake1', date: '2026-11-20' }, signal)).rows,
+    ).toHaveLength(3)
     // 联动组里写的是板块名：换成新浪的代码；还没选板块（空串）回空表，不问上游。
     const byName = await source.query!('cn.boardMembers', { board: 'Fake industry new_fake1' }, signal)
     expect(byName.rows).toHaveLength(3)
