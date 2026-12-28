@@ -159,20 +159,25 @@ export class FootprintGpuHost {
     )
   }
 
+  /** 异步里用：直接比 `this.state`，TypeScript 会沿用 await 之前收窄出来的类型。 */
+  private isFailed() {
+    return this.state === 'failed'
+  }
+
   private async loadNative() {
     try {
       const navGpu =
         typeof navigator !== 'undefined'
-          ? (navigator as Navigator & { readonly gpu?: NativeNavigatorGpuLike }).gpu
+          ? (navigator as unknown as { readonly gpu?: NativeNavigatorGpuLike }).gpu
           : undefined
       if (!navGpu || typeof navGpu.requestAdapter !== 'function' || typeof document === 'undefined') {
-        if (this.state !== 'failed') this.loadStage()
+        if (!this.isFailed()) this.loadStage()
         return
       }
       const adapter = await navGpu.requestAdapter({ powerPreference: 'high-performance' })
-      if (this.state === 'failed') return
+      if (this.isFailed()) return
       const device = adapter ? await adapter.requestDevice({ label: 'katanaview-footprint-native' }) : null
-      if (this.state === 'failed') return
+      if (this.isFailed()) return
       if (!device) {
         this.loadStage()
         return
@@ -185,9 +190,9 @@ export class FootprintGpuHost {
       }
       const format = navGpu.getPreferredCanvasFormat?.() ?? 'bgra8unorm'
       const { NativeFootprintRenderer } = await import('../gpu/footprint-native')
-      if (this.state === 'failed') return
+      if (this.isFailed()) return
       const renderer = await NativeFootprintRenderer.create({ device, colorFormat: format })
-      if (this.state === 'failed') {
+      if (this.isFailed()) {
         renderer.dispose()
         return
       }
@@ -211,7 +216,7 @@ export class FootprintGpuHost {
       globalThis.katanaFootprintGpu = this.stats
       this.wake()
     } catch {
-      if (this.state !== 'failed') this.loadStage()
+      if (!this.isFailed()) this.loadStage()
     }
   }
 

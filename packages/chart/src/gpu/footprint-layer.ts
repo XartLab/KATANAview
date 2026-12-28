@@ -165,7 +165,7 @@ export class FootprintLayer implements StageLayer {
     halfRows: uniform(1),
   }
   private placeholderAtlas: THREE.DataTexture | null = new THREE.DataTexture(new Uint8Array(4), 1, 1)
-  private readonly sampler = texture(this.placeholderAtlas)
+  private readonly sampler = texture(this.placeholderAtlas!)
   private atlasTexture: THREE.Texture | null = null
 
   constructor() {

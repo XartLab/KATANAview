@@ -224,8 +224,7 @@ export function checkTslSource(source, file = '<inline>') {
     problems.push({
       file,
       rule: 'tsl-no-unguarded-span-div',
-      message:
-        'TSL 禁止直接除以 upper.sub(lower)，须先用 max(span, float(1e-9)) 守卫退化区间（Chart ADR 0018）',
+      message: 'TSL 禁止直接除以 upper.sub(lower)，须先用 max(span, float(1e-9)) 守卫退化区间（Chart ADR 0018）',
     })
   }
 
@@ -234,8 +233,7 @@ export function checkTslSource(source, file = '<inline>') {
     problems.push({
       file,
       rule: 'tsl-no-unguarded-pow-zero',
-      message:
-        'TSL 禁止对未守卫下界的 base 调用 pow(base, vec3(1 / 2.2))，须先以 max(...) 夹紧（Chart ADR 0018）',
+      message: 'TSL 禁止对未守卫下界的 base 调用 pow(base, vec3(1 / 2.2))，须先以 max(...) 夹紧（Chart ADR 0018）',
     })
   }
 
@@ -294,8 +292,7 @@ export function checkFootprintLayerSource(source, file = 'packages/chart/src/gpu
     problems.push({
       file,
       rule: 'footprint-reserve-full-upload',
-      message:
-        'FootprintLayer Instances.reserve() 扩容须置位 needsFullUpload 并在 commit() 检查（Chart ADR 0018）',
+      message: 'FootprintLayer Instances.reserve() 扩容须置位 needsFullUpload 并在 commit() 检查（Chart ADR 0018）',
     })
   }
 
