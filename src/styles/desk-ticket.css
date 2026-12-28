@@ -62,6 +62,38 @@
 
   & [data-slot='order-ticket'] {
     padding: 6px 12px;
+    /* 开仓/平仓与模式、杠杆并成一行，矮窗口里数量框才能和下单钮同屏。 */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    column-gap: 6px;
+    & > * {
+      grid-column: 1 / -1;
+    }
+    & > [data-slot='ticket-action'] {
+      grid-column: 1;
+    }
+    & > div:has(> [data-slot='ticket-margin-mode']) {
+      grid-column: 2;
+      margin: 0;
+    }
+    /* 可用、可开多、可开空排一行，放不下自动换行。 */
+    & [role='tabpanel'] > div:has([data-slot='ticket-available']) {
+      display: flex;
+      flex-flow: row wrap;
+      justify-content: space-between;
+      column-gap: 8px;
+      & > div {
+        display: contents;
+      }
+      & :is(dl, dt, dd, dd > *) {
+        font-size: var(--text-caption-size);
+      }
+    }
+    & [data-slot='ticket-type'],
+    & [data-slot='ticket-type'] button {
+      height: 28px;
+    }
 
     & [data-slot='ticket-action'] {
       height: 30px;
@@ -112,6 +144,11 @@
 
   & .kc-ot-submit.is-sell {
     background: var(--ask);
+  }
+
+  /* 成交后强平价不用涨跌色：这栏买蓝卖橙，红绿会读成告警；到了强平线仍用告警色。 */
+  & .kc-ot-liq dd:not([data-risk='reached']) {
+    color: var(--ink-100);
   }
 
   /* 费用明细默认收起，点「费用明细」展开。 */
