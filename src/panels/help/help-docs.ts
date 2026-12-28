@@ -8,7 +8,8 @@ import { helpAddress } from './help-address'
 
 const loaders = import.meta.glob<string>('../../../docs/user/*.md', { query: '?raw', import: 'default' })
 
-// 英文版放在 docs/user/en/ 下同名文件里，只有运行中心链过去的几篇有；界面不是中文时优先用它，没有就落到中文原文。
+// 英文版放在 docs/user/en/ 下同名文件里，是节选，只有运行中心链过去的几节。界面不是中文时，要看的地方在节选里（不带锚点，或节选里有这个标题）
+// 才用英文版，否则用中文全文：别处带中文锚点的链接不能落到节选顶上（#3327）。
 const english = import.meta.glob<string>('../../../docs/user/en/*.md', { query: '?raw', import: 'default' })
 
 const FIRST = 'getting-started'
@@ -46,15 +47,18 @@ export const allHelpDocs = (names: readonly PackHelpDoc[] = packDocs): readonly 
 export const isHelpDoc = (name: string): boolean =>
   HELP_DOCS.includes(name) || packDocs.some((doc) => doc.name === name)
 
-export function loadHelpDoc(name: string): Promise<string> {
+export async function loadHelpDoc(name: string, anchor = ''): Promise<string> {
   const pack = packDocs.find((doc) => doc.name === name)
-  if (pack) return Promise.resolve(pack.text)
-  const sources = i18n.locale.startsWith('zh') ? [loaders] : [english, loaders]
-  for (const source of sources) {
-    const key = Object.keys(source).find((path) => docName(path) === name)
-    if (key) return source[key]()
+  if (pack) return pack.text
+  const find = (docs: typeof loaders) => Object.keys(docs).find((path) => docName(path) === name)
+  const excerpt = i18n.locale.startsWith('zh') ? undefined : find(english)
+  if (excerpt) {
+    const text = await english[excerpt]()
+    if (!anchor || docHeadings(text).some((heading) => heading.anchor === anchor)) return text
   }
-  return Promise.reject(new Error(`没有这篇帮助文档：${name}`))
+  const key = find(loaders)
+  if (!key) throw new Error(`没有这篇帮助文档：${name}`)
+  return loaders[key]()
 }
 
 /** 文档的标题：第一个 # 标题；没有就用文件名。 */
