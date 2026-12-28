@@ -35,6 +35,7 @@ import {
 } from './paper-orders.ts'
 import {
   DEFAULT_VENUE_CONFIG,
+  reject,
   type AccountVenueConfig,
   type RawBar,
   type RawPrint,
@@ -43,6 +44,7 @@ import {
   type PaperRules,
   type ReplayPort,
   type Tif,
+  type Message,
   type Venue,
   type VenueFill,
   type VenueLookup,
@@ -133,7 +135,7 @@ export type LiquidationHook = {
   /** 这个品种是永续。 */
   applies: (instrument: string) => boolean
   transaction: (run: () => void) => void
-  restart: (paper: boolean) => void
+  onFailure: (reason: Message, error: unknown) => void
   execute: (fill: VenueFill) => { qty: Dec; cost: Dec; reason: string | undefined }
   bracketRoom: (parentId: string) => Dec
   /** 有这个品种仓位的模拟盘账户（回放场所只管自己那一个账户，不问）。 */
@@ -189,43 +191,40 @@ export function createReplayVenue({
   paperCash,
   liquidation,
 }: ReplayVenueDeps): ReplayVenue {
-  type Tape = {
-    last: Dec | null
-    at: number
-    down: boolean
-    oldTrades: boolean
-    /** 收到过真的行情（不是只作参考的价）。 */
-    real: boolean
-    /** 开始收行情时就有仓位（服务重启），还没判过：头一次就越线的写明是断线期间越过的。 */
-    gap: boolean
-    book: Book
-    feed: ReplayFeedState
-  }
-  const streams = new Map<string, () => void>()
+  let stopped: Message | null = null
+  const slots = new Map<string, Slot>()
+  const configs = new Map<string, AccountVenueConfig>()
+  const tapes = new Map<
+    string,
+    {
+      stop: () => void
+      last: Dec | null
+      at: number
+      down: boolean
+      oldTrades: boolean
+      /** 收到过真的行情（不是只作参考的价）。 */
+      real: boolean
+      /** 开始收行情时就有仓位（服务重启），还没判过：头一次就越线的写明是断线期间越过的。 */
+      gap: boolean
+      book: Book
+      feed: ReplayFeedState
+    }
+  >()
   const listeners = new Set<(update: VenueUpdate) => void>()
   const priceListeners = new Set<(instrument: string) => void>()
-  // 外部订阅持有未确认的输入。所有撮合状态都随场所一起重建。
-  function start() {
-    paper?.judge?.reset()
-    return {
-      slots: new Map<string, Slot>(),
-      configs: new Map<string, AccountVenueConfig>(),
-      tapes: new Map<string, Tape>(),
-      matched: new Map<string, Record<string, number>>(),
-      lastSeen: new Map<number, number>(),
-      auctionPrices: new Map<string, TradePricing>(),
-      seq: 0,
-    }
-  }
-  let book = start()
+  /** 每个回放账户每个品种已经撮合到哪一刻（含）：行情按它接着取，吃完才往前推（决策记录 0032）。 */
+  const matched = new Map<string, Record<string, number>>()
+  /** 每一段回放里场所最后见到的逐笔的时刻（暂停会话时记到账户上）。 */
+  const lastSeen = new Map<number, number>()
+  let seq = 0
 
-  const fidelityOf = (accountId: string): ReplayFidelity =>
-    (book.configs.get(accountId) ?? DEFAULT_VENUE_CONFIG).fidelity
+  const fidelityOf = (accountId: string): ReplayFidelity => (configs.get(accountId) ?? DEFAULT_VENUE_CONFIG).fidelity
   /** 回放账户各收各的行情（各有各的「已撮合到哪一刻」）；模拟盘是实时行情，同一个品种的账户共用一路。 */
   const tapeKey = (session: number, instrument: string, accountId: string) =>
     paper ? `${session}|${instrument}` : `${session}|${instrument}|${accountId}`
   const tapeOf = (session: number, instrument: string, accountId: string) =>
-    book.tapes.get(tapeKey(session, instrument, accountId))
+    tapes.get(tapeKey(session, instrument, accountId))
+  type Tape = NonNullable<ReturnType<typeof tapeOf>>
   /** 判强平用的价；没有就先不判。回放没有断线，就是走到的那个价。 */
   const judged = (tape: Tape, instrument: string): { price: Dec; source: MarkSource; gap: boolean } | null => {
     if (!paper) {
@@ -245,7 +244,7 @@ export function createReplayVenue({
   const rulesFor = (accountId: string, instrument: string): MatchRules | null => {
     const spec = specOf(instrument)
     if (!spec) return null
-    const config = book.configs.get(accountId) ?? DEFAULT_VENUE_CONFIG
+    const config = configs.get(accountId) ?? DEFAULT_VENUE_CONFIG
     return {
       tickSize: dec(spec.tickSize),
       qtyStep: dec(spec.qtyStep),
@@ -280,15 +279,15 @@ export function createReplayVenue({
 
   /** 括号单：出场单能成交的量 = 入场单已成交的量 − 同一组出场单已成交的量；没成交的入场单，出场单睡着。 */
   const pool = (parentId: string): Dec => {
-    const parent = book.slots.get(parentId)
+    const parent = slots.get(parentId)
     if (!parent) return ZERO
     if (liquidation?.applies(parent.instrument)) return liquidation.bracketRoom(parentId)
     let left = parent.order.filled
-    for (const slot of book.slots.values()) if (slot.parentId === parentId) left = left.minus(slot.order.filled)
+    for (const slot of slots.values()) if (slot.parentId === parentId) left = left.minus(slot.order.filled)
     return left
   }
   const room = (order: EngineOrder): Dec => {
-    const slot = book.slots.get(order.id)
+    const slot = slots.get(order.id)
     const left = remaining(order)
     if (!slot?.parentId || slot.link !== 'bracket') return left
     const available = pool(slot.parentId)
@@ -297,11 +296,11 @@ export function createReplayVenue({
 
   /** 与这张委托互斥的委托（按 K 线估算的规则 B6）：同一张括号单的另一张出场单，同一组保护单里的别的。 */
   const rivals = (order: EngineOrder): EngineOrder[] => {
-    const slot = book.slots.get(order.id)
+    const slot = slots.get(order.id)
     if (!slot) return []
     const members = (parentId: string) => {
-      const children = [...book.slots.values()].filter((item) => item.parentId === parentId)
-      const parent = book.slots.get(parentId)
+      const children = [...slots.values()].filter((item) => item.parentId === parentId)
+      const parent = slots.get(parentId)
       return children.some((child) => child.link === 'oco') && parent ? [parent, ...children] : children
     }
     const group = slot.parentId ? members(slot.parentId) : members(slot.order.id).filter((item) => item.link === 'oco')
@@ -314,10 +313,10 @@ export function createReplayVenue({
    */
   function settleBrackets(time: number, touched: Set<Slot>) {
     const parents = new Set<string>()
-    for (const slot of book.slots.values()) if (slot.parentId) parents.add(slot.parentId)
+    for (const slot of slots.values()) if (slot.parentId) parents.add(slot.parentId)
     for (const parentId of parents) {
-      const parent = book.slots.get(parentId)
-      const children = [...book.slots.values()].filter((slot) => slot.parentId === parentId)
+      const parent = slots.get(parentId)
+      const children = [...slots.values()].filter((slot) => slot.parentId === parentId)
       const oco = children.some((child) => child.link === 'oco')
       const members = oco && parent ? [parent, ...children] : children
       const live = members.filter(isLive)
@@ -342,7 +341,7 @@ export function createReplayVenue({
   /** 这一段回放里这个品种、这种撮合口径的在场委托，按账户分。 */
   function liveByAccount(session: number, instrument: string, owner: string) {
     const byAccount = new Map<string, Slot[]>()
-    for (const slot of book.slots.values()) {
+    for (const slot of slots.values()) {
       if (slot.session !== session || slot.instrument !== instrument || !isLive(slot)) continue
       if (!paper && slot.accountId !== owner) continue
       const live = byAccount.get(slot.accountId)
@@ -382,7 +381,7 @@ export function createReplayVenue({
 
   /** 永续在引擎扣量前按滑点后的价格逐张结算。其他品种的引擎已累计成交量。 */
   function record(raw: EngineFill, fills: VenueFill[], touched: Set<Slot>, perp?: LiquidationHook): Dec {
-    const slot = book.slots.get(raw.orderId)!
+    const slot = slots.get(raw.orderId)!
     const { hit, pricing } = paperPriced(slot, raw)
     const fill = {
       accountId: slot.accountId,
@@ -415,7 +414,7 @@ export function createReplayVenue({
   }
 
   function perpRoom(order: EngineOrder): Dec {
-    const slot = book.slots.get(order.id)!
+    const slot = slots.get(order.id)!
     if (!isLive(slot)) return ZERO
     const left = room(order)
     if (!exitOnly(slot)) return left
@@ -437,9 +436,9 @@ export function createReplayVenue({
     if (!paper) return { hit, pricing: null }
     const account = paper.lookup.account(slot.accountId)
     const bps = account?.paper?.slippageBps ?? '0'
-    const auction = book.auctionPrices.get(hit.orderId)
+    const auction = auctionPrices.get(hit.orderId)
     if (auction) {
-      book.auctionPrices.delete(hit.orderId)
+      auctionPrices.delete(hit.orderId)
       return { hit, pricing: auction }
     }
     if (slot.order.type === 'limit' || slot.order.type === 'stop_limit')
@@ -454,6 +453,9 @@ export function createReplayVenue({
     })
     return { hit: { ...hit, price }, pricing: { basis: 'last', raw: canon(hit.price), slippageBps: bps } }
   }
+
+  /** 集合竞价单这一笔的成交价来历：auctionStep 算好、record 取走。 */
+  const auctionPrices = new Map<string, TradePricing>()
 
   /** 集合竞价单要等的那一次：at_close 没顺延过等当天收盘，顺延过的（和 at_open）等下一个开盘。 */
   const auctionKindOf = (auction: NonNullable<Slot['auction']>): AuctionKind =>
@@ -537,7 +539,7 @@ export function createReplayVenue({
       })
     }
     slot.order.filled = slot.order.filled.plus(qty)
-    book.auctionPrices.set(slot.order.id, {
+    auctionPrices.set(slot.order.id, {
       basis: kind === 'open' ? 'open_auction' : 'close_auction',
       raw: canon(outcome.raw),
       slippageBps: rates.slippageBps,
@@ -583,7 +585,7 @@ export function createReplayVenue({
     const before = new Map(mine.map(({ order }) => [order.id, order.filled]))
     const newlyFilled = (order: EngineOrder) => order.filled.minus(before.get(order.id) ?? order.filled)
     return (order: EngineOrder): Dec => {
-      const slot = book.slots.get(order.id)!
+      const slot = slots.get(order.id)!
       let cap = room(order)
       if (!exitOnly(slot)) return cap
       let held = net
@@ -613,13 +615,13 @@ export function createReplayVenue({
   }
   const netAfter = (hits: EngineFill[], net: Dec): Dec =>
     hits.reduce(
-      (held, hit) => (book.slots.get(hit.orderId)!.order.side === 'buy' ? held.plus(hit.qty) : held.minus(hit.qty)),
+      (held, hit) => (slots.get(hit.orderId)!.order.side === 'buy' ? held.plus(hit.qty) : held.minus(hit.qty)),
       net,
     )
 
   function shrinkPeers(slot: Slot, qty: Dec, touched: Set<Slot>) {
     for (const peer of rivals(slot.order)) {
-      const sibling = book.slots.get(peer.id)!
+      const sibling = slots.get(peer.id)!
       if (remaining(peer).lte(qty)) {
         if (slot.state !== 'filled') continue
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单原因写入订单备注
@@ -641,7 +643,7 @@ export function createReplayVenue({
     const old: Side = before.gt(0) ? 'sell' : 'buy'
     for (const slot of live) {
       if (!isLive(slot) || slot.flips || (!after.isZero() && slot.order.side !== old)) continue
-      const parent = slot.link === 'bracket' && slot.parentId !== null ? book.slots.get(slot.parentId) : undefined
+      const parent = slot.link === 'bracket' && slot.parentId !== null ? slots.get(slot.parentId) : undefined
       if (parent && isLive(parent)) continue
       const stop = slot.order.type === 'stop' || slot.order.type === 'stop_limit'
       if (!slot.reduceOnly && !slot.paperExit && slot.parentId === null && !(stop && exitOnly(slot))) continue
@@ -662,8 +664,8 @@ export function createReplayVenue({
   /** 这一批吃完了：撮合进度推到 to。要在 emit 之前推，网关把它跟这一批的成交一起写进台账。 */
   function advance(accountId: string, instrument: string, to: number | undefined) {
     if (paper || to === undefined) return
-    const at = book.matched.get(accountId)
-    if (to > (at?.[instrument] ?? 0)) book.matched.set(accountId, { ...at, [instrument]: to })
+    const at = matched.get(accountId)
+    if (to > (at?.[instrument] ?? 0)) matched.set(accountId, { ...at, [instrument]: to })
   }
   /** 撮合这几张单，记下哪几张在这里触发了、从吃单变成挂着：要写进台账，接回来不用再判一次。 */
   function noting<T>(mine: Slot[], touched: Set<Slot>, match: (recorded: Set<Slot>) => T): T {
@@ -797,7 +799,7 @@ export function createReplayVenue({
         if (net !== null) {
           balances.set(accountId, netAfter(hits, net))
           for (const hit of hits) {
-            const slot = book.slots.get(hit.orderId)!
+            const slot = slots.get(hit.orderId)!
             if (slot.paperExit) shrinkPeers(slot, hit.qty, touched)
           }
         }
@@ -830,7 +832,7 @@ export function createReplayVenue({
       tape.real = true
       paper?.judge?.traded(instrument, raw.price, raw.time)
       liquidate(raw, print)
-      book.lastSeen.set(session, print.time)
+      lastSeen.set(session, print.time)
       matchOne(raw, print)
     }
     flush(through ?? raws.filter((raw) => !raw.reference).at(-1)?.time)
@@ -881,7 +883,7 @@ export function createReplayVenue({
           skip || !lineHit(accountId, instrument, cursor, cursor) ? null : stopsAhead(accountId, instrument, cursor)
         let hit: Dec | null = null
         const round = queue.filter(
-          (order) => isLive(book.slots.get(order.id)!) && (pick === null || pick(book.slots.get(order.id)!)),
+          (order) => isLive(slots.get(order.id)!) && (pick === null || pick(slots.get(order.id)!)),
         )
         noting(mine, touched, (recorded) =>
           matcher.step(k, round, {
@@ -926,7 +928,7 @@ export function createReplayVenue({
       tape.last = bar.close
       if (raw.reference) continue
       tape.real = true
-      book.lastSeen.set(session, bar.end - 1)
+      lastSeen.set(session, bar.end - 1)
       if (liquidation?.applies(instrument)) {
         walkBar(session, instrument, owner, bar, tape)
         continue
@@ -966,42 +968,56 @@ export function createReplayVenue({
 
   /** 回放账户的这个品种上次撮合到哪一刻。 */
   const startOf = (account: Account, instrument: string): number | null =>
-    book.matched.get(account.id)?.[instrument] ??
-    account.replay?.matchedTo?.[instrument] ??
-    account.replay?.lastTime ??
-    null
+    matched.get(account.id)?.[instrument] ?? account.replay?.matchedTo?.[instrument] ?? account.replay?.lastTime ?? null
 
-  /** 事务已经把台账退回提交点。丢弃整套撮合状态，输入端负责重送未确认的一批。 */
+  function stopMatching() {
+    stopMarks?.()
+    for (const tape of tapes.values()) tape.stop()
+    tapes.clear()
+    slots.clear()
+    matched.clear()
+    lastSeen.clear()
+  }
+
+  /** 事务已回滚。丢弃整个场所的未提交状态，退出回放时也不能把进度写回去。 */
   function batch(run: () => void) {
+    if (stopped) return
     if (!liquidation) return run()
     try {
       liquidation.transaction(run)
     } catch (error) {
-      book = start()
-      liquidation.restart(!!paper)
-      throw error
+      stopped = paper
+        ? /*i18n*/ {
+            id: 'execution.venue.paperStopped',
+            message: '存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续',
+          }
+        : /*i18n*/ {
+            id: 'execution.venue.replayStopped',
+            message: '存盘失败，模拟撮合已停；重新打开这次回放后从上次存好的状态继续',
+          }
+      stopMatching()
+      liquidation.onFailure(stopped, error)
     }
   }
 
   /** 开始收 after 之后的行情。没有挂单时从当下起就行：没有单，之前的行情撮合不出什么。 */
   function ensureTape(session: number, account: Account, instrument: string, after: number) {
     const key = tapeKey(session, instrument, account.id)
-    if (book.tapes.has(key)) return
+    if (stopped || tapes.has(key)) return
     const entry = {
+      stop: () => {},
       last: null as Dec | null,
       at: 0,
       down: false,
       oldTrades: false,
       real: false,
-      gap: !!paper && !streams.has(key) && (liquidation?.holders(instrument).length ?? 0) > 0,
+      gap: paper !== undefined && (liquidation?.holders(instrument).length ?? 0) > 0,
       book: NO_BOOK,
-      feed: (paper || streams.has(key) ? null : { state: 'loading' }) as ReplayFeedState,
+      feed: (paper ? null : { state: 'loading' }) as ReplayFeedState,
     }
-    book.tapes.set(key, entry)
-    if (streams.has(key)) return
+    tapes.set(key, entry)
     const onState = (state: ReplayFeedState) => {
-      const entry = book.tapes.get(key)
-      if (!entry) return
+      if (tapes.get(key) !== entry) return
       if (paper) {
         // 模拟盘的行情断了还照旧撮合（没有新的成交价就不撮合），只把手上的价标成「停在那一刻」
         if (entry.down === (state !== null)) return
@@ -1015,27 +1031,30 @@ export function createReplayVenue({
     }
     const receive =
       <T>(match: (session: number, instrument: string, owner: string, items: T[], to?: number) => void) =>
-      (items: T[], to?: number) =>
-        batch(() => match(session, instrument, account.id, items, to))
-    const stop =
+      (items: T[], to?: number) => {
+        if (tapes.get(key) === entry) batch(() => match(session, instrument, account.id, items, to))
+      }
+    entry.stop =
       fidelityOf(account.id) === 'bar'
         ? port.bars(session, instrument, receive(onBars), onState, after)
         : port.tape(session, instrument, receive(onPrints), onState, after)
-    streams.set(key, stop)
+    if (stopped) entry.stop()
   }
 
+  let activeSession = port.current()?.session
   /**
    * 回放变了：绑着已经不在的那一段的委托撤出场所（不在这里改台账：暂停的会话里挂单留着，接着继续时 restore 接回；
    * 要不要过期由 Gateway 在结束回放交易时定），那一段的逐笔订阅撤掉。
    */
   function onReplayChanged() {
     const current = port.current()
-    for (const [id, slot] of book.slots) if (slot.session !== current?.session) book.slots.delete(id)
-    for (const [key, stop] of streams) {
+    if (!paper && current?.session !== activeSession) stopped = null
+    activeSession = current?.session
+    for (const [id, slot] of slots) if (slot.session !== current?.session) slots.delete(id)
+    for (const [key, tape] of tapes) {
       if (current && key.startsWith(`${current.session}|`)) continue
-      stop()
-      streams.delete(key)
-      book.tapes.delete(key)
+      tape.stop()
+      tapes.delete(key)
     }
   }
   const stopWatching = port.subscribe(onReplayChanged)
@@ -1116,7 +1135,7 @@ export function createReplayVenue({
           // 次日开盘单按它要成交的那一刻判（#3044）：收单时段按开盘那一刻、T+1 可卖按那一天（今天买的明天开盘能卖）
           const now = tif === 'at_open' ? (paper.rules.auction?.(instrument, 'open', current)?.at ?? current) : current
           // 挂着的卖单占可卖：可卖由服务按台账包的 sellableOfTrades 算，跟仓位表同一个函数
-          const pendingSells = [...book.slots.values()]
+          const pendingSells = [...slots.values()]
             .filter(
               (slot) =>
                 slot.accountId === account.id &&
@@ -1142,7 +1161,7 @@ export function createReplayVenue({
     const saved = 'filledQty' in order ? order : undefined
     const filled = saved ? dec(saved.filledQty) : ZERO
     const row = paper && account.paper?.market === 'crypto' ? paper.lookup.order(order.id) : undefined
-    book.seq = Math.max(book.seq + 1, saved?.queue ?? 0)
+    seq = Math.max(seq + 1, saved?.queue ?? 0)
     const slot: Slot = {
       order: {
         id: order.id,
@@ -1158,7 +1177,7 @@ export function createReplayVenue({
           (!!saved && filled.gt(0) && (order.type !== 'limit' || order.triggerPxType === 'mark')),
         ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
         activeFrom: saved?.activeFrom ?? time,
-        seq: book.seq,
+        seq,
       },
       accountId: order.accountId,
       instrument: order.instrument,
@@ -1177,12 +1196,13 @@ export function createReplayVenue({
       capped: false,
       auction: auctionOf(order.tif, order.instrument, saved?.auctionSince ?? time, saved?.deferrals ?? 0, time),
     }
-    book.slots.set(order.id, slot)
+    slots.set(order.id, slot)
     return slot
   }
 
   const venue = {
     ...common,
+    stopped: () => stopped,
     limitRole,
     reduceOnly: true,
     // 标记价：逐笔上有就看它，没有按最新价（RawPrint.mark）；没有指数价
@@ -1192,6 +1212,7 @@ export function createReplayVenue({
       return current ? `${token}:${current.session}` : null
     },
     check(account) {
+      if (stopped) return reject('venue', stopped)
       if (paper)
         return account.source === 'paper'
           ? { ok: true }
@@ -1205,27 +1226,25 @@ export function createReplayVenue({
               },
             }
       if (account.source !== 'replay' || account.external?.provider !== 'replay')
-        return {
-          ok: false,
-          code: 'venue',
-          message: /*i18n*/ {
+        return reject(
+          'venue',
+          /*i18n*/ {
             id: 'execution.venue.notReplayAccount',
             message: '账户「{name}」不是回放账户，回放场所不接',
             values: { name: account.name },
           },
-        }
+        )
       const session = sessionOf(account)
       const current = port.current()
       if (session === null || !current || current.session !== session)
-        return {
-          ok: false,
-          code: 'ended',
-          message: /*i18n*/ {
+        return reject(
+          'ended',
+          /*i18n*/ {
             id: 'execution.venue.replayBoundEnded',
             message: '账户「{name}」绑定的那一段回放已经结束，不能再下单',
             values: { name: account.name },
           },
-        }
+        )
       return { ok: true }
     },
     now: (account) => {
@@ -1233,103 +1252,78 @@ export function createReplayVenue({
       const current = port.current()
       return session !== null && current?.session === session ? current.time : null
     },
-    configure: (accountId, config) => void book.configs.set(accountId, { ...config }),
+    configure: (accountId, config) => void configs.set(accountId, { ...config }),
     submit(order: VenueOrderIn, account) {
       const session = sessionOf(account)
       const current = port.current()
       if (session === null || !current || current.session !== session)
-        return {
-          ok: false,
-          code: 'ended',
-          message: /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' },
-        }
-      if (book.slots.has(order.id))
-        return {
-          ok: false,
-          code: 'invalid',
-          message: /*i18n*/ { id: 'execution.venue.duplicateOrder', message: '重复的订单' },
-        }
+        return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
+      if (slots.has(order.id))
+        return reject('invalid', /*i18n*/ { id: 'execution.venue.duplicateOrder', message: '重复的订单' })
       if (!specOf(order.instrument))
-        return {
-          ok: false,
-          code: 'unknown',
-          message: /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' },
-        }
+        return reject('unknown', /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' })
       // 没有成交数据的地方收了也是一直挂着：当场拒，说清怎么办（模拟盘行情断不断由它自己的规则管）。
       if (!paper) ensureTape(session, account, order.instrument, current.time)
       const feed = paper ? null : feedOf(session, order.instrument, order.accountId)
       if (feed?.state === 'loading')
-        return {
-          ok: false,
-          code: 'venue',
-          message: /*i18n*/ {
+        return reject(
+          'venue',
+          /*i18n*/ {
             id: 'execution.venue.replayDataLoading',
             message: '正在取这一段的成交数据，还不知道单能不能成交：取到了再下',
           },
-        }
+        )
       if (feed?.state === 'none')
-        return {
-          ok: false,
-          code: 'venue',
-          message: /*i18n*/ {
+        return reject(
+          'venue',
+          /*i18n*/ {
             id: 'execution.venue.noReplayData',
             message: '这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段',
           },
-        }
+        )
       if (feed?.state === 'failed')
-        return {
-          ok: false,
-          code: 'venue',
-          message: /*i18n*/ {
+        return reject(
+          'venue',
+          /*i18n*/ {
             id: 'execution.venue.replayDataFailed',
             message: '这段的成交数据取不到，单不会成交：{detail}。检查网络后再下，取到了会自动恢复',
             values: { detail: feed.detail },
           },
-        }
+        )
       const slot = addOrder(order, account, session, current.time)
       ensureTape(session, account, order.instrument, current.time)
       slot.order.role = roleNow(slot)
-      const { role, seq } = slot.order
+      const { role } = slot.order
       if (!paper || role)
         onAccepted?.(order.id, { ...(paper ? {} : { queue: seq }), ...(role ? { crossing: role === 'taker' } : {}) })
       return { ok: true }
     },
     amend(orderId, patch) {
-      const slot = book.slots.get(orderId)
+      const slot = slots.get(orderId)
       if (!slot || !isLive(slot))
-        return {
-          ok: false,
-          code: 'unknown',
-          message: /*i18n*/ { id: 'execution.venue.orderNotLive', message: '这张订单不在场上' },
-        }
+        return reject('unknown', /*i18n*/ { id: 'execution.venue.orderNotLive', message: '这张订单不在场上' })
       const current = port.current()
       if (!current || current.session !== slot.session)
-        return {
-          ok: false,
-          code: 'ended',
-          message: /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' },
-        }
+        return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
       const { order } = slot
       const extra: Partial<VenueOrderChange> = {}
       if (patch.qty !== undefined) {
         const qty = dec(patch.qty)
         if (qty.lt(order.filled) || qty.lte(0))
-          return {
-            ok: false,
-            code: 'invalid',
-            message: /*i18n*/ { id: 'execution.venue.qtyBelowFilled', message: '新数量不能小于已成交的量' },
-          }
+          return reject(
+            'invalid',
+            /*i18n*/ { id: 'execution.venue.qtyBelowFilled', message: '新数量不能小于已成交的量' },
+          )
         order.qty = qty
         extra.qty = canon(qty)
       }
       let reset = false
       if (patch.triggerPxType !== undefined) {
         if (order.triggered && order.type !== 'limit')
-          return {
-            ok: false,
-            code: 'invalid',
-            message: /*i18n*/ { id: 'execution.venue.alreadyTriggered', message: '已经触发了，不能再改触发价' },
-          }
+          return reject(
+            'invalid',
+            /*i18n*/ { id: 'execution.venue.alreadyTriggered', message: '已经触发了，不能再改触发价' },
+          )
         if (patch.triggerPxType === 'mark') order.triggerOn = 'mark'
         else delete order.triggerOn
         if (order.type === 'limit') order.triggered = false
@@ -1337,11 +1331,7 @@ export function createReplayVenue({
       }
       if (patch.price !== undefined) {
         if (order.type !== 'limit' && order.type !== 'stop_limit')
-          return {
-            ok: false,
-            code: 'invalid',
-            message: /*i18n*/ { id: 'execution.venue.noLimitPrice', message: '这张订单没有限价' },
-          }
+          return reject('invalid', /*i18n*/ { id: 'execution.venue.noLimitPrice', message: '这张订单没有限价' })
         order.limit = dec(patch.price)
         if (order.type === 'limit' && order.triggerOn === 'mark') order.triggered = false
         extra.price = canon(order.limit)
@@ -1349,43 +1339,35 @@ export function createReplayVenue({
       }
       if (patch.stopPrice !== undefined) {
         if (order.type !== 'stop' && order.type !== 'stop_limit')
-          return {
-            ok: false,
-            code: 'invalid',
-            message: /*i18n*/ { id: 'execution.venue.noTriggerPrice', message: '这张订单没有触发价' },
-          }
+          return reject('invalid', /*i18n*/ { id: 'execution.venue.noTriggerPrice', message: '这张订单没有触发价' })
         if (order.triggered)
-          return {
-            ok: false,
-            code: 'invalid',
-            message: /*i18n*/ { id: 'execution.venue.alreadyTriggered', message: '已经触发了，不能再改触发价' },
-          }
+          return reject(
+            'invalid',
+            /*i18n*/ { id: 'execution.venue.alreadyTriggered', message: '已经触发了，不能再改触发价' },
+          )
         order.stop = dec(patch.stopPrice)
         extra.stopPrice = canon(order.stop)
         reset = true
       }
       // 改价等于重新排队：之后的逐笔才参与，排在同价委托的后面（交易所通用做法，具体到 ATAS、TradingView 待核对）。
       if (reset) {
-        order.seq = ++book.seq
+        seq += 1
+        order.seq = seq
         order.activeFrom = current.time
         // 改了价重新判是吃单还是挂单
         order.role = roleNow(slot)
         if (order.type === 'limit' && !order.role) extra.crossing = null
-        if (!paper) Object.assign(extra, { activeFrom: current.time, queue: order.seq })
+        if (!paper) Object.assign(extra, { activeFrom: current.time, queue: seq })
       }
       slot.state = order.filled.gt(0) ? 'partial' : 'working'
       return { ok: true, update: { fills: [], orders: [changeOf(slot, extra)] } }
     },
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上，默认的撤单备注
     cancel(orderId, why = '已撤销') {
-      const slot = book.slots.get(orderId)
+      const slot = slots.get(orderId)
       if (!slot) return null
       if (!isLive(slot))
-        return {
-          ok: false,
-          code: 'ended',
-          message: /*i18n*/ { id: 'execution.venue.orderEnded', message: '这张订单已经结束' },
-        }
+        return reject('ended', /*i18n*/ { id: 'execution.venue.orderEnded', message: '这张订单已经结束' })
       const time = port.current()?.time ?? Date.now()
       const touched = new Set<Slot>([slot])
       end(slot, 'canceled', time, why)
@@ -1396,19 +1378,11 @@ export function createReplayVenue({
       const session = sessionOf(account)
       const current = port.current()
       if (session === null || !current || current.session !== session)
-        return {
-          ok: false,
-          code: 'ended',
-          message: /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' },
-        }
+        return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
       for (const order of orders) {
-        if (book.slots.has(order.id)) continue
+        if (slots.has(order.id)) continue
         if (!specOf(order.instrument))
-          return {
-            ok: false,
-            code: 'unknown',
-            message: /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' },
-          }
+          return reject('unknown', /*i18n*/ { id: 'execution.venue.unknownInstrument', message: '场所不认得这个品种' })
         const slot = addOrder(order, account, session, current.time)
         // 接回时沿用提交时的身份，旧单没有记的按挂单算。
         if (order.crossing !== undefined) slot.order.role = order.crossing ? 'taker' : 'maker'
@@ -1417,7 +1391,7 @@ export function createReplayVenue({
       }
       // 入场单已经成交过的随单腿：早就挂着了，没记身份的也是挂单
       for (const order of orders) {
-        const slot = book.slots.get(order.id)
+        const slot = slots.get(order.id)
         if (slot?.link !== 'bracket' || slot.order.type !== 'limit' || slot.order.triggerOn === 'mark') continue
         if (slot.order.role === undefined && room(slot.order).gt(0)) slot.order.role = 'maker'
       }
@@ -1428,7 +1402,7 @@ export function createReplayVenue({
       // 接回的集合竞价单（#3044）：它等的那一刻已经在停机期间过去了，没有那一刻的价，过期并写原因
       const missed = new Set<Slot>()
       for (const order of orders) {
-        const slot = book.slots.get(order.id)
+        const slot = slots.get(order.id)
         const target = slot?.auction?.target
         if (!slot || !target || !isLive(slot) || target.at > current.time) continue
         end(slot, 'expired', current.time, auctionNotes.missed(auctionKindOf(slot.auction!), target.day))
@@ -1443,10 +1417,10 @@ export function createReplayVenue({
     },
     lastTime(account) {
       const session = sessionOf(account)
-      return session === null ? null : (book.lastSeen.get(session) ?? null)
+      return session === null ? null : (lastSeen.get(session) ?? null)
     },
-    matchedTo: (account) => book.matched.get(account.id) ?? null,
-    knows: (orderId) => book.slots.has(orderId),
+    matchedTo: (account) => matched.get(account.id) ?? null,
+    knows: (orderId) => slots.has(orderId),
     watch(account, instrument) {
       const session = sessionOf(account)
       const now = port.current()?.time
@@ -1500,10 +1474,7 @@ export function createReplayVenue({
     },
     dispose() {
       stopWatching()
-      stopMarks?.()
-      for (const stop of streams.values()) stop()
-      streams.clear()
-      book.tapes.clear()
+      stopMatching()
       listeners.clear()
       priceListeners.clear()
     },

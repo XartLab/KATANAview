@@ -11704,6 +11704,16 @@ msgstr ""
 msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 msgstr "No archived day is close to this one: widen the tolerance or pick another reading"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.paperStopped"
+msgstr "Saving failed. Simulated matching has stopped. Restart the local service to continue from the last saved state."
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayStopped"
+msgstr "Saving failed. Simulated matching has stopped. Reopen this replay to continue from the last saved state."
+
 #: src/analysis/financials-model.ts
 msgid "存货"
 msgstr "Inventory"

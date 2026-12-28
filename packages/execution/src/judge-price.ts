@@ -22,45 +22,36 @@ type Row = {
   /** 清空的时刻。 */
   since: number
   reconnected: boolean
-  price: { newest: number; held: (JudgedPrice & { heardAt: number }) | null }
+  /** 收到过的最新一条的服务器时间，等着的时候也记，清空时不清。 */
+  newest: number
+  held: (JudgedPrice & { heardAt: number }) | null
 }
 
 /** now 是单调时钟（毫秒）。settleMs 只给测试改。 */
 export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
   const rows = new Map<string, Row>()
-  const initial = (newest = -Infinity): Row['price'] => ({ newest, held: null })
   const listeners = new Set<(instrument: string) => void>()
-  const restart = (row: Row, reconnected: boolean) => {
-    row.since = now()
-    row.reconnected = reconnected
-    row.price.held = null
-  }
+  const restart = (row: Row, reconnected: boolean) => Object.assign(row, { since: now(), held: null, reconnected })
   const clear = (exchange: string) => {
     for (const row of rows.values()) if (row.exchange === exchange) restart(row, true)
   }
   const accept = (instrument: string, kind: MarkSource, price: number, at: number): boolean => {
     const row = rows.get(instrument)
-    if (row?.kind !== kind) return false
-    const seen = row.price
-    if (at < seen.newest) return false
+    if (row?.kind !== kind || at < row.newest) return false
     // 同一毫秒可以有几笔成交；标记价同一时间再来一遍是同一条
-    if (at === seen.newest && (kind === 'mark' || !seen.held)) return false
-    seen.newest = at
+    if (at === row.newest && (kind === 'mark' || !row.held)) return false
+    row.newest = at
     if (now() - row.since < settleMs) return false
-    seen.held = { price, source: kind, gap: row.reconnected && !seen.held, heardAt: now() }
+    row.held = { price, source: kind, gap: row.reconnected && !row.held, heardAt: now() }
     return true
   }
   return {
-    // 场所重新启动时数据源仍然连着，保留连接的就绪时刻。
-    reset() {
-      for (const row of rows.values()) row.price = initial()
-    },
     /** 开始收一个品种的行情。 */
     open(instrument: string, exchange: string, kind: MarkSource) {
       const old = rows.get(instrument)
       if (old && old.exchange !== exchange) clear(exchange)
-      const price = initial(old?.exchange === exchange ? old.price.newest : undefined)
-      rows.set(instrument, { exchange, kind, up: {}, since: now(), reconnected: false, price })
+      const newest = old?.exchange === exchange ? old.newest : -Infinity
+      rows.set(instrument, { exchange, kind, up: {}, since: now(), reconnected: false, newest, held: null })
     },
     /** 这个品种的一路行情（标记价那一路、成交那一路）通了或断了。 */
     link(instrument: string, stream: MarkSource, up: boolean) {
@@ -83,9 +74,8 @@ export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
     /** 现在能拿来判的价；没有是 null。 */
     price(instrument: string): JudgedPrice | null {
       const row = rows.get(instrument)
-      const held = row?.price.held
-      if (!held || row.up[row.kind] === false || now() - held.heardAt > MAX_AGE_MS) return null
-      return held
+      if (!row?.held || row.up[row.kind] === false || now() - row.held.heardAt > MAX_AGE_MS) return null
+      return row.held
     },
     onMark(listener: (instrument: string) => void) {
       listeners.add(listener)

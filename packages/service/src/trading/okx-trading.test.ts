@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { StatementSync } from 'node:sqlite'
 import { clientOrderIdOf } from '@katanaview/execution'
 import type { Account } from '@katanaview/ledger'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -389,6 +390,75 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
   /** 撤了的：交易所在返回之前就确认的算 canceled，还没确认的算 requested。 */
   const withdrawn = (result: Record<'canceled' | 'requested', Listed[]>) => [...result.canceled, ...result.requested]
   const stateOf = (t: Awaited<ReturnType<typeof start>>, id: string) => t.orders().find((item) => item.id === id)?.state
+
+  it('模拟成交持续存盘失败：OKX 仍能撤单、下单，急停只把模拟挂单列为撤单失败（#3260）', async () => {
+    const t = await start()
+    const first = await t.placeReady({ price: '50000' })
+    expect(first.ok).toBe(true)
+    await until(() => !!t.records.orders.get(first.id!)?.exchangeOrderId, 'OKX 第一张挂单已确认')
+    const paper = await t.send('account.paper.open', {
+      input: { name: '模拟', market: 'crypto', initialCash: '10000', slippageBps: '0' },
+    })
+    expect(paper.ok).toBe(true)
+    const resting = await t.place({ account: paper.id, price: '51000' })
+    expect(resting.ok).toBe(true)
+    const before = structuredClone(t.records.orders.get(resting.id!))
+    expect(before).toMatchObject({ accountId: paper.id, state: 'working', filledQty: '0' })
+    await until(() => t.okx.subscriptions.some((s) => s.channel === 'trades' && s.instId === INST), '订上模拟盘逐笔')
+
+    let failed = false
+    const run = StatementSync.prototype.run
+    const write = vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
+      if (
+        this.sourceSQL.includes('INTO ledger_trades') &&
+        typeof args[3] === 'string' &&
+        JSON.parse(args[3]).accountId === paper.id
+      ) {
+        failed = true
+        throw new Error('模拟成交存盘失败')
+      }
+      return run.apply(this, args as never)
+    })
+    try {
+      t.okx.push('trades', INST, {
+        data: [{ instId: INST, tradeId: '1', px: '50500', sz: '3', side: 'sell', ts: String(Date.now()) }],
+      })
+      await until(() => failed, '模拟买单成交写入失败')
+      await until(
+        () => t.state()?.venues.some((v) => v.source === 'paper' && v.state === 'stopped') === true,
+        '推送模拟盘停机',
+      )
+      const stopped = {
+        ok: false,
+        code: 'venue',
+        message: { message: '存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续' },
+      }
+      expect(await t.place({ account: paper.id, price: '51000' })).toMatchObject(stopped)
+      expect(await t.send('order.cancel', { order: resting.id })).toMatchObject(stopped)
+      expect(await t.send('order.cancel', { order: first.id })).toMatchObject({ ok: true })
+      await until(() => stateOf(t, first.id!) === 'canceled', 'OKX 第一张单撤掉')
+      const next = await t.place({ price: '49000' })
+      expect(next.ok).toBe(true)
+      await until(() => !!t.records.orders.get(next.id!)?.exchangeOrderId, 'OKX 第二张挂单已确认')
+      const ordId = t.records.orders.get(next.id!)!.exchangeOrderId
+
+      const result = await estop(t)
+      expect(withdrawn(result)).toMatchObject([{ account: t.accountId, id: next.id }])
+      expect(result.failed).toMatchObject([{ account: paper.id, id: resting.id }])
+      expect(JSON.stringify(result.failed[0])).toContain('存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续')
+      await until(() => stateOf(t, next.id!) === 'canceled', '急停撤掉 OKX 第二张单')
+      expect(t.okx.account.writes()).toMatchObject([
+        { path: '/api/v5/trade/order', body: { clOrdId: clientOrderIdOf(first.id!), px: '50000' } },
+        { path: '/api/v5/trade/cancel-order', body: { clOrdId: clientOrderIdOf(first.id!) } },
+        { path: '/api/v5/trade/order', body: { clOrdId: clientOrderIdOf(next.id!), px: '49000' } },
+        { path: '/api/v5/trade/cancel-order', body: { ordId } },
+      ])
+      expect(t.records.orders.get(resting.id!)).toEqual(before)
+      expect(t.trades()).toEqual([])
+    } finally {
+      write.mockRestore()
+    }
+  })
 
   it('市价买入 0.02 带止盈 65000、止损 58000，成交后急停：两张是交易所的同一项，都留着，不发撤算法单', async () => {
     const t = await start()

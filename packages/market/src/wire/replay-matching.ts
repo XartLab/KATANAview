@@ -18,10 +18,6 @@ export type MatchLane = {
 export type MatchClock = {
   /** 页面确认已经播到的那一刻。 */
   confirmed(): number
-  poke?: () => void
-  /** 失败批交回输入端。定时器不能重试，下一次页面确认或命令才能重送。 */
-  retry?: (deliver: () => void) => void
-  paused?: () => boolean
   /** 隔 ms 毫秒调一次，确认往前走了也马上调；返回停止函数。 */
   every(ms: number, tick: () => void): () => void
 }
@@ -56,14 +52,8 @@ export function createReplayMatching(base: ServiceClock) {
   const ticks = new Set<{ session: number; tick: () => void }>()
   const lanes = new Set<{ session: number; lane: MatchLane }>()
   const watchers = new Set<() => void>()
-  type Job = () => void | Promise<void>
-  const start = (queue: Job[] = [], pending?: () => void) => ({ queue, pending, busy: false })
-  let turns = start()
-  function resume() {
-    const deliver = turns.pending
-    turns.pending = undefined
-    deliver?.()
-  }
+  const queue: (() => void | Promise<void>)[] = []
+  let busy = false
 
   const notify = () => {
     for (const listener of new Set(listeners)) listener()
@@ -72,35 +62,31 @@ export function createReplayMatching(base: ServiceClock) {
     for (const look of new Set(watchers)) look()
   }
   function drain() {
-    while (!turns.busy && turns.queue.length) {
-      const active = turns
-      active.busy = true
+    while (!busy && queue.length > 0) {
+      busy = true
       let running: void | Promise<void> = undefined
       try {
-        running = active.queue.shift()!()
+        running = queue.shift()!()
         if (running)
           return void running.finally(() => {
-            active.busy = false
+            busy = false
             drain()
           })
       } finally {
-        if (!running) active.busy = false
+        if (!running) busy = false
       }
     }
   }
-  const push = (job: Job) => {
-    turns.queue.push(job)
+  const push = (job: () => void | Promise<void>) => {
+    queue.push(job)
     drain()
   }
 
   const mine = () => [...lanes].filter((item) => item.session === now?.session).map((item) => item.lane)
   /** 撮合到现在确认的那一刻了没有：是、等不到，或还要等。 */
   function reach(limit: number): boolean | Promise<boolean> {
-    const look = () => {
-      if (turns.pending) return false
-      const active = mine()
-      return active.every((lane) => lane.caughtUp()) ? true : active.some((lane) => lane.failed()) ? false : null
-    }
+    const look = () =>
+      mine().every((lane) => lane.caughtUp()) ? true : mine().some((lane) => lane.failed()) ? false : null
     const first = look()
     if (first !== null) return first
     const until = base.now() + limit
@@ -117,9 +103,7 @@ export function createReplayMatching(base: ServiceClock) {
     })
   }
   const advance = (session: number, time: number) => {
-    if (now?.session !== session) return
-    resume()
-    if (time <= now.time) return
+    if (now?.session !== session || time <= now.time) return
     now.time = time
     for (const item of new Set(ticks)) if (item.session === session) item.tick()
   }
@@ -133,13 +117,6 @@ export function createReplayMatching(base: ServiceClock) {
     clockFor(session) {
       let time = now?.session === session ? now.time : last?.session === session ? last.time : 0
       return {
-        poke,
-        paused: () => !!turns.pending,
-        retry(deliver) {
-          // 新队列先重送这一批。只接回外部已经送达、还没执行的命令和确认。
-          turns = start(turns.queue.splice(0), deliver)
-          poke()
-        },
         confirmed: () => (time = now?.session === session ? now.time : time),
         every(ms, tick) {
           const item = { session, tick }
@@ -161,12 +138,11 @@ export function createReplayMatching(base: ServiceClock) {
       }
     },
     poke,
-    settled: () => !turns.pending && !turns.busy && turns.queue.length === 0 && mine().every((lane) => lane.caughtUp()),
+    settled: () => !busy && queue.length === 0 && mine().every((lane) => lane.caughtUp()),
     turn: (run) =>
       new Promise((resolve, reject) => {
         push(async () => {
           try {
-            resume()
             resolve(await run(await reach(TURN_WAIT_MS)))
           } catch (error) {
             reject(error instanceof Error ? error : new Error(String(error)))
@@ -180,7 +156,6 @@ export function createReplayMatching(base: ServiceClock) {
     set: (session: number, time: number) =>
       push(() => {
         if (now?.session !== session) {
-          resume()
           // 同一段回来：播放参数里的 time 是上次对齐的那一刻，比确认过的早
           const back = last?.session === session ? last.time : time
           if (now) last = now
@@ -195,11 +170,16 @@ export function createReplayMatching(base: ServiceClock) {
     end: (session: number, time?: number) =>
       push(() => {
         if (now?.session !== session) return
-        advance(session, time ?? now.time)
         const close = () => {
           last = now
           now = null
           notify()
+        }
+        try {
+          if (time !== undefined) advance(session, time)
+        } catch (error) {
+          close()
+          throw error
         }
         const reached = reach(END_WAIT_MS)
         if (typeof reached === 'boolean') return close()

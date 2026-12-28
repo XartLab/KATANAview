@@ -98,7 +98,7 @@ export type GatewayResult =
   /** ids：几份仓位只办成一部分时，已经发出去的那几张。 */
   | { ok: false; message: Message; code: RejectCode; rule?: string; ids?: string[] }
 
-export const reject = (code: RejectCode, message: Message, rule?: string): GatewayResult =>
+export const reject = (code: RejectCode, message: Message, rule?: string): Extract<GatewayResult, { ok: false }> =>
   rule === undefined ? { ok: false, code, message } : { ok: false, code, message, rule }
 
 // ---- 回放的数据来源 ----
@@ -246,7 +246,7 @@ export type VenueRestoreIn = VenueOrderIn & {
   /** 集合竞价单（#3044）：已经顺延了几次（过程里 deferred 的条数），从哪一刻起算它等的下一次（最后一次顺延或下单的时刻）。 */
   deferrals?: number
   auctionSince?: number
-  /** 下单或最后一次改价的时刻。接回挂单后只撮合晚于这一刻的行情。 */
+  /** 从哪一刻之后的行情起撮合它（下单、最后一次改价的时刻）：接回来补退出期间的行情时，早于它的不吃。只有回放给。 */
   activeFrom?: number
   /** 同价时的先后（见 Order.queue）。只有回放给。 */
   queue?: number
@@ -459,6 +459,8 @@ export type Venue = {
   readonly provider?: string
   /** 这种场所服务哪种来源的账户（回放场所服务 replay 账户）。 */
   readonly source: AccountSource
+  /** 本地撮合事务失败后，返回该场所的停机原因。 */
+  stopped?(): Message | null
   /** 这个场所支持的有效期（#407 第 7 条）；不给只有 GTC。 */
   readonly tifs?: readonly Tif[]
   /** 能不能原地改单（改价、改量）；不给按能算。QMT 只能撤了重下，声明 false；界面据此决定拖单改价走改单还是撤了重下（#1702）。 */

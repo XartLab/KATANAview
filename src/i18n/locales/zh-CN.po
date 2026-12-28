@@ -11704,6 +11704,16 @@ msgstr "存档里头一天"
 msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 msgstr "存档里没有跟这一天接近的交易日：把容差放宽，或换一个指标"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.paperStopped"
+msgstr "存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/replay-venue.ts
+msgid "execution.venue.replayStopped"
+msgstr "存盘失败，模拟撮合已停；重新打开这次回放后从上次存好的状态继续"
+
 #: src/analysis/financials-model.ts
 msgid "存货"
 msgstr "存货"

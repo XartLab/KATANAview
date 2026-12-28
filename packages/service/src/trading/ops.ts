@@ -356,6 +356,7 @@ export function createTrading(options: TradingOptions): Trading {
       wallNow: now,
       riskPollMs: 0,
       decorateVenue: decorate,
+      onMatchingError: (reason, error) => log(reason.message, error),
       ...(options.venues ? { venues: options.venues } : {}),
       transaction: <T>(run: () => T, kind?: 'matching') => {
         if (kind !== 'matching' || batch) return store.transaction(run)
@@ -799,7 +800,7 @@ export function createTrading(options: TradingOptions): Trading {
       unverified,
       unsentStops: built.unsentStops(),
       stalled: stalledOrders(),
-      venues: built.venues().map((item) => ({ ...item, state: 'ready' as const })),
+      venues: built.venues(),
       storage,
       version: built.store.state.version,
     }
@@ -1089,7 +1090,9 @@ export function createTrading(options: TradingOptions): Trading {
     const asked: EstopAsked = new Map()
     const viaLedger = accounts.filter((account) => !atOkx.some((item) => item.account === account))
     for (const { account } of atOkx) attempt('estop: cannot drop unsent orders', () => gate().dropStaged(account.id))
-    attempt('estop: cannot cancel from the ledger', () => cancelOpening(viaLedger, asked))
+    const local = (account: Account) => account.source === 'paper' || account.source === 'replay'
+    for (const account of viaLedger.sort((a, b) => Number(local(a)) - Number(local(b))))
+      attempt('estop: cannot cancel from the ledger', () => cancelOpening([account], asked))
     const done = Promise.all(atOkx.map((item) => item.done))
       .then((cleared) => {
         const build = () => estop(cid, asked, alreadyLocked, seen, viaLedger, cleared)
@@ -2035,10 +2038,7 @@ export function createTrading(options: TradingOptions): Trading {
     return result
   }
 
-  /** 这个命令动不动回放账户：动的话要先撮合到页面确认的那一刻。急停、锁、别的账户不等。 */
-  function touchesReplay(op: TradingRequestOp, rawParams: unknown): boolean {
-    if (!gateway || unavailable() || (op.startsWith('account.replay.') && op !== 'account.replay.finish'))
-      return op === 'account.replay.open' || op === 'account.replay.resume'
+  function commandAccount(op: TradingRequestOp, rawParams: unknown) {
     const p = rawParams as {
       account?: string
       order?: string
@@ -2046,27 +2046,25 @@ export function createTrading(options: TradingOptions): Trading {
       request?: { account?: string } | null
       change?: { account?: string }
       margin?: { account?: string } | null
-      targets?: { account: string }[] | null
     }
     const pending =
       op === 'pending.accept'
-        ? gateway.store.state.pending.find((item) => item.id === p.id)?.request?.account
+        ? gateway?.store.state.pending.find((item) => item.id === p.id)?.request?.account
         : undefined
     const order =
       p.order === undefined
         ? undefined
         : (ledger.queryAll({ kind: 'orders' }) as Order[]).find((item) => item.id === p.order)
-    const named = [
-      p.account,
-      p.request?.account,
-      p.change?.account,
-      p.margin?.account,
-      order?.accountId,
-      pending,
-      ...(p.targets ?? []).map((item) => item.account),
-    ]
+    return p.account ?? p.request?.account ?? p.change?.account ?? p.margin?.account ?? order?.accountId ?? pending
+  }
+
+  /** 回放写命令先撮合到页面确认的那一刻。急停、锁、别的账户不等。 */
+  function touchesReplay(op: TradingRequestOp, rawParams: unknown): boolean {
+    if (!gateway || unavailable() || (op.startsWith('account.replay.') && op !== 'account.replay.finish'))
+      return op === 'account.replay.open' || op === 'account.replay.resume'
+    const id = commandAccount(op, rawParams)
     return (ledger.queryAll({ kind: 'accounts' }) as Account[]).some(
-      (account) => account.source === 'replay' && named.includes(account.id),
+      (account) => account.source === 'replay' && account.id === id,
     )
   }
 
@@ -2099,7 +2097,10 @@ export function createTrading(options: TradingOptions): Trading {
     await ready
     // 急停不清队：排着的再多也不能让落锁、撤单等（startEstop）
     if (op === 'risk.estop') return startEstop(rawParams as Params)
-    if (op in writes) paper.flush()
+    if (op.startsWith('order.') || op === 'protection.set' || op === 'pending.accept' || closesPosition(op)) {
+      const halted = gateway?.stoppedFor(commandAccount(op, rawParams))
+      if (halted) return halted
+    }
     // 所有别的请求的入口：新加的操作不用自己记得。平仓不能被存储拦下，写不进去的照样留着重写
     if (closesPosition(op)) attempt('cannot book reports before closing', flushReports)
     else flushReports()

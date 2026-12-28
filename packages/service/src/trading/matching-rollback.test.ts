@@ -10,7 +10,7 @@ const start = Date.UTC(2026, 11, 27)
 type Source = 'paper' | 'tick' | 'bar'
 
 // 同一张买 3 的单，一批两笔各 1，随后再给足量。失败批不应改变下一笔能成交的量。
-async function run(source: Source, restart: boolean, failAt?: number, resend = true) {
+async function run(source: Source, failAt?: number, resend = true) {
   const store = openTradingStore({ path: ':memory:' })
   const replay = createFakeReplayPort()
   replay.start(1, start)
@@ -111,16 +111,25 @@ async function run(source: Source, restart: boolean, failAt?: number, resend = t
     } else {
       expect(() => feed(1, [1, 1])).toThrow('模拟落盘失败')
       expect(writes).toBe(failAt)
+      expect(replay.tapeCount() + replay.barTapeCount()).toBe(0)
       expect(await store.ledgerPort.load()).toEqual(before)
       expect(live.ledger.queryAll({ kind: 'trades' })).toEqual([])
       expect(live.ledger.queryAll({ kind: 'orders' })).toEqual(before.records.orders)
     }
     injecting = false
-    if (restart) {
-      live.gateway.dispose()
-      if (resend) replay.setTime(start)
-      live = await boot()
-      if (source !== 'paper') expect(live.gateway.resumeReplayAccount(account)).toMatchObject({ ok: true })
+    if (failAt !== undefined) {
+      if (source === 'paper') {
+        live.gateway.dispose()
+        if (resend) replay.setTime(start)
+        live = await boot()
+      } else {
+        replay.start(1, start)
+        expect(live.gateway.resumeReplayAccount(account)).toMatchObject({ ok: false, code: 'venue' })
+        replay.stop()
+        expect(await store.ledgerPort.load()).toEqual(before)
+        replay.start(2, start)
+        expect(live.gateway.resumeReplayAccount(account)).toMatchObject({ ok: true })
+      }
     }
     if (resend && failAt !== undefined) feed(1, [1, 1])
     const partial = live.ledger.derive().positions(account)[0]?.qty
@@ -132,6 +141,7 @@ async function run(source: Source, restart: boolean, failAt?: number, resend = t
       writes,
       result: {
         partial,
+        balance: live.ledger.derive().summary(account)!.balance,
         held: live.ledger.derive().positions(account)[0]?.qty,
         trades: records.trades.map(({ execId, time, price, qty, fees, liquidity }) => ({
           execId,
@@ -153,19 +163,19 @@ async function run(source: Source, restart: boolean, failAt?: number, resend = t
 }
 
 describe.each(['paper', 'tick', 'bar'] as const)('%s 一批行情全部入账或全部回滚', (source) => {
-  describe.each([false, true])('故障后重启 %s', (restart) => {
+  describe('故障后重启', () => {
     it('第二次成交写失败后直接送 10 份，仍能成交全部 3 份', async () => {
-      const clean = await run(source, false, undefined, false)
+      const clean = await run(source, undefined, false)
       expect(clean.result.held).toBe('3')
-      expect((await run(source, restart, 2, false)).result).toEqual(clean.result)
+      expect((await run(source, 2, false)).result).toEqual(clean.result)
     })
 
     it.each(['首笔', '中间', '末笔'])('%s写入失败后，重送与连续成交一致', async (where) => {
-      const clean = await run(source, false)
+      const clean = await run(source)
       expect(clean.result).toMatchObject({ partial: '2', held: '3', orders: [{ state: 'filled', filledQty: '3' }] })
       expect(clean.writes).toBeGreaterThanOrEqual(3)
       const index = where === '首笔' ? 1 : where === '末笔' ? clean.writes : Math.ceil(clean.writes / 2)
-      expect((await run(source, restart, index)).result).toEqual(clean.result)
+      expect((await run(source, index)).result).toEqual(clean.result)
     })
   })
 })
