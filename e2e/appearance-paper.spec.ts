@@ -51,8 +51,8 @@ const colorScheme = (page: Page) => page.evaluate(() => getComputedStyle(documen
  * 颜色经画布换成 sRGB（color-mix、oklab 这些写法浏览器都认）。自己和上面各层的 opacity 乘进字色的 alpha；停用的控件不算（WCAG 不要求）。
  * 字色正好是涨跌、信号 token 的不算正文（不够的列给 KatanaUI），别的带色调的字照样量。
  */
-const lowContrastText = (scope: Locator) =>
-  scope.evaluate((root) => {
+const lowContrastText = (scope: Locator, canvasUnder?: [number, number, number]) =>
+  scope.evaluate((root, canvas) => {
     const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
     const rgba = (css: string) => {
       ctx.clearRect(0, 0, 1, 1)
@@ -78,6 +78,11 @@ const lowContrastText = (scope: Locator) =>
         return rect.left <= x && x <= rect.right && rect.top <= y && y <= rect.bottom
       }
       for (let at: Element | null = el; at; at = at.parentElement) {
+        // 图上的读数压在画布上：画布不是 CSS 背景，由调用方给它的底色。
+        if (canvas && at.classList.contains('kc-chart-plot')) {
+          layers.push([...canvas, 1])
+          break
+        }
         // 分段控件的选中底块是字前面的兄弟节点（绝对定位垫在下面），不在祖先链上。
         const under = [...(at.parentElement?.children ?? [])]
           .slice(0, [...(at.parentElement?.children ?? [])].indexOf(at))
@@ -117,7 +122,7 @@ const lowContrastText = (scope: Locator) =>
       const style = getComputedStyle(el)
       const opacity = opacityOf(el)
       if (box.width === 0 || box.height === 0 || style.visibility === 'hidden' || opacity === 0) continue
-      if (el.closest(':disabled, [aria-disabled="true"]')) continue
+      if (el.closest(':disabled, [aria-disabled="true"], .kc-visually-hidden')) continue
       const [r, g, b, alpha] = rgba(style.color)
       if (signals.has([r, g, b].join())) continue
       const a = alpha * opacity
@@ -130,7 +135,7 @@ const lowContrastText = (scope: Locator) =>
         bad.push(`${ratio.toFixed(2)} ${el.className} ${style.color} 「${el.textContent!.trim().slice(0, 20)}」`)
     }
     return { checked, bad }
-  })
+  }, canvasUnder)
 
 test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子的正文字对比度 ≥ 4.5:1；切回 Graphite 回到深色', async ({
   page,
@@ -169,6 +174,21 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   })
   expect((await lowContrastText(board(page))).bad.join()).toContain('看不清的正文')
   await page.locator('#faint-probe').evaluate((el) => el.remove())
+
+  // 四格交易的主图自带深底（#0f0f0f），浅色主题下图上的读数也要看得清。
+  // 先回到第一页：新开的交易页带上当前页的品种，订单簿才有内容。
+  await tabs.getByRole('link', { name: /^工作区 1/ }).click()
+  await tabs.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
+  const plot = chart(page).locator('.kc-chart-plot')
+  await expect(plot.getByRole('button', { name: '1h，改时间框架' })).toBeVisible({ timeout: 30_000 })
+  await expect.poll(async () => (await lowContrastText(plot, [15, 15, 15])).checked).toBeGreaterThan(5)
+  await expect.poll(async () => (await lowContrastText(plot, [15, 15, 15])).bad).toEqual([])
+
+  // 订单簿没单独设底色：跟别的内容面同一个底，不是地面灰。
+  const book = page.locator('.kc-order-book').first()
+  await expect(book).toHaveCSS('background-color', 'rgb(251, 250, 246)')
 
   await pickTheme(page, 'Graphite')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite')
