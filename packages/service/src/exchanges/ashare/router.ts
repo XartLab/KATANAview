@@ -35,6 +35,7 @@ import {
   type RoutingChoices,
 } from './routing.ts'
 import { ASHARE_VENUES } from './symbols.ts'
+import { rateBoard, type LimiterIdentity, type LimiterSnapshot, type Metered } from '../rate-meter.ts'
 
 /** 设置页与 HTTP 接口用的路由控制：读矩阵，选源。 */
 export type AshareRouting = {
@@ -59,7 +60,13 @@ export type SealDepth = (
   | { ok: true; batch: NonNullable<AshareProviderSource['depthBatch']> }
   | { ok: false; reason: Reason; unsupported: boolean }
 
-export type AshareRouter = SourceAdapter & { routing: AshareRouting; probe: AshareProbe; sealDepth: SealDepth }
+export type AshareRouter = SourceAdapter & {
+  routing: AshareRouting
+  probe: AshareProbe
+  sealDepth: SealDepth
+  /** 内置公开数据各请求口的限频快照（#3002）：「数据」面板的限速排队读它。 */
+  rate(): LimiterSnapshot[]
+}
 
 export type RouterOptions = {
   /** 不带路由的能力声明（ashareInfo()）：数据集、目录与行情之外的缺项原样用它。 */
@@ -68,6 +75,8 @@ export type RouterOptions = {
   builtin: AshareProvider
   /** 内置的数据集入口，只有声明了全市场快照的报价源覆盖 cn.snapshot。 */
   query: NonNullable<ServedSource['query']>
+  /** 内置公开数据的各请求口与经它取的数据集（#3002）；不给是没有（测试里的内置桩）。 */
+  limiters?: readonly (LimiterIdentity & { meter: Metered })[]
   /** 全市场日线存档的读口：挂在数据源对象上给脚本扫描用（research/market-data.ts），不进线上协议；跟日K 的路由无关，读的就是本机存档。 */
   dailyArchive?: DailyArchive
   /** 内置之外的 provider（开发入口的模拟行情、本地通达信目录、按配置接的行情源）。 */
@@ -216,11 +225,13 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     return { ok: true, batch: source.depthBatch }
   }
 
+  const rate = rateBoard(() => options.limiters ?? [])
   return {
     info,
     routing,
     probe,
     sealDepth,
+    rate: rate.snapshots,
     watch(listener) {
       const watchAll = () => providers().flatMap((provider) => provider.watch?.(listener) ?? [])
       let stops = watchAll()

@@ -404,6 +404,8 @@ export function createProductionSources({
         warehouse: history.warehouse,
         sourceOf: history.sourceOf,
         ...(history.trades ? { trades: history.trades } : {}),
+        // 「限速排队」（#3002）：A 股公开数据各上游的请求口、按配置接的源各数据集的请求口
+        rate: () => [...ashare.rate(), ...custom.rate()],
       }),
       {
         served: (id) => mainScope?.resolve(id, mainScope.clock),

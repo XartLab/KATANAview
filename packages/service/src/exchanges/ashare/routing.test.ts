@@ -10,9 +10,10 @@ import { WireError, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { generateToken } from '../../access.ts'
+import { startFakeAshare } from '../../dev/fake-ashare.ts'
 import { createService, type Service } from '../../server.ts'
 import { goodHeaders, send } from '../../test-support.ts'
-import { ashareInfo } from './index.ts'
+import { ashareAdapter, ashareInfo } from './index.ts'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createAshareRoutingAdmin } from './routing-admin.ts'
 import {
@@ -483,6 +484,78 @@ describe('HTTP：/ashare/routing', () => {
     expect(await route(request, '/ashare/routing', 'agent')).toEqual({ status: 403, body: { error: 'forbidden' } })
     expect(await route(request, '/ashare/routingx', 'ui')).toBeNull()
   })
+})
+
+describe('内置公开数据的限速快照（#3002）', () => {
+  it('每家上游一个请求口：rpm 由最小间隔推出，K 线记在腾讯与东方财富 push2，几个数据集共用一个口', () => {
+    const limiters = ashareAdapter({ fetch: undefined }).rate()
+    const byName = new Map(limiters.map((item) => [item.upstream, item]))
+    expect(byName.get('腾讯行情')).toMatchObject({ source: 'ashare', rpm: 400, queued: 0, cooling: null })
+    expect(byName.get('腾讯行情')?.datasets).toEqual(expect.arrayContaining(['ohlcv-1d', 'cn.snapshot', 'cn.indices']))
+    expect(byName.get('东方财富行情（push2）')?.datasets).toContain('ohlcv-1d')
+    expect(byName.get('东方财富数据中心')).toMatchObject({ rpm: 50 })
+    expect(byName.get('新浪财经')).toMatchObject({ rpm: 12 })
+    expect(new Set(limiters.map((item) => item.id)).size).toBe(limiters.length)
+  })
+
+  it('只登记真去问的上游：板块行情是腾讯板块排行，涨跌分布不经东方财富 push2', () => {
+    const limiters = ashareAdapter({ fetch: undefined }).rate()
+    const portsOf = (dataset: string) =>
+      limiters.filter((item) => item.datasets.includes(dataset)).map((item) => item.upstream)
+    expect(portsOf('cn.boards')).toEqual(['腾讯板块排行'])
+    expect(portsOf('cn.breadth')).toEqual(['东方财富行情（push2delay）', '东方财富涨停池（push2ex）'])
+    expect(portsOf('cn.news')).toEqual(['金十快讯', '财联社电报', '东方财富快讯'])
+  })
+
+  // 盘中与收盘后各走一遍（取的分支不一样）。每个数据集单开一个适配器，缓存不串；排队慢的不用等完，进了队就看得见。
+  it.each([
+    ['盘中', Date.parse('2026-10-23T02:00:00Z')],
+    ['收盘后', Date.parse('2026-10-23T07:30:00Z')],
+  ])(
+    '%s逐个数据集对假上游取一次：发出或排队的口都登记过这张表，发出的请求都记在某个口上',
+    async (_name, at) => {
+      const fake = await startFakeAshare({ now: () => at })
+      const aborted = new AbortController()
+      try {
+        const wrong = await Promise.all(
+          (ashareInfo().datasets ?? []).map(async ({ id }) => {
+            let fetched = 0
+            const adapter = ashareAdapter({
+              endpoints: fake.endpoints,
+              now: () => at,
+              fetch: (input, init) => {
+                fetched += 1
+                return fetch(input, init)
+              },
+            })
+            const source = adapter.open({ now: () => at, every: () => () => {} })
+            const params = [{}, { type: 'concept' }, { list: 'popularity' }, { symbol: '600519.XSHG' }, { days: '5' }]
+            const attempt = async () => {
+              for (const given of params) {
+                try {
+                  return await source.query!(id, given, aborted.signal)
+                } catch (error) {
+                  if (!(error instanceof WireError && error.code === 'invalid_request')) return
+                }
+              }
+            }
+            await Promise.race([attempt(), new Promise((resolve) => setTimeout(resolve, 3000))])
+            const ports = adapter.rate()
+            const unlisted = ports
+              .filter((item) => (item.minute.sent > 0 || item.queued > 0) && !item.datasets.includes(id))
+              .map((item) => item.upstream)
+            const sent = ports.reduce((total, item) => total + item.minute.sent, 0)
+            return unlisted.length > 0 || sent !== fetched ? { id, unlisted, sent, fetched } : null
+          }),
+        )
+        expect(wrong.filter((item) => item !== null)).toEqual([])
+      } finally {
+        aborted.abort()
+        await fake.close()
+      }
+    },
+    30_000,
+  )
 })
 
 it('转发实时报价断流和恢复，不让旧价挂在自选', async () => {

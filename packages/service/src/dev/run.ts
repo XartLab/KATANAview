@@ -592,12 +592,12 @@ async function main() {
     network,
     chat,
     inbox,
-    cnWatch,
-    // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
+    cnWatch, // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
     dataStatus: withHealthSources(
       createMainDataStatus({
         warehouse: history.warehouse,
-        sourceOf: history.sourceOf,
+        sourceOf: history.sourceOf, // 「限速排队」（#3002）：同 production.ts
+        rate: () => [...(ashare?.rate() ?? []), ...custom.rate()],
         ...(history.trades ? { trades: history.trades } : {}),
         ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
       }),
