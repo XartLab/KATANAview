@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 模拟盘（#1108）在服务一侧的接线：实时行情（逐笔，没有逐笔的品种用实时行情的最新价合成）与 A 股规则。撮合在执行包（复用回放场所的 matching），
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
-import { createJudgePrices } from '@katanaview/execution/judge-price'
+import { createJudgePrices, MarketTime } from '@katanaview/execution/judge-price'
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
 import { isPerpRef, sellableOfTrades } from '@katanaview/ledger'
 import { limitPrices, localClock, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
@@ -30,7 +30,7 @@ export function createPaper(
   knows: (instrument: string) => boolean,
   /** 有品种的撮合行情断了或恢复了。 */
   onFeedChange: () => void = () => {},
-  /** 判强平用的价（#3260）：行情到了喂给它，显示和撮合不看它。用单调时钟，本机改时间不影响。 */
+  /** 行情按交易所时间过滤，强平等待期用单调时钟计时（#3260）。 */
   judge = createJudgePrices(() => performance.now()),
 ): { feed: PaperFeed; rules: PaperRules; feedDown: (instrument: string) => boolean } {
   /** 订阅过的 A 股品种最近一次实时行情（带昨收，涨跌停价由它算）。 */
@@ -52,6 +52,7 @@ export function createPaper(
   const markedTape = (
     instrument: string,
     source: NonNullable<ReturnType<ReplayScope['resolve']>>,
+    marketTime: MarketTime,
     subscribe: (onTrades: (prints: RawPrint[]) => void, onStatus: (up: boolean) => void) => (() => void) | null,
     onPrints: (prints: RawPrint[]) => void,
     onState?: (up: boolean) => void,
@@ -61,7 +62,6 @@ export function createPaper(
     let marking = false
     /** 最近一条标记价收到的时刻；断过以后，比它新的才算数。 */
     let markedAt = -Infinity
-    let markServerTime = -Infinity
     let trading = true
     const report = () => onState?.(trading || marking)
     /** 最新价和盘口是不是现在的：只看成交逐笔，断后等到第一笔真成交才算。 */
@@ -105,10 +105,7 @@ export function createPaper(
           (batch) => {
             const quote = batch.get(instrument)
             if (quote?.markPrice === undefined || !(quote.markPrice > 0)) return
-            if (quote.markServerTime !== undefined) {
-              if (quote.markServerTime < markServerTime || (last && quote.markServerTime < last.time)) return
-              markServerTime = quote.markServerTime
-            }
+            if (quote.markServerTime !== undefined && !marketTime.advance(quote.markServerTime)) return
             setMark(quote.markPrice, quote.markTime ?? 0)
             if (quote.markServerTime !== undefined) judge.marked(instrument, quote.markPrice, quote.markServerTime)
           },
@@ -123,17 +120,19 @@ export function createPaper(
       : undefined
     const stop = subscribe(
       (prints) => {
-        if (!marking && mark !== undefined) {
-          oldMark = mark
-          mark = undefined
-        }
+        const accepted: RawPrint[] = []
         for (const print of prints) {
-          if (print.time < markServerTime || (last && print.time < last.time)) continue
+          if (!marketTime.advance(print.time)) continue
+          if (!marking && mark !== undefined) {
+            oldMark = mark
+            mark = undefined
+          }
           last = print
           live = true
           shownAt = print.time
+          accepted.push(marked(print))
         }
-        onPrints(prints.map(marked))
+        if (accepted.length) onPrints(accepted)
       },
       (up) => {
         judge.link(instrument, 'last', up)
@@ -164,10 +163,14 @@ export function createPaper(
         onState?.(up)
       }
       if (ashareInstrument(instrument) === null && source.feed?.subscribeTrades) {
-        if (isPerpRef(instrument) && source.liquidationPrice) judge.open(instrument, sourceId!, source.liquidationPrice)
+        const marketTime =
+          isPerpRef(instrument) && source.liquidationPrice
+            ? judge.open(instrument, sourceId!, source.liquidationPrice)
+            : new MarketTime()
         return markedTape(
           instrument,
           source,
+          marketTime,
           (onTrades, onStatus) =>
             source.feed!.subscribeTrades!(
               { symbol: instrument },

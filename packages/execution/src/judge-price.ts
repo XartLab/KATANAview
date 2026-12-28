@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MarkSource } from './margin.ts'
 
-// 模拟盘判强平用的价（#3260、决策记录 0026）。跟界面显示、撮合用的价是两回事，那边不看这里。规则只有这几条：
+// 模拟盘展示和撮合共用交易所时间。只有强平判断要等重连稳定（#3260、决策记录 0026）：
 // - 只看来源指定的那一种价（标记价，或没有标记价的来源看成交价），没指定的来源不判；
 // - 服务启动、换来源、任何一路行情断线重连，这家交易所所有品种的判断价一起清空，等满 SETTLE_MS；这段时间里到的不判；
 // - 等满以后新到的、服务器时间不倒退的第一个价起才判；那一路还断着、超过 MAX_AGE_MS 没更新的不判。
@@ -15,6 +15,22 @@ export const MAX_AGE_MS = 60_000
 /** gap：重连以后的第一个价，越线写明是断线期间越过的。 */
 export type JudgedPrice = { price: number; source: MarkSource; gap: boolean }
 
+/** 标记价和成交按到达顺序共用一个交易所时间，重连时保留。 */
+export class MarketTime {
+  newest = -Infinity
+  /** 这一毫秒是否已经收到过标记价。 */
+  seenMark = false
+
+  advance(at: number): boolean {
+    if (at < this.newest) return false
+    if (at > this.newest) {
+      this.newest = at
+      this.seenMark = false
+    }
+    return true
+  }
+}
+
 type Row = {
   exchange: string
   kind: MarkSource
@@ -22,8 +38,7 @@ type Row = {
   /** 清空的时刻。 */
   since: number
   reconnected: boolean
-  /** 收到过的最新一条的服务器时间，等着的时候也记，清空时不清。 */
-  newest: number
+  time: MarketTime
   held: (JudgedPrice & { heardAt: number }) | null
 }
 
@@ -35,23 +50,28 @@ export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
   const clear = (exchange: string) => {
     for (const row of rows.values()) if (row.exchange === exchange) restart(row, true)
   }
-  const accept = (instrument: string, kind: MarkSource, price: number, at: number): boolean => {
+  const accept = (instrument: string, kind: MarkSource, price: number): boolean => {
     const row = rows.get(instrument)
-    if (row?.kind !== kind || at < row.newest) return false
-    // 同一毫秒可以有几笔成交；标记价同一时间再来一遍是同一条
-    if (at === row.newest && (kind === 'mark' || !row.held)) return false
-    row.newest = at
+    if (row?.kind !== kind) return false
+    if (kind === 'mark') {
+      if (row.time.seenMark) return false
+      row.time.seenMark = true
+    }
     if (now() - row.since < settleMs) return false
     row.held = { price, source: kind, gap: row.reconnected && !row.held, heardAt: now() }
     return true
   }
   return {
-    /** 开始收一个品种的行情。 */
+    /** 返回接收行情时用的时间线。展示和撮合只消费通过检查的行情。 */
     open(instrument: string, exchange: string, kind: MarkSource) {
       const old = rows.get(instrument)
       if (old && old.exchange !== exchange) clear(exchange)
-      const newest = old?.exchange === exchange ? old.newest : -Infinity
-      rows.set(instrument, { exchange, kind, up: {}, since: now(), reconnected: false, newest, held: null })
+      const time = old?.exchange === exchange ? old.time : new MarketTime()
+      rows.set(instrument, { exchange, kind, up: {}, since: now(), reconnected: false, time, held: null })
+      return time
+    },
+    ordered(instrument: string) {
+      return rows.has(instrument)
     },
     /** 这个品种的一路行情（标记价那一路、成交那一路）通了或断了。 */
     link(instrument: string, stream: MarkSource, up: boolean) {
@@ -65,11 +85,11 @@ export function createJudgePrices(now: () => number, settleMs = SETTLE_MS) {
     },
     /** 来了一条标记价。 */
     marked(instrument: string, price: number, at: number) {
-      if (accept(instrument, 'mark', price, at)) for (const listener of listeners) listener(instrument, price, at)
+      if (accept(instrument, 'mark', price)) for (const listener of listeners) listener(instrument, price, at)
     },
     /** 一笔成交轮到撮合了：撮合这一笔的地方自己接着判，不另外通知。 */
-    traded(instrument: string, price: number, at: number) {
-      accept(instrument, 'last', price, at)
+    traded(instrument: string, price: number) {
+      accept(instrument, 'last', price)
     },
     /** 现在能拿来判的价；没有是 null。 */
     price(instrument: string): JudgedPrice | null {

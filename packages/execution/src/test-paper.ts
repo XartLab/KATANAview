@@ -9,7 +9,7 @@ import {
 } from '@katanaview/ledger'
 import { why } from '@katanaview/ledger/testing'
 import { createGateway } from './gateway.ts'
-import type { JudgedPrice, JudgePrices } from './judge-price.ts'
+import { createJudgePrices, type JudgedPrice, type JudgePrices } from './judge-price.ts'
 import type { MaintenanceBracket } from './margin-rules.ts'
 import { createFakeReplayPort } from './test-port.ts'
 import type { PaperFeed, RawPrint, VenueFactory } from './types.ts'
@@ -50,10 +50,7 @@ export async function setupPaper(
   /** 重连以后还没有过新价的品种。 */
   const gaps = new Set<string>()
   const judge: JudgePrices = {
-    open: () => {},
-    link: () => {},
-    marked: () => {},
-    traded: () => {},
+    ...createJudgePrices(() => now),
     price: (instrument) => judged.get(instrument) ?? null,
     onMark: (listener) => {
       marks.add(listener)

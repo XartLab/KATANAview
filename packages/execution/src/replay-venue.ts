@@ -915,8 +915,10 @@ export function createReplayVenue({
           }
     }
     let lastTrade: number | undefined
+    // 已按品种过滤的模拟逐笔不再和批尾比时间，仍在逐笔撮合时才更新判断价。
+    const ordered = paper?.judge?.ordered(instrument)
     for (const raw of raws) {
-      if (!raw.reference && tape.current && raw.time < tape.current.time) continue
+      if (!ordered && !raw.reference && tape.current && raw.time < tape.current.time) continue
       const print = toPrint(raw)
       tape.reference = raw.reference ? print.price : undefined
       tape.shownAt = print.time
@@ -925,7 +927,7 @@ export function createReplayVenue({
       if (raw.reference) continue
       tape.current = print
       lastTrade = print.time
-      paper?.judge?.traded(instrument, raw.price, raw.time)
+      paper?.judge?.traded(instrument, raw.price)
       lastSeen.set(session, print.time)
       if (!watched || raw.only !== undefined) {
         matchOne(raw, print)

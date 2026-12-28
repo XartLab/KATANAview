@@ -174,7 +174,7 @@ async function setup({
         cashflows: [{ kind: 'withdraw', time: local(), currency: 'USDT', amount }],
       }),
     cancel: (id: string) => live.gateway.cancel(id, 'ui'),
-    judgedTrade: (name: Name, price: number) => live.judge.traded(refs[name], price, now),
+    judgedTrade: (name: Name, price: number) => live.judge.traded(refs[name], price),
     /** 下完单过 1 毫秒：跟下单同一刻的成交轮不到这张单。 */
     place: (
       name: Name,
@@ -544,6 +544,35 @@ const reconnect = (env: Env, name: Name, away: number, path: Path = 'both') => {
   env.wait(away)
   env.link(name, true, path)
 }
+
+describe('重连后按标记价止损只撮合不早于标记价的成交', () => {
+  it.each([
+    { name: '等待期内收到旧成交', markAt: 100, arrivedAt: 110, tradedAt: 50, held: '19' },
+    { name: '等待期刚结束才收到旧成交', markAt: 100, arrivedAt: SETTLE_MS + 1, tradedAt: 50, held: '19' },
+    {
+      name: '刚过等待期收到标记价和旧成交',
+      markAt: SETTLE_MS + 1,
+      arrivedAt: SETTLE_MS + 11,
+      tradedAt: SETTLE_MS - 49,
+      held: '19',
+    },
+    { name: '等待期内成交与标记价同一毫秒', markAt: 100, arrivedAt: 110, tradedAt: 100, held: '0' },
+  ])('$name', async ({ markAt, arrivedAt, tradedAt, held }) => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    expect(env.stop('bBTC', '980', 'mark').ok).toBe(true)
+    reconnect(env, 'bBTC', 60_000)
+    env.wait(markAt)
+    env.mark('bBTC', 970)
+    expect(env.held('bBTC')).toBe('19')
+    env.wait(arrivedAt - markAt)
+    env.trade('bBTC', 990, arrivedAt - tradedAt, 19)
+    expect(env.held('bBTC')).toBe(held)
+    const sells = env.trades().filter((trade) => trade.side === 'sell')
+    expect(sells.map(({ price, qty }) => [price, qty])).toEqual(held === '0' ? [['990', '19']] : [])
+    expect(env.forced()).toEqual([])
+  })
+})
 
 type Case = {
   name: string
