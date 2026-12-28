@@ -3,6 +3,7 @@ dist/
 *.log
 .DS_Store
 test-results/
+junit-reports/
 playwright-report/
 .scratchpad/
 .vitest/

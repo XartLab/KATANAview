@@ -111,3 +111,27 @@
   margin-left: 4px;
   font-size: 0;
 }
+
+/* 弹窗开着时的急停 (#3288)：位置与顶栏那个一样靠右上；去掉浏览器给 popover 的居中与边框。 */
+.kc-estop-float {
+  position: fixed;
+  inset: 4px 8px auto auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 8px;
+  overflow: visible;
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: auto;
+}
+.kc-estop-float .k-hold {
+  height: 24px;
+  min-width: 0;
+  padding: 0 8px;
+  touch-action: none;
+}

@@ -15,6 +15,7 @@ const guide = (name) => `docs/contributing/${name}.md`
 const chart = (name) => `packages/chart/docs/contributing/${name}.md`
 const agents = (name) => `docs/agents/${name}.md`
 const journeys = 'docs/product/journeys.md'
+const ashare = 'docs/product/ard/08-ashare.md'
 const trading = 'docs/architecture/trading'
 const boundary = 'docs/architecture/boundaries.md'
 const pure = 'scripts/execution-purity.test.ts'
@@ -137,12 +138,12 @@ export const routes = [
     tests: ['packages/service/src/exchanges/alpaca/records.test.ts'],
   },
   {
-    task: /A\s*股|复盘吧|交易日|龙虎榜|涨停|跌停|炸板|榜单|通达信|ashare|tradeDate|J10\b/i,
+    task: /A\s*股|复盘吧|TSP|tick-stock-panel|交易日|龙虎榜|涨停|跌停|炸板|榜单|通达信|ashare|tradeDate|J10\b/i,
     file: /(?:ashare|\/cn[/-]|\/(?:history|digest|premarket|cycle)-tools|j10-|trade-date|\/analysis\/(?:definition|board|tools|functions)\.)/,
     ids: '0005 0009 0019 0030 0044 0047',
     flows: 'J10',
     decisions: ['#2396'],
-    docs: [journeys],
+    docs: [ashare, journeys],
     tests: ['src/analysis/ashare-date.test.ts', 'packages/service/src/exchanges/ashare/day-series.test.ts'],
     probe:
       'J10 第 4 步（#2167）切两日、缺日、迟到响应。核对服务存档、显示、导出与 Agent，分清 asOf 和 availableAt。缺日不拿最新值顶替。',
@@ -152,7 +153,7 @@ export const routes = [
     file: /^src\/(?:analysis|panels\/(?:analysis|whiteboard))\//,
     ids: '0011 0030 0039 0058 0059',
     tests: ['src/analysis/board.test.ts', 'src/analysis/table-rows.test.ts'],
-    owns: 'src/analysis src/panels/analysis src/panels/whiteboard src/panels/screener src/panels/market-stats src/panels/cn-watch-rules',
+    owns: 'src/analysis src/panels/analysis src/panels/whiteboard src/panels/screener src/panels/market-stats src/panels/cn-watch-rules packages/service/src/close-pipeline',
     probe: '换视图、截断和改变分量后，复制、导出、Agent 仍读全量。核对表头重复和字段单位。',
   },
   {

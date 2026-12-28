@@ -3148,14 +3148,26 @@ msgstr "1 分钟放量比"
 msgid "1 小时"
 msgstr "1 小时"
 
+#: src/agent/paper-cycle.ts
+msgid "① 已挂单 · {qty} @ {price} · {limit}"
+msgstr "① 已挂单 · {qty} @ {price} · {limit}"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.label.Y"
 msgstr "1 年"
 
+#: src/agent/paper-cycle.ts
+msgid "① 等待挂单"
+msgstr "① 等待挂单"
+
 #: src/analysis/ashare-tools.ts
 msgid "1 进 2 晋级率"
 msgstr "1 进 2 晋级率"
+
+#: src/agent/paper-cycle.ts
+msgid "① 限价 {price} 买入 → ② 未成交撤单 → ③ 市价买入 {qty} → ④ 只减仓卖出 {qty}。只运行一次，异常停止，已发委托可能仍有效。"
+msgstr "① 限价 {price} 买入 → ② 未成交撤单 → ③ 市价买入 {qty} → ④ 只减仓卖出 {qty}。只运行一次，异常停止，已发委托可能仍有效。"
 
 #: src/analysis/history-tools.ts
 msgid "10 日"
@@ -3207,6 +3219,10 @@ msgstr "2 列 × 3 行"
 msgid "2 列 × 4 行"
 msgstr "2 列 × 4 行"
 
+#: src/agent/paper-cycle.ts
+msgid "② 已撤单 · 成交 0 · {limit}"
+msgstr "② 已撤单 · 成交 0 · {limit}"
+
 #: src/analysis/adapters/NearLimitView.tsx
 #: src/analysis/adapters/NextSealView.tsx
 #: src/analysis/adapters/SealOutcomeView.tsx
@@ -3221,6 +3237,10 @@ msgstr "2 板以上 {0} 只"
 #: src/analysis/ashare-tools.ts
 msgid "2 板及以上"
 msgstr "2 板及以上"
+
+#: src/agent/paper-cycle.ts
+msgid "② 等待撤单"
+msgstr "② 等待撤单"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "2 行"
@@ -3257,6 +3277,13 @@ msgstr "24 小时涨跌"
 msgid "2R 目标价"
 msgstr "2R 目标价"
 
+#. placeholder {0}: buy.filledQty
+#. placeholder {1}: buy.avgPrice ?? '—'
+#. placeholder {2}: buy.id
+#: src/agent/paper-cycle.ts
+msgid "③ 买入成交 · {0} @ {1} · {2}"
+msgstr "③ 买入成交 · {0} @ {1} · {2}"
+
 #: src/analysis/adapters/minute-labels.ts
 msgid "3 分钟放量比"
 msgstr "3 分钟放量比"
@@ -3290,6 +3317,10 @@ msgstr "3 日涨幅"
 #: src/analysis/adapters/SealOutcomeView.tsx
 msgid "3 板以上"
 msgstr "3 板以上"
+
+#: src/agent/paper-cycle.ts
+msgid "③ 等待买入成交"
+msgstr "③ 等待买入成交"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "3 行"
@@ -3336,6 +3367,17 @@ msgstr "4 图"
 #: src/connections/agent/alice-sim.ts
 msgid "4 小时"
 msgstr "4 小时"
+
+#. placeholder {0}: sell.filledQty
+#. placeholder {1}: sell.avgPrice ?? '—'
+#. placeholder {2}: sell.id
+#: src/agent/paper-cycle.ts
+msgid "④ 已平仓 · {0} @ {1} · {2}"
+msgstr "④ 已平仓 · {0} @ {1} · {2}"
+
+#: src/agent/paper-cycle.ts
+msgid "④ 等待平仓成交"
+msgstr "④ 等待平仓成交"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "4 行"
@@ -6755,6 +6797,7 @@ msgid "买不进"
 msgstr "买不进"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
 msgid "买入"
@@ -8539,6 +8582,7 @@ msgid "关联"
 msgstr "关联"
 
 #: src/panels/panel-menu.tsx
+#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/App.tsx
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/settings/AboutDocDialog.tsx
@@ -8928,6 +8972,7 @@ msgctxt "tooltip"
 msgid "最近发出的推送：发到哪个渠道、成没成功、失败的原因"
 msgstr "最近发出的推送：发到哪个渠道、成没成功、失败的原因"
 
+#: src/shell/agents/PendingQueue.tsx
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "最近处理的"
 msgstr "最近处理的"
@@ -9672,6 +9717,7 @@ msgstr "到最后仍在"
 msgid "到几点"
 msgstr "到几点"
 
+#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/alerts/AlertDialog.tsx
 msgid "到期"
 msgstr "到期"
@@ -10166,6 +10212,7 @@ msgid "卖 {0}"
 msgstr "卖 {0}"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
 msgid "卖出"
@@ -12545,9 +12592,22 @@ msgctxt "preset"
 msgid "委托"
 msgstr "委托"
 
+#: src/agent/paper-cycle.ts
+msgid "委托变化或意外成交"
+msgstr "委托变化或意外成交"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "委托号"
 msgstr "委托号"
+
+#: src/agent/paper-cycle.ts
+msgid "委托回执异常"
+msgstr "委托回执异常"
+
+#. placeholder {0}: row.state
+#: src/agent/paper-cycle.ts
+msgid "委托状态异常：{0}"
+msgstr "委托状态异常：{0}"
 
 #: src/ui/Cite.tsx
 msgid "字段"
@@ -12631,7 +12691,6 @@ msgid "安装版直接连"
 msgstr "安装版直接连"
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
-#: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/connections/SourcesImport.tsx
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/settings/AppSettingsDialog.tsx
@@ -13441,6 +13500,10 @@ msgstr "已停"
 msgid "已停止"
 msgstr "已停止"
 
+#: src/agent/paper-cycle.ts
+msgid "已停止 · {reason}。请核对委托和仓位。"
+msgstr "已停止 · {reason}。请核对委托和仓位。"
+
 #: src/analysis/adapters/AuctionBreakdown.tsx
 msgid "已关"
 msgstr "已关"
@@ -13710,7 +13773,6 @@ msgstr "已成交"
 msgid "ledger.order.overfilled"
 msgstr "已成交量不能大于订单量"
 
-#: src/shell/agents/PendingQueueDialog.tsx
 #: src/workspace/proposals.ts
 msgid "已执行"
 msgstr "已执行"
@@ -13766,6 +13828,11 @@ msgstr "已撤回"
 #: src/shell/settings/ImportCenter.tsx
 msgid "已撤回这一批"
 msgstr "已撤回这一批"
+
+#. placeholder {0}: row.id
+#: src/agent/paper-cycle.ts
+msgid "已撤掉没成交的委托 · {0}"
+msgstr "已撤掉没成交的委托 · {0}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/journal-and-batches.ts
@@ -15306,6 +15373,10 @@ msgstr "成交后持仓"
 msgid "ledger.trade.accountMissing"
 msgstr "成交所属的账户不存在"
 
+#: src/agent/paper-cycle.ts
+msgid "成交数量不符"
+msgstr "成交数量不符"
+
 #: src/connections/connect/connection.ts
 msgid "成交方式"
 msgstr "成交方式"
@@ -15938,6 +16009,10 @@ msgstr "持买"
 #: src/analysis/premarket-tools.ts
 msgid "持仓"
 msgstr "持仓"
+
+#: src/agent/paper-cycle.ts
+msgid "持仓不符，请核对仓位"
+msgstr "持仓不符，请核对仓位"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -19606,11 +19681,17 @@ msgstr "模拟盘"
 msgid "模拟盘"
 msgstr "模拟盘"
 
+#: src/agent/paper-cycle.ts
+msgid "模拟盘 · {account} · {instrument} · {qty}"
+msgstr "模拟盘 · {account} · {instrument} · {qty}"
+
 #: src/agent/ops.ts
+#: src/shell/agents/PendingQueueDialog.tsx
 msgid "模拟盘 {account}：平仓 {instrument}（持仓 {qty}）"
 msgstr "模拟盘 {account}：平仓 {instrument}（持仓 {qty}）"
 
 #: src/agent/ops.ts
+#: src/shell/agents/PendingQueueDialog.tsx
 msgid "模拟盘 {account}：撤销委托 {order}"
 msgstr "模拟盘 {account}：撤销委托 {order}"
 
@@ -21316,16 +21397,6 @@ msgstr "没看着的时候，{0} 条提醒发生过"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.okxNotConfirmed"
 msgstr "没能从 OKX 确认，请到交易所看"
-
-#. placeholder {0}: result.message
-#: src/shell/agents/PendingQueueDialog.tsx
-msgid "没能执行：{0}"
-msgstr "没能执行：{0}"
-
-#. placeholder {0}: result.message
-#: src/shell/agents/PendingQueueDialog.tsx
-msgid "没能拒绝：{0}"
-msgstr "没能拒绝：{0}"
 
 #: src/shell/Gate.tsx
 msgid "没能进入工作台：{enterError}"
@@ -23082,6 +23153,10 @@ msgstr "确认删除"
 msgid "确认导入"
 msgstr "确认导入"
 
+#: src/shell/agents/PendingQueueDialog.tsx
+msgid "确认并运行"
+msgstr "确认并运行"
+
 #: src/shell/settings/ImportBatchRow.tsx
 msgid "确认撤回"
 msgstr "确认撤回"
@@ -23516,6 +23591,10 @@ msgstr "等于现价"
 #: src/connections/service/engine.ts
 msgid "等引擎"
 msgstr "等引擎"
+
+#: src/agent/paper-cycle.ts
+msgid "等待台账回执超时"
+msgstr "等待台账回执超时"
 
 #: src/connections/sources/freshness.ts
 msgid "等待数据"
@@ -25218,6 +25297,10 @@ msgstr "计价货币"
 msgid "计价货币：{label}"
 msgstr "计价货币：{label}"
 
+#: src/agent/paper-cycle.ts
+msgid "计划无效、未确认或已有模拟交易运行中"
+msgstr "计划无效、未确认或已有模拟交易运行中"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orders.title"
@@ -25439,6 +25522,10 @@ msgstr "试穿"
 #: src/shell/TrialBar.tsx
 msgid "试穿中"
 msgstr "试穿中"
+
+#: src/agent/paper-cycle.ts
+msgid "该品种有其他委托"
+msgstr "该品种有其他委托"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/quotes.ts
@@ -25752,6 +25839,10 @@ msgstr "账户"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
 msgstr "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
+
+#: src/agent/paper-cycle.ts
+msgid "账户、授权、行情或交易连接已变化"
+msgstr "账户、授权、行情或交易连接已变化"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/helpers.ts
@@ -26595,6 +26686,7 @@ msgid "运行"
 msgstr "运行"
 
 #: src/connections/service/engine.ts
+#: src/shell/agents/PendingQueueDialog.tsx
 msgid "运行中"
 msgstr "运行中"
 
@@ -28156,6 +28248,10 @@ msgstr "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 #: src/connections/connect/connection-registry.ts
 msgid "连接太多了：先删掉不用的"
 msgstr "连接太多了：先删掉不用的"
+
+#: src/agent/paper-cycle.ts
+msgid "连接或授权已变化，已发指令结果待核实"
+msgstr "连接或授权已变化，已发指令结果待核实"
 
 #: src/workspace/monitors/connection-sync.ts
 msgid "连接没改成：{reason}，已恢复成本机服务里的样子"
