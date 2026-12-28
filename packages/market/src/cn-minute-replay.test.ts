@@ -199,7 +199,7 @@ describe('回放', () => {
     ])
     expect(result.triggers[0]).toMatchObject({ prev: 10.1 * (1 / 10) - 1, value: 10.3 * (1 / 10) - 1 })
     expect(result.triggers[0].time).toBe(barOpenTime('2026-12-21', '09:33'))
-    expect(result.symbols).toEqual([{ symbol: '600001.XSHG', name: null, hits: 2, reason: null }])
+    expect(result.symbols).toEqual([{ symbol: '600001.XSHG', name: null, hits: 2, closeOnlyHits: 0, reason: null }])
   })
 
   it('没触发的标的写原因；按标的 × 日写覆盖：范围外、停牌、取数出错各写各的', () => {

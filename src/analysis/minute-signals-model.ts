@@ -85,11 +85,13 @@ export type ReplayTriggerView = {
   /** 跟阈值同一个写法（比例是百分数）。 */
   value: number | null
   prev: number | null
+  /** 这一天只有每分钟收盘价。 */
+  closeOnly: boolean
 }
 
-export const DAY_STATUSES = ['ok', 'outOfRange', 'suspended', 'unusable', 'error'] as const
+export const DAY_STATUSES = ['ok', 'outOfRange', 'suspended', 'unusable', 'undecidable', 'error'] as const
 export type DayStatus = (typeof DAY_STATUSES)[number]
-export const NO_TRIGGER_REASONS = ['noData', 'notMet', 'unusable', 'error'] as const
+export const NO_TRIGGER_REASONS = ['noData', 'notMet', 'unusable', 'undecidable', 'error'] as const
 export type NoTriggerReason = (typeof NO_TRIGGER_REASONS)[number]
 
 export type ReplayDayView = {
@@ -109,6 +111,7 @@ export type ReplaySymbolView = {
   symbol: string
   name: string | null
   hits: number
+  closeOnlyHits: number
   reason: NoTriggerReason | null
   earliest: string | null
   error: string | null
@@ -147,6 +150,7 @@ export function replayOf(rows: readonly DatasetRow[], fallback: ReplayParams): R
         time,
         value: num(row.value),
         prev: num(row.prev),
+        closeOnly: (str(row.issues) ?? '').includes('closeOnly'),
       })
     } else if (row.kind === 'day') {
       const date = str(row.date)
@@ -169,6 +173,7 @@ export function replayOf(rows: readonly DatasetRow[], fallback: ReplayParams): R
         symbol,
         name: str(row.name),
         hits: num(row.hits) ?? 0,
+        closeOnlyHits: num(row.closeOnlyHits) ?? 0,
         reason: oneOf(NO_TRIGGER_REASONS, row.reason),
         earliest: str(row.earliest),
         error: str(row.error),
@@ -194,12 +199,16 @@ export function coverageTally(view: Pick<ReplayView, 'days'>): {
   flagged: number
   outOfRange: number
   missingDays: number
+  closeOnly: number
+  undecidable: number
 } {
   const ok = view.days.filter((day) => day.status === 'ok')
   return {
     total: view.days.length,
     ok: ok.length,
     flagged: ok.filter((day) => day.issues.length > 0).length,
+    closeOnly: ok.filter((day) => day.issues.includes('closeOnly')).length,
+    undecidable: view.days.filter((day) => day.status === 'undecidable').length,
     outOfRange: view.days.filter((day) => day.status === 'outOfRange').length,
     missingDays: view.days.filter((day) => day.status !== 'ok' && day.status !== 'outOfRange').length,
   }

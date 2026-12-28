@@ -7,7 +7,7 @@
 // - 分时 /appstock/app/day/query：最近 5 个交易日，每分钟「价 累计量 累计额」，带每天的昨收。有成交额（分时均价要它）。
 // - 一分钟 K /appstock/app/kline/mkline：只给最近 320 根（一天 241 根：09:30 竞价那一点 + 240），所以只够今天加前一天的后半段。有开高低。
 // 一天按分时拼成分钟柱（量、额是相邻两点累计值之差，13:00 那一点跟 11:30 同值、并进 13:01），一分钟 K 从开盘起覆盖了这一天的，开高低收与量换成一分钟 K 的，
-// 额仍按分时；覆盖不全的那天只有分时价（ohlc: false，界面标「只有分时价」）。更早的日子等 #3032（东方财富分段取的分钟长历史）合进来再接，这里不假装有。
+// 额仍按分时。320 根盖不到的那几天向主线的分钟长历史要（bars.ts，#3031，东方财富）；要到了但没从开盘给起的那天只有每分钟收盘价（ohlc: false），取数失败的那天记 barsError。
 
 import { minuteFeatureRows, minuteReplayRows } from '@katanaview/market/cn-minute-rows'
 import type { MinuteBar, MinuteDay } from '@katanaview/market/cn-minute-features'
@@ -26,7 +26,7 @@ import { WireError } from '@katanaview/market/wire/protocol'
 import { UpstreamError } from '../http.ts'
 import { marketHours } from './periods.ts'
 import { parseRef, toInstrument, volumeScale } from './symbols.ts'
-import type { Tencent, TencentDay } from './tencent.ts'
+import { MINUTE_MAX, type Tencent, type TencentDay } from './tencent.ts'
 
 const BEIJING = 8 * 3_600_000
 const MINUTE = 60_000
@@ -42,6 +42,8 @@ export type MinuteLoader = (symbol: string, signal?: AbortSignal) => Promise<Min
 const LIVE_TTL = 30_000
 const IDLE_TTL = 600_000
 const CONCURRENCY = 4
+/** 共用的那次取数自己的时限。 */
+const LOAD_TIMEOUT = 120_000
 
 export type MinuteSignals = {
   specs(): DatasetSpec[]
@@ -50,6 +52,17 @@ export type MinuteSignals = {
 }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** 只让这一个调用方不再等；共用的那次取数照跑。 */
+function unlessAborted<T>(value: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return value
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => reject(signal.reason as Error)
+    if (signal.aborted) stop()
+    else signal.addEventListener('abort', stop, { once: true })
+    void value.then(resolve, reject).finally(() => signal.removeEventListener('abort', stop))
+  })
+}
 
 /** 交易日 → 那天的北京时间正午（rulesFor 按时刻取规则）。 */
 const noonOf = (date: string) => Date.parse(`${date}T12:00:00Z`) - BEIJING
@@ -119,43 +132,74 @@ export function barsFromPoints(day: TencentDay, scale: number): MinuteBar[] {
   return bars
 }
 
-/** A 股公开数据的取法：腾讯分时（5 个交易日，带额与昨收）加一分钟 K（最近 320 根的开高低），见文件头。 */
+/** 向分钟历史要的一段：不给两头是最近的 limit 根。 */
+export type MinuteBarsRequest = { start?: number; end?: number; limit: number; signal: AbortSignal }
+
+/** 更早那段一次最多要几根：分时只有 5 个交易日，一天 241 根。 */
+const OLDER_BARS = 5 * 241
+/** 日 K 不到这么多根就当作刚上市，第一根那天是上市日（不设涨跌幅的头几天最长 5 个交易日，加上回看的 5 天）。 */
+const NEW_LISTING_BARS = 12
+/** 认上市日要的日 K 根数：比上面宽，停过牌的老股不至于被当成新股。 */
+const LISTING_PROBE = 30
+
+/** A 股公开数据的取法：腾讯分时（5 个交易日，带额与昨收）加一分钟 K（最近 320 根；更早的向分钟长历史要），见文件头。 */
 export function ashareMinuteLoader(deps: {
   tencent: Pick<Tencent, 'days'>
-  minuteBars: (symbol: string, signal?: AbortSignal) => Promise<readonly Bar[]>
+  minuteBars: (symbol: string, request: MinuteBarsRequest) => Promise<readonly Bar[]>
+  dailyBars: (symbol: string, request: MinuteBarsRequest) => Promise<readonly Bar[]>
 }): MinuteLoader {
-  return async (symbol, signal) => {
+  return async (symbol, signal = new AbortController().signal) => {
     const ref = parseRef(symbol)
     if (!ref) throw new WireError('invalid_request', `不是 A 股的品种：${symbol}`)
     const scale = volumeScale(ref)
-    const [fetched, minutes] = await Promise.all([
-      deps.tencent.days(ref, signal),
-      // 一分钟 K 取不到不整个失败：只是这几天的开高低没有，按分时价算（ohlc: false）。
-      deps.minuteBars(symbol, signal).catch((error: unknown) => {
-        if (signal?.aborted) throw error
+    let barsError: string | undefined
+    // 一分钟 K 取不到不丢掉另一段：没盖到的那几天记下原因。
+    const minuteBars = (request: Omit<MinuteBarsRequest, 'signal'>) =>
+      deps.minuteBars(symbol, { ...request, signal }).catch((error: unknown) => {
+        if (signal.aborted) throw error
+        barsError = message(error)
         return [] as readonly Bar[]
-      }),
-    ])
-    const instrument = toInstrument(ref, fetched.name ?? '')
-    const m1 = minuteBarsByDate(minutes)
-    const days = fetched.days
-      .filter((day) => day.points.length > 0)
-      .map((day): MinuteDay => {
-        const fromPoints = barsFromPoints(day, scale)
-        const amounts = new Map(fromPoints.map((bar) => [bar.clock, bar.amount]))
-        const ohlc = m1.get(day.date)
-        // 一分钟 K 从开盘给起（第一根是 09:30 竞价或 09:31）才用它；只有后半段的那天用分时。
-        const full = ohlc !== undefined && ohlc.length > 0 && ohlc[0].clock <= '09:31'
-        const bars = full ? ohlc.map((bar) => ({ ...bar, amount: amounts.get(bar.clock) ?? null })) : fromPoints
-        return {
-          symbol,
-          date: day.date,
-          prevClose: day.prevClose,
-          ...dayLimits(instrument, day.date, day.prevClose),
-          bars,
-          ohlc: full,
-        }
       })
+    const [fetched, recent, daily] = await Promise.all([
+      deps.tencent.days(ref, signal),
+      minuteBars({ limit: MINUTE_MAX }),
+      deps.dailyBars(symbol, { limit: LISTING_PROBE, signal }),
+    ])
+    const withPoints = fetched.days.filter((day) => day.points.length > 0)
+    const oldest = withPoints.map((day) => day.date).sort()[0]
+    const start = Date.parse(`${oldest}T09:00:00+08:00`)
+    const older =
+      recent.length > 0 && start < recent[0].time
+        ? await minuteBars({ start, end: recent[0].time - 1, limit: OLDER_BARS })
+        : []
+    const instrument = toInstrument(ref, fetched.name ?? '')
+    if (instrument && daily.length > 0 && daily.length < NEW_LISTING_BARS)
+      instrument.listedOn = clockOfBar(daily[0].time).date
+    const m1 = minuteBarsByDate([...older, ...recent])
+    const days = withPoints.map((day): MinuteDay => {
+      const fromPoints = barsFromPoints(day, scale)
+      const amounts = new Map(fromPoints.map((bar) => [bar.clock, bar.amount]))
+      const ohlc = m1.get(day.date)
+      // 一分钟 K 从开盘给起（第一根是 09:30 竞价或 09:31）才用它。
+      const full = ohlc !== undefined && ohlc.length > 0 && ohlc[0].clock <= '09:31'
+      // 主线的分钟取数把开盘竞价的量并进了 09:31：额也并进去，量与额算的是同一批成交。
+      const merged = full && ohlc[0].clock === '09:31' && amounts.has('09:30')
+      const amountAt = (clock: string) => {
+        const own = amounts.get(clock) ?? null
+        if (!merged || clock !== '09:31') return own
+        const auction = amounts.get('09:30') ?? null
+        return own === null || auction === null ? null : own + auction
+      }
+      return {
+        symbol,
+        date: day.date,
+        prevClose: day.prevClose,
+        ...dayLimits(instrument, day.date, day.prevClose),
+        bars: full ? ohlc.map((bar) => ({ ...bar, amount: amountAt(bar.clock) })) : fromPoints,
+        ohlc: full,
+        ...(!full && barsError !== undefined ? { barsError } : {}),
+      }
+    })
     return { name: fetched.name, days }
   }
 }
@@ -164,7 +208,7 @@ export function ashareMinuteLoader(deps: {
 export const ASHARE_MINUTE_ORIGIN: DatasetOrigin = {
   provider: 'tencent',
   official: false,
-  note: 'Tencent intraday ticks (5 trading days) and 1-minute bars (latest 320), public web data, not an official API',
+  note: 'Tencent intraday ticks (5 trading days) and 1-minute bars (latest 320, older ones from Eastmoney), public web data, not an official API',
 }
 
 /** 两张表的能力声明：读数每分钟取一次，回放只取一次（点了「回放」才取）。 */
@@ -188,14 +232,17 @@ export function createMinuteSignals(options: {
     const at = now()
     const ttl = marketHours(at) ? LIVE_TTL : IDLE_TTL
     const hit = cache.get(symbol)
-    if (hit && at - hit.at < ttl) return hit
-    const value = options.load(symbol, signal)
+    if (hit && at - hit.at < ttl) return { at: hit.at, value: unlessAborted(hit.value, signal) }
+    // 这次取数大家共用：不挂调用方的中断信号，一个面板关掉不让别的也失败。
+    const value = options.load(symbol, AbortSignal.timeout(LOAD_TIMEOUT))
     const entry = { at, value }
     cache.set(symbol, entry)
-    value.catch(() => {
+    // 没要到的不留着：下一次再要。
+    const drop = () => {
       if (cache.get(symbol) === entry) cache.delete(symbol)
-    })
-    return entry
+    }
+    value.then((loaded) => loaded.days.some((day) => day.barsError !== undefined) && drop(), drop)
+    return { at, value: unlessAborted(value, signal) }
   }
 
   const table = (dataset: string, rows: DatasetTable['rows'], asOf: number): DatasetTable => ({
@@ -220,6 +267,8 @@ export function createMinuteSignals(options: {
       throw error
     }
     const built = minuteFeatureRows(symbol, loaded.name, loaded.days, entry.at, date)
+    const failed = loaded.days.find((day) => day.date === (date ?? built?.date))?.barsError
+    if (failed !== undefined) throw new WireError('source_error', `一分钟 K 没取到：${failed}`)
     if (!built) {
       const earliest = loaded.days.map((day) => day.date).sort()[0]
       throw new WireError(

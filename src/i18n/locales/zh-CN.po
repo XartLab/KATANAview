@@ -150,6 +150,16 @@ msgstr "…还有 {0, plural, other {# 条}}"
 msgid "（{0} {1}）"
 msgstr "（{0} {1}）"
 
+#. placeholder {0}: tally.undecidable
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（{0} 判断不了）"
+msgstr "（{0} 判断不了）"
+
+#. placeholder {0}: tally.closeOnly
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（{0} 只有每分钟收盘价）"
+msgstr "（{0} 只有每分钟收盘价）"
+
 #. placeholder {0}: tally.flagged
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "（{0} 有问题）"
@@ -167,6 +177,10 @@ msgstr "（一次最多 {MAX_SOURCES} 份）"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "（之前 {0}）"
 msgstr "（之前 {0}）"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（其中 {closeOnlyHits} 次只有每分钟收盘价）"
+msgstr "（其中 {closeOnlyHits} 次只有每分钟收盘价）"
 
 #: src/workspace/store.ts
 msgid "（冲突副本）"
@@ -2077,6 +2091,10 @@ msgstr "{running, plural, other {# 个在运行}}"
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds} 秒前"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{sentence}（只有每分钟收盘价）"
+msgstr "{sentence}（只有每分钟收盘价）"
 
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "{shown} / {total} 条"
@@ -9288,6 +9306,11 @@ msgstr "删除选中的绘图"
 msgid "判断"
 msgstr "判断"
 
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "判断不了"
+msgstr "判断不了"
+
 #: src/analysis/financials-model.ts
 msgid "利润总额"
 msgstr "利润总额"
@@ -10373,10 +10396,6 @@ msgstr "只有 {have} 的，没有 {day} 的"
 msgid "只有一个时自动用它"
 msgstr "只有一个时自动用它"
 
-#: src/analysis/adapters/minute-labels.ts
-msgid "只有分时价"
-msgstr "只有分时价"
-
 #: src/workspace/store.ts
 msgid "只有图表有快捷买卖"
 msgstr "只有图表有快捷买卖"
@@ -10389,6 +10408,15 @@ msgstr "只有已接受的稿能改"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.triggerOnlyLegs"
 msgstr "只有止盈止损单能选触发价类型"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "只有每分钟收盘价"
+msgstr "只有每分钟收盘价"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "只有每分钟收盘价，判断不了"
+msgstr "只有每分钟收盘价，判断不了"
 
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
@@ -20923,6 +20951,11 @@ msgstr "涨跌与成交额"
 msgid "涨跌停（封板、开板）"
 msgstr "涨跌停（封板、开板）"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "涨跌停按现在的名字算"
+msgstr "涨跌停按现在的名字算"
+
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布"
 msgstr "涨跌分布"
@@ -25835,8 +25868,8 @@ msgid "这一句已经不在了"
 msgstr "这一句已经不在了"
 
 #: src/analysis/adapters/MinuteSignalsView.tsx
-msgid "这一天只有分时价：开高低按每分钟的价算，距高低点按收盘价的高低。"
-msgstr "这一天只有分时价：开高低按每分钟的价算，距高低点按收盘价的高低。"
+msgid "这一天只有每分钟收盘价：距日内与开盘 30 分钟高低点判断不了。"
+msgstr "这一天只有每分钟收盘价：距日内与开盘 30 分钟高低点判断不了。"
 
 #: src/analysis/cycle-tools.ts
 msgid "这一天没有 3 家以上涨停的题材"

@@ -150,3 +150,48 @@ describe('回放', () => {
     expect(long).toContain('区间最长 60 天')
   })
 })
+
+describe('只有每分钟收盘价与涨跌停的算法', () => {
+  const closeOnly: MinuteDay = { ...day, ohlc: false }
+  const replay = (feature: 'pctVsPrevClose' | 'dayHighDist' | 'limitUpDist', threshold: number) => {
+    const params = { ...defaultReplayParams('2026-12-22'), feature, op: 'gte' as const, threshold }
+    const rows = minuteReplayRows(
+      { ...params, symbols: ['600001.XSHG'], start: '2026-12-22', end: '2026-12-22' },
+      [{ symbol: '600001.XSHG', name: '甲股份', days: [closeOnly] }],
+      AFTER_CLOSE,
+    )
+    const view = replayOf(rows, params)
+    return render(
+      <MinuteReplayView
+        params={params}
+        onParams={() => {}}
+        watchlist={[]}
+        manual={{ symbols: [], bad: [], dropped: 0 }}
+        today="2026-12-22"
+        run={{ status: 'done', view }}
+        onRun={() => {}}
+        onExport={() => {}}
+        onPick={() => {}}
+        selected={null}
+      />,
+    )
+  }
+
+  it('触发列表与小结都写明来自只有每分钟收盘价的日子', () => {
+    const html = replay('pctVsPrevClose', 4)
+    expect(html).toContain('其中 1 次只有每分钟收盘价')
+  })
+
+  it('要真实高低价的特征写判断不了', () => {
+    expect(replay('dayHighDist', -1)).toContain('判断不了')
+    const built = minuteFeatureRows('600001.XSHG', '甲股份', [closeOnly], AFTER_CLOSE)!
+    const html = render(<MinuteSignalsView {...base} day={minuteDayOf(asQueried(built.rows))} />)
+    expect(html).toContain('判断不了')
+    expect(html).toContain('只有每分钟收盘价')
+    expect(html).toContain('涨跌停按现在的名字算')
+  })
+
+  it('回放用到涨跌停价时写明按现在的名字算', () => {
+    expect(replay('limitUpDist', -6)).toContain('涨跌停按现在的名字算')
+  })
+})

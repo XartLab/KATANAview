@@ -150,6 +150,16 @@ msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
 msgid "（{0} {1}）"
 msgstr " ({0} {1})"
 
+#. placeholder {0}: tally.undecidable
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（{0} 判断不了）"
+msgstr "({0} can't be judged)"
+
+#. placeholder {0}: tally.closeOnly
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（{0} 只有每分钟收盘价）"
+msgstr "({0} with minute closes only)"
+
 #. placeholder {0}: tally.flagged
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "（{0} 有问题）"
@@ -167,6 +177,10 @@ msgstr " (at most {MAX_SOURCES} at a time)"
 #: src/analysis/adapters/SealBookView.tsx
 msgid "（之前 {0}）"
 msgstr " (was {0})"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "（其中 {closeOnlyHits} 次只有每分钟收盘价）"
+msgstr "({closeOnlyHits} of them on minute closes only)"
 
 #: src/workspace/store.ts
 msgid "（冲突副本）"
@@ -2077,6 +2091,10 @@ msgstr "{running, plural, one {# running} other {# running}}"
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
 msgstr "{seconds}s ago"
+
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "{sentence}（只有每分钟收盘价）"
+msgstr "{sentence} (minute closes only)"
 
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "{shown} / {total} 条"
@@ -9288,6 +9306,11 @@ msgstr "Delete selected drawings"
 msgid "判断"
 msgstr "Verdict"
 
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "判断不了"
+msgstr "Can't be judged"
+
 #: src/analysis/financials-model.ts
 msgid "利润总额"
 msgstr "Profit before tax"
@@ -10373,10 +10396,6 @@ msgstr "Only {have} is available, not {day}"
 msgid "只有一个时自动用它"
 msgstr "Use the only one automatically"
 
-#: src/analysis/adapters/minute-labels.ts
-msgid "只有分时价"
-msgstr "Tick prices only"
-
 #: src/workspace/store.ts
 msgid "只有图表有快捷买卖"
 msgstr "Only charts have quick trade"
@@ -10389,6 +10408,15 @@ msgstr "Only accepted drafts can be edited"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.triggerOnlyLegs"
 msgstr "Only take-profit and stop-loss orders can pick a trigger price type"
+
+#: src/analysis/adapters/minute-labels.ts
+#: src/analysis/adapters/MinuteReplayView.tsx
+msgid "只有每分钟收盘价"
+msgstr "Minute closes only"
+
+#: src/analysis/adapters/minute-labels.ts
+msgid "只有每分钟收盘价，判断不了"
+msgstr "Minute closes only, can't be judged"
 
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
@@ -20923,6 +20951,11 @@ msgstr "Change and turnover"
 msgid "涨跌停（封板、开板）"
 msgstr "Limit moves (seals, opens)"
 
+#: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/MinuteSignalsView.tsx
+msgid "涨跌停按现在的名字算"
+msgstr "Limit prices use the current name"
+
 #: src/analysis/ashare-tools.ts
 msgid "涨跌分布"
 msgstr "Change distribution"
@@ -25835,8 +25868,8 @@ msgid "这一句已经不在了"
 msgstr "This sentence no longer exists"
 
 #: src/analysis/adapters/MinuteSignalsView.tsx
-msgid "这一天只有分时价：开高低按每分钟的价算，距高低点按收盘价的高低。"
-msgstr "Only tick prices this day: open, high and low use each minute's price, so distances use the high and low of closes."
+msgid "这一天只有每分钟收盘价：距日内与开盘 30 分钟高低点判断不了。"
+msgstr "This day has minute closes only: distances to the day and opening 30-minute high and low can't be judged."
 
 #: src/analysis/cycle-tools.ts
 msgid "这一天没有 3 家以上涨停的题材"

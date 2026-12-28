@@ -166,14 +166,7 @@ import { createSina, SINA_FACTOR_URL, SINA_HEADERS } from './sina.ts'
 import { createSinaFlow, SINA_MONEYFLOW_URL, sinaFlowSpecs } from './sina-flow.ts'
 import { ASHARE_VENUES, FIRST_TIME, parseRef, toInstrument } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
-import {
-  createTencent,
-  MINUTE_MAX,
-  QUOTE_BATCH,
-  TENCENT_HEADERS,
-  TENCENT_KLINE_HOSTS,
-  TENCENT_QUOTE_URL,
-} from './tencent.ts'
+import { createTencent, QUOTE_BATCH, TENCENT_HEADERS, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
 import { createThsHot, THS_HOT_URL, thsHotSpec } from './ths-hot.ts'
 
@@ -525,15 +518,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const minuteSignals = createMinuteSignals({
     load: ashareMinuteLoader({
       tencent,
-      minuteBars: async (symbol, signal) =>
-        (
-          await bars.getBarsFrom({
-            symbol,
-            interval: 'M1',
-            limit: MINUTE_MAX,
-            signal: signal ?? new AbortController().signal,
-          })
-        ).bars,
+      minuteBars: async (symbol, request) => (await bars.getBarsFrom({ symbol, interval: 'M1', ...request })).bars,
+      dailyBars: async (symbol, request) => (await bars.getBarsFrom({ symbol, interval: 'D', ...request })).bars,
     }),
     now: options.now,
     provider: 'tencent',

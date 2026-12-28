@@ -523,6 +523,7 @@
   color: var(--signal-red);
 }
 .kc-ms-reason.is-unusable,
+.kc-ms-reason.is-undecidable,
 .kc-ms-reason.is-noData {
   color: var(--signal-amber);
 }
@@ -617,4 +618,12 @@
     color-mix(in oklab, var(--signal-red) 35%, transparent) 0 2px,
     transparent 2px 5px
   );
+}
+
+.kc-ms-close-only {
+  margin-inline-start: var(--space-1);
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+  font-style: normal;
+  white-space: nowrap;
 }

@@ -72,7 +72,8 @@ export type MinuteBar = {
 
 /**
  * 一只股票一个交易日的分钟 K。prevClose 是交易所口径的昨收；limitUp / limitDown 是这一天的涨跌停价（没有涨跌幅限制的是 null）。
- * ohlc 为 false：这一天只有分时价（每分钟一个价），开高低都按收盘价写，距高低点按收盘价的高低算（腾讯一分钟 K 只给最近 320 根，更早的几天用分时补，见服务端）。
+ * ohlc 为 false：这一天只有每分钟收盘价，开高低都按收盘价写，要真实高低价的特征（NEEDS_HIGH_LOW）没有读数。
+ * barsError：这一天要一分钟 K 没要到（上游的原话）；这一天按取数出错算，不拿分时价顶。
  * truncated：数据源没有从开盘给起（只给了这一天后半段），这一天不能算。
  */
 export type MinuteDay = {
@@ -84,7 +85,11 @@ export type MinuteDay = {
   bars: readonly MinuteBar[]
   ohlc?: boolean
   truncated?: boolean
+  barsError?: string
 }
+
+/** 要分钟内真实最高最低价的特征：只有每分钟收盘价的日子判断不了。 */
+export const NEEDS_HIGH_LOW: readonly MinuteFeature[] = ['dayHighDist', 'dayLowDist', 'open30HighDist', 'open30LowDist']
 
 export type MinuteFeatureRow = { clock: string } & Record<MinuteFeature, number | null>
 
@@ -183,7 +188,7 @@ export function minuteFeatures(day: MinuteDay): MinuteFeatureRow[] {
       return before > 0 ? current / before : null
     }
     const open30Ready = bar.clock >= OPEN_30_END
-    rows.push({
+    const row: MinuteFeatureRow = {
       clock: bar.clock,
       price: bar.close,
       vwap: cumAmount !== null && cumVolume > 0 ? cumAmount / cumVolume : null,
@@ -198,7 +203,9 @@ export function minuteFeatures(day: MinuteDay): MinuteFeatureRow[] {
       open30LowDist: open30Ready ? ratio(bar.close, open30Low) : null,
       limitUpDist: ratio(bar.close, day.limitUp),
       limitDownDist: ratio(bar.close, day.limitDown),
-    })
+    }
+    if (day.ohlc === false) for (const feature of NEEDS_HIGH_LOW) row[feature] = null
+    rows.push(row)
   }
   return rows
 }
@@ -211,7 +218,7 @@ export function minuteFeatures(day: MinuteDay): MinuteFeatureRow[] {
  * - halfDay 半天市：只有上午或只有下午有柱（盘中停牌、午后复牌）。
  * - gaps 缺分钟：开着市的时段里少了分钟（不补零量，窗口照柱数往前数，见文件头）。
  * - oneWord 一字板：每根开高低收都是涨停价（或都是跌停价）。读数照算，放量比与距高低照实写。
- * - closeOnly 只有分时价：开高低按收盘价，距高低点按收盘价的高低算。
+ * - closeOnly 只有每分钟收盘价：开高低按收盘价，距高低点没有读数。
  * - noAmount 没有成交额：分时均价是 null（北交所上游不给额）。
  * - noPrevClose 没有昨收：相对昨收是 null。
  * - truncated 数据源没从开盘给起：这一天不算。

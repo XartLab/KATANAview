@@ -57,7 +57,7 @@ export type MinuteReplayProps = {
 }
 
 /** 触发表的列宽（px）：时刻「12-22 10:31」约 72px，标的「贵州茅台 600519」约 120px，读数「+10.00%」约 56px，依据「上穿 +10.00%」约 96px。推导。 */
-const WIDTH = { time: 88, symbol: 150, value: 76, basis: 112 } as const
+const WIDTH = { time: 88, symbol: 150, value: 76, basis: 112, basisMarked: 216 } as const
 
 /**
  * 依据格只写判定关系本身（「≥ 3.00×」「上穿 3.00×」）：读数与前一根已经各有一列，不再写一遍（评审 2026-12-24）。
@@ -155,7 +155,7 @@ function Coverage({ view, labels }: { view: ReplayView; labels: MinuteLabels }) 
                   return (
                     <td
                       key={date}
-                      className={`is-${look === 'unusable' ? 'suspended' : look}`}
+                      className={`is-${look === 'unusable' || look === 'undecidable' ? 'suspended' : look}`}
                       title={title(symbol, date, day)}
                     >
                       {day && day.hits > 0 ? day.hits : ''}
@@ -198,6 +198,10 @@ export function MinuteReplayView(props: MinuteReplayProps) {
   const done = props.run.status === 'done' ? props.run.view : null
   /** 带读数的完整一句（行的悬停与 CSV）：上穿写「前一根 a ≤ 阈值 < 这一根 b」，比较写「这一根 b ≥ 阈值（前一根 a）」。 */
   const basisSentence = (view: ReplayView, trigger: ReplayTriggerView): string => {
+    const sentence = plainBasis(view, trigger)
+    return trigger.closeOnly ? t`${sentence}（只有每分钟收盘价）` : sentence
+  }
+  const plainBasis = (view: ReplayView, trigger: ReplayTriggerView): string => {
     const parts = basisParts(view.op, view.threshold, trigger.value, trigger.prev)
     const prev = readingText(view.feature, parts.prev)
     const value = readingText(view.feature, parts.value)
@@ -261,7 +265,12 @@ export function MinuteReplayView(props: MinuteReplayProps) {
         text: (row) => basisSentence(done, row),
         title: (row) => basisSentence(done, row),
         csv: (row) => basisSentence(done, row),
-        cell: () => <Basis view={done} labels={labels} />,
+        cell: (row) => (
+          <>
+            <Basis view={done} labels={labels} />
+            {row.closeOnly && <em className="kc-ms-close-only">{t`只有每分钟收盘价`}</em>}
+          </>
+        ),
       },
     ]
   }, [t, done])
@@ -272,7 +281,13 @@ export function MinuteReplayView(props: MinuteReplayProps) {
     { id: 'symbol', label: t`标的`, width: WIDTH.symbol, visible: true, align: 'start' },
     { id: 'value', label: t`读数`, width: WIDTH.value, visible: true, align: 'end' },
     { id: 'prev', label: t`前一根`, width: WIDTH.value, visible: true, align: 'end' },
-    { id: 'basis', label: t`依据`, width: WIDTH.basis, visible: true, align: 'start' },
+    {
+      id: 'basis',
+      label: t`依据`,
+      width: done?.triggers.some((one) => one.closeOnly) ? WIDTH.basisMarked : WIDTH.basis,
+      visible: true,
+      align: 'start',
+    },
   ]
 
   const quick = (count: number) => set({ start: tradingDaysBack(props.today, count), end: props.today })
@@ -281,6 +296,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
   const missed = done ? done.symbols.filter((one) => one.hits === 0) : []
   const hitSymbols = done ? done.symbols.filter((one) => one.hits > 0).length : 0
   const MISSED_SHOWN = 12
+  const closeOnlyHits = done ? done.triggers.filter((one) => one.closeOnly).length : 0
 
   return (
     <div className="kc-ms-replay">
@@ -432,6 +448,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
             </span>
             <span className="kc-ms-stat">
               {t({ message: '触发', context: '分钟信号回放的小结' })} <b>{done.triggers.length}</b>
+              {closeOnlyHits > 0 && <em>{t`（其中 ${closeOnlyHits} 次只有每分钟收盘价）`}</em>}
             </span>
             <span className="kc-ms-stat">
               {t`触发的标的`} <b>{hitSymbols}</b>/{done.symbols.length}
@@ -439,7 +456,12 @@ export function MinuteReplayView(props: MinuteReplayProps) {
             <span className="kc-ms-stat" title={t`算了的只 × 日 / 区间里全部的只 × 日；有问题的照算并标出`}>
               {t`覆盖`} <b>{tally.ok}</b>/{tally.total}
               {tally.flagged > 0 && <em>{t`（${tally.flagged} 有问题）`}</em>}
+              {tally.closeOnly > 0 && <em>{t`（${tally.closeOnly} 只有每分钟收盘价）`}</em>}
+              {tally.undecidable > 0 && <em>{t`（${tally.undecidable} 判断不了）`}</em>}
             </span>
+            {(done.feature === 'limitUpDist' || done.feature === 'limitDownDist') && (
+              <span className="kc-ms-stat">{t`涨跌停按现在的名字算`}</span>
+            )}
             <span className="kc-ms-lookback">
               {earliest
                 ? t`回看到 ${earliest}：数据源只给最近几个交易日的分钟 K，更早的标「超出回看范围」`

@@ -61,7 +61,7 @@ export function useMinuteLabels(): MinuteLabels {
       halfDay: t`半天市`,
       gaps: t`缺分钟`,
       oneWord: t`一字板`,
-      closeOnly: t`只有分时价`,
+      closeOnly: t`只有每分钟收盘价`,
       noAmount: t`没有成交额`,
       noPrevClose: t`没有昨收`,
       truncated: t`没从开盘给起`,
@@ -71,12 +71,14 @@ export function useMinuteLabels(): MinuteLabels {
       outOfRange: t`超出回看范围`,
       suspended: t`停牌`,
       unusable: t`不能算`,
+      undecidable: t`判断不了`,
       error: t`取数出错`,
     },
     reason: {
       noData: t`区间里没有分钟数据`,
       notMet: t`条件没成立过`,
       unusable: t`有数据的日子都不能算`,
+      undecidable: t`只有每分钟收盘价，判断不了`,
       error: t`取数出错`,
     },
   }

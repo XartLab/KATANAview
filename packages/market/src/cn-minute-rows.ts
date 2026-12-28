@@ -157,10 +157,24 @@ export function minuteReplayRows(
     firstMissing: null,
     upTo: null,
     hits: null,
+    closeOnlyHits: null,
+    note: null,
     reason: null,
     earliest: null,
     error: null,
   }
+  // 随行走进导出的 CSV：这一行的数靠什么算的。
+  /* oxlint-disable katana-i18n/no-cjk-literal -- 数据行里的说明（导出 CSV 用），界面按 issues 与条件自己写译文 */
+  const byName = params.feature === 'limitUpDist' || params.feature === 'limitDownDist'
+  const noteOf = (closeOnly: boolean, extra: string | null = null) =>
+    [closeOnly ? '只有每分钟收盘价' : null, byName ? '涨跌停按现在的名字算' : null, extra].filter(Boolean).join('；') ||
+    null
+  const trailer = (name: { symbol: string; closeOnlyHits: number }) =>
+    noteOf(
+      result.days.some((day) => day.symbol === name.symbol && day.closeOnly),
+      name.closeOnlyHits > 0 ? `其中 ${name.closeOnlyHits} 次来自只有每分钟收盘价的日子` : null,
+    )
+  /* oxlint-enable katana-i18n/no-cjk-literal */
   const names = new Map(histories.map((history) => [history.symbol, history.name]))
   const rows: DatasetRow[] = []
   for (const trigger of result.triggers)
@@ -175,6 +189,8 @@ export function minuteReplayRows(
       time: trigger.time,
       value: displayOf(params.feature, trigger.value),
       prev: displayOf(params.feature, trigger.prev),
+      issues: trigger.closeOnly ? 'closeOnly' : null,
+      note: noteOf(trigger.closeOnly),
     })
   for (const day of result.days)
     rows.push({
@@ -192,6 +208,8 @@ export function minuteReplayRows(
       firstMissing: day.coverage?.firstMissing ?? null,
       upTo: day.upTo,
       hits: day.hits,
+      note: noteOf(day.closeOnly),
+      error: day.error ?? null,
     })
   for (const [index, one] of result.symbols.entries()) {
     const days = settled[index].days.filter((day) => day.bars.length > 0).map((day) => day.date)
@@ -202,6 +220,8 @@ export function minuteReplayRows(
       symbol: one.symbol,
       name: one.name,
       hits: one.hits,
+      closeOnlyHits: one.closeOnlyHits,
+      note: trailer(one),
       reason: one.reason,
       earliest: days.length > 0 ? days.sort()[0] : null,
       error: one.error ?? null,

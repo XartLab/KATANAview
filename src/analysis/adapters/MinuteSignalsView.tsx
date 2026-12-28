@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, DataGridHostProvider, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
-import type { MinuteFeature } from '@katanaview/market/cn-minute-features'
+import { NEEDS_HIGH_LOW, type MinuteFeature } from '@katanaview/market/cn-minute-features'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Problem } from '../../i18n/problem'
@@ -18,7 +18,7 @@ import '../../styles/minute-signals.css'
 
 // 「分钟信号」件（MinuteSignals，#3043，TSP G03 / G04）的外壳与「今天」页：上面一行切「今天 / 回放」、写品种与算到哪一分钟；
 // 「今天」：最后一根走完的那一分钟的读数（四组：价、量、位置、板），一张分时小图（价、均价、昨收、放量比竖条），下面逐分钟的表（新的在上）。
-// 点表里一行或图上一处：图上那一分钟亮起，联动组的图表跳到那一分钟。这一天的问题（一字板、缺分钟、只有分时价…）写在读数上面一行。
+// 点表里一行或图上一处：图上那一分钟亮起，联动组的图表跳到那一分钟。这一天的问题（一字板、缺分钟、只有每分钟收盘价…）写在读数上面一行。
 // 颜色：比昨收、比开盘的涨跌跟「红涨绿跌」设置（--pnl-up / --pnl-down）；放量比 ≥ 3 倍用琥珀；距高低、距涨跌停不分涨跌，用正文色。
 // 应搬到 KatanaUI 的：读数组（ReadoutGroups）与分时小图（MinuteChart）是通用的 A 股件，这次来不及发版，先放应用里（见 PR 正文）。
 
@@ -89,8 +89,9 @@ const TABLE: readonly { feature: MinuteFeature; priority: number; width: number;
   { feature: 'limitDownDist', priority: 10, width: WIDTH.pct },
 ]
 
-function ReadoutGroups({ row, labels }: { row: MinuteRowView; labels: MinuteLabels }) {
+function ReadoutGroups({ row, labels, closeOnly }: { row: MinuteRowView; labels: MinuteLabels; closeOnly: boolean }) {
   const { t } = useLingui()
+  const undecidable = t`判断不了`
   const cell = (feature: MinuteFeature, kind: 'signed' | 'hot' | 'plain' = 'plain') => {
     const value = row[feature]
     const tone =
@@ -99,7 +100,7 @@ function ReadoutGroups({ row, labels }: { row: MinuteRowView; labels: MinuteLabe
       <div className="kc-ms-read" key={feature}>
         <dt>{labels.short[feature]}</dt>
         <dd className={tone ? `is-${tone}` : undefined} title={labels.feature[feature]}>
-          {featureText(feature, value)}
+          {closeOnly && NEEDS_HIGH_LOW.includes(feature) ? undecidable : featureText(feature, value)}
         </dd>
       </div>
     )
@@ -128,6 +129,7 @@ function ReadoutGroups({ row, labels }: { row: MinuteRowView; labels: MinuteLabe
       </dl>
       <dl className="kc-ms-group">
         <p className="kc-ms-group-name">{t({ message: '板', context: '分钟信号的读数组' })}</p>
+        <p className="kc-ms-issues-note">{t`涨跌停按现在的名字算`}</p>
         {cell('limitUpDist')}
         {cell('limitDownDist')}
       </dl>
@@ -141,7 +143,10 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
   const texts = useGridCountTexts()
   const [selected, setSelected] = useState<number | null>(null)
   const { labels, day } = props
-  /* oxlint-disable react-hooks/exhaustive-deps -- 列只随语言变；读数从行里取 */
+  const closeOnly = day?.issues.includes('closeOnly') ?? false
+  const textOf = (feature: MinuteFeature, value: number | null) =>
+    closeOnly && NEEDS_HIGH_LOW.includes(feature) ? t`判断不了` : featureText(feature, value)
+  /* oxlint-disable react-hooks/exhaustive-deps -- 列只随语言与这一天有没有高低价变；读数从行里取 */
   const columns = useMemo(
     (): GridColumn<MinuteRowView>[] => [
       { id: 'clock', type: 'text', priority: 1, compact: true, rowHeader: true, text: (row) => row.clock },
@@ -150,23 +155,23 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
         type: 'number',
         priority: one.priority,
         compact: one.feature === 'pctVsPrevClose',
-        text: (row) => featureText(one.feature, row[one.feature]),
+        text: (row) => textOf(one.feature, row[one.feature]),
         sort: (row) => row[one.feature] ?? undefined,
         tone: (row) => (one.signed ? toneOf(row[one.feature]) : row[one.feature] === null ? 'muted' : undefined),
         ...(one.hot
           ? {
               render: (row: MinuteRowView) =>
                 (row[one.feature] ?? 0) >= HOT ? (
-                  <span className="kc-ms-hot">{featureText(one.feature, row[one.feature])}</span>
+                  <span className="kc-ms-hot">{textOf(one.feature, row[one.feature])}</span>
                 ) : (
-                  featureText(one.feature, row[one.feature])
+                  textOf(one.feature, row[one.feature])
                 ),
             }
           : {}),
         title: () => labels.feature[one.feature],
       })),
     ],
-    [t],
+    [t, closeOnly],
   )
   /* oxlint-enable react-hooks/exhaustive-deps */
   if (!props.symbol) return <p className="kc-ms-empty">{t`在联动组里选一只沪深京 A 股，这里逐分钟写它今天的读数。`}</p>
@@ -220,7 +225,7 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
           ))}
           <span className="kc-ms-issues-note">
             {day.issues.includes('closeOnly')
-              ? t`这一天只有分时价：开高低按每分钟的价算，距高低点按收盘价的高低。`
+              ? t`这一天只有每分钟收盘价：距日内与开盘 30 分钟高低点判断不了。`
               : day.issues.includes('gaps')
                 ? t`缺的分钟不补零量，放量比按实有的柱往前数。`
                 : day.issues.includes('noAmount')
@@ -231,7 +236,7 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
           </span>
         </p>
       )}
-      <ReadoutGroups row={latest} labels={labels} />
+      <ReadoutGroups row={latest} labels={labels} closeOnly={closeOnly} />
       <MinuteChart rows={day.rows} prevClose={day.prevClose} selected={selected} onPick={pick} />
       <DataGridHostProvider value={{ texts }}>
         <DataGrid<MinuteRowView>

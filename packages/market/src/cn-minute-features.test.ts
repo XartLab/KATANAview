@@ -178,7 +178,7 @@ describe('覆盖情况', () => {
     expect(dayCoverage({ ...of('normal'), truncated: true })).toMatchObject({ usable: false, issues: ['truncated'] })
   })
 
-  it('只有分时价的一天标 closeOnly', () => {
+  it('只有每分钟收盘价的一天标 closeOnly', () => {
     expect(dayCoverage({ ...of('normal'), ohlc: false }).issues).toEqual(['closeOnly'])
   })
 })

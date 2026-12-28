@@ -17,6 +17,7 @@ import {
   dayCoverage,
   FEATURE_UNIT,
   minuteFeatures,
+  NEEDS_HIGH_LOW,
   type DayCoverage,
   type MinuteDay,
   type MinuteFeature,
@@ -81,9 +82,10 @@ export type SymbolHistory = {
  * - ok / 有问题的（coverage.issues）：拿来算了（usable 的）；
  * - outOfRange：比能回看的最早一天还早（数据源给不到那么久，见数据集说明）；
  * - suspended：在能回看的范围里、交易日、却没有这一天的柱；
- * - inProgress：今天还没收盘，只算到走完的最后一分钟（upTo）。
+ * - inProgress：今天还没收盘，只算到走完的最后一分钟（upTo）；
+ * - undecidable：这一天只有每分钟收盘价，而条件要真实高低价，判断不了，不算进次数。
  */
-export type ReplayDayStatus = 'ok' | 'outOfRange' | 'suspended' | 'unusable' | 'error'
+export type ReplayDayStatus = 'ok' | 'outOfRange' | 'suspended' | 'unusable' | 'undecidable' | 'error'
 
 export type ReplayDay = {
   symbol: string
@@ -93,6 +95,9 @@ export type ReplayDay = {
   /** 盘中：算到哪一分钟（走完的最后一根）。收盘了是 null。 */
   upTo: string | null
   hits: number
+  /** 这一天只有每分钟收盘价。 */
+  closeOnly: boolean
+  error?: string
 }
 
 export type ReplayTrigger = {
@@ -104,15 +109,18 @@ export type ReplayTrigger = {
   time: number
   value: number | null
   prev: number | null
+  closeOnly: boolean
 }
 
 /** 没触发的原因：没有数据（取不到或范围外）、有数据但条件没成立过、都不能用（停牌、没从开盘给起）、取数出错。 */
-export type NoTriggerReason = 'noData' | 'notMet' | 'unusable' | 'error'
+export type NoTriggerReason = 'noData' | 'notMet' | 'unusable' | 'undecidable' | 'error'
 
 export type ReplaySymbol = {
   symbol: string
   name: string | null
   hits: number
+  /** hits 里有几次来自只有每分钟收盘价的日子。 */
+  closeOnlyHits: number
   /** 一次都没触发时的原因；触发过是 null。 */
   reason: NoTriggerReason | null
   error?: string
@@ -142,22 +150,46 @@ export function replayMinuteSignal(
     const earliest = history.days.length > 0 ? history.days.map((day) => day.date).sort()[0] : null
     let hits = 0
     let usable = 0
+    let closeOnlyHits = 0
+    let undecidable = 0
+    let failed = history.error
     for (const date of dates) {
       const upTo = live && date === live.today ? live.upTo : null
       if (history.error !== undefined) {
-        days.push({ symbol: history.symbol, date, status: 'error', coverage: null, upTo, hits: 0 })
+        days.push({ symbol: history.symbol, date, status: 'error', coverage: null, upTo, hits: 0, closeOnly: false })
         continue
       }
       const day = byDate.get(date)
       if (!day) {
         const status: ReplayDayStatus = earliest === null || date < earliest ? 'outOfRange' : 'suspended'
-        days.push({ symbol: history.symbol, date, status, coverage: null, upTo, hits: 0 })
+        days.push({ symbol: history.symbol, date, status, coverage: null, upTo, hits: 0, closeOnly: false })
+        continue
+      }
+      if (day.barsError !== undefined) {
+        failed ??= day.barsError
+        const error = day.barsError
+        days.push({
+          symbol: history.symbol,
+          date,
+          status: 'error',
+          coverage: null,
+          upTo,
+          hits: 0,
+          closeOnly: false,
+          error,
+        })
         continue
       }
       const coverage = dayCoverage(day, upTo)
+      const closeOnly = day.ohlc === false
       if (!coverage.usable || coverage.present === 0) {
         const status = coverage.issues.includes('suspended') ? 'suspended' : 'unusable'
-        days.push({ symbol: history.symbol, date, status, coverage, upTo, hits: 0 })
+        days.push({ symbol: history.symbol, date, status, coverage, upTo, hits: 0, closeOnly })
+        continue
+      }
+      if (closeOnly && NEEDS_HIGH_LOW.includes(condition.feature)) {
+        undecidable++
+        days.push({ symbol: history.symbol, date, status: 'undecidable', coverage, upTo, hits: 0, closeOnly })
         continue
       }
       usable++
@@ -171,27 +203,32 @@ export function replayMinuteSignal(
           time: barOpenTime(date, hit.clock),
           value: hit.value,
           prev: hit.prev,
+          closeOnly,
         })
+      if (closeOnly) closeOnlyHits += found.length
       hits += found.length
-      days.push({ symbol: history.symbol, date, status: 'ok', coverage, upTo, hits: found.length })
+      days.push({ symbol: history.symbol, date, status: 'ok', coverage, upTo, hits: found.length, closeOnly })
     }
     const reason: NoTriggerReason | null =
       hits > 0
         ? null
-        : history.error !== undefined
+        : failed !== undefined && usable === 0
           ? 'error'
           : history.days.length === 0 ||
               days.every((day) => day.symbol !== history.symbol || day.status === 'outOfRange')
             ? 'noData'
             : usable === 0
-              ? 'unusable'
+              ? undecidable > 0
+                ? 'undecidable'
+                : 'unusable'
               : 'notMet'
     symbols.push({
       symbol: history.symbol,
       name: history.name,
       hits,
+      closeOnlyHits,
       reason,
-      ...(history.error !== undefined ? { error: history.error } : {}),
+      ...(failed !== undefined ? { error: failed } : {}),
     })
   }
   triggers.sort((a, b) => a.time - b.time || a.symbol.localeCompare(b.symbol))
