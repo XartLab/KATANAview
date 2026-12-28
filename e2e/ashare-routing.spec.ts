@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { startFakeAshare, type FakeAshare } from '../packages/service/src/dev/fake-ashare.ts'
+import { mainAshareUniverse } from '../packages/service/src/dev/sim-source.ts'
 import { SIM_INSTRUMENTS, simBars } from '../packages/market/src/sim/index.ts'
 import { openViaService, startService, type Lane, type TestService } from './service-feed-support'
 
@@ -19,7 +20,7 @@ test.afterEach(async () => {
   fake = null
 })
 
-/** 模拟的沪主板 605990（价位 18.6 一带）；假上游的品种表里没有它。ref 是「代码.场所」，模拟行情和 A 股公开数据用同一套。 */
+/** 模拟的沪主板 605990；假上游的品种表里没有它。ref 是「代码.场所」，模拟行情和 A 股公开数据用同一套。 */
 const SYMBOL = '605990.XSHG'
 const instrument = SIM_INSTRUMENTS.find((item) => item.code === '605990' && item.venue === 'XSHG')!
 /** 车道上的「现在」：2026-10-23（周五）北京时间 15:30，当天已收盘。 */
@@ -103,6 +104,11 @@ test('把品种目录、日K、实时行情指到模拟行情：能力行写「�
   expect(note).toContain('实时行情 ← 模拟行情')
   expect(note).not.toContain('分钟K ←')
 
+  // 图表也会请求买卖盘。五档是独立路由，先确认切换实时行情未影响它，再切走五档。
+  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← A 股公开数据')
+  await choose(page, table, '五档盘口', '模拟行情')
+  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← 模拟行情')
+
   // 打开这只模拟的 A 股的日线：每一根都是模拟行情的价（测试自己从模拟市场算），假上游一次也没被问过它。
   const chart = await context.newPage()
   await openViaService(chart, () => lane.endpoint, {
@@ -115,7 +121,14 @@ test('把品种目录、日K、实时行情指到模拟行情：能力行写「�
     timeout: 20_000,
   })
   const shown = await bars(chart)
-  const expected = simBars(instrument, 'D', { limit: shown.length, now: NOW }).map((bar) => ({
+  // 按服务启动时的模拟市场选夹具，独立取同一时钟下的原始日线，逐根核对图表路由结果。
+  const universe = mainAshareUniverse()
+  const sampled = universe?.has(SYMBOL)
+    ? await universe
+        .feed({ now: () => NOW })
+        .getBars({ symbol: SYMBOL, interval: 'D', limit: shown.length, signal: new AbortController().signal })
+    : simBars(instrument, 'D', { limit: shown.length, now: NOW })
+  const expected = sampled.map((bar) => ({
     time: bar.time,
     close: bar.close,
   }))

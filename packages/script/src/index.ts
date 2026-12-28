@@ -37,3 +37,21 @@ export type StrategyIntent =
 
 /** 一次运行最多记多少条意图：每根最多几条，超了丢后面的（防一根里死循环调 entry 把内存撑满）。 */
 export const MAX_INTENTS_PER_BAR = 8
+
+/**
+ * 合法脚本 WASM 模块允许从 `katana` 命名空间导入的全部宿主函数（决策记录 0036 + 2026-11-15 策略接口）。
+ * `@katanaview/script/engine` 与 `@katanaview/service` 的扩展包装载校验共用这一份真源，避免白名单漂移。
+ */
+export const SCRIPT_WASM_IMPORTS = [
+  'out',
+  'input',
+  'seg',
+  'rect',
+  'stop',
+  'remove',
+  'entry',
+  'close',
+  'close_all',
+] as const
+
+export type ScriptWasmImport = (typeof SCRIPT_WASM_IMPORTS)[number]

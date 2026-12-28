@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**See whether any OKX fills or fees went missing after a reconnect.** The account panel now shows one line with the period checked and the result. When something differs, open it to compare the ledger with the exchange and jump to the original order. If the check could not cover everything, it says why'
+time: 2026-12-26T22:04:17+08:00

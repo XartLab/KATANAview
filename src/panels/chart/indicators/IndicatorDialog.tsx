@@ -4,21 +4,29 @@ import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { ChevronRight, Plus, Search, Star, X, Zap } from 'lucide-react'
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { datasetProvider } from '../../../connections/sources/sources'
 import { CRYPTO_OPEN_INTEREST } from '@katanaview/market/wire/crypto'
 import { usePanelHost } from '../../kit/host'
 import { usePanelSource } from '../../kit/symbol/resolve-symbol'
-import type { PanelContext } from '../../kit/types'
+import type { PanelDialogProps } from '../../kit/types'
 import { searchMarket, type SearchMarket } from '../../kit/symbol/search-market'
-import { PanelState } from '../../kit/PanelState'
+import { ScriptImports, useFileActions } from '../../kit/ScriptImports'
+import { applyFile, checkPine } from '../../kit/run-script'
 import { useLocaleLoaded } from '../../../i18n/use-locale-loaded'
 import { SCRIPT_REF } from '../../../analysis/script/definition'
 import { searchSavedScripts, type SavedScript } from '../../../analysis/script/library'
 import { MyScripts } from './MyScripts'
-import { EXAMPLE_SCRIPTS, type ExampleScript } from '../../../analysis/script/examples'
-import { ExampleScripts, exampleName } from './ExampleScripts'
+import { EXAMPLE_SCRIPTS, PINE_STRATEGY_EXAMPLES, type ExampleScript } from '../../../analysis/script/examples'
+import { ExampleScripts } from './ExampleScripts'
+import {
+  exampleName,
+  exampleReportName,
+  STRATEGY_GROUP_NAMES,
+  STRATEGY_GROUP_OF,
+} from '../../../analysis/script/strategy-labels'
+import { STRATEGY_GROUPS, type StrategyGroup } from '../../../analysis/pine/tv-strategies'
 import { Button } from '../../../ui/Button'
 import { closeAutoFocus, useFinalFocus } from '../../../ui/focus-return'
 import { Led } from '../../../ui/Led'
@@ -44,22 +52,26 @@ import {
 // 「我的脚本」列存下来的指标脚本（#182），加的是脚本图层。
 // 「发现」页是 KATANA 自己的：常用组合（内置指标成套添加）、最近使用、收藏。只有目录，不带数据。
 
-type Source = 'builtin' | 'scripts' | 'examples'
+type Source = 'builtin' | 'scripts' | 'examples' | 'strategies'
 type Tab = 'discover' | 'all'
 
-export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; open: boolean; onClose: () => void }) {
+export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps) {
   const host = usePanelHost()
   const returnFocus = useFinalFocus()
   const prefs = useSelector(host.store, (state) => state.prefs)
-  const [source, setSource] = useState<Source>('builtin')
+  const [source, setSource] = useState<Source>(params === 'strategies' ? 'strategies' : 'builtin')
+  const strategies = source === 'strategies'
   const [category, setCategory] = useState<'all' | IndicatorCategory>('all')
+  const [group, setGroup] = useState<'all' | StrategyGroup>('all')
   const [tab, setTab] = useState<Tab>('discover')
   const [query, setQuery] = useState('')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [active, setActive] = useState(0)
   const [message, setMessage] = useState<{ text: string; bad: boolean } | null>(null)
+  const showError = (text: string) => setMessage({ text, bad: true })
+  const files = useFileActions(showError)
 
-  // 当前图的品种由哪个数据源供数：常用组合据此判断要的逐笔、L2 有没有（#1653）；没选品种或没连上是 null。
+  // 当前图的品种由哪个数据源供数：常用组合据此判断要的逐笔有没有（#1653）；没选品种或没连上是 null。
   const dataSource = usePanelSource(ctx.instance.symbol, ctx.instance.id)
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const have = dataSource
@@ -93,17 +105,25 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
   const scripts = useMemo(() => searchSavedScripts(prefs.scripts, query), [prefs.scripts, query])
   const examples = useMemo(() => {
     const needle = query.trim().toLowerCase()
+    const items = strategies
+      ? [...EXAMPLE_SCRIPTS, ...PINE_STRATEGY_EXAMPLES].filter(
+          (item) => exampleReportName(item.id) && (group === 'all' || STRATEGY_GROUP_OF[item.id] === group),
+        )
+      : EXAMPLE_SCRIPTS
     return needle
-      ? EXAMPLE_SCRIPTS.filter((item) =>
+      ? items.filter((item) =>
           [item.id, i18n._(exampleName(item.id))].some((text) => text.toLowerCase().includes(needle)),
         )
-      : [...EXAMPLE_SCRIPTS]
+      : [...items]
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- 名字随界面语言，换语言要重搜
-  }, [query, i18n.locale])
+  }, [query, i18n.locale, strategies, group])
   const examplesOnChart = (example: ExampleScript) =>
-    ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === example.script).length
+    ctx.instance.config.layers.filter(
+      (layer) => layer.ref === (example.ref ?? SCRIPT_REF) && layer.script === example.script,
+    ).length
   const addExample = (example: ExampleScript) => {
-    const result = ctx.dispatch({ type: 'addLayer', ref: SCRIPT_REF, script: example.script })
+    const result = ctx.dispatch({ type: 'addLayer', ref: example.ref ?? SCRIPT_REF, script: example.script })
+    if (strategies && result.ok) return onClose()
     setMessage(
       result.ok
         ? { text: t`已添加 ${i18n._(exampleName(example.id))}`, bad: false }
@@ -111,10 +131,19 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     )
   }
   const scriptsOnChart = (saved: SavedScript) =>
-    ctx.instance.config.layers.filter((layer) => layer.ref === SCRIPT_REF && layer.script === saved.script).length
-  const addScript = (saved: SavedScript) => {
-    const result = ctx.dispatch({ type: 'addLayer', ref: SCRIPT_REF, script: saved.script })
-    setMessage(result.ok ? { text: t`已添加 ${saved.name}`, bad: false } : { text: result.message, bad: true })
+    ctx.instance.config.layers.filter(
+      (layer) =>
+        layer.scriptId === saved.id ||
+        (!layer.scriptId && !saved.language && layer.ref === SCRIPT_REF && layer.script === saved.script),
+    ).length
+  const addScript = async (saved: SavedScript) => {
+    if (saved.language) {
+      const check = await checkPine(saved.script)
+      if (!check.ok) return openBuilder(saved.id)
+    }
+    const result = applyFile(host, ctx.workspaceId, ctx.instance.id, saved)
+    if (result.ok) onClose()
+    else showError(result.message)
   }
 
   const add = (ref: string) => {
@@ -136,7 +165,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
     setMessage({ text: t`${plural(preset.refs.length, { other: `已添加「${preset.title}」# 个指标` })}`, bad: false })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (source === 'examples') {
+    if (source === 'examples' || strategies) {
       if (examples.length === 0) return
       if (event.key === 'ArrowDown') {
         event.preventDefault()
@@ -164,7 +193,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
       }
       if (event.key === 'Enter') {
         event.preventDefault()
-        addScript(scripts[Math.min(active, scripts.length - 1)])
+        void addScript(scripts[Math.min(active, scripts.length - 1)])
       }
       return
     }
@@ -182,9 +211,13 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
       add(hits[Math.min(active, hits.length - 1)].item.ref)
     }
   }
+  const searchInput = useRef<HTMLInputElement>(null)
   const resetActive = () => setActive(0)
-  const openBuilder = () =>
-    ctx.openDialog({ type: 'unbuilt', name: t`脚本编辑器`, reference: t`OpenMarket 构建 · ATAS 自定义指标` })
+  const openBuilder = (fileId?: string) => {
+    const result = host.showScriptPanel(ctx.instance.id, 'editor', fileId)
+    if (result.ok) onClose()
+    else showError(result.message)
+  }
 
   return (
     <Dialog
@@ -197,10 +230,16 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
         bare
         overlayClassName="kc-ib-backdrop"
         className="kc-ib"
+        onOpenAutoFocus={(event) => {
+          // 收藏、构建两个按钮排在搜索框前面，弹窗默认把焦点给它们，打开后直接敲的字会丢。
+          if (!searchInput.current) return
+          event.preventDefault()
+          searchInput.current.focus()
+        }}
         onCloseAutoFocus={closeAutoFocus(returnFocus)}
       >
         <DialogTitle bare className="kc-visually-hidden">
-          <Trans>指标</Trans>
+          {strategies ? t`图表脚本回测` : t`指标`}
         </DialogTitle>
         <DialogDescription bare className="kc-visually-hidden">
           <Trans>搜索内置指标或脚本，一点就添加到当前图表。</Trans>
@@ -224,7 +263,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             className="kc-ib-tool"
             title={t({ message: '构建', context: 'tooltip' })}
             aria-label={t`构建脚本`}
-            onClick={openBuilder}
+            onClick={() => openBuilder()}
           >
             <Zap />
           </button>
@@ -232,14 +271,16 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
         <label className="kc-ib-search">
           <Search />
           <input
-            autoFocus
-            aria-label={t`搜索指标`}
+            ref={searchInput}
+            aria-label={strategies ? t`搜索回测策略` : t`搜索指标`}
             placeholder={
-              source === 'builtin'
-                ? t`搜索内置指标（中文名或英文原名）`
-                : source === 'examples'
-                  ? t`搜索示例`
-                  : t`搜索我的脚本`
+              strategies
+                ? t`搜索回测策略`
+                : source === 'builtin'
+                  ? t`搜索内置指标（中文名或英文原名）`
+                  : source === 'examples'
+                    ? t`搜索示例`
+                    : t`搜索我的脚本`
             }
             value={query}
             onChange={(event) => {
@@ -267,6 +308,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             [
               ['builtin', t`内置`],
               ['examples', t`示例`],
+              ['strategies', t`图表脚本回测`],
               ['scripts', t`我的脚本`],
             ] as const
           ).map(([id, label]) => (
@@ -300,10 +342,34 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
             ))}
           </div>
         )}
+        {strategies && (
+          <div className="kc-ib-chips" role="group" aria-label={t`分类`}>
+            {(['all', ...STRATEGY_GROUPS] as const).map((id) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={group === id}
+                onClick={() => {
+                  setGroup(id)
+                  resetActive()
+                }}
+              >
+                {id === 'all' ? t`全部` : i18n._(STRATEGY_GROUP_NAMES[id])}
+              </button>
+            ))}
+          </div>
+        )}
+        {(strategies || source === 'scripts') && <ScriptImports open={openBuilder} onError={showError} />}
+        {files.deleted && (
+          <div role="status" className="kc-ib-status">
+            {t`已删除 ${files.deleted.saved.name}`} <Button size="sm" onClick={files.undo}>{t`撤销`}</Button>
+          </div>
+        )}
         <section className="kc-ib-card" aria-label={t`指标`}>
-          {source === 'examples' ? (
+          {source === 'examples' || strategies ? (
             <div className="kc-ib-scroll">
               <ExampleScripts
+                title={strategies ? t`添加到图表回测，不会下单` : undefined}
                 examples={examples}
                 active={Math.min(active, examples.length - 1)}
                 onChart={examplesOnChart}
@@ -319,19 +385,7 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
           ) : source === 'scripts' ? (
             <div className="kc-ib-scroll">
               {prefs.scripts.length === 0 ? (
-                <PanelState
-                  title={t({ message: '还没有脚本', context: 'tooltip' })}
-                  actions={
-                    <Button size="sm" onClick={openBuilder}>
-                      <Zap />
-                      <Trans>构建</Trans>
-                    </Button>
-                  }
-                >
-                  <p>
-                    <Trans>在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。</Trans>
-                  </p>
-                </PanelState>
+                <p className="kc-ib-empty">{t`还没有脚本，拖入 .pine 文件或粘贴代码`}</p>
               ) : (
                 <>
                   <MyScripts
@@ -340,14 +394,16 @@ export function IndicatorDialog({ ctx, open, onClose }: { ctx: PanelContext; ope
                     onChart={scriptsOnChart}
                     onActive={setActive}
                     onAdd={addScript}
-                    onRename={(saved, name) => {
-                      const result = host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
+                    onRename={async (saved, name) => {
+                      const result = await host.scriptLibraryAction({ type: 'rename', id: saved.id, name })
                       return result.ok ? null : result.message
                     }}
-                    onRemove={(saved) => {
-                      host.scriptLibraryAction({ type: 'remove', id: saved.id })
-                      setMessage({ text: t`已删除 ${saved.name}`, bad: false })
+                    onEdit={(saved) => openBuilder(saved.id)}
+                    onCopy={async (saved) => {
+                      const id = await files.copy(saved)
+                      if (id) setQuery('')
                     }}
+                    onRemove={files.remove}
                   />
                   {scripts.length === 0 && (
                     <p className="kc-ib-empty">
@@ -620,7 +676,7 @@ export function Discover({
             onClick={() => setFlowOpen((open) => !open)}
           >
             <ChevronRight aria-hidden />
-            <Trans>订单流组合（要逐笔或 L2）</Trans>
+            <Trans>订单流组合（要逐笔）</Trans>
             <span>{folded.length}</span>
           </button>
           {flowOpen && (

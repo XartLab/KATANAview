@@ -16,6 +16,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync
 import { join } from 'node:path'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import type { VaultInit } from '../protocol.ts'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 export type VaultStatus = { state: 'ready' } | { state: 'unavailable'; reason: Text }
 
@@ -72,7 +73,7 @@ export function seal(masterKey: Buffer, name: string, value: unknown): string {
 /** 解密；主密钥不对、被改过、用途不对都抛错。 */
 export function open(masterKey: Buffer, name: string, text: string): unknown {
   checkName(name)
-  const blob = JSON.parse(text) as Record<string, unknown>
+  const blob = parseJsonUnknown(text) as Record<string, unknown>
   if (blob.v !== 1 || blob.alg !== 'aes-256-gcm') throw new VaultError('不认识的密文格式')
   const field = (key: string) => {
     const value = blob[key]
@@ -83,7 +84,7 @@ export function open(masterKey: Buffer, name: string, text: string): unknown {
   decipher.setAAD(aad(name))
   decipher.setAuthTag(field('tag'))
   const plain = Buffer.concat([decipher.update(field('data')), decipher.final()])
-  return JSON.parse(plain.toString('utf8')) as unknown
+  return parseJsonUnknown(plain.toString('utf8'))
 }
 
 /** 没存过：读不到不算出错，调用方按 reason 分开处理。 */

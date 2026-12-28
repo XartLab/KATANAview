@@ -26,6 +26,7 @@ const REST_METHODS = new Set([
   'getBalance',
   'getPositions',
   'getOrderList',
+  'getAlgoOrderList',
   'getOrderHistory',
   'getFills',
 ])

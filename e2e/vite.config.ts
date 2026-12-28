@@ -28,7 +28,7 @@ const dropSourcemaps = (): Plugin => ({
 // 浏览器测试默认跑在它的打包产物上（`vp build` 一次，`vp preview` 给页面，#1678）：开发服务器一页要拉约 1500 个不打包的模块，
 // 渲染进程约 1.2 GB，同一页连开几次就 Page crashed。设 E2E_DEV=1 才用开发服务器（本地改一点跑一个 spec，不必先打包）。
 // 打包与缓存见 scripts/e2e-build.mjs；多页入口就是目录里的这几张 HTML。
-const pages = ['panel', 'agents', 'definition-diff', 'ledger', 'local-service']
+const pages = ['panel', 'agents', 'definition-diff', 'ledger', 'local-service', 'run-cost']
 
 export default defineConfig({
   root: 'e2e/harness',

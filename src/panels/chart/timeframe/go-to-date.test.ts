@@ -7,6 +7,7 @@ import {
   dayBounds,
   FOCUS_MIN_BARS,
   firstFrom,
+  fitFocus,
   focusWindow,
   intervalName,
   isDaily,
@@ -323,6 +324,15 @@ describe('落点的说明（landingNote）', () => {
 
 describe('看一段（focusWindow，面板动作 showRange）', () => {
   const MIN = 60_000
+  it('最窄柱距下先让出留白，持仓超过整屏时仍能看到进场', () => {
+    const visible = { from: 120, to: 220 }
+    const both = fitFocus(100, 180, visible)
+    expect(both.from).toBeLessThan(100)
+    expect(both.to).toBeGreaterThan(180)
+    const long = fitFocus(100, 240, visible)
+    expect(long.from).toBeLessThan(100)
+    expect(long.to).toBeGreaterThan(100)
+  })
   it('开仓前到平仓后各留一半的跨度，包含整段', () => {
     // 跨度 100 分钟的一笔，一分钟一根的图：留 50 分钟（比 20 根多）
     expect(focusWindow(1000 * MIN, 1100 * MIN, MIN)).toEqual({ from: 950 * MIN, to: 1150 * MIN })

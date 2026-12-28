@@ -376,7 +376,7 @@ impl Session {
             _ => None,
         };
         // Waiting for the provider is not the script's running time.
-        let asked = std::time::Instant::now();
+        let asked = crate::clock::Instant::now();
         let answer = self
             .security_data
             .as_ref()

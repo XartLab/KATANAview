@@ -14,6 +14,9 @@ export type CloseControls = {
   protect: (row: BookRow) => void
   /** 点盈亏数字：列出构成它的成交（#1992）。 */
   pnlFills: (row: BookRow) => void
+  /** 持仓提醒（#3067）：A 股多头叶行能设；count 是这条仓位上生效的批次提醒条数。不能设的行是 null（不画铃）。 */
+  lotState?: (row: BookRow) => { ok: boolean; why?: string; count: number } | null
+  lots?: (row: BookRow) => void
 }
 
 export const CloseControlsContext = createContext<CloseControls | null>(null)

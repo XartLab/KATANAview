@@ -115,6 +115,24 @@ describe('复权（#460）', () => {
 })
 
 describe('品种目录', () => {
+  it('盘中从上市日增补新股，底包已有的代码不重复，新股等待订阅报价', async () => {
+    const now = () => utc('2026-10-22T02:00:00')
+    fake = await startFakeAshare({
+      now,
+      listings: [
+        { code: '301639', date: '2026-10-22', name: 'IPO' },
+        { code: '301640', date: '2026-10-23', name: 'Tomorrow' },
+        { code: '600519', date: '2026-10-22', name: 'Duplicate' },
+      ],
+    })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now }).open(clock)
+    const { instruments, quotes } = await source.directory!()
+    expect(paths('/tdx/')).toEqual(['/tdx/20261021.zip'])
+    expect(instruments.find((item) => item.ref === '301639.XSHE')?.name).toBe('IPO')
+    expect(instruments.some((item) => item.ref === '301640.XSHE')).toBe(false)
+    expect(instruments.filter((item) => item.ref === '600519.XSHG')).toHaveLength(1)
+    expect(quotes.has('301639.XSHE')).toBe(false)
+  })
   it('来自最近一天的盘后包：股票、ETF、指数进目录，回购与通达信板块不进；行情是那天的收盘', async () => {
     const source = await connect()
     const { instruments, quotes } = await source.directory!()
@@ -172,7 +190,7 @@ describe('K 线', () => {
     const bars = await source.feed!.getBars({ symbol: '600519.XSHG', interval: 'D', limit: 5, signal })
     expect(bars).toHaveLength(5)
     expect(bars.at(-1)!.time).toBe(utc('2026-10-22T00:00:00'))
-    expect(paths('/tencent/')).toEqual(['/tencent/appstock/app/fqkline/get?param=sh600519,day,,,5,'])
+    expect(paths('/tencent/')).toEqual(['/tencent/appstock/app/newfqkline/get?param=sh600519,day,,,5,'])
     expect(bars.every((bar) => bar.volume % 100 === 0)).toBe(true)
   })
 
@@ -194,7 +212,7 @@ describe('K 线', () => {
     expect(bars.at(-1)!.time).toBe(end)
   })
 
-  it('历史日线走块缓存：同一段第二次不再问上游；分钟线不进缓存（腾讯只给最近 320 根，整块会残缺）', async () => {
+  it('历史日线走块缓存：同一段第二次不再问上游', async () => {
     const historyCache = createHistoryCache({ wall: () => EVENING })
     const source = await connect({ historyCache })
     // 日线的块是 UTC 对齐的 28 天（2026-08-27 起的那块到 09-24 止），整块过完了才存。
@@ -205,26 +223,6 @@ describe('K 线', () => {
     expect(asked).toBeGreaterThan(0)
     expect(await source.feed!.getBars(request)).toEqual(first)
     expect(paths('/tencent/')).toHaveLength(asked)
-
-    const minutes = { symbol: '300750.XSHE', interval: 'M5', end: utc('2026-10-21T07:00:00'), limit: 10, signal }
-    await source.feed!.getBars(minutes)
-    await source.feed!.getBars(minutes)
-    expect(paths('/tencent/appstock/app/kline/mkline')).toHaveLength(2)
-  })
-
-  it('分钟线只有最近 320 根，更早的返回空（图表当到头了），不补假柱', async () => {
-    const source = await connect()
-    const bars = await source.feed!.getBars({ symbol: '300750.XSHE', interval: 'M5', limit: 10, signal })
-    expect(bars).toHaveLength(10)
-    expect(bars.at(-1)!.time).toBe(utc('2026-10-22T06:55:00'))
-    const older = await source.feed!.getBars({
-      symbol: '300750.XSHE',
-      interval: 'M5',
-      end: utc('2026-09-01T00:00:00'),
-      limit: 10,
-      signal,
-    })
-    expect(older).toEqual([])
   })
 
   it('北交所走东方财富', async () => {
@@ -344,11 +342,15 @@ describe('数据集', () => {
       'cn.adjustFactors',
       'cn.changes',
       'cn.boards',
+      'cn.themeMembers',
+      'cn.boardRankRotation',
       'cn.breadth',
       'cn.fundFlow',
       'cn.stockFlow',
       'cn.hotStocks',
       'cn.intraday',
+      'cn.minuteFeatures',
+      'cn.minuteReplay',
       'cn.turnoverProjection',
       'cn.news',
       'cn.keyNews',
@@ -358,18 +360,25 @@ describe('数据集', () => {
       'cn.futuresOI',
       'cn.announcements',
       'cn.auction',
+      'cn.auctionQueue',
+      'cn.nearLimit',
+      'cn.auctionRecap',
+      'cn.auctionBase',
       'cn.periodRank',
       'cn.rps',
       'cn.newHigh',
       'cn.emotionStocks',
       'cn.bullHistory',
       'cn.bullPath',
+      'cn.abnormalEdge',
       'cn.boardMembers',
       'cn.sentimentHistory',
       'cn.financials',
       'cn.events',
       'cn.dailyDigest',
       'cn.closeCompare',
+      'cn.intradaySignals',
+      'cn.speed',
     ])
   })
 
@@ -424,6 +433,10 @@ describe('数据集', () => {
       board: 'main',
       last: null,
       changePercent: null,
+      open: null,
+      high: null,
+      low: null,
+      prevClose: null,
       amount: null,
       volume: null,
       turnoverRate: null,
@@ -531,27 +544,54 @@ describe('资金流向、人气榜、分时、快讯（#1801）', () => {
     })
   })
 
-  it('快讯：新的在前；正文去掉重复的【标题】，标红的是重点，关联的只留沪深京股票', async () => {
+  it('快讯：三家归并、新的在前，写明哪几家报的；会员内容、英文版、广告不收', async () => {
     const source = await connect()
     const table = await source.query!('cn.news', {}, signal)
-    expect(table.rows.map((row) => row.title)).toEqual(['Fake headline 3', 'Fake headline 2', 'Fake headline 1'])
-    expect(table.rows[1]).toMatchObject({ summary: 'Fake body text 2.', important: true, symbols: '600519.XSHG' })
-    expect(table.rows[0]).toMatchObject({ important: false, symbols: null, time: EVENING - 60_000 })
-    expect(table).toMatchObject({ asOf: EVENING - 60_000, source: { provider: 'eastmoney' } })
+    expect(table.rows.map(({ title, sources }) => ({ title, sources }))).toEqual([
+      { title: 'Fake headline 3', sources: 'eastmoney' },
+      { title: 'Fake headline 2', sources: 'jin10,eastmoney' },
+      { title: 'Fake telegraph 9', sources: 'cls' },
+      { title: 'Fake headline 1', sources: 'eastmoney' },
+    ])
+    // 标题、正文、时刻是金十那条的；重点与关联的股票几家合起来。
+    expect(table.rows[1]).toMatchObject({
+      summary: '',
+      important: true,
+      symbols: '600519.XSHG',
+      time: EVENING - 6 * 60_000,
+    })
+    expect(table.rows[2]).toMatchObject({ important: true, symbols: '600519.XSHG', subjects: 'Fake theme' })
+    expect(table).toMatchObject({ asOf: EVENING - 60_000, source: { provider: 'jin10+cls+eastmoney' } })
+    expect(table.source.incomplete).toBeUndefined()
+  })
+
+  it('快讯一家坏了照给别家并写明缺谁，重点资讯同样；三家都坏了才失败', async () => {
+    const source = await connect()
+    fake!.fail('cls', 502)
+    const table = await source.query!('cn.news', {}, signal)
+    expect(table.rows.map((row) => row.sources)).toEqual(['eastmoney', 'jin10,eastmoney', 'eastmoney'])
+    expect(table.source.incomplete).toContain('Market news unavailable (cls): ')
+    const key = await source.query!('cn.keyNews', {}, signal)
+    expect(key.source).toMatchObject({
+      provider: 'jin10+eastmoney+cninfo',
+      incomplete: expect.stringContaining('Market news unavailable (cls): '),
+    })
+    const down = await connect()
+    for (const upstream of ['jin10', 'cls', 'emnews'] as const) fake!.fail(upstream, 502)
+    await expect(down.query!('cn.news', {}, signal)).rejects.toMatchObject({
+      message: expect.stringMatching(/金十快讯.*财联社电报.*东方财富快讯/),
+    })
   })
 })
 
 describe('东方财富按域名分请求口（#1801）', () => {
   it('东方财富按域名分请求口：push2 连败三次熔断了，push2ex 的涨停池照样取得到', async () => {
     const source = await connect()
-    fake!.fail('emclist', 502)
-    for (let i = 0; i < 3; i++)
-      await expect(source.query!('cn.boards', { type: 'concept' }, signal)).rejects.toMatchObject({
-        message: expect.stringContaining('东方财富行情（push2）：上游回了 502'),
-      })
-    await expect(source.query!('cn.boards', { type: 'concept' }, signal)).rejects.toMatchObject({
-      message: expect.stringContaining('连续 3 次失败'),
-    })
+    // 北交所的日线走 push2 一族。
+    const bars = () => source.feed!.getBars({ symbol: '920992.BJSE', interval: 'D', limit: 3, signal })
+    fake!.fail('eastmoney', 502)
+    for (let i = 0; i < 3; i++) await expect(bars()).rejects.toThrow('东方财富行情（push2）：上游回了 502')
+    await expect(bars()).rejects.toThrow('连续 3 次失败')
     const pool = await source.query!('cn.limitUp', {}, signal)
     expect(pool.rows.length).toBeGreaterThan(0)
   })

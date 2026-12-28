@@ -46,8 +46,7 @@ const linesOfColor = (page: Page, rgb: [number, number, number]) =>
 
 /** 在绘图区里点一下（相对绘图区左上角）。 */
 async function plotClick(page: Page, x: number, y: number) {
-  const box = (await chart(page).locator('.kc-live-chart').boundingBox())!
-  await page.mouse.click(box.x + x, box.y + y)
+  await chart(page).locator('.kc-live-chart').click({ position: { x, y } })
 }
 
 /** 从指标窗搜一个指标，回车加到图上。 */
@@ -91,7 +90,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await expect(legend('RSI 14')).toHaveCount(1)
     await expect(chart(page).getByRole('button', { name: '指标 2' })).toBeVisible()
     const before = await plot(page)
-    await chart(page).locator('.k-tool[aria-label="设置"]').click()
+    await clickChartTool(page, /^设置(?:…|$)/)
     await page.locator('.kc-dock-object.is-menu').click()
     await page
       .getByRole('menu', { name: /^设置对象/ })
@@ -102,7 +101,8 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await length.press('Enter')
     await expect(legend('EMA 50')).toHaveCount(1)
     await expect.poll(() => plot(page)).not.toBe(before)
-    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: '关闭设置', exact: true }).click()
+    await expect(length).toBeHidden()
   })
 
   await test.step('3. 画一条趋势线和一个斐波那契回撤。', async () => {
@@ -153,7 +153,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await expect(legend('价位组')).toHaveCount(1)
     await expect.poll(async () => (await linesOfColor(page, EXTREME)).length).toBeGreaterThan(0)
     expect(await linesOfColor(page, FIB)).toHaveLength(0)
-    await chart(page).locator('.k-tool[aria-label="设置"]').click()
+    await clickChartTool(page, /^设置(?:…|$)/)
     await page.locator('.kc-dock-object.is-menu').click()
     await page
       .getByRole('menu', { name: /^设置对象/ })
@@ -168,10 +168,11 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await fib.click()
     await expect(fib).not.toBeChecked()
     await expect.poll(async () => (await linesOfColor(page, FIB)).length).toBe(0)
-    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: '关闭设置', exact: true }).click()
+    await expect(fib).toBeHidden()
   })
 
-  await test.step('7. 右键一条价位线：菜单里有「对这个条件挂告警…」，建出来的提醒就在线的价上；线外右键没有这一项。', async () => {
+  await test.step('7. 右键一条价位线：菜单里有「在标记的价加提醒…」，建出来的提醒就在线的价上；线外右键没有这一项。', async () => {
     const EXTREME: [number, number, number] = [0xb5, 0x84, 0x1a]
     // 先右键一处没有线的地方（画布上方靠边，离所有线都远）：只有通用的「添加提醒」，没有按线挂的那一项。
     const box = (await chart(page).locator('.kc-live-chart').boundingBox())!
@@ -182,12 +183,12 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     const left = box.x + box.width - 110
     await page.mouse.click(left, blank, { button: 'right' })
     await expect(page.getByRole('menuitem', { name: /^在 .* 添加提醒…/ })).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: '对这个条件挂告警…' })).toHaveCount(0)
+    await expect(page.getByRole('menuitem', { name: '在标记的价加提醒…' })).toHaveCount(0)
     await page.keyboard.press('Escape')
     // 线的位置重新量：右键一下以后图表可能重新定过价轴范围，开头量的 y 会过期。
     const [line] = await linesOfColor(page, EXTREME)
     await page.mouse.click(left, line.y, { button: 'right' })
-    await page.getByRole('menuitem', { name: '对这个条件挂告警…' }).click()
+    await page.getByRole('menuitem', { name: '在标记的价加提醒…' }).click()
     const dialog = page.getByRole('dialog', { name: '新建提醒' })
     await expect(dialog).toContainText(/现价 \d/)
     // 价是线的价（取到分的整数），不是鼠标点的那一格：点在线上偏一两个像素，价轴一个像素约几十元，落点价不会正好是整分的线价。

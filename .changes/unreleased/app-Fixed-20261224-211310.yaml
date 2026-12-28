@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Chart prices stay with the intended order ticket.** Picking a price reveals the matching ticket without linking independent panels. Switching accounts, instruments or link groups while the ticket loads discards the pending price.'
+time: 2026-12-24T21:13:10.4028939+08:00

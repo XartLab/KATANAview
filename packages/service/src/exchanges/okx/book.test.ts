@@ -83,6 +83,16 @@ describe('bookChecksum', () => {
 })
 
 describe('createBook', () => {
+  it('books 的零校验占位值按序号续接，缺序号和跳号仍拒绝', () => {
+    const feed = createBook()
+    const snapshot = message([row('99', '4')], [row('100', '6')], { prev: -1, id: 2 }, 0)
+    expect(feed.apply('snapshot', { ...snapshot, seqId: undefined }).ok).toBe(false)
+    expect(feed.apply('snapshot', snapshot).ok).toBe(true)
+    expect(feed.apply('update', message([row('99', '7')], [], { prev: 2, id: 3 }, 0)).ok).toBe(true)
+    expect(feed.levels().bids).toEqual([raw('99', '7')])
+    expect(feed.apply('update', message([], [], { prev: 4, id: 5 }, 0))).toMatchObject({ ok: false, reason: 'gap' })
+    expect(feed.levels().bids).toEqual([])
+  })
   const snapshot = (book = createBook()) => {
     const data = sealed(
       book,

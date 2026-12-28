@@ -84,8 +84,9 @@ const accountOf = (ledger: Ledger): Account => (ledger.query({ kind: 'accounts' 
 const live = (ledger: Ledger) =>
   (ledger.query({ kind: 'orders' }) as Order[]).filter((o) => o.state === 'working' || o.state === 'partial')
 
-/** 下一张限价买单 qty @100 成交：价 99 穿过 100 → 按 100 成交；最新价变成 99。 */
+/** 最新价 100 时下一张限价买单 qty @100，挂着；成交：价 99 穿过 100 → 按 100 成交；最新价变成 99。 */
 async function holdLong(env: Awaited<ReturnType<typeof setup>>, qty: string, at = 10) {
+  env.fake.feed(PERP, [rawPrint(t(at - 1), 100, 1)])
   expect(env.gateway.place(limit(env.account, 'buy', qty, '100'), 'ui')).toMatchObject({ ok: true })
   env.fake.feed(PERP, [rawPrint(t(at), 99, Number(qty))])
 }
@@ -394,7 +395,7 @@ describe('现货、A 股没有杠杆：行为不变', () => {
     }
     expect(env.gateway.check(request)).toMatchObject({ ok: true })
     expect(env.gateway.place(request, 'ui')).toMatchObject({ ok: true })
-    expect(env.gateway.margin.estimate(request)).toMatchObject({ ok: false, code: 'invalid' })
+    expect(await env.gateway.margin.estimate(request)).toMatchObject({ ok: false, code: 'invalid' })
     env.fake.feed(SPOT, [rawPrint(t(10), 99, 10000)])
     expect(env.gateway.positions(env.account)).toMatchObject([{ qty: '10000', margin: null }])
   })
@@ -493,26 +494,26 @@ describe('仓位带杠杆和保证金；预估', () => {
   it('下单前预估：名义价值、要押的保证金、成交后的可用保证金和强平价（不下单）', async () => {
     const { gateway, account, ledger } = await setup()
     // 空仓限价买 150 @100，20x 全仓：名义价值 15,000，押 750，成交后可用 10,000 − 750 = 9,250，强平价 33.47 → 34
-    expect(gateway.margin.estimate(limit(account, 'buy', '150', '100'))).toEqual({
+    expect(await gateway.margin.estimate(limit(account, 'buy', '150', '100'))).toMatchObject({
       notional: '15000',
       initialMargin: '750',
+      fees: [],
       availableBefore: '10000',
-      availableAfter: '9250',
-      liquidationPrice: '34',
+      after: { available: '9250', positions: [{ qty: '150', liquidationPrice: '34', crossPeers: 0 }] },
     })
     expect(live(ledger)).toHaveLength(0)
     // 市价单还没有最新价：没法估
-    expect(gateway.margin.estimate(market(account, 'buy', '1'))).toMatchObject({ ok: false, code: 'margin' })
+    expect(await gateway.margin.estimate(market(account, 'buy', '1'))).toMatchObject({ ok: false, code: 'margin' })
   })
 
-  it('预估把已有仓位合并进去：已持有 150 @100，再买 150 @120，均价 110，强平价按合并后的仓位算', async () => {
+  it('预估把已有仓位合并进去：已持有 150 @100，再买 150，强平价按合并后的仓位算', async () => {
     const env = await setup()
     await holdLong(env, '150')
-    // 合并后 300 @110：强平价 = (33,000 − 10,000) / (300 × 0.996) = 23,000 / 298.8 = 76.97 → 77
-    expect(env.gateway.margin.estimate(limit(env.account, 'buy', '150', '120'))).toMatchObject({
-      notional: '18000',
-      initialMargin: '900',
-      liquidationPrice: '77',
+    // 最新价 99，限价 120 是吃单，按 99 成交：合并后 300 @99.5，强平价 = (29,850 − 10,000) / (300 × 0.996) = 66.43 → 67
+    expect(await env.gateway.margin.estimate(limit(env.account, 'buy', '150', '120'))).toMatchObject({
+      notional: '14850',
+      initialMargin: '742.5',
+      after: { positions: [{ qty: '300', liquidationPrice: '67' }] },
     })
   })
 })

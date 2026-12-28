@@ -77,7 +77,7 @@ export type HandoverInput = {
   /** 收件箱的第一页：未读总数，加上已读与未读混着的前几十条（新的在前）。 */
   inbox: Reading<{ unreadCount: number; entries: readonly InboxEntry[] }>
   /** 监控读到的策略实例（引擎没接就是空数组，那是读到了）。 */
-  instances: Reading<readonly { id: string; state: string }[]>
+  instances: Reading<readonly { id: string; state: string; unclaimed?: number }[]>
   accounts: readonly HandoverAccount[]
 }
 
@@ -148,23 +148,28 @@ export function buildHandover(input: HandoverInput): Handover {
     const instances = input.instances.value
     const running = instances.filter((item) => item.state === 'running').length
     const abnormal = instances.filter((item) => ABNORMAL_STATES.has(item.state))
-    const summary =
-      abnormal.length === 0
-        ? t`${plural(running, { other: '# 个在运行' })}，没有异常`
-        : t`${plural(running, { other: '# 个在运行' })}，${plural(abnormal.length, { other: '# 个异常停止' })}`
+    const waiting = instances.filter((item) => item.unclaimed)
+    const flagged = instances.filter((item) => ABNORMAL_STATES.has(item.state) || item.unclaimed)
+    const parts = [t`${plural(running, { other: '# 个在运行' })}`]
+    if (abnormal.length > 0) parts.push(t`${plural(abnormal.length, { other: '# 个异常停止' })}`)
+    if (waiting.length > 0) parts.push(t`${plural(waiting.length, { other: '# 个有仓位等你认领' })}`)
+    if (flagged.length === 0) parts.push(t`没有异常`)
+    const summary = parts.join(t`，`)
+    const reason = (item: { state: string; unclaimed?: number }) =>
+      [ABNORMAL_STATES.has(item.state) ? abnormalReason(item.state) : '', item.unclaimed ? t`有仓位等你认领` : '']
+        .filter(Boolean)
+        .join(t`，`)
     groups.push({
       id: 'runs',
       title: t`策略运行`,
       count: null,
       unknown: null,
-      needsYou: abnormal.length > 0,
+      needsYou: flagged.length > 0,
       rows: [
         { id: 'summary', text: summary, detail: null },
-        ...abnormal
-          .slice(0, HANDOVER_ROWS)
-          .map((item) => ({ id: item.id, text: item.id, detail: abnormalReason(item.state) })),
+        ...flagged.slice(0, HANDOVER_ROWS).map((item) => ({ id: item.id, text: item.id, detail: reason(item) })),
       ],
-      more: Math.max(0, abnormal.length - HANDOVER_ROWS),
+      more: Math.max(0, flagged.length - HANDOVER_ROWS),
       target: runsTarget,
     })
   }

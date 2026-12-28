@@ -164,6 +164,12 @@
   盖一层背景色 85%，行名照画、描 2px 框（`colors.line`）；要落下的位置画一条 2px 的线（往下拖在目标行下沿，往上拖在上沿）。
   拖过别的行就把这一行挪到那一行的位置，其余依次让位；松手生效，拖回原处或按 Esc 不改。
 
+## 成交箭头的自动留白
+
+参考 [TradingView Lightweight Charts 的标记自动缩放](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesMarkersOptions)（2026-12-24 查阅）。
+`setFillMarkers` 的买入箭头从该根最低价、卖出箭头从最高价往外叠。自动贴合按可见 K 线和买卖方向分别取最大叠高。每层间距 4、箭头高 11，有文字时再加间距 1 和行高 14。最外边再留 4，单位是 CSS 像素。
+同根同侧最多按三层预留（[#719](https://github.com/XartLab/KATANAview/issues/719)），绘制和命中仍逐笔处理。价格轴倒置后留白随价格翻转。下沿有标记、导航按钮可显示时，再留出它覆盖当前窗格的高度。悬停和常显用同一高度，移入图表不会引起价格跳动。窗格过矮、更多层或为价格线标签额外避让时，外侧标记仍可能超出。
+
 ## 主图标注（指标的 marks）
 
 指标输出 `marks` 时画在主图上（`render/study-marks.ts`），在 K 线与叠加指标之后、普通层可画层之前；不管指标自己在哪一格。

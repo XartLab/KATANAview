@@ -15,7 +15,7 @@ import type { DataColumn, Tone } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import { orderColumnSpecs, orderColumns } from './orders-columns'
 import { tradeColumnSpecs, tradeColumns } from './trades-columns'
-import { instrumentCode } from './ledger-view'
+import { instrumentCode, type TradeTableRow } from './ledger-view'
 import type { DisplayZone } from '../../time/zone'
 import { formatDateTimeOrDash, formatPnl, pnlClass } from './journal-view'
 import { NoteCell } from './NoteCell'
@@ -38,30 +38,66 @@ export const executionsColumns = prefixColumns('executions', tradeColumns)
 // 「交易」页的列配置在这里（和另三张表的一起）；列的取值在 trips-columns.tsx。
 export const TRIPS_SORT = 'trips-open:desc'
 
+// 列序先看钱（净盈亏排在品种、方向、数量之后，宽 1120 时落在第一屏内），再是时间与价格，手续费、复盘这些排后面；
+// 账户放最后：只有一个账户时不显示（tripsColumnSpecsFor）。存过列设置的面板按存的来，不动。
 export const tripsColumnSpecs: ColumnSpec[] = [
-  { id: 'trips-account', label: msg`账户`, width: 110, fixed: true },
-  { id: 'trips-instrument', label: msg`品种`, width: 120 },
+  { id: 'trips-instrument', label: msg`品种`, width: 120, fixed: true },
   { id: 'trips-direction', label: msg`方向`, width: 60 },
+  { id: 'trips-qty', label: msg`数量`, width: 90, align: 'right' },
+  { id: 'trips-net', label: msg`净盈亏`, width: 120, align: 'right' },
   { id: 'trips-open', label: msg`进场时间`, width: 160 },
-  { id: 'trips-entry', label: msg`进场均价`, width: 100, align: 'right' },
   { id: 'trips-close', label: msg`出场时间`, width: 160 },
+  { id: 'trips-entry', label: msg`进场均价`, width: 100, align: 'right' },
   { id: 'trips-exit', label: msg`出场均价`, width: 100, align: 'right' },
   { id: 'trips-hold', label: msg`持仓时长`, width: 110, align: 'right' },
-  { id: 'trips-net', label: msg`净盈亏`, width: 120, align: 'right' },
+  { id: 'trips-gross', label: msg`毛盈亏`, width: 120, align: 'right' },
+  { id: 'trips-fees', label: msg`手续费`, width: 130, align: 'right' },
   { id: 'trips-mfe', label: msg`最大浮盈`, width: 130, align: 'right' },
   { id: 'trips-mae', label: msg`最大浮亏`, width: 130, align: 'right' },
-  { id: 'trips-fees', label: msg`手续费`, width: 110, align: 'right' },
   { id: 'trips-status', label: msg`状态`, width: 110 },
   { id: 'trips-reviewed', label: msg`复盘`, width: 70 },
   { id: 'trips-playbook', label: msg`剧本`, width: 130 },
   { id: 'trips-mistakes', label: msg`错误类型`, width: 160 },
+  { id: 'trips-account', label: msg`账户`, width: 110 },
 ]
+
+/** 台账里只有一个账户时，账户列没有信息：默认不显示（用户在列设置里手动打开的照旧）。 */
+export const tripsColumnSpecsFor = (accountCount: number): ColumnSpec[] =>
+  accountCount > 1
+    ? tripsColumnSpecs
+    : tripsColumnSpecs.map((spec) => (spec.id === 'trips-account' ? { ...spec, visible: false } : spec))
 
 export const JOURNAL_SORT = 'journal-open:desc'
 export const ORDERS_SORT = 'orders-time:desc'
 export const EXECUTIONS_SORT = 'executions-time:desc'
 /** 单笔页里这一笔的成交：从开仓到平仓按时间顺着看。 */
 export const TRIP_FILLS_SORT = 'executions-time:asc'
+/** 单笔页里的成交表：这一笔里每次成交的费用直接看得见（成交页里默认收着），账户和策略是同一个，不占地方。 */
+export const tripFillsColumnSpecs: ColumnSpec[] = executionsColumnSpecs.map((spec) =>
+  spec.id === 'executions-fees'
+    ? { ...spec, visible: true }
+    : spec.id === 'executions-qty'
+      ? { ...spec, width: 190 }
+      : spec.id === 'executions-account' || spec.id === 'executions-strategy'
+        ? { ...spec, visible: false }
+        : spec,
+)
+
+/** 单笔页里的一次成交；splitFrom 是反手那张整张多大（这里只写分到这一笔的一段），别的是 null。 */
+export type TripFillRow = TradeTableRow & { splitFrom: string | null }
+export const tripFillsColumns: DataColumn<TripFillRow>[] = executionsColumns.map((column) =>
+  column.id === 'executions-qty'
+    ? {
+        ...column,
+        text: (row) => {
+          const qty = formatQty(row.qty, row.places.qty)
+          return row.splitFrom === null ? qty : t`${qty}（反手，原单 ${formatQty(row.splitFrom, row.places.qty)}）`
+        },
+        title: (row) =>
+          row.splitFrom === null ? undefined : t`这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段`,
+      }
+    : column,
+)
 
 export const journalColumnSpecs: ColumnSpec[] = [
   { id: 'journal-account', label: msg`账户`, width: 110, fixed: true },
@@ -70,7 +106,7 @@ export const journalColumnSpecs: ColumnSpec[] = [
   { id: 'journal-openPrice', label: msg`开仓价`, width: 100, align: 'right' },
   { id: 'journal-qty', label: msg`方向 / 数量`, width: 110, align: 'right' },
   { id: 'journal-close', label: msg`平仓时间`, width: 160 },
-  { id: 'journal-closePrice', label: msg`平仓价`, width: 100, align: 'right' },
+  { id: 'journal-closePrice', label: msg`平仓价`, width: 130, align: 'right' },
   { id: 'journal-ticks', label: msg`盈亏（跳）`, width: 100, align: 'right' },
   { id: 'journal-pnl', label: msg`盈亏`, width: 130, align: 'right' },
   { id: 'journal-fees', label: msg`佣金`, width: 110, align: 'right' },
@@ -131,7 +167,7 @@ export function journalColumns(input: {
       kind: 'number',
       text: (row) => `${row.direction === 'long' ? t`多` : t`空`} ${formatQty(row.qty, places(row.instrument).qty)}`,
       sort: (row) => row.qty,
-      tone: (row) => (row.direction === 'long' ? 'up' : 'down'),
+      tone: (row) => (row.direction === 'long' ? 'buy' : 'sell'),
     },
     {
       id: 'journal-close',
@@ -142,7 +178,10 @@ export function journalColumns(input: {
     {
       id: 'journal-closePrice',
       kind: 'number',
-      text: (row) => formatPrice(row.closePrice, places(row.instrument).price),
+      // 强平的写在价前面：这一段不是自己平的
+      text: (row) =>
+        (row.liquidated ? `${t({ message: '强平', context: '成交来历' })} ` : '') +
+        formatPrice(row.closePrice, places(row.instrument).price),
       sort: (row) => row.closePrice,
     },
     {
