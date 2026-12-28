@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readableOn, withAlpha } from '../render/canvas'
+import { readableOn, withAlpha, labelColors } from '../render/canvas'
 import type { ChartColors } from '../model/types'
 
 // 图上按钮的共用部分（导航按钮、窗格按钮）：线条图标、按钮与成组的底的样子。颜色都来自 ChartColors，跟着图表的主题走。
@@ -69,16 +69,17 @@ export function createGroup(label: string): HTMLDivElement {
 
 /** 按钮的颜色：字用坐标轴文字色，指到时提亮并垫一层白色透明度；不能点（到头了）的压暗。 */
 export function paintGroup(group: HTMLElement, colors: ChartColors) {
-  group.style.background = colors.crosshairLabel
+  const label = labelColors(colors)
+  group.style.background = label.background
   group.style.border = `1px solid ${colors.axisLine}`
   group.style.boxShadow = floatShadow(colors.background)
-  const hover = withAlpha(colors.crosshairLabelText, 0.1)
+  const hover = withAlpha(label.text, 0.1)
   for (const button of group.querySelectorAll('button')) {
     button.style.color = colors.text
     button.onpointerenter = () => {
       if (button.disabled) return
       button.style.background = hover
-      button.style.color = colors.crosshairLabelText
+      button.style.color = label.text
     }
     button.onpointerleave = () => {
       button.style.background = 'transparent'

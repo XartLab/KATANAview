@@ -133,28 +133,80 @@ const contrast = (a: Rgba, b: Rgba) => {
 }
 
 /**
- * 十字线在价格轴与时间轴上的标签的底色与字色：colors.crosshairAxisLabel（Text），没给（null）跟 crosshairLabel（Text）。
- * 底色半透明的先叠到图底上压成不透明（底下压着别的标签也不影响字）。用户设的字色照用；没设的用主题字色，
- * 在最终这块底上不到 4.5:1 就换黑或白里更清楚的那个。
+ * 在 fill 这块底上写字：半透明的底先叠到图底上压成不透明（底下压着别的东西也不影响字）；字色用 preferred，
+ * 在最终这块底上的对比度不到 min 就换黑或白里更清楚的那个。fixed 是用户自己设的字色，照用。
  */
-export function crosshairAxisColors(colors: ChartColors): { background: string; text: string } {
-  let background = colors.crosshairAxisLabel ?? colors.crosshairLabel
-  const text = colors.crosshairAxisLabelText ?? colors.crosshairLabelText
+function readable(colors: { background?: string }, fill: string, preferred: string, min: number, fixed: boolean) {
+  let background = fill
   let solid = rgbaOf(background)
-  if (!solid) return { background, text }
+  if (!solid) return { background, text: preferred }
   if (solid[3] < 1) {
-    // 图底自己也半透明时不知道再下面是什么：按主题字色的反面垫黑或垫白。
-    const ink = rgbaOf(text)
+    // 图底自己也半透明时不知道再下面是什么：按字色的反面垫黑或垫白。
+    const ink = rgbaOf(preferred)
     const base: Rgba = ink && luminance(ink) > 0.18 ? [0, 0, 0, 1] : [255, 255, 255, 1]
-    const chart = rgbaOf(colors.background)
+    const chart = rgbaOf(colors.background ?? 'transparent')
     solid = over(solid, chart ? over(chart, base) : base)
     background = `rgb(${solid[0]}, ${solid[1]}, ${solid[2]})`
   }
-  const ink = colors.crosshairAxisLabelText === null ? rgbaOf(text) : null
-  if (!ink || contrast(over(ink, solid), solid) >= 4.5) return { background, text }
+  const ink = fixed ? null : rgbaOf(preferred)
+  if (!ink || contrast(over(ink, solid), solid) >= min) return { background, text: preferred }
   const white = contrast([255, 255, 255, 1], solid) >= contrast([0, 0, 0, 1], solid)
   return { background, text: white ? '#ffffff' : '#000000' }
 }
+
+// 主题的 crosshairLabel / crosshairLabelText 只在这个文件里读（src/panels/chart/theme-label-reads.test.ts 守着）：别处画标签、写字走下面几个函数。
+
+/** 主题的标签底与字色：底不透明，字色在这块底上看得清。 */
+export const labelColors = (
+  colors: Pick<ChartColors, 'crosshairLabel' | 'crosshairLabelText'> & { background?: string },
+) => readable(colors, colors.crosshairLabel, colors.crosshairLabelText, 4.5, false)
+
+/**
+ * 画一个标签框，返回框里写字用的颜色。opacity 是这类框本来就有的通透度（说明牌、极值标注）。
+ */
+export function paintLabelBox(
+  ctx: Ctx,
+  colors: ChartColors,
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  radius = 0,
+  opacity = 1,
+): string {
+  const { background, text } = labelColors(colors)
+  ctx.fillStyle = opacity < 1 ? withAlpha(background, opacity) : background
+  if (radius > 0) {
+    ctx.beginPath()
+    ctx.roundRect(left, top, width, height, radius)
+    ctx.fill()
+  } else ctx.fillRect(left, top, width, height)
+  return text
+}
+
+/**
+ * 不在标签框里、用主题标签字色画的东西（表头、线与点）：fill 是它实际压着的底，不给是图底。
+ * min 是换色的门槛：压在数据色块上的字只在几乎看不见时才换。
+ */
+export const themeInk = (
+  colors: ChartColors,
+  fill: string = colors.background,
+  preferred: string = colors.crosshairLabelText,
+  min = 4.5,
+) => readable(colors, fill, preferred, min, false).text
+
+/**
+ * 十字线在价格轴与时间轴上的标签的底色与字色：colors.crosshairAxisLabel（Text），没给（null）跟主题那一对。
+ * 用户单独设的这两项只管轴标签。
+ */
+export const crosshairAxisColors = (colors: ChartColors) =>
+  readable(
+    colors,
+    colors.crosshairAxisLabel ?? colors.crosshairLabel,
+    colors.crosshairAxisLabelText ?? colors.crosshairLabelText,
+    4.5,
+    colors.crosshairAxisLabelText !== null,
+  )
 
 /**
  * 横贯窗格的一条线（现价线、最高 / 最低价线、价格线）：y 是窗格内 CSS 像素，线宽取整到设备像素并对齐到整像素。

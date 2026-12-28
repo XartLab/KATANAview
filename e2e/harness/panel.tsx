@@ -14,6 +14,8 @@ import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connecti
 import { createExecutionClient, type ExecutionClient } from '../../src/execution/client'
 import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
+import { createChart } from '@katanaview/chart'
+import { drawHoldingStrip } from '../../src/panels/chart/indicators/holding-strip'
 import { drawOverlay } from '../../src/panels/heatmap/heatmap-draw'
 import { createConsoleController } from '../../src/workspace/store'
 import {
@@ -1316,6 +1318,8 @@ export type PanelHarness = {
   ): { background: string; grid: string; axis: string; muted: string; sent: unknown }
   /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
   crashPaintWorker(message: string): void
+  /** 左上角挂一张带持仓条的图，主题的标签底与字色都给成 label。 */
+  mountHoldingStrip(label: string): void
   /** 热力图十字线两块标签里画出的字的像素数；quotes 是盘口标签（档），画在十字线下面。 */
   probeLabelInk(
     tokens: Record<string, string>,
@@ -1482,6 +1486,33 @@ const harness: PanelHarness = {
       // 价格标签那一块的像素：有没有盘口压在下面，都该一模一样。
       pixels: Array.from(g.getImageData(322, 94, 70, 12).data).join(),
     }
+  },
+  mountHoldingStrip(label) {
+    const element = document.createElement('div')
+    element.id = 'holding-probe'
+    element.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:320px;z-index:2147483647'
+    document.body.append(element)
+    const api = createChart(element, {
+      intervalMs: null,
+      maxima: 'off',
+      colors: { crosshairLabel: label, crosshairLabelText: label },
+    })
+    const bars = Array.from({ length: 40 }, (_, i) => ({
+      time: i * 60_000,
+      open: 10,
+      high: 11,
+      low: 9,
+      close: 10,
+      volume: 1,
+    }))
+    api.mainSeries().setData(bars)
+    const trade = { side: 'long' as const, quantity: 1, pnl: 2, open: false, entryPrice: 10, exitPrice: 11 }
+    drawHoldingStrip(
+      api,
+      [{ ...trade, entryTime: bars[10]!.time, exitTime: bars[30]!.time, entryBar: 10, exitBar: 30 }],
+      null,
+      () => {},
+    )
   },
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。
   crashPaintWorker: (message: string) => paintWorker?.postMessage({ type: 'crash', message }),

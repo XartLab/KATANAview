@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { labelColors } from '../render/canvas'
 import type { ChartLabelId } from '../model/labels'
 import type { ChartColors, LegendBox } from '../model/types'
 import { floatShadow } from './button-kit'
@@ -52,8 +53,9 @@ export function createLatestButton(
   return {
     relabel,
     paint(colors) {
-      button.style.background = colors.crosshairLabel
-      button.style.color = colors.crosshairLabelText
+      const label = labelColors(colors)
+      button.style.background = label.background
+      button.style.color = label.text
       button.style.border = `1px solid ${colors.axisLine}`
       button.style.boxShadow = floatShadow(colors.background)
     },

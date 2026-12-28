@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatTableValue } from '../model/format'
 import type { StudyTable, TableRow } from '../studies/types'
-import { px, scaleFont, type Ctx } from './canvas'
+import { px, scaleFont, type Ctx, paintLabelBox, themeInk } from './canvas'
 import type { Frame } from './frame'
 
 // 表格副图（指标输出 table 时的画法）：每根柱一列、每行一项统计，照 ATAS Cluster Statistics 的画法
@@ -211,7 +211,8 @@ function paintValues(
       const value = row.values[index]
       if (value === null || value === undefined) return
       const fill = shade(row, index, max[r]) ?? colors.background
-      ctx.fillStyle = luminance(fill) > 150 ? colors.background : colors.crosshairLabelText
+      // 亮格子用图底色、暗格子用主题字色；只在几乎看不见时（两色撞上）换黑白。
+      ctx.fillStyle = themeInk(colors, fill, luminance(fill) > 150 ? colors.background : undefined, 1.5)
       const x = table.align === 'center' ? left + width / 2 : left + inset
       ctx.fillText(formatTableValue(value, row.format, frame.precision, timeZone), x, (g.edges[r] + g.edges[r + 1]) / 2)
     })
@@ -239,7 +240,7 @@ function paintHeaders(
   ctx.fill()
   if (!text) return
   ctx.font = scaleFont(frame.options.font, dpr)
-  ctx.fillStyle = colors.crosshairLabelText
+  ctx.fillStyle = themeInk(colors, headerFill(colors))
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   table.rows.forEach((row, r) => ctx.fillText(row.title, px(TEXT_INSET, dpr), (edges[r] + edges[r + 1]) / 2))
@@ -267,9 +268,7 @@ export function drawTableHover(ctx: Ctx, frame: Frame, table: StudyTable, index:
   const center = (g.edges[r] + g.edges[r + 1]) / 2
   const x = Math.min(px(frame.layout.paneWidth, dpr) - width, g.left(index + 1) + px(6, dpr))
   const top = Math.min(g.edges[g.edges.length - 1] - height, Math.max(0, Math.round(center - height / 2)))
-  ctx.fillStyle = colors.crosshairLabel
-  ctx.fillRect(x, top, width, height)
-  ctx.fillStyle = colors.crosshairLabelText
+  ctx.fillStyle = paintLabelBox(ctx, colors, x, top, width, height)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x + width / 2, top + height / 2)
