@@ -117,6 +117,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   QuotesGrid: ['table'],
   // 分钟信号（#3043）：只认 cn.minuteFeatures 的列，回放由件自己取，同上不进「换个画法」的候选。
   MinuteSignals: ['series'],
+  // 分数周期（#2643）：要阶段的 id 与语气、阈值，同样不进「换个画法」的候选。
+  ScoreCycle: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */

@@ -57,6 +57,7 @@ msgstr "- When the message mentions \"confirm\", it stops first and asks you to 
 msgid "- 这段字是一段一段写出来的；"
 msgstr "- This text is written out in pieces;"
 
+#: src/analysis/regime-tools.ts
 #: src/analysis/tools.ts
 #: src/shell/agents/handover-model.ts
 #: src/workspace/proposals.ts
@@ -170,6 +171,7 @@ msgid "…还有 {0, plural, other {# 条}}"
 msgstr "…and {0, plural, one {# more entry} other {# more entries}}"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "（"
 msgstr " ("
 
@@ -367,6 +369,25 @@ msgstr "{0}"
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "{0} · {1, plural, other {# 格}}"
 msgstr "{0} · {1, plural, one {# pane} other {# panes}}"
+
+#. placeholder {0}: band.name
+#. placeholder {1}: band.from
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "{0} · {1} 以上"
+msgstr "{0} · {1} and above"
+
+#. placeholder {0}: band.name
+#. placeholder {1}: band.to
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "{0} · {1} 以下"
+msgstr "{0} · below {1}"
+
+#. placeholder {0}: band.name
+#. placeholder {1}: band.from
+#. placeholder {2}: band.to
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "{0} · {1} 到 {2}"
+msgstr "{0} · {1} to {2}"
 
 #. placeholder {0}: roleText[role]
 #. placeholder {1}: members.length
@@ -3549,6 +3570,7 @@ msgid "2 板以上 {0} 只"
 msgstr "{0} on 2+ boards"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "2 板及以上"
 msgstr "2+ boards"
 
@@ -3665,6 +3687,10 @@ msgstr "How close 3-, 10-, and 30-day deviations are to exchange abnormal volati
 msgid "3×3"
 msgstr "3×3"
 
+#: src/analysis/regime-tools.ts
+msgid "30 偏弱"
+msgstr "30 Lean weak"
+
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/history-tools.ts
 msgid "30 日"
@@ -3718,6 +3744,10 @@ msgstr "4 rows"
 msgid "40 日"
 msgstr "40 days"
 
+#: src/analysis/regime-tools.ts
+msgid "45 震荡"
+msgstr "45 Range"
+
 #: src/analysis/tools.ts
 msgid "5 分钟"
 msgstr "5 minutes"
@@ -3739,6 +3769,14 @@ msgstr "5 columns"
 msgid "5 日"
 msgstr "5 days"
 
+#: src/analysis/regime-tools.ts
+msgid "5 日后平均"
+msgstr "5 days later avg"
+
+#: src/analysis/regime-tools.ts
+msgid "5 日后没有数"
+msgstr "no 5-day data"
+
 #: src/shell/workspace/layout-preset-names.ts
 msgid "5 行"
 msgstr "5 rows"
@@ -3750,6 +3788,10 @@ msgstr "Top gainers and losers over 5, 10, 20, 30 and 60 days, computed from the
 #: src/analysis/ashare-tools.ts
 msgid "50、120、250 日相对强度，三线红、双线红、一线红，今日新入池与出池，价格位置"
 msgstr "50, 120 and 250-day relative strength: three, two or one line red, new entrants and exits today, price position"
+
+#: src/analysis/regime-tools.ts
+msgid "55 偏强"
+msgstr "55 Lean strong"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "6 列"
@@ -3817,6 +3859,10 @@ msgstr "7-day change"
 #: src/analysis/ashare-tools.ts
 msgid "7×24 财经快讯，新的在上面，第二行是正文，重点标「重要」"
 msgstr "24/7 financial flash news, newest on top, body text on the second line, key items marked Important"
+
+#: src/analysis/regime-tools.ts
+msgid "70 强势"
+msgstr "70 Strong"
 
 #: src/shell/workspace/layout-preset-names.ts
 msgid "8 列"
@@ -4893,8 +4939,13 @@ msgstr "KATANA built-in analysis tool · News and announcements deduplicated and
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-market-regime.reference"
+msgid "panel.analysis-tool.cn-review-regime.reference"
 msgstr "Built-in KATANA analysis tool · sentiment score curve with level bands, limit-up counts, six cycle phases, five ladder indicators with percentiles (follows the TSP market regime page)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-regime-phases.reference"
+msgstr "KATANA built-in analysis tool · Segments, average and longest days for each sentiment-cycle phase, and every segment's dates (after tick-stock-panel's sentiment cycle page)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4993,6 +5044,11 @@ msgstr "KATANA built-in analysis tool · See which sectors net inflow moved betw
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-regime-ladder.reference"
+msgstr "KATANA built-in analysis tool · Today's five ladder readings and their percentiles (after tick-stock-panel's sentiment cycle page)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-hot-boards.reference"
 msgstr "KATANA built-in analysis tool · concept and industry sectors ranked by change (features after tick-stock-panel Concept heat)"
 
@@ -5078,6 +5134,11 @@ msgstr "KATANA built-in tool · broken limit-ups that fell the most (losers on t
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-regime.reference"
+msgstr "KATANA built-in analysis tool · Regime score and its five levels, sentiment-cycle phase, four sub-scores and \"what next\" (after tick-stock-panel's market regime page, computed day by day from this machine's daily bars archive)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-day-ladder.reference"
 msgstr "KATANA built-in analysis tool · Consecutive limit-up and losing-streak ladders derived from daily bars (based on tick-stock-panel limit_ladder)"
 
@@ -5120,6 +5181,11 @@ msgstr "KATANA built-in analysis tool · Scores the opening auction with editabl
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-auction.reference"
 msgstr "KATANA built-in analysis tool · Opening auction board with themes, streak tier, path and same-day / next-day returns, and how the strongest auction stocks did (after Fupanba's auction page and TSP's benchmark; data are the snapshots this local service saves during the auction)"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-regime-trend.reference"
+msgstr "KATANA built-in analysis tool · Regime score trend over a sentiment-cycle band, with limit-up, limit-down and ladder series (after tick-stock-panel's market regime page)"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7331,6 +7397,7 @@ msgid "主力资金净流入或净流出最多的票，带主力占比、涨跌�
 msgstr "Stocks with the largest main-force net inflow or outflow, with share, change and turnover; click a row to link"
 
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "主升"
 msgstr "Main rally"
@@ -7919,6 +7986,10 @@ msgstr "Within ±20% of the day's value"
 msgid "今天的值 ±30%"
 msgstr "Within ±30% of the day's value"
 
+#: src/analysis/ashare-tools.ts
+msgid "今天的环境综合分与五档、情绪周期阶段与天数、四个子分，以及同档、同阶段的日子之后怎么走"
+msgstr "Today's regime score and level, sentiment-cycle phase and its length, four sub-scores, and what followed days in the same regime or phase"
+
 #: src/shell/menus/menu-badges.ts
 msgid "今天的监控事件"
 msgstr "today's monitor events"
@@ -8071,6 +8142,10 @@ msgstr "Close at current price"
 #: src/shell/ReplayOrderDialog.tsx
 msgid "仍按现在的行情挂"
 msgstr "Place on live market"
+
+#: src/analysis/regime-tools.ts
+msgid "从"
+msgstr "From"
 
 #. placeholder {0}: clock(first)
 #: src/analysis/adapters/AuctionHoldView.tsx
@@ -8631,6 +8706,7 @@ msgid "信息"
 msgstr "Info"
 
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "修复"
 msgstr "Recovery"
@@ -8687,12 +8763,14 @@ msgstr "Preferences"
 #: src/analysis/adapters/AuctionScoreView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "偏弱"
 msgstr "Weak"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "偏强"
 msgstr "Firm"
@@ -9831,6 +9909,10 @@ msgstr "Recent pushes"
 msgid "最近错误"
 msgstr "Last error"
 
+#: src/analysis/regime-tools.ts
+msgid "最长天数"
+msgstr "Longest"
+
 #: src/connections/service/engine.ts
 msgid "最长持仓分钟数"
 msgstr "Maximum holding minutes"
@@ -9866,6 +9948,7 @@ msgstr "Highest board"
 #: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/adapters/LadderReplayView.tsx
 #: src/analysis/adapters/MarketHeadView.tsx
+#: src/analysis/regime-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "最高连板"
 msgstr "Longest streak"
@@ -9881,6 +9964,7 @@ msgid "service.limitUp.ruleGone"
 msgstr "The rule that created it has been modified or deleted"
 
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "冰点"
 msgstr "Freeze"
@@ -10000,6 +10084,10 @@ msgstr "Boards"
 msgid "出池"
 msgstr "Exited pool"
 
+#: src/analysis/regime-tools.ts
+msgid "出现几段"
+msgstr "Segments"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.engine.state.error"
@@ -10021,6 +10109,7 @@ msgstr "Error: {0}"
 msgid "分"
 msgstr "Score"
 
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "分位"
 msgstr "Percentile"
@@ -10028,6 +10117,10 @@ msgstr "Percentile"
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "分位 50 是近一年的中位；贡献 = (分位 − 50) ÷ 进合成的项数，各项相加再加 50 就是读数。没数或样本不足的成分不进合成，不当 0 也不当中性。"
 msgstr "Percentile 50 is the median of the past year; contribution = (percentile − 50) ÷ components used, and the contributions plus 50 make the reading. Components with no data or too short a history are left out, not counted as 0 or neutral."
+
+#: src/analysis/regime-tools.ts
+msgid "分位是今天的值在所选区间里排第几（0 最低，100 最高）；最高连板即市场高度。最高连板、2 板及以上与晋级率的逐日走势看「环境走势」底下的分项小线图。"
+msgstr "Percentile ranks today's value within the selected range (0 lowest, 100 highest); top streak is the market height. See the small charts under Regime trend for the daily path of the top streak, 2+ boards and promotion rate."
 
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "分层"
@@ -10049,6 +10142,10 @@ msgstr "Staged take-profit"
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "分数"
 msgstr "Score"
+
+#: src/analysis/view-switch.ts
+msgid "分数周期"
+msgstr "Score cycle"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -10216,6 +10313,10 @@ msgstr "Intraday minute features"
 #: src/analysis/views/IntradayView.tsx
 msgid "分钟额"
 msgstr "Minute turnover"
+
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "分项"
+msgstr "Breakdown"
 
 #: src/analysis/adapters/AuctionBreakdown.tsx
 msgid "分项构成"
@@ -10586,6 +10687,7 @@ msgstr "Profit before tax"
 msgid "利润表"
 msgstr "Income statement"
 
+#: src/analysis/regime-tools.ts
 #: src/analysis/tools.ts
 msgid "到"
 msgstr "to"
@@ -10978,6 +11080,7 @@ msgstr "Matches {alias}"
 #: src/analysis/formula-texts.ts
 #: src/analysis/history-tools.ts
 #: src/analysis/market-trend-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/shell/alerts/WatchFields.tsx
 msgid "区间"
 msgstr "Range"
@@ -12230,6 +12333,10 @@ msgstr "<0>{resonanceCount}</0> match two or more"
 msgid "同期对照 · 区间重叠 ≥ 50%"
 msgstr "Same period · overlap ≥ 50%"
 
+#: src/analysis/regime-tools.ts
+msgid "同档、同阶段是近 250 个交易日里的平均，样本少时参考意义有限。"
+msgstr "Same-regime and same-phase figures are averages over the last 250 trading days; small samples mean little."
+
 #: src/workspace/store.ts
 msgid "同步方式只有 off、layout、global"
 msgstr "Sync mode can only be off, layout or global"
@@ -12254,6 +12361,10 @@ msgstr "Link symbols by group"
 #: src/shell/workspace/DockSync.tsx
 msgid "同组同品种的面板各自开启后同步价格范围。双列或单侧盘口独立滚动。"
 msgstr "Enable on each panel with the same group and symbol to sync price ranges. Two-column and single-sided books scroll independently."
+
+#: src/analysis/regime-tools.ts
+msgid "同阶段"
+msgstr "Same phase"
 
 #: src/analysis/tools.ts
 msgid "名义价值（USDT）"
@@ -12466,6 +12577,7 @@ msgstr "S"
 
 #: src/analysis/adapters/BullHistoryView.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "启动"
 msgstr "Start"
@@ -13738,6 +13850,7 @@ msgid "大面、大肉：日内回撤或反弹达到一个涨跌停幅度的家�
 msgstr "Big drops and rebounds: stocks whose intraday move from the high or low reached one daily price limit. Pressure tier: the highest previous streak among big drops and limit-downs. Gaps break the lines."
 
 #: src/analysis/adapters/FormulaHeader.tsx
+#: src/analysis/regime-tools.ts
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "天"
 msgstr "days"
@@ -13747,9 +13860,18 @@ msgctxt "历史牛股的列头：区间交易日数"
 msgid "天"
 msgstr "Days"
 
+#: src/analysis/regime-tools.ts
+msgid "天："
+msgstr "days: "
+
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "天数"
 msgstr "Days"
+
+#: src/analysis/regime-tools.ts
+msgid "天有数）"
+msgstr "days with data)"
 
 #: src/shell/settings/TranslationEditor.tsx
 msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
@@ -14017,6 +14139,10 @@ msgstr "Actual"
 #: src/analysis/adapters/NextSealView.tsx
 msgid "实际再涨停"
 msgstr "Sealed again this time"
+
+#: src/analysis/regime-tools.ts
+msgid "家"
+msgstr "stocks"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -14359,6 +14485,7 @@ msgstr "Seal time distribution: half-hour slots, bar height is the number of sto
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/connections/sources/dataset-names.ts
 msgid "封板率"
 msgstr "Seal rate"
@@ -15526,16 +15653,22 @@ msgstr "Market status"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
-msgid "panel.analysis-tool.cn-market-regime.title"
+msgid "panel.analysis-tool.cn-review-regime.title"
 msgstr "Market regime"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/board.ts
 #: src/analysis/review-tools.ts
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
 #: src/workspace/templates/templates.ts
 msgid "市场环境"
 msgstr "Market regime"
+
+#: src/connections/agent/agent-trust.ts
+#: src/connections/sources/dataset-names.ts
+msgid "市场环境走势"
+msgstr "Market regime history"
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/review-tools.ts
@@ -15556,6 +15689,10 @@ msgstr "Market Stats"
 #: src/connections/agent/agent-trust.ts
 msgid "市场阶段"
 msgstr "Market phase"
+
+#: src/analysis/ashare-tools.ts
+msgid "市场高度、首板与 2 板以上家数、晋级率、梯队完整度今天的值，与它们在所选区间里的百分位"
+msgstr "Today's market height, first boards, 2+ board count, promotion rate and ladder completeness, with their percentiles within the selected range"
 
 #: src/shell/menus/LayoutMenu.tsx
 #: src/shell/menus/quick-search-model.ts
@@ -15719,6 +15856,10 @@ msgstr "Avg 2+ limit-ups"
 #: src/analysis/cycle-tools.ts
 msgid "平均名次"
 msgstr "Avg rank"
+
+#: src/analysis/regime-tools.ts
+msgid "平均天数"
+msgstr "Average days"
 
 #: src/analysis/market-trend-tools.ts
 msgid "平均换手"
@@ -16089,6 +16230,7 @@ msgstr "References full table ({0} rows)"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/market-trend-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "弱势"
 msgstr "Very weak"
@@ -16129,6 +16271,7 @@ msgstr "Strong bearish"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/market-trend-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "强势"
 msgstr "Strong"
@@ -16213,6 +16356,7 @@ msgstr "Net income attributable to parent YoY (YTD vs YTD)"
 msgid "归母所有者权益"
 msgstr "Equity attributable to parent"
 
+#: src/analysis/adapters/ScoreCycleView.tsx
 #: src/shell/workspace/DockSync.tsx
 msgid "当前"
 msgstr "Current"
@@ -17282,6 +17426,7 @@ msgid "把这句话发给你的 Agent（它得能在浏览器里运行脚本，�
 msgstr "Send this text to your Agent. It must be able to run scripts in a browser, such as Claude Code, Codex or Cursor."
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "投机"
 msgstr "Speculation"
 
@@ -17295,6 +17440,7 @@ msgid "投资活动现金流净额"
 msgstr "Investing cash flow"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "抗跌"
 msgstr "Resilience"
 
@@ -19420,6 +19566,10 @@ msgstr ""
 msgid "旧规则未核对"
 msgstr "Old rule not verified"
 
+#: src/analysis/regime-tools.ts
+msgid "早于"
+msgstr "Before"
+
 #: src/analysis/tools.ts
 msgid "早报"
 msgstr "Morning brief"
@@ -19835,6 +19985,7 @@ msgstr "Promoted {done}/{total}"
 
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "晋级率"
 msgstr "Promotion rate"
@@ -20840,6 +20991,7 @@ msgstr "Extreme greed"
 #: src/analysis/adapters/LadderBoard.tsx
 #: src/analysis/adapters/PrevSealedView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "板"
 msgstr "boards"
 
@@ -21284,7 +21436,18 @@ msgstr "The bridge is connected, but the QMT client is not (miniQMT is not runni
 msgid "梯队"
 msgstr "Ladder"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
+msgid "梯队五项"
+msgstr "Ladder five"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-regime-ladder.title"
+msgstr "Ladder five"
+
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "梯队完整度"
 msgstr "Ladder completeness"
@@ -21639,6 +21802,10 @@ msgstr "Next-day seal rate"
 msgid "次日封板率（均值）"
 msgstr "Next-day seal rate (mean)"
 
+#: src/analysis/regime-tools.ts
+msgid "次日平均"
+msgstr "next day avg"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.paper.auctionNoBrackets"
@@ -21665,6 +21832,10 @@ msgstr "Next-day premium (mean)"
 #: src/analysis/adapters/AuctionRecapCard.tsx
 msgid "次日未收盘"
 msgstr "Next day not closed"
+
+#: src/analysis/regime-tools.ts
+msgid "次日没有数"
+msgstr "no next-day data"
 
 #: src/analysis/history-tools.ts
 msgid "次日涨停"
@@ -22098,6 +22269,10 @@ msgstr "Polled every {0} s"
 #: src/analysis/premarket-tools.ts
 msgid "每一项的报价时刻是上游自己写的，各市场收盘时间不同，所以不一样；上游没给时刻的、或这一项取不到的，格子写「—」，不拿取数时刻顶、不写 0。期货涨跌幅对昨结算，上游没写昨结算的口径（待核对）。数据来自腾讯行情与新浪行情的公开网页接口，不是官方 API。"
 msgstr "Each item's quote time is the one upstream gives; markets close at different times so they differ. Where upstream gives no time, or the item could not be fetched, the cell shows \"—\"; the fetch time is not substituted and 0 is not written. Futures change is against the previous settlement, whose exact definition upstream does not state (to be checked). Data comes from Tencent and Sina quote pages (public web data, not an official API)."
+
+#: src/analysis/ashare-tools.ts
+msgid "每个情绪周期阶段出现几段、平均几天、最长几天，与逐段的起止；点一段交易日翻到那段的最后一天"
+msgstr "How many segments each sentiment-cycle phase had, their average and longest length, and each segment's dates; click one to jump to its last day"
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "每个连接可以同时给行情和交易账户用。"
@@ -22819,6 +22994,10 @@ msgstr "Nothing changed: the panes or tabs are full, or there is no pane on that
 #: src/shell/settings/McpTokens.tsx
 msgid "没有改成上限：本机服务没有答复。"
 msgstr "The limit was not changed: the local service did not answer."
+
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "没有数"
+msgstr "No data"
 
 #: src/analysis/adapters/MarketHeat.tsx
 msgid "没有数据"
@@ -23590,6 +23769,7 @@ msgstr "Up over 5%"
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/history-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "涨停"
 msgstr "Limit up"
@@ -24443,10 +24623,38 @@ msgstr "Environment"
 msgid "环境变量里的代理 {via}"
 msgstr "Proxy from environment variable {via}"
 
+#: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
+msgid "环境总览"
+msgstr "Regime overview"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-market-regime.title"
+msgstr "Regime overview"
+
+#: src/analysis/regime-tools.ts
+msgid "环境综合分"
+msgstr "Regime score"
+
+#: src/analysis/board.ts
+msgid "环境综合分与五档、情绪周期阶段、梯队五项，同档同阶段的日子之后怎么走"
+msgstr "Regime score and its five levels, sentiment-cycle phase, five ladder readings, and what followed days in the same regime or phase"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badEnv"
 msgstr "Environment must be demo (simulated) or live"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-regime-trend.title"
+msgstr "Regime trend"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
+msgid "环境走势"
+msgstr "Regime trend"
 
 #: src/analysis/fin-brief/display.ts
 msgid "环比"
@@ -24756,6 +24964,10 @@ msgstr "Whiteboard: propose"
 #: src/workspace/store.ts
 msgid "白板动作走 panelAction 的入口"
 msgstr "Whiteboard actions go through the panelAction entry"
+
+#: src/analysis/regime-tools.ts
+msgid "百分位"
+msgstr "percentile"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
@@ -25642,6 +25854,10 @@ msgstr "Auction turnover"
 msgid "端口"
 msgstr "Port"
 
+#: src/analysis/regime-tools.ts
+msgid "第"
+msgstr "day"
+
 #. placeholder {0}: i + 1
 #: src/analysis/definition.ts
 msgid "第 {0} 个组件缺 id"
@@ -26219,6 +26435,14 @@ msgstr "Score"
 #: src/analysis/review-tools.ts
 msgid "综合分"
 msgstr "Score"
+
+#: src/analysis/regime-tools.ts
+msgid "综合分 = 赚钱 35% + 投机 25% + 抗跌 20% + 趋势 20%；70 以上强势、55 偏强、45 震荡、30 偏弱，再低弱势。"
+msgstr "Score = profit 35% + speculation 25% + resilience 20% + trend 20%; 70+ strong, 55 lean strong, 45 range, 30 lean weak, below that weak."
+
+#: src/analysis/ashare-tools.ts
+msgid "综合分走势与五档界线，下方色带是情绪周期阶段，底下是涨停、跌停、最高连板、2 板及以上、晋级率与封板率的分项走势"
+msgstr "Regime score over time with the five level lines and a sentiment-cycle band; below it, limit-ups, limit-downs, top streak, 2+ boards, promotion rate and seal rate"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgid "绿涨红跌"
@@ -28416,6 +28640,7 @@ msgid "资金面（指数涨跌幅）"
 msgstr "Capital (index change)"
 
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "赚钱"
 msgstr "Profit"
 
@@ -28535,6 +28760,7 @@ msgid "service.limitUp.dayCash"
 msgstr "Exceeds daily limit-up budget of {cap} CNY: {used} CNY already used today, this order requires {cash} CNY"
 
 #: src/analysis/formula-texts.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/script/strategy-labels.ts
 msgid "趋势"
 msgstr "Trend"
@@ -28595,6 +28821,7 @@ msgstr "Down 5% or more"
 #: src/analysis/adapters/SealBookView.tsx
 #: src/analysis/adapters/SealOutcomeView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "跌停"
 msgstr "Limit down"
@@ -28891,6 +29118,10 @@ msgstr "{0, plural, one {# skipped item} other {# skipped items}}"
 msgid "hotkey.chart.goToDate.name"
 msgstr "Go to date"
 
+#: src/analysis/regime-tools.ts
+msgid "转好"
+msgstr "better"
+
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "转强"
 msgstr "Turning up"
@@ -28918,6 +29149,10 @@ msgstr "Software license"
 #: src/shell/connections/ImportPreview.tsx
 msgid "载入到配置框"
 msgstr "Load into the config box"
+
+#: src/analysis/regime-tools.ts
+msgid "较"
+msgstr "vs"
 
 #. placeholder {0}: periodName(oldest)
 #: src/analysis/adapters/FinancialsView.tsx
@@ -28958,6 +29193,10 @@ msgstr "{0} vs. prior day"
 #: src/analysis/adapters/MarketHeadView.tsx
 msgid "较昨天同时刻"
 msgstr "vs same time yesterday"
+
+#: src/analysis/regime-tools.ts
+msgid "较昨日"
+msgstr "vs. yesterday"
 
 #: src/analysis/tools.ts
 msgid "较晚一半"
@@ -29108,6 +29347,11 @@ msgstr "Runners"
 msgid "运行器命令："
 msgstr "Runner commands: "
 
+#. placeholder {0}: days.length
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "近 {0} 个交易日"
+msgstr "Last {0} trading days"
+
 #. placeholder {0}: series.length
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "近 {0} 个交易日 · 虚线是校准样本不足的日子 · 点一天翻到那天"
@@ -29180,6 +29424,7 @@ msgstr "Last 12 trading days"
 
 #: src/analysis/cycle-tools.ts
 #: src/analysis/market-trend-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "近 120 个交易日"
 msgstr "Last 120 trading days"
 
@@ -29193,8 +29438,29 @@ msgid "近 20 日"
 msgstr "Last 20 days"
 
 #: src/analysis/market-trend-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "近 250 个交易日"
 msgstr "Last 250 trading days"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日各档天数"
+msgstr "Days per regime, last 250 days"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日同档"
+msgstr "Same regime, last 250 days:"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日没有同档的日子"
+msgstr "No same-regime days in the last 250 days"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日没有同阶段的日子"
+msgstr "No same-phase days in the last 250 days"
+
+#: src/analysis/regime-tools.ts
+msgid "近 250 日第"
+msgstr "last 250 days, percentile"
 
 #: src/analysis/adapters/NearLimitView.tsx
 msgid "近 3 分钟成交是今天均值的 {burstText}"
@@ -29253,6 +29519,7 @@ msgstr "5-day change (%)"
 
 #: src/analysis/cycle-tools.ts
 #: src/analysis/market-trend-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "近 60 个交易日"
 msgstr "Last 60 trading days"
 
@@ -29520,6 +29787,10 @@ msgstr "No favorite instruments yet"
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "还没有收藏的模板：点卡片名字右边的星收藏"
 msgstr "No starred templates yet: click the star next to a card's name"
+
+#: src/analysis/adapters/ScoreCycleView.tsx
+msgid "还没有数"
+msgstr "No data yet"
 
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "还没有模拟盘账户。"
@@ -30565,6 +30836,10 @@ msgstr "No daily bars in this window"
 msgid "这段时间没有要提醒的公告"
 msgstr "No announcements to flag in this period"
 
+#: src/analysis/regime-tools.ts
+msgid "这段时间还没有阶段"
+msgstr "No phase in this range yet"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "这段时间里还没有存下任何一天"
 msgstr "No day in this range has been archived yet"
@@ -30933,6 +31208,7 @@ msgstr "Delisting risk warning"
 
 #: src/analysis/adapters/BoardQuadrantView.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "退潮"
 msgstr "Ebbing"
@@ -31676,6 +31952,10 @@ msgstr "Threshold reference is not numeric"
 msgid "阈值改过"
 msgstr "Thresholds changed"
 
+#: src/analysis/regime-tools.ts
+msgid "阈值是按 A 股历史分位数标定的出厂口径，不是我们的结论；数由本机存的全市场日线逐日算，缺存档的日子没有数、原因写在原数里。"
+msgstr "The thresholds are factory settings calibrated on A-share history quantiles, not our conclusions. Values are computed day by day from this machine's daily bars archive; days without an archive have no values and the reason is in the raw data."
+
 #: src/analysis/brief/book.ts
 msgid "阈值要是一个数"
 msgstr "Threshold must be a number"
@@ -31692,7 +31972,9 @@ msgstr "BarUpDn Strategy"
 msgid "阳线且开盘高于前收进多，阴线且开盘低于前收进空；仓位权益的 10%，单日亏 1% 全平"
 msgstr "Long on an up bar opening above the previous close, short on a down bar opening below it; 10% of equity, flat after a 1% daily loss"
 
+#: src/analysis/adapters/ScoreCycleView.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "阶段"
 msgstr "Phase"
 
@@ -31707,6 +31989,20 @@ msgstr "Phase segments"
 #: src/analysis/cycle-tools.ts
 msgid "阶段由连板梯队判：高潮、主升、冰点、退潮、启动，都不是记修复。各量先做约 5 日平滑，新阶段连着两天才切换。上表把连续同阶段合成一段，下表是逐日的驱动量。晋级率 = 昨天涨停的票今天接着封的比例，池子不到 10 家不算。现在只有模拟行情提供这张表。"
 msgstr "The phase comes from the limit-up ladder: climax, advance, freeze, ebb or start; anything else counts as recovery. Inputs are smoothed over about 5 days and a new phase needs two days in a row. The upper table merges consecutive days of one phase; the lower one shows the daily drivers. Promotion rate = share of yesterday's limit-ups that sealed again today, not computed for pools under 10. Only the simulated feed provides this table for now."
+
+#: src/analysis/regime-tools.ts
+msgid "阶段由连板高度、宽度、晋级率与封板率平滑后判定，切换要连续两天，偏弱、弱势时不判正向阶段。修复是兜底，A 股大部分日子落在这里。"
+msgstr "Phases are judged from smoothed board height, breadth, promotion and seal rates; a change needs two days in a row, and positive phases are not called in leaning-weak or weak regimes. Repair is the fallback, where most A-share days fall."
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-regime-phases.title"
+msgstr "Phase patterns"
+
+#: src/analysis/ashare-tools.ts
+#: src/analysis/regime-tools.ts
+msgid "阶段规律"
+msgstr "Phase patterns"
 
 #: src/workspace/proposals.ts
 msgid "限价 {price}"
@@ -31823,6 +32119,7 @@ msgstr "Requires Alpaca API keys (free or paper account works). Defaults to IEX 
 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "震荡"
 msgstr "Range-bound"
@@ -32325,6 +32622,7 @@ msgstr "First seal"
 #: src/analysis/adapters/ThemeLanesView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 msgid "首板"
 msgstr "1st board"
 
@@ -32459,6 +32757,7 @@ msgid "高换手（≥5%）"
 msgstr "High turnover (≥5%)"
 
 #: src/analysis/cycle-tools.ts
+#: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "高潮"
 msgstr "Climax"

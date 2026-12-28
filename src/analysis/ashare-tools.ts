@@ -16,12 +16,13 @@ import {
 import {
   cnEarningEffect,
   cnHotOverview,
-  cnMarketRegime,
   cnRealHeat,
+  cnReviewRegime,
   cnShortTerm,
   cnStrength,
   cnTopConcepts,
 } from './review-tools'
+import { cnMarketRegime, cnRegimeLadder, cnRegimePhases, cnRegimeTrend } from './regime-tools'
 import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
 import { cnTechnicalRating } from './rating-tool'
 import { cnCloseCompare, cnDailyDigest } from './digest-tools'
@@ -2819,6 +2820,31 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnCloseCompare,
   ),
   tool(
+    'cn-market-regime',
+    () => t`环境总览`,
+    () => t`今天的环境综合分与五档、情绪周期阶段与天数、四个子分，以及同档、同阶段的日子之后怎么走`,
+    cnMarketRegime,
+  ),
+  tool(
+    'cn-regime-trend',
+    () => t`环境走势`,
+    () =>
+      t`综合分走势与五档界线，下方色带是情绪周期阶段，底下是涨停、跌停、最高连板、2 板及以上、晋级率与封板率的分项走势`,
+    cnRegimeTrend,
+  ),
+  tool(
+    'cn-regime-ladder',
+    () => t`梯队五项`,
+    () => t`市场高度、首板与 2 板以上家数、晋级率、梯队完整度今天的值，与它们在所选区间里的百分位`,
+    cnRegimeLadder,
+  ),
+  tool(
+    'cn-regime-phases',
+    () => t`阶段规律`,
+    () => t`每个情绪周期阶段出现几段、平均几天、最长几天，与逐段的起止；点一段交易日翻到那段的最后一天`,
+    cnRegimePhases,
+  ),
+  tool(
     'cn-similar-days',
     () => t`历史上类似的日子`,
     () => t`拿当天的封板率、涨停家数等一个指标，找存档里接近的交易日，看它们的下一个交易日怎么走；点日期翻到那一天`,
@@ -2889,10 +2915,10 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnShortTerm,
   ),
   tool(
-    'cn-market-regime',
+    'cn-review-regime',
     () => t`市场环境`,
     () => t`情绪综合分与六个维度分可切换的曲线加档位状态带、涨停数柱、六个周期阶段与梯队五项指标的历史分位`,
-    cnMarketRegime,
+    cnReviewRegime,
     { intent: 'change' },
   ),
   tool(

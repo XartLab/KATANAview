@@ -389,6 +389,7 @@ describe('数据集', () => {
       'cn.closeCompare',
       'cn.intradaySignals',
       'cn.speed',
+      'cn.regimeHistory',
     ])
   })
 

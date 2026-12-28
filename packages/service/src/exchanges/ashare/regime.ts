@@ -6,7 +6,13 @@
 // - 阶段与历史分位：在这张表有涨停四池的日子上算（市场包 cn-regime.ts 的规则与出处）。缺四池存档的日子那几列是空，行照样在。
 
 import { cnSentimentRow } from '@katanaview/market/cn-pools-derived'
-import { classifyPhases, ladderStats, percentileRank, type LadderStats } from '@katanaview/market/cn-regime'
+import {
+  classifyPhases,
+  EMOTION_REGIME,
+  ladderStats,
+  percentileRank,
+  type LadderStats,
+} from '@katanaview/market/cn-regime'
 import type { EmotionLevel } from '@katanaview/market/emotion-score'
 import { CN_REGIME } from '@katanaview/market/wire/cn/regime'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -86,12 +92,12 @@ export function createRegime(options: RegimeOptions) {
         known.map((item) => {
           const level = item.stored?.emotionLabel
           return {
-            height: item.ladder!.height!,
+            maxStreak: item.ladder!.height!,
             firstBoard: item.ladder!.firstBoard!,
             ge2: item.ladder!.ge2!,
-            promo: item.ladder!.promoRate,
-            seal: typeof item.sentiment?.sealRate === 'number' ? item.sentiment.sealRate / 100 : null,
-            level: typeof level === 'string' && LEVELS.includes(level) ? (level as EmotionLevel) : null,
+            promoRate: item.ladder!.promoRate,
+            sealRate: typeof item.sentiment?.sealRate === 'number' ? item.sentiment.sealRate / 100 : null,
+            state: typeof level === 'string' && LEVELS.includes(level) ? EMOTION_REGIME[level as EmotionLevel] : null,
           }
         }),
       )

@@ -4,7 +4,7 @@ import { SIM_INSTRUMENTS } from './sim-market'
 import { simBoardRows } from './cn-boards'
 import { simTradeDate } from './cn-pools'
 import { previousTradingDay } from '../rules'
-import { classifyPhases, percentileRank } from '../cn-regime'
+import { classifyPhases, EMOTION_REGIME, percentileRank } from '../cn-regime'
 import { CN_BOARD_CHANGES } from '../wire/cn/board-changes'
 import { CN_REGIME } from '../wire/cn/regime'
 import { CN_EARNINGS } from '../wire/cn/earnings'
@@ -115,12 +115,12 @@ function regime(end: string, days: number): DatasetRow[] {
     SCORE_LABELS[score >= 70 ? 4 : score >= 55 ? 3 : score >= 45 ? 2 : score >= 30 ? 1 : 0]!
   const phases = classifyPhases(
     kept.map((item) => ({
-      height: item.height,
+      maxStreak: item.height,
       firstBoard: item.firstBoard,
       ge2: item.ge2,
-      promo: item.promoRate,
-      seal: 0.6 + (item.n % 20) / 100,
-      level: item.index >= unstored ? label(item.score) : null,
+      promoRate: item.promoRate,
+      sealRate: 0.6 + (item.n % 20) / 100,
+      state: item.index >= unstored ? EMOTION_REGIME[label(item.score)] : null,
     })),
   )
   const heights = base.map((item) => (item.index === gap ? null : item.height))

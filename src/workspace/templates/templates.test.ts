@@ -435,7 +435,7 @@ describe('模板缩略图（#2279）', () => {
         'cn-earning-effect',
         'cn-strength',
         'cn-short-term',
-        'cn-market-regime',
+        'cn-review-regime',
       ]),
     )
     for (const id of tools) expect(BUILT_IN_TOOLS.some((tool) => tool.id === id)).toBe(true)

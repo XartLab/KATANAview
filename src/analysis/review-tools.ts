@@ -309,7 +309,7 @@ const SCORES = [
 
 // 五、市场环境（TSP E01/E02/E04/E06/E08）：综合分与六个维度分可切换的折线，加情绪档位的状态带；涨停数柱；六阶段与梯队五项指标和历史分位。
 // 情绪分只有存下过的日子有（存档开始以前是空，不补）。
-export const cnMarketRegime = (): AnalysisDefinition => {
+export const cnReviewRegime = (): AnalysisDefinition => {
   const regime = query('cn.regime', WINDOW)
   return {
     title: t`市场环境`,

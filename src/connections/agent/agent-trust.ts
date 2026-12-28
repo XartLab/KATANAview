@@ -90,6 +90,7 @@ export const DATASET_TRUST = {
   'cn.bullHistory': { trust: 'external', name: msg`历史牛股` },
   'cn.bullPath': { trust: 'platform', name: msg`历史牛股走势` },
   'cn.closeCompare': { trust: 'platform', name: msg`今昨对比` },
+  'cn.regimeHistory': { trust: 'platform', name: msg`市场环境走势` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。

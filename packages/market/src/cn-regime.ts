@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only AND MIT
 //
-// 梯队指标、情绪周期阶段（冰点 / 启动 / 主升 / 高潮 / 退潮 / 修复）与历史分位（#2423，标准定义在 wire/cn/regime.ts）。纯函数。
-// 阶段规则、阈值、EMA 平滑与两日确认照搬 tick-stock-panel（shy3130/tick-stock-panel，docs/market-phase.md 与
-// backend/app/services/market_phase.py，commit 2b1dfee，2026-11-27 读）改写成 TS。原许可证：
+// 市场环境（5 档综合分）与情绪周期（6 阶段）：照搬 tick-stock-panel（shy3130/tick-stock-panel，提交 3f6e9a6，2026-12-04 读）改写成 TS。
+// 综合分：backend/app/services/regime_builder.py 的 WEIGHTS、STATE_*、_compute_subscores、classify_state、_aggregate_daily（第 30–330 行）；
+// 阶段：backend/app/services/market_phase.py 的阈值常量、finalize_ladder_row、_ema、classify_phase_series（全文），口径说明在它的 docs/market-phase.md。
+// 原许可证：
 //   MIT License
 //   Copyright (c) 2026 tick-stock-panel contributors
 //   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
@@ -16,58 +17,182 @@
 //   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 //   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
-// 阈值是 TSP 标定自它自己 2020-08 到 2026-08 全市场 1454 个交易日的 p10 / p60 / p90 分位数（market-phase.md），原样保留、集中在 TSP_PHASE_CONFIG，
-// 不当成我们的结论；我们没有那么长的历史重新标定。和 TSP 的差别（都是我们改的，依据在后面）：
-// - 梯队完整度：market-phase.md 写「height < 3 时为 null」，market_phase.py 的 finalize_ladder_row 却给 0.0；这里按文档写的给 null（0.0 会被误读成「一档都没接上」）。
-// - 数据是本机存档里有的那些交易日（涨停四池上游只留约 30 天，更早的只有服务一直开着存下的）。TSP 对全历史重标，这里 EMA 与「5 日前」都只在这些日子里算；
-//   缺涨停四池存档的日子不进序列（不拿别的日子顶、不插值），所以「5 日前」是序列里往前数 5 个有数据的日子。起点的几天还没有足够的历史，
-//   EMA 的初值就是第一天的值（TSP 同），阶段在起点附近不可靠，界面上写明。
-// - 弱档否决：TSP 用它自己 5 档 state 的 weak / lean_weak；我们的情绪档位是同一份评分的五档（strong / warm / neutral / cold / frozen，cn-pools-derived.ts），
-//   对应偏弱（cold）与弱势（frozen）。当天没有存下情绪总分（存档开始以前）时不启用否决，同 TSP「state 列缺失时不启用」。
-// - 封板率：TSP 是 0 到 1 的比，我们 cn.sentiment 是百分数，进来先除 100。
+// 所有区间、权重、档位与阶段阈值都是 TSP 的出厂口径。依据：它写明由 A 股 2022–2026（综合分）与 2020-08–2026-08 共 1454 个交易日（阶段）的
+// 真实分位数标定（标定脚本没有提交，我们没有复核），这里原样保留，不当成我们的结论。和原实现逐位一致：取整照 Python 的 round（逢 .5 取偶）；
+// 原实现把「封板率是 0 或缺数」「站上 20 日线比例是 0 或缺数」都当 0.5（Python 的 `x or 0.5`），这里照做。
+// 改动：档位与阶段用英文键，界面自己翻；不依赖 polars，输入是每天聚合好的读数（谁来聚合见服务的 day-bars-calc.ts 与模拟源）。
+//
+// 两张表用同一份阶段规则：cn.regimeHistory（全市场日线回算，约 250 天）与每日复盘的 cn.regime（#2423，涨停四池存档，约 30 天）。
+// 后者跟 TSP 不同的几处：
+// - 梯队完整度：market-phase.md 写「height < 3 时为 null」，market_phase.py 的 finalize_ladder_row 却给 0.0；ladderStats 按文档写的给 null
+//   （0.0 会被误读成「一档都没接上」），ladderRates 照代码给 0。
+// - 只有存过涨停四池的交易日进序列（不拿别的日子顶、不插值），EMA 与「5 日前」都在这些日子里算；起点几天历史不够，阶段不可靠，界面上写明。
+// - 弱档否决用当天存下的情绪档位（cn-pools-derived.ts 的五档），对应关系见 EMOTION_REGIME；当天没存过时不否决，同 TSP「state 列缺失时不启用」。
+// - 封板率：cn.sentiment 是百分数，进来先除 100。
 
+import { pyRound, scoreOf, type EmotionLevel } from './emotion-score'
 import type { DatasetCell, DatasetRow } from './wire/dataset'
-import type { EmotionLevel } from './emotion-score'
 
-export const CN_PHASES = ['ice', 'ignite', 'rally', 'climax', 'ebb', 'repair'] as const
-export type CnPhase = (typeof CN_PHASES)[number]
+/** 5 档：强势、偏强、震荡、偏弱、弱势。 */
+export const REGIME_STATES = ['strong', 'leanStrong', 'range', 'leanWeak', 'weak'] as const
+export type RegimeState = (typeof REGIME_STATES)[number]
 
-/** TSP 的出厂阈值（market_phase.py 顶部常量），见文件头。 */
-export const TSP_PHASE_CONFIG = {
-  climaxGe2: 50,
-  climaxFirstBoard: 220,
-  rallyHeight: 7,
-  rallyGe2: 15,
-  rallyPromo: 0.23,
-  rallyPromoAlt: 0.3,
+/** 6 阶段：冰点、启动、主升、高潮、退潮、修复（兜底）。 */
+export const REGIME_PHASES = ['ice', 'ignite', 'rally', 'climax', 'ebb', 'repair'] as const
+export type RegimePhase = (typeof REGIME_PHASES)[number]
+
+/** 4 个子维度的权重（regime_builder.py WEIGHTS）。 */
+export const REGIME_WEIGHTS = { profit: 0.35, speculation: 0.25, resilience: 0.2, trend: 0.2 } as const
+
+/** 档位下限：≥70 强势，55–70 偏强，45–55 震荡，30–45 偏弱，<30 弱势（STATE_*）。 */
+export const REGIME_STATE_FLOORS = { strong: 70, leanStrong: 55, range: 45, leanWeak: 30 } as const
+
+/**
+ * 一个交易日的环境读数（_aggregate_daily 的 metrics）。占比都是 0 到 100 的百分数；涨幅是百分数（1.2 表示 1.2%）；
+ * 封板率、站上 20 日线比例是 0 到 1 的小数。算不了的写 null。
+ */
+export type RegimeMetrics = {
+  /** 上涨家数 ÷ 全部，%。 */
+  upShare: number | null
+  /** 平均涨幅，%。 */
+  avgChange: number | null
+  /** 中位涨幅，%。 */
+  medianChange: number | null
+  /** 涨幅 ≥ 3% 的家数 ÷ 全部，%。 */
+  strongUpShare: number | null
+  /** 跌幅 ≥ 3% 的家数 ÷ 全部，%。 */
+  strongDownShare: number | null
+  limitUp: number
+  /** 涨停 ÷（涨停 + 炸板），0 到 1；没有涨停也没有炸板是 null。 */
+  sealRate: number | null
+  /** 最高连板。 */
+  maxStreak: number
+  /** 指数（上证指数）涨幅，%。 */
+  indexChange: number | null
+  /** 收盘在 20 日均线上方的家数 ÷ 有均线的家数，0 到 1。 */
+  aboveMa20: number | null
+}
+
+export type RegimeScores = { profit: number; speculation: number; resilience: number; trend: number; score: number }
+
+/** 4 个子维度与综合分（_compute_subscores）：都是 0 到 100，没有取整。 */
+export function regimeScores(m: RegimeMetrics): RegimeScores {
+  // 缺数照原实现 metrics.get(键, 默认值) 的默认值代入（上涨占比 50、涨幅与占比 0），不走 scoreOf 的中性 50：两者算出的分不完全相等。
+  const up = m.upShare ?? 50
+  const profit =
+    scoreOf(up, 21, 75) * 0.45 +
+    scoreOf(m.avgChange ?? 0, -1.2, 1.3) * 0.25 +
+    scoreOf(m.medianChange ?? 0, -1.2, 1.3) * 0.2 +
+    scoreOf((m.strongUpShare ?? 0) - (m.strongDownShare ?? 0), -13, 14) * 0.1
+  const speculation =
+    scoreOf(m.limitUp, 35, 97) * 0.3 +
+    scoreOf((m.sealRate || 0.5) * 100, 57, 75) * 0.4 +
+    scoreOf(m.maxStreak, 4, 9) * 0.3
+  const resilience = 100 - scoreOf(m.strongDownShare ?? 0, 2, 18)
+  const trend = scoreOf(m.indexChange ?? 0, -2.5, 2.5) * 0.5 + scoreOf((m.aboveMa20 || 0.5) * 100, 22, 76) * 0.5
+  const score =
+    profit * REGIME_WEIGHTS.profit +
+    speculation * REGIME_WEIGHTS.speculation +
+    resilience * REGIME_WEIGHTS.resilience +
+    trend * REGIME_WEIGHTS.trend
+  return { profit, speculation, resilience, trend, score: Math.max(0, Math.min(100, score)) }
+}
+
+/** 综合分（取整后的 0 到 100）→ 档位（classify_state）。 */
+export function regimeState(score: number): RegimeState {
+  if (score >= REGIME_STATE_FLOORS.strong) return 'strong'
+  if (score >= REGIME_STATE_FLOORS.leanStrong) return 'leanStrong'
+  if (score >= REGIME_STATE_FLOORS.range) return 'range'
+  if (score >= REGIME_STATE_FLOORS.leanWeak) return 'leanWeak'
+  return 'weak'
+}
+
+/** 一天的综合分（取整）、档位与 4 个子分（取整），同 regime_history 存的那几列。 */
+export function classifyRegime(m: RegimeMetrics): {
+  score: number
+  state: RegimeState
+  profit: number
+  speculation: number
+  resilience: number
+  trend: number
+} {
+  const sub = regimeScores(m)
+  const score = Math.max(0, Math.min(100, pyRound(sub.score)))
+  return {
+    score,
+    state: regimeState(score),
+    profit: pyRound(sub.profit),
+    speculation: pyRound(sub.speculation),
+    resilience: pyRound(sub.resilience),
+    trend: pyRound(sub.trend),
+  }
+}
+
+// ───────────── 情绪周期阶段（market_phase.py） ─────────────
+
+/** 阶段阈值（market_phase.py 顶部常量；注释是它写的分位数）。 */
+export const PHASE_THRESHOLDS = {
+  climaxGe2: 50, // p90(25) 的 2 倍
+  climaxFirstBoard: 220, // p90(88) 的 2.5 倍
+  rallyHeight: 7, // p60
+  rallyGe2: 15, // p60
+  rallyPromo: 0.23, // p60
+  rallyPromoAlt: 0.3, // p85+
   rallyGe2Alt: 12,
   rallyHeightAlt: 5,
-  ebbPromo: 0.15,
+  ebbPromo: 0.15, // p20
   ebbPromoStrict: 0.13,
-  ebbSeal: 0.57,
-  ebbRecentGe2: 12,
+  ebbSeal: 0.57, // ~p10–p15
+  ebbRecentGe2: 12, // 5 日前 2 板以上家数高于这个才算「自高位退潮」
   ebbRecentHeight: 6,
-  igniteGe2Delta: 3,
-  igniteGe2: 8,
-  ignitePromo: 0.2,
-  igniteHeightDelta: 1,
-  igniteHeight: 5,
+  igniteGe2Delta: 3, // 2 板以上家数较 5 日前增加
+  igniteGe2: 8, // p20–p40
+  ignitePromo: 0.2, // ~p55
+  igniteHeightDelta: 1, // 高度较 5 日前抬升
+  igniteHeight: 5, // p40
   ignitePromoSoft: 0.19,
-  iceHeight: 4,
-  iceGe2: 6,
-  iceFirstBoard: 24,
-  /** 晋级率的最小池（家）：少于它记 null（小样本噪声）。 */
-  promoMinPool: 10,
-  /** EMA 的 alpha（约 5 日）与阶段切换需要连续几日同标签。 */
-  emaAlpha: 1 / 3,
-  confirmDays: 2,
+  iceHeight: 4, // p10–p20
+  iceGe2: 6, // p10
+  iceFirstBoard: 24, // p10
 } as const
-export type PhaseConfig = typeof TSP_PHASE_CONFIG
+
+/** 昨日连板池少于这么多家时晋级率记 null（小样本噪声），不填 0。 */
+export const PROMO_MIN_POOL = 10
+/** 驱动量的 EMA 系数（约 5 日）。 */
+const EMA_ALPHA = 1 / 3
+/** 切换要连续几天出现新标签。 */
+export const PHASE_CONFIRM_DAYS = 2
+/** 回看几天比「较 5 日前」。 */
+const LOOKBACK = 5
+
+/** 一天的连板梯队（finalize_ladder_row 的输入）。 */
+export type LadderCounts = {
+  /** 最高连板。 */
+  maxStreak: number
+  /** 首板（1 连板）家数。 */
+  firstBoard: number
+  /** 2 板及以上、3 板及以上、5 板及以上家数。 */
+  ge2: number
+  ge3: number
+  ge5: number
+  /** 2 到最高板之间有票的档数。 */
+  rungsFilled: number
+  /** 昨天连板（≥1）的家数、其中今天连板数正好加一的家数。 */
+  promoPool: number
+  promoOk: number
+}
+
+/** 晋级率（0 到 1，池子不足 10 家是 null）与梯队完整度（2 到最高板中有票的档的占比，最高板 < 3 是 0）。 */
+export function ladderRates(ladder: LadderCounts): { promoRate: number | null; completeness: number } {
+  const completeness = ladder.maxStreak >= 3 ? ladder.rungsFilled / (ladder.maxStreak - 1) : 0
+  const promoRate = ladder.promoPool >= PROMO_MIN_POOL ? ladder.promoOk / ladder.promoPool : null
+  return { promoRate, completeness }
+}
 
 const numberOf = (cell: DatasetCell | undefined): number | null =>
   typeof cell === 'number' && Number.isFinite(cell) ? cell : null
 
-/** 一天的梯队指标（TSP 的 ladder_daily_aggs、finalize_ladder_row）。涨停池里有一只缺连板数（上游给「-」），高度与各档家数就是 null，不当 0。 */
+/** 由涨停四池算的一天梯队（TSP 的 ladder_daily_aggs、finalize_ladder_row）。涨停池里有一只缺连板数（上游给「-」），高度与各档家数就是 null，不当 0。 */
 export type LadderStats = {
   /** 最高连板数（高度）。 */
   height: number | null
@@ -79,17 +204,17 @@ export type LadderStats = {
   rungs: number | null
   /** 梯队完整度：2 到 height 档里非空档的占比，0 到 1；高度不到 3 板是 null。 */
   completeness: number | null
-  /** 昨日涨停池里有几只、其中今天继续封（连板数 +1）的几只；晋级率 = ok ÷ pool，池不足 promoMinPool 是 null。 */
+  /** 昨日涨停池里有几只、其中今天继续封（连板数 +1）的几只；晋级率 = ok ÷ pool，池不足 PROMO_MIN_POOL 是 null。 */
   /** 昨日涨停池里有一只缺连板数时池判不了（null）；池里有一只今天仍在涨停池却缺连板数时，晋级几家判不了。 */
   promoPool: number | null
   promoOk: number | null
   promoRate: number | null
 }
 
-export function ladderStats(
-  pools: { limitUp: readonly DatasetRow[]; prevLimitUp: readonly DatasetRow[] },
-  config: PhaseConfig = TSP_PHASE_CONFIG,
-): LadderStats {
+export function ladderStats(pools: {
+  limitUp: readonly DatasetRow[]
+  prevLimitUp: readonly DatasetRow[]
+}): LadderStats {
   const cells = pools.limitUp.map((row) => numberOf(row.streak))
   const streaks = cells.every((streak) => streak !== null) ? (cells as number[]) : null
   const count = (keep: (streak: number) => boolean) => streaks?.filter(keep).length ?? null
@@ -115,14 +240,35 @@ export function ladderStats(
     promoPool: pool?.length ?? null,
     promoOk: ok,
     promoRate:
-      pool !== null && ok !== null && pool.length >= config.promoMinPool
+      pool !== null && ok !== null && pool.length >= PROMO_MIN_POOL
         ? Math.round((ok / pool.length) * 10_000) / 10_000
         : null,
   }
 }
 
-/** EMA（TSP 的 _ema）：缺值沿用上一个平滑值；开头缺的用第一个有值的回填；全缺是 0。 */
-export function phaseEma(values: readonly (number | null)[], alpha: number): number[] {
+/** 阶段判定的一天：驱动量与那天的档位（弱档否决用）。 */
+export type PhaseInput = {
+  maxStreak: number | null
+  firstBoard: number | null
+  ge2: number | null
+  /** 0 到 1。 */
+  promoRate: number | null
+  /** 0 到 1。 */
+  sealRate: number | null
+  state?: RegimeState | null
+}
+
+/** 情绪总分的五档（每日复盘存的那份）→ 环境档位，弱档否决用。 */
+export const EMOTION_REGIME: Readonly<Record<EmotionLevel, RegimeState>> = {
+  strong: 'strong',
+  warm: 'leanStrong',
+  neutral: 'range',
+  cold: 'leanWeak',
+  frozen: 'weak',
+}
+
+/** 缺值沿用上一个平滑值；最前面的缺值用第一个有值的平滑值；全缺是 0（_ema）。 */
+export function phaseEma(values: readonly (number | null)[], alpha = EMA_ALPHA): number[] {
   const out: (number | null)[] = []
   let current: number | null = null
   for (const value of values) {
@@ -135,72 +281,64 @@ export function phaseEma(values: readonly (number | null)[], alpha: number): num
   }
   const first = out.findIndex((value) => value !== null)
   if (first < 0) return values.map(() => 0)
-  return out.map((value, index) => (index < first ? out[first]! : value!))
+  for (let i = 0; i < first; i++) out[i] = out[first]
+  return out as number[]
 }
 
-/** 阶段序列的一天的输入（TSP 的 classify_phase_series 的列）。seal 与 promo 是 0 到 1 的比，缺是 null。 */
-export type PhaseInput = {
-  height: number
-  firstBoard: number
-  ge2: number
-  promo: number | null
-  seal: number | null
-  /** 当天的情绪档位（存过才有）：cold、frozen 时否决正向阶段。 */
-  level: EmotionLevel | null
-}
+const POSITIVE: ReadonlySet<RegimePhase> = new Set(['climax', 'rally', 'ignite'])
+const VETO: ReadonlySet<RegimeState> = new Set(['weak', 'leanWeak'])
 
-const POSITIVE: ReadonlySet<CnPhase> = new Set(['climax', 'rally', 'ignite'])
-const VETO: ReadonlySet<EmotionLevel> = new Set(['cold', 'frozen'])
-
-/** 一串交易日（从早到晚）的阶段：EMA 平滑 → 逐日按优先级判 → 两日确认才切换；弱档否决正向阶段。 */
-export function classifyPhases(days: readonly PhaseInput[], config: PhaseConfig = TSP_PHASE_CONFIG): CnPhase[] {
-  const smooth = (pick: (day: PhaseInput) => number | null) =>
-    phaseEma(
-      days.map((day) => pick(day)),
-      config.emaAlpha,
-    )
-  const height = smooth((day) => day.height)
-  const first = smooth((day) => day.firstBoard)
-  const ge2 = smooth((day) => day.ge2)
-  const promo = smooth((day) => day.promo)
-  const seal = smooth((day) => day.seal)
-
-  const rawLabel = (i: number): CnPhase => {
-    const [h, fb, g2, pr, sr] = [height[i]!, first[i]!, ge2[i]!, promo[i]!, seal[i]!]
-    const g2Prev = ge2[Math.max(0, i - 5)]!
-    const hPrev = height[Math.max(0, i - 5)]!
-    if (g2 >= config.climaxGe2 || fb >= config.climaxFirstBoard) return 'climax'
-    if (h >= config.rallyHeight && g2 >= config.rallyGe2 && pr >= config.rallyPromo) return 'rally'
-    if (pr >= config.rallyPromoAlt && g2 >= config.rallyGe2Alt && h >= config.rallyHeightAlt) return 'rally'
-    // 冰点排在退潮前：长期死市不该被标成「自高位退潮」（TSP 的注释）。
-    if (h <= config.iceHeight && g2 <= config.iceGe2 && fb <= config.iceFirstBoard) return 'ice'
-    const fromHigh = g2Prev >= config.ebbRecentGe2 || hPrev >= config.ebbRecentHeight
-    if (fromHigh && pr <= config.ebbPromo && g2 < g2Prev) return 'ebb'
-    if (pr <= config.ebbPromoStrict && sr <= config.ebbSeal) return 'ebb'
-    if (g2 - g2Prev >= config.igniteGe2Delta && g2 >= config.igniteGe2 && pr >= config.ignitePromo) return 'ignite'
-    if (h - hPrev >= config.igniteHeightDelta && h >= config.igniteHeight && pr >= config.ignitePromoSoft)
-      return 'ignite'
+/**
+ * 给一段从早到晚的交易日打阶段（classify_phase_series）：各驱动量先 EMA 平滑，逐日按优先级判
+ * （高潮 > 主升 > 冰点 > 退潮 > 启动 > 修复兜底，冰点排在退潮前），档位是偏弱、弱势时正向阶段一律降为修复，
+ * 再要求新标签连续 2 天出现才切换。阶段依赖整段序列，所以要传从最早能算的那天起的全部日子，不能只传最后几天。
+ */
+export function classifyPhases(days: readonly PhaseInput[], t = PHASE_THRESHOLDS): RegimePhase[] {
+  const height = phaseEma(days.map((day) => day.maxStreak))
+  const first = phaseEma(days.map((day) => day.firstBoard))
+  const ge2 = phaseEma(days.map((day) => day.ge2))
+  const promo = phaseEma(days.map((day) => day.promoRate))
+  const seal = phaseEma(days.map((day) => day.sealRate))
+  const raw = (i: number): RegimePhase => {
+    const h = height[i]!
+    const fb = first[i]!
+    const g2 = ge2[i]!
+    const pr = promo[i]!
+    const sr = seal[i]!
+    const g2Prev = ge2[Math.max(0, i - LOOKBACK)]!
+    const hPrev = height[Math.max(0, i - LOOKBACK)]!
+    if (g2 >= t.climaxGe2 || fb >= t.climaxFirstBoard) return 'climax'
+    if (h >= t.rallyHeight && g2 >= t.rallyGe2 && pr >= t.rallyPromo) return 'rally'
+    if (pr >= t.rallyPromoAlt && g2 >= t.rallyGe2Alt && h >= t.rallyHeightAlt) return 'rally'
+    if (h <= t.iceHeight && g2 <= t.iceGe2 && fb <= t.iceFirstBoard) return 'ice'
+    const fromHigh = g2Prev >= t.ebbRecentGe2 || hPrev >= t.ebbRecentHeight
+    if (fromHigh && pr <= t.ebbPromo && g2 < g2Prev) return 'ebb'
+    if (pr <= t.ebbPromoStrict && sr <= t.ebbSeal) return 'ebb'
+    if (g2 - g2Prev >= t.igniteGe2Delta && g2 >= t.igniteGe2 && pr >= t.ignitePromo) return 'ignite'
+    if (h - hPrev >= t.igniteHeightDelta && h >= t.igniteHeight && pr >= t.ignitePromoSoft) return 'ignite'
     return 'repair'
   }
-
-  const labels: CnPhase[] = []
-  let current: CnPhase | null = null
-  let pending: CnPhase | null = null
+  const labels: RegimePhase[] = []
+  let current: RegimePhase | null = null
+  let pending: RegimePhase | null = null
   let run = 0
   for (let i = 0; i < days.length; i++) {
-    let raw = rawLabel(i)
-    const level = days[i]!.level
-    if (POSITIVE.has(raw) && level !== null && VETO.has(level)) raw = 'repair'
+    let label = raw(i)
+    const state = days[i]!.state
+    if (state && POSITIVE.has(label) && VETO.has(state)) label = 'repair'
     if (current === null) {
-      current = raw
-    } else if (raw === current) {
+      current = label
+    } else if (label === current) {
       pending = null
       run = 0
     } else {
-      run = raw === pending ? run + 1 : 1
-      pending = raw
-      if (run >= config.confirmDays) {
-        current = raw
+      if (label === pending) run++
+      else {
+        pending = label
+        run = 1
+      }
+      if (run >= PHASE_CONFIRM_DAYS) {
+        current = label
         pending = null
         run = 0
       }
@@ -208,6 +346,22 @@ export function classifyPhases(days: readonly PhaseInput[], config: PhaseConfig 
     labels.push(current)
   }
   return labels
+}
+
+/** 一段连续的同一阶段：从哪天到哪天、几天。 */
+export type PhaseSegment = { phase: RegimePhase; from: string; to: string; days: number }
+
+/** 把逐日的阶段并成连续的段（从早到晚）。 */
+export function phaseSegments(dates: readonly string[], phases: readonly RegimePhase[]): PhaseSegment[] {
+  const segments: PhaseSegment[] = []
+  for (let i = 0; i < dates.length; i++) {
+    const last = segments.at(-1)
+    if (last && last.phase === phases[i]) {
+      last.to = dates[i]!
+      last.days++
+    } else segments.push({ phase: phases[i]!, from: dates[i]!, to: dates[i]!, days: 1 })
+  }
+  return segments
 }
 
 /**

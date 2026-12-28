@@ -202,7 +202,7 @@ const review = (): WorkspaceSpec => ({
                   { kind: 'analysis', tool: 'cn-earning-effect', group: 'A', title: t`赚钱效应` },
                   { kind: 'analysis', tool: 'cn-strength', group: 'A', title: t`强弱对比` },
                   { kind: 'analysis', tool: 'cn-short-term', group: 'A', title: t`短线情绪` },
-                  { kind: 'analysis', tool: 'cn-market-regime', group: 'A', title: t`市场环境` },
+                  { kind: 'analysis', tool: 'cn-review-regime', group: 'A', title: t`市场环境` },
                 ],
               },
               {
