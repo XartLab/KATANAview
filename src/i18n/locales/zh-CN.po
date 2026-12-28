@@ -155,6 +155,10 @@ msgstr "（之前 {0}）"
 msgid "（冲突副本）"
 msgstr "（冲突副本）"
 
+#: src/analysis/adapters/SealHoldView.tsx
+msgid "（剩几成跟今天到此刻最高的封单额比）"
+msgstr "（剩几成跟今天到此刻最高的封单额比）"
+
 #. placeholder {0}: portable.authParam
 #: src/shell/connections/SourcesExport.tsx
 msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
@@ -2910,6 +2914,10 @@ msgstr "+{0} 条"
 msgid "+{hidden} 列"
 msgstr "+{hidden} 列"
 
+#: src/analysis/adapters/DataTable.tsx
+msgid "+{hiddenCount} 列没显示：{hiddenNames}"
+msgstr "+{hiddenCount} 列没显示：{hiddenNames}"
+
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "≥ 85%"
 msgstr "≥ 85%"
@@ -3325,6 +3333,11 @@ msgstr "A 股复权因子"
 #: src/workspace/templates/templates.ts
 msgid "A 股复盘"
 msgstr "A 股复盘"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.title"
+msgstr "A 股异动规则"
 
 #: src/connections/agent/agent-trust.ts
 msgid "A 股快照"
@@ -4525,6 +4538,11 @@ msgstr "KATANA 量化 · OpenMarket Strategy Tester"
 #: src/panels/catalog.ts
 msgid "panel.replayTrading.reference"
 msgstr "KATANA 量化 · TradingView Replay Trading"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.cnWatchRules.reference"
+msgstr "KATANA 量化 · 涨停、炸板、板块与封单的服务端提醒"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
