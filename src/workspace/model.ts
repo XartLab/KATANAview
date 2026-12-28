@@ -423,9 +423,15 @@ function drawingScope(state: WorkspaceState, workspace: ConsoleWorkspace): Set<s
   return drawingScopeIds(state.workspaces, workspace.id)
 }
 
-function withSymbolDrawings(widget: PanelInstance, symbol: string, drawings: readonly Drawing[]): PanelInstance | null {
+function withSymbolDrawings(
+  widget: PanelInstance,
+  symbol: string,
+  drawings: readonly Drawing[],
+  synced: boolean,
+): PanelInstance | null {
   const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
-  const next = drawings.length ? { ...rest, [symbol]: drawings } : rest
+  // 同步范围里删光了留一个空条目：带着旧快照回来的图靠它知道线是删了的（alignSyncedDrawings），不是从来没画过。
+  const next = drawings.length || synced ? { ...rest, [symbol]: drawings } : rest
   if (JSON.stringify(next).length > MAX_DRAWINGS_BYTES) return null
   const { drawings: _old, ...base } = widget
   return Object.keys(next).length ? { ...base, drawings: next } : base
@@ -445,11 +451,12 @@ function writeTo(
   targets: ReadonlySet<string>,
   symbol: string,
   drawings: readonly Drawing[],
+  synced: boolean,
 ): WorkspaceState | null {
   let overflow = false
   const next = mapWidgets(state, null, (widget) => {
     if (!targets.has(widget.id)) return widget
-    const changed = withSymbolDrawings(widget, symbol, drawings)
+    const changed = withSymbolDrawings(widget, symbol, drawings, synced)
     if (!changed) overflow = true
     return changed ?? widget
   })
@@ -469,7 +476,8 @@ export function writeDrawings(
   const found = findWidget(state, widgetId)
   if (!found) return state
   const scope = drawingScope(state, found.workspace)
-  return writeTo(state, new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)]), symbol, drawings)
+  const targets = new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)])
+  return writeTo(state, targets, symbol, drawings, scope.size > 0)
 }
 
 /**
@@ -487,7 +495,54 @@ export function receiveGlobalDrawings(
       .filter((workspace) => owned.has(workspace.id) && workspace.drawingSync === 'global')
       .map((workspace) => workspace.id),
   )
-  return writeTo(state, new Set(chartsIn(state, scope).map((widget) => widget.id)), symbol, drawings)
+  return writeTo(state, new Set(chartsIn(state, scope).map((widget) => widget.id)), symbol, drawings, true)
+}
+
+/**
+ * 画图同步范围里，这次才回到或进到范围里的图（撤销关闭、撤销删除工作区、导入、挪工作区）带的是旧快照。画图是整份回写的
+ * （writeDrawings），照着旧快照接着画会盖掉别的图后来新增的线、让删掉的复活（#2365 复审）。所以先照范围里原来就在的图校准：
+ * 它们有条目的品种（空条目 = 删光了）换成它们的；它们没有的品种留自己的。合起来存不下时只留范围里的那一份。
+ */
+export function alignSyncedDrawings(previous: WorkspaceState, next: WorkspaceState): WorkspaceState {
+  const moved = new Map<string, PanelInstance>()
+  for (const workspace of next.workspaces) {
+    const scope = drawingScope(next, workspace)
+    if (scope.size === 0) continue
+    // 上一刻就在这个范围里的图。
+    const before = new Set(
+      chartsIn(
+        previous,
+        new Set(previous.workspaces.filter((w) => w.drawingSync && scope.has(w.id)).map((w) => w.id)),
+      ).map((widget) => widget.id),
+    )
+    const charts = chartsIn(next, scope)
+    const current = Object.assign({}, ...charts.filter((w) => before.has(w.id)).map((w) => w.drawings)) as NonNullable<
+      PanelInstance['drawings']
+    >
+    if (Object.keys(current).length === 0) continue
+    for (const widget of chartsIn(next, new Set([workspace.id]))) {
+      if (before.has(widget.id)) continue
+      const merged = { ...widget.drawings, ...current }
+      if (JSON.stringify(merged) === JSON.stringify(widget.drawings)) continue
+      moved.set(widget.id, {
+        ...widget,
+        drawings: JSON.stringify(merged).length > MAX_DRAWINGS_BYTES ? current : merged,
+      })
+    }
+  }
+  if (moved.size === 0) return next
+  const workspaces = next.workspaces.map((workspace) => ({
+    ...workspace,
+    layout: {
+      ...workspace.layout,
+      panes: workspace.layout.panes.map((pane) =>
+        pane.widgets.some((widget) => moved.has(widget.id))
+          ? { ...pane, widgets: pane.widgets.map((widget) => moved.get(widget.id) ?? widget) }
+          : pane,
+      ),
+    },
+  }))
+  return { ...next, workspaces }
 }
 
 /**
@@ -1386,9 +1441,8 @@ function isInstance(value: unknown): value is PanelInstance {
 function isDrawingStore(value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   return (
-    Object.entries(value).every(
-      ([symbol, list]) => symbol.length >= 1 && symbol.length <= 32 && Array.isArray(list) && list.length > 0,
-    ) && JSON.stringify(value).length <= MAX_DRAWINGS_BYTES
+    Object.entries(value).every(([symbol, list]) => symbol.length >= 1 && symbol.length <= 32 && Array.isArray(list)) &&
+    JSON.stringify(value).length <= MAX_DRAWINGS_BYTES
   )
 }
 

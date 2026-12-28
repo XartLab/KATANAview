@@ -189,6 +189,7 @@ import {
   movePane,
   loadWorkspaceState,
   alignGroupSymbols,
+  alignSyncedDrawings,
   stampPlacement,
   renameWorkspace,
   reorderWorkspaces,
@@ -707,7 +708,10 @@ export function createConsoleController(
     const next = panesChanged
       ? stampPlacement(
           previous.workspace,
-          alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount)),
+          alignSyncedDrawings(
+            previous.workspace,
+            alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount)),
+          ),
         )
       : changed
     if (previous.archiveStatus === 'invalid') {

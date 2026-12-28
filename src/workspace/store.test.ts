@@ -34,6 +34,7 @@ import { DOCK_WIDTH_MAX, DOCK_WIDTH_MIN } from '../panels/kit/settings/settings-
 import { alertMirror } from '../connections/service/alerts-mirror'
 import { monitorClient } from '../connections/service/monitor'
 import { createFakeAlertService } from '../connections/service/test-alert-service'
+import { sharedDrawings } from '../panels/kit/drawing/drawing-scope'
 import { linkMainOf } from './link-main-panels'
 import { createConsoleController, PREFS_STORAGE_KEY } from './store'
 import { SCRIPT_STORAGE_KEY } from './script-storage'
@@ -152,6 +153,84 @@ describe('面板带着旧品种回到联动组：跟组眼下的品种走', () =
     const before = state([panel('x', one)], [panel('y', two)])
     const after = alignGroupSymbols(before, state([], [panel('y', two), panel('x', one)]))
     expect(after.workspaces[1].layout.panes[0].widgets.map((widget) => widget.symbol)).toEqual([two, two])
+  })
+})
+
+// 同步范围里的画图整份回写：带着旧快照回来的图要先照范围里眼下的画图校准，不然接着画一笔就盖掉别的图新增、删掉的线（#2365 复审）。
+describe('带着旧绘图快照回到同步范围的图', () => {
+  const [one, two] = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM']
+  const line = (id: string) =>
+    ({
+      id,
+      kind: 'trend-line',
+      points: [
+        { time: 1, price: 10 },
+        { time: 2, price: 11 },
+      ],
+      style: { color: '#ff0000', lineWidth: 1, lineStyle: 'solid' },
+    }) as unknown as Drawing
+  function charts(mode: 'off' | 'layout') {
+    const env = setup()
+    const { controller, workspaceId } = env
+    const a = controller.addWidget(workspaceId, 'p1', 'chart')!
+    const b = controller.addWidget(workspaceId, 'p2', 'chart')!
+    for (const id of [a, b]) controller.panelAction(id, { type: 'group', group: 'A' })
+    controller.panelAction(a, { type: 'symbol', symbol: one })
+    if (mode !== 'off') controller.panelAction(a, { type: 'drawingSync', mode })
+    const draw = (id: string, ids: string[]) =>
+      controller.panelAction(id, { type: 'drawings', symbol: one, drawings: ids.map(line) })
+    const shown = (from: typeof controller, id: string) =>
+      sharedDrawings(from.store.state.workspace.workspaces, id, one)?.map((item) => item.id) ?? []
+    return { ...env, a, b, draw, shown }
+  }
+  // 画线 1，两图换品种，关掉乙，甲换回来改画图，撤销关闭。
+  function reopen(mode: 'off' | 'layout', after: string[]) {
+    const env = charts(mode)
+    const { controller, workspaceId, a, b, draw } = env
+    draw(a, ['dw_1'])
+    if (mode === 'off') draw(b, ['dw_1'])
+    controller.panelAction(a, { type: 'symbol', symbol: two })
+    controller.closeWidgetTab(workspaceId, 'p2', 0)
+    controller.panelAction(a, { type: 'symbol', symbol: one })
+    draw(a, after)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    return env
+  }
+
+  it('甲新增了线：乙回来看到全部，接着画不盖掉', () => {
+    const { storage, controller, a, b, draw, shown } = reopen('layout', ['dw_1', 'dw_2'])
+    expect(shown(controller, b)).toEqual(['dw_1', 'dw_2'])
+    draw(b, [...shown(controller, b), 'dw_3'])
+    const reopened = withServiceConnections(createConsoleController(storage))
+    expect(reopened.store.state.archiveStatus).toBe('saved')
+    expect(shown(reopened, a)).toEqual(['dw_1', 'dw_2', 'dw_3'])
+  })
+
+  it('甲把线删光了：乙回来是空的，删掉的线不复活', () => {
+    const { storage, controller, a, b, draw, shown } = reopen('layout', [])
+    expect(shown(controller, b)).toEqual([])
+    draw(b, [...shown(controller, b), 'dw_3'])
+    expect(shown(withServiceConnections(createConsoleController(storage)), a)).toEqual(['dw_3'])
+  })
+
+  it('没开同步：各图留自己那一份', () => {
+    const { controller, a, b, shown } = reopen('off', ['dw_1', 'dw_2'])
+    expect(shown(controller, a)).toEqual(['dw_1', 'dw_2'])
+    expect(shown(controller, b)).toEqual(['dw_1'])
+  })
+
+  it('撤销删除工作区（全局同步）：回来的图照别的工作区眼下的画图', () => {
+    const { controller, a, draw, shown } = charts('off')
+    controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
+    const other = controller.createWorkspace('ws-other')!
+    const far = controller.addWidget(other, controller.activeWorkspace().layout.panes[0].id, 'chart')!
+    controller.panelAction(far, { type: 'drawingSync', mode: 'global' })
+    draw(far, ['dw_1'])
+    const saved = structuredClone(controller.store.state.workspace.workspaces.find((item) => item.id === other)!)
+    controller.removeWorkspace(other)
+    draw(a, ['dw_2'])
+    expect(controller.restoreWorkspace(saved, 1)).toBe(true)
+    expect(shown(controller, far)).toEqual(['dw_2'])
   })
 })
 
@@ -2451,7 +2530,8 @@ describe('控制台状态', () => {
     controller.panelAction(b, { type: 'drawings', symbol: 'BBB', drawings: [line('dw_c')] })
     expect(list(a)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
     controller.panelAction(a, { type: 'drawings', symbol: 'AAA', drawings: [] })
-    expect(list(b)?.AAA).toBeUndefined()
+    // 同步时删光留空条目，带旧快照回来的图靠它知道线删了。
+    expect(list(b)?.AAA).toEqual([])
     expect(createConsoleController(storage).store.state.workspace.workspaces[0].drawingSync).toBe('layout')
 
     // 全局同步：另一个工作区也开了全局，它的图跟着收到；本工作区没开全局的不算
@@ -2460,7 +2540,7 @@ describe('控制台状态', () => {
     controller.panelAction(c, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_x')] })
     expect(controller.panelAction(c, { type: 'drawingSync', mode: 'global' })).toEqual({ ok: true })
     controller.panelAction(c, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_x'), line('dw_y')] })
-    expect(list(a)?.AAA).toBeUndefined()
+    expect(list(a)?.AAA).toEqual([])
     controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
     expect(list(a)?.AAA.map((d) => d.id)).toEqual(['dw_x', 'dw_y'])
     expect(list(b)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
