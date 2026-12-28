@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A first fill in local simulation without reading the docs.** An empty Accounts panel now offers *Try with local simulation*, which opens the strategy engine form with local simulated matching already selected (no exchange account or keys). In the start-strategy window, under local simulated matching only, *Trial run with 1-minute bars* lets a strategy act on the next minute instead of waiting for the daily close; it is labelled as a trial and the strategy defaults are unchanged. For DCA, which the engine does not estimate, the two required limits are now suggested from your amount per buy and total investment cap, with the basis written under each field. If the engine port (47710) is already taken, local simulation picks a free one automatically."
+time: 2026-12-29T00:00:00Z

@@ -2574,6 +2574,15 @@ msgstr "延迟 p95"
 msgid "延迟 P95"
 msgstr "延迟 P95"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值 {value} = 总投入上限。持仓按市价算，涨价后接近上限会提前停买，可调高。"
+msgstr "建议值 {value} = 总投入上限。持仓按市价算，涨价后接近上限会提前停买，可调高。"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值 {value} = 每期金额。引擎按下单时的价格核对，价格跳动可能略超被拒，可调高。"
+msgstr "建议值 {value} = 每期金额。引擎按下单时的价格核对，价格跳动可能略超被拒，可调高。"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "建议值，可改"
 msgstr "建议值，可改"
@@ -2581,6 +2590,10 @@ msgstr "建议值，可改"
 #: src/panels/run-center/AccountLineNotes.tsx
 msgid "建议值，可改：{own}"
 msgstr "建议值，可改：{own}"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值：引擎按账户权益 {equity} {ownUnit} 换算，可改"
+msgstr "建议值：引擎按账户权益 {equity} {ownUnit} 换算，可改"
 
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "开仓"
@@ -2641,6 +2654,14 @@ msgstr "引擎（版本 {0}）的规则跟回测不同。{change}。"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎{0}"
 msgstr "引擎{0}"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎不预估定投，下面的限额建议值按你填的参数给。"
+msgstr "引擎不预估定投，下面的限额建议值按你填的参数给。"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎不预估定投。每期金额和总投入上限填好以后给限额建议值。"
+msgstr "引擎不预估定投。每期金额和总投入上限填好以后给限额建议值。"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "引擎仅返回部分成交"
@@ -2731,6 +2752,10 @@ msgstr "引擎没在运行"
 msgid "引擎没报"
 msgstr "引擎没报"
 
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎没报账户权益，给不出限额建议值，自己填。"
+msgstr "引擎没报账户权益，给不出限额建议值，自己填。"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库"
 msgstr "引擎没有发来策略库"
@@ -2746,10 +2771,6 @@ msgstr "引擎没有报回撤闸状态，不能确认有没有闸。"
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
-
-#: src/panels/run-center/PreviewEstimate.tsx
-msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
-msgstr "引擎没有这个策略的预估，两项限额自己填好再启动。"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没照记下的出场设置：{names}。"
@@ -2833,6 +2854,10 @@ msgstr "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略�
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。"
 msgstr "引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎算不出这个策略第一笔开多大，给不出建议值。按你能接受的单笔金额和总持仓自己填。"
+msgstr "引擎算不出这个策略第一笔开多大，给不出建议值。按你能接受的单笔金额和总持仓自己填。"
 
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"
@@ -3508,6 +3533,10 @@ msgstr "改单"
 msgid "改参数"
 msgstr "改参数"
 
+#: src/panels/run-center/TrialBar.tsx
+msgid "改回默认 K 线"
+msgstr "改回默认 K 线"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
 msgstr "改配置"
@@ -3839,6 +3868,10 @@ msgstr "本机服务没连上"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没配外部引擎"
 msgstr "本机服务没配外部引擎"
+
+#: src/panels/run-center/TrialBar.tsx
+msgid "本机模拟撮合才有：不用等默认周期收盘就能看到下单。"
+msgstr "本机模拟撮合才有：不用等默认周期收盘就能看到下单。"
 
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
@@ -4488,6 +4521,10 @@ msgstr "生效"
 msgid "生效 — 静默中"
 msgstr "生效 — 静默中"
 
+#: src/panels/run-center/TrialBar.tsx
+msgid "用 1 分钟 K 线试跑"
+msgstr "用 1 分钟 K 线试跑"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "用上一份报告测试发送"
 msgstr "用上一份报告测试发送"
@@ -5099,6 +5136,14 @@ msgstr "记录没存上（不影响引擎和下单）：{0}"
 #: src/panels/run-center/Channels.tsx
 msgid "识别为：{0}"
 msgstr "识别为：{0}"
+
+#: src/panels/run-center/TrialBar.tsx
+msgid "试跑，不是策略默认（{usual}）：下一根 1 分钟 K 线收盘就买第一笔，之后仍每 {interval} 天买一次。"
+msgstr "试跑，不是策略默认（{usual}）：下一根 1 分钟 K 线收盘就买第一笔，之后仍每 {interval} 天买一次。"
+
+#: src/panels/run-center/TrialBar.tsx
+msgid "试跑，不是策略默认（{usual}）：信号改按 1 分钟 K 线算，有信号才下单，结果不能跟默认周期比。"
+msgstr "试跑，不是策略默认（{usual}）：信号改按 1 分钟 K 线算，有信号才下单，结果不能跟默认周期比。"
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "试过 {tried} 组"

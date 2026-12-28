@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import { T0 } from '@katanaview/ledger/testing'
+import { localService } from '../../connections/service/local-service'
 import { i18n } from '../../i18n/i18n'
 import { PERP, START, tradingEnv, type TradingEnv } from '../../execution/test-env'
 import { AccountsBody } from '../accounts/AccountsBody'
@@ -330,5 +331,19 @@ describe('下单面板的空态：没有能下单的账户（#1667）', () => {
     expect(html).not.toMatch(primary)
     expect(html).toMatch(/<button[^>]*disabled=[^>]*>连接交易账户<\/button>/)
     expect(html).toContain('没有装配可下单的账户')
+  })
+})
+
+describe('账户面板空态的本机模拟引导（#3324）', () => {
+  const view = () => mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, false)
+  afterEach(() => vi.restoreAllMocks())
+
+  it('本机服务连着：多一个不用密钥的入口；网页版没有', async () => {
+    expect(await view()).not.toContain('用本机模拟试跑')
+    vi.spyOn(localService, 'get').mockReturnValue({ status: 'connected', version: '1', latencyMs: 1 })
+    const html = await view()
+    expect(html).toContain('用本机模拟试跑')
+    expect(html).toContain('不用密钥')
+    expect(html).toContain('连接交易账户')
   })
 })

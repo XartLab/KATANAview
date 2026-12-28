@@ -93,6 +93,8 @@
 | engine.toml | 不填就由 k-atana 用自己的默认位置 `<KATANA_STATE_ROOT>/engine/engine.toml`（写法照 k-atana 的 `config/engine.example.toml`）；填相对路径按 k-atana 文件夹算 |
 | Python 命令 | 装了 uv 用 `uv run python`，否则 `python`；可填 `py -3.13`、解释器的完整路径等，按空格切开，不经 shell |
 
+第一次试：账户面板空着时点「用本机模拟试跑」，表单里成交方式已经选好。本机模拟撮合下，引擎桥的默认端口 47710 被占着会自动换一个空闲端口（写进服务自己那份 sandbox.toml，不用设置）；按 engine.toml 起的不换，端口以文件为准。启动策略时可点「用 1 分钟 K 线试跑」，下一分钟就能看到下单，不改策略默认。
+
 一次只跑一个引擎：已经有一个连着时，连第二个会说「先断开它」。
 
 ## OKX 密钥

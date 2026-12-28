@@ -429,13 +429,14 @@ async function main() {
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
   // 「策略引擎」连接：服务替人起 k-atana 的引擎进程（engines/engine-process.ts）。
+  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), dataDir)
   const engineProcess = createEngineConnections({
     dataDir,
+    bridge: engine,
     log: (message, error) => console.error(`[engine] ${message}`, error ?? ''),
     // 装了 OKX 数据源才有密钥可给（开发入口的保险箱在内存里）。
     ...(okxVault ? { okxSecrets: okxSecretsFrom(createConnectionStore(okxVault)) } : {}),
   })
-  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), dataDir)
   // 有测试车道时主范围由这里建，交给车道；没有就由 createMainHub 建（它自己接上引擎的下单口）。两处不能各建一份：交易库一个进程只让一份占着。
   // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
   const chat = createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {

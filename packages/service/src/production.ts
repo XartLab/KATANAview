@@ -206,6 +206,7 @@ export function createProductionSources({
     tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })
+  const external = engineFromEnv(process.env, log, dataDir)
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
     derivatives,
@@ -243,7 +244,7 @@ export function createProductionSources({
       }),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
-    ...engineFromEnv(process.env, log, dataDir),
+    ...external,
     trading: dataDir
       ? (scope, venues) => {
           const made = createTrading({
@@ -266,6 +267,7 @@ export function createProductionSources({
   const okxConnections = createConnectionStore(vault)
   const engineProcess = createEngineConnections({
     dataDir,
+    bridge: external.engine,
     log,
     okxSecrets: okxSecretsFrom(okxConnections),
   })

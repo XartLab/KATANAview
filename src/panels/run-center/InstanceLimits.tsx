@@ -172,8 +172,11 @@ export function CapInputs({
   errors,
   suggested = [],
   fields = ENGINE_CAP_FIELDS,
+  basis,
   onChange,
 }: {
+  /** 建议值是按什么给的；不给就只写「建议值，可改」。 */
+  basis?: (field: EngineCapField) => string
   fields?: readonly EngineCapField[]
   draft: CapDraft
   errors: CapValues
@@ -201,7 +204,7 @@ export function CapInputs({
             onChange={(event) => onChange(field, event.target.value)}
           />
         </label>
-        {suggested.includes(field) && <p className="kc-run-field-help">{t`建议值，可改`}</p>}
+        {suggested.includes(field) && <p className="kc-run-field-help">{basis?.(field) ?? t`建议值，可改`}</p>}
         {errors[field] && (
           <p className="kc-run-field-error" role="alert">
             {errors[field]}

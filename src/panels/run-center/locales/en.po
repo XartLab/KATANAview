@@ -2574,6 +2574,15 @@ msgstr "Latency p95"
 msgid "延迟 P95"
 msgstr "Latency P95"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值 {value} = 总投入上限。持仓按市价算，涨价后接近上限会提前停买，可调高。"
+msgstr "Suggested {value} = total investment cap. The position is valued at market price, so after a price rise buying stops early near the cap; you can raise it."
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值 {value} = 每期金额。引擎按下单时的价格核对，价格跳动可能略超被拒，可调高。"
+msgstr "Suggested {value} = amount per buy. The engine checks at the price when ordering, so a price tick can put it slightly over and get it rejected; you can raise it."
+
+#: src/panels/run-center/AttachStrategyForm.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "建议值，可改"
 msgstr "suggested, editable"
@@ -2581,6 +2590,10 @@ msgstr "suggested, editable"
 #: src/panels/run-center/AccountLineNotes.tsx
 msgid "建议值，可改：{own}"
 msgstr "Suggested, editable: {own}"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "建议值：引擎按账户权益 {equity} {ownUnit} 换算，可改"
+msgstr "Suggested by the engine from account equity {equity} {ownUnit}; editable"
 
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "开仓"
@@ -2641,6 +2654,14 @@ msgstr "The engine (version {0}) follows different rules from the backtest. {cha
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎{0}"
 msgstr "engine {0}"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎不预估定投，下面的限额建议值按你填的参数给。"
+msgstr "The engine does not estimate DCA; the suggested limits below come from the parameters you entered."
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎不预估定投。每期金额和总投入上限填好以后给限额建议值。"
+msgstr "The engine does not estimate DCA. Fill in the amount per buy and the total investment cap to get suggested limits."
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "引擎仅返回部分成交"
@@ -2731,6 +2752,10 @@ msgstr "Engine is not running"
 msgid "引擎没报"
 msgstr "Not reported by the engine"
 
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎没报账户权益，给不出限额建议值，自己填。"
+msgstr "The engine reported no account equity, so there are no suggested limits; enter your own."
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库"
 msgstr "The engine sent no strategy library"
@@ -2746,10 +2771,6 @@ msgstr "The engine reports no drawdown gate status, so whether there is a gate i
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
-
-#: src/panels/run-center/PreviewEstimate.tsx
-msgid "引擎没有这个策略的预估，两项限额自己填好再启动。"
-msgstr "The engine has no estimate for this strategy. Fill in both limits yourself, then start."
 
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎没照记下的出场设置：{names}。"
@@ -2833,6 +2854,10 @@ msgstr "The engine's strategy list does not include {0}. Update k-atana to a ver
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。"
 msgstr "The engine does not have this drawdown stop now: confirming drops the requirement set at start, effective immediately."
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "引擎算不出这个策略第一笔开多大，给不出建议值。按你能接受的单笔金额和总持仓自己填。"
+msgstr "The engine cannot work out the size of this strategy's first order, so there are no suggested limits. Enter the order amount and total position you can accept."
 
 #: src/panels/run-center/strategy/analysis.ts
 msgid "引擎订单"
@@ -3508,6 +3533,10 @@ msgstr "Amended"
 msgid "改参数"
 msgstr "Parameters changed"
 
+#: src/panels/run-center/TrialBar.tsx
+msgid "改回默认 K 线"
+msgstr "Back to default bars"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
 msgstr "Config changed"
@@ -3839,6 +3868,10 @@ msgstr "Local service not connected"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "本机服务没配外部引擎"
 msgstr "Local service has no external engine configured"
+
+#: src/panels/run-center/TrialBar.tsx
+msgid "本机模拟撮合才有：不用等默认周期收盘就能看到下单。"
+msgstr "Local simulated matching only: see an order without waiting for the default bar to close."
 
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
@@ -4488,6 +4521,10 @@ msgstr "Active"
 msgid "生效 — 静默中"
 msgstr "Active — silenced"
 
+#: src/panels/run-center/TrialBar.tsx
+msgid "用 1 分钟 K 线试跑"
+msgstr "Trial run with 1-minute bars"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "用上一份报告测试发送"
 msgstr "Test send with the last report"
@@ -5099,6 +5136,14 @@ msgstr "History was not saved (engine and orders unaffected): {0}"
 #: src/panels/run-center/Channels.tsx
 msgid "识别为：{0}"
 msgstr "Recognised as: {0}"
+
+#: src/panels/run-center/TrialBar.tsx
+msgid "试跑，不是策略默认（{usual}）：下一根 1 分钟 K 线收盘就买第一笔，之后仍每 {interval} 天买一次。"
+msgstr "Trial run, not the strategy default ({usual}): the first buy happens when the next 1-minute bar closes, then every {interval} days as before."
+
+#: src/panels/run-center/TrialBar.tsx
+msgid "试跑，不是策略默认（{usual}）：信号改按 1 分钟 K 线算，有信号才下单，结果不能跟默认周期比。"
+msgstr "Trial run, not the strategy default ({usual}): signals are computed on 1-minute bars and orders only follow a signal; results are not comparable with the default timeframe."
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "试过 {tried} 组"
