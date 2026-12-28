@@ -144,4 +144,54 @@ describe('盘中分钟序列对上游表的共用缓存', () => {
     // 每一行的涨停数都是新取的：不同行不是同一张表。
     expect(new Set(rows.map((row) => row.limitUp)).size).toBe(rows.length)
   })
+
+  it('快照固定晚 25 秒回来、行情时间落到下一分钟，当日池子跟快照一起发起：之后每分钟仍各有一行', async () => {
+    let now = at(`${THU}T10:00:40`)
+    const ticks: (() => unknown)[] = []
+    const clock: ServiceClock = {
+      now: () => now,
+      every: (_ms, tick: () => unknown) => {
+        ticks.push(tick)
+        return () => {}
+      },
+    }
+    const shared = createTableCache(() => now)
+    const arriving: { due: number; arrive: () => void }[] = []
+    const table = (dataset: string, asOf: number): DatasetTable => ({
+      dataset,
+      asOf,
+      availableAt: now,
+      source: { provider: 'fake', fallback: false },
+      rows: dataset === 'cn.snapshot' ? [{ symbol: 'A.XSHG', changePercent: 1, volume: 100, amount: 1e8 }] : [],
+    })
+    const source: ServedSource = {
+      // 快照异步回来（行情时间比回来早 2 秒）；池子的时间是请求发起的那一刻。
+      query: async (dataset) =>
+        dataset === 'cn.snapshot'
+          ? shared(
+              dataset,
+              LIVE_TTL,
+              () =>
+                new Promise<DatasetTable>((resolve) => {
+                  arriving.push({ due: now + 25_000, arrive: () => resolve(table(dataset, now - 2000)) })
+                }),
+            )
+          : shared(dataset, POOLS_REFRESH_SECONDS * 1000, async () => table(dataset, now)),
+    }
+    const adapter: SourceAdapter = { info: () => ({ datasets: [] }) as never, open: () => source }
+    const series = withIntradaySeries(adapter, { store: createIntradayStore({}) }).open(clock)
+    const flush = () => new Promise((resolve) => setImmediate(resolve))
+    while (now < at(`${THU}T10:06:00`)) {
+      await flush()
+      now += 1000
+      for (const request of arriving.filter((item) => item.due <= now)) {
+        arriving.splice(arriving.indexOf(request), 1)
+        request.arrive()
+      }
+      await flush()
+      for (const tick of ticks) void tick()
+    }
+    const result = await series.query!(CN_INTRADAY_SERIES.id, {}, signal)
+    expect(result.rows.map((row) => row.clock)).toEqual(['10:01', '10:02', '10:03', '10:04', '10:05'])
+  })
 })

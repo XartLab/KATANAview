@@ -3,7 +3,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { CN_INTRADAY_SERIES } from '@katanaview/market/wire/cn/intraday-series'
 import type { DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
 import type { ServedSource } from '@katanaview/market/wire/source'
@@ -20,6 +20,18 @@ import {
   SESSION_MINUTES,
   withIntradaySeries,
 } from './intraday-series.ts'
+import type * as ReplaceFile from './replace-file.ts'
+
+/** 打开时写盘一律失败。 */
+const disk = vi.hoisted(() => ({ full: false }))
+vi.mock('./replace-file.ts', async (original) => {
+  const real = await original<typeof ReplaceFile>()
+  return {
+    ...real,
+    replaceFile: (...args: Parameters<typeof real.replaceFile>) =>
+      disk.full ? Promise.reject(new Error('ENOSPC')) : real.replaceFile(...args),
+  }
+})
 
 const at = (text: string) => Date.parse(`${text}+08:00`)
 const signal = new AbortController().signal
@@ -435,13 +447,36 @@ describe('存档读不出来（#2374 审查）', () => {
     }
   })
 
-  it('写盘失败：内存里不当它存过，跟重启后从磁盘读到的一样', async () => {
+  it('两个进程同一个数据目录：只读的那个存在自己内存里，不盖掉写盘的那个存的分钟', async () => {
+    const file = await dir()
+    const writer = createIntradayStore({ dataDir: folder, writer: Promise.resolve(true) })
+    const reader = createIntradayStore({ dataDir: folder, writer: Promise.resolve(false) })
+    await writer.put(THU, goodRow('09:30'))
+    expect(await reader.put(THU, goodRow('09:31'))).toBe(true)
+    await writer.put(THU, goodRow('09:32'))
+    const clocks = async (store: typeof writer) => (await store.get(THU)).map((entry) => entry.row.clock)
+    expect(await clocks(writer)).toEqual(['09:30', '09:32'])
+    expect(await clocks(reader)).toEqual(['09:30', '09:31', '09:32'])
+    expect(JSON.parse(await readFile(file, 'utf8')).rows).toHaveLength(2)
+  })
+
+  it('写过之后文件坏了：下一次存报错，不拿内存里的旧内容盖掉它', async () => {
     const file = await dir()
     const store = createIntradayStore({ dataDir: folder })
     await store.put(THU, goodRow('09:30'))
+    await writeFile(file, '{"rows": [')
+    await expect(store.put(THU, goodRow('09:31'))).rejects.toBeInstanceOf(IntradayArchiveError)
+    expect(await readFile(file, 'utf8')).toBe('{"rows": [')
+  })
+
+  it('写盘失败：内存里不当它存过，跟重启后从磁盘读到的一样', async () => {
+    await dir()
+    const store = createIntradayStore({ dataDir: folder })
+    await store.put(THU, goodRow('09:30'))
     await store.put(THU, goodRow('09:31'))
-    await mkdir(`${file}.tmp`)
-    await expect(store.put(THU, goodRow('09:32'))).rejects.toThrow(/EISDIR/)
+    disk.full = true
+    await expect(store.put(THU, goodRow('09:32'))).rejects.toThrow(/ENOSPC/)
+    disk.full = false
     const reopened = await createIntradayStore({ dataDir: folder }).get(THU)
     expect(reopened).toHaveLength(2)
     expect(await store.get(THU)).toEqual(reopened)

@@ -364,7 +364,9 @@ async function main() {
     adapters.push(
       withSealBook(
         withBoardIntraday(
-          withIntradaySeries(withDaySeries(ashare, { store: daySeries }), { store: createIntradayStore({ dataDir }) }),
+          withIntradaySeries(withDaySeries(ashare, { store: daySeries }), {
+            store: createIntradayStore({ dataDir, writer: history.writer }),
+          }),
           {
             store: createBoardIntradayStore(dataDir ? { dataDir } : {}),
           },

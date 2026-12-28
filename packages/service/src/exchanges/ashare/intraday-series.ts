@@ -12,11 +12,13 @@
 // - 怎么对齐上游的 60 秒缓存（#2374 复查）：定时器每秒响一次，换了一分钟才开始这一分钟的一轮，一轮开始时四张表一起问；快照与两张当日表的行情时间（asOf）有一张不在这一行的分钟（快照行情时间那一分钟，不早于这一轮的分钟），
 //   说明几张表对不上（多半是拿到了上一轮缓存里的旧表），这一轮不存、这一分钟也不算取过，下一秒再问（命中缓存，不多发请求；缓存一过期就拿到新表）。所以每一行的当日数都是同一分钟的，
 //   定时器早响晚响几毫秒不影响，数据源在一分钟的哪一秒打开也不影响；一轮因为上游慢而超过一分钟，下一轮自己会对齐回来。
-//   对齐不了的一种情况：缓存正好在这一分钟中间才过期、新取的表又要二十来秒才回来，行情时间落到下一分钟，那一分钟没有行（缺的分钟写在来源里，不补、不插值）。
+//   快照已经是这一分钟的、当日池子还是旧的：快照留着，重试只等池子（#2374 复审：每次重试都重取快照的话，两边缓存一起过期，可以一直差一分钟）。
+//   对齐不了的一种情况：快照回来时它行情时间那一分钟已经过去、池子又不在那一分钟，那一分钟没有行（缺的分钟写在来源里，不补、不插值）。
 //   「依据」每秒一次：分钟边界的误差最多 1 秒（推导），再问命中缓存、不多发上游请求（datasets.ts 的 cachedSnapshot、table-cache.ts）；Node 的 setInterval 早响 1 毫秒是 11-30 复查里实测的（空回调 300 次里 8 次）。
 //   一轮里有一块取失败、又等不到新表时，这一分钟放弃，不每秒重试（失败的请求不进缓存，每秒重试会每秒打上游）。
 // - 这一行是哪一分钟：取全市场快照里最新的行情时间（asOf）落到的那一分钟，不是定时器响的那一刻，所以快照取了十几秒也不会记错分钟；
 //   行情时间不在当天、或不在交易时段内的（上游还给着旧数）不存；快照里一只票都没有报价的（腾讯成功返回了空结果，asOf 是抓取时刻、不是行情时间）也不存。同一分钟只存一行。
+// - 只有拿到数据目录写权限的进程写盘（同 day-series.ts 的 writer）；别的进程存的只在自己内存里。
 // - 存档：数据目录下 ashare/intraday-series/{日期}.json，一天一个文件（约 242 行、每行约 460 字节，按典型取值的 JSON 长度算，约 110 KB，没用真数据量过），整个文件先写临时文件再改名；
 //   没给数据目录只在内存里。读存档只有文件不存在（ENOENT）当那天还没有；别的读错、解析错都上报，并且不覆盖原文件（先读成功才往里加一行，读不出来就一行都不写）。保留天数同日序列存档（day-series.ts）与每日存档（archive.ts）：不清理，存多久留多久（它们都没有删除，这里照做；一年约 28 MB）。
 // - 读：不写 date 是今天（交易日且过了 09:30），否则是上一个交易日（休市时取最近一个交易日，每行的 date 写明是哪天）；那天一行都没存就写原因，
@@ -27,11 +29,12 @@ import { CN_INTRADAY_SERIES } from '@katanaview/market/wire/cn/intraday-series'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { SourceAdapter } from '../../sources.ts'
 import { settledAt } from './archive.ts'
 import { beijingDate } from './periods.ts'
+import { replaceFile } from './replace-file.ts'
 
 const BEIJING = 8 * 3_600_000
 const MINUTE = 60_000
@@ -79,7 +82,7 @@ export type IntradayStore = {
 /** 存档里的一行对不对：每一列都在、类型对（数可以是 null，missing 可以是 null），是这一天交易时段里的整分钟，date、clock 跟 time 对得上。 */
 const isEntry = (value: unknown, date: string): value is IntradayEntry => {
   const entry = value as Partial<IntradayEntry> | null
-  if (!entry || typeof entry.availableAt !== 'number' || !entry.row || typeof entry.row !== 'object') return false
+  if (!entry || !Number.isFinite(entry.availableAt) || !entry.row || typeof entry.row !== 'object') return false
   const row = entry.row
   const typed = CN_INTRADAY_SERIES.fields.every(({ name, type }) => {
     const cell = row[name]
@@ -107,20 +110,19 @@ export class IntradayArchiveError extends Error {
 }
 const unreadable = (date: string, cause: unknown) => new IntradayArchiveError(date, cause)
 
-export function createIntradayStore(options: { dataDir?: string }): IntradayStore {
+export function createIntradayStore(options: { dataDir?: string; writer?: Promise<boolean> }): IntradayStore {
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'intraday-series') : null
   const fileOf = (date: string) => join(folder!, `${date}.json`)
-  /** 在写的那一天留在内存里（每分钟读一遍文件没有必要）；别的日子每次读文件。没有数据目录时全部留在内存里。 */
-  const memory = new Map<string, Map<number, IntradayEntry>>()
+  const writable = async () => folder !== null && (await options.writer) !== false
+  /** 只有不写盘的时候用（没有数据目录，或数据目录归另一个进程写）：自己存的行。写盘的一方不缓存，每次照磁盘上的读。 */
+  const own = new Map<string, Map<number, IntradayEntry>>()
   let writing: Promise<void> = Promise.resolve()
 
   /**
    * 读那一天的存档。只有文件不存在（ENOENT）才是「那天还没有」；别的读错（权限、占用、IO）与解析错（坏文件、不是数组、有坏行、同一分钟两行）都抛出来，
-   * 不当成空：当成空会让下一次存档用只有新一行的文件盖掉原来的一整天（#2374 审查）。失败的读不进内存缓存，下一次照常重读。
+   * 不当成空：当成空会让下一次存档用只有新一行的文件盖掉原来的一整天（#2374 审查）。
    */
   async function load(date: string): Promise<Map<number, IntradayEntry>> {
-    const cached = memory.get(date)
-    if (cached) return cached
     const entries = new Map<number, IntradayEntry>()
     if (!folder) return entries
     let text: string
@@ -135,37 +137,33 @@ export function createIntradayStore(options: { dataDir?: string }): IntradayStor
       if (!Array.isArray(list)) throw new Error('rows 不是数组')
       for (const entry of list) {
         if (!isEntry(entry, date)) throw new Error('有一行的内容不对')
-        if (entries.has(Number(entry.row.time))) throw new Error(`同一分钟有两行：${clockText(Number(entry.row.time))}`)
-        entries.set(Number(entry.row.time), entry)
+        const time = Number(entry.row.time)
+        if (entries.has(time)) throw new Error(`同一分钟有两行：${clockText(time)}`)
+        entries.set(time, entry)
       }
     } catch (error) {
       throw unreadable(date, error)
     }
     return entries
   }
+  /** 磁盘上的加上自己内存里的；同一分钟以磁盘（写盘的那个进程）为准。 */
+  const merged = async (date: string) => new Map([...(own.get(date) ?? []), ...(await load(date))])
   const sorted = (entries: Map<number, IntradayEntry>) =>
     [...entries.values()].toSorted((a, b) => Number(a.row.time) - Number(b.row.time))
 
   return {
     async get(date) {
-      return sorted(await load(date))
+      return sorted(await merged(date))
     },
     put(date, entry) {
       // 写盘排队：同一时刻只有一个在写，后写的带上先写的。
       const run = async () => {
-        const current = await load(date)
-        if (current.has(Number(entry.row.time))) return false
-        // 改一份副本：写盘成功以前，查询看到的还是磁盘上的那一份。
-        const entries = new Map(current).set(Number(entry.row.time), entry)
-        if (folder) {
-          await mkdir(folder, { recursive: true })
-          const file = fileOf(date)
-          await writeFile(`${file}.tmp`, JSON.stringify({ rows: sorted(entries) }))
-          await rename(`${file}.tmp`, file)
-          // 只留在写的这一天：换了新的一天，旧的日子释放掉。
-          for (const key of memory.keys()) if (key !== date) memory.delete(key)
-        }
-        memory.set(date, entries)
+        const entries = await merged(date)
+        const time = Number(entry.row.time)
+        if (entries.has(time)) return false
+        if (await writable())
+          await replaceFile(fileOf(date), JSON.stringify({ rows: sorted(entries.set(time, entry)) }))
+        else own.set(date, (own.get(date) ?? new Map<number, IntradayEntry>()).set(time, entry))
         return true
       }
       const next = writing.then(run, run)
@@ -323,6 +321,8 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
       const inner = source.query
       if (!inner) return source
       const query = inner.bind(source)
+      /** 快照已是这一分钟的、别的表还没跟上时留下的快照：重试只等别的表，不再另取一张（另取会跟池子的缓存一起过期，永远差一分钟）。 */
+      let held: DatasetTable | null = null
       /** 往日的炸板池品种不会变（定了的存档），取到了、而且表是全的，就记住。 */
       const brokenOf = new Map<string, ReadonlySet<string>>()
       let round: Promise<void> | null = null
@@ -355,9 +355,10 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
           const text = got.source.incomplete
           if (typeof text === 'string' && text !== '') notes.push(incompleteNote(label, text))
         }
+        const kept = held && held.asOf >= minute ? held : null
         // 四张表一起问，不等快照（#2374 复查）：池子的缓存从发请求算起也是 60 秒，等快照回来再问，会拿到上一轮的池子。
         const [snapshot, sentiment, prevLimitUp, prevBroken] = await Promise.all([
-          table('cn.snapshot', {}),
+          kept ?? table('cn.snapshot', {}),
           part(LABEL.sentiment, () => table('cn.sentiment', {})),
           part(LABEL.prevLimitUp, () => table('cn.prevLimitUp', {})),
           part(LABEL.prevBroken, async () => {
@@ -392,8 +393,11 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
         for (const [label, got] of tables) {
           if (typeof got === 'string') continue
           const wanted = Math.max(minute, time)
-          if (Math.floor(got.asOf / MINUTE) * MINUTE !== wanted)
+          if (Math.floor(got.asOf / MINUTE) * MINUTE !== wanted) {
+            // 快照够新、只是别的表没跟上：留着它。
+            if (time >= minute) held = snapshot
             return { stored: false, retry: !failed, reason: staleNote(label, got.asOf, wanted) }
+          }
         }
 
         note(LABEL.snapshot, snapshot)
