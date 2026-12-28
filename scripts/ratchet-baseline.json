@@ -7,7 +7,7 @@
     "explicitAny": 5,
     "asUnknownAs": 105,
     "lintDisable": 508,
-    "rawJsonParse": 157,
+    "rawJsonParse": 138,
     "filesOver500Loc": 163,
     "tsIgnoreOrNoCheck": 0
   },

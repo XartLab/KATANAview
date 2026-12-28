@@ -16,7 +16,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useDerivativesWatch } from './connections/derivatives-watch'
 import { X } from 'lucide-react'
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/sources/data-sources'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { Tooltip } from '../ui/Tooltip'
@@ -49,19 +49,14 @@ import { DockBook } from '../workspace/pane/DockBook'
 import { TradeDesk } from './TradeDesk'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
-import { WorkspaceManagerDialog } from './workspace/WorkspaceManagerDialog'
 import { WorkspaceQuickMenu } from './menus/WorkspaceQuickMenu'
 import { AlertToasts } from './alerts/AlertToasts'
 import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
 import { ReplayOrderDialog } from './ReplayOrderDialog'
-import { SaveTemplateDialog } from './workspace/SaveTemplateDialog'
-import { TemplateLibraryDialog } from './workspace/TemplateLibraryDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
-import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
-import { WorkspaceTour } from './workspace/WorkspaceTour'
 import { InspectContextMenu } from './menus/InspectContextMenu'
 import { DayBoardButton } from './menus/DayBoardButton'
 import { PinnedTools } from './menus/PinnedTools'
@@ -74,12 +69,27 @@ import { ResetLayoutDialog } from './workspace/ResetLayoutDialog'
 import { maximizeKeyApplies } from './workspace/maximize-key'
 import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
+// 快速搜索与 ShellDialogs（里面有品种搜索、改周期）不按需加载：在图上直接打字会弹出它们，晚一拍前几个字就漏了
+import { ShellDialogs } from './ShellDialogs'
 import { QuickSearch } from './menus/QuickSearch'
 import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
 import { CnWatchListSync } from './CnWatchListSync'
 import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
+
+const WorkspaceManagerDialog = lazy(() =>
+  import('./workspace/WorkspaceManagerDialog').then((module) => ({ default: module.WorkspaceManagerDialog })),
+)
+const TemplateLibraryDialog = lazy(() =>
+  import('./workspace/TemplateLibraryDialog').then((module) => ({ default: module.TemplateLibraryDialog })),
+)
+const SaveTemplateDialog = lazy(() =>
+  import('./workspace/SaveTemplateDialog').then((module) => ({ default: module.SaveTemplateDialog })),
+)
+const WorkspaceTour = lazy(() =>
+  import('./workspace/WorkspaceTour').then((module) => ({ default: module.WorkspaceTour })),
+)
 import { usePendingExpiry } from './agents/use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
 import { fitTopbar } from './fit-topbar'
@@ -651,42 +661,48 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       </FocusReturnContext.Provider>
       <FocusReturnContext.Provider value={() => managerOpener.current}>
         {managerSession > 0 && (
-          <WorkspaceManagerDialog
-            key={managerSession}
-            open={managerOpen}
-            onOpenChange={setManagerOpen}
-            controller={controller}
-            workspaceId={workspaceId}
-            workspaces={state.workspaces}
-            archiveStatus={archiveStatus}
-            onCreate={createTab}
-            onLoad={go}
-          />
+          <Suspense fallback={null}>
+            <WorkspaceManagerDialog
+              key={managerSession}
+              open={managerOpen}
+              onOpenChange={setManagerOpen}
+              controller={controller}
+              workspaceId={workspaceId}
+              workspaces={state.workspaces}
+              archiveStatus={archiveStatus}
+              onCreate={createTab}
+              onLoad={go}
+            />
+          </Suspense>
         )}
       </FocusReturnContext.Provider>
       {libraryOpen && (
-        <TemplateLibraryDialog
-          market={workspace.market}
-          myTemplates={myTemplates}
-          favorites={templateFavorites}
-          recents={templateRecents}
-          onToggleFavorite={(templateId) => controller.toggleTemplateFavorite(templateId)}
-          onRemoveMine={(templateId) => controller.removeWorkspaceTemplate(templateId)}
-          onPick={(templateId) => {
-            const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
-            if (!id) return
-            setLibraryOpen(false)
-            go(id)
-          }}
-          onClose={() => setLibraryOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <TemplateLibraryDialog
+            market={workspace.market}
+            myTemplates={myTemplates}
+            favorites={templateFavorites}
+            recents={templateRecents}
+            onToggleFavorite={(templateId) => controller.toggleTemplateFavorite(templateId)}
+            onRemoveMine={(templateId) => controller.removeWorkspaceTemplate(templateId)}
+            onPick={(templateId) => {
+              const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
+              if (!id) return
+              setLibraryOpen(false)
+              go(id)
+            }}
+            onClose={() => setLibraryOpen(false)}
+          />
+        </Suspense>
       )}
       {templateOf && (
-        <SaveTemplateDialog
-          initialName={nameOf(templateOf)}
-          onSave={(name) => controller.saveWorkspaceTemplate(templateOf.id, name)}
-          onClose={() => setTemplateOf(null)}
-        />
+        <Suspense fallback={null}>
+          <SaveTemplateDialog
+            initialName={nameOf(templateOf)}
+            onSave={(name) => controller.saveWorkspaceTemplate(templateOf.id, name)}
+            onClose={() => setTemplateOf(null)}
+          />
+        </Suspense>
       )}
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
       <ResetLayoutDialog
@@ -706,19 +722,21 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         zoneFor={(instrument) => replayZoneOf(state.workspaces, replay?.owner ?? null, instrument)}
       />
       {(tourAgain !== null || !tourSeen) && (
-        <WorkspaceTour
-          key={tourAgain?.session ?? 0}
-          store={controller.store}
-          takeFocus={tourAgain !== null}
-          onClose={() => {
-            controller.setWorkspaceTourSeen(true)
-            setTourAgain(null)
-          }}
-          // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
-          returnFocus={() =>
-            tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
-          }
-        />
+        <Suspense fallback={null}>
+          <WorkspaceTour
+            key={tourAgain?.session ?? 0}
+            store={controller.store}
+            takeFocus={tourAgain !== null}
+            onClose={() => {
+              controller.setWorkspaceTourSeen(true)
+              setTourAgain(null)
+            }}
+            // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
+            returnFocus={() =>
+              tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
+            }
+          />
+        </Suspense>
       )}
     </div>
   )

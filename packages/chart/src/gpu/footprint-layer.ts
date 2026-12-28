@@ -167,16 +167,23 @@ export class FootprintLayer implements StageLayer {
   private placeholderAtlas: THREE.DataTexture | null = new THREE.DataTexture(new Uint8Array(4), 1, 1)
   private readonly sampler = texture(this.placeholderAtlas!)
   private atlasTexture: THREE.Texture | null = null
+  private readonly glyphMesh: THREE.Mesh
 
   constructor() {
     const cellMesh = this.buildCells()
     const glyphMesh = this.buildGlyphs()
+    this.glyphMesh = glyphMesh
     cellMesh.renderOrder = 0
     glyphMesh.renderOrder = 1
     for (const mesh of [cellMesh, glyphMesh]) {
       mesh.frustumCulled = false
       this.scene.add(mesh)
     }
+  }
+
+  /** 控制数字实例网格显隐：缩小时关字无需重建格子缓冲。 */
+  setTextVisible(visible: boolean) {
+    this.glyphMesh.visible = visible
   }
 
   /** 一行的左边、上边与高：所有「像素取整」都在这里，跟 render/footprint.ts 的 left 与 span 一样。 */

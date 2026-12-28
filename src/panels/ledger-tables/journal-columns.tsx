@@ -167,7 +167,7 @@ export function journalColumns(input: {
       kind: 'number',
       text: (row) => `${row.direction === 'long' ? t`多` : t`空`} ${formatQty(row.qty, places(row.instrument).qty)}`,
       sort: (row) => row.qty,
-      tone: (row) => (row.direction === 'long' ? 'up' : 'down'),
+      tone: (row) => (row.direction === 'long' ? 'buy' : 'sell'),
     },
     {
       id: 'journal-close',

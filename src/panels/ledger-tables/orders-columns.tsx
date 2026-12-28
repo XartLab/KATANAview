@@ -93,7 +93,7 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
   {
     id: 'direction',
     text: orderKindText,
-    tone: (row) => (row.ended ? undefined : row.side === 'buy' ? 'up' : 'down'),
+    tone: (row) => (row.ended ? undefined : row.side === 'buy' ? 'buy' : 'sell'),
   },
   { id: 'time', kind: 'time', text: (row) => formatDateTime(row.time), sort: (row) => row.time },
   {

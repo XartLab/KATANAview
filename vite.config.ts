@@ -12,6 +12,7 @@ import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
 const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
+  'packages/chart/src/render/footprint-gpu.test.ts',
   ...[
     'packages/service',
     'src/connections',

@@ -16,6 +16,7 @@ import { parseInstallSpec } from './install-spec.ts'
 import { LIMITS } from './limits.ts'
 import { execPnpm } from './pnpm-exec.ts'
 import { PackError, type PackInspection, type PackPatch, type PackPermissions, type PackRegistry } from './types.ts'
+import { parseJsonUnknown, parseJsonWith } from '../safe-json.ts'
 
 export const PROFILE_NAME = 'default'
 
@@ -127,7 +128,7 @@ export function createPackManager(options: { root: string; registry: PackRegistr
     return parsed.data as PackPatch
   }
   async function dependencies(): Promise<Record<string, string>> {
-    const pkg = JSON.parse((await readOptional(join(root, 'package.json'))) ?? '{}') as {
+    const pkg = parseJsonUnknown((await readOptional(join(root, 'package.json'))) ?? '{}') as {
       dependencies?: Record<string, string>
     }
     return pkg.dependencies ?? {}
@@ -135,7 +136,7 @@ export function createPackManager(options: { root: string; registry: PackRegistr
   async function readIntent(): Promise<Intent | undefined> {
     const text = await readOptional(intentPath)
     if (text === undefined) return undefined
-    return intentSchema.parse(JSON.parse(text))
+    return parseJsonWith(text, intentSchema)
   }
   const writeIntent = (intent: Intent) => writeAtomic(intentPath, JSON.stringify(intent))
   const clearIntent = () => rm(intentPath, { force: true })

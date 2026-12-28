@@ -566,12 +566,12 @@
   color: var(--bg-000);
   line-height: 16px;
 }
-/* 提交钮跟方向同色（TradingView 的提交钮也是买绿卖红）；悬停只提亮，不换成按钮皮肤的白色悬停底；锁着时是按钮皮肤的禁用态 */
+/* 提交钮跟方向同色，买蓝卖橙，跟盘口一致；悬停只提亮，不换成按钮皮肤的白色悬停底；锁着时是按钮皮肤的禁用态 */
 .k-btn.kc-ot-submit.is-buy {
-  --ot-side: var(--pnl-up);
+  --ot-side: var(--bid);
 }
 .k-btn.kc-ot-submit.is-sell {
-  --ot-side: var(--pnl-down);
+  --ot-side: var(--ask);
 }
 .k-btn.kc-ot-submit:hover:not(:disabled) {
   background: var(--ot-side);
@@ -799,7 +799,7 @@
 }
 /* 快捷买卖（照 TradingView 2026-12 版）：实色两块，价在上、方向在下；颜色是我们的买卖语义（涨跌色），跟下单面板的提交钮同一套 */
 .kc-trade-tile {
-  --tile: var(--pnl-up);
+  --tile: var(--bid);
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -820,7 +820,7 @@
     transform var(--dur-hover) var(--ease-hover);
 }
 .kc-trade-tile.is-sell {
-  --tile: var(--pnl-down);
+  --tile: var(--ask);
 }
 .kc-trade-tile-price {
   font-weight: 700;

@@ -98,6 +98,7 @@ import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
+import { parseJsonUnknown } from '../safe-json.ts'
 
 export type TradingOptions = {
   scope: ReplayScope
@@ -765,7 +766,7 @@ export function createTrading(options: TradingOptions): Trading {
     try {
       const raw = store.kv.getItem(LOCK_META_KEY)
       if (raw === null) return { at: null, by: null }
-      const parsed = JSON.parse(raw) as { at?: unknown; by?: unknown }
+      const parsed = parseJsonUnknown(raw) as { at?: unknown; by?: unknown }
       return {
         at: typeof parsed.at === 'number' ? parsed.at : null,
         by: parsed.by === 'ui' || parsed.by === 'agent' ? parsed.by : null,
@@ -830,7 +831,7 @@ export function createTrading(options: TradingOptions): Trading {
     if (known) {
       if (known.op !== op || known.params !== canonical)
         return reject('invalid', /*i18n*/ { id: 'service.trading.cidReused', message: '这个 cid 已经用于另一个请求' })
-      if (known.state === 'done' && known.result !== null) return JSON.parse(known.result) as unknown
+      if (known.state === 'done' && known.result !== null) return parseJsonUnknown(known.result)
       return reject(
         'unknown',
         /*i18n*/ {
