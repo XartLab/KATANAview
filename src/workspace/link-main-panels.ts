@@ -27,20 +27,21 @@ export function hasSymbolBlock(widget: PanelInstance, mine: readonly MyTool[] = 
   return activeTool(settings.tool, settings.definition, mine).keys.has('symbol')
 }
 
+/** 眼下看得见哪些格子：solo 是最大化或窄屏时唯一画着的格子，hidden 是交易台收起的左右栏，floating 是移到浮窗的格子。 */
+export type PaneView = { solo: string | null; hidden: readonly string[]; floating: readonly string[] }
+
+/** 浮窗一直看得见（主窗口最大化、收起侧栏都盖不住它）；其余的有 solo 只看那一格，没有就是 hidden 之外的全部。 */
+export const visiblePanes = (panes: readonly WorkspacePane[], { solo, hidden, floating }: PaneView) =>
+  panes.filter((pane) => floating.includes(pane.id) || (solo === null ? !hidden.includes(pane.id) : pane.id === solo))
+
 /**
- * 画布上每个联动组的主面板（panels/kit/link-main.ts）。只看看得见的格子里当前页签的面板，按面板放进来的先后（placed）。
+ * 画布上每个联动组的主面板（panels/kit/link-main.ts）。只看看得见的格子（visiblePanes）里当前页签的面板，按面板放进来的先后（placed）。
+ * 主窗口与浮窗合起来算一份：每组只有一个品种框（#2365 审查）。
  * 兜底：没有 placed 的（成套建出来的、旧存档里的）算最早，彼此按格子次序；旧存档里不再有无 placed 的面板时可删 `?? 0`。
- * 看得见跟画布一个口径：最大化、窄屏时只有 visiblePaneId 那一格；否则是 hiddenPanes（交易台收起的左右栏）之外的全部（#2365 审查）。
  * mine 是个人偏好里的「我的工具」（分析面板用「我的工具」时，看它的定义绑没绑品种）。
  */
-export function linkMainOf(
-  panes: readonly WorkspacePane[],
-  visiblePaneId: string | null,
-  hiddenPanes: readonly string[],
-  mine: readonly MyTool[] = [],
-): LinkMain {
-  const shown = panes
-    .filter((pane) => (visiblePaneId === null ? !hiddenPanes.includes(pane.id) : pane.id === visiblePaneId))
+export function linkMainOf(panes: readonly WorkspacePane[], view: PaneView, mine: readonly MyTool[] = []): LinkMain {
+  const shown = visiblePanes(panes, view)
     .flatMap((pane) => pane.widgets[pane.activeWidgetIndex] ?? [])
     .sort((a, b) => (a.placed ?? 0) - (b.placed ?? 0))
   return linkMainWidgets(shown, (widget) => hasSymbolBlock(widget, mine))

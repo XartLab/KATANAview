@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { fitPaneTabs, headFitsOneRow, paneTabGap, tabIndexAfterMove, tabInsertGap, tabKeyAction } from './pane-tabs'
+import {
+  fitPaneTabs,
+  headFitsOneRow,
+  paneTabGap,
+  tabDropIndex,
+  tabIndexAfterMove,
+  tabInsertGap,
+  tabKeyAction,
+} from './pane-tabs'
 
 describe('格子 Tab 条的键盘操作（WAI-ARIA APG Tabs）', () => {
   it('左右箭头循环切换，Home / End 到头尾', () => {
@@ -74,5 +82,28 @@ describe('headFitsOneRow：页签加工具放不放得下一行（#2357）', () 
   })
   it('没有工具永远一行', () => {
     expect(headFitsOneRow(900, 0, 100)).toBe(true)
+  })
+})
+
+// #2365 审查：条上只画了一部分页签时，原位松手不能改次序（紧邻源页签的两条缝都是原位）。
+describe('tabDropIndex：拖页签落在条上，松手后排第几', () => {
+  it.each`
+    shown           | from | samePane | gap  | index
+    ${[0, 1, 2, 3]} | ${0} | ${true}  | ${0} | ${0}
+    ${[0, 1, 2, 3]} | ${0} | ${true}  | ${1} | ${0}
+    ${[0, 1, 2, 3]} | ${0} | ${true}  | ${2} | ${1}
+    ${[0, 3]}       | ${0} | ${true}  | ${0} | ${0}
+    ${[0, 3]}       | ${0} | ${true}  | ${1} | ${0}
+    ${[0, 3]}       | ${0} | ${true}  | ${2} | ${3}
+    ${[0, 3]}       | ${3} | ${true}  | ${0} | ${0}
+    ${[0, 3]}       | ${3} | ${true}  | ${1} | ${3}
+    ${[0, 3]}       | ${3} | ${true}  | ${2} | ${3}
+    ${[0, 1, 3]}    | ${1} | ${true}  | ${1} | ${1}
+    ${[0, 1, 3]}    | ${1} | ${true}  | ${2} | ${1}
+    ${[0, 1, 3]}    | ${1} | ${true}  | ${3} | ${3}
+    ${[0, 3]}       | ${0} | ${false} | ${1} | ${3}
+    ${[0, 3]}       | ${0} | ${false} | ${2} | ${4}
+  `('条上 $shown，拖第 $from 个（同格 $samePane）到缝 $gap → $index', ({ shown, from, samePane, gap, index }) => {
+    expect(tabDropIndex(shown, gap, from, samePane)).toBe(index)
   })
 })

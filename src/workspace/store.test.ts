@@ -85,7 +85,8 @@ describe('联动主面板按放进来的先后，不按格子次序（#2357 决�
     controller.panelAction(first, { type: 'group', group: 'A' })
     const second = controller.addWidget(workspaceId, 'p1', 'orderBook')!
     controller.panelAction(second, { type: 'group', group: 'A' })
-    const main = (from: typeof controller) => linkMainOf(from.activeWorkspace().layout.panes, null, []).get('A')
+    const main = (from: typeof controller) =>
+      linkMainOf(from.activeWorkspace().layout.panes, { solo: null, hidden: [], floating: [] }).get('A')
     expect(main(controller)).toBe(first)
     const reopened = withServiceConnections(createConsoleController(storage))
     expect(reopened.store.state.archiveStatus).toBe('saved')

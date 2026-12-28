@@ -74,6 +74,17 @@ export function paneTabGap(shown: readonly number[], gap: number): number {
   return gap < shown.length ? shown[gap] : shown[shown.length - 1] + 1
 }
 
+/**
+ * 拖页签落在条上第 gap 条缝，松手后它在落下那一格里排第几。同格拖动时，紧挨着自己两边的缝就是原位：条上只画了一部分页签时，
+ * 它后面那条缝换算过去会落到收起的页签之后，指针没越过别的页签中线，次序就变了（#2365 审查）。
+ */
+export function tabDropIndex(shown: readonly number[], gap: number, from: number, samePane: boolean): number {
+  const at = shown.indexOf(from)
+  if (samePane && at >= 0 && (gap === at || gap === at + 1)) return from
+  const slot = paneTabGap(shown, gap)
+  return samePane ? tabIndexAfterMove(from, slot) : slot
+}
+
 /** 页签条与工具条之间留的缝（px）：与 KatanaUI PanelTabs 同一个数（它的注释：不留的话，剩余宽度落在这条缝里时一行判放不下、两行判放得下，来回切）。 */
 const HEAD_GAP = 12
 

@@ -68,7 +68,18 @@ function updateTitle(doc: Document, title: string) {
   doc.title = title
 }
 
-export function FloatingPane({ title, children }: { title: string; children: ReactNode }) {
+export function FloatingPane({
+  paneId,
+  onDetached,
+  title,
+  children,
+}: {
+  paneId: string
+  /** 移进浮窗、停靠回来（含浮窗被关、格子没了）时告诉画布：浮窗里的面板一直看得见，选联动主面板要算上。 */
+  onDetached: (paneId: string, detached: boolean) => void
+  title: string
+  children: ReactNode
+}) {
   const { t } = useLingui()
   const home = useRef<HTMLDivElement>(null)
   const [host, setHost] = useState<HTMLDivElement | null>(null)
@@ -82,6 +93,11 @@ export function FloatingPane({ title, children }: { title: string; children: Rea
     setHost(node)
     return () => node.remove()
   }, [])
+  useLayoutEffect(() => {
+    if (!popup) return
+    onDetached(paneId, true)
+    return () => onDetached(paneId, false)
+  }, [popup, paneId, onDetached])
   useLayoutEffect(() => {
     if (!popup || !host) return
     const parent = home.current!

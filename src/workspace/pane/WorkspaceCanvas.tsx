@@ -9,6 +9,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useCallback,
   useState,
   type CSSProperties,
   type KeyboardEvent,
@@ -350,12 +351,25 @@ export function WorkspaceCanvas({
   const myTools = useSelector(controller.store, (state) => state.prefs.myTools)
   // 按收起的格子 id 串记：hiddenPanes 每次渲染都是新数组，直接放进依赖会让所有工具条跟着重画。
   const hiddenKey = hiddenPanes.join(',')
+  // 移到浮窗的格子（FloatingPane 报上来）。
+  const [floating, setFloating] = useState<readonly string[]>([])
+  const floatingKey = floating.join(',')
+  const onDetached = useCallback(
+    (paneId: string, detached: boolean) =>
+      setFloating((prev) => [...prev.filter((id) => id !== paneId), ...(detached ? [paneId] : [])]),
+    [],
+  )
   // 扩展登记的工具取到、卸载时，分析面板画不画品种框跟着变（hasSymbolBlock 读登记表），主面板要重算。
   const packTools = usePackTools()
   const linkMain = useMemo(
-    () => linkMainOf(layout.panes, visiblePaneId, hiddenKey.split(','), myTools),
+    () =>
+      linkMainOf(
+        layout.panes,
+        { solo: visiblePaneId, hidden: hiddenKey.split(','), floating: floatingKey.split(',') },
+        myTools,
+      ),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- packTools 不直接传进去：hasSymbolBlock 从登记表里读
-    [layout.panes, visiblePaneId, hiddenKey, myTools, packTools],
+    [layout.panes, visiblePaneId, hiddenKey, floatingKey, myTools, packTools],
   )
   // 切工作区（gamefeel §1「舞台：镜头」）：新工作区沿切换方向（页签排在右边就从右边进）滑进来，不是交叉淡化。
   // 旧工作区的格子已卸载，只做进场这一半。中途再切会从起点重新滑（不是从当前位置续）；旧工作区被关掉的那次不滑。
@@ -565,7 +579,7 @@ export function WorkspaceCanvas({
             data-pane-id={id}
             data-panel-kind={widget?.kind}
           >
-            <FloatingPane title={widget ? widgetLabel(widget) : workspace.name}>
+            <FloatingPane paneId={id} onDetached={onDetached} title={widget ? widgetLabel(widget) : workspace.name}>
               {widget ? (
                 <ActivePanel
                   key={widget.id}

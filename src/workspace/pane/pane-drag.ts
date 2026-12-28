@@ -3,7 +3,7 @@ import { createStore } from '@tanstack/react-store'
 import { movePanel, type WorkspaceState } from '../model'
 import { splitterTuning } from '../../styles/motion'
 import { dropZoneAt, DRAG_START_PX, type DropZone } from './pane-drop'
-import { paneTabGap, tabIndexAfterMove, tabInsertGap } from './pane-tabs'
+import { tabDropIndex, tabInsertGap } from './pane-tabs'
 import { splitRects } from './split-tree'
 import type { ConsoleController } from '../store'
 
@@ -120,9 +120,7 @@ export function trackPaneDrag({
       : undefined
     // 条上只画了排得下的页签：缝换算成格子里的缝，被收进「…」的页签排在最后一个可见页签的后面。
     const shown = bar ? Array.from(bar.children, (child) => Number((child as HTMLElement).dataset.index)) : []
-    const slotGap = gap === undefined ? undefined : paneTabGap(shown, gap)
-    const index =
-      slotGap === undefined ? undefined : paneId === source.paneId ? tabIndexAfterMove(source.index, slotGap) : slotGap
+    const index = gap === undefined ? undefined : tabDropIndex(shown, gap, source.index, paneId === source.paneId)
     const zone = bar ? 'center' : dropZoneAt(x - box.left, y - box.top, box.width, box.height)
     // 放不放得下、动不动得了，问的就是松手后要执行的那个函数：跟它不一致的预览不会出现。
     const state = controller.store.state.workspace
