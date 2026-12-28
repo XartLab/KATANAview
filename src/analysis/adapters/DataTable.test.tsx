@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import type { TableColumn } from '../table-rows'
 import { FULL_CHIPS, type ChipFit } from './cn-columns'
-import { columnPriorities, DataTable, fitChips } from './DataTable'
+import { columnPriorities, DataTable, fitChips, stillListed } from './DataTable'
 import { BoardFocusContext, BoardRelatedContext } from './board-focus'
 
 const render = (node: ReactNode) =>
@@ -252,5 +252,16 @@ describe('联动组当前的那一行（#2661）', () => {
     expect(html.match(/is-opened/g)).toHaveLength(1)
     expect(html.slice(html.indexOf('is-opened'))).toContain('上证指数')
     expect(html.slice(html.indexOf('is-opened'), html.indexOf('创业板指'))).toContain('上证指数')
+  })
+})
+
+describe('预览关掉后空格开哪一只', () => {
+  const table = [{ code: 'A' }, { code: 'C' }]
+  const symbolOf = (row: Record<string, unknown>) => String(row.code)
+
+  it('最后看的那只还在表里才算数；移出表了就按键盘所在的行', () => {
+    expect(stillListed('C', table, symbolOf)).toBe('C')
+    expect(stillListed('B', table, symbolOf)).toBeNull()
+    expect(stillListed(null, table, symbolOf)).toBeNull()
   })
 })

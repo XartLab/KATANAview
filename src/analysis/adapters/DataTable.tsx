@@ -533,6 +533,15 @@ function nameShrink(column: TableColumn | undefined, density: TableDensity): Nam
   return { floor: Math.ceil(measure(LONGEST_SHORT_NAME) + extra), min: Math.ceil(em * 2 + extra) }
 }
 
+/** 「最后看的那只」还在表里才认它：刷新移出表之后，空格按键盘所在的行开。 */
+export function stillListed(
+  symbol: string | null,
+  rows: readonly TableRow[],
+  symbolOf: ((row: TableRow) => string | undefined) | undefined,
+): string | null {
+  return symbol !== null && rows.some((row) => symbolOf?.(row) === symbol) ? symbol : null
+}
+
 /**
  * 表格与分组列表的画法：KatanaUI 的 DataGrid（列类型、等宽数字、行快捷操作与右键菜单都是它的）。目录的 schema 不变；
  * 行已经按 sortBy 排好（presorted），表头不能点着排。DataGrid 一张表一个滚动区，没有分组行，所以按节画：每节一张 fit 高度的表，
@@ -705,7 +714,9 @@ export function DataTable({
     const active = keyboard ? (target as Element).getAttribute?.('aria-activedescendant') : null
     const from = active ? document.getElementById(active) : (target as HTMLElement)
     // 刚从预览回来：标着选中的是最后看的那只，键盘开的也是它（键盘所在的行还停在打开前；一挪就清掉，见下面的 onCursorChange）。
-    const symbol = (keyboard && returned) || from?.closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
+    const symbol =
+      (keyboard && stillListed(returned, all, symbolOf)) ||
+      from?.closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
     if (symbol) showPreview(symbol)
     return symbol !== undefined
   }
