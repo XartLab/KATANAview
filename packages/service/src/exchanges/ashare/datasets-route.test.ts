@@ -57,7 +57,7 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.events', {}],
 ]
 
-// 日线存档与情绪走势这几张（#2167、#2703）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
+// 日线存档与情绪走势这几张（#2167、#2703）、竞价基准（#2762）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
 // 它们的取数与报错在 history.test.ts 测。
 const ARCHIVE_BASED = [
   'cn.periodRank',
@@ -68,6 +68,7 @@ const ARCHIVE_BASED = [
   'cn.sentimentHistory',
   'cn.dailyDigest',
   'cn.closeCompare',
+  'cn.auctionBase',
   'cn.auctionQueue',
   'cn.nearLimit',
   // 板块往日的日线存档（board-days.test.ts 测）。

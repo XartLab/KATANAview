@@ -82,6 +82,21 @@ export type AuctionExtras = {
 type ListedSeries = { ref: string; close: Float64Array; prev: Float64Array }
 
 /**
+ * 这只票在存档里头一次有收盘的交易日（竞价榜与竞价基准共用这一份上市日判法）；存档里一天收盘都没有是 null。
+ * atHead：存档头一天就在，上市日只知道不晚于这一天。
+ */
+export function firstQuoteDay(
+  matrix: { calendar: readonly string[]; stored: readonly boolean[] },
+  close: Float64Array,
+): { date: string; index: number; atHead: boolean } | null {
+  const firstStored = matrix.stored.indexOf(true)
+  const first = close.findIndex((value) => Number.isFinite(value) && value > 0)
+  if (firstStored < 0 || first < 0) return null
+  const index = Math.max(first, firstStored)
+  return { date: matrix.calendar[index], index, atHead: index === firstStored }
+}
+
+/**
  * 由全市场日线存档定每只票那天的涨跌停口径（#2668 评审：新股上市头几天不设涨跌幅，没有上市日就会按普通幅度判，上市第二天涨 100% 被标涨停）。
  * - 上市日：这只票在存档里头一次有收盘的那天；存档头一天就在的，只知道「不晚于存档头一天」，按存档头一天算——
  *   规则表算出来那天还在不设涨跌幅的窗口里，就说明确认不了，给 null；窗口早过了，就是老股。
@@ -95,16 +110,14 @@ export function matrixLimits(
   instrumentOf: (ref: string, name: string) => Instrument | null,
   rulesOf: (instrument: Instrument, date: string) => { priceLimitPercent: number | null } | null,
 ): (symbol: string, name: string) => AuctionLimit | null {
-  const firstStored = matrix.stored.indexOf(true)
   const at = matrix.calendar.indexOf(date)
   const byRef = new Map(matrix.series.map((series) => [series.ref, series]))
   return (symbol, name) => {
     const series = byRef.get(symbol)
     const instrument = instrumentOf(symbol, name)
-    if (!series || !instrument || firstStored < 0) return null
-    const first = series.close.findIndex((value) => Number.isFinite(value) && value > 0)
-    if (first < 0) return null
-    const listedOn = matrix.calendar[Math.max(first, firstStored)]
+    const first = series && firstQuoteDay(matrix, series.close)
+    if (!series || !instrument || !first) return null
+    const listedOn = first.date
     const rules = rulesOf({ ...instrument, listedOn }, date)
     if (!rules || rules.priceLimitPercent === null) return null
     const prev = at >= 0 && matrix.stored[at] ? series.prev[at] : Number.NaN

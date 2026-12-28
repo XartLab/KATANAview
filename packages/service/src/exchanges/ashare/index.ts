@@ -131,6 +131,8 @@ import { createIndexHistory, INDEX_HISTORY_BARS } from './index-history.ts'
 import { createLadderExtras } from './ladder-extras.ts'
 import { createNearLimit, nearLimitSpec } from './near-limit.ts'
 import { AUCTION_QUEUE_PREFIX, auctionQueueSpec, createAuctionQueue } from './auction-queue.ts'
+import { auctionBaseDate, auctionBaseSpec, auctionBaseTable } from './auction-base.ts'
+import { CN_AUCTION_BASE } from '@katanaview/market/wire/cn/auction-base'
 import { CFFEX_URL, createCffex, futuresOISpec } from './cffex.ts'
 import { announcementsSpec, CNINFO_QUERY_URL, createCninfo } from './cninfo.ts'
 import { createEvents, eventsSpec } from './events.ts'
@@ -306,6 +308,7 @@ export function ashareInfo(): SourceInfo {
         auctionQueueSpec(),
         nearLimitSpec(),
         auctionRecapSpec(),
+        auctionBaseSpec(),
         dayBarsSpecs(),
         boardMembersSpec(),
         sentimentHistorySpec(),
@@ -1043,6 +1046,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_AUCTION_RECAP.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => auction.recap(parsed.data.date))
+    }
+    if (dataset === CN_AUCTION_BASE.id) {
+      const parsed = CN_AUCTION_BASE.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      const now = (options.now ?? Date.now)()
+      const date = auctionBaseDate(parsed.data.date, now)
+      const matrix = await matrixOf()
+      return auctionBaseTable(matrix, statesOf(matrix), date, now)
     }
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)

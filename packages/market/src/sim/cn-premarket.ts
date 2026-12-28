@@ -340,8 +340,8 @@ function simAuctionStocks(): SimAuctionStock[] {
 
 const settledOf = (date: string) => Date.parse(`${date}T00:00:00Z`) - BEIJING + AUCTION_SETTLED * 60_000
 
-function auction(date: string, now: number): DatasetRow[] {
-  const stocks = simAuctionStocks()
+/** 模拟 cn.auction 的行；stocks 不给是这里自己的情形表。竞价评分补的那批票（cn-auction-base.ts）也走这一份，列才齐。 */
+export function auction(date: string, now: number, stocks: SimAuctionStock[] = simAuctionStocks()): DatasetRow[] {
   const { date: today, minute: clock } = beijingClock(now)
   const minutes: number[] = []
   // 09:21 那份整份缺：服务那一分钟没取到。当天竞价进行中只给已经过去的分钟。

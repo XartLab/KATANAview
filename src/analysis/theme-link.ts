@@ -27,6 +27,7 @@ export const THEME_LINKS: Readonly<Record<string, ThemeLink>> = {
   'cn-prev-today': { kind: 'stocks', count: 'cn.prevLimitUp' },
   'cn-auction-hold': { kind: 'stocks', count: 'cn.prevLimitUp' },
   'cn-auction': { kind: 'stocks', count: 'cn.auction' },
+  'cn-auction-score': { kind: 'none', why: 'other' },
   'cn-popularity': { kind: 'stocks', count: 'cn.hotStocks' },
   'cn-ladder-groups': { kind: 'stocks', count: 'cn.ladder' },
   'cn-ladder-replay': { kind: 'stocks', count: 'cn.ladder' },

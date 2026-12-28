@@ -451,7 +451,7 @@ test('ashare-tools-auction', async ({ page }) => {
   await expect(hit).toContainText(`${Math.round((hits! / buyable!) * 100)}%`)
   await hit.click()
   const pop = page.locator('.kc-auc-pop')
-  await expect(pop.getByText(`收红 · ${hits} 只`)).toBeVisible()
+  await expect(pop.getByText(`收红 · ${hits} 只`, { exact: true })).toBeVisible()
   // 名单十只都在：收红、没收红、竞价封涨停买不进分组列出。
   await expect(pop.locator('.kc-auc-member')).toHaveCount(10)
   await page.keyboard.press('Escape')

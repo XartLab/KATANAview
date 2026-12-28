@@ -42,6 +42,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.auctionQueue': msg`竞价涨停挂单`,
   'cn.nearLimit': msg`临近涨停`,
   'cn.auctionRecap': msg`竞价对照`,
+  'cn.auctionBase': msg`竞价基准`,
   'cn.periodRank': msg`区间涨跌`,
   'cn.rps': msg`RPS 相对强度`,
   'cn.newHigh': msg`百日新高`,
