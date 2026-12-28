@@ -10,7 +10,14 @@ import {
 } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, type EngineState, type EngineStore } from '../../connections/service/engine'
-import { interventionActionName, interventionSourceName, orderCheckName, recentInterventions } from './run-center-model'
+import { formatTimeOrDateTime } from '../../time/format'
+import {
+  interventionActionName,
+  interventionSourceName,
+  noStopLines,
+  orderCheckName,
+  recentInterventions,
+} from './run-center-model'
 import { runsLoose } from './watch-model'
 
 // 运行中心实例列表顶上的「要处理」与实例行里的持仓。只摆引擎和服务已经给出的事实，
@@ -28,6 +35,34 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
   return groups
 }
 
+/** 引擎说行情没到或不能开新仓时的一句话；没什么可说返回 null。 */
+function dataText(strategy: EngineSnapshot['strategies'][number]): string | null {
+  const id = strategy.strategyId
+  const blocked = strategy.canOpen === false
+  const late = (strategy.dataFeeds ?? []).filter((feed) => !feed.ok)
+  if (late.length === 0) {
+    if (!blocked) return null
+    const reason = strategy.blockedReason ?? t`引擎没说原因`
+    return t`${id} 现在不会开新仓：${reason}；止损和减仓照常`
+  }
+  const feed = late.find((item) => item.lastReceivedMs === null) ?? late[0]
+  const what = feedName(feed.waitingFor)
+  const fact =
+    feed.lastReceivedMs === null
+      ? t`${id} 还没收到行情（${what}）`
+      : t`${id} 行情断了（${what}，最后一次 ${formatTimeOrDateTime(feed.lastReceivedMs)}）`
+  return blocked ? t`${fact}，不会开新仓；止损和减仓照常` : fact
+}
+
+function feedName(waitingFor: string): string {
+  const at = waitingFor.indexOf(':')
+  const kind = waitingFor.slice(0, at)
+  const target = waitingFor.slice(at + 1)
+  if (kind === 'bar') return t`K 线 ${target}`
+  if (kind === 'funding') return t`资金费 ${target}`
+  return waitingFor
+}
+
 export interface AttentionItem {
   key: string
   text: string
@@ -37,6 +72,20 @@ export interface AttentionItem {
   instanceId: string | null
   /** 整段显示、不按三行折叠：引擎给的说明里「下一步怎么办」可能在后面。 */
   full?: boolean
+}
+
+/**
+ * 只有网关拒单可以收起。其余一律算要紧的，认不得的新类型也算：引擎说明、计划报错里会带「撤单超时没停成」这类话。
+ * 「没挂场上保护止损」看引擎的 by_design：明说本来就不设的（如定投、一篮子）可以收起，其余连同缺这个字段的都要紧。
+ */
+const FOLDABLE = /^(reject|no-stop-design):/
+
+/** 要紧的排前面，各自保持原顺序；收起时只收能收的，要紧的一件不收。 */
+export function bySeverity(items: readonly AttentionItem[]): { severe: AttentionItem[]; info: AttentionItem[] } {
+  return {
+    severe: items.filter((item) => !FOLDABLE.test(item.key)),
+    info: items.filter((item) => FOLDABLE.test(item.key)),
+  }
 }
 
 /** 一件事一行；同一实例的多次拒单、同一动作的多次失败并成一行，写次数和最近一次。 */
@@ -80,6 +129,14 @@ export function attentionItems(
       const what = drawdown?.tripped ? t`${id} 回撤到线，只许减仓` : t`${id} 只许减仓`
       items.push({ key: `drawdown:${id}`, text: why ? t`${what}：${why}` : what, at: null, instanceId: id, full: true })
     }
+    for (const { instrumentId, byDesign, text: note } of noStopLines(instance))
+      items.push({
+        key: `${byDesign ? 'no-stop-design' : 'no-stop'}:${id}:${instrumentId}`,
+        text: t`${id}：${note}`,
+        at: null,
+        instanceId: id,
+        full: true,
+      })
     // 引擎给的话原样带上，前面只加实例名。
     const note = instance.note
     if (note) items.push({ key: `note:${id}`, text: t`${id}：${note}`, at: null, instanceId: id, full: true })
@@ -96,6 +153,19 @@ export function attentionItems(
       at: null,
       instanceId: locate(id),
     })
+  })
+
+  const trading = snapshot.strategies.filter(
+    (strategy) => snapshot.instances.find((item) => item.id === strategy.strategyId)?.state !== 'stopped',
+  )
+  // 旧引擎不带这几个字段：不能当成行情正常。整台引擎一行。
+  if (trading.some((strategy) => strategy.dataFeeds === undefined && strategy.canOpen === undefined))
+    items.push({ key: 'data-unreported', text: t`引擎没有报告行情状态，请更新引擎`, at: null, instanceId: null })
+
+  trading.forEach((strategy, index) => {
+    const id = strategy.strategyId
+    const text = dataText(strategy)
+    if (text) items.push({ key: `data:${index}`, text, at: null, instanceId: locate(id) })
   })
 
   // 服务给的拒单新的在前，每个实例第一次见到的就是最近一笔。

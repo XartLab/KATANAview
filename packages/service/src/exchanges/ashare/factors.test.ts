@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 复权因子：新浪 hfq.js 的解析（假响应照 #462 调研笔记的形状自己写），以及数据集的缓存与报错。
 import { describe, expect, it } from 'vite-plus/test'
+import { runInBackground } from '../../priority.ts'
 import { createFactors } from './factors.ts'
 import { UpstreamError } from '../http.ts'
 import { parseFactors, type Factor, type Sina } from './sina.ts'
@@ -237,4 +238,24 @@ describe('基金的复权因子', () => {
       )[0].close
     expect(forward(rows)).toBeCloseTo(forward(all), 12)
   })
+})
+
+it('后台查询带着取消信号，前台查询不搭它的车：取消掉的不连累图表', async () => {
+  const signals: (AbortSignal | undefined)[] = []
+  const sina: Sina = {
+    factors: (_symbol, signal) => {
+      signals.push(signal)
+      return signal
+        ? new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
+        : Promise.resolve([])
+    },
+  }
+  const set = createFactors({ sina })
+  const asking = new AbortController()
+  const waiting = runInBackground(() => set.query({ symbol: '600519.XSHG' }, asking.signal))
+  const chart = set.query({ symbol: '600519.XSHG' })
+  asking.abort(new Error('不查了'))
+  await expect(waiting).rejects.toThrow('不查了')
+  await expect(chart).resolves.toMatchObject({ rows: [] })
+  expect(signals).toEqual([asking.signal, undefined])
 })

@@ -35,6 +35,8 @@ import {
   exitStateLines,
   noLineDropText,
   noLineText,
+  noStopAllByDesign,
+  noStopLines,
   engineTooOld,
   changedCaps,
   expectedCaps,
@@ -102,7 +104,14 @@ export function InstanceLimits({
         <div key={line}>{line}</div>
       ))}
       {instance.drawdown?.tripped && <p className="kc-run-note-inline is-warn">{t`回撤到线，只许减仓`}</p>}
-      {strategy?.placesStop === false && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}
+      {strategy?.placesStop === false && !noStopAllByDesign(instance) && (
+        <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>
+      )}
+      {noStopLines(instance).map((line) => (
+        <p key={line.instrumentId} className={`kc-run-note-inline${line.byDesign ? '' : ' is-warn'}`}>
+          {line.text}
+        </p>
+      ))}
       {pendingRows(instance.limitsPending).map((item) => {
         const name = item.fields.map(capFieldName).join(t`和`)
         const value = item.value === null ? t`不设上限` : limitText(item.field, item.value)

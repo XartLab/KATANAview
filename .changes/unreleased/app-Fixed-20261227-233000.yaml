@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Account drawdown gate settings in a sandbox run.** The form and the save receipt no longer say the lines take effect on the next account snapshot; a sandbox has no live drawdown gate, so they say the lines apply when the same workspace runs demo or live trading. The block also has side padding now."
+time: 2026-12-27T23:30:00.000000+08:00

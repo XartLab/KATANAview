@@ -52,6 +52,11 @@ const ERRORED: Row[] = FLEET.map((row) =>
       ? { ...row, line: [row.line[0], row.line[1], '-3'] }
       : row,
 )
+// 只有 hit-bnb 到线一件要紧的（价格都在、没有引擎说明）；拒单由用例让假引擎发单招来。
+const CROWDED: Row[] = FLEET.map(({ note: _note, ...row }) =>
+  row.line && row.line[2] === null ? { ...row, line: [row.line[0], row.line[1], '-3'] } : row,
+)
+const FLEETS = { calm: FLEET, errored: ERRORED, crowded: CROWDED }
 const symbol = (row: Row) => `${row.coin}-USDT-SWAP.OKX`
 
 const push = (engine: FakeEngine, rows: Row[]) => {
@@ -125,10 +130,10 @@ const push = (engine: FakeEngine, rows: Row[]) => {
   )
 }
 
-const test = base.extend<{ engine: FakeEngine; errored: boolean }>({
-  errored: [false, { option: true }],
-  engine: async ({ errored }, use) => {
-    const rows = errored ? ERRORED : FLEET
+const test = base.extend<{ engine: FakeEngine; fleet: keyof typeof FLEETS }>({
+  fleet: ['calm', { option: true }],
+  engine: async ({ fleet }, use) => {
+    const rows = FLEETS[fleet]
     const engine = await startFakeEngine()
     push(engine, rows)
     // 真引擎每 0.5 秒推一帧；价的时间要跟着走，不然持仓的价会被当成过期。
@@ -219,8 +224,8 @@ test('run-center-fleet：1600×900 整屏，要处理的事紧跟引擎状态行
 })
 
 test.describe(() => {
-  test.use({ errored: true })
-  test('run-center-fleet：有出错实例时，出错的事列在要处理里，整屏仍能看到至少 10 行实例', async ({
+  test.use({ fleet: 'errored' })
+  test('run-center-fleet：有出错实例时，出错的事列在要处理里，四件要紧的全摆出来，整屏仍能看到 9 行实例', async ({
     page,
     engine: _engine,
     rig: _rig,
@@ -235,8 +240,51 @@ test.describe(() => {
     await expect(attention).toContainText('bad-dot 出错了')
     await expect(ruler(page)).toBeVisible()
     await page.locator('.kc-run').evaluate((element) => (element.scrollTop = 0))
-    expect(await visibleRows(page)).toBeGreaterThanOrEqual(10)
+    // 四件都是要紧的、一件不收，第一屏只有 9 行：要紧的看得到优先于 10 行。
+    await expect(attention.getByRole('button', { name: '查看' })).toHaveCount(4)
+    expect(await visibleRows(page)).toBeGreaterThanOrEqual(9)
     await shot(page, 'fleet-errored')
+  })
+})
+
+test.describe(() => {
+  test.use({ fleet: 'crowded' })
+  test('run-center-fleet：拒单超过三件时收成「还有 N 项」，整屏仍有 10 行实例，点开全列出', async ({
+    page,
+    engine,
+    rig: _rig,
+  }) => {
+    test.setTimeout(150_000)
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await openApp(page)
+    const center = await openRunCenter(page)
+    // 账户不认识这些品种，网关逐笔拒掉；每个实例一件。
+    for (const id of ['calm-arb', 'bare-sol', 'quiet-doge', 'mid-eth', 'far-op'])
+      engine.send({
+        v: 2,
+        type: 'order.submit',
+        instance_id: id,
+        client_order_id: `c-${id}`,
+        instrument: 'NONE-USDT-SWAP.OKX',
+        side: 'buy',
+        order_type: 'market',
+        qty: '1',
+        reduce_only: false,
+      })
+    await expect(center.getByText('要处理 · 6 件')).toBeVisible()
+    await expect(ruler(page)).toBeVisible()
+    await page.locator('.kc-run').evaluate((element) => (element.scrollTop = 0))
+    const attention = page.locator('.kc-attention')
+    const views = attention.getByRole('button', { name: '查看' })
+    await expect(views).toHaveCount(2)
+    const more = attention.getByRole('button', { name: '还有 4 项' })
+    await expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(await visibleRows(page)).toBeGreaterThanOrEqual(10)
+    await shot(page, 'fleet-folded')
+    await more.click()
+    await expect(views).toHaveCount(6)
+    await attention.getByRole('button', { name: '收起' }).click()
+    await expect(views).toHaveCount(2)
   })
 })
 

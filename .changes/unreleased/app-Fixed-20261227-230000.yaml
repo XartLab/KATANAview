@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The run overview no longer logs a strategy as stopped when the engine only restarted.** The engine's last frame before it exits and its first frame while strategies are still starting are not recorded as stops. A stop from the panel, a strategy that does not start, and a lost engine connection are still recorded."
+time: 2026-12-27T23:00:00.000000+08:00
