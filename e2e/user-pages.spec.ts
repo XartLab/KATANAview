@@ -18,8 +18,13 @@ const settings = async (page: Page): Promise<Locator> => {
 
 /** 「+ › 新面板」目录里按名字搜：返回搜到的那一项（可能没有）。 */
 const searchCatalog = async (page: Page, text: string): Promise<Locator> => {
-  await page.getByRole('navigation', { name: '工作区' }).getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: '新面板' }).hover()
+  const create = page.getByRole('navigation', { name: '工作区' }).getByRole('button', { name: '新建', exact: true })
+  const panels = page.getByRole('menuitem', { name: '新面板' })
+  // 前一步刚关掉别的浮层时，刚开的菜单偶尔被归还焦点带着关掉：没悬停上就重开。
+  await expect(async () => {
+    if (!(await panels.isVisible())) await create.click()
+    await panels.hover({ timeout: 2_000 })
+  }).toPass({ timeout: 30_000 })
   await page.getByPlaceholder('搜索面板').fill(text)
   return page.getByRole('menuitem', { name: text, exact: true })
 }
