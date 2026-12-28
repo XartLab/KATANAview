@@ -342,6 +342,17 @@ export const routes = [
     docs: [journeys, guide('rust-and-gpu')],
   },
   {
+    task: /原生\s*WebGPU|混合\s*GPU|字形图集|零拷贝|glyph-atlas|footprint-native|zero-copy-ring|drawDirect/i,
+    file: /(?:footprint-native|glyph-atlas|footprint_render\.wgsl|zero-copy-ring|paint-(?:host|protocol)|check-gpu)/,
+    ids: 'c0018',
+    tests: [
+      'packages/chart/src/gpu/footprint-native.test.ts',
+      'packages/chart/src/gpu/glyph-atlas.test.ts',
+      'src/panels/kit/paint/zero-copy-ring.test.ts',
+      'scripts/check-gpu-shaders.test.ts',
+    ],
+  },
+  {
     task: /逐笔|深度|盘口|订单流|datafeed|建柱/i,
     file: /(?:datafeed|order-book|\/dom\/|\/tape\/|\/chart\/src\/data\/|\/wire\/(?:trades|depth))/,
     ids: 'c0007 c0009 c0010 c0011',
