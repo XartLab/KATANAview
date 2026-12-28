@@ -60,10 +60,13 @@ function rawExposure(chain: ChainInput, spot: number): { byStrike: number[]; tot
 
 /** 求根的迭代上限与容差。依据：推导，区间每次减半，60 次后宽度是原来的 2⁻⁶⁰，远小于价格的最小变动。 */
 const FLIP_ITERATIONS = 60
+/** 零值处向两侧各走现价的这么多确认方向。依据：推导，远小于行权价间距，又远大于现价的舍入步长（约 1e-16）。 */
+const PROBE = 1e-9
 
 /**
  * 零 Gamma 位：合计敞口由负转正的现价，在 [low, high] 里用二分法找。
  * 要求 low 处为负、high 处为正；同号、由正转负、端点为零（全区间无敞口）一律返回 no-sign-change，不猜。
+ * 二分撞上敞口正好为零的点时再看它两侧：不是由负转正（多次穿越里的正转负、一段全零）同样返回 no-sign-change。
  * 区间无效或链里有算不出 Gamma 的行返回 bad-input。
  */
 export function gammaFlip(chain: ChainInput, low: number, high: number): Result<number> {
@@ -77,7 +80,11 @@ export function gammaFlip(chain: ChainInput, low: number, high: number): Result<
     const middle = a + 0.5 * (b - a)
     const fm = rawExposure(chain, middle).total
     if (!Number.isFinite(fm)) return { ok: false, reason: 'bad-input' }
-    if (fm === 0) return { ok: true, value: middle }
+    if (fm === 0) {
+      const rising =
+        rawExposure(chain, middle * (1 - PROBE)).total < 0 && rawExposure(chain, middle * (1 + PROBE)).total > 0
+      return rising ? { ok: true, value: middle } : { ok: false, reason: 'no-sign-change' }
+    }
     if (fm < 0) {
       a = middle
     } else {

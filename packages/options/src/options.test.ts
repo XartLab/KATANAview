@@ -736,3 +736,78 @@ describe('#2457 审查：无效输入带原因失败，不给 NaN 读数', () =>
     expect(butterfly(points, puts, Number.NaN)).toEqual(bad)
   })
 })
+
+describe('#2457 复审：归零只抹舍入误差', () => {
+  const huge = 1_000_000_000_000
+  it.each([1, -1])('净敞口一张不被总张数抹掉，和合并后的单腿同形（方向 %s）', (flip) => {
+    const legs = [call(100, -(huge + 1) * flip, 5, 1), call(100, huge * flip, 5, 1)]
+    const single = expiryProfile([call(100, -flip, 5, 1)])
+    expect(expiryProfile(legs)).toEqual(single)
+    expect(single).toEqual({
+      ok: true,
+      value: {
+        breakevens: [105],
+        maxProfit: flip > 0 ? 5 : 'unbounded',
+        maxLoss: flip > 0 ? 'unbounded' : -5,
+      },
+    })
+  })
+
+  it('权利金远小于现价也是实亏，不算打平', () => {
+    const put = { ...call(100_000, 1, 1e-8, 1), kind: 'put' } as Leg
+    const profile = expiryProfile([put])
+    expect(profile.ok).toBe(true)
+    if (!profile.ok) return
+    expect(profile.value.maxLoss).toBe(-1e-8)
+    expect(profile.value.breakevens).toHaveLength(1)
+    expect(profile.value.breakevens[0]).toBeLessThan(100_000)
+    expect(profile.value.breakevens[0]).toBeCloseTo(100_000 - 1e-8, 9)
+  })
+
+  it('盈亏溢出是 bad-input，不是打平', () => {
+    const legs: Leg[] = [{ type: 'linear', side: 1, quantity: 2, multiplier: 1, entryPrice: 1e308 }]
+    expect(positionPnl(legs, { spot: 2, rate: 0 })).toBeNull()
+    expect(expiryProfile(legs)).toEqual({ ok: false, reason: 'bad-input' })
+  })
+})
+
+describe('#2457 复审：零值处要两侧符号确认方向', () => {
+  const strikes = [63.76281516217733, 98.80717128619305, 105.33757425133648, 163.2316219955379]
+  // 敞口在 100 处正好是 0；calls 给出哪几档只有看涨持仓，其余只有看跌。
+  const chain = (calls: number[]): ChainInput => ({
+    years: 1,
+    rate: 0,
+    multiplier: 1,
+    strikes: strikes.map((strike, i) => ({
+      strike,
+      vol: 0.2,
+      callOpenInterest: calls.includes(i) ? 1 : 0,
+      putOpenInterest: calls.includes(i) ? 0 : 1,
+    })),
+  })
+  const total = (c: ChainInput, spot: number) => dealerGamma(c, spot)!.total
+
+  it('区间两端由负到正、中点却是正转负的穿越：带原因失败', () => {
+    const c = chain([1, 3])
+    expect([total(c, 99.99) > 0, total(c, 100), total(c, 100.01) < 0]).toEqual([true, 0, true])
+    expect(gammaFlip(c, 50, 150)).toEqual({ ok: false, reason: 'no-sign-change' })
+  })
+
+  it('同一条链两侧的负转正穿越照样找得到', () => {
+    const c = chain([1, 3])
+    for (const [low, high] of [
+      [50, 99],
+      [101, 150],
+    ] as const) {
+      const flip = gammaFlip(c, low, high)
+      expect(flip.ok).toBe(true)
+      if (!flip.ok) continue
+      expect(total(c, flip.value - 0.01)).toBeLessThan(0)
+      expect(total(c, flip.value + 0.01)).toBeGreaterThan(0)
+    }
+  })
+
+  it('中点正好是零且方向由负到正：返回它', () => {
+    expect(gammaFlip(chain([0, 2]), 99.99, 100.01)).toEqual({ ok: true, value: 100 })
+  })
+})

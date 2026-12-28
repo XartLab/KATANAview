@@ -16,6 +16,8 @@
 公开函数不返回 `Infinity`、`NaN`（`finite.test.ts` 用极端输入扫全部公开函数）。
 
 - 返回 `Result` 的函数（反解、到期盈亏形状、零 Gamma 位、偏度、已实现波动率）算不出来时给 `{ ok: false, reason }`。
+- 到期盈亏与尾部斜率只把舍入误差归零：和不超过各项量级 × 机器精度（按项数放大）才算 0，可精确表示的净额原样保留；原始和溢出是 `bad-input`。
+- 零 Gamma 位二分撞上敞口正好为零的点时再看两侧符号，不是由负转正返回 `no-sign-change`。
 - 返回数或一组读数的函数（`price`、`greeks`、`higherGreeks`、`toSettle`、`positionPnl`、`positionGreeks`、
   `deltaHedge`、`dealerGamma`）算不出来时给 `null`；`scenarioGrid` 逐格给 `null`。界面显示「—」。
 - 到期盈亏无界时 `maxProfit`、`maxLoss` 是 `'unbounded'`。

@@ -87,12 +87,17 @@ export type ExpiryProfile = {
   maxLoss: number | 'unbounded'
 }
 
+/** 一组带符号项的和，连同各项参与运算的量级之和与项数。 */
+type Sum = { value: number; magnitude: number; terms: number }
+
 /**
- * 浮点抵消的容差：一组带符号项之和的绝对值不超过各项绝对值之和的这么多倍，就当抵消成了 0。
- * 依据：推导，单次舍入约 1e-16，几十条腿累不到 1e-12；真实的净敞口或盈亏不会比总量小十二个量级。
+ * 只把舍入误差归零：和的绝对值不超过各项舍入误差的上界（量级 × 机器精度，连加法再按项数放大）才是 0。
+ * 可精确表示的净额（净空一张、远小于现价的权利金）比这个界大，原样保留。原始和或量级不是有限数时给 NaN，调用方按算不出来处理。
  */
-const CANCEL_TOLERANCE = 1e-12
-const settled = (sum: number, gross: number): number => (Math.abs(sum) <= gross * CANCEL_TOLERANCE ? 0 : sum)
+function settled({ value, magnitude, terms }: Sum): number {
+  if (!Number.isFinite(value) || !Number.isFinite(magnitude)) return Number.NaN
+  return Math.abs(value) <= magnitude * Number.EPSILON * (terms + 4) ? 0 : value
+}
 
 /**
  * 到期盈亏的盈亏平衡点、最大盈利与最大亏损。
@@ -113,10 +118,13 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
   const yearsForward = expiries.size === 1 ? [...expiries][0] : 0
   const at = (spot: number): number => {
     const scenario: Scenario = { spot, rate, yearsForward }
-    let gross = 0
-    for (const leg of legs)
-      gross += Math.abs(size(leg)) * (Math.abs(unitValue(leg, scenario)) + Math.abs(leg.entryPrice) + spot)
-    return settled(rawPnl(legs, scenario), gross)
+    let magnitude = 0
+    for (const leg of legs) {
+      // 远期价比例不是 1 时，现价 × 比例本身带舍入（拐点处 行权价 ÷ 比例 × 比例 未必回到行权价）。
+      const forward = leg.type === 'option' && leg.forwardRatio !== 1 ? spot * leg.forwardRatio : 0
+      magnitude += Math.abs(size(leg)) * (Math.abs(unitValue(leg, scenario)) + Math.abs(leg.entryPrice) + forward)
+    }
+    return settled({ value: rawPnl(legs, scenario), magnitude, terms: legs.length })
   }
   const kinks = [...strikes].sort((a, b) => a - b)
   // 现价的下界是 0；公式里现价与远期价要大于 0，用一个极小的正数代表（乘上远期价比例后仍不下溢成 0）。
@@ -127,7 +135,7 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
   const ys = xs.map(at)
   if (!ys.every(Number.isFinite)) return { ok: false, reason: 'bad-input' }
   // 最高行权价之上的斜率直接由腿的构成得出（线性腿 1、看涨是比例、看跌 0），不用两点相减。
-  // 各腿相加本身也会留下浮点残差（0.1 + 0.2 − 0.3），按容差归零；盈亏平衡点与最大盈亏共用这一个值。
+  // 各腿相加本身也会留下浮点残差（0.1 + 0.2 − 0.3），按舍入误差界归零；盈亏平衡点与最大盈亏共用这一个值。
   let slope = 0
   let gross = 0
   for (const leg of legs) {
@@ -136,8 +144,8 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
     slope += part
     gross += Math.abs(part)
   }
-  if (!Number.isFinite(gross)) return { ok: false, reason: 'bad-input' }
-  const tailSlope = settled(slope, gross)
+  const tailSlope = settled({ value: slope, magnitude: gross, terms: legs.length })
+  if (!Number.isFinite(tailSlope)) return { ok: false, reason: 'bad-input' }
   const breakevens: number[] = []
   for (let i = 0; i + 1 < xs.length; i++) {
     const [x0, x1, y0, y1] = [xs[i]!, xs[i + 1]!, ys[i]!, ys[i + 1]!]
