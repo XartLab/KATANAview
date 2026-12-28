@@ -102,12 +102,12 @@ test('reorder-in-bar: 同一条标签条里拖：越过中线就换到那条缝�
   const bar = await boxOf(page.getByRole('tablist', { name: '格子内的面板' }))
   const last = await boxOf(tabsOf(page).nth(3))
 
-  // 第一个标签拖到最后一个标签的右半：插到末尾，线在最后一个标签的右边缘
+  // 第一个标签拖到最后一个标签的右半：插到末尾，线在最后一个标签的右边缘。
+  // 字宽随系统变，标签可能比标签条宽几像素；线不出标签条，所以取两者靠左的那个右边缘。
+  const end = Math.min(last.x + last.width, bar.x + bar.width)
   await dragTab(page, 0, last.x + last.width - 6, last.y + last.height / 2)
   await expect(line(page)).toBeVisible()
-  await expect
-    .poll(async () => Math.round((await boxOf(line(page))).x))
-    .toBeGreaterThanOrEqual(Math.round(last.x + last.width - 4))
+  await expect.poll(async () => Math.round((await boxOf(line(page))).x)).toBeGreaterThanOrEqual(Math.round(end - 4))
   const shown = await boxOf(line(page))
   expect(shown.height, '插入线跟标签条一样高').toBeGreaterThanOrEqual(bar.height - 1)
   expect(shown.width, '线 2px 粗').toBeLessThanOrEqual(3)
