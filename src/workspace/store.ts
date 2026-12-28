@@ -602,8 +602,11 @@ export function createConsoleController(
   let heldBroadcasts: BridgeMessage[] = []
   /** 试穿里在全局同步下画、挪、删过的线，接受时依次做到别的工作区；还原时丢掉。 */
   let trialOps: DrawingOp[] = []
-  /** 试穿开始时别的全局工作区已经有条目的品种：之后没了是被删光了，一直没有则以试穿前的正式布局为准。 */
-  let trialElsewhere = new Set<string>()
+  /**
+   * 试穿开始时别的全局工作区里各品种已有的线 id。有这个品种的条目、之后没了是被删光了，一直没有则以试穿前的正式布局为准；
+   * 试穿里打开全局同步时，这里面的线是早就共用的，不算新增。
+   */
+  let trialElsewhere = new Map<string, Set<string>>()
   /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
   let writingAs: AgentOrigin | null = null
   const broadcast = (workspaceId: string, raw: BridgeMessage) => {
@@ -666,7 +669,14 @@ export function createConsoleController(
    * 写存档（决策记录 0028）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
    * 返回写进去的那份；存储写不进去返回 null。
    */
-  const persist = (previous: WorkspaceState, next: WorkspaceState, change?: ScriptChange): WorkspaceState | null => {
+  const persist = (
+    previous: WorkspaceState,
+    next: WorkspaceState,
+    change?: ScriptChange,
+    // 写进去之后内存里该是的样子（合并进来的别窗改动接在它上面）；extra 是要同一次换掉的别的状态。
+    local: WorkspaceState = store.state.workspace,
+    extra: Partial<ConsoleState> = {},
+  ): WorkspaceState | null => {
     try {
       const current = storage.getItem(WORKSPACE_STORAGE_KEY)
       const library = change?.library ?? readLibrary(storage, PREFS_STORAGE_KEY)
@@ -702,6 +712,10 @@ export function createConsoleController(
           // 提交号和候选已持久化，下次库写入会合并它们。
         }
       }
+      // 合并时带进来了别的窗口刚写的改动：内存也跟上（本窗口持有的仍以本地为准）。只在这一处写回。
+      const workspace =
+        written === next ? local : alignAccounts(mergeIncoming(local, written, owned()), store.state.prefs.viewAccount)
+      store.setState((current) => ({ ...current, ...extra, workspace, archiveStatus: 'saved' }))
       return written
     } catch {
       return null
@@ -732,19 +746,17 @@ export function createConsoleController(
       return
     }
     const outgoing = archived(next)
-    const written = persist(before, outgoing, scriptChange)
-    if (!written && scriptChange) return false
-    // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
-    const workspace =
-      written && written !== outgoing
-        ? alignAccounts(mergeIncoming(next, written, owned()), previous.prefs.viewAccount)
-        : next
     const file = scriptChange?.file
     const prefs =
       scriptChange && file
         ? { ...previous.prefs, scripts: scriptChange.library.scripts.map((s) => (s.id === file.id ? file : s)) }
         : previous.prefs
-    store.setState((current) => ({ ...current, workspace, prefs, archiveStatus: written ? 'saved' : 'unsaved' }))
+    // 存档里写的是 outgoing（试穿中的工作区换回试穿前），内存里留 next。
+    const written = persist(before, outgoing, scriptChange, next, { prefs })
+    if (!written) {
+      if (scriptChange) return false
+      store.setState((current) => ({ ...current, workspace: next, prefs, archiveStatus: 'unsaved' }))
+    }
     return true
   }
 
@@ -856,11 +868,14 @@ export function createConsoleController(
       trialBase = base
       trialHistories = new Map(widgetIds(base).map((id) => [id, histories.get(id) ?? EMPTY_HISTORY]))
       trialLayoutHistory = layoutHistories.get(base.id) ?? EMPTY_LAYOUT_HISTORY
-      trialElsewhere = new Set(
-        base.layout.panes
-          .flatMap((pane) => pane.widgets)
-          .flatMap((widget) => Object.keys(widget.drawings ?? {}))
-          .filter((symbol) => linesElsewhere(store.state.workspace, base.id, symbol)),
+      const symbols = store.state.workspace.workspaces.flatMap((item) =>
+        item.layout.panes.flatMap((pane) => pane.widgets.flatMap((widget) => Object.keys(widget.drawings ?? {}))),
+      )
+      trialElsewhere = new Map(
+        symbols.flatMap((symbol) => {
+          const there = linesElsewhere(store.state.workspace, base.id, symbol)
+          return there ? [[symbol, new Set(there.map((drawing) => drawing.id))] as const] : []
+        }),
       )
       store.setState((state) => ({
         ...state,
@@ -890,7 +905,7 @@ export function createConsoleController(
   }
 
   /**
-   * 试穿中的工作区打开全局同步：它独有的线（别处没有、试穿前也不是共用的）记成新增，接受时给别处。
+   * 试穿中的工作区打开全局同步：它独有的线（试穿开始时别处没有、眼下别处也没有）记成新增，接受时给别处。
    */
   function joinedInTrial(workspaceId: string) {
     const base = trialBase
@@ -902,11 +917,15 @@ export function createConsoleController(
     for (const widget of widgets ?? [])
       for (const [symbol, list] of Object.entries(widget.drawings ?? {})) {
         const known = new Set(latestLines(state, base, symbol).map((drawing) => drawing.id))
+        // 开始时就共用的线后来没了是别处删的，不带回去。
+        const started =
+          trialElsewhere.get(symbol) ??
+          new Set(base.drawingSync === 'global' ? baseLines(base, symbol).map((drawing) => drawing.id) : [])
         trialOps.push(
           ...drawingOps(
             symbol,
             [],
-            list.filter((drawing) => !known.has(drawing.id)),
+            list.filter((drawing) => !known.has(drawing.id) && !started.has(drawing.id)),
           ),
         )
       }
@@ -916,9 +935,12 @@ export function createConsoleController(
   function latestLines(state: WorkspaceState, base: ConsoleWorkspace, symbol: string): readonly Drawing[] {
     const there = linesElsewhere(state, base.id, symbol)
     if (there || trialElsewhere.has(symbol) || base.drawingSync !== 'global') return there ?? []
-    const widgets = base.layout.panes.flatMap((pane) => pane.widgets)
-    return widgets.find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ?? []
+    return baseLines(base, symbol)
   }
+
+  const baseLines = (base: ConsoleWorkspace, symbol: string): readonly Drawing[] =>
+    base.layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ??
+    []
 
   /** 接受试穿后把画图交出去（acceptDrawings）。合不下就关掉试穿那个工作区的同步，线各自留着。 */
   function shareTrialDrawings(base: ConsoleWorkspace, ops: readonly DrawingOp[]) {
@@ -932,8 +954,14 @@ export function createConsoleController(
   /** 人接受试穿：现在的样子写进存档。 */
   const acceptTrial = (): ActionResult => {
     if (!store.state.trial) return fail(t`没有在试穿的改动`)
-    // 先收下别的窗口最新写的（它们的广播可能还没到）。
-    receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+    // 先收下别的窗口最新写的（它们的广播可能还没到）。读不到就先不接受：没有最新的线不能往外写。
+    let latest: string | null
+    try {
+      latest = storage.getItem(WORKSPACE_STORAGE_KEY)
+    } catch {
+      return fail(t`读不到存档，稍后再接受一次`)
+    }
+    receiveArchive(latest)
     const previous = archived(store.state.workspace)
     const base = trialBase
     const ops = trialOps
@@ -942,8 +970,7 @@ export function createConsoleController(
     if (base) shareTrialDrawings(base, ops)
     // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
     if (store.state.archiveStatus === 'invalid') return ok()
-    const written = persist(previous, store.state.workspace)
-    store.setState((current) => ({ ...current, archiveStatus: written ? 'saved' : 'unsaved' }))
+    if (!persist(previous, store.state.workspace)) store.setState((c) => ({ ...c, archiveStatus: 'unsaved' }))
     return ok()
   }
 

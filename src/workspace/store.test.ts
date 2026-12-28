@@ -790,6 +790,62 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(shapes(reload(storage), far)).toEqual(['x@10', 'z@40'])
   })
 
+  it('另一窗的广播先到、存档事件没到时加一张图：它刚保存的线还在', () => {
+    const { storage, controller, channel, workspaceId, a, far, tryNothing, shapes, second } = twoWindows(
+      [at('x', 10)],
+      'global',
+    )
+    tryNothing()
+    second.sent.length = 0
+    second.controller.panelAction(far, { type: 'drawings', symbol: one, drawings: [at('x', 10), at('z', 40)] })
+    second.sent.forEach((data) => channel.onmessage?.({ data }))
+    controller.addWidget(workspaceId, 'p2', 'chart')
+    expect(shapes(reload(storage), far)).toEqual(['x@10', 'z@40'])
+    expect(controller.acceptTrial().ok).toBe(true)
+    for (const id of [a, far]) expect(shapes(reload(storage), id)).toEqual(['x@10', 'z@40'])
+  })
+
+  it('另一窗删光了共用线，试穿里只关开一次同步：不把删掉的线带回去', () => {
+    const { storage, controller, channel, a, far, sync, tryNothing, shapes, second, sent } = twoWindows(
+      [at('x', 10)],
+      'global',
+    )
+    tryNothing()
+    second.sent.length = 0
+    second.controller.panelAction(far, { type: 'drawings', symbol: one, drawings: [] })
+    controller.receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+    second.sent.forEach((data) => channel.onmessage?.({ data }))
+    sync(a, 'off')
+    sync(a, 'global')
+    sent.length = 0
+    expect(controller.acceptTrial().ok).toBe(true)
+    for (const id of [a, far]) expect(shapes(reload(storage), id)).toEqual([])
+    expect(sent.filter((message) => (message as { type: string }).type === 'drawings')).toEqual([])
+  })
+
+  it('接受时读不到存档：返回失败、试穿和记下的步骤都留着，再接受一次就成', () => {
+    const { storage, controller, a, far, put, tryNothing, shapes, sent } = trialPair(
+      [at('x', 10)],
+      [at('x', 10)],
+      'global',
+    )
+    tryNothing()
+    put(a, [at('x', 20)])
+    const read = storage.getItem
+    const before = read(WORKSPACE_STORAGE_KEY)
+    storage.getItem = (key: string) => {
+      if (key === WORKSPACE_STORAGE_KEY) throw new Error('readFailed')
+      return read(key)
+    }
+    expect(controller.acceptTrial()).toMatchObject({ ok: false })
+    storage.getItem = read
+    expect(controller.store.state.trial).not.toBeNull()
+    expect(read(WORKSPACE_STORAGE_KEY)).toBe(before)
+    expect(sent).toEqual([])
+    expect(controller.acceptTrial().ok).toBe(true)
+    for (const id of [a, far]) expect(shapes(reload(storage), id)).toEqual(['x@20'])
+  })
+
   // 带固定种子的随机操作。DRAWING_SYNC_SEEDS 调大可以多跑。
   it('随机画、关、开、撤销、换同步方式、重开：线不丢、坐标不回滚、范围内各图一致', () => {
     const seeds = Number(process.env.DRAWING_SYNC_SEEDS ?? 600)
@@ -875,9 +931,16 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     // 试穿里在同步范围内做过的画、挪（价格）、删（null），按线 id 记最后一次。
     // 另一个窗口画的：试穿还原不该把它们拿掉。
     const remote = new Set<string>()
+    const theirLines = new Map<string, string>()
+    // 另一窗的存档事件还没到：这段时间这边没开着的那份是旧的，不比各图一致。
+    let pending = false
+    const receive = () => {
+      controller.receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+      pending = false
+    }
     let inSync = new Map<string, number | null>()
     const OPS =
-      'draw draw move delete close close closePane add undo undo undo redo mode mode reload workspace diverge import collide remote remote trial trial trial switch'
+      'draw draw move delete close close closePane add undo undo undo redo mode mode reload workspace diverge import collide remote remote remote deliver failRead trial trial trial switch'
     for (let step = 0; step < steps; step++) {
       const op = pick(OPS.split(' '))
       const before = lists()
@@ -906,6 +969,14 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         const inTrial = ['draw', 'move', 'delete', 'diverge', 'mode']
         if (inTrial.includes(op) && chart?.workspace.id !== trial.workspaceId) continue
         if (['add', 'undo', 'redo'].includes(op) && target !== trial.workspaceId) continue
+      }
+      // 存档事件还没到时，这边只在自己开着的工作区里操作（别的工作区归别的窗口，锁不让改）。
+      if (pending) {
+        const active = controller.store.state.workspace.activeWorkspaceId
+        if (!['draw', 'move', 'delete', 'close', 'closePane', 'add', 'undo', 'redo', 'trial', 'deliver'].includes(op))
+          continue
+        if (['draw', 'move', 'delete', 'close', 'closePane'].includes(op) && chart?.workspace.id !== active) continue
+        if (['add', 'undo', 'redo'].includes(op) && target !== active) continue
       }
       const modes0 = new Map(workspaces().map((item) => [item.id, item.drawingSync]))
       trail.push(`${op} ${chart?.widget.id ?? ''} ${target}`)
@@ -995,9 +1066,30 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           remote.add(`dw_${++next}`)
           second.panelAction(id, { type: 'drawings', symbol, drawings: [...had, at(`dw_${next}`, 10)] })
           second.dispose()
-          const archive = () => controller.receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+          theirLines.set(`dw_${next}`, id)
           const message = () => posted.forEach((data) => (incoming as (event: { data: unknown }) => void)({ data }))
-          ;(random(2) ? [archive, message] : [message, archive]).forEach((deliver) => deliver())
+          // 两种到达顺序；有时只到广播，存档事件留到以后（中间这边照常操作）。
+          const order = random(3)
+          if (order === 0) [receive, message].forEach((deliver) => deliver())
+          else if (order === 1) [message, receive].forEach((deliver) => deliver())
+          else {
+            message()
+            pending = true
+          }
+        }
+      } else if (op === 'deliver') receive()
+      else if (op === 'failRead') {
+        if (trial) {
+          const read = storage.getItem
+          const before = read(WORKSPACE_STORAGE_KEY)
+          storage.getItem = (key: string) => {
+            if (key === WORKSPACE_STORAGE_KEY) throw new Error('readFailed')
+            return read(key)
+          }
+          expect(controller.acceptTrial().ok, trail.join('\n')).toBe(false)
+          storage.getItem = read
+          expect(controller.store.state.trial).not.toBeNull()
+          expect(read(WORKSPACE_STORAGE_KEY), trail.join('\n')).toBe(before)
         }
       } else if (op === 'switch') controller.activateWorkspace(target)
       else if (op === 'mode') setMode()
@@ -1023,6 +1115,26 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         }
       }
 
+      // 重开、接受都会读最新的存档。
+      if (op === 'reload' || accepted) pending = false
+      // 删掉重建工作区拿回的是旧副本，之前记的不算。
+      if (op === 'workspace') theirLines.clear()
+      // 直接解析存档（每步开一个控制器太占内存）。
+      const stored = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!) as ReturnType<typeof emptyWorkspaceState>
+      const storedCharts = new Map(
+        stored.workspaces.flatMap((item) =>
+          item.layout.panes.flatMap((pane) => pane.widgets.map((widget) => [widget.id, widget] as const)),
+        ),
+      )
+      for (const [line, chartId] of theirLines) {
+        const widget = storedCharts.get(chartId)
+        if (!widget) theirLines.delete(line)
+        else if (!deleted.has(line))
+          expect(
+            [one, two].flatMap((symbol) => widget.drawings?.[symbol] ?? []).map((d) => d.id),
+            `seed ${seed} step ${step}\n${trail.join('\n')}`,
+          ).toContain(line)
+      }
       const after = lists()
       const why = `seed ${seed} step ${step}\n${trail.join('\n')}`
       // 试穿被还原或切走：试穿里拿到的东西不算数，回到试穿前记下的。
@@ -1094,7 +1206,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         const key = member.workspace.drawingSync === 'global' && !inTrial ? '*' : member.workspace.id
         scopes.set(key, [...(scopes.get(key) ?? []), member])
       }
-      for (const members of scopes.values()) {
+      for (const members of pending ? [] : scopes.values()) {
         const canonical = members.map(({ widget }) =>
           [one, two].map((symbol) =>
             (widget.drawings?.[symbol] ?? []).map((d) => `${d.id}@${d.points[0].price}`).sort(),

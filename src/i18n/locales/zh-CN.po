@@ -27618,6 +27618,10 @@ msgstr "读不到（{failedBecause}）"
 msgid "读不到（等了 {ms} 毫秒还没答回来）"
 msgstr "读不到（等了 {ms} 毫秒还没答回来）"
 
+#: src/workspace/store.ts
+msgid "读不到存档，稍后再接受一次"
+msgstr "读不到存档，稍后再接受一次"
+
 #: src/shell/settings/McpTokens.tsx
 msgid "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"
 msgstr "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"
