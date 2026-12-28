@@ -216,6 +216,43 @@ export function freshLayout(layout: WorkspaceLayout): WorkspaceLayout {
 }
 
 /**
+ * 同一工作区同一联动组的面板看同一个品种（组里只有主面板画品种框，#2357 决定 1）。这次才回到或放进组里的面板带着旧品种时跟组走
+ * （撤销关闭、恢复布局、导入、挪工作区、套模板、读存档都走这一处，#2365 审查）。组里原来就在的面板说了算；整组都是新的
+ * （读存档、建工作区）时，图表的品种优先。previous 是 null 表示刚读进来。
+ */
+export function alignGroupSymbols(previous: WorkspaceState | null, next: WorkspaceState): WorkspaceState {
+  let changed = false
+  const workspaces = next.workspaces.map((workspace) => {
+    const before = previous?.workspaces.find((item) => item.id === workspace.id)
+    if (before && before.layout.panes === workspace.layout.panes) return workspace
+    const known = new Set(before?.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id)))
+    const widgets = workspace.layout.panes.flatMap((pane) => pane.widgets)
+    const moved = new Map<string, PanelInstance>()
+    for (const group of LINK_GROUPS) {
+      const members = widgets.filter((widget) => widget.group === group)
+      const residents = members.filter((widget) => known.has(widget.id))
+      const source = residents.length > 0 ? residents : members
+      const leader =
+        source.find((widget) => widget.kind === 'chart' && widget.symbol !== null) ??
+        source.find((widget) => widget.symbol !== null)
+      for (const widget of members) {
+        if (residents.includes(widget)) continue
+        const aligned = changeWidgetSymbol(widget, leader?.symbol ?? null)
+        if (aligned !== widget) moved.set(widget.id, aligned)
+      }
+    }
+    if (moved.size === 0) return workspace
+    changed = true
+    const panes = workspace.layout.panes.map((pane) => ({
+      ...pane,
+      widgets: pane.widgets.map((widget) => moved.get(widget.id) ?? widget),
+    }))
+    return { ...workspace, layout: { ...workspace.layout, panes } }
+  })
+  return changed ? { ...next, workspaces } : next
+}
+
+/**
  * 给这次新放进工作区的面板记先后（PanelInstance.placed，#2357 决定 1：没有图表时组里最先放进来的当主面板；格子次序说明不了先后）。
  * 只记新面板：整个工作区都是新的（建工作区、套模板、复制）时保留原样。带着没人占的号回来的（撤销关闭）沿用原号；
  * 克隆带来的号跟原面板撞上，重新记。

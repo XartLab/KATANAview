@@ -81,6 +81,7 @@ msgstr "，跳过重复 {skipped} 笔"
 #: src/shell/connections/ConnectionRow.tsx
 #: src/ui/MultiSelect.tsx
 #: src/workspace/follow/tab-attention.ts
+#: src/workspace/pane/PaneTabs.tsx
 msgid "、"
 msgstr "、"
 
@@ -18126,10 +18127,13 @@ msgstr "更多"
 msgid "更多：规则徽记、复制、导出"
 msgstr "更多：规则徽记、复制、导出"
 
-#. placeholder {0}: folded.length
 #: src/workspace/pane/PaneTabs.tsx
-msgid "更多页签（{0}）"
-msgstr "更多页签（{0}）"
+msgid "更多页签（{count}）"
+msgstr "更多页签（{count}）"
+
+#: src/workspace/pane/PaneTabs.tsx
+msgid "更多页签（{count}）：{news}"
+msgstr "更多页签（{count}）：{news}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts

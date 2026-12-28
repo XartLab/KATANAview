@@ -2,6 +2,8 @@
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { markTone, mergeMarks, type TabMark } from '../../panels/kit/attention'
+import { Led } from '../../ui/Led'
 import { Tooltip } from '../../ui/Tooltip'
 import { fitPaneTabs } from './pane-tabs'
 
@@ -18,8 +20,8 @@ export type PaneTabItem = {
   name: string
   /** 悬停提示与「…」菜单里的全名（带点灯说明）。 */
   full: string
-  /** 页签上有灯（占一截宽度）。 */
-  marked: boolean
+  /** 这个页签记着、该点灯的事（占一截宽度）；没有是 null。 */
+  mark: TabMark | null
 }
 
 export function PaneTabs({
@@ -78,7 +80,12 @@ export function PaneTabs({
   const visible = inline && toolsInRow ? all : (shown ?? all).filter((index) => index < items.length)
   const folded = all.filter((index) => !visible.includes(index))
 
-  const moreLabel = t`更多页签（${folded.length}）`
+  // 收起的页签有事：「…N」点最重的那盏灯，悬停与读屏名字里写是哪个页签、什么事（#2291：后台页签有事要看得见）。
+  const marks = folded.flatMap((index) => items[index].mark ?? [])
+  const tone = markTone(mergeMarks(marks))
+  const news = folded.flatMap((index) => (items[index].mark ? items[index].full : [])).join(t`、`)
+  const count = folded.length
+  const moreLabel = news ? t`更多页签（${count}）：${news}` : t`更多页签（${count}）`
   return (
     <div ref={row} className={`kc-pane-tabrow${inline && !toolsInRow ? ' is-toolless' : ''}`}>
       <div role="tablist" className="kc-widget-tabs" aria-label={label}>
@@ -89,7 +96,8 @@ export function PaneTabs({
           <Tooltip label={moreLabel} disabled={open}>
             {/* 写出收起了几个（「…3」）：不然看不出是「…」后面还有几个页签。 */}
             <DropdownMenuTrigger className="k-tool kc-tool-more kc-tabs-more" aria-label={moreLabel}>
-              …{folded.length}
+              …{count}
+              {tone && <Led small state={tone} label={news} />}
             </DropdownMenuTrigger>
           </Tooltip>
           <DropdownMenuContent side="bottom" align="start" sideOffset={2} aria-label={moreLabel}>
@@ -104,7 +112,7 @@ export function PaneTabs({
       <span className="kc-widget-tabs-ghost" aria-hidden="true">
         {items.map((item, index) => (
           <span key={index} data-ghost className="kc-widget-tab kc-widget-tab-ghost">
-            {item.marked && (
+            {item.mark && (
               <span className="kc-widget-tab-mark">
                 <i className="kc-widget-tab-ghost-dot" />
               </span>

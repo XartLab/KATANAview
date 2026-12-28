@@ -23,6 +23,7 @@ import {
   WORKSPACE_STORAGE_KEY,
   WORKSPACE_VERSION,
   type StoragePort,
+  alignGroupSymbols,
   stampPlacement,
   type WorkspaceState,
 } from './model'
@@ -102,6 +103,55 @@ describe('联动主面板按放进来的先后，不按格子次序（#2357 决�
     const [a, b] = [widget('a', 1), widget('b', 2)]
     expect(numbers(stampPlacement(state(a, b), state(a, b, widget('copy', 1))))).toEqual([1, 2, 3])
     expect(numbers(stampPlacement(state(b), state(a, b)))).toEqual([1, 2])
+  })
+})
+
+// #2357 决定 1 只让组里一个面板画品种框，前提是同组面板看的是同一个品种。带着旧品种回到组里的面板跟组走（#2365 审查）。
+describe('面板带着旧品种回到联动组：跟组眼下的品种走', () => {
+  const [one, two] = ['SIM1USDT-PERP.SIM', 'SIM2USDT-PERP.SIM']
+  function linked() {
+    const env = setup()
+    const chart = env.controller.addWidget(env.workspaceId, 'p1', 'chart')!
+    const dom = env.controller.addWidget(env.workspaceId, 'p2', 'dom')!
+    for (const id of [chart, dom]) env.controller.panelAction(id, { type: 'group', group: 'A' })
+    env.controller.panelAction(chart, { type: 'symbol', symbol: one })
+    return { ...env, chart, dom }
+  }
+  const symbols = (controller: ReturnType<typeof setup>['controller']) =>
+    controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.symbol))
+
+  it('撤销关闭：关掉市场深度、图表换品种、再撤销', () => {
+    const { controller, workspaceId, chart } = linked()
+    controller.closeWidgetTab(workspaceId, 'p2', 0)
+    controller.panelAction(chart, { type: 'symbol', symbol: two })
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect(symbols(controller)).toEqual([two, two])
+    expect(controller.redoLayout(workspaceId).ok).toBe(true)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    expect(symbols(controller)).toEqual([two, two])
+  })
+
+  it('存档里同组品种不一致（旧版本撤销留下的）：读进来按图表统一', () => {
+    const { storage, controller } = linked()
+    const state = structuredClone(controller.store.state.workspace)
+    const panes = state.workspaces[0].layout.panes
+    panes[1].widgets[0] = { ...panes[1].widgets[0], symbol: two }
+    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(state))
+    expect(symbols(withServiceConnections(createConsoleController(storage)))).toEqual([one, one])
+  })
+
+  it('从别的工作区挪进来的面板', () => {
+    const state = (first: unknown[], second: unknown[]) =>
+      ({
+        workspaces: [
+          { id: 'a', layout: { panes: [{ id: 'p1', widgets: first }] } },
+          { id: 'b', layout: { panes: [{ id: 'p1', widgets: second }] } },
+        ],
+      }) as unknown as WorkspaceState
+    const panel = (id: string, symbol: string | null) => ({ id, kind: 'dom', group: 'A', symbol, config: {} })
+    const before = state([panel('x', one)], [panel('y', two)])
+    const after = alignGroupSymbols(before, state([], [panel('y', two), panel('x', one)]))
+    expect(after.workspaces[1].layout.panes[0].widgets.map((widget) => widget.symbol)).toEqual([two, two])
   })
 })
 

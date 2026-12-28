@@ -81,6 +81,7 @@ msgstr ", skipped {skipped, plural, one {# duplicate} other {# duplicates}}"
 #: src/shell/connections/ConnectionRow.tsx
 #: src/ui/MultiSelect.tsx
 #: src/workspace/follow/tab-attention.ts
+#: src/workspace/pane/PaneTabs.tsx
 msgid "、"
 msgstr ", "
 
@@ -18126,10 +18127,13 @@ msgstr "More"
 msgid "更多：规则徽记、复制、导出"
 msgstr "More: rule badges, copy, export"
 
-#. placeholder {0}: folded.length
 #: src/workspace/pane/PaneTabs.tsx
-msgid "更多页签（{0}）"
-msgstr "More tabs ({0})"
+msgid "更多页签（{count}）"
+msgstr "More tabs ({count})"
+
+#: src/workspace/pane/PaneTabs.tsx
+msgid "更多页签（{count}）：{news}"
+msgstr "More tabs ({count}): {news}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts

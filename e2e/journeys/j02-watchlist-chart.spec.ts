@@ -298,13 +298,11 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     // 财务块接上了模拟源的财务数据集（#2756）：写出按公告日对齐，不再是「未接数据源」
     await expect(details.getByTestId('sd-financials')).toContainText('按公告日对齐')
     await expect(details.getByTestId('sd-financials')).not.toContainText('未接数据源')
-    // 没有数据源的块不占版面（#2357 实现决定 3）：没有「未实装」行；新闻要么有新闻源照常画，要么收进底部一行灰字，行尾「去连接」。
+    // 没有数据源的块不占版面（#2357 实现决定 3）：没有「未实装」行。这套环境没起新闻服务，新闻一定收进底部那行灰字；
+    // 有新闻源时照常画新闻一节，归 symbol-details-model.test.ts 管。
     await expect(details.getByText('未实装')).toHaveCount(0)
-    await expect(
-      details
-        .getByTestId('sd-news')
-        .or(details.getByTestId('no-source-connectable').filter({ hasText: '新闻：还没有数据源' })),
-    ).toBeVisible()
+    await expect(details.getByTestId('sd-news')).toHaveCount(0)
+    await expect(details.getByTestId('no-source-connectable').filter({ hasText: '新闻：还没有数据源' })).toBeVisible()
     // 灰字行尾的「去连接」真点一下：打开连接管理（#2357 实现决定 3，#2365 审查）。
     await details.getByTestId('no-source-line').getByRole('button', { name: '去连接' }).click()
     const connections = page.getByRole('dialog', { name: '连接管理' })

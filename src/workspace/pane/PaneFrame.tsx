@@ -263,7 +263,7 @@ export function PaneFrame({
     const news = mark && markTone(mark) ? markText(mark) : null
     const listed = item.symbol ? directory.byRef.get(item.symbol) : null
     const name = widgetLabel(item, listed)
-    return { name: tabLabel(item, listed), full: news ? t`${name}（${news}）` : name, marked: news !== null }
+    return { name: tabLabel(item, listed), full: news ? t`${name}（${news}）` : name, mark: news ? mark! : null }
   })
   const renderTab = (index: number) => {
     const item = widgets[index]

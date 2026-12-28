@@ -188,6 +188,7 @@ import {
   mergePane,
   movePane,
   loadWorkspaceState,
+  alignGroupSymbols,
   stampPlacement,
   renameWorkspace,
   reorderWorkspaces,
@@ -557,7 +558,7 @@ export function createConsoleController(
     return null
   })
   const store = createStore<ConsoleState>({
-    workspace: alignAccounts(loaded.state, prefs.viewAccount),
+    workspace: alignGroupSymbols(null, alignAccounts(loaded.state, prefs.viewAccount)),
     templates: savedTemplates,
     prefs,
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
@@ -704,7 +705,10 @@ export function createConsoleController(
       (workspace, index) => workspace.layout.panes !== previous.workspace.workspaces[index]?.layout.panes,
     )
     const next = panesChanged
-      ? stampPlacement(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount))
+      ? stampPlacement(
+          previous.workspace,
+          alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount)),
+        )
       : changed
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
