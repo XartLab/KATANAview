@@ -292,14 +292,15 @@ describe('存档', () => {
     folder = await mkdtemp(join(tmpdir(), 'intraday-'))
     const first = createIntradayStore({ dataDir: folder })
     const later = { ...fullRow('09:31'), rising: 5 }
-    await first.put(THU, { row: fullRow('09:32'), availableAt: 2 })
-    expect(await first.put(THU, { row: fullRow('09:31'), availableAt: 1 })).toBe(true)
-    expect(await first.put(THU, { row: later, availableAt: 3 })).toBe(false)
+    const stamp = (clock: string) => at(`${THU}T${clock}`)
+    await first.put(THU, { row: fullRow('09:32'), availableAt: stamp('09:32:02') })
+    expect(await first.put(THU, { row: fullRow('09:31'), availableAt: stamp('09:31:01') })).toBe(true)
+    expect(await first.put(THU, { row: later, availableAt: stamp('09:31:03') })).toBe(false)
     const second = createIntradayStore({ dataDir: folder })
     const back = await second.get(THU)
     expect(back).toEqual([
-      { row: fullRow('09:31'), availableAt: 1 },
-      { row: fullRow('09:32'), availableAt: 2 },
+      { row: fullRow('09:31'), availableAt: stamp('09:31:01') },
+      { row: fullRow('09:32'), availableAt: stamp('09:32:02') },
     ])
     expect(
       JSON.parse(await readFile(join(folder, 'ashare', 'intraday-series', `${THU}.json`), 'utf8')).rows,
@@ -403,7 +404,8 @@ describe('每分钟存', () => {
     await run.tick()
     const table = await seriesOf(run)
     expect(table.rows.map((row) => row.clock)).toEqual(['09:31'])
-    expect(table.availableAt).toBe(at(`${THU}T09:30:50`))
+    // 行情时间比本机钟快：存下时刻不早于那一分钟。
+    expect(table.availableAt).toBe(at(`${THU}T09:31:00`))
     expect(run.calls).toHaveLength(before)
   })
 
@@ -509,6 +511,80 @@ describe('存档读不出来（#2374 审查）', () => {
     await writeFile(file, '{"rows": [')
     await expect(store.put(THU, goodRow('09:31'))).rejects.toBeInstanceOf(IntradayArchiveError)
     expect(await readFile(file, 'utf8')).toBe('{"rows": [')
+  })
+
+  it('存下时刻跟行自相矛盾（早于那一分钟、不在当天、晚于现在）：按坏档处理，原文件不动', async () => {
+    const file = await dir()
+    const { row } = goodRow('11:00')
+    const bad = {
+      早于那一分钟: at(`${THU}T10:00:00`),
+      不在当天: at('2026-10-23T11:00:05'),
+      晚于现在: at(`${THU}T11:30:00`),
+    }
+    for (const [name, availableAt] of Object.entries(bad)) {
+      const text = JSON.stringify({ rows: [{ row, availableAt }] })
+      await writeFile(file, text)
+      const store = createIntradayStore({ dataDir: folder, now: () => at(`${THU}T11:05:00`) })
+      await expect(store.get(THU), name).rejects.toBeInstanceOf(IntradayArchiveError)
+      await expect(store.put(THU, goodRow('11:01')), name).rejects.toBeInstanceOf(IntradayArchiveError)
+      expect(await readFile(file, 'utf8'), name).toBe(text)
+    }
+  })
+
+  it('读不回来的行也写不进去', async () => {
+    const file = await dir()
+    const store = createIntradayStore({ dataDir: folder })
+    const { row } = goodRow('11:00')
+    await expect(store.put(THU, { row, availableAt: at(`${THU}T10:59:59`) })).rejects.toThrow()
+    await expect(readFile(file, 'utf8')).rejects.toThrow(/ENOENT/)
+  })
+
+  it('性质：两个实例任意次序写、任意时刻回放，看到的行都在那一刻已经可用，看过的行不消失、不变值', async () => {
+    const start = at(`${THU}T09:30:00`)
+    for (let seed = 1; seed <= 40; seed++) {
+      let state = seed
+      /** 固定种子的伪随机（Park–Miller），失败可以照种子重放。 */
+      const pick = (n: number) => (state = (state * 48271) % 2147483647) % n
+      folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+      let now = start
+      const live = manualClock(start).clock
+      const instances = [true, false].map((writes) => {
+        const store = createIntradayStore({ dataDir: folder, writer: Promise.resolve(writes) })
+        const series = withIntradaySeries(fakeUpstream(live).adapter, { store, live })
+        const seen: { time: number; row: DatasetRow }[] = []
+        return { store, series, seen }
+      })
+      const availableAt = new Map<unknown, number>()
+      let value = 0
+      for (let step = 0; step < 30; step++) {
+        now += pick(20_000)
+        const instance = instances[pick(2)]!
+        if (pick(2) === 0) {
+          // 写：这几分钟里已经到了的某一分钟。
+          const minute = start + pick(Math.min(4, Math.floor((now - start) / 60_000) + 1)) * 60_000
+          const row = {
+            ...fullRow('09:30'),
+            time: minute,
+            clock: `09:${30 + (minute - start) / 60_000}`,
+            limitUp: ++value,
+          }
+          availableAt.set(value, now)
+          await instance.store.put(THU, { row, availableAt: now })
+        } else {
+          const time = start + pick(now - start + 1)
+          const source = instance.series.open({ now: () => time, every: () => () => {} })
+          const rows = await source.query!(CN_INTRADAY_SERIES.id, {}, signal).then(
+            (table) => table.rows,
+            () => [],
+          )
+          const where = `种子 ${seed} 第 ${step} 步`
+          for (const row of rows) expect(availableAt.get(row.limitUp), where).toBeLessThanOrEqual(time)
+          for (const before of instance.seen) if (before.time <= time) expect(rows, where).toContainEqual(before.row)
+          instance.seen.push(...rows.map((row) => ({ time, row })))
+        }
+      }
+      await rm(folder, { recursive: true, force: true })
+    }
   })
 
   it('写盘失败：内存里不当它存过，跟重启后从磁盘读到的一样', async () => {

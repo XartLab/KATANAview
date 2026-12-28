@@ -80,6 +80,13 @@ export type IntradayStore = {
   put(date: string, entry: IntradayEntry): Promise<boolean>
 }
 
+/**
+ * 存下时刻跟行对得上：不早于这一行的分钟（那一分钟还没到，不可能有数，回放会读到未来，0030），且是同一天。
+ * 写盘与读档用同一条，读不回来的行写不进去。
+ */
+const stampedRight = (entry: IntradayEntry, date: string): boolean =>
+  entry.availableAt >= Number(entry.row.time) && beijingDate(entry.availableAt) === date
+
 /** 存档里的一行对不对：每一列都在、类型对（数可以是 null，missing 可以是 null），是这一天交易时段里的整分钟，date、clock 跟 time 对得上。 */
 const isEntry = (value: unknown, date: string): value is IntradayEntry => {
   const entry = value as Partial<IntradayEntry> | null
@@ -111,7 +118,13 @@ export class IntradayArchiveError extends Error {
 }
 const unreadable = (date: string, cause: unknown) => new IntradayArchiveError(date, cause)
 
-export function createIntradayStore(options: { dataDir?: string; writer?: Promise<boolean> }): IntradayStore {
+export function createIntradayStore(options: {
+  dataDir?: string
+  writer?: Promise<boolean>
+  /** 墙钟（不写是 Date.now）：存档里存下时刻晚于现在的算坏档。回放钟更早，不能拿来比。 */
+  now?: () => number
+}): IntradayStore {
+  const now = options.now ?? Date.now
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'intraday-series') : null
   const fileOf = (date: string) => join(folder!, `${date}.json`)
   const writable = async () => folder !== null && (await options.writer) !== false
@@ -138,6 +151,8 @@ export function createIntradayStore(options: { dataDir?: string; writer?: Promis
       if (!Array.isArray(list)) throw new Error('rows 不是数组')
       for (const entry of list) {
         if (!isEntry(entry, date)) throw new Error('有一行的内容不对')
+        // 留一分钟给校时回拨与行情时间比本机钟快的那几秒（采样存的是两者较大值）。
+        if (!stampedRight(entry, date) || entry.availableAt > now() + MINUTE) throw new Error('有一行的存下时刻不对')
         const time = Number(entry.row.time)
         if (entries.has(time)) throw new Error(`同一分钟有两行：${clockText(time)}`)
         entries.set(time, entry)
@@ -147,8 +162,18 @@ export function createIntradayStore(options: { dataDir?: string; writer?: Promis
     }
     return entries
   }
-  /** 磁盘上的加上自己内存里的；同一分钟以磁盘（写盘的那个进程）为准。 */
-  const merged = async (date: string) => new Map([...(own.get(date) ?? []), ...(await load(date))])
+  /**
+   * 磁盘上的加上自己内存里的；同一分钟两边都有取先存下的（availableAt 较早，跟单个实例「先存的留着」一致）。
+   * 取较早的，查询那边再按回放时刻过滤，结果同「先过滤再选」：后写进来的行抹不掉那一刻已经看得到的行（0030）。
+   */
+  async function merged(date: string) {
+    const entries = await load(date)
+    for (const [time, entry] of own.get(date) ?? []) {
+      const stored = entries.get(time)
+      if (!stored || entry.availableAt <= stored.availableAt) entries.set(time, entry)
+    }
+    return entries
+  }
   const sorted = (entries: Map<number, IntradayEntry>) =>
     [...entries.values()].toSorted((a, b) => Number(a.row.time) - Number(b.row.time))
 
@@ -159,6 +184,7 @@ export function createIntradayStore(options: { dataDir?: string; writer?: Promis
     put(date, entry) {
       // 写盘排队：同一时刻只有一个在写，后写的带上先写的。
       const run = async () => {
+        if (!stampedRight(entry, date)) throw new Error(`存下时刻跟行对不上：${date}`)
         const entries = await merged(date)
         const time = Number(entry.row.time)
         if (entries.has(time)) return false
@@ -456,7 +482,8 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
           prevBroken,
           incomplete: notes,
         })
-        const written = await store.put(today, { row, availableAt: clock.now() })
+        // 行情时间可能比本机钟快几秒：存下时刻不早于那一分钟。
+        const written = await store.put(today, { row, availableAt: Math.max(clock.now(), time) })
         lastStored = Math.max(lastStored, time)
         if (written) log?.(`A 股盘中序列：存下了 ${today} ${clockText(time)}`)
         return { stored: true }
