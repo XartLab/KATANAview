@@ -195,6 +195,8 @@ describe('腾讯', () => {
             stamp: '20261022150003',
             auction: { volume: 2_000_000, bid1: 1200, bid1Price: 1454.9, bid2: 300, ask1: 0, ask1Price: 0, ask2: 0 },
             name: '贵州茅台',
+            open: 1460,
+            low: 1450,
             volume: 2_000_000,
             turnoverRate: 0.16,
             volumeRatio: 0.92,

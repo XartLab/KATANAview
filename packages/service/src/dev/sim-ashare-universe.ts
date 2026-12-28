@@ -6,6 +6,7 @@ import {
   simAshareIntradayQuotes,
   simAshareListing,
   simAshareMinutes,
+  simAshareRecentDays,
   simAshareUniverseDay,
   type AshareListing,
   type AshareUniverseRow,
@@ -45,6 +46,9 @@ function minuteCount(date: string, now: number): number | null {
   if (now >= afternoon) return 120 + Math.floor((now - afternoon) / MINUTE) + 1
   return Math.min(120, Math.max(0, Math.floor((now - beijing(date, '09:30')) / MINUTE) + 1))
 }
+
+/** 全市场最近几天的收盘与量留几天：60 日新高新低要今天加前 59 天。 */
+const RECENT_DAYS = 60
 
 type Lru<V> = { get(key: string, make: () => V): V }
 function lru<V>(size: number): Lru<V> {
@@ -120,7 +124,16 @@ export function createAshareUniverse(): AshareUniverse {
   const histories = lru<ReturnType<typeof simAshareHistory>>(64)
   const history = (ref: string, date: string) =>
     histories.get(`${ref}|${date}`, () => simAshareHistory(ref, datesUntil(date)))
-  const minuteCache = lru<ReturnType<typeof simAshareMinutes>>(256)
+  // 全市场快照与涨速逐只要当天的分钟线：装得下一整天的五千只（约 48 MB），不然每次刷新都重算。
+  const minuteCache = lru<ReturnType<typeof simAshareMinutes>>(5_200)
+  const recentDays = lru<ReturnType<typeof simAshareRecentDays>>(2)
+  /** 一只票今天以前 count 天的收盘或成交量，从早到晚；不够 count 天是 null。最多 RECENT_DAYS − 1 天。 */
+  function before(field: 'closes' | 'volumes', index: number, date: string, count: number): Float64Array | null {
+    const recent = recentDays.get(date, () => simAshareRecentDays(datesUntil(date), RECENT_DAYS))
+    if (recent.days <= count) return null
+    const today = (index + 1) * recent.days - 1
+    return recent[field].subarray(today - count, today)
+  }
   const minutes = (ref: string, date: string) =>
     minuteCache.get(`${ref}|${date}`, () => simAshareMinutes(ref, datesUntil(date)))
 
@@ -302,11 +315,19 @@ export function createAshareUniverse(): AshareUniverse {
     }
   }
 
-  // 情绪、全市场和按场所取的快照共用当前交易分钟的两列。每次另建返回行，不共享调用方能改的表。
+  // 情绪、全市场和按场所取的快照共用当前交易分钟的几列。每次另建返回行，不共享调用方能改的表。
   const snapshotCache = lru<ReturnType<typeof simAshareIntradayQuotes>>(1)
+
+  /** 量比：今天到此刻每分钟的均量 ÷ 前 5 日每分钟的均量（腾讯快照的口径）。 */
+  function volumeRatio(index: number, date: string, volume: number, minutesSoFar: number): number | null {
+    const total = before('volumes', index, date, 5)?.reduce((sum, value) => sum + value, 0) ?? 0
+    return total > 0 && minutesSoFar > 0 ? round2(volume / minutesSoFar / (total / (5 * 240))) : null
+  }
+
   function snapshotRows(now: number, venue?: string): DatasetRow[] {
     const date = sessionDay(now)
     const rows = day(date)
+    // null 是收盘后（读日 K），0 是还没开盘。
     const count = minuteCount(date, now)
     const live = count
       ? snapshotCache.get(`${date}|${count}`, () => simAshareIntradayQuotes(datesUntil(date), count))
@@ -314,7 +335,20 @@ export function createAshareUniverse(): AshareUniverse {
     return list().flatMap((item, i) => {
       if (venue && !item.symbol.endsWith(`.${venue}`)) return []
       const row = rows[i]!
+      // 盘中只给到此刻为止的高低与量，免得把还没发生的涨停当成炸板。
+      const sofar =
+        count === 0
+          ? null
+          : live
+            ? {
+                open: live.open[i]!,
+                high: live.high[i]!,
+                low: live.low[i]!,
+                volume: live.volume[i]!,
+              }
+            : row
       const q = quoteOf(row, count === 0, live && { close: live.last[i]!, amount: live.amount[i]! })
+      const volume = sofar?.volume ?? 0
       return [
         {
           symbol: item.symbol,
@@ -322,17 +356,36 @@ export function createAshareUniverse(): AshareUniverse {
           board: item.board,
           last: q.last,
           changePercent: q.changePercent,
-          amount: q.quoteVolume,
-          volume: row.volume,
-          turnoverRate: round2((row.volume / item.floatShares) * 100),
-          floatMarketCap: Math.round(item.floatShares * row.close),
+          open: sofar?.open ?? null,
+          high: sofar?.high ?? null,
+          low: sofar?.low ?? null,
           prevClose: row.prevClose,
-          high: row.high,
-          low: row.low,
-          open: row.open,
+          amount: q.quoteVolume,
+          volume,
+          turnoverRate: round2((volume / item.floatShares) * 100),
+          volumeRatio: count === 0 ? null : volumeRatio(i, date, volume, count ?? 240),
+          marketCap: Math.round(item.floatShares * q.last * 1.4),
+          floatMarketCap: Math.round(item.floatShares * q.last),
         },
       ]
     })
+  }
+
+  function pricesAt(times: readonly number[]): Map<string, number | null>[] {
+    return times.map((time) => {
+      const date = sessionDay(time)
+      const last = (minuteCount(date, time) ?? 240) - 1
+      return new Map(list().map((item) => [item.symbol, minutes(item.symbol, date).close[last] ?? null]))
+    })
+  }
+
+  function priorCloses(now: number, count: number): (symbol: string) => readonly number[] | null {
+    const date = sessionDay(now)
+    return (symbol) => {
+      const index = indexOf(symbol)
+      const closes = index === undefined ? null : before('closes', index, date, count)
+      return closes && [...closes]
+    }
   }
 
   function boardRows(type: CnBoardType, date: string): DatasetRow[] {
@@ -495,6 +548,8 @@ export function createAshareUniverse(): AshareUniverse {
     breadthRow,
     changeEvents,
     intradayRows,
+    pricesAt,
+    priorCloses,
     instruments: () => list().map(instrumentOf),
     has: (ref) => indexOf(ref) !== undefined,
     quote,

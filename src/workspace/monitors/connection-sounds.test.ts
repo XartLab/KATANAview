@@ -150,6 +150,8 @@ function fakeConnections() {
 // 每个测试重新载入 store 这一串模块，冷启动时第一次要几秒：放宽超时。
 describe('连接、断线的提示音', { timeout: 30_000 }, () => {
   beforeEach(() => {
+    // 模块缓存是几份测试文件共用的：别的文件留下的提示音模块还握着它们的 AudioContext。
+    vi.resetModules()
     vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout', 'Date'] })
   })
   afterEach(() => {
@@ -210,6 +212,54 @@ describe('连接、断线的提示音', { timeout: 30_000 }, () => {
     net.setUpstream(true)
     vi.advanceTimersByTime(FLAP_WINDOW_MS)
     expect(audio.tones).toBe(12)
+    stop()
+  })
+
+  it('交易所账户：打开时就断着不响；连上过再断开响断开音，恢复后补连接音', async () => {
+    const audio = countTones()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
+    const net = fakeConnections()
+    const controller = withServiceConnections(createConsoleController(memory()))
+    let account = { id: 'a', venue: { link: 'connected' }, archivedAt: null }
+    const idle = { id: 'b', venue: { link: 'disconnected' }, archivedAt: null }
+    const listeners = new Set<() => void>()
+    const ledger = {
+      queryAll: () => [account, idle],
+      store: {
+        subscribe: (listener: () => void) => {
+          listeners.add(listener)
+          return { unsubscribe: () => void listeners.delete(listener) }
+        },
+      },
+    } as unknown as typeof controller.ledger
+    const stop = followConnectionSounds({ ...controller, ledger }, net.deps)
+    const setLink = (link: string) => {
+      account = { ...account, venue: { link } }
+      for (const listener of listeners) listener()
+    }
+    expect(audio.tones).toBe(0)
+    setLink('disconnected')
+    expect(audio.tones).toBe(9)
+    vi.advanceTimersByTime(FLAP_WINDOW_MS)
+    setLink('connected')
+    expect(audio.tones).toBe(12)
+    stop()
+    expect(listeners.size).toBe(0)
+  })
+
+  it('不是出声的那个窗口：不响，页签上的灯照点', async () => {
+    const audio = countTones()
+    const { followConnectionSounds, createConsoleController, withServiceConnections } = await load()
+    const net = fakeConnections()
+    const lit: unknown[] = []
+    const stop = followConnectionSounds(withServiceConnections(createConsoleController(memory())), {
+      ...net.deps,
+      audible: () => false,
+      onAnnounce: (items) => void lit.push(...items),
+    })
+    net.setLink(false)
+    expect(audio.tones).toBe(0)
+    expect(lit).not.toEqual([])
     stop()
   })
 

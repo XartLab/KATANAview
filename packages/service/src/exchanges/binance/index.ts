@@ -181,6 +181,7 @@ export function binanceAdapter(
       return { instruments, quotes: board }
     },
     subscribeQuotes: quotes.subscribe,
+    liquidationPrice: 'mark' as const,
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
       if (dataset === CRYPTO_FUNDING.id || dataset === CRYPTO_OPEN_INTEREST.id)
         return derivatives(dataset, params, signal)
