@@ -109,9 +109,9 @@ test('把品种目录、日K、实时行情指到模拟行情：能力行指着�
   expect(note).not.toContain('分钟K ←')
 
   // 图表也会请求买卖盘。五档是独立路由，先确认切换实时行情未影响它，再切走五档。
-  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← A 股公开数据')
+  await expect(row(table, '五档盘口')).toHaveAttribute('data-effective', 'ashare')
   await choose(page, table, '五档盘口', '模拟行情')
-  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← 模拟行情')
+  await expect(row(table, '五档盘口')).toHaveAttribute('data-effective', 'sim')
 
   // 打开这只模拟的 A 股的日线：每一根都是模拟行情的价（测试自己从模拟市场算），假上游一次也没被问过它。
   const chart = await context.newPage()
