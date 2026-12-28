@@ -161,13 +161,16 @@ jobs:
           node-version: 22
       - name: Rust toolchain and cache key
         id: key
-        # 键用构建脚本自己的 buildKey（含文件路径和构建参数），再加实际的 rustc 版本：stable 会自己升级。
+        # 键 = 构建脚本自己的 buildKey（源码、文件路径、环境变量）+ 构建脚本内容（cargo 参数写在里面）+ 实际的 rustc 版本（stable 会自己升级）。
+        # 写明 bash 才带 pipefail：管道里任何一步失败都要停，不能拿残缺的键去取缓存。
+        shell: bash
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
           key="$(node --input-type=module -e "import { buildKey } from './packages/data-engine/scripts/native-cache.mjs'; console.log(buildKey('packages/data-engine'))")"
           rustc="$(rustc -vV | sha256sum | cut -c1-16)"
-          echo "value=data-engine-$key-$rustc" >> "$GITHUB_OUTPUT"
+          scripts="$(cat packages/data-engine/scripts/build-native.mjs packages/data-engine/scripts/native-cache.mjs | sha256sum | cut -c1-16)"
+          echo "value=data-engine-$key-$scripts-$rustc" >> "$GITHUB_OUTPUT"
       - id: cache
         uses: actions/cache@v6
         with:

@@ -78,7 +78,7 @@ jobs:
         run: |
           out="$(docker run --rm -e npm_config_registry=https://registry.npmmirror.com "$PLAYWRIGHT_IMAGE" npx --yes playwright@1.66.1 --version)"
           printf '%s\n' "$out"
-          printf '%s\n' "$out" | grep -q 'Version 1.66.1'
+          printf '%s\n' "$out" | grep -qFx 'Version 1.66.1'
 
   container-job:
     name: container job in the Playwright image
@@ -114,7 +114,7 @@ jobs:
         run: |
           out="$(npx playwright --version)"
           printf '%s\n' "$out"
-          printf '%s\n' "$out" | grep -q 'Version 1.66.1'
+          printf '%s\n' "$out" | grep -qFx 'Version 1.66.1'
 
   container-e2e:
     name: container job - one e2e shard (optional)

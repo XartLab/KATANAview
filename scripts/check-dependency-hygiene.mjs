@@ -67,13 +67,26 @@ function isAllowedException(scope, section, dep, spec) {
   return spec === rule
 }
 
+// 预发布后缀也算版本的一部分；镜像标签末尾的系统代号不算。
+const VERSION = String.raw`(\d+\.\d+\.\d+(?:-(?!noble|jammy|resolute)[\w.]+)?)`
 // 镜像（不管从哪个镜像站拉）与 npm 包名；eslint-plugin-playwright 这类别的包不算。
-const PLAYWRIGHT_PIN =
-  /(?:\/playwright:v|(?<![\w@/-])(?:playwright(?:-core)?|@playwright\/test)@)(\d+\.\d+\.\d+(?:-(?!noble|jammy|resolute)[\w.]+)?)/g
-const VERSION_ASSERT = /\bVersion (\d+\.\d+\.\d+)/g
-/** `Version x.y.z` 是通用写法，只有前几行跑过 `playwright … --version` 时才算 Playwright 的。 */
-const PLAYWRIGHT_VERSION_CMD = /playwright\S* --version/
+const PLAYWRIGHT_PIN = new RegExp(
+  String.raw`(?:\/playwright:v|(?<![\w@/-])(?:playwright(?:-core)?|@playwright\/test)@v?)${VERSION}`,
+  'g',
+)
+const VERSION_ASSERT = new RegExp(String.raw`\bVersion ${VERSION}`, 'g')
+const PLAYWRIGHT_VERSION_CMD = /playwright\S*\s+--version/
 const ASSERT_WITHIN = 3
+const STEP_START = /^\s*- /
+
+/** `Version x.y.z` 是通用写法，只有同一步里、前几行跑过 `playwright … --version` 时才算 Playwright 的。 */
+function assertsPlaywright(lines, index) {
+  for (let at = index; at >= Math.max(0, index - ASSERT_WITHIN); at--) {
+    if (PLAYWRIGHT_VERSION_CMD.test(lines[at])) return true
+    if (STEP_START.test(lines[at])) return false
+  }
+  return false
+}
 
 /**
  * 工作流里的 Playwright 版本必须等于 npm 包版本：镜像里只有它那一版的浏览器，
@@ -84,12 +97,10 @@ const ASSERT_WITHIN = 3
 export function findPlaywrightPinDrift(expected, workflows) {
   const errors = []
   for (const { file, text } of workflows) {
-    const lines = text.split(/\r?\n/)
+    const lines = text.split(/\r?\n/).map((line) => line.replace(/(^|\s)#.*$/, ''))
     lines.forEach((line, index) => {
-      const asserted = lines
-        .slice(Math.max(0, index - ASSERT_WITHIN), index + 1)
-        .some((near) => PLAYWRIGHT_VERSION_CMD.test(near))
-      const pins = [...line.matchAll(PLAYWRIGHT_PIN), ...(asserted ? line.matchAll(VERSION_ASSERT) : [])]
+      const asserted = assertsPlaywright(lines, index) ? line.matchAll(VERSION_ASSERT) : []
+      const pins = [...line.matchAll(PLAYWRIGHT_PIN), ...asserted]
       for (const [, version] of pins) {
         if (version === expected) continue
         errors.push(

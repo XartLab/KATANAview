@@ -27,6 +27,11 @@ describe('check-dependency-hygiene', () => {
     ["tsc --version | grep -F 'Version 5.9.3'", 0],
     ['npx eslint-plugin-playwright@2.1.0', 0],
     ['image: mcr.microsoft.com/playwright:v1.66.1-noble', 0],
+    ["- run: npx playwright --version\n- run: tsc --version | grep -F 'Version 5.9.3'", 0],
+    ['# image: mcr.microsoft.com/playwright:v1.56.1-noble', 0],
+    ['npx playwright@v1.56.1 --version', 1],
+    ["npx playwright --version | grep -Fx 'Version 1.66.1-beta.1'", 1],
+    ["npx playwright  --version | grep -F 'Version 1.56.1'", 1],
   ])('%s → %i', (text, count) => {
     expect(findPlaywrightPinDrift('1.66.1', [{ file: 'ci.yml', text }])).toHaveLength(count)
   })
