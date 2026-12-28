@@ -243,7 +243,7 @@ export function createProductionSources({
       withSealBook(
         withBoardIntraday(
           withIntradaySeries(withDaySeries(ashare, { store: daySeries, log }), {
-            store: createIntradayStore({ dataDir, writer: history.writer }),
+            store: createIntradayStore({ dataDir, writer: history.writable }),
             live: systemClock,
             log,
           }),

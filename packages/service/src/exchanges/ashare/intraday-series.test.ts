@@ -10,6 +10,8 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { simAdapter } from '../../dev/sim-source.ts'
 import { createScope } from '../../sources.ts'
+import { createServiceHistoryCache } from '../../warehouse/service-cache.ts'
+import { openWarehouse } from '../../warehouse/warehouse.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { createDatasets } from './datasets.ts'
 import type { Tencent } from './tencent.ts'
@@ -525,8 +527,8 @@ describe('存档读不出来（#2374 审查）', () => {
 
   it('两个进程同一个数据目录：没有写权限的不采样、不留行，只看得到写盘方存下的', async () => {
     const file = await dir()
-    const writer = createIntradayStore({ dataDir: folder, writer: Promise.resolve(true) })
-    const reader = createIntradayStore({ dataDir: folder, writer: Promise.resolve(false) })
+    const writer = createIntradayStore({ dataDir: folder, writer: () => true })
+    const reader = createIntradayStore({ dataDir: folder, writer: () => false })
     await writer.put(THU, goodRow('09:30'))
     expect(await reader.put(THU, goodRow('09:31'))).toBe(false)
     expect(await reader.get(THU)).toEqual([goodRow('09:30')])
@@ -541,6 +543,39 @@ describe('存档读不出来（#2374 审查）', () => {
     expect(table.rows.map((row) => row.clock)).toEqual(['09:30'])
   })
 
+  it('真实的仓库接锁：别的进程占着时不取数，接过写锁后下一分钟开始存，关掉（放锁）后停', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+    const holder = await openWarehouse({ dir: join(folder, 'warehouse') })
+    const history = createServiceHistoryCache(folder, undefined, { backfill: false, takeOverMs: 10 })
+    try {
+      await history.warehouse
+      const time = manualClock(at(`${THU}T09:30:05`))
+      const upstream = fakeUpstream(time.clock)
+      const store = createIntradayStore({ dataDir: folder, writer: history.writable, now: time.clock.now })
+      withIntradaySeries(upstream.adapter, { store, live: time.clock }).open(time.clock)
+      const clocks = async () => (await store.get(THU)).map((entry) => entry.row.clock)
+      await time.tick()
+      expect(history.writable()).toBe(false)
+      expect(upstream.calls).toEqual([])
+
+      await holder.close()
+      await expect.poll(() => history.writable()).toBe(true)
+      time.set(at(`${THU}T09:31:05`))
+      await time.tick()
+      expect(await clocks()).toEqual(['09:31'])
+
+      await history.close()
+      const calls = upstream.calls.length
+      time.set(at(`${THU}T09:32:05`))
+      await time.tick()
+      expect(upstream.calls).toHaveLength(calls)
+      expect(await clocks()).toEqual(['09:31'])
+    } finally {
+      await holder.close()
+      await history.close()
+    }
+  })
+
   it('写权限中途拿到、又失去：按每分钟当时的判断采样，没存的分钟不补', async () => {
     folder = await mkdtemp(join(tmpdir(), 'intraday-'))
     const time = manualClock(at(`${THU}T09:30:05`))
@@ -549,9 +584,7 @@ describe('存档读不出来（#2374 审查）', () => {
     const store = createIntradayStore({
       dataDir: folder,
       now: time.clock.now,
-      get writer() {
-        return Promise.resolve(allowed)
-      },
+      writer: () => allowed,
     })
     const source = withIntradaySeries(upstream.adapter, { store, live: time.clock }).open(time.clock)
     for (const [clock, writes] of [
@@ -671,9 +704,7 @@ describe('存档读不出来（#2374 审查）', () => {
       const instances = [0, 1].map((index) => {
         const store = createIntradayStore({
           dataDir: folder,
-          get writer() {
-            return Promise.resolve(writerIndex === index)
-          },
+          writer: () => writerIndex === index,
         })
         return { store, series: withIntradaySeries(fakeUpstream(live).adapter, { store, live }) }
       })

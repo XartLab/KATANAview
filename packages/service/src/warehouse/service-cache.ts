@@ -56,6 +56,11 @@ export type ServiceHistoryCache = {
   warehouse: Promise<Warehouse | null>
   /** 这个进程拿着数据目录的写入锁没有；数据目录里别的存档（A 股每日存档）照它决定写不写。 */
   writer: Promise<boolean>
+  /**
+   * 现在拿着写入锁没有（仓库的 readOnly 现读：另一个服务退出、本进程接过锁以后变真）。仓库还没开好、或已经关掉是假。
+   * 仓库打不开或没有数据目录是真（同 writer）。要跟着锁走的存档用这个，不用只算一次的 writer。
+   */
+  writable(): boolean
   /** 数据源断线重连上了：回补那个来源断开期间的缺口。适配器在自己连接重连时调。 */
   reconnected(source: string): void
   /** 回补（没有仓库或没开回补是 undefined）；等它开好。 */
@@ -76,6 +81,8 @@ export type ServiceHistoryCacheOptions = {
   onBackfill?: (report: BackfillReport) => void
   /** 清空本地历史时一并清的别处存档（衍生品存档，#1995）：跟仓库一起清，失败就让这次清空失败。 */
   onClear?: () => Promise<void>
+  /** 写入锁被占着时多久再试一次（不写是仓库的默认值）。 */
+  takeOverMs?: number
 }
 
 export function createServiceHistoryCache(
@@ -94,7 +101,12 @@ export function createServiceHistoryCache(
     if (!dataDir) return null
     let warehouse: Warehouse | null = null
     try {
-      warehouse = await openWarehouse({ dir: join(dataDir, 'warehouse'), now: options.now, log })
+      warehouse = await openWarehouse({
+        dir: join(dataDir, 'warehouse'),
+        now: options.now,
+        takeOverMs: options.takeOverMs,
+        log,
+      })
     } catch (error) {
       log?.('本地仓库打不开，这次历史只放在内存里', error)
     }
@@ -202,8 +214,14 @@ export function createServiceHistoryCache(
     return { persistent: true, usedBytes: await warehouse.usedBytes() }
   }
 
+  // 仓库开好以前是 undefined。
+  let opened: Warehouse | null | undefined
+  let closed = false
+  void ready.then((warehouse) => (opened = warehouse))
+
   return {
     cache,
+    writable: () => !closed && opened !== undefined && opened?.readOnly !== true,
     warehouse: ready,
     writer: ready.then((warehouse) => warehouse?.readOnly !== true),
     backfill: ready.then(() => backfill),
@@ -224,6 +242,8 @@ export function createServiceHistoryCache(
     },
     trades,
     async close() {
+      // 先停写：下面放掉写入锁以后仓库的 readOnly 还是假。
+      closed = true
       const warehouse = await ready
       stopAshare?.stop()
       backfill?.stop()

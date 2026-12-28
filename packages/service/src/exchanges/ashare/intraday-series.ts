@@ -75,7 +75,7 @@ export type IntradayEntry = { row: DatasetRow; availableAt: number }
 
 export type IntradayStore = {
   /** 这个进程现在能不能存（配了数据目录要有写权限；没配的存内存，总是能）。每一轮采样前现问，不记住。 */
-  writable(): Promise<boolean>
+  writable(): boolean
   /** 某天存下的行，按分钟从早到晚；没存过是空数组。 */
   get(date: string): Promise<IntradayEntry[]>
   /** 存一行：不能存、或同一分钟已有行（先存的留着）时不写，返回 false。 */
@@ -124,14 +124,15 @@ const unreadable = (date: string, cause: unknown) => new IntradayArchiveError(da
 
 export function createIntradayStore(options: {
   dataDir?: string
-  writer?: Promise<boolean>
+  /** 这个进程现在拿着数据目录的写权限没有（history.writable）；每次采样、落盘前现问。不写当作有。 */
+  writer?: () => boolean
   /** 采样用的那个钟（不写是 Date.now；测试车道传车道钟）：判一行的时间是不是晚于现在。回放钟更早，不能拿来比。 */
   now?: () => number
 }): IntradayStore {
   const now = options.now ?? Date.now
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'intraday-series') : null
   const fileOf = (date: string) => join(folder!, `${date}.json`)
-  const writable = async () => folder === null || (await options.writer) !== false
+  const writable = () => folder === null || options.writer?.() !== false
   /**
    * 只有没配数据目录时用。配了数据目录的一律照磁盘读、不缓存：文件整个原子替换，读到的是完整的旧档或新档，
    * 查过的值不会被内存里另一份换掉（0030）。
@@ -182,9 +183,9 @@ export function createIntradayStore(options: {
         const time = Number(entry.row.time)
         if (!timeFits(time, entry.availableAt, date, now()))
           throw new Error(`这一行的时间不合理，不写：${date} ${clockText(time)}`)
-        if (!(await writable())) return false
         const entries = await load(date)
-        if (entries.has(time)) return false
+        // 落盘前现问：读档的这一会儿写权限可能已经没了。
+        if (entries.has(time) || !writable()) return false
         entries.set(time, entry)
         if (folder) await replaceFile(fileOf(date), JSON.stringify({ rows: sorted(entries) }))
         else memory.set(date, entries)
@@ -500,7 +501,7 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
         if (lastStored >= minute || giveUp === minute) return
         try {
           // 数据目录归另一个进程写：不采样。写权限按这一分钟当时的判断，之前没存的不补。
-          if (!(await store.writable())) return
+          if (!store.writable()) return
           const outcome = await capture(today, minute)
           if (outcome.stored) return
           if (!outcome.retry) giveUp = minute
