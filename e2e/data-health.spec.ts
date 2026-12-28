@@ -17,7 +17,9 @@ test('造坏日 K 与分钟缺口 → 体检列出、停牌单列；勾两条批
   // 体检读本机服务：把页面里的「找服务」交给面板（桌面壳那条路），指向这条车道（同 data-status.spec.ts）。
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   await openPanel(page, {
     kind: 'dataStatus',

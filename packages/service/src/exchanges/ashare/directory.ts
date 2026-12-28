@@ -12,7 +12,8 @@ import type { Directory } from '@katanaview/market/wire/source'
 import { UpstreamError, type Provider } from '../http.ts'
 import { beijingDate, isoDate } from './periods.ts'
 import { refOf, toInstrument } from './symbols.ts'
-import { parsePackage, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
+import type { HeavyQueue } from './heavy-queue.ts'
+import { parsePackage, parsePackageSteps, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
 
 const DAY = 86_400_000
 const BEIJING = 8 * 3_600_000
@@ -28,6 +29,8 @@ export type DirectoryOptions = {
   url?: string
   now?: () => number
   log?: (message: string, error?: unknown) => void
+  /** 全市场的重活排的那一队（#3465）。 */
+  heavy: HeavyQueue
 }
 
 /** 从 now 起往回的候选交易日（'YYYY-MM-DD'），17:30 之前不含今天。 */
@@ -43,11 +46,14 @@ export function candidateDays(now: number): string[] {
   return days
 }
 
-/** 盘后包的一行 → 目录里的品种与那一天的行情。 */
-export function directoryOf(rows: readonly PackageRow[]): Directory {
+/**
+ * 盘后包的一行 → 目录里的品种与那一天的行情。每 200 只交一次：拼音首字母几千只连着算要约 0.3 秒（#3465）。
+ */
+export function* directoryOfSteps(rows: readonly PackageRow[]): Generator<undefined, Directory> {
   const instruments: Instrument[] = []
   const quotes = new Map<string, Quote24h>()
-  for (const row of rows) {
+  for (const [at, row] of rows.entries()) {
+    if (at % 200 === 0) yield
     const instrument = toInstrument(row, row.name)
     if (!instrument) continue
     instruments.push(instrument)
@@ -93,7 +99,7 @@ export function createPackageSource(options: DirectoryOptions) {
       const local = await readLocal(ymd)
       if (local) {
         try {
-          return { date, rows: parsePackage(local, ymd) }
+          return { date, rows: await options.heavy.steps(() => parsePackageSteps(local, ymd)) }
         } catch (error) {
           options.log?.(`A 股：数据目录里的 ${ymd}.zip 坏了，重新下载`, error)
         }

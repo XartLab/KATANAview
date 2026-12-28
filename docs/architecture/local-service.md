@@ -520,6 +520,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 
 - **真接口核对**（2026-10-23）：分钟线标的是柱的结束时刻；腾讯 K 线的量主板是手、科创板是股，东方财富北交所是手。腾讯分钟线 `web.ifzq` 会 301 到解析不了的域名，所以 proxy 入口排第一；东方财富在 `beg=0` 时不管 `lmt`、回全部历史，所以没给起点时按根数估一个起点。
 - **限频与熔断**（`http.ts`）：每家一个请求口，串行发；腾讯间隔 150 毫秒、东方财富 1.2 秒加 0–0.4 秒抖动、通达信 1 秒、新浪 5 秒、同花顺 1 秒；403 不重试；连续 3 次失败停 1 分钟，期间直接报原因，「暂停到几点」写北京时间（`zone`，别的数据源不给是 UTC）。腾讯 K 线的三个入口各自冷却 2 分钟。
+  排队的算术在 `rate-meter.ts`（容量 1 的令牌桶，口径照 TSP 的 `_Bucket`，金样例 `rate-bucket.vectors.json`）；每个请求口记排队、在途、最近一分钟发出 / 被限 / 冷却中被拒与冷却原因，`rate()` 出只读快照。`index.ts` 把各口登记成限频器（写明经它取哪些数据集），`GET /data-status/rate` 读它们，「数据」面板的「限速排队」一列与详情的「限速」一段按它显示（#3002）。按配置接的源每个数据集一个口（`custom/sources.ts`），同样登记。
   东方财富按域名分五个请求口：push2ex（涨停四池、异动、涨跌分布）、push2 一族（K 线）、push2delay（ulist.np）、datacenter-web（龙虎榜）、快讯，各自排队与熔断；金十、财联社各一个。
   2026-11-12 从境外出口（悉尼）实测：push2 一族连接超时、nginx 502、发完请求被断开、正文读到一半停住，push2ex 与 datacenter-web 约 0.4 秒都回；原先共用一个口时，push2 连败三次的熔断把涨停四池也停了，排在 15 秒超时后面的请求跟着等（#1801）。
   失败原因一律中文：连不上时按 undici 的错误码写（建立连接超时、对方断开了连接……），正文读到一半超时写「请求超时（正文没读完）」，不漏英文原文。
@@ -549,7 +550,7 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 
 ### 能力路由（#1614，父规格 #1613）
 
-对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的六种能力各转给用户选的数据源，默认都是内置的「A 股公开数据」：
+对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的七种能力各转给用户选的数据源，默认都是内置的「A 股公开数据」：
 
 | 能力编号 | 是什么 | 组合层怎么转 |
 | --- | --- | --- |
@@ -558,9 +559,10 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 | `bars.minute` | 分钟K | 周期 `M1`、`M5`、`M15`、`M30`、`H1` |
 | `adjustFactors` | 复权因子 | 复权（见上「复权」）包在组合层最外面，因子从这条路由取，所以日K 与复权因子可以来自不同的源 |
 | `quotes` | 实时行情 | `quotes.subscribe` |
-| `depth5` | 五档盘口 | `depth.subscribe`（内置的没有，只有声明了的别的源能给） |
+| `depth5` | 五档盘口 | `depth.subscribe`（内置的取腾讯行情快照里的五档，#2768） |
+| `financials` | 财务报表 | 数据集 `cn.financials` 的 `query.get`（#3021）：内置的取东方财富 F10；候选还有模拟行情（只在开发与测试入口）和按配置接的数据源里接了 `cn.financials` 的连接（`custom/ashare-financials.ts`） |
 
-数据集（`query.get`，涨停池、快照、`cn.adjustFactors` 这些）不跟能力路由走：一直由内置的取，选源另有一套（偏好 `datasetSources`）。
+别的数据集（`query.get`，涨停池、快照、`cn.adjustFactors` 这些）不跟能力路由走：一直由内置的取，选源另有一套（偏好 `datasetSources`）。
 
 - **规矩**（用户 2026-11-06 定，见 #1613）：选定的取不到就报原因（`WireError` 带 provider 给的原因码与说明），不偷偷换源；没声明这项能力的源选不上；
   候选只列声明了并且就绪的，声明了没就绪的放进 `pending` 带原因（界面置灰）。选定的源被删了（按配置接的源）或不再提供这项能力，路由还指着它，取数回「选定的数据源 … 不在了 / 不提供 …」。
@@ -569,9 +571,10 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
   `note` 在原文后面追加和默认不同的路由：「日K ← 模拟行情、实时行情 ← …」（只列和默认不同的）。路由或 provider 的就绪状态变了，经 `sources.watch` 推给界面。
 - **存哪**：数据目录的 `ashare/routing.json`（`{ "bars.daily": "tdx-local" }`，只存和默认不同的；坏了当没有、丢掉认不得的键、不保留兼容层）；没有数据目录只在内存里。
 - **HTTP 管理接口**（只给 ui 角色，过的关同按配置接的数据源；`ashare/routing-admin.ts`）：`GET /ashare/routing` 回能力路由矩阵 `{ capabilities: [...] }`，一项能力一行
-  `{ id, label, default, defaultName, effective, effectiveName, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }] }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里）；
+  `{ id, label, default, defaultName, effective, effectiveName, effectiveUpstream?, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }], lastFetch? }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里；
+  `effectiveUpstream` 是生效源这项能力背后实际问的上游（`AshareProvider.upstream`，内置的写腾讯、新浪、东方财富 F10……）；`lastFetch` 是这项能力服务这次启动以来最近一次真取数 `{ source, at, ok, error? }`，只在内存里，实时行情与五档收到第一份算成）；
   `PUT /ashare/routing/<能力编号>` 请求体 `{ source }` 选源（选回 `ashare` 就是恢复默认，不校验、永远选得上），回改完的矩阵；能力不认识 404、请求体不对 400、校验不过 422 `{ error: 'unknown_source' | 'not_declared' | 'not_ready', reason? }`。
-  界面是「连接 › A 股数据源」（`src/shell/connections/AshareRoutingPane.tsx`），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
+  界面是「设置 › 数据源」与「连接」窗里的「A 股数据源」（同一个组件 `src/shell/connections/AshareRoutingPane.tsx`，#3021），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
 - **形状的出处**：TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 `backend/app/data_providers/capabilities.py`：能力注册表、候选 / pending / usable、`capability_gate` 的「日K ← 源名」标签），代码是 TypeScript 自己写的。
   与 TSP 不同：TSP 偏好里存了不合法的源会静默回退默认，这里不回退。
 

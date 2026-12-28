@@ -384,3 +384,8 @@ async function sendWebhookWith(
   }
   return { ok: false, attempts: retries + 1, reason: last }
 }
+
+/** 还没存下的渠道测试没发出去：界面就在它的表单里说，去掉发送原因里的「渠道名：」前缀。 */
+export const testFailed = (result: { reason: string }, name: string) => ({
+  failed: result.reason.slice(name.length + 1),
+})

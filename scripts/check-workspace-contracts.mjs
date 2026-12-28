@@ -18,6 +18,7 @@ export const PURE_TS_PACKAGES = new Set([
   'execution',
   'ledger',
   'market',
+  'options',
   'script',
   'widget-sdk',
 ])

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { inkOn } from '../kit/paint/legible-ink'
 import type { Context2D } from '../kit/paint/paint-protocol'
 import { formatTime } from '../../time/format'
 import type { CvdPoint } from './heatmap-data'
@@ -311,8 +312,8 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
 
   g.lineJoin = 'round'
   g.lineWidth = TICK_HALO
-  g.strokeStyle = colors.background
-  g.fillStyle = colors.text
+  g.strokeStyle = colors.plot.background
+  g.fillStyle = colors.plot.text
   for (const label of [...prices.ticks, ...times.ticks]) {
     g.textAlign = label.align
     g.textBaseline = label.baseline
@@ -324,9 +325,10 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
   g.textBaseline = 'middle'
   for (const label of prices.quotes) {
     const [left, top, w, h] = label.box
-    g.fillStyle = label.fill!
+    const fill = colors.opaque[label.fill!] ?? label.fill!
+    g.fillStyle = fill
     g.fillRect(snap(left), snap(top), snap(left + w) - snap(left), snap(top + h) - snap(top))
-    g.fillStyle = colors.labelText
+    g.fillStyle = inkOn(fill, colors.labelText)
     g.fillText(label.text, label.x, label.y)
   }
 }
@@ -416,12 +418,21 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
   g.rect(0, 0, plotWidth, plotHeight)
   g.clip()
   if (input.volume?.length)
-    drawVolume(g, input.volume, input.volumeMode, input.volumeByDelta, plotHeight, colors, snap, hair)
+    drawVolume(
+      g,
+      input.volume,
+      input.volumeMode,
+      input.volumeByDelta,
+      plotHeight,
+      { ...colors, muted: colors.plot.muted },
+      snap,
+      hair,
+    )
   if (input.cvd) drawCvd(g, input.cvd, input, xOf, snap, hair)
   if (input.lastPrice !== null) {
     // 最新成交价线：横贯热力区的虚线，价格轴上有同价的标签（下面）。
     const y = snap(yOf(input.lastPrice / input.levelPrice)) + hair / 2
-    g.strokeStyle = colors.text
+    g.strokeStyle = colors.plot.text
     g.globalAlpha = 0.6
     g.lineWidth = hair
     g.setLineDash([2, 3])
@@ -433,7 +444,7 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
     g.globalAlpha = 1
   }
   if (input.now !== null) {
-    g.fillStyle = colors.now
+    g.fillStyle = colors.plot.now
     g.fillRect(snap(xOf(input.now)), 0, hair, plotHeight)
   }
   if (input.depth?.length) drawDepth(g, input.depth, plotWidth, yOf, colors, snap)
@@ -473,7 +484,17 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
   }
   const spread = spreadLabels(chips.map((chip) => chip.y))
   chips.forEach((chip, index) =>
-    axisLabel(g, chip.text, plotWidth, width, spread[index], chip.fill, colors.labelText, snap, chip.name),
+    axisLabel(
+      g,
+      chip.text,
+      plotWidth,
+      width,
+      spread[index],
+      colors.opaque[chip.fill] ?? chip.fill,
+      colors.labelText,
+      snap,
+      chip.name,
+    ),
   )
 
   // 时间轴。
@@ -530,14 +551,15 @@ function axisLabel(
   const top = snap(y - LABEL_HEIGHT / 2)
   const bottom = snap(y + LABEL_HEIGHT / 2)
   g.fillRect(snap(plotWidth + 1), top, width - snap(plotWidth + 1), bottom - top)
-  g.fillStyle = ink
+  const color = inkOn(fill, ink)
+  g.fillStyle = color
   g.textAlign = 'left'
   g.fillText(text, plotWidth + AXIS_PAD, y)
   if (name) {
     const w = g.measureText(name).width + NAME_PAD * 2
     g.fillStyle = fill
     g.fillRect(snap(plotWidth - w), top, snap(plotWidth + 1) - snap(plotWidth - w), bottom - top)
-    g.fillStyle = ink
+    g.fillStyle = color
     g.fillText(name, plotWidth - w + NAME_PAD, y)
   }
 }
@@ -618,11 +640,11 @@ function drawCvd(
   const yOf = (value: number) =>
     high === low ? (top + bottom) / 2 : bottom - ((value - low) / (high - low)) * (height - 8) - 4
   g.globalAlpha = 0.5
-  g.fillStyle = colors.background
+  g.fillStyle = colors.plot.background
   g.fillRect(0, snap(top), plotWidth, snap(bottom) - snap(top))
   g.globalAlpha = 1
   if (low < 0 && high > 0) {
-    g.strokeStyle = colors.grid
+    g.strokeStyle = colors.plot.grid
     g.lineWidth = hair
     g.setLineDash([3, 3])
     g.beginPath()
@@ -631,7 +653,7 @@ function drawCvd(
     g.stroke()
     g.setLineDash([])
   }
-  g.strokeStyle = colors.text
+  g.strokeStyle = colors.plot.text
   g.lineWidth = hair * 1.5
   g.lineJoin = 'round'
   g.beginPath()
@@ -645,7 +667,7 @@ function drawCvd(
   // 最后一桶之后保持原值，画到「现在」（或窗口右边）。
   g.lineTo(Math.min(plotWidth, Math.max(0, xOf(Math.min(window.right, input.now ?? window.right)))), yOf(at))
   g.stroke()
-  g.fillStyle = colors.muted
+  g.fillStyle = colors.plot.muted
   g.textAlign = 'left'
   g.fillText(`CVD ${formatCvd(at)}`, AXIS_PAD, top + 8)
 }
@@ -668,7 +690,7 @@ function drawCrosshair(
   // 细虚线：线宽一个物理像素，线心在像素中间。
   const vx = snap(x) + hair / 2
   const hy = snap(y) + hair / 2
-  g.strokeStyle = colors.crosshair
+  g.strokeStyle = colors.plot.crosshair
   g.lineWidth = hair
   g.setLineDash([4, 4])
   g.beginPath()
@@ -678,6 +700,7 @@ function drawCrosshair(
   g.lineTo(plotWidth, hy)
   g.stroke()
   g.setLineDash([])
+  const crosshairFill = colors.opaque[colors.crosshair] ?? colors.crosshair
   const level = window.bottom + ((plotHeight - y) / plotHeight) * (window.top - window.bottom)
   axisLabel(
     g,
@@ -685,8 +708,8 @@ function drawCrosshair(
     plotWidth,
     width,
     yOf(Math.round(level)),
-    colors.crosshair,
-    colors.axis,
+    crosshairFill,
+    colors.axisInk,
     snap,
   )
   const time = window.left + (x / plotWidth) * (window.right - window.left)
@@ -694,9 +717,9 @@ function drawCrosshair(
   if (!text) return
   const labelWidth = g.measureText(text).width + AXIS_PAD * 2
   const left = snap(Math.min(Math.max(0, x - labelWidth / 2), plotWidth - labelWidth))
-  g.fillStyle = colors.crosshair
+  g.fillStyle = crosshairFill
   g.fillRect(left, snap(plotHeight + 1), snap(labelWidth), snap(TIME_AXIS_HEIGHT - 1))
-  g.fillStyle = colors.axis
+  g.fillStyle = inkOn(crosshairFill, colors.axisInk)
   g.textAlign = 'center'
   g.fillText(text, left + labelWidth / 2, plotHeight + TIME_AXIS_HEIGHT / 2)
 }

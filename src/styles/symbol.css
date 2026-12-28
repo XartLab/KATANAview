@@ -828,6 +828,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  /* 遮罩只看 alpha，#000 是「不透明」的意思，不是颜色，不随主题换。 */
   -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
   mask-image: linear-gradient(90deg, #000 85%, transparent);
 }
@@ -1867,7 +1868,7 @@
   position: relative;
   z-index: 1;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg-100) 88%, transparent);
+  background: color-mix(in srgb, var(--kc-surface) 88%, transparent);
 }
 .kc-legend-kv.is-value {
   color: var(--legend-ohlc, var(--ink-100));

@@ -13,6 +13,16 @@ import {
   cnSimilarDays,
   cnSinaBoards,
 } from './history-tools'
+import {
+  cnEarningEffect,
+  cnHotOverview,
+  cnRealHeat,
+  cnReviewRegime,
+  cnShortTerm,
+  cnStrength,
+  cnTopConcepts,
+} from './review-tools'
+import { cnMarketRegime, cnRegimeLadder, cnRegimePhases, cnRegimeTrend } from './regime-tools'
 import { cnAnnouncements, cnAuction, cnFutures, cnFuturesOI, cnGlobalIndices, cnOverseas } from './premarket-tools'
 import { cnTechnicalRating } from './rating-tool'
 import { cnCloseCompare, cnDailyDigest } from './digest-tools'
@@ -960,10 +970,6 @@ function boards(): AnalysisDefinition {
   }
 }
 
-/** 情绪档位的英文键 → 界面上的字（transform 的表达式里现拼）。 */
-const levelText = () =>
-  `datum.emotionLabel === 'strong' ? ${literal(t`强势`)} : datum.emotionLabel === 'warm' ? ${literal(t`偏强`)} : datum.emotionLabel === 'neutral' ? ${literal(t`震荡`)} : datum.emotionLabel === 'cold' ? ${literal(t`偏弱`)} : datum.emotionLabel === 'frozen' ? ${literal(t`弱势`)} : ''`
-
 /** 涨跌幅十一档分布（市场宽度与按日涨跌分布共用）。 */
 const breadthHistogram = (id: string, rows: unknown) => ({
   id,
@@ -1093,25 +1099,15 @@ const sentimentComponent = (id: string) => ({
 
 // 五、市场宽度：主要指数、涨跌家数、涨跌幅分布、成交额，加照 TSP 口径的情绪分（六个维度与总分）。全是当天的。
 function breadth(): AnalysisDefinition {
-  const sentiment = {
-    '@call': 'transform',
-    args: { input: sentimentOf(DATE), steps: [{ calculate: levelText(), as: 'levelText' }] },
-  }
-  const dimension = (id: string, label: string, column: string) => ({
-    id,
-    component: 'Gauge',
-    label,
-    value: field(sentiment, column),
-    max: 100,
-    format: 'number',
-    digits: 0,
-  })
+  const sentiment = sentimentOf(DATE)
   return {
     title: t`市场宽度`,
+    // 情绪雷达的口径（#2670）：空是 TSP 出厂口径，改了存成 JSON 文字（emotion-score.ts 的 parseTuning）。
+    dataModel: { params: { emotion: '' } },
     components: [
       // 全景条（涨跌家数的大数）在最前、指数表在它下面（#2870）：看板「A 股复盘」里这一格只有约 250px 高，原来九行的指数表（约 200px）在前，
       // 大数正好落在格底被切掉一半；指数在报头与这一格的第二个页签「A 股指数」都有，这里往后放。
-      { id: 'root', component: 'Column', children: ['pulse', 'indices', 'emotion', 'dimensions', 'note'] },
+      { id: 'root', component: 'Column', children: ['pulse', 'indices', 'emotion', 'note'] },
       {
         id: 'indices',
         component: 'Table',
@@ -1126,23 +1122,26 @@ function breadth(): AnalysisDefinition {
       },
       // 涨平跌家数、涨停跌停与十一档涨跌分布合成一个市场全景条（#2194）：同屏不重复，涨停炸板跌停的比例条与读数并进它。
       pulseComponent('pulse'),
-      sentimentComponent('emotion'),
+      // 情绪：六个维度画成雷达，中心总分与档位，权重与档位线可在格子里调（#2670，TSP 对齐表 D06 / E02）。
       {
-        id: 'dimensions',
-        component: 'Row',
-        children: ['dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline'],
+        id: 'emotion',
+        component: 'EmotionRadar',
+        dimensions: {
+          index: field(sentiment, 'indexScore'),
+          profit: field(sentiment, 'profitScore'),
+          money: field(sentiment, 'moneyScore'),
+          speculation: field(sentiment, 'speculationScore'),
+          resilience: field(sentiment, 'resilienceScore'),
+          mainline: field(sentiment, 'mainlineScore'),
+        },
+        rows: sentiment,
+        value: { '@path': '/params/emotion' },
       },
-      dimension('dIndex', t`指数`, 'indexScore'),
-      dimension('dProfit', t`赚钱`, 'profitScore'),
-      dimension('dMoney', t`资金`, 'moneyScore'),
-      dimension('dSpeculation', t`投机`, 'speculationScore'),
-      dimension('dResilience', t`抗跌`, 'resilienceScore'),
-      dimension('dMainline', t`主线`, 'mainlineScore'),
       {
         id: 'note',
         component: 'Text',
         variant: 'note',
-        text: t`往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
+        text: t`往日的涨跌家数与分布只有本机那天存过才有。上涨、平盘、下跌家数是涨跌幅分布各档加起来的，跟分布柱的合计是一个数，不含北交所；盘中、盘后、往日都是这一个口径。情绪分要全市场五千多只票的快照，刚连上的头两三分钟只有「投机」一维，总分是空的，取到后自己补上。六个维度的区间与档位是出厂口径，不是我们的结论；「调口径」改的只在这一格。指数、分布来自腾讯与东方财富的公开网页接口，不是官方 API。`,
       },
     ],
   }
@@ -1939,7 +1938,7 @@ const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinit
       id: 'root',
       component: 'Table',
       link: 'symbol',
-      rows: query('cn.hotStocks', { list }),
+      rows: query('cn.hotStocks', { list, ...DATE }),
       columns: [
         { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
         { key: 'name', label: t`名称`, item: 'symbol' },
@@ -1964,7 +1963,7 @@ const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinit
     },
   ],
 })
-const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
+export const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
 const cnSoaring = (): AnalysisDefinition => hotList(t`飙升榜`, 'soaring')
 
 // 跟联动组的交易日走（#2661）：没选是最近一个交易日（跟原来一样），选了是那一天（上游给最近 5 个交易日，更早的读本机存档）。
@@ -2810,6 +2809,31 @@ export const ashareTools: readonly BuiltInTool[] = [
     cnCloseCompare,
   ),
   tool(
+    'cn-market-regime',
+    () => t`环境总览`,
+    () => t`今天的环境综合分与五档、情绪周期阶段与天数、四个子分，以及同档、同阶段的日子之后怎么走`,
+    cnMarketRegime,
+  ),
+  tool(
+    'cn-regime-trend',
+    () => t`环境走势`,
+    () =>
+      t`综合分走势与五档界线，下方色带是情绪周期阶段，底下是涨停、跌停、最高连板、2 板及以上、晋级率与封板率的分项走势`,
+    cnRegimeTrend,
+  ),
+  tool(
+    'cn-regime-ladder',
+    () => t`梯队五项`,
+    () => t`市场高度、首板与 2 板以上家数、晋级率、梯队完整度今天的值，与它们在所选区间里的百分位`,
+    cnRegimeLadder,
+  ),
+  tool(
+    'cn-regime-phases',
+    () => t`阶段规律`,
+    () => t`每个情绪周期阶段出现几段、平均几天、最长几天，与逐段的起止；点一段交易日翻到那段的最后一天`,
+    cnRegimePhases,
+  ),
+  tool(
     'cn-similar-days',
     () => t`历史上类似的日子`,
     () => t`拿当天的封板率、涨停家数等一个指标，找存档里接近的交易日，看它们的下一个交易日怎么走；点日期翻到那一天`,
@@ -2854,6 +2878,51 @@ export const ashareTools: readonly BuiltInTool[] = [
   ),
   // 指数页（#2661）
   ...indexPageTools(),
+  tool(
+    'cn-hot-overview',
+    () => t`热点概览`,
+    () => t`上证分时加每分钟成交额，板块异动在那一分钟立旗：板块、涨跌幅、龙头股；同一分钟的叠起来，点一面旗联动板块`,
+    cnHotOverview,
+    { intent: 'change' },
+  ),
+  tool(
+    'cn-earning-effect',
+    () => t`赚钱效应`,
+    () => t`涨停对比、昨日涨停股平均涨幅与分段、市值分档涨幅，加近 30 个交易日昨日涨停股平均涨幅的面积图`,
+    cnEarningEffect,
+  ),
+  tool(
+    'cn-strength',
+    () => t`强弱对比`,
+    () => t`技术面（上涨家数占比）与资金面（指数涨跌幅）各 1 到 10 分，大于 5 走强；加强势、弱势家数与近 30 日曲线`,
+    cnStrength,
+  ),
+  tool(
+    'cn-short-term',
+    () => t`短线情绪`,
+    () => t`昨天大涨的票今天的平均涨跌幅与档位、大肉、大面、压力高度，加近 30 日曲线与情绪状态带`,
+    cnShortTerm,
+  ),
+  tool(
+    'cn-review-regime',
+    () => t`市场环境`,
+    () => t`情绪综合分与六个维度分可切换的曲线加档位状态带、涨停数柱、六个周期阶段与梯队五项指标的历史分位`,
+    cnReviewRegime,
+    { intent: 'change' },
+  ),
+  tool(
+    'cn-top-concepts',
+    () => t`前三概念`,
+    () => t`当天涨幅最高的三个概念板块，带领涨股`,
+    cnTopConcepts,
+    { intent: 'ranking' },
+  ),
+  tool(
+    'cn-real-heat',
+    () => t`市场真实热度`,
+    () => t`未实装：口径还没有出处与来源，只写原因，不放样本`,
+    cnRealHeat,
+  ),
   tool(
     'cn-board-rotation',
     () => t`板块盘中轮动`,

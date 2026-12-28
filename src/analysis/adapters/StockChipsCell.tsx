@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
+import { use } from 'react'
 import type { SyntheticEvent } from 'react'
+import { UpDownContext } from './board-cell'
 import { cnAmountText } from '../format'
 import { STOCKS_SHOWN, type StockTouch } from './dragon-tiger-cells'
 
@@ -29,6 +31,7 @@ export function StockChipsCell({
   /** 点一只票：联动组换到它；不给就只看不点。 */
   onPick?: (symbol: string) => void
 }) {
+  const updown = use(UpDownContext)
   const { t } = useLingui()
   if (touches.length === 0) return '—'
   const pick = (symbol: string) => (event: SyntheticEvent) => {
@@ -50,6 +53,7 @@ export function StockChipsCell({
           </button>
         </PopoverTrigger>
         <PopoverContent
+          data-updown={updown}
           variant="bare"
           align="start"
           className="kc-an-seat-pop k-mat-overlay"

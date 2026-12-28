@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
-import { tableSymbols, useRowSequence } from './row-sequence'
+import { revealRow, tableSymbols, useRowSequence } from './row-sequence'
 import { fitColumns, type NameShrink } from './fit-columns'
 import { cnLabelsFor } from './cn-labels'
 import {
@@ -32,6 +32,7 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
+import { Eye } from 'lucide-react'
 import {
   Fragment,
   useEffect,
@@ -532,6 +533,15 @@ function nameShrink(column: TableColumn | undefined, density: TableDensity): Nam
   return { floor: Math.ceil(measure(LONGEST_SHORT_NAME) + extra), min: Math.ceil(em * 2 + extra) }
 }
 
+/** 「最后看的那只」还在表里才认它：刷新移出表之后，空格按键盘所在的行开。 */
+export function stillListed(
+  symbol: string | null,
+  rows: readonly TableRow[],
+  symbolOf: ((row: TableRow) => string | undefined) | undefined,
+): string | null {
+  return symbol !== null && rows.some((row) => symbolOf?.(row) === symbol) ? symbol : null
+}
+
 /**
  * 表格与分组列表的画法：KatanaUI 的 DataGrid（列类型、等宽数字、行快捷操作与右键菜单都是它的）。目录的 schema 不变；
  * 行已经按 sortBy 排好（presorted），表头不能点着排。DataGrid 一张表一个滚动区，没有分组行，所以按节画：每节一张 fit 高度的表，
@@ -679,11 +689,37 @@ export function DataTable({
   const focus = useBoardFocus()
   // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；点表头排过的按排过的；节按屏幕从上到下）。
   // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
-  const { current, touch } = useRowSequence(
+  const { current, touch, preview } = useRowSequence(
     onRow && symbolOf && !headOnly && !focus ? tableSymbols(ordered, symbolOf) : null,
     wrap,
     '.k-grid-row.is-opened',
   )
+  // 个股预览（#2985，宿主接了才有）：行尾的预览钮、右键菜单、双击行、行上按空格；关掉后最后看的那一行滚进视野并拿到焦点。
+  const rowOf = (symbol: string) =>
+    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
+  const canPreview = preview !== undefined && symbolOf !== undefined
+  // 关掉预览时最后看的那只：那一行标成选中（DataGrid 的选中底色），滚进视野，焦点回到表上；点了别的行就清掉。
+  // DataGrid 的选择是它自己管的（没有受控的 cursor），所以这一行的选中由这里经 rowProps 画，键盘所在的行不跟过去（应在 KatanaUI 加受控 cursor）。
+  const [returned, setReturned] = useState<string | null>(null)
+  useEffect(() => {
+    if (returned === null) return
+    const row = rowOf(returned)
+    if (!row) return
+    revealRow(row)
+    row.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+  }, [returned])
+  const showPreview = (symbol: string) => preview?.open(symbol, rowOf(symbol), setReturned)
+  // 双击：事件落在行上，往上找；键盘：焦点在表格容器上，键盘所在的行由 aria-activedescendant 指着（同 RpsBoardView 的定位）。
+  const previewFrom = (target: EventTarget, keyboard = false) => {
+    const active = keyboard ? (target as Element).getAttribute?.('aria-activedescendant') : null
+    const from = active ? document.getElementById(active) : (target as HTMLElement)
+    // 刚从预览回来：标着选中的是最后看的那只，键盘开的也是它（键盘所在的行还停在打开前；一挪就清掉，见下面的 onCursorChange）。
+    const symbol =
+      (keyboard && stillListed(returned, all, symbolOf)) ||
+      from?.closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
+    if (symbol) showPreview(symbol)
+    return symbol !== undefined
+  }
   const themeOf = (row: TableRow) => (focus ? plainText(row[focus.field]) : '')
   const focused = (row: TableRow) => focus !== null && sameTheme(themeOf(row), focus.name)
   const dimmed = all.some(focused)
@@ -692,6 +728,7 @@ export function DataTable({
     : onRow
       ? (row: TableRow) => {
           touch()
+          setReturned(null)
           onRow(row)
         }
       : undefined
@@ -756,7 +793,17 @@ export function DataTable({
         ? { 'aria-label': rowLabel(item.row) }
         : {}),
     ...related.mark(item.row),
-    ...(item.muted || (dimmed && !focused(item.row)) ? { className: 'is-muted' } : {}),
+    ...(canPreview && symbolOf?.(item.row) ? { 'data-symbol': symbolOf(item.row) } : {}),
+    ...(item.muted || (dimmed && !focused(item.row)) || (returned !== null && symbolOf?.(item.row) === returned)
+      ? {
+          className: [
+            item.muted || (dimmed && !focused(item.row)) ? 'is-muted' : '',
+            returned !== null && symbolOf?.(item.row) === returned ? 'is-selected' : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
+        }
+      : {}),
   })
   const visible = ordered
   const empty0 = ordered.every((section) => section.rows.length === 0 && !section.title)
@@ -769,6 +816,14 @@ export function DataTable({
         style={
           fill
             ? { display: 'flex', flex: '1 1 auto', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }
+            : undefined
+        }
+        onDoubleClick={canPreview ? (event) => previewFrom(event.target) : undefined}
+        onKeyDown={
+          canPreview
+            ? (event) => {
+                if (preview?.isKey(event) && previewFrom(event.target, true)) event.preventDefault()
+              }
             : undefined
         }
       >
@@ -828,13 +883,14 @@ export function DataTable({
                   onOpen={open ? (item) => open(item.row) : undefined}
                   isOpened={isOpened}
                   rowProps={rowProps}
+                  onCursorChange={() => setReturned(null)}
                   rowActions={
                     open
                       ? (item) => {
                           const symbol = symbolOf?.(item.row)
                           const add = actions?.addToWatchlist
                           const alert = actions?.newAlert
-                          return symbolMenu({
+                          const menu = symbolMenu({
                             openChart: { label: t`联动到这一行`, onSelect: () => open(item.row) },
                             ...(symbol && add
                               ? {
@@ -856,6 +912,19 @@ export function DataTable({
                                 }
                               : {}),
                           })
+                          // 预览排第一：行尾悬停只出前三颗带图标的，预览是这张表的主操作（双击、空格同它）。
+                          return symbol && canPreview
+                            ? [
+                                {
+                                  key: 'preview',
+                                  label: t`预览个股`,
+                                  icon: <Eye size={14} aria-hidden />,
+                                  shortcut: preview?.shortcut,
+                                  onSelect: () => showPreview(symbol),
+                                },
+                                ...menu,
+                              ]
+                            : menu
                         }
                       : undefined
                   }

@@ -153,8 +153,12 @@ export async function querySimCnBoards(
   const today = local.toISOString().slice(0, 10)
   const source = { provider: PROVIDER, fallback: false } as const
   if (definition === CN_BOARDS) {
+    // 写了 date 就是那一天的排名（真实源的往日读存档，#2430 审查：前三概念要能按交易日取）；不写是今天。
+
     const type = (parsed.data as { type: CnBoardType }).type
-    const boardRows = rows ? rows.boardRows(type, today) : simBoardRows(type, today)
+    const boardRows = rows
+      ? rows.boardRows(type, today)
+      : simBoardRows(type, (parsed.data as { date?: string }).date ?? today)
     return { dataset, asOf: now, availableAt: now, source, rows: boardRows }
   }
   const date = (parsed.data as { date?: string }).date ?? today

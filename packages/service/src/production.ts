@@ -15,6 +15,7 @@ import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/
 import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
+import { customFinancialProviders } from './exchanges/custom/ashare-financials.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -209,14 +210,18 @@ export function createProductionSources({
     .catch((error: unknown) => log('tdx-local could not be read', error))
   // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
   const daySeries = createSeriesStore({ dataDir, writer: history.writeLock, log })
+  // 板块盘中快照也只开一份：外面的 withBoardIntraday 每分钟写，A 股连接器的板块异动读它排每分钟的涨跌榜（board-ranks.ts）。
+  const boardIntraday = createBoardIntradayStore({ dataDir, log })
   const ashare = ashareAdapter({
     dataDir,
     writer: history.writeLock,
     daySeries,
+    boardIntraday,
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
-    providers: ashareProviderSet([tdxLocal.provider]),
+    // 按配置接的数据源里接了 cn.financials 的，进「财务报表」的候选（#3021）。
+    providers: ashareProviderSet([tdxLocal.provider], customFinancialProviders(custom)),
     tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })
@@ -248,7 +253,7 @@ export function createProductionSources({
             log,
           }),
           {
-            store: createBoardIntradayStore({ dataDir, log }),
+            store: boardIntraday,
             log,
           },
         ),
@@ -410,6 +415,8 @@ export function createProductionSources({
         warehouse: history.warehouse,
         sourceOf: history.sourceOf,
         ...(history.trades ? { trades: history.trades } : {}),
+        // 「限速排队」（#3002）：A 股公开数据各上游的请求口、按配置接的源各数据集的请求口
+        rate: () => [...ashare.rate(), ...custom.rate()],
       }),
       {
         served: (id) => mainScope?.resolve(id, mainScope.clock),

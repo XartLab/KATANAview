@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { querySimCnBoards } from '@katanaview/market/sim'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { factoryTuning, tunedScore } from '@katanaview/market/emotion-score'
 import { activateLocale } from '../i18n/i18n'
 import { ashareTools } from './ashare-tools'
 import { checkDefinition } from './definition'
@@ -88,6 +90,10 @@ describe('A 股的内置工具', () => {
       'cn-abnormal-edge',
       'cn-daily-digest',
       'cn-close-compare',
+      'cn-market-regime',
+      'cn-regime-trend',
+      'cn-regime-ladder',
+      'cn-regime-phases',
       'cn-similar-days',
       'cn-period-rank',
       'cn-rps',
@@ -99,6 +105,13 @@ describe('A 股的内置工具', () => {
       'cn-index-daily',
       'cn-index-intraday',
       'cn-index-compare',
+      'cn-hot-overview',
+      'cn-earning-effect',
+      'cn-strength',
+      'cn-short-term',
+      'cn-review-regime',
+      'cn-top-concepts',
+      'cn-real-heat',
       'cn-board-rotation',
       'cn-money-shift',
       'cn-ladder-replay',
@@ -496,21 +509,26 @@ describe('A 股的内置工具', () => {
     expect(names(industries)).not.toBe(names(concepts))
   })
 
-  it('市场宽度：九只指数；全景条的家数、读数与分布取得到；情绪总分与六个维度都是 0 到 100 的数', async () => {
+  it('市场宽度：九只指数；全景条的家数、读数与分布取得到；情绪雷达的六个维度与重算的总分都是 0 到 100 的数', async () => {
     const { context, component } = open('cn-market-breadth')
     expect(await table(context, component('indices').rows, (got) => got.length > 0)).toHaveLength(9)
     const pulse = component('pulse')
     const distribution = await table(context, (pulse.distribution as { rows: unknown }).rows, (got) => got.length > 0)
     expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), flat: expect.any(Number) })
-    for (const id of ['dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline']) {
-      const score = await resolve<number>(context, component(id).value, (got) => typeof got === 'number')
-      expect(score, id).toBeGreaterThanOrEqual(0)
-      expect(score, id).toBeLessThanOrEqual(100)
+    // 情绪雷达（#2670）：六个维度分都取得到；出厂口径从六维重算的总分在 0–100；口径绑在这一格的 /params/emotion 上。
+    const radar = component('emotion')
+    expect(radar.component).toBe('EmotionRadar')
+    expect(radar.value).toEqual({ '@path': '/params/emotion' })
+    const values: Record<string, number> = {}
+    for (const [key, call] of Object.entries(radar.dimensions as Record<string, unknown>)) {
+      values[key] = await resolve<number>(context, call, (got) => typeof got === 'number')
+      expect(values[key], key).toBeGreaterThanOrEqual(0)
+      expect(values[key], key).toBeLessThanOrEqual(100)
     }
-    const emotion = await resolve<number>(context, component('emotion').score, (got) => typeof got === 'number')
-    expect(emotion).toBeGreaterThanOrEqual(0)
-    expect(emotion).toBeLessThanOrEqual(100)
-    expect(component('emotion').basis).toBe('规则评分 · 未历史校准')
+    expect(Object.keys(values)).toEqual(['index', 'profit', 'money', 'speculation', 'resilience', 'mainline'])
+    const { score } = tunedScore(values, factoryTuning())
+    expect(score).toBeGreaterThanOrEqual(0)
+    expect(score).toBeLessThanOrEqual(100)
   })
 
   it('市场全景：五个家数与有来源的读数都是数；没来源的读数写在 unavailable 里带原因，不是 0', async () => {
@@ -669,6 +687,56 @@ describe('A 股的内置工具', () => {
   })
 
   it(
+    '市场环境：今天的综合分、档位与阶段；「然后呢」只数同档的日子；阶段段落首尾相接、天数加起来等于有阶段的日子',
+    { timeout: 20_000 },
+    async () => {
+      const overview = open('cn-market-regime')
+      const trendTool = open('cn-regime-trend')
+      // 阶段规律与环境走势按同一个区间（120 天）比。
+      const phasesTool = open('cn-regime-phases', { params: { window: '120' } })
+      const { context, component } = overview
+      // 头一行：档位 · 近 250 日第几百分位 · 阶段第几天。
+      const headline = await resolve<string>(context, component('headline').text, (got) => typeof got === 'string')
+      expect(headline).toMatch(
+        /^(强势|偏强|震荡|偏弱|弱势) · 近 250 日第 \d{1,3} 百分位 · (冰点|启动|主升|高潮|退潮|修复) 第 \d+ 天$/,
+      )
+      // 阶段段落：新的在上；从早到晚首尾相接，天数加起来就是有阶段的日子。
+      const segments = await table(phasesTool.context, phasesTool.component('segments').rows, (got) => got.length > 1)
+      const ordered = [...segments].sort((a, b) => Number(a.segment) - Number(b.segment))
+      for (let i = 1; i < ordered.length; i++) {
+        expect(String(ordered[i]!.from) > String(ordered[i - 1]!.to)).toBe(true)
+        expect(ordered[i]!.phase).not.toBe(ordered[i - 1]!.phase)
+      }
+      const series = await table(trendTool.context, trendTool.component('cycle').rows, (got) => got.length > 0)
+      const phased = series.filter((row) => typeof row.phase === 'string')
+      expect(ordered.reduce((sum, row) => sum + Number(row.days), 0)).toBe(phased.length)
+      // 综合分在 0 到 100 之间（主图的刻度固定 0 到 100）。
+      for (const row of series)
+        if (typeof row.score === 'number') {
+          expect(row.score).toBeGreaterThanOrEqual(0)
+          expect(row.score).toBeLessThanOrEqual(100)
+        }
+      // 同档的日子（总览看近 250 个交易日）：除了今天、跟今天同一档、当天有综合分的（次日、5 日后各按自己有没有数取样本，#2644 评审）。
+      const long = open('cn-regime-trend', { params: { window: '250' } })
+      const days = await table(long.context, long.component('cycle').rows, (got) => got.length > 200)
+      const last = days.at(-1)!
+      const same = days.filter(
+        (row, index) => index < days.length - 1 && row.state === last.state && typeof row.score === 'number',
+      )
+      expect(same.length).toBeGreaterThan(0)
+      const sentence = await resolve<string>(context, component('stateAfter').text, (got) => typeof got === 'string')
+      expect(sentence.startsWith(`近 250 日同档 ${same.length} 天：`)).toBe(true)
+      // 各档天数加起来等于近 250 日有档位的日子。
+      const mix = await table(context, component('distribution').rows, (got) => got.length === 1)
+      const total = ['strong', 'leanStrong', 'range', 'leanWeak', 'weak'].reduce(
+        (sum, key) => sum + Number(mix[0]![key]),
+        0,
+      )
+      expect(total).toBe(days.filter((row) => typeof row.state === 'string').length)
+    },
+  )
+
+  it(
     '历史上类似的日子：只列指标落在当天的值 ± 容差以内的交易日，都带下一个交易日的数；读数是这些行另算的；容差放宽行不变少',
     { timeout: 90_000 },
     async () => {
@@ -780,5 +848,89 @@ describe('A 股的内置工具', () => {
     })
     const amount = await table(minute.context, minute.component('amount').rows, (got) => got.length > 0)
     expect(amount.at(-1)).toMatchObject({ clock: '15:00', today: 1.1e12, yesterday: expect.any(Number) })
+  })
+  describe('每日复盘（#2423）', () => {
+    it('热点概览：旗来自板块异动，写板块与涨跌幅、第二行是龙头；每分钟成交额是累计额的差，第一分钟没有', async () => {
+      const { context, component } = open('cn-hot-overview')
+      const price = component('price')
+      expect(price.eventFields).toMatchObject({ link: 'board', linkAs: 'sector', xField: 'clock' })
+      const events = await table(context, price.events, (got) => got.length > 0)
+      for (const row of events) {
+        expect(String(row.flag)).toMatch(/\s[+−-]\d+\.\d%$/)
+        expect(String(row.leaderText)).toMatch(/^龙头 /)
+        expect(['up', 'down', 'mixed']).toContain(row.direction)
+      }
+      // 同一分钟至少两个板块（模拟源故意给的），叠旗有东西可叠。
+      expect(new Set(events.map((row) => row.clock)).size).toBeLessThan(events.length)
+      const minutes = await table(context, price.rows, (got) => got.length > 10)
+      expect(minutes[0]).toMatchObject({ symbol: '000001.XSHG', clock: '09:30' })
+      const volume = await table(context, component('volume').rows, (got) => got.length > 10)
+      expect(volume[0]!.amount).toBeNull()
+      expect(volume.slice(1).every((row) => typeof row.amount === 'number')).toBe(true)
+    })
+
+    it('赚钱效应：三块读数是窗口最后一天那一行；曲线是 30 个交易日的昨日涨停平均涨幅，缺存档的日子是空不是 0', async () => {
+      const { context, component } = open('cn-earning-effect')
+      const days = await table(context, component('curve').rows, (got) => got.length > 0)
+      expect(days).toHaveLength(30)
+      expect(days.some((row) => row.prevLimitUpChange === null)).toBe(true)
+      const last = days.at(-1)!
+      const limitUp = await resolve<number>(context, component('lu').value, (got) => typeof got === 'number')
+      expect(limitUp).toBe(last.limitUp)
+      expect(component('curve').series).toEqual([expect.objectContaining({ kind: 'area' })])
+    })
+
+    it('市场环境：下拉换曲线，值跟着换成那一列；档位状态带按情绪档位', async () => {
+      const { surface, context, component } = open('cn-review-regime')
+      const first = await table(context, component('curve').rows, (got) => got.length > 0 && 'value' in got[0]!)
+      expect(first.at(-1)!.value).toBe(first.at(-1)!.emotionScore)
+      surface.dataModel.set('/params/metric', 'mainlineScore')
+      const second = await table(
+        context,
+        component('curve').rows,
+        (got) =>
+          got.length > 0 &&
+          got.at(-1)!.value === got.at(-1)!.mainlineScore &&
+          got.at(-1)!.mainlineScore !== got.at(-1)!.emotionScore,
+      )
+      expect(second.at(-1)!.value).toBe(second.at(-1)!.mainlineScore)
+      expect((component('curve').regimes as { field: string }).field).toBe('emotionLabel')
+    })
+
+    it('强弱对比：技术面、资金面、强弱分都在 1 到 10 之间，强弱势家数来自市场环境', async () => {
+      const { context, component } = open('cn-strength')
+      for (const id of ['tech', 'money', 'strength']) {
+        const score = await resolve<number>(context, component(id).value, (got) => typeof got === 'number')
+        expect(score, id).toBeGreaterThanOrEqual(1)
+        expect(score, id).toBeLessThanOrEqual(10)
+      }
+    })
+
+    it('前三概念跟着联动组的交易日走：选了哪天就取哪天的概念排名，两天排名不同时前三名跟着换（#2430 审查）', async () => {
+      const topNames = async (tradeDate: string | null) => {
+        const { context, component } = open('cn-top-concepts', { tradeDate })
+        const rows = await table(context, component('root').rows, (got) => got.length > 0)
+        return [...rows].sort((a, b) => Number(b.changePercent) - Number(a.changePercent)).map((row) => row.name)
+      }
+      // 模拟板块的排名按交易日序号转（sim/cn-boards.ts）：这两天前三名的次序不同。
+      const clock = { now: () => Date.parse('2026-09-30T12:00:00Z') }
+      const expected = async (date: string) =>
+        [...(await querySimCnBoards(clock, 'cn.boards', { type: 'concept', date })).rows]
+          .sort((a, b) => Number(b.changePercent) - Number(a.changePercent))
+          .map((row) => row.name)
+      const first = '2026-09-28'
+      const second = '2026-09-29'
+      expect(await expected(first)).not.toEqual(await expected(second))
+      expect((await topNames(first)).slice(0, 3)).toEqual((await expected(first)).slice(0, 3))
+      expect((await topNames(second)).slice(0, 3)).toEqual((await expected(second)).slice(0, 3))
+      // 请求里带着选的那天：工具的取数参数绑 /tradeDate。
+      const { component } = open('cn-top-concepts')
+      expect(JSON.stringify(component('root').rows)).toContain('"@path":"/tradeDate"')
+    })
+
+    it('市场真实热度：未实装，只写原因，没有数据组件', () => {
+      const tool = ashareTools.find((item) => item.id === 'cn-real-heat')!
+      expect(tool.definition.components.map((item) => item.component)).toEqual(['Column', 'Text', 'Text'])
+    })
   })
 })

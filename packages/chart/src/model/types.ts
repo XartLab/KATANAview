@@ -478,6 +478,7 @@ export type ChartColors = {
   /**
    * 十字线在价格轴与时间轴上的标签的底色与字色（照 ATAS 的 Visual settings → Crosshair 的 Background、Text）；null 跟
    * `crosshairLabel`、`crosshairLabelText`。只管这两种标签，极值标注、动量箭头、表格仍用那一对。
+   * 字色没设时按最终底色现选（render/canvas.ts 的 crosshairAxisColors）。
    */
   crosshairAxisLabel: string | null
   crosshairAxisLabelText: string | null

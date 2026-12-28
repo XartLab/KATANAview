@@ -52,7 +52,11 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
   lane = await lanes.create(H1)
   await page.addInitScript((endpoint) => {
     Object.assign(window, {
-      katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      katanaDesktop: {
+        service: () => Promise.resolve(endpoint),
+        onServiceChanged: () => () => {},
+        setAppearance: () => {},
+      },
     })
   }, lane.endpoint)
   await page.clock.setFixedTime(H1)

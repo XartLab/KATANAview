@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { toHexColor } from './css-color'
 import { useSyncExternalStore } from 'react'
 
 // 外观：主题、涨跌颜色与「减少透明度」。主题只换根节点上的 data-theme，颜色、圆角、玻璃都是 CSS 变量（@katana-ui/tokens 的 tokens.json 生成的 tokens.css），
@@ -8,9 +9,12 @@ import { useSyncExternalStore } from 'react'
 // 浏览器的 prefers-reduced-transparency 是 CSS Media Queries Level 5 的媒体特性，跟系统的「降低透明度」，所以我们两处都认：系统的或设置里的开关，任一开着就实色。
 // 用户 2026-10-17 定的：冷灰中性暗色，结合 Apple 新设计标准；默认主题 2026-11-11 用户定为 Graphite。
 
+// Paper 是浅色（纸面暖白，LCD 窗仍是深色岛；#2734，复盘吧 Z18 的白色看盘模板）：样式层跟 Graphite 共用（graphite.css），只换颜色。
+// KatanaUI 的 tokens 里还有 Midnight、Dim、High contrast、Crimson，应用里没走查过，先不开放。
 export const THEMES = [
   ['console', 'Console'],
   ['graphite', 'Graphite'],
+  ['paper', 'Paper'],
 ] as const satisfies readonly (readonly [string, string])[]
 export type Theme = (typeof THEMES)[number][0]
 // 默认主题是 Graphite（#1775，用户 2026-11-11：「不要现在黄色」「石墨没问题」）；Console 留着，设置里能切回去。
@@ -113,10 +117,17 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance, osRed
   else root.style.setProperty('--k-text-scale', String(appearance.textScale))
   if (appearance.reduceTransparency || osReduces) root.dataset.transparency = 'reduced'
   else delete root.dataset.transparency
-  // 浏览器标签栏、PWA 外框的颜色跟着地面色走。
-  const ground = getComputedStyle(root).getPropertyValue('--bg-100').trim()
+  // 浏览器标签栏、PWA 外框的颜色跟着地面色走；桌面壳里系统画的标题栏跟着主题的深浅（color-scheme：主题或扩展配色定的）走（#2734）。
+  const computed = getComputedStyle(root)
+  const ground = computed.getPropertyValue('--kc-surface').trim()
   const meta = root.ownerDocument.querySelector('meta[name="theme-color"]')
   if (ground && meta) meta.setAttribute('content', ground)
+  const scheme = computed.colorScheme === 'light' ? 'light' : 'dark'
+  // 外壳只收 #rrggbb；换算不出（不是颜色）的原样发，由外壳那边的校验拒掉。
+  root.ownerDocument.defaultView?.katanaDesktop?.setAppearance({
+    scheme,
+    background: toHexColor(root.ownerDocument, ground, scheme === 'light' ? '#ffffff' : '#000000') ?? ground,
+  })
   revision += 1
   for (const listener of listeners) listener()
 }

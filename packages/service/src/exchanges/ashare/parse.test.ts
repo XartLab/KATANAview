@@ -151,6 +151,18 @@ describe('腾讯', () => {
     expect(halted('0.00', '12')).toBeUndefined()
   })
 
+  it('停牌：9:30 前开盘价与成交量本来就可能是 0，不标', () => {
+    const halted = (stamp: string) => {
+      const fields = Array.from({ length: 50 }, () => '')
+      Object.assign(fields, { 3: '10.00', 4: '10.00', 5: '0.00', 6: '0', 30: stamp, 35: '10.00/0/0' })
+      return parseQuotes(`v_sh600519="${fields.join('~')}";`).get('sh600519')!.halted
+    }
+    expect(halted('20261022092000')).toBeUndefined()
+    expect(halted('20261022092959')).toBeUndefined()
+    expect(halted('20261022093000')).toBe(true)
+    expect(halted('20261022150003')).toBe(true)
+  })
+
   it('行情快照：昨收、涨跌停、成交额（万元换成元）；不认识的代码没有条目', () => {
     const fields = Array.from({ length: 50 }, () => '')
     Object.assign(fields, {

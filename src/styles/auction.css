@@ -598,7 +598,7 @@ button.kc-auc-metric:focus-visible {
 }
 /* 窄格里药丸横着滑：右边淡出，看得出后面还有。 */
 .kc-auc.is-narrow .kc-auc-filters {
-  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, var(--bg-000) calc(100% - 20px), transparent);
 }
 .kc-auc-recap-reason {
   margin: 0;

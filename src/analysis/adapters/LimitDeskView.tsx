@@ -13,7 +13,8 @@ import {
   type WaterfallBar,
 } from '../limit-desk-data'
 import { useLingui } from '@lingui/react/macro'
-import { useCallback, useMemo, useState, type CSSProperties } from 'react'
+import { use, useCallback, useMemo, useState, type CSSProperties } from 'react'
+import { UpDownContext } from './board-cell'
 import { createPortal } from 'react-dom'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
@@ -385,6 +386,7 @@ function WaterfallRow({
 }
 
 function HoverCard({ hover, themeName, clock }: { hover: Hover; themeName: string; clock: (time: number) => string }) {
+  const updown = use(UpDownContext)
   const { t } = useLingui()
   const { stock } = hover
   const time = (value: number | null) => (value === null ? '—' : clock(value))
@@ -402,6 +404,7 @@ function HoverCard({ hover, themeName, clock }: { hover: Hover; themeName: strin
     <div
       className="kc-an-hovercard kc-ld-hover"
       role="tooltip"
+      data-updown={updown}
       style={{
         left: Math.max(8, Math.min(hover.left, window.innerWidth - 288)),
         top: hover.top,

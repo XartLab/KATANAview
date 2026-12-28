@@ -7,6 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid " · 最近 60 秒还能发 {remaining} / {rpm} 次"
+msgstr " · 最近 60 秒还能发 {remaining} / {rpm} 次"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid " · 冷却中拒掉 {rejected} 次"
+msgstr " · 冷却中拒掉 {rejected} 次"
+
 #. placeholder {0}: health.skipped
 #: src/panels/data-status/DataHealthBody.tsx
 msgid " · 另有 {0} 个别的序列不在体检范围"
@@ -16,6 +24,11 @@ msgstr " · 另有 {0} 个别的序列不在体检范围"
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid " · 数据源 {0}"
 msgstr " · 数据源 {0}"
+
+#. placeholder {0}: cell.seconds
+#: src/panels/data-status/RateLimitSection.tsx
+msgid " · 预计还要约 {0} 秒"
+msgstr " · 预计还要约 {0} 秒"
 
 #: src/panels/data-status/use-pipeline-text.ts
 msgid "；"
@@ -36,6 +49,14 @@ msgstr "：{0} 等"
 msgid "（{0}）"
 msgstr "（{0}）"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（{named} 等）"
+msgstr "（{named} 等）"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（{named}）"
+msgstr "（{named}）"
+
 #. placeholder {0}: issue.minute.first
 #. placeholder {1}: issue.minute.last ?? '—'
 #: src/panels/data-status/HealthIssueRow.tsx
@@ -45,6 +66,10 @@ msgstr "（最早 {0}，最晚 {1}）"
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "（有缺值，无法判定，按坏行算）"
 msgstr "（有缺值，无法判定，按坏行算）"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（被限：发出前等过限频）"
+msgstr "（被限：发出前等过限频）"
 
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid "（部分成功）"
@@ -105,6 +130,17 @@ msgstr "{0} 天"
 msgid "{0} 才公告，晚于截止 {due}"
 msgstr "{0} 才公告，晚于截止 {due}"
 
+#. placeholder {0}: cell.count
+#. placeholder {1}: cell.seconds
+#: src/panels/data-status/use-rate-text.ts
+msgid "{0} 条 · 约 {1} 秒"
+msgstr "{0} 条 · 约 {1} 秒"
+
+#. placeholder {0}: limiter.queued
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "{0} 条，最早一条已等 {waited} 秒"
+msgstr "{0} 条，最早一条已等 {waited} 秒"
+
 #. placeholder {0}: row.status.coverage.segments
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "{0} 段（UTC 日）"
@@ -143,6 +179,10 @@ msgstr "{actual} / {expected} 根，缺 {missing} 根"
 #: src/panels/data-status/use-coverage-text.ts
 msgid "{announceDate} 公告"
 msgstr "{announceDate} 公告"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "{cause}，连续 {failures} 次失败"
+msgstr "{cause}，连续 {failures} 次失败"
 
 #. placeholder {0}: samples(value)
 #: src/panels/data-status/use-pipeline-text.ts
@@ -187,6 +227,25 @@ msgstr "{minutes} 分 {seconds} 秒"
 msgid "{seconds} 秒"
 msgstr "{seconds} 秒"
 
+#. placeholder {0}: cell.reason
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream} 在冷却：{cause}，连续 {failures} 次失败（{0}）；冷却期间这个上游的请求直接失败"
+msgstr "{upstream} 在冷却：{cause}，连续 {failures} 次失败（{0}）；冷却期间这个上游的请求直接失败"
+
+#. placeholder {0}: cell.count
+#. placeholder {1}: cell.seconds
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：排队 {0} 条，最早一条已等 {waited} 秒；预计还要约 {1} 秒（只算限频，不含上游回应的时间）"
+msgstr "{upstream}：排队 {0} 条，最早一条已等 {waited} 秒；预计还要约 {1} 秒（只算限频，不含上游回应的时间）"
+
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：空闲，不限频"
+msgstr "{upstream}：空闲，不限频"
+
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：空闲（每分钟最多 {rpm} 次）"
+msgstr "{upstream}：空闲（每分钟最多 {rpm} 次）"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "「—」的原因"
 msgstr "「—」的原因"
@@ -227,6 +286,18 @@ msgstr "上市前"
 msgid "上次取数 {0}：{1}"
 msgstr "上次取数 {0}：{1}"
 
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游报错"
+msgstr "上游报错"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游拒绝，可能被风控"
+msgstr "上游拒绝，可能被风控"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游限频"
+msgstr "上游限频"
+
 #: src/panels/data-status/use-pipeline-text.ts
 msgid "不到 1 秒"
 msgstr "不到 1 秒"
@@ -255,6 +326,14 @@ msgstr "不算停更 {0}，跳到这一组"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "不算坏数据"
 msgstr "不算坏数据"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "不限频"
+msgstr "不限频"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "与 {sharedCount} 个数据集共用这个上游的额度"
+msgstr "与 {sharedCount} 个数据集共用这个上游的额度"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "个交易日，落后来源"
@@ -323,6 +402,10 @@ msgstr "仓库里还没有 A 股日 K"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "仓库里还没有 A 股的日 K 或分钟 K"
 msgstr "仓库里还没有 A 股的日 K 或分钟 K"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "令牌"
+msgstr "令牌"
 
 #: src/panels/data-status/spec.tsx
 msgid "体检"
@@ -430,6 +513,10 @@ msgstr "全部 A 股序列"
 msgid "全部列出"
 msgstr "全部列出"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "共用"
+msgstr "共用"
+
 #. placeholder {0}: Math.min(PAGE_ROWS, group.issues.length - visible.length)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "再显示 {0} 条"
@@ -478,6 +565,10 @@ msgstr "最后一次成功：{0} 的盘后，{1} 跑完"
 msgid "最近 30 天的交易日都跑过了；下一个交易日收盘后再跑"
 msgstr "最近 30 天的交易日都跑过了；下一个交易日收盘后再跑"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "最近一分钟"
+msgstr "最近一分钟"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "最近一次取数"
 msgstr "最近一次取数"
@@ -503,6 +594,15 @@ msgstr "最高价缺失或非有限"
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
 msgstr "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "冷却"
+msgstr "冷却"
+
+#. placeholder {0}: cell.seconds
+#: src/panels/data-status/use-rate-text.ts
+msgid "冷却 · 还 {0} 秒"
+msgstr "冷却 · 还 {0} 秒"
 
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid "准备中"
@@ -572,6 +672,10 @@ msgstr "原来的来源现在没连上，取不了"
 msgid "参照日"
 msgstr "参照日"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "发出 {sent} 次 · 被限 {limited} 次"
+msgstr "发出 {sent} 次 · 被限 {limited} 次"
+
 #. placeholder {0}: result.failed
 #. placeholder {0}: value.reason
 #: src/panels/data-status/DataStatusBody.tsx
@@ -595,10 +699,6 @@ msgstr "另有 {0} 处停牌（一个品种一天算一处），单列在下面�
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "另有 {hidden} 条没有列出。"
 msgstr "另有 {hidden} 条没有列出。"
-
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "各数据源的限频器还没有对外的排队计数"
-msgstr "各数据源的限频器还没有对外的排队计数"
 
 #. placeholder {0}: lagCheck.state === 'checked' ? lagCheck.from : '—'
 #. placeholder {1}: coverage.reference
@@ -806,6 +906,7 @@ msgstr "按配置接的数据源的数据不进本地仓库，没有覆盖与缺
 
 #: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
+#: src/panels/data-status/RateLimitSection.tsx
 msgid "排队"
 msgstr "排队"
 
@@ -1083,6 +1184,10 @@ msgstr "正在读数据状态"
 msgid "正在读盘后管道"
 msgstr "正在读盘后管道"
 
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "正在读限频快照"
+msgstr "正在读限频快照"
+
 #. placeholder {0}: running.date
 #. placeholder {1}: text.via(running.via)
 #: src/panels/data-status/ClosePipelineBody.tsx
@@ -1105,6 +1210,10 @@ msgstr "正常"
 msgid "每个交易日收盘后（不早于 15:35、那天的全市场日线就绪后）自动跑一次；服务没开的日子开机补跑最近 30 天的。也可以点「现在跑」。"
 msgstr "每个交易日收盘后（不早于 15:35、那天的全市场日线就绪后）自动跑一次；服务没开的日子开机补跑最近 30 天的。也可以点「现在跑」。"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "每分钟最多 {rpm} 次，逐个发出"
+msgstr "每分钟最多 {rpm} 次，逐个发出"
+
 #: src/panels/data-status/use-pipeline-text.ts
 msgid "每只票算 37 列指标（均线、MACD、KDJ、RSI、布林、量比、动量……），存那天的一行"
 msgstr "每只票算 37 列指标（均线、MACD、KDJ、RSI、布林、量比、动量……），存那天的一行"
@@ -1126,6 +1235,10 @@ msgstr "比的几样"
 #: src/panels/data-status/use-health-text.ts
 msgid "没取成（{0}）"
 msgstr "没取成（{0}）"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "没在冷却"
+msgstr "没在冷却"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "没有 A 股序列"
@@ -1150,6 +1263,10 @@ msgstr "没有取数记录（没试过，或记录丢了）"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没有已闭合的覆盖"
 msgstr "没有已闭合的覆盖"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "没有排队"
+msgstr "没有排队"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "没有本地仓库"
@@ -1287,6 +1404,10 @@ msgstr "现在"
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid "现在没有能跑的交易日：最近一个交易日还没到 15:35"
 msgstr "现在没有能跑的交易日：最近一个交易日还没到 15:35"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "现在能放行"
+msgstr "现在能放行"
 
 #: src/panels/data-status/ClosePipelineBody.tsx
 msgid "现在跑"
@@ -1486,6 +1607,14 @@ msgstr "读不到本机服务"
 msgid "读不到本机服务。停在 {0}"
 msgstr "读不到本机服务。停在 {0}"
 
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "读不到本机服务的限频快照，停在上一次读到的时候，不当成现在的数"
+msgstr "读不到本机服务的限频快照，停在上一次读到的时候，不当成现在的数"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "读不到本机服务的限频快照（没连上，或服务版本还没有这个接口）"
+msgstr "读不到本机服务的限频快照（没连上，或服务版本还没有这个接口）"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "财务缺期"
 msgstr "财务缺期"
@@ -1500,6 +1629,10 @@ msgstr "财务缺期 {0}：逾期 {1} · 未到截止 {2}，跳到这一组"
 #: src/panels/data-status/CoverageSection.tsx
 msgid "财务缺期，跳到这一组"
 msgstr "财务缺期，跳到这一组"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "超时"
+msgstr "超时"
 
 #: src/panels/data-status/use-pipeline-text.ts
 msgid "跌停池"
@@ -1586,6 +1719,18 @@ msgstr "这个序列没有取数记录"
 msgid "这个序列没记来源，没法问"
 msgstr "这个序列没记来源，没法问"
 
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "这个数据集的来源没有登记限频器，取数不排队"
+msgstr "这个数据集的来源没有登记限频器，取数不排队"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "这个数据集的来源没有登记限频器，取数不排队。"
+msgstr "这个数据集的来源没有登记限频器，取数不排队。"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "连不上上游"
+msgstr "连不上上游"
+
 #: src/panels/data-status/use-coverage-text.ts
 msgid "退市整理期"
 msgstr "退市整理期"
@@ -1664,13 +1809,21 @@ msgstr "重算增强表"
 msgid "重跑 {0}"
 msgstr "重跑 {0}"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "限速"
+msgstr "限速"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "限速排队"
 msgstr "限速排队"
 
 #: src/panels/data-status/DataStatusBody.tsx
-msgid "限速排队：{queueWhy}"
-msgstr "限速排队：{queueWhy}"
+msgid "限速排队：{rateUnavailable}"
+msgstr "限速排队：{rateUnavailable}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "限速排队：「—」是没在排队，或这个数据集的来源没有登记限频器（悬停看是哪一种）"
+msgstr "限速排队：「—」是没在排队，或这个数据集的来源没有登记限频器（悬停看是哪一种）"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "零量平价：成交量 0，开高低收相等（数据源停牌日给昨收）"
@@ -1683,6 +1836,14 @@ msgstr "非停牌日开高低收存在零价或负价"
 #: src/panels/data-status/spec.tsx
 msgid "页"
 msgstr "页"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "预计等待只算限频，不含上游回应的时间。"
+msgstr "预计等待只算限频，不含上游回应的时间。"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "频率"
+msgstr "频率"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "首次公告"

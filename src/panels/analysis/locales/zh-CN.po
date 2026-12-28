@@ -19,6 +19,11 @@ msgstr "，缺 {gaps} 分钟"
 msgid "；"
 msgstr "；"
 
+#: src/panels/analysis/PageBody.tsx
+msgctxt "separator"
+msgid "；"
+msgstr "；"
+
 #: src/panels/analysis/BriefBody.tsx
 #: src/panels/analysis/BriefSentence.tsx
 #: src/panels/analysis/CheckForm.tsx
@@ -67,7 +72,7 @@ msgid "{0} {1} 只"
 msgstr "{0} {1} 只"
 
 #. placeholder {0}: target.host
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "{0} 不让别的网站嵌它的页面"
 msgstr "{0} 不让别的网站嵌它的页面"
 
@@ -357,6 +362,11 @@ msgstr "{title} 的分钟明细"
 msgid "{up} 涨 {down} 跌"
 msgstr "{up} 涨 {down} 跌"
 
+#. placeholder {0}: off.reason
+#: src/panels/analysis/PageBody.tsx
+msgid "{when} 装载失败，自动停用：{0}"
+msgstr "{when} 装载失败，自动停用：{0}"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "{when}。板块异动不换联动品种"
 msgstr "{when}。板块异动不换联动品种"
@@ -593,6 +603,10 @@ msgstr "低开"
 #: src/panels/analysis/recap-periods-text.ts
 msgid "低走"
 msgstr "低走"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "你在 {when} 停用"
+msgstr "你在 {when} 停用"
 
 #: src/panels/analysis/BoardUpdate.tsx
 msgid "你改过这张看板的布局，所以没有自动换"
@@ -915,6 +929,10 @@ msgstr "名单：{0}。"
 msgid "名字"
 msgstr "名字"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "启用"
+msgstr "启用"
+
 #: src/panels/analysis/MyToolDialog.tsx
 #: src/panels/analysis/spec.tsx
 msgid "周期"
@@ -979,19 +997,27 @@ msgstr "在"
 msgid "在取板块榜…"
 msgstr "在取板块榜…"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "在工具条上换一份工具，或在设置 › 自建页面里重新建一张。"
+msgstr "在工具条上换一份工具，或在设置 › 自建页面里重新建一张。"
+
 #: src/panels/analysis/MonitorTile.tsx
 msgid "在收件箱里看全部通知"
 msgstr "在收件箱里看全部通知"
 
 #: src/panels/analysis/WebPageBar.tsx
 #: src/panels/analysis/WebPageFrame.tsx
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "在浏览器打开"
 msgstr "在浏览器打开"
 
 #: src/panels/analysis/BriefTile.tsx
 msgid "在看历史"
 msgstr "在看历史"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "在设置里改…"
+msgstr "在设置里改…"
 
 #: src/panels/analysis/TileInfo.tsx
 msgid "备用来源"
@@ -1034,7 +1060,7 @@ msgstr "家"
 msgid "对"
 msgstr "对"
 
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
 msgstr "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
 
@@ -1084,6 +1110,10 @@ msgstr "工具参数"
 #: src/panels/analysis/spec.tsx
 msgid "工具定义"
 msgstr "工具定义"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "已停用"
+msgstr "已停用"
 
 #: src/panels/analysis/BoardLibrary.tsx
 msgid "已在看板里"
@@ -1380,7 +1410,7 @@ msgid "改完了"
 msgstr "改完了"
 
 #: src/panels/analysis/WebPageBar.tsx
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "改网址"
 msgstr "改网址"
 
@@ -1622,6 +1652,10 @@ msgstr "正在读取…"
 msgid "正在读取指数"
 msgstr "正在读取指数"
 
+#: src/panels/analysis/PageBody.tsx
+msgid "正在载入自建页面"
+msgstr "正在载入自建页面"
+
 #: src/panels/analysis/RecapPeriodDetail.tsx
 msgid "段尾"
 msgstr "段尾"
@@ -1658,6 +1692,10 @@ msgstr "没取到：{0}"
 #: src/panels/analysis/MyToolDialog.tsx
 msgid "没存上"
 msgstr "没存上"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "没打开"
+msgstr "没打开"
 
 #: src/panels/analysis/StockRail.tsx
 msgid "没有分时"
@@ -2033,7 +2071,7 @@ msgstr "翘板"
 msgid "翘板预警"
 msgstr "翘板预警"
 
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "联动品种对不上"
 msgstr "联动品种对不上"
 
@@ -2062,6 +2100,11 @@ msgstr "腾讯板块成分"
 #: src/panels/analysis/WebPageForm.tsx
 msgid "自己填网址"
 msgstr "自己填网址"
+
+#: src/panels/analysis/AnalysisToolPicker.tsx
+#: src/panels/analysis/PageBody.tsx
+msgid "自建页面"
+msgstr "自建页面"
 
 #: src/panels/analysis/spec.tsx
 msgid "自选列表"
@@ -2107,6 +2150,10 @@ msgstr "行业"
 #: src/panels/analysis/ThemeStrip.tsx
 msgid "行业板块行情"
 msgstr "行业板块行情"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "装载失败，已停用"
+msgstr "装载失败，已停用"
 
 #: src/panels/analysis/theme-text.ts
 msgid "认不出「{name}」的票，没有变暗"
@@ -2232,7 +2279,7 @@ msgstr "还没有存过的稿"
 msgid "还没有明天要验证的条件。"
 msgstr "还没有明天要验证的条件。"
 
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "还没选品种"
 msgstr "还没选品种"
 
@@ -2256,7 +2303,7 @@ msgstr "这一天的指数分时没有（只有最近一个交易日的）"
 msgid "这一格的组件"
 msgstr "这一格的组件"
 
-#: src/panels/analysis/WebPageTile.tsx
+#: src/panels/analysis/WebPageView.tsx
 msgid "这个网址嵌不了"
 msgstr "这个网址嵌不了"
 
@@ -2267,6 +2314,10 @@ msgstr "这只票的 K 线没取到"
 #: src/panels/analysis/BoardTile.tsx
 msgid "这天没有"
 msgstr "这天没有"
+
+#: src/panels/analysis/PageBody.tsx
+msgid "这张自建页面已经删了"
+msgstr "这张自建页面已经删了"
 
 #. placeholder {0}: count.total
 #: src/panels/analysis/theme-text.ts

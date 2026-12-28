@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { PanelAction } from '../panels/kit/types'
 import { MA_CROSS_SCRIPT, TURTLE_SCRIPT } from '../analysis/script/examples'
 import { SCRIPT_REF } from '../analysis/script/definition'
 import { openMenuPanel } from './open-menu-panel'
@@ -18,6 +19,7 @@ import {
   defaultLayout,
   emptyWorkspaceState,
   initialWorkspaceState,
+  MAX_PANES,
   serializeWorkspaceState,
   setGroupSymbol,
   WORKSPACE_STORAGE_KEY,
@@ -446,16 +448,16 @@ describe('控制台状态', () => {
     expect(state?.workspaces[0].layout.panes[0].widgets[0].config.layers).toEqual([good])
   })
 
-  it('16 格放不下报告，仍可添加策略并一次撤销', () => {
+  it('格子开满放不下报告，仍可添加策略并一次撤销', () => {
     const { controller, workspaceId, storage } = setup()
     const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
-    for (let i = 2; i < 16; i++) expect(controller.splitPane(workspaceId, 'p2', 'right')).toBe(true)
+    for (let i = 2; i < MAX_PANES; i++) expect(controller.splitPane(workspaceId, 'p2', 'right')).toBe(true)
     const script = 'strategy("满格")'
     const result = controller.panelAction(chart, { type: 'addLayer', ref: 'pine', script })
     expect(result.ok).toBe(true)
     expect(result.message).toBeTruthy()
     const layout = controller.activeWorkspace().layout
-    expect(layout.panes).toHaveLength(16)
+    expect(layout.panes).toHaveLength(MAX_PANES)
     expect(layout.panes.flatMap((pane) => pane.widgets.map((w) => w.kind))).toEqual(['chart'])
     expect(layout.panes[0].widgets[0].config.layers[0].script).toBe(script)
     expect(controller.panelAction(chart, { type: 'undo' }).ok).toBe(true)
@@ -784,6 +786,62 @@ describe('控制台状态', () => {
     const logs = controller.addWidget(controller.activeWorkspace().id, 'p1', 'logs')!
     controller.panelAction(logs, { type: 'set', key: 'autoScroll', value: false })
     expect(controller.panelAction(logs, { type: 'undo' }).ok).toBe(true)
+  })
+
+  it('数量单位一变，填的数就清掉，哪个入口改的都一样；单位没变的不动它（#3460）', () => {
+    const { controller } = setup()
+    const id = controller.addWidget(controller.activeWorkspace().id, 'p1', 'orderTicket')!
+    const act = (action: PanelAction) => expect(controller.panelAction(id, action)).toMatchObject({ ok: true })
+    const set = (key: string, value: string | boolean) => act({ type: 'set', key, value })
+    const entry = () =>
+      controller
+        .activeWorkspace()
+        .layout.panes.flatMap((pane) => pane.widgets)
+        .find((widget) => widget.id === id)?.config.settings.qtyEntry
+    // 撤销：先撤掉显示设置，数还在；再撤掉单位，数清掉。
+    set('qtyUnit', 'base')
+    set('qtyEntry', '4 base')
+    set('showFunds', false)
+    act({ type: 'undo' })
+    expect(entry()).toBe('4 base')
+    act({ type: 'undo' })
+    expect(entry()).toBe('cleared')
+    // 设置栏的「撤销本次修改」。
+    set('qtyEntry', '4 contract')
+    act({ type: 'settings', target: '' })
+    set('qtyUnit', 'base')
+    act({ type: 'settingsRevert' })
+    expect(entry()).toBe('cleared')
+    // 设置栏没关，再点一次也不带回来；同一个单位里撤销，眼下填的数照留。
+    act({ type: 'settingsRevert' })
+    expect(entry()).toBe('cleared')
+    set('qtyEntry', '7 contract')
+    set('showFunds', true)
+    act({ type: 'settingsRevert' })
+    expect(entry()).toBe('7 contract')
+    // 加载别的单位存的模板；同一个单位的模板照装。
+    set('qtyEntry', '4 contract')
+    act({ type: 'template', op: 'add', name: '四张' })
+    act({ type: 'template', op: 'load', name: '四张' })
+    expect(entry()).toBe('4 contract')
+    set('qtyUnit', 'base')
+    set('qtyEntry', '0.5 base')
+    act({ type: 'template', op: 'load', name: '四张' })
+    expect(entry()).toBe('cleared')
+    // 模板里没有数量、单位又变了：原来填过就要重填，不拿默认数量顶上。
+    set('qtyEntry', '')
+    act({ type: 'template', op: 'add', name: '没填' })
+    set('qtyUnit', 'base')
+    set('qtyEntry', '0.5 base')
+    act({ type: 'template', op: 'load', name: '没填' })
+    expect(entry()).toBe('cleared')
+    // 恢复默认：重置下单页会换回单位，只重置显示页不动数量。
+    set('qtyUnit', 'base')
+    set('qtyEntry', '0.5 base')
+    act({ type: 'resetTab', tab: 'view' })
+    expect(entry()).toBe('0.5 base')
+    act({ type: 'resetTab', tab: 'order' })
+    expect(entry()).toBe('cleared')
   })
 
   it('打开帮助每次都发一次「重新定位」信号，哪怕地址没变；信号不进存档', () => {

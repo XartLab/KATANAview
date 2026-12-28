@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
-import { capSuggestion, riskSuggestion, TRIAL_BAR } from './launch-suggestions'
+import { capSuggestion, fillRisk, riskSuggestion, TRIAL_BAR } from './launch-suggestions'
 import { PreviewEstimate, RiskNote } from './PreviewEstimate'
 import { TrialBar } from './TrialBar'
 
@@ -128,5 +128,15 @@ describe('1 分钟试跑', () => {
 
   it('策略默认就是 1 分钟时没有这一项', () => {
     expect(render(<TrialBar value={TRIAL_BAR} fallback={TRIAL_BAR} interval={null} onChange={() => {}} />)).toBe('')
+  })
+})
+
+describe('预估在路上时人已经手填单笔风险', () => {
+  it('发出时的值还在就写建议，人改过就不动', () => {
+    expect(fillRisk({ risk: '' }, '', '2.36')).toEqual({ risk: '2.36' })
+    // 手填的正好是策略默认值：请求不变，预估照样会回来
+    expect(fillRisk({ risk: '30' }, '', '2.36')).toEqual({ risk: '30' })
+    // 预估没成时建议是空串，也不能清掉手填的
+    expect(fillRisk({ risk: '30' }, '', '')).toEqual({ risk: '30' })
   })
 })

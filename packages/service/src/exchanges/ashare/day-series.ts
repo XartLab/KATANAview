@@ -16,6 +16,9 @@
 // - 分时（cn.intraday，#2661）：上游自己留最近 5 个交易日，所以往日的先读存档，没有再问上游（问到了顺手存下）；两边都没有才写原因。
 //   存的是看板那一包（不写品种）和九只主要指数各一份（datasets.ts 的 INDICES），别的品种不存。
 
+import { CN_HOT_STOCKS } from '@katanaview/market/wire/cn/attention'
+import { CN_BOARD_CHANGES } from '@katanaview/market/wire/cn/board-changes'
+import { retryableGap } from './board-changes.ts'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -53,6 +56,8 @@ export type SeriesSpec = {
   params(date: string): Record<string, unknown>
   /** 这张表算不算取全了：不全时写原因，按失败记、过 30 分钟再取，不存（不给就是取到就算）。 */
   incomplete?(table: DatasetTable): string | null
+  /** 缺了一部分、当天还可能补上：这张先存着（总比没有强），当天过会儿再取来换掉。 */
+  retry?(table: DatasetTable): string | null
 }
 
 /** 上游没给全的表（source.incomplete 写着缺几个）不存成那天的终值，过会儿再取。 */
@@ -89,6 +94,11 @@ export const SERIES: readonly SeriesSpec[] = [
         : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因写进日志与 failures.json，不进界面的翻译（同文件里别的原因）
           '情绪总分还没算出来（全市场行情还在取）',
   },
+  // 每日复盘（#2423）：板块异动时间线。上游只给当天，不存就丢。
+  { key: 'cn.boardChanges', dataset: CN_BOARD_CHANGES.id, params: (date) => ({ date }), retry: retryableGap },
+  // 复盘页的人气榜（#2423 整页换日）：上游只给当前小时榜。
+  { key: 'cn.hot.popularity', dataset: CN_HOT_STOCKS.id, params: () => ({ list: 'popularity' }) },
+  { key: 'cn.hot.soaring', dataset: CN_HOT_STOCKS.id, params: () => ({ list: 'soaring' }) },
   // 分时（#2661）：看板那一包加九只主要指数，各一个文件。
   { key: CN_INTRADAY.id, dataset: CN_INTRADAY.id, params: (date) => ({ date }) },
   ...INDICES.map((symbol) => ({
@@ -110,6 +120,11 @@ export function seriesKeyOf(dataset: string, params: Record<string, unknown>): s
     return type === 'concept' || type === 'industry' ? `${dataset}.${type}` : null
   }
   if (dataset === CN_SNAPSHOT.id) return 'cn.snapshot'
+  if (dataset === CN_BOARD_CHANGES.id) return 'cn.boardChanges'
+  if (dataset === CN_HOT_STOCKS.id) {
+    const list = params.list
+    return list === 'popularity' || list === 'soaring' ? `cn.hot.${list}` : null
+  }
   if (dataset === CN_INTRADAY.id) {
     const symbol = params.symbol
     if (symbol === undefined) return CN_INTRADAY.id
@@ -366,13 +381,16 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
         const why = spec.incomplete?.(table)
         if (why) throw new Error(`${date} 的 ${spec.key} 不全：${why}`)
         await store.put(date, spec.key, { fetchedAt: clock.now(), table })
+        const again = spec.retry?.(table)
+        if (again) throw new Error(`${date} 的 ${spec.key} 不全，先存着这张：${again}`)
         await store.clearFailure(date, spec.key)
         log?.(`A 股日序列存档：存下了 ${date} 的 ${spec.key}`)
       }
 
       async function attempt(spec: SeriesSpec, date: string) {
         const id = failureId(date, spec.key)
-        if (await store.get(date, spec.key)) return
+        const stored = await store.get(date, spec.key)
+        if (stored && !spec.retry?.(stored.table)) return
         if ((retryAt.get(id) ?? -Infinity) > clock.now()) return
         try {
           await capture(spec, date, new AbortController().signal)
@@ -492,7 +510,11 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
             params.venue === undefined
           ) {
             const stored = await store.get(today, key)
-            if (!stored || now - stored.fetchedAt >= REWRITE_MS) {
+            const retry = SERIES.find((spec) => spec.key === key)?.retry
+            // 缺一部分的不盖掉已经存下的全表；全的随时换掉缺一部分的。
+            const worse = stored && retry?.(table) && !retry(stored.table)
+            const better = stored && retry?.(stored.table) && !retry(table)
+            if (!stored || better || (!worse && now - stored.fetchedAt >= REWRITE_MS)) {
               await store
                 .put(today, key, { fetchedAt: now, table })
                 .then(() => store.clearFailure(today, key))

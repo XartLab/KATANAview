@@ -18,7 +18,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 /* 面板矮了、或窄了合并与堆叠后排得比面板长（board-fit.ts）：看板里上下滚动，格子不压扁、不截掉。
    滚动条的位置一直留着（stable）：出不出滚动条都不改网格的宽，免得宽度在分档的边上来回跳。 */
@@ -35,7 +35,7 @@
   background:
     radial-gradient(circle, var(--ink-300) 1px, transparent 1.5px) calc(var(--board-col) / -2)
       calc(var(--board-row) / -2) / var(--board-col) var(--board-row),
-    var(--bg-100);
+    var(--kc-surface);
 }
 /* 网格里的一格（react-grid-layout 给它定位置与大小），里面的 .kc-board-tile 铺满它。 */
 .kc-board-cell {
@@ -64,7 +64,7 @@
   transform: none !important;
 }
 .kc-board-tile.is-max {
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow:
     0 0 0 1px var(--line-200),
     var(--shadow-dialog);
@@ -385,7 +385,7 @@
   display: flex;
   flex-direction: column;
   width: min(320px, 100%);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow:
     -1px 0 0 var(--line-200),
     var(--shadow-overlay);
@@ -703,6 +703,8 @@
   .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist {
     flex: 1 1 auto;
     width: auto;
+    /* 件在窄容器里给分布柱 margin-left: auto（横排换行后靠右）；竖排里它会让图缩到内容宽、左边空一块（#3467）。 */
+    margin-left: 0;
   }
   .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist > .k-dist {
     flex: 1 1 auto;
@@ -716,6 +718,13 @@
   }
   .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-pulse-dist .k-dist-col {
     --k-dist-h: calc(100cqh - 16px);
+  }
+  /* 列窄、家数错开两行时，家数那一行是 32px（件的 distribution-bars.css）：柱满高按它扣，不然整列高出柱区、矮柱的家数压在档名上（#3467）。 */
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-dist[data-count-layout='stagger'] .k-dist-plot {
+    min-height: 52px;
+  }
+  .kc-board-tile:not(.is-max, .is-masthead) .kc-an-slot:first-child .k-dist[data-count-layout='stagger'] .k-dist-col {
+    --k-dist-h: calc(100cqh - 32px);
   }
 }
 /* 窄而矮的格子（全景条不到 300px 宽、格子正文不到 240px 高）：柱区缩到最矮，全景条还是比一屏高，先收起大数下面那行小字读数
@@ -888,7 +897,7 @@
   padding: 8px 12px;
   overflow: auto;
   text-align: center;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow: inset 2px 0 0 var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
@@ -995,7 +1004,7 @@
   gap: 8px;
   height: 28px;
   padding: 0 8px 0 12px;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow:
     inset 2px 0 0 var(--signal-amber),
     inset 0 -1px 0 var(--line-200);
@@ -1020,7 +1029,7 @@
   height: 26px;
   padding: 0 12px;
   overflow: hidden;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   box-shadow: inset 0 1px 0 var(--line-100);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);

@@ -71,4 +71,87 @@ describe('内置五档', () => {
       vi.useRealTimers()
     }
   })
+
+  it('第一轮就取不到也报断开并带原因，之后取到了报恢复', async () => {
+    vi.useFakeTimers()
+    try {
+      let down = true
+      const { tencent } = fakeTencent(() => 11)
+      const real = tencent.depth.bind(tencent)
+      tencent.depth = (async (...args: Parameters<typeof real>) => {
+        if (down) throw new Error('tencent 503')
+        return real(...args)
+      }) as typeof tencent.depth
+      const statuses: unknown[][] = []
+      const stop = createDepth({ tencent, now: () => Date.parse('2026-12-07T02:00:00Z') }).subscribe(
+        { symbol: '600001.XSHG' },
+        () => {},
+        (live, message) => statuses.push([live, message]),
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(statuses).toEqual([[false, 'tencent 503']])
+      down = false
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(statuses).toEqual([
+        [false, 'tencent 503'],
+        [true, undefined],
+      ])
+      stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('上游回了但没有这只：算没取到，不报恢复；拿到了才报恢复，盘口跟断线前一样也算', async () => {
+    vi.useFakeTimers()
+    try {
+      let answer: 'quote' | 'error' | 'missing' = 'quote'
+      const { tencent } = fakeTencent(() => 11)
+      const real = tencent.depth.bind(tencent)
+      tencent.depth = (async (...args: Parameters<typeof real>) => {
+        if (answer === 'error') throw new Error('tencent 503')
+        return answer === 'missing' ? new Map() : real(...args)
+      }) as typeof tencent.depth
+      const statuses: boolean[] = []
+      const updates: DepthUpdate[] = []
+      const stop = createDepth({ tencent, now: () => Date.parse('2026-12-07T02:00:00Z') }).subscribe(
+        { symbol: '600001.XSHG' },
+        (update) => updates.push(update),
+        (live) => statuses.push(live),
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      for (const next of ['error', 'missing', 'missing'] as const) {
+        answer = next
+        await vi.advanceTimersByTimeAsync(5_000)
+      }
+      expect(statuses).toEqual([true, false])
+      answer = 'quote'
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(statuses).toEqual([true, false, true])
+      expect(updates).toHaveLength(1)
+      stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('第一轮就没有这只：报断开并写明原因', async () => {
+    vi.useFakeTimers()
+    try {
+      const { tencent } = fakeTencent(() => 11)
+      tencent.depth = (async () => new Map()) as typeof tencent.depth
+      const statuses: unknown[][] = []
+      const stop = createDepth({ tencent }).subscribe(
+        { symbol: '600001.XSHG' },
+        () => {},
+        (live, message) => statuses.push([live, message]),
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      expect(statuses).toEqual([[false, '腾讯没回这只的五档']])
+      stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

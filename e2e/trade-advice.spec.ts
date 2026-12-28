@@ -18,7 +18,7 @@ async function useBuiltin(page: Page) {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
     Object.assign(window, {
       harnessAgent: agent,
-      katanaDesktop: { service: discover, onServiceChanged: () => () => {} },
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
     })
   }, BUILTIN)
 }

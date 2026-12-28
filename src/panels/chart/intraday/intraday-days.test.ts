@@ -9,6 +9,8 @@ import {
   daySummaries,
   intradayDaysOf,
   loadStart,
+  missingDayReason,
+  tradedOn,
   pickDays,
   shortDay,
   stepDate,
@@ -148,6 +150,31 @@ describe('交易所规则', () => {
     expect(stepDate('2026-11-30', -1, '2026-12-04', calendar, true)).toBe('2026-11-27')
     expect(stepDate('2026-11-27', 1, '2026-12-04', calendar, true)).toBe('2026-11-30')
     expect(stepDate('2026-12-03', 1, '2026-12-04', calendar, true)).toBeNull()
+  })
+
+  it('那天没有分钟线：日线也缺是停牌，日线有成交是缺数，查不到日线说不清；休市、没有日历另说（多股对比 #3005）', () => {
+    const calendar = rulesFor(stock, NOW)?.calendar
+    expect(missingDayReason('2026-12-02', calendar, true, false)).toBe('suspended')
+    expect(missingDayReason('2026-12-02', calendar, true, true)).toBe('gap')
+    expect(missingDayReason('2026-12-02', calendar, true, null)).toBe('unknown')
+    expect(missingDayReason('2026-12-05', calendar, true, false)).toBe('closed')
+    expect(missingDayReason('2026-12-02', undefined, false, false)).toBe('unknown')
+  })
+
+  it('那天有没有成交按日线：只有前后都有日柱、独缺这一天才算没成交；日线停在那天之前说不清（可能只是停更）', () => {
+    const daily = ['2026-12-01', '2026-12-03']
+    expect(tradedOn(daily, '2026-12-03')).toBe(true)
+    expect(tradedOn(daily, '2026-12-02')).toBe(false)
+    // 日线和分钟线一起停在 2 日：3 日有没有成交说不清，不能写停牌。
+    expect(tradedOn(['2026-12-01', '2026-12-02'], '2026-12-03')).toBeNull()
+    expect(tradedOn(daily, '2026-11-30')).toBeNull()
+    expect(tradedOn([], '2026-12-02')).toBeNull()
+  })
+
+  it('跟着别的股票点的那天要精确匹配：晚于最后一根分钟线是缺这一天，不退到最后一天', () => {
+    const days = tradingDays([...day('2026-12-01', 10, () => 10), ...day('2026-12-02', 10, () => 10)], SH)
+    expect(pickDays(days, 1, '2026-12-03')).toMatchObject({ kind: 'ok' })
+    expect(pickDays(days, 1, '2026-12-03', true)).toEqual({ kind: 'missing', target: '2026-12-03' })
   })
 
   it('集合竞价：收盘集合竞价那三分钟（14:57–15:00）是一段', () => {
