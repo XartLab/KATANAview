@@ -609,6 +609,8 @@ export function createConsoleController(
    * 试穿里打开全局同步时，甲图上不在这里的线算新增；在这里的只由记下的画、挪、删改动。
    */
   let trialShared = new Map<string, Set<string>>()
+  /** 试穿期间别的窗口、别的工作区对全局同步线的改动里到过这边的（noteArrived）。接受时补到试穿的工作区上。 */
+  let trialArrived: DrawingOp[] = []
   /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
   let writingAs: AgentOrigin | null = null
   const broadcast = (workspaceId: string, raw: BridgeMessage) => {
@@ -797,6 +799,7 @@ export function createConsoleController(
     trialLayoutHistory = null
     trialHistories = null
     trialOps = []
+    trialArrived = []
     store.setState((current) => ({
       ...current,
       trial: null,
@@ -976,7 +979,11 @@ export function createConsoleController(
     if (aligned.left) return { state: returning.reduce(stopDrawingSync, held) }
     if (aligned.changed.length === 0) return { state: merged }
     const whole = new Map(aligned.state.workspaces.map((workspace) => [workspace.id, workspace]))
-    trialBase = whole.get(trial.workspaceId) ?? base
+    const grown = whole.get(trial.workspaceId) ?? base
+    // 恢复、导入的工作区带来的线也算别处到的。
+    for (const [symbol, list] of drawnIn(grown))
+      trialArrived.push(...drawingOps(symbol, drawnIn(base).find(([drawn]) => drawn === symbol)?.[1] ?? [], list))
+    trialBase = grown
     const workspaces = merged.workspaces.map((item) => (item.id === trial.workspaceId ? item : whole.get(item.id)!))
     return { state: { ...merged, workspaces }, send: () => sendShared(trial.workspaceId, aligned.changed) }
   }
@@ -991,11 +998,7 @@ export function createConsoleController(
     base: ConsoleWorkspace,
     ops: readonly DrawingOp[],
   ): { state: WorkspaceState; symbols: string[] } | null {
-    // 试穿前就开着全局同步的，正式布局一直在收别处的画图；试穿里才开的没有，它的线都在步骤里。
-    const formal = new Map(base.drawingSync === 'global' ? drawnIn(base) : [])
-    const now = current.workspaces.find((workspace) => workspace.id === base.id)
-    const open = new Set(now ? widgetIds(now) : [])
-    const trial = { workspaceId: base.id, formal, kept: widgetIds(base).some((id) => open.has(id)) }
+    const trial = { workspaceId: base.id, arrived: trialArrived }
     const result = settleDrawings(current, ops, trial)
     switch (result.kind) {
       case 'none':
@@ -1714,9 +1717,21 @@ export function createConsoleController(
         const had = sharedDrawings(store.state.workspace.workspaces, widgetId, symbol) ?? []
         const next = writeDrawings(store.state.workspace, widgetId, symbol, action.drawings)
         if (!next) return fail(t`绘图太多，存不下了`)
-        if (store.state.trial?.workspaceId === found.workspace.id && found.workspace.drawingSync === 'global')
-          trialOps.push(...drawingOps(symbol, had, action.drawings))
+        const trying = store.state.trial
+        const elsewhere =
+          trying && trying.workspaceId !== found.workspace.id && found.workspace.drawingSync === 'global'
+        if (trying?.workspaceId === found.workspace.id) {
+          const acted = drawingOps(symbol, had, action.drawings)
+          // 开着全局同步时的每一步都记；关掉之后只记删掉「步骤动过的线」，那也是明确删掉。
+          trialOps.push(
+            ...(found.workspace.drawingSync === 'global'
+              ? acted
+              : acted.filter((op) => !op.drawing && trialOps.some((old) => old.symbol === symbol && old.id === op.id))),
+          )
+        }
+        if (elsewhere) noteArrived(symbol, action.drawings)
         update(() => next)
+        if (elsewhere) receiveIntoTrialBase(symbol, action.drawings)
         if (found.workspace.drawingSync === 'global')
           broadcast(found.workspace.id, { type: 'drawings', symbol, drawings: action.drawings })
         return ok()
@@ -1936,6 +1951,26 @@ export function createConsoleController(
     },
   )
 
+  /**
+   * 别处来了一份某品种的全部画图：跟来之前比出增、改、删记下。要在换上它之前调。试穿前就全局同步的跟正式
+   * 布局比；试穿里才开的跟别处的图比，没开着同步时不相干。
+   */
+  function noteArrived(symbol: string, drawings: readonly Drawing[]) {
+    const trial = store.state.trial
+    const base = trialBase
+    if (!trial || !base) return
+    const state = store.state.workspace
+    const joined = state.workspaces.find((item) => item.id === trial.workspaceId)?.drawingSync === 'global'
+    if (base.drawingSync !== 'global' && !joined) return
+    const had =
+      base.drawingSync === 'global'
+        ? drawnIn(base).find(([drawn]) => drawn === symbol)?.[1]
+        : globalChartsElsewhere(state, trial.workspaceId).find((widget) => widget.drawings?.[symbol])?.drawings?.[
+            symbol
+          ]
+    trialArrived.push(...drawingOps(symbol, had ?? [], drawings))
+  }
+
   /** 试穿中的工作区不收别处的画图，但存档里它的正式布局照常收。 */
   function receiveIntoTrialBase(symbol: string, drawings: readonly Drawing[]) {
     const base = trialBase
@@ -1951,6 +1986,7 @@ export function createConsoleController(
   /** 别的窗口里联动组发生的事：落到本窗口拥有的工作区里同组的面板上。收到的不再往外发，所以窗口之间不回声。 */
   const receiveBridge = (message: BridgeMessage) => {
     if (message.type === 'drawings') {
+      noteArrived(message.symbol, message.drawings)
       update((current) => receiveGlobalDrawings(current, owned(), message.symbol, message.drawings) ?? current)
       receiveIntoTrialBase(message.symbol, message.drawings)
       return

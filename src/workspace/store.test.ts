@@ -680,6 +680,33 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     return { storage, controller, channel, workspaceId, a, far, put, sync, tryNothing, shapes, sent }
   }
 
+  it('试穿里关掉原图、别的图开全局同步、再撤销关图，接受：两张图上都有原来的线', () => {
+    const { storage, controller, workspaceId, a, sync, tryNothing, shapes } = trialPair([at('x', 10)], [], 'off')
+    const b = controller.addWidget(workspaceId, 'p1', 'chart')!
+    tryNothing()
+    controller.closeWidgetTab(workspaceId, 'p1', 0)
+    expect(sync(b, 'global').ok).toBe(true)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    for (const id of [a, b]) expect(shapes(controller, id)).toEqual(['x@10'])
+    expect(controller.acceptTrial().ok).toBe(true)
+    for (const id of [a, b]) expect(shapes(reload(storage), id)).toEqual(['x@10'])
+  })
+
+  it.each([false, true])('试穿里只关掉唯一有线的图，接受得了（留着市场深度面板：%s）', (withDom) => {
+    const storage = memory()
+    storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+    const controller = withServiceConnections(createConsoleController(storage))
+    const workspaceId = controller.store.state.workspace.activeWorkspaceId
+    const chart = controller.addWidget(workspaceId, 'p1', 'chart')!
+    controller.panelAction(chart, { type: 'drawings', symbol: one, drawings: [at('x', 10)] })
+    controller.panelAction(chart, { type: 'drawingSync', mode: 'global' })
+    if (withDom) controller.addWidget(workspaceId, 'p1', 'dom')
+    controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId }, () => ({ ok: true }))
+    controller.closeWidgetTab(workspaceId, 'p1', 0)
+    expect(controller.acceptTrial().ok).toBe(true)
+    expect(controller.store.state.trial).toBeNull()
+  })
+
   it('试穿里挪了线又换掉原图，接受：新坐标留着', () => {
     const { storage, controller, workspaceId, a, far, put, tryNothing, shapes, sent } = trialPair(
       [at('x', 10)],
@@ -1604,10 +1631,12 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           for (const ids of pending ? [] : sets)
             expect(ids, `seed ${seed} step ${step}\n${trail.join('\n')}`).toEqual(sets[0])
         }
-        // 人关掉的图上的线不算丢；接受、还原时试穿工作区的图按正式布局重写，改由下面的正式布局算。
+        // 人关掉的图上的线不算丢。接受时试穿区的图一张也不豁免；还原时它们退回正式布局，改由下面的正式布局算。
         const after = lists()
         const ended = trial !== null && !controller.store.state.trial
-        const rewritten = new Set(ended ? panesOf(trial.workspaceId).flatMap((p) => p.widgets.map((w) => w.id)) : [])
+        const rewritten = new Set(
+          ended && !accepted ? panesOf(trial.workspaceId).flatMap((p) => p.widgets.map((w) => w.id)) : [],
+        )
         {
           const survivors = (from: Iterable<Record<string, readonly Drawing[]>>) =>
             new Set(
@@ -1618,13 +1647,6 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           const had = survivors(
             [...before].filter(([id]) => after.has(id) && !rewritten.has(id)).map(([, drawings]) => drawings),
           )
-          if (
-            accepted &&
-            formal &&
-            global.some(({ workspace }) => workspace.id === trial!.workspaceId) &&
-            panesOf(trial!.workspaceId).some((p) => p.widgets.some((w) => w.kind === 'chart'))
-          )
-            for (const [symbol, list] of formal) for (const d of list) had.add(`${symbol} ${d.id}`)
           const now = survivors(after.values())
           for (const key of had) {
             const id = key.slice(key.indexOf(' ') + 1)
@@ -1697,14 +1719,15 @@ describe('带着旧绘图快照回到同步范围的图', () => {
                 .map(([key, price]) => [key.slice(symbol.length + 1), price] as const)
             : []
           const deletedByOps = new Set(ops.filter(([, price]) => price === null).map(([id]) => id))
-          // 之前就在的：别处全局图的线，加甲的正式布局。
+          // 之前就在的：接受时是眼下各全局图（含试穿区）上的线；还原时是别处全局图的线，加甲的正式布局。
           const had = new Set([
             ...global
-              .filter(({ workspace }) => workspace.id !== trial?.workspaceId)
+              .filter(({ workspace }) => accepted || workspace.id !== trial?.workspaceId)
               .flatMap(({ widget }) => ids(before.get(widget.id), symbol)),
-            ...(formal?.get(symbol) ?? []).map((d) => d.id),
+            ...(accepted ? [] : (formal?.get(symbol) ?? []).map((d) => d.id)),
           ])
-          for (const id of deletedByOps) had.delete(id)
+          // 明确删掉的不算丢：步骤删的，和试穿期间另一个窗口删的。
+          for (const id of [...deletedByOps, ...(accepted ? clearedThere : [])]) had.delete(id)
           for (const { widget } of global) {
             expect(ids(widget.drawings, symbol), why).toEqual(ids(global[0].widget.drawings, symbol))
             expect(ids(widget.drawings, symbol), why).toEqual(expect.arrayContaining([...had]))

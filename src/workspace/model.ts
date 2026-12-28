@@ -531,18 +531,29 @@ export type DrawingSettlement =
   | { kind: 'overflow' }
   | { kind: 'lost' }
 
-/** 试穿的工作区与它试穿前正式布局的线（只有接受时用）。 */
+/** 接受试穿时要知道的：试穿的工作区，和试穿期间别的窗口、别的工作区对全局同步线做过、到过这边的改动。 */
 export interface TrialLines {
   workspaceId: string
-  formal: ReadonlyMap<string, readonly Drawing[]>
-  /** 正式布局里的图还有没有留着的：全关掉了，那些线就算人自己删的。 */
-  kept: boolean
+  arrived: readonly DrawingOp[]
+}
+
+const lineKey = (op: { symbol: string; id: string }) => `${op.symbol} ${op.id}`
+
+/** 别处到过的改动里步骤没动过的那些：同一条线步骤也动过的，以步骤为准。 */
+function arrivedOnly(ops: readonly DrawingOp[], trial: TrialLines): DrawingOp[] {
+  const acted = new Set(ops.map(lineKey))
+  return trial.arrived.filter((op) => !acted.has(lineKey(op)))
+}
+
+/** 步骤与别处到过的改动里，最后落在「删掉」上的线。 */
+function deletedLines(ops: readonly DrawingOp[], trial?: TrialLines): Set<string> {
+  const last = new Map([...(trial ? arrivedOnly(ops, trial) : []), ...ops].map((op) => [lineKey(op), op.drawing]))
+  return new Set([...last].filter(([, drawing]) => !drawing).map(([key]) => key))
 }
 
 /**
- * 换上结果之前的核对：该留的线有没有哪条一张图都不剩。该留的 = 眼下各图上的线（试穿工作区开着全局同步时，它的
- * 图接受后按正式布局重写，改拿正式布局的线算，前提是那些图还留着）加步骤新增的，去掉步骤明确删掉的。
- * 人自己关掉的图不在眼下各图里，上面的线不算丢。
+ * 换上结果之前的核对：眼下各图上的线（含试穿的工作区）加步骤新增的、去掉明确删掉的（步骤删的、别处在试穿
+ * 期间删的），有没有哪条一张图都不剩。人自己关掉的图不在眼下各图里，上面的线不算丢。
  */
 export function losesDrawings(
   before: WorkspaceState,
@@ -550,50 +561,46 @@ export function losesDrawings(
   ops: readonly DrawingOp[] = [],
   trial?: TrialLines,
 ): boolean {
-  const rewritten = before.workspaces.find((w) => w.id === trial?.workspaceId && w.drawingSync === 'global')
-  const keys = (state: WorkspaceState, skip?: string) =>
+  const keys = (state: WorkspaceState) =>
     new Set(
-      chartsIn(state, new Set(state.workspaces.filter((w) => w.id !== skip).map((w) => w.id))).flatMap((widget) =>
+      chartsIn(state, new Set(state.workspaces.map((w) => w.id))).flatMap((widget) =>
         Object.entries(widget.drawings ?? {}).flatMap(([symbol, list]) => list.map((d) => `${symbol} ${d.id}`)),
       ),
     )
-  const expected = keys(before, rewritten?.id)
-  if (rewritten && trial?.kept)
-    for (const [symbol, list] of trial.formal) for (const drawing of list) expected.add(`${symbol} ${drawing.id}`)
-  for (const op of ops)
-    if (op.drawing) expected.add(`${op.symbol} ${op.id}`)
-    else expected.delete(`${op.symbol} ${op.id}`)
+  const expected = keys(before)
+  for (const op of ops) if (op.drawing) expected.add(lineKey(op))
+  for (const key of deletedLines(ops, trial)) expected.delete(key)
   const left = keys(after)
   return [...expected].some((key) => !left.has(key))
 }
 
-/** 接受试穿时它自己的图：formal 重放步骤。没开全局同步的不动。放不下返回 null。 */
+/**
+ * 接受时试穿的工作区自己的图：眼下试穿里的线就是结果，只补上别处在试穿期间到过的新增、挪动、删除（步骤动过
+ * 的线除外）。放不下返回 null。
+ */
 export function writeTrialDrawings(
   state: WorkspaceState,
   trial: TrialLines,
   ops: readonly DrawingOp[],
 ): WorkspaceState | null {
-  const mine = chartsIn(state, new Set([trial.workspaceId]))
-  if (state.workspaces.find((w) => w.id === trial.workspaceId)?.drawingSync !== 'global') return state
-  const targets = new Set(mine.map((widget) => widget.id))
-  const symbols = new Set([
-    ...ops.map((op) => op.symbol),
-    ...trial.formal.keys(),
-    ...mine.flatMap((widget) => Object.keys(widget.drawings ?? {})),
-  ])
+  const arrived = arrivedOnly(ops, trial)
   let next = state
-  for (const symbol of symbols) {
-    const written = writeTo(next, targets, symbol, replay(trial.formal.get(symbol) ?? [], symbol, ops))
-    if (!written) return null
-    next = written
-  }
+  for (const widget of chartsIn(state, new Set([trial.workspaceId])))
+    for (const symbol of new Set(arrived.map((op) => op.symbol))) {
+      const had = widget.drawings?.[symbol] ?? []
+      const now = replay(had, symbol, arrived)
+      if (JSON.stringify(now) === JSON.stringify(had)) continue
+      const written = writeTo(next, new Set([widget.id]), symbol, now)
+      if (!written) return null
+      next = written
+    }
   return next
 }
 
 /**
  * 试穿收尾（接受、还原、切走、试穿里恢复或导入）时结算全局同步的图，全有或全无：
  * 1. 接受时试穿的工作区取 writeTrialDrawings，别处各图在自己当下的线上重放步骤。
- * 2. 全部图互相补上别的图有、自己没有的线，只补不删，步骤删掉的 id 不补回；同一个 id 坐标不同的各留各的。
+ * 2. 全部图互相补上别的图有、自己没有的线，只补不删，删掉的 id 不补回；同一个 id 坐标不同的各留各的。
  * 任何一张放不下就整个不要（overflow）；换上之前核对一遍（losesDrawings），丢线的也整个不要（lost）。
  * changed 是有图变了的品种。
  */
@@ -613,14 +620,15 @@ export function settleDrawings(
     now: new Map<string, readonly Drawing[]>(),
   }))
   const symbols = new Set([...ops.map((op) => op.symbol), ...lines.flatMap((chart) => Object.keys(chart.had))])
+  const deleted = deletedLines(ops, trial)
   for (const symbol of symbols) {
-    const gone = new Set(ops.filter((op) => op.symbol === symbol && !op.drawing).map((op) => op.id))
     const all = new Map<string, Drawing>()
     for (const chart of lines) {
       const had = chart.had[symbol] ?? []
       const now = mine.has(chart.id) ? had : replay(had, symbol, ops)
       chart.now.set(symbol, now)
-      for (const drawing of now) if (!all.has(drawing.id) && !gone.has(drawing.id)) all.set(drawing.id, drawing)
+      for (const drawing of now)
+        if (!all.has(drawing.id) && !deleted.has(`${symbol} ${drawing.id}`)) all.set(drawing.id, drawing)
     }
     for (const chart of lines) {
       const now = chart.now.get(symbol)!
