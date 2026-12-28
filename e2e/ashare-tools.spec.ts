@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test'
 import { fearGreedSeries, type FearGreedInputRow } from '../packages/market/src/cn-fear-greed.ts'
-import { querySimCnHistory, querySimCnPool } from '../packages/market/src/sim/index.ts'
+import { querySimCnHistory, querySimCnPool, simAbnormalRows } from '../packages/market/src/sim/index.ts'
 import { querySimCnDigest as simDigest } from '../packages/service/src/dev/sim-ashare-digest.ts'
 import { querySimCnEmotion, withSimEmotion } from '../packages/service/src/dev/sim-ashare-emotion.ts'
 import { openPanel } from './support'
@@ -1418,5 +1418,16 @@ test('ashare-tools-events', async ({ page }) => {
   await expect(page.locator('#pane2 .kc-an-badge')).toHaveCount(0)
   await monday.locator('.kc-ev-row').filter({ hasText: '模拟沪主板' }).click()
   await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-abnormal-edge', async ({ page }) => {
+  await open(page, 'cn-abnormal-edge', { width: 1400 })
+  await expect(dataRows(page).first()).toBeVisible()
+  const rows = simAbnormalRows('2026-09-30')
+  // 表里的第一行就是接近度最高的那只；明日触发、基准指数两列都有。
+  await expect(dataRows(page).first().locator('.kc-an-symbol-name')).toHaveText(String(rows[0].name))
+  for (const header of ['明日触发', '判不了的原因', '基准指数'])
+    await expect(page.locator('.kc-an-grid').getByText(header, { exact: true }).first()).toBeAttached()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })

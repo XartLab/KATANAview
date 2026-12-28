@@ -16,8 +16,7 @@ export const ABNORMAL_INDEX_BARS = 300
 export const abnormalEdgeSpec = (): DatasetSpec =>
   describeDataset(CN_ABNORMAL_EDGE, {
     refresh: { kind: 'once' },
-    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 数据集的来源说明，跟别的 A 股数据集一样写给接入方看
-    origin: { provider: 'tdx', official: false, note: '通达信盘后包日线与指数日 K，按交易所公式自算' },
+    origin: { provider: 'tdx', official: false, note: 'Computed locally from TDX daily packages and index daily bars' },
   })
 
 export function createAbnormalEdge(options: {

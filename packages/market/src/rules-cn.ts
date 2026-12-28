@@ -53,17 +53,13 @@ export const BSE_RULES: TradingRules = {
 }
 
 const SSE_RULE =
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与链接），写给读代码的人，不进界面
-  '上交所《交易规则（2026年修订）》5.4.2、5.4.3（2026-07-06 施行，上证发〔2026〕41号）https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'
+  'SSE Trading Rules (2026), 5.4 and 6.10-6.12, effective 2026-07-06: https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'
 const SZSE_RULE =
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与链接），写给读代码的人，不进界面
-  '深交所《交易规则（2026年修订）》5.4.3、5.4.4、5.4.5（2026-07-06 施行，深证上〔2026〕551号）https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'
+  'SZSE Trading Rules (2026), 5.4.3-5.4.5, effective 2026-07-06: https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'
 const BSE_RULE =
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与链接），写给读代码的人，不进界面
-  '《北京证券交易所交易规则》5.4.2–5.4.5（2026-07-06 施行，北证公告〔2026〕17号）https://www.bse.cn/jygl_list/200028217.html'
+  'BSE Trading Rules (2026), 5.4.2-5.4.5, effective 2026-07-06: https://www.bse.cn/jygl_list/200028217.html'
 const ST_RULE =
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 规则的出处（条号与链接），写给读代码的人，不进界面
-  '2026-07-06 以前主板风险警示股票 3 日 ±12%：上交所《交易规则（2023年修订）》4.4.11 https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml ；深交所投资者问答 https://investor.szse.cn/knowledge/t20230406_599705.html'
+  'Main board ST 3-day 12% before 2026-07-06. SSE Trading Rules (2023) 4.4.11: https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250612_10824490.shtml ; SZSE: https://investor.szse.cn/knowledge/t20230406_599705.html'
 
 /** 异常波动 3 日阈值 three；严重异常波动 10 日、30 日的正负阈值 severe。 */
 function deviation(
