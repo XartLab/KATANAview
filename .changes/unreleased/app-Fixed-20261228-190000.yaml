@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: A 股模拟盘的下单入口不再出现卖空：下单面板把「可开多 / 可开空」换成「可买 / 可卖 N 股」，一股都卖不了时不摆卖出钮；图上买卖条、右键菜单、盘口跟着一样处理，A 股股票没有反手
+body: "A-share paper accounts no longer offer short selling: the order ticket shows how many shares you can buy and sell, the chart, right-click menu and order book hide or grey out selling when nothing can be sold, and say why"
 time: 2026-12-28T19:00:00+08:00

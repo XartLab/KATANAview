@@ -84,7 +84,7 @@ export function tradeOrderEntries(
           [t`卖出`, 'sell', 'stop'],
         ]
   ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
-  const noSell = scope !== null && ashareSellableNow(host, scope.accountId, scope.instrument) === '0'
+  const noSell = scope ? (ashareSellableNow(host, scope.accountId, scope.instrument)?.blocked ?? null) : null
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
     label: type === 'limit' ? t`${label} ${amount}${where} 限价` : t`${label} ${amount}${where} 止损`,
@@ -95,9 +95,9 @@ export function tradeOrderEntries(
         : price === null
           ? t`指针不在价格上`
           : side === 'sell' && noSell
-            ? noSellableNote()
+            ? noSellableNote(noSell)
             : undefined,
-    disabled: rescaled || scope === null || price === null || (side === 'sell' && noSell),
+    disabled: rescaled || scope === null || price === null || (side === 'sell' && noSell !== null),
     onSelect: () => {
       if (!scope || price === null || rescaled) return
       const code = instrumentCode(scope.instrument)

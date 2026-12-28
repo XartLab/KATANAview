@@ -556,6 +556,10 @@ msgstr "Alert only · cannot stop orders"
 msgid "仅通知"
 msgstr "Notify only"
 
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "今天买的股下一个交易日才能卖（A 股 T+1）"
+msgstr "Shares bought today can be sold from the next trading day (A-share T+1)"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "今天到期"
 msgstr "Due today"
@@ -1822,6 +1826,10 @@ msgctxt "tooltip"
 msgid "持仓期间的行情还没取到或取不到：不估"
 msgstr "Market data for the holding period is unavailable; not estimated."
 
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "持仓都被挂着的卖单占住了：先撤单再卖"
+msgstr "Pending sell orders are holding your whole position: cancel them first, then sell"
+
 #: src/panels/ledger-tables/round-columns.ts
 msgid "持有"
 msgstr "Held"
@@ -2444,8 +2452,8 @@ msgid "没有判定记录"
 msgstr "No gateway verdict recorded"
 
 #: src/panels/ledger-tables/ashare-sellable.ts
-msgid "没有可卖的股：A 股不能卖空，当天买的下一个交易日才能卖"
-msgstr "No sellable shares: A-shares can't be shorted, and shares bought today can be sold from the next trading day"
+msgid "没有可卖的股：A 股不能卖空"
+msgstr "No shares to sell: A-shares can't be shorted"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"

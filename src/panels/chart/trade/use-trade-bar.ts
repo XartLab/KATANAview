@@ -47,10 +47,11 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const go = (side: TradeSide) => {
     if (busy || !scope || blocked !== undefined) return
     // A 股不能卖空：快捷键到这里时卖出块可能根本没摆出来
-    if (side === 'sell' && ashareSellableNow(host, scope.accountId, scope.instrument) === '0')
+    const noSell = side === 'sell' ? ashareSellableNow(host, scope.accountId, scope.instrument)?.blocked : null
+    if (noSell)
       return void noteResult(
         ctx.instance.id,
-        Promise.resolve({ ok: false, code: 'position', message: noSellableNote() }),
+        Promise.resolve({ ok: false, code: 'position', message: noSellableNote(noSell) }),
       )
     const code = instrumentCode(scope.instrument)
     const name = side === 'buy' ? t`买入` : t`卖出`
@@ -90,7 +91,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
       onChange: (value) => set(ctx, 'orderQty', value),
     },
     blocked,
-    noSell: sellable === '0',
+    noSell: sellable?.qty === '0',
     locked: trading.locked,
     note: note?.text ?? null,
     onTrade: go,
