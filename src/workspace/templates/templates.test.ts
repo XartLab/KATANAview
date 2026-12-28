@@ -77,15 +77,17 @@ describe('监控模板与按任务命名（#2355）', () => {
   const kinds = (layout: LayoutSpec): string[] =>
     'panels' in layout ? layout.panels.map((panel) => panel.kind) : layout.children.flatMap(kinds)
 
-  it('交易模板默认主图在账户上方，订单簿和下单、自选同格占满右列', () => {
+  it('交易模板默认主图在账户上方，右列上盘口（订单簿、成交、自选）下下单', () => {
     const spec = byId('trading-desk').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
-    const [chart, account, rail] = specCells(spec)
-    expect(chart).toMatchObject({ x: 0, y: 0, width: 0.71, height: 0.72 })
-    expect(account).toMatchObject({ x: 0, y: 0.72, width: 0.71 })
-    expect(rail).toMatchObject({ x: 0.71, y: 0, height: 1 })
+    const [chart, account, market, ticket] = specCells(spec)
+    expect(chart).toMatchObject({ x: 0, y: 0, width: 0.8, height: 0.72 })
+    expect(account).toMatchObject({ x: 0, y: 0.72, width: 0.8 })
+    expect(market).toMatchObject({ x: 0.8, y: 0, height: 0.45 })
+    expect(ticket).toMatchObject({ x: 0.8, y: 0.45 })
     const layout = buildLayout(spec, make)
-    expect(layout.panes[2].widgets.map((widget) => widget.kind)).toEqual(['orderBook', 'orderTicket', 'watchlist'])
+    expect(layout.panes[2].widgets.map((widget) => widget.kind)).toEqual(['orderBook', 'trades', 'watchlist'])
+    expect(layout.panes[3].widgets.map((widget) => widget.kind)).toEqual(['orderTicket'])
     const origin = { kind: 'template', template: 'trading-desk' } as const
     expect(isTradingDesk({ ...emptyWorkspaceState().workspaces[0], origin })).toBe(true)
   })
@@ -105,7 +107,10 @@ describe('监控模板与按任务命名（#2355）', () => {
     const adjusted = dockBacktest({ ...layout, tree }, chart, report)!
     expect(adjusted.tree).toEqual(tree)
     expect(dockBacktest(adjusted, chart, report)).toEqual(adjusted)
-    const moved = { ...layout, panes: [top, bottom, { ...rail, widgets: [...rail.widgets, report] }] }
+    const moved = {
+      ...layout,
+      panes: [top, bottom, { ...rail, widgets: [...rail.widgets, report] }, ...layout.panes.slice(3)],
+    }
     const reopened = dockBacktest(moved, chart, report)!
     expect(reopened.tree).toEqual(layout.tree)
     expect(reopened.panes[2].widgets[reopened.panes[2].activeWidgetIndex]).toBe(report)
@@ -133,7 +138,7 @@ describe('监控模板与按任务命名（#2355）', () => {
     const tree = tradingDeskTree([ticket.id, chart.id, side.id, account.id])
     expect(tradeSides({ ...layout, tree })).toEqual({ chart: chart.id, left: [ticket.id], right: [side.id] })
     const desk = buildLayout(byId('trading-desk').spec(), make)
-    expect(tradeSides(desk)).toEqual({ chart: 'p1', left: [], right: ['p3'] })
+    expect(tradeSides(desk)).toEqual({ chart: 'p1', left: [], right: ['p3', 'p4'] })
   })
 
   it('侧栏上下分格一起收起，含账户或其他图表的分支保持可见', () => {

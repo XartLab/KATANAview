@@ -63,6 +63,8 @@ export type TripRow = {
   missingOpen: boolean
   /** 从期初持仓开始：开仓价是对账单给的，不是真实成交。 */
   fromOpening: boolean
+  /** 这一笔（或它的一部分）是被强平掉的。 */
+  liquidated: boolean
 }
 
 /** 什么都不筛：算过滤之前一共有几笔（空态里说清是没有交易，还是被过滤筛掉了）。 */
@@ -127,6 +129,7 @@ export function tripRows(input: {
       tagIds: note?.tagIds ?? [],
       missingOpen: trip.flags.includes('missingOpen'),
       fromOpening: trip.flags.includes('fromOpening'),
+      liquidated: trip.flags.includes('liquidated'),
     })
   }
   return filterBy(
@@ -146,8 +149,11 @@ export function tripRows(input: {
 }
 
 /** 状态列的字：进行中 / 已平；缺开仓的、留下零头的在后面标出来（零头按原值写，不按数量步长舍成 0）。 */
-export function tripStatusText(row: Pick<TripRow, 'status' | 'missingOpen' | 'residue'>): string {
-  if (row.status === 'open') return t`进行中`
+export function tripStatusText(
+  row: Pick<TripRow, 'status' | 'missingOpen' | 'residue'> & { liquidated?: boolean },
+): string {
+  if (row.status === 'open') return row.liquidated ? t`进行中（部分强平）` : t`进行中`
+  if (row.liquidated) return t`已平（强平）`
   if (!row.missingOpen && row.residue !== '0') return t`已平（零头 ${row.residue}）`
   return row.missingOpen ? t`已平（缺开仓）` : t`已平`
 }
@@ -185,14 +191,15 @@ export function tripFills(trip: Pick<Trip, 'fillIds' | 'steps'>, trades: readonl
     })
 }
 
-/** 这一笔持有期间收付的资金费，按币种加总（进账为正）。只给人看，不进净盈亏（决策记录 0027）。 */
-export function tripFunding(
+/** 这一笔持有期间收付的资金费、平台承担的穿仓，按币种加总（进账为正）。只给人看，不进净盈亏（决策记录 0027）。 */
+export function tripFlows(
+  kind: 'funding' | 'platform_cover',
   trip: Pick<Trip, 'accountId' | 'instrument' | 'openTime' | 'closeTime'>,
   flows: readonly Cashflow[],
 ): Money[] {
   const sums = new Map<string, ReturnType<typeof dec>>()
   for (const flow of flows) {
-    if (flow.kind !== 'funding' || flow.accountId !== trip.accountId || flow.instrument !== trip.instrument) continue
+    if (flow.kind !== kind || flow.accountId !== trip.accountId || flow.instrument !== trip.instrument) continue
     // 开仓那一刻的归上一笔，平仓那一刻的归这一笔：反手时两笔首尾相接，不重复算
     if (flow.time <= trip.openTime || (trip.closeTime !== null && flow.time > trip.closeTime)) continue
     sums.set(flow.currency, (sums.get(flow.currency) ?? dec('0')).plus(dec(flow.amount)))

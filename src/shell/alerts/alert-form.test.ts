@@ -127,6 +127,7 @@ describe('建提醒窗的表单', () => {
       expiryTime: '03:00',
       expiryTouched: false,
       note: 'n',
+      sound: 'follow',
     })
     expect(initialDraft({ type: 'alert', id: 'a', price: 93 }, alert, UTC).price).toBe(93)
     expect(initialDraft({ type: 'alert', id: 'a' }, { ...alert, expiresAt: null }, UTC).expiryOpen).toBe(true)

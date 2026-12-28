@@ -33,7 +33,7 @@ export const freePort = async (preferred: number): Promise<number> => {
 /** 占着端口的是不是一台在跑的引擎：引擎桥是 WebSocket，握得上手就算。桥刚起来还没连上时靠它认。 */
 export const answersWebSocket = (url: string): Promise<boolean> =>
   new Promise((resolve) => {
-    // 依据：本机回环握手是毫秒级，给 2 秒是起步值。
+    // 2000 毫秒是试定值，待定：本机引擎握手耗时还没量过（测量票 #3349）。
     const socket = new WebSocket(url, { handshakeTimeout: 2000 })
     socket.once('open', () => {
       resolve(true)

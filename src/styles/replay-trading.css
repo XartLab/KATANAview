@@ -220,6 +220,12 @@
   align-items: center;
   padding-inline: var(--space-3);
 }
+/* 费用明细只在交易台右栏里收起（desk-ticket.css），别处费用一直展开，不给这个钮。 */
+.kc-paper-ticket
+  .kc-ot-fees-toggle:not(:is([data-market-desk='desk-orderTicket'], .kc-trade-desk [data-panel-kind='orderTicket']) *) {
+  display: none;
+}
+
 .kc-paper-ticket .kc-ot-symbol {
   flex: 1;
 }

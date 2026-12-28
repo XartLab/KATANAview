@@ -209,6 +209,15 @@ export type VenueBalance = {
 /** 交易所报来的账户余额快照：at 是我们收到它的时刻；equityUsd 是交易所给的折美元总权益（没给是 null）。 */
 export type VenueBalances = { at: number; equityUsd: string | null; items: VenueBalance[] }
 
+/** 强平已判定但本步量未取完。保存该池判定时的价格，停机后也能按原依据结算。 */
+export type PendingLiquidation = {
+  instrument: string
+  side: Side
+  qty: string
+  gap: boolean
+  prices: { ref: string; mark: string; markSource: 'mark' | 'last' }[]
+}
+
 export type Account = Meta & {
   id: string
   name: string
@@ -227,6 +236,7 @@ export type Account = Meta & {
    * 加这个字段不升格式版本（同 replay）：旧库里的账户没有它，读成「都用默认」，不需要迁移。
    */
   margin?: MarginSetting[] | null
+  pendingLiquidations?: PendingLiquidation[]
   /** 交易所账户的通道状态与对账结果（只由适配器写）；别的账户没有。 */
   venue?: VenueMeta | null
   archivedAt: number | null
@@ -258,18 +268,20 @@ export type InstrumentSpec = Meta & {
   allowShort: boolean
 }
 
-export type FeeKind = 'commission' | 'tax' | 'exchange' | 'other'
+/** liquidation 是强平费（只有本机模拟盘、回放会收）。 */
+export type FeeKind = 'commission' | 'tax' | 'exchange' | 'liquidation' | 'other'
+export const FEE_KINDS: readonly FeeKind[] = ['commission', 'tax', 'exchange', 'liquidation', 'other']
 /** 扣费为正，返佣为负。 */
 export type Fee = { kind: FeeKind; amount: string; currency: string }
 export type Money = { currency: string; amount: string }
 
 /**
  * 一笔成交按哪个价成交（#3044，模拟盘写）：basis 是价的来历——open_auction 开盘集合竞价、close_auction 收盘集合竞价、
- * last 盘中最新价（市价、止损触发后）、limit 限价单按限价或更好的价；raw 是加滑点之前的那个价，slippageBps 是当时账户的比例滑点。
- * 成交价 price 已含滑点，raw 与 price 之差就是这一笔每股的滑点（涨跌停价封顶以后的）。
+ * last 盘中最新价（市价、止损触发后）、limit 限价单按限价或更好的价、liquidation 强平（raw 是触发时的标记价，没有标记价是最新价）；raw 是加滑点之前的那个价，slippageBps 是当时账户的比例滑点。
+ * 逐仓限损时 price 是封顶后的入账价，原始来历不变。只有强平委托的成交用 liquidation。
  */
 export type TradePricing = {
-  basis: 'open_auction' | 'close_auction' | 'last' | 'limit'
+  basis: 'open_auction' | 'close_auction' | 'last' | 'limit' | 'liquidation'
   raw: string
   slippageBps: string
 }
@@ -321,6 +333,19 @@ export const INTENT_BYS: readonly IntentBy[] = ['human', 'assistant_approved', '
 export type TriggerPxType = 'last' | 'mark' | 'index'
 export const TRIGGER_PX_TYPES: readonly TriggerPxType[] = ['last', 'mark', 'index']
 
+/** 强平单上记的（#3260，只有本机模拟盘、回放写）。 */
+export type LiquidationMark = {
+  /** 触发时的价；source 说它是标记价还是最新价（数据源没有标记价）。 */
+  mark: string
+  source: 'mark' | 'last'
+  /** 只减了一部分仓位。 */
+  partial?: true
+  /** 行情断开期间越过的强平价，恢复后按第一笔行情处理。 */
+  gap?: true
+  /** 穿仓：按触发价平掉还差多少钱，这部分不算用户的（成交价按破产价记）。 */
+  shortfall?: string
+}
+
 export type Order = Meta & {
   id: string
   accountId: string
@@ -335,6 +360,10 @@ export type Order = Meta & {
   triggerPxType?: TriggerPxType | null
   /** 只减仓（可选字段、不升格式版本）：止盈止损、平仓单写 true，服务重启后据此接着撮合。不写不等于「不是」，旧单没有这个字段。 */
   reduceOnly?: true
+  /** 本机永续下单时还没有报价，首笔成交前须补检保证金。 */
+  marginDeferred?: true
+  /** 这张单是强平单（#3260）。可选字段、不升格式版本。 */
+  liquidation?: LiquidationMark
   /** 止盈止损的标记：网关下单时写的，认保护单只看它（exitLegOf）；备注用户也能填。旧单没有这个字段。 */
   exit?: ExitMark
   /** 任意委托互撤组编号（ATAS #843 OCO 组）：同账户同组任一单全部成交时撤销其余活跃同组单。可选字段、不升格式版本。 */
@@ -358,8 +387,8 @@ export type Order = Meta & {
   activeFrom?: number
   /** 回放委托排队的号，越小越先：下单时给，改价换新号。回放暂停时几张单的时刻一样，同价谁先成交靠它。可选字段、不升格式版本。 */
   queue?: number
-  /** 回放、模拟盘的委托已经触发、还没成交完：接回来不用再等触发价。可选字段、不升格式版本。 */
-  triggered?: true
+  /** 条件单是否已触发、仍待成交。改条件后明确写 false，旧台账可能缺字段。 */
+  triggered?: boolean
   /**
    * 回放、模拟盘的限价单：true 是提交（或改价）时已经越过对手价、还没吃完，按市场价成交、收吃单费；false 是挂着；
    * 那一刻没有现在的价也是挂着。没有是还没挂出去（止损限价、随单腿等），旧单也没有。可选字段、不升格式版本。
@@ -390,6 +419,11 @@ export type Order = Meta & {
   origin: Origin
 }
 
+export const isConditionalOrder = (order: Pick<Order, 'type' | 'triggerPxType' | 'exit'>): boolean =>
+  order.type === 'stop' ||
+  order.type === 'stop_limit' ||
+  (order.type === 'limit' && (order.triggerPxType === 'mark' || order.exit?.leg === 'takeProfit'))
+
 /**
  * 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化；
  * deferred 场所把这张单顺延到下一个时机（#3044：模拟盘的集合竞价单碰到一字涨停买不进 / 一字跌停卖不出，排到下一交易日开盘），note 写原因与第几次。
@@ -411,7 +445,16 @@ export type OrderEvent = {
   note: string
 }
 
-export type CashflowKind = 'deposit' | 'withdraw' | 'funding' | 'interest' | 'dividend' | 'fee_adjust' | 'other'
+/** platform_cover：模拟盘、回放全仓平光时补齐余额与逐仓锁额的缺口（#3260），算进余额和收益，不算入金。 */
+export type CashflowKind =
+  | 'deposit'
+  | 'withdraw'
+  | 'funding'
+  | 'interest'
+  | 'dividend'
+  | 'fee_adjust'
+  | 'platform_cover'
+  | 'other'
 
 export type Cashflow = Meta & {
   id: string

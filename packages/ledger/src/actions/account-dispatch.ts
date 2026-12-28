@@ -227,6 +227,12 @@ export function applyAccountOrTradeMutation(
           )
         next.margin = [...rest, setting]
       }
+      if (patch.pendingLiquidations !== undefined) {
+        if (!isAdapter(ctx.origin) || (account.source !== 'paper' && account.source !== 'replay'))
+          return fail(/*i18n*/ { id: 'ledger.account.localLiquidation', message: '只有本机撮合能记录待强平仓位' })
+        if (patch.pendingLiquidations.length) next.pendingLiquidations = patch.pendingLiquidations
+        else delete next.pendingLiquidations
+      }
       return done({ accounts: [next] })
     }
     case 'account.reset': {
@@ -238,11 +244,11 @@ export function applyAccountOrTradeMutation(
         return fail(/*i18n*/ { id: 'ledger.account.notPaper', message: '这不是模拟盘账户，不能重置' })
       const ofAccount = <T extends { accountId: string }>(map: Map<string, T>) =>
         [...map.values()].filter((r) => r.accountId === account.id)
+      const reset = { ...account, paper: { ...account.paper, resets: account.paper.resets + 1, lastResetAt: ctx.now } }
+      delete reset.pendingLiquidations
       return done(
         {
-          accounts: [
-            { ...account, paper: { ...account.paper, resets: account.paper.resets + 1, lastResetAt: ctx.now } },
-          ],
+          accounts: [reset],
           trades: ofAccount(data.trades).map((t) => ({ ...dead(t, ctx.now), dedupeKey: null })),
           orders: ofAccount(data.orders).map((o) => dead(o, ctx.now)),
           cashflows: ofAccount(data.cashflows).map((c) => dead(c, ctx.now)),
