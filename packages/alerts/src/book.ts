@@ -81,6 +81,9 @@ const lotOf = (value: unknown) => {
   return lot ? { lot } : {}
 }
 
+/** 单条提醒选的提示音：值由应用认，这里只管是不是一小段字。 */
+const soundOf = (value: unknown): { sound?: string } => (isText(value, 20) ? { sound: value } : {})
+
 /** 读存档：不认识的、字段不对的丢掉。 */
 export function decodeAlerts(value: unknown): AlertBook {
   if (!value || typeof value !== 'object') return { alerts: [], log: [] }
@@ -110,6 +113,7 @@ export function decodeAlerts(value: unknown): AlertBook {
       note: typeof entry.note === 'string' ? entry.note.slice(0, MAX_ALERT_NOTE) : '',
       triggeredAt: isTime(entry.triggeredAt) ? entry.triggeredAt : null,
       ...(entry.watch ? { watch: decodeWatch(entry.watch) } : {}),
+      ...soundOf(entry.sound),
       ...lotOf(entry.lot),
     })
   }
@@ -140,6 +144,7 @@ export function decodeAlerts(value: unknown): AlertBook {
       at: entry.at,
       last: entry.last,
       ...(watch ? { watch } : {}),
+      ...soundOf(entry.sound),
       ...(entry.notice === 'exRight' || entry.notice === 'stalled' ? { notice: entry.notice } : {}),
     })
   }
@@ -228,6 +233,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         armedAt: now,
         triggeredAt: null,
         ...(action.watch ? { watch: armWatch(action.watch) } : {}),
+        ...soundOf(action.sound),
         ...lotOf(action.lot),
       }
       return { book: { ...book, alerts: [...book.alerts, alert] }, result: ok(undefined, alert.id) }
@@ -240,7 +246,7 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         return same(
           fail(/*i18n*/ { id: 'alerts.lot.editInLot', message: '持仓提醒在仓位的「设持仓提醒…」里按批次一起改' }),
         )
-      const { symbol, condition, price, upper, window, repeat, expiresAt, note, watch } = action.patch
+      const { symbol, condition, price, upper, window, repeat, expiresAt, note, watch, sound } = action.patch
       const rule = {
         condition: condition ?? alert.condition,
         price: price ?? alert.price,
@@ -255,8 +261,11 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         return same(
           fail(/*i18n*/ { id: 'alerts.action.expiredEdit', message: '已经过了到期时间，改一个新的到期时间或者不设' }),
         )
+      // 改了提示音（空串是跟随设置）：旧的那个先去掉。
+      const { sound: chosen, ...rest } = alert
       return replace({
-        ...alert,
+        ...rest,
+        ...soundOf(sound ?? chosen),
         ...(symbol !== undefined ? { symbol: symbol.trim() } : {}),
         ...ruleOf(rule),
         ...(repeat !== undefined ? { repeat } : {}),
@@ -355,6 +364,7 @@ export function recordAlerts(
         at,
         last: price,
         ...(watch ? { watch } : {}),
+        ...soundOf(alert.sound),
       })
     }
     if (last) {

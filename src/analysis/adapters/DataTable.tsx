@@ -68,7 +68,10 @@ const toneOf = (value: unknown, other: unknown): 'up' | 'down' | undefined => {
  * 标了 pin 的列排在其余列前面（#2477）：这张表就是为它开的列（龙虎榜的席位、情绪历史的「缺什么」）写在最后也不先收。
  */
 export function columnPriorities(columns: readonly TableColumn[]): { priority: number; core: boolean }[] {
-  const main = columns.findIndex((column, i) => i > 0 && column.format !== undefined && column.format !== 'text')
+  // 标了 lead 的列顶替第一个数值列当主列（#2689：盘中异动的「信号」列，窄格里留名称与信号）。
+  const lead = columns.findIndex((column, i) => i > 0 && column.lead)
+  const main =
+    lead > 0 ? lead : columns.findIndex((column, i) => i > 0 && column.format !== undefined && column.format !== 'text')
   const mainAt = main >= 0 ? main : columns.length > 1 ? 1 : -1
   const rest = columns.map((column, i) => ({ column, i })).filter(({ i }) => i !== 0 && i !== mainAt)
   const order = [...rest.filter(({ column }) => column.pin), ...rest.filter(({ column }) => !column.pin)]
@@ -138,11 +141,11 @@ function gridColumns(
               {/* 圆标是装饰：名称就在旁边，读屏不念两遍。 */}
               {topicOf ? (
                 topic && <ThemeIcon name={topic} size={13} />
-              ) : (
+              ) : column.mark !== false ? (
                 <span className="kc-an-symbol-mark" aria-hidden="true">
                   <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />
                 </span>
-              )}
+              ) : null}
               {/* 名称列有上限时长名省略号，悬停看全名。 */}
               <span className="kc-an-symbol-name" title={name}>
                 {name}
@@ -224,8 +227,8 @@ function gridColumns(
     }
     if (column.item === 'bar')
       return {
+        // 类型留 number（只换画法 cell）：DataGrid 按类型挑比较方式，custom 按文字比，表头点着排时负数、小数会排乱（#2689 实测）。
         ...base,
-        type: 'custom',
         cell: (item) => {
           const value = number(item)
           if (value === null) return shown(item).text
@@ -245,8 +248,8 @@ function gridColumns(
       format === 'percent' && (column.item === 'centerBar' || (topicOf !== null && column.key === 'changePercent'))
     if (column.item === 'centerBar' || heat)
       return {
+        // 类型留 number（只换画法 cell）：DataGrid 按类型挑比较方式，custom 按文字比，表头点着排时负数、小数会排乱（#2689 实测）。
         ...base,
-        type: 'custom',
         cell: (item) => {
           const value = number(item)
           if (value === null) return shown(item).text
@@ -359,7 +362,16 @@ export function columnWidths(
     const head = measure(column.label, true)
     let cells = 0
     const text = grid[i]?.text
-    if (text) for (const item of items) cells = Math.max(cells, measure(text(item)))
+    // 数值列等宽，只量最长的那几个：五千行一格一格量要一百多毫秒。
+    const numeric = column.format !== undefined && column.format !== 'text'
+    let longest = 0
+    if (text)
+      for (const item of items) {
+        const written = text(item)
+        if (numeric && written.length < longest) continue
+        longest = written.length
+        cells = Math.max(cells, measure(written))
+      }
     // 条形列：数字最少占 7 个字符宽（kc-an-cell-num），条在它左边。
     if (column.item === 'bar' || column.item === 'centerBar')
       return Math.ceil(Math.max(head, Math.max(measure('0'.repeat(NUM_CH[density])), cells) + barPx) + pad)
@@ -385,6 +397,19 @@ export function columnWidths(
       }
       return Math.min(TEXT_CAP, Math.ceil(Math.max(head, row) + pad))
     }
+    // 一排信号徽标：每枚两边内距 8px、之间隔 2px。
+    if (column.item === 'signals') {
+      let row = 0
+      for (const item of items) {
+        const ids = plainText(item.row[column.key]).split(',')
+        row = Math.max(
+          row,
+          ids.reduce((total, id) => total + measure(column.map?.[id] ?? id) + 10, -2),
+        )
+      }
+      // 徽标的宽是量准的，不留文字列那 4px 富余。
+      return Math.ceil(Math.max(head, row) + pad - 4)
+    }
     // 行里的迷你线：固定 72px（kc-an-spark 的宽），不按复制用的那串数量。
     if (column.item === 'spark') return Math.ceil(Math.max(head, 72) + pad)
     // 逐日小格（#2674）：按天数乘每格的宽，不按复制用的那串字量，也不受文字列的上限管。
@@ -395,7 +420,10 @@ export function columnWidths(
     }
     // 品种圆标加名称：名称的宽加圆标 18px 与 6px 间隔，受文字列的上限管。
     if (column.item === 'symbol')
-      return Math.min(column.maxWidth ?? TEXT_CAP, Math.ceil(Math.max(head, cells + 24) + pad))
+      return Math.min(
+        column.maxWidth ?? TEXT_CAP,
+        Math.ceil(Math.max(head, cells + (column.mark === false ? 0 : 24)) + pad),
+      )
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
     // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
     if (column.item === 'seats') {
@@ -460,6 +488,7 @@ export function DataTable({
   stretch = true,
   sort,
   onSortChange,
+  fill = false,
 }: {
   columns: readonly TableColumn[]
   sections: readonly TableSection[]
@@ -489,6 +518,10 @@ export function DataTable({
    */
   sort?: SortSpec | null
   onSortChange?: (next: SortSpec | null) => void
+  /**
+   * 撑满父级、自己滚动（#2689）：一节的表不按行数撑高，DataGrid 只画看得见的行（虚拟滚动），五千多行也不卡。父级要是有高度的 flex 列。
+   */
+  fill?: boolean
 }) {
   const { t, i18n } = useLingui()
   const labels = cnLabelsFor(i18n.locale)
@@ -496,7 +529,10 @@ export function DataTable({
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const density = useTableDensity()
   const gridHost: DataGridHost = { texts: useGridCountTexts() }
-  const all = sections.flatMap((section) => section.rows)
+  // 只有一节的表按行数组的身份留着：排序、联动这类重画不把五千行再量一遍（#2689）。
+  const source = sections.length === 1 ? sections[0]!.rows : sections
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- source 就是 sections 的内容
+  const all = useMemo(() => sections.flatMap((section) => section.rows), [source])
   const columns = density === 'compact' ? filledColumns(declared, all) : declared
   const wrap = useRef<HTMLDivElement>(null)
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
@@ -569,15 +605,15 @@ export function DataTable({
   // 有两节以上带行时 DataGrid 不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样；
   // 这种表由 fitColumns 收，各节收同样的列（没有「+N 列」胶囊，表上面写一行收了哪几列，放大格子就回来）。
   const collapseColumns = sections.filter((section) => section.rows.length > 0).length <= 1
+  const sortable = onSortChange !== undefined
+  /* oxlint-disable react-hooks/exhaustive-deps -- key 就是 columns 的内容 */
+  const natural = useMemo(() => {
+    const items = all.map((row, index): Item => ({ index, row, muted: false }))
+    return columnWidths(columns, grid, items, density, sortable, bars)
+  }, [key, grid, all, density, sortable, bars])
+  /* oxlint-enable react-hooks/exhaustive-deps */
   const fit = fitColumns(
-    columnWidths(
-      columns,
-      grid,
-      all.map((row, index): Item => ({ index, row, muted: false })),
-      density,
-      onSortChange !== undefined,
-      bars,
-    ),
+    natural,
     columnPriorities(columns).map((rank) => rank.priority),
     new Set(columns.flatMap((column, i) => (column.pin ? [i] : []))),
     nameShrink(columns[0], density),
@@ -615,7 +651,16 @@ export function DataTable({
   const empty0 = ordered.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
-      <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
+      <div
+        ref={wrap}
+        className={`kc-an-table-wrap ${className ?? ''}`}
+        // fill：撑满父级的 flex 列，表在剩下的高里自己滚（DataGrid 不 fit 时撑满它的父级）。
+        style={
+          fill
+            ? { display: 'flex', flex: '1 1 auto', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }
+            : undefined
+        }
+      >
         {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
         {hiddenNote && (
           <p className="kc-an-table-reason kc-an-table-hidden" title={hiddenNote}>
@@ -659,9 +704,9 @@ export function DataTable({
                   label={t`表格`}
                   presorted
                   stretch={stretch}
-                  fit
+                  fit={!fill}
                   density={density}
-                  maxHeight={Math.max(120, rows.length * TABLE_ROW_PX[density] + 40)}
+                  {...(fill ? {} : { maxHeight: Math.max(120, rows.length * TABLE_ROW_PX[density] + 40) })}
                   hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
                   {...(onSortChange && !visible.slice(0, s).some((before) => before.rows.length > 0)
                     ? { sort: sort ?? null, onSortChange }

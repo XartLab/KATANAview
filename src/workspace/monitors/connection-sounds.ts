@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Account } from '@katanaview/ledger'
 import { openSourceIds } from '../../connections/connect/connection'
 import { describeSourceCard } from '../../connections/connect/connection-view'
 import { localService, type LocalServiceMonitor } from '../../connections/service/local-service'
@@ -91,6 +92,9 @@ export function createFlapGate(windowMs: number = FLAP_WINDOW_MS): FlapGate {
 /** 本机服务在去抖里的键（数据源的键是数据源 id）。 */
 export const SERVICE_KEY = 'local-service'
 
+/** 交易所账户在去抖里的键的前缀（后面是账户号）。 */
+const ACCOUNT_KEY = 'account:'
+
 /** 一个数据源的卡片灯换成连接的状态：绿灯是连上，黄、红是断开或出错，其余是中间态。 */
 function sourcePhase(source: DataSource, on: boolean, monitor: LocalServiceMonitor, link: ServiceLinkState): Phase {
   if (!on) return 'gone'
@@ -105,6 +109,8 @@ export type ConnectionSoundDeps = {
   link?: { state(): ServiceLinkState; subscribe(listener: () => void): () => void }
   sources?: { list(): readonly DataSource[]; subscribe(listener: () => void): () => void }
   play?: (event: SoundEventId) => void
+  /** 这个窗口现在出不出声（几个窗口只有一个出声）；不给就出声。页签上的灯不受它管。 */
+  audible?: () => boolean
   /** 去抖以后要报的每一条也交给它（页签上的断线灯，#2291）：同一份结果，不另算一遍。 */
   onAnnounce?: (items: readonly Announce[]) => void
   now?: () => number
@@ -129,8 +135,10 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
     const events = new Set<SoundEventId>()
     for (const { key, phase } of items) {
       if (key === SERVICE_KEY) events.add(phase === 'up' ? 'serviceUp' : 'serviceDown')
+      else if (key.startsWith(ACCOUNT_KEY)) events.add(phase === 'up' ? 'accountUp' : 'accountDown')
       else events.add(phase === 'up' ? 'sourceUp' : 'sourceDown')
     }
+    if (deps.audible && !deps.audible()) return
     for (const event of events) play(event)
   }
   const schedule = () => {
@@ -156,8 +164,20 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
     const listed = sources.list()
     for (const source of listed)
       items.push(...gate.observe(source.id, sourcePhase(source, opened.includes(source.id), monitor, linkState), at))
+    // 账户通道的状态记在台账的账户上（venue.link）；归档的不看。
+    const accounts = (controller.ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
+      (item) => item.venue && !item.archivedAt,
+    )
+    for (const account of accounts)
+      items.push(...gate.observe(ACCOUNT_KEY + account.id, account.venue!.link === 'connected' ? 'up' : 'down', at))
     // 清单里没有了的数据源（服务重启、清单暂时是空的）不再留着旧状态（#1307）。
-    gate.retain(new Set([SERVICE_KEY, ...listed.map((source) => source.id)]))
+    gate.retain(
+      new Set([
+        SERVICE_KEY,
+        ...listed.map((source) => source.id),
+        ...accounts.map((account) => ACCOUNT_KEY + account.id),
+      ]),
+    )
     announce(items)
     schedule()
   }
@@ -169,7 +189,25 @@ export function followConnectionSounds(controller: ConsoleController, deps: Conn
     connections = openSourceIds(controller.store.state.prefs.connections)
     check()
   })
-  const stops = [monitor.subscribe(check), link.subscribe(check), sources.subscribe(check), () => prefs.unsubscribe()]
+  // 台账常变（成交、盯市）：只在账户通道的状态变了时重看。
+  const links = () =>
+    (controller.ledger.queryAll({ kind: 'accounts' }) as Account[])
+      .map((item) => `${item.id}:${item.venue?.link}:${item.archivedAt === null}`)
+      .join()
+  let accountLinks = links()
+  const ledger = controller.ledger.store.subscribe(() => {
+    const next = links()
+    if (next === accountLinks) return
+    accountLinks = next
+    check()
+  })
+  const stops = [
+    monitor.subscribe(check),
+    link.subscribe(check),
+    sources.subscribe(check),
+    () => prefs.unsubscribe(),
+    () => ledger.unsubscribe(),
+  ]
   check()
   return () => {
     clearTimeout(timer)

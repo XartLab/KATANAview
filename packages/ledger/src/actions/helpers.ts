@@ -44,6 +44,10 @@ export const optText = (value: unknown, max: number): string | null | undefined 
 
 export const isAdapter = (origin: Origin) => origin.startsWith('adapter:')
 
+/** 穿仓补款只由本地撮合随成交写入。 */
+export const canCoverShortfall = (source: AccountSource, origin: Origin) =>
+  origin === 'adapter:replay' && (source === 'paper' || source === 'replay')
+
 /** 谁能往哪种来源的账户里写成交、委托、资金流水。 */
 export function canWrite(source: AccountSource, origin: Origin): boolean {
   if (source === 'manual') return origin === 'ui' || origin === 'agent'

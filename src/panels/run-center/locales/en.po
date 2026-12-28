@@ -2939,8 +2939,8 @@ msgid "建议值：引擎按账户权益 {equity} {ownUnit} 换算，可改"
 msgstr "Suggested by the engine from account equity {equity} {ownUnit}; editable"
 
 #: src/panels/run-center/PreviewEstimate.tsx
-msgid "建议值：按名义上限 {cap} {unit} 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。"
-msgstr "Suggested from the {cap} {unit} notional cap; you can change it. If the stop distance is narrower at entry, the order exceeds the cap and is rejected, so lower it further."
+msgid "建议值：按名义上限 {cap} {unit} 的 95% 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。"
+msgstr "Suggested from 95% of the {cap} {unit} notional cap; you can change it. If the stop distance is narrower at entry, the order exceeds the cap and is rejected, so lower it further."
 
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/strategy/trip-journey.ts
@@ -5468,8 +5468,8 @@ msgid "策略错误"
 msgstr "Strategy errors"
 
 #: src/panels/run-center/PreviewEstimate.tsx
-msgid "策略默认值：第一笔名义金额在上限 {cap} {unit} 以内，可改。"
-msgstr "Strategy default: the first order's notional stays within the {cap} {unit} cap. You can change it."
+msgid "策略默认值：第一笔名义金额在上限 {cap} {unit} 的 95% 以内，可改。"
+msgstr "Strategy default: the first order stays within 95% of the {cap} {unit} cap; you can change it."
 
 #: src/panels/run-center/Channels.tsx
 msgid "签名密钥（可选）"

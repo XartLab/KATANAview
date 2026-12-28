@@ -90,10 +90,12 @@ export function RiskNote({ advice, unit }: { advice: RiskSuggestion | null; unit
   if (advice.value !== null) {
     const { cap, isDefault } = advice
     if (isDefault)
-      return <p className="kc-run-field-help">{t`策略默认值：第一笔名义金额在上限 ${cap} ${unit} 以内，可改。`}</p>
+      return (
+        <p className="kc-run-field-help">{t`策略默认值：第一笔名义金额在上限 ${cap} ${unit} 的 95% 以内，可改。`}</p>
+      )
     return (
       <p className="kc-run-field-help">
-        {t`建议值：按名义上限 ${cap} ${unit} 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。`}
+        {t`建议值：按名义上限 ${cap} ${unit} 的 95% 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。`}
       </p>
     )
   }

@@ -226,9 +226,13 @@ export const CN_THEME_MEMBERS: DatasetDefinition<typeof cnThemeMembersParams> = 
 export const cnAbnormalEdgeParams = cnTradeDateParams
 
 /**
- * 异动边缘：离交易所异常波动披露阈值近的票，按接近度从高到低，最多 200 行，只列接近度 ≥ 0.5 的。
- * 偏离值 = 个股 3、10、30 日累计涨跌幅 − 板块基准指数同期涨跌幅；阈值主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%，
- * 10 日 +100% / −50%、30 日 +200% / −70%。接近度 = |偏离| ÷ 那个方向的阈值：≥ 1 已触发（triggered），≥ 0.7 边缘（edge），其余观察（watch）。
+ * 异动边缘：离交易所异常波动披露阈值近的票，判得了的按接近度从高到低最多 200 行、只列接近度 ≥ 0.5 的；判不了的排在后面写 reason。
+ * 偏离值 = 个股区间涨跌幅（按交易所昨收，除权不算跌）− 基准指数同期涨跌幅，连续 3 / 10 / 30 个交易日「内」取最接近阈值的那段；
+ * 公告过异动后下一个交易日起重新起算。阈值、基准按板块和日期取自交易规则（rules-cn.ts，那里写着条号与链接）。
+ * 接近度 = |偏离| ÷ 那个方向的阈值：≥ 1 已触发（triggered），≥ 0.7 边缘（edge），其余观察（watch）；判不了是 na。
+ * reason：suspended 停牌、newListing 新股不设涨跌幅、archiveGap 缺日线、noBenchmark 指数缺数据、oldRules 旧规则未核对。
+ * nextMove：nextDate 那天（数据日的下一个交易日，盘中就是今天）收盘再涨（正）或跌（负）这么多会触发，指数按不动估；涨跌停以内够不着是 null，date（这行数据的日期）不是最后一个收完盘的交易日也是 null。
+ * 判不了的每种原因最多列 20 只，其余合成一行（symbol、name 空，count 是只数）。
  */
 export const CN_ABNORMAL_EDGE: DatasetDefinition<typeof cnAbnormalEdgeParams> = {
   id: 'cn.abnormalEdge',
@@ -253,6 +257,12 @@ export const CN_ABNORMAL_EDGE: DatasetDefinition<typeof cnAbnormalEdgeParams> = 
     field('deviate30', '30-day deviation', 'number', 'percent', RATIO),
     field('threshold30', '30-day threshold', 'number', 'percent', RATIO),
     field('closeness30', '30-day closeness', 'number', 'percent', RATIO),
+    field('nextMove', 'Move to trigger tomorrow', 'number', 'percent', RATIO),
+    field('benchmark', 'Benchmark', 'text', 'category'),
+    field('reason', 'Reason', 'text', 'category'),
+    field('nextDate', 'Trigger session', 'text', 'category'),
+    field('date', 'Data date', 'text', 'category'),
+    field('count', 'More stocks', 'number', 'value'),
   ],
 }
 

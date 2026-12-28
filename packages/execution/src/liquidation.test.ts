@@ -101,7 +101,7 @@ describe('强平价和真的到线的那个价对得上', () => {
     expect(Number((await env.estimate(BTC, 'sell', '0.03')).row!.liquidationPrice)).toBeGreaterThan(40_000_000)
   })
 
-  it('保证金率是权益 ÷ 维持保证金：全仓按整个账户，逐仓按本份', async () => {
+  it('保证金率是权益 ÷（维持保证金 + 平仓手续费）：全仓按整个账户，逐仓按本份', async () => {
     const env = await setup('10000')
     env.gateway.setMarginMode(env.account, ETH, 'isolated', 'ui')
     env.place(BTC, 'buy', '1')
@@ -111,9 +111,10 @@ describe('强平价和真的到线的那个价对得上', () => {
     const view = env.gateway.margin.account(env.account)!
     const btc = env.margin(BTC)
     const eth = env.margin(ETH)
-    expect(eth).toMatchObject({ mode: 'isolated', initialMargin: '1250', marginRatio: '12.5', crossPeers: 0 })
+    expect(eth).toMatchObject({ mode: 'isolated', initialMargin: '1250', crossPeers: 0 })
     expect(btc.crossPeers).toBe(0)
-    expect(Number(btc.marginRatio)).toBeCloseTo((Number(view.balance) - 1250) / 256, 9)
+    expect(Number(btc.marginRatio)).toBeCloseTo((Number(view.balance) - 1250) / (256 + 32), 9)
+    expect(Number(eth.marginRatio)).toBeCloseTo(1250 / (100 + 12.5), 9)
   })
 
   it('没有余额、没有现价：写原因，不编数', () => {
@@ -181,9 +182,9 @@ describe('下单前的预估等于成交后仓位上的强平价（同一个成�
     }
     const picked = await env.gateway.margin.estimate(order, { mode: 'isolated', leverage: 10 })
     if ('ok' in picked) throw new Error(why(picked))
-    // 逐仓 10 倍：64000 × 0.9 ÷ 0.996
+    // 逐仓 10 倍：64000 × 0.9 ÷（1 − 0.4% − 吃单 0.05%）
     const row = picked.after!.positions[0]!
-    near(row.liquidationPrice, String((64000 * 0.9) / 0.996), 0.1)
+    near(row.liquidationPrice, String((64000 * 0.9) / 0.9955), 0.1)
     expect(row.initialMargin).toBe('3200')
     expect(env.gateway.margin.setting(env.account, BTC)).toMatchObject({ mode: 'cross', leverage: 20 })
   })
