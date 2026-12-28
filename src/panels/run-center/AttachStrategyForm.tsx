@@ -15,6 +15,7 @@ import {
   type EngineSnapshot,
 } from '@katanaview/market/wire/engine'
 import { useContext, useEffect, useEffectEvent, useId, useState } from 'react'
+import { engineSignalHelp } from './engine-guide'
 import { PanelHostContext, type StrategyRunDraft } from '../kit/host'
 import { money, percent } from '../kit/number-text'
 import type { EngineStore } from '../../connections/service/engine'
@@ -38,6 +39,7 @@ import {
   type CapValues,
   changedParams,
   engineInstrumentFor,
+  stoppedHolder,
   initialDraft,
   instanceNameOf,
   paramLabel,
@@ -89,6 +91,7 @@ export function AttachStrategyForm({
   instanceLimits,
   research,
   onCreated,
+  onHelp,
 }: {
   open: boolean
   /** 眼下不能启动的原因（引擎没回音、交易锁着）；能启动是 null。 */
@@ -112,6 +115,8 @@ export function AttachStrategyForm({
   instanceLimits: readonly (EngineOwnLimits | undefined)[]
   research: StrategyRunDraft | null
   onCreated: (row: { id: string; account: string; catalogId: string; catalogVersion: string }) => void
+  /** 打开应用内帮助的一节。 */
+  onHelp?: (address: string) => void
 }) {
   const { t } = useLingui()
   const [catalog, setCatalog] = useState<EngineAttachCatalog | null>(null)
@@ -166,6 +171,8 @@ export function AttachStrategyForm({
     !unverified &&
     (!entry.instrumentParam || !!venue?.instruments.includes(typed))
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
+  // 停掉的实例在删掉之前还占着它的品种，引擎只在点「启动」后才说；这里先指出是哪一个。
+  const holder = entry ? (stoppedHolder(instances, [typed, ...Object.values(draft)])?.id ?? null) : null
   const byBar = barCountParams(entry?.id, draft.bar)
   const fields = entry
     ? Object.entries(entry.paramsSchema.properties).filter(([key]) => key !== entry.instrumentParam)
@@ -439,13 +446,21 @@ export function AttachStrategyForm({
         )}
         {catalog && entry && (
           <>
-            {!research && entry.instrumentParam && !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
+            {holder && (
               <p className="kc-run-note-inline is-warn">
-                {symbol
-                  ? t`当前品种 ${symbol} 与执行端不匹配，请另选执行品种。`
-                  : t`请从执行端选择品种，核对交易所与合约类型。`}
+                {t`停掉的实例 ${holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。`}
               </p>
             )}
+            {!research &&
+              entry.instrumentParam &&
+              !venue?.instruments.includes(typed) &&
+              !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
+                <p className="kc-run-note-inline is-warn">
+                  {symbol
+                    ? t`当前品种 ${symbol} 与执行端不匹配，请另选执行品种。`
+                    : t`请从执行端选择品种，核对交易所与合约类型。`}
+                </p>
+              )}
             <div className="kc-run-attach-head">
               <div className="kc-run-field">
                 <span>{t`策略`}</span>
@@ -501,9 +516,21 @@ export function AttachStrategyForm({
               </label>
             </div>
             {entry && (
-              <p className="kc-run-strategy-summary">
-                {byBar ? t`按每根 K 线的收盘价计算动量并调整仓位` : entry.summary}
-              </p>
+              <>
+                <p className="kc-run-strategy-summary">
+                  {byBar ? t`按每根 K 线的收盘价计算动量并调整仓位` : entry.summary}
+                </p>
+                {entry.id === 'tv_signal' && (
+                  <p className="kc-run-note-inline is-warn">
+                    {t`这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。`}{' '}
+                    {onHelp && (
+                      <Button type="button" variant="link" size="sm" onClick={() => onHelp(engineSignalHelp())}>
+                        {t`信号文件怎么放`}
+                      </Button>
+                    )}
+                  </p>
+                )}
+              </>
             )}
             {fields.length > 0 && (
               <fieldset className="kc-run-fields">

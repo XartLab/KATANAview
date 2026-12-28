@@ -8,7 +8,7 @@
 
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, isAbsolute, join } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { ENGINE_BRIDGE_URL } from '@katanaview/market/wire/engine'
 import type { Message } from '@katanaview/market/wire/message'
 import { bundledLaunch, bundleRoot, type EngineBundle } from './engine-bundle.ts'
@@ -76,6 +76,22 @@ kind = "sandbox"
 `
 
 const DEFAULT_PORT = Number(new URL(ENGINE_BRIDGE_URL).port)
+
+/**
+ * 本机撮合的工作区兜底：k-atana 缺 katana.toml 就不起（k-atana#3754），没用过命令行的人卡在第一步。
+ * 环境变量已指、或 k-atana 文件夹往上找得到的照原样用（里面可能有自己的风控线），都没有才在撮合目录里建一个。
+ * 写的内容同 `katana.py init`（除注释外只有 version = 1）。
+ */
+function sandboxWorkspace(dir: string, folder: string): Record<string, string> {
+  if (process.env.KATANA_WORKSPACE?.trim()) return {}
+  for (let at = resolve(folder), last = ''; at !== last; last = at, at = dirname(at))
+    if (existsSync(join(at, 'katana.toml'))) return {}
+  const workspace = join(dir, 'workspace')
+  mkdirSync(workspace, { recursive: true })
+  const file = join(workspace, 'katana.toml')
+  if (!existsSync(file)) writeFileSync(file, 'version = 1\n')
+  return { KATANA_WORKSPACE: workspace }
+}
 
 function sandboxSetup(dir: string, port: number | null): { config: string; stateRoot: string } {
   mkdirSync(dir, { recursive: true })
@@ -298,7 +314,11 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
         effective.folder === '' && options.bundle
           ? bundledLaunch(options.bundle, configPath(effective))
           : { ...engineCommand(effective, hasUv), cwd: effective.folder, env: undefined }
-      if (sandbox) plan.env = { ...(plan.env ?? process.env), KATANA_STATE_ROOT: sandbox.stateRoot }
+      if (sandbox) {
+        // 自带引擎的工作区由 bundledLaunch 建好了（plan.env 有值）。
+        const workspace = plan.env ? {} : sandboxWorkspace(options.sandboxDir!, effective.folder)
+        plan.env = { ...(plan.env ?? process.env), ...workspace, KATANA_STATE_ROOT: sandbox.stateRoot }
+      }
       command = plan.command
       spawned = spawnEngine(plan.command, plan.args, plan.cwd, plan.env)
     } catch (error) {

@@ -1029,6 +1029,10 @@ msgstr "Margin"
 msgid "保证金上限（1 倍杠杆）"
 msgstr "Margin upper bound (1x leverage)"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "信号文件怎么放"
+msgstr "Where signal files go"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "假如一起涨跌"
 msgstr "If all move together"
@@ -1048,6 +1052,10 @@ msgstr "After stopping no strategy manages these positions. Stops will not move;
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "停下后这些还留着，不会平仓："
 msgstr "These stay after stopping. Nothing is closed:"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "停掉的实例 {holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。"
+msgstr "Stopped instance {holder} still holds this symbol: delete it in the instance list first, or pick another symbol."
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -5281,8 +5289,8 @@ msgid "超过了账户总回撤线。"
 msgstr "This exceeds the account drawdown line."
 
 #: src/panels/run-center/PreviewEstimate.tsx
-msgid "超过单笔名义上限"
-msgstr "Above the per-order notional limit"
+msgid "超过单笔名义上限：这样启动，开仓单会被引擎拦下。调高上限，或调小开仓金额。"
+msgstr "Over the per-order cap: started like this, the engine will reject entry orders. Raise the cap or reduce the entry size."
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "超过多少"
@@ -5577,6 +5585,10 @@ msgstr "No tools were called in this run"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "这段时间没有记录"
 msgstr "No record for this period"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
+msgstr "This version has no address that receives TradingView webhooks; it only reads signal files from a local inbox folder."
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "这笔交易的经过"

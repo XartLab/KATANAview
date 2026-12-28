@@ -72,7 +72,9 @@ export function PreviewEstimate({
         </dl>
       )}
       {estimate && !estimate.hasStop && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}
-      {estimate?.exceedsMaxNotional && <p className="kc-run-note-inline is-warn">{t`超过单笔名义上限`}</p>}
+      {estimate?.exceedsMaxNotional && (
+        <p className="kc-run-note-inline is-warn">{t`超过单笔名义上限：这样启动，开仓单会被引擎拦下。调高上限，或调小开仓金额。`}</p>
+      )}
       {minEquity != null && (
         <p className="kc-run-note-inline is-warn">{t`权益下不了一个最小单位，至少要 ${minEquity} ${unit}`}</p>
       )}

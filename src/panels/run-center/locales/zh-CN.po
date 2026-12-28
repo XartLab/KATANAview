@@ -1029,6 +1029,10 @@ msgstr "保证金"
 msgid "保证金上限（1 倍杠杆）"
 msgstr "保证金上限（1 倍杠杆）"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "信号文件怎么放"
+msgstr "信号文件怎么放"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "假如一起涨跌"
 msgstr "假如一起涨跌"
@@ -1048,6 +1052,10 @@ msgstr "停下后没有策略再管这些仓位，止损不会再移动，只剩
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "停下后这些还留着，不会平仓："
 msgstr "停下后这些还留着，不会平仓："
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "停掉的实例 {holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。"
+msgstr "停掉的实例 {holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -5281,8 +5289,8 @@ msgid "超过了账户总回撤线。"
 msgstr "超过了账户总回撤线。"
 
 #: src/panels/run-center/PreviewEstimate.tsx
-msgid "超过单笔名义上限"
-msgstr "超过单笔名义上限"
+msgid "超过单笔名义上限：这样启动，开仓单会被引擎拦下。调高上限，或调小开仓金额。"
+msgstr "超过单笔名义上限：这样启动，开仓单会被引擎拦下。调高上限，或调小开仓金额。"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "超过多少"
@@ -5577,6 +5585,10 @@ msgstr "这次运行没有调用工具"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "这段时间没有记录"
 msgstr "这段时间没有记录"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
+msgstr "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "这笔交易的经过"

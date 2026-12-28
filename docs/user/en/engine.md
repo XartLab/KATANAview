@@ -24,3 +24,15 @@ You can also add connections by hand, then pick a layout:
 3. From New › New from template pick **Strategy runs**. The chart is at the top left, accounts and logs at the bottom left, and the run center and order ticket share the right column.
 
 The top of the run center can start and stop the engine process: "Start engine" when it is not connected, then "Process starting", "Process running" or "Process failed to start" (with the reason, and "Retry"). "Shut down engine process" stops the engine and the gateway: strategies stop running, and stop orders already on the exchange stay there. It differs from "Stop engine", which tells the node to stop opening positions while the process keeps running and managing them.
+
+## Signal files
+
+The TradingView signal strategy only reads signal files from a local inbox folder. This version has no address that receives TradingView webhooks (k-atana#3750), so TradingView alerts cannot reach it yet.
+
+Once the instance has started, the folder is `engine/sandbox/plans/<instance id>.signals/` under the engine state folder (with local matching, the engine state folder is `engine/state-sandbox` under the local service's data folder). One signal per `*.json` file, with exactly these two fields:
+
+```json
+{"signal": "buy", "time": "2026-01-01T00:00:00Z"}
+```
+
+`buy` buys one portion; `sell` sells everything this strategy bought. Write the file under another extension, then rename it to `.json` inside the folder. Signals older than 60 seconds are not executed, and a buy signal is accepted at most once a minute. The quantity needs a price from the first closed 1-minute bar after start; a buy sent before that is logged as having no fresh price.
