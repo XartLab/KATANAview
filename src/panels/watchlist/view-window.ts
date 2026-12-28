@@ -53,11 +53,22 @@ export function createViewWindow(body: HTMLElement, grid: HTMLElement): ViewWind
   let to = -1
   let frame = 0
   const listeners = new Set<() => void>()
+  const set = (first: number, last: number) => {
+    if (first === from && last === to) return
+    from = first
+    to = last
+    for (const listener of listeners) listener()
+  }
   const measure = () => {
     frame = 0
     const rows = grid.children
     // 跳过吸顶的列头；吸底的汇总行（有的话）也在范围里，量不到它也无妨：它不画小图。
     if (rows.length < 2) return
+    // 面板藏着（display:none）时滚动区高 0、每行的 offsetTop 都是 0，按位置找会把整张表算进来：一行都不算看得见。
+    if (body.clientHeight === 0) {
+      set(0, -1)
+      return
+    }
     const [nextFrom, nextTo] = rangeOf(
       rows,
       1,
@@ -76,10 +87,7 @@ export function createViewWindow(body: HTMLElement, grid: HTMLElement): ViewWind
     const first = rowIndexOf(nextFrom, 1)
     const lastRow = rowIndexOf(nextTo, -1)
     if (first === null || lastRow === null) return
-    if (first === from && lastRow === to) return
-    from = first
-    to = lastRow
-    for (const listener of listeners) listener()
+    set(first, lastRow)
   }
   const schedule = () => {
     if (frame === 0) frame = requestAnimationFrame(measure)

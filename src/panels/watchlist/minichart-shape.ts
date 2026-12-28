@@ -10,6 +10,8 @@ import {
   toneAgainst,
   type AxisMode,
   type CnCandle,
+  type CnSession,
+  cnDay,
 } from '@katanaview/market/cn-minichart'
 
 // 自选小图的几何（#2978）：一天的分钟柱 → 像素坐标的折线、均价线、昨收线、涨跌停带、竞价窄栏；日 K → 蜡烛的矩形。
@@ -31,7 +33,8 @@ export type IntradayShape = {
   height: number
   /** 连续竞价那一段从哪个横坐标起（没有竞价窄栏是 0）。 */
   plotX0: number
-  baseY: number
+  /** 昨收线的纵坐标；没有昨收（除权或确认不了）是 null，不画。 */
+  baseY: number | null
   /** 涨跌停带的上下沿（只在涨跌停轴下给）。 */
   band: { upY: number; downY: number } | null
   /** 价格线、均价线（SVG path 的 d）；均价线没有成交量时是 null。 */
@@ -61,12 +64,13 @@ function pathOf(points: readonly (readonly [number, number])[]): string {
 
 /**
  * 一天的分时画进 width × height：bars 是那天的分钟柱（升序，可以带 09:30 之前开盘集合竞价的点），base 是昨收，band 是涨跌停价。
+ * base 是 null（除权除息或确认不了）时只画价格线：纵轴按这天的数据，没有昨收线、涨跌停带，颜色取平。
  * auction 开着时左边留竞价窄栏，画开盘价（09:30 之前那一点的价；没有那一点就用第一根的开盘价，交易所规则里开盘价就是集合竞价的成交价）。
  * 没有一根落在交易时段里时返回 null。
  */
 export function intradayShape(input: {
   bars: readonly Bar[]
-  base: number
+  base: number | null
   band: { up: number; down: number } | null
   mode: AxisMode
   auction: boolean
@@ -98,7 +102,8 @@ export function intradayShape(input: {
     low = Math.min(low, auctionPrice)
     high = Math.max(high, auctionPrice)
   }
-  const axis = cnAxis(base, low, high, mode, band)
+  const axis = base === null ? cnAxis(low, low, high, 'auto', null) : cnAxis(base, low, high, mode, band)
+  const toneOf = (value: number) => (base === null ? 'flat' : toneAgainst(value, base))
   const span = axis.max - axis.min
   const y = (value: number) => (span > 0 ? PAD_Y + (1 - (value - axis.min) / span) * (height - 2 * PAD_Y) : height / 2)
   const auctionWidth = auctionPrice === null ? 0 : AUCTION_WIDTH
@@ -117,11 +122,11 @@ export function intradayShape(input: {
     width,
     height,
     plotX0,
-    baseY: snap(y(base)),
+    baseY: base === null ? null : snap(y(base)),
     band: axis.limited && band ? { upY: snap(y(band.up)), downY: snap(y(band.down)) } : null,
     price,
     average: averagePath,
-    tone: toneAgainst(closes[lastIndex], base),
+    tone: toneOf(closes[lastIndex]),
     minutes,
     xs,
     auction:
@@ -131,7 +136,7 @@ export function intradayShape(input: {
             x: auctionWidth / 2,
             x1: auctionWidth,
             y: y(auctionPrice),
-            tone: toneAgainst(auctionPrice, base),
+            tone: toneOf(auctionPrice),
             price: auctionPrice,
           },
     last: { x: xOf(xs[lastIndex]), y: y(closes[lastIndex]) },
@@ -147,6 +152,36 @@ export function intradayShape(input: {
 export function sessionDayState(day: string, today: string, clock: string, tradingToday: boolean) {
   if (day === today) return 'today'
   return tradingToday && day < today && clock >= '09:31' ? 'halted' : 'earlier'
+}
+
+/**
+ * 这一天的昨收。分钟线不复权，前一天最后一根收盘在除权除息日不是昨收，所以：今天用行情给的（交易所的除权参考价）；
+ * 否则只有除权日列表（exDays，null 是没取到）确认前一根之后到这天没有除权，才用前一天最后一根收盘。
+ * exRights 说明为什么没有昨收：'yes' 那天除过权，'unknown' 确认不了；本来就没有前一天的柱是 null。
+ */
+export function sessionBase(input: {
+  bars: readonly Bar[]
+  session: CnSession
+  isToday: boolean
+  prevClose: number | null
+  exDays: readonly string[] | null
+}): { base: number | null; exRights: 'yes' | 'unknown' | null } {
+  const { bars, session, isToday, prevClose, exDays } = input
+  if (isToday && prevClose !== null) return { base: prevClose, exRights: null }
+  if (session.previousClose === null) return { base: null, exRights: null }
+  if (exDays === null) return { base: null, exRights: 'unknown' }
+  const before = cnDay(bars[bars.length - session.bars.length - 1].time)
+  if (exDays.some((day) => day > before && day <= session.day)) return { base: null, exRights: 'yes' }
+  return { base: session.previousClose, exRights: null }
+}
+
+/**
+ * 手里的分钟柱新不新：stale 是取数失败、画的是旧柱；failed 是换了日而取数失败（不能说成停牌）；
+ * halted 是取数成功但今天没有分钟成交。
+ */
+export function freshness(error: string | null, dayState: ReturnType<typeof sessionDayState> | null) {
+  if (dayState === 'halted') return error ? 'failed' : 'halted'
+  return error ? 'stale' : 'current'
 }
 
 export type CandleRect = {

@@ -4393,6 +4393,10 @@ button.kc-object-name:hover {
   overflow: visible;
   cursor: crosshair;
 }
+/* 取数失败、画着旧柱：整张图调淡，原因和最后一笔时间在悬停与读屏名里。 */
+.kc-mini[data-stale] .kc-mini-svg {
+  opacity: 0.45;
+}
 .kc-mini-dash {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);

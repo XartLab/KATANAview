@@ -66,11 +66,6 @@ msgctxt "tooltip"
 msgid "{0} 开始补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看"
 msgstr "Started filling the past year of daily bars at {0}: runs at background priority, behind live quotes and the charts you are viewing, so it can take tens of seconds; existing data stays viewable"
 
-#. placeholder {0}: session!.day
-#: src/panels/watchlist/MiniIntraday.tsx
-msgid "{0} 的分时：{lastChange}"
-msgstr "Intraday on {0}: {lastChange}"
-
 #. placeholder {0}: label(column.id)
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
@@ -111,6 +106,18 @@ msgstr "{bells, plural, one {alert} other {alerts}}"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "{count, plural, other {# 个品种}}"
 msgstr "{count, plural, one {# instrument} other {# instruments}}"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "{day} 是除权除息日，分钟线不复权：不画昨收线和涨跌幅"
+msgstr "{day} is an ex-rights date and minute bars are unadjusted: no previous-close line or change"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "{day} 的分时"
+msgstr "Intraday on {day}"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "{day} 的分时：{lastChange}"
+msgstr "Intraday on {day}: {lastChange}"
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "{n} 板"
@@ -305,6 +312,10 @@ msgstr "Exchange"
 msgctxt "tooltip"
 msgid "今天不在涨停池里"
 msgstr "Not in today's limit-up pool"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "今天的分时"
+msgstr "Today's intraday"
 
 #: src/panels/watchlist/MiniIntraday.tsx
 msgid "今天的分时：{lastChange}"
@@ -615,6 +626,12 @@ msgstr "Double-click to rename"
 msgctxt "tooltip"
 msgid "取不到分钟线：{0}"
 msgstr "Could not load minute bars: {0}"
+
+#. placeholder {0}: entry.error
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "取不到分钟线：{0}；最后一笔 {lastAt}"
+msgstr "Could not load minute bars: {0}; last data {lastAt}"
 
 #. placeholder {0}: entry.error
 #: src/panels/watchlist/MiniDaily.tsx
@@ -1513,6 +1530,10 @@ msgstr "Spot has no open interest"
 msgid "目标分组折叠着：先展开再挪"
 msgstr "The target section is collapsed: expand it first"
 
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "确认不了 {day} 有没有除权除息（复权因子没取到）：不画昨收线和涨跌幅"
+msgstr "Cannot confirm whether {day} was an ex-rights date (adjustment factors not loaded): no previous-close line or change"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "确认改名"
 msgstr "Confirm rename"
@@ -1792,6 +1813,11 @@ msgstr "No report announced before this day (a new listing, or none in the sourc
 msgid "这一期的报告里没有这个数"
 msgstr "This figure is missing from this period's report"
 
+#: src/panels/watchlist/mini-entry.ts
+msgctxt "tooltip"
+msgid "这不是当前数据：取数失败（{error}）；最后一笔 {when}"
+msgstr "Not current: the request failed ({error}); last data {when}"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
 msgid "这个品种没有 A 股快照数据"
@@ -1813,10 +1839,9 @@ msgctxt "tooltip"
 msgid "这个面板正在显示"
 msgstr "Shown in this panel"
 
-#. placeholder {0}: session!.day
 #: src/panels/watchlist/MiniIntraday.tsx
-msgid "这是最近一个交易日 {0} 的分时，开盘后换成新一天的"
-msgstr "Intraday of the latest trading day, {0}; it switches to the new day after the open"
+msgid "这是最近一个交易日 {day} 的分时，开盘后换成新一天的"
+msgstr "Intraday of the latest trading day, {day}; the new day replaces it after the open"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "连上行情后放入主要品种"

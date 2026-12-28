@@ -243,6 +243,12 @@
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
+/* 分组表收起了哪几列：一行，放不下省略号（全文在 title）。 */
+.kc-an-table-hidden {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kc-an-table tr.is-link {
   cursor: pointer;
 }

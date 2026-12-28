@@ -73,6 +73,16 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
     expect(html).not.toContain('行业')
   })
 
+  it('分组的表（两节以上）收了列，写明收起的是哪几列', () => {
+    const sections = [
+      { key: 'a', rows },
+      { key: 'b', rows },
+    ]
+    const html = render(<DataTable columns={columns} sections={sections} containerWidth={240} />)
+    expect(html).toMatch(/\+\d+ 列没显示：[^<]*换手/)
+    expect(render(<DataTable columns={columns} sections={sections} containerWidth={4000} />)).not.toContain('列没显示')
+  })
+
   it('放得下就不收，也没有胶囊', () => {
     const html = render(<DataTable columns={columns} sections={[{ key: 's', rows }]} containerWidth={4000} />)
     expect(html).not.toMatch(/\+\d+ 列/)
@@ -91,7 +101,8 @@ describe('分析表的列优先级（#2274，KatanaUI#122）', () => {
           containerWidth={containerWidth}
         />,
       )
-    const html = grouped(240)
+    // 表上面那行「+N 列没显示：…」另有用例，这里只看表本身。
+    const html = grouped(240).replace(/<p class="[^"]*kc-an-table-hidden".*?<\/p>/, '')
     expect(html).not.toMatch(/\+\d+ 列/)
     expect(html).not.toContain('换手')
     // 两节都只留名称与涨跌幅：每节一行，「模拟科创板」与「+12.50%」各出现两次。

@@ -567,7 +567,7 @@ export function DataTable({
     return () => observer.disconnect()
   }, [containerWidth])
   // 有两节以上带行时 DataGrid 不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样；
-  // 这种表由 fitColumns 收，各节收同样的列（没有「+N 列」胶囊，放大格子就回来）。
+  // 这种表由 fitColumns 收，各节收同样的列（没有「+N 列」胶囊，表上面写一行收了哪几列，放大格子就回来）。
   const collapseColumns = sections.filter((section) => section.rows.length > 0).length <= 1
   const fit = fitColumns(
     columnWidths(
@@ -584,6 +584,10 @@ export function DataTable({
     containerWidth ?? measured,
     !collapseColumns,
   )
+  // 分组的表收了列没有「+N 列」胶囊（DataGrid 不参与），在表上面写一行说收了哪几列。
+  const hiddenCount = fit.hidden.size
+  const hiddenNames = columns.flatMap((column, i) => (fit.hidden.has(i) ? [column.label] : [])).join(' · ')
+  const hiddenNote = hiddenCount > 0 ? t`+${hiddenCount} 列没显示：${hiddenNames}` : null
   const layout: GridColumnLayout[] = columns.map((column, i) => ({
     id: column.key,
     label: column.label,
@@ -613,6 +617,11 @@ export function DataTable({
     <DataGridHostProvider value={gridHost}>
       <div ref={wrap} className={`kc-an-table-wrap ${className ?? ''}`}>
         {stale && <StaleNote className="is-inline" at={stale.at} reason={stale.reason} />}
+        {hiddenNote && (
+          <p className="kc-an-table-reason kc-an-table-hidden" title={hiddenNote}>
+            {hiddenNote}
+          </p>
+        )}
         {(visible.length === 0 || empty0) && (
           <>
             <DataGrid<Item>

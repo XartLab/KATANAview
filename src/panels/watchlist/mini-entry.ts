@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useSyncExternalStore, type PointerEvent } from 'react'
+import { cnDay } from '@katanaview/market/cn-minichart'
+import { t } from '@lingui/core/macro'
+import { useEffect, useState, useSyncExternalStore, type PointerEvent } from 'react'
+import { serviceSources } from '../../connections/sources/service-sources'
 import type { DataSource } from '../../connections/sources/source-types'
 import { acquireMini, readMini, watchMini, type MiniKind } from './minichart-store'
 import type { ViewWindow } from './view-window'
@@ -19,6 +22,40 @@ export function useMiniEntry(kind: MiniKind, source: DataSource | null, symbol: 
     (listener) => watchMini(kind, source, symbol, listener),
     () => readMini(kind, source, symbol),
   )
+}
+
+/** 取数失败、画着旧柱时的那句话（悬停与读屏名里用）；when 是手里最后一笔的时间。 */
+export const staleNote = (error: string, when: string) =>
+  t({ message: `这不是当前数据：取数失败（${error}）；最后一笔 ${when}`, context: 'tooltip' })
+
+/** 除权日列表按「数据源 + 品种 + 当天」取一次；失败的不记，下次挂图再取。 */
+const exDayRequests = new Map<string, Promise<readonly string[]>>()
+
+/** 这只品种的除权除息日（cn.adjustFactors 的生效日）；null 是还没取到、取不到、或数据源没有这个数据集。 */
+export function useExDays(source: DataSource | null, symbol: string, active: boolean): readonly string[] | null {
+  const query = source ? serviceSources.query(source.id) : null
+  const key = source ? `${source.id}|${symbol}|${cnDay(source.now())}` : ''
+  const [loaded, setLoaded] = useState<{ key: string; days: readonly string[] } | null>(null)
+  useEffect(() => {
+    if (!active || !query) return
+    let live = true
+    let request = exDayRequests.get(key)
+    if (!request) {
+      request = query('cn.adjustFactors', { symbol }, new AbortController().signal).then((table) =>
+        table.rows.map((row) => new Date(Number(row.date)).toISOString().slice(0, 10)),
+      )
+      exDayRequests.set(key, request)
+      request.catch(() => exDayRequests.delete(key))
+    }
+    request.then(
+      (days) => live && setLoaded({ key, days }),
+      () => {},
+    )
+    return () => {
+      live = false
+    }
+  }, [active, query, key, symbol])
+  return loaded?.key === key ? loaded.days : null
 }
 
 /** 指针在图上的横向比例（0 到 1，按 [x0, 宽] 那一段算）。 */

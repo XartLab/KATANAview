@@ -2,7 +2,7 @@
 // 自选小图的几何（#2978）：午休不画空段、末点相对昨收着色、涨跌停对称轴贴边、竞价窄栏、日 K 的方向与排位。
 import type { Bar } from '@katanaview/market/datafeed'
 import { describe, expect, it } from 'vite-plus/test'
-import { candleShape, intradayShape, sessionDayState } from './minichart-shape'
+import { candleShape, freshness, intradayShape, sessionBase, sessionDayState } from './minichart-shape'
 
 const at = (clock: string) => Date.parse(`2026-10-27T${clock}:00+08:00`)
 const bar = (clock: string, close: number, volume = 100): Bar => ({
@@ -131,5 +131,53 @@ describe('画哪一天', () => {
     expect(sessionDayState('2026-10-26', '2026-10-27', '09:31', true)).toBe('halted')
     expect(sessionDayState('2026-10-26', '2026-10-27', '16:00', true)).toBe('halted')
     expect(sessionDayState('2026-10-30', '2026-10-31', '10:00', false)).toBe('earlier')
+  })
+})
+
+describe('分时小图的昨收与数据新旧', () => {
+  const at = (text: string) => Date.parse(`${text}+08:00`)
+  const bar = (text: string, close: number) => ({
+    time: at(text),
+    open: close,
+    high: close,
+    low: close,
+    close,
+    volume: 1,
+  })
+  const bars = [bar('2026-10-26T15:00:00', 20), bar('2026-10-27T09:31:00', 10)]
+  const session = { day: '2026-10-27', bars: bars.slice(1), previousClose: 20 }
+  const base = (isToday: boolean, prevClose: number | null, exDays: string[] | null) =>
+    sessionBase({ bars, session, isToday, prevClose, exDays })
+
+  it('今天用行情给的昨收', () => {
+    expect(base(true, 10.1, null)).toEqual({ base: 10.1, exRights: null })
+  })
+  it('没有交易所昨收时，只有确认没除权才用前一天最后一根收盘', () => {
+    expect(base(false, 10.1, [])).toEqual({ base: 20, exRights: null })
+    expect(base(true, null, ['2026-10-01'])).toEqual({ base: 20, exRights: null })
+    expect(base(false, 10.1, ['2026-10-27'])).toEqual({ base: null, exRights: 'yes' })
+    expect(base(true, null, null)).toEqual({ base: null, exRights: 'unknown' })
+  })
+  it('没有昨收时只画价格线：没有基线、涨跌停带，颜色取平', () => {
+    const shape = intradayShape({
+      bars: session.bars,
+      base: null,
+      band: null,
+      mode: 'auto',
+      auction: true,
+      width: 100,
+      height: 30,
+    })!
+    expect(shape.price).not.toBe('')
+    expect(shape.baseY).toBeNull()
+    expect(shape.tone).toBe('flat')
+    expect(shape.auction!.tone).toBe('flat')
+  })
+  it('取数失败：有旧柱是「不是当前数据」，换了日是取数失败而不是停牌', () => {
+    expect(freshness('超时', 'today')).toBe('stale')
+    expect(freshness('超时', 'earlier')).toBe('stale')
+    expect(freshness('超时', 'halted')).toBe('failed')
+    expect(freshness(null, 'halted')).toBe('halted')
+    expect(freshness(null, 'today')).toBe('current')
   })
 })

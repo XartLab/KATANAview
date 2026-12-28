@@ -4,7 +4,7 @@ import { t } from '@lingui/core/macro'
 import { memo, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { DataSource } from '../../connections/sources/source-types'
 import { formatChange, formatPrice } from '../kit/symbol/watchlist-model'
-import { useMiniEntry, type MiniGate } from './mini-entry'
+import { staleNote, useMiniEntry, type MiniGate } from './mini-entry'
 import { candleShape } from './minichart-shape'
 import { MiniDash } from './MiniDash'
 import { changePart, hoverAt, MiniReadout, type Hover, type Part } from './MiniReadout'
@@ -60,6 +60,9 @@ function DailyChart({ symbol, source, count, precision, last }: DailyProps) {
     why = entry.error ? t({ message: `取不到日 K：${entry.error}`, context: 'tooltip' }) : null
   else if (entry.bars.length === 0) why = t({ message: '数据源没给这只品种的日 K', context: 'tooltip' })
 
+  const lastDay = tail ? new Date(tail.time).toISOString().slice(0, 10) : ''
+  const stale = entry.error && tail ? staleNote(entry.error, lastDay) : null
+
   const digits = precision ?? 2
   const readout = (): Part[] => {
     const candle = hover && shape ? shape.candles[hover.index] : undefined
@@ -88,6 +91,7 @@ function DailyChart({ symbol, source, count, precision, last }: DailyProps) {
       className="kc-mini"
       data-mini="daily"
       data-state={shape && why === null ? 'drawn' : why ? 'dash' : 'empty'}
+      data-stale={stale ? true : undefined}
       aria-busy={entry.loading || undefined}
     >
       {why ? (
@@ -98,15 +102,17 @@ function DailyChart({ symbol, source, count, precision, last }: DailyProps) {
           height={box.height}
           className="kc-mini-svg"
           role="img"
-          aria-label={
+          aria-label={[
             lastCandle?.change === null || !lastCandle
               ? t`近 ${candleCount} 根日 K`
-              : t`近 ${candleCount} 根日 K：${formatChange(lastCandle.change)}`
-          }
+              : t`近 ${candleCount} 根日 K：${formatChange(lastCandle.change)}`,
+            ...(stale ? [stale] : []),
+          ].join(' · ')}
           shapeRendering="crispEdges"
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
         >
+          {stale && <title>{stale}</title>}
           {shape.rects.map((rect, i) => (
             <g key={shape.candles[i].bar.time} className={`kc-mini-candle is-${rect.tone}`}>
               <line x1={rect.x} x2={rect.x} y1={rect.high} y2={rect.low} />
