@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { urlCarriesSecret } from './secret'
+import { looksLikeSecret } from '../panels/run-center/ai-params'
 import { msg } from '@lingui/core/macro'
 import type { DatasetField } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'
@@ -106,6 +106,23 @@ export function startingPage(template: PageTemplate, dataset: string, fields: re
  * URL 嵌入页只有名字和网址。网址照看板「网页」格查（analysis/web-page.ts 的 checkTemplate）；这里不知道应用自己的来源，
  * 也不分开发与正式构建，那两条在编辑器保存和面板打开时按实际环境再查。
  */
+const SECRET_PARAM =
+  /(apikey|accesskey|secret|token|passw(or)?d|pwd|passphrase|credential|signature)$|^(key|sig|auth|authorization|session|sessionid)$/
+
+/** 网址的查询与 # 后面带没带密钥：按参数名认，再看值像不像密钥。 */
+export function urlCarriesSecret(url: string): boolean {
+  return url
+    .split(/[?#&;]/)
+    .slice(1)
+    .some((pair) => {
+      const [name = '', ...rest] = pair.split('=')
+      return (
+        rest.length > 0 &&
+        (SECRET_PARAM.test(name.toLowerCase().replace(/[-_]/g, '')) || looksLikeSecret(rest.join('=')))
+      )
+    })
+}
+
 function checkEmbed(
   name: string,
   value: unknown,
