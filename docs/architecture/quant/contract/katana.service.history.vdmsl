@@ -1,0 +1,111 @@
+-- @title: 运行记录
+-- 只记本机服务亲眼收到的引擎状态。没有依据的时段读作不知道，不补、不猜。
+-- 不评判引擎的状态对不对，也不规定文件格式。
+module katana_service_history
+exports
+  types struct Frame; struct Span; struct Log; struct File; struct Known; Reading
+  functions
+    isEvidence : [Frame] * Frame +> bool;
+    record : seq of Span * Frame * token +> seq of Span;
+    readingAt : Log * nat +> Reading;
+    keep : seq of File * nat +> seq of File
+definitions
+types
+  -- 收到的一帧。at 是本机服务的墙钟毫秒，beat 是引擎写在帧里的时刻。
+  Frame ::
+    source : token  -- 哪一次连接；断开重连、服务重启都换新的
+    beat   : token  -- 引擎自己的时刻，只比相等
+    at     : nat;
+
+  -- 一段连续有依据的时间，两端都收到过帧。condition 是状态、账户加被拦原因，只比相等。
+  Span ::
+    source    : token
+    condition : token
+    since     : nat
+    until     : nat
+  inv s == s.since <= s.until;
+
+  -- 三层依据，各按写入先后排。
+  Log ::
+    service  : seq of Span  -- 本机服务开着
+    engine   : seq of Span  -- 收得到引擎的帧
+    instance : seq of Span; -- 帧里有这个实例
+
+  Known :: condition : token;
+
+  -- NoRecord=服务没开或记录不在了，NoEngine=服务开着但收不到引擎，NotThere=引擎在但没有这个实例
+  Reading = <NoRecord> | <NoEngine> | <NotThere> | Known;
+
+  -- 一个存档文件，按写入先后排，最后一个正在写。
+  File ::
+    lastAt : nat   -- 最后写入的墙钟毫秒
+    bytes  : nat1;
+
+values
+  -- 毫秒。同 packages/market/src/wire/engine.ts 的引擎快照有效期（2026-12-26）。
+  maxGapMs : nat = 3000;
+  -- 毫秒，30 天。界面最长看 7 天，留足回头查的余量（2026-12-26）。
+  maxAgeMs : nat = 2592000000;
+  -- 字节，32 MiB。一个数据目录下全部运行记录合计（2026-12-26）。
+  maxBytes : nat = 33554432;
+
+functions
+  -- REQ-8 引擎连上时会先补发旧的一帧，所以一次连接的头一帧不算依据；引擎的时刻没变也不算。
+  isEvidence : [Frame] * Frame +> bool
+  isEvidence(prior, next) ==
+    prior <> nil and prior.source = next.source and prior.beat <> next.beat;
+
+  -- 同一次连接、前后不超过 3 秒才算接得上。时钟拨动超过 3 秒就断开。
+  joins : Span * Frame +> bool
+  joins(s, f) ==
+    s.source = f.source and abs (f.at - s.until) <= maxGapMs;
+
+  later : nat * nat +> nat
+  later(a, b) == if a >= b then a else b;
+
+  -- REQ-9 状态没变就把末段延长，变了或接不上才添一段。以前的段不改。
+  record : seq of Span * Frame * token +> seq of Span
+  record(spans, f, now) ==
+    if spans = [] or not joins(spans(len spans), f)
+    then spans ^ [mk_Span(f.source, now, f.at, f.at)]
+    else let last = spans(len spans), edge = later(last.until, f.at) in
+         let grown = spans ++ {len spans |-> mk_Span(last.source, last.condition, last.since, edge)} in
+         if last.condition = now then grown
+         else grown ^ [mk_Span(f.source, now, edge, edge)]
+  post RESULT <> [] and len RESULT in set {len spans, len spans + 1} and
+       RESULT(len RESULT).condition = now and
+       (forall i in set inds spans & i < len spans => RESULT(i) = spans(i)) and
+       (len RESULT = len spans => spans(len spans).condition = now);
+
+  covering : seq of Span * nat +> [Span]
+  covering(spans, t) ==
+    let hits = [spans(i) | i in set inds spans & spans(i).since <= t and t <= spans(i).until] in
+    if hits = [] then nil else hits(len hits);
+
+  -- REQ-8 只有盖住这一刻的段才说得出状态。重叠时以后写的为准：时钟回拨、两个服务同时记都这样判。
+  readingAt : Log * nat +> Reading
+  readingAt(log, t) ==
+    let hit = covering(log.instance, t) in
+    if hit <> nil then mk_Known(hit.condition)
+    elseif covering(log.engine, t) <> nil then <NotThere>
+    elseif covering(log.service, t) <> nil then <NoEngine>
+    else <NoRecord>;
+
+  total : seq of File +> nat
+  total(files) ==
+    if files = [] then 0 else (hd files).bytes + total(tl files)
+  measure len files;
+
+  overdue : seq of File * nat +> bool
+  overdue(files, now) ==
+    total(files) > maxBytes or now - (hd files).lastAt > maxAgeMs
+  pre files <> [];
+
+  -- REQ-10 从最旧的整份删起，两条都满足就停。正在写的那份不删。
+  keep : seq of File * nat +> seq of File
+  keep(files, now) ==
+    if len files > 1 and overdue(files, now) then keep(tl files, now) else files
+  post (files <> [] => RESULT <> [] and RESULT(len RESULT) = files(len files)) and
+       (len RESULT > 1 => not overdue(RESULT, now))
+  measure len files;
+end katana_service_history

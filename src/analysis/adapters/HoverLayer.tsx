@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 
 /** 悬停小卡的内容：标题一行，下面一列「名字 → 值」。 */
@@ -18,10 +18,12 @@ const SELECTOR = '[data-slot="theme-member"][data-code], [data-slot="timeline-ca
 export function HoverLayer({
   cards,
   children,
+  root,
 }: {
   /** 代码 → 小卡内容；没有的代码不出小卡。 */
   cards: ReadonlyMap<string, HoverInfo>
   children: ReactNode
+  root?: Ref<HTMLDivElement>
 }) {
   const [open, setOpen] = useState<{ code: string; left: number; top: number } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -47,6 +49,7 @@ export function HoverLayer({
   const info = open ? cards.get(open.code) : undefined
   return (
     <div
+      ref={root}
       className="kc-an-hover-root"
       onPointerOver={(event) => show(event.target)}
       onPointerOut={hide}

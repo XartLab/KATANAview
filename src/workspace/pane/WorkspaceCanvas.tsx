@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Splitter } from '@katana-ui/react'
+import { openMenuPanel } from '../open-menu-panel'
 import { currentSymbol } from '../current-symbol'
 import { isHotkey } from '../../hotkeys/match'
 import { usePackCatalog } from '../../panels/pack-catalog'
@@ -29,6 +30,8 @@ import {
 import { catalogSettings } from '../../panels/catalog-settings'
 import { openPanels } from '../../panels/catalog-view'
 import { resolveSettings } from '../../panels/kit/config'
+import { BookDockSlot } from '../../panels/order-book/book-dock-slot'
+import { DockBook } from './DockBook'
 import { DockLayout } from '../../panels/kit/DockLayout'
 import { settingsOpeners } from '../../panels/kit/settings/settings-opener'
 import { sameConfig } from '../../panels/kit/settings/settings-model'
@@ -48,19 +51,21 @@ import {
   MAX_PANES,
   MAX_WORKSPACES,
   type ConsoleWorkspace,
+  type PaneId,
   type WorkspacePane,
 } from '../model'
 import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
 import { togglePaneFullscreen, useFullscreen } from './pane-fullscreen'
 import { placeNewPanel } from '../templates/catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
+import { FloatingPane } from './FloatingPane'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
 import { CloseConfirmDialog } from '../close/CloseConfirmDialog'
 import { useCloseConfirm } from '../close/use-close-confirm'
 import { gentle } from '../../styles/motion'
 import { usePaneFlip } from './use-pane-flip'
-import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, type SplitNode } from './split-tree'
+import { byDirection, clampSplitRatio, minimumSpan, paneNeighbour, splitLeaves, type SplitNode } from './split-tree'
 import type { ConsoleController } from '../store'
 
 /** 主区域的 id：「跳到主内容」链接的落点（shell/SkipLink）。 */
@@ -80,11 +85,13 @@ const splitText = (row: boolean, value: number) => {
 
 function SplitBranch({
   node,
+  hiddenPanes,
   path,
   onResize,
   renderPane,
 }: {
   node: SplitBranchNode
+  hiddenPanes: readonly PaneId[]
   path: number[]
   onResize: (ratio: number, path: number[]) => void
   renderPane: (id: string) => ReactNode
@@ -115,16 +122,26 @@ function SplitBranch({
     if (row) ref.current.style.gridTemplateColumns = tracks(value)
     else ref.current.style.gridTemplateRows = tracks(value)
   }
+  const hidden = (child: SplitNode) =>
+    hiddenPanes.length > 0 && splitLeaves(child).every((id) => hiddenPanes.includes(id))
   const render = (child: SplitNode, index: number) =>
     child.kind === 'pane' ? (
       renderPane(child.instanceId)
     ) : (
-      <SplitBranch node={child} path={[...path, index]} onResize={onResize} renderPane={renderPane} />
+      <SplitBranch
+        node={child}
+        hiddenPanes={hiddenPanes}
+        path={[...path, index]}
+        onResize={onResize}
+        renderPane={renderPane}
+      />
     )
 
   return (
     <div ref={ref} className={`kc-split-branch kc-split-${node.axis}`} style={style}>
-      <div className="kc-split-child">{render(node.children[0], 0)}</div>
+      <div className="kc-split-child" hidden={hidden(node.children[0])}>
+        {render(node.children[0], 0)}
+      </div>
       <Splitter
         axis={node.axis}
         ratio={ratio}
@@ -142,7 +159,9 @@ function SplitBranch({
         className="kc-splitter"
         gripClassName="kc-splitter-grip"
       />
-      <div className="kc-split-child">{render(node.children[1], 1)}</div>
+      <div className="kc-split-child" hidden={hidden(node.children[1])}>
+        {render(node.children[1], 1)}
+      </div>
     </div>
   )
 }
@@ -194,6 +213,7 @@ function ActivePanel({
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) => {
+      if (dialog.type === 'help') return void controller.openHelp(dialog.address)
       if (dialog.type === 'instruments') return openDialog({ ...dialog, widgetId: widget.id, symbol: widget.symbol })
       // 建提醒没带品种（运行中心这类自己没有品种的面板）：用工作区里在看的品种；一个都没有就先开品种搜索。
       if (dialog.type === 'alert' && !dialog.id && !dialog.symbol) {
@@ -234,7 +254,15 @@ function ActivePanel({
         <DockLayout ctx={ctx} panelName={panelName(widget.kind)}>
           <PanelBoundary resetKey={widget}>
             <LoadingBoundary what={widgetLabel(widget)} fill>
-              <Body ctx={ctx} />
+              {widget.kind === 'orderBook' ? (
+                <BookDockSlot.Provider
+                  value={<DockBook controller={controller} ws={workspace.id} bookId={widget.id} />}
+                >
+                  <Body ctx={ctx} />
+                </BookDockSlot.Provider>
+              ) : (
+                <Body ctx={ctx} />
+              )}
             </LoadingBoundary>
           </PanelBoundary>
         </DockLayout>
@@ -266,6 +294,10 @@ export function WorkspaceCanvas({
   onOpenWorkspace,
   openDialog,
   catalogHost,
+  hiddenPanes = [],
+  rememberScene,
+  tradingDesk = false,
+  embedded = false,
 }: {
   workspace: ConsoleWorkspace
   controller: ConsoleController
@@ -273,6 +305,12 @@ export function WorkspaceCanvas({
   openDialog: (dialog: ShellDialog) => void
   /** 面板目录要的工作区现状写到这里（#2280）：外壳建好、顶栏的「+」也读它；不给就只给画布里的目录用。 */
   catalogHost?: CatalogHostStore
+  /** 收起交易侧栏时只隐藏格子，保留页签状态、订阅和分割比例。 */
+  hiddenPanes?: readonly PaneId[]
+  rememberScene?: (id: string, ids: string) => { id: string; ids: string } | null
+  tradingDesk?: boolean
+  /** 同页嵌入多个工作区时由宿主提供主区域和跳转目标。 */
+  embedded?: boolean
 }) {
   const { t } = useLingui()
   // 拖面板标题重排布局（#1840）：拖动状态在这个小 store 里，只有 PaneDropOverlay 订阅；落下去后各格子用 FLIP 滑到新位置。
@@ -311,13 +349,13 @@ export function WorkspaceCanvas({
   const workspaceIds = useSelector(controller.store, (state) =>
     state.workspace.workspaces.map((item) => item.id).join(),
   )
-  const idsRef = useRef(workspaceIds)
-  const shownWorkspace = useRef(workspace.id)
+  const ownHistory = useRef({ id: workspace.id, ids: workspaceIds })
   useLayoutEffect(() => {
-    const previousId = shownWorkspace.current
-    const previousIds = idsRef.current.split(',')
-    shownWorkspace.current = workspace.id
-    idsRef.current = workspaceIds
+    const previous = rememberScene ? rememberScene(workspace.id, workspaceIds) : ownHistory.current
+    ownHistory.current = { id: workspace.id, ids: workspaceIds }
+    if (!previous) return
+    const previousId = previous.id
+    const previousIds = previous.ids.split(',')
     const canvas = canvasRef.current
     const index = workspaceIds.split(',').indexOf(workspace.id)
     const from = previousIds.indexOf(previousId)
@@ -335,10 +373,10 @@ export function WorkspaceCanvas({
       canvas.style.transform = ''
       canvas.style.opacity = ''
     })
-  }, [workspace.id, workspaceIds])
+  }, [workspace.id, workspaceIds, rememberScene])
   const onDragStart = (event: PointerEvent<HTMLElement>) => {
     // 只剩一格看得见（最大化、窄屏）时没处可放。
-    if (visiblePaneId !== null) return
+    if (event.nativeEvent.view !== window || visiblePaneId !== null) return
     const origin = dragOrigin(event.nativeEvent)
     const pane = layout.panes.find((item) => item.id === origin?.paneId)
     const index = origin?.index ?? pane?.activeWidgetIndex ?? -1
@@ -409,6 +447,10 @@ export function WorkspaceCanvas({
     market: workspace.market,
     open,
     reveal: ({ paneId, index }) => {
+      if (layout.panes.find((pane) => pane.id === paneId)?.widgets[index]?.kind === 'backtest') {
+        controller.openBacktest(workspace.id, layout.focusedPaneId)
+        return
+      }
       // 别的格子最大化着时先还原，不然跳过去也看不见。
       if (layout.maximizedPaneId !== null && layout.maximizedPaneId !== paneId)
         controller.maximizePane(workspace.id, layout.maximizedPaneId)
@@ -428,7 +470,7 @@ export function WorkspaceCanvas({
     const widget = pane.widgets[pane.activeWidgetIndex] ?? null
     const actions: PaneFrameActions = {
       onFocus: () => controller.focusPane(workspace.id, id),
-      onChoose: (kind, settings) => controller.addWidget(workspace.id, id, kind, settings),
+      onChoose: (kind, settings) => openMenuPanel(controller, workspace.id, id, kind, settings),
       onSelectTab: (index) => controller.selectWidgetTab(workspace.id, id, index),
       onCloseTab: (index, focusAfter) =>
         closing.request(
@@ -484,6 +526,7 @@ export function WorkspaceCanvas({
       },
     }
     const frame = {
+      tradePaneId: tradingDesk ? id : undefined,
       widgets: pane.widgets,
       activeWidgetIndex: pane.activeWidgetIndex,
       position: layout.panes.indexOf(pane) + 1,
@@ -503,19 +546,25 @@ export function WorkspaceCanvas({
     }
     return (
       <CatalogHostContext.Provider key={id} value={hostStore}>
-        <div className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`} data-pane-id={id}>
-          {widget ? (
-            <ActivePanel
-              key={widget.id}
-              workspace={workspace}
-              widget={widget}
-              controller={controller}
-              openDialog={openDialog}
-              frame={frame}
-            />
-          ) : (
-            <PaneFrame {...frame} />
-          )}
+        <div
+          className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
+          data-pane-id={id}
+          data-panel-kind={widget?.kind}
+        >
+          <FloatingPane title={widget ? widgetLabel(widget) : workspace.name}>
+            {widget ? (
+              <ActivePanel
+                key={widget.id}
+                workspace={workspace}
+                widget={widget}
+                controller={controller}
+                openDialog={openDialog}
+                frame={frame}
+              />
+            ) : (
+              <PaneFrame {...frame} />
+            )}
+          </FloatingPane>
         </div>
       </CatalogHostContext.Provider>
     )
@@ -545,14 +594,22 @@ export function WorkspaceCanvas({
 
   const paneLabel = (pane: WorkspacePane) =>
     pane.widgets[pane.activeWidgetIndex] ? panelName(pane.widgets[pane.activeWidgetIndex].kind) : t`空白区域`
+  const Container = embedded ? 'section' : 'main'
   return (
-    <main ref={mainRef} id={MAIN_ID} tabIndex={-1} className="kc-main" onKeyDown={onChartTab}>
+    <Container
+      ref={mainRef}
+      id={embedded ? undefined : MAIN_ID}
+      tabIndex={-1}
+      className="kc-main"
+      onKeyDown={onChartTab}
+    >
       {narrow && layout.panes.length > 1 && (
         <nav className="kc-mobile-pane-tabs" aria-label={t`工作区区域`}>
           {layout.panes.map((pane) => (
             <button
               type="button"
               key={pane.id}
+              hidden={hiddenPanes.includes(pane.id)}
               aria-current={layout.focusedPaneId === pane.id ? 'page' : undefined}
               onClick={() => controller.focusPane(workspace.id, pane.id)}
             >
@@ -572,6 +629,7 @@ export function WorkspaceCanvas({
           <SplitBranch
             key={workspace.id}
             node={layout.tree}
+            hiddenPanes={visiblePaneId ? [] : hiddenPanes}
             path={[]}
             onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
             renderPane={renderPane}
@@ -580,6 +638,6 @@ export function WorkspaceCanvas({
       </div>
       <PaneDropOverlay store={dragStore} />
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
-    </main>
+    </Container>
   )
 }

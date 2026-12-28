@@ -135,3 +135,59 @@ describe('格子满了的出路', () => {
     expect(await openInNewWorkspace(controller, offers[0])).toMatchObject({ ok: false })
   })
 })
+
+describe('面板菜单里的账户入口', () => {
+  it('从空格子选交易时新开账户成交页，再从已满的格子选其它明细只聚焦这份账户', () => {
+    const { controller, workspaceId, layout } = setup()
+    const { id } = openPanel(controller, workspaceId, 'p2', 'trades')
+    const target = () => layout().panes.find((pane) => pane.id === 'p2')!
+    const active = () => target().widgets[target().activeWidgetIndex]
+    expect(active()).toMatchObject({ kind: 'accounts', id, config: { settings: { accountTab: 'fills' } } })
+    controller.panelAction(id!, { type: 'set', key: 'account', value: 'selected' })
+    controller.panelAction(id!, { type: 'set', key: 'accountList', value: true })
+    controller.addWidget(workspaceId, 'p2', 'watchlist')
+    controller.maximizePane(workspaceId, 'p1')
+    for (const [kind, tab] of [
+      ['orders', 'orders'],
+      ['positions', 'positions'],
+      ['journal', 'journal'],
+      ['accounts', 'journal'],
+    ]) {
+      expect(openPanel(controller, workspaceId, 'p1', kind)).toEqual({ id, offered: false })
+      expect(active().id).toBe(id)
+      expect(active().config.settings.account).toBe('selected')
+      expect(active().config.settings.accountTab ?? 'positions').toBe(tab)
+      expect(active().config.settings.accountList).not.toBe(true)
+      expect(layout().focusedPaneId).toBe('p2')
+      expect(layout().maximizedPaneId).toBeNull()
+    }
+    expect(target().widgets).toHaveLength(2)
+    expect(offers).toEqual([])
+  })
+
+  it('满格后换新格也开账户子页，不复用别的工作区的账户', () => {
+    const { controller, workspaceId } = setup()
+    const other = controller.createWorkspace('ws-other')!
+    const otherId = controller.addWidget(other, 'p1', 'accounts')
+    expect(otherId).not.toBeNull()
+    expect(openPanel(controller, workspaceId, 'p1', 'orders')).toEqual({ id: null, offered: true })
+    expect(openInNewPane(controller, offers[0])).toEqual({ ok: true })
+    const layout = controller.store.state.workspace.workspaces.find((item) => item.id === workspaceId)!.layout
+    const pane = layout.panes.find((item) => item.id === layout.focusedPaneId)!
+    expect(pane.widgets[0]).toMatchObject({ kind: 'accounts', config: { settings: { accountTab: 'orders' } } })
+    expect(pane.widgets[0].id).not.toBe(otherId)
+  })
+
+  it('带初始设置的专业日志和直接创建的订单仍可独立使用', () => {
+    const { controller, workspaceId, layout } = setup()
+    const legacy = controller.addWidget(workspaceId, 'p2', 'orders')
+    const custom = openPanel(controller, workspaceId, 'p2', 'journal', { account: 'custom' }).id
+    openPanel(controller, workspaceId, 'p2', 'accounts')
+    openPanel(controller, workspaceId, 'p2', 'orders')
+    expect(layout().panes.find((pane) => pane.id === 'p2')?.widgets).toMatchObject([
+      { kind: 'orders', id: legacy },
+      { kind: 'journal', id: custom, config: { settings: { account: 'custom' } } },
+      { kind: 'accounts', config: { settings: { accountTab: 'orders' } } },
+    ])
+  })
+})

@@ -24,7 +24,7 @@ export function Segmented({
   return (
     <ToggleGroup
       className={`k-seg${size ? ` ${size}` : ''}`}
-      variant={size ?? 'default'}
+      size={size}
       value={value}
       onValueChange={onValue}
       aria-label={label}

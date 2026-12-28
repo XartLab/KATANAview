@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Board: event calendar, header bars and advance/decline counts.** The A-share event calendar is now fetched in the background when the service starts, and while it is still loading the tile says it is still fetching and fills in by itself instead of showing a timeout (a timeout now means the upstream really did not answer). The advance/decline distribution in the intraday header fits the tile at 1600x900, so the tallest bar''s count and the second line of each range label are no longer cut off. Advancing, unchanged and declining counts are now the sum of the distribution bins everywhere (intraday, after the close, past days), so the same day no longer reads 704/4631 in one place and 747/4846 in another; the counts exclude the Beijing exchange, which the upstream distribution does not carry. (#3124)'
+time: 2026-12-26T19:10:00+08:00

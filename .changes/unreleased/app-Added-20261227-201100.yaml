@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "Import or paste Pine scripts, edit saved files beside your chart, and run strategies in the backtest panel. Running an edited file updates its chart layer and keeps your input settings."
+time: 2026-12-27T20:11:00+08:00

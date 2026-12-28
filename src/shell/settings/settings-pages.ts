@@ -85,7 +85,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'updown',
         title: msg`涨跌颜色`,
         description: msg({
-          message: '绿涨红跌（默认）或红涨绿跌；所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变',
+          message:
+            '跟市场（默认，A 股看板红涨绿跌、其余绿涨红跌），或者选定一种；选定后所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变',
           context: 'tooltip',
         }),
       },
@@ -236,17 +237,32 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'master',
         title: msg`提示音`,
         description: msg({
-          message: '价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧',
+          message: '提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'set',
+        title: msg`套装`,
+        description: msg({
+          message: '提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听',
           context: 'tooltip',
         }),
       },
       { id: 'volume', title: msg`音量`, description: msg({ message: '提示音的大小', context: 'tooltip' }) },
-      { id: 'preview', title: msg`试听`, description: msg({ message: '试听提醒与各档轻提醒', context: 'tooltip' }) },
       {
         id: 'events',
         title: msg`按事件`,
         description: msg({
-          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听',
+          message: '提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'voice',
+        title: msg`语音播报`,
+        description: msg({
+          message: '价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听',
           context: 'tooltip',
         }),
       },
@@ -332,6 +348,14 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'cache',
         title: msg`本地历史数据`,
         description: msg({ message: '图表与回放取过的 K 线存在本机：看占用、清空本地历史', context: 'tooltip' }),
+      },
+      {
+        id: 'trades',
+        title: msg`逐笔成交存档`,
+        description: msg({
+          message: '一直录选中永续的逐笔成交：录哪些、留几天、最多占多少、补到了哪儿',
+          context: 'tooltip',
+        }),
       },
     ],
     Page: ReplaySettingsPage,

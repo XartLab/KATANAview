@@ -49,6 +49,7 @@ export function myStuffRows(tab: MyStuffTab, sources: MyStuffSources): MyStuffRo
   switch (tab) {
     case 'scripts':
       return sources.scripts.map((saved) => {
+        if (saved.language === 'pine') return { key: saved.id, name: saved.name, type: msg`Pine 脚本`, current: false }
         const check = parseScript(saved.script)
         return {
           key: saved.id,

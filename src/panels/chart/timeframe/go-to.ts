@@ -9,6 +9,7 @@ import {
   barEnds,
   centeredOn,
   firstFrom,
+  fitFocus,
   focusWindow,
   landingNote,
   lastUpTo,
@@ -19,6 +20,7 @@ import {
   type RangePreset,
 } from './go-to-date'
 import { liveCharts } from '../live-charts'
+import { dropLook, peekLook, setLookFlusher } from './look-request'
 import { chooseTimeframe } from '../shared'
 import type { ChartStatus } from '../trade/trade-feed'
 
@@ -133,8 +135,11 @@ export function connectChart(
     if (status.state !== 'ready') return
     ready = true
     readySymbols.set(id, symbol)
+    // 等着的看图是别的品种的：这张图已经换了品种，旧待办作废
+    if (peekLook(id) && peekLook(id)?.symbol !== symbol) dropLook(id)
     run()
     flushFocus(id)
+    flushLook(id)
   })
   const connected: Attached = attached
   const history = connected.loadUntil ? { loadUntil: connected.loadUntil } : null
@@ -168,6 +173,17 @@ export function showSymbolRange(id: string, symbol: string, from: number, to: nu
   flushFocus(id)
 }
 
+/** 提醒的「看图」待办（look-request.ts）：图连着这个品种、数据到了就取走一次，停在触发的那一根（十字线落在上面）。 */
+function flushLook(id: string) {
+  const look = peekLook(id)
+  if (!look || !liveCharts.get(id) || readySymbols.get(id) !== look.symbol) return
+  dropLook(id)
+  void goToTime(id, look.at, look.view()).then((result) => {
+    if (!result.ok && result.message !== superseded()) setViewNote(id, result.message)
+  })
+}
+setLookFlusher(flushLook)
+
 function flushFocus(id: string) {
   const focus = focusing.get(id)
   const chart = liveCharts.get(id)
@@ -175,7 +191,7 @@ function flushFocus(id: string) {
   clearTimeout(focus.timer)
   focusing.delete(id)
   const window = focusWindow(focus.from, focus.to, chart.options().intervalMs)
-  void showCustomRange(id, window.from, window.to, focus.view()).then((result) => {
+  void showCustomRange(id, window.from, window.to, focus.view(), focus).then((result) => {
     if (!result.ok && result.message !== superseded()) setViewNote(id, result.message)
   })
 }
@@ -309,7 +325,13 @@ export async function goToTime(id: string, target: number, view: View): Promise<
 // ── 自定义区间 ──
 
 /** 把可见范围设成开盘时间在 [from, to] 里的那些柱；这一段里一根柱也没有时不动图，说明。 */
-export async function showCustomRange(id: string, from: number, to: number, view: View): Promise<GoResult> {
+export async function showCustomRange(
+  id: string,
+  from: number,
+  to: number,
+  view: View,
+  focus?: Pick<Focus, 'from' | 'to'>,
+): Promise<GoResult> {
   const epoch = begin(id)
   setViewNote(id, null)
   const chart = liveCharts.get(id)
@@ -332,9 +354,18 @@ export async function showCustomRange(id: string, from: number, to: number, view
     )
   }
   chart.setVisibleTimeRange({ from, to })
+  // 时间轴按右端截断。补完历史后用显示柱的实际坐标判断，避免按旧下标定位。
+  const visible = chart.visibleLogicalRange()
+  if (focus && visible) {
+    const left = chart.timeToCoordinate(focus.from)
+    const right = chart.timeToCoordinate(focus.to)
+    if (left !== null && left < 0 && right !== null) {
+      chart.setVisibleLogicalRange(fitFocus(chart.coordinateToLogical(left), chart.coordinateToLogical(right), visible))
+    }
+  }
   post(id, [
     times[0] > from ? shortfall(id, loaded, times[0], view) : null,
-    clipped(chart.visibleLogicalRange(), first),
+    clipped(chart.visibleLogicalRange(), focus ? firstFrom(times, focus.from) : first),
   ])
   return { ok: true }
 }

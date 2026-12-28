@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { useState } from 'react'
 import { formatMonthDayMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { TextInput } from '../../ui/TextInput'
@@ -48,6 +49,7 @@ export function ImportPreviewCard({
   onCancel: () => void
 }) {
   const { t } = useLingui()
+  const zone = useDisplayZone()
   const [passphrase, setPassphrase] = useState('')
   const summary = changeSummary(preview.categories, choices, excluded)
   const steps = summary.added + summary.replaced
@@ -68,7 +70,7 @@ export function ImportPreviewCard({
   }
   const head = [
     sourceKindName(preview.kind),
-    Number.isFinite(createdAt) ? t`备份于 ${formatMonthDayMinute(createdAt)}` : '',
+    Number.isFinite(createdAt) ? t`备份于 ${formatMonthDayMinute(createdAt, zone)}` : '',
     preview.appVersion ? t`版本 ${preview.appVersion}` : '',
   ].filter(Boolean)
 

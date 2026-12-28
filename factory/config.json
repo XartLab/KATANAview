@@ -2,6 +2,14 @@
   "concurrency": 3,
   "max_rounds": 3,
   "base_branch": "main",
+  "decision_docs": [
+    "AGENTS.md",
+    "docs/decisions.md",
+    "docs/agents/invariants.md",
+    "docs/architecture/adr/*.md",
+    "packages/chart/docs/architecture/adr/*.md",
+    "docs/contributing/*.md"
+  ],
   "merge_method": "squash",
   "labels": {
     "queue": "factory",

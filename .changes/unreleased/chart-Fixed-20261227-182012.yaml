@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: Bar markers clear neighboring candle wicks when zoomed out.
+time: 2026-12-27T18:20:12.8704713+08:00
