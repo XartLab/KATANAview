@@ -16,6 +16,7 @@ import { withResample } from '@katanaview/market/resample-feed'
 import { limitUpWindows, type LimitWindow } from '@katanaview/market/cn-limit-window'
 import { flagsOf, isTradingDay, rulesFor } from '@katanaview/market/rules'
 import type { Bar, BarsRequest, BarsSubscription, SimAshareRows, SimChangeEvent } from '@katanaview/market/sim'
+import { happenedBy } from '@katanaview/market/sim'
 import type { CnBoardType } from '@katanaview/market/wire/cn/boards'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
@@ -229,7 +230,10 @@ export function createAshareUniverse(): AshareUniverse {
   const sealAt = (date: string, minute: number) => minuteStart(date, minute) + MINUTE
   const auction = (date: string) => beijing(date, '09:25')
 
-  function poolRows(dataset: string, date: string): DatasetRow[] {
+  /** now 是取数的时刻（回放时是回放时刻）：只留那一刻已经发生的行。 */
+  const poolRows = (dataset: string, date: string, now = Number.POSITIVE_INFINITY): DatasetRow[] =>
+    dayPoolRows(dataset, date).filter((row) => happenedBy(dataset, row, now))
+  function dayPoolRows(dataset: string, date: string): DatasetRow[] {
     const rows = day(date)
     const items = list()
     const trading = datesUntil(date)

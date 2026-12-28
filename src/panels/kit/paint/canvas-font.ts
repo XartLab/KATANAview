@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentRendering } from '../../../styles/appearance'
 import type { TextTier } from '../../../styles/type-scale'
 
 /**
@@ -13,6 +14,7 @@ const FALLBACK_FAMILY: Record<CanvasFontRole, string> = { sans: 'sans-serif', mo
 export function canvasFont(element: Element, size: TextTier | number, role: CanvasFontRole): string {
   const style = getComputedStyle(element)
   const family = style.getPropertyValue(`--font-${role}`).trim() || FALLBACK_FAMILY[role]
-  if (typeof size === 'number') return `${size}px ${family}`
+  // 用户按面板调的字号也乘「设置 › 渲染」的全局缩放；档名的字号在 CSS 变量里已经乘过。
+  if (typeof size === 'number') return `${Math.round(size * currentRendering().textScale)}px ${family}`
   return `${style.getPropertyValue(`--text-${size}-size`).trim() || '12px'} ${family}`
 }

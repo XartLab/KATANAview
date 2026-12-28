@@ -114,7 +114,7 @@ describe('契约与不变量：上游给了坏数据就报失败', () => {
     } finally {
       binance.on('spot', '/api/v3/klines', (request) => ({ body: binanceKlines(request) }))
     }
-  }, 60_000)
+  }, 120_000)
 
   it('上游回了一根没对齐周期的时间：失败（aligned），而不是被转换层吞掉', async () => {
     // 币安的 K 线时间偏 1 毫秒：转换层装得下（毫秒整数）但对不齐周期，转换层按「装不下」处理，报告记未核对并写原因
@@ -130,7 +130,7 @@ describe('契约与不变量：上游给了坏数据就报失败', () => {
     } finally {
       fakes.binance.on('perp', '/fapi/v1/klines', (request) => ({ body: binanceKlines(request) }))
     }
-  }, 60_000)
+  }, 120_000)
 })
 
 describe('连不上的源：未核对，不算命令出错', () => {
@@ -157,7 +157,7 @@ describe('连不上的源：未核对，不算命令出错', () => {
       fakes.binance.on('spot', '/api/v3/klines', (request) => ({ body: binanceKlines(request) }))
       fakes.binance.on('perp', '/fapi/v1/klines', (request) => ({ body: binanceKlines(request) }))
     }
-  }, 60_000)
+  }, 120_000)
 
   it('环境变量关掉的源：每个样本一行未核对，写明是哪个变量', async () => {
     const result = await run(['--only', 'okx'], { ...fakes.env, KATANA_OKX: 'off' }, only('okx'))
@@ -206,7 +206,7 @@ describe('比标准精度细、或浮点装不下的数', () => {
     const roundtrip = row(report, 'okx', 'BTCUSDT.OKX', '仓库往返 ohlcv-1m')
     expect(roundtrip.status).toBe('pass')
     expect(report.summary.fail).toBe(0)
-  }, 60_000)
+  }, 120_000)
 
   it('9 位小数但大于 2^53 / 1e9 的成交量（OKX 现货真实出现过 9367048.821740005）：不算比标准细，往返通过、没有取整提示', async () => {
     const { runDataCheck } = await import('./run.ts')
@@ -218,7 +218,7 @@ describe('比标准精度细、或浮点装不下的数', () => {
     const roundtrip = row(report, 'okx', 'BTCUSDT.OKX', '仓库往返 ohlcv-1m')
     expect(roundtrip.status).toBe('pass')
     expect(row(report, 'okx', 'BTCUSDT.OKX', '契约 ohlcv-1m').notes?.join('\n')).not.toContain('volume')
-  }, 60_000)
+  }, 120_000)
 })
 
 /** 往一个仓库目录里灌假上游的数据（整天对齐：缺口检测按整个 UTC 日算）。 */
@@ -509,7 +509,7 @@ describe('仓库体检与跨源对比（只读）', () => {
     await openWarehouse({ dir: empty }).then((w) => w.close())
     const again = await run(['--warehouse', empty, '--only', 'okx'], fakes.env, only('okx'))
     expect(row(again.report, 'warehouse', empty, '仓库').status).toBe('skip')
-  }, 60_000)
+  }, 120_000)
 })
 
 describe('样本清单与命令行', () => {

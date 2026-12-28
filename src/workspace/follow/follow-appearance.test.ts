@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DEFAULT_APPEARANCE } from '../../styles/appearance'
 import { describe, expect, it } from 'vite-plus/test'
 import type { Appearance } from '../../styles/appearance'
 import type { StoragePort } from '../model'
@@ -37,12 +38,12 @@ describe('外观跟着个人偏好走', () => {
     media.matches = true
     listener?.()
     expect(applied).toEqual([
-      [{ theme: 'graphite', updownChoice: 'auto', reduceTransparency: false, palette: null }, false],
-      [{ theme: 'console', updownChoice: 'auto', reduceTransparency: false, palette: null }, false],
-      [{ theme: 'console', updownChoice: 'auto', reduceTransparency: true, palette: null }, false],
-      [{ theme: 'console', updownChoice: 'cn', reduceTransparency: true, palette: null }, false],
-      [{ theme: 'graphite', updownChoice: 'cn', reduceTransparency: true, palette: null }, false],
-      [{ theme: 'graphite', updownChoice: 'cn', reduceTransparency: true, palette: null }, true],
+      [{ ...DEFAULT_APPEARANCE, theme: 'graphite', updownChoice: 'auto', reduceTransparency: false }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'auto', reduceTransparency: false }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'auto', reduceTransparency: true }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'cn', reduceTransparency: true }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'graphite', updownChoice: 'cn', reduceTransparency: true }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'graphite', updownChoice: 'cn', reduceTransparency: true }, true],
     ])
     stop()
     controller.setAppearance({ theme: 'console' })
@@ -57,6 +58,7 @@ describe('外观跟着个人偏好走', () => {
       JSON.stringify({ appearance: { theme: 'neon', updownChoice: 'jp', reduceTransparency: 'yes' } }),
     )
     expect(createConsoleController(storage).store.state.prefs.appearance).toEqual({
+      ...DEFAULT_APPEARANCE,
       theme: 'graphite',
       updownChoice: 'auto',
       reduceTransparency: false,
@@ -71,6 +73,7 @@ describe('外观跟着个人偏好走', () => {
     const old = memory()
     old.setItem('katana.console.prefs.v1', JSON.stringify({ appearance: { theme: 'graphite' } }))
     expect(createConsoleController(old).store.state.prefs.appearance).toEqual({
+      ...DEFAULT_APPEARANCE,
       theme: 'graphite',
       updownChoice: 'auto',
       reduceTransparency: false,

@@ -5,6 +5,7 @@ import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { replayFollows } from '../../../connections/sources/replay'
 import type { FetchSummary } from '../../../analysis/fetching'
 import type { AnalysisEnv } from '../../../analysis/functions'
 import { sourceTableDefinition } from '../../../analysis/cite-wiring'
@@ -155,7 +156,8 @@ export function AnalysisBody({
       // 品种是面板实例上的；板块、交易日是带同步的设置（spec.tsx），都走 dispatch：照常存档、进 Agent 日志；跟周期一样不进撤销（同组会分叉）。
       link: (channel, value) => {
         // 交易日只认 YYYY-MM-DD：别的写法（2026/10/29、带时刻的）写进去，工具条认不出、取数也会失败，不写。
-        if (channel === 'tradeDate' && !TRADE_DATE.test(value)) return
+        // 空串是「回到最近交易日」（同工具条上的清除，选股公式的「回到最近」用，#2733），照写。
+        if (channel === 'tradeDate' && value !== '' && !TRADE_DATE.test(value)) return
         dispatch.current(
           channel === 'symbol' ? { type: 'symbol', symbol: value } : { type: 'set', key: channel, value },
         )
@@ -272,6 +274,17 @@ export function AnalysisBody({
       </PanelState>
     )
   }
+  // 全部图表的回放开着、这张表的来源不能回放：它只有实时的数，拿来当回放时刻的数就是看到了未来，所以回放期间不显示（产品盘点「时间光标」）。
+  const live = [...tool.datasets].find((id) => datasetProvider(id, connections, choices)?.clock === 'liveDuringReplay')
+  if (live) {
+    const name = datasetName(i18n, live, knownDataset(live)?.spec.name)
+    if (compact) return <TileLack tag={t`回放中`} text={t`「${name}」的来源不能回放`} />
+    return (
+      <PanelState title={t`回放中：「${name}」的来源不能回放`}>
+        <p>{t`这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。`}</p>
+      </PanelState>
+    )
+  }
   const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.feed
   if (needsFeed && !anyConnected(connections)) {
     return (
@@ -316,7 +329,8 @@ export function AnalysisBody({
     >
       <RowSequenceContext value={sequence}>
         <AnalysisSurface
-          key={replay?.session ?? ''}
+          // 全部图表的回放换了一段（开始、换起点、退出）：整块重建，表按新的时刻重取。单图回放只管那张图，看板不跟。
+          key={replayFollows(replay) ? replay.session : ''}
           definition={worded ?? tool.definition}
           env={env}
           data={data}
