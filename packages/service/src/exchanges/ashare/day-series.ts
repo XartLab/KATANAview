@@ -177,38 +177,51 @@ export function createSeriesStore(options: {
   const failuresFile = () => join(folder!, 'failures.json')
   const writer = options.writer ?? ALWAYS_WRITABLE
 
-  // 每次照盘上读，不缓存：写权限会换手，拿着旧的一份去写会盖掉别的进程记下的。
+  // 每次照盘上读，不缓存：写权限会换手，拿着旧的一份去写会盖掉别的进程记下的。读错照抛，只有没有这个文件才算空。
   async function readFailures(): Promise<Map<string, SeriesFailure>> {
     const found = new Map<string, SeriesFailure>()
     if (!folder) return found
+    let text: string
     try {
-      const list: unknown = parseJsonUnknown(await readFile(failuresFile(), 'utf8'))
-      if (Array.isArray(list))
-        for (const item of list as SeriesFailure[]) found.set(failureId(item.date, item.key), item)
+      text = await readFile(failuresFile(), 'utf8')
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-        options.log?.('A 股日序列存档：failures.json 读不出来，当作没有', error)
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return found
+      throw error
     }
+    const list: unknown = parseJsonUnknown(text)
+    if (!Array.isArray(list)) throw new Error('failures.json 不是一个列表')
+    for (const item of list as SeriesFailure[]) found.set(failureId(item.date, item.key), item)
     return found
   }
+  /** pending 里拿着锁却没写成的：下次写时一起补。没锁时记的不补，那段时间别的服务可能记了更新的。 */
+  const owed = new Set<string>()
   const edit = (list: Map<string, SeriesFailure>, id: string, failure: SeriesFailure | null) =>
     failure ? !!list.set(id, failure) : list.delete(id)
   let saving: Promise<void> = Promise.resolve()
-  /** 改一条：读、改、写整段持锁，进程内排队。 */
+  /** 改一条：读、改、写整段持锁，进程内排队。没写成的留在 pending。 */
   function saveFailure(id: string, failure: SeriesFailure | null): Promise<void> {
-    const turn = saving.then(async () => {
-      const stored =
-        folder !== null &&
-        (await writer.write(async () => {
+    saving = saving.then(async () => {
+      pending.set(id, failure)
+      if (!folder) return
+      let locked = false
+      try {
+        await writer.write(async () => {
+          locked = true
+          owed.add(id)
           const list = await readFailures()
-          if (edit(list, id, failure)) await replaceFile(failuresFile(), JSON.stringify([...list.values()]))
+          let changed = false
+          for (const each of owed) changed = edit(list, each, pending.get(each) ?? null) || changed
+          if (changed) await replaceFile(failuresFile(), JSON.stringify([...list.values()]))
+          for (const each of owed) pending.delete(each)
+          owed.clear()
           return true
-        }))
-      if (stored) pending.delete(id)
-      else pending.set(id, failure)
+        })
+        if (!locked) owed.clear()
+      } catch (error) {
+        options.log?.('A 股日序列存档：failures.json 这次没写成，原文件没动，下次一起补', error)
+      }
     })
-    saving = turn.catch(() => {})
-    return turn
+    return saving
   }
 
   return {
@@ -244,7 +257,10 @@ export function createSeriesStore(options: {
     },
     async failures() {
       await saving
-      const list = await readFailures()
+      const list = await readFailures().catch((error: unknown) => {
+        options.log?.('A 股日序列存档：failures.json 读不出来，这次只给没落盘的', error)
+        return new Map<string, SeriesFailure>()
+      })
       for (const [id, failure] of pending) edit(list, id, failure)
       return [...list.values()]
     },
