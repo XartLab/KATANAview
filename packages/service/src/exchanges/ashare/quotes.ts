@@ -33,6 +33,7 @@ type Subscription = {
   fresh: boolean
   /** 价没变、交易所时刻往前走了也推：收盘集合竞价时价量不动，模拟撮合靠时刻认行情没断（#2453）。界面不要，免得白刷新。 */
   ticks: boolean
+  every: boolean
 }
 
 const sameQuote = (a: Quote24h, b: Quote24h) =>
@@ -143,7 +144,14 @@ export function pollQuotes(
       const picked = new Map<string, Quote24h>()
       for (const ref of subscription.refs) {
         const quote = board.get(ref)
-        if (quote && (subscription.fresh || lost || changed.has(ref) || (subscription.ticks && ticked.has(ref))))
+        if (
+          quote &&
+          (subscription.fresh ||
+            lost ||
+            changed.has(ref) ||
+            (subscription.ticks && ticked.has(ref)) ||
+            (subscription.every && received.has(ref)))
+        )
           picked.set(ref, quote)
       }
       subscription.fresh = false
@@ -158,7 +166,7 @@ export function pollQuotes(
   }
 
   const subscribeWith =
-    (ticks: boolean) =>
+    (ticks: boolean, every = false) =>
     (refs: readonly string[], onQuotes: Subscription['onQuotes'], onStatus?: ServedStatusListener): (() => void) => {
       const subscription: Subscription = {
         refs: new Set(refs),
@@ -167,6 +175,7 @@ export function pollQuotes(
         missing: new Set(),
         fresh: true,
         ticks,
+        every,
       }
       subscriptions.add(subscription)
       void round()
@@ -178,5 +187,10 @@ export function pollQuotes(
         }
       }
     }
-  return { subscribe: subscribeWith(false), subscribeTicks: subscribeWith(true) }
+  return {
+    subscribe: subscribeWith(false),
+    subscribeTicks: subscribeWith(true),
+    /** 每一轮取到就推，价和时刻没变也推：盯价的要知道行情还在不在来。 */
+    subscribeEvery: subscribeWith(false, true),
+  }
 }

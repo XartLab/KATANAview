@@ -78,6 +78,8 @@ export type CatalogItem = {
    * kind 写 analysis；选中它加一个分析组件、设好这个工具。不能固定到工具栏（工具栏按面板种类存）。
    */
   tool?: string
+  /** 名字以外还该搜到它的说法，现读当前界面语言，用顿号或逗号隔开。 */
+  keywords?: () => string
   /** 扩展包登记的项（#2058）：来源写在这里（内置包也是）；面板目录自己的项没有。 */
   pack?: { id: string; version: string | null; builtin: boolean }
 }
@@ -124,6 +126,14 @@ const single = (entry: CatalogEntry): CatalogEntry => {
   if (entry.type === 'item') entry.item.singleton = true
   return entry
 }
+
+/** 给一项补上搜索别名（CatalogItem.keywords）。 */
+const searchable = (entry: CatalogEntry, keywords: () => string): CatalogEntry => {
+  if (entry.type === 'item') entry.item.keywords = keywords
+  return entry
+}
+/** 一项的搜索别名（目录与命令搜索共用）。 */
+export const catalogKeywords = (item: CatalogItem): string[] => item.keywords?.().split(/\s*[、,，]\s*/) ?? []
 
 // 参照是 ATAS 菜单里的路径，菜单项用 ATAS 的英文名（第三个参数），不跟界面语言。
 const atas = (kind: string, title: () => string, atasName: string) =>
@@ -1171,6 +1181,16 @@ export const CATALOG: readonly CatalogEntry[] = [
             message: 'KATANA 内置分析工具 · 快讯与公告去重后分出重点，首屏 6 张卡加更多，按来源、重点、自选与关键字筛',
           }),
       ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-minute-signals.title', message: '分钟信号' }),
+        'cn-minute-signals',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-minute-signals.reference',
+            message:
+              'KATANA 内置分析工具 · 一分钟 K 逐分钟的均价、涨跌幅、放量比、距高低与距涨停，条件回放写触发时刻、读数与依据（功能参照 tick-stock-panel 盘中信号）',
+          }),
+      ),
     ],
   ),
   group(
@@ -1196,10 +1216,24 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.factorResearch.title', message: '因子研究' }),
         () => i18n._({ id: 'panel.factorResearch.reference', message: 'KATANA 量化' }),
       ),
+      searchable(
+        ours(
+          'runCenter',
+          () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }),
+          () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
+        ),
+        () =>
+          i18n._({
+            id: 'panel.runCenter.keywords',
+            message: '策略运行、运行策略、挂策略、启动策略、停止策略、自动交易、实盘、模拟盘',
+          }),
+      ),
       ours(
-        'runCenter',
-        () => i18n._({ id: 'panel.runCenter.title', message: '运行中心' }),
-        () => i18n._({ id: 'panel.runCenter.reference', message: 'KATANA 量化' }),
+        'cnWatchRules',
+        () => i18n._({ id: 'panel.cnWatchRules.title', message: 'A 股异动规则' }),
+        () =>
+          i18n._({ id: 'panel.cnWatchRules.reference', message: 'KATANA 量化 · 涨停、炸板、板块与封单的服务端提醒' }),
+        ['cn'],
       ),
       ours(
         'whiteboard',

@@ -85,6 +85,7 @@ test('悬停的快速换品种浮层：回车选中后关掉，Esc 也关，鼠�
   await expect(panel.getByRole('button', { name: /^品种：004998/ })).toBeVisible()
   await expect(quick).toHaveCount(0)
   // 鼠标一直停在品种块上：过一会儿浮层仍然不在。
+  // browser-practice-allow fixed-wait: 要确认过一会儿浮层仍然没有回来，只能等过这段时间
   await page.waitForTimeout(600)
   await expect(quick).toHaveCount(0)
   await expect(panel.locator('.kc-chart-plot')).toBeFocused()
@@ -95,6 +96,7 @@ test('悬停的快速换品种浮层：回车选中后关掉，Esc 也关，鼠�
   await expect(quick).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(quick).toHaveCount(0)
+  // browser-practice-allow fixed-wait: 要确认过一会儿浮层仍然没有回来，只能等过这段时间
   await page.waitForTimeout(600)
   await expect(quick).toHaveCount(0)
 
@@ -104,6 +106,7 @@ test('悬停的快速换品种浮层：回车选中后关掉，Esc 也关，鼠�
   await expect(search).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(search).toHaveCount(0)
+  // browser-practice-allow fixed-wait: 要确认过一会儿浮层仍然没有回来，只能等过这段时间
   await page.waitForTimeout(600)
   await expect(quick).toHaveCount(0)
 })
