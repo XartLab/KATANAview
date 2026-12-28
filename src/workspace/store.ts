@@ -67,6 +67,7 @@ import {
   moveColumn,
   moveLayer,
   moveTool,
+  clearStale,
   resetTab,
   setSetting,
   setToolHidden,
@@ -208,7 +209,7 @@ import {
   toggleWorkspaceFavorite,
   togglePaneMaximize,
   togglePinned,
-  updateWidget,
+  updateWidget as writeWidget,
   updateWidgetsOfKind,
   type ConsoleWorkspace,
   type DockSide,
@@ -455,6 +456,14 @@ export type WindowPorts = {
  */
 /** 连接动作发给本机服务的口子：动作，加上动作之后的整份列表（PUT 要的是那一行的现状）。 */
 export type ConnectionSender = (action: ConnectionAction, after: readonly Connection[]) => void
+
+/** 改一个面板的唯一写入口：撤销、模板、恢复默认这些整份替换的也过 `clearStale`，不会带回已经作废的值（#3460）。 */
+const updateWidget: typeof writeWidget = (state, widgetId, change) =>
+  writeWidget(state, widgetId, (widget) => {
+    const next = change(widget)
+    const settings = clearStale(specFor(next.kind), widget.config.settings, next.config.settings)
+    return settings === next.config.settings ? next : { ...next, config: { ...next.config, settings } }
+  })
 
 export function createConsoleController(
   storage: StoragePort,
@@ -1466,7 +1475,13 @@ export function createConsoleController(
       case 'settingsRevert': {
         const open = store.state.settingsDock
         if (open?.widgetId !== widgetId) return fail(t`设置栏没开着，没有可撤销的修改`)
-        return withConfig(open.snapshot)
+        // 不进历史的（填的数量）不是设置，照眼下的留着，不跟着开栏时那份回去。
+        const keep = spec.fields.filter((field) => field.noHistory === true).map((field) => field.key)
+        const { settings } = widget.config
+        return withConfig({
+          ...open.snapshot,
+          settings: restoredSettings({ type: 'settings', settings: open.snapshot.settings, keep }, settings),
+        })
       }
       case 'settingsWidth': {
         if (!Number.isFinite(action.width)) return fail(t`宽度要是数`)
