@@ -17,7 +17,7 @@ import {
   subscribePackHelp,
 } from './help-docs'
 
-// 帮助（#1462）：docs/user/ 的用户文档随应用打包，在这里只读地渲染（现在只有中文）。状态是 { doc, anchor }（设置里的 doc、anchor），
+// 帮助（#1462）：docs/user/ 的用户文档随应用打包，在这里只读地渲染（中文为主，个别有 en/ 英文版）。状态是 { doc, anchor }（设置里的 doc、anchor），
 // 地址写法见 help-address.ts；换文档、跳锚点都走 ctx.dispatch，跟 window.katana 是同一个入口。
 // doc 为空是目录页（列出全部文档，标题取各篇第一个 # 标题）。不访问网络：文档是应用自己的静态文件。
 
@@ -59,6 +59,7 @@ function Directory({ navigate }: { navigate: Navigate }) {
 }
 
 function Doc({ doc, anchor, reveal, navigate }: { doc: string; anchor: string; reveal: number; navigate: Navigate }) {
+  const { i18n } = useLingui()
   const [state, setState] = useState<{ text: string } | { failed: true } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -70,7 +71,8 @@ function Doc({ doc, anchor, reveal, navigate }: { doc: string; anchor: string; r
     return () => {
       live = false
     }
-  }, [doc])
+    // 换语言要重取：有的文档有英文版。
+  }, [doc, i18n.locale])
   const resolve = useCallback((href: string) => resolveHelpLink(doc, href), [doc])
   const open = (address: string) => {
     const target = parseHelpAddress(address)

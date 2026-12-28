@@ -25,7 +25,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { AttachStrategyForm } from './AttachStrategyForm'
 import { EngineProcessControl } from './EngineProcessControl'
-import { ENGINE_CONFIG_URL, ENGINE_START_URL } from './engine-guide'
+import { engineConfigHelp, engineStartHelp } from './engine-guide'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
@@ -219,12 +219,13 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const idleLabel = idleKind ? idleText[idleKind] : ''
   const idleLink =
     idleKind === 'not-running'
-      ? { href: ENGINE_START_URL, label: t`怎么启动` }
+      ? { address: engineStartHelp(), label: t`怎么启动` }
       : idleKind === 'not-configured'
-        ? { href: ENGINE_CONFIG_URL, label: t`怎么配` }
+        ? { address: engineConfigHelp(), label: t`怎么配` }
         : null
   // 从回测来、引擎还不能接：写哪种「不能」。
   const researchBlock = idleLabel || t`引擎${light.text}`
+  const openHelp = (address: string) => ctx.openDialog({ type: 'help', address })
   const confirmStop = () => {
     setConfirming(false)
     void store.stop(reason)
@@ -242,9 +243,9 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
                 <>
                   {' '}
                   ·{' '}
-                  <a href={idleLink.href} target="_blank" rel="noreferrer noopener">
+                  <Button variant="link" size="sm" onClick={() => openHelp(idleLink.address)}>
                     {idleLink.label}
-                  </a>
+                  </Button>
                 </>
               )}
             </span>
@@ -312,9 +313,9 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
             ? t`还没启动 ${research.strategyId}：交易已锁定。解开交易锁后会自动打开启动窗口。`
             : t`还没启动 ${research.strategyId}：${researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。`}{' '}
           {!engineReady && (
-            <a href={idleLink?.href ?? ENGINE_START_URL} target="_blank" rel="noreferrer noopener">
+            <Button variant="link" size="sm" onClick={() => openHelp(idleLink?.address ?? engineStartHelp())}>
               {idleLink?.label ?? t`怎么启动`}
-            </a>
+            </Button>
           )}{' '}
           <Button size="sm" onClick={() => clearStrategyRunDraft(ctx.workspaceId)}>{t`取消`}</Button>
         </p>

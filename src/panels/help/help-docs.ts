@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { i18n } from '../../i18n/i18n'
 import { docHeadings } from '../../ui/Markdown'
 import { helpAddress } from './help-address'
 
@@ -6,6 +7,9 @@ import { helpAddress } from './help-address'
 // 取的是应用自己的静态文件，不走网络，离线也能看。没有加文档的清单：加一篇 .md 就进来，目录页自己列出（扩展包带的帮助另走 setPackHelpDocs）。
 
 const loaders = import.meta.glob<string>('../../../docs/user/*.md', { query: '?raw', import: 'default' })
+
+// 英文版放在 docs/user/en/ 下同名文件里，只有运行中心链过去的几篇有；界面不是中文时优先用它，没有就落到中文原文。
+const english = import.meta.glob<string>('../../../docs/user/en/*.md', { query: '?raw', import: 'default' })
 
 const FIRST = 'getting-started'
 const docName = (path: string) => path.slice(path.lastIndexOf('/') + 1, -'.md'.length)
@@ -45,8 +49,12 @@ export const isHelpDoc = (name: string): boolean =>
 export function loadHelpDoc(name: string): Promise<string> {
   const pack = packDocs.find((doc) => doc.name === name)
   if (pack) return Promise.resolve(pack.text)
-  const key = Object.keys(loaders).find((path) => docName(path) === name)
-  return key ? loaders[key]() : Promise.reject(new Error(`没有这篇帮助文档：${name}`))
+  const sources = i18n.locale.startsWith('zh') ? [loaders] : [english, loaders]
+  for (const source of sources) {
+    const key = Object.keys(source).find((path) => docName(path) === name)
+    if (key) return source[key]()
+  }
+  return Promise.reject(new Error(`没有这篇帮助文档：${name}`))
 }
 
 /** 文档的标题：第一个 # 标题；没有就用文件名。 */
