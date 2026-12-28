@@ -460,10 +460,13 @@ export const isBoardPanel = (settings: { board?: unknown; definition?: unknown }
 /** 看板里用到的工具编号（不重复）。 */
 export const boardTools = (board: Board): string[] => [...new Set(allTiles(board).flatMap((tile) => tile.tools))]
 
+/** 是不是 A 股工具。单独一份与看板按同一条认（#3466）。 */
+export const isAshareTool = (id: string): boolean => id.startsWith('cn-')
+
 /** 是不是 A 股看板：取行情的格子全是 A 股工具（网页格、监控通知格不分市场）。涨跌颜色没选过时按它定（决策记录 0019）。 */
 export const isAshareBoard = (board: Board): boolean => {
   const tools = boardTools(board).filter((id) => id !== WEB_PAGE_TOOL && id !== MONITOR_TOOL)
-  return tools.length > 0 && tools.every((id) => id.startsWith('cn-'))
+  return tools.length > 0 && tools.every(isAshareTool)
 }
 
 const tile = (

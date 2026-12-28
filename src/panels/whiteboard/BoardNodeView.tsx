@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Blocks, Flag } from 'lucide-react'
 import { useMemo } from 'react'
+import { AshareTone } from '../kit/analysis-body/AshareTone'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
 import type { PanelContext } from '../kit/types'
 import { nodeOf, type BoardElement, type CardNode, type ConclusionNode } from '../kit/whiteboard-model'
@@ -44,7 +45,9 @@ function CardView({ node, ctx }: { node: CardNode; ctx: PanelContext }) {
         <span className="kc-board-node-tag">{t`现算`}</span>
       </header>
       <div className="kc-board-node-body">
-        <AnalysisBody ctx={cardCtx} compact />
+        <AshareTone settings={cardCtx.settings}>
+          <AnalysisBody ctx={cardCtx} compact />
+        </AshareTone>
       </div>
     </>
   )
