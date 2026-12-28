@@ -135,22 +135,33 @@ const contrast = (a: Rgba, b: Rgba) => {
 /**
  * 在 fill 这块底上写字：半透明的底先叠到图底上压成不透明（底下压着别的东西也不影响字）；字色用 preferred，
  * 在最终这块底上的对比度不到 min 就换黑或白里更清楚的那个。fixed 是用户自己设的字色，照用。
+ * opacity 是这块底画上去时的通透度：小于 1 时按它叠到图底上之后的颜色选字。返回的 background 是没带通透度的不透明底。
  */
-function readable(colors: { background?: string }, fill: string, preferred: string, min: number, fixed: boolean) {
+function readable(
+  colors: { background?: string },
+  fill: string,
+  preferred: string,
+  min: number,
+  fixed: boolean,
+  opacity = 1,
+) {
   let background = fill
   let solid = rgbaOf(background)
   if (!solid) return { background, text: preferred }
+  // 图底自己也半透明时不知道再下面是什么：按字色的反面垫黑或垫白。
+  const wanted = rgbaOf(preferred)
+  const base: Rgba = wanted && luminance(wanted) > 0.18 ? [0, 0, 0, 1] : [255, 255, 255, 1]
+  const chart = rgbaOf(colors.background ?? 'transparent')
+  const ground = chart ? over(chart, base) : base
   if (solid[3] < 1) {
-    // 图底自己也半透明时不知道再下面是什么：按字色的反面垫黑或垫白。
-    const ink = rgbaOf(preferred)
-    const base: Rgba = ink && luminance(ink) > 0.18 ? [0, 0, 0, 1] : [255, 255, 255, 1]
-    const chart = rgbaOf(colors.background ?? 'transparent')
-    solid = over(solid, chart ? over(chart, base) : base)
+    solid = over(solid, ground)
     background = `rgb(${solid[0]}, ${solid[1]}, ${solid[2]})`
   }
+  // 实际看见的底：带通透度画的框还要叠到图底上。
+  const seen = opacity < 1 ? over([solid[0], solid[1], solid[2], opacity], ground) : solid
   const ink = fixed ? null : rgbaOf(preferred)
-  if (!ink || contrast(over(ink, solid), solid) >= min) return { background, text: preferred }
-  const white = contrast([255, 255, 255, 1], solid) >= contrast([0, 0, 0, 1], solid)
+  if (!ink || contrast(over(ink, seen), seen) >= min) return { background, text: preferred }
+  const white = contrast([255, 255, 255, 1], seen) >= contrast([0, 0, 0, 1], seen)
   return { background, text: white ? '#ffffff' : '#000000' }
 }
 
@@ -162,7 +173,8 @@ export const labelColors = (
 ) => readable(colors, colors.crosshairLabel, colors.crosshairLabelText, 4.5, false)
 
 /**
- * 画一个标签框，返回框里写字用的颜色。opacity 是这类框本来就有的通透度（说明牌、极值标注）。
+ * 画一个标签框，返回框里写字用的颜色。opacity 是这类框本来就有的通透度（说明牌、极值标注）：带通透度画的框一律
+ * 从这里传，字色按叠完的颜色算；调用方不自己设 globalAlpha。
  */
 export function paintLabelBox(
   ctx: Ctx,
@@ -174,8 +186,16 @@ export function paintLabelBox(
   radius = 0,
   opacity = 1,
 ): string {
-  const { background, text } = labelColors(colors)
-  ctx.fillStyle = opacity < 1 ? withAlpha(background, opacity) : background
+  const { background, text } = readable(colors, colors.crosshairLabel, colors.crosshairLabelText, 4.5, false, opacity)
+  const channels = opacity < 1 ? rgbaOf(background) : null
+  // 颜色名、oklch 这类 withAlpha 拆不开，用画布换算出的通道拼。
+  const faded = withAlpha(background, opacity)
+  ctx.fillStyle =
+    opacity >= 1
+      ? background
+      : faded !== background || !channels
+        ? faded
+        : `rgba(${channels[0]},${channels[1]},${channels[2]},${opacity})`
   if (radius > 0) {
     ctx.beginPath()
     ctx.roundRect(left, top, width, height, radius)

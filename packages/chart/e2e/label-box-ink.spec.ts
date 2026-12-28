@@ -97,3 +97,53 @@ test('标记说明牌：字看得见', async ({ page }) => {
     })
     .toBeGreaterThan(20)
 })
+
+// 极值标注的框是半透明的（0.3）：字色要按框叠到图底之后的颜色选。两个相邻的标签底灰度叠在黑底上都是 #242424，都该写白字。
+for (const gray of ['#777777', '#767676'])
+  test(`极值标注框：标签底 ${gray} 时最高价、最低价的字看得见`, async ({ page }) => {
+    await open(
+      page,
+      { colors: { ...colors, background: '#000000', crosshairLabel: gray, crosshairLabelText: '#ffffff' } },
+      { spacing: 8 },
+    )
+    await waitFrames(page, 3)
+    const lit = await page.evaluate(() => {
+      const layers = [...window.harness.chart!.element.querySelectorAll('canvas')]
+      const sheet = document.createElement('canvas')
+      sheet.width = layers[1]!.width
+      sheet.height = layers[1]!.height
+      const g = sheet.getContext('2d', { willReadFrequently: true })!
+      for (const layer of layers) g.drawImage(layer, 0, 0)
+      const { width, height } = sheet
+      const { data } = g.getImageData(0, 0, width, height)
+      // 每个连成一片的 #242424 是一个框：数框的范围里亮的像素（字）。
+      const fill = (at: number) => [0, 1, 2].every((k) => Math.abs(data[at * 4 + k]! - 36) <= 1)
+      const seen = new Uint8Array(width * height)
+      const boxes: number[] = []
+      for (let start = 0; start < seen.length; start++) {
+        if (seen[start] || !fill(start)) continue
+        let [left, top, right, bottom] = [width, height, 0, 0]
+        const queue = [start]
+        seen[start] = 1
+        while (queue.length) {
+          const at = queue.pop()!
+          const [x, y] = [at % width, Math.floor(at / width)]
+          ;[left, top] = [Math.min(left, x), Math.min(top, y)]
+          ;[right, bottom] = [Math.max(right, x), Math.max(bottom, y)]
+          for (const next of [x && at - 1, x < width - 1 && at + 1, at - width, at + width])
+            if (next !== false && next > 0 && next < seen.length && !seen[next] && fill(next)) {
+              seen[next] = 1
+              queue.push(next)
+            }
+        }
+        if (right - left < 40 || bottom - top < 16) continue
+        let bright = 0
+        for (let y = top + 3; y <= bottom - 3; y++)
+          for (let x = left + 3; x <= right - 3; x++) if (data[(y * width + x) * 4]! > 180) bright++
+        boxes.push(bright)
+      }
+      return boxes
+    })
+    expect(lit).toHaveLength(2)
+    for (const bright of lit) expect(bright).toBeGreaterThan(20)
+  })
