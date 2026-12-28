@@ -676,6 +676,10 @@ msgstr "A-share after-close review"
 msgid "A 股盘前早报"
 msgstr "A-share pre-market brief"
 
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
+msgstr "buy buys one lot, sell sells everything. Write the file with another extension first, then rename it; a time more than 60 seconds in the past is not executed."
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "cron 表达式"
 msgstr "cron expression"
@@ -708,6 +712,10 @@ msgstr "Telegram: message @BotFather in Telegram, send /newbot, and copy the tok
 #: src/panels/run-center/Channels.tsx
 msgid "Webhook 地址，或 Telegram 的 Bot Token"
 msgstr "Webhook address, or a Telegram Bot Token"
+
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "一个文件一个信号，只能有这两个字段："
+msgstr "One signal per file, with only these two fields:"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
@@ -1130,6 +1138,10 @@ msgstr "After stopping no strategy manages these positions. Stops will not move;
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "停下后这些还留着，不会平仓："
 msgstr "These stay after stopping. Nothing is closed:"
+
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "停掉的实例 {holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。"
+msgstr "Stopped instance {holder} still holds this symbol: delete it in the instance list first, or pick another symbol."
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -1953,6 +1965,10 @@ msgstr "Start"
 msgid "启动（实盘）"
 msgstr "Start (live)"
 
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
+msgstr "After launch the engine creates an inbox folder in its state folder; put *.json files into it. Folder name:"
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "启动后没核对参数"
 msgstr "Parameters not checked since the start"
@@ -2428,6 +2444,10 @@ msgstr "Instance {id} resumes running."
 msgid "实例仓位未同步"
 msgstr "Instance positions not synced"
 
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "实例号"
+msgstr "instance id"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "实例名"
 msgstr "Instance name"
@@ -2841,6 +2861,10 @@ msgstr "Suggested, editable: {own}"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "建议值：引擎按账户权益 {equity} {ownUnit} 换算，可改"
 msgstr "Suggested by the engine from account equity {equity} {ownUnit}; editable"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "建议值：按名义上限 {cap} {unit} 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。"
+msgstr "Suggested from the {cap} {unit} notional cap; you can change it. If the stop distance is narrower at entry, the order exceeds the cap and is rejected, so lower it further."
 
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/strategy/trip-journey.ts
@@ -4223,6 +4247,10 @@ msgstr "Local service has no external engine configured"
 msgid "本机模拟撮合才有：不用等默认周期收盘就能看到下单。"
 msgstr "Local simulated matching only: see an order without waiting for the default bar to close."
 
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "本机模拟撮合时，引擎状态目录在本机服务数据目录下："
+msgstr "Under local matching the engine state folder is inside the local service data folder:"
+
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
 msgstr "Only needed if the bot has signature checking on"
@@ -4393,6 +4421,10 @@ msgstr "Starting…"
 #: src/panels/run-center/Backtest.tsx
 msgid "正在回测…缺的行情数据会先下载，可能要几分钟。"
 msgstr "Backtesting… Missing market data is downloaded first, which can take a few minutes."
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "正在按账户额度算建议值…"
+msgstr "Working out a suggestion from the account limits…"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "正在排版"
@@ -5310,6 +5342,10 @@ msgstr "Running strategies {runningCount}/{0}"
 msgid "策略错误"
 msgstr "Strategy errors"
 
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "策略默认值：第一笔名义金额在上限 {cap} {unit} 以内，可改。"
+msgstr "Strategy default: the first order's notional stays within the {cap} {unit} cap. You can change it."
+
 #: src/panels/run-center/Channels.tsx
 msgid "签名密钥（可选）"
 msgstr "Signing key (optional)"
@@ -5342,6 +5378,22 @@ msgstr "Combinations"
 #: src/panels/run-center/RunLog.tsx
 msgid "结果"
 msgstr "Results"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "给不出建议值：{reason}。自己填。"
+msgstr "No suggestion: {reason}. Enter it yourself."
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "给不出建议值：引擎没报账户权益，也没填名义上限。自己填。"
+msgstr "No suggestion: the engine reported no account equity and no notional cap is set. Enter it yourself."
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "给不出建议值：引擎没给出第一笔的名义金额。自己填。"
+msgstr "No suggestion: the engine gave no notional for the first order. Enter it yourself."
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "给不出建议值：引擎没给出预估。自己填。"
+msgstr "No suggestion: the engine gave no estimate. Enter it yourself."
 
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "编号"
@@ -5792,8 +5844,8 @@ msgid "超过了账户总回撤线。"
 msgstr "This exceeds the account drawdown line."
 
 #: src/panels/run-center/PreviewEstimate.tsx
-msgid "超过单笔名义上限"
-msgstr "Above the per-order notional limit"
+msgid "超过单笔名义上限：这样启动，开仓单会被引擎拦下。调高上限，或调小开仓金额。"
+msgstr "Over the per-order cap: started like this, the engine will reject entry orders. Raise the cap or reduce the entry size."
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "超过多少"
@@ -6153,6 +6205,10 @@ msgstr "No tools were called in this run"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "这段时间没有记录"
 msgstr "No record for this period"
+
+#: src/panels/run-center/SignalFileNote.tsx
+msgid "这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。"
+msgstr "This version has no address that receives TradingView webhooks; it only reads signal files from a local inbox folder."
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "这笔交易的经过"

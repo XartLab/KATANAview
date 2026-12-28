@@ -1100,3 +1100,18 @@ export function lineSum(
 }
 
 const DECIMAL = /^\d+(\.\d+)?$/
+
+/** 停掉或出错、又占着填的某个品种的实例。`texts` 是品种框与各参数的原值，多品种的参数用逗号分开。 */
+export function stoppedHolder<T extends { state: string; symbols: readonly string[] }>(
+  instances: readonly T[],
+  texts: readonly unknown[],
+): T | null {
+  const picked = texts.flatMap((text) =>
+    typeof text === 'string' ? text.split(',').map((part) => part.trim().toUpperCase()) : [],
+  )
+  return (
+    instances.find(
+      (row) => (row.state === 'stopped' || row.state === 'error') && row.symbols.some((id) => picked.includes(id)),
+    ) ?? null
+  )
+}

@@ -11,6 +11,7 @@ import { AccountLineNotes } from './AccountLineNotes'
 import { CapInputs, InstanceLimitsForm, InstanceLimits } from './InstanceLimits'
 import { PreviewEstimate } from './PreviewEstimate'
 import {
+  stoppedHolder,
   capDraftOf,
   accountLine,
   accountStopOf,
@@ -201,6 +202,16 @@ const PREVIEW: EnginePreview = {
 const preview = (value: EnginePreview) =>
   render(<PreviewEstimate result={{ ok: true, preview: value }} pending={false} />)
 
+it('停掉或出错、还占着所填品种的实例被指出来；在跑的、别的品种不指', () => {
+  const rows = [
+    { id: 'Grid-grid', state: 'stopped', symbols: ['BTC-USDT-SWAP.OKX'] },
+    { id: 'Dca-dca', state: 'running', symbols: ['ETH-USDT-SWAP.OKX'] },
+  ]
+  expect(stoppedHolder(rows, ['btc-usdt-swap.okx'])?.id).toBe('Grid-grid')
+  expect(stoppedHolder(rows, ['', 'SOL-USDT-SWAP.OKX, BTC-USDT-SWAP.OKX'])?.id).toBe('Grid-grid')
+  expect(stoppedHolder(rows, ['ETH-USDT-SWAP.OKX', 3])).toBeNull()
+})
+
 describe('启动预估', () => {
   it('数量、名义、1 倍杠杆保证金上限、止损和最大亏损原样摆出', () => {
     const html = preview(PREVIEW)
@@ -223,7 +234,7 @@ describe('启动预估', () => {
     })
     expect(html).toContain('数量低于最小下单量')
     expect(html).toContain('这个策略没有止损')
-    expect(html).toContain('超过单笔名义上限')
+    expect(html).toContain('超过单笔名义上限：这样启动，开仓单会被引擎拦下')
     expect(html).not.toContain('止损价')
   })
 

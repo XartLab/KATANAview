@@ -763,6 +763,36 @@ describe('本机模拟撮合换端口（#3324）', () => {
     expect(other.used).toEqual([null])
   })
 
+  it('k-atana 上下都没有 katana.toml：在撮合目录建工作区交给引擎；自己有的照原样用', () => {
+    vi.stubEnv('KATANA_WORKSPACE', '')
+    const envFor = (folder: string, dir = katanaFolder()) => {
+      let env: NodeJS.ProcessEnv | undefined
+      const supervisor = createEngineSupervisor({
+        hasUv: () => true,
+        sandboxDir: dir,
+        spawn: (_command, _args, _cwd, given) => {
+          env = given
+          return new FakeChild(100)
+        },
+        killTree: (child) => (child as FakeChild).exit(null, 'SIGTERM'),
+      })
+      supervisor.start({ folder, matching: 'sandbox' })
+      return { dir, env: env! }
+    }
+    const bare = envFor(katanaFolder())
+    expect(bare.env.KATANA_WORKSPACE).toBe(join(bare.dir, 'workspace'))
+    expect(readFileSync(join(bare.dir, 'workspace', 'katana.toml'), 'utf8')).toBe('version = 1\n')
+    // 撮合目录里改过的工作区设置不重写
+    const edited = 'version = 1\n[risk.drawdown]\nstop_pct = 10\n'
+    writeFileSync(join(bare.dir, 'workspace', 'katana.toml'), edited)
+    envFor(katanaFolder(), bare.dir)
+    expect(readFileSync(join(bare.dir, 'workspace', 'katana.toml'), 'utf8')).toBe(edited)
+    const own = katanaFolder()
+    writeFileSync(join(own, 'katana.toml'), 'version = 1\n')
+    expect(envFor(own).env.KATANA_WORKSPACE).toBe('')
+    vi.unstubAllEnvs()
+  })
+
   it('挑端口还没回来就停了：不起进程', async () => {
     const h = withPort(50123)
     h.supervisor.start({ folder: '/k-atana', matching: 'sandbox' })

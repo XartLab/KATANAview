@@ -26,9 +26,10 @@ import { Select } from '../../ui/Select'
 import { TextInput } from '../../ui/TextInput'
 import { CapInputs } from './InstanceLimits'
 import { AccountLineNotes } from './AccountLineNotes'
-import { PreviewEstimate } from './PreviewEstimate'
+import { PreviewEstimate, RiskNote } from './PreviewEstimate'
 import { TrialBar } from './TrialBar'
-import { capSuggestion } from './launch-suggestions'
+import { SignalFileNote } from './SignalFileNote'
+import { capSuggestion, riskSuggestion, type RiskSuggestion } from './launch-suggestions'
 import {
   attachFieldError,
   capDraftOf,
@@ -39,6 +40,7 @@ import {
   type CapValues,
   changedParams,
   engineInstrumentFor,
+  stoppedHolder,
   initialDraft,
   instanceNameOf,
   paramLabel,
@@ -136,6 +138,9 @@ export function AttachStrategyForm({
   /** 人点了几次「重新预估」。 */
   const [attempt, setAttempt] = useState(0)
   const [filledFor, setFilledFor] = useState<string | null>(null)
+  // 单笔风险不用策略默认值起步，按账户额度给建议（见 riskSuggestion）；人一改就不再代填。
+  const [autoRisk, setAutoRisk] = useState(false)
+  const [risk, setRisk] = useState<{ key: string | null; advice: RiskSuggestion } | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -175,13 +180,23 @@ export function AttachStrategyForm({
     !unverified &&
     (!entry.instrumentParam || !!venue?.instruments.includes(typed))
   const matching = (venue?.instruments ?? []).filter((id) => id.includes(typed)).slice(0, 50)
+  // 停掉的实例在删掉之前还占着它的品种，引擎只在点「启动」后才说；这里先指出是哪一个。
+  const holder = entry ? (stoppedHolder(instances, [typed, ...Object.values(draft)])?.id ?? null) : null
   const byBar = barCountParams(entry?.id, draft.bar)
   const fields = entry
     ? Object.entries(entry.paramsSchema.properties).filter(([key]) => key !== entry.instrumentParam)
     : []
 
   // 启动预估：策略、品种、参数齐了就问引擎；上限一起带上，超单笔上限由引擎判。
-  const checkedDraft = entry ? changedParams(entry.paramsSchema, {}, draft) : null
+  // 建议值要先有一份预估：还空着时拿策略默认值去问，问回来的数不摆给人看。
+  const riskEmpty = autoRisk && draft.risk === ''
+  const checkedDraft = entry
+    ? changedParams(
+        entry.paramsSchema,
+        {},
+        riskEmpty ? { ...draft, risk: initialDraft(entry.paramsSchema, {}).risk } : draft,
+      )
+    : null
   const previewable =
     !!entry?.attachable &&
     !!checkedDraft &&
@@ -200,6 +215,17 @@ export function AttachStrategyForm({
     context === null
       ? null
       : JSON.stringify({ ...(JSON.parse(context) as object), ...(parsedCaps.ok ? parsedCaps.values : {}) })
+  // 除单笔风险外的输入变了，才重算它的建议值
+  const riskKey =
+    autoRisk && context !== null
+      ? JSON.stringify([
+          catalogId,
+          typed,
+          { ...checkedDraft?.values, risk: undefined },
+          typedCaps.includes('maxNotional') ? caps.maxNotional : null,
+          typedCaps.includes('maxPositionNotional') ? caps.maxPositionNotional : null,
+        ])
+      : null
   const shownPreview = preview && preview.context === context ? preview.result : null
   // 改了上限、新的一份还没回来：旧的数留着看（弹窗不跳），标题写明在重新预估，但不算数
   const currentPreview = preview?.request === request ? shownPreview : null
@@ -211,10 +237,30 @@ export function AttachStrategyForm({
     const result = await store.preview(JSON.parse(sent) as EnginePreviewInput)
     if (!live()) return
     setPreview({ context: asked, request: sent, result })
+    const over = result.ok && !!result.preview.estimate?.exceedsMaxNotional && draft.risk !== ''
+    // 同样的输入已经算过、这次只是刷新没成：留着算好的值。没成的不记账，重新预估成功后再算。
+    const stale = risk?.key !== riskKey || over
+    if (entry && riskKey !== null && stale) {
+      const suggested = capSuggestion(result, catalogId, draft)?.values
+      const cap = (field: 'maxNotional' | 'maxPositionNotional') =>
+        typedCaps.includes(field) ? caps[field] : suggested?.[field]
+      const sentRisk = riskEmpty ? initialDraft(entry.paramsSchema, {}).risk : draft.risk
+      const advice = riskSuggestion(
+        result,
+        [cap('maxNotional'), cap('maxPositionNotional')],
+        String(sentRisk),
+        String(initialDraft(entry.paramsSchema, {}).risk),
+      )
+      setRisk({ key: result.ok ? riskKey : null, advice })
+      setDraft((old) => ({ ...old, risk: advice.value ?? '' }))
+      setErrors(({ risk: _, ...rest }) => rest)
+    }
     if (filledFor === asked) return
-    setFilledFor(asked)
+    const filled = capSuggestion(result, catalogId, draft)?.values ?? null
+    // 预估没成、也没别的建议值时不记账：重新预估成功后照样预填。
+    if (result.ok || filled) setFilledFor(asked)
     // 只在这张新实例的启动窗口里预填；在跑的、存着的实例从不代填。
-    setCaps((old) => fillSuggested(old, typedCaps, capSuggestion(result, catalogId, draft)?.values ?? null))
+    setCaps((old) => fillSuggested(old, typedCaps, filled))
   })
 
   useEffect(() => {
@@ -255,7 +301,10 @@ export function AttachStrategyForm({
     setCatalogId(id)
     setInstrument(start)
     setName(suggestInstanceName(id, start || null, names))
-    setDraft(initialDraft(chosen.paramsSchema, {}))
+    const hasRisk = 'risk' in chosen.paramsSchema.properties
+    setDraft({ ...initialDraft(chosen.paramsSchema, {}), ...(hasRisk ? { risk: '' } : {}) })
+    setAutoRisk(hasRisk)
+    setRisk(null)
     setErrors({})
     setNotice(null)
   }
@@ -267,6 +316,7 @@ export function AttachStrategyForm({
     setInstrument(checked.instrument)
     setName(suggestInstanceName(incoming.strategyId, checked.instrument, names))
     setDraft(checked.params)
+    setAutoRisk(false)
     setDifferences(checked.differences)
     setErrors({})
   }
@@ -322,6 +372,8 @@ export function AttachStrategyForm({
       setTypedCaps([])
       setPreview(null)
       setFilledFor(null)
+      setAutoRisk(false)
+      setRisk(null)
     }
   }, [open, store, research, exec])
 
@@ -489,13 +541,21 @@ export function AttachStrategyForm({
         )}
         {catalog && entry && (
           <>
-            {!research && entry.instrumentParam && !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
+            {holder && (
               <p className="kc-run-note-inline is-warn">
-                {symbol
-                  ? t`当前品种 ${symbol} 与执行端不匹配，请另选执行品种。`
-                  : t`请从执行端选择品种，核对交易所与合约类型。`}
+                {t`停掉的实例 ${holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。`}
               </p>
             )}
+            {!research &&
+              entry.instrumentParam &&
+              !venue?.instruments.includes(typed) &&
+              !engineInstrumentFor(symbol, venue?.instruments ?? []) && (
+                <p className="kc-run-note-inline is-warn">
+                  {symbol
+                    ? t`当前品种 ${symbol} 与执行端不匹配，请另选执行品种。`
+                    : t`请从执行端选择品种，核对交易所与合约类型。`}
+                </p>
+              )}
             <div className="kc-run-attach-head">
               <div className="kc-run-field">
                 <span>{t`策略`}</span>
@@ -551,9 +611,12 @@ export function AttachStrategyForm({
               </label>
             </div>
             {entry && (
-              <p className="kc-run-strategy-summary">
-                {byBar ? t`按每根 K 线的收盘价计算动量并调整仓位` : entry.summary}
-              </p>
+              <>
+                <p className="kc-run-strategy-summary">
+                  {byBar ? t`按每根 K 线的收盘价计算动量并调整仓位` : entry.summary}
+                </p>
+                {entry.id === 'tv_signal' && <SignalFileNote exec={exec} />}
+              </>
             )}
             {fields.length > 0 && (
               <fieldset className="kc-run-fields">
@@ -603,6 +666,7 @@ export function AttachStrategyForm({
                               autoComplete="off"
                               onChange={(event) => {
                                 setDraft((old) => ({ ...old, [key]: event.target.value }))
+                                if (key === 'risk') setAutoRisk(false)
                                 clear(key)
                               }}
                             />
@@ -610,6 +674,7 @@ export function AttachStrategyForm({
                         </label>
                       )}
                       {description && <p className="kc-run-field-help">{description}</p>}
+                      {key === 'risk' && autoRisk && <RiskNote advice={risk?.advice ?? null} unit={ownUnit} />}
                       {key === 'bar' && typeof value === 'string' && barHint(value) && (
                         <p className="kc-run-field-help">{barHint(value)}</p>
                       )}
@@ -643,7 +708,7 @@ export function AttachStrategyForm({
               <PreviewEstimate
                 catalogId={catalogId}
                 suggested={suggestion !== null}
-                result={shownPreview}
+                result={riskEmpty && shownPreview?.ok ? null : shownPreview}
                 pending={context !== null && shownPreview === null}
                 onRetry={() => {
                   setPreview(null)

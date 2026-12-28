@@ -27,5 +27,35 @@ export function capSuggestion(
   return maxNotional && maxPositionNotional ? { source: 'dca', values: { maxNotional, maxPositionNotional } } : null
 }
 
+export type RiskSuggestion =
+  | { value: string; cap: string; isDefault: boolean }
+  | { value: null; why: 'no_preview' | 'no_cap' | 'no_estimate'; reason: string | null }
+
+/**
+ * 单笔风险的建议值：第一笔名义金额刚好不超过两项名义上限里较小的那个（上限本身由引擎按账户权益换算）。
+ * 名义金额随单笔风险成正比：风险 = 这次预估用的风险 × 上限 ÷ 这次预估的名义金额，向下取到 0.01（同引擎的金额取整）。
+ * 不高过策略默认值：建议值只往下收，不替人加大风险。
+ * 数量按最小下单单位取整，算出来的可能还略超：表单看到超限就拿新的预估再算一次，只会变小。
+ */
+export function riskSuggestion(
+  result: EnginePreviewResult,
+  caps: readonly (string | undefined)[],
+  asked: string,
+  fallback: string,
+): RiskSuggestion {
+  if (!result.ok) return { value: null, why: 'no_preview', reason: null }
+  const limits = caps.filter((cap): cap is string => positive(cap) !== null)
+  if (limits.length === 0) return { value: null, why: 'no_cap', reason: null }
+  const cap = limits.reduce((low, next) => (Number(next) < Number(low) ? next : low))
+  const { estimate, reason } = result.preview
+  const notional = Number(estimate?.notional)
+  const fits = Math.floor(((Number(asked) * Number(cap)) / notional) * 100) / 100
+  const isDefault = positive(fallback) !== null && Number(fallback) <= fits
+  const value = isDefault ? Number(fallback) : fits
+  if (!Number.isFinite(fits) || value <= 0)
+    return { value: null, why: 'no_estimate', reason: reason ?? estimate?.noOrderReason ?? null }
+  return { value: String(value), cap, isDefault }
+}
+
 /** 本机模拟撮合下试跑用的 K 线：只为当场看到下单，不改策略默认。 */
 export const TRIAL_BAR = '1-MINUTE-LAST-EXTERNAL'
