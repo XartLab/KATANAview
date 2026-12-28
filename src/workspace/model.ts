@@ -69,6 +69,8 @@ export type ConsoleWorkspace = {
   sync: SyncFlags
   /** 画图同步方式（#694）；不写是 off。 */
   drawingSync?: Exclude<DrawingSync, 'off'>
+  /** 试穿中、画图暂不出这个工作区（drawingScopeIds）。只在内存里：存档里的是试穿前那份。 */
+  drawingsHeld?: true
   openedAt?: number
   /** 收藏（#726）：收藏的工作区在「工作区管理」里排前面，也列在「.」快捷菜单里；不写是没收藏。 */
   favorite?: true
@@ -480,56 +482,55 @@ function withSyncMode(state: WorkspaceState, workspaceId: string, mode: DrawingS
   })
 }
 
-/**
- * 试穿中的工作区上做改动：它画的线先不出这个工作区（ADR 0037：试穿里的改动随还原撤回），接受时才同步出去
- * （acceptTrialDrawings）。做法是改动期间把它的全局同步当布局内同步。change 返回 null（存不下）时原样返回 null。
- */
-export function insideWorkspace<T extends WorkspaceState | null>(
-  state: WorkspaceState,
-  workspaceId: string,
-  change: (state: WorkspaceState) => T,
-): T | WorkspaceState {
-  const workspace = state.workspaces.find((item) => item.id === workspaceId)
-  if (workspace?.drawingSync !== 'global') return change(state)
-  const changed = change(withSyncMode(state, workspaceId, 'layout'))
-  // change 关掉了同步（合不下）就让它关着。
-  const stillOn = changed?.workspaces.find((item) => item.id === workspaceId)?.drawingSync === 'layout'
-  return changed && stillOn ? withSyncMode(changed, workspaceId, 'global') : changed
+/** 给试穿中的工作区挂上或摘掉「画图暂不出去」。 */
+export function holdDrawings(state: WorkspaceState, workspaceId: string, held: boolean): WorkspaceState {
+  return updateWorkspace(state, workspaceId, (workspace) => {
+    if (Boolean(workspace.drawingsHeld) === held) return workspace
+    const { drawingsHeld: _old, ...rest } = workspace
+    return held ? { ...rest, drawingsHeld: true } : rest
+  })
 }
 
-/** 试穿中的工作区换同步方式：合并只在它自己里面做，全局同步留到接受时（acceptTrialDrawings）。 */
-export function setDrawingSyncInside(
+/** 试穿里对一条线做的一步：画、挪是它的新样子，删是 null。只记当时处于全局同步里做的。 */
+export interface DrawingOp {
+  symbol: string
+  id: string
+  drawing: Drawing | null
+}
+
+/** 一张图的画图从 had 换成 now，是哪几步。 */
+export function drawingOps(symbol: string, had: readonly Drawing[], now: readonly Drawing[]): DrawingOp[] {
+  const old = new Map(had.map((drawing) => [drawing.id, JSON.stringify(drawing)]))
+  const kept = new Set(now.map((drawing) => drawing.id))
+  return [
+    ...had.filter((drawing) => !kept.has(drawing.id)).map((drawing) => ({ symbol, id: drawing.id, drawing: null })),
+    ...now
+      .filter((drawing) => old.get(drawing.id) !== JSON.stringify(drawing))
+      .map((drawing) => ({ symbol, id: drawing.id, drawing })),
+  ]
+}
+
+/** 接受试穿：把记下的步骤依次做到别的全局同步工作区的图上。哪张图存不下返回 null。 */
+export function replayDrawingOps(
   state: WorkspaceState,
-  workspaceId: string,
-  mode: DrawingSync,
+  trialWorkspaceId: string,
+  ops: readonly DrawingOp[],
 ): WorkspaceState | null {
-  const merged = setDrawingSync(state, workspaceId, mode === 'global' ? 'layout' : mode)
-  return merged && withSyncMode(merged, workspaceId, mode)
-}
-
-/**
- * 接受试穿：试穿里画的、挪的、删的同步到别的全局工作区。base 是试穿前的那份。合起来存不下返回 null。
- */
-export function acceptTrialDrawings(state: WorkspaceState, base: ConsoleWorkspace): WorkspaceState | null {
-  const workspace = state.workspaces.find((item) => item.id === base.id)
-  if (workspace?.drawingSync !== 'global') return state
-  // 试穿里才打开的全局同步：按打开同步合一次。
-  if (base.drawingSync !== 'global') return setDrawingSync(withSyncMode(state, base.id, 'off'), base.id, 'global')
-  const chartsOf = (item: ConsoleWorkspace) =>
-    item.layout.panes.flatMap((pane) => pane.widgets).filter((widget) => widget.kind === 'chart')
-  // 只看试穿前后都在的图：关掉图不是删线。试穿里新开的图由 alignSyncedDrawings 当作刚回来的图对齐。
-  const had = chartsOf(base)
-  const charts = chartsOf(workspace).filter((widget) => had.some((old) => old.id === widget.id))
-  const before = had.filter((old) => charts.some((widget) => widget.id === old.id))
-  if (charts.length === 0) return state
-  const listOf = (from: PanelInstance[], symbol: string) =>
-    from.find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ?? []
-  const symbols = new Set([...before, ...charts].flatMap((widget) => Object.keys(widget.drawings ?? {})))
+  const scope = new Set(
+    state.workspaces.filter((w) => w.drawingSync === 'global' && w.id !== trialWorkspaceId).map((w) => w.id),
+  )
   let next = state
-  for (const symbol of symbols) {
-    const list = listOf(charts, symbol)
-    if (JSON.stringify(list) === JSON.stringify(listOf(before, symbol))) continue
-    const written = writeDrawings(next, charts[0].id, symbol, list)
+  for (const symbol of new Set(ops.map((op) => op.symbol))) {
+    const charts = chartsIn(next, scope)
+    const lines = new Map(
+      (charts.find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ?? []).map((item) => [item.id, item]),
+    )
+    for (const op of ops) {
+      if (op.symbol !== symbol) continue
+      if (op.drawing) lines.set(op.id, op.drawing)
+      else lines.delete(op.id)
+    }
+    const written = writeTo(next, new Set(charts.map((widget) => widget.id)), symbol, [...lines.values()])
     if (!written) return null
     next = written
   }
