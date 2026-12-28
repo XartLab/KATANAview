@@ -92,16 +92,16 @@ export function pollDepth(
       try {
         const quote = (await batch([request.symbol], controller.signal)).get(request.symbol)
         if (stopped) return
-        if (quote) {
-          const update: DepthUpdate = {
-            time: quote.time,
-            snapshot: true,
-            bids: quote.bids.map((level) => ({ price: level.price, amount: level.qty })),
-            asks: quote.asks.map((level) => ({ price: level.price, amount: level.qty })),
-          }
-          if (!last || !same(last, update)) onDepth(update)
-          last = update
+        // 上游回了但没有这只，也是没取到：不能报恢复。
+        if (!quote) throw new Error('腾讯没回这只的五档')
+        const update: DepthUpdate = {
+          time: quote.time,
+          snapshot: true,
+          bids: quote.bids.map((level) => ({ price: level.price, amount: level.qty })),
+          asks: quote.asks.map((level) => ({ price: level.price, amount: level.qty })),
         }
+        if (!last || !same(last, update)) onDepth(update)
+        last = update
         if (!live) {
           live = true
           onStatus?.(true)

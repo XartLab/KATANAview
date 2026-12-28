@@ -8,10 +8,11 @@ import type { Bar } from '@katanaview/market/datafeed'
 import { textOf } from '@katanaview/market/wire/message'
 import { WireError, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { generateToken } from '../../access.ts'
 import { createService, type Service } from '../../server.ts'
 import { goodHeaders, send } from '../../test-support.ts'
+import { createDepth } from './depth.ts'
 import { ashareInfo } from './index.ts'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import { createAshareRoutingAdmin } from './routing-admin.ts'
@@ -781,6 +782,47 @@ describe('最近一次取数（#3024 审查）', () => {
       problem = rejected
       await reasonOf(() => source.query!('cn.financials', { symbol: 'x' }, signal))
       expect(lastOf(router, 'financials')).toEqual({ source: 'picky', at: 0, ok: true })
+    }
+  })
+
+  it('内置五档：断线后缺这只的那一轮，矩阵仍记没成', async () => {
+    vi.useFakeTimers()
+    try {
+      let answer: 'error' | 'missing' = 'error'
+      const depth = createDepth({
+        tencent: {
+          depth: async () => {
+            if (answer === 'error') throw new Error('503')
+            return new Map()
+          },
+        } as never,
+      })
+      const builtin: AshareProvider = {
+        id: 'ashare',
+        name: 'Builtin',
+        provides: ['depth5'],
+        open: () => ({
+          feed: { getBars: async () => [], subscribeBars: () => () => {}, subscribeDepth: depth.subscribe },
+        }),
+      }
+      const router = createAshareRouter({
+        base: ashareInfo(),
+        builtin,
+        query: async () => {
+          throw new WireError('not_found', 'none')
+        },
+        providers: ashareProviderSet([]),
+        store: createRoutingStore({}),
+      })
+      const stop = router.open(clock).feed!.subscribeDepth!({ symbol: '600519.XSHG' }, () => {})
+      await vi.advanceTimersByTimeAsync(0)
+      answer = 'missing'
+      // 非交易时段的间隔也在这段里走得到。
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      expect(lastOf(router, 'depth5')).toMatchObject({ source: 'ashare', ok: false, error: '503' })
+      stop()
+    } finally {
+      vi.useRealTimers()
     }
   })
 
