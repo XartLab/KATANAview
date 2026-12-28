@@ -255,3 +255,35 @@ describe('显示', () => {
       expect(hotkeyAria('chart.redo', platform)).not.toContain('Mod')
   })
 })
+
+describe('焦点在文字输入框里：编辑用的键归输入框（盘口数量框里 Ctrl+A 曾被「价位合并：自动」吃掉，100 打成 100200）', () => {
+  const input = { tagName: 'INPUT' } as unknown as EventTarget
+  const button = { tagName: 'BUTTON', closest: () => null } as unknown as EventTarget
+  const scopes = [...new Set(HOTKEYS.map((def) => def.scope))]
+  const found = (key: KeyEventLike, platform: 'mac' | 'windows') =>
+    scopes.map((scope) => matchHotkey(key, [scope], platform)).filter((id) => id !== null)
+
+  it('全选、复制、剪切、粘贴、撤销重做：任何范围都不认', () => {
+    for (const key of ['a', 'c', 'x', 'v', 'z', 'y']) {
+      expect(found({ ...letter(key, { ctrlKey: true }), target: input }, 'windows')).toEqual([])
+      expect(found({ ...letter(key, { metaKey: true }), target: input }, 'mac')).toEqual([])
+    }
+  })
+
+  it('打字和移光标、删字：任何范围都不认', () => {
+    const typed = [letter('r'), letter('c'), letter('C', { shiftKey: true }), event({ key: '-' }), event({ key: '=' })]
+    const moves = ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Backspace', 'Delete'].map((key) => event({ key }))
+    for (const key of [...typed, ...moves]) expect(found({ ...key, target: input }, 'windows')).toEqual([])
+    const word = event({ key: 'ArrowLeft', code: 'ArrowLeft', altKey: true })
+    expect(found({ ...word, target: input }, 'mac')).toEqual([])
+  })
+
+  it('焦点不在输入框里照旧；输入框里不是编辑用的组合键也照旧', () => {
+    const all = letter('a', { ctrlKey: true })
+    expect(matchHotkey({ ...all, target: button }, ['dom'], 'windows')).toBe('dom.autoScale')
+    expect(matchHotkey({ ...letter('j', { ctrlKey: true }), target: input }, ['global'], 'windows')).toBe('agent.open')
+    expect(matchHotkey({ ...letter('r', { altKey: true }), target: input }, ['dom'], 'windows')).toBe(
+      'dom.resetProfile',
+    )
+  })
+})

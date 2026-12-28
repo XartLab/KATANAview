@@ -4,6 +4,7 @@
     "e2e/agent-market.spec.ts",
     "e2e/agent-paper-cycle.spec.ts",
     "e2e/alert-sound.spec.ts",
+    "e2e/ashare-ai-financials.spec.ts",
     "e2e/ashare-auction-score.spec.ts",
     "e2e/ashare-board.spec.ts",
     "e2e/ashare-day-series.spec.ts",
@@ -12,6 +13,7 @@
     "e2e/ashare-minute-history.spec.ts",
     "e2e/ashare-routing.spec.ts",
     "e2e/ashare-table-sequence.spec.ts",
+    "e2e/ashare-tools-formula-screen.spec.ts",
     "e2e/ashare-tools.spec.ts",
     "e2e/ashare-typing.spec.ts",
     "e2e/ashare-watch-rules.spec.ts",
@@ -28,6 +30,7 @@
     "e2e/backtest-start.spec.ts",
     "e2e/backtest-switch.spec.ts",
     "e2e/backup-import.spec.ts",
+    "e2e/brief-focus.spec.ts",
     "e2e/close-pipeline.spec.ts",
     "e2e/compact-account-panel.spec.ts",
     "e2e/connect-from-empty.spec.ts",
@@ -83,6 +86,9 @@
     "e2e/watchlist-minicharts.spec.ts",
     "e2e/web-page-tile.spec.ts"
   ],
+  "src/analysis/**/*ull*istory*": ["e2e/ashare-bull-history.spec.ts"],
+  "src/analysis/adapters/BullPathChart.tsx": ["e2e/ashare-bull-history.spec.ts"],
+  "packages/**/*bull*": ["e2e/ashare-bull-history.spec.ts"],
   "src/**": ["*smoke*"],
   "packages/**": ["*smoke*"],
   "e2e/**": ["*smoke*"],
@@ -90,5 +96,7 @@
   "playwright.config.ts": ["*smoke*"],
   "vite.config.ts": ["*smoke*"],
   "package.json": ["*smoke*"],
-  "pnpm-lock.yaml": ["*smoke*"]
+  "pnpm-lock.yaml": ["*smoke*"],
+  "src/analysis/**/*ormula*": ["e2e/ashare-tools-formula-screen.spec.ts"],
+  "packages/market/src/**/*formula*": ["e2e/ashare-tools-formula-screen.spec.ts"]
 }

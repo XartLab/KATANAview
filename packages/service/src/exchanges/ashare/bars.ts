@@ -37,11 +37,21 @@ export type BarsOptions = {
 }
 
 /** 一次取柱的结果与来源：fallback 是腾讯没取到、转用了东方财富。 */
-export type BarsFrom = { bars: Bar[]; provider: 'tencent' | 'eastmoney'; fallback: boolean }
+export type BarsFrom = {
+  bars: Bar[]
+  provider: 'tencent' | 'eastmoney'
+  fallback: boolean
+  /** 转用备源时腾讯那边报的原因。 */
+  cause?: string
+}
+
+/** 同 BarsFrom，fallback 换成给人看的一句（换源的原因与口径差别，#2661）；用主源是 null。cn.dailyBars 据此写表的来源。 */
+export type SourcedBars = { bars: Bar[]; provider: 'tencent' | 'eastmoney'; fallback: string | null }
 
 export type AshareBars = {
   getBars(request: BarsRequest): Promise<Bar[]>
   getBarsFrom(request: BarsRequest): Promise<BarsFrom>
+  getBarsSourced(request: BarsRequest): Promise<SourcedBars>
   subscribeBars(
     request: { symbol: string; interval: string },
     onBar: (bar: Bar) => void,
@@ -125,6 +135,16 @@ export function createBars(options: BarsOptions): AshareBars {
     return (await getBarsFrom(request)).bars
   }
 
+  async function getBarsSourced(request: BarsRequest): Promise<SourcedBars> {
+    const { bars, provider, fallback, cause } = await getBarsFrom(request)
+    return {
+      bars,
+      provider,
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 备源的口径说明，同失败原因直接给人看，不进界面的翻译
+      fallback: fallback ? `腾讯 K 线没取到（${cause}），用东方财富补：同样不复权，量已统一成股` : null,
+    }
+  }
+
   /** 同 getBars，另带回柱是哪家给的：北交所只有东方财富（primary），沪深是腾讯，腾讯失败转东方财富（fallback）。 */
   async function getBarsFrom(request: BarsRequest): Promise<BarsFrom> {
     const symbol = parseRef(request.symbol)
@@ -149,6 +169,7 @@ export function createBars(options: BarsOptions): AshareBars {
           bars: clip(await fromEastmoney(symbol, period, request), request),
           provider: 'eastmoney',
           fallback: true,
+          cause: message(first),
         }
       } catch (second) {
         if (request.signal.aborted) throw second
@@ -212,5 +233,5 @@ export function createBars(options: BarsOptions): AshareBars {
     }
   }
 
-  return { getBars, getBarsFrom, subscribeBars }
+  return { getBars, getBarsFrom, getBarsSourced, subscribeBars }
 }

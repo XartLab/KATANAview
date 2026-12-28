@@ -43,11 +43,12 @@ const fields: FieldSpec[] = [
     default: 'book',
     options: [
       ['book', msg({ message: '挂单', context: '数据源' })],
+      ['orders', msg`逐笔委托`],
       ['volumeField', msg`成交量场`],
     ],
     tip: msg({
       message:
-        '挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖',
+        '挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖。逐笔委托：由每笔加单、撤单、成交重建（A 股 L2）',
       context: 'tooltip',
     }),
   },

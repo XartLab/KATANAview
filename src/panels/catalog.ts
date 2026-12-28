@@ -432,6 +432,26 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-stats.title', message: '大盘指标' }),
+        'cn-market-stats',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-stats.reference',
+            message:
+              'KATANA 内置分析工具 · 涨平跌与强弱势比例条、平均与中位涨跌、涨跌超 5% 家数、换手与量比，可看往日（照 tick-stock-panel 看板的大盘指标）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-market-trend.title', message: '趋势强度' }),
+        'cn-market-trend',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-market-trend.reference',
+            message:
+              'KATANA 内置分析工具 · 站上均线占比与 60 日新高新低的逐日走势与逐日表，由本机全市场日线算（照 tick-stock-panel 看板的趋势强度）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-market-pulse.title', message: '市场全景' }),
         'cn-market-pulse',
         () =>
@@ -614,6 +634,26 @@ export const CATALOG: readonly CatalogEntry[] = [
           i18n._({
             id: 'panel.analysis-tool.cn-dragon-tiger-seats.reference',
             message: 'KATANA 内置分析工具 · 联动品种的买卖前五席位（功能参照 tick-stock-panel 复盘）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dragon-tiger-top.title', message: '龙虎榜 Top5' }),
+        'cn-dragon-tiger-top',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dragon-tiger-top.reference',
+            message:
+              'KATANA 内置分析工具 · 机构净买前五的票与营业部净买前五的席位，营业部带它碰的票（功能参照 tick-stock-panel 复盘的龙虎榜卡片）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-dragon-tiger-seat-view.title', message: '龙虎榜席位透视' }),
+        'cn-dragon-tiger-seat-view',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-dragon-tiger-seat-view.reference',
+            message:
+              'KATANA 内置分析工具 · 一个营业部当天的票、近三月战绩与近 30 天的上榜（功能参照复盘吧的游资席位透视，不编游资外号）',
           }),
       ),
       cnTool(
@@ -1048,6 +1088,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-bull-history.title', message: '历史牛股' }),
+        'cn-bull-history',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-bull-history.reference',
+            message:
+              'KATANA 内置分析工具 · 日线存档里 10、20、60 日最大涨幅的票，启动与见顶、涨停路径、题材与同期对照（照复盘吧历史牛股，数据由本机存的全市场日线算）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-sina-boards.title', message: '新浪板块' }),
         'cn-sina-boards',
         () =>
@@ -1065,6 +1115,45 @@ export const CATALOG: readonly CatalogEntry[] = [
             id: 'panel.analysis-tool.cn-board-members.reference',
             message:
               'KATANA 内置分析工具 · 联动组当前（新浪）板块里的票与最新涨停标记（照复盘吧板块成分，数据来自新浪财经）',
+          }),
+      ),
+      // 指数页（#2661）
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-day.title', message: '当日盘面' }),
+        'cn-index-day',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-day.reference',
+            message:
+              'KATANA 内置分析工具 · 选中那天的涨跌家数、成交额与涨停跌停，往日按存档回算（照 tick-stock-panel 看板日期切换）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-daily.title', message: '日 K' }),
+        'cn-index-daily',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-daily.reference',
+            message:
+              'KATANA 内置分析工具 · 联动品种的日 K，点一根换交易日（照 tick-stock-panel 指数页，数据来自腾讯 K 线）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-intraday.title', message: '分时（按日）' }),
+        'cn-index-intraday',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-intraday.reference',
+            message: 'KATANA 内置分析工具 · 联动品种在交易日那天的分时（照 tick-stock-panel 指数页，数据来自腾讯分时）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-index-compare.title', message: '分时对比' }),
+        'cn-index-compare',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-index-compare.reference',
+            message: 'KATANA 内置分析工具 · 四只指数在交易日那天的涨跌幅叠加与强弱（照复盘吧四分时，数据来自腾讯分时）',
           }),
       ),
       cnTool(
@@ -1243,6 +1332,16 @@ export const CATALOG: readonly CatalogEntry[] = [
           }),
       ),
       cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-formula-screen.title', message: '选股公式' }),
+        'cn-formula-screen',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-formula-screen.reference',
+            message:
+              'KATANA 内置分析工具 · 18 条选股公式的卡片、策略池与合并结果，看每只票为什么命中（照复盘吧公式库与 tick-stock-panel 策略卡片，数据由本机存的全市场日线算）',
+          }),
+      ),
+      cnTool(
         () => i18n._({ id: 'panel.analysis-tool.cn-financials.title', message: '财务分析' }),
         'cn-financials',
         () =>
@@ -1250,6 +1349,16 @@ export const CATALOG: readonly CatalogEntry[] = [
             id: 'panel.analysis-tool.cn-financials.reference',
             message:
               'KATANA 内置分析工具 · 核心指标、三表与报告期对比，按公告日对齐（数据来自东方财富 F10 或自接的同形数据）',
+          }),
+      ),
+      cnTool(
+        () => i18n._({ id: 'panel.analysis-tool.cn-technical-rating.title', message: '技术评级' }),
+        'cn-technical-rating',
+        () =>
+          i18n._({
+            id: 'panel.analysis-tool.cn-technical-rating.reference',
+            message:
+              'KATANA 内置分析工具 · 联动品种 26 项技术指标的机械读数合成一个分数，可展开到每一项（照 TradingView Technical Ratings 的口径，由品种的 K 线现算）',
           }),
       ),
       cnTool(

@@ -100,6 +100,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'ThemeLanes',
   'SealOutcome',
   'BoardStrength',
+  'FormulaScreen',
   'Financials',
   'LimitDesk',
   'TurnoverForecast',
@@ -112,6 +113,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'DailyDigest',
   'CloseCompare',
   'KeyNews',
+  'BullHistory',
   'ReminderList',
   'ThemePool',
   'AuctionDesk',
@@ -120,6 +122,9 @@ export const COMPONENT_NAMES: readonly string[] = [
   'SpeedBoard',
   'QuotesGrid',
   'MinuteSignals',
+  // 指数页（#2661）
+  'Candles',
+  'Intraday',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -161,6 +166,8 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   ThemeCards: ['rows'],
   LimitTimeline: ['rows'],
   Sentiment: ['score'],
+  Candles: ['rows'],
+  Intraday: ['rows'],
   BoardRotation: ['lines', 'rotation', 'rank'],
   MoneyShift: ['flow'],
   LadderReplay: ['ladder'],
@@ -173,6 +180,7 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   ThemeLanes: ['reasons'],
   SealOutcome: ['prev'],
   BoardStrength: ['boards'],
+  FormulaScreen: ['hits', 'counts'],
   Financials: ['table'],
   LimitDesk: ['limitUp'],
   TurnoverForecast: ['rows'],
@@ -183,6 +191,7 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   EmotionCurves: ['rows', 'members'],
   CnEvents: ['rows'],
   KeyNews: ['news'],
+  BullHistory: ['rows', 'path'],
   ReminderList: ['rows'],
   ThemePool: ['rows'],
   AuctionDesk: ['rows'],

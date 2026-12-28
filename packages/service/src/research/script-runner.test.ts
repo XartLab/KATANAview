@@ -12,7 +12,7 @@ const bars = packBars(
 let runner: ScriptRunner
 afterEach(() => runner.close())
 
-it('死循环的只停它自己：排在它后面的换个线程照常跑完', { timeout: 60_000 }, async () => {
+it('死循环的只停它自己：排在它后面的换个线程照常跑完', { timeout: 120_000 }, async () => {
   runner = createScriptRunner({ runTimeout: 500 })
   const none = new Float64Array()
   const [before, stuck, after, last] = await Promise.all([

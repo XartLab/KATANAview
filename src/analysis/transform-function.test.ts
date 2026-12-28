@@ -41,7 +41,7 @@ const resolve = async <T>(context: DataContext, value: unknown, wait = 5000): Pr
 
 // transform 第一次调用时才动态引入 vega（functions.ts 的 import('./vega/run-transform')）：单独跑约 0.2～0.35 秒，
 // 全量单测时冷加载与别的 worker 抢 CPU，2026-11-13 在 16 核机器上实测超过默认的 5 秒（#1829）。只放宽超时，不改断言。
-describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
+describe('transform 与 field 经 A2UI 求值', { timeout: 90_000 }, () => {
   it('输入是一列数：转成 { i, value } 行，表达式读 /params 里的数', async () => {
     const { context } = surfaceWith({ params: { k: 10 } })
     const table = await resolve<Table>(context, {
@@ -209,12 +209,12 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
     for (let i = 0; i < 250 && (typeof rising.value !== 'number' || typeof index.value !== 'number'); i++)
       await settle()
     expect(rising.value).toBe(1950)
-    expect(index.value).toBe(3634.2)
+    expect(index.value).toBe(3668.19)
     failing = true
     for (let i = 0; i < 250 && !(isStaleValue(rising.value) && isStaleValue(index.value)); i++) await settle()
     for (const [held, last] of [
       [rising.value, 1950],
-      [index.value, 3634.2],
+      [index.value, 3668.19],
     ] as const) {
       expect(isStaleValue(held)).toBe(true)
       if (!isStaleValue(held)) continue

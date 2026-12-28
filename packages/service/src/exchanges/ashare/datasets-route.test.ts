@@ -43,6 +43,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   // 龙虎榜做深（#2463）：全日席位与上榜个股。
   ['cn.dragonTigerDay', {}],
   ['cn.dragonTigerStocks', {}],
+  // 席位透视（#2663）：营业部近一月上榜（不写营业部是空表）。
+  ['cn.dragonTigerSeatTrades', {}],
   // 盘前与场外（#2166）：基线之后新增的六个。
   ['cn.overseas', {}],
   ['cn.globalIndices', {}],
@@ -50,6 +52,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.futuresOI', {}],
   ['cn.announcements', {}],
   ['cn.auction', {}],
+  // 指数页（#2661）：日 K。
+  ['cn.dailyBars', { symbol: '000001.XSHG' }],
   ['cn.auctionRecap', {}],
   // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
   ['cn.financials', { symbol: '600519.XSHG' }],
@@ -67,7 +71,7 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
 ]
 
 // 日线存档与情绪走势这几张（#2167、#2703）、竞价基准（#2762）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
-// 它们的取数与报错在 history.test.ts 测。
+// 它们的取数与报错在 history.test.ts、bull-history.test.ts 测。选股公式的两张（#2733）同样由日线存档算。
 // 每日复盘的四张（#2423）同理：板块异动要先取个股异动再逐板块取成分，另有自己的测试（board-changes.test.ts、review.test.ts）。
 
 const ARCHIVE_BASED = [
@@ -84,6 +88,13 @@ const ARCHIVE_BASED = [
   'cn.shortTerm',
   'cn.dailyDigest',
   'cn.closeCompare',
+  // 大盘指标与趋势强度（#2654）：往日与走势要本机存档，取数在 market-trend.test.ts 测。
+  'cn.marketStats',
+  'cn.marketTrend',
+  'cn.bullHistory',
+  'cn.bullPath',
+  'cn.formulaHits',
+  'cn.formulaCounts',
   'cn.auctionBase',
   'cn.auctionQueue',
   'cn.nearLimit',
@@ -117,9 +128,8 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（39 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(39)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(39)
+  it('基线名单与能力声明里的数据集一致（不多不少、不重复）', () => {
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(BASELINE.length)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)

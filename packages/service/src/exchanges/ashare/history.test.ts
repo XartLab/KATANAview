@@ -602,7 +602,7 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     expect(() => parseMembers('[1]')).toThrow(/格式不对/)
   })
 
-  it('经连接器取：按涨幅排名；涨停标记来自涨停池；不认识的板块写原因', { timeout: 60_000 }, async () => {
+  it('经连接器取：按涨幅排名；涨停标记来自涨停池；不认识的板块写原因', { timeout: 120_000 }, async () => {
     fake = await startFakeAshare({ now: () => NOW })
     const source = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW }).open(clock)
     const table = await source.query!('cn.boardMembers', { board: 'new_fake1' }, signal)

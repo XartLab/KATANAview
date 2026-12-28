@@ -34,12 +34,13 @@ import {
   CN_DRAGON_TIGER,
   CN_DRAGON_TIGER_DATASETS,
   CN_DRAGON_TIGER_DAY,
+  CN_DRAGON_TIGER_SEAT_TRADES,
   CN_DRAGON_TIGER_SEATS,
   CN_DRAGON_TIGER_STOCKS,
 } from '@katanaview/market/wire/cn/dragon-tiger'
 import { CN_FUND_FLOW, CN_STOCK_FLOW } from '@katanaview/market/wire/cn/flows'
 import { CN_HOT_STOCKS, CN_KEY_NEWS, CN_NEWS } from '@katanaview/market/wire/cn/attention'
-import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { CN_DAILY_BARS, CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
 import { CN_TURNOVER_PROJECTION } from '@katanaview/market/wire/cn/turnover'
 import { CN_LIMIT_UP_REASONS, CN_POOLS } from '@katanaview/market/wire/cn/pools'
@@ -74,6 +75,14 @@ import { withHistoryCache, type HistoryCache, type HistoryChunkAccept } from '@k
 import { checkMinuteRange, cnMinutePeriodOf } from '@katanaview/market/cn-minute-day'
 import { type BarsRequest } from '@katanaview/market/datafeed'
 import { limitPrices, previousTradingDay, rulesFor, tradingDayOn } from '@katanaview/market/rules'
+import {
+  cnFormulaScreen,
+  parseCnFormulaSettings,
+  type CnFormulaScope,
+  type CnFormulaStock,
+  type CnFormulaTables,
+} from '@katanaview/market/cn-formula-screen'
+import { CN_FORMULA_COUNTS, CN_FORMULA_HITS, cnFormulaParamsSchema } from '@katanaview/market/wire/cn/formulas'
 import { AUCTION_OPEN, liveReturns, pastReturns, PRE_OPEN_RETURNS, type DayLookup } from '@katanaview/market/cn-auction'
 import { createAshareRouter, type AshareRouter } from './router.ts'
 import {
@@ -93,6 +102,7 @@ import type { DailyArchive } from '../../research/market-data.ts'
 import { createDailyArchive } from './research-archive.ts'
 import { createDayBars, createDayBarsStore, createDayPackageFetcher, latestPackageDay, wantedDays } from './day-bars.ts'
 import {
+  boardOfRef,
   buildMatrix,
   dayBarsSpecs,
   emotionAt,
@@ -105,6 +115,7 @@ import {
   periodRankTable,
   RPS_WINDOWS,
   rpsTable,
+  type LimitsOf,
   type Matrix,
   type Series,
 } from './day-bars-calc.ts'
@@ -112,6 +123,9 @@ import { createEarnings, earningsSpec } from './earnings.ts'
 import { createRegime, regimeSpec } from './regime.ts'
 import { createShortTerm, shortTermSpec } from './short-term.ts'
 import { createSentimentHistory, sentimentHistorySpec, settledDay } from './sentiment-history.ts'
+import { createMarketTrend, marketTrendSpecs } from './market-trend.ts'
+import { CN_MARKET_STATS, CN_MARKET_TREND } from '@katanaview/market/wire/cn/market-stats'
+import { bullSpecs, createBullHistory, isBullDataset } from './bull-history.ts'
 import { createFinancials, EASTMONEY_F10_URL, financialsSpec } from './financials.ts'
 import { createDailyDigest, dailyDigestSpecs, newLowCount } from './daily-digest.ts'
 import type { SeriesStore } from './day-series.ts'
@@ -179,8 +193,9 @@ import {
   tradeDate,
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
-import { ASHARE_MINUTE_ORIGIN, ashareMinuteLoader, createMinuteSignals, minuteSignalSpecs } from './minute-signals.ts'
+import { createDailyBars, dailyBarsSpec } from './daily-bars.ts'
 import { createNews, newsSpec } from './news.ts'
+import { ASHARE_MINUTE_ORIGIN, ashareMinuteLoader, createMinuteSignals, minuteSignalSpecs } from './minute-signals.ts'
 import { CLS_NEWS_URL } from './cls.ts'
 import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
 import { JIN10_NEWS_URL } from './jin10.ts'
@@ -334,12 +349,20 @@ export function ashareInfo(): SourceInfo {
         auctionRecapSpec(),
         auctionBaseSpec(),
         dayBarsSpecs(),
+        bullSpecs({
+          provider: 'tdx',
+          official: false,
+          note: 'Derived from the local archive of Tongdaxin end-of-day packages (latest ~260 trading days) and the archived Tonghuashun limit-up reasons',
+        }),
         abnormalEdgeSpec(),
         boardMembersSpec(),
         sentimentHistorySpec(),
         regimeSpec(),
         earningsSpec(),
         shortTermSpec(),
+        marketTrendSpecs(),
+        // 日 K（#2661）
+        dailyBarsSpec(),
         financialsSpec(),
         eventsSpec(),
         dailyDigestSpecs(),
@@ -541,6 +564,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
   })
   const intraday = createIntraday({ tencent, now: options.now })
+  const dailyBars = createDailyBars({ bars, now: options.now })
   // 一百来只的分时单开一条队（跟全市场报价不是一个域名）：排在同一条里，要跟一百多个报价请求轮着等，2026-12-25 实测两分半以上。
   const nearTencent = createTencent(
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
@@ -751,11 +775,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }
     return matrix
   }
-  const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
-  /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
-  function statesOf(matrix: Matrix): Uint8Array[] {
-    let states = limitStateCache.get(matrix)
-    if (!states) {
+  /**
+   * 一份矩阵的涨跌停规则：limitsOf 是某只票某天的涨跌停价（那天不设涨跌幅、认不出品种是 null），noLimitDays 是上市头几天不设涨跌幅的天数。
+   * 涨停推算（statesOf）与选股公式（#2733）共用这一套：涨跌停价用规则表（rulesFor）与取整（limitPrices），同下单与图上画的是一套。
+   */
+  const limitRuleCache = new WeakMap<Matrix, { limitsOf: LimitsOf; noLimitDays: (series: Series) => number }>()
+  function limitRulesOf(matrix: Matrix) {
+    let rules = limitRuleCache.get(matrix)
+    if (!rules) {
       const instruments = new Map<string, ReturnType<typeof toInstrument>>()
       const instrumentOf = (ref: string, name: string) => {
         if (!instruments.has(ref)) {
@@ -783,33 +810,86 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         }
         return known
       }
-      states = limitStates(
-        matrix,
-        (series, date, prevClose) => {
+      rules = {
+        limitsOf: (series, date, prevClose) => {
           const instrument = instrumentOf(series.ref, series.name)
           if (!instrument) return null
           const known = steadyOf(series.ref, series.name)
-          const rules = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
-          return rules ? limitPrices(rules, prevClose, instrument.tickSize) : null
+          const found = known === 'varies' ? rulesFor(instrument, closeOf(date)) : known
+          return found ? limitPrices(found, prevClose, instrument.tickSize) : null
         },
-        noLimitDaysOf(matrix),
-      )
+        noLimitDays: (series) => {
+          const instrument = instrumentOf(series.ref, series.name)
+          return (instrument && lastDay ? rulesFor(instrument, closeOf(lastDay))?.noLimitListingDays : undefined) ?? 0
+        },
+      }
+      limitRuleCache.set(matrix, rules)
+    }
+    return rules
+  }
+  const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
+  /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
+  function statesOf(matrix: Matrix): Uint8Array[] {
+    let states = limitStateCache.get(matrix)
+    if (!states) {
+      const { limitsOf, noLimitDays } = limitRulesOf(matrix)
+      states = limitStates(matrix, limitsOf, noLimitDays)
       limitStateCache.set(matrix, states)
     }
     return states
   }
-  /** 上市头几天不设涨跌幅的天数（规则表的 noLimitListingDays）：涨停推算与情绪曲线共用。 */
-  function noLimitDaysOf(matrix: Matrix) {
-    return (series: Series) => {
-      const symbol = parseRef(series.ref)
-      const instrument = symbol ? toInstrument(symbol, series.name) : null
-      const last = matrix.calendar.at(-1)
-      return (instrument && last ? rulesFor(instrument, closeOf(last))?.noLimitListingDays : undefined) ?? 0
-    }
-  }
   /** 某天的情绪曲线（#2703）；那天没有日线存档是 null。 */
   function emotionOf(matrix: Matrix, end: number) {
-    return emotionAt(matrix, statesOf(matrix), end, noLimitDaysOf(matrix))
+    return emotionAt(matrix, statesOf(matrix), end, limitRulesOf(matrix).noLimitDays)
+  }
+  /**
+   * 选股公式（#2733）的两张表：每份矩阵按（终点、范围、阈值）记几份，换阈值、来回切范围不重算（全市场一次约一两秒）。
+   * 上市头几天（存档头一天之后才出现的票，前 noLimitDays 个交易日）当不设涨跌幅，公式从那之后才算，同涨停推算。
+   */
+  const formulaCache = new WeakMap<Matrix, Map<string, CnFormulaTables>>()
+  function formulaTables(matrix: Matrix, end: number, scope: CnFormulaScope, settingsText: string): CnFormulaTables {
+    let tables = formulaCache.get(matrix)
+    if (!tables) {
+      tables = new Map()
+      formulaCache.set(matrix, tables)
+    }
+    const key = `${end}|${scope}|${settingsText}`
+    let found = tables.get(key)
+    if (!found) {
+      const settings = parseCnFormulaSettings(settingsText)
+      if (settings === null)
+        throw new WireError('invalid_request', '参数不对：settings 要是 { 公式编号: { 阈值名: 数 } } 的 JSON')
+      const { limitsOf, noLimitDays } = limitRulesOf(matrix)
+      const firstStored = matrix.stored.indexOf(true)
+      const stocks: CnFormulaStock[] = matrix.series.map((series) => {
+        const first = series.close.findIndex((value) => Number.isFinite(value) && value > 0)
+        const skipUntil = first > firstStored ? first + noLimitDays(series) : 0
+        return {
+          ref: series.ref,
+          name: series.name,
+          board: boardOfRef(series.ref),
+          open: series.open,
+          high: series.high,
+          low: series.low,
+          close: series.close,
+          prev: series.prev,
+          volume: series.volume,
+          amount: series.amount,
+          limitsOf: (at) => (at < skipUntil ? null : limitsOf(series, matrix.calendar[at], series.prev[at])),
+        }
+      })
+      const started = performance.now()
+      const computed = cnFormulaScreen(
+        { calendar: matrix.calendar, stored: matrix.stored, stocks },
+        { end, scope, settings },
+      )
+      const elapsedMs = Math.round(performance.now() - started)
+      found = { ...computed, counts: computed.counts.map((row) => ({ ...row, elapsedMs })) }
+      // 依据：配置——一份结果约一两 MB，8 份够换阈值、切范围、回放几天来回看。
+      if (tables.size >= 8) tables.delete(tables.keys().next().value!)
+      tables.set(key, found)
+    }
+    return found
   }
   async function matrixAt(date: string | undefined) {
     const matrix = await matrixOf()
@@ -822,6 +902,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       )
     return { matrix, end }
   }
+  // 历史牛股（#2990）：同一份日线矩阵，题材读涨停原因的每日存档（上游只留约 30 天，存档里有几天就用几天）。
+  const bullHistory = createBullHistory({
+    matrixAt,
+    noLimitDays: (matrix) => limitRulesOf(matrix).noLimitDays,
+    readReasons: async (date) => (await archive.read(date, CN_LIMIT_UP_REASONS.id))?.rows ?? null,
+    now: () => (options.now ?? Date.now)(),
+    provider: 'tdx',
+  })
   // 盘中异动聚合（#2689）：缓存的全市场快照 + 日线存档的前 59 天收盘。
   const intradaySignals = createIntradaySignals({ snapshot: datasets.snapshot, matrix: matrixOf })
   const sentimentHistory = createSentimentHistory({
@@ -947,6 +1035,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const regime = createRegime({ archive, series: options.daySeries, now: options.now })
   const earnings = createEarnings({ archive, series: options.daySeries, now: options.now })
   const shortTerm = createShortTerm({ archive, matrix: matrixOf, now: options.now })
+  // 大盘指标与趋势强度（#2654）：当天读快照，往日读快照存档或日线存档。
+  const marketTrend = createMarketTrend({
+    snapshot: () => datasets.query(CN_SNAPSHOT.id, {}),
+    series: options.daySeries,
+    matrix: matrixOf,
+    now: options.now,
+  })
   const members = createBoardMembers(sinaProvider, {
     url: endpoints.sinaMembers,
     now: options.now,
@@ -1123,15 +1218,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_INTRADAY.id) {
       const parsed = CN_INTRADAY.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
-      const table = await withReason(() => intraday.query(parsed.data.symbol))
-      // 分时只有最近一个有点的交易日：问的是别的日子，不拿这一天顶（往日的存档由 day-series.ts 先接走，到不了这里）。
-      if (parsed.data.date !== undefined && beijingDate(table.asOf) !== parsed.data.date)
-        throw new WireError(
-          'source_error',
-          `分时只有最近一个交易日（${beijingDate(table.asOf)}）的；${parsed.data.date} 的只有不写品种（默认五个指数）存过档的才有`,
-          { code: 'source_unsupported', text: `${parsed.data.date} 没有分时` },
-        )
-      return table
+      return withReason(() => intraday.query(parsed.data.symbol, parsed.data.date))
+    }
+    if (dataset === CN_DAILY_BARS.id) {
+      const parsed = CN_DAILY_BARS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => dailyBars.query(parsed.data))
     }
     if (dataset === CN_TURNOVER_PROJECTION.id) {
       const parsed = CN_TURNOVER_PROJECTION.params.safeParse(params)
@@ -1230,6 +1322,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
         )
       return table
     }
+    if (isBullDataset(dataset)) return bullHistory.query(dataset, params)
     if (dataset === CN_NEW_HIGH.id) {
       const parsed = CN_NEW_HIGH.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
@@ -1244,6 +1337,29 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           },
         )
       return newHighTable(matrix, end, (options.now ?? Date.now)())
+    }
+    if (dataset === CN_FORMULA_HITS.id || dataset === CN_FORMULA_COUNTS.id) {
+      const parsed = cnFormulaParamsSchema.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      const { matrix, end } = await matrixAt(parsed.data.date)
+      const tables = formulaTables(matrix, end, parsed.data.scope ?? 'filtered', parsed.data.settings ?? '')
+      // 一只票都判不了（存档到这一天还不够最短的公式要的根数）：写原因，不回一张全是 0 的表。
+      if (tables.counts.every((row) => row.judged === 0))
+        throw new WireError(
+          'source_error',
+          `日线存档里到 ${matrix.calendar[end]} 还不够算选股公式（最少要几个交易日的连续日线）`,
+          {
+            code: 'not_ready',
+            text: '日线存档不够',
+          },
+        )
+      return {
+        dataset,
+        asOf: closeOf(matrix.calendar[end]),
+        availableAt: (options.now ?? Date.now)(),
+        source: { provider: 'tdx', fallback: false },
+        rows: dataset === CN_FORMULA_HITS.id ? tables.hits : tables.counts,
+      }
     }
     if (dataset === CN_BOARD_MEMBERS.id) {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
@@ -1287,6 +1403,16 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return withReason(() => shortTerm.query(parsed.data.days, parsed.data.date))
     }
+    if (dataset === CN_MARKET_STATS.id) {
+      const parsed = CN_MARKET_STATS.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return withReason(() => marketTrend.stats(parsed.data.date))
+    }
+    if (dataset === CN_MARKET_TREND.id) {
+      const parsed = CN_MARKET_TREND.params.safeParse(params)
+      if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      return marketTrend.trend(parsed.data.days, parsed.data.date)
+    }
     if (dataset === CN_FINANCIALS.id) return withReason(() => financials.query(params))
     if (dataset === CN_DAILY_DIGEST.id) {
       const parsed = CN_DAILY_DIGEST.params.safeParse(params)
@@ -1324,6 +1450,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_DRAGON_TIGER_STOCKS.id) return withReason(() => dragonTiger.stocks(date, signal))
     if (dataset === CN_DRAGON_TIGER_SEATS.id)
       return withReason(() => dragonTiger.seats(date, (parsed.data as { symbol: string }).symbol, signal))
+    if (dataset === CN_DRAGON_TIGER_SEAT_TRADES.id)
+      return withReason(() => dragonTiger.seatTrades(date, (parsed.data as { seat?: string }).seat, signal))
     if (dataset === CN_LIMIT_UP_REASONS.id) return withReason(() => reasons.query(date, signal))
     if (dataset === CN_THEMES.id) return withReason(() => reasons.themes(date, signal))
     if (dataset === CN_THEME_MATRIX.id) return withReason(() => reasons.themeMatrix(date, signal))
