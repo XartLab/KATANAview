@@ -510,12 +510,6 @@ msgstr "{0}, full day"
 msgid "{0} 公告"
 msgstr "Announced {0}"
 
-#. placeholder {0}: labels[flag.index] ?? ''
-#. placeholder {1}: flag.events.length
-#: src/analysis/views/SeriesView.tsx
-msgid "{0} 共 {1} 条"
-msgstr ""
-
 #. placeholder {0}: shown.minutes
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "{0} 分钟前"

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { axisDigits, pointIndex } from './series-axis'
-import { pointPosition } from './series-events'
+import { axisDigits, pointIndex, pointPosition } from './series-axis'
 
 describe('序列图纵轴的小数位', () => {
   it('量程大的整数分不写小数，量程小的多写', () => {

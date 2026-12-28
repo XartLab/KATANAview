@@ -87,9 +87,17 @@ export const cnHotOverview = (): AnalysisDefinition => {
         label: t`每分钟成交额（沪深两市）`,
         rows: transform(query('cn.intraday', DATE), [
           { filter: "datum.symbol === '000001.XSHG' || datum.symbol === '399106.XSHE'" },
-          { aggregate: [{ op: 'sum', field: 'cumAmount', as: 'cum' }], groupby: ['time', 'clock'] },
+          {
+            aggregate: [
+              { op: 'sum', field: 'cumAmount', as: 'total' },
+              { op: 'valid', field: 'cumAmount', as: 'markets' },
+            ],
+            groupby: ['time', 'clock'],
+          },
+          // 两市都有累计额才算数：缺一市的和只是一市的，全缺时和是 0，都不能当累计额。
+          { calculate: 'datum.markets === 2 ? datum.total : null', as: 'cum' },
           { window: [{ op: 'lag', field: 'cum', as: 'prev' }], sort: [{ field: 'time', order: 'ascending' }] },
-          { calculate: 'isValid(datum.prev) ? datum.cum - datum.prev : null', as: 'amount' },
+          { calculate: 'isValid(datum.cum) && isValid(datum.prev) ? datum.cum - datum.prev : null', as: 'amount' },
         ]),
         xField: 'clock',
         series: [{ field: 'amount', label: t`成交额`, kind: 'bar' }],

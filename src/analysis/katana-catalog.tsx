@@ -515,7 +515,7 @@ const SeriesApi = {
         .max(6)
         .describe('同一个单位的几条；不同单位分开画，没有第二纵轴'),
       events: DynamicValueSchema.optional().describe(
-        '事件旗的行（query 的结果，如板块异动）：每行落在横轴的一点上，图上方立旗、虚线连到线上；多了叠起来，悬停展开；要同时写 eventFields',
+        '事件旗的行（query 的结果，如板块异动）：每行落在横轴的一点上，图上方立旗、虚线连到线上；多了叠起来，悬停展开；要同时写 eventFields；有事件时不画 regimes',
       ),
       eventFields: z
         .object({
@@ -1257,7 +1257,6 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           ? seriesEventPlaces(data.rows, props.xField, eventData.rows, props.eventFields)
           : null
       const pick = linkTo(props.eventFields?.link, props.eventFields?.linkAs)
-      const pickLabel = linkLabel(i18n, props.eventFields?.link, props.eventFields?.linkAs)
       return (
         <SeriesView
           label={props.label}
@@ -1281,7 +1280,6 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
               pick && props.eventFields?.link && typeof place.row[props.eventFields.link] === 'string'
                 ? () => pick(place.row)
                 : undefined,
-            pickLabel: pickLabel?.(place.row),
           }))}
           eventsOutside={placed?.outside}
           regimes={

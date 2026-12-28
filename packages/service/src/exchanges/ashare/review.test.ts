@@ -22,7 +22,7 @@ const table = (dataset: string, rows: DatasetRow[], date: string): DatasetTable 
   source: { provider: 'test', fallback: false },
   rows,
 })
-const stock = (symbol: string, streak: number, changePercent = 10): DatasetRow => ({
+const stock = (symbol: string, streak: number | null, changePercent = 10): DatasetRow => ({
   symbol,
   name: symbol,
   streak,
@@ -39,7 +39,7 @@ const yesterday = (symbol: string, prevStreak: number, changePercent: number): D
 async function store(
   archive: ReturnType<typeof createArchive>,
   date: string,
-  limitUp: [string, number][],
+  limitUp: [string, number | null][],
   prev: [string, number, number][],
   broken = 1,
 ) {
@@ -74,6 +74,16 @@ async function store(
 }
 
 describe('市场环境 cn.regime', () => {
+  it('连板数缺失的那天：高度、家数、晋级与阶段是 null 并写原因，不当 0', async () => {
+    const archive = createArchive({ now: () => NOW })
+    await store(archive, '2026-11-26', [['a', 1]], [])
+    await store(archive, '2026-11-27', [['a', null]], [['a', 1, 10]])
+    const result = await createRegime({ archive, now: () => NOW }).query(2)
+    const last = result.rows.at(-1)!
+    expect(last).toMatchObject({ height: null, firstBoard: null, ge2: null, promoRate: null, phase: null, limitUp: 1 })
+    expect(String(last.missing)).toContain('缺连板数')
+  })
+
   it('梯队五项指标、历史分位、阶段读涨停四池存档；情绪总分只有存过的日子有，存档以前的是 null 并写原因，缺四池的日子行照样在', async () => {
     const archive = createArchive({ now: () => NOW })
     const series = createSeriesStore({})
@@ -249,5 +259,23 @@ describe('短线情绪 cn.shortTerm', () => {
     })
     expect(d27).toMatchObject({ bigRiseAvg: null, mood: null, bigMeat: null })
     expect(String(d27!.missing)).toContain('全市场日线存档里没有这一天或前一天')
+  })
+
+  it('读日线按所选窗口要，含窗口第一天的前一个交易日：存着的历史日不报缺档', async () => {
+    const asked: (readonly string[] | undefined)[] = []
+    const result = await createShortTerm({
+      archive: createArchive({ now: () => NOW }),
+      // 不说要哪几天时只给得出最近两天（线上是最近 260 个交易日的矩阵）。
+      matrix: async (days) => {
+        asked.push(days)
+        return buildMatrix(days ?? DAYS.slice(-2), [
+          rows('2026-11-23', { '600001.XSHG': [10, 10, 10, 10, 10] }),
+          rows('2026-11-24', { '600001.XSHG': [10, 11, 10, 11, 10] }),
+        ])
+      },
+      now: () => NOW,
+    }).query(1, '2026-11-24')
+    expect(asked).toEqual([['2026-11-23', '2026-11-24']])
+    expect(String(result.rows[0]!.missing)).not.toContain('全市场日线存档里没有这一天或前一天')
   })
 })

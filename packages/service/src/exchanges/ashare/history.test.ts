@@ -423,6 +423,16 @@ describe('日线存档：取、存、补', () => {
     expect(count).toBe(1)
   })
 
+  it('读日线默认只给最近 260 个交易日；说了从哪天起就读到那天（更早的湖里存着）', async () => {
+    const store = createDayBarsStore({})
+    await store.write({ date: '2020-01-02', rows: [row('600519.XSHG', 1000, 990)] })
+    await store.write({ date: '2026-11-19', rows: [row('600519.XSHG', 1500, 1490)] })
+    const bars = createDayBars({ store, now: () => NOW, fetchDay: async () => null })
+    expect((await bars.load()).map((file) => file.date)).toEqual(['2026-11-19'])
+    expect((await bars.load('2020-01-02')).map((file) => file.date)).toEqual(['2020-01-02', '2026-11-19'])
+    expect((await bars.load()).map((file) => file.date)).toEqual(['2026-11-19'])
+  })
+
   it('存到数据目录：进本地湖，读得回来；空的一天不存；不再按 260 天清', async () => {
     folder = await mkdtemp(join(tmpdir(), 'bars-'))
     const store = createDayBarsStore({ dataDir: folder, now: () => NOW })

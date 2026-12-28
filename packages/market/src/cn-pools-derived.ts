@@ -75,11 +75,6 @@ const HIGH_VOLUME_RATIO = 1.5
 /** 主线取概念、行业各自涨幅最高的几个（TSP：concept_rank / industry_rank 的 leading[:3]）。 */
 const MAINLINE_TOP = 3
 /**
- * 东方财富的概念板块里有几个按「昨天涨停过」圈出来的板块（昨日涨停、昨日连板、昨日触板及其「含一字」版）：成分每天换，不是题材，
- * 天然排在涨幅榜前面。TSP 的概念来自同花顺，没有这几个；这里按名字开头的「昨日」剔掉，免得主线维度每天被它们占住。
- */
-const NOT_A_THEME = / ^ \ u6628 \ u65e5 /
-/**
  * 强势、弱势家数（#2423，TSP D04「强弱势家数」）：全市场里涨幅不低于 +3%、跌幅不低于 −3% 的只数，同 cnMarketMetrics 里算 strong_diff_pct 用的那条线
  * （TSP：change_pct >= 0.03 / <= -0.03）。没有快照是 null。停牌（没有成交量、涨跌幅 0）的票不算，同 cnMarketMetrics。
  */

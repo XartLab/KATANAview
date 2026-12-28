@@ -31,6 +31,34 @@ describe('梯队指标', () => {
   })
 })
 
+describe('连板数缺失不当 0（#2430 审查）', () => {
+  const pool = Array.from({ length: 10 }, (_, index) => prev(`s${index}`, 1))
+  const unknown = (symbol: string): DatasetRow => ({ symbol, streak: null })
+
+  it('同一批十只昨天首板、今天仍在涨停池、连板数全缺：高度、家数、晋级都是未知', () => {
+    const stats = ladderStats({ limitUp: pool.map((row) => unknown(row.symbol as string)), prevLimitUp: pool })
+    expect(stats).toMatchObject({
+      height: null,
+      firstBoard: null,
+      ge2: null,
+      ge3: null,
+      ge5: null,
+      rungs: null,
+      completeness: null,
+      promoPool: 10,
+      promoOk: null,
+      promoRate: null,
+    })
+  })
+
+  it('昨天的连板数缺失：晋级池判不了；缺数的票不在昨日池里时晋级照算', () => {
+    const lost = ladderStats({ limitUp: [up('s0', 2)], prevLimitUp: [{ symbol: 's0', prevStreak: null }] })
+    expect(lost).toMatchObject({ height: 2, promoPool: null, promoOk: null, promoRate: null })
+    const other = ladderStats({ limitUp: [up('s0', 2), unknown('x')], prevLimitUp: pool })
+    expect(other).toMatchObject({ height: null, promoPool: 10, promoOk: 1, promoRate: 0.1 })
+  })
+})
+
 describe('EMA', () => {
   it('第一个值起步，缺值沿用上一个平滑值，开头缺的用第一个有值的回填，全缺是 0', () => {
     expect(phaseEma([3, 6, null, 9], 0.5)).toEqual([3, 4.5, 4.5, 6.75])

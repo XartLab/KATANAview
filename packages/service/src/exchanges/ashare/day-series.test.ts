@@ -93,6 +93,29 @@ describe('日序列存档', () => {
     }
   })
 
+  it('板块异动有板块没取到成分：残表先存着，当天接着取，取全了换掉；收盘后看表拿到的残表不盖掉全的', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.partial = '1 个板块没取到成分，不参与聚合：半导体'
+    await run.tick()
+    expect((await run.store.get(THU, 'cn.boardChanges'))?.table.source.incomplete).toContain('半导体')
+    expect(
+      (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.boardChanges')?.reason,
+    ).toContain('半导体')
+
+    run.state.partial = ''
+    run.set(at(`${THU}T15:36:00`))
+    await run.tick()
+    expect((await run.store.get(THU, 'cn.boardChanges'))?.table.source.incomplete).toBeUndefined()
+    expect(
+      (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.boardChanges'),
+    ).toBeUndefined()
+
+    run.state.partial = '1 个板块没取到成分，不参与聚合：半导体'
+    run.set(at(`${THU}T16:00:00`))
+    await run.source.query!('cn.boardChanges', { date: THU }, new AbortController().signal)
+    expect((await run.store.get(THU, 'cn.boardChanges'))?.table.source.incomplete).toBeUndefined()
+  })
+
   it('同一天取两次：后取的覆盖先取的，取数时间是较新的那个；不到 10 分钟不重写', async () => {
     const run = setup(`${THU}T15:05:00`)
     await run.tick()

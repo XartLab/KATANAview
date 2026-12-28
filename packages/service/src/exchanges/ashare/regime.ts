@@ -52,6 +52,8 @@ export type RegimeOptions = {
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 缺什么的原因，给人看，不进界面的翻译
 const NOT_STORED = '没有那天收盘后存下的情绪分（存档开始以前的日子补不回来）'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+const NO_STREAK = '涨停池里有缺连板数的票（上游给「-」），用到它的高度、家数、晋级与阶段判不了'
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
 const NO_MARKET = '那天存下的情绪分缺少全市场行情，没有总分'
 
 const pct = (ratio: number | null) => (ratio === null ? null : Math.round(ratio * 10_000) / 100)
@@ -76,15 +78,17 @@ export function createRegime(options: RegimeOptions) {
       const latest = windowEnd(at, date)
       const dates = wantedDays(latest, days).reverse()
       const list = await Promise.all(dates.map(day))
-      // 阶段只在有涨停四池的日子上算（缺的不进序列，不拿别的日子顶）。
-      const known = list.filter((item) => item.ladder !== null)
+      // 阶段只在有涨停四池、连板数也齐的日子上算（缺的不进序列，不拿别的日子顶、不当 0）。
+      const known = list.filter(
+        (item) => item.ladder !== null && item.ladder.height !== null && item.ladder.promoOk !== null,
+      )
       const phases = classifyPhases(
         known.map((item) => {
           const level = item.stored?.emotionLabel
           return {
-            height: item.ladder!.height,
-            firstBoard: item.ladder!.firstBoard,
-            ge2: item.ladder!.ge2,
+            height: item.ladder!.height!,
+            firstBoard: item.ladder!.firstBoard!,
+            ge2: item.ladder!.ge2!,
             promo: item.ladder!.promoRate,
             seal: typeof item.sentiment?.sealRate === 'number' ? item.sentiment.sealRate / 100 : null,
             level: typeof level === 'string' && LEVELS.includes(level) ? (level as EmotionLevel) : null,
@@ -104,7 +108,7 @@ export function createRegime(options: RegimeOptions) {
         if (!ladder) {
           // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 缺什么的原因，给人看，不进界面的翻译
           missing.push(`没有涨停四池的存档（${item.lost.join('、')}）`)
-        }
+        } else if (ladder.height === null || ladder.promoOk === null) missing.push(NO_STREAK)
         const stored = item.stored
         if (!stored) missing.push(NOT_STORED)
         else if (typeof stored.emotionScore !== 'number') missing.push(NO_MARKET)
@@ -126,7 +130,7 @@ export function createRegime(options: RegimeOptions) {
           ge2Percentile: percentileRank(ge2s, index),
           promoPercentile: percentileRank(promos, index),
           completenessPercentile: percentileRank(completes, index),
-          phase: ladder ? phases[known.indexOf(item)]! : null,
+          phase: phases[known.indexOf(item)] ?? null,
           missing: missing.length > 0 ? missing.join('; ') : null,
         }
         for (const key of SCORE_COLUMNS) row[key] = stored?.[key] ?? null

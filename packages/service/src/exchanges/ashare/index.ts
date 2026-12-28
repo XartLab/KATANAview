@@ -730,8 +730,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   if (options.schedule) dayBars.start(options.schedule)
   const matrices = new WeakMap<object, Matrix>()
   /** 全市场日线存档摆成矩阵；存档里一天都没有就抛原因（后台还在回补）。 */
-  async function matrixOf(): Promise<Matrix> {
-    const files = await dayBars.load()
+  /** calendar 是调用方要比的交易日（从早到晚）：早于默认 260 天窗口时按它另读另摆。 */
+  async function matrixOf(calendar?: readonly string[]): Promise<Matrix> {
+    const recent = wantedDays(latestPackageDay((options.now ?? Date.now)())).reverse()
+    const older = calendar !== undefined && calendar[0]! < recent[0]!
+    const files = await dayBars.load(older ? calendar[0] : undefined)
     if (files.length === 0)
       throw new WireError(
         'source_error',
@@ -740,9 +743,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           ? { code: 'preparing', text: '全市场日线正在回补，约 1 小时' }
           : { code: 'not_ready', text: '没开定时存档（没有数据目录），不回补全市场日线' },
       )
+    if (older) return buildMatrix(calendar, files)
     let matrix = matrices.get(files)
     if (!matrix) {
-      matrix = buildMatrix(wantedDays(latestPackageDay((options.now ?? Date.now)())).reverse(), files)
+      matrix = buildMatrix(recent, files)
       matrices.set(files, matrix)
     }
     return matrix

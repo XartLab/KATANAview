@@ -113,6 +113,13 @@ const lostText = (lost: readonly string[]) => `${lost.length} 个板块没取到
 const allLostText = (count: number, reason: string) => `${count} 个板块的成分全都没取到，没法聚合板块异动：${reason}`
 /* oxlint-enable katana-i18n/no-cjk-literal */
 
+/** 这张表缺的东西当天还能补上（板块成分请求失败）时返回原因；分钟没记到、异动翻页不全这类补不回来的是 null。 */
+export const retryableGap = (table: DatasetTable): string | null => {
+  const why = table.source.incomplete
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 认的是上面 lostText 写的原因
+  return why?.includes('个板块没取到成分') ? why : null
+}
+
 export type BoardChangesOptions = {
   /** 全部 22 类的个股异动（changes.ts 的 query）。 */
   changes: () => Promise<DatasetTable>

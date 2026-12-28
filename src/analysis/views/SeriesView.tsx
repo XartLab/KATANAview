@@ -5,14 +5,12 @@ import { useId, useRef, useState, type CSSProperties, type PointerEvent } from '
 import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
-import { EVENT_FLIP, pointPosition, stackEvents, type SeriesEvent } from './series-events'
-import { axisDigits, pointIndex } from './series-axis'
+import { EventSeriesChart, type SeriesEvent } from './EventSeriesChart'
+import { axisDigits, pointIndex, pointPosition } from './series-axis'
 import { missingSpans, valueRuns } from './series-runs'
 
 const W = 400
 const H = 120
-/** 事件旗一道的高（px），同 analysis.css 的 .kc-an-series-flag。 */
-const LANE = 18
 /** 超过多少根柱就不留缝：240 根（一天的分钟）在 900px 宽的格子里一格约 3.7px，留三成的缝只剩一个像素上下，实测出摩尔纹；60 根以内（30 个交易日）一格十几像素，留缝看得清。取中间的 120。 */
 const DENSE = 120
 /** 最多画几条：再多就看不清了，也用完了系列色。 */
@@ -76,9 +74,8 @@ export function SeriesView({
   const signed = format === 'percent'
   const zeroAt = y(Math.min(hi, Math.max(lo, 0)))
   const sideOf = (value: number) => (value > 0 ? 'is-up' : value < 0 ? 'is-down' : '')
-  // 事件旗的三道：有事件这个参数就留出来（加载中、这天没有异动也留），图的外框不随数据跳。
+  // 有事件这个参数就留出事件图的高（加载中、这天没有异动也留），图的外框不随数据跳。
   const withEvents = events !== undefined
-  const flags = events ? stackEvents(events, n, hasBars) : []
   const tick = (value: number) =>
     value === 0
       ? format === 'percent'
@@ -122,11 +119,26 @@ export function SeriesView({
         {legend}
       </figure>
     )
-  /** 虚线连到哪：第一条线或面积在那一点的高度（占纵轴的几分之几）；那一点没有值就连到底。 */
-  const anchor = (index: number) => {
-    const value = series.find((line) => line.kind !== 'bar')?.values[index]
-    return typeof value === 'number' ? (value - lo) / span : 0
-  }
+  const note = eventsOutside > 0 && (
+    <p className="kc-an-series-note">{t`另有 ${eventsOutside} 条事件不在这段时间里，没有画。`}</p>
+  )
+  // 有事件就整张走图表包（旗子是可画层）；事件图不带状态带。
+  if (events !== undefined)
+    return (
+      <figure className={figureClass}>
+        {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
+        <EventSeriesChart
+          labels={labels}
+          series={series}
+          events={events}
+          signed={signed}
+          formatTick={tick}
+          label={label}
+        />
+        {note}
+        {legend}
+      </figure>
+    )
   const gaps = missingSpans(
     series.map((line) => line.values),
     n,
@@ -136,8 +148,7 @@ export function SeriesView({
   const hoverAt = hover === null ? null : pointPosition(hover, n, hasBars)
   const track = (event: PointerEvent<HTMLDivElement>) => {
     const box = plotRef.current?.getBoundingClientRect()
-    // 指在旗上时让旗自己的展开列表说话，不再盖一张读数卡。
-    if (!box || box.width === 0 || (event.target as Element).closest('.kc-an-series-flag')) return setHover(null)
+    if (!box || box.width === 0) return setHover(null)
     setHover(pointIndex((event.clientX - box.left) / box.width, n, hasBars))
   }
   /** 一点（单独的一天、最后一个值）：零长折线配圆头，图按比例拉伸也不会被压扁；先画一圈底色再画点，压在线和别的点上也分得开。 */
@@ -321,42 +332,6 @@ export function SeriesView({
               <line className="kc-an-series-guide" x1={hoverAt * W} x2={hoverAt * W} y1={0} y2={H} />
             )}
           </svg>
-          {flags.length > 0 && (
-            <div className="kc-an-series-events">
-              {flags.map((flag) => {
-                const place = pointPosition(flag.index, n, hasBars)
-                const [first] = flag.events
-                const more = flag.events.length - 1
-                return (
-                  <div
-                    key={`${flag.index}-${first?.label}`}
-                    className={`kc-an-series-flag${place > EVENT_FLIP ? ' is-end' : ''}`}
-                    style={{ left: `${(place * 100).toFixed(2)}%`, top: `${flag.lane * LANE}px` }}
-                    role="group"
-                    aria-label={t`${labels[flag.index] ?? ''} 共 ${flag.events.length} 条`}
-                  >
-                    <span
-                      className="kc-an-series-stem"
-                      // 虚线从旗的下沿连到那一点：旗在第 lane 道，绘图区从三道以下开始（--kc-an-series-lanes），高是事件层的高（100cqh）减三道。
-                      style={{
-                        top: `${LANE}px`,
-                        height: `calc(var(--kc-an-series-lanes) + ${(1 - anchor(flag.index)).toFixed(4)} * (100cqh - var(--kc-an-series-lanes)) - ${(flag.lane + 1) * LANE}px)`,
-                      }}
-                      aria-hidden="true"
-                    />
-                    <FlagLabel event={first} at={labels[flag.index] ?? ''} more={more} />
-                    <ul className="kc-an-series-stack">
-                      {flag.events.map((event, i) => (
-                        <li key={i}>
-                          <FlagLabel event={event} at={labels[event.index] ?? ''} list />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )
-              })}
-            </div>
-          )}
           {hover !== null && hoverAt !== null && (
             <div
               className={`kc-an-series-tip${hoverAt > 0.5 ? ' is-end' : ''}`}
@@ -418,41 +393,7 @@ export function SeriesView({
           </>
         )}
       </div>
-      {eventsOutside > 0 && (
-        <p className="kc-an-series-note">{t`另有 ${eventsOutside} 条事件不在这段时间里，没有画。`}</p>
-      )}
       {legend}
     </figure>
-  )
-}
-
-/** 一面旗的字：时刻、名字、第二行（如领涨股）；有 onPick 就是按钮。list 是展开列表里的一条（带自己的时刻）。 */
-function FlagLabel({
-  event,
-  at,
-  more = 0,
-  list = false,
-}: {
-  event: SeriesEvent | undefined
-  at: string
-  more?: number
-  list?: boolean
-}) {
-  if (!event) return null
-  const body = (
-    <>
-      {list && <span className="kc-an-series-flag-time">{at}</span>}
-      <span className="kc-an-series-flag-name">{event.label}</span>
-      {more > 0 && <span className="kc-an-series-flag-more">+{more}</span>}
-      {event.detail && <span className="kc-an-series-flag-detail">{event.detail}</span>}
-    </>
-  )
-  const className = `kc-an-series-flag-body${event.tone ? ` is-${event.tone}` : ''}${list ? ' is-list' : ''}`
-  return event.onPick ? (
-    <button type="button" className={className} onClick={event.onPick} aria-label={event.pickLabel ?? event.label}>
-      {body}
-    </button>
-  ) : (
-    <span className={className}>{body}</span>
   )
 }

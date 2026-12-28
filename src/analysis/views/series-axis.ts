@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 序列图（SeriesView）的纵轴刻度与悬停：刻度按量程定小数位，悬停按鼠标在绘图区的横向位置找最近的一点（series-events.ts 的 pointPosition 的反函数）。
+// 序列图（SeriesView）的纵轴刻度与悬停：刻度按量程定小数位，悬停按鼠标在绘图区的横向位置找最近的一点（pointPosition 的反函数）。
 
 import type { ValueFormat } from '../format'
 
@@ -22,3 +22,7 @@ export function pointIndex(at: number, n: number, centered: boolean): number | n
   const index = centered || n === 1 ? Math.floor(at * n) : Math.round(at * (n - 1))
   return Math.min(n - 1, Math.max(0, index))
 }
+
+/** 第 index 点在绘图区横向的位置（0 到 1）：有柱时第 i 根柱的中心是 (i + 0.5) / n，只有线时第 i 个点是 i / (n − 1)。 */
+export const pointPosition = (index: number, n: number, centered: boolean): number =>
+  centered || n <= 1 ? (index + 0.5) / Math.max(1, n) : index / (n - 1)

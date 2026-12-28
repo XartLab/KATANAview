@@ -7,6 +7,7 @@ import { env as ashareEnv } from './ashare-test-env'
 import { isStaleValue } from './format'
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
+import { cnHotOverview } from './review-tools'
 import type { Table } from './tables'
 import { i18n } from '../i18n/i18n'
 import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
@@ -222,5 +223,37 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
     }
     rising.unsubscribe()
     index.unsubscribe()
+  })
+})
+
+describe('每分钟成交额（#2430 审查）', { timeout: 30_000 }, () => {
+  it('沪深有一市缺累计额的那一分钟是空，不拿一市当两市、不当 0', async () => {
+    const volume = cnHotOverview().components.find((item) => item.id === 'volume') as unknown as {
+      rows: { args: { steps: unknown[] } }
+    }
+    const row = (minute: number, symbol: string, cumAmount: number | null) => ({
+      symbol,
+      time: minute,
+      clock: `09:3${minute}`,
+      cumAmount,
+    })
+    const rows = [
+      row(0, '000001.XSHG', 10),
+      row(0, '399106.XSHE', 20),
+      row(1, '000001.XSHG', 15),
+      row(1, '399106.XSHE', null),
+      row(2, '000001.XSHG', null),
+      row(2, '399106.XSHE', null),
+      row(3, '000001.XSHG', 30),
+      row(3, '399106.XSHE', 40),
+      row(4, '000001.XSHG', 35),
+      row(4, '399106.XSHE', 45),
+    ]
+    const { context } = surfaceWith({})
+    const table = await resolve<Table>(context, {
+      '@call': 'transform',
+      args: { input: { rows }, steps: volume.rows.args.steps },
+    })
+    expect(table.rows.map((item) => item.amount)).toEqual([null, null, null, null, 10])
   })
 })

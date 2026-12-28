@@ -67,21 +67,22 @@ export type PhaseConfig = typeof TSP_PHASE_CONFIG
 const numberOf = (cell: DatasetCell | undefined): number | null =>
   typeof cell === 'number' && Number.isFinite(cell) ? cell : null
 
-/** 一天的梯队指标（TSP 的 ladder_daily_aggs、finalize_ladder_row）。 */
+/** 一天的梯队指标（TSP 的 ladder_daily_aggs、finalize_ladder_row）。涨停池里有一只缺连板数（上游给「-」），高度与各档家数就是 null，不当 0。 */
 export type LadderStats = {
   /** 最高连板数（高度）。 */
-  height: number
-  firstBoard: number
-  ge2: number
-  ge3: number
-  ge5: number
+  height: number | null
+  firstBoard: number | null
+  ge2: number | null
+  ge3: number | null
+  ge5: number | null
   /** 2 板以上有几档非空（rungs_filled）。 */
-  rungs: number
+  rungs: number | null
   /** 梯队完整度：2 到 height 档里非空档的占比，0 到 1；高度不到 3 板是 null。 */
   completeness: number | null
   /** 昨日涨停池里有几只、其中今天继续封（连板数 +1）的几只；晋级率 = ok ÷ pool，池不足 promoMinPool 是 null。 */
-  promoPool: number
-  promoOk: number
+  /** 昨日涨停池里有一只缺连板数时池判不了（null）；池里有一只今天仍在涨停池却缺连板数时，晋级几家判不了。 */
+  promoPool: number | null
+  promoOk: number | null
   promoRate: number | null
 }
 
@@ -89,23 +90,34 @@ export function ladderStats(
   pools: { limitUp: readonly DatasetRow[]; prevLimitUp: readonly DatasetRow[] },
   config: PhaseConfig = TSP_PHASE_CONFIG,
 ): LadderStats {
-  const streaks = pools.limitUp.map((row) => numberOf(row.streak) ?? 0)
-  const height = streaks.length > 0 ? Math.max(...streaks) : 0
-  const rungs = new Set(streaks.filter((streak) => streak >= 2)).size
-  const sealed = new Map(pools.limitUp.map((row) => [row.symbol, numberOf(row.streak) ?? 0]))
-  const pool = pools.prevLimitUp.filter((row) => (numberOf(row.prevStreak) ?? 0) >= 1)
-  const ok = pool.filter((row) => (sealed.get(row.symbol) ?? 0) === (numberOf(row.prevStreak) ?? 0) + 1).length
+  const cells = pools.limitUp.map((row) => numberOf(row.streak))
+  const streaks = cells.every((streak) => streak !== null) ? (cells as number[]) : null
+  const count = (keep: (streak: number) => boolean) => streaks?.filter(keep).length ?? null
+  const height = streaks === null ? null : Math.max(0, ...streaks)
+  const rungs = streaks === null ? null : new Set(streaks.filter((streak) => streak >= 2)).size
+  const sealed = new Map(pools.limitUp.map((row) => [row.symbol, numberOf(row.streak)]))
+  const known = pools.prevLimitUp.every((row) => numberOf(row.prevStreak) !== null)
+  const pool = known ? pools.prevLimitUp.filter((row) => numberOf(row.prevStreak)! >= 1) : null
+  // 昨日池里的票今天不在涨停池就是没晋级；在池里但缺连板数则判不了。
+  const ok =
+    pool === null || pool.some((row) => sealed.get(row.symbol) === null)
+      ? null
+      : pool.filter((row) => sealed.get(row.symbol) === numberOf(row.prevStreak)! + 1).length
   return {
     height,
-    firstBoard: streaks.filter((streak) => streak === 1).length,
-    ge2: streaks.filter((streak) => streak >= 2).length,
-    ge3: streaks.filter((streak) => streak >= 3).length,
-    ge5: streaks.filter((streak) => streak >= 5).length,
+    firstBoard: count((streak) => streak === 1),
+    ge2: count((streak) => streak >= 2),
+    ge3: count((streak) => streak >= 3),
+    ge5: count((streak) => streak >= 5),
     rungs,
-    completeness: height >= 3 ? Math.round((rungs / (height - 1)) * 10_000) / 10_000 : null,
-    promoPool: pool.length,
+    completeness:
+      height !== null && rungs !== null && height >= 3 ? Math.round((rungs / (height - 1)) * 10_000) / 10_000 : null,
+    promoPool: pool?.length ?? null,
     promoOk: ok,
-    promoRate: pool.length >= config.promoMinPool ? Math.round((ok / pool.length) * 10_000) / 10_000 : null,
+    promoRate:
+      pool !== null && ok !== null && pool.length >= config.promoMinPool
+        ? Math.round((ok / pool.length) * 10_000) / 10_000
+        : null,
   }
 }
 

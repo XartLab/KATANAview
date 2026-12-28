@@ -294,8 +294,8 @@ export type DayBars = {
   start(clock: ServiceClock): () => void
   /** 补一轮（测试直接调）。 */
   sync(): Promise<void>
-  /** 最近 KEEP_DAYS 个交易日里存下的，从早到晚（更早的存着，这里不读）。 */
-  load(): Promise<DayFile[]>
+  /** 最近 KEEP_DAYS 个交易日里存下的，从早到晚（更早的存着，默认不读）；给了更早的 from 就从那天读起（不缓存）。 */
+  load(from?: string): Promise<DayFile[]>
 }
 
 export function createDayBars(options: DayBarsOptions): DayBars {
@@ -357,10 +357,11 @@ export function createDayBars(options: DayBarsOptions): DayBars {
       run()
       return clock.every(MINUTE, run)
     },
-    async load() {
-      const days = await store.days()
+    async load(since) {
       const latest = latestPackageDay(now())
       const from = wantedDays(latest).at(-1) ?? ''
+      if (since !== undefined && since < from) return store.readFrom(since)
+      const days = await store.days()
       const key = `${days.at(-1) ?? ''}/${days.length}`
       if (cache?.key !== key) {
         const files = store.readFrom(from)

@@ -668,45 +668,20 @@ describe('分析组件的画法', () => {
     expect(empty).toContain('kc-an-series-legend')
   })
 
-  it('事件旗的虚线（#2430）：从旗的下沿连到那一点，长度按事件层的高（cqh）算，不按旗自己的高', () => {
+  it('序列图的事件旗（#2423）：画在图表包的可画层上，不另做 HTML 覆盖层；落在图外的写条数', () => {
     const html = textOf(
       <SeriesView
         labels={['09:30', '09:31', '09:32']}
         series={[{ label: 'SSE', kind: 'line', values: [0, 1, 2] }]}
-        events={[{ index: 1, label: 'AI' }]}
-      />,
-    )
-    // 那一点在纵轴一半：虚线到绘图区（三道以下）的一半高。
-    expect(html).toContain(
-      'height:calc(var(--kc-an-series-lanes) + 0.5000 * (100cqh - var(--kc-an-series-lanes)) - 18px)',
-    )
-  })
-
-  it('序列图的事件旗（#2423）：同一点叠成一面写第一条加「+N」、展开列表一条不少且各写时刻；落在图外的写条数', () => {
-    const html = textOf(
-      <SeriesView
-        labels={['09:30', '09:31', '09:32']}
-        series={[{ label: 'SSE', kind: 'line', values: [0, 1, 2] }]}
-        events={[
-          { index: 1, label: 'AI', detail: 'Leader A', tone: 'up', onPick: () => {}, pickLabel: 'pick AI' },
-          { index: 1, label: 'Chips', tone: 'down' },
-          { index: 1, label: 'Power' },
-          { index: 2, label: 'Solo' },
-        ]}
+        events={[{ index: 1, label: 'AI', onPick: () => {} }]}
         eventsOutside={2}
       />,
     )
-    expect(html).toContain('kc-an-series-events')
-    expect(html).toContain('<span class="kc-an-series-flag-more">+2</span>')
-    // 每面旗都带展开列表（单条的也有，窄了被截断的字在里面看全）：三条一面加一条一面，各带自己的时刻。
-    expect(html.match(/kc-an-series-flag-body[^"]*is-list/g)).toHaveLength(4)
-    expect(html).toContain('aria-label="pick AI"')
-    expect(html).toContain('kc-an-series-stem')
-    expect(html).toContain('Leader A')
+    expect(html).toContain('class="kc-an-series-events-chart"')
+    expect(html).not.toContain('kc-an-series-flag')
+    expect(html).not.toContain('<svg')
     expect(html).toContain('kc-an-series-note')
-    expect(textOf(<SeriesView labels={['a']} series={[{ label: 'S', kind: 'line', values: [1] }]} />)).not.toContain(
-      'kc-an-series-events',
-    )
+    expect(html).toContain('kc-an-series-legend')
   })
 
   it('序列图的状态带（#2192，RegimeStrip）：连着同一状态的几行并成一段，跟线共用横轴；没有段就不画', () => {

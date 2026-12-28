@@ -34,8 +34,8 @@ export const shortTermSpec = (): DatasetSpec =>
 
 export type ShortTermOptions = {
   archive: Archive
-  /** 全市场日线存档摆成的矩阵（index.ts 的 matrixOf）；存档是空的会抛原因。 */
-  matrix: () => Promise<Matrix>
+  /** 全市场日线存档摆成的矩阵（index.ts 的 matrixOf），要含 calendar 里的交易日；存档是空的会抛原因。 */
+  matrix: (calendar: readonly string[]) => Promise<Matrix>
   now?: () => number
 }
 
@@ -55,7 +55,8 @@ export function createShortTerm(options: ShortTermOptions) {
       const at = now()
       const latest = windowEnd(at, date)
       const dates = wantedDays(latest, days).reverse()
-      const matrix = await options.matrix()
+      // 窗口第一天要跟它前一个交易日比，日线多要一天。
+      const matrix = await options.matrix(wantedDays(latest, days + 1).reverse())
       const pool = new Map<string, Promise<readonly (number | null)[] | null>>()
       const streaks = (date: string) => {
         if (!pool.has(date)) pool.set(date, streaksOf(date))
